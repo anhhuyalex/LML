@@ -34,14 +34,14 @@ variable {ι T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace T]
 /-- `w` is a measurable function of the counts, the marks and the means. -/
 theorem measurable_removedSitesField_counts (q : ℕ) {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (A : Finset ι) (d : ℕ × (ℕ → T)) :
-    Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} →
-      ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
+    Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} →
+      ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
         ({j // j ∉ A} → ℝ)) => fun ℓ : {j // ¬ j ∉ A} => removedSitesField (q + 1) θ A d
           (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ := by
   refine measurable_pi_iff.2 fun ℓ => ?_
   refine measurable_removedSitesField (q + 1) hθm A d
-    (ω₁ := fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) ×
-      (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
+    (ω₁ := fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) ×
+      (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
         ({j // j ∉ A} → ℝ)) => fun I => (p.1 I, fun a => p.2.1 (I, a)))
     (fun I => ((measurable_pi_apply I).comp measurable_fst).prodMk
       (measurable_pi_iff.2 fun a => (measurable_pi_apply (I, a)).comp
@@ -56,17 +56,17 @@ theorem map_pi_clauses_prod_eq_map_counts (q : ℕ) {θ : T → (Fin (q + 1) →
     (hθm : Measurable (Function.uncurry θ)) (A : Finset ι) (d : ℕ × (ℕ → T)) (lam : ℝ≥0)
     (ν : Measure T) [IsProbabilityMeasure ν] (ρY : Measure ({j // j ∉ A} → ℝ))
     [IsProbabilityMeasure ρY] :
-    (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+    (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod ρY).map
         fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ) =
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         poissonMeasure lam).prod ((Measure.infinitePi fun _ :
-          {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ => ν).prod ρY)).map
+          {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ => ν).prod ρY)).map
         fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesField (q + 1) θ A d
           (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ :=
   Measure.map_pi_prod_infinitePi_prod_eq (poissonMeasure lam) ν ρY
     (measurable_pi_iff.2 fun ℓ => measurable_removedSitesField (q + 1) hθm A d
-      (ω₁ := fun z : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
+      (ω₁ := fun z : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) ×
         ({j // j ∉ A} → ℝ) => z.1)
       (fun I => (measurable_pi_apply I).comp measurable_fst)
       (X := fun z => z.2) (fun i => (measurable_pi_apply i).comp measurable_snd) ℓ)
@@ -78,11 +78,11 @@ theorem measure_removedSitesBad_eq_counts (q : ℕ) (A : Finset ι) (d : ℕ × 
     (ν : Measure T) [IsProbabilityMeasure ν] :
     (dilutedDisorder ι (q + 1) ν lam)
         (removedSitesBad (q + 1) A) =
-      (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         poissonMeasure lam) {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
           removedSitesBad (q + 1) A} := by
   have hfst : MeasurePreserving (fun (ω : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) I => (ω I).1)
+      ¬ Disjoint I.val A} → ℕ × (ℕ → T)) I => (ω I).1)
       (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
       (Measure.pi fun _ => poissonMeasure lam) :=
     measurePreserving_pi _ _ fun _ => measurePreserving_fst
@@ -101,15 +101,16 @@ meeting `A`. The groups `I ∩ A = {ℓ}` are disjoint. -/
 theorem pi_map_poissonMeasure_prod_eq_map_removedSites {E Z : Type*} [MeasurableSpace E]
     [MeasurableSpace Z] (q : ℕ) (A : Finset ι) (lam γ' : ℝ≥0)
     (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ')
+      I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ')
     (Q : Measure E) [IsProbabilityMeasure Q] {H : ℕ × E → Z} (hH : Measurable H) :
     Measure.pi (fun _ : {j // ¬ j ∉ A} => ((poissonMeasure γ').prod Q).map H) =
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         poissonMeasure lam).prod (Measure.pi fun _ : {j // ¬ j ∉ A} => Q)).map
         fun p ℓ => H (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I, p.2 ℓ) := by
+          ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, p.1 I, p.2 ℓ) := by
   have hGd : Pairwise (Function.onFun Disjoint fun ℓ : {j // ¬ j ∉ A} => univ.filter
-      fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}) :=
+      fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
+          I.val.val ∩ A = {ℓ.val}) :=
     fun ℓ ℓ' hne => Finset.disjoint_left.2 fun I hI hI' => hne (Subtype.ext
       (Finset.singleton_injective
         ((Finset.mem_filter.1 hI).2.symm.trans (Finset.mem_filter.1 hI').2)))
@@ -125,15 +126,15 @@ Poisson, and the groups `I ∩ A = {ℓ}` are disjoint). -/
 theorem pi_dilutedFieldOperator_eq_map_counts (q : ℕ) {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (A : Finset ι) (lam γ' : ℝ≥0)
     (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ')
+      I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ')
     (ν : Measure T) [IsProbabilityMeasure ν] (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     Measure.pi (fun _ : {j // ¬ j ∉ A} => dilutedFieldOperator θ ν γ' μ) =
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         poissonMeasure lam).prod (Measure.pi fun _ : {j // ¬ j ∉ A} =>
           (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ))).map
         fun p (ℓ : {j // ¬ j ∉ A}) => dilutedCavityField θ
           (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-            ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I) (p.2 ℓ).1 (p.2 ℓ).2 :=
+            ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, p.1 I) (p.2 ℓ).1 (p.2 ℓ).2 :=
   pi_map_poissonMeasure_prod_eq_map_removedSites q A lam γ' hγ' _
     (measurable_dilutedCavityField_comp hθm (g := id) measurable_id)
 
@@ -146,19 +147,19 @@ theorem map_removedSitesField_fibre_eq (q : ℕ) {θ : T → (Fin (q + 1) → �
     (ν : Measure T) [IsProbabilityMeasure ν]
     (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
     (A : Finset ι) (d : ℕ × (ℕ → T))
-    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ)
+    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ)
     (hn : glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∉
       removedSitesBad (q + 1) A) (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     ((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
+          ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         (fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesField (q + 1) θ A d
           (fun I => (n I, fun a => p.1 (I, a))) p.2 ℓ) =
       (Measure.pi fun _ : {j // ¬ j ∉ A} =>
         (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)).map
         fun rr (ℓ : {j // ¬ j ∉ A}) => dilutedCavityField θ
           (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-            ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, n I) (rr ℓ).1 (rr ℓ).2 := by
+            ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, n I) (rr ℓ).1 (rr ℓ).2 := by
   have hθ' : ∀ x, Measurable fun t => θ t x := fun x => hθm.comp measurable_prodMk_right
   have hθf : Measurable θ := measurable_pi_iff.2 hθ'
   rw [map_removedSitesField_eq_pi_map_termsCavityField q hθf hθ ν hperm A d n hn μ hμ]
@@ -166,7 +167,7 @@ theorem map_removedSitesField_fibre_eq (q : ℕ) {θ : T → (Fin (q + 1) → �
     (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ))
     (f := fun ℓ => fun rr : (ℕ → T) × (ℕ × ℕ → ℝ) => dilutedCavityField θ
       (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, n I) rr.1 rr.2)
+        ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, n I) rr.1 rr.2)
     (fun ℓ => (measurable_dilutedCavityField_comp hθm (g := id) measurable_id |>.comp
       (measurable_const.prodMk measurable_id)).aemeasurable)
   refine Eq.trans ?_ h.symm
@@ -194,10 +195,10 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
     (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
     (lam γ' : ℝ≥0) (A : Finset ι) (d : ℕ × (ℕ → T))
     (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ')
+      I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ')
     (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)
@@ -207,43 +208,43 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
   rw [map_pi_clauses_prod_eq_map_counts q hθm A d lam ν,
     pi_dilutedFieldOperator_eq_map_counts q hθm A lam γ' hγ' ν μ,
     measure_removedSitesBad_eq_counts q A d lam ν]
-  set S : Set ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) :=
+  set S : Set ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) :=
     {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
       removedSitesBad (q + 1) A} with hS
   have hSm : MeasurableSet S := Set.Countable.measurableSet (Set.to_countable S)
   set cLL : ({j // ¬ j ∉ A} → ℝ) → ({j // ¬ j ∉ A} → ℝ) → ℝ≥0∞ :=
     fun u u' => ∑ ℓ, edist (u ℓ) (u' ℓ) with hcLL
   have hG := measurable_removedSitesField_counts q hθm A d
-  have hG' : Measurable fun p : (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} →
+  have hG' : Measurable fun p : (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} →
       ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ))) => fun ℓ : {j // ¬ j ∉ A} =>
         dilutedCavityField θ (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I) (p.2 ℓ).1 (p.2 ℓ).2 :=
+          ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, p.1 I) (p.2 ℓ).1 (p.2 ℓ).2 :=
     measurable_pi_iff.2 fun ℓ => measurable_dilutedCavityField hθm
       (Finset.measurable_sum _ fun I _ => (measurable_pi_apply I).comp measurable_fst)
       (fun j => (measurable_pi_apply j).comp (measurable_fst.comp
         ((measurable_pi_apply ℓ).comp measurable_snd)))
       (fun i => (measurable_pi_apply i).comp (measurable_snd.comp
         ((measurable_pi_apply ℓ).comp measurable_snd)))
-  set ρ : Measure (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
+  set ρ : Measure (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
       ({j // j ∉ A} → ℝ)) := (Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ) with hρ
+        ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ) with hρ
   set ρ' : Measure ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ)) :=
     Measure.pi fun _ : {j // ¬ j ∉ A} => (Measure.infinitePi fun _ : ℕ => ν).prod
       (Measure.infinitePi fun _ : ℕ × ℕ => μ) with hρ'
   refine (transportCost_map_prod_le_lintegral_of_fibres (c := cLL)
     (b := S.indicator fun _ => 2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞))
-    (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+    (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
       poissonMeasure lam) ρ ρ' hG hG' ?_).trans ?_
   · intro n
     have hGn : Measurable fun x => (fun p : ({I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 A} → ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} ×
+        ¬ Disjoint I.val A} → ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} ×
           ℕ → T) × ({j // j ∉ A} → ℝ)) => fun ℓ : {j // ¬ j ∉ A} => removedSitesField (q + 1) θ A
             d (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ) (n, x) :=
       hG.comp measurable_prodMk_left
     have hG'n : Measurable fun x => (fun p : (({I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ))) =>
+        ¬ Disjoint I.val A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ))) =>
           fun ℓ : {j // ¬ j ∉ A} => dilutedCavityField θ (∑ I ∈ univ.filter fun I :
-            {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1},
+            {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val},
               p.1 I) (p.2 ℓ).1 (p.2 ℓ).2) (n, x) := hG'.comp measurable_prodMk_left
     have hboxm : MeasurableSet {x : {j // ¬ j ∉ A} → ℝ | ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1} := by
       have := MeasurableSet.univ_pi (fun _ : {j // ¬ j ∉ A} =>
@@ -253,20 +254,21 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
       simp only [Set.mem_univ_pi, Set.mem_ofPred_eq]
     by_cases hn : n ∈ S
     · have h1 : IsProbabilityMeasure (ρ.map fun x => (fun p : ({I : {I : Finset ι //
-          I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) × (({I : {I : Finset ι //
-            I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) × ({j // j ∉ A} → ℝ)) =>
+          I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) × (({I : {I : Finset ι //
+            I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) × ({j // j ∉ A} → ℝ)) =>
               fun ℓ : {j // ¬ j ∉ A} => removedSitesField (q + 1) θ A d
                 (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ) (n, x)) :=
         (Measure.isProbabilityMeasure_map_iff hGn.aemeasurable).2 inferInstance
       have h2 : IsProbabilityMeasure (ρ'.map fun x => (fun p : (({I : {I : Finset ι //
-          I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) ×
+          I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) ×
             (ℕ × ℕ → ℝ))) => fun ℓ : {j // ¬ j ∉ A} => dilutedCavityField θ
               (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-                ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I) (p.2 ℓ).1 (p.2 ℓ).2) (n, x)) :=
+                ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, p.1 I) (p.2 ℓ).1 (p.2 ℓ).2)
+                    (n, x)) :=
         (Measure.isProbabilityMeasure_map_iff hG'n.aemeasurable).2 inferInstance
       have hbox : ∀ᵐ x ∂(ρ.map fun x => (fun p : ({I : {I : Finset ι //
-          I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) × (({I : {I : Finset ι //
-            I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) × ({j // j ∉ A} → ℝ)) =>
+          I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) × (({I : {I : Finset ι //
+            I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) × ({j // j ∉ A} → ℝ)) =>
               fun ℓ : {j // ¬ j ∉ A} => removedSitesField (q + 1) θ A d
                 (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ) (n, x)),
           ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1 := by
@@ -274,9 +276,10 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
         · exact hboxm
         · exact abs_le.1 (abs_removedSitesField_le_one (q + 1) θ A d _ _ ℓ)
       have hbox' : ∀ᵐ x ∂(ρ'.map fun x => (fun p : (({I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ))) =>
+          ¬ Disjoint I.val A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ))) =>
             fun ℓ : {j // ¬ j ∉ A} => dilutedCavityField θ (∑ I ∈ univ.filter fun I :
-              {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1},
+              {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
+                  I.val.val ∩ A = {ℓ.val},
                 p.1 I) (p.2 ℓ).1 (p.2 ℓ).2) (n, x)), ∀ ℓ, x ℓ ∈ Set.Icc (-1 : ℝ) 1 := by
         refine (ae_map_iff hG'n.aemeasurable ?_).2 ?_
         · exact hboxm
@@ -288,8 +291,8 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
           removedSitesBad (q + 1) A := hn
       have heq := map_removedSitesField_fibre_eq q hθm hθ ν hperm A d n hgood μ hμ
       obtain ⟨Γ, hΓ₁, hΓ₂, hΓ₃⟩ := exists_coupling_sum_edist_eq_zero
-        (ρ.map fun x => (fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} →
-          ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
+        (ρ.map fun x => (fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} →
+          ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
             ({j // j ∉ A} → ℝ)) => fun ℓ : {j // ¬ j ∉ A} => removedSitesField (q + 1) θ A d
               (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ) (n, x))
       exact ⟨Γ, hΓ₁, hΓ₂.trans heq, by rw [hΓ₃]; exact zero_le⟩

@@ -116,8 +116,8 @@ probability at most `(204800 / ρ ^ 2) exp (-N ρ ^ 2 / 204800) + 4 exp (-N a ^ 
 theorem measureReal_not_concaveOn_closedBall_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β h m d e' s b ρ a κ' r : ℝ} (hs : 0 < s) (hbr : b * r ≤ s)
     (hgood : ∀ x : ℝ, |x| < s → 1 - Real.tanh (β * (m + x) + h) ^ 2 ≤ d)
     (hall : ∀ x : ℝ, 1 - Real.tanh (β * (m + x) + h) ^ 2 ≤ d + e')

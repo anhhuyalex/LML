@@ -315,13 +315,13 @@ theorem sk_cavity_deriv_zero_rect (N n : ℕ) (β q h : ℝ)
           (E (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      c2 * (ϑi p.1.1 * ϑj p.1.2 + ϑi p.1.2 * ϑj p.1.1) * W p.1.1 p.1.2 := fun p => by
-    have := hT (some (some p.1.1)) (some (some p.1.2)) (skCavityReplicaPair_ne (Sum.inl p))
+      c2 * (ϑi p.val.1 * ϑj p.val.2 + ϑi p.val.2 * ϑj p.val.1) * W p.val.1 p.val.2 := fun p => by
+    have := hT (some (some p.val.1)) (some (some p.val.2)) (skCavityReplicaPair_ne (Sum.inl p))
     refine this.trans ?_
     rw [hDx, hDy, hW]
-    have h0 := hϑ p.1.1
-    have h1 := hϑ p.1.2
-    linear_combination (c2 * W p.1.1 p.1.2) * (h0 + h1)
+    have h0 := hϑ p.val.1
+    have h1 := hϑ p.val.2
+    linear_combination (c2 * W p.val.1 p.val.2) * (h0 + h1)
   have hT2 : ∀ r : Fin n, (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ, Gj (Sum.inr (Sum.inl r)) τ
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
@@ -417,9 +417,11 @@ theorem sk_cavity_deriv_zero_rect (N n : ℕ) (β q h : ℝ)
   rw [hXX, hdiag, sub_zero] at hswap
   have hsub := sum_filter_lt_eq_sum_subtype
     (fun s : Fin n × Fin n => c2 * (ϑi s.1 * ϑj s.2 + ϑi s.2 * ϑj s.1) * W s.1 s.2)
-  rw [show (∑ x : FinPairs n, c2 * (ϑi x.1.1 * ϑj x.1.2 + ϑi x.1.2 * ϑj x.1.1) * W x.1.1 x.1.2) =
+  rw [show (∑ x : FinPairs n,
+      c2 * (ϑi x.val.1 * ϑj x.val.2 + ϑi x.val.2 * ϑj x.val.1) * W x.val.1 x.val.2) =
       ∑ x : {p : Fin n × Fin n // p.1 < p.2},
-        c2 * (ϑi x.1.1 * ϑj x.1.2 + ϑi x.1.2 * ϑj x.1.1) * W x.1.1 x.1.2 from rfl, ← hsub]
+        c2 * (ϑi x.val.1 * ϑj x.val.2 + ϑi x.val.2 * ϑj x.val.1) * W x.val.1 x.val.2 from rfl,
+      ← hsub]
   have hpt2 : ∀ s : Fin n × Fin n, c2 * (ϑi s.1 * ϑj s.2 + ϑi s.2 * ϑj s.1) * W s.1 s.2 =
       c2 * (ϑi s.1 * ϑj s.2 * W s.1 s.2 + ϑi s.2 * ϑj s.1 * W s.2 s.1) := fun s => by
     rw [hWsymm s.2 s.1]

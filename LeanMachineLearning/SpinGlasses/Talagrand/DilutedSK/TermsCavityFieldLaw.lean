@@ -62,11 +62,12 @@ of the terms. -/
 theorem measurable_termsCavityField_group_data {𝒯 L : Type*} [Fintype 𝒯] [DecidableEq L]
     (lab : 𝒯 → L) [∀ ℓ : L, DecidableEq {j : 𝒯 // lab j = ℓ}] :
     Measurable fun (d : 𝒯 → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) (ℓ : L) =>
-      termsCavityField (F := {j : 𝒯 // lab j = ℓ}) (fun j => (d j.1).1)
-        fun i => (d i.1.1).2 i.2 := by
+      termsCavityField (F := {j : 𝒯 // lab j = ℓ}) (fun j => (d j.val).1)
+        fun i => (d i.1.val).2 i.2 := by
   refine measurable_pi_iff.2 fun ℓ => ?_
   have h1 : Measurable fun (d : 𝒯 → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ))
-      (j : {j : 𝒯 // lab j = ℓ}) => d j.1 := measurable_pi_iff.2 fun j => measurable_pi_apply j.1
+      (j : {j : 𝒯 // lab j = ℓ}) => d j.val :=
+        measurable_pi_iff.2 fun j => measurable_pi_apply j.val
   have h2 := (measurable_termsCavityField_data (q := q) (F := {j : 𝒯 // lab j = ℓ})).comp h1
   exact h2
 
@@ -76,8 +77,8 @@ theorem map_pi_termsCavityField_group {𝒯 L : Type*} [Fintype 𝒯] [Fintype L
     [DecidableEq L] (lab : 𝒯 → L) [∀ ℓ : L, DecidableEq {j : 𝒯 // lab j = ℓ}]
     (κ : Measure (((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ))) [IsProbabilityMeasure κ] :
     (Measure.pi fun _ : 𝒯 => κ).map (fun (d : 𝒯 → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ))
-        (ℓ : L) => termsCavityField (F := {j : 𝒯 // lab j = ℓ}) (fun j => (d j.1).1)
-          fun i => (d i.1.1).2 i.2) =
+        (ℓ : L) => termsCavityField (F := {j : 𝒯 // lab j = ℓ}) (fun j => (d j.val).1)
+          fun i => (d i.1.val).2 i.2) =
       Measure.pi fun ℓ : L =>
         (Measure.pi fun _ : Fin (Fintype.card {j : 𝒯 // lab j = ℓ}) => κ).map
           (fun d : Fin (Fintype.card {j : 𝒯 // lab j = ℓ}) →

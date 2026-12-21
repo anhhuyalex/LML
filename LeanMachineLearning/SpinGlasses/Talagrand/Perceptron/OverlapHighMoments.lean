@@ -229,7 +229,7 @@ private lemma integral_interpolating_partial_overlap_succ_eq_last {N M : ℕ}
 `Finset.Ici n` has the same `2k`-th moment as `Finset.Ici ⟨n + 1, ...⟩`. -/
 private lemma integral_interpolating_partial_erase_last_eq_succ {N M : ℕ}
     {u : ℝ → ℝ} (hu : Measurable u)
-    (s q r : ℝ) (n : Fin (N + 1)) (hn : n.1 < N) (k : ℕ) :
+    (s q r : ℝ) (n : Fin (N + 1)) (hn : n.val < N) (k : ℕ) :
     let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
     let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
     let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -249,11 +249,11 @@ private lemma integral_interpolating_partial_erase_last_eq_succ {N M : ℕ}
         ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s =
       ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
         (((N : ℝ) + 1)⁻¹ *
-          ∑ i ∈ Finset.Ici (⟨n.1 + 1, by omega⟩ : Fin (N + 1)),
+          ∑ i ∈ Finset.Ici (⟨n.val + 1, by omega⟩ : Fin (N + 1)),
             ((((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ) - q)) ^ (2 * k)
         ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s := by
   intro P_g P_z P_z' P_s μ_s E_s
-  let n' : Fin (N + 1) := ⟨n.1 + 1, by omega⟩
+  let n' : Fin (N + 1) := ⟨n.val + 1, by omega⟩
   let Θ (τ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=
     (((N : ℝ) + 1)⁻¹ *
       ∑ j ∈ Finset.Ici n', (((τ 0 j : ℤ) : ℝ) * ((τ 1 j : ℤ) : ℝ) - q)) ^ (2 * k)
@@ -367,7 +367,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
     (hr : r = (((M : ℝ) + 1) / ((N : ℝ) + 1)) * perceptronRhat u q)
     (hα_dom : ((M : ℝ) + 1) / ((N : ℝ) + 1) * K_dom ≤ 1)
     (hα_der : ((M : ℝ) + 1) / ((N : ℝ) + 1) * (32 * K_der) ≤ 1)
-    {k : ℕ} (n : Fin (N + 1)) (hn : n.1 < N) :
+    {k : ℕ} (n : Fin (N + 1)) (hn : n.val < N) :
     let P_g := Measure.pi fun _ : Fin (M + 1) =>
       Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
     let P_z := Measure.pi fun _ : Fin (M + 1) => gaussianReal 0 1
@@ -419,7 +419,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
   let A'_full (x y : Fin (N + 1) → ℤˣ) : ℝ :=
     L⁻¹ * ∑ i ∈ (Finset.Ici n).erase (Fin.last N), (((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q)
   let A'_old (ρ : Fin 2 → Fin N → ℤˣ) : ℝ :=
-    L⁻¹ * ∑ i ∈ Finset.Ici (⟨n.1, hn⟩ : Fin N), (((ρ 0 i : ℤ) : ℝ) * ((ρ 1 i : ℤ) : ℝ) - q)
+    L⁻¹ * ∑ i ∈ Finset.Ici (⟨n.val, hn⟩ : Fin N), (((ρ 0 i : ℤ) : ℝ) * ((ρ 1 i : ℤ) : ℝ) - q)
   have hA'_snoc (a : Fin 2 → PerceptronSpin N) :
       A'_old (fun l => (a l).1) = A'_full (snoc_pair a 0) (snoc_pair a 1) := by
     dsimp only [A'_old, A'_full, snoc_pair]
@@ -700,7 +700,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
           (64 * (k : ℝ) / L) ^ k := by
         dsimp only [Φ₂, A'_full, L]
         rw [h2_eq]
-        exact ih ⟨n.1 + 1, by omega⟩
+        exact ih ⟨n.val + 1, by omega⟩
       calc (4 * (2 * (k : ℝ) + 1) / L) * _
           ≤ (4 * (2 * (k : ℝ) + 1) / L) * ((64 * (k : ℝ) / L) ^ k + (64 * (k : ℝ) / L) ^ k) :=
             mul_le_mul_of_nonneg_left (add_le_add h1_ih h2_ih) (by positivity)
@@ -1103,7 +1103,7 @@ private lemma integral_interpolating_partial_overlap_pow_le_succ_constraints
             ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s ≤
           (64 * ((k' + 1 : ℕ) : ℝ) / ((N : ℝ) + 1)) ^ (k' + 1) := by
         by_cases hN0 : 0 < N
-        · have h0_lt : (0 : Fin (N + 1)).1 < N := hN0
+        · have h0_lt : (0 : Fin (N + 1)).val < N := hN0
           have hstep0 := integral_interpolating_partial_overlap_step_lt h_der h_dom
             hs hd hb hq hr hα_dom hα_der 0 h0_lt ih
           dsimp only at hstep0
@@ -1115,7 +1115,7 @@ private lemma integral_interpolating_partial_overlap_pow_le_succ_constraints
           rw [h0_eq_last]
           exact hlast_bound
       intro m
-      by_cases hm_lt : m.1 < N
+      by_cases hm_lt : m.val < N
       · have hstep_m := integral_interpolating_partial_overlap_step_lt h_der h_dom
           hs hd hb hq hr hα_dom hα_der m hm_lt ih
         dsimp only at hstep_m
@@ -1123,7 +1123,7 @@ private lemma integral_interpolating_partial_overlap_pow_le_succ_constraints
         rw [show 2 * (k' + 1) = 2 * k' + 2 by ring, hcast] at hm0 ⊢
         linarith
       · have hm_eq_last : m = Fin.last N := by
-          ext; have := m.2; simp [Fin.last]; omega
+          ext; have := m.isLt; simp [Fin.last]; omega
         rw [hm_eq_last]
         exact hlast_bound
   exact hall k n

@@ -161,8 +161,8 @@ theorem exists_const_measureReal_not_selection_le {β : ℝ} (hβ : 0 < β) {h m
     ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι →
       P.real {ω | ¬ ∀ q : κ × ℤˣ,
         ∑ σ ∈ hopfieldCoordinateSet (fun i k => ζ (i, k) ω) (3 * m / 4) q.1 q.2,
@@ -219,8 +219,8 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
           -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
@@ -326,8 +326,8 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∫ ω, (hopfieldMagnetizationGibbs β (fun _ => h)
           (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real
@@ -356,8 +356,8 @@ theorem exists_const_integral_measureReal_spin_notNear_quarter_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / L →
       ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
           -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real

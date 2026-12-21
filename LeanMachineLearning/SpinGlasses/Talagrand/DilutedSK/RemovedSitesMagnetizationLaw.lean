@@ -50,25 +50,25 @@ the pair of its restriction to the clauses meeting `A` and its restriction to th
 theorem map_pi_clauses_split (p : ℕ) (A : Finset ι) {B : Type*} [MeasurableSpace B]
     (μ : Measure B) [IsProbabilityMeasure μ] :
     (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ).map
-        (fun ω => ((fun I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => ω I.1),
+        (fun ω => ((fun I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => ω I.val),
           fun J : {J : Finset {j // j ∉ A} // J.card = p} => ω (restrictClause A J))) =
-      (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => μ).prod
+      (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ) := by
   have h₁ := measurePreserving_piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => μ)
-    (fun I => Disjoint I.1 A)
+    (fun I => Disjoint I.val A)
   have h₂ := measurePreserving_piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
-    Disjoint I.1 A} => μ) (restrictClauseEquiv p A)
+    Disjoint I.val A} => μ) (restrictClauseEquiv p A)
   have h₃ := (MeasurePreserving.id (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} //
-    ¬ Disjoint I.1 A} => μ)).prod
+    ¬ Disjoint I.val A} => μ)).prod
     (h₂.symm (MeasurableEquiv.piCongrLeft _ (restrictClauseEquiv p A)))
   have h := h₃.comp (Measure.measurePreserving_swap.comp h₁)
   have hfun : (fun ω : {I : Finset ι // I.card = p} → B =>
-      ((fun I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => ω I.1),
+      ((fun I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => ω I.val),
           fun J : {J : Finset {j // j ∉ A} // J.card = p} => ω (restrictClause A J))) =
       Prod.map id (MeasurableEquiv.piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
-        Disjoint I.1 A} => B) (restrictClauseEquiv p A)).symm ∘ Prod.swap ∘
+        Disjoint I.val A} => B) (restrictClauseEquiv p A)).symm ∘ Prod.swap ∘
         (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => B)
-          (fun I => Disjoint I.1 A)) := by
+          (fun I => Disjoint I.val A)) := by
     funext ω
     refine Prod.ext rfl ?_
     funext J
@@ -129,12 +129,12 @@ the Gibbs measure of the smaller system is `removedSitesField` evaluated at the 
 the smaller system. -/
 theorem cavityRatio_marginals_eq_removedSitesField (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
     (A : Finset ι) (d : ℕ × (ℕ → T)) (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
-    (fun ℓ : {j // ¬ j ∉ A} => cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (ω I).1)
+    (fun ℓ : {j // ¬ j ∉ A} => cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (ω I).1)
       (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
         ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
           (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
             (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) =
-      fun ℓ => removedSitesField p θ A d (fun I => ω I.1) (fun k => ∫ σ, ((σ k : ℤ) : ℝ) ∂
+      fun ℓ => removedSitesField p θ A d (fun I => ω I.val) (fun k => ∫ σ, ((σ k : ℤ) : ℝ) ∂
         (Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
           (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
             (fun I => (ω (restrictClause A I)).2))) ℓ := by
@@ -162,7 +162,7 @@ theorem cavityRatio_marginals_eq_removedSitesField (p : ℕ) {θ : T → (Fin p 
 theorem measurable_cavityRatio_marginals (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (A : Finset ι) (d : ℕ × (ℕ → T)) :
     Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      fun ℓ : {j // ¬ j ∉ A} => cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (ω I).1)
+      fun ℓ : {j // ¬ j ∉ A} => cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (ω I).1)
         (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
           ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
             (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
@@ -170,7 +170,7 @@ theorem measurable_cavityRatio_marginals (p : ℕ) {θ : T → (Fin p → ℤˣ)
   rw [funext fun ω => cavityRatio_marginals_eq_removedSitesField (θ := θ) p A d ω]
   refine measurable_pi_iff.2 fun ℓ => ?_
   refine measurable_removedSitesField p hθm A d
-    (ω₁ := fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => fun I => ω I.1)
+    (ω₁ := fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => fun I => ω I.val)
     (fun I => measurable_pi_apply _)
     (X := fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => fun k : {j // j ∉ A} =>
       ∫ σ, ((σ k : ℤ) : ℝ) ∂(Measure.pi fun _ : {j // j ∉ A} =>
@@ -190,24 +190,24 @@ theorem map_pi_clauses_cavityRatio_eq (p : ℕ) {θ : T → (Fin p → ℤˣ) �
     (hθm : Measurable (Function.uncurry θ)) (A : Finset ι) (d : ℕ × (ℕ → T))
     (μ : Measure (ℕ × (ℕ → T))) [IsProbabilityMeasure μ] :
     (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ).map
-        (fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (ω I).1) (fun I => (ω I).2)
+        (fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (ω I).1) (fun I => (ω I).2)
           (Measure.pi fun k : {j // j ∉ A} =>
             ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
               (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
                 (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) =
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => μ).prod
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ).prod
         ((Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ).map
           fun ω₀ k => ∫ σ, ((σ k : ℤ) : ℝ) ∂(Measure.pi fun _ : {j // j ∉ A} =>
             uniformOn (Set.univ : Set ℤˣ)).tilted
               (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2)))).map
         fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ) := by
-  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} with hMm
+  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} with hMm
   set Sm := {J : Finset {j // j ∉ A} // J.card = p} with hSm
   set Yf : (Sm → ℕ × (ℕ → T)) → {j // j ∉ A} → ℝ := fun ω₀ k => ∫ σ, ((σ k : ℤ) : ℝ) ∂
     (Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
       (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2)) with hYf
   set g : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → (Mm → ℕ × (ℕ → T)) × (Sm → ℕ × (ℕ → T)) :=
-    fun ω => ((fun I : Mm => ω I.1), fun J : Sm => ω (restrictClause A J)) with hg
+    fun ω => ((fun I : Mm => ω I.val), fun J : Sm => ω (restrictClause A J)) with hg
   have hgm : Measurable g := by
     refine Measurable.prodMk (measurable_pi_iff.2 fun I => measurable_pi_apply _)
       (measurable_pi_iff.2 fun J => measurable_pi_apply _)

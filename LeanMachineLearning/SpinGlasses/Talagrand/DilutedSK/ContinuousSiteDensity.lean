@@ -176,7 +176,7 @@ the sites outside `A`. -/
 theorem gibbsSiteDensity_eq_marginalDensity_cavityDensity (hθm : ∀ t, Measurable (θ t))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (r : {I : Finset ι // I.card = p} → ℕ)
     (t : {I : Finset ι // I.card = p} → ℕ → T) (A : Finset ι) (ℓ : {j // ¬ j ∉ A}) :
-    gibbsSiteDensity p θ η r t ℓ.1 = marginalDensity η (cavityDensity p θ A η r t
+    gibbsSiteDensity p θ η r t ℓ.val = marginalDensity η (cavityDensity p θ A η r t
       ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
         (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A)))) ℓ := by
   have hG : IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} => η).tilted

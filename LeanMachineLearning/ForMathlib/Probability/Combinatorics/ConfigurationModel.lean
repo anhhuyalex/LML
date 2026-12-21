@@ -190,7 +190,7 @@ half-edges are at the same vertex, and
 `(|H| - 1) · ∑_P #loops(P) = #pairings · ∑_v C(d_v, 2)`. -/
 theorem card_sub_one_mul_sum_card_loops (vert : H → V) :
     (Fintype.card H - 1) * ∑ P : Pairing (univ : Finset H),
-        #{B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} =
+        #{B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert h = v} =
       Fintype.card (Pairing (univ : Finset H)) * ∑ v, (#{h | vert h = v}).choose 2 := by
   have h := card_sub_one_mul_sum_sum_parts (R := ℕ) (univ : Finset H)
     fun B => if ∃ v, ∀ h ∈ B, vert h = v then 1 else 0
@@ -204,7 +204,7 @@ Counting ordered pairs of parallel blocks (so each double edge counts twice),
   = #pairings · ∑_{|S| = 2} ∏_{x ∈ S} d_x (d_x - 1)`. -/
 theorem card_sub_one_mul_card_sub_three_mul_sum_card_parallel (vert : H → V) :
     ((Fintype.card H - 1) * (Fintype.card H - 3)) * ∑ P : Pairing (univ : Finset H),
-        #{p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} =
+        #{p ∈ P.val.parts.offDiag | #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} =
       Fintype.card (Pairing (univ : Finset H)) * ∑ S ∈ powersetCard 2 (univ : Finset V),
         ∏ x ∈ S, #{h | vert h = x} * (#{h | vert h = x} - 1) := by
   have h := card_sub_one_mul_card_sub_three_mul_sum_offDiag_parts (R := ℕ) (univ : Finset H)
@@ -217,7 +217,7 @@ theorem card_sub_one_mul_card_sub_three_mul_sum_card_parallel (vert : H → V) :
 theorem card_sub_one_mul_sum_card_loops_of_regular (vert : H → V) {d : ℕ}
     (hd : ∀ v, #{h | vert h = v} = d) :
     (Fintype.card H - 1) * ∑ P : Pairing (univ : Finset H),
-        #{B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} =
+        #{B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert h = v} =
       Fintype.card (Pairing (univ : Finset H)) * (Fintype.card V * d.choose 2) := by
   simp [card_sub_one_mul_sum_card_loops, hd]
 
@@ -226,7 +226,7 @@ theorem card_sub_one_mul_sum_card_loops_of_regular (vert : H → V) {d : ℕ}
 theorem card_sub_one_mul_card_sub_three_mul_sum_card_parallel_of_regular (vert : H → V) {d : ℕ}
     (hd : ∀ v, #{h | vert h = v} = d) :
     ((Fintype.card H - 1) * (Fintype.card H - 3)) * ∑ P : Pairing (univ : Finset H),
-        #{p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} =
+        #{p ∈ P.val.parts.offDiag | #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} =
       Fintype.card (Pairing (univ : Finset H)) *
         ((Fintype.card V).choose 2 * (d * (d - 1)) ^ 2) := by
   rw [card_sub_one_mul_card_sub_three_mul_sum_card_parallel]

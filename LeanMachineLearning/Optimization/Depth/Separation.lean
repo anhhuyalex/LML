@@ -75,7 +75,7 @@ theorem depthSeparation (L : ℕ) (hL : 2 ≤ L) (g : ℝ → ℝ)
               Fin L).val = 0) then 1 else
             net.widths ⟨((⟨L - 1, Nat.sub_lt net.hLpos (by decide)⟩ : Fin L).val) - 1, by
               have hi : ((⟨L - 1, Nat.sub_lt net.hLpos (by decide)⟩ : Fin L).val) < L :=
-                (⟨L - 1, Nat.sub_lt net.hLpos (by decide)⟩ : Fin L).2
+                (⟨L - 1, Nat.sub_lt net.hLpos (by decide)⟩ : Fin L).isLt
               exact Nat.lt_of_le_of_lt (Nat.sub_le _ 1) hi
             ⟩),
             net.weights (⟨L - 1, Nat.sub_lt net.hLpos (by decide)⟩ : Fin L) j k) *

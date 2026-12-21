@@ -233,8 +233,8 @@ private theorem rankOne_row_flip [Fintype κ] (k₀ : κ) (a : ι × κ → ℤ�
 uniform array `a`, that `a` with each row multiplied by its entry in column `k₀` lies in `E`. -/
 theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (E : Set (ι × κ → ℤˣ)) :
     P.real {ω | (fun p => ζ p ω) ∈ E} =
       (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)).real
@@ -246,7 +246,7 @@ theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
   -- extend an off-pivot array by the constant column
   let Φ : ({p : ι × κ // p.2 ≠ k₀} → ℤˣ) → (ι × κ → ℤˣ) :=
     fun a p => if h : p.2 = k₀ then 1 else a ⟨p, h⟩
-  have hΦv : ∀ (a : ι × κ → ℤˣ), Φ (fun q => a (q.1.1, k₀) * a q.1) =
+  have hΦv : ∀ (a : ι × κ → ℤˣ), Φ (fun q => a (q.val.1, k₀) * a q.val) =
       fun p => a (p.1, k₀) * a p := fun a => by
     funext ⟨i, k⟩
     by_cases h : k = k₀
@@ -256,16 +256,16 @@ theorem measureReal_array_mem_eq_of_pivot [Fintype ι] [Fintype κ]
     (fun p (a : ι × κ → ℤˣ) => a p) k₀ hη hηlaw
   have hL₀ := hflip.1.hasLaw_pi hflip.2
   have hL := hind.hasLaw_pi hlaw
-  have hζ : ∀ ω, (fun p => ζ p ω) = Φ (fun q => ζ q.1 ω) := fun ω => by
+  have hζ : ∀ ω, (fun p => ζ p ω) = Φ (fun q => ζ q.val ω) := fun ω => by
     funext ⟨i, k⟩
     by_cases h : k = k₀
     · subst h; simp [Φ, hpiv]
     · simp [Φ, h]
   have e1 := hL.measureReal_eq (p := fun b => Φ b ∈ E) .of_discrete
   have e2 := hL₀.measureReal_eq (p := fun b => Φ b ∈ E) .of_discrete
-  have h1 : P.real {ω | (fun p => ζ p ω) ∈ E} = P.real {ω | Φ (fun q => ζ q.1 ω) ∈ E} := by
+  have h1 : P.real {ω | (fun p => ζ p ω) ∈ E} = P.real {ω | Φ (fun q => ζ q.val ω) ∈ E} := by
     congr 1; ext ω; simp only [Set.mem_ofPred_eq, ← hζ ω]
-  have h2 : P₀.real {a | Φ (fun q => a (q.1.1, k₀) * a q.1) ∈ E} =
+  have h2 : P₀.real {a | Φ (fun q => a (q.val.1, k₀) * a q.val) ∈ E} =
       P₀.real {a | (fun p => a (p.1, k₀) * a p) ∈ E} := by
     congr 1; ext a; simp only [Set.mem_ofPred_eq, hΦv]
   rw [h1, e1, ← e2, h2]
@@ -275,7 +275,7 @@ constant and the other entries are a.e.-measurable (e.g. uniform signs, by `HasL
 then so is the array `ω ↦ (ζ p ω)ₚ`. -/
 theorem aemeasurable_pivot_array {γ : Type*} [MeasurableSpace γ] [Countable ι] [Countable κ]
     (k₀ : κ) {c : γ} {ζ : ι × κ → Ω → γ} (hpiv : ∀ i ω, ζ (i, k₀) ω = c)
-    (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.1) P) :
+    (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P) :
     AEMeasurable (fun ω p => ζ p ω) P := by
   refine aemeasurable_pi_iff.2 fun p => ?_
   by_cases hp : p.2 = k₀
@@ -296,7 +296,7 @@ quantities are shown integrable. -/
 theorem integrable_comp_pivot_array {γ : Type*} [MeasurableSpace γ] [Finite γ]
     [MeasurableSingletonClass γ] [Finite ι] [Finite κ] [IsFiniteMeasure P] {F : Type*}
     [NormedAddCommGroup F] (k₀ : κ) {c : γ} {ζ : ι × κ → Ω → γ} (hpiv : ∀ i ω, ζ (i, k₀) ω = c)
-    (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.1) P) (Φ : (ι × κ → γ) → F) :
+    (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P) (Φ : (ι × κ → γ) → F) :
     Integrable (fun ω => Φ fun p => ζ p ω) P :=
   integrable_comp_of_finite (aemeasurable_pivot_array k₀ hpiv hm) Φ
 
@@ -307,8 +307,8 @@ independent uniform signs. Then the bound of
 the projections of such a row are not centered. -/
 theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite ι] [Fintype κ]
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (I : Finset ι) (j : ℕ) (s : ℝ) :
     P.real {ω | ∃ J ⊆ I, J.card = j ∧ 8 * s < ‖∑ i ∈ J,
         ((innerSL ℝ (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight
@@ -345,8 +345,8 @@ theorem measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite
 rows. -/
 theorem measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot [Finite ι] [Fintype κ]
     [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (J : Finset ι) (s : ℝ) :
     P.real {ω | 8 * s < ‖∑ i ∈ J,
         ((innerSL ℝ (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight

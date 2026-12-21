@@ -230,7 +230,7 @@ theorem lintegral_poisson_sum_rpow_le_of_two_tests {ι Ω : Type*} [MeasurableSp
         (ENNReal.measurable_ofReal.indicator measurableSet_Ici),
       lintegral_poissonCountingMeasure_eq_tsum N X hg₂m]
     refine (ENNReal.rpow_tsum_le_tsum_rpow _ ha0 ha1).trans (le_of_eq (tsum_congr fun q => ?_))
-    by_cases h : X q.1.1 q.1.2 ∈ Ici (1 : ℝ)
+    by_cases h : X q.val.1 q.val.2 ∈ Ici (1 : ℝ)
     · simp [hg₂, indicator_of_mem h]
     · simp [hg₂, indicator_of_notMem h, ENNReal.zero_rpow_of_pos ha0]
   calc ∫⁻ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a ∂P
@@ -436,10 +436,10 @@ theorem ae_zetaPoissonBlocks {S : Type*} [MeasurableSpace S] (hζ0 : 0 < ζ) (h�
     {f : S → ℝ} (hf : Measurable f)
     (hμ : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n).map f = zetaPoissonMeasure ζ) :
     ∀ᵐ ω ∂P, Infinite {q : ι × ℕ // q.2 < (B q.1 ω).1} ∧
-      (∀ q : {q : ι × ℕ // q.2 < (B q.1 ω).1}, 0 < f ((B q.1.1 ω).2 q.1.2)) ∧
-      Summable (fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => f ((B q.1.1 ω).2 q.1.2)) ∧
+      (∀ q : {q : ι × ℕ // q.2 < (B q.1 ω).1}, 0 < f ((B q.val.1 ω).2 q.val.2)) ∧
+      Summable (fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => f ((B q.val.1 ω).2 q.val.2)) ∧
       Function.Injective
-        fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => f ((B q.1.1 ω).2 q.1.2) := by
+        fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => f ((B q.val.1 ω).2 q.val.2) := by
   have htop : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) univ = ∞ := by
     rw [← preimage_univ (f := f), ← Measure.map_apply hf MeasurableSet.univ, hμ]
     exact top_le_iff.1 (zetaPoissonMeasure_Ioi_zero hζ0 ▸ measure_mono (subset_univ _))

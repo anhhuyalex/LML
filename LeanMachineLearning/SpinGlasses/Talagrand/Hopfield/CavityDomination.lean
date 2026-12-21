@@ -504,8 +504,8 @@ off by `integral_mul_le_mul_integral_add_sqrt_sqrt_mul`; its probability is at m
 theorem integral_le_of_le_exp_mul_iSup_norm_sq_hopfieldMagnetization {κ : Type*} [Fintype ι]
     [Fintype κ] [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {C₀ C₁ : ℝ} (hC₁ : 0 ≤ C₁) {Φ Γ Γ₂ : Ω → ℝ}
     (hΦ0 : ∀ ω, 0 ≤ Φ ω) (hΦm : AEStronglyMeasurable Φ P)
     (hΦ : ∀ ω, Φ ω ≤ Real.exp (C₀ + C₁ *

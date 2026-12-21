@@ -130,8 +130,8 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     |∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
         (skCavityBCoef β q qh (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
           ν₂ (fun σ => (∏ u : {u // u ≠ p}, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.1)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v.castSucc : ℝ) - q)) *
+              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
             ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
               (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
                 (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q))) -
@@ -143,15 +143,15 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
   let f : R₂ → ℕ := fun z => match z with
     | none => 0
     | some none => 1
-    | some (some i) => i.1 + 2
+    | some (some i) => i.val + 2
   have hf : Function.Injective f := by
     intro a b hab
     rcases a with _ | _ | a <;> rcases b with _ | _ | b <;> simp only [f] at hab ⊢ <;>
       first | omega | exact congrArg (fun i => some (some i)) (Fin.ext (by omega))
   let _ : LinearOrder R₂ := LinearOrder.lift' f hf
   let B := {u : V // u ≠ p}
-  let ca : B → R₂ := fun u => some (some (e (.inl u.1)))
-  let da : B → R₂ := fun u => some (some (e (.inr u.1)))
+  let ca : B → R₂ := fun u => some (some (e (.inl u.val)))
+  let da : B → R₂ := fun u => some (some (e (.inr u.val)))
   have hinj : Function.Injective (Sum.elim ca da : B ⊕ B → R₂) := by
     intro a b hab
     rcases a with a | a <;> rcases b with b | b <;> simp only [Sum.elim_inl, Sum.elim_inr, ca, da]
@@ -250,8 +250,8 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
   have hexp : Fintype.card B + 2 = Fintype.card V + 1 := by omega
   have hj : ∀ j : SKCavityReplicaPair n,
       |ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.1)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v.castSucc : ℝ) - q)) *
+              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
             ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
               (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
                 (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q)) -
@@ -268,32 +268,32 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     set x := (skCavityReplicaPairMap j).1 with hx
     set y := (skCavityReplicaPairMap j).2 with hy
     have h3' : |ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.1)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v.castSucc : ℝ) - q)) *
+              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
             ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
               (σ x v.castSucc : ℝ) * (σ y v.castSucc : ℝ) - q)) -
         ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ (some (some (e (.inl u.1)))) v : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v : ℝ) - q)) *
+              (σ (some (some (e (.inl u.val)))) v : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v : ℝ) - q)) *
             ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ x v : ℝ) * (σ y v : ℝ) - q))| ≤
         C₃ / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := h3
     have h4' : |ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
               (σ x v : ℝ) * (σ y v : ℝ) - q) *
             ∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ (some (some (e (.inl u.1)))) v : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v : ℝ) - q)) -
+              (σ (some (some (e (.inl u.val)))) v : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v : ℝ) - q)) -
         (ν (Fintype.card B + 1) + ((tchf x + tchf y) * B2 + blkf x y * A2) *
           ν (Fintype.card B - 1))| ≤
         Cc j / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := h4
     have hmc : ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ (some (some (e (.inl u.1)))) v : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v : ℝ) - q)) *
+              (σ (some (some (e (.inl u.val)))) v : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v : ℝ) - q)) *
             ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ x v : ℝ) * (σ y v : ℝ) - q)) =
         ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
               (σ x v : ℝ) * (σ y v : ℝ) - q) *
             ∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-              (σ (some (some (e (.inl u.1)))) v : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v : ℝ) - q)) := by
+              (σ (some (some (e (.inl u.val)))) v : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v : ℝ) - q)) := by
       congr 1
       funext σ
       exact mul_comm _ _
@@ -360,8 +360,8 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
   have hterm : ∀ j : SKCavityReplicaPair n, |skCavityReplicaPairWeight n j *
         (b (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
           ν₂ (fun σ => (∏ u : B, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.1)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v.castSucc : ℝ) - q)) *
+              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
             ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
               (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
                 (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q))) -

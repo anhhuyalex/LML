@@ -89,7 +89,7 @@ scoped notation "fullEnrichedLaw[" r ", " N "]" =>
 /-- Inclusion of `TreeGramIndex L` into `FullTreeIndex r`. -/
 def embedTreeGramIndex {L : Finset (Fin r → ℕ)} : TreeGramIndex L → FullTreeIndex r
   | none => none
-  | some ⟨p, x⟩ => some ⟨p, x.1⟩
+  | some ⟨p, x⟩ => some ⟨p, x.val⟩
 
 theorem injective_embedTreeGramIndex {L : Finset (Fin r → ℕ)} :
     Function.Injective (embedTreeGramIndex (L := L)) := by
@@ -121,18 +121,18 @@ hierarchical field evaluated at `restrictFieldDisorder L z` equals `fullHierarch
 theorem hierarchicalFieldVec_dotProduct_restrictFieldDisorder {L : Finset (Fin r → ℕ)}
     (h : Fin (r + 1) → ℝ) (z : FullFieldDisorder r N) (x : (Fin N → ℤˣ) × L) :
     hierarchicalFieldVec h x ⬝ᵥ restrictFieldDisorder L z =
-      fullHierarchicalField h z (x.1, x.2.1) := by
+      fullHierarchicalField h z (x.1, x.2.val) := by
   rw [dotProduct, Fintype.sum_prod_type, Fintype.sum_option, Fintype.sum_sigma]
   simp only [hierarchicalFieldVec, weightedTreeVec, restrictFieldDisorder, embedTreeGramIndex,
     fullHierarchicalField, dotProduct, Pi.smul_apply, smul_eq_mul]
   congr 1
   · refine Finset.sum_congr rfl fun p _ => ?_
     let xα : L.image (Fin.take (p.val + 1) p.isLt) :=
-      ⟨Fin.take (p.val + 1) p.isLt x.2.1, Finset.mem_image_of_mem _ x.2.2⟩
+      ⟨Fin.take (p.val + 1) p.isLt x.2.val, Finset.mem_image_of_mem _ x.2.property⟩
     rw [Finset.sum_eq_single xα]
     · simp only [xα, ↓reduceIte]
     · intro y _ hy
-      have hne : Fin.take (p.val + 1) p.isLt x.2.1 ≠ y.1 := fun h => hy (Subtype.ext h.symm)
+      have hne : Fin.take (p.val + 1) p.isLt x.2.val ≠ y.val := fun h => hy (Subtype.ext h.symm)
       simp [hne]
     · intro hmem; exact absurd (Finset.mem_univ xα) hmem
 
@@ -188,7 +188,7 @@ monomial dot product evaluated at `restrictPerturbDisorder L ξ` equals `fullPer
 theorem jointMonomialVec_dotProduct_restrictPerturbDisorder {L : Finset (Fin r → ℕ)}
     (p : ℕ × ℕ) (ξ : FullPerturbDisorder r N) (x : (Fin N → ℤˣ) × L) :
     jointMonomialVec x p ⬝ᵥ restrictPerturbDisorder L ξ p =
-      fullPerturbTerm p ξ (x.1, x.2.1) := by
+      fullPerturbTerm p ξ (x.1, x.2.val) := by
   rw [dotProduct, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [Fintype.sum_option, Fintype.sum_sigma]
@@ -198,11 +198,11 @@ theorem jointMonomialVec_dotProduct_restrictPerturbDisorder {L : Finset (Fin r �
   congr 1
   refine Finset.sum_congr rfl fun q _ => ?_
   let xα : L.image (Fin.take (q.val + 1) q.isLt) :=
-    ⟨Fin.take (q.val + 1) q.isLt x.2.1, Finset.mem_image_of_mem _ x.2.2⟩
+    ⟨Fin.take (q.val + 1) q.isLt x.2.val, Finset.mem_image_of_mem _ x.2.property⟩
   rw [Finset.sum_eq_single xα]
   · simp only [xα, ↓reduceIte]
   · intro y _ hy
-    have hne : Fin.take (q.val + 1) q.isLt x.2.1 ≠ y.1 := fun h => hy (Subtype.ext h.symm)
+    have hne : Fin.take (q.val + 1) q.isLt x.2.val ≠ y.val := fun h => hy (Subtype.ext h.symm)
     simp [hne]
   · intro hmem; exact absurd (Finset.mem_univ xα) hmem
 
@@ -254,12 +254,12 @@ theorem enrichedBaseEnergy_restrict {L : Finset (Fin r → ℕ)} (w : L → ℝ)
     (ω : FullFieldDisorder r N × FullPerturbDisorder r N) (x : (Fin N → ℤˣ) × L) :
     enrichedBaseEnergy w h b u (restrictFieldDisorder L ω.1, restrictPerturbDisorder L ω.2) x =
       -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
-        fullRandomField h b u ω (x.1, x.2.1) := by
+        fullRandomField h b u ω (x.1, x.2.val) := by
   simp only [enrichedBaseEnergy, fullRandomField,
     hierarchicalFieldVec_dotProduct_restrictFieldDisorder]
   have hts : (∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ
         restrictPerturbDisorder L ω.2 p) =
-      ∑' p : ℕ × ℕ, (b p * u p) * fullPerturbTerm p ω.2 (x.1, x.2.1) := by
+      ∑' p : ℕ × ℕ, (b p * u p) * fullPerturbTerm p ω.2 (x.1, x.2.val) := by
     refine tsum_congr fun p => ?_
     rw [smul_dotProduct, smul_eq_mul, jointMonomialVec_dotProduct_restrictPerturbDisorder]
   rw [hts]
@@ -273,7 +273,7 @@ theorem enrichedLogPartition_restrict {L : Finset (Fin r → ℕ)} (f : ℝ → 
     enrichedLogPartition f w h b u n
         ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2) =
       Real.log (∑ α : L, w α * ∑ σ : Fin N → ℤˣ,
-        Real.exp (fullLeafEnergy f h b u n ω (σ, α.1))) := by
+        Real.exp (fullLeafEnergy f h b u n ω (σ, α.val))) := by
   simp only [enrichedLogPartition]
   congr 1
   rw [Fintype.sum_prod_type_right]
@@ -282,10 +282,10 @@ theorem enrichedLogPartition_restrict {L : Finset (Fin r → ℕ)} (f : ℝ → 
   refine Finset.sum_congr rfl fun σ _ => ?_
   rw [enrichedBaseEnergy_restrict, fullLeafEnergy]
   have hrew : -Real.log (2 ^ N) + Real.log (w α) - N * h (Fin.last r) / 2 +
-      fullRandomField h b u ω.1 (σ, α.1) +
+      fullRandomField h b u ω.1 (σ, α.val) +
       ∑ j ∈ Finset.range n, f patternField[N, σ, ω.2 j] =
       Real.log (w α) + (-Real.log (2 ^ N) - N * h (Fin.last r) / 2 +
-        fullRandomField h b u ω.1 (σ, α.1) +
+        fullRandomField h b u ω.1 (σ, α.val) +
         ∑ j ∈ Finset.range n, f patternField[N, σ, ω.2 j]) :=
     by ring
   rw [hrew, Real.exp_add, Real.exp_log (hw α)]
@@ -689,7 +689,7 @@ private theorem integral_gibbs_replica_eq_full_truncated
     (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (Φ : (J → (Fin N → ℤˣ) × (Fin r → ℕ)) → ℝ)
     {L : Finset (Fin r → ℕ)} (hL : L.Nonempty) :
-    ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+    ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
         ∂(Measure.pi fun _ : J => enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
         ∂enrichedLaw[N, L] =
     ∫ ω, ∑' τ : J → (Fin N → ℤˣ) × (Fin r → ℕ),
@@ -709,11 +709,11 @@ private theorem integral_gibbs_replica_eq_full_truncated
   have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
   have hmeas : Measurable fun ω' : (FieldDisorder N L × JointPerturbDisorder N L) ×
       (ℕ → Fin N → ℝ) =>
-      ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+      ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
         ∂(Measure.pi fun _ : J =>
             enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω']) := by
     have hrew_m : ∀ ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ),
-        (∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+        (∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω'])) =
         ∑ τ : J → (Fin N → ℤˣ) × L,
@@ -724,7 +724,7 @@ private theorem integral_gibbs_replica_eq_full_truncated
               Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω'.1 x +
                 ∑ k ∈ Finset.range n,
                   f patternField[N, x.1, ω'.2 k])) *
-            Φ (fun j => ((τ j).1, (τ j).2.1)) := fun ω' => integral_pi_count_tilted _ _
+            Φ (fun j => ((τ j).1, (τ j).2.val)) := fun ω' => integral_pi_count_tilted _ _
     simp_rw [hrew_m]
     refine Finset.measurable_sum _ fun τ _ => (Finset.measurable_prod _ fun j _ => ?_).mul
       measurable_const
@@ -744,14 +744,14 @@ private theorem integral_gibbs_replica_eq_full_truncated
         (restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2) x +
           ∑ j ∈ Finset.range n,
             f patternField[N, x.1, ω.2 j]) =
-      g ω (x.1, x.2.1) / ∑ β ∈ L, cascadeWeight(r, u_c; β) := fun x => by
+      g ω (x.1, x.2.val) / ∑ β ∈ L, cascadeWeight(r, u_c; β) := fun x => by
     rw [enrichedBaseEnergy_restrict]
     have hrew : -Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u_c x.2) -
-        N * h (Fin.last r) / 2 + fullRandomField h b u ω.1 (x.1, x.2.1) +
+        N * h (Fin.last r) / 2 + fullRandomField h b u ω.1 (x.1, x.2.val) +
         ∑ j ∈ Finset.range n,
           f patternField[N, x.1, ω.2 j] =
         Real.log (truncatedCascadeWeight L u_c x.2) +
-          fullLeafEnergy f h b u n ω (x.1, x.2.1) := by
+          fullLeafEnergy f h b u n ω (x.1, x.2.val) := by
       simp only [fullLeafEnergy]; ring
     rw [hrew, Real.exp_add, Real.exp_log (truncatedCascadeWeight_pos hpos x.2)]
     simp only [truncatedCascadeWeight_of_pos hS, g]
@@ -777,13 +777,13 @@ private theorem integral_gibbs_replica_eq_full_truncated
         (restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2) y +
           ∑ j ∈ Finset.range n,
             f patternField[N, y.1, ω.2 j]) =
-      g ω (x.1, x.2.1) / ∑ y ∈ Finset.univ ×ˢ L, g ω y := fun x => by
+      g ω (x.1, x.2.val) / ∑ y ∈ Finset.univ ×ˢ L, g ω y := fun x => by
     rw [htilted_eq x, hZ_eq, div_div_div_cancel_right₀ hS.ne']
   simp_rw [hfrac]
-  exact sum_prod_pi_comp_eq_tsum_ite_mem (e := fun x : (Fin N → ℤˣ) × L => (x.1, x.2.1))
+  exact sum_prod_pi_comp_eq_tsum_ite_mem (e := fun x : (Fin N → ℤˣ) × L => (x.1, x.2.val))
     (fun x y h => Prod.ext (Prod.ext_iff.1 h).1 (Subtype.ext (Prod.ext_iff.1 h).2))
     (Finset.univ ×ˢ L) (fun a => ⟨fun ha => ⟨(a.1, ⟨a.2, (Finset.mem_product.1 ha).2⟩), rfl⟩,
-      fun ⟨x, hx⟩ => hx ▸ Finset.mem_product.2 ⟨Finset.mem_univ _, x.2.2⟩⟩)
+      fun ⟨x, hx⟩ => hx ▸ Finset.mem_product.2 ⟨Finset.mem_univ _, x.2.property⟩⟩)
     (fun x => g ω x / ∑ y ∈ Finset.univ ×ˢ L, g ω y) Φ
 
 /-- **Convergence of expected Gibbs averages of any bounded observable `Φ` of `J` replicas**
@@ -800,7 +800,7 @@ theorem tendsto_integral_gibbs_replica_truncatedCascadeWeight
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1)
     {Φ : (J → (Fin N → ℤˣ) × (Fin r → ℕ)) → ℝ} {M : ℝ} (hΦ : ∀ τ, |Φ τ| ≤ M) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
-        ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+        ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
           ∂enrichedLaw[N, L])
@@ -908,7 +908,7 @@ theorem tendsto_cascade_integral_gibbs_replica
     (t : ℝ)
     {Φ : (J → (Fin N → ℤˣ) × (Fin r → ℕ)) → ℝ} {M : ℝ} (hΦ : ∀ τ, |Φ τ| ≤ M) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
-        ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+        ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
           ∂enrichedLaw[N, L]
@@ -925,7 +925,7 @@ theorem tendsto_cascade_integral_gibbs_replica
   set P := (PF.prod PJ).prod PX
   have hlim_uc : ∀ᵐ u_c ∂cascadeLaw(ζ),
       Tendsto (fun L : Finset (Fin r → ℕ) =>
-        ∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+        ∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
           ∂(disorderLaw[N, L].prod PX)
@@ -948,19 +948,19 @@ theorem tendsto_cascade_integral_gibbs_replica
       (Real.norm_eq_abs _).trans_le (abs_integral_pi_count_tilted_le _ fun τ => hΦ _)
   have hmeas_uc : ∀ L : Finset (Fin r → ℕ),
       AEStronglyMeasurable (fun u_c =>
-        ∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+        ∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
           ∂(disorderLaw[N, L].prod PX)
           ∂poissonMeasure (N * t).toNNReal) cascadeLaw(ζ) := fun L => by
     have hinner_m : ∀ n : ℕ, Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
         ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
-        ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+        ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L p.1, h, b, u, n, p.2]) := fun n => by
       have hrew : ∀ p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
           ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)),
-          (∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+          (∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
             ∂(Measure.pi fun _ : J =>
                 enrichedGibbs[N, f, truncatedCascadeWeight L p.1, h, b, u, n, p.2])) =
           ∑ τ : J → (Fin N → ℤˣ) × L,
@@ -972,7 +972,7 @@ theorem tendsto_cascade_integral_gibbs_replica
                 Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L p.1) h b u p.2.1 x +
                   ∑ k ∈ Finset.range n,
                     f patternField[N, x.1, p.2.2 k])) *
-              Φ (fun j => ((τ j).1, (τ j).2.1)) := fun p => integral_pi_count_tilted _ _
+              Φ (fun j => ((τ j).1, (τ j).2.val)) := fun p => integral_pi_count_tilted _ _
       simp_rw [hrew]
       have hE_m : ∀ x : (Fin N → ℤˣ) × L,
           Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
@@ -1000,7 +1000,7 @@ theorem tendsto_cascade_integral_gibbs_replica
     have : IsProbabilityMeasure (perturbLaw[N, L]) := inferInstance
     have : IsProbabilityMeasure PX := inferInstance
     have hprod : Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ℕ =>
-        ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+        ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L p.1, h, b, u, p.2, ω])
           ∂(disorderLaw[N, L].prod PX) :=
@@ -1009,7 +1009,7 @@ theorem tendsto_cascade_integral_gibbs_replica
     exact (hprod.stronglyMeasurable.integral_prod_right
       (ν := poissonMeasure (N * t).toNNReal)).aestronglyMeasurable
   have hbound_uc : ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ᵐ u_c ∂cascadeLaw(ζ),
-      ‖∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
+      ‖∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
           ∂(disorderLaw[N, L].prod PX)
@@ -1262,7 +1262,7 @@ theorem tendsto_cascade_time_derivative
     filter_upwards [eventually_finset_mem_atTop (fun _ : Fin r => (0 : ℕ))]
       with L hL
     have : Nonempty L := ⟨⟨fun _ => 0, hL⟩⟩
-    refine ae_of_all _ fun u_c => norm_integral_le_of_forall_norm_le C.2 fun n => ?_
+    refine ae_of_all _ fun u_c => norm_integral_le_of_forall_norm_le C.val_nonneg fun n => ?_
     have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
       h0 hm hb hb0 hu
     rw [integral_sub (hi (n + 1)) (hi n)]

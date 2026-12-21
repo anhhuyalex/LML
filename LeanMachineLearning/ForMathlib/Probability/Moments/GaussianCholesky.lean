@@ -112,7 +112,7 @@ theorem map_cholInf_comp_equiv {A : ℕ → ℕ → ℝ}
           fun (c : ℕ → ℝ) (j : Fin N) => c j := by
     intro B σ hσ
     funext c l
-    exact sum_cholInf_mul_eq_dotProduct B (hσ l l.2) c
+    exact sum_cholInf_mul_eq_dotProduct B (hσ l l.property) c
   have hF1 : Measurable fun (c : ℕ → ℝ) (l : ℕ) =>
       ∑ k ∈ range (e l + 1), cholInf A (e l) k * c k := by fun_prop
   have hF2 : Measurable fun (c : ℕ → ℝ) (l : ℕ) =>
@@ -130,9 +130,9 @@ theorem map_cholInf_comp_equiv {A : ℕ → ℕ → ℝ}
     hfac A e (fun l hl => (hlt l hl).2),
     (hr.identDistrib_comp (hG _)).map_eq, (hr.identDistrib_comp (hG _)).map_eq]
   refine (map_dotProduct_eq_of_gram_eq _ _ fun p q => ?_).symm
-  have h1 := sum_cholInf_mul_eq hA (e p) (e q) N ((min_le_left _ _).trans_lt (hlt p p.2).2)
+  have h1 := sum_cholInf_mul_eq hA (e p) (e q) N ((min_le_left _ _).trans_lt (hlt p p.property).2)
   have h2 := sum_cholInf_mul_eq (A := fun a b => A (e a) (e b)) hA' p q N
-    ((min_le_left _ _).trans_lt (hlt p p.2).1)
+    ((min_le_left _ _).trans_lt (hlt p p.property).1)
   simp only [dotProduct]
   rw [Fin.sum_univ_eq_sum_range (fun j => cholInf A (e p) j * cholInf A (e q) j) N,
     Fin.sum_univ_eq_sum_range (fun j => cholInf (fun a b => A (e a) (e b)) p j *

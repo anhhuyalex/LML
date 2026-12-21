@@ -242,7 +242,7 @@ theorem exists_homeomorph_isGhirlandaGuerraOverlapLaw (q : ℝ) :
       ∀ ζ, (Ψ ζ : ProbabilityMeasure (ℕ → ℕ → ℝ)).map (fun R => R 0 1) = ζ.map (↑) := by
   have hcoe := MeasurableEmbedding.subtypeVal (measurableSet_Icc (a := (0 : ℝ)) (b := q))
   have hex : ∀ ζ : ProbabilityMeasure (Icc 0 q), ∃ Γ : {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ) //
-      IsGhirlandaGuerraOverlapLaw q Γ}, Γ.1.map (fun R => R 0 1) = ζ.map (↑) := fun ζ => by
+      IsGhirlandaGuerraOverlapLaw q Γ}, Γ.val.map (fun R => R 0 1) = ζ.map (↑) := fun ζ => by
     obtain ⟨Γ, h1, h2⟩ := exists_isGhirlandaGuerraOverlapLaw (q := q) (ζ := ζ.map (↑))
       ((ae_map_iff hcoe.measurable.aemeasurable measurableSet_Icc).2 (.of_forall Subtype.prop))
     exact ⟨⟨Γ, h1⟩, h2⟩
@@ -257,15 +257,15 @@ theorem exists_homeomorph_isGhirlandaGuerraOverlapLaw (q : ℝ) :
     exact ProbabilityMeasure.toMeasure_injective
       ((hcoe.comap_map _).symm.trans (h2.trans (hcoe.comap_map _)))
   have hsurj : Surjective Ψ := fun Γ => by
-    have hΓ := Γ.2.ae_apply_zero_one_mem_Icc
-    have hm : ((Γ.1 : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) (Icc 0 q)ᶜ = 0 := by
+    have hΓ := Γ.property.ae_apply_zero_one_mem_Icc
+    have hm : ((Γ.val : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) (Icc 0 q)ᶜ = 0 := by
       rw [Measure.map_apply (by fun_prop) measurableSet_Icc.compl]
       exact hΓ
-    have h1 : (((Γ.1 : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1).comap
-        ((↑) : Icc 0 q → ℝ)).map (↑) = (Γ.1 : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1 := by
+    have h1 : (((Γ.val : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1).comap
+        ((↑) : Icc 0 q → ℝ)).map (↑) = (Γ.val : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1 := by
       rw [hcoe.map_comap, Subtype.range_coe, Measure.restrict_eq_self_of_ae_mem]
       exact hm
-    have h2 : IsProbabilityMeasure (((Γ.1 : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1).comap
+    have h2 : IsProbabilityMeasure (((Γ.val : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1).comap
         ((↑) : Icc 0 q → ℝ)) := by
       refine ⟨(Measure.map_apply hcoe.measurable .univ).symm.trans ?_⟩
       rw [h1]
@@ -293,7 +293,8 @@ theorem exists_kernel_ghirlandaGuerra_inner {H : Type*} [NormedAddCommGroup H]
   refine ⟨G, hG, hGq, _, rfl, hΓ.ghirlandaGuerra.congr_offDiag hoff.symm, ?_⟩
   have hm : Measurable fun x : {p : ℕ × ℕ // p.1 ≠ p.2} → ℝ => x ⟨(0, 1), zero_ne_one⟩ := by
     fun_prop
-  have hoffm : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
+  have hoffm : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) =>
+      R p.val.1 p.val.2 := by
     fun_prop
   have h := congrArg (Measure.map fun x => x ⟨(0, 1), zero_ne_one⟩) hoff
   rw [Measure.map_map hm hoffm, Measure.map_map hm hoffm] at h

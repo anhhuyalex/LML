@@ -50,16 +50,16 @@ theorem map_pi_poissonMeasure_sum_groups (r : M → ℝ≥0) (G : L → Finset M
   have h1 := Measure.map_pi_group_map (D := ℕ) g (fun I => poissonMeasure (r I))
     (B := fun _ : Option L => ℕ) (fun o (x : {i // g i = o} → ℕ) => ∑ i, x i)
     (fun _ => measurable_of_countable _)
-  have h2 : ∀ o : Option L, (Measure.pi fun i : {i // g i = o} => poissonMeasure (r i.1)).map
-      (fun x => ∑ i, x i) = poissonMeasure (∑ i : {i // g i = o}, r i.1) := fun o =>
-    (hasLaw_sum_pi_poissonMeasure (fun i : {i // g i = o} => r i.1)).map_eq
+  have h2 : ∀ o : Option L, (Measure.pi fun i : {i // g i = o} => poissonMeasure (r i.val)).map
+      (fun x => ∑ i, x i) = poissonMeasure (∑ i : {i // g i = o}, r i.val) := fun o =>
+    (hasLaw_sum_pi_poissonMeasure (fun i : {i // g i = o} => r i.val)).map_eq
   simp only [h2] at h1
   have h3 := Measure.pi_map_comp_of_injective (fun o : Option L =>
-    poissonMeasure (∑ i : {i // g i = o}, r i.1)) (f := (some : L → Option L))
+    poissonMeasure (∑ i : {i // g i = o}, r i.val)) (f := (some : L → Option L))
     (Option.some_injective L)
   have hcomp : (fun (n : M → ℕ) (ℓ : L) => ∑ I ∈ G ℓ, n I) =
       (fun (u : Option L → ℕ) (ℓ : L) => u (some ℓ)) ∘
-        (fun (x : M → ℕ) (o : Option L) => ∑ i : {i // g i = o}, x i.1) := by
+        (fun (x : M → ℕ) (o : Option L) => ∑ i : {i // g i = o}, x i.val) := by
     funext n ℓ
     exact Finset.sum_subtype (G ℓ) (fun I => (hgG I ℓ).symm) n
   rw [hcomp, ← Measure.map_map (by fun_prop) (by fun_prop), h1, h3]

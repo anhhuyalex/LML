@@ -54,21 +54,21 @@ variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 /-- **The set `J = ⋃_j I_j`** of the sites outside `A` that lie in the block `I ∖ A` of a clause
 `I` meeting `A` that carries a term. -/
 def removedSitesBlocks (p : ℕ) (A : Finset ι)
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) :
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) :
     Finset {j // j ∉ A} :=
-  univ.filter fun i => ∃ I, (ω₁ I).1 ≠ 0 ∧ i ∈ I.1.1.subtype (· ∉ A)
+  univ.filter fun i => ∃ I, (ω₁ I).1 ≠ 0 ∧ i ∈ I.val.val.subtype (· ∉ A)
 
 /-- The trivial bound: `∑_ℓ |w_ℓ(x) - w_ℓ(y)| ≤ 2 k`. -/
 theorem edist_removedSitesField_le_two (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι)
     (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (x y : {j // j ∉ A} → ℝ) :
     ∑ ℓ, edist (removedSitesField p θ A d ω₁ x ℓ) (removedSitesField p θ A d ω₁ y ℓ) ≤
       2 * Fintype.card {j // ¬ j ∉ A} := by
   have hb : ∀ z : {j // j ∉ A} → ℝ, ∀ ℓ, |removedSitesField p θ A d ω₁ z ℓ| ≤ 1 := by
     intro z ℓ
     have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_min_left_le zero_le_one (z k))
-    exact abs_cavityRatio_le_one p θ A (not_not.1 ℓ.2) _ _ _
+    exact abs_cavityRatio_le_one p θ A (not_not.1 ℓ.property) _ _ _
   calc _ ≤ ∑ _ℓ : {j // ¬ j ∉ A}, (2 : ℝ≥0∞) := Finset.sum_le_sum fun ℓ _ => by
         rw [edist_dist, Real.dist_eq]
         have h1 := abs_le.1 (hb x ℓ)
@@ -83,17 +83,17 @@ theorem edist_removedSitesField_le_two (p : ℕ) (θ : T → (Fin p → ℤˣ) �
 vectors `w(x)` and `w(y)` is at most `∑_{i ∈ J} (∑_{j : i ∈ I_j} 2 S_j e^{2 S_j}) |x_i - y_i|`. -/
 theorem sum_edist_removedSitesField_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (hω : glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A) (x y : {j // j ∉ A} → ℝ) :
     ∑ ℓ, edist (removedSitesField p θ A d ω₁ x ℓ) (removedSitesField p θ A d ω₁ y ℓ) ≤
       ∑ i ∈ removedSitesBlocks p A ω₁, ENNReal.ofReal (∑ I, ∑ a ∈ range (ω₁ I).1,
-        if i ∈ I.1.1.subtype (· ∉ A) then
+        if i ∈ I.val.val.subtype (· ∉ A) then
           2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) else 0) * edist (x i) (y i) := by
   have hS0 : ∀ I a, 0 ≤ Sθ ((ω₁ I).2 a) := fun I a => (abs_nonneg _).trans (hθ _ fun _ => 1)
   have hc : ∀ I a, 0 ≤ 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) := fun I a =>
     mul_nonneg (mul_nonneg zero_le_two (hS0 I a)) (exp_pos _).le
   set w : {j // j ∉ A} → ℝ := fun i => ∑ I, ∑ a ∈ range (ω₁ I).1,
-    if i ∈ I.1.1.subtype (· ∉ A) then 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) else 0
+    if i ∈ I.val.val.subtype (· ∉ A) then 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) else 0
     with hw
   have hw0 : ∀ i, 0 ≤ w i := fun i => Finset.sum_nonneg fun I _ => Finset.sum_nonneg fun a _ => by
     split_ifs
@@ -108,7 +108,7 @@ theorem sum_edist_removedSitesField_le (p : ℕ) (θ : T → (Fin p → ℤˣ) �
     omega
   have h1 := sum_abs_removedSitesField_sub_le p θ hθ A d ω₁ hω x y
   have h2 : ∑ I, ∑ a ∈ range (ω₁ I).1, 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) *
-      ∑ i ∈ I.1.1.subtype (· ∉ A), |x i - y i| = ∑ i, w i * |x i - y i| := by
+      ∑ i ∈ I.val.val.subtype (· ∉ A), |x i - y i| = ∑ i, w i * |x i - y i| := by
     simp only [hw, Finset.sum_mul, ite_mul, zero_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun I _ => ?_
@@ -138,49 +138,49 @@ theorem mem_removedSitesBad_iff_of_fst_eq (p : ℕ) (A : Finset ι)
 
 /-- Off the rare event, a site outside `A` lies in the block of at most one term. -/
 theorem sum_ite_mem_blocks_le_one (p : ℕ) (A : Finset ι) (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (hω : glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A) (i : {j // j ∉ A}) :
-    ∑ I, (if i ∈ I.1.1.subtype (· ∉ A) then (ω₁ I).1 else 0) ≤ 1 := by
+    ∑ I, (if i ∈ I.val.val.subtype (· ∉ A) then (ω₁ I).1 else 0) ≤ 1 := by
   set ωx := glueDisorder p A (fun _ => d) ω₁ with hωx
-  have hωx' : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, ωx I.1 = ω₁ I :=
-    fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.1 I.2
+  have hωx' : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, ωx I.val = ω₁ I :=
+    fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.val I.property
   simp only [removedSitesBad, Set.mem_ofPred_eq, not_or, not_exists, not_and, not_not,
     not_le] at hω
   obtain ⟨-, hb, hc⟩ := hω
-  set S := univ.filter fun I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
-    i ∈ I.1.1.subtype (· ∉ A) ∧ (ω₁ I).1 ≠ 0 with hS
+  set S := univ.filter fun I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
+    i ∈ I.val.val.subtype (· ∉ A) ∧ (ω₁ I).1 ≠ 0 with hS
   have hone : ∀ I ∈ S, (ω₁ I).1 ≤ 1 := fun I hI => by
-    have := hb I.1
+    have := hb I.val
     rw [hωx' I] at this
     by_contra h
-    exact I.2 (this (by omega))
+    exact I.property (this (by omega))
   have hcard : S.card ≤ 1 := by
     refine Finset.card_le_one.2 fun I hI I' hI' => ?_
     by_contra hne
     obtain ⟨hI1, hI2⟩ := Finset.mem_filter.1 hI
     obtain ⟨hI1', hI2'⟩ := Finset.mem_filter.1 hI'
-    have hne' : I.1 ≠ I'.1 := fun h => hne (Subtype.ext h)
-    have h0 : (ωx I.1).1 ≠ 0 := by rw [hωx' I]; exact hI2.2
-    have h0' : (ωx I'.1).1 ≠ 0 := by rw [hωx' I']; exact hI2'.2
-    have hd := hc I.1 I'.1 hne' h0 h0' I.2 I'.2
+    have hne' : I.val ≠ I'.val := fun h => hne (Subtype.ext h)
+    have h0 : (ωx I.val).1 ≠ 0 := by rw [hωx' I]; exact hI2.2
+    have h0' : (ωx I'.val).1 ≠ 0 := by rw [hωx' I']; exact hI2'.2
+    have hd := hc I.val I'.val hne' h0 h0' I.property I'.property
     rw [Finset.disjoint_left] at hd
-    exact hd (Finset.mem_sdiff.2 ⟨Finset.mem_subtype.1 hI2.1, i.2⟩)
-      (Finset.mem_sdiff.2 ⟨Finset.mem_subtype.1 hI2'.1, i.2⟩)
-  calc ∑ I, (if i ∈ I.1.1.subtype (· ∉ A) then (ω₁ I).1 else 0)
+    exact hd (Finset.mem_sdiff.2 ⟨Finset.mem_subtype.1 hI2.1, i.property⟩)
+      (Finset.mem_sdiff.2 ⟨Finset.mem_subtype.1 hI2'.1, i.property⟩)
+  calc ∑ I, (if i ∈ I.val.val.subtype (· ∉ A) then (ω₁ I).1 else 0)
       = ∑ I ∈ S, (ω₁ I).1 := by
         rw [hS, Finset.sum_filter]
         refine Finset.sum_congr rfl fun I _ => ?_
-        by_cases h1 : i ∈ I.1.1.subtype (· ∉ A) <;> by_cases h2 : (ω₁ I).1 = 0 <;> simp [h1, h2]
+        by_cases h1 : i ∈ I.val.val.subtype (· ∉ A) <;> by_cases h2 : (ω₁ I).1 = 0 <;> simp [h1, h2]
     _ ≤ ∑ _I ∈ S, 1 := Finset.sum_le_sum hone
     _ ≤ 1 := by simpa using hcard
 
 omit [Fintype ι] in
 /-- Gluing with a constant only reads the counts of the clauses meeting `A`. -/
 theorem fst_glueDisorder_congr (p : ℕ) (A : Finset ι) (d : ℕ × (ℕ → T))
-    {ω₁ ω₁' : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)}
+    {ω₁ ω₁' : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)}
     (h : ∀ I, (ω₁ I).1 = (ω₁' I).1) (I : {I : Finset ι // I.card = p}) :
     (glueDisorder p A (fun _ => d) ω₁ I).1 = (glueDisorder p A (fun _ => d) ω₁' I).1 := by
-  by_cases hI : Disjoint I.1 A
+  by_cases hI : Disjoint I.val A
   · simp [glueDisorder, hI]
   · simp only [glueDisorder, hI, ↓reduceDIte]
     exact h _
@@ -203,14 +203,14 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
     (d : ℕ × (ℕ → T)) [MeasurableSpace (Finset {j // j ∉ A})]
     [MeasurableSingletonClass (Finset {j // j ∉ A})] {X : Type*} [MeasurableSpace X]
     [PseudoEMetricSpace X] [BorelSpace X] [SecondCountableTopology X]
-    {F : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) →
+    {F : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) →
       ({j // j ∉ A} → X) → {j // ¬ j ∉ A} → X} (hFm : Measurable (Function.uncurry F))
     (htwo : ∀ ω₁ x y, ∑ ℓ, edist (F ω₁ x ℓ) (F ω₁ y ℓ) ≤
       2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞)) {C : Set X}
     (hlip : ∀ ω₁, glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A →
       ∀ x y, (∀ i, x i ∈ C) → (∀ i, y i ∈ C) → ∑ ℓ, edist (F ω₁ x ℓ) (F ω₁ y ℓ) ≤
         ∑ i ∈ removedSitesBlocks p A ω₁, ENNReal.ofReal (∑ I, ∑ a ∈ range (ω₁ I).1,
-          if i ∈ I.1.1.subtype (· ∉ A) then 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a))
+          if i ∈ I.val.val.subtype (· ∉ A) then 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a))
           else 0) * edist (x i) (y i))
     (νY : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure νY] (hνY : ∀ᵐ x ∂νY, ∀ i, x i ∈ C)
     (μ' : Measure X) [IsProbabilityMeasure μ'] (hμ' : ∀ᵐ x ∂μ', x ∈ C)
@@ -218,18 +218,18 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
     (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) νY
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → X => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod νY).map
         (Function.uncurry F))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ')).map (Function.uncurry F)) ≤
       ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) *
         ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
-          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
       2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
-  let Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}
+  let Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}
   set P₁ : Measure (Mm → ℕ) := Measure.pi fun _ : Mm => poissonMeasure lam with hP₁
   set P₂ : Measure (Mm × ℕ → T) := Measure.infinitePi fun _ : Mm × ℕ => ν with hP₂
   set Pp : Measure (Mm → ℕ × (ℕ → T)) := Measure.pi fun _ : Mm =>
@@ -259,7 +259,7 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
   have hccm : Measurable cc := (measurable_const.mul hSm).mul
     (Real.measurable_exp.comp (measurable_const.mul hSm))
   set wR : (Mm → ℕ × (ℕ → T)) → {j // j ∉ A} → ℝ := fun ω₁ i => ∑ I, ∑ a ∈ range (ω₁ I).1,
-    if i ∈ I.1.1.subtype (· ∉ A) then cc ((ω₁ I).2 a) else 0 with hwR
+    if i ∈ I.val.val.subtype (· ∉ A) then cc ((ω₁ I).2 a) else 0 with hwR
   set w : (Mm → ℕ) → (Mm × ℕ → T) → {j // j ∉ A} → ℝ≥0∞ := fun n τ i =>
     (reg ⁻¹' badSetᶜ).indicator (fun z => ENNReal.ofReal (wR (reg z) i)) (n, τ) with hw
   set B : (Mm → ℕ) × (Mm × ℕ → T) → ℝ≥0∞ := fun z =>
@@ -281,9 +281,9 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
     intro i
     refine measurable_from_prod_countable_right fun n => ?_
     change Measurable fun τ : Mm × ℕ → T => ∑ I, ∑ a ∈ range (n I),
-      if i ∈ I.1.1.subtype (· ∉ A) then cc (τ (I, a)) else 0
+      if i ∈ I.val.val.subtype (· ∉ A) then cc (τ (I, a)) else 0
     refine Finset.measurable_sum _ fun I _ => Finset.measurable_sum _ fun a _ => ?_
-    by_cases h : i ∈ I.1.1.subtype (· ∉ A)
+    by_cases h : i ∈ I.val.val.subtype (· ∉ A)
     · simp only [h, ↓reduceIte]
       exact hccm.comp ((measurable_pi_apply (I, a)).comp measurable_id)
     · simp [h]
@@ -322,7 +322,7 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
         exact Set.indicator_of_notMem (by simpa using (hiff τ).2 hn) _
       simp [this]
     · have hne : ∀ τ, w n τ i = ∑ I, ∑ a ∈ range (n I),
-          if i ∈ I.1.1.subtype (· ∉ A) then ENNReal.ofReal (cc (τ (I, a))) else 0 := by
+          if i ∈ I.val.val.subtype (· ∉ A) then ENNReal.ofReal (cc (τ (I, a))) else 0 := by
         intro τ
         have hmem : (n, τ) ∈ reg ⁻¹' badSetᶜ := by simpa using fun h => hn ((hiff τ).1 h)
         simp only [hw]
@@ -388,20 +388,20 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
     (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) νY
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod νY).map
         fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ)
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ')).map
         fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ) ≤
       ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) *
         ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
-          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
       2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
   have hFm : Measurable (Function.uncurry fun (ω₁ : {I : {I : Finset ι // I.card = p} //
-      ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) (x : {j // j ∉ A} → ℝ) (ℓ : {j // ¬ j ∉ A}) =>
+      ¬ Disjoint I.val A} → ℕ × (ℕ → T)) (x : {j // j ∉ A} → ℝ) (ℓ : {j // ¬ j ∉ A}) =>
         removedSitesField p θ A d ω₁ x ℓ) :=
     measurable_pi_iff.2 fun ℓ => measurable_removedSitesField p hθm A d (ω₁ := Prod.fst)
       (fun I => (measurable_pi_apply I).comp measurable_fst) (X := Prod.snd)
@@ -441,18 +441,18 @@ theorem transportCost_cavityRatio_le (p : ℕ) {θ : T → (Fin p → ℤˣ) →
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
       ((dilutedDisorder ι p ν lam).map
-        (fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (ω I).1) (fun I => (ω I).2)
+        (fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (ω I).1) (fun I => (ω I).2)
           (Measure.pi fun k : {j // j ∉ A} =>
             ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
               (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
                 (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ')).map
         fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ) ≤
       ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) *
         ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
-          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
       2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
   rw [dilutedDisorder, map_pi_clauses_cavityRatio_eq p hθm A d]

@@ -89,7 +89,7 @@ theorem enorm_integral_sub_le_add_mul_transportCost {μ ν : Measure α} [IsProb
   rw [transportCost, transportCost, iInf_subtype', iInf_subtype',
     ENNReal.mul_iInf (fun h => absurd h ENNReal.coe_ne_top), ENNReal.add_iInf]
   refine iInf_mono fun π => ?_
-  have : IsProbabilityMeasure π.1 := ⟨by rw [← Measure.fst_univ, π.2.1, measure_univ]⟩
+  have : IsProbabilityMeasure π.val := ⟨by rw [← Measure.fst_univ, π.property.1, measure_univ]⟩
   rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
     lintegral_const_mul' _ _ ENNReal.coe_ne_top]
 

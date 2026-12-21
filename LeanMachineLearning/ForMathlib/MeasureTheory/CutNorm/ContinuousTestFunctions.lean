@@ -92,10 +92,10 @@ theorem cutNorm_le_of_forall_continuousMap {f : α × β → E} {C c : ℝ}
           rw [h2]
           refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;>
             rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-          · rw [abs_of_nonneg (ψ₀ z.2).2.1]
-            exact mul_le_of_le_one_right (abs_nonneg _) (ψ₀ z.2).2.2
-          · rw [abs_of_nonneg (φ z.1).2.1]
-            exact mul_le_of_le_one_left (abs_nonneg _) (φ z.1).2.2
+          · rw [abs_of_nonneg (ψ₀ z.2).property.1]
+            exact mul_le_of_le_one_right (abs_nonneg _) (ψ₀ z.2).property.2
+          · rw [abs_of_nonneg (φ z.1).property.1]
+            exact mul_le_of_le_one_left (abs_nonneg _) (φ z.1).property.2
       _ = max C 0 * ((∫ x, |(φ₀ x : ℝ) - φ x| ∂μ) * ν.real univ +
             μ.real univ * ∫ y, |(ψ₀ y : ℝ) - ψ y| ∂ν) := by
           rw [integral_const_mul, integral_add (hφi.comp_fst ν) (hψi.comp_snd μ)]

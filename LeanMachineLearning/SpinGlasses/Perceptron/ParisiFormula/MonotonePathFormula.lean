@@ -44,14 +44,14 @@ below `h` on `(0, 1)`. -/
 noncomputable def monotoneFieldFunctional (h : ℝ → ℝ) : ℝ :=
   ⨅ p : {p : ℕ × (ℕ → ℝ) × (ℕ → ℝ) // IsStepPath p.1 p.2.1 p.2.2 ∧
     ∀ u ∈ Ioo (0 : ℝ) 1, stepPath p.1 p.2.1 p.2.2 u ≤ h u},
-      isingFieldFunctional p.1.1 p.1.2.1 p.1.2.2
+      isingFieldFunctional p.val.1 p.val.2.1 p.val.2.2
 
 variable {f : ℝ → ℝ} {T : ℝ} {k : ℕ} {ζ p : ℕ → ℝ} {q h h' : ℝ → ℝ}
 
 theorem monotoneFieldFunctional_def (h : ℝ → ℝ) : monotoneFieldFunctional h =
     ⨅ p : {p : ℕ × (ℕ → ℝ) × (ℕ → ℝ) // IsStepPath p.1 p.2.1 p.2.2 ∧
       ∀ u ∈ Ioo (0 : ℝ) 1, stepPath p.1 p.2.1 p.2.2 u ≤ h u},
-        isingFieldFunctional p.1.1 p.1.2.1 p.1.2.2 := rfl
+        isingFieldFunctional p.val.1 p.val.2.1 p.val.2.2 := rfl
 
 /-! ### The field functional -/
 
@@ -60,8 +60,8 @@ theorem monotoneFieldFunctional_def (h : ℝ → ℝ) : monotoneFieldFunctional 
 theorem monotoneFieldFunctional_eq_monotonePathRecursion (hT : ∀ u ∈ Ioo (0 : ℝ) 1, h u ≤ T) :
     monotoneFieldFunctional h =
       monotonePathRecursion (fun x => Real.log (Real.cosh x) - T / 2) T h :=
-  iInf_congr fun r => isingFieldFunctional_eq_stepPathRecursion r.2.1
-    (r.2.1.value_le_of_forall_stepPath_le fun u hu => (r.2.2 u hu).trans (hT u hu))
+  iInf_congr fun r => isingFieldFunctional_eq_stepPathRecursion r.property.1
+    (r.property.1.value_le_of_forall_stepPath_le fun u hu => (r.property.2 u hu).trans (hT u hu))
 
 /-- **Agreement:** at a step path the field functional has the value of the recursion. -/
 theorem monotoneFieldFunctional_stepPath (hp : IsStepPath k ζ p) :

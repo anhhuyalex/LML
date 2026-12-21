@@ -101,8 +101,8 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h)
@@ -311,8 +311,8 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∫ ω, (hopfieldMagnetizationGibbs β (fun _ => h)
@@ -393,8 +393,8 @@ theorem exists_const_integral_measureReal_spin_away_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>

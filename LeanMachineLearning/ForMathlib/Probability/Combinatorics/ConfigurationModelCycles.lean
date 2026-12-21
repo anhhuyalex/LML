@@ -67,7 +67,7 @@ of them are as many as the pairings of any set with `2 |ι|` fewer elements. -/
 theorem card_blocks_subset_parts {φ : ι × Bool → H} (hφ : Function.Injective φ) (σ : ι ≃ ι)
     {t : Finset H} (ht : t.card + 2 * Fintype.card ι = Fintype.card H) :
     Fintype.card {P : Pairing (univ : Finset H) //
-        (univ.image fun i => ({φ (σ i, false), φ (i, true)} : Finset H)) ⊆ P.1.parts} =
+        (univ.image fun i => ({φ (σ i, false), φ (i, true)} : Finset H)) ⊆ P.val.parts} =
       Fintype.card (Pairing t) := by
   have hne (i j : ι) : φ (σ i, false) ≠ φ (j, true) := hφ.ne (by simp)
   have hinj : Function.Injective fun i => ({φ (σ i, false), φ (i, true)} : Finset H) := by
@@ -128,7 +128,7 @@ theorem prod_mul_sum_card_filter_blocks_subset_parts (vert : H → V) (k : ℕ)
     (∏ j ∈ range k, (Fintype.card H - 2 * j - 1)) *
         ∑ P : Pairing (univ : Finset H),
           #{q ∈ rootedCycles vert k | (univ.image fun i : Fin k =>
-            ({(q (finRotate k i)).1, (q i).2} : Finset H)) ⊆ P.1.parts} =
+            ({(q (finRotate k i)).1, (q i).2} : Finset H)) ⊆ P.val.parts} =
       Fintype.card (Pairing (univ : Finset H)) * #(rootedCycles vert k) := by
   obtain ⟨t, -, ht⟩ := exists_subset_card_eq (show Fintype.card H - 2 * k ≤ (univ : Finset H).card
     by simp)
@@ -136,7 +136,7 @@ theorem prod_mul_sum_card_filter_blocks_subset_parts (vert : H → V) (k : ℕ)
     simp only [Fintype.card_fin]; omega
   have hsum : ∑ P : Pairing (univ : Finset H),
       #{q ∈ rootedCycles vert k | (univ.image fun i : Fin k =>
-        ({(q (finRotate k i)).1, (q i).2} : Finset H)) ⊆ P.1.parts} =
+        ({(q (finRotate k i)).1, (q i).2} : Finset H)) ⊆ P.val.parts} =
       #(rootedCycles vert k) * Fintype.card (Pairing t) := by
     simp only [card_filter]
     rw [sum_comm]
@@ -189,7 +189,7 @@ theorem sum_card_rootedCycles_div_card_of_regular (vert : H → V) {d : ℕ}
     (hk : 2 * k ≤ Fintype.card H) :
     (∑ P : Pairing (univ : Finset H),
         (#{q ∈ rootedCycles vert k | (univ.image fun i : Fin k =>
-          ({(q (finRotate k i)).1, (q i).2} : Finset H)) ⊆ P.1.parts} : ℝ)) /
+          ({(q (finRotate k i)).1, (q i).2} : Finset H)) ⊆ P.val.parts} : ℝ)) /
         Fintype.card (Pairing (univ : Finset H)) =
       (Fintype.card V).descFactorial k * ((d * (d - 1) : ℕ) : ℝ) ^ k /
         ∏ j ∈ range k, ((Fintype.card H : ℝ) - 2 * j - 1) := by
@@ -232,7 +232,7 @@ theorem tendsto_sum_card_rootedCycles_div_card (hd : ∀ i v, #{h | vert i h = v
     Tendsto (fun i =>
       (∑ P : Pairing (univ : Finset (Hs i)),
           (#{q ∈ rootedCycles (vert i) k | (univ.image fun j : Fin k =>
-            ({(q (finRotate k j)).1, (q j).2} : Finset (Hs i))) ⊆ P.1.parts} : ℝ)) /
+            ({(q (finRotate k j)).1, (q j).2} : Finset (Hs i))) ⊆ P.val.parts} : ℝ)) /
         Fintype.card (Pairing (univ : Finset (Hs i))))
       l (𝓝 (((d : ℝ) - 1) ^ k)) := by
   have hd' : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)

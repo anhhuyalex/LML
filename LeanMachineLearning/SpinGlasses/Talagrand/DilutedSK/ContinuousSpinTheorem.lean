@@ -59,7 +59,7 @@ theorem exists_continuousSpinCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) 
         {μs : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μs],
         μs {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1 →
         transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
-          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
             fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)
@@ -147,7 +147,7 @@ theorem exists_coupling_siteDensities_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ�
         {μs : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μs],
         μs {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1 →
         transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
-          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
             fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)

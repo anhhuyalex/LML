@@ -91,7 +91,7 @@ private theorem ae_poissonProcessLaw_zeta (hζ0 : 0 < ζ) (hζ1 : ζ < 1) :
     rw [poissonCountingMeasure_eq_sum_dirac, Measure.map_sum (by fun_prop)]
     simp only [Measure.map_dirac' ENNReal.measurable_ofReal]
     exact (Measure.sum_comp_equiv e.symm fun q : {q : ℕ × ℕ // q.2 < (ω q.1).1} =>
-      Measure.dirac (ENNReal.ofReal ((ω q.1.1).2 q.1.2))).symm
+      Measure.dirac (ENNReal.ofReal ((ω q.val.1).2 q.val.2))).symm
 
 /-- Almost surely the ranked points are strictly decreasing, positive and summable. -/
 theorem HasLaw.ae_rankedZetaPoissonLaw (hζ0 : 0 < ζ) (hζ1 : ζ < 1) {u : Ω → ℕ → ℝ≥0∞}

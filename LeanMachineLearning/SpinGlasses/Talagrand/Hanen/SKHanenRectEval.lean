@@ -250,7 +250,7 @@ theorem sk_hanen_full_pairings_gaussian (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     have hb (Q : Finpartition.Pairing (univ : Finset (Fin (2 * 0))))
         (f : Finset (Fin (2 * 0)) → ℝ) :
         Q.blockProduct f = 1 := by
-      have h0 : Q.1.parts.card = 0 := Q.card_parts_of_card_eq (m := 0) (by simp)
+      have h0 : Q.val.parts.card = 0 := Q.card_parts_of_card_eq (m := 0) (by simp)
       rw [Finset.card_eq_zero] at h0
       simp [Finpartition.Pairing.blockProduct, Finpartition.blockProduct, h0]
     simp only [hb, mul_one, skCavityPathMean_one_const, integral_const, pow_zero,

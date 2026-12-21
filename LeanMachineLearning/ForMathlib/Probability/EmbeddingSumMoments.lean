@@ -38,7 +38,7 @@ theorem integral_embeddingSum_pi_rows {ι κ 𝕜 : Type*} [Fintype ι] [RCLike 
   let f (σ : S ↪ T) (i : ι) (r : κ → 𝕜) : 𝕜 := if h : i ∈ S then r (σ ⟨i, h⟩) else 1
   have hf_int (σ : S ↪ T) (i : ι) : Integrable (f σ i) (μ i) := by
     by_cases hi : i ∈ S
-    · simpa only [f, hi, dite_true] using hμ i hi _ (σ ⟨i, hi⟩).2
+    · simpa only [f, hi, dite_true] using hμ i hi _ (σ ⟨i, hi⟩).property
     · simpa only [f, hi, dite_false] using integrable_const (1 : 𝕜)
   have hprod (g : ι → 𝕜) (hg : ∀ i ∉ S, g i = 1) : ∏ i : S, g i = ∏ i, g i := by
     rw [Finset.prod_coe_sort S g]

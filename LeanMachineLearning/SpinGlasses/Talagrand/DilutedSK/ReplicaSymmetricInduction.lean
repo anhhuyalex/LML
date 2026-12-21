@@ -148,7 +148,7 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
       ciSup_le fun γ' => hc2 _ _ _
     have hDn : ∀ k' : ℕ, (⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) k') ≤
         2 * (1 / 2) ^ n * k' + (k' : ℝ) ^ 3 * A n / ((N - k : ℕ) : ℝ) := fun k' =>
-      ciSup_le fun γ' => ih (N - k) k' γ' γ'.2 hNk
+      ciSup_le fun γ' => ih (N - k) k' γ' γ'.property hNk
     have hpq : (((p - 1 : ℕ)) : ℝ) ≤ p := Nat.cast_le.2 (Nat.sub_le p 1)
     have hpt : ∀ r : ℕ, (⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) (r * (p - 1))) ≤
         2 * (1 / 2) ^ n * p * r + 2 * p ^ 3 * A n / N * (r : ℝ) ^ 3 := by
@@ -192,8 +192,8 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
     rw [integral_add ((integrable_natCast_poissonMeasure m).const_mul _)
       ((integrable_pow_natCast_poissonMeasure m 3).const_mul _), integral_const_mul,
       integral_const_mul, integral_natCast_poissonMeasure, integral_cube_poissonMeasure] at hI
-    have hm0 : (0 : ℝ) ≤ m := m.2
-    have hγ0 : (0 : ℝ) ≤ γ₀ := γ₀.2
+    have hm0 : (0 : ℝ) ≤ m := m.val_nonneg
+    have hγ0 : (0 : ℝ) ≤ γ₀ := γ₀.val_nonneg
     have hmom := poisson_moment_combination_le hm0 hm hk1' hγ0
     have hT1 : B * (2 * (1 / 2) ^ n * p * m) ≤ (1 / 2) ^ n * k := by
       have e : B * (2 * (1 / 2) ^ n * p * m) ≤ B * (2 * (1 / 2) ^ n * p * (2 * k * γ₀)) :=

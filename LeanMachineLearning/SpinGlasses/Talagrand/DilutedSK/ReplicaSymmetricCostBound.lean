@@ -61,7 +61,7 @@ theorem exists_replicaSymmetricCost_le_div (q : ℕ) (γ₀ : ℝ≥0) :
   have hr0 : 0 ≤ r := by
     have : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
       integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
-    have hγ : (0 : ℝ) ≤ γ₀ := γ₀.2
+    have hγ : (0 : ℝ) ≤ γ₀ := γ₀.val_nonneg
     positivity
   have hA₀0 : 0 ≤ A₀ := (by positivity : (0 : ℝ) ≤ 4 * ((q : ℝ) + 1)).trans hA₀
   -- the recursion

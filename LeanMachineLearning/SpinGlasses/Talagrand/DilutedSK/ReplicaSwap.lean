@@ -175,7 +175,7 @@ variable [Fintype ι] [LinearOrder ι]
 energies unchanged. -/
 theorem sum_dilutedEnergy_piecewise_swap (p : ℕ) (θ : T → (Fin p → X) → ℝ)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    [Fintype κ] {S : Finset ι} (hS : ∀ I, r I ≠ 0 → I.1 ⊆ S) (a b : κ) (σ : ι → κ → X) :
+    [Fintype κ] {S : Finset ι} (hS : ∀ I, r I ≠ 0 → I.val ⊆ S) (a b : κ) (σ : ι → κ → X) :
     ∑ l, dilutedEnergy p θ r t (fun i => S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l) =
       ∑ l, dilutedEnergy p θ r t fun i => σ i l := by
   have h : ∀ l, dilutedEnergy p θ r t (fun i => S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l)
@@ -184,7 +184,7 @@ theorem sum_dilutedEnergy_piecewise_swap (p : ℕ) (θ : T → (Fin p → X) →
     by_cases hr : r I = 0
     · simp [hr]
     refine sum_congr rfl fun k _ => congrArg _ (funext fun m => ?_)
-    simp [Finset.piecewise_eq_of_mem _ _ _ (hS I hr (I.1.orderEmbOfFin_mem I.2 m))]
+    simp [Finset.piecewise_eq_of_mem _ _ _ (hS I hr (I.val.orderEmbOfFin_mem I.property m))]
   simp_rw [h]
   exact Equiv.sum_comp (Equiv.swap a b) fun l => dilutedEnergy p θ r t fun i => σ i l
 
@@ -194,7 +194,7 @@ theorem abs_dilutedEnergy_le (p : ℕ) (θ : T → (Fin p → X) → ℝ)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (C : Finset {I : Finset ι // I.card = p})
     (y : ι → X) :
-    |∑ I ∈ C, ∑ k ∈ range (r I), θ (t I k) (y ∘ I.1.orderEmbOfFin I.2)| ≤
+    |∑ I ∈ C, ∑ k ∈ range (r I), θ (t I k) (y ∘ I.val.orderEmbOfFin I.property)| ≤
       ∑ I ∈ C, ∑ k ∈ range (r I), Sθ (t I k) :=
   (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ =>
     (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => hθ _ _))
@@ -211,28 +211,28 @@ theorem abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le [Nonempty X] (p : ℕ)
     |exp (∑ l, dilutedEnergy p θ r t fun i => S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l) -
       exp (∑ l, dilutedEnergy p θ r t
         fun i => (insert j S).piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l)| ≤
-      4 * (∑ I with j ∈ I.1, ∑ k ∈ range (r I), Sθ (t I k)) *
+      4 * (∑ I with j ∈ I.val, ∑ k ∈ range (r I), Sθ (t I k)) *
         exp (4 * ∑ I, ∑ k ∈ range (r I), Sθ (t I k)) *
         exp (∑ l, dilutedEnergy p θ r t fun i => σ i l) := by
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
   set s := ∑ I, ∑ k ∈ range (r I), Sθ (t I k)
-  set sj := ∑ I with j ∈ I.1, ∑ k ∈ range (r I), Sθ (t I k)
-  set c0 := ∑ I with j ∉ I.1, ∑ k ∈ range (r I), Sθ (t I k)
+  set sj := ∑ I with j ∈ I.val, ∑ k ∈ range (r I), Sθ (t I k)
+  set c0 := ∑ I with j ∉ I.val, ∑ k ∈ range (r I), Sθ (t I k)
   have hsj : 0 ≤ sj := sum_nonneg fun I _ => sum_nonneg fun k _ => hS0 _
   have hs : c0 + sj = s := sum_filter_not_add_sum_filter _ _ _
   set y := S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ
   set y' := (insert j S).piecewise (fun i => σ i ∘ Equiv.swap a b) σ
   -- the energy of replica `l`, split into the clauses avoiding `j` and those through `j`
-  set C : (ι → κ → X) → κ → ℝ := fun z l => ∑ I with j ∉ I.1, ∑ k ∈ range (r I),
-    θ (t I k) ((fun i => z i l) ∘ I.1.orderEmbOfFin I.2)
-  set D : (ι → κ → X) → κ → ℝ := fun z l => ∑ I with j ∈ I.1, ∑ k ∈ range (r I),
-    θ (t I k) ((fun i => z i l) ∘ I.1.orderEmbOfFin I.2)
+  set C : (ι → κ → X) → κ → ℝ := fun z l => ∑ I with j ∉ I.val, ∑ k ∈ range (r I),
+    θ (t I k) ((fun i => z i l) ∘ I.val.orderEmbOfFin I.property)
+  set D : (ι → κ → X) → κ → ℝ := fun z l => ∑ I with j ∈ I.val, ∑ k ∈ range (r I),
+    θ (t I k) ((fun i => z i l) ∘ I.val.orderEmbOfFin I.property)
   have hE : ∀ z l, dilutedEnergy p θ r t (fun i => z i l) = C z l + D z l := fun z l =>
     (sum_filter_not_add_sum_filter _ _ _).symm
   have hC : ∀ l, C y l = C y' l := fun l => by
     refine sum_congr rfl fun I hI => sum_congr rfl fun k _ => congrArg _ (funext fun m => ?_)
-    have hm : I.1.orderEmbOfFin I.2 m ≠ j := fun h =>
-      (mem_filter.1 hI).2 (h ▸ I.1.orderEmbOfFin_mem I.2 m)
+    have hm : I.val.orderEmbOfFin I.property m ≠ j := fun h =>
+      (mem_filter.1 hI).2 (h ▸ I.val.orderEmbOfFin_mem I.property m)
     simp only [Function.comp_apply, y', piecewise_swap_insert hj, y]
     rw [Function.update_of_ne hm]
   have hCb : ∀ z l, |C z l| ≤ c0 := fun z l => abs_dilutedEnergy_le p θ r t hθ _ _

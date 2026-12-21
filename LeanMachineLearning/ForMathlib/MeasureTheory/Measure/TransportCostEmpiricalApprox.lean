@@ -77,7 +77,7 @@ theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Meas
   have hD : ∀ x y : K, edist x y ≤ 1 := fun x y => by
     rw [edist_dist, Subtype.dist_eq, Real.dist_eq, ← ENNReal.ofReal_one]
     refine ENNReal.ofReal_le_ofReal ?_
-    simpa using abs_sub_le_of_le_of_le x.2.1 x.2.2 y.2.1 y.2.2
+    simpa using abs_sub_le_of_le_of_le x.property.1 x.property.2 y.property.1 y.property.2
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (tendsto_iSup_lintegral_transportCost_edist_sq_empiricalMeasure (Y := K)
       isCompact_univ.totallyBounded (D := 1) hD ENNReal.one_ne_top) (fun _ => zero_le) fun n => ?_
@@ -206,7 +206,7 @@ private lemma exists_forall_and_tendsto_zero {X : ℕ → Type*} {p : ∀ n, X n
       filter_upwards [h (K : ℝ≥0∞)⁻¹ (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top K))] with n hn
       obtain ⟨x, hpx, hx⟩ := hn
       exact ⟨⟨x, hpx⟩, fun k hk => hx.trans (ENNReal.inv_le_inv.2 (mod_cast hk.le))⟩
-  refine ⟨fun n => x n, fun n => (x n).2, ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_⟩
+  refine ⟨fun n => x n, fun n => (x n).property, ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_⟩
   obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt hε.ne'
   exact (hx k).mono fun n hn => hn.trans hk.le
 

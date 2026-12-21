@@ -351,7 +351,7 @@ theorem integral_projIcc_add_ge {γ : Measure ℝ} [IsProbabilityMeasure γ]
       (Ici (-s)).indicator 1 h + (g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩) *
       (Ici (1 - s)).indicator 1 h ≤ g (projIcc (-1) 1 h11 (h + s)) := fun h => by
     have hlow : (⟨-1, by norm_num⟩ : Icc (-1 : ℝ) 1) ≤ projIcc (-1) 1 h11 (h + s) :=
-      (projIcc (-1) 1 h11 (h + s)).2.1
+      (projIcc (-1) 1 h11 (h + s)).property.1
     have h0' : -s ≤ h → (⟨0, by norm_num⟩ : Icc (-1 : ℝ) 1) ≤ projIcc (-1) 1 h11 (h + s) :=
       fun hh => by
         have : (0 : ℝ) ≤ h + s := by linarith

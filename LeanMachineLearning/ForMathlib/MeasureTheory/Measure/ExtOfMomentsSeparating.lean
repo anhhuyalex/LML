@@ -319,7 +319,7 @@ theorem map_prodMk_eq_of_integral_indicator_mul_prod_eq {W W' B A : Type*} [Meas
       (fun a => ⟨fun y => (|D| + 1)⁻¹ * (y a : ℝ), by fun_prop⟩) (fun a y => ?_)
       (fun y y' hyy => ?_) _ _ (hcpt _) (hcpt _) fun l => ?_
     · rw [ContinuousMap.coe_mk, abs_mul, abs_inv, abs_of_pos hD', inv_mul_le_one₀ hD']
-      linarith [abs_le.2 (y a).2, le_abs_self D]
+      linarith [abs_le.2 (y a).property, le_abs_self D]
     · obtain ⟨a, ha⟩ := Function.ne_iff.1 hyy
       exact ⟨a, fun h => ha (Subtype.ext (mul_left_cancel₀ (inv_ne_zero hD'.ne') h))⟩
     · have hl : ∀ y : A → Set.Icc (-D) D,

@@ -65,8 +65,8 @@ theorem exists_const_integral_cavityOverlap_sub_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : Option ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : Option ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : Option ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * (Fintype.card ι + 1) →
       let N : ℝ := Fintype.card ι + 1
       let G : Ω → Measure (Option ι → ℤˣ) := fun ω => Measure.count.tilted fun σ =>
@@ -130,7 +130,7 @@ theorem exists_const_integral_cavityOverlap_sub_le :
   have hM : Fintype.card κ ≤ Fintype.card (Option ι) := by exact_mod_cast hN' ▸ hMN
   have hcs : (s.card : ℝ) ≤ N :=
     (Nat.cast_le.2 (Finset.card_le_univ s)).trans hMN
-  have hmeas : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.1) P :=
+  have hmeas : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P :=
     fun q => (hlaw q).aemeasurable
   have hI : ∀ Φ : (Option ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
     fun Φ => integrable_comp_pivot_array k₀ hpiv hmeas Φ

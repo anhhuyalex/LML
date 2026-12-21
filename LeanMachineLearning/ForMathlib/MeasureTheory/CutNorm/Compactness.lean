@@ -332,7 +332,7 @@ theorem exists_strictMono_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
     MeasurePreserving T.1 ((p : Measure Codes).prod volume) (μ (φ i)) ∧
       MeasurePreserving T.2 ((q : Measure Codes).prod volume) (ν (φ i))}
   let d : ℕ → ∀ i, A i → ℝ := fun k i T => cutNorm ((p : Measure Codes).prod volume)
-    ((q : Measure Codes).prod volume) fun z => (h k (W (φ i) (T.1.1 z.1, T.1.2 z.2)) : ℝ) -
+    ((q : Measure Codes).prod volume) fun z => (h k (W (φ i) (T.val.1 z.1, T.val.2 z.2)) : ℝ) -
       ∫ x, (h k x : ℝ) ∂κ (z.1.1, z.2.1)
   have hA : ∀ i, Nonempty (A i) := fun i => by
     obtain ⟨T, hT, -⟩ := exists_measurePreserving_ae_eq (P := (p : Measure Codes)) (μ := μ (φ i))
@@ -360,17 +360,18 @@ theorem exists_strictMono_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
   obtain ⟨f, hf, hfκ⟩ := κ.exists_measurable_map_eq_unitInterval
   have hRp : MeasurePreserving R volume ((p : Measure Codes).prod volume) := ⟨hRm, hR⟩
   have hRq : MeasurePreserving R' volume ((q : Measure Codes).prod volume) := ⟨hRm', hR'⟩
-  refine ⟨φ, fun y => f ((R y.1.1).1, (R' y.1.2).1) y.2, fun i => (T i).1.1 ∘ R,
-    fun i => (T i).1.2 ∘ R', hφ, ?_, fun i => (T i).2.1.comp hRp, fun i => (T i).2.2.comp hRq,
+  refine ⟨φ, fun y => f ((R y.1.1).1, (R' y.1.2).1) y.2, fun i => (T i).val.1 ∘ R,
+    fun i => (T i).val.2 ∘ R', hφ, ?_, fun i => (T i).property.1.comp hRp, fun i =>
+        (T i).property.2.comp hRq,
     fun g => ?_⟩
   · exact hf.comp (f := fun y : (I × I) × I => (((R y.1.1).1, (R' y.1.2).1), y.2)) (by fun_prop)
   have hTi : ∀ i, Measurable fun z : (Codes × I) × (Codes × I) =>
-      W (φ i) ((T i).1.1 z.1, (T i).1.2 z.2) := fun i => (hW _).comp
-    (((T i).2.1.measurable.comp measurable_fst).prodMk
-      ((T i).2.2.measurable.comp measurable_snd))
+      W (φ i) ((T i).val.1 z.1, (T i).val.2 z.2) := fun i => (hW _).comp
+    (((T i).property.1.measurable.comp measurable_fst).prodMk
+      ((T i).property.2.measurable.comp measurable_snd))
   have h1 := tendsto_cutNorm_of_denseRange (p := (p : Measure Codes).prod (volume : Measure I))
     (q := (q : Measure Codes).prod (volume : Measure I))
-    (V := fun i z => W (φ i) ((T i).1.1 z.1, (T i).1.2 z.2)) hTi
+    (V := fun i z => W (φ i) ((T i).val.1 z.1, (T i).val.2 z.2)) hTi
     (κ := κ.comap (fun z : (Codes × I) × (Codes × I) => (z.1.1, z.2.1)) (by fun_prop))
     (denseRange_denseSeq C(X, I)) hd g
   refine h1.congr fun i => ?_
@@ -422,11 +423,12 @@ theorem exists_strictMono_tendsto_integral_prod [∀ N, StandardBorelSpace (α N
   refine tendsto_integral_prod_of_tendsto_cutNorm hT hT'
     (F := fun i e z => (g e (W (φ i) z) : ℝ)) (G := fun e z => ∫ x, (g e (U (z, x)) : ℝ))
     (fun i e => ((g e).continuous.measurable.comp (hW _)).subtypeVal)
-    (fun e => (hm e).stronglyMeasurable.integral_prod_right'.measurable) (fun i e z => (g e _).2)
-    (fun e z => ⟨integral_nonneg fun x => (g e _).2.1, ?_⟩) fun e => ?_
+    (fun e => (hm e).stronglyMeasurable.integral_prod_right'.measurable)
+        (fun i e z => (g e _).property)
+    (fun e z => ⟨integral_nonneg fun x => (g e _).property.1, ?_⟩) fun e => ?_
   · exact (integral_mono (integrable_coe_unitInterval
       (((g e).continuous.measurable.comp hU).comp (by fun_prop))) (integrable_const (1 : ℝ))
-      fun x => (g e _).2.2).trans (by simp)
+      fun x => (g e _).property.2).trans (by simp)
   · exact h ⟨fun x => (g e x : ℝ), by fun_prop⟩
 
 end MeasureTheory

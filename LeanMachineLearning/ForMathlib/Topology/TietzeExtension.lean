@@ -35,7 +35,7 @@ theorem ContinuousOn.exists_boundedContinuousFunction_eqOn {X E : Type*} [Topolo
     ∃ g : X →ᵇ E, EqOn g f s := by
   obtain ⟨g, -, hg⟩ := BoundedContinuousFunction.exists_norm_eq_domRestrict_eq hs ℝ
     (BoundedContinuousFunction.ofNormedAddCommGroup (s.domRestrict f) hf.domRestrict M
-      fun x => hM x x.2)
+      fun x => hM x x.property)
   exact ⟨g, fun x hx => congrFun (congrArg DFunLike.coe hg) ⟨x, hx⟩⟩
 
 /-- **A function that is uniformly approximated by continuous functions has a continuous
@@ -58,7 +58,7 @@ theorem exists_continuousMap_forall_eq_of_dist_le {X : Type u} {Y : Type v} {ι 
     obtain ⟨δ, hδ, hu⟩ := Metric.mem_uniformity_dist.1 hu
     have h := hε.eventually_lt_const (half_pos hδ)
     filter_upwards [h.prod_mk h] with i hi x _
-    exact hu ((x.2 i.1 i.2).trans_lt (by linarith [hi.1, hi.2]))
+    exact hu ((x.property i.1 i.2).trans_lt (by linarith [hi.1, hi.2]))
   choose f hf using fun x : s => cauchy_map_iff_exists_tendsto.1 (hC.cauchy_map (mem_univ x))
   have hcont : Continuous f := continuousOn_univ.1 <|
     (hC.tendstoUniformlyOn_of_tendsto fun x _ => hf x).continuousOn

@@ -41,26 +41,26 @@ and for all marks `τ` and means `Y`, `w_ℓ` is the field of the terms at `ℓ`
 `θ_{τ_j} ∘ σ_j` and cavity means the clamped `Y ∘ β`. -/
 theorem exists_removedSitesField_eq_termsCavityField (q : ℕ) (θ : T → (Fin (q + 1) → ℤˣ) → ℝ)
     {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T))
-    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ)
+    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ)
     (hn : glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∉
       removedSitesBad (q + 1) A) :
-    ∃ (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
-          Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.1).1) →
+    ∃ (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+          Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1) →
           {j // ¬ j ∉ A})
-      (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
-          Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.1).1) × Fin q →
+      (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+          Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1) × Fin q →
           {j // j ∉ A})
-      (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
-          Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.1).1) →
+      (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+          Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1) →
           Equiv.Perm (Fin (q + 1))),
-      Function.Injective β ∧ (∀ j ℓ, lab j = ℓ ↔ ℓ.1 ∈ j.1.1.1) ∧
+      Function.Injective β ∧ (∀ j ℓ, lab j = ℓ ↔ ℓ.val ∈ j.1.val.val) ∧
       ∀ [∀ ℓ, DecidableEq {j // lab j = ℓ}]
-        (τ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T)
+        (τ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T)
         (Y : {j // j ∉ A} → ℝ) (ℓ : {j // ¬ j ∉ A}),
         removedSitesField (q + 1) θ A d (fun I => (n I, fun a => τ (I, a))) Y ℓ =
           termsCavityField (F := {j // lab j = ℓ})
-            (fun j s => θ (τ (j.1.1, j.1.2.val)) (s ∘ σ j.1))
-            fun i => max (-1) (min 1 (Y (β (i.1.1, i.2)))) := by
+            (fun j s => θ (τ (j.val.1, j.val.2.val)) (s ∘ σ j.val))
+            fun i => max (-1) (min 1 (Y (β (i.1.val, i.2)))) := by
   set ωn := glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) with hωn
   obtain ⟨lab, hlab⟩ := exists_label_of_not_mem_removedSitesBad (q + 1) A hn
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks (q + 1) A hn
@@ -68,11 +68,11 @@ theorem exists_removedSitesField_eq_termsCavityField (q : ℕ) (θ : T → (Fin 
   refine ⟨lab, β, σ, hβ, ?_, ?_⟩
   · exact fun j ℓ => label_eq_iff_mem_clause q A (fun I => (ωn I).1) lab hlab j ℓ
   · intro _ τ Y ℓ
-    have hℓ : ℓ.1 ∈ A := not_not.1 ℓ.2
+    have hℓ : ℓ.val ∈ A := not_not.1 ℓ.property
     have hx : ∀ i, |max (-1) (min 1 (Y i))| ≤ 1 := fun i => abs_max_neg_min_left_le zero_le_one _
-    have hωτ : ∀ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
-        glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, fun a => τ (I, a))) I.1 =
-          (n I, fun a => τ (I, a)) := fun I => glueDisorder_of_not_disjoint _ A _ _ I.1 I.2
+    have hωτ : ∀ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+        glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, fun a => τ (I, a))) I.val =
+          (n I, fun a => τ (I, a)) := fun I => glueDisorder_of_not_disjoint _ A _ _ I.val I.property
     have hc := cavityRatio_congr (q + 1) θ A hℓ
       (r := fun I => (glueDisorder (q + 1) A (fun _ => d)
         (fun I => (n I, fun a => τ (I, a))) I).1) (r' := fun I => (ωn I).1)
@@ -93,7 +93,7 @@ theorem exists_removedSitesField_eq_termsCavityField (q : ℕ) (θ : T → (Fin 
         (fun I => (n I, fun a => τ (I, a))) I).2) lab hlab hdisj β σ hβ hσ hx]
     congr 1
     funext j s
-    simp only [hωτ j.1.1]
+    simp only [hωτ j.val.1]
 
 section Law
 
@@ -142,33 +142,33 @@ section Counts
 /-- **The number of terms at `ℓ`.** Off the rare event, the terms `j = (I, a)`, `a < n_I`, whose
 clause contains `ℓ ∈ A` are the terms of the clauses `I` with `I ∩ A = {ℓ}`. -/
 theorem sum_ite_mem_clause_eq_sum_filter (q : ℕ) (A : Finset ι) (d : ℕ × (ℕ → T))
-    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ)
+    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ)
     (hn : glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∉
       removedSitesBad (q + 1) A) {ℓ : ι} (hℓ : ℓ ∈ A) :
-    ∑ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
-        (if ℓ ∈ I.1.1 then n I else 0) =
-      ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-        I.1.1 ∩ A = {ℓ}, n I := by
+    ∑ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+        (if ℓ ∈ I.val.val then n I else 0) =
+      ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
+        I.val.val ∩ A = {ℓ}, n I := by
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl fun I _ => ?_
   by_cases h0 : n I = 0
   · simp [h0]
-  · have h1 : (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.1).1 ≠ 0 := by
-      rw [glueDisorder_of_not_disjoint _ A _ _ I.1 I.2]
+  · have h1 : (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1 ≠ 0 := by
+      rw [glueDisorder_of_not_disjoint _ A _ _ I.val I.property]
       exact h0
-    have h2 : ¬ 2 ≤ #(I.1.1 ∩ A) := fun h2 => hn (Or.inl ⟨I.1, h1, h2⟩)
-    have h3 : 0 < #(I.1.1 ∩ A) := Finset.card_pos.2 (by
+    have h2 : ¬ 2 ≤ #(I.val.val ∩ A) := fun h2 => hn (Or.inl ⟨I.val, h1, h2⟩)
+    have h3 : 0 < #(I.val.val ∩ A) := Finset.card_pos.2 (by
       rw [← Finset.ne_empty_iff_nonempty]
       intro h
-      exact I.2 (Finset.disjoint_iff_inter_eq_empty.2 h))
-    obtain ⟨s, hs⟩ := Finset.card_eq_one.1 (by omega : #(I.1.1 ∩ A) = 1)
-    by_cases hℓI : ℓ ∈ I.1.1
-    · have : ℓ ∈ I.1.1 ∩ A := Finset.mem_inter.2 ⟨hℓI, hℓ⟩
+      exact I.property (Finset.disjoint_iff_inter_eq_empty.2 h))
+    obtain ⟨s, hs⟩ := Finset.card_eq_one.1 (by omega : #(I.val.val ∩ A) = 1)
+    by_cases hℓI : ℓ ∈ I.val.val
+    · have : ℓ ∈ I.val.val ∩ A := Finset.mem_inter.2 ⟨hℓI, hℓ⟩
       rw [hs, Finset.mem_singleton] at this
       subst this
       simp [hs, hℓI]
-    · have : ¬ I.1.1 ∩ A = {ℓ} := fun h => hℓI (by
-        have : ℓ ∈ I.1.1 ∩ A := h ▸ Finset.mem_singleton_self ℓ
+    · have : ¬ I.val.val ∩ A = {ℓ} := fun h => hℓI (by
+        have : ℓ ∈ I.val.val ∩ A := h ▸ Finset.mem_singleton_self ℓ
         exact (Finset.mem_inter.1 this).1)
       simp [hℓI, this]
 
@@ -189,20 +189,20 @@ theorem map_removedSitesField_eq_pi_map_termsCavityField (q : ℕ)
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
     (A : Finset ι) (d : ℕ × (ℕ → T))
-    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ)
+    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ)
     (hn : glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∉
       removedSitesBad (q + 1) A) (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     ((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
+          ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         (fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesField (q + 1) θ A d
           (fun I => (n I, fun a => p.1 (I, a))) p.2 ℓ) =
       Measure.pi fun ℓ : {j // ¬ j ∉ A} =>
         (Measure.pi fun _ : Fin (∑ I ∈ univ.filter fun I : {I : {I : Finset ι //
-            I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, n I) =>
+            I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, n I) =>
           (ν.map θ).prod (Measure.pi fun _ : Fin q => μ)).map
         (fun d : Fin (∑ I ∈ univ.filter fun I : {I : {I : Finset ι //
-            I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, n I) →
+            I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, n I) →
             ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) =>
           termsCavityField (fun j => (d j).1) fun i => (d i.1).2 i.2) := by
   classical
@@ -211,15 +211,15 @@ theorem map_removedSitesField_eq_pi_map_termsCavityField (q : ℕ)
   have key := map_marks_means_eq_pi hθm ν hperm μ hμ
     (ϕ := fun j => (j.1, (j.2 : ℕ))) (sigma_fin_val_injective _) hβ σ
   set κ := (ν.map θ).prod (Measure.pi fun _ : Fin q => μ) with hκ
-  set Dm := fun (p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
+  set Dm := fun (p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
       ({j // j ∉ A} → ℝ)) j => ((fun s => θ (p.1 (j.1, (j.2 : ℕ))) (s ∘ σ j),
         fun k => max (-1) (min 1 (p.2 (β (j, k))))) :
           ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) with hDm
   have hDmm : Measurable Dm := measurable_marks_means hθm _ β σ
-  set G := fun (z : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
-      Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.1).1) →
+  set G := fun (z : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+      Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1) →
       ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) (ℓ : {j // ¬ j ∉ A}) =>
-    termsCavityField (F := {j // lab j = ℓ}) (fun j => (z j.1).1) fun i => (z i.1.1).2 i.2
+    termsCavityField (F := {j // lab j = ℓ}) (fun j => (z j.val).1) fun i => (z i.1.val).2 i.2
     with hG
   have hGm : Measurable G := measurable_termsCavityField_group_data lab
   have hF : (fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesField (q + 1) θ A d
@@ -229,14 +229,14 @@ theorem map_removedSitesField_eq_pi_map_termsCavityField (q : ℕ)
   rw [hF, ← Measure.map_map hGm hDmm, key, hG, map_pi_termsCavityField_group lab κ]
   refine congrArg Measure.pi (funext fun ℓ => ?_)
   have hcard : Fintype.card {j // lab j = ℓ} =
-      ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-        I.1.1 ∩ A = {ℓ.1}, n I := by
-    rw [← sum_ite_mem_clause_eq_sum_filter q A d n hn (not_not.1 ℓ.2),
+      ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
+        I.val.val ∩ A = {ℓ.val}, n I := by
+    rw [← sum_ite_mem_clause_eq_sum_filter q A d n hn (not_not.1 ℓ.property),
       Fintype.card_congr (Equiv.subtypeEquivRight fun j => hlab j ℓ), Fintype.card_subtype,
       Finset.card_filter, Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun I _ => ?_
-    have hI : (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.1).1 = n I := by
-      rw [glueDisorder_of_not_disjoint _ A _ _ I.1 I.2]
+    have hI : (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1 = n I := by
+      rw [glueDisorder_of_not_disjoint _ A _ _ I.val I.property]
     split_ifs <;> simp [hI]
   have hcongr : ∀ m m' : ℕ, m = m' →
       (Measure.pi fun _ : Fin m => κ).map (fun z : Fin m →

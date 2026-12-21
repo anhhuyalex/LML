@@ -250,17 +250,17 @@ theorem map_vertexData_eq_compProd [IsProbabilityMeasure P] [StandardBorelSpace 
       IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {ν : Kernel ((Sym2 (Option B) → E) × (Sym2 (Option B) → E)) E} {a₀ b₀ : A} (h₀ : a₀ ≠ b₀)
     (hν : ν = condDistrib (s s(Sum.inl a₀, Sum.inl b₀)) (fun ω => (S[a₀, ω], S[b₀, ω])) P)
-    (ori : {c : Sym2 A // ¬ c.IsDiag} → A × A) (hori : ∀ c, s((ori c).1, (ori c).2) = c.1)
+    (ori : {c : Sym2 A // ¬ c.IsDiag} → A × A) (hori : ∀ c, s((ori c).1, (ori c).2) = c.val)
     (K : Kernel (A → Sym2 (Option B) → E) ({c : Sym2 A // ¬ c.IsDiag} → E)) [IsMarkovKernel K]
     (hK : ∀ x, K x = Measure.infinitePi fun c => ν (x (ori c).1, x (ori c).2)) :
     P.map (fun ω => (fun a => S[a, ω],
-        fun c : {c : Sym2 A // ¬ c.IsDiag} => s (Sym2.map Sum.inl c.1) ω)) =
+        fun c : {c : Sym2 A // ¬ c.IsDiag} => s (Sym2.map Sum.inl c.val) ω)) =
       (P.map fun ω a => S[a, ω]) ⊗ₘ K := by
   have : IsMarkovKernel ν := by rw [hν]; infer_instance
   have hne : ∀ c : {c : Sym2 A // ¬ c.IsDiag}, (ori c).1 ≠ (ori c).2 := fun c =>
-    ne_of_mk_eq c.2 (hori c)
+    ne_of_mk_eq c.property (hori c)
   have hl : ∀ c : {c : Sym2 A // ¬ c.IsDiag},
-      (Sym2.map Sum.inl c.1 : Sym2 (A ⊕ B)) = s(Sum.inl (ori c).1, Sum.inl (ori c).2) :=
+      (Sym2.map Sum.inl c.val : Sym2 (A ⊕ B)) = s(Sum.inl (ori c).1, Sum.inl (ori c).2) :=
     fun c => by rw [← hori c]; rfl
   refine map_prodMk_eq_compProd_infinitePi
     (fun c => ν.comap (fun x : A → Sym2 (Option B) → E => (x (ori c).1, x (ori c).2))
@@ -270,7 +270,7 @@ theorem map_vertexData_eq_compProd [IsProbabilityMeasure P] [StandardBorelSpace 
     exact condExp_vertexData_ae_eq_integral hs hexch h₀ hν (hne c) hg hgb
   · rw [comap_vertexData_iSup]
     refine condExp_prod_comp_eq_prod_condExp_of_weakly_exchangeable hs hexch t
-      (fun i => Sym2.map Sum.inl i.1) (fun i _ j _ h => Subtype.ext
+      (fun i => Sym2.map Sum.inl i.val) (fun i _ j _ h => Subtype.ext
         (Sym2.map.injective Sum.inl_injective h)) (fun i _ => ?_) (fun i _ => ?_) f hf hfb
     · rw [hl i]
       exact (cells_vertexData (hne i)).1
@@ -431,8 +431,8 @@ private theorem exists_aldousHoover_representation_inl [IsProbabilityMeasure P]
     · rfl
     · simp [f, h.le, h.not_ge]
   -- an orientation of every off-diagonal cell, and the kernel of the entries
-  let ori : {c : Sym2 A // ¬ c.IsDiag} → A × A := fun c => Quot.out c.1
-  have hori : ∀ c, s((ori c).1, (ori c).2) = c.1 := fun c => Quot.out_eq c.1
+  let ori : {c : Sym2 A // ¬ c.IsDiag} → A × A := fun c => Quot.out c.val
+  have hori : ∀ c, s((ori c).1, (ori c).2) = c.val := fun c => Quot.out_eq c.val
   obtain ⟨K, _, hK⟩ := exists_kernel_infinitePi
     (ν := fun (c : {c : Sym2 A // ¬ c.IsDiag}) (x : A → Sym2 (Option B) → E) =>
       ν (x (ori c).1, x (ori c).2)) fun c => by fun_prop
@@ -453,10 +453,10 @@ private theorem exists_aldousHoover_representation_inl [IsProbabilityMeasure P]
       (fun a => X (r.1.1, r.1.2 a),
         fun c => f (r.1.1, r.1.2 (ori c).1, r.1.2 (ori c).2, r.2 c)) := by fun_prop
   have hSZ : IdentDistrib (fun ω => (fun a => S a ω,
-      fun c : {c : Sym2 A // ¬ c.IsDiag} => s (Sym2.map Sum.inl c.1) ω)) _ P _ :=
+      fun c : {c : Sym2 A // ¬ c.IsDiag} => s (Sym2.map Sum.inl c.val) ω)) _ P _ :=
     ⟨by fun_prop, hF.aemeasurable, by
       rw [map_codedArray_eq_compProd X hXm ν (uncurry H) hHν f hfm (fun _ _ _ _ => rfl) ori
-        (fun c => ne_of_mk_eq c.2 (hori c)) hsymm K hK, ← hXid.map_eq]
+        (fun c => ne_of_mk_eq c.property (hori c)) hsymm K hK, ← hXid.map_eq]
       exact map_vertexData_eq_compProd hs hexch h₀ hν ori hori K hK⟩
   -- assemble the array on `A` from the vertex arrays and the entries
   let Φ : (A → Sym2 (Option B) → E) × ({c : Sym2 A // ¬ c.IsDiag} → E) → A × A → E := fun xz p =>

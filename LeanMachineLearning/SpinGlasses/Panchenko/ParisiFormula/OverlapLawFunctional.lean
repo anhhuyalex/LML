@@ -324,7 +324,7 @@ theorem apply_eq_of_map_apply_zero_one_eq {Cz Cy : ℝ → ℝ}
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_isGhirlandaGuerraOverlapLaw 1
   have hΨ' := fun μ => congrArg ProbabilityMeasure.toMeasure (hΨ μ)
   have hΨΓ : Ψ μ = ⟨Γ, hΓ⟩ := Subtype.ext (ProbabilityMeasure.toMeasure_injective
-    ((Ψ μ).2.eq_of_map_apply_zero_one_eq hΓ ((hΨ' μ).trans hμ)))
+    ((Ψ μ).property.eq_of_map_apply_zero_one_eq hΓ ((hΨ' μ).trans hμ)))
   obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
   have hlim : Tendsto (fun n => Ψ.symm ⟨Γ' n, (h n).1⟩) atTop (𝓝 μ) := by
     rw [← Ψ.symm_apply_apply μ, hΨΓ]
@@ -355,8 +355,8 @@ theorem existsUnique_continuousMap_parisiFunctional {Cz Cy : ℝ → ℝ}
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_isGhirlandaGuerraOverlapLaw 1
   have hΨ' := fun μ => congrArg ProbabilityMeasure.toMeasure (hΨ μ)
   refine ⟨⟨fun μ => Φ (Ψ μ), by fun_prop⟩, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr μ hμ =>
-    hΦ hζ0 hζ1 hmono hq hq0 hqr _ (Ψ μ).2 ((hΨ' μ).trans hμ), fun F' hF' => ?_⟩
+    hΦ hζ0 hζ1 hmono hq hq0 hqr _ (Ψ μ).property ((hΨ' μ).trans hμ), fun F' hF' => ?_⟩
   ext μ
-  exact apply_eq_of_map_apply_zero_one_eq hΦ hF' (Ψ μ).2 (hΨ' μ).symm
+  exact apply_eq_of_map_apply_zero_one_eq hΦ hF' (Ψ μ).property (hΨ' μ).symm
 
 end SpinGlasses

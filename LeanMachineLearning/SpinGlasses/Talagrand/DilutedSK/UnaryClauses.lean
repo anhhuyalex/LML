@@ -38,11 +38,11 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 /-- **The clauses of one site are the sites**: the singletons `{i}`. -/
 noncomputable def unaryClauseEquiv (ι : Type*) : ι ≃ {I : Finset ι // I.card = 1} where
   toFun i := ⟨{i}, card_singleton i⟩
-  invFun I := (Finset.card_eq_one.1 I.2).choose
+  invFun I := (Finset.card_eq_one.1 I.property).choose
   left_inv i := by
     have := (Finset.card_eq_one.1 (card_singleton i)).choose_spec
     simp
-  right_inv I := Subtype.ext (Finset.card_eq_one.1 I.2).choose_spec.symm
+  right_inv I := Subtype.ext (Finset.card_eq_one.1 I.property).choose_spec.symm
 
 omit [LinearOrder ι] in
 /-- **Independent one-site observables.** If the observable at the site `i` is a measurable

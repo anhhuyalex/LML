@@ -23,9 +23,9 @@ namespace Finset
 /-- **Last-element swap on upper intervals.** For `n < Fin.last L`, the sum of `g` over
 `(Ici n).erase (Fin.last L)` equals the sum of `g ∘ swap n (Fin.last L)` over `Ici (n + 1)`. -/
 theorem sum_Ici_erase_last_eq_sum_Ici_succ_swap {L : ℕ} {β : Type*} [AddCommMonoid β]
-    (n : Fin (L + 1)) (hn : n.1 < L) (g : Fin (L + 1) → β) :
+    (n : Fin (L + 1)) (hn : n.val < L) (g : Fin (L + 1) → β) :
     ∑ i ∈ (Ici n).erase (Fin.last L), g i =
-      ∑ j ∈ Ici (⟨n.1 + 1, by omega⟩ : Fin (L + 1)), g (Equiv.swap n (Fin.last L) j) := by
+      ∑ j ∈ Ici (⟨n.val + 1, by omega⟩ : Fin (L + 1)), g (Equiv.swap n (Fin.last L) j) := by
   symm
   refine Finset.sum_equiv (Equiv.swap n (Fin.last L)) (fun j => ?_) (fun j _ => rfl)
   rw [Finset.mem_Ici, Finset.mem_erase, Finset.mem_Ici, Equiv.swap_apply_def]

@@ -103,30 +103,31 @@ variable {E : Type u} [MeasurableSpace E] {μ ν : Measure (ℕ → ℕ → E)}
 
 /-- The identities only depend on the law of the entries off the diagonal. -/
 theorem GhirlandaGuerra.congr_offDiag (h : GhirlandaGuerra μ)
-    (hμν : μ.map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2) =
-      ν.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2) : GhirlandaGuerra ν := by
-  have hoff : Measurable fun (R : ℕ → ℕ → E) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
+    (hμν : μ.map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2) =
+      ν.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2) : GhirlandaGuerra ν := by
+  have hoff : Measurable fun (R : ℕ → ℕ → E) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) =>
+      R p.val.1 p.val.2 := by
     fun_prop
   -- every function of the entries off the diagonal has the same law
   have key : ∀ {F : Type u} [MeasurableSpace F] {g : ({p : ℕ × ℕ // p.1 ≠ p.2} → E) → F},
-      Measurable g → μ.map (fun R => g fun p => R p.1.1 p.1.2) =
-        ν.map fun R => g fun p => R p.1.1 p.1.2 := fun {F _ g} hg => by
+      Measurable g → μ.map (fun R => g fun p => R p.val.1 p.val.2) =
+        ν.map fun R => g fun p => R p.val.1 p.val.2 := fun {F _ g} hg => by
     have := congrArg (Measure.map g) hμν
     rwa [Measure.map_map hg hoff, Measure.map_map hg hoff] at this
   intro n j
-  have hne : ∀ p : {p : Fin n × Fin n // p.1 ≠ p.2}, (p.1.1 : ℕ) ≠ p.1.2 := fun p h =>
-    p.2 (Fin.ext h)
+  have hne : ∀ p : {p : Fin n × Fin n // p.1 ≠ p.2}, (p.val.1 : ℕ) ≠ p.val.2 := fun p h =>
+    p.property (Fin.ext h)
   have h1 := key (F := ({p : Fin n × Fin n // p.1 ≠ p.2} → E) × E)
-    (g := fun x => ((fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => x ⟨(p.1.1, p.1.2), hne p⟩),
-      x ⟨(j, n), j.2.ne⟩)) (by fun_prop)
+    (g := fun x => ((fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => x ⟨(p.val.1, p.val.2), hne p⟩),
+      x ⟨(j, n), j.isLt.ne⟩)) (by fun_prop)
   have h2 := key (F := {p : Fin n × Fin n // p.1 ≠ p.2} → E)
-    (g := fun x => (fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => x ⟨(p.1.1, p.1.2), hne p⟩))
+    (g := fun x => (fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => x ⟨(p.val.1, p.val.2), hne p⟩))
     (by fun_prop)
   have h3 := key (F := E) (g := fun x => x ⟨(0, 1), zero_ne_one⟩) (by fun_prop)
   have h4 : ∀ l ∈ univ.erase j, μ.map (fun R => (offDiag[n, R], R j l)) =
       ν.map fun R => (offDiag[n, R], R j l) := fun l hl =>
     key (F := ({p : Fin n × Fin n // p.1 ≠ p.2} → E) × E)
-      (g := fun x => ((fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => x ⟨(p.1.1, p.1.2), hne p⟩),
+      (g := fun x => ((fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => x ⟨(p.val.1, p.val.2), hne p⟩),
         x ⟨(j, l), fun h => ne_of_mem_erase hl (Fin.ext h.symm)⟩))
       (by fun_prop)
   have := h n j
@@ -151,8 +152,8 @@ theorem exists_kernel_map_inner_offDiag_eq {μ : Measure (ℕ → ℕ → ℝ)} 
     (hpsd : ∀ᵐ R ∂μ, (Matrix.of R).PosSemidef) {C : ℝ} (hC : ∀ᵐ R ∂μ, R 0 0 ≤ C) :
     ∃ G : Kernel I H, IsMarkovKernel G ∧ (∀ᵐ w, ∀ᵐ s ∂G w, ‖s‖ ^ 2 ≤ C) ∧
       (((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ => G w).map
-        fun s l l' => ⟪s l, s l'⟫).map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2) =
-      μ.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
+        fun s l l' => ⟪s l, s l'⟫).map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2) =
+      μ.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2 := by
   obtain ⟨η, hη, ha, hηC, hid⟩ := exists_dovbysh_sudakov_measure_of_diag (P := μ)
     L (R := id) (fun l l' => by fun_prop)
     (fun J => hpsd.mono fun R hR => hR.submatrix Subtype.val)
@@ -161,7 +162,8 @@ theorem exists_kernel_map_inner_offDiag_eq {μ : Measure (ℕ → ℕ → ℝ)} 
   have hmap := hid.map_eq
   rw [show id = fun R : ℕ → ℕ → ℝ => R from rfl, Measure.map_id'] at hmap
   have hfst : Measurable (Prod.fst : H × ℝ → H) := measurable_fst
-  have hoff : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
+  have hoff : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) =>
+      R p.val.1 p.val.2 := by
     fun_prop
   have hfsts : Measurable fun (x : ℕ → H × ℝ) l => (x l).1 := by fun_prop
   have harr : Measurable fun (s : ℕ → H) l l' => ⟪s l, s l'⟫ := by fun_prop
@@ -184,7 +186,7 @@ theorem exists_kernel_map_inner_offDiag_eq {μ : Measure (ℕ → ℕ → ℝ)} 
       (harr.comp hfsts), Measure.map_map hoff measurable_gramArray]
     congr 1
     funext x p
-    simp [p.2]
+    simp [p.property]
 
 end Representation
 
@@ -205,13 +207,14 @@ private theorem GhirlandaGuerra.ae_offDiag_of_forall_kernel (h : GhirlandaGuerra
       [IsMarkovKernel G] (Λ : Measure (ℕ → ℕ → ℝ)),
       Λ = ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ => G w).map
         (fun x l l' => ⟪x l, x l'⟫) → GhirlandaGuerra Λ →
-      (∀ᵐ w, ∀ᵐ x ∂G w, ‖x‖ ^ 2 ≤ C) → ∀ᵐ R ∂Λ, p fun q => R q.1.1 q.1.2) :
-    ∀ᵐ R ∂μ, p fun q => R q.1.1 q.1.2 := by
+      (∀ᵐ w, ∀ᵐ x ∂G w, ‖x‖ ^ 2 ≤ C) → ∀ᵐ R ∂Λ, p fun q => R q.val.1 q.val.2) :
+    ∀ᵐ R ∂μ, p fun q => R q.val.1 q.val.2 := by
   borelize ↥(Lp ℝ 2 (volume : Measure I))
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
   obtain ⟨G, hG, hGC, hoff⟩ := exists_kernel_map_inner_offDiag_eq
     (LinearIsometry.id : Lp ℝ 2 (volume : Measure I) →ₗᵢ[ℝ] _) hexch hpsd hC
-  have hoffm : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
+  have hoffm : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) =>
+      R p.val.1 p.val.2 := by
     fun_prop
   have h1 := (ae_map_iff hoffm.aemeasurable hp).2
     (hH G _ rfl (h.congr_offDiag hoff.symm) hGC)

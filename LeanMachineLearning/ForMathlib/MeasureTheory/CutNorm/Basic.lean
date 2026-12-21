@@ -56,7 +56,7 @@ variable {α β E : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
 `A × B` of the norm of the integral of `f` over `A × B`. -/
 noncomputable def cutNorm (μ : Measure α) (ν : Measure β) (f : α × β → E) : ℝ :=
   ⨆ S : {A : Set α // MeasurableSet A} × {B : Set β // MeasurableSet B},
-    ‖∫ z in S.1.1 ×ˢ S.2.1, f z ∂μ.prod ν‖
+    ‖∫ z in S.1.val ×ˢ S.2.val, f z ∂μ.prod ν‖
 
 /-- The cut norm is nonnegative. -/
 theorem cutNorm_nonneg : 0 ≤ cutNorm μ ν f := Real.iSup_nonneg fun _ => norm_nonneg _
@@ -66,14 +66,14 @@ theorem cutNorm_le {c : ℝ} (h : ∀ A B, MeasurableSet A → MeasurableSet B �
     ‖∫ z in A ×ˢ B, f z ∂μ.prod ν‖ ≤ c) : cutNorm μ ν f ≤ c :=
   have : Nonempty ({A : Set α // MeasurableSet A} × {B : Set β // MeasurableSet B}) :=
     ⟨⟨∅, .empty⟩, ⟨∅, .empty⟩⟩
-  ciSup_le fun S => h _ _ S.1.2 S.2.2
+  ciSup_le fun S => h _ _ S.1.property S.2.property
 
 /-- The cut norm bounds the integral over every rectangle. -/
 theorem norm_setIntegral_prod_le_cutNorm (hf : Integrable f (μ.prod ν)) {A : Set α} {B : Set β}
     (hA : MeasurableSet A) (hB : MeasurableSet B) :
     ‖∫ z in A ×ˢ B, f z ∂μ.prod ν‖ ≤ cutNorm μ ν f :=
   le_ciSup (f := fun S : {A : Set α // MeasurableSet A} × {B : Set β // MeasurableSet B} =>
-    ‖∫ z in S.1.1 ×ˢ S.2.1, f z ∂μ.prod ν‖) ⟨∫ z, ‖f z‖ ∂μ.prod ν, by
+    ‖∫ z in S.1.val ×ˢ S.2.val, f z ∂μ.prod ν‖) ⟨∫ z, ‖f z‖ ∂μ.prod ν, by
       rintro _ ⟨S, rfl⟩
       exact (norm_integral_le_integral_norm _).trans
         (setIntegral_le_integral hf.norm (.of_forall fun _ => norm_nonneg _))⟩ (⟨A, hA⟩, ⟨B, hB⟩)
@@ -119,7 +119,7 @@ section TestFunctions
 
 /-- Two points of the unit interval have distance at most `1`. -/
 theorem _root_.unitInterval.abs_sub_le_one (s t : unitInterval) : |(s : ℝ) - t| ≤ 1 :=
-  Real.dist_le_of_mem_Icc_01 s.2 t.2
+  Real.dist_le_of_mem_Icc_01 s.property t.property
 
 /-- A measurable function with values in `[0, 1]` is integrable for a finite measure. -/
 theorem integrable_coe_unitInterval [IsFiniteMeasure μ] {φ : α → unitInterval} (hφ : Measurable φ) :
@@ -133,8 +133,8 @@ theorem Integrable.mul_smul_unitInterval (hf : Integrable f (μ.prod ν)) {φ : 
     {ψ : β → unitInterval} (hφ : Measurable φ) (hψ : Measurable ψ) :
     Integrable (fun z => ((φ z.1 : ℝ) * ψ z.2) • f z) (μ.prod ν) :=
   hf.bdd_smul 1 (by fun_prop) (.of_forall fun z => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (by exact (φ z.1 * ψ z.2).2.1)]
-    exact (φ z.1 * ψ z.2).2.2)
+    rw [Real.norm_eq_abs, abs_of_nonneg (by exact (φ z.1 * ψ z.2).property.1)]
+    exact (φ z.1 * ψ z.2).property.2)
 
 variable [CompleteSpace E]
 

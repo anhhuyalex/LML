@@ -199,7 +199,7 @@ lemma measurable_backwardSensitivity {θ : Z → DeepMLPParams d n0 n} (hθ : Pa
     Measurable fun z => backwardSensitivity d n0 n m φ φ' X (θ z) ℓ α j := by
   induction ℓ using backwardInduction generalizing j with
   | top ℓ hℓ =>
-    have hd : 0 < d := by have := ℓ.2; omega
+    have hd : 0 < d := by have := ℓ.isLt; omega
     have heq : ℓ = ⟨d - 1, by omega⟩ := Fin.ext (by simp only; omega)
     rw [heq]
     simp only [backwardSensitivity_top d n0 n m φ φ' X _ hd]
@@ -246,7 +246,7 @@ lemma deepParams_eq_updateWh (k : Fin (d - 1)) (ω : ((Fin d → ℕ → ℕ →
     deepParams d n0 n ω =
       (deepParams d n0 n (Function.update ω.1 (⟨k.val + 1, by omega⟩ : Fin d) 0, ω.2)).updateWh k
         (Matrix.of (fun j i => (ω.1 ⟨k.val + 1, by omega⟩) j.val i.val)) := by
-  have hk := k.2
+  have hk := k.isLt
   simp only [deepParams, DeepMLPParams.ofTensor, DeepMLPParams.updateWh,
     DeepMLPParams.mk.injEq]
   refine ⟨?_, ?_, trivial⟩
@@ -259,7 +259,7 @@ lemma deepParams_eq_updateWh (k : Fin (d - 1)) (ω : ((Fin d → ℕ → ℕ →
     by_cases h : ℓ = k
     · subst h
       simp only [Function.update_self, hk1, dite_true]
-    · have hℓ1 : ℓ.val + 1 < d := by have := ℓ.2; omega
+    · have hℓ1 : ℓ.val + 1 < d := by have := ℓ.isLt; omega
       have : (⟨ℓ.val + 1, hℓ1⟩ : Fin d) ≠ ⟨k.val + 1, hk1⟩ := by
         intro h'; apply h; exact Fin.ext (by simpa [Fin.ext_iff] using h')
       simp only [Function.update_of_ne h, hℓ1, dite_true, Function.update_of_ne this]

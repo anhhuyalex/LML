@@ -321,7 +321,7 @@ structure ReLUNetwork (L : ℕ) where
   /-- Weight parameters: weights[i][j][k] is the weight from node k of layer i-1
   to node j of layer i. -/
   weights : ∀ (i : Fin L), Fin (widths i) → (Fin (if i.val = 0 then 1 else widths ⟨i.val - 1, by
-    have hi : i.val < L := i.2
+    have hi : i.val < L := i.isLt
     exact Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) hi
     ⟩)) → ℝ
   /-- Bias parameters. -/

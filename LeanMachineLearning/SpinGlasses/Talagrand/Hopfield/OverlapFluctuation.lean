@@ -72,8 +72,8 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
       [MeasurableSpace E] [BorelSpace E] (μ₀ : Measure E) [IsFiniteMeasureOnCompacts μ₀]
       (π : ρ → E →L[ℝ] EuclideanSpace ℝ κ) (B : Set E) (g : E → ℝ) (S : Set Ω),
       0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (∀ r z, ‖π r z‖ ≤ ‖z‖) → IsCompact B → μ₀ B ≠ 0 → B ⊆ closedBall 0 R → Continuous g →
       (∀ z ∈ B, |g z| ≤ M) →
       P.real S ≤ K₀ * Real.exp (-(Fintype.card ι / K₀)) →
@@ -392,8 +392,8 @@ theorem exists_const_integral_tiltedMean_offPivotSq_sub_pow_le :
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
       0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k →
       let B : Set (EuclideanSpace ℝ κ) :=
@@ -456,8 +456,8 @@ theorem exists_const_integral_tiltedMean_coord_sub_pow_le :
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
       0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ (j : κ) (k : ℕ), 1 ≤ k →
       let B : Set (EuclideanSpace ℝ κ) :=

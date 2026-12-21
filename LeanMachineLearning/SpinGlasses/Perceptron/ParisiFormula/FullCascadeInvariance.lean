@@ -871,7 +871,7 @@ theorem tendsto_cascade_treeOverlap_ge (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (t : ℝ) (k : ℕ) (hk : k ≤ r) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
         ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
-            (if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1).val then (1 : ℝ) else 0)
+            (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val).val then (1 : ℝ) else 0)
           ∂(Measure.pi fun _ : Fin 2 =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
           ∂enrichedLaw[N, L] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))

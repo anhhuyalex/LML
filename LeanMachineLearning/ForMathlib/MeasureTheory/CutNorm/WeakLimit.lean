@@ -113,8 +113,8 @@ theorem cutNorm_sub_integral_le_of_tendsto {ι S S' X : Type*} {l : Filter ι} [
   have hhi : ∀ z, Integrable (fun x => (h x : ℝ)) (κ z) := fun z =>
     integrable_coe_unitInterval h.continuous.measurable
   have hI : ∀ z, (∫ x, (h x : ℝ) ∂κ z) ∈ Set.Icc (0 : ℝ) 1 := fun z =>
-    ⟨integral_nonneg fun x => (h x).2.1, by
-      simpa using integral_mono (hhi z) (integrable_const (1 : ℝ)) fun x => (h x).2.2⟩
+    ⟨integral_nonneg fun x => (h x).property.1, by
+      simpa using integral_mono (hhi z) (integrable_const (1 : ℝ)) fun x => (h x).property.2⟩
   refine cutNorm_le_of_forall_continuousMap (C := 1)
     ((integrable_coe_unitInterval G.continuous.measurable).sub
       (integrable_integral_kernel_coe_unitInterval κ _ h.continuous.measurable)).1

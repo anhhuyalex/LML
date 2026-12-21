@@ -39,36 +39,39 @@ density is the product over the removed sites `ℓ` of the one-site densities
 theorem cavityDensity_pi_eq_prod (p : ℕ) {θ : T → (Fin p → X) → ℝ} (A : Finset ι) (η : Measure X)
     [IsProbabilityMeasure η] (hθm : ∀ t, Measurable (θ t))
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
-    (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)))
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
+    (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.val.val.subtype (· ∉ A))
+        (j'.1.val.val.subtype (· ∉ A)))
     (m : {j // j ∉ A} → Measure X) [∀ i, IsProbabilityMeasure (m i)]
     (ε : {j // ¬ j ∉ A} → X) :
     cavityDensity p θ A η r t (Measure.pi m) ε =
       ∏ ℓ : {j // ¬ j ∉ A}, (∫ ρ, exp (∑ j ∈ univ.filter (lab · = ℓ),
-          θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
-            (ρ, fun _ => ε ℓ) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)) ∂Measure.pi m) /
+          θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
+            (ρ, fun _ => ε ℓ) ∘ j.1.val.val.orderEmbOfFin j.1.val.property)) ∂Measure.pi m) /
         ∫ ρ, ∫ y, exp (∑ j ∈ univ.filter (lab · = ℓ),
-          θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
-            (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)) ∂η ∂Measure.pi m := by
-  set W : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
-      ({j // j ∉ A} → X) → X → ℝ := fun j ρ y => θ (t j.1.1 j.2)
+          θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
+            (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property)) ∂η ∂Measure.pi m := by
+  set W : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
+      ({j // j ∉ A} → X) → X → ℝ := fun j ρ y => θ (t j.1.val j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, fun _ => y) ∘
-          j.1.1.1.orderEmbOfFin j.1.1.2) with hW
+          j.1.val.val.orderEmbOfFin j.1.val.property) with hW
   have hterm : ∀ (ρ : {j // j ∉ A} → X) (ε : {j // ¬ j ∉ A} → X)
-      (j : Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-      θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
-        (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) = W j ρ (ε (lab j)) := by
+      (j : Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+      θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
+        (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property) = W j ρ (ε (lab j)) := by
     intro ρ ε j
     simp only [hW]
     congr 1
     funext a
     simp only [Function.comp_apply]
-    by_cases ha : j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A
+    by_cases ha : j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A
     · rw [piEquivPiSubtypeProd_symm_apply_of_mem A ρ ε ha,
         piEquivPiSubtypeProd_symm_apply_of_mem A ρ (fun _ => ε (lab j)) ha]
-      have hl : (⟨j.1.1.1.orderEmbOfFin j.1.1.2 a, not_not.2 ha⟩ : {j // ¬ j ∉ A}) = lab j :=
+      have hl : (⟨j.1.val.val.orderEmbOfFin j.1.val.property a, not_not.2 ha⟩ : {j // ¬ j ∉ A}) =
+          lab j :=
         Subtype.ext (hlab j a ha)
       rw [hl]
     · have h1 := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => X) (· ∉ A) ρ ε ⟨_, ha⟩
@@ -76,16 +79,16 @@ theorem cavityDensity_pi_eq_prod (p : ℕ) {θ : T → (Fin p → X) → ℝ} (A
         (fun _ => ε (lab j)) ⟨_, ha⟩
       simp only at h1 h2
       rw [h1, h2]
-  have hWB : ∀ j ρ ρ' y, (∀ i ∈ j.1.1.1.subtype (· ∉ A), ρ i = ρ' i) → W j ρ y = W j ρ' y := by
+  have hWB : ∀ j ρ ρ' y, (∀ i ∈ j.1.val.val.subtype (· ∉ A), ρ i = ρ' i) → W j ρ y = W j ρ' y := by
     intro j ρ ρ' y hρ
     simp only [hW]
-    rw [piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A _ j.1.1.2 _ hρ]
+    rw [piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A _ j.1.val.property _ hρ]
   have hWm : ∀ j, Measurable (Function.uncurry (W j)) := fun j =>
     (hθm _).comp (measurable_pi_iff.2 fun m => (measurable_pi_apply _).comp
       ((MeasurableEquiv.measurable _).comp (measurable_fst.prodMk
         (measurable_pi_iff.2 fun _ => measurable_snd))))
   have key := integral_exp_sum_div_integral_integral_exp_sum_eq_prod m η lab
-    (fun j => j.1.1.1.subtype (· ∉ A)) hdisj W hWm hWB ε
+    (fun j => j.1.val.val.subtype (· ∉ A)) hdisj W hWm hWB ε
   simp only [cavityDensity, dilutedEnergy_cavity_eq_sum_terms, hterm]
   exact key
 
@@ -100,7 +103,7 @@ theorem integral_tilted_dilutedEnergy_comp_eq_integral_mul_cavityDensity (p : �
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (A : Finset ι) {s : ({j // ¬ j ∉ A} → X) → ℝ} (hs : Measurable s) {M : ℝ}
     (hsM : ∀ ε, |s ε| ≤ M) :
-    ∫ σ, s (fun a => σ a.1) ∂(Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t) =
+    ∫ σ, s (fun a => σ a.val) ∂(Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t) =
       ∫ ε, s ε * cavityDensity p θ A η r t
         ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
           (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A))) ε
@@ -110,13 +113,13 @@ theorem integral_tilted_dilutedEnergy_comp_eq_integral_mul_cavityDensity (p : �
     isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
       (C := ∑ I, ∑ k ∈ range ((r ∘ restrictClause A) I), Sθ ((t ∘ restrictClause A) I k))
       (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
-  have hs' : Measurable fun σ : ι → X => s (fun a => σ a.1) :=
+  have hs' : Measurable fun σ : ι → X => s (fun a => σ a.val) :=
     hs.comp (measurable_pi_iff.2 fun a => measurable_pi_apply _)
   rw [integral_tilted_dilutedEnergy_eq_cavity_div p hθm hθ η r t A hs' (C := M) fun σ => hsM _,
     ← integral_mul_exp_div_eq_integral_mul_cavityDensity hθm hθ A η r t _ hs hsM]
   have hg : ∀ (ρ : {j // j ∉ A} → X) (τ : {j // ¬ j ∉ A} → X) (a : {j // ¬ j ∉ A}),
-      (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, τ) a.1 = τ a :=
-    fun ρ τ a => piEquivPiSubtypeProd_symm_apply_of_mem A ρ τ (not_not.1 a.2)
+      (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, τ) a.val = τ a :=
+    fun ρ τ a => piEquivPiSubtypeProd_symm_apply_of_mem A ρ τ (not_not.1 a.property)
   simp only [hg]
 
 /-- **(6.159), for a fixed disorder off the rare event.** Under the hypotheses of
@@ -128,10 +131,12 @@ theorem integral_abs_cavityDensity_sub_prod_integral_update_le (p : ℕ) {θ : T
     {Sθ : T → ℝ} (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι)
     (η : Measure X) [IsProbabilityMeasure η]
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
-    (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)))
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
+    (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.val.val.subtype (· ∉ A))
+        (j'.1.val.val.subtype (· ∉ A)))
     (G : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure G] :
     ∫ ε, |cavityDensity p θ A η r t G ε - ∏ ℓ : {j // ¬ j ∉ A},
         ∫ ε', cavityDensity p θ A η r t G (Function.update ε' ℓ (ε ℓ))
@@ -144,10 +149,10 @@ theorem integral_abs_cavityDensity_sub_prod_integral_update_le (p : ℕ) {θ : T
   set m : {j // j ∉ A} → Measure X := fun k => G.map (fun σ => σ k) with hm
   have hprod := cavityDensity_pi_eq_prod p A η hθm r t lab hlab hdisj m
   -- the one-site factors, as probability densities
-  set W : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
-      ({j // j ∉ A} → X) → X → ℝ := fun j ρ y => θ (t j.1.1 j.2)
+  set W : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
+      ({j // j ∉ A} → X) → X → ℝ := fun j ρ y => θ (t j.1.val j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, fun _ => y) ∘
-          j.1.1.1.orderEmbOfFin j.1.1.2) with hW
+          j.1.val.val.orderEmbOfFin j.1.val.property) with hW
   have hWm : ∀ j, Measurable (Function.uncurry (W j)) := fun j =>
     (hθm _).comp (measurable_pi_iff.2 fun m => (measurable_pi_apply _).comp
       ((MeasurableEquiv.measurable _).comp (measurable_fst.prodMk
@@ -155,10 +160,10 @@ theorem integral_abs_cavityDensity_sub_prod_integral_update_le (p : ℕ) {θ : T
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
   set F : {j // ¬ j ∉ A} → ({j // j ∉ A} → X) → X → ℝ := fun ℓ ρ y =>
     exp (∑ j ∈ univ.filter (lab · = ℓ), W j ρ y) with hF
-  set S : ℝ := ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-    Fin (r I.1)), Sθ (t j.1.1 j.2) with hS
-  have hS0 : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-      Fin (r I.1)), 0 ≤ Sθ (t j.1.1 j.2) := fun j => (abs_nonneg _).trans (hθ _ fun _ => x₀)
+  set S : ℝ := ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+    Fin (r I.val)), Sθ (t j.1.val j.2) with hS
+  have hS0 : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+      Fin (r I.val)), 0 ≤ Sθ (t j.1.val j.2) := fun j => (abs_nonneg _).trans (hθ _ fun _ => x₀)
   have hFb : ∀ ℓ ρ y, exp (-S) ≤ F ℓ ρ y ∧ F ℓ ρ y ≤ exp S := by
     intro ℓ ρ y
     have h1 : |∑ j ∈ univ.filter (lab · = ℓ), W j ρ y| ≤ S :=

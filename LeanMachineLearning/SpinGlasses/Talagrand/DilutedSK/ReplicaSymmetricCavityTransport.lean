@@ -50,7 +50,7 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
     {L : Measure ({j // ¬ j ∉ A} → X)} {Op : ℝ≥0 → Measure X} [∀ γ, IsProbabilityMeasure (Op γ)]
     {ε : ℝ≥0∞}
     (hL : ∀ γ' : ℝ≥0, (∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-        I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ') →
+        I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ') →
       transportCost (fun u u' : {j // ¬ j ∉ A} → X => ∑ ℓ, edist (u ℓ) (u' ℓ)) L
         (Measure.pi fun _ => Op γ') ≤ ε)
     (hOp : ∀ γ' δ : ℝ≥0, transportCost (fun x y : X => edist x y) (Op γ') (Op (γ' + δ)) ≤ 2 * δ) :
@@ -66,7 +66,7 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
   · have hA0 : ∀ x, x ∉ A := fun x hx => by
       have := Finset.card_pos.2 ⟨x, hx⟩
       omega
-    have hE : IsEmpty {j // ¬ j ∉ A} := ⟨fun ℓ => ℓ.2 (hA0 ℓ.1)⟩
+    have hE : IsEmpty {j // ¬ j ∉ A} := ⟨fun ℓ => ℓ.property (hA0 ℓ.val)⟩
     exact (hL γ fun ℓ => (hE.false ℓ).elim).trans le_add_self
   set N := Fintype.card ι with hN
   set k := A.card with hk'
@@ -76,9 +76,9 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
     exact hγ.symm
   set γ' : ℝ≥0 := lam * (((N - k).choose q : ℕ) : ℝ≥0) with hγ'def
   have hγ'sum : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ' := by
+      I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ' := by
     intro ℓ
-    rw [Finset.sum_const, card_filter_inter_eq_singleton q A (not_not.1 ℓ.2), hcardI,
+    rw [Finset.sum_const, card_filter_inter_eq_singleton q A (not_not.1 ℓ.property), hcardI,
       nsmul_eq_mul, hγ'def, mul_comm]
   have hle : γ' ≤ γ := by
     rw [hγn, hγ'def]
@@ -116,7 +116,7 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
       ring
     have hγr : (γ : ℝ) = lam * ((N - 1).choose q : ℝ) := by rw [hγn]; push_cast; ring
     have := mul_choose_pred_sub_choose_le (N := N) (q := q) (k := k) hk (by omega) (by omega)
-    have h0 : (0 : ℝ) ≤ lam := lam.2
+    have h0 : (0 : ℝ) ≤ lam := lam.val_nonneg
     rw [hδr, hγr]
     nlinarith [mul_le_mul_of_nonneg_left this h0]
   have hreal : (A.card : ℝ≥0∞) * (2 * (δ : ℝ≥0∞)) ≤
@@ -141,7 +141,7 @@ theorem transportCost_removedSitesField_le_cavityOperator (q : ℕ)
     (hA : A.card < Fintype.card ι) (hq : q + 1 < Fintype.card ι) (d : ℕ × (ℕ → T))
     (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)

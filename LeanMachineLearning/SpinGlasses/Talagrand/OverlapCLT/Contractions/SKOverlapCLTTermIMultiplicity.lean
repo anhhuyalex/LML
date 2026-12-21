@@ -83,7 +83,7 @@ theorem sk_cavity_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     (if L j then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
     (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
   have hcard (u : base) : (base.erase (u : J)).card = Fintype.card J - 2 := by
-    rw [Finset.card_erase_of_mem u.2]
+    rw [Finset.card_erase_of_mem u.property]
     dsimp [base]
     rw [Finset.card_erase_of_mem (Finset.mem_univ p), Finset.card_univ]
     omega
@@ -116,7 +116,7 @@ theorem sk_cavity_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     (if a p = b u ∧ b p = a u then 1 else 0) else 0
   have ht := hC β h q hfix hb N (a p) (b p)
     (fun u : base => a u) (fun u : base => b u) (ne_of_lt (hord p hLp hSp))
-    p (fun u : base => (u : J)) (fun u h => (Finset.ne_of_mem_erase u.2) h.symm)
+    p (fun u : base => (u : J)) (fun u h => (Finset.ne_of_mem_erase u.property) h.symm)
     (fun u : base => L u) (fun u : base => S u)
     (fun u hL hS => ne_of_lt (hord u hL hS)) A B (fun _ j _ i => hAB j i)
   dsimp only [] at ht

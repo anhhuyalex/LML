@@ -71,7 +71,7 @@ theorem measurable_spinArray {E : Type*} [MeasurableSpace E] (N : ℕ) (e : E) :
     simp only [h1]
     fun_prop
   · have h1 : ∀ σ : ℕ → Fin N → E, spinArray[N, e] σ p = e := fun σ =>
-      extend_apply' _ _ _ fun ⟨i, hi⟩ => h (hi ▸ i.2)
+      extend_apply' _ _ _ fun ⟨i, hi⟩ => h (hi ▸ i.isLt)
     simp only [h1]
     fun_prop
 
@@ -94,9 +94,10 @@ theorem eventually_exists_perm_spinArray_comp {π : Equiv.Perm ℕ} (hπ : {i | 
   by_cases hp : p.2 < N
   · exact (Fin.val_injective.extend_apply (σ (ρ p.1)) _ ⟨π p.2, (h _).2 hp⟩).trans
       (Fin.val_injective.extend_apply (fun i => σ (ρ p.1) (π' i)) _ ⟨p.2, hp⟩).symm
-  · exact (extend_apply' _ _ _ fun ⟨(i : Fin N), hi⟩ => hp ((h _).1 (hi.symm.trans_lt i.2))).trans
+  · exact (extend_apply' _ _ _ fun ⟨(i : Fin N), hi⟩ => hp
+      ((h _).1 (hi.symm.trans_lt i.isLt))).trans
       (extend_apply' (fun i => σ (ρ p.1) (π' i)) (fun _ => e) _ fun ⟨(i : Fin N), hi⟩ =>
-        hp (hi.symm.trans_lt i.2)).symm
+        hp (hi.symm.trans_lt i.isLt)).symm
 
 variable {E : Type*} [TopologicalSpace E] [TopologicalSpace.MetrizableSpace E] [CompactSpace E]
   [MeasurableSpace E] [BorelSpace E]

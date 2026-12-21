@@ -49,9 +49,9 @@ theorem Fintype.sum_pi_prod_mul_comp_injective {ι₀ ι C K : Type*} [Fintype �
     rw [← Fintype.prod_subtype_mul_prod_subtype p]
     congr 1
     · refine Finset.prod_congr rfl fun i _ => ?_
-      simp [Equiv.piEquivPiSubtypeProd, i.2]
+      simp [Equiv.piEquivPiSubtypeProd, i.property]
     · refine Finset.prod_congr rfl fun i _ => ?_
-      simp [Equiv.piEquivPiSubtypeProd, i.2]
+      simp [Equiv.piEquivPiSubtypeProd, i.property]
   have hF : ∀ (u : {i // p i} → C) (v : {i // ¬ p i} → C),
       (Equiv.piEquivPiSubtypeProd p fun _ => C).symm (u, v) ∘ e = u ∘ e' := by
     intro u v

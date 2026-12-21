@@ -266,8 +266,8 @@ theorem sum_selfAvoidingRecursion_eq_induce [DecidableRel G.Adj] {M : Type*} [Ad
   classical
   rw [← map_neighborFinset_induce_of_neighborSet_subset (G := G) (v := ⟨v, hv⟩) hN, sum_map]
   refine Finset.sum_congr (by ext; simp) fun k hk => ?_
-  have hadj : G.Adj v k.1 := (mem_neighborFinset (G.induce (S : Set V)) _ _).1 hk
-  exact selfAvoidingRecursion_eq_induce (G := G) (k := k.1) g c n hS hv hadj k.2
+  have hadj : G.Adj v k.val := (mem_neighborFinset (G.induce (S : Set V)) _ _).1 hk
+  exact selfAvoidingRecursion_eq_induce (G := G) (k := k.val) g c n hS hv hadj k.property
 
 /-- **On a regular tree-like ball the recursion is a scalar iteration**: if the ball of radius
 `n + 1` around `v` is a tree whose vertices within distance `n` of `v` have degree `d`, and the node

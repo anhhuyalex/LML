@@ -90,7 +90,7 @@ theorem exists_finset_of_not_isTree_induce_edist [Finite V] [DecidableEq V] {ℓ
         exact this.reachable.trans (ih _ huB (by omega))
     have hconn : (G.induce B).Connected :=
       (connected_iff_exists_forall_reachable _).2
-        ⟨⟨v, hvB⟩, fun w => (hcard _ w.1 w.2 rfl).symm⟩
+        ⟨⟨v, hvB⟩, fun w => (hcard _ w.val w.property rfl).symm⟩
     refine isTree_iff_connected_and_card.2
       ⟨hconn, le_antisymm ?_ hconn.card_vert_le_card_edgeSet_add_one⟩
     have : Fintype V := Fintype.ofFinite V
@@ -101,7 +101,7 @@ theorem exists_finset_of_not_isTree_induce_edist [Finite V] [DecidableEq V] {ℓ
       rintro _ ⟨e, he, rfl⟩
       induction e with
       | _ a b =>
-        obtain ⟨w, hwB, hwv, hw⟩ := hcon a.1 a.2 b.1 b.2 he
+        obtain ⟨w, hwB, hwv, hw⟩ := hcon a.val a.property b.val b.property he
         exact mem_coe.2 (mem_image.2 ⟨w, mem_erase.2 ⟨hwv, Set.mem_toFinset.2 hwB⟩, hw⟩)
     have h1 := Set.ncard_le_ncard hE (finite_toSet _)
     rw [Set.ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective),

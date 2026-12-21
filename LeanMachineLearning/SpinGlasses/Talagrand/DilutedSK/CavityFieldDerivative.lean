@@ -80,7 +80,7 @@ theorem exists_hasDerivAt_dilutedCavityField {θ : T → (Fin (q + 1) → ℤˣ)
     have hc : ∀ a, dilutedCavityField θ r t (Function.update X i a) =
         dilutedCavityField θ r t X := fun a => dilutedCavityField_congr r t fun p => by
       refine Function.update_of_ne (fun h => hi ?_) _ _
-      rw [← h]; exact ⟨p.1.2, p.2.2⟩
+      rw [← h]; exact ⟨p.1.isLt, p.2.isLt⟩
     simp only [hc]
     exact hasDerivAt_const _ _
 

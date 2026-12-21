@@ -61,17 +61,18 @@ private theorem GhirlandaGuerra.integral_mul_prod_apply_eq {κ : Kernel Ω (ℕ 
     (hu : ∀ i, Measurable (uncurry (u i))) {D : ℝ} (hub : ∀ i x y, |u i x y| ≤ D)
     {Φ : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → ℝ} (hΦ : Measurable Φ) {C : ℝ}
     (hC : ∀ x, |Φ x| ≤ C) :
-    ∫ w, Φ (fun p => K (w.2 p.1.1) (w.2 p.1.2)) * ∏ i : Fin k, u i
-        (fun p => K (w.2 p.1.1) (w.2 p.1.2)) (fun j => K (w.2 j) (w.2 (n + i))) ∂(P ⊗ₘ κ) =
-      ∫ w, Φ (fun p => K (w.2 p.1.1) (w.2 p.1.2)) * Real.exp ((∑ l ∈ range n, ∑ j : Fin n,
+    ∫ w, Φ (fun p => K (w.2 p.val.1) (w.2 p.val.2)) * ∏ i : Fin k, u i
+        (fun p => K (w.2 p.val.1) (w.2 p.val.2)) (fun j => K (w.2 j) (w.2 (n + i))) ∂(P ⊗ₘ κ) =
+      ∫ w, Φ (fun p => K (w.2 p.val.1) (w.2 p.val.2)) * Real.exp ((∑ l ∈ range n, ∑ j : Fin n,
         if (j : ℕ) = l then ∫ R, f j (R 0 1) ∂Λ else f j (K (w.2 j) (w.2 l))) -
           n * cgf (fun x => ∑ j : Fin n, f j (K (w.2 j) x)) (η w) 1) *
-        ∏ i : Fin k, u i (fun p => K (w.2 p.1.1) (w.2 p.1.2)) (fun j => K (w.2 j) (w.2 (n + i))) *
+        ∏ i : Fin k, u i (fun p => K (w.2 p.val.1) (w.2 p.val.2))
+            (fun j => K (w.2 j) (w.2 (n + i))) *
           Real.exp ((∑ j : Fin n, f j (K (w.2 j) (w.2 (n + i)))) -
             cgf (fun x => ∑ j : Fin n, f j (K (w.2 j) x)) (η w) 1) ∂(P ⊗ₘ κ) := by
   let res : ({p : Fin (n + k) × Fin (n + k) // p.1 ≠ p.2} → E) →
       {p : Fin n × Fin n // p.1 ≠ p.2} → E := fun x p =>
-    x ⟨(p.1.1.castAdd k, p.1.2.castAdd k), fun h => p.2 (Fin.castAdd_injective n k h)⟩
+    x ⟨(p.val.1.castAdd k, p.val.2.castAdd k), fun h => p.property (Fin.castAdd_injective n k h)⟩
   let row : Fin k → ({p : Fin (n + k) × Fin (n + k) // p.1 ≠ p.2} → E) → Fin n → E := fun i x j =>
     x ⟨(j.castAdd k, i.natAdd n), fun h => by simp [Fin.ext_iff] at h; omega⟩
   have hres : Measurable res := measurable_pi_iff.2 fun p => measurable_pi_apply _
@@ -86,8 +87,8 @@ private theorem GhirlandaGuerra.integral_mul_prod_apply_eq {κ : Kernel Ω (ℕ 
   have h2 := h.integral_compProd_mul_exp_sub_mul_cgf (P := P) hκ hG hK hη hΛ (Nat.le_add_right n k)
     hf hL hΦ'm hΦ'b
   have h3 : ∫ R, Φ (res offDiag[n + k, R]) * ∏ i, u i (res offDiag[n + k, R])
-      (row i offDiag[n + k, R]) ∂Λ = ∫ w, Φ (fun p => K (w.2 p.1.1) (w.2 p.1.2)) *
-        ∏ i : Fin k, u i (fun p => K (w.2 p.1.1) (w.2 p.1.2))
+      (row i offDiag[n + k, R]) ∂Λ = ∫ w, Φ (fun p => K (w.2 p.val.1) (w.2 p.val.2)) *
+        ∏ i : Fin k, u i (fun p => K (w.2 p.val.1) (w.2 p.val.2))
           (fun j => K (w.2 j) (w.2 (n + i))) ∂(P ⊗ₘ κ) := by
     have hm := hΦ'm.comp (show Measurable fun R : ℕ → ℕ → E => offDiag[n + k, R] by fun_prop)
     have harrm : Measurable fun (w : Ω × (ℕ → X)) l l' => K (w.2 l) (w.2 l') :=
@@ -105,8 +106,8 @@ private theorem GhirlandaGuerra.integral_mul_prod_apply_eq {κ : Kernel Ω (ℕ 
     Nat.cast_add]
   rw [show ∀ a b z : ℝ, a + b - (n + k) * z = (a - n * z) + (b - k * z) from fun a b z => by ring,
     Real.exp_add]
-  change Φ (fun p => K (w.2 p.1.1) (w.2 p.1.2)) * (∏ i : Fin k, u i
-    (fun p => K (w.2 p.1.1) (w.2 p.1.2)) fun j => K (w.2 j) (w.2 (n + i))) * _ = _
+  change Φ (fun p => K (w.2 p.val.1) (w.2 p.val.2)) * (∏ i : Fin k, u i
+    (fun p => K (w.2 p.val.1) (w.2 p.val.2)) fun j => K (w.2 j) (w.2 (n + i))) * _ = _
   ring
 
 /-- **The mixed moments in Theorem 2.19.**  The average of `Φ(R^n)` and a product of integrals
@@ -122,20 +123,20 @@ theorem GhirlandaGuerra.integral_mul_prod_integral_eq {κ : Kernel Ω (ℕ → X
     (hu : ∀ i, Measurable (uncurry (u i))) {D : ℝ} (hub : ∀ i x y, |u i x y| ≤ D)
     {Φ : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → ℝ} (hΦ : Measurable Φ) {C : ℝ}
     (hC : ∀ x, |Φ x| ≤ C) :
-    ∫ w, Φ (fun p => K (w.2 p.1.1) (w.2 p.1.2)) * ∏ i, ∫ x, u i
-        (fun p => K (w.2 p.1.1) (w.2 p.1.2)) (fun j => K (w.2 j) x) ∂G w.1 ∂(P ⊗ₘ κ) =
-      ∫ w, Φ (fun p => K (w.2 p.1.1) (w.2 p.1.2)) * Real.exp ((∑ l ∈ range n, ∑ j : Fin n,
+    ∫ w, Φ (fun p => K (w.2 p.val.1) (w.2 p.val.2)) * ∏ i, ∫ x, u i
+        (fun p => K (w.2 p.val.1) (w.2 p.val.2)) (fun j => K (w.2 j) x) ∂G w.1 ∂(P ⊗ₘ κ) =
+      ∫ w, Φ (fun p => K (w.2 p.val.1) (w.2 p.val.2)) * Real.exp ((∑ l ∈ range n, ∑ j : Fin n,
         if (j : ℕ) = l then ∫ R, f j (R 0 1) ∂Λ else f j (K (w.2 j) (w.2 l))) -
           n * cgf (fun x => ∑ j : Fin n, f j (K (w.2 j) x)) (η w) 1) *
-        ∏ i, ∫ x, u i (fun p => K (w.2 p.1.1) (w.2 p.1.2)) (fun j => K (w.2 j) x)
+        ∏ i, ∫ x, u i (fun p => K (w.2 p.val.1) (w.2 p.val.2)) (fun j => K (w.2 j) x)
           ∂(G w.1).tilted fun x => ∑ j : Fin n, f j (K (w.2 j) x) ∂(P ⊗ₘ κ) := by
-  let arr : (ℕ → X) → {p : Fin n × Fin n // p.1 ≠ p.2} → E := fun σ p => K (σ p.1.1) (σ p.1.2)
+  let arr : (ℕ → X) → {p : Fin n × Fin n // p.1 ≠ p.2} → E := fun σ p => K (σ p.val.1) (σ p.val.2)
   have harr : Measurable arr := measurable_pi_iff.2 fun p =>
-    hK.comp (show Measurable fun σ : ℕ → X => (σ p.1.1, σ p.1.2) by fun_prop)
+    hK.comp (show Measurable fun σ : ℕ → X => (σ p.val.1, σ p.val.2) by fun_prop)
   have hup : ∀ (σ : ℕ → X) i y l, n ≤ i → l < n → update σ i y l = σ l := fun σ i y l hi hl =>
     update_of_ne (by omega) _ _
   have harrn : ∀ σ i y, n ≤ i → arr (update σ i y) = arr σ := fun σ i y hi => funext fun p => by
-    simp only [arr, hup σ i y _ hi p.1.1.2, hup σ i y _ hi p.1.2.2]
+    simp only [arr, hup σ i y _ hi p.val.1.isLt, hup σ i y _ hi p.val.2.isLt]
   let F : Ω × (ℕ → X) → X → ℝ := fun w x => ∑ j : Fin n, f j (K (w.2 j) x)
   have hF : Measurable (uncurry F) := Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp
     (show Measurable fun p : (Ω × (ℕ → X)) × X => (p.1.2 j, p.2) by fun_prop))
@@ -149,10 +150,10 @@ theorem GhirlandaGuerra.integral_mul_prod_integral_eq {κ : Kernel Ω (ℕ → X
     (((harr.comp measurable_snd).comp measurable_fst).prodMk (measurable_pi_iff.2 fun j =>
       hK.comp (show Measurable fun p : (Ω × (ℕ → X)) × X => (p.1.2 j, p.2) by fun_prop)))
   have hvn : ∀ i ω σ i' y, n ≤ i' → v i (ω, update σ i' y) = v i (ω, σ) := fun i ω σ i' y hi => by
-    simp only [v, harrn σ i' y hi, fun j : Fin n => hup σ i' y j hi j.2]
+    simp only [v, harrn σ i' y hi, fun j : Fin n => hup σ i' y j hi j.isLt]
   have hZn : ∀ ω σ i y, n ≤ i →
       cgf (F (ω, update σ i y)) (η (ω, update σ i y)) 1 = cgf (F (ω, σ)) (η (ω, σ)) 1 :=
-    fun ω σ i y hi => by simp only [F, hη, fun j : Fin n => hup σ i y j hi j.2]
+    fun ω σ i y hi => by simp only [F, hη, fun j : Fin n => hup σ i y j hi j.isLt]
   have he : ∀ j, |∫ R, f j (R 0 1) ∂Λ| ≤ L := fun j => by
     simpa using norm_integral_le_of_norm_le_const (μ := Λ) (f := fun R => f j (R 0 1)) (C := L)
       (ae_of_all _ fun R => hL j _)
@@ -179,7 +180,7 @@ theorem GhirlandaGuerra.integral_mul_prod_integral_eq {κ : Kernel Ω (ℕ → X
   · have hT : ∀ l ∈ range n, (∑ j : Fin n, if (j : ℕ) = l then ∫ R, f j (R 0 1) ∂Λ else
         f j (K (update σ i y j) (update σ i y l))) = ∑ j : Fin n,
           if (j : ℕ) = l then ∫ R, f j (R 0 1) ∂Λ else f j (K (σ j) (σ l)) := fun l hl => by
-      simp only [hup σ i y _ hi (mem_range.1 hl), fun j : Fin n => hup σ i y j hi j.2]
+      simp only [hup σ i y _ hi (mem_range.1 hl), fun j : Fin n => hup σ i y j hi j.isLt]
     simp only [harrn σ i y hi, hZn ω σ i y hi, sum_congr rfl hT]
   · rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
     have h1 := exp_mul_sub_mul_cgf_le (hFm w) (hFb w) zero_le_one (s := F w x)
@@ -188,7 +189,7 @@ theorem GhirlandaGuerra.integral_mul_prod_integral_eq {κ : Kernel Ω (ℕ → X
     exact mul_le_mul (hub i _ _) h1 (Real.exp_nonneg _) ((abs_nonneg _).trans
       (hub i (arr w.2) fun j => K (w.2 j) x))
   · simp only [hvn i ω σ i' y hi, hZn ω σ i' y hi]
-    simp only [F, fun j : Fin n => hup σ i' y j hi j.2]
+    simp only [F, fun j : Fin n => hup σ i' y j hi j.isLt]
   · -- the factor of a new replica is the density of the tilted measure
     beta_reduce
     refine congrArg _ (prod_congr rfl fun i _ => ?_)
@@ -210,14 +211,15 @@ theorem measurable_prodMk_integral_row {α : Type*} [MeasurableSpace α] {η : K
     (hs : Measurable s) {A : Type*}
     {u : A → ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → (Fin n → E) → ℝ}
     (hu : ∀ a, Measurable (uncurry (u a))) :
-    Measurable fun q => ((fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => K (s q p.1.1) (s q p.1.2)),
-      fun a => ∫ x, u a (fun p => K (s q p.1.1) (s q p.1.2)) (fun j => K (s q j) x) ∂η q) := by
+    Measurable fun q => ((fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => K (s q p.val.1)
+        (s q p.val.2)),
+      fun a => ∫ x, u a (fun p => K (s q p.val.1) (s q p.val.2)) (fun j => K (s q j) x) ∂η q) := by
   have harr : Measurable fun q (p : {p : Fin n × Fin n // p.1 ≠ p.2}) =>
-      K (s q p.1.1) (s q p.1.2) := measurable_pi_iff.2 fun p =>
-    hK.comp (show Measurable fun q => (s q p.1.1, s q p.1.2) by fun_prop)
+      K (s q p.val.1) (s q p.val.2) := measurable_pi_iff.2 fun p =>
+    hK.comp (show Measurable fun q => (s q p.val.1, s q p.val.2) by fun_prop)
   refine harr.prodMk (measurable_pi_iff.2 fun a => ?_)
   exact (StronglyMeasurable.integral_kernel_prod_right' (κ := η) (f := fun q : α × X =>
-    u a (fun p => K (s q.1 p.1.1) (s q.1 p.1.2)) fun j => K (s q.1 j) q.2)
+    u a (fun p => K (s q.1 p.val.1) (s q.1 p.val.2)) fun j => K (s q.1 j) q.2)
     ((hu a).comp ((harr.comp measurable_fst).prodMk (measurable_pi_iff.2 fun j => hK.comp
       (show Measurable fun q : α × X => (s q.1 j, q.2) by fun_prop)))).stronglyMeasurable)
       |>.measurable
@@ -236,14 +238,14 @@ theorem GhirlandaGuerra.map_prodMk_integral_eq_map_withDensity {κ : Kernel Ω (
     {A : Type*} [Finite A] {u : A → ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → (Fin n → E) → ℝ}
     (hu : ∀ a, Measurable (uncurry (u a))) {D : ℝ} (hub : ∀ a x y, |u a x y| ≤ D) :
     (P ⊗ₘ κ).map (fun w => ((fun p : {p : Fin n × Fin n // p.1 ≠ p.2} =>
-        K (w.2 p.1.1) (w.2 p.1.2)), fun a => ∫ x, u a
-        (fun p => K (w.2 p.1.1) (w.2 p.1.2)) (fun j => K (w.2 j) x) ∂G w.1)) =
+        K (w.2 p.val.1) (w.2 p.val.2)), fun a => ∫ x, u a
+        (fun p => K (w.2 p.val.1) (w.2 p.val.2)) (fun j => K (w.2 j) x) ∂G w.1)) =
       ((P ⊗ₘ κ).withDensity fun w => ENNReal.ofReal (Real.exp ((∑ l ∈ range n, ∑ j : Fin n,
         if (j : ℕ) = l then ∫ R, f j (R 0 1) ∂Λ else f j (K (w.2 j) (w.2 l))) -
           n * cgf (fun x => ∑ j : Fin n, f j (K (w.2 j) x)) (η w) 1))).map
       (fun w => ((fun p : {p : Fin n × Fin n // p.1 ≠ p.2} =>
-        K (w.2 p.1.1) (w.2 p.1.2)), fun a => ∫ x, u a
-        (fun p => K (w.2 p.1.1) (w.2 p.1.2)) (fun j => K (w.2 j) x)
+        K (w.2 p.val.1) (w.2 p.val.2)), fun a => ∫ x, u a
+        (fun p => K (w.2 p.val.1) (w.2 p.val.2)) (fun j => K (w.2 j) x)
           ∂(G w.1).tilted fun x => ∑ j : Fin n, f j (K (w.2 j) x))) := by
   let F : Ω × (ℕ → X) → X → ℝ := fun w x => ∑ j : Fin n, f j (K (w.2 j) x)
   have hF : Measurable (uncurry F) := Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp
@@ -302,11 +304,11 @@ theorem GhirlandaGuerra.integral_comp_prodMk_integral_eq (hG : Measurable G)
     (hu : ∀ a, Measurable (uncurry (u a))) {D : ℝ} (hub : ∀ a x y, |u a x y| ≤ D)
     {g : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) × (A → ℝ) → ℝ} (hg : Measurable g) {C : ℝ}
     (hC : ∀ x, |g x| ≤ C) :
-    ∫ ω, ∫ σ, g (fun p => K (σ p.1.1) (σ p.1.2),
-        fun a => ∫ x, u a (fun p => K (σ p.1.1) (σ p.1.2)) (fun j => K (σ j) x) ∂G ω)
+    ∫ ω, ∫ σ, g (fun p => K (σ p.val.1) (σ p.val.2),
+        fun a => ∫ x, u a (fun p => K (σ p.val.1) (σ p.val.2)) (fun j => K (σ j) x) ∂G ω)
           ∂Measure.pi (fun _ : Fin n => G ω) ∂P =
-    ∫ ω, ∫ σ, g (fun p => K (σ p.1.1) (σ p.1.2),
-        fun a => ∫ x, u a (fun p => K (σ p.1.1) (σ p.1.2)) (fun j => K (σ j) x)
+    ∫ ω, ∫ σ, g (fun p => K (σ p.val.1) (σ p.val.2),
+        fun a => ∫ x, u a (fun p => K (σ p.val.1) (σ p.val.2)) (fun j => K (σ j) x)
           ∂(G ω).tilted fun x => ∑ j, f j (K (σ j) x)) *
       Real.exp (∑ l, ∑ j, if j = l then ∫ R, f j (R 0 1) ∂Λ else f j (K (σ j) (σ l))) /
         (∫ x, Real.exp (∑ j, f j (K (σ j) x)) ∂G ω) ^ n ∂Measure.pi (fun _ : Fin n => G ω) ∂P := by
@@ -345,14 +347,15 @@ theorem GhirlandaGuerra.integral_comp_prodMk_integral_eq (hG : Measurable G)
   rw [integral_withDensity_eq_integral_toReal_smul hρ.ennreal_ofReal
       (ae_of_all _ fun w => ENNReal.ofReal_lt_top)] at hlaw
   refine (integral_compProd_infinitePi_prefix (P := P) (κ := κ) (fun ω => rfl)
-    (g := fun ω σ => g (fun p => K (σ p.1.1) (σ p.1.2), fun a => ∫ x, u a
-      (fun p => K (σ p.1.1) (σ p.1.2)) (fun j => K (σ j) x) ∂G ω)) (hg.comp hm1).stronglyMeasurable
+    (g := fun ω σ => g (fun p => K (σ p.val.1) (σ p.val.2), fun a => ∫ x, u a
+      (fun p => K (σ p.val.1) (σ p.val.2)) (fun j => K (σ j) x) ∂G ω))
+          (hg.comp hm1).stronglyMeasurable
       (.of_bound ((hg.comp hm1).comp hpre).aestronglyMeasurable C
         (ae_of_all _ fun w => hC _))).symm.trans (hlaw.trans (Eq.trans
       (integral_congr_ae (ae_of_all _ fun w => ?_))
       (integral_compProd_mul_exp_sum_sub_mul_cgf_eq (κ := κ) (fun ω => rfl) hG hK (η := η)
-        (fun w => rfl) hf hL he (g := fun ω σ => g (fun p => K (σ p.1.1) (σ p.1.2), fun a =>
-          ∫ x, u a (fun p => K (σ p.1.1) (σ p.1.2)) (fun j => K (σ j) x)
+        (fun w => rfl) hf hL he (g := fun ω σ => g (fun p => K (σ p.val.1) (σ p.val.2), fun a =>
+          ∫ x, u a (fun p => K (σ p.val.1) (σ p.val.2)) (fun j => K (σ j) x)
             ∂(G ω).tilted fun x => ∑ j, f j (K (σ j) x))) (hg.comp hm2) fun ω σ => hC _)))
   beta_reduce
   rw [ENNReal.toReal_ofReal (Real.exp_nonneg _), smul_eq_mul, mul_comm]

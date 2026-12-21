@@ -90,8 +90,8 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
   have hρmap : ∀ n, (ρ n : Measure C).map ((↑) : C → Y) = μ n := fun n =>
     hback _ (hμC n) inferInstance
   have key := tendsto_transportCost_of_moments (Y := C) (𝔉 := 𝔉)
-    (D := D) (fun x y => hD x x.2 y y.2) hDt T' ?_ ?_
-    (fun f => ⟨fun y => g f y, (hg1 f).continuousOn.domRestrict⟩) (fun f y => hg f y y.2)
+    (D := D) (fun x y => hD x x.property y y.property) hDt T' ?_ ?_
+    (fun f => ⟨fun y => g f y, (hg1 f).continuousOn.domRestrict⟩) (fun f y => hg f y y.property)
     (fun f => ?_) ?_ ρ ?_ ?_
   · refine key.congr fun n => ?_
     rw [← hW, hρmap, hmapT' _ inferInstance, hρmap]
@@ -108,7 +108,7 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
     exact this
   · exact (hg1 f).to_restrict
   · intro x y hxy
-    obtain ⟨f, hf⟩ := hsep x x.2 y y.2 (fun h => hxy (Subtype.ext h))
+    obtain ⟨f, hf⟩ := hsep x x.property y y.property (fun h => hxy (Subtype.ext h))
     exact ⟨f, hf⟩
   · intro ε hε
     obtain ⟨K, hK, hKε⟩ := htight ε hε

@@ -50,27 +50,27 @@ omit [Fintype ι] in
 total distance `dist y x` when `i ∈ I`, and `0` otherwise. -/
 theorem sum_dist_update_comp_orderEmbOfFin_le {p : ℕ} (I : {I : Finset ι // I.card = p})
     (σ : ι → X) (i : ι) (x y : X) :
-    ∑ j, dist ((Function.update σ i y ∘ I.1.orderEmbOfFin I.2) j)
-        ((Function.update σ i x ∘ I.1.orderEmbOfFin I.2) j) ≤
-      if i ∈ I.1 then dist y x else 0 := by
-  have h : ∀ j : Fin p, dist ((Function.update σ i y ∘ I.1.orderEmbOfFin I.2) j)
-      ((Function.update σ i x ∘ I.1.orderEmbOfFin I.2) j) =
-      if I.1.orderEmbOfFin I.2 j = i then dist y x else 0 := fun j => by
-    by_cases hj : I.1.orderEmbOfFin I.2 j = i
+    ∑ j, dist ((Function.update σ i y ∘ I.val.orderEmbOfFin I.property) j)
+        ((Function.update σ i x ∘ I.val.orderEmbOfFin I.property) j) ≤
+      if i ∈ I.val then dist y x else 0 := by
+  have h : ∀ j : Fin p, dist ((Function.update σ i y ∘ I.val.orderEmbOfFin I.property) j)
+      ((Function.update σ i x ∘ I.val.orderEmbOfFin I.property) j) =
+      if I.val.orderEmbOfFin I.property j = i then dist y x else 0 := fun j => by
+    by_cases hj : I.val.orderEmbOfFin I.property j = i
     · simp [hj]
     · simp [hj]
   simp only [h]
   split_ifs with hi
   · rw [← Finset.sum_filter]
-    have hc : (univ.filter fun j : Fin p => I.1.orderEmbOfFin I.2 j = i).card ≤ 1 := by
+    have hc : (univ.filter fun j : Fin p => I.val.orderEmbOfFin I.property j = i).card ≤ 1 := by
       rw [Finset.card_le_one]
       intro a ha b hb
       simp only [mem_filter, mem_univ, true_and] at ha hb
-      exact (I.1.orderEmbOfFin I.2).injective (ha.trans hb.symm)
+      exact (I.val.orderEmbOfFin I.property).injective (ha.trans hb.symm)
     rw [Finset.sum_const, nsmul_eq_mul]
     exact mul_le_of_le_one_left dist_nonneg (by exact_mod_cast hc)
   · refine le_of_eq (Finset.sum_eq_zero fun j _ => ?_)
-    have : I.1.orderEmbOfFin I.2 j ≠ i := fun hj => hi (hj ▸ orderEmbOfFin_mem _ _ j)
+    have : I.val.orderEmbOfFin I.property j ≠ i := fun hj => hi (hj ▸ orderEmbOfFin_mem _ _ j)
     simp [this]
 
 /-- **Changing one spin moves the energy by a Lipschitz amount.** If every term is `A`-Lipschitz
@@ -82,15 +82,16 @@ theorem abs_dilutedEnergy_update_sub_le (p : ℕ) {θ : T → (Fin p → X) → 
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (σ : ι → X) (i : ι) (x y : X) :
     |dilutedEnergy p θ r t (Function.update σ i y) - dilutedEnergy p θ r t (Function.update σ i x)|
-      ≤ A * dist y x * ∑ I with i ∈ I.1, (r I : ℝ) := by
+      ≤ A * dist y x * ∑ I with i ∈ I.val, (r I : ℝ) := by
   simp only [dilutedEnergy, ← Finset.sum_sub_distrib, Finset.sum_filter, Finset.mul_sum]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun I _ => ?_)
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  have hterm : ∀ j ∈ range (r I), |θ (t I j) (Function.update σ i y ∘ I.1.orderEmbOfFin I.2) -
-      θ (t I j) (Function.update σ i x ∘ I.1.orderEmbOfFin I.2)| ≤
-      A * (if i ∈ I.1 then dist y x else 0) := fun j _ =>
+  have hterm : ∀ j ∈ range (r I),
+      |θ (t I j) (Function.update σ i y ∘ I.val.orderEmbOfFin I.property) -
+      θ (t I j) (Function.update σ i x ∘ I.val.orderEmbOfFin I.property)| ≤
+      A * (if i ∈ I.val then dist y x else 0) := fun j _ =>
     (hA _ _ _).trans (mul_le_mul_of_nonneg_left
-      (sum_dist_update_comp_orderEmbOfFin_le I σ i x y) A.2)
+      (sum_dist_update_comp_orderEmbOfFin_le I σ i x y) A.val_nonneg)
   refine (Finset.sum_le_sum hterm).trans ?_
   rw [Finset.sum_const, card_range, nsmul_eq_mul]
   split_ifs <;> simp [mul_comm]
@@ -106,7 +107,7 @@ theorem continuous_of_abs_sub_le_mul_sum_dist {p : ℕ} {f : (Fin p → X) → �
             Finset.sum_le_sum fun j _ => dist_le_pi_dist s s' j
         _ = p * dist s s' := by simp
     calc (A : ℝ) * ∑ j, dist (s j) (s' j) ≤ A * (p * dist s s') :=
-          mul_le_mul_of_nonneg_left h A.2
+          mul_le_mul_of_nonneg_left h A.val_nonneg
       _ = ↑(A * p) * dist s s' := by push_cast; ring
   exact this.continuous
 
@@ -129,13 +130,13 @@ theorem exists_gibbs_siteDensity (p : ℕ) {θ : T → (Fin p → X) → ℝ} {A
     ∃ Y : X → ℝ, Measurable Y ∧ (∀ x, 0 ≤ Y x) ∧
       ((Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t)).map (fun σ => σ i) =
         η.withDensity (fun x => ENNReal.ofReal (Y x)) ∧
-      ∀ x y, Y y ≤ Y x * exp (A * (∑ I with i ∈ I.1, (r I : ℝ)) * dist y x) := by
+      ∀ x y, Y y ≤ Y x * exp (A * (∑ I with i ∈ I.val, (r I : ℝ)) * dist y x) := by
   have hθm : ∀ t, Measurable (θ t) := fun t =>
     (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
   refine exists_pi_tilted_siteDensity (X := fun _ : ι => X) (fun _ => η) i
     (measurable_dilutedEnergy p hθm r t) (C := 0)
     (fun σ => Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _)
-    (L := A * ∑ I with i ∈ I.1, (r I : ℝ)) (ρ := fun x y => dist y x) fun σ x y => ?_
+    (L := A * ∑ I with i ∈ I.val, (r I : ℝ)) (ρ := fun x y => dist y x) fun σ x y => ?_
   have := (le_abs_self _).trans (abs_dilutedEnergy_update_sub_le p hA r t σ i x y)
   linarith
 

@@ -118,8 +118,8 @@ theorem eventually_forall_abs_integral_log_integral_exp_comp_sub_lt [IsFiniteMea
     (ι := {Φ : (E → ℝ) → ℝ // ConvexOn ℝ (measurableExpMoments κ : Set (E → ℝ)) Φ ∧
       ∀ v ∈ measurableExpMoments κ,
         Φ v ∈ Set.Icc (∫ x, v x ∂κ) (Real.log (∫ x, Real.exp (v x) ∂κ))})
-    (Φ := Subtype.val) (fun j => j.2.1) (fun j v hv => (j.2.2 v hv).1)
-    (fun j v hv => (j.2.2 v hv).2) hf hu huB hB hlim hε
+    (Φ := Subtype.val) (fun j => j.property.1) (fun j v hv => (j.property.2 v hv).1)
+    (fun j v hv => (j.property.2 v hv).2) hf hu huB hB hlim hε
   filter_upwards [h] with n hn S _ ν _ Ω _ P _ g hg hκ
   have hb := fun (v : E → ℝ) (hv : v ∈ measurableExpMoments κ) =>
     integral_log_integral_exp_comp_mem_Icc (ν := ν) hg hκ

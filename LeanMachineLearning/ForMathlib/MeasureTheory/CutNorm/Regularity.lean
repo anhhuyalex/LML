@@ -167,7 +167,7 @@ theorem exists_cutNorm_sub_condExp_le {μ : Measure α} {ν : Measure β} [IsPro
     classical
     have h1 : ∀ᵐ z ∂μ.prod ν, ∀ i : Fin k, x i z = (A i ×ˢ B i).indicator (fun _ => 1) z :=
       ae_all_iff.2 fun i => by
-        rw [hAB i i.2]
+        rw [hAB i i.isLt]
         exact indicatorConstLp_coeFn
     rw [Finset.sum_range]
     filter_upwards [h1, Lp.coeFn_finsetSum Finset.univ fun i : Fin k => c i • x i,
@@ -210,7 +210,7 @@ theorem exists_cutNorm_sub_comp_le {μ : Measure α} {ν : Measure β} [IsProbab
     simpa using unitInterval.abs_sub_le_one (h z) 0
   have hi : Integrable (fun z => (h z : ℝ)) (μ.prod ν) := integrable_coe_unitInterval hh
   obtain ⟨a, b, ha, hb', hab⟩ := exists_cutNorm_sub_condExp_le (μ := μ) (ν := ν)
-    (memLp_of_bounded (a := 0) (b := 1) (.of_forall fun z => (h z).2)
+    (memLp_of_bounded (a := 0) (b := 1) (.of_forall fun z => (h z).property)
       hh.subtypeVal.aestronglyMeasurable 2) hn
   obtain ⟨g, -, hg⟩ := (stronglyMeasurable_condExp (μ := μ.prod ν) (f := fun z => (h z : ℝ))
     (m := MeasurableSpace.comap (Prod.map a b) inferInstance)).exists_eq_measurable_comp
@@ -221,9 +221,9 @@ theorem exists_cutNorm_sub_comp_le {μ : Measure α} {ν : Measure β} [IsProbab
       (fun z => (h z : ℝ)) -
         (μ.prod ν)[fun z => (h z : ℝ) | MeasurableSpace.comap (Prod.map a b) inferInstance] := by
     filter_upwards [condExp_mono (m := MeasurableSpace.comap (Prod.map a b) inferInstance)
-      (integrable_zero _ ℝ _) hi (.of_forall fun z => (h z).2.1),
+      (integrable_zero _ ℝ _) hi (.of_forall fun z => (h z).property.1),
       condExp_mono (m := MeasurableSpace.comap (Prod.map a b) inferInstance) hi
-        (integrable_const (1 : ℝ)) (.of_forall fun z => (h z).2.2)] with z h2 h3
+        (integrable_const (1 : ℝ)) (.of_forall fun z => (h z).property.2)] with z h2 h3
     rw [condExp_zero] at h2
     rw [condExp_const hm] at h3
     rw [hg] at h2 h3

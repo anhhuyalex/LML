@@ -160,7 +160,7 @@ theorem isCompact_exp_lipschitz_densities (hB : 0 ≤ B) :
     (∀ x y, f y ≤ f x * Real.exp (B * |y - x|)) ∧ c₂⁻¹ ≤ f 0 ∧ f 0 ≤ c₁⁻¹} with h𝓕
   have h𝓕c : IsCompact 𝓕 := isCompact_setOf_exp_lipschitz hB _ _
   have hdom : ∀ f : 𝓕, ∀ x, ‖(f : C(ℝ, ℝ)) x‖ ≤ c₁⁻¹ * Real.exp (B * |x|) := fun f x => by
-    obtain ⟨⟨hf0, h, -, hb⟩, -⟩ := (⟨f.2, trivial⟩ : (f : C(ℝ, ℝ)) ∈ 𝓕 ∧ True)
+    obtain ⟨⟨hf0, h, -, hb⟩, -⟩ := (⟨f.property, trivial⟩ : (f : C(ℝ, ℝ)) ∈ 𝓕 ∧ True)
     rw [Real.norm_of_nonneg (hf0 x)]
     have := h 0 x
     simp only [sub_zero] at this
@@ -248,7 +248,7 @@ theorem isCompact_exp_lipschitz_densities (hB : 0 ≤ B) :
       · exact hgI
       · exact Lp.ext (EventuallyEq.trans (hΦ0 ⟨F, hFmem⟩) hgX)
     · rintro ⟨f, hf, rfl⟩
-      obtain ⟨⟨hf0, h, -, -⟩, -⟩ := (⟨f.2, trivial⟩ : (f : C(ℝ, ℝ)) ∈ 𝓕 ∧ True)
+      obtain ⟨⟨hf0, h, -, -⟩, -⟩ := (⟨f.property, trivial⟩ : (f : C(ℝ, ℝ)) ∈ 𝓕 ∧ True)
       refine ⟨?_, ?_, (f : C(ℝ, ℝ)), EventuallyEq.symm (hΦ0 f), h⟩
       · filter_upwards [hΦ0 f] with x hx
         rw [hx]; exact hf0 x

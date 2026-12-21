@@ -143,10 +143,11 @@ theorem concaveOn_integral_log_tsum_mul_sum_exp_siteField_sub {ι : Type*} [Fint
       exact mul_le_mul (hs _ _) (h' hx (right_mem_Icc.2 zero_le_one) hx.2) h2 (Nat.cast_nonneg _)
   have hpsd : ∀ {ψ : ℝ → ℝ}, 0 ≤ ψ 0 → MonotoneOn ψ (Icc 0 1) → ∀ F : Finset (Fin r → ℕ),
       (Matrix.of fun x y : F × (ι → ℤˣ) =>
-        s x.2 ⬝ᵥ s y.2 * ψ (q (Fin.prefixOverlap x.1.1 y.1.1))).PosSemidef := fun {ψ} h h' F => by
+        s x.2 ⬝ᵥ s y.2 * ψ (q (Fin.prefixOverlap x.1.val y.1.val))).PosSemidef :=
+            fun {ψ} h h' F => by
     convert Matrix.posSemidef_covariance_of_memLp _ _ fun x : F × (ι → ℤˣ) =>
       ((isGaussianProcess_siteField (r := r) (q := q) ψ s).hasGaussianLaw_eval
-        (x.2, x.1.1)).memLp_two
+        (x.2, x.1.val)).memLp_two
       using 1
     ext x y
     refine (hc h h' (x.1, x.2) (y.1, y.2)).symm.trans ?_

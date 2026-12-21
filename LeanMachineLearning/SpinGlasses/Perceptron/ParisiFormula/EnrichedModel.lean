@@ -102,29 +102,30 @@ abbrev TreeGramIndex (L : Finset (Fin r → V)) : Type _ :=
 noncomputable def weightedTreeVec {L : Finset (Fin r → V)} (w₀ : ℝ) (w : Fin r → ℝ)
     (α : L) : TreeGramIndex L → ℝ
   | none => w₀
-  | some ⟨p, x⟩ => if Fin.take (p.val + 1) p.isLt α.1 = x.1 then w p else 0
+  | some ⟨p, x⟩ => if Fin.take (p.val + 1) p.isLt α.val = x.val then w p else 0
 
 theorem dotProduct_weightedTreeVec {L : Finset (Fin r → V)} (w₀ : ℝ) (w : Fin r → ℝ)
     (α β : L) :
     weightedTreeVec w₀ w α ⬝ᵥ weightedTreeVec w₀ w β =
-      w₀ * w₀ + ∑ p : Fin r, if p.val < (Fin.prefixOverlap α.1 β.1).val then w p * w p else 0 := by
+      w₀ * w₀ + ∑ p : Fin r,
+          if p.val < (Fin.prefixOverlap α.val β.val).val then w p * w p else 0 := by
   rw [dotProduct, Fintype.sum_option, Fintype.sum_sigma]
   simp only [weightedTreeVec]
   congr 1
   refine Finset.sum_congr rfl fun p _ => ?_
   let xα : L.image (Fin.take (p.val + 1) p.isLt) :=
-    ⟨Fin.take (p.val + 1) p.isLt α.1, Finset.mem_image_of_mem _ α.2⟩
+    ⟨Fin.take (p.val + 1) p.isLt α.val, Finset.mem_image_of_mem _ α.property⟩
   rw [Finset.sum_eq_single xα]
   · simp only [xα, ↓reduceIte]
-    by_cases h : Fin.take (p.val + 1) p.isLt β.1 = Fin.take (p.val + 1) p.isLt α.1
-    · have hlt : p.val < (Fin.prefixOverlap α.1 β.1).val :=
-        (Fin.take_eq_take_iff_le_prefixOverlap p.isLt α.1 β.1).1 h.symm
+    by_cases h : Fin.take (p.val + 1) p.isLt β.val = Fin.take (p.val + 1) p.isLt α.val
+    · have hlt : p.val < (Fin.prefixOverlap α.val β.val).val :=
+        (Fin.take_eq_take_iff_le_prefixOverlap p.isLt α.val β.val).1 h.symm
       simp [h, hlt]
-    · have hnot : ¬ p.val < (Fin.prefixOverlap α.1 β.1).val := fun hlt =>
-        h ((Fin.take_eq_take_iff_le_prefixOverlap p.isLt α.1 β.1).2 hlt).symm
+    · have hnot : ¬ p.val < (Fin.prefixOverlap α.val β.val).val := fun hlt =>
+        h ((Fin.take_eq_take_iff_le_prefixOverlap p.isLt α.val β.val).2 hlt).symm
       simp [h, hnot]
   · intro x _ hx
-    have hne : Fin.take (p.val + 1) p.isLt α.1 ≠ x.1 := fun h => hx (Subtype.ext h.symm)
+    have hne : Fin.take (p.val + 1) p.isLt α.val ≠ x.val := fun h => hx (Subtype.ext h.symm)
     simp [hne]
   · intro hx; exact absurd (mem_univ xα) hx
 
@@ -134,19 +135,21 @@ noncomputable def treeGramVec {L : Finset (Fin r → V)} (α : L) : TreeGramInde
   weightedTreeVec (√(r + 1 : ℝ))⁻¹ (fun _ => (√(r + 1 : ℝ))⁻¹) α
 
 theorem dotProduct_treeGramVec {L : Finset (Fin r → V)} (α β : L) :
-    treeGramVec α ⬝ᵥ treeGramVec β = ((Fin.prefixOverlap α.1 β.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ) := by
+    treeGramVec α ⬝ᵥ treeGramVec β = ((Fin.prefixOverlap α.val β.val : ℕ) + 1 : ℝ) /
+        (r + 1 : ℝ) := by
   have hr : (0 : ℝ) < r + 1 := by positivity
   have hsq : (√(r + 1 : ℝ))⁻¹ * (√(r + 1 : ℝ))⁻¹ = (r + 1 : ℝ)⁻¹ := by
     rw [← mul_inv, Real.mul_self_sqrt hr.le]
   rw [treeGramVec, treeGramVec, dotProduct_weightedTreeVec]
   simp_rw [hsq, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
-  have hcard : (Finset.univ.filter fun p : Fin r => p.val < (Fin.prefixOverlap α.1 β.1).val).card =
-      (Fin.prefixOverlap α.1 β.1).val := by
-    by_cases hlt : (Fin.prefixOverlap α.1 β.1).val < r
-    · convert Fin.card_Iio ⟨(Fin.prefixOverlap α.1 β.1).val, hlt⟩ using 2
+  have hcard : (Finset.univ.filter fun p : Fin r => p.val <
+      (Fin.prefixOverlap α.val β.val).val).card =
+      (Fin.prefixOverlap α.val β.val).val := by
+    by_cases hlt : (Fin.prefixOverlap α.val β.val).val < r
+    · convert Fin.card_Iio ⟨(Fin.prefixOverlap α.val β.val).val, hlt⟩ using 2
       ext p; simp [Fin.lt_def]
-    · have heq : (Fin.prefixOverlap α.1 β.1).val = r := by
-        have := (Fin.prefixOverlap α.1 β.1).isLt; omega
+    · have heq : (Fin.prefixOverlap α.val β.val).val = r := by
+        have := (Fin.prefixOverlap α.val β.val).isLt; omega
       rw [heq, Finset.filter_true_of_mem fun p _ => p.isLt, Finset.card_univ, Fintype.card_fin]
   rw [hcard, div_eq_mul_inv]
   ring
@@ -215,12 +218,12 @@ theorem dotProduct_jointMonomialVec {N : ℕ} {L : Finset (Fin r → V)}
     simp only [dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N)]
-  · change w x.2 ⬝ᵥ w y.2 = g (Fin.prefixOverlap x.2.1 y.2.1)
+  · change w x.2 ⬝ᵥ w y.2 = g (Fin.prefixOverlap x.2.val y.2.val)
     rw [dotProduct_weightedTreeVec, Real.mul_self_sqrt hg0]
     have hsq : ∀ q : Fin r,
-        (if q.val < (Fin.prefixOverlap x.2.1 y.2.1).val then
+        (if q.val < (Fin.prefixOverlap x.2.val y.2.val).val then
           √(g q.succ - g q.castSucc) * √(g q.succ - g q.castSucc) else 0) =
-        if q.val < (Fin.prefixOverlap x.2.1 y.2.1).val then g q.succ - g q.castSucc else 0 :=
+        if q.val < (Fin.prefixOverlap x.2.val y.2.val).val then g q.succ - g q.castSucc else 0 :=
       fun q => by
         split_ifs
         · exact Real.mul_self_sqrt (sub_nonneg.2 (hgm (Fin.castSucc_lt_succ).le))
@@ -242,7 +245,7 @@ theorem abs_dotProduct_jointMonomialVec_le_one {N : ℕ} {L : Finset (Fin r → 
     |jointMonomialVec x p ⬝ᵥ jointMonomialVec y p| ≤ 1 := by
   rw [dotProduct_jointMonomialVec]
   exact abs_pow_mul_pow_le_one (abs_inv_mul_units_dotProduct_le_one (by simp) x.1 y.1)
-    (abs_prefixOverlap_add_one_div_le_one x.2.1 y.2.1) _ _
+    (abs_prefixOverlap_add_one_div_le_one x.2.val y.2.val) _ _
 
 /-- Coefficient vector for the hierarchical magnetic field `z(γ) · σ` on `(Fin N → ℤˣ) × L` with
 field values `0 ≤ h 0 ≤ h 1 ≤ … ≤ h r`. Its Gram matrix is `(σ · σ') * h (γ ∧ γ')`. -/
@@ -256,7 +259,7 @@ theorem dotProduct_hierarchicalFieldVec {N : ℕ} {L : Finset (Fin r → V)}
     (x y : (Fin N → ℤˣ) × L) :
     hierarchicalFieldVec h x ⬝ᵥ hierarchicalFieldVec h y =
       ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-        h (Fin.prefixOverlap x.2.1 y.2.1) := by
+        h (Fin.prefixOverlap x.2.val y.2.val) := by
   set w : L → TreeGramIndex L → ℝ :=
     weightedTreeVec (√(h 0)) (fun p : Fin r => √(h p.succ - h p.castSucc))
   rw [dotProduct, Fintype.sum_prod_type]
@@ -271,12 +274,12 @@ theorem dotProduct_hierarchicalFieldVec {N : ℕ} {L : Finset (Fin r → V)}
   simp_rw [hfac, ← Finset.sum_mul]
   rw [mul_comm]
   congr 1
-  change w x.2 ⬝ᵥ w y.2 = h (Fin.prefixOverlap x.2.1 y.2.1)
+  change w x.2 ⬝ᵥ w y.2 = h (Fin.prefixOverlap x.2.val y.2.val)
   rw [dotProduct_weightedTreeVec, Real.mul_self_sqrt h0]
   have hsq : ∀ p : Fin r,
-      (if p.val < (Fin.prefixOverlap x.2.1 y.2.1).val then
+      (if p.val < (Fin.prefixOverlap x.2.val y.2.val).val then
         √(h p.succ - h p.castSucc) * √(h p.succ - h p.castSucc) else 0) =
-      if p.val < (Fin.prefixOverlap x.2.1 y.2.1).val then h p.succ - h p.castSucc else 0 :=
+      if p.val < (Fin.prefixOverlap x.2.val y.2.val).val then h p.succ - h p.castSucc else 0 :=
     fun p => by
       split_ifs
       · exact Real.mul_self_sqrt (sub_nonneg.2 (hm (Fin.castSucc_lt_succ).le))
@@ -486,7 +489,7 @@ theorem hasGaussianLaw_enrichedField_add_perturb (hN : N ≠ 0) {L : Finset (Fin
     (∀ x y : (Fin N → ℤˣ) × L,
       ∫ ω, enrichedField[h, b, u] ω x * enrichedField[h, b, u] ω y ∂disorderLaw[N, L] =
         ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          h (Fin.prefixOverlap x.2.1 y.2.1) +
+          h (Fin.prefixOverlap x.2.val y.2.val) +
         ∑' p : ℕ × ℕ, (b p * u p) ^ 2 * (jointMonomialVec x p ⬝ᵥ jointMonomialVec y p)) ∧
     (∀ x, ∫ ω, enrichedField[h, b, u] ω x ^ 2 ∂disorderLaw[N, L] ≤
       N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) := by
@@ -737,7 +740,7 @@ theorem hasDerivWithinAt_Ici_integral_hierarchicalField_sub
           ∂fieldLaw[N, L] ∂P₀) - a * (N * lam (Fin.last r) / 2))
       (-(2 : ℝ)⁻¹ * ∫ ω₀, ∫ z, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
+          lam (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val)
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
             hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x)
         ∂fieldLaw[N, L] ∂P₀)
@@ -782,7 +785,7 @@ theorem hasDerivWithinAt_Ici_integral_hierarchicalField_sub
     rw [one_mul, dotProduct_hierarchicalFieldVec_self hlam0 hlam_m]
   have hKoff : ∀ x y : (Fin N → ℤˣ) × L,
       Kmat x y = ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-        lam (Fin.prefixOverlap x.2.1 y.2.1) := fun x y => by
+        lam (Fin.prefixOverlap x.2.val y.2.val) := fun x y => by
     change 1 * (hierarchicalFieldVec lam x ⬝ᵥ hierarchicalFieldVec lam y) = _
     rw [one_mul, dotProduct_hierarchicalFieldVec hlam0 hlam_m]
   have hd_main := hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance_of_diag
@@ -992,10 +995,10 @@ theorem abs_enrichedCovariance_sub_le {N : ℕ} {L : Finset (Fin r → V)}
     (hδh : ∀ i : Fin (r + 1), |h₁ i - h₂ i| ≤ δh) (hδu : ∀ p : ℕ × ℕ, |u₁ p - u₂ p| ≤ δu)
     (x y : (Fin N → ℤˣ) × L) :
     |(((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          h₁ (Fin.prefixOverlap x.2.1 y.2.1) +
+          h₁ (Fin.prefixOverlap x.2.val y.2.val) +
         ∑' p : ℕ × ℕ, (b p * u₁ p) ^ 2 * (jointMonomialVec x p ⬝ᵥ jointMonomialVec y p)) -
       (((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          h₂ (Fin.prefixOverlap x.2.1 y.2.1) +
+          h₂ (Fin.prefixOverlap x.2.val y.2.val) +
         ∑' p : ℕ × ℕ, (b p * u₂ p) ^ 2 * (jointMonomialVec x p ⬝ᵥ jointMonomialVec y p))| ≤
       N * δh + 2 * K * δu * ∑' p, b p ^ 2 := by
   have hδu0 : 0 ≤ δu := (abs_nonneg _).trans (hδu (0, 0))
@@ -1058,16 +1061,16 @@ theorem abs_enrichedCovariance_sub_le {N : ℕ} {L : Finset (Fin r → V)}
           hnorm.tsum_le_tsum (fun p => by rw [Real.norm_eq_abs]; exact hsum_term p) hdom
   have hfield_le :
       |((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          h₁ (Fin.prefixOverlap x.2.1 y.2.1) -
+          h₁ (Fin.prefixOverlap x.2.val y.2.val) -
         ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          h₂ (Fin.prefixOverlap x.2.1 y.2.1)| ≤ N * δh := by
+          h₂ (Fin.prefixOverlap x.2.val y.2.val)| ≤ N * δh := by
     rw [← mul_sub, abs_mul]
     exact mul_le_mul hdot_le (hδh _) (abs_nonneg _) (Nat.cast_nonneg N)
   calc |(_ + _) - (_ + _)|
       = |((((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-            h₁ (Fin.prefixOverlap x.2.1 y.2.1) -
+            h₁ (Fin.prefixOverlap x.2.val y.2.val) -
           ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-            h₂ (Fin.prefixOverlap x.2.1 y.2.1)) +
+            h₂ (Fin.prefixOverlap x.2.val y.2.val)) +
         ((∑' p, (b p * u₁ p) ^ 2 *
             (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)) -
           (∑' p, (b p * u₂ p) ^ 2 *
@@ -1109,7 +1112,7 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
       HasGaussianLaw (X h u) PB ∧ (∀ x, ∫ ω, X h u ω x ∂PB = 0) ∧
       ∀ x y, ∫ ω, X h u ω x * X h u ω y ∂PB =
         ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          h (Fin.prefixOverlap x.2.1 y.2.1) +
+          h (Fin.prefixOverlap x.2.val y.2.val) +
         ∑' p : ℕ × ℕ, (b p * u p) ^ 2 * (jointMonomialVec x p ⬝ᵥ jointMonomialVec y p) := by
     intro h u hh0 hhm hu
     obtain ⟨hG, hG0, hcov, -⟩ :=

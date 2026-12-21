@@ -63,24 +63,24 @@ theorem iIndepFun_hasLaw_uniform_inv_mul_pivot_column [DecidableEq κ]
 `(η (i, k₀))⁻¹ * η (i, k)` with `k ≠ k₀` are independent and uniform on `G`. -/
 theorem iIndepFun_hasLaw_uniform_inv_mul_column_of_ne (η : ι × κ → Ω → G) (k₀ : κ)
     (hη : iIndepFun η P) (hlaw : ∀ p, HasLaw (η p) (uniformOn (Set.univ : Set G)) P) :
-    iIndepFun (fun (p : {p : ι × κ // p.2 ≠ k₀}) ω => (η (p.1.1, k₀) ω)⁻¹ * η p.1 ω) P ∧
-      ∀ p : {p : ι × κ // p.2 ≠ k₀}, HasLaw (fun ω => (η (p.1.1, k₀) ω)⁻¹ * η p.1 ω)
+    iIndepFun (fun (p : {p : ι × κ // p.2 ≠ k₀}) ω => (η (p.val.1, k₀) ω)⁻¹ * η p.val ω) P ∧
+      ∀ p : {p : ι × κ // p.2 ≠ k₀}, HasLaw (fun ω => (η (p.val.1, k₀) ω)⁻¹ * η p.val ω)
         (uniformOn (Set.univ : Set G)) P := by
   classical
   obtain ⟨h1, h2⟩ := iIndepFun_hasLaw_uniform_inv_mul_pivot_column η k₀ hη hlaw
   refine ⟨?_, fun p => ?_⟩
-  · have := h1.precomp (g := fun p : {p : ι × κ // p.2 ≠ k₀} => p.1) Subtype.val_injective
+  · have := h1.precomp (g := fun p : {p : ι × κ // p.2 ≠ k₀} => p.val) Subtype.val_injective
     convert this using 3 with p
-    simp [p.2]
-  · simpa [p.2] using h2 p.1
+    simp [p.property]
+  · simpa [p.property] using h2 p.val
 
 omit [Group G] [Finite G] [MeasurableSpace G] [MeasurableSingletonClass G] in
 /-- **(4.20) for signs.** If the entries `η (i, k)` are independent uniform signs, then the entries
 `η (i, k₀) * η (i, k)` with `k ≠ k₀` are independent uniform signs. -/
 theorem iIndepFun_hasLaw_uniform_mul_column_of_ne (η : ι × κ → Ω → ℤˣ) (k₀ : κ)
     (hη : iIndepFun η P) (hlaw : ∀ p, HasLaw (η p) (uniformOn (Set.univ : Set ℤˣ)) P) :
-    iIndepFun (fun (p : {p : ι × κ // p.2 ≠ k₀}) ω => η (p.1.1, k₀) ω * η p.1 ω) P ∧
-      ∀ p : {p : ι × κ // p.2 ≠ k₀}, HasLaw (fun ω => η (p.1.1, k₀) ω * η p.1 ω)
+    iIndepFun (fun (p : {p : ι × κ // p.2 ≠ k₀}) ω => η (p.val.1, k₀) ω * η p.val ω) P ∧
+      ∀ p : {p : ι × κ // p.2 ≠ k₀}, HasLaw (fun ω => η (p.val.1, k₀) ω * η p.val ω)
         (uniformOn (Set.univ : Set ℤˣ)) P := by
   simpa only [Int.units_inv_eq_self] using
     iIndepFun_hasLaw_uniform_inv_mul_column_of_ne η k₀ hη hlaw

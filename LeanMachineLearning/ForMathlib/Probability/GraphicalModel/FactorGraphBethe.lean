@@ -158,7 +158,7 @@ theorem exists_pairwise_messages
         ∂Measure.count) ⟨i, h⟩).symm.trans ?_
     rw [← univ_eq_attach]
     refine prod_congr rfl fun j _ => ?_
-    rw [lintegral_pairwiseEdgeWeight_inr_inl j.2 y (fun s => m0 (.inl j) (.inr a) s), hm0a]
+    rw [lintegral_pairwiseEdgeWeight_inr_inl j.property y (fun s => m0 (.inl j) (.inr a) s), hm0a]
   have hmm : ∀ v w, (incidence scope).Adj v w → m v w = m0 v w := by
     rintro (i | a) (j | b) h
     · exact absurd h not_incidence_adj_inl_inl
@@ -213,8 +213,8 @@ private theorem lintegral_bpProduct_pairwise_inr
   refine congrArg (f a y * ·) ?_
   rw [← prod_attach (scope a), ← univ_eq_attach]
   refine prod_congr rfl fun j _ => ?_
-  rw [lintegral_pairwiseEdgeWeight_inr_inl j.2 y]
-  exact hχ j j.2 _
+  rw [lintegral_pairwiseEdgeWeight_inr_inl j.property y]
+  exact hχ j j.property _
 
 omit [DecidableEq F] [Fintype ι] [Fintype F] [Nonempty Λ] in
 /-- The edge term of a variable `i` and a factor `a` in the pairwise model of a factor graph, in

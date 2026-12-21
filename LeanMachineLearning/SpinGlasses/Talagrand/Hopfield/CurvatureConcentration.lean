@@ -190,8 +190,8 @@ theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 1 ≤ L ∧
     ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
       (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       (ζ : ι × κ → Ω → ℤˣ), (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ConcaveOn ℝ
           (Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β)))
@@ -274,8 +274,8 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
       0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ κ' / 2 →
         ∀ (u : EuclideanSpace ℝ κ) (f : EuclideanSpace ℝ κ → ℝ) (A : ℝ), 0 ≤ A →
@@ -385,8 +385,8 @@ satisfies Maurey's `(4.129)` `2 k`-moment bound on the whole space `EuclideanSpa
 theorem measureReal_not_maurey_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hN : 0 < Fintype.card ι) (h : ι → ℝ) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     (hload : (Fintype.card κ : ℝ) ≤ (1 - β) ^ 2 / 819200 * Fintype.card ι) :
     P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ β * (1 - β) ^ 2 / 4 →

@@ -142,7 +142,7 @@ theorem integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw_of_le
     ∫ σ, g σ * exp (dilutedEnergy p θ r t σ) ∂(Measure.pi fun _ : ι => η) =
       (∫ ρ, exp (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ)
           ∂(Measure.pi fun _ : {j // j ∉ A} => η)) *
-        ∫ σ, g σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+        ∫ σ, g σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ)
           ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) := by
   set e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A) with he
   have := isProbabilityMeasure_cavityLaw_of_le hθm hθB η A (r ∘ restrictClause A)
@@ -163,7 +163,7 @@ theorem integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw_of_le
   simp only
   have h : dilutedEnergy p θ r t (e.symm (ρ, τ)) =
       dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ +
-        dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t (e.symm (ρ, τ)) := by
+        dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t (e.symm (ρ, τ)) := by
     rw [dilutedEnergy_eq_restrict_add p θ r t _ A]
     congr 2
     funext j
@@ -180,7 +180,7 @@ theorem integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw
     ∫ σ, g σ * exp (dilutedEnergy p θ r t σ) ∂(Measure.pi fun _ : ι => η) =
       (∫ ρ, exp (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ)
           ∂(Measure.pi fun _ : {j // j ∉ A} => η)) *
-        ∫ σ, g σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+        ∫ σ, g σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ)
           ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) :=
   integral_mul_exp_dilutedEnergy_eq_mul_integral_cavityLaw_of_le hθm hθ0 η A r t hg hC
 
@@ -193,9 +193,9 @@ theorem integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div_of_le
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     {f : (ι → X) → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ σ, |f σ| ≤ C) :
     ∫ σ, f σ ∂(Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t) =
-      (∫ σ, f σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+      (∫ σ, f σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ)
           ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A)) /
-        ∫ σ, exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+        ∫ σ, exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ)
           ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) := by
   have hZ : 0 < ∫ ρ, exp (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ)
       ∂(Measure.pi fun _ : {j // j ∉ A} => η) :=
@@ -214,9 +214,9 @@ theorem integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     {f : (ι → X) → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ σ, |f σ| ≤ C) :
     ∫ σ, f σ ∂(Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t) =
-      (∫ σ, f σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+      (∫ σ, f σ * exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ)
           ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A)) /
-        ∫ σ, exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+        ∫ σ, exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ)
           ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) :=
   integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div_of_le hθm hθ0 η A r t hf hC
 

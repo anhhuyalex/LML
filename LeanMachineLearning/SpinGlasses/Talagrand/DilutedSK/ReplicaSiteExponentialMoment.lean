@@ -78,7 +78,7 @@ theorem exists_integral_exp_mul_abs_replica_tilted_le {w : ℝ≥0} (hw : w ≠ 
       ∫ σ, exp (a * |σ i l|) ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
           gaussianReal 0 w).tilted (fun σ => ∑ l', dilutedEnergy p θ r t (fun j => σ j l') +
             x * ∑ i', ∏ m, f m (σ i' m)) ≤
-        K * exp (K * (A * (∑ I with i ∈ I.1, (r I : ℝ)) + x * D ^ Fintype.card κ)) := by
+        K * exp (K * (A * (∑ I with i ∈ I.val, (r I : ℝ)) + x * D ^ Fintype.card κ)) := by
   classical
   obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_pi_tilted_le.{max u1 u2} hw ha
   refine ⟨K, hK0, fun ι κ T _ _ _ p θ hA hθ0 r t f D hb hL x hx i l => ?_⟩
@@ -137,7 +137,7 @@ theorem exists_integral_exp_mul_abs_replica_tilted_le {w : ℝ≥0} (hw : w ≠ 
     rw [← hmap, integrable_map_equiv]
     simp only [he, MeasurableEquiv.curry, MeasurableEquiv.symm_mk]
     exact Iff.rfl
-  set sr : ℝ := ∑ I with i ∈ I.1, (r I : ℝ) with hsr
+  set sr : ℝ := ∑ I with i ∈ I.val, (r I : ℝ) with hsr
   have hsr0 : 0 ≤ sr := Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
   have hDn : 0 ≤ D ^ Fintype.card κ := pow_card_nonneg_of_abs_le hb
   have hpair : ∀ (τ : ι × κ → ℝ) (y z : ℝ),

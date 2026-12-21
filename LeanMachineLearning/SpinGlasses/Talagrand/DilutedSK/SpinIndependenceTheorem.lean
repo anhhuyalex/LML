@@ -83,7 +83,7 @@ theorem exists_abs_coupledAverage_sub_decoupledAverage_le [Finite J] {p : ℕ} (
         decoupledAverage p θ w (dilutedDisorder ι p ν lam) U V| ≤ ε := by
   rcases lt_or_ge γ₀ 0 with hneg | hγ₀
   · exact ⟨0, fun ι _ _ _ lam hlam => absurd (hlam.trans_lt hneg)
-      (not_lt.2 (mul_nonneg lam.2 (Nat.cast_nonneg _)))⟩
+      (not_lt.2 (mul_nonneg lam.val_nonneg (Nat.cast_nonneg _)))⟩
   have hθm := measurable_uncurry_of_abs_sub_le hθm₀ hA
   cases nonempty_fintype J
   set C₁ : ℝ := |C| + 2 with hC₁

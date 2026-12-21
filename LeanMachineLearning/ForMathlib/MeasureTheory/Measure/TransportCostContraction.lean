@@ -60,7 +60,8 @@ private noncomputable def truncDist (M : ℝ≥0) : (X × X) →ᵇ ℝ≥0 :=
       simp only [ContinuousMap.coe_mk]
       rw [abs_le]
       push_cast
-      have h0 : ∀ p : X × X, 0 ≤ min (dist p.1 p.2) (M : ℝ) := fun p => le_min dist_nonneg M.2
+      have h0 : ∀ p : X × X, 0 ≤ min (dist p.1 p.2) (M : ℝ) :=
+          fun p => le_min dist_nonneg M.val_nonneg
       have h1 : ∀ p : X × X, min (dist p.1 p.2) (M : ℝ) ≤ M := fun p => min_le_right _ _
       constructor <;> linarith [h0 a, h0 b, h1 a, h1 b]
 

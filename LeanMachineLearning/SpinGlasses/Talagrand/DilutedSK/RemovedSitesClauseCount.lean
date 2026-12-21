@@ -44,28 +44,28 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 /-- **The clauses meeting `A` in exactly one site `ℓ`.** There are `C(N - |A|, q)` of them, one
 for each `q`-set of sites outside `A`. -/
 theorem card_filter_inter_eq_singleton (q : ℕ) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A) :
-    (univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-      I.1.1 ∩ A = {ℓ}).card = (Fintype.card {j // j ∉ A}).choose q := by
+    (univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
+      I.val.val ∩ A = {ℓ}).card = (Fintype.card {j // j ∉ A}).choose q := by
   rw [← Finset.card_univ (α := {j // j ∉ A}), ← Finset.card_powersetCard]
-  refine Finset.card_bij' (fun I _ => I.1.1.subtype (· ∉ A))
+  refine Finset.card_bij' (fun I _ => I.val.val.subtype (· ∉ A))
     (fun J hJ => ⟨⟨insert ℓ (J.map (Function.Embedding.subtype _)), ?_⟩, ?_⟩) ?_ ?_ ?_ ?_
   · rw [Finset.mem_powersetCard] at hJ
     rw [Finset.card_insert_of_notMem, Finset.card_map, hJ.2]
     intro h
     obtain ⟨x, _, hx⟩ := Finset.mem_map.1 h
-    have hxℓ : x.1 = ℓ := hx
-    exact x.2 (hxℓ ▸ hℓ)
+    have hxℓ : x.val = ℓ := hx
+    exact x.property (hxℓ ▸ hℓ)
   · intro h
     exact Finset.disjoint_left.1 h (Finset.mem_insert_self ℓ _) hℓ
   · intro I hI
-    have hI' : I.1.1 ∩ A = {ℓ} := (Finset.mem_filter.1 hI).2
+    have hI' : I.val.val ∩ A = {ℓ} := (Finset.mem_filter.1 hI).2
     rw [Finset.mem_powersetCard]
     refine ⟨Finset.subset_univ _, ?_⟩
     rw [Finset.card_subtype]
-    have h1 := Finset.card_filter_add_card_filter_not (s := I.1.1) (fun x => x ∉ A)
-    have h2 : (I.1.1.filter fun x => ¬ x ∉ A) = I.1.1 ∩ A := by
+    have h1 := Finset.card_filter_add_card_filter_not (s := I.val.val) (fun x => x ∉ A)
+    have h2 : (I.val.val.filter fun x => ¬ x ∉ A) = I.val.val ∩ A := by
       ext x; simp [Finset.mem_inter, and_comm]
-    rw [h2, hI', Finset.card_singleton, I.1.2] at h1
+    rw [h2, hI', Finset.card_singleton, I.val.property] at h1
     omega
   · intro J hJ
     rw [Finset.mem_filter]
@@ -76,12 +76,12 @@ theorem card_filter_inter_eq_singleton (q : ℕ) (A : Finset ι) {ℓ : ι} (h�
     constructor
     · rintro ⟨hx | ⟨y, _, rfl⟩, hxA⟩
       · exact hx
-      · exact (y.2 hxA).elim
+      · exact (y.property hxA).elim
     · rintro rfl
       exact ⟨Or.inl rfl, hℓ⟩
   · intro I hI
-    have hI' : I.1.1 ∩ A = {ℓ} := (Finset.mem_filter.1 hI).2
-    have hℓI : ℓ ∈ I.1.1 := (Finset.mem_inter.1 (hI' ▸ Finset.mem_singleton_self ℓ)).1
+    have hI' : I.val.val ∩ A = {ℓ} := (Finset.mem_filter.1 hI).2
+    have hℓI : ℓ ∈ I.val.val := (Finset.mem_inter.1 (hI' ▸ Finset.mem_singleton_self ℓ)).1
     refine Subtype.ext (Subtype.ext ?_)
     ext x
     simp only [Finset.mem_insert, Finset.mem_map, Finset.mem_subtype,
@@ -93,7 +93,7 @@ theorem card_filter_inter_eq_singleton (q : ℕ) (A : Finset ι) {ℓ : ι} (h�
     · intro hx
       by_cases hxA : x ∈ A
       · left
-        have : x ∈ I.1.1 ∩ A := Finset.mem_inter.2 ⟨hx, hxA⟩
+        have : x ∈ I.val.val ∩ A := Finset.mem_inter.2 ⟨hx, hxA⟩
         rw [hI'] at this
         exact Finset.mem_singleton.1 this
       · exact Or.inr ⟨⟨x, hxA⟩, hx, rfl⟩
@@ -103,7 +103,7 @@ theorem card_filter_inter_eq_singleton (q : ℕ) (A : Finset ι) {ℓ : ι} (h�
       Function.Embedding.coe_subtype]
     constructor
     · rintro (h | ⟨z, hz, hzy⟩)
-      · exact (y.2 (h ▸ hℓ)).elim
+      · exact (y.property (h ▸ hℓ)).elim
       · have : z = y := Subtype.ext hzy
         exact this ▸ hz
     · intro hy

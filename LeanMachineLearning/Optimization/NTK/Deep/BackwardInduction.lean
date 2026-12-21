@@ -43,7 +43,7 @@ lemma deepParams_prefix (hd : 0 < d) (n : ℕ) (q : (ℕ → ℕ → ℕ → ℝ
   refine ⟨?_, ?_⟩
   · simp [hd]
   · funext ℓ
-    have : ℓ.val + 1 < d := by have := ℓ.2; omega
+    have : ℓ.val + 1 < d := by have := ℓ.isLt; omega
     simp [this]
 
 /-- The backward Gram entries are measurable functions of the point of

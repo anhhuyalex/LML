@@ -562,7 +562,8 @@ theorem exists_unique_rs_fixed_point (D : ℝ) :
           mul_le_mul_of_nonneg_right hαK dist_nonneg
       _ = ((1 / 2 : ℝ≥0) : ℝ) * dist x y := by norm_num
   have hcontr : ContractingWith (1 / 2 : ℝ≥0) (hmaps.restrict ψ (Icc 0 1) (Icc 0 1)) :=
-    ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y => hlip_ψ.dist_le_mul x x.2 y y.2⟩
+    ⟨by norm_num,
+      LipschitzWith.of_dist_le_mul fun x y => hlip_ψ.dist_le_mul x x.property y y.property⟩
   have hcomp_Icc : IsComplete (Icc (0 : ℝ) 1) := isClosed_Icc.isComplete
   have h0_mem : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   obtain ⟨q₀, hq₀_mem, hq₀_fix, -, -⟩ :=

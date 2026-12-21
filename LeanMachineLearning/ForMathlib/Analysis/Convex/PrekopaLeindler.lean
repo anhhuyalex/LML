@@ -96,13 +96,14 @@ theorem ofReal_mul_volume_add_ofReal_mul_volume_le {s : ℝ} (hs0 : 0 ≤ s) (hs
             ((insert_nonempty _ _).smul_set)
       _ ≤ volume C := measure_mono hsum
   have hreg : ∀ S : Set ℝ, MeasurableSet S →
-      volume S = ⨆ K : {K : Set ℝ // K ⊆ S ∧ IsCompact K}, volume K.1 := fun S hS => by
+      volume S = ⨆ K : {K : Set ℝ // K ⊆ S ∧ IsCompact K}, volume K.val := fun S hS => by
     rw [hS.measure_eq_iSup_isCompact, iSup_subtype]
     simp only [iSup_and]
   have : Nonempty {K : Set ℝ // K ⊆ A ∧ IsCompact K} := ⟨⟨∅, empty_subset _, isCompact_empty⟩⟩
   have : Nonempty {K : Set ℝ // K ⊆ B ∧ IsCompact K} := ⟨⟨∅, empty_subset _, isCompact_empty⟩⟩
   rw [hreg A hA, hreg B hB, ENNReal.mul_iSup, ENNReal.mul_iSup]
-  exact ENNReal.iSup_add_iSup_le fun K L => key K.1 K.2.1 K.2.2 L.1 L.2.1 L.2.2
+  exact ENNReal.iSup_add_iSup_le fun K L => key K.val K.property.1 K.property.2 L.val L.property.1
+      L.property.2
 
 /-! ### The inequality on the real line -/
 

@@ -363,13 +363,13 @@ theorem ghirlandaGuerra_cascade : GhirlandaGuerra Λ := by
   intro n k₀ f ψ hf _ hfb _
   obtain ⟨C, hC⟩ := hfb
   have hfm : Measurable fun R : ℕ → ℕ → Fin (r + 1) =>
-      f fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => R p.1.1 p.1.2 := by fun_prop
+      f fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => R p.val.1 p.val.2 := by fun_prop
   have hexp (a b : ℕ) := integral_mul_apply_eq (Λ := Λ) hfm (fun R => hC _) a b ψ
   have hcard : ((Finset.univ.erase k₀).card : ℝ) = n - 1 := by
     rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin,
       Nat.cast_sub (Fin.pos k₀), Nat.cast_one]
   have hid (j : Fin r) := integral_cascade_lt_overlap r hGm hG hΛ hζ0 hζ1 hmono hu j
-    (fun R => f fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => R p.1.1 p.1.2) k₀
+    (fun R => f fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => R p.val.1 p.val.2) k₀
   rw [hexp, integral_cascade_overlap r hGm hG hΛ hζ0 hζ1 hmono hu,
     Finset.sum_congr rfl fun l _ => hexp _ _]
   simp only [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, hcard]

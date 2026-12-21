@@ -83,7 +83,7 @@ private theorem perturbation_defect_ghirlandaGuerra
     Matrix.abs_le_one_of_dotProduct_eq (c := fun a => c i a 0) (fun a a' => by simp [hc]) (hK i)
   let J := Σ n : ℕ, Fin n × ({p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) × ℕ
   let Φ : ∀ (j : J) (i : ι), (Fin j.1 → α i) → ℝ := fun j i σ =>
-    ∏ q, K i (σ q.1.1) (σ q.1.2) ^ j.2.2.1 q
+    ∏ q, K i (σ q.val.1) (σ q.val.2) ^ j.2.2.1 q
   have hΦ : ∀ j i σ, |Φ j i σ| ≤ 1 := fun j i σ =>
     abs_prod_pow_le_one _ (fun _ _ => hKle i _ _) _
   let D : J → ∀ i : ι, (ℕ → ℝ) → ℝ := fun j i y =>

@@ -675,8 +675,8 @@ theorem sum_embedding_prod_mul_apply_eq {n m : ℕ} (a : Fin (n + 1) → Fin m �
   congr 2
   exact (Fintype.sum_embedding_congr
     (a := fun (x : {x // x ∈ (Finset.univ : Finset (Fin n))})
-      (y : {y // y ∈ (Finset.univ : Finset (Fin m)).erase j}) => a (i.succAbove x.1) y.1)
-    (b := fun (x : {x // x ≠ i}) (y : {y // y ≠ j}) => a x.1 y.1)
+      (y : {y // y ∈ (Finset.univ : Finset (Fin m)).erase j}) => a (i.succAbove x.val) y.val)
+    (b := fun (x : {x // x ≠ i}) (y : {y // y ≠ j}) => a x.val y.val)
     ((Equiv.subtypeUnivEquiv fun x => Finset.mem_univ x).trans (finSuccAboveEquiv i))
     (Equiv.subtypeEquivRight fun y => by simp) fun _ _ => rfl).symm
 

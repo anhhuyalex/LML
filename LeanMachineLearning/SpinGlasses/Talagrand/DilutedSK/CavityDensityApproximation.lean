@@ -67,35 +67,35 @@ theorem exists_integral_integral_abs_density_terms_sub_diag_le (p : ℕ) (γ₀ 
         (lam : ℝ) * ((Fintype.card {j // j ∉ A} : ℕ) - 1).choose (p - 1) ≤ γ₀ →
       ∀ (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T),
         Pairwise (Function.onFun Disjoint fun j : (Σ I :
-          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
-            j.1.1.1.subtype (· ∉ A)) →
-        (∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-          (j.1.1.1.subtype (· ∉ A)).card = p - 1) →
+          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) =>
+            j.1.val.val.subtype (· ∉ A)) →
+        (∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+          (j.1.val.val.subtype (· ∉ A)).card = p - 1) →
         ∫ ω, ∫ ε, |(∫ ρ, exp (∑ j : (Σ I :
-              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
-                (· ∉ A)).symm (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
+                (· ∉ A)).symm (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
             ∂(Measure.pi fun _ : {j // j ∉ A} => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
           (∫ ρ, (∫ ε, exp (∑ j : (Σ I :
-              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
-                (· ∉ A)).symm (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
+                (· ∉ A)).symm (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
               ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η))
             ∂(Measure.pi fun _ : {j // j ∉ A} => η).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) -
           (∫ τ : {j // j ∉ A} → {j // j ∉ A} → X, exp (∑ j : (Σ I :
-              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
-                (· ∉ A)).symm (fun k => τ k k, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
+                (· ∉ A)).symm (fun k => τ k k, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
             ∂Measure.pi fun _ : {j // j ∉ A} =>
               (Measure.pi fun _ : {j // j ∉ A} => η).tilted
                 (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
           (∫ τ : {j // j ∉ A} → {j // j ∉ A} → X,
             (∫ ε, exp (∑ j : (Σ I :
-              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
-                (· ∉ A)).symm (fun k => τ k k, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
+                (· ∉ A)).symm (fun k => τ k k, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
               ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η))
             ∂Measure.pi fun _ : {j // j ∉ A} =>
               (Measure.pi fun _ : {j // j ∉ A} => η).tilted
@@ -103,11 +103,11 @@ theorem exists_integral_integral_abs_density_terms_sub_diag_le (p : ℕ) (γ₀ 
           ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
           ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
-          8 * Fintype.card (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-            Fin (r I.1)) *
+          8 * Fintype.card (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+            Fin (r I.val)) *
             (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card {j // j ∉ A} *
-            ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              exp (2 * Sθ (t j.1.1 j.2)) := by
+            ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              exp (2 * Sθ (t j.1.val j.2)) := by
   set K₀ : ℝ := max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1)) with hK₀
   refine ⟨K₀, fun {X T} _ _ {θ} hθm {Sθ} hSm hθ ν _ hU η _ h610 {ι} _ _ A _ _ lam hlam r t hJ hJc =>
     ?_⟩
@@ -117,24 +117,25 @@ theorem exists_integral_integral_abs_density_terms_sub_diag_le (p : ℕ) (γ₀ 
   have hr := dilutedPropertyC_of_sixteen_mul_le_one.{u, u} p hθm hSm hθ ν hU η h610
     (Fintype.card {j // j ∉ A})
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
-  have hS0 : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-      Fin (r I.1)), 0 ≤ Sθ (t j.1.1 j.2) := fun j => (abs_nonneg _).trans (hθ _ fun _ => x₀)
+  have hS0 : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+      Fin (r I.val)), 0 ≤ Sθ (t j.1.val j.2) := fun j => (abs_nonneg _).trans (hθ _ fun _ => x₀)
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
-  have hglue : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
+  have hglue : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+      Fin (r I.val)),
       Measurable fun q : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-        θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
-          (· ∉ A)).symm q ∘ j.1.1.1.orderEmbOfFin j.1.1.2) := fun j =>
+        θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
+          (· ∉ A)).symm q ∘ j.1.val.val.orderEmbOfFin j.1.val.property) := fun j =>
     (hθm' _).comp (measurable_pi_iff.2 fun m => (measurable_pi_apply _).comp
       (MeasurableEquiv.measurable _))
   refine (hB.integral_integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum hr hθm hθ rfl lam hlam hJ
-    (W := fun j ρ ε => θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
-      (· ∉ A)).symm (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)) (fun j => hglue j) ?_
-    (S := fun j => Sθ (t j.1.1 j.2)) ?_).trans ?_
+    (W := fun j ρ ε => θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X)
+      (· ∉ A)).symm (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property)) (fun j => hglue j) ?_
+    (S := fun j => Sθ (t j.1.val j.2)) ?_).trans ?_
   · intro j ρ ρ' ε hρ
     congr 1
     funext m
     simp only [Function.comp_apply]
-    by_cases hm : j.1.1.1.orderEmbOfFin j.1.1.2 m ∈ A
+    by_cases hm : j.1.val.val.orderEmbOfFin j.1.val.property m ∈ A
     · rw [piEquivPiSubtypeProd_symm_apply_of_mem A ρ ε hm,
         piEquivPiSubtypeProd_symm_apply_of_mem A ρ' ε hm]
     · have := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => X) (· ∉ A) ρ ε ⟨_, hm⟩
@@ -148,7 +149,7 @@ theorem exists_integral_integral_abs_density_terms_sub_diag_le (p : ℕ) (γ₀ 
     have hN : (0 : ℝ) < Fintype.card {j // j ∉ A} := Nat.cast_pos.2 Fintype.card_pos
     have hK0 : 0 ≤ K₀ := le_max_of_le_left zero_le_one
     have := two_mul_card_mul_sum_exp_sub_one_le (R := Σ I : {I : {I : Finset ι // I.card = p} //
-      ¬ Disjoint I.1 A}, Fin (r I.1)) (p - 1) (S := fun j => Sθ (t j.1.1 j.2)) hS0 hK0 hN
+      ¬ Disjoint I.val A}, Fin (r I.val)) (p - 1) (S := fun j => Sθ (t j.1.val j.2)) hS0 hK0 hN
     convert this using 3
     push_cast
     ring
@@ -235,7 +236,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
   have hpos : 0 < Fintype.card {j // j ∉ A} := by rw [hN]; omega
   have : Nonempty {j // j ∉ A} := Fintype.card_pos_iff.1 hpos
   have hlam' : (lam : ℝ) * ((Fintype.card {j // j ∉ A} : ℕ) - 1).choose (p - 1) ≤ γ₀ := by
-    refine le_trans (mul_le_mul_of_nonneg_left ?_ lam.2) hlam
+    refine le_trans (mul_le_mul_of_nonneg_left ?_ lam.val_nonneg) hlam
     exact_mod_cast Nat.choose_le_choose _ (by omega)
   obtain ⟨d⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   obtain ⟨x₀⟩ : Nonempty X := nonempty_of_isProbabilityMeasure η
@@ -247,7 +248,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
       hg.aestronglyMeasurable (ae_of_all _ fun t => ?_)
     rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
     exact exp_le_exp.2 (by nlinarith [(abs_nonneg _).trans (hθ t fun _ => x₀)])
-  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} with hMm
+  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} with hMm
   set P₁ := Measure.pi (fun _ : Mm => (poissonMeasure lam).prod
     (Measure.infinitePi fun _ : ℕ => ν)) with hP₁
   set C₁ : ℝ := 8 * ((p - 1 : ℕ) : ℝ) ^ 2 * max K₀ 0 / ((Fintype.card ι : ℝ) - A.card) with hC₁
@@ -273,7 +274,8 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
           ∑ I, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k))) := by
     intro ω₁ hnb
     set ωx := glueDisorder p A (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => d') ω₁ with hωx
-    have hωx' : ∀ I : Mm, ωx I.1 = ω₁ I := fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.1 I.2
+    have hωx' : ∀ I : Mm, ωx I.val = ω₁ I := fun I =>
+        glueDisorder_of_not_disjoint p A _ ω₁ I.val I.property
     obtain ⟨hJ, hJc⟩ := removedSitesBad_blocks p A (show ωx ∉ removedSitesBad p A from hnb)
     have core := hK₀ hθm hSm hθ ν hUi η h610 A lam hlam' (fun I => (ωx I).1) (fun I => (ωx I).2)
       hJ hJc
@@ -281,10 +283,10 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
     · refine integral_congr_ae (ae_of_all _ fun ω₀ => ?_)
       refine integral_congr_ae (ae_of_all _ fun ε => ?_)
       simp only
-      have hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A →
+      have hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val A →
           (glueDisorder p A ω₀ ω₁ I).1 = (ωx I).1 := fun I hI => by
         rw [glueDisorder_of_not_disjoint p A _ ω₁ I hI, hωx' ⟨I, hI⟩]
-      have ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A →
+      have ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val A →
           ∀ k < (glueDisorder p A ω₀ ω₁ I).1, (glueDisorder p A ω₀ ω₁ I).2 k = (ωx I).2 k :=
         fun I hI k _ => by
         rw [glueDisorder_of_not_disjoint p A _ ω₁ I hI, hωx' ⟨I, hI⟩]
@@ -295,16 +297,16 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
       rw [hPM, hGg, cavityDensity_congr A η hr ht, cavityDensity_congr A η hr ht,
         cavityDensity_pi_marginals hθm' A η _ _ _ ε]
       simp only [cavityDensity, dilutedEnergy_cavity_eq_sum_terms]
-    · have hcard : Fintype.card (Σ I : Mm, Fin ((fun I => (ωx I).1) I.1)) =
+    · have hcard : Fintype.card (Σ I : Mm, Fin ((fun I => (ωx I).1) I.val)) =
           ∑ I : Mm, (ω₁ I).1 := by
         simp only [Fintype.card_sigma, Fintype.card_fin]
         exact sum_congr rfl fun I _ => by rw [hωx' I]
-      have hsum : ∑ j : (Σ I : Mm, Fin ((fun I => (ωx I).1) I.1)),
-          exp (2 * Sθ ((fun I => (ωx I).2) j.1.1 j.2)) =
+      have hsum : ∑ j : (Σ I : Mm, Fin ((fun I => (ωx I).1) I.val)),
+          exp (2 * Sθ ((fun I => (ωx I).2) j.1.val j.2)) =
           ∑ I : Mm, ∑ k ∈ range (ω₁ I).1, exp (2 * Sθ ((ω₁ I).2 k)) := by
         rw [Fintype.sum_sigma]
         exact sum_congr rfl fun I _ => by
-          rw [Fin.sum_univ_eq_sum_range (fun k => exp (2 * Sθ ((ωx I.1).2 k)))]
+          rw [Fin.sum_univ_eq_sum_range (fun k => exp (2 * Sθ ((ωx I.val).2 k)))]
           dsimp only
           rw [hωx' I]
       rw [hcard, hsum, hN, hC₁]
@@ -337,7 +339,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
   have hΛ : ((∑ _ : Mm, lam : ℝ≥0) : ℝ) ≤ A.card * γ := by
     rw [NNReal.coe_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_subtype]
     have := card_filter_not_disjoint_le p A
-    have h2 : ((#{I : {I : Finset ι // I.card = p} | ¬ Disjoint I.1 A} : ℕ) : ℝ) ≤
+    have h2 : ((#{I : {I : Finset ι // I.card = p} | ¬ Disjoint I.val A} : ℕ) : ℝ) ≤
         A.card * ((Fintype.card ι - 1).choose (p - 1) : ℕ) := by exact_mod_cast this
     have h3 := mul_le_mul_of_nonneg_right h2 (NNReal.coe_nonneg lam)
     calc _ ≤ _ := h3

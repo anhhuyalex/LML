@@ -31,7 +31,7 @@ theorem dilutedEnergy_eq_update_zero_add (θ : T → (Fin p → X) → ℝ)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (I : {I : Finset ι // I.card = p}) (σ : ι → X) :
     dilutedEnergy p θ r t σ = dilutedEnergy p θ (Function.update r I 0) t σ +
-      ∑ k ∈ range (r I), θ (t I k) (σ ∘ I.1.orderEmbOfFin I.2) := by
+      ∑ k ∈ range (r I), θ (t I k) (σ ∘ I.val.orderEmbOfFin I.property) := by
   simp only [dilutedEnergy]
   rw [← Finset.add_sum_erase univ _ (mem_univ I), ← Finset.add_sum_erase univ _ (mem_univ I)]
   simp only [Function.update_self, range_zero, sum_empty, zero_add]

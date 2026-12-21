@@ -84,17 +84,17 @@ theorem sk_T_global_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
   let Lead : ℝ := νF (fun σ => (((σ (e (.inl p)) (Fin.last N) : ℝ) *
       (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
     ∏ u : {u // u ≠ p}, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-      (σ (e (.inl u.1)) v.castSucc : ℝ) * (σ (e (.inr u.1)) v.castSucc : ℝ) - q))
+      (σ (e (.inl u.val)) v.castSucc : ℝ) * (σ (e (.inr u.val)) v.castSucc : ℝ) - q))
   let I : ℝ := (N + 1 : ℝ)⁻¹ * ∑ u : {u // u ≠ p}, νF (fun σ =>
     (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-      (((σ (e (.inl u.1)) (Fin.last N) : ℝ) * (σ (e (.inr u.1)) (Fin.last N) : ℝ)) *
+      (((σ (e (.inl u.val)) (Fin.last N) : ℝ) * (σ (e (.inr u.val)) (Fin.last N) : ℝ)) *
         ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-          (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q)))
+          (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q)))
   let S2 : ℝ := ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
         (skCavityBCoef β q qh (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j) *
           ν₂ (fun σ => (∏ u : {u // u ≠ p}, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (some (some (e (.inl u.1)))) v.castSucc : ℝ) *
-                (σ (some (some (e (.inr u.1)))) v.castSucc : ℝ) - q)) *
+              (σ (some (some (e (.inl u.val)))) v.castSucc : ℝ) *
+                (σ (some (some (e (.inr u.val)))) v.castSucc : ℝ) - q)) *
             ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
               (σ (skCavityReplicaPairMap j).1 v.castSucc : ℝ) *
                 (σ (skCavityReplicaPairMap j).2 v.castSucc : ℝ) - q)))

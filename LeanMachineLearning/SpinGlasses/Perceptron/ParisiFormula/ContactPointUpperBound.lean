@@ -319,7 +319,7 @@ theorem sum_mul_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ 
   have hder_Φ : HasDerivWithinAt Φ
       (-(N : ℝ)⁻¹ * (-(2 : ℝ)⁻¹ * ∫ u_c, ∫ d, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
+          lam (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val)
         ∂(Measure.pi fun _ : Fin 2 =>
             enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1, b, u, d.1, d.2])
         ∂((poissonMeasure ((N * x.1).toNNReal)).prod enrichedLaw[N, L]) ∂cascadeLaw(ζ)) -
@@ -351,7 +351,7 @@ theorem sum_mul_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ 
   have hnonneg := hlocal.hasDerivWithinAt_Ici_nonneg hder_Φ
   have hμ_eq : ∫ B, (B 0 1).1 * g (B 0 1).2 ∂μ = (N : ℝ)⁻¹ * ∫ u_c, ∫ d, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
+          lam (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val)
         ∂(Measure.pi fun _ : Fin 2 =>
             enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1, b, u, d.1, d.2])
         ∂((poissonMeasure ((N * x.1).toNNReal)).prod enrichedLaw[N, L]) ∂cascadeLaw(ζ) := by
@@ -566,7 +566,7 @@ theorem ae_map_enrichedOverlapArray_mem {r N : ℕ} {V : Type*} [DecidableEq V]
     (P := {z | |z.1| ≤ 1 ∧ z.2 ∈ Set.range fun i : Fin (r + 1) => ((i.val + 1 : ℕ) : ℝ) / (r + 1)})
     ((measurableSet_le (f := fun z : ℝ × ℝ => |z.1|) (by fun_prop) measurable_const).inter
       ((Set.finite_range _).isClosed.measurableSet.preimage measurable_snd))
-    (fun x y => ⟨(abs_enrichedOverlap_le_one x y).1, Fin.prefixOverlap x.2.1 y.2.1,
+    (fun x y => ⟨(abs_enrichedOverlap_le_one x y).1, Fin.prefixOverlap x.2.val y.2.val,
       by push_cast; rfl⟩) l l'
 
 /-- **The comparison functional has a minimizer** on the compact box `comparisonBox[r, m, α, H]`.

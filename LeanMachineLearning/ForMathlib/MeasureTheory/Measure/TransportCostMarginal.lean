@@ -140,14 +140,14 @@ theorem transportCost_sum_edist_subtype_le {ι : Type*} {α : Type*} [Measurable
     (hp : ∀ i, i ∈ s ↔ p i) (ν μ : Measure (ι → α)) [IsFiniteMeasure ν] [IsFiniteMeasure μ] :
     transportCost (fun x y : ι → α => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤
       transportCost (fun x y : {i // p i} → α => ∑ i, edist (x i) (y i))
-        (ν.map fun x i => x i.1) (μ.map fun x i => x i.1) := by
+        (ν.map fun x i => x i.val) (μ.map fun x i => x i.val) := by
   have hm : Measurable (Function.uncurry fun x y : {i // p i} → α => ∑ i, edist (x i) (y i)) :=
     Finset.measurable_sum _ fun i _ => measurable_edist.comp
       (((measurable_pi_apply i).comp measurable_fst).prodMk
         ((measurable_pi_apply i).comp measurable_snd))
-  have hr : Measurable fun (x : ι → α) (i : {i // p i}) => x i.1 := by fun_prop
+  have hr : Measurable fun (x : ι → α) (i : {i // p i}) => x i.val := by fun_prop
   have hfun : (fun x y : ι → α => ∑ i ∈ s, edist (x i) (y i)) =
-      fun x y => ∑ i : {i // p i}, edist (x i.1) (y i.1) :=
+      fun x y => ∑ i : {i // p i}, edist (x i.val) (y i.val) :=
     funext fun x => funext fun y => Finset.sum_subtype s hp fun i => edist (x i) (y i)
   rw [hfun]
   exact transportCost_comp_le hr hr hm ν μ

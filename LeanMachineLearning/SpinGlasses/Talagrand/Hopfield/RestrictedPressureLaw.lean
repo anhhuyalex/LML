@@ -188,8 +188,8 @@ independent uniform signs elsewhere, and let `E` be a set of arrays invariant un
 rows by signs. Permuting and sign-changing the columns of `ζ` does not change `ℙ(ζ ∈ E)`. -/
 theorem measureReal_pivot_mem_eq_of_columnEquiv [Finite ι] [Finite κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (e : κ ≃ κ) (s : κ → ℤˣ) (E : Set (ι × κ → ℤˣ))
     (hE : ∀ (a : ι × κ → ℤˣ) (r : ι → ℤˣ), (fun p => r p.1 * a p) ∈ E ↔ a ∈ E) :
     P.real {ω | (fun p => ζ p ω) ∈ E} =
@@ -223,8 +223,8 @@ the law of `ζ`:
 permutations are such bijections. -/
 theorem measureReal_pivot_mem_eq_of_equiv [Finite ι] [Finite κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (T : (ι × κ → ℤˣ) ≃ (ι × κ → ℤˣ))
     (hcomm : ∀ a, T (fun p => a (p.1, k₀) * a p) = fun p => T a (p.1, k₀) * T a p)
     (E : Set (ι × κ → ℤˣ)) :
@@ -249,8 +249,8 @@ omit [Fintype ι] [Fintype κ] in
 `Φ` of the array. -/
 theorem integral_comp_equiv_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (T : (ι × κ → ℤˣ) ≃ (ι × κ → ℤˣ))
     (hcomm : ∀ a, T (fun p => a (p.1, k₀) * a p) = fun p => T a (p.1, k₀) * T a p)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (Φ : (ι × κ → ℤˣ) → E) :
@@ -284,8 +284,8 @@ column (`e k₀ = k₀`, `s k₀ = 1`), then `arrayColumnEquiv e s ζ` has the l
 `ℙ(arrayColumnEquiv e s ζ ∈ E) = ℙ(ζ ∈ E)` for every set `E`, with no invariance of `E` needed. -/
 theorem measureReal_pivot_mem_eq_of_columnEquiv_of_fix [Finite ι] [Finite κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (e : κ ≃ κ) (s : κ → ℤˣ) (he : e k₀ = k₀) (hs : s k₀ = 1) (E : Set (ι × κ → ℤˣ)) :
     P.real {ω | arrayColumnEquiv e s (fun p => ζ p ω) ∈ E} =
       P.real {ω | (fun p => ζ p ω) ∈ E} := by
@@ -300,8 +300,8 @@ omit [Fintype ι] [Fintype κ] in
 `E Φ(arrayColumnEquiv e s ζ) = E Φ(ζ)` for every function `Φ` of the array. -/
 theorem integral_comp_arrayColumnEquiv_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (e : κ ≃ κ) (s : κ → ℤˣ) (he : e k₀ = k₀) (hs : s k₀ = 1) {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (Φ : (ι × κ → ℤˣ) → E) :
     ∫ ω, Φ (arrayColumnEquiv e s (fun p => ζ p ω)) ∂P = ∫ ω, Φ (fun p => ζ p ω) ∂P := by
@@ -316,8 +316,8 @@ rows, `E Φ(ζ (π ·, ·)) = E Φ(ζ)` for every function `Φ` of the array: th
 and the other entries are independent and identically distributed. -/
 theorem integral_comp_rowPerm_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (π : Equiv.Perm ι) {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (Φ : (ι × κ → ℤˣ) → E) :
     ∫ ω, Φ (fun p => ζ (π p.1, p.2) ω) ∂P = ∫ ω, Φ (fun p => ζ p ω) ∂P := by
@@ -336,8 +336,8 @@ For every `(k, τ)` and every set `F` of reals,
 `ℙ(S(k, τ) ∈ F) = ℙ(S(k₀, 1) ∈ F)`. -/
 theorem measureReal_hopfieldRestrictedPressure_mem_eq (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β t : ℝ) (k : κ) (τ : ℤˣ) (F : Set ℝ) :
     P.real {ω | hopfieldRestrictedPressure β t (fun i j => ζ (i, j) ω) k τ ∈ F} =
       P.real {ω | hopfieldRestrictedPressure β t (fun i j => ζ (i, j) ω) k₀ 1 ∈ F} := by
@@ -392,8 +392,8 @@ theorem exists_const_measureReal_abs_hopfieldRestrictedPressure_sub_ge_le {β : 
     ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι → ∀ t : ℝ,
       ∃ m : ℝ, ∀ (k : κ) (τ : ℤˣ) (u : ℝ), 0 ≤ u → u ≤ 1 →
         P.real {ω | u ≤ |hopfieldRestrictedPressure β t (fun i j => ζ (i, j) ω) k τ - m|} ≤

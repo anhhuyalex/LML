@@ -119,7 +119,7 @@ theorem GhirlandaGuerra.pow_le_measure_forall_ne_mem (h : GhirlandaGuerra μ)
       simp only [s, Set.ofPred_forall]
       exact MeasurableSet.iInter fun p => measurable_pi_apply _ hA
     have hsB : ∀ R : ℕ → ℕ → E, offDiag[n + 1, R] ∈ s ↔ R ∈ B := fun R =>
-      ⟨fun hR l l' hl => hR ⟨(l, l'), hl⟩, fun hR p => hR _ _ p.2⟩
+      ⟨fun hR l l' hl => hR ⟨(l, l'), hl⟩, fun hR p => hR _ _ p.property⟩
     -- the probability that the new row leaves `A` at the place `j`
     have hj : ∀ j : Fin (n + 1), ((n + 1 : ℕ) : ℝ≥0∞) * μ {R | R ∈ B ∧ R j (n + 1) ∈ Aᶜ} =
         μ B * μ {R | R 0 1 ∈ Aᶜ} := fun j => by

@@ -46,7 +46,7 @@ theorem partition_independentSet [DecidablePred fun S : Finset V => G.IsIndepSet
     have hall : ∀ z : Sym2 V, z ∈ G.edgeSet →
         ((∀ k : z.toFinset, x k) ↔ ∀ k ∈ z, k ∈ e) := fun z _ =>
       ⟨fun h k hk => (hS k).2 (h ⟨k, Sym2.mem_toFinset.2 hk⟩),
-        fun h k => (hS k).1 (h k (Sym2.mem_toFinset.1 k.2))⟩
+        fun h k => (hS k).1 (h k (Sym2.mem_toFinset.1 k.property))⟩
     by_cases hI : G.IsIndepSet (e : Set V)
     · simp only [hI, ↓reduceIte]
       refine prod_eq_one fun ed _ => ?_

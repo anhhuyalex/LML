@@ -63,7 +63,7 @@ theorem sum_injective_eq_factorial_smul_sum_orderEmbOfFin {R : Type*} [AddCommMo
     [Fintype ι] (H : (Fin p → ι) → R)
     (hH : ∀ (π : Equiv.Perm (Fin p)) (u : Fin p → ι), H (u ∘ π) = H u) :
     ∑ u ∈ univ.filter (fun u : Fin p → ι => Function.Injective u), H u =
-      p.factorial • ∑ I : {I : Finset ι // I.card = p}, H (I.1.orderEmbOfFin I.2) := by
+      p.factorial • ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property) := by
   have hmaps : ∀ u ∈ univ.filter (fun u : Fin p → ι => Function.Injective u),
       univ.image u ∈ (univ : Finset (Finset ι)).filter (fun I => I.card = p) := fun u hu => by
     simp only [mem_filter, mem_univ, true_and] at hu ⊢
@@ -155,7 +155,7 @@ theorem abs_inv_mul_sum_clauses_sub_tuple_average_le (hp : 0 < p) (H : (Fin p �
     (hH : ∀ (π : Equiv.Perm (Fin p)) (u : Fin p → ι), H (u ∘ π) = H u) {γ l : ℝ} (hγ : 0 ≤ γ)
     (hl : l * ((Fintype.card ι - 1).choose (p - 1) : ℝ) = γ) :
     |(Fintype.card ι : ℝ)⁻¹ * (l * ∑ I : {I : Finset ι // I.card = p},
-          H (I.1.orderEmbOfFin I.2)) -
+          H (I.val.orderEmbOfFin I.property)) -
         γ / p * ((Fintype.card ι : ℝ) ^ p)⁻¹ * ∑ u, H u| ≤
       2 * γ * K * (p - 1) / Fintype.card ι := by
   set N := Fintype.card ι with hN
@@ -187,7 +187,8 @@ theorem abs_inv_mul_sum_clauses_sub_tuple_average_le (hp : 0 < p) (H : (Fin p �
     set Snon := ∑ u ∈ univ.filter (fun u : Fin p → ι => ¬ Function.Injective u), H u with hSnon
     have hsplit : ∑ u, H u = Sinj + Snon :=
       (sum_filter_add_sum_filter_not univ _ H).symm
-    have hclause : Sinj = f * ∑ I : {I : Finset ι // I.card = p}, H (I.1.orderEmbOfFin I.2) := by
+    have hclause : Sinj =
+        f * ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property) := by
       rw [hSinj, sum_injective_eq_factorial_smul_sum_orderEmbOfFin H hH, nsmul_eq_mul]
     have hcardI : ((univ.filter (fun u : Fin p → ι => Function.Injective u)).card : ℝ) = D := by
       rw [card_filter_injective_fin ι p]
@@ -219,10 +220,12 @@ theorem abs_inv_mul_sum_clauses_sub_tuple_average_le (hp : 0 < p) (H : (Fin p �
       linarith
     have hεb : Np - D ≤ p * (p - 1) * (N : ℝ) ^ (p - 1) := pow_sub_descFactorial_le N p hpN
     -- the algebraic identity
-    have hE : (N : ℝ)⁻¹ * (l * ∑ I : {I : Finset ι // I.card = p}, H (I.1.orderEmbOfFin I.2)) -
+    have hE : (N : ℝ)⁻¹ *
+        (l * ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property)) -
         γ / p * Np⁻¹ * ∑ u, H u =
         γ / p * (Sinj * (Np - D) / (D * Np) - Snon / Np) := by
-      have hs : ∑ I : {I : Finset ι // I.card = p}, H (I.1.orderEmbOfFin I.2) = Sinj / f := by
+      have hs : ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property) =
+          Sinj / f := by
         rw [hclause]; field_simp
       rw [hs, hsplit, hl']
       have : (N : ℝ)⁻¹ * (γ / Cn * (Sinj / f)) = γ / p * (Sinj / D) := by
@@ -262,8 +265,8 @@ theorem abs_inv_mul_sum_clauses_sub_tuple_average_le (hp : 0 < p) (H : (Fin p �
           mul_le_mul_of_nonneg_left hbound (by positivity)
       _ = 2 * γ * K * (p - 1) / N := by field_simp
   · have hempty : IsEmpty {I : Finset ι // I.card = p} :=
-      ⟨fun I => hpN (I.2 ▸ card_le_univ I.1)⟩
-    have h0 : ∑ I : {I : Finset ι // I.card = p}, H (I.1.orderEmbOfFin I.2) = 0 := by
+      ⟨fun I => hpN (I.property ▸ card_le_univ I.val)⟩
+    have h0 : ∑ I : {I : Finset ι // I.card = p}, H (I.val.orderEmbOfFin I.property) = 0 := by
       simp
     rw [h0]
     rcases Nat.eq_zero_or_pos N with hN0 | hN0

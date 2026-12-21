@@ -62,24 +62,24 @@ theorem exists_integral_exp_mul_abs_tilted_le {w : ℝ≥0} (hw : w ≠ 0) (A : 
         (dilutedEnergy p θ r t)) ∧
       ∫ σ, exp (a * |σ i|) ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
           (dilutedEnergy p θ r t) ≤
-        K * exp (K * (A * ∑ I with i ∈ I.1, (r I : ℝ))) := by
+        K * exp (K * (A * ∑ I with i ∈ I.val, (r I : ℝ))) := by
   obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_pi_tilted_le.{u} hw ha
   refine ⟨K, hK0, fun ι _ _ p T θ hA hθ0 r t i => ?_⟩
   exact (hK ι i (measurable_dilutedEnergy p
     (fun t => (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable) r t) (C := 0)
     (fun σ => Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ => hθ0 _ _)
-    (mul_nonneg A.2 (Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _)) fun σ x y => by
+    (mul_nonneg A.val_nonneg (Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _)) fun σ x y => by
       have := abs_dilutedEnergy_update_sub_le p hA r t σ i x y
       rw [Real.dist_eq] at this
-      have e : (A : ℝ) * |y - x| * ∑ I with i ∈ I.1, (r I : ℝ) =
-          ((A : ℝ) * ∑ I with i ∈ I.1, (r I : ℝ)) * |y - x| := by ring
+      have e : (A : ℝ) * |y - x| * ∑ I with i ∈ I.val, (r I : ℝ) =
+          ((A : ℝ) * ∑ I with i ∈ I.val, (r I : ℝ)) * |y - x| := by ring
       exact sub_le_iff_le_add'.1 ((le_abs_self _).trans (this.trans_eq e)))
 
 variable {ι : Type u} [LinearOrder ι] [Fintype ι]
 
 /-- The number of clauses through a site is at most `binom (N - 1, p - 1)`. -/
 theorem card_filter_mem_clause_le (p : ℕ) (i : ι) :
-    #{I : {I : Finset ι // I.card = p} | i ∈ I.1} ≤ (Fintype.card ι - 1).choose (p - 1) := by
+    #{I : {I : Finset ι // I.card = p} | i ∈ I.val} ≤ (Fintype.card ι - 1).choose (p - 1) := by
   have h := card_filter_subset_clause_le p ({i} : Finset ι)
   simpa using h
 
@@ -106,9 +106,9 @@ theorem exists_integral_integral_exp_mul_abs_le {w : ℝ≥0} (hw : w ≠ 0) (A 
         ∂(dilutedDisorder ι p ν lam) ≤ K := by
   obtain ⟨K₁, hK₁, hK₁le⟩ := exists_integral_exp_mul_abs_tilted_le.{u, v} hw A ha
   set c : ℝ := K₁ * A with hc
-  have hc0 : 0 ≤ c := mul_nonneg hK₁ A.2
+  have hc0 : 0 ≤ c := mul_nonneg hK₁ A.val_nonneg
   refine ⟨K₁ * exp (γ₀ * (exp c - 1)), fun ι _ _ p T _ θ hθm hA hθ0 ν _ lam hlam i => ?_⟩
-  set S : Finset {I : Finset ι // I.card = p} := {I | i ∈ I.1} with hS
+  set S : Finset {I : Finset ι // I.card = p} := {I | i ∈ I.val} with hS
   set P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
     dilutedDisorder ι p ν lam with hP
   obtain ⟨hpi, hpe⟩ := integrable_and_integral_pow_sum_pi_poissonMeasure_prod

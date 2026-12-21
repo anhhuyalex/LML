@@ -86,7 +86,7 @@ the row of the array. -/
 theorem pivotRow_valVec (k₀ : κ) (a : ι × κ → ℤˣ) (ha : ∀ i, a (i, k₀) = 1) (i : ι) :
     (WithLp.toLp 2 fun k => if h : k = k₀ then (1 : ℝ) else
         valVec (fun (_ : {p : ι × κ // p.2 ≠ k₀}) (ε : ℤˣ) => ((ε : ℤ) : ℝ))
-          (fun q => a q.1) ⟨(i, k), h⟩ : EuclideanSpace ℝ κ) =
+          (fun q => a q.val) ⟨(i, k), h⟩ : EuclideanSpace ℝ κ) =
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
   ext k
   by_cases hk : k = k₀
@@ -106,8 +106,8 @@ pressure of (4.145). -/
 theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hι : 0 < Fintype.card ι) {ρ E : Type*} [Fintype ρ] [Nonempty ρ] [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {μ₀ : Measure E} [IsFiniteMeasureOnCompacts μ₀] (π : ρ → E →L[ℝ] EuclideanSpace ℝ κ)
@@ -197,10 +197,10 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
     (fun _ a b => Int.abs_units_cast_sub_le_two a b) convex_univ hGconv hLpos hlip
     (by rw [hc]; norm_num)
   have hlaw' := hind.hasLaw_pi hlaw
-  have hrowv : ∀ ω i, row i (valVec v fun q => ζ q.1 ω) =
+  have hrowv : ∀ ω i, row i (valVec v fun q => ζ q.val ω) =
       (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) :=
     fun ω => pivotRow_valVec k₀ (fun p => ζ p ω) (fun i => hpiv i ω)
-  have hF : ∀ ω, F ω = G (valVec v fun q => ζ q.1 ω) := fun ω => by
+  have hF : ∀ ω, F ω = G (valVec v fun q => ζ q.val ω) := fun ω => by
     simp only [hG, hrowv]
     rfl
   set s : ℝ := 16 * β ^ 2 * n ^ 2 * R ^ 2 / N with hs
@@ -208,7 +208,7 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
   have htail : ∀ u, 0 < u → P.real {ω | u ≤ |F ω - m|} ≤ 4 * Real.exp (-(u ^ 2 / s)) := by
     intro u hu
     have e := hlaw'.measureReal_eq (p := fun x => u ≤ |G (valVec v x) - m|) .of_discrete
-    have hset : {ω | u ≤ |F ω - m|} = {ω | u ≤ |G (valVec v fun q => ζ q.1 ω) - m|} := by
+    have hset : {ω | u ≤ |F ω - m|} = {ω | u ≤ |G (valVec v fun q => ζ q.val ω) - m|} := by
       ext ω; simp only [Set.mem_ofPred_eq, hF]
     rw [hset, e]
     refine (hm u hu.le).trans (le_of_eq ?_)
@@ -218,7 +218,7 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
     field_simp
     ring
   have hFm : AEMeasurable F P := by
-    have : F = (fun x => G (valVec v x)) ∘ fun ω q => ζ q.1 ω := funext hF
+    have : F = (fun x => G (valVec v x)) ∘ fun ω q => ζ q.val ω := funext hF
     rw [this]
     exact (Measurable.of_discrete).comp_aemeasurable hlaw'.aemeasurable
   obtain ⟨hi, hle⟩ := integral_sub_integral_pow_le_of_measureReal_abs_sub_ge_le hFm m

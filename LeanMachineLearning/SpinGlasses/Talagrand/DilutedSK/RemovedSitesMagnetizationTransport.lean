@@ -45,11 +45,12 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
         (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
         transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
           ((dilutedDisorder ι p ν lam).map
-            fun ω ℓ => ∫ σ, ((σ ℓ.1 : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
+            fun ω ℓ => ∫ σ, ((σ ℓ.val : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
               uniformOn (Set.univ : Set ℤˣ)).tilted
                 (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))
           ((dilutedDisorder ι p ν lam).map
-            fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (ω I).1) (fun I => (ω I).2)
+            fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (ω I).1)
+                (fun I => (ω I).2)
               (Measure.pi fun k : {j // j ∉ A} =>
                 ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
                   (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
@@ -70,17 +71,17 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   set P := dilutedDisorder ι p ν lam with hP
   set U : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → ℝ :=
-    fun ω ℓ => ∫ σ, ((σ ℓ.1 : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
+    fun ω ℓ => ∫ σ, ((σ ℓ.val : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
       uniformOn (Set.univ : Set ℤˣ)).tilted
         (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)) with hUdef
   set V : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → ℝ :=
-    fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (ω I).1) (fun I => (ω I).2)
+    fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (ω I).1) (fun I => (ω I).2)
       (Measure.pi fun k : {j // j ∉ A} =>
         ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
           (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
             (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) with hVdef
   have hUm : Measurable U := measurable_pi_iff.2 fun ℓ =>
-    measurable_integral_tilted_dilutedEnergy p hθm (f := fun σ => ((σ ℓ.1 : ℤ) : ℝ))
+    measurable_integral_tilted_dilutedEnergy p hθm (f := fun σ => ((σ ℓ.val : ℤ) : ℝ))
       (measurable_of_finite _) _
   have hVm : Measurable V := measurable_cavityRatio_marginals p hθm A (0, fun _ => t₀)
   have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → ℝ =>
@@ -94,7 +95,7 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
     rw [this]
     exact abs_removedSitesField_le_one p θ A _ _ _ ℓ
   have hUb : ∀ ω ℓ, |U ω ℓ| ≤ 1 := fun ω ℓ =>
-    abs_integral_tilted_dilutedEnergy_le_one p (θ := θ) (fun I => ω I) ℓ.1
+    abs_integral_tilted_dilutedEnergy_le_one p (θ := θ) (fun I => ω I) ℓ.val
   have hint : ∀ ℓ, Integrable (fun ω => |U ω ℓ - V ω ℓ|) P := fun ℓ =>
     Integrable.of_bound (continuous_abs.measurable.comp (((measurable_pi_apply ℓ).comp hUm).sub
       ((measurable_pi_apply ℓ).comp hVm))).aestronglyMeasurable 2 (ae_of_all _ fun ω => by
@@ -124,6 +125,7 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
           have hc : Fintype.card {j // ¬ j ∉ A} = A.card := by simp
           rw [Finset.sum_const, Finset.card_univ, hc, nsmul_eq_mul,
             ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
-  exact key _ fun ℓ => hK hθm hSm hθ ν hU h610 A hkN hpN (ℓ := ℓ.1) (not_not.1 ℓ.2) lam hlam
+  exact key _ fun ℓ => hK hθm hSm hθ ν hU h610 A hkN hpN (ℓ := ℓ.val)
+      (not_not.1 ℓ.property) lam hlam
 
 end SpinGlasses

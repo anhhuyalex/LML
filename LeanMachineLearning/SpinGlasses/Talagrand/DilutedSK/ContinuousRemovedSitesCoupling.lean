@@ -50,23 +50,23 @@ theorem transportCost_removedSitesDensity_le (p : ℕ) {θ : T → (Fin p → α
     (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) νY
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod νY).map
         fun z ℓ => removedSitesDensity p θ η A d z.1 z.2 ℓ)
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ')).map
         fun z ℓ => removedSitesDensity p θ η A d z.1 z.2 ℓ) ≤
       ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) *
         ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
-          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
       2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
   obtain ⟨a₀⟩ := nonempty_of_isProbabilityMeasure η
   have : Nonempty α := ⟨a₀⟩
   have hθm' (t : T) : Measurable (θ t) := hθm.comp measurable_prodMk_left
   have hFm : Measurable (Function.uncurry fun (ω₁ : {I : {I : Finset ι // I.card = p} //
-      ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) (x : {j // j ∉ A} → Lp ℝ 1 η) (ℓ : {j // ¬ j ∉ A}) =>
+      ¬ Disjoint I.val A} → ℕ × (ℕ → T)) (x : {j // j ∉ A} → Lp ℝ 1 η) (ℓ : {j // ¬ j ∉ A}) =>
         removedSitesDensity p θ η A d ω₁ x ℓ) :=
     measurable_pi_iff.2 fun ℓ => measurable_removedSitesDensity η A d hθm hθ (ω₁ := Prod.fst)
       measurable_fst (X := Prod.snd) measurable_snd ℓ

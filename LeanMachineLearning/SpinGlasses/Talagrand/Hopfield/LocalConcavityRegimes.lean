@@ -41,8 +41,8 @@ namespace SpinGlasses
 theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
     [DecidableEq κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β h m m₂ : ℝ} (hm₂ : 0 < m₂) (hroot₂ : Real.tanh (2 * m₂ + 0) = m₂)
     (hβ : 64 / m₂ ^ 2 ≤ β) (hh : 0 ≤ h) (hm : 0 < m)
     (hroot : Real.tanh (β * m + h) = m)
@@ -193,8 +193,8 @@ closed ball of radius `r` around `m e_{k₀}` with probability at most
 theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
     [DecidableEq κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β β₀ h m m₀ a b r : ℝ} (hβ : 0 < β) (hββ₀ : β ≤ β₀) (hβ₀ : 1 ≤ β₀) (hh : 0 ≤ h)
     (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) (hm₀ : 0 < m₀)
     (hroot₀ : Real.tanh (β * m₀ + 0) = m₀) (ha0 : 0 < a) (ha2 : a ^ 2 = 1 / (9612 * β₀))
@@ -280,8 +280,8 @@ theorem exists_const_not_concaveOn_closedBall_le : ∃ L : ℝ, 0 < L ∧ ∀ β
     ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
       (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       (ζ : ι × κ → Ω → ℤˣ), (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ConcaveOn ℝ
           (Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * (1 + Real.log β))))

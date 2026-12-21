@@ -94,8 +94,8 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι →
       let G : Ω → Measure (ι → ℤˣ) := fun ω =>
@@ -177,7 +177,7 @@ average, the parameters `r = ν(∑_{k ∈ s} m_k(σ¹) m_k(σ²))`, `ρ = ν(�
 implicitly for the square roots in (4.180); here `s` is any set of patterns (the book's
 `2 ≤ k ≤ M`). Only measurability of the free entries is used. -/
 theorem hopfieldGibbs_overlap_parameters_le (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1) (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.1) P)
+    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1) (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P)
     (β h : ℝ) (s : Finset κ) :
     let G : Ω → Measure (ι → ℤˣ) := fun ω => Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ

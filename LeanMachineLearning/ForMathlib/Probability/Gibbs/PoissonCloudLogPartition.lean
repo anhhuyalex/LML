@@ -263,7 +263,7 @@ theorem abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le {C : Λ �
         (cloudEnergy ε m ω) (abs_cloudEnergy_sub_le ε hC n m ω)
       simp only [add_zero] at this
       exact this.trans (sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (abs_sub_le _ _ _)
-        (C a).2)
+        (C a).val_nonneg)
     refine abs_integral_le_integral_abs.trans ?_
     calc _ ≤ ∫ _ω, ∑ a, (C a : ℝ) * (|(n a : ℝ) - q a| + |(q a : ℝ) - m a|) ∂P :=
           integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const _)
@@ -284,7 +284,7 @@ theorem abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le {C : Λ �
         rw [integral_const_mul, integral_add (f := fun n : Λ → ℕ => |(n a : ℝ) - q a|)
           (g := fun _ => |(q a : ℝ) - m a|) (hcoord a) (integrable_const _), integral_const,
           probReal_univ, one_smul]
-        refine mul_le_mul_of_nonneg_left (add_le_add_left ?_ _) (C a).2
+        refine mul_le_mul_of_nonneg_left (add_le_add_left ?_ _) (C a).val_nonneg
         have h := integral_map (μ := ρ) (measurable_pi_apply a).aemeasurable
           (f := fun k : ℕ => |(k : ℝ) - q a|) Measurable.of_discrete.aestronglyMeasurable
         rw [(measurePreserving_eval (fun a => poissonMeasure (q a)) a).map_eq] at h

@@ -121,7 +121,7 @@ theorem sk_T_pair_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     rintro ⟨v, hv⟩
     simp only [cls', Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq,
       Subtype.ext_iff] at hv ⊢
-    have hu := href ⟨v, Finset.mem_erase.2 ⟨hv.1, Finset.mem_filter.2 ⟨v.2, hv.2⟩⟩⟩
+    have hu := href ⟨v, Finset.mem_erase.2 ⟨hv.1, Finset.mem_filter.2 ⟨v.property, hv.2⟩⟩⟩
     exact ⟨Finset.ne_of_mem_erase hu, (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu)).2⟩
   obtain ⟨C, hC0, hC⟩ := sk_T_pair_recurrence_uniform β₀ hβ₀
     (fun j : s => L j.val) (fun j : s => S j.val) p' hLp hSp

@@ -50,28 +50,28 @@ variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 omit [Fintype ι] in
 /-- A block `I ∖ A` of a clause meeting `A` has at most `q` sites. -/
 theorem card_blocks_le (q : ℕ) (A : Finset ι)
-    (I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}) :
-    (I.1.1.subtype (· ∉ A)).card ≤ q := by
-  have hsub : #(I.1.1.subtype (· ∉ A)) = #(I.1.1.filter (· ∉ A)) := Finset.card_subtype _ _
-  have hsum := Finset.card_filter_add_card_filter_not (s := I.1.1) (fun x => x ∈ A)
-  have hpos : 0 < #(I.1.1.filter (· ∈ A)) := Finset.card_pos.2 (by
+    (I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}) :
+    (I.val.val.subtype (· ∉ A)).card ≤ q := by
+  have hsub : #(I.val.val.subtype (· ∉ A)) = #(I.val.val.filter (· ∉ A)) := Finset.card_subtype _ _
+  have hsum := Finset.card_filter_add_card_filter_not (s := I.val.val) (fun x => x ∈ A)
+  have hpos : 0 < #(I.val.val.filter (· ∈ A)) := Finset.card_pos.2 (by
     rw [Finset.filter_mem_eq_inter, ← Finset.ne_empty_iff_nonempty]
     intro h
-    exact I.2 (Finset.disjoint_iff_inter_eq_empty.2 h))
-  have hp := I.1.2
+    exact I.property (Finset.disjoint_iff_inter_eq_empty.2 h))
+  have hp := I.val.property
   omega
 
 /-- `|J| ≤ q ∑_I r_I`. -/
 theorem card_removedSitesBlocks_le (q : ℕ) (A : Finset ι)
-    (ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) :
+    (ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) :
     (removedSitesBlocks (q + 1) A ω₁).card ≤ q * ∑ I, (ω₁ I).1 := by
   have hsub : removedSitesBlocks (q + 1) A ω₁ ⊆
-      (univ.filter fun I => (ω₁ I).1 ≠ 0).biUnion fun I => I.1.1.subtype (· ∉ A) := by
+      (univ.filter fun I => (ω₁ I).1 ≠ 0).biUnion fun I => I.val.val.subtype (· ∉ A) := by
     intro i hi
     obtain ⟨-, I, hI0, hiI⟩ := Finset.mem_filter.1 hi
     exact Finset.mem_biUnion.2 ⟨I, Finset.mem_filter.2 ⟨Finset.mem_univ _, hI0⟩, hiI⟩
   calc _ ≤ _ := Finset.card_le_card hsub
-    _ ≤ ∑ I ∈ univ.filter (fun I => (ω₁ I).1 ≠ 0), (I.1.1.subtype (· ∉ A)).card :=
+    _ ≤ ∑ I ∈ univ.filter (fun I => (ω₁ I).1 ≠ 0), (I.val.val.subtype (· ∉ A)).card :=
         Finset.card_biUnion_le
     _ ≤ ∑ I ∈ univ.filter (fun I => (ω₁ I).1 ≠ 0), q :=
         Finset.sum_le_sum fun I _ => card_blocks_le q A I
@@ -91,11 +91,11 @@ variable [MeasurableSpace T]
 theorem lintegral_removedSitesBlocks_le (q : ℕ) (A : Finset ι) (lam : ℝ≥0) (ν : Measure T)
     [IsProbabilityMeasure ν] {F : ℕ → ℝ≥0∞} (hF : Monotone F) :
     ∫⁻ ω₁, F (removedSitesBlocks (q + 1) A ω₁).card ∂(Measure.pi fun _ :
-        {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+        {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
       ∫⁻ r, F (q * r) ∂poissonMeasure (∑ _I : {I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 A}, lam) := by
-  set Mm := {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} with hMm
+        ¬ Disjoint I.val A}, lam) := by
+  set Mm := {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} with hMm
   have hcnt : Measurable fun ω₁ : Mm → ℕ × (ℕ → T) => ∑ I, (ω₁ I).1 :=
     Finset.measurable_sum _ fun I _ => measurable_fst.comp (measurable_pi_apply I)
   calc _ ≤ ∫⁻ ω₁ : Mm → ℕ × (ℕ → T), F (q * ∑ I, (ω₁ I).1) ∂(Measure.pi fun _ : Mm =>
@@ -203,9 +203,9 @@ variable [MeasurableSpace T]
 theorem lintegral_ofReal_blocks_le (q : ℕ) (A : Finset ι) (lam m : ℝ≥0) (ν : Measure T)
     [IsProbabilityMeasure ν] {Dm : ℕ → ℝ} (hDm0 : ∀ n, 0 ≤ Dm n) (hDm2 : ∀ n, Dm n ≤ 2 * n)
     (hDmmono : Monotone Dm)
-    (hm : (∑ _I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, lam) ≤ m) :
+    (hm : (∑ _I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, lam) ≤ m) :
     ∫⁻ ω₁, ENNReal.ofReal (Dm (removedSitesBlocks (q + 1) A ω₁).card) ∂(Measure.pi
-        fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+        fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
       ENNReal.ofReal (∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure m) := by
   have hF : Monotone fun n => ENNReal.ofReal (Dm n) := fun n n' h =>
@@ -266,16 +266,16 @@ variable [MeasurableSpace T]
 /-- The mean number of terms meeting the removed sites is at most `k γ`. -/
 theorem sum_rate_meeting_clauses_le (q : ℕ) (A : Finset ι) (lam γ : ℝ≥0) {N k : ℕ}
     (hN : Fintype.card ι = N) (hAk : A.card = k) (hlam : (lam : ℝ) * (N - 1).choose q = γ) :
-    (∑ _I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, lam) ≤ (k : ℝ≥0) * γ := by
+    (∑ _I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, lam) ≤ (k : ℝ≥0) * γ := by
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← NNReal.coe_le_coe]
   push_cast
   have h1 := card_filter_not_disjoint_le (p := q + 1) A
   rw [hAk, hN] at h1
   simp only [Nat.add_sub_cancel] at h1
   rw [Fintype.card_subtype]
-  have h2 : ((#{I : {I : Finset ι // I.card = q + 1} | ¬ Disjoint I.1 A} : ℕ) : ℝ) ≤
+  have h2 : ((#{I : {I : Finset ι // I.card = q + 1} | ¬ Disjoint I.val A} : ℕ) : ℝ) ≤
       k * ((N - 1).choose q : ℕ) := by exact_mod_cast h1
-  calc ((#{I : {I : Finset ι // I.card = q + 1} | ¬ Disjoint I.1 A} : ℕ) : ℝ) * lam
+  calc ((#{I : {I : Finset ι // I.card = q + 1} | ¬ Disjoint I.val A} : ℕ) : ℝ) * lam
       ≤ k * ((N - 1).choose q : ℕ) * lam := by gcongr
     _ = k * γ := by rw [← hlam]; ring
 
@@ -312,7 +312,8 @@ theorem exists_rate_removed_sites {q N k : ℕ} (hNk : 2 * (q + 1) * k ^ 2 ≤ N
       (lam * (((N - k - 1).choose q : ℕ) : ℝ≥0) : ℝ≥0) := by push_cast; rfl
   have hle : lam * (((N - k - 1).choose q : ℕ) : ℝ≥0) ≤ γ := by
     rw [← NNReal.coe_le_coe, ← hrate, ← hlam]
-    exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (by omega)) lam.2
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (by omega))
+        lam.val_nonneg
   refine ⟨hkN, hqN, _, hle, hrate, ?_⟩
   have h1 := NNReal.coe_le_coe.2 (hle.trans hγ)
   have hq1 : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
@@ -342,7 +343,7 @@ theorem toReal_cost_le_of_cavity_chain {q N k : ℕ} (hq : 1 ≤ q) (hk1 : 1 ≤
             (Fintype.card ι - 1))) +
         (ENNReal.ofReal (2 * E) *
           ∫⁻ ω₁, ENNReal.ofReal (Dm (removedSitesBlocks (q + 1) A ω₁).card) ∂(Measure.pi fun _ :
-            {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+            {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
           2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι (q + 1) ν lam
             (removedSitesBad (q + 1) A)) +
@@ -364,7 +365,7 @@ theorem toReal_cost_le_of_cavity_chain {q N k : ℕ} (hq : 1 ≤ q) (hk1 : 1 ≤
   have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
   have hNreal : 2 * ((q : ℝ) + 1) * (k : ℝ) ^ 2 ≤ N := by exact_mod_cast hNk
   have hArith := cavity_step_arithmetic (k : ℝ) (N : ℝ) (q : ℝ) γ γ₀ K E₂ Pf.toReal hk1' hq1 hNreal
-    γ.2 hγ hK0 hE₂ hPb
+    γ.val_nonneg hγ hK0 hE₂ hPb
   set Iint := ∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure ((k : ℝ≥0) * γ)
   have hI0 : 0 ≤ Iint := integral_nonneg fun r => hDm0 _
   have hqq : (((q + 1 : ℕ) : ℝ) - 1) = q := by push_cast; ring
@@ -426,7 +427,7 @@ theorem exists_toReal_transportCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure ℝ} [IsProbabilityMeasure μs], μs (Set.Icc (-1 : ℝ) 1) = 1 →
         transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
-          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
             fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)
@@ -502,7 +503,7 @@ theorem exists_replicaSymmetricCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : 
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure ℝ} [IsProbabilityMeasure μs], μs (Set.Icc (-1 : ℝ) 1) = 1 →
         transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
-          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
             fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)

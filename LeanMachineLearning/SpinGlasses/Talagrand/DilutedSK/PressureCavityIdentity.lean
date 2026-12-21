@@ -59,19 +59,19 @@ theorem log_sum_exp_dilutedEnergy_eq_cavity (θ : T → (Fin p → S) → ℝ)
           (exp (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ) /
             ∑ ρ' : {j // j ∉ A} → S, exp (dilutedEnergy p θ (r ∘ restrictClause A)
               (t ∘ restrictClause A) ρ')) *
-          exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+          exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
             ((Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ A) (fun _ => S)).symm (ρ, ε)))) := by
   set e := Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ A) (fun _ => S) with he
   set Hm : ({j // j ∉ A} → S) → ℝ := fun ρ => dilutedEnergy p θ (r ∘ restrictClause A)
     (t ∘ restrictClause A) ρ with hHm
-  set EA : (ι → S) → ℝ := fun σ => dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I)
+  set EA : (ι → S) → ℝ := fun σ => dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I)
     t σ with hEA
   have hZ : 0 < ∑ ρ, exp (Hm ρ) := sum_pos (fun ρ _ => exp_pos _) univ_nonempty
   have hcard : (0 : ℝ) < Fintype.card ({j // ¬ j ∉ A} → S) := Nat.cast_pos.2 Fintype.card_pos
   have hrestr : ∀ (ρ : {j // j ∉ A} → S) (ε : {j // ¬ j ∉ A} → S),
       (e.symm (ρ, ε)) ∘ Subtype.val = ρ := fun ρ ε => by
     funext j
-    simp [he, Equiv.piEquivPiSubtypeProd_symm_apply, j.2]
+    simp [he, Equiv.piEquivPiSubtypeProd_symm_apply, j.property]
   have hsplit : ∑ σ : ι → S, exp (dilutedEnergy p θ r t σ) =
       ∑ ε : {j // ¬ j ∉ A} → S, ∑ ρ : {j // j ∉ A} → S, exp (Hm ρ) * exp (EA (e.symm (ρ, ε))) := by
     rw [← Equiv.sum_comp e.symm, Fintype.sum_prod_type, Finset.sum_comm]
@@ -120,7 +120,7 @@ theorem integral_log_sum_exp_dilutedEnergy_eq_cavity (θ : T → (Fin p → S) �
                 (fun J => (ω (restrictClause A J)).2) ρ) /
               ∑ ρ' : {j // j ∉ A} → S, exp (dilutedEnergy p θ
                 (fun J => (ω (restrictClause A J)).1) (fun J => (ω (restrictClause A J)).2) ρ')) *
-            exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else (ω I).1)
+            exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else (ω I).1)
               (fun I => (ω I).2)
               ((Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ A) (fun _ => S)).symm (ρ, ε))))
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
@@ -147,7 +147,7 @@ theorem integral_log_sum_exp_dilutedEnergy_eq_cavity (θ : T → (Fin p → S) �
                 (fun J => (ω (restrictClause A J)).2) ρ) /
               ∑ ρ' : {j // j ∉ A} → S, exp (dilutedEnergy p θ
                 (fun J => (ω (restrictClause A J)).1) (fun J => (ω (restrictClause A J)).2) ρ')) *
-            exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else (ω I).1)
+            exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else (ω I).1)
               (fun I => (ω I).2)
               ((Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ A) (fun _ => S)).symm (ρ, ε)))) :=
     fun ω => log_sum_exp_dilutedEnergy_eq_cavity θ (fun I => (ω I).1) (fun I => (ω I).2) A
@@ -161,7 +161,7 @@ theorem integral_log_sum_exp_dilutedEnergy_eq_cavity (θ : T → (Fin p → S) �
                 (fun J => (ω (restrictClause A J)).2) ρ) /
               ∑ ρ' : {j // j ∉ A} → S, exp (dilutedEnergy p θ
                 (fun J => (ω (restrictClause A J)).1) (fun J => (ω (restrictClause A J)).2) ρ')) *
-            exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else (ω I).1)
+            exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else (ω I).1)
               (fun I => (ω I).2)
               ((Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ A) (fun _ => S)).symm (ρ, ε))))
     with hG
@@ -233,7 +233,7 @@ theorem dilutedPressure_cavity_identity (hp : 0 < p) (hpN : p < Fintype.card ι)
               ∑ ρ' : {j // j ∉ ({a} : Finset ι)} → S, exp (dilutedEnergy p θ
                 (fun J => (ω (restrictClause {a} J)).1)
                 (fun J => (ω (restrictClause {a} J)).2) ρ')) *
-            exp (dilutedEnergy p θ (fun I => if Disjoint I.1 {a} then 0 else (ω I).1)
+            exp (dilutedEnergy p θ (fun I => if Disjoint I.val {a} then 0 else (ω I).1)
               (fun I => (ω I).2)
               ((Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ ({a} : Finset ι))
                 (fun _ => S)).symm (ρ, ε))))

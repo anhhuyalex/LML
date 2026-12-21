@@ -126,39 +126,39 @@ theorem isCompact_poissonDirichletSimplex : IsCompact 𝕍 := by
 
 /-- Higher power sums are well-defined on the compact simplex. -/
 theorem poissonDirichletSimplex_summable_pow (x : 𝕍)
-    (s : ℕ) (hs : 1 ≤ s) : Summable (fun j => (x.1 j) ^ s) := by
-  have hbase : Summable (fun j => x.1 j) :=
-    summable_of_tsum_ofReal_lt_top x.2.1
-      (lt_of_le_of_lt x.2.2.2 ENNReal.one_lt_top)
-  apply Summable.of_nonneg_of_le (fun j => pow_nonneg (x.2.1 j) _)
+    (s : ℕ) (hs : 1 ≤ s) : Summable (fun j => (x.val j) ^ s) := by
+  have hbase : Summable (fun j => x.val j) :=
+    summable_of_tsum_ofReal_lt_top x.property.1
+      (lt_of_le_of_lt x.property.2.2 ENNReal.one_lt_top)
+  apply Summable.of_nonneg_of_le (fun j => pow_nonneg (x.property.1 j) _)
     (fun j => ?_) hbase
-  have hbound := poissonDirichletSimplex_coordinate_mem x.2 j
+  have hbound := poissonDirichletSimplex_coordinate_mem x.property j
   exact pow_le_of_le_one hbound.1 hbound.2 (by omega)
 
 /-- The real-valued total mass on the simplex is at most one. -/
 theorem poissonDirichletSimplex_tsum_le_one (x : 𝕍) :
-    (∑' j, x.1 j) ≤ 1 := by
-  have hs : Summable (fun j => x.1 j) := by
+    (∑' j, x.val j) ≤ 1 := by
+  have hs : Summable (fun j => x.val j) := by
     simpa only [pow_one] using poissonDirichletSimplex_summable_pow x 1 le_rfl
-  rw [← ENNReal.toReal_ofReal (tsum_nonneg x.2.1),
-    ENNReal.ofReal_tsum_of_nonneg x.2.1 hs]
-  exact ENNReal.toReal_mono ENNReal.one_ne_top x.2.2.2
+  rw [← ENNReal.toReal_ofReal (tsum_nonneg x.property.1),
+    ENNReal.ofReal_tsum_of_nonneg x.property.1 hs]
+  exact ENNReal.toReal_mono ENNReal.one_ne_top x.property.2.2
 
 /-- The simplex condition gives the uniform coordinate decay `x_j ≤ 1/(j+1)`.
 This is the key quantitative input for uniform convergence of power sums
 of degree at least two. -/
 theorem poissonDirichletSimplex_coordinate_le_inv (x : 𝕍)
-    (j : ℕ) : x.1 j ≤ 1 / ((j : ℝ) + 1) := by
+    (j : ℕ) : x.val j ≤ 1 / ((j : ℝ) + 1) := by
   have hsum := poissonDirichletSimplex_tsum_le_one x
-  have hprefix : ∑ k ∈ Finset.range (j + 1), x.1 k ≤ 1 :=
+  have hprefix : ∑ k ∈ Finset.range (j + 1), x.val k ≤ 1 :=
     (Summable.sum_le_tsum (Finset.range (j + 1))
-      (fun k _ => x.2.1 k)
+      (fun k _ => x.property.1 k)
       (by simpa only [pow_one] using
         poissonDirichletSimplex_summable_pow x 1 (by omega))).trans hsum
-  have hanti : ∀ k ∈ Finset.range (j + 1), x.1 j ≤ x.1 k := by
+  have hanti : ∀ k ∈ Finset.range (j + 1), x.val j ≤ x.val k := by
     intro k hk
-    exact x.2.2.1 (Nat.le_of_lt_succ (Finset.mem_range.mp hk))
-  have hle : ((j : ℝ) + 1) * x.1 j ≤ 1 := by
+    exact x.property.2.1 (Nat.le_of_lt_succ (Finset.mem_range.mp hk))
+  have hle : ((j : ℝ) + 1) * x.val j ≤ 1 := by
     have h := Finset.sum_le_sum hanti
     simpa only [Finset.sum_const, Finset.card_range, nsmul_eq_mul,
       Nat.cast_add, Nat.cast_one] using h.trans hprefix
@@ -195,60 +195,60 @@ theorem continuousOn_poissonDirichletSimplex_powerSum (s : ℕ) (hs : 2 ≤ s) :
 /-- A power sum is at least the power of the largest coordinate. -/
 theorem poissonDirichletSimplex_first_pow_le_powerSum
     (x : 𝕍) (s : ℕ) (hs : 1 ≤ s) :
-    x.1 0 ^ s ≤ ∑' j, x.1 j ^ s := by
+    x.val 0 ^ s ≤ ∑' j, x.val j ^ s := by
   simpa using (poissonDirichletSimplex_summable_pow x s hs).sum_le_tsum
-    {0} (fun j hj => pow_nonneg (x.2.1 j) _)
+    {0} (fun j hj => pow_nonneg (x.property.1 j) _)
 
 /-- The total-mass constraint controls all higher moments by the first
 coordinate: `p_(s+1)(x) ≤ x₀^s`. -/
 theorem poissonDirichletSimplex_powerSum_le_first_pow
     (x : 𝕍) (s : ℕ) :
-    (∑' j, x.1 j ^ (s + 1)) ≤ x.1 0 ^ s := by
+    (∑' j, x.val j ^ (s + 1)) ≤ x.val 0 ^ s := by
   have hs := poissonDirichletSimplex_summable_pow x (s + 1) (by omega)
   have hbase := poissonDirichletSimplex_summable_pow x 1 (by omega)
   have hmass := poissonDirichletSimplex_tsum_le_one x
   calc
-    (∑' j, x.1 j ^ (s + 1)) ≤ ∑' j, x.1 0 ^ s * x.1 j := by
+    (∑' j, x.val j ^ (s + 1)) ≤ ∑' j, x.val 0 ^ s * x.val j := by
       apply hs.tsum_le_tsum (fun j => by
         rw [pow_succ]
         exact mul_le_mul_of_nonneg_right
-          (pow_le_pow_left₀ (x.2.1 j) (x.2.2.1 (Nat.zero_le j)) s)
-          (x.2.1 j))
-      simpa only [pow_one] using hbase.mul_left (x.1 0 ^ s)
-    _ = x.1 0 ^ s * ∑' j, x.1 j := by rw [tsum_mul_left]
-    _ ≤ x.1 0 ^ s := by
+          (pow_le_pow_left₀ (x.property.1 j) (x.property.2.1 (Nat.zero_le j)) s)
+          (x.property.1 j))
+      simpa only [pow_one] using hbase.mul_left (x.val 0 ^ s)
+    _ = x.val 0 ^ s * ∑' j, x.val j := by rw [tsum_mul_left]
+    _ ≤ x.val 0 ^ s := by
       simpa only [mul_one] using
-        mul_le_mul_of_nonneg_left hmass (pow_nonneg (x.2.1 0) _)
+        mul_le_mul_of_nonneg_left hmass (pow_nonneg (x.property.1 0) _)
 
 /-- A strict inequality between the largest coordinates is incompatible
 with equality of all higher power sums. -/
 private theorem poissonDirichletSimplex_first_not_lt_of_powerSums_eq
     (x y : 𝕍)
     (h : ∀ s : ℕ, 2 ≤ s →
-      (∑' j, x.1 j ^ s) = ∑' j, y.1 j ^ s) :
-    ¬ y.1 0 < x.1 0 := by
+      (∑' j, x.val j ^ s) = ∑' j, y.val j ^ s) :
+    ¬ y.val 0 < x.val 0 := by
   intro hlt
-  have hypos : 0 < x.1 0 := lt_of_le_of_lt (y.2.1 0) hlt
-  have hr : 0 ≤ y.1 0 / x.1 0 := div_nonneg (y.2.1 0) hypos.le
-  have hrlt : y.1 0 / x.1 0 < 1 := (div_lt_one hypos).2 hlt
+  have hypos : 0 < x.val 0 := lt_of_le_of_lt (y.property.1 0) hlt
+  have hr : 0 ≤ y.val 0 / x.val 0 := div_nonneg (y.property.1 0) hypos.le
+  have hrlt : y.val 0 / x.val 0 < 1 := (div_lt_one hypos).2 hlt
   have hbound (s : ℕ) :
-      x.1 0 ^ (s + 2) ≤ y.1 0 ^ (s + 1) := by
+      x.val 0 ^ (s + 2) ≤ y.val 0 ^ (s + 1) := by
     calc
-      x.1 0 ^ (s + 2) ≤ ∑' j, x.1 j ^ (s + 2) :=
+      x.val 0 ^ (s + 2) ≤ ∑' j, x.val j ^ (s + 2) :=
         poissonDirichletSimplex_first_pow_le_powerSum x _ (by omega)
-      _ = ∑' j, y.1 j ^ (s + 2) := h _ (by omega)
-      _ ≤ y.1 0 ^ (s + 1) :=
+      _ = ∑' j, y.val j ^ (s + 2) := h _ (by omega)
+      _ ≤ y.val 0 ^ (s + 1) :=
         poissonDirichletSimplex_powerSum_le_first_pow y _
-  have hratio (s : ℕ) : x.1 0 ≤ (y.1 0 / x.1 0) ^ s := by
+  have hratio (s : ℕ) : x.val 0 ≤ (y.val 0 / x.val 0) ^ s := by
     have hb := hbound s
-    have hs : 0 < x.1 0 ^ (s + 1) := pow_pos hypos _
-    have hd : x.1 0 ≤ (y.1 0 ^ (s + 1)) / (x.1 0 ^ (s + 1)) := by
+    have hs : 0 < x.val 0 ^ (s + 1) := pow_pos hypos _
+    have hd : x.val 0 ≤ (y.val 0 ^ (s + 1)) / (x.val 0 ^ (s + 1)) := by
       apply (le_div_iff₀ hs).2
-      nlinarith [pow_succ (x.1 0) (s + 1)]
+      nlinarith [pow_succ (x.val 0) (s + 1)]
     calc
-      x.1 0 ≤ (y.1 0 / x.1 0) ^ (s + 1) := by
+      x.val 0 ≤ (y.val 0 / x.val 0) ^ (s + 1) := by
         simpa only [div_pow] using hd
-      _ ≤ (y.1 0 / x.1 0) ^ s := by
+      _ ≤ (y.val 0 / x.val 0) ^ s := by
         rw [pow_succ]
         exact mul_le_of_le_one_right (pow_nonneg hr _) hrlt.le
   have hz := ge_of_tendsto (tendsto_pow_atTop_nhds_zero_of_lt_one hr hrlt)
@@ -261,8 +261,8 @@ moment argument for separating points of the simplex. -/
 theorem poissonDirichletSimplex_first_eq_of_powerSums_eq
     (x y : 𝕍)
     (h : ∀ s : ℕ, 2 ≤ s →
-      (∑' j, x.1 j ^ s) = ∑' j, y.1 j ^ s) :
-    x.1 0 = y.1 0 := by
+      (∑' j, x.val j ^ s) = ∑' j, y.val j ^ s) :
+    x.val 0 = y.val 0 := by
   apply le_antisymm
   · exact le_of_not_gt (poissonDirichletSimplex_first_not_lt_of_powerSums_eq x y h)
   · exact le_of_not_gt (poissonDirichletSimplex_first_not_lt_of_powerSums_eq
@@ -270,25 +270,25 @@ theorem poissonDirichletSimplex_first_eq_of_powerSums_eq
 
 /-- Removing the first coordinate preserves the decreasing subprobability simplex. -/
 theorem poissonDirichletSimplex_tail (x : 𝕍) :
-    (fun j => x.1 (j + 1)) ∈ 𝕍 := by
-  refine ⟨(fun j => x.2.1 (j + 1)), ?_, ?_⟩
+    (fun j => x.val (j + 1)) ∈ 𝕍 := by
+  refine ⟨(fun j => x.property.1 (j + 1)), ?_, ?_⟩
   · intro i j hij
-    exact x.2.2.1 (Nat.add_le_add_right hij 1)
-  · have hsum : (∑' j, ENNReal.ofReal (x.1 (j + 1))) ≤
-        ∑' j, ENNReal.ofReal (x.1 j) :=
+    exact x.property.2.1 (Nat.add_le_add_right hij 1)
+  · have hsum : (∑' j, ENNReal.ofReal (x.val (j + 1))) ≤
+        ∑' j, ENNReal.ofReal (x.val j) :=
       (CompleteLattice.summable
-        (f := fun j : ℕ => ENNReal.ofReal (x.1 (j + 1)))).tsum_le_tsum_of_inj
+        (f := fun j : ℕ => ENNReal.ofReal (x.val (j + 1)))).tsum_le_tsum_of_inj
         (fun j : ℕ => j + 1) (fun i j hij => Nat.add_right_cancel hij)
         (fun _ _ => zero_le) (fun _ => le_rfl) CompleteLattice.summable
-    exact hsum.trans x.2.2.2
+    exact hsum.trans x.property.2.2
 
 /-- Equal higher power sums and equal first coordinates pass to the tails. -/
 theorem poissonDirichletSimplex_tail_powerSums_eq
-    (x y : 𝕍) (hfirst : x.1 0 = y.1 0)
+    (x y : 𝕍) (hfirst : x.val 0 = y.val 0)
     (h : ∀ s : ℕ, 2 ≤ s →
-      (∑' j, x.1 j ^ s) = ∑' j, y.1 j ^ s) :
+      (∑' j, x.val j ^ s) = ∑' j, y.val j ^ s) :
     ∀ s : ℕ, 2 ≤ s →
-      (∑' j, x.1 (j + 1) ^ s) = ∑' j, y.1 (j + 1) ^ s := by
+      (∑' j, x.val (j + 1) ^ s) = ∑' j, y.val (j + 1) ^ s := by
   intro s hs
   have hx := (poissonDirichletSimplex_summable_pow x s (by omega)).tsum_eq_zero_add
   have hy := (poissonDirichletSimplex_summable_pow y s (by omega)).tsum_eq_zero_add
@@ -302,8 +302,8 @@ any moment-determinacy theorem for an auxiliary atomic measure. -/
 theorem poissonDirichletSimplex_eq_of_powerSums_eq
     (x y : 𝕍)
     (h : ∀ s : ℕ, 2 ≤ s →
-      (∑' j, x.1 j ^ s) = ∑' j, y.1 j ^ s) : x = y := by
-  have hcoord (k : ℕ) : x.1 k = y.1 k := by
+      (∑' j, x.val j ^ s) = ∑' j, y.val j ^ s) : x = y := by
+  have hcoord (k : ℕ) : x.val k = y.val k := by
     induction k generalizing x y with
     | zero => exact poissonDirichletSimplex_first_eq_of_powerSums_eq x y h
     | succ k ih =>
@@ -316,7 +316,7 @@ theorem poissonDirichletSimplex_eq_of_powerSums_eq
 /-- The continuous higher power-sum observable on the compact simplex. -/
 noncomputable def poissonDirichletPowerSum (s : ℕ) (hs : 2 ≤ s) :
     C(𝕍, ℝ) :=
-  ⟨fun x => ∑' j, x.1 j ^ s,
+  ⟨fun x => ∑' j, x.val j ^ s,
     continuousOn_iff_continuous_domRestrict.mp
       (continuousOn_poissonDirichletSimplex_powerSum s hs)⟩
 
@@ -334,22 +334,22 @@ theorem poissonDirichletSimplex_measure_ext_of_powerSum_products
       ∫ x, ∏ i, (poissonDirichletPowerSum (s i) (hs i)) x ∂ν) : μ = ν := by
   let _ : MetricSpace 𝕍 := TopologicalSpace.metrizableSpaceMetric 𝕍
   refine ext_of_integral_prod_eq_of_isTight
-    (fun s : {s : ℕ // 2 ≤ s} => poissonDirichletPowerSum s.1 s.2) (fun s x => ?_)
+    (fun s : {s : ℕ // 2 ≤ s} => poissonDirichletPowerSum s.val s.property) (fun s x => ?_)
     (fun x y hxy => ?_) μ ν (fun ε hε => ⟨Set.univ, isCompact_univ, by simpa using hε.le⟩)
     (fun ε hε => ⟨Set.univ, isCompact_univ, by simpa using hε.le⟩) fun l => ?_
-  · obtain ⟨k, hk⟩ : ∃ k, s.1 = k + 1 := ⟨s.1 - 1, by have := s.2; omega⟩
-    change |∑' j, x.1 j ^ s.1| ≤ 1
-    rw [abs_of_nonneg (tsum_nonneg fun j => pow_nonneg (x.2.1 j) _), hk]
+  · obtain ⟨k, hk⟩ : ∃ k, s.val = k + 1 := ⟨s.val - 1, by have := s.property; omega⟩
+    change |∑' j, x.val j ^ s.val| ≤ 1
+    rw [abs_of_nonneg (tsum_nonneg fun j => pow_nonneg (x.property.1 j) _), hk]
     exact (poissonDirichletSimplex_powerSum_le_first_pow x k).trans
-      (pow_le_one₀ (x.2.1 0) (poissonDirichletSimplex_coordinate_mem x.2 0).2)
+      (pow_le_one₀ (x.property.1 0) (poissonDirichletSimplex_coordinate_mem x.property 0).2)
   · by_contra hc
     push Not at hc
     exact hxy (poissonDirichletSimplex_eq_of_powerSums_eq x y fun s hs => hc ⟨s, hs⟩)
-  · have e : ∀ x : 𝕍, (l.map fun f => poissonDirichletPowerSum f.1 f.2 x).prod =
-        ∏ i : Fin l.length, poissonDirichletPowerSum (l.get i).1 (l.get i).2 x := fun x =>
-      (Fin.prod_univ_fun_getElem l fun f => poissonDirichletPowerSum f.1 f.2 x).symm
+  · have e : ∀ x : 𝕍, (l.map fun f => poissonDirichletPowerSum f.val f.property x).prod =
+        ∏ i : Fin l.length, poissonDirichletPowerSum (l.get i).val (l.get i).property x := fun x =>
+      (Fin.prod_univ_fun_getElem l fun f => poissonDirichletPowerSum f.val f.property x).symm
     simp only [e]
-    exact h l.length (fun i => (l.get i).1) fun i => (l.get i).2
+    exact h l.length (fun i => (l.get i).val) fun i => (l.get i).property
 
 /-- Pass a random sequence supported almost surely on the compact simplex to a
 measurable simplex-valued version, preserving its law and integrals of observables. -/

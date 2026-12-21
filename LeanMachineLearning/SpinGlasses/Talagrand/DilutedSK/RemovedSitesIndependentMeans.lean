@@ -68,38 +68,41 @@ of `ℓ`. The blocks `I_j ∖ A` of terms with different labels are assumed pair
 theorem cavityRatio_pi_eq_one_site (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
-    (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)))
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
+    (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.val.val.subtype (· ∉ A))
+        (j'.1.val.val.subtype (· ∉ A)))
     (m : {j // j ∉ A} → Measure ℤˣ) [∀ i, IsProbabilityMeasure (m i)] :
     cavityRatio p θ A hℓ r t (Measure.pi m) =
       (∫ ρ, ∫ y, ((y : ℤ) : ℝ) * exp (∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
-          θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
-            (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+          θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
+            (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
         ∂(uniformOn (Set.univ : Set ℤˣ)) ∂Measure.pi m) /
       (∫ ρ, ∫ y, exp (∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
-          θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
-            (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+          θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
+            (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
         ∂(uniformOn (Set.univ : Set ℤˣ)) ∂Measure.pi m) := by
   set η : Measure ℤˣ := uniformOn (Set.univ : Set ℤˣ) with hη
-  set W : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
-      ({j // j ∉ A} → ℤˣ) → ℤˣ → ℝ := fun j ρ y => θ (t j.1.1 j.2)
+  set W : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
+      ({j // j ∉ A} → ℤˣ) → ℤˣ → ℝ := fun j ρ y => θ (t j.1.val j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, fun _ => y) ∘
-          j.1.1.1.orderEmbOfFin j.1.1.2) with hW
+          j.1.val.val.orderEmbOfFin j.1.val.property) with hW
   have hterm : ∀ (ρ : {j // j ∉ A} → ℤˣ) (ε : {j // ¬ j ∉ A} → ℤˣ)
-      (j : Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-      θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
-        (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) = W j ρ (ε (lab j)) := by
+      (j : Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+      θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
+        (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property) = W j ρ (ε (lab j)) := by
     intro ρ ε j
     simp only [hW]
     congr 1
     funext a
     simp only [Function.comp_apply]
-    by_cases ha : j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A
+    by_cases ha : j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A
     · rw [piEquivPiSubtypeProd_symm_apply_of_mem A ρ ε ha,
         piEquivPiSubtypeProd_symm_apply_of_mem A ρ (fun _ => ε (lab j)) ha]
-      have hl : (⟨j.1.1.1.orderEmbOfFin j.1.1.2 a, not_not.2 ha⟩ : {j // ¬ j ∉ A}) = lab j :=
+      have hl : (⟨j.1.val.val.orderEmbOfFin j.1.val.property a, not_not.2 ha⟩ : {j // ¬ j ∉ A}) =
+          lab j :=
         Subtype.ext (hlab j a ha)
       rw [hl]
     · have h1 := piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => ℤˣ) (· ∉ A) ρ ε ⟨_, ha⟩
@@ -107,13 +110,13 @@ theorem cavityRatio_pi_eq_one_site (p : ℕ) (θ : T → (Fin p → ℤˣ) → �
         (fun _ => ε (lab j)) ⟨_, ha⟩
       simp only at h1 h2
       rw [h1, h2]
-  have hWB : ∀ j ρ ρ' y, (∀ i ∈ j.1.1.1.subtype (· ∉ A), ρ i = ρ' i) → W j ρ y = W j ρ' y := by
+  have hWB : ∀ j ρ ρ' y, (∀ i ∈ j.1.val.val.subtype (· ∉ A), ρ i = ρ' i) → W j ρ y = W j ρ' y := by
     intro j ρ ρ' y hρ
     simp only [hW]
-    rw [glue_comp_orderEmbOfFin_congr A _ j.1.1.2 _ hρ]
+    rw [glue_comp_orderEmbOfFin_congr A _ j.1.val.property _ hρ]
   have key := integral_integral_mul_exp_sum_div_eq (μ := m) η lab
-    (fun j => j.1.1.1.subtype (· ∉ A)) hdisj W (fun j => measurable_of_finite _)
-    (S := fun j => Sθ (t j.1.1 j.2)) (fun j ρ y => hθ _ _) hWB
+    (fun j => j.1.val.val.subtype (· ∉ A)) hdisj W (fun j => measurable_of_finite _)
+    (S := fun j => Sθ (t j.1.val j.2)) (fun j ρ y => hθ _ _) hWB
     (s := fun y : ℤˣ => ((y : ℤ) : ℝ)) (measurable_of_finite _) ⟨ℓ, not_not.2 hℓ⟩
   simp only [cavityRatio, dilutedEnergy_cavity_eq_sum_terms, hterm]
   exact key
@@ -125,20 +128,22 @@ spin laws with means `x` is the ratio of the exponential averages
 theorem cavityRatio_pi_spinLaw_eq (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
-    (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)))
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
+    (hdisj : ∀ j j', lab j ≠ lab j' → Disjoint (j.1.val.val.subtype (· ∉ A))
+        (j'.1.val.val.subtype (· ∉ A)))
     {x : {j // j ∉ A} → ℝ} (hx : ∀ i, |x i| ≤ 1) :
     cavityRatio p θ A hℓ r t (Measure.pi fun i => spinLaw[x i]) =
       (∑ ρ : {j // j ∉ A} → ℤˣ, (∏ i, (1 + x i * ((ρ i : ℤ) : ℝ)) / 2) *
           ∑ y : ℤˣ, ((y : ℤ) : ℝ) * exp (∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
-            θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-              (· ∉ A)).symm (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))) /
+            θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+              (· ∉ A)).symm (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))) /
         (∑ ρ : {j // j ∉ A} → ℤˣ, (∏ i, (1 + x i * ((ρ i : ℤ) : ℝ)) / 2) *
           ∑ y : ℤˣ, exp (∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
-            θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-              (· ∉ A)).symm (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))) := by
+            θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+              (· ∉ A)).symm (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))) := by
   have := fun i => isProbabilityMeasure_spinLaw (hx i)
   rw [cavityRatio_pi_eq_one_site p θ hθ A hℓ r t lab hlab hdisj]
   simp only [integral_pi_spinLaw hx, integral_units_uniformOn_eq, smul_eq_mul,
@@ -153,30 +158,31 @@ the product of the spin laws with means `x` and with means `y` differ by at most
 theorem abs_cavityRatio_pi_spinLaw_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
     (hdisj : Pairwise (Function.onFun Disjoint fun j : (Σ I :
-      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
-        j.1.1.1.subtype (· ∉ A)))
+      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) =>
+        j.1.val.val.subtype (· ∉ A)))
     {x y : {j // j ∉ A} → ℝ} (hx : ∀ i, |x i| ≤ 1) (hy : ∀ i, |y i| ≤ 1) :
     |cavityRatio p θ A hℓ r t (Measure.pi fun i => spinLaw[x i]) -
         cavityRatio p θ A hℓ r t (Measure.pi fun i => spinLaw[y i])| ≤
       ∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
-        2 * Sθ (t j.1.1 j.2) * exp (2 * Sθ (t j.1.1 j.2)) *
-          ∑ i ∈ j.1.1.1.subtype (· ∉ A), |x i - y i| := by
+        2 * Sθ (t j.1.val j.2) * exp (2 * Sθ (t j.1.val j.2)) *
+          ∑ i ∈ j.1.val.val.subtype (· ∉ A), |x i - y i| := by
   have hdisj' : ∀ j j', lab j ≠ lab j' →
-      Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)) := fun j j' h =>
+      Disjoint (j.1.val.val.subtype (· ∉ A)) (j'.1.val.val.subtype (· ∉ A)) := fun j j' h =>
     hdisj fun hjj' => h (by rw [hjj'])
   rw [cavityRatio_pi_spinLaw_eq p θ hθ A hℓ r t lab hlab hdisj' hx,
     cavityRatio_pi_spinLaw_eq p θ hθ A hℓ r t lab hlab hdisj' hy]
   set F := univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩) with hF
-  set B : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
-      Finset {j // j ∉ A} := fun j => j.1.1.1.subtype (· ∉ A) with hB
+  set B : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
+      Finset {j // j ∉ A} := fun j => j.1.val.val.subtype (· ∉ A) with hB
   set E : ({j // j ∉ A} → ℤˣ) → ℤˣ → ℝ := fun ρ y => ∑ j ∈ F,
-    θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
-      (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) with hE
-  set o : {j // j ∉ A} → ℝ := fun i => ∑ j ∈ F, if i ∈ B j then 2 * Sθ (t j.1.1 j.2) else 0
+    θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
+      (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property) with hE
+  set o : {j // j ∉ A} → ℝ := fun i => ∑ j ∈ F, if i ∈ B j then 2 * Sθ (t j.1.val j.2) else 0
     with ho
   have hosc : ∀ i η a b ε, |E (Function.update η i a) ε - E (Function.update η i b) ε| ≤ o i := by
     intro i η a b ε
@@ -185,12 +191,14 @@ theorem abs_cavityRatio_pi_spinLaw_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ
     by_cases hi : i ∈ B j
     · simp only [hi, ↓reduceIte]
       refine (abs_sub _ _).trans ?_
-      linarith [hθ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-        (· ∉ A)).symm (Function.update η i a, fun _ => ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2),
-        hθ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-        (· ∉ A)).symm (Function.update η i b, fun _ => ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)]
+      linarith [hθ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+        (· ∉ A)).symm (Function.update η i a, fun _ => ε) ∘ j.1.val.val.orderEmbOfFin
+            j.1.val.property),
+        hθ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+        (· ∉ A)).symm (Function.update η i b, fun _ => ε) ∘ j.1.val.val.orderEmbOfFin
+            j.1.val.property)]
     · simp only [hi, ↓reduceIte]
-      rw [glue_comp_orderEmbOfFin_congr A _ j.1.1.2 (ρ' := Function.update η i b) _
+      rw [glue_comp_orderEmbOfFin_congr A _ j.1.val.property (ρ' := Function.update η i b) _
         (fun i' hi' => by
           have : i' ≠ i := fun h => hi (h ▸ hi')
           rw [Function.update_of_ne this, Function.update_of_ne this]), sub_self, abs_zero]
@@ -199,7 +207,7 @@ theorem abs_cavityRatio_pi_spinLaw_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ
     hosc hx hy
   refine key.trans ?_
   have hoi : ∀ i, o i * exp (o i) = ∑ j ∈ F, if i ∈ B j then
-      2 * Sθ (t j.1.1 j.2) * exp (2 * Sθ (t j.1.1 j.2)) else 0 := by
+      2 * Sθ (t j.1.val j.2) * exp (2 * Sθ (t j.1.val j.2)) else 0 := by
     intro i
     by_cases h : ∃ j ∈ F, i ∈ B j
     · obtain ⟨j₀, hj₀, hij₀⟩ := h
@@ -226,24 +234,25 @@ each term `j` is at exactly one removed site, so the total is
 theorem sum_abs_cavityRatio_pi_spinLaw_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ)
     {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
     (hdisj : Pairwise (Function.onFun Disjoint fun j : (Σ I :
-      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
-        j.1.1.1.subtype (· ∉ A)))
+      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) =>
+        j.1.val.val.subtype (· ∉ A)))
     {x y : {j // j ∉ A} → ℝ} (hx : ∀ i, |x i| ≤ 1) (hy : ∀ i, |y i| ≤ 1) :
     ∑ ℓ : {j // ¬ j ∉ A},
-        |cavityRatio p θ A (not_not.1 ℓ.2) r t (Measure.pi fun i => spinLaw[x i]) -
-          cavityRatio p θ A (not_not.1 ℓ.2) r t (Measure.pi fun i => spinLaw[y i])| ≤
-      ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-        2 * Sθ (t j.1.1 j.2) * exp (2 * Sθ (t j.1.1 j.2)) *
-          ∑ i ∈ j.1.1.1.subtype (· ∉ A), |x i - y i| := by
+        |cavityRatio p θ A (not_not.1 ℓ.property) r t (Measure.pi fun i => spinLaw[x i]) -
+          cavityRatio p θ A (not_not.1 ℓ.property) r t (Measure.pi fun i => spinLaw[y i])| ≤
+      ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+        2 * Sθ (t j.1.val j.2) * exp (2 * Sθ (t j.1.val j.2)) *
+          ∑ i ∈ j.1.val.val.subtype (· ∉ A), |x i - y i| := by
   calc _ ≤ ∑ ℓ : {j // ¬ j ∉ A}, ∑ j ∈ univ.filter (lab · = ℓ),
-        2 * Sθ (t j.1.1 j.2) * exp (2 * Sθ (t j.1.1 j.2)) *
-          ∑ i ∈ j.1.1.1.subtype (· ∉ A), |x i - y i| :=
+        2 * Sθ (t j.1.val j.2) * exp (2 * Sθ (t j.1.val j.2)) *
+          ∑ i ∈ j.1.val.val.subtype (· ∉ A), |x i - y i| :=
         Finset.sum_le_sum fun ℓ _ => abs_cavityRatio_pi_spinLaw_sub_le p θ hθ A
-          (not_not.1 ℓ.2) r t lab hlab hdisj hx hy
+          (not_not.1 ℓ.property) r t lab hlab hdisj hx hy
     _ = _ := Finset.sum_fiberwise univ lab _
 
 end SpinGlasses

@@ -78,7 +78,7 @@ theorem integral_log_sum_exp_fiber_add_le [DecidableEq G] (he : ∀ N M, Functio
   have : Nonempty {a // c M a = l} := ⟨⟨a₂, ha₂⟩⟩
   have := (hG _ hNM).isProbabilityMeasure
   let ι : {a // c N a = k} × {a // c M a = l} → {a // c (N + M) a = k + l} := fun p =>
-    ⟨e N M (p.1, p.2), by rw [hc, p.1.2, p.2.2]⟩
+    ⟨e N M (p.1, p.2), by rw [hc, p.1.property, p.2.property]⟩
   have hι : Function.Injective ι := fun p q hpq => by
     have := he N M (congrArg Subtype.val hpq)
     exact Prod.ext (Subtype.ext (congrArg Prod.fst this)) (Subtype.ext (congrArg Prod.snd this))
@@ -87,12 +87,12 @@ theorem integral_log_sum_exp_fiber_add_le [DecidableEq G] (he : ∀ N M, Functio
     (Y₁ := fun a : {a // c N a = k} => H N a) (Y₂ := fun a : {a // c M a = l} => H M a)
     ((hG _ hNM).reindex _) ((hG N hN).reindex _) ((hG M hM).reindex _) (fun _ => h0 _ hNM _)
     (fun _ => h0 N hN _) (fun _ => h0 M hM _)
-    (fun p q => hle N M hN hM (p.1, p.2) (q.1, q.2) (by rw [p.1.2, p.2.2, hkl])
-      (by rw [q.1.2, q.2.2, hkl])) (fun a => b N a) fun a => b M a
+    (fun p q => hle N M hN hM (p.1, p.2) (q.1, q.2) (by rw [p.1.property, p.2.property, hkl])
+      (by rw [q.1.property, q.2.property, hkl])) (fun a => b N a) fun a => b M a
   refine hsplit.trans ?_
   simpa only [← hb N M (_, _)] using integral_log_sum_exp_comp_le_of_injective (μ := μ (N + M))
     (H := fun ω (a : {a // c (N + M) a = k + l}) => H (N + M) a ω + b (N + M) a)
-    (fun a => ((hG _ hNM).eval a.1).integrable.add (integrable_const _)) hι
+    (fun a => ((hG _ hNM).eval a.val).integrable.add (integrable_const _)) hι
 
 /-- **The Guerra–Toninelli limit by restriction to types.**  Let `H N` be centered Gaussian fields
 on finite sets `A N`, with variances at most `N V` and with embeddings `e : A N × A M → A (N + M)`

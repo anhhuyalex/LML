@@ -90,7 +90,7 @@ theorem exists_coupling_siteDensities_le_div_of_slot_invariant (q : ℕ) (γ₀ 
   have hE₂ : 1 ≤ E₂ := one_le_integral_exp_mul (by norm_num) hS0
     (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable hS0 2 hU2)
   have hp : 1 ≤ p := by dsimp [p]; exact_mod_cast (Nat.succ_pos q)
-  have hg : 0 ≤ g := γ₀.2
+  have hg : 0 ≤ g := γ₀.val_nonneg
   have hγr : (γ : ℝ) ≤ g := by exact_mod_cast hγ
   have h610 : 16 * g * p * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1 :=
     mul_integral_mul_exp_mul_le_of_le hS0 le_rfl hU (by positivity)
@@ -217,9 +217,9 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
   have hjoint := measurable_uncurry_val_continuousBoundedMarks (X := Fin (q + 1) → α)
   have hS'm := measurable_iSup_abs_continuousBoundedMarks (X := Fin (q + 1) → α)
-  have hS' : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, |g.1 x| ≤ ⨆ y, |g.1 y| :=
+  have hS' : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, |g.val x| ≤ ⨆ y, |g.val y| :=
     fun g x => le_iSup_abs_continuousBoundedMarks g x
-  have hS'0 : ∀ g : ContinuousBoundedMarks (Fin (q + 1) → α), 0 ≤ ⨆ y, |g.1 y| := fun g =>
+  have hS'0 : ∀ g : ContinuousBoundedMarks (Fin (q + 1) → α), 0 ≤ ⨆ y, |g.val y| := fun g =>
     (abs_nonneg _).trans (hS' g fun _ => Classical.arbitrary α)
   have h4 := integrable_and_integral_map_comp_le (G := fun s => s * exp (4 * s)) hf hS'm
     (fun t => ciSup_le (hθ t)) hS'0 (by fun_prop) (fun s hs => by positivity)
@@ -232,7 +232,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     (fun t => ciSup_le (hθ t)) hS'0 (by fun_prop) (fun s _ => (exp_pos _).le)
     (fun a b _ hab => exp_le_exp.2 (by linarith)) hE2
   have h151' : 320 * (q + 1 : ℕ) ^ 3 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 3) *
-      ∫ g, (⨆ y, |g.1 y|) * exp (4 * ⨆ y, |g.1 y|) ∂ν.map f ≤ 1 :=
+      ∫ g, (⨆ y, |g.val y|) * exp (4 * ⨆ y, |g.val y|) ∂ν.map f ≤ 1 :=
     (mul_le_mul_of_nonneg_left h4.2 (by positivity)).trans h151
   obtain ⟨μ, hμ, hfix, coupling, hc1, hc2, hcb⟩ :=
     hK hjoint hS'm hS' (ν.map f) (exists_measurable_map_eq_continuousBoundedMarks hθ0 hθK ν hsym)
@@ -275,11 +275,11 @@ omit [MeasurableSpace T] in
 theorem map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity
     (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ω : Ω) :
     ((Measure.pi fun _ : ι => η).tilted (dilutedEnergy (q + 1) θ (fun I => (ω I).1)
-        (fun I => (ω I).2))).map (fun σ (i : {i : ι // ¬ i ∉ s}) => σ i.1) =
+        (fun I => (ω I).2))).map (fun σ (i : {i : ι // ¬ i ∉ s}) => σ i.val) =
       (Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η).withDensity
         fun ε => ENNReal.ofReal (dilutedJointDensity η s θ ω ε) := by
-  have hr : Measurable fun (σ : ι → α) (i : {i : ι // ¬ i ∉ s}) => σ i.1 :=
-    measurable_pi_iff.2 fun i => measurable_pi_apply i.1
+  have hr : Measurable fun (σ : ι → α) (i : {i : ι // ¬ i ∉ s}) => σ i.val :=
+    measurable_pi_iff.2 fun i => measurable_pi_apply i.val
   have hF := integrable_dilutedJointDensity η s hθm hθ ω
   refine Measure.ext fun S hS => ?_
   have h := integral_tilted_dilutedEnergy_comp_eq_integral_mul_cavityDensity (q + 1) hθm hθ η
@@ -295,7 +295,7 @@ theorem map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity
   congr 1
   convert h using 1
   · exact integral_congr_ae (ae_of_all _ fun σ => by
-      by_cases hσ : (fun i : {i : ι // ¬ i ∉ s} => σ i.1) ∈ S <;> simp [hσ])
+      by_cases hσ : (fun i : {i : ι // ¬ i ∉ s} => σ i.val) ∈ S <;> simp [hσ])
   · refine integral_congr_ae (ae_of_all _ fun ε => ?_)
     by_cases hε : ε ∈ S
     · simp only [hε, Set.indicator_of_mem, one_mul, dilutedJointDensity]
@@ -335,8 +335,8 @@ theorem exists_coupling_dilutedJointDensity_le_add
       (fun ω => memLp_one_iff_integrable.2 (hi ω))
   let M₀ (ω : Ω) (i : ι) := gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1)
     (fun I => (ω I).2) i
-  let R (x : ι → Lp ℝ 1 η) (i : {i : ι // ¬ i ∉ s}) := x i.1
-  have hR : Measurable R := measurable_pi_iff.2 fun i => measurable_pi_apply i.1
+  let R (x : ι → Lp ℝ 1 η) (i : {i : ι // ¬ i ∉ s}) := x i.val
+  have hR : Measurable R := measurable_pi_iff.2 fun i => measurable_pi_apply i.val
   have hM₀ : Measurable M₀ :=
     measurable_gibbsSiteDensity η hθm (fun t x => le_of_abs_le (hθ t x))
   let M := R ∘ M₀
@@ -344,7 +344,7 @@ theorem exists_coupling_dilutedJointDensity_le_add
   have hMmem (ω : Ω) (i : {i : ι // ¬ i ∉ s}) :
       (0 ≤ᵐ[η] M ω i) ∧ ∫ x, M ω i x ∂η = 1 :=
     gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2) hθm'
-      (fun t x => le_of_abs_le (hθ t x)) i.1
+      (fun t x => le_of_abs_le (hθ t x)) i.val
   let κs := κ.map (Prod.map R R)
   have hmπ : Measurable (Prod.map R R) := (hR.comp measurable_fst).prodMk (hR.comp measurable_snd)
   have hπ1 : κs.fst = P.map M := by
@@ -399,8 +399,8 @@ theorem exists_coupling_dilutedJointDensity_le_add
       ‖D ω - G ω‖ = ∫ ε, |F ω ε - ∏ i, ∫ x, F ω (Function.update x i (ε i)) ∂ηs| ∂ηs := by
     have hm (i : {i : ι // ¬ i ∉ s}) :
         ∀ᵐ a ∂η, M ω i a = ∫ x, F ω (Function.update x i a) ∂ηs := by
-      change (M₀ ω i.1 : α → ℝ) =ᵐ[η] _
-      rw [show M₀ ω i.1 = marginalDensity η (F ω) i from
+      change (M₀ ω i.val : α → ℝ) =ᵐ[η] _
+      rw [show M₀ ω i.val = marginalDensity η (F ω) i from
         gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm' hθ _ _ s i]
       exact coeFn_marginalDensity (hi ω) i
     have hp : ∀ᵐ x ∂ηs, ∀ i, M ω i (x i) = ∫ y, F ω (Function.update y i (x i)) ∂ηs :=
@@ -540,7 +540,7 @@ private theorem exists_coupling_dilutedJointDensity_of_siteDensities
           ∂Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η) ∂ρ ≤
         ENNReal.ofReal ((Kc + Kb) * s.card ^ 3 / Fintype.card ι * ∫ t, exp (2 * Sθ t) ∂ν) := by
   intro p g Q Kb
-  have hg : 0 ≤ g := γ₀.2
+  have hg : 0 ≤ g := γ₀.val_nonneg
   have hQ : 0 ≤ Q := by dsimp [Q]; positivity
   obtain ⟨ρ, hρ1, hρ2, hρ⟩ :=
     exists_coupling_dilutedJointDensity_le_add η s hθm hθ ν lam hμ hκ1 hκ2
@@ -570,7 +570,7 @@ private theorem exists_coupling_dilutedJointDensity_of_siteDensities
     rcases Nat.eq_zero_or_pos k with hk | hk
     · have : IsEmpty {i : ι // ¬ i ∉ s} := by
         rw [Finset.card_eq_zero.1 hk]
-        exact ⟨fun i => i.2 (Finset.notMem_empty _)⟩
+        exact ⟨fun i => i.property (Finset.notMem_empty _)⟩
       have hH (ω) : H ω = 0 := by
         have := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ s η ω
         exact integral_abs_sub_prod_integral_update_of_isEmpty η
@@ -591,7 +591,8 @@ private theorem exists_coupling_dilutedJointDensity_of_siteDensities
       have hq1 : ((q + 1 : ℕ) : ℝ) - 1 = q := by push_cast; ring
       refine hb.trans ?_
       rw [hq1]
-      refine (marginalProductBound_le_cube_div hKm0 γ.2 (by exact_mod_cast hγ) q.cast_nonneg hk1
+      refine (marginalProductBound_le_cube_div hKm0 γ.val_nonneg (by exact_mod_cast hγ)
+          q.cast_nonneg hk1
         (by exact_mod_cast h2k) hE₂).trans ?_
       gcongr
       dsimp [Kb, Q]
@@ -649,62 +650,62 @@ private theorem integral_abs_dilutedJointDensity_sub_prod_marginals_unary
   have hDm : ∀ j, Measurable (D j) := fun j => (measurable_exp.comp (hgm j)).div_const _
   have htilted_eq : ((Measure.pi fun _ : ι => η).tilted
       (dilutedEnergy 1 θ (fun I => (ω I).1) (fun I => (ω I).2))).map
-      (fun σ (i : {i : ι // ¬ i ∉ s}) => σ i.1) =
-      ηs.withDensity (fun ε => ENNReal.ofReal (∏ i : {i : ι // ¬ i ∉ s}, D i.1 (ε i))) := by
+      (fun σ (i : {i : ι // ¬ i ∉ s}) => σ i.val) =
+      ηs.withDensity (fun ε => ENNReal.ofReal (∏ i : {i : ι // ¬ i ∉ s}, D i.val (ε i))) := by
     rw [tilted_pi_dilutedEnergy_unary]
     have hrestrict : (Measure.pi fun i : ι => η.tilted (g i)).map
-        (fun σ (i : {i : ι // ¬ i ∉ s}) => σ i.1) =
-        Measure.pi fun i : {i : ι // ¬ i ∉ s} => η.tilted (g i.1) := by
+        (fun σ (i : {i : ι // ¬ i ∉ s}) => σ i.val) =
+        Measure.pi fun i : {i : ι // ¬ i ∉ s} => η.tilted (g i.val) := by
       have hmp := measurePreserving_piEquivPiSubtypeProd (fun i : ι => η.tilted (g i)) (· ∉ s)
-      have hsnd : Measure.map Prod.snd ((Measure.pi fun i : {i // i ∉ s} => η.tilted (g i.1)).prod
-          (Measure.pi fun i : {i // ¬ i ∉ s} => η.tilted (g i.1))) =
-          Measure.pi fun i : {i // ¬ i ∉ s} => η.tilted (g i.1) :=
+      have hsnd : Measure.map Prod.snd ((Measure.pi fun i : {i // i ∉ s} => η.tilted (g i.val)).prod
+          (Measure.pi fun i : {i // ¬ i ∉ s} => η.tilted (g i.val))) =
+          Measure.pi fun i : {i // ¬ i ∉ s} => η.tilted (g i.val) :=
         Measure.map_snd_prod.trans (by simp)
       rw [← hsnd, ← hmp.map_eq, Measure.map_map measurable_snd hmp.measurable]
       rfl
     rw [hrestrict]
-    have hprod : (Measure.pi fun i : {i : ι // ¬ i ∉ s} => η.tilted (g i.1)) =
-        ηs.withDensity (fun ε => ∏ i : {i : ι // ¬ i ∉ s}, ENNReal.ofReal (D i.1 (ε i))) := by
+    have hprod : (Measure.pi fun i : {i : ι // ¬ i ∉ s} => η.tilted (g i.val)) =
+        ηs.withDensity (fun ε => ∏ i : {i : ι // ¬ i ∉ s}, ENNReal.ofReal (D i.val (ε i))) := by
       have hT : ∀ i : {i : ι // ¬ i ∉ s},
-          η.tilted (g i.1) = η.withDensity (fun x => ENNReal.ofReal (D i.1 x)) := fun _ => rfl
+          η.tilted (g i.val) = η.withDensity (fun x => ENNReal.ofReal (D i.val x)) := fun _ => rfl
       have hsf : ∀ i : {i : ι // ¬ i ∉ s},
-          SigmaFinite (η.withDensity fun x => ENNReal.ofReal (D i.1 x)) := fun i =>
+          SigmaFinite (η.withDensity fun x => ENNReal.ofReal (D i.val x)) := fun i =>
         hT i ▸ inferInstance
       simp_rw [hT]
       exact Measure.pi_withDensity (ν := fun _ : {i : ι // ¬ i ∉ s} => η)
-        (fun i => (hDm i.1).ennreal_ofReal.aemeasurable)
+        (fun i => (hDm i.val).ennreal_ofReal.aemeasurable)
     rw [hprod]
     congr 1; funext ε
-    exact (ENNReal.ofReal_prod_of_nonneg fun i _ => hD0 i.1 (ε i)).symm
+    exact (ENNReal.ofReal_prod_of_nonneg fun i _ => hD0 i.val (ε i)).symm
   have hjoint := map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity η s hθm hθ ω
   have hF := integrable_dilutedJointDensity η s hθm hθ ω
   have hfi : ∫⁻ ε, ENNReal.ofReal (dilutedJointDensity η s θ ω ε) ∂ηs ≠ ∞ :=
     hF.lintegral_lt_top.ne
-  have hFae : dilutedJointDensity η s θ ω =ᵐ[ηs] fun ε => ∏ i, D i.1 (ε i) := by
+  have hFae : dilutedJointDensity η s θ ω =ᵐ[ηs] fun ε => ∏ i, D i.val (ε i) := by
     have h1 := (withDensity_eq_iff hF.aestronglyMeasurable.aemeasurable.ennreal_ofReal
       ((Finset.measurable_prod _ fun i _ =>
-        (hDm i.1).comp (measurable_pi_apply i)).ennreal_ofReal.aemeasurable) hfi).1
+        (hDm i.val).comp (measurable_pi_apply i)).ennreal_ofReal.aemeasurable) hfi).1
       (hjoint.symm.trans htilted_eq)
     filter_upwards [h1] with ε hε
     exact (ENNReal.ofReal_eq_ofReal_iff (cavityDensity_nonneg s η _ _ _ ε)
-      (Finset.prod_nonneg fun i _ => hD0 i.1 (ε i))).1 hε
+      (Finset.prod_nonneg fun i _ => hD0 i.val (ε i))).1 hε
   have hmarg : ∀ i : {i : ι // ¬ i ∉ s}, ∀ᵐ a ∂η,
-      ∫ x, dilutedJointDensity η s θ ω (Function.update x i a) ∂ηs = D i.1 a := fun i => by
+      ∫ x, dilutedJointDensity η s θ ω (Function.update x i a) ∂ηs = D i.val a := fun i => by
     have h1 := map_tilted_dilutedEnergy_eq_withDensity η (fun I => (ω I).1) (fun I => (ω I).2)
-      hθm (fun t x => le_of_abs_le (hθ t x)) i.1
+      hθm (fun t x => le_of_abs_le (hθ t x)) i.val
     rw [tilted_pi_dilutedEnergy_unary,
-      (measurePreserving_eval (fun j => η.tilted (g j)) i.1).map_eq] at h1
-    have hT : η.tilted (g i.1) = η.withDensity (fun x => ENNReal.ofReal (D i.1 x)) := rfl
-    have hfi1 : ∫⁻ x, ENNReal.ofReal (D i.1 x) ∂η ≠ ∞ :=
-      ((hint i.1).div_const _).lintegral_lt_top.ne
+      (measurePreserving_eval (fun j => η.tilted (g j)) i.val).map_eq] at h1
+    have hT : η.tilted (g i.val) = η.withDensity (fun x => ENNReal.ofReal (D i.val x)) := rfl
+    have hfi1 : ∫⁻ x, ENNReal.ofReal (D i.val x) ∂η ≠ ∞ :=
+      ((hint i.val).div_const _).lintegral_lt_top.ne
     have hYae :
-        ⇑(gibbsSiteDensity 1 θ η (fun I => (ω I).1) (fun I => (ω I).2) i.1) =ᵐ[η] D i.1 := by
-      have h2 := (withDensity_eq_iff (hDm i.1).ennreal_ofReal.aemeasurable
+        ⇑(gibbsSiteDensity 1 θ η (fun I => (ω I).1) (fun I => (ω I).2) i.val) =ᵐ[η] D i.val := by
+      have h2 := (withDensity_eq_iff (hDm i.val).ennreal_ofReal.aemeasurable
         (Lp.aestronglyMeasurable _).aemeasurable.ennreal_ofReal hfi1).1 (hT.symm.trans h1)
       filter_upwards [h2, (gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2)
-        hθm (fun t x => le_of_abs_le (hθ t x)) i.1).1] with x hx hx0
-      exact ((ENNReal.ofReal_eq_ofReal_iff (hD0 i.1 x) hx0).1 hx).symm
-    have hgm : gibbsSiteDensity 1 θ η (fun I => (ω I).1) (fun I => (ω I).2) i.1 =
+        hθm (fun t x => le_of_abs_le (hθ t x)) i.val).1] with x hx hx0
+      exact ((ENNReal.ofReal_eq_ofReal_iff (hD0 i.val x) hx0).1 hx).symm
+    have hgm : gibbsSiteDensity 1 θ η (fun I => (ω I).1) (fun I => (ω I).2) i.val =
         marginalDensity η (dilutedJointDensity η s θ ω) i :=
       gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm hθ (fun I => (ω I).1)
         (fun I => (ω I).2) s i
@@ -713,7 +714,7 @@ private theorem integral_abs_dilutedJointDensity_sub_prod_marginals_unary
     filter_upwards [hm, hYae] with a ha1 ha2
     exact ha1.symm.trans ha2
   have hprod_ae : ∀ᵐ ε ∂ηs, ∀ i : {i : ι // ¬ i ∉ s},
-      ∫ x, dilutedJointDensity η s θ ω (Function.update x i (ε i)) ∂ηs = D i.1 (ε i) :=
+      ∫ x, dilutedJointDensity η s θ ω (Function.update x i (ε i)) ∂ηs = D i.val (ε i) :=
     ae_all_iff.2 fun i =>
       (Measure.tendsto_eval_ae_ae (μ := fun _ : {i : ι // ¬ i ∉ s} => η) (i := i)).eventually
         (hmarg i)
@@ -722,7 +723,7 @@ private theorem integral_abs_dilutedJointDensity_sub_prod_marginals_unary
   dsimp only [Pi.zero_apply]
   have hprod_eq : (∏ i : {i : ι // ¬ i ∉ s},
       ∫ x, dilutedJointDensity η s θ ω (Function.update x i (ε i)) ∂ηs) =
-      ∏ i : {i : ι // ¬ i ∉ s}, D i.1 (ε i) :=
+      ∏ i : {i : ι // ¬ i ∉ s}, D i.val (ε i) :=
     Finset.prod_congr rfl fun i _ => hε2 i
   rw [hε1, hprod_eq, sub_self, abs_zero]
 

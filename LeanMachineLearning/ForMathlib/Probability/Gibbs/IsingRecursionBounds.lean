@@ -148,11 +148,11 @@ theorem tanh_le_integral_tilted_isingEnergy (hh : ∀ v, 0 ≤ h v) (hJ : 0 ≤ 
   refine le_trans ?_ h1
   rw [G.integral_tilted_isingEnergy_induce S (fun _ => J) (fun i hi => ite_eq_right hi)
     fun y => ((y ⟨v, hv⟩ : ℤˣ) : ℝ)]
-  have key := (hT'.integral_tilted_isingEnergy_mem_Icc (h := fun i : ↥(S : Set V) => h i.1)
-    (fun i => hh i.1) hJ n ⟨v, hv⟩).1
-  have hfield : (fun i : ↥(S : Set V) => if i.1 ∈ S then h i.1 else 0) =
-      fun i : ↥(S : Set V) => h i.1 :=
-    funext fun i => ite_eq_left i.2
+  have key := (hT'.integral_tilted_isingEnergy_mem_Icc (h := fun i : ↥(S : Set V) => h i.val)
+    (fun i => hh i.val) hJ n ⟨v, hv⟩).1
+  have hfield : (fun i : ↥(S : Set V) => if i.val ∈ S then h i.val else 0) =
+      fun i : ↥(S : Set V) => h i.val :=
+    funext fun i => ite_eq_left i.property
   rw [hfield]
   refine le_of_eq_of_le (congrArg (fun z => tanh (h v + z)) ?_) key
   exact G.sum_selfAvoidingRecursion_eq_induce _ 0 n hS hv hN
@@ -189,7 +189,7 @@ theorem integral_tilted_isingEnergy_mul_le_tanh (hh : ∀ v, 0 ≤ h v) (hJ : 0 
       fun y => ((y ⟨v, hv⟩ : ℤˣ) : ℝ)]
   have hp0 : ∀ i : ↥(S : Set V), 0 ≤ hp i := fun i => by
     rw [hhp]
-    simp only [ite_eq_left (show (i : V) ∈ S from i.2)]
+    simp only [ite_eq_left (show (i : V) ∈ S from i.property)]
     exact add_nonneg (hh _) (sum_nonneg fun _ _ => hJ)
   have key := (hT'.integral_tilted_isingEnergy_mem_Icc (h := fun i : ↥(S : Set V) => hp i)
     hp0 hJ n ⟨v, hv⟩).2
@@ -204,7 +204,7 @@ theorem integral_tilted_isingEnergy_mul_le_tanh (hh : ∀ v, 0 ≤ h v) (hJ : 0 
     simp only [hhp, ite_eq_left hiS, this, sum_empty, add_zero]
   rw [hfield v (by simp), G.sum_selfAvoidingRecursion_eq_induce _ J n hS hv hN]
   refine congrArg (fun z => tanh (h v + z)) (Finset.sum_congr rfl fun k hk => ?_)
-  have hadj : G.Adj v k.1 := (mem_neighborFinset (G.induce (S : Set V)) _ _).1 hk
+  have hadj : G.Adj v k.val := (mem_neighborFinset (G.induce (S : Set V)) _ _).1 hk
   refine (G.induce (S : Set V)).selfAvoidingRecursion_congr _ J n _ fun x hx => ?_
   funext y
   have hx' : G.edist v x ≤ (n : ℕ) := by

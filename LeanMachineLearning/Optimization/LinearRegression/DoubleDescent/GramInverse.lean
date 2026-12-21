@@ -129,7 +129,7 @@ private lemma mulVec_extendNe (Z : Matrix m n ℝ) (j : n) (v : {k // k ≠ j} �
   simp only [mulVec, dotProduct, submatrix_apply, id]
   rw [Fintype.sum_eq_add_sum_subtype_ne _ j]
   have h0 : extendNe j v j = 0 := by simp [extendNe]
-  have h1 : ∀ x : {k // k ≠ j}, extendNe j v x = v x := fun x => by simp [extendNe, x.2]
+  have h1 : ∀ x : {k // k ≠ j}, extendNe j v x = v x := fun x => by simp [extendNe, x.property]
   simp only [h0, h1, mul_zero, zero_add]
 
 /-- Deleting a column of a full-column-rank matrix keeps it of full column rank. -/
@@ -141,8 +141,8 @@ theorem isUnit_det_gram_submatrix_ne (Z : Matrix m n ℝ) (hZ : IsUnit (Zᵀ * Z
   have := hZ (a₁ := extendNe j v) (a₂ := extendNe j w)
     (by simpa only [mulVec_extendNe] using hvw)
   funext i
-  have := congrFun this i.1
-  simpa [extendNe, i.2] using this
+  have := congrFun this i.val
+  simpa [extendNe, i.property] using this
 
 /-- **Dual-vector formula.** Let `Zⱼ` be `Z` without column `j`, `β = (Zⱼᵀ Zⱼ)⁻¹ Zⱼᵀ zⱼ` the
 least-squares coefficients of column `zⱼ` on the others, and `r = zⱼ - Zⱼ β = (1 - P_{Zⱼ}) zⱼ` the
@@ -237,7 +237,7 @@ theorem trace_inv_gram_mul_self (Z : Matrix m n ℝ) (hZ : IsUnit (Zᵀ * Z).det
       (((((Z.submatrix id (Subtype.val : {k // k ≠ j} → n))ᵀ *
         (Z.submatrix id (Subtype.val : {k // k ≠ j} → n)))⁻¹ *
         (Z.submatrix id (Subtype.val : {k // k ≠ j} → n))ᵀ) *ᵥ Z.col j) i) ^ 2 := fun i => by
-    rw [inv_gram_apply_ne Z hZ i.2]
+    rw [inv_gram_apply_ne Z hZ i.property]
     ring
   simp only [hne, ← Finset.mul_sum, dotProduct, sq]
   ring

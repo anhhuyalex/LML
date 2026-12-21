@@ -95,13 +95,13 @@ private theorem exists_partition (S : Finset ℝ) (h0 : (0 : ℝ) ∈ S) (h1 : (
   · obtain ⟨j, hj⟩ := hmem 1 h1
     refine le_antisymm (hS _ (S.orderEmbOfFin_mem hK _)).2 (hj ▸ e.monotone ?_)
     rw [Fin.le_def, Fin.val_ofNat, Nat.mod_eq_of_lt K.lt_succ_self]
-    exact Nat.lt_succ_iff.1 j.2
+    exact Nat.lt_succ_iff.1 j.isLt
   · refine e.strictMono ?_
     rw [Fin.lt_def, Fin.val_ofNat, Fin.val_ofNat, Nat.mod_eq_of_lt (Nat.lt_succ_iff.2 hi),
       Nat.mod_eq_of_lt (Nat.lt_succ_iff.2 hj)]
     exact hij
   · obtain ⟨j, hj⟩ := hmem x hx
-    exact ⟨j, Nat.lt_succ_iff.1 j.2, by simpa using hj⟩
+    exact ⟨j, Nat.lt_succ_iff.1 j.isLt, by simpa using hj⟩
 
 /-- **Common refinement:** two step paths can be written with the same partition, and the largest
 values do not increase. -/

@@ -100,10 +100,11 @@ theorem cavity_rates_spec {T : Type*} [MeasurableSpace T] {ν : Measure T} {S : 
     γs ≤ γ ∧
       4 * (γs + (γ - γs) : ℝ≥0) * ((q : ℝ) + 1) * ∫ t, S t * Real.exp (2 * S t) ∂ν ≤ 1 ∧
       (N : ℝ) * ((γ - γs : ℝ≥0) : ℝ) ≤ k * ((q : ℝ) + 1) * ((γs + (γ - γs) : ℝ≥0) : ℝ) := by
-  have hγ0 : (0 : ℝ) ≤ γ := γ.2
+  have hγ0 : (0 : ℝ) ≤ γ := γ.val_nonneg
   have hγsγ : γs ≤ γ := by
     rw [← NNReal.coe_le_coe, ← hγ, ← hγs]
-    exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (by omega)) lam.2
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (by omega))
+        lam.val_nonneg
   refine ⟨hγsγ, ?_, ?_⟩
   · rw [add_tsub_cancel_of_le hγsγ]
     have hq1 : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
@@ -111,7 +112,8 @@ theorem cavity_rates_spec {T : Type*} [MeasurableSpace T] {ν : Measure T} {S : 
       (by norm_num) hU (by positivity) ?_ (by simpa using hsmall)
     nlinarith [mul_le_mul_of_nonneg_right hγ₀ hq1, mul_nonneg (hγ0.trans hγ₀) hq1]
   · rw [add_tsub_cancel_of_le hγsγ, NNReal.coe_sub hγsγ, ← hγ, ← hγs]
-    simpa using mul_sub_le_mul_mul_of_choose (N := N) (p := q + 1) (k := k) lam.2 (by omega) hN
+    simpa using mul_sub_le_mul_mul_of_choose (N := N) (p := q + 1) (k := k) lam.val_nonneg
+        (by omega) hN
 
 /-- **(6.74), (6.76).** The mean number `E r = lam (C(N, p) - C(N - k, p))` of terms that meet the
 `k` removed sites is at most `k γ`, where `γ = lam C(N - 1, p - 1)`. -/

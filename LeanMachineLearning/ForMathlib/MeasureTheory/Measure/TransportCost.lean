@@ -256,7 +256,7 @@ theorem transportCost_le_add [StandardBorelSpace γ] [Nonempty γ] {c₁ : α �
     transportCost c₃ μ ρ ≤ transportCost c₁ μ ν + transportCost c₂ ν ρ := by
   have aux : ∀ (π₁ : {π : Measure (α × β) // π.fst = μ ∧ π.snd = ν})
       (π₂ : {π : Measure (β × γ) // π.fst = ν ∧ π.snd = ρ}),
-      transportCost c₃ μ ρ ≤ ∫⁻ p, c₁ p.1 p.2 ∂π₁.1 + ∫⁻ p, c₂ p.1 p.2 ∂π₂.1 := by
+      transportCost c₃ μ ρ ≤ ∫⁻ p, c₁ p.1 p.2 ∂π₁.val + ∫⁻ p, c₂ p.1 p.2 ∂π₂.val := by
     rintro ⟨π₁, h₁'⟩ ⟨π₂, h₂'⟩
     have : IsFiniteMeasure π₂ := by
       constructor; rw [← Measure.fst_univ, h₂'.1]; exact measure_lt_top _ _
@@ -359,7 +359,7 @@ theorem sum_transportCost_eq_iInf (c : ∀ i, α i → β i → ℝ≥0∞) (μ 
     (ν : ∀ i, Measure (β i)) (h : ∀ i, ∃ π : Measure (α i × β i), π.fst = μ i ∧ π.snd = ν i) :
     ∑ i, transportCost (c i) (μ i) (ν i) =
       ⨅ π : ∀ i, {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i},
-        ∑ i, ∫⁻ p, c i p.1 p.2 ∂(π i).1 := by
+        ∑ i, ∫⁻ p, c i p.1 p.2 ∂(π i).val := by
   have hC : ∀ i, Nonempty {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i} :=
     fun i => (h i).elim fun π hπ => ⟨⟨π, hπ⟩⟩
   rw [ENNReal.iInf_sum]
@@ -368,10 +368,10 @@ theorem sum_transportCost_eq_iInf (c : ∀ i, α i → β i → ℝ≥0∞) (μ 
     exact ((Function.surjective_eval (β := fun i =>
       {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i}) i).iInf_comp
       (fun π : {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i} =>
-        ∫⁻ p, c i p.1 p.2 ∂π.1)).symm
+        ∫⁻ p, c i p.1 p.2 ∂π.val)).symm
   · intro t π π'
     classical
-    refine ⟨fun i => if ∫⁻ p, c i p.1 p.2 ∂(π i).1 ≤ ∫⁻ p, c i p.1 p.2 ∂(π' i).1 then π i
+    refine ⟨fun i => if ∫⁻ p, c i p.1 p.2 ∂(π i).val ≤ ∫⁻ p, c i p.1 p.2 ∂(π' i).val then π i
       else π' i, fun i _ => ?_⟩
     dsimp only
     split_ifs with h
@@ -387,11 +387,11 @@ theorem transportCost_sum_le {κ α β : Type*} [Fintype κ] [MeasurableSpace α
   by_cases h : ∀ k, ∃ π : Measure (α × β), π.fst = μ k ∧ π.snd = ν k
   · rw [sum_transportCost_eq_iInf (fun _ => c) μ ν h]
     refine le_iInf fun π => ?_
-    refine (transportCost_le (π := ∑ k, (π k).1) ?_ ?_).trans_eq ?_
+    refine (transportCost_le (π := ∑ k, (π k).val) ?_ ?_).trans_eq ?_
     · rw [← Measure.sum_fintype, Measure.fst_sum, Measure.sum_fintype]
-      exact Finset.sum_congr rfl fun k _ => (π k).2.1
+      exact Finset.sum_congr rfl fun k _ => (π k).property.1
     · rw [← Measure.sum_fintype, Measure.snd_sum, Measure.sum_fintype]
-      exact Finset.sum_congr rfl fun k _ => (π k).2.2
+      exact Finset.sum_congr rfl fun k _ => (π k).property.2
     · exact lintegral_finsetSum_measure _ _ _
   · push Not at h
     obtain ⟨k, hk⟩ := h
@@ -411,8 +411,8 @@ theorem transportCost_pi_le (c : ∀ i, α i → β i → ℝ≥0∞)
   have hC : ∀ i, ∃ π : Measure (α i × β i), π.fst = μ i ∧ π.snd = ν i := fun i =>
     ⟨(μ i).prod (ν i), Measure.fst_prod, Measure.snd_prod⟩
   rw [sum_transportCost_eq_iInf c μ ν hC]
-  exact le_iInf fun π => transportCost_pi_le_sum_lintegral c hc μ ν (fun i => (π i).1)
-    (fun i => (π i).2.1) (fun i => (π i).2.2)
+  exact le_iInf fun π => transportCost_pi_le_sum_lintegral c hc μ ν (fun i => (π i).val)
+    (fun i => (π i).property.1) (fun i => (π i).property.2)
 
 /-- **Triangle inequality for the `ℓ¹` transport cost** on a finite product: for the cost
 `∑ i, edist (x i) (y i)` (Talagrand (6.68)) on `ι → α`, with `α` a second-countable standard Borel

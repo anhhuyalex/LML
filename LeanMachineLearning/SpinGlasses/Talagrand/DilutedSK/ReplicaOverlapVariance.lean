@@ -50,7 +50,7 @@ theorem concaveOn_dilutedEnergy {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ}
     ConcaveOn ℝ Set.univ (dilutedEnergy p θ r t) := by
   refine ConcaveOn.sum convex_univ _ fun I _ => ConcaveOn.sum convex_univ _ fun k _ => ?_
   let L : (ι → ℝ) →ₗ[ℝ] (Fin p → ℝ) :=
-    { toFun := fun σ => σ ∘ I.1.orderEmbOfFin I.2
+    { toFun := fun σ => σ ∘ I.val.orderEmbOfFin I.property
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   have := (hθ (t I k)).comp_linearMap L

@@ -368,7 +368,7 @@ theorem integral_tilted_isingEnergy_induce [DecidableEq V] [DecidableRel G.Adj] 
       rfl
   have hsplit : ∀ p : ({v // v ∈ S} → ℤˣ) × ({v // v ∉ S} → ℤˣ),
       (fun i : (S : Set V) => (Equiv.piEquivPiSubtypeProd (fun v => v ∈ S) fun _ => ℤˣ).symm p i) =
-        p.1 := fun p => funext fun i => dite_eq_left i.2
+        p.1 := fun p => funext fun i => dite_eq_left i.property
   rw [integral_count_tilted_equiv
     (Equiv.piEquivPiSubtypeProd (fun v => v ∈ S) fun _ => ℤˣ).symm]
   simp only [hE, hsplit]

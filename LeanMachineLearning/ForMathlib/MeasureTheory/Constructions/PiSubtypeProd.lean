@@ -48,7 +48,7 @@ omit [Fintype ι] in
 theorem piEquivPiSubtypeProd_symm_comp_val (p : ι → Prop) [DecidablePred p]
     (y : ∀ i : Subtype p, α i) (z : ∀ i : {i // ¬ p i}, α i) (i : Subtype p) :
     (MeasurableEquiv.piEquivPiSubtypeProd α p).symm (y, z) i = y i := by
-  simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.2]
+  simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.property]
 
 section Glue
 

@@ -230,12 +230,12 @@ private lemma jointGaussian_restrict_finset_subtype {Ω ι : Type*} [MeasurableS
         (Measure.map (fun ω ↦ ∑ k, a k * Z k ω) ν)) :
     ∀ a : {k : ι // k ∈ s} → ℝ,
       ProbabilityTheory.IsGaussian
-        (Measure.map (fun ω ↦ ∑ k : {k : ι // k ∈ s}, a k * Z k.1 ω) ν) := by
+        (Measure.map (fun ω ↦ ∑ k : {k : ι // k ∈ s}, a k * Z k.val ω) ν) := by
   classical
   intro a
   let a_ext : ι → ℝ := fun k ↦ if hk : k ∈ s then a ⟨k, hk⟩ else 0
   have h_sum_restrict :
-      (fun ω ↦ ∑ k : {k : ι // k ∈ s}, a k * Z k.1 ω) =
+      (fun ω ↦ ∑ k : {k : ι // k ∈ s}, a k * Z k.val ω) =
         (fun ω ↦ ∑ k : ι, a_ext k * Z k ω) := by
     -- Reindex the subtype sum as the sum over `s`; zero coefficients remove all
     -- indices outside `s` from the ambient finite sum.
@@ -257,14 +257,14 @@ private lemma jointGaussian_restrict_finset_subtype {Ω ι : Type*} [MeasurableS
 private lemma centered_restrict_finset_subtype {Ω ι : Type*} [MeasurableSpace Ω]
     (ν : Measure Ω) (Z : ι → Ω → ℝ) (s : Finset ι)
     (h_centered : ∀ k : ι, ∫ ω, Z k ω ∂ν = 0) :
-    ∀ k : {k : ι // k ∈ s}, ∫ ω, Z k.1 ω ∂ν = 0 :=
-  fun k ↦ h_centered k.1
+    ∀ k : {k : ι // k ∈ s}, ∫ ω, Z k.val ω ∂ν = 0 :=
+  fun k ↦ h_centered k.val
 
 -- A product over a finset is definitionally the product over its attached subtype
 -- after reindexing by the subtype value map.
 private lemma prod_finset_eq_prod_subtype {Ω ι : Type*}
     (Z : ι → Ω → ℝ) (s : Finset ι) (ω : Ω) :
-    (∏ k ∈ s, Z k ω) = ∏ k : {k : ι // k ∈ s}, Z k.1 ω :=
+    (∏ k ∈ s, Z k ω) = ∏ k : {k : ι // k ∈ s}, Z k.val ω :=
   (Finset.prod_attach s (fun k ↦ Z k ω)).symm
 
 -- A Cramér-Wold hypothesis includes the zero linear combination.  Its Gaussian
@@ -770,12 +770,12 @@ private lemma cumulantTransform_blockMoment_eq_zero_of_log_mgf_quadratic {Ω ι 
     Finpartition.cumulantTransform (blockMoment ν Z) B = 0 := by
   classical
   let σ := {k : ι // k ∈ B}
-  let Zs : σ → Ω → ℝ := fun k ω ↦ Z k.1 ω
+  let Zs : σ → Ω → ℝ := fun k ω ↦ Z k.val ω
   have h_sum (a : σ → ℝ) :
       (fun ω ↦ ∑ k : σ, a k * Zs k ω) =
         (fun ω ↦ ∑ k : ι, (if hk : k ∈ B then a ⟨k, hk⟩ else 0) * Z k ω) := by
     funext ω
-    change (∑ k : B, a k * Z k.1 ω) =
+    change (∑ k : B, a k * Z k.val ω) =
       ∑ k : ι, (if hk : k ∈ B then a ⟨k, hk⟩ else 0) * Z k ω
     rw [sum_subtype_eq_sum_ite B]
     apply Finset.sum_congr rfl
@@ -980,7 +980,7 @@ private lemma partitionTransform_card_two_eq_pairingSum {α : Type*} [DecidableE
   · intro P₁ hp₁ P₂ hp₂ h
     exact Subtype.ext_iff.mp h
   · intro Q hQ
-    exact ⟨Q.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Q.2⟩, rfl⟩
+    exact ⟨Q.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Q.property⟩, rfl⟩
   · intro P hp
     calc
       P.blockProduct (fun B : Finset α ↦ if B.card = 2 then K B else 0)
@@ -1000,7 +1000,7 @@ private lemma sum_erase_preimage {α : Type*} [DecidableEq α] (s A : Finset α)
     (w : α → α → ℝ) (a : α) (ha : a ∈ A) :
     (∑ j ∈ (A.preimage (Function.Embedding.subtype (· ∈ s))
           (by intro x _hx y _hy h; exact Subtype.ext h)).erase (⟨a, hA ha⟩ : {x : α // x ∈ s}),
-      w a j.1) = ∑ b ∈ A.erase a, w a b := by
+      w a j.val) = ∑ b ∈ A.erase a, w a b := by
   let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
   refine Finset.sum_bij (fun j hj => (j : α)) ?_ ?_ ?_ ?_
   · intro j hj
@@ -1031,7 +1031,7 @@ Informal proof: unfold `pairWeight` and reindex the double sum by the bijection 
 `A.preimage φ` onto `A`; the inner sums reindex by `sum_erase_preimage`. -/
 private lemma pairWeight_preimage {α : Type*} [DecidableEq α] (s : Finset α)
     (w : α → α → ℝ) (A : Finset α) (hA : A ⊆ s) :
-    pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1)
+    pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)
       (A.preimage (Function.Embedding.subtype (· ∈ s))
         (by intro x _hx y _hy h; exact Subtype.ext h)) =
     pairWeight w A := by
@@ -1060,14 +1060,14 @@ because `φ` is injective; the inverse sends `C` to `C.map φ`, which preserves 
 private noncomputable def pairingSubtypeEquiv {α : Type*} [DecidableEq α] (s : Finset α) :
     Finpartition.Pairing s ≃ Finpartition.Pairing (Finset.univ : Finset s) where
   toFun P := by
-    refine ⟨finpartitionSubtypeEquiv s P.1, ?_⟩
+    refine ⟨finpartitionSubtypeEquiv s P.val, ?_⟩
     intro B hB
     let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
-    have h_parts : (finpartitionSubtypeEquiv s P.1).parts =
-        P.1.parts.image (fun A : Finset α => A.preimage φ φ.injective.injOn) := rfl
+    have h_parts : (finpartitionSubtypeEquiv s P.val).parts =
+        P.val.parts.image (fun A : Finset α => A.preimage φ φ.injective.injOn) := rfl
     rw [h_parts] at hB
     rcases Finset.mem_image.mp hB with ⟨A, hA, rfl⟩
-    have hA_sub : A ⊆ s := P.1.subset hA
+    have hA_sub : A ⊆ s := P.val.subset hA
     have h_roundtrip : (A.preimage φ φ.injective.injOn).map φ = A := by
       apply Finset.ext
       intro x
@@ -1079,23 +1079,23 @@ private noncomputable def pairingSubtypeEquiv {α : Type*} [DecidableEq α] (s :
       · intro hx
         exact Finset.mem_map.mpr ⟨⟨x, hA_sub hx⟩, Finset.mem_preimage.mpr hx, rfl⟩
     rw [← Finset.card_map, h_roundtrip]
-    exact P.2 A hA
+    exact P.property A hA
   invFun Q := by
-    refine ⟨(finpartitionSubtypeEquiv s).symm Q.1, ?_⟩
+    refine ⟨(finpartitionSubtypeEquiv s).symm Q.val, ?_⟩
     intro B hB
     let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
-    have h_parts : ((finpartitionSubtypeEquiv s).symm Q.1).parts =
-        Q.1.parts.image (fun C : Finset {x : α // x ∈ s} => C.map φ) := rfl
+    have h_parts : ((finpartitionSubtypeEquiv s).symm Q.val).parts =
+        Q.val.parts.image (fun C : Finset {x : α // x ∈ s} => C.map φ) := rfl
     rw [h_parts] at hB
     rcases Finset.mem_image.mp hB with ⟨C, hC, rfl⟩
     rw [Finset.card_map]
-    exact Q.2 C hC
+    exact Q.property C hC
   left_inv P := by
     apply Subtype.ext
-    exact (finpartitionSubtypeEquiv s).left_inv P.1
+    exact (finpartitionSubtypeEquiv s).left_inv P.val
   right_inv Q := by
     apply Subtype.ext
-    exact (finpartitionSubtypeEquiv s).right_inv Q.1
+    exact (finpartitionSubtypeEquiv s).right_inv Q.val
 
 /-- The pairing sum of a kernel weight is unchanged when the carrier is replaced by its subtype.
 
@@ -1105,7 +1105,7 @@ Informal proof: reindex the pairing sum over `Pairing (Finset.univ : Finset s)` 
 private lemma pairingSum_subtype_weight {α : Type*} [DecidableEq α] (s : Finset α)
     (w : α → α → ℝ) :
     Finpartition.pairingSum
-      (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1))
+      (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
       (Finset.univ : Finset {x : α // x ∈ s}) =
     Finpartition.pairingSum (pairWeight w) s := by
   let e : Finpartition.Pairing s ≃ Finpartition.Pairing (Finset.univ : Finset s) :=
@@ -1113,20 +1113,20 @@ private lemma pairingSum_subtype_weight {α : Type*} [DecidableEq α] (s : Finse
   let φ : {x : α // x ∈ s} ↪ α := Function.Embedding.subtype (· ∈ s)
   calc
     Finpartition.pairingSum
-        (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1))
+        (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
         (Finset.univ : Finset {x : α // x ∈ s})
         = ∑ Q : Finpartition.Pairing (Finset.univ : Finset {x : α // x ∈ s}),
-            Q.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1)) := rfl
+            Q.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := rfl
     _ = ∑ P : Finpartition.Pairing s,
-            (e P).blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1)) := by
+            (e P).blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := by
           exact (e.sum_comp (fun Q : Finpartition.Pairing (Finset.univ : Finset s) ↦
-            Q.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1)))).symm
+            Q.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)))).symm
     _ = ∑ P : Finpartition.Pairing s, P.blockProduct (pairWeight w) := by
           apply Finset.sum_congr rfl
           intro P hP
-          have h_parts : (e P).1.parts =
-              P.1.parts.image (fun A : Finset α => A.preimage φ φ.injective.injOn) := rfl
-          have h_roundtrip : ∀ A ∈ P.1.parts,
+          have h_parts : (e P).val.parts =
+              P.val.parts.image (fun A : Finset α => A.preimage φ φ.injective.injOn) := rfl
+          have h_roundtrip : ∀ A ∈ P.val.parts,
               (A.preimage φ φ.injective.injOn).map φ = A := by
             intro A hA
             apply Finset.ext
@@ -1137,25 +1137,26 @@ private lemma pairingSum_subtype_weight {α : Type*} [DecidableEq α] (s : Finse
               rw [← hyx]
               exact Finset.mem_preimage.mp hy
             · intro hx
-              exact Finset.mem_map.mpr ⟨⟨x, P.1.subset hA hx⟩,
+              exact Finset.mem_map.mpr ⟨⟨x, P.val.subset hA hx⟩,
                 Finset.mem_preimage.mpr hx, rfl⟩
           have h_pre_inj :
-              Set.InjOn (fun A : Finset α => A.preimage φ φ.injective.injOn) (↑P.1.parts) := by
+              Set.InjOn (fun A : Finset α => A.preimage φ φ.injective.injOn) (↑P.val.parts) := by
             intro A hA A' hA' hAA'
             simpa [h_roundtrip A hA, h_roundtrip A' hA'] using
               congrArg (fun C : Finset {x : α // x ∈ s} => C.map φ) hAA'
           calc
-            (e P).blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1))
-                = (e P).1.blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1)) := rfl
-            _ = P.1.blockProduct (fun A : Finset α =>
-                    pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.1 l.1)
+            (e P).blockProduct (pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val))
+                = (e P).val.blockProduct (pairWeight
+                    (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)) := rfl
+            _ = P.val.blockProduct (fun A : Finset α =>
+                    pairWeight (fun k l : {x : α // x ∈ s} ↦ w k.val l.val)
                       (A.preimage φ φ.injective.injOn)) := by
                   simp only [Finpartition.blockProduct]
                   rw [h_parts, Finset.prod_image h_pre_inj]
-            _ = P.1.blockProduct (pairWeight w) := by
+            _ = P.val.blockProduct (pairWeight w) := by
                   apply Finset.prod_congr rfl
                   intro A hA
-                  exact pairWeight_preimage s w A (P.1.subset hA)
+                  exact pairWeight_preimage s w A (P.val.subset hA)
             _ = P.blockProduct (pairWeight w) := rfl
     _ = Finpartition.pairingSum (pairWeight w) s := rfl
 
@@ -1190,8 +1191,8 @@ private lemma isserlis_centered_jointGaussian_finset {Ω ι : Type*} [Measurable
     -- isolates the genuinely finite-dimensional vector whose full mixed moment
     -- is being computed.
     let σ := {k : ι // k ∈ s}
-    let Zs : σ → Ω → ℝ := fun k ω ↦ Z k.1 ω
-    have hZ_ae_s : ∀ k : σ, AEMeasurable (fun ω ↦ Zs k ω) ν := fun k ↦ hZ_ae k.1
+    let Zs : σ → Ω → ℝ := fun k ω ↦ Z k.val ω
+    have hZ_ae_s : ∀ k : σ, AEMeasurable (fun ω ↦ Zs k ω) ν := fun k ↦ hZ_ae k.val
     -- The Cramér-Wold, centering, and integrability hypotheses all restrict to
     -- the subtype of indices in `s`; the helpers isolate this bookkeeping so the
     -- remaining proof can focus on the analytic Isserlis input.
@@ -1320,7 +1321,7 @@ private lemma isserlis_centered_jointGaussian_finset {Ω ι : Type*} [Measurable
         -- and `Zs`.
         have h_weight :
             (pairWeight (fun k l : σ ↦ covariance (Zs k) (Zs l) ν)) =
-              (pairWeight (fun k l : {x : ι // x ∈ s} ↦ C k.1 l.1)) := rfl
+              (pairWeight (fun k l : {x : ι // x ∈ s} ↦ C k.val l.val)) := rfl
         rw [h_weight]
         exact pairingSum_subtype_weight s C
   -- Step 2: unfold the local definition of the Wick sum.  The previous step is

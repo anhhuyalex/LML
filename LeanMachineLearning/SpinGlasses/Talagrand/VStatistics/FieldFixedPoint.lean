@@ -284,7 +284,7 @@ theorem exists_tiltedFieldOperator_fixedPoint [TopologicalSpace T] [FirstCountab
   have : CompleteSpace S := Metric.isClosed_closedBall.completeSpace_coe
   have : Nonempty S := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
   have hS1 : ∀ (f : S) t, |(f : T →ᵇ ℝ) t| ≤ 1 := fun f t =>
-    ((f : T →ᵇ ℝ).norm_coe_le_norm t).trans (mem_closedBall_zero_iff.1 f.2)
+    ((f : T →ᵇ ℝ).norm_coe_le_norm t).trans (mem_closedBall_zero_iff.1 f.property)
   have hαD1 : ∀ t : T, α * D ≤ 1 := fun t => by
     have hD : 0 ≤ D := (abs_nonneg _).trans (hu t t)
     nlinarith [Real.add_one_le_exp 4, mul_nonneg hα hD]
@@ -313,7 +313,7 @@ theorem exists_tiltedFieldOperator_fixedPoint [TopologicalSpace T] [FirstCountab
   have hγ : F γ = γ := ContractingWith.fixedPoint_isFixedPt hF
   have hγx : ∀ x, (γ : T →ᵇ ℝ) x = tiltedFieldOperator μ ν θ α u (γ : T →ᵇ ℝ) x := fun x =>
     (congrArg (fun f : S => (f : T →ᵇ ℝ) x) hγ).symm
-  refine ⟨γ, mem_closedBall_zero_iff.1 γ.2, hγx, fun γ' hγ'm hγ'1 ε hε x => ?_⟩
+  refine ⟨γ, mem_closedBall_zero_iff.1 γ.property, hγx, fun γ' hγ'm hγ'1 ε hε x => ?_⟩
   exact abs_sub_le_two_mul_of_tiltedFieldOperator hθ hu hum hα hαD
     (γ : T →ᵇ ℝ).continuous.measurable hγ'm (hS1 γ) hγ'1 hγx hε x
 

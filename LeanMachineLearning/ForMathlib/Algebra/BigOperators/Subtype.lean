@@ -32,10 +32,10 @@ theorem prod_dite_eq_prod_subtype {α M : Type*} [Fintype α] [CommMonoid M] (P 
     [DecidablePred P] (g : {a // P a} → M) :
     ∏ a : α, (if h : P a then g ⟨a, h⟩ else 1) = ∏ q : {a // P a}, g q := by
   rw [← Fintype.prod_subtype_mul_prod_subtype P]
-  have h2 : ∏ x : {x // ¬P x}, (if h : P x.1 then g ⟨x.1, h⟩ else 1) = 1 :=
-    Finset.prod_eq_one fun x _ => by simp [x.2]
+  have h2 : ∏ x : {x // ¬P x}, (if h : P x.val then g ⟨x.val, h⟩ else 1) = 1 :=
+    Finset.prod_eq_one fun x _ => by simp [x.property]
   rw [h2, mul_one]
-  exact Finset.prod_congr rfl fun x _ => by simp [x.2]
+  exact Finset.prod_congr rfl fun x _ => by simp [x.property]
 
 end Fintype
 
@@ -56,7 +56,7 @@ theorem prod_univ_erase_erase_coe {α M : Type*} [DecidableEq α] [CommMonoid M]
   refine prod_nbij Subtype.val (fun x hx => ?_) Subtype.val_injective.injOn (fun x hx => ?_)
     fun _ _ => rfl
   · simp only [mem_erase, mem_univ, and_true, ne_eq, Subtype.ext_iff] at hx ⊢
-    exact ⟨hx.1, hx.2, x.2⟩
+    exact ⟨hx.1, hx.2, x.property⟩
   · simp only [coe_erase, Set.mem_sdiff, mem_coe, Set.mem_singleton_iff] at hx
     exact ⟨⟨x, hx.1.1⟩, by
       simpa only [mem_coe, mem_erase, mem_univ, and_true, ne_eq, Subtype.ext_iff]

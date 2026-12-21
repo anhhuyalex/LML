@@ -345,7 +345,7 @@ theorem isGaussianProcess_exact_conditional_output
       (Measure.pi fun _ : Fin n => gaussianReal 0 1) where
   hasGaussianLaw I := by
     let e := Fintype.equivFin I
-    let X : Fin (Fintype.card I) → Fin d → ℝ := fun α => (e.symm α).1
+    let X : Fin (Fintype.card I) → Fin d → ℝ := fun α => (e.symm α).val
     have h_gauss : HasGaussianLaw (fun a => evalVector φ W a X) (Measure.pi fun _ : Fin n =>
         gaussianReal 0 1) :=
       ⟨(evalVector_measurable φ W X).aemeasurable, isGaussian_conditional_output φ W X⟩

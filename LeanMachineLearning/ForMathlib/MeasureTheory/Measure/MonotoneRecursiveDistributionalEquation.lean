@@ -182,7 +182,7 @@ theorem exists_isFixedPt_map_prod_pi_of_monotone {Ω : Type*} [MeasurableSpace �
     have hval : Continuous fun x : K => (L : ℝ) * (x : ℝ) :=
       continuous_const.mul continuous_subtypeVal
     have hvalm : Monotone fun x : K => (L : ℝ) * (x : ℝ) := fun x y hxy =>
-      mul_le_mul_of_nonneg_left hxy L.2
+      mul_le_mul_of_nonneg_left hxy L.val_nonneg
     have hsumm : Monotone fun x : K => f x + (L : ℝ) * (x : ℝ) := fun x y hxy => by
       have h1 := hL.dist_le_mul x y
       have h2 : dist x y = (y : ℝ) - x := by

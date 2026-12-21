@@ -142,13 +142,13 @@ nonpositive ones): the marks `f ∈ K` with the law `ν.map θ` and the evaluati
 theorem markLawSymmetric_subtype (hθm : Measurable θ) (K : Set ((Fin p → X) → ℝ))
     (hK : ∀ ρ : Equiv.Perm (Fin p), ∀ f ∈ K, (fun s => f (s ∘ ρ)) ∈ K) (hθK : ∀ t, θ t ∈ K)
     (hsym : ∀ ρ : Equiv.Perm (Fin p), ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ) :
-    MarkLawSymmetric p (fun f : K => f.1) (ν.map fun t => (⟨θ t, hθK t⟩ : K)) := by
+    MarkLawSymmetric p (fun f : K => f.val) (ν.map fun t => (⟨θ t, hθK t⟩ : K)) := by
   intro ρ
   have hθS : Measurable fun t => (⟨θ t, hθK t⟩ : K) := hθm.subtype_mk
   have hpre : Measurable fun f : (Fin p → X) → ℝ => fun s => f (s ∘ ρ) := by fun_prop
-  have hpK : Measurable fun f : K => (⟨fun s => f.1 (s ∘ ρ), hK ρ f.1 f.2⟩ : K) :=
+  have hpK : Measurable fun f : K => (⟨fun s => f.val (s ∘ ρ), hK ρ f.val f.property⟩ : K) :=
     (hpre.comp measurable_subtypeVal).subtype_mk
-  refine ⟨fun f => ⟨fun s => f.1 (s ∘ ρ), hK ρ f.1 f.2⟩, ⟨hpK, ?_⟩, fun _ _ => rfl⟩
+  refine ⟨fun f => ⟨fun s => f.val (s ∘ ρ), hK ρ f.val f.property⟩, ⟨hpK, ?_⟩, fun _ _ => rfl⟩
   ext s hs
   obtain ⟨B, hB, rfl⟩ := hs
   have hBs : MeasurableSet ((Subtype.val : K → (Fin p → X) → ℝ) ⁻¹' B) := measurable_subtypeVal hB
@@ -186,9 +186,9 @@ theorem exists_measurable_concaveLipschitzMarks {θ : T → (Fin p → ℝ) → 
     (hθm : ∀ s, Measurable fun t => θ t s) (hθK : ∀ t, θ t ∈ ConcaveLipschitzMarks p A)
     (ν : Measure T) (hM : Integrable (fun t => θ t 0 ^ 2) ν)
     (hsym : ∀ ρ : Equiv.Perm (Fin p), ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ) :
-    ∃ f : T → ConcaveLipschitzMarks p A, Measurable f ∧ (∀ t, θ t = (f t).1) ∧
-      Integrable (fun m => m.1 0 ^ 2) (ν.map f) ∧
-      MarkLawSymmetric p (fun m : ConcaveLipschitzMarks p A => m.1) (ν.map f) := by
+    ∃ f : T → ConcaveLipschitzMarks p A, Measurable f ∧ (∀ t, θ t = (f t).val) ∧
+      Integrable (fun m => m.val 0 ^ 2) (ν.map f) ∧
+      MarkLawSymmetric p (fun m : ConcaveLipschitzMarks p A => m.val) (ν.map f) := by
   have hm : Measurable θ := measurable_pi_iff.2 hθm
   refine ⟨fun t => ⟨θ t, hθK t⟩, hm.subtype_mk, fun _ => rfl, ?_,
     markLawSymmetric_subtype hm _ (fun ρ _ h => ConcaveLipschitzMarks.comp_perm ρ h) hθK hsym⟩
@@ -223,12 +223,13 @@ theorem exists_abs_coupledAt_sub_decoupledAt_le_of_law [Finite J] {p : ℕ}
     hθm (fun t => ⟨hθc t, hA t, hθ0 t⟩) ν hM hsym
   have : IsProbabilityMeasure (ν.map θK) :=
     (Measure.isProbabilityMeasure_map_iff hθKm.aemeasurable).2 inferInstance
-  have hθm' : ∀ s, Measurable fun f : K => f.1 s := fun s =>
+  have hθm' : ∀ s, Measurable fun f : K => f.val s := fun s =>
     (measurable_pi_apply s).comp measurable_subtypeVal
-  have hA' : ∀ (f : K) (s s' : Fin p → ℝ), |f.1 s - f.1 s'| ≤ A * ∑ j, dist (s j) (s' j) :=
-    fun f => f.2.2.1
+  have hA' : ∀ (f : K) (s s' : Fin p → ℝ), |f.val s - f.val s'| ≤ A * ∑ j, dist (s j) (s' j) :=
+    fun f => f.property.2.1
   obtain ⟨N₀, hN₀⟩ := MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le (T := K) hp
-    (θ := fun f : K => f.1) (A := A) hθm' (fun f => f.2.1) hA' (fun f => f.2.2.2) (ν.map θK) hM'
+    (θ := fun f : K => f.val) (A := A) hθm' (fun f => f.property.1) hA' (fun f => f.property.2.2)
+        (ν.map θK) hM'
     hsymK hw hUc hUb hV hε (γ₀ := γ₀)
   refine ⟨N₀, fun ι _ _ hN lam hlam i hi => ?_⟩
   have hjoint := measurable_uncurry_of_abs_sub_le hθm' hA'

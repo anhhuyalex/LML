@@ -228,7 +228,8 @@ theorem ghirlandaGuerra_of_zero [SFinite μ]
   -- relabelling of the entries by the transposition of `j` and `0`
   have hT : Measurable fun x : ({p : Fin (m + 1) × Fin (m + 1) // p.1 ≠ p.2} → E) =>
       fun p : {p : Fin (m + 1) × Fin (m + 1) // p.1 ≠ p.2} =>
-        x ⟨(Equiv.swap j 0 p.1.1, Equiv.swap j 0 p.1.2), (Equiv.swap j 0).injective.ne p.2⟩ := by
+        x ⟨(Equiv.swap j 0 p.val.1, Equiv.swap j 0 p.val.2),
+            (Equiv.swap j 0).injective.ne p.property⟩ := by
     fun_prop
   have hR : Measurable fun (R : ℕ → ℕ → E) l l' =>
       R (Equiv.swap (j : ℕ) 0 l) (Equiv.swap (j : ℕ) 0 l') := by fun_prop

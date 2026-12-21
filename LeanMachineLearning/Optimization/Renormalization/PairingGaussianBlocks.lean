@@ -39,17 +39,17 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
     ∫ z : D → ℝ, P₀.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
         P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) =
-      ∏ B ∈ P₀.1.parts ∪ P.1.parts, if B ∈ P₀.1.parts ∧ B ∈ P.1.parts then s else 0 := by
+      ∏ B ∈ P₀.val.parts ∪ P.val.parts, if B ∈ P₀.val.parts ∧ B ∈ P.val.parts then s else 0 := by
   classical
-  let W : Finset (Finset L) := P₀.1.parts ∪ P.1.parts
+  let W : Finset (Finset L) := P₀.val.parts ∪ P.val.parts
   let mult : Finset L → ℕ := fun B =>
-    (if B ∈ P₀.1.parts then 1 else 0) + (if B ∈ P.1.parts then 1 else 0)
+    (if B ∈ P₀.val.parts then 1 else 0) + (if B ∈ P.val.parts then 1 else 0)
   let Cz : (D → ℝ) → L → L → ℝ := fun z a b => V a b ⬝ᵥ z
   have hCsymm (z : D → ℝ) (a b : L) : Cz z a b = Cz z b a := by simp only [Cz, hVs a b]
   have hblock (B : Finset L) (hB : B ∈ W) : ∃ a b, a ≠ b ∧ B = {a, b} := by
     rcases Finset.mem_union.1 hB with h | h
-    · exact Finset.card_eq_two.1 (P₀.2 B h)
-    · exact Finset.card_eq_two.1 (P.2 B h)
+    · exact Finset.card_eq_two.1 (P₀.property B h)
+    · exact Finset.card_eq_two.1 (P.property B h)
   let Y : Finset L → (D → ℝ) → ℝ := fun B z => pairWeight (Cz z) B ^ mult B
   -- product over a sub-collection of the blocks of `W`
   have hsub (A : Finset (Finset L)) (hA : A ⊆ W) (f : Finset L → ℝ) :
@@ -65,11 +65,11 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
       P₀.blockProduct (pairWeight (Cz z)) * P.blockProduct (pairWeight (Cz z)) =
         ∏ B ∈ W, Y B z := by
     have h1 : ∏ B ∈ W, Y B z =
-        (∏ B ∈ W, pairWeight (Cz z) B ^ (if B ∈ P₀.1.parts then 1 else 0)) *
-        ∏ B ∈ W, pairWeight (Cz z) B ^ (if B ∈ P.1.parts then 1 else 0) := by
+        (∏ B ∈ W, pairWeight (Cz z) B ^ (if B ∈ P₀.val.parts then 1 else 0)) *
+        ∏ B ∈ W, pairWeight (Cz z) B ^ (if B ∈ P.val.parts then 1 else 0) := by
       rw [← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun B _ => by simp only [Y, mult, pow_add]
-    rw [h1, hsub P₀.1.parts Finset.subset_union_left, hsub P.1.parts Finset.subset_union_right]
+    rw [h1, hsub P₀.val.parts Finset.subset_union_left, hsub P.val.parts Finset.subset_union_right]
     rfl
   have hYB (B : Finset L) (hB : B ∈ W) :
       ∃ a b, a ≠ b ∧ B = {a, b} ∧ ∀ z, Y B z = (V a b ⬝ᵥ z) ^ mult B := by
@@ -78,8 +78,8 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
     simp only [Y]
     rw [pairWeight_pair (Cz z) (hCsymm z) hab]
   have hmult0 (B : Finset L) (hB : B ∉ W) : mult B = 0 := by
-    have h1 : B ∉ P₀.1.parts := fun h => hB (Finset.mem_union_left _ h)
-    have h2 : B ∉ P.1.parts := fun h => hB (Finset.mem_union_right _ h)
+    have h1 : B ∉ P₀.val.parts := fun h => hB (Finset.mem_union_left _ h)
+    have h2 : B ∉ P.val.parts := fun h => hB (Finset.mem_union_right _ h)
     simp [mult, h1, h2]
   let S : Finset L → Finset D := fun B =>
     if B ∈ W then Finset.univ.filter fun k => ∃ a b, a ≠ b ∧ B = {a, b} ∧ V a b k ≠ 0 else ∅
@@ -127,20 +127,20 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
     (fun v _ w _ h => hS v w h) (fun v _ => hYm v) fun v _ => hY v
   have hval (B : Finset L) (hB : B ∈ W) :
       ∫ z, Y B z ∂(Measure.pi fun _ : D => gaussianReal 0 1) =
-        if B ∈ P₀.1.parts ∧ B ∈ P.1.parts then s else 0 := by
+        if B ∈ P₀.val.parts ∧ B ∈ P.val.parts then s else 0 := by
     obtain ⟨a, b, hab, hBe, hform⟩ := hYB B hB
     have h0 : (fun z => Y B z) = fun z => (V a b ⬝ᵥ z) ^ mult B := funext hform
     rw [h0]
-    by_cases hc : B ∈ P₀.1.parts ∧ B ∈ P.1.parts
+    by_cases hc : B ∈ P₀.val.parts ∧ B ∈ P.val.parts
     · have hm : mult B = 2 := by simp [mult, hc.1, hc.2]
       simp only [hc, hm, pow_two]
       rw [ProbabilityTheory.integral_dotProduct_mul_dotProduct_pi_gaussianReal, hnorm a b hab]
       simp
     · have hm : mult B = 1 := by
         rcases Finset.mem_union.1 hB with h | h
-        · have h2 : B ∉ P.1.parts := fun h2 => hc ⟨h, h2⟩
+        · have h2 : B ∉ P.val.parts := fun h2 => hc ⟨h, h2⟩
           simp [mult, h, h2]
-        · have h1 : B ∉ P₀.1.parts := fun h1 => hc ⟨h1, h⟩
+        · have h1 : B ∉ P₀.val.parts := fun h1 => hc ⟨h1, h⟩
           simp [mult, h, h1]
       simp only [hc, hm, ↓reduceIte, pow_one]
       exact ProbabilityTheory.integral_dotProduct_pi_gaussianReal _
@@ -159,7 +159,7 @@ theorem integral_pi_gaussian_pairing_sq [Fintype L] (V : L → L → D → ℝ)
     (P : Finpartition.Pairing (Finset.univ : Finset L)) :
     ∫ z : D → ℝ, P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
         P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
-      ∂(Measure.pi fun _ : D => gaussianReal 0 1) = s ^ P.1.parts.card := by
+      ∂(Measure.pi fun _ : D => gaussianReal 0 1) = s ^ P.val.parts.card := by
   rw [integral_pi_gaussian_two_pairings_eq_prod V hVs hdisj s hnorm P P, Finset.union_self]
   rw [Finset.prod_congr rfl (g := fun _ => s) (fun B hB => by simp [hB]), Finset.prod_const]
 
@@ -175,9 +175,9 @@ theorem integral_pi_gaussian_two_pairings_of_ne [Fintype L] (V : L → L → D �
         P.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) = 0 := by
   rw [integral_pi_gaussian_two_pairings_eq_prod V hVs hdisj s hnorm P₀ P]
-  have hne' : P.1.parts ≠ P₀.1.parts := fun h => hne (Subtype.ext (Finpartition.ext h))
-  obtain ⟨B, hBW, hB⟩ : ∃ B ∈ P₀.1.parts ∪ P.1.parts,
-      ¬(B ∈ P₀.1.parts ∧ B ∈ P.1.parts) := by
+  have hne' : P.val.parts ≠ P₀.val.parts := fun h => hne (Subtype.ext (Finpartition.ext h))
+  obtain ⟨B, hBW, hB⟩ : ∃ B ∈ P₀.val.parts ∪ P.val.parts,
+      ¬(B ∈ P₀.val.parts ∧ B ∈ P.val.parts) := by
     by_contra hcon
     push Not at hcon
     exact hne' (Finset.ext fun B => ⟨fun hB => (hcon B (Finset.mem_union_right _ hB)).1,

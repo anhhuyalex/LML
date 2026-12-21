@@ -47,7 +47,7 @@ noncomputable def cavityObservable (p : ℕ) (θ : T → (Fin p → ℤˣ) → �
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ) : ℝ :=
   (2 : ℝ)⁻¹ * ∑ ε : {j // ¬ j ∉ ({a} : Finset ι)} → ℤˣ,
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.1 {a} then 0 else r I) t
+    exp (dilutedEnergy p θ (fun I => if Disjoint I.val {a} then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ ({a} : Finset ι))).symm
         (ρ, ε)))
 
@@ -55,14 +55,14 @@ noncomputable def cavityObservable (p : ℕ) (θ : T → (Fin p → ℤˣ) → �
 `(I, k)`, `I` a clause meeting `a`, `k < r I`. -/
 noncomputable def cavityBound (p : ℕ) (Sθ : T → ℝ) (a : ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T) : ℝ :=
-  ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)},
-    Fin (r I.1)), Sθ (t j.1.1 j.2)
+  ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)},
+    Fin (r I.val)), Sθ (t j.1.val j.2)
 
 /-- **The cavity energy is bounded by `s`.** -/
 theorem abs_dilutedEnergy_cavity_le (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ} {Sθ : T → ℝ}
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (a : ι) (r : {I : Finset ι // I.card = p} → ℕ)
     (t : {I : Finset ι // I.card = p} → ℕ → T) (σ : ι → ℤˣ) :
-    |dilutedEnergy p θ (fun I => if Disjoint I.1 {a} then 0 else r I) t σ| ≤
+    |dilutedEnergy p θ (fun I => if Disjoint I.val {a} then 0 else r I) t σ| ≤
       cavityBound p Sθ a r t := by
   rw [dilutedEnergy_cavity_eq_sum_terms]
   exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => hθ _ _)
@@ -95,14 +95,15 @@ theorem exp_neg_cavityBound_le_cavityObservable (p : ℕ) {θ : T → (Fin p →
 
 /-- **The number of terms** of the clauses meeting `a`: `R = ∑_{I ∋ a} r_I`. -/
 noncomputable def cavityCount (p : ℕ) (a : ι) (r : {I : Finset ι // I.card = p} → ℕ) : ℕ :=
-  ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)}, r I.1
+  ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)}, r I.val
 
 /-- **The union of the blocks `I ∖ {a}` of the terms**, the set of sites on which the cavity
 observable depends. -/
 def cavityBlocks (p : ℕ) (a : ι) (r : {I : Finset ι // I.card = p} → ℕ) :
     Finset {j // j ∉ ({a} : Finset ι)} :=
-  univ.biUnion fun j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)},
-    Fin (r I.1)) => j.1.1.1.subtype (· ∉ ({a} : Finset ι))
+  univ.biUnion fun j :
+      (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)},
+        Fin (r I.val)) => j.1.val.val.subtype (· ∉ ({a} : Finset ι))
 
 /-- The cavity observable depends only on the spins of the blocks of the terms. -/
 theorem cavityObservable_congr (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (a : ι)
@@ -113,7 +114,7 @@ theorem cavityObservable_congr (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) 
   refine congrArg (2⁻¹ * ·) (sum_congr rfl fun ε _ => ?_)
   rw [dilutedEnergy_cavity_eq_sum_terms, dilutedEnergy_cavity_eq_sum_terms]
   refine congrArg exp (sum_congr rfl fun j _ => ?_)
-  rw [glue_comp_orderEmbOfFin_congr {a} j.1.1.1 j.1.1.2 ε fun i hi =>
+  rw [glue_comp_orderEmbOfFin_congr {a} j.1.val.val j.1.val.property ε fun i hi =>
     h i (mem_biUnion.2 ⟨j, mem_univ _, hi⟩)]
 
 /-- **The blocks have at most `(p - 1) R` sites.** -/
@@ -121,18 +122,18 @@ theorem card_cavityBlocks_le (p : ℕ) (a : ι) (r : {I : Finset ι // I.card = 
     (cavityBlocks p a r).card ≤ (p - 1) * cavityCount p a r := by
   simp only [cavityBlocks, cavityCount]
   refine card_biUnion_le.trans ?_
-  have hblock : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1
-      ({a} : Finset ι)}, Fin (r I.1)),
-      (j.1.1.1.subtype (· ∉ ({a} : Finset ι))).card = p - 1 := fun j => by
-    obtain ⟨b, hbI, hb⟩ := not_disjoint_iff.1 j.1.2
+  have hblock : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val
+      ({a} : Finset ι)}, Fin (r I.val)),
+      (j.1.val.val.subtype (· ∉ ({a} : Finset ι))).card = p - 1 := fun j => by
+    obtain ⟨b, hbI, hb⟩ := not_disjoint_iff.1 j.1.property
     rw [Finset.mem_singleton] at hb
     subst hb
     rw [Finset.card_subtype, Finset.filter_not]
-    have : (j.1.1.1.filter (· ∈ ({b} : Finset ι))) = {b} := by
+    have : (j.1.val.val.filter (· ∈ ({b} : Finset ι))) = {b} := by
       ext x
       simp only [Finset.mem_filter, Finset.mem_singleton]
       exact ⟨fun h => h.2, fun h => ⟨h ▸ hbI, h⟩⟩
-    rw [Finset.card_sdiff_of_subset (Finset.filter_subset _ _), this, j.1.1.2]
+    rw [Finset.card_sdiff_of_subset (Finset.filter_subset _ _), this, j.1.val.property]
     simp
   simp only [hblock, sum_const, card_univ, smul_eq_mul, Fintype.card_sigma, Fintype.card_fin]
   rw [mul_comm]
@@ -150,7 +151,7 @@ theorem log_cavity_sum_eq_log_integral_cavityObservable (p : ℕ) (θ : T → (F
               ∑ ρ' : {j // j ∉ ({a} : Finset ι)} → ℤˣ, exp (dilutedEnergy p θ
                 (fun J => (ω (restrictClause {a} J)).1)
                 (fun J => (ω (restrictClause {a} J)).2) ρ')) *
-            exp (dilutedEnergy p θ (fun I => if Disjoint I.1 {a} then 0 else (ω I).1)
+            exp (dilutedEnergy p θ (fun I => if Disjoint I.val {a} then 0 else (ω I).1)
               (fun I => (ω I).2)
               ((Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ ({a} : Finset ι))
                 (fun _ => ℤˣ)).symm (ρ, ε)))) =
@@ -177,17 +178,17 @@ theorem log_cavity_sum_eq_log_integral_cavityObservable (p : ℕ) (θ : T → (F
 theorem cavityBound_eq_sum_range (p : ℕ) (Sθ : T → ℝ) (a : ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T) :
     cavityBound p Sθ a r t =
-      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)},
-        ∑ k ∈ range (r I.1), Sθ (t I.1 k) := by
+      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)},
+        ∑ k ∈ range (r I.val), Sθ (t I.val k) := by
   simp only [cavityBound]
   rw [Fintype.sum_sigma]
-  exact sum_congr rfl fun I _ => Fin.sum_univ_eq_sum_range (fun k => Sθ (t I.1 k)) _
+  exact sum_congr rfl fun I _ => Fin.sum_univ_eq_sum_range (fun k => Sθ (t I.val k)) _
 
 /-- The cavity observable only depends on the counts and parameters of the clauses meeting `a`. -/
 theorem cavityObservable_congr_data (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (a : ι)
     {r r' : {I : Finset ι // I.card = p} → ℕ} {t t' : {I : Finset ι // I.card = p} → ℕ → T}
-    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 ({a} : Finset ι) → r I = r' I)
-    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 ({a} : Finset ι) →
+    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val ({a} : Finset ι) → r I = r' I)
+    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val ({a} : Finset ι) →
       ∀ k < r I, t I k = t' I k) :
     cavityObservable p θ a r t = cavityObservable p θ a r' t' := by
   funext ρ
@@ -197,13 +198,13 @@ theorem cavityObservable_congr_data (p : ℕ) (θ : T → (Fin p → ℤˣ) → 
 /-- The cavity bound only depends on the counts and parameters of the clauses meeting `a`. -/
 theorem cavityBound_congr_data (p : ℕ) (Sθ : T → ℝ) (a : ι)
     {r r' : {I : Finset ι // I.card = p} → ℕ} {t t' : {I : Finset ι // I.card = p} → ℕ → T}
-    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 ({a} : Finset ι) → r I = r' I)
-    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 ({a} : Finset ι) →
+    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val ({a} : Finset ι) → r I = r' I)
+    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val ({a} : Finset ι) →
       ∀ k < r I, t I k = t' I k) :
     cavityBound p Sθ a r t = cavityBound p Sθ a r' t' := by
   rw [cavityBound_eq_sum_range, cavityBound_eq_sum_range]
   refine sum_congr rfl fun I _ => ?_
-  rw [← hr I.1 I.2]
-  exact sum_congr rfl fun k hk => by rw [ht I.1 I.2 k (mem_range.1 hk)]
+  rw [← hr I.val I.property]
+  exact sum_congr rfl fun k hk => by rw [ht I.val I.property k (mem_range.1 hk)]
 
 end SpinGlasses

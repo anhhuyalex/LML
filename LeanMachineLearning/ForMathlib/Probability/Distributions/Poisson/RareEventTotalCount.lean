@@ -103,7 +103,7 @@ theorem integral_indicator_total_count_le_of_add_single [DecidableEq M] (r : M �
     rw [← Measure.map_apply hmp.measurable (measurableSet_singleton 0).compl, hmp.map_eq]
     exact poissonMeasure_ne_zero_le (r j)
   rw [integral_indicator_total_count_eq_sum]
-  refine sum_le_sum fun i _ => mul_le_mul_of_nonneg_left ?_ (r i).2
+  refine sum_le_sum fun i _ => mul_le_mul_of_nonneg_left ?_ (r i).val_nonneg
   have hs : {n : M → ℕ | n + Pi.single i 1 ∈ B} ⊆
       B ∪ ⋃ j ∈ neighbors i, {n : M → ℕ | n j ≠ 0} := by
     intro n hn

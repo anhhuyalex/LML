@@ -67,7 +67,7 @@ theorem ext_of_integral_log_cosh_add_mul_sinh {J : ℝ} (hJ : J ≠ 0)
   set t := tanh J with ht
   have ht1 : |t| < 1 := abs_tanh_lt_one J
   have ht0 : t ≠ 0 := fun h0 => hJ (tanh_injective (by rw [← ht, h0, tanh_zero]))
-  have habs : ∀ y : Icc (-1 : ℝ) 1, |(y : ℝ)| ≤ 1 := fun y => abs_le.2 y.2
+  have habs : ∀ y : Icc (-1 : ℝ) 1, |(y : ℝ)| ≤ 1 := fun y => abs_le.2 y.property
   have hint : ∀ (κ : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure κ] (n : ℕ),
       Integrable (fun y : Icc (-1 : ℝ) 1 => (y : ℝ) ^ n) κ := fun κ _ n =>
     .of_bound (measurable_subtypeVal.pow_const n).aestronglyMeasurable 1 (ae_of_all _ fun y => by
@@ -207,7 +207,7 @@ theorem stationary_isingPopulationFreeEntropy_iff {P Pe : Measure ℕ} [IsProbab
   set f : (n : ℕ) → Ω → (Fin n → Icc (-1 : ℝ) 1) → Icc (-1 : ℝ) 1 := fun n ω y =>
     ⟨tanh (h ω + ∑ i, artanh (tanh J * y i)), (neg_one_lt_tanh _).le, (tanh_lt_one _).le⟩
     with hfdef
-  have habs : ∀ y : Icc (-1 : ℝ) 1, |(y : ℝ)| ≤ 1 := fun y => abs_le.2 y.2
+  have habs : ∀ y : Icc (-1 : ℝ) 1, |(y : ℝ)| ≤ 1 := fun y => abs_le.2 y.property
   have hsgn : ∀ s : ℤˣ, |(s : ℝ)| = 1 := fun s => by
     rcases Int.units_eq_one_or s with rfl | rfl <;> simp
   have hsy : ∀ (s : ℤˣ) (y : Icc (-1 : ℝ) 1), |(s : ℝ) * y| ≤ 1 := fun s y => by
@@ -380,7 +380,7 @@ theorem stationary_isingPopulationFreeEntropy_iff {P Pe : Measure ℕ} [IsProbab
     have h1 := h0.resolve_left hc
     simp only [integral_dirac] at h1
     rwa [integral_sub (hKi _ x) (hki _), integral_sub (hKi _ x) (hki _)] at h1
-  have hzero : (⟨0, by norm_num, zero_le_one⟩ : Icc (-1 : ℝ) 1).1 = 0 := rfl
+  have hzero : (⟨0, by norm_num, zero_le_one⟩ : Icc (-1 : ℝ) 1).val = 0 := rfl
   have hconst : ∫ x', k₀ x' ∂TQ = ∫ x', k₀ x' ∂Q := by
     have h := heq ⟨0, by norm_num, zero_le_one⟩
     simp only [hKdef, zero_mul, add_zero, integral_const, probReal_univ, one_smul] at h
@@ -404,7 +404,7 @@ theorem tendsto_isingPopulationFreeEntropy_dirac {ρ : Measure Ω} [IsProbabilit
         (fun x x' : Icc (-1 : ℝ) 1 => log (cosh (β / N) + (x : ℝ) * x' * sinh (β / N)))
         (Measure.dirac m))
       Filter.atTop (nhds ((∫ ω, log (2 * cosh (β * h ω + β * m)) ∂ρ) - β * (m : ℝ) ^ 2 / 2)) := by
-  have hm : |(m : ℝ)| ≤ 1 := abs_le.2 m.2
+  have hm : |(m : ℝ)| ≤ 1 := abs_le.2 m.property
   set Z : ℕ → Ω → ℝ := fun N ω => ∑ s : ℤˣ, exp ((s : ℝ) * (β * h ω)) *
     (cosh (β / N) + (s : ℝ) * m * sinh (β / N)) ^ N with hZ
   have hΦ : ∀ N : ℕ, populationFreeEntropy (Measure.dirac N) ρ

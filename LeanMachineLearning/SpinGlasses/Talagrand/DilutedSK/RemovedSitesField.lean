@@ -51,9 +51,9 @@ filled with the default `d` and do not enter), under the product measure of the 
 means `x i` clamped to `[-1, 1]`. -/
 noncomputable def removedSitesField (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι)
     (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (x : {j // j ∉ A} → ℝ) (ℓ : {j // ¬ j ∉ A}) : ℝ :=
-  cavityRatio p θ A (not_not.1 ℓ.2) (fun I => (glueDisorder p A (fun _ => d) ω₁ I).1)
+  cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (glueDisorder p A (fun _ => d) ω₁ I).1)
     (fun I => (glueDisorder p A (fun _ => d) ω₁ I).2)
     (Measure.pi fun k => spinLaw[max (-1) (min 1 (x k))])
 
@@ -62,26 +62,27 @@ omit [Fintype ι] in
 reads exactly one removed site: all the sites of `A` in its clause are one site. -/
 theorem exists_label_of_not_mem_removedSitesBad (p : ℕ) (A : Finset ι)
     {ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)} (hω : ω ∉ removedSitesBad p A) :
-    ∃ lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ω I.1).1) →
-      {j // ¬ j ∉ A}, ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A →
-        j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j := by
-  have hcount : ∀ I : {I : Finset ι // I.card = p}, (ω I).1 ≠ 0 → ¬ 2 ≤ #(I.1 ∩ A) := by
+    ∃ lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ω I.val).1) →
+      {j // ¬ j ∉ A}, ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j := by
+  have hcount : ∀ I : {I : Finset ι // I.card = p}, (ω I).1 ≠ 0 → ¬ 2 ≤ #(I.val ∩ A) := by
     intro I hI h2
     exact hω (Or.inl ⟨I, hI, h2⟩)
-  have hex : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ω I.1).1),
-      ∃ l : {j // ¬ j ∉ A}, ∀ a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A →
-        j.1.1.1.orderEmbOfFin j.1.1.2 a = l := by
+  have hex : ∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+      Fin (ω I.val).1),
+      ∃ l : {j // ¬ j ∉ A}, ∀ a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = l := by
     intro j
-    have hne : (ω j.1.1).1 ≠ 0 := by have := j.2.2; omega
-    have h1 := hcount j.1.1 hne
-    have hpos : 0 < #(j.1.1.1 ∩ A) := Finset.card_pos.2 (by
+    have hne : (ω j.1.val).1 ≠ 0 := by have := j.2.isLt; omega
+    have h1 := hcount j.1.val hne
+    have hpos : 0 < #(j.1.val.val ∩ A) := Finset.card_pos.2 (by
       rw [← Finset.ne_empty_iff_nonempty]
       intro h
-      exact j.1.2 (Finset.disjoint_iff_inter_eq_empty.2 h))
-    obtain ⟨s, hs⟩ := Finset.card_eq_one.1 (by omega : #(j.1.1.1 ∩ A) = 1)
+      exact j.1.property (Finset.disjoint_iff_inter_eq_empty.2 h))
+    obtain ⟨s, hs⟩ := Finset.card_eq_one.1 (by omega : #(j.1.val.val ∩ A) = 1)
     have hsA : s ∈ A := (Finset.mem_inter.1 (hs ▸ Finset.mem_singleton_self s)).2
     refine ⟨⟨s, not_not.2 hsA⟩, fun a ha => ?_⟩
-    have : j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ j.1.1.1 ∩ A :=
+    have : j.1.val.val.orderEmbOfFin j.1.val.property a ∈ j.1.val.val ∩ A :=
       Finset.mem_inter.2 ⟨Finset.orderEmbOfFin_mem _ _ a, ha⟩
     rw [hs, Finset.mem_singleton] at this
     exact this
@@ -91,25 +92,25 @@ theorem exists_label_of_not_mem_removedSitesBad (p : ℕ) (A : Finset ι)
 /-- `|w_ℓ| ≤ 1`. -/
 theorem abs_removedSitesField_le_one (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι)
     (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (x : {j // j ∉ A} → ℝ) (ℓ : {j // ¬ j ∉ A}) : |removedSitesField p θ A d ω₁ x ℓ| ≤ 1 := by
   have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_min_left_le zero_le_one (x k))
-  exact abs_cavityRatio_le_one p θ A (not_not.1 ℓ.2) _ _ _
+  exact abs_cavityRatio_le_one p θ A (not_not.1 ℓ.property) _ _ _
 
 /-- **The estimate before (6.91).** Off the rare event, `∑_ℓ |w_ℓ(x) - w_ℓ(y)|` is at most
 `∑_j 2 S_j e^{2 S_j} ∑_{i ∈ I_j ∖ A} |x_i - y_i|` over the terms `j = (I, a)`, `a < r_I`. -/
 theorem sum_abs_removedSitesField_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (hω : glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A)
     (x y : {j // j ∉ A} → ℝ) :
     ∑ ℓ, |removedSitesField p θ A d ω₁ x ℓ - removedSitesField p θ A d ω₁ y ℓ| ≤
-      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, ∑ a ∈ range (ω₁ I).1,
+      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, ∑ a ∈ range (ω₁ I).1,
         2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) *
-          ∑ i ∈ I.1.1.subtype (· ∉ A), |x i - y i| := by
+          ∑ i ∈ I.val.val.subtype (· ∉ A), |x i - y i| := by
   set ωx := glueDisorder p A (fun _ => d) ω₁ with hωx
-  have hωx' : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, ωx I.1 = ω₁ I :=
-    fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.1 I.2
+  have hωx' : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, ωx I.val = ω₁ I :=
+    fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.val I.property
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks p A hω
   obtain ⟨lab, hlab⟩ := exists_label_of_not_mem_removedSitesBad p A hω
   have hx' : ∀ i, |max (-1) (min 1 (x i))| ≤ 1 := fun i => abs_max_neg_min_left_le zero_le_one _
@@ -121,17 +122,17 @@ theorem sum_abs_removedSitesField_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ)
   refine key.trans ?_
   have hS0 : ∀ I a, 0 ≤ Sθ ((ωx I).2 a) := fun I a => (abs_nonneg _).trans (hθ _ fun _ => 1)
   refine (Finset.sum_le_sum (g := fun j : (Σ I :
-      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ωx I.1).1) =>
-      2 * Sθ ((ωx j.1.1).2 j.2) * exp (2 * Sθ ((ωx j.1.1).2 j.2)) *
-        ∑ i ∈ j.1.1.1.subtype (· ∉ A), |x i - y i|) fun j _ => ?_).trans_eq ?_
-  · have hc : 0 ≤ 2 * Sθ ((ωx j.1.1).2 j.2) * exp (2 * Sθ ((ωx j.1.1).2 j.2)) :=
-      mul_nonneg (mul_nonneg zero_le_two (hS0 j.1.1 j.2)) (exp_pos _).le
+      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ωx I.val).1) =>
+      2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) *
+        ∑ i ∈ j.1.val.val.subtype (· ∉ A), |x i - y i|) fun j _ => ?_).trans_eq ?_
+  · have hc : 0 ≤ 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) :=
+      mul_nonneg (mul_nonneg zero_le_two (hS0 j.1.val j.2)) (exp_pos _).le
     refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => ?_) hc
     exact abs_max_neg_one_min_one_sub_le (x i) (y i)
   · rw [Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun I _ => ?_
-    rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.1).2 a) *
-      exp (2 * Sθ ((ωx I.1).2 a)) * ∑ i ∈ I.1.1.subtype (· ∉ A), |x i - y i|), hωx' I]
+    rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.val).2 a) *
+      exp (2 * Sθ ((ωx I.val).2 a)) * ∑ i ∈ I.val.val.subtype (· ∉ A), |x i - y i|), hωx' I]
 
 section Measurability
 
@@ -140,14 +141,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace T]
 /-- `w_ℓ` is measurable in the clause data and the means. -/
 theorem measurable_removedSitesField (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
     (hθ : Measurable (Function.uncurry θ)) (A : Finset ι) (d : ℕ × (ℕ → T))
-    {ω₁ : Ω → {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)}
+    {ω₁ : Ω → {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)}
     (hω₁ : ∀ I, Measurable fun z => ω₁ z I) {X : Ω → {j // j ∉ A} → ℝ}
     (hX : ∀ i, Measurable fun z => X z i) (ℓ : {j // ¬ j ∉ A}) :
     Measurable fun z => removedSitesField p θ A d (ω₁ z) (X z) ℓ := by
   have hg : ∀ I : {I : Finset ι // I.card = p},
       Measurable fun z => glueDisorder p A (fun _ => d) (ω₁ z) I := by
     intro I
-    by_cases h : Disjoint I.1 A
+    by_cases h : Disjoint I.val A
     · simp [glueDisorder, h]
     · simp only [glueDisorder, h, ↓reduceDIte]
       exact hω₁ _
@@ -155,7 +156,7 @@ theorem measurable_removedSitesField (p : ℕ) {θ : T → (Fin p → ℤˣ) →
       spinLaw[max (-1) (min 1 (X z k))]) := fun z => by
     have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_min_left_le zero_le_one (X z k))
     infer_instance
-  refine measurable_cavityRatio p hθ A (not_not.1 ℓ.2)
+  refine measurable_cavityRatio p hθ A (not_not.1 ℓ.property)
     (R := fun z I => (glueDisorder p A (fun _ => d) (ω₁ z) I).1)
     (fun I => measurable_fst.comp (hg I))
     (Tt := fun z I => (glueDisorder p A (fun _ => d) (ω₁ z) I).2)

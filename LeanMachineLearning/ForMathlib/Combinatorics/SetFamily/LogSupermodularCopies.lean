@@ -184,7 +184,7 @@ theorem sum_exp_modular_le {κ : Type*} [Fintype κ] (c A : ℝ) (w : κ → ℝ
     have hsum : ∑ i ∈ s, w i = ∑ i ∈ range j, ω i := by
       rw [hs, sum_image hinj.injOn, ← Fin.sum_univ_eq_sum_range]
       refine sum_congr rfl fun i _ => ?_
-      simp only [hω, dite_eq_left (i.2.trans_le hj)]
+      simp only [hω, dite_eq_left (i.isLt.trans_le hj)]
       rfl
     have := h s
     rw [hsum, hcard] at this
@@ -200,7 +200,7 @@ theorem sum_exp_modular_le {κ : Type*} [Fintype κ] (c A : ℝ) (w : κ → ℝ
     have hre : ∑ i, log (1 + exp (w i)) = ∑ j ∈ range n, log (1 + exp (ω j)) := by
       rw [← e.sum_comp, ← Fin.sum_univ_eq_sum_range]
       refine sum_congr rfl fun i _ => ?_
-      simp only [hω, dite_eq_left i.2, Fin.eta]
+      simp only [hω, dite_eq_left i.isLt, Fin.eta]
     have hle : ∑ j ∈ range n, log (1 + exp (ω j)) ≤
         ∑ j ∈ range n, (log (1 + exp (lam j)) + σ j * (ω j - lam j)) := by
       refine sum_le_sum fun j hj => ?_

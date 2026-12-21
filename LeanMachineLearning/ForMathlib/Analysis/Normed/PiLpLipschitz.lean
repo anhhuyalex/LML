@@ -31,7 +31,7 @@ theorem PiLp.lipschitzWith_toLp_comp {ι : Type*} [Fintype ι] {p : ℝ≥0∞} 
   rcases p.dichotomy with rfl | h
   · rw [PiLp.dist_eq_iSup]
     exact Real.iSup_le (fun i => ((hφ i).dist_le_mul _ _).trans
-      (mul_le_mul_of_nonneg_left (PiLp.dist_apply_le x y i) K.2)) (by positivity)
+      (mul_le_mul_of_nonneg_left (PiLp.dist_apply_le x y i) K.val_nonneg)) (by positivity)
   · have hp : 0 < p.toReal := lt_of_lt_of_le one_pos h
     have hsum : 0 ≤ ∑ i, dist (x i) (y i) ^ p.toReal :=
       Finset.sum_nonneg fun _ _ => Real.rpow_nonneg dist_nonneg _

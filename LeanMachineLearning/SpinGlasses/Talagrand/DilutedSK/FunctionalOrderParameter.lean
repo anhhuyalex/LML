@@ -308,7 +308,7 @@ theorem existsUnique_dilutedFieldOperator_fixedPoint {θ : T → (Fin (q + 1) �
     integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
   have hc := mul_natCast_mul_lintegral_ofReal_eq (q := q) hS0 ν γ hint
   have hq : (2 * γ * q * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν).toNNReal < 1 := by
-    have := two_mul_mul_integral_le_half q γ.2 hE0 h
+    have := two_mul_mul_integral_le_half q γ.val_nonneg hE0 h
     simpa using (Real.toNNReal_lt_toNNReal_iff zero_lt_one).2
       (lt_of_le_of_lt this (by norm_num))
   refine existsUnique_isFixedPt_of_transportCost_contraction (K := Set.Icc (-1 : ℝ) 1)
@@ -462,7 +462,7 @@ theorem transportCost_fixedPoints_le_of_le {θ : T → (Fin (q + 1) → ℤˣ) �
   have h1 := transportCost_dilutedFieldOperator_le hθm hθ hSm ν γ hA μ μ' hμ hμ'
   have hc : (γ : ℝ≥0∞) * q * ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν ≤ 2⁻¹ := by
     rw [mul_natCast_mul_lintegral_ofReal_eq hS0 ν γ hint]
-    have := two_mul_mul_integral_le_half q γ.2 hE0 h
+    have := two_mul_mul_integral_le_half q γ.val_nonneg hE0 h
     calc ENNReal.ofReal _ ≤ ENNReal.ofReal (1 / 2) := ENNReal.ofReal_le_ofReal this
       _ = 2⁻¹ := by
         rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]

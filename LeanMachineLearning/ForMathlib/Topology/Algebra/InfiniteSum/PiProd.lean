@@ -52,7 +52,7 @@ guarded function `if p x then f x else 0` over the ambient type (for values in a
 additive monoid). -/
 theorem summable_subtype_guard_iff {β M : Type*} [AddCommMonoid M] [TopologicalSpace M]
     (p : β → Prop) [DecidablePred p] (f : β → M) :
-    Summable (fun a : {x : β // p x} => f a.1) ↔
+    Summable (fun a : {x : β // p x} => f a.val) ↔
       Summable (fun x : β => if p x then f x else 0) := by
   have heq : Set.indicator {x | p x} f = fun x => if p x then f x else 0 := by
     funext x
@@ -150,7 +150,7 @@ theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
       ∏ m : K, ∑' a, w a ^ Fintype.card {i : I // b i = m} := by
   let e : (K → α) ≃ {σ : I → α // ∀ i j, b i = b j → σ i = σ j} :=
     { toFun := fun τ => ⟨τ ∘ b, fun i j h => congrArg τ h⟩
-      invFun := fun σ m => σ.1 (Classical.choose (hb m))
+      invFun := fun σ m => σ.val (Classical.choose (hb m))
       left_inv := by
         intro τ
         funext m
@@ -159,17 +159,17 @@ theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
         intro σ
         apply Subtype.ext
         funext i
-        exact (σ.2 i (Classical.choose (hb (b i)))
+        exact (σ.property i (Classical.choose (hb (b i)))
           (Classical.choose_spec (hb (b i))).symm).symm }
   have hguard : (∑' σ : I → α, (∏ i, w (σ i)) *
       (if ∀ i j, b i = b j → σ i = σ j then 1 else 0)) =
       ∑' σ : {σ : I → α // ∀ i j, b i = b j → σ i = σ j},
-        ∏ i, w (σ.1 i) := by
+        ∏ i, w (σ.val i) := by
     let F : (I → α) → ℝ := fun σ => (∏ i, w (σ i)) *
       (if ∀ i j, b i = b j → σ i = σ j then 1 else 0)
     calc
       (∑' σ : I → α, F σ) = ∑' σ : {σ : I → α // ∀ i j,
-          b i = b j → σ i = σ j}, F σ.1 := by
+          b i = b j → σ i = σ j}, F σ.val := by
         symm
         apply tsum_subtype_eq_of_support_subset (f := F)
           (s := {σ : I → α | ∀ i j, b i = b j → σ i = σ j})
@@ -178,16 +178,16 @@ theorem tsum_prod_pi_fiber_eq {I K : Type*} [Fintype I] [Fintype K]
         have h : ¬ ∀ i j, b i = b j → σ i = σ j := hn
         exact hσ (by simp [F, h])
       _ = _ := tsum_congr fun σ => by
-        change (∏ i, w (σ.1 i)) *
-          (if ∀ i j, b i = b j → σ.1 i = σ.1 j then 1 else 0) = _
+        change (∏ i, w (σ.val i)) *
+          (if ∀ i j, b i = b j → σ.val i = σ.val j then 1 else 0) = _
         rw [ite_eq_left σ.property, mul_one]
   rw [hguard, ← e.tsum_eq (fun σ : {σ : I → α // ∀ i j,
-    b i = b j → σ i = σ j} => ∏ i, w (σ.1 i))]
+    b i = b j → σ i = σ j} => ∏ i, w (σ.val i))]
   have hf (m : K) : Summable (fun a => w a ^ Fintype.card {i : I // b i = m}) :=
     hws.pow
       (Fintype.card_pos_iff.mpr (let ⟨i, hi⟩ := hb m; ⟨⟨i, hi⟩⟩))
   calc
-    (∑' τ : K → α, ∏ i, w ((e τ).1 i)) =
+    (∑' τ : K → α, ∏ i, w ((e τ).val i)) =
         ∑' τ : K → α, ∏ m, w (τ m) ^ Fintype.card {i : I // b i = m} := by
       apply tsum_congr
       intro τ
@@ -214,7 +214,7 @@ omit [Fintype J] in
 is the series over `J → {a // p a}`. -/
 theorem tsum_pi_eq_tsum_pi_subtype {E : Type*} [AddCommMonoid E] [TopologicalSpace E] {p : α → Prop}
     {F : (J → α) → E} (hF : ∀ σ j, ¬ p (σ j) → F σ = 0) :
-    (∑' σ : J → α, F σ) = ∑' σ : J → {a // p a}, F (fun j => (σ j).1) := by
+    (∑' σ : J → α, F σ) = ∑' σ : J → {a // p a}, F (fun j => (σ j).val) := by
   refine ((Subtype.val_injective.comp_left).tsum_eq fun σ hσ => ?_).symm
   exact ⟨fun j => ⟨σ j, not_not.1 fun h => hσ (hF σ j h)⟩, rfl⟩
 
@@ -227,7 +227,7 @@ theorem tsum_pi_subtype_eq_tsum_ite {M : Type*} [AddCommMonoid M] [TopologicalSp
     (∑' σ : J → s, f σ) =
       ∑' σ : J → α, if h : ∀ j, σ j ∈ s then f (fun j => ⟨σ j, h j⟩) else 0 := by
   rw [tsum_pi_eq_tsum_pi_subtype (p := (· ∈ s)) fun σ j hj => dite_eq_right fun h => hj (h j)]
-  exact tsum_congr fun σ => by rw [dite_eq_left fun j => (σ j).2]
+  exact tsum_congr fun σ => by rw [dite_eq_left fun j => (σ j).property]
 
 /-- Replacing the factor at one coordinate `j₀` of a product `∏ⱼ a (σ j)` by `a (σ j₀) * b (σ j₀)`
 multiplies the product by `b (σ j₀)` (in any commutative monoid). -/

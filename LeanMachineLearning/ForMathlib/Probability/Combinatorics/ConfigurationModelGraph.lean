@@ -44,7 +44,7 @@ variable {H V : Type*} [Fintype H] [DecidableEq H]
 in which `u ≠ v` are adjacent when some block of the pairing `P` carries a half-edge at `u` and a
 half-edge at `v`. -/
 def graph (vert : H → V) (P : Pairing (univ : Finset H)) : SimpleGraph V where
-  Adj u v := u ≠ v ∧ ∃ B ∈ P.1.parts, (∃ h ∈ B, vert h = u) ∧ ∃ h ∈ B, vert h = v
+  Adj u v := u ≠ v ∧ ∃ B ∈ P.val.parts, (∃ h ∈ B, vert h = u) ∧ ∃ h ∈ B, vert h = v
   symm := ⟨fun _ _ ⟨hne, B, hB, hu, hv⟩ => ⟨hne.symm, B, hB, hv, hu⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
@@ -52,7 +52,7 @@ variable [DecidableEq V]
 
 instance (vert : H → V) (P : Pairing (univ : Finset H)) : DecidableRel (graph vert P).Adj :=
   fun u v => inferInstanceAs
-    (Decidable (u ≠ v ∧ ∃ B ∈ P.1.parts, (∃ h ∈ B, vert h = u) ∧ ∃ h ∈ B, vert h = v))
+    (Decidable (u ≠ v ∧ ∃ B ∈ P.val.parts, (∃ h ∈ B, vert h = u) ∧ ∃ h ∈ B, vert h = v))
 
 section Degree
 
@@ -61,13 +61,13 @@ variable [Fintype V] (vert : H → V) (P : Pairing (univ : Finset H))
 /-- **The degree of a vertex** in the graph of a pairing is at most its number of half-edges. -/
 theorem degree_graph_le (v : V) : (graph vert P).degree v ≤ #{h | vert h = v} := by
   let p (h : H) : H := P.partner (mem_univ h)
-  have hpP (h : H) : {h, p h} ∈ P.1.parts := P.partner_mem_parts (mem_univ h)
+  have hpP (h : H) : {h, p h} ∈ P.val.parts := P.partner_mem_parts (mem_univ h)
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
   refine (card_le_card (t := (univ.filter fun h => vert h = v).image fun h => vert (p h))
     fun u hu => ?_).trans card_image_le
   obtain ⟨hne, B, hB, ⟨x, hx, hxv⟩, y, hy, hyu⟩ := (SimpleGraph.mem_neighborFinset _ _ _).1 hu
   have hxy : x ≠ y := fun h => hne (by rw [← hxv, ← hyu, h])
-  have hBp : B = {x, p x} := P.1.eq_of_mem_parts hB (hpP x) hx (mem_insert_self _ _)
+  have hBp : B = {x, p x} := P.val.eq_of_mem_parts hB (hpP x) hx (mem_insert_self _ _)
   refine mem_image.2 ⟨x, mem_filter.2 ⟨mem_univ _, hxv⟩, ?_⟩
   have hy' : y ∈ ({x, p x} : Finset H) := hBp ▸ hy
   rcases mem_insert.1 hy' with h | h
@@ -79,11 +79,11 @@ smaller than their number of half-edges number at most the loops of `P` plus twi
 pairs of parallel blocks. -/
 theorem card_filter_degree_graph_lt_le :
     #{v | (graph vert P).degree v < #{h | vert h = v}} ≤
-      #{B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} +
-        2 * #{p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧
+      #{B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert h = v} +
+        2 * #{p ∈ P.val.parts.offDiag | #(p.1.image vert) = 2 ∧
           p.1.image vert = p.2.image vert} := by
-  set loops := {B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} with hloops
-  set par := {p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧
+  set loops := {B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert h = v} with hloops
+  set par := {p ∈ P.val.parts.offDiag | #(p.1.image vert) = 2 ∧
     p.1.image vert = p.2.image vert} with hpar
   have hsub : ({v | (graph vert P).degree v < #{h | vert h = v}} : Finset V) ⊆
       (loops.biUnion fun B => B.image vert) ∪ par.biUnion fun p => p.1.image vert := by
@@ -93,7 +93,7 @@ theorem card_filter_degree_graph_lt_le :
     obtain ⟨hl, hp2⟩ := hc
     refine absurd (mem_filter.1 hv).2 (not_lt.2 ?_)
     let p (h : H) : H := P.partner (mem_univ h)
-    have hpP (h : H) : {h, p h} ∈ P.1.parts := P.partner_mem_parts (mem_univ h)
+    have hpP (h : H) : {h, p h} ∈ P.val.parts := P.partner_mem_parts (mem_univ h)
     -- without a loop at `v` the partners of the half-edges at `v` sit elsewhere
     have hne (h : H) (hv : vert h = v) : vert (p h) ≠ v := fun hph => by
       refine hl ⟨{h, p h}, mem_filter.2 ⟨hpP h, v, fun x hx => ?_⟩,
@@ -150,16 +150,17 @@ theorem exists_mem_rootedCycles_of_adj (vert : H → V) (P : Pairing (univ : Fin
     (hadj : ∀ i, (graph vert P).Adj (c i) (c (finRotate k i))) :
     ∃ q ∈ rootedCycles vert k, (∀ i, vert (q i).1 = c i) ∧
       (univ.image fun i : Fin k => ({(q (finRotate k i)).1, (q i).2} : Finset H)) ⊆
-        P.1.parts := by
+        P.val.parts := by
   set σ := finRotate k with hσ
-  have hblock : ∀ i, ∃ B ∈ P.1.parts, ∃ x ∈ B, ∃ y ∈ B, vert x = c i ∧ vert y = c (σ i) :=
+  have hblock : ∀ i, ∃ B ∈ P.val.parts, ∃ x ∈ B, ∃ y ∈ B, vert x = c i ∧ vert y = c (σ i) :=
     fun i => by
       obtain ⟨-, B, hB, ⟨x, hx, hxv⟩, y, hy, hyv⟩ := hadj i
       exact ⟨B, hB, x, hx, y, hy, hxv, hyv⟩
   choose B hB x hxB y hyB hxv hyv using hblock
   have hxy : ∀ i, x i ≠ y i := fun i h => (hadj i).1 (by rw [← hxv, ← hyv, h])
   have hBxy : ∀ i, B i = {x i, y i} := fun i =>
-    (Finset.eq_of_subset_of_card_le (by grind) (by rw [P.2 _ (hB i), card_pair (hxy i)])).symm
+    (Finset.eq_of_subset_of_card_le (by grind)
+      (by rw [P.property _ (hB i), card_pair (hxy i)])).symm
   -- the vertex of the first half-edge of `q i = (y (σ⁻¹ i), x i)`
   have hqv : ∀ i, vert (y (σ.symm i)) = c i := fun i => by simp [hyv]
   refine ⟨fun i => (y (σ.symm i), x i), ?_, hqv, ?_⟩
@@ -168,7 +169,7 @@ theorem exists_mem_rootedCycles_of_adj (vert : H → V) (P : Pairing (univ : Fin
     -- `y j = x (σ j)` forces the blocks `B j` and `B (σ j)` to coincide
     obtain ⟨j, rfl⟩ := σ.surjective i
     simp only [Equiv.symm_apply_apply] at h
-    have hBj : B j = B (σ j) := P.1.eq_of_mem_parts (hB j) (hB (σ j)) (hyB j) (h ▸ hxB (σ j))
+    have hBj : B j = B (σ j) := P.val.eq_of_mem_parts (hB j) (hB (σ j)) (hyB j) (h ▸ hxB (σ j))
     have hxj : x j ∈ ({x (σ j), y (σ j)} : Finset H) := by rw [← hBxy, ← hBj]; exact hxB j
     have hne1 : σ j ≠ j := iterate_finRotate_apply_ne one_ne_zero (by omega) j
     have hne2 : σ (σ j) ≠ j := iterate_finRotate_apply_ne two_ne_zero (by omega) j
@@ -186,19 +187,19 @@ theorem exists_mem_rootedCycles_of_isCycle (vert : H → V) (P : Pairing (univ :
     {p : (graph vert P).Walk u u} (hp : p.IsCycle) :
     ∃ q ∈ rootedCycles vert p.length, (∀ i, vert (q i).1 = p.getVert i) ∧
       (univ.image fun i : Fin p.length => ({(q (finRotate p.length i)).1, (q i).2} : Finset H)) ⊆
-        P.1.parts := by
+        P.val.parts := by
   refine exists_mem_rootedCycles_of_adj vert P hp.three_le_length
     (c := fun i : Fin p.length => p.getVert i) ?_ fun i => ?_
   · intro i j hij
-    exact Fin.ext (hp.getVert_injOn' (Set.mem_Iio.2 i.2) (Set.mem_Iio.2 j.2) hij)
+    exact Fin.ext (hp.getVert_injOn' (Set.mem_Iio.2 i.isLt) (Set.mem_Iio.2 j.isLt) hij)
   · have : NeZero p.length := ⟨(i.pos).ne'⟩
     -- the rotated index reads the next vertex, also at the end of the closed walk
     have hnext : p.getVert (finRotate p.length i : ℕ) = p.getVert (i + 1) := by
       rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
-      rcases (Nat.succ_le_of_lt i.2).lt_or_eq with h | h
+      rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
       · rw [Nat.mod_eq_of_lt h]
       · rw [← Nat.succ_eq_add_one, h, Nat.mod_self, p.getVert_zero, p.getVert_length]
-    exact hnext ▸ p.adj_getVert_succ i.2
+    exact hnext ▸ p.adj_getVert_succ i.isLt
 
 section LocallyTreeLike
 
@@ -218,7 +219,8 @@ theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
   classical
   -- the choices of one half-edge at each end of each `e ∈ E`, and the blocks they form
   set C : Finset (E → H × H) := Fintype.piFinset fun e =>
-    univ.filter (fun h => vert h = e.1.out.1) ×ˢ univ.filter (fun h => vert h = e.1.out.2) with hC
+    univ.filter (fun h => vert h = e.val.out.1) ×ˢ
+      univ.filter (fun h => vert h = e.val.out.2) with hC
   set blocks : (E → H × H) → Finset (Finset H) := fun f =>
     univ.image fun e => {(f e).1, (f e).2} with hblocks
   have hcard : #C ≤ d ^ (2 * #E) := by
@@ -229,18 +231,18 @@ theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
     exact Nat.mul_le_mul (hd _) (hd _)
   have hout (e : Sym2 V) : s(e.out.1, e.out.2) = e := Quot.out_eq e
   have hsub : {P : Pairing (univ : Finset H) | ↑E ⊆ (graph vert P).edgeSet}.ncard ≤
-      #(C.biUnion fun f => {P : Pairing (univ : Finset H) | blocks f ⊆ P.1.parts}) := by
+      #(C.biUnion fun f => {P : Pairing (univ : Finset H) | blocks f ⊆ P.val.parts}) := by
     rw [← Set.ncard_coe_finset]
     refine Set.ncard_le_ncard (fun P hP => ?_) (Finset.finite_toSet _)
-    have h : ∀ e : E, ∃ xy : H × H, vert xy.1 = e.1.out.1 ∧ vert xy.2 = e.1.out.2 ∧
-        {xy.1, xy.2} ∈ P.1.parts := fun e => by
-      have hadj : (graph vert P).Adj e.1.out.1 e.1.out.2 := by
+    have h : ∀ e : E, ∃ xy : H × H, vert xy.1 = e.val.out.1 ∧ vert xy.2 = e.val.out.2 ∧
+        {xy.1, xy.2} ∈ P.val.parts := fun e => by
+      have hadj : (graph vert P).Adj e.val.out.1 e.val.out.2 := by
         rw [← SimpleGraph.mem_edgeSet, hout]
-        exact hP e.2
+        exact hP e.property
       obtain ⟨hne, B, hB, ⟨x, hx, hxv⟩, y, hy, hyv⟩ := hadj
       have hxy : x ≠ y := fun h => hne (by rw [← hxv, ← hyv, h])
       have hBxy : {x, y} = B :=
-        Finset.eq_of_subset_of_card_le (by grind) (by rw [P.2 _ hB, card_pair hxy])
+        Finset.eq_of_subset_of_card_le (by grind) (by rw [P.property _ hB, card_pair hxy])
       exact ⟨(x, y), hxv, hyv, hBxy ▸ hB⟩
     choose f hf1 hf2 hfP using h
     refine mem_coe.2 (mem_biUnion.2 ⟨f, ?_, mem_filter.2 ⟨mem_univ _, fun B hB => ?_⟩⟩)
@@ -248,19 +250,20 @@ theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
         ⟨mem_filter.2 ⟨mem_univ _, hf1 e⟩, mem_filter.2 ⟨mem_univ _, hf2 e⟩⟩
     · obtain ⟨e, -, rfl⟩ := mem_image.1 hB
       exact hfP e
-  have hterm : ∀ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.1.parts} *
+  have hterm : ∀ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.val.parts} *
       ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1) ≤
         Fintype.card (Pairing (univ : Finset H)) := fun f hf => by
-    rcases ({P : Pairing (univ : Finset H) | blocks f ⊆ P.1.parts} : Finset _).eq_empty_or_nonempty
+    rcases ({P : Pairing (univ : Finset H) | blocks f ⊆ P.val.parts} :
+        Finset _).eq_empty_or_nonempty
       with h0 | ⟨P, hP⟩
     · simp [h0]
     replace hP := (mem_filter.1 hP).2
-    have hmem (e : E) : {(f e).1, (f e).2} ∈ P.1.parts :=
+    have hmem (e : E) : {(f e).1, (f e).2} ∈ P.val.parts :=
       hP (mem_image_of_mem _ (mem_univ e))
     -- distinct pairs of vertices are joined by distinct blocks
     have hinj : Function.Injective fun e : E => ({(f e).1, (f e).2} : Finset H) := by
       intro e e' h
-      have hval (e : E) : s(vert (f e).1, vert (f e).2) = e.1 := by
+      have hval (e : E) : s(vert (f e).1, vert (f e).2) = e.val := by
         have := Fintype.mem_piFinset.1 hf e
         rw [mem_product, mem_filter, mem_filter] at this
         rw [this.1.2, this.2.2, hout]
@@ -276,20 +279,22 @@ theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
     have hbcard : #(blocks f) = #E := by
       rw [hblocks, card_image_of_injective _ hinj, card_univ, Fintype.card_coe]
     have hdisj : (blocks f : Set (Finset H)).PairwiseDisjoint id :=
-      P.1.disjoint.subset (coe_subset.2 hP)
+      P.val.disjoint.subset (coe_subset.2 hP)
     have h2 : 2 * #E ≤ Fintype.card H := by
       have := card_le_card (show (blocks f).biUnion id ⊆ univ from subset_univ _)
       rwa [card_biUnion hdisj, sum_congr rfl (f := fun B => #(id B)) (g := fun _ => 2)
-        fun B hB => P.2 B (hP hB), sum_const, smul_eq_mul, hbcard, mul_comm, card_univ] at this
+        fun B hB => P.property B (hP hB), sum_const, smul_eq_mul, hbcard, mul_comm,
+        card_univ] at this
     obtain ⟨t, -, ht⟩ := exists_subset_card_eq
       (show Fintype.card H - 2 * #E ≤ (univ : Finset H).card by simp)
     rw [← Fintype.card_subtype, Pairing.card_subset_parts (s := univ) (t := t) (blocks f)
-        (fun B hB => ⟨subset_univ _, P.2 B (hP hB)⟩) hdisj (by rw [hbcard, card_univ]; omega),
+        (fun B hB => ⟨subset_univ _, P.property B (hP hB)⟩) hdisj
+            (by rw [hbcard, card_univ]; omega),
       Pairing.card_eq_prod_mul_card (s := univ) (t := t) #E (by rw [card_univ]; omega), card_univ,
       mul_comm]
   calc {P : Pairing (univ : Finset H) | ↑E ⊆ (graph vert P).edgeSet}.ncard *
           ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1)
-      ≤ (∑ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.1.parts}) *
+      ≤ (∑ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.val.parts}) *
           ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1) :=
         Nat.mul_le_mul_right _ (hsub.trans card_biUnion_le)
     _ ≤ #C * Fintype.card (Pairing (univ : Finset H)) := by

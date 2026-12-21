@@ -135,7 +135,7 @@ private theorem inv_mul_sum_mixedPSpin_coeff_pow_three (hs : ∀ p ∈ s, 1 ≤ 
   have hr : (N : ℝ) = √N ^ 2 := (Real.sq_sqrt N.cast_nonneg).symm
   rw [Fintype.sum_sigma, Finset.mul_sum, ← Finset.sum_coe_sort s]
   refine Finset.sum_congr rfl fun p _ => ?_
-  obtain ⟨q, hq⟩ := Nat.exists_eq_add_of_le' (hs p p.2)
+  obtain ⟨q, hq⟩ := Nat.exists_eq_add_of_le' (hs p p.property)
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul,
     Nat.cast_pow, hq, Nat.add_sub_cancel]
   generalize √(N : ℝ) = r at h hr
@@ -195,7 +195,7 @@ theorem mixedPSpin_tendsto_parisiInfimum_of_iIndepFun (hs : ∀ p ∈ s, 2 ≤ p
     simp only [ite_mul, zero_mul, hc]
     rw [Fintype.sum_sigma, Finset.mul_sum, ← Finset.sum_coe_sort s]
     refine Finset.sum_congr rfl fun p _ => ?_
-    have h := pureCoeff_dotProduct_pureCoeff (ι := Fin N) ((one_le_two).trans (hs p p.2))
+    have h := pureCoeff_dotProduct_pureCoeff (ι := Fin N) ((one_le_two).trans (hs p p.property))
       (fun i => ((σ i : ℤ) : ℝ)) fun i => ((τ i : ℤ) : ℝ)
     simp only [Fintype.card_fin, dotProduct] at h ⊢
     rw [mul_left_comm, ← h, Finset.mul_sum]

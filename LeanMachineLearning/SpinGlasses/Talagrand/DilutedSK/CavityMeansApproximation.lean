@@ -52,16 +52,16 @@ theorem integral_tilted_dilutedEnergy_eq_ratio_terms (p : ℕ) {θ : T → (Fin 
     ∫ σ, (((σ ℓ : ℤˣ) : ℤ) : ℝ)
         ∂(Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted (dilutedEnergy p θ r t) =
       (∫ ρ, ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * exp (∑ j : (Σ I :
-            {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-            θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-              (· ∉ A)).symm (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+            {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+            θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+              (· ∉ A)).symm (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
           ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ))
         ∂(Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
           (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A))) /
       (∫ ρ, ∫ ε, exp (∑ j : (Σ I :
-            {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-            θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-              (· ∉ A)).symm (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+            {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+            θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+              (· ∉ A)).symm (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
           ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ))
         ∂(Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
           (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A))) := by
@@ -90,62 +90,62 @@ theorem exists_integral_abs_ratio_terms_sub_diag_le (p : ℕ) (γ₀ : ℝ) :
         (lam : ℝ) * ((Fintype.card {j // j ∉ A} : ℕ) - 1).choose (p - 1) ≤ γ₀ →
       ∀ (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T),
         Pairwise (Function.onFun Disjoint fun j : (Σ I :
-          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
-            j.1.1.1.subtype (· ∉ A)) →
-        (∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-          (j.1.1.1.subtype (· ∉ A)).card = p - 1) →
+          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) =>
+            j.1.val.val.subtype (· ∉ A)) →
+        (∀ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+          (j.1.val.val.subtype (· ∉ A)).card = p - 1) →
         ∫ ω, |(∫ ρ, (∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * exp (∑ j : (Σ I :
-              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-                (· ∉ A)).symm (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+                (· ∉ A)).symm (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
               ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)))
             ∂(Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
           (∫ ρ, (∫ ε, exp (∑ j : (Σ I :
-              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-                (· ∉ A)).symm (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+                (· ∉ A)).symm (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
               ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)))
             ∂(Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
               (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) -
           (∫ τ : {j // j ∉ A} → {j // j ∉ A} → ℤˣ,
             (∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * exp (∑ j : (Σ I :
-              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-                (· ∉ A)).symm (fun k => τ k k, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+                (· ∉ A)).symm (fun k => τ k k, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
               ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)))
             ∂Measure.pi fun _ : {j // j ∉ A} =>
               (Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
                 (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) /
           (∫ τ : {j // j ∉ A} → {j // j ∉ A} → ℤˣ,
             (∫ ε, exp (∑ j : (Σ I :
-              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-                (· ∉ A)).symm (fun k => τ k k, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+              {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+                (· ∉ A)).symm (fun k => τ k k, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
               ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)))
             ∂Measure.pi fun _ : {j // j ∉ A} =>
               (Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
                 (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)))|
           ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
-          8 * Fintype.card (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-            Fin (r I.1)) *
+          8 * Fintype.card (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+            Fin (r I.val)) *
             (p - 1 : ℕ) ^ 2 * K₀ / Fintype.card {j // j ∉ A} *
-            ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-              exp (2 * Sθ (t j.1.1 j.2)) := by
+            ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+              exp (2 * Sθ (t j.1.val j.2)) := by
   obtain ⟨K₀, hK₀⟩ := exists_integral_abs_gibbs_ratio_sub_diag_le.{u, u, 0, w₂, u} p γ₀
   refine ⟨K₀, fun {T} _ {θ} hθm {Sθ} hSm hθ ν _ hU h610 {ι} _ _ A _ {ℓ} hℓ lam hlam r t hJ hJc =>
     ?_⟩
   refine hK₀ (X := ℤˣ) (Y := {j // ¬ j ∉ A} → ℤˣ) hθm hSm hθ ν hU
     (uniformOn (Set.univ : Set ℤˣ))
     (Measure.pi fun _ : {j // ¬ j ∉ A} => uniformOn (Set.univ : Set ℤˣ)) h610 lam hlam hJ hJc
-    (W := fun j ρ ε => θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
-      (· ∉ A)).symm (ρ, ε) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
-    (fun j => measurable_of_finite _) ?_ (S := fun j => Sθ (t j.1.1 j.2)) ?_
+    (W := fun j ρ ε => θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
+      (· ∉ A)).symm (ρ, ε) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
+    (fun j => measurable_of_finite _) ?_ (S := fun j => Sθ (t j.1.val j.2)) ?_
     (s := fun ε => (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ)) (measurable_of_finite _) ?_
   · intro j ρ ρ' ε hρ
     congr 1
-    exact piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A _ j.1.1.2 ε hρ
+    exact piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A _ j.1.val.property ε hρ
   · intro j ρ ε
     exact hθ _ _
   · exact fun ε => Int.abs_units_cast_le_one _

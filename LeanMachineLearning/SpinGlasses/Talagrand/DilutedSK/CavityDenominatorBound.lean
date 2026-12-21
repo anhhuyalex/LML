@@ -71,7 +71,7 @@ theorem cavityEnergyBound_nonneg (L : ℝ≥0) (A : Finset ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     {m : ι → ℝ} (hm : ∀ i, 0 ≤ m i) : 0 ≤ cavityEnergyBound p θ L A r t m :=
   Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
-    add_nonneg (abs_nonneg _) (mul_nonneg L.2 (Finset.sum_nonneg fun i _ => hm i))
+    add_nonneg (abs_nonneg _) (mul_nonneg L.val_nonneg (Finset.sum_nonneg fun i _ => hm i))
 
 omit [MeasurableSpace T] in
 /-- **Jensen's lower bound for the cavity denominator (Lemma 6.7.10).**
@@ -85,7 +85,7 @@ theorem exp_neg_cavityEnergyBound_le_integral_exp (hθm : ∀ t, Measurable (θ 
     (t : {I : Finset ι // I.card = p} → ℕ → T) :
     exp (-cavityEnergyBound p θ L A r t (fun i => ∫ σ, |σ i|
         ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A))) ≤
-      ∫ σ, exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ)
+      ∫ σ, exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ)
         ∂cavityLaw p θ η A (r ∘ restrictClause A) (t ∘ restrictClause A) := by
   have := isProbabilityMeasure_cavityLaw hθm hθ0 η A (r ∘ restrictClause A)
     (t ∘ restrictClause A)

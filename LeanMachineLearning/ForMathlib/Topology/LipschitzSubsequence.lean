@@ -32,7 +32,7 @@ theorem exists_subseq_tendsto_of_lipschitz {K : ℝ≥0} {C : ℝ} (f : ℕ → 
     intro n x y
     simpa [Real.dist_eq] using (hf n).dist_le_mul x y
   let g : ℕ → C(Icc (-r) r, ℝ) := fun n =>
-    ⟨fun x => f n x.1, (hf n).continuous.comp continuous_subtypeVal⟩
+    ⟨fun x => f n x.val, (hf n).continuous.comp continuous_subtypeVal⟩
   let S : Set C(Icc (-r) r, ℝ) :=
     {F | (∀ x y : Icc (-r) r, |F x - F y| ≤ K * dist x y) ∧ ∀ x, |F x| ≤ C + K * r}
   let T : Set (Icc (-r) r → ℝ) :=
@@ -40,13 +40,13 @@ theorem exists_subseq_tendsto_of_lipschitz {K : ℝ≥0} {C : ℝ} (f : ℕ → 
   have hg : ∀ n, g n ∈ S := by
     intro n
     refine ⟨fun x y => ?_, fun x => ?_⟩
-    · simpa [g, Real.dist_eq, Subtype.dist_eq] using hLip n x.1 y.1
-    · have h1 := hLip n x.1 0
+    · simpa [g, Real.dist_eq, Subtype.dist_eq] using hLip n x.val y.val
+    · have h1 := hLip n x.val 0
       rw [sub_zero] at h1
-      have hx : |x.1| ≤ r := abs_le.2 ⟨by linarith [x.2.1], x.2.2⟩
-      have h2 : (K : ℝ) * |x.1| ≤ K * r := mul_le_mul_of_nonneg_left hx K.2
-      calc |g n x| = |(f n x.1 - f n 0) + f n 0| := by simp [g]
-        _ ≤ |f n x.1 - f n 0| + |f n 0| := abs_add_le _ _
+      have hx : |x.val| ≤ r := abs_le.2 ⟨by linarith [x.property.1], x.property.2⟩
+      have h2 : (K : ℝ) * |x.val| ≤ K * r := mul_le_mul_of_nonneg_left hx K.val_nonneg
+      calc |g n x| = |(f n x.val - f n 0) + f n 0| := by simp [g]
+        _ ≤ |f n x.val - f n 0| + |f n 0| := abs_add_le _ _
         _ ≤ C + K * r := by linarith [h0 n]
   have hTclosed : IsClosed T := by
     have h1 : IsClosed {u : Icc (-r) r → ℝ | ∀ x y : Icc (-r) r, |u x - u y| ≤ K * dist x y} := by
@@ -74,7 +74,7 @@ theorem exists_subseq_tendsto_of_lipschitz {K : ℝ≥0} {C : ℝ} (f : ℕ → 
   have hS2 : Equicontinuous ((↑) : S → Icc (-r) r → ℝ) := by
     refine (LipschitzWith.uniformEquicontinuous (fun i : S => (i : C(Icc (-r) r, ℝ)).toFun) K
       fun i => LipschitzWith.of_dist_le_mul fun x y => ?_).equicontinuous
-    simpa [Real.dist_eq, Subtype.dist_eq] using i.2.1 x y
+    simpa [Real.dist_eq, Subtype.dist_eq] using i.property.1 x y
   have hSc : IsCompact S := ArzelaAscoli.isCompact_of_equicontinuous S hS1 hS2
   obtain ⟨a, -, φ, hφ, hlim⟩ := hSc.tendsto_subseq hg
   refine ⟨φ, hφ, fun x => if hx : x ∈ Icc (-r) r then a ⟨x, hx⟩ else 0, fun x hx => ?_⟩

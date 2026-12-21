@@ -164,7 +164,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 lemma integral_mul_cauchyPDFReal (f : ℝ → E) (x : ℝ) {ε : ℝ≥0} (hε : ε ≠ 0) :
     ∫ t, cauchyPDFReal x ε t • f t = ∫ u, cauchyPDFReal 0 1 u • f (x + ε * u) := by
   simp only [cauchyPDFReal_eq_scale x ε]
-  exact integral_mul_inv_mul_comp_div f _ x (lt_of_le_of_ne ε.2 (Ne.symm (by exact_mod_cast hε)))
+  exact integral_mul_inv_mul_comp_div f _ x (lt_of_le_of_ne ε.val_nonneg
+      (Ne.symm (by exact_mod_cast hε)))
 
 /-- Smoothing a bounded continuous function by the Cauchy kernel recovers it, jointly in the
 centre and the width: `∫ cauchyPDFReal x ε t • f t dt → f x₀` as `(x, ε) → (x₀, 0)` with `ε ≠ 0`,

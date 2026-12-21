@@ -34,9 +34,9 @@ theorem IsCompact.exists_mem_uniformity_of_factors {Z X Y : Type*} [TopologicalS
   have hf' : Continuous f' := hf.mapsToRestrict _
   have hsurj : Function.Surjective f' := fun ⟨_, a, ha, h⟩ => ⟨⟨a, ha⟩, Subtype.ext h⟩
   have hq : Topology.IsQuotientMap f' := hf'.isClosedMap.isQuotientMap hf' hsurj
-  let g' : f '' S → Y := fun x => g (Function.surjInv hsurj x).1
+  let g' : f '' S → Y := fun x => g (Function.surjInv hsurj x).val
   have hcomp (a : S) : g' (f' a) = g a :=
-    hfg _ (Function.surjInv hsurj (f' a)).2 _ a.2
+    hfg _ (Function.surjInv hsurj (f' a)).property _ a.property
       (congrArg Subtype.val (Function.surjInv_eq hsurj (f' a)))
   have hg' : Continuous g' := hq.continuous_iff.2 <| by
     rw [show g' ∘ f' = S.domRestrict g from funext hcomp]

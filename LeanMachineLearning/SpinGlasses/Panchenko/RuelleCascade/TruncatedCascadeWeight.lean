@@ -79,7 +79,7 @@ with a fallback uniform weight on the null event where the total weight on `L` i
 noncomputable def truncatedCascadeWeight {r : ℕ} (L : Finset (Fin r → ℕ))
     (u : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) (α : L) : ℝ :=
   if 0 < ∑ β ∈ L, cascadeWeight(r, u; β) then
-    cascadeWeight(r, u; α.1) / ∑ β ∈ L, cascadeWeight(r, u; β)
+    cascadeWeight(r, u; α.val) / ∑ β ∈ L, cascadeWeight(r, u; β)
   else
     (L.card : ℝ)⁻¹
 
@@ -87,7 +87,8 @@ noncomputable def truncatedCascadeWeight {r : ℕ} (L : Finset (Fin r → ℕ))
 normalization. -/
 theorem truncatedCascadeWeight_of_pos {r : ℕ} {L : Finset (Fin r → ℕ)}
     {u : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hS : 0 < ∑ β ∈ L, cascadeWeight(r, u; β)) (α : L) :
-    truncatedCascadeWeight L u α = cascadeWeight(r, u; α.1) / ∑ β ∈ L, cascadeWeight(r, u; β) := by
+    truncatedCascadeWeight L u α = cascadeWeight(r, u; α.val) / ∑ β ∈ L,
+        cascadeWeight(r, u; β) := by
   simp only [truncatedCascadeWeight, hS, ↓reduceIte]
 
 theorem truncatedCascadeWeight_pos {r : ℕ} {L : Finset (Fin r → ℕ)} [Nonempty L]
@@ -97,7 +98,7 @@ theorem truncatedCascadeWeight_pos {r : ℕ} {L : Finset (Fin r → ℕ)} [Nonem
   have hL : L.Nonempty := Finset.nonempty_coe_sort.1 inferInstance
   have hS : 0 < ∑ β ∈ L, cascadeWeight(r, u; β) := Finset.sum_pos (fun β _ => hpos β) hL
   rw [truncatedCascadeWeight_of_pos hS]
-  exact div_pos (hpos α.1) hS
+  exact div_pos (hpos α.val) hS
 
 theorem sum_truncatedCascadeWeight {r : ℕ} {L : Finset (Fin r → ℕ)} [Nonempty L]
     (u : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) :

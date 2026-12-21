@@ -316,7 +316,7 @@ private lemma integral_partial_constraint_succ_eq_last
 /-- Symmetry identity `ν_s(C'^{2k}) = ν_s(C_{n+1}^{2k})` when `n < M`. -/
 private lemma integral_partial_constraint_erase_last_eq_succ
     {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
-    (s q r rhat : ℝ) (n : Fin (M + 1)) (hn : n.1 < M) (k : ℕ) :
+    (s q r rhat : ℝ) (n : Fin (M + 1)) (hn : n.val < M) (k : ℕ) :
     let P_g := Measure.pi fun _ : Fin (M + 1) =>
       Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
     let P_z := Measure.pi fun _ : Fin (M + 1) => gaussianReal 0 1
@@ -341,11 +341,11 @@ private lemma integral_partial_constraint_erase_last_eq_succ
         ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P =
       ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
         (((M + 1 : ℕ) : ℝ)⁻¹ *
-          ∑ j ∈ Finset.Ici (⟨n.1 + 1, by omega⟩ : Fin (M + 1)),
+          ∑ j ∈ Finset.Ici (⟨n.val + 1, by omega⟩ : Fin (M + 1)),
             (deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j) - rhat)) ^ (2 * k)
         ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P := by
   intro P_g P_z P_z' P μ_s S_fn E_s ν_s
-  let n' : Fin (M + 1) := ⟨n.1 + 1, by omega⟩
+  let n' : Fin (M + 1) := ⟨n.val + 1, by omega⟩
   let Ψ (v : Fin 2 → Fin (M + 1) → ℝ) : ℝ :=
     (((M + 1 : ℕ) : ℝ)⁻¹ *
       ∑ l ∈ Finset.Ici n', (deriv u (v 0 l) * deriv u (v 1 l) - rhat)) ^ (2 * k)
@@ -376,7 +376,7 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
       ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
         ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
         (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        ∀ (k : ℕ) (n : Fin (M + 1)), n.1 < M →
+        ∀ (k : ℕ) (n : Fin (M + 1)), n.val < M →
         let γ : Measure ℝ := gaussianReal 0 1
         let P₁ := ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ).prod
           (Measure.pi fun _ : Fin (M + 1) => γ)).prod (Measure.pi fun _ : Fin (N + 1) => γ)
@@ -420,7 +420,7 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
   let C'₀ (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
       (a : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
     ((M + 1 : ℕ) : ℝ)⁻¹ *
-      ∑ j ∈ Finset.Ici (⟨n.1, hn⟩ : Fin M),
+      ∑ j ∈ Finset.Ici (⟨n.val, hn⟩ : Fin M),
         (deriv u (Real.sqrt s *
             ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω₀.1.1 j i * (((a 0).1 i : ℤ) : ℝ)) +
           Real.sqrt (1 - s) * (Real.sqrt q * ω₀.1.2 j + Real.sqrt (1 - q) * (a 0).2 j)) *
@@ -447,19 +447,20 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
       (a : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : |C'₀ ω₀ a| ≤ 2 * |D| ^ 2 := by
     dsimp only [C'₀]
     have hM_pos : (0 : ℝ) < (M + 1 : ℕ) := by positivity
-    have hcard : ((Finset.Ici (⟨n.1, hn⟩ : Fin M)).card : ℝ) ≤ (M + 1 : ℕ) := by
-      have hc : (Finset.Ici (⟨n.1, hn⟩ : Fin M)).card ≤ M := by
-        simpa only [Fintype.card_fin] using (Finset.Ici (⟨n.1, hn⟩ : Fin M)).card_le_univ
-      have hc' : (Finset.Ici (⟨n.1, hn⟩ : Fin M)).card ≤ M + 1 := by omega
+    have hcard : ((Finset.Ici (⟨n.val, hn⟩ : Fin M)).card : ℝ) ≤ (M + 1 : ℕ) := by
+      have hc : (Finset.Ici (⟨n.val, hn⟩ : Fin M)).card ≤ M := by
+        simpa only [Fintype.card_fin] using (Finset.Ici (⟨n.val, hn⟩ : Fin M)).card_le_univ
+      have hc' : (Finset.Ici (⟨n.val, hn⟩ : Fin M)).card ≤ M + 1 := by omega
       exact_mod_cast hc'
     rw [abs_mul, abs_of_pos (inv_pos.2 hM_pos)]
-    calc ((M + 1 : ℕ) : ℝ)⁻¹ * |∑ j ∈ Finset.Ici (⟨n.1, hn⟩ : Fin M), _|
-        ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ Finset.Ici (⟨n.1, hn⟩ : Fin M), |_| :=
+    calc ((M + 1 : ℕ) : ℝ)⁻¹ * |∑ j ∈ Finset.Ici (⟨n.val, hn⟩ : Fin M), _|
+        ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ Finset.Ici (⟨n.val, hn⟩ : Fin M), |_| :=
           mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (inv_pos.2 hM_pos).le
-      _ ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ _j ∈ Finset.Ici (⟨n.1, hn⟩ : Fin M), (2 * |D| ^ 2) :=
+      _ ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ _j ∈ Finset.Ici (⟨n.val, hn⟩ : Fin M), (2 * |D| ^ 2) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ =>
             abs_deriv_mul_sub_rhat_le hD₁ hrhat_mem _ _) (inv_pos.2 hM_pos).le
-      _ = ((M + 1 : ℕ) : ℝ)⁻¹ * (((Finset.Ici (⟨n.1, hn⟩ : Fin M)).card : ℝ) * (2 * |D| ^ 2)) := by
+      _ = ((M + 1 : ℕ) : ℝ)⁻¹ * (((Finset.Ici (⟨n.val, hn⟩ : Fin M)).card : ℝ) *
+          (2 * |D| ^ 2)) := by
           rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * (((M + 1 : ℕ) : ℝ) * (2 * |D| ^ 2)) :=
           mul_le_mul_of_nonneg_left
@@ -553,7 +554,7 @@ private lemma integral_partial_constraint_step_lt
     (h_cav_step : ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
       ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
       (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-      ∀ (k : ℕ) (n : Fin (M + 1)), n.1 < M →
+      ∀ (k : ℕ) (n : Fin (M + 1)), n.val < M →
       let γ : Measure ℝ := gaussianReal 0 1
       let P₁ := ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ).prod
         (Measure.pi fun _ : Fin (M + 1) => γ)).prod (Measure.pi fun _ : Fin (N + 1) => γ)
@@ -590,7 +591,7 @@ private lemma integral_partial_constraint_step_lt
     {u : ℝ → ℝ} (hd : ∀ j < 3, Differentiable ℝ (iteratedDeriv j u))
     (hb : ∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D)
     (hMN : ((M + 1 : ℕ) : ℝ) ≤ (N : ℝ) + 1)
-    {k : ℕ} (n : Fin (M + 1)) (hn : n.1 < M) :
+    {k : ℕ} (n : Fin (M + 1)) (hn : n.val < M) :
     let L : ℝ := 512 * (K_cav + 1) ^ 2 + 64 * |D| ^ 2 * (K_cav + 1) + 128 * |D| ^ 4 + 64
     let γ : Measure ℝ := gaussianReal 0 1
     let P₁ := ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ).prod
@@ -721,7 +722,7 @@ private lemma integral_partial_constraint_step_lt
       hu.measurable hD_le s q r rhat n hn k
     dsimp only [W', C'_fn, M₁]
     rw [heq]
-    exact ih ⟨n.1 + 1, by omega⟩
+    exact ih ⟨n.val + 1, by omega⟩
   -- Step 1: V_n ≤ ν_s(f_tilde) via `integral_partial_constraint_succ_eq_last`
   let f_tilde (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
     (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat) *
@@ -1274,7 +1275,7 @@ theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
       intro m; simp
     | succ k' ih =>
       intro m
-      by_cases hm_lt : m.1 < M
+      by_cases hm_lt : m.val < M
       · -- `m < M`: apply `integral_partial_constraint_step_lt`!
         -- Wait: when `M + 1 > (k' + 1) L_ind` or not, `integral_partial_constraint_step_lt` works
         -- unconditionally for ALL `M, N, k'`! Let's check!
@@ -1290,7 +1291,7 @@ theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
       · -- `m = Fin.last M`: `|C_{last}| ≤ 2 |D|² / (M + 1)`, so
         -- `C_{last}^{2(k'+1)} ≤ (4 |D|⁴ / (M + 1)²)^{k'+1} ≤ ((k'+1) L_ind / (M + 1))^{k'+1}`!
         have hm_last : m = Fin.last M := by
-          ext; have := m.2; simp [Fin.last]; omega
+          ext; have := m.isLt; simp [Fin.last]; omega
         rw [hm_last]
         have hpt_last (v₀ v₁ : Fin (M + 1) → ℝ) :
             C_fn (Fin.last M) v₀ v₁ ^ (2 * (k' + 1)) ≤

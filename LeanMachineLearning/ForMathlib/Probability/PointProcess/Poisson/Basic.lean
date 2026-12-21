@@ -95,7 +95,7 @@ theorem poissonCountingMeasure_apply (N : ι → ℕ) (X : ι → ℕ → S)
 indexed by the countable set of these pairs `(n, l)`. -/
 theorem poissonCountingMeasure_eq_sum_dirac (N : ι → ℕ) (X : ι → ℕ → S) :
     poissonCountingMeasure N X =
-      Measure.sum fun q : {q : ι × ℕ // q.2 < N q.1} => Measure.dirac (X q.1.1 q.1.2) := by
+      Measure.sum fun q : {q : ι × ℕ // q.2 < N q.1} => Measure.dirac (X q.val.1 q.val.2) := by
   ext s hs
   rw [poissonCountingMeasure_apply N X hs, Measure.sum_apply _ hs]
   simp only [Measure.dirac_apply' _ hs]
@@ -113,7 +113,7 @@ theorem poissonCountingMeasure_eq_sum_dirac (N : ι → ℕ) (X : ι → ℕ →
 theorem lintegral_poissonCountingMeasure_eq_tsum (N : ι → ℕ) (X : ι → ℕ → S) {f : S → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ x, f x ∂poissonCountingMeasure N X =
-      ∑' q : {q : ι × ℕ // q.2 < N q.1}, f (X q.1.1 q.1.2) := by
+      ∑' q : {q : ι × ℕ // q.2 < N q.1}, f (X q.val.1 q.val.2) := by
   rw [poissonCountingMeasure_eq_sum_dirac, lintegral_sum_measure]
   exact tsum_congr fun q => lintegral_dirac' _ hf
 
@@ -130,10 +130,10 @@ lying in it, counted with multiplicity. -/
 theorem poissonCountingMeasure_apply_eq_encard_index (N : ι → ℕ) (X : ι → ℕ → S) {A : Set S}
     (hA : MeasurableSet A) :
     poissonCountingMeasure N X A =
-      {q : {q : ι × ℕ // q.2 < N q.1} | X q.1.1 q.1.2 ∈ A}.encard := by
+      {q : {q : ι × ℕ // q.2 < N q.1} | X q.val.1 q.val.2 ∈ A}.encard := by
   rw [poissonCountingMeasure_eq_sum_dirac, Measure.sum_apply _ hA]
   simp only [Measure.dirac_apply' _ hA]
-  rw [← ENNReal.tsum_set_one, tsum_subtype {q : {q : ι × ℕ // q.2 < N q.1} | X q.1.1 q.1.2 ∈ A}
+  rw [← ENNReal.tsum_set_one, tsum_subtype {q : {q : ι × ℕ // q.2 < N q.1} | X q.val.1 q.val.2 ∈ A}
     (fun _ => (1 : ℝ≥0∞))]
   refine tsum_congr fun q => ?_
   simp [Set.indicator]
@@ -156,17 +156,17 @@ theorem poissonCountingMeasure_apply_eq_encard (N : ι → ℕ) (X : ι → ℕ 
     (hA : MeasurableSet A) :
     poissonCountingMeasure N X A =
       (A ∩ {x | ∃ n, ∃ l < N n, X n l = x}).encard := by
-  have h2 : (fun q : {q : ι × ℕ // q.2 < N q.1} => X q.1.1 q.1.2) ''
-      {q | X q.1.1 q.1.2 ∈ A} = A ∩ {x | ∃ n, ∃ l < N n, X n l = x} := by
+  have h2 : (fun q : {q : ι × ℕ // q.2 < N q.1} => X q.val.1 q.val.2) ''
+      {q | X q.val.1 q.val.2 ∈ A} = A ∩ {x | ∃ n, ∃ l < N n, X n l = x} := by
     ext x
     constructor
     · rintro ⟨q, hq, rfl⟩
-      exact ⟨hq, q.1.1, q.1.2, q.2, rfl⟩
+      exact ⟨hq, q.val.1, q.val.2, q.property, rfl⟩
     · rintro ⟨hx, n, l, hl, rfl⟩
       exact ⟨⟨(n, l), hl⟩, hx, rfl⟩
-  have hinj' : Set.InjOn (fun q : {q : ι × ℕ // q.2 < N q.1} => X q.1.1 q.1.2)
-      {q | X q.1.1 q.1.2 ∈ A} := fun a _ b _ hab =>
-    Subtype.ext (by_contra fun hne => hinj a.1 b.1 hne a.2 b.2 hab)
+  have hinj' : Set.InjOn (fun q : {q : ι × ℕ // q.2 < N q.1} => X q.val.1 q.val.2)
+      {q | X q.val.1 q.val.2 ∈ A} := fun a _ b _ hab =>
+    Subtype.ext (by_contra fun hne => hinj a.val b.val hne a.property b.property hab)
   rw [poissonCountingMeasure_apply_eq_encard_index N X hA, ← h2, hinj'.encard_image]
 
 omit [MeasurableSpace S] in
@@ -411,10 +411,10 @@ theorem ae_pairwise_ne_poissonBlocks [MeasurableEq S] {Ω : Type*} [MeasurableSp
     · exact Filter.Eventually.of_forall fun ω h => absurd h hn
   -- distinctness among the blocks that carry mass
   let I := {q : ι × ℕ // r q.1 ≠ 0}
-  have hsub := (hall.precomp (g := fun q : I => q.1) Subtype.val_injective).ae_pairwise_ne
-    (fun q => (hmeas q.1.1 q.1.2).aemeasurable) fun q => by
-      have := hnull q.1.1 q.2
-      rw [(hpoint q.1.1 q.1.2).map_eq]; exact this
+  have hsub := (hall.precomp (g := fun q : I => q.val) Subtype.val_injective).ae_pairwise_ne
+    (fun q => (hmeas q.val.1 q.val.2).aemeasurable) fun q => by
+      have := hnull q.val.1 q.property
+      rw [(hpoint q.val.1 q.val.2).map_eq]; exact this
   filter_upwards [hsub, hempty] with ω hω hz a b hab ha hb
   have hra : r a.1 ≠ 0 := fun h => by simp [hz _ h] at ha
   have hrb : r b.1 ≠ 0 := fun h => by simp [hz _ h] at hb

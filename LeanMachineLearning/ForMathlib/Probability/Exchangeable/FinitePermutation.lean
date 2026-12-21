@@ -97,7 +97,7 @@ theorem Set.Infinite.exists_perm_finite_mapsTo {T : Type*} {V : Set T} (hV : V.I
   obtain ⟨b, hb⟩ := Countable.exists_injective_nat J
   obtain ⟨σ, hσ, h⟩ := Equiv.Perm.exists_extending_pair_of_finite (ι := J) (a := Subtype.val)
     Subtype.val_injective (Subtype.val_injective.comp ((hV.natEmbedding V).injective.comp hb))
-  exact ⟨σ, hσ, fun t ht => h ⟨t, ht⟩ ▸ (hV.natEmbedding V (b ⟨t, ht⟩)).2⟩
+  exact ⟨σ, hσ, fun t ht => h ⟨t, ht⟩ ▸ (hV.natEmbedding V (b ⟨t, ht⟩)).property⟩
 
 /-- An infinite subset `V` of a countable type is the range of an injection which fixes a given
 finite subset of `V` pointwise. -/
@@ -110,7 +110,7 @@ theorem Set.Infinite.exists_injective_range_eq_of_finite_subset {T : Type*} [Cou
   have : Infinite ↥Fᶜ := hF.infinite_compl.to_subtype
   have : Infinite ↥(V \ F) := (hV.sdiff hF).to_subtype
   obtain ⟨e⟩ := nonempty_equiv_of_countable (α := ↥Fᶜ) (β := ↥(V \ F))
-  have h1 (x : T) (h : x ∉ F) : (e ⟨x, h⟩ : T) ∈ V \ F := (e ⟨x, h⟩).2
+  have h1 (x : T) (h : x ∉ F) : (e ⟨x, h⟩ : T) ∈ V \ F := (e ⟨x, h⟩).property
   refine ⟨fun x => if h : x ∈ F then x else e ⟨x, h⟩, fun x y hxy => ?_, ?_,
     fun x hx => dite_eq_left hx⟩
   · by_cases hx : x ∈ F <;> by_cases hy : y ∈ F <;> simp only [hx, hy, dite_true, dite_false] at hxy
@@ -127,7 +127,7 @@ theorem Set.Infinite.exists_injective_range_eq_of_finite_subset {T : Type*} [Cou
     · by_cases hxF : x ∈ F
       · exact ⟨x, dite_eq_left hxF⟩
       · refine ⟨e.symm ⟨x, hx, hxF⟩, ?_⟩
-        have := (e.symm ⟨x, hx, hxF⟩).2
+        have := (e.symm ⟨x, hx, hxF⟩).property
         simp only [mem_compl_iff] at this
         simp [this]
 
@@ -244,7 +244,7 @@ theorem identDistrib_of_identDistrib_comp {Ω' κ' : Type*} {mΩ' : MeasurableSp
     IdentDistrib (fun ω c => X c ω) (fun ω c => Y c ω) P P' :=
   identDistrib_of_forall_finset hX hY fun J => by
     obtain ⟨g, hgA, hXg, hYg⟩ := hg J
-    choose a ha using fun c : J => hgA c c.2
+    choose a ha using fun c : J => hgA c c.property
     have h' := h.comp (u := fun (x : κ' → E) (c : J) => x (a c)) (by fun_prop)
     simp only [Function.comp_def, ha] at h'
     exact ((hXg.comp (Finset.measurable_restrict J)).symm.trans h').trans

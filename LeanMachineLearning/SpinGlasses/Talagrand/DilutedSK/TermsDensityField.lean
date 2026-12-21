@@ -189,11 +189,12 @@ of the terms. -/
 theorem measurable_termsDensityField_group_data (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) {L : Type*} [DecidableEq L] (lab : F → L) :
     Measurable fun (d : F → T × (Fin q → Lp ℝ 1 η)) (ℓ : L) =>
-      termsDensityField η θ (F := {j : F // lab j = ℓ}) (fun j => (d j.1).1)
-        fun i => (d i.1.1).2 i.2 := by
+      termsDensityField η θ (F := {j : F // lab j = ℓ}) (fun j => (d j.val).1)
+        fun i => (d i.1.val).2 i.2 := by
   refine measurable_pi_iff.2 fun ℓ => ?_
   have h1 : Measurable fun (d : F → T × (Fin q → Lp ℝ 1 η))
-      (j : {j : F // lab j = ℓ}) => d j.1 := measurable_pi_iff.2 fun j => measurable_pi_apply j.1
+      (j : {j : F // lab j = ℓ}) => d j.val :=
+        measurable_pi_iff.2 fun j => measurable_pi_apply j.val
   have h2 := (measurable_termsDensityField_data η (F := {j : F // lab j = ℓ}) hθm hθ).comp h1
   exact h2
 
@@ -203,8 +204,8 @@ theorem map_pi_termsDensityField_group (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) {L : Type*} [Fintype L] [DecidableEq L] (lab : F → L)
     (κ : Measure (T × (Fin q → Lp ℝ 1 η))) [IsProbabilityMeasure κ] :
     (Measure.pi fun _ : F => κ).map (fun (d : F → T × (Fin q → Lp ℝ 1 η))
-        (ℓ : L) => termsDensityField η θ (F := {j : F // lab j = ℓ}) (fun j => (d j.1).1)
-          fun i => (d i.1.1).2 i.2) =
+        (ℓ : L) => termsDensityField η θ (F := {j : F // lab j = ℓ}) (fun j => (d j.val).1)
+          fun i => (d i.1.val).2 i.2) =
       Measure.pi fun ℓ : L =>
         (Measure.pi fun _ : Fin (Fintype.card {j : F // lab j = ℓ}) => κ).map
           (fun d : Fin (Fintype.card {j : F // lab j = ℓ}) → T × (Fin q → Lp ℝ 1 η) =>

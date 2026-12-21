@@ -69,7 +69,7 @@ theorem exists_replicaSymmetricCost_le_of_slot_invariant (q : ℕ) (γ₀ : ℝ�
     have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
     have hI : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
       integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
-    have hγ : (0 : ℝ) ≤ γ₀ := γ₀.2
+    have hγ : (0 : ℝ) ≤ γ₀ := γ₀.val_nonneg
     have hA₀0 : 0 ≤ A₀ := by norm_num at hA₀; linarith
     have hn := hA₀0.trans (le_of_succ_eq_add_mul (by positivity) hA₀0 hA0 hAsucc n)
     positivity

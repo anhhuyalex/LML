@@ -94,7 +94,7 @@ theorem abs_integral_integral_log_clause_sub_le [Nonempty ι] {θ : T → (Fin (
     |∫ ω, ∫ x, log (∑ σ : ι → ℤˣ,
           (exp (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2) σ) /
             ∑ σ', exp (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2) σ')) *
-          exp (θ x (σ ∘ I.1.orderEmbOfFin I.2))) ∂ν
+          exp (θ x (σ ∘ I.val.orderEmbOfFin I.property))) ∂ν
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) -
       ∫ x, ∫ y : Fin (q + 1) → ℝ, log (∑ s : Fin (q + 1) → ℤˣ,
@@ -102,7 +102,7 @@ theorem abs_integral_integral_log_clause_sub_le [Nonempty ι] {θ : T → (Fin (
           ∂Measure.pi (fun _ : Fin (q + 1) => μ) ∂ν| ≤
       (2 * (q + 1) * (q + 2) * K₀ / N + 2 * c₀) * ∫ x, exp (2 * Sθ x) ∂ν := by
   classical
-  set e : Fin (q + 1) ↪ ι := (I.1.orderEmbOfFin I.2).toEmbedding with he
+  set e : Fin (q + 1) ↪ ι := (I.val.orderEmbOfFin I.property).toEmbedding with he
   have hθm' : ∀ s, Measurable fun x => θ x s := fun s => hθm.comp measurable_prodMk_right
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   set P : Measure ({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) :=
@@ -253,7 +253,7 @@ theorem exists_hasDerivAt_dilutedPressure_sub_le {θ : T → (Fin (q + 1) → �
         |∑ I : {I : Finset ι // I.card = q + 1}, (∫ ω, ∫ x, log (∑ σ : ι → ℤˣ,
           (exp (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2) σ) /
             ∑ σ', exp (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2) σ')) *
-          exp (θ x (σ ∘ I.1.orderEmbOfFin I.2))) ∂ν
+          exp (θ x (σ ∘ I.val.orderEmbOfFin I.property))) ∂ν
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) - H)|
       ≤ ((q + 1 : ℕ) : ℝ)⁻¹ * (Fintype.card {I : Finset ι // I.card = q + 1} : ℝ)⁻¹ *

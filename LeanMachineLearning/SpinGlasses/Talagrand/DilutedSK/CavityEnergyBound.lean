@@ -44,63 +44,63 @@ the sum over the terms of `|θ (t I k) 0| + L ∑_{i ∈ I} m i`. -/
 noncomputable def cavityEnergyBound (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ) (L : ℝ≥0) (A : Finset ι)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (m : ι → ℝ) : ℝ :=
-  ∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I),
-    (|θ (t I k) 0| + L * ∑ i ∈ I.1, m i)
+  ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I),
+    (|θ (t I k) 0| + L * ∑ i ∈ I.val, m i)
 
 /-- **The cavity energy is bounded by the linear bound (6.173).** -/
 theorem abs_dilutedEnergy_cavity_le_cavityEnergyBound (p : ℕ) {θ : T → (Fin p → ℝ) → ℝ}
     {L : ℝ≥0} (hL : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ L * ∑ j, dist (s j) (s' j))
     (A : Finset ι) (r : {I : Finset ι // I.card = p} → ℕ)
     (t : {I : Finset ι // I.card = p} → ℕ → T) (σ : ι → ℝ) :
-    |dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ| ≤
+    |dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ| ≤
       cavityEnergyBound p θ L A r t (fun i => |σ i|) := by
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun I _ => ?_)
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ => ?_)
-  have h := hL (t I k) (σ ∘ I.1.orderEmbOfFin I.2) 0
-  have hsum : ∑ j : Fin p, dist ((σ ∘ I.1.orderEmbOfFin I.2) j) ((0 : Fin p → ℝ) j) =
-      ∑ i ∈ I.1, |σ i| := by
+  have h := hL (t I k) (σ ∘ I.val.orderEmbOfFin I.property) 0
+  have hsum : ∑ j : Fin p, dist ((σ ∘ I.val.orderEmbOfFin I.property) j) ((0 : Fin p → ℝ) j) =
+      ∑ i ∈ I.val, |σ i| := by
     simp only [Function.comp_apply, Pi.zero_apply, Real.dist_eq, sub_zero]
-    exact Finset.sum_bij (fun j _ => I.1.orderEmbOfFin I.2 j)
+    exact Finset.sum_bij (fun j _ => I.val.orderEmbOfFin I.property j)
       (fun j _ => Finset.orderEmbOfFin_mem _ _ _)
-      (fun j _ j' _ h => (I.1.orderEmbOfFin I.2).injective h)
-      (fun i hi => ⟨(I.1.orderIsoOfFin I.2).symm ⟨i, hi⟩, mem_univ _, by
+      (fun j _ j' _ h => (I.val.orderEmbOfFin I.property).injective h)
+      (fun i hi => ⟨(I.val.orderIsoOfFin I.property).symm ⟨i, hi⟩, mem_univ _, by
         rw [← Finset.coe_orderIsoOfFin_apply]; simp⟩) (fun _ _ => rfl)
   rw [hsum] at h
-  have : |θ (t I k) (σ ∘ I.1.orderEmbOfFin I.2)| ≤
-      |θ (t I k) 0| + |θ (t I k) (σ ∘ I.1.orderEmbOfFin I.2) - θ (t I k) 0| := by
-    linarith [abs_sub_abs_le_abs_sub (θ (t I k) (σ ∘ I.1.orderEmbOfFin I.2)) (θ (t I k) 0)]
+  have : |θ (t I k) (σ ∘ I.val.orderEmbOfFin I.property)| ≤
+      |θ (t I k) 0| + |θ (t I k) (σ ∘ I.val.orderEmbOfFin I.property) - θ (t I k) 0| := by
+    linarith [abs_sub_abs_le_abs_sub (θ (t I k) (σ ∘ I.val.orderEmbOfFin I.property)) (θ (t I k) 0)]
   linarith
 
 /-- The sum over the terms of the clauses with counts `if Disjoint I A then 0 else r I` is the sum
 over the clauses meeting `A`. -/
 theorem sum_range_ite_disjoint (A : Finset ι) {p : ℕ} (r : {I : Finset ι // I.card = p} → ℕ)
     (g : {I : Finset ι // I.card = p} → ℕ → ℝ) :
-    ∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), g I k =
-      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-        ∑ k ∈ range (r I.1), g I.1 k := by
+    ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), g I k =
+      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+        ∑ k ∈ range (r I.val), g I.val k := by
   have h1 : ∑ I : {I : Finset ι // I.card = p},
-      ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), g I k =
-      ∑ I ∈ univ.filter fun I : {I : Finset ι // I.card = p} => ¬ Disjoint I.1 A,
+      ∑ k ∈ range (if Disjoint I.val A then 0 else r I), g I k =
+      ∑ I ∈ univ.filter fun I : {I : Finset ι // I.card = p} => ¬ Disjoint I.val A,
         ∑ k ∈ range (r I), g I k := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun I _ => ?_
-    by_cases h : Disjoint I.1 A <;> simp [h]
+    by_cases h : Disjoint I.val A <;> simp [h]
   rw [h1, Finset.sum_subtype (univ.filter fun I : {I : Finset ι // I.card = p} =>
-    ¬ Disjoint I.1 A) (p := fun I : {I : Finset ι // I.card = p} => ¬ Disjoint I.1 A)
+    ¬ Disjoint I.val A) (p := fun I : {I : Finset ι // I.card = p} => ¬ Disjoint I.val A)
     (fun I => by simp)]
 
 /-- **The linear bound only involves the clause data `ω₁` of the clauses meeting `A`.** -/
 theorem cavityEnergyBound_glueDisorder (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ) (L : ℝ≥0)
     (A : Finset ι) (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) (m : ι → ℝ) :
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) (m : ι → ℝ) :
     cavityEnergyBound p θ L A (fun I => (glueDisorder p A ω₀ ω₁ I).1)
         (fun I => (glueDisorder p A ω₀ ω₁ I).2) m =
-      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-        ∑ k ∈ range (ω₁ I).1, (|θ ((ω₁ I).2 k) 0| + L * ∑ i ∈ I.1.1, m i) := by
+      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+        ∑ k ∈ range (ω₁ I).1, (|θ ((ω₁ I).2 k) 0| + L * ∑ i ∈ I.val.val, m i) := by
   refine (sum_range_ite_disjoint A (fun I => (glueDisorder p A ω₀ ω₁ I).1)
-    (fun I k => |θ ((glueDisorder p A ω₀ ω₁ I).2 k) 0| + L * ∑ i ∈ I.1, m i)).trans
+    (fun I k => |θ ((glueDisorder p A ω₀ ω₁ I).2 k) 0| + L * ∑ i ∈ I.val, m i)).trans
       (Finset.sum_congr rfl fun I _ => ?_)
-  simp only [glueDisorder_of_not_disjoint p A ω₀ ω₁ I.1 I.2]
+  simp only [glueDisorder_of_not_disjoint p A ω₀ ω₁ I.val I.property]
 
 /-- **The average of the linear bound.** If every `|σ i|` is integrable for a probability measure
 `μ`, then the bound is integrable and its average is the bound at the averages `∫ |σ i| dμ`. -/
@@ -111,7 +111,7 @@ theorem integral_cavityEnergyBound (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ
       ∫ σ, cavityEnergyBound p θ L A r t (fun i => |σ i|) ∂μ =
         cavityEnergyBound p θ L A r t (fun i => ∫ σ, |σ i| ∂μ) := by
   have hterm : ∀ (I : {I : Finset ι // I.card = p}) (k : ℕ),
-      Integrable (fun σ : ι → ℝ => |θ (t I k) 0| + L * ∑ i ∈ I.1, |σ i|) μ := fun I k =>
+      Integrable (fun σ : ι → ℝ => |θ (t I k) 0| + L * ∑ i ∈ I.val, |σ i|) μ := fun I k =>
     (integrable_const _).add ((integrable_finsetSum _ fun i _ => hμ i).const_mul _)
   simp only [cavityEnergyBound]
   refine ⟨integrable_finsetSum _ fun I _ => integrable_finsetSum _ fun k _ => hterm I k, ?_⟩

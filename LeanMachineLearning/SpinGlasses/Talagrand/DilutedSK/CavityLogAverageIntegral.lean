@@ -88,17 +88,17 @@ theorem measurable_cavityObservable_disorder (hθm : Measurable (Function.uncurr
   set σ₀ : ι → ℤˣ := (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
     (· ∉ ({a} : Finset ι))).symm (ρ, ε) with hσ₀
   have hr : Measurable fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
-      (fun I : {I : Finset ι // I.card = q + 1} => if Disjoint I.1 ({a} : Finset ι) then 0
+      (fun I : {I : Finset ι // I.card = q + 1} => if Disjoint I.val ({a} : Finset ι) then 0
         else (ω I).1) :=
     measurable_pi_iff.2 fun I => by
-      by_cases h : Disjoint I.1 ({a} : Finset ι)
+      by_cases h : Disjoint I.val ({a} : Finset ι)
       · simp only [h, ite_true]; exact measurable_const
       · simp only [h, ite_false]; exact measurable_fst.comp (measurable_pi_apply I)
   have ht : Measurable fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
       (fun I : {I : Finset ι // I.card = q + 1} => (ω I).2) :=
     measurable_pi_iff.2 fun I => measurable_snd.comp (measurable_pi_apply I)
   have hz : Measurable fun ω : {I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T) =>
-      ((fun I : {I : Finset ι // I.card = q + 1} => if Disjoint I.1 ({a} : Finset ι) then 0
+      ((fun I : {I : Finset ι // I.card = q + 1} => if Disjoint I.val ({a} : Finset ι) then 0
         else (ω I).1), ((fun I : {I : Finset ι // I.card = q + 1} => (ω I).2), σ₀)) :=
     hr.prodMk (ht.prodMk measurable_const)
   have h := (measurable_dilutedEnergy_uncurry (ι := ι) (T := T) (X := ℤˣ) (q + 1) hθm).comp hz
@@ -127,7 +127,7 @@ theorem measurable_cavityBound_disorder {Sθ : T → ℝ} (hSm : Measurable Sθ)
     ∑ k ∈ range z.1, Sθ (z.2 k)) fun n => by
       change Measurable fun y : ℕ → T => ∑ k ∈ range n, Sθ (y k)
       exact Finset.measurable_sum _ fun k _ => hSm.comp (measurable_pi_apply k)).comp
-    (measurable_pi_apply I.1)
+    (measurable_pi_apply I.val)
 
 end Measurability
 
@@ -162,25 +162,25 @@ variable {p : ℕ} (a : ι)
 omit [MeasurableSpace T] in
 /-- The number of terms of the glued disorder is the total count of the clauses meeting `a`. -/
 theorem cavityCount_glueDisorder (ω₀ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} →
-    ℕ × (ℕ → T)) (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)} →
+    ℕ × (ℕ → T)) (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)} →
     ℕ × (ℕ → T)) :
     cavityCount p a (fun I => (glueDisorder p {a} ω₀ ω₁ I).1) = ∑ C, (ω₁ C).1 := by
   simp only [cavityCount]
   exact sum_congr rfl fun I _ => by
-    simp only [glueDisorder_of_not_disjoint p {a} ω₀ ω₁ I.1 I.2]
+    simp only [glueDisorder_of_not_disjoint p {a} ω₀ ω₁ I.val I.property]
 
 omit [MeasurableSpace T] in
 /-- The bound of the cavity energy of the glued disorder is the sum of `S_θ` over the terms. -/
 theorem cavityBound_glueDisorder (Sθ : T → ℝ)
     (ω₀ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} → ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)} →
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)} →
       ℕ × (ℕ → T)) :
     cavityBound p Sθ a (fun I => (glueDisorder p {a} ω₀ ω₁ I).1)
         (fun I => (glueDisorder p {a} ω₀ ω₁ I).2) =
       ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k) := by
   rw [cavityBound_eq_sum_range]
   exact sum_congr rfl fun I _ => by
-    simp only [glueDisorder_of_not_disjoint p {a} ω₀ ω₁ I.1 I.2]
+    simp only [glueDisorder_of_not_disjoint p {a} ω₀ ω₁ I.val I.property]
 
 end Glue
 
@@ -192,20 +192,20 @@ variable {p : ℕ} {Sθ : T → ℝ} {ν : Measure T} [IsProbabilityMeasure ν] 
 `exp (γ (e E e^{2 S_θ} - 1))`, `γ = lam · #{I ∋ a}`. -/
 theorem integrable_and_integral_exp_cavity_weight (hSm : Measurable Sθ)
     (hE : Integrable (fun t => exp (2 * Sθ t)) ν) :
-    Integrable (fun ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)} →
+    Integrable (fun ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)} →
         ℕ × (ℕ → T) => exp (1 * ((∑ C, (ω₁ C).1 : ℕ) : ℝ) +
           2 * ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)))
-      (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)} =>
+      (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ∧
-    ∫ ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)} →
+    ∫ ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)} →
         ℕ × (ℕ → T), exp (1 * ((∑ C, (ω₁ C).1 : ℕ) : ℝ) +
           2 * ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k))
-      ∂(Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1
+      ∂(Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val
         ({a} : Finset ι)} => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) =
-      exp (((Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1
+      exp (((Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val
           ({a} : Finset ι)} : ℝ≥0) * lam : ℝ≥0) * (exp 1 * ∫ y, exp (2 * Sθ y) ∂ν - 1)) := by
   have h := integrable_and_integral_exp_count_add_mul_sum_pi_poisson_infinitePi (M := {I :
-    {I : Finset ι // I.card = p} // ¬ Disjoint I.1 ({a} : Finset ι)}) ν (fun _ => lam) hSm 1 2
+    {I : Finset ι // I.card = p} // ¬ Disjoint I.val ({a} : Finset ι)}) ν (fun _ => lam) hSm 1 2
     hE
   simpa [sum_const, card_univ, nsmul_eq_mul] using h
 
@@ -228,12 +228,13 @@ theorem integrable_exp_cavity_weight_disorder (hSm : Measurable Sθ)
       (measurable_const.mul (measurable_cavityBound_disorder hSm p a)))
     simp only [cavityCount]
     exact (measurable_from_nat (f := fun n : ℕ => (n : ℝ))).comp
-      (Finset.measurable_sum _ fun I _ => measurable_fst.comp (measurable_pi_apply I.1))
+      (Finset.measurable_sum _ fun I _ => measurable_fst.comp (measurable_pi_apply I.val))
   have h1 := (integrable_and_integral_exp_cavity_weight lam a hSm hE (p := p)).1
   have h2 : Integrable (f ∘ fun z : ({I : {I : Finset ι // I.card = p} //
-      ¬ Disjoint I.1 ({a} : Finset ι)} → ℕ × (ℕ → T)) × ({J : Finset {j // j ∉ ({a} : Finset ι)} //
-        J.card = p} → ℕ × (ℕ → T)) => glueDisorder p {a} z.2 z.1)
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1
+      ¬ Disjoint I.val ({a} : Finset ι)} → ℕ × (ℕ → T)) ×
+        ({J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} → ℕ × (ℕ → T)) =>
+          glueDisorder p {a} z.2 z.1)
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val
         ({a} : Finset ι)} => μ).prod (Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} //
           J.card = p} => μ)) := by
     have := h1.comp_fst (Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} //
@@ -343,7 +344,7 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
       (Fintype.card {j // j ∉ ({a} : Finset ι)}) γ₀ K₀ K₀)
     (lam : ℝ≥0) (hlam : (lam : ℝ) * ((Fintype.card {j // j ∉ ({a} : Finset ι)} : ℕ) - 1).choose q =
       γm)
-    (hΛ : (Fintype.card {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1
+    (hΛ : (Fintype.card {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val
       ({a} : Finset ι)} : ℝ≥0) * lam = γ)
     (hdiff : |(γ : ℝ) - γm| * Fintype.card {j // j ∉ ({a} : Finset ι)} ≤ γ * q)
     (hcost : ∀ k : ℕ, replicaSymmetricCost θ ν γm (Fintype.card {j // j ∉ ({a} : Finset ι)}) k ≤
@@ -422,7 +423,7 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
   set c' : ℝ := 6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * γ) / N' with hc'
   have hGi := (hΦ.integrable_comp_of_integrable hG).prod_right_ae
   have hfib : ∀ᵐ ω₁ ∂(Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 ({a} : Finset ι)} => μ₀),
+      ¬ Disjoint I.val ({a} : Finset ι)} => μ₀),
       |∫ ω₀, (fun ω => G ω - Qf ω) (glueDisorder (q + 1) {a} ω₀ ω₁)
         ∂(Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} =>
           μ₀)| ≤ c' * exp (1 * ((∑ C, (ω₁ C).1 : ℕ) : ℝ) +
@@ -481,7 +482,7 @@ theorem abs_integral_cavity_sub_le (hq : 1 ≤ q) (hθm : Measurable (Function.u
       rw [hcnt] at this
       simpa using this
     have hbd := cavity_error_le_exp (cavityBlocks (q + 1) a r).card (∑ C, (ω₁ C).1) q hq hk hK₀
-      hK₁ γ.2 hN'pos (abs_nonneg _) hdiff
+      hK₁ γ.val_nonneg hN'pos (abs_nonneg _) hdiff
     rw [hs]
     calc _ ≤ exp (2 * ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)) *
           (6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * γ) / N' * exp ((∑ C, (ω₁ C).1 : ℕ) : ℝ)) :=

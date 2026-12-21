@@ -135,7 +135,7 @@ theorem integral_mul_exp_dilutedEnergy_piecewise_swap_eq_neg (p : ℕ) (θ : T �
     (hJ : ∀ σ, f' ((J.map (Function.Embedding.subtype _)).piecewise
       (fun i => σ i ∘ Equiv.swap a b) σ) = f' σ)
     (hA : ∀ σ, f' (A.piecewise (fun i => σ i ∘ Equiv.swap a b) σ) = -f' σ)
-    (hact : ∀ I, r I ≠ 0 → I.1 ⊆ J.map (Function.Embedding.subtype _) ∪ A)
+    (hact : ∀ I, r I ≠ 0 → I.val ⊆ J.map (Function.Embedding.subtype _) ∪ A)
     (ρ : {j // j ∉ A} → κ → X) :
     ∫ τ, exp (∑ l, dilutedEnergy p θ r t fun i =>
           (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm
@@ -152,7 +152,7 @@ theorem integral_mul_exp_dilutedEnergy_piecewise_swap_eq_neg (p : ℕ) (θ : T �
   have hdisj : Disjoint (J.map (Function.Embedding.subtype _)) A := by
     refine disjoint_left.2 fun i hi hiA => ?_
     obtain ⟨x, -, rfl⟩ := mem_map.1 hi
-    exact x.2 hiA
+    exact x.property hiA
   rw [hJ, ← piecewise_swap_union hdisj, sum_dilutedEnergy_piecewise_swap p θ r t hact, hA,
     smul_neg, neg_neg]
 
@@ -222,7 +222,7 @@ theorem abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le (p : ℕ)
         f' ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm
           ((insert j S).piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ, τ))
         ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => Measure.pi fun _ => η)‖ ≤
-      4 * Q * (∑ I with j.1 ∈ I.1, ∑ k ∈ range (r I), Sθ (t I k)) *
+      4 * Q * (∑ I with j.val ∈ I.val, ∑ k ∈ range (r I), Sθ (t I k)) *
         exp (4 * ∑ I, ∑ k ∈ range (r I), Sθ (t I k)) *
         ∫ τ, exp (∑ l, dilutedEnergy p θ r t fun i =>
             (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm
@@ -248,7 +248,7 @@ theorem abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le (p : ℕ)
       (hf'm.aestronglyMeasurable.comp_measurable hx) (hg.comp hx) fun τ => hf'b _
   rw [← integral_sub (hint _ (measurable_piecewise_swap _ _ _))
     (hint _ (measurable_piecewise_swap _ _ _)), ← integral_const_mul]
-  have hj' : j.1 ∉ S' := by
+  have hj' : j.val ∉ S' := by
     simp only [S', mem_map, Function.Embedding.coe_subtype, not_exists, not_and]
     rintro y hy hyj; exact hj (Subtype.ext hyj ▸ hy)
   have hfE : Integrable (fun τ => E (x τ) • f (x τ)) μ :=
@@ -260,8 +260,8 @@ theorem abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le (p : ℕ)
   rw [← sub_smul, norm_smul, Real.norm_eq_abs, smul_eq_mul]
   have hΔ := abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le p θ r t hθ hj' a b (x τ)
   calc |E (S'.piecewise (fun i => x τ i ∘ Equiv.swap a b) (x τ)) -
-        E ((insert j.1 S').piecewise (fun i => x τ i ∘ Equiv.swap a b) (x τ))| * ‖f' (x τ)‖
-      ≤ (4 * (∑ I with j.1 ∈ I.1, ∑ k ∈ range (r I), Sθ (t I k)) *
+        E ((insert j.val S').piecewise (fun i => x τ i ∘ Equiv.swap a b) (x τ))| * ‖f' (x τ)‖
+      ≤ (4 * (∑ I with j.val ∈ I.val, ∑ k ∈ range (r I), Sθ (t I k)) *
           exp (4 * s) * E (x τ)) * (Q * f (x τ)) :=
         mul_le_mul hΔ (hf' _) (norm_nonneg _) ((abs_nonneg _).trans hΔ)
     _ = _ := by ring

@@ -276,39 +276,39 @@ theorem integral_mul_exp_dilutedEnergy_glue_eq_cavity (p : ℕ) {θ : T → (Fin
     (hθm : ∀ t, Measurable (θ t)) {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (η : Measure X) [IsProbabilityMeasure η] (A : Finset ι) (t₀ : ℕ → T)
     (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     {g : (ι → κ → X) → E} {Mg : ℝ} (hgm : StronglyMeasurable g) (hgb : ∀ σ, ‖g σ‖ ≤ Mg) :
     ∫ σ, exp (∑ l, dilutedEnergy p θ
-        (fun I => ((fun I => if h : Disjoint I.1 A then
+        (fun I => ((fun I => if h : Disjoint I.val A then
           ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩) I).1)
-        (fun I => ((fun I => if h : Disjoint I.1 A then
+        (fun I => ((fun I => if h : Disjoint I.val A then
           ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩) I).2)
         fun j => σ j l) • g σ ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => η) =
     ∫ ρ, exp (∑ l, dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2) fun j => ρ j l) •
         ∫ τ, exp (∑ l, dilutedEnergy p θ
-            (fun I => if h : Disjoint I.1 A then 0 else (ω₁ ⟨I, h⟩).1)
-            (fun I => if h : Disjoint I.1 A then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
+            (fun I => if h : Disjoint I.val A then 0 else (ω₁ ⟨I, h⟩).1)
+            (fun I => if h : Disjoint I.val A then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
               (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm
                 (ρ, τ) j l) •
           g ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm (ρ, τ))
           ∂Measure.pi (fun _ : {j // ¬ j ∉ A} => Measure.pi fun _ : κ => η)
         ∂Measure.pi fun _ : {j // j ∉ A} => Measure.pi fun _ : κ => η := by
-  set ω := fun I : {I : Finset ι // I.card = p} => if h : Disjoint I.1 A then
+  set ω := fun I : {I : Finset ι // I.card = p} => if h : Disjoint I.val A then
     ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩
   have hr : (fun I => (ω I).1) ∘ restrictClause A = fun J => (ω₀ J).1 :=
     funext fun J => congrArg Prod.fst (dite_disjoint_restrictClause p A ω₀ ω₁ J)
   have ht : (fun I => (ω I).2) ∘ restrictClause A = fun J => (ω₀ J).2 :=
     funext fun J => congrArg Prod.snd (dite_disjoint_restrictClause p A ω₀ ω₁ J)
-  have hE : ∀ y : ι → X, dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else (ω I).1)
+  have hE : ∀ y : ι → X, dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else (ω I).1)
       (fun I => (ω I).2) y = dilutedEnergy p θ
-        (fun I => if h : Disjoint I.1 A then 0 else (ω₁ ⟨I, h⟩).1)
-        (fun I => if h : Disjoint I.1 A then t₀ else (ω₁ ⟨I, h⟩).2) y := fun y => by
-    have hr' : (fun I => if Disjoint I.1 A then 0 else (ω I).1) =
-        fun I => if h : Disjoint I.1 A then 0 else (ω₁ ⟨I, h⟩).1 := by
-      funext I; by_cases h : Disjoint I.1 A <;> simp [ω, h]
+        (fun I => if h : Disjoint I.val A then 0 else (ω₁ ⟨I, h⟩).1)
+        (fun I => if h : Disjoint I.val A then t₀ else (ω₁ ⟨I, h⟩).2) y := fun y => by
+    have hr' : (fun I => if Disjoint I.val A then 0 else (ω I).1) =
+        fun I => if h : Disjoint I.val A then 0 else (ω₁ ⟨I, h⟩).1 := by
+      funext I; by_cases h : Disjoint I.val A <;> simp [ω, h]
     rw [hr']
     refine dilutedEnergy_congr_param p θ _ (fun I k hk => ?_) _
-    by_cases h : Disjoint I.1 A
+    by_cases h : Disjoint I.val A
     · simp [h] at hk
     · simp [ω, h]
   rw [integral_mul_exp_dilutedEnergy_eq_cavity p θ _ _ A η
@@ -337,8 +337,8 @@ theorem integral_abs_gibbs_ratio_eq_cavity (p : ℕ) {θ : T → (Fin p → X) �
       ‖(∫ ρ, exp (∑ l, dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
             fun j => ρ j l) •
           ∫ τ, exp (∑ l, dilutedEnergy p θ
-              (fun I => if h : Disjoint I.1 A then 0 else (ω₁ ⟨I, h⟩).1)
-              (fun I => if h : Disjoint I.1 A then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
+              (fun I => if h : Disjoint I.val A then 0 else (ω₁ ⟨I, h⟩).1)
+              (fun I => if h : Disjoint I.val A then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
                 (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm
                   (ρ, τ) j l) •
             f ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm (ρ, τ))
@@ -347,8 +347,8 @@ theorem integral_abs_gibbs_ratio_eq_cavity (p : ℕ) {θ : T → (Fin p → X) �
         ∫ ρ, exp (∑ l, dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
             fun j => ρ j l) •
           ∫ τ, exp (∑ l, dilutedEnergy p θ
-              (fun I => if h : Disjoint I.1 A then 0 else (ω₁ ⟨I, h⟩).1)
-              (fun I => if h : Disjoint I.1 A then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
+              (fun I => if h : Disjoint I.val A then 0 else (ω₁ ⟨I, h⟩).1)
+              (fun I => if h : Disjoint I.val A then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
                 (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm
                   (ρ, τ) j l) •
             f' ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm (ρ, τ))
@@ -356,7 +356,7 @@ theorem integral_abs_gibbs_ratio_eq_cavity (p : ℕ) {θ : T → (Fin p → X) �
           ∂Measure.pi fun _ : {j // j ∉ A} => Measure.pi fun _ : κ => η‖
       ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
-      ∂Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      ∂Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) := by
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   have hf'b : ∀ σ, ‖f' σ‖ ≤ Q * M := fun σ =>
@@ -381,9 +381,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 summing over the sites `v ≠ i` the weights of the clauses through `v` counts each clause through
 `i` exactly `p - 1` times. -/
 theorem sum_sum_filter_mem_clause_eq {M : Type*} [AddCommMonoid M] (p : ℕ) (i : ι)
-    {x : {I : Finset ι // I.card = p} → M} (hx : ∀ I, x I ≠ 0 → i ∈ I.1) :
-    ∑ v : {j // j ∉ ({i} : Finset ι)}, ∑ I with v.1 ∈ I.1, x I = (p - 1) • ∑ I, x I := by
-  rw [sum_comm' (t' := univ) (s' := fun I => {v : {j // j ∉ ({i} : Finset ι)} | v.1 ∈ I.1})
+    {x : {I : Finset ι // I.card = p} → M} (hx : ∀ I, x I ≠ 0 → i ∈ I.val) :
+    ∑ v : {j // j ∉ ({i} : Finset ι)}, ∑ I with v.val ∈ I.val, x I = (p - 1) • ∑ I, x I := by
+  rw [sum_comm' (t' := univ) (s' := fun I => {v : {j // j ∉ ({i} : Finset ι)} | v.val ∈ I.val})
     (by intro v I; simp), smul_sum]
   refine sum_congr rfl fun I _ => ?_
   rw [sum_const]
@@ -391,16 +391,16 @@ theorem sum_sum_filter_mem_clause_eq {M : Type*} [AddCommMonoid M] (p : ℕ) (i 
   · simp [h]
   congr 1
   rw [← card_map (Function.Embedding.subtype _)]
-  have hmap : ({v : {j // j ∉ ({i} : Finset ι)} | v.1 ∈ I.1} : Finset _).map
-      (Function.Embedding.subtype _) = I.1.erase i := by
+  have hmap : ({v : {j // j ∉ ({i} : Finset ι)} | v.val ∈ I.val} : Finset _).map
+      (Function.Embedding.subtype _) = I.val.erase i := by
     ext j; simp [and_comm]
-  rw [hmap, card_erase_of_mem (hx I h), I.2]
+  rw [hmap, card_erase_of_mem (hx I h), I.property]
 
 /-- If every clause carrying a term passes through `i`, at most `(p - 1) r` sites `v ≠ i` lie in
 a clause carrying a term, where `r` is the number of terms. -/
 theorem card_filter_exists_mem_clause_le (p : ℕ) (i : ι) {r : {I : Finset ι // I.card = p} → ℕ}
-    (hr : ∀ I, r I ≠ 0 → i ∈ I.1) :
-    #{v : {j // j ∉ ({i} : Finset ι)} | ∃ I, r I ≠ 0 ∧ v.1 ∈ I.1} ≤ (p - 1) * ∑ I, r I := by
+    (hr : ∀ I, r I ≠ 0 → i ∈ I.val) :
+    #{v : {j // j ∉ ({i} : Finset ι)} | ∃ I, r I ≠ 0 ∧ v.val ∈ I.val} ≤ (p - 1) * ∑ I, r I := by
   rw [← smul_eq_mul, ← sum_sum_filter_mem_clause_eq p i hr, card_eq_sum_ones]
   refine (sum_le_sum fun v hv => ?_).trans (sum_le_sum_of_subset (subset_univ _))
   obtain ⟨I, hI, hvI⟩ := (mem_filter.1 hv).2
@@ -446,7 +446,7 @@ theorem integral_smul_exp_dilutedEnergy_glue_congr (p : ℕ) {θ : T → (Fin p 
     (A : Finset ι) (μ : Measure ({j // ¬ j ∉ A} → κ → X)) {K : Finset ι}
     {g : (ι → κ → X) → E} (hgK : ∀ σ σ', (∀ j ∈ K, σ j = σ' j) → g σ = g σ')
     {ρ ρ' : {j // j ∉ A} → κ → X}
-    (hρ : ∀ j : {j // j ∉ A}, (j.1 ∈ K ∨ ∃ I, r I ≠ 0 ∧ j.1 ∈ I.1) → ρ j = ρ' j) :
+    (hρ : ∀ j : {j // j ∉ A}, (j.val ∈ K ∨ ∃ I, r I ≠ 0 ∧ j.val ∈ I.val) → ρ j = ρ' j) :
     ∫ τ, exp (∑ l, dilutedEnergy p θ r t fun j =>
           (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm
             (ρ, τ) j l) •
@@ -457,7 +457,7 @@ theorem integral_smul_exp_dilutedEnergy_glue_congr (p : ℕ) {θ : T → (Fin p 
         g ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm (ρ', τ))
         ∂μ := by
   set e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)
-  have hglue : ∀ τ, ∀ j : ι, (j ∈ K ∨ ∃ I, r I ≠ 0 ∧ j ∈ I.1) →
+  have hglue : ∀ τ, ∀ j : ι, (j ∈ K ∨ ∃ I, r I ≠ 0 ∧ j ∈ I.val) →
       e.symm (ρ, τ) j = e.symm (ρ', τ) j := fun τ j hj => by
       by_cases hjA : j ∉ A
       · rw [piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => κ → X) _ ρ τ ⟨j, hjA⟩,
@@ -501,7 +501,7 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
     (hf'i : ∀ σ, f' (Function.update σ i (σ i ∘ Equiv.swap a b)) = -f' σ)
     (hf' : ∀ σ, ‖f' σ‖ ≤ Q * f σ)
     (rc : {I : Finset ι // I.card = p} → ℕ) (tc : {I : Finset ι // I.card = p} → ℕ → T)
-    (hrc : ∀ I, rc I ≠ 0 → i ∈ I.1 ∧ Disjoint (I.1.erase i) K) :
+    (hrc : ∀ I, rc I ≠ 0 → i ∈ I.val ∧ Disjoint (I.val.erase i) K) :
     ∫ ω₀, ‖(∫ ρ, exp (∑ l, dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
             fun j => ρ j l) •
           ∫ τ, exp (∑ l, dilutedEnergy p θ rc tc fun j =>
@@ -561,17 +561,18 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
       measurable_prodMk_left)).aestronglyMeasurable
       (ae_of_all _ fun τ => by rw [Real.norm_eq_abs, abs_of_nonneg (hf0 _)]; exact hfb _)
   -- the sites of the cavity clauses, other than `i`
-  set J : Finset {j // j ∉ A} := {j | ∃ I, rc I ≠ 0 ∧ j.1 ∈ I.1}
+  set J : Finset {j // j ∉ A} := {j | ∃ I, rc I ≠ 0 ∧ j.val ∈ I.val}
   set K' : Finset {j // j ∉ A} := K.subtype (· ∉ A)
-  have hJK : ∀ j ∈ J, j.1 ∉ K := fun j hj hjK => by
+  have hJK : ∀ j ∈ J, j.val ∉ K := fun j hj hjK => by
     obtain ⟨I, hI, hjI⟩ := (mem_filter.1 hj).2
-    exact disjoint_left.1 (hrc I hI).2 (mem_erase.2 ⟨fun h => j.2 (by simp [A, h]), hjI⟩) hjK
+    exact disjoint_left.1 (hrc I hI).2 (mem_erase.2 ⟨fun h => j.property (by simp [A, h]), hjI⟩) hjK
   have hf'J : ∀ S ⊆ J, ∀ σ, f' ((S.map (Function.Embedding.subtype _)).piecewise
       (fun j => σ j ∘ Equiv.swap a b) σ) = f' σ := fun S hS σ =>
     hf'K _ _ fun j hj => Finset.piecewise_eq_of_notMem _ _ _ fun hjS => by
       obtain ⟨x, hx, rfl⟩ := mem_map.1 hjS
       exact hJK x (hS hx) hj
-  have hact : ∀ I, rc I ≠ 0 → I.1 ⊆ J.map (Function.Embedding.subtype _) ∪ A := fun I hI j hj => by
+  have hact : ∀ I, rc I ≠ 0 → I.val ⊆ J.map (Function.Embedding.subtype _) ∪ A :=
+      fun I hI j hj => by
     by_cases hji : j ∈ A
     · exact mem_union_right _ hji
     · exact mem_union_left _ (mem_map.2 ⟨⟨j, hji⟩, mem_filter.2 ⟨mem_univ _, I, hI, hj⟩, rfl⟩)
@@ -592,7 +593,7 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
       (hF'm.comp_measurable (measurable_piecewise_swap _ _ _))
   -- Lemma 6.2.5: the increments are bounded by `Q_v F`
   obtain ⟨Sv, hSv⟩ : ∃ Sv : {j // j ∉ A} → ℝ, ∀ v,
-      Sv v = ∑ I with v.1 ∈ I.1, ∑ k ∈ range (rc I), Sθ (tc I k) := ⟨_, fun _ => rfl⟩
+      Sv v = ∑ I with v.val ∈ I.val, ∑ k ∈ range (rc I), Sθ (tc I k) := ⟨_, fun _ => rfl⟩
   have hSv0 : ∀ v, 0 ≤ Sv v := fun v => by
     rw [hSv]; exact sum_nonneg fun I _ => sum_nonneg fun k _ => hS0 _
   have hQv0 : ∀ v, 0 ≤ 4 * Q * Sv v * exp (4 * s) := fun v => by
@@ -610,7 +611,7 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
     rw [hFv, hSv]
     exact h
   -- the functions depend only on the sites of `K' ∪ J`
-  have hmem : ∀ j : {j // j ∉ A}, (j.1 ∈ K ∨ ∃ I, rc I ≠ 0 ∧ j.1 ∈ I.1) → j ∈ K' ∪ J :=
+  have hmem : ∀ j : {j // j ∉ A}, (j.val ∈ K ∨ ∃ I, rc I ≠ 0 ∧ j.val ∈ I.val) → j ∈ K' ∪ J :=
     fun j hj => by
     rcases hj with hjK | ⟨I, hI, hjI⟩
     · exact mem_union_left _ (mem_subtype.2 hjK)
@@ -746,12 +747,12 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
     (hf'K : ∀ σ σ', (∀ j ∈ K, σ j = σ' j) → f' σ = f' σ')
     (hf'i : ∀ σ, f' (Function.update σ i (σ i ∘ Equiv.swap a b)) = -f' σ)
     (hf' : ∀ σ, ‖f' σ‖ ≤ Q * f σ) (t₀ : ℕ → T)
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}} → ℕ × (ℕ → T)) :
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}} → ℕ × (ℕ → T)) :
     ∫ ω₀, ‖(∫ ρ, exp (∑ l, dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
             fun j => ρ j l) •
           ∫ τ, exp (∑ l, dilutedEnergy p θ
-              (fun I => if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1)
-              (fun I => if h : Disjoint I.1 {i} then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
+              (fun I => if h : Disjoint I.val {i} then 0 else (ω₁ ⟨I, h⟩).1)
+              (fun I => if h : Disjoint I.val {i} then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
                 (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X)
                   (· ∉ ({i} : Finset ι))).symm (ρ, τ) j l) •
             f ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X)
@@ -761,8 +762,8 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
         ∫ ρ, exp (∑ l, dilutedEnergy p θ (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
             fun j => ρ j l) •
           ∫ τ, exp (∑ l, dilutedEnergy p θ
-              (fun I => if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1)
-              (fun I => if h : Disjoint I.1 {i} then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
+              (fun I => if h : Disjoint I.val {i} then 0 else (ω₁ ⟨I, h⟩).1)
+              (fun I => if h : Disjoint I.val {i} then t₀ else (ω₁ ⟨I, h⟩).2) fun j =>
                 (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X)
                   (· ∉ ({i} : Finset ι))).symm (ρ, τ) j l) •
             f' ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X)
@@ -771,7 +772,7 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
           ∂Measure.pi fun _ : {j // j ∉ ({i} : Finset ι)} => Measure.pi fun _ : κ => η‖
       ∂Measure.pi (fun _ : {J : Finset {j // j ∉ ({i} : Finset ι)} // J.card = p} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
-      {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.1.1.erase i) K}.indicator (fun _ => Q) ω₁ +
+      {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.val.val.erase i) K}.indicator (fun _ => Q) ω₁ +
         2 * Q * (p - 1 : ℕ) / (Fintype.card ι - 1 : ℕ) *
           ((K.card * B + B' + (p - 1 : ℕ) * B * ∑ C, (ω₁ C).1) *
             (∏ C, ∏ k ∈ range (ω₁ C).1, exp (4 * Sθ ((ω₁ C).2 k))) *
@@ -789,7 +790,7 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
     have h1 : 0 ≤ ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k) :=
       sum_nonneg fun C _ => sum_nonneg fun k _ => hS0 _
     positivity
-  by_cases hΩ : ∃ C, (ω₁ C).1 ≠ 0 ∧ ¬ Disjoint (C.1.1.erase i) K
+  by_cases hΩ : ∃ C, (ω₁ C).1 ≠ 0 ∧ ¬ Disjoint (C.val.val.erase i) K
   · -- the crude bound (6.23)
     simp only [Set.indicator_apply, Set.mem_ofPred_eq, hΩ, ↓reduceIte]
     refine le_add_of_le_of_nonneg ?_ hbound
@@ -802,9 +803,9 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
     exact norm_gibbs_ratio_le p θ _ _ _ hQ hf'
   · -- off the rare event: Property `C` for the cavity system
     simp only [Set.indicator_apply, Set.mem_ofPred_eq, hΩ, ↓reduceIte, zero_add]
-    have hrc : ∀ I, (if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1) ≠ 0 →
-        i ∈ I.1 ∧ Disjoint (I.1.erase i) K := fun I hI => by
-      by_cases h : Disjoint I.1 {i}
+    have hrc : ∀ I, (if h : Disjoint I.val {i} then 0 else (ω₁ ⟨I, h⟩).1) ≠ 0 →
+        i ∈ I.val ∧ Disjoint (I.val.erase i) K := fun I hI => by
+      by_cases h : Disjoint I.val {i}
       · simp [h] at hI
       · rw [dite_eq_right h] at hI
         refine ⟨by simpa [disjoint_singleton_right] using h, ?_⟩
@@ -812,17 +813,17 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
         exact hΩ ⟨⟨I, h⟩, hI, hK⟩
     refine (integral_abs_cavity_ratio_le_of_propertyC p hθm hθ ν η hB hB' hC lam hlam K i a b hQ
       hfm hfb hf0 hf'm hfK hf'K hf'i hf' _ _ hrc).trans_eq ?_
-    have hR : ∑ I, (((if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1 : ℕ)) : ℝ) =
+    have hR : ∑ I, (((if h : Disjoint I.val {i} then 0 else (ω₁ ⟨I, h⟩).1 : ℕ)) : ℝ) =
         ∑ C, ((ω₁ C).1 : ℝ) := by
       rw [← Fintype.sum_dite_eq_sum_subtype (fun I : {I : Finset ι // I.card = p} =>
-        ¬ Disjoint I.1 {i}) fun C => ((ω₁ C).1 : ℝ)]
-      exact sum_congr rfl fun I _ => by by_cases h : Disjoint I.1 {i} <;> simp [h]
-    have hS : ∑ I, ∑ k ∈ range (if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1),
-        Sθ ((if h : Disjoint I.1 {i} then t₀ else (ω₁ ⟨I, h⟩).2) k) =
+        ¬ Disjoint I.val {i}) fun C => ((ω₁ C).1 : ℝ)]
+      exact sum_congr rfl fun I _ => by by_cases h : Disjoint I.val {i} <;> simp [h]
+    have hS : ∑ I, ∑ k ∈ range (if h : Disjoint I.val {i} then 0 else (ω₁ ⟨I, h⟩).1),
+        Sθ ((if h : Disjoint I.val {i} then t₀ else (ω₁ ⟨I, h⟩).2) k) =
         ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k) := by
       rw [← Fintype.sum_dite_eq_sum_subtype (fun I : {I : Finset ι // I.card = p} =>
-        ¬ Disjoint I.1 {i}) fun C => ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)]
-      exact sum_congr rfl fun I _ => by by_cases h : Disjoint I.1 {i} <;> simp [h]
+        ¬ Disjoint I.val {i}) fun C => ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)]
+      exact sum_congr rfl fun I _ => by by_cases h : Disjoint I.val {i} <;> simp [h]
     have hE : exp (4 * ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)) =
         ∏ C, ∏ k ∈ range (ω₁ C).1, exp (4 * Sθ ((ω₁ C).2 k)) := by
       rw [mul_sum, exp_sum]
@@ -882,7 +883,7 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   have hV1 : 1 ≤ V := one_le_integral_exp_mul (by norm_num) (ae_of_all _ hS0) hVi
   have hlam' : (lam : ℝ) * (Fintype.card ι - 1 - 1).choose (p - 1) ≤ γ₀ :=
     le_trans (mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (Nat.sub_le _ _))
-      lam.2) (hγ.trans hγ₀)
+      lam.val_nonneg) (hγ.trans hγ₀)
   have hpt := integral_abs_cavity_ratio_le_indicator_add p hθm hθ ν η hB hB' hC lam hlam' K i a b hQ
     hfm hfb hf0 hf'm hfK hf'K hf'i hf' (fun _ => Classical.arbitrary T)
   set D : ℝ := ((Fintype.card ι - 1 : ℕ) : ℝ) with hDdef
@@ -891,18 +892,18 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   have hq : 0 ≤ q := Nat.cast_nonneg _
   rw [integral_abs_gibbs_ratio_eq_cavity p hθm hθ ν η lam {i} (fun _ => Classical.arbitrary T) hQ
     hfm hf'm hfabs hf']
-  set Pm := Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}} =>
+  set Pm := Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}} =>
     (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
-  set Ω₁ := {ω : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}} → ℕ × (ℕ → T) |
-    ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.1.1.erase i) K}
+  set Ω₁ := {ω : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}} → ℕ × (ℕ → T) |
+    ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.val.val.erase i) K}
   have hΩm : MeasurableSet Ω₁ := by
     have h : Ω₁ = ⋃ C ∈ (univ.filter fun C : {I : {I : Finset ι // I.card = p} //
-        ¬ Disjoint I.1 {i}} => ¬ Disjoint (C.1.1.erase i) K), {ω | (ω C).1 ≠ 0} := by
+        ¬ Disjoint I.val {i}} => ¬ Disjoint (C.val.val.erase i) K), {ω | (ω C).1 ≠ 0} := by
       ext ω; simp [Ω₁, and_comm]
     rw [h]
     exact Finset.measurableSet_biUnion _ fun C _ =>
       (measurable_fst.comp (measurable_pi_apply C)) (measurableSet_singleton 0).compl
-  obtain ⟨Xf, hXf⟩ : ∃ Xf : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}} →
+  obtain ⟨Xf, hXf⟩ : ∃ Xf : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}} →
       ℕ × (ℕ → T)) → ℝ, ∀ ω, Xf ω = (K.card * B + B' + q * B * ∑ C, (ω C).1) *
         (∏ C, ∏ k ∈ range (ω C).1, exp (4 * Sθ ((ω C).2 k))) *
         ∑ C, ∑ k ∈ range (ω C).1, Sθ ((ω C).2 k) := ⟨_, fun _ => rfl⟩
@@ -916,17 +917,17 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   have hc₀ : 0 ≤ c₀ := by positivity
   -- the compound Poisson expectation
   have hcomp := lintegral_ofReal_affine_mul_prod_mul_sum_pi_poisson_infinitePi ν
-    (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}} => lam)
+    (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}} => lam)
     (a := K.card * B + B') (b := q * B) (by positivity) (by positivity) hSm hhm hS0
     (fun _ => (exp_pos _).le) hVi hUi
   simp only [← hXf, hUU] at hcomp
-  set Λ : ℝ := ((∑ _C : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {i}}, lam : ℝ≥0) : ℝ)
+  set Λ : ℝ := ((∑ _C : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}}, lam : ℝ≥0) : ℝ)
   have hΛ : Λ ≤ γ := by
     refine le_trans ?_ hγ
     simp only [Λ, NNReal.coe_sum, sum_const, card_univ, nsmul_eq_mul]
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast card_clause_not_disjoint_singleton_le p i)
-      lam.2
+      lam.val_nonneg
   have hΛ0 : 0 ≤ Λ := NNReal.coe_nonneg _
   -- the rare event (nonnegativity is proved by hand below: `positivity` is slow in this context)
   have hKqγ : 0 ≤ K.card * q * γ / D :=
@@ -944,7 +945,7 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
       _ = (K.erase i).card * q * ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) := by
           push_cast; ring
       _ ≤ K.card * q * γ := mul_le_mul (mul_le_mul_of_nonneg_right hK hq) hγ
-          (mul_nonneg lam.2 (Nat.cast_nonneg _)) (mul_nonneg (Nat.cast_nonneg _) hq)
+          (mul_nonneg lam.val_nonneg (Nat.cast_nonneg _)) (mul_nonneg (Nat.cast_nonneg _) hq)
   -- the bracket `c = |K| B + B* + (p - 1) B (1 + Λ V)` is nonnegative and monotone in `Λ`
   have hV0 : 0 ≤ V := by linarith
   have hc0 : 0 ≤ K.card * B + B' + q * B * (1 + Λ * V) :=

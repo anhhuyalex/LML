@@ -99,12 +99,13 @@ theorem iIndepFun.integral_finset_prod_fiber {𝕜 Ω ι κ β : Type*} [RCLike 
       AEMeasurable.of_eval fun i => hm i
     have hV : AEMeasurable (fun ω (i : {i | b i ∈ s}) => X i ω) μ :=
       AEMeasurable.of_eval fun i => hm i
-    let φ : ({i | b i = a} → β) → 𝕜 := fun u => F a fun i => u ⟨i.1, i.2⟩
+    let φ : ({i | b i = a} → β) → 𝕜 := fun u => F a fun i => u ⟨i.val, i.property⟩
     let ψ : ({i | b i ∈ s} → β) → 𝕜 := fun v =>
-      ∏ j ∈ s.attach, F j.1 fun i => v ⟨i.1, show b i.1 ∈ s by rw [i.2]; exact j.2⟩
+      ∏ j ∈ s.attach, F j.val fun i =>
+          v ⟨i.val, show b i.val ∈ s by rw [i.property]; exact j.property⟩
     have hφ : Measurable φ := (hF a).comp (Measurable.of_eval fun i => measurable_pi_apply _)
     have hψ : Measurable ψ := Finset.measurable_prod _ fun j _ =>
-      (hF j.1).comp (Measurable.of_eval fun i => measurable_pi_apply _)
+      (hF j.val).comp (Measurable.of_eval fun i => measurable_pi_apply _)
     have h := (hind.comp hφ hψ).integral_fun_mul_eq_mul_integral
       (hφ.comp_aemeasurable hU).aestronglyMeasurable (hψ.comp_aemeasurable hV).aestronglyMeasurable
     have e : ∀ ω, ψ (fun i => X i ω) = ∏ j ∈ s, F j (fun i => X i ω) := fun ω =>

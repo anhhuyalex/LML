@@ -375,11 +375,11 @@ theorem exists_monotone_Icc_iUnion_eq {s : Set ℝ} (hs : IsOpen s) (hc : Convex
   have ha : ∀ n, a n ∈ s := fun n => by
     obtain ⟨k, -, hk⟩ := Finset.exists_mem_eq_inf' (⟨0, by simp⟩ : (Finset.range (n + 1)).Nonempty)
       fun k => (u k : ℝ)
-    rw [show a n = (u k : ℝ) from hk]; exact (u k).2
+    rw [show a n = (u k : ℝ) from hk]; exact (u k).property
   have hb : ∀ n, b n ∈ s := fun n => by
     obtain ⟨k, -, hk⟩ := Finset.exists_mem_eq_sup' (⟨0, by simp⟩ : (Finset.range (n + 1)).Nonempty)
       fun k => (u k : ℝ)
-    rw [show b n = (u k : ℝ) from hk]; exact (u k).2
+    rw [show b n = (u k : ℝ) from hk]; exact (u k).property
   have hai : ∀ n k, k ≤ n → a n ≤ u k := fun n k hk =>
     Finset.inf'_le _ (Finset.mem_range.2 (Nat.lt_succ_of_le hk))
   have hbi : ∀ n k, k ≤ n → (u k : ℝ) ≤ b n := fun n k hk =>

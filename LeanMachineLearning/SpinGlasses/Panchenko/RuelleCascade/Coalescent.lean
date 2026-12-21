@@ -100,7 +100,7 @@ theorem hasLaw_cascade_level (hu : HasLaw u cascadeLaw(ζ) P) (s : ℕ) :
     HasLaw (fun ω => (fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} => u ω v,
         fun α : Fin s → ℕ => u ω ⟨s, α⟩))
       ((Measure.infinitePi fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} =>
-        rankedZetaPoissonLaw (ζ v.1.1)).prod
+        rankedZetaPoissonLaw (ζ v.val.1)).prod
           (Measure.infinitePi fun _ : Fin s → ℕ => rankedZetaPoissonLaw (ζ s))) P := by
   refine HasLaw.comp (Y := fun t : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
     (fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} => t v, fun α : Fin s → ℕ => t ⟨s, α⟩))
@@ -109,7 +109,7 @@ theorem hasLaw_cascade_level (hu : HasLaw u cascadeLaw(ζ) P) (s : ℕ) :
       (sigma_mk_injective (β := fun p => Fin p → ℕ)) ?_⟩ hu
   rw [Set.disjoint_left]
   rintro _ ⟨v, rfl⟩ ⟨α, hα⟩
-  exact v.2 (congrArg Sigma.fst hα).symm
+  exact v.property (congrArg Sigma.fst hα).symm
 
 /-! ### The sizes of the weights do not determine the parents -/
 
@@ -143,7 +143,7 @@ theorem exists_equiv_hasLaw_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 <
   have hwm : Measurable w := by fun_prop
   have hDU := hasLaw_cascade_level hu s
   set ν := Measure.infinitePi fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} =>
-    rankedZetaPoissonLaw (ζ v.1.1) with hν
+    rankedZetaPoissonLaw (ζ v.val.1) with hν
   have hD : HasLaw D ν P := (hasLaw_fst_prod _ _).comp hDU
   -- the weights of the parents are positive and their powers are summable
   have hfin : ∀ᵐ d ∂ν, (∀ α, w d α ^ ζ s ≠ 0) ∧ ∑' α, w d α ^ ζ s < ∞ := by

@@ -59,7 +59,7 @@ theorem sum_card_loops_div_card_of_regular (vert : H → V) {d : ℕ}
     (hd : ∀ v, #{h | vert h = v} = d) (hH : Even (Fintype.card H))
     (h2 : 2 ≤ Fintype.card H) :
     (∑ P : Pairing (univ : Finset H),
-        (#{B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} : ℝ)) /
+        (#{B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert h = v} : ℝ)) /
         Fintype.card (Pairing (univ : Finset H)) =
       Fintype.card V * d.choose 2 / ((Fintype.card H : ℝ) - 1) := by
   have hP : (Fintype.card (Pairing (univ : Finset H)) : ℝ) ≠ 0 := by
@@ -77,7 +77,7 @@ theorem sum_card_loops_div_card_of_regular (vert : H → V) {d : ℕ}
 theorem sum_card_parallel_div_card_of_regular (vert : H → V) {d : ℕ}
     (hd : ∀ v, #{h | vert h = v} = d) (hH : Even (Fintype.card H)) (h4 : 4 ≤ Fintype.card H) :
     (∑ P : Pairing (univ : Finset H),
-        (#{p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} :
+        (#{p ∈ P.val.parts.offDiag | #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} :
           ℝ)) / Fintype.card (Pairing (univ : Finset H)) =
       (Fintype.card V).choose 2 * ((d * (d - 1) : ℕ) : ℝ) ^ 2 /
         (((Fintype.card H : ℝ) - 1) * ((Fintype.card H : ℝ) - 3)) := by
@@ -116,7 +116,7 @@ theorem tendsto_sum_card_loops_div_card (hd : ∀ i v, #{h | vert i h = v} = d)
     (hH : ∀ᶠ i in l, Even (Fintype.card (H i))) :
     Tendsto (fun i =>
       (∑ P : Pairing (univ : Finset (H i)),
-          (#{B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert i h = v} : ℝ)) /
+          (#{B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert i h = v} : ℝ)) /
         Fintype.card (Pairing (univ : Finset (H i))))
       l (𝓝 (((d : ℝ) - 1) / 2)) := by
   have hd' : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
@@ -153,7 +153,7 @@ theorem tendsto_sum_card_parallel_div_card (hd : ∀ i v, #{h | vert i h = v} = 
     (hH : ∀ᶠ i in l, Even (Fintype.card (H i))) :
     Tendsto (fun i =>
       (∑ P : Pairing (univ : Finset (H i)),
-          (#{p ∈ P.1.parts.offDiag | #(p.1.image (vert i)) = 2 ∧
+          (#{p ∈ P.val.parts.offDiag | #(p.1.image (vert i)) = 2 ∧
             p.1.image (vert i) = p.2.image (vert i)} : ℝ)) /
         Fintype.card (Pairing (univ : Finset (H i))))
       l (𝓝 (((d : ℝ) - 1) ^ 2 / 2)) := by

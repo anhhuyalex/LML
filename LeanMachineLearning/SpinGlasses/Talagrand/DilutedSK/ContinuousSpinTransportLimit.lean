@@ -52,14 +52,14 @@ theorem tendsto_transportCost_continuousSpinOperator_of_moments (η : Measure α
     (hμC : ∀ N, μ N {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
     (htight : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K : Set (Lp ℝ 1 η), IsCompact K ∧ ∀ N, μ N Kᶜ ≤ ε)
     (h679 : ∀ l : List {f : α →ᵇ ℝ // ‖f‖ ≤ 1}, Tendsto (fun N =>
-      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod ∂μ N -
-      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod ∂(continuousSpinOperator η θ ν γ (μ N)))
+      ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod ∂μ N -
+      ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod ∂(continuousSpinOperator η θ ν γ (μ N)))
       atTop (𝓝 0)) :
     Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 η => edist a b) (μ N)
       (continuousSpinOperator η θ ν γ (μ N))) atTop (𝓝 0) := by
   have hCc := isClosed_setOf_ae_nonneg_integral_eq_one η
-  have hbd : ∀ f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}, ∀ x, |f.1 x| ≤ 1 := fun f x => by
-    simpa using (f.1.norm_coe_le_norm x).trans f.2
+  have hbd : ∀ f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}, ∀ x, |f.val x| ≤ 1 := fun f x => by
+    simpa using (f.val.norm_coe_le_norm x).trans f.property
   refine tendsto_transportCost_of_moments_of_isClosed hCc
     (by obtain ⟨f, hf⟩ := exists_ae_nonneg_integral_eq_one (η := η); exact ⟨f, hf⟩)
     (D := 2) (fun f hf g hg => edist_le_two_of_ae_nonneg_of_integral_eq_one hf.1 hf.2 hg.1 hg.2)
@@ -69,14 +69,14 @@ theorem tendsto_transportCost_continuousSpinOperator_of_moments (η : Measure α
       have : ∀ n, IsProbabilityMeasure (ρs n) := hPs
       have : IsProbabilityMeasure ρ := hP
       exact tendsto_transportCost_continuousSpinOperator_of_le ν γ ρ hθm hθ hSm ρs hCs hC hlim)
-    (fun (f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}) (Y : Lp ℝ 1 η) => ∫ x, f.1 x * Y x ∂η) ?_ ?_ ?_ μ hμC
+    (fun (f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}) (Y : Lp ℝ 1 η) => ∫ x, f.val x * Y x ∂η) ?_ ?_ ?_ μ hμC
     htight h679
   · intro f Y hY
     exact abs_integral_mul_le_one (hbd f) hY.1 hY.2
   · intro f
     refine LipschitzOnWith.of_dist_le_mul fun Y _ Y' _ => ?_
     rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
-    exact abs_integral_mul_sub_le f.1.continuous.aestronglyMeasurable (hbd f) Y Y'
+    exact abs_integral_mul_sub_le f.val.continuous.aestronglyMeasurable (hbd f) Y Y'
   · intro Y hY Y' hY' hne
     obtain ⟨f, hf1, hf⟩ := exists_integral_mul_ne_of_ne hY.1 hY'.1 hne
     exact ⟨⟨f, hf1⟩, hf⟩
@@ -130,10 +130,10 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
     (hθ0 : ∀ t s, θ t s ≤ 0)
     (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
     (lam : ℕ → ℝ≥0) (γ₀ : ℝ≥0)
-    (hlam : ∀ N, lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1} ≤ γ₀)
+    (hlam : ∀ N, lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.val} ≤ γ₀)
     (h679 : ∀ l : List {f : ℝ →ᵇ ℝ // ‖f‖ ≤ 1}, Tendsto (fun N =>
-      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod ∂siteLaw[η, θ, ν, lam N, i N] -
-      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod
+      ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod ∂siteLaw[η, θ, ν, lam N, i N] -
+      ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod
         ∂(continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N]))
       atTop (𝓝 0)) :
     Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 η => edist a b)
@@ -145,7 +145,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
   have key : ∀ N, ∃ Yc : ({I : Finset (ι N) // I.card = q + 1} → ℕ × (ℕ → T)) → Lp ℝ 1 η,
       Measurable Yc ∧ (∀ ω, 0 ≤ᵐ[η] Yc ω ∧ ∫ x, Yc ω x ∂η = 1) ∧
       (fun ω => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) (i N)) = Yc ∧
-      ∀ k : ℕ, poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1})
+      ∀ k : ℕ, poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.val})
         {n | n ≤ k} ≤ (dilutedDisorder (ι N) (q + 1) ν (lam N)).map Yc
           {D | 0 ≤ᵐ[η] D ∧ ∫ x, D x ∂η = 1 ∧
             ∃ f : ℝ → ℝ, f =ᵐ[η] D ∧ ∀ x y, f y ≤ f x * exp (k * A * |y - x|)} := by
@@ -177,13 +177,13 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
     isCompact_exp_lipschitz_densities η hη (B := (k : ℝ) * A) (by positivity)
   refine ⟨K, hKc, fun N => ?_⟩
   have hle : μ N K ≥ poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} |
-      i N ∈ I.1}) {n | n ≤ k} := by
+      i N ∈ I.val}) {n | n ≤ k} := by
     rw [hμY N]
     exact hYcpo N k
   calc μ N Kᶜ = 1 - μ N K := prob_compl_eq_one_sub hKc.isClosed.measurableSet
-    _ ≤ 1 - poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1})
+    _ ≤ 1 - poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.val})
         {n | n ≤ k} := tsub_le_tsub_left hle 1
-    _ = poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1})
+    _ = poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.val})
         (Set.Ioi k) := by
       rw [← prob_compl_eq_one_sub (MeasurableSet.of_discrete)]
       congr 1
@@ -209,10 +209,10 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments_gaussianRe
     (hθ0 : ∀ t s, θ t s ≤ 0)
     (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
     (lam : ℕ → ℝ≥0) (γ₀ : ℝ≥0)
-    (hlam : ∀ N, lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.1} ≤ γ₀)
+    (hlam : ∀ N, lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.val} ≤ γ₀)
     (h679 : ∀ l : List {f : ℝ →ᵇ ℝ // ‖f‖ ≤ 1}, Tendsto (fun N =>
-      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod ∂siteLaw[η, θ, ν, lam N, i N] -
-      ∫ Y, (l.map fun f => ∫ x, f.1 x * Y x ∂η).prod
+      ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod ∂siteLaw[η, θ, ν, lam N, i N] -
+      ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod
         ∂(continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N]))
       atTop (𝓝 0)) :
     Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 η => edist a b)

@@ -301,10 +301,10 @@ theorem exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le (hf : Measurable 
         (U := fun x => C * (1 + |x|)) (by fun_prop) ((isBigO_refl _ _).const_mul_left C) t 0 1
   have hlim' := (gaussianReal_absolutelyContinuous 0 (v := 1) one_ne_zero).ae_le hlim
   have h1 := eventually_forall_abs_integral_log_sum_exp_sub_le (J := {p : ℕ × ℕ // p.1 ≠ 0})
-    (S := fun p => Fin p.1.1 → ℤˣ) (ι := fun p => Fin p.1.2) (X := fun p => Fin p.1.1 → ℝ)
-    (μ := fun p => Measure.pi fun _ : Fin p.1.1 => gaussianReal 0 1)
-    (φ := fun p σ x => patternField[p.1.1, σ, x])
-    (fun p σ => measurePreserving_patternField p.2 σ) (fun p _ => -Real.log (2 ^ p.1.1)) hf
+    (S := fun p => Fin p.val.1 → ℤˣ) (ι := fun p => Fin p.val.2) (X := fun p => Fin p.val.1 → ℝ)
+    (μ := fun p => Measure.pi fun _ : Fin p.val.1 => gaussianReal 0 1)
+    (φ := fun p σ x => patternField[p.val.1, σ, x])
+    (fun p σ => measurePreserving_patternField p.property σ) (fun p _ => -Real.log (2 ^ p.val.1)) hf
     (fun n => (hg n).continuous.measurable) (fun n => ae_of_all _ (hgC n)) hB hlim' hε
   have h2 := eventually_forall_abs_stepPathRecursion_sub_lt hf hfO
     (fun n => (hg n).continuous.measurable) hgC zero_le_one (by rwa [Real.toNNReal_one]) hε

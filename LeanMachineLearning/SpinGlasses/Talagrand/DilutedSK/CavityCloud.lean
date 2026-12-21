@@ -76,53 +76,56 @@ spins of the other `q` sites of the clause followed by the spin at `a`. -/
 theorem dilutedEnergy_cloud_eq_sum_active [Fintype ι] {X T : Type*} {q : ℕ}
     (θ : T → (Fin (q + 1) → X) → ℝ) {a : ι} (ha : ∀ j, j ≤ a)
     (ω₀ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} → ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} → ℕ × (ℕ → T))
     (h1 : ∀ I, (ω₁ I).1 ≤ 1) (σ : ι → X) :
     dilutedEnergy (q + 1) θ
-        (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} ω₀ ω₁ I).1)
+        (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} ω₀ ω₁ I).1)
         (fun I => (glueDisorder (q + 1) {a} ω₀ ω₁ I).2) σ =
       ∑ j : Fin (Fintype.card {I // (ω₁ I).1 ≠ 0}),
-        θ ((ω₁ ((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).1).2 0)
+        θ ((ω₁ ((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).val).2 0)
           (Fin.snoc (α := fun _ => X) (fun l : Fin q => σ
-            ((((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).1.1.1.orderEmbOfFin
-              ((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).1.1.2 l.castSucc))) (σ a)) := by
-  set g : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} → ℝ := fun I =>
+            ((((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).val.val.val.orderEmbOfFin
+              ((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).val.val.property l.castSucc)))
+                  (σ a)) := by
+  set g : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} → ℝ := fun I =>
     θ ((ω₁ I).2 0) (Fin.snoc (α := fun _ => X)
-      (fun l : Fin q => σ (I.1.1.orderEmbOfFin I.1.2 l.castSucc)) (σ a)) with hg
+      (fun l : Fin q => σ (I.val.val.orderEmbOfFin I.val.property l.castSucc)) (σ a)) with hg
   rw [dilutedEnergy, ← Fintype.sum_subtype_add_sum_subtype
-    (fun I : {I : Finset ι // I.card = q + 1} => ¬ Disjoint I.1 {a})]
-  have hzero : ∀ I : {I : {I : Finset ι // I.card = q + 1} // ¬ ¬ Disjoint I.1 {a}},
-      ∑ k ∈ range (if Disjoint I.1.1 {a} then 0 else
-        (glueDisorder (q + 1) {a} ω₀ ω₁ I.1).1),
-        θ ((glueDisorder (q + 1) {a} ω₀ ω₁ I.1).2 k) (σ ∘ I.1.1.orderEmbOfFin I.1.2) = 0 :=
-    fun I => by simp [not_not.1 I.2]
+    (fun I : {I : Finset ι // I.card = q + 1} => ¬ Disjoint I.val {a})]
+  have hzero : ∀ I : {I : {I : Finset ι // I.card = q + 1} // ¬ ¬ Disjoint I.val {a}},
+      ∑ k ∈ range (if Disjoint I.val.val {a} then 0 else
+        (glueDisorder (q + 1) {a} ω₀ ω₁ I.val).1),
+        θ ((glueDisorder (q + 1) {a} ω₀ ω₁ I.val).2 k)
+            (σ ∘ I.val.val.orderEmbOfFin I.val.property) = 0 :=
+    fun I => by simp [not_not.1 I.property]
   rw [Fintype.sum_eq_zero _ hzero, add_zero]
-  have hterm : ∀ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}},
-      ∑ k ∈ range (if Disjoint I.1.1 {a} then 0 else
-        (glueDisorder (q + 1) {a} ω₀ ω₁ I.1).1),
-        θ ((glueDisorder (q + 1) {a} ω₀ ω₁ I.1).2 k) (σ ∘ I.1.1.orderEmbOfFin I.1.2) =
+  have hterm : ∀ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}},
+      ∑ k ∈ range (if Disjoint I.val.val {a} then 0 else
+        (glueDisorder (q + 1) {a} ω₀ ω₁ I.val).1),
+        θ ((glueDisorder (q + 1) {a} ω₀ ω₁ I.val).2 k)
+            (σ ∘ I.val.val.orderEmbOfFin I.val.property) =
       if (ω₁ I).1 ≠ 0 then g I else 0 := by
     intro I
-    have hgl : glueDisorder (q + 1) {a} ω₀ ω₁ I.1 = ω₁ I :=
-      glueDisorder_of_not_disjoint (q + 1) {a} ω₀ ω₁ I.1 I.2
-    have haI : a ∈ I.1.1 := by
-      have := I.2
+    have hgl : glueDisorder (q + 1) {a} ω₀ ω₁ I.val = ω₁ I :=
+      glueDisorder_of_not_disjoint (q + 1) {a} ω₀ ω₁ I.val I.property
+    have haI : a ∈ I.val.val := by
+      have := I.property
       rwa [Finset.disjoint_singleton_right, not_not] at this
-    simp only [I.2, ↓reduceIte]
-    rw [hgl, comp_orderEmbOfFin_eq_snoc_of_le ha I.1.2 haI]
+    simp only [I.property, ↓reduceIte]
+    rw [hgl, comp_orderEmbOfFin_eq_snoc_of_le ha I.val.property haI]
     rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (h1 I) with h | h
     · simp [h]
     · simp [h, hg]
   rw [Fintype.sum_congr _ _ hterm, ← Fintype.sum_subtype_add_sum_subtype
     (fun I => (ω₁ I).1 ≠ 0)]
-  have hz2 : ∀ I : {I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} //
-      ¬ (ω₁ I).1 ≠ 0}, (if (ω₁ I.1).1 ≠ 0 then g I.1 else 0) = 0 :=
-    fun I => by simp only [I.2, ↓reduceIte]
+  have hz2 : ∀ I : {I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} //
+      ¬ (ω₁ I).1 ≠ 0}, (if (ω₁ I.val).1 ≠ 0 then g I.val else 0) = 0 :=
+    fun I => by simp only [I.property, ↓reduceIte]
   rw [Fintype.sum_eq_zero _ hz2, add_zero]
   simp only [ne_eq]
   rw [← (Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm.sum_comp]
   refine Fintype.sum_congr _ _ fun j => ?_
-  simp only [((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).2, not_false_eq_true,
+  simp only [((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).property, not_false_eq_true,
     ↓reduceIte, hg]
 
 /-- The `l`-th site of the `j`-th clause carrying a term, `l < q`, is not the largest site. -/
@@ -145,43 +148,46 @@ sites are distinct if the clauses carrying a term share no site other than `a`, 
 disorder `ω₀` of the other clauses. -/
 theorem exists_cloud_sites [Fintype ι] {X T : Type*} {q : ℕ} (θ : T → (Fin (q + 1) → X) → ℝ)
     {a : ι} (ha : ∀ j, j ≤ a)
-    (ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} → ℕ × (ℕ → T))
     (h1 : ∀ I, (ω₁ I).1 ≤ 1) :
     ∃ β : Fin (Fintype.card {I // (ω₁ I).1 ≠ 0}) × Fin q → {j // j ∉ ({a} : Finset ι)},
       (∀ (ω₀ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} → ℕ × (ℕ → T))
         (σ : ι → X), dilutedEnergy (q + 1) θ
-        (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} ω₀ ω₁ I).1)
+        (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} ω₀ ω₁ I).1)
         (fun I => (glueDisorder (q + 1) {a} ω₀ ω₁ I).2) σ =
-        ∑ j, θ ((ω₁ ((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).1).2 0)
+        ∑ j, θ ((ω₁ ((Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm j).val).2 0)
           (Fin.snoc (α := fun _ => X) (fun l => σ (β (j, l))) (σ a))) ∧
       ((∀ I I', I ≠ I' → (ω₁ I).1 ≠ 0 → (ω₁ I').1 ≠ 0 →
-        Disjoint (I.1.1 \ {a}) (I'.1.1 \ {a})) → Injective β) ∧
-      ∀ b, (∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.1.1) → ∀ jl, (β jl).1 ≠ b := by
+        Disjoint (I.val.val \ {a}) (I'.val.val \ {a})) → Injective β) ∧
+      ∀ b, (∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.val.val) → ∀ jl, (β jl).val ≠ b := by
   set e := (Fintype.equivFin {I // (ω₁ I).1 ≠ 0}).symm with he
-  have haI : ∀ j, a ∈ (e j).1.1.1 := fun j => by
-    have := (e j).1.2
+  have haI : ∀ j, a ∈ (e j).val.val.val := fun j => by
+    have := (e j).val.property
     rwa [Finset.disjoint_singleton_right, not_not] at this
-  refine ⟨fun jl => ⟨(e jl.1).1.1.1.orderEmbOfFin (e jl.1).1.1.2 jl.2.castSucc, by
+  refine ⟨fun jl => ⟨(e jl.1).val.val.val.orderEmbOfFin (e jl.1).val.val.property jl.2.castSucc, by
     rw [Finset.mem_singleton]; exact orderEmbOfFin_castSucc_ne_of_le ha _ (haI jl.1) jl.2⟩,
     fun ω₀ σ => dilutedEnergy_cloud_eq_sum_active θ ha ω₀ ω₁ h1 σ, fun hdisj => ?_, ?_⟩
   · rintro ⟨j, l⟩ ⟨j', l'⟩ h
-    have h' : (e j).1.1.1.orderEmbOfFin (e j).1.1.2 l.castSucc =
-        (e j').1.1.1.orderEmbOfFin (e j').1.1.2 l'.castSucc := congrArg Subtype.val h
+    have h' : (e j).val.val.val.orderEmbOfFin (e j).val.val.property l.castSucc =
+        (e j').val.val.val.orderEmbOfFin (e j').val.val.property l'.castSucc :=
+          congrArg Subtype.val h
     by_cases hjj : j = j'
     · subst hjj
       exact Prod.ext rfl (Fin.castSucc_injective q ((Finset.orderEmbOfFin _ _).injective h'))
     · exfalso
-      have hne : (e j).1 ≠ (e j').1 := fun hc => hjj (e.injective (Subtype.ext hc))
-      have hx : (e j).1.1.1.orderEmbOfFin (e j).1.1.2 l.castSucc ∈ (e j).1.1.1 \ {a} :=
+      have hne : (e j).val ≠ (e j').val := fun hc => hjj (e.injective (Subtype.ext hc))
+      have hx : (e j).val.val.val.orderEmbOfFin (e j).val.val.property l.castSucc ∈
+          (e j).val.val.val \ {a} :=
         Finset.mem_sdiff.2 ⟨Finset.orderEmbOfFin_mem _ _ _, by
           rw [Finset.mem_singleton]; exact orderEmbOfFin_castSucc_ne_of_le ha _ (haI j) l⟩
-      have hx' : (e j).1.1.1.orderEmbOfFin (e j).1.1.2 l.castSucc ∈ (e j').1.1.1 \ {a} := by
+      have hx' : (e j).val.val.val.orderEmbOfFin (e j).val.val.property l.castSucc ∈
+          (e j').val.val.val \ {a} := by
         rw [h']
         exact Finset.mem_sdiff.2 ⟨Finset.orderEmbOfFin_mem _ _ _, by
           rw [Finset.mem_singleton]; exact orderEmbOfFin_castSucc_ne_of_le ha _ (haI j') l'⟩
-      exact Finset.disjoint_left.1 (hdisj _ _ hne (e j).2 (e j').2) hx hx'
+      exact Finset.disjoint_left.1 (hdisj _ _ hne (e j).property (e j').property) hx hx'
   · rintro b hb ⟨j, l⟩ h
-    exact hb (e j).1 (e j).2 (h ▸ Finset.orderEmbOfFin_mem _ _ _)
+    exact hb (e j).val (e j).property (h ▸ Finset.orderEmbOfFin_mem _ _ _)
 
 /-- **The cavity integral of an observable of two spins.** Suppose the energy `E` of the clauses
 through `a` is `∑_j θ_{u j}(σ_{β(j,0)}, …, σ_{β(j,q-1)}, σ_a)` (as given by `exists_cloud_sites`).
@@ -207,8 +213,8 @@ theorem integral_mul_exp_cavityLaw_eq_of_cloud [Fintype ι] {X T : Type*} [Measu
   have hsnoc : ∀ j : Fin r, Measurable fun σ : ι → X =>
       (Fin.snoc (α := fun _ => X) (fun l => σ (β (j, l))) (σ a) : Fin (q + 1) → X) :=
     fun j => by
-      have h : Measurable fun σ : ι → X => ((fun l => σ (β (j, l)).1, σ a) : (Fin q → X) × X) :=
-        (measurable_pi_iff.2 fun l => measurable_pi_apply (β (j, l)).1).prodMk
+      have h : Measurable fun σ : ι → X => ((fun l => σ (β (j, l)).val, σ a) : (Fin q → X) × X) :=
+        (measurable_pi_iff.2 fun l => measurable_pi_apply (β (j, l)).val).prodMk
           (measurable_pi_apply a)
       exact (measurable_fin_snoc_pair (α := fun _ => _)).comp h
   have hEm : Measurable E := by
@@ -235,7 +241,7 @@ theorem integral_mul_exp_cavityLaw_eq_of_cloud [Fintype ι] {X T : Type*} [Measu
   refine integral_congr_ae (ae_of_all _ fun ρ => ?_)
   have hgx : ∀ (τ : {j // ¬ j ∉ ({a} : Finset ι)} → X) (x : {j // j ∉ ({a} : Finset ι)}),
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ ({a} : Finset ι))).symm
-        (ρ, τ) x.1 = ρ x := fun τ x =>
+        (ρ, τ) x.val = ρ x := fun τ x =>
     piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => X) (· ∉ ({a} : Finset ι)) ρ τ x
   have hga : ∀ τ : {j // ¬ j ∉ ({a} : Finset ι)} → X,
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ ({a} : Finset ι))).symm
@@ -413,35 +419,36 @@ term (Talagrand's `Ω₁ ∪ Ω₂`), times `N - 1`, is at most `2 q γ + γ² +
 theorem measure_cloud_bad_le (ν : Measure T) [IsProbabilityMeasure ν] (q : ℕ) (lam : ℝ≥0)
     (a b : ι) (hab : b ≠ a) (hq : 1 ≤ q) (hqN : q + 1 < Fintype.card ι) :
     ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) *
-      (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} =>
+      (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
         {ω₁ | ¬ ((∀ I, (ω₁ I).1 ≤ 1) ∧ (∀ I I', I ≠ I' → (ω₁ I).1 ≠ 0 → (ω₁ I').1 ≠ 0 →
-          Disjoint (I.1.1 \ {a}) (I'.1.1 \ {a})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.1.1)} ≤
+          Disjoint (I.val.val \ {a}) (I'.val.val \ {a})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.val.val)} ≤
       (2 * q : ℕ) * (lam * (Fintype.card ι - 1).choose q) +
         (lam * (Fintype.card ι - 1).choose q) ^ 2 +
         (q ^ 2 : ℕ) * (lam * (Fintype.card ι - 1).choose q) ^ 2 := by
-  set P₁ := Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} =>
+  set P₁ := Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} =>
     (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hP₁
   obtain ⟨d⟩ : Nonempty (ℕ × (ℕ → T)) := by
     by_contra h
     have : IsEmpty (ℕ × (ℕ → T)) := not_nonempty_iff.1 h
     have h1 := measure_univ (μ := (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
     simp [Set.univ_eq_empty_iff.2 this] at h1
-  have hsub : {ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} →
+  have hsub : {ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} →
       ℕ × (ℕ → T) | ¬ ((∀ I, (ω₁ I).1 ≤ 1) ∧ (∀ I I', I ≠ I' → (ω₁ I).1 ≠ 0 → (ω₁ I').1 ≠ 0 →
-        Disjoint (I.1.1 \ {a}) (I'.1.1 \ {a})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.1.1)} ⊆
+        Disjoint (I.val.val \ {a}) (I'.val.val \ {a})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.val.val)} ⊆
       (glueDisorder (q + 1) {a} (fun _ => d)) ⁻¹' removedSitesBad (q + 1) {a} ∪
-        {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.1.1.erase a) {b}} := by
+        {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.val.val.erase a) {b}} := by
     intro ω₁ hω
     simp only [Set.mem_ofPred_eq, not_and_or, not_forall, not_le] at hω
     rcases hω with ⟨I, hI⟩ | ⟨I, I', hII, h1, h2, h3⟩ | ⟨I, hI, hb⟩
-    · refine Or.inl (Or.inr (Or.inl ⟨I.1, ?_, I.2⟩))
-      rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I.1 I.2]
+    · refine Or.inl (Or.inr (Or.inl ⟨I.val, ?_, I.property⟩))
+      rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I.val I.property]
       exact hI
-    · refine Or.inl (Or.inr (Or.inr ⟨I.1, I'.1, fun h => hII (Subtype.ext h), ?_, ?_, I.2, I'.2,
+    · refine Or.inl (Or.inr (Or.inr ⟨I.val, I'.val, fun h => hII (Subtype.ext h), ?_, ?_,
+        I.property, I'.property,
         h3⟩))
-      · rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I.1 I.2]; exact h1
-      · rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I'.1 I'.2]; exact h2
+      · rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I.val I.property]; exact h1
+      · rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I'.val I'.property]; exact h2
     · refine Or.inr ⟨I, hI, ?_⟩
       rw [Finset.disjoint_singleton_right, not_not]
       exact Finset.mem_erase.2 ⟨hab, not_not.1 hb⟩
@@ -456,13 +463,13 @@ theorem measure_cloud_bad_le (ν : Measure T) [IsProbabilityMeasure ν] (q : ℕ
   calc ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) * P₁ _
       ≤ ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) *
           (P₁ ((glueDisorder (q + 1) {a} (fun _ => d)) ⁻¹' removedSitesBad (q + 1) {a}) +
-            P₁ {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.1.1.erase a) {b}}) := by
+            P₁ {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.val.val.erase a) {b}}) := by
         gcongr
         exact (measure_mono hsub).trans (measure_union_le _ _)
     _ = ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) *
           dilutedDisorder ι (q + 1) ν lam (removedSitesBad (q + 1) {a}) +
         ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) *
-          P₁ {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.1.1.erase a) {b}} := by
+          P₁ {ω | ∃ C, (ω C).1 ≠ 0 ∧ ¬ Disjoint (C.val.val.erase a) {b}} := by
         rw [mul_add, hP₁, hglue, dilutedDisorder_def]
     _ ≤ ((1 ^ 2 * (q + 1 - 1) : ℕ) * (lam * (Fintype.card ι - 1).choose (q + 1 - 1)) +
           ((1 : ℕ) : ℝ≥0∞) * (lam * (Fintype.card ι - 1).choose (q + 1 - 1)) ^ 2 +

@@ -44,7 +44,7 @@ theorem exists_subseq_tendsto_of_countable {T X : Type*} [Countable T] [Topologi
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   obtain ⟨L, -, φ, hφ, hlim⟩ := isCompact_univ.tendsto_subseq
     (x := fun m t => (⟨d m t, hd m t⟩ : K)) fun _ => mem_univ _
-  exact ⟨φ, fun t => L t, hφ, fun t => (L t).2, fun t =>
+  exact ⟨φ, fun t => L t, hφ, fun t => (L t).property, fun t =>
     continuous_subtypeVal.tendsto (L t) |>.comp ((continuous_apply t).tendsto L |>.comp hlim)⟩
 
 /-- **Helly's selection theorem.** A sequence of nondecreasing functions `ℝ → ℝ` with values in
@@ -103,7 +103,7 @@ theorem exists_subseq_monotoneOn_tendsto {a b c B : ℝ} {d : ℕ → ℝ → �
       fun x hx => (hI x hx).elim⟩
   obtain ⟨φ, g, hφ, hg, hgbd, hconv⟩ := exists_subseq_monotone_tendsto
     (d := fun m => IccExtend hab fun t => d m t) (fun m => Monotone.IccExtend (h := hab)
-    fun s t hst => hmono m s.2 t.2 hst)
-    fun m x => hbd m _ (projIcc a b hab x).2
+    fun s t hst => hmono m s.property t.property hst)
+    fun m x => hbd m _ (projIcc a b hab x).property
   refine ⟨φ, g, hφ, hg.monotoneOn _, fun x _ => hgbd x, fun x hx => ?_⟩
   simpa [IccExtend_of_mem (h := hab) _ hx] using hconv x

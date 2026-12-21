@@ -55,17 +55,17 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι] {p : ℕ}
 omit [Fintype ι] [LinearOrder ι] in
 /-- The clause relabelled by a bijection `e` of the sites is the image of the clause. -/
 theorem coe_clauseEquiv {ι' : Type*} (e : ι ≃ ι') (I : {I : Finset ι // I.card = p}) :
-    (clauseEquiv e I).1 = I.1.map e.toEmbedding := rfl
+    (clauseEquiv e I).val = I.val.map e.toEmbedding := rfl
 
 omit [Fintype ι] in
 /-- The increasing enumeration of the relabelled clause is the relabelled increasing enumeration
 of the clause up to a permutation of the `p` slots. -/
 theorem exists_perm_comp_orderEmbOfFin_clauseEquiv (π : Equiv.Perm ι)
     (I : {I : Finset ι // I.card = p}) :
-    ∃ ρ : Equiv.Perm (Fin p), π ∘ I.1.orderEmbOfFin I.2 =
-      (clauseEquiv π I).1.orderEmbOfFin (clauseEquiv π I).2 ∘ ρ := by
-  refine Finset.exists_perm_orderEmbOfFin_comp (clauseEquiv π I).2 ?_ fun k => ?_
-  · exact π.injective.comp (I.1.orderEmbOfFin I.2).injective
+    ∃ ρ : Equiv.Perm (Fin p), π ∘ I.val.orderEmbOfFin I.property =
+      (clauseEquiv π I).val.orderEmbOfFin (clauseEquiv π I).property ∘ ρ := by
+  refine Finset.exists_perm_orderEmbOfFin_comp (clauseEquiv π I).property ?_ fun k => ?_
+  · exact π.injective.comp (I.val.orderEmbOfFin I.property).injective
   · rw [coe_clauseEquiv]
     exact Finset.mem_map_of_mem _ (Finset.orderEmbOfFin_mem _ _ _)
 
@@ -78,8 +78,8 @@ noncomputable def slotPerm (π : Equiv.Perm ι) (I : {I : Finset ι // I.card = 
 omit [Fintype ι] in
 /-- The defining property of `slotPerm`. -/
 theorem comp_orderEmbOfFin_clauseEquiv (π : Equiv.Perm ι) (I : {I : Finset ι // I.card = p}) :
-    π ∘ I.1.orderEmbOfFin I.2 =
-      (clauseEquiv π I).1.orderEmbOfFin (clauseEquiv π I).2 ∘ slotPerm π I :=
+    π ∘ I.val.orderEmbOfFin I.property =
+      (clauseEquiv π I).val.orderEmbOfFin (clauseEquiv π I).property ∘ slotPerm π I :=
   (exists_perm_comp_orderEmbOfFin_clauseEquiv π I).choose_spec
 
 variable {T : Type*}

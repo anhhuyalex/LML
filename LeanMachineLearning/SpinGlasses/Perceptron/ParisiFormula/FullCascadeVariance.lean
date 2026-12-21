@@ -124,14 +124,15 @@ theorem memLp_two_and_variance_log_tsum_fullLeafEnergy_le (hN : N ≠ 0) {f : �
         Q ((poissonMeasure rPo).prod enrichedLaw[N, L]) :=
       (MeasurePreserving.id _).prod (measurePreserving_restrictDisorder_prod L patternSeqLaw[N])
     have hpt : ∀ d : ℕ × ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ)),
-        Real.log (∑ α ∈ L, Z α d) = enrichedLogPartition f (fun α : L => cascadeWeight(r, u_c; α.1))
+        Real.log (∑ α ∈ L, Z α d) = enrichedLogPartition f
+            (fun α : L => cascadeWeight(r, u_c; α.val))
           h b u d.1 ((restrictFieldDisorder L d.2.1.1, restrictPerturbDisorder L d.2.1.2), d.2.2) :=
       fun d => by
-        rw [enrichedLogPartition_restrict f (fun α => hpos α.1), ← Finset.sum_coe_sort L]
+        rw [enrichedLogPartition_restrict f (fun α => hpos α.val), ← Finset.sum_coe_sort L]
     have hmem := memLp_two_enrichedLogPartition_poisson hN hf hC
-      (fun α : L => cascadeWeight(r, u_c; α.1)) h0 hm hb hb0 hu rPo
+      (fun α : L => cascadeWeight(r, u_c; α.val)) h0 hm hb hb0 hu rPo
     have hvar := variance_enrichedLogPartition_poisson_le hN hf hC
-      (fun α : L => cascadeWeight(r, u_c; α.1)) h0 hm hb hb0 hu rPo
+      (fun α : L => cascadeWeight(r, u_c; α.val)) h0 hm hb hb0 hu rPo
     have h1 := hmem.comp_measurePreserving hmp
     have h2 := hmp.variance_fun_comp hmem.aestronglyMeasurable.aemeasurable
     simp only [Function.comp_def] at h1 h2
@@ -1028,9 +1029,9 @@ theorem eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le
   rw [← abs_neg, ← e]
   have h := hL x hx hmin j hbj hpj s hs hs2 hB (Fin n) k
     (fun σ => ∏ e : {p : Fin n × Fin n // p.1 ≠ p.2},
-      ((N : ℝ)⁻¹ * ((fun i => (((σ e.1.1).1 i : ℤ) : ℝ)) ⬝ᵥ
-        fun i => (((σ e.1.2).1 i : ℤ) : ℝ))) ^ m₁ e *
-      (((Fin.prefixOverlap (σ e.1.1).2.1 (σ e.1.2).2.1 : ℕ) + 1 : ℝ) / (r + 1)) ^ m₂ e)
+      ((N : ℝ)⁻¹ * ((fun i => (((σ e.val.1).1 i : ℤ) : ℝ)) ⬝ᵥ
+        fun i => (((σ e.val.2).1 i : ℤ) : ℝ))) ^ m₁ e *
+      (((Fin.prefixOverlap (σ e.val.1).2.val (σ e.val.2).2.val : ℕ) + 1 : ℝ) / (r + 1)) ^ m₂ e)
     (fun σ => abs_prod_pow_mul_pow_le_one _ (fun e _ => (abs_enrichedOverlap_le_one _ _).1)
       (fun e _ => (abs_enrichedOverlap_le_one _ _).2) _ _)
   simp only [Fintype.card_fin] at h

@@ -154,7 +154,7 @@ theorem wick_empty (C : ι → ι → ℝ) : wick C (∅ : Finset ι) = 1 := by
       uniq := fun P ↦ by
         apply Subtype.ext
         ext a
-        have hparts : P.1.parts = ∅ := (Finpartition.parts_eq_empty_iff).mpr (by simp)
+        have hparts : P.val.parts = ∅ := (Finpartition.parts_eq_empty_iff).mpr (by simp)
         rw [hparts]
         simp }
   simp only [wick_def, Finpartition.pairingSum_def]
@@ -224,7 +224,7 @@ theorem pairingSum_map {α β : Type*} [DecidableEq α] [DecidableEq β]
   simp only [Finpartition.pairingSum_def]
   exact (((pairingMapEquivEquiv e s).sum_comp
     (fun Q : Finpartition.Pairing (s.map e.toEmbedding) ↦ Q.blockProduct f)).symm.trans
-    (Finset.sum_congr rfl (fun P _hP ↦ Finpartition.blockProduct_mapEquiv e P.1 f)))
+    (Finset.sum_congr rfl (fun P _hP ↦ Finpartition.blockProduct_mapEquiv e P.val f)))
 
 /-- The weight of a pair is natural under relabelling of its two positions. -/
 theorem pairWeight_map {α β : Type*} [DecidableEq α] [DecidableEq β]

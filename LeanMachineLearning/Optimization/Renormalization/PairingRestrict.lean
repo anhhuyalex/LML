@@ -35,16 +35,16 @@ theorem exists_relabel_pairing_subset (P : Finpartition.Pairing (univ : Finset �
       ∀ C : α → α → ℝ, (∀ i j, C i j = C j i) →
         Q.blockProduct (pairWeight fun a b => C (w a) (w b)) = ∏ B ∈ S, pairWeight C B := by
   classical
-  have hcard : ∀ B ∈ S, B.card = 2 := fun B hB => P.2 B (hS hB)
+  have hcard : ∀ B ∈ S, B.card = 2 := fun B hB => P.property B (hS hB)
   let F : Fin S.card ≃ S := (S.equivFin).symm
   choose u v huv hb using fun i : Fin S.card =>
-    Finset.card_eq_two.1 (hcard (F i).1 (F i).2)
+    Finset.card_eq_two.1 (hcard (F i).val (F i).property)
   let e : Fin (2 * S.card) ≃ Fin S.card × Bool :=
     Fintype.equivOfCardEq (by simp [mul_comm])
   let w : Fin (2 * S.card) → α := fun k => if (e k).2 then u (e k).1 else v (e k).1
   have hw (i : Fin S.card) (b : Bool) : w (e.symm (i, b)) = if b then u i else v i := by
     simp [w]
-  have hwB (k : Fin (2 * S.card)) : w k ∈ (F (e k).1).1 := by
+  have hwB (k : Fin (2 * S.card)) : w k ∈ (F (e k).1).val := by
     rw [hb]
     by_cases h : (e k).2 <;> simp [w, h]
   obtain ⟨Pe, hPe, -⟩ := Finpartition.existsUnique_pairing_ordering_of_equiv (ι := Fin S.card) e
@@ -59,18 +59,18 @@ theorem exists_relabel_pairing_subset (P : Finpartition.Pairing (univ : Finset �
         · exact (huv _ hk).elim
       exact e.injective (Prod.ext hi hb2)
     · exfalso
-      have hne : (F (e k).1).1 ≠ (F (e k').1).1 := fun h =>
+      have hne : (F (e k).1).val ≠ (F (e k').1).val := fun h =>
         hi (F.injective (Subtype.ext h))
-      have hd := P.val.disjoint (hS (F (e k).1).2) (hS (F (e k').1).2) hne
+      have hd := P.val.disjoint (hS (F (e k).1).property) (hS (F (e k').1).property) hne
       rw [Function.onFun, id, id, Finset.disjoint_left] at hd
       exact hd (hwB k) (hkk ▸ hwB k')
   · intro a
     constructor
     · rintro ⟨k, rfl⟩
-      exact ⟨(F (e k).1).1, (F (e k).1).2, hwB k⟩
+      exact ⟨(F (e k).1).val, (F (e k).1).property, hwB k⟩
     · rintro ⟨B, hB, ha⟩
       let i : Fin S.card := F.symm ⟨B, hB⟩
-      have hBi : B = (F i).1 := by simp [i]
+      have hBi : B = (F i).val := by simp [i]
       rw [hBi, hb] at ha
       simp only [Finset.mem_insert, Finset.mem_singleton] at ha
       rcases ha with rfl | rfl
@@ -78,7 +78,7 @@ theorem exists_relabel_pairing_subset (P : Finpartition.Pairing (univ : Finset �
       · exact ⟨e.symm (i, false), by rw [hw]; simp⟩
   · intro C hC
     rw [← Pe.1.prod_equiv_eq_blockProduct Pe.2]
-    calc _ = ∏ i : Fin S.card, pairWeight C (F i).1 := by
+    calc _ = ∏ i : Fin S.card, pairWeight C (F i).val := by
           refine Finset.prod_congr rfl fun i _ => ?_
           have hset : (Pe.2 i).val = {e.symm (i, true), e.symm (i, false)} := by
             ext k

@@ -173,7 +173,7 @@ constant `C` (`∫ g (x + y) dγ(y) = g x + C`), and every `k`,
 theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fintype ι] [Fintype κ]
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y))
@@ -225,7 +225,7 @@ mean the noise `γ ⊗ γ` moves by a constant `C`, and every `k`,
 theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} [Fintype ι]
     [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}
     (hgm : Measurable g) {c₀ : ℝ} (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y))
@@ -310,8 +310,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι →
       let G : Ω → Measure (EuclideanSpace ℝ κ) := fun ω => hopfieldMagnetizationGibbs β (fun _ => h)
@@ -403,8 +403,8 @@ the law of the array and reflects `G'` in the coordinate `z_j`, so `E ⟨z_j⟩'
 theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [Fintype ι]
     [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β : ℝ) (h : ι → ℝ) {j : κ} (hj : j ≠ k₀) :
     ∫ ω, ∫ z, z j ∂hopfieldMagnetizationGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P = 0 := by
@@ -448,8 +448,8 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
       {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι → ∀ j : κ, j ≠ k₀ →
       ∫ ω, ∫ z, z j ^ (2 * k) ∂hopfieldMagnetizationGibbs β (fun _ => h)

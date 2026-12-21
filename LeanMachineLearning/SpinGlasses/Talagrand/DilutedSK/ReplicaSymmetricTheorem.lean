@@ -51,7 +51,7 @@ theorem exists_replicaSymmetricCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure ℝ} [IsProbabilityMeasure μs], μs (Set.Icc (-1 : ℝ) 1) = 1 →
         transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
-          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+          (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
             fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)

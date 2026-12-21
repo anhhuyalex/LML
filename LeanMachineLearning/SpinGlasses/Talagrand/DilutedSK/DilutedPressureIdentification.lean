@@ -108,7 +108,7 @@ theorem exists_replicaSymmetricCost_le_and_fixedPoints {θ : T → (Fin (q + 1) 
     fun t => by
     by_cases h : 0 < t ∧ (t : ℝ) ≤ γ₀
     · obtain ⟨m, hm, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν t hU2
-        (four_mul_integral_mul_exp_two_le_one hS0 hU h.2 t.2 h610)
+        (four_mul_integral_mul_exp_two_le_one hS0 hU h.2 t.val_nonneg h610)
       exact ⟨m, fun _ _ => ⟨hm.1.1, hm.1.2, hm.2⟩⟩
     · exact ⟨0, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
   choose m hm using hex
@@ -267,7 +267,7 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula
     dsimp [K₂]
     positivity
   refine ⟨γ₀ * K₂, by positivity, fun γ hγ => ?_⟩
-  rcases eq_or_lt_of_le γ.2 with hzero | hγpos
+  rcases eq_or_lt_of_le γ.val_nonneg with hzero | hγpos
   · have hγzero : γ = 0 := NNReal.eq hzero.symm
     subst γ
     have hzero (N : ℕ) (hN : 0 < N) :

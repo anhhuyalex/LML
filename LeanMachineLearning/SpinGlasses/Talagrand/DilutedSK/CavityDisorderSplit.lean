@@ -32,25 +32,25 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 /-- **The gluing of the disorders is measure preserving.** -/
 theorem measurePreserving_glueDisorder (p : ℕ) (A : Finset ι) {B : Type*} [MeasurableSpace B]
     (μ : Measure B) [IsProbabilityMeasure μ] :
-    MeasurePreserving (fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) ×
+    MeasurePreserving (fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → B) ×
         ({J : Finset {j // j ∉ A} // J.card = p} → B) => glueDisorder p A z.2 z.1)
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => μ).prod
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ))
       (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ) := by
   set e₁ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => B)
-    (fun I => Disjoint I.1 A)
+    (fun I => Disjoint I.val A)
   have h₁ := measurePreserving_piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => μ)
-    (fun I => Disjoint I.1 A)
+    (fun I => Disjoint I.val A)
   set e₂ := MeasurableEquiv.piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
-    Disjoint I.1 A} => B) (restrictClauseEquiv p A)
+    Disjoint I.val A} => B) (restrictClauseEquiv p A)
   have h₂ := measurePreserving_piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
-    Disjoint I.1 A} => μ) (restrictClauseEquiv p A)
-  have h3 : MeasurePreserving (fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} →
+    Disjoint I.val A} => μ) (restrictClauseEquiv p A)
+  have h3 : MeasurePreserving (fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} →
       B) × ({J : Finset {j // j ∉ A} // J.card = p} → B) => (e₂ z.2, z.1))
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => μ).prod
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ))
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // Disjoint I.1 A} => μ).prod
-        (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => μ)) :=
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // Disjoint I.val A} => μ).prod
+        (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ)) :=
     (h₂.prod (MeasurePreserving.id _)).comp (Measure.measurePreserving_swap)
   have h4 := h₁.symm.comp h3
   convert h4 using 1
@@ -58,7 +58,7 @@ theorem measurePreserving_glueDisorder (p : ℕ) (A : Finset ι) {B : Type*} [Me
   simp only [Function.comp_apply]
   change glueDisorder p A z.2 z.1 = e₁.symm (e₂ z.2, z.1)
   funext I
-  by_cases h : Disjoint I.1 A
+  by_cases h : Disjoint I.val A
   · simp [e₁, e₂, glueDisorder, h, MeasurableEquiv.piEquivPiSubtypeProd,
       Equiv.piEquivPiSubtypeProd, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
   · simp [e₁, glueDisorder, h, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd]
@@ -89,14 +89,15 @@ of the corresponding function `G₁` against the law of the clauses meeting `A`.
 theorem integral_eq_integral_of_glueDisorder (p : ℕ) (A : Finset ι) {B : Type*}
     [MeasurableSpace B] (μ : Measure B) [IsProbabilityMeasure μ]
     (G : ({I : Finset ι // I.card = p} → B) → ℝ)
-    (G₁ : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B) → ℝ)
+    (G₁ : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → B) → ℝ)
     (hG : ∀ ω₀ ω₁, G (glueDisorder p A ω₀ ω₁) = G₁ ω₁) (hGm : Measurable G) :
     ∫ ω, G ω ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} => μ) =
       ∫ ω₁, G₁ ω₁ ∂Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} //
-        ¬ Disjoint I.1 A} => μ) := by
+        ¬ Disjoint I.val A} => μ) := by
   have hΦ := measurePreserving_glueDisorder p A μ
   have h1 := integral_map (μ := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} //
-    ¬ Disjoint I.1 A} => μ).prod (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ))
+    ¬ Disjoint I.val A} => μ).prod
+      (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ))
     hΦ.measurable.aemeasurable hGm.aestronglyMeasurable
   rw [hΦ.map_eq] at h1
   rw [h1]

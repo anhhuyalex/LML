@@ -205,7 +205,7 @@ theorem exists_continuousOn_gram_approx_measure {X : Type*} [TopologicalSpace X]
   obtain ⟨a, ha, p, hp⟩ := exists_gram_approx_measure.{u, u'} v hφc.measurable hφ hA hB hε
   have hψc : Continuous fun x : ℝ => φ (max (-a) (min x a)) := by fun_prop
   have hψ := abs_comp_clamp_le hφ hA ha
-  have hk : ∀ k : Fin (p.natDegree + 1), (k : ℕ) ≤ p.natDegree := fun k => Nat.lt_succ_iff.1 k.2
+  have hk : ∀ k : Fin (p.natDegree + 1), (k : ℕ) ≤ p.natDegree := fun k => Nat.lt_succ_iff.1 k.isLt
   refine ⟨p.natDegree, fun Q => ∑ k : Fin (p.natDegree + 1), p.coeff k *
     ∫ x : EuclideanSpace ℝ (Fin k), ∏ l, φ (max (-a) (min (x.ofLp l) a)) ∂(multivariateGaussian 0
         (Matrix.of fun l l' => C (Q (Fin.castLE (hk k) l) (Fin.castLE (hk k) l')))),

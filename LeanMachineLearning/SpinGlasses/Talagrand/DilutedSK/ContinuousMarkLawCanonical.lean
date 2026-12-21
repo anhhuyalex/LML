@@ -141,29 +141,29 @@ def ContinuousBoundedMarks (X : Type*) [TopologicalSpace X] : Set (X → ℝ) :=
 /-- The evaluation of a continuous mark at a variable spin is jointly measurable (Carathéodory). -/
 theorem measurable_uncurry_val_continuousBoundedMarks [TopologicalSpace.MetrizableSpace X]
     [MeasurableSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X] :
-    Measurable (uncurry fun g : ContinuousBoundedMarks X => g.1) :=
+    Measurable (uncurry fun g : ContinuousBoundedMarks X => g.val) :=
   (measurable_uncurry_of_continuous_of_measurable
-    (u := fun (x : X) (g : ContinuousBoundedMarks X) => g.1 x) (fun g => g.2.1)
+    (u := fun (x : X) (g : ContinuousBoundedMarks X) => g.val x) (fun g => g.property.1)
     fun x => (measurable_pi_apply x).comp measurable_subtypeVal).comp measurable_swap
 
 /-- The sup norm of a continuous mark is measurable (it is a supremum over a dense sequence). -/
 theorem measurable_iSup_abs_continuousBoundedMarks [TopologicalSpace.SeparableSpace X]
-    [Nonempty X] : Measurable fun g : ContinuousBoundedMarks X => ⨆ x, |g.1 x| := by
+    [Nonempty X] : Measurable fun g : ContinuousBoundedMarks X => ⨆ x, |g.val x| := by
   have hd := TopologicalSpace.denseRange_denseSeq X
-  have : (fun g : ContinuousBoundedMarks X => ⨆ x, |g.1 x|) =
-      fun g => ⨆ n, |g.1 (TopologicalSpace.denseSeq X n)| := by
+  have : (fun g : ContinuousBoundedMarks X => ⨆ x, |g.val x|) =
+      fun g => ⨆ n, |g.val (TopologicalSpace.denseSeq X n)| := by
     funext g
-    rw [← Dense.ciSup' hd g.2.1.abs]
-    exact iSup_range' (fun x => |g.1 x|) _
+    rw [← Dense.ciSup' hd g.property.1.abs]
+    exact iSup_range' (fun x => |g.val x|) _
   rw [this]
   exact Measurable.iSup fun n => continuous_abs.measurable.comp
     ((measurable_pi_apply (TopologicalSpace.denseSeq X n)).comp measurable_subtypeVal)
 
 /-- The sup norm bounds a bounded mark. -/
 theorem le_iSup_abs_continuousBoundedMarks (g : ContinuousBoundedMarks X) (x : X) :
-    |g.1 x| ≤ ⨆ y, |g.1 y| :=
-  le_ciSup (f := fun y => |g.1 y|)
-    ⟨g.2.2.choose, by rintro _ ⟨y, rfl⟩; exact g.2.2.choose_spec y⟩ x
+    |g.val x| ≤ ⨆ y, |g.val y| :=
+  le_ciSup (f := fun y => |g.val y|)
+    ⟨g.property.2.choose, by rintro _ ⟨y, rfl⟩; exact g.property.2.choose_spec y⟩ x
 
 end CanonicalMarks
 
@@ -290,7 +290,7 @@ theorem exists_measurable_map_eq_continuousBoundedMarks (hθ0 : Measurable θ)
     ∃ e : ContinuousBoundedMarks (Fin (q + 1) → α) → ContinuousBoundedMarks (Fin (q + 1) → α),
       Measurable e ∧ (ν.map fun t => (⟨θ t, hθK t⟩ : ContinuousBoundedMarks (Fin (q + 1) → α))).map
         e = ν.map (fun t => (⟨θ t, hθK t⟩ : ContinuousBoundedMarks (Fin (q + 1) → α))) ∧
-      ∀ g s, (e g).1 s = g.1 (s ∘ ψ) := by
+      ∀ g s, (e g).val s = g.val (s ∘ ψ) := by
   have hKcl : ∀ ρ : Equiv.Perm (Fin (q + 1)), ∀ g ∈ ContinuousBoundedMarks (Fin (q + 1) → α),
       (fun s => g (s ∘ ρ)) ∈ ContinuousBoundedMarks (Fin (q + 1) → α) :=
     fun ρ g hg => ⟨hg.1.comp (continuous_pi fun j => continuous_apply (ρ j)),
@@ -342,9 +342,9 @@ theorem exists_continuousSpinCost_le_of_law (q : ℕ) (γ₀ : ℝ≥0) :
     (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
   have hjoint := measurable_uncurry_val_continuousBoundedMarks (X := Fin (q + 1) → α)
   have hS'm := measurable_iSup_abs_continuousBoundedMarks (X := Fin (q + 1) → α)
-  have hS' : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, |g.1 x| ≤ ⨆ y, |g.1 y| :=
+  have hS' : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, |g.val x| ≤ ⨆ y, |g.val y| :=
     fun g x => le_iSup_abs_continuousBoundedMarks g x
-  have hS'0 : ∀ g : ContinuousBoundedMarks (Fin (q + 1) → α), 0 ≤ ⨆ y, |g.1 y| := fun g =>
+  have hS'0 : ∀ g : ContinuousBoundedMarks (Fin (q + 1) → α), 0 ≤ ⨆ y, |g.val y| := fun g =>
     (abs_nonneg _).trans (hS' g fun _ => Classical.arbitrary α)
   obtain ⟨h4, h610', hA₀'', A', h0', hs', hle⟩ := canonical_bound_hypotheses hf hS'm hSm hS0
     (fun t => ciSup_le (hθ t)) hS'0 hU hK0 h610 hA₀ hA₀' hA0 hAs
@@ -402,13 +402,13 @@ theorem exists_coupling_siteDensities_le_of_law (q : ℕ) (γ₀ : ℝ≥0) :
     (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
   have hjoint := measurable_uncurry_val_continuousBoundedMarks (X := Fin (q + 1) → α)
   have hS'm := measurable_iSup_abs_continuousBoundedMarks (X := Fin (q + 1) → α)
-  have hS' : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, |g.1 x| ≤ ⨆ y, |g.1 y| :=
+  have hS' : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, |g.val x| ≤ ⨆ y, |g.val y| :=
     fun g x => le_iSup_abs_continuousBoundedMarks g x
-  have hS'0 : ∀ g : ContinuousBoundedMarks (Fin (q + 1) → α), 0 ≤ ⨆ y, |g.1 y| := fun g =>
+  have hS'0 : ∀ g : ContinuousBoundedMarks (Fin (q + 1) → α), 0 ≤ ⨆ y, |g.val y| := fun g =>
     (abs_nonneg _).trans (hS' g fun _ => Classical.arbitrary α)
   obtain ⟨h4, h610', hA₀'', A', h0', hs', hle⟩ := canonical_bound_hypotheses hf hS'm hSm hS0
     (fun t => ciSup_le (hθ t)) hS'0 hU hK0 h610 hA₀ hA₀' hA0 hAs
-  have hSle : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, g.1 x ≤ ⨆ y, |g.1 y| :=
+  have hSle : ∀ (g : ContinuousBoundedMarks (Fin (q + 1) → α)) x, g.val x ≤ ⨆ y, |g.val y| :=
     fun g x => le_of_abs_le (hS' g x)
   rw [continuousSpinOperator_comp_marks η hf (fun _ => rfl) hjoint hSle ν γ μ hμ] at hfix
   obtain ⟨π, h1, h2, h3⟩ := hK hjoint hS'm hS' (ν.map f)

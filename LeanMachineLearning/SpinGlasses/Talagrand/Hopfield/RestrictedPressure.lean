@@ -135,7 +135,7 @@ theorem pivotMagnetization_valVec (k₀ : κ) (a : ι × κ → ℤˣ) (ha : ∀
     (σ : ι → ℤˣ) :
     pivotMagnetization k₀ σ
         (valVec (fun (_ : {p : ι × κ // p.2 ≠ k₀}) (ε : ℤˣ) => ((ε : ℤ) : ℝ))
-          fun q => a q.1) =
+          fun q => a q.val) =
       (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
         (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
   rw [pivotMagnetization_def]
@@ -154,8 +154,8 @@ theorem convex_setOf_pressure_le (k₀ : κ) (A : Finset (ι → ℤˣ)) (hA : A
         ‖pivotMagnetization k₀ σ X‖ ^ 2)) ≤ a} := by
   have : Nonempty A := hA.to_subtype
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hι
-  have := convex_setOf_log_sum_exp_norm_sq_le (fun (s : A) X => pivotMagnetization k₀ s.1 X)
-    (fun s X Y p => pivotMagnetization_add_smul k₀ s.1 X Y p)
+  have := convex_setOf_log_sum_exp_norm_sq_le (fun (s : A) X => pivotMagnetization k₀ s.val X)
+    (fun s X Y p => pivotMagnetization_add_smul k₀ s.val X Y p)
     (γ := β * Fintype.card ι / 2) (by positivity) ((Fintype.card ι : ℝ) * a)
   convert this using 1
   ext X
@@ -197,10 +197,10 @@ theorem pressure_sub_le (k₀ : κ) (A : Finset (ι → ℤˣ)) (hA : A.Nonempty
       β * R * (Real.sqrt (Fintype.card ι))⁻¹ * ‖X - Y‖ := by
   have : Nonempty A := hA.to_subtype
   have key := abs_log_sum_exp_norm_sq_sub_le (α := A)
-    (fun s => pivotMagnetization k₀ s.1 X) (fun s => pivotMagnetization k₀ s.1 Y)
+    (fun s => pivotMagnetization k₀ s.val X) (fun s => pivotMagnetization k₀ s.val Y)
     (γ := β * Fintype.card ι / 2) (R := R) (δ := (Real.sqrt (Fintype.card ι))⁻¹ * ‖X - Y‖)
-    (by positivity) (fun s => hX s.1 s.2) (fun s => hY s.1 s.2)
-    (fun s => norm_pivotMagnetization_sub_le k₀ s.1 X Y)
+    (by positivity) (fun s => hX s.val s.property) (fun s => hY s.val s.property)
+    (fun s => norm_pivotMagnetization_sub_le k₀ s.val X Y)
   rw [Finset.sum_coe_sort A (fun σ => Real.exp (β * Fintype.card ι / 2 *
       ‖pivotMagnetization k₀ σ X‖ ^ 2)),
     Finset.sum_coe_sort A (fun σ => Real.exp (β * Fintype.card ι / 2 *
@@ -230,8 +230,8 @@ set `A` of spin configurations and `β > 0` there is a center `m` such that the 
 `ℙ (u ≤ |pressure - m|) ≤ 4 e^{-6N} + 4 / (1 - 4 e^{-6N}) · exp (-N u² / (16 · 1281 β²))`. -/
 theorem exists_median_measureReal_abs_pressure_sub_ge_le
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hload : Fintype.card κ ≤ Fintype.card ι) (hι : 0 < Fintype.card ι)
     {β : ℝ} (hβ : 0 < β) (A : Finset (ι → ℤˣ)) (hA : A.Nonempty) :
     ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u →
@@ -254,7 +254,7 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le
       ‖pivotMagnetization k₀ σ X‖ ^ 2)) with hG
   have hL := hind.hasLaw_pi hlaw
   -- the magnetization of the random array
-  have hmag : ∀ ω σ, pivotMagnetization k₀ σ (valVec v fun q => ζ q.1 ω) =
+  have hmag : ∀ ω σ, pivotMagnetization k₀ σ (valVec v fun q => ζ q.val ω) =
       N⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
         (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) := fun ω σ =>
     pivotMagnetization_valVec k₀ (fun p => ζ p ω) (fun i => hpiv i ω) σ
@@ -298,7 +298,7 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le
   have hrew : {ω | u ≤ |N⁻¹ * Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
       ‖N⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
         EuclideanSpace ℝ κ)‖ ^ 2)) - m|} =
-      {ω | u ≤ |G (valVec v fun q => ζ q.1 ω) - m|} := by
+      {ω | u ≤ |G (valVec v fun q => ζ q.val ω) - m|} := by
     ext ω
     simp only [Set.mem_ofPred_eq, hG, hmag]
   rw [hrew, e]
@@ -326,8 +326,8 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le {β : ℝ} (hβ : 0 < β
     ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ]
       (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι →
       ∀ A : Finset (ι → ℤˣ), ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u → u ≤ 1 →
         P.real {ω | u ≤ |(Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ A, Real.exp

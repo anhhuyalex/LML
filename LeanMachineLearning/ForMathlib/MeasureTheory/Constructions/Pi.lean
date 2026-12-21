@@ -223,13 +223,14 @@ vector with independent entries are independent, with the product laws. -/
 theorem measurePreserving_pi_comp_prod_compl {α β X : Type*} [Fintype α] [Fintype β]
     [MeasurableSpace X] (μ : β → Measure X) [∀ b, IsProbabilityMeasure (μ b)] {φ : α → β}
     (hφ : Function.Injective φ) [DecidablePred (· ∈ Set.range φ)] :
-    MeasurePreserving (fun x : β → X => (fun a => x (φ a), fun b : {b // b ∉ Set.range φ} => x b.1))
+    MeasurePreserving (fun x : β → X =>
+        (fun a => x (φ a), fun b : {b // b ∉ Set.range φ} => x b.val))
       (Measure.pi μ)
       ((Measure.pi fun a => μ (φ a)).prod
-        (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1)) := by
+        (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.val)) := by
   have h : MeasurePreserving (fun (x : {b // b ∈ Set.range φ} → X) a => x ⟨φ a, a, rfl⟩)
-      (Measure.pi fun b => μ b.1) (Measure.pi fun a => μ (φ a)) :=
-    ⟨by fun_prop, Measure.pi_map_comp_of_injective (fun b : {b // b ∈ Set.range φ} => μ b.1)
+      (Measure.pi fun b => μ b.val) (Measure.pi fun a => μ (φ a)) :=
+    ⟨by fun_prop, Measure.pi_map_comp_of_injective (fun b : {b // b ∈ Set.range φ} => μ b.val)
       (f := fun a => ⟨φ a, a, rfl⟩) fun _ _ h => hφ (Subtype.ext_iff.1 h)⟩
   exact (h.prod (MeasurePreserving.id _)).comp
     (measurePreserving_piEquivPiSubtypeProd μ (· ∈ Set.range φ))
@@ -243,13 +244,13 @@ theorem integral_pi_comp_prod_compl_le {α β X : Type*} [Fintype α] [Fintype �
     (hφ : Function.Injective φ) [DecidablePred (· ∈ Set.range φ)]
     {H : (α → X) × ({b // b ∉ Set.range φ} → X) → ℝ}
     (hH : Integrable H ((Measure.pi fun a => μ (φ a)).prod
-      (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1)))
+      (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.val)))
     {g : ({b // b ∉ Set.range φ} → X) → ℝ}
-    (hg : Integrable g (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1))
+    (hg : Integrable g (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.val))
     (h : ∀ y, ∫ x, H (x, y) ∂(Measure.pi fun a => μ (φ a)) ≤ g y) :
-    Integrable (fun x : β → X => H (fun a => x (φ a), fun b => x b.1)) (Measure.pi μ) ∧
-      ∫ x : β → X, H (fun a => x (φ a), fun b => x b.1) ∂(Measure.pi μ) ≤
-        ∫ y, g y ∂(Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1) := by
+    Integrable (fun x : β → X => H (fun a => x (φ a), fun b => x b.val)) (Measure.pi μ) ∧
+      ∫ x : β → X, H (fun a => x (φ a), fun b => x b.val) ∂(Measure.pi μ) ≤
+        ∫ y, g y ∂(Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.val) := by
   have hT := measurePreserving_pi_comp_prod_compl μ hφ
   refine ⟨hT.integrable_comp_of_integrable hH, ?_⟩
   have h' := integral_map hT.measurable.aemeasurable (hT.map_eq.symm ▸ hH.aestronglyMeasurable)

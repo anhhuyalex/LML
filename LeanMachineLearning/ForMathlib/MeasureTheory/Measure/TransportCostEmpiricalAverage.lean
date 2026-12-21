@@ -308,7 +308,7 @@ theorem eventually_abs_integral_mul_sub_le_of_continuousOn (hK : Tendsto K atTop
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
   let F : ℝ → ℝ := Set.IccExtend hb ((Set.Icc 0 b).domRestrict f)
   have hF : Continuous F := hf.domRestrict.Icc_extend'
-  have hFC : ∀ x, |F x| ≤ C := fun x => hC _ (Set.projIcc 0 b hb x).2
+  have hFC : ∀ x, |F x| ≤ C := fun x => hC _ (Set.projIcc 0 b hb x).property
   have hFf : ∀ x ∈ Set.Icc 0 b, F x = f x := fun x hx => Set.IccExtend_of_mem hb _ hx
   have hlim := (tendsto_integral_sq_integral_sub_of_continuousOn hK hY hUb hYb hΔ
     (f := F) hF.continuousOn).const_mul 2

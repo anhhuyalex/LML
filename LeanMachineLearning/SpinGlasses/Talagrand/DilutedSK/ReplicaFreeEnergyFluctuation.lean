@@ -74,14 +74,14 @@ theorem measurable_replicaEnergy_uncurry {p : ℕ} {θ : T → (Fin p → ℝ) �
 replicas. -/
 noncomputable def clauseEnergy (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ) (I : {I : Finset ι // I.card = p})
     (c : ℕ × (ℕ → T)) (σ : ι → κ → ℝ) : ℝ :=
-  ∑ l, ∑ k ∈ range c.1, θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)
+  ∑ l, ∑ k ∈ range c.1, θ (c.2 k) ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)
 
 omit [Fintype ι] in
 /-- Unfolding `clauseEnergy`. -/
 theorem clauseEnergy_def (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ) (I : {I : Finset ι // I.card = p})
     (c : ℕ × (ℕ → T)) (σ : ι → κ → ℝ) :
     clauseEnergy p θ I c σ =
-      ∑ l, ∑ k ∈ range c.1, θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2) := rfl
+      ∑ l, ∑ k ∈ range c.1, θ (c.2 k) ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property) := rfl
 
 omit [Fintype ι] in
 /-- The energy of a clause with non positive terms is non positive. -/
@@ -194,7 +194,7 @@ parameter. -/
 theorem clauseEnergy_eq_sum_range (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ)
     (I : {I : Finset ι // I.card = p}) (c : ℕ × (ℕ → T)) (σ : ι → κ → ℝ) :
     clauseEnergy p θ I c σ = ∑ k ∈ range c.1,
-      ∑ l, θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2) := by
+      ∑ l, θ (c.2 k) ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property) := by
   simp only [clauseEnergy_def]
   exact Finset.sum_comm
 
@@ -205,34 +205,37 @@ square of the sum over the replicas of `θ t` at the spins of a clause is at mos
 theorem sq_sum_replica_theta_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {A : ℝ≥0}
     (hA : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j)) (t : T)
     (I : {I : Finset ι // I.card = p}) (σ : ι → κ → ℝ) :
-    (∑ l, θ t ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)) ^ 2 ≤
+    (∑ l, θ t ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)) ^ 2 ≤
       2 * (Fintype.card κ : ℝ) ^ 2 * θ t 0 ^ 2 + 2 * (A : ℝ) ^ 2 * Fintype.card κ * p *
-        ∑ l, ∑ j : Fin p, σ (I.1.orderEmbOfFin I.2 j) l ^ 2 := by
+        ∑ l, ∑ j : Fin p, σ (I.val.orderEmbOfFin I.property j) l ^ 2 := by
   set a : ℝ := |θ t 0| with ha
-  set v : κ → ℝ := fun l => ∑ j : Fin p, |σ (I.1.orderEmbOfFin I.2 j) l| with hv
-  have h1 : ∀ l, |θ t ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)| ≤ a + A * v l := fun l => by
-    have := hA t ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2) 0
+  set v : κ → ℝ := fun l => ∑ j : Fin p, |σ (I.val.orderEmbOfFin I.property j) l| with hv
+  have h1 : ∀ l, |θ t ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)| ≤ a + A * v l :=
+      fun l => by
+    have := hA t ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property) 0
     simp only [Pi.zero_apply, Real.dist_eq, sub_zero, Function.comp_apply] at this
-    have h2 := abs_sub_abs_le_abs_sub (θ t ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)) (θ t 0)
+    have h2 := abs_sub_abs_le_abs_sub (θ t ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property))
+        (θ t 0)
     simp only [hv]
     linarith
-  have h2 : |∑ l, θ t ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)| ≤
+  have h2 : |∑ l, θ t ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)| ≤
       Fintype.card κ * a + A * ∑ l, v l := by
-    calc _ ≤ ∑ l, |θ t ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)| := Finset.abs_sum_le_sum_abs _ _
+    calc _ ≤ ∑ l, |θ t ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)| :=
+        Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ l, (a + A * v l) := Finset.sum_le_sum fun l _ => h1 l
       _ = _ := by simp [Finset.sum_add_distrib, ← Finset.mul_sum]
   have h3 : (∑ l, v l) ^ 2 ≤ Fintype.card κ * p * ∑ l, ∑ j : Fin p,
-      σ (I.1.orderEmbOfFin I.2 j) l ^ 2 := by
+      σ (I.val.orderEmbOfFin I.property j) l ^ 2 := by
     calc (∑ l, v l) ^ 2 ≤ Fintype.card κ * ∑ l, v l ^ 2 := by
           simpa using sq_sum_le_card_mul_sum_sq (s := (univ : Finset κ)) (f := v)
-      _ ≤ Fintype.card κ * ∑ l, (p * ∑ j : Fin p, σ (I.1.orderEmbOfFin I.2 j) l ^ 2) := by
+      _ ≤ Fintype.card κ * ∑ l, (p * ∑ j : Fin p, σ (I.val.orderEmbOfFin I.property j) l ^ 2) := by
           gcongr with l _
           have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset (Fin p)))
-            (f := fun j => |σ (I.1.orderEmbOfFin I.2 j) l|)
+            (f := fun j => |σ (I.val.orderEmbOfFin I.property j) l|)
           simpa [hv, sq_abs] using this
-      _ = Fintype.card κ * p * ∑ l, ∑ j : Fin p, σ (I.1.orderEmbOfFin I.2 j) l ^ 2 := by
+      _ = Fintype.card κ * p * ∑ l, ∑ j : Fin p, σ (I.val.orderEmbOfFin I.property j) l ^ 2 := by
           rw [← Finset.mul_sum, ← mul_assoc]
-  have h4 : (∑ l, θ t ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)) ^ 2 ≤
+  have h4 : (∑ l, θ t ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)) ^ 2 ≤
       (Fintype.card κ * a + A * ∑ l, v l) ^ 2 := by
     rw [← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) h2 2
@@ -258,22 +261,23 @@ theorem memLp_clauseEnergy {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {A : �
   have hθm : ∀ t, Measurable (θ t) := fun t =>
     (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
   have hce : clauseEnergy p θ I c = fun σ : ι → κ → ℝ => ∑ l : κ, ∑ k ∈ range c.1,
-      θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2) := funext fun σ => rfl
+      θ (c.2 k) ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property) := funext fun σ => rfl
   rw [hce]
   refine memLp_finsetSum (Finset.univ : Finset κ) (f := fun (l : κ) (σ : ι → κ → ℝ) =>
-    ∑ k ∈ range c.1, θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)) fun l _ => ?_
+    ∑ k ∈ range c.1, θ (c.2 k) ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)) fun l _ => ?_
   refine memLp_finsetSum (range c.1) (f := fun (k : ℕ) (σ : ι → κ → ℝ) =>
-    θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)) fun k _ => ?_
+    θ (c.2 k) ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)) fun k _ => ?_
   have hg : MemLp (fun σ : ι → κ → ℝ => |θ (c.2 k) 0| + A * ∑ j : Fin p,
-      |σ (I.1.orderEmbOfFin I.2 j) l|) 2 G :=
+      |σ (I.val.orderEmbOfFin I.property j) l|) 2 G :=
     (memLp_const _).add
       ((memLp_finsetSum (Finset.univ : Finset (Fin p)) fun j _ => (hG _ _).abs).const_mul (A : ℝ))
   refine hg.mono' ?_ (ae_of_all _ fun σ => ?_)
   · exact ((hθm _).comp (measurable_pi_iff.2 fun _ =>
       (measurable_pi_apply l).comp (measurable_pi_apply _))).aestronglyMeasurable
-  · have := hA (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2) 0
+  · have := hA (c.2 k) ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property) 0
     simp only [Pi.zero_apply, Real.dist_eq, sub_zero, Function.comp_apply] at this
-    have h2 := abs_sub_abs_le_abs_sub (θ (c.2 k) ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2))
+    have h2 := abs_sub_abs_le_abs_sub
+        (θ (c.2 k) ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property))
       (θ (c.2 k) 0)
     rw [Real.norm_eq_abs]
     linarith
@@ -294,15 +298,16 @@ theorem lintegral_ofReal_integral_sq_clauseEnergy_le {p : ℕ} {θ : T → (Fin 
         ∂(poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) ≤
       ENNReal.ofReal (((lam : ℝ) + (lam : ℝ) ^ 2) * (2 * (Fintype.card κ : ℝ) ^ 2 *
         ∫ t, θ t 0 ^ 2 ∂ν + 2 * (A : ℝ) ^ 2 * Fintype.card κ * p *
-          ∑ l, ∑ j : Fin p, ∫ σ, σ (I.1.orderEmbOfFin I.2 j) l ^ 2 ∂G)) := by
-  set b : (ι → κ → ℝ) → T → ℝ := fun σ t => ∑ l, θ t ((fun j => σ j l) ∘ I.1.orderEmbOfFin I.2)
+          ∑ l, ∑ j : Fin p, ∫ σ, σ (I.val.orderEmbOfFin I.property j) l ^ 2 ∂G)) := by
+  set b : (ι → κ → ℝ) → T → ℝ := fun σ t => ∑ l, θ t
+      ((fun j => σ j l) ∘ I.val.orderEmbOfFin I.property)
     with hbdef
   have hb : Measurable (Function.uncurry b) := by
     refine Finset.measurable_sum _ fun l _ => ?_
     exact hθm.comp (measurable_snd.prodMk (measurable_pi_iff.2 fun j =>
       (measurable_pi_apply l).comp ((measurable_pi_apply _).comp measurable_fst)))
   set K1 : ℝ := 2 * (A : ℝ) ^ 2 * Fintype.card κ * p with hK1
-  set S : (ι → κ → ℝ) → ℝ := fun σ => ∑ l, ∑ j : Fin p, σ (I.1.orderEmbOfFin I.2 j) l ^ 2
+  set S : (ι → κ → ℝ) → ℝ := fun σ => ∑ l, ∑ j : Fin p, σ (I.val.orderEmbOfFin I.property j) l ^ 2
     with hS
   have hSi : Integrable S G :=
     integrable_finsetSum _ fun l _ => integrable_finsetSum _ fun j _ => (hG _ _).integrable_sq
@@ -367,7 +372,7 @@ theorem exists_integral_sq_replica_tilted_le {w : ℝ≥0} (hw : w ≠ 0) (A : �
         gaussianReal 0 w).tilted fun σ => replicaEnergy p θ ω σ + x * ∑ i, ∏ m, f m (σ i m)) ∧
       ∫ σ, σ s l ^ 2 ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
         gaussianReal 0 w).tilted (fun σ => replicaEnergy p θ ω σ + x * ∑ i, ∏ m, f m (σ i m)) ≤
-        K * exp (K * (A * (∑ I with s ∈ I.1, ((ω I).1 : ℝ)) + x * D ^ Fintype.card κ)) := by
+        K * exp (K * (A * (∑ I with s ∈ I.val, ((ω I).1 : ℝ)) + x * D ^ Fintype.card κ)) := by
   classical
   obtain ⟨K, hK0, hK⟩ := exists_integral_exp_mul_abs_replica_tilted_le.{u1, u2, u3}
     hw A (a := 1) zero_le_one
@@ -389,16 +394,16 @@ theorem exists_integral_sq_replica_tilted_le {w : ℝ≥0} (hw : w ≠ 0) (A : �
   have hbound : ∫ σ, σ s l ^ 2 ∂G ≤ 2 * ∫ σ, exp (1 * |σ s l|) ∂G := by
     rw [← integral_const_mul]
     exact integral_mono hi2 (hint.const_mul 2) hsq
-  have hle' : ∫ σ, exp (1 * |σ s l|) ∂G ≤ K * exp (K * (A * (∑ I with s ∈ I.1, ((ω I).1 : ℝ)) +
+  have hle' : ∫ σ, exp (1 * |σ s l|) ∂G ≤ K * exp (K * (A * (∑ I with s ∈ I.val, ((ω I).1 : ℝ)) +
       x * D ^ Fintype.card κ)) := hle
-  have hL0 : 0 ≤ A * (∑ I with s ∈ I.1, ((ω I).1 : ℝ)) + x * D ^ Fintype.card κ := by
+  have hL0 : 0 ≤ A * (∑ I with s ∈ I.val, ((ω I).1 : ℝ)) + x * D ^ Fintype.card κ := by
     have := pow_card_nonneg_of_abs_le hb
     positivity
-  calc ∫ σ, σ s l ^ 2 ∂G ≤ 2 * (K * exp (K * (A * (∑ I with s ∈ I.1, ((ω I).1 : ℝ)) +
+  calc ∫ σ, σ s l ^ 2 ∂G ≤ 2 * (K * exp (K * (A * (∑ I with s ∈ I.val, ((ω I).1 : ℝ)) +
         x * D ^ Fintype.card κ))) := hbound.trans (by linarith)
     _ ≤ _ := by
-        have h1 : exp (K * (A * (∑ I with s ∈ I.1, ((ω I).1 : ℝ)) + x * D ^ Fintype.card κ)) ≤
-            exp (2 * K * (A * (∑ I with s ∈ I.1, ((ω I).1 : ℝ)) +
+        have h1 : exp (K * (A * (∑ I with s ∈ I.val, ((ω I).1 : ℝ)) + x * D ^ Fintype.card κ)) ≤
+            exp (2 * K * (A * (∑ I with s ∈ I.val, ((ω I).1 : ℝ)) +
               x * D ^ Fintype.card κ)) := exp_le_exp.2 (by nlinarith)
         nlinarith
 

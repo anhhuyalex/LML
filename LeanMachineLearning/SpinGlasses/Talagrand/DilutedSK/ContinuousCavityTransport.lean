@@ -83,15 +83,15 @@ theorem measurable_fieldAt_clip (hθm : Measurable (Function.uncurry θ))
 /-- `w` is a measurable function of the counts, the marks and the means. -/
 theorem measurable_removedSitesDensity_counts (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T)) :
-    Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} →
-      ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
+    Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} →
+      ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
         ({j // j ∉ A} → Lp ℝ 1 η)) => fun ℓ : {j // ¬ j ∉ A} => removedSitesDensity (q + 1) θ η A d
           (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ := by
   refine measurable_pi_iff.2 fun ℓ => ?_
-  have hω : Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) ×
-      (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
+  have hω : Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) ×
+      (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
         ({j // j ∉ A} → Lp ℝ 1 η)) =>
-      (fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      (fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         ((p.1 I, fun a => p.2.1 (I, a)) : ℕ × (ℕ → T))) :=
     measurable_pi_iff.2 fun I => ((measurable_pi_apply I).comp measurable_fst).prodMk
       (measurable_pi_iff.2 fun a => (measurable_pi_apply (I, a)).comp
@@ -105,17 +105,17 @@ theorem map_pi_clauses_prod_eq_map_counts_density (hθm : Measurable (Function.u
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T)) (lam : ℝ≥0)
     (ν : Measure T) [IsProbabilityMeasure ν] (ρY : Measure ({j // j ∉ A} → Lp ℝ 1 η))
     [IsProbabilityMeasure ρY] :
-    (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+    (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod ρY).map
         fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ) =
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         poissonMeasure lam).prod ((Measure.infinitePi fun _ :
-          {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ => ν).prod ρY)).map
+          {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ => ν).prod ρY)).map
         fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d
           (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ :=
   Measure.map_pi_prod_infinitePi_prod_eq (poissonMeasure lam) ν ρY
     (measurable_pi_iff.2 fun ℓ => measurable_removedSitesDensity η A d hθm hθ
-      (Ω := ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
+      (Ω := ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) ×
         ({j // j ∉ A} → Lp ℝ 1 η)) (ω₁ := fun z => z.1) measurable_fst (X := fun z => z.2)
       measurable_snd ℓ)
 
@@ -128,16 +128,16 @@ theorem pi_continuousSpinOperator_eq_map_counts
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι)
     (lam γ' : ℝ≥0)
     (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ')
+      I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ')
     (ν : Measure T) [IsProbabilityMeasure ν] (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     Measure.pi (fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ' μ) =
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         poissonMeasure lam).prod (Measure.pi fun _ : {j // ¬ j ∉ A} =>
           (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ))).map
         fun p (ℓ : {j // ¬ j ∉ A}) => fieldAt[η, θ, q,
           (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-            ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I), (p.2 ℓ).1,
+            ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, p.1 I), (p.2 ℓ).1,
           fun i => clipDensity η ((p.2 ℓ).2 i)] := by
   simp only [continuousSpinOperator_eq_map_clip η (θ := θ) ν γ' μ hμ]
   exact pi_map_poissonMeasure_prod_eq_map_removedSites q A lam γ' hγ' _
@@ -187,17 +187,17 @@ omit [SecondCountableTopology (Lp ℝ 1 η)] in
 arrays. -/
 theorem measurable_fieldAt_clip_counts (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) :
-    Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) ×
+    Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) ×
         ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) => fun ℓ : {j // ¬ j ∉ A} =>
       fieldAt[η, θ, q, (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I), (p.2 ℓ).1,
+        ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, p.1 I), (p.2 ℓ).1,
         fun i => clipDensity η ((p.2 ℓ).2 i)] := by
   have hfa := measurable_fieldAt_clip η hθm hθ (T := T)
   refine measurable_pi_iff.2 fun ℓ => ?_
-  have hp : Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) ×
+  have hp : Measurable fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) ×
       ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
       ((∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I, p.2 ℓ) :
+        ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, p.1 I, p.2 ℓ) :
         ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η))) :=
     (Finset.measurable_sum _ fun I _ => (measurable_pi_apply I).comp measurable_fst).prodMk
       ((measurable_pi_apply ℓ).comp measurable_snd)
@@ -218,14 +218,14 @@ omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- For fixed counts, `w` is measurable in the marks and the cavity densities. -/
 theorem measurable_removedSitesDensity_fibre (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T))
-    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) :
-    Measurable fun x : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) ×
+    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ) :
+    Measurable fun x : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
         ({j // j ∉ A} → Lp ℝ 1 η) => fun ℓ : {j // ¬ j ∉ A} => removedSitesDensity (q + 1) θ η
           A d (fun I => (n I, fun a => x.1 (I, a))) x.2 ℓ := by
   refine measurable_pi_iff.2 fun ℓ => ?_
-  have hω : Measurable fun x : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ →
+  have hω : Measurable fun x : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ →
       T) × ({j // j ∉ A} → Lp ℝ 1 η) =>
-      (fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      (fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         ((n I, fun a => x.1 (I, a)) : ℕ × (ℕ → T))) :=
     measurable_pi_iff.2 fun I => measurable_const.prodMk
       (measurable_pi_iff.2 fun a => (measurable_pi_apply (I, a)).comp measurable_fst)
@@ -250,11 +250,11 @@ theorem exists_coupling_fibre_removedSitesDensity_bad
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)
     [IsProbabilityMeasure ν] (A : Finset ι) (d : ℕ × (ℕ → T)) (μ : Measure (Lp ℝ 1 η))
     [IsProbabilityMeasure μ]
-    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ)
+    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ)
     (r : {j // ¬ j ∉ A} → ℕ) :
     ∃ Γ : Measure (({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η)),
       Γ.fst = ((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
+          ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         (fun x (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d
           (fun I => (n I, fun a => x.1 (I, a))) x.2 ℓ) ∧
       Γ.snd = (Measure.pi fun _ : {j // ¬ j ∉ A} => (Measure.infinitePi fun _ : ℕ => ν).prod
@@ -273,7 +273,7 @@ theorem exists_coupling_fibre_removedSitesDensity_bad
   have hG'n' := measurable_fieldAt_clip_fibre η hθm hθ (T := T) r
   have h1 := (Measure.isProbabilityMeasure_map_iff hGn'.aemeasurable).2
     (inferInstance : IsProbabilityMeasure ((Measure.infinitePi fun _ : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)))
+      I.card = q + 1} // ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)))
   have h2 := (Measure.isProbabilityMeasure_map_iff hG'n'.aemeasurable).2
     (inferInstance : IsProbabilityMeasure (Measure.pi fun _ : {j // ¬ j ∉ A} =>
       (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
@@ -288,10 +288,10 @@ theorem exists_coupling_fibre_removedSitesDensity_good
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)
     [IsProbabilityMeasure ν] (A : Finset ι) (d : ℕ × (ℕ → T)) (μ : Measure (Lp ℝ 1 η))
     [IsProbabilityMeasure μ]
-    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ)
+    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ)
     (r : {j // ¬ j ∉ A} → ℕ)
     (hr : r = fun ℓ => ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, n I)
+      ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, n I)
     (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ∃ e : T → T, Measurable e ∧ ν.map e = ν ∧
       ∀ t s, θ (e t) s = θ t (s ∘ ψ))
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
@@ -299,7 +299,7 @@ theorem exists_coupling_fibre_removedSitesDensity_good
       removedSitesBad (q + 1) A) :
     ∃ Γ : Measure (({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η)),
       Γ.fst = ((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
+          ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         (fun x (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d
           (fun I => (n I, fun a => x.1 (I, a))) x.2 ℓ) ∧
       Γ.snd = (Measure.pi fun _ : {j // ¬ j ∉ A} => (Measure.infinitePi fun _ : ℕ => ν).prod
@@ -312,7 +312,7 @@ theorem exists_coupling_fibre_removedSitesDensity_good
   subst hr
   obtain ⟨Γ, hΓ₁, hΓ₂, hΓ₃⟩ := exists_coupling_pi_sum_edist_eq_zero
     (((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
+        ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
       (fun x (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d
         (fun I => (n I, fun a => x.1 (I, a))) x.2 ℓ))
   exact ⟨Γ, hΓ₁, hΓ₂.trans (heq.trans hfib.symm), hΓ₃.le⟩
@@ -325,11 +325,11 @@ theorem transportCost_removedSitesDensity_le_pi_operator
       ∀ t s, θ (e t) s = θ t (s ∘ ψ))
     (lam γ' : ℝ≥0) (A : Finset ι) (d : ℕ × (ℕ → T))
     (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ')
+      I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ')
     (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)
@@ -340,7 +340,7 @@ theorem transportCost_removedSitesDensity_le_pi_operator
     pi_continuousSpinOperator_eq_map_counts η hθm hθ A lam γ' hγ' ν μ hμ,
     measure_removedSitesBad_eq_counts q A d lam ν]
   have hS := Set.Countable.measurableSet (Set.to_countable {n : {I : {I : Finset ι //
-    I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ | glueDisorder (q + 1) A (fun _ => d)
+    I.card = q + 1} // ¬ Disjoint I.val A} → ℕ | glueDisorder (q + 1) A (fun _ => d)
       (fun I => (n I, d.2)) ∈ removedSitesBad (q + 1) A})
   have hG := measurable_removedSitesDensity_counts η hθm hθ A d
   have hG' := measurable_fieldAt_clip_counts η hθm hθ A (T := T)
@@ -349,13 +349,13 @@ theorem transportCost_removedSitesDensity_le_pi_operator
     (b := {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
       removedSitesBad (q + 1) A}.indicator
       fun _ => 2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞))
-    (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+    (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
       poissonMeasure lam) _ _ hG hG' fun n => ?_).trans ?_
   · by_cases hn : glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
         removedSitesBad (q + 1) A
     · obtain ⟨Γ, h₁, h₂, h₃⟩ := exists_coupling_fibre_removedSitesDensity_bad η hθm hθ ν A d μ n
         (fun ℓ => ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, n I)
+          ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, n I)
       exact ⟨Γ, h₁, h₂, h₃.trans (by simp [hn])⟩
     · obtain ⟨Γ, h₁, h₂, h₃⟩ := exists_coupling_fibre_removedSitesDensity_good η hθm hθ ν A d μ n
         _ rfl hperm hμ hn
@@ -373,7 +373,7 @@ theorem transportCost_removedSitesDensity_le_cavityOperator
     (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map
         fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)

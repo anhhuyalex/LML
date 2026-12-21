@@ -354,8 +354,9 @@ theorem eventually_forall_abs_integral_log_sum_exp_sub_le
           ((hφ j s).integrable_comp_of_integrable (integrable_of_mem_measurableExpMoments hu)))
   -- apply the approximation theorem to the mean free energy per term
   have key := eventually_forall_abs_sub_lt_of_convexOn_measurableExpMoments (μ := ν)
-    (Φ := fun (j : {j // Nonempty (ι j)}) u => (Fintype.card (ι j.1) : ℝ)⁻¹ * (Z j.1 u - L j.1))
-    (fun j => ((hc j.1).add_const (-L j.1)).smul (by positivity))
+    (Φ := fun (j : {j // Nonempty (ι j)}) u => (Fintype.card (ι j.val) : ℝ)⁻¹ *
+        (Z j.val u - L j.val))
+    (fun j => ((hc j.val).add_const (-L j.val)).smul (by positivity))
     (fun ⟨j, hj⟩ u hu => by
       have : (0 : ℝ) < Fintype.card (ι j) := Nat.cast_pos.2 Fintype.card_pos
       rw [← div_eq_inv_mul, le_div_iff₀ this]

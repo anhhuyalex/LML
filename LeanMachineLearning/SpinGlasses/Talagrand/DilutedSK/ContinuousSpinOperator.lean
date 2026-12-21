@@ -208,8 +208,9 @@ theorem continuous_continuousSpinField_coords (hθm : ∀ s, Measurable (θ s))
   refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun X => ?_)
     (by simpa using hbound.tendsto X₀))
   rw [dist_eq_norm]
-  exact norm_continuousSpinField_sub_le (η := η) hθm hθ r t (fun i => (X i).2.1)
-    (fun i => (X i).2.2) (fun i => (X₀ i).2.1) (fun i => (X₀ i).2.2) |>.trans_eq
+  exact norm_continuousSpinField_sub_le (η := η) hθm hθ r t (fun i => (X i).property.1)
+    (fun i => (X i).property.2) (fun i => (X₀ i).property.1)
+        (fun i => (X₀ i).property.2) |>.trans_eq
       (by simp [dist_eq_norm])
 
 variable [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
@@ -495,7 +496,7 @@ theorem existsUnique_continuousSpinOperator_fixedPoint
   have hA : ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν ≠ ∞ := by
     rw [lintegral_ofReal_two_mul_exp_eq hS0 ν hint]; exact ENNReal.ofReal_ne_top
   have hq : (2 * γ * q * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν).toNNReal < 1 := by
-    have := two_mul_mul_integral_le_half q γ.2 hE0 h
+    have := two_mul_mul_integral_le_half q γ.val_nonneg hE0 h
     simpa using (Real.toNNReal_lt_toNNReal_iff zero_lt_one).2
       (lt_of_le_of_lt this (by norm_num))
   have hCc := isClosed_setOf_ae_nonneg_integral_eq_one η

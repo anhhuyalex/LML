@@ -278,7 +278,7 @@ lemma exists_flow_of_lipschitzWith_of_bound (Vg : E → E) {K M : NNReal} (hVlip
         ∀ t ∈ Icc (-(T : ℝ)) T, HasDerivWithinAt (fun s => α (x, s)) (Vg (α (x, t)))
           (Icc (-(T : ℝ)) T) t) ∧
       ContinuousOn α (closedBall (0 : E) r ×ˢ Icc (-(T : ℝ)) T) := by
-  have h0 : (0 : ℝ) ∈ Icc (-(T : ℝ)) T := ⟨by simp, T.2⟩
+  have h0 : (0 : ℝ) ∈ Icc (-(T : ℝ)) T := ⟨by simp, T.val_nonneg⟩
   have hPL : IsPicardLindelof (fun _ : ℝ => Vg) (⟨0, h0⟩ : Icc (-(T : ℝ)) T) (0 : E)
       (r + M * T) r M K :=
     { lipschitzOnWith := fun _ _ => hVlip.lipschitzOnWith
@@ -311,7 +311,7 @@ theorem exists_flow_window (V : E → E)
   obtain ⟨ρ, hρ⟩ := hprior
   set A : ℝ := max ρ r + 1 with hA_def
   have hA : 0 < A := by
-    have h0 : (0 : ℝ) ≤ r := r.2
+    have h0 : (0 : ℝ) ≤ r := r.val_nonneg
     have := le_max_right ρ (r : ℝ)
     linarith
   obtain ⟨K, hK, hKlip⟩ := hV_lip (2 * A)
@@ -442,7 +442,7 @@ lemma lipschitz_on_ball_of_locallyLipschitz [ProperSpace E] {V : E → E} (hV : 
     (A : ℝ) : ∃ K : ℝ, 0 ≤ K ∧ ∀ x y : E, ‖x‖ ≤ A → ‖y‖ ≤ A → ‖V x - V y‖ ≤ K * ‖x - y‖ := by
   obtain ⟨K, hK⟩ := (hV.locallyLipschitzOn (s := closedBall (0 : E) A)
     ).exists_lipschitzOnWith_of_compact (isCompact_closedBall 0 A)
-  refine ⟨K, K.2, fun x z hx hz => ?_⟩
+  refine ⟨K, K.val_nonneg, fun x z hx hz => ?_⟩
   have := hK.dist_le_mul x (by simpa using hx) z (by simpa using hz)
   simpa [dist_eq_norm] using this
 
@@ -611,7 +611,7 @@ lemma locallyLipschitz_euclidean_of_coord {α ι : Type*} [PseudoMetricSpace α]
     LocallyLipschitz g := by
   intro x
   choose K t ht hK using fun k => h k x
-  refine ⟨⟨∑ k, (K k : ℝ), Finset.sum_nonneg fun k _ => (K k).2⟩, ⋂ k, t k,
+  refine ⟨⟨∑ k, (K k : ℝ), Finset.sum_nonneg fun k _ => (K k).val_nonneg⟩, ⋂ k, t k,
     Filter.iInter_mem.2 ht, LipschitzOnWith.of_dist_le_mul fun y hy z hz => ?_⟩
   rw [dist_eq_norm]
   refine (norm_euclidean_le_sum_norm _).trans ?_

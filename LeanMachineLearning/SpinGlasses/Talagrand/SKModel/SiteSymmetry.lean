@@ -59,30 +59,33 @@ theorem min_max_sort_sort (e : Equiv.Perm (Fin N)) {i j : Fin N} (hij : i < j) :
 /-- **The permutation of the pairs `i < j` induced by a permutation of the sites:** the pair
 `(i, j)` goes to the sorted pair `{π i, π j}`. -/
 def pairPerm (π : Equiv.Perm (Fin N)) : Equiv.Perm (FinPairs N) where
-  toFun p := ⟨(min (π p.1.1) (π p.1.2), max (π p.1.1) (π p.1.2)),
-    min_lt_max.2 fun h => p.2.ne (π.injective h)⟩
-  invFun p := ⟨(min (π.symm p.1.1) (π.symm p.1.2), max (π.symm p.1.1) (π.symm p.1.2)),
-    min_lt_max.2 fun h => p.2.ne (π.symm.injective h)⟩
-  left_inv p := Subtype.ext (Prod.ext (min_max_sort_sort π p.2).1 (min_max_sort_sort π p.2).2)
+  toFun p := ⟨(min (π p.val.1) (π p.val.2), max (π p.val.1) (π p.val.2)),
+    min_lt_max.2 fun h => p.property.ne (π.injective h)⟩
+  invFun p := ⟨(min (π.symm p.val.1) (π.symm p.val.2), max (π.symm p.val.1) (π.symm p.val.2)),
+    min_lt_max.2 fun h => p.property.ne (π.symm.injective h)⟩
+  left_inv p := Subtype.ext (Prod.ext (min_max_sort_sort π p.property).1
+      (min_max_sort_sort π p.property).2)
   right_inv p := Subtype.ext (by
-    simpa using Prod.ext (min_max_sort_sort π.symm p.2).1 (min_max_sort_sort π.symm p.2).2)
+    simpa using Prod.ext (min_max_sort_sort π.symm p.property).1
+        (min_max_sort_sort π.symm p.property).2)
 
 /-- **The pair sum under a relabelling of the sites.**  Summing the couplings against the spins
 at the images `π i`, `π j` of the sites of each pair is the pair sum of the relabelled couplings
 `g ∘ (pairPerm π).symm` against the original spins. -/
 theorem sum_pairs_pairPerm (π : Equiv.Perm (Fin N)) (g : FinPairs N → ℝ) (s : Fin N → ℝ) :
-    ∑ p : FinPairs N, g p * s (π p.1.1) * s (π p.1.2) =
-      ∑ p : FinPairs N, g ((pairPerm π).symm p) * s p.1.1 * s p.1.2 := by
-  have hp : ∀ p : FinPairs N, s (π p.1.1) * s (π p.1.2) =
-      s (pairPerm π p).1.1 * s (pairPerm π p).1.2 := fun p => by
-    rcases lt_or_gt_of_ne (π.injective.ne p.2.ne) with h | h
+    ∑ p : FinPairs N, g p * s (π p.val.1) * s (π p.val.2) =
+      ∑ p : FinPairs N, g ((pairPerm π).symm p) * s p.val.1 * s p.val.2 := by
+  have hp : ∀ p : FinPairs N, s (π p.val.1) * s (π p.val.2) =
+      s (pairPerm π p).val.1 * s (pairPerm π p).val.2 := fun p => by
+    rcases lt_or_gt_of_ne (π.injective.ne p.property.ne) with h | h
     · simp [pairPerm, min_eq_left h.le, max_eq_right h.le]
     · simp [pairPerm, min_eq_right h.le, max_eq_left h.le, mul_comm]
-  calc ∑ p : FinPairs N, g p * s (π p.1.1) * s (π p.1.2)
-      = ∑ p : FinPairs N, (fun q => g ((pairPerm π).symm q) * s q.1.1 * s q.1.2) (pairPerm π p) :=
+  calc ∑ p : FinPairs N, g p * s (π p.val.1) * s (π p.val.2)
+      = ∑ p : FinPairs N, (fun q => g ((pairPerm π).symm q) * s q.val.1 * s q.val.2)
+          (pairPerm π p) :=
         Finset.sum_congr rfl fun p _ => by
           simp only [Equiv.symm_apply_apply, mul_assoc, hp]
-    _ = _ := Equiv.sum_comp (pairPerm π) fun q => g ((pairPerm π).symm q) * s q.1.1 * s q.1.2
+    _ = _ := Equiv.sum_comp (pairPerm π) fun q => g ((pairPerm π).symm q) * s q.val.1 * s q.val.2
 
 /-- **The symmetric coupling field.**  The symmetric extension of the couplings
 `g : FinPairs N → ℝ`: `g_{ij}` for `i < j`, `g_{ji}` for `j < i`, and `0` on the diagonal. -/

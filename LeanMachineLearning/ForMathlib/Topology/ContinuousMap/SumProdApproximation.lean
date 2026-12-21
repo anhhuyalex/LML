@@ -109,11 +109,11 @@ theorem exists_sum_prod_contDiff_hasCompactSupport_abs_sub_le {J : Type*} [Finit
   classical
   have := Fintype.ofFinite J
   let F : Finset (S →₀ ℕ) := Finset.univ.biUnion fun j => (P j).support
-  refine ⟨{μ // μ ∈ F}, inferInstance, fun j μ => (P j).coeff μ.1,
-    fun μ s t => cutoff R t * t ^ (μ.1 s), fun μ s => ?_, fun μ s => ?_, fun j x => ?_⟩
+  refine ⟨{μ // μ ∈ F}, inferInstance, fun j μ => (P j).coeff μ.val,
+    fun μ s t => cutoff R t * t ^ (μ.val s), fun μ s => ?_, fun μ s => ?_, fun j x => ?_⟩
   · exact ((cutoff R).contDiff (n := ⊤)).mul (contDiff_id.pow _)
   · exact (cutoff R).hasCompactSupport.mul_right
-  · have hsum : ∑ μ : {μ // μ ∈ F}, (P j).coeff μ.1 * ∏ s, cutoff R (x s) * x s ^ (μ.1 s) =
+  · have hsum : ∑ μ : {μ // μ ∈ F}, (P j).coeff μ.val * ∏ s, cutoff R (x s) * x s ^ (μ.val s) =
         (∏ s, cutoff R (x s)) * MvPolynomial.eval x (P j) := by
       rw [Finset.sum_coe_sort F (fun μ => (P j).coeff μ * ∏ s, cutoff R (x s) * x s ^ (μ s)),
         MvPolynomial.eval_eq', Finset.mul_sum]

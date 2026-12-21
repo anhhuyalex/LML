@@ -59,9 +59,9 @@ spins under the Gibbs measure of the whole system. -/
 noncomputable def cavityDensity (p : ℕ) (θ : T → (Fin p → X) → ℝ) (A : Finset ι) (η : Measure X)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (μ : Measure ({j // j ∉ A} → X)) (ε : {j // ¬ j ∉ A} → X) : ℝ :=
-  (∫ ρ, exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+  (∫ ρ, exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε))) ∂μ) /
-    ∫ ρ, ∫ ε', exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+    ∫ ρ, ∫ ε', exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε')))
       ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) ∂μ
 
@@ -73,19 +73,19 @@ omit [Fintype ι] [MeasurableSpace X] in
 /-- The cavity energy only depends on the counts and parameters of the clauses that meet `A`. -/
 theorem dilutedEnergy_cavity_eq_of_meeting_eq [Fintype ι] (A : Finset ι)
     {r r' : {I : Finset ι // I.card = p} → ℕ} {t t' : {I : Finset ι // I.card = p} → ℕ → T}
-    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → r I = r' I)
-    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → ∀ k < r I, t I k = t' I k)
+    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val A → r I = r' I)
+    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val A → ∀ k < r I, t I k = t' I k)
     (σ : ι → X) :
-    dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ =
-      dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r' I) t' σ := by
-  have hfun : (fun I : {I : Finset ι // I.card = p} => if Disjoint I.1 A then 0 else r I) =
-      fun I => if Disjoint I.1 A then 0 else r' I := funext fun I => by
-    by_cases h : Disjoint I.1 A
+    dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ =
+      dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r' I) t' σ := by
+  have hfun : (fun I : {I : Finset ι // I.card = p} => if Disjoint I.val A then 0 else r I) =
+      fun I => if Disjoint I.val A then 0 else r' I := funext fun I => by
+    by_cases h : Disjoint I.val A
     · simp [h]
     · simp [h, hr I h]
   rw [hfun]
   refine dilutedEnergy_congr_param p θ _ (fun I k hk => ?_) σ
-  by_cases h : Disjoint I.1 A
+  by_cases h : Disjoint I.val A
   · simp [h] at hk
   · simp only [h, ↓reduceIte] at hk
     exact ht I h k ((hr I h).symm ▸ hk)
@@ -94,8 +94,8 @@ omit [Fintype ι] in
 /-- The cavity density only depends on the counts and parameters of the clauses that meet `A`. -/
 theorem cavityDensity_congr [Fintype ι] (A : Finset ι) (η : Measure X)
     {r r' : {I : Finset ι // I.card = p} → ℕ} {t t' : {I : Finset ι // I.card = p} → ℕ → T}
-    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → r I = r' I)
-    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.1 A → ∀ k < r I, t I k = t' I k)
+    (hr : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val A → r I = r' I)
+    (ht : ∀ I : {I : Finset ι // I.card = p}, ¬ Disjoint I.val A → ∀ k < r I, t I k = t' I k)
     (μ : Measure ({j // j ∉ A} → X)) :
     cavityDensity p θ A η r t μ = cavityDensity p θ A η r' t' μ := by
   funext ε
@@ -123,13 +123,13 @@ theorem integral_cavityDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x,
     (μ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ] :
     ∫ ε, cavityDensity p θ A η r t μ ε ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) = 1 := by
   set e := fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)) with he
-  set C := ∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k) with hC
+  set C := ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k) with hC
   have hem : Measurable e := measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
     (MeasurableEquiv.measurable _))
   have heb : ∀ z, exp (-C) ≤ e z ∧ e z ≤ exp C := fun z => by
-    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.1 A then 0 else r I) t hθ univ
+    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.val A then 0 else r I) t hθ univ
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)
     rw [abs_le] at h
     exact ⟨exp_le_exp.2 h.1, exp_le_exp.2 h.2⟩
@@ -162,13 +162,13 @@ theorem integrable_cavityDensity (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t 
     (μ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ] :
     Integrable (cavityDensity p θ A η r t μ) (Measure.pi fun _ : {j // ¬ j ∉ A} => η) := by
   set e := fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)) with he
-  set C := ∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k) with hC
+  set C := ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k) with hC
   have hem : Measurable e := measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
     (MeasurableEquiv.measurable _))
   have heb : ∀ z, exp (-C) ≤ e z ∧ e z ≤ exp C := fun z => by
-    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.1 A then 0 else r I) t hθ univ
+    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.val A then 0 else r I) t hθ univ
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)
     rw [abs_le] at h
     exact ⟨exp_le_exp.2 h.1, exp_le_exp.2 h.2⟩
@@ -232,21 +232,21 @@ theorem integral_mul_exp_div_eq_integral_mul_cavityDensity (hθm : ∀ t, Measur
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (μ : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure μ] {s : ({j // ¬ j ∉ A} → X) → ℝ}
     (hs : Measurable s) {M : ℝ} (hsM : ∀ ε, |s ε| ≤ M) :
-    (∫ ρ, ∫ ε, s ε * exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+    (∫ ρ, ∫ ε, s ε * exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε)))
         ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) ∂μ) /
-      (∫ ρ, ∫ ε', exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+      (∫ ρ, ∫ ε', exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε')))
         ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) ∂μ) =
     ∫ ε, s ε * cavityDensity p θ A η r t μ ε ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) := by
   set e := fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)) with he
-  set C := ∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k) with hC
+  set C := ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k) with hC
   have hem : Measurable e := measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
     (MeasurableEquiv.measurable _))
   have heb : ∀ z, e z ≤ exp C := fun z => by
-    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.1 A then 0 else r I) t hθ univ
+    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.val A then 0 else r I) t hθ univ
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)
     exact exp_le_exp.2 (le_of_abs_le h)
   set η' := Measure.pi fun _ : {j // ¬ j ∉ A} => η
@@ -282,16 +282,16 @@ theorem measurable_cavityEnergy (hθm : Measurable (Function.uncurry θ)) (A : F
     (hω : Measurable ω) {ρ : Λ → {j // j ∉ A} → X} (hρ : Measurable ρ)
     {ε : Λ → {j // ¬ j ∉ A} → X} (hε : Measurable ε) :
     Measurable fun z : Λ =>
-      dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else (ω z I).1) (fun I => (ω z I).2)
+      dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else (ω z I).1) (fun I => (ω z I).2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ z, ε z)) := by
   have hg : Measurable fun z : Λ =>
-      ((fun I => if Disjoint I.1 A then 0 else (ω z I).1, (fun I => (ω z I).2,
+      ((fun I => if Disjoint I.val A then 0 else (ω z I).1, (fun I => (ω z I).2,
         (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ z, ε z))) :
         ({I : Finset ι // I.card = p} → ℕ) ×
           (({I : Finset ι // I.card = p} → ℕ → T) × (ι → X))) := by
     refine Measurable.prodMk ?_ (Measurable.prodMk ?_ ?_)
     · refine measurable_pi_iff.2 fun I => ?_
-      by_cases hI : Disjoint I.1 A
+      by_cases hI : Disjoint I.val A
       · simp [hI]
       · simp only [hI, ↓reduceIte]
         exact measurable_fst.comp ((measurable_pi_apply I).comp hω)
@@ -309,25 +309,25 @@ theorem cavityDensity_pi_marginals (hθm : ∀ t, Measurable (θ t)) (A : Finset
     [IsProbabilityMeasure η] :
     cavityDensity p θ A η r t (Measure.pi fun k : {j // j ∉ A} => G.map (fun σ => σ k)) ε =
       (∫ τ : {j // j ∉ A} → {j // j ∉ A} → X, exp (dilutedEnergy p θ
-          (fun I => if Disjoint I.1 A then 0 else r I) t
+          (fun I => if Disjoint I.val A then 0 else r I) t
           ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
             (fun k => τ k k, ε))) ∂Measure.pi fun _ : {j // j ∉ A} => G) /
         ∫ τ : {j // j ∉ A} → {j // j ∉ A} → X, ∫ ε', exp (dilutedEnergy p θ
-          (fun I => if Disjoint I.1 A then 0 else r I) t
+          (fun I => if Disjoint I.val A then 0 else r I) t
           ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
             (fun k => τ k k, ε'))) ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
           ∂Measure.pi fun _ : {j // j ∉ A} => G := by
   have hem : Measurable fun z : ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-      exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+      exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm z)) :=
     measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
       (MeasurableEquiv.measurable _))
   have h1 := integral_diag_pi G (Φ := fun ρ : {j // j ∉ A} → X =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε))))
     (hem.comp (measurable_id.prodMk measurable_const)).stronglyMeasurable
   have h2 := integral_diag_pi G (Φ := fun ρ : {j // j ∉ A} → X =>
-    ∫ ε', exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+    ∫ ε', exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε')))
       ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η))
     (hem.stronglyMeasurable.integral_prod_right' (ν := Measure.pi fun _ : {j // ¬ j ∉ A} => η))
@@ -353,7 +353,7 @@ theorem measurable_cavityDensity_tilted (hθm : Measurable (Function.uncurry θ)
     measurable_dilutedEnergy_comp (ι := {j // j ∉ A}) p hθm hω measurable_snd
   have hcost : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
       ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => dilutedEnergy p θ
-        (fun I => if Disjoint I.1 A then 0 else (z.1 I).1) (fun I => (z.1 I).2)
+        (fun I => if Disjoint I.val A then 0 else (z.1 I).1) (fun I => (z.1 I).2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (z.2.1, z.2.2)) :=
     measurable_cavityEnergy hθm A measurable_fst (measurable_fst.comp measurable_snd)
       (measurable_snd.comp measurable_snd)
@@ -362,7 +362,8 @@ theorem measurable_cavityDensity_tilted (hθm : Measurable (Function.uncurry θ)
       dilutedEnergy p θ (fun J => (ω (restrictClause A J)).1)
       (fun J => (ω (restrictClause A J)).2) ρ)
     (W := fun (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (ρ : {j // j ∉ A} → X)
-      (ε : {j // ¬ j ∉ A} → X) => dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else (ω I).1)
+      (ε : {j // ¬ j ∉ A} → X) => dilutedEnergy p θ
+          (fun I => if Disjoint I.val A then 0 else (ω I).1)
       (fun I => (ω I).2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
         (ρ, ε))) hEcav hcost (Measure.pi fun _ : {j // ¬ j ∉ A} => η)
   exact this
@@ -386,7 +387,7 @@ theorem measurable_cavityDensity_pi_marginals_tilted (hθm : Measurable (Functio
     measurable_dilutedEnergy_comp (ι := {j // j ∉ A}) p hθm hω measurable_snd
   have hcost : Measurable fun z : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) ×
       ({j // j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => dilutedEnergy p θ
-        (fun I => if Disjoint I.1 A then 0 else (z.1 I).1) (fun I => (z.1 I).2)
+        (fun I => if Disjoint I.val A then 0 else (z.1 I).1) (fun I => (z.1 I).2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (z.2.1, z.2.2)) :=
     measurable_cavityEnergy hθm A measurable_fst (measurable_fst.comp measurable_snd)
       (measurable_snd.comp measurable_snd)
@@ -404,7 +405,7 @@ theorem measurable_cavityDensity_pi_marginals_tilted (hθm : Measurable (Functio
       (fun J => (ω (restrictClause A J)).2) ρ)
     (W := fun (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (ρ : {j // j ∉ A} → X)
       (ε : {j // ¬ j ∉ A} → X) => dilutedEnergy p θ
-        (fun I => if Disjoint I.1 A then 0 else (ω I).1) (fun I => (ω I).2)
+        (fun I => if Disjoint I.val A then 0 else (ω I).1) (fun I => (ω I).2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, ε)))
     hEcav hcost (Measure.pi fun _ : {j // ¬ j ∉ A} => η)
   have heq : ∀ q : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) × ({j // ¬ j ∉ A} → X),
@@ -413,14 +414,14 @@ theorem measurable_cavityDensity_pi_marginals_tilted (hθm : Measurable (Functio
           (dilutedEnergy p θ (fun I => (q.1 (restrictClause A I)).1)
             (fun I => (q.1 (restrictClause A I)).2))).map (fun σ => σ k)) q.2 =
       (∫ τ : {j // j ∉ A} → {j // j ∉ A} → X, exp (dilutedEnergy p θ
-          (fun I => if Disjoint I.1 A then 0 else (q.1 I).1) (fun I => (q.1 I).2)
+          (fun I => if Disjoint I.val A then 0 else (q.1 I).1) (fun I => (q.1 I).2)
           ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
             (fun k => τ k k, q.2)))
         ∂Measure.pi fun _ : {j // j ∉ A} => (Measure.pi fun _ : {j // j ∉ A} => η).tilted
           (dilutedEnergy p θ (fun I => (q.1 (restrictClause A I)).1)
             (fun I => (q.1 (restrictClause A I)).2))) /
         ∫ τ : {j // j ∉ A} → {j // j ∉ A} → X, ∫ ε', exp (dilutedEnergy p θ
-          (fun I => if Disjoint I.1 A then 0 else (q.1 I).1) (fun I => (q.1 I).2)
+          (fun I => if Disjoint I.val A then 0 else (q.1 I).1) (fun I => (q.1 I).2)
           ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm
             (fun k => τ k k, ε'))) ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
           ∂Measure.pi fun _ : {j // j ∉ A} => (Measure.pi fun _ : {j // j ∉ A} => η).tilted

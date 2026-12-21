@@ -338,7 +338,7 @@ theorem integral_integral_log_sum_exp_isingEnergy_eq [DecidableEq V] {Ω : Type*
         ((G ⊔ fromEdgeSet {s(a, b)}).isingEnergy (fun w => f (ω w)) fun _ => x)
       ∂(Measure.pi fun _ => ρ) ∂G(V, p)) = deriv F := funext fun x => (hd x).deriv.symm
   have hK : (0 : ℝ) ≤ (p : ℝ) * ((Fintype.card V).choose 2 : ℝ) :=
-    mul_nonneg p.2.1 (Nat.cast_nonneg _)
+    mul_nonneg p.property.1 (Nat.cast_nonneg _)
   have hbound : ∀ x, |(p : ℝ) * ((Fintype.card V).choose 2 : ℝ) * ∫ G, ∫ ω : V → Ω, ∫ y,
       (y a : ℝ) * (y b : ℝ) ∂Measure.count.tilted
         ((G ⊔ fromEdgeSet {s(a, b)}).isingEnergy (fun w => f (ω w)) fun _ => x)

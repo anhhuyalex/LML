@@ -74,7 +74,7 @@ theorem tendsto_integral_log_integral_exp_patternField_comp (hN : ∀ i, N i ≠
     hG (fun i => measurable_from_prod_countable_right fun σ => by
       simp only [Function.uncurry]; fun_prop)
     (fun i => ⟨fun I => hasGaussianLaw_dotProduct_family
-      fun (σ : I) (j : Fin (N i)) => (√(N i : ℝ))⁻¹ * ((spin i σ.1 j : ℤ) : ℝ)⟩)
+      fun (σ : I) (j : Fin (N i)) => (√(N i : ℝ))⁻¹ * ((spin i σ.val j : ℤ) : ℝ)⟩)
     (fun i σ => integral_dotProduct_pi_gaussianReal _)
     (fun i σ τ => by
       rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]

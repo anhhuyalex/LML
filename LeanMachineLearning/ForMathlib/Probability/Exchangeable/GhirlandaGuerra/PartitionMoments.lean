@@ -172,14 +172,14 @@ theorem measureReal_forall_replica_eq_and_eq_of_ne {n : ℕ} {K : Type*} [Fintyp
           Fintype.card {i // b i = m} ∂P := by
   let g : Fin n → {m // m ≠ b l} := fun i =>
     if h : b i = b l then ⟨b j, hl.symm⟩ else ⟨b i, h⟩
-  have hg (i : Fin n) : (g i).1 = if b i = b l then b j else b i := by
+  have hg (i : Fin n) : (g i).val = if b i = b l then b j else b i := by
     simp only [g]; split_ifs <;> rfl
-  have hgsurj : Function.Surjective g := fun m => (hb m.1).imp fun i hi =>
-    Subtype.ext (by rw [hg, hi, ite_eq_right m.2])
+  have hgsurj : Function.Surjective g := fun m => (hb m.val).imp fun i hi =>
+    Subtype.ext (by rw [hg, hi, ite_eq_right m.property])
   have hgcard (m : {m // m ≠ b l}) : Fintype.card {i // g i = m} =
-      if m.1 = b j then Fintype.card {i // b i = b j} + Fintype.card {i // b i = b l}
-        else Fintype.card {i // b i = m.1} := by
-    have hm := m.2
+      if m.val = b j then Fintype.card {i // b i = b j} + Fintype.card {i // b i = b l}
+        else Fintype.card {i // b i = m.val} := by
+    have hm := m.property
     simp only [Fintype.card_subtype, Subtype.ext_iff, hg]
     split_ifs with h
     · rw [← card_union_of_disjoint (disjoint_filter.2 fun i _ h1 h2 => hl (h2.symm.trans h1)),
@@ -239,25 +239,25 @@ theorem GhirlandaGuerra.mul_measureReal_forall_replica_eq (h : GhirlandaGuerra �
         {σ | (∀ i i' : Fin n, b i = b i' → σ i = σ i') ∧ σ j = σ l} := by
   have := isProbabilityMeasure_of_eq_map_bind hG (K := fun x y => if x = y then (1 : ℝ) else 0) hΛ
   have hs : MeasurableSet {x : {p : Fin n × Fin n // p.1 ≠ p.2} → ℝ |
-      ∀ p, b p.1.1 = b p.1.2 → x p = 1} := by
+      ∀ p, b p.val.1 = b p.val.2 → x p = 1} := by
     simp only [Set.ofPred_forall]
     exact .iInter fun p => .iInter fun _ => measurableSet_eq_fun (by fun_prop) measurable_const
   have hiff (σ : ℕ → X) : (fun p : {p : Fin n × Fin n // p.1 ≠ p.2} =>
-      if σ p.1.1 = σ p.1.2 then (1 : ℝ) else 0) ∈ {x : {p : Fin n × Fin n // p.1 ≠ p.2} → ℝ |
-      ∀ p, b p.1.1 = b p.1.2 → x p = 1} ↔ ∀ i i' : Fin n, b i = b i' → σ i = σ i' := by
+      if σ p.val.1 = σ p.val.2 then (1 : ℝ) else 0) ∈ {x : {p : Fin n × Fin n // p.1 ≠ p.2} → ℝ |
+      ∀ p, b p.val.1 = b p.val.2 → x p = 1} ↔ ∀ i i' : Fin n, b i = b i' → σ i = σ i' := by
     refine ⟨fun hσ i i' hi => ?_, fun hσ p hp => ite_eq_left (hσ _ _ hp)⟩
     by_contra hne
     have := hσ ⟨(i, i'), fun h => hne (congrArg (fun i : Fin n => σ i) h)⟩ hi
     simp [hne] at this
   -- the events for the array as events for the sample
-  have hev (l : ℕ) : Λ.real {R | offDiag[n, R] ∈ {x | ∀ p, b p.1.1 = b p.1.2 → x p = 1} ∧
+  have hev (l : ℕ) : Λ.real {R | offDiag[n, R] ∈ {x | ∀ p, b p.val.1 = b p.val.2 → x p = 1} ∧
       R j l ∈ ({1} : Set ℝ)} = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).real
         {σ | (∀ i i' : Fin n, b i = b i' → σ i = σ i') ∧ σ j = σ l} := by
     rw [measureReal_setOf_overlap hΛ (p := fun R => offDiag[n, R] ∈ _ ∧ R j l ∈ ({1} : Set ℝ))
       (.inter (hs.preimage (by fun_prop)) ((measurableSet_singleton 1).preimage (by fun_prop)))]
     refine congrArg _ (Set.ext fun σ => and_congr (hiff σ) ?_)
     simp
-  have hev' : Λ.real {R | offDiag[n, R] ∈ {x | ∀ p, b p.1.1 = b p.1.2 → x p = 1}} =
+  have hev' : Λ.real {R | offDiag[n, R] ∈ {x | ∀ p, b p.val.1 = b p.val.2 → x p = 1}} =
       (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).real
         {σ | ∀ i i' : Fin n, b i = b i' → σ i = σ i'} := by
     rw [measureReal_setOf_overlap hΛ (p := fun R => offDiag[n, R] ∈ _)
@@ -287,7 +287,7 @@ theorem GhirlandaGuerra.sum_mul_integral_prod_tsum_pow (h : GhirlandaGuerra Λ)
   obtain ⟨b, hsum, hcard⟩ := exists_blocks s
   have hsurj : Function.Surjective b := fun k => by
     obtain ⟨i⟩ := Fintype.card_pos_iff.1 ((hs k).trans_eq (hcard k).symm)
-    exact ⟨i.1, i.2⟩
+    exact ⟨i.val, i.property⟩
   obtain ⟨j, rfl⟩ := hsurj k₀
   have key := h.mul_measureReal_forall_replica_eq hG hΛ b j
   have hS := measureReal_forall_replica_eq (P := P) hG hsurj
@@ -440,7 +440,7 @@ theorem GhirlandaGuerra.identDistrib_real_singleton {Ω Ω' : Type*} [Measurable
   obtain ⟨b, -, hcard⟩ := exists_blocks s
   have hsurj : Function.Surjective b := fun k => by
     obtain ⟨i⟩ := Fintype.card_pos_iff.1 ((Nat.zero_lt_two.trans_le (hs k)).trans_eq (hcard k).symm)
-    exact ⟨i.1, i.2⟩
+    exact ⟨i.val, i.property⟩
   have h1 := measureReal_forall_replica_eq (P := P) hG hsurj
   have h2 := measureReal_forall_replica_eq (P := P') hG' hsurj
   have hp : MeasurableSet {R : ℕ → ℕ → ℝ | ∀ i j : Fin (∑ k, s k), b i = b j → R i j = 1} := by

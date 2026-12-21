@@ -41,15 +41,15 @@ theorem integral_comp_cavity_row_eq [Finite ι] [Fintype κ] [DecidableEq κ] [F
     [MeasurableSingletonClass γ] [IsProbabilityMeasure P] (k₀ : κ) {c : γ} {ν : Measure γ}
     [IsProbabilityMeasure ν]
     {ζ : Option ι × κ → Ω → γ} (hpiv : ∀ i ω, ζ (i, k₀) ω = c)
-    (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.1) P)
-    (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) ν P)
+    (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.val) P)
+    (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) ν P)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (G : (ι × κ → γ) → (κ → γ) → E)
     (hG : ∀ a e, G a (Function.update e k₀ c) = G a e) :
     ∫ ω, G (fun q => ζ (some q.1, q.2) ω) (fun k => ζ (none, k) ω) ∂P =
       ∫ ω, ∫ e, G (fun q => ζ (some q.1, q.2) ω) e ∂(Measure.pi fun _ : κ => ν) ∂P := by
   have := Fintype.ofFinite ι
-  let S : Finset {p : Option ι × κ // p.2 ≠ k₀} := Finset.univ.filter fun q => q.1.1.isSome
-  let T : Finset {p : Option ι × κ // p.2 ≠ k₀} := Finset.univ.filter fun q => q.1.1 = none
+  let S : Finset {p : Option ι × κ // p.2 ≠ k₀} := Finset.univ.filter fun q => q.val.1.isSome
+  let T : Finset {p : Option ι × κ // p.2 ≠ k₀} := Finset.univ.filter fun q => q.val.1 = none
   have hST : Disjoint S T := by
     rw [Finset.disjoint_filter]
     intro q _ h1 h2
@@ -60,20 +60,20 @@ theorem integral_comp_cavity_row_eq [Finite ι] [Fintype κ] [DecidableEq κ] [F
     if h : p.2 = k₀ then c else b ⟨⟨(some p.1, p.2), h⟩, by simp [S]⟩
   let ψ : (T → γ) → (κ → γ) := fun b k =>
     if h : k = k₀ then c else b ⟨⟨(none, k), h⟩, by simp [T]⟩
-  have hX : (fun ω (q : ι × κ) => ζ (some q.1, q.2) ω) = fun ω => φ fun i : S => ζ i.1.1 ω := by
+  have hX : (fun ω (q : ι × κ) => ζ (some q.1, q.2) ω) = fun ω => φ fun i : S => ζ i.val.val ω := by
     funext ω ⟨i, k⟩
     by_cases h : k = k₀
     · subst h; simp [φ, hpiv]
     · simp [φ, h]
-  have hY : (fun ω k => ζ (none, k) ω) = fun ω => ψ fun j : T => ζ j.1.1 ω := by
+  have hY : (fun ω k => ζ (none, k) ω) = fun ω => ψ fun j : T => ζ j.val.val ω := by
     funext ω k
     by_cases h : k = k₀
     · subst h; simp [ψ, hpiv]
     · simp [ψ, h]
-  have hSm : AEMeasurable (fun ω (i : S) => ζ i.1.1 ω) P :=
-    aemeasurable_pi_iff.2 fun i => (hlaw i.1).aemeasurable
-  have hTm : AEMeasurable (fun ω (j : T) => ζ j.1.1 ω) P :=
-    aemeasurable_pi_iff.2 fun j => (hlaw j.1).aemeasurable
+  have hSm : AEMeasurable (fun ω (i : S) => ζ i.val.val ω) P :=
+    aemeasurable_pi_iff.2 fun i => (hlaw i.val).aemeasurable
+  have hTm : AEMeasurable (fun ω (j : T) => ζ j.val.val ω) P :=
+    aemeasurable_pi_iff.2 fun j => (hlaw j.val).aemeasurable
   have hXm : AEMeasurable (fun ω (q : ι × κ) => ζ (some q.1, q.2) ω) P := by
     rw [hX]; exact (Measurable.of_discrete (f := φ)).comp_aemeasurable hSm
   have hYm : AEMeasurable (fun ω k => ζ (none, k) ω) P := by
@@ -87,16 +87,16 @@ theorem integral_comp_cavity_row_eq [Finite ι] [Fintype κ] [DecidableEq κ] [F
     ((Integrable.of_finite (μ := P.map fun ω => ((fun q : ι × κ => ζ (some q.1, q.2) ω),
       fun k => ζ (none, k) ω)) (f := Function.uncurry G)).comp_aemeasurable (hXm.prodMk hYm))]
   -- the law of the row, restricted to the pivot-free coordinates, is a marginal of `ν^{⊗κ}`
-  have hρ : Function.Injective fun j : T => j.1.1.2 := fun j₁ j₂ hk => by
-    have h₁ : j₁.1.1.1 = none := (Finset.mem_filter.1 j₁.2).2
-    have h₂ : j₂.1.1.1 = none := (Finset.mem_filter.1 j₂.2).2
+  have hρ : Function.Injective fun j : T => j.val.val.2 := fun j₁ j₂ hk => by
+    have h₁ : j₁.val.val.1 = none := (Finset.mem_filter.1 j₁.property).2
+    have h₂ : j₂.val.val.1 = none := (Finset.mem_filter.1 j₂.property).2
     exact Subtype.ext (Subtype.ext (Prod.ext (h₁.trans h₂.symm) hk))
-  have hTlaw : HasLaw (fun ω (j : T) => ζ j.1.1 ω) (Measure.pi fun _ : T => ν) P :=
-    (hind.precomp Subtype.val_injective).hasLaw_pi fun j => hlaw j.1
+  have hTlaw : HasLaw (fun ω (j : T) => ζ j.val.val ω) (Measure.pi fun _ : T => ν) P :=
+    (hind.precomp Subtype.val_injective).hasLaw_pi fun j => hlaw j.val
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   beta_reduce
   set a := fun q : ι × κ => ζ (some q.1, q.2) ω
-  have hY' : ∀ x, G a (fun k => ζ (none, k) x) = G a (ψ fun j : T => ζ j.1.1 x) := fun x => by
+  have hY' : ∀ x, G a (fun k => ζ (none, k) x) = G a (ψ fun j : T => ζ j.val.val x) := fun x => by
     rw [← congrFun hY x]
   rw [integral_map hYm StronglyMeasurable.of_discrete.aestronglyMeasurable,
     integral_congr_ae (ae_of_all _ hY')]
@@ -104,7 +104,7 @@ theorem integral_comp_cavity_row_eq [Finite ι] [Fintype κ] [DecidableEq κ] [F
     StronglyMeasurable.of_discrete.aestronglyMeasurable
   have h2 := integral_pi_comp_injective ν hρ (fun b => G a (ψ b))
     StronglyMeasurable.of_discrete.aestronglyMeasurable
-  have hψ : ∀ e : κ → γ, ψ (fun j : T => e j.1.1.2) = Function.update e k₀ c := fun e => by
+  have hψ : ∀ e : κ → γ, ψ (fun j : T => e j.val.val.2) = Function.update e k₀ c := fun e => by
     funext k
     by_cases h : k = k₀
     · subst h; simp [ψ]

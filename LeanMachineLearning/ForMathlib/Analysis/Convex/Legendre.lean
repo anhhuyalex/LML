@@ -186,7 +186,7 @@ theorem convexOn_ciSup {ι : Type*} [Nonempty ι] {E : Type*} [AddCommGroup E] [
 private theorem sSup_sub_legendre_eq_iSup {s : Set E} {f : E → ℝ} :
     let A := { l : E →L[ℝ] ℝ | BddAbove ((fun y => l y - f y) '' s) }
     (fun x : E => sSup ((fun l : E →L[ℝ] ℝ => l x - sSup ((fun y => l y - f y) '' s)) '' A)) =
-      fun x : E => ⨆ l : A, (l.1 x - sSup ((fun y => l.1 y - f y) '' s)) := by
+      fun x : E => ⨆ l : A, (l.val x - sSup ((fun y => l.val y - f y) '' s)) := by
   intro A
   ext x
   rw [← sSup_range]
@@ -211,13 +211,13 @@ theorem convexOn_sSup_sub_legendre {s : Set E} (hs : Convex ℝ s) {f : E → �
   rw [sSup_sub_legendre_eq_iSup]
   refine convexOn_ciSup (fun l => ?_) (fun x hx => ?_)
   · have hl_aff : ConvexOn ℝ Set.univ
-        (fun x : E => l.1 x - sSup ((fun y => l.1 y - f y) '' s)) :=
-      (l.1.toLinearMap.convexOn convex_univ).sub
-        (concaveOn_const (sSup ((fun y => l.1 y - f y) '' s)) convex_univ)
+        (fun x : E => l.val x - sSup ((fun y => l.val y - f y) '' s)) :=
+      (l.val.toLinearMap.convexOn convex_univ).sub
+        (concaveOn_const (sSup ((fun y => l.val y - f y) '' s)) convex_univ)
     exact hl_aff.subset (Set.subset_univ s) hs
   · refine ⟨f x, ?_⟩
     rintro _ ⟨l, rfl⟩
-    linarith [sub_le_sSup_sub_image hx l.2]
+    linarith [sub_le_sSup_sub_image hx l.property]
 
 /-- The biconjugate is lower semicontinuous on `s` whenever `f` admits a continuous affine minorant
 on `s`. -/
@@ -235,8 +235,8 @@ theorem lowerSemicontinuousOn_sSup_sub_legendre {s : Set E} {f : E → ℝ}
   refine lowerSemicontinuousOn_ciSup (fun x hx => ?_) fun l => ?_
   · refine ⟨f x, ?_⟩
     rintro _ ⟨l, rfl⟩
-    linarith [sub_le_sSup_sub_image hx l.2]
-  · exact (l.1.continuous.sub continuous_const).lowerSemicontinuous.lowerSemicontinuousOn _
+    linarith [sub_le_sSup_sub_image hx l.property]
+  · exact (l.val.continuous.sub continuous_const).lowerSemicontinuous.lowerSemicontinuousOn _
 
 /-- **Coincidence at a subgradient point:** if `x ∈ s` and `HasSubgradientWithinAt f l s x`,
 then the biconjugate at `x` equals `f x`. -/

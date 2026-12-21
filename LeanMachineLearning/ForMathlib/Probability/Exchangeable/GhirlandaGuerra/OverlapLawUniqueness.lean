@@ -120,20 +120,20 @@ theorem GhirlandaGuerra.mul_measure_forall_le_eq {μ : Measure (ℕ → ℕ → 
       μ {R | ∀ l < n, ∀ l' < n, l ≠ l' → u l l' ≤ R l l'} * μ {R | R 0 1 ∈ Set.Ici (t i n)} +
         ∑ j ∈ univ.erase i, μ {R | ∀ l < n, ∀ l' < n, l ≠ l' →
           (if l = i ∧ l' = j then max (u l l') (t i n) else u l l') ≤ R l l'} := by
-  let D : Set ({p : Fin n × Fin n // p.1 ≠ p.2} → E) := {x | ∀ p, u p.1.1 p.1.2 ≤ x p}
+  let D : Set ({p : Fin n × Fin n // p.1 ≠ p.2} → E) := {x | ∀ p, u p.val.1 p.val.2 ≤ x p}
   have hD : MeasurableSet D := by
     simp only [D, Set.ofPred_forall]
     exact .iInter fun p => measurableSet_le measurable_const (measurable_pi_apply p)
   have hDiff : ∀ R : ℕ → ℕ → E, offDiag[n, R] ∈ D ↔
       ∀ l < n, ∀ l' < n, l ≠ l' → u l l' ≤ R l l' := fun R =>
     ⟨fun hR l hl l' hl' hne => hR ⟨(⟨l, hl⟩, ⟨l', hl'⟩), fun h => hne (congrArg Fin.val h)⟩,
-      fun hR p => hR _ p.1.1.2 _ p.1.2.2 fun h => p.2 (Fin.ext h)⟩
+      fun hR p => hR _ p.val.1.isLt _ p.val.2.isLt fun h => p.property (Fin.ext h)⟩
   have h1 := h.measure_eq i hD (measurableSet_Ici (a := t i n))
   simp only [hDiff] at h1
   refine Eq.trans (congrArg _ (measure_congr ?_)) (h1.trans (congrArg _ (sum_congr rfl
     fun j hj => congrArg _ (Set.ext fun R => ?_))))
   · filter_upwards [hs, hu] with R hR hRu
-    refine (forall_le_succ_iff_of_min_le i.2 hR hRu ht hM).trans ?_
+    refine (forall_le_succ_iff_of_min_le i.isLt hR hRu ht hM).trans ?_
     simp only [← hut]
     rfl
   · have hij : (i : ℕ) ≠ j := fun h => (ne_of_mem_erase hj) (Fin.ext h.symm)
@@ -147,7 +147,7 @@ theorem GhirlandaGuerra.mul_measure_forall_le_eq {μ : Measure (ℕ → ℕ → 
       · split_ifs
         · exact le_max_left _ _
         · exact le_rfl
-      · have := h2 i i.2 j j.2 hij
+      · have := h2 i i.isLt j j.isLt hij
         rw [ite_eq_left ⟨rfl, rfl⟩] at this
         exact (le_max_right _ _).trans this
 
@@ -237,15 +237,15 @@ theorem GhirlandaGuerra.map_offDiag_eq {μ ν : Measure (ℕ → ℕ → E)} [Is
     (huμ : ∀ᵐ R ∂μ, ∀ l₁ l₂ l₃, l₁ ≠ l₂ → l₁ ≠ l₃ → l₂ ≠ l₃ → min (R l₁ l₃) (R l₂ l₃) ≤ R l₁ l₂)
     (huν : ∀ᵐ R ∂ν, ∀ l₁ l₂ l₃, l₁ ≠ l₂ → l₁ ≠ l₃ → l₂ ≠ l₃ → min (R l₁ l₃) (R l₂ l₃) ≤ R l₁ l₂)
     (h01 : μ.map (fun R => R 0 1) = ν.map fun R => R 0 1) :
-    μ.map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2) =
-      ν.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
+    μ.map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2) =
+      ν.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2 := by
   refine (identDistrib_of_forall_finset (P := μ) (P' := ν)
-    (X := fun (p : {p : ℕ × ℕ // p.1 ≠ p.2}) (R : ℕ → ℕ → E) => R p.1.1 p.1.2)
-    (Y := fun (p : {p : ℕ × ℕ // p.1 ≠ p.2}) (R : ℕ → ℕ → E) => R p.1.1 p.1.2)
+    (X := fun (p : {p : ℕ × ℕ // p.1 ≠ p.2}) (R : ℕ → ℕ → E) => R p.val.1 p.val.2)
+    (Y := fun (p : {p : ℕ × ℕ // p.1 ≠ p.2}) (R : ℕ → ℕ → E) => R p.val.1 p.val.2)
     (fun p => by fun_prop) (fun p => by fun_prop) fun J => ?_).map_eq
-  obtain ⟨n, hn⟩ : ∃ n, ∀ p ∈ J, p.1.1 < n ∧ p.1.2 < n :=
-    ⟨J.sup (fun p => p.1.1 + p.1.2) + 1, fun p hp => by
-      have := Finset.le_sup (f := fun p : {p : ℕ × ℕ // p.1 ≠ p.2} => p.1.1 + p.1.2) hp
+  obtain ⟨n, hn⟩ : ∃ n, ∀ p ∈ J, p.val.1 < n ∧ p.val.2 < n :=
+    ⟨J.sup (fun p => p.val.1 + p.val.2) + 1, fun p hp => by
+      have := Finset.le_sup (f := fun p : {p : ℕ × ℕ // p.1 ≠ p.2} => p.val.1 + p.val.2) hp
       omega⟩
   -- the entries of the first `n` replicas
   have hm : Measurable fun R : ℕ → ℕ → E => offDiag[n, R] := by fun_prop
@@ -263,21 +263,22 @@ theorem GhirlandaGuerra.map_offDiag_eq {μ ν : Measure (ℕ → ℕ → E)} [Is
         simp only [t', hl, hl', hne, ne_eq, not_false_eq_true, and_self, dite_true]
         exact h ⟨(⟨l, hl⟩, ⟨l', hl'⟩), _⟩
       · intro h p
-        have hp : (p.1.1 : ℕ) ≠ p.1.2 := fun h' => p.2 (Fin.ext h')
-        have := h _ p.1.1.2 _ p.1.2.2 hp
+        have hp : (p.val.1 : ℕ) ≠ p.val.2 := fun h' => p.property (Fin.ext h')
+        have := h _ p.val.1.isLt _ p.val.2.isLt hp
         simp only [t', Fin.is_lt, hp, ne_eq, not_false_eq_true, and_self, dite_true] at this
         exact this
     rw [Measure.map_apply hm measurableSet_Ici, Measure.map_apply hm measurableSet_Ici, ht]
     exact hμ.measure_forall_le_eq hν heμ heν hsμ hsν huμ huν h01 n t'
   exact hid.comp (u := fun (x : {p : Fin n × Fin n // p.1 ≠ p.2} → E) (p : J) =>
-    x ⟨(⟨p.1.1.1, (hn p p.2).1⟩, ⟨p.1.1.2, (hn p p.2).2⟩), fun h => p.1.2 (congrArg Fin.val h)⟩)
+    x ⟨(⟨p.val.val.1, (hn p p.property).1⟩, ⟨p.val.val.2, (hn p p.property).2⟩), fun h =>
+        p.val.property (congrArg Fin.val h)⟩)
       (by fun_prop)
 
 /-- If the entries on the diagonal have a constant value, then the law of the array is determined by
 the law of the entries off the diagonal. -/
 theorem map_offDiag_map_eq_of_ae_apply_self_eq {E : Type*} [MeasurableSpace E]
     {μ : Measure (ℕ → ℕ → E)} {q : E} (hq : ∀ᵐ R ∂μ, ∀ l, R l l = q) :
-    (μ.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2).map
+    (μ.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2).map
       (fun x l l' => if h : l ≠ l' then x ⟨(l, l'), h⟩ else q) = μ := by
   have hm : Measurable fun (x : {p : ℕ × ℕ // p.1 ≠ p.2} → E) l l' =>
       if h : l ≠ l' then x ⟨(l, l'), h⟩ else q := measurable_pi_iff.2 fun l =>

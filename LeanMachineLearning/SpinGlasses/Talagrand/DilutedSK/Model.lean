@@ -66,12 +66,12 @@ of `I` in increasing order, for `j < r I`. -/
 noncomputable def dilutedEnergy [Fintype ι] (p : ℕ) (θ : T → (Fin p → X) → ℝ)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (σ : ι → X) : ℝ :=
-  ∑ I, ∑ j ∈ range (r I), θ (t I j) (σ ∘ I.1.orderEmbOfFin I.2)
+  ∑ I, ∑ j ∈ range (r I), θ (t I j) (σ ∘ I.val.orderEmbOfFin I.property)
 
 /-- A clause of the sites outside `A` is a clause of all sites. -/
 def restrictClause {p : ℕ} (A : Finset ι) (J : {J : Finset {j // j ∉ A} // J.card = p}) :
     {I : Finset ι // I.card = p} :=
-  ⟨J.1.map (Function.Embedding.subtype _), by simp [J.2]⟩
+  ⟨J.val.map (Function.Embedding.subtype _), by simp [J.property]⟩
 
 omit [LinearOrder ι] in
 theorem restrictClause_injective {p : ℕ} (A : Finset ι) :
@@ -83,11 +83,11 @@ theorem restrictClause_injective {p : ℕ} (A : Finset ι) :
 /-- The clauses of all sites that avoid `A` are exactly the restricted clauses. -/
 theorem disjoint_iff_exists_restrictClause {p : ℕ} (A : Finset ι)
     (I : {I : Finset ι // I.card = p}) :
-    Disjoint I.1 A ↔ ∃ J, restrictClause A J = I := by
+    Disjoint I.val A ↔ ∃ J, restrictClause A J = I := by
   constructor
   · intro h
-    refine ⟨⟨I.1.subtype (· ∉ A), ?_⟩, ?_⟩
-    · rw [card_subtype, filter_true_of_mem fun x hx => disjoint_left.1 h hx, I.2]
+    refine ⟨⟨I.val.subtype (· ∉ A), ?_⟩, ?_⟩
+    · rw [card_subtype, filter_true_of_mem fun x hx => disjoint_left.1 h hx, I.property]
     · apply Subtype.ext
       simp only [restrictClause]
       rw [subtype_map, filter_true_of_mem fun x hx => disjoint_left.1 h hx]
@@ -95,14 +95,14 @@ theorem disjoint_iff_exists_restrictClause {p : ℕ} (A : Finset ι)
     refine disjoint_left.2 fun x hx hA => ?_
     simp only [restrictClause, mem_map, Function.Embedding.coe_subtype] at hx
     obtain ⟨y, -, rfl⟩ := hx
-    exact y.2 hA
+    exact y.property hA
 
 /-- Enumerating a restricted clause in increasing order is enumerating the clause and then
 including the remaining sites. -/
 theorem orderEmbOfFin_restrictClause {p : ℕ} (A : Finset ι)
     (J : {J : Finset {j // j ∉ A} // J.card = p}) :
-    (restrictClause A J).1.orderEmbOfFin (restrictClause A J).2 =
-      (J.1.orderEmbOfFin J.2).trans (OrderEmbedding.subtype _) := by
+    (restrictClause A J).val.orderEmbOfFin (restrictClause A J).property =
+      (J.val.orderEmbOfFin J.property).trans (OrderEmbedding.subtype _) := by
   symm
   refine orderEmbOfFin_unique' _ fun k => ?_
   simp only [restrictClause, RelEmbedding.coe_trans, Function.comp_apply, mem_map,
@@ -118,8 +118,8 @@ theorem dilutedEnergy_eq_restrict_add [Fintype ι] (p : ℕ) (θ : T → (Fin p 
     (σ : ι → X) (A : Finset ι) :
     dilutedEnergy p θ r t σ =
       dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) (σ ∘ Subtype.val) +
-        dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ := by
-  rw [dilutedEnergy, ← sum_filter_add_sum_filter_not univ (fun I => Disjoint I.1 A)]
+        dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ := by
+  rw [dilutedEnergy, ← sum_filter_add_sum_filter_not univ (fun I => Disjoint I.val A)]
   congr 1
   swap
   · rw [dilutedEnergy, sum_filter]
@@ -145,7 +145,7 @@ theorem dilutedEnergy_congr_param [Fintype ι] (p : ℕ) (θ : T → (Fin p → 
 /-- The energy only sees the spins of the clauses that carry a term. -/
 theorem dilutedEnergy_congr_spin [Fintype ι] (p : ℕ) (θ : T → (Fin p → X) → ℝ)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
-    {σ σ' : ι → X} (h : ∀ I : {I : Finset ι // I.card = p}, r I ≠ 0 → ∀ j ∈ I.1, σ j = σ' j) :
+    {σ σ' : ι → X} (h : ∀ I : {I : Finset ι // I.card = p}, r I ≠ 0 → ∀ j ∈ I.val, σ j = σ' j) :
     dilutedEnergy p θ r t σ = dilutedEnergy p θ r t σ' := by
   refine sum_congr rfl fun I _ => ?_
   by_cases hI : r I = 0

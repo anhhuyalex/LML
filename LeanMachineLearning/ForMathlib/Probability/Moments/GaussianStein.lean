@@ -442,7 +442,7 @@ theorem integral_apply_snd_smul_pi_prod_eq {E J A K : Type*} [NormedAddCommGroup
         ∂(Measure.pi fun _ : J => μ.prod (Measure.pi fun k => gaussianReal 0 (v k))) := by
   set γ : Measure (K → ℝ) := Measure.pi fun k => gaussianReal 0 (v k) with hγ
   set base := μ.prod γ with hbase
-  have : Unique {j // j = i} := ⟨⟨⟨i, rfl⟩⟩, fun x => Subtype.ext x.2⟩
+  have : Unique {j // j = i} := ⟨⟨⟨i, rfl⟩⟩, fun x => Subtype.ext x.property⟩
   -- split off the replica `i`, and then its Gaussian coordinates
   set T : (({j // ¬j = i} → A × (K → ℝ)) × A) × (K → ℝ) ≃ᵐ (J → A × (K → ℝ)) :=
     MeasurableEquiv.prodAssoc.trans (MeasurableEquiv.prodComm.trans

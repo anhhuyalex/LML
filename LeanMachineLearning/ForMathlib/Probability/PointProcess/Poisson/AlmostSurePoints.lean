@@ -57,7 +57,7 @@ the intensity. The property need not be measurable. -/
 theorem ae_forall_poissonBlocks
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     {p : S → Prop} (hp : ∀ᵐ s ∂Measure.sum fun n => (r n : ℝ≥0∞) • ν n, p s) :
-    ∀ᵐ ω ∂P, ∀ q : {q : ι × ℕ // q.2 < (B q.1 ω).1}, p ((B q.1.1 ω).2 q.1.2) := by
+    ∀ᵐ ω ∂P, ∀ q : {q : ι × ℕ // q.2 < (B q.1 ω).1}, p ((B q.val.1 ω).2 q.val.2) := by
   obtain ⟨t, hpt, ht, ht0⟩ := exists_measurable_superset_of_null hp
   filter_upwards [ae_ae_poissonCountingMeasure hlaw (measure_eq_zero_iff_ae_notMem.1 ht0)]
     with ω hω q
@@ -105,13 +105,13 @@ theorem ae_injective_poissonBlocks {T : Type*} [MeasurableSpace T] [MeasurableEq
     {f : S → T} (hf : Measurable f)
     (hna : NullSingletonClass ((Measure.sum fun n => (r n : ℝ≥0∞) • ν n).map f)) :
     ∀ᵐ ω ∂P, Function.Injective
-      fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => f ((B q.1.1 ω).2 q.1.2) := by
+      fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => f ((B q.val.1 ω).2 q.val.2) := by
   have : ∀ n, IsProbabilityMeasure ((ν n).map f) := fun _ => inferInstance
   obtain ⟨hC, hClaw⟩ := poissonBlocks_map hB hlaw hf
   filter_upwards [ae_pairwise_ne_poissonBlocks (fun n => (ν n).map f) r hC hClaw
     fun n hn => nullSingletonClass_map_block ν r hf hna hn] with ω hω a b hab
   by_contra hne
-  exact hω a.1 b.1 (fun h => hne (Subtype.ext h)) a.2 b.2 hab
+  exact hω a.val b.val (fun h => hne (Subtype.ext h)) a.property b.property hab
 
 /-! ### The same properties for a random measure with the law of the Poisson process -/
 

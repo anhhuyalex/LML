@@ -122,7 +122,7 @@ theorem sk_cavity_fresh_single_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β�
           fun v : Fin N => (ρ (e (B (f.symm j) i)) v : ℝ)) - q) := by
     intro ρ z
     refine Finset.prod_congr rfl fun jj _ => Finset.sum_congr rfl fun i _ => ?_
-    have hjp : (f.symm jj).1 ≠ p := Finset.ne_of_mem_erase (f.symm jj).2
+    have hjp : (f.symm jj).val ≠ p := Finset.ne_of_mem_erase (f.symm jj).property
     have hA : e (A (f.symm jj) i) ≠ e (.inr (.inr p)) := by
       refine e.injective.ne ?_
       simp only [A]

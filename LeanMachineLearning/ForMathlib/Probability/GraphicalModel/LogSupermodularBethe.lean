@@ -249,10 +249,10 @@ private theorem card_filter_copies (n : ι → ℕ) :
 omit [Fintype ι] [DecidableEq κ] in
 /-- The vertex marginals of a family of subsets of `N` in which `n t` members are equal to `t`. -/
 private theorem card_filter_mem_eq_sum {y : κ → N.powerset} {n : Finset ι → ℕ}
-    (hy : ∀ t : N.powerset, #{c | y c = t} = n t.1) (i : ι) :
-    #{c | i ∈ (y c).1} = ∑ t ∈ N.powerset with i ∈ t, n t := by
-  have h : #{c | i ∈ (y c).1} = ∑ t : N.powerset with i ∈ t.1, #{c | y c = t} := by
-    rw [card_eq_sum_card_fiberwise (f := y) (t := univ.filter fun t : N.powerset => i ∈ t.1)
+    (hy : ∀ t : N.powerset, #{c | y c = t} = n t.val) (i : ι) :
+    #{c | i ∈ (y c).val} = ∑ t ∈ N.powerset with i ∈ t, n t := by
+  have h : #{c | i ∈ (y c).val} = ∑ t : N.powerset with i ∈ t.val, #{c | y c = t} := by
+    rw [card_eq_sum_card_fiberwise (f := y) (t := univ.filter fun t : N.powerset => i ∈ t.val)
       fun c hc => by simpa using hc]
     refine sum_congr rfl fun t ht => congrArg card ?_
     rw [filter_filter]
@@ -267,22 +267,22 @@ private theorem card_filter_mem_eq_sum {y : κ → N.powerset} {n : Finset ι �
 permutations for which the copy `c` of the factor sees `y c` are `1 / ∏ i ∈ N, C(M, m i)` of
 all. -/
 private theorem card_filter_perm_eq_mul_prod_choose (x : κ → Finset ι) (y : κ → N.powerset)
-    {m : ι → ℕ} (hx : ∀ i ∈ N, #{c | i ∈ x c} = m i) (hy : ∀ i ∈ N, #{c | i ∈ (y c).1} = m i) :
-    #{σ : ι → Equiv.Perm κ | ∀ c, (univ.filter fun i => i ∈ x (σ i c)) ∩ N = (y c).1} *
+    {m : ι → ℕ} (hx : ∀ i ∈ N, #{c | i ∈ x c} = m i) (hy : ∀ i ∈ N, #{c | i ∈ (y c).val} = m i) :
+    #{σ : ι → Equiv.Perm κ | ∀ c, (univ.filter fun i => i ∈ x (σ i c)) ∩ N = (y c).val} *
         ∏ i ∈ N, (Fintype.card κ).choose (m i) =
       (Fintype.card κ)! ^ Fintype.card ι := by
   set M := Fintype.card κ with hM
   set T : ι → Finset (Equiv.Perm κ) := fun i =>
-    {g | i ∈ N → ∀ c, i ∈ x (g c) ↔ i ∈ (y c).1} with hT
+    {g | i ∈ N → ∀ c, i ∈ x (g c) ↔ i ∈ (y c).val} with hT
   have hsplit : ({σ : ι → Equiv.Perm κ |
-        ∀ c, (univ.filter fun i => i ∈ x (σ i c)) ∩ N = (y c).1} : Finset (ι → Equiv.Perm κ)) =
+        ∀ c, (univ.filter fun i => i ∈ x (σ i c)) ∩ N = (y c).val} : Finset (ι → Equiv.Perm κ)) =
       Fintype.piFinset T := by
     ext σ
     simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, hT, Finset.ext_iff, mem_inter]
     refine ⟨fun h i hi c => by simpa [hi] using h c i, fun h c i => ?_⟩
     by_cases hi : i ∈ N
     · simp [hi, h i hi c]
-    · have : i ∉ (y c).1 := fun hc => hi (mem_powerset.1 (y c).2 hc)
+    · have : i ∉ (y c).val := fun hc => hi (mem_powerset.1 (y c).property hc)
       simp [hi, this]
   have hTcard (i : ι) : #(T i) * (if i ∈ N then M.choose (m i) else 1) = M ! := by
     by_cases hi : i ∈ N
@@ -290,7 +290,7 @@ private theorem card_filter_perm_eq_mul_prod_choose (x : κ → Finset ι) (y : 
     · rw [ite_eq_right hi, mul_one]
       simp [hT, hi, hM, Fintype.card_perm]
     have hTi : T i = ({g | ∀ c, g c ∈ ({c | i ∈ x c} : Finset κ) ↔
-        c ∈ ({c | i ∈ (y c).1} : Finset κ)} : Finset (Equiv.Perm κ)) :=
+        c ∈ ({c | i ∈ (y c).val} : Finset κ)} : Finset (Equiv.Perm κ)) :=
       filter_congr fun g _ => by simp [hi]
     rw [ite_eq_left hi, hTi, ← hx i hi]
     exact card_filter_perm_mem_iff_mul_choose ((hy i hi).trans (hx i hi).symm)
@@ -312,10 +312,10 @@ private theorem card_filter_perm_mul (x : κ → Finset ι) (n : Finset ι → �
       Nat.multinomial N.powerset n * (Fintype.card κ)! ^ Fintype.card ι := by
   set z : (ι → Equiv.Perm κ) → κ → N.powerset := fun σ c =>
     ⟨(univ.filter fun i => i ∈ x (σ i c)) ∩ N, mem_powerset.2 inter_subset_right⟩ with hz
-  set Y : Finset (κ → N.powerset) := {y | ∀ t, #{c | y c = t} = n t.1} with hY
-  have hntot : ∑ t : N.powerset, n t.1 = Fintype.card κ := by rw [← hn, sum_coe_sort N.powerset n]
+  set Y : Finset (κ → N.powerset) := {y | ∀ t, #{c | y c = t} = n t.val} with hY
+  have hntot : ∑ t : N.powerset, n t.val = Fintype.card κ := by rw [← hn, sum_coe_sort N.powerset n]
   have hYcard : #Y = Nat.multinomial N.powerset n := by
-    rw [hY, card_filter_card_fiber_eq_multinomial (n := fun t : N.powerset => n t.1) hntot,
+    rw [hY, card_filter_card_fiber_eq_multinomial (n := fun t : N.powerset => n t.val) hntot,
       Nat.multinomial, Nat.multinomial, sum_coe_sort N.powerset n,
       prod_coe_sort N.powerset fun t => (n t)!]
   have hset : ({σ : ι → Equiv.Perm κ |
@@ -323,17 +323,17 @@ private theorem card_filter_perm_mul (x : κ → Finset ι) (n : Finset ι → �
       Finset (ι → Equiv.Perm κ)) = ({σ | z σ ∈ Y} : Finset (ι → Equiv.Perm κ)) := by
     refine filter_congr fun σ _ => ?_
     have hfib (t : N.powerset) : #{c | z σ c = t} =
-        #{c | (univ.filter fun i => i ∈ x (σ i c)) ∩ N = t.1} :=
+        #{c | (univ.filter fun i => i ∈ x (σ i c)) ∩ N = t.val} :=
       congrArg card (filter_congr fun c _ => Subtype.ext_iff)
     simp only [hY, mem_filter, mem_univ, true_and, hfib]
-    exact ⟨fun h t => h t.1 (mem_powerset.1 t.2), fun h t ht => h ⟨t, mem_powerset.2 ht⟩⟩
+    exact ⟨fun h t => h t.val (mem_powerset.1 t.property), fun h t ht => h ⟨t, mem_powerset.2 ht⟩⟩
   have hfiber : ∀ y ∈ Y, #{σ ∈ ({σ | z σ ∈ Y} : Finset (ι → Equiv.Perm κ)) | z σ = y} *
       ∏ i ∈ N, (Fintype.card κ).choose (m i) = (Fintype.card κ)! ^ Fintype.card ι := fun y hy => by
-    have hym : ∀ i ∈ N, #{c | i ∈ (y c).1} = m i := fun i hi => by
+    have hym : ∀ i ∈ N, #{c | i ∈ (y c).val} = m i := fun i hi => by
       rw [card_filter_mem_eq_sum (mem_filter.1 hy).2, hnm i hi]
     rw [← card_filter_perm_eq_mul_prod_choose x y hm hym, filter_filter]
     refine congrArg (card · * _) (filter_congr fun σ _ => ?_)
-    have hzy : z σ = y ↔ ∀ c, (univ.filter fun i => i ∈ x (σ i c)) ∩ N = (y c).1 := by
+    have hzy : z σ = y ↔ ∀ c, (univ.filter fun i => i ∈ x (σ i c)) ∩ N = (y c).val := by
       simp only [funext_iff, hz, Subtype.ext_iff]
     exact ⟨fun h => hzy.1 h.2, fun h => ⟨(hzy.2 h).symm ▸ hy, hzy.2 h⟩⟩
   rw [hset, card_eq_sum_card_fiberwise (f := z) (s := {σ | z σ ∈ Y}) (t := Y)

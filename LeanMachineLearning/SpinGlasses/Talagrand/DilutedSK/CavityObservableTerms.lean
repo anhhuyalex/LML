@@ -44,56 +44,57 @@ means `x` is `termsCavityAverage` of the parameters `θ_{t_j} ∘ σ_j` and the 
 theorem exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage (q : ℕ) (a : ι)
     (θ : T → (Fin (q + 1) → ℤˣ) → ℝ) (r : {I : Finset ι // I.card = q + 1} → ℕ)
     (hdisj : Pairwise (Function.onFun Disjoint fun j : (Σ I : {I : {I : Finset ι // I.card = q + 1}
-      // ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1)) =>
-        j.1.1.1.subtype (· ∉ ({a} : Finset ι)))) :
-    ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
-        Fin (r I.1)) × Fin q → {j // j ∉ ({a} : Finset ι)})
-      (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
-        Fin (r I.1)) → Equiv.Perm (Fin (q + 1))), Function.Injective β ∧
+      // ¬ Disjoint I.val ({a} : Finset ι)}, Fin (r I.val)) =>
+        j.1.val.val.subtype (· ∉ ({a} : Finset ι)))) :
+    ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val ({a} : Finset ι)},
+        Fin (r I.val)) × Fin q → {j // j ∉ ({a} : Finset ι)})
+      (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val ({a} : Finset ι)},
+        Fin (r I.val)) → Equiv.Perm (Fin (q + 1))), Function.Injective β ∧
       ∀ (t : {I : Finset ι // I.card = q + 1} → ℕ → T) (x : {j // j ∉ ({a} : Finset ι)} → ℝ),
         ∑ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ, (∏ i, (1 + x i * ((ρ i : ℤ) : ℝ)) / 2) *
             cavityObservable (q + 1) θ a r t ρ =
           termsCavityAverage (F := Σ I : {I : {I : Finset ι // I.card = q + 1} //
-            ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1))
-            (fun j s => θ (t j.1.1 j.2) (s ∘ σ j)) fun i => x (β i) := by
+            ¬ Disjoint I.val ({a} : Finset ι)}, Fin (r I.val))
+            (fun j s => θ (t j.1.val j.2) (s ∘ σ j)) fun i => x (β i) := by
   set a₀ : {j // ¬ j ∉ ({a} : Finset ι)} := ⟨a, by simp⟩ with ha₀
   have hlab : ∀ (j : Σ I : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1)) (u : Fin (q + 1)),
-      j.1.1.1.orderEmbOfFin j.1.1.2 u ∈ ({a} : Finset ι) →
-        j.1.1.1.orderEmbOfFin j.1.1.2 u = (fun _ => a₀) j := fun j u h => Finset.mem_singleton.1 h
+      ¬ Disjoint I.val ({a} : Finset ι)}, Fin (r I.val)) (u : Fin (q + 1)),
+      j.1.val.val.orderEmbOfFin j.1.val.property u ∈ ({a} : Finset ι) →
+        j.1.val.val.orderEmbOfFin j.1.val.property u = (fun _ => a₀) j := fun j u h =>
+            Finset.mem_singleton.1 h
   obtain ⟨β, σ, hβ, hσ⟩ := exists_term_blocks q ({a} : Finset ι) r (fun _ => a₀) hlab hdisj
   refine ⟨β, σ, hβ, fun t x => ?_⟩
   have hterm : ∀ (ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ) (y : ℤˣ),
-      dilutedEnergy (q + 1) θ (fun I => if Disjoint I.1 {a} then 0 else r I) t
+      dilutedEnergy (q + 1) θ (fun I => if Disjoint I.val {a} then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ ({a} : Finset ι))).symm
           (ρ, fun _ => y)) =
-      ∑ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
-        Fin (r I.1)), θ (t j.1.1 j.2) (Fin.snoc (α := fun _ => ℤˣ)
+      ∑ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val ({a} : Finset ι)},
+        Fin (r I.val)), θ (t j.1.val j.2) (Fin.snoc (α := fun _ => ℤˣ)
           (fun k => ρ (β (j, k))) y ∘ σ j) := by
     intro ρ y
     rw [dilutedEnergy_cavity_eq_sum_terms]
     exact sum_congr rfl fun j _ => by rw [hσ j ρ y]
   have hobs : ∀ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ, cavityObservable (q + 1) θ a r t ρ =
       (2 : ℝ)⁻¹ * ∑ y : ℤˣ, Real.exp (∑ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
-        ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1)), θ (t j.1.1 j.2)
+        ¬ Disjoint I.val ({a} : Finset ι)}, Fin (r I.val)), θ (t j.1.val j.2)
           (Fin.snoc (α := fun _ => ℤˣ) (fun k => ρ (β (j, k))) y ∘ σ j)) := by
     intro ρ
     rw [cavityObservable]
     congr 1
     have : Unique {j // ¬ j ∉ ({a} : Finset ι)} :=
-      ⟨⟨a₀⟩, fun i => Subtype.ext (Finset.mem_singleton.1 (not_not.1 i.2) |>.trans rfl)⟩
+      ⟨⟨a₀⟩, fun i => Subtype.ext (Finset.mem_singleton.1 (not_not.1 i.property) |>.trans rfl)⟩
     rw [← Fintype.sum_equiv (Equiv.funUnique {j // ¬ j ∉ ({a} : Finset ι)} ℤˣ).symm
-      (fun y => Real.exp (∑ j, θ (t j.1.1 j.2) (Fin.snoc (α := fun _ => ℤˣ)
+      (fun y => Real.exp (∑ j, θ (t j.1.val j.2) (Fin.snoc (α := fun _ => ℤˣ)
         (fun k => ρ (β (j, k))) y ∘ σ j))) (fun ε => Real.exp (dilutedEnergy (q + 1) θ
-          (fun I => if Disjoint I.1 {a} then 0 else r I) t
+          (fun I => if Disjoint I.val {a} then 0 else r I) t
             ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ)
               (· ∉ ({a} : Finset ι))).symm (ρ, ε)))) fun y => ?_]
     rw [← hterm]
     simp
   simp only [hobs]
   have h := sum_prod_mul_eq_termsCavityAverage (F := Σ I : {I : {I : Finset ι // I.card = q + 1} //
-    ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1)) (ι' := {j // j ∉ ({a} : Finset ι)})
-    (fun j s => θ (t j.1.1 j.2) (s ∘ σ j)) x hβ
+    ¬ Disjoint I.val ({a} : Finset ι)}, Fin (r I.val)) (ι' := {j // j ∉ ({a} : Finset ι)})
+    (fun j s => θ (t j.1.val j.2) (s ∘ σ j)) x hβ
   exact h
 
 end SpinGlasses

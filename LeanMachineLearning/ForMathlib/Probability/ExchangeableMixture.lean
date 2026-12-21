@@ -219,10 +219,10 @@ theorem bind_infinitePi_eq_of_identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {
       P'.bind fun ω => Measure.infinitePi fun _ : ι => ν' ω := by
   classical
   let s : Set (Measure X) := {μ | μ Set.univ = 1}
-  have hs (μ : s) : IsProbabilityMeasure μ.1 := ⟨μ.2⟩
+  have hs (μ : s) : IsProbabilityMeasure μ.val := ⟨μ.property⟩
   let J : Measure X → Measure (ι → X) := fun μ =>
     if hμ : μ ∈ s then have := hs ⟨μ, hμ⟩; infinitePi fun _ => μ else 0
-  have hJm : Measurable J := Measurable.dite (f := fun μ : s => infinitePi fun _ => μ.1)
+  have hJm : Measurable J := Measurable.dite (f := fun μ : s => infinitePi fun _ => μ.val)
     (measurable_infinitePi_const measurable_subtypeVal) measurable_const
     (measurable_coe .univ (measurableSet_singleton 1))
   have hJ (μ : Measure X) [IsProbabilityMeasure μ] : J μ = infinitePi fun _ => μ :=

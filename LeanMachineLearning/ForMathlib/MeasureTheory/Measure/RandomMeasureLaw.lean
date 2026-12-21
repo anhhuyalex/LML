@@ -92,17 +92,17 @@ theorem Measure.map_finset_eval_eq_of_disjoint {α Ω Ω' : Type*}
       (∀ i, MeasurableSet (A i)) → Pairwise (Function.onFun Disjoint A) →
       P.map (fun ω i => X ω (A i)) = Q.map (fun ω i => Y ω (A i)))
     (t : Finset {s : Set α // MeasurableSet s}) :
-    P.map (fun ω (s : t) => X ω s.1) = Q.map (fun ω (s : t) => Y ω s.1) := by
+    P.map (fun ω (s : t) => X ω s.val) = Q.map (fun ω (s : t) => Y ω s.val) := by
   classical
   let κ := t → Bool
   let A : κ → Set α := fun v =>
-    ⋂ s : t, if v s then s.1.1 else s.1.1ᶜ
+    ⋂ s : t, if v s then s.val.val else s.val.valᶜ
   have hA : ∀ v, MeasurableSet (A v) := by
     intro v
     exact MeasurableSet.iInter fun s => by
       split
-      · exact s.1.2
-      · exact s.1.2.compl
+      · exact s.val.property
+      · exact s.val.property.compl
   have hd : Pairwise (Function.onFun Disjoint A) := by
     intro v w hvw
     obtain ⟨s, hs⟩ := Function.ne_iff.mp hvw
@@ -111,36 +111,36 @@ theorem Measure.map_finset_eval_eq_of_disjoint {α Ω Ω' : Type*}
     have hx' := Set.mem_iInter.mp hx s
     have hy' := Set.mem_iInter.mp hy s
     by_cases hv : v s = true <;> cases hw : w s <;> simp_all
-  have hpartition : ∀ s : t, s.1.1 = ⋃ v : {v : κ // v s}, A v := by
+  have hpartition : ∀ s : t, s.val.val = ⋃ v : {v : κ // v s}, A v := by
     intro s
     ext x
     simp only [Set.mem_iUnion]
     constructor
     · intro hx
-      let v : κ := fun u => decide (x ∈ u.1.1)
+      let v : κ := fun u => decide (x ∈ u.val.val)
       refine ⟨⟨v, by exact decide_eq_true hx⟩, Set.mem_iInter.mpr fun u => ?_⟩
-      change x ∈ if v u then u.1.1 else u.1.1ᶜ
-      by_cases hu : x ∈ u.1.1
+      change x ∈ if v u then u.val.val else u.val.valᶜ
+      by_cases hu : x ∈ u.val.val
       · simpa only [show v u = true from decide_eq_true hu, ite_true] using hu
       · simpa only [show v u = false from decide_eq_false hu, Bool.false_eq_true, ite_false,
           Set.mem_compl_iff] using hu
     · rintro ⟨v, hv⟩
       have hs := Set.mem_iInter.mp hv s
-      change x ∈ if v.1 s then s.1.1 else s.1.1ᶜ at hs
-      simpa [v.2] using hs
+      change x ∈ if v.val s then s.val.val else s.val.valᶜ at hs
+      simpa [v.property] using hs
   let F : (κ → ℝ≥0∞) → t → ℝ≥0∞ := fun z s =>
-    ∑ v : {v : κ // v s}, z v.1
-  have hF (m : Measure α) (s : t) : m s.1.1 = F (fun v => m (A v)) s := by
+    ∑ v : {v : κ // v s}, z v.val
+  have hF (m : Measure α) (s : t) : m s.val.val = F (fun v => m (A v)) s := by
     rw [hpartition s]
-    have hh := measure_iUnion (μ := m) (f := fun v : {v : κ // v s} => A v.1)
-      (fun v w hv => hd (Subtype.val_injective.ne hv)) (fun v => hA v.1)
+    have hh := measure_iUnion (μ := m) (f := fun v : {v : κ // v s} => A v.val)
+      (fun v w hv => hd (Subtype.val_injective.ne hv)) (fun v => hA v.val)
     simpa only [tsum_fintype] using hh
-  have hFX : (fun ω (s : t) => X ω s.1) = fun ω => F (fun v => X ω (A v)) :=
+  have hFX : (fun ω (s : t) => X ω s.val) = fun ω => F (fun v => X ω (A v)) :=
     funext fun ω => funext fun s => hF (X ω) s
-  have hFY : (fun ω (s : t) => Y ω s.1) = fun ω => F (fun v => Y ω (A v)) :=
+  have hFY : (fun ω (s : t) => Y ω s.val) = fun ω => F (fun v => Y ω (A v)) :=
     funext fun ω => funext fun s => hF (Y ω) s
   have hFm : Measurable F := measurable_pi_iff.mpr fun s =>
-    Finset.measurable_sum _ fun v _ => measurable_pi_apply v.1
+    Finset.measurable_sum _ fun v _ => measurable_pi_apply v.val
   rw [hFX, hFY]
   have he := h κ A hA hd
   have hXe : Measurable (fun ω : Ω => fun v => X ω (A v)) :=
@@ -165,18 +165,18 @@ theorem Measure.map_eq_of_finset_eval_eq {α Ω Ω' : Type*}
     {X : Ω → Measure α} {Y : Ω' → Measure α}
     (hX : Measurable X) (hY : Measurable Y)
     (h : ∀ (t : Finset {s : Set α // MeasurableSet s}),
-      P.map (fun ω (s : t) => X ω s.1) =
-        Q.map (fun ω (s : t) => Y ω s.1)) :
+      P.map (fun ω (s : t) => X ω s.val) =
+        Q.map (fun ω (s : t) => Y ω s.val)) :
     P.map X = Q.map Y := by
-  let e : Measure α → {s : Set α // MeasurableSet s} → ℝ≥0∞ := fun μ s => μ s.1
-  have he : Measurable e := measurable_pi_iff.2 fun s => Measure.measurable_coe s.2
+  let e : Measure α → {s : Set α // MeasurableSet s} → ℝ≥0∞ := fun μ s => μ s.val
+  have he : Measurable e := measurable_pi_iff.2 fun s => Measure.measurable_coe s.property
   -- the laws of `e ∘ X` and `e ∘ Y` have the same finite-dimensional marginals
-  have hlim : IsProjectiveLimit ((P.map X).map e) fun t => P.map fun ω (s : t) => X ω s.1 :=
+  have hlim : IsProjectiveLimit ((P.map X).map e) fun t => P.map fun ω (s : t) => X ω s.val :=
     fun t => by
       rw [Measure.map_map (Finset.measurable_restrict t) he,
         Measure.map_map ((Finset.measurable_restrict t).comp he) hX]
       rfl
-  have hlim' : IsProjectiveLimit ((Q.map Y).map e) fun t => P.map fun ω (s : t) => X ω s.1 :=
+  have hlim' : IsProjectiveLimit ((Q.map Y).map e) fun t => P.map fun ω (s : t) => X ω s.val :=
     fun t => by
       rw [Measure.map_map (Finset.measurable_restrict t) he,
         Measure.map_map ((Finset.measurable_restrict t).comp he) hY]
@@ -221,21 +221,22 @@ theorem Measure.ext_of_lintegral_exp_neg_lintegral {S : Type*} [MeasurableSpace 
   have key := Measure.map_eq_of_finset_eval_eq (P := Λ) (Q := Λ') (X := id) (Y := id)
     measurable_id measurable_id fun t => ?_
   · simpa using key
-  have hm : Measurable fun (M : Measure S) (s : t) => M s.1 :=
-    measurable_pi_iff.2 fun s => Measure.measurable_coe s.1.2
+  have hm : Measurable fun (M : Measure S) (s : t) => M s.val :=
+    measurable_pi_iff.2 fun s => Measure.measurable_coe s.val.property
   have := (Measure.isProbabilityMeasure_map_iff (μ := Λ) hm.aemeasurable).2 inferInstance
   have := (Measure.isProbabilityMeasure_map_iff (μ := Λ') hm.aemeasurable).2 inferInstance
   refine Measure.ext_of_lintegral_exp_neg_sum_nat_mul (κ := t) fun n => ?_
   have hm' : Measurable fun x : t → ℝ≥0∞ =>
       EReal.exp (-((∑ i, n i * x i : ℝ≥0∞) : EReal)) :=
     EReal.measurable_exp_neg_coe_comp (by fun_prop)
-  have hf : Measurable fun s => ∑ i : t, (n i : ℝ≥0∞) * i.1.1.indicator 1 s :=
-    Finset.measurable_sum _ fun i _ => (measurable_one.indicator i.1.2).const_mul _
-  have hint : ∀ M : Measure S, ∫⁻ s, ∑ i : t, (n i : ℝ≥0∞) * i.1.1.indicator 1 s ∂M =
-      ∑ i : t, n i * M i.1 := fun M => by
-    rw [lintegral_finsetSum _ fun i _ => (measurable_one.indicator i.1.2).const_mul _]
+  have hf : Measurable fun s => ∑ i : t, (n i : ℝ≥0∞) * i.val.val.indicator 1 s :=
+    Finset.measurable_sum _ fun i _ => (measurable_one.indicator i.val.property).const_mul _
+  have hint : ∀ M : Measure S, ∫⁻ s, ∑ i : t, (n i : ℝ≥0∞) * i.val.val.indicator 1 s ∂M =
+      ∑ i : t, n i * M i.val := fun M => by
+    rw [lintegral_finsetSum _ fun i _ => (measurable_one.indicator i.val.property).const_mul _]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [lintegral_const_mul _ (measurable_one.indicator i.1.2), lintegral_indicator_one i.1.2]
+    rw [lintegral_const_mul _ (measurable_one.indicator i.val.property),
+      lintegral_indicator_one i.val.property]
   refine (lintegral_map hm' hm).trans (Eq.trans ?_ (lintegral_map hm' hm).symm)
   simpa only [hint] using h _ hf
 

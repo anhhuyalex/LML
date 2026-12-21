@@ -47,7 +47,7 @@ variable {ι S T : Type*} [Fintype ι] [LinearOrder ι] [Fintype S] [MeasurableS
 enumerated increasingly, and the site `i` carries `u(x)(σ_i)`. -/
 noncomputable def dilutedCloudTerm (θ : T → (Fin p → S) → ℝ) (u : T → S → ℝ) :
     {I : Finset ι // I.card = p} ⊕ ι → T → (ι → S) → ℝ :=
-  Sum.elim (fun I x σ => θ x (σ ∘ I.1.orderEmbOfFin I.2)) (fun i x σ => u x (σ i))
+  Sum.elim (fun I x σ => θ x (σ ∘ I.val.orderEmbOfFin I.property)) (fun i x σ => u x (σ i))
 
 section Increment
 
@@ -223,7 +223,7 @@ theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S
   rw [Fintype.sum_sum_type]
   simp only [Sum.elim_inl, Sum.elim_inr, dilutedCloudTerm]
   change |(Fintype.card ι : ℝ)⁻¹ * (∑ I : {I : Finset ι // I.card = p},
-      l * H (I.1.orderEmbOfFin I.2) + ∑ i : ι, -γ * Q i) - _| ≤ _
+      l * H (I.val.orderEmbOfFin I.property) + ∑ i : ι, -γ * Q i) - _| ≤ _
   have hK : ∀ v : Fin p → ι, |H v| ≤ ∫ x, B x ∂ν := fun v => by
     have h2 : ∀ (n : _) (τ : _), |∫ x, (log (∑ σ, exp (cloudEnergy ε n τ σ + θ x (σ ∘ v))) -
         log (∑ σ, exp (cloudEnergy ε n τ σ))) ∂ν| ≤ ∫ x, B x ∂ν := fun n τ =>

@@ -294,10 +294,10 @@ theorem backwardInduction {n : ℕ} {P : Fin n → Prop}
   suffices H : ∀ k : ℕ, ∀ ℓ : Fin n, n - 1 - ℓ.val = k → P ℓ from H _ ℓ rfl
   intro k
   induction k with
-  | zero => intro ℓ h; exact top ℓ (by have := ℓ.2; omega)
+  | zero => intro ℓ h; exact top ℓ (by have := ℓ.isLt; omega)
   | succ k ih =>
     intro ℓ h
-    have hℓ : ℓ.val + 1 < n := by have := ℓ.2; omega
+    have hℓ : ℓ.val + 1 < n := by have := ℓ.isLt; omega
     exact step ℓ hℓ (ih ⟨ℓ.val + 1, hℓ⟩ (by simp only; omega))
 
 /-- **Suffix congruence for the backward pass.** The sensitivity `g_ℓ` reads only the readout `Wd`,
@@ -314,7 +314,7 @@ lemma backwardSensitivity_congr_of_eqOn (d n0 n m : ℕ) (φ φ' : ℝ → ℝ)
     backwardSensitivity d n0 n m φ φ' X θ ℓ = backwardSensitivity d n0 n m φ φ' X θ' ℓ := by
   induction ℓ using backwardInduction with
   | top ℓ hℓ =>
-    have hd : 0 < d := by have := ℓ.2; omega
+    have hd : 0 < d := by have := ℓ.isLt; omega
     have heq : ℓ = ⟨d - 1, by omega⟩ := Fin.ext (by simp only; omega)
     have hh' := hh ℓ le_rfl
     rw [heq] at hh' ⊢

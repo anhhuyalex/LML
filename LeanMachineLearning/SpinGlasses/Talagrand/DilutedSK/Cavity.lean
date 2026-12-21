@@ -57,7 +57,7 @@ theorem integral_mul_exp_dilutedEnergy_eq_cavity (p : ℕ) (θ : T → (Fin p �
         ∂(Measure.pi fun _ : ι => Measure.pi fun _ => η) =
       ∫ ρ, exp (∑ l, dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A)
           fun j => ρ j l) •
-        ∫ τ, exp (∑ l, dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+        ∫ τ, exp (∑ l, dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
             fun i => (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm
               (ρ, τ) i l) •
           f ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)).symm (ρ, τ))
@@ -72,7 +72,7 @@ theorem integral_mul_exp_dilutedEnergy_eq_cavity (p : ℕ) (θ : T → (Fin p �
   set e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => κ → X) (· ∉ A)
   have h : ∀ l, dilutedEnergy p θ r t (fun j => e.symm (ρ, τ) j l) =
       dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) (fun j => ρ j l) +
-        dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+        dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
           fun j => e.symm (ρ, τ) j l := fun l => by
     rw [dilutedEnergy_eq_restrict_add p θ r t _ A]
     congr 2

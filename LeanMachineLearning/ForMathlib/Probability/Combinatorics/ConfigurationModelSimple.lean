@@ -49,18 +49,18 @@ local notation "mate " P:max h:max => (Subtype.val (Pairing.partner P (Finset.me
 
 /-- The loops and the parallel blocks of a pairing. -/
 private def badParts (vert : H → V) (P : Pairing (univ : Finset H)) : Finset (Finset H) :=
-  {B ∈ P.1.parts | #(B.image vert) = 1 ∨ ∃ C ∈ P.1.parts, C ≠ B ∧ C.image vert = B.image vert}
+  {B ∈ P.val.parts | #(B.image vert) = 1 ∨ ∃ C ∈ P.val.parts, C ≠ B ∧ C.image vert = B.image vert}
 
 /-- The pairing obtained by renaming the half-edges. -/
 private noncomputable def relabel (σ : H ≃ H) (P : Pairing (univ : Finset H)) :
     Pairing (univ : Finset H) :=
-  ⟨(P.1.mapEquiv σ).copy (map_univ_equiv σ), fun B hB => by
+  ⟨(P.val.mapEquiv σ).copy (map_univ_equiv σ), fun B hB => by
     rw [copy_parts, parts_mapEquiv, Finset.mem_map] at hB
     obtain ⟨C, hC, rfl⟩ := hB
-    exact (card_map _).trans (P.2 C hC)⟩
+    exact (card_map _).trans (P.property C hC)⟩
 
 private theorem mem_parts_relabel {σ : H ≃ H} {P : Pairing (univ : Finset H)} {B : Finset H} :
-    B ∈ (relabel σ P).1.parts ↔ ∃ C ∈ P.1.parts, C.image σ = B := by
+    B ∈ (relabel σ P).val.parts ↔ ∃ C ∈ P.val.parts, C.image σ = B := by
   rw [relabel, copy_parts, parts_mapEquiv, Finset.mem_map]
   refine exists_congr fun C => and_congr_right fun _ => ?_
   change C.map σ.toEmbedding = B ↔ _
@@ -84,12 +84,12 @@ private theorem relabel_swap_relabel_swap (b c : H) (P : Pairing (univ : Finset 
 
 /-- The blocks after exchanging the half-edges `b` and `c`, for blocks `{a, b}` and `{c, d}`. -/
 private theorem mem_parts_relabel_swap {P : Pairing (univ : Finset H)} {a b c d : H}
-    (hab : {a, b} ∈ P.1.parts) (hcd : {c, d} ∈ P.1.parts) (hne : a ≠ b) (hne' : c ≠ d)
+    (hab : {a, b} ∈ P.val.parts) (hcd : {c, d} ∈ P.val.parts) (hne : a ≠ b) (hne' : c ≠ d)
     (hca : c ≠ a) (hdb : d ≠ b) :
-    {a, c} ∈ (relabel (Equiv.swap b c) P).1.parts ∧
-      {b, d} ∈ (relabel (Equiv.swap b c) P).1.parts ∧
-      ∀ B, B ∈ (relabel (Equiv.swap b c) P).1.parts → B = {a, c} ∨ B = {b, d} ∨
-        B ∈ P.1.parts ∧ B ≠ {a, b} ∧ B ≠ {c, d} := by
+    {a, c} ∈ (relabel (Equiv.swap b c) P).val.parts ∧
+      {b, d} ∈ (relabel (Equiv.swap b c) P).val.parts ∧
+      ∀ B, B ∈ (relabel (Equiv.swap b c) P).val.parts → B = {a, c} ∨ B = {b, d} ∨
+        B ∈ P.val.parts ∧ B ≠ {a, b} ∧ B ≠ {c, d} := by
   have h1 : ({a, b} : Finset H).image (Equiv.swap b c) = {a, c} := by
     rw [image_insert, image_singleton, Equiv.swap_apply_of_ne_of_ne hne hca.symm,
       Equiv.swap_apply_left]
@@ -103,8 +103,8 @@ private theorem mem_parts_relabel_swap {P : Pairing (univ : Finset H)} {a b c d 
   by_cases hC2 : C = {c, d}
   · exact .inr (.inl (hC2 ▸ h2))
   -- the other blocks contain neither `b` nor `c`
-  have hbC : b ∉ C := fun h => hC1 (P.1.eq_of_mem_parts hC hab h (by simp))
-  have hcC : c ∉ C := fun h => hC2 (P.1.eq_of_mem_parts hC hcd h (by simp))
+  have hbC : b ∉ C := fun h => hC1 (P.val.eq_of_mem_parts hC hab h (by simp))
+  have hcC : c ∉ C := fun h => hC2 (P.val.eq_of_mem_parts hC hcd h (by simp))
   have hfix : C.image (Equiv.swap b c) = C := by
     conv_rhs => rw [← image_id (s := C)]
     exact image_congr fun x hx => Equiv.swap_apply_of_ne_of_ne
@@ -120,7 +120,7 @@ private theorem image_pair (a b : H) : ({a, b} : Finset H).image vert = {vert a,
 
 omit [Fintype V] in
 private theorem adj_of_mem_parts {P : Pairing (univ : Finset H)} {B : Finset H}
-    (hB : B ∈ P.1.parts) {u v : V} (huv : u ≠ v) (himg : B.image vert = {u, v}) :
+    (hB : B ∈ P.val.parts) {u v : V} (huv : u ≠ v) (himg : B.image vert = {u, v}) :
     (graph vert P).Adj u v := by
   have h (w : V) (hw : w ∈ ({u, v} : Finset V)) : ∃ x ∈ B, vert x = w :=
     mem_image.1 (himg ▸ hw)
@@ -131,7 +131,7 @@ private theorem adj_of_mem_parts {P : Pairing (univ : Finset H)} {B : Finset H}
 them.  Then exchanging `b` and `c` gives a pairing with fewer bad blocks, in which the vertex of
 `b` is still the vertex of `a` or one of its neighbours. -/
 private theorem card_badParts_relabel_swap_lt {P : Pairing (univ : Finset H)} {a b c d : H}
-    (hab : {a, b} ∈ P.1.parts) (hcd : {c, d} ∈ P.1.parts) (hne : a ≠ b) (hne' : c ≠ d)
+    (hab : {a, b} ∈ P.val.parts) (hcd : {c, d} ∈ P.val.parts) (hne : a ≠ b) (hne' : c ≠ d)
     (hbad : {a, b} ∈ badParts vert P) (hcd' : vert c ≠ vert d)
     (hfar : ∀ w ∈ ({vert c, vert d} : Finset V), ∀ u ∈ ({vert a, vert b} : Finset V),
       w ≠ u ∧ ¬(graph vert P).Adj u w) :
@@ -148,7 +148,7 @@ private theorem card_badParts_relabel_swap_lt {P : Pairing (univ : Finset H)} {a
   obtain ⟨hac, hbd, hcases⟩ := mem_parts_relabel_swap hab hcd hne hne' hca hdb
   -- no old block joins the vertices of a new one, and the two new ones join different vertices
   have hold {u w : V} (hu : u ∈ ({vert a, vert b} : Finset V))
-      (hw : w ∈ ({vert c, vert d} : Finset V)) (B : Finset H) (hB : B ∈ P.1.parts) :
+      (hw : w ∈ ({vert c, vert d} : Finset V)) (B : Finset H) (hB : B ∈ P.val.parts) :
       B.image vert ≠ {u, w} := fun h =>
     (hfar w hw u hu).2 (adj_of_mem_parts hB (hfar w hw u hu).1.symm h)
   have hnew : ({vert a, vert c} : Finset V) ≠ {vert b, vert d} := fun h => by
@@ -197,7 +197,7 @@ private theorem card_badParts_relabel_swap_lt {P : Pairing (univ : Finset H)} {a
       omega)
     rw [image_pair] at hCi
     refine adj_of_mem_parts (B := C) (mem_parts_relabel.2 ⟨C, hC, ?_⟩) (Ne.symm hxy) hCi
-    have hbC : b ∉ C := fun h => hCne (P.1.eq_of_mem_parts hC hab h (by simp))
+    have hbC : b ∉ C := fun h => hCne (P.val.eq_of_mem_parts hC hab h (by simp))
     have hcC : c ∉ C := fun h => by
       have : vert c ∈ ({vert a, vert b} : Finset V) := hCi ▸ mem_image_of_mem vert h
       exact (hc _ this).1 rfl
@@ -218,9 +218,9 @@ private theorem card_filter_vert_mem_le {d : ℕ} (hd : ∀ v, #{h | vert h = v}
 omit [Fintype V] in
 private theorem card_biUnion_badParts (vert : H → V) (P : Pairing (univ : Finset H)) :
     #((badParts vert P).biUnion id) = 2 * #(badParts vert P) := by
-  have hsub : badParts vert P ⊆ P.1.parts := filter_subset _ _
-  rw [card_biUnion fun B hB C hC h => P.1.disjoint (hsub hB) (hsub hC) h, mul_comm]
-  exact sum_const_nat fun B hB => P.2 B (hsub hB)
+  have hsub : badParts vert P ⊆ P.val.parts := filter_subset _ _
+  rw [card_biUnion fun B hB C hC h => P.val.disjoint (hsub hB) (hsub hC) h, mul_comm]
+  exact sum_const_nat fun B hB => P.property B (hsub hB)
 
 omit [Fintype V] in
 /-- For a half-edge `a` there are few blocks `{c, d}` which cannot be switched with the block of
@@ -279,9 +279,9 @@ private theorem switch_spec {P : Pairing (univ : Finset H)} {a c : H}
     #(badParts vert (relabel (Equiv.swap (mate P a) c) P)) < #(badParts vert P) ∧
       vert (mate P a) ∈ insert (vert a)
         ((graph vert (relabel (Equiv.swap (mate P a) c) P)).neighborFinset (vert a)) ∧
-      {a, c} ∈ (relabel (Equiv.swap (mate P a) c) P).1.parts := by
+      {a, c} ∈ (relabel (Equiv.swap (mate P a) c) P).val.parts := by
   obtain ⟨B, hB, haB⟩ := mem_biUnion.1 ha
-  have hBeq : B = {a, mate P a} := P.1.eq_of_mem_parts (mem_filter.1 hB).1
+  have hBeq : B = {a, mate P a} := P.val.eq_of_mem_parts (mem_filter.1 hB).1
     (P.partner_mem_parts (mem_univ a)) haB (mem_insert_self _ _)
   have hca : c ≠ a := fun h => (hfar _ (mem_insert_self _ _) _ (mem_insert_self _ _)).1
     (congrArg vert h)
@@ -350,7 +350,7 @@ private theorem card_filter_card_badParts_eq_mul_le [Finite V] {d : ℕ}
     have h := (hsw P a c hq.2.1 hq.2.2).2.2
     have h' := (hsw P' a c' hq'.2.1 hq'.2.2).2.2
     have hac : ({a, c} : Finset H) = {a, c'} :=
-      (relabel (Equiv.swap (mate P a) c) P).1.eq_of_mem_parts h (hP ▸ h') (mem_insert_self _ _)
+      (relabel (Equiv.swap (mate P a) c) P).val.eq_of_mem_parts h (hP ▸ h') (mem_insert_self _ _)
         (mem_insert_self _ _)
     obtain rfl : c = c' := by
       have h1 : c ∈ ({a, c'} : Finset H) := hac ▸ by simp
@@ -408,15 +408,15 @@ private theorem card_filter_card_badParts_le_le [Finite V] {d : ℕ} (hd : ∀ v
 
 /-- There are at most as many bad blocks as loops and ordered pairs of parallel blocks. -/
 private theorem card_badParts_le (P : Pairing (univ : Finset H)) :
-    #(badParts vert P) ≤ #{B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} +
-      #{p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} := by
-  set loops := {B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} with hloops
-  set par := {p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧
+    #(badParts vert P) ≤ #{B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert h = v} +
+      #{p ∈ P.val.parts.offDiag | #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} := by
+  set loops := {B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert h = v} with hloops
+  set par := {p ∈ P.val.parts.offDiag | #(p.1.image vert) = 2 ∧
     p.1.image vert = p.2.image vert} with hpar
   have hsub : badParts vert P ⊆ loops ∪ par.image Prod.fst := fun B hB => by
     obtain ⟨hBP, hB⟩ := mem_filter.1 hB
-    have hBne : B.Nonempty := card_pos.1 (by rw [P.2 B hBP]; omega)
-    have hle : #(B.image vert) ≤ 2 := card_image_le.trans (P.2 B hBP).le
+    have hBne : B.Nonempty := card_pos.1 (by rw [P.property B hBP]; omega)
+    have hle : #(B.image vert) ≤ 2 := card_image_le.trans (P.property B hBP).le
     have hpos : 0 < #(B.image vert) := card_pos.2 (hBne.image vert)
     by_cases h1 : #(B.image vert) = 1
     · obtain ⟨v, hv⟩ := card_eq_one.1 h1
@@ -435,12 +435,12 @@ private theorem degree_graph_of_card_badParts_eq_zero {P : Pairing (univ : Finse
     (h : #(badParts vert P) = 0) (v : V) : (graph vert P).degree v = #{h | vert h = v} := by
   refine le_antisymm (degree_graph_le vert P v) (not_lt.1 fun hlt => ?_)
   rw [card_eq_zero, badParts, filter_eq_empty_iff] at h
-  have h1 : #{B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} = 0 := by
+  have h1 : #{B ∈ P.val.parts | ∃ v, ∀ h ∈ B, vert h = v} = 0 := by
     refine card_eq_zero.2 (filter_eq_empty_iff.2 fun B hB ⟨w, hw⟩ => h hB (.inl ?_))
-    have hBne : B.Nonempty := card_pos.1 (by rw [P.2 B hB]; omega)
+    have hBne : B.Nonempty := card_pos.1 (by rw [P.property B hB]; omega)
     rw [(image_congr fun x hx => hw x hx : B.image vert = B.image fun _ => w),
       image_const hBne, card_singleton]
-  have h2 : #{p ∈ P.1.parts.offDiag |
+  have h2 : #{p ∈ P.val.parts.offDiag |
       #(p.1.image vert) = 2 ∧ p.1.image vert = p.2.image vert} = 0 := by
     refine card_eq_zero.2 (filter_eq_empty_iff.2 fun q hq ⟨_, himg⟩ => ?_)
     rw [mem_offDiag] at hq
@@ -596,7 +596,7 @@ private theorem exists_dartEquiv_of_graph_eq (hd : ∀ v, #{h | vert h = v} = d)
     obtain ⟨hne, B, hB, ⟨x, hx, hxv⟩, y, hy, hyu⟩ := hu
     have hxy : x ≠ y := fun h => hne (by rw [← hxv, ← hyu, h])
     have hBp : B = {x, mate P x} :=
-      P.1.eq_of_mem_parts hB (P.partner_mem_parts (mem_univ x)) hx (mem_insert_self _ _)
+      P.val.eq_of_mem_parts hB (P.partner_mem_parts (mem_univ x)) hx (mem_insert_self _ _)
     refine mem_image.2 ⟨x, mem_filter.2 ⟨mem_univ _, hxv⟩, ?_⟩
     rcases mem_insert.1 (hBp ▸ hy) with h | h
     exacts [absurd h.symm hxy, mem_singleton.1 h ▸ hyu]

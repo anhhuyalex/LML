@@ -83,7 +83,7 @@ theorem exists_integral_integral_abs_apply_cavityLaw_le {w : ℝ≥0} (hw : w �
     simp
   · set ι₀ := {j // j ∉ A} with hι₀
     have hlam₀ : (lam : ℝ) * (Fintype.card ι₀ - 1).choose (p - 1) ≤ γ₀ := by
-      refine le_trans (mul_le_mul_of_nonneg_left ?_ lam.2) hlam
+      refine le_trans (mul_le_mul_of_nonneg_left ?_ lam.val_nonneg) hlam
       exact_mod_cast Nat.choose_le_choose _ (Nat.sub_le_sub_right (Fintype.card_subtype_le _) 1)
     obtain ⟨hI3, hle3⟩ := hK₃ ι₀ p hθm hL hθ0 ν lam hlam₀ ⟨i, hi⟩
     have hpt : ∀ ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T),
@@ -160,73 +160,73 @@ theorem integral_cavityEnergyBound_glueDisorder_le {p : ℕ} {T : Type v} [Measu
       (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)))
     (hmK : ∀ i, ∫ ω₀, m i ω₀ ∂(Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
       (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤ K) (hK : 0 ≤ K) :
-    Integrable (fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} →
+    Integrable (fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} →
           ℕ × (ℕ → T)) × ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)) =>
         cavityEnergyBound p θ L A (fun I => (glueDisorder p A z.2 z.1 I).1)
           (fun I => (glueDisorder p A z.2 z.1 I).2) fun i => m i z.2)
-      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ∧
-    ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
+    ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) ×
           ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)),
         cavityEnergyBound p θ L A (fun I => (glueDisorder p A z.2 z.1 I).1)
           (fun I => (glueDisorder p A z.2 z.1 I).2) (fun i => m i z.2)
-      ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ≤
       k * γ * (∫ t, |θ t 0| ∂ν + L * p * K) := by
-  have hci : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-      Integrable (fun ω₀ => (L : ℝ) * ∑ i ∈ I.1.1, m i ω₀)
+  have hci : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+      Integrable (fun ω₀ => (L : ℝ) * ∑ i ∈ I.val.val, m i ω₀)
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) := fun I =>
     (integrable_finsetSum _ fun i _ => hmi i).const_mul _
   obtain ⟨hint, hval⟩ := integrable_and_integral_sum_pi_sum_range_add ν
     (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
       (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) hbm hb lam
-    (fun (I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}) ω₀ =>
-      (L : ℝ) * ∑ i ∈ I.1.1, m i ω₀) hci
-  have hfun : (fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} →
+    (fun (I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}) ω₀ =>
+      (L : ℝ) * ∑ i ∈ I.val.val, m i ω₀) hci
+  have hfun : (fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} →
         ℕ × (ℕ → T)) × ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)) =>
       cavityEnergyBound p θ L A (fun I => (glueDisorder p A z.2 z.1 I).1)
         (fun I => (glueDisorder p A z.2 z.1 I).2) fun i => m i z.2) =
-      fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} →
+      fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} →
           ℕ × (ℕ → T)) × ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)) =>
-        ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-          ∑ k ∈ range (z.1 I).1, (|θ ((z.1 I).2 k) 0| + (L : ℝ) * ∑ i ∈ I.1.1, m i z.2) :=
+        ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+          ∑ k ∈ range (z.1 I).1, (|θ ((z.1 I).2 k) 0| + (L : ℝ) * ∑ i ∈ I.val.val, m i z.2) :=
     funext fun z => cavityEnergyBound_glueDisorder p θ L A z.2 z.1 _
   rw [hfun]
   refine ⟨hint, hval.trans_le ?_⟩
   set M₀ : ℝ := ∫ t, |θ t 0| ∂ν with hM₀
   have hM₀0 : 0 ≤ M₀ := integral_nonneg fun _ => abs_nonneg _
   set X : ℝ := M₀ + L * p * K with hX
-  have hX0 : 0 ≤ X := add_nonneg hM₀0 (mul_nonneg (mul_nonneg L.2 (Nat.cast_nonneg _)) hK)
-  have hterm : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-      (lam : ℝ) * (M₀ + ∫ ω₀, (L : ℝ) * ∑ i ∈ I.1.1, m i ω₀ ∂(Measure.pi fun _ :
+  have hX0 : 0 ≤ X := add_nonneg hM₀0 (mul_nonneg (mul_nonneg L.val_nonneg (Nat.cast_nonneg _)) hK)
+  have hterm : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+      (lam : ℝ) * (M₀ + ∫ ω₀, (L : ℝ) * ∑ i ∈ I.val.val, m i ω₀ ∂(Measure.pi fun _ :
         {J : Finset {j // j ∉ A} // J.card = p} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) ≤ lam * X := fun I => by
-    refine mul_le_mul_of_nonneg_left ?_ lam.2
+    refine mul_le_mul_of_nonneg_left ?_ lam.val_nonneg
     rw [hX, integral_const_mul, integral_finsetSum _ fun i _ => hmi i]
-    have : ∑ i ∈ I.1.1, ∫ ω₀, m i ω₀ ∂(Measure.pi fun _ :
+    have : ∑ i ∈ I.val.val, ∫ ω₀, m i ω₀ ∂(Measure.pi fun _ :
         {J : Finset {j // j ∉ A} // J.card = p} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤ p * K := by
-      calc _ ≤ ∑ _i ∈ I.1.1, K := Finset.sum_le_sum fun i _ => hmK i
-        _ = p * K := by rw [Finset.sum_const, nsmul_eq_mul, I.1.2]
-    have h2 := mul_le_mul_of_nonneg_left this L.2
+      calc _ ≤ ∑ _i ∈ I.val.val, K := Finset.sum_le_sum fun i _ => hmK i
+        _ = p * K := by rw [Finset.sum_const, nsmul_eq_mul, I.val.property]
+    have h2 := mul_le_mul_of_nonneg_left this L.val_nonneg
     rw [mul_assoc]
     exact add_le_add_right h2 M₀
-  have hcard : (Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} : ℝ) ≤
+  have hcard : (Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} : ℝ) ≤
       k * (Fintype.card ι - 1).choose (p - 1) := by
     rw [Fintype.card_subtype]
     have := card_filter_not_disjoint_le p A
     exact_mod_cast this.trans (Nat.mul_le_mul_right _ hA)
-  calc _ ≤ ∑ _I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, (lam : ℝ) * X :=
+  calc _ ≤ ∑ _I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, (lam : ℝ) * X :=
         Finset.sum_le_sum fun I _ => hterm I
-    _ = (Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} : ℝ) *
+    _ = (Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} : ℝ) *
         (lam * X) := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     _ ≤ (k * (Fintype.card ι - 1).choose (p - 1)) * (lam * X) :=
-        mul_le_mul_of_nonneg_right hcard (mul_nonneg lam.2 hX0)
+        mul_le_mul_of_nonneg_right hcard (mul_nonneg lam.val_nonneg hX0)
     _ = k * ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) * X := by ring
     _ ≤ k * γ * X := by gcongr
 

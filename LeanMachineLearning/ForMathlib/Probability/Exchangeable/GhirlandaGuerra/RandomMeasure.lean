@@ -111,9 +111,9 @@ theorem integral_pi_option_mul_sum_sub_eq [IsFiniteMeasure P] (hG : Measurable G
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => K (σ l) (σ l')) {n : ℕ} (j : Fin n)
     {f : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → ℝ} {ψ : E → ℝ} (hf : Measurable f)
-    (hψ : Measurable ψ) {C D : ℝ} (hC : ∀ σ : Fin n → X, |f fun q => K (σ q.1.1) (σ q.1.2)| ≤ C)
+    (hψ : Measurable ψ) {C D : ℝ} (hC : ∀ σ : Fin n → X, |f fun q => K (σ q.val.1) (σ q.val.2)| ≤ C)
     (hD : ∀ x y, |ψ (K x y)| ≤ D) :
-    ∫ ω, ∫ σ, f (fun q => K (σ (some q.1.1)) (σ (some q.1.2))) *
+    ∫ ω, ∫ σ, f (fun q => K (σ (some q.val.1)) (σ (some q.val.2))) *
         (∑ l ∈ Finset.univ.erase j, ψ (K (σ (some j)) (σ (some l))) -
           n * ψ (K (σ (some j)) (σ none))) ∂Measure.pi (fun _ : Option (Fin n) => G ω) ∂P =
       ∑ l ∈ Finset.univ.erase j, ∫ R, f offDiag[n, R] * ψ (R j l) ∂Λ -
@@ -136,11 +136,12 @@ theorem integral_pi_option_mul_sum_sub_eq [IsFiniteMeasure P] (hG : Measurable G
   have he : Injective fun o : Option (Fin n) => o.elim n Fin.val := by
     rintro (_ | a) (_ | b) h
     · rfl
-    · exact absurd h b.2.ne'
-    · exact absurd h a.2.ne
+    · exact absurd h b.isLt.ne'
+    · exact absurd h a.isLt.ne
     · exact congrArg some (Fin.ext h)
   have key := integral_map_bind_infinitePi_comp (P := P) hG hK he (g := fun A =>
-    f (fun q => A (some q.1.1) (some q.1.2)) * (∑ l ∈ Finset.univ.erase j, ψ (A (some j) (some l)) -
+    f (fun q => A (some q.val.1) (some q.val.2)) *
+        (∑ l ∈ Finset.univ.erase j, ψ (A (some j) (some l)) -
       n * ψ (A (some j) none))) (Measurable.stronglyMeasurable (by fun_prop))
       (C := C * (∑ l ∈ Finset.univ.erase j, D + n * D)) fun σ => by
     rw [Real.norm_eq_abs, abs_mul]
@@ -169,18 +170,18 @@ theorem integral_pi_ghirlandaGuerra_defect_eq [IsFiniteMeasure P] (hG : Measurab
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => K (σ l) (σ l')) {n : ℕ} (j : Fin n)
     {f : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → ℝ} {ψ : E → ℝ} (hf : Measurable f)
-    (hψ : Measurable ψ) {C D : ℝ} (hC : ∀ σ : Fin n → X, |f fun q => K (σ q.1.1) (σ q.1.2)| ≤ C)
+    (hψ : Measurable ψ) {C D : ℝ} (hC : ∀ σ : Fin n → X, |f fun q => K (σ q.val.1) (σ q.val.2)| ≤ C)
     (hD : ∀ x y, |ψ (K x y)| ≤ D) :
-    (∫ ω, ∫ σ, f (fun q => K (σ (some q.1.1)) (σ (some q.1.2))) *
+    (∫ ω, ∫ σ, f (fun q => K (σ (some q.val.1)) (σ (some q.val.2))) *
         (∑ l ∈ Finset.univ.erase j, ψ (K (σ (some j)) (σ (some l))) -
           n * ψ (K (σ (some j)) (σ none))) ∂Measure.pi (fun _ : Option (Fin n) => G ω) ∂P) +
-      (∫ ω, ∫ σ, f (fun q => K (σ q.1.1) (σ q.1.2)) ∂Measure.pi (fun _ : Fin n => G ω) ∂P) *
+      (∫ ω, ∫ σ, f (fun q => K (σ q.val.1) (σ q.val.2)) ∂Measure.pi (fun _ : Fin n => G ω) ∂P) *
         ∫ ω, ∫ σ, ψ (K (σ 0) (σ 1)) ∂Measure.pi (fun _ : Fin 2 => G ω) ∂P =
       -(n * ∫ R, f offDiag[n, R] * ψ (R j n) ∂Λ -
         ((∫ R, f offDiag[n, R] ∂Λ) * (∫ R, ψ (R 0 1) ∂Λ) +
           ∑ l ∈ Finset.univ.erase j, ∫ R, f offDiag[n, R] * ψ (R j l) ∂Λ)) := by
   have h1 := integral_map_bind_infinitePi hG hK hΛ (m := n)
-    (g := fun R => f fun q => R q.1.1 q.1.2) (Measurable.stronglyMeasurable (by fun_prop)) hC
+    (g := fun R => f fun q => R q.val.1 q.val.2) (Measurable.stronglyMeasurable (by fun_prop)) hC
   have h2 := integral_map_bind_infinitePi hG hK hΛ (m := 2) (g := fun R => ψ (R 0 1))
     (Measurable.stronglyMeasurable (by fun_prop)) (C := D) fun σ => hD _ _
   rw [integral_pi_option_mul_sum_sub_eq hG hK hΛ j hf hψ hC hD, ← h1, ← h2]

@@ -69,24 +69,24 @@ variable {α β : Type*} [DecidableEq α] [DecidableEq β]
 complement of `l`. -/
 def subtypeApplyEqEquiv (i : α) (l : β) :
     {σ : α ↪ β // σ i = l} ≃ ({x // x ≠ i} ↪ {y // y ≠ l}) where
-  toFun σ := σ.1.subtypeMap fun x hx h => hx (σ.1.injective (h.trans σ.2.symm))
+  toFun σ := σ.val.subtypeMap fun x hx h => hx (σ.val.injective (h.trans σ.property.symm))
   invFun τ := ⟨⟨fun x => if h : x = i then l else (τ ⟨x, h⟩ : β), by
       intro x y hxy
       by_cases hx : x = i <;> by_cases hy : y = i <;> simp only [hx, hy, dite_true,
         dite_false] at hxy
       · exact hx.trans hy.symm
-      · exact absurd hxy.symm (τ ⟨y, hy⟩).2
-      · exact absurd hxy (τ ⟨x, hx⟩).2
+      · exact absurd hxy.symm (τ ⟨y, hy⟩).property
+      · exact absurd hxy (τ ⟨x, hx⟩).property
       · exact congrArg Subtype.val (τ.injective (Subtype.ext hxy))⟩, by simp⟩
   left_inv σ := by
     ext x
     by_cases hx : x = i
-    · subst hx; simp [σ.2]
+    · subst hx; simp [σ.property]
     · change (if h : x = i then l else _) = _
       simp only [hx, dite_false]; rfl
   right_inv τ := by
     ext x
-    simp [Function.Embedding.subtypeMap, x.2]
+    simp [Function.Embedding.subtypeMap, x.property]
 
 end Function.Embedding
 
@@ -149,7 +149,7 @@ variable [DecidableEq β]
 /-- The injections that miss the column `l` are the injections into the other columns. -/
 theorem sum_embedding_filter_forall_ne (a : α → β → R) (l : β) :
     ∑ σ : α ↪ β with ∀ x, σ x ≠ l, ∏ x, a x (σ x) =
-      ∑ σ : α ↪ {y // y ≠ l}, ∏ x, a x (σ x).1 := by
+      ∑ σ : α ↪ {y // y ≠ l}, ∏ x, a x (σ x).val := by
   rw [Finset.sum_subtype _ (p := fun σ : α ↪ β => ∀ x, σ x ≠ l) (fun σ => by simp)]
   exact Fintype.sum_equiv (Equiv.codRestrict α {l}ᶜ) _ _ fun σ => rfl
 
@@ -157,7 +157,7 @@ theorem sum_embedding_filter_forall_ne (a : α → β → R) (l : β) :
 the column `l` over all `l` counts every injection `card β - card α` times, once for each column
 it misses. -/
 theorem sum_sum_embedding_subtype_ne (a : α → β → R) :
-    ∑ l, ∑ σ : α ↪ {y // y ≠ l}, ∏ x, a x (σ x).1 =
+    ∑ l, ∑ σ : α ↪ {y // y ≠ l}, ∏ x, a x (σ x).val =
       (card β - card α) • ∑ σ : α ↪ β, ∏ x, a x (σ x) := by
   simp_rw [← sum_embedding_filter_forall_ne, Finset.sum_filter]
   rw [Finset.sum_comm, Finset.smul_sum]
@@ -173,25 +173,25 @@ variable [DecidableEq α]
 `a i l` times the embedding sum of the other rows into the other columns. -/
 theorem sum_embedding_apply_eq (a : α → β → R) (i : α) (l : β) :
     ∑ σ : α ↪ β with σ i = l, ∏ x, a x (σ x) =
-      a i l * ∑ σ : {x // x ≠ i} ↪ {y // y ≠ l}, ∏ x, a x.1 (σ x).1 := by
+      a i l * ∑ σ : {x // x ≠ i} ↪ {y // y ≠ l}, ∏ x, a x.val (σ x).val := by
   rw [Finset.sum_subtype _ (p := fun σ : α ↪ β => σ i = l) (fun σ => by simp), Finset.mul_sum]
   refine Fintype.sum_equiv (Function.Embedding.subtypeApplyEqEquiv i l) _ _ fun σ => ?_
-  rw [Fintype.prod_eq_mul_prod_subtype_ne _ i, σ.2]
+  rw [Fintype.prod_eq_mul_prod_subtype_ne _ i, σ.property]
   rfl
 
 /-- **Expansion along a row** (Talagrand (7.21)): split the injections according to the
 column of the row `i`. -/
 theorem sum_embedding_eq_sum_mul (a : α → β → R) (i : α) :
     ∑ σ : α ↪ β, ∏ x, a x (σ x) =
-      ∑ l, a i l * ∑ σ : {x // x ≠ i} ↪ {y // y ≠ l}, ∏ x, a x.1 (σ x).1 := by
+      ∑ l, a i l * ∑ σ : {x // x ≠ i} ↪ {y // y ≠ l}, ∏ x, a x.val (σ x).val := by
   rw [← Finset.sum_fiberwise Finset.univ (fun σ : α ↪ β => σ i)]
   exact Finset.sum_congr rfl fun l _ => sum_embedding_apply_eq a i l
 
 /-- **Expansion along a column** (Talagrand (7.22)): either no row is sent to the column `l`, or
 exactly one row `k` is. -/
 theorem sum_embedding_eq_add_sum_mul (a : α → β → R) (l : β) :
-    ∑ σ : α ↪ β, ∏ x, a x (σ x) = ∑ σ : α ↪ {y // y ≠ l}, ∏ x, a x (σ x).1 +
-      ∑ k, a k l * ∑ σ : {x // x ≠ k} ↪ {y // y ≠ l}, ∏ x, a x.1 (σ x).1 := by
+    ∑ σ : α ↪ β, ∏ x, a x (σ x) = ∑ σ : α ↪ {y // y ≠ l}, ∏ x, a x (σ x).val +
+      ∑ k, a k l * ∑ σ : {x // x ≠ k} ↪ {y // y ≠ l}, ∏ x, a x.val (σ x).val := by
   rw [← Finset.sum_filter_not_add_sum_filter univ (fun σ : α ↪ β => ∃ x, σ x = l)]
   simp_rw [not_exists]
   rw [sum_embedding_filter_forall_ne]
@@ -218,8 +218,9 @@ variable {ι : Type*} [DecidableEq ι]
 /-- The elements of `S.erase i` are the elements of `S` other than `i`. -/
 def subtypeEraseEquiv {S : Finset ι} {i : ι} (hi : i ∈ S) :
     {x // x ∈ S.erase i} ≃ {x : {x // x ∈ S} // x ≠ ⟨i, hi⟩} where
-  toFun x := ⟨⟨x.1, mem_of_mem_erase x.2⟩, fun h => ne_of_mem_erase x.2 (congrArg Subtype.val h)⟩
-  invFun x := ⟨x.1.1, mem_erase.2 ⟨fun h => x.2 (Subtype.ext h), x.1.2⟩⟩
+  toFun x := ⟨⟨x.val, mem_of_mem_erase x.property⟩, fun h => ne_of_mem_erase x.property
+      (congrArg Subtype.val h)⟩
+  invFun x := ⟨x.val.val, mem_erase.2 ⟨fun h => x.property (Subtype.ext h), x.val.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -245,33 +246,34 @@ variable {ι κ R : Type*} [DecidableEq ι] [DecidableEq κ] [CommSemiring R] (a
 subtypes, is the embedding sum over `S.erase i` and `T.erase l`. -/
 theorem embeddingSum_erase_eq (hi : i ∈ S) (hl : l ∈ T) :
     ∑ σ : {x : {x // x ∈ S} // x ≠ ⟨i, hi⟩} ↪ {y : {y // y ∈ T} // y ≠ ⟨l, hl⟩},
-      ∏ x, a x.1.1 (σ x).1.1 = Z[a](S.erase i, T.erase l) :=
-  Fintype.sum_embedding_congr (a := fun x y => a x.1.1 y.1.1) (b := fun x y => a x.1 y.1)
+      ∏ x, a x.val.val (σ x).val.val = Z[a](S.erase i, T.erase l) :=
+  Fintype.sum_embedding_congr (a := fun x y => a x.val.val y.val.val)
+      (b := fun x y => a x.val y.val)
     (subtypeEraseEquiv hi).symm (subtypeEraseEquiv hl).symm fun _ _ => rfl
 
 /-- **Expansion along a row** (Talagrand (7.21)): for a remaining row `i`,
 `Z(S, T) = ∑_{l ∈ T} a i l Z(S - i, T - l)`. -/
 theorem embeddingSum_eq_sum_mul_erase (hi : i ∈ S) :
     Z[a](S, T) = ∑ l ∈ T, a i l * Z[a](S.erase i, T.erase l) := by
-  rw [Fintype.sum_embedding_eq_sum_mul (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.1 y.1)
+  rw [Fintype.sum_embedding_eq_sum_mul (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.val y.val)
     ⟨i, hi⟩, ← Finset.sum_coe_sort T]
-  exact Finset.sum_congr rfl fun l _ => by rw [embeddingSum_erase_eq a hi l.2]
+  exact Finset.sum_congr rfl fun l _ => by rw [embeddingSum_erase_eq a hi l.property]
 
 omit [DecidableEq ι] in
 /-- Embeddings missing the column `j` are the embeddings into `T.erase j`. -/
 theorem embeddingSum_subtype_ne_eq (hj : j ∈ T) :
-    ∑ σ : {x // x ∈ S} ↪ {y : {y // y ∈ T} // y ≠ ⟨j, hj⟩}, ∏ x, a x.1 (σ x).1.1 =
+    ∑ σ : {x // x ∈ S} ↪ {y : {y // y ∈ T} // y ≠ ⟨j, hj⟩}, ∏ x, a x.val (σ x).val.val =
       Z[a](S, T.erase j) :=
-  Fintype.sum_embedding_congr (a := fun (x : {x // x ∈ S}) y => a x.1 y.1.1)
-    (b := fun x y => a x.1 y.1) (Equiv.refl _) (subtypeEraseEquiv hj).symm fun _ _ => rfl
+  Fintype.sum_embedding_congr (a := fun (x : {x // x ∈ S}) y => a x.val y.val.val)
+    (b := fun x y => a x.val y.val) (Equiv.refl _) (subtypeEraseEquiv hj).symm fun _ _ => rfl
 
 /-- **Expansion along a column** (Talagrand (7.22)): for a remaining column `j`,
 `Z(S, T) = Z(S, T - j) + ∑_{k ∈ S} a k j Z(S - k, T - j)`. -/
 theorem embeddingSum_eq_erase_add_sum_mul (hj : j ∈ T) :
     Z[a](S, T) = Z[a](S, T.erase j) + ∑ k ∈ S, a k j * Z[a](S.erase k, T.erase j) := by
   rw [Fintype.sum_embedding_eq_add_sum_mul (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) =>
-    a x.1 y.1) ⟨j, hj⟩, embeddingSum_subtype_ne_eq a hj, ← Finset.sum_coe_sort S]
-  exact congrArg _ (Finset.sum_congr rfl fun k _ => by rw [embeddingSum_erase_eq a k.2 hj])
+    a x.val y.val) ⟨j, hj⟩, embeddingSum_subtype_ne_eq a hj, ← Finset.sum_coe_sort S]
+  exact congrArg _ (Finset.sum_congr rfl fun k _ => by rw [embeddingSum_erase_eq a k.property hj])
 
 omit [DecidableEq ι] in
 /-- **Removing one column at a time** (Talagrand (7.25)):
@@ -281,26 +283,26 @@ theorem sum_embeddingSum_erase :
     ∑ j ∈ T, Z[a](S, T.erase j) = (#T - #S) • Z[a](S, T) := by
   rw [← Finset.sum_coe_sort T, ← Fintype.card_coe S, ← Fintype.card_coe T,
     ← Fintype.sum_sum_embedding_subtype_ne (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) =>
-      a x.1 y.1)]
-  exact Finset.sum_congr rfl fun j _ => (embeddingSum_subtype_ne_eq a j.2).symm
+      a x.val y.val)]
+  exact Finset.sum_congr rfl fun j _ => (embeddingSum_subtype_ne_eq a j.property).symm
 
 /-- **The fibre of a row.** The injections sending the row `i` to the column `l` contribute
 `a i l Z(S - i, T - l)`; divided by `Z(S, T)` this is the Gibbs probability that `σ i = l`
 (Talagrand, line after (7.7)). -/
 theorem embeddingSum_filter_apply_eq (hi : i ∈ S) (hl : l ∈ T) :
-    ∑ σ : {x // x ∈ S} ↪ {y // y ∈ T} with (σ ⟨i, hi⟩ : κ) = l, ∏ x, a x.1 (σ x).1 =
+    ∑ σ : {x // x ∈ S} ↪ {y // y ∈ T} with (σ ⟨i, hi⟩ : κ) = l, ∏ x, a x.val (σ x).val =
       a i l * Z[a](S.erase i, T.erase l) := by
   have : univ.filter (fun σ : {x // x ∈ S} ↪ {y // y ∈ T} => (σ ⟨i, hi⟩ : κ) = l) =
       univ.filter (fun σ => σ ⟨i, hi⟩ = ⟨l, hl⟩) :=
     Finset.filter_congr fun σ _ => by rw [Subtype.ext_iff]
   rw [this, Fintype.sum_embedding_apply_eq (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) =>
-    a x.1 y.1), embeddingSum_erase_eq a hi hl]
+    a x.val y.val), embeddingSum_erase_eq a hi hl]
 
 omit [DecidableEq ι] [DecidableEq κ] in
 /-- `Z(S, T)` only depends on the weights of the remaining rows and columns. -/
 theorem embeddingSum_congr {b : ι → κ → R} (h : ∀ x ∈ S, ∀ y ∈ T, a x y = b x y) :
     Z[a](S, T) = Z[b](S, T) :=
-  sum_congr rfl fun σ _ => prod_congr rfl fun x _ => h x.1 x.2 _ (σ x).2
+  sum_congr rfl fun σ _ => prod_congr rfl fun x _ => h x.val x.property _ (σ x).property
 
 /-- **The fibre of two rows** (Talagrand (7.100), corrected). The injections sending the
 distinct rows `i₁`, `i₂` to the distinct columns `l₁`, `l₂` contribute
@@ -309,19 +311,19 @@ The proof sets the weights of the row `i₂` outside the column `l₂` to zero a
 theorem embeddingSum_filter_apply_eq_apply_eq {i₁ i₂ : ι} {l₁ l₂ : κ} (hi₁ : i₁ ∈ S)
     (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂) (hl₁ : l₁ ∈ T) (hl₂ : l₂ ∈ T) (hl : l₁ ≠ l₂) :
     ∑ σ : {x // x ∈ S} ↪ {y // y ∈ T} with (σ ⟨i₁, hi₁⟩ : κ) = l₁ ∧ (σ ⟨i₂, hi₂⟩ : κ) = l₂,
-      ∏ x, a x.1 (σ x).1 =
+      ∏ x, a x.val (σ x).val =
       a i₁ l₁ * a i₂ l₂ * Z[a]((S.erase i₁).erase i₂, (T.erase l₁).erase l₂) := by
   have hstep : ∑ σ : {x // x ∈ S} ↪ {y // y ∈ T} with
-      (σ ⟨i₁, hi₁⟩ : κ) = l₁ ∧ (σ ⟨i₂, hi₂⟩ : κ) = l₂, ∏ x, a x.1 (σ x).1 =
+      (σ ⟨i₁, hi₁⟩ : κ) = l₁ ∧ (σ ⟨i₂, hi₂⟩ : κ) = l₂, ∏ x, a x.val (σ x).val =
       ∑ σ : {x // x ∈ S} ↪ {y // y ∈ T} with (σ ⟨i₁, hi₁⟩ : κ) = l₁,
-        ∏ x, (fun x y => if x = i₂ ∧ y ≠ l₂ then 0 else a x y) x.1 (σ x).1 := by
+        ∏ x, (fun x y => if x = i₂ ∧ y ≠ l₂ then 0 else a x y) x.val (σ x).val := by
     rw [sum_filter, sum_filter]
     refine sum_congr rfl fun σ _ => ?_
     by_cases h₁ : (σ ⟨i₁, hi₁⟩ : κ) = l₁
     · by_cases h₂ : (σ ⟨i₂, hi₂⟩ : κ) = l₂
       · rw [ite_eq_left ⟨h₁, h₂⟩, ite_eq_left h₁]
         refine prod_congr rfl fun x _ => ?_
-        by_cases hx : x.1 = i₂
+        by_cases hx : x.val = i₂
         · have : x = ⟨i₂, hi₂⟩ := Subtype.ext hx
           subst this
           simp [h₂]
@@ -345,14 +347,15 @@ same as mapping the remaining sets. -/
 theorem embeddingSum_comp {ι' κ' : Type*} (e : ι ↪ ι') (f : κ ↪ κ') (b : ι' → κ' → R) :
     Z[fun x y => b (e x) (f y)](S, T) = Z[b](S.map e, T.map f) :=
   Fintype.sum_embedding_congr
-    (a := fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => b (e x) (f y)) (b := fun x y => b x.1 y.1)
+    (a := fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => b (e x) (f y))
+        (b := fun x y => b x.val y.val)
     (equivMap e S) (equivMap f T) fun _ _ => rfl
 
 omit [DecidableEq ι] [DecidableEq κ] in
 /-- More remaining rows than columns: no injection, `Z(S, T) = 0`. -/
 theorem embeddingSum_eq_zero_of_card_lt (h : #T < #S) : Z[a](S, T) = 0 :=
   Fintype.sum_embedding_eq_zero_of_card_lt (by simpa using h)
-    (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.1 y.1)
+    (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.val y.val)
 
 omit [DecidableEq ι] [DecidableEq κ] in
 /-- With unit weights, `Z(S, T)` is the number `card T (card T - 1) ⋯ (card T - card S + 1)` of
@@ -375,22 +378,22 @@ variable {ι κ R : Type*} [CommSemiring R] [PartialOrder R] {a : ι → κ → 
 /-- Positive weights and at least as many columns as rows give `0 < Z(S, T)`. -/
 theorem embeddingSum_pos [IsStrictOrderedRing R] (ha : ∀ x ∈ S, ∀ y ∈ T, 0 < a x y)
     (h : #S ≤ #T) : 0 < Z[a](S, T) :=
-  Fintype.sum_embedding_pos (a := fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.1 y.1)
-    (fun x y => ha x.1 x.2 y.1 y.2) (by simpa using h)
+  Fintype.sum_embedding_pos (a := fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.val y.val)
+    (fun x y => ha x.val x.property y.val y.property) (by simpa using h)
 
 /-- Nonnegative weights give `0 ≤ Z(S, T)`. -/
 theorem embeddingSum_nonneg [IsOrderedRing R] (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y) :
     0 ≤ Z[a](S, T) :=
-  Fintype.sum_embedding_nonneg (a := fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.1 y.1)
-    fun x y => ha x.1 x.2 y.1 y.2
+  Fintype.sum_embedding_nonneg (a := fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.val y.val)
+    fun x y => ha x.val x.property y.val y.property
 
 /-- **Monotonicity in the columns.** With nonnegative weights, `Z(S, T) ≤ Z(S, T')` for
 `T ⊆ T'`. -/
 theorem embeddingSum_mono [IsOrderedRing R] (ha : ∀ x ∈ S, ∀ y ∈ T', 0 ≤ a x y)
     (h : T ⊆ T') : Z[a](S, T) ≤ Z[a](S, T') :=
   Fintype.sum_embedding_comp_le (α := {x // x ∈ S}) (β := {y // y ∈ T}) (β' := {y // y ∈ T'})
-    (a := fun x y => a x.1 y.1)
-    (fun x y => ha x.1 x.2 y.1 y.2) ⟨fun y => ⟨y.1, h y.2⟩, fun _ _ hy =>
+    (a := fun x y => a x.val y.val)
+    (fun x y => ha x.val x.property y.val y.property) ⟨fun y => ⟨y.val, h y.property⟩, fun _ _ hy =>
       Subtype.ext (Subtype.mk.inj hy)⟩
 
 /-- **Entrywise bounds.** If every weight lies in `[c, d]` with `0 ≤ c`, then `Z(S, T)` lies
@@ -402,7 +405,8 @@ theorem embeddingSum_mem_Icc [IsOrderedRing R] {c d : R} (hc : 0 ≤ c)
   have hconst (e : R) : ∑ _σ : ({x // x ∈ S} ↪ {y // y ∈ T}), ∏ _x : {x // x ∈ S}, e =
       ((#T).descFactorial #S : ℕ) * e ^ #S := by
     simp [Fintype.card_embedding_eq]
-  have hax (σ : {x // x ∈ S} ↪ {y // y ∈ T}) (x : {x // x ∈ S}) := ha x.1 x.2 (σ x).1 (σ x).2
+  have hax (σ : {x // x ∈ S} ↪ {y // y ∈ T}) (x : {x // x ∈ S}) := ha x.val x.property (σ x).val
+      (σ x).property
   refine ⟨?_, ?_⟩ <;> rw [← hconst] <;> refine Finset.sum_le_sum fun σ _ => ?_
   · exact Finset.prod_le_prod₀ (fun _ _ => hc) fun x _ => (hax σ x).1
   · exact Finset.prod_le_prod₀ (fun x _ => hc.trans (hax σ x).1) fun x _ => (hax σ x).2

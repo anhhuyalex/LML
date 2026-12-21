@@ -162,9 +162,9 @@ private theorem sum_filter_mem_powerset_pair_spin {i j v : V} (h : i ≠ j)
 /-- In the factor graph with one factor at each vertex and one on each edge, the vertex `i` is in
 `deg i + 1` factors. -/
 private theorem card_filter_mem_vertex_edge_factors (i : V) :
-    #{a : V ⊕ G.edgeFinset | i ∈ Sum.elim (fun v => ({v} : Finset V)) (fun e => e.1.toFinset) a} =
+    #{a : V ⊕ G.edgeFinset | i ∈ Sum.elim (fun v => ({v} : Finset V)) (fun e => e.val.toFinset) a} =
       G.degree i + 1 := by
-  have h : ∑ e : G.edgeFinset, (if i ∈ e.1.toFinset then 1 else 0) = G.degree i := by
+  have h : ∑ e : G.edgeFinset, (if i ∈ e.val.toFinset then 1 else 0) = G.degree i := by
     rw [sum_coe_sort G.edgeFinset fun e => if i ∈ e.toFinset then 1 else 0, ← card_filter,
       ← card_incidenceFinset_eq_degree, incidenceFinset_eq_filter]
     simp only [Sym2.mem_toFinset]
@@ -177,8 +177,8 @@ function of the pairwise model. -/
 private theorem sum_prod_vertex_edge_factors_eq (ψ : V → ℤˣ → ℝ) (Ψ : V → V → ℤˣ → ℤˣ → ℝ)
     (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s) :
     ∑ s : Finset V, (∏ i, ψ i (if i ∈ s ∩ {i} then 1 else -1)) *
-        ∏ e : G.edgeFinset, Sym2.lift ⟨fun i j => Ψ i j (if i ∈ s ∩ e.1.toFinset then 1 else -1)
-          (if j ∈ s ∩ e.1.toFinset then 1 else -1), fun i j => hΨs i j _ _⟩ e.1 =
+        ∏ e : G.edgeFinset, Sym2.lift ⟨fun i j => Ψ i j (if i ∈ s ∩ e.val.toFinset then 1 else -1)
+          (if j ∈ s ∩ e.val.toFinset then 1 else -1), fun i j => hΨs i j _ _⟩ e.val =
       ∑ x : V → ℤˣ, (∏ i, ψ i (x i)) *
         ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨs i j _ _⟩ e := by
   have hne : (-1 : ℤˣ) ≠ 1 := by decide
@@ -213,13 +213,13 @@ private theorem sum_vertex_factor_terms (d : ℕ) {β ψ : ℤˣ → ℝ} (hβ :
 /-- The terms of the edge factors are half the sum over the ordered pairs of neighbours. -/
 private theorem sum_edge_factor_terms (Ψ p : V → V → ℤˣ → ℤˣ → ℝ)
     (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s) (hps : ∀ i j s t, p i j s t = p j i t s) :
-    ∑ e : G.edgeFinset, ∑ t ∈ e.1.toFinset.powerset,
+    ∑ e : G.edgeFinset, ∑ t ∈ e.val.toFinset.powerset,
         (Sym2.lift ⟨fun i j => p i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
-            fun i j => hps i j _ _⟩ e.1 *
+            fun i j => hps i j _ _⟩ e.val *
           log (Sym2.lift ⟨fun i j => Ψ i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
-            fun i j => hΨs i j _ _⟩ e.1) +
+            fun i j => hΨs i j _ _⟩ e.val) +
           negMulLog (Sym2.lift ⟨fun i j => p i j (if i ∈ t then 1 else -1)
-            (if j ∈ t then 1 else -1), fun i j => hps i j _ _⟩ e.1)) =
+            (if j ∈ t then 1 else -1), fun i j => hps i j _ _⟩ e.val)) =
       (∑ i, ∑ k ∈ G.neighborFinset i, ∑ s, ∑ t,
         p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2 := by
   set D : V → V → ℝ := fun i k =>
@@ -264,13 +264,13 @@ theorem sum_bethe_terms_le_log_sum_prod (ψ β : V → ℤˣ → ℝ) (Ψ p : V 
       log (∑ x : V → ℤˣ, (∏ i, ψ i (x i)) *
         ∏ e ∈ G.edgeFinset,
           Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨs i j _ _⟩ e) := by
-  set N : V ⊕ G.edgeFinset → Finset V := Sum.elim (fun i => {i}) fun e => e.1.toFinset with hN
+  set N : V ⊕ G.edgeFinset → Finset V := Sum.elim (fun i => {i}) fun e => e.val.toFinset with hN
   set f : V ⊕ G.edgeFinset → Finset V → ℝ := Sum.elim (fun i t => ψ i (if i ∈ t then 1 else -1))
     fun e t => Sym2.lift ⟨fun i j => Ψ i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
-      fun i j => hΨs i j _ _⟩ e.1 with hf
+      fun i j => hΨs i j _ _⟩ e.val with hf
   set q : V ⊕ G.edgeFinset → Finset V → ℝ := Sum.elim (fun i t => β i (if i ∈ t then 1 else -1))
     fun e t => Sym2.lift ⟨fun i j => p i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
-      fun i j => hps i j _ _⟩ e.1 with hq
+      fun i j => hps i j _ _⟩ e.val with hq
   -- every edge factor is the factor of two adjacent vertices
   have hedges : ∀ P : (e : G.edgeFinset) → Prop,
       (∀ i j (h : G.Adj i j), P ⟨s(i, j), mem_edgeFinset.2 h⟩) → ∀ e, P e := fun P h e => by

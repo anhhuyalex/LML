@@ -66,14 +66,14 @@ theorem GhirlandaGuerra.measure_forall_mem_groups_ne_zero [MeasurableEq E] (hG :
   | succ n hn ih =>
     obtain ⟨k, hk, hkn⟩ := hg n hn
     let D : Set ({p : Fin n × Fin n // p.1 ≠ p.2} → E) :=
-      {x | ∀ p, x p ∈ U (g p.1.1) (g p.1.2)}
+      {x | ∀ p, x p ∈ U (g p.val.1) (g p.val.2)}
     have hD : MeasurableSet D := by
       simp only [D, Set.ofPred_forall]
       exact MeasurableSet.iInter fun p => measurable_pi_apply p (hUm _ _)
     have hDiff : ∀ R : ℕ → ℕ → E, offDiag[n, R] ∈ D ↔
         ∀ l < n, ∀ l' < n, l ≠ l' → R l l' ∈ U (g l) (g l') := fun R =>
       ⟨fun hR l hl l' hl' hne => hR ⟨(⟨l, hl⟩, ⟨l', hl'⟩), fun h => hne (congrArg Fin.val h)⟩,
-        fun hR p => hR _ p.1.1.2 _ p.1.2.2 fun h => p.2 (Fin.ext h)⟩
+        fun hR p => hR _ p.val.1.isLt _ p.val.2.isLt fun h => p.property (Fin.ext h)⟩
     have h1 := h.measure_duplicate_ne_zero hG hK hΛ (hr.trans hn) ⟨k, hk⟩ (hUm (g k) (g k)).compl hD
       (fun R hR l hl => not_not.2 (hU _ _ (hR ⟨(⟨k, hk⟩, l), hl.symm⟩)))
       (by simpa only [hDiff] using ih)

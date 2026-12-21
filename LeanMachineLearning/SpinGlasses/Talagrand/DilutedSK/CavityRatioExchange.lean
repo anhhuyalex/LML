@@ -51,15 +51,15 @@ the data `ω₁`. -/
 theorem integral_dilutedGibbs_glueDisorder_eq_div (hθm : ∀ t, Measurable (θ t))
     (hθ0 : ∀ t s, θ t s ≤ 0) (w : ℝ≥0) (A : Finset ι)
     (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     {F : (ι → ℝ) → ℝ} (hF : Measurable F) {C : ℝ} (hC : ∀ σ, |F σ| ≤ C) :
     ∫ σ, F σ ∂dilutedGibbs p θ w (glueDisorder p A ω₀ ω₁) =
       (∫ σ, F σ * exp (dilutedEnergy p θ
-          (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A ω₀ ω₁ I).1)
+          (fun I => if Disjoint I.val A then 0 else (glueDisorder p A ω₀ ω₁ I).1)
           (fun I => (glueDisorder p A ω₀ ω₁ I).2) σ)
           ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)) /
         ∫ σ, exp (dilutedEnergy p θ
-          (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A ω₀ ω₁ I).1)
+          (fun I => if Disjoint I.val A then 0 else (glueDisorder p A ω₀ ω₁ I).1)
           (fun I => (glueDisorder p A ω₀ ω₁ I).2) σ)
           ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1) (fun J => (ω₀ J).2) := by
   have h := integral_tilted_dilutedEnergy_eq_integral_cavityLaw_div hθm hθ0 (gaussianReal 0 w) A
@@ -74,17 +74,17 @@ theorem integral_prod_integral_dilutedGibbs_eq_integral_prod_div {J : Type*} [Fi
     [IsProbabilityMeasure ν] (lam w : ℝ≥0) (A : Finset ι) {F : J → (ι → ℝ) → ℝ}
     (hF : ∀ j, Measurable (F j)) {C : ℝ} (hC : ∀ j σ, |F j σ| ≤ C) :
     ∫ ω, ∏ j, ∫ σ, F j σ ∂dilutedGibbs p θ w ω ∂dilutedDisorder ι p ν lam =
-      ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
+      ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) ×
             ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)),
         ∏ j, (∫ σ, F j σ * exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
             (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
             ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
           (∫ σ, exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
             (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
             ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2))
-        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) := by
@@ -110,31 +110,31 @@ theorem MarkLawSymmetric.integral_prod_div_eval_eq {J : Type*} [Fintype J] {ν :
     [IsProbabilityMeasure ν] (h : MarkLawSymmetric p θ ν) (hθm : Measurable (uncurry θ))
     (hθ0 : ∀ t s, θ t s ≤ 0) (lam w : ℝ≥0) (a b : ι) {f : J → ℝ → ℝ}
     (hf : ∀ j, Measurable (f j)) {C : ℝ} (hC : ∀ j y, |f j y| ≤ C) :
-    ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {a}} → ℕ × (ℕ → T)) ×
+    ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {a}} → ℕ × (ℕ → T)) ×
             ({J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} → ℕ × (ℕ → T)),
         ∏ j, (∫ σ, f j (σ b) * exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder p {a} z.2 z.1 I).1)
+            (fun I => if Disjoint I.val {a} then 0 else (glueDisorder p {a} z.2 z.1 I).1)
             (fun I => (glueDisorder p {a} z.2 z.1 I).2) σ)
             ∂cavityLaw p θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
           (∫ σ, exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder p {a} z.2 z.1 I).1)
+            (fun I => if Disjoint I.val {a} then 0 else (glueDisorder p {a} z.2 z.1 I).1)
             (fun I => (glueDisorder p {a} z.2 z.1 I).2) σ)
             ∂cavityLaw p θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2))
-        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {a}} =>
+        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {a}} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) =
-    ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {a}} → ℕ × (ℕ → T)) ×
+    ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {a}} → ℕ × (ℕ → T)) ×
             ({J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} → ℕ × (ℕ → T)),
         ∏ j, (∫ σ, f j (σ a) * exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder p {a} z.2 z.1 I).1)
+            (fun I => if Disjoint I.val {a} then 0 else (glueDisorder p {a} z.2 z.1 I).1)
             (fun I => (glueDisorder p {a} z.2 z.1 I).2) σ)
             ∂cavityLaw p θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2)) /
           (∫ σ, exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder p {a} z.2 z.1 I).1)
+            (fun I => if Disjoint I.val {a} then 0 else (glueDisorder p {a} z.2 z.1 I).1)
             (fun I => (glueDisorder p {a} z.2 z.1 I).2) σ)
             ∂cavityLaw p θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2))
-        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 {a}} =>
+        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {a}} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = p} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) := by

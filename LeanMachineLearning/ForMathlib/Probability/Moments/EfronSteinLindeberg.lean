@@ -92,7 +92,7 @@ theorem lindebergHybrid_zero (ω : Fin n → Ω × Ω) : lindebergHybrid 0 ω = 
 
 omit [MeasurableSpace Ω] in
 theorem lindebergHybrid_card (ω : Fin n → Ω × Ω) : lindebergHybrid n ω = fun i => (ω i).2 := by
-  funext i; simp [lindebergHybrid_apply, i.2]
+  funext i; simp [lindebergHybrid_apply, i.isLt]
 
 theorem lindebergHybrid_swap_lt (k : ℕ) (ω : Fin n → Ω × Ω) :
     lindebergHybrid 0 (lindebergSwap (fun i : Fin n => i.val < k) ω) = lindebergHybrid k ω := by

@@ -133,8 +133,8 @@ private theorem exists_seq_mul_sum_sub {n : ℕ} {T : ℕ → (ℕ → ℕ → E
     | succ k ih =>
       obtain ⟨g, hg, hgR⟩ := ih
       choose! u hu huR using fun l (hl : l < n + k + 1) => hT (n + k + 1) l (by omega) hl
-      refine ⟨fun x => g (fun p => x ⟨(p.1.1.castSucc, p.1.2.castSucc),
-        fun h => p.2 (Fin.castSucc_injective _ h)⟩) *
+      refine ⟨fun x => g (fun p => x ⟨(p.val.1.castSucc, p.val.2.castSucc),
+        fun h => p.property (Fin.castSucc_injective _ h)⟩) *
           ((∑ l ∈ range (n + k), u l x) - (n + k : ℕ) * u (n + k) x), ?_, fun R => ?_⟩
       · refine (hg.comp (by fun_prop)).mul (.sub (Finset.measurable_sum _ fun l hl => ?_) ?_)
         · exact hu l (by have := mem_range.1 hl; omega)
@@ -203,8 +203,8 @@ private theorem integral_integral_mul_exp_eq_integral_mul_exp {κ : Kernel Ω (�
     refine ⟨by simp only [hgR]; exact hg.comp (by fun_prop), fun σ y => ?_⟩
     rw [hgR, hgR]
     refine congrArg g (funext fun p => ?_)
-    have h1 : (p.1.1 : ℕ) ≠ m := p.1.1.2.ne
-    have h2 : (p.1.2 : ℕ) ≠ m := p.1.2.2.ne
+    have h1 : (p.val.1 : ℕ) ≠ m := p.val.1.isLt.ne
+    have h2 : (p.val.2 : ℕ) ≠ m := p.val.2.isLt.ne
     simp only [arr, update_of_ne h1, update_of_ne h2]
   have hSm : Measurable S := Finset.measurable_sum _ fun l hl => (hfact (hT l (mem_range.1 hl))).1
   have hSb : ∀ w, |S w| ≤ m * B := fun w =>
@@ -252,7 +252,7 @@ theorem GhirlandaGuerra.integral_compProd_mul_exp_sub_mul_cgf {κ : Kernel Ω (�
     (hnm : n ≤ m) {f : Fin n → E → ℝ} (hf : ∀ j, Measurable (f j)) {L : ℝ} (hL : ∀ j x, |f j x| ≤ L)
     {Φ : ({p : Fin m × Fin m // p.1 ≠ p.2} → E) → ℝ} (hΦ : Measurable Φ) {C : ℝ}
     (hC : ∀ x, |Φ x| ≤ C) :
-    ∫ w, Φ (fun p => K (w.2 p.1.1) (w.2 p.1.2)) * Real.exp ((∑ l ∈ range m, ∑ j : Fin n,
+    ∫ w, Φ (fun p => K (w.2 p.val.1) (w.2 p.val.2)) * Real.exp ((∑ l ∈ range m, ∑ j : Fin n,
         if (j : ℕ) = l then ∫ R, f j (R 0 1) ∂Λ else f j (K (w.2 j) (w.2 l))) -
           m * cgf (fun x => ∑ j : Fin n, f j (K (w.2 j) x)) (η w) 1) ∂(P ⊗ₘ κ) =
       ∫ R, Φ offDiag[m, R] ∂Λ := by
@@ -454,7 +454,7 @@ theorem GhirlandaGuerra.integral_eq_integral_exp_div (hG : Measurable G)
     (hf : ∀ j, Measurable (f j)) {L : ℝ} (hL : ∀ j x, |f j x| ≤ L)
     {Φ : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → ℝ} (hΦ : Measurable Φ) {C : ℝ}
     (hC : ∀ x, |Φ x| ≤ C) :
-    ∫ R, Φ offDiag[n, R] ∂Λ = ∫ ω, ∫ σ, Φ (fun p => K (σ p.1.1) (σ p.1.2)) *
+    ∫ R, Φ offDiag[n, R] ∂Λ = ∫ ω, ∫ σ, Φ (fun p => K (σ p.val.1) (σ p.val.2)) *
       Real.exp (∑ l, ∑ j, if j = l then ∫ R, f j (R 0 1) ∂Λ else f j (K (σ j) (σ l))) /
         (∫ x, Real.exp (∑ j, f j (K (σ j) x)) ∂G ω) ^ n ∂Measure.pi (fun _ : Fin n => G ω) ∂P := by
   have hΛp := isProbabilityMeasure_of_eq_map_bind hG hΛ
@@ -470,9 +470,9 @@ theorem GhirlandaGuerra.integral_eq_integral_exp_div (hG : Measurable G)
   rw [← h.integral_compProd_mul_exp_sub_mul_cgf (κ := κ) (fun ω => rfl) hG hK (η := η)
     (fun w => rfl) (map_compProd_array_eq (fun ω => rfl) hK hΛ) le_rfl hf hL hΦ hC]
   exact integral_compProd_mul_exp_sum_sub_mul_cgf_eq (fun ω => rfl) hG hK (fun w => rfl) hf hL he
-    (g := fun _ σ => Φ fun p => K (σ p.1.1) (σ p.1.2))
+    (g := fun _ σ => Φ fun p => K (σ p.val.1) (σ p.val.2))
     (hΦ.comp (measurable_pi_iff.2 fun p => hK.comp
-      (show Measurable fun q : Ω × (Fin n → X) => (q.2 p.1.1, q.2 p.1.2) by fun_prop)))
+      (show Measurable fun q : Ω × (Fin n → X) => (q.2 p.val.1, q.2 p.val.2) by fun_prop)))
     fun ω σ => hC _
 
 end ProbabilityTheory

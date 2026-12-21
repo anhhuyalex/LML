@@ -48,7 +48,7 @@ theorem measurable_normalizedProductAverage_subtype_of_pos {W : Θ → (ι → �
     exact continuous_normalizedProductAverage (η := η) hθm (hW0 θ) (hWM θ)
   have hm : ∀ X, Measurable (u X) := fun X =>
     measurable_normalizedProductAverage_param (Θ := Θ) (W := W) (M := M) hWm hW0
-      hWM (fun i => (X i).2.1) fun i => (X i).2.2
+      hWM (fun i => (X i).property.1) fun i => (X i).property.2
   have h : Measurable (Function.uncurry u) :=
     measurable_uncurry_of_continuous_of_measurable (u := u) hu hm
   change Measurable fun p : Θ × (ι → {f : Lp ℝ 1 η // 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}) =>

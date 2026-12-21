@@ -674,7 +674,7 @@ private lemma sixPoint_sum_pairing_eq {Ω : Type uΩ} [MeasurableSpace Ω]
     ?_ ?_ ?_ ?_
   · intro P hp; exact Finset.mem_univ _
   · intro P₁ hp₁ P₂ hp₂ h; exact Subtype.ext_iff.mp h
-  · intro Q hQ; exact ⟨Q.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Q.2⟩, rfl⟩
+  · intro Q hQ; exact ⟨Q.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Q.property⟩, rfl⟩
   · intro P hp; rfl
 
 /-- The six-point moment decomposes into connected `6`, `(4,2)`, and `(2,2,2)` pieces.

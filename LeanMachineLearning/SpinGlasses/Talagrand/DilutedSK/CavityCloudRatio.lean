@@ -307,22 +307,22 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
     (hcard : Tendsto (fun N => Fintype.card (ι N)) atTop atTop) (lam : ℕ → ℝ≥0) {γ₀ : ℝ≥0}
     (hlam : ∀ N, lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0) ≤ γ₀) :
     Tendsto (fun N =>
-      ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.1 {a N}} → ℕ × (ℕ → T)) ×
+      ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.val {a N}} → ℕ × (ℕ → T)) ×
           ({J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} → ℕ × (ℕ → T)),
         ∏ s, (∫ σ, φ (some s) (σ (b N)) (σ (a N)) * exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a N} then 0
+            (fun I => if Disjoint I.val {a N} then 0
               else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a N} (fun J => (z.2 J).1)
             (fun J => (z.2 J).2)) /
           ∫ σ, φ none (σ (b N)) (σ (a N)) * exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a N} then 0
+            (fun I => if Disjoint I.val {a N} then 0
               else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a N} (fun J => (z.2 J).1)
             (fun J => (z.2 J).2)
         ∂((Measure.pi fun _ : {I : {I : Finset (ι N) // I.card = q + 1} //
-              ¬ Disjoint I.1 {a N}} =>
+              ¬ Disjoint I.val {a N}} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν))) -
@@ -334,7 +334,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
             (fun y => ∏ s, y (some s) / y none) (fun _ => ⟨b N, hb N⟩)
           ∂Measure.pi (fun _ : Fin r => ν)
         ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.1 {a N}} * lam N)) atTop (𝓝 0) := by
+          ¬ Disjoint I.val {a N}} * lam N)) atTop (𝓝 0) := by
   have hθjoint := measurable_uncurry_of_abs_sub_le hθm hA
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθjoint.comp measurable_prodMk_left
   obtain ⟨K, hK⟩ := exists_integral_abs_div_sub_div_add_le.{u1} hw A (γ₀ : ℝ) 1 (q + 1)
@@ -358,7 +358,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
           (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
           (fun _ => ⟨b N, hb N⟩) ∂Measure.pi (fun _ : Fin r => ν))
         (poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.1 {a N}} * lam N)) ∧
+          ¬ Disjoint I.val {a N}} * lam N)) ∧
       ∀ r, Integrable (fun u : Fin r → T => decoupledAt (q + 1) θ w
           (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
           (fun _ => ⟨b N, hb N⟩)) (Measure.pi (fun _ : Fin r => ν)) := fun N V hV hVb => by
@@ -397,16 +397,16 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
       |∏ s, y (some s) / y none| ≤ 1 := fun y hy hle => abs_prod_div_le_one hy hle
   refine tendsto_prod_div_sub_of_regularization
     (C := fun N V => ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.1 {a N}} → ℕ × (ℕ → T)) ×
+          ¬ Disjoint I.val {a N}} → ℕ × (ℕ → T)) ×
           ({J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} → ℕ × (ℕ → T)),
         V (fun j => ∫ σ, φ j (σ (b N)) (σ (a N)) * exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a N} then 0
+            (fun I => if Disjoint I.val {a N} then 0
               else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a N} (fun J => (z.2 J).1)
             (fun J => (z.2 J).2))
         ∂((Measure.pi fun _ : {I : {I : Finset (ι N) // I.card = q + 1} //
-              ¬ Disjoint I.1 {a N}} =>
+              ¬ Disjoint I.val {a N}} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν))))
@@ -416,7 +416,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
             (fun _ => ⟨b N, hb N⟩)
           ∂Measure.pi (fun _ : Fin r => ν)
         ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.1 {a N}} * lam N))
+          ¬ Disjoint I.val {a N}} * lam N))
     (tendsto_sqrt_add_div_log_nhdsGT_zero K) (fun δ hδ N => ?_) (fun δ hδ N => ?_) ?_
     (fun V hV => hsym.tendsto_integral_cavity_sub_integral_decoupledAt_cloud hq hθm hθc hA hθ0 ν
       hM hw hφ hφb hV a b ha hb hcard lam hlam)
@@ -451,7 +451,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
     refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun z => ?_))) h
     have hY := (integral_mul_exp_cavityLaw_pos_and_abs_le hθmeas hθ0 (gaussianReal 0 w) {a N}
       (fun J => (z.2 J).1) (fun J => (z.2 J).2)
-      (fun I => if Disjoint I.1 {a N} then 0 else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
+      (fun I => if Disjoint I.val {a N} then 0 else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
       (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) (a N) (b N)
       (fun j => (hφ j).measurable) hφ1 hφb).1
     simp only [hφ1, one_mul] at hY ⊢
@@ -477,22 +477,22 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_integral_prod_gibb
     (hcard : Tendsto (fun N => Fintype.card (ι N)) atTop atTop) (lam : ℕ → ℝ≥0) {γ₀ : ℝ≥0}
     (hlam : ∀ N, lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0) ≤ γ₀) :
     Tendsto (fun N =>
-      ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.1 {a N}} → ℕ × (ℕ → T)) ×
+      ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.val {a N}} → ℕ × (ℕ → T)) ×
           ({J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} → ℕ × (ℕ → T)),
         ∏ s, (∫ σ, f s (σ (b N)) * exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a N} then 0
+            (fun I => if Disjoint I.val {a N} then 0
               else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a N} (fun J => (z.2 J).1)
             (fun J => (z.2 J).2)) /
           ∫ σ, exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a N} then 0
+            (fun I => if Disjoint I.val {a N} then 0
               else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a N} (fun J => (z.2 J).1)
             (fun J => (z.2 J).2)
         ∂((Measure.pi fun _ : {I : {I : Finset (ι N) // I.card = q + 1} //
-              ¬ Disjoint I.1 {a N}} =>
+              ¬ Disjoint I.val {a N}} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν))) -

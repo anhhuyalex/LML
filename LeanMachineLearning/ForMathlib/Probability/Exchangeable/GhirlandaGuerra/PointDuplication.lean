@@ -93,10 +93,10 @@ theorem GhirlandaGuerra.measure_mem_inter_le_exp_mul {κ : Kernel Ω (ℕ → X)
     {D : Set ({p : Fin n × Fin n // p.1 ≠ p.2} → E)} (hD : MeasurableSet D)
     (hDS : ∀ R : ℕ → ℕ → E, offDiag[n, R] ∈ D → ∀ l : Fin n, l ≠ k → R k l ∉ S) {t : ℝ}
     (ht : 0 ≤ t) {p : ℝ} (hp : p < 1) :
-    (P ⊗ₘ κ) {w | (fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => K (w.2 p.1.1) (w.2 p.1.2)) ∈ D ∧
+    (P ⊗ₘ κ) {w | (fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => K (w.2 p.val.1) (w.2 p.val.2)) ∈ D ∧
         (G w.1).real {y | K (w.2 k) y ∈ S} ≤ p} ≤
       ENNReal.ofReal (Real.exp (t * Λ.real {R | R 0 1 ∈ S})) * (P ⊗ₘ κ)
-        {w | (fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => K (w.2 p.1.1) (w.2 p.1.2)) ∈ D ∧
+        {w | (fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => K (w.2 p.val.1) (w.2 p.val.2)) ∈ D ∧
           (G w.1).real {y | K (w.2 k) y ∈ S} ≤ Real.exp (-t) * (p / (1 - p))} := by
   let η : Kernel (Ω × (ℕ → X)) X := ⟨fun w => G w.1, hG.comp measurable_fst⟩
   have hη : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G w.1))⟩
@@ -169,7 +169,7 @@ theorem GhirlandaGuerra.measure_mem_inter_le_exp_mul {κ : Kernel Ω (ℕ → X)
     refine (le_add_of_nonneg_right ?_).trans_eq
       (integral_exp_indicator_const (μ := η w) (hSm (w.2 k)) t).symm
     exact mul_nonneg (sub_nonneg.2 (Real.one_le_exp ht)) measureReal_nonneg
-  rw [sum_congr rfl hj, Finset.sum_ite_eq, ite_eq_left (mem_range.2 k.2)]
+  rw [sum_congr rfl hj, Finset.sum_ite_eq, ite_eq_left (mem_range.2 k.isLt)]
   exact Real.exp_le_exp.2 (sub_le_self _ (by positivity))
 
 
@@ -203,7 +203,7 @@ private theorem ae_measure_update_mem_le {κ : Kernel Ω (ℕ → X)} [IsMarkovK
   have h1 := measure_compProd_infinitePi_apply_coord (P := P) (X := fun _ : ℕ => X)
     (G := fun _ => G) hκ n hG hC
     fun ω σ y x => by
-      have hkn : (k : ℕ) ≠ n := k.2.ne
+      have hkn : (k : ℕ) ≠ n := k.isLt.ne
       simp only [Set.mem_ofPred_eq, hBn, update_comm hkn.symm, update_of_ne hkn]
   have h2 : (P ⊗ₘ κ) {w | w ∈ B ∧ (w.1, update w.2 k (w.2 n)) ∈ B ∧
       K (w.2 k) (w.2 n) ∉ S} = 0 := by

@@ -61,7 +61,7 @@ theorem integral_pi_count_tilted_subtype [Fintype J] [DecidableEq α]
     [MeasurableSpace α] [MeasurableSingletonClass α]
     (A : Finset α) (g : α → ℝ) (f : A → ℝ)
     (hf : ∀ b : A, Real.exp (f b) = g b) (Ψ : (J → α) → ℝ) :
-    ∫ σ : J → A, Ψ (fun j => (σ j).1) ∂(Measure.pi fun _ : J => Measure.count.tilted f) =
+    ∫ σ : J → A, Ψ (fun j => (σ j).val) ∂(Measure.pi fun _ : J => Measure.count.tilted f) =
       ∑' σ : J → α, (∏ j, if σ j ∈ A then g (σ j) / ∑ b ∈ A, g b else 0) * Ψ σ := by
   classical
   rw [integral_pi_count_tilted]
@@ -118,19 +118,19 @@ theorem abs_tsum_truncated_mul_eval_le [Fintype J] [DecidableEq α] {g : α → 
   have : MeasurableSingletonClass α := ⟨fun _ => MeasurableSpace.measurableSet_top⟩
   have : Nonempty A := ⟨⟨a₁, ha₁⟩⟩
   have hM : 0 ≤ M := (abs_nonneg _).trans (hΦ (fun _ => a₁))
-  have hf : ∀ b : A, Real.exp (Real.log (g b.1)) = g b.1 := fun b => Real.exp_log (hg _)
-  rw [← integral_pi_count_tilted_subtype A g (fun b : A => Real.log (g b.1)) hf
+  have hf : ∀ b : A, Real.exp (Real.log (g b.val)) = g b.val := fun b => Real.exp_log (hg _)
+  rw [← integral_pi_count_tilted_subtype A g (fun b : A => Real.log (g b.val)) hf
     (fun σ => Φ σ * χ (σ j₀))]
-  refine (abs_integral_pi_count_tilted_mul_eval_le (R := J) (fun b : A => Real.log (g b.1))
-    (fun b : A => χ b.1) j₀ (Φ := fun σ => Φ fun j => (σ j).1) fun σ => hΦ _).trans ?_
+  refine (abs_integral_pi_count_tilted_mul_eval_le (R := J) (fun b : A => Real.log (g b.val))
+    (fun b : A => χ b.val) j₀ (Φ := fun σ => Φ fun j => (σ j).val) fun σ => hΦ _).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ hM
   rw [integral_count_tilted]
   simp_rw [hf]
-  have hS : ∑ b : A, g b.1 = ∑ b ∈ A, g b := Finset.sum_coe_sort A g
+  have hS : ∑ b : A, g b.val = ∑ b ∈ A, g b := Finset.sum_coe_sort A g
   have hSge : g a₁ ≤ ∑ b ∈ A, g b :=
     Finset.single_le_sum (f := g) (fun b _ => (hg b).le) ha₁
-  calc ∑ a : A, g a.1 / (∑ b : A, g b.1) * |χ a.1|
-      ≤ ∑ a : A, g a.1 / g a₁ * |χ a.1| := by
+  calc ∑ a : A, g a.val / (∑ b : A, g b.val) * |χ a.val|
+      ≤ ∑ a : A, g a.val / g a₁ * |χ a.val| := by
         rw [hS]
         refine Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
         exact div_le_div_of_nonneg_left (hg _).le (hg a₁) hSge
@@ -146,9 +146,9 @@ theorem abs_tsum_truncated_le [Fintype J] [DecidableEq α] {g : α → ℝ}
   let _ : MeasurableSpace α := ⊤
   have : MeasurableSingletonClass α := ⟨fun _ => MeasurableSpace.measurableSet_top⟩
   have : Nonempty A := ⟨⟨a₁, ha₁⟩⟩
-  have hf : ∀ b : A, Real.exp (Real.log (g b.1)) = g b.1 := fun b => Real.exp_log (hg _)
-  rw [← integral_pi_count_tilted_subtype A g (fun b : A => Real.log (g b.1)) hf Ψ]
-  exact abs_integral_pi_count_tilted_le (R := J) _ (Ψ := fun σ : J → A => Ψ fun j => (σ j).1)
+  have hf : ∀ b : A, Real.exp (Real.log (g b.val)) = g b.val := fun b => Real.exp_log (hg _)
+  rw [← integral_pi_count_tilted_subtype A g (fun b : A => Real.log (g b.val)) hf Ψ]
+  exact abs_integral_pi_count_tilted_le (R := J) _ (Ψ := fun σ : J → A => Ψ fun j => (σ j).val)
     fun σ => hΨ _
 
 /-- **Bound for the covariance correction of the replica formula:** if `|Φ| ≤ M` and `|C| ≤ v`,
@@ -206,34 +206,36 @@ theorem integral_truncated_gibbs_replica_average_gaussian [DecidableEq α] [Fint
   have : MeasurableSingletonClass α := ⟨fun _ => MeasurableSpace.measurableSet_top⟩
   have : Nonempty A := hA.to_subtype
   have hxyA : HasGaussianLaw (fun ω (s : A ⊕ A) =>
-      Sum.elim (fun b : A => x b.1) (fun b : A => y b.1) s ω) P := by
+      Sum.elim (fun b : A => x b.val) (fun b : A => y b.val) s ω) P := by
     have h := (hxy.comp_right (Sum.map (Subtype.val : A → α) (Subtype.val : A → α))
       ).hasGaussianLaw_pi
     have e : (Sum.elim x y ∘ Sum.map (Subtype.val : A → α) (Subtype.val : A → α)) =
-        Sum.elim (fun b : A => x b.1) (fun b : A => y b.1) := by
+        Sum.elim (fun b : A => x b.val) (fun b : A => y b.val) := by
       funext s; cases s <;> rfl
     rwa [e] at h
-  have h := integral_gibbs_replica_average_gaussian_option (R := R) (fun (b : A) ω => x b.1 ω)
-    (fun (b : A) ω => y b.1 ω) hxyA (fun b => hx b.1) (fun b b' => C b.1 b'.1)
-    (fun b b' => hC _ _) (fun b => Real.log (G b.1)) r₀ (fun σ => Φ fun r => (σ r).1)
-  have hf : ∀ (ω : Ω) (b : A), Real.exp (y b.1 ω + Real.log (G b.1)) = G b.1 * Real.exp (y b.1 ω) :=
+  have h := integral_gibbs_replica_average_gaussian_option (R := R) (fun (b : A) ω => x b.val ω)
+    (fun (b : A) ω => y b.val ω) hxyA (fun b => hx b.val) (fun b b' => C b.val b'.val)
+    (fun b b' => hC _ _) (fun b => Real.log (G b.val)) r₀ (fun σ => Φ fun r => (σ r).val)
+  have hf : ∀ (ω : Ω) (b : A),
+      Real.exp (y b.val ω + Real.log (G b.val)) = G b.val * Real.exp (y b.val ω) :=
     fun ω b => by rw [Real.exp_add, Real.exp_log (hG _), mul_comm]
-  have e1 : ∀ ω, ∫ σ : R → A, Φ (fun r => (σ r).1) * x (σ r₀).1 ω ∂(Measure.pi fun _ : R =>
-        Measure.count.tilted fun b : A => y b.1 ω + Real.log (G b.1)) =
+  have e1 : ∀ ω, ∫ σ : R → A, Φ (fun r => (σ r).val) * x (σ r₀).val ω ∂(Measure.pi fun _ : R =>
+        Measure.count.tilted fun b : A => y b.val ω + Real.log (G b.val)) =
       ∑' σ : R → α, (∏ r, if σ r ∈ A then G (σ r) * Real.exp (y (σ r) ω) /
           ∑ b ∈ A, G b * Real.exp (y b ω) else 0) * (Φ σ * x (σ r₀) ω) := fun ω =>
     integral_pi_count_tilted_subtype A (fun a => G a * Real.exp (y a ω))
-      (fun b : A => y b.1 ω + Real.log (G b.1)) (hf ω) (fun σ => Φ σ * x (σ r₀) ω)
-  have e2 : ∀ ω, ∫ τ : Option R → A, Φ (fun r => (τ (some r)).1) *
-        (∑ r, C (τ (some r₀)).1 (τ (some r)).1 - Fintype.card R * C (τ (some r₀)).1 (τ none).1)
+      (fun b : A => y b.val ω + Real.log (G b.val)) (hf ω) (fun σ => Φ σ * x (σ r₀) ω)
+  have e2 : ∀ ω, ∫ τ : Option R → A, Φ (fun r => (τ (some r)).val) *
+        (∑ r, C (τ (some r₀)).val (τ (some r)).val - Fintype.card R * C (τ (some r₀)).val
+            (τ none).val)
         ∂(Measure.pi fun _ : Option R =>
-          Measure.count.tilted fun b : A => y b.1 ω + Real.log (G b.1)) =
+          Measure.count.tilted fun b : A => y b.val ω + Real.log (G b.val)) =
       ∑' τ : Option R → α, (∏ o, if τ o ∈ A then G (τ o) * Real.exp (y (τ o) ω) /
           ∑ b ∈ A, G b * Real.exp (y b ω) else 0) *
         (Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
           Fintype.card R * C (τ (some r₀)) (τ none))) := fun ω =>
     integral_pi_count_tilted_subtype A (fun a => G a * Real.exp (y a ω))
-      (fun b : A => y b.1 ω + Real.log (G b.1)) (hf ω) (fun τ => Φ (fun r => τ (some r)) *
+      (fun b : A => y b.val ω + Real.log (G b.val)) (hf ω) (fun τ => Φ (fun r => τ (some r)) *
         (∑ r, C (τ (some r₀)) (τ (some r)) - Fintype.card R * C (τ (some r₀)) (τ none)))
   simp_rw [← e1, ← e2]
   exact h
@@ -423,7 +425,7 @@ theorem integral_gibbs_replica_average_gaussian_countable [Countable α]
   rw [Sum.elim_comp_map] at hxy'
   exact integral_gibbs_replica_average_gaussian_countable_of_pos _ _ hxy' (fun a => hx a)
     (fun a => hxv a) (fun a => hyv a) (fun a b => C a b) (fun a b => hC a b) (fun a => G a)
-    (fun a => a.2) (hGs.subtype _) r₀ (fun σ => Φ fun r => σ r) fun σ => hΦ _
+    (fun a => a.property) (hGs.subtype _) r₀ (fun σ => Φ fun r => σ r) fun σ => hΦ _
 
 end Truncation
 

@@ -97,8 +97,8 @@ theorem identDistrib_embeddingSum_of_card_eq {ι κ ι' κ' X R : Type*}
   let f : T ≃ T' := Fintype.equivOfCardEq (by simpa using hT)
   let G (g : S → T → X) := ∑ σ : S ↪ T, ∏ i, φ (g i (σ i))
   have hG : Measurable G := by dsimp [G]; fun_prop
-  let a (g : ι → κ → X) (i : S) (j : T) := g i.1 j.1
-  let b (g : ι' → κ' → X) (i : S) (j : T) := g (e i).1 (f j).1
+  let a (g : ι → κ → X) (i : S) (j : T) := g i.val j.val
+  let b (g : ι' → κ' → X) (i : S) (j : T) := g (e i).val (f j).val
   have ha : MeasurePreserving a (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ)
       (Measure.pi fun _ : S => Measure.pi fun _ : T => μ) :=
     measurePreserving_pi_pi_comp_injective μ Subtype.val_injective Subtype.val_injective
@@ -112,7 +112,7 @@ theorem identDistrib_embeddingSum_of_card_eq {ι κ ι' κ' X R : Type*}
         ha.map_eq, hb.map_eq]⟩
   have heq : (fun g : ι' → κ' → X => Z[fun i j => φ (g i j)](S', T')) = G ∘ b := by
     funext g
-    exact (Fintype.sum_embedding_congr e f (b := fun i j => φ (g i.1 j.1))
+    exact (Fintype.sum_embedding_congr e f (b := fun i j => φ (g i.val j.val))
       (a := fun i j => φ (b g i j)) fun _ _ => rfl).symm
   rw [heq]
   exact h
@@ -256,46 +256,46 @@ omit [DecidableEq ι] in
 remaining column, as used for the measure (7.59). -/
 theorem bind_empiricalMeasure_cavityU_eq_map (hφ : Measurable φ) (j : T) :
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).bind
-      (fun g => empiricalMeasure fun k : T => Z[fun i l => φ (g i l)](S, T.erase k.1) /
+      (fun g => empiricalMeasure fun k : T => Z[fun i l => φ (g i l)](S, T.erase k.val) /
         Z[fun i l => φ (g i l)](S, T)) =
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).map
-      (fun g => Z[fun i l => φ (g i l)](S, T.erase j.1) / Z[fun i l => φ (g i l)](S, T)) := by
+      (fun g => Z[fun i l => φ (g i l)](S, T.erase j.val) / Z[fun i l => φ (g i l)](S, T)) := by
   let : Nonempty T := ⟨j⟩
   have hmφ : Measurable fun (g : ι → κ → X) r l => φ (g r l) :=
     measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun l =>
       hφ.comp ((measurable_pi_apply l).comp (measurable_pi_apply r))
   have hm (k : T) : Measurable fun g : ι → κ → X =>
-      Z[fun i l => φ (g i l)](S, T.erase k.1) / Z[fun i l => φ (g i l)](S, T) := by
+      Z[fun i l => φ (g i l)](S, T.erase k.val) / Z[fun i l => φ (g i l)](S, T) := by
     -- elaborated before it is unified with the goal, which is much cheaper
-    have h := ((measurable_embeddingSum S (T.erase k.1)).comp hmφ).div
+    have h := ((measurable_embeddingSum S (T.erase k.val)).comp hmφ).div
       ((measurable_embeddingSum S T).comp hmφ)
     exact h
   exact bind_empiricalMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
     map_eq_map_of_forall_integral_comp_eq (hm k).aemeasurable (hm j).aemeasurable
-      (integral_cavityU_eq μ φ k.2 j.2)
+      (integral_cavityU_eq μ φ k.property j.property)
 
 omit [DecidableEq κ] in
 /-- The expected empirical law of the row cavity ratios is the law of any chosen
 remaining row, as used for the measure (7.60). -/
 theorem bind_empiricalMeasure_cavityW_eq_map (hφ : Measurable φ) (i : S) :
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).bind
-      (fun g => empiricalMeasure fun k : S => Z[fun r l => φ (g r l)](S.erase k.1, T) /
+      (fun g => empiricalMeasure fun k : S => Z[fun r l => φ (g r l)](S.erase k.val, T) /
         Z[fun r l => φ (g r l)](S, T)) =
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).map
-      (fun g => Z[fun r l => φ (g r l)](S.erase i.1, T) / Z[fun r l => φ (g r l)](S, T)) := by
+      (fun g => Z[fun r l => φ (g r l)](S.erase i.val, T) / Z[fun r l => φ (g r l)](S, T)) := by
   let : Nonempty S := ⟨i⟩
   have hmφ : Measurable fun (g : ι → κ → X) r l => φ (g r l) :=
     measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun l =>
       hφ.comp ((measurable_pi_apply l).comp (measurable_pi_apply r))
   have hm (k : S) : Measurable fun g : ι → κ → X =>
-      Z[fun r l => φ (g r l)](S.erase k.1, T) / Z[fun r l => φ (g r l)](S, T) := by
+      Z[fun r l => φ (g r l)](S.erase k.val, T) / Z[fun r l => φ (g r l)](S, T) := by
     -- elaborated before it is unified with the goal, which is much cheaper
-    have h := ((measurable_embeddingSum (S.erase k.1) T).comp hmφ).div
+    have h := ((measurable_embeddingSum (S.erase k.val) T).comp hmφ).div
       ((measurable_embeddingSum S T).comp hmφ)
     exact h
   exact bind_empiricalMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
     map_eq_map_of_forall_integral_comp_eq (hm k).aemeasurable (hm i).aemeasurable
-      (integral_cavityW_eq μ φ k.2 i.2)
+      (integral_cavityW_eq μ φ k.property i.property)
 
 end Empirical
 

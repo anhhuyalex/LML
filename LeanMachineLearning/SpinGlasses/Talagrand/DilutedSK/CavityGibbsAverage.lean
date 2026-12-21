@@ -46,7 +46,7 @@ theorem integral_mul_exp_dilutedEnergy_eq_integral_cavity (p : ℕ) {θ : T → 
     (hg : Measurable g) {C : ℝ} (hC : ∀ σ, |g σ| ≤ C) :
     ∫ σ, g σ * exp (dilutedEnergy p θ r t σ) ∂(Measure.pi fun _ : ι => η) =
       ∫ ρ, (∫ τ, g ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, τ)) *
-          exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+          exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
             ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, τ)))
           ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)) *
         exp (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A) ρ)
@@ -75,12 +75,12 @@ theorem integral_tilted_dilutedEnergy_eq_cavity_div (p : ℕ) {θ : T → (Fin p
     (hf : Measurable f) {C : ℝ} (hC : ∀ σ, |f σ| ≤ C) :
     ∫ σ, f σ ∂(Measure.pi fun _ : ι => η).tilted (dilutedEnergy p θ r t) =
       (∫ ρ, ∫ τ, f ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, τ)) *
-          exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+          exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
             ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, τ)))
           ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
         ∂(Measure.pi fun _ : {j // j ∉ A} => η).tilted
           (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A))) /
-      (∫ ρ, ∫ τ, exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+      (∫ ρ, ∫ τ, exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
             ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => X) (· ∉ A)).symm (ρ, τ)))
           ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
         ∂(Measure.pi fun _ : {j // j ∉ A} => η).tilted
@@ -89,10 +89,10 @@ theorem integral_tilted_dilutedEnergy_eq_cavity_div (p : ℕ) {θ : T → (Fin p
   have := isProbabilityMeasure_cavityLaw_of_le hθm hθB η A (r ∘ restrictClause A)
     (t ∘ restrictClause A)
   have h1 := integrable_mul_exp_dilutedEnergy_of_le hθm hθB
-    (fun I => if Disjoint I.1 A then 0 else r I) t (μ := cavityLaw p θ η A
+    (fun I => if Disjoint I.val A then 0 else r I) t (μ := cavityLaw p θ η A
       (r ∘ restrictClause A) (t ∘ restrictClause A)) hf hC
   have h2 := integrable_mul_exp_dilutedEnergy_of_le hθm hθB
-    (fun I => if Disjoint I.1 A then 0 else r I) t (μ := cavityLaw p θ η A
+    (fun I => if Disjoint I.val A then 0 else r I) t (μ := cavityLaw p θ η A
       (r ∘ restrictClause A) (t ∘ restrictClause A)) (g := fun _ => 1) measurable_const
     (C := 1) (fun _ => by simp)
   simp only [one_mul] at h2

@@ -60,7 +60,7 @@ theorem exists_measurable_gibbsSiteDensityClass (p : ℕ) {θ : T → (Fin p →
       (∀ ω, ((Measure.pi fun _ : ι => η).tilted
           (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))).map (fun σ => σ i) =
         η.withDensity fun x => ENNReal.ofReal (Y ω x)) ∧
-      ∀ k : ℕ, poissonMeasure (lam * #{I : {I : Finset ι // I.card = p} | i ∈ I.1}) {n | n ≤ k} ≤
+      ∀ k : ℕ, poissonMeasure (lam * #{I : {I : Finset ι // I.card = p} | i ∈ I.val}) {n | n ≤ k} ≤
         (dilutedDisorder ι p ν lam).map Y {D | 0 ≤ᵐ[η] D ∧ ∫ x, D x ∂η = 1 ∧
           ∃ f : X → ℝ, f =ᵐ[η] D ∧ ∀ x y, f y ≤ f x * exp (k * A * dist y x)} := by
   set U : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → (ι → X) → ℝ := fun ω =>
@@ -82,7 +82,7 @@ theorem exists_measurable_gibbsSiteDensityClass (p : ℕ) {θ : T → (Fin p →
       filter_upwards [hYe ω] with x hx
       rw [hx])
   refine ⟨Y, hYm, hY1, hlaw, fun k => ?_⟩
-  set S : Finset {I : Finset ι // I.card = p} := {I | i ∈ I.1} with hS
+  set S : Finset {I : Finset ι // I.card = p} := {I | i ∈ I.val} with hS
   have hcount := hasLaw_sum_finset_pi_poissonMeasure_prod (fun _ => lam)
     (fun _ : {I : Finset ι // I.card = p} => Measure.infinitePi fun _ : ℕ => ν) S
   rw [Finset.sum_const, nsmul_eq_mul, mul_comm] at hcount
@@ -104,7 +104,7 @@ theorem exists_measurable_gibbsSiteDensityClass (p : ℕ) {θ : T → (Fin p →
   refine (hY'lip x y).trans ?_
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (hY'0 x)
   have hr : (∑ I ∈ S, ((ω I).1 : ℝ)) ≤ k := by exact_mod_cast hω
-  have := mul_le_mul_of_nonneg_left hr A.2
+  have := mul_le_mul_of_nonneg_left hr A.val_nonneg
   exact mul_le_mul_of_nonneg_right (by simpa [mul_comm] using this) dist_nonneg
 
 end SpinGlasses

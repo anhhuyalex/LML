@@ -66,7 +66,8 @@ theorem exists_tendsto_dilutedPressure_abs_sub_le {θ : T → (Fin (q + 1) → �
     Fintype.card_fin _
   have hqN : ∀ n : ℕ, q + 1 ≤ Fintype.card (Fin (n + (q + 2))) := fun n => by rw [hcard]; omega
   obtain ⟨P, hP, hPb⟩ := exists_tendsto_norm_sub_le_of_norm_deriv_sub_le (l := atTop) (f := f)
-    (h := h) (ε := ε) (γ := (γ : ℝ)) γ.2 (fun n => (continuousOn_dilutedPressure θ (by omega)
+    (h := h) (ε := ε) (γ := (γ : ℝ)) γ.val_nonneg (fun n =>
+        (continuousOn_dilutedPressure θ (by omega)
       (hqN n) ν Sθ hSint hθ hθm').mono (fun t ht => ht.1)) (fun n t ht => by
         have htpos : (0 : ℝ≥0) < t.toNNReal := by simpa using ht.1
         have ht' : ((t.toNNReal : ℝ≥0) : ℝ) = t := Real.coe_toNNReal t ht.1.le

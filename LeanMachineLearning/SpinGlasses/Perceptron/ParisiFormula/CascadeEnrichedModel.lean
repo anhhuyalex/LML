@@ -200,7 +200,8 @@ theorem integral_hierarchicalField_eq_siteField {r N : ℕ} {L : Finset (Fin r �
         Real.exp (((√(extendFieldPath h 1) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ z.1 +
           ∑ i : Fin r, (√(extendFieldPath h (i + 2) - extendFieldPath h (i + 1)) •
             fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ
-            leafLabel z.2 x.2.1 i) + (-Real.log (2 ^ N) + Real.log (w x.2)))) ∂siteFieldLaw[N] := by
+            leafLabel z.2 x.2.val i) + (-Real.log (2 ^ N) + Real.log (w x.2))))
+                ∂siteFieldLaw[N] := by
   set h_ext := extendFieldPath h
   set PZ := siteFieldLaw[N]
   let X : ((Fin N → ℤˣ) × L) → FieldDisorder N L → ℝ :=
@@ -209,7 +210,7 @@ theorem integral_hierarchicalField_eq_siteField {r N : ℕ} {L : Finset (Fin r �
     fun x z =>
       (√(h_ext 1) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ z.1 +
         ∑ i : Fin r, (√(h_ext (i + 2) - h_ext (i + 1)) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ
-          leafLabel z.2 x.2.1 i
+          leafLabel z.2 x.2.val i
   have hX : HasGaussianLaw (fun z x => X x z) (fieldLaw[N, L]) :=
     hasGaussianLaw_dotProduct_family (hierarchicalFieldVec h)
   have hX0 : ∀ x, ∫ z, X x z ∂fieldLaw[N, L] = 0 := fun x =>
@@ -225,25 +226,26 @@ theorem integral_hierarchicalField_eq_siteField {r N : ℕ} {L : Finset (Fin r �
   have hY : HasGaussianLaw (fun z x => Y x z) PZ := by
     let S : Finset ((Fin N → ℤˣ) × (Fin r → ℕ)) := Finset.univ ×ˢ L
     let e : (S → ℝ) →ₗ[ℝ] (((Fin N → ℤˣ) × L) → ℝ) :=
-      { toFun := fun f x => f ⟨(x.1, x.2.1), Finset.mem_product.2 ⟨Finset.mem_univ _, x.2.2⟩⟩
+      { toFun := fun f x =>
+          f ⟨(x.1, x.2.val), Finset.mem_product.2 ⟨Finset.mem_univ _, x.2.property⟩⟩
         map_add' := fun _ _ => rfl
         map_smul' := fun _ _ => rfl }
     exact (hY_gp.hasGaussianLaw S).map e.toContinuousLinearMap
   have hY0 : ∀ x, ∫ z, Y x z ∂PZ = 0 := fun x => by
     have := integral_siteField (r := r) (q := fun i => h_ext (i + 1)) (ψ := id)
-      (fun i => ((x.1 i : ℤ) : ℝ)) x.2.1
+      (fun i => ((x.1 i : ℤ) : ℝ)) x.2.val
     simpa only [id_eq, zero_add] using this
   have hcov : ∀ x y : (Fin N → ℤˣ) × L,
       |∫ z, Y x z * Y y z ∂PZ - ∫ z, X x z * X y z ∂fieldLaw[N, L]| ≤ 0 := by
     intro x y
     have h1 : ∫ z, X x z * X y z ∂fieldLaw[N, L] =
         ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          h (Fin.prefixOverlap x.2.1 y.2.1) := by
+          h (Fin.prefixOverlap x.2.val y.2.val) := by
       rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal,
         dotProduct_hierarchicalFieldVec h0 hm]
     have h2 : ∫ z, Y x z * Y y z ∂PZ =
         ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          h (Fin.prefixOverlap x.2.1 y.2.1) := by
+          h (Fin.prefixOverlap x.2.val y.2.val) := by
       have hh0' : 0 ≤ h_ext 1 := by
         change 0 ≤ extendFieldPath h (0 + 1)
         rw [show (0 : ℕ) = (0 : Fin (r + 1)).val from rfl, extendFieldPath_succ]
@@ -252,7 +254,7 @@ theorem integral_hierarchicalField_eq_siteField {r N : ℕ} {L : Finset (Fin r �
         monotoneOn_extendFieldPath h0 hm (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 (by omega))
           (by omega)
       have hsf := integral_siteField_mul (r := r) (q := fun i => h_ext (i + 1)) (ψ := id)
-        hh0' hhinc (fun i => ((x.1 i : ℤ) : ℝ)) (fun i => ((y.1 i : ℤ) : ℝ)) x.2.1 y.2.1
+        hh0' hhinc (fun i => ((x.1 i : ℤ) : ℝ)) (fun i => ((y.1 i : ℤ) : ℝ)) x.2.val y.2.val
       simp only [id_eq, zero_add] at hsf
       rw [hsf]
       exact congrArg _ (extendFieldPath_succ h _)
@@ -321,11 +323,12 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_le_siteField {r N : ℕ}
       (hsum.summable.mul_right _) (a₀ := fun _ => 0) (mul_pos (hpos _) (by positivity))).1
     exact hmain.congr (ae_of_all _ fun z => congrArg Real.log (tsum_congr fun α => by ring))
   have hYint : Integrable (fun z => Real.log (∑ x : (Fin N → ℤˣ) × L,
-      Real.exp (G x.2.1 x.1 z + (-Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u x.2)))))
+      Real.exp (G x.2.val x.1 z + (-Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u x.2)))))
       PZ := by
     let S : Finset ((Fin N → ℤˣ) × (Fin r → ℕ)) := Finset.univ ×ˢ L
     let e : (S → ℝ) →ₗ[ℝ] (((Fin N → ℤˣ) × L) → ℝ) :=
-      { toFun := fun f x => f ⟨(x.1, x.2.1), Finset.mem_product.2 ⟨Finset.mem_univ _, x.2.2⟩⟩
+      { toFun := fun f x =>
+          f ⟨(x.1, x.2.val), Finset.mem_product.2 ⟨Finset.mem_univ _, x.2.property⟩⟩
         map_add' := fun _ _ => rfl
         map_smul' := fun _ _ => rfl }
     exact (((hY_gp.hasGaussianLaw S).map e.toContinuousLinearMap).memLp_log_sum_exp _).integrable
@@ -350,14 +353,14 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_le_siteField {r N : ℕ}
       hsumm).1
   have hpoint : ∀ᵐ z ∂PZ,
       Real.log (∑ x : (Fin N → ℤˣ) × L,
-        Real.exp (G x.2.1 x.1 z +
+        Real.exp (G x.2.val x.1 z +
           (-Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u x.2)))) ≤
       Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u; α) *
           ((2 ^ N : ℝ)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (G α σ z))) -
       Real.log (∑ β ∈ L, cascadeWeight(r, u; β)) := by
     filter_upwards [hsum_ae] with z hz
     have hrew : ∑ x : (Fin N → ℤˣ) × L,
-          Real.exp (G x.2.1 x.1 z +
+          Real.exp (G x.2.val x.1 z +
             (-Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u x.2))) =
         (∑ α ∈ L, cascadeWeight(r, u; α) *
           ((2 ^ N : ℝ)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (G α σ z))) /
@@ -368,24 +371,24 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_le_siteField {r N : ℕ}
           ∑ β ∈ L, cascadeWeight(r, u; β))]
       refine Finset.sum_congr rfl fun α _ => ?_
       have hterm : ∀ σ : Fin N → ℤˣ,
-          Real.exp (G α.1 σ z + (-Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u α))) =
-          (cascadeWeight(r, u; α.1) / ∑ β ∈ L, cascadeWeight(r, u; β)) *
-            ((2 ^ N : ℝ)⁻¹ * Real.exp (G α.1 σ z)) := fun σ => by
+          Real.exp (G α.val σ z + (-Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u α))) =
+          (cascadeWeight(r, u; α.val) / ∑ β ∈ L, cascadeWeight(r, u; β)) *
+            ((2 ^ N : ℝ)⁻¹ * Real.exp (G α.val σ z)) := fun σ => by
         have h2pos : (0 : ℝ) < (2 : ℝ) ^ N := by positivity
         rw [Real.exp_add, Real.exp_add (-Real.log (2 ^ N)), Real.exp_neg, Real.exp_log h2pos,
           Real.exp_log (truncatedCascadeWeight_pos hpos α)]
         simp only [truncatedCascadeWeight_of_pos hS]
         ring
       calc ∑ σ : Fin N → ℤˣ,
-            Real.exp (G α.1 σ z + (-Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u α)))
-          = ∑ σ : Fin N → ℤˣ, (cascadeWeight(r, u; α.1) / ∑ β ∈ L, cascadeWeight(r, u; β)) *
-              ((2 ^ N : ℝ)⁻¹ * Real.exp (G α.1 σ z)) :=
+            Real.exp (G α.val σ z + (-Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u α)))
+          = ∑ σ : Fin N → ℤˣ, (cascadeWeight(r, u; α.val) / ∑ β ∈ L, cascadeWeight(r, u; β)) *
+              ((2 ^ N : ℝ)⁻¹ * Real.exp (G α.val σ z)) :=
             Finset.sum_congr rfl fun σ _ => hterm σ
-        _ = (cascadeWeight(r, u; α.1) / ∑ β ∈ L, cascadeWeight(r, u; β)) *
-              ((2 ^ N : ℝ)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (G α.1 σ z)) := by
+        _ = (cascadeWeight(r, u; α.val) / ∑ β ∈ L, cascadeWeight(r, u; β)) *
+              ((2 ^ N : ℝ)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (G α.val σ z)) := by
             rw [← Finset.mul_sum, ← Finset.mul_sum]
-        _ = cascadeWeight(r, u; α.1) *
-              ((2 ^ N : ℝ)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (G α.1 σ z)) /
+        _ = cascadeWeight(r, u; α.val) *
+              ((2 ^ N : ℝ)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (G α.val σ z)) /
               ∑ β ∈ L, cascadeWeight(r, u; β) := by ring
     have hposZ : ∀ α, 0 < (2 ^ N : ℝ)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (G α σ z) := fun α => by
       positivity
@@ -818,7 +821,7 @@ theorem hasDerivWithinAt_Ici_enrichedMeanLogPartition_h {r N : ℕ} (hN : N ≠ 
       (fun a : ℝ => enrichedMeanLogPartition (N := N) f w b t (fun i => h i + a * lam i) u)
       (-(2 : ℝ)⁻¹ * ∫ d, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
+          lam (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val)
         ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w, h, b, u, d.1, d.2])
         ∂((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L]))
       (Set.Ici 0) 0 := by
@@ -979,7 +982,7 @@ theorem hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h {r N : ℕ} (hN 
         (fun i => h i + a * lam i) u)
       (-(2 : ℝ)⁻¹ * ∫ u_c, ∫ d, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
+          lam (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val)
         ∂(Measure.pi fun _ : Fin 2 =>
             enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, d.1, d.2])
         ∂((poissonMeasure ((N * t).toNNReal)).prod enrichedLaw[N, L]) ∂cascadeLaw(ζ))

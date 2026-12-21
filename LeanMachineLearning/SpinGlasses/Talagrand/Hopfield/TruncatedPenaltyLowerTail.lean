@@ -36,8 +36,8 @@ variable {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 /-- **Proposition 4.3.8 for the Hopfield sign array.** -/
 theorem measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot [Fintype ι] [Fintype κ]
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     {d Λ r ρ ε c t : ℝ} (z₀ : EuclideanSpace ℝ κ) (hd : 0 ≤ d) (hd1 : d ≤ 1) (hΛ : 0 ≤ Λ)
     (hρ : 0 ≤ ρ) (hε : 0 < ε) (hr : ∀ z ∈ Metric.closedBall z₀ ρ, ‖z‖ ≤ r) :
     P.real {ω | (∀ w : EuclideanSpace ℝ κ, ∑ i, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :

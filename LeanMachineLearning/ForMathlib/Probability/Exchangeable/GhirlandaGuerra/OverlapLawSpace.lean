@@ -91,12 +91,12 @@ the law of the array to the law of `R 0 1` is a homeomorphism onto a closed set 
 injective by Theorem 2.13 and continuous on a compact set. -/
 theorem isClosedEmbedding_map_apply_zero_one (q : ℝ) :
     IsClosedEmbedding fun Γ : {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ) //
-      IsGhirlandaGuerraOverlapLaw q Γ} => Γ.1.map fun R => R 0 1 := by
+      IsGhirlandaGuerraOverlapLaw q Γ} => Γ.val.map fun R => R 0 1 := by
   have := isCompact_iff_compactSpace.1 (isCompact_setOf_isGhirlandaGuerraOverlapLaw q)
   refine Continuous.isClosedEmbedding ((ProbabilityMeasure.continuous_map
     (f := fun R : ℕ → ℕ → ℝ => R 0 1) (by fun_prop)).comp continuous_subtypeVal) fun Γ Γ' h => ?_
   exact Subtype.ext (ProbabilityMeasure.toMeasure_injective
-    (Γ.2.eq_of_map_apply_zero_one_eq Γ'.2 (congrArg ProbabilityMeasure.toMeasure h)))
+    (Γ.property.eq_of_map_apply_zero_one_eq Γ'.property (congrArg ProbabilityMeasure.toMeasure h)))
 
 /-- **Convergence of the array from convergence of one overlap** (Panchenko, Remark 2.1).  If the
 laws of `R 0 1` converge weakly, then the laws of the arrays converge weakly, and the limit is again
@@ -111,6 +111,6 @@ theorem exists_tendsto_of_tendsto_map_apply_zero_one {ι : Type*} {l : Filter ι
     (.of_forall fun i => ⟨⟨Γ i, hΓ i⟩, rfl⟩)
   have hlim : Tendsto (fun i => (⟨Γ i, hΓ i⟩ : {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ) //
     IsGhirlandaGuerraOverlapLaw q Γ})) l (𝓝 Γ') := h.isInducing.tendsto_nhds_iff.2 hζ
-  exact ⟨Γ', Γ'.2, (continuous_subtypeVal.tendsto Γ').comp hlim, rfl⟩
+  exact ⟨Γ', Γ'.property, (continuous_subtypeVal.tendsto Γ').comp hlim, rfl⟩
 
 end ProbabilityTheory

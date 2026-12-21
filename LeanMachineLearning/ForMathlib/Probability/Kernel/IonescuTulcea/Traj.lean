@@ -234,7 +234,7 @@ lemma eq_trajMeasureFin_map [IsProbabilityMeasure P]
     have h1 : (fun ω (i : Fin (N + 1)) ↦ Y i ω) =
         (MeasurableEquiv.finSuccPiIic X N).symm ∘ (fun ω (n : Iic N) ↦ Y n ω) := rfl
     have hY : AEMeasurable (fun ω (n : Iic N) ↦ Y n ω) P := aemeasurable_pi_iff.2 fun n =>
-      (h_condDistrib n (by have := Finset.mem_Iic.1 n.2; omega)).aemeasurable_snd
+      (h_condDistrib n (by have := Finset.mem_Iic.1 n.property; omega)).aemeasurable_snd
     rw [h1, ← AEMeasurable.map_map_of_aemeasurable (MeasurableEquiv.measurable _).aemeasurable hY,
       h, trajMeasureFin_def,
       Measure.map_map (MeasurableEquiv.measurable _) (by fun_prop),

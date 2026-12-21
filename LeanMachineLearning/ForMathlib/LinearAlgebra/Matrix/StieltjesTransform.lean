@@ -55,10 +55,10 @@ complex `z`, `det (A - z) = ∏ᵢ (λᵢ - z)`. -/
 theorem det_sub_smul_one_eq_prod (hA : A.IsHermitian) (z : ℂ) :
     (A - z • 1).det = ∏ i, (((hA.eigenvalues i : ℝ) : ℂ) - z) := by
   have hU : (hA.eigenvectorUnitary : Matrix n n ℂ) * star (hA.eigenvectorUnitary : Matrix n n ℂ)
-      = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.2
+      = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property
   have hU' : star (hA.eigenvectorUnitary : Matrix n n ℂ) *
       (hA.eigenvectorUnitary : Matrix n n ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
   have h : A - z • 1 = (hA.eigenvectorUnitary : Matrix n n ℂ) *
       (diagonal fun i => ((hA.eigenvalues i : ℝ) : ℂ) - z) *
         star (hA.eigenvectorUnitary : Matrix n n ℂ) := by
@@ -107,10 +107,10 @@ theorem inv_sub_smul_one_eq (hA : A.IsHermitian) {z : ℂ}
       diagonal (fun i => (((hA.eigenvalues i : ℝ) : ℂ) - z)⁻¹) *
         star (hA.eigenvectorUnitary : Matrix n n ℂ) := by
   have hU : (hA.eigenvectorUnitary : Matrix n n ℂ) * star (hA.eigenvectorUnitary : Matrix n n ℂ)
-      = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.2
+      = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property
   have hU' : star (hA.eigenvectorUnitary : Matrix n n ℂ) *
       (hA.eigenvectorUnitary : Matrix n n ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
   have hspec := hA.spectral_theorem
   rw [Unitary.conjStarAlgAut_apply] at hspec
   have hD : A - z • 1 = (hA.eigenvectorUnitary : Matrix n n ℂ) *
@@ -140,7 +140,7 @@ theorem resolventTransform_eigenvalues_eq_trace_inv (hA : A.IsHermitian) {z : �
       (Fintype.card n : ℂ)⁻¹ * (A - z • 1)⁻¹.trace := by
   have hU' : star (hA.eigenvectorUnitary : Matrix n n ℂ) *
       (hA.eigenvectorUnitary : Matrix n n ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
   rw [resolventTransform_eigenvalues, inv_sub_smul_one_eq hA hz, Matrix.trace_mul_comm,
     ← Matrix.mul_assoc, hU', Matrix.one_mul, trace_diagonal]
 
@@ -184,7 +184,7 @@ theorem trace_aeval (hA : A.IsHermitian) (p : Polynomial ℝ) :
     (Polynomial.aeval A p).trace = ∑ i, ((p.eval (hA.eigenvalues i) : ℝ) : 𝕜) := by
   have hU : star (hA.eigenvectorUnitary : Matrix n n 𝕜) *
       (hA.eigenvectorUnitary : Matrix n n 𝕜) = 1 :=
-    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
   have hpow : ∀ k : ℕ, (A ^ k).trace = ∑ i, ((hA.eigenvalues i : ℝ) : 𝕜) ^ k := fun k => by
     have h : A ^ k = Unitary.conjStarAlgAut 𝕜 _ hA.eigenvectorUnitary
         (diagonal (RCLike.ofReal ∘ hA.eigenvalues) ^ k) := by

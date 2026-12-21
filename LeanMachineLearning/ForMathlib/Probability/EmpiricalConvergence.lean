@@ -95,17 +95,17 @@ it, so `ν G` is the supremum of the measures of these finite unions. -/
 theorem measure_isOpen_eq_iSup_finset_biUnion [SecondCountableTopology X] (ν : Measure X)
     {G : Set X} (hG : IsOpen G) :
     ν G = ⨆ F : {F : Finset (countableBasis X) // (⋃ b ∈ F, (b : Set X)) ⊆ G},
-      ν (⋃ b ∈ F.1, (b : Set X)) := by
+      ν (⋃ b ∈ F.val, (b : Set X)) := by
   have : Countable (countableBasis X) := (countable_countableBasis X).to_subtype
   have hdir : Directed (· ⊆ ·) (fun F : {F : Finset (countableBasis X) //
-      (⋃ b ∈ F, (b : Set X)) ⊆ G} => ⋃ b ∈ F.1, (b : Set X)) :=
-    fun F₁ F₂ => ⟨⟨F₁.1 ∪ F₂.1, by
-      simpa only [Finset.set_biUnion_union] using union_subset F₁.2 F₂.2⟩,
+      (⋃ b ∈ F, (b : Set X)) ⊆ G} => ⋃ b ∈ F.val, (b : Set X)) :=
+    fun F₁ F₂ => ⟨⟨F₁.val ∪ F₂.val, by
+      simpa only [Finset.set_biUnion_union] using union_subset F₁.property F₂.property⟩,
       by simp only [Finset.set_biUnion_union]; exact subset_union_left,
       by simp only [Finset.set_biUnion_union]; exact subset_union_right⟩
   have hunion : ⋃ F : {F : Finset (countableBasis X) // (⋃ b ∈ F, (b : Set X)) ⊆ G},
-      ⋃ b ∈ F.1, (b : Set X) = G := by
-    refine subset_antisymm (iUnion_subset fun F => F.2) fun z hz => ?_
+      ⋃ b ∈ F.val, (b : Set X) = G := by
+    refine subset_antisymm (iUnion_subset fun F => F.property) fun z hz => ?_
     obtain ⟨v, hv, hzv, hvG⟩ := (isBasis_countableBasis X).exists_subset_of_mem_open hz hG
     have hs : ⋃ b ∈ ({⟨v, hv⟩} : Finset (countableBasis X)), (b : Set X) = v := by
       simp only [Finset.set_biUnion_singleton]
@@ -130,7 +130,7 @@ theorem ae_tendsto_empiricalMeasure [SecondCountableTopology X]
   -- finite unions of the basic open sets
   set U : Finset (countableBasis X) → Set X := fun F => ⋃ b ∈ F, (b : Set X) with hU
   have hUo : ∀ F, IsOpen (U F) := fun F =>
-    isOpen_biUnion fun b _ => isOpen_of_mem_countableBasis b.2
+    isOpen_biUnion fun b _ => isOpen_of_mem_countableBasis b.property
   -- the strong law for the indicators of all of them
   have hall : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => ν), ∀ F : Finset (countableBasis X),
       Tendsto (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => x i) (U F)) atTop
@@ -159,10 +159,11 @@ theorem ae_tendsto_empiricalMeasure [SecondCountableTopology X]
   have : Countable (countableBasis X) := (countable_countableBasis X).to_subtype
   rw [measure_isOpen_eq_iSup_finset_biUnion ν hG]
   refine iSup_le fun F => ?_
-  calc ν (U F.1) = atTop.liminf fun n => (empiricalMeasure fun i : Fin (n + 1) => x i) (U F.1) :=
-        (hx F.1).liminf_eq.symm
+  calc ν (U F.val)
+      = atTop.liminf fun n => (empiricalMeasure fun i : Fin (n + 1) => x i) (U F.val) :=
+        (hx F.val).liminf_eq.symm
     _ ≤ atTop.liminf fun n => (empiricalMeasure fun i : Fin (n + 1) => x i) G :=
-        liminf_le_liminf (Eventually.of_forall fun n => measure_mono F.2)
+        liminf_le_liminf (Eventually.of_forall fun n => measure_mono F.property)
 
 /-- **An i.i.d. sample is dense in the support of its law:** almost surely, every point of the
 support of `ν` is a cluster point of the sequence, i.e. is approached by infinitely many terms. -/

@@ -299,7 +299,7 @@ theorem tendsto_integral_integral_log_sum_exp_binomialRandom (hf : Measurable f)
   have hκ0 : ∀ n, 0 ≤ κ n := fun n => by
     rw [hκ]
     exact mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _))
-      (mul_nonneg (p _).2.1 (Nat.cast_nonneg _))
+      (mul_nonneg (p _).property.1 (Nat.cast_nonneg _))
   have hp1 : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) * p (n + 1)) atTop (𝓝 c) :=
     hp.comp (tendsto_add_atTop_nat 1)
   have hp0 : Tendsto (fun n : ℕ => (p (n + 1) : ℝ)) atTop (𝓝 0) := by

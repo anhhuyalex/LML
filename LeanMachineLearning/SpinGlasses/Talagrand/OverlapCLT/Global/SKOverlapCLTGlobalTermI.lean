@@ -39,19 +39,19 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
     |νF (fun σ => (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-          (((σ (e (.inl u.1)) (Fin.last N) : ℝ) * (σ (e (.inr u.1)) (Fin.last N) : ℝ)) *
+          (((σ (e (.inl u.val)) (Fin.last N) : ℝ) * (σ (e (.inr u.val)) (Fin.last N) : ℝ)) *
             ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q))) -
+              (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q))) -
       (qh - q ^ 2) * νF (fun σ => ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-          (σ (e (.inl w.1)) v : ℝ) * (σ (e (.inr w.1)) v : ℝ) - q))| ≤
+          (σ (e (.inl w.val)) v : ℝ) * (σ (e (.inr w.val)) v : ℝ) - q))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V - 2 + 1 : ℕ) : ℝ) / 2) := by
   let κ := {u : V // u ≠ p}
-  have hpu : u.1 ≠ p := u.2
+  have hpu : u.val ≠ p := u.property
   have hxy : e (.inl p) ≠ e (.inr p) := e.injective.ne (by simp)
-  have hab : e (.inl u.1) ≠ e (.inr u.1) := e.injective.ne (by simp)
+  have hab : e (.inl u.val) ≠ e (.inr u.val) := e.injective.ne (by simp)
   have hcard : (Finset.univ.erase u).card = Fintype.card V - 2 := by
     have h0 : 2 ≤ Fintype.card V := by
-      have : 1 < Fintype.card V := Fintype.one_lt_card_iff.mpr ⟨u.1, p, hpu⟩
+      have : 1 < Fintype.card V := Fintype.one_lt_card_iff.mpr ⟨u.val, p, hpu⟩
       omega
     have : Fintype.card κ = Fintype.card V - 1 := by
       rw [Fintype.card_subtype, Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ p),
@@ -78,47 +78,48 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         refine (abs_add_le _ _).trans ?_
         rw [abs_neg]
       _ ≤ 2 := by linarith
-  let A : κ → Unit → Fin n := fun j _ => e (.inl j.1)
-  let B : κ → Unit → Fin n := fun j _ => e (.inr j.1)
+  let A : κ → Unit → Fin n := fun j _ => e (.inl j.val)
+  let B : κ → Unit → Fin n := fun j _ => e (.inr j.val)
   have hAB : ∀ j ∈ (Finset.univ.erase u : Finset κ), ∀ i, A j i ≠ B j i := fun j _ i =>
     e.injective.ne (by simp)
   let Wl : (Fin n → ℤˣ) → ℝ := fun ε =>
     (((ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)) - q) *
-      ((ε (e (.inl u.1)) : ℝ) * (ε (e (.inr u.1)) : ℝ))
+      ((ε (e (.inl u.val)) : ℝ) * (ε (e (.inr u.val)) : ℝ))
   have hWl : ∀ ε, |Wl ε| ≤ 16 := fun ε => by
     dsimp only [Wl]
     rw [abs_mul]
     have h1 : |(ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)| ≤ 1 :=
       (abs_mul_le_mul_of_abs_le (Int.abs_units_cast_le_one _)
         (Int.abs_units_cast_le_one _)).trans (by norm_num)
-    have h2 : |(ε (e (.inl u.1)) : ℝ) * (ε (e (.inr u.1)) : ℝ)| ≤ 1 :=
+    have h2 : |(ε (e (.inl u.val)) : ℝ) * (ε (e (.inr u.val)) : ℝ)| ≤ 1 :=
       (abs_mul_le_mul_of_abs_le (Int.abs_units_cast_le_one _)
         (Int.abs_units_cast_le_one _)).trans (by norm_num)
     have h3 : |(ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ) - q| ≤ 2 := by
       have h4 : |q| ≤ 1 := by rw [abs_of_nonneg hq.1]; exact hq.2
       linarith [abs_sub ((ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)) q]
     nlinarith [abs_nonneg ((ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ) - q),
-      abs_nonneg ((ε (e (.inl u.1)) : ℝ) * (ε (e (.inr u.1)) : ℝ))]
+      abs_nonneg ((ε (e (.inl u.val)) : ℝ) * (ε (e (.inr u.val)) : ℝ))]
   have key := hC₀ β h q hfix hb N A B hAB Wl hWl (qh - q ^ 2) hcoef
   have hexact := sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qh hqhat
     (R := Fin n) (ι := Unit) (fun _ => (1 : ℝ)) (x := fun _ => e (.inl p))
-    (y := fun _ => e (.inr p)) (fun _ => hxy) (a := e (.inl u.1)) (b := e (.inr u.1)) hab
+    (y := fun _ => e (.inr p)) (fun _ => hxy) (a := e (.inl u.val)) (b := e (.inr u.val)) hab
     (fun ρ => ∏ j ∈ (Finset.univ.erase u : Finset κ), ∑ i : Unit, (1 : ℝ) *
       ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ
         fun v : Fin N => (ρ (B j i) v : ℝ)) - q))
-  have hco : skCavityCoincidences (e (.inl p)) (e (.inr p)) (e (.inl u.1)) (e (.inr u.1)) = 0 := by
-    have h1 : e (.inl p) ≠ e (.inl u.1) := e.injective.ne (by simpa using hpu.symm)
-    have h2 : e (.inl p) ≠ e (.inr u.1) := e.injective.ne (by simp)
-    have h3 : e (.inr p) ≠ e (.inl u.1) := e.injective.ne (by simp)
-    have h4 : e (.inr p) ≠ e (.inr u.1) := e.injective.ne (by simpa using hpu.symm)
+  have hco : skCavityCoincidences (e (.inl p)) (e (.inr p)) (e (.inl u.val)) (e (.inr u.val)) =
+      0 := by
+    have h1 : e (.inl p) ≠ e (.inl u.val) := e.injective.ne (by simpa using hpu.symm)
+    have h2 : e (.inl p) ≠ e (.inr u.val) := e.injective.ne (by simp)
+    have h3 : e (.inr p) ≠ e (.inl u.val) := e.injective.ne (by simp)
+    have h4 : e (.inr p) ≠ e (.inr u.val) := e.injective.ne (by simpa using hpu.symm)
     simp [skCavityCoincidences, h1, h2, h3, h4]
   have hbu : skCavityBUnscaled q qh 0 = qh - q ^ 2 := by simp [skCavityBUnscaled]
   rw [hco, hbu] at hexact
   have key' := key (by simpa only [Finset.univ_unique, Finset.sum_singleton, one_mul] using hexact)
   -- replace the truncated product by the full product
   let κ' := {w // w ∈ (Finset.univ.erase u : Finset κ)}
-  let a : κ' → Unit → Fin n := fun w _ => e (.inl w.1.1)
-  let b : κ' → Unit → Fin n := fun w _ => e (.inr w.1.1)
+  let a : κ' → Unit → Fin n := fun w _ => e (.inl w.val.val)
+  let b : κ' → Unit → Fin n := fun w _ => e (.inr w.val.val)
   have hab' : ∀ j i, a j i ≠ b j i := fun j i => e.injective.ne (by simp)
   let Uf : κ' → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun w σ => ∑ i : Unit, (1 : ℝ) *
     ((N + 1 : ℝ)⁻¹ * ((fun v : Fin (N + 1) => (σ (a w i) v : ℝ)) ⬝ᵥ
@@ -136,16 +137,17 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   rw [hcard'] at hcmp
   have hfull : ∀ σ : Fin n → Fin (N + 1) → ℤˣ, ∏ w : κ', Uf w σ =
       ∏ w ∈ (Finset.univ.erase u : Finset κ), ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-        (σ (e (.inl w.1)) v : ℝ) * (σ (e (.inr w.1)) v : ℝ) - q) := fun σ => by
+        (σ (e (.inl w.val)) v : ℝ) * (σ (e (.inr w.val)) v : ℝ) - q) := fun σ => by
     simp only [Uf, a, b, Finset.univ_unique, Finset.sum_singleton, one_mul, dotProduct]
     convert Finset.prod_coe_sort (Finset.univ.erase u : Finset κ) (fun w : κ => ((N + 1 : ℝ)⁻¹ *
-      ∑ v : Fin (N + 1), (σ (e (.inl w.1)) v : ℝ) * (σ (e (.inr w.1)) v : ℝ) - q))
+      ∑ v : Fin (N + 1), (σ (e (.inl w.val)) v : ℝ) * (σ (e (.inr w.val)) v : ℝ) - q))
   have htr : ∀ σ : Fin n → Fin (N + 1) → ℤˣ, ∏ w : κ', Um w σ =
       ∏ w ∈ (Finset.univ.erase u : Finset κ), ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q) := fun σ => by
+        (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q) :=
+            fun σ => by
     simp only [Um, a, b, Finset.univ_unique, Finset.sum_singleton, one_mul, dotProduct]
     convert Finset.prod_coe_sort (Finset.univ.erase u : Finset κ) (fun w : κ => ((N + 1 : ℝ)⁻¹ *
-      ∑ v : Fin N, (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q))
+      ∑ v : Fin N, (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q))
   have hdiff : |νF (fun σ => ∏ w : κ', Uf w σ) - νF (fun σ => ∏ w : κ', Um w σ)| ≤
       C₁ / ((N : ℝ) + 1) ^ (((Fintype.card V - 2 + 1 : ℕ) : ℝ) / 2) := by
     change |Λ (fun σ => ∏ w : κ', Uf w σ) - Λ (fun σ => ∏ w : κ', Um w σ)| ≤ _
@@ -156,32 +158,32 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   rw [hcard] at key'
   have hpt : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
       (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-          (((σ (e (.inl u.1)) (Fin.last N) : ℝ) * (σ (e (.inr u.1)) (Fin.last N) : ℝ)) *
+          (((σ (e (.inl u.val)) (Fin.last N) : ℝ) * (σ (e (.inr u.val)) (Fin.last N) : ℝ)) *
             ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-              (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q)) =
+              (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q)) =
       (∏ w ∈ (Finset.univ.erase u : Finset κ), ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q)) *
+        (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q)) *
         Wl (fun r => σ r (Fin.last N)) := fun σ => by
     simp only [Wl]
     ring
   simp only [hpt]
   simp only [Finset.univ_unique, Finset.sum_singleton, one_mul, dotProduct, A, B] at key'
   replace key' : |νF (fun σ => (∏ w ∈ (Finset.univ.erase u : Finset κ), ((N + 1 : ℝ)⁻¹ *
-        ∑ v : Fin N, (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q))
+        ∑ v : Fin N, (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q))
         * Wl (fun r => σ r (Fin.last N))) -
       (qh - q ^ 2) * νF (fun σ => ∏ w ∈ (Finset.univ.erase u : Finset κ),
-        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (.inl w.1)) v.castSucc : ℝ) *
-          (σ (e (.inr w.1)) v.castSucc : ℝ) - q))| ≤
+        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (.inl w.val)) v.castSucc : ℝ) *
+          (σ (e (.inr w.val)) v.castSucc : ℝ) - q))| ≤
       C₀ / ((N : ℝ) + 1) ^ (((Fintype.card V - 2 + 1 : ℕ) : ℝ) / 2) := key'
   generalize νF (fun σ => (∏ w ∈ (Finset.univ.erase u : Finset κ), ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-        (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q)) *
+        (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q)) *
         Wl (fun r => σ r (Fin.last N))) = X at key' ⊢
   generalize νF (fun σ => ∏ w ∈ (Finset.univ.erase u : Finset κ),
-        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (.inl w.1)) v.castSucc : ℝ) *
-          (σ (e (.inr w.1)) v.castSucc : ℝ) - q)) = Y at key' hdiff ⊢
+        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (.inl w.val)) v.castSucc : ℝ) *
+          (σ (e (.inr w.val)) v.castSucc : ℝ) - q)) = Y at key' hdiff ⊢
   generalize νF (fun σ => ∏ w ∈ (Finset.univ.erase u : Finset κ),
-        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ (e (.inl w.1)) v : ℝ) *
-          (σ (e (.inr w.1)) v : ℝ) - q)) = Z at hdiff ⊢
+        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ (e (.inl w.val)) v : ℝ) *
+          (σ (e (.inr w.val)) v : ℝ) - q)) = Z at hdiff ⊢
   calc |X - (qh - q ^ 2) * Z|
       = |(X - (qh - q ^ 2) * Y) + (qh - q ^ 2) * (Y - Z)| := by ring_nf
     _ ≤ |X - (qh - q ^ 2) * Y| + |qh - q ^ 2| * |Y - Z| := by
@@ -233,9 +235,9 @@ theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
     |(N + 1 : ℝ)⁻¹ * ∑ u : {u // u ≠ p}, νF (fun σ =>
           (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-            (((σ (e (.inl u.1)) (Fin.last N) : ℝ) * (σ (e (.inr u.1)) (Fin.last N) : ℝ)) *
+            (((σ (e (.inl u.val)) (Fin.last N) : ℝ) * (σ (e (.inr u.val)) (Fin.last N) : ℝ)) *
               ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-                (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q))) -
+                (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q))) -
       (((Fintype.card V - 1 : ℕ) : ℝ) * (qh - q ^ 2) / (N + 1 : ℝ)) *
         ∫ g, Tg g ^ (Fintype.card V - 2) ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)|
       ≤ C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
@@ -244,7 +246,7 @@ theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     intro Esk νF bmean Tg qh
     have : IsEmpty {u : V // u ≠ p} := by
       refine ⟨fun u => ?_⟩
-      have : 1 < Fintype.card V := Fintype.one_lt_card_iff.mpr ⟨u.1, p, u.2⟩
+      have : 1 < Fintype.card V := Fintype.one_lt_card_iff.mpr ⟨u.val, p, u.property⟩
       omega
     have h0 : Fintype.card V - 1 = 0 := by omega
     simp only [Finset.univ_eq_empty, Finset.sum_empty, mul_zero, h0, Nat.cast_zero, zero_mul,
@@ -262,8 +264,8 @@ theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         Finset.card_univ]
     rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, this]
     omega
-  have hinjκ : Function.Injective (Sum.elim (fun w : {u // u ≠ p} => e (.inl w.1))
-      (fun w : {u // u ≠ p} => e (.inr w.1)) : {u // u ≠ p} ⊕ {u // u ≠ p} → Fin n) := by
+  have hinjκ : Function.Injective (Sum.elim (fun w : {u // u ≠ p} => e (.inl w.val))
+      (fun w : {u // u ≠ p} => e (.inr w.val)) : {u // u ≠ p} ⊕ {u // u ≠ p} → Fin n) := by
     intro a b hab
     rcases a with a | a <;> rcases b with b | b <;> simp only [Sum.elim_inl, Sum.elim_inr] at hab
     · have := e.injective hab
@@ -276,35 +278,35 @@ theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       exact congrArg Sum.inr (Subtype.ext this)
   have ht : ∀ u : {u // u ≠ p}, |νF (fun σ =>
           (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-            (((σ (e (.inl u.1)) (Fin.last N) : ℝ) * (σ (e (.inr u.1)) (Fin.last N) : ℝ)) *
+            (((σ (e (.inl u.val)) (Fin.last N) : ℝ) * (σ (e (.inr u.val)) (Fin.last N) : ℝ)) *
               ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-                (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q))) -
+                (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q))) -
       (qh - q ^ 2) * ∫ g, Tg g ^ (Fintype.card V - 2)
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C u / ((N : ℝ) + 1) ^ ((((Fintype.card V - 2) + 1 : ℕ) : ℝ) / 2) := fun u => by
     have h1 := hC u β h q hfix hb N
-    have h2 := sk_global_blocks_moment (fun w : {u // u ≠ p} => e (.inl w.1))
-      (fun w : {u // u ≠ p} => e (.inr w.1)) hinjκ (Finset.univ.erase u) N β h q
+    have h2 := sk_global_blocks_moment (fun w : {u // u ≠ p} => e (.inl w.val))
+      (fun w : {u // u ≠ p} => e (.inr w.val)) hinjκ (Finset.univ.erase u) N β h q
     rw [hcard u] at h2
     have h3 : νF (fun σ => ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-        (σ (e (.inl w.1)) v : ℝ) * (σ (e (.inr w.1)) v : ℝ) - q)) =
+        (σ (e (.inl w.val)) v : ℝ) * (σ (e (.inr w.val)) v : ℝ) - q)) =
         ∫ g, Tg g ^ (Fintype.card V - 2) ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
         := h2
     have h1' : |νF (fun σ =>
           (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-            (((σ (e (.inl u.1)) (Fin.last N) : ℝ) * (σ (e (.inr u.1)) (Fin.last N) : ℝ)) *
+            (((σ (e (.inl u.val)) (Fin.last N) : ℝ) * (σ (e (.inr u.val)) (Fin.last N) : ℝ)) *
               ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-                (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q))) -
+                (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q))) -
       (qh - q ^ 2) * νF (fun σ => ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ *
-        ∑ v : Fin (N + 1), (σ (e (.inl w.1)) v : ℝ) * (σ (e (.inr w.1)) v : ℝ) - q))| ≤
+        ∑ v : Fin (N + 1), (σ (e (.inl w.val)) v : ℝ) * (σ (e (.inr w.val)) v : ℝ) - q))| ≤
       C u / ((N : ℝ) + 1) ^ ((((Fintype.card V - 2) + 1 : ℕ) : ℝ) / 2) := h1
     rw [h3] at h1'
     exact h1'
   have hsum := abs_inv_succ_mul_sum_sub_le (fun u : {u // u ≠ p} => νF (fun σ =>
           (((σ (e (.inl p)) (Fin.last N) : ℝ) * (σ (e (.inr p)) (Fin.last N) : ℝ)) - q) *
-            (((σ (e (.inl u.1)) (Fin.last N) : ℝ) * (σ (e (.inr u.1)) (Fin.last N) : ℝ)) *
+            (((σ (e (.inl u.val)) (Fin.last N) : ℝ) * (σ (e (.inr u.val)) (Fin.last N) : ℝ)) *
               ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-                (σ (e (.inl w.1)) v.castSucc : ℝ) * (σ (e (.inr w.1)) v.castSucc : ℝ) - q))))
+                (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q))))
     (fun _ => (qh - q ^ 2) * ∫ g, Tg g ^ (Fintype.card V - 2)
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) C (Fintype.card V - 2) N ht
   have hcards : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := by

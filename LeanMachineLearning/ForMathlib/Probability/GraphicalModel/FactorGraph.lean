@@ -183,7 +183,8 @@ theorem prod_edgeFinset_incidence (xi : ι → Λ) (xa : ∀ a, scope a → Λ) 
     rw [← prod_attach (scope a)]
     simp only [Function.Embedding.inl_apply, Sum.elim_inl]
     rw [← univ_eq_attach, prod_congr rfl
-      (g := fun x : scope a => if xa a x = xi ↑x then (1 : ℝ≥0∞) else 0) fun x _ => by simp [x.2],
+      (g := fun x : scope a => if xa a x = xi ↑x then (1 : ℝ≥0∞) else 0)
+          fun x _ => by simp [x.property],
       prod_boole]
     simp
   · intro e he

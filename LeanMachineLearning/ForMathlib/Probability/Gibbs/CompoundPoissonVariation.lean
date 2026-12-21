@@ -235,7 +235,7 @@ theorem integrable_sum_replace_compound {r : ℝ≥0} {ψ : ℝ → ℝ} {L : �
       ≤ ∑ k ∈ range q.1.1, L * B := sum_le_sum fun k _ => by
         refine (hψ.norm_sub_le _ _).trans ?_
         simp only [Real.norm_eq_abs, add_sub_cancel_left]
-        exact mul_le_mul_of_nonneg_left (hq k) L.2
+        exact mul_le_mul_of_nonneg_left (hq k) L.val_nonneg
     _ = L * B * (q.1.1 : ℝ) ^ 1 := by simp; ring
 
 variable (f) in
@@ -252,7 +252,7 @@ theorem integrable_replace_last_compound {r : ℝ≥0} {ψ : ℝ → ℝ} {L : �
   filter_upwards [ae_forall_snd_infinitePi (μ₀ := (poissonMeasure r).prod ρ) hπ] with q hq
   refine (hψ.norm_sub_le _ _).trans ?_
   simp only [Real.norm_eq_abs, add_sub_add_left_eq_sub, pow_zero, mul_one]
-  exact mul_le_mul_of_nonneg_left (hq _) L.2
+  exact mul_le_mul_of_nonneg_left (hq _) L.val_nonneg
 
 variable (f) in
 theorem integrable_sub_compound {r : ℝ≥0} {ψ : ℝ → ℝ} {L : ℝ≥0}
@@ -269,7 +269,7 @@ theorem integrable_sub_compound {r : ℝ≥0} {ψ : ℝ → ℝ} {L : ℝ≥0}
   have : ∑ i ∈ range q.1.1, (q.2 i).2 - ∑ i ∈ range q.1.1, (q.2 i).1 =
       ∑ i ∈ range q.1.1, ((q.2 i).2 - (q.2 i).1) := (sum_sub_distrib _ _).symm
   rw [Real.norm_eq_abs, add_sub_add_left_eq_sub, this, pow_one, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) L.2
+  refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) L.val_nonneg
   calc ∑ i ∈ range q.1.1, |(q.2 i).2 - (q.2 i).1| ≤ ∑ i ∈ range q.1.1, B :=
         sum_le_sum fun i _ => hq i
     _ = B * q.1.1 := by simp; ring
@@ -325,7 +325,7 @@ theorem integral_sum_replace_compound {r : ℝ≥0} (hf : Measurable f) {ψ : �
         ψ (f q.1.2 + ∑ i ∈ range q.1.1, (q.2 i).1 + (q.2 q.1.1).1))
       ∂(((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => π)) := by
   have hB0 : 0 ≤ B := (abs_nonneg _).trans hπ.exists.choose_spec
-  have hLB : (0 : ℝ) ≤ L * B := mul_nonneg L.2 hB0
+  have hLB : (0 : ℝ) ≤ L * B := mul_nonneg L.val_nonneg hB0
   obtain ⟨t, ht⟩ : ∃ t : ℕ → ℕ → Ω × (ℕ → ℝ × ℝ) → ℝ, t = fun n k z =>
       ψ (f z.1 + ∑ i ∈ range n, (z.2 i).1 + ((z.2 k).2 - (z.2 k).1)) -
         ψ (f z.1 + ∑ i ∈ range n, (z.2 i).1) := ⟨_, rfl⟩
@@ -338,7 +338,7 @@ theorem integral_sum_replace_compound {r : ℝ≥0} (hf : Measurable f) {ψ : �
     rw [ht]
     refine (hψ.norm_sub_le _ _).trans ?_
     simp only [Real.norm_eq_abs, add_sub_cancel_left]
-    exact mul_le_mul_of_nonneg_left (hz k) L.2
+    exact mul_le_mul_of_nonneg_left (hz k) L.val_nonneg
   have hti : ∀ n k, Integrable (t n k) (ρ.prod (infinitePi fun _ : ℕ => π)) := fun n k =>
     .of_bound (htm n k).aestronglyMeasurable (L * B) ((htb n k).mono fun z hz => by
       rwa [Real.norm_eq_abs])
@@ -478,7 +478,7 @@ theorem integral_replace_last_eq {r : ℝ≥0} (hf : Measurable f) {ψ : ℝ →
     filter_upwards [hπ] with y hy w
     refine (hψ.norm_sub_le _ _).trans ?_
     rw [Real.norm_eq_abs, add_sub_add_left_eq_sub]
-    exact mul_le_mul_of_nonneg_left hy L.2
+    exact mul_le_mul_of_nonneg_left hy L.val_nonneg
   have hGm : Measurable fun w : ℝ => ∫ y, (ψ (w + y.2) - ψ (w + y.1)) ∂π :=
     hHm.stronglyMeasurable.integral_prod_right'.measurable
   have hGb : ∀ w, |∫ y, (ψ (w + y.2) - ψ (w + y.1)) ∂π| ≤ L * B := fun w => by
@@ -631,7 +631,7 @@ theorem abs_integral_compoundLaw_sub_le_of_lipschitz {r : ℝ≥0} (hf : Measura
     (.of_forall fun q => ?_)).trans_eq ?_
   · refine (hψ.norm_sub_le _ _).trans ?_
     rw [Real.norm_eq_abs, add_sub_cancel_left]
-    exact mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) L.2
+    exact mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) L.val_nonneg
   · rw [integral_const_mul, e3, mul_assoc]
 
 end Law

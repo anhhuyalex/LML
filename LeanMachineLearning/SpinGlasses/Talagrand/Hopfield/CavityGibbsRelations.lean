@@ -96,8 +96,8 @@ cavity path at `t = 1` with last row `e`. The observable `Ψ c e σ` may depend 
 `c` and on the last row `e`, but not on its pivot entry `e_{k₀}`, which the path ignores too. -/
 theorem integral_integral_pi_hopfieldGibbs_option_eq {R : Type*} [Fintype R] (k₀ : κ)
     {ζ : Option ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.1) P)
-    (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn Set.univ) P)
+    (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.val) P)
+    (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn Set.univ) P)
     (β : ℝ) (h : Option ι → ℝ) (μ a z : ℝ)
     (Ψ : (ι × κ → ℤˣ) → (κ → ℤˣ) → (R → Option ι → ℤˣ) → ℝ)
     (hΨ : ∀ c e σ, Ψ c (Function.update e k₀ 1) σ = Ψ c e σ) :
@@ -145,8 +145,8 @@ the cavity patterns and `Γ` is a Gibbs average over four replicas of the deviat
 `abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le`) and of `∑_{k ≠ k₀} ∑_o n_k⁴`. -/
 theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le (k₀ : κ)
     {ζ : Option ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.1) P)
-    (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn Set.univ) P)
+    (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.val) P)
+    (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn Set.univ) P)
     (β : ℝ) (h : Option ι → ℝ) (μ a ρ₀ : ℝ) :
     let N : ℝ := Fintype.card ι + 1
     let G : Ω → Measure (Option ι → ℤˣ) := fun ω =>
@@ -272,8 +272,8 @@ The factor `exp(C₁ T)` is removed by `integral_le_of_le_exp_mul_iSup_norm_sq_h
 applied to the cavity patterns. -/
 theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : κ)
     {ζ : Option ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.1) P)
-    (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn Set.univ) P)
+    (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.val) P)
+    (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn Set.univ) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) (β : ℝ) (h : Option ι → ℝ) (μ a ρ₀ : ℝ) :
     let N : ℝ := Fintype.card ι + 1
     let G : Ω → Measure (Option ι → ℤˣ) := fun ω =>
@@ -334,12 +334,12 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
   have hC₁ : 0 ≤ C₁ := by simp only [C₁]; positivity
   -- the cavity patterns form a pivot array on `ι × κ`
   have hinj : Function.Injective fun q : {p : ι × κ // p.2 ≠ k₀} =>
-      (⟨(some q.1.1, q.1.2), q.2⟩ : {p : Option ι × κ // p.2 ≠ k₀}) := fun q₁ q₂ hq => by
+      (⟨(some q.val.1, q.val.2), q.property⟩ : {p : Option ι × κ // p.2 ≠ k₀}) := fun q₁ q₂ hq => by
     simp only [Subtype.mk.injEq, Prod.mk.injEq, Option.some.injEq] at hq
     exact Subtype.ext (Prod.ext hq.1 hq.2)
   obtain ⟨-, hle⟩ := integral_le_of_le_exp_mul_iSup_norm_sq_hopfieldMagnetization k₀
     (ζ := fun q ω => ζ (some q.1, q.2) ω) ((Fintype.card_pos_iff.2 ⟨k₀⟩).trans_le hM)
-    (fun i ω => hpiv (some i) ω) (hind.precomp hinj) (fun q => hlaw ⟨_, q.2⟩) hM hC₁
+    (fun i ω => hpiv (some i) ω) (hind.precomp hinj) (fun q => hlaw ⟨_, q.property⟩) hM hC₁
     (Φ := fun ω => Real.exp (C₀ + C₁ *
       ⨆ ρ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (some i, k) ω) ρ‖ ^ 2) * Γ ω)
     (Γ := Γ) (Γ₂ := fun ω => Γ ω ^ 2) (fun ω => mul_nonneg (Real.exp_pos _).le (hΓ0 ω))

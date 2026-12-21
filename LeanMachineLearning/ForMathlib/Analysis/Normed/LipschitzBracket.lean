@@ -34,7 +34,7 @@ theorem LipschitzWith.abs_sub_le_mul_sum_of_mem_Icc {ι : Type*} [Fintype ι] {�
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (hmem j).1)]
     exact (sub_le_sub_right (hmem j).2 _).trans (single_le_sum (fun j _ => h0 j) (mem_univ j))
   rw [← Real.dist_eq]
-  exact (hΦ.dist_le_mul M B).trans (mul_le_mul_of_nonneg_left hdist K.2)
+  exact (hΦ.dist_le_mul M B).trans (mul_le_mul_of_nonneg_left hdist K.val_nonneg)
 
 /-- **A Lipschitz function of a vector bracketed off a few coordinates.**  Let `|Φ| ≤ C` be
 `K`-Lipschitz, `U j - B j ≥ -w` with `w ≥ 0`, and `B j ≤ M j ≤ U j` except for the `bad` `j`.  Then
@@ -59,4 +59,5 @@ theorem LipschitzWith.abs_sub_le_mul_sum_add_mul_sum_ite {ι : Type*} [Fintype �
     le_trans (by simp) (sum_le_sum fun j (_ : j ∈ univ) => hw j)
   calc |Φ M - Φ B| ≤ C + C := (abs_sub _ _).trans (add_le_add (hC _) (hC _))
     _ = K * -(Fintype.card ι * w) + (2 * C + K * (Fintype.card ι * w)) * 1 := by ring
-    _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left h2 K.2) (mul_le_mul_of_nonneg_left h1 hD0)
+    _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left h2 K.val_nonneg)
+        (mul_le_mul_of_nonneg_left h1 hD0)

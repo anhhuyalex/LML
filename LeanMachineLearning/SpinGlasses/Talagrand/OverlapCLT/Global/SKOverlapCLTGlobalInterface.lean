@@ -29,14 +29,14 @@ variable {V R : Type*} (e : V ⊕ V ≃ R) (p : V)
 
 /-- A replica lies in a remaining block iff it is not in the leading block. -/
 theorem exists_block_iff (r : R) :
-    (∃ u : {u // u ≠ p}, r = e (.inl u.1) ∨ r = e (.inr u.1)) ↔
+    (∃ u : {u // u ≠ p}, r = e (.inl u.val) ∨ r = e (.inr u.val)) ↔
       ¬(r = e (.inl p) ∨ r = e (.inr p)) := by
   constructor
   · rintro ⟨u, h | h⟩ <;> rintro (h' | h')
-    · exact u.2 (Sum.inl_injective (e.injective (h.symm.trans h')))
+    · exact u.property (Sum.inl_injective (e.injective (h.symm.trans h')))
     · exact absurd (e.injective (h.symm.trans h')) (by simp)
     · exact absurd (e.injective (h.symm.trans h')) (by simp)
-    · exact u.2 (Sum.inr_injective (e.injective (h.symm.trans h')))
+    · exact u.property (Sum.inr_injective (e.injective (h.symm.trans h')))
   · intro h
     obtain ⟨s, rfl⟩ := e.surjective r
     rcases s with u | u
@@ -86,16 +86,16 @@ theorem blockPartner_spec (r : R) (h1 : r ≠ e (.inl p)) (h2 : r ≠ e (.inr p)
 /-- Two replicas form a remaining block iff the first is outside the leading block and the second
 is its partner. -/
 theorem exists_block_pair_iff (r s : R) :
-    (∃ u : {u // u ≠ p}, (r = e (.inl u.1) ∧ s = e (.inr u.1)) ∨
-        (r = e (.inr u.1) ∧ s = e (.inl u.1))) ↔
+    (∃ u : {u // u ≠ p}, (r = e (.inl u.val) ∧ s = e (.inr u.val)) ∨
+        (r = e (.inr u.val) ∧ s = e (.inl u.val))) ↔
       (r ≠ e (.inl p) ∧ r ≠ e (.inr p) ∧ s = blockPartner e r) := by
   constructor
   · rintro ⟨u, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
-    · refine ⟨fun h => u.2 (Sum.inl_injective (e.injective (h1.symm.trans h))),
+    · refine ⟨fun h => u.property (Sum.inl_injective (e.injective (h1.symm.trans h))),
         fun h => absurd (e.injective (h1.symm.trans h)) (by simp), ?_⟩
       simp [blockPartner, h1, h2]
     · refine ⟨fun h => absurd (e.injective (h1.symm.trans h)) (by simp),
-        fun h => u.2 (Sum.inr_injective (e.injective (h1.symm.trans h))), ?_⟩
+        fun h => u.property (Sum.inr_injective (e.injective (h1.symm.trans h))), ?_⟩
       simp [blockPartner, h1, h2]
   · rintro ⟨h1, h2, h3⟩
     obtain ⟨t, rfl⟩ := e.surjective r

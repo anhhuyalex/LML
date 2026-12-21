@@ -33,21 +33,23 @@ variable {ι X T : Type*} [Fintype ι] [LinearOrder ι]
 theorem dilutedEnergy_cavity_eq_sum_terms (p : ℕ) (θ : T → (Fin p → X) → ℝ)
     (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.card = p} → ℕ → T)
     (A : Finset ι) (σ : ι → X) :
-    dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t σ =
-      ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-        θ (t j.1.1 j.2) (σ ∘ j.1.1.1.orderEmbOfFin j.1.1.2) := by
+    dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t σ =
+      ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+        θ (t j.1.val j.2) (σ ∘ j.1.val.val.orderEmbOfFin j.1.val.property) := by
   rw [← Finset.univ_sigma_univ, Finset.sum_sigma, dilutedEnergy]
   have h1 : ∑ I : {I : Finset ι // I.card = p},
-      ∑ a ∈ range (if Disjoint I.1 A then 0 else r I), θ (t I a) (σ ∘ I.1.orderEmbOfFin I.2) =
-      ∑ I ∈ univ.filter fun I : {I : Finset ι // I.card = p} => ¬ Disjoint I.1 A,
-        ∑ a ∈ range (r I), θ (t I a) (σ ∘ I.1.orderEmbOfFin I.2) := by
+      ∑ a ∈ range (if Disjoint I.val A then 0 else r I), θ (t I a)
+          (σ ∘ I.val.orderEmbOfFin I.property) =
+      ∑ I ∈ univ.filter fun I : {I : Finset ι // I.card = p} => ¬ Disjoint I.val A,
+        ∑ a ∈ range (r I), θ (t I a) (σ ∘ I.val.orderEmbOfFin I.property) := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun I _ => ?_
-    by_cases h : Disjoint I.1 A <;> simp [h]
+    by_cases h : Disjoint I.val A <;> simp [h]
   rw [h1, Finset.sum_subtype (univ.filter fun I : {I : Finset ι // I.card = p} =>
-    ¬ Disjoint I.1 A) (p := fun I : {I : Finset ι // I.card = p} => ¬ Disjoint I.1 A)
+    ¬ Disjoint I.val A) (p := fun I : {I : Finset ι // I.card = p} => ¬ Disjoint I.val A)
     (fun I => by simp)]
   refine Finset.sum_congr rfl fun I _ => ?_
-  exact Fin.sum_univ_eq_sum_range (fun a => θ (t I.1 a) (σ ∘ I.1.1.orderEmbOfFin I.1.2)) _ |>.symm
+  exact Fin.sum_univ_eq_sum_range (fun a => θ (t I.val a)
+      (σ ∘ I.val.val.orderEmbOfFin I.val.property)) _ |>.symm
 
 end SpinGlasses

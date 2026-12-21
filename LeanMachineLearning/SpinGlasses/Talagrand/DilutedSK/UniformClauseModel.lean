@@ -87,16 +87,16 @@ theorem identDistrib_energy_uniformClauses [LinearOrder ι] {p : ℕ} {X : Type*
     [Nonempty {I : Finset ι // I.card = p}] :
     IdentDistrib
       (fun (ω : ℕ × (ℕ → {I : Finset ι // I.card = p} × T)) (σ : ι → X) =>
-        ∑ k ∈ range ω.1, θ (ω.2 k).2 (σ ∘ (ω.2 k).1.1.orderEmbOfFin (ω.2 k).1.2))
+        ∑ k ∈ range ω.1, θ (ω.2 k).2 (σ ∘ (ω.2 k).1.val.orderEmbOfFin (ω.2 k).1.property))
       (fun (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (σ : ι → X) =>
         dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ)
       ((Po(lam * Fintype.card {I : Finset ι // I.card = p})).prod
         (Measure.infinitePi fun _ => (uniformOn Set.univ).prod ν)) (dilutedDisorder ι p ν lam) := by
   let g : (ι → X) → {I : Finset ι // I.card = p} × T → ℝ := fun σ z =>
-    θ z.2 (σ ∘ z.1.1.orderEmbOfFin z.1.2)
+    θ z.2 (σ ∘ z.1.val.orderEmbOfFin z.1.property)
   have hg : ∀ σ, Measurable (g σ) := fun σ =>
     hθ.comp (measurable_snd.prodMk ((measurable_of_finite fun I :
-      {I : Finset ι // I.card = p} => σ ∘ I.1.orderEmbOfFin I.2).comp measurable_fst))
+      {I : Finset ι // I.card = p} => σ ∘ I.val.orderEmbOfFin I.property).comp measurable_fst))
   let Φ : Measure ({I : Finset ι // I.card = p} × T) → (ι → X) → ℝ := fun m σ =>
     (∫⁻ z, ENNReal.ofReal (g σ z) ∂m).toReal - (∫⁻ z, ENNReal.ofReal (-g σ z) ∂m).toReal
   have hΦ : Measurable Φ :=

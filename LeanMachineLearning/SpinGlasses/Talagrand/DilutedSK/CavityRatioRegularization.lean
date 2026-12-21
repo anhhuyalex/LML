@@ -51,13 +51,13 @@ theorem exists_exp_neg_le_integral_exp_cavityLaw {w : ℝ≥0} (hw : w ≠ 0) (L
     (hM : Integrable (fun t => θ t 0 ^ 2) ν) :
     ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
-      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
       ∃ Y, (∀ z, 0 ≤ Y z) ∧ Integrable Y P ∧ ∫ z, Y z ∂P ≤ K ∧
         ∀ z, exp (-Y z) ≤ ∫ σ, exp (dilutedEnergy p θ
-            (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
             (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
             ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2) := by
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
@@ -102,13 +102,13 @@ theorem exists_integral_abs_div_sub_div_add_le {w : ℝ≥0} (hw : w ≠ 0) (L :
     ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
       ∀ (f : (ι → ℝ) → ℝ) {C : ℝ}, 0 ≤ C → (∀ σ, |f σ| ≤ C) → ∀ {δ : ℝ}, 0 < δ → δ < 1 →
-      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
       ∫ z, (let Q := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)
         let ℰ := fun σ => exp (dilutedEnergy p θ
-          (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+          (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
           (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
         |(∫ σ, f σ * ℰ σ ∂Q) / (∫ σ, ℰ σ ∂Q) - (∫ σ, f σ * ℰ σ ∂Q) / (δ + ∫ σ, ℰ σ ∂Q)|)
         ∂P ≤
@@ -139,13 +139,13 @@ theorem exists_integral_abs_prod_div_sub_prod_div_add_le {w : ℝ≥0} (hw : w �
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
       ∀ (J : Type) [Fintype J] (f : J → (ι → ℝ) → ℝ), (∀ j σ, |f j σ| ≤ 1) →
       ∀ {δ : ℝ}, 0 < δ → δ < 1 →
-      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
         (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
       ∫ z, (let Q := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)
         let ℰ := fun σ => exp (dilutedEnergy p θ
-          (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+          (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
           (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
         |∏ j, (∫ σ, f j σ * ℰ σ ∂Q) / (∫ σ, ℰ σ ∂Q) -
           ∏ j, (∫ σ, f j σ * ℰ σ ∂Q) / (δ + ∫ σ, ℰ σ ∂Q)|)
@@ -163,7 +163,7 @@ theorem exists_integral_abs_prod_div_sub_prod_div_add_le {w : ℝ≥0} (hw : w �
     have h := abs_integral_mul_exp_le
       (μ := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2))
       (measurable_dilutedEnergy p hθmeas
-        (fun I => if Disjoint I.1 A then 0 else (glueDisorder p A z.2 z.1 I).1)
+        (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
         (fun I => (glueDisorder p A z.2 z.1 I).2))
       (dilutedEnergy_nonpos hθ0 _ _) (hf j)
     simpa using h

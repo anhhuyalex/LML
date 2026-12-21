@@ -285,7 +285,7 @@ theorem abs_sparseBetheFreeEntropy_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi
   have hvar := integral_site_variation_eq hf hfi hJ hd hν0 hfix
   have hX := abs_integral_site_sub_le (c := c) hf hfi hd hν0 hν1
   have hY := abs_integral_edge_sub_le htJ hb
-  have hc : (0 : ℝ) ≤ c := c.2
+  have hc : (0 : ℝ) ≤ c := c.val_nonneg
   have htinv : 0 ≤ (tanh J)⁻¹ := inv_nonneg.2 htJ.le
   have hE : 0 ≤ (∫ y, |y.2 - y.1| ∂γ) ^ 2 := sq_nonneg _
   have h1 := congrArg (fun x => (c : ℝ) * x) hvar
@@ -416,7 +416,7 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_support {c : ℝ≥0} (hf : Measura
     have habs : ∫ u, |u| ∂ν ≤ x := by
       have := integral_mono_ae hνi.abs (integrable_const x) hb
       simpa using this
-    exact h1'.trans (mul_le_mul_of_nonneg_left habs c.2)
+    exact h1'.trans (mul_le_mul_of_nonneg_left habs c.val_nonneg)
   have hlc : |Real.log (Real.cosh x)| ≤ x :=
     (Real.abs_log_cosh_le_abs x).trans_eq (abs_of_pos hx)
   have h2 : ‖∫ u, Real.log (Real.cosh u) ∂ν‖ ≤ x * ν.real univ := by
@@ -444,7 +444,7 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_support {c : ℝ≥0} (hf : Measura
   have htx' : tanh x ≤ x :=
     (le_abs_self _).trans ((Real.abs_tanh_le_abs x).trans_eq (abs_of_pos hx))
   have hlcx : Real.log (Real.cosh x) ≤ x := (le_abs_self _).trans hlc
-  have hc : (0 : ℝ) ≤ c := c.2
+  have hc : (0 : ℝ) ≤ c := c.val_nonneg
   have h4 := mul_le_mul_of_nonneg_left (abs_le.1 h2).2 hc
   have h5 := mul_le_mul_of_nonneg_left (abs_le.1 h2).1 hc
   have h6 := mul_le_mul_of_nonneg_left (abs_le.1 h3).2 hc

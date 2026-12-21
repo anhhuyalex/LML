@@ -193,7 +193,7 @@ private theorem tendsto_not_isTree_ball {p : ℕ → I} {c : ℝ≥0}
   filter_upwards [(hp.comp (tendsto_add_atTop_nat 1)).eventually_le_const
     (lt_add_one (c : ℝ))] with n hn
   refine le_trans ?_ hn
-  exact mul_le_mul_of_nonneg_right (by simp) (p (n + 1)).2.1
+  exact mul_le_mul_of_nonneg_right (by simp) (p (n + 1)).property.1
 
 private theorem measurable_recursion (hf : Measurable f) {V : Type*} [Fintype V]
     (G : SimpleGraph V) (J b : ℝ) (l : ℕ) (v : V) :

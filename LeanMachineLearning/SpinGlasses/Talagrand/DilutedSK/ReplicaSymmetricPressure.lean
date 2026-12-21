@@ -64,11 +64,11 @@ their sizes integrable with a common bound, under a first-moment bound `|θ| ≤
 theorem measurable_and_integrable_clause_terms (ν : Measure T) (B : T → ℝ) (hB : Integrable B ν)
     (hθB : ∀ x s, |θ x s| ≤ B x) (hθm : ∀ s, Measurable fun x => θ x s) :
     (∀ (I : {I : Finset ι // I.card = p}) (σ : ι → S),
-      Measurable fun x => θ x (σ ∘ I.1.orderEmbOfFin I.2)) ∧
+      Measurable fun x => θ x (σ ∘ I.val.orderEmbOfFin I.property)) ∧
     (∀ (I : {I : Finset ι // I.card = p}) (_j : ℕ),
-      Integrable (fun x => ∑ σ : ι → S, |θ x (σ ∘ I.1.orderEmbOfFin I.2)|) ν) ∧
+      Integrable (fun x => ∑ σ : ι → S, |θ x (σ ∘ I.val.orderEmbOfFin I.property)|) ν) ∧
     (∀ (I : {I : Finset ι // I.card = p}) (_j : ℕ),
-      ∫ x, ∑ σ : ι → S, |θ x (σ ∘ I.1.orderEmbOfFin I.2)| ∂ν ≤
+      ∫ x, ∑ σ : ι → S, |θ x (σ ∘ I.val.orderEmbOfFin I.property)| ∂ν ≤
         Fintype.card (ι → S) * ∫ x, B x ∂ν) := by
   have hB0 : ∀ x, 0 ≤ B x := fun x =>
     (abs_nonneg _).trans (hθB x (Classical.arbitrary (Fin p → S)))
@@ -88,12 +88,13 @@ theorem integrable_log_sum_exp_dilutedEnergy (ν : Measure T) [IsProbabilityMeas
   obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_clause_terms (ι := ι) θ ν B hB hθB hθm
   obtain ⟨hmeas, hint', hM'⟩ := measurable_and_integrable_marks_cloud_terms
     (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
-    (fun (I : {I : Finset ι // I.card = p}) x (σ : ι → S) => θ x (σ ∘ I.1.orderEmbOfFin I.2)) hg
+    (fun (I : {I : Finset ι // I.card = p}) x (σ : ι → S) => θ x
+        (σ ∘ I.val.orderEmbOfFin I.property)) hg
     hint hM
   have hF := integrable_log_sum_exp_cloudEnergy_prod
     (ε := fun (I : {I : Finset ι // I.card = p}) j
       (τ : {I : Finset ι // I.card = p} × ℕ → T) (σ : ι → S) =>
-      θ (τ (I, j)) (σ ∘ I.1.orderEmbOfFin I.2)) hmeas
+      θ (τ (I, j)) (σ ∘ I.val.orderEmbOfFin I.property)) hmeas
     (Measure.infinitePi fun _ : {I : Finset ι // I.card = p} × ℕ => ν) hint' hM'
     (fun _ => m)
   have hmap := Measure.map_pi_prod_infinitePi_curry (I := {I : Finset ι // I.card = p})
@@ -117,7 +118,7 @@ theorem integral_integral_cloud_eq_card_mul_dilutedPressure (ν : Measure T)
     (hθm : ∀ s, Measurable fun x => θ x s) (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (s : ℝ) :
     ∫ n, ∫ τ, log (∑ σ, exp (cloudEnergy
         (fun b j (τ : {I : Finset ι // I.card = p} × ℕ → T) (σ : ι → S) =>
-          θ (τ (b, j)) (σ ∘ b.1.orderEmbOfFin b.2)) n τ σ))
+          θ (τ (b, j)) (σ ∘ b.val.orderEmbOfFin b.property)) n τ σ))
       ∂Measure.infinitePi (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
       ∂Measure.pi (fun a : {I : Finset ι // I.card = p} => poissonMeasure
         ((fun _ => (0 : ℝ)) a +
@@ -146,7 +147,7 @@ theorem hasDerivAt_dilutedPressure (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (�
         ∑ I : {I : Finset ι // I.card = p}, ∫ ω, ∫ x, log (∑ σ,
           (exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ) /
             ∑ σ', exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ')) *
-          exp (θ x (σ ∘ I.1.orderEmbOfFin I.2))) ∂ν
+          exp (θ x (σ ∘ I.val.orderEmbOfFin I.property))) ∂ν
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
           (poissonMeasure (γ / ((Fintype.card ι - 1).choose (p - 1) : ℝ)).toNNReal).prod
             (Measure.infinitePi fun _ : ℕ => ν))) γ := by
@@ -157,7 +158,7 @@ theorem hasDerivAt_dilutedPressure (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (�
     rw [hC]; exact_mod_cast this
   obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_clause_terms (ι := ι) θ ν B hB hθB hθm
   set g : {I : Finset ι // I.card = p} → T → (ι → S) → ℝ :=
-    fun I x σ => θ x (σ ∘ I.1.orderEmbOfFin I.2) with hgdef
+    fun I x σ => θ x (σ ∘ I.val.orderEmbOfFin I.property) with hgdef
   have hder := hasDerivAt_integral_log_sum_exp_cloudEnergy_marks
     (fun _ : {I : Finset ι // I.card = p} × ℕ => ν) g hg hint hM
     (fun _ => (0 : ℝ)) (fun _ => C⁻¹) γ
@@ -191,7 +192,7 @@ theorem hasDerivAt_dilutedPressure (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (�
         ∫ ω, ∫ x, log (∑ σ,
           (exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ) /
             ∑ σ', exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ')) *
-          exp (θ x (σ ∘ I.1.orderEmbOfFin I.2))) ∂ν
+          exp (θ x (σ ∘ I.val.orderEmbOfFin I.property))) ∂ν
         ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
           (poissonMeasure (γ / C).toNNReal).prod (Measure.infinitePi fun _ : ℕ => ν)) := fun I => by
       have hm : ((0 : ℝ) + γ * C⁻¹).toNNReal = (γ / C).toNNReal := by
@@ -236,12 +237,13 @@ theorem continuousWithinAt_dilutedPressure_zero (hp : 0 < p) (hpN : p ≤ Fintyp
   obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_clause_terms (ι := ι) θ ν B hB hθB hθm
   obtain ⟨hmeas, hint', hM'⟩ := measurable_and_integrable_marks_cloud_terms
     (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
-    (fun (I : {I : Finset ι // I.card = p}) x (σ : ι → S) => θ x (σ ∘ I.1.orderEmbOfFin I.2)) hg
+    (fun (I : {I : Finset ι // I.card = p}) x (σ : ι → S) => θ x
+        (σ ∘ I.val.orderEmbOfFin I.property)) hg
     hint hM
   have hder := hasDerivAt_tsum_integral_log_sum_exp_cloudEnergy
     (ε := fun (I : {I : Finset ι // I.card = p}) j
       (τ : {I : Finset ι // I.card = p} × ℕ → T) (σ : ι → S) =>
-      θ (τ (I, j)) (σ ∘ I.1.orderEmbOfFin I.2)) hmeas
+      θ (τ (I, j)) (σ ∘ I.val.orderEmbOfFin I.property)) hmeas
     (Measure.infinitePi fun _ : {I : Finset ι // I.card = p} × ℕ => ν) hint' hM'
     (fun _ => (0 : ℝ)) (fun _ => C⁻¹) 0 (fun _ => by simp)
   have hc := (continuousAt_const (y := (Fintype.card ι : ℝ)⁻¹)).mul hder.continuousAt
@@ -252,7 +254,7 @@ theorem continuousWithinAt_dilutedPressure_zero (hp : 0 < p) (hpN : p ≤ Fintyp
         ∫ ω, log (∑ σ, exp (cloudEnergy
           (fun (I : {I : Finset ι // I.card = p}) j
             (τ : {I : Finset ι // I.card = p} × ℕ → T) (σ : ι → S) =>
-            θ (τ (I, j)) (σ ∘ I.1.orderEmbOfFin I.2)) n ω σ))
+            θ (τ (I, j)) (σ ∘ I.val.orderEmbOfFin I.property)) n ω σ))
           ∂Measure.infinitePi (fun _ : {I : Finset ι // I.card = p} × ℕ => ν) := fun s hs => by
     have hs0 : ∀ _ : {I : Finset ι // I.card = p}, (0 : ℝ) ≤ 0 + s * C⁻¹ := fun _ => by
       have : 0 ≤ C⁻¹ := by positivity

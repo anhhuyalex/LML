@@ -286,7 +286,7 @@ theorem sk_hanen_full_subset_term (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p 
   classical
   obtain ⟨w, Q, hwinj, hwrange, hQ⟩ := Renormalization.exists_relabel_pairing_subset P S hS
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
-  have hcard2 : ∀ B ∈ P.val.parts, B.card = 2 := fun B hB => P.2 B hB
+  have hcard2 : ∀ B ∈ P.val.parts, B.card = 2 := fun B hB => P.property B hB
   have hmp : S.card ≤ p := by have := Finset.card_le_card hS; omega
   let Λ : Finset (Fin (2 * p)) := (P.val.parts \ S).biUnion id
   have hΛcard : Λ.card = 2 * (p - S.card) := by
@@ -424,7 +424,7 @@ theorem sk_hanen_full_rect_eval (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p n 
     positivity, ?_⟩
   intro β h q hfix hβ N P x y hxy hdisj α A_sq C
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
-  have hcard2 : ∀ B ∈ P.val.parts, B.card = 2 := fun B hB => P.2 B hB
+  have hcard2 : ∀ B ∈ P.val.parts, B.card = 2 := fun B hB => P.property B hB
   -- Stage 1: pointwise expansion over subsets of the blocks
   have hpt : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
       (∏ v : Fin (2 * p), ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) *

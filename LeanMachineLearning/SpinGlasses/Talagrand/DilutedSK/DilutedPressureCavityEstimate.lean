@@ -123,7 +123,7 @@ theorem abs_dilutedPressure_cavity_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
   have hlog2 : log (Fintype.card ℤˣ : ℝ) = log 2 := by simp
   rw [hlog2] at hid
   have hΛ : (Fintype.card {I : {I : Finset (Fin (M + 1)) // I.card = q + 1} //
-      ¬ Disjoint I.1 ({a} : Finset (Fin (M + 1)))} : ℝ≥0) * lam = γ := by
+      ¬ Disjoint I.val ({a} : Finset (Fin (M + 1)))} : ℝ≥0) * lam = γ := by
     rw [card_clause_not_disjoint_singleton q a]
     apply NNReal.coe_injective
     simpa [mul_comm] using hlamγ
@@ -131,7 +131,7 @@ theorem abs_dilutedPressure_cavity_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
       γ * q := by
     rw [hcard, hγm]
     have : (γ : ℝ) - γ * ((M : ℝ) - q) / M = γ * q / M := by field_simp; ring
-    rw [this, abs_of_nonneg (by have : (0 : ℝ) ≤ γ := γ.2; positivity)]
+    rw [this, abs_of_nonneg (by have : (0 : ℝ) ≤ γ := γ.val_nonneg; positivity)]
     exact le_of_eq (by field_simp)
   have : Nonempty {j : Fin (M + 1) // j ∉ ({a} : Finset (Fin (M + 1)))} :=
     ⟨⟨Fin.castSucc ⟨0, by omega⟩, by simp [ha, Fin.ext_iff]; omega⟩⟩
@@ -156,7 +156,7 @@ theorem exists_rate_mul_choose_eq (q : ℕ) (γ : ℝ≥0) {M : ℕ} (hM : q + 2
       (lam : ℝ) * ((M - 1).choose q : ℕ) = γ * ((M : ℝ) - q) / M := by
   have hCpos : (0 : ℝ) < (M.choose q : ℕ) := by exact_mod_cast Nat.choose_pos (by omega)
   obtain ⟨lam, hl⟩ : ∃ lam : ℝ≥0, (lam : ℝ) = γ / (M.choose q : ℕ) :=
-    ⟨_, Real.coe_toNNReal _ (by have : (0 : ℝ) ≤ γ := γ.2; positivity)⟩
+    ⟨_, Real.coe_toNNReal _ (by have : (0 : ℝ) ≤ γ := γ.val_nonneg; positivity)⟩
   have hlamγ : (lam : ℝ) * (M.choose q : ℕ) = γ := by rw [hl]; field_simp
   refine ⟨lam, hlamγ, ?_⟩
   obtain ⟨n, rfl⟩ : ∃ n, M = n + 1 := ⟨M - 1, by omega⟩
@@ -210,7 +210,7 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
   have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
       ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht =>
-    four_mul_integral_mul_exp_two_le_one hS0 hU ht t.2 h610
+    four_mul_integral_mul_exp_two_le_one hS0 hU ht t.val_nonneg h610
   set K₀ : ℝ := max 1 (4 * (q + 1 : ℕ) * γ₀ * ((q + 1 : ℕ) * (1 + γ₀) + 1)) with hK₀def
   have hK₀ : 0 ≤ K₀ := (zero_le_one).trans (le_max_left _ _)
   set E2 : ℝ := ∫ x, exp (2 * Sθ x) ∂ν with hE2
@@ -237,13 +237,13 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
   set γm : ℝ≥0 := ((γ : ℝ) * ((M : ℝ) - q) / M).toNNReal with hγmdef
   have hMq : (0 : ℝ) < (M : ℝ) - q := by linarith
   have hγm : (γm : ℝ) = γ * ((M : ℝ) - q) / M :=
-    Real.coe_toNNReal _ (by have : (0 : ℝ) ≤ γ := γ.2; positivity)
+    Real.coe_toNNReal _ (by have : (0 : ℝ) ≤ γ := γ.val_nonneg; positivity)
   have hγm0 : 0 < γm := by
     have : (0 : ℝ) < γm := by rw [hγm]; have : (0 : ℝ) < γ := hγ0; positivity
     exact_mod_cast this
   have hγmγ : (γm : ℝ) ≤ γ := by
     rw [hγm, div_le_iff₀ hM0]
-    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Nat.cast_nonneg q)) γ.2
+    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Nat.cast_nonneg q)) γ.val_nonneg
   have hpm := hμp γm hγm0 (hγmγ.trans hγ)
   have hpγ := hμp γ hγ0 hγ
   have hPC : DilutedPropertyC.{0, 0} (q + 1) θ ν (uniformOn (Set.univ : Set ℤˣ)) M γ₀ K₀ K₀ :=

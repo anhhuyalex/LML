@@ -62,7 +62,7 @@ theorem abs_sq_slope_sub_sq_deriv_le {f : ℝ → ℝ} (hf : Differentiable ℝ 
   have h1 : |deriv f ξ - deriv f v| ≤ L * (2 * h) := by
     have := hL.dist_le_mul ξ v
     rw [Real.dist_eq, Real.dist_eq] at this
-    exact this.trans (mul_le_mul_of_nonneg_left hξv L.2)
+    exact this.trans (mul_le_mul_of_nonneg_left hξv L.val_nonneg)
   have h2 : |deriv f ξ + deriv f v| ≤ 2 * M := by
     have := abs_add_le (deriv f ξ) (deriv f v)
     linarith [hM ξ, hM v]

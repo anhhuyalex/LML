@@ -166,8 +166,8 @@ theorem sk_single_Xfull_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
   let Ys : Bool → Option (R ⊕ (J ⊕ J)) := fun t => if t then some ℓ else none
   have hBq : ∀ j i, Bq j i = .inr (.inr j) := fun j i => by simp [Bq, hnp j]
   have hAB : ∀ (j : ↥base) i, e (some (Aq j i)) ≠ e (some (Bq j i)) := fun j i =>
-    e.injective.ne (fun h => flagged_pair_ne (a j.1) (b j.1) j.1 (L j.1) (S j.1)
-      (fun _ hs => by simp [hnp j.1] at hs) i (Option.some_injective _ h))
+    e.injective.ne (fun h => flagged_pair_ne (a j.val) (b j.val) j.val (L j.val) (S j.val)
+      (fun _ hs => by simp [hnp j.val] at hs) i (Option.some_injective _ h))
   have hXY : ∀ i₁ i₂, e (Xs i₁) ≠ e (Ys i₂) := fun i₁ i₂ => by
     refine e.injective.ne ?_
     cases i₁ <;> cases i₂ <;> simp [Xs, Ys, hℓ1.symm, hℓ2.symm]
@@ -192,28 +192,28 @@ theorem sk_single_Xfull_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
           max (e (some (Aq j i))) (e (some (Bq j i)))) := by
     intro i₁ i₂ j i _ heq
     rw [minmax_pair_eq_iff] at heq
-    have hjp : j.1 ≠ p := Finset.ne_of_mem_erase j.2
+    have hjp : j.val ≠ p := Finset.ne_of_mem_erase j.property
     rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · have hx : Xs i₁ = some (Aq j i) := e.injective h1
       have hy : Ys i₂ = some (Bq j i) := e.injective h2
       rw [hBq] at hy
       cases i₂
       · simp [Ys] at hy
-      · have hl : ℓ = .inr (.inr j.1) := by simpa [Ys] using hy
+      · have hl : ℓ = .inr (.inr j.val) := by simpa [Ys] using hy
         cases i₁
         · simp only [Xs, Bool.false_eq_true, ite_false] at hx
           have := Option.some_injective _ hx
-          by_cases hc : (L j.1 && i.1) = true
+          by_cases hc : (L j.val && i.1) = true
           · simp only [Aq, hc, ite_true] at this
             exact Sum.inr_ne_inl this
           · simp only [Aq, hc] at this
             exact hjp (Sum.inl_injective (Sum.inr_injective this)).symm
         · simp only [Xs, ite_true] at hx
           have := Option.some_injective _ hx
-          by_cases hc : (L j.1 && i.1) = true
+          by_cases hc : (L j.val && i.1) = true
           · simp only [Aq, hc, ite_true] at this
-            have hc' : L j.1 = true := by simpa using (Bool.and_eq_true_iff.mp hc).1
-            exact hun j.1 hjp hc' (Sum.inl_injective this).symm hl
+            have hc' : L j.val = true := by simpa using (Bool.and_eq_true_iff.mp hc).1
+            exact hun j.val hjp hc' (Sum.inl_injective this).symm hl
           · simp only [Aq, hc] at this
             exact Sum.inl_ne_inr this
     · have hx : Xs i₁ = some (Bq j i) := e.injective h1
@@ -389,9 +389,9 @@ theorem sk_single_Xfull_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     (cc u) (fun i => e (some (Aq u i))) (fun i => e (some (Bq u i)))
     (fun j i => hABj j i) hXY (fun i => hABj u i) hcc1 hX hY
     (fun j j' i i' hjj' _ _ => hrestj j j' i i' (fun h => hjj' (Subtype.ext h)))
-    (fun i₁ i₂ j i _ => hincj i₁ i₂ j (Finset.ne_of_mem_erase (Finset.mem_erase.mp j.2).2)
-      (Finset.ne_of_mem_erase j.2) i)
-    (fun i j i' _ _ => hrestj u j i i' (Finset.ne_of_mem_erase j.2).symm)
+    (fun i₁ i₂ j i _ => hincj i₁ i₂ j (Finset.ne_of_mem_erase (Finset.mem_erase.mp j.property).2)
+      (Finset.ne_of_mem_erase j.property) i)
+    (fun i j i' _ _ => hrestj u j i i' (Finset.ne_of_mem_erase j.property).symm)
     hinc_u hT1_u
   refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
   intro Esk U α
@@ -484,8 +484,8 @@ theorem sk_single_Y_conv_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     if t then some (.inl (a p)) else some (.inr (.inl p))
   let Ys : Bool → Option (R ⊕ (J ⊕ J)) := fun t => if t then some ℓ else none
   have hABj : ∀ (j : ↥base) i, e (some (Aq j i)) ≠ e (some (Bq j i)) := fun j i =>
-    e.injective.ne (fun h => flagged_pair_ne (a j.1) (b j.1) j.1 (L j.1) (S j.1)
-      (fun _ hs => by simp [hnp j.1] at hs) i (Option.some_injective _ h))
+    e.injective.ne (fun h => flagged_pair_ne (a j.val) (b j.val) j.val (L j.val) (S j.val)
+      (fun _ hs => by simp [hnp j.val] at hs) i (Option.some_injective _ h))
   have hXY : ∀ i₁ i₂, e (Xs i₁) ≠ e (Ys i₂) := fun i₁ i₂ => by
     refine e.injective.ne ?_
     cases i₁ <;> cases i₂ <;> simp [Xs, Ys, hℓ1.symm, hℓ2.symm]
@@ -682,7 +682,7 @@ theorem sk_fresh_prod_full_trunc_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
       (fun (s : Fin N → ℤˣ) (v : Fin N) => (s v : ℝ))
       (fun r v => σ (e r) v.castSucc) (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
   have hAB : ∀ (j : s) (i : Bool × Bool), e (A j i) ≠ e (B j i) := fun j i =>
-    e.injective.ne (flagged_pair_ne (a j.1) (b j.1) j.1 (L j.1) (S j.1) (hab j.1) i)
+    e.injective.ne (flagged_pair_ne (a j.val) (b j.val) j.val (L j.val) (S j.val) (hab j.val) i)
   have hmain := hC β h q hfix hb N (Fintype.card Q) (fun (j : s) i => e (A j i))
     (fun (j : s) i => e (B j i)) hAB νf (fun _ => rfl)
     (fun (j : s) σ => ∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
@@ -749,7 +749,7 @@ theorem sk_single_Y_conv_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   classical
   choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p)} =>
-    sk_single_Y_conv_uniform β₀ hβ₀ L S hnp p a b n e ℓ.1 ℓ.2.1 ℓ.2.2
+    sk_single_Y_conv_uniform β₀ hβ₀ L S hnp p a b n e ℓ.val ℓ.property.1 ℓ.property.2
   refine ⟨∑ ℓ, C ℓ + 1, by
     have := Finset.sum_nonneg (fun ℓ (_ : ℓ ∈ (Finset.univ : Finset _)) => (hC0 ℓ).le)
     linarith, fun β h q hfix hb N => ?_⟩
@@ -784,7 +784,8 @@ theorem sk_single_Xfull_unmatched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   have := Fintype.ofFinite R
   choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p) ∧
       ∀ u, u ≠ p → L u = true → a u = a p → ℓ ≠ .inr (.inr u)} =>
-    sk_single_Xfull_unmatched_uniform β₀ hβ₀ L S hnp p a b n e ℓ.1 ℓ.2.1 ℓ.2.2.1 ℓ.2.2.2
+    sk_single_Xfull_unmatched_uniform β₀ hβ₀ L S hnp p a b n e ℓ.val ℓ.property.1 ℓ.property.2.1
+        ℓ.property.2.2
   refine ⟨∑ ℓ, C ℓ + 1, by
     have := Finset.sum_nonneg (fun ℓ (_ : ℓ ∈ (Finset.univ : Finset _)) => (hC0 ℓ).le)
     linarith, fun β h q hfix hb N => ?_⟩
@@ -823,7 +824,8 @@ theorem sk_single_Xfull_matched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   classical
   choose C hC0 hC using fun u : {u : J // u ≠ p ∧ L u = true ∧ a u = a p} =>
-    sk_single_Xfull_matched_uniform β₀ hβ₀ L S hnp p a b n e u.1 u.2.1 u.2.2.1 u.2.2.2
+    sk_single_Xfull_matched_uniform β₀ hβ₀ L S hnp p a b n e u.val u.property.1 u.property.2.1
+        u.property.2.2
   refine ⟨∑ u, C u + 1, by
     have := Finset.sum_nonneg (fun u (_ : u ∈ (Finset.univ : Finset _)) => (hC0 u).le)
     linarith, fun β h q hfix hb N => ?_⟩

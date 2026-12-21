@@ -315,8 +315,8 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
       intro k
       rw [poissonMeasure_real_singleton]
       refine (tendsto_choose_mul_pow_of_tendsto_mul_atTop k hp).congr fun n => ?_
-      have h1 : 0 ≤ 1 - (p n : ℝ) := sub_nonneg.2 (p n).2.2
-      have h0 : 0 ≤ (p n : ℝ) := (p n).2.1
+      have h1 : 0 ≤ 1 - (p n : ℝ) := sub_nonneg.2 (p n).property.2
+      have h0 : 0 ≤ (p n : ℝ) := (p n).property.1
       rw [hbin, measureReal_def, map_ncard_setBernoulli_singleton Set.finite_univ,
         Set.ncard_univ, Nat.card_fin, ENNReal.toReal_ofReal (by positivity)]
     set w : ℕ → (Fin m → ℕ) → ℝ := fun n d => (Measure.pi fun _ : Fin m => bin n).real {d}

@@ -72,7 +72,7 @@ theorem integrable_poissonCountingMeasure_of_lintegral_min {E : Type*} [NormedAd
   have hmin := ENNReal.summable_toReal h
   simp only [ENNReal.toReal_ofReal (le_min (norm_nonneg _) zero_le_one)] at hmin
   have hlt := hmin.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos)
-  have hs : Summable fun q : {q : ι × ℕ // q.2 < N q.1} => ‖f (X q.1.1 q.1.2)‖ :=
+  have hs : Summable fun q : {q : ι × ℕ // q.2 < N q.1} => ‖f (X q.val.1 q.val.2)‖ :=
     hmin.congr_cofinite (hlt.mono fun q hq => min_eq_left ((min_lt_iff.1 hq).resolve_right
       (lt_irrefl _)).le)
   exact hs.tsum_ofReal_lt_top
@@ -111,7 +111,7 @@ theorem ae_summable_norm_poissonBlocks {E : Type*} [NormedAddCommGroup E]
     {f : S → E} (hf : StronglyMeasurable f)
     (hi : Integrable (fun s => min ‖f s‖ 1) (Measure.sum fun n => (r n : ℝ≥0∞) • ν n)) :
     ∀ᵐ ω ∂P, Summable
-      fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => ‖f ((B q.1.1 ω).2 q.1.2)‖ := by
+      fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => ‖f ((B q.val.1 ω).2 q.val.2)‖ := by
   filter_upwards [ae_integrable_poissonCountingMeasure hlaw hf.aestronglyMeasurable hi] with ω hω
   have h := hω.2
   rw [hasFiniteIntegral_iff_norm,

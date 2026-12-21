@@ -106,7 +106,7 @@ theorem ConcaveOn.integral_sub_integral_pow_tilted_le (hκ : 0 < κ)
     exact ⟨integrable_zero_measure, by simp only [integral_zero_measure]; positivity⟩
   have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
   have := ConcaveOn.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) MeasurableSet.univ hC0
-    (by rwa [integrableOn_univ]) hκ hconc A.2 (fun x _ y _ => by
+    (by rwa [integrableOn_univ]) hκ hconc A.val_nonneg (fun x _ y _ => by
       simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x y) k
   rwa [Measure.restrict_univ] at this
 

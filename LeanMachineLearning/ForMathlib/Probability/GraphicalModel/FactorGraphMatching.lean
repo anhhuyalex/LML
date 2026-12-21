@@ -54,7 +54,7 @@ theorem partition_matching (scope : V → Finset G.edgeFinset)
     · simp only [mem_filter, mem_univ, true_and] at hM
       refine mem_filter.2 ⟨mem_powerset.2 fun e he => ?_, fun v => (hcard M v).trans_le (hM v)⟩
       obtain ⟨f, _, rfl⟩ := mem_map.1 he
-      exact f.2
+      exact f.property
     · rw [mem_filter, mem_powerset] at hN
       have hmap : (N.subtype (· ∈ G.edgeFinset)).map (Function.Embedding.subtype _) = N :=
         subtype_map_of_mem fun e he => hN.1 he
@@ -73,7 +73,7 @@ theorem partition_matching (scope : V → Finset G.edgeFinset)
     refine Finset.card_bij (fun k _ => (k : G.edgeFinset)) (fun k hk => ?_)
       (fun a _ b _ h => Subtype.ext h) (fun e he => ?_)
     · simp only [mem_filter, mem_univ, true_and] at hk ⊢
-      exact ⟨hk, (hscope v k).1 k.2⟩
+      exact ⟨hk, (hscope v k).1 k.property⟩
     · simp only [mem_filter, mem_univ, true_and] at he
       exact ⟨⟨e, (hscope v e).2 he.2⟩, by simpa using he.1, rfl⟩
   set M : Finset G.edgeFinset := univ.filter fun i => x i = true with hM
@@ -102,7 +102,7 @@ theorem card_scope_eq_degree (scope : V → Finset G.edgeFinset)
   refine Finset.card_bij (fun e _ => (e : Sym2 V)) (fun e he => ?_)
     (fun _ _ _ _ h => Subtype.ext h) (fun e he => ?_)
   · rw [mem_incidenceFinset]
-    exact ⟨mem_edgeFinset.1 e.2, (hscope v e).1 he⟩
+    exact ⟨mem_edgeFinset.1 e.property, (hscope v e).1 he⟩
   · rw [mem_incidenceFinset] at he
     exact ⟨⟨e, mem_edgeFinset.2 he.1⟩, (hscope v _).2 he.2, rfl⟩
 

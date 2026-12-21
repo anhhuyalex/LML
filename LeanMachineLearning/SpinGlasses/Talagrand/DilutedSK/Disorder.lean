@@ -52,29 +52,29 @@ variable {ι : Type*} [LinearOrder ι]
 /-- The clauses of the sites outside `A` are the clauses of all sites that avoid `A`. -/
 noncomputable def restrictClauseEquiv (p : ℕ) (A : Finset ι) :
     {J : Finset {j // j ∉ A} // J.card = p} ≃
-      {I : {I : Finset ι // I.card = p} // Disjoint I.1 A} :=
+      {I : {I : Finset ι // I.card = p} // Disjoint I.val A} :=
   Equiv.ofBijective
     (fun J => ⟨restrictClause A J, (disjoint_iff_exists_restrictClause A _).2 ⟨J, rfl⟩⟩)
     ⟨fun _ _ h => restrictClause_injective A (congrArg Subtype.val h), fun I => by
-      obtain ⟨J, hJ⟩ := (disjoint_iff_exists_restrictClause A I.1).1 I.2
+      obtain ⟨J, hJ⟩ := (disjoint_iff_exists_restrictClause A I.val).1 I.property
       exact ⟨J, Subtype.ext hJ⟩⟩
 
 theorem restrictClauseEquiv_apply (p : ℕ) (A : Finset ι)
     (J : {J : Finset {j // j ∉ A} // J.card = p}) :
-    (restrictClauseEquiv p A J).1 = restrictClause A J := rfl
+    (restrictClauseEquiv p A J).val = restrictClause A J := rfl
 
 /-- The inverse of `restrictClauseEquiv` on a restricted clause. -/
 theorem restrictClauseEquiv_symm_apply (p : ℕ) (A : Finset ι)
-    (J : {J : Finset {j // j ∉ A} // J.card = p}) (h : Disjoint (restrictClause A J).1 A) :
+    (J : {J : Finset {j // j ∉ A} // J.card = p}) (h : Disjoint (restrictClause A J).val A) :
     (restrictClauseEquiv p A).symm ⟨restrictClause A J, h⟩ = J := by
   rw [Equiv.symm_apply_eq]; rfl
 
 /-- Gluing two disorders and restricting to the clauses avoiding `A` recovers the first. -/
 theorem dite_disjoint_restrictClause (p : ℕ) (A : Finset ι) {B : Type*}
     (ω₀ : {J : Finset {j // j ∉ A} // J.card = p} → B)
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → B)
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → B)
     (J : {J : Finset {j // j ∉ A} // J.card = p}) :
-    (fun I : {I : Finset ι // I.card = p} => if h : Disjoint I.1 A then
+    (fun I : {I : Finset ι // I.card = p} => if h : Disjoint I.val A then
       ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩) (restrictClause A J) = ω₀ J := by
   have h := (disjoint_iff_exists_restrictClause A (restrictClause A J)).2 ⟨J, rfl⟩
   simp only [h, ↓reduceDIte, restrictClauseEquiv_symm_apply]
@@ -88,18 +88,18 @@ theorem integral_pi_clause_eq_integral_integral [Fintype ι] (p : ℕ) (A : Fins
     [NormedAddCommGroup E] [NormedSpace ℝ E] {G : ({I : Finset ι // I.card = p} → B) → E}
     (hG : Integrable G (Measure.pi fun _ => μ)) :
     ∫ ω, G ω ∂Measure.pi (fun _ => μ) =
-      ∫ ω₁, ∫ ω₀, G (fun I => if h : Disjoint I.1 A then
+      ∫ ω₁, ∫ ω₀, G (fun I => if h : Disjoint I.val A then
           ω₀ ((restrictClauseEquiv p A).symm ⟨I, h⟩) else ω₁ ⟨I, h⟩)
         ∂Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ)
-        ∂Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => μ) := by
+        ∂Measure.pi (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ) := by
   set e₁ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => B)
-    (fun I => Disjoint I.1 A)
+    (fun I => Disjoint I.val A)
   have h₁ := measurePreserving_piEquivPiSubtypeProd (fun _ : {I : Finset ι // I.card = p} => μ)
-    (fun I => Disjoint I.1 A)
+    (fun I => Disjoint I.val A)
   set e₂ := MeasurableEquiv.piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
-    Disjoint I.1 A} => B) (restrictClauseEquiv p A)
+    Disjoint I.val A} => B) (restrictClauseEquiv p A)
   have h₂ := measurePreserving_piCongrLeft (fun _ : {I : {I : Finset ι // I.card = p} //
-    Disjoint I.1 A} => μ) (restrictClauseEquiv p A)
+    Disjoint I.val A} => μ) (restrictClauseEquiv p A)
   rw [← h₁.symm.integral_comp' (g := G)]
   have hint : Integrable (fun z => G (e₁.symm z)) _ :=
     (h₁.symm.integrable_comp_emb e₁.symm.measurableEmbedding).2 hG
@@ -111,7 +111,7 @@ theorem integral_pi_clause_eq_integral_integral [Fintype ι] (p : ℕ) (A : Fins
   simp only
   congr 1
   funext I
-  by_cases h : Disjoint I.1 A
+  by_cases h : Disjoint I.val A
   · simp [e₁, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, h,
       MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
   · simp [e₁, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, h]
@@ -126,7 +126,7 @@ theorem measurable_dilutedEnergy_uncurry [Fintype ι] {T X : Type*} [MeasurableS
   simp only [dilutedEnergy]
   refine Finset.measurable_sum _ fun I _ => Finset.measurable_sum _ fun k _ => ?_
   have hf : Measurable fun y : ({I : Finset ι // I.card = p} → ℕ → T) × (ι → X) =>
-      (y.1 I k, y.2 ∘ I.1.orderEmbOfFin I.2) :=
+      (y.1 I k, y.2 ∘ I.val.orderEmbOfFin I.property) :=
     ((measurable_pi_apply k).comp ((measurable_pi_apply I).comp measurable_fst)).prodMk
       (measurable_pi_iff.2 fun m => (measurable_pi_apply _).comp measurable_snd)
   exact hθ.comp hf

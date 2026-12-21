@@ -139,11 +139,11 @@ private lemma quadForm_average_le {x : ℕ → H × ℝ} {s : Finset ℕ} (hs : 
     rw [hvec]
     refine norm_sum_smul_le (fun j _ => by positivity) hsum fun j _ => ?_
     rw [← dist_eq_norm, dist_comm]
-    exact (le_max_left _ _).trans (hδ j j.2)
+    exact (le_max_left _ _).trans (hδ j j.property)
   have ha : ∑ j : s, (#s : ℝ)⁻¹ ^ 2 * (x (j + 1)).2 ≤ ((x 0).2 + δ) / #s := by
     calc ∑ j : s, (#s : ℝ)⁻¹ ^ 2 * (x (j + 1)).2
         ≤ ∑ _j : s, (#s : ℝ)⁻¹ ^ 2 * ((x 0).2 + δ) := sum_le_sum fun j _ => by
-          have h1 : dist (x (j + 1)).2 (x 0).2 ≤ δ := (le_max_right _ _).trans (hδ j j.2)
+          have h1 : dist (x (j + 1)).2 (x 0).2 ≤ δ := (le_max_right _ _).trans (hδ j j.property)
           gcongr
           linarith [(abs_le.1 (Real.dist_eq _ _ ▸ h1)).2]
       _ = ((x 0).2 + δ) / #s := by

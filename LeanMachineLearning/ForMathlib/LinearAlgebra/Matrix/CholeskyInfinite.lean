@@ -63,8 +63,8 @@ termination_by (l, k)
 decreasing_by
   all_goals first
     | exact Prod.Lex.left _ _ hk
-    | exact Prod.Lex.right _ j.2
-    | exact Prod.Lex.right _ (hkl ▸ j.2)
+    | exact Prod.Lex.right _ j.isLt
+    | exact Prod.Lex.right _ (hkl ▸ j.isLt)
 
 section
 variable (A : ℕ → ℕ → ℝ)

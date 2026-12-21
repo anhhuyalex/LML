@@ -194,8 +194,8 @@ theorem tendsto_map_degree_binomialRandom {p : ℕ → I} {c : ℝ}
     Tendsto (fun n => ((G(Fin (n + 1), p n)).map fun G => (G.neighborSet (v n)).ncard).real {k})
       atTop (𝓝 (Real.exp (-c) * c ^ k / k.factorial)) := by
   refine (tendsto_choose_mul_pow_of_tendsto_mul_atTop k hp).congr fun n => ?_
-  have h0 : 0 ≤ (p n : ℝ) := (p n).2.1
-  have h1 : 0 ≤ 1 - (p n : ℝ) := sub_nonneg.2 (p n).2.2
+  have h0 : 0 ≤ (p n : ℝ) := (p n).property.1
+  have h1 : 0 ≤ 1 - (p n : ℝ) := sub_nonneg.2 (p n).property.2
   rw [measureReal_def, map_degree_binomialRandom_singleton, Nat.card_fin, add_tsub_cancel_right,
     ENNReal.toReal_ofReal (by positivity)]
 
@@ -205,7 +205,7 @@ theorem binomialRandom_real_not_isTree_ball_le (v : V) (ℓ : ℕ) :
     G(V, p).real {G | ¬(G.induce {w | G.edist v w ≤ ℓ}).IsTree} ≤
       ∑ j ∈ range (2 * ℓ + 1),
         (Nat.card V - 1).choose j * (((j + 1).choose 2).choose (j + 1) * (p : ℝ) ^ (j + 1)) := by
-  refine measureReal_not_isTree_ball_le _ id v ℓ p.2.1 fun E hE _ => le_of_eq ?_
+  refine measureReal_not_isTree_ball_le _ id v ℓ p.property.1 fun E hE _ => le_of_eq ?_
   rw [measureReal_def]
   exact (congrArg ENNReal.toReal (binomialRandom_edgeSet_superset hE)).trans (by simp)
 
@@ -217,21 +217,21 @@ theorem tendsto_binomialRandom_not_isTree_ball {p : ℕ → I} {c : ℝ}
     Tendsto (fun n => (G(Fin (n + 1), p n)).real
         {G | ¬(G.induce {w | G.edist (v n) w ≤ ℓ}).IsTree}) atTop (𝓝 0) := by
   have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun n => (p n).2.1) ?_
+    refine squeeze_zero' (Eventually.of_forall fun n => (p n).property.1) ?_
       (tendsto_const_div_atTop_nhds_zero_nat c)
     filter_upwards [hp, eventually_gt_atTop 0] with n hn hn0
     rwa [le_div_iff₀ (Nat.cast_pos.2 hn0), mul_comm]
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   have h := eventually_forall_measureReal_not_isTree_ball_lt (l := atTop)
     (fun n => G(Fin (n + 1), p n)) (fun _ => id) ℓ (q := fun n => (p n : ℝ)) (c := c + 1)
-    (Eventually.of_forall fun n => (p n).2.1) hp0 ?_
+    (Eventually.of_forall fun n => (p n).property.1) hp0 ?_
     (Eventually.of_forall fun n E hE _ => le_of_eq ?_) hε
   · filter_upwards [h] with n hn
     rw [Real.dist_0_eq_abs, abs_of_nonneg measureReal_nonneg]
     exact hn (v n)
   · filter_upwards [hp] with n hn
     rw [Nat.card_fin, Nat.cast_add_one, add_one_mul]
-    exact add_le_add hn (p n).2.2
+    exact add_le_add hn (p n).property.2
   · rw [measureReal_def]
     exact (congrArg ENNReal.toReal (binomialRandom_edgeSet_superset hE)).trans (by simp)
 
@@ -265,10 +265,10 @@ private theorem map_comap_binomialRandom_eq_map {W U : Type*} [Finite W] [Finite
     G(U, p).map (fun G => G.comap τ) =
       (Measure.infinitePi fun _ : {e : Sym2 W // ¬e.IsDiag} => Ber(True, False, p)).map
         fun q => fromEdgeSet {e | ∃ h : ¬e.IsDiag, q ⟨e, h⟩} := by
-  have hf : Injective fun e : {e : Sym2 W // ¬e.IsDiag} => Sym2.map τ e.1 :=
+  have hf : Injective fun e : {e : Sym2 W // ¬e.IsDiag} => Sym2.map τ e.val :=
     (Sym2.map.injective τ.injective).comp Subtype.val_injective
   rw [← map_mem_edgeSet_binomialRandom (V := U) (p := p) hf
-    fun e => by rw [Sym2.isDiag_map τ.injective]; exact e.2,
+    fun e => by rw [Sym2.isDiag_map τ.injective]; exact e.property,
     Measure.map_map (measurable_of_countable _) (.of_eval fun _ => measurable_of_countable _)]
   refine congrArg (fun F => Measure.map F G(U, p)) (funext fun G => ?_)
   ext a b
@@ -296,24 +296,24 @@ theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
   set build : ({e : Sym2 β // ¬e.IsDiag} → Prop) → SimpleGraph β :=
     fun q => fromEdgeSet {e | ∃ h : ¬e.IsDiag, q ⟨e, h⟩} with hbuild
   have hb : Measurable build := measurable_of_countable _
-  have hbuildG : ∀ G : SimpleGraph β, build (fun e => e.1 ∈ G.edgeSet) = G := fun G => by
+  have hbuildG : ∀ G : SimpleGraph β, build (fun e => e.val ∈ G.edgeSet) = G := fun G => by
     ext a b
     simp only [hbuild, fromEdgeSet_adj, Set.mem_ofPred_eq, Sym2.mk_isDiag_iff, mem_edgeSet]
     exact ⟨fun h => h.1.2, fun h => ⟨⟨h.ne, h⟩, h.ne⟩⟩
   have hβ : (Measure.infinitePi fun _ : {e : Sym2 β // ¬e.IsDiag} => Ber(True, False, p)).map
       build = G(β, p) := by
     rw [← map_mem_edgeSet_binomialRandom (V := β) (p := p)
-      (f := fun e : {e : Sym2 β // ¬e.IsDiag} => e.1) Subtype.val_injective fun e => e.2,
+      (f := fun e : {e : Sym2 β // ¬e.IsDiag} => e.val) Subtype.val_injective fun e => e.property,
       Measure.map_map hb (.of_eval fun _ => measurable_of_countable _)]
     exact (congrArg (fun F => Measure.map F G(β, p)) (funext hbuildG)).trans Measure.map_id
   set f : (α × β) ⊕ {e : Sym2 β // ¬e.IsDiag} → Sym2 (α ⊕ β) :=
-    Sum.elim (fun ab => s(.inl ab.1, .inr ab.2)) (fun e => Sym2.map Sum.inr e.1) with hf
+    Sum.elim (fun ab => s(.inl ab.1, .inr ab.2)) (fun e => Sym2.map Sum.inr e.val) with hf
   have hfinj : Injective f := by
     refine Injective.sumElim ?_ ((Sym2.map.injective Sum.inr_injective).comp
       Subtype.val_injective) fun ab e h => ?_
     · rintro ⟨a, b⟩ ⟨a', b'⟩ h
       simpa [Sym2.eq_iff] using h
-    · have : (Sum.inl ab.1 : α ⊕ β) ∈ Sym2.map Sum.inr e.1 := by
+    · have : (Sum.inl ab.1 : α ⊕ β) ∈ Sym2.map Sum.inr e.val := by
         rw [← h]
         exact Sym2.mem_mk_left _ _
       obtain ⟨x, -, hx⟩ := Sym2.mem_map.1 this
@@ -321,7 +321,7 @@ theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
   have hfd : ∀ k, ¬(f k).IsDiag := by
     rintro (ab | e)
     · simp [hf]
-    · simpa [hf, Sym2.isDiag_map Sum.inr_injective] using e.2
+    · simpa [hf, Sym2.isDiag_map Sum.inr_injective] using e.property
   have hsplit := measurePreserving_sumPiEquivProdPi
     (X := fun _ : (α × β) ⊕ {e : Sym2 β // ¬e.IsDiag} => Prop) fun _ => Ber(True, False, p)
   have hlaw := map_mem_edgeSet_binomialRandom (p := p) hfinj hfd
@@ -335,8 +335,8 @@ theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
   refine congrArg (fun F => Measure.map F G(α ⊕ β, p)) (funext fun G => ?_)
   refine Prod.ext (funext fun ab => rfl) ?_
   refine (hbuildG (G.comap Sum.inr)).symm.trans ?_
-  change build (fun e => e.1 ∈ (G.comap Sum.inr).edgeSet) =
-    build fun e => Sym2.map Sum.inr e.1 ∈ G.edgeSet
+  change build (fun e => e.val ∈ (G.comap Sum.inr).edgeSet) =
+    build fun e => Sym2.map Sum.inr e.val ∈ G.edgeSet
   have h : ∀ e : Sym2 β, (e ∈ (G.comap Sum.inr).edgeSet) = (Sym2.map Sum.inr e ∈ G.edgeSet) :=
     fun e => by
       induction e using Sym2.ind with
@@ -388,7 +388,7 @@ theorem binomialRandom_real_edist_le {v w : V} (hvw : v ≠ w) (L : ℕ) :
       exact fun e he => q.edges_subset_edgeSet he
   have hterm : ∀ k (x : Fin k → V), G(V, p).real (A k x) ≤ (p : ℝ) ^ (k + 1) := by
     intro k x
-    have h0 : 0 ≤ (p : ℝ) := p.2.1
+    have h0 : 0 ≤ (p : ℝ) := p.property.1
     by_cases hd : (E k x).Nodup ∧ ∀ e ∈ E k x, ¬e.IsDiag
     · have hlen : (E k x).length = k + 1 := by simp [hE, hl]
       have hAe : A k x = {G | ((E k x).toFinset : Set (Sym2 V)) ⊆ G.edgeSet} := by

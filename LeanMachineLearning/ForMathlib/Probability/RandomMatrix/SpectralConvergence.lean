@@ -44,18 +44,18 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv {K : Type*} 
       l (𝓝 0) := by
   refine (tendsto_comap'_iff (i := ((↑) : {k // Nonempty (n k)} → K)) ?_).1 ?_
   · rwa [Subtype.range_coe_subtype]
-  have hne' : ∀ k : {k // Nonempty (n k)}, Nonempty (n k) := fun k => k.2
+  have hne' : ∀ k : {k // Nonempty (n k)}, Nonempty (n k) := fun k => k.property
   refine tendsto_integral_norm_integral_sub_of_resolventTransform
     (l := l.comap ((↑) : {k // Nonempty (n k)} → K))
-    (Ω := fun k => Ω k.1) (P := fun k => P k.1)
-    (μ := fun k ω => empiricalMeasure (hW k.1 ω).eigenvalues)
+    (Ω := fun k => Ω k.val) (P := fun k => P k.val)
+    (μ := fun k ω => empiricalMeasure (hW k.val ω).eigenvalues)
     (fun k => measurable_empiricalMeasure.comp (Measurable.of_eval <|
-      Matrix.IsHermitian.measurable_eigenvalues (hW k.1) (hWm k.1))) (fun z hz => ?_) hf hC
+      Matrix.IsHermitian.measurable_eigenvalues (hW k.val) (hWm k.val))) (fun z hz => ?_) hf hC
   refine ((h z hz).comp tendsto_comap).congr fun k =>
     integral_congr_ae (Eventually.of_forall fun ω => ?_)
-  have hne : ∀ i, (((hW k.1 ω).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h =>
+  have hne : ∀ i, (((hW k.val ω).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h =>
     hz.ne (by rw [← h, ofReal_im])
   dsimp only
-  rw [(hW k.1 ω).resolventTransform_eigenvalues_eq_trace_inv hne]
+  rw [(hW k.val ω).resolventTransform_eigenvalues_eq_trace_inv hne]
 
 end ProbabilityTheory

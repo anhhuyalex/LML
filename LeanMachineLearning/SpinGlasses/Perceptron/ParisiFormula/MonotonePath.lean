@@ -58,14 +58,14 @@ paths that lie below `q` on `(0, 1)`. -/
 noncomputable def monotonePathRecursion (f : ℝ → ℝ) (T : ℝ) (q : ℝ → ℝ) : ℝ :=
   ⨅ p : {p : ℕ × (ℕ → ℝ) × (ℕ → ℝ) // IsStepPath p.1 p.2.1 p.2.2 ∧
     ∀ u ∈ Ioo (0 : ℝ) 1, stepPath p.1 p.2.1 p.2.2 u ≤ q u},
-      stepPathRecursion f T p.1.1 p.1.2.1 p.1.2.2
+      stepPathRecursion f T p.val.1 p.val.2.1 p.val.2.2
 
 variable {f : ℝ → ℝ} {T : ℝ} {k : ℕ} {ζ p : ℕ → ℝ} {q q' : ℝ → ℝ}
 
 theorem monotonePathRecursion_def (f : ℝ → ℝ) (T : ℝ) (q : ℝ → ℝ) : monotonePathRecursion f T q =
     ⨅ p : {p : ℕ × (ℕ → ℝ) × (ℕ → ℝ) // IsStepPath p.1 p.2.1 p.2.2 ∧
       ∀ u ∈ Ioo (0 : ℝ) 1, stepPath p.1 p.2.1 p.2.2 u ≤ q u},
-        stepPathRecursion f T p.1.1 p.1.2.1 p.1.2.2 := rfl
+        stepPathRecursion f T p.val.1 p.val.2.1 p.val.2.2 := rfl
 
 /-! ### Monotone paths -/
 
@@ -211,11 +211,11 @@ theorem monotonePathRecursion_le_stepPathRecursion (hf : Measurable f)
     monotonePathRecursion f T q ≤ stepPathRecursion f T k ζ p := by
   refine ciInf_le (f := fun p : {p : ℕ × (ℕ → ℝ) × (ℕ → ℝ) // IsStepPath p.1 p.2.1 p.2.2 ∧
     ∀ u ∈ Ioo (0 : ℝ) 1, stepPath p.1 p.2.1 p.2.2 u ≤ q u} =>
-      stepPathRecursion f T p.1.1 p.1.2.1 p.1.2.2) ⟨∫ y, f (√T * y) ∂gaussianReal 0 1, ?_⟩
+      stepPathRecursion f T p.val.1 p.val.2.1 p.val.2.2) ⟨∫ y, f (√T * y) ∂gaussianReal 0 1, ?_⟩
     ⟨(k, ζ, p), h, hle⟩
   rintro _ ⟨r, rfl⟩
-  exact integral_le_stepPathRecursion hf hO r.2.1 (r.2.1.value_le_of_forall_stepPath_le
-    fun u hu => (r.2.2 u hu).trans (hq u hu))
+  exact integral_le_stepPathRecursion hf hO r.property.1
+    (r.property.1.value_le_of_forall_stepPath_le fun u hu => (r.property.2 u hu).trans (hq u hu))
 
 /-- A step path above `q` on `(0, 1)` has at most the value of `q`. -/
 theorem stepPathRecursion_le_monotonePathRecursion (hf : Measurable f)
@@ -227,12 +227,13 @@ theorem stepPathRecursion_le_monotonePathRecursion (hf : Measurable f)
     ⟨⟨(1, fun p => p, fun p => if p = 0 then 0 else 0), isStepPath_const le_rfl, fun u hu => by
       simpa [stepPath_def] using hq u hu⟩⟩
   refine le_ciInf fun r => ?_
-  have hr := fun u hu => (r.2.2 u hu).trans (hle u hu)
-  refine stepPathRecursion_le_of_forall_integral_le hf hO r.2.1 h
-    (r.2.1.value_le_of_forall_stepPath_le fun u hu => (hr u hu).trans ((h.stepPath_le u).trans hT))
+  have hr := fun u hu => (r.property.2 u hu).trans (hle u hu)
+  refine stepPathRecursion_le_of_forall_integral_le hf hO r.property.1 h
+    (r.property.1.value_le_of_forall_stepPath_le fun u hu => (hr u hu).trans
+        ((h.stepPath_le u).trans hT))
     hT fun s hs => ?_
   exact intervalIntegral.integral_mono_on_of_le_Ioo hs.2
-    r.2.1.monotone_stepPath.intervalIntegrable h.monotone_stepPath.intervalIntegrable
+    r.property.1.monotone_stepPath.intervalIntegrable h.monotone_stepPath.intervalIntegrable
       fun u hu => hr u ⟨hs.1.trans_lt hu.1, hu.2⟩
 
 /-- **Agreement:** at a step path the value is the value of the recursion. -/

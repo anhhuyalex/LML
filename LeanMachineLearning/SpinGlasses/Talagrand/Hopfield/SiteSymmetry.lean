@@ -87,8 +87,8 @@ constant field and an observable `Θ i η σ` that is equivariant under permutat
 depend on the site `i`. -/
 theorem integral_integral_hopfieldGibbs_site_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β h : ℝ) (Θ : ι → (ι → κ → ℤˣ) → (ι → ℤˣ) → ℝ)
     (hΘ : ∀ (π : Equiv.Perm ι) i η σ,
       Θ i (fun j k => η (π j) k) (fun j => σ (π j)) = Θ (π i) η σ) (i j : ι) :
@@ -114,8 +114,8 @@ theorem integral_integral_hopfieldGibbs_site_eq (k₀ : κ) {ζ : ι × κ → �
 equivariant observable of two replicas averaged under the product Gibbs measure. -/
 theorem integral_integral_hopfieldGibbs_prod_site_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β h : ℝ) (Θ : ι → (ι → κ → ℤˣ) → (ι → ℤˣ) × (ι → ℤˣ) → ℝ)
     (hΘ : ∀ (π : Equiv.Perm ι) i η s,
       Θ i (fun j k => η (π j) k) (fun j => s.1 (π j), fun j => s.2 (π j)) = Θ (π i) η s)
@@ -150,8 +150,8 @@ theorem integral_integral_hopfieldGibbs_prod_site_eq (k₀ : κ) {ζ : ι × κ 
 `ν(N⁻¹ ∑ i, Θ i) = ν(Θ i₀)`. -/
 theorem integral_integral_hopfieldGibbs_sum_site_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β h : ℝ) (Θ : ι → (ι → κ → ℤˣ) → (ι → ℤˣ) → ℝ)
     (hΘ : ∀ (π : Equiv.Perm ι) i η σ,
       Θ i (fun j k => η (π j) k) (fun j => σ (π j)) = Θ (π i) η σ) (i₀ : ι) :
@@ -178,8 +178,8 @@ theorem integral_integral_hopfieldGibbs_sum_site_eq (k₀ : κ) {ζ : ι × κ �
 product Gibbs measure. -/
 theorem integral_integral_hopfieldGibbs_prod_sum_site_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β h : ℝ) (Θ : ι → (ι → κ → ℤˣ) → (ι → ℤˣ) × (ι → ℤˣ) → ℝ)
     (hΘ : ∀ (π : Equiv.Perm ι) i η s,
       Θ i (fun j k => η (π j) k) (fun j => s.1 (π j), fun j => s.2 (π j)) = Θ (π i) η s)
@@ -246,8 +246,8 @@ theorem hopfieldMagnetization_mul_eq_sum_site (η : ι → κ → ℤˣ) (σ τ 
 any site `i₀`, `μ = ν(m_{k₀}(σ)) = ν(σ_{i₀})`. -/
 theorem integral_integral_hopfieldGibbs_pivot_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β h : ℝ) (i₀ : ι) :
     ∫ ω, ∫ σ, hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k₀ ∂(Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ) ∂P =
@@ -263,8 +263,8 @@ theorem integral_integral_hopfieldGibbs_pivot_eq (k₀ : κ) {ζ : ι × κ → 
 `q = ν(R_{1,2}) = ν(σ¹_{i₀} σ²_{i₀})`, with `R_{1,2} = N⁻¹ ∑ i, σ¹_i σ²_i`. -/
 theorem integral_integral_hopfieldGibbs_overlap_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β h : ℝ) (i₀ : ι) :
     ∫ ω, ∫ s, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((s.1 i : ℤ) : ℝ) * ((s.2 i : ℤ) : ℝ)
       ∂((Measure.count.tilted fun σ =>
@@ -283,8 +283,8 @@ theorem integral_integral_hopfieldGibbs_overlap_eq (k₀ : κ) {ζ : ι × κ �
 `n_k(σ) = N⁻¹ ∑_{i ≠ i₀} η_{i,k} σ_i`. -/
 theorem integral_integral_hopfieldGibbs_offPivotSq_eq [DecidableEq ι] [DecidableEq κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β h : ℝ) (i₀ : ι) :
     ∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
       hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k ^ 2 ∂(Measure.count.tilted fun σ =>
@@ -356,8 +356,8 @@ theorem integral_integral_hopfieldGibbs_offPivotSq_eq [DecidableEq ι] [Decidabl
 ν(σ¹_{i₀} ∑_{k ≠ k₀} η_{i₀,k} n_k(σ²))`. -/
 theorem integral_integral_hopfieldGibbs_offPivotOverlap_eq [DecidableEq ι] [DecidableEq κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β h : ℝ) (i₀ : ι) :
     ∫ ω, ∫ s, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
       hopfieldMagnetization (fun l k => ζ (l, k) ω) s.1 k *

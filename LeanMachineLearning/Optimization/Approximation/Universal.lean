@@ -327,7 +327,7 @@ theorem isUniversal_of_separatesPoints (σ : ℝ → ℝ) (hσ : Continuous σ)
     ContinuousMap.exists_mem_subalgebra_near_continuous_of_separatesPoints
       (Subalgebra.map restr.toAlgHom (networkSubalgebra σ hmul hone)) hsepS
       (S.domRestrict g) (continuousOn_iff_continuous_domRestrict.mp hg) ε hε
-  obtain ⟨f₀, hf₀, hmap⟩ := Subalgebra.mem_map.mp g₀.2
+  obtain ⟨f₀, hf₀, hmap⟩ := Subalgebra.mem_map.mp g₀.property
   refine ⟨f₀, hf₀, fun x hx => ?_⟩
   have h := hg₀ ⟨x, hx⟩
   rw [Real.norm_eq_abs] at h

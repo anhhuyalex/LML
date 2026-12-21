@@ -47,7 +47,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
         ∀ (lam : ℝ≥0), (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
         transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
           ((dilutedDisorder ι p ν lam).map
-            fun ω ℓ => gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.1)
+            fun ω ℓ => gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.val)
           ((dilutedDisorder ι p ν lam).map
             fun ω ℓ => marginalDensity η (cavityDensity p θ A η (fun I => (ω I).1)
               (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
@@ -72,7 +72,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   set P := dilutedDisorder ι p ν lam with hP
   set U : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → Lp ℝ 1 η :=
-    fun ω ℓ => gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.1 with hUdef
+    fun ω ℓ => gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.val with hUdef
   set V : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → Lp ℝ 1 η :=
     fun ω ℓ => marginalDensity η (cavityDensity p θ A η (fun I => (ω I).1)
       (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
@@ -80,7 +80,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
           (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
             (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ with hVdef
   have hUm : Measurable U := measurable_pi_iff.2 fun ℓ =>
-    (measurable_pi_apply ℓ.1).comp (measurable_gibbsSiteDensity η hθm hθ')
+    (measurable_pi_apply ℓ.val).comp (measurable_gibbsSiteDensity η hθm hθ')
   have hVm : Measurable V :=
     measurable_marginalDensity_cavityDensity_marginals η hθm hθ A (0, fun _ => t₀)
   have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η =>
@@ -94,7 +94,7 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
     exact removedSitesDensity_mem η A (0, fun _ => t₀) _ _ ℓ hθm' hθ
   have hnorm : ∀ ℓ : {j // ¬ j ∉ A}, ∀ ω, ‖U ω ℓ - V ω ℓ‖ ≤ 2 := fun ℓ ω => by
     have h1 := gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2) hθm'
-      hθ' ℓ.1
+      hθ' ℓ.val
     refine (norm_sub_le _ _).trans ?_
     rw [norm_eq_one_of_ae_nonneg_of_integral_eq_one h1.1 h1.2,
       norm_eq_one_of_ae_nonneg_of_integral_eq_one (hVmem ω ℓ).1 (hVmem ω ℓ).2]

@@ -41,12 +41,12 @@ omit [Fintype ι] [Fintype ι'] in
 /-- **An order isomorphism of sites maps the `p`-clauses of `ι` to the `p`-clauses of `ι'`,
 preserving the increasing enumeration of a clause.** -/
 theorem orderEmbOfFin_map_orderIso (e : ι ≃o ι') (I : {I : Finset ι // I.card = p}) :
-    ((I.1.map e.toEquiv.toEmbedding).orderEmbOfFin (by simp [I.2]) : Fin p → ι') =
-      e ∘ I.1.orderEmbOfFin I.2 := by
+    ((I.val.map e.toEquiv.toEmbedding).orderEmbOfFin (by simp [I.property]) : Fin p → ι') =
+      e ∘ I.val.orderEmbOfFin I.property := by
   symm
-  refine Finset.orderEmbOfFin_unique (by simp [I.2]) (fun x => ?_) ?_
+  refine Finset.orderEmbOfFin_unique (by simp [I.property]) (fun x => ?_) ?_
   · simp
-  · exact e.strictMono.comp (I.1.orderEmbOfFin I.2).strictMono
+  · exact e.strictMono.comp (I.val.orderEmbOfFin I.property).strictMono
 
 omit [MeasurableSpace T] [Fintype S] in
 /-- **The energy is transported by an order isomorphism of the sites.** For a disorder `ω'` on
@@ -60,10 +60,10 @@ theorem dilutedEnergy_comp_clause_orderIso (e : ι ≃o ι') (θ : T → (Fin p 
   let cl := clauseEquiv (p := p) e.toEquiv
   rw [dilutedEnergy, dilutedEnergy]
   refine Eq.trans ?_ (Equiv.sum_comp cl (fun I' : {I : Finset ι' // I.card = p} =>
-    ∑ j ∈ range (ω' I').1, θ ((ω' I').2 j) ((σ ∘ e.symm) ∘ I'.1.orderEmbOfFin I'.2)))
+    ∑ j ∈ range (ω' I').1, θ ((ω' I').2 j) ((σ ∘ e.symm) ∘ I'.val.orderEmbOfFin I'.property)))
   refine sum_congr rfl fun I _ => sum_congr rfl fun j _ => ?_
-  change θ ((ω' (cl I)).2 j) (σ ∘ I.1.orderEmbOfFin I.2) =
-    θ ((ω' (cl I)).2 j) ((σ ∘ e.symm) ∘ (I.1.map e.toEquiv.toEmbedding).orderEmbOfFin _)
+  change θ ((ω' (cl I)).2 j) (σ ∘ I.val.orderEmbOfFin I.property) =
+    θ ((ω' (cl I)).2 j) ((σ ∘ e.symm) ∘ (I.val.map e.toEquiv.toEmbedding).orderEmbOfFin _)
   rw [orderEmbOfFin_map_orderIso e I]
   exact congrArg _ (funext fun x => by simp)
 
@@ -99,7 +99,7 @@ theorem dilutedPressure_eq_integral_uniformClauses [MeasurableSpace S] {θ : T �
     dilutedPressure ι p θ ν γ =
       (Fintype.card ι : ℝ)⁻¹ * ∫ ω : ℕ × (ℕ → {I : Finset ι // I.card = p} × T),
         log (∑ σ : ι → S, exp (∑ j ∈ range ω.1,
-          θ (ω.2 j).2 (σ ∘ (ω.2 j).1.1.orderEmbOfFin (ω.2 j).1.2)))
+          θ (ω.2 j).2 (σ ∘ (ω.2 j).1.val.orderEmbOfFin (ω.2 j).1.property)))
         ∂(poissonMeasure ((γ / ((Fintype.card ι - 1).choose (p - 1) : ℝ)).toNNReal *
           Fintype.card {I : Finset ι // I.card = p})).prod
           (Measure.infinitePi fun _ : ℕ => (uniformOn Set.univ).prod ν) := by

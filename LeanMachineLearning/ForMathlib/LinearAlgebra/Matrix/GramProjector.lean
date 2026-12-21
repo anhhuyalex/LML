@@ -183,9 +183,9 @@ theorem exists_orthonormal_rows_of_isStarProjection {ι : Type u} [Fintype ι]
       simpa [Unitary.conjStarAlgAut_apply, Function.comp_def,
         Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using this
     · simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-        Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.2
+        Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.property
     · simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-        Unitary.mul_star_self_of_mem hH.eigenvectorUnitary.2
+        Unitary.mul_star_self_of_mem hH.eigenvectorUnitary.property
   have hD : Uᵀ * P * U = Matrix.diagonal d := by
     rw [hspec]
     calc Uᵀ * (U * Matrix.diagonal d * Uᵀ) * U
@@ -202,16 +202,16 @@ theorem exists_orthonormal_rows_of_isStarProjection {ι : Type u} [Fintype ι]
     rcases mul_eq_zero.mp h2 with h | h
     · exact Or.inl h
     · exact Or.inr (by linarith)
-  have hsum : ∀ (f : ι → ℝ), ∑ s : {k // d k = 1}, f s.1 = ∑ k, d k * f k := fun f => by
+  have hsum : ∀ (f : ι → ℝ), ∑ s : {k // d k = 1}, f s.val = ∑ k, d k * f k := fun f => by
     rw [← Finset.sum_subtype (Finset.univ.filter fun k => d k = 1) (fun k => by simp) f,
       Finset.sum_filter]
     refine Finset.sum_congr rfl fun k _ => ?_
     rcases h01 k with h | h <;> simp [h]
-  refine ⟨{k // d k = 1}, inferInstance, inferInstance, Matrix.of fun s i => U i s.1, ?_, ?_, ?_⟩
+  refine ⟨{k // d k = 1}, inferInstance, inferInstance, Matrix.of fun s i => U i s.val, ?_, ?_, ?_⟩
   · ext s t
-    have := congrFun (congrFun hUU s.1) t.1
+    have := congrFun (congrFun hUU s.val) t.val
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply] at this ⊢
-    rw [show (∑ i, U i s.1 * U i t.1) = _ from this]
+    rw [show (∑ i, U i s.val * U i t.val) = _ from this]
     simp [Matrix.one_apply, Subtype.ext_iff]
   · ext i j
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]

@@ -65,7 +65,7 @@ noncomputable def removedSiteWeight (p : ℕ) (θ : T → (Fin p → α) → ℝ
     (η : Measure α) (r : {I : Finset ι // I.card = p} → ℕ)
     (t : {I : Finset ι // I.card = p} → ℕ → T) (ℓ : {j // ¬ j ∉ A}) (ρ : {j // j ∉ A} → α)
     (y : α) : ℝ :=
-  ∫ ε', exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+  ∫ ε', exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
     ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
       (ρ, Function.update ε' ℓ y))) ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)
 
@@ -76,7 +76,7 @@ variable (r : {I : Finset ι // I.card = p} → ℕ) (t : {I : Finset ι // I.ca
 theorem measurable_removedSiteWeight (hθm : ∀ t, Measurable (θ t)) :
     Measurable fun z : ({j // j ∉ A} → α) × α => removedSiteWeight p θ A η r t ℓ z.1 z.2 := by
   have hE : Measurable fun z : (({j // j ∉ A} → α) × α) × ({j // ¬ j ∉ A} → α) =>
-      exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+      exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
           (z.1.1, Function.update z.2 ℓ z.1.2))) :=
     measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
@@ -89,39 +89,39 @@ theorem measurable_removedSiteWeight (hθm : ∀ t, Measurable (θ t)) :
 bounds of the terms of the clauses meeting `A`. -/
 theorem removedSiteWeight_bounds (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (ρ : {j // j ∉ A} → α) (y : α) :
-    exp (-∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k)) ≤
+    exp (-∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k)) ≤
         removedSiteWeight p θ A η r t ℓ ρ y ∧
       removedSiteWeight p θ A η r t ℓ ρ y ≤
-        exp (∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k)) := by
-  have hb : ∀ ε', exp (-∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k)) ≤
-      exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+        exp (∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k)) := by
+  have hb : ∀ ε', exp (-∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k)) ≤
+      exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
           (ρ, Function.update ε' ℓ y))) ∧
-      exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+      exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
           (ρ, Function.update ε' ℓ y))) ≤
-        exp (∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k)) := fun ε' => by
-    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.1 A then 0 else r I) t hθ univ
+        exp (∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k)) := fun ε' => by
+    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.val A then 0 else r I) t hθ univ
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
         (ρ, Function.update ε' ℓ y))
     rw [abs_le] at h
     exact ⟨exp_le_exp.2 h.1, exp_le_exp.2 h.2⟩
   have hint : Integrable (fun ε' => exp (dilutedEnergy p θ
-      (fun I => if Disjoint I.1 A then 0 else r I) t
+      (fun I => if Disjoint I.val A then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
           (ρ, Function.update ε' ℓ y)))) (Measure.pi fun _ : {j // ¬ j ∉ A} => η) :=
     Integrable.of_bound (measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp
       ((MeasurableEquiv.measurable _).comp (measurable_const.prodMk
         (measurable_update'.comp (measurable_id.prodMk measurable_const)))))).aestronglyMeasurable
-      (exp (∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k)))
+      (exp (∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k)))
       (ae_of_all _ fun ε' => by
         rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]; exact (hb ε').2)
   constructor
   · calc _ = ∫ _ : {j // ¬ j ∉ A} → α, exp (-∑ I, ∑ k ∈ range
-          (if Disjoint I.1 A then 0 else r I), Sθ (t I k)) ∂(Measure.pi fun _ => η) := by simp
+          (if Disjoint I.val A then 0 else r I), Sθ (t I k)) ∂(Measure.pi fun _ => η) := by simp
       _ ≤ _ := integral_mono (integrable_const _) hint fun ε' => (hb ε').1
   · calc _ ≤ ∫ _ : {j // ¬ j ∉ A} → α, exp (∑ I, ∑ k ∈ range
-          (if Disjoint I.1 A then 0 else r I), Sθ (t I k)) ∂(Measure.pi fun _ => η) :=
+          (if Disjoint I.val A then 0 else r I), Sθ (t I k)) ∂(Measure.pi fun _ => η) :=
         integral_mono hint (integrable_const _) fun ε' => (hb ε').2
       _ = _ := by simp
 
@@ -138,7 +138,7 @@ theorem marginalDensity_cavityDensity_pi_eq (hθm : ∀ t, Measurable (θ t))
   have hμ : IsProbabilityMeasure (Measure.pi fun k : {j // j ∉ A} =>
       η.withDensity fun y => ENNReal.ofReal (X k y)) :=
     isProbabilityMeasure_pi_withDensity_ofReal hX0 hX1
-  set C : ℝ := ∑ I, ∑ k ∈ range (if Disjoint I.1 A then 0 else r I), Sθ (t I k) with hC
+  set C : ℝ := ∑ I, ∑ k ∈ range (if Disjoint I.val A then 0 else r I), Sθ (t I k) with hC
   have hWb := removedSiteWeight_bounds η r t A ℓ hθm hθ
   have hWm : Measurable fun z : ({j // j ∉ A} → α) × α => removedSiteWeight p θ A η r t ℓ z.1 z.2 :=
     measurable_removedSiteWeight η r t A ℓ hθm
@@ -149,12 +149,12 @@ theorem marginalDensity_cavityDensity_pi_eq (hθm : ∀ t, Measurable (θ t))
       (hWb ρ y).1) (fun ρ y => (hWb ρ y).2) hX0 hX1] with y h1 h2
   rw [h1, h2]
   set E : ({j // j ∉ A} → α) → ({j // ¬ j ∉ A} → α) → ℝ := fun ρ ε =>
-    exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
+    exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm (ρ, ε))) with hE
   have hEm : Measurable (Function.uncurry E) :=
     measurable_exp.comp ((measurable_dilutedEnergy p hθm _ t).comp (MeasurableEquiv.measurable _))
   have hEb : ∀ ρ ε, exp (-C) ≤ E ρ ε ∧ E ρ ε ≤ exp C := fun ρ ε => by
-    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.1 A then 0 else r I) t hθ univ
+    have h := abs_dilutedEnergy_le p θ (fun I => if Disjoint I.val A then 0 else r I) t hθ univ
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm (ρ, ε))
     rw [abs_le] at h
     exact ⟨exp_le_exp.2 h.1, exp_le_exp.2 h.2⟩
@@ -172,9 +172,9 @@ theorem measurable_removedSiteWeight_param {Ω : Type*} [MeasurableSpace Ω] [Me
     Measurable fun z : Ω × (({j // j ∉ A} → α) × α) =>
       removedSiteWeight p θ A η (r z.1) (t z.1) ℓ z.2.1 z.2.2 := by
   have hcnt : Measurable fun z : (Ω × (({j // j ∉ A} → α) × α)) × ({j // ¬ j ∉ A} → α) =>
-      (fun I : {I : Finset ι // I.card = p} => if Disjoint I.1 A then 0 else r z.1.1 I) :=
+      (fun I : {I : Finset ι // I.card = p} => if Disjoint I.val A then 0 else r z.1.1 I) :=
     measurable_pi_iff.2 fun I => by
-      by_cases h : Disjoint I.1 A
+      by_cases h : Disjoint I.val A
       · simp only [h, ↓reduceIte]; exact measurable_const
       · simp only [h, ↓reduceIte]
         exact (measurable_pi_apply I).comp (hr.comp (measurable_fst.comp measurable_fst))
@@ -207,7 +207,7 @@ the function total): the marginal at `ℓ` of the density (6.154) of the removed
 product measure of the densities `x i`. -/
 noncomputable def removedSitesDensity (p : ℕ) (θ : T → (Fin p → α) → ℝ) (η : Measure α)
     [IsProbabilityMeasure η] (A : Finset ι) (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (x : {j // j ∉ A} → Lp ℝ 1 η) (ℓ : {j // ¬ j ∉ A}) : Lp ℝ 1 η :=
   marginalDensity η (cavityDensity p θ A η (fun I => (glueDisorder p A (fun _ => d) ω₁ I).1)
     (fun I => (glueDisorder p A (fun _ => d) ω₁ I).2)
@@ -216,7 +216,7 @@ noncomputable def removedSitesDensity (p : ℕ) (θ : T → (Fin p → α) → �
 
 variable {p : ℕ} {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (η : Measure α) [IsProbabilityMeasure η]
   (A : Finset ι) (d : ℕ × (ℕ → T))
-  (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+  (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
   (x : {j // j ∉ A} → Lp ℝ 1 η) (ℓ : {j // ¬ j ∉ A})
 
 /-- The density `w_ℓ` is the normalized average of the weight of the removed site `ℓ` over the
@@ -255,7 +255,7 @@ variable [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ
 /-- **The density `w_ℓ` is measurable** in the clause data and the cavity densities. -/
 theorem measurable_removedSitesDensity (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) {Ω : Type*} [MeasurableSpace Ω]
-    {ω₁ : Ω → {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)}
+    {ω₁ : Ω → {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)}
     (hω₁ : Measurable ω₁) {X : Ω → {j // j ∉ A} → Lp ℝ 1 η} (hX : Measurable X)
     (ℓ : {j // ¬ j ∉ A}) :
     Measurable fun z => removedSitesDensity p θ η A d (ω₁ z) (X z) ℓ := by
@@ -280,7 +280,7 @@ theorem measurable_removedSitesDensity (hθm : Measurable (Function.uncurry θ))
   obtain ⟨W, hW⟩ : ∃ W : Ω → ({j // j ∉ A} → α) → α → ℝ, ∀ z ρ y,
       W z ρ y = removedSiteWeight p θ A η (cnt z) (mk z) ℓ ρ y := ⟨fun z ρ y => _, fun _ _ _ => rfl⟩
   obtain ⟨C, hC⟩ : ∃ C : Ω → ℝ, ∀ z, C z = ∑ I, ∑ k ∈ range
-      (if Disjoint I.1 A then 0 else cnt z I), Sθ (mk z I k) := ⟨fun z => _, fun _ => rfl⟩
+      (if Disjoint I.val A then 0 else cnt z I), Sθ (mk z I k) := ⟨fun z => _, fun _ => rfl⟩
   have hWm' : Measurable fun q : Ω × (({j // j ∉ A} → α) × α) => W q.1 q.2.1 q.2.2 := by
     have : (fun q : Ω × (({j // j ∉ A} → α) × α) => W q.1 q.2.1 q.2.2) =
         fun q => removedSiteWeight p θ A η (cnt q.1) (mk q.1) ℓ q.2.1 q.2.2 :=
@@ -313,7 +313,7 @@ section Labelled
 variable {p : ℕ} {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (η : Measure α) [IsProbabilityMeasure η]
   (A : Finset ι) (r : {I : Finset ι // I.card = p} → ℕ)
   (t : {I : Finset ι // I.card = p} → ℕ → T)
-  (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+  (lab : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)) →
     {j // ¬ j ∉ A})
 
 /-- **The weight of the terms of the clauses reading the removed site `ℓ`** (Talagrand's `ℰ_ℓ`):
@@ -321,8 +321,8 @@ variable {p : ℕ} {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (η : M
 noncomputable def labelledSiteWeight (θ : T → (Fin p → α) → ℝ) (ℓ : {j // ¬ j ∉ A})
     (ρ : {j // j ∉ A} → α) (y : α) : ℝ :=
   exp (∑ j ∈ univ.filter (lab · = ℓ),
-    θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-      (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+    θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
+      (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
 
 /-- The glued configuration with the removed spins all set to `y`. -/
 theorem measurable_labelledSiteWeight (hθm : ∀ t, Measurable (θ t)) (ℓ : {j // ¬ j ∉ A}) :
@@ -337,16 +337,16 @@ the terms. -/
 theorem labelledSiteWeight_bounds [Nonempty α] (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (ℓ : {j // ¬ j ∉ A})
     (ρ : {j // j ∉ A} → α) (y : α) :
-    exp (-∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-        Sθ (t j.1.1 j.2)) ≤ labelledSiteWeight A r t lab θ ℓ ρ y ∧
+    exp (-∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+        Sθ (t j.1.val j.2)) ≤ labelledSiteWeight A r t lab θ ℓ ρ y ∧
       labelledSiteWeight A r t lab θ ℓ ρ y ≤
-        exp (∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-          Sθ (t j.1.1 j.2)) := by
+        exp (∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+          Sθ (t j.1.val j.2)) := by
   have h : |∑ j ∈ univ.filter (lab · = ℓ),
-      θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-        (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)| ≤
-      ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (r I.1)),
-        Sθ (t j.1.1 j.2) :=
+      θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
+        (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property)| ≤
+      ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (r I.val)),
+        Sθ (t j.1.val j.2) :=
     (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun j _ => hθ _ _).trans
       (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun j _ _ =>
         (abs_nonneg _).trans (hθ _ fun _ => Classical.arbitrary α)))
@@ -358,12 +358,13 @@ with different labels have disjoint blocks, then for cavity densities `x` the de
 the normalized average, over `x`, of the weight of the terms at `ℓ`. -/
 theorem removedSitesDensity_eq_labelled [Nonempty α] (hθm : ∀ t, Measurable (θ t))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (hr : r = fun I => (glueDisorder p A (fun _ => d) ω₁ I).1)
     (ht : t = fun I => (glueDisorder p A (fun _ => d) ω₁ I).2)
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
     (hdisj : ∀ j j', lab j ≠ lab j' →
-      Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)))
+      Disjoint (j.1.val.val.subtype (· ∉ A)) (j'.1.val.val.subtype (· ∉ A)))
     (x : {j // j ∉ A} → Lp ℝ 1 η) (hx0 : ∀ i, 0 ≤ᵐ[η] x i) (hx1 : ∀ i, ∫ y, x i y ∂η = 1)
     (ℓ : {j // ¬ j ∉ A}) :
     removedSitesDensity p θ η A d ω₁ x ℓ =
@@ -380,8 +381,8 @@ theorem removedSitesDensity_eq_labelled [Nonempty α] (hθm : ∀ t, Measurable 
   have hWm := measurable_labelledSiteWeight A r t lab hθm
   have hWm' := hWm ℓ
   have hWb := labelledSiteWeight_bounds A r t lab hθ
-  set Cb : ℝ := ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
-    Fin (r I.1)), Sθ (t j.1.1 j.2) with hCb
+  set Cb : ℝ := ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
+    Fin (r I.val)), Sθ (t j.1.val j.2) with hCb
   -- the product structure (6.162)
   have hprod := cavityDensity_pi_eq_prod p A η hθm
     r t lab hlab hdisj m
@@ -434,32 +435,32 @@ theorem labelledSiteWeight_update_le (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ℓ : 
     (i : {j // j ∉ A}) (ρ : {j // j ∉ A} → α) (a b y : α) :
     labelledSiteWeight A r t lab θ ℓ (Function.update ρ i a) y ≤
       exp (∑ j ∈ univ.filter (lab · = ℓ),
-        if i ∈ j.1.1.1.subtype (· ∉ A) then 2 * Sθ (t j.1.1 j.2) else 0) *
+        if i ∈ j.1.val.val.subtype (· ∉ A) then 2 * Sθ (t j.1.val j.2) else 0) *
         labelledSiteWeight A r t lab θ ℓ (Function.update ρ i b) y := by
   simp only [labelledSiteWeight]
   rw [← exp_add]
   refine exp_le_exp.2 ?_
-  have h : ∑ j ∈ univ.filter (lab · = ℓ), θ (t j.1.1 j.2)
+  have h : ∑ j ∈ univ.filter (lab · = ℓ), θ (t j.1.val j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-          (Function.update ρ i a, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) -
-      ∑ j ∈ univ.filter (lab · = ℓ), θ (t j.1.1 j.2)
+          (Function.update ρ i a, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property) -
+      ∑ j ∈ univ.filter (lab · = ℓ), θ (t j.1.val j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-          (Function.update ρ i b, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) ≤
+          (Function.update ρ i b, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property) ≤
       ∑ j ∈ univ.filter (lab · = ℓ),
-        if i ∈ j.1.1.1.subtype (· ∉ A) then 2 * Sθ (t j.1.1 j.2) else 0 := by
+        if i ∈ j.1.val.val.subtype (· ∉ A) then 2 * Sθ (t j.1.val j.2) else 0 := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_le_sum fun j _ => ?_
-    by_cases hi : i ∈ j.1.1.1.subtype (· ∉ A)
+    by_cases hi : i ∈ j.1.val.val.subtype (· ∉ A)
     · simp only [hi, ↓reduceIte]
-      have h1 := abs_le.1 (hθ (t j.1.1 j.2)
+      have h1 := abs_le.1 (hθ (t j.1.val j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-          (Function.update ρ i a, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
-      have h2 := abs_le.1 (hθ (t j.1.1 j.2)
+          (Function.update ρ i a, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
+      have h2 := abs_le.1 (hθ (t j.1.val j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm
-          (Function.update ρ i b, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2))
+          (Function.update ρ i b, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property))
       linarith [h1.1, h1.2, h2.1, h2.2]
     · simp only [hi, ↓reduceIte]
-      rw [piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A _ j.1.1.2
+      rw [piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A _ j.1.val.property
         (ρ' := Function.update ρ i b) _ (fun i' hi' => by
           have : i' ≠ i := fun h => hi (h ▸ hi')
           rw [Function.update_of_ne this, Function.update_of_ne this]), sub_self]
@@ -477,28 +478,28 @@ variable {p : ℕ} {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (η : M
 over the terms `j = (I, a)`, `a < r_I`, of the clauses meeting `A`. -/
 theorem sum_norm_removedSitesDensity_sub_le [Nonempty α] (hθm : ∀ t, Measurable (θ t))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t)
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (hω : glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A)
     {x x' : {j // j ∉ A} → Lp ℝ 1 η} (hx0 : ∀ i, 0 ≤ᵐ[η] x i) (hx1 : ∀ i, ∫ y, x i y ∂η = 1)
     (hx0' : ∀ i, 0 ≤ᵐ[η] x' i) (hx1' : ∀ i, ∫ y, x' i y ∂η = 1) :
     ∑ ℓ, ‖removedSitesDensity p θ η A d ω₁ x ℓ - removedSitesDensity p θ η A d ω₁ x' ℓ‖ ≤
-      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, ∑ a ∈ range (ω₁ I).1,
+      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, ∑ a ∈ range (ω₁ I).1,
         2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) *
-          ∑ i ∈ I.1.1.subtype (· ∉ A), ‖x i - x' i‖ := by
+          ∑ i ∈ I.val.val.subtype (· ∉ A), ‖x i - x' i‖ := by
   set ωx := glueDisorder p A (fun _ => d) ω₁ with hωx
-  have hωx' : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, ωx I.1 = ω₁ I :=
-    fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.1 I.2
+  have hωx' : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, ωx I.val = ω₁ I :=
+    fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.val I.property
   obtain ⟨hdisjP, -⟩ := removedSitesBad_blocks p A hω
   obtain ⟨lab, hlab⟩ := exists_label_of_not_mem_removedSitesBad p A hω
   have hdisj : ∀ j j', lab j ≠ lab j' →
-      Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)) := fun j j' h =>
+      Disjoint (j.1.val.val.subtype (· ∉ A)) (j'.1.val.val.subtype (· ∉ A)) := fun j j' h =>
     hdisjP fun hjj' => h (by rw [hjj'])
   have hWm := measurable_labelledSiteWeight A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθm
   have hWb := labelledSiteWeight_bounds A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθ
-  set B : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ωx I.1).1) →
-      Finset {j // j ∉ A} := fun j => j.1.1.1.subtype (· ∉ A) with hB
+  set B : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ωx I.val).1) →
+      Finset {j // j ∉ A} := fun j => j.1.val.val.subtype (· ∉ A) with hB
   set o : {j // ¬ j ∉ A} → {j // j ∉ A} → ℝ := fun ℓ i =>
-    ∑ j ∈ univ.filter (lab · = ℓ), if i ∈ B j then 2 * Sθ ((ωx j.1.1).2 j.2) else 0 with ho
+    ∑ j ∈ univ.filter (lab · = ℓ), if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) else 0 with ho
   have hℓ : ∀ ℓ : {j // ¬ j ∉ A},
       ‖removedSitesDensity p θ η A d ω₁ x ℓ - removedSitesDensity p θ η A d ω₁ x' ℓ‖ ≤
         ∑ i, (exp (o ℓ i) - 1) * ‖x i - x' i‖ := by
@@ -508,13 +509,13 @@ theorem sum_norm_removedSitesDensity_sub_le [Nonempty α] (hθm : ∀ t, Measura
       removedSitesDensity_eq_labelled η A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθm hθ
         d ω₁ rfl rfl hlab hdisj x' hx0' hx1' ℓ]
     refine norm_normalizedProductAverage_sub_le (η := η) (M := exp (∑ j : (Σ I :
-      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ωx I.1).1),
-        Sθ ((ωx j.1.1).2 j.2))) (hWm ℓ) (fun ρ y => lt_of_lt_of_le (exp_pos _) (hWb ℓ ρ y).1)
+      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ωx I.val).1),
+        Sθ ((ωx j.1.val).2 j.2))) (hWm ℓ) (fun ρ y => lt_of_lt_of_le (exp_pos _) (hWb ℓ ρ y).1)
       (fun ρ y => (hWb ℓ ρ y).2) (o := o ℓ) ?_ hx0 hx1 hx0' hx1'
     intro i σ a b y
     exact labelledSiteWeight_update_le A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθ ℓ i σ a b y
   have hoi : ∀ ℓ i, o ℓ i * exp (o ℓ i) = ∑ j ∈ univ.filter (lab · = ℓ),
-      if i ∈ B j then 2 * Sθ ((ωx j.1.1).2 j.2) * exp (2 * Sθ ((ωx j.1.1).2 j.2)) else 0 := by
+      if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) else 0 := by
     intro ℓ i
     by_cases h : ∃ j ∈ univ.filter (lab · = ℓ), i ∈ B j
     · obtain ⟨j₀, hj₀, hij₀⟩ := h
@@ -536,23 +537,25 @@ theorem sum_norm_removedSitesDensity_sub_le [Nonempty α] (hθm : ∀ t, Measura
   calc ∑ ℓ, ‖removedSitesDensity p θ η A d ω₁ x ℓ - removedSitesDensity p θ η A d ω₁ x' ℓ‖
       ≤ ∑ ℓ, ∑ i, (exp (o ℓ i) - 1) * ‖x i - x' i‖ := Finset.sum_le_sum fun ℓ _ => hℓ ℓ
     _ ≤ ∑ ℓ, ∑ i, (∑ j ∈ univ.filter (lab · = ℓ),
-          if i ∈ B j then 2 * Sθ ((ωx j.1.1).2 j.2) * exp (2 * Sθ ((ωx j.1.1).2 j.2)) else 0) *
+          if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) else 0) *
           ‖x i - x' i‖ := Finset.sum_le_sum fun ℓ _ => Finset.sum_le_sum fun i _ => by
         rw [← hoi ℓ i]
         exact mul_le_mul_of_nonneg_right (hexp ℓ i) (norm_nonneg _)
-    _ = ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ωx I.1).1),
-          2 * Sθ ((ωx j.1.1).2 j.2) * exp (2 * Sθ ((ωx j.1.1).2 j.2)) *
+    _ = ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ωx I.val).1),
+          2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) *
             ∑ i ∈ B j, ‖x i - x' i‖ := by
         have h1 : ∀ ℓ : {j // ¬ j ∉ A}, ∑ i, (∑ j ∈ univ.filter (lab · = ℓ),
-            if i ∈ B j then 2 * Sθ ((ωx j.1.1).2 j.2) * exp (2 * Sθ ((ωx j.1.1).2 j.2)) else 0) *
+            if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2))
+              else 0) *
               ‖x i - x' i‖ = ∑ j ∈ univ.filter (lab · = ℓ), ∑ i,
-            (if i ∈ B j then 2 * Sθ ((ωx j.1.1).2 j.2) * exp (2 * Sθ ((ωx j.1.1).2 j.2)) else 0) *
+            (if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2))
+              else 0) *
               ‖x i - x' i‖ := fun ℓ => by
           simp only [Finset.sum_mul]
           exact Finset.sum_comm
         rw [Finset.sum_congr rfl fun ℓ _ => h1 ℓ]
         rw [Finset.sum_fiberwise univ lab (fun j => ∑ i,
-          (if i ∈ B j then 2 * Sθ ((ωx j.1.1).2 j.2) * exp (2 * Sθ ((ωx j.1.1).2 j.2)) else 0) *
+          (if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) else 0) *
             ‖x i - x' i‖)]
         refine Finset.sum_congr rfl fun j _ => ?_
         simp only [ite_mul, zero_mul]
@@ -560,14 +563,14 @@ theorem sum_norm_removedSitesDensity_sub_le [Nonempty α] (hθm : ∀ t, Measura
     _ = _ := by
         rw [Fintype.sum_sigma]
         refine Finset.sum_congr rfl fun I _ => ?_
-        rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.1).2 a) *
-          exp (2 * Sθ ((ωx I.1).2 a)) * ∑ i ∈ I.1.1.subtype (· ∉ A), ‖x i - x' i‖), hωx' I]
+        rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.val).2 a) *
+          exp (2 * Sθ ((ωx I.val).2 a)) * ∑ i ∈ I.val.val.subtype (· ∉ A), ‖x i - x' i‖), hωx' I]
 
 /-- **The trivial bound.** `∑_ℓ ‖w_ℓ(x) - w_ℓ(x')‖₁ ≤ 2 k`: two probability densities per removed
 site. -/
 theorem sum_edist_removedSitesDensity_le_two (hθm : ∀ t, Measurable (θ t))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t)
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (x x' : {j // j ∉ A} → Lp ℝ 1 η) :
     ∑ ℓ, edist (removedSitesDensity p θ η A d ω₁ x ℓ) (removedSitesDensity p θ η A d ω₁ x' ℓ) ≤
       2 * Fintype.card {j // ¬ j ∉ A} := by
@@ -584,20 +587,20 @@ theorem sum_edist_removedSitesDensity_le_two (hθm : ∀ t, Measurable (θ t))
 `∑_{i ∈ J} (∑_{j : i ∈ I_j} 2 S_j e^{2 S_j}) ‖x_i - x'_i‖₁`. -/
 theorem sum_edist_removedSitesDensity_le [Nonempty α] (hθm : ∀ t, Measurable (θ t))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t)
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
+    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
     (hω : glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A)
     {x x' : {j // j ∉ A} → Lp ℝ 1 η} (hx0 : ∀ i, 0 ≤ᵐ[η] x i) (hx1 : ∀ i, ∫ y, x i y ∂η = 1)
     (hx0' : ∀ i, 0 ≤ᵐ[η] x' i) (hx1' : ∀ i, ∫ y, x' i y ∂η = 1) :
     ∑ ℓ, edist (removedSitesDensity p θ η A d ω₁ x ℓ) (removedSitesDensity p θ η A d ω₁ x' ℓ) ≤
       ∑ i ∈ removedSitesBlocks p A ω₁, ENNReal.ofReal (∑ I, ∑ a ∈ range (ω₁ I).1,
-        if i ∈ I.1.1.subtype (· ∉ A) then
+        if i ∈ I.val.val.subtype (· ∉ A) then
           2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) else 0) * edist (x i) (x' i) := by
   have hS0 : ∀ I a, 0 ≤ Sθ ((ω₁ I).2 a) := fun I a =>
     (abs_nonneg _).trans (hθ _ fun _ => Classical.arbitrary α)
   have hc : ∀ I a, 0 ≤ 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) := fun I a =>
     mul_nonneg (mul_nonneg zero_le_two (hS0 I a)) (exp_pos _).le
   set w : {j // j ∉ A} → ℝ := fun i => ∑ I, ∑ a ∈ range (ω₁ I).1,
-    if i ∈ I.1.1.subtype (· ∉ A) then 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) else 0
+    if i ∈ I.val.val.subtype (· ∉ A) then 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) else 0
     with hw
   have hw0 : ∀ i, 0 ≤ w i := fun i => Finset.sum_nonneg fun I _ => Finset.sum_nonneg fun a _ => by
     split_ifs
@@ -612,7 +615,7 @@ theorem sum_edist_removedSitesDensity_le [Nonempty α] (hθm : ∀ t, Measurable
     omega
   have h1 := sum_norm_removedSitesDensity_sub_le η A d hθm hθ ω₁ hω hx0 hx1 hx0' hx1'
   have h2 : ∑ I, ∑ a ∈ range (ω₁ I).1, 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) *
-      ∑ i ∈ I.1.1.subtype (· ∉ A), ‖x i - x' i‖ = ∑ i, w i * ‖x i - x' i‖ := by
+      ∑ i ∈ I.val.val.subtype (· ∉ A), ‖x i - x' i‖ = ∑ i, w i * ‖x i - x' i‖ := by
     simp only [hw, Finset.sum_mul, ite_mul, zero_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun I _ => ?_

@@ -299,7 +299,7 @@ theorem eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le {N : �
     (enum : Fin m ↪ ℕ × ℕ) {α H ε : ℝ} (hε : 0 < ε) (k : ℕ) (hk : k ≤ r) :
     ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ x ∈ comparisonBox[r, m, α, H],
       |∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
-          (if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1).val then (1 : ℝ) else 0)
+          (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val).val then (1 : ℝ) else 0)
           ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1,
             b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), n, ω])
           ∂enrichedLaw[N, L] ∂poissonMeasure (N * x.1).toNNReal ∂cascadeLaw(ζ) -
@@ -307,7 +307,7 @@ theorem eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le {N : �
   set c : ℝ := if k = 0 then 1 else 1 - ζ (k - 1)
   set Q := fun (L : Finset (Fin r → ℕ)) (x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) =>
     ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
-      (if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1).val then (1 : ℝ) else 0)
+      (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val).val then (1 : ℝ) else 0)
       ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1,
         b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), n, ω])
       ∂enrichedLaw[N, L] ∂poissonMeasure (N * x.1).toNNReal ∂cascadeLaw(ζ) with hQ
@@ -325,7 +325,7 @@ theorem eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le {N : �
     have h := abs_integral_poisson_gibbs_replica_sub_le_mul_dist (P := cascadeLaw(ζ)) hN hf
       (measurable_truncatedCascadeWeight L) hb hb0 enum hx hy (M := 1)
       (Φ := fun τ : Fin 2 → (Fin N → ℤˣ) × L =>
-        if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1).val then (1 : ℝ) else 0)
+        if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val).val then (1 : ℝ) else 0)
       fun _ => by split_ifs <;> norm_num
     have h2 := abs_sub_abs_le_abs_sub (Q L x - c) (Q L y - c)
     rw [sub_sub_sub_cancel_right] at h2
@@ -413,11 +413,11 @@ theorem integral_overlapArray_treeOverlap_eq_sum {N : ℕ} {V : Type*} [Decidabl
     {φ : ℝ → ℝ} (hφ : Measurable φ) :
     ∫ B, φ (B 0 1).2 ∂Λ = ∑ k ∈ Finset.range (r + 1),
       (∫ c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
-          (if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1 : ℕ) then (1 : ℝ) else 0)
+          (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
           ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w c, h, b, u, n, ω])
           ∂enrichedLaw[N, L] ∂poissonMeasure a ∂P -
         ∫ c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
-          (if k + 1 ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1 : ℕ) then (1 : ℝ) else 0)
+          (if k + 1 ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
           ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w c, h, b, u, n, ω])
           ∂enrichedLaw[N, L] ∂poissonMeasure a ∂P) * φ (((k : ℝ) + 1) / (r + 1)) := by
   subst hΛ
@@ -427,7 +427,7 @@ theorem integral_overlapArray_treeOverlap_eq_sum {N : ℕ} {V : Type*} [Decidabl
       (measurable_pi_apply 0)))).aestronglyMeasurable]
   refine (Measure.integral_bind_infinitePi_count_tilted_pair_eq_sum
     (Measurable.of_eval fun x => measurable_enrichedEnergy_uncurry hf hw h b u x).aemeasurable
-    (fun x y : (Fin N → ℤˣ) × L => Fin.prefixOverlap x.2.1 y.2.1)
+    (fun x y : (Fin N → ℤˣ) × L => Fin.prefixOverlap x.2.val y.2.val)
     (fun k => φ (((k : ℝ) + 1) / (r + 1)))).trans ?_
   simp only [integral_prod_enrichedGibbs_replica_eq hf hw h b u a]
 
@@ -448,7 +448,7 @@ theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p 
           enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, h N, b N, u N, q.2.1, q.2.2]).map
         enrichedOverlapArray[N, r]))
     (hQ : ∀ k ≤ r, Tendsto (fun N => ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L N,
-        (if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1 : ℕ) then (1 : ℝ) else 0)
+        (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
         ∂(Measure.pi fun _ : Fin 2 =>
           enrichedGibbs[N, f, truncatedCascadeWeight (L N) u_c, h N, b N, u N, n, ω])
         ∂enrichedLaw[N, L N] ∂poissonMeasure (N * t N).toNNReal ∂cascadeLaw(ζ))
@@ -462,7 +462,7 @@ theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p 
   have hstep := isStepPath_natCast_div hc.weight_zero hc.weight_last hc.strictMonoOn_weight
     (d := (r + 1 : ℝ)) (by positivity)
   set Q := fun (N k : ℕ) => ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L N,
-    (if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1 : ℕ) then (1 : ℝ) else 0)
+    (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
     ∂(Measure.pi fun _ : Fin 2 =>
       enrichedGibbs[N, f, truncatedCascadeWeight (L N) u_c, h N, b N, u N, n, ω])
     ∂enrichedLaw[N, L N] ∂poissonMeasure (N * t N).toNNReal ∂cascadeLaw(ζ) with hQdef

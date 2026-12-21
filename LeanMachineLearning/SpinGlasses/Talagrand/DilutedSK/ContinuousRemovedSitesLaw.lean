@@ -44,7 +44,7 @@ theorem marginalDensity_cavityDensity_marginals_eq (hθm : ∀ t, Measurable (θ
         ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
           (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
             (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ =
-      removedSitesDensity p θ η A d (fun I => ω I.1) (fun k =>
+      removedSitesDensity p θ η A d (fun I => ω I.val) (fun k =>
         gibbsSiteDensity p θ η (fun I => (ω (restrictClause A I)).1)
           (fun I => (ω (restrictClause A I)).2) k) ℓ := by
   have hY : ∀ k : {j // j ∉ A}, clipDensity η (gibbsSiteDensity p θ η
@@ -61,8 +61,9 @@ theorem marginalDensity_cavityDensity_marginals_eq (hθm : ∀ t, Measurable (θ
       (fun t x => le_of_abs_le (hθ t x)) k
   simp only [removedSitesDensity, hY]
   rw [hmap]
-  rw [cavityDensity_congr A η (r' := fun I => (glueDisorder p A (fun _ => d) (fun I => ω I.1) I).1)
-    (t' := fun I => (glueDisorder p A (fun _ => d) (fun I => ω I.1) I).2) ?_ ?_]
+  rw [cavityDensity_congr A η
+      (r' := fun I => (glueDisorder p A (fun _ => d) (fun I => ω I.val) I).1)
+    (t' := fun I => (glueDisorder p A (fun _ => d) (fun I => ω I.val) I).2) ?_ ?_]
   · intro I hI
     simp [glueDisorder_of_not_disjoint p A _ _ I hI]
   · intro I hI k _
@@ -85,7 +86,7 @@ theorem measurable_marginalDensity_cavityDensity_marginals (hθm : Measurable (F
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   have hpoint := fun ω => marginalDensity_cavityDensity_marginals_eq η hθm' hθ A d ω
   have hm1 : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      (fun I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => ω I.1) :=
+      (fun I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => ω I.val) :=
     measurable_pi_iff.2 fun I => measurable_pi_apply _
   have hm2 : Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
       (fun k : {j // j ∉ A} => gibbsSiteDensity p θ η (fun I => (ω (restrictClause A I)).1)
@@ -98,7 +99,7 @@ theorem measurable_marginalDensity_cavityDensity_marginals (hθm : Measurable (F
           ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
             (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
               (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ) =
-      fun ω ℓ => removedSitesDensity p θ η A d (fun I => ω I.1) (fun k =>
+      fun ω ℓ => removedSitesDensity p θ η A d (fun I => ω I.val) (fun k =>
         gibbsSiteDensity p θ η (fun I => (ω (restrictClause A I)).1)
           (fun I => (ω (restrictClause A I)).2) k) ℓ :=
     funext fun ω => funext fun ℓ => hpoint ω ℓ
@@ -121,17 +122,17 @@ theorem map_pi_clauses_marginalDensity_cavityDensity_eq (hθm : Measurable (Func
             ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
               (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
                 (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ) =
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} => μ).prod
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} => μ).prod
         ((Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} => μ).map
           fun ω₀ k => gibbsSiteDensity p θ η (fun I => (ω₀ I).1) (fun I => (ω₀ I).2) k)).map
         fun z ℓ => removedSitesDensity p θ η A d z.1 z.2 ℓ) := by
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} with hMm
+  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} with hMm
   set Sm := {J : Finset {j // j ∉ A} // J.card = p} with hSm
   set Yf : (Sm → ℕ × (ℕ → T)) → {j // j ∉ A} → Lp ℝ 1 η := fun ω₀ k =>
     gibbsSiteDensity p θ η (fun I => (ω₀ I).1) (fun I => (ω₀ I).2) k with hYf
   set g : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → (Mm → ℕ × (ℕ → T)) × (Sm → ℕ × (ℕ → T)) :=
-    fun ω => ((fun I : Mm => ω I.1), fun J : Sm => ω (restrictClause A J)) with hg
+    fun ω => ((fun I : Mm => ω I.val), fun J : Sm => ω (restrictClause A J)) with hg
   have hgm : Measurable g := by
     refine Measurable.prodMk (measurable_pi_iff.2 fun I => measurable_pi_apply _)
       (measurable_pi_iff.2 fun J => measurable_pi_apply _)

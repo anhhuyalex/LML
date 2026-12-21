@@ -47,21 +47,22 @@ omit [Fintype ι] in
 `j` is the unique site of `A` in its clause (`hlab`), then `lab j = ℓ` exactly when `ℓ` belongs to
 the clause of `j`. -/
 theorem label_eq_iff_mem_clause (q : ℕ) (A : Finset ι) (r : {I : Finset ι // I.card = q + 1} → ℕ)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
-    (j : Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1))
-    (ℓ : {j // ¬ j ∉ A}) : lab j = ℓ ↔ ℓ.1 ∈ j.1.1.1 := by
-  obtain ⟨a, haI, haA⟩ := Finset.not_disjoint_iff.1 j.1.2
-  obtain ⟨u, hu⟩ : a ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
+    (j : Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val))
+    (ℓ : {j // ¬ j ∉ A}) : lab j = ℓ ↔ ℓ.val ∈ j.1.val.val := by
+  obtain ⟨a, haI, haA⟩ := Finset.not_disjoint_iff.1 j.1.property
+  obtain ⟨u, hu⟩ : a ∈ Set.range (j.1.val.val.orderEmbOfFin j.1.val.property) := by
     rw [Finset.range_orderEmbOfFin]; exact haI
-  have hl : (lab j).1 = a := (hlab j u (hu ▸ haA)).symm.trans hu
+  have hl : (lab j).val = a := (hlab j u (hu ▸ haA)).symm.trans hu
   constructor
   · rintro rfl
     rw [hl]; exact haI
   · intro hℓI
-    have hℓA : ℓ.1 ∈ A := not_not.1 ℓ.2
-    obtain ⟨u', hu'⟩ : ℓ.1 ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
+    have hℓA : ℓ.val ∈ A := not_not.1 ℓ.property
+    obtain ⟨u', hu'⟩ : ℓ.val ∈ Set.range (j.1.val.val.orderEmbOfFin j.1.val.property) := by
       rw [Finset.range_orderEmbOfFin]; exact hℓI
     exact Subtype.ext ((hlab j u' (hu' ▸ hℓA)).symm.trans hu')
 
@@ -75,63 +76,66 @@ the clause of `j`, with the removed site set to `y`, is the tuple
 `σ j`. -/
 theorem exists_term_blocks_glue {α : Type*} (q : ℕ) (A : Finset ι)
     (r : {I : Finset ι // I.card = q + 1} → ℕ)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
     (hdisj : Pairwise (Function.onFun Disjoint fun j : (Σ I :
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
-        j.1.1.1.subtype (· ∉ A))) :
-    ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) ×
+      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) =>
+        j.1.val.val.subtype (· ∉ A))) :
+    ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) ×
         Fin q → {j // j ∉ A}) (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A}, Fin (r I.1)) → Equiv.Perm (Fin (q + 1))),
+          ¬ Disjoint I.val A}, Fin (r I.val)) → Equiv.Perm (Fin (q + 1))),
       Function.Injective β ∧ ∀ j (ρ : {j // j ∉ A} → α) (y : α),
         (Equiv.piEquivPiSubtypeProd (· ∉ A) (fun _ : ι => α)).symm (ρ, fun _ => y) ∘
-            j.1.1.1.orderEmbOfFin j.1.1.2 =
+            j.1.val.val.orderEmbOfFin j.1.val.property =
           Fin.snoc (α := fun _ => α) (fun k => ρ (β (j, k))) y ∘ σ j := by
   -- the gluing lemmas of `PiSubtypeProd` are stated for the measurable equivalence
   let _ : MeasurableSpace α := ⊤
-  have hu : ∀ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
-      Fin (r I.1)), ∃ u, j.1.1.1.orderEmbOfFin j.1.1.2 u = (lab j).1 := by
+  have hu : ∀ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+      Fin (r I.val)), ∃ u, j.1.val.val.orderEmbOfFin j.1.val.property u = (lab j).val := by
     intro j
-    obtain ⟨a, haI, haA⟩ := Finset.not_disjoint_iff.1 j.1.2
-    obtain ⟨u, hu⟩ : a ∈ Set.range (j.1.1.1.orderEmbOfFin j.1.1.2) := by
+    obtain ⟨a, haI, haA⟩ := Finset.not_disjoint_iff.1 j.1.property
+    obtain ⟨u, hu⟩ : a ∈ Set.range (j.1.val.val.orderEmbOfFin j.1.val.property) := by
       rw [Finset.range_orderEmbOfFin]; exact haI
     exact ⟨u, (hlab j u (hu ▸ haA)).symm ▸ rfl⟩
   choose u hu using hu
-  have hmem : ∀ (j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
-      Fin (r I.1))) (k : Fin q), j.1.1.1.orderEmbOfFin j.1.1.2 ((u j).succAbove k) ∉ A := by
+  have hmem : ∀ (j : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+      Fin (r I.val))) (k : Fin q),
+        j.1.val.val.orderEmbOfFin j.1.val.property ((u j).succAbove k) ∉ A := by
     intro j k h
     have := hlab j _ h
     rw [← hu j] at this
-    exact Fin.succAbove_ne (u j) k ((j.1.1.1.orderEmbOfFin j.1.1.2).injective this)
+    exact Fin.succAbove_ne (u j) k ((j.1.val.val.orderEmbOfFin j.1.val.property).injective this)
   choose σ hσ₁ hσ₂ using fun j => Fin.exists_perm_succAbove_eq_castSucc (u j)
-  refine ⟨fun jk => ⟨jk.1.1.1.1.orderEmbOfFin jk.1.1.1.2 ((u jk.1).succAbove jk.2),
+  refine ⟨fun jk => ⟨jk.1.1.val.val.orderEmbOfFin jk.1.1.val.property ((u jk.1).succAbove jk.2),
     hmem jk.1 jk.2⟩, σ, ?_, ?_⟩
   · rintro ⟨j, k⟩ ⟨j', k'⟩ h
-    have h1 : j.1.1.1.orderEmbOfFin j.1.1.2 ((u j).succAbove k) =
-        j'.1.1.1.orderEmbOfFin j'.1.1.2 ((u j').succAbove k') := congrArg Subtype.val h
+    have h1 : j.1.val.val.orderEmbOfFin j.1.val.property ((u j).succAbove k) =
+        j'.1.val.val.orderEmbOfFin j'.1.val.property ((u j').succAbove k') := congrArg Subtype.val h
     by_cases hj : j = j'
     · subst hj
-      have := (j.1.1.1.orderEmbOfFin j.1.1.2).injective h1
+      have := (j.1.val.val.orderEmbOfFin j.1.val.property).injective h1
       exact Prod.ext rfl ((Fin.succAbove_right_injective this))
     · exfalso
-      have hin₁ : (⟨_, hmem j k⟩ : {j // j ∉ A}) ∈ j.1.1.1.subtype (· ∉ A) :=
+      have hin₁ : (⟨_, hmem j k⟩ : {j // j ∉ A}) ∈ j.1.val.val.subtype (· ∉ A) :=
         Finset.mem_subtype.2 (Finset.orderEmbOfFin_mem _ _ _)
-      have hin₂ : (⟨_, hmem j k⟩ : {j // j ∉ A}) ∈ j'.1.1.1.subtype (· ∉ A) := by
+      have hin₂ : (⟨_, hmem j k⟩ : {j // j ∉ A}) ∈ j'.1.val.val.subtype (· ∉ A) := by
         rw [Finset.mem_subtype]
         simpa only [h1] using Finset.orderEmbOfFin_mem _ _ ((u j').succAbove k')
       exact Finset.disjoint_left.1 (hdisj hj) hin₁ hin₂
   · intro j ρ y
     have h1 : (fun k => ((Equiv.piEquivPiSubtypeProd (· ∉ A) (fun _ : ι => α)).symm
-        (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) ((u j).succAbove k)) =
-          fun k => ρ ⟨j.1.1.1.orderEmbOfFin j.1.1.2 ((u j).succAbove k), hmem j k⟩ := by
+        (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property) ((u j).succAbove k)) =
+          fun k => ρ ⟨j.1.val.val.orderEmbOfFin j.1.val.property ((u j).succAbove k),
+            hmem j k⟩ := by
       funext k
       exact piEquivPiSubtypeProd_symm_comp_val (α := fun _ : ι => α) (· ∉ A) ρ (fun _ => y)
         ⟨_, hmem j k⟩
     have h2 : (Equiv.piEquivPiSubtypeProd (· ∉ A) (fun _ : ι => α)).symm
-        (ρ, fun _ => y) (j.1.1.1.orderEmbOfFin j.1.1.2 (u j)) = y := by
-      have hA : j.1.1.1.orderEmbOfFin j.1.1.2 (u j) ∈ A := by
-        rw [hu j]; exact not_not.1 (lab j).2
+        (ρ, fun _ => y) (j.1.val.val.orderEmbOfFin j.1.val.property (u j)) = y := by
+      have hA : j.1.val.val.orderEmbOfFin j.1.val.property (u j) ∈ A := by
+        rw [hu j]; exact not_not.1 (lab j).property
       exact piEquivPiSubtypeProd_symm_apply_of_mem A ρ (fun _ => y) hA
     refine (Fin.eq_snoc_comp_perm (u j) (σ j) (hσ₁ j) (hσ₂ j) _).trans ?_
     rw [h1]
@@ -141,18 +145,19 @@ theorem exists_term_blocks_glue {α : Type*} (q : ℕ) (A : Finset ι)
 omit [Fintype ι] in
 /-- **The blocks of the terms, for Ising spins** (`exists_term_blocks_glue` for `ℤˣ`). -/
 theorem exists_term_blocks (q : ℕ) (A : Finset ι) (r : {I : Finset ι // I.card = q + 1} → ℕ)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
     (hdisj : Pairwise (Function.onFun Disjoint fun j : (Σ I :
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
-        j.1.1.1.subtype (· ∉ A))) :
-    ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) ×
+      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) =>
+        j.1.val.val.subtype (· ∉ A))) :
+    ∃ (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) ×
         Fin q → {j // j ∉ A}) (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
-          ¬ Disjoint I.1 A}, Fin (r I.1)) → Equiv.Perm (Fin (q + 1))),
+          ¬ Disjoint I.val A}, Fin (r I.val)) → Equiv.Perm (Fin (q + 1))),
       Function.Injective β ∧ ∀ j (ρ : {j // j ∉ A} → ℤˣ) (y : ℤˣ),
         (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, fun _ => y) ∘
-            j.1.1.1.orderEmbOfFin j.1.1.2 =
+            j.1.val.val.orderEmbOfFin j.1.val.property =
           Fin.snoc (α := fun _ => ℤˣ) (fun k => ρ (β (j, k))) y ∘ σ j :=
   exists_term_blocks_glue q A r lab hlab hdisj
 
@@ -164,55 +169,56 @@ theorem cavityRatio_pi_spinLaw_eq_termsCavityField (q : ℕ) (θ : T → (Fin (q
     {Sθ : T → ℝ} (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) {ℓ : ι} (hℓ : ℓ ∈ A)
     (r : {I : Finset ι // I.card = q + 1} → ℕ)
     (t : {I : Finset ι // I.card = q + 1} → ℕ → T)
-    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       {j // ¬ j ∉ A})
-    (hlab : ∀ j a, j.1.1.1.orderEmbOfFin j.1.1.2 a ∈ A → j.1.1.1.orderEmbOfFin j.1.1.2 a = lab j)
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
     (hdisj : Pairwise (Function.onFun Disjoint fun j : (Σ I :
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) =>
-        j.1.1.1.subtype (· ∉ A)))
-    (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) ×
+      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) =>
+        j.1.val.val.subtype (· ∉ A)))
+    (β : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) ×
         Fin q → {j // j ∉ A})
-    (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A}, Fin (r I.1)) →
+    (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A}, Fin (r I.val)) →
       Equiv.Perm (Fin (q + 1))) (hβ : Function.Injective β)
     (hσ : ∀ j (ρ : {j // j ∉ A} → ℤˣ) (y : ℤˣ),
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, fun _ => y) ∘
-          j.1.1.1.orderEmbOfFin j.1.1.2 =
+          j.1.val.val.orderEmbOfFin j.1.val.property =
         Fin.snoc (α := fun _ => ℤˣ) (fun k => ρ (β (j, k))) y ∘ σ j)
     [DecidableEq {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}] {x : {j // j ∉ A} → ℝ}
     (hx : ∀ i, |x i| ≤ 1) :
     cavityRatio (q + 1) θ A hℓ r t (Measure.pi fun i => spinLaw[x i]) =
       termsCavityField (F := {j // lab j = ⟨ℓ, not_not.2 hℓ⟩})
-        (fun j s => θ (t j.1.1.1 j.1.2) (s ∘ σ j.1)) fun i => x (β (i.1.1, i.2)) := by
+        (fun j s => θ (t j.val.1.val j.val.2) (s ∘ σ j.val)) fun i => x (β (i.1.val, i.2)) := by
   rw [cavityRatio_pi_spinLaw_eq (q + 1) θ hθ A hℓ r t lab hlab
     (fun j j' h => hdisj fun hjj' => h (by rw [hjj'])) hx]
   have hβF : Function.Injective fun i : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩} × Fin q =>
-      β (i.1.1, i.2) := fun i i' h => by
+      β (i.1.val, i.2) := fun i i' h => by
     have := hβ h
     simp only [Prod.mk.injEq] at this
     exact Prod.ext (Subtype.ext this.1) this.2
   have hexp : ∀ (ρ : {j // j ∉ A} → ℤˣ) (y : ℤˣ),
       ∑ j ∈ univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩),
-        θ (t j.1.1 j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
-          (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) =
-      ∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.1.1.1 j.1.2)
+        θ (t j.1.val j.2) ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
+          (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property) =
+      ∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.val.1.val j.val.2)
         (Fin.snoc (α := fun _ => ℤˣ)
-          (fun k => (fun c : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩} × Fin q => ρ (β (c.1.1, c.2)))
-            (j, k)) y ∘ σ j.1) := by
+          (fun k => (fun c : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩} × Fin q => ρ (β (c.1.val, c.2)))
+            (j, k)) y ∘ σ j.val) := by
     intro ρ y
     rw [Finset.sum_subtype (univ.filter (lab · = ⟨ℓ, not_not.2 hℓ⟩))
-      (p := fun j => lab j = ⟨ℓ, not_not.2 hℓ⟩) (f := fun j => θ (t j.1.1 j.2)
+      (p := fun j => lab j = ⟨ℓ, not_not.2 hℓ⟩) (f := fun j => θ (t j.1.val j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm
-          (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2)) (by simp)]
+          (ρ, fun _ => y) ∘ j.1.val.val.orderEmbOfFin j.1.val.property)) (by simp)]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [hσ]
   simp only [hexp]
   simp only [termsCavityField]
   refine congrArg₂ (· / ·) ?_ ?_
   · exact sum_prod_one_add_mul_div_two_comp_injective x hβF (fun σ' => ∑ y : ℤˣ,
-      ((y : ℤ) : ℝ) * Real.exp (∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.1.1.1 j.1.2)
-        (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y ∘ σ j.1)))
+      ((y : ℤ) : ℝ) * Real.exp (∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.val.1.val j.val.2)
+        (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y ∘ σ j.val)))
   · exact sum_prod_one_add_mul_div_two_comp_injective x hβF (fun σ' => ∑ y : ℤˣ,
-      Real.exp (∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.1.1.1 j.1.2)
-        (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y ∘ σ j.1)))
+      Real.exp (∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.val.1.val j.val.2)
+        (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y ∘ σ j.val)))
 
 end SpinGlasses

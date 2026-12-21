@@ -48,10 +48,10 @@ variable (p : ℕ) (A : Finset ι)
 
 /-- At most `k binom(N - 1, p - 1)` clauses meet a set `A` of `k` sites. -/
 theorem card_filter_not_disjoint_le :
-    #{I : {I : Finset ι // I.card = p} | ¬ Disjoint I.1 A} ≤
+    #{I : {I : Finset ι // I.card = p} | ¬ Disjoint I.val A} ≤
       A.card * (Fintype.card ι - 1).choose (p - 1) := by
-  have hsub : ({I : {I : Finset ι // I.card = p} | ¬ Disjoint I.1 A} : Finset _) ⊆
-      A.biUnion fun a => {I : {I : Finset ι // I.card = p} | ({a} : Finset ι) ⊆ I.1} := by
+  have hsub : ({I : {I : Finset ι // I.card = p} | ¬ Disjoint I.val A} : Finset _) ⊆
+      A.biUnion fun a => {I : {I : Finset ι // I.card = p} | ({a} : Finset ι) ⊆ I.val} := by
     intro I hI
     simp only [mem_filter, mem_univ, true_and, Finset.not_disjoint_iff] at hI
     obtain ⟨a, haI, haA⟩ := hI
@@ -65,10 +65,10 @@ theorem card_filter_not_disjoint_le :
 /-- Clauses with two sites in `A`:
 `(N - 1) · #{I | 2 ≤ |I ∩ A|} ≤ k² (p - 1) binom(N - 1, p - 1)`. -/
 theorem card_mul_card_filter_two_le_card_inter_le :
-    (Fintype.card ι - 1) * #{I : {I : Finset ι // I.card = p} | 2 ≤ #(I.1 ∩ A)} ≤
+    (Fintype.card ι - 1) * #{I : {I : Finset ι // I.card = p} | 2 ≤ #(I.val ∩ A)} ≤
       A.card ^ 2 * ((p - 1) * (Fintype.card ι - 1).choose (p - 1)) := by
-  have hsub : ({I : {I : Finset ι // I.card = p} | 2 ≤ #(I.1 ∩ A)} : Finset _) ⊆
-      A.offDiag.biUnion fun x => {I : {I : Finset ι // I.card = p} | {x.1, x.2} ⊆ I.1} := by
+  have hsub : ({I : {I : Finset ι // I.card = p} | 2 ≤ #(I.val ∩ A)} : Finset _) ⊆
+      A.offDiag.biUnion fun x => {I : {I : Finset ι // I.card = p} | {x.1, x.2} ⊆ I.val} := by
     intro I hI
     simp only [mem_filter, mem_univ, true_and] at hI
     obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 hI
@@ -81,12 +81,12 @@ theorem card_mul_card_filter_two_le_card_inter_le :
       rcases hy with rfl | rfl
       · exact (mem_inter.1 ha).1
       · exact (mem_inter.1 hb).1
-  calc (Fintype.card ι - 1) * #{I : {I : Finset ι // I.card = p} | 2 ≤ #(I.1 ∩ A)}
+  calc (Fintype.card ι - 1) * #{I : {I : Finset ι // I.card = p} | 2 ≤ #(I.val ∩ A)}
       ≤ (Fintype.card ι - 1) * ∑ x ∈ A.offDiag,
-          #{I : {I : Finset ι // I.card = p} | {x.1, x.2} ⊆ I.1} :=
+          #{I : {I : Finset ι // I.card = p} | {x.1, x.2} ⊆ I.val} :=
         Nat.mul_le_mul_left _ ((card_le_card hsub).trans card_biUnion_le)
     _ = ∑ x ∈ A.offDiag, (Fintype.card ι - 1) *
-          #{I : {I : Finset ι // I.card = p} | {x.1, x.2} ⊆ I.1} := mul_sum _ _ _
+          #{I : {I : Finset ι // I.card = p} | {x.1, x.2} ⊆ I.val} := mul_sum _ _ _
     _ ≤ ∑ _x ∈ A.offDiag, (p - 1) * (Fintype.card ι - 1).choose (p - 1) :=
         sum_le_sum fun x hx => card_mul_card_filter_pair_subset_clause_le p
           (mem_offDiag.1 hx).2.2
@@ -100,14 +100,14 @@ theorem card_mul_card_filter_two_le_card_inter_le :
 /-- For a clause `I` meeting `A`, the clauses `I'` that meet `A`, differ from `I` and share a site
 with `I` outside `A` number at most `(p-1)² k binom(N-1, p-1) / (N - 1)`. -/
 theorem card_mul_card_filter_share_le {I : {I : Finset ι // I.card = p}}
-    (hI : ¬ Disjoint I.1 A) :
-    (Fintype.card ι - 1) * #{I' : {I : Finset ι // I.card = p} | ¬ Disjoint I'.1 A ∧
-        ¬ Disjoint (I.1 \ A) (I'.1 \ A)} ≤
+    (hI : ¬ Disjoint I.val A) :
+    (Fintype.card ι - 1) * #{I' : {I : Finset ι // I.card = p} | ¬ Disjoint I'.val A ∧
+        ¬ Disjoint (I.val \ A) (I'.val \ A)} ≤
       (p - 1) * (A.card * ((p - 1) * (Fintype.card ι - 1).choose (p - 1))) := by
-  have hsub : ({I' : {I : Finset ι // I.card = p} | ¬ Disjoint I'.1 A ∧
-        ¬ Disjoint (I.1 \ A) (I'.1 \ A)} : Finset _) ⊆
-      (I.1 \ A).biUnion fun x => A.biUnion fun a =>
-        {I' : {I : Finset ι // I.card = p} | {x, a} ⊆ I'.1} := by
+  have hsub : ({I' : {I : Finset ι // I.card = p} | ¬ Disjoint I'.val A ∧
+        ¬ Disjoint (I.val \ A) (I'.val \ A)} : Finset _) ⊆
+      (I.val \ A).biUnion fun x => A.biUnion fun a =>
+        {I' : {I : Finset ι // I.card = p} | {x, a} ⊆ I'.val} := by
     intro I' hI'
     simp only [mem_filter, mem_univ, true_and, Finset.not_disjoint_iff] at hI'
     obtain ⟨⟨a, haI', haA⟩, x, hx, hx'⟩ := hI'
@@ -118,26 +118,26 @@ theorem card_mul_card_filter_share_le {I : {I : Finset ι // I.card = p}}
     rcases hy with rfl | rfl
     · exact (mem_sdiff.1 hx').1
     · exact haI'
-  have hcard : (I.1 \ A).card ≤ p - 1 := by
-    have : (I.1 \ A).card < I.1.card := by
+  have hcard : (I.val \ A).card ≤ p - 1 := by
+    have : (I.val \ A).card < I.val.card := by
       refine card_lt_card ⟨sdiff_subset, fun h => ?_⟩
       obtain ⟨a, haI, haA⟩ := Finset.not_disjoint_iff.1 hI
       exact (mem_sdiff.1 (h haI)).2 haA
-    have := I.2
+    have := I.property
     omega
-  calc _ ≤ (Fintype.card ι - 1) * ∑ x ∈ I.1 \ A, ∑ a ∈ A,
-        #{I' : {I : Finset ι // I.card = p} | {x, a} ⊆ I'.1} := by
+  calc _ ≤ (Fintype.card ι - 1) * ∑ x ∈ I.val \ A, ∑ a ∈ A,
+        #{I' : {I : Finset ι // I.card = p} | {x, a} ⊆ I'.val} := by
         refine Nat.mul_le_mul_left _ ((card_le_card hsub).trans (card_biUnion_le.trans ?_))
         exact sum_le_sum fun x _ => card_biUnion_le
-    _ = ∑ x ∈ I.1 \ A, ∑ a ∈ A, (Fintype.card ι - 1) *
-        #{I' : {I : Finset ι // I.card = p} | {x, a} ⊆ I'.1} := by
+    _ = ∑ x ∈ I.val \ A, ∑ a ∈ A, (Fintype.card ι - 1) *
+        #{I' : {I : Finset ι // I.card = p} | {x, a} ⊆ I'.val} := by
         rw [mul_sum]; exact sum_congr rfl fun x _ => mul_sum _ _ _
-    _ ≤ ∑ _x ∈ I.1 \ A, ∑ _a ∈ A, (p - 1) * (Fintype.card ι - 1).choose (p - 1) := by
+    _ ≤ ∑ _x ∈ I.val \ A, ∑ _a ∈ A, (p - 1) * (Fintype.card ι - 1).choose (p - 1) := by
         refine sum_le_sum fun x hx => sum_le_sum fun a ha => ?_
         refine card_mul_card_filter_pair_subset_clause_le p ?_
         rintro rfl
         exact (mem_sdiff.1 hx).2 ha
-    _ = (I.1 \ A).card * (A.card * ((p - 1) * (Fintype.card ι - 1).choose (p - 1))) := by
+    _ = (I.val \ A).card * (A.card * ((p - 1) * (Fintype.card ι - 1).choose (p - 1))) := by
         simp only [sum_const, smul_eq_mul]
     _ ≤ _ := Nat.mul_le_mul_right _ hcard
 
@@ -145,20 +145,21 @@ theorem card_mul_card_filter_share_le {I : {I : Finset ι // I.card = p}}
 `(N - 1) · #pairs ≤ k² (p - 1)² binom(N - 1, p - 1)²`. -/
 theorem card_mul_card_filter_pairs_le :
     (Fintype.card ι - 1) * #{x : {I : Finset ι // I.card = p} × {I : Finset ι // I.card = p} |
-        x.1 ≠ x.2 ∧ ¬ Disjoint x.1.1 A ∧ ¬ Disjoint x.2.1 A ∧ ¬ Disjoint (x.1.1 \ A) (x.2.1 \ A)} ≤
+        x.1 ≠ x.2 ∧ ¬ Disjoint x.1.val A ∧ ¬ Disjoint x.2.val A ∧ ¬ Disjoint (x.1.val \ A)
+            (x.2.val \ A)} ≤
       (A.card * (Fintype.card ι - 1).choose (p - 1)) *
         ((p - 1) * (A.card * ((p - 1) * (Fintype.card ι - 1).choose (p - 1)))) := by
   set P3 := ({x : {I : Finset ι // I.card = p} × {I : Finset ι // I.card = p} |
-        x.1 ≠ x.2 ∧ ¬ Disjoint x.1.1 A ∧ ¬ Disjoint x.2.1 A ∧
-          ¬ Disjoint (x.1.1 \ A) (x.2.1 \ A)} : Finset _) with hP3
-  set M := ({I : {I : Finset ι // I.card = p} | ¬ Disjoint I.1 A} : Finset _) with hM
+        x.1 ≠ x.2 ∧ ¬ Disjoint x.1.val A ∧ ¬ Disjoint x.2.val A ∧
+          ¬ Disjoint (x.1.val \ A) (x.2.val \ A)} : Finset _) with hP3
+  set M := ({I : {I : Finset ι // I.card = p} | ¬ Disjoint I.val A} : Finset _) with hM
   have hmaps : ∀ x ∈ P3, x.1 ∈ M := fun x hx => by
     simp only [hP3, hM, mem_filter, mem_univ, true_and] at hx ⊢; exact hx.2.1
   have hfiber := card_eq_sum_card_fiberwise (f := Prod.fst) hmaps
   have hbound : ∀ I ∈ M, (Fintype.card ι - 1) * #{x ∈ P3 | x.1 = I} ≤
       (p - 1) * (A.card * ((p - 1) * (Fintype.card ι - 1).choose (p - 1))) := by
     intro I hI
-    have hI' : ¬ Disjoint I.1 A := by simpa [hM] using hI
+    have hI' : ¬ Disjoint I.val A := by simpa [hM] using hI
     refine le_trans (Nat.mul_le_mul_left _ ?_) (card_mul_card_filter_share_le p A hI')
     refine card_le_card_of_injOn Prod.snd (fun x hx => ?_) (fun x hx y hy hxy => ?_)
     · simp only [hP3, Finset.mem_coe, mem_filter, mem_univ, true_and] at hx
@@ -192,25 +193,25 @@ different clauses meeting `A` carry terms and share a site outside `A`, satisfie
 theorem measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
     (Fintype.card ι - 1 : ℕ) *
       dilutedDisorder ι p ν lam
-        {ω | (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.1 ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.1 A) ∨
-          ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.1 A ∧
-            ¬ Disjoint I'.1 A ∧ ¬ Disjoint (I.1 \ A) (I'.1 \ A)} ≤
+        {ω | (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.val ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.val A) ∨
+          ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.val A ∧
+            ¬ Disjoint I'.val A ∧ ¬ Disjoint (I.val \ A) (I'.val \ A)} ≤
       (A.card ^ 2 * (p - 1) : ℕ) * (lam * (Fintype.card ι - 1).choose (p - 1)) +
         A.card * (lam * (Fintype.card ι - 1).choose (p - 1)) ^ 2 +
         (A.card ^ 2 * (p - 1) ^ 2 : ℕ) * (lam * (Fintype.card ι - 1).choose (p - 1)) ^ 2 := by
   set P := dilutedDisorder ι p ν lam with hP
   set C : ℕ := (Fintype.card ι - 1).choose (p - 1) with hC
-  set 𝒞₁ := ({I : {I : Finset ι // I.card = p} | 2 ≤ #(I.1 ∩ A)} : Finset _) with h𝒞₁
-  set M := ({I : {I : Finset ι // I.card = p} | ¬ Disjoint I.1 A} : Finset _) with hM
+  set 𝒞₁ := ({I : {I : Finset ι // I.card = p} | 2 ≤ #(I.val ∩ A)} : Finset _) with h𝒞₁
+  set M := ({I : {I : Finset ι // I.card = p} | ¬ Disjoint I.val A} : Finset _) with hM
   set P₃ := ({x : {I : Finset ι // I.card = p} × {I : Finset ι // I.card = p} |
-        x.1 ≠ x.2 ∧ ¬ Disjoint x.1.1 A ∧ ¬ Disjoint x.2.1 A ∧
-          ¬ Disjoint (x.1.1 \ A) (x.2.1 \ A)} : Finset _) with hP₃
+        x.1 ≠ x.2 ∧ ¬ Disjoint x.1.val A ∧ ¬ Disjoint x.2.val A ∧
+          ¬ Disjoint (x.1.val \ A) (x.2.val \ A)} : Finset _) with hP₃
   have hNC : Fintype.card ι - 1 ≤ C := Nat.le_choose_of_pos_of_lt (by omega) (by omega)
   -- the three events
   have hsub : {ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) |
-      (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.1 ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.1 A) ∨
-        ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.1 A ∧
-          ¬ Disjoint I'.1 A ∧ ¬ Disjoint (I.1 \ A) (I'.1 \ A)} ⊆
+      (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.val ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.val A) ∨
+        ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.val A ∧
+          ¬ Disjoint I'.val A ∧ ¬ Disjoint (I.val \ A) (I'.val \ A)} ⊆
       ({ω | ∃ I ∈ 𝒞₁, (ω I).1 ≠ 0} ∪ {ω | ∃ I ∈ M, 2 ≤ (ω I).1}) ∪
         ⋃ x ∈ P₃, {ω | (ω x.1).1 ≠ 0 ∧ (ω x.2).1 ≠ 0} := by
     intro ω hω
@@ -265,9 +266,9 @@ theorem measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
 theorem toReal_measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
     ((Fintype.card ι : ℝ) - 1) *
       (dilutedDisorder ι p ν lam
-        {ω | (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.1 ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.1 A) ∨
-          ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.1 A ∧
-            ¬ Disjoint I'.1 A ∧ ¬ Disjoint (I.1 \ A) (I'.1 \ A)}).toReal ≤
+        {ω | (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.val ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.val A) ∨
+          ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.val A ∧
+            ¬ Disjoint I'.val A ∧ ¬ Disjoint (I.val \ A) (I'.val \ A)}).toReal ≤
       (A.card : ℝ) ^ 2 * (p - 1) * ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) +
         A.card * ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) ^ 2 +
         (A.card : ℝ) ^ 2 * (p - 1) ^ 2 *

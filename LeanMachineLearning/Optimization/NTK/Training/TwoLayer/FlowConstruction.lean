@@ -427,7 +427,7 @@ theorem exists_forwardGradientFlow (hact : SmoothActivation φ C₁ C₂) (n d m
   · -- no parameters: the parameter space is a point
     have hsub : ∀ u v : EuclideanSpace ℝ (Fin (0 * d + 0)), u = v := fun u v => by
       ext k
-      exact absurd k.2 (by simp)
+      exact absurd k.isLt (by simp)
     refine ⟨fun θ₀ _ => θ₀, fun θ₀ => ⟨rfl, continuousOn_const, fun t _ => ?_⟩, continuous_fst⟩
     rw [hsub (-gradient (mseLoss (netFromParams φ 0 d) X y) θ₀) 0]
     exact hasDerivAt_const t θ₀

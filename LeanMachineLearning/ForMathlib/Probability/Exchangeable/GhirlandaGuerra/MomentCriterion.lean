@@ -65,7 +65,8 @@ theorem ghirlandaGuerra_pi_of_integral_prod_pow_mul_pow {ι : Type*} [Fintype ι
   intro n j
   have hoff : ∀ᵐ B ∂μ, ∀ (q : {p : Fin n × Fin n // p.1 ≠ p.2}) (c : ι),
       |(offDiag[n, B] q) c| ≤ K :=
-    ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} => hK _ _ fun hq => q.2 (Fin.ext hq)
+    ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} => hK _ _ fun hq => q.property
+        (Fin.ext hq)
   let I := Option {p : Fin n × Fin n // p.1 ≠ p.2} × ι
   let e : (({p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ) × (ι → ℝ)) → I → ℝ :=
     fun x a => a.1.elim (x.2 a.2) (fun q => x.1 q a.2)
@@ -121,7 +122,7 @@ theorem ghirlandaGuerra_pi_of_integral_prod_pow_mul_pow {ι : Type*} [Fintype ι
     (M' := ((μ.map fun B => offDiag[n, B]).prod (μ.map fun B => B 0 1) +
       ∑ l ∈ univ.erase j, μ.map fun B => (offDiag[n, B], B j l)).map e)
     ((ae_map_iff he.aemeasurable hBy).2
-      (Measure.ae_smul_measure (hjoint j n j.2.ne) _))
+      (Measure.ae_smul_measure (hjoint j n j.isLt.ne) _))
     ((ae_map_iff he.aemeasurable hBy).2 (ae_add_measure_iff.2 ⟨hprod, hsum⟩))
     fun m => by
       have hmm : ∀ ρ : Measure (I → ℝ),
@@ -152,7 +153,7 @@ theorem ghirlandaGuerra_pi_of_integral_prod_pow_mul_pow {ι : Type*} [Fintype ι
           (Finset.sum_eq_zero_iff.1 h0) c (mem_univ c)
         simp only [h0c, pow_zero, prod_const_one, mul_one, integral_const, probReal_univ,
           smul_eq_mul, sum_const, card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin,
-          nsmul_eq_mul, Nat.cast_sub (Nat.one_le_of_lt j.2), Nat.cast_one]
+          nsmul_eq_mul, Nat.cast_sub (Nat.one_le_of_lt j.isLt), Nat.cast_one]
         ring
       · exact h n j (fun q c => m (some q, c)) (fun c => m (none, c)) h0
   have := congrArg (Measure.map d) key
@@ -186,7 +187,7 @@ theorem integral_pi_prod_pow_mul_pow_eq_of_tendsto {ι κ : Type*} [Fintype κ] 
         ∏ q, ∏ c, K ^ m q c :=
     hK.mono fun i hK => by
       filter_upwards [ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} =>
-        hK q.1.1 q.1.2 fun hq => q.2 (Fin.ext hq)] with B hB
+        hK q.val.1 q.val.2 fun hq => q.property (Fin.ext hq)] with B hB
       rw [abs_prod]
       exact Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun q _ => by
         rw [abs_prod]
@@ -210,7 +211,7 @@ theorem integral_pi_prod_pow_mul_pow_eq_of_tendsto {ι κ : Type*} [Fintype κ] 
         filter_upwards [hoff, hpow] with i hoff hpow
         filter_upwards [hoff, hpow k k' hk] with B h1 h2
         exact abs_mul_le_mul_of_abs_le h1 h2)).2
-  have h1 := (hmul j n j.2.ne).const_mul (n : ℝ)
+  have h1 := (hmul j n j.isLt.ne).const_mul (n : ℝ)
   have h2 := (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (by fun_prop) hoff).2.mul
     (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (by fun_prop)
       (hpow.mono fun i h => h 0 1 zero_ne_one)).2
@@ -324,7 +325,7 @@ theorem ghirlandaGuerra_of_dense_span_pow {μ : Measure (ℕ → ℕ → ℝ)} [
   have hw : Integrable (fun R => ∏ q, offDiag[n, R] q ^ m q) μ := by
     refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1 ?_
     filter_upwards [ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} =>
-      hK q.1.1 q.1.2 fun hq => q.2 (Fin.ext hq)] with R hR
+      hK q.val.1 q.val.2 fun hq => q.property (Fin.ext hq)] with R hR
     rw [Real.norm_eq_abs, abs_prod]
     exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun q _ => by
       rw [abs_pow]
@@ -353,16 +354,16 @@ theorem ghirlandaGuerra_of_dense_span_pow {μ : Measure (ℕ → ℕ → ℝ)} [
     refine ContinuousLinearMap.ext_on hT ?_
     rintro _ ⟨p, hp, rfl⟩
     simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, smul_eq_mul]
-    rw [e _ _ j.2.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p]
+    rw [e _ _ j.isLt.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p]
     rcases eq_or_ne p 0 with rfl | hp0
     · simp only [pow_zero, mul_one, integral_const, probReal_univ, smul_eq_mul, sum_const,
         card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin, nsmul_eq_mul,
-        Nat.cast_sub (Nat.one_le_of_lt j.2), Nat.cast_one]
+        Nat.cast_sub (Nat.one_le_of_lt j.isLt), Nat.cast_one]
       ring
     · exact h n j m p hp hp0
   have := congrArg (· (Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1))) key
   simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, smul_eq_mul] at this
-  rwa [e _ _ j.2.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p] at this
+  rwa [e _ _ j.isLt.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p] at this
 
 /-- **An asymptotic identity for one monomial is exact in the limit.** Let `μ i → ν` weakly, with
 entries off the diagonal bounded by `K`. If the two sides of the Ghirlanda–Guerra identity for a

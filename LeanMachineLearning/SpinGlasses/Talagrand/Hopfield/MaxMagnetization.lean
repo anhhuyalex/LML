@@ -79,8 +79,8 @@ independent uniform signs elsewhere, `N = |ι| > 0` and `M = |κ|`, the largest 
 theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fintype ι]
     [Fintype κ] [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P) :
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) :
     Integrable (fun ω => Real.exp (Fintype.card ι *
       (⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) / 4)) P ∧
     ∫ ω, Real.exp (Fintype.card ι *
@@ -132,12 +132,13 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
     -- the off-pivot columns are independent blocks
     have hcol : ∀ j : {j // j ≠ k₀}, ∫ ω, Real.exp (g j ω) ∂P ≤ √2 := fun j =>
       (integral_exp_sq_sum_sign_mul_div_le
-        (hind.precomp (g := fun i => (⟨(i, j.1), j.2⟩ : {p : ι × κ // p.2 ≠ k₀}))
+        (hind.precomp (g := fun i => (⟨(i, j.val), j.property⟩ : {p : ι × κ // p.2 ≠ k₀}))
           fun a b h => (Prod.mk.inj (congrArg Subtype.val h)).1)
-        (fun i => hlaw ⟨(i, j.1), j.2⟩) σ).2
+        (fun i => hlaw ⟨(i, j.val), j.property⟩) σ).2
     have hprod := hind.integral_finset_prod_fiber (fun q => (hlaw q).aemeasurable)
-      (fun q => (⟨q.1.2, q.2⟩ : {j // j ≠ k₀}))
-      (fun j c => Real.exp ((∑ i, ((c ⟨⟨(i, j.1), j.2⟩, rfl⟩ : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2 /
+      (fun q => (⟨q.val.2, q.property⟩ : {j // j ≠ k₀}))
+      (fun j c => Real.exp ((∑ i, ((c ⟨⟨(i, j.val), j.property⟩, rfl⟩ : ℤ) : ℝ) *
+          ((σ i : ℤ) : ℝ)) ^ 2 /
         (4 * N))) (fun j => measurable_of_countable _) Finset.univ
     calc ∫ ω, Real.exp (N * ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2 / 4) ∂P
         = ∫ ω, pivotFactor σ * ∏ j : {j // j ≠ k₀}, Real.exp (g j ω) ∂P := by
@@ -191,8 +192,8 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le {κ : Type*} [Fin
 theorem integral_iSup_norm_sq_hopfieldMagnetization_pow_le {κ : Type*} [Fintype ι]
     [Fintype κ] [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (k : ℕ) :
     Integrable (fun ω =>
       (⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) ^ k) P ∧
@@ -243,8 +244,8 @@ every `k`, and `E T^k ≤ 32^k` for `k ≤ N`. -/
 theorem integral_iSup_norm_sq_hopfieldMagnetization_pow_le_of_card_le {κ : Type*} [Fintype ι]
     [Fintype κ] [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) (k : ℕ) :
     ∫ ω, (⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) ^ k ∂P ≤
       24 ^ k * (1 + ((k : ℝ) / Fintype.card ι) ^ k) ∧
@@ -313,8 +314,8 @@ follows from `T ≤ M ≤ N`. -/
 theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le_of_card_le {κ : Type*}
     [Fintype ι] [Fintype κ] [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.1) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.1) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {C : ℝ} (hC : 0 ≤ C) :
     Integrable (fun ω => Real.exp (C *
       ⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2)) P ∧

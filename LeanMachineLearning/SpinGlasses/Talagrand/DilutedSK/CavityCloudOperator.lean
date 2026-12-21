@@ -395,22 +395,22 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
     (hrate : Tendsto (fun N => lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) atTop
       (𝓝 γ)) :
     Tendsto (fun N =>
-      ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.1 {a N}} → ℕ × (ℕ → T)) ×
+      ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.val {a N}} → ℕ × (ℕ → T)) ×
           ({J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} → ℕ × (ℕ → T)),
         ∏ s, (∫ σ, f s (σ (a N)) * exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a N} then 0
+            (fun I => if Disjoint I.val {a N} then 0
               else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a N} (fun J => (z.2 J).1)
             (fun J => (z.2 J).2)) /
           ∫ σ, exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a N} then 0
+            (fun I => if Disjoint I.val {a N} then 0
               else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a N} (fun J => (z.2 J).1)
             (fun J => (z.2 J).2)
         ∂((Measure.pi fun _ : {I : {I : Finset (ι N) // I.card = q + 1} //
-              ¬ Disjoint I.1 {a N}} =>
+              ¬ Disjoint I.val {a N}} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν))) -
@@ -474,9 +474,9 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
         (fun y => ∏ s, y (some s) / y none) (fun _ => ⟨b N, hb N⟩)
       ∂Measure.pi (fun _ : Fin r => ν)
       ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-        ¬ Disjoint I.1 {a N}} * lam N) =
+        ¬ Disjoint I.val {a N}} * lam N) =
       ∫ r, Φ N r ∂poissonMeasure (lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) := fun N => by
-    have hc : Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.1 {a N}} =
+    have hc : Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.val {a N}} =
         (Fintype.card (ι N) - 1).choose q := by
       convert card_clause_not_disjoint_singleton (ι := ι N) q (a N)
     rw [hc, mul_comm]

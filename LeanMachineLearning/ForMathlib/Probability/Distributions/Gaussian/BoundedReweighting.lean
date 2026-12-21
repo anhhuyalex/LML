@@ -111,10 +111,10 @@ theorem exists_boundedContinuousFunction_gaussianExpectation {O : Type*}
       fun _ hp => ⟨Set.mem_univ _, hp⟩
   let g_res : S_closed →ᵇ ℝ :=
     BoundedContinuousFunction.ofNormedAddCommGroup (S_closed.domRestrict G)
-      (continuousOn_iff_continuous_domRestrict.1 hG_cont) M (fun p => hG_bd p.1)
+      (continuousOn_iff_continuous_domRestrict.1 hG_cont) M (fun p => hG_bd p.val)
   obtain ⟨Φ, hΦ_norm, hΦ_eq⟩ :=
     BoundedContinuousFunction.exists_norm_eq_domRestrict_eq_of_closed g_res hS_closed
-  refine ⟨Φ, hΦ_norm.trans_le ((BoundedContinuousFunction.norm_le hM0).2 fun p => hG_bd p.1),
+  refine ⟨Φ, hΦ_norm.trans_le ((BoundedContinuousFunction.norm_le hM0).2 fun p => hG_bd p.val),
     fun Q K hK => ?_⟩
   exact congrArg (fun f : S_closed →ᵇ ℝ => f ⟨(Q, K), hK⟩) hΦ_eq
 

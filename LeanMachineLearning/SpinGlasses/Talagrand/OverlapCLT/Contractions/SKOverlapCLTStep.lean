@@ -57,14 +57,14 @@ theorem sk_cavity_lincomb_sq_le_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
         K / ((N : ℝ) + 1) ^ s.card := by
   let e := s.equivFin
   obtain ⟨K, hK0, hK⟩ := sk_cavity_lincomb_sq_le β₀ hβ₀ s.card M
-    (ι := fun i => ι (e.symm i).1) (fun i x => c (e.symm i).1 x)
+    (ι := fun i => ι (e.symm i).val) (fun i x => c (e.symm i).val x)
   refine ⟨K, hK0, fun β h q hfix hb N n a b hab W hW => ?_⟩
-  have hprod : ∀ G : κ → ℝ, ∏ j ∈ s, G j = ∏ i : Fin s.card, G (e.symm i).1 := fun G => by
+  have hprod : ∀ G : κ → ℝ, ∏ j ∈ s, G j = ∏ i : Fin s.card, G (e.symm i).val := fun G => by
     rw [← Finset.prod_coe_sort s G]
-    exact (Equiv.prod_comp e.symm fun x : s => G x.1).symm
+    exact (Equiv.prod_comp e.symm fun x : s => G x.val).symm
   simp only [hprod]
-  exact hK β h q hfix hb N n (fun i x => a (e.symm i).1 x) (fun i x => b (e.symm i).1 x)
-    (fun i x => hab _ (e.symm i).2 x) W hW
+  exact hK β h q hfix hb N n (fun i x => a (e.symm i).val x) (fun i x => b (e.symm i).val x)
+    (fun i x => hab _ (e.symm i).property x) W hW
 
 /-- **The exact last-site expansion (Eqs. (1.309)-(1.311)).** Let `ν` be an `n`-replica SK
 average, `ξ` an observable of one site, and `U_j = U_j⁻ + e_j / (N+1)` symmetric factors. Then

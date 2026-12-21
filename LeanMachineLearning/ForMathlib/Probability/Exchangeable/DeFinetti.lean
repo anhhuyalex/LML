@@ -95,7 +95,7 @@ theorem condExp_comp_ae_eq_of_exchangeable {T : Type*}
   have hid := (hexch _ hfin).comp
     (u := fun ξ : T → E => (fun k : K => ξ k, f (ξ i'))) (by fun_prop)
   have hfix : ∀ k : K, Equiv.swap i i' k = k := fun k =>
-    Equiv.swap_apply_of_ne_of_ne (fun h => hi (h ▸ k.2)) fun h => hi' (h ▸ k.2)
+    Equiv.swap_apply_of_ne_of_ne (fun h => hi (h ▸ k.property)) fun h => hi' (h ▸ k.property)
   simp only [Function.comp_def, hfix, Equiv.swap_apply_right] at hid
   exact condExp_ae_eq_of_identDistrib (by fun_prop) hfi hid
 

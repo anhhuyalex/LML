@@ -291,7 +291,7 @@ theorem norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le [CompleteSpace E
     simpa only [Nat.dist_eq, Pi.sub_apply] using
       ((integrable_natCast_poissonMeasure r).sub (integrable_const (m : ℝ))).abs
   refine ((lipschitzWith_of_norm_succ_sub_le hg).norm_integral_sub_le_integral_dist
-    .of_discrete m hd).trans (mul_le_mul_of_nonneg_left ?_ C.2)
+    .of_discrete m hd).trans (mul_le_mul_of_nonneg_left ?_ C.val_nonneg)
   calc ∫ n, dist n m ∂poissonMeasure r ≤ ∫ n, (|(n : ℝ) - r| + |(r : ℝ) - m|) ∂poissonMeasure r :=
         integral_mono hd (hr.add (integrable_const _)) fun n => by
           simpa only [Nat.dist_eq] using abs_sub_le (n : ℝ) r m

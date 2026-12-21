@@ -92,13 +92,13 @@ theorem measurable_clauseEnergy_uncurry {p : ℕ} {θ : T → (Fin p → ℝ) �
       clauseEnergy p θ I (q.1, q.2.1) q.2.2 := by
     refine measurable_from_prod_countable_right fun n => ?_
     change Measurable fun y : (ℕ → T) × (ι → κ → ℝ) => ∑ l : κ, ∑ k ∈ range n,
-      θ (y.1 k) ((fun j => y.2 j l) ∘ I.1.orderEmbOfFin I.2)
+      θ (y.1 k) ((fun j => y.2 j l) ∘ I.val.orderEmbOfFin I.property)
     refine Finset.measurable_sum _ fun l _ => Finset.measurable_sum _ fun k _ => ?_
     have h2 : Measurable fun y : (ℕ → T) × (ι → κ → ℝ) =>
-        ((y.1 k, (fun j => y.2 j l) ∘ I.1.orderEmbOfFin I.2) : T × (Fin p → ℝ)) :=
+        ((y.1 k, (fun j => y.2 j l) ∘ I.val.orderEmbOfFin I.property) : T × (Fin p → ℝ)) :=
       ((measurable_pi_apply k).comp measurable_fst).prodMk (measurable_pi_iff.2 fun j =>
         (measurable_pi_apply l).comp
-          ((measurable_pi_apply (I.1.orderEmbOfFin I.2 j)).comp measurable_snd))
+          ((measurable_pi_apply (I.val.orderEmbOfFin I.property j)).comp measurable_snd))
     exact hθm.comp h2
   have hφ : Measurable fun q : (ℕ × (ℕ → T)) × (ι → κ → ℝ) => (q.1.1, (q.1.2, q.2)) := by
     fun_prop
@@ -128,10 +128,12 @@ theorem integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
       Measure.pi fun _ : κ => gaussianReal 0 w).tilted
         (replicaEnergy p θ (Function.update ω I c₀))))
     {Sx S0 : ℝ}
-    (hSx : ∑ l, ∑ j : Fin p, ∫ σ, σ (I.1.orderEmbOfFin I.2 j) l ^ 2 ∂(Measure.pi fun _ : ι =>
+    (hSx : ∑ l, ∑ j : Fin p, ∫ σ, σ (I.val.orderEmbOfFin I.property j) l ^ 2
+        ∂(Measure.pi fun _ : ι =>
       Measure.pi fun _ : κ => gaussianReal 0 w).tilted (fun σ =>
         replicaEnergy p θ (Function.update ω I c₀) σ + x * ∑ i, ∏ m, f m (σ i m)) ≤ Sx)
-    (hS0 : ∑ l, ∑ j : Fin p, ∫ σ, σ (I.1.orderEmbOfFin I.2 j) l ^ 2 ∂(Measure.pi fun _ : ι =>
+    (hS0 : ∑ l, ∑ j : Fin p, ∫ σ, σ (I.val.orderEmbOfFin I.property j) l ^ 2
+        ∂(Measure.pi fun _ : ι =>
       Measure.pi fun _ : κ => gaussianReal 0 w).tilted
         (replicaEnergy p θ (Function.update ω I c₀)) ≤ S0) :
     ∫ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
@@ -242,7 +244,7 @@ any site. -/
 theorem sum_update_count_le {p : ℕ} [DecidableEq {I : Finset ι // I.card = p}]
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (I : {I : Finset ι // I.card = p})
     (c₀ : ℕ × (ℕ → T)) (hc₀ : c₀.1 = 0) (s : ι) :
-    ∑ J with s ∈ J.1, ((Function.update ω I c₀ J).1 : ℝ) ≤ ∑ J with s ∈ J.1, ((ω J).1 : ℝ) := by
+    ∑ J with s ∈ J.val, ((Function.update ω I c₀ J).1 : ℝ) ≤ ∑ J with s ∈ J.val, ((ω J).1 : ℝ) := by
   refine Finset.sum_le_sum fun J _ => ?_
   by_cases h : J = I
   · subst h; simp [hc₀]
@@ -259,22 +261,23 @@ theorem sum_integral_sq_update_le {p : ℕ} [DecidableEq {I : Finset ι // I.car
     (hK : ∀ (ω' : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) {x : ℝ}, 0 ≤ x → ∀ (s : ι) (l : κ),
       ∫ σ, σ s l ^ 2 ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
         (fun σ => replicaEnergy p θ ω' σ + x * ∑ i, ∏ m, f m (σ i m)) ≤
-        K₀ * exp (K₀ * (A * (∑ I with s ∈ I.1, ((ω' I).1 : ℝ)) + x * D ^ Fintype.card κ)))
+        K₀ * exp (K₀ * (A * (∑ I with s ∈ I.val, ((ω' I).1 : ℝ)) + x * D ^ Fintype.card κ)))
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (I : {I : Finset ι // I.card = p})
     (c₀ : ℕ × (ℕ → T)) (hc₀ : c₀.1 = 0) {x : ℝ} (hx : 0 ≤ x) (hxl : x ≤ lam₀) :
-    ∑ l, ∑ j : Fin p, ∫ σ, σ (I.1.orderEmbOfFin I.2 j) l ^ 2 ∂(Measure.pi fun _ : ι =>
+    ∑ l, ∑ j : Fin p, ∫ σ, σ (I.val.orderEmbOfFin I.property j) l ^ 2 ∂(Measure.pi fun _ : ι =>
       Measure.pi fun _ : κ => gaussianReal 0 w).tilted (fun σ =>
         replicaEnergy p θ (Function.update ω I c₀) σ + x * ∑ i, ∏ m, f m (σ i m)) ≤
       Fintype.card κ * K₀ * exp (K₀ * (lam₀ * D ^ Fintype.card κ)) *
-        ∑ j : Fin p, exp (K₀ * (A * ∑ J with I.1.orderEmbOfFin I.2 j ∈ J.1, ((ω J).1 : ℝ))) := by
+        ∑ j : Fin p, exp (K₀ * (A * ∑ J with I.val.orderEmbOfFin I.property j ∈ J.val,
+            ((ω J).1 : ℝ))) := by
   rw [mul_sum]
   calc _ ≤ ∑ _l : κ, ∑ j : Fin p, K₀ * exp (K₀ * (lam₀ * D ^ Fintype.card κ)) *
-        exp (K₀ * (A * ∑ J with I.1.orderEmbOfFin I.2 j ∈ J.1, ((ω J).1 : ℝ))) := by
+        exp (K₀ * (A * ∑ J with I.val.orderEmbOfFin I.property j ∈ J.val, ((ω J).1 : ℝ))) := by
         refine Finset.sum_le_sum fun l _ => Finset.sum_le_sum fun j _ => ?_
         refine (hK _ hx _ l).trans ?_
         rw [mul_assoc, ← exp_add]
         refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) hK0
-        have h1 := sum_update_count_le ω I c₀ hc₀ (I.1.orderEmbOfFin I.2 j)
+        have h1 := sum_update_count_le ω I c₀ hc₀ (I.val.orderEmbOfFin I.property j)
         have h2 : x * D ^ Fintype.card κ ≤ lam₀ * D ^ Fintype.card κ :=
           mul_le_mul_of_nonneg_right hxl hDn
         nlinarith [mul_le_mul_of_nonneg_left h1 hA0]
@@ -294,16 +297,16 @@ theorem integrable_and_integral_exp_mul_sum_count_le {β : Type*} [MeasurableSpa
     (hlam : (lam : ℝ) * ((Fintype.card ι - 1).choose (p - 1) : ℝ) ≤ γ₀) {c : ℝ} (hc : 0 ≤ c)
     (s : ι) :
     Integrable (fun ω : {I : Finset ι // I.card = p} → ℕ × β =>
-        exp (c * ∑ I with s ∈ I.1, ((ω I).1 : ℝ)))
+        exp (c * ∑ I with s ∈ I.val, ((ω I).1 : ℝ)))
       (Measure.pi fun _ : {I : Finset ι // I.card = p} => (poissonMeasure lam).prod ν) ∧
-    ∫ ω : {I : Finset ι // I.card = p} → ℕ × β, exp (c * ∑ I with s ∈ I.1, ((ω I).1 : ℝ))
+    ∫ ω : {I : Finset ι // I.card = p} → ℕ × β, exp (c * ∑ I with s ∈ I.val, ((ω I).1 : ℝ))
       ∂(Measure.pi fun _ : {I : Finset ι // I.card = p} => (poissonMeasure lam).prod ν) ≤
       exp (γ₀ * (exp c - 1)) := by
   have h := integrable_and_integral_pow_sum_pi_poissonMeasure_prod ν lam
-    ({I : {I : Finset ι // I.card = p} | s ∈ I.1} : Finset _) (exp c)
+    ({I : {I : Finset ι // I.card = p} | s ∈ I.val} : Finset _) (exp c)
   have hrw : ∀ ω : {I : Finset ι // I.card = p} → ℕ × β,
-      exp (c * ∑ I with s ∈ I.1, ((ω I).1 : ℝ)) =
-        exp c ^ ∑ I ∈ ({I : {I : Finset ι // I.card = p} | s ∈ I.1} : Finset _), (ω I).1 := by
+      exp (c * ∑ I with s ∈ I.val, ((ω I).1 : ℝ)) =
+        exp c ^ ∑ I ∈ ({I : {I : Finset ι // I.card = p} | s ∈ I.val} : Finset _), (ω I).1 := by
     intro ω
     rw [← Real.exp_natCast_mul]
     push_cast
@@ -311,13 +314,13 @@ theorem integrable_and_integral_exp_mul_sum_count_le {β : Type*} [MeasurableSpa
   simp_rw [hrw]
   refine ⟨h.1, h.2.le.trans ?_⟩
   refine exp_le_exp.2 ?_
-  have hcard : ((({I : {I : Finset ι // I.card = p} | s ∈ I.1} : Finset _).card : ℕ) : ℝ) ≤
+  have hcard : ((({I : {I : Finset ι // I.card = p} | s ∈ I.val} : Finset _).card : ℕ) : ℝ) ≤
       ((Fintype.card ι - 1).choose (p - 1) : ℝ) := by
     have := card_filter_subset_clause_le p ({s} : Finset ι)
     simp only [card_singleton, singleton_subset_iff] at this
     exact_mod_cast this
   have h1 : 0 ≤ exp c - 1 := by linarith [Real.add_one_le_exp c]
-  calc (lam : ℝ) * (({I : {I : Finset ι // I.card = p} | s ∈ I.1} : Finset _).card : ℝ) *
+  calc (lam : ℝ) * (({I : {I : Finset ι // I.card = p} | s ∈ I.val} : Finset _).card : ℝ) *
         (exp c - 1) ≤ (lam : ℝ) * ((Fintype.card ι - 1).choose (p - 1) : ℝ) * (exp c - 1) :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcard lam.coe_nonneg) h1
     _ ≤ γ₀ * (exp c - 1) := mul_le_mul_of_nonneg_right hlam h1
@@ -343,7 +346,7 @@ theorem integral_integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
         gaussianReal 0 w).tilted fun σ => replicaEnergy p θ ω' σ + x * ∑ i, ∏ m, f m (σ i m)) ∧
       ∫ σ, σ s l ^ 2 ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted
         (fun σ => replicaEnergy p θ ω' σ + x * ∑ i, ∏ m, f m (σ i m)) ≤
-        K₀ * exp (K₀ * (A * (∑ I with s ∈ I.1, ((ω' I).1 : ℝ)) + x * D ^ Fintype.card κ)))
+        K₀ * exp (K₀ * (A * (∑ I with s ∈ I.val, ((ω' I).1 : ℝ)) + x * D ^ Fintype.card κ)))
     (I : {I : Finset ι // I.card = p}) (c₀ : ℕ × (ℕ → T)) (hc₀ : c₀.1 = 0) {x : ℝ} (hx : 0 ≤ x)
     (hxl : x ≤ lam₀) :
     ∫ ω, ∫ c, (replicaFreeEnergy p θ w f (Function.update ω I c) x -
@@ -365,10 +368,10 @@ theorem integral_integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
   set E₀ : ℝ := exp (K₀ * (lam₀ * D ^ Fintype.card κ)) with hE₀
   set Γ : ℝ := exp (γ₀ * (exp (K₀ * A) - 1)) with hΓ
   set u : Fin p → ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → ℝ := fun j ω =>
-    exp (K₀ * (A * ∑ J with I.1.orderEmbOfFin I.2 j ∈ J.1, ((ω J).1 : ℝ))) with hu
+    exp (K₀ * (A * ∑ J with I.val.orderEmbOfFin I.property j ∈ J.val, ((ω J).1 : ℝ))) with hu
   have hui : ∀ j, Integrable (u j) P ∧ ∫ ω, u j ω ∂P ≤ Γ := fun j => by
     have h := integrable_and_integral_exp_mul_sum_count_le p (Measure.infinitePi fun _ : ℕ => ν)
-      lam hlam (c := K₀ * A) (mul_nonneg hK0 hA0) (I.1.orderEmbOfFin I.2 j)
+      lam hlam (c := K₀ * A) (mul_nonneg hK0 hA0) (I.val.orderEmbOfFin I.property j)
     simp only [mul_assoc] at h
     exact h
   set S : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → ℝ := fun ω =>

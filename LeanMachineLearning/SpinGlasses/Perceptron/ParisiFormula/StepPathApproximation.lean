@@ -77,12 +77,14 @@ theorem eventually_forall_abs_stepPathRecursion_sub_lt (hf : Measurable f)
   have h := tendstoUniformly_of_convexOn_of_tendsto_ae (μ := gaussianReal 0 T.toNNReal)
     (ι := {p : ℕ × (ℕ → ℝ) × (ℕ → ℝ) // IsStepPath p.1 p.2.1 p.2.2 ∧ p.2.2 p.1 ≤ T})
     (V := measurableLinearGrowth)
-    (Φ := fun p f => stepPathRecursion f T p.1.1 p.1.2.1 p.1.2.2)
-    (fun p => convexOn_stepPathRecursion p.2.1 T)
-    (fun p g hg => by rw [e hg.1]; exact integral_le_stepPathRecursion hg.1 hg.2 p.2.1 p.2.2)
+    (Φ := fun p f => stepPathRecursion f T p.val.1 p.val.2.1 p.val.2.2)
+    (fun p => convexOn_stepPathRecursion p.property.1 T)
+    (fun p g hg => by
+      rw [e hg.1]
+      exact integral_le_stepPathRecursion hg.1 hg.2 p.property.1 p.property.2)
     (fun p g hg => by
       rw [e hg.1.exp]
-      exact stepPathRecursion_le_log_integral_exp hg.1 hg.2 p.2.1 p.2.2)
+      exact stepPathRecursion_le_log_integral_exp hg.1 hg.2 p.property.1 p.property.2)
     (f := f) (g := g) (B := fun x => C * (1 + |x|)) ⟨hf, hfO⟩
     (fun n => ⟨hg n, isBigO_top.2 ⟨C, fun x => by
       simpa only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)]

@@ -70,7 +70,7 @@ theorem transportCost_pi_dilutedFieldOperator_le {θ : T → (Fin (q + 1) → �
   have hc : ((γ + δ : ℝ≥0) : ℝ≥0∞) * q *
       ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν ≤ 2⁻¹ := by
     rw [mul_natCast_mul_lintegral_ofReal_eq hS0 ν (γ + δ) hint]
-    have := two_mul_mul_integral_le_half q (γ + δ).2 hE0 h
+    have := two_mul_mul_integral_le_half q (γ + δ).val_nonneg hE0 h
     calc ENNReal.ofReal _ ≤ ENNReal.ofReal (1 / 2) := ENNReal.ofReal_le_ofReal this
       _ = 2⁻¹ := by
         rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]

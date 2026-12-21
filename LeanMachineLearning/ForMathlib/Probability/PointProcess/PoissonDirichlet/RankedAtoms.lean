@@ -50,12 +50,12 @@ theorem tsum_nthLargestAtom_poissonCountingMeasure (N : ι → ℕ) (x : ι → 
 points and that they are positive, summable and pairwise distinct. -/
 theorem exists_equiv_nthLargestAtom_poissonCountingMeasure (N : ι → ℕ) (x : ι → ℕ → ℝ)
     [Infinite {q : ι × ℕ // q.2 < N q.1}]
-    (hpos : ∀ q : {q : ι × ℕ // q.2 < N q.1}, 0 < x q.1.1 q.1.2)
-    (hs : Summable fun q : {q : ι × ℕ // q.2 < N q.1} => x q.1.1 q.1.2)
-    (hinj : Function.Injective fun q : {q : ι × ℕ // q.2 < N q.1} => x q.1.1 q.1.2) :
+    (hpos : ∀ q : {q : ι × ℕ // q.2 < N q.1}, 0 < x q.val.1 q.val.2)
+    (hs : Summable fun q : {q : ι × ℕ // q.2 < N q.1} => x q.val.1 q.val.2)
+    (hinj : Function.Injective fun q : {q : ι × ℕ // q.2 < N q.1} => x q.val.1 q.val.2) :
     ∃ e : {q : ι × ℕ // q.2 < N q.1} ≃ ℕ, ∀ n,
       nthLargestAtom n (poissonCountingMeasure N x) =
-        ENNReal.ofReal (x (e.symm n).1.1 (e.symm n).1.2) := by
+        ENNReal.ofReal (x (e.symm n).val.1 (e.symm n).val.2) := by
   obtain ⟨e, he⟩ := exists_equiv_nthLargestAtom_sum_dirac _ hinj hpos hs
   refine ⟨e, fun n => ?_⟩
   rw [poissonCountingMeasure_eq_sum_dirac, ← he (e.symm n), Equiv.apply_symm_apply]
@@ -71,10 +71,10 @@ theorem ae_exists_equiv_nthLargestAtom (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hB : iIn
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun k => (r k : ℝ≥0∞) • ν k) :
     ∀ᵐ ω ∂P, ∃ e : {q : ι × ℕ // q.2 < (B q.1 ω).1} ≃ ℕ,
       (∀ n, nthLargestAtom n (poissonCountingMeasure (fun k => (B k ω).1) fun k l => (B k ω).2 l) =
-        ENNReal.ofReal ((B (e.symm n).1.1 ω).2 (e.symm n).1.2)) ∧
-      (∀ q : {q : ι × ℕ // q.2 < (B q.1 ω).1}, 0 < (B q.1.1 ω).2 q.1.2) ∧
-      Summable (fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => (B q.1.1 ω).2 q.1.2) ∧
-      Function.Injective fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => (B q.1.1 ω).2 q.1.2 := by
+        ENNReal.ofReal ((B (e.symm n).val.1 ω).2 (e.symm n).val.2)) ∧
+      (∀ q : {q : ι × ℕ // q.2 < (B q.1 ω).1}, 0 < (B q.val.1 ω).2 q.val.2) ∧
+      Summable (fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => (B q.val.1 ω).2 q.val.2) ∧
+      Function.Injective fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => (B q.val.1 ω).2 q.val.2 := by
   filter_upwards [ae_zetaPoissonBlocks hζ0 hζ1 hB hlaw measurable_id (by rw [Measure.map_id, hμ])]
     with ω ⟨_, hpos, hs, hinj⟩
   obtain ⟨e, he⟩ := exists_equiv_nthLargestAtom_poissonCountingMeasure (fun k => (B k ω).1)

@@ -30,4 +30,4 @@ theorem denseRange_codRestrict_of_subset_closure {α X : Type*} [TopologicalSpac
     DenseRange (Set.codRestrict f S hf) := by
   refine Topology.IsInducing.subtypeVal.dense_iff.2 fun y => ?_
   rw [← range_comp]
-  exact hS y.2
+  exact hS y.property

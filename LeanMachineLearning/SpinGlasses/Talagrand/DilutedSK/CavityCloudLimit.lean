@@ -53,22 +53,22 @@ theorem measurable_integral_mul_exp_cavityLaw_glue {ι : Type*} [Fintype ι] [Li
     {q : ℕ} {θ : T → (Fin (q + 1) → ℝ) → ℝ} (hθm : Measurable (uncurry θ))
     (hθ0 : ∀ t s, θ t s ≤ 0) (w : ℝ≥0) (a b : ι) {φ : ℝ → ℝ → ℝ} (hφ : Measurable (uncurry φ))
     {C : ℝ} (hC : ∀ x y, |φ x y| ≤ C) :
-    Measurable fun z : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} →
+    Measurable fun z : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} →
         ℕ × (ℕ → T)) × ({J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} →
         ℕ × (ℕ → T)) =>
       ∫ σ, φ (σ b) (σ a) * exp (dilutedEnergy (q + 1) θ
-        (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
+        (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
         (fun I => (glueDisorder (q + 1) {a} z.2 z.1 I).2) σ)
       ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2) := by
   have hglue := measurable_glueDisorder (B := ℕ × (ℕ → T)) (q + 1) ({a} : Finset ι)
-  set Λ := ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} → ℕ × (ℕ → T)) ×
+  set Λ := ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} → ℕ × (ℕ → T)) ×
     ({J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} → ℕ × (ℕ → T))
   have hω : Measurable fun x : Λ × (ι → ℝ) =>
       fun I : {I : Finset ι // I.card = q + 1} =>
-        ((if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} x.1.2 x.1.1 I).1),
+        ((if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} x.1.2 x.1.1 I).1),
           (glueDisorder (q + 1) {a} x.1.2 x.1.1 I).2) := by
     refine measurable_pi_iff.2 fun I => ?_
-    by_cases hI : Disjoint I.1 {a}
+    by_cases hI : Disjoint I.val {a}
     · simp only [hI, ↓reduceIte]
       exact measurable_const.prodMk
         (measurable_snd.comp ((measurable_pi_apply I).comp (hglue.comp measurable_fst)))
@@ -108,13 +108,13 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
     (c : ∀ r, Option (Fin r × Fin q) → {j // j ∉ ({a} : Finset ι)})
     (hc : ∀ r, Nonempty (Option (Fin r × Fin q) ↪ {j // j ∉ ({a} : Finset ι)}) →
       Injective (c r)) :
-    |∫ z : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} → ℕ × (ℕ → T)) ×
+    |∫ z : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} → ℕ × (ℕ → T)) ×
           ({J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} → ℕ × (ℕ → T)),
         V (fun j => ∫ σ, φ j (σ b) (σ a) * exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
+            (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2))
-        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} =>
+        ∂((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))) -
@@ -125,13 +125,13 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
             V (c r)
           ∂Measure.pi (fun _ : Fin r => ν)
         ∂poissonMeasure
-          (Fintype.card {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} * lam)| ≤
-      2 * M * (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} =>
+          (Fintype.card {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} * lam)| ≤
+      2 * M * (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).real
         {ω₁ | ¬ ((∀ I, (ω₁ I).1 ≤ 1) ∧ (∀ I I', I ≠ I' → (ω₁ I).1 ≠ 0 → (ω₁ I').1 ≠ 0 →
-          Disjoint (I.1.1 \ {a}) (I'.1.1 \ {a})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.1.1)} := by
+          Disjoint (I.val.val \ {a}) (I'.val.val \ {a})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.val.val)} := by
   classical
-  set Mc := {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 {a}} with hMc
+  set Mc := {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} with hMc
   set Ω₀ := {J : Finset {j // j ∉ ({a} : Finset ι)} // J.card = q + 1} → ℕ × (ℕ → T) with hΩ₀
   set D := dilutedDisorder {j // j ∉ ({a} : Finset ι)} (q + 1) ν lam with hD
   set μ₁ := (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hμ₁
@@ -140,7 +140,7 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
     μ₁ with hP₀
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   set G : Set (Mc → ℕ) := {n | (∀ I, n I ≤ 1) ∧ (∀ I I', I ≠ I' → n I ≠ 0 → n I' ≠ 0 →
-    Disjoint (I.1.1 \ {a}) (I'.1.1 \ {a})) ∧ ∀ I, n I ≠ 0 → b ∉ I.1.1} with hG
+    Disjoint (I.val.val \ {a}) (I'.val.val \ {a})) ∧ ∀ I, n I ≠ 0 → b ∉ I.val.val} with hG
   set W : ∀ r, (Fin r → T) → J → (Option (Fin r × Fin q) → ℝ) → ℝ := fun r u j y =>
     ∫ ε, φ j (y none) ε * exp (∑ k, θ (u k)
       (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε)) ∂gaussianReal 0 w with hW
@@ -153,13 +153,13 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
   -- the integrand and its measurability
   have hcav : ∀ j, Measurable fun z : (Mc → ℕ × (ℕ → T)) × Ω₀ =>
       ∫ σ, φ j (σ b) (σ a) * exp (dilutedEnergy (q + 1) θ
-        (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
+        (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
         (fun I => (glueDisorder (q + 1) {a} z.2 z.1 I).2) σ)
       ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2) :=
     fun j => measurable_integral_mul_exp_cavityLaw_glue hθm hθ0 w a b (hφ j) (hC j)
   have hcavb : ∀ (z : (Mc → ℕ × (ℕ → T)) × Ω₀) j,
       |∫ σ, φ j (σ b) (σ a) * exp (dilutedEnergy (q + 1) θ
-        (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
+        (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
         (fun I => (glueDisorder (q + 1) {a} z.2 z.1 I).2) σ)
       ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2)| ≤
         C := fun z j => by
@@ -168,7 +168,7 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
     have h := norm_integral_le_of_norm_le_const (C := C) (μ := cavityLaw (q + 1) θ
       (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2))
       (f := fun σ => φ j (σ b) (σ a) * exp (dilutedEnergy (q + 1) θ
-        (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
+        (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
         (fun I => (glueDisorder (q + 1) {a} z.2 z.1 I).2) σ)) (ae_of_all _ fun σ => by
       rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
       calc |φ j (σ b) (σ a)| * exp _ ≤ C * 1 :=
@@ -178,7 +178,7 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
     simpa [Real.norm_eq_abs] using h
   set Φ : (Mc → ℕ × (ℕ → T)) × Ω₀ → ℝ := fun z =>
     V (fun j => ∫ σ, φ j (σ b) (σ a) * exp (dilutedEnergy (q + 1) θ
-        (fun I => if Disjoint I.1 {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
+        (fun I => if Disjoint I.val {a} then 0 else (glueDisorder (q + 1) {a} z.2 z.1 I).1)
         (fun I => (glueDisorder (q + 1) {a} z.2 z.1 I).2) σ)
       ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a} (fun J => (z.2 J).1) (fun J => (z.2 J).2))
     with hΦ
@@ -195,7 +195,7 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
     simpa [Real.norm_eq_abs] using h
   -- the selected clauses and the quenched quantity of the cloud weights
   set k : (Mc → ℕ) → ℕ := fun n => Fintype.card {I // n I ≠ 0} with hk
-  set ϕ : ∀ n, Fin (k n) → Mc := fun n j => ((Fintype.equivFin {I // n I ≠ 0}).symm j).1 with hϕ
+  set ϕ : ∀ n, Fin (k n) → Mc := fun n j => ((Fintype.equivFin {I // n I ≠ 0}).symm j).val with hϕ
   have hϕi : ∀ n, Injective (ϕ n) := fun n j j' h =>
     (Fintype.equivFin {I // n I ≠ 0}).symm.injective (Subtype.ext h)
   set H : ∀ n : Mc → ℕ, (Fin (k n) → T) → ℝ := fun n u => if n ∈ G then
@@ -410,16 +410,16 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
     (hcard : Tendsto (fun N => Fintype.card (ι N)) atTop atTop) (lam : ℕ → ℝ≥0) {γ₀ : ℝ≥0}
     (hlam : ∀ N, lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0) ≤ γ₀) :
     Tendsto (fun N =>
-      ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.1 {a N}} → ℕ × (ℕ → T)) ×
+      ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.val {a N}} → ℕ × (ℕ → T)) ×
           ({J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} → ℕ × (ℕ → T)),
         V (fun j => ∫ σ, φ j (σ (b N)) (σ (a N)) * exp (dilutedEnergy (q + 1) θ
-            (fun I => if Disjoint I.1 {a N} then 0
+            (fun I => if Disjoint I.val {a N} then 0
               else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
             (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) σ)
           ∂cavityLaw (q + 1) θ (gaussianReal 0 w) {a N} (fun J => (z.2 J).1)
             (fun J => (z.2 J).2))
         ∂((Measure.pi fun _ : {I : {I : Finset (ι N) // I.card = q + 1} //
-              ¬ Disjoint I.1 {a N}} =>
+              ¬ Disjoint I.val {a N}} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {J : Finset {j // j ∉ ({a N} : Finset (ι N))} // J.card = q + 1} =>
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν))) -
@@ -431,7 +431,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
             V (fun _ => ⟨b N, hb N⟩)
           ∂Measure.pi (fun _ : Fin r => ν)
         ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.1 {a N}} * lam N)) atTop (𝓝 0) := by
+          ¬ Disjoint I.val {a N}} * lam N)) atTop (𝓝 0) := by
   classical
   have hθjoint := measurable_uncurry_of_abs_sub_le hθm hA
   obtain ⟨M₀, hM₀⟩ := (isCompact_univ_pi fun _ : J =>
@@ -458,12 +458,12 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
     exact hc N r (Function.Embedding.nonempty_of_card_le (by rw [hκcard]; omega))
   -- the Poisson means of the clouds and the rates of the smaller systems
   have hcardMc : ∀ N, Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-      ¬ Disjoint I.1 {a N}} ≤ (Fintype.card (ι N) - 1).choose q := fun N => by
+      ¬ Disjoint I.val {a N}} ≤ (Fintype.card (ι N) - 1).choose q := fun N => by
     have h := card_filter_mem_clause_le (q + 1) (a N)
     rw [Fintype.card_subtype]
     simpa [Finset.disjoint_singleton_right] using h
   have hrate : ∀ N, (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-      ¬ Disjoint I.1 {a N}} : ℝ≥0) * lam N ≤ γ₀ := fun N =>
+      ¬ Disjoint I.val {a N}} : ℝ≥0) * lam N ≤ γ₀ := fun N =>
     (mul_le_mul_left (Nat.cast_le.2 (hcardMc N)) _).trans ((mul_comm _ _).le.trans (hlam N))
   have hlam' : ∀ N, (lam N : ℝ) *
       ((Fintype.card {j // j ∉ ({a N} : Finset (ι N))} - 1).choose q : ℝ) ≤ (γ₀ : ℝ) :=
@@ -472,7 +472,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
         (Fintype.card (ι N) - 1).choose q := Nat.choose_le_choose q (by rw [hκcard]; omega)
     have h2 : (lam N : ℝ) * ((Fintype.card (ι N) - 1).choose q : ℝ) ≤ γ₀ := by
       exact_mod_cast hlam N
-    exact (mul_le_mul_of_nonneg_left (by exact_mod_cast h1) (lam N).2).trans h2
+    exact (mul_le_mul_of_nonneg_left (by exact_mod_cast h1) (lam N).val_nonneg).trans h2
   have hκ : Tendsto (fun N => Fintype.card {j // j ∉ ({a N} : Finset (ι N))}) atTop atTop := by
     simp_rw [hκcard]
     exact (tendsto_sub_atTop_nat 1).comp hcard
@@ -503,13 +503,13 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
           (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V (c N r)
           ∂Measure.pi (fun _ : Fin r => ν)
         ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.1 {a N}} * lam N)) -
+          ¬ Disjoint I.val {a N}} * lam N)) -
       (∫ r, ∫ u : Fin r → T, decoupledAt (q + 1) θ w
           (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
           (fun _ => ⟨b N, hb N⟩)
           ∂Measure.pi (fun _ : Fin r => ν)
         ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.1 {a N}} * lam N)) =
+          ¬ Disjoint I.val {a N}} * lam N)) =
       ∫ r, ∫ u : Fin r → T, (coupledAt (q + 1) θ w
           (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
           (c N r) - decoupledAt (q + 1) θ w
@@ -517,7 +517,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
           (c N r))
           ∂Measure.pi (fun _ : Fin r => ν)
         ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.1 {a N}} * lam N) := by
+          ¬ Disjoint I.val {a N}} * lam N) := by
     intro N
     have hdec : ∀ r (u : Fin r → T), decoupledAt (q + 1) θ w
         (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
@@ -548,10 +548,11 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
   -- the probability of the bad event is `O(1/N)`
   set K₀ : ℝ≥0 := (2 * q : ℕ) * γ₀ + γ₀ ^ 2 + (q ^ 2 : ℕ) * γ₀ ^ 2 with hK₀
   have hbad : ∀ N, q + 1 < Fintype.card (ι N) →
-      (Measure.pi fun _ : {I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.1 {a N}} =>
+      (Measure.pi fun _ : {I : {I : Finset (ι N) // I.card = q + 1} // ¬ Disjoint I.val {a N}} =>
         (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν)).real
         {ω₁ | ¬ ((∀ I, (ω₁ I).1 ≤ 1) ∧ (∀ I I', I ≠ I' → (ω₁ I).1 ≠ 0 → (ω₁ I').1 ≠ 0 →
-          Disjoint (I.1.1 \ {a N}) (I'.1.1 \ {a N})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b N ∉ I.1.1)} ≤
+          Disjoint (I.val.val \ {a N}) (I'.val.val \ {a N})) ∧
+            ∀ I, (ω₁ I).1 ≠ 0 → b N ∉ I.val.val)} ≤
       K₀ / ((Fintype.card (ι N) - 1 : ℕ) : ℝ) := by
     intro N hN
     have h := measure_cloud_bad_le ν q (lam N) (a N) (b N) (by simpa using hb N) hq hN
