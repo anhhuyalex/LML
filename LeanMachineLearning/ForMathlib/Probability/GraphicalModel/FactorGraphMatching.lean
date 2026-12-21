@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphBethe
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 
@@ -15,7 +16,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 Krzakala–Zdeborová, Exercise 6.3. The variables are the *edges* of a graph `G` with two states
 `true` (in the matching) and `false`; the factors are the *vertices*, the factor at `v` forbids two
 selected edges at `v`. With weight `lam` per selected edge the partition function is the matching
-polynomial `∑_{M matching} lam ^ |M|` (`FactorGraph.partition_matching`); with `lam = e^β` this is
+polynomial `G.matchingPartition ∅ lam = ∑_{M matching} lam ^ |M|`
+(`FactorGraph.partition_matching`); with `lam = e^β` this is
 the distribution of Exercise 6.3. Its belief propagation equations and Bethe free entropy are those
 of Chapter 5 for this factor graph (`FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe`).
 -/
@@ -36,10 +38,31 @@ theorem partition_matching (scope : V → Finset G.edgeFinset)
     (hscope : ∀ v e, e ∈ scope v ↔ v ∈ (e : Sym2 V)) (lam : ℝ≥0∞) :
     ∑ x : G.edgeFinset → Bool, (∏ e, if x e then lam else 1) *
         ∏ v : V, (if (univ.filter fun k : scope v => x k = true).card ≤ 1 then
-          (1 : ℝ≥0∞) else 0) =
-      ∑ M ∈ univ.filter fun M : Finset G.edgeFinset =>
-          ∀ v, (M.filter fun e : G.edgeFinset => v ∈ (e : Sym2 V)).card ≤ 1, lam ^ M.card := by
-  rw [sum_filter, ← Fintype.sum_pi_bool
+          (1 : ℝ≥0∞) else 0) = G.matchingPartition ∅ lam := by
+  -- matchings as sets of edges of `G`
+  have hval : G.matchingPartition ∅ lam = ∑ M ∈ univ.filter fun M : Finset G.edgeFinset =>
+      ∀ v, (M.filter fun e : G.edgeFinset => v ∈ (e : Sym2 V)).card ≤ 1, lam ^ M.card := by
+    have hcard (M : Finset G.edgeFinset) (v : V) :
+        ((M.map (Function.Embedding.subtype _)).filter fun e => v ∈ e).card =
+          (M.filter fun e : G.edgeFinset => v ∈ (e : Sym2 V)).card := by
+      rw [filter_map, card_map]
+      rfl
+    rw [SimpleGraph.matchingPartition, SimpleGraph.matchingsAvoiding_empty]
+    symm
+    refine sum_bij (fun M _ => M.map (Function.Embedding.subtype _)) (fun M hM => ?_)
+      (fun _ _ _ _ h => map_injective _ h) (fun N hN => ?_) fun M _ => by rw [card_map]
+    · simp only [mem_filter, mem_univ, true_and] at hM
+      refine mem_filter.2 ⟨mem_powerset.2 fun e he => ?_, fun v => (hcard M v).trans_le (hM v)⟩
+      obtain ⟨f, _, rfl⟩ := mem_map.1 he
+      exact f.2
+    · rw [mem_filter, mem_powerset] at hN
+      have hmap : (N.subtype (· ∈ G.edgeFinset)).map (Function.Embedding.subtype _) = N :=
+        subtype_map_of_mem fun e he => hN.1 he
+      refine ⟨N.subtype (· ∈ G.edgeFinset),
+        mem_filter.2 ⟨mem_univ _, fun v => ?_⟩, hmap⟩
+      rw [← hcard, hmap]
+      exact hN.2 v
+  rw [hval, sum_filter, ← Fintype.sum_pi_bool
     (fun M : Finset G.edgeFinset =>
       if ∀ v, (M.filter fun e : G.edgeFinset => v ∈ (e : Sym2 V)).card ≤ 1 then
         lam ^ M.card else 0)]
@@ -154,8 +177,7 @@ theorem matching_bethe (hG : G.IsTree) (scope : V → Finset G.edgeFinset)
     (χ : G.edgeFinset → V → Bool → ℝ≥0∞) (ψ : V → G.edgeFinset → Bool → ℝ≥0∞)
     (hχ : ∀ e v s, χ e v s = R e v s * (∑ s', R e v s')⁻¹)
     (hψ : ∀ v e s, ψ v e s = W v e s * (∑ s', W v e s')⁻¹) :
-    (∑ M ∈ univ.filter fun M : Finset G.edgeFinset =>
-          ∀ v, (M.filter fun e : G.edgeFinset => v ∈ (e : Sym2 V)).card ≤ 1, lam ^ M.card) *
+    G.matchingPartition ∅ lam *
         ∏ e, ∏ v ∈ univ.filter (fun v => e ∈ scope v), ∑ s, χ e v s * ψ v e s =
       (∏ e, ∑ s, (if s then lam else 1) * ∏ v ∈ univ.filter (fun v => e ∈ scope v), ψ v e s) *
         ∏ v, (∏ j : scope v, χ j v false + ∑ k : scope v, χ k v true *

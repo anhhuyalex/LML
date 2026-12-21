@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
@@ -25,11 +27,13 @@ Krzakala–Zdeborová, on the random regular graphs of Exercise 4.2).
   field is the sum of the magnetizations;
 * `SimpleGraph.log_sum_exp_isingEnergy_const_mem_Icc`: the all-up configuration and independent
   spins bound `log Z`;
-* `SimpleGraph.abs_log_sum_exp_isingEnergy_const_sub_le` and
-  `SimpleGraph.abs_sum_integral_tilted_isingEnergy_sub_le`: on a graph with degrees at most `d`,
-  the distance of `log Z` and of the total magnetization from their `d`-regular tree values;
+* `SimpleGraph.abs_log_sum_exp_isingEnergy_const_sub_le`: on a graph with degrees at most `d`,
+  the distance of `log Z` from its `d`-regular value at a large field;
 * `Finpartition.Pairing.tendsto_sum_integral_tilted_graph_div`: the limit of the magnetization;
-* `Finpartition.Pairing.tendsto_sum_log_partition_graph_div`: the limit of the free entropy.
+* `Finpartition.Pairing.tendsto_sum_log_partition_graph_div`: the limit of the free entropy;
+* `SimpleGraph.tendsto_sum_isRegularOfDegree_integral_tilted_div`,
+  `SimpleGraph.tendsto_sum_isRegularOfDegree_log_partition_div`: the same limits for uniform random
+  regular graphs.
 -/
 
 @[expose] public section
@@ -133,90 +137,6 @@ theorem abs_log_sum_exp_isingEnergy_const_sub_le [DecidableEq V] [DecidableRel G
   rw [abs_le]
   constructor <;> nlinarith [hmem.1, hmem.2]
 
-/-- **The total magnetization of a graph with degrees at most `d`** is close to that of the
-`d`-regular tree.  Let `u ∈ [0, J]` solve the cavity equation
-`u = artanh (tanh J tanh (B + (d - 1) u))`.  A vertex whose ball of radius `k + 1` is a tree with
-all degrees `d` within distance `k` has a magnetization between those of the tree recursions
-started at `0` and `J`; the other vertices are counted by the balls which are not trees and by the
-balls around the vertices of degree less than `d`. -/
-theorem abs_sum_integral_tilted_isingEnergy_sub_le [Fintype G.edgeSet] [DecidableRel G.Adj]
-    {B J u : ℝ} (hB : 0 ≤ B) (hJ : 0 ≤ J) {d : ℕ} (hd1 : 1 ≤ d) (hd : ∀ v, G.degree v ≤ d)
-    (hu : u ∈ Set.Icc 0 J)
-    (hfix : artanh (tanh J * tanh (B + ((d : ℝ) - 1) * u)) = u) (k : ℕ) :
-    |∑ v, ∫ x, ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J) -
-        Fintype.card V * tanh (B + d * u)| ≤
-      Fintype.card V *
-          (tanh (B + d * (fun y => artanh (tanh J * tanh (B + ((d : ℝ) - 1) * y)))^[k] J) -
-            tanh (B + d * (fun y => artanh (tanh J * tanh (B + ((d : ℝ) - 1) * y)))^[k] 0)) +
-        2 * {v | ¬(G.induce {w | G.edist v w ≤ ((k + 1 : ℕ) : ℕ∞)}).IsTree}.ncard +
-        2 * (∑ i ∈ range (k + 1), d ^ i : ℕ) * #{v | G.degree v < d} := by
-  classical
-  set T : ℝ → ℝ := fun y => artanh (tanh J * tanh (B + ((d : ℝ) - 1) * y)) with hT
-  set m : V → ℝ := fun v =>
-    ∫ x, ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J) with hm
-  have ha : (0 : ℝ) ≤ (d : ℝ) - 1 := sub_nonneg.2 (Nat.one_le_cast.2 hd1)
-  have hcast : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by rw [Nat.cast_sub hd1, Nat.cast_one]
-  have hTmono : Monotone T := (monotone_artanh_mul_tanh (tanh_nonneg hJ)
-    (abs_lt.1 (abs_tanh_lt_one _)).2.le).comp ((monotone_id.const_mul ha).const_add B)
-  have hfixk : T^[k] u = u := Function.iterate_fixed hfix k
-  have hlow : T^[k] 0 ≤ u := (hTmono.iterate k hu.1).trans_eq hfixk
-  have hhigh : u ≤ T^[k] J := hfixk.symm.le.trans (hTmono.iterate k hu.2)
-  have htm {x y : ℝ} (h : x ≤ y) : tanh (B + d * x) ≤ tanh (B + d * y) :=
-    monotone_tanh (add_le_add le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)))
-  set gap : ℝ := tanh (B + d * T^[k] J) - tanh (B + d * T^[k] 0) with hgap
-  have hgap0 : 0 ≤ gap := sub_nonneg.2 (htm (hlow.trans hhigh))
-  have hm1 (v : V) : |m v| ≤ 1 := by
-    have : IsProbabilityMeasure (Measure.count.tilted
-        (G.isingEnergy (fun _ => B) fun _ => J)) := isProbabilityMeasure_tilted .of_finite
-    have h := norm_integral_le_of_norm_le_const (C := 1)
-      (μ := Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J))
-      (f := fun x => ((x v : ℤˣ) : ℝ)) (.of_forall fun x => by
-        rcases Int.units_eq_one_or (x v) with h | h <;> simp [h])
-    simpa using h
-  set bad : Finset V := {v | G.degree v < d} with hbad
-  set tree : V → Prop := fun v => (G.induce {w | G.edist v w ≤ ((k + 1 : ℕ) : ℕ∞)}).IsTree
-    with htree
-  have hv (v : V) : |m v - tanh (B + d * u)| ≤ gap + 2 * (if ¬tree v then 1 else 0) +
-      2 * (if ∃ w ∈ bad, G.edist w v ≤ (k : ℕ∞) then 1 else 0) := by
-    have htwo : |m v - tanh (B + d * u)| ≤ 2 := by
-      refine (abs_sub _ _).trans ?_
-      linarith [hm1 v, (abs_tanh_lt_one (B + d * u)).le]
-    have hite (p : Prop) [Decidable p] : (0 : ℝ) ≤ if p then 1 else 0 := by
-      split_ifs <;> norm_num
-    by_cases htr : tree v
-    swap
-    · rw [ite_eq_left htr]
-      linarith [hite (∃ w ∈ bad, G.edist w v ≤ (k : ℕ∞))]
-    by_cases hw : ∃ w ∈ bad, G.edist w v ≤ (k : ℕ∞)
-    · rw [ite_eq_left hw]
-      linarith [hite (¬tree v)]
-    rw [ite_eq_right (not_not_intro htr), ite_eq_right hw, mul_zero, add_zero, add_zero]
-    have hdeg (w : V) (hw' : G.edist v w ≤ (k : ℕ∞)) : G.degree w = d := by
-      refine le_antisymm (hd w) (not_lt.1 fun h => hw ⟨w, ?_, by rwa [edist_comm]⟩)
-      exact mem_filter.2 ⟨mem_univ _, h⟩
-    have hmem := G.integral_tilted_isingEnergy_mem_Icc_of_isRegular hB hJ k v htr hdeg
-    rw [hcast] at hmem
-    have h1 : tanh (B + d * T^[k] 0) ≤ m v := by convert hmem.1
-    have h2 : m v ≤ tanh (B + d * T^[k] J) := by convert hmem.2
-    have h3 := htm hlow
-    have h4 := htm hhigh
-    exact abs_sub_le_iff.2 ⟨by rw [hgap]; linarith, by rw [hgap]; linarith⟩
-  have hball : #{v | ∃ w ∈ bad, G.edist w v ≤ (k : ℕ∞)} ≤ #bad * ∑ i ∈ range (k + 1), d ^ i :=
-    G.card_filter_exists_edist_le_le hd _ k
-  have hsub : ∑ v, m v - Fintype.card V * tanh (B + d * u) =
-      ∑ v, (m v - tanh (B + d * u)) := by
-    rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
-  have hncard : {v | ¬tree v}.ncard = #{v | ¬tree v} := by
-    rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
-  change |∑ v, m v - _| ≤ Fintype.card V * gap + 2 * {v | ¬tree v}.ncard + _
-  rw [hsub, hncard]
-  refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun v _ => hv v).trans ?_)
-  rw [sum_add_distrib, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← mul_sum,
-    ← mul_sum, sum_boole, sum_boole, mul_assoc (2 : ℝ)]
-  refine add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_ zero_le_two)
-  rw [mul_comm]
-  exact_mod_cast hball
-
 end SimpleGraph
 
 namespace Finpartition.Pairing
@@ -226,19 +146,25 @@ variable {I : Type*} {l : Filter I} {V H : I → Type*} [∀ i, Fintype (V i)] [
 
 /-- **The magnetization of the ferromagnet on random regular graphs**: for `d`-regular
 configuration models, `d ≥ 1`, with `n → ∞` vertices, field `B > 0` and coupling `J > 0`, the
-expected mean magnetization on the graph of a uniform pairing tends to `tanh (B + d u)`, where
-`u ≥ 0` solves `u = artanh (tanh J tanh (B + (d - 1) u))`: the magnetization of the root of the
-`d`-regular tree. -/
+mean magnetization on the graph of a pairing drawn uniformly from sets `S i` of density at least
+`c > 0` tends to `tanh (B + d u)`, where `u ≥ 0` solves
+`u = artanh (tanh J tanh (B + (d - 1) u))`: the magnetization of the root of the `d`-regular tree.
+With `S i` all the pairings this is the expectation over the configuration model. -/
 theorem tendsto_sum_integral_tilted_graph_div (vert : ∀ i, H i → V i) {d : ℕ}
     (hd : ∀ i v, #{h | vert i h = v} = d) (hd1 : 1 ≤ d)
     (hn : Tendsto (fun i => Fintype.card (V i)) l atTop)
-    (hH : ∀ᶠ i in l, Even (Fintype.card (H i))) {J B u : ℝ} (hJ : 0 < J) (hB : 0 < B)
+    (hH : ∀ᶠ i in l, Even (Fintype.card (H i)))
+    (S : ∀ i, Finset (Pairing (univ : Finset (H i)))) {c : ℝ} (hc : 0 < c)
+    (hS : ∀ᶠ i in l, c * Fintype.card (Pairing (univ : Finset (H i))) ≤ #(S i))
+    {J B u : ℝ} (hJ : 0 < J) (hB : 0 < B)
     (hu : 0 ≤ u) (hfix : artanh (tanh J * tanh (B + ((d : ℝ) - 1) * u)) = u) :
-    Tendsto (fun i => (∑ P : Pairing (univ : Finset (H i)), ∑ v, ∫ x, ((x v : ℤˣ) : ℝ)
+    Tendsto (fun i => (∑ P ∈ S i, ∑ v, ∫ x, ((x v : ℤˣ) : ℝ)
           ∂Measure.count.tilted ((graph (vert i) P).isingEnergy (fun _ => B) fun _ => J)) /
-        (Fintype.card (Pairing (univ : Finset (H i))) * Fintype.card (V i)))
+        (#(S i) * Fintype.card (V i)))
       l (𝓝 (tanh (B + d * u))) := by
+  classical
   have ha : (0 : ℝ) ≤ (d : ℝ) - 1 := sub_nonneg.2 (Nat.one_le_cast.2 hd1)
+  have hcast : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by rw [Nat.cast_sub hd1, Nat.cast_one]
   obtain ⟨u', hu', -, -, hiter⟩ := exists_isFixedPt_regularCavity hJ hB ha
   obtain rfl : u = u' := tendsto_nhds_unique
     (tendsto_const_nhds.congr fun k => (Function.iterate_fixed hfix k).symm) (hiter u hu)
@@ -246,79 +172,88 @@ theorem tendsto_sum_integral_tilted_graph_div (vert : ∀ i, H i → V i) {d : �
   set T : ℝ → ℝ := fun y => artanh (tanh J * tanh (B + ((d : ℝ) - 1) * y)) with hT
   set gap : ℕ → ℝ := fun k => tanh (B + d * T^[k] J) - tanh (B + d * T^[k] 0) with hgap
   have hgap0 : Tendsto gap atTop (𝓝 0) := by
-    have h (c : ℝ) (hc : 0 ≤ c) :
-        Tendsto (fun k => tanh (B + d * T^[k] c)) atTop (𝓝 (tanh (B + d * u))) :=
-      (continuous_tanh.tendsto _).comp (((hiter c hc).const_mul _).const_add _)
+    have h (a : ℝ) (ha0 : 0 ≤ a) :
+        Tendsto (fun k => tanh (B + d * T^[k] a)) atTop (𝓝 (tanh (B + d * u))) :=
+      (continuous_tanh.tendsto _).comp (((hiter a ha0).const_mul _).const_add _)
     have h' := (h J hJ.le).sub (h 0 le_rfl)
     rwa [sub_self] at h'
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨k, hk⟩ := (hgap0.eventually_lt_const (by positivity : (0 : ℝ) < ε / 4)).exists
-  set S : ℕ := ∑ j ∈ range (k + 1), d ^ j with hS
-  have hHn (i : I) : Fintype.card (V i) ≤ Fintype.card (H i) := by
-    rw [card_eq_mul_of_regular (vert i) (hd i)]
-    exact Nat.le_mul_of_pos_right _ hd1
-  have htree := eventually_forall_ncard_not_isTree_ball_div_card_lt (l := l) vert
-    (fun i v => (hd i v).le) (k + 1) (C := 1) (.of_forall fun i => by
-      rw [one_mul, Nat.card_eq_fintype_card]
-      exact_mod_cast hHn i) (tendsto_atTop_mono hHn hn) (by positivity : (0 : ℝ) < ε / 8)
-  have hdef := (tendsto_sum_card_degree_graph_lt_div vert hd hd1 hn hH).const_mul (2 * (S : ℝ))
-  rw [mul_zero] at hdef
-  filter_upwards [eventually_card_pos hn hH, htree,
-    hdef.eventually_lt_const (by positivity : (0 : ℝ) < ε / 4)] with i ⟨hN, hni⟩ htreei hdefi
-  classical
-  set N : ℕ := Fintype.card (Pairing (univ : Finset (H i))) with hNdef
-  set n : ℕ := Fintype.card (V i) with hndef
-  set bad : Pairing (univ : Finset (H i)) → ℝ := fun P =>
-    #{v | (graph (vert i) P).degree v < d} with hbad
-  set nt : Pairing (univ : Finset (H i)) → ℝ := fun P =>
-    {v | ¬((graph (vert i) P).induce
-      {w | (graph (vert i) P).edist v w ≤ ((k + 1 : ℕ) : ℕ∞)}).IsTree}.ncard with hnt
-  set m : Pairing (univ : Finset (H i)) → ℝ := fun P => ∑ v, ∫ x, ((x v : ℤˣ) : ℝ)
-    ∂Measure.count.tilted ((graph (vert i) P).isingEnergy (fun _ => B) fun _ => J) with hm
-  have hP (P : Pairing (univ : Finset (H i))) :
-      |m P - n * tanh (B + d * u)| ≤ n * gap k + 2 * nt P + 2 * S * bad P :=
-    (graph (vert i) P).abs_sum_integral_tilted_isingEnergy_sub_le hB.le hJ.le hd1
-      (fun v => (degree_graph_le (vert i) P v).trans_eq (hd i v)) huJ hfix k
-  have htrees : ∑ P, nt P ≤ ε / 8 * (N * n) := by
-    have hswap : ∑ P : Pairing (univ : Finset (H i)), {v | ¬((graph (vert i) P).induce
-          {w | (graph (vert i) P).edist v w ≤ ((k + 1 : ℕ) : ℕ∞)}).IsTree}.ncard =
-        ∑ v, {P : Pairing (univ : Finset (H i)) | ¬((graph (vert i) P).induce
-          {w | (graph (vert i) P).edist v w ≤ ((k + 1 : ℕ) : ℕ∞)}).IsTree}.ncard := by
-      simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, card_filter]
-      exact sum_comm
-    simp only [hnt]
-    rw [← Nat.cast_sum, hswap, Nat.cast_sum]
-    refine (sum_le_card_nsmul _ _ (ε / 8 * N) fun v _ => ?_).trans_eq
-      (by rw [card_univ, nsmul_eq_mul, ← hndef]; ring)
-    exact ((div_lt_iff₀ hN).1 (htreei v)).le
-  have hsum : |∑ P, m P - N * (n * tanh (B + d * u))| ≤
-      N * (n * gap k) + 2 * ∑ P, nt P + 2 * S * ∑ P, bad P := by
-    have h : ∑ P, m P - N * (n * tanh (B + d * u)) = ∑ P, (m P - n * tanh (B + d * u)) := by
-      rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
-    rw [h]
-    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun P _ => hP P).trans_eq ?_)
-    rw [sum_add_distrib, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← mul_sum,
-      ← mul_sum]
-  have hNn : (0 : ℝ) < N * n := mul_pos hN hni
-  have hbadle : 2 * S * ∑ P, bad P ≤ ε / 4 * (N * n) := by
-    rw [← mul_div_assoc, div_lt_iff₀ hNn] at hdefi
-    exact hdefi.le
-  have hgapk : N * (n * gap k) ≤ ε / 4 * (N * n) := by
-    have h := mul_le_mul_of_nonneg_left hk.le hNn.le
-    linarith
-  change Dist.dist ((∑ P, m P) / (N * n)) (tanh (B + d * u)) < ε
-  have heq : (∑ P, m P) / (N * n) - tanh (B + d * u) =
-      (∑ P, m P - N * (n * tanh (B + d * u))) / (N * n) := by
-    rw [sub_div, ← mul_assoc, mul_div_cancel_left₀ _ hNn.ne']
-  rw [dist_eq, heq, abs_div, abs_of_pos hNn, div_lt_iff₀ hNn]
-  have h58 : ε / 4 * (N * n) + 2 * (ε / 8 * (N * n)) + ε / 4 * (N * n) < ε * (N * n) := by
-    have := mul_pos hε hNn
-    linarith
-  linarith
+  have hTmono : Monotone T := (monotone_artanh_mul_tanh (tanh_nonneg hJ.le)
+    (abs_lt.1 (abs_tanh_lt_one _)).2.le).comp ((monotone_id.const_mul ha).const_add B)
+  have htm {x y : ℝ} (h : x ≤ y) : tanh (B + d * x) ≤ tanh (B + d * y) :=
+    monotone_tanh (add_le_add le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)))
+  -- the local quantity: the magnetization of the root
+  set f : ∀ i, SimpleGraph (V i) → V i → ℝ := fun _ G v => ∫ x, ((x v : ℤˣ) : ℝ)
+    ∂Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J) with hf
+  have hC (i : I) (G : SimpleGraph (V i)) (v : V i) : |f i G v - tanh (B + d * u)| ≤ 2 := by
+    have h : |f i G v| ≤ 1 := abs_integral_units_cast_le _ fun x : V i → ℤˣ => x v
+    exact (abs_sub _ _).trans (by linarith [(abs_tanh_lt_one (B + d * u)).le])
+  have hloc (ε : ℝ) (hε : 0 < ε) : ∃ k : ℕ, ∀ i (G : SimpleGraph (V i)) [DecidableRel G.Adj]
+      (v : V i), (∀ w, G.degree w ≤ d) →
+      (G.induce {w | G.edist v w ≤ ((k + 1 : ℕ) : ℕ∞)}).IsTree →
+      (∀ w, G.edist v w ≤ (k : ℕ∞) → G.degree w = d) → |f i G v - tanh (B + d * u)| ≤ ε := by
+    obtain ⟨k, hk⟩ := (hgap0.eventually_le_const hε).exists
+    refine ⟨k, fun i G _ v _ htree hdeg => ?_⟩
+    have hmem := G.integral_tilted_isingEnergy_mem_Icc_of_isRegular hB.le hJ.le k v htree hdeg
+    rw [hcast] at hmem
+    change _ ∈ Set.Icc (tanh (B + d * T^[k] 0)) (tanh (B + d * T^[k] J)) at hmem
+    have hfixk : T^[k] u = u := Function.iterate_fixed hfix k
+    have h3 := htm ((hTmono.iterate k huJ.1).trans_eq hfixk)
+    have h4 := htm (hfixk.symm.le.trans (hTmono.iterate k huJ.2))
+    have h1 : tanh (B + d * T^[k] 0) ≤ f i G v := by
+      simp only [hf]
+      convert hmem.1 using 8
+    have h2 : f i G v ≤ tanh (B + d * T^[k] J) := by
+      simp only [hf]
+      convert hmem.2 using 8
+    have hk' : tanh (B + d * T^[k] J) - tanh (B + d * T^[k] 0) ≤ ε := hk
+    exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+  have h := tendsto_sum_sum_graph_div vert hd hd1 hn hH S hc hS f
+    (fun i P v => hC i (graph (vert i) P) v) hloc
+  convert h using 8
+
+/-- At a large field the mean of `log Z / n` is close to `b + J d / 2`, with an error given by
+the field term and by the mean proportion of vertices of degree less than `d`. -/
+private theorem eventually_abs_sum_log_partition_div_sub_le (vert : ∀ i, H i → V i) {d : ℕ}
+    (hd : ∀ i v, #{h | vert i h = v} = d)
+    (hn : Tendsto (fun i => Fintype.card (V i)) l atTop)
+    (hH : ∀ᶠ i in l, Even (Fintype.card (H i)))
+    (S : ∀ i, Finset (Pairing (univ : Finset (H i)))) {c : ℝ} (hc : 0 < c)
+    (hS : ∀ᶠ i in l, c * Fintype.card (Pairing (univ : Finset (H i))) ≤ #(S i))
+    {J : ℝ} (hJ : 0 ≤ J) (b : ℝ) :
+    ∀ᶠ i in l, |(∑ P ∈ S i,
+          log (∑ x, exp ((graph (vert i) P).isingEnergy (fun _ => b) (fun _ => J) x))) /
+        (#(S i) * Fintype.card (V i)) - b - J * d / 2| ≤ log (1 + exp (-(2 * b))) +
+      J * d / 2 * ((∑ P ∈ S i, (#{v | (graph (vert i) P).degree v < d} : ℝ)) /
+        (#(S i) * Fintype.card (V i))) := by
+  filter_upwards [eventually_card_pos hn hH, hS] with i ⟨hN, hni⟩ hSi
+  have hP (P : Pairing (univ : Finset (H i))) :=
+    (graph (vert i) P).abs_log_sum_exp_isingEnergy_const_sub_le (B := b) hJ
+      (fun v => (degree_graph_le (vert i) P v).trans_eq (hd i v))
+  have hsum := (abs_sum_le_sum_abs _ _).trans (sum_le_sum (s := S i) fun P _ => hP P)
+  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, sum_add_distrib, sum_const, nsmul_eq_mul,
+    ← mul_sum] at hsum
+  set N : ℝ := (#(S i) : ℝ)
+  set n : ℝ := (Fintype.card (V i) : ℝ)
+  set Z : ℝ := ∑ P ∈ S i,
+    log (∑ x, exp ((graph (vert i) P).isingEnergy (fun _ => b) (fun _ => J) x))
+  set D : ℝ := ∑ P ∈ S i, (#{v | (graph (vert i) P).degree v < d} : ℝ)
+  have hN' : 0 < N := (mul_pos hc hN).trans_le hSi
+  have hNn : 0 < N * n := mul_pos hN' hni
+  have heq : Z / (N * n) - b - J * d / 2 = (Z - N * ((b + J * d / 2) * n)) / (N * n) := by
+    rw [sub_sub, sub_div, show N * ((b + J * d / 2) * n) = (b + J * d / 2) * (N * n) by ring,
+      mul_div_cancel_right₀ _ hNn.ne']
+  have hrhs : log (1 + exp (-(2 * b))) + J * d / 2 * (D / (N * n)) =
+      (N * (n * log (1 + exp (-(2 * b)))) + J * d / 2 * D) / (N * n) := by
+    have hN0 : N ≠ 0 := hN'.ne'
+    have hn0 : n ≠ 0 := hni.ne'
+    field_simp
+  rw [heq, hrhs, abs_div, abs_of_pos hNn]
+  exact div_le_div_of_nonneg_right hsum hNn.le
 
 /-- **The free entropy of the ferromagnet on random regular graphs**: take `d`-regular
 configuration models, `d ≥ 1`, with `n → ∞` vertices, and the Ising model with field `B > 0` and
-coupling `J > 0` on the graph of a uniform pairing.  Then `E[log Z] / n` converges to
+coupling `J > 0` on the graph of a pairing drawn uniformly from sets `S i` of density at least
+`c > 0`.  Then `E[log Z] / n` converges to
 `Real.regularBethe J d B (B + (d - 1) u)`, where `u ≥ 0` solves
 `u = artanh (tanh J tanh (B + (d - 1) u))`.
 
@@ -329,11 +264,14 @@ derivative `tanh (B + d u)` of the Bethe free entropy (`tendsto_sum_integral_til
 theorem tendsto_sum_log_partition_graph_div [l.IsCountablyGenerated] (vert : ∀ i, H i → V i)
     {d : ℕ} (hd : ∀ i v, #{h | vert i h = v} = d) (hd1 : 1 ≤ d)
     (hn : Tendsto (fun i => Fintype.card (V i)) l atTop)
-    (hH : ∀ᶠ i in l, Even (Fintype.card (H i))) {J B u : ℝ} (hJ : 0 < J) (hB : 0 < B)
+    (hH : ∀ᶠ i in l, Even (Fintype.card (H i)))
+    (S : ∀ i, Finset (Pairing (univ : Finset (H i)))) {c : ℝ} (hc : 0 < c)
+    (hS : ∀ᶠ i in l, c * Fintype.card (Pairing (univ : Finset (H i))) ≤ #(S i))
+    {J B u : ℝ} (hJ : 0 < J) (hB : 0 < B)
     (hu : 0 ≤ u) (hfix : artanh (tanh J * tanh (B + ((d : ℝ) - 1) * u)) = u) :
-    Tendsto (fun i => (∑ P : Pairing (univ : Finset (H i)),
+    Tendsto (fun i => (∑ P ∈ S i,
           log (∑ x, exp ((graph (vert i) P).isingEnergy (fun _ => B) (fun _ => J) x))) /
-        (Fintype.card (Pairing (univ : Finset (H i))) * Fintype.card (V i)))
+        (#(S i) * Fintype.card (V i)))
       l (𝓝 (regularBethe J d B (B + ((d : ℝ) - 1) * u))) := by
   have ha : (0 : ℝ) ≤ (d : ℝ) - 1 := sub_nonneg.2 (Nat.one_le_cast.2 hd1)
   -- the cavity bias at every positive field
@@ -348,73 +286,37 @@ theorem tendsto_sum_log_partition_graph_div [l.IsCountablyGenerated] (vert : ∀
       (fun b hb => by rw [hUfix b hb]; exact (hUmem b hb).1.le) hb
     rwa [hUfix b hb] at h
   -- free entropy and mean magnetization
-  set F : I → ℝ → ℝ := fun i b => (∑ P : Pairing (univ : Finset (H i)),
+  set F : I → ℝ → ℝ := fun i b => (∑ P ∈ S i,
       log (∑ x, exp ((graph (vert i) P).isingEnergy (fun _ => b) (fun _ => J) x))) /
-    (Fintype.card (Pairing (univ : Finset (H i))) * Fintype.card (V i)) with hF
-  set M : I → ℝ → ℝ := fun i b => (∑ P : Pairing (univ : Finset (H i)), ∑ v, ∫ x,
+    (#(S i) * Fintype.card (V i)) with hF
+  set M : I → ℝ → ℝ := fun i b => (∑ P ∈ S i, ∑ v, ∫ x,
       ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted
         ((graph (vert i) P).isingEnergy (fun _ => b) fun _ => J)) /
-    (Fintype.card (Pairing (univ : Finset (H i))) * Fintype.card (V i)) with hM
+    (#(S i) * Fintype.card (V i)) with hM
   have hF' (i : I) (b : ℝ) : HasDerivAt (F i) (M i b) b :=
     (HasDerivAt.fun_sum fun P _ =>
       (graph (vert i) P).hasDerivAt_log_sum_exp_isingEnergy_const (fun _ => J) b).div_const _
   have hM1 (i b) : |M i b| ≤ 1 := by
-    have h (P : Pairing (univ : Finset (H i))) (v : V i) : |∫ x, ((x v : ℤˣ) : ℝ)
-        ∂Measure.count.tilted ((graph (vert i) P).isingEnergy (fun _ => b) fun _ => J)| ≤ 1 := by
-      have : IsProbabilityMeasure (Measure.count.tilted
-          ((graph (vert i) P).isingEnergy (fun _ => b) fun _ => J)) :=
-        isProbabilityMeasure_tilted .of_finite
-      have h := norm_integral_le_of_norm_le_const (C := 1)
-        (μ := Measure.count.tilted ((graph (vert i) P).isingEnergy (fun _ => b) fun _ => J))
-        (f := fun x => ((x v : ℤˣ) : ℝ)) (.of_forall fun x => by
-          rcases Int.units_eq_one_or (x v) with h | h <;> simp [h])
-      simpa using h
     simp only [hM]
-    rw [abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤
-      Fintype.card (Pairing (univ : Finset (H i))) * Fintype.card (V i))]
-    refine div_le_one_of_le₀ ?_ (by positivity)
-    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ (Fintype.card (V i) : ℝ)
-      fun P _ => ?_).trans_eq (by rw [card_univ, nsmul_eq_mul]))
-    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ 1 fun v _ => h P v).trans_eq
-      (by rw [card_univ, nsmul_eq_mul, mul_one]))
-  have hdef := tendsto_sum_card_degree_graph_lt_div vert hd hd1 hn hH
+    rw [← sum_product', ← card_univ (α := V i), ← Nat.cast_mul, ← card_product, abs_div,
+      Nat.abs_cast]
+    refine div_le_one_of_le₀ ((abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ (1 : ℝ)
+      fun p _ => abs_integral_units_cast_le _ fun x : V i → ℤˣ => x p.2).trans_eq
+        (by rw [nsmul_eq_mul, mul_one]))) (Nat.cast_nonneg _)
+  have hdef := tendsto_sum_div_card_mul_of_mul_card_le (l := l)
+    (h := fun i P => (#{v | (graph (vert i) P).degree v < d} : ℝ))
+    (fun _ _ => Nat.cast_nonneg _) (a := fun i => (Fintype.card (V i) : ℝ))
+    (fun _ => Nat.cast_nonneg _) hc hS (tendsto_sum_card_degree_graph_lt_div vert hd hd1 hn hH)
   -- both sides at a large field
   have hlarge (b : ℝ) : ∀ᶠ i in l, |F i b - b - J * d / 2| ≤ log (1 + exp (-(2 * b))) +
-      J * d / 2 * ((∑ P : Pairing (univ : Finset (H i)),
-        (#{v | (graph (vert i) P).degree v < d} : ℝ)) /
-          (Fintype.card (Pairing (univ : Finset (H i))) * Fintype.card (V i))) := by
-    filter_upwards [eventually_card_pos hn hH] with i ⟨hN, hni⟩
-    have hP (P : Pairing (univ : Finset (H i))) :=
-      (graph (vert i) P).abs_log_sum_exp_isingEnergy_const_sub_le (B := b) hJ.le
-        (fun v => (degree_graph_le (vert i) P v).trans_eq (hd i v))
-    have hsum := (abs_sum_le_sum_abs _ _).trans (sum_le_sum (s := univ) fun P _ => hP P)
-    rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, sum_add_distrib, sum_const,
-      card_univ, nsmul_eq_mul, ← mul_sum] at hsum
-    simp only [hF]
-    set N : ℝ := (Fintype.card (Pairing (univ : Finset (H i))) : ℝ)
-    set n : ℝ := (Fintype.card (V i) : ℝ)
-    set Z : ℝ := ∑ P : Pairing (univ : Finset (H i)),
-      log (∑ x, exp ((graph (vert i) P).isingEnergy (fun _ => b) (fun _ => J) x))
-    set D : ℝ := ∑ P : Pairing (univ : Finset (H i)),
-      (#{v | (graph (vert i) P).degree v < d} : ℝ)
-    have hNn : 0 < N * n := mul_pos hN hni
-    have heq : Z / (N * n) - b - J * d / 2 = (Z - N * ((b + J * d / 2) * n)) / (N * n) := by
-      rw [sub_sub, sub_div, show N * ((b + J * d / 2) * n) = (b + J * d / 2) * (N * n) by ring,
-        mul_div_cancel_right₀ _ hNn.ne']
-    have hrhs : log (1 + exp (-(2 * b))) + J * d / 2 * (D / (N * n)) =
-        (N * (n * log (1 + exp (-(2 * b)))) + J * d / 2 * D) / (N * n) := by
-      have hN0 : N ≠ 0 := hN.ne'
-      have hn0 : n ≠ 0 := hni.ne'
-      field_simp
-    rw [heq, hrhs, abs_div, abs_of_pos hNn]
-    exact div_le_div_of_nonneg_right hsum hNn.le
+      J * d / 2 * ((∑ P ∈ S i, (#{v | (graph (vert i) P).degree v < d} : ℝ)) /
+        (#(S i) * Fintype.card (V i))) :=
+    eventually_abs_sum_log_partition_div_sub_le vert hd hn hH S hc hS hJ.le b
   -- integrate from `B` to a large field
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   have h1 : Tendsto (fun b : ℝ => log (1 + exp (-(2 * b)))) atTop (𝓝 0) := by
-    have h : Tendsto (fun b : ℝ => 1 + exp (-(2 * b))) atTop (𝓝 1) := by
-      simpa using (tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop two_pos)).const_add 1
-    simpa only [log_one, Function.comp_def] using (continuousAt_log one_ne_zero).tendsto.comp h
+    simpa [Function.comp_def] using ((tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_id.const_mul_atTop two_pos)).const_add 1).log (by norm_num)
   have h2 : Tendsto (fun b => Φ b - b) atTop (𝓝 (d * J / 2)) := by
     refine tendsto_regularBethe_sub_atTop hJ.le (Nat.cast_nonneg _) ?_
     filter_upwards [eventually_gt_atTop 0] with b hb
@@ -430,39 +332,19 @@ theorem tendsto_sum_log_partition_graph_div [l.IsCountablyGenerated] (vert : ∀
   have hIcc : ∀ b ∈ Set.uIcc B B₁, 0 < b := fun b hb => by
     rw [Set.uIcc_of_le hB₁] at hb
     exact hB.trans_le hb.1
-  have hMint (i : I) : IntervalIntegrable (M i) volume B B₁ := by
-    have hM' : M i = deriv (F i) := funext fun b => (hF' i b).deriv.symm
-    refine (intervalIntegrable_const (c := (1 : ℝ))).mono_fun'
-      (hM' ▸ (measurable_deriv _).aestronglyMeasurable) (.of_forall fun b => ?_)
-    exact hM1 i b
-  have hΦint : IntervalIntegrable (deriv Φ) volume B B₁ := by
-    refine (intervalIntegrable_const (c := (1 : ℝ))).mono_fun'
-      (measurable_deriv _).aestronglyMeasurable
-      (ae_restrict_of_forall_mem measurableSet_uIoc fun b hb => ?_)
-    have hb0 := hIcc b (Set.uIoc_subset_uIcc hb)
-    simp only [(hΦ' b hb0).deriv, norm_eq_abs]
-    exact (abs_tanh_lt_one _).le
-  have hint : Tendsto (fun i => ∫ b in B..B₁, M i b) l (𝓝 (∫ b in B..B₁, deriv Φ b)) := by
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 1)
-      (.of_forall fun i => (hMint i).def'.aestronglyMeasurable)
-      (.of_forall fun i => .of_forall fun b _ => hM1 i b) intervalIntegrable_const
-      (.of_forall fun b hb => ?_)
-    have hb0 := hIcc b (Set.uIoc_subset_uIcc hb)
-    rw [(hΦ' b hb0).deriv]
-    exact tendsto_sum_integral_tilted_graph_div vert hd hd1 hn hH hJ hb0 (hUmem b hb0).1.le
-      (hUfix b hb0)
+  have hint : Tendsto (fun i => F i B₁ - F i B) l (𝓝 (Φ B₁ - Φ B)) :=
+    tendsto_sub_of_tendsto_hasDerivAt (.of_forall fun i b _ => hF' i b)
+      (fun b hb => hΦ' b (hIcc b hb)) (intervalIntegrable_const (c := (1 : ℝ)))
+      (.of_forall fun i b _ => hM1 i b) fun b hb => by
+        have hb0 := hIcc b (Set.uIoc_subset_uIcc hb)
+        exact tendsto_sum_integral_tilted_graph_div vert hd hd1 hn hH S hc hS hJ hb0
+          (hUmem b hb0).1.le (hUfix b hb0)
   have hint' := (tendsto_sub_nhds_zero_iff.2 hint).abs
   rw [abs_zero] at hint'
   have hdef' := hdef.const_mul (J * d / 2)
   rw [mul_zero] at hdef'
   filter_upwards [hlarge B₁, hint'.eventually_lt_const (by positivity : (0 : ℝ) < ε / 8),
     hdef'.eventually_lt_const (by positivity : (0 : ℝ) < ε / 8)] with i hi hii hdi
-  have hFTC : ∫ b in B..B₁, M i b = F i B₁ - F i B :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun b _ => hF' i b) (hMint i)
-  have hΦFTC : ∫ b in B..B₁, deriv Φ b = Φ B₁ - Φ B :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun b hb => (hΦ' b (hIcc b hb)).differentiableAt.hasDerivAt) hΦint
-  rw [hFTC, hΦFTC] at hii
   change Dist.dist (F i B) (Φ B) < ε
   rw [dist_eq]
   have h4 := abs_lt.1 hii
@@ -473,3 +355,45 @@ theorem tendsto_sum_log_partition_graph_div [l.IsCountablyGenerated] (vert : ∀
     by linarith [h4.1, h4.2, h5.1, h5.2, h6.1, h6.2]⟩
 
 end Finpartition.Pairing
+
+namespace SimpleGraph
+
+variable {I : Type*} {l : Filter I} {V : I → Type*} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+
+open Classical in
+/-- **The magnetization of the ferromagnet on uniform random regular graphs**: the statement of
+`Finpartition.Pairing.tendsto_sum_integral_tilted_graph_div` averaged over all `d`-regular graphs
+on the vertex set. -/
+theorem tendsto_sum_isRegularOfDegree_integral_tilted_div {d : ℕ} (hd1 : 1 ≤ d)
+    (hn : Tendsto (fun i => Fintype.card (V i)) l atTop)
+    (hev : ∀ᶠ i in l, Even (Fintype.card (V i) * d)) {J B u : ℝ} (hJ : 0 < J) (hB : 0 < B)
+    (hu : 0 ≤ u) (hfix : artanh (tanh J * tanh (B + ((d : ℝ) - 1) * u)) = u) :
+    Tendsto (fun i => (∑ G : SimpleGraph (V i) with G.IsRegularOfDegree d, ∑ v, ∫ x,
+          ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J)) /
+        (#{G : SimpleGraph (V i) | G.IsRegularOfDegree d} * Fintype.card (V i)))
+      l (𝓝 (tanh (B + d * u))) :=
+  Finpartition.Pairing.tendsto_sum_isRegularOfDegree_div hd1 hn hev _ _ fun S c hc hS => by
+    convert Finpartition.Pairing.tendsto_sum_integral_tilted_graph_div
+      (fun i => (Prod.fst : V i × Fin d → V i))
+      (fun i v => by rw [card_filter_univ_fst_eq, Fintype.card_fin]) hd1 hn
+      (by simpa using hev) S hc hS hJ hB hu hfix using 8
+
+open Classical in
+/-- **The free entropy of the ferromagnet on uniform random regular graphs**: the average of
+`log Z / n` over all `d`-regular graphs on `n` vertices tends to the Bethe free entropy of the
+`d`-regular tree. -/
+theorem tendsto_sum_isRegularOfDegree_log_partition_div [l.IsCountablyGenerated] {d : ℕ}
+    (hd1 : 1 ≤ d) (hn : Tendsto (fun i => Fintype.card (V i)) l atTop)
+    (hev : ∀ᶠ i in l, Even (Fintype.card (V i) * d)) {J B u : ℝ} (hJ : 0 < J) (hB : 0 < B)
+    (hu : 0 ≤ u) (hfix : artanh (tanh J * tanh (B + ((d : ℝ) - 1) * u)) = u) :
+    Tendsto (fun i => (∑ G : SimpleGraph (V i) with G.IsRegularOfDegree d,
+          log (∑ x, exp (G.isingEnergy (fun _ => B) (fun _ => J) x))) /
+        (#{G : SimpleGraph (V i) | G.IsRegularOfDegree d} * Fintype.card (V i)))
+      l (𝓝 (regularBethe J d B (B + ((d : ℝ) - 1) * u))) :=
+  Finpartition.Pairing.tendsto_sum_isRegularOfDegree_div hd1 hn hev _ _ fun S c hc hS => by
+    convert Finpartition.Pairing.tendsto_sum_log_partition_graph_div
+      (fun i => (Prod.fst : V i × Fin d → V i))
+      (fun i v => by rw [card_filter_univ_fst_eq, Fintype.card_fin]) hd1 hn
+      (by simpa using hev) S hc hS hJ hB hu hfix using 8
+
+end SimpleGraph
