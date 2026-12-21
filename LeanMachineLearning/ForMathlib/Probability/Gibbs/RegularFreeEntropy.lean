@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelGraph
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
@@ -28,8 +28,6 @@ Krzakala–Zdeborová, on the random regular graphs of Exercise 4.2).
 * `SimpleGraph.abs_log_sum_exp_isingEnergy_const_sub_le` and
   `SimpleGraph.abs_sum_integral_tilted_isingEnergy_sub_le`: on a graph with degrees at most `d`,
   the distance of `log Z` and of the total magnetization from their `d`-regular tree values;
-* `Finpartition.Pairing.tendsto_sum_card_degree_graph_lt_div`: the graph of a uniform pairing of a
-  `d`-regular configuration model has `o(n)` vertices of degree less than `d`;
 * `Finpartition.Pairing.tendsto_sum_integral_tilted_graph_div`: the limit of the magnetization;
 * `Finpartition.Pairing.tendsto_sum_log_partition_graph_div`: the limit of the free entropy.
 -/

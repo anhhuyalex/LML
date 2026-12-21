@@ -197,6 +197,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPa
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
 public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
@@ -539,6 +540,7 @@ public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModel
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelCycles
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
