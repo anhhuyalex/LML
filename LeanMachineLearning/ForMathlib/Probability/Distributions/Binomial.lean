@@ -55,22 +55,23 @@ theorem map_ncard_infinitePi_bernoulli {ι : Type*} [Finite ι] (p : I) :
   rfl
 
 /-- **Counting successes along the rows of an array.** For independent Bernoulli propositions
-`X (a, b)` of parameter `p`, the numbers of true values in the rows `a` are independent, each of
-law `Bin(Nat.card β, p)`. -/
-theorem map_ncard_row_infinitePi_bernoulli {α β : Type*} [Fintype α] [Finite β] (p : I) :
+`X (a, b)` of parameter `p`, with finitely many columns `b`, the numbers of true values in the rows
+`a` are independent, each of law `Bin(Nat.card β, p)`. There may be infinitely many rows. -/
+theorem map_ncard_row_infinitePi_bernoulli {α β : Type*} [Finite β] (p : I) :
     (Measure.infinitePi fun _ : α × β => Ber(True, False, p)).map
         (fun X a => {b | X (a, b)}.ncard) =
-      Measure.pi fun _ : α => Bin(Nat.card β, p) := by
+      Measure.infinitePi fun _ : α => Bin(Nat.card β, p) := by
+  have hrow : Measurable fun x : β → Prop => {b | x b}.ncard := measurable_of_countable _
+  have hrows : Measurable fun (x : α → β → Prop) (a : α) => {b | x a b}.ncard :=
+    Measurable.of_eval fun a => hrow.comp (measurable_pi_apply a)
   have hcurry : (Measure.infinitePi fun _ : α × β => Ber(True, False, p)).map
       (fun X a b => X (a, b)) =
-      Measure.pi fun _ : α => Measure.infinitePi fun _ : β => Ber(True, False, p) := by
-    rw [← Measure.infinitePi_eq_pi]
-    exact Measure.infinitePi_map_curry fun (_ : α) (_ : β) => Ber(True, False, p)
+      Measure.infinitePi fun _ : α => Measure.infinitePi fun _ : β => Ber(True, False, p) :=
+    Measure.infinitePi_map_curry fun (_ : α) (_ : β) => Ber(True, False, p)
   have hfac : (fun (X : α × β → Prop) (a : α) => {b | X (a, b)}.ncard) =
       (fun x : α → β → Prop => fun a => {b | x a b}.ncard) ∘ fun X a b => X (a, b) := rfl
-  rw [hfac, ← Measure.map_map (measurable_of_countable _) (measurable_of_countable _), hcurry,
-    Measure.pi_map_pi (f := fun _ : α => fun x : β → Prop => {b | x b}.ncard)
-      fun _ => (measurable_of_countable _).aemeasurable]
+  rw [hfac, ← Measure.map_map hrows (by fun_prop), hcurry,
+    Measure.infinitePi_map_pi _ fun _ => hrow]
   simp only [map_ncard_infinitePi_bernoulli]
 
 /-- **The mean of a function of the row counts.** For independent Bernoulli propositions `X (a, b)`
@@ -83,8 +84,9 @@ theorem integral_ncard_row_infinitePi_bernoulli {α β E : Type*} [Fintype α] [
         ∂(Measure.infinitePi fun _ : α × β => Ber(True, False, p)) =
       ∑' d, (Measure.pi fun _ : α => Bin(Nat.card β, p)).real {d} • f d := by
   rw [← integral_map (measurable_of_countable _).aemeasurable
-    (by rw [map_ncard_row_infinitePi_bernoulli]; exact hf.aestronglyMeasurable),
-    map_ncard_row_infinitePi_bernoulli, integral_countable hf]
+    (by rw [map_ncard_row_infinitePi_bernoulli, Measure.infinitePi_eq_pi]
+        exact hf.aestronglyMeasurable),
+    map_ncard_row_infinitePi_bernoulli, Measure.infinitePi_eq_pi, integral_countable hf]
 
 /-- **Poisson limit theorem.** If `n p n → r`, the probability that `Bin(n, p n)` takes the value
 `k` tends to the probability that `Po(r)` takes it. -/
