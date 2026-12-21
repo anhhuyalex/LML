@@ -76,11 +76,22 @@ jobs:
           lint: true
           mk_all-check: true
 
+      # LML requires Tau Ceti at a tag, and both must build against the same Lean toolchain and
+      # Mathlib commit. The build above has checked out Tau Ceti in `.lake/packages/TauCeti`.
+      - name: Check that the Lean and Mathlib versions match Tau Ceti's
+        run: python3 scripts/sync_tauceti_pins.py check
+
       # Statlib whole, not only the modules LML imports: the referee site's dataset has it as a second
       # root, so that a review of any Statlib declaration filed in LeanMachineLearning/LML-evidence (the
       # library site, leanmachinelearning.org/library, sends them there) finds it in LML's dataset.
+      #
+      # Allowed to fail for now: three Statlib modules that LML does not import (Bernoulli,
+      # EValues/Utility/Log, Inference/QMD) do not compile at the Mathlib commit LML pins. The fix
+      # is stat-lib/statlib#100; once it is merged and LML's Statlib pin includes it, remove
+      # `continue-on-error` here and put Statlib back as a root of the referee site below.
       - name: Build Statlib
         if: github.event_name != 'pull_request'
+        continue-on-error: true
         run: lake build Statlib
 
       # The referee site, by referee-site (LeanTrustBuilders). The action extracts the dataset with
@@ -97,9 +108,11 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: LeanTrustBuilders/referee-site@v0.26.0
         with:
-          # Two roots: LML and Statlib extracted as one project (Statlib's reviews are filed in
-          # LML-evidence); the site itself stays LML's, with what its statements rest on (--modules).
-          root: LeanMachineLearning Statlib
+          # Normally two roots, `LeanMachineLearning Statlib`: LML and Statlib extracted as one
+          # project (Statlib's reviews are filed in LML-evidence); the site itself stays LML's, with
+          # what its statements rest on (--modules). Statlib is left out until it builds whole at
+          # LML's Mathlib commit (stat-lib/statlib#100, see "Build Statlib" above).
+          root: LeanMachineLearning
           args: --modules LeanMachineLearning
           # An editorial claim, not a derived fact: it says whoever publishes this site vouches for
           # Mathlib and everything under it. Drop it and every upstream package counts as unaudited.

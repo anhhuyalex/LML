@@ -6,9 +6,10 @@ on:
   workflow_dispatch:
 
 jobs:
-  # LML gets Mathlib through Statlib: bumping Statlib to its latest `main` commit also moves Mathlib
-  # (and Mathlib's dependencies) to the commits that Statlib pins. Statlib keeps itself close to
-  # Mathlib master with its own updater, and the incompatibilities with Mathlib are tracked there.
+  # LML pins Mathlib to the commit of the Tau Ceti tag it requires (`lakefile.toml`), and that pin
+  # takes precedence over Statlib's. Bumping Statlib therefore moves only Statlib. The bump is
+  # proposed only if LML still builds with the new Statlib commit at LML's Mathlib commit. Moving
+  # Mathlib itself goes through `scripts/sync_tauceti_pins.py`, together with Tau Ceti.
   bump-statlib:
     runs-on: ubuntu-latest
     permissions:
@@ -35,10 +36,9 @@ jobs:
             echo "updated=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          mathlib=$(rev mathlib)
           {
             echo "updated=true"
-            echo "title=chore: bump Statlib to ${new:0:7} (Mathlib ${mathlib:0:7})"
+            echo "title=chore: bump Statlib to ${new:0:7}"
           } >> "$GITHUB_OUTPUT"
 
       # Pull requests opened by this workflow do not trigger the Build workflow, so the bump is
@@ -57,6 +57,6 @@ jobs:
           title:          ${{ steps.bump.outputs.title }}
           commit-message: ${{ steps.bump.outputs.title }}
           body: >
-            Bumps Statlib to its latest `main` commit. LML gets Mathlib through Statlib, so Mathlib
-            moves to the commit that Statlib pins. `lake build --wfail LeanMachineLearning` passed in
-            the workflow run that opened this pull request.
+            Bumps Statlib to its latest `main` commit. Mathlib stays at the commit of the Tau Ceti
+            tag that LML requires. `lake build --wfail LeanMachineLearning` passed in the workflow
+            run that opened this pull request.
