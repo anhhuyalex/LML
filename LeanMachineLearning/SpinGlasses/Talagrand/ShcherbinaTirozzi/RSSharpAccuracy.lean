@@ -115,7 +115,7 @@ theorem shcherbinaTirozziAuxCavityMarked_one {L : Type*} [Fintype L] {n : ℕ} {
     refine (hg.comp (measurable_pi_iff.2 fun i => measurable_fst.comp
       ((measurable_pi_apply i).comp measurable_snd))).mul
       (Finset.measurable_prod _ fun i _ => (hψm i).comp ?_)
-    exact hSm.comp (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))
+    fun_prop
   have hGb (w : Fin (N + 1) ⊕ Unit → ℝ) (σ : L → ℝ^(N + 1) × ℝ) :
       |G_obs w σ| ≤ |C_g| * C_U ^ Fintype.card L * ∏ i, (1 + ‖σ i‖) ^ m := by
     have hg' := abs_comp_le_prod_of_injective hgb (g := Prod.fst) norm_fst_le

@@ -52,13 +52,15 @@ lemma scaled_snoc {m d : ℕ} (X : Fin m → Fin d → ℝ) (x : Fin d → ℝ) 
   funext α
   refine Fin.lastCases ?_ (fun i => ?_) α <;> simp
 
-/-- **Row facts for the extended NTK Gram matrix.** If the extended empirical Gram matrix of the
-dataset `(Xs, xs)` at `θ₀` is within `e ≤ 1` of `L'` in Frobenius norm, then the train-test cross
-kernel `J(θ₀) ∇f(xs; θ₀)` is within `e` of the last row `L'(last, ·)` of `L'`, and the tangent
-feature satisfies `‖∇f(xs; θ₀)‖ ≤ √(|L'(last, last)| + 1)`. -/
-lemma tangent_row_facts {ι : Type*} {P m : ℕ} (f : ι → EuclideanSpace ℝ (Fin P) → ℝ)
-    (Xs : Fin m → ι) (xs : ι) (hm : 0 < m) (θ₀ : EuclideanSpace ℝ (Fin P))
-    (L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) {e : ℝ} (he1 : e ≤ 1)
+/-- **Cross kernel and tangent feature from the extended NTK Gram matrix.** If the extended
+empirical Gram matrix of the dataset `(Xs, xs)` at `θ₀` is within `e ≤ 1` of `L'` in Frobenius
+norm, then the train-test cross kernel `J(θ₀) ∇f(xs; θ₀)` is within `e` of the last row
+`L'(last, ·)` of `L'`, and the tangent feature satisfies `‖∇f(xs; θ₀)‖ ≤ √(|L'(last, last)| + 1)`.
+-/
+lemma norm_crossKernel_sub_le_and_norm_tangentFeature_le {ι : Type*} {P m : ℕ}
+    (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (Xs : Fin m → ι) (xs : ι) (hm : 0 < m)
+    (θ₀ : EuclideanSpace ℝ (Fin P)) (L' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) {e : ℝ}
+    (he1 : e ≤ 1)
     (h : ‖empiricalNTKMatrix f (Fin.snoc (α := fun _ => ι) Xs xs : Fin (m + 1) → ι) θ₀ - L'‖ ≤ e) :
     ‖(WithLp.toLp 2 (outputJacobian f Xs θ₀ *ᵥ (tangentFeature f xs θ₀).ofLp) :
         EuclideanSpace ℝ (Fin m)) -
@@ -188,11 +190,12 @@ theorem tendsto_initMeasure_crossKernel_ge_eps
   rw [hsn, ← tangentFeature_netFromParams_of_differentiable φ hφ n d,
     outputJacobian_mulVec_tangentFeature, (empiricalNTKMatrix_snoc_last _ _ _ _ α).1]
 
-/-- Common core of the finite-horizon and global cross-kernel freezing theorems: the same
-statement on an arbitrary time set `S`, with the good event (`hev`, giving for each `c > 0` the
-displacement radius `C`, the Jacobian bound `M`, the Jacobian drift rate `jacRate`, and a measurable
-event of probability at least `1 - 2 min 1 (c / 8) - c / 4`) taken as a hypothesis. -/
-private theorem tendsto_measure_crossKernel_drift_core
+/-- **Cross-kernel freezing from a Jacobian-drift event.** The statement behind the finite-horizon
+and global cross-kernel freezing theorems, on an arbitrary time set `S`, with the good event
+(`hev`, giving for each `c > 0` the displacement radius `C`, the Jacobian bound `M`, the Jacobian
+drift rate `jacRate`, and a measurable event of probability at least
+`1 - 2 min 1 (c / 8) - c / 4`) taken as a hypothesis. -/
+private theorem tendsto_measure_crossKernel_drift_of_jacobian_drift_event
     {d m : ℕ} (hm : 0 < m) (hd : 0 < d) (φ : ℝ → ℝ) {C₁ C₂ : ℝ}
     (hact : SmoothActivation φ C₁ C₂)
     (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m)) (S : Set ℝ)
@@ -305,7 +308,8 @@ private theorem tendsto_measure_crossKernel_drift_core
         Xs xs : Fin (m + 1) → Fin d → ℝ) (packParams p.1 p.2) - L'‖ < 1 := not_le.1 hpU'
     have hg0 : ‖gradParams φ n d xs (packParams p.1 p.2)‖ ≤ G₀ := by
       rw [hG₀, ← tangentFeature_netFromParams_of_differentiable φ hφ]
-      exact (tangent_row_facts (netFromParams φ n d) Xs xs hm _ L' le_rfl hpU2.le).2
+      exact (norm_crossKernel_sub_le_and_norm_tangentFeature_le (netFromParams φ n d) Xs xs hm _ L'
+        le_rfl hpU2.le).2
     have hreadout : ∀ i : Fin n,
         |packParams p.1 p.2 (paramIndexEquiv n d (Sum.inr i))| ≤
         Real.sqrt (2 * Real.log (2 * n / δ)) := fun i => by
@@ -348,7 +352,8 @@ theorem tendsto_measure_crossKernel_drift_finite_horizon
             (gradParams φ n d
               (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0)).ofLp)‖})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_crossKernel_drift_core hm hd φ hact X y (Set.Icc 0 T) x θ hθ_flow
+  refine tendsto_measure_crossKernel_drift_of_jacobian_drift_event hm hd φ hact X y (Set.Icc 0 T) x
+    θ hθ_flow
     (fun c hc => ?_) hε₀
   obtain ⟨R, C, M, _, jacRate, _, N, -, -, hjr, -, h⟩ :=
     exists_measurableSet_finite_horizon_lazy_training_event hm φ hact X y T hT
@@ -396,7 +401,8 @@ theorem tendsto_measure_crossKernel_drift_global_positive_gap
             (gradParams φ n d
               (fun j => (Real.sqrt (d : ℝ))⁻¹ * x j) (θ n p 0)).ofLp)‖})
       Filter.atTop (nhds 0) := by
-  refine tendsto_measure_crossKernel_drift_core hm hd φ hact X y (Set.Ici 0) x θ hθ_flow
+  refine tendsto_measure_crossKernel_drift_of_jacobian_drift_event hm hd φ hact X y (Set.Ici 0) x
+    θ hθ_flow
     (fun c hc => ?_) hε₀
   obtain ⟨_, jacRate, _, N, C, M, R, -, hjr, -, -, -, -, -, h⟩ :=
     exists_measurableSet_global_lazy_training_event_with_extra hm hd φ hact X y lambda_inf

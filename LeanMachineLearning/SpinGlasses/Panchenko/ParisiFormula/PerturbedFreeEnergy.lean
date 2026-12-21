@@ -136,12 +136,13 @@ theorem integral_log_sum_exp_perturbation_mem_Icc [Fintype α] [Nonempty α] [Is
       Set.Icc (∫ ω, Real.log (∑ a, Real.exp (H ω a)) ∂P₀)
         ((∫ ω, Real.log (∑ a, Real.exp (H ω a)) ∂P₀) + K ^ 2 * (∑' p, b p ^ 2) / 2) := by
   have hs := summable_sqrt_smul_dotProduct hb hb0 hc hy
-  refine integral_log_sum_exp_prod_add_mem_Icc hH hZ
+  have h := integral_log_sum_exp_prod_add_mem_Icc hH hZ
     (fun a => (hasGaussianLaw_tsum_dotProduct hs).eval a)
-    (fun a => integral_tsum_dotProduct_eq_zero (hs a)) fun a => ?_
-  simp only [sq (∑' q, _)]
-  rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs a) (hs a)]
-  exact tsum_smul_dotProduct_self_le hb hc hy a
+    (fun a => integral_tsum_dotProduct_eq_zero (hs a)) fun a => by
+      simp only [sq (∑' q, _)]
+      rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs a) (hs a)]
+      exact tsum_smul_dotProduct_self_le hb hc hy a
+  exact h
 
 /-- **A perturbation with random parameters hardly changes the mean free energy.**  This is
 `integral_log_sum_exp_perturbation_mem_Icc` after averaging over parameters with a law `μ` that is

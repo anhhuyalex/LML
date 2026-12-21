@@ -110,11 +110,9 @@ theorem cavityObservable_congr (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) 
     {ρ ρ' : {j // j ∉ ({a} : Finset ι)} → ℤˣ} (h : ∀ i ∈ cavityBlocks p a r, ρ i = ρ' i) :
     cavityObservable p θ a r t ρ = cavityObservable p θ a r t ρ' := by
   simp only [cavityObservable]
-  congr 1
-  refine sum_congr rfl fun ε _ => ?_
+  refine congrArg (2⁻¹ * ·) (sum_congr rfl fun ε _ => ?_)
   rw [dilutedEnergy_cavity_eq_sum_terms, dilutedEnergy_cavity_eq_sum_terms]
-  congr 1
-  refine sum_congr rfl fun j _ => ?_
+  refine congrArg exp (sum_congr rfl fun j _ => ?_)
   rw [glue_comp_orderEmbOfFin_congr {a} j.1.1.1 j.1.1.2 ε fun i hi =>
     h i (mem_biUnion.2 ⟨j, mem_univ _, hi⟩)]
 

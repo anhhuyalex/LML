@@ -44,10 +44,10 @@ private theorem fresh_rect_incidence {R J : Type*} [DecidableEq R] [DecidableEq 
       if L && S then (if x = a ∧ y = b then 1 else 0) +
         (if x = b ∧ y = a then 1 else 0) else 0 := by
   intro A B c
-  cases L <;> cases S <;>
+  cases L <;> cases S <;> simp [Fintype.sum_prod_type, A, B, c, hpu, hpu.symm] <;>
     by_cases hxa : x = a <;> by_cases hxb : x = b <;>
     by_cases hya : y = a <;> by_cases hyb : y = b <;>
-    simp_all [Fintype.sum_prod_type, A, B, c]
+    simp_all
 
 /-- **The two flagged replicas of a factor are distinct.** For the four Boolean-flagged choices
 of a pair of replicas in a fresh-replica expansion (original label `a`, `b` when the flag is on,

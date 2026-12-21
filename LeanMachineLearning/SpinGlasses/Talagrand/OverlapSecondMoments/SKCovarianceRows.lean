@@ -747,6 +747,7 @@ theorem sk_nu_class_one {m : ℕ}
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q)) := by
   have hρ : Function.Injective (![s, t, t'] : Fin 3 → Fin m) := by
+    clear hν₃ hνm
     intro u v huv
     fin_cases u <;> fin_cases v <;> simp_all [Ne.symm hst, Ne.symm hst', Ne.symm htt']
   have := sk_nu_marginal_inj N β h ν₃ hν₃ νm hνm hρ
@@ -773,6 +774,7 @@ theorem sk_nu_class_zero {m : ℕ}
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q)) := by
   have hρ : Function.Injective (![x, y, x', y'] : Fin 4 → Fin m) := by
+    clear hν₄ hνm
     intro u v huv
     fin_cases u <;> fin_cases v <;>
       simp_all [Ne.symm hxy, Ne.symm hxx', Ne.symm hxy', Ne.symm hyx', Ne.symm hyy',

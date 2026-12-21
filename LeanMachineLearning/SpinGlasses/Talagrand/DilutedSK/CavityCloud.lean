@@ -356,6 +356,7 @@ theorem measurable_coupledAt_param (hθm : Measurable (uncurry θ)) (w : ℝ≥0
       (e := fun z : Λ × Ω => dilutedEnergy p θ (fun I => (z.2 I).1) (fun I => (z.2 I).2))
       (Y := fun (z : Λ × Ω) (τ : ι → ℝ) => U z.1 j (fun s => τ (i s)))
       ((measurable_dilutedEnergy_prod_disorder hθm).comp
+        (f := fun q : (Λ × Ω) × (ι → ℝ) => (q.1.2, q.2))
         ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
       ((hU j).comp ((measurable_fst.comp measurable_fst).prodMk
         (measurable_pi_iff.2 fun s => (measurable_pi_apply (i s)).comp measurable_snd))

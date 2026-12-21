@@ -636,11 +636,11 @@ lemma energy_complementarity_bound_of_monotone
     x_lasso hx_lasso w hdual_selected h_regular h_lipschitz
     (pos_delta_bound_3_of_monotone M r lambda β u hdata hβ hu x_lasso hx_lasso h_regular h_mono)
 
-/-- Common core of `positive_energy_differential_inequality` and
-`positive_energy_differential_inequality_of_monotone`: the energy differential inequality, with the
+/-- **Energy differential inequality from the complementarity bound.** The inequality behind
+`positive_energy_differential_inequality` and its monotone version, with the
 complementarity bound `h_comp` (the conclusion of `energy_complementarity_bound` or its monotone
 version) taken as a hypothesis. -/
-private theorem positive_energy_differential_inequality_core
+private theorem positive_energy_differential_inequality_of_complementarity_bound
     (M Mdagger : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
     (hdata : ProblemData M r lambda)
@@ -757,7 +757,8 @@ theorem positive_energy_differential_inequality
               (scaledPrimalPath x_lasso) τ) +
             1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  exact positive_energy_differential_inequality_core M Mdagger r lambda u hdata x_lasso w hdual
+  exact positive_energy_differential_inequality_of_complementarity_bound M Mdagger r lambda u hdata
+    x_lasso w hdual
     (energy_complementarity_bound M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso w
       hdual_selected h_regular h_lipschitz h_local_affine)
 
@@ -796,7 +797,8 @@ theorem positive_energy_differential_inequality_of_monotone
               (scaledPrimalPath x_lasso) τ) +
             1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  exact positive_energy_differential_inequality_core M Mdagger r lambda u hdata x_lasso w hdual
+  exact positive_energy_differential_inequality_of_complementarity_bound M Mdagger r lambda u hdata
+    x_lasso w hdual
     (energy_complementarity_bound_of_monotone M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso
       w hdual_selected h_regular h_lipschitz h_mono)
 

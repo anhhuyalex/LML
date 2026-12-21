@@ -360,7 +360,9 @@ theorem tendsto_measure_test_prediction_finite_horizon
           (empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p s))
           (empiricalNTKMatrix (netFromParams φ n d) Xs θ₀) L
         linarith
-      obtain ⟨hk, hgnorm⟩ := tangent_row_facts (netFromParams φ n d) Xs xs hm θ₀ L' he1 hpU2.le
+      obtain ⟨hk, hgnorm⟩ :=
+        norm_crossKernel_sub_le_and_norm_tangentFeature_le (netFromParams φ n d) Xs xs hm θ₀ L' he1
+          hpU2.le
       have hKa' := abs_inner_displacement_add_frozenPrediction_le (netFromParams φ n d) Xs y hm'
         hflow hdiff g ht L hK_inf (L⁻¹ *ᵥ kv) kv hLa hJ hK hk t ⟨ht, le_rfl⟩
       have hg' : gradParams φ n d xs θ₀ = g := (tangentFeature_netFromParams_of_differentiable φ
@@ -598,7 +600,9 @@ theorem tendsto_measure_test_prediction_global_positive_gap
           (empiricalNTKMatrix (netFromParams φ n d) Xs (θ n p s))
           (empiricalNTKMatrix (netFromParams φ n d) Xs θ₀) L
         linarith
-      obtain ⟨hk, hgnorm⟩ := tangent_row_facts (netFromParams φ n d) Xs xs hm θ₀ L' he1 hpU2.le
+      obtain ⟨hk, hgnorm⟩ :=
+        norm_crossKernel_sub_le_and_norm_tangentFeature_le (netFromParams φ n d) Xs xs hm θ₀ L' he1
+          hpU2.le
       have hres0 : ‖trainingResidual (netFromParams φ n d) Xs y θ₀‖ ≤ R := by
         have := (hcert 0 le_rfl).2.2.1
         simpa [hflow.init, ν] using this

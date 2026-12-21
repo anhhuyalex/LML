@@ -285,17 +285,18 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
     rw [e, abs_of_nonneg (by positivity)]
     calc β ^ 2 * (1 / t) ≤ 1 / 4 * (1 / t) := by gcongr
       _ = 1 / (4 * t) := by field_simp
-  have hAgap := abs_div_sub_div_le_of_mem_Icc hα hαm (sq_nonneg β) hβ2 (sq_nonneg βm)
-    (by rw [hβmsq]; nlinarith [sq_nonneg β])
+  have hβmle : βm ^ 2 ≤ β ^ 2 := by
+    rw [hβmsq]
+    exact mul_le_of_le_one_right (sq_nonneg β) hθle
+  have hAgap := abs_div_sub_div_le_of_mem_Icc hα hαm (sq_nonneg β) hβ2 (sq_nonneg βm) hβmle
   have hArange (αx bx : ℝ) (hαx : αx ∈ Set.Icc (0 : ℝ) 1) (hb0 : 0 ≤ bx) (hb : bx ≤ 1 / 4) :
       αx / (1 - bx * αx) ∈ Set.Icc (0 : ℝ) (4 / 3) := by
-    have hD : 3 / 4 ≤ 1 - bx * αx := by nlinarith [hαx.1, hαx.2]
+    have hD : 3 / 4 ≤ 1 - bx * αx := by linarith [mul_le_of_le_one_right hb0 hαx.2]
     refine ⟨div_nonneg hαx.1 (by linarith), ?_⟩
     rw [div_le_iff₀ (by linarith)]
     linarith [hαx.1, hαx.2]
   have hAr := hArange α (β ^ 2) hα (sq_nonneg β) hβ2
-  have hAmr := hArange αm (βm ^ 2) hαm (sq_nonneg βm)
-    (by rw [hβmsq]; nlinarith [sq_nonneg β])
+  have hAmr := hArange αm (βm ^ 2) hαm (sq_nonneg βm) (hβmle.trans hβ2)
   have hδ : |θ * Am - A| ≤ 13 * ε := by
     have e : θ * Am - A = (θ - 1) * Am + (Am - A) := by ring
     rw [e]
