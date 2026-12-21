@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Order.Disjointed
 public import Mathlib.Probability.ConditionalProbability
+public import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # Restricting measures to the cells of a partition
@@ -27,12 +28,6 @@ open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- Restriction to a fixed measurable set is a measurable map on the space of measures. -/
-theorem MeasureTheory.Measure.measurable_restrict {s : Set α} (hs : MeasurableSet s) :
-    Measurable fun μ : Measure α => μ.restrict s :=
-  Measure.measurable_of_measurable_coe _ fun t ht => by
-    simp_rw [Measure.restrict_apply ht]
-    exact Measure.measurable_coe (ht.inter hs)
 
 /-- Integration over a fixed measurable set is a measurable function of the measure. -/
 theorem MeasureTheory.Measure.measurable_lintegral_restrict {s : Set α} (hs : MeasurableSet s)

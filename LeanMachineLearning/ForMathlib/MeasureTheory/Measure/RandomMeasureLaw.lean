@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.Process.FiniteDimensionalLaws
+public import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # The law of a random measure
@@ -38,12 +39,6 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-/-- The sum of a countable family of measures is a measurable function of the family. -/
-theorem Measure.measurable_sum {α S : Type*} [Countable α] [MeasurableSpace S] :
-    Measurable fun m : α → Measure S => Measure.sum m := by
-  refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
-  simp only [Measure.sum_apply _ hs]
-  exact Measurable.tsum fun a => (Measure.measurable_coe hs).comp (measurable_pi_apply a)
 
 /-- The counting measure `∑ₐ δ_{zₐ}` is a measurable function of the countable family of points. -/
 theorem Measure.measurable_sum_dirac {α S : Type*} [Countable α] [MeasurableSpace S] :

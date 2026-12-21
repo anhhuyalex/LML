@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
+public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 
 /-!
 # Countable products of countably generated measurable spaces
@@ -22,13 +23,6 @@ for every finite `L` as soon as the σ-algebra of the factor is countably genera
 
 namespace MeasurableSpace
 
-/-- A countable supremum of countably generated σ-algebras is countably generated. -/
-theorem CountablyGenerated.iSup {ι β : Type*} [Countable ι] {m : ι → MeasurableSpace β}
-    (h : ∀ i, @CountablyGenerated β (m i)) : @CountablyGenerated β (⨆ i, m i) := by
-  choose b hbc hb using fun i => (h i).isCountablyGenerated
-  refine @CountablyGenerated.mk _ (⨆ i, m i) ⟨⋃ i, b i, Set.countable_iUnion hbc, ?_⟩
-  rw [← iSup_generateFrom]
-  simp_rw [hb]
 
 /-- A countable product of countably generated measurable spaces is countably generated. -/
 instance CountablyGenerated.pi {ι : Type*} {α : ι → Type*} [Countable ι]

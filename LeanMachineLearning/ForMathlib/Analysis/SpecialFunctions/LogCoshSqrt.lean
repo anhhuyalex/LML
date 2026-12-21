@@ -61,7 +61,7 @@ theorem hasDerivAt_deriv_log_cosh_mul_sqrt_add {β h x : ℝ} (hx : 0 < x) :
         Real.tanh (β * Real.sqrt x + h)) / (4 * Real.sqrt x ^ 3)) x := by
   have h1 : HasDerivAt (fun x => β * Real.sqrt x + h) (β * (1 / (2 * Real.sqrt x))) x :=
     ((hasDerivAt_sqrt hx.ne').const_mul β).add_const h
-  have h2 := ((hasDerivAt_tanh (β * Real.sqrt x + h)).comp x h1).const_mul β
+  have h2 := ((hasDerivAt_tanh_one_sub_sq (β * Real.sqrt x + h)).comp x h1).const_mul β
   have h3 := (hasDerivAt_sqrt hx.ne').const_mul 2
   refine (h2.div h3 (by positivity)).congr_deriv ?_
   simp only [Function.comp_apply]

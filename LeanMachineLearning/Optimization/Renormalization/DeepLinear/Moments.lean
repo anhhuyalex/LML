@@ -238,7 +238,7 @@ theorem jointMoment_outputLaw_odd {dIn dOut : ℕ} (S : MLPShape dIn dOut)
     deepLinearOutputLaw_isNegInvariant S Cw x
   have hodd : Function.Odd F :=
     fun z => odd_monomial_neg (hn := odd_two_mul_add_one m) (a := a) (z := z)
-  exact integral_eq_zero_of_odd (S.deepLinearOutputLaw Cw x) hodd
+  exact integral_eq_zero_of_odd (μ := S.deepLinearOutputLaw Cw x) (ae_of_all _ hodd)
 
 /-- A monomial in the coordinates of the standard multivariate Gaussian is its Wick pairing sum.
 
@@ -1461,9 +1461,11 @@ lemma covariance_batchOutputLaw_eq_integral_mul {A : Type uA}
   let μ : Measure (A → Fin dOut → ℝ) := S.deepLinearBatchLaw Cw D
   have hneg : Measure.IsNegInvariant μ := deepLinearBatchLaw_isNegInvariant S Cw D
   have hX0 : ∫ z, z a i ∂μ = 0 :=
-    integral_eq_zero_of_odd (f := fun z : A → Fin dOut → ℝ => z a i) μ (fun z => by simp)
+    integral_eq_zero_of_odd (μ := μ) (g := fun z : A → Fin dOut → ℝ => z a i)
+      (ae_of_all _ fun z => by simp)
   have hY0 : ∫ z, z b j ∂μ = 0 :=
-    integral_eq_zero_of_odd (f := fun z : A → Fin dOut → ℝ => z b j) μ (fun z => by simp)
+    integral_eq_zero_of_odd (μ := μ) (g := fun z : A → Fin dOut → ℝ => z b j)
+      (ae_of_all _ fun z => by simp)
   simp [covariance, μ, hX0, hY0]
 
 /-- The batch law of a single bias-free initialized affine layer.

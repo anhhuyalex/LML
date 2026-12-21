@@ -27,7 +27,7 @@ namespace ProbabilityTheory
 /-- **Countable sums of independent Poisson variables.** If `X i ~ Po(r i)` are independent and
 `R = ∑ r i`, then `∑ X i` has the law `Po(R)` if `R < ∞`, and `∑ X i = ∞` almost surely if
 `R = ∞`. -/
-theorem iIndepFun.hasLaw_tsum_natCast_poissonMeasure {Ω ι : Type*} [MeasurableSpace Ω]
+theorem iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq {Ω ι : Type*} [MeasurableSpace Ω]
     [Countable ι] {P : Measure Ω} {X : ι → Ω → ℕ} {r : ι → ℝ≥0} (hX : iIndepFun X P)
     (hLaw : ∀ i, HasLaw (X i) Po(r i) P) {R : ℝ≥0∞} (hR : ∑' i, (r i : ℝ≥0∞) = R) :
     HasLaw (fun ω => ∑' i, (X i ω : ℝ≥0∞))

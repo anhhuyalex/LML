@@ -93,7 +93,7 @@ theorem abs_integral_pi_tilted_prod_sub_le {S E R : Type*} [Fintype R] [Measurab
     simp
   have e3 : ∫ τ : R → S × E, F (fun r => (τ r).2) ∂(Measure.pi fun _ => (G.prod ν).tilted h) =
       ∫ x, F x.2 ∂W.tilted H := by
-    rw [Measure.pi_tilted, integral_tilted, integral_tilted, ← hmp.integral_comp',
+    rw [Measure.pi_tilted_eq_tilted_sum, integral_tilted, integral_tilted, ← hmp.integral_comp',
       ← hmp.integral_comp']
     rfl
   have hprob : IsProbabilityMeasure (W.tilted H) := isProbabilityMeasure_tilted hH

@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+public import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Sub-Gaussian bounds by symmetrization
@@ -50,49 +51,6 @@ theorem sq_le_exp_add_exp_neg_sub_two (u : ℝ) : u ^ 2 ≤ Real.exp u + Real.ex
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
 
-/-- **A sub-Gaussian variable with parameter `c` has second moment at most `c`.**  Indeed
-`t² X² ≤ exp (t X) + exp (-t X) - 2`, so `t² 𝔼 X² ≤ 2 (exp (c t² / 2) - 1) ≤ c t² exp (c t² / 2)`,
-and one lets `t → 0`. -/
-theorem HasSubgaussianMGF.integral_sq_le {X : Ω → ℝ} {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) :
-    ∫ ω, X ω ^ 2 ∂μ ≤ c := by
-  have hsq : Integrable (fun ω => X ω ^ 2) μ := by
-    simpa using (h.memLp 2).integrable_sq
-  have key : ∀ t : ℝ, 0 < t → ∫ ω, X ω ^ 2 ∂μ ≤ c * Real.exp (c * t ^ 2 / 2) := by
-    intro t ht
-    have h1 : ∀ ω, t ^ 2 * X ω ^ 2 ≤ Real.exp (t * X ω) + Real.exp (-t * X ω) - 2 := fun ω => by
-      have := sq_le_exp_add_exp_neg_sub_two (t * X ω)
-      rwa [mul_pow, ← neg_mul] at this
-    have h2 : t ^ 2 * ∫ ω, X ω ^ 2 ∂μ ≤ mgf X μ t + mgf X μ (-t) - 2 := by
-      rw [← integral_const_mul]
-      calc ∫ ω, t ^ 2 * X ω ^ 2 ∂μ
-          ≤ ∫ ω, (Real.exp (t * X ω) + Real.exp (-t * X ω) - 2) ∂μ :=
-            integral_mono (hsq.const_mul _)
-              (((h.integrable_exp_mul t).add (h.integrable_exp_mul (-t))).sub
-                (integrable_const 2)) h1
-        _ = mgf X μ t + mgf X μ (-t) - 2 := by
-            have := integral_sub ((h.integrable_exp_mul t).add (h.integrable_exp_mul (-t)))
-              (integrable_const (μ := μ) (2 : ℝ))
-            simp only [Pi.add_apply] at this
-            rw [this, integral_add (h.integrable_exp_mul t) (h.integrable_exp_mul (-t)),
-              integral_const]
-            simp [mgf]
-    have h3 := h.mgf_le t
-    have h4 := h.mgf_le (-t)
-    rw [neg_sq] at h4
-    set x : ℝ := c * t ^ 2 / 2 with hx
-    have hxe : Real.exp x - 1 ≤ x * Real.exp x := by
-      have := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (-x)) (Real.exp_pos x).le
-      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at this
-      nlinarith
-    have h5 : t ^ 2 * ∫ ω, X ω ^ 2 ∂μ ≤ t ^ 2 * (c * Real.exp x) := by
-      calc _ ≤ 2 * (Real.exp x - 1) := by linarith
-        _ ≤ 2 * (x * Real.exp x) := by linarith
-        _ = t ^ 2 * (c * Real.exp x) := by rw [hx]; ring
-    exact le_of_mul_le_mul_left h5 (by positivity)
-  have hlim : Tendsto (fun t : ℝ => (c : ℝ) * Real.exp (c * t ^ 2 / 2)) (𝓝[>] 0) (𝓝 c) := by
-    have hc : Continuous fun t : ℝ => (c : ℝ) * Real.exp (c * t ^ 2 / 2) := by fun_prop
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-  exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun t ht => key t ht)
 
 /-- **Symmetrization.**  Let `F` have exponential moments of all orders under a probability
 measure `μ`.  If `𝔼 exp (t (F z₁ - F z₂)) ≤ exp (c t² / 2)` for the independent pair

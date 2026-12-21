@@ -59,7 +59,7 @@ theorem hasDerivAt_integral_log_cosh_sqrt (β h : ℝ) {x : ℝ} (hx : 0 < x) :
   exact Real.hasDerivAt_comp_mul_sqrt hx (hasDerivAt_integral_comp_affine_gaussianReal_of_bounded
     (f := fun y => Real.log (Real.cosh y)) (f' := Real.tanh)
     (f'' := fun y => 1 - Real.tanh y ^ 2) Real.hasDerivAt_log_cosh
-    Real.hasDerivAt_tanh Real.abs_one_sub_tanh_sq_le h (β * Real.sqrt x))
+    Real.hasDerivAt_tanh_one_sub_sq Real.abs_one_sub_tanh_sq_le h (β * Real.sqrt x))
 
 /-- **The derivative of the replica-symmetric functional:** for `x > 0`,
 `RS'(x) = (β² / 2) (x - 𝔼 tanh² (β √x z + h))` (Talagrand, after Eq. (1.75)). -/

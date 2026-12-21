@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
@@ -158,12 +159,6 @@ theorem abs_exp_sub_exp_le_mul_exp_of_abs_sub_le {u v c : ℝ} (h : |u - v| ≤ 
         rw [hu, ← sub_one_mul, abs_mul, abs_of_pos (Real.exp_pos v)]
     _ ≤ _ := mul_le_mul_of_nonneg_right h1 (Real.exp_pos v).le
 
-/-- `1 + x² / 2 ≤ cosh x`. -/
-theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ Real.cosh x := by
-  have h := sum_le_hasSum (Finset.range 2)
-    (fun n _ => div_nonneg ((even_two_mul n).pow_nonneg x) (Nat.cast_nonneg _))
-    (Real.hasSum_cosh x)
-  simpa [Finset.sum_range_succ, Nat.factorial] using h
 
 /-- Twice the hyperbolic cosine is bounded by twice the exponential of the absolute value. -/
 theorem two_cosh_le_exp_abs_mul (x : ℝ) : 2 * Real.cosh x ≤ 2 * Real.exp |x| :=

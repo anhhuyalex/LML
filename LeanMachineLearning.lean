@@ -313,7 +313,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvNormMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFiniteAtoms
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.IntegralOdd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AbsSqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AffineTiltedBounds
@@ -353,7 +352,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplica
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InfinitePi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InnerProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralSplitExceptional

@@ -35,7 +35,7 @@ theorem hasDerivAt_tanh_mul_add_sub_self (β h t : ℝ) :
       (β * (1 - Real.tanh (β * t + h) ^ 2) - 1) t := by
   have h1 : HasDerivAt (fun t => β * t + h) β t := by
     simpa using ((hasDerivAt_id t).const_mul β).add_const h
-  have h2 := (Real.hasDerivAt_tanh (β * t + h)).comp t h1
+  have h2 := (Real.hasDerivAt_tanh_one_sub_sq (β * t + h)).comp t h1
   exact (h2.sub (hasDerivAt_id t)).congr_deriv (by ring)
 
 /-- The derivative of the residual is strictly decreasing on `[0, ∞)` when `β > 0`, `h ≥ 0`. -/
@@ -310,7 +310,7 @@ theorem exists_ne_zero_tanh_mul_artanh_iff {n a : ℝ} (hn : 0 ≤ n) (ha : |a| 
       fun m hm => by
         have h1 := ((hasDerivAt_artanh (hmem m hm)).comp m
           (by simpa using (hasDerivAt_id m).mul_const a)).const_mul n
-        exact ((hasDerivAt_tanh _).comp m h1).sub (hasDerivAt_id m)
+        exact ((hasDerivAt_tanh_one_sub_sq _).comp m h1).sub (hasDerivAt_id m)
     have hf0 : f 0 = 0 := by simp [hf]
     have hd0 : HasDerivAt f (n * a - 1) 0 := by
       simpa using hderiv 0 ⟨le_rfl, zero_le_one⟩

@@ -9,6 +9,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.Probability.Kernel.WithDensity
+public import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Measurability of exponential tilts
@@ -41,16 +42,6 @@ theorem ProbabilityTheory.Kernel.measurable_tilted (κ : Kernel Ω α) [IsSFinit
     rfl
   simpa only [h] using (Kernel.withDensity κ w).measurable
 
-/-- Tilting a fixed measure by a jointly measurable potential gives a measurable family of
-measures. For a base measure that is not s-finite, all the tilts vanish. Adapted from TauCeti's
-`MeasureTheory.Measure.measurable_tilted` in `TauCeti/MeasureTheory/Measure/Tilted.lean`. -/
-theorem MeasureTheory.Measure.measurable_tilted (μ : Measure α) {e : Ω → α → ℝ}
-    (he : Measurable (Function.uncurry e)) : Measurable fun ω => μ.tilted (e ω) := by
-  by_cases hμ : SFinite μ
-  · exact (Kernel.const Ω μ).measurable_tilted he
-  · have h (ω : Ω) : μ.tilted (e ω) = 0 := tilted_of_not_integrable fun hi =>
-      hμ (sfinite_of_absolutelyContinuous (absolutelyContinuous_tilted hi))
-    simpa only [h] using (measurable_const (a := (0 : Measure α)))
 
 /-- **Integrals against tilted kernels.** A jointly strongly measurable observable has
 strongly measurable integrals against the tilts `(η ω).tilted (e ω)` of an s-finite kernel by a

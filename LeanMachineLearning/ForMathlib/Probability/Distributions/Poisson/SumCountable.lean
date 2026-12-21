@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast
+public import TauCeti.Probability.Distributions.Poisson.Sum
 
 /-!
 # Sums of Poisson random variables
@@ -65,29 +66,6 @@ theorem HasLaw.ae_eq_zero_of_poisson_zero {X : Ω → ℕ}
   have h : ∀ᵐ n ∂P.map X, n = 0 := by rw [hX.map_eq, ae_dirac_eq]; rfl
   exact ae_of_ae_map hX.aemeasurable h
 
-/-- A finite sum of mutually independent Poisson random variables is Poisson, with rate equal
-to the sum of the rates. -/
-theorem iIndepFun.hasLaw_sum_poissonMeasure {X : ι → Ω → ℕ} {r : ι → ℝ≥0}
-    (hX : iIndepFun X P) (hLaw : ∀ i, HasLaw (X i) Po(r i) P) (s : Finset ι) :
-    HasLaw (fun ω => ∑ i ∈ s, X i ω) Po(∑ i ∈ s, r i) P := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      have hP : IsProbabilityMeasure P := hX.isProbabilityMeasure
-      simpa only [Finset.sum_empty, poissonMeasure_zero] using
-        hasLaw_dirac_of_ae_eq (P := P) (X := fun _ : Ω => 0) (x := 0) (Filter.EventuallyEq.refl _ _)
-  | @insert i s hi hs =>
-      have hsum : HasLaw (fun ω => ∑ j ∈ s, X j ω) Po(∑ j ∈ s, r j) P := hs
-      have hindep : IndepFun (X i) (fun ω => ∑ j ∈ s, X j ω) P := by
-        convert (hX.indepFun_finsetSum_of_notMem₀
-          (fun j => (hLaw j).aemeasurable) hi).symm using 1
-        ext ω
-        simp [Finset.sum_apply]
-      have hadd := hindep.hasLaw_add_poissonMeasure (hLaw i) hsum
-      rw [Finset.sum_insert hi]
-      exact hadd.congr (ae_of_all P fun ω => by
-        change (∑ j ∈ insert i s, X j ω) = X i ω + ∑ j ∈ s, X j ω
-        rw [Finset.sum_insert hi])
 
 /-- The sum of a finite mutually independent family of Poisson random variables is Poisson. -/
 theorem iIndepFun.hasLaw_fun_sum_poissonMeasure [Fintype ι] {X : ι → Ω → ℕ}

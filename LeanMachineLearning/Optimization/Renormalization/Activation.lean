@@ -243,12 +243,12 @@ theorem tanh_eq_exp_two_mul (x : ℝ) :
 
 /-- The Real.sigmoid/tanh identity in the source.
 
-Informal proof: `sigmoid (2 y) = (1 + tanh y) / 2` (`Real.one_add_tanh_div_two_eq_sigmoid`, the
+Informal proof: `sigmoid (2 y) = (1 + tanh y) / 2` (`Real.one_add_tanh_div_two`, the
 two-state heat-bath probability) with `y = x / 2`. This is the standard identity recorded, for
 example, at <https://en.wikipedia.org/wiki/Logistic_function#Mathematical_properties>. -/
 theorem logistic_eq_half_add_half_tanh (x : ℝ) :
     Real.sigmoid x = 1 / 2 + 1 / 2 * Real.tanh (x / 2) := by
-  have h := Real.one_add_tanh_div_two_eq_sigmoid (x / 2)
+  have h := Real.one_add_tanh_div_two (x / 2)
   rw [show 2 * (x / 2) = x by ring] at h
   linarith
 

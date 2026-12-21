@@ -129,7 +129,7 @@ theorem tendsto_ising_bp_map (βMF m : ℝ) :
       Filter.atTop (nhds (Real.tanh (βMF * m))) := by
   have hf : HasDerivAt (fun y => Real.artanh (m * Real.tanh y)) m 0 := by
     have h1 : HasDerivAt (fun y => m * Real.tanh y) (m * (1 - Real.tanh 0 ^ 2)) 0 :=
-      (Real.hasDerivAt_tanh 0).const_mul m
+      (Real.hasDerivAt_tanh_one_sub_sq 0).const_mul m
     have h2 := (Real.hasDerivAt_artanh (x := m * Real.tanh 0) (by simp)).comp (0 : ℝ) h1
     simp only [Real.tanh_zero, mul_zero, sq, sub_zero, mul_one, inv_one, one_mul] at h2
     exact h2

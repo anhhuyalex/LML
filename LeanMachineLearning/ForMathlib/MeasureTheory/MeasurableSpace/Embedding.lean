@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.Order.Restriction
 public import Mathlib.Probability.Kernel.IonescuTulcea.Maps
+public import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Measurable equivalences
@@ -107,14 +108,7 @@ lemma IicSuccProd_apply (n : ℕ) (h : Π i : Iic (n + 1), X i) :
     IicSuccProd X n h = (fun i : Iic n ↦ h ⟨i.val, by grind⟩, h ⟨n + 1, by simp⟩) :=
   rfl
 
-lemma coe_prodCongr {α β γ δ : Type*}
-    {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
-    {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
-    (e₁ : MeasurableEquiv α β) (e₂ : MeasurableEquiv γ δ) :
-    (prodCongr e₁ e₂ : (α × γ) → (β × δ)) = Prod.map e₁ e₂ := rfl
 
-lemma coe_refl {α : Type*} {mα : MeasurableSpace α} :
-    (refl α : α → α) = id := rfl
 
 end Iic
 

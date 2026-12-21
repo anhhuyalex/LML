@@ -29,11 +29,11 @@ namespace Real
 theorem tendsto_sub_tanh_div_pow_three :
     Tendsto (fun x : ℝ => (x - Real.tanh x) / x ^ 3) (𝓝[≠] 0) (𝓝 (1 / 3)) := by
   have hf : ∀ x : ℝ, HasDerivAt (fun x => x - Real.tanh x) (Real.tanh x ^ 2) x := fun x => by
-    simpa using (hasDerivAt_id' x).fun_sub (hasDerivAt_tanh x)
+    simpa using (hasDerivAt_id' x).fun_sub (hasDerivAt_tanh_one_sub_sq x)
   have hg : ∀ x : ℝ, HasDerivAt (fun x : ℝ => x ^ 3) (3 * x ^ 2) x := fun x => by
     simpa using hasDerivAt_pow 3 x
   have hslope : Tendsto (fun x : ℝ => Real.tanh x / x) (𝓝[≠] 0) (𝓝 1) := by
-    have h := hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_tanh 0)
+    have h := hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_tanh_one_sub_sq 0)
     rw [Real.tanh_zero] at h
     simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sub_zero] at h
     exact h.congr fun x => by simp [slope_def_field]

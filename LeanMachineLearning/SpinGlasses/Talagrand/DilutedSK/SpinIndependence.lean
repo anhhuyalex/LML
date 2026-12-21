@@ -92,7 +92,7 @@ theorem measurable_integral_pi_dilutedGibbs {S : Type*} [Fintype S] [MeasurableS
         (Measure.pi fun _ : S => Measure.pi fun _ : ι => gaussianReal 0 w).tilted
           (fun τ : S → ι → ℝ => ∑ s, dilutedEnergy p θ (fun I => (ω s I).1)
             (fun I => (ω s I).2) (τ s)) := fun ω =>
-    Measure.pi_tilted (fun _ : S => Measure.pi fun _ : ι => gaussianReal 0 w)
+    Measure.pi_tilted_eq_tilted_sum (fun _ : S => Measure.pi fun _ : ι => gaussianReal 0 w)
       (fun s => dilutedEnergy p θ (fun I => (ω s I).1) (fun I => (ω s I).2))
   have hE : Measurable (Function.uncurry fun (ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T))
       (τ : S → ι → ℝ) => ∑ s, dilutedEnergy p θ (fun I => (ω s I).1) (fun I => (ω s I).2)

@@ -138,7 +138,8 @@ theorem integral_coordinate_deform_eq_zero (A : QuarticCoupling ι)
   have hodd : Function.Odd F := by
     intro z
     simp [F, A.potential_neg]
-  simpa only [F, smul_eq_mul] using integral_eq_zero_of_odd (multivariateGaussian 0 K) hodd
+  simpa only [F, smul_eq_mul] using
+    integral_eq_zero_of_odd (μ := multivariateGaussian 0 K) (ae_of_all _ hodd)
 
 /-! ## Pairing-orbit moment formulae -/
 

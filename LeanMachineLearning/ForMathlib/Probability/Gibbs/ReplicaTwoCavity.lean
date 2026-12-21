@@ -22,7 +22,7 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5, proof of Proposition 5.5.1, (5.73
   `w(θ^{r₁}_{k₀}, θ^{r₁}_{k₁}) w(θ^{r₂}_{k₀}, θ^{r₂}_{k₂})` is
   `∫ (∫ g(θ(z, ξ)) d(tilted)(ξ))² dμ(z)`, `g(x) = ∫∫ w(x, θ(z', ξ')) d(tilted)(ξ') dμ(z')`.
   The proof turns the tilt of the product law into a product of one-dimensional tilts
-  (`Measure.pi_tilted`), uses that distinct replicas and
+  (`Measure.pi_tilted_eq_tilted_sum`), uses that distinct replicas and
   distinct coordinates are independent (`integral_pi_mul_of_ne`, `integral_pi_two_coordinates`,
   `integral_pi_three_coordinates`) and Fubini over the `z`-coordinates.
 
@@ -143,7 +143,7 @@ theorem integral_integral_pi_tilted_pi_two_cavity {Z Ξ T κ R : Type*} [Measura
       ⟨fun k ξ => if k ∈ J then γ (θ (z k, ξ)) else 0, fun _ _ => rfl⟩
     have hin : (Measure.pi fun _ : κ => ν).tilted (fun b => ∑ j ∈ J, γ (θ (z j, b j))) =
         Measure.pi fun k : κ => ν.tilted (ε k) := by
-      rw [Measure.pi_tilted (fun _ : κ => ν) ε]
+      rw [Measure.pi_tilted_eq_tilted_sum (fun _ : κ => ν) ε]
       congr 1
       funext b
       simp only [hε]

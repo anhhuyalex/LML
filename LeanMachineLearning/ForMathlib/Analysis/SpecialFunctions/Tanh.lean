@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Continuity and derivatives of `Real.tanh`
@@ -28,12 +29,6 @@ open Set
 
 namespace Real
 
-/-- `Real.tanh` is continuous. -/
-@[fun_prop]
-theorem continuous_tanh : Continuous Real.tanh := by
-  rw [show Real.tanh = fun x => Real.sinh x / Real.cosh x from
-    funext Real.tanh_eq_sinh_div_cosh]
-  exact Real.continuous_sinh.div Real.continuous_cosh fun x => (Real.cosh_pos x).ne'
 
 /-- `x ↦ log (cosh x)` is continuous, since `cosh` is positive. -/
 @[fun_prop]
@@ -47,7 +42,7 @@ theorem _root_.Continuous.log_cosh {α : Type*} [TopologicalSpace α] {f : α �
   continuous_log_cosh.comp hf
 
 /-- The derivative of `Real.tanh` is `1 - tanh² x`. -/
-theorem hasDerivAt_tanh (x : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x := by
+theorem hasDerivAt_tanh_one_sub_sq (x : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x := by
   have h := (Real.hasDerivAt_sinh x).div (Real.hasDerivAt_cosh x) (Real.cosh_pos x).ne'
   have heq : Real.tanh = Real.sinh / Real.cosh := by
     ext y; exact Real.tanh_eq_sinh_div_cosh y
@@ -64,11 +59,6 @@ theorem hasDerivAt_tanh (x : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x
     rw [(Real.cosh_sq_sub_sinh_sq x).symm]
   rwa [h_id] at h
 
-/-- The derivative of `x ↦ log (cosh x)` is `tanh x`. -/
-theorem hasDerivAt_log_cosh (x : ℝ) :
-    HasDerivAt (fun y => Real.log (Real.cosh y)) (Real.tanh x) x := by
-  have h := (Real.hasDerivAt_cosh x).log (Real.cosh_pos x).ne'
-  rwa [← Real.tanh_eq_sinh_div_cosh] at h
 
 /-- `log (2 cosh x) = log 2 + log cosh x`. -/
 theorem log_two_mul_cosh (x : ℝ) :
@@ -84,13 +74,6 @@ theorem hasDerivAt_log_two_mul_cosh (x : ℝ) :
 theorem log_cosh_nonneg (x : ℝ) : 0 ≤ Real.log (Real.cosh x) :=
   Real.log_nonneg (Real.one_le_cosh x)
 
-/-- `log (cosh x) ≤ |x|`. -/
-theorem log_cosh_le_abs (x : ℝ) : Real.log (Real.cosh x) ≤ |x| := by
-  rw [← Real.cosh_abs x]
-  refine (Real.log_le_log (Real.cosh_pos _) ?_).trans_eq (Real.log_exp _)
-  rw [Real.cosh_eq]
-  have := Real.exp_le_exp.2 (neg_le_self (abs_nonneg x))
-  linarith
 
 /-- `|log (cosh x)| ≤ |x|`. -/
 theorem abs_log_cosh_le_abs (x : ℝ) : |Real.log (Real.cosh x)| ≤ |x| := by
@@ -107,7 +90,7 @@ theorem hasDerivAt_tanh_sq (x : ℝ) :
     HasDerivAt (fun y => Real.tanh y ^ 2) (2 * Real.tanh x * (1 - Real.tanh x ^ 2)) x := by
   have h : HasDerivAt (fun y => (Real.tanh y) ^ 2)
       (2 * Real.tanh x ^ (2 - 1) * (1 - Real.tanh x ^ 2)) x :=
-    (hasDerivAt_tanh x).pow 2
+    (hasDerivAt_tanh_one_sub_sq x).pow 2
   have h_eq : 2 * Real.tanh x ^ (2 - 1) * (1 - Real.tanh x ^ 2) =
       2 * Real.tanh x * (1 - Real.tanh x ^ 2) := by
     simp only [Nat.reduceSub, pow_one]
@@ -118,7 +101,7 @@ theorem hasDerivAt_tanh_sq_deriv (x : ℝ) :
     HasDerivAt (fun y => 2 * Real.tanh y * (1 - Real.tanh y ^ 2))
       (2 * (1 - Real.tanh x ^ 2) * (1 - 3 * Real.tanh x ^ 2)) x := by
   have h1 : HasDerivAt (fun y => 2 * Real.tanh y) (2 * (1 - Real.tanh x ^ 2)) x :=
-    (hasDerivAt_tanh x).const_mul 2
+    (hasDerivAt_tanh_one_sub_sq x).const_mul 2
   have h2 : HasDerivAt (fun y => 1 - Real.tanh y ^ 2)
       (- (2 * Real.tanh x * (1 - Real.tanh x ^ 2))) x := by
     have hsub := (hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_tanh_sq x)
@@ -150,34 +133,11 @@ theorem abs_deriv_tanh_sq_le (x : ℝ) : |2 * Real.tanh x * (1 - Real.tanh x ^ 2
   rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 2), abs_of_nonneg hpos]
   nlinarith
 
-/-- **`tanh` is 1-Lipschitz:** `|tanh x - tanh y| ≤ |x - y|`. -/
-theorem abs_tanh_sub_tanh_le (x y : ℝ) : |Real.tanh x - Real.tanh y| ≤ |x - y| := by
-  have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := Real.tanh)
-    (f' := fun t => 1 - Real.tanh t ^ 2) (s := Set.univ) (C := 1)
-    (fun t _ => (hasDerivAt_tanh t).hasDerivWithinAt)
-    (fun t _ => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (by linarith [Real.tanh_sq_lt_one t])]
-      nlinarith [sq_nonneg (Real.tanh t)])
-    convex_univ (Set.mem_univ y) (Set.mem_univ x)
-  simpa [Real.norm_eq_abs, abs_sub_comm] using h
 
 /-- `|tanh x| ≤ |x|`. -/
 theorem abs_tanh_le_abs (x : ℝ) : |Real.tanh x| ≤ |x| := by
   simpa using abs_tanh_sub_tanh_le x 0
 
-/-- **The addition formula**: `tanh (x + y) = (tanh x + tanh y) / (1 + tanh x tanh y)`. -/
-theorem tanh_add (x y : ℝ) :
-    Real.tanh (x + y) = (Real.tanh x + Real.tanh y) / (1 + Real.tanh x * Real.tanh y) := by
-  have hx := (Real.cosh_pos x).ne'
-  have hy := (Real.cosh_pos y).ne'
-  have h1 : Real.tanh x + Real.tanh y = Real.sinh (x + y) / (Real.cosh x * Real.cosh y) := by
-    rw [Real.sinh_add, Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh]
-    field_simp
-  have h2 : 1 + Real.tanh x * Real.tanh y =
-      Real.cosh (x + y) / (Real.cosh x * Real.cosh y) := by
-    rw [Real.cosh_add, Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh]
-    field_simp
-  rw [h1, h2, div_div_div_cancel_right₀ (mul_ne_zero hx hy), Real.tanh_eq_sinh_div_cosh]
 
 /-- `tanh (h + x) + tanh (h - x) = 2 sinh (2 h) / (cosh (2 h) + cosh (2 x))`. -/
 theorem tanh_add_tanh_sub (h x : ℝ) :
@@ -205,16 +165,16 @@ theorem one_sub_tanh_sq_eq_inv_cosh_sq (y : ℝ) : 1 - Real.tanh y ^ 2 = ((Real.
 
 /-- `tanh' = 1 - tanh²`. -/
 theorem deriv_tanh_eq : deriv Real.tanh = fun y => 1 - Real.tanh y ^ 2 :=
-  funext fun y => (Real.hasDerivAt_tanh y).deriv
+  funext fun y => (Real.hasDerivAt_tanh_one_sub_sq y).deriv
 
 /-- `tanh` is globally `C¹`. -/
 theorem contDiff_one_tanh : ContDiff ℝ 1 Real.tanh :=
-  contDiff_one_iff_deriv.2 ⟨fun y => (Real.hasDerivAt_tanh y).differentiableAt, by
+  contDiff_one_iff_deriv.2 ⟨fun y => (Real.hasDerivAt_tanh_one_sub_sq y).differentiableAt, by
     rw [deriv_tanh_eq]; have := Real.continuous_tanh; fun_prop⟩
 
 /-- `tanh` is increasing. -/
 theorem monotone_tanh : Monotone Real.tanh :=
-  monotone_of_deriv_nonneg (fun y => (Real.hasDerivAt_tanh y).differentiableAt) fun y => by
+  monotone_of_deriv_nonneg (fun y => (Real.hasDerivAt_tanh_one_sub_sq y).differentiableAt) fun y => by
     rw [deriv_tanh_eq]; linarith [Real.tanh_sq_lt_one y]
 
 /-- `tanh` is strictly increasing. -/

@@ -17,6 +17,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.Pi
+public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 
 /-!
 # Gaussian vectors: representation and Stein's identity
@@ -663,15 +664,6 @@ theorem integral_mul_comp_eq_sum_integral_mul {X : κ → Ω → ℝ}
     rcases s with k | k <;> rfl
   exact integral_mul_comp_eq_sum_integral_mul_of_sum hXX (hmean i) hF hFg hFg'
 
-/-- A Gaussian process indexed by a finite type is a Gaussian vector: this passes from Mathlib's
-`IsGaussianProcess` (finite-dimensional marginals) to the `HasGaussianLaw` hypothesis of
-`integral_mul_comp_eq_sum_integral_mul`. -/
-theorem IsGaussianProcess.hasGaussianLaw_pi {S : Type*} [Finite S] {X : S → Ω → ℝ}
-    (hX : IsGaussianProcess X P) : HasGaussianLaw (fun ω s => X s ω) P := by
-  have := Fintype.ofFinite S
-  let L : (Finset.univ (α := S) → ℝ) →L[ℝ] (S → ℝ) :=
-    ContinuousLinearMap.pi fun s => ContinuousLinearMap.proj ⟨s, Finset.mem_univ s⟩
-  exact (hX.hasGaussianLaw Finset.univ).map_fun L
 
 /-- A Gaussian vector with a finite index type is a Gaussian process, the converse of
 `IsGaussianProcess.hasGaussianLaw_pi`. -/

@@ -231,9 +231,9 @@ theorem exists_endpoint_choices_of_pairing_fiber {κ γ : Type*}
   have hc : Fintype.card κ = Fintype.card (ι × Bool) := by
     have hi : Pe.1.val.parts.card = Fintype.card ι := by
       simpa only [Fintype.card_coe] using (Fintype.card_congr Pe.2).symm
-    have hc := Pe.1.two_mul_card_parts
+    have hc := (Finpartition.isPairing_iff.2 Pe.1.property).card_eq_two_mul
     rw [hi, card_univ] at hc
-    simpa only [Fintype.card_prod, Fintype.card_bool, mul_comm] using hc.symm
+    simpa only [Fintype.card_prod, Fintype.card_bool, mul_comm] using hc
   obtain ⟨e, he, _⟩ := exists_equiv_of_pairwiseDisjoint_of_hits S endpoint hc hd hhit
   have hb0 (v : κ) : ∃ b : Bool,
       endpoint (e v) = if b then (pairMap v).1 else (pairMap v).2 := by

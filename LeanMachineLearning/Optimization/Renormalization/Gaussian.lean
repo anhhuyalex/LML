@@ -958,16 +958,15 @@ private lemma partitionTransform_card_two_eq_pairingSum {α : Type*} [DecidableE
   rw [Finpartition.partitionTransform, Finpartition.pairingSum]
   rw [← Finset.sum_filter_add_sum_filter_not
     (s := (Finset.univ : Finset (Finpartition s)))
-    (p := fun P : Finpartition s ↦ Finpartition.IsPairing P)
+    (p := fun P : Finpartition s ↦ ∀ B ∈ P.parts, B.card = 2)
     (f := fun P : Finpartition s ↦
       P.blockProduct (fun B : Finset α ↦ if B.card = 2 then K B else 0))]
   have h_rest :
-      (∑ P ∈ (Finset.univ.filter fun P : Finpartition s ↦ ¬ Finpartition.IsPairing P),
+      (∑ P ∈ (Finset.univ.filter fun P : Finpartition s ↦ ¬ ∀ B ∈ P.parts, B.card = 2),
         P.blockProduct (fun B : Finset α ↦ if B.card = 2 then K B else 0)) = 0 := by
     apply Finset.sum_eq_zero
     intro P hP
-    have hnot : ¬ Finpartition.IsPairing P := (Finset.mem_filter.mp hP).2
-    change ¬ ∀ B ∈ P.parts, B.card = 2 at hnot
+    have hnot : ¬ ∀ B ∈ P.parts, B.card = 2 := (Finset.mem_filter.mp hP).2
     rcases (not_forall.mp hnot) with ⟨B, hB⟩
     rcases (Classical.not_imp.mp hB) with ⟨hBmem, hBcard⟩
     exact Finset.prod_eq_zero hBmem (by simp [hBcard])

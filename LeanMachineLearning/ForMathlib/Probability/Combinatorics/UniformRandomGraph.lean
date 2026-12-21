@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialR
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.HypergeometricLimit
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Data.Finset.Powerset
 
 /-!
 # The random graph with a given number of edges, and the end of a random edge
@@ -18,8 +19,6 @@ here it is `uniformOn {G | G.edgeSet.ncard = M}`. (Krzakala–Zdeborová, Exerci
 
 ## Main results
 
-* `Finset.card_filter_powersetCard_card_inter`: how many `M`-subsets of `E` meet `T ⊆ E` in
-  exactly `k` points;
 * `SimpleGraph.real_uniformOn_adj`: two vertices are adjacent with probability `M / C(|V|, 2)`;
 * `SimpleGraph.real_uniformOn_degree` and `SimpleGraph.tendsto_real_uniformOn_degree`: the degree
   of a vertex is hypergeometric, and Poisson of mean `c` when `2 M / |V| → c`;
@@ -31,44 +30,6 @@ here it is `uniformOn {G | G.edgeSet.ncard = M}`. (Krzakala–Zdeborová, Exerci
 
 open MeasureTheory Filter Finset ProbabilityTheory
 open scoped Topology Nat
-
-namespace Finset
-
-/-- The number of `M`-subsets of `E` which meet `T ⊆ E` in exactly `k` points. -/
-theorem card_filter_powersetCard_card_inter {α : Type*} [DecidableEq α] {E T : Finset α}
-    (hT : T ⊆ E) {M k : ℕ} (hk : k ≤ M) :
-    #{S ∈ E.powersetCard M | #(S ∩ T) = k} = (#T).choose k * (#E - #T).choose (M - k) := by
-  rw [← card_sdiff_of_subset hT, ← card_powersetCard, ← card_powersetCard, ← card_product]
-  have hdisj : ∀ {B : Finset α}, B ⊆ E \ T → Disjoint B T := fun hB =>
-    sdiff_disjoint.mono_left hB
-  refine card_nbij' (fun S => (S ∩ T, S \ T)) (fun p => p.1 ∪ p.2) ?_ ?_ ?_ ?_
-  · intro S hS
-    simp only [coe_filter, mem_powersetCard, Set.mem_ofPred_eq] at hS
-    obtain ⟨⟨hSE, hSM⟩, hSk⟩ := hS
-    simp only [coe_product, Set.mem_prod, mem_coe, mem_powersetCard]
-    refine ⟨⟨inter_subset_right, hSk⟩, sdiff_subset_sdiff hSE subset_rfl, ?_⟩
-    rw [card_sdiff, inter_comm, hSk, hSM]
-  · rintro ⟨A, B⟩ hp
-    simp only [coe_product, Set.mem_prod, mem_coe, mem_powersetCard] at hp
-    obtain ⟨⟨hA, hAk⟩, hB, hBk⟩ := hp
-    simp only [coe_filter, mem_powersetCard, Set.mem_ofPred_eq]
-    refine ⟨⟨union_subset (hA.trans hT) (hB.trans sdiff_subset), ?_⟩, ?_⟩
-    · rw [card_union_of_disjoint ((hdisj hB).symm.mono_left hA), hAk, hBk, Nat.add_sub_cancel' hk]
-    · rw [union_inter_distrib_right, inter_eq_left.2 hA,
-        disjoint_iff_inter_eq_empty.1 (hdisj hB), union_empty, hAk]
-  · intro S _
-    dsimp only
-    rw [union_comm, sdiff_union_inter]
-  · rintro ⟨A, B⟩ hp
-    simp only [coe_product, Set.mem_prod, mem_coe, mem_powersetCard] at hp
-    obtain ⟨⟨hA, -⟩, hB, -⟩ := hp
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · rw [union_inter_distrib_right, inter_eq_left.2 hA,
-        disjoint_iff_inter_eq_empty.1 (hdisj hB), union_empty]
-    · rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.2 hA, empty_union,
-        (hdisj hB).sdiff_eq_left]
-
-end Finset
 
 namespace SimpleGraph
 
@@ -225,7 +186,8 @@ theorem real_uniformOn_degree (v : V) {M k : ℕ} (hk : k ≤ M) :
       (E.powersetCard M).filter fun S => #(S ∩ T) = k := filter_congr fun S _ => by
     rw [show (S : Set (Sym2 V)) ∩ (⊤ : SimpleGraph V).incidenceSet v = ↑(S ∩ T) by
       rw [coe_inter, hT, coe_incidenceFinset], Set.ncard_coe_finset]
-  rw [hfilter, card_filter_powersetCard_card_inter hTE hk, hcardT,
+  rw [hfilter, card_filter_powersetCard_card_inter E T hk, inter_eq_right.2 hTE,
+    card_sdiff_of_subset hTE, hcardT,
     card_edgeFinset_top_eq_card_choose_two, Nat.cast_mul]
 
 end SimpleGraph

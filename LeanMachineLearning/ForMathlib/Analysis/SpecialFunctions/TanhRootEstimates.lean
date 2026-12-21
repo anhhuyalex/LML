@@ -102,7 +102,7 @@ theorem mul_one_sub_sq_le_of_root {β h m m₂ : ℝ} (hβ : 2 ≤ β) (hh : 0 �
 private theorem hasDerivAt_tanh_sub_cube_sub_mul (y : ℝ) :
     HasDerivAt (fun y => Real.tanh y - 2 / 3 * Real.tanh y ^ 3 - y * (1 - Real.tanh y ^ 2))
       (2 * Real.tanh y * (1 - Real.tanh y ^ 2) * (y - Real.tanh y)) y := by
-  have h1 := hasDerivAt_tanh y
+  have h1 := hasDerivAt_tanh_one_sub_sq y
   have h3 := h1.pow 3
   have h2 := hasDerivAt_tanh_sq y
   have h4 := (hasDerivAt_id y).mul ((hasDerivAt_const y (1 : ℝ)).sub h2)

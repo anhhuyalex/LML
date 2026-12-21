@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+public import TauCeti.Analysis.Calculus.DerivativeTest
 
 /-!
 # Function values from the sign of a derivative
@@ -56,25 +57,5 @@ theorem deriv_sub_deriv_gt_of_convex {ψ : ℝ → ℝ} {lam c dm d0 dp : ℝ} (
   rcases h with h | h <;> nlinarith
 
 open Filter Topology Set in
-/-- **One-sided first-derivative test on the right.** If `f` has a local minimum on `[a, ∞)` at
-`a`, its right derivative at `a` is nonnegative. -/
-theorem IsLocalMinOn.hasDerivWithinAt_Ici_nonneg {f : ℝ → ℝ} {f' a : ℝ}
-    (h : IsLocalMinOn f (Ici a) a) (hf : HasDerivWithinAt f f' (Ici a) a) : 0 ≤ f' := by
-  have hs := hasDerivWithinAt_iff_tendsto_slope.1 hf
-  rw [Ici_sdiff_left] at hs
-  refine ge_of_tendsto hs ?_
-  filter_upwards [nhdsWithin_mono a Ioi_subset_Ici_self h, self_mem_nhdsWithin] with y hy hya
-  rw [slope_def_field]
-  exact div_nonneg (sub_nonneg.2 hy) (sub_nonneg.2 (le_of_lt hya))
 
 open Filter Topology Set in
-/-- **One-sided first-derivative test on the left.** If `f` has a local minimum on `(-∞, a]` at
-`a`, its left derivative at `a` is nonpositive. -/
-theorem IsLocalMinOn.hasDerivWithinAt_Iic_nonpos {f : ℝ → ℝ} {f' a : ℝ}
-    (h : IsLocalMinOn f (Iic a) a) (hf : HasDerivWithinAt f f' (Iic a) a) : f' ≤ 0 := by
-  have hs := hasDerivWithinAt_iff_tendsto_slope.1 hf
-  rw [Iic_sdiff_right] at hs
-  refine le_of_tendsto hs ?_
-  filter_upwards [nhdsWithin_mono a Iio_subset_Iic_self h, self_mem_nhdsWithin] with y hy hya
-  rw [slope_def_field]
-  exact div_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 hy) (sub_nonpos.2 (le_of_lt hya))
