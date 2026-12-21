@@ -4200,7 +4200,7 @@ $Z^{|V|}\prod_{ij}a_{i\to j}a_{j\to i}$.
 
 \begin{theorem}[The Bethe formula on a tree factor graph]\label{thm:inference-zk:bethe-factor-tree}
   \lean{FactorGraph.lintegral_pairWeight_incidence,
-        FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe}
+        FactorGraph.exists_pairwise_messages, FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe}
   \leanok
   \uses{thm:inference-zk:bethe-tree}
 \zksource{Chapter 5, Section~5.1 and Section~5.2, the formula (5.1)}
@@ -5206,6 +5206,7 @@ neighbours are asymptotically Poisson, and Scheff\'e's lemma exchanges the limit
 
 \begin{theorem}[Comparison inequalities for the Ising model]\label{thm:inference-zk:ising-comparison}
   \lean{SimpleGraph.isingEnergy, SimpleGraph.abs_integral_tilted_isingEnergy_le,
+        Finset.sum_piecewise_swap, Finset.sum_nonpos_of_forall_sum_piecewise_nonpos,
         SimpleGraph.integral_tilted_isingEnergy_mul_le, SimpleGraph.integral_tilted_isingEnergy_induce,
         MeasureTheory.integral_count_tilted_prod_fst}
   \leanok

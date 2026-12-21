@@ -92,31 +92,26 @@ theorem bpProduct_pairwise_inr (m : ∀ v (_ : ι ⊕ F), State scope Λ v → �
 
 variable [Fintype ι] [Fintype F] [DecidableEq F] [Fintype Λ] [Nonempty Λ]
 
-/-- **The Bethe formula on a tree factor graph** (5.1), in the notation of the notes.
-
-`R i a s` is the restricted partition function `Z^{i→a}(s)` of the subtree hanging from the
-variable `i` away from the factor `a` and `V a i s` that of the subtree hanging from the factor `a`
-away from `i`; they satisfy the recursions of the notes (`hR`, `hV`), and `χ`, `ψ` are their
-normalizations, the messages of belief propagation. Then
-`Z ∏_{i,a ∋ i} Z^{ia} = ∏_i Z^i ∏_a Z^a`, where `Z^{ia} = ∑ s, χ i a s * ψ a i s`,
-`Z^i = ∑ s, g i s * ∏_{a ∋ i} ψ a i s`, `Z^a = ∑ y, f a y * ∏_{j ∈ a} χ j a (y j)` and `Z` is the
-partition function of the factor graph. It is the pairwise Bethe formula
-`SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex` on the incidence graph. -/
-theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
+omit [Nonempty Λ] in
+/-- **The messages of the pairwise model of a factor graph.** Given the restricted partition
+functions `R` and `V` satisfying the recursions, there are messages `m` of the pairwise model on the
+incidence graph, a fixed point of the belief propagation update, which equal `R i a` from a
+variable `i` to a factor `a`, and from `a` to `i` the local configurations weighted by `f` and the
+other incoming messages. -/
+theorem exists_pairwise_messages
     (R : ι → F → Λ → ℝ≥0∞) (V : F → ι → Λ → ℝ≥0∞)
     (hR : ∀ i a, i ∈ scope a → ∀ s,
       R i a s = g i s * ∏ b ∈ (univ.filter fun b => i ∈ scope b).erase a, V b i s)
     (hV : ∀ a i (h : i ∈ scope a) s, V a i s = ∑ y : scope a → Λ,
-      if y ⟨i, h⟩ = s then f a y * ∏ j ∈ (univ : Finset (scope a)).erase ⟨i, h⟩, R j a (y j) else 0)
-    (hR0 : ∀ i a, i ∈ scope a → ∑ s, R i a s ≠ 0)
-    (hV0 : ∀ a i, i ∈ scope a → ∑ s, V a i s ≠ 0)
-    (χ : ι → F → Λ → ℝ≥0∞) (ψ : F → ι → Λ → ℝ≥0∞)
-    (hχ : ∀ i a s, χ i a s = R i a s * (∑ s', R i a s')⁻¹)
-    (hψ : ∀ a i s, ψ a i s = V a i s * (∑ s', V a i s')⁻¹) :
-    (∑ x : ι → Λ, (∏ i, g i (x i)) * ∏ a, f a fun j => x j) *
-        ∏ i, ∏ a ∈ univ.filter (fun a => i ∈ scope a), ∑ s, χ i a s * ψ a i s =
-      (∏ i, ∑ s, g i s * ∏ a ∈ univ.filter (fun a => i ∈ scope a), ψ a i s) *
-        ∏ a, ∑ y : scope a → Λ, f a y * ∏ j : scope a, χ j a (y j) := by
+      if y ⟨i, h⟩ = s then f a y * ∏ j ∈ (univ : Finset (scope a)).erase ⟨i, h⟩, R j a (y j)
+        else 0) :
+    ∃ m : ∀ v (_ : ι ⊕ F), State scope Λ v → ℝ≥0∞,
+      (∀ i a, i ∈ scope a → m (.inl i) (.inr a) = R i a) ∧
+      (∀ a i (h : i ∈ scope a) (y : scope a → Λ), m (.inr a) (.inl i) y =
+        f a y * ∏ j ∈ (univ : Finset (scope a)).erase ⟨i, h⟩, R j a (y j)) ∧
+      ∀ v w, m v w = SimpleGraph.bpProduct (pairwiseWeight scope g f)
+        (pairwiseEdgeWeight scope Λ) (fun _ => Measure.count) m v
+          (((incidence scope).neighborFinset v).erase w) := by
   -- the messages of the pairwise model: `R` from a variable to a factor, and from a factor to
   -- a variable the local configurations weighted by `f` and the other incoming messages
   obtain ⟨m0, hm0a, hm0b⟩ : ∃ m0 : ∀ v (_ : ι ⊕ F), State scope Λ v → ℝ≥0∞,
@@ -183,6 +178,34 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
     refine SimpleGraph.bpProduct_congr fun k hk => ?_
     have hk' := (SimpleGraph.mem_neighborFinset _ _ _).1 (mem_of_mem_erase hk)
     exact (hmm k v hk'.symm).symm
+  exact ⟨m, hma, fun a i h y => by rw [hmb a i h, hm0b a i h y], hm⟩
+
+/-- **The Bethe formula on a tree factor graph** (5.1), in the notation of the notes.
+
+`R i a s` is the restricted partition function `Z^{i→a}(s)` of the subtree hanging from the
+variable `i` away from the factor `a` and `V a i s` that of the subtree hanging from the factor `a`
+away from `i`; they satisfy the recursions of the notes (`hR`, `hV`), and `χ`, `ψ` are their
+normalizations, the messages of belief propagation. Then
+`Z ∏_{i,a ∋ i} Z^{ia} = ∏_i Z^i ∏_a Z^a`, where `Z^{ia} = ∑ s, χ i a s * ψ a i s`,
+`Z^i = ∑ s, g i s * ∏_{a ∋ i} ψ a i s`, `Z^a = ∑ y, f a y * ∏_{j ∈ a} χ j a (y j)` and `Z` is the
+partition function of the factor graph. It is the pairwise Bethe formula
+`SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex` on the incidence graph. -/
+theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
+    (R : ι → F → Λ → ℝ≥0∞) (V : F → ι → Λ → ℝ≥0∞)
+    (hR : ∀ i a, i ∈ scope a → ∀ s,
+      R i a s = g i s * ∏ b ∈ (univ.filter fun b => i ∈ scope b).erase a, V b i s)
+    (hV : ∀ a i (h : i ∈ scope a) s, V a i s = ∑ y : scope a → Λ,
+      if y ⟨i, h⟩ = s then f a y * ∏ j ∈ (univ : Finset (scope a)).erase ⟨i, h⟩, R j a (y j) else 0)
+    (hR0 : ∀ i a, i ∈ scope a → ∑ s, R i a s ≠ 0)
+    (hV0 : ∀ a i, i ∈ scope a → ∑ s, V a i s ≠ 0)
+    (χ : ι → F → Λ → ℝ≥0∞) (ψ : F → ι → Λ → ℝ≥0∞)
+    (hχ : ∀ i a s, χ i a s = R i a s * (∑ s', R i a s')⁻¹)
+    (hψ : ∀ a i s, ψ a i s = V a i s * (∑ s', V a i s')⁻¹) :
+    (∑ x : ι → Λ, (∏ i, g i (x i)) * ∏ a, f a fun j => x j) *
+        ∏ i, ∏ a ∈ univ.filter (fun a => i ∈ scope a), ∑ s, χ i a s * ψ a i s =
+      (∏ i, ∑ s, g i s * ∏ a ∈ univ.filter (fun a => i ∈ scope a), ψ a i s) *
+        ∏ a, ∑ y : scope a → Λ, f a y * ∏ j : scope a, χ j a (y j) := by
+  obtain ⟨m, hma, hmb, hm⟩ := exists_pairwise_messages g f R V hR hV
   have hmass_a : ∀ i a, i ∈ scope a →
       ∫⁻ s, m (.inl i) (.inr a) s ∂Measure.count = ∑ s, R i a s := by
     intro i a h
@@ -191,13 +214,12 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
   have hmass_b : ∀ a i, i ∈ scope a →
       ∫⁻ y, m (.inr a) (.inl i) y ∂Measure.count = ∑ s, V a i s := by
     intro a i h
-    rw [hmb a i h]
     refine (lintegral_count_inr a _).trans ?_
-    simp only [hV a i h]
+    simp only [hV a i h, hmb a i h]
     rw [sum_comm]
     refine sum_congr rfl fun y _ => ?_
     rw [sum_ite_eq]
-    simp [hm0b a i h y]
+    simp
   -- the normalized messages: `m (i → a) / ∑ R = χ` and the `y`-marginal of `m (a → i)` is `ψ`
   have hχη : ∀ i a, i ∈ scope a → ∀ s : Λ, m (.inl i) (.inr a) s *
       (∫⁻ t, m (.inl i) (.inr a) t ∂Measure.count)⁻¹ = χ i a s := by
@@ -211,7 +233,7 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
     rw [hmass_b a i h, lintegral_pairwiseEdgeWeight_inl_inr h s, hψ, hV a i h s, sum_mul]
     refine sum_congr rfl fun y _ => ?_
     split_ifs
-    · rw [hmb a i h, hm0b a i h y]
+    · rw [hmb a i h y]
     · exact (zero_mul _).symm
   have hz1 : ∀ i a, i ∈ scope a →
       ∫⁻ s : State scope Λ (.inl i), ∫⁻ y : State scope Λ (.inr a),

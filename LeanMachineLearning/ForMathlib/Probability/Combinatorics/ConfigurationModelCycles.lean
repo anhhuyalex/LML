@@ -236,9 +236,7 @@ theorem tendsto_sum_card_rootedCycles_div_card {d : ℕ} (hd : 1 ≤ d) (k : ℕ
       simp only [g]
       field_simp
       ring
-    have hlim := hg.tendsto.comp tendsto_one_div_atTop_nhds_zero_nat
-    rw [hg0] at hlim
-    refine hlim.congr' ?_
+    refine tendsto_of_eventually_eq_comp_one_div_nat hg hg0 ?_
     filter_upwards [eventually_ge_atTop (j + 1)] with N hN
     have hN1 : (j : ℝ) + 1 ≤ N := by exact_mod_cast hN
     have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
@@ -248,7 +246,7 @@ theorem tendsto_sum_card_rootedCycles_div_card {d : ℕ} (hd : 1 ≤ d) (k : ℕ
       intro h
       field_simp at h
       nlinarith
-    simp only [g, Function.comp_apply]
+    simp only [g]
     field_simp
     congr 1
     ring

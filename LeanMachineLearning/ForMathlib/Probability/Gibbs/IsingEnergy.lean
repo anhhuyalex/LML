@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiecewiseSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GriffithsInequalities
 public import Mathlib.Combinatorics.SimpleGraph.Finite
@@ -301,13 +302,6 @@ theorem integral_tilted_isingEnergy_mul_le [DecidableEq V] [DecidableRel G.Adj] 
   have hsum : ∑ x, (((ψ x : ℤ) : ℝ) - M) * φ x * exp (G.isingEnergy h J x) ≤ 0 := by
     set F : (V → ℤˣ) → ℝ := fun x =>
       (((ψ x : ℤ) : ℝ) - M) * φ x * exp (G.isingEnergy h J x) with hF
-    let σ : (V → ℤˣ) × (V → ℤˣ) → (V → ℤˣ) × (V → ℤˣ) := fun p =>
-      (S.piecewise p.1 p.2, S.piecewise p.2 p.1)
-    have hσ : Function.Involutive σ := fun p => by
-      refine Prod.ext (funext fun i => ?_) (funext fun i => ?_) <;>
-        by_cases hi : i ∈ S <;> simp [σ, hi]
-    have h1 : ∑ p : (V → ℤˣ) × (V → ℤˣ), F (σ p).1 = ∑ p : (V → ℤˣ) × (V → ℤˣ), F p.1 :=
-      Equiv.sum_comp (hσ.toPerm σ) fun p => F p.1
     have h2 : ∀ x z, F (S.piecewise x z) = φ z * exp (R z) *
         ((((ψ x : ℤ) : ℝ) - M) * exp (G.isingEnergy (hz z) JS x)) := fun x z => by
       have hout : ∀ i ∉ S, S.piecewise x z i = z i := fun i hi => S.piecewise_eq_of_notMem _ _ hi
@@ -316,14 +310,9 @@ theorem integral_tilted_isingEnergy_mul_le [DecidableEq V] [DecidableRel G.Adj] 
       rw [hψ fun i hi => hins i hi, hφ fun i hi => hout i (by simpa using hi), hE,
         hhz' _ _ hout, hRdep _ _ hout, hin z _ _ hins, exp_add]
       ring
-    have h3 : ∑ p : (V → ℤˣ) × (V → ℤˣ), F (σ p).1 ≤ 0 := by
-      rw [Fintype.sum_prod_type_right]
-      refine sum_nonpos fun z _ => ?_
-      simp only [σ, h2, ← mul_sum]
-      exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (hφ0 z) (exp_pos _).le) (hinner z)
-    rw [h1, Fintype.sum_prod_type] at h3
-    simp only [sum_const, card_univ, nsmul_eq_mul, ← mul_sum] at h3
-    exact nonpos_of_mul_nonpos_right h3 (Nat.cast_pos.2 Fintype.card_pos)
+    refine sum_nonpos_of_forall_sum_piecewise_nonpos S F fun z => ?_
+    simp only [h2 _ z, ← mul_sum]
+    exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (hφ0 z) (exp_pos _).le) (hinner z)
   have hZ : 0 < ∑ x, exp (G.isingEnergy h J x) := sum_pos (fun _ _ => exp_pos _) univ_nonempty
   rw [integral_count_tilted, integral_count_tilted]
   simp only [div_mul_eq_mul_div, ← sum_div]
