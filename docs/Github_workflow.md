@@ -22,7 +22,7 @@ The live site is at: https://anhhuyalex.github.io/LML/
 | Tutorial docs (Verso) | `/tutorial/` | `LMLTutorial/` via `scripts/build_docs.sh` | push + PR |
 | Exposition (interactive theorem browser) | `/exposition/` | `LeanMachineLearning/exposition` tool + Lean source | push only |
 | Repository statistics | `/exposition/stats/` | Referee's collected data via `scripts/build_stats.py` | full site on push; example tests on PR + manual |
-| API docs | `/docs/` | `leanprover-community/docgen-action` | push + PR |
+| Blueprint (web and PDF) | `/blueprint/`, `/blueprint.pdf` | `leanprover-community/docgen-action` (`api-docs: false`) | push + PR |
 | Leanviz declaration browser | `/leanviz/?p=lml#/` | compiled project via `scripts/build_leanviz.sh` | push + PR + manual |
 
 The exposition step is skipped on PRs to save build time — you only get it after merging to `main`.
@@ -37,11 +37,12 @@ Before the main build, a separate **Check Stats from a clean checkout** job runs
 2. **Build and lint** (`leanprover/lean-action`) — compiles the library, runs all linters, and checks that `LeanMachineLearning.lean` is up to date via `mk_all`.
 3. **Build exposition** — on pushes, the pinned Referee action collects declarations, maintains its provenance ledger, compares the previous build, and renders the site.
 4. **Build Verso docs** (`scripts/build_docs.sh`) — builds the tutorial using `lake exe tutorial`.
-5. **Build API docs and blueprint** — `docgen-action` generates the documentation; pushes also refresh LML's own API pages.
-6. **Assemble exposition and Stats** — copy Referee's site, then use its collected-data output to add the Stats page and navigation. This does not run another Lean extraction.
-7. **Build and validate leanviz** — sets up .NET 10, builds pinned reader/generator sources in a temporary directory, generates `home_page/leanviz/`, and checks the bundle and browser rendering. This also runs on PRs and manual dispatch; failures fail the workflow.
-8. **Validate Stats** — test a small example on every run, and the full assembled Stats site on pushes. Checks include desktop and phone browser interactions.
-9. **Deploy** — on pushes, upload all of `home_page/` as one GitHub Pages artifact and deploy it.
+5. **Build the blueprint** — `docgen-action` builds the blueprint's PDF and web pages and runs `checkdecls`. It no longer builds the API documentation (doc-gen4): the site has no `/docs/` pages.
+6. **Link the blueprint to the source code** — leanblueprint links each `\lean{...}` name to `<dochome>/find/#doc/<name>`, an API documentation page. `scripts/declaration_ranges.lean` looks up the module and lines of every name in `blueprint/lean_decls`, and `scripts/link_blueprint_to_source.py` rewrites those links into GitHub permalinks: LML at the commit of the build, Mathlib, Tau Ceti and the other dependencies at the commits of `lake-manifest.json`, and Lean core at the tag of `lean-toolchain`. A name without a source location fails the step.
+7. **Assemble exposition and Stats** — copy Referee's site, then use its collected-data output to add the Stats page and navigation. This does not run another Lean extraction.
+8. **Build and validate leanviz** — sets up .NET 10, builds pinned reader/generator sources in a temporary directory, generates `home_page/leanviz/`, and checks the bundle and browser rendering. This also runs on PRs and manual dispatch; failures fail the workflow.
+9. **Validate Stats** — test a small example on every run, and the full assembled Stats site on pushes. Checks include desktop and phone browser interactions.
+10. **Deploy** — on pushes, upload all of `home_page/` as one GitHub Pages artifact and deploy it.
 
 ---
 
@@ -205,15 +206,17 @@ lake env "$EXPOSITION_BIN" extract --data data.json --output ./exposition-out
 python3 -m http.server 8080 --directory ./exposition-out
 ```
 
-### API docs (doc-gen4)
+### Blueprint links to the source code
 
 ```bash
-cd /jukebox/norman/qanguyen/autoform/LML/docbuild
-lake build LeanMachineLearning:docs
-python3 -m http.server 8080 --directory .lake/build/doc/
+export PATH=/mnt/cup/labs/norman/qanguyen/autoform/.venv/bin:$PATH
+leanblueprint web            # regenerates blueprint/lean_decls and blueprint/web
+lake env lean --run scripts/declaration_ranges.lean LeanMachineLearning blueprint/lean_decls > ranges.tsv
+python3 scripts/link_blueprint_to_source.py ranges.tsv blueprint/web
 ```
 
-Must be served via HTTP — opening HTML files directly in a browser breaks navigation.
+The lookup loads the whole library, so it needs an up-to-date `lake build` and takes a few minutes on
+the cluster's network disk. Without `--repository` and `--rev`, LML's links point at `origin` and `HEAD`.
 
 ### Tutorial docs
 
