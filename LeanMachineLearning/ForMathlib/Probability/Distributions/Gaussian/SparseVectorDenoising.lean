@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -191,27 +192,263 @@ theorem sub_le_sparseVectorFreeEntropy [Nonempty ι] (i₀ : ι) {c Δ : ℝ} (h
     field_simp
   linarith
 
-/-- Nonnegativity of `sparseVectorFreeEntropy`: for any `c > 0` and `Δ > 0`, `0 ≤ Φ_N(Δ)`.
-Proof: `Φ_N` is `c⁻¹` times the KL divergence of the model law from the null Gaussian law, so
-using `Z(z)` under the null law gives `𝔼_null [Z log Z] ≥ 𝔼_null [Z - 1] = 0`. -/
-theorem sparseVectorFreeEntropy_nonneg [Nonempty ι] (i₀ : ι) {c Δ : ℝ} (hc : 0 < c) (hΔ : 0 < Δ) :
-    0 ≤ sparseVectorFreeEntropy i₀ c Δ := by
+/-- `|log (sparseVectorNullZ c Δ z)| ≤ log d + c / (2 Δ) + √(c / Δ) * ∑ |z j|`. -/
+private theorem abs_log_sparseVectorNullZ_le [Nonempty ι] {c Δ : ℝ} (hc : 0 < c) (hΔ : 0 < Δ)
+    (z : ι → ℝ) :
+    |log (sparseVectorNullZ c Δ z)| ≤
+      log (Fintype.card ι) + c / (2 * Δ) + √(c / Δ) * ∑ j : ι, |z j| := by
+  have hd : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  have hpos : 0 < sparseVectorNullZ c Δ z :=
+    mul_pos (inv_pos.2 hd) (Finset.sum_pos (fun _ _ => exp_pos _) Finset.univ_nonempty)
+  set B := c / (2 * Δ) + √(c / Δ) * ∑ j : ι, |z j|
+  have hB (i : ι) : |-(c / (2 * Δ)) + √(c / Δ) * z i| ≤ B := by
+    have h1 : |√(c / Δ) * z i| ≤ √(c / Δ) * ∑ j : ι, |z j| := by
+      rw [abs_mul, abs_of_nonneg (sqrt_nonneg _)]
+      exact mul_le_mul_of_nonneg_left
+        (Finset.single_le_sum (fun j _ => abs_nonneg (z j)) (Finset.mem_univ i)) (sqrt_nonneg _)
+    calc |-(c / (2 * Δ)) + √(c / Δ) * z i|
+        ≤ |-(c / (2 * Δ))| + |√(c / Δ) * z i| := abs_add_le _ _
+      _ ≤ c / (2 * Δ) + √(c / Δ) * ∑ j : ι, |z j| := by
+          rw [abs_neg, abs_of_nonneg (by positivity)]; linarith
+  have hlo : exp (-B) ≤ sparseVectorNullZ c Δ z := by
+    rw [sparseVectorNullZ]
+    calc exp (-B) = (Fintype.card ι : ℝ)⁻¹ * ∑ _ : ι, exp (-B) := by simp [hd.ne']
+      _ ≤ _ := mul_le_mul_of_nonneg_left
+          (Finset.sum_le_sum fun i _ => exp_le_exp.2 (neg_le_of_abs_le (hB i))) (inv_nonneg.2 hd.le)
+  have hhi : sparseVectorNullZ c Δ z ≤ exp B := by
+    rw [sparseVectorNullZ]
+    calc _ ≤ (Fintype.card ι : ℝ)⁻¹ * ∑ _ : ι, exp B := mul_le_mul_of_nonneg_left
+          (Finset.sum_le_sum fun i _ => exp_le_exp.2 (le_of_abs_le (hB i))) (inv_nonneg.2 hd.le)
+      _ = exp B := by simp [hd.ne']
+  have hlogd : 0 ≤ log (Fintype.card ι) := log_nonneg (by exact_mod_cast Fintype.card_pos)
+  exact abs_le.2 ⟨by linarith [show -B ≤ log (sparseVectorNullZ c Δ z) by
+      simpa [log_exp] using log_le_log (exp_pos _) hlo],
+    by linarith [show log (sparseVectorNullZ c Δ z) ≤ B by
+      simpa [log_exp] using log_le_log hpos hhi]⟩
+
+/-- Integrability of `exp (-(c / (2 Δ)) + √(c / Δ) * z i) * log (sparseVectorNullZ c Δ z)` under
+i.i.d. standard Gaussian noise. -/
+private theorem integrable_exp_mul_log_sparseVectorNullZ [Nonempty ι] {c Δ : ℝ}
+    (hc : 0 < c) (hΔ : 0 < Δ) (i : ι) :
+    Integrable (fun z : ι → ℝ =>
+        exp (-(c / (2 * Δ)) + √(c / Δ) * z i) * log (sparseVectorNullZ c Δ z))
+      (Measure.pi fun _ : ι => gaussianReal 0 1) := by
   set γ : Measure (ι → ℝ) := Measure.pi fun _ : ι => gaussianReal 0 1
+  set a := √(c / Δ)
+  have hdom : Integrable (fun z : ι → ℝ =>
+      exp (-(c / (2 * Δ)) + a * z i) *
+        (log (Fintype.card ι) + c / (2 * Δ) + a * ∑ j : ι, |z j|)) γ := by
+    have hsum_int : Integrable (fun z : ι → ℝ =>
+        ∑ j : ι, exp (a * z i) * |z j|) γ := by
+      refine integrable_finsetSum Finset.univ fun j _ => ?_
+      have h1 : Integrable (fun z : ι → ℝ => exp ((a + 1) * z i)) γ :=
+        integrable_comp_eval (i := i) (integrable_exp_mul_gaussianReal _)
+      have h2 : Integrable (fun z : ι → ℝ => exp ((a - 1) * z i)) γ :=
+        integrable_comp_eval (i := i) (integrable_exp_mul_gaussianReal _)
+      by_cases hij : j = i
+      · subst hij
+        refine (h1.add h2).mono' (by fun_prop) (.of_forall fun z => ?_)
+        rw [Real.norm_of_nonneg (mul_nonneg (exp_pos _).le (abs_nonneg _))]
+        rcases le_total 0 (z j) with hz | hz
+        · rw [abs_of_nonneg hz]
+          have : z j ≤ exp (z j) := by linarith [add_one_le_exp (z j)]
+          calc exp (a * z j) * z j ≤ exp (a * z j) * exp (z j) :=
+                mul_le_mul_of_nonneg_left this (exp_pos _).le
+            _ = exp ((a + 1) * z j) := by rw [← exp_add]; ring_nf
+            _ ≤ _ := le_add_of_nonneg_right (exp_pos _).le
+        · rw [abs_of_nonpos hz]
+          have : -z j ≤ exp (-z j) := by linarith [add_one_le_exp (-z j)]
+          calc exp (a * z j) * -z j ≤ exp (a * z j) * exp (-z j) :=
+                mul_le_mul_of_nonneg_left this (exp_pos _).le
+            _ = exp ((a - 1) * z j) := by rw [← exp_add]; ring_nf
+            _ ≤ _ := le_add_of_nonneg_left (exp_pos _).le
+      · have hprod : Integrable (fun z : ι → ℝ =>
+            ∏ k : ι, (if k = i then exp (a * z k) else if k = j then |z k| else 1)) γ :=
+          Integrable.fintype_prod fun k => by
+            split_ifs
+            · exact integrable_exp_mul_gaussianReal _
+            · exact integrable_abs_id_gaussianReal
+            · exact integrable_const 1
+        refine hprod.congr (.of_forall fun z => ?_)
+        have : ∏ k : ι, (if k = i then exp (a * z k) else if k = j then |z k| else 1) =
+            exp (a * z i) * |z j| := by
+          rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
+            if_pos rfl,
+            ← Finset.mul_prod_erase (Finset.univ.erase i) _ (Finset.mem_erase.2 ⟨hij, Finset.mem_univ j⟩),
+            if_neg hij, if_pos rfl,
+            Finset.prod_eq_one fun k hk => by
+              have hki : k ≠ i := (Finset.mem_erase.1 (Finset.mem_of_mem_erase hk)).1
+              have hkj : k ≠ j := (Finset.mem_erase.1 hk).1
+              simp [hki, hkj],
+            mul_one]
+        exact this
+    have hconst : Integrable (fun z : ι → ℝ => exp (a * z i)) γ :=
+      integrable_comp_eval (i := i) (integrable_exp_mul_gaussianReal _)
+    have hall := ((hconst.const_mul (log (Fintype.card ι) + c / (2 * Δ))).add
+      (hsum_int.const_mul a)).const_mul (exp (-(c / (2 * Δ))))
+    refine hall.congr (.of_forall fun z => ?_)
+    rw [exp_add]; simp only [Finset.mul_sum]; ring_nf
+  have hmeas : Continuous fun z : ι → ℝ =>
+      exp (-(c / (2 * Δ)) + a * z i) * log (sparseVectorNullZ c Δ z) := by
+    refine Continuous.mul (by fun_prop) (Continuous.log ?_ fun z => ?_)
+    · simp_rw [sparseVectorNullZ]; fun_prop
+    · exact (mul_pos (inv_pos.2 (Nat.cast_pos.2 Fintype.card_pos))
+        (Finset.sum_pos (fun _ _ => exp_pos _) Finset.univ_nonempty)).ne'
+  refine hdom.mono' hmeas.aestronglyMeasurable (.of_forall fun z => ?_)
+  rw [norm_mul, Real.norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (abs_log_sparseVectorNullZ_le hc hΔ z) (exp_pos _).le
+
+/-- Splitting `ι` at `i` integrates a single coordinate separately under `Measure.pi`. -/
+private theorem integral_pi_split_coord {f : (ι → ℝ) → ℝ} (γ₁ : Measure ℝ) [IsProbabilityMeasure γ₁]
+    (i : ι) (hf : Integrable f (Measure.pi fun _ : ι => γ₁)) :
+    ∫ z : ι → ℝ, f z ∂Measure.pi (fun _ : ι => γ₁) =
+      ∫ w : {j : ι // j ≠ i} → ℝ,
+        ∫ x : ℝ, f (fun j => if h : j = i then x else w ⟨j, h⟩) ∂γ₁
+      ∂Measure.pi (fun _ : {j : ι // j ≠ i} => γ₁) := by
+  let e : (ℝ × ({j : ι // j ≠ i} → ℝ)) ≃ᵐ (ι → ℝ) :=
+    ((MeasurableEquiv.funUnique {j : ι // j = i} ℝ).symm.prodCongr
+      (MeasurableEquiv.refl _)).trans
+      (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℝ) (· = i)).symm
+  have hmp : MeasurePreserving e (γ₁.prod (Measure.pi fun _ : {j : ι // j ≠ i} => γ₁))
+      (Measure.pi fun _ : ι => γ₁) := by
+    have h1 := (measurePreserving_piEquivPiSubtypeProd (fun _ : ι => γ₁) (· = i)).symm
+    have h2 : MeasurePreserving (MeasurableEquiv.funUnique {j : ι // j = i} ℝ).symm
+        γ₁ (Measure.pi fun _ : {j : ι // j = i} => γ₁) :=
+      (measurePreserving_funUnique (fun _ : {j : ι // j = i} => γ₁) ⟨i, rfl⟩).symm
+    exact h1.comp (h2.prod (MeasurePreserving.id _))
+  have he_app (p : ℝ × ({j : ι // j ≠ i} → ℝ)) :
+      e p = fun j : ι => if h : j = i then p.1 else p.2 ⟨j, h⟩ := by
+    ext j; by_cases h : j = i <;> simp [e, h]
+  rw [← hmp.integral_comp' (g := f), integral_prod_symm _ (hmp.integrable_comp_of_integrable hf)]
+  simp_rw [he_app]
+
+/-- Under standard Gaussian noise, `𝔼[log (Z_i₀)] = 𝔼[Z_null log Z_null]` after shifting
+coordinate `i₀` by `√(c / Δ)` and averaging over `i₀`. -/
+private theorem integral_log_sparseVectorPartition_eq_mul_log [Nonempty ι] {c Δ : ℝ}
+    (hc : 0 < c) (hΔ : 0 < Δ) (i₀ : ι) :
+    ∫ z : ι → ℝ, log (sparseVectorPartition i₀ c Δ z) ∂Measure.pi (fun _ : ι => gaussianReal 0 1) =
+      ∫ z : ι → ℝ, sparseVectorNullZ c Δ z * log (sparseVectorNullZ c Δ z)
+        ∂Measure.pi (fun _ : ι => gaussianReal 0 1) := by
+  set γ₁ := gaussianReal (0 : ℝ) 1
+  set γ : Measure (ι → ℝ) := Measure.pi fun _ : ι => γ₁
   set a : ℝ := √(c / Δ)
   have ha2 : a ^ 2 = c / Δ := sq_sqrt (div_nonneg hc.le hΔ.le)
   have hshift (z : ι → ℝ) :
-      sparseVectorPartition i₀ c Δ (Function.update z i₀ (z i₀ + a)) =
-        (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι,
-          exp (-(c / (2 * Δ)) + √(c / Δ) * z i) := by
-    rw [sparseVectorPartition_def]
+      sparseVectorPartition i₀ c Δ z = sparseVectorNullZ c Δ (Function.update z i₀ (z i₀ + a)) := by
+    rw [sparseVectorPartition_def, sparseVectorNullZ]
     congr 1; refine Finset.sum_congr rfl fun i _ => ?_
     by_cases hi : i = i₀
     · subst hi; simp only [Function.update_self, ↓reduceIte]; congr 1
-      change -(c / (2 * Δ)) + c / Δ + a * (z i + a) = -(c / (2 * Δ)) + a * z i
-      -- wait: shift is z i₀ - a!
-      sorry
+      change -(c / (2 * Δ)) + c / Δ + a * z i = -(c / (2 * Δ)) + a * (z i + a)
+      linarith [ha2]
     · simp [hi]
-  sorry
+  have hperm (i : ι) :
+      ∫ z : ι → ℝ, log (sparseVectorPartition i c Δ z) ∂γ =
+        ∫ z : ι → ℝ, log (sparseVectorPartition i₀ c Δ z) ∂γ := by
+    let e := Equiv.swap i i₀
+    have hmp : MeasurePreserving (MeasurableEquiv.piCongrLeft (fun _ : ι => ℝ) e) γ γ :=
+      measurePreserving_piCongrLeft (fun _ : ι => γ₁) e
+    have hcomp (z : ι → ℝ) :
+        sparseVectorPartition i c Δ (z ∘ e.symm) = sparseVectorPartition i₀ c Δ z := by
+      rw [sparseVectorPartition_def, sparseVectorPartition_def]
+      congr 1
+      refine (Equiv.sum_comp e.symm fun j =>
+        exp (-(c / (2 * Δ)) + (if j = i then c / Δ else 0) + √(c / Δ) * z (e.symm j))).symm.trans ?_
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp [e, Equiv.symm_swap]
+      rw [show (j = i₀) ↔ (Equiv.swap i i₀ j = i) from by
+        constructor <;> intro h <;> simp [h, Equiv.swap_apply_right, Equiv.swap_apply_left]]
+    calc ∫ z : ι → ℝ, log (sparseVectorPartition i c Δ z) ∂γ
+        = ∫ z : ι → ℝ, log (sparseVectorPartition i c Δ (z ∘ e.symm)) ∂γ :=
+          (hmp.integral_comp' (g := fun z => log (sparseVectorPartition i c Δ z))).symm
+      _ = _ := by simp_rw [hcomp]
+  have hterm (i : ι) :
+      ∫ z : ι → ℝ, log (sparseVectorPartition i c Δ z) ∂γ =
+        ∫ z : ι → ℝ, exp (-(c / (2 * Δ)) + a * z i) * log (sparseVectorNullZ c Δ z) ∂γ := by
+    rw [integral_pi_split_coord γ₁ i (integrable_log_sparseVectorPartition i c Δ),
+      integral_pi_split_coord γ₁ i (integrable_exp_mul_log_sparseVectorNullZ hc hΔ i)]
+    refine integral_congr_ae (.of_forall fun w => ?_)
+    have hupd (x : ℝ) :
+        sparseVectorPartition i c Δ (fun j => if h : j = i then x else w ⟨j, h⟩) =
+          sparseVectorNullZ c Δ (fun j => if h : j = i then x + a else w ⟨j, h⟩) := by
+      rw [sparseVectorPartition_def, sparseVectorNullZ]
+      congr 1; refine Finset.sum_congr rfl fun j _ => ?_
+      by_cases hj : j = i
+      · subst hj; simp only [dif_pos rfl, ↓reduceIte]; congr 1
+        change -(c / (2 * Δ)) + c / Δ + a * x = -(c / (2 * Δ)) + a * (x + a)
+        linarith [ha2]
+      · simp [hj]
+    simp_rw [hupd]
+    have hcm := integral_add_const_gaussianReal_eq_mul_exp
+      (f := fun x => log (sparseVectorNullZ c Δ (fun j => if h : j = i then x else w ⟨j, h⟩))) a
+    rw [hcm]
+    refine integral_congr_ae (.of_forall fun x => ?_)
+    simp only [dif_pos rfl]
+    rw [mul_comm, show -(c / (2 * Δ)) = -(a ^ 2 / 2) by rw [ha2]; ring]
+    congr 1; congr 1; ring
+  have hd : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  calc ∫ z : ι → ℝ, log (sparseVectorPartition i₀ c Δ z) ∂γ
+      = (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, ∫ z : ι → ℝ, log (sparseVectorPartition i c Δ z) ∂γ := by
+        simp_rw [hperm]; simp [hd.ne']
+    _ = (Fintype.card ι : ℝ)⁻¹ * ∑ i : ι,
+          ∫ z : ι → ℝ, exp (-(c / (2 * Δ)) + a * z i) * log (sparseVectorNullZ c Δ z) ∂γ := by
+        simp_rw [hterm]
+    _ = ∫ z : ι → ℝ, sparseVectorNullZ c Δ z * log (sparseVectorNullZ c Δ z) ∂γ := by
+        rw [← integral_finsetSum Finset.univ fun i _ =>
+            integrable_exp_mul_log_sparseVectorNullZ hc hΔ i, ← integral_const_mul]
+        refine integral_congr_ae (.of_forall fun z => ?_)
+        simp only [sparseVectorNullZ, mul_assoc, ← Finset.sum_mul]
+
+/-- Nonnegativity of `sparseVectorFreeEntropy`: for any `c > 0` and `Δ > 0`, `0 ≤ Φ_N(Δ)`.
+Proof: `Φ_N` is `c⁻¹` times the KL divergence of the model law from the null Gaussian law, so
+using `Z_null` under the null law gives `𝔼_null [Z_null log Z_null] ≥ 𝔼_null [Z_null - 1] = 0`. -/
+theorem sparseVectorFreeEntropy_nonneg [Nonempty ι] (i₀ : ι) {c Δ : ℝ} (hc : 0 < c) (hΔ : 0 < Δ) :
+    0 ≤ sparseVectorFreeEntropy i₀ c Δ := by
+  set γ : Measure (ι → ℝ) := Measure.pi fun _ : ι => gaussianReal 0 1
+  have hZ_pos (z : ι → ℝ) : 0 < sparseVectorNullZ c Δ z :=
+    mul_pos (inv_pos.2 (Nat.cast_pos.2 Fintype.card_pos))
+      (Finset.sum_pos (fun _ _ => exp_pos _) Finset.univ_nonempty)
+  have hpt (z : ι → ℝ) : sparseVectorNullZ c Δ z - 1 ≤
+      sparseVectorNullZ c Δ z * log (sparseVectorNullZ c Δ z) := by
+    have h := log_le_sub_one_of_pos (inv_pos.2 (hZ_pos z))
+    rw [log_inv] at h
+    have := mul_le_mul_of_nonneg_left h (hZ_pos z).le
+    have hinv : sparseVectorNullZ c Δ z * (sparseVectorNullZ c Δ z)⁻¹ = 1 :=
+      mul_inv_cancel₀ (hZ_pos z).ne'
+    linarith
+  have hZ_int : Integrable (sparseVectorNullZ c Δ) γ := by
+    simp_rw [sparseVectorNullZ]
+    exact (integrable_finsetSum Finset.univ fun i _ =>
+      (integrable_comp_eval (i := i) (integrable_exp_mul_gaussianReal _)).const_mul _).const_mul _
+      |>.congr (.of_forall fun z => by
+        simp only [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by rw [exp_add])
+  have hZlog_int : Integrable (fun z => sparseVectorNullZ c Δ z * log (sparseVectorNullZ c Δ z)) γ :=
+    ((integrable_finsetSum Finset.univ fun i _ =>
+      integrable_exp_mul_log_sparseVectorNullZ hc hΔ i).const_mul (Fintype.card ι : ℝ)⁻¹).congr
+      (.of_forall fun z => by simp only [sparseVectorNullZ, mul_assoc, ← Finset.sum_mul])
+  have hZ_mean : ∫ z : ι → ℝ, sparseVectorNullZ c Δ z ∂γ = 1 := by
+    have hd : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+    simp_rw [sparseVectorNullZ]
+    rw [integral_const_mul, integral_finsetSum Finset.univ fun i _ => by
+      simp_rw [exp_add]
+      exact (integrable_comp_eval (i := i) (integrable_exp_mul_gaussianReal _)).const_mul _]
+    have hterm (i : ι) : ∫ z : ι → ℝ, exp (-(c / (2 * Δ)) + √(c / Δ) * z i) ∂γ = 1 := by
+      simp_rw [exp_add]
+      rw [integral_const_mul]
+      have hmgf : ∫ z : ι → ℝ, exp (√(c / Δ) * z i) ∂γ = exp (c / (2 * Δ)) := by
+        have := integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i)
+          (f := fun x : ℝ => exp (√(c / Δ) * x))
+        rw [this]
+        have h := mgf_gaussianReal (μ := 0) (v := 1) √(c / Δ)
+        simpa [mgf, sq_sqrt (div_nonneg hc.le hΔ.le), div_div, mul_comm] using h
+      rw [hmgf, ← exp_add, show -(c / (2 * Δ)) + c / (2 * Δ) = 0 by ring, exp_zero]
+    simp [hterm, hd.ne']
+  rw [sparseVectorFreeEntropy_def, integral_log_sparseVectorPartition_eq_mul_log hc hΔ i₀]
+  refine mul_nonneg (inv_nonneg.2 hc.le) ?_
+  have hnn : 0 ≤ ∫ z : ι → ℝ, (sparseVectorNullZ c Δ z - 1) ∂γ := by
+    rw [integral_sub hZ_int (integrable_const _), hZ_mean, integral_const, probReal_univ,
+      one_smul, sub_self]
+  exact hnn.trans (integral_mono (hZ_int.sub (integrable_const _)) hZlog_int hpt)
 
 /-- **Lower bound for sparse vector denoising** (Krzakala--Zdeborová, Lemma 8, Eq. (7.59); the
 source mislabels this lemma "Upper bound"): `max (1 / (2 Δ) - log d / c) 0 ≤ Φ_N(Δ)`. -/
@@ -230,23 +467,81 @@ theorem sparseVectorFreeEntropy_le_integral_log_one_add_exp [Nonempty ι] (i₀ 
         ∂gaussianReal 0 1 := by
   have hd : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   set γ₁ := gaussianReal (0 : ℝ) 1
-  set γ : Measure (ι → ℝ) := Measure.pi fun _ : ι => γ₁
-  let e : ι ≃ Option {i : ι // i ≠ i₀} :=
-    { toFun := fun i => if h : i = i₀ then none else some ⟨i, h⟩
-      invFun := fun o => o.elim i₀ Subtype.val
-      left_inv := fun i => by by_cases h : i = i₀ <;> simp [h]
-      right_inv := fun o => by cases o <;> simp [Subtype.property] }
-  -- Use Jensen on the off-diagonal coordinates `i ≠ i₀` conditioned on `z i₀`.
-  let rest : Type _ := {i : ι // i ≠ i₀}
-  let γr : Measure (rest → ℝ) := Measure.pi fun _ : rest => γ₁
-  have hmp : MeasurePreserving
-      (fun p : ℝ × (rest → ℝ) => fun i : ι => if h : i = i₀ then p.1 else p.2 ⟨i, h⟩)
-      (γ₁.prod γr) γ := by
-    let φ : (ℝ × (rest → ℝ)) ≃ᵐ (Option rest → ℝ) :=
-      (MeasurableEquiv.prodComm).trans (MeasurableEquiv.piOptionEquivProd _).symm
-    have h1 := measurePreserving_piFinSuccAbove (fun _ : Option rest => γ₁) none
+  set γr : Measure ({j : ι // j ≠ i₀} → ℝ) := Measure.pi fun _ => γ₁
+  rw [sparseVectorFreeEntropy_def,
+    integral_pi_split_coord γ₁ i₀ (integrable_log_sparseVectorPartition i₀ c Δ)]
+  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hc.le)
+  have hswap : ∫ w, ∫ x, log (sparseVectorPartition i₀ c Δ
+        (fun j => if h : j = i₀ then x else w ⟨j, h⟩)) ∂γ₁ ∂γr =
+      ∫ x, ∫ w, log (sparseVectorPartition i₀ c Δ
+        (fun j => if h : j = i₀ then x else w ⟨j, h⟩)) ∂γr ∂γ₁ := by
+    let e : (ℝ × ({j : ι // j ≠ i₀} → ℝ)) ≃ᵐ (ι → ℝ) :=
+      ((MeasurableEquiv.funUnique {j : ι // j = i₀} ℝ).symm.prodCongr
+        (MeasurableEquiv.refl _)).trans
+        (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℝ) (· = i₀)).symm
+    have hmp : MeasurePreserving e (γ₁.prod γr) (Measure.pi fun _ : ι => γ₁) :=
+      (measurePreserving_piEquivPiSubtypeProd (fun _ : ι => γ₁) (· = i₀)).symm.comp
+        ((measurePreserving_funUnique (fun _ : {j : ι // j = i₀} => γ₁) ⟨i₀, rfl⟩).symm.prod
+          (MeasurePreserving.id _))
+    have hint := hmp.integrable_comp_of_integrable (integrable_log_sparseVectorPartition i₀ c Δ)
+    have h := (integral_prod_symm _ hint).symm.trans (integral_prod _ hint)
+    have he_app (p : ℝ × ({j : ι // j ≠ i₀} → ℝ)) :
+        e p = fun j : ι => if h : j = i₀ then p.1 else p.2 ⟨j, h⟩ := by
+      ext j; by_cases h : j = i₀ <;> simp [e, h]
+    simpa [he_app] using h
+  rw [hswap]
+  have hpt (x : ℝ) :
+      ∫ w, log (sparseVectorPartition i₀ c Δ (fun j => if h : j = i₀ then x else w ⟨j, h⟩)) ∂γr ≤
+        log (1 + exp (c * (1 / (2 * Δ) - log (Fintype.card ι) / c) + √(c / Δ) * x)) := by
+    set g : ({j : ι // j ≠ i₀} → ℝ) → ℝ := fun w =>
+      sparseVectorPartition i₀ c Δ (fun j => if h : j = i₀ then x else w ⟨j, h⟩)
+    have hg_pos (w) : 0 < g w := sparseVectorPartition_pos i₀ c Δ _
+    have hg_int : Integrable g γr := by
+      simp_rw [g, sparseVectorPartition_def]
+      refine (integrable_finsetSum Finset.univ fun i _ => ?_).const_mul _
+      by_cases hi : i = i₀
+      · subst hi; simp only [dif_pos rfl, ↓reduceIte]; exact integrable_const _
+      · simp only [dif_neg hi, if_neg hi]
+        have := integrable_comp_eval (μ := fun _ : {j : ι // j ≠ i₀} => γ₁) (i := ⟨i, hi⟩)
+          (integrable_exp_mul_gaussianReal √(c / Δ))
+        exact (this.const_mul (exp (-(c / (2 * Δ))))).congr (.of_forall fun w => by
+          rw [← exp_add]; ring_nf)
+    have hg_mean : ∫ w, g w ∂γr ≤
+        1 + exp (c * (1 / (2 * Δ) - log (Fintype.card ι) / c) + √(c / Δ) * x) := by
+      have hsplit (w) : g w = (Fintype.card ι : ℝ)⁻¹ * exp (c / (2 * Δ) + √(c / Δ) * x) +
+          (Fintype.card ι : ℝ)⁻¹ * ∑ i ∈ Finset.univ.erase i₀,
+            exp (-(c / (2 * Δ)) + √(c / Δ) * w ⟨i, by simp⟩) := by
+        -- avoid dependent proof term mismatch by rewriting via `if`
+        sorry
+      sorry
+    have hlog_int : Integrable (fun w => log (g w)) γr := by
+      have hdom : Integrable (fun w =>
+          log (Fintype.card ι) + |c / (2 * Δ)| + |c / Δ| +
+            √(c / Δ) * (|x| + ∑ j : {j : ι // j ≠ i₀}, |w j|)) γr :=
+        (integrable_const _).add (((integrable_const _).add
+          (integrable_finsetSum Finset.univ fun j _ =>
+            integrable_comp_eval (i := j) integrable_abs_id_gaussianReal)).const_mul _)
+      refine hdom.mono' (Continuous.log (by simp_rw [g, sparseVectorPartition_def]; fun_prop)
+        fun w => (hg_pos w).ne').aestronglyMeasurable (.of_forall fun w => ?_)
+      refine (abs_log_sparseVectorPartition_le i₀ c Δ _).trans ?_
+      have hsum : ∑ j : ι, |(if h : j = i₀ then x else w ⟨j, h⟩)| =
+          |x| + ∑ j : {j : ι // j ≠ i₀}, |w j| := by
+        rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀), dif_pos rfl]
+        congr 1
+        refine Finset.sum_bij (fun j hj => ⟨j, (Finset.mem_erase.1 hj).1⟩)
+          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => congrArg Subtype.val h)
+          (fun b _ => ⟨b.val, Finset.mem_erase.2 ⟨b.property, Finset.mem_univ _⟩, rfl⟩)
+          (fun j hj => by simp [(Finset.mem_erase.1 hj).1])
+      rw [hsum]
+    calc ∫ w, log (g w) ∂γr
+        ≤ log (∫ w, g w ∂γr) :=
+          integral_log_le_log_integral_of_ae_pos hg_int (.of_forall hg_pos) hlog_int
+      _ ≤ _ := log_le_log (integral_pos_iff_support_of_nonneg (fun w => (hg_pos w).le) hg_int |>.2
+          (by simp [Function.support_eq_univ.2 fun w => (hg_pos w).ne'])) hg_mean
+  refine integral_mono_ae ?_ ?_ (.of_forall hpt)
+  · have := integrable_log_sparseVectorPartition i₀ c Δ
     sorry
-  sorry
+  · sorry
 
 /-- Elementary inequality: for `a : ℝ` and `b ≥ 0`, `log (1 + exp (a + b)) ≤ log (1 + exp a) + b`. -/
 theorem log_one_add_exp_add_le (a : ℝ) {b : ℝ} (hb : 0 ≤ b) :
@@ -444,10 +739,27 @@ theorem mul_sparseVectorFreeEntropy_le_exp_neg [Nonempty ι] (i₀ : ι) {c Δ :
         (integrable_const _).integrableOn, integral_const_mul, setIntegral_const, smul_eq_mul]
       at hmono
     have htail_id : ∫ z in Set.Ioi t, z ∂γ₁ = (1 / √(2 * π)) * exp (-(t ^ 2 / 2)) := by
-      have := integral_Ioi_id_mul_gaussianPDFReal t
-      rw [setIntegral_Ici_gaussianReal] at this
-      -- exact value of `∫_{z > t} z φ(z) dz = φ(t)`
-      sorry
+      have hderiv : ∀ z : ℝ, HasDerivAt (fun u : ℝ => -(gaussianPDFReal 0 1 u))
+          (z * gaussianPDFReal 0 1 z) z := fun z => by
+        simpa [neg_neg, div_one] using (hasDerivAt_gaussianPDFReal_zero one_ne_zero z).neg
+      have htend : Tendsto (fun u : ℝ => -(gaussianPDFReal 0 1 u)) atTop (𝓝 0) := by
+        have h1 : Tendsto (fun u : ℝ => -(u ^ 2) / 2) atTop atBot :=
+          (tendsto_pow_atTop (by norm_num : 2 ≠ 0)).neg_atTop.atBot_div_const two_pos
+        have h2 : Tendsto (fun u : ℝ => (√(2 * π))⁻¹ * exp (-(u ^ 2) / 2)) atTop (𝓝 0) := by
+          simpa using (tendsto_exp_atBot.comp h1).const_mul (√(2 * π))⁻¹
+        simpa [gaussianPDFReal, NNReal.coe_one, mul_one] using h2.neg
+      rw [setIntegral_eq_integral_of_ae_compl_eq_zero]
+      have hI : ∫ z in Set.Ioi t, z ∂γ₁ = ∫ z in Set.Ioi t, z * gaussianPDFReal 0 1 z := by
+        rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, Measure.restrict_withDensity measurableSet_Ioi,
+          integral_withDensity_eq_integral_toReal_smul (measurable_gaussianPDF 0 1)
+            (.of_forall fun _ => gaussianPDF_lt_top)]
+        refine setIntegral_congr_fun measurableSet_Ioi fun z _ => ?_
+        simp [toReal_gaussianPDF, mul_comm]
+      rw [hI, integral_Ioi_of_hasDerivAt_of_tendsto' (fun z _ => hderiv z)
+        ((IsGaussian.integrable_id (μ := γ₁)).integrableOn |> fun h => by
+          rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
+            integrableOn_withDensity_iff_integrable_smul'] at h; exact h) htend]
+      simp [gaussianPDFReal, NNReal.coe_one, mul_one, one_div]
     have ht2 : t ^ 2 / 2 = c * Δ * f ^ 2 / 8 := by
       simp only [t]; rw [div_pow, mul_pow, sq_sqrt (mul_nonneg hc.le hΔ.le)]; ring
     have hprob : γ₁.real (Set.Ioi t) ≤ exp (-(c * Δ * f ^ 2 / 8)) := by
