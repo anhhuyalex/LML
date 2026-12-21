@@ -34,7 +34,10 @@ The exposition step is skipped on PRs to save build time — you only get it aft
 Before the main build, a separate **Check Stats from a clean checkout** job runs the statistics calculations, small-example website assembly, and desktop/phone browser checks. The main build waits for it to pass. This catches missing Python modules and frontend assets before spending time compiling Lean.
 
 1. **Free disk space** — deletes Android SDK (~12 GB) to make room for Mathlib's `.olean` cache.
-2. **Build and lint** (`leanprover/lean-action`) — compiles the library, runs all linters, and checks that `LeanMachineLearning.lean` is up to date via `mk_all`.
+2. **Build and lint** (`leanprover/lean-action`) — compiles the library, runs all linters, and checks that `LeanMachineLearning.lean` is up to date via `mk_all`. Three steps prepare it:
+   - *Restore the previous build*: the `.lake` folder of the last build with the same `lean-toolchain` and `lake-manifest.json` comes from the GitHub Actions cache. `lean-action` would do this itself; the workflow does it (and saves the build afterwards) so that the next step can run in between.
+   - *Install elan*.
+   - *Fetch the index of Tau Ceti's compiled files*: Tau Ceti publishes the compiled files of each toolchain tag in its trusted Lake cache. With that index, and `LAKE_ARTIFACT_CACHE=true` during the build, Lake downloads every Tau Ceti module that the restored build lacks instead of compiling it: modules that LML starts to import, or all of them after a Tau Ceti bump. Lake also copies the Mathlib and LML outputs into this cache, several GB, so it lives on the runner's scratch disk `/mnt/lake-cache`. If the cache is unavailable, the modules are compiled as before.
 3. **Build exposition** — on pushes, the pinned Referee action collects declarations, maintains its provenance ledger, compares the previous build, and renders the site.
 4. **Build Verso docs** (`scripts/build_docs.sh`) — builds the tutorial using `lake exe tutorial`.
 5. **Build the blueprint** — `docgen-action` builds the blueprint's PDF and web pages and runs `checkdecls`. It no longer builds the API documentation (doc-gen4): the site has no `/docs/` pages.
@@ -281,6 +284,15 @@ A full build from scratch takes tens of minutes. The `.olean` cache makes it fas
 lake exe cache get
 lake build
 ```
+
+Tau Ceti's compiled files can be downloaded too, instead of compiled. This is worth it after a Tau Ceti bump, or when new code imports Tau Ceti modules that were not built yet:
+
+```bash
+lake cache get --package=TauCeti --mappings-only
+LAKE_ARTIFACT_CACHE=true LAKE_RESTORE_ARTIFACTS=true lake build
+```
+
+Lake keeps its cache in the toolchain folder (`~/.elan/toolchains/<toolchain>/lake/cache`) unless `LAKE_CACHE_DIR` says otherwise, and copies the Mathlib outputs there as well (about 1 GB per 1,000 modules). With an old `libcurl` (seen with `libcurl/7.76.1` on Red Hat 9), `lake cache get` fails with `curl produced invalid JSON output`, because that `curl` writes `"http_connect":000`. Point the `CURL` environment variable at a wrapper that replaces `000` by `0` in what `curl` writes to standard error.
 
 Fix all errors before pushing. Warnings about `sorry` are acceptable (CI treats them as warnings, not failures), but import errors and type errors will fail the build.
 

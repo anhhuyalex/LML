@@ -69,12 +69,64 @@ jobs:
           # it here saves that second round trip.
           fetch-depth: 0 # Fetch all history for all branches and tags
 
+      # The `.lake` folder of an earlier build with the same toolchain and `lake-manifest.json`
+      # (Mathlib, Tau Ceti and LML outputs). `lean-action` would restore it itself, with these keys;
+      # it is restored here instead so that the Tau Ceti step below runs after it.
+      - name: Restore the previous build
+        id: lake-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
+
+      - name: Install elan
+        run: |
+          set -euo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # Tau Ceti publishes the compiled files of each toolchain tag, such as the one LML pins, in its
+      # trusted Lake cache (the `downloadCacheService` of its lakefile; docs/cache-infrastructure.md
+      # in Tau Ceti). With its index fetched here, and the artifact cache enabled for the build
+      # below, Lake downloads each Tau Ceti module it needs instead of compiling it: the modules
+      # that the restored build does not have yet (new imports), or all of them after a Tau Ceti
+      # bump. If the fetch fails, those modules are compiled as before. The cache also receives a
+      # copy of every Mathlib and LML output, several GB, so it lives on the runner's scratch disk.
+      - name: Fetch the index of Tau Ceti's compiled files
+        env:
+          LAKE_CACHE_DIR: /mnt/lake-cache
+        run: |
+          sudo mkdir -p "$LAKE_CACHE_DIR"
+          sudo chown "$(id -u):$(id -g)" "$LAKE_CACHE_DIR"
+          lake cache get --package=TauCeti --mappings-only \
+            || echo "::warning::Tau Ceti's build cache is unavailable; its modules will be compiled"
+
       - name: Build and lint project
+        id: lean
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        env:
+          LAKE_CACHE_DIR: /mnt/lake-cache
+          LAKE_ARTIFACT_CACHE: 'true'
+          # Copy the downloaded files into `.lake`, where the later steps and the saved build read
+          # them.
+          LAKE_RESTORE_ARTIFACTS: 'true'
         with:
           build: true
           lint: true
           mk_all-check: true
+          use-github-cache: false
+
+      # As `lean-action` does: keep a successful build even when the lint or mk_all check fails.
+      - name: Save the build for the next run
+        if: >-
+          ${{ !cancelled() && steps.lake-restore.outputs.cache-hit != 'true' &&
+              steps.lean.outputs.build-status == 'SUCCESS' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}
 
       # LML requires Tau Ceti at a tag, and both must build against the same Lean toolchain and
       # Mathlib commit. The build above has checked out Tau Ceti in `.lake/packages/TauCeti`.
