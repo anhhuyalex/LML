@@ -39,7 +39,7 @@ namespace MeasureTheory
 on two additive monoids, `(μ₁ ∗ ν₁) ⊗ (μ₂ ∗ ν₂) = (μ₁ ⊗ μ₂) ∗ (ν₁ ⊗ ν₂)` on the product. -/]
 theorem Measure.mconv_prod_mconv {M N : Type*} [Monoid M] [Monoid N] {mM : MeasurableSpace M}
     {mN : MeasurableSpace N} [MeasurableMul₂ M] [MeasurableMul₂ N] (μ₁ ν₁ : Measure M)
-    (μ₂ ν₂ : Measure N) [SFinite μ₁] [SFinite μ₂] [SFinite ν₁] [SFinite ν₂] :
+    (μ₂ ν₂ : Measure N) [SFinite μ₂] [SFinite ν₁] [SFinite ν₂] :
     (μ₁ ∗ₘ ν₁).prod (μ₂ ∗ₘ ν₂) = (μ₁.prod μ₂) ∗ₘ (ν₁.prod ν₂) := by
   have he := measurePreserving_prodProdProdComm μ₁ μ₂ ν₁ ν₂
   simp only [Measure.mconv]

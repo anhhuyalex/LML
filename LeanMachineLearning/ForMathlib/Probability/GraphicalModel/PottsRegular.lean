@@ -129,7 +129,7 @@ theorem sum_potts_weight_eq_exp_mul_sum_isingEnergy {W : Type*} [Fintype W] [Dec
 /-- `log Z` of the two-color Potts model on a `d`-regular graph is the Ising one shifted by
 `-β d |V| / 4`. -/
 private theorem log_sum_potts_weight_of_isRegularOfDegree {W : Type*} [Fintype W] [DecidableEq W]
-    [Nonempty W] {G : SimpleGraph W} [DecidableRel G.Adj] {d : ℕ} (hG : G.IsRegularOfDegree d)
+    {G : SimpleGraph W} [DecidableRel G.Adj] {d : ℕ} (hG : G.IsRegularOfDegree d)
     (hΛ : Fintype.card Λ = 2) (β : ℝ) :
     log (∑ s : W → Λ, ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun u v =>
         exp (-(β * if s u = s v then 1 else 0)), fun u v => by simp only [eq_comm]⟩ e) =

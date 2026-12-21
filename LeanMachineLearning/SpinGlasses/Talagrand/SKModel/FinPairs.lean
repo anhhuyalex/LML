@@ -44,7 +44,6 @@ abbrev FinPairs (N : ℕ) : Type :=
   {p : Fin N × Fin N // p.1 < p.2}
 
 /-- The cardinality of `FinPairs N` is `N.choose 2`. -/
-@[simp]
 theorem card_finPairs (N : ℕ) : Fintype.card (FinPairs N) = N.choose 2 := by
   rw [Fintype.card_subtype]
   have h : (Finset.univ : Finset (Fin N × Fin N)) =

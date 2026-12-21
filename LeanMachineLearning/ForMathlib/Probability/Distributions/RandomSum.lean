@@ -34,7 +34,7 @@ variable {T E : Type*} [MeasurableSpace T] [NormedAddCommGroup E] {ρ : Measure 
   [IsProbabilityMeasure ν]
 
 /-- The random sum only depends on the almost everywhere class of the summand. -/
-private theorem ae_sum_range_congr [SFinite ρ] {b b' : T → E} (h : b =ᵐ[ν] b') :
+private theorem ae_sum_range_congr {b b' : T → E} (h : b =ᵐ[ν] b') :
     (fun z : ℕ × (ℕ → T) => ∑ k ∈ range z.1, b (z.2 k))
       =ᵐ[ρ.prod (Measure.infinitePi fun _ : ℕ => ν)] fun z => ∑ k ∈ range z.1, b' (z.2 k) := by
   have hk : ∀ᵐ t ∂Measure.infinitePi fun _ : ℕ => ν, ∀ k, b (t k) = b' (t k) :=

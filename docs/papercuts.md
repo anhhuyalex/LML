@@ -90,14 +90,14 @@ compares statements.
 A script that deletes a declaration with its docstring must also delete the `open … in` line above
 it, or the file ends with "unexpected end of input".
 
-## `.gitignore` swallows files whose name starts with `fix`
+## `.gitignore` swallowed files whose name starts with `fix`
 
-`.gitignore:58` contains `fix*`. A new file `FixedCardinalityTransfer.lean` is therefore ignored by
-git, never committed, and absent from CI, yet it builds locally. Symptoms: `lake exe mk_all
---check` reports `LeanMachineLearning.lean` out of date locally but not in CI, and a plan item
-that says the file does not exist. Check with `git check-ignore -v <file>` before concluding that a
-file is tracked. Not changed in this pass: the file is not registered in `LeanMachineLearning.lean`,
-and registering it without un-ignoring the pattern would break CI.
+`.gitignore` had the unanchored pattern `fix*`, which (case-insensitively on macOS) ignored
+`FixedCardinalityTransfer.lean` at any depth: it built locally, was never committed, and was absent
+from CI. Symptoms: `lake exe mk_all --check` out of date locally only, and a plan item that said the
+file does not exist. Fixed on 2026-12-21 by anchoring the pattern to the repository root (`/fix*`)
+and registering the file in `LeanMachineLearning.lean`. Check with `git check-ignore -v <file>`
+before concluding that a file is tracked; `test*`, `get*` and `scratch*` have the same problem.
 
 ## `set φ := fun B => ...` before `exact (hc.comp hp)` can time out in `isDefEq`
 

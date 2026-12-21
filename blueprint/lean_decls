@@ -4431,8 +4431,7 @@ SpinGlasses.sk_T_basis_second_moments
 SpinGlasses.sk_beta_sq_mul_one_sub_four_add_three_lt_one
 SpinGlasses.integral_tanh_mul_deriv_mul_id_lt
 Real.deriv_tanh_eq
-Real.contDiff_one_tanh
-Real.monotone_tanh
+Real.contDiff_tanh
 Real.hasDerivAt_deriv_tanh
 Real.neg_two_mul_tanh_mul_lt_zero
 SpinGlasses.integral_tanh_sq_deriv_mul_id_eq
@@ -6345,7 +6344,7 @@ Nat.exp_mul_binEntropy_le_mul_sqrt_mul_choose
 SpinGlasses.sum_exp_sq_add_eq_sum_choose
 SpinGlasses.sum_exp_sq_add_le_card_add_one_mul_exp
 SpinGlasses.exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add
-Real.strictMono_tanh
+Real.tanh_strictMono
 Real.hasDerivAt_tanh_mul_add_sub_self
 Real.strictAntiOn_deriv_tanh_mul_add_sub_self
 Real.strictConcaveOn_tanh_mul_add_sub_self
