@@ -203,6 +203,7 @@ public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
@@ -256,6 +257,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Multilinear.Polarization
+public import LeanMachineLearning.ForMathlib.Logic.Equiv.Fin.Rotate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.L2Projection
@@ -537,6 +539,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Configura
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FixedCardinalityTransfer
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Basic
@@ -701,6 +704,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomFieldCavity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularFreeEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageLogDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageSecondDerivative

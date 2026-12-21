@@ -26,6 +26,8 @@ is compatible with deleting vertices. On a tree it is belief propagation run for
 * `SimpleGraph.selfAvoidingRecursion_congr`: the value only depends on the node functions within
   distance `l`;
 * `SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate`: on a forest it is message passing;
+* `SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate_of_degree`: with one node function and
+  `d`-regular neighbourhoods it is a scalar iteration;
 * `SimpleGraph.measurable_selfAvoidingRecursion`: measurability in the node functions.
 -/
 
@@ -173,6 +175,37 @@ theorem IsAcyclic.selfAvoidingRecursion_eq_iterate [DecidableEq V] [DecidableRel
       self_mem_branch) hk.1
     rw [← p.cons_tail_support, List.mem_cons] at hi
     exact hi.elim hk.2.ne fun hi => hp i hi (mem_singleton_self i)
+
+variable {G} in
+/-- **On a forest with `d`-regular neighbourhoods the recursion is a scalar iteration**: if the
+node function is the same `g` everywhere and every vertex within distance `< n` of `i` has degree
+`d`, then the value at `i`, avoiding its neighbour `j`, is the `n`-th iterate of
+`x ↦ g ((d - 1) • x)` at `m₀`. -/
+theorem IsAcyclic.selfAvoidingRecursion_eq_iterate_of_degree [DecidableRel G.Adj]
+    (hG : G.IsAcyclic) (g : M → M) {d : ℕ} (n : ℕ) {i j : V} (hij : G.Adj i j)
+    (hd : ∀ v, G.edist i v < n → G.degree v = d) :
+    G.selfAvoidingRecursion (fun _ => g) m₀ n {j} i = (fun x => g ((d - 1) • x))^[n] m₀ := by
+  classical
+  induction n generalizing i j with
+  | zero => rfl
+  | succ n ih =>
+    set F : (V → V → M) → V → V → M :=
+      fun u i j => g (∑ k ∈ (G.neighborFinset i).erase j, u k i) with hF
+    have hrec (n : ℕ) {i j : V} (hij : G.Adj i j) :
+        G.selfAvoidingRecursion (fun _ => g) m₀ n {j} i = F^[n] (fun _ _ => m₀) i j :=
+      hG.selfAvoidingRecursion_eq_iterate (fun _ => g) m₀ (fun _ _ _ => rfl) n hij
+    rw [hrec _ hij, iterate_succ_apply', iterate_succ_apply']
+    change g _ = g _
+    have hk (k : V) (hk : k ∈ (G.neighborFinset i).erase j) :
+        F^[n] (fun _ _ => m₀) k i = (fun x => g ((d - 1) • x))^[n] m₀ := by
+      have hik : G.Adj i k := (mem_neighborFinset _ _ _).1 (mem_of_mem_erase hk)
+      rw [← hrec n hik.symm]
+      refine ih hik.symm fun v hv => hd v ?_
+      refine (G.edist_triangle (v := k)).trans_lt ?_
+      rw [edist_eq_one_iff_adj.2 hik, Nat.cast_add, Nat.cast_one, add_comm (n : ℕ∞)]
+      exact (ENat.add_lt_add_iff_left ENat.one_ne_top).2 hv
+    rw [sum_congr rfl hk, sum_const, card_erase_of_mem ((mem_neighborFinset _ _ _).2 hij),
+      card_neighborFinset_eq_degree, hd i (by rw [edist_self]; exact_mod_cast n.succ_pos)]
 
 /-- The recursion depends measurably on the node functions. -/
 theorem measurable_selfAvoidingRecursion {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace M]

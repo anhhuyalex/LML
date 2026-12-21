@@ -4459,7 +4459,35 @@ Fibering over the partner $b$ of $a$ by the equivalence $\mathrm{Pairing}(H)\sim
 (\texttt{Pairing.eraseEquiv}) identifies the pairings in which $a$ is paired with $b$ with the pairings of $H\setminus\{a,b\}$,
 whose number depends only on its size. Induction on the number of prescribed pairs removes them one at a time. The first moment
 interchanges the two sums and uses that each pair is a block of exactly $\#\{P\}/(|H|-1)$ pairings.
-This is the first step of the configuration model; the local limit and the Bethe limit are not formalized.
+The local limit is Theorem~\ref{thm:inference-zk:configuration-tree-like}; the Bethe limit on random regular graphs is not
+formalized.
+\end{proof}
+
+\begin{theorem}[The configuration model is locally tree-like]\label{thm:inference-zk:configuration-tree-like}
+  \lean{Finpartition.Pairing.graph, iterate_finRotate_apply_ne,
+        Finpartition.Pairing.exists_mem_rootedCycles_of_adj, Finpartition.Pairing.exists_mem_rootedCycles_of_isCycle,
+        Finpartition.Pairing.ncard_subset_edgeSet_graph_mul_le,
+        Finpartition.Pairing.tendsto_ncard_not_isTree_ball_div_card}
+  \leanok
+  \uses{lem:inference-zk:pairing-moments, thm:inference-zk:locally-tree-like}
+\zksource{Chapter 4, Exercise~4.2 and Chapter 6, Exercise~6.3 (c): random regular graphs}
+The \emph{graph of a pairing} $P$ is the simple graph on the vertices in which $u\ne v$ are adjacent when a block of $P$
+carries a half-edge at $u$ and one at $v$. A cycle of length $k$ of this graph is the vertex sequence of a rooted directed
+cycle skeleton of Lemma~\ref{lem:inference-zk:pairing-moments} all of whose blocks lie in $P$. If every vertex carries at
+most $d$ half-edges, a set $E$ of pairs of vertices consists of edges for at most the fraction
+\[
+\frac{d^{2|E|}}{\prod_{j<|E|}(|H|-2j-1)}
+\]
+of the pairings. Hence, along models with $|H|\to\infty$ and $|V|=O(|H|)$ (in particular $d$-regular graphs with
+$|V|\to\infty$), for every radius $\ell$ the ball of radius $\ell$ around a given vertex is a tree with probability tending
+to $1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For the edge bound, choose for each $uv\in E$ half-edges at $u$ and at $v$ forming a block: at most $d^{2|E|}$ choices.
+The blocks chosen for distinct pairs of vertices are distinct, hence disjoint, and $|E|$ prescribed disjoint pairs are
+present in the fraction $1/\prod_{j<|E|}(|H|-2j-1)$ of the pairings. For $|E|\le2\ell+1$ this is at most $q^{|E|}$ with
+$q=d^2/(|H|-4\ell-1)$, and Theorem~\ref{thm:inference-zk:locally-tree-like} applies.
 \end{proof}
 
 \begin{theorem}[Chapter 6, (6.2)--(6.3): belief propagation and the Bethe formula for the Potts model]\label{thm:inference-zk:potts-bethe}
@@ -4744,12 +4772,15 @@ limit theorem.
 
 \begin{theorem}[Sparse random graphs are locally tree-like]\label{thm:inference-zk:locally-tree-like}
   \lean{SimpleGraph.Reachable.exists_adj_dist_add_one_eq, SimpleGraph.exists_finset_of_not_isTree_induce_edist,
+        SimpleGraph.measureReal_not_isTree_ball_le, SimpleGraph.tendsto_measureReal_not_isTree_ball,
         SimpleGraph.binomialRandom_real_not_isTree_ball_le, SimpleGraph.tendsto_binomialRandom_not_isTree_ball}
   \leanok
   \uses{thm:inference-zk:random-graph-degrees}
 \zksource{Chapter 4, Section~4.3.1}
-Let $np_n$ be bounded. For every radius $\ell$, the probability that the ball of radius $\ell$ around a given vertex of
-$G(n+1,p_n)$ is not a tree tends to $0$.
+Take random graphs on finite vertex sets $V_n$ in which every set $E$ of at most $2\ell+1$ edges is present with probability
+at most $q_n^{|E|}$, where $q_n\to0$ and $|V_n|q_n$ is bounded (neither independence nor a particular model is assumed).
+Then the probability that the ball of radius $\ell$ around a given vertex is not a tree tends to $0$. In particular, if
+$np_n$ is bounded this holds for $G(n+1,p_n)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4760,9 +4791,9 @@ vertices spanning at least $|S|$ edges.
 
 \emph{Step 2.} By the union bound, with $j=|S|-1\le 2\ell$, the probability that such a set exists is at most
 \[
-\sum_{j\le2\ell}\binom nj\binom{\binom{j+1}2}{j+1}p_n^{\,j+1},
+\sum_{j\le2\ell}\binom{|V_n|-1}j\binom{\binom{j+1}2}{j+1}q_n^{\,j+1},
 \]
-and each term is $O(p_n)$ since $\binom nj p_n^j$ is bounded.
+and each term is $O(q_n)$ since $\binom{|V_n|-1}j q_n^j$ is bounded. For $G(n+1,p_n)$ the edges are independent, so $q_n=p_n$.
 \end{proof}
 
 \begin{remark}[The excess degree of a Poisson graph]\label{rem:inference-zk:excess-degree}

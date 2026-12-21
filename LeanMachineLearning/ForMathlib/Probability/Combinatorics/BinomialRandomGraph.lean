@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
@@ -201,56 +201,9 @@ theorem binomialRandom_real_not_isTree_ball_le (v : V) (ℓ : ℕ) :
     G(V, p).real {G | ¬(G.induce {w | G.edist v w ≤ ℓ}).IsTree} ≤
       ∑ j ∈ range (2 * ℓ + 1),
         (Nat.card V - 1).choose j * (((j + 1).choose 2).choose (j + 1) * (p : ℝ) ^ (j + 1)) := by
-  classical
-  have := Fintype.ofFinite V
-  set 𝒯 := (univ.erase v).powerset.filter fun T => #T ≤ 2 * ℓ with h𝒯
-  set 𝓔 := fun T : Finset V => ((insert v T).offDiag.image (uncurry Sym2.mk)).powersetCard
-    (#(insert v T)) with h𝓔
-  have hsub : {G : SimpleGraph V | ¬(G.induce {w | G.edist v w ≤ ℓ}).IsTree} ⊆
-      ⋃ T ∈ 𝒯, ⋃ E ∈ 𝓔 T, {G | (E : Set (Sym2 V)) ⊆ G.edgeSet} := fun G hG => by
-    obtain ⟨S, hvS, hS, E, hE, hEG, hES⟩ := exists_finset_of_not_isTree_induce_edist hG
-    have hins : insert v (S.erase v) = S := insert_erase hvS
-    refine Set.mem_iUnion₂.2 ⟨S.erase v, ?_, Set.mem_iUnion₂.2 ⟨E, ?_, hEG⟩⟩
-    · rw [h𝒯, mem_filter, mem_powerset, card_erase_of_mem hvS]
-      exact ⟨erase_subset_erase _ (subset_univ _), by omega⟩
-    · simp only [h𝓔, mem_powersetCard, hins]
-      exact ⟨hES, hE⟩
-  have hterm : ∀ T ∈ 𝒯, G(V, p).real (⋃ E ∈ 𝓔 T, {G | (E : Set (Sym2 V)) ⊆ G.edgeSet}) ≤
-      ((#T + 1).choose 2).choose (#T + 1) * (p : ℝ) ^ (#T + 1) := fun T hT => by
-    have hvT : v ∉ T := fun h =>
-      notMem_erase v univ (mem_powerset.1 (mem_filter.1 hT).1 h)
-    have hc : #(insert v T) = #T + 1 := card_insert_of_notMem hvT
-    refine (measureReal_biUnion_finset_le _ _).trans ?_
-    have hE : ∀ E ∈ 𝓔 T, G(V, p).real {G | (E : Set (Sym2 V)) ⊆ G.edgeSet} =
-        (p : ℝ) ^ (#T + 1) := fun E hE => by
-      rw [h𝓔, mem_powersetCard] at hE
-      have hd : (E : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := fun e he => by
-        obtain ⟨⟨a, b⟩, hab, rfl⟩ := mem_image.1 (hE.1 he)
-        exact (mem_offDiag.1 hab).2.2
-      rw [measureReal_def, binomialRandom_edgeSet_superset hd, Set.ncard_coe_finset, hE.2, hc]
-      simp
-    rw [sum_congr rfl hE, sum_const, nsmul_eq_mul, h𝓔, card_powersetCard,
-      Sym2.card_image_offDiag, hc]
-  refine (measureReal_mono hsub (measure_ne_top _ _)).trans
-    ((measureReal_biUnion_finset_le _ _).trans
-    ((sum_le_sum hterm).trans ?_))
-  set f : ℕ → ℝ := fun j => ((j + 1).choose 2).choose (j + 1) * (p : ℝ) ^ (j + 1) with hf
-  have hf0 : ∀ j, 0 ≤ f j := fun j => by
-    have := p.2.1
-    positivity
-  have hcard : #(univ.erase v) = Nat.card V - 1 := by
-    rw [card_erase_of_mem (mem_univ v), card_univ, Nat.card_eq_fintype_card]
-  calc ∑ T ∈ 𝒯, f #T = ∑ T ∈ (univ.erase v).powerset, if #T ≤ 2 * ℓ then f #T else 0 := by
-        rw [h𝒯, sum_filter]
-    _ = ∑ j ∈ range (#(univ.erase v) + 1),
-          (#(univ.erase v)).choose j • (if j ≤ 2 * ℓ then f j else 0) :=
-        sum_powerset_apply_card (fun j => if j ≤ 2 * ℓ then f j else 0)
-    _ ≤ ∑ j ∈ range (2 * ℓ + 1), (Nat.card V - 1).choose j * f j := by
-        simp only [nsmul_eq_mul, mul_ite, mul_zero, hcard]
-        rw [← sum_filter]
-        exact sum_le_sum_of_subset_of_nonneg (fun j hj => by
-          rw [mem_filter] at hj
-          exact mem_range.2 (by omega)) fun j _ _ => mul_nonneg (Nat.cast_nonneg _) (hf0 j)
+  refine measureReal_not_isTree_ball_le _ id v ℓ p.2.1 fun E hE _ => le_of_eq ?_
+  rw [measureReal_def]
+  exact (congrArg ENNReal.toReal (binomialRandom_edgeSet_superset hE)).trans (by simp)
 
 /-- **Sparse random graphs are locally tree-like** (Krzakala--Zdeborová, Section 4.3.1): if
 `n p n` stays bounded, then in `G(n + 1, p n)` the ball of radius `ℓ` around a vertex is a tree
@@ -264,23 +217,19 @@ theorem tendsto_binomialRandom_not_isTree_ball {p : ℕ → I} {c : ℝ}
       (tendsto_const_div_atTop_nhds_zero_nat c)
     filter_upwards [hp, eventually_gt_atTop 0] with n hn hn0
     rwa [le_div_iff₀ (Nat.cast_pos.2 hn0), mul_comm]
-  have hlim : Tendsto (fun n => ∑ j ∈ range (2 * ℓ + 1),
-      (((j + 1).choose 2).choose (j + 1) : ℝ) * c ^ j * (p n : ℝ)) atTop (𝓝 0) := by
-    simpa using tendsto_finsetSum (range (2 * ℓ + 1)) fun j _ => hp0.const_mul
-      ((((j + 1).choose 2).choose (j + 1) : ℝ) * c ^ j)
-  refine squeeze_zero' (Eventually.of_forall fun n => measureReal_nonneg) ?_ hlim
-  filter_upwards [hp] with n hn
-  refine (binomialRandom_real_not_isTree_ball_le (v n) ℓ).trans (sum_le_sum fun j _ => ?_)
-  have h0 : 0 ≤ (p n : ℝ) := (p n).2.1
-  have hchoose : (n.choose j : ℝ) * (p n : ℝ) ^ j ≤ c ^ j := by
-    refine le_trans ?_ (pow_le_pow_left₀ (by positivity) hn j)
-    rw [mul_pow]
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.choose_le_pow n j) (by positivity)
-  rw [Nat.card_fin, add_tsub_cancel_right]
-  calc (n.choose j : ℝ) * ((((j + 1).choose 2).choose (j + 1) : ℝ) * (p n : ℝ) ^ (j + 1))
-      = (((j + 1).choose 2).choose (j + 1) : ℝ) * ((n.choose j : ℝ) * (p n : ℝ) ^ j) *
-          (p n : ℝ) := by ring
-    _ ≤ _ := by gcongr
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  have h := eventually_forall_measureReal_not_isTree_ball_lt (l := atTop)
+    (fun n => G(Fin (n + 1), p n)) (fun _ => id) ℓ (q := fun n => (p n : ℝ)) (c := c + 1)
+    (Eventually.of_forall fun n => (p n).2.1) hp0 ?_
+    (Eventually.of_forall fun n E hE _ => le_of_eq ?_) hε
+  · filter_upwards [h] with n hn
+    rw [Real.dist_0_eq_abs, abs_of_nonneg measureReal_nonneg]
+    exact hn (v n)
+  · filter_upwards [hp] with n hn
+    rw [Nat.card_fin, Nat.cast_add_one, add_one_mul]
+    exact add_le_add hn (p n).2.2
+  · rw [measureReal_def]
+    exact (congrArg ENNReal.toReal (binomialRandom_edgeSet_superset hE)).trans (by simp)
 
 section Independence
 

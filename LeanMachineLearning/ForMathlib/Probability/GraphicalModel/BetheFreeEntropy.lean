@@ -223,7 +223,8 @@ theorem hasDerivAt_betheFreeEntropy_chi {j : ι} {a : F} (ha : j ∈ scope a) (t
       χ := by simp
   -- the factor partition functions `Zᵃ'`
   have h1 := hasDerivAt_factorPartition_chi f χ ha t
-  have h2 := fun i' b (_ : i' ∈ scope b) => hasDerivAt_edgePartition_chi χ ψ (j := j) (a := a) t i' b
+  have h2 := fun i' b (_ : i' ∈ scope b) =>
+    hasDerivAt_edgePartition_chi χ ψ (j := j) (a := a) t i' b
   have hA := HasDerivAt.fun_sum (u := univ) fun a' _ => (h1 a').log (by
     simpa only [hx0] using hZ a')
   have hB := HasDerivAt.fun_sum (u := univ) fun i' _ => HasDerivAt.fun_sum

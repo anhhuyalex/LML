@@ -26,7 +26,9 @@ outside the ball, so it also controls correlations with far away spins.
   between the two recursions at every depth;
 * `SimpleGraph.tanh_le_integral_tilted_isingEnergy` and
   `SimpleGraph.integral_tilted_isingEnergy_mul_le_tanh`: the two bounds on any graph whose ball
-  around `v` is a tree.
+  around `v` is a tree;
+* `SimpleGraph.integral_tilted_isingEnergy_mem_Icc_of_isRegular`: on a `d`-regular neighbourhood
+  in a constant field the two bounds are scalar iterations.
 -/
 
 @[expose] public section
@@ -257,5 +259,68 @@ theorem integral_tilted_isingEnergy_mul_le_tanh (hh : ∀ v, 0 ≤ h v) (hJ : 0 
     rw [edist_eq_one_iff_adj.2 hadj, add_comm]
     exact Order.add_one_le_of_lt (h2.trans_lt hx)
   rw [hfield x hx']
+
+/-- **The magnetization of a `d`-regular ferromagnet between two scalar iterations**: if the ball
+of radius `n + 1` around `v` is a tree whose vertices within distance `n` of `v` have degree `d`,
+and the field is constant, `⟨x v⟩` lies between `tanh (B + d u n)` for the iteration
+`u ↦ artanh (tanh J tanh (B + (d - 1) u))` started at `0` and at `J`. -/
+theorem integral_tilted_isingEnergy_mem_Icc_of_isRegular {B : ℝ} (hB : 0 ≤ B) (hJ : 0 ≤ J) {d : ℕ}
+    (n : ℕ) (v : V) (hT : (G.induce {w | G.edist v w ≤ (n + 1 : ℕ)}).IsTree)
+    (hd : ∀ w, G.edist v w ≤ (n : ℕ) → G.degree w = d) :
+    ∫ x, ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J) ∈
+      Set.Icc
+        (tanh (B + d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] 0))
+        (tanh (B + d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] J)) := by
+  classical
+  set S : Finset V := {w | G.edist v w ≤ (n + 1 : ℕ)} with hSdef
+  have hS : ∀ x, x ∈ S ↔ G.edist v x ≤ (n + 1 : ℕ) := fun x => by simp [hSdef]
+  have hT' : (G.induce (S : Set V)).IsTree := by
+    rw [show (S : Set V) = {w | G.edist v w ≤ (n + 1 : ℕ)} from Set.ext hS]
+    exact hT
+  have hv : v ∈ (S : Set V) := (hS v).2 (by simp)
+  have hN : ∀ k, G.Adj v k → k ∈ (S : Set V) := fun k hk => (hS k).2 <| by
+    rw [edist_eq_one_iff_adj.2 hk]
+    exact_mod_cast Nat.le_add_left 1 n
+  -- each neighbour of `v` carries the scalar iteration
+  have hrec (c : ℝ) : ∑ k ∈ G.neighborFinset v, G.selfAvoidingRecursion
+      (fun _ y => artanh (tanh J * tanh (B + y))) c n {v} k =
+        d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] c := by
+    have hterm (k : V) (hk : k ∈ G.neighborFinset v) : G.selfAvoidingRecursion
+        (fun _ y => artanh (tanh J * tanh (B + y))) c n {v} k =
+          (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] c := by
+      have hadj : G.Adj v k := (mem_neighborFinset _ _ _).1 hk
+      have hadj' : (G.induce (S : Set V)).Adj ⟨k, hN k hadj⟩ ⟨v, hv⟩ := hadj.symm
+      rw [selfAvoidingRecursion_eq_induce (G := G) _ c n hS hv hadj (hN k hadj),
+        hT'.isAcyclic.selfAvoidingRecursion_eq_iterate_of_degree c
+          (fun y => artanh (tanh J * tanh (B + y))) (d := d) n hadj' fun w hw => ?_]
+      · simp only [nsmul_eq_mul]
+      -- a vertex close to `k` in the ball is close to `v`, so all its neighbours are in the ball
+      have hw' : G.edist v w ≤ (n : ℕ) := by
+        have h2 : G.edist k w ≤ (G.induce (S : Set V)).edist ⟨k, hN k hadj⟩ w :=
+          (Embedding.induce (G := G) (S : Set V)).toHom.edist_le ⟨k, hN k hadj⟩ w
+        refine (G.edist_triangle (v := k)).trans ?_
+        rw [edist_eq_one_iff_adj.2 hadj, add_comm]
+        exact Order.add_one_le_of_lt (h2.trans_lt hw)
+      have hwN : G.neighborSet w ⊆ (S : Set V) := fun x hx => (hS x).2 <| by
+        refine (G.edist_triangle (v := (w : V))).trans ?_
+        rw [edist_eq_one_iff_adj.2 ((mem_neighborSet ..).1 hx), Nat.cast_add, Nat.cast_one]
+        gcongr
+      have hcard := congrArg Finset.card
+        (map_neighborFinset_induce_of_neighborSet_subset (G := G) (v := w) hwN)
+      rw [card_map, card_neighborFinset_eq_degree, card_neighborFinset_eq_degree] at hcard
+      rw [← hd w hw']
+      convert hcard
+    rw [sum_congr rfl hterm, sum_const, card_neighborFinset_eq_degree, hd v (by simp),
+      nsmul_eq_mul]
+  refine ⟨?_, ?_⟩
+  · rw [← hrec 0]
+    exact tanh_le_integral_tilted_isingEnergy (h := fun _ => B) (fun _ => hB) hJ n v hT
+  · rw [← hrec J]
+    have := integral_tilted_isingEnergy_mul_le_tanh (G := G) (h := fun _ => B) (fun _ => hB) hJ n v
+      hT (φ := fun _ => 1) (fun _ _ _ => rfl) (fun _ => zero_le_one)
+    have hprob : IsProbabilityMeasure
+        (Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J)) :=
+      isProbabilityMeasure_tilted .of_finite
+    simpa using this
 
 end SimpleGraph

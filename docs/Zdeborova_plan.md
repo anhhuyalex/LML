@@ -1391,15 +1391,33 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
         `tendsto_sum_card_rootedCycles_div_card`: the mean number of rooted directed `k`-cycles
         tends to `(d - 1)^k`, i.e. `(d - 1)^k / (2k)` cycles. Not proved: that each cycle of the
         pairing graph is the skeleton of exactly `2k` tuples (needs the graph of a pairing).
-      Open (each a separate step, in this order): (2) the graph of a pairing as a multigraph on
-        `V` (loops, double edges and cycle skeletons are counted on the blocks, no graph is built
-        yet), the identification of `2k` tuples per cycle and the local
-      convergence to the `d`-regular tree, mirroring `BinomialRandomGraph.lean` and
-      `SparseFerromagnet.lean`; (3) the Bethe free-entropy limit with deterministic degree,
-      mirroring `SparseBetheFreeEntropy*.lean`; (4) comparison of the limit with
-      `betheFreeEntropy_matching_regular` (Exercise 6.3(c)).
-      Consumers: Exercise 4.2 and the random-graph part of Exercise 6.3(c); nothing in the
-      chapter's `G(N, c/N)` statements depends on it.
+      * Local limit (2026-12-20), so that G4 now holds for the configuration model:
+        `Pairing.graph` (`ConfigurationModelGraph.lean`, the simple graph of a pairing),
+        `Pairing.exists_mem_rootedCycles_of_adj`/`_of_isCycle` (a cycle of the graph is the vertex
+        sequence of a rooted skeleton with its blocks in the pairing),
+        `Pairing.ncard_subset_edgeSet_graph_mul_le` (at most `d^(2|E|)/∏_{j<|E|}(|H|-2j-1)` of the
+        pairings contain the edges `E`; generality: degrees `≤ d`, not `= d`) and
+        `Pairing.tendsto_ncard_not_isTree_ball_div_card` (balls are trees w.h.p.; generality:
+        `|V| ≤ C |H|`, `|H| → ∞`, any filter, no regularity or parity hypothesis). The union bound
+        over small dense subgraphs, which was proved for `G(n, p)` only, is now the generic
+        `SimpleGraph.measureReal_not_isTree_ball_le` and `tendsto_measureReal_not_isTree_ball`
+        (`LocallyTreeLike.lean`: any random graph with `P(E ⊆ G) ≤ q^|E|`); both `G(n, p)`
+        theorems are corollaries. `iterate_finRotate_apply_ne`
+        (`ForMathlib/Logic/Equiv/Fin/Rotate.lean`: the rotation of `Fin n` has no period
+        `0 < m < n`). Kept: `Pairing.graph` is for pairings, not arbitrary families of blocks
+        (one caller); the count of exactly `2k` skeletons per cycle is not proved (no caller, the
+        local limit does not need it); the uniform simple `d`-regular graph is the pairing model
+        conditioned on having no loop or double edge, and transferring needs `P(simple)` bounded
+        below (the Poisson limit of the loop and double-edge counts), not proved.
+      Open (in this order): (3) the free-entropy limit of the ferromagnetic Ising model in a
+      field `B > 0` on the `d`-regular configuration model: `∂_B (1/n) log Z = (1/n) ∑_v ⟨x_v⟩`,
+      each magnetization squeezed by the free and plus tree recursions
+      (`tanh_le_integral_tilted_isingEnergy`, `integral_tilted_isingEnergy_mul_le_tanh`) on the
+      vertices whose ball is a tree with all degrees `d`, then integration in `B`; no edge
+      correlation is needed; (4) comparison with `betheFreeEntropy_matching_regular` (Exercise
+      6.3(c)), which would need correlation decay for the monomer-dimer model.
+      Consumers: the free-entropy statements on random regular graphs; nothing in the chapter's
+      `G(N, c/N)` statements depends on it.
 
 ## Chapter 5: graphical models and the Bethe free entropy (plan, 2026-12-17)
 

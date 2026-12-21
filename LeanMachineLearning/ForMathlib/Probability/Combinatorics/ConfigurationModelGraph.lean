@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Logic.Equiv.Fin.Rotate
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelCycles
-public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
+public import Mathlib.Probability.UniformOn
 
 /-!
 # The configuration model: the graph of a pairing
@@ -31,30 +33,10 @@ graph of a uniform pairing contains a cycle by the mean number of rooted cycle s
 
 @[expose] public section
 
-open Finset
+open Finset Filter MeasureTheory ProbabilityTheory
+open scoped Topology
 
 namespace Finpartition.Pairing
-
-section FinRotate
-
-variable {k : ℕ}
-
-/-- The rotation `i ↦ i + 1 (mod k)` of `Fin k`, in terms of the underlying natural numbers. -/
-theorem val_finRotate (i : Fin k) :
-    (finRotate k i : ℕ) = if (i : ℕ) + 1 = k then 0 else (i : ℕ) + 1 := by
-  obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by have := i.pos; omega⟩
-  rw [coe_finRotate]
-  simp [Fin.ext_iff]
-
-/-- For `k ≥ 3` the rotation moves every point, and so does its square. -/
-theorem finRotate_ne_and_finRotate_finRotate_ne (hk : 3 ≤ k) (j : Fin k) :
-    finRotate k j ≠ j ∧ finRotate k (finRotate k j) ≠ j := by
-  have h1 := val_finRotate j
-  have h2 := val_finRotate (finRotate k j)
-  have hj := j.isLt
-  constructor <;> intro h <;> simp only [Fin.ext_iff] at h <;> split_ifs at h1 h2 <;> omega
-
-end FinRotate
 
 variable {H V : Type*} [Fintype H] [DecidableEq H]
 
@@ -67,6 +49,101 @@ def graph (vert : H → V) (P : Pairing (univ : Finset H)) : SimpleGraph V where
   loopless := ⟨fun _ h => h.1 rfl⟩
 
 variable [DecidableEq V]
+
+instance (vert : H → V) (P : Pairing (univ : Finset H)) : DecidableRel (graph vert P).Adj :=
+  fun u v => inferInstanceAs
+    (Decidable (u ≠ v ∧ ∃ B ∈ P.1.parts, (∃ h ∈ B, vert h = u) ∧ ∃ h ∈ B, vert h = v))
+
+section Degree
+
+variable [Fintype V] (vert : H → V) (P : Pairing (univ : Finset H))
+
+/-- Each half-edge lies in exactly the block made of itself and its partner. -/
+private theorem exists_partner (h : H) : ∃ h', h' ≠ h ∧ {h, h'} ∈ P.1.parts := by
+  obtain ⟨h', ⟨-, hne, hpart⟩, -⟩ := P.existsUnique_partner (mem_univ h)
+  exact ⟨h', hne, hpart ▸ P.1.part_mem.2 (mem_univ h)⟩
+
+/-- A block through `h` and another half-edge `h'` is the pair of them. -/
+private theorem eq_pair_of_mem {B : Finset H} (hB : B ∈ P.1.parts) {h h' : H} (hh : h ∈ B)
+    (hh' : h' ∈ B) (hne : h ≠ h') : B = {h, h'} :=
+  (Finset.eq_of_subset_of_card_le (by grind) (by rw [P.2 _ hB, card_pair hne])).symm
+
+/-- **The degree of a vertex** in the graph of a pairing is at most its number of half-edges. -/
+theorem degree_graph_le (v : V) : (graph vert P).degree v ≤ #{h | vert h = v} := by
+  choose p hp hpP using exists_partner P
+  rw [← SimpleGraph.card_neighborFinset_eq_degree]
+  refine (card_le_card (t := (univ.filter fun h => vert h = v).image fun h => vert (p h))
+    fun u hu => ?_).trans card_image_le
+  obtain ⟨hne, B, hB, ⟨x, hx, hxv⟩, y, hy, hyu⟩ := (SimpleGraph.mem_neighborFinset _ _ _).1 hu
+  have hxy : x ≠ y := fun h => hne (by rw [← hxv, ← hyu, h])
+  have hBp : B = {x, p x} := by
+    have := P.1.eq_of_mem_parts hB (hpP x) hx (mem_insert_self _ _)
+    exact this
+  refine mem_image.2 ⟨x, mem_filter.2 ⟨mem_univ _, hxv⟩, ?_⟩
+  have hy' : y ∈ ({x, p x} : Finset H) := hBp ▸ hy
+  rcases mem_insert.1 hy' with h | h
+  · exact absurd h.symm hxy
+  · rw [← mem_singleton.1 h, hyu]
+
+/-- **Only loops and double edges lower a degree**: the vertices whose degree in the graph of `P` is
+smaller than their number of half-edges number at most the loops of `P` plus twice its ordered
+pairs of parallel blocks. -/
+theorem card_filter_degree_graph_lt_le :
+    #{v | (graph vert P).degree v < #{h | vert h = v}} ≤
+      #{B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} +
+        2 * #{p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧
+          p.1.image vert = p.2.image vert} := by
+  set loops := {B ∈ P.1.parts | ∃ v, ∀ h ∈ B, vert h = v} with hloops
+  set par := {p ∈ P.1.parts.offDiag | #(p.1.image vert) = 2 ∧
+    p.1.image vert = p.2.image vert} with hpar
+  have hsub : ({v | (graph vert P).degree v < #{h | vert h = v}} : Finset V) ⊆
+      (loops.biUnion fun B => B.image vert) ∪ par.biUnion fun p => p.1.image vert := by
+    intro v hv
+    by_contra hc
+    rw [mem_union, not_or, mem_biUnion, mem_biUnion] at hc
+    obtain ⟨hl, hp2⟩ := hc
+    refine absurd (mem_filter.1 hv).2 (not_lt.2 ?_)
+    choose p hp hpP using exists_partner P
+    -- without a loop at `v` the partners of the half-edges at `v` sit elsewhere
+    have hne (h : H) (hv : vert h = v) : vert (p h) ≠ v := fun hph => by
+      refine hl ⟨{h, p h}, mem_filter.2 ⟨hpP h, v, fun x hx => ?_⟩,
+        mem_image.2 ⟨h, mem_insert_self _ _, hv⟩⟩
+      rcases mem_insert.1 hx with rfl | hx
+      exacts [hv, mem_singleton.1 hx ▸ hph]
+    rw [← SimpleGraph.card_neighborFinset_eq_degree]
+    refine card_le_card_of_injOn (fun h => vert (p h)) (fun h hh => ?_) fun h hh h' hh' heq => ?_
+    · have hhv : vert h = v := (mem_filter.1 hh).2
+      exact (SimpleGraph.mem_neighborFinset _ _ _).2 ⟨(hne h hhv).symm, {h, p h}, hpP h,
+        ⟨h, mem_insert_self _ _, hhv⟩, p h, by simp, rfl⟩
+    have hhv : vert h = v := (mem_filter.1 hh).2
+    have hhv' : vert h' = v := (mem_filter.1 hh').2
+    have heq' : vert (p h) = vert (p h') := heq
+    by_cases hB : ({h, p h} : Finset H) = {h', p h'}
+    · have : h' ∈ ({h, p h} : Finset H) := hB ▸ mem_insert_self _ _
+      rcases mem_insert.1 this with h1 | h1
+      · exact h1.symm
+      · exact absurd (mem_singleton.1 h1 ▸ hhv') (hne h hhv)
+    -- two different blocks from `v` to the same vertex are parallel
+    refine absurd ?_ hp2
+    have himg : ({h, p h} : Finset H).image vert = {v, vert (p h)} := by
+      rw [image_insert, image_singleton, hhv]
+    have himg' : ({h', p h'} : Finset H).image vert = {v, vert (p h)} := by
+      rw [image_insert, image_singleton, hhv', ← heq']
+    refine ⟨({h, p h}, {h', p h'}), mem_filter.2 ⟨mem_offDiag.2 ⟨hpP h, hpP h', hB⟩, ?_, ?_⟩,
+      himg ▸ mem_insert_self _ _⟩
+    · rw [himg, card_pair (hne h hhv).symm]
+    · rw [himg, himg']
+  refine (card_le_card hsub).trans ((card_union_le _ _).trans (add_le_add ?_ ?_))
+  · refine (card_biUnion_le_card_mul _ _ 1 fun B hB => ?_).trans_eq (mul_one _)
+    obtain ⟨v, hv⟩ := (mem_filter.1 hB).2
+    refine card_le_one.2 fun a ha b hb => ?_
+    obtain ⟨x, hx, rfl⟩ := mem_image.1 ha
+    obtain ⟨y, hy, rfl⟩ := mem_image.1 hb
+    rw [hv x hx, hv y hy]
+  · rw [mul_comm]
+    exact card_biUnion_le_card_mul _ _ 2 fun p hp => (mem_filter.1 hp).2.1.le
+
+end Degree
 
 /-- **A closed chain of distinct adjacent vertices comes from a rooted cycle skeleton**: if
 `c : Fin k → V` is injective with `k ≥ 3` and each `c i` is adjacent to `c (i + 1)` in the graph of
@@ -103,7 +180,8 @@ theorem exists_mem_rootedCycles_of_adj (vert : H → V) (P : Pairing (univ : Fin
     simp only [Equiv.symm_apply_apply] at h
     have hBj : B j = B (σ j) := P.1.eq_of_mem_parts (hB j) (hB (σ j)) (hyB j) (h ▸ hxB (σ j))
     have hxj : x j ∈ ({x (σ j), y (σ j)} : Finset H) := by rw [← hBxy, ← hBj]; exact hxB j
-    obtain ⟨hne1, hne2⟩ := finRotate_ne_and_finRotate_finRotate_ne hk j
+    have hne1 : σ j ≠ j := iterate_finRotate_apply_ne one_ne_zero (by omega) j
+    have hne2 : σ (σ j) ≠ j := iterate_finRotate_apply_ne two_ne_zero (by omega) j
     rcases mem_insert.1 hxj with h' | h'
     · exact hne1 (hc (by rw [← hxv, ← hxv, h'])).symm
     · exact hne2 (hc (by rw [← hxv, ← hyv, mem_singleton.1 h'])).symm
@@ -124,9 +202,182 @@ theorem exists_mem_rootedCycles_of_isCycle (vert : H → V) (P : Pairing (univ :
   · intro i j hij
     exact Fin.ext (hp.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
       (by simp only [Set.mem_ofPred_eq]; omega) hij)
-  · rw [val_finRotate]
-    split_ifs with h
-    · simpa [Walk.getVert_length, h] using p.adj_getVert_succ (i := i) i.2
-    · exact p.adj_getVert_succ i.2
+  · have : NeZero p.length := ⟨(i.pos).ne'⟩
+    -- the rotated index reads the next vertex, also at the end of the closed walk
+    have hnext : p.getVert (finRotate p.length i : ℕ) = p.getVert (i + 1) := by
+      rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
+      rcases (Nat.succ_le_of_lt i.2).lt_or_eq with h | h
+      · rw [Nat.mod_eq_of_lt h]
+      · rw [← Nat.succ_eq_add_one, h, Nat.mod_self, p.getVert_zero, p.getVert_length]
+    exact hnext ▸ p.adj_getVert_succ i.2
+
+section LocallyTreeLike
+
+/-- **Edges of the graph of a uniform pairing**: if every vertex carries at most `d` half-edges,
+then a set `E` of pairs of vertices is contained in the edge set for at most a proportion
+`d ^ (2 |E|) / ∏_{j < |E|} (|H| - 2j - 1)` of the pairings.
+
+Informal proof: if all of `E` consists of edges, choose for each `e = uv ∈ E` half-edges `x_e` at
+`u` and `y_e` at `v` forming a block: at most `d ^ (2 |E|)` choices.  Blocks chosen for distinct
+`e` are distinct, hence disjoint, and a given family of `|E|` disjoint pairs lies in the fraction
+`1 / ∏_{j < |E|} (|H| - 2j - 1)` of the pairings. -/
+theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
+    (hd : ∀ v, #{h | vert h = v} ≤ d) (E : Finset (Sym2 V)) :
+    {P : Pairing (univ : Finset H) | ↑E ⊆ (graph vert P).edgeSet}.ncard *
+        ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1) ≤
+      d ^ (2 * #E) * Fintype.card (Pairing (univ : Finset H)) := by
+  classical
+  -- the choices of one half-edge at each end of each `e ∈ E`, and the blocks they form
+  set C : Finset (E → H × H) := Fintype.piFinset fun e =>
+    univ.filter (fun h => vert h = e.1.out.1) ×ˢ univ.filter (fun h => vert h = e.1.out.2) with hC
+  set blocks : (E → H × H) → Finset (Finset H) := fun f =>
+    univ.image fun e => {(f e).1, (f e).2} with hblocks
+  have hcard : #C ≤ d ^ (2 * #E) := by
+    rw [hC, Fintype.card_piFinset]
+    refine (prod_le_pow_card _ _ (d ^ 2) fun e _ => ?_).trans_eq
+      (by rw [card_univ, Fintype.card_coe, pow_mul])
+    rw [card_product, pow_two]
+    exact Nat.mul_le_mul (hd _) (hd _)
+  have hout (e : Sym2 V) : s(e.out.1, e.out.2) = e := Quot.out_eq e
+  have hsub : {P : Pairing (univ : Finset H) | ↑E ⊆ (graph vert P).edgeSet}.ncard ≤
+      #(C.biUnion fun f => {P : Pairing (univ : Finset H) | blocks f ⊆ P.1.parts}) := by
+    rw [← Set.ncard_coe_finset]
+    refine Set.ncard_le_ncard (fun P hP => ?_) (Finset.finite_toSet _)
+    have h : ∀ e : E, ∃ xy : H × H, vert xy.1 = e.1.out.1 ∧ vert xy.2 = e.1.out.2 ∧
+        {xy.1, xy.2} ∈ P.1.parts := fun e => by
+      have hadj : (graph vert P).Adj e.1.out.1 e.1.out.2 := by
+        rw [← SimpleGraph.mem_edgeSet, hout]
+        exact hP e.2
+      obtain ⟨hne, B, hB, ⟨x, hx, hxv⟩, y, hy, hyv⟩ := hadj
+      have hxy : x ≠ y := fun h => hne (by rw [← hxv, ← hyv, h])
+      have hBxy : {x, y} = B :=
+        Finset.eq_of_subset_of_card_le (by grind) (by rw [P.2 _ hB, card_pair hxy])
+      exact ⟨(x, y), hxv, hyv, hBxy ▸ hB⟩
+    choose f hf1 hf2 hfP using h
+    refine mem_coe.2 (mem_biUnion.2 ⟨f, ?_, mem_filter.2 ⟨mem_univ _, fun B hB => ?_⟩⟩)
+    · exact Fintype.mem_piFinset.2 fun e => mem_product.2
+        ⟨mem_filter.2 ⟨mem_univ _, hf1 e⟩, mem_filter.2 ⟨mem_univ _, hf2 e⟩⟩
+    · obtain ⟨e, -, rfl⟩ := mem_image.1 hB
+      exact hfP e
+  have hterm : ∀ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.1.parts} *
+      ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1) ≤
+        Fintype.card (Pairing (univ : Finset H)) := fun f hf => by
+    rcases ({P : Pairing (univ : Finset H) | blocks f ⊆ P.1.parts} : Finset _).eq_empty_or_nonempty
+      with h0 | ⟨P, hP⟩
+    · simp [h0]
+    replace hP := (mem_filter.1 hP).2
+    have hmem (e : E) : {(f e).1, (f e).2} ∈ P.1.parts :=
+      hP (mem_image_of_mem _ (mem_univ e))
+    -- distinct pairs of vertices are joined by distinct blocks
+    have hinj : Function.Injective fun e : E => ({(f e).1, (f e).2} : Finset H) := by
+      intro e e' h
+      have hval (e : E) : s(vert (f e).1, vert (f e).2) = e.1 := by
+        have := Fintype.mem_piFinset.1 hf e
+        rw [mem_product, mem_filter, mem_filter] at this
+        rw [this.1.2, this.2.2, hout]
+      have h' : s((f e).1, (f e).2) = s((f e').1, (f e').2) := by
+        have hset := congrArg (fun B : Finset H => (B : Set H)) h
+        simp only [coe_pair] at hset
+        rcases Set.pair_eq_pair_iff.1 hset with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · rw [h1, h2]
+        · rw [h1, h2, Sym2.eq_swap]
+      exact Subtype.ext (by
+        rw [← hval e, ← hval e']
+        simpa using congrArg (Sym2.map vert) h')
+    have hbcard : #(blocks f) = #E := by
+      rw [hblocks, card_image_of_injective _ hinj, card_univ, Fintype.card_coe]
+    have hdisj : (blocks f : Set (Finset H)).PairwiseDisjoint id :=
+      P.1.disjoint.subset (coe_subset.2 hP)
+    have h2 : 2 * #E ≤ Fintype.card H := by
+      have := card_le_card (show (blocks f).biUnion id ⊆ univ from subset_univ _)
+      rwa [card_biUnion hdisj, sum_congr rfl (f := fun B => #(id B)) (g := fun _ => 2)
+        fun B hB => P.2 B (hP hB), sum_const, smul_eq_mul, hbcard, mul_comm, card_univ] at this
+    obtain ⟨t, -, ht⟩ := exists_subset_card_eq
+      (show Fintype.card H - 2 * #E ≤ (univ : Finset H).card by simp)
+    rw [← Fintype.card_subtype, Pairing.card_subset_parts (s := univ) (t := t) (blocks f)
+        (fun B hB => ⟨subset_univ _, P.2 B (hP hB)⟩) hdisj (by rw [hbcard, card_univ]; omega),
+      Pairing.card_eq_prod_mul_card (s := univ) (t := t) #E (by rw [card_univ]; omega), card_univ,
+      mul_comm]
+  calc {P : Pairing (univ : Finset H) | ↑E ⊆ (graph vert P).edgeSet}.ncard *
+          ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1)
+      ≤ (∑ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.1.parts}) *
+          ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1) :=
+        Nat.mul_le_mul_right _ (hsub.trans card_biUnion_le)
+    _ ≤ #C * Fintype.card (Pairing (univ : Finset H)) := by
+        rw [sum_mul]
+        exact (sum_le_card_nsmul _ _ _ hterm).trans_eq (smul_eq_mul _ _)
+    _ ≤ _ := Nat.mul_le_mul_right _ hcard
+
+/-- **The configuration model is locally tree-like**: take models in which every vertex carries at
+most `d` half-edges, with `|H i| → ∞` half-edges and `|V i| ≤ C |H i|` vertices (for `d`-regular
+models `|H i| = d |V i|`).  Then the balls of radius `ℓ` in the graph of a uniform pairing are trees
+with probability tending to `1`, uniformly in the centre.
+
+Informal proof: by `ncard_subset_edgeSet_graph_mul_le`, `k ≤ 2 ℓ + 1` given edges are present with
+probability at most `q ^ k`, `q = d² / (|H| - 4 ℓ - 1)`; apply
+`SimpleGraph.eventually_forall_measureReal_not_isTree_ball_lt`. -/
+theorem eventually_forall_ncard_not_isTree_ball_div_card_lt {I : Type*} {l : Filter I}
+    {V H : I → Type*}
+    [∀ i, Finite (V i)] [∀ i, DecidableEq (V i)] [∀ i, Fintype (H i)] [∀ i, DecidableEq (H i)]
+    (vert : ∀ i, H i → V i) {d : ℕ} (hd : ∀ i v, #{h | vert i h = v} ≤ d) (ℓ : ℕ)
+    {C : ℝ} (hC : ∀ᶠ i in l, (Nat.card (V i) : ℝ) ≤ C * Fintype.card (H i))
+    (hH : Tendsto (fun i => Fintype.card (H i)) l atTop) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ i in l, ∀ v : V i, ({P : Pairing (univ : Finset (H i)) | ¬((graph (vert i) P).induce
+          {w | (graph (vert i) P).edist v w ≤ ℓ}).IsTree}.ncard : ℝ) /
+        Fintype.card (Pairing (univ : Finset (H i))) < ε := by
+  let (i : I) : MeasurableSpace (Pairing (univ : Finset (H i))) := ⊤
+  have (i : I) : MeasurableSingletonClass (Pairing (univ : Finset (H i))) := ⟨fun _ => trivial⟩
+  have hreal (i : I) (s : Set (Pairing (univ : Finset (H i)))) :
+      (uniformOn Set.univ).real s =
+        (s.ncard : ℝ) / Fintype.card (Pairing (univ : Finset (H i))) := by
+    rw [measureReal_def, uniformOn_univ, ENNReal.toReal_div,
+      Measure.count_apply_finite s s.toFinite, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
+      Set.ncard_eq_toFinset_card s]
+  have hlarge : ∀ᶠ i in l, 8 * ℓ + 2 ≤ Fintype.card (H i) := hH.eventually_ge_atTop _
+  -- the edge probability of the comparison
+  set q : I → ℝ := fun i => (d : ℝ) ^ 2 / ((Fintype.card (H i) : ℝ) - (4 * ℓ + 1)) with hq
+  have hden : ∀ᶠ i in l, (0 : ℝ) < (Fintype.card (H i) : ℝ) - (4 * ℓ + 1) := by
+    filter_upwards [hlarge] with i hi
+    have : (4 * ℓ + 1 : ℝ) < Fintype.card (H i) := by exact_mod_cast (by omega)
+    linarith
+  have hq0 : Tendsto q l (𝓝 0) := by
+    refine Tendsto.const_div_atTop ?_ _
+    exact tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.comp hH)
+  simp only [← hreal]
+  refine SimpleGraph.eventually_forall_measureReal_not_isTree_ball_lt (fun i => uniformOn Set.univ)
+    (fun i => graph (vert i)) ℓ (c := 2 * C * (d : ℝ) ^ 2)
+    (hden.mono fun i hi => div_nonneg (sq_nonneg _) hi.le) hq0 ?_ ?_ hε
+  · filter_upwards [hC, hlarge, hden] with i hCi hi hdi
+    have h2 : (Fintype.card (H i) : ℝ) ≤ 2 * ((Fintype.card (H i) : ℝ) - (4 * ℓ + 1)) := by
+      have : (8 * ℓ + 2 : ℝ) ≤ Fintype.card (H i) := by exact_mod_cast hi
+      linarith
+    have hC0 : 0 ≤ C := by
+      have hpos : (0 : ℝ) < Fintype.card (H i) := by exact_mod_cast (by omega)
+      exact nonneg_of_mul_nonneg_left ((Nat.cast_nonneg _).trans hCi) hpos
+    rw [← mul_div_assoc, div_le_iff₀ hdi]
+    calc (Nat.card (V i) : ℝ) * (d : ℝ) ^ 2
+        ≤ C * (2 * ((Fintype.card (H i) : ℝ) - (4 * ℓ + 1))) * (d : ℝ) ^ 2 :=
+          mul_le_mul_of_nonneg_right (hCi.trans (mul_le_mul_of_nonneg_left h2 hC0))
+            (sq_nonneg _)
+      _ = _ := by ring
+  · filter_upwards [hlarge, hden] with i hi hdi E _ hE
+    have hprod : (Fintype.card (H i) - (4 * ℓ + 1)) ^ #E ≤
+        ∏ j ∈ range #E, (Fintype.card (H i) - 2 * j - 1) := by
+      refine le_trans (by rw [card_range]) (pow_card_le_prod _ _ _ fun j hj => ?_)
+      have := mem_range.1 hj
+      omega
+    have hnat := (Nat.mul_le_mul_left _ hprod).trans
+      (ncard_subset_edgeSet_graph_mul_le (vert i) (hd i) E)
+    have hcast : ((Fintype.card (H i) - (4 * ℓ + 1) : ℕ) : ℝ) =
+        (Fintype.card (H i) : ℝ) - (4 * ℓ + 1) := by
+      rw [Nat.cast_sub (by omega)]
+      push_cast
+      ring
+    rw [hreal, div_pow, ← pow_mul]
+    refine div_le_of_le_mul₀ (Nat.cast_nonneg _) (by positivity) ?_
+    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity), ← hcast]
+    exact_mod_cast hnat
+
+end LocallyTreeLike
 
 end Finpartition.Pairing
