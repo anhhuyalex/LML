@@ -416,32 +416,6 @@ private theorem log_add_degree_sub_one_mul_log_belief
   rw [ENNReal.toReal_div, log_div hb' hZ']
   linear_combination hlog
 
-/-- The partition function of positive finite weights, computed in the reals. -/
-private theorem sum_pairWeight_eq_ofReal (hψ0 : ∀ i s, ψ i s ≠ ∞)
-    (hΨ0 : ∀ i j, G.Adj i j → ∀ s t, Ψ i j s t ≠ ∞)
-    (hΨr : ∀ i j s t, (Ψ i j s t).toReal = (Ψ j i t s).toReal) :
-    ∑ x, G.pairWeight ψ Ψ hΨ univ x = ENNReal.ofReal (∑ x : V → ℤˣ,
-      (∏ i, (ψ i (x i)).toReal) * ∏ e ∈ G.edgeFinset,
-        Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal, fun i j => hΨr i j _ _⟩ e) := by
-  have hE (x : V → ℤˣ) : ∀ e ∈ G.edgeFinset,
-      0 ≤ Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal, fun i j => hΨr i j _ _⟩ e ∧
-      ENNReal.ofReal
-          (Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal, fun i j => hΨr i j _ _⟩ e) =
-        Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨ i j _ _⟩ e := fun e he => by
-    induction e with
-    | _ i j =>
-      have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
-      exact ⟨ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hΨ0 i j h _ _)⟩
-  rw [ENNReal.ofReal_sum_of_nonneg fun x _ => mul_nonneg
-    (prod_nonneg fun i _ => ENNReal.toReal_nonneg) (prod_nonneg fun e he => (hE x e he).1)]
-  refine sum_congr rfl fun x _ => ?_
-  rw [pairWeight_apply, filter_true_of_mem fun e _ => by simp,
-    ENNReal.ofReal_mul (prod_nonneg fun i _ => ENNReal.toReal_nonneg),
-    ENNReal.ofReal_prod_of_nonneg fun i _ => ENNReal.toReal_nonneg,
-    ENNReal.ofReal_prod_of_nonneg fun e he => (hE x e he).1,
-    prod_congr rfl fun e he => (hE x e he).2,
-    prod_congr rfl fun i _ => ENNReal.ofReal_toReal (hψ0 i (x i))]
-
 omit [DecidableEq V] in
 /-- The inequality `∑ i, log Z i - ∑ ij, log z ij ≤ log S`, with the edge sum written over the
 ordered pairs, is `∏ i, Z i ≤ S * ∏ ij, z ij`. -/
@@ -559,7 +533,7 @@ theorem prod_sum_bpProduct_le_of_attractive_of_pos
     | _ i j =>
       have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
       exact ENNReal.toReal_pos (hΨ0 i j h _ _).1 (hΨ0 i j h _ _).2
-  rw [sum_pairWeight_eq_ofReal (fun i s => (hψ0 i s).2) (fun i j h s t => (hΨ0 i j h s t).2) hΨr]
+  rw [sum_pairWeight_univ_eq_ofReal (fun i s => (hψ0 i s).2) fun i j h s t => (hΨ0 i j h s t).2]
   refine prod_le_ofReal_mul_prod_of_sum_log_le (fun i => ⟨h0 i, htop i⟩) (fun e he => ?_) hS hle
   induction e with
   | _ i j =>

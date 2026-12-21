@@ -148,24 +148,12 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
     rw [abs_of_nonneg (sub_nonneg.2 (hgks G ω))]
   · simp only [integral_const_mul]
 
-open Classical in
-/-- **The correlation of the ends of a new edge in a sparse ferromagnet**: if the cavity recursion
-converges to `ν` from both boundaries, the mean correlation of two distinct vertices `i n`, `k n`
-after adding the edge between them tends to `𝔼 (m m' + tanh J) / (1 + m m' tanh J)`, with `m, m'`
-i.i.d. of law `tanh z / tanh J`, `z ∼ ν`. -/
-theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 0 ≤ f ω)
-    (hJ : 0 < J) {c : ℝ≥0} {p : ℕ → I} (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c))
-    {ν : Measure ℝ} [IsProbabilityMeasure ν] (hνI : ν (Set.Icc 0 J) = 1)
-    (h : ∀ b ∈ ({0, J} : Set ℝ), ∀ φ : ℝ → ℝ, (∃ C : ℝ, ∀ x y, Dist.dist (φ x) (φ y) ≤ C) →
-      (∃ L, LipschitzWith L φ) → Tendsto (fun l => ∫ z, φ z ∂(𝒯[c, ρ, f, J]^[l]
-        (Measure.dirac b))) atTop (𝓝 (∫ z, φ z ∂ν)))
-    (i k : ∀ n, Fin (n + 1)) (hik : ∀ᶠ n in atTop, i n ≠ k n) :
-    Tendsto (fun n => ∫ G : SimpleGraph (Fin (n + 1)), ∫ ω : Fin (n + 1) → Ω,
-        ⟪fun x => ((x (i n) : ℤˣ) : ℝ) * ((x (k n) : ℤˣ) : ℝ)⟫[
-          G ⊔ fromEdgeSet {s(i n, k n)}, f, J, ω]
-          ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop
-      (𝓝 (∫ z : Fin 2 → ℝ, (tanh (z 0) / tanh J * (tanh (z 1) / tanh J) + tanh J) /
-        (1 + tanh (z 0) / tanh J * (tanh (z 1) / tanh J) * tanh J) ∂Measure.pi fun _ => ν)) := by
+/-- **The correlation across a new edge as a bounded Lipschitz function**: `(m m' + tanh J) /
+(1 + m m' tanh J)` on `[-1, 1]²` extends to a bounded Lipschitz function of the plane. -/
+private theorem exists_lipschitz_extension_correlation {J : ℝ} (hJ : 0 < J) :
+    ∃ (Φ : (Fin 2 → ℝ) → ℝ) (K : ℝ≥0), LipschitzWith K Φ ∧ (∀ y, |Φ y| ≤ 1) ∧
+      ∀ y : Fin 2 → ℝ, |y 0| ≤ 1 → |y 1| ≤ 1 →
+        Φ y = (y 0 * y 1 + tanh J) / (1 + y 0 * y 1 * tanh J) := by
   have htJ : 0 < tanh J := Real.tanh_pos hJ
   have htJ1 : tanh J < 1 := tanh_lt_one J
   have hgb : ∀ c : ℝ, |c| ≤ 1 → |(c + tanh J) / (1 + c * tanh J)| ≤ 1 := fun c hc =>
@@ -193,41 +181,57 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
   have hΦb : ∀ y, |Φ y| ≤ 1 := fun y => by
     rw [hΦ]
     exact hgb _ (hprod _ _)
-  have hΦlip : LipschitzWith (Real.toNNReal (2 * ((1 + tanh J) / (1 - tanh J)))) Φ := by
-    refine LipschitzWith.of_dist_le_mul fun y y' => ?_
-    rw [Real.coe_toNNReal _ (by positivity), Real.dist_eq, hΦ]
-    have hy := dist_le_pi_dist y y' 0
-    have hy' := dist_le_pi_dist y y' 1
-    rw [Real.dist_eq] at hy hy'
-    have h1 := hgL (cl (y 0) * cl (y 1)) (cl (y' 0) * cl (y' 1)) (abs_le.1 (hprod _ _)).1
-      (abs_le.1 (hprod _ _)).1
-    refine h1.trans ?_
-    rw [mul_assoc, mul_left_comm]
-    refine mul_le_mul_of_nonneg_left ?_ hL0
-    have h2 : cl (y 0) * cl (y 1) - cl (y' 0) * cl (y' 1) =
-        (cl (y 0) - cl (y' 0)) * cl (y 1) + cl (y' 0) * (cl (y 1) - cl (y' 1)) := by ring
-    rw [h2]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul]
-    have hl : ∀ a b, |cl a - cl b| ≤ |a - b| := fun a b => by
-      simpa [Real.dist_eq] using hcl_lip.dist_le_mul a b
-    have h3 := mul_le_mul (hl (y 0) (y' 0)) (hcl1 (y 1)) (abs_nonneg _) (abs_nonneg _)
-    have h4 := mul_le_mul (hcl1 (y' 0)) (hl (y 1) (y' 1)) (abs_nonneg _) zero_le_one
-    nlinarith [abs_nonneg (y 0 - y' 0), abs_nonneg (y 1 - y' 1)]
+  refine ⟨Φ, Real.toNNReal (2 * ((1 + tanh J) / (1 - tanh J))), ?_, hΦb, fun y h0 h1 => by
+    rw [hΦ]
+    simp only [hcl_id _ h0, hcl_id _ h1]⟩
+  refine LipschitzWith.of_dist_le_mul fun y y' => ?_
+  rw [Real.coe_toNNReal _ (by positivity), Real.dist_eq, hΦ]
+  have hy := dist_le_pi_dist y y' 0
+  have hy' := dist_le_pi_dist y y' 1
+  rw [Real.dist_eq] at hy hy'
+  have h1 := hgL (cl (y 0) * cl (y 1)) (cl (y' 0) * cl (y' 1)) (abs_le.1 (hprod _ _)).1
+    (abs_le.1 (hprod _ _)).1
+  refine h1.trans ?_
+  rw [mul_assoc, mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ hL0
+  have h2 : cl (y 0) * cl (y 1) - cl (y' 0) * cl (y' 1) =
+      (cl (y 0) - cl (y' 0)) * cl (y 1) + cl (y' 0) * (cl (y 1) - cl (y' 1)) := by ring
+  rw [h2]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  have hl : ∀ a b, |cl a - cl b| ≤ |a - b| := fun a b => by
+    simpa [Real.dist_eq] using hcl_lip.dist_le_mul a b
+  have h3 := mul_le_mul (hl (y 0) (y' 0)) (hcl1 (y 1)) (abs_nonneg _) (abs_nonneg _)
+  have h4 := mul_le_mul (hcl1 (y' 0)) (hl (y 1) (y' 1)) (abs_nonneg _) zero_le_one
+  nlinarith [abs_nonneg (y 0 - y' 0), abs_nonneg (y 1 - y' 1)]
+
+open Classical in
+/-- **The correlation of the ends of a new edge in a sparse ferromagnet**: if the cavity recursion
+converges to `ν` from both boundaries, the mean correlation of two distinct vertices `i n`, `k n`
+after adding the edge between them tends to `𝔼 (m m' + tanh J) / (1 + m m' tanh J)`, with `m, m'`
+i.i.d. of law `tanh z / tanh J`, `z ∼ ν`. -/
+theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 0 ≤ f ω)
+    (hJ : 0 < J) {c : ℝ≥0} {p : ℕ → I} (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c))
+    {ν : Measure ℝ} [IsProbabilityMeasure ν] (hνI : ν (Set.Icc 0 J) = 1)
+    (h : ∀ b ∈ ({0, J} : Set ℝ), ∀ φ : ℝ → ℝ, (∃ C : ℝ, ∀ x y, Dist.dist (φ x) (φ y) ≤ C) →
+      (∃ L, LipschitzWith L φ) → Tendsto (fun l => ∫ z, φ z ∂(𝒯[c, ρ, f, J]^[l]
+        (Measure.dirac b))) atTop (𝓝 (∫ z, φ z ∂ν)))
+    (i k : ∀ n, Fin (n + 1)) (hik : ∀ᶠ n in atTop, i n ≠ k n) :
+    Tendsto (fun n => ∫ G : SimpleGraph (Fin (n + 1)), ∫ ω : Fin (n + 1) → Ω,
+        ⟪fun x => ((x (i n) : ℤˣ) : ℝ) * ((x (k n) : ℤˣ) : ℝ)⟫[
+          G ⊔ fromEdgeSet {s(i n, k n)}, f, J, ω]
+          ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop
+      (𝓝 (∫ z : Fin 2 → ℝ, (tanh (z 0) / tanh J * (tanh (z 1) / tanh J) + tanh J) /
+        (1 + tanh (z 0) / tanh J * (tanh (z 1) / tanh J) * tanh J) ∂Measure.pi fun _ => ν)) := by
+  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  obtain ⟨Φ, K, hΦlip, hΦb, hΦ'⟩ := exists_lipschitz_extension_correlation hJ
   have hmag := tendsto_integral_magnetization_binomialRandom hf hf0 hJ hp h
     (e := fun n => ![i n, k n]) (m := 2) (by
       filter_upwards [hik] with n hn
       intro a b hab
       fin_cases a <;> fin_cases b <;> simp_all) hΦlip hΦb
   have hcov := tendsto_integral_covariance_binomialRandom hf hf0 hJ hp h i k hik
-  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := by
-    have := hp.mul (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop)
-    rw [mul_zero] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    have : (n : ℝ) ≠ 0 := by positivity
-    simp only [Function.comp]
-    field_simp
+  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := tendsto_zero_of_tendsto_natCast_mul hp
   -- the limit is the integral of `Φ`
   have hae : ∀ᵐ x ∂ν, x ∈ Set.Icc (0 : ℝ) J :=
     (ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hνI))
@@ -246,13 +250,8 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
       rw [Real.tanh_zero] at h0
       rw [abs_of_nonneg (div_nonneg h0 htJ.le), div_le_one htJ]
       exact h1
-    rw [hΦ]
-    simp only [hcl_id _ (hm 0), hcl_id _ (hm 1)]
+    exact (hΦ' (fun j => tanh (z j) / tanh J) (hm 0) (hm 1)).symm
   rw [hlim]
-  have hΦ' : ∀ y : Fin 2 → ℝ, |y 0| ≤ 1 → |y 1| ≤ 1 →
-      Φ y = (y 0 * y 1 + tanh J) / (1 + y 0 * y 1 * tanh J) := fun y h0 h1 => by
-    rw [hΦ]
-    simp only [hcl_id _ h0, hcl_id _ h1]
   obtain ⟨Cn, hCn⟩ : ∃ Cn : ℕ → ℝ, Cn = fun n =>
       ∫ G : SimpleGraph (Fin (n + 1)), ∫ ω : Fin (n + 1) → Ω,
       (⟪fun x => ((x (i n) : ℤˣ) : ℝ) * ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω] -

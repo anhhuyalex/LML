@@ -226,41 +226,6 @@ namespace Finpartition.Pairing
 variable {I : Type*} {l : Filter I} {V H : I → Type*} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
   [∀ i, Fintype (H i)] [∀ i, DecidableEq (H i)]
 
-/-- **The graph of a pairing is nearly regular**: for `d`-regular configuration models with
-`n → ∞` vertices, the expected proportion of vertices of degree less than `d` in the graph of a
-uniform pairing tends to `0`, since there are `O(1)` loops and double edges. -/
-theorem tendsto_sum_card_degree_graph_lt_div (vert : ∀ i, H i → V i) {d : ℕ}
-    (hd : ∀ i v, #{h | vert i h = v} = d) (hd1 : 1 ≤ d)
-    (hn : Tendsto (fun i => Fintype.card (V i)) l atTop)
-    (hH : ∀ᶠ i in l, Even (Fintype.card (H i))) :
-    Tendsto (fun i => (∑ P : Pairing (univ : Finset (H i)),
-          (#{v | (graph (vert i) P).degree v < d} : ℝ)) /
-        (Fintype.card (Pairing (univ : Finset (H i))) * Fintype.card (V i))) l (𝓝 0) := by
-  have h1 := tendsto_sum_card_loops_div_card (vert := vert) (n := fun i => Fintype.card (V i)) hd
-    (fun _ => rfl) hn hd1 hH
-  have h2 := tendsto_sum_card_parallel_div_card (vert := vert) (n := fun i => Fintype.card (V i)) hd
-    (fun _ => rfl) hn hd1 hH
-  have hinv : Tendsto (fun i => (Fintype.card (V i) : ℝ)⁻¹) l (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hn)
-  have h3 := (h1.add (h2.const_mul 2)).mul hinv
-  rw [mul_zero] at h3
-  refine squeeze_zero (fun i => by positivity) (fun i => ?_) h3
-  rw [← mul_div_assoc, ← add_div, ← div_eq_mul_inv, div_div, mul_sum, ← sum_add_distrib]
-  refine div_le_div_of_nonneg_right (sum_le_sum fun P _ => ?_) (by positivity)
-  have h := card_filter_degree_graph_lt_le (vert i) P
-  simp only [hd] at h
-  exact_mod_cast h
-
-omit [∀ i, DecidableEq (V i)] in
-/-- Eventually there is a pairing and a vertex. -/
-private theorem eventually_card_pos (hn : Tendsto (fun i => Fintype.card (V i)) l atTop)
-    (hH : ∀ᶠ i in l, Even (Fintype.card (H i))) :
-    ∀ᶠ i in l, (0 : ℝ) < Fintype.card (Pairing (univ : Finset (H i))) ∧
-      (0 : ℝ) < Fintype.card (V i) := by
-  filter_upwards [hH, hn.eventually_gt_atTop 0] with i hi hni
-  exact ⟨Nat.cast_pos.2 (Nat.pos_of_ne_zero (card_ne_zero_of_even (by rwa [card_univ]))),
-    Nat.cast_pos.2 hni⟩
-
 /-- **The magnetization of the ferromagnet on random regular graphs**: for `d`-regular
 configuration models, `d ≥ 1`, with `n → ∞` vertices, field `B > 0` and coupling `J > 0`, the
 expected mean magnetization on the graph of a uniform pairing tends to `tanh (B + d u)`, where

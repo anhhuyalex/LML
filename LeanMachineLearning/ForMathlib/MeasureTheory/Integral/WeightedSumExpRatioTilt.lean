@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RatioExpTilt
+public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
 # A bounded tilt moves a ratio of weighted exponential sums little
@@ -15,7 +16,7 @@ weights on a finite set `Λ`, `|w ε| ≤ 1`, and `E, W : Λ → κ → ℝ` wit
 exponent moves the ratio `∑_a p a ∑_ε w ε exp (E a ε) / ∑_a p a ∑_ε exp (E a ε)` by at most
 `2 S exp (2 S)` (`abs_div_sum_mul_sum_mul_exp_add_sub_le`). It is the integral statement
 `MeasureTheory.abs_integral_mul_exp_div_sub_le_mul_exp` for the finite measure
-`∑ p a • dirac a` (`integral_sum_smul_dirac`).
+`∑ p a • dirac a`.
 
 ## References
 
@@ -27,16 +28,6 @@ exponent moves the ratio `∑_a p a ∑_ε w ε exp (E a ε) / ∑_a p a ∑_ε 
 open MeasureTheory Finset
 
 namespace MeasureTheory
-
-/-- The integral against a finite weighted sum of Dirac masses is the weighted sum. -/
-theorem integral_sum_smul_dirac {Λ : Type*} [Fintype Λ] [MeasurableSpace Λ]
-    [MeasurableSingletonClass Λ] (p : Λ → ℝ) (hp : ∀ a, 0 ≤ p a) (f : Λ → ℝ) :
-    ∫ x, f x ∂(∑ a, ENNReal.ofReal (p a) • Measure.dirac a) = ∑ a, p a * f a := by
-  rw [integral_finsetSum_measure]
-  · refine Finset.sum_congr rfl fun a _ => ?_
-    rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal (hp a), smul_eq_mul]
-  · intro a _
-    exact Integrable.of_finite.smul_measure ENNReal.ofReal_ne_top
 
 /-- **A bounded tilt moves a ratio of weighted exponential sums little.** For weights `p ≥ 0` with
 positive total mass, `|w| ≤ 1` and `|W| ≤ S`,
@@ -53,15 +44,17 @@ theorem abs_div_sum_mul_sum_mul_exp_add_sub_le {Λ κ : Type*} [Fintype Λ] [Fin
   let _ : MeasurableSpace κ := ⊤
   have : DiscreteMeasurableSpace Λ := ⟨fun _ => MeasurableSpace.measurableSet_top⟩
   have : DiscreteMeasurableSpace κ := ⟨fun _ => MeasurableSpace.measurableSet_top⟩
-  set μ : Measure (Λ × κ) := ∑ x : Λ × κ, ENNReal.ofReal (p x.1) • Measure.dirac x with hμ
+  set μ : Measure (Λ × κ) :=
+    Measure.sum fun x : Λ × κ => ENNReal.ofReal (p x.1) • Measure.dirac x with hμ
   have hint : ∀ f : Λ × κ → ℝ, ∫ x, f x ∂μ = ∑ a, p a * ∑ ε, f (a, ε) := fun f => by
-    rw [hμ, integral_sum_smul_dirac (fun x : Λ × κ => p x.1) (fun x => hp _), Fintype.sum_prod_type]
-    simp only [Finset.mul_sum]
+    rw [hμ, integral_sum_dirac fun _ => ENNReal.ofReal_ne_top, tsum_fintype,
+      Fintype.sum_prod_type]
+    simp only [ENNReal.toReal_ofReal (hp _), smul_eq_mul, Finset.mul_sum]
   have hmeas : ∀ f : Λ × κ → ℝ, AEStronglyMeasurable f μ := fun f =>
     (measurable_of_finite f).aestronglyMeasurable
   have : ∀ x : Λ × κ, IsFiniteMeasure (ENNReal.ofReal (p x.1) • Measure.dirac x) := fun x =>
     ⟨by simp⟩
-  have : IsFiniteMeasure μ := by rw [hμ]; infer_instance
+  have : IsFiniteMeasure μ := by rw [hμ, Measure.sum_fintype]; infer_instance
   have hB : 0 < ∫ x, Real.exp (E x.1 x.2) ∂μ := by
     rw [hint]
     obtain ⟨a, ha⟩ : ∃ a, 0 < p a := by

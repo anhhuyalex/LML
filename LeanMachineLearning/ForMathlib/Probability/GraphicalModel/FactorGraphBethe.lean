@@ -180,6 +180,71 @@ theorem exists_pairwise_messages
     exact (hmm k v hk'.symm).symm
   exact ⟨m, hma, fun a i h y => by rw [hmb a i h, hm0b a i h y], hm⟩
 
+omit [DecidableEq F] [Nonempty Λ] in
+/-- The vertex term of a variable `i` in the pairwise model of a factor graph, for messages whose
+integrals against the agreement weight from each factor `a` are `ψ a`. -/
+private theorem lintegral_bpProduct_pairwise_inl
+    (η : ∀ v (_ : ι ⊕ F), State scope Λ v → ℝ≥0∞) (i : ι) (ψ : F → Λ → ℝ≥0∞)
+    (hψ : ∀ a, i ∈ scope a → ∀ s : Λ, ∫⁻ y : State scope Λ (.inr a),
+      pairwiseEdgeWeight scope Λ (.inl i) (.inr a) s y * η (.inr a) (.inl i) y
+        ∂Measure.count = ψ a s) :
+    ∫⁻ s : State scope Λ (.inl i), SimpleGraph.bpProduct (pairwiseWeight scope g f)
+      (pairwiseEdgeWeight scope Λ) (fun _ => Measure.count) η (.inl i)
+      ((incidence scope).neighborFinset (.inl i)) s ∂Measure.count =
+      ∑ s, g i s * ∏ a ∈ univ.filter (fun a => i ∈ scope a), ψ a s := by
+  rw [lintegral_count_inl (scope := scope) i]
+  refine sum_congr rfl fun s _ => ?_
+  rw [neighborFinset_incidence_inl, bpProduct_pairwise_inl]
+  exact congrArg (g i s * ·) (prod_congr rfl fun a ha => hψ a (mem_filter.1 ha).2 s)
+
+omit [DecidableEq F] [Nonempty Λ] in
+/-- The vertex term of a factor `a` in the pairwise model of a factor graph, for messages which
+equal `χ j` from each variable `j` of its scope. -/
+private theorem lintegral_bpProduct_pairwise_inr
+    (η : ∀ v (_ : ι ⊕ F), State scope Λ v → ℝ≥0∞) (a : F) (χ : ι → Λ → ℝ≥0∞)
+    (hχ : ∀ j ∈ scope a, ∀ s : Λ, η (.inl j) (.inr a) s = χ j s) :
+    ∫⁻ y : State scope Λ (.inr a), SimpleGraph.bpProduct (pairwiseWeight scope g f)
+      (pairwiseEdgeWeight scope Λ) (fun _ => Measure.count) η (.inr a)
+      ((incidence scope).neighborFinset (.inr a)) y ∂Measure.count =
+      ∑ y : scope a → Λ, f a y * ∏ j : scope a, χ j (y j) := by
+  rw [lintegral_count_inr a]
+  refine sum_congr rfl fun y _ => ?_
+  rw [neighborFinset_incidence_inr, bpProduct_pairwise_inr]
+  refine congrArg (f a y * ·) ?_
+  rw [← prod_attach (scope a), ← univ_eq_attach]
+  refine prod_congr rfl fun j _ => ?_
+  rw [lintegral_pairwiseEdgeWeight_inr_inl j.2 y]
+  exact hχ j j.2 _
+
+omit [DecidableEq F] [Fintype ι] [Fintype F] [Nonempty Λ] in
+/-- The edge term of a variable `i` and a factor `a` in the pairwise model of a factor graph, in
+both orientations. -/
+private theorem lintegral_lintegral_incidence_edge
+    (η : ∀ v (_ : ι ⊕ F), State scope Λ v → ℝ≥0∞) (i : ι) (a : F) (χ ψ : Λ → ℝ≥0∞)
+    (hχ : ∀ s : Λ, η (.inl i) (.inr a) s = χ s)
+    (hψ : ∀ s : Λ, ∫⁻ y : State scope Λ (.inr a),
+      pairwiseEdgeWeight scope Λ (.inl i) (.inr a) s y * η (.inr a) (.inl i) y
+        ∂Measure.count = ψ s) :
+    ∫⁻ s : State scope Λ (.inl i), ∫⁻ y : State scope Λ (.inr a),
+        η (.inl i) (.inr a) s * pairwiseEdgeWeight scope Λ (.inl i) (.inr a) s y *
+          η (.inr a) (.inl i) y ∂Measure.count ∂Measure.count = ∑ s, χ s * ψ s ∧
+      ∫⁻ y : State scope Λ (.inr a), ∫⁻ s : State scope Λ (.inl i),
+        η (.inr a) (.inl i) y * pairwiseEdgeWeight scope Λ (.inr a) (.inl i) y s *
+          η (.inl i) (.inr a) s ∂Measure.count ∂Measure.count = ∑ s, χ s * ψ s := by
+  have h : ∫⁻ s : State scope Λ (.inl i), ∫⁻ y : State scope Λ (.inr a),
+      η (.inl i) (.inr a) s * pairwiseEdgeWeight scope Λ (.inl i) (.inr a) s y *
+        η (.inr a) (.inl i) y ∂Measure.count ∂Measure.count = ∑ s, χ s * ψ s := by
+    rw [lintegral_count_inl (scope := scope) i]
+    refine sum_congr rfl fun s _ => ?_
+    rw [← hχ s, ← hψ s]
+    exact (lintegral_congr fun y => mul_assoc _ _ _).trans
+      (lintegral_const_mul _ Measurable.of_discrete)
+  refine ⟨h, ?_⟩
+  rw [← h, lintegral_lintegral_swap Measurable.of_discrete.aemeasurable]
+  refine lintegral_congr fun s => lintegral_congr fun y => ?_
+  rw [pairwiseEdgeWeight_symm (.inr a) (.inl i) y s]
+  ring
+
 /-- **The Bethe formula on a tree factor graph** (5.1), in the notation of the notes.
 
 `R i a s` is the restricted partition function `Z^{i→a}(s)` of the subtree hanging from the
@@ -235,29 +300,9 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
     split_ifs
     · rw [hmb a i h y]
     · exact (zero_mul _).symm
-  have hz1 : ∀ i a, i ∈ scope a →
-      ∫⁻ s : State scope Λ (.inl i), ∫⁻ y : State scope Λ (.inr a),
-        (m (.inl i) (.inr a) s * (∫⁻ t, m (.inl i) (.inr a) t ∂Measure.count)⁻¹) *
-          pairwiseEdgeWeight scope Λ (.inl i) (.inr a) s y *
-          (m (.inr a) (.inl i) y * (∫⁻ t, m (.inr a) (.inl i) t ∂Measure.count)⁻¹)
-          ∂Measure.count ∂Measure.count = ∑ s, χ i a s * ψ a i s := by
-    intro i a h
-    rw [lintegral_count_inl (scope := scope) i]
-    refine sum_congr rfl fun s _ => ?_
-    rw [← hχη i a h s, ← hψη a i h s]
-    exact (lintegral_congr fun y => mul_assoc _ _ _).trans
-      (lintegral_const_mul _ Measurable.of_discrete)
-  have hz2 : ∀ i a, i ∈ scope a →
-      ∫⁻ y : State scope Λ (.inr a), ∫⁻ s : State scope Λ (.inl i),
-        (m (.inr a) (.inl i) y * (∫⁻ t, m (.inr a) (.inl i) t ∂Measure.count)⁻¹) *
-          pairwiseEdgeWeight scope Λ (.inr a) (.inl i) y s *
-          (m (.inl i) (.inr a) s * (∫⁻ t, m (.inl i) (.inr a) t ∂Measure.count)⁻¹)
-          ∂Measure.count ∂Measure.count = ∑ s, χ i a s * ψ a i s := by
-    intro i a h
-    rw [← hz1 i a h, lintegral_lintegral_swap Measurable.of_discrete.aemeasurable]
-    refine lintegral_congr fun s => lintegral_congr fun y => ?_
-    rw [pairwiseEdgeWeight_symm (.inr a) (.inl i) y s]
-    ring
+  have hz := fun i a (h : i ∈ scope a) => lintegral_lintegral_incidence_edge
+    (fun v w s => m v w s * (∫⁻ t, m v w t ∂Measure.count)⁻¹) i a (χ i a) (ψ a i)
+    (hχη i a h) (hψη a i h)
   have h0 : ∀ v w, (incidence scope).Adj v w → ∫⁻ s, m v w s ∂Measure.count ≠ 0 := by
     rintro (i | a) (j | b) h
     · exact absurd h not_incidence_adj_inl_inl
@@ -266,31 +311,12 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
     · rw [incidence_adj_inr_inl] at h
       exact ne_of_eq_of_ne (hmass_b a j h) (hV0 a j h)
     · exact absurd h not_incidence_adj_inr_inr
-  have hvi : ∀ i, ∫⁻ s : State scope Λ (.inl i), SimpleGraph.bpProduct (pairwiseWeight scope g f)
-      (pairwiseEdgeWeight scope Λ) (fun _ => Measure.count)
-      (fun v w s => m v w s * (∫⁻ t, m v w t ∂Measure.count)⁻¹) (.inl i)
-      ((incidence scope).neighborFinset (.inl i)) s ∂Measure.count =
-      ∑ s, g i s * ∏ a ∈ univ.filter (fun a => i ∈ scope a), ψ a i s := by
-    intro i
-    rw [lintegral_count_inl (scope := scope) i]
-    refine sum_congr rfl fun s _ => ?_
-    rw [neighborFinset_incidence_inl, bpProduct_pairwise_inl]
-    refine congrArg (g i s * ·) (prod_congr rfl fun a ha => ?_)
-    exact hψη a i (mem_filter.1 ha).2 s
-  have hva : ∀ a, ∫⁻ y : State scope Λ (.inr a), SimpleGraph.bpProduct (pairwiseWeight scope g f)
-      (pairwiseEdgeWeight scope Λ) (fun _ => Measure.count)
-      (fun v w s => m v w s * (∫⁻ t, m v w t ∂Measure.count)⁻¹) (.inr a)
-      ((incidence scope).neighborFinset (.inr a)) y ∂Measure.count =
-      ∑ y : scope a → Λ, f a y * ∏ j : scope a, χ j a (y j) := by
-    intro a
-    rw [lintegral_count_inr a]
-    refine sum_congr rfl fun y _ => ?_
-    rw [neighborFinset_incidence_inr, bpProduct_pairwise_inr]
-    refine congrArg (f a y * ·) ?_
-    rw [← prod_attach (scope a), ← univ_eq_attach]
-    refine prod_congr rfl fun j _ => ?_
-    rw [lintegral_pairwiseEdgeWeight_inr_inl j.2 y]
-    exact hχη j a j.2 _
+  have hvi := fun i => lintegral_bpProduct_pairwise_inl g f
+    (fun v w s => m v w s * (∫⁻ t, m v w t ∂Measure.count)⁻¹) i (fun a => ψ a i)
+    fun a h => hψη a i h
+  have hva := fun a => lintegral_bpProduct_pairwise_inr g f
+    (fun v w s => m v w s * (∫⁻ t, m v w t ∂Measure.count)⁻¹) a (fun j => χ j a)
+    fun j h => hχη j a h
   obtain ⟨E, hE⟩ : ∃ E : ι ⊕ F → ι ⊕ F → ℝ≥0∞, E = fun v w => match v, w with
       | .inl i, .inr a => ∑ s, χ i a s * ψ a i s
       | _, _ => 1 := ⟨_, rfl⟩
@@ -303,10 +329,10 @@ theorem prod_edge_bethe_eq_prod_vertex_bethe (hG : (incidence scope).IsTree)
       · exact absurd h not_incidence_adj_inl_inl
       · rw [incidence_adj_inl_inr] at h
         simp only [Sym2.lift_mk, hE, mul_one]
-        exact (hz1 i b h).symm
+        exact (hz i b h).1.symm
       · rw [incidence_adj_inr_inl] at h
         simp only [Sym2.lift_mk, hE, one_mul]
-        exact (hz2 j a h).symm
+        exact (hz j a h).2.symm
       · exact absurd h not_incidence_adj_inr_inr)
   rw [lintegral_pairWeight_incidence g f,
     ← (incidence scope).prod_prod_neighborFinset_eq_prod_edgeFinset E, Fintype.prod_sum_type,

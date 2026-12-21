@@ -121,6 +121,67 @@ private theorem magnetization_mem_Icc_of_isTree {V : Type*} [Fintype V] (G : Sim
   simpa [isProbabilityMeasure_tilted (μ := Measure.count) (f := G.isingEnergy
     (fun w => f (ω w)) fun _ => J) Integrable.of_finite] using this
 
+/-- The Gibbs averages are measurable functions of the fields. -/
+private theorem measurable_integral_tilted_fields (hf : Measurable f) (J : ℝ) {V : Type*}
+    [Fintype V] (G : SimpleGraph V) [Fintype G.edgeSet] (g : (V → ℤˣ) → ℝ) :
+    Measurable fun ω : V → Ω => ⟪g⟫[G, f, J, ω] :=
+  G.measurable_integral_tilted_isingEnergy (h := fun (ω : V → Ω) w => f (ω w))
+    (fun w => hf.comp (measurable_pi_apply w)) (fun _ => J) g
+
+open Classical in
+omit [MeasurableSpace Ω] in
+/-- **The covariance of a spin of a tree ball with a spin outside it** is at most twice the gap
+between the recursions from the two boundaries. -/
+private theorem covariance_le_of_isTree {V : Type*} [Fintype V] (G : SimpleGraph V)
+    (hf0 : ∀ ω, 0 ≤ f ω) (hJ : 0 < J) (ω : V → Ω) (l : ℕ) {i k : V}
+    (hT : (G.induce {w | G.edist i w ≤ (l + 1 : ℕ)}).IsTree)
+    (hfar : ¬G.edist i k ≤ (l + 1 : ℕ)) :
+    ⟪fun x => ((x i : ℤˣ) : ℝ) * ((x k : ℤˣ) : ℝ)⟫[G, f, J, ω] -
+        ⟪fun x => ((x i : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x k : ℤˣ) : ℝ)⟫[G, f, J, ω] ≤
+      2 * (tanh rec[G, f, J, ω, J, l + 1, i] / tanh J -
+        tanh rec[G, f, J, ω, 0, l + 1, i] / tanh J) := by
+  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have hsign := abs_unit_intCast (α := ℝ)
+  have hmem := G.magnetization_mem_Icc_of_isTree hf0 hJ ω l i hT
+  have hfar' : k ∈ ({w | G.edist i w ≤ (l + 1 : ℕ)} : Set V)ᶜ := hfar
+  have hup := G.integral_tilted_isingEnergy_mul_le_tanh (h := fun w => f (ω w)) (fun w => hf0 _)
+    hJ.le l i hT (φ := fun x => 1 + ((x k : ℤˣ) : ℝ)) (fun x y hxy => by simp only [hxy _ hfar'])
+    fun x => by linarith [(abs_le.1 (hsign (x k)).le).1]
+  have hUeq : tanh (f (ω i) + ∑ v ∈ G.neighborFinset i, G.selfAvoidingRecursion
+      (fun w y => artanh (tanh J * tanh (f (ω w) + y))) J l {i} v) =
+      tanh rec[G, f, J, ω, J, l + 1, i] / tanh J := by
+    rw [G.tanh_selfAvoidingRecursion_succ (fun w => f (ω w)), mul_div_cancel_left₀ _ htJ.ne']
+  have : IsProbabilityMeasure (Measure.count.tilted
+      (G.isingEnergy (fun w => f (ω w)) fun _ => J)) :=
+    isProbabilityMeasure_tilted Integrable.of_finite
+  rw [hUeq] at hup
+  simp only [mul_add, mul_one] at hup
+  rw [integral_add .of_finite .of_finite, integral_add .of_finite .of_finite, integral_const,
+    probReal_univ, one_smul] at hup
+  have hk : |⟪fun x => ((x k : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
+    abs_integral_count_tilted_le_of_forall _ _ fun x => (hsign _).le
+  nlinarith [mul_nonneg (sub_nonneg.2 hmem.2) (sub_nonneg.2 (abs_le.1 hk).2), hmem.1]
+
+/-- A pointwise bound `F ≤ K * (U - B) + D * I` between functions of a finite random object and of
+independent noise, integrated over both. -/
+private theorem integral_integral_le_mul_sub_add {α Ω' : Type*} [Finite α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] [MeasurableSpace Ω'] {γ : Measure α} [IsFiniteMeasure γ]
+    {μ : Measure Ω'} [IsProbabilityMeasure μ] {F U B : α → Ω' → ℝ} {E : α → ℝ} {K D : ℝ}
+    (hF0 : ∀ a ω, 0 ≤ F a ω) (hU : ∀ a, Integrable (U a) μ) (hB : ∀ a, Integrable (B a) μ)
+    (h : ∀ a ω, F a ω ≤ K * (U a ω - B a ω) + D * E a) :
+    ∫ a, ∫ ω, F a ω ∂μ ∂γ ≤
+      K * ((∫ a, ∫ ω, U a ω ∂μ ∂γ) - ∫ a, ∫ ω, B a ω ∂μ ∂γ) + D * ∫ a, E a ∂γ := by
+  have hin (a : α) : ∫ ω, F a ω ∂μ ≤ K * ((∫ ω, U a ω ∂μ) - ∫ ω, B a ω ∂μ) + D * E a := by
+    have hH : Integrable (fun ω => K * (U a ω - B a ω) + D * E a) μ :=
+      (((hU a).sub (hB a)).const_mul _).add (integrable_const _)
+    refine (integral_mono_of_nonneg (.of_forall (hF0 a)) hH (.of_forall (h a))).trans_eq ?_
+    rw [integral_add (f := fun ω => K * (U a ω - B a ω)) (((hU a).sub (hB a)).const_mul _)
+      (integrable_const _), integral_const_mul, integral_sub (hU a) (hB a), integral_const,
+      probReal_univ, one_smul]
+  refine (integral_mono .of_finite .of_finite hin).trans_eq ?_
+  rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul,
+    integral_sub .of_finite .of_finite]
+
 /-- The ball of radius `ℓ` around a vertex of a sparse random graph is rarely not a tree. -/
 private theorem tendsto_not_isTree_ball {p : ℕ → I} {c : ℝ≥0}
     (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c)) {m : ℕ}
@@ -165,6 +226,32 @@ private theorem abs_tanh_div_le (x y : ℝ) : |tanh x / y| ≤ 1 / |y| := by
 private theorem abs_tanh_div_tanh_le (hJ : 0 < J) (x : ℝ) :
     |tanh x / tanh J| ≤ 1 / tanh J := by
   simpa only [abs_of_pos (Real.tanh_pos hJ)] using abs_tanh_div_le x (tanh J)
+
+open Classical in
+omit [MeasurableSpace Ω] in
+/-- **The covariance of two spins without any hypothesis on the graph**: the gap between the
+recursions is at least `-2 / tanh J`, and the covariance at most `2`. -/
+private theorem covariance_le_two_mul_sub_add {V : Type*} [Fintype V] (G : SimpleGraph V)
+    (hJ : 0 < J) (ω : V → Ω) (l : ℕ) (i k : V) :
+    ⟪fun x => ((x i : ℤˣ) : ℝ) * ((x k : ℤˣ) : ℝ)⟫[G, f, J, ω] -
+        ⟪fun x => ((x i : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x k : ℤˣ) : ℝ)⟫[G, f, J, ω] ≤
+      2 * (tanh rec[G, f, J, ω, J, l + 1, i] / tanh J -
+        tanh rec[G, f, J, ω, 0, l + 1, i] / tanh J) + (2 + 4 / tanh J) := by
+  have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := abs_tanh_div_tanh_le hJ
+  have hle1 : ∀ v, |⟪fun x => ((x v : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 := fun v =>
+    abs_integral_count_tilted_le_of_forall _ _ fun x => (abs_unit_intCast _).le
+  have h2 : |⟪fun x => ((x i : ℤˣ) : ℝ) * ((x k : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
+    abs_integral_count_tilted_le_of_forall _ _ fun x => by
+      rw [abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul]
+  have h3 := (abs_le.1 (habs rec[G, f, J, ω, J, l + 1, i])).1
+  have h4 := (abs_le.1 (habs rec[G, f, J, ω, 0, l + 1, i])).2
+  have h5 : -1 ≤ ⟪fun x => ((x i : ℤˣ) : ℝ)⟫[G, f, J, ω] *
+      ⟪fun x => ((x k : ℤˣ) : ℝ)⟫[G, f, J, ω] := by
+    refine (abs_le.1 ?_).1
+    rw [abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (hle1 _)).trans (hle1 _)
+  have h6 : (4 : ℝ) / tanh J = 2 * (1 / tanh J + 1 / tanh J) := by ring
+  linarith [(abs_le.1 h2).2]
 
 private theorem measurable_tanh_recursion_div (hf : Measurable f) {V : Type*} [Fintype V]
     (G : SimpleGraph V) (J b : ℝ) (l : ℕ) (v : V) :
@@ -328,17 +415,17 @@ theorem tendsto_integral_magnetization_binomialRandom (hf : Measurable f) (hf0 :
     fun n G ω j => tanh rec[G, f, J, ω, J, l + 1, e n j] / tanh J with hU
   set bad : (n : ℕ) → Fin m → Set (SimpleGraph (Fin (n + 1))) :=
     fun n j => {G | ¬(G.induce {w | G.edist (e n j) w ≤ (l + 1 : ℕ)}).IsTree} with hbad
-  have hBU : ∀ n G ω j, |U n G ω j - B n G ω j| ≤ 2 / tanh J := fun n G ω j => by
-    refine (abs_sub _ _).trans ?_
-    calc _ ≤ 1 / tanh J + 1 / tanh J :=
-          add_le_add (abs_tanh_div_tanh_le hJ _) (abs_tanh_div_tanh_le hJ _)
-      _ = 2 / tanh J := by ring
   have hBm : ∀ n G j, Measurable fun ω => B n G ω j := fun n G j =>
     measurable_tanh_recursion_div hf G J 0 _ _
   have hUm : ∀ n G j, Measurable fun ω => U n G ω j := fun n G j =>
     measurable_tanh_recursion_div hf G J J _ _
   set H : (n : ℕ) → SimpleGraph (Fin (n + 1)) → (Fin (n + 1) → Ω) → ℝ := fun n G ω =>
     K * (∑ j, (U n G ω j - B n G ω j)) + D * ∑ j, (bad n j).indicator 1 G with hH
+  have hBU : ∀ n G ω j, |U n G ω j - B n G ω j| ≤ 2 / tanh J := fun n G ω j => by
+    refine (abs_sub _ _).trans ?_
+    calc _ ≤ 1 / tanh J + 1 / tanh J :=
+          add_le_add (abs_tanh_div_tanh_le hJ _) (abs_tanh_div_tanh_le hJ _)
+      _ = 2 / tanh J := by ring
   have hsum : ∀ n G ω, |∑ j, (U n G ω j - B n G ω j)| ≤ m * (2 / tanh J) := fun n G ω =>
     (abs_sum_le_sum_abs _ _).trans <| (sum_le_sum fun j _ => hBU n G ω j).trans_eq (by simp)
   have hind : ∀ n (G : SimpleGraph (Fin (n + 1))),
@@ -353,9 +440,7 @@ theorem tendsto_integral_magnetization_binomialRandom (hf : Measurable f) (hf0 :
   rw [_root_.dist_comm, Real.dist_eq]
   refine abs_integral_integral_sub_le (ρ := ρ) (p (n + 1)) (H := H n)
     (C := C + (K * (m * (2 / tanh J)) + D * m))
-    (fun G => hΦm.comp (.of_eval fun j => G.measurable_integral_tilted_isingEnergy
-      (h := fun (ω : Fin (n + 1) → Ω) w => f (ω w)) (fun w => hf.comp (measurable_pi_apply w))
-      (fun _ => J) _))
+    (fun G => hΦm.comp (.of_eval fun j => measurable_integral_tilted_fields hf J G _))
     (fun G => hΦm.comp (.of_eval fun j => hBm n G j))
     (fun G => (((Finset.measurable_sum _ fun j _ => (hUm n G j).sub (hBm n G j)).const_mul
       _).add_const _)) (fun G ω => (hC _).trans (le_add_of_nonneg_right (by positivity)))
@@ -366,22 +451,13 @@ theorem tendsto_integral_magnetization_binomialRandom (hf : Measurable f) (hf0 :
       exact mul_le_mul_of_nonneg_left (hsum n G ω) K.coe_nonneg
     · rw [abs_of_nonneg (mul_nonneg hD0 (hind n G).1)]
       exact mul_le_mul_of_nonneg_left (hind n G).2 hD0
-  set M : Fin m → ℝ := fun j => ⟪fun x => ((x (e n j) : ℤˣ) : ℝ)⟫[G, f, J, ω] with hM
-  by_cases hgood : ∀ j, G ∉ bad n j
-  · have hmem : ∀ j, M j ∈ Set.Icc (B n G ω j) (U n G ω j) := fun j =>
-      G.magnetization_mem_Icc_of_isTree hf0 hJ ω l (e n j) (not_not.1 (hgood j))
-    have h1 := hΦ.abs_sub_le_mul_sum_of_mem_Icc hmem
-    exact h1.trans (le_add_of_nonneg_right (mul_nonneg hD0 (hind n G).1))
-  · obtain ⟨j, hj⟩ := not_forall.1 hgood
-    have h1 : 1 ≤ ∑ j, (bad n j).indicator (1 : SimpleGraph (Fin (n + 1)) → ℝ) G := by
-      refine le_trans ?_ (single_le_sum
-        (fun j _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _) (mem_univ j))
-      rw [Set.indicator_of_mem (not_not.1 hj)]
-    have h2 := (abs_le.1 (hsum n G ω)).1
-    calc |Φ M - Φ (B n G ω)| ≤ C + C := (abs_sub _ _).trans (add_le_add (hC _) (hC _))
-      _ = K * -(m * (2 / tanh J)) + D * 1 := by rw [hD]; ring
-      _ ≤ H n G ω := add_le_add (mul_le_mul_of_nonneg_left h2 K.2)
-          (mul_le_mul_of_nonneg_left h1 hD0)
+  have h := hΦ.abs_sub_le_mul_sum_add_mul_sum_ite hC (w := 2 / tanh J) (by positivity)
+    (M := fun j => ⟪fun x => ((x (e n j) : ℤˣ) : ℝ)⟫[G, f, J, ω]) (B := B n G ω) (U := U n G ω)
+    (fun j => (abs_le.1 (hBU n G ω j)).1) (fun j => G ∈ bad n j)
+    fun j hj => G.magnetization_mem_Icc_of_isTree hf0 hJ ω l (e n j) (not_not.1 hj)
+  simp only [Fintype.card_fin, ← hD] at h
+  simp only [hH, Function.comp_apply, Set.indicator_apply, Pi.one_apply]
+  exact h
 
 open Classical in
 /-- **Belief propagation is correct on a sparse ferromagnet** (Krzakala–Zdeborová,
@@ -424,10 +500,7 @@ theorem exists_forall_eventually_integral_abs_magnetization_sub_lt (hf : Measura
   have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := abs_tanh_div_tanh_le hJ
   have hBm : ∀ G, Measurable (B G) := fun G => measurable_tanh_recursion_div hf G J 0 _ _
   have hUm : ∀ G, Measurable (U G) := fun G => measurable_tanh_recursion_div hf G J J _ _
-  have hMm : ∀ G, Measurable (M G) := fun G =>
-    G.measurable_integral_tilted_isingEnergy
-      (h := fun (ω : Fin (n + 1) → Ω) w => f (ω w)) (fun w => hf.comp (measurable_pi_apply w))
-      (fun _ => J) _
+  have hMm : ∀ G, Measurable (M G) := fun G => measurable_integral_tilted_fields hf J G _
   have hM1 : ∀ G ω, |M G ω| ≤ 1 := fun G ω =>
     abs_integral_count_tilted_le_of_forall _ _ fun x => (abs_unit_intCast _).le
   have hBU : ∀ G ω, |U G ω - B G ω| ≤ 2 / tanh J := fun G ω => by
@@ -510,19 +583,8 @@ theorem tendsto_integral_covariance_binomialRandom (hf : Measurable f) (hf0 : �
     fun n => {G | G.edist (i n) (k n) ≤ (l + 1 : ℕ)} with hclose
   have hbad0 : Tendsto (fun n => (G(Fin (n + 1), p (n + 1))).real (bad n)) atTop (𝓝 0) :=
     tendsto_not_isTree_ball hp (fun n (_ : Fin 1) => i n) 0 (l + 1)
-  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := by
-    refine (hp.div_atTop (tendsto_natCast_atTop_atTop (R := ℝ))).congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    rw [mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hn)]
-  have hclose0 : Tendsto (fun n => (G(Fin (n + 1), p (n + 1))).real (close n)) atTop (𝓝 0) := by
-    have hlim : Tendsto (fun n : ℕ => ∑ t ∈ range (l + 1),
-        (((n + 1 : ℕ) : ℝ) * p (n + 1)) ^ t * p (n + 1)) atTop (𝓝 0) := by
-      simpa using tendsto_finsetSum (range (l + 1)) fun t _ =>
-        ((hp.comp (tendsto_add_atTop_nat 1)).pow t).mul (hp0.comp (tendsto_add_atTop_nat 1))
-    refine squeeze_zero' (.of_forall fun n => measureReal_nonneg) ?_ hlim
-    filter_upwards [hik] with n hn
-    refine (binomialRandom_real_edist_le hn (l + 1)).trans_eq (sum_congr rfl fun t _ => ?_)
-    rw [Nat.card_fin, pow_succ, mul_pow, mul_assoc]
+  have hclose0 : Tendsto (fun n => (G(Fin (n + 1), p (n + 1))).real (close n)) atTop (𝓝 0) :=
+    tendsto_binomialRandom_real_edist_le hp i k hik (l + 1)
   set B : (n : ℕ) → SimpleGraph (Fin (n + 1)) → (Fin (n + 1) → Ω) → ℝ :=
     fun n G ω => tanh rec[G, f, J, ω, 0, l + 1, i n] / tanh J with hB
   set U : (n : ℕ) → SimpleGraph (Fin (n + 1)) → (Fin (n + 1) → Ω) → ℝ :=
@@ -565,82 +627,20 @@ theorem tendsto_integral_covariance_binomialRandom (hf : Measurable f) (hf0 : �
             ⟪fun x => ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω] ≤
         2 * (U n G ω - B n G ω) +
           D * ((bad n).indicator 1 G + (close n).indicator 1 G) := fun G ω => by
-    have hsign := abs_unit_intCast (α := ℝ)
-    have hle1 : ∀ v, |⟪fun x => ((x v : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 := fun v =>
-      abs_integral_count_tilted_le_of_forall _ _ fun x => (hsign _).le
-    have h2 : |⟪fun x => ((x (i n) : ℤˣ) : ℝ) * ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
-      abs_integral_count_tilted_le_of_forall _ _ fun x => by rw [abs_mul, hsign, hsign, one_mul]
     by_cases hgood : G ∉ bad n ∧ G ∉ close n
-    · have hT := not_not.1 hgood.1
-      have hmem := G.magnetization_mem_Icc_of_isTree hf0 hJ ω l (i n) hT
-      have hfar : k n ∈ ({w | G.edist (i n) w ≤ (l + 1 : ℕ)} : Set (Fin (n + 1)))ᶜ := hgood.2
-      have hup := G.integral_tilted_isingEnergy_mul_le_tanh (h := fun w => f (ω w))
-        (fun w => hf0 _) hJ.le l (i n) hT (φ := fun x => 1 + ((x (k n) : ℤˣ) : ℝ))
-        (fun x y hxy => by simp only [hxy _ hfar])
-        fun x => by linarith [(abs_le.1 (hsign (x (k n))).le).1]
-      have hUeq : tanh (f (ω (i n)) + ∑ v ∈ G.neighborFinset (i n), G.selfAvoidingRecursion
-          (fun w y => artanh (tanh J * tanh (f (ω w) + y))) J l {i n} v) = U n G ω := by
-        rw [hU]
-        beta_reduce
-        rw [G.tanh_selfAvoidingRecursion_succ (fun w => f (ω w)), mul_div_cancel_left₀ _ htJ.ne']
-      have : IsProbabilityMeasure (Measure.count.tilted
-          (G.isingEnergy (fun w => f (ω w)) fun _ => J)) :=
-        isProbabilityMeasure_tilted Integrable.of_finite
-      rw [hUeq] at hup
-      simp only [mul_add, mul_one] at hup
-      rw [integral_add .of_finite .of_finite, integral_add .of_finite .of_finite, integral_const,
-        probReal_univ, one_smul] at hup
-      rw [Set.indicator_of_notMem hgood.1, Set.indicator_of_notMem hgood.2, add_zero, mul_zero,
+    · rw [Set.indicator_of_notMem hgood.1, Set.indicator_of_notMem hgood.2, add_zero, mul_zero,
         add_zero]
-      have hk := abs_le.1 (hle1 (k n))
-      have hiU : ⟪fun x => ((x (i n) : ℤˣ) : ℝ)⟫[G, f, J, ω] ≤ U n G ω := hmem.2
-      have hBi' : B n G ω ≤ ⟪fun x => ((x (i n) : ℤˣ) : ℝ)⟫[G, f, J, ω] := hmem.1
-      nlinarith [mul_nonneg (sub_nonneg.2 hiU) (sub_nonneg.2 hk.2)]
-    · have h1 : (1 : ℝ) ≤ (bad n).indicator 1 G + (close n).indicator 1 G := by
-        rcases not_and_or.1 hgood with hg | hg <;> rw [not_not] at hg <;>
-          rw [Set.indicator_of_mem hg, Pi.one_apply]
-        · exact le_add_of_nonneg_right (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
-        · exact le_add_of_nonneg_left (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
-      have hUB : -(2 / tanh J) ≤ U n G ω - B n G ω := by
-        have h3 := (abs_le.1 (habs rec[G, f, J, ω, J, l + 1, i n])).1
-        have h4 := (abs_le.1 (habs rec[G, f, J, ω, 0, l + 1, i n])).2
-        have : (2 : ℝ) / tanh J = 1 / tanh J + 1 / tanh J := by ring
-        simp only [hU, hB]
-        linarith
-      have h5 : ⟪fun x => ((x (i n) : ℤˣ) : ℝ)⟫[G, f, J, ω] *
-          ⟪fun x => ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω] ≥ -1 := by
-        refine (abs_le.1 ?_).1
-        rw [abs_mul]
-        exact (mul_le_of_le_one_right (abs_nonneg _) (hle1 _)).trans (hle1 _)
-      have h6 : (4 : ℝ) / tanh J = 2 * (2 / tanh J) := by ring
-      nlinarith [(abs_le.1 h2).2, mul_le_mul_of_nonneg_left h1 hD0]
-  have hg : ∀ (G : SimpleGraph (Fin (n + 1))) (g : (Fin (n + 1) → ℤˣ) → ℝ),
-      Measurable fun ω : Fin (n + 1) → Ω => ⟪g⟫[G, f, J, ω] := fun G g =>
-    G.measurable_integral_tilted_isingEnergy (h := fun (ω : Fin (n + 1) → Ω) w => f (ω w))
-      (fun w => hf.comp (measurable_pi_apply w)) (fun _ => J) g
-  have hcovm : ∀ G : SimpleGraph (Fin (n + 1)), Measurable fun ω : Fin (n + 1) → Ω =>
-      ⟪fun x => ((x (i n) : ℤˣ) : ℝ) * ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω] -
-        ⟪fun x => ((x (i n) : ℤˣ) : ℝ)⟫[G, f, J, ω] *
-          ⟪fun x => ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω] := fun G =>
-    (hg G _).sub ((hg G _).mul (hg G _))
-  have hin : ∀ G : SimpleGraph (Fin (n + 1)),
-      ∫ ω, (⟪fun x => ((x (i n) : ℤˣ) : ℝ) * ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω] -
-          ⟪fun x => ((x (i n) : ℤˣ) : ℝ)⟫[G, f, J, ω] *
-            ⟪fun x => ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω]) ∂(Measure.pi fun _ => ρ) ≤
-        2 * ((∫ ω, U n G ω ∂(Measure.pi fun _ => ρ)) -
-            ∫ ω, B n G ω ∂(Measure.pi fun _ => ρ)) +
-          D * ((bad n).indicator 1 G + (close n).indicator 1 G) := fun G => by
-    have hH : Integrable (fun ω => 2 * (U n G ω - B n G ω) +
-        D * ((bad n).indicator 1 G + (close n).indicator 1 G)) (Measure.pi fun _ => ρ) :=
-      (((hUi n G).sub (hBi n G)).const_mul _).add (integrable_const _)
-    refine (integral_mono_of_nonneg (.of_forall fun ω => sub_nonneg.2 (hgks G ω)) hH
-      (.of_forall (hpt G))).trans_eq ?_
-    rw [integral_add (f := fun ω => 2 * (U n G ω - B n G ω))
-      (((hUi n G).sub (hBi n G)).const_mul _) (integrable_const _), integral_const_mul,
-      integral_sub (hUi n G) (hBi n G), integral_const, probReal_univ, one_smul]
-  refine (integral_mono .of_finite .of_finite hin).trans_eq ?_
-  rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul,
-    integral_sub .of_finite .of_finite, integral_add .of_finite .of_finite,
+      exact G.covariance_le_of_isTree hf0 hJ ω l (not_not.1 hgood.1) hgood.2
+    have h1 : (1 : ℝ) ≤ (bad n).indicator 1 G + (close n).indicator 1 G := by
+      rcases not_and_or.1 hgood with hg | hg <;> rw [not_not] at hg <;>
+        rw [Set.indicator_of_mem hg, Pi.one_apply]
+      · exact le_add_of_nonneg_right (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
+      · exact le_add_of_nonneg_left (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
+    exact (G.covariance_le_two_mul_sub_add hJ ω l (i n) (k n)).trans
+      (add_le_add le_rfl (le_mul_of_one_le_right hD0 h1))
+  refine (integral_integral_le_mul_sub_add (fun G ω => sub_nonneg.2 (hgks G ω)) (hUi n) (hBi n)
+    hpt).trans_eq ?_
+  rw [integral_add .of_finite .of_finite,
     integral_indicator_one (Set.toFinite _).measurableSet,
     integral_indicator_one (Set.toFinite _).measurableSet]
 

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
@@ -24,7 +25,9 @@ graphs (Krzakala–Zdeborová, Section 4.3.1).
 * `SimpleGraph.map_comap_binomialRandom`: an induced subgraph of `G(V, p)` is `G(W, p)`;
 * `SimpleGraph.map_adj_comap_binomialRandom`: the edges from a set of roots to the rest and the
   graph on the rest are independent;
-* `SimpleGraph.binomialRandom_real_edist_le`: two given vertices are rarely close;
+* `SimpleGraph.binomialRandom_real_edist_le`: two given vertices are rarely close, so that in the
+  sparse regime their distance tends to infinity in probability
+  (`SimpleGraph.tendsto_binomialRandom_real_edist_le`);
 * `ProbabilityTheory.map_inter_setBernoulli`: the trace of a Bernoulli random set on a set `s`
   is a Bernoulli random set;
 * `SimpleGraph.binomialRandom_edgeSet_superset`: a given set of `k` edges is present with
@@ -405,6 +408,25 @@ theorem binomialRandom_real_edist_le {v w : V} (hvw : v ≠ w) (L : ℕ) :
   refine (measureReal_iUnion_fintype_le _).trans ((sum_le_sum fun x _ => hterm k x).trans_eq ?_)
   rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow,
     Nat.card_eq_fintype_card]
+
+/-- In `G(n + 1, p (n + 1))` with `n p n → c`, two distinct vertices are within distance `L` with
+vanishing probability. -/
+theorem tendsto_binomialRandom_real_edist_le {p : ℕ → I} {c : ℝ}
+    (hp : Filter.Tendsto (fun n : ℕ => (n : ℝ) * p n) Filter.atTop (nhds c))
+    (v w : ∀ n, Fin (n + 1)) (hvw : ∀ᶠ n in Filter.atTop, v n ≠ w n) (L : ℕ) :
+    Filter.Tendsto (fun n => (G(Fin (n + 1), p (n + 1))).real {G | G.edist (v n) (w n) ≤ L})
+      Filter.atTop (nhds 0) := by
+  have hp0 : Filter.Tendsto (fun n => (p n : ℝ)) Filter.atTop (nhds 0) :=
+    tendsto_zero_of_tendsto_natCast_mul hp
+  have hlim : Filter.Tendsto (fun n : ℕ => ∑ t ∈ Finset.range L,
+      (((n + 1 : ℕ) : ℝ) * p (n + 1)) ^ t * p (n + 1)) Filter.atTop (nhds 0) := by
+    simpa using tendsto_finsetSum (Finset.range L) fun t _ =>
+      ((hp.comp (Filter.tendsto_add_atTop_nat 1)).pow t).mul
+        (hp0.comp (Filter.tendsto_add_atTop_nat 1))
+  refine squeeze_zero' (.of_forall fun n => MeasureTheory.measureReal_nonneg) ?_ hlim
+  filter_upwards [hvw] with n hn
+  refine (binomialRandom_real_edist_le hn L).trans_eq (Finset.sum_congr rfl fun t _ => ?_)
+  rw [Nat.card_fin, pow_succ, mul_pow, mul_assoc]
 
 end Independence
 

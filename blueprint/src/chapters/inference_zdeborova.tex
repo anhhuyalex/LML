@@ -4668,7 +4668,9 @@ marginal of Theorem~\ref{thm:inference-zk:bp-tree}.
 \begin{lemma}[Laws with nonnegative moments]\label{lem:inference-zk:positive-moments}
   \lean{MeasureTheory.integrable_pi_prod_one_add_mul_prod_pow,
         MeasureTheory.one_le_integral_pi_prod_one_add_mul_prod_pow,
-        mul_pow_add_mul_neg_pow_nonneg, exists_nonneg_correlation_units}
+        mul_pow_add_mul_neg_pow_nonneg, exists_nonneg_correlation_units,
+        exists_sign_forall_sum_units_mul_sub_pow_nonneg, exists_nonneg_correlation_units_ennreal,
+        MeasureTheory.one_le_lintegral_pi_prod_mul_ofReal_prod_one_add}
   \leanok
 \zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops}
 Let $(X_i)$ be independent with finite moments of every order, $\mathbb EX_i^k\ge0$, and let $r_a\ge0$. Then
@@ -4782,7 +4784,8 @@ $n_a$. Take logarithms, divide by $M$ and let $M\to\infty$.
 \begin{theorem}[Belief propagation is a lower bound for attractive binary models]\label{thm:inference-zk:attractive-bethe}
   \lean{SimpleGraph.prod_prod_neighborFinset_comm, SimpleGraph.sum_sum_neighborFinset_sym2,
         SimpleGraph.sum_bethe_terms_eq_sum_log_sub, SimpleGraph.sum_bethe_terms_le_log_sum_prod,
-        SimpleGraph.prod_sum_bpProduct_le_of_attractive_of_pos}
+        SimpleGraph.prod_sum_bpProduct_le_of_attractive_of_pos,
+        SimpleGraph.sum_pairWeight_univ_eq_ofReal}
   \leanok
   \uses{thm:inference-zk:bethe-lower, thm:inference-zk:log-supermodular-bethe}
 \zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops (Ruozzi 2012)}
@@ -5385,7 +5388,8 @@ Induction on $l$: the children of $v$ are the same on both sides, and the hypoth
 \begin{theorem}[The local limit, seen by recursions]\label{thm:inference-zk:local-limit}
   \lean{SimpleGraph.tendsto_integral_selfAvoidingRecursion_binomialRandom,
         SimpleGraph.map_comap_binomialRandom, SimpleGraph.map_adj_comap_binomialRandom,
-        SimpleGraph.binomialRandom_real_edist_le, tendsto_tsum_smul_of_tendsto_of_hasSum}
+        SimpleGraph.binomialRandom_real_edist_le, tendsto_tsum_smul_of_tendsto_of_hasSum,
+        SimpleGraph.tendsto_binomialRandom_real_edist_le, tendsto_zero_of_tendsto_natCast_mul}
   \leanok
   \uses{lem:inference-zk:saw-recursion}
 \zksource{Chapter 4, Sections~4.3.1 and~4.3.2}
@@ -5456,6 +5460,7 @@ them by boundary fields for the upper bound; the recursion from $J$ does not see
 
 \begin{theorem}[The sparse ferromagnet: factorization]\label{thm:inference-zk:factorization}
   \lean{LipschitzWith.abs_sub_le_mul_sum_of_mem_Icc,
+        LipschitzWith.abs_sub_le_mul_sum_add_mul_sum_ite,
         SimpleGraph.tendsto_integral_magnetization_binomialRandom,
         SimpleGraph.tendsto_integral_covariance_binomialRandom,
         SimpleGraph.integral_tilted_isingEnergy_mul_integral_le,
