@@ -816,13 +816,13 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
         ∑ C, ((ω₁ C).1 : ℝ) := by
       rw [← Fintype.sum_dite_eq_sum_subtype (fun I : {I : Finset ι // I.card = p} =>
         ¬ Disjoint I.1 {i}) fun C => ((ω₁ C).1 : ℝ)]
-      exact sum_congr rfl fun I _ => by split_ifs <;> simp_all
+      exact sum_congr rfl fun I _ => by by_cases h : Disjoint I.1 {i} <;> simp [h]
     have hS : ∑ I, ∑ k ∈ range (if h : Disjoint I.1 {i} then 0 else (ω₁ ⟨I, h⟩).1),
         Sθ ((if h : Disjoint I.1 {i} then t₀ else (ω₁ ⟨I, h⟩).2) k) =
         ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k) := by
       rw [← Fintype.sum_dite_eq_sum_subtype (fun I : {I : Finset ι // I.card = p} =>
         ¬ Disjoint I.1 {i}) fun C => ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)]
-      exact sum_congr rfl fun I _ => by split_ifs <;> simp_all
+      exact sum_congr rfl fun I _ => by by_cases h : Disjoint I.1 {i} <;> simp [h]
     have hE : exp (4 * ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)) =
         ∏ C, ∏ k ∈ range (ω₁ C).1, exp (4 * Sθ ((ω₁ C).2 k)) := by
       rw [mul_sum, exp_sum]
@@ -928,10 +928,12 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast card_clause_not_disjoint_singleton_le p i)
       lam.2
   have hΛ0 : 0 ≤ Λ := NNReal.coe_nonneg _
-  -- the rare event
+  -- the rare event (nonnegativity is proved by hand below: `positivity` is slow in this context)
+  have hKqγ : 0 ≤ K.card * q * γ / D :=
+    div_nonneg (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) hq) hγ0) hD.le
   have hP : Pm Ω₁ ≤ ENNReal.ofReal (K.card * q * γ / D) := by
     have h := measure_exists_clause_ne_zero_not_disjoint_le p ν lam i K
-    rw [ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (by positivity)]
+    rw [ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hKqγ]
     have h' := ENNReal.toReal_mono (by finiteness) h
     simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.coe_toReal] at h'
     rw [le_div_iff₀ hD]
@@ -941,21 +943,29 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
           h'
       _ = (K.erase i).card * q * ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) := by
           push_cast; ring
-      _ ≤ K.card * q * γ := mul_le_mul (mul_le_mul_of_nonneg_right hK hq) hγ (by positivity)
-          (by positivity)
+      _ ≤ K.card * q * γ := mul_le_mul (mul_le_mul_of_nonneg_right hK hq) hγ
+          (mul_nonneg lam.2 (Nat.cast_nonneg _)) (mul_nonneg (Nat.cast_nonneg _) hq)
+  -- the bracket `c = |K| B + B* + (p - 1) B (1 + Λ V)` is nonnegative and monotone in `Λ`
+  have hV0 : 0 ≤ V := by linarith
+  have hc0 : 0 ≤ K.card * B + B' + q * B * (1 + Λ * V) :=
+    add_nonneg (add_nonneg (mul_nonneg (Nat.cast_nonneg _) hB) hB')
+      (mul_nonneg (mul_nonneg hq hB) (add_nonneg zero_le_one (mul_nonneg hΛ0 hV0)))
+  have hc : K.card * B + B' + q * B * (1 + Λ * V) ≤ K.card * B + B' + q * B * (1 + γ * V) :=
+    add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add le_rfl
+      (mul_le_mul_of_nonneg_right hΛ hV0)) (mul_nonneg hq hB))
+  have hY : 0 ≤ (K.card * B + B' + q * B * (1 + γ * V)) * γ * U * exp (γ * (V - 1)) :=
+    mul_nonneg (mul_nonneg (mul_nonneg (hc0.trans hc) hγ0) hU0) (exp_pos _).le
   have hmono : (K.card * B + B' + q * B * (1 + Λ * V)) * Λ * U * exp (Λ * (V - 1)) ≤
-      (K.card * B + B' + q * B * (1 + γ * V)) * γ * U * exp (γ * (V - 1)) := by
-    have hV0 : 0 ≤ V := by linarith
-    have hV1' : 0 ≤ V - 1 := by linarith
-    have h1 : K.card * B + B' + q * B * (1 + Λ * V) ≤ K.card * B + B' + q * B * (1 + γ * V) :=
-      add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add le_rfl
-        (mul_le_mul_of_nonneg_right hΛ hV0)) (mul_nonneg hq hB))
-    have h0 : 0 ≤ K.card * B + B' + q * B * (1 + Λ * V) := by positivity
-    exact mul_le_mul (mul_le_mul (mul_le_mul h1 hΛ hΛ0 (h0.trans h1)) le_rfl hU0
-      (mul_nonneg (h0.trans h1) hγ0)) (exp_le_exp.2 (mul_le_mul_of_nonneg_right hΛ hV1'))
-      (exp_pos _).le (mul_nonneg (mul_nonneg (h0.trans h1) hγ0) hU0)
+      (K.card * B + B' + q * B * (1 + γ * V)) * γ * U * exp (γ * (V - 1)) :=
+    mul_le_mul (mul_le_mul (mul_le_mul hc hΛ hΛ0 (hc0.trans hc)) le_rfl hU0
+      (mul_nonneg (hc0.trans hc) hγ0))
+      (exp_le_exp.2 (mul_le_mul_of_nonneg_right hΛ (sub_nonneg.2 hV1)))
+      (exp_pos _).le (mul_nonneg (mul_nonneg (hc0.trans hc) hγ0) hU0)
   have htarget : 0 ≤ Q * q / D * (K.card * γ + 2 * (K.card * B + B' + q * B * (1 + γ * V)) *
-      γ * U * exp (γ * (V - 1))) := by positivity
+      γ * U * exp (γ * (V - 1))) :=
+    mul_nonneg (div_nonneg (mul_nonneg hQ hq) hD.le)
+      (add_nonneg (mul_nonneg (Nat.cast_nonneg _) hγ0) (mul_nonneg (mul_nonneg (mul_nonneg
+        (mul_nonneg zero_le_two (hc0.trans hc)) hγ0) hU0) (exp_pos _).le))
   rw [← ENNReal.ofReal_le_ofReal_iff htarget]
   refine ofReal_integral_le_lintegral_ofReal.trans ?_
   calc _ ≤ ∫⁻ ω₁, (Ω₁.indicator (fun _ => ENNReal.ofReal Q) ω₁ +
@@ -975,11 +985,11 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
         add_le_add (mul_le_mul_of_nonneg_left hP zero_le)
           (mul_le_mul_of_nonneg_left (ENNReal.ofReal_le_ofReal hmono) zero_le)
     _ = _ := by
-        rw [← ENNReal.ofReal_mul hQ, ← ENNReal.ofReal_mul hc₀, ← ENNReal.ofReal_add (by positivity)
-          (by positivity)]
-        congr 1
+        rw [← ENNReal.ofReal_mul hQ, ← ENNReal.ofReal_mul hc₀,
+          ← ENNReal.ofReal_add (mul_nonneg hQ hKqγ) (mul_nonneg hc₀ hY)]
+        refine congrArg ENNReal.ofReal ?_
         simp only [c₀]
-        field_simp
+        ring
 
 end Induction
 

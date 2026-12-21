@@ -408,7 +408,9 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
         neg_le_of_abs_le (norm_le_norm_zero_add_of_norm_deriv_le hu1 hD y)
     have h1 : |u 0| + D * |y| ≤ D_sm * (1 + |y|) := by
       have h2 : |u 0| + D ≤ D_sm := by linarith [hDsm_ge, mul_nonneg hD0 (abs_nonneg c)]
-      nlinarith [abs_nonneg y, hD0, abs_nonneg (u 0)]
+      have h3 : D * |y| ≤ D_sm * |y| :=
+        mul_le_mul_of_nonneg_right (by linarith only [h2, abs_nonneg (u 0)]) (abs_nonneg y)
+      linarith only [h2, h3, hD0]
     linarith
   -- Express the smoothed exponent in `U σ - κ ‖σ‖² + ⟪a, σ⟫` form on `ℝ^(N + 1)`
   set v_vec : Fin (M + 1) → ℝ^(N + 1) := fun k => WithLp.toLp 2 fun i =>
@@ -566,12 +568,12 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
             (mul_le_mul_of_nonneg_left h1t zero_le_two)
         · simp only [add_zero]
           have hnn : 0 ≤ h₀ ^ 2 * w.1.2.2 i ^ 2 := mul_nonneg (sq_nonneg _) (sq_nonneg _)
-          linarith [hh2, hnn]
+          linarith only [hh2, hnn]
       refine (Finset.sum_le_sum fun i _ => hpt i).trans ?_
       rw [Finset.sum_add_distrib, ← Finset.mul_sum]
       simp
     have hdiv : ‖a_vec‖ ^ 2 / (2 * κ) ≤ ‖a_vec‖ ^ 2 / (2 * κ₀) :=
-      div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by linarith)
+      div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by linarith only [hκ])
     refine hdiv.trans ?_
     calc ‖a_vec‖ ^ 2 / (2 * κ₀)
         ≤ (2 * h₀ ^ 2 * (∑ i : Fin (N + 1), w.1.2.2 i ^ 2) + 2 * w.1.1 ^ 2) / (2 * κ₀) :=
@@ -596,9 +598,9 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
       ring
     have hlast_le : (1 - t) * (r - rBar) / (4 * κ) ≤ (R_diff / (4 * κ₀)) * ((N : ℝ) + 1) := by
       have h1 : (1 - t) * (r - rBar) ≤ R_diff :=
-        (mul_le_of_le_one_left (sub_nonneg.2 hrr) (by linarith)).trans hrr_diff
+        (mul_le_of_le_one_left (sub_nonneg.2 hrr) (sub_le_self 1 ht0)).trans hrr_diff
       have h2 : (1 - t) * (r - rBar) / (4 * κ) ≤ R_diff / (4 * κ₀) :=
-        div_le_div₀ hR_diff h1 (by positivity) (by linarith)
+        div_le_div₀ hR_diff h1 (by positivity) (by linarith only [hκ])
       exact h2.trans (le_mul_of_one_le_right (by positivity)
         (le_add_of_nonneg_left (Nat.cast_nonneg N)))
     have hsum_k : -(∑ k : Fin (M + 1),
@@ -634,7 +636,7 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
       have hsκ_le : s_κ ^ 2 ≤ (2 * κ₀)⁻¹ := by
         dsimp only [s_κ]
         rw [inv_pow, Real.sq_sqrt (by positivity)]
-        exact inv_anti₀ (by positivity) (by linarith)
+        exact inv_anti₀ (by positivity) (by linarith only [hκ])
       refine (Real.le_sqrt_of_sq_le ?_).trans_eq (Real.sqrt_mul (by positivity) S_m)
       rw [mul_pow]
       calc s_κ ^ 2 * (∑ k : Fin (M + 1), ‖v_vec k‖) ^ 2
@@ -645,21 +647,21 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
         _ ≤ (11 / κ₀) * S_m := by
             refine mul_le_mul_of_nonneg_right ?_ hS0
             rw [inv_mul_eq_div]
-            exact div_le_div_of_nonneg_left (by norm_num) hκ₀ (by linarith)
+            exact div_le_div_of_nonneg_left (by norm_num) hκ₀ (by linarith only [hκ₀])
     have hqz : Real.sqrt q * |w.2| ≤ 1 + Q * w.2 ^ 2 := by
       have h1 : 2 * (Real.sqrt q * |w.2|) ≤ 1 + q * w.2 ^ 2 := by
         have hsq := sq_nonneg (Real.sqrt q * |w.2| - 1)
         rw [sub_sq, mul_pow, Real.sq_sqrt hq0, sq_abs] at hsq
-        linarith
+        linarith only [hsq]
       have h2 : q * w.2 ^ 2 ≤ Q * w.2 ^ 2 :=
         mul_le_mul_of_nonneg_right (hqρ.trans hρQ) (sq_nonneg _)
       have hnn : 0 ≤ Real.sqrt q * |w.2| := by positivity
-      linarith
+      linarith only [h1, h2, hnn]
     have hM1_le : ((M : ℝ) + 1) + 1 ≤ 12 * ((N : ℝ) + 1) := by
       have : M + 2 ≤ 12 * (N + 1) := by omega
       have hcast : ((M + 2 : ℕ) : ℝ) ≤ ((12 * (N + 1) : ℕ) : ℝ) := by exact_mod_cast this
       push_cast at hcast
-      linarith
+      linarith only [hcast]
     have hD_part :
         D_sm * (((M : ℝ) + 1) + Real.sqrt q * |w.2| + s_κ * ∑ k : Fin (M + 1), ‖v_vec k‖) ≤
         12 * D_sm * ((N : ℝ) + 1) + D_sm * Real.sqrt (11 / κ₀) *
@@ -668,9 +670,9 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
       have hcomb := mul_le_mul_of_nonneg_left
         (add_le_add (add_le_add (le_refl ((M : ℝ) + 1)) hqz) hCS_v) hDsm0
       have hM_mul := mul_le_mul_of_nonneg_left hM1_le hDsm0
-      linarith
+      linarith only [hcomb, hM_mul]
     rw [hlast_eq, sub_eq_add_neg]
-    linarith [hlast_le, hsum_k, hD_part]
+    linarith only [hlast_le, hsum_k, hD_part]
   -- Combine `h2pow`, `ha_sq`, and `hU_neg` into `exp (K₀ * (B_star + w.1.1 ^ 2 + w.2 ^ 2))`
   obtain ⟨I_U, hIU⟩ : ∃ I_U : ℝ,
       I_U = ∫ z₀ : ℝ^(N + 1), U (s_κ • z₀) ∂(stdGaussian (ℝ^(N + 1))) := ⟨_, rfl⟩
@@ -687,32 +689,29 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
   have hg0_nn : 0 ≤ S_g0 := by rw [hS_g0]; exact Finset.sum_nonneg fun _ _ => sq_nonneg _
   have hy_nn : 0 ≤ w.1.1 ^ 2 := sq_nonneg _
   have hz_nn : 0 ≤ w.2 ^ 2 := sq_nonneg _
-  have hc_pos : 0 ≤ D_sm * Real.sqrt (11 / κ₀) + D_sm * Q + (h₀ ^ 2 + 1) / κ₀ := by positivity
-  have hc_pos2 : 0 ≤ 1 + 12 * D_sm + D_sm * Q + R_diff / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀ := by
-    positivity
-  have hc_pos3 : 0 ≤ 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + R_diff / (4 * κ₀) +
-      (h₀ ^ 2 + 1) / κ₀ := by positivity
-  have hc_pos4 : 0 ≤ 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + D_sm * Q +
-      R_diff / (4 * κ₀) := by positivity
+  have hDκ : 0 ≤ D_sm * Real.sqrt (11 / κ₀) := mul_nonneg hDsm0 (Real.sqrt_nonneg _)
+  have hDQ : 0 ≤ D_sm * Q := mul_nonneg hDsm0 hQ
+  have hRκ : 0 ≤ R_diff / (4 * κ₀) := div_nonneg hR_diff (by positivity)
+  have hhκ : 0 ≤ (h₀ ^ 2 + 1) / κ₀ := div_nonneg (by positivity) hκ₀.le
   have hK₀_eq : K₀ = 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + D_sm * Q +
       R_diff / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀ := by
     dsimp only [K₀]; rw [max_eq_left hQ, max_eq_left hR_diff]
   have h1 : (1 + 12 * D_sm + R_diff / (4 * κ₀)) * ((N : ℝ) + 1) ≤ K₀ * ((N : ℝ) + 1) :=
-    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith) hN_nn
+    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith only [hDκ, hDQ, hhκ]) hN_nn
   have h2 : (D_sm * Real.sqrt (11 / κ₀)) * S_mat ≤ K₀ * S_mat :=
-    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith) hS_nn
+    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith only [hDsm0, hDQ, hRκ, hhκ]) hS_nn
   have h3 : (h₀ ^ 2 / κ₀) * S_g0 ≤ K₀ * S_g0 :=
     mul_le_mul_of_nonneg_right (by
       have : h₀ ^ 2 / κ₀ ≤ (h₀ ^ 2 + 1) / κ₀ :=
-        div_le_div_of_nonneg_right (by linarith) hκ₀.le
-      rw [hK₀_eq]; linarith) hg0_nn
+        div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) hκ₀.le
+      rw [hK₀_eq]; linarith only [this, hDsm0, hDκ, hDQ, hRκ]) hg0_nn
   have h4 : (1 / κ₀) * w.1.1 ^ 2 ≤ K₀ * w.1.1 ^ 2 :=
     mul_le_mul_of_nonneg_right (by
       have : 1 / κ₀ ≤ (h₀ ^ 2 + 1) / κ₀ :=
-        div_le_div_of_nonneg_right (by linarith [sq_nonneg h₀]) hκ₀.le
-      rw [hK₀_eq]; linarith) hy_nn
+        div_le_div_of_nonneg_right (le_add_of_nonneg_left (sq_nonneg h₀)) hκ₀.le
+      rw [hK₀_eq]; linarith only [this, hDsm0, hDκ, hDQ, hRκ]) hy_nn
   have h5 : (D_sm * Q) * w.2 ^ 2 ≤ K₀ * w.2 ^ 2 :=
-    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith) hz_nn
+    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith only [hDsm0, hDκ, hRκ, hhκ]) hz_nn
   calc (2 : ℝ) ^ (((N + 1 : ℕ) : ℝ) / 2) * Real.exp (‖a_vec‖ ^ 2 / (2 * κ) - I_U)
       ≤ Real.exp (N + 1 : ℝ) * Real.exp (‖a_vec‖ ^ 2 / (2 * κ) + -I_U) := by
         rw [sub_eq_add_neg]
@@ -721,7 +720,7 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
         rw [← Real.exp_add]; congr 1; ring
     _ ≤ Real.exp (K₀ * (B_star + w.1.1 ^ 2 + w.2 ^ 2)) := by
         rw [Real.exp_le_exp, hB_eq]
-        linarith [ha_sq, hU_neg, h1, h2, h3, h4, h5]
+        linarith only [ha_sq, hU_neg, h1, h2, h3, h4, h5]
 
 /-- **Eq. (3.102):** along `ν_{t,v}`, `ν_{t,v}(exp (‖σ‖² / K₁)) ≤ exp (L (N + 1))` uniformly in
 `N, M, t, v` and in `0 ≤ q ≤ ρ ≤ Q`, `rBar ≤ r ≤ R`, `r - rBar ≤ R_diff`, with positive constants
@@ -783,11 +782,11 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
   have hp_le1 : p_exp ≤ 1 := by
     dsimp only [p_exp]
     rw [hK₁_eq, div_le_one (by positivity)]
-    have h1 : (1 : ℝ) ≤ (K₀ + 1) * (R + 1) := by nlinarith
+    have h1 : (1 : ℝ) ≤ (K₀ + 1) * (R + 1) := by nlinarith only [hK₀_nn, hR]
     have h3 : (8 * (K₀ + 1) * (R + 1) / κ₀) * κ ≥ 8 * (K₀ + 1) * (R + 1) := by
       rw [div_mul_eq_mul_div, ge_iff_le, le_div_iff₀ hκ₀]
-      nlinarith
-    linarith
+      exact mul_le_mul_of_nonneg_left hκ (by positivity)
+    linarith only [h1, h3]
   obtain ⟨huv_conc, huv0, huv_diff, -, -⟩ :=
     concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal huc hu0 hu1 hu2 hD hD₂
       (Real.sqrt (1 - v) * Real.sqrt (ρ - q))
@@ -850,11 +849,11 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
       have hprod : (4 * (R + 1))⁻¹ * (κ * (8 * (K₀ + 1) * (R + 1) / κ₀)) =
           2 * (K₀ + 1) * (κ / κ₀) := by field_simp; ring
       rw [hprod]
-      nlinarith
+      nlinarith only [hκ_div, hK₀_nn]
     have hc2 : (4 * (R + 1))⁻¹ ≤ (1 / 4 : ℝ) := by
       rw [one_div]
       exact inv_anti₀ (by norm_num) (by linarith)
-    nlinarith [sq_nonneg w.1.1, sq_nonneg w.2]
+    nlinarith only [hc1, hc2, hB_nn, sq_nonneg w.1.1, sq_nonneg w.2]
   -- Split `√(∑_{k : Fin (M+1), i} g_{k,i}²) ≤ √(∑_{j : Fin M, i} g_{j,i}²) + √(∑_i g_{last,i}²)`
   have hpt_w' : ∀ w : AuxDis[N, M], F w ≤
       Real.exp ((4 * (R + 1))⁻¹ * w.1.1 ^ 2) *

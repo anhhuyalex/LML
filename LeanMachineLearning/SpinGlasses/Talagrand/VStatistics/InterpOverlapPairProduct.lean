@@ -79,7 +79,7 @@ theorem abs_overlap_pairProduct_le_div_of_bounds {n M' x e S m r r' A D L Kc Kb 
   have hW' : |A ^ 3 * x - A * r' * e| ≤ 4 * L ^ 2 * D * Kb / n + Kc * √Kb / n := by
     refine hW.trans (add_le_add ?_ ?_)
     · rw [mul_assoc _ √m, Real.mul_self_sqrt hm0]
-      have h4 : A ^ 2 ≤ 4 := by nlinarith
+      have h4 : A ^ 2 ≤ 4 := (pow_le_pow_left₀ hA0 hA2 2).trans_eq (by norm_num)
       calc L ^ 2 * A ^ 2 * D * m ≤ L ^ 2 * 4 * D * (Kb / n) := by gcongr
         _ = 4 * L ^ 2 * D * Kb / n := by ring
     · calc Kc / √n * √m ≤ Kc / √n * (√Kb / √n) := by gcongr
@@ -90,8 +90,9 @@ theorem abs_overlap_pairProduct_le_div_of_bounds {n M' x e S m r r' A D L Kc Kb 
     have hrw : (1 / n) ^ 3 * ((M' + 3) * (M' + 2) * (M' + 1)) - A ^ 3 =
         (6 * M' ^ 2 + 11 * M' + 6) / n ^ 3 := by rw [hA]; field_simp; ring
     rw [hrw, abs_of_nonneg (by positivity), div_le_div_iff₀ (by positivity) hn0]
-    nlinarith [mul_nonneg hM' hn0.le, mul_nonneg (sub_nonneg.2 hM'n) hn0.le,
-      mul_nonneg (sub_nonneg.2 hM'n) (sub_nonneg.2 hM'n), pow_pos hn0 2, pow_pos hn0 3]
+    linarith [mul_nonneg (mul_nonneg hn0.le (sub_nonneg.2 hM'n)) (by linarith : 0 ≤ 2 * n + M'),
+      mul_nonneg hn0.le (sub_nonneg.2 hM'n), mul_nonneg (sq_nonneg n) (sub_nonneg.2 hn),
+      mul_nonneg (mul_nonneg hn0.le (sub_nonneg.2 hn)) (by linarith : 0 ≤ n + 1)]
   have hT1 : |((1 / n) ^ 3 * ((M' + 3) * (M' + 2) * (M' + 1)) - A ^ 3) * x| ≤
       52 * D ^ 2 * √Kb / n := by
     rw [abs_mul]
@@ -104,8 +105,8 @@ theorem abs_overlap_pairProduct_le_div_of_bounds {n M' x e S m r r' A D L Kc Kb 
       _ = _ := by ring
   have hT4 : |(1 / n) ^ 3 * S| ≤ 4 * D ^ 2 * √Kb / n := by
     rw [abs_mul, abs_of_nonneg (by positivity)]
-    have hB2 : (M' + 3) * (M' + 3) ≤ 4 * n ^ 2 := by
-      have := (div_le_iff₀ hn0).1 hα2; nlinarith
+    have hB2 : (M' + 3) * (M' + 3) ≤ 4 * n ^ 2 :=
+      (mul_self_le_mul_self (by linarith) ((div_le_iff₀ hn0).1 hα2)).trans_eq (by ring)
     calc (1 / n) ^ 3 * |S| ≤ (1 / n) ^ 3 * (4 * n ^ 2 * (D * D * √Kb)) := by
           gcongr
           exact hS.trans (mul_le_mul hB2 (by gcongr) (by positivity) (by positivity))

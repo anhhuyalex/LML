@@ -701,7 +701,8 @@ theorem exists_bound_of_shcherbinaTirozziHardFunctional_critical (κ₀ κ₁ α
       rw [hgoal]
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
       rw [div_le_iff₀ hq_pos, inv_mul_eq_div, le_div_iff₀ (pow_pos hs0 2)]
-      nlinarith [sq_nonneg h, sq_nonneg s, hqs]
+      rw [hqs]
+      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (sq_nonneg h)) (sq_nonneg s)
   have hs_inv_le : s⁻¹ ≤ C₁ := by
     have hsq2 : Real.sqrt (α₁ / 2) < 1 := by
       rw [Real.sqrt_lt' one_pos, one_pow]; linarith

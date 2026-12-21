@@ -212,22 +212,27 @@ theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Typ
   have hmm₀ : m₀ ≤ m := Real.le_of_tanh_root_of_le le_rfl le_rfl hh hm₀ hm hroot₀ hroot
   have hρ0 : 0 < m ^ 2 / (12 * β₀) := by positivity
   have hρ1 : m ^ 2 / (12 * β₀) ≤ 1 := by
-    rw [div_le_one (by positivity)]; nlinarith
+    rw [div_le_one (by positivity)]
+    have : m ^ 2 ≤ 1 := pow_le_one₀ hm.le hm1.le
+    linarith
   have hc1 : 1 / (24 * β₀ ^ 2) ≤ 1 := by
-    rw [div_le_one (by positivity)]; nlinarith
+    rw [div_le_one (by positivity)]
+    have : 1 ≤ β₀ ^ 2 := one_le_pow₀ hβ₀
+    linarith
   have hc0 : 0 < 1 / (24 * β₀ ^ 2) := by positivity
   have hN : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have hm4 : m ^ 4 ≤ 1 := pow_le_one₀ hm.le hm1.le
   have ha1 : a < 1 := by
     have : a ^ 2 < 1 := by
       rw [ha2, div_lt_one (by positivity)]; linarith
-    nlinarith
+    exact (pow_lt_one_iff_of_nonneg ha0.le two_ne_zero).1 this
   refine measureReal_not_concaveOn_closedBall_le k₀ hpiv hind hlaw (β := β) (h := h) (m := m)
     (d := 1 - m ^ 2 + 2 * β * (1 / (24 * β₀ ^ 2)) * m ^ 2) (e' := m ^ 2)
     (s := 1 / (24 * β₀ ^ 2) * m) (b := b) (ρ := m ^ 2 / (12 * β₀)) (a := a)
     (κ' := 5 * β * m₀ ^ 2 / 24) (r := r) (by positivity) (hbr.trans_eq (by ring))
     (fun x hx => ?_) (fun x => ?_)
-    (by nlinarith [mul_pos (mul_pos hβ hc0) (sq_pos_of_pos hm)]) (sq_nonneg m) hρ0 hρ1 ha0 ha1 hb
+    (by linarith [mul_pos (mul_pos hβ hc0) (sq_pos_of_pos hm), pow_le_one₀ (n := 2) hm.le hm1.le])
+    (sq_nonneg m) hρ0 hρ1 ha0 ha1 hb
     ?_ ?_ ?_
   · exact Real.one_sub_tanh_sq_le_of_abs_lt hβ hh hm hroot hc1 hx
   · have := sq_nonneg (Real.tanh (β * (m + x) + h))
@@ -241,15 +246,16 @@ theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Typ
         (β ^ 2 * ((1 - m ^ 2 + 2 * β * (1 / (24 * β₀ ^ 2)) * m ^ 2) *
           (1 + m ^ 2 / (12 * β₀)) + m ^ 2 * (801 * a ^ 2))) * Fintype.card ι := by ring
     rw [h1]
-    nlinarith [mul_le_mul_of_nonneg_right key hN]
+    linarith [mul_le_mul_of_nonneg_right key hN, mul_le_mul_of_nonneg_left hκ hN]
   · refine hload.trans (le_of_eq ?_)
     congr 1
     field_simp
     ring
   · have : m ^ 4 / (144 * 819200 * β₀ ^ 2) ≤ a ^ 2 := by
       rw [ha2, div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_left hm4 (by positivity : (0 : ℝ) ≤ 9612 * β₀)]
-    exact hload.trans (by nlinarith)
+      linarith [mul_le_mul_of_nonneg_left hm4 (by positivity : (0 : ℝ) ≤ 9612 * β₀),
+        le_self_pow₀ hβ₀ two_ne_zero]
+    exact hload.trans ((mul_le_mul_of_nonneg_right this hN).trans_eq (mul_comm _ _))
 
 /-- A random function that is concave on a set `s` is concave on every convex subset `s' ⊆ s`;
 hence the probability of non-concavity decreases when the set shrinks. -/

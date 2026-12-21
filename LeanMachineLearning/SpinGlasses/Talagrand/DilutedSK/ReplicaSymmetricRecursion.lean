@@ -124,10 +124,11 @@ theorem cavity_step_arithmetic (k N q γ γ₀ K E P : ℝ) (hk : 1 ≤ k) (hq :
       2 * (q + 1) * γ₀) / N := by
   have hk0 : 0 < k := by linarith
   have hγ₀ : 0 ≤ γ₀ := hγ.trans hγγ₀
-  have hk2 : k ≤ k ^ 2 := by nlinarith
-  have hk3 : k ^ 2 ≤ k ^ 3 := by nlinarith
-  have hN0 : 0 < N := by nlinarith [sq_nonneg k]
-  have hNk : N / 2 ≤ N - k := by nlinarith
+  have hk2 : k ≤ k ^ 2 := le_self_pow₀ hk two_ne_zero
+  have hk3 : k ^ 2 ≤ k ^ 3 := pow_le_pow_right₀ hk (by norm_num)
+  have hN0 : 0 < N := (mul_pos (by linarith) (by positivity)).trans_le hN
+  have hNk : N / 2 ≤ N - k := by
+    linarith [mul_le_mul_of_nonneg_right (by linarith : (2 : ℝ) ≤ q + 1) (sq_nonneg k)]
   have hNk0 : 0 < N - k := by linarith
   have hN10 : 0 < N - 1 := by linarith
   have hq0 : 0 ≤ q := by linarith
@@ -150,16 +151,16 @@ theorem cavity_step_arithmetic (k N q γ γ₀ K E P : ℝ) (hk : 1 ≤ k) (hq :
       2 * K * E * (γ₀ + γ₀ ^ 2) * k ^ 3 / N := by
     have h1 : k * γ + (k * γ) ^ 2 ≤ k ^ 2 * (γ₀ + γ₀ ^ 2) := by
       have : (k * γ) ^ 2 ≤ (k * γ₀) ^ 2 := by gcongr
-      nlinarith [mul_le_mul_of_nonneg_left hγγ₀ hk0.le]
+      linarith [mul_le_mul_of_nonneg_left hγγ₀ hk0.le, mul_le_mul_of_nonneg_right hk2 hγ₀]
     have h2 : K * (k * γ + (k * γ) ^ 2) ≤ K * (k ^ 2 * (γ₀ + γ₀ ^ 2)) := by gcongr
     have h3 : K * (k * γ + (k * γ) ^ 2) / (N - k) ≤ K * (k ^ 2 * (γ₀ + γ₀ ^ 2)) * (2 / N) := by
       calc _ ≤ K * (k ^ 2 * (γ₀ + γ₀ ^ 2)) / (N - k) := by gcongr
         _ ≤ K * (k ^ 2 * (γ₀ + γ₀ ^ 2)) / (N / 2) := by
             apply div_le_div_of_nonneg_left (by positivity) (by positivity) hNk
-        _ = _ := by field_simp
+        _ = _ := by ring
     calc k * (K * (k * γ + (k * γ) ^ 2) / (N - k) * E)
         ≤ k * (K * (k ^ 2 * (γ₀ + γ₀ ^ 2)) * (2 / N) * E) := by gcongr
-      _ = _ := by field_simp
+      _ = _ := by ring
   have hinv1 : 1 / (N - 1) ≤ 2 / N := by
     rw [div_le_div_iff₀ hN10 hN0]; linarith
   have hii : k * (2 * (k ^ 2 * q * γ + k * γ ^ 2 + k ^ 2 * q ^ 2 * γ ^ 2) / (N - 1)) ≤
@@ -176,13 +177,13 @@ theorem cavity_step_arithmetic (k N q γ γ₀ K E P : ℝ) (hk : 1 ≤ k) (hq :
   have hiv : 4 * k ^ 2 * q * γ / N ≤ 4 * q * γ₀ * k ^ 3 / N := by
     rw [div_le_div_iff_of_pos_right hN0]
     have : q * γ ≤ q * γ₀ := mul_le_mul_of_nonneg_left hγγ₀ hq0
-    nlinarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 4 * k ^ 2), hk3,
-      mul_nonneg hq0 hγ₀]
+    linarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 4 * k ^ 2),
+      mul_le_mul_of_nonneg_right hk3 (mul_nonneg hq0 hγ₀)]
   have hv : 2 * k ^ 2 * (q + 1) * γ / N ≤ 2 * (q + 1) * γ₀ * k ^ 3 / N := by
     rw [div_le_div_iff_of_pos_right hN0]
     have : (q + 1) * γ ≤ (q + 1) * γ₀ := mul_le_mul_of_nonneg_left hγγ₀ (by linarith)
-    nlinarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 2 * k ^ 2), hk3,
-      mul_nonneg (by linarith : (0 : ℝ) ≤ q + 1) hγ₀]
+    linarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 2 * k ^ 2),
+      mul_le_mul_of_nonneg_right hk3 (mul_nonneg (by linarith : (0 : ℝ) ≤ q + 1) hγ₀)]
   have hrhs : k ^ 3 * (2 * K * E * (γ₀ + γ₀ ^ 2) + 12 * Q + 4 * q * γ₀ + 2 * (q + 1) * γ₀) / N =
       2 * K * E * (γ₀ + γ₀ ^ 2) * k ^ 3 / N + 12 * Q * k ^ 3 / N + 4 * q * γ₀ * k ^ 3 / N +
         2 * (q + 1) * γ₀ * k ^ 3 / N := by

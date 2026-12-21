@@ -378,7 +378,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
   rw [← haMdef] at hc
   have haM0 : 0 ≤ aM := by rw [haMdef]; positivity
   have haD : aM * D ≤ 1 := (le_mul_of_one_le_left (mul_nonneg haM0 hD) hc0).trans hc
-  have hα0 : 0 ≤ α := by rw [hα]; positivity
+  have hα0 : 0 ≤ α := by rw [hα]; exact div_nonneg (Nat.cast_nonneg _) hm0.le
   have hαa : α ≤ aM := by
     rw [hα, haMdef]; exact div_le_div_of_nonneg_right hKM hm0.le
   have hαD : α * D ≤ 1 := (mul_le_mul_of_nonneg_right hαa hD).trans haD
@@ -500,9 +500,8 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
     (Real.sqrt_nonneg _))
   have hBd := hdB.trans (mul_le_mul_of_nonneg_right
     (hexp (Fintype.card (Fin 2)) (by simpa using hn2)) (Real.sqrt_nonneg _))
-  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 := by
-    refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩
-    nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
+  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 :=
+    Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left (Nat.cast_nonneg N)))
   have haD1 : 1 / D * D = 1 := by field_simp
   have key := abs_mul_sub_mul_mul_le_of_approx_chain_div (α := α) (D := D) (a := 1 / D)
     (sr := √((N : ℝ) + 1)) (m := (N : ℝ) + 1) (e := Real.exp (6 * n)) (L1 := L0 ^ n)

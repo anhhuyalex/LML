@@ -126,7 +126,8 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
   have hgB : ∀ᵐ z ∂(μ₀.restrict B), g z ∈ Icc (-M) M :=
     (ae_restrict_iff' hBm).2 (ae_of_all _ fun z hz => abs_le.1 (hgM z hz))
   have hXB : ∀ᵐ z ∂(μ₀.restrict B), X z ∈ Icc (-(N * M)) (N * M) :=
-    hgB.mono fun z hz => ⟨by nlinarith [hz.1], by nlinarith [hz.2]⟩
+    hgB.mono fun z hz => ⟨by rw [← mul_neg]; exact mul_le_mul_of_nonneg_left hz.1 hNpos.le,
+      mul_le_mul_of_nonneg_left hz.2 hNpos.le⟩
   have hXabs : ∀ a, ∀ᵐ z ∂ν a, |X z| ≤ N * M := fun a =>
     tilted_absolutelyContinuous _ _ (hXB.mono fun z hz => abs_le.2 hz)
   -- the disorder enters through the finite sign array
@@ -235,14 +236,14 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
         _ = 4 * M ^ 2 * K₀ * (y - x) * (N * Real.exp (-(N / K₀))) := by ring
         _ ≤ 4 * M ^ 2 * K₀ * (y - x) * K₀ := mul_le_mul_of_nonneg_left hexpK (by positivity)
         _ = 4 * M ^ 2 * K₀ ^ 2 * (y - x) := by ring
-    rw [hC₁]; linarith
+    rw [hC₁]; linarith only [h2]
   -- the data of Lemma 4.5.2 for `φ ω λ = N⁻¹ cgf X (ν ω) λ`
   have hd := DerivativeFluctuationData.of_cgf (P := P) (ν := fun ω => ν (A ω)) hXm hw0 hlam
     (fun ω => hXabs (A ω)) (fun t => (hfin fun a => cgf X (ν a) t).1)
     (fun t => (hfin fun a => ∫ z, X z ∂(ν a).tilted fun z => t * X z).1) hGm hmean
     fun ω hω x hx y hy hxy => (hon ω hω x hx y hy hxy).trans
       (mul_le_mul_of_nonneg_right
-        (by rw [hC₁]; linarith [show 0 ≤ 4 * M ^ 2 * K₀ ^ 2 by positivity]) (sub_nonneg.2 hxy))
+        (by rw [hC₁]; exact le_add_of_nonneg_right (by positivity)) (sub_nonneg.2 hxy))
   have eC₀ : w * (N * M) = M := by rw [hw]; field_simp
   rw [eC₀] at hd
   -- (4.134) for `φ`: it is the difference of two pressures of Lemma 4.5.1
@@ -323,7 +324,7 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
           rw [← hder ω', (hasDerivAt_mul_cgf hXm.aemeasurable (hXabs (A ω')) w 0).hasDerivWithinAt
             |>.derivWithin (uniqueDiffOn_Icc hlam 0 h0)]
       _ ≤ _ := hcor
-  refine ⟨part1.trans (by gcongr; linarith [le_max_left K₁ K₂]), ?_⟩
+  refine ⟨part1.trans (by gcongr; linarith only [le_max_left K₁ K₂, hK₁0]), ?_⟩
   -- Proposition 4.5.4: the Gibbs moments around the Gibbs mean, from (4.129) at `λ = 0`
   have hgb : ∀ b, ∀ᵐ z ∂ν b, g z ∈ Icc (-M) M := fun b => tilted_absolutelyContinuous _ _ hgB
   set Y : (ι × κ → ℤˣ) → ℝ := fun b => ∫ z, (g z - ∫ y, g y ∂ν b) ^ (2 * k) ∂ν b with hY
@@ -337,7 +338,8 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
     simp only [zero_mul, add_zero] at h1
     refine h1.trans ?_
     have h4 : (4 : ℝ) ≤ 4 ^ k := le_self_pow₀ (by norm_num) (by omega)
-    calc 4 * (c₀ * k / N) ^ k ≤ 4 ^ k * (c₀ * k / N) ^ k := by gcongr
+    calc 4 * (c₀ * k / N) ^ k ≤ 4 ^ k * (c₀ * k / N) ^ k :=
+        mul_le_mul_of_nonneg_right h4 (by positivity)
       _ = (a * k / N) ^ k := by rw [← mul_pow, ha]; congr 1; ring
   -- the expected Gibbs moment: good event, bad event, and the deterministic bound
   have hEY : ∫ ω, Y (A ω) ∂P ≤ √(K₂ * k / N) ^ k := by
@@ -364,9 +366,10 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
         rw [integral_const_mul, integral_add (hfin Y)
           (hfin fun b => (∫ y, g y ∂ν b - cst) ^ (2 * k))]
     _ ≤ 2 ^ (2 * k - 1) * (√(max K₁ K₂ * k / N) ^ k + √(max K₁ K₂ * k / N) ^ k) := by
-        gcongr
-        · exact hEY.trans (by gcongr; exact le_max_right K₁ K₂)
-        · exact part1.trans (by gcongr; exact le_max_left K₁ K₂)
+        have hmono : ∀ {K' : ℝ}, K' ≤ max K₁ K₂ →
+            √(K' * k / N) ^ k ≤ √(max K₁ K₂ * k / N) ^ k := fun hK' => by gcongr
+        exact mul_le_mul_of_nonneg_left (add_le_add (hEY.trans (hmono (le_max_right K₁ K₂)))
+          (part1.trans (hmono (le_max_left K₁ K₂)))) (by positivity)
     _ = √(16 * max K₁ K₂ * k / N) ^ k := by
         rw [← two_mul, ← mul_assoc, ← pow_succ, show 2 * k - 1 + 1 = 2 * k by omega, pow_mul,
           ← mul_pow]

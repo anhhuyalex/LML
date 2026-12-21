@@ -345,15 +345,6 @@ theorem stationary_isingPopulationFreeEntropy_iff {P Pe : Measure ℕ} [IsProbab
     exact abs_le.2 ⟨by linarith, h3⟩
   set TQ := ((Pe.prod ρ).prod (Measure.infinitePi fun _ : ℕ => Q)).map
     (fun p => f p.1.1 p.1.2 fun i => p.2 i) with hTQ
-  have hTm : Measurable fun p : (ℕ × Ω) × (ℕ → Icc (-1 : ℝ) 1) =>
-      f p.1.1 p.1.2 fun i => p.2 i := by
-    have h : Measurable fun q : ℕ × (Ω × (ℕ → Icc (-1 : ℝ) 1)) =>
-        f q.1 q.2.1 fun i => q.2.2 i :=
-      measurable_from_prod_countable_right fun n => (hf n).comp <|
-        measurable_fst.prodMk <| Measurable.of_eval fun i =>
-          (measurable_pi_apply (i : ℕ)).comp measurable_snd
-    exact h.comp (((measurable_fst.comp measurable_fst).prodMk
-      ((measurable_snd.comp measurable_fst).prodMk measurable_snd)))
   have : IsProbabilityMeasure TQ := by
     rw [hTQ]
     infer_instance
