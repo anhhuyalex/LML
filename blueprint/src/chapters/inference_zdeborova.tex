@@ -4414,10 +4414,14 @@ not uniform, and the entropy is the average of the local contributions of the Be
         Real.tendsto_iterate_two_mul_inv_one_add,
         Finpartition.Pairing.tendsto_sum_matchingPartition_div_graph,
         Finpartition.Pairing.tendsto_sum_deriv_log_matchingPartition_graph_div,
-        Finpartition.Pairing.tendsto_sum_log_matchingPartition_graph_div}
+        Finpartition.Pairing.tendsto_sum_log_matchingPartition_graph_div,
+        SimpleGraph.tendsto_sum_isRegularOfDegree_matchingPartition_div,
+        SimpleGraph.tendsto_sum_isRegularOfDegree_deriv_log_matchingPartition_div,
+        SimpleGraph.tendsto_sum_isRegularOfDegree_log_matchingPartition_div}
   \leanok
   \uses{thm:inference-zk:matching-regular, thm:inference-zk:configuration-tree-like,
-        thm:inference-zk:recursion-bounds, lem:inference-zk:pairing-moments}
+        thm:inference-zk:recursion-bounds, lem:inference-zk:pairing-moments,
+        thm:inference-zk:regular-graph-transfer}
 \zksource{Chapter 6, Exercise~6.3 (c)}
 Take $d$-regular configuration models, $d\ge1$, with $N\to\infty$ vertices, and for each a set of pairings containing at least a
 proportion $c>0$ of all pairings; $\mathbb E$ is the average over this set. Let $x\ge0$, $\lambda=x(1+(d-1)x)$ and
@@ -4427,7 +4431,8 @@ $Z=\sum_{M\text{ matching}}\lambda^{|M|}$ on the graph of the pairing. Then
 \frac{\mathbb E\,\langle|M|\rangle}N\to\frac{dx}{2(1+dx)},\qquad
 \frac{\mathbb E\log Z}N\to\frac d2\log(1+(d-1)x)-\Bigl(\frac d2-1\Bigr)\log(1+dx).
 \]
-The three limits are the values of Theorem~\ref{thm:inference-zk:matching-regular}.
+The three limits are the values of Theorem~\ref{thm:inference-zk:matching-regular}. They hold as well when $\mathbb E$ is the
+average over all $d$-regular graphs on $N$ labelled vertices ($dN$ even).
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4453,7 +4458,7 @@ have such a ball, which gives the first limit.
 \emph{Derivative and integration.} Counting the covered vertices, $2\lambda\,\partial_\lambda\log Z=\sum_v(1-r_\emptyset(v))$, which is
 the second limit, and $0\le\partial_\lambda\log Z\le Nd/2$. Both sides of the third limit vanish at $x=0$, and their derivatives in
 $x$ are the density of matched edges times $\lambda'/\lambda$ (Theorem~\ref{thm:inference-zk:matching-regular}). Dominated convergence
-on $(0,x]$ finishes the proof.
+on $(0,x]$ finishes the proof. For regular graphs apply Theorem~\ref{thm:inference-zk:regular-graph-transfer} (3).
 \end{proof}
 
 \begin{remark}[Comparison with the source, Exercise~6.3 (c)]\label{rem:inference-zk:regular-matching-comparison}
@@ -4462,7 +4467,8 @@ propagation, and to comment. \emph{Hypotheses.} None beyond $d\ge1$ and $N\to\in
 made. \emph{Conclusion.} Proved: the Bethe free entropy and the density of matched edges are the limits, for every finite
 fugacity; the drawn curve is their Legendre transform. Not proved: that the number of matchings with exactly $mN$ edges
 grows as $e^{Ns(m)}$, which needs an additional concentration argument on $|M|$; nor the value at $m=1/2$ (perfect
-matchings, $\lambda=\infty$). \emph{Graph.} The graph of a pairing is taken as a simple graph.
+matchings, $\lambda=\infty$). \emph{Graph.} The limits hold both for the simple graph of a pairing and for the uniform
+$d$-regular graph, which is the random regular graph of the exercise.
 \end{remark}
 
 \begin{lemma}[The configuration model: pairings of half-edges (first step towards random regular graphs)]\label{lem:inference-zk:pairing-moments}
@@ -4548,6 +4554,53 @@ For the edge bound, choose for each $uv\in E$ half-edges at $u$ and at $v$ formi
 The blocks chosen for distinct pairs of vertices are distinct, hence disjoint, and $|E|$ prescribed disjoint pairs are
 present in the fraction $1/\prod_{j<|E|}(|H|-2j-1)$ of the pairings. For $|E|\le2\ell+1$ this is at most $q^{|E|}$ with
 $q=d^2/(|H|-4\ell-1)$, and Theorem~\ref{thm:inference-zk:locally-tree-like} applies.
+\end{proof}
+
+\begin{theorem}[Random regular graphs are the configuration model conditioned to be simple]\label{thm:inference-zk:regular-graph-transfer}
+  \lean{Finpartition.Pairing.partner_ne, Finpartition.Pairing.partner_mem_parts,
+        Finpartition.Pairing.partner_partner, Finpartition.Pairing.parts_eq_image_partner,
+        Finpartition.Pairing.exists_partner_eq,
+        Finpartition.Pairing.exists_mul_card_le_card_filter_isRegularOfDegree,
+        Finpartition.Pairing.card_filter_graph_eq,
+        Finpartition.Pairing.sum_filter_isRegularOfDegree_graph_div, Finset.card_filter_univ_fst_eq,
+        Finpartition.Pairing.tendsto_sum_isRegularOfDegree_div}
+  \leanok
+  \uses{lem:inference-zk:pairing-moments, thm:inference-zk:configuration-tree-like}
+\zksource{Chapter 4, Exercise~4.2 and Chapter 6, Exercise~6.3 (c): random regular graphs}
+Take $d$-regular configuration models, $d\ge1$, with $N\to\infty$ vertices ($dN$ even).
+\begin{enumerate}
+\item There is $c>0$ such that, for $N$ large, the graph of a uniform pairing is $d$-regular with probability at least $c$.
+\item Every $d$-regular graph on the $N$ vertices is the graph of exactly $(d!)^N$ pairings. Hence the graph of a uniform
+pairing, conditioned to be $d$-regular, is a uniform $d$-regular graph.
+\item If the average of a graph quantity, divided by $b_N$, tends to $L$ over every family of sets of pairings of density
+bounded below, then its average over all $d$-regular graphs on $N$ labelled vertices, divided by $b_N$, tends to $L$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Switching.} Call a block of a pairing \emph{bad} if it is a loop or another block joins the same two vertices. Let
+$\{a,b\}$ be bad and let $\{c,e\}$ be a block which is not a loop and whose two vertices are neither vertices of $a$, $b$ nor
+neighbours of them. Replacing these two blocks by $\{a,c\}$ and $\{b,e\}$ gives fewer bad blocks, and the vertex of $b$ is
+still the vertex of $a$ or one of its neighbours. There are $2k$ choices of $a$ in a pairing with $k$ bad blocks and, for each,
+at least $|H|-4d(d+1)-2k$ choices of $c$. Conversely a pairing with fewer than $k$ bad blocks, together with $a$ and $b$,
+determines $c$ (the partner of $a$) and hence the pairing it came from, and there are at most $|H|\,d(d+1)$ choices of $a,b$.
+With $N_k$ the number of pairings with $k$ bad blocks,
+\begin{align*}
+N_k\cdot2k\,\bigl(|H|-4d(d+1)-2k\bigr)&\le N_{<k}\cdot|H|\,d(d+1) &&\text{(double counting the switchings)}\\
+N_k&\le d(d+1)\,N_{<k} &&\text{($|H|\ge2(4d(d+1)+2k)$)}\\
+N_{\le K}&\le\bigl(1+d(d+1)\bigr)^K N_0 &&\text{(induction on $K$)} .
+\end{align*}
+The mean number of bad blocks is at most the mean number of loops plus ordered parallel pairs, which is bounded
+(Lemma~\ref{lem:inference-zk:pairing-moments}). By Markov's inequality, for $K$ large at least half of all pairings have at most
+$K$ bad blocks, so $N_0$ is a fixed proportion of all pairings; a pairing without bad blocks has a $d$-regular graph.
+
+\emph{Fibres.} If the graph $G$ of $P$ is $d$-regular, the partners of the $d$ half-edges at $v$ sit at the $d$ neighbours of
+$v$, one at each. So $h\mapsto(v(h),v(\text{partner of }h))$ is a bijection from the half-edges to the darts of $G$ respecting
+the initial vertex, under which the partner is the reversed dart. Conversely every such bijection gives in this way a pairing with
+graph $G$, and there are $(d!)^N$ of them.
+
+\emph{Transfer.} Summing over the pairings with a $d$-regular graph gives $(d!)^N$ times the sum over the $d$-regular graphs,
+and the same factor in the number of terms. These pairings have density at least $c$.
 \end{proof}
 
 \begin{theorem}[Chapter 6, (6.2)--(6.3): belief propagation and the Bethe formula for the Potts model]\label{thm:inference-zk:potts-bethe}
@@ -5637,10 +5690,13 @@ $u(h_*)\to J$, and $\cosh J\,(1+\tanh J)=e^J$.
         Finpartition.Pairing.tendsto_sum_sum_graph_div,
         tendsto_sum_div_card_mul_of_mul_card_le, tendsto_sub_of_tendsto_hasDerivAt,
         Finpartition.Pairing.tendsto_sum_integral_tilted_graph_div,
-        Finpartition.Pairing.tendsto_sum_log_partition_graph_div}
+        Finpartition.Pairing.tendsto_sum_log_partition_graph_div,
+        SimpleGraph.tendsto_sum_isRegularOfDegree_integral_tilted_div,
+        SimpleGraph.tendsto_sum_isRegularOfDegree_log_partition_div}
   \leanok
   \uses{thm:inference-zk:regular-bethe, thm:inference-zk:configuration-tree-like,
-        thm:inference-zk:recursion-bounds, lem:inference-zk:pairing-moments}
+        thm:inference-zk:recursion-bounds, lem:inference-zk:pairing-moments,
+        thm:inference-zk:regular-graph-transfer}
 \zksource{Chapter 4, Section~4.4 and Exercise~4.2: the replica symmetric formula on a regular graph}
 Take $d$-regular configuration models, $d\ge1$, with $N\to\infty$ vertices, and the Ising model with field $B>0$ and
 coupling $J>0$ on the graph of a random pairing. Fix $c>0$ and, for each model, a set of pairings containing at least a
@@ -5650,6 +5706,7 @@ Theorem~\ref{thm:inference-zk:regular-bethe}, and $\mathbb E$ the average over t
 \frac1N\sum_v\mathbb E\,\langle s_v\rangle\to\tanh(B+d\,u_*),\qquad
 \frac1N\,\mathbb E\log Z\to\Phi\big(B,B+(d-1)u_*\big).
 \]
+The same two limits hold when $\mathbb E$ is the average over all $d$-regular graphs on $N$ labelled vertices ($dN$ even).
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5675,6 +5732,8 @@ F_N(B)
 where $\Phi_*(b)=\Phi(b,b+(d-1)u_*(b))$. The all-up configuration and independent spins give
 $B_1N+J|E|\le\log Z\le N\log 2\cosh B_1+J|E|$ with $2|E|=dN-o(N)$ on average, so
 $F_N(B_1)=B_1+dJ/2+o(1)+O(e^{-2B_1})$, which matches $\Phi_*(B_1)$ as $B_1\to\infty$.
+
+\emph{Regular graphs.} Apply Theorem~\ref{thm:inference-zk:regular-graph-transfer} (3) to both limits.
 \end{proof}
 
 \begin{remark}[Comparison with the source, Exercise~4.2]\label{rem:inference-zk:regular-ferro-comparison}
@@ -5686,8 +5745,8 @@ coupling $J>0$; the law $Q^{\rm cav}$ is then a point mass at the message of the
 at $B=0$ the two ferromagnetic fixed points are exchanged by the spin flip and the statement about magnetizations fails.
 A random field ($\Delta>0$) is not covered.
 \emph{Conclusion.} The limits are proved, not only the fixed point: both the mean magnetization and $\mathbb E\log Z/N$.
-\emph{Graph.} The graph of a pairing is taken as a simple graph, so loops are removed and repeated edges merged; only
-$o(N)$ vertices are affected.
+\emph{Graph.} The limits hold both for the simple graph of a pairing (loops removed, repeated edges merged; only $o(N)$
+vertices are affected) and for the uniform $d$-regular graph, which is the random regular graph of the exercise.
 \end{remark}
 
 \begin{theorem}[The sparse ferromagnet: the limit of the free entropy]\label{thm:inference-zk:sparse-free-entropy-limit}

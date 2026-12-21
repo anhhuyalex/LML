@@ -39,7 +39,7 @@ Scope: the factor-graph, Potts, sparse-ferromagnet and compound-Poisson code of 
 
 Scope: the Krzakala–Zdeborová commits 87e2fb49 (G1), 0e552605 (G2), 378ca70e (G3), 6e2f35ae (G4, G5a), 48c2330d and 4b7fbd33 (G9–G11), 7b1b0d6d (G5b, G6, G12–G21) and the clean-up M1–M17 in 3924accb. Read-only review with Octo (scope `repo:anhhuyalex/LML`, served revision 3924accb, and Mathlib) and `grep`; nothing was compiled.
 
-**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason (G7 has been done since; G8 is open, with its first counting lemmas done): (6.16) of G17, the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
+**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason (G7 and G8 have been done since): (6.16) of G17, the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
 
 **Open to-dos found in this review.** For each item: the file and declaration, what to do, the existing lemma to reuse, and the effort.
 
@@ -1375,7 +1375,7 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
       * `sum_prod_perm_le_pow` is stated for the lifts only.
       Blueprint: `lem:inference-zk:modular-sandwich` to `rem:inference-zk:attractive-comparison`.
 
-- [ ] **G8. Random regular graphs (configuration model), in progress (reopened 2026-12-20).**
+- [x] **G8. Random regular graphs (configuration model) (reopened and closed 2026-12-20).**
       Exercise 4.2 is stated on `R(N, c)`; G4 for it needs the configuration model.
       Done (reuse, no new definition: the existing `Finpartition.Pairing` of the half-edge set
       is the pairing model, with its partner/erase equivalence `Pairing.eraseEquiv`):
@@ -1438,9 +1438,7 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
         (`ForMathlib/Logic/Equiv/Fin/Rotate.lean`: the rotation of `Fin n` has no period
         `0 < m < n`). Kept: `Pairing.graph` is for pairings, not arbitrary families of blocks
         (one caller); the count of exactly `2k` skeletons per cycle is not proved (no caller, the
-        local limit does not need it); the uniform simple `d`-regular graph is the pairing model
-        conditioned on having no loop or double edge, and transferring needs `P(simple)` bounded
-        below (the Poisson limit of the loop and double-edge counts), not proved.
+        local limit does not need it). The transfer to the uniform `d`-regular graph is below.
       * The free entropy of the ferromagnet (2026-12-20):
         `Pairing.tendsto_sum_log_partition_graph_div` (`RegularFreeEntropy.lean`): for `d ≥ 1`,
         `B > 0`, `J > 0` and `n → ∞`, `E[log Z] / n → Real.regularBethe J d B (B + (d-1) u)` with
@@ -1456,20 +1454,41 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
         degree, infinite graphs allowed) and `card_filter_exists_edist_le_le`,
         `SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate_of_degree` (any node function),
         and the two graph-level estimates
-        `abs_log_sum_exp_isingEnergy_const_sub_le` and
-        `abs_sum_integral_tilted_isingEnergy_sub_le` (any finite graph with degrees `≤ d`, so they
-        serve any graph model which is locally a `d`-regular tree).
+        `abs_log_sum_exp_isingEnergy_const_sub_le` (any finite graph with degrees `≤ d`, so it
+        serves any graph model which is locally a `d`-regular tree).
         Kept: `J > 0` (`J = 0` is independent spins and `u = 0`; the contraction estimate
         `exists_isFixedPt_regularCavity` divides by `J`) and `d ≥ 1`; a uniform field and coupling
-        (the limit is a single number only then); the graph is the simple graph of the pairing, so
-        a loop or double edge of the multigraph is dropped (`O(1)` edges, `O(1)` change of
-        `log Z`); the uniform simple `d`-regular graph needs `P(simple)` bounded below (not
-        proved). The pairing-level theorems are not restated for an abstract random graph
-        ensemble: the graph-level estimates carry the generality, and there is one ensemble.
-        Not used: the cycle-skeleton count limit `tendsto_sum_card_rootedCycles_div_card` has no
-        caller.
-      Open: (4) comparison with `betheFreeEntropy_matching_regular` (Exercise 6.3(c)), which
-      would need correlation decay for the monomer-dimer model; `P(simple)` bounded below.
+        (the limit is a single number only then). The pairing-level theorems are not restated for an
+        abstract random graph ensemble: the graph-level estimates carry the generality, and there is
+        one ensemble. Not used: the cycle-skeleton count limit
+        `tendsto_sum_card_rootedCycles_div_card` has no caller.
+      * Limits over dense sets of pairings, and the shared average step (2026-12-20): both Ising
+        theorems and the matching theorems average over sets `S i` of pairings of density at least
+        `c > 0`, through `Pairing.tendsto_sum_sum_graph_div` (`ConfigurationModelAverage.lean`: any
+        bounded local vertex quantity), `tendsto_sum_div_card_mul_of_mul_card_le`
+        (`SubfamilyAverage.lean`) and `tendsto_sub_of_tendsto_hasDerivAt`
+        (`TendstoOfTendstoDeriv.lean`: complete normed space, countably generated filter).
+      * Matchings, Exercise 6.3 (c) (2026-12-20): `SimpleGraph.matchingPartition` over any
+        commutative semiring (`Combinatorics/SimpleGraph/Matchings.lean`; used by
+        `FactorGraph.partition_matching` and `matching_bethe`), the Heilmann–Lieb vertex recursion,
+        and, for `d ≥ 1` and every `x ≥ 0`, the limits of the uncovered probability, the density
+        of matched edges and `E[log Z]/n` (`RegularMatching.lean`). The correlation decay is the
+        two-step contraction `Real.tendsto_iterate_two_mul_inv_one_add`. Not proved: concentration
+        of `|M|` (hence the count of matchings of a given size as `e^{N s}`), and perfect matchings
+        (`λ = ∞`).
+      * Uniform `d`-regular graphs (2026-12-20, `ConfigurationModelSimple.lean`): `P(simple)` is
+        bounded below (`exists_mul_card_le_card_filter_isRegularOfDegree`, by switching, from the
+        bounded means of loops and parallel pairs; the Poisson limit is not needed and not proved),
+        each `d`-regular graph has `(d!)^|V|` pairings (`card_filter_graph_eq`), and
+        `tendsto_sum_isRegularOfDegree_div` transfers any limit which holds over dense sets of
+        pairings. The five corollaries `SimpleGraph.tendsto_sum_isRegularOfDegree_…` give the
+        Ising and matching limits for uniform regular graphs. Kept: regular degree (the switching
+        count uses only degrees `≤ d`, but the fibre count needs `= d`; no caller for a degree
+        sequence).
+        Reuse and merge: `Pairing.partner` and `existsUnique_partner` already existed;
+        `partner_ne`, `partner_mem_parts`, `partner_partner`, `parts_eq_image_partner` and
+        `exists_partner_eq` were added beside them for any finite set, and the duplicate
+        `exists_pair_mem_parts` was removed.
       Consumers: nothing in the chapter's `G(N, c/N)` statements depends on it.
 
 ## Chapter 5: graphical models and the Bethe free entropy (plan, 2026-12-17)
@@ -1611,8 +1630,8 @@ Write `theta = 1 - exp(-beta)` in statements only where it shortens them (no wra
       Done (2026-12-20): the numerical curves of (c) as tables, with the comparison against exact counts
       on random 3-regular graphs, are `scripts/matching_regular_table.py` and Remark
       `rem:inference-zk:matching-curves` (a table instead of a plot: the blueprint pipelines handle
-      `tabular` but not `pgfplots`; the figure is numerical and is not formalized). Not done: the
-      comparison with random regular graphs inside Lean (G8).
+      `tabular` but not `pgfplots`; the figure is numerical and is not formalized). That the Bethe
+      values are the limits on random regular graphs is proved in Lean (G8).
       **Done** (`FactorGraphMatching.lean`): `FactorGraph.partition_matching` (matching polynomial). The subdivision of a tree is a tree (`isTree_incidence_matching`, via `card_edgeFinset_incidence`), the BP equations with their closed forms and the Bethe formula (b) are `matching_bethe`; (c), the curves of the number of matchings against their size, is a numerical drawing and is not formalized. New generic lemmas `Fintype.sum_pi_bool`, `Finset.prod_ite_bool_eq_pow_card` (`BoolPi.lean`), also used by `partition_independentSet` (deduplicated).
 - [x] **G21. Blueprint section for Chapter 6**, `\lean`/`\uses`/`\zksource`, errata remarks
       ((6.25), `beta` sign convention, `Z^{(ij)}` second equality, `lambda_max` sign for `beta < 0`).

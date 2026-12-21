@@ -61,3 +61,10 @@ The command cannot precede a declaration that starts with the attribute and its 
 and `docs/LML_slow_proofs_audit.md`; none of them exists here. Copy the file to a scratch directory,
 add `import Mathlib.Util.CountHeartbeats` after the public imports and prefix each declaration with
 `#count_heartbeats in`.
+
+## Unifying a local quantity with a `classical` instance times out
+
+Passing a graph quantity `f` built under `classical` (its `Fintype G.edgeSet` instance) to a general
+lemma whose conclusion is then matched against a goal built from `DecidableRel (graph vert P).Adj`
+can time out in `whnf`. State the conclusion with `have h := theLemma …` and close the goal by
+`convert h using 8`, which identifies the instances by `Subsingleton.elim`.
