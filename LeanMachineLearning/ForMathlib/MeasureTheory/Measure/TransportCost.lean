@@ -10,23 +10,26 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Topology.MetricSpace.ThickenedIndicator
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Mixture
 
 /-!
 # The optimal transport cost between two measures
 
-For a cost `c : α → β → ℝ≥0∞`, the transport cost between measures `μ` on `α` and `ν` on `β` is the
-infimum of `∫⁻ c dπ` over all couplings `π`, that is, over all measures on `α × β` with marginals
-`μ` and `ν`. For the distance of a metric space this is the Monge–Kantorovich (Wasserstein-1)
-distance; the file does not show that it is a metric, but proves the properties used in
-Talagrand's Chapter 6 (the order parameter of the diluted SK model).
+For a cost `c : α × β → ℝ≥0∞`, Tau Ceti's `TauCeti.transportCost c μ ν` is the infimum of `∫⁻ c dπ`
+over the couplings `π` of `μ` and `ν` (`TauCeti.IsCoupling`). Tau Ceti proves its basic properties:
+the bound by any coupling (`TauCeti.transportCost_le_lintegral`), monotonicity, symmetry
+(`TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comm`) and subadditivity
+(`TauCeti.transportCost_finset_sum_le`). This file adds the properties used in Talagrand's
+Chapter 6 (the order parameter of the diluted SK model).
 
 ## Main declarations
 
-* `MeasureTheory.transportCost`: the infimum over couplings.
-* `MeasureTheory.transportCost_le_lintegral`: any pair of random variables with laws `μ` and `ν`
-  bounds the cost.
-* `MeasureTheory.transportCost_swap`: symmetry; `MeasureTheory.transportCost_comm` for a
-  symmetric cost.
+* `MeasureTheory.lintegral_diagonalCoupling_eq_zero`: Tau Ceti's diagonal coupling costs nothing
+  for a cost vanishing on the diagonal.
+* `MeasureTheory.transportCost_le_lintegral_of_hasLaw_of_hasLaw`: any pair of random variables
+  with laws `μ` and `ν` bounds the cost.
+* `MeasureTheory.transportCost_map_le`: pushing couplings forward along measurable maps.
 * `MeasureTheory.enorm_integral_sub_le_transportCost`: Lipschitz test functions valued in a
   normed space; `MeasureTheory.ofReal_abs_integral_sub_le_transportCost` is the real case.
 * `MeasureTheory.tendsto_integral_of_tendsto_transportCost`: vanishing transport cost gives
@@ -36,9 +39,6 @@ Talagrand's Chapter 6 (the order parameter of the diluted SK model).
   couplings along the middle measure (`map_compProd_prodMkLeft_snd`);
   `MeasureTheory.transportCost_edist_triangle` is the case of a metric and
   `MeasureTheory.transportCost_sum_edist_triangle` that of the `ℓ¹` cost on a finite product.
-* `MeasureTheory.transportCost_sum_le`: convexity, for finite sums of measures;
-  `MeasureTheory.sum_transportCost_eq_iInf` writes a sum of costs as one infimum over families of
-  couplings.
 * `MeasureTheory.transportCost_pi_le`: tensorization, for probability measures and an additive cost
   on a finite product.
 
@@ -50,66 +50,41 @@ Talagrand's Chapter 6 (the order parameter of the diluted SK model).
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory TauCeti
 open scoped ENNReal
 
 namespace MeasureTheory
 
 variable {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
 
-/-- The **optimal transport cost** between `μ` and `ν` for a cost function `c`: the infimum of
-`∫⁻ c` over all couplings, that is over all measures on `α × β` with marginals `μ` and `ν`. -/
-noncomputable def transportCost (c : α → β → ℝ≥0∞) (μ : Measure α) (ν : Measure β) : ℝ≥0∞ :=
-  ⨅ (π : Measure (α × β)) (_ : π.fst = μ ∧ π.snd = ν), ∫⁻ p, c p.1 p.2 ∂π
-
-/-- The transport cost is monotone in the cost. -/
-theorem transportCost_mono {c c' : α → β → ℝ≥0∞} (h : ∀ x y, c x y ≤ c' x y) (μ : Measure α)
-    (ν : Measure β) : transportCost c μ ν ≤ transportCost c' μ ν :=
-  iInf₂_mono fun _ _ => lintegral_mono fun _ => h _ _
-
-theorem transportCost_le {c : α → β → ℝ≥0∞} {μ : Measure α} {ν : Measure β}
-    {π : Measure (α × β)} (h₁ : π.fst = μ) (h₂ : π.snd = ν) :
-    transportCost c μ ν ≤ ∫⁻ p, c p.1 p.2 ∂π :=
-  iInf₂_le π ⟨h₁, h₂⟩
-
-/-- A transport cost below `t` is attained below `t` by some coupling. -/
-theorem exists_coupling_lt_of_transportCost_lt {c : α → β → ℝ≥0∞} {μ : Measure α} {ν : Measure β}
-    {t : ℝ≥0∞} (h : transportCost c μ ν < t) :
-    ∃ π : Measure (α × β), π.fst = μ ∧ π.snd = ν ∧ ∫⁻ p, c p.1 p.2 ∂π < t := by
-  simp only [transportCost, iInf_lt_iff] at h
-  obtain ⟨π, ⟨h₁, h₂⟩, h⟩ := h
-  exact ⟨π, h₁, h₂, h⟩
+/-- The diagonal coupling `μ.diagonalCoupling` (the law of `(x, x)` for `x ∼ μ`) has zero cost for
+every cost vanishing on the diagonal. -/
+theorem lintegral_diagonalCoupling_eq_zero {c : α × α → ℝ≥0∞} (hc : ∀ x, c (x, x) = 0)
+    (μ : Measure α) : ∫⁻ z, c z ∂μ.diagonalCoupling = 0 := by
+  rw [← (Measure.measurePreserving_diagonal μ).map_eq]
+  exact nonpos_iff_eq_zero.1 ((lintegral_map_le _
+    (measurable_id.prodMk measurable_id).aemeasurable).trans_eq (by simp [hc]))
 
 /-- Any pair of random variables with laws `μ` and `ν` bounds the transport cost. -/
-theorem transportCost_le_lintegral {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {c : α → β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} {X : Ω → α} {Y : Ω → β}
-    (hX : HasLaw X μ P) (hY : HasLaw Y ν P) (hc : Measurable (Function.uncurry c)) :
-    transportCost c μ ν ≤ ∫⁻ ω, c (X ω) (Y ω) ∂P := by
-  have hXY : AEMeasurable (fun ω => (X ω, Y ω)) P := hX.aemeasurable.prodMk hY.aemeasurable
-  refine (transportCost_le (π := P.map fun ω => (X ω, Y ω)) ?_ ?_).trans_eq ?_
-  · rw [Measure.fst_map_prodMk₀ hX.aemeasurable hY.aemeasurable]; exact hX.map_eq
-  · rw [Measure.snd_map_prodMk₀ hX.aemeasurable hY.aemeasurable]; exact hY.map_eq
-  · exact lintegral_map' hc.aemeasurable hXY
+theorem transportCost_le_lintegral_of_hasLaw_of_hasLaw {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {c : α × β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} {X : Ω → α} {Y : Ω → β}
+    (hX : HasLaw X μ P) (hY : HasLaw Y ν P) (hc : Measurable c) :
+    transportCost c μ ν ≤ ∫⁻ ω, c (X ω, Y ω) ∂P :=
+  (transportCost_le_lintegral (isCoupling_map_prodMk_of_aemeasurable hX.aemeasurable
+    hY.aemeasurable hX.map_eq hY.map_eq) c).trans_eq
+    (lintegral_map' hc.aemeasurable (hX.aemeasurable.prodMk hY.aemeasurable))
 
-theorem transportCost_le_swap (c : α → β → ℝ≥0∞) (μ : Measure α) (ν : Measure β) :
-    transportCost c μ ν ≤ transportCost (fun b a => c a b) ν μ := by
-  refine le_iInf₂ fun π hπ => ?_
-  refine (transportCost_le (π := π.map Prod.swap) ?_ ?_).trans_eq ?_
-  · rw [Measure.fst_map_swap]; exact hπ.2
-  · rw [Measure.snd_map_swap]; exact hπ.1
-  · exact lintegral_map_equiv (fun p : α × β => c p.1 p.2) MeasurableEquiv.prodComm
-
-/-- The transport cost is symmetric: exchanging the two measures exchanges the arguments of the
-cost. -/
-theorem transportCost_swap (c : α → β → ℝ≥0∞) (μ : Measure α) (ν : Measure β) :
-    transportCost (fun b a => c a b) ν μ = transportCost c μ ν :=
-  le_antisymm (transportCost_le_swap _ ν μ) (transportCost_le_swap c μ ν)
-
-/-- For a symmetric cost (for example a power of a distance) the transport cost does not depend on
-the order of the two measures. -/
-theorem transportCost_comm {c : α → α → ℝ≥0∞} (hc : ∀ x y, c x y = c y x) (μ ν : Measure α) :
-    transportCost c μ ν = transportCost c ν μ := by
-  rw [← transportCost_swap c ν μ, show (fun x y => c y x) = c from funext₂ fun x y => hc y x]
+/-- **Pushing couplings forward.** The transport cost between the images of `μ` and `ν` under
+measurable maps `f` and `g` is at most the transport cost between `μ` and `ν` for the pulled-back
+cost `c (f x, g y)`. -/
+theorem transportCost_map_le {α' β' : Type*} [MeasurableSpace α'] [MeasurableSpace β']
+    {f : α → α'} {g : β → β'} (hf : Measurable f) (hg : Measurable g) {c : α' × β' → ℝ≥0∞}
+    (hc : Measurable c) (μ : Measure α) (ν : Measure β) :
+    transportCost c (μ.map f) (ν.map g) ≤ transportCost (fun z : α × β => c (f z.1, g z.2)) μ ν :=
+  le_transportCost fun π hπ => transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := π)
+    (X := fun p => f p.1) (Y := fun p => g p.2)
+    ⟨by fun_prop, by rw [← hπ.fst_eq, Measure.fst, Measure.map_map hf measurable_fst]; rfl⟩
+    ⟨by fun_prop, by rw [← hπ.snd_eq, Measure.snd, Measure.map_map hg measurable_snd]; rfl⟩ hc
 
 section Lipschitz
 
@@ -121,9 +96,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 normed space, integrable against `μ` and `ν`, and a coupling `π` of `μ` and `ν`,
 `‖∫ g dμ - ∫ g dν‖ₑ ≤ K ∫ d(x, y) dπ`. -/
 theorem enorm_integral_sub_le_of_coupling {g : α → E} {K : NNReal} (hg : LipschitzWith K g)
-    (hμ : Integrable g μ) (hν : Integrable g ν) {π : Measure (α × α)} (h₁ : π.fst = μ)
-    (h₂ : π.snd = ν) :
+    (hμ : Integrable g μ) (hν : Integrable g ν) {π : Measure (α × α)} (hπ : IsCoupling π μ ν) :
     ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ₑ ≤ K * ∫⁻ p, edist p.1 p.2 ∂π := by
+  obtain ⟨h₁, h₂⟩ := hπ
   subst h₁ h₂
   have i₁ : Integrable (fun p : α × α => g p.1) π := hμ.comp_measurable measurable_fst
   have i₂ : Integrable (fun p : α × α => g p.2) π := hν.comp_measurable measurable_snd
@@ -138,11 +113,10 @@ theorem enorm_integral_sub_le_of_coupling {g : α → E} {K : NNReal} (hg : Lips
 `μ` and `ν`, and a coupling `π` of `μ` and `ν`, `|∫ g dμ - ∫ g dν| ≤ K ∫ d(x, y) dπ`. The real
 case of `enorm_integral_sub_le_of_coupling`. -/
 theorem ofReal_abs_integral_sub_le_of_coupling {g : α → ℝ} {K : NNReal} (hg : LipschitzWith K g)
-    (hμ : Integrable g μ) (hν : Integrable g ν) {π : Measure (α × α)} (h₁ : π.fst = μ)
-    (h₂ : π.snd = ν) :
+    (hμ : Integrable g μ) (hν : Integrable g ν) {π : Measure (α × α)} (hπ : IsCoupling π μ ν) :
     ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * ∫⁻ p, edist p.1 p.2 ∂π := by
   rw [← Real.eNorm_eq_ofReal_abs]
-  exact enorm_integral_sub_le_of_coupling hg hμ hν h₁ h₂
+  exact enorm_integral_sub_le_of_coupling hg hμ hν hπ
 
 /-- **Lipschitz test functions.** For a `K`-Lipschitz `g` with `K ≠ 0`, valued in a real normed
 space and integrable against `μ` and `ν`, `‖∫ g dμ - ∫ g dν‖ₑ` is at most `K` times the transport
@@ -150,12 +124,12 @@ cost for the distance. (For `K = 0` the statement fails when `μ` and `ν` have 
 as there is no coupling.) -/
 theorem enorm_integral_sub_le_transportCost {g : α → E} {K : NNReal} (hK : K ≠ 0)
     (hg : LipschitzWith K g) (hμ : Integrable g μ) (hν : Integrable g ν) :
-    ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ₑ ≤ K * transportCost (fun x y => edist x y) μ ν := by
+    ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ₑ ≤ K * transportCost (fun z => edist z.1 z.2) μ ν := by
   have h0 : (K : ℝ≥0∞) ≠ 0 := by simpa using hK
   rw [mul_comm, ← ENNReal.div_le_iff_le_mul (Or.inl h0) (Or.inl ENNReal.coe_ne_top)]
-  refine le_iInf₂ fun π hπ => ?_
+  refine le_transportCost fun π hπ => ?_
   rw [ENNReal.div_le_iff_le_mul (Or.inl h0) (Or.inl ENNReal.coe_ne_top), mul_comm]
-  exact enorm_integral_sub_le_of_coupling hg hμ hν hπ.1 hπ.2
+  exact enorm_integral_sub_le_of_coupling hg hμ hν hπ
 
 /-- **Lipschitz test functions.** For a `K`-Lipschitz `g` with `K ≠ 0`, integrable against `μ`
 and `ν`, `|∫ g dμ - ∫ g dν|` is at most `K` times the transport cost for the distance. (For
@@ -163,19 +137,20 @@ and `ν`, `|∫ g dμ - ∫ g dν|` is at most `K` times the transport cost for 
 real case of `enorm_integral_sub_le_transportCost`. -/
 theorem ofReal_abs_integral_sub_le_transportCost {g : α → ℝ} {K : NNReal} (hK : K ≠ 0)
     (hg : LipschitzWith K g) (hμ : Integrable g μ) (hν : Integrable g ν) :
-    ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * transportCost (fun x y => edist x y) μ ν := by
+    ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤
+      K * transportCost (fun z => edist z.1 z.2) μ ν := by
   rw [← Real.eNorm_eq_ofReal_abs]
   exact enorm_integral_sub_le_transportCost hK hg hμ hν
 
 /-- **Vanishing transport cost gives convergence on Lipschitz functions.** -/
 theorem tendsto_integral_of_tendsto_transportCost {ι : Type*} {l : Filter ι} {μs : ι → Measure α}
-    (h : Filter.Tendsto (fun i => transportCost (fun x y => edist x y) (μs i) ν) l (nhds 0))
+    (h : Filter.Tendsto (fun i => transportCost (fun z => edist z.1 z.2) (μs i) ν) l (nhds 0))
     {g : α → E} {K : NNReal} (hg : LipschitzWith K g) (hμ : ∀ i, Integrable g (μs i))
     (hν : Integrable g ν) :
     Filter.Tendsto (fun i => ∫ x, g x ∂μs i) l (nhds (∫ x, g x ∂ν)) := by
   refine tendsto_iff_edist_tendsto_0.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
     tendsto_const_nhds (g := fun _ => 0) (h := fun i => ((K + 1 : NNReal) : ℝ≥0∞) *
-      transportCost (fun x y => edist x y) (μs i) ν) ?_ (fun _ => zero_le) fun i => ?_)
+      transportCost (fun z => edist z.1 z.2) (μs i) ν) ?_ (fun _ => zero_le) fun i => ?_)
   · simpa using ENNReal.Tendsto.const_mul (a := ((K + 1 : NNReal) : ℝ≥0∞)) h
       (Or.inr ENNReal.coe_ne_top)
   · rw [eDist_eq_eNorm_sub]
@@ -185,7 +160,7 @@ theorem tendsto_integral_of_tendsto_transportCost {ι : Type*} {l : Filter ι} {
 at transport cost zero for the distance are equal: they agree on the thickened indicators of every
 closed set, which are Lipschitz, and these decrease to the indicator of the set. -/
 theorem eq_of_transportCost_edist_eq_zero [BorelSpace α] [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (h : transportCost (fun x y => edist x y) μ ν = 0) : μ = ν := by
+    (h : transportCost (fun z => edist z.1 z.2) μ ν = 0) : μ = ν := by
   have hlip (δ : ℝ) (hδ : 0 < δ) (F : Set α) :
       ∫⁻ x, thickenedIndicator hδ F x ∂μ = ∫⁻ x, thickenedIndicator hδ F x ∂ν := by
     let g : α → ℝ := fun x => (thickenedIndicator hδ F x : ℝ)
@@ -243,50 +218,45 @@ theorem map_compProd_prodMkLeft_snd (π : Measure (α × β)) [SFinite π] (κ :
     ← lintegral_indicator_one (hs.preimage (by fun_prop))]
   rfl
 
-/-- **Triangle inequality for the transport cost, general costs.** If `c₃ x z ≤ c₁ x y + c₂ y z`
-for all `x y z`, then the transport cost for `c₃` between `μ` and `ρ` is at most the cost for `c₁`
-between `μ` and `ν` plus the cost for `c₂` between `ν` and `ρ`, `ν` being finite. Two couplings
-`μ ~ ν` and `ν ~ ρ` are glued along `ν` by disintegrating the second one (`ρ` lives on a standard
-Borel space); the composite is a coupling of `μ` and `ρ`. -/
-theorem transportCost_le_add [StandardBorelSpace γ] [Nonempty γ] {c₁ : α → β → ℝ≥0∞}
-    {c₂ : β → γ → ℝ≥0∞} {c₃ : α → γ → ℝ≥0∞} (h₁ : Measurable (Function.uncurry c₁))
-    (h₂ : Measurable (Function.uncurry c₂)) (h₃ : Measurable (Function.uncurry c₃))
-    (h : ∀ x y z, c₃ x z ≤ c₁ x y + c₂ y z) (μ : Measure α) (ν : Measure β) (ρ : Measure γ)
-    [IsFiniteMeasure ν] :
+/-- **Triangle inequality for the transport cost, general costs.** If
+`c₃ (x, z) ≤ c₁ (x, y) + c₂ (y, z)` for all `x y z`, then the transport cost for `c₃` between `μ`
+and `ρ` is at most the cost for `c₁` between `μ` and `ν` plus the cost for `c₂` between `ν` and
+`ρ`, `ν` being finite. Two couplings `μ ~ ν` and `ν ~ ρ` are glued along `ν` by disintegrating the
+second one (`ρ` lives on a standard Borel space); the composite is a coupling of `μ` and `ρ`. -/
+theorem transportCost_le_add [StandardBorelSpace γ] [Nonempty γ] {c₁ : α × β → ℝ≥0∞}
+    {c₂ : β × γ → ℝ≥0∞} {c₃ : α × γ → ℝ≥0∞} (h₁ : Measurable c₁) (h₂ : Measurable c₂)
+    (h₃ : Measurable c₃) (h : ∀ x y z, c₃ (x, z) ≤ c₁ (x, y) + c₂ (y, z)) (μ : Measure α)
+    (ν : Measure β) (ρ : Measure γ) [IsFiniteMeasure ν] :
     transportCost c₃ μ ρ ≤ transportCost c₁ μ ν + transportCost c₂ ν ρ := by
-  have aux : ∀ (π₁ : {π : Measure (α × β) // π.fst = μ ∧ π.snd = ν})
-      (π₂ : {π : Measure (β × γ) // π.fst = ν ∧ π.snd = ρ}),
-      transportCost c₃ μ ρ ≤ ∫⁻ p, c₁ p.1 p.2 ∂π₁.val + ∫⁻ p, c₂ p.1 p.2 ∂π₂.val := by
+  have aux : ∀ (π₁ : {π : Measure (α × β) // IsCoupling π μ ν})
+      (π₂ : {π : Measure (β × γ) // IsCoupling π ν ρ}),
+      transportCost c₃ μ ρ ≤ ∫⁻ p, c₁ p ∂π₁.val + ∫⁻ p, c₂ p ∂π₂.val := by
     rintro ⟨π₁, h₁'⟩ ⟨π₂, h₂'⟩
     have : IsFiniteMeasure π₂ := by
-      constructor; rw [← Measure.fst_univ, h₂'.1]; exact measure_lt_top _ _
+      constructor; rw [← Measure.fst_univ, h₂'.fst_eq]; exact measure_lt_top _ _
     have : IsFiniteMeasure π₁ := by
-      constructor; rw [← Measure.snd_univ, h₁'.2]; exact measure_lt_top _ _
+      constructor; rw [← Measure.snd_univ, h₁'.snd_eq]; exact measure_lt_top _ _
     set Γ := π₁ ⊗ₘ Kernel.prodMkLeft α π₂.condKernel
     have hΓ : Γ.map (fun p => (p.1.2, p.2)) = π₂ := by
-      rw [map_compProd_prodMkLeft_snd, h₁'.2, ← h₂'.1]; exact π₂.disintegrate _
+      rw [map_compProd_prodMkLeft_snd, h₁'.snd_eq, ← h₂'.fst_eq]; exact π₂.disintegrate _
     have hΓ₁ : Γ.map Prod.fst = π₁ := Measure.fst_compProd _ _
-    refine (transportCost_le (π := Γ.map fun p => (p.1.1, p.2)) ?_ ?_).trans ?_
+    refine (transportCost_le_lintegral (π := Γ.map fun p => (p.1.1, p.2)) ⟨?_, ?_⟩ c₃).trans ?_
     · rw [Measure.fst, Measure.map_map measurable_fst (by fun_prop)]
       change Γ.map (Prod.fst ∘ Prod.fst) = μ
-      rw [← Measure.map_map measurable_fst measurable_fst, hΓ₁]; exact h₁'.1
-    · rw [Measure.snd, Measure.map_map measurable_snd (by fun_prop), ← h₂'.2, ← hΓ, Measure.snd,
-        Measure.map_map measurable_snd (by fun_prop)]
+      rw [← Measure.map_map measurable_fst measurable_fst, hΓ₁]; exact h₁'.fst_eq
+    · rw [Measure.snd, Measure.map_map measurable_snd (by fun_prop), ← h₂'.snd_eq, ← hΓ,
+        Measure.snd, Measure.map_map measurable_snd (by fun_prop)]
       rfl
-    · have h₃' : Measurable fun p : α × γ => c₃ p.1 p.2 := h₃
-      have h₁'' : Measurable fun p : α × β => c₁ p.1 p.2 := h₁
-      have h₂'' : Measurable fun p : β × γ => c₂ p.1 p.2 := h₂
-      rw [lintegral_map h₃' (by fun_prop)]
-      calc ∫⁻ p, c₃ p.1.1 p.2 ∂Γ
-          ≤ ∫⁻ p, c₁ p.1.1 p.1.2 + c₂ p.1.2 p.2 ∂Γ :=
-            lintegral_mono fun p => h _ _ _
-        _ = ∫⁻ p, c₁ p.1.1 p.1.2 ∂Γ + ∫⁻ p, c₂ p.1.2 p.2 ∂Γ :=
-            lintegral_add_left (h₁''.comp (by fun_prop)) _
-        _ = ∫⁻ p, c₁ p.1 p.2 ∂π₁ + ∫⁻ p, c₂ p.1 p.2 ∂π₂ := by
-            rw [← hΓ₁, ← hΓ, lintegral_map h₁'' measurable_fst,
-              lintegral_map h₂'' (by fun_prop)]
+    · rw [lintegral_map h₃ (by fun_prop)]
+      calc ∫⁻ p, c₃ (p.1.1, p.2) ∂Γ
+          ≤ ∫⁻ p, c₁ p.1 + c₂ (p.1.2, p.2) ∂Γ :=
+            lintegral_mono fun p => h p.1.1 p.1.2 p.2
+        _ = ∫⁻ p, c₁ p.1 ∂Γ + ∫⁻ p, c₂ (p.1.2, p.2) ∂Γ :=
+            lintegral_add_left (h₁.comp measurable_fst) _
+        _ = ∫⁻ p, c₁ p ∂π₁ + ∫⁻ p, c₂ p ∂π₂ := by
+            rw [← hΓ₁, ← hΓ, lintegral_map h₁ measurable_fst, lintegral_map h₂ (by fun_prop)]
   refine (ENNReal.le_iInf_add_iInf aux).trans_eq ?_
-  simp only [transportCost, iInf_subtype']
+  simp only [transportCost_def, iInf_subtype']
 
 variable [PseudoEMetricSpace α] [BorelSpace α] [SecondCountableTopology α]
   [StandardBorelSpace α] [Nonempty α]
@@ -294,8 +264,8 @@ variable [PseudoEMetricSpace α] [BorelSpace α] [SecondCountableTopology α]
 /-- **Triangle inequality for the transport cost** on a second-countable standard Borel
 pseudo-emetric space: the case `c₁ = c₂ = c₃ = edist` of `transportCost_le_add`. -/
 theorem transportCost_edist_triangle (μ ν ρ : Measure α) [IsFiniteMeasure ν] :
-    transportCost (fun x y => edist x y) μ ρ ≤
-      transportCost (fun x y => edist x y) μ ν + transportCost (fun x y => edist x y) ν ρ :=
+    transportCost (fun z => edist z.1 z.2) μ ρ ≤
+      transportCost (fun z => edist z.1 z.2) μ ν + transportCost (fun z => edist z.1 z.2) ν ρ :=
   transportCost_le_add measurable_edist measurable_edist measurable_edist
     (fun _ _ _ => edist_triangle _ _ _) μ ν ρ
 
@@ -307,112 +277,78 @@ variable {ι : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasurableSpac
   [∀ i, MeasurableSpace (β i)]
 
 /-- **Existence of the product coupling.** Couplings `π i` of `μ i` and `ν i` give a coupling
-`Γ` of the product measures, under which the cost `∑ i, c i (x i) (y i)` integrates to
+`Γ` of the product measures, under which the cost `∑ i, c i (x i, y i)` integrates to
 `∑ i, ∫⁻ c i dπ i`. -/
-theorem exists_pi_coupling (c : ∀ i, α i → β i → ℝ≥0∞)
-    (hc : ∀ i, Measurable (Function.uncurry (c i))) (μ : ∀ i, Measure (α i))
-    (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)] (π : ∀ i, Measure (α i × β i))
-    (h₁ : ∀ i, (π i).fst = μ i) (h₂ : ∀ i, (π i).snd = ν i) :
-    ∃ Γ : Measure ((∀ i, α i) × (∀ i, β i)), Γ.fst = Measure.pi μ ∧ Γ.snd = Measure.pi ν ∧
-      ∫⁻ p, ∑ i, c i (p.1 i) (p.2 i) ∂Γ = ∑ i, ∫⁻ p, c i p.1 p.2 ∂π i := by
+theorem exists_pi_coupling (c : ∀ i, α i × β i → ℝ≥0∞) (hc : ∀ i, Measurable (c i))
+    (μ : ∀ i, Measure (α i)) (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (π : ∀ i, Measure (α i × β i)) (hπ : ∀ i, IsCoupling (π i) (μ i) (ν i)) :
+    ∃ Γ : Measure ((∀ i, α i) × (∀ i, β i)), IsCoupling Γ (Measure.pi μ) (Measure.pi ν) ∧
+      ∫⁻ p, ∑ i, c i (p.1 i, p.2 i) ∂Γ = ∑ i, ∫⁻ p, c i p ∂π i := by
   have hprob : ∀ i, IsProbabilityMeasure (π i) := fun i =>
-    ⟨by rw [← Measure.fst_univ, h₁ i]; exact measure_univ⟩
+    ⟨by rw [← Measure.fst_univ, (hπ i).fst_eq]; exact measure_univ⟩
   set split : (∀ i, α i × β i) → (∀ i, α i) × (∀ i, β i) := fun p => (fun i => (p i).1,
     fun i => (p i).2)
   have hsplit : Measurable split := by fun_prop
-  refine ⟨(Measure.pi π).map split, ?_, ?_, ?_⟩
+  refine ⟨(Measure.pi π).map split, ⟨?_, ?_⟩, ?_⟩
   · rw [Measure.fst, Measure.map_map measurable_fst hsplit]
     change (Measure.pi π).map (fun p i => (p i).1) = _
     rw [Measure.pi_map_pi (fun i => measurable_fst.aemeasurable)]
-    exact congrArg Measure.pi (funext h₁)
+    exact congrArg Measure.pi (funext fun i => (hπ i).fst_eq)
   · rw [Measure.snd, Measure.map_map measurable_snd hsplit]
     change (Measure.pi π).map (fun p i => (p i).2) = _
     rw [Measure.pi_map_pi (fun i => measurable_snd.aemeasurable)]
-    exact congrArg Measure.pi (funext h₂)
-  · have hm : Measurable fun p : (∀ i, α i) × (∀ i, β i) => ∑ i, c i (p.1 i) (p.2 i) :=
+    exact congrArg Measure.pi (funext fun i => (hπ i).snd_eq)
+  · have hm : Measurable fun p : (∀ i, α i) × (∀ i, β i) => ∑ i, c i (p.1 i, p.2 i) :=
       Finset.measurable_sum _ fun i _ => (hc i).comp
         (((measurable_pi_apply i).comp measurable_fst).prodMk
           ((measurable_pi_apply i).comp measurable_snd))
     rw [lintegral_map hm hsplit]
-    simp only [split]
-    rw [lintegral_finsetSum (f := fun i (a : ∀ i, α i × β i) => c i (a i).1 (a i).2) _
+    simp only [split, Prod.mk.eta]
+    rw [lintegral_finsetSum (f := fun i (a : ∀ i, α i × β i) => c i (a i)) _
       fun i _ => (hc i).comp (measurable_pi_apply i)]
     refine Finset.sum_congr rfl fun i _ => ?_
     exact (measurePreserving_eval (μ := π) i).lintegral_comp (hc i)
-
-/-- **Product coupling.** Couplings `π i` of `μ i` and `ν i` give a coupling of the product
-measures, under which the cost `∑ i, c i (x i) (y i)` integrates to `∑ i, ∫⁻ c i dπ i`. -/
-theorem transportCost_pi_le_sum_lintegral (c : ∀ i, α i → β i → ℝ≥0∞)
-    (hc : ∀ i, Measurable (Function.uncurry (c i))) (μ : ∀ i, Measure (α i))
-    (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)] (π : ∀ i, Measure (α i × β i))
-    (h₁ : ∀ i, (π i).fst = μ i) (h₂ : ∀ i, (π i).snd = ν i) :
-    transportCost (fun x y => ∑ i, c i (x i) (y i)) (Measure.pi μ) (Measure.pi ν) ≤
-      ∑ i, ∫⁻ p, c i p.1 p.2 ∂π i := by
-  obtain ⟨Γ, hΓ₁, hΓ₂, hΓ⟩ := exists_pi_coupling c hc μ ν π h₁ h₂
-  exact (transportCost_le hΓ₁ hΓ₂).trans_eq hΓ
 
 /-- **Sum of transport costs as one infimum.** If each pair `μ i`, `ν i` has a coupling, the sum
 over `i` of the transport costs is the infimum, over families of couplings `π i`, of the sums of
 the costs: the infima are taken coordinatewise because a pointwise minimum of two families is a
 family. -/
-theorem sum_transportCost_eq_iInf (c : ∀ i, α i → β i → ℝ≥0∞) (μ : ∀ i, Measure (α i))
-    (ν : ∀ i, Measure (β i)) (h : ∀ i, ∃ π : Measure (α i × β i), π.fst = μ i ∧ π.snd = ν i) :
+theorem sum_transportCost_eq_iInf (c : ∀ i, α i × β i → ℝ≥0∞) (μ : ∀ i, Measure (α i))
+    (ν : ∀ i, Measure (β i)) (h : ∀ i, ∃ π : Measure (α i × β i), IsCoupling π (μ i) (ν i)) :
     ∑ i, transportCost (c i) (μ i) (ν i) =
-      ⨅ π : ∀ i, {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i},
-        ∑ i, ∫⁻ p, c i p.1 p.2 ∂(π i).val := by
-  have hC : ∀ i, Nonempty {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i} :=
+      ⨅ π : ∀ i, {π : Measure (α i × β i) // IsCoupling π (μ i) (ν i)},
+        ∑ i, ∫⁻ p, c i p ∂(π i).val := by
+  have hC : ∀ i, Nonempty {π : Measure (α i × β i) // IsCoupling π (μ i) (ν i)} :=
     fun i => (h i).elim fun π hπ => ⟨⟨π, hπ⟩⟩
   rw [ENNReal.iInf_sum]
   · refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [transportCost, iInf_subtype']
+    simp only [transportCost_def, iInf_subtype']
     exact ((Function.surjective_eval (β := fun i =>
-      {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i}) i).iInf_comp
-      (fun π : {π : Measure (α i × β i) // π.fst = μ i ∧ π.snd = ν i} =>
-        ∫⁻ p, c i p.1 p.2 ∂π.val)).symm
+      {π : Measure (α i × β i) // IsCoupling π (μ i) (ν i)}) i).iInf_comp
+      (fun π : {π : Measure (α i × β i) // IsCoupling π (μ i) (ν i)} =>
+        ∫⁻ p, c i p ∂π.val)).symm
   · intro t π π'
     classical
-    refine ⟨fun i => if ∫⁻ p, c i p.1 p.2 ∂(π i).val ≤ ∫⁻ p, c i p.1 p.2 ∂(π' i).val then π i
+    refine ⟨fun i => if ∫⁻ p, c i p ∂(π i).val ≤ ∫⁻ p, c i p ∂(π' i).val then π i
       else π' i, fun i _ => ?_⟩
     dsimp only
     split_ifs with h
     · exact ⟨le_rfl, h⟩
     · exact ⟨(not_le.1 h).le, le_rfl⟩
 
-/-- **Convexity of the transport cost.** The transport cost between finite sums of measures is at
-most the sum of the transport costs between the summands: couplings of the summands add up to a
-coupling of the sums. (If some pair of summands has no coupling, its cost is `⊤`.) -/
-theorem transportCost_sum_le {κ α β : Type*} [Fintype κ] [MeasurableSpace α] [MeasurableSpace β]
-    (c : α → β → ℝ≥0∞) (μ : κ → Measure α) (ν : κ → Measure β) :
-    transportCost c (∑ k, μ k) (∑ k, ν k) ≤ ∑ k, transportCost c (μ k) (ν k) := by
-  by_cases h : ∀ k, ∃ π : Measure (α × β), π.fst = μ k ∧ π.snd = ν k
-  · rw [sum_transportCost_eq_iInf (fun _ => c) μ ν h]
-    refine le_iInf fun π => ?_
-    refine (transportCost_le (π := ∑ k, (π k).val) ?_ ?_).trans_eq ?_
-    · rw [← Measure.sum_fintype, Measure.fst_sum, Measure.sum_fintype]
-      exact Finset.sum_congr rfl fun k _ => (π k).property.1
-    · rw [← Measure.sum_fintype, Measure.snd_sum, Measure.sum_fintype]
-      exact Finset.sum_congr rfl fun k _ => (π k).property.2
-    · exact lintegral_finsetSum_measure _ _ _
-  · push Not at h
-    obtain ⟨k, hk⟩ := h
-    have : transportCost c (μ k) (ν k) = ⊤ :=
-      eq_top_iff.2 (le_iInf₂ fun π hπ => (hk π hπ.1 hπ.2).elim)
-    rw [ENNReal.sum_eq_top.2 ⟨k, Finset.mem_univ k, this⟩]
-    exact le_top
-
 /-- **Tensorization of the transport cost.** For probability measures and the additive cost
-`∑ i, c i (x i) (y i)` on a finite product, the transport cost between the product measures is at
+`∑ i, c i (x i, y i)` on a finite product, the transport cost between the product measures is at
 most the sum of the transport costs between the factors (Talagrand, (6.68)). -/
-theorem transportCost_pi_le (c : ∀ i, α i → β i → ℝ≥0∞)
-    (hc : ∀ i, Measurable (Function.uncurry (c i))) (μ : ∀ i, Measure (α i))
-    (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
-    transportCost (fun x y => ∑ i, c i (x i) (y i)) (Measure.pi μ) (Measure.pi ν) ≤
+theorem transportCost_pi_le (c : ∀ i, α i × β i → ℝ≥0∞) (hc : ∀ i, Measurable (c i))
+    (μ : ∀ i, Measure (α i)) (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)]
+    [∀ i, IsProbabilityMeasure (ν i)] :
+    transportCost (fun z : (∀ i, α i) × (∀ i, β i) => ∑ i, c i (z.1 i, z.2 i))
+        (Measure.pi μ) (Measure.pi ν) ≤
       ∑ i, transportCost (c i) (μ i) (ν i) := by
-  have hC : ∀ i, ∃ π : Measure (α i × β i), π.fst = μ i ∧ π.snd = ν i := fun i =>
-    ⟨(μ i).prod (ν i), Measure.fst_prod, Measure.snd_prod⟩
-  rw [sum_transportCost_eq_iInf c μ ν hC]
-  exact le_iInf fun π => transportCost_pi_le_sum_lintegral c hc μ ν (fun i => (π i).val)
-    (fun i => (π i).property.1) (fun i => (π i).property.2)
+  rw [sum_transportCost_eq_iInf c μ ν fun i => ⟨_, isCoupling_prod (μ i) (ν i)⟩]
+  refine le_iInf fun π => ?_
+  obtain ⟨Γ, hΓ, hΓc⟩ := exists_pi_coupling c hc μ ν (fun i => (π i).val) fun i => (π i).property
+  exact (transportCost_le_lintegral hΓ _).trans_eq hΓc
 
 /-- **Triangle inequality for the `ℓ¹` transport cost** on a finite product: for the cost
 `∑ i, edist (x i) (y i)` (Talagrand (6.68)) on `ι → α`, with `α` a second-countable standard Borel
@@ -420,10 +356,10 @@ pseudo-emetric space. This is `transportCost_le_add` for the cost `∑ i, edist`
 theorem transportCost_sum_edist_triangle {α : Type*} [MeasurableSpace α] [PseudoEMetricSpace α]
     [BorelSpace α] [SecondCountableTopology α] [StandardBorelSpace α] [Nonempty α]
     (μ ν ρ : Measure (ι → α)) [IsFiniteMeasure ν] :
-    transportCost (fun x y => ∑ i, edist (x i) (y i)) μ ρ ≤
-      transportCost (fun x y => ∑ i, edist (x i) (y i)) μ ν +
-        transportCost (fun x y => ∑ i, edist (x i) (y i)) ν ρ := by
-  have hm : Measurable (Function.uncurry fun x y : ι → α => ∑ i, edist (x i) (y i)) :=
+    transportCost (fun z : (ι → α) × (ι → α) => ∑ i, edist (z.1 i) (z.2 i)) μ ρ ≤
+      transportCost (fun z : (ι → α) × (ι → α) => ∑ i, edist (z.1 i) (z.2 i)) μ ν +
+        transportCost (fun z : (ι → α) × (ι → α) => ∑ i, edist (z.1 i) (z.2 i)) ν ρ := by
+  have hm : Measurable fun z : (ι → α) × (ι → α) => ∑ i, edist (z.1 i) (z.2 i) :=
     Finset.measurable_sum _ fun i _ => measurable_edist.comp
       (((measurable_pi_apply i).comp measurable_fst).prodMk
         ((measurable_pi_apply i).comp measurable_snd))

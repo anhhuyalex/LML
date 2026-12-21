@@ -60,6 +60,10 @@ The weight `h = -log` gives the energy, because `-log(x_j) = γ c_j`.
 
 @[expose] public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped ENNReal NNReal EmbeddingSum SpinGlasses.Assignment
 
@@ -255,13 +259,15 @@ private theorem integral_avg_comp_mul_eq_integral_prod {Ω : Type*} [MeasurableS
     (hφ : LipschitzWith 1 φ) {S : Ω → ℝ} (hSm : Measurable S) (hS : Integrable S Q)
     (u : Fin m → ℝ) :
     ∫ x, (m : ℝ)⁻¹ * ∑ j, φ (u j * S x) ∂Q =
-      ∫ p, φ (p.1 * p.2) ∂((empiricalMeasure u).prod (Q.map S)) := by
-  have hi : Integrable (fun p : ℝ × ℝ => φ (p.1 * p.2)) ((empiricalMeasure u).prod (Q.map S)) :=
-    hφ.integrable_comp_bilin_prod (.mul ℝ ℝ) (integrable_empiricalMeasure u _)
+      ∫ p, φ (p.1 * p.2) ∂((empiricalFiniteMeasure u : Measure ℝ).prod (Q.map S)) := by
+  have hi : Integrable (fun p : ℝ × ℝ => φ (p.1 * p.2))
+      ((empiricalFiniteMeasure u : Measure ℝ).prod (Q.map S)) :=
+    hφ.integrable_comp_bilin_prod (.mul ℝ ℝ) (integrable_empiricalFiniteMeasure (x := u) _)
       ((integrable_map_measure aestronglyMeasurable_id hSm.aemeasurable).2 hS)
   rw [integral_prod_symm _ hi, integral_map hSm.aemeasurable
     hi.integral_prod_right.aestronglyMeasurable]
-  simp only [integral_empiricalMeasure, Fintype.card_fin, smul_eq_mul]
+  simp only [integral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fin,
+      smul_eq_mul]
 
 /-- **Comparison with the limit law, for a fixed vector `u`.** Let `ν = A(μ)`, in the form (7.82),
 and let `φ` be 1-Lipschitz. The mean over the columns of `E φ(u_j / ∑ x_l u_l)` is the integral of
@@ -282,18 +288,19 @@ private theorem ofReal_sq_integral_avg_comp_mul_inv_sub_le {α α₀ κ β K₁ 
       ENNReal.ofReal (2 * (K₁ * (1 / (N : ℝ) + |(m : ℝ) / N - (1 + α)|) +
           L₁ * β ^ 2 * (∫ x, x ∂μ - (m : ℝ)⁻¹ * ∑ l, u l) ^ 2)) +
         ENNReal.ofReal (2 * (L₂ * β ^ 3) + 2 * (∫ v, ‖v‖ ∂ν) ^ 2) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u) := by
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ (empiricalFiniteMeasure u) := by
   have hm : Nonempty (Fin m) := by
     refine Fin.pos_iff_nonempty.1 (lt_of_lt_of_le (Nat.pos_of_ne_zero ?_) hNm)
     rintro rfl
     norm_num at hN
   have hSm : Measurable fun x : Fin m → ℝ => (∑ l, x l * u l)⁻¹ := by fun_prop
-  have hη01 : ∀ᵐ x ∂(empiricalMeasure u), x ∈ Set.Icc (0 : ℝ) 1 :=
+  have hη01 : ∀ᵐ x ∂(empiricalFiniteMeasure u : Measure ℝ), x ∈ Set.Icc (0 : ℝ) 1 :=
     ae_empiricalMeasure_mem measurableSet_Icc fun j => ⟨hu0 j, hu1 j⟩
-  have hη : Integrable (fun x => x) (empiricalMeasure u) :=
+  have hη : Integrable (fun x => x) (empiricalFiniteMeasure u) :=
     Integrable.of_mem_Icc 0 1 aemeasurable_id hη01
-  have hη1 : ∫ x, ‖x‖ ∂(empiricalMeasure u) ≤ 1 := by
-    simpa using integral_mono_ae hη.norm (integrable_const 1) (hη01.mono fun x hx => by
+  have hη1 : ∫ x, ‖x‖ ∂(empiricalFiniteMeasure u : Measure ℝ) ≤ 1 := by
+    simpa [-empiricalFiniteMeasure_toMeasure] using
+      integral_mono_ae hη.norm (integrable_const 1) (hη01.mono fun x hx => by
       exact (Real.norm_of_nonneg hx.1).trans_le hx.2)
   have hmain := ofReal_sq_integral_comp_bilin_prod_sub_le hφ (.mul ℝ ℝ) hμ hν hη
     ((integrable_map_measure aestronglyMeasurable_id hSm.aemeasurable).2 hint)
@@ -305,9 +312,9 @@ private theorem ofReal_sq_integral_avg_comp_mul_inv_sub_le {α α₀ κ β K₁ 
   have hν0 : 0 ≤ ∫ v, ‖v‖ ∂ν := integral_nonneg fun _ => norm_nonneg _
   rw [integral_avg_comp_mul_eq_integral_prod hφ hSm hint u]
   calc _ ≤ 2 * 1 * (ENNReal.ofReal d + ENNReal.ofReal (L₂ * β ^ 3) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)) +
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ (empiricalFiniteMeasure u)) +
         2 * ENNReal.ofReal ((∫ v, ‖v‖ ∂ν) ^ 2) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u) := by
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ (empiricalFiniteMeasure u) := by
         refine hmain.trans ?_
         rw [ENNReal.ofReal_pow hν0]
         gcongr
@@ -543,7 +550,7 @@ column ratios of the `n × m` system converge to `μ` in `Δ`, in mean, then `μ
 and has the mean `lim (m - n) / m = α / (1 + α)`. -/
 private theorem measure_Icc_eq_one_and_integral_eq_of_tendsto (hα : 0 < α) (hβ0 : 0 ≤ β)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a]
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0)) : μ (Set.Icc 0 1) = 1 ∧ ∫ x, x ∂μ = α / (1 + α) := by
   have hn (n : ℕ) : n + 1 ≤ ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ :=
@@ -553,9 +560,9 @@ private theorem measure_Icc_eq_one_and_integral_eq_of_tendsto (hα : 0 < α) (h�
   choose a ha hle using fun n : ℕ => exists_and_le_lintegral_add
     (ae_forall_forall_pos_weightMatrixLaw (ι := Fin n)
       (κ := Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊) (show 0 ≤ β * ((n + r : ℕ) : ℝ) by positivity))
-    (fun a => transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a])
+    (fun a => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ colRatioEmpirical[a])
     (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n))
-  have hlim : Tendsto (fun n => transportCost (fun x y : ℝ => edist x y ^ 2)
+  have hlim : Tendsto (fun n => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
       colRatioEmpirical[a n] μ) atTop (𝓝 0) := by
     simp only [transportCost_edist_sq_comm _ μ]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le) hle
@@ -573,7 +580,8 @@ private theorem measure_Icc_eq_one_and_integral_eq_of_tendsto (hα : 0 < α) (h�
   refine h.congr fun n => ?_
   have hm : (⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (n.succ_pos.trans_le (hn n)).ne'
-  rw [integral_empiricalMeasure, (colRatio_univ_mem_Icc_and_sum (by linarith [hn n]) (ha n)).2.2,
+  rw [integral_empiricalFiniteMeasure_of_measurableSingletonClass,
+      (colRatio_univ_mem_Icc_and_sum (by linarith [hn n]) (ha n)).2.2,
     Fintype.card_fin, smul_eq_mul, Nat.cast_sub (by linarith [hn n]), mul_sub, inv_mul_cancel₀ hm,
     div_eq_inv_mul]
 
@@ -583,7 +591,7 @@ times `Δ(μ, μ_u)`. Both tend to `0` in mean. -/
 private theorem tendsto_integral_extraRowAvg_sub (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a]
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0)) {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
     Tendsto (fun n : ℕ => ∫ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
@@ -630,7 +638,7 @@ independent row `x` of weights. If `γ ∫ h(t) t R / (1 + t R)` is within `H(γ
 private theorem tendsto_mul_integral_sum_colProb_of_lipschitz (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a]
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0)) {h φ H : ℝ → ℝ} (hh : Measurable h)
     (hB : ∀ γ, 1 ≤ γ → ∃ B, ∀ᵐ t ∂weightLaw[γ], |h t| ≤ B) (hφ : LipschitzWith 1 φ)
@@ -852,7 +860,7 @@ variable {α β K₁ L₁ L₂ : ℝ} {μ ν : Measure ℝ} [IsProbabilityMeasur
 private theorem ae_prod_nonneg_of_isRowRatioLimitLaw (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
           colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0)) : ∀ᵐ p ∂(μ.prod ν), 0 ≤ p.1 * p.2 := by
@@ -869,7 +877,7 @@ private theorem ae_prod_nonneg_of_isRowRatioLimitLaw (hβ0 : 0 < β) (hβ : β <
 private theorem tendsto_mul_integral_sum_colProb_of_integral_abs_le_one (hβ0 : 0 < β)
     (hβ : β < α / 8) (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
           colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0))
@@ -900,7 +908,7 @@ converge to `μ` in `Δ`, in mean. Add one independent row `x`. Then
 theorem tendsto_mul_integral_sum_colProb (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
           colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0))
@@ -930,7 +938,7 @@ up to `1`, so the left side of `tendsto_mul_integral_sum_colProb` is `γ / m →
 theorem integral_log_one_add_mul_eq (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
           colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0)) :
@@ -972,7 +980,7 @@ theorem integral_log_one_add_mul_eq (hβ0 : 0 < β) (hβ : β < α / 8)
 private theorem tendsto_mul_meanCost_succ (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
           colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0)) :
@@ -1010,7 +1018,7 @@ rows, and the empirical measures of its column ratios converge to `μ`. -/
 theorem tendsto_mul_meanCost (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (s : ℕ)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a]
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ colRatioEmpirical[a]
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊,
           β * ((n + (1 + s) : ℕ) : ℝ)]) atTop (𝓝 0)) :
     Tendsto (fun N : ℕ => β * meanCost[N, ⌊(N : ℝ) * (1 + α)⌋₊, β * ((N + s : ℕ) : ℝ)]) atTop

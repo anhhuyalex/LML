@@ -39,6 +39,8 @@ in `k` and no site exchangeability is needed to compare different sets.
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -258,14 +260,14 @@ theorem transportCost_siteDensityLaw_le (hθm : Measurable (Function.uncurry θ)
     (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0)
     (ι : Type*) [Fintype ι] [LinearOrder ι] (A : Finset ι) (μ : Measure (Lp ℝ 1 η))
     [IsProbabilityMeasure μ] (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
-    transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
+    transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
       (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) ≤ 2 * A.card := by
   have := isProbabilityMeasure_siteDensityLaw (η := η) hθm hθ ν lam ι
   have hfst : ((siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ)).fst =
       siteDensityLaw η θ ν lam ι := Measure.fst_prod
   have hsnd : ((siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ)).snd =
       Measure.pi fun _ : ι => μ := Measure.snd_prod
-  refine (transportCost_le hfst hsnd).trans ?_
+  refine (transportCost_le_lintegral ⟨hfst, hsnd⟩ _).trans ?_
   have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
     measurableSet_setOf_ae_nonneg_integral_eq_one η
   have h1 := ae_siteDensityLaw_mem (η := η) hθm hθ ν lam ι
@@ -313,7 +315,7 @@ noncomputable def continuousSpinCost (η : Measure α) [MeasurableSpace (Lp ℝ 
     ∃ lam : ℝ≥0, (lam : ℝ) * (N - 1).choose q = γ ∧ ∃ A : Finset ι, A.card ≤ k ∧
     ∃ μ : Measure (Lp ℝ 1 η), IsProbabilityMeasure μ ∧
       μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1 ∧ continuousSpinOperator η θ ν γ μ = μ ∧
-      x = (transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
+      x = (transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
         (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ)).toReal}
 
 variable {θ : T → (Fin (q + 1) → α) → ℝ} {ν : Measure T} {Sθ : T → ℝ}
@@ -349,7 +351,7 @@ theorem toReal_transportCost_le_continuousSpinCost (hθm : Measurable (Function.
     (hlam : (lam : ℝ) * (N - 1).choose q = γ) {A : Finset ι} (hA : A.card ≤ k)
     {μ : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) (hfix : continuousSpinOperator η θ ν γ μ = μ) :
-    (transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
+    (transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
         (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ)).toReal ≤
       continuousSpinCost η θ ν γ N k := by
   refine le_csSup ⟨2 * k, ?_⟩ ⟨ι, inferInstance, inferInstance, hN, lam, hlam, A, hA, μ,

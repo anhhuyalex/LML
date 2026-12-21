@@ -32,6 +32,8 @@ by the tensorization of the transport cost, the contraction (6.56) and Lemma 6.3
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -52,7 +54,7 @@ theorem transportCost_pi_dilutedFieldOperator_le {θ : T → (Fin (q + 1) → �
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : dilutedFieldOperator θ ν (γ + δ) μ = μ) (hfix' : dilutedFieldOperator θ ν γ μ' = μ')
     (κ : Type*) [Fintype κ] :
-    transportCost (fun x y : κ → ℝ => ∑ i, edist (x i) (y i))
+    transportCost (fun z : (κ → ℝ) × (κ → ℝ) => ∑ i, edist (z.1 i) (z.2 i))
       (Measure.pi fun _ : κ => dilutedFieldOperator θ ν (γ + δ) μ')
       (Measure.pi fun _ : κ => μ) ≤ Fintype.card κ * (2 * δ) := by
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
@@ -74,14 +76,14 @@ theorem transportCost_pi_dilutedFieldOperator_le {θ : T → (Fin (q + 1) → �
     calc ENNReal.ofReal _ ≤ ENNReal.ofReal (1 / 2) := ENNReal.ofReal_le_ofReal this
       _ = 2⁻¹ := by
         rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  have h3 : transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν (γ + δ) μ') μ ≤
+  have h3 : transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν (γ + δ) μ') μ ≤
       2 * δ := by
     refine h2.trans ((mul_le_mul' hc h1).trans_eq ?_)
     have : (2⁻¹ : ℝ≥0∞) * 4 = 2 := by
       rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ← mul_assoc,
         ENNReal.inv_mul_cancel (by simp) (by simp), one_mul]
     rw [← mul_assoc, this]
-  refine (transportCost_pi_le (fun _ : κ => fun x y : ℝ => edist x y)
+  refine (transportCost_pi_le (fun _ : κ => fun z : ℝ × ℝ => edist z.1 z.2)
     (fun _ => measurable_edist) (fun _ : κ => dilutedFieldOperator θ ν (γ + δ) μ')
     (fun _ => μ)).trans ?_
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -101,7 +103,7 @@ theorem transportCost_pi_dilutedFieldOperator_le_div {θ : T → (Fin (q + 1) �
     (hfix : dilutedFieldOperator θ ν (γ + δ) μ = μ) (hfix' : dilutedFieldOperator θ ν γ μ' = μ')
     (k N : ℕ) (κ : Type*) [Fintype κ] (hκ : Fintype.card κ = k) (hN : 0 < N)
     (hδ : (N : ℝ) * δ ≤ k * (q + 1) * ((γ + δ : ℝ≥0) : ℝ)) :
-    transportCost (fun x y : κ → ℝ => ∑ i, edist (x i) (y i))
+    transportCost (fun z : (κ → ℝ) × (κ → ℝ) => ∑ i, edist (z.1 i) (z.2 i))
       (Measure.pi fun _ : κ => dilutedFieldOperator θ ν (γ + δ) μ')
       (Measure.pi fun _ : κ => μ) ≤
         ENNReal.ofReal (2 * k ^ 2 * (q + 1) * ((γ + δ : ℝ≥0) : ℝ) / N) := by

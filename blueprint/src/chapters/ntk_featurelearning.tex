@@ -33,7 +33,7 @@ the scaled network $f_\gamma$ (Definition~\ref{def:ntkfl:network}) and the veloc
 (Definition~\ref{def:ntkfl:velocity}). The input Gram matrix $\Phi_0$, the preactivations $h_i^\alpha$, the
 normalized kernel $K^{(n)}$, the one-step weights, the feature-learning criterion, the empirical measure of the neurons
 and the mean-field loss $L(\rho)$ are all written out explicitly or are existing objects
-(\texttt{empiricalNTKMatrix}, \texttt{mseLoss}, \texttt{MeasureTheory.empiricalMeasure}).
+(\texttt{empiricalNTKMatrix}, \texttt{mseLoss}, \texttt{TauCeti.Probability.empiricalFiniteMeasure}).
 
 
 \section{General tools}\label{sec:ntkfl:tools}
@@ -59,7 +59,7 @@ These three facts are the only asymptotic bookkeeping needed: every statement of
 and~\ref{sec:ntkfl:regimes} is Mathlib's \texttt{IsTheta.mul}/\texttt{.div}/\texttt{.pow} plus this lemma.
 
 \begin{definition}[Empirical measure of a finite family]\label{def:ntkfl:empirical}
-  \lean{MeasureTheory.empiricalMeasure}
+  \lean{TauCeti.Probability.empiricalFiniteMeasure}
   \leanok
 For a finite family $x=(x_i)_{i\in\iota}$ in a measurable space the \emph{empirical measure} is
 $\hat\rho_x:=\frac1{|\iota|}\sum_{i\in\iota}\delta_{x_i}$.
@@ -67,8 +67,10 @@ $\hat\rho_x:=\frac1{|\iota|}\sum_{i\in\iota}\delta_{x_i}$.
 
 \begin{lemma}[Integrating against an empirical measure]\label{lem:ntkfl:empirical}
   \uses{def:ntkfl:empirical}
-  \lean{MeasureTheory.empiricalMeasure_univ, MeasureTheory.integral_empiricalMeasure,
-        MeasureTheory.lintegral_empiricalMeasure, MeasureTheory.empiricalMeasure_comp_equiv}
+  \lean{TauCeti.Probability.mass_empiricalFiniteMeasure,
+        TauCeti.Probability.integral_empiricalFiniteMeasure_of_measurableSingletonClass,
+        MeasureTheory.lintegral_empiricalFiniteMeasure_of_measurableSingletonClass,
+        TauCeti.Probability.empiricalFiniteMeasure_comp_equiv}
   \leanok
 (1) If $\iota\ne\emptyset$ then $\hat\rho_x$ is a probability measure.
 (2) If singletons are measurable, then for every $g:\alpha\to E$ (with $E$ a Banach space) and every $\iota$,

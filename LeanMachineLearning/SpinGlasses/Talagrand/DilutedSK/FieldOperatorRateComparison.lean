@@ -38,6 +38,8 @@ expectation `δ ∫ 2 S exp 2 S` for `r'' ~ Po(δ)` independent of the parameter
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory Finset
 open scoped ENNReal NNReal
 
@@ -125,7 +127,7 @@ theorem transportCost_dilutedFieldOperator_add_le_mul {θ : T → (Fin (q + 1) �
     {Sθ : T → ℝ} (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (hSm : Measurable Sθ) (ν : Measure T) [IsProbabilityMeasure ν] (γ δ : ℝ≥0) (μ : Measure ℝ)
     [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
-    transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ)
+    transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν γ μ)
       (dilutedFieldOperator θ ν (γ + δ) μ) ≤
       δ * ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν := by
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
@@ -151,7 +153,7 @@ theorem transportCost_fixedPoints_le_mul {θ : T → (Fin (q + 1) → ℤˣ) →
     {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : dilutedFieldOperator θ ν γ μ = μ) (hfix' : dilutedFieldOperator θ ν (γ + δ) μ' = μ') :
-    transportCost (fun x y => edist x y) μ μ' ≤
+    transportCost (fun z => edist z.1 z.2) μ μ' ≤
       4 * δ * ENNReal.ofReal (∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) := by
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
   have := transportCost_fixedPoints_le_of_le hθm hθ hSm ν γ δ hint h hμ hμ' hfix hfix'
@@ -172,7 +174,7 @@ theorem transportCost_fixedPoints_le_abs_mul {θ : T → (Fin (q + 1) → ℤˣ)
     {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : dilutedFieldOperator θ ν γ μ = μ) (hfix' : dilutedFieldOperator θ ν γ' μ' = μ') :
-    transportCost (fun x y => edist x y) μ μ' ≤
+    transportCost (fun z => edist z.1 z.2) μ μ' ≤
       4 * ENNReal.ofReal |(γ : ℝ) - γ'| * ENNReal.ofReal (∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) := by
   rcases le_total γ γ' with hle | hle
   · obtain ⟨δ, rfl⟩ : ∃ δ, γ' = γ + δ := ⟨γ' - γ, (add_tsub_cancel_of_le hle).symm⟩

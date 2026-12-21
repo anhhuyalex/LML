@@ -37,6 +37,8 @@ relabelling is a measurable equivalence.
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open Finset MeasureTheory ProbabilityTheory
 open scoped EmbeddingSum SpinGlasses.Assignment
 
@@ -256,7 +258,7 @@ omit [DecidableEq ι] in
 remaining column, as used for the measure (7.59). -/
 theorem bind_empiricalMeasure_cavityU_eq_map (hφ : Measurable φ) (j : T) :
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).bind
-      (fun g => empiricalMeasure fun k : T => Z[fun i l => φ (g i l)](S, T.erase k.val) /
+      (fun g => empiricalFiniteMeasure fun k : T => Z[fun i l => φ (g i l)](S, T.erase k.val) /
         Z[fun i l => φ (g i l)](S, T)) =
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).map
       (fun g => Z[fun i l => φ (g i l)](S, T.erase j.val) / Z[fun i l => φ (g i l)](S, T)) := by
@@ -270,7 +272,7 @@ theorem bind_empiricalMeasure_cavityU_eq_map (hφ : Measurable φ) (j : T) :
     have h := ((measurable_embeddingSum S (T.erase k.val)).comp hmφ).div
       ((measurable_embeddingSum S T).comp hmφ)
     exact h
-  exact bind_empiricalMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
+  exact bind_empiricalFiniteMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
     map_eq_map_of_forall_integral_comp_eq (hm k).aemeasurable (hm j).aemeasurable
       (integral_cavityU_eq μ φ k.property j.property)
 
@@ -279,7 +281,7 @@ omit [DecidableEq κ] in
 remaining row, as used for the measure (7.60). -/
 theorem bind_empiricalMeasure_cavityW_eq_map (hφ : Measurable φ) (i : S) :
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).bind
-      (fun g => empiricalMeasure fun k : S => Z[fun r l => φ (g r l)](S.erase k.val, T) /
+      (fun g => empiricalFiniteMeasure fun k : S => Z[fun r l => φ (g r l)](S.erase k.val, T) /
         Z[fun r l => φ (g r l)](S, T)) =
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ).map
       (fun g => Z[fun r l => φ (g r l)](S.erase i.val, T) / Z[fun r l => φ (g r l)](S, T)) := by
@@ -293,7 +295,7 @@ theorem bind_empiricalMeasure_cavityW_eq_map (hφ : Measurable φ) (i : S) :
     have h := ((measurable_embeddingSum (S.erase k.val) T).comp hmφ).div
       ((measurable_embeddingSum S T).comp hmφ)
     exact h
-  exact bind_empiricalMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
+  exact bind_empiricalFiniteMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
     map_eq_map_of_forall_integral_comp_eq (hm k).aemeasurable (hm i).aemeasurable
       (integral_cavityW_eq μ φ k.property i.property)
 

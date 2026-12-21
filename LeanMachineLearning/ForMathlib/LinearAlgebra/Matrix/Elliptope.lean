@@ -1,72 +1,52 @@
 /-
 Copyright (c) 2026 LML Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, LML Contributors
+Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.GramMatrix
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Analysis.Matrix.Elliptope
+public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 
 /-!
-# Gram factorizations and the elliptope
+# Positive semidefinite matrices with constrained diagonal
 
-The **elliptope** `Matrix.elliptope ι` is the set of real positive semidefinite matrices with
-unit diagonal (`X.PosSemidef ∧ ∀ i, X i i = 1`), i.e., correlation matrices. These are
-precisely the Gram matrices `gram ℝ u` of families of unit vectors in `EuclideanSpace ℝ ι`. Since
-every entry lies in `[-1, 1]`, the elliptope is closed and compact.
+Tau Ceti provides the **elliptope** `TauCeti.elliptope ι`, the set of real positive semidefinite
+matrices with unit diagonal, with its description by Gram matrices of unit vectors and its
+compactness (`TauCeti.Analysis.Matrix.Elliptope`). It also provides the Gram factorization
+`Matrix.posSemidef_iff_exists_eq_gram` and the entry bounds `Matrix.PosSemidef.normSq_le` and
+`Matrix.PosSemidef.norm_le_one_of_apply_self_eq_one`. This file adds three facts.
 
-More generally, the positive semidefinite matrices whose diagonal entries lie in given compact sets
-form a compact set (`Matrix.isCompact_setOf_posSemidef_diag_mem`). The index type can be infinite: a
-matrix is positive semidefinite if and only if all its finite principal submatrices are
-(`Matrix.posSemidef_iff_forall_finset`).
-
-Adapted from `TauCeti/Analysis/Matrix/GramFactorization.lean` and `Elliptope.lean`.
+* `Matrix.posSemidef_iff_forall_finset`: a matrix whose index type can be infinite is positive
+  semidefinite if and only if all its finite principal submatrices are.
+* `Matrix.isCompact_setOf_posSemidef_diag_mem`: the positive semidefinite matrices whose diagonal
+  entries lie in given compact sets form a compact set. The elliptope is the case of the sets `{1}`.
+* `norm_le_one_of_inner_eq`: a kernel of scalar products of unit vectors in a real or complex
+  inner product space takes values in the closed unit ball; `Matrix.abs_le_one_of_dotProduct_eq`
+  is the case of dot products of real vectors.
 -/
 
 @[expose] public section
 
 open Matrix Set
-open scoped ComplexOrder MatrixOrder RealInnerProductSpace
+open scoped ComplexOrder
+
+/-- **The Cauchy–Schwarz inequality for a kernel of scalar products of unit vectors**: if
+`K a a' = ⟪c a, c a'⟫` in a real or complex inner product space and `K a a = 1`, then
+`‖K a a'‖ ≤ 1`. -/
+theorem norm_le_one_of_inner_eq {α 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] {c : α → E} {K : α → α → 𝕜}
+    (hc : ∀ a a', inner 𝕜 (c a) (c a') = K a a') (hK : ∀ a, K a a = 1) (a a' : α) :
+    ‖K a a'‖ ≤ 1 := by
+  have hnorm : ∀ a, ‖c a‖ = 1 := fun a => by
+    rw [norm_eq_sqrt_re_inner (𝕜 := 𝕜), hc, hK, RCLike.one_re, Real.sqrt_one]
+  simpa [hc, hnorm] using norm_inner_le_norm (𝕜 := 𝕜) (c a) (c a')
 
 namespace Matrix
 
 variable {ι : Type*}
-
-section GramFactorization
-
-variable {𝕜 : Type*} [RCLike 𝕜] {m n : Type*} [Fintype m] [Fintype n]
-
-/-- A square matrix is positive semidefinite iff it has the form `Aᴴ * A` for a square
-matrix `A`. -/
-theorem posSemidef_iff_eq_conjTranspose_mul_self {B : Matrix n n 𝕜} :
-    B.PosSemidef ↔ ∃ A : Matrix n n 𝕜, B = Aᴴ * A := by
-  classical
-  refine ⟨fun hB => ?_, fun ⟨A, hA⟩ => hA ▸ posSemidef_conjTranspose_mul_self A⟩
-  obtain ⟨A, hA⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hB.nonneg
-  exact ⟨A, star_eq_conjTranspose A ▸ hA⟩
-
-omit [Fintype n] in
-/-- `Aᴴ * A` is the Gram matrix of the columns of `A` in `EuclideanSpace 𝕜 m`. -/
-theorem conjTranspose_mul_self_eq_gram (A : Matrix m n 𝕜) :
-    Aᴴ * A = gram 𝕜 fun j => WithLp.toLp 2 fun k => A k j := by
-  ext i j
-  rw [Matrix.mul_apply, gram_apply, EuclideanSpace.inner_toLp_toLp]
-  simp only [conjTranspose_apply, RCLike.star_def]
-  exact Finset.sum_congr rfl fun k _ => mul_comm _ _
-
-/-- A square matrix is positive semidefinite iff it is the Gram matrix of a family of vectors in
-`EuclideanSpace 𝕜 n`. -/
-theorem posSemidef_iff_exists_eq_gram {B : Matrix n n 𝕜} :
-    B.PosSemidef ↔ ∃ u : n → EuclideanSpace 𝕜 n, B = gram 𝕜 u := by
-  refine ⟨fun hB => ?_, fun ⟨u, hu⟩ => hu ▸ posSemidef_gram 𝕜 u⟩
-  obtain ⟨A, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.mp hB
-  exact ⟨fun j => WithLp.toLp 2 fun k => A k j, conjTranspose_mul_self_eq_gram A⟩
-
-end GramFactorization
 
 section Compact
 
@@ -86,15 +66,6 @@ theorem posSemidef_iff_forall_finset {R : Type*} [CommRing R] [PartialOrder R] [
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The square of the norm of an entry of a real or complex positive semidefinite matrix is at most
-the product of the two diagonal entries. -/
-theorem PosSemidef.norm_sq_apply_le {M : Matrix ι ι 𝕜} (hM : M.PosSemidef) (i j : ι) :
-    ‖M i j‖ ^ 2 ≤ RCLike.re (M i i) * RCLike.re (M j j) := by
-  have h := hM.mul_apply_le i j
-  rw [← hM.isHermitian.apply j i, RCLike.star_def, RCLike.mul_conj,
-    ← hM.isHermitian.coe_re_apply_self i, ← hM.isHermitian.coe_re_apply_self j] at h
-  exact_mod_cast h
-
 /-- The real or complex positive semidefinite matrices whose diagonal entries lie in given compact
 sets form a compact set. The index type can be infinite. -/
 theorem isCompact_setOf_posSemidef_diag_mem {B : ι → Set 𝕜} (hB : ∀ i, IsCompact (B i)) :
@@ -110,63 +81,20 @@ theorem isCompact_setOf_posSemidef_diag_mem {B : ι → Set 𝕜} (hB : ∀ i, I
   · have hle : ∀ i, RCLike.re (M i i) ≤ |D i| := fun i =>
       (RCLike.re_le_norm _).trans ((hD i _ (hM.2 i)).trans (le_abs_self _))
     rw [mem_closedBall_zero_iff]
-    refine Real.le_sqrt_of_sq_le ((hM.1.norm_sq_apply_le i j).trans ?_)
+    refine Real.le_sqrt_of_sq_le
+      (((RCLike.normSq_eq_def' _).symm.trans_le (hM.1.normSq_le i j)).trans ?_)
     exact mul_le_mul (hle i) (hle j) (RCLike.nonneg_iff.1 hM.1.diag_nonneg).1 (abs_nonneg _)
 
 end Compact
 
-section Elliptope
-
-variable (ι) in
-/-- The **elliptope**: the set of real positive semidefinite matrices with unit diagonal. -/
-def elliptope : Set (Matrix ι ι ℝ) :=
-  {X | X.PosSemidef ∧ ∀ i, X i i = 1}
-
-theorem mem_elliptope_iff {X : Matrix ι ι ℝ} :
-    X ∈ elliptope ι ↔ X.PosSemidef ∧ ∀ i, X i i = 1 :=
-  Iff.rfl
-
-/-- The Gram matrix of a family of unit vectors lies in the elliptope. -/
-theorem gram_mem_elliptope {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {u : ι → E} (hu : ∀ i, ‖u i‖ = 1) : gram ℝ u ∈ elliptope ι :=
-  ⟨posSemidef_gram ℝ u, fun i => by simp [hu]⟩
-
-/-- The elliptope is closed in `Matrix ι ι ℝ`. -/
-theorem isClosed_elliptope : IsClosed (elliptope ι) := by
-  simp only [elliptope, ofPred_and, ofPred_forall]
-  exact isClosed_setOfPred_posSemidef.inter <| isClosed_iInter fun i =>
-    isClosed_eq (continuous_id.matrix_elem i i) continuous_const
-
-/-- On a finite index set, the elliptope consists of the Gram matrices of families of unit
-vectors in `EuclideanSpace ℝ ι`. -/
-theorem mem_elliptope_iff_exists_eq_gram [Fintype ι] {X : Matrix ι ι ℝ} :
-    X ∈ elliptope ι ↔ ∃ u : ι → EuclideanSpace ℝ ι, (∀ i, ‖u i‖ = 1) ∧ X = gram ℝ u := by
-  refine ⟨fun ⟨hX, hdiag⟩ => ?_, fun ⟨u, hu, hX⟩ => hX ▸ gram_mem_elliptope hu⟩
-  obtain ⟨u, rfl⟩ := posSemidef_iff_exists_eq_gram.mp hX
-  refine ⟨u, fun i => ?_, rfl⟩
-  have h := hdiag i
-  rw [gram_apply, real_inner_self_eq_norm_sq] at h
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
-
-/-- Every entry of a real positive semidefinite matrix with unit diagonal lies in `[-1, 1]`. -/
-theorem abs_apply_le_one_of_posSemidef_of_diag_eq_one {X : Matrix ι ι ℝ} (hX : X.PosSemidef)
-    (hdiag : ∀ k, X k k = 1) (i j : ι) : |X i j| ≤ 1 := by
-  rw [← sq_le_one_iff_abs_le_one]
-  simpa only [hdiag, mul_one] using hX.sq_apply_le i j
-
-/-- **The Cauchy–Schwarz inequality for a kernel of scalar products of unit vectors**: if
-`K a a' = c a ⬝ᵥ c a'` and `K a a = 1`, then `|K a a'| ≤ 1`. -/
+/-- **The Cauchy–Schwarz inequality for a kernel of dot products of unit vectors**: if
+`K a a' = c a ⬝ᵥ c a'` and `K a a = 1`, then `|K a a'| ≤ 1`. The case of the Euclidean space of
+`norm_le_one_of_inner_eq`. -/
 theorem abs_le_one_of_dotProduct_eq {α κ : Type*} [Fintype κ] {c : α → κ → ℝ}
     {K : α → α → ℝ} (hc : ∀ a a', c a ⬝ᵥ c a' = K a a') (hK : ∀ a, K a a = 1) (a a' : α) :
-    |K a a'| ≤ 1 :=
-  abs_apply_le_one_of_posSemidef_of_diag_eq_one (X := Matrix.of K)
-    (by simpa [hc] using posSemidef_of_const_mul_dotProduct c zero_le_one) hK a a'
-
-/-- The elliptope is compact: this is `isCompact_setOf_posSemidef_diag_mem` with the set `{1}` for
-every diagonal entry. -/
-theorem isCompact_elliptope : IsCompact (elliptope ι) :=
-  isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ => {1}) fun _ => isCompact_singleton
-
-end Elliptope
+    |K a a'| ≤ 1 := by
+  simpa using norm_le_one_of_inner_eq (𝕜 := ℝ) (c := fun a => WithLp.toLp 2 (c a))
+    (fun a a' => by rw [EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm, hc]) hK
+    a a'
 
 end Matrix

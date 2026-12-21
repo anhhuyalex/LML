@@ -17,7 +17,7 @@ import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 # Deterministic empirical approximations in the quadratic transport cost
 
 A probability measure on `ℝ` is the `Δ`-limit of empirical measures of deterministic tuples, where
-`Δ` is the quadratic transport cost `transportCost (fun x y => edist x y ^ 2)`:
+`Δ` is the quadratic transport cost `transportCost (fun z => edist z.1 z.2 ^ 2)`:
 
 * `tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc`: for `μ` carried by `[0, 1]`,
   the expected cost between `μ` and the empirical measure of an i.i.d. sample tends to `0`;
@@ -36,18 +36,22 @@ to define the operators `A` and `B` as `Δ`-limits.
 
 @[expose] public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Set Filter Topology
 open scoped ENNReal
 
 namespace MeasureTheory
 
 /-- **Empirical law of large numbers on `[0, 1]` inside `ℝ`:** for any probability measure `μ`
-on `ℝ` supported on `Icc 0 1`, `∫⁻ x, Δ(empiricalMeasure x, μ) ∂μ^(n+1) → 0` as `n → ∞`,
+on `ℝ` supported on `Icc 0 1`, `∫⁻ x, Δ(empiricalFiniteMeasure x, μ) ∂μ^(n+1) → 0` as `n → ∞`,
 uniformly in `μ`. -/
 theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Measure ℝ)
     [IsProbabilityMeasure μ] (hμ : μ (Icc (0 : ℝ) 1) = 1) :
     Tendsto (fun n : ℕ => ∫⁻ x : Fin (n + 1) → ℝ,
-      transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure x) μ
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure x) μ
         ∂(Measure.pi fun _ : Fin (n + 1) => μ)) atTop (𝓝 0) := by
   set K : Set ℝ := Icc (0 : ℝ) 1
   have hK : IsClosed K := isClosed_Icc
@@ -67,13 +71,14 @@ theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Meas
     exact congrArg Measure.pi (funext fun _ => hμK)
   have hemb : ∀ n : ℕ, MeasurableEmbedding fun (x : Fin (n + 1) → K) i => (x i : ℝ) := fun n =>
     (IsClosedEmbedding.piMap fun _ => hK.isClosedEmbedding_subtypeVal).measurableEmbedding
-  have hΔ : ∀ (n : ℕ) (x : Fin (n + 1) → K), transportCost (fun a b : ℝ => edist a b ^ 2)
-      (empiricalMeasure fun i => (x i : ℝ)) μ =
-        transportCost (fun a b : K => edist a b ^ 2) (empiricalMeasure x) μK := fun n x => by
-    have h := transportCost_map_embedding (c := fun a b : K => edist a b ^ 2)
-      (cB := fun a b : ℝ => edist a b ^ 2) he (fun _ _ => rfl)
-      (empiricalMeasure x) μK
-    rwa [hμK, map_empiricalMeasure x he.measurable] at h
+  have hΔ : ∀ (n : ℕ) (x : Fin (n + 1) → K), transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure fun i => (x i : ℝ)) μ =
+        transportCost (fun z : K × K => edist z.1 z.2 ^ 2)
+            (empiricalFiniteMeasure x) μK := fun n x => by
+    have h := transportCost_map_embedding (c := fun z : K × K => edist z.1 z.2 ^ 2)
+      (cB := fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) he (fun _ _ => rfl)
+      (empiricalFiniteMeasure x) μK
+    rwa [hμK, map_coe_empiricalFiniteMeasure x he.measurable] at h
   have hD : ∀ x y : K, edist x y ≤ 1 := fun x y => by
     rw [edist_dist, Subtype.dist_eq, Real.dist_eq, ← ENNReal.ofReal_one]
     refine ENNReal.ofReal_le_ofReal ?_
@@ -84,8 +89,8 @@ theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Meas
   rw [← hpi n, (hemb n).lintegral_map]
   simp_rw [hΔ]
   exact le_iSup₂ (f := fun (ρ : Measure K) (_ : IsProbabilityMeasure ρ) =>
-    ∫⁻ x : Fin (n + 1) → K, transportCost (fun a b : K => edist a b ^ 2)
-      (empiricalMeasure x) ρ ∂(Measure.pi fun _ : Fin (n + 1) => ρ)) μK inferInstance
+    ∫⁻ x : Fin (n + 1) → K, transportCost (fun z : K × K => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure x) ρ ∂(Measure.pi fun _ : Fin (n + 1) => ρ)) μK inferInstance
 
 /-- A function exceeds its mean by at most `δ > 0` at some point that satisfies a given almost sure
 property. The function need not be measurable. -/
@@ -102,14 +107,14 @@ private lemma exists_le_lintegral_add {X : Type*} [MeasurableSpace X] {P : Measu
 
 /-- **Deterministic empirical approximation on `[0, 1]`.** For any probability measure `μ` on
 `[0, 1]`, there exists a sequence of deterministic tuples
-`u n : Fin (n + 1) → [0, 1]` such that `Δ(empiricalMeasure (u n), μ) → 0` and
+`u n : Fin (n + 1) → [0, 1]` such that `Δ(empiricalFiniteMeasure (u n), μ) → 0` and
 `(n + 1)⁻¹ ∑ i, u n i → ∫ x, x ∂μ`. -/
 theorem exists_empirical_approx_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Icc (0 : ℝ) 1) = 1) :
     ∃ (u : ∀ n : ℕ, Fin (n + 1) → ℝ),
       (∀ n i, u n i ∈ Icc (0 : ℝ) 1) ∧
-      Tendsto (fun n => transportCost (fun a b : ℝ => edist a b ^ 2)
-        (empiricalMeasure (u n)) μ) atTop (𝓝 0) ∧
+      Tendsto (fun n => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (u n)) μ) atTop (𝓝 0) ∧
       Tendsto (fun n => ((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), u n i)
         atTop (𝓝 (∫ x, x ∂μ)) := by
   have hae : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1 :=
@@ -120,10 +125,10 @@ theorem exists_empirical_approx_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (P := Measure.pi fun _ : Fin (n + 1) => μ) (p := fun x => ∀ i, x i ∈ Icc (0 : ℝ) 1)
     (ae_all_iff.2 fun i => (measurePreserving_eval (fun _ : Fin (n + 1) => μ)
       i).quasiMeasurePreserving.ae hae)
-    (fun x => transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure x) μ)
+    (fun x => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure x) μ)
     (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top (n + 1)))
-  have hΔ : Tendsto (fun n => transportCost (fun a b : ℝ => edist a b ^ 2)
-      (empiricalMeasure (u n)) μ) atTop (𝓝 0) :=
+  have hΔ : Tendsto (fun n => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure (u n)) μ) atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by
       simpa using (tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc μ hμ).add hinv)
       (fun _ => zero_le) hu_le
@@ -132,28 +137,30 @@ theorem exists_empirical_approx_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ]
       Integrable (fun x : ℝ => x) ρ := fun h => Integrable.of_mem_Icc 0 1 aemeasurable_id h
   have hmean := tendsto_integral_of_tendsto_transportCost_edist_sq hΔ LipschitzWith.id
     (fun n => hint (ae_empiricalMeasure_mem measurableSet_Icc (hu_box n))) (hint hae)
-  simpa only [integral_empiricalMeasure, Fintype.card_fin, id_eq, smul_eq_mul] using hmean
+  simpa only [integral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fin, id_eq,
+      smul_eq_mul] using hmean
 
 /-- Scaling by `b` multiplies the quadratic transport cost on `ℝ` by at most `b²`. -/
 private lemma transportCost_edist_sq_map_mul_left_le {b : ℝ} (hb : 0 < b) (μ ν : Measure ℝ) :
-    transportCost (fun x y : ℝ => edist x y ^ 2) (μ.map (b * ·)) (ν.map (b * ·)) ≤
-      ENNReal.ofReal (b ^ 2) * transportCost (fun x y : ℝ => edist x y ^ 2) μ ν := by
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ.map (b * ·)) (ν.map (b * ·)) ≤
+      ENNReal.ofReal (b ^ 2) * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ ν := by
   refine (transportCost_map_le (f := fun x : ℝ => b * x) (g := fun x : ℝ => b * x)
-    (c := fun x y : ℝ => edist x y ^ 2) (by fun_prop) (by fun_prop)
+    (c := fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (by fun_prop) (by fun_prop)
     (measurable_edist.pow_const 2) μ ν).trans (le_of_eq ?_)
-  rw [← transportCost_const_mul (measurable_edist.pow_const 2)
-    (ENNReal.ofReal_pos.2 (sq_pos_of_pos hb)).ne' ENNReal.ofReal_ne_top]
-  congr 1; funext x y
+  rw [← transportCost_const_mul (ENNReal.ofReal_pos.2 (sq_pos_of_pos hb)).ne'
+    ENNReal.ofReal_ne_top]
+  congr 1; funext ⟨x, y⟩
   rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul,
     abs_of_pos hb, ENNReal.ofReal_mul hb.le, mul_pow, ← ENNReal.ofReal_pow hb.le]
 
 /-- **Deterministic empirical approximation on `[0, b]`.** For a probability measure `μ` carried by
-`[0, b]` there are tuples `u n : Fin (n + 1) → [0, b]` with `Δ(empiricalMeasure (u n), μ) → 0`. -/
+`[0, b]` there are tuples `u n : Fin (n + 1) → [0, b]` with
+`Δ(empiricalFiniteMeasure (u n), μ) → 0`. -/
 theorem exists_empirical_approx_Icc_of_pos {μ : Measure ℝ} [IsProbabilityMeasure μ] {b : ℝ}
     (hb : 0 < b) (hμ : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) b) :
     ∃ u : ∀ n : ℕ, Fin (n + 1) → ℝ, (∀ n i, u n i ∈ Icc (0 : ℝ) b) ∧
-      Tendsto (fun n => transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (u n)) μ) atTop (𝓝 0) := by
+      Tendsto (fun n => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (u n)) μ) atTop (𝓝 0) := by
   have hm : Measurable fun x : ℝ => b⁻¹ * x := by fun_prop
   have : IsProbabilityMeasure (μ.map (b⁻¹ * ·)) :=
     (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
@@ -167,10 +174,12 @@ theorem exists_empirical_approx_Icc_of_pos {μ : Measure ℝ} [IsProbabilityMeas
     rw [Measure.map_map (by fun_prop) hm]
     simp [Function.comp_def, mul_inv_cancel_left₀ hb.ne']
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (b ^ 2)) hΔ
+    (by simpa [-empiricalFiniteMeasure_toMeasure] using
+          ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (b ^ 2)) hΔ
           (Or.inr ENNReal.ofReal_ne_top)) (fun _ => zero_le) fun n => ?_
-  have h := transportCost_edist_sq_map_mul_left_le hb (empiricalMeasure (u n)) (μ.map (b⁻¹ * ·))
-  rwa [hμ', map_empiricalMeasure (u n) (by fun_prop)] at h
+  have h := transportCost_edist_sq_map_mul_left_le hb (empiricalFiniteMeasure (u n))
+    (μ.map (b⁻¹ * ·))
+  rwa [hμ', map_coe_empiricalFiniteMeasure (u n) (by fun_prop)] at h
 
 /-- The truncation error `∫ |x - min x n|² dν` of a measure on `[0, ∞)` with a finite second moment
 tends to `0`. -/
@@ -213,17 +222,18 @@ private lemma exists_forall_and_tendsto_zero {X : ℕ → Type*} {p : ∀ n, X n
 /-- **Empirical approximation for a probability measure `ν` on `[0, ∞)` with finite 2nd moment.**
 Using truncation at level `b`, dominated convergence, the empirical LLN on `[0, b]`, and a diagonal
 sequence, there exists a sequence of deterministic tuples `w n : Fin (n + 1) → [0, ∞)` with
-`Δ(empiricalMeasure (w n), ν) → 0`. -/
+`Δ(empiricalFiniteMeasure (w n), ν) → 0`. -/
 theorem exists_empirical_approx_Ici_of_moment {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hν_supp : ν (Ici (0 : ℝ)) = 1) (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤) :
     ∃ (w : ∀ n : ℕ, Fin (n + 1) → ℝ),
       (∀ n i, 0 ≤ w n i) ∧
-      Tendsto (fun n => transportCost (fun a b : ℝ => edist a b ^ 2)
-        (empiricalMeasure (w n)) ν) atTop (𝓝 0) := by
+      Tendsto (fun n => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (w n)) ν) atTop (𝓝 0) := by
   have hae : ∀ᵐ x ∂ν, 0 ≤ x :=
     ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Ici).2 hν_supp)
   refine exists_forall_and_tendsto_zero (p := fun n (w : Fin (n + 1) → ℝ) => ∀ i, 0 ≤ w i)
-    (f := fun n w => transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure w) ν)
+    (f := fun n w => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure w) ν)
     (fun n => ⟨fun _ => 0, fun _ => le_rfl⟩) fun ε hε => ?_
   have hδ : 0 < ε / 4 := ENNReal.div_pos hε.ne' (by simp)
   -- truncate at a level `b` for which the error is at most `ε / 4`
@@ -232,10 +242,10 @@ theorem exists_empirical_approx_Ici_of_moment {ν : Measure ℝ} [IsProbabilityM
   set b : ℝ := ((n₀ + 1 : ℕ) : ℝ)
   have hb : 0 < b := Nat.cast_pos.2 (Nat.succ_pos n₀)
   have hm : Measurable fun x : ℝ => min x b := measurable_id.min measurable_const
-  have htrunc : transportCost (fun x y : ℝ => edist x y ^ 2) (ν.map fun x => min x b) ν ≤
+  have htrunc : transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (ν.map fun x => min x b) ν ≤
       ε / 4 := by
     rw [transportCost_edist_sq_comm]
-    exact (transportCost_le_lintegral (P := ν) (X := id) (Y := (min · b))
+    exact (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := ν) (X := id) (Y := (min · b))
       ⟨measurable_id.aemeasurable, Measure.map_id⟩ ⟨hm.aemeasurable, rfl⟩
       (measurable_edist.pow_const 2)).trans hn₀
   -- approximate the truncated measure on `[0, b]`
@@ -246,10 +256,10 @@ theorem exists_empirical_approx_Ici_of_moment {ν : Measure ℝ} [IsProbabilityM
       (hae.mono fun x hx => ⟨le_min hx hb.le, min_le_right _ _⟩))
   filter_upwards [(ENNReal.tendsto_nhds_zero.1 hΔ) _ hδ] with n hn
   refine ⟨u n, fun i => (hu n i).1, ?_⟩
-  calc transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure (u n)) ν
-      ≤ 2 * (transportCost (fun a b : ℝ => edist a b ^ 2) (empiricalMeasure (u n))
+  calc transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure (u n)) ν
+      ≤ 2 * (transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure (u n))
           (ν.map fun x => min x b) +
-        transportCost (fun a b : ℝ => edist a b ^ 2) (ν.map fun x => min x b) ν) :=
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (ν.map fun x => min x b) ν) :=
         transportCost_edist_sq_le_two_mul_add _ _ _
     _ ≤ 2 * (ε / 4 + ε / 4) := by gcongr
     _ = 4 * (ε / 4) := by ring

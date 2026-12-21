@@ -24,6 +24,8 @@ transport cost of the distance on the subset with that on the ambient space (use
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory Set
 open scoped ENNReal
 
@@ -32,32 +34,32 @@ namespace MeasureTheory
 variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
 
 /-- **Invariance of the transport cost under a cost-preserving measurable embedding.** -/
-theorem transportCost_map_embedding {c : A → A → ℝ≥0∞} {cB : B → B → ℝ≥0∞} {e : A → B}
-    (he : MeasurableEmbedding e) (hc : ∀ x y, cB (e x) (e y) = c x y)
+theorem transportCost_map_embedding {c : A × A → ℝ≥0∞} {cB : B × B → ℝ≥0∞} {e : A → B}
+    (he : MeasurableEmbedding e) (hc : ∀ x y, cB (e x, e y) = c (x, y))
     (μ ν : Measure A) :
     transportCost cB (μ.map e) (ν.map e) = transportCost c μ ν := by
   have hee : MeasurableEmbedding (Prod.map e e) := he.prodMap he
   refine le_antisymm ?_ ?_
-  · refine le_iInf₂ fun π hπ => ?_
-    refine (transportCost_le (π := π.map (Prod.map e e)) ?_ ?_).trans_eq ?_
+  · refine le_transportCost fun π hπ => ?_
+    refine (transportCost_le_lintegral (π := π.map (Prod.map e e)) ⟨?_, ?_⟩ _).trans_eq ?_
     · rw [Measure.fst, Measure.map_map measurable_fst hee.measurable]
       change π.map (e ∘ Prod.fst) = _
       rw [← Measure.map_map he.measurable measurable_fst]
-      exact congrArg (Measure.map e) hπ.1
+      exact congrArg (Measure.map e) hπ.fst_eq
     · rw [Measure.snd, Measure.map_map measurable_snd hee.measurable]
       change π.map (e ∘ Prod.snd) = _
       rw [← Measure.map_map he.measurable measurable_snd]
-      exact congrArg (Measure.map e) hπ.2
+      exact congrArg (Measure.map e) hπ.snd_eq
     · rw [hee.lintegral_map]
-      simp only [Prod.map, hc]
-  · refine le_iInf₂ fun Γ hΓ => ?_
+      simp only [Prod.map, hc, Prod.mk.eta]
+  · refine le_transportCost fun Γ hΓ => ?_
     have hnull : Γ (range (Prod.map e e))ᶜ = 0 := by
       have h1 : Γ (Prod.fst ⁻¹' (range e)ᶜ) = 0 := by
-        have := congrArg (fun ρ : Measure B => ρ (range e)ᶜ) hΓ.1
+        have := congrArg (fun ρ : Measure B => ρ (range e)ᶜ) hΓ.fst_eq
         simp only [Measure.fst_apply he.measurableSet_range.compl, he.map_apply] at this
         simpa using this
       have h2 : Γ (Prod.snd ⁻¹' (range e)ᶜ) = 0 := by
-        have := congrArg (fun ρ : Measure B => ρ (range e)ᶜ) hΓ.2
+        have := congrArg (fun ρ : Measure B => ρ (range e)ᶜ) hΓ.snd_eq
         simp only [Measure.snd_apply he.measurableSet_range.compl, he.map_apply] at this
         simpa using this
       refine measure_mono_null (fun p hp => ?_) (measure_union_null h1 h2)
@@ -75,16 +77,16 @@ theorem transportCost_map_embedding {c : A → A → ℝ≥0∞} {cB : B → B �
       simpa [he.map_apply, he.injective.preimage_image] using this
     have hfst : π.fst = μ := by
       refine hinj _ _ ?_
-      rw [← hΓ.1, Measure.fst, Measure.fst, Measure.map_map he.measurable measurable_fst,
+      rw [← hΓ.fst_eq, Measure.fst, Measure.fst, Measure.map_map he.measurable measurable_fst,
         ← hmap, Measure.map_map measurable_fst hee.measurable]
       rfl
     have hsnd : π.snd = ν := by
       refine hinj _ _ ?_
-      rw [← hΓ.2, Measure.snd, Measure.snd, Measure.map_map he.measurable measurable_snd,
+      rw [← hΓ.snd_eq, Measure.snd, Measure.snd, Measure.map_map he.measurable measurable_snd,
         ← hmap, Measure.map_map measurable_snd hee.measurable]
       rfl
-    refine (transportCost_le hfst hsnd).trans_eq ?_
+    refine (transportCost_le_lintegral ⟨hfst, hsnd⟩ _).trans_eq ?_
     rw [← hmap, hee.lintegral_map]
-    simp only [Prod.map, hc]
+    simp only [Prod.map, hc, Prod.mk.eta]
 
 end MeasureTheory

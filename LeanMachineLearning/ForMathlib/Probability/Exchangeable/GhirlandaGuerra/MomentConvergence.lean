@@ -95,8 +95,8 @@ theorem exists_tendsto_isGhirlandaGuerraOverlapLaw {ι : Type*} {l : Filter ι} 
   have hK := Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {1})
     fun _ => isCompact_singleton
   have hbd : ∀ {R : ℕ → ℕ → ℝ}, ((Matrix.of R).PosSemidef ∧ ∀ k, R k k = 1) →
-      ∀ k k', |R k k'| ≤ 1 := fun hR k k' =>
-    Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one hR.1 hR.2 k k'
+      ∀ k k', |R k k'| ≤ 1 := fun hR k k' => by
+    simpa using hR.1.norm_le_one_of_apply_self_eq_one (hR.2 k) (hR.2 k')
   -- every limit along an ultrafilter is a law with the identities and the given moments
   have key : ∀ U : Ultrafilter ι, ↑U ≤ l → ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
       IsGhirlandaGuerraOverlapLaw 1 Γ ∧ Tendsto Λ U (𝓝 Γ) ∧

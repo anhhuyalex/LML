@@ -38,6 +38,8 @@ mean is bounded, and Markov's inequality gives `P(u < t) ≤ K t` and `P(w < t) 
 
 public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped EmbeddingSum ENNReal SpinGlasses.Assignment
 
@@ -226,7 +228,7 @@ theorem measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost_colRatio 
     (hlim_u : ∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
       Tendsto (fun N : ℕ =>
         if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-          transportCost (fun x y : ℝ => edist x y ^ 2)
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
             (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
               fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
         else 0) atTop (𝓝 0)) :
@@ -236,7 +238,7 @@ theorem measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost_colRatio 
     n.succ_pos.trans_le (Nat.le_floor (le_mul_of_one_le_right (Nat.cast_nonneg _) (by linarith)))
   have hm (n : ℕ) := measurable_colRatio (R := ℝ) (Finset.univ : Finset (Fin (n + 1)))
     Finset.univ (⟨0, hM n⟩ : Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊)
-  have hlim : Tendsto (fun n : ℕ => transportCost (fun x y : ℝ => edist x y ^ 2)
+  have hlim : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
       (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
         fun a => colRatio[a](Finset.univ, Finset.univ,
           (⟨0, hM n⟩ : Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊))) μ) atTop (𝓝 0) :=
@@ -274,7 +276,7 @@ theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost (hβ0 : 0 < �
     (hlim_w : ∀ (i : ∀ N : ℕ, 0 < N → Fin N),
       Tendsto (fun N : ℕ =>
         if hN : 0 < N then
-          transportCost (fun x y : ℝ => edist x y ^ 2)
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
             (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
               fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
         else 0) atTop (𝓝 0)) :
@@ -287,7 +289,7 @@ theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost (hβ0 : 0 < �
   have hα : 0 < α := by linarith
   have hm (n : ℕ) := measurable_rowRatio (R := ℝ) (Finset.univ : Finset (Fin (n + 1)))
     (Finset.univ : Finset (Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊)) (Fin.last n)
-  have hlim : Tendsto (fun n : ℕ => transportCost (fun x y : ℝ => edist x y ^ 2)
+  have hlim : Tendsto (fun n : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
       (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)].map
         fun a => rowRatio[a](Finset.univ, Finset.univ, Fin.last n)) ν) atTop (𝓝 0) :=
     ((hlim_w fun N hN => ⟨N - 1, by omega⟩).comp (tendsto_add_atTop_nat 1)).congr

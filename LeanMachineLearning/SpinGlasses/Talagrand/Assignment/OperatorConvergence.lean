@@ -34,6 +34,8 @@ continuity of the two operators (`tendsto_transportCost_of_isRowRatioLimitLaw`,
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Set Filter Topology
 open scoped EmbeddingSum ENNReal SpinGlasses.Assignment
 
@@ -52,12 +54,13 @@ theorem tendsto_transportCost_of_isRowRatioLimitLaw {ι : Type*} {l : Filter ι}
     (hν : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν)
     (hμsp : ∀ᶠ i in l, IsProbabilityMeasure (μs i) ∧ μs i (Icc (0 : ℝ) 1) = 1)
     (hνs : ∀ᶠ i in l, IsRowRatioLimitLaw α α₀ κ β K L L' (μs i) (νs i))
-    (hlim : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (μs i) μ) l (𝓝 0)) :
-    Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (νs i) ν) l (𝓝 0) := by
+    (hlim : Tendsto (fun i => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μs i) μ) l
+        (𝓝 0)) :
+    Tendsto (fun i => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (νs i) ν) l (𝓝 0) := by
   let C₁ : ℝ≥0∞ := ENNReal.ofReal (2 * max (max L₁ L) 0 * β ^ 2)
   let C₂ : ℝ≥0∞ := ENNReal.ofReal (4 * max L₂ L' * β ^ 3)
-  have hbound : ∀ᶠ i in l, transportCost (fun x y : ℝ => edist x y ^ 2) (νs i) ν ≤
-      (C₁ + C₂) * transportCost (fun x y : ℝ => edist x y ^ 2) (μs i) μ := by
+  have hbound : ∀ᶠ i in l, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (νs i) ν ≤
+      (C₁ + C₂) * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μs i) μ := by
     filter_upwards [hμsp, hνs] with i ⟨hp, hs⟩ hi
     have hmean := ofReal_sq_integral_sub_le_transportCost (g := fun x : ℝ => x) (μ := μ)
       (ν := μs i) LipschitzWith.id (integrable_id_of_measure_Icc hμs)
@@ -84,12 +87,13 @@ theorem tendsto_transportCost_of_isColumnRatioLimitLaw {ι : Type*} {l : Filter 
     (hνs : ν (Ici (0 : ℝ)) = 1) (hν2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
     (hμ : IsColumnRatioLimitLaw β ν μ)
     (hμs : ∀ᶠ i in l, IsColumnRatioLimitLaw β (νs i) (μs i))
-    (hlim : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (νs i) ν) l (𝓝 0)) :
-    Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (μs i) μ) l (𝓝 0) := by
+    (hlim : Tendsto (fun i => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (νs i) ν) l
+        (𝓝 0)) :
+    Tendsto (fun i => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μs i) μ) l (𝓝 0) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ?_
     (Eventually.of_forall fun _ => zero_le)
     (h := fun i => ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2)) *
-      transportCost (fun x y : ℝ => edist x y ^ 2) (νs i) ν) (hμs.mono fun i hi => ?_)
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (νs i) ν) (hμs.mono fun i hi => ?_)
   · simpa only [mul_zero] using ENNReal.Tendsto.const_mul
       (a := ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2))) hlim (Or.inr ENNReal.ofReal_ne_top)
   · rw [transportCost_edist_sq_comm (μs i), transportCost_edist_sq_comm (νs i)]
@@ -115,7 +119,7 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_muPrime {α : ℝ} (hα :
       ∀ (K L L' : ℝ) (ρ : ℕ → Measure ℝ),
         (∀ᶠ N : ℕ in atTop,
           IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L' (μ' N) (ρ N)) →
-        Tendsto (fun N : ℕ => transportCost (fun x y : ℝ => edist x y ^ 2)
+        Tendsto (fun N : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           (ν' N) (ρ N)) atTop (𝓝 0) := by
   have hα₀ : 0 < min α 1 := lt_min hα one_pos
   have hα₀_mean := min_one_div_four_lt_div_one_add hα
@@ -164,7 +168,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_nuPrime {α : ℝ} (h�
           IsColumnRatioLimitLaw β (ν' N) σ₂ → σ₂ = σ) ∧
       ∀ σ : ℕ → Measure ℝ,
         (∀ᶠ N : ℕ in atTop, IsColumnRatioLimitLaw β (ν' N) (σ N)) →
-        Tendsto (fun N : ℕ => transportCost (fun x y : ℝ => edist x y ^ 2)
+        Tendsto (fun N : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           (μ' N) (σ N)) atTop (𝓝 0) := by
   obtain ⟨_, _, _, -, -, -, β₁, hβ₁, hfix⟩ := existsUnique_assignment_fixedPoint_and_tendsto hα
   refine ⟨min β₁ (α / 80), lt_min hβ₁ (by positivity),

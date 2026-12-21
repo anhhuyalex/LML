@@ -30,6 +30,8 @@ of probability measures on a bounded Polish space sequentially compact for the t
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory Set Filter Topology Metric
 open scoped ENNReal NNReal
 
@@ -134,7 +136,7 @@ theorem eventually_transportCost_edist_le {ι : Type*} {L : Filter ι} {D : ℝ�
     (hD : ∀ x y : Y, edist x y ≤ D) (μs : ι → ProbabilityMeasure Y) (ν : ProbabilityMeasure Y)
     (hν : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K, IsCompact K ∧ (ν : Measure Y) Kᶜ < ε)
     (hlim : Tendsto μs L (𝓝 ν)) {x : ℝ} (hx : 0 < x) :
-    ∀ᶠ i in L, transportCost (fun a b : Y => edist a b) (μs i : Measure Y) ν ≤
+    ∀ᶠ i in L, transportCost (fun z : Y × Y => edist z.1 z.2) (μs i : Measure Y) ν ≤
       ENNReal.ofReal x * (2 + 3 * D) := by
   obtain ⟨K, hKc, hKν⟩ := hν (ENNReal.ofReal x) (by simpa using hx)
   obtain ⟨m, c, P, hPm, hPd, hPc, hPn, hPe, hPK⟩ :=
@@ -198,7 +200,8 @@ theorem tendsto_transportCost_edist_of_tendsto {ι : Type*} {L : Filter ι} {D :
     (ν : ProbabilityMeasure Y)
     (hν : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K, IsCompact K ∧ (ν : Measure Y) Kᶜ < ε)
     (hlim : Tendsto μs L (𝓝 ν)) :
-    Tendsto (fun i => transportCost (fun a b : Y => edist a b) (μs i : Measure Y) ν) L (𝓝 0) := by
+    Tendsto (fun i => transportCost (fun z : Y × Y => edist z.1 z.2) (μs i : Measure Y) ν) L
+        (𝓝 0) := by
   rw [ENNReal.tendsto_nhds_zero]
   intro ε hε
   by_cases hεt : ε = ⊤
@@ -224,7 +227,8 @@ theorem exists_tendsto_transportCost_subseq {D : ℝ≥0∞} (hD : ∀ x y : Y, 
     (hDt : D ≠ ⊤) (μ : ℕ → ProbabilityMeasure Y)
     (htight : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K : Set Y, IsCompact K ∧ ∀ n, (μ n : Measure Y) Kᶜ ≤ ε) :
     ∃ (φ : ℕ → ℕ) (ν : ProbabilityMeasure Y), StrictMono φ ∧ Tendsto (μ ∘ φ) atTop (𝓝 ν) ∧
-      Tendsto (fun k => transportCost (fun a b : Y => edist a b) (μ (φ k) : Measure Y) ν) atTop
+      Tendsto (fun k => transportCost (fun z : Y × Y => edist z.1 z.2) (μ
+          (φ k) : Measure Y) ν) atTop
         (𝓝 0) := by
   have htight' : IsTightMeasureSet {((ν : ProbabilityMeasure Y) : Measure Y) | ν ∈ range μ} := by
     rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]

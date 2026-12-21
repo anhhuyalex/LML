@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationCountable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PreimageSingletonSum
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import Mathlib.Probability.Distributions.Poisson.Basic
 
@@ -323,7 +323,7 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
       with hw
     have hwsum : ∀ (μ : Measure (Fin m → ℕ)) [IsProbabilityMeasure μ],
         HasSum (fun d => μ.real {d}) 1 := fun μ _ => by
-      simpa using hasSum_measureReal_singleton μ
+      simpa using hasSum_measureReal_preimage_singleton μ measurable_id
     have hsum : Tendsto (fun n => ∑' d, w n d * B n d) atTop
         (𝓝 (∑' d : Fin m → ℕ, (Measure.pi fun _ : Fin m => poissonMeasure c).real {d} *
           ∫ z, childTest ρ g Φ d z ∂Measure.pi fun _ => ν)) := by

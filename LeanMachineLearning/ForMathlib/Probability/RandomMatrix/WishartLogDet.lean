@@ -39,6 +39,8 @@ general theorem `MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul` 
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open MeasureTheory Filter Matrix Set
 open scoped Topology NNReal ComplexOrder
 
@@ -139,18 +141,21 @@ theorem tendsto_integral_abs_log_det_wishart_sub
     simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
     fun_prop
   -- the first moment of the spectral measure is the normalised trace
-  have hV : ∀ k y, ∫ x, |x| ∂empiricalMeasure (μ k y) =
+  have hV : ∀ k y, ∫ x, |x| ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ) =
       (Fintype.card (m k) : ℝ)⁻¹ * ((Fintype.card (n k) : ℝ)⁻¹ * ∑ p, y p ^ 2) := fun k y => by
-    rw [integral_empiricalMeasure, smul_eq_mul, ← sum_eigenvalues_wishart]
+    rw [integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul,
+      ← sum_eigenvalues_wishart]
     exact congrArg _ (Finset.sum_congr rfl fun i _ => abs_of_nonneg (hμ0 k y i))
   have hsq : ∀ k p, Integrable (fun y : m k × n k → ℝ => y p ^ 2) (Measure.pi (ν k)) :=
     fun k p => (measurePreserving_eval (ν k) p).integrable_comp_of_integrable
       (((h4 k p).mono_exponent (p := 2) (by norm_num)).integrable_sq)
-  have hVP : ∀ k, Integrable (fun y => ∫ x, |x| ∂empiricalMeasure (μ k y)) (Measure.pi (ν k)) :=
+  have hVP : ∀ k, Integrable (fun y => ∫ x, |x| ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ))
+      (Measure.pi (ν k)) :=
     fun k => by
       simp only [hV]
       exact ((integrable_finsetSum _ fun p _ => hsq k p).const_mul _).const_mul _
-  have hC : ∀ᶠ k in l, ∫ y, ∫ x, |x| ∂empiricalMeasure (μ k y) ∂Measure.pi (ν k) ≤ 1 :=
+  have hC : ∀ᶠ k in l,
+      ∫ y, ∫ x, |x| ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ) ∂Measure.pi (ν k) ≤ 1 :=
     .of_forall fun k => by
       have h : ∀ p, ∫ y, y p ^ 2 ∂Measure.pi (ν k) = 1 := fun p =>
         (integral_comp_eval (μ := ν k) (i := p) (f := fun y => y ^ 2) (by fun_prop)).trans (h2 k p)
@@ -168,18 +173,19 @@ theorem tendsto_integral_abs_log_det_wishart_sub
       rw [Real.norm_eq_abs, abs_abs, abs_of_nonneg hx.1]; exact hx.2)
   have hlog : Continuous fun x : ℝ => Real.log (|x| + c) :=
     Continuous.log (by fun_prop) fun x => (add_pos_of_nonneg_of_pos (abs_nonneg x) hc).ne'
-  have hF : ∀ k y, ∫ x, Real.log (|x| + c) ∂empiricalMeasure (μ k y) =
+  have hF : ∀ k y, ∫ x, Real.log (|x| + c) ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ) =
       (Fintype.card (m k) : ℝ)⁻¹ * Real.log (c • (1 : Matrix (m k) (m k) ℝ) +
         (Fintype.card (n k) : ℝ)⁻¹ • (Matrix.of (fun i j => y (i, j)) *
           (Matrix.of (fun i j => y (i, j)))ᵀ)).det := fun k y => by
     rw [det_smul_one_add_wishart c y,
       Real.log_prod fun i _ => (add_pos_of_nonneg_of_pos (hμ0 k y i) hc).ne',
-      integral_empiricalMeasure, smul_eq_mul]
+      integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul]
     exact congrArg _ (Finset.sum_congr rfl fun i _ => by rw [abs_of_nonneg (hμ0 k y i)])
-  have hm : ∀ k, Measurable fun y => empiricalMeasure (μ k y) := fun k =>
-    measurable_empiricalMeasure.comp (hμm k)
+  have hm : ∀ k, Measurable fun y => (empiricalFiniteMeasure (μ k y) : Measure ℝ) := fun k =>
+    measurable_coe_empiricalFiniteMeasure.comp (hμm k)
   have hVm : ∀ k, ∀ᵐ y ∂Measure.pi (ν k), Integrable (fun x : ℝ => |x|)
-      (empiricalMeasure (μ k y)) := fun k => .of_forall fun y => integrable_empiricalMeasure _ _
+      (empiricalFiniteMeasure (μ k y) : Measure ℝ) := fun k =>
+    .of_forall fun y => integrable_empiricalFiniteMeasure _
   refine ⟨fun k => ?_, ?_⟩
   · simpa only [hF] using integrable_integral_of_le_add_mul hm hVm hVP hlog
       (fun ε hε => exists_forall_abs_log_abs_add_le hc hε) k

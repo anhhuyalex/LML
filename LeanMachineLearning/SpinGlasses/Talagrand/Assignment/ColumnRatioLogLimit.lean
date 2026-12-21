@@ -37,6 +37,8 @@ its column ratios are close to those of the last one, whose laws converge by The
 
 public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped EmbeddingSum ENNReal SpinGlasses.Assignment
 
@@ -60,18 +62,18 @@ theorem transportCost_map_colRatio_le_of_embedding {ι ι' κ κ' : Type*} [Fint
     [Fintype κ] [Fintype κ'] [DecidableEq κ] [DecidableEq κ'] {γ : ℝ} (hγ : 0 ≤ γ) (e : ι' ↪ ι)
     (f : κ' ↪ κ) (h : Fintype.card ι ≤ Fintype.card κ) (h' : Fintype.card ι' ≤ Fintype.card κ')
     (l : κ) (j : κ') :
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (weightMatrixLaw[ι, κ, γ].map fun a => colRatio[a](univ, univ, l))
         (weightMatrixLaw[ι', κ', γ].map fun a => colRatio[a](univ, univ, j)) ≤
       ((Fintype.card ι - Fintype.card ι' + (Fintype.card κ - Fintype.card κ') : ℕ) : ℝ≥0∞) /
         Fintype.card κ' := by
-  set Δ := transportCost (fun x y : ℝ => edist x y ^ 2)
+  set Δ := transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
     (weightMatrixLaw[ι, κ, γ].map fun a => colRatio[a](univ, univ, l))
     (weightMatrixLaw[ι', κ', γ].map fun a => colRatio[a](univ, univ, j))
   have hmp := measurePreserving_weightMatrixLaw_comp_embedding γ e f
   have hk (k : κ') : Δ ≤ ∫⁻ a, edist (colRatio[a](univ, univ, f k))
       (colRatio[a](univ.map e, univ.map f, f k)) ^ 2 ∂weightMatrixLaw[ι, κ, γ] := by
-    refine transportCost_le_lintegral
+    refine transportCost_le_lintegral_of_hasLaw_of_hasLaw
       ⟨(measurable_colRatio _ _ _).aemeasurable, map_colRatio_eq γ (mem_univ _) (mem_univ _)⟩
       ⟨(measurable_colRatio _ _ _).aemeasurable, ?_⟩ (measurable_edist.pow_const 2)
     rw [map_colRatio_eq γ (mem_univ j) (mem_univ k), ← hmp.map_eq,
@@ -114,7 +116,7 @@ column ratios differ by at most `(1 + ⌈1 + α⌉) / (M(n) + j + 1)` in transpo
 private lemma transportCost_map_colRatio_step_le (hα : 0 ≤ α) {γ : ℝ} (hγ : 0 ≤ γ) {n j : ℕ}
     (hj : j < ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ - ⌊(n : ℝ) * (1 + α)⌋₊)
     (l : Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊) :
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (weightMatrixLaw[Fin n, Fin (⌊(n : ℝ) * (1 + α)⌋₊ + j + 1), γ].map
           fun a => colRatio[a](univ, univ, Fin.last (⌊(n : ℝ) * (1 + α)⌋₊ + j)))
         (weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, γ].map
@@ -138,11 +140,11 @@ private lemma tendsto_transportCost_map_colRatio_steps (hα : 0 ≤ α) (hβ0 : 
     (hlim_u : ∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
       Tendsto (fun N : ℕ =>
         if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-          transportCost (fun x y : ℝ => edist x y ^ 2)
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
             (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
               fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
         else 0) atTop (𝓝 0)) :
-    Tendsto (fun p : ℕ × ℕ => transportCost (fun x y : ℝ => edist x y ^ 2)
+    Tendsto (fun p : ℕ × ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (weightMatrixLaw[Fin p.1, Fin (⌊(p.1 : ℝ) * (1 + α)⌋₊ + p.2 + 1),
           β * ((p.1 + 1 : ℕ) : ℝ)].map
             fun a => colRatio[a](univ, univ, Fin.last (⌊(p.1 : ℝ) * (1 + α)⌋₊ + p.2))) μ)
@@ -173,7 +175,7 @@ theorem tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost (hβ0 :
     (hlim_u : ∀ (j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊),
       Tendsto (fun N : ℕ =>
         if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-          transportCost (fun x y : ℝ => edist x y ^ 2)
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
             (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
               fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
         else 0) atTop (𝓝 0)) :

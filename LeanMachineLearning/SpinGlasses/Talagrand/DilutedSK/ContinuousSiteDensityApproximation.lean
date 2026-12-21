@@ -23,6 +23,8 @@ under the product of the marginals of the smaller system
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Function
 open scoped ENNReal NNReal
 
@@ -45,7 +47,8 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
         p < Fintype.card ι →
         [TopologicalSpace.SeparableSpace (Lp ℝ 1 (Measure.pi fun _ : {j // ¬ j ∉ A} => η))] →
         ∀ (lam : ℝ≥0), (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
-        transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           ((dilutedDisorder ι p ν lam).map
             fun ω ℓ => gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.val)
           ((dilutedDisorder ι p ν lam).map
@@ -83,8 +86,8 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
     (measurable_pi_apply ℓ.val).comp (measurable_gibbsSiteDensity η hθm hθ')
   have hVm : Measurable V :=
     measurable_marginalDensity_cavityDensity_marginals η hθm hθ A (0, fun _ => t₀)
-  have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η =>
-      ∑ ℓ, edist (u ℓ) (u' ℓ)) :=
+  have hcm : Measurable fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) =>
+      ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ) :=
     Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
       (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
         ((measurable_pi_apply ℓ).comp measurable_snd))
@@ -167,7 +170,8 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
     Integrable.of_bound (continuous_norm.measurable.comp (((measurable_pi_apply ℓ).comp hUm).sub
       ((measurable_pi_apply ℓ).comp hVm))).aestronglyMeasurable 2 (ae_of_all _ fun ω => by
       rw [norm_norm]; exact hnorm ℓ ω)
-  refine (transportCost_le_lintegral (P := P) ⟨hUm.aemeasurable, rfl⟩ ⟨hVm.aemeasurable, rfl⟩
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P) ⟨hUm.aemeasurable,
+      rfl⟩ ⟨hVm.aemeasurable, rfl⟩
     hcm).trans ?_
   have hem : ∀ ℓ : {j // ¬ j ∉ A}, Measurable fun ω => edist (U ω ℓ) (V ω ℓ) := fun ℓ =>
     measurable_edist.comp (((measurable_pi_apply ℓ).comp hUm).prodMk

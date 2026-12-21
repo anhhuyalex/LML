@@ -28,6 +28,8 @@ laws coupled by `π` have `|Φ (J, ν') - Φ (J, ν)| ≤ K (𝔼_π |u' - u|)²
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory Finset Real Set
 open scoped NNReal
 
@@ -463,7 +465,7 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_transportCost {c : ℝ≥0} (hf : M
     [IsProbabilityMeasure ν₀] [IsProbabilityMeasure ν₁] (hν₀ : ν₀ (Icc 0 b) = 1)
     (hν₁ : ν₁ (Icc 0 b) = 1)
     (hfix : (compoundLaw c ρ f ν₀).map (fun w => artanh (tanh a * tanh w)) = ν₀) {D : ℝ}
-    (hD : 0 ≤ D) (hW : transportCost (fun x y => edist x y) ν₀ ν₁ ≤ ENNReal.ofReal D) :
+    (hD : 0 ≤ D) (hW : transportCost (fun z => edist z.1 z.2) ν₀ ν₁ ≤ ENNReal.ofReal D) :
     |sparseBetheFreeEntropy c ρ f a ν₁ - sparseBetheFreeEntropy c ρ f a ν₀| ≤
       ((c : ℝ) ^ 2 / 2 + c / 2 * (tanh a)⁻¹) * D ^ 2 := by
   have htJ : 0 < tanh a := Real.tanh_pos ha
@@ -471,9 +473,9 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_transportCost {c : ℝ≥0} (hf : M
   have hε : ∀ ε : ℝ, 0 < ε → |sparseBetheFreeEntropy c ρ f a ν₁ -
       sparseBetheFreeEntropy c ρ f a ν₀| ≤
         ((c : ℝ) ^ 2 / 2 + c / 2 * (tanh a)⁻¹) * (D + ε) ^ 2 := fun ε hε => by
-    obtain ⟨γ, h₁, h₂, hlt⟩ := exists_coupling_lt_of_transportCost_lt
-      (t := ENNReal.ofReal (D + ε))
-      (hW.trans_lt ((ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)))
+    obtain ⟨γ, ⟨h₁, h₂⟩, hlt⟩ := transportCost_lt_iff.1
+      (hW.trans_lt ((ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)) :
+        _ < ENNReal.ofReal (D + ε))
     have hγ : IsProbabilityMeasure γ := ⟨by rw [← Measure.fst_univ, h₁]; exact measure_univ⟩
     have e₀ : γ.map Prod.fst = ν₀ := h₁
     have e₁ : γ.map Prod.snd = ν₁ := h₂

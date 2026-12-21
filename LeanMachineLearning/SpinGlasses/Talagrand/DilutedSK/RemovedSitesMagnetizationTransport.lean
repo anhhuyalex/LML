@@ -23,6 +23,8 @@ the laws of `u` and `v` (6.80).
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -43,7 +45,8 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
       ∀ {ι : Type u} [Fintype ι] [LinearOrder ι] (A : Finset ι), A.card < Fintype.card ι →
         p < Fintype.card ι → ∀ (lam : ℝ≥0),
         (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ →
-        transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           ((dilutedDisorder ι p ν lam).map
             fun ω ℓ => ∫ σ, ((σ ℓ.val : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>
               uniformOn (Set.univ : Set ℤˣ)).tilted
@@ -84,8 +87,8 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
     measurable_integral_tilted_dilutedEnergy p hθm (f := fun σ => ((σ ℓ.val : ℤ) : ℝ))
       (measurable_of_finite _) _
   have hVm : Measurable V := measurable_cavityRatio_marginals p hθm A (0, fun _ => t₀)
-  have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → ℝ =>
-      ∑ ℓ, edist (u ℓ) (u' ℓ)) :=
+  have hcm : Measurable fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) =>
+      ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ) :=
     Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
       (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
         ((measurable_pi_apply ℓ).comp measurable_snd))
@@ -104,10 +107,12 @@ theorem exists_transportCost_magnetizations_le (p : ℕ) (hp : 2 ≤ p) (γ₀ :
       have h2 := abs_le.1 (hVeq ω ℓ)
       rw [abs_le]; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2])
   have key : ∀ b : ℝ, (∀ ℓ : {j // ¬ j ∉ A}, ∫ ω, |U ω ℓ - V ω ℓ| ∂P ≤ b) →
-      transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ)) (P.map U)
+      transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
+          edist (z.1 ℓ) (z.2 ℓ)) (P.map U)
         (P.map V) ≤ ENNReal.ofReal (A.card * b) := by
     intro b hb
-    refine (transportCost_le_lintegral (P := P) ⟨hUm.aemeasurable, rfl⟩ ⟨hVm.aemeasurable, rfl⟩
+    refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P) ⟨hUm.aemeasurable,
+        rfl⟩ ⟨hVm.aemeasurable, rfl⟩
       hcm).trans ?_
     have hem : ∀ ℓ : {j // ¬ j ∉ A}, Measurable fun ω => edist (U ω ℓ) (V ω ℓ) := fun ℓ =>
       measurable_edist.comp (((measurable_pi_apply ℓ).comp hUm).prodMk

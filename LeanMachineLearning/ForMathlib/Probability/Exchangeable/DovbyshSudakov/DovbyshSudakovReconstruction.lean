@@ -70,6 +70,8 @@ is impossible, since the second law is carried by a proper closed subspace times
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open MeasureTheory ProbabilityTheory Filter Finset Set TopologicalSpace
 open scoped RealInnerProductSpace Topology
 
@@ -271,8 +273,7 @@ private lemma exists_measurable_reconstruction_of_tendsto {ε : ℕ → H'} (hε
     ∃ η' : (ℕ → ℕ → ℝ) → ProbabilityMeasure (H' × ℝ), Measurable η' ∧
       ∀ (η : Measure (H × ℝ)) [IsProbabilityMeasure η] (x : ℕ → H × ℝ),
         (∀ l l', a' l GramArray[x] = (x l).2 ∧ Γ GramArray[x] l l' = ⟪(x l).1, (x l').1⟫) →
-        Tendsto (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => x i).toProbabilityMeasure)
-          atTop (𝓝 η.toProbabilityMeasure) →
+        Tendsto (TauCeti.Probability.empiricalMeasure x) atTop (𝓝 η.toProbabilityMeasure) →
         ∃ U : H →ₗᵢ[ℝ] H', (η' GramArray[x] : Measure (H' × ℝ)) = η.map fun q => (U q.1, q.2) := by
   obtain ⟨J, hJ⟩ := hε.exists_linearIsometry_forall_inner_eq (ι := ℕ) (E := H)
   set y : ℕ → (ℕ → ℕ → ℝ) → H' × ℝ := fun l R =>
@@ -292,11 +293,12 @@ private lemma exists_measurable_reconstruction_of_tendsto {ε : ℕ → H'} (hε
   set f : H × ℝ → H' × ℝ := fun q => (U q.1, q.2) with hf
   have hfc : Continuous f := by fun_prop
   -- the empirical measures of the reconstructed points are the images of those of the sample
-  have hT : ∀ n : ℕ, (empiricalMeasure fun i : Fin (n + 1) => y i GramArray[x]).toProbabilityMeasure
-      = ((empiricalMeasure fun i : Fin (n + 1) => x i).toProbabilityMeasure).map f := fun n => by
-    refine ProbabilityMeasure.toMeasure_injective ((congrArg empiricalMeasure ?_).trans
-      (map_empiricalMeasure _ hfc.measurable).symm)
-    exact funext fun i => Prod.ext (hU i).symm (hx i 0).1
+  have hT : ∀ n : ℕ, TauCeti.Probability.empiricalMeasure (fun i => y i GramArray[x]) n
+      = (TauCeti.Probability.empiricalMeasure x n).map f := fun n => by
+    rw [TauCeti.Probability.empiricalMeasure_eq_empiricalMeasureOfFintype,
+      TauCeti.Probability.empiricalMeasure_eq_empiricalMeasureOfFintype,
+      map_empiricalMeasureOfFintype hfc.measurable]
+    exact congrArg empiricalMeasureOfFintype <| funext fun i => Prod.ext (hU i).symm (hx i 0).1
   have hlim := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hconv hfc
   simp only [← hT] at hlim
   exact congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique (hg _ ⟨_, hlim⟩) hlim)

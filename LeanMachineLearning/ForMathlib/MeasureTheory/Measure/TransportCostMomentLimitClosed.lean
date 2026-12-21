@@ -27,6 +27,8 @@ transport cost of the distance is the same on both sides
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory Filter Set Topology
 open scoped ENNReal NNReal
 
@@ -49,22 +51,23 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
       IsProbabilityMeasure (T ρ) ∧ T ρ C = 1)
     (hTc : ∀ (ρs : ℕ → Measure Y) (ρ : Measure Y), (∀ k, IsProbabilityMeasure (ρs k)) →
       IsProbabilityMeasure ρ → (∀ k, ρs k C = 1) → ρ C = 1 →
-      Tendsto (fun k => transportCost (fun a b : Y => edist a b) (ρs k) ρ) atTop (𝓝 0) →
-      Tendsto (fun k => transportCost (fun a b : Y => edist a b) (T (ρs k)) (T ρ)) atTop (𝓝 0))
+      Tendsto (fun k => transportCost (fun z : Y × Y => edist z.1 z.2) (ρs k) ρ) atTop (𝓝 0) →
+      Tendsto (fun k => transportCost (fun z : Y × Y => edist z.1 z.2) (T (ρs k)) (T ρ)) atTop
+          (𝓝 0))
     (g : 𝔉 → Y → ℝ) (hg : ∀ f, ∀ y ∈ C, |g f y| ≤ 1) (hg1 : ∀ f, LipschitzOnWith 1 (g f) C)
     (hsep : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → ∃ f, g f x ≠ g f y) (μ : ℕ → Measure Y)
     [∀ n, IsProbabilityMeasure (μ n)] (hμC : ∀ n, μ n C = 1)
     (htight : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K : Set Y, IsCompact K ∧ ∀ n, μ n Kᶜ ≤ ε)
     (hmom : ∀ l : List 𝔉, Tendsto (fun n => ∫ y, (l.map fun f => g f y).prod ∂(μ n) -
       ∫ y, (l.map fun f => g f y).prod ∂(T (μ n))) atTop (𝓝 0)) :
-    Tendsto (fun n => transportCost (fun a b : Y => edist a b) (μ n) (T (μ n))) atTop
+    Tendsto (fun n => transportCost (fun z : Y × Y => edist z.1 z.2) (μ n) (T (μ n))) atTop
       (𝓝 0) := by
   have hCm : MeasurableSet C := hC.measurableSet
   have he : MeasurableEmbedding ((↑) : C → Y) := MeasurableEmbedding.subtypeVal hCm
   have : PolishSpace Y := inferInstance
   have : PolishSpace C := hC.polishSpace
   have : Nonempty C := hCne.to_subtype
-  have hcm : Measurable (Function.uncurry fun a b : Y => edist a b) :=
+  have hcm : Measurable fun z : Y × Y => edist z.1 z.2 :=
     measurable_fst.edist measurable_snd
   -- measures concentrated on `C` are recovered from their comaps
   have hback : ∀ ν : Measure Y, ν C = 1 → IsProbabilityMeasure ν →
@@ -77,9 +80,9 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
   have hcomapC : ∀ ρ : Measure C, IsProbabilityMeasure ρ →
       (ρ.map ((↑) : C → Y)) C = 1 := fun ρ _ => by
     rw [Measure.map_apply measurable_subtypeVal hCm]; simp
-  have hW : ∀ ρ ρ' : Measure C, transportCost (fun a b : Y => edist a b) (ρ.map ((↑) : C → Y))
-      (ρ'.map ((↑) : C → Y)) = transportCost (fun a b : C => edist a b) ρ ρ' := fun ρ ρ' =>
-    transportCost_map_embedding he (fun _ _ => rfl) ρ ρ'
+  have hW : ∀ ρ ρ' : Measure C, transportCost (fun z : Y × Y => edist z.1 z.2) (ρ.map ((↑) : C → Y))
+      (ρ'.map ((↑) : C → Y)) = transportCost (fun z : C × C => edist z.1 z.2) ρ ρ' := fun ρ ρ' =>
+    transportCost_map_embedding (c := fun z : C × C => edist z.1 z.2) he (fun _ _ => rfl) ρ ρ'
   let T' : Measure C → Measure C := fun ρ => (T (ρ.map ((↑) : C → Y))).comap ((↑) : C → Y)
   have hmapT' : ∀ ρ : Measure C, IsProbabilityMeasure ρ →
       (T' ρ).map ((↑) : C → Y) = T (ρ.map ((↑) : C → Y)) := fun ρ hρ => by
@@ -139,15 +142,15 @@ theorem tendsto_transportCost_of_moments_of_isClosed_of_lipschitz {C : Set Y} (h
     (hT : ∀ ρ : Measure Y, IsProbabilityMeasure ρ → ρ C = 1 →
       IsProbabilityMeasure (T ρ) ∧ T ρ C = 1) {Λ : ℝ≥0∞} (hΛ : Λ ≠ ⊤)
     (hTΛ : ∀ ρ ρ' : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure ρ' → ρ C = 1 →
-      ρ' C = 1 → transportCost (fun a b : Y => edist a b) (T ρ) (T ρ') ≤
-        Λ * transportCost (fun a b : Y => edist a b) ρ ρ')
+      ρ' C = 1 → transportCost (fun z : Y × Y => edist z.1 z.2) (T ρ) (T ρ') ≤
+        Λ * transportCost (fun z : Y × Y => edist z.1 z.2) ρ ρ')
     (g : 𝔉 → Y → ℝ) (hg : ∀ f, ∀ y ∈ C, |g f y| ≤ 1) (hg1 : ∀ f, LipschitzOnWith 1 (g f) C)
     (hsep : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → ∃ f, g f x ≠ g f y) (μ : ℕ → Measure Y)
     [∀ n, IsProbabilityMeasure (μ n)] (hμC : ∀ n, μ n C = 1)
     (htight : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K : Set Y, IsCompact K ∧ ∀ n, μ n Kᶜ ≤ ε)
     (hmom : ∀ l : List 𝔉, Tendsto (fun n => ∫ y, (l.map fun f => g f y).prod ∂(μ n) -
       ∫ y, (l.map fun f => g f y).prod ∂(T (μ n))) atTop (𝓝 0)) :
-    Tendsto (fun n => transportCost (fun a b : Y => edist a b) (μ n) (T (μ n))) atTop
+    Tendsto (fun n => transportCost (fun z : Y × Y => edist z.1 z.2) (μ n) (T (μ n))) atTop
       (𝓝 0) :=
   tendsto_transportCost_of_moments_of_isClosed hC hCne hD hDt T hT
     (fun ρs ρ hρs hρ hC1 hC2 h =>

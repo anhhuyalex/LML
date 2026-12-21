@@ -42,6 +42,8 @@ by the same randomness satisfy `(1 - (1 - r) ^ n) * y ≤ x ≤ y` after `n` ste
 
 @[expose] public section
 
+open TauCeti
+
 open Filter Function
 open scoped Topology BoundedContinuousFunction
 
@@ -318,7 +320,7 @@ private theorem exists_coupling_iterate (hGm : Measurable fun p : Ω × (ι → 
 /-- On the ratio set the two coordinates are within `(1 - t) * b` of each other. -/
 private theorem integral_sub_of_ratioSet {t : ℝ} (ht : t ≤ 1)
     {γ : Measure (ℝ × ℝ)} [IsProbabilityMeasure γ] (hγ : γ (ratioSet b t) = 1) :
-    transportCost (fun x y => edist x y) γ.fst γ.snd ≤
+    transportCost (fun z => edist z.1 z.2) γ.fst γ.snd ≤
         ENNReal.ofReal (∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst) ∧
       ∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst ≤ (1 - t) * b := by
   have hae : ∀ᵐ p ∂γ, p ∈ ratioSet b t :=
@@ -335,7 +337,7 @@ private theorem integral_sub_of_ratioSet {t : ℝ} (ht : t ≤ 1)
       integral_map (f := fun x : ℝ => x) measurable_fst.aemeasurable aestronglyMeasurable_id]
   rw [hsub]
   have hnn : 0 ≤ᵐ[γ] fun p => p.2 - p.1 := hae.mono fun p hp => sub_nonneg.2 hp.2.2.2
-  refine ⟨(transportCost_le (π := γ) rfl rfl).trans_eq ?_, ?_⟩
+  refine ⟨(transportCost_le_lintegral (π := γ) ⟨rfl, rfl⟩ _).trans_eq ?_, ?_⟩
   · rw [ofReal_integral_eq_lintegral_ofReal (f := fun p : ℝ × ℝ => p.2 - p.1) (h2.sub h1) hnn]
     refine lintegral_congr_ae (hae.mono fun p hp => ?_)
     change edist p.1 p.2 = ENNReal.ofReal (p.2 - p.1)
@@ -359,7 +361,7 @@ private theorem transportCost_iterate_dirac_le
     (hFm : Measurable fun p : Ω × (ι → ℝ) => F p.1 p.2) (hF : IsMonotoneConcaveRecursion F b r)
     (hb : 0 < b) (hr : 0 ≤ r) (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc 0 b) = 1) (n : ℕ) :
-    transportCost (fun x y => edist x y)
+    transportCost (fun z => edist z.1 z.2)
         ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n]
           (Measure.dirac 0))
         ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] μ) ≤
@@ -429,7 +431,7 @@ theorem transportCost_iterate_le (hFm : Measurable fun p : Ω × (ι → ℝ) =>
     (hF : IsMonotoneConcaveRecursion F b r) (hb : 0 < b) (hr : 0 ≤ r) (n : ℕ)
     (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : μ (Set.Icc 0 b) = 1) (hν : ν (Set.Icc 0 b) = 1) :
-    transportCost (fun x y => edist x y)
+    transportCost (fun z => edist z.1 z.2)
         ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] μ)
         ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] ν) ≤
       ENNReal.ofReal (2 * b * (1 - r) ^ n) := by
@@ -501,7 +503,7 @@ theorem transportCost_le_of_sub_le (hGm : Measurable fun p : Ω × (ι → ℝ) 
     (hμ : μ (Set.Icc 0 b) = 1) (hν : ν (Set.Icc 0 b) = 1)
     (hμfix : (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map (fun p => G p.1 p.2) = μ)
     (hνfix : (ρ.prod (Measure.infinitePi fun _ : ι => ν)).map (fun p => F p.1 p.2) = ν) :
-    transportCost (fun x y => edist x y) μ ν ≤ ENNReal.ofReal (δ / r ^ 2) := by
+    transportCost (fun z => edist z.1 z.2) μ ν ≤ ENNReal.ofReal (δ / r ^ 2) := by
   have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
   have hr1 := hF.le_one hb (Classical.arbitrary Ω)
   have h00 : (0 : ι → ℝ) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨le_rfl, fun _ => hb.le⟩
@@ -525,7 +527,7 @@ theorem transportCost_le_of_sub_le (hGm : Measurable fun p : Ω × (ι → ℝ) 
     Measure.dirac_apply_of_mem ⟨le_rfl, hb.le⟩
   have hR : (Measure.dirac ((0 : ℝ), (0 : ℝ))) (ratioSet b t) = 1 :=
     Measure.dirac_apply_of_mem ⟨⟨le_rfl, hb.le⟩, ⟨le_rfl, hb.le⟩, (mul_zero t).le, le_rfl⟩
-  have hstep : ∀ n : ℕ, transportCost (fun x y => edist x y) μ ν ≤
+  have hstep : ∀ n : ℕ, transportCost (fun z => edist z.1 z.2) μ ν ≤
       ENNReal.ofReal (b * (1 - r) ^ n) + ENNReal.ofReal (δ / r ^ 2) +
         ENNReal.ofReal (b * (1 - r) ^ n) := fun n => by
     obtain ⟨γ, _, hγR, h1, h2⟩ := exists_coupling_iterate (ρ := ρ) hGm hFm hG hF hb.le hr.le
@@ -538,7 +540,8 @@ theorem transportCost_le_of_sub_le (hGm : Measurable fun p : Ω × (ι → ℝ) 
     rw [hfst] at h1
     rw [hsnd] at h2
     have c := integral_sub_of_ratioSet htm.2 hγR
-    have hmid : transportCost (fun x y => edist x y) γ.fst γ.snd ≤ ENNReal.ofReal (δ / r ^ 2) := by
+    have hmid : transportCost (fun z => edist z.1 z.2) γ.fst γ.snd ≤ ENNReal.ofReal
+        (δ / r ^ 2) := by
       refine c.1.trans (ENNReal.ofReal_le_ofReal (c.2.trans ?_))
       have e1 : (1 - t) * b = ε * b / (r + ε) := by rw [ht]; field_simp; ring
       have e2 : δ / r ^ 2 = ε * b / r := by rw [hε]; field_simp

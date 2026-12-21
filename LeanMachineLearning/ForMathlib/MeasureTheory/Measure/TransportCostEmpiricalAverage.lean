@@ -37,6 +37,10 @@ Models for Spin Glasses* (Volume I).
 
 @[expose] public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Filter Topology
 open scoped ENNReal
 
@@ -51,11 +55,11 @@ variable {X : Type*} [MeasurableSpace X] [PseudoEMetricSpace X] [BorelSpace X]
 case that the first and the last step are truncations. -/
 theorem transportCost_edist_sq_le_of_chain (μ₀ μ₁ μ₂ μ₃ μ₄ : Measure X) [IsFiniteMeasure μ₁]
     [IsFiniteMeasure μ₂] [IsFiniteMeasure μ₃] :
-    transportCost (fun x y : X => edist x y ^ 2) μ₀ μ₄ ≤
-      2 * transportCost (fun x y : X => edist x y ^ 2) μ₀ μ₁ +
-        (4 * transportCost (fun x y : X => edist x y ^ 2) μ₃ μ₄ +
-          (8 * transportCost (fun x y : X => edist x y ^ 2) μ₁ μ₂ +
-            8 * transportCost (fun x y : X => edist x y ^ 2) μ₂ μ₃)) := by
+    transportCost (fun z : X × X => edist z.1 z.2 ^ 2) μ₀ μ₄ ≤
+      2 * transportCost (fun z : X × X => edist z.1 z.2 ^ 2) μ₀ μ₁ +
+        (4 * transportCost (fun z : X × X => edist z.1 z.2 ^ 2) μ₃ μ₄ +
+          (8 * transportCost (fun z : X × X => edist z.1 z.2 ^ 2) μ₁ μ₂ +
+            8 * transportCost (fun z : X × X => edist z.1 z.2 ^ 2) μ₂ μ₃)) := by
   refine (transportCost_edist_sq_le_two_mul_add μ₀ μ₁ μ₄).trans ?_
   refine (mul_le_mul_right (add_le_add_right
     ((transportCost_edist_sq_le_two_mul_add μ₁ μ₃ μ₄).trans (mul_le_mul_right (add_le_add_left
@@ -68,14 +72,14 @@ if `Δ(μ a, θ) ≤ G a` a.e. for a finite measure `θ`, then
 theorem lintegral_prod_transportCost_le_four_mul_of_ae_le {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure X} {θ : Measure X}
     [IsFiniteMeasure θ] {G : Ω → ℝ≥0∞} (hGm : Measurable G)
-    (hG : ∀ᵐ a ∂P, transportCost (fun x y : X => edist x y ^ 2) (μ a) θ ≤ G a) :
-    ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ p.1) (μ p.2) ∂(P.prod P) ≤
+    (hG : ∀ᵐ a ∂P, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ a) θ ≤ G a) :
+    ∫⁻ p, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ p.1) (μ p.2) ∂(P.prod P) ≤
       4 * ∫⁻ a, G a ∂P := by
   have hprod_ae : ∀ᵐ p ∂(P.prod P),
-      transportCost (fun x y : X => edist x y ^ 2) (μ p.1) θ ≤ G p.1 ∧
-      transportCost (fun x y : X => edist x y ^ 2) (μ p.2) θ ≤ G p.2 :=
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ p.1) θ ≤ G p.1 ∧
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ p.2) θ ≤ G p.2 :=
     (Measure.quasiMeasurePreserving_fst.ae hG).and (Measure.quasiMeasurePreserving_snd.ae hG)
-  calc ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ p.1) (μ p.2) ∂(P.prod P)
+  calc ∫⁻ p, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ p.1) (μ p.2) ∂(P.prod P)
       ≤ ∫⁻ p, (2 * G p.1 + 2 * G p.2) ∂(P.prod P) :=
         lintegral_mono_ae (hprod_ae.mono fun p ⟨h1, h2⟩ => by
           rw [← mul_add]
@@ -109,26 +113,26 @@ theorem limsup_lintegral_transportCost_and_prod_le_of_envelope
     {G g : ∀ N, Ω N → ℝ≥0∞} (hGm : ∀ N, Measurable (G N))
     {J : ℕ → ℝ≥0∞} {c K C : ℝ≥0∞} (hK : K ≠ ⊤) (hC : C ≠ ⊤)
     (hG_ge : ∀ᶠ N in atTop, ∀ᵐ a ∂(P N),
-      transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ≤ G N a)
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N a) (θ N) ≤ G N a)
     (hG_int : ∀ᶠ N in atTop,
       ∫⁻ a, G N a ∂(P N) ≤ c + K * (∫⁻ a, g N a ∂(P N) + C * J N))
     (hglim : Tendsto (fun N => ∫⁻ a, g N a ∂(P N)) atTop (𝓝 0)) :
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ∂(P N))
+    limsup (fun N => ∫⁻ a, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N a) (θ N) ∂(P N))
         atTop ≤ (K * C) * limsup J atTop + c ∧
-    limsup (fun N => ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ N p.1) (μ N p.2)
+    limsup (fun N => ∫⁻ p, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N p.1) (μ N p.2)
         ∂((P N).prod (P N))) atTop ≤
       (4 * (K * C)) * limsup J atTop + 4 * c := by
   have h1 : ∀ᶠ N in atTop,
-      ∫⁻ a, transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ∂(P N) ≤
+      ∫⁻ a, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N a) (θ N) ∂(P N) ≤
         c + K * (∫⁻ a, g N a ∂(P N) + C * J N) := by
     filter_upwards [hG_ge, hG_int] with _ hge hint
     exact (lintegral_mono_ae hge).trans hint
   have h2 : ∀ᶠ N in atTop,
-      ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ N p.1) (μ N p.2)
+      ∫⁻ p, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N p.1) (μ N p.2)
           ∂((P N).prod (P N)) ≤
         4 * c + (4 * K) * (∫⁻ a, g N a ∂(P N) + C * J N) := by
     filter_upwards [hθ_fin, hG_ge, hG_int] with N hfin hge hint
-    calc ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ N p.1) (μ N p.2)
+    calc ∫⁻ p, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N p.1) (μ N p.2)
             ∂((P N).prod (P N))
         ≤ 4 * ∫⁻ a, G N a ∂(P N) :=
           lintegral_prod_transportCost_le_four_mul_of_ae_le (hGm N) hge
@@ -164,13 +168,14 @@ theorem limsup_lintegral_transportCost_and_prod_le_of_copies
     {D : ∀ N, Ω N × Ω N → ℝ≥0∞} (hD : ∀ N, Measurable (D N)) {A g : ∀ N, Ω N → ℝ≥0∞}
     (hA : ∀ N, Measurable (A N)) (hg : ∀ N, Measurable (g N)) {c K C : ℝ≥0∞} (hK : K ≠ ⊤)
     (hC : C ≠ ⊤)
-    (hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N, transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ≤
+    (hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N,
+        transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N a) (θ N) ≤
       A N a + K * (g N a + C * ∫⁻ a', D N (a, a') ∂P N))
     (hAc : ∀ᶠ N in atTop, ∫⁻ a, A N a ∂P N ≤ c)
     (hlim : Tendsto (fun N => ∫⁻ a, g N a ∂P N) atTop (𝓝 0)) :
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ∂P N)
+    limsup (fun N => ∫⁻ a, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N a) (θ N) ∂P N)
         atTop ≤ K * C * limsup (fun N => ∫⁻ p, D N p ∂(P N).prod (P N)) atTop + c ∧
-    limsup (fun N => ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ N p.1) (μ N p.2)
+    limsup (fun N => ∫⁻ p, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N p.1) (μ N p.2)
         ∂((P N).prod (P N))) atTop ≤
       4 * (K * C) * limsup (fun N => ∫⁻ p, D N p ∂(P N).prod (P N)) atTop + 4 * c := by
   refine limsup_lintegral_transportCost_and_prod_le_of_envelope hθ
@@ -203,18 +208,19 @@ theorem exists_measurable_ge_empirical_map_of_tendsto_integral_sq
       Tendsto (fun N => ∫ ω, ((K N : ℝ)⁻¹ * ∑ i, f (X N ω i) -
         ∫ ξ, f (Y N ω ξ) ∂Q N) ^ 2 ∂P N) atTop (𝓝 0)) :
     ∃ g : ∀ N, Ω N → ℝ≥0∞, (∀ N, Measurable (g N)) ∧
-      (∀ᶠ N in atTop, ∀ᵐ ω ∂P N, transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (X N ω)) ((Q N).map (Y N ω)) ≤ g N ω) ∧
+      (∀ᶠ N in atTop, ∀ᵐ ω ∂P N, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (X N ω)) ((Q N).map (Y N ω)) ≤ g N ω) ∧
       Tendsto (fun N => ∫⁻ ω, g N ω ∂P N) atTop (𝓝 0) := by
   have hYma : ∀ N ω, Measurable (Y N ω) := fun N ω =>
     (hYm N).comp (measurable_const.prodMk measurable_id)
   -- for the finitely many `N` with `K N = 0` the empirical measure is replaced by `δ₀`
   let μ (N : ℕ) (ω : Ω N) : Measure ℝ :=
-    if 0 < K N then empiricalMeasure (X N ω) else Measure.dirac 0
-  have hμ : ∀ {N}, 0 < K N → ∀ ω, μ N ω = empiricalMeasure (X N ω) := fun h _ => ite_eq_left h
+    if 0 < K N then empiricalFiniteMeasure (X N ω) else Measure.dirac 0
+  have hμ : ∀ {N}, 0 < K N → ∀ ω, μ N ω = empiricalFiniteMeasure (X N ω) := fun h _ => ite_eq_left h
   have hμint : ∀ {N}, 0 < K N → ∀ (f : ℝ → ℝ) ω,
       ∫ x, f x ∂μ N ω = (K N : ℝ)⁻¹ * ∑ i, f (X N ω i) := fun {N} h f ω => by
-    rw [hμ h, integral_empiricalMeasure, Fintype.card_fin, smul_eq_mul]
+    rw [hμ h, integral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fin,
+        smul_eq_mul]
   have hνint : ∀ {f : ℝ → ℝ}, Continuous f → ∀ N ω,
       ∫ x, f x ∂(Q N).map (Y N ω) = ∫ ξ, f (Y N ω ξ) ∂Q N := fun hf N ω =>
     integral_map (hYma N ω).aemeasurable hf.aestronglyMeasurable
@@ -263,10 +269,10 @@ theorem tendsto_integral_sq_integral_sub_of_continuousOn (hK : Tendsto K atTop a
     (hY : ∀ N ω, Measurable (Y N ω))
     (hUb : ∀ᶠ N in atTop, ∀ᵐ ω ∂P N, ∀ j, U N ω j ∈ Set.Icc 0 b)
     (hYb : ∀ᶠ N in atTop, ∀ᵐ ω ∂P N, ∀ᵐ c ∂Q N, Y N ω c ∈ Set.Icc 0 b)
-    (hΔ : Tendsto (fun N => ∫⁻ ω, transportCost (fun x y : ℝ => edist x y ^ 2)
-      (empiricalMeasure (U N ω)) ((Q N).map (Y N ω)) ∂P N) atTop (𝓝 0))
+    (hΔ : Tendsto (fun N => ∫⁻ ω, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure (U N ω)) ((Q N).map (Y N ω)) ∂P N) atTop (𝓝 0))
     {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc 0 b)) :
-    Tendsto (fun N => ∫ ω, (∫ x, f x ∂empiricalMeasure (U N ω) -
+    Tendsto (fun N => ∫ ω, (∫ x, f x ∂empiricalFiniteMeasure (U N ω) -
       ∫ x, f x ∂(Q N).map (Y N ω)) ^ 2 ∂P N) atTop (𝓝 0) := by
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
   have h := (isCompact_Icc.uniformContinuousOn_of_continuous
@@ -274,7 +280,7 @@ theorem tendsto_integral_sq_integral_sub_of_continuousOn (hK : Tendsto K atTop a
     (C := C.toNNReal) (fun x hx => by
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
       exact (hC x hx).trans (le_max_left _ _)) 2 (P := P)
-    (μ := fun N ω => empiricalMeasure (U N ω)) (ν := fun N ω => (Q N).map (Y N ω))
+    (μ := fun N ω => empiricalFiniteMeasure (U N ω)) (ν := fun N ω => (Q N).map (Y N ω))
     ?_ ?_ hΔ
   · simpa only [Real.norm_eq_abs, sq_abs] using h
   · filter_upwards [hUb, hK.eventually_ge_atTop 1] with N hN hK1
@@ -293,8 +299,8 @@ theorem eventually_abs_integral_mul_sub_le_of_continuousOn (hK : Tendsto K atTop
     (hb : 0 ≤ b) (hY : ∀ N ω, Measurable (Y N ω))
     (hUb : ∀ᶠ N in atTop, ∀ᵐ ω ∂P N, ∀ j, U N ω j ∈ Set.Icc 0 b)
     (hYb : ∀ᶠ N in atTop, ∀ᵐ ω ∂P N, ∀ᵐ c ∂Q N, Y N ω c ∈ Set.Icc 0 b)
-    (hΔ : Tendsto (fun N => ∫⁻ ω, transportCost (fun x y : ℝ => edist x y ^ 2)
-      (empiricalMeasure (U N ω)) ((Q N).map (Y N ω)) ∂P N) atTop (𝓝 0))
+    (hΔ : Tendsto (fun N => ∫⁻ ω, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure (U N ω)) ((Q N).map (Y N ω)) ∂P N) atTop (𝓝 0))
     (hexch : ∀ f : ℝ → ℝ, Measurable f → ∀ C : ℝ, (∀ x, |f x| ≤ C) → ∀ N (j₁ j₂ : Fin (K N)),
       j₁ ≠ j₂ → ∫ ω, ((K N : ℝ)⁻¹ * ∑ j, f (U N ω j) - ∫ c, f (Y N ω c) ∂Q N) ^ 2 ∂P N =
         (K N : ℝ)⁻¹ * ∫ ω, (f (U N ω j₁) - ∫ c, f (Y N ω c) ∂Q N) ^ 2 ∂P N +
@@ -333,8 +339,10 @@ theorem eventually_abs_integral_mul_sub_le_of_continuousOn (hK : Tendsto K atTop
     · rw [Real.norm_eq_abs, abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _)
         ((abs_sub _ _).trans (add_le_add (hFC _) (hBC ω))) 2
-  have hmean : ∀ ω, ∫ x, F x ∂empiricalMeasure (U N ω) = (K N : ℝ)⁻¹ * ∑ j, F (U N ω j) :=
-    fun ω => by simpa [Fintype.card_fin] using integral_empiricalMeasure (U N ω) F
+  have hmean : ∀ ω, ∫ x, F x ∂empiricalFiniteMeasure (U N ω) = (K N : ℝ)⁻¹ * ∑ j, F (U N ω j) :=
+    fun ω => by
+      simpa [Fintype.card_fin] using
+        integral_empiricalFiniteMeasure_of_measurableSingletonClass (x := U N ω) F
   simp only [hmap, hmean] at hN
   have hkey := abs_offDiag_le_of_average_eq (by exact_mod_cast hK2)
     (integral_nonneg fun _ => sq_nonneg _) (integral_nonneg fun _ => sq_nonneg _) hD

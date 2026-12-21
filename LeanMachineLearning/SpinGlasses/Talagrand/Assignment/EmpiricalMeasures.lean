@@ -34,6 +34,8 @@ coordinate outside the original rectangle in the same finite product probability
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open Finset MeasureTheory
 open scoped EmbeddingSum SpinGlasses.Assignment
 
@@ -43,11 +45,11 @@ namespace Assignment
 
 /-- The empirical measure `μ_N` of the column ratios of the matrix `a`. -/
 scoped notation "colRatioEmpirical[" a "]" =>
-  empiricalMeasure fun j => colRatio[a](Finset.univ, Finset.univ, j)
+  (empiricalFiniteMeasure fun j => colRatio[a](Finset.univ, Finset.univ, j) : Measure ℝ)
 
 /-- The empirical measure `ν_N` of the row ratios of the matrix `a`. -/
 scoped notation "rowRatioEmpirical[" a "]" =>
-  empiricalMeasure fun i => rowRatio[a](Finset.univ, Finset.univ, i)
+  (empiricalFiniteMeasure fun i => rowRatio[a](Finset.univ, Finset.univ, i) : Measure ℝ)
 
 /-- The auxiliary law `μ'_N`: the law of `(1 + ∑ₖ c(k) w(k))⁻¹` for fresh weights `c`, where `w`
 are the row ratios of an independent `ι × κ` matrix of weights at scale `γ`. -/

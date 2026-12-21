@@ -34,6 +34,8 @@ compact set, also when the measures are random.
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory Filter Topology
 open scoped ENNReal NNReal
 
@@ -75,21 +77,20 @@ variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace
 `‖f x - f y‖ ≤ ε + K c(x, y)` for `x, y` in a set that carries the probability measures `μ` and
 `ν`, then `‖∫ f dμ - ∫ f dν‖ ≤ ε + K · transportCost c μ ν`. -/
 theorem enorm_integral_sub_le_add_mul_transportCost {μ ν : Measure α} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {c : α → α → ℝ≥0∞} {f : α → E} {ε : ℝ≥0∞} {K : ℝ≥0} {s : Set α}
+    [IsProbabilityMeasure ν] {c : α × α → ℝ≥0∞} {f : α → E} {ε : ℝ≥0∞} {K : ℝ≥0} {s : Set α}
     (hμ : ∀ᵐ x ∂μ, x ∈ s) (hν : ∀ᵐ x ∂ν, x ∈ s)
-    (hf : ∀ x ∈ s, ∀ y ∈ s, ‖f x - f y‖ₑ ≤ ε + K * c x y)
+    (hf : ∀ x ∈ s, ∀ y ∈ s, ‖f x - f y‖ₑ ≤ ε + K * c (x, y))
     (hfμ : Integrable f μ) (hfν : Integrable f ν) :
     ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ₑ ≤ ε + K * transportCost c μ ν := by
-  have h := enorm_integral_sub_le_transportCost_of_lipschitzOn (c := fun x y => ε + K * c x y)
+  have h := enorm_integral_sub_le_transportCost_of_lipschitzOn (c := fun z => ε + K * c z)
     one_ne_zero hμ hν (fun x hx y hy => by simpa using hf x hx y hy) hfμ hfν
   rw [ENNReal.coe_one, one_mul] at h
   refine h.trans ?_
-  have : Nonempty {π : Measure (α × α) // π.fst = μ ∧ π.snd = ν} :=
-    ⟨⟨μ.prod ν, Measure.fst_prod, Measure.snd_prod⟩⟩
-  rw [transportCost, transportCost, iInf_subtype', iInf_subtype',
+  have : Nonempty {π : Measure (α × α) // IsCoupling π μ ν} := ⟨⟨μ.prod ν, isCoupling_prod μ ν⟩⟩
+  rw [transportCost_def, transportCost_def, iInf_subtype', iInf_subtype',
     ENNReal.mul_iInf (fun h => absurd h ENNReal.coe_ne_top), ENNReal.add_iInf]
   refine iInf_mono fun π => ?_
-  have : IsProbabilityMeasure π.val := ⟨by rw [← Measure.fst_univ, π.property.1, measure_univ]⟩
+  have : IsProbabilityMeasure π.val := π.property.isProbabilityMeasure
   rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
     lintegral_const_mul' _ _ ENNReal.coe_ne_top]
 
@@ -120,7 +121,7 @@ theorem UniformContinuousOn.exists_enorm_integral_sub_le_add_mul_transportCost
     {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ K : ℝ≥0, ∀ (μ ν : Measure α) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν],
       (∀ᵐ x ∂μ, x ∈ s) → (∀ᵐ x ∂ν, x ∈ s) →
-        ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ₑ ≤ ε + K * transportCost (fun x y => edist x y ^ n) μ ν := by
+        ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ₑ ≤ ε + K * transportCost (fun z => edist z.1 z.2 ^ n) μ ν := by
   obtain ⟨K, hK⟩ := hf.exists_enorm_sub_le_add_mul_edist_pow hC n hε
   exact ⟨K, fun μ ν _ _ hμ hν => enorm_integral_sub_le_add_mul_transportCost hμ hν hK
     (hf.continuousOn.integrable_of_ae_mem hs hC hμ) (hf.continuousOn.integrable_of_ae_mem hs hC hν)⟩
@@ -136,7 +137,7 @@ theorem UniformContinuousOn.tendsto_integral_sq_norm_integral_sub_of_tendsto_tra
     {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] {μ ν : ∀ i, Ω i → Measure α}
     (hμ : ∀ᶠ i in L, ∀ᵐ ω ∂P i, IsProbabilityMeasure (μ i ω) ∧ ∀ᵐ x ∂μ i ω, x ∈ s)
     (hν : ∀ᶠ i in L, ∀ᵐ ω ∂P i, IsProbabilityMeasure (ν i ω) ∧ ∀ᵐ x ∂ν i ω, x ∈ s)
-    (h : Tendsto (fun i => ∫⁻ ω, transportCost (fun x y => edist x y ^ n) (μ i ω) (ν i ω) ∂P i)
+    (h : Tendsto (fun i => ∫⁻ ω, transportCost (fun z => edist z.1 z.2 ^ n) (μ i ω) (ν i ω) ∂P i)
       L (𝓝 0)) :
     Tendsto (fun i => ∫ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ν i ω‖ ^ 2 ∂P i) L (𝓝 0) := by
   -- it is enough to bound the lower integral, because the integrand is nonnegative
@@ -164,7 +165,7 @@ theorem UniformContinuousOn.tendsto_integral_sq_norm_integral_sub_of_tendsto_tra
     obtain ⟨ε, h2, h3⟩ := h1.exists
     exact ⟨ε, h3, h2⟩
   obtain ⟨K, hK⟩ := hf.exists_enorm_integral_sub_le_add_mul_transportCost hs hC n hε
-  have hKlim : Tendsto (fun i => K * ∫⁻ ω, transportCost (fun x y => edist x y ^ n)
+  have hKlim : Tendsto (fun i => K * ∫⁻ ω, transportCost (fun z => edist z.1 z.2 ^ n)
       (μ i ω) (ν i ω) ∂P i) L (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul h (Or.inr (ENNReal.coe_ne_top (r := K)))
   filter_upwards [hμ, hν, ENNReal.tendsto_nhds_zero.1 hKlim ε hε] with i hμi hνi hi
@@ -174,13 +175,15 @@ theorem UniformContinuousOn.tendsto_integral_sq_norm_integral_sub_of_tendsto_tra
     rw [probReal_univ, mul_one] at this
     exact ENNReal.coe_le_coe.2 this
   calc ∫⁻ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ν i ω‖ₑ ^ 2 ∂P i
-      ≤ ∫⁻ ω, 2 * C * (ε + K * transportCost (fun x y => edist x y ^ n) (μ i ω) (ν i ω)) ∂P i := by
+      ≤ ∫⁻ ω,
+          2 * C * (ε + K * transportCost (fun z => edist z.1 z.2 ^ n) (μ i ω) (ν i ω)) ∂P i := by
         refine lintegral_mono_ae ?_
         filter_upwards [hμi, hνi] with ω ⟨h1, h2⟩ ⟨h3, h4⟩
         rw [sq, two_mul]
         exact mul_le_mul' (eNorm_sub_le.trans (add_le_add (hnorm _ h2) (hnorm _ h4)))
           (hK _ _ h2 h4)
-    _ = 2 * C * (ε + K * ∫⁻ ω, transportCost (fun x y => edist x y ^ n) (μ i ω) (ν i ω) ∂P i) := by
+    _ = 2 * C * (ε + K * ∫⁻ ω,
+        transportCost (fun z => edist z.1 z.2 ^ n) (μ i ω) (ν i ω) ∂P i) := by
         rw [lintegral_const_mul' _ _ (by finiteness), lintegral_add_left measurable_const,
           lintegral_const, measure_univ, mul_one, lintegral_const_mul' _ _ ENNReal.coe_ne_top]
     _ ≤ 2 * C * (ε + ε) := by gcongr

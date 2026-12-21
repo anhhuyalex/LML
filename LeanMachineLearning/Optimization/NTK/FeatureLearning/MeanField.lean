@@ -18,8 +18,8 @@ integral `f_ρ(x) = ∫ p, p.1 * φ((√d)⁻¹ ⟨p.2, x⟩) ∂ρ` against a m
 parameter space `ℝ × (Fin d → ℝ)` ([Mei, Montanari, Nguyen 2018], [Chizat, Bach 2018]).
 
 No definition is introduced.  The single-neuron parameter space is the product `ℝ × (Fin d → ℝ)`
-itself, the neuron measure is `MeasureTheory.empiricalMeasure`
-(`ForMathlib/MeasureTheory/Measure/Empirical.lean`), the predictor is the integral written out,
+itself, the neuron measure is Tau Ceti's empirical measure
+`TauCeti.Probability.empiricalFiniteMeasure`, the predictor is the integral written out,
 and the mean-field loss `L(ρ)` is `NTK.mseLoss` applied to the function
 `fun x ρ => ∫ p, p.1 * φ((√d)⁻¹ * (p.2 ⬝ᵥ x)) ∂ρ`, because `mseLoss` and `trainingResidual` are
 polymorphic in the parameter space `Θ = Measure (ℝ × (Fin d → ℝ))`.
@@ -47,7 +47,7 @@ integrates every function, and no `0 < n` is needed either, since both sides van
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory TauCeti.Probability
 open scoped RealInnerProductSpace Matrix
 
 namespace NTK
@@ -60,15 +60,17 @@ network with neuron distribution `ρ` is the average
 `f_{ρ⁽ⁿ⁾}(x) = n⁻¹ ∑ᵢ aᵢ φ((√d)⁻¹ ⟨wᵢ, x⟩)`. -/
 theorem integral_empiricalMeasure_neuron (φ : ℝ → ℝ) (a : Fin n → ℝ)
     (W : Fin n → Fin d → ℝ) (x : Fin d → ℝ) :
-    ∫ p, p.1 * φ ((Real.sqrt (d : ℝ))⁻¹ * (p.2 ⬝ᵥ x)) ∂(empiricalMeasure fun i => (a i, W i)) =
+    ∫ p, p.1 * φ ((Real.sqrt (d : ℝ))⁻¹ * (p.2 ⬝ᵥ x)) ∂(empiricalFiniteMeasure (fun i => (a i,
+        W i)) : Measure (ℝ × (Fin d → ℝ))) =
       (n : ℝ)⁻¹ * ∑ i : Fin n, a i * φ ((Real.sqrt (d : ℝ))⁻¹ * (W i ⬝ᵥ x)) := by
-  rw [integral_empiricalMeasure, Fintype.card_fin, smul_eq_mul]
+  rw [integral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fin, smul_eq_mul]
 
 /-- **The neuron integral at the empirical measure is the mean-field network:** it equals
 `featureLearningNetwork (√n)` on the packed parameters `packParams W a`. -/
 theorem integral_empiricalMeasure_neuron_eq_featureLearningNetwork (φ : ℝ → ℝ)
     (a : Fin n → ℝ) (W : Fin n → Fin d → ℝ) (x : Fin d → ℝ) :
-    ∫ p, p.1 * φ ((Real.sqrt (d : ℝ))⁻¹ * (p.2 ⬝ᵥ x)) ∂(empiricalMeasure fun i => (a i, W i)) =
+    ∫ p, p.1 * φ ((Real.sqrt (d : ℝ))⁻¹ * (p.2 ⬝ᵥ x)) ∂(empiricalFiniteMeasure (fun i => (a i,
+        W i)) : Measure (ℝ × (Fin d → ℝ))) =
       featureLearningNetwork (Real.sqrt n) φ n d x (packParams W a) := by
   rw [integral_empiricalMeasure_neuron, featureLearningNetwork_sqrt_packParams]
 
@@ -79,7 +81,7 @@ theorem trainingResidual_integral_empiricalMeasure (φ : ℝ → ℝ)
     (y : EuclideanSpace ℝ (Fin m)) :
     trainingResidual (fun (x : Fin d → ℝ) (ρ : Measure (ℝ × (Fin d → ℝ))) =>
         ∫ p, p.1 * φ ((Real.sqrt (d : ℝ))⁻¹ * (p.2 ⬝ᵥ x)) ∂ρ) X y
-      (empiricalMeasure fun i => (a i, W i)) =
+      (empiricalFiniteMeasure fun i => (a i, W i)) =
       trainingResidual (featureLearningNetwork (Real.sqrt n) φ n d) X y (packParams W a) := by
   simp only [trainingResidual, integral_empiricalMeasure_neuron_eq_featureLearningNetwork]
 
@@ -91,7 +93,7 @@ theorem mseLoss_integral_empiricalMeasure (φ : ℝ → ℝ) (a : Fin n → ℝ)
     (W : Fin n → Fin d → ℝ) (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m)) :
     mseLoss (fun (x : Fin d → ℝ) (ρ : Measure (ℝ × (Fin d → ℝ))) =>
         ∫ p, p.1 * φ ((Real.sqrt (d : ℝ))⁻¹ * (p.2 ⬝ᵥ x)) ∂ρ) X y
-      (empiricalMeasure fun i => (a i, W i)) =
+      (empiricalFiniteMeasure fun i => (a i, W i)) =
       mseLoss (featureLearningNetwork (Real.sqrt n) φ n d) X y (packParams W a) := by
   rw [mseLoss, mseLoss, trainingResidual_integral_empiricalMeasure]
 

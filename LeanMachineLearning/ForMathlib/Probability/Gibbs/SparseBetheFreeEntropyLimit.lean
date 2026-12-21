@@ -21,6 +21,8 @@ in `x` in transport distance (`transportCost_le_of_isFixedPt_ferromagnet`).
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory Finset Real Set Filter Topology unitInterval
 open scoped NNReal ENNReal
 
@@ -37,7 +39,7 @@ theorem transportCost_le_of_isFixedPt_compoundLaw (hmin0 : 0 < hmin) (hf : Measu
     (hν : ν (Icc 0 J₂) = 1)
     (hμfix : (compoundLaw c ρ f μ).map (fun w => artanh (tanh J₁ * tanh w)) = μ)
     (hνfix : (compoundLaw c ρ f ν).map (fun w => artanh (tanh J₂ * tanh w)) = ν) :
-    transportCost (fun x y => EDist.edist x y) μ ν ≤
+    transportCost (fun z => EDist.edist z.1 z.2) μ ν ≤
       ENNReal.ofReal ((J₂ - J₁) / (artanh (tanh J₁ * tanh hmin) / J₂) ^ 2) := by
   have hm : ∀ J : ℝ, Measurable fun w : ℝ => artanh (tanh J * tanh w) := fun J =>
     measurable_artanh.comp (by fun_prop)
@@ -71,7 +73,7 @@ theorem abs_sparseBetheFreeEntropy_family_sub_le (hmin0 : 0 < hmin) (hf : Measur
     exact le_antisymm prob_le_one ((hsupp y hy).symm.le.trans
       (measure_mono (Icc_subset_Icc_right hyz)))
   have hcost : ∀ J₁ J₂ : ℝ, J / 2 ≤ J₁ → J₁ ≤ J₂ → J₂ ≤ 2 * J →
-      transportCost (fun a b => EDist.edist a b) (ν J₁) (ν J₂) ≤
+      transportCost (fun z => EDist.edist z.1 z.2) (ν J₁) (ν J₂) ≤
         ENNReal.ofReal ((J₂ - J₁) / r₀ ^ 2) := fun J₁ J₂ h1 h12 h2 => by
     have hJ₁ : 0 < J₁ := hJ2.trans_le h1
     have hJ₂ : 0 < J₂ := hJ₁.trans_le h12
@@ -88,7 +90,7 @@ theorem abs_sparseBetheFreeEntropy_family_sub_le (hmin0 : 0 < hmin) (hf : Measur
       div_le_div₀ (MeasureTheory.artanh_tanh_mul_tanh_pos hJ₁ hmin0).le hmono hJ₂ h2
     exact div_le_div_of_nonneg_left (sub_nonneg.2 h12) (pow_pos hr0 2)
       (pow_le_pow_left₀ hr0.le hrle 2)
-  have hW : transportCost (fun a b => EDist.edist a b) (ν x) (ν J) ≤
+  have hW : transportCost (fun z => EDist.edist z.1 z.2) (ν x) (ν J) ≤
       ENNReal.ofReal (|x - J| / r₀ ^ 2) := by
     rcases le_total x J with h | h
     · rw [abs_of_nonpos (sub_nonpos.2 h), neg_sub]

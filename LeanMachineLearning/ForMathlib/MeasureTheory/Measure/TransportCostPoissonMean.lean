@@ -21,6 +21,8 @@ random element has diameter `c` (`MeasureTheory.transportCost_map_poissonMeasure
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory
 open Filter Topology
 open scoped ENNReal NNReal
@@ -41,7 +43,7 @@ theorem transportCost_map_poissonMeasure_prod_le (R : Measure Ω) [IsProbability
     (h₂ : AEMeasurable F ((poissonMeasure (γ + δ)).prod R))
     (hF : ∀ᵐ z ∂((poissonMeasure γ).prod R), ∀ n m : ℕ, m ≠ 0 →
       edist (F (n, z.2)) (F (n + m, z.2)) ≤ c) :
-    transportCost (fun x y : Y => edist x y) (((poissonMeasure γ).prod R).map F)
+    transportCost (fun z : Y × Y => edist z.1 z.2) (((poissonMeasure γ).prod R).map F)
       (((poissonMeasure (γ + δ)).prod R).map F) ≤ c * δ := by
   set Q := ((poissonMeasure γ).prod (poissonMeasure δ)).prod R with hQ
   set G₁ : (ℕ × ℕ) × Ω → ℕ × Ω := fun ω => (ω.1.1, ω.2) with hG₁
@@ -89,7 +91,7 @@ theorem transportCost_map_poissonMeasure_prod_le (R : Measure Ω) [IsProbability
     rw [hΓ, Measure.snd_map_prodMk₀ hF₁ hF₂]
   have : IsProbabilityMeasure (Q.map (F ∘ G₁)) :=
     (Measure.isProbabilityMeasure_map_iff hF₁).2 inferInstance
-  refine (transportCost_le hΓ₁ hΓ₂).trans ?_
+  refine (transportCost_le_lintegral ⟨hΓ₁, hΓ₂⟩ _).trans ?_
   rw [hΓ, lintegral_map' (f := fun p : Y × Y => edist p.1 p.2) measurable_edist.aemeasurable
     (hF₁.prodMk hF₂)]
   have hae : ∀ᵐ ω ∂Q, ∀ n m : ℕ, m ≠ 0 → edist (F (n, ω.2)) (F (n + m, ω.2)) ≤ c := by
@@ -116,7 +118,8 @@ its mean for the transport cost. -/
 theorem transportCost_map_poissonMeasure_prod_le_abs_sub (R : Measure Ω) [IsProbabilityMeasure R]
     {F : ℕ × Ω → Y} (hF : Measurable F) {c : ℝ≥0∞}
     (hdiam : ∀ ω n m, edist (F (n, ω)) (F (m, ω)) ≤ c) (a b : ℝ≥0) :
-    transportCost edist (((poissonMeasure a).prod R).map F) (((poissonMeasure b).prod R).map F) ≤
+    transportCost (fun z => edist z.1 z.2) (((poissonMeasure a).prod R).map F)
+        (((poissonMeasure b).prod R).map F) ≤
       c * ENNReal.ofReal |(a : ℝ) - b| := by
   wlog hab : a ≤ b generalizing a b
   · rw [transportCost_edist_comm, abs_sub_comm]
@@ -134,7 +137,7 @@ theorem tendsto_transportCost_map_poissonMeasure_prod (R : Measure Ω) [IsProbab
     {F : ℕ × Ω → Y} (hF : Measurable F) {c : ℝ≥0∞} (hc : c ≠ ∞)
     (hdiam : ∀ ω n m, edist (F (n, ω)) (F (m, ω)) ≤ c) {κ : Type*} {l : Filter κ}
     {r : κ → ℝ≥0} {a : ℝ≥0} (hr : Tendsto r l (𝓝 a)) :
-    Tendsto (fun n => transportCost edist (((poissonMeasure (r n)).prod R).map F)
+    Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (((poissonMeasure (r n)).prod R).map F)
       (((poissonMeasure a).prod R).map F)) l (𝓝 0) := by
   have hrate : Tendsto (fun n => (r n : ℝ)) l (𝓝 (a : ℝ)) :=
     (NNReal.continuous_coe.tendsto a).comp hr

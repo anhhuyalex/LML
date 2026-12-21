@@ -44,6 +44,10 @@ constant, and only then integrate.
 
 @[expose] public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Finset MeasureTheory
 open scoped ENNReal EmbeddingSum SpinGlasses.Assignment
 
@@ -64,9 +68,9 @@ of columns of the large system. -/
 theorem transportCost_empirical_colRatio_comp_embedding_le [Nonempty κ'] {a : ι → κ → ℝ}
     (ha : ∀ x y, 0 < a x y) (e : ι' ↪ ι) (f : κ' ↪ κ) (h : Fintype.card ι ≤ Fintype.card κ)
     (h' : Fintype.card ι' ≤ Fintype.card κ') :
-    transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure fun j : κ => colRatio[a](univ, univ, j))
-        (empiricalMeasure fun j : κ' => colRatio[fun x y => a (e x) (f y)](univ, univ, j)) ≤
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure fun j : κ => colRatio[a](univ, univ, j))
+        (empiricalFiniteMeasure fun j : κ' => colRatio[fun x y => a (e x) (f y)](univ, univ, j)) ≤
       ((Fintype.card ι - Fintype.card ι' + 2 * (Fintype.card κ - Fintype.card κ') : ℕ) : ℝ≥0∞) /
         Fintype.card κ := by
   have ha0 : ∀ (S : Finset ι) (T : Finset κ), ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y :=
@@ -129,27 +133,29 @@ system, which has `M` columns, and `r` rows and `s` columns are removed. -/
 theorem lintegral_transportCost_empirical_colRatio_le_of_embedding [Nonempty κ'] {γ : ℝ}
     (hγ : 0 ≤ γ) (e : ι' ↪ ι) (f : κ' ↪ κ) (h : Fintype.card ι ≤ Fintype.card κ)
     (h' : Fintype.card ι' ≤ Fintype.card κ') (μ ρ : Measure ℝ) [IsFiniteMeasure ρ] :
-    ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2) μ
-        (empiricalMeasure fun j : κ' => colRatio[b](univ, univ, j)) ∂weightMatrixLaw[ι', κ', γ] ≤
-      4 * transportCost (fun x y : ℝ => edist x y ^ 2) ρ μ +
-        4 * ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure fun j : κ => colRatio[a](univ, univ, j)) ρ ∂weightMatrixLaw[ι, κ, γ] +
+    ∫⁻ b, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
+        (empiricalFiniteMeasure fun j : κ' => colRatio[b](univ, univ, j)) ∂weightMatrixLaw[ι', κ',
+            γ] ≤
+      4 * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) ρ μ +
+        4 * ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+          (empiricalFiniteMeasure fun j : κ => colRatio[a](univ, univ, j)) ρ ∂weightMatrixLaw[ι, κ,
+              γ] +
         2 * (((Fintype.card ι - Fintype.card ι' +
           2 * (Fintype.card κ - Fintype.card κ') : ℕ) : ℝ≥0∞) / Fintype.card κ) := by
   have : Nonempty κ := Nonempty.map f inferInstance
   set E : ℝ≥0∞ := ((Fintype.card ι - Fintype.card ι' +
     2 * (Fintype.card κ - Fintype.card κ') : ℕ) : ℝ≥0∞) / Fintype.card κ
   refine (lintegral_weightMatrixLaw_le_lintegral_comp_embedding γ e f _).trans ?_
-  calc _ ≤ ∫⁻ a, (4 * transportCost (fun x y : ℝ => edist x y ^ 2)
-            (empiricalMeasure fun j : κ => colRatio[a](univ, univ, j)) ρ +
-          (4 * transportCost (fun x y : ℝ => edist x y ^ 2) ρ μ + 2 * E))
+  calc _ ≤ ∫⁻ a, (4 * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+            (empiricalFiniteMeasure fun j : κ => colRatio[a](univ, univ, j)) ρ +
+          (4 * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) ρ μ + 2 * E))
           ∂weightMatrixLaw[ι, κ, γ] := by
         refine lintegral_mono_ae ((ae_forall_forall_pos_weightMatrixLaw hγ).mono fun a ha => ?_)
         have hdet := transportCost_empirical_colRatio_comp_embedding_le ha e f h h'
         rw [transportCost_edist_sq_comm, transportCost_edist_sq_comm ρ μ]
         rw [transportCost_edist_sq_comm] at hdet
         refine (transportCost_edist_sq_le_three_step _
-          (empiricalMeasure fun j : κ => colRatio[a](univ, univ, j)) ρ μ).trans ?_
+          (empiricalFiniteMeasure fun j : κ => colRatio[a](univ, univ, j)) ρ μ).trans ?_
         calc _ ≤ 2 * E + _ + _ := by gcongr
           _ = _ := by ring
     _ = _ := by
@@ -176,15 +182,16 @@ supplies the second. -/
 theorem tendsto_lintegral_transportCost_empirical_colRatio_of_row_removed (hα : 0 ≤ α)
     (hβ : 0 ≤ β) {μ : Measure ℝ} {ρ : ℕ → Measure ℝ} [∀ N, IsFiniteMeasure (ρ N)]
     (hμρ : Tendsto (fun N : ℕ => ∫⁻ a : Fin N → Fin ⌊(N : ℝ) * (1 + α)⌋₊ → ℝ,
-      transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure fun j : Fin ⌊(N : ℝ) * (1 + α)⌋₊ => colRatio[a](univ, univ, j)) (ρ N)
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure fun j : Fin ⌊(N : ℝ) * (1 + α)⌋₊ => colRatio[a](univ, univ,
+            j)) (ρ N)
       ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N]) atTop (𝓝 0))
-    (hρ : Tendsto (fun N : ℕ => transportCost (fun x y : ℝ => edist x y ^ 2) (ρ N) μ)
+    (hρ : Tendsto (fun N : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (ρ N) μ)
       atTop (𝓝 0))
     {r : ℕ} (hr : 1 ≤ r) :
     Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ
-          (empiricalMeasure fun j : Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ =>
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
+          (empiricalFiniteMeasure fun j : Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ =>
             colRatio[a](univ, univ, j))
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0) := by

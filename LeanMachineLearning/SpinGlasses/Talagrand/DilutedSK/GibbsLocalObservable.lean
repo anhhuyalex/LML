@@ -33,6 +33,8 @@ observable of Lemma 6.4.9, whose set `K` is the union of the blocks of the terms
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -151,7 +153,8 @@ theorem abs_integral_log_average_sub_le_of_transportCost (K : Finset ι) {F : (�
     (hloc : ∀ ρ ρ', (∀ i ∈ K, ρ i = ρ' i) → F ρ = F ρ') (hF0 : ∀ ρ, exp (-s) ≤ F ρ)
     (hFs : ∀ ρ, F ρ ≤ exp s) {L ρ₀ : Measure (ι → ℝ)} [IsProbabilityMeasure L]
     [IsProbabilityMeasure ρ₀] (hL : ∀ᵐ m ∂L, ∀ i, |m i| ≤ 1) (hρ₀ : ∀ᵐ m ∂ρ₀, ∀ i, |m i| ≤ 1)
-    {c₀ : ℝ} (hc : transportCost (fun x y : ι → ℝ => ∑ i ∈ K, edist (x i) (y i)) L ρ₀ ≤
+    {c₀ : ℝ} (hc : transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ K,
+        edist (z.1 i) (z.2 i)) L ρ₀ ≤
       ENNReal.ofReal c₀) (hc₀ : 0 ≤ c₀) :
     |∫ m, log (∑ ρ : ι → ℤˣ, (∏ i, (1 + m i * ((ρ i : ℤ) : ℝ)) / 2) * F ρ) ∂L -
       ∫ m, log (∑ ρ : ι → ℤˣ, (∏ i, (1 + m i * ((ρ i : ℤ) : ℝ)) / 2) * F ρ) ∂ρ₀| ≤
@@ -220,7 +223,8 @@ theorem abs_integral_log_average_sub_le_of_transportCost (K : Finset ι) {F : (�
     change ENNReal.ofReal |G m - G m'| ≤ ENNReal.ofReal (2 * exp (2 * s)) * _
     rw [← ENNReal.ofReal_mul hK0.le]
     exact ENNReal.ofReal_le_ofReal h1
-  have hmain := enorm_integral_sub_le_transportCost_of_lipschitzOn hK hL hρ₀ hlip hIntL hIntρ
+  have hmain := enorm_integral_sub_le_transportCost_of_lipschitzOn
+    (c := fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ K, edist (z.1 i) (z.2 i)) hK hL hρ₀ hlip hIntL hIntρ
   have hmain' : ‖∫ m, G m ∂L - ∫ m, G m ∂ρ₀‖ₑ ≤ ENNReal.ofReal (2 * exp (2 * s) * c₀) := by
     refine hmain.trans ?_
     rw [ENNReal.ofReal_mul hK0.le]
@@ -246,7 +250,7 @@ theorem abs_integral_log_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure ν] {N
     (hloc : ∀ ρ ρ', (∀ i ∈ K, ρ i = ρ' i) → F ρ = F ρ') (hF0 : ∀ ρ, exp (-s) ≤ F ρ)
     (hFs : ∀ ρ, F ρ ≤ exp s) {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) {c₀ : ℝ}
-    (hc : (transportCost (fun x y : ι → ℝ => ∑ i ∈ K, edist (x i) (y i))
+    (hc : (transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ K, edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal ≤ c₀) :
     |∫ ω, log (∫ ρ, F ρ ∂(Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
             (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2)))
@@ -343,9 +347,9 @@ theorem abs_integral_log_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure ν] {N
       (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
   have hLp := isProbabilityMeasure_magnetizationLaw (ι := ι) hθm ν lam (q := q)
   have hc₀ : 0 ≤ c₀ := (ENNReal.toReal_nonneg).trans hc
-  have hcost : transportCost (fun x y : ι → ℝ => ∑ i ∈ K, edist (x i) (y i))
+  have hcost : transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ K, edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) ≤ ENNReal.ofReal c₀ := by
-    have hfin : transportCost (fun x y : ι → ℝ => ∑ i ∈ K, edist (x i) (y i))
+    have hfin : transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ K, edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) ≠ ⊤ :=
       ne_top_of_le_ne_top (by finiteness)
         (transportCost_magnetizationLaw_le (ι := ι) hθm ν lam K μ hμ)

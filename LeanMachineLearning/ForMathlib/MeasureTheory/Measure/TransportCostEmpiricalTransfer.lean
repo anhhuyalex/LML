@@ -25,6 +25,8 @@ deterministic law `θ` in the quadratic transport cost `Δ`. The results of this
 
 @[expose] public section
 
+open TauCeti
+
 open Filter Topology
 open scoped ENNReal
 
@@ -43,19 +45,19 @@ theorem tendsto_transportCost_of_empirical_coupling {X : Type*} [MeasurableSpace
     {θ η : ℕ → Measure X} {m T : Measure X} [∀ k, IsProbabilityMeasure (θ k)]
     [∀ k a, IsProbabilityMeasure (bar k a)] {C₁ C₂ : ℝ≥0∞} (hC₁ : C₁ ≠ ⊤) (hC₂ : C₂ ≠ ⊤)
     {r : ℕ → ℝ≥0∞} (hr : Tendsto r atTop (𝓝 0))
-    (hemp : Tendsto (fun k => ∫⁻ a, transportCost (fun x y : X => edist x y ^ 2)
+    (hemp : Tendsto (fun k => ∫⁻ a, transportCost (fun z : X × X => edist z.1 z.2 ^ 2)
       (emp k a) (θ k) ∂P k) atTop (𝓝 0))
-    (hθ : Tendsto (fun k => transportCost (fun x y : X => edist x y ^ 2) (θ k) m) atTop (𝓝 0))
+    (hθ : Tendsto (fun k => transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (θ k) m) atTop (𝓝 0))
     (hbar : ∀ᶠ k in atTop, ∀ᵐ a ∂P k, G k a ∧
-      transportCost (fun x y : X => edist x y ^ 2) (bar k a) (η k) ≤
-        C₁ * ∫⁻ a', transportCost (fun x y : X => edist x y ^ 2) (emp k a) (emp k a') ∂P k)
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (bar k a) (η k) ≤
+        C₁ * ∫⁻ a', transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (emp k a) (emp k a') ∂P k)
     (hT : ∀ᶠ k in atTop, ∀ a, G k a →
-      transportCost (fun x y : X => edist x y ^ 2) m (emp k a) ≤ 1 →
-      transportCost (fun x y : X => edist x y ^ 2) T (bar k a) ≤
-        r k + C₂ * transportCost (fun x y : X => edist x y ^ 2) m (emp k a)) :
-    Tendsto (fun k => transportCost (fun x y : X => edist x y ^ 2) (η k) T) atTop (𝓝 0) := by
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) m (emp k a) ≤ 1 →
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) T (bar k a) ≤
+        r k + C₂ * transportCost (fun z : X × X => edist z.1 z.2 ^ 2) m (emp k a)) :
+    Tendsto (fun k => transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (η k) T) atTop (𝓝 0) := by
   have : Nonempty X := nonempty_of_isProbabilityMeasure (θ 0)
-  let Δ : Measure X → Measure X → ℝ≥0∞ := transportCost fun x y : X => edist x y ^ 2
+  let Δ : Measure X → Measure X → ℝ≥0∞ := transportCost fun z : X × X => edist z.1 z.2 ^ 2
   let I : ℕ → ℝ≥0∞ := fun k => ∫⁻ a, Δ (emp k a) (θ k) ∂P k
   let e : ℕ → ℝ≥0∞ := fun k => I k + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹
   have hmul : ∀ {C : ℝ≥0∞} {f : ℕ → ℝ≥0∞}, C ≠ ⊤ → Tendsto f atTop (𝓝 0) →
@@ -107,11 +109,11 @@ theorem tendsto_transportCost_dite_of_tendsto_mid {P : ℕ → Prop} [DecidableP
     {μ : ∀ N, P N → Measure X} {θ : ℕ → Measure X} {η : Measure X}
     (hθ : ∀ᶠ N in atTop, IsFiniteMeasure (θ N))
     (h₁ : Tendsto (fun N => if h : P N then
-      transportCost (fun x y : X => edist x y ^ 2) (μ N h) (θ N) else 0) atTop (𝓝 0))
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N h) (θ N) else 0) atTop (𝓝 0))
     (h₂ : Tendsto (fun N =>
-      transportCost (fun x y : X => edist x y ^ 2) (θ N) η) atTop (𝓝 0)) :
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (θ N) η) atTop (𝓝 0)) :
     Tendsto (fun N => if h : P N then
-      transportCost (fun x y : X => edist x y ^ 2) (μ N h) η else 0) atTop (𝓝 0) :=
+      transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (μ N h) η else 0) atTop (𝓝 0) :=
   (tendsto_transportCost_edist_sq_trans (μs := fun N => if h : P N then μ N h else 0) hθ
     (h₁.congr' (hP.mono fun N h => by simp only [h, dite_eq_left])) h₂).congr'
     (hP.mono fun N h => by simp only [h, dite_eq_left])
@@ -127,11 +129,11 @@ theorem enorm_sub_integral_sq_le {X E : Type*} [MeasurableSpace X] [PseudoEMetri
     (hμ : Integrable g μ) {c : E}
     (h : ∀ᵐ a ∂P, IsProbabilityMeasure (emp a) ∧ Integrable g (emp a) ∧ ∫ x, g x ∂emp a = c) :
     ‖c - ∫ x, g x ∂μ‖ₑ ^ 2 ≤ (K : ℝ≥0∞) ^ 2 *
-      (2 * (∫⁻ a, transportCost (fun x y : X => edist x y ^ 2) (emp a) θ ∂P +
-        transportCost (fun x y : X => edist x y ^ 2) θ μ)) := by
+      (2 * (∫⁻ a, transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (emp a) θ ∂P +
+        transportCost (fun z : X × X => edist z.1 z.2 ^ 2) θ μ)) := by
   calc ‖c - ∫ x, g x ∂μ‖ₑ ^ 2 = ∫⁻ _, ‖c - ∫ x, g x ∂μ‖ₑ ^ 2 ∂P := by simp
-    _ ≤ ∫⁻ a, (K : ℝ≥0∞) ^ 2 * (2 * (transportCost (fun x y : X => edist x y ^ 2) (emp a) θ +
-          transportCost (fun x y : X => edist x y ^ 2) θ μ)) ∂P := by
+    _ ≤ ∫⁻ a, (K : ℝ≥0∞) ^ 2 * (2 * (transportCost (fun z : X × X => edist z.1 z.2 ^ 2) (emp a) θ +
+          transportCost (fun z : X × X => edist z.1 z.2 ^ 2) θ μ)) ∂P := by
         refine lintegral_mono_ae (h.mono fun a ⟨_, hint, hmean⟩ => ?_)
         rw [← hmean]
         exact (enorm_integral_sub_sq_le_transportCost hg hint hμ).trans

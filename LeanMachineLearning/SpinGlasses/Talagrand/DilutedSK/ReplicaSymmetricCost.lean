@@ -32,6 +32,8 @@ law of the magnetizations is needed to compare different sets.
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -70,11 +72,11 @@ theorem isProbabilityMeasure_magnetizationLaw (hθm : Measurable (Function.uncur
 theorem transportCost_magnetizationLaw_le (hθm : Measurable (Function.uncurry θ))
     (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (A : Finset ι) (μ : Measure ℝ)
     [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
-    transportCost (fun x y : ι → ℝ => ∑ i ∈ A, edist (x i) (y i))
+    transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) ≤ 2 * A.card := by
   have := isProbabilityMeasure_magnetizationLaw (ι := ι) hθm ν lam
-  refine (transportCost_le (π := (magnetizationLaw q (ι := ι) θ ν lam).prod
-    (Measure.pi fun _ : ι => μ)) Measure.fst_prod Measure.snd_prod).trans ?_
+  refine (transportCost_le_lintegral (π := (magnetizationLaw q (ι := ι) θ ν lam).prod
+    (Measure.pi fun _ : ι => μ)) ⟨Measure.fst_prod, Measure.snd_prod⟩ _).trans ?_
   have h1 : ∀ᵐ x ∂(magnetizationLaw q (ι := ι) θ ν lam), x ∈ Set.univ.pi fun _ : ι =>
       Set.Icc (-1 : ℝ) 1 := by
     refine (ae_map_iff (measurable_magnetizations hθm).aemeasurable
@@ -131,7 +133,7 @@ noncomputable def replicaSymmetricCost (γ : ℝ≥0) (N k : ℕ) : ℝ :=
     ∃ lam : ℝ≥0, (lam : ℝ) * (N - 1).choose q = γ ∧ ∃ A : Finset ι, A.card ≤ k ∧
     ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ μ (Set.Icc (-1 : ℝ) 1) = 1 ∧
       dilutedFieldOperator θ ν γ μ = μ ∧
-      x = (transportCost (fun x y : ι → ℝ => ∑ i ∈ A, edist (x i) (y i))
+      x = (transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal}
 
 variable {θ ν}
@@ -148,7 +150,7 @@ theorem replicaSymmetricCost_le (hθm : Measurable (Function.uncurry θ)) [IsPro
   refine Real.sSup_le ?_ (by positivity)
   rintro x ⟨ι, _, _, -, lam, -, A, hA, μ, hμp, hμ, -, rfl⟩
   have h := transportCost_magnetizationLaw_le (ι := ι) hθm ν lam A μ hμ
-  have hfin : transportCost (fun x y : ι → ℝ => ∑ i ∈ A, edist (x i) (y i))
+  have hfin : transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) ≠ ⊤ :=
     ne_top_of_le_ne_top (by finiteness) h
   have := (ENNReal.toReal_le_toReal hfin (by finiteness)).2 h
@@ -162,7 +164,7 @@ theorem toReal_transportCost_le_replicaSymmetricCost (hθm : Measurable (Functio
     (hN : Fintype.card ι = N) {lam : ℝ≥0} (hlam : (lam : ℝ) * (N - 1).choose q = γ)
     {A : Finset ι} (hA : A.card ≤ k) {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hfix : dilutedFieldOperator θ ν γ μ = μ) :
-    (transportCost (fun x y : ι → ℝ => ∑ i ∈ A, edist (x i) (y i))
+    (transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal ≤
       replicaSymmetricCost θ ν γ N k := by
   refine le_csSup ⟨2 * k, ?_⟩ ⟨ι, inferInstance, inferInstance, hN, lam, hlam, A, hA, μ,

@@ -30,6 +30,8 @@ at cost at most `4 δ`, and the `k`-fold products of `T_{γ}(μ_-)` and `μ_γ` 
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory Function
 open scoped ENNReal NNReal
 
@@ -48,7 +50,7 @@ theorem transportCost_continuousSpinOperator_poisson_le
     (ν : Measure T) [IsProbabilityMeasure ν] (γ δ : ℝ≥0)
     (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
-    transportCost (fun x y => edist x y) (continuousSpinOperator η θ ν γ μ)
+    transportCost (fun z => edist z.1 z.2) (continuousSpinOperator η θ ν γ μ)
       (continuousSpinOperator η θ ν (γ + δ) μ) ≤ 2 * δ := by
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   set R := (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)
@@ -88,14 +90,14 @@ theorem transportCost_continuousSpinOperator_fixedPoints_le
     (hμ' : μ' {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
     (hfix : continuousSpinOperator η θ ν γ μ = μ)
     (hfix' : continuousSpinOperator η θ ν (γ + δ) μ' = μ') :
-    transportCost (fun x y => edist x y) μ μ' ≤ 4 * δ := by
+    transportCost (fun z => edist z.1 z.2) μ μ' ≤ 4 * δ := by
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => x₀)
   have hE0 : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
     integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
   have hA : ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν ≠ ∞ := by
     rw [lintegral_ofReal_two_mul_exp_eq hS0 ν hint]; exact ENNReal.ofReal_ne_top
-  set d := transportCost (fun x y => edist x y) μ μ' with hd
+  set d := transportCost (fun z => edist z.1 z.2) μ μ' with hd
   have hdfin : d ≠ ∞ := by
     refine ((transportCost_edist_le_ediam (K := {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1})
       (measurableSet_setOf_ae_nonneg_integral_eq_one η) μ μ' hμ hμ').trans_lt
@@ -104,7 +106,7 @@ theorem transportCost_continuousSpinOperator_fixedPoints_le
     exact edist_le_two_of_ae_nonneg_of_integral_eq_one hf.1 hf.2 hg.1 hg.2
   have tri := transportCost_edist_triangle (continuousSpinOperator η θ ν γ μ)
     (continuousSpinOperator η θ ν γ μ') (continuousSpinOperator η θ ν (γ + δ) μ')
-  have e : transportCost (fun x y => edist x y) (continuousSpinOperator η θ ν γ μ)
+  have e : transportCost (fun z => edist z.1 z.2) (continuousSpinOperator η θ ν γ μ)
       (continuousSpinOperator η θ ν (γ + δ) μ') = d := by rw [hfix, hfix']
   rw [e] at tri
   have h1 := transportCost_continuousSpinOperator_le ν γ hθm hθ hSm hA μ μ' hμ hμ'
@@ -141,7 +143,7 @@ theorem transportCost_pi_continuousSpinOperator_le
     (hμ' : μ' {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
     (hfix : continuousSpinOperator η θ ν (γ + δ) μ = μ)
     (hfix' : continuousSpinOperator η θ ν γ μ' = μ') (κ : Type*) [Fintype κ] :
-    transportCost (fun x y : κ → Lp ℝ 1 η => ∑ i, edist (x i) (y i))
+    transportCost (fun z : (κ → Lp ℝ 1 η) × (κ → Lp ℝ 1 η) => ∑ i, edist (z.1 i) (z.2 i))
       (Measure.pi fun _ : κ => continuousSpinOperator η θ ν (γ + δ) μ')
       (Measure.pi fun _ : κ => μ) ≤ Fintype.card κ * (2 * δ) := by
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
@@ -165,14 +167,14 @@ theorem transportCost_pi_continuousSpinOperator_le
     calc ENNReal.ofReal _ ≤ ENNReal.ofReal (1 / 2) := ENNReal.ofReal_le_ofReal this
       _ = 2⁻¹ := by
         rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  have h3 : transportCost (fun x y => edist x y) (continuousSpinOperator η θ ν (γ + δ) μ') μ ≤
+  have h3 : transportCost (fun z => edist z.1 z.2) (continuousSpinOperator η θ ν (γ + δ) μ') μ ≤
       2 * δ := by
     refine h2.trans ((mul_le_mul' hc h1).trans_eq ?_)
     have : (2⁻¹ : ℝ≥0∞) * 4 = 2 := by
       rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ← mul_assoc,
         ENNReal.inv_mul_cancel (by simp) (by simp), one_mul]
     rw [← mul_assoc, this]
-  refine (transportCost_pi_le (fun _ : κ => fun x y : Lp ℝ 1 η => edist x y)
+  refine (transportCost_pi_le (fun _ : κ => fun z : Lp ℝ 1 η × Lp ℝ 1 η => edist z.1 z.2)
     (fun _ => measurable_edist) (fun _ : κ => continuousSpinOperator η θ ν (γ + δ) μ')
     (fun _ => μ)).trans ?_
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -193,7 +195,7 @@ theorem transportCost_pi_continuousSpinOperator_le_div
     (hfix' : continuousSpinOperator η θ ν γ μ' = μ')
     (k N : ℕ) (κ : Type*) [Fintype κ] (hκ : Fintype.card κ = k) (hN : 0 < N)
     (hδ : (N : ℝ) * δ ≤ k * (q + 1) * ((γ + δ : ℝ≥0) : ℝ)) :
-    transportCost (fun x y : κ → Lp ℝ 1 η => ∑ i, edist (x i) (y i))
+    transportCost (fun z : (κ → Lp ℝ 1 η) × (κ → Lp ℝ 1 η) => ∑ i, edist (z.1 i) (z.2 i))
       (Measure.pi fun _ : κ => continuousSpinOperator η θ ν (γ + δ) μ')
       (Measure.pi fun _ : κ => μ) ≤
         ENNReal.ofReal (2 * k ^ 2 * (q + 1) * ((γ + δ : ℝ≥0) : ℝ) / N) := by

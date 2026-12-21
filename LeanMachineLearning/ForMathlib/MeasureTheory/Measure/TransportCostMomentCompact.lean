@@ -37,6 +37,8 @@ costs at most `C / b ^ (p - 2)`, and the quasi-triangle inequality (7.72) conclu
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory Filter Set Topology Metric
 open scoped ENNReal NNReal
 
@@ -99,10 +101,11 @@ radius `b > 0` radially onto its sphere costs at most `∫ ‖x‖ᵖ dθ / b ^ 
 transport cost, for every `p ≥ 2`. -/
 theorem transportCost_edist_sq_map_div_max_smul_le (θ : Measure E) {b : ℝ} (hb : 0 < b) {p : ℝ}
     (hp : 2 ≤ p) :
-    transportCost (fun x y : E => edist x y ^ 2) θ (θ.map fun x => (b / max b ‖x‖) • x) ≤
+    transportCost (fun z : E × E => edist z.1 z.2 ^ 2) θ (θ.map fun x => (b / max b ‖x‖) • x) ≤
       (∫⁻ x, ‖x‖ₑ ^ p ∂θ) / ENNReal.ofReal b ^ (p - 2) := by
   have hm := (continuous_div_max_smul (E := E) hb).measurable
-  refine (transportCost_le_lintegral (P := θ) (X := id) (Y := fun x => (b / max b ‖x‖) • x)
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := θ) (X := id) (Y := fun x =>
+      (b / max b ‖x‖) • x)
     ⟨measurable_id.aemeasurable, Measure.map_id⟩ ⟨hm.aemeasurable, rfl⟩
     (measurable_edist.pow_const 2)).trans ?_
   rw [div_eq_mul_inv, ← lintegral_mul_const' _ _
@@ -153,7 +156,7 @@ converge to the truncation of `ν` in the quadratic transport cost: they live on
 where weak convergence implies convergence of the transport cost. -/
 theorem tendsto_transportCost_edist_sq_map_div_max_smul {P : ℕ → ProbabilityMeasure E}
     {ν : ProbabilityMeasure E} (hP : Tendsto P atTop (𝓝 ν)) {b : ℝ} (hb : 0 < b) :
-    Tendsto (fun k => transportCost (fun x y : E => edist x y ^ 2)
+    Tendsto (fun k => transportCost (fun z : E × E => edist z.1 z.2 ^ 2)
       ((P k : Measure E).map fun x => (b / max b ‖x‖) • x)
       ((ν : Measure E).map fun x => (b / max b ‖x‖) • x)) atTop (𝓝 0) := by
   set K : Set E := closedBall 0 b
@@ -180,23 +183,24 @@ theorem tendsto_transportCost_edist_sq_map_div_max_smul {P : ℕ → Probability
   rw [mul_zero] at hW
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hW (fun _ => zero_le)
     fun k => ?_
-  rw [← hval, ← hval, transportCost_map_embedding he (fun _ _ => rfl)]
+  rw [← hval, ← hval, transportCost_map_embedding (c := fun z : K × K => edist z.1 z.2 ^ 2)
+    (cB := fun z : E × E => edist z.1 z.2 ^ 2) he (fun _ _ => rfl)]
   exact transportCost_edist_sq_le_mul hD ENNReal.ofReal_ne_top _ _
 
 /-- If the radial truncations of `θ` and `ν` at the level `b` move both measures by at most `δ`, and
 the truncated measures are at cost at most `δ`, then `θ` and `ν` are at cost at most `12 δ`. -/
 private lemma transportCost_edist_sq_le_of_map_le (θ ν : Measure E) [IsProbabilityMeasure θ]
     [IsProbabilityMeasure ν] {f : E → E} (hf : Measurable f) {δ : ℝ≥0∞}
-    (hθ : transportCost (fun x y : E => edist x y ^ 2) θ (θ.map f) ≤ δ)
-    (hν : transportCost (fun x y : E => edist x y ^ 2) ν (ν.map f) ≤ δ)
-    (h : transportCost (fun x y : E => edist x y ^ 2) (θ.map f) (ν.map f) ≤ δ) :
-    transportCost (fun x y : E => edist x y ^ 2) θ ν ≤ 12 * δ := by
+    (hθ : transportCost (fun z : E × E => edist z.1 z.2 ^ 2) θ (θ.map f) ≤ δ)
+    (hν : transportCost (fun z : E × E => edist z.1 z.2 ^ 2) ν (ν.map f) ≤ δ)
+    (h : transportCost (fun z : E × E => edist z.1 z.2 ^ 2) (θ.map f) (ν.map f) ≤ δ) :
+    transportCost (fun z : E × E => edist z.1 z.2 ^ 2) θ ν ≤ 12 * δ := by
   have : IsProbabilityMeasure (θ.map f) :=
     (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
   have : IsProbabilityMeasure (ν.map f) :=
     (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
   rw [transportCost_edist_sq_comm] at hν
-  calc transportCost (fun x y : E => edist x y ^ 2) θ ν ≤ 2 * (δ + 2 * (δ + δ)) :=
+  calc transportCost (fun z : E × E => edist z.1 z.2 ^ 2) θ ν ≤ 2 * (δ + 2 * (δ + δ)) :=
         (transportCost_edist_sq_le_two_mul_add _ (θ.map f) _).trans (by
           gcongr
           exact (transportCost_edist_sq_le_two_mul_add _ (ν.map f) _).trans (by gcongr))
@@ -213,7 +217,7 @@ theorem exists_tendsto_transportCost_edist_sq_subseq {p : ℝ} (hp : 2 < p) {C :
     (hθ : ∀ n, ∫⁻ x, ‖x‖ₑ ^ p ∂θ n ≤ C) :
     ∃ (φ : ℕ → ℕ) (ν : Measure E), StrictMono φ ∧ IsProbabilityMeasure ν ∧
       ∫⁻ x, ‖x‖ₑ ^ p ∂ν ≤ C ∧ (∀ F, IsClosed F → (∀ n, θ n F = 1) → ν F = 1) ∧
-      Tendsto (fun k => transportCost (fun x y : E => edist x y ^ 2) (θ (φ k)) ν) atTop
+      Tendsto (fun k => transportCost (fun z : E × E => edist z.1 z.2 ^ 2) (θ (φ k)) ν) atTop
         (𝓝 0) := by
   have hp0 : 0 < p := by linarith
   let P : ℕ → ProbabilityMeasure E := fun n => ⟨θ n, inferInstance⟩
@@ -242,7 +246,8 @@ theorem exists_tendsto_transportCost_edist_sq_subseq {p : ℝ} (hp : 2 < p) {C :
   obtain ⟨b, hbδ, hb⟩ := (((tendsto_div_ofReal_rpow_atTop hC
     (by linarith : 0 < p - 2)).eventually (eventually_le_nhds hδ)).and
       (eventually_gt_atTop 0)).exists
-  have htr : ∀ ρ : Measure E, ∫⁻ x, ‖x‖ₑ ^ p ∂ρ ≤ C → transportCost (fun x y : E => edist x y ^ 2)
+  have htr : ∀ ρ : Measure E, ∫⁻ x,
+      ‖x‖ₑ ^ p ∂ρ ≤ C → transportCost (fun z : E × E => edist z.1 z.2 ^ 2)
       ρ (ρ.map fun x => (b / max b ‖x‖) • x) ≤ ε / 12 := fun ρ hρ =>
     (transportCost_edist_sq_map_div_max_smul_le ρ hb hp.le).trans
       ((ENNReal.div_le_div_right hρ _).trans hbδ)

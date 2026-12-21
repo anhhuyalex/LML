@@ -3141,7 +3141,7 @@ $x$. Each of these conditions is closed in $M$.
 \end{proof}
 
 \begin{lemma}[Positive semidefinite arrays with compact diagonal form a compact set]\label{lem:sg:gram-compact}
-  \lean{Matrix.posSemidef_iff_forall_finset, Matrix.PosSemidef.norm_sq_apply_le,
+  \lean{Matrix.posSemidef_iff_forall_finset, Matrix.PosSemidef.normSq_le,
         Matrix.isCompact_setOf_posSemidef_diag_mem}
   \leanok
   \uses{lem:sg:gram-psd}
@@ -4812,12 +4812,12 @@ weak limit of their empirical measures. Formalized in
 \texttt{ForMathlib/Probability/EmpiricalConvergenceKernel.lean}.
 
 \begin{lemma}[Empirical measures converge, and a sample is dense in the support]\label{lem:sg:empirical}
-  \lean{MeasureTheory.map_empiricalMeasure,
+  \lean{MeasureTheory.map_coe_empiricalFiniteMeasure,
         ProbabilityTheory.ae_tendsto_empiricalMeasure,
         MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure,
         ProbabilityTheory.ae_forall_mapClusterPt_of_mem_support,
-        MeasureTheory.empiricalMeasure_apply,
-        MeasureTheory.measure_isOpen_eq_iSup_finset_biUnion}
+        TauCeti.Probability.empiricalMeasure_apply,
+        TauCeti.Probability.ConditionallyIIDWith.tendsto_empiricalMeasure_ae}
   \leanok
 \pansource{Section~1.5, the strong law for empirical measures before (1.103)}
 Let $X$ be a second countable topological space with its Borel $\sigma$-algebra, $\nu$ a probability
@@ -4842,7 +4842,11 @@ $\mathcal U$ that it contains. Hence
 \[
   \nu(G)=\sup_{U\in\mathcal U,\,U\subseteq G}\nu(U)\le\liminf_{n\to\infty}\mu_n(G),
 \]
-which implies weak convergence by the portmanteau theorem.
+which implies weak convergence by the portmanteau theorem. In Lean, (a) is the case of a constant
+directing measure of Tau Ceti's theorem for conditionally i.i.d.\ sequences
+(\texttt{TauCeti.Probability.ConditionallyIIDWith.tendsto\_empiricalMeasure\_ae}), whose proof is
+the argument above; an i.i.d.\ sequence is conditionally i.i.d.\ given the trivial
+$\sigma$-algebra.
 
 \emph{Step 2 (cluster points).} Let $V$ be an open neighbourhood of a point of the support, so $\nu(V)>0$.
 If only $m$ of the $x_i$ were in $V$, then $\mu_n(V)\le m/(n+1)\to0$, which contradicts
@@ -4851,8 +4855,8 @@ $\nu(V)\le\liminf_n\mu_n(V)$.
 
 \begin{lemma}[The limit of empirical measures is a measurable function of the points]
   \label{lem:sg:measurable-limit}
-  \lean{MeasureTheory.measurable_empiricalMeasure,
-        MeasureTheory.continuous_toProbabilityMeasure_empiricalMeasure,
+  \lean{MeasureTheory.measurable_coe_empiricalFiniteMeasure,
+        TauCeti.Probability.continuous_empiricalMeasureOfFintype,
         MeasureTheory.ProbabilityMeasure.measurable_coe_borel,
         MeasureTheory.ProbabilityMeasure.measurable_of_borel,
         MeasureTheory.exists_measurable_tendsto_empiricalMeasure}
@@ -8559,12 +8563,12 @@ assumption.
 \end{proof}
 
 \begin{lemma}[Cauchy--Schwarz inequality for the entries]\label{lem:sg:psd-entries}
-  \lean{Matrix.PosSemidef.mul_apply_le,
-        Matrix.PosSemidef.sq_apply_le}
+  \lean{Matrix.PosSemidef.normSq_le}
   \leanok
 \pansource{used implicitly in the proof of Theorem~2.15}
 If $M$ is a real or complex positive semidefinite matrix, possibly infinite, then
-$M_{ij}M_{ji}\le M_{ii}M_{jj}$. If $M$ is real, $M_{ij}^2\le M_{ii}M_{jj}$.
+$|M_{ij}|^2\le \operatorname{Re}M_{ii}\,\operatorname{Re}M_{jj}$. If $M$ is real, this reads
+$M_{ij}^2\le M_{ii}M_{jj}$. The Lean statement is Tau Ceti's.
 \end{lemma}
 \begin{proof}
   \leanok

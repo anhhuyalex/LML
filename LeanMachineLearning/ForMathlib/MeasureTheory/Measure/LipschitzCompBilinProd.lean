@@ -17,7 +17,7 @@ Let `B : E × F → G` be a continuous bilinear map between normed spaces, for e
 two real numbers or an inner product, and let `φ` be `K`-Lipschitz on `G`. Let `X` and `V` be
 independent variables with laws `μ` on `E` and `ν` on `F` and with finite first moments. The number
 `E φ(B(X, V)) = ∫ φ (B x v) ∂(μ ⊗ ν)` depends continuously on the two laws for the quadratic
-transport cost `Δ = transportCost (fun x y => edist x y ^ 2)`.
+transport cost `Δ = transportCost (fun z => edist z.1 z.2 ^ 2)`.
 
 * `LipschitzWith.integrable_comp_bilin_prod`: `φ (B x v)` is integrable for the product measure.
 * `LipschitzWith.integral_comp_bilin`: `v ↦ E φ(B(X, v))` is Lipschitz with constant `K ‖B‖ E‖X‖`.
@@ -27,6 +27,8 @@ transport cost `Δ = transportCost (fun x y => edist x y ^ 2)`.
 -/
 
 @[expose] public section
+
+open TauCeti
 
 open MeasureTheory Set
 open scoped ENNReal NNReal
@@ -87,9 +89,9 @@ theorem MeasureTheory.ofReal_sq_integral_comp_bilin_prod_sub_le [BorelSpace E]
     (hη : Integrable (fun x => x) η) (hθ : Integrable (fun x => x) θ) :
     ENNReal.ofReal ((∫ p, φ (B p.1 p.2) ∂(η.prod θ) - ∫ p, φ (B p.1 p.2) ∂(μ.prod ν)) ^ 2) ≤
       2 * ((K * ‖B‖₊ * (∫ x, ‖x‖ ∂η).toNNReal : ℝ≥0) : ℝ≥0∞) ^ 2 *
-          transportCost (fun x y => edist x y ^ 2) ν θ +
+          transportCost (fun z => edist z.1 z.2 ^ 2) ν θ +
         2 * ((K * ‖B‖₊ * (∫ x, ‖x‖ ∂ν).toNNReal : ℝ≥0) : ℝ≥0∞) ^ 2 *
-          transportCost (fun x y => edist x y ^ 2) μ η := by
+          transportCost (fun z => edist z.1 z.2 ^ 2) μ η := by
   have h1 := ofReal_sq_integral_sub_le_transportCost (μ := ν) (ν := θ)
     (hφ.integral_comp_bilin B hη)
     (hφ.integrable_comp_bilin_prod B hη hν).integral_prod_right

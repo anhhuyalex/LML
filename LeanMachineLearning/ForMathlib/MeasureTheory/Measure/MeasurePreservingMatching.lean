@@ -33,6 +33,8 @@ outside a small set. The additional variable in `[0, 1]` makes the atoms of `P` 
 
 @[expose] public section
 
+open TauCeti
+
 open ProbabilityTheory
 open scoped ENNReal unitInterval
 
@@ -133,7 +135,7 @@ theorem exists_coupling_measure_ne_lt {P Q : Measure F} [IsProbabilityMeasure P]
       split_ifs <;> simp
   rw [← Measure.sum_fintype, ← Measure.sum_fintype, Measure.sum_smul_dirac, Measure.sum_smul_dirac,
     one_mul] at h1
-  obtain ⟨γ, hγ₁, hγ₂, h2⟩ := exists_coupling_lt_of_transportCost_lt (h1.trans_lt h)
+  obtain ⟨γ, ⟨hγ₁, hγ₂⟩, h2⟩ := transportCost_lt_iff.1 (h1.trans_lt h)
   refine ⟨γ, hγ₁, hγ₂, lt_of_le_of_lt ?_ h2⟩
   rw [← lintegral_indicator_one (Set.toFinite _).measurableSet]
   refine lintegral_mono fun x => ?_

@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Random measures whose overlaps satisfy the Ghirlanda–Guerra identities
@@ -344,8 +345,10 @@ theorem GhirlandaGuerra.ae_ae_apply_self_eq (hG : Measurable G) (hK : Continuous
     exact mul_lt_mul_of_pos_right hlt (hx0.trans_lt hlt)
   obtain ⟨m, hm⟩ := exists_nat_one_div_lt (sub_pos.2 hlt')
   refine hxge m (measure_eq_zero_iff_ae_notMem.2 (hdiag.mono fun y hy hxy => ?_))
+  have hxy2 : K x y ^ 2 ≤ K x x * K y y := by
+    simpa [RCLike.normSq_eq_def', sq_abs] using (hpsd 2 ![x, y]).normSq_le 0 1
   have h1 : K x y ≤ √(K x x * q) := Real.le_sqrt_of_sq_le
-    (((hpsd 2 ![x, y]).sq_apply_le 0 1).trans (mul_le_mul_of_nonneg_left hy hx0))
+    (hxy2.trans (mul_le_mul_of_nonneg_left hy hx0))
   have h2 : q - 1 / ((m : ℝ) + 1) < K x y := hxy
   linarith
 

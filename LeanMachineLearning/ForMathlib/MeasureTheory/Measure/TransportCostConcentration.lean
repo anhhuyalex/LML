@@ -31,13 +31,18 @@ Spin Glasses*:
   under an independent product weight `a` is permutation-invariant in the coordinates, coupling
   `F(a ∘ τ, X)` with `F(a, X̃)` along a measurable argmin permutation `τ` of
   `∑ k, (X k - X̃ (τ k))²` bounds `∫⁻ ω, Δ(L_a(F(a, X ω)), L_{a, ω'}(F(a, X ω'))) ∂P` directly
-  by `C * ∫⁻ p, Δ(empiricalMeasure (X p.1), empiricalMeasure (X p.2)) ∂(P.prod P)` whenever
+  by `C * ∫⁻ p, Δ(empiricalFiniteMeasure (X p.1), empiricalFiniteMeasure (X p.2)) ∂(P.prod P)`
+  whenever
   `E_a (F(a, x) - F(a, y))² ≤ C * (card ι)⁻¹ ∑ k, (x k - y k)²`. This avoids Kantorovich
   duality (A.74) and Jensen's inequality for random measures.
 * **Limsup contraction in `ℝ≥0∞`:** if `x ≤ c * x` with `c < 1` and `x ≠ ⊤`, then `x = 0`.
 -/
 
 @[expose] public section
+
+open TauCeti.Probability
+
+open TauCeti
 
 open MeasureTheory Filter Set Finset Topology
 open scoped ENNReal
@@ -172,7 +177,7 @@ private lemma transportCost_edist_withDensity_dirac_le [PseudoEMetricSpace Y]
     [MeasurableSingletonClass Y] {f : Y → ℝ} (hf : Measurable f) (hS : MeasurableSet S) {c : Y}
     {δ : ℝ≥0∞} (hsupp : ∀ x ∈ S, f x ≠ 0 → edist x c ≤ δ) {μ : Measure Y} (hμS : μ Sᶜ = 0)
     (hfin : ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≠ ⊤) :
-    transportCost (fun x y : Y => edist x y) (μ.withDensity fun x => ENNReal.ofReal (f x))
+    transportCost (fun z : Y × Y => edist z.1 z.2) (μ.withDensity fun x => ENNReal.ofReal (f x))
         ((∫⁻ x, ENNReal.ofReal (f x) ∂μ) • Measure.dirac c) ≤
       δ * ∫⁻ x, ENNReal.ofReal (f x) ∂μ := by
   have h1 : IsFiniteMeasure (μ.withDensity fun x => ENNReal.ofReal (f x)) :=
@@ -205,21 +210,23 @@ theorem transportCost_edist_le_of_partitionOfUnity {Y ι : Type*} [MeasurableSpa
     {S : Set Y} (hSm : MeasurableSet S) (hφ1 : ∀ x ∈ S, ∑ i, φ i x = 1) (c : ι → Y) {δ : ℝ≥0∞}
     (hsupp : ∀ i x, x ∈ S → φ i x ≠ 0 → edist x (c i) ≤ δ)
     (μ : Measure Y) [IsProbabilityMeasure μ] (hμS : μ Sᶜ = 0) :
-    transportCost (fun x y : Y => edist x y) μ
+    transportCost (fun z : Y × Y => edist z.1 z.2) μ
         (∑ i, (∫⁻ x, ENNReal.ofReal (φ i x) ∂μ) • Measure.dirac (c i)) ≤ δ := by
   have hsum := sum_lintegral_ofReal_eq_one_of_sum_eq_one hφm hφ0 hφ1 hμS
   have hfin : ∀ i, ∫⁻ x, ENNReal.ofReal (φ i x) ∂μ ≠ ⊤ := fun i =>
     ne_top_of_le_ne_top ENNReal.one_ne_top (hsum ▸ Finset.single_le_sum
       (f := fun i => ∫⁻ x, ENNReal.ofReal (φ i x) ∂μ) (fun _ _ => zero_le) (Finset.mem_univ i))
-  calc transportCost (fun x y : Y => edist x y) μ
+  calc transportCost (fun z : Y × Y => edist z.1 z.2) μ
         (∑ i, (∫⁻ x, ENNReal.ofReal (φ i x) ∂μ) • Measure.dirac (c i))
-      = transportCost (fun x y : Y => edist x y)
+      = transportCost (fun z : Y × Y => edist z.1 z.2)
           (∑ i, μ.withDensity (fun x => ENNReal.ofReal (φ i x)))
           (∑ i, (∫⁻ x, ENNReal.ofReal (φ i x) ∂μ) • Measure.dirac (c i)) := by
         rw [sum_withDensity_eq_of_sum_eq_one hφm hφ0 hφ1 hμS]
-    _ ≤ ∑ i, transportCost (fun x y : Y => edist x y)
+    _ ≤ ∑ i, transportCost (fun z : Y × Y => edist z.1 z.2)
           (μ.withDensity (fun x => ENNReal.ofReal (φ i x)))
-          ((∫⁻ x, ENNReal.ofReal (φ i x) ∂μ) • Measure.dirac (c i)) := transportCost_sum_le _ _ _
+          ((∫⁻ x,
+              ENNReal.ofReal (φ i x) ∂μ) • Measure.dirac
+                  (c i)) := transportCost_finset_sum_le Finset.univ _ _ _
     _ ≤ ∑ i, δ * ∫⁻ x, ENNReal.ofReal (φ i x) ∂μ := Finset.sum_le_sum fun i _ =>
         transportCost_edist_withDensity_dirac_le (hφm i) hSm (hsupp i) hμS (hfin i)
     _ = δ := by rw [← Finset.mul_sum, hsum, mul_one]
@@ -237,7 +244,7 @@ theorem transportCost_edist_le_of_partitionOfUnity_pair {Y ι : Type*} [Measurab
     (hD : ∀ i j, edist (c i) (c j) ≤ D)
     (μ ν : Measure Y) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμS : μ Sᶜ = 0) (hνS : ν Sᶜ = 0) :
-    transportCost (fun x y : Y => edist x y) μ ν ≤
+    transportCost (fun z : Y × Y => edist z.1 z.2) μ ν ≤
       2 * δ + D * ∑ i, ENNReal.ofReal |∫ x, φ i x ∂μ - ∫ x, φ i x ∂ν| := by
   have hint : ∀ (ρ : Measure Y) [IsProbabilityMeasure ρ], ρ Sᶜ = 0 → ∀ i,
       ∫⁻ x, ENNReal.ofReal (φ i x) ∂ρ = ENNReal.ofReal (∫ x, φ i x ∂ρ) := fun ρ _ hρS i => by
@@ -258,7 +265,7 @@ theorem transportCost_edist_le_of_partitionOfUnity_pair {Y ι : Type*} [Measurab
   have h1 := transportCost_edist_le_of_partitionOfUnity φ hφm hφ0 hSm hφ1 c hsupp μ hμS
   have h2 := transportCost_edist_le_of_partitionOfUnity φ hφm hφ0 hSm hφ1 c hsupp ν hνS
   rw [transportCost_edist_comm] at h2
-  have h3 : transportCost (fun x y : Y => edist x y) (∑ i, a i • Measure.dirac (c i))
+  have h3 : transportCost (fun z : Y × Y => edist z.1 z.2) (∑ i, a i • Measure.dirac (c i))
       (∑ i, b i • Measure.dirac (c i)) ≤ D * ∑ i, (a i - min (a i) (b i)) :=
     transportCost_edist_le_mixture_weights_of_support (fun i => Measure.dirac (c i)) a b ha
       ((sum_lintegral_ofReal_eq_one_of_sum_eq_one hφm hφ0 hφ1 hμS).trans
@@ -271,7 +278,7 @@ theorem transportCost_edist_le_of_partitionOfUnity_pair {Y ι : Type*} [Measurab
     simp only [a, b, hint μ hμS i, hint ν hνS i, tsub_min,
       ← ENNReal.ofReal_sub _ (integral_nonneg (hφ0 i))]
     exact ENNReal.ofReal_le_ofReal (le_abs_self _)
-  calc transportCost (fun x y : Y => edist x y) μ ν
+  calc transportCost (fun z : Y × Y => edist z.1 z.2) μ ν
       ≤ δ + (D * ∑ i, (a i - min (a i) (b i)) + δ) :=
         (transportCost_edist_triangle μ (∑ i, a i • Measure.dirac (c i)) ν).trans (add_le_add h1
           ((transportCost_edist_triangle _ (∑ i, b i • Measure.dirac (c i)) ν).trans
@@ -284,23 +291,24 @@ theorem transportCost_edist_le_of_partitionOfUnity_pair {Y ι : Type*} [Measurab
 /-- If `μ` is carried by `A`, `ν` by `B`, and `c ≤ c'` on `A × B`, then the transport cost of `μ`
 and `ν` for `c` is at most the one for `c'`. -/
 theorem transportCost_mono_of_ae_mem {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {c c' : α → β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} {A : Set α} {B : Set β}
-    (hA : ∀ᵐ x ∂μ, x ∈ A) (hB : ∀ᵐ y ∂ν, y ∈ B) (h : ∀ x ∈ A, ∀ y ∈ B, c x y ≤ c' x y) :
+    {c c' : α × β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} {A : Set α} {B : Set β}
+    (hA : ∀ᵐ x ∂μ, x ∈ A) (hB : ∀ᵐ y ∂ν, y ∈ B) (h : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ c' (x, y)) :
     transportCost c μ ν ≤ transportCost c' μ ν := by
-  refine le_iInf₂ fun π hπ => (transportCost_le hπ.1 hπ.2).trans (lintegral_mono_ae ?_)
-  rw [← hπ.1] at hA
-  rw [← hπ.2] at hB
+  refine le_transportCost fun π hπ =>
+    (transportCost_le_lintegral hπ _).trans (lintegral_mono_ae ?_)
+  rw [← hπ.fst_eq] at hA
+  rw [← hπ.snd_eq] at hB
   filter_upwards [ae_of_ae_map measurable_fst.aemeasurable hA,
     ae_of_ae_map measurable_snd.aemeasurable hB] with p h1 h2 using h _ h1 _ h2
 
 /-- If `μ` is carried by `A`, `ν` by `B`, and the cost is at most `C` on `A × B`, then the transport
 cost of `μ` and `ν` is at most `C`. -/
 theorem transportCost_le_of_ae_mem {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {c : α → β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
+    {c : α × β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {A : Set α} {B : Set β} (hA : ∀ᵐ x ∂μ, x ∈ A) (hB : ∀ᵐ y ∂ν, y ∈ B)
-    {C : ℝ≥0∞} (hC : ∀ x ∈ A, ∀ y ∈ B, c x y ≤ C) : transportCost c μ ν ≤ C :=
-  (transportCost_mono_of_ae_mem hA hB hC).trans
-    ((transportCost_le (Measure.fst_prod (μ := μ) (ν := ν)) (by simp)).trans_eq (by simp))
+    {C : ℝ≥0∞} (hC : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ C) : transportCost c μ ν ≤ C :=
+  (transportCost_mono_of_ae_mem (c' := fun _ => C) hA hB hC).trans
+    ((transportCost_le_lintegral (isCoupling_prod μ ν) _).trans_eq (by simp))
 
 /-- The centers of the tent functions on `[a, b]` lie in `[a, b]`. -/
 private lemma tentFunction_center_mem_Icc {a b : ℝ} (hab : a ≤ b) (n : ℕ) (i : Fin (n + 1)) :
@@ -317,7 +325,7 @@ supported on `[a, b]` (`a < b`) and any `n ≥ 1`,
 theorem transportCost_edist_sq_le_sum_tentFunction {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 0 < n)
     (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : μ (Icc a b)ᶜ = 0) (hν : ν (Icc a b)ᶜ = 0) :
-    transportCost (fun x y : ℝ => edist x y ^ 2) μ ν ≤
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ ν ≤
       ENNReal.ofReal (b - a) * (2 * ENNReal.ofReal ((b - a) / n) +
         ENNReal.ofReal (b - a) * ∑ i : Fin (n + 1),
           ENNReal.ofReal |∫ x, tentFunction a b n i x ∂μ - ∫ x, tentFunction a b n i x ∂ν|) := by
@@ -326,13 +334,12 @@ theorem transportCost_edist_sq_le_sum_tentFunction {a b : ℝ} (hab : a < b) {n 
     fun x hx y hy => by
       rw [edist_dist, Real.dist_eq]
       exact ENNReal.ofReal_le_ofReal (abs_sub_le_of_le_of_le hx.1 hx.2 hy.1 hy.2)
-  calc transportCost (fun x y : ℝ => edist x y ^ 2) μ ν
-      ≤ transportCost (fun x y : ℝ => ENNReal.ofReal (b - a) * edist x y) μ ν :=
+  calc transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ ν
+      ≤ transportCost (fun z : ℝ × ℝ => ENNReal.ofReal (b - a) * edist z.1 z.2) μ ν :=
         transportCost_mono_of_ae_mem (ae_iff.2 hμ) (ae_iff.2 hν) fun x hx y hy => by
-          rw [sq]; exact mul_le_mul_left (hedist x hx y hy) _
-    _ = ENNReal.ofReal (b - a) * transportCost (fun x y : ℝ => edist x y) μ ν :=
-        transportCost_const_mul measurable_edist (ENNReal.ofReal_pos.2 hba).ne'
-          ENNReal.ofReal_ne_top μ ν
+          dsimp only; rw [sq]; exact mul_le_mul_left (hedist x hx y hy) _
+    _ = ENNReal.ofReal (b - a) * transportCost (fun z : ℝ × ℝ => edist z.1 z.2) μ ν :=
+        transportCost_const_mul (ENNReal.ofReal_pos.2 hba).ne' ENNReal.ofReal_ne_top
     _ ≤ _ := mul_le_mul_right ?_ _
   refine transportCost_edist_le_of_partitionOfUnity_pair (tentFunction a b n)
     (fun i => (continuous_tentFunction a b n i).measurable) (tentFunction_nonneg a b n)
@@ -443,7 +450,7 @@ theorem exists_measurable_ge_transportCost_edist_sq_tendsto_zero
     ∃ g : ∀ N, Ω N → ℝ≥0∞,
       (∀ N, Measurable (g N)) ∧
       (∀ᶠ N in atTop, ∀ᵐ ω ∂(P N),
-        transportCost (fun x y : ℝ => edist x y ^ 2) (μ N ω) (ν N ω) ≤ g N ω) ∧
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ N ω) (ν N ω) ≤ g N ω) ∧
       Tendsto (fun N => ∫⁻ ω, g N ω ∂(P N)) atTop (𝓝 0) := by
   let h : ∀ m : ℕ, Fin (m + 1 + 1) → ∀ N, Ω N → ℝ≥0∞ := fun m i N ω => ENNReal.ofReal
     |∫ x, tentFunction a b (m + 1) i x ∂(μ N ω) - ∫ x, tentFunction a b (m + 1) i x ∂(ν N ω)|
@@ -489,7 +496,7 @@ theorem tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq
     (hlim : ∀ (f : ℝ → ℝ) (K : NNReal), LipschitzWith K f → (∀ x, 0 ≤ f x ∧ f x ≤ 1) →
       Tendsto (fun N => ∫ ω, (∫ x, f x ∂(μ N ω) - ∫ x, f x ∂(ν N ω)) ^ 2 ∂(P N))
         atTop (𝓝 0)) :
-    Tendsto (fun N => ∫⁻ ω, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N ω) (ν N ω)
+    Tendsto (fun N => ∫⁻ ω, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ N ω) (ν N ω)
       ∂(P N)) atTop (𝓝 0) := by
   obtain ⟨g, -, hge, hg⟩ := exists_measurable_ge_transportCost_edist_sq_tendsto_zero hab μ ν hμp hνp
     hμ hν hmeas hlim
@@ -514,7 +521,7 @@ private theorem transportCost_edist_sq_map_le_of_perm_choice
     (x : ι → ℝ) (τ : Ω → Equiv.Perm ι)
     (hτ : ∀ σ : Equiv.Perm ι, MeasurableSet {ω' | τ ω' = σ}) :
     let Q := Measure.pi fun _ : ι => ρ
-    transportCost (fun u v : ℝ => edist u v ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q.map (fun a => F a x)) ((P.prod Q).map (fun p => F p.2 (X p.1))) ≤
       ∫⁻ ω', ∫⁻ a, edist (F a (x ∘ (τ ω').symm)) (F a (X ω')) ^ 2 ∂Q ∂P := by
   classical
@@ -553,7 +560,7 @@ private theorem transportCost_edist_sq_map_le_of_perm_choice
     rw [lintegral_const, measure_univ, mul_one]
   have hpair_meas : Measurable (fun p : Ω × (ι → ℝ) => edist (U p) (V p) ^ 2) :=
     (measurable_edist.comp (hU_meas.prodMk hV_meas)).pow_const 2
-  refine (transportCost_le_lintegral (P := P.prod Q) (X := U) (Y := V)
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P.prod Q) (X := U) (Y := V)
     ⟨hU_meas.aemeasurable, hU_law⟩ ⟨hV_meas.aemeasurable, rfl⟩
     (measurable_edist.pow_const 2)).trans ?_
   rw [lintegral_prod _ hpair_meas.aemeasurable]
@@ -567,8 +574,8 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
     ∃ τ : Ω → Ω → Equiv.Perm ι,
       (∀ ω σ, MeasurableSet {ω' | τ ω ω' = σ}) ∧
       ∀ ω ω', (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (X ω k) (X ω' (τ ω ω' k)) ^ 2 =
-        transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) := by
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+          (empiricalFiniteMeasure (X ω)) (empiricalFiniteMeasure (X ω')) := by
   classical
   let _ : MeasurableSpace (Equiv.Perm ι) := ⊤
   let cost (ω ω' : Ω) (σ : Equiv.Perm ι) : ℝ≥0∞ :=
@@ -587,7 +594,8 @@ private theorem exists_measurable_argmin_perm {Ω ι : Type*} [MeasurableSpace �
 
 /-- **Merged permutation coupling, for almost every `ω`.** Under the hypotheses of
 `lintegral_transportCost_edist_sq_map_le_of_perm_invariant` below,
-`Δ(μ̄ ω, μ') ≤ C * ∫⁻ ω', Δ(empiricalMeasure (X ω), empiricalMeasure (X ω')) ∂P` for `P`-a.e. `ω`.
+`Δ(μ̄ ω, μ') ≤ C * ∫⁻ ω', Δ(empiricalFiniteMeasure (X ω), empiricalFiniteMeasure (X ω')) ∂P` for
+`P`-a.e. `ω`.
 Because the right-hand side is measurable in `ω`, this allows adding bounds in `lintegral` without
 proving measurability of `ω ↦ Δ(μ̄ ω, μ')`. -/
 theorem ae_transportCost_edist_sq_map_le_of_perm_invariant
@@ -604,30 +612,31 @@ theorem ae_transportCost_edist_sq_map_le_of_perm_invariant
       ∫⁻ a, edist (F a x) (F a y) ^ 2 ∂(Measure.pi fun _ : ι => ρ) ≤
         C * ((Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (x k) (y k) ^ 2)) :
     let Q := Measure.pi fun _ : ι => ρ
-    ∀ᵐ ω ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
+    ∀ᵐ ω ∂P, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q.map (fun a => F a (X ω)))
         ((P.prod Q).map (fun p => F p.2 (X p.1))) ≤
-      C * ∫⁻ ω', transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) ∂P := by
+      C * ∫⁻ ω', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (X ω)) (empiricalFiniteMeasure (X ω')) ∂P := by
   intro Q
   obtain ⟨τ, hτ_meas, hτ_opt⟩ := exists_measurable_argmin_perm X hX
   filter_upwards [hXA] with ω hω
   have hinner : ∀ᵐ ω' ∂P, ∫⁻ a, edist (F a (X ω ∘ (τ ω ω').symm)) (F a (X ω')) ^ 2 ∂Q ≤
-      C * transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) := by
+      C * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (X ω)) (empiricalFiniteMeasure (X ω')) := by
     filter_upwards [hXA] with ω' hω'
     refine (hC (X ω ∘ (τ ω ω').symm) (hAperm (τ ω ω').symm hω) (X ω') hω').trans_eq ?_
     rw [← hτ_opt ω ω']
     congr 2
     exact Fintype.sum_equiv (τ ω ω').symm _ _ fun k => by simp
-  have hΔ : Measurable fun p : Ω × Ω => transportCost (fun x y : ℝ => edist x y ^ 2)
-      (empiricalMeasure (X p.1)) (empiricalMeasure (X p.2)) :=
+  have hΔ : Measurable fun p : Ω × Ω => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure (X p.1)) (empiricalFiniteMeasure (X p.2)) :=
     measurable_prod_transportCost_empiricalMeasure (measurable_edist.pow_const 2) hX hX
   have hpt := transportCost_edist_sq_map_le_of_perm_choice P ρ X hX F hF hperm (X ω) (τ ω)
     (hτ_meas ω)
   calc _ ≤ ∫⁻ ω', ∫⁻ a, edist (F a (X ω ∘ (τ ω ω').symm)) (F a (X ω')) ^ 2 ∂Q ∂P := hpt
-    _ ≤ ∫⁻ ω', C * transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (X ω)) (empiricalMeasure (X ω')) ∂P := lintegral_mono_ae hinner
+    _ ≤ ∫⁻ ω', C * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (X ω)) (empiricalFiniteMeasure
+            (X ω')) ∂P := lintegral_mono_ae hinner
     _ = _ := lintegral_const_mul C (hΔ.comp measurable_prodMk_left :)
 
 /-- **Merged permutation coupling (Talagrand, Lemmas 7.5.7 + 7.5.8 and Lemma 7.5.12).**
@@ -640,7 +649,8 @@ Let `X : Ω → ι → ℝ` be a measurable random family on a probability space
 
 Then, writing `μ̄ ω = Q.map (fun a => F a (X ω))` and
 `μ' = (P.prod Q).map (fun p => F p.2 (X p.1))`, we have
-`∫⁻ ω, Δ(μ̄ ω, μ') ∂P ≤ C * ∫⁻ p, Δ(empiricalMeasure (X p.1), empiricalMeasure (X p.2)) ∂(P × P)`.
+`∫⁻ ω, Δ(μ̄ ω, μ') ∂P ≤ C * ∫⁻ p, Δ(empiricalFiniteMeasure (X p.1), empiricalFiniteMeasure (X p.2))
+∂(P × P)`.
 
 This avoids both Kantorovich duality (A.74) and Jensen's inequality for random measures. -/
 theorem lintegral_transportCost_edist_sq_map_le_of_perm_invariant
@@ -657,14 +667,14 @@ theorem lintegral_transportCost_edist_sq_map_le_of_perm_invariant
       ∫⁻ a, edist (F a x) (F a y) ^ 2 ∂(Measure.pi fun _ : ι => ρ) ≤
         C * ((Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (x k) (y k) ^ 2)) :
     let Q := Measure.pi fun _ : ι => ρ
-    ∫⁻ ω, transportCost (fun x y : ℝ => edist x y ^ 2)
+    ∫⁻ ω, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q.map (fun a => F a (X ω)))
         ((P.prod Q).map (fun p => F p.2 (X p.1))) ∂P ≤
-      C * ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (X p.1)) (empiricalMeasure (X p.2)) ∂(P.prod P) := by
+      C * ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (X p.1)) (empiricalFiniteMeasure (X p.2)) ∂(P.prod P) := by
   intro Q
-  have hΔ : Measurable fun p : Ω × Ω => transportCost (fun x y : ℝ => edist x y ^ 2)
-      (empiricalMeasure (X p.1)) (empiricalMeasure (X p.2)) :=
+  have hΔ : Measurable fun p : Ω × Ω => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure (X p.1)) (empiricalFiniteMeasure (X p.2)) :=
     measurable_prod_transportCost_empiricalMeasure (measurable_edist.pow_const 2) hX hX
   refine (lintegral_mono_ae (ae_transportCost_edist_sq_map_le_of_perm_invariant P ρ X hX F hF hperm
     hAperm hXA hC)).trans_eq ?_

@@ -30,6 +30,8 @@ Theorem 6.7.9).
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Filter Topology Real
 open scoped ENNReal NNReal BoundedContinuousFunction
 
@@ -55,7 +57,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_moments (η : Measure α
       ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod ∂μ N -
       ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod ∂(continuousSpinOperator η θ ν γ (μ N)))
       atTop (𝓝 0)) :
-    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 η => edist a b) (μ N)
+    Tendsto (fun N => transportCost (fun z : (Lp ℝ 1 η) × (Lp ℝ 1 η) => edist z.1 z.2) (μ N)
       (continuousSpinOperator η θ ν γ (μ N))) atTop (𝓝 0) := by
   have hCc := isClosed_setOf_ae_nonneg_integral_eq_one η
   have hbd : ∀ f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}, ∀ x, |f.val x| ≤ 1 := fun f x => by
@@ -91,8 +93,8 @@ theorem continuousSpinOperator_eq_of_tendsto_transportCost (η : Measure α)
     {ρ : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure ρ]
     (hμ : ∀ n, μ n {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
     (hρ : ρ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
-    (hlim : Tendsto (fun n => transportCost edist (μ n) ρ) atTop (𝓝 0))
-    (hfix : Tendsto (fun n => transportCost edist (μ n)
+    (hlim : Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (μ n) ρ) atTop (𝓝 0))
+    (hfix : Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (μ n)
       (continuousSpinOperator η θ ν γ (μ n))) atTop (𝓝 0)) :
     continuousSpinOperator η θ ν γ ρ = ρ :=
   eq_of_tendsto_transportCost_and_tendsto_image hlim
@@ -136,7 +138,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
       ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod
         ∂(continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N]))
       atTop (𝓝 0)) :
-    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 η => edist a b)
+    Tendsto (fun N => transportCost (fun z : (Lp ℝ 1 η) × (Lp ℝ 1 η) => edist z.1 z.2)
       siteLaw[η, θ, ν, lam N, i N]
       (continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N])) atTop (𝓝 0) := by
   have hθm' : ∀ t, Measurable (θ t) := fun t =>
@@ -215,7 +217,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments_gaussianRe
       ∫ Y, (l.map fun f => ∫ x, f.val x * Y x ∂η).prod
         ∂(continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N]))
       atTop (𝓝 0)) :
-    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 η => edist a b)
+    Tendsto (fun N => transportCost (fun z : (Lp ℝ 1 η) × (Lp ℝ 1 η) => edist z.1 z.2)
       siteLaw[η, θ, ν, lam N, i N]
       (continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N])) atTop (𝓝 0) := by
   have : IsProbabilityMeasure η := by rw [hη]; infer_instance

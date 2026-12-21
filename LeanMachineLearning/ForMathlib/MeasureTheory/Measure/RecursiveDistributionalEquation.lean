@@ -31,6 +31,8 @@ No definition is introduced for the map on laws: it is
 
 @[expose] public section
 
+open TauCeti
+
 open ProbabilityTheory Function
 open scoped ENNReal NNReal
 
@@ -84,11 +86,11 @@ theorem transportCost_map_prod_infinitePi_le
       ∫⁻ ω, edist (F ω u) (F ω v) ∂ρ ≤ ∑' i, q i * edist (u i) (v i))
     (hq : ∑' i, q i ≠ ∞) (μ ν : Measure E) [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hμ : μ K = 1) (hν : ν K = 1) :
-    transportCost (fun x y => edist x y)
+    transportCost (fun z => edist z.1 z.2)
         ((ρ.prod (Measure.infinitePi fun _ : ι => μ)).map fun p => F p.1 p.2)
         ((ρ.prod (Measure.infinitePi fun _ : ι => ν)).map fun p => F p.1 p.2) ≤
-      (∑' i, q i) * transportCost (fun x y => edist x y) μ ν := by
-  refine le_mul_transportCost_of_forall_coupling hq fun π h1 h2 => ?_
+      (∑' i, q i) * transportCost (fun z => edist z.1 z.2) μ ν := by
+  refine le_mul_transportCost_of_forall_coupling hq fun π ⟨h1, h2⟩ => ?_
   have : IsProbabilityMeasure π :=
     ⟨by rw [← Measure.fst_univ, h1, measure_univ]⟩
   set P := ρ.prod (Measure.infinitePi fun _ : ι => π) with hP
@@ -100,7 +102,8 @@ theorem transportCost_map_prod_infinitePi_le
     refine ⟨(hF.comp (measurable_fst.prodMk (.of_eval fun i =>
       hf.comp ((measurable_pi_apply i).comp measurable_snd)))).aemeasurable, ?_⟩
     rw [map_prod_infinitePi_map_comp hF hf π]
-  refine (transportCost_le_lintegral (hlaw _ measurable_fst μ h1) (hlaw _ measurable_snd ν h2)
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (hlaw _ measurable_fst μ h1)
+      (hlaw _ measurable_snd ν h2)
     continuous_edist.measurable).trans ?_
   have hmemK : ∀ᵐ z ∂π, z.1 ∈ K ∧ z.2 ∈ K := by
     have h3 : ∀ᵐ x ∂π.map Prod.fst, x ∈ K := by
@@ -169,10 +172,10 @@ theorem transportCost_iterate_map_prod_infinitePi_le
     (hq : ∑' i, q i ≠ ∞) {μs : Measure E} [IsProbabilityMeasure μs] (hμs : μs K = 1)
     (hfix : (ρ.prod (Measure.infinitePi fun _ : ι => μs)).map (fun p => F p.1 p.2) = μs)
     (μ : Measure E) [IsProbabilityMeasure μ] (hμ : μ K = 1) (n : ℕ) :
-    transportCost (fun x y => edist x y)
+    transportCost (fun z => edist z.1 z.2)
         ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] μ)
         μs ≤
-      (∑' i, q i) ^ n * transportCost (fun x y => edist x y) μ μs := by
+      (∑' i, q i) ^ n * transportCost (fun z => edist z.1 z.2) μ μs := by
   set T := fun κ : Measure E =>
     (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2 with hT
   have hinv : ∀ n, IsProbabilityMeasure (T^[n] μ) ∧ T^[n] μ K = 1 := fun n => by

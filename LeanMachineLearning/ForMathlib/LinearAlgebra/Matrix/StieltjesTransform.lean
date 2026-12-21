@@ -18,7 +18,7 @@ public import Mathlib.Topology.ContinuousMap.Weierstrass
 # The Stieltjes transform of a Hermitian matrix
 
 For a Hermitian matrix `A : Matrix n n ℂ` with eigenvalues `λ₁, …, λ_N`, the *spectral measure*
-`ν_A = N⁻¹ ∑ᵢ δ_{λᵢ}` is `MeasureTheory.empiricalMeasure` of the eigenvalues.  It has Stieltjes
+`ν_A = N⁻¹ ∑ᵢ δ_{λᵢ}` is `empiricalFiniteMeasure` of the eigenvalues.  It has Stieltjes
 transform
 `S_A (z) = ∫ (x - z)⁻¹ dν_A (x) = N⁻¹ ∑ᵢ (λᵢ - z)⁻¹`, and since `det (A - z) = ∏ᵢ (λᵢ - z)`,
 `S_A (z) = N⁻¹ tr (A - z)⁻¹ = -N⁻¹ ∂_z log det (A - z)`.  Together with the inversion formula
@@ -42,6 +42,8 @@ determinant.  Krzakala--Zdeborová, Section 3.1.
 -/
 
 @[expose] public section
+
+open TauCeti.Probability
 
 open MeasureTheory Complex Filter Topology Matrix
 open scoped NNReal ENNReal
@@ -93,9 +95,9 @@ theorem det_map_ofReal_sub_smul_one_eq_prod {B : Matrix n n ℝ} (hB : B.IsHermi
 
 /-- **The Stieltjes transform of a Hermitian matrix**: `S_A (z) = N⁻¹ ∑ᵢ (λᵢ - z)⁻¹`. -/
 theorem resolventTransform_eigenvalues (hA : A.IsHermitian) (z : ℂ) :
-    resolventTransform (A := ℂ) (empiricalMeasure hA.eigenvalues) z =
+    resolventTransform (A := ℂ) (empiricalFiniteMeasure hA.eigenvalues : Measure ℝ) z =
       (Fintype.card n : ℂ)⁻¹ * ∑ i, (((hA.eigenvalues i : ℝ) : ℂ) - z)⁻¹ := by
-  rw [resolventTransform_apply, integral_empiricalMeasure]
+  rw [resolventTransform_apply, integral_empiricalFiniteMeasure_of_measurableSingletonClass]
   simp only [resolvent_ofReal, Complex.real_smul]
   simp
 
@@ -136,7 +138,7 @@ theorem inv_sub_smul_one_eq (hA : A.IsHermitian) {z : ℂ}
 theory. -/
 theorem resolventTransform_eigenvalues_eq_trace_inv (hA : A.IsHermitian) {z : ℂ}
     (hz : ∀ i, ((hA.eigenvalues i : ℝ) : ℂ) ≠ z) :
-    resolventTransform (A := ℂ) (empiricalMeasure hA.eigenvalues) z =
+    resolventTransform (A := ℂ) (empiricalFiniteMeasure hA.eigenvalues : Measure ℝ) z =
       (Fintype.card n : ℂ)⁻¹ * (A - z • 1)⁻¹.trace := by
   have hU' : star (hA.eigenvectorUnitary : Matrix n n ℂ) *
       (hA.eigenvectorUnitary : Matrix n n ℂ) = 1 :=
@@ -147,7 +149,7 @@ theorem resolventTransform_eigenvalues_eq_trace_inv (hA : A.IsHermitian) {z : �
 /-- **`S_A (z) = -N⁻¹ ∂_z log det (A - z)`** for `z` outside the spectrum. -/
 theorem resolventTransform_eigenvalues_eq_neg_logDeriv (hA : A.IsHermitian) {z : ℂ}
     (hz : ∀ i, ((hA.eigenvalues i : ℝ) : ℂ) ≠ z) :
-    resolventTransform (A := ℂ) (empiricalMeasure hA.eigenvalues) z =
+    resolventTransform (A := ℂ) (empiricalFiniteMeasure hA.eigenvalues : Measure ℝ) z =
       -(Fintype.card n : ℂ)⁻¹ * logDeriv (fun w : ℂ => (A - w • 1).det) z := by
   have hfun : (fun w : ℂ => (A - w • 1).det) =
       fun w => ∏ i ∈ Finset.univ, (((hA.eigenvalues i : ℝ) : ℂ) - w) :=
@@ -168,11 +170,14 @@ theorem tendsto_integral_mul_im_resolventTransform_eigenvalues
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     (hA : A.IsHermitian) {f : ℝ → E} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
     Tendsto (fun ε : ℝ≥0 => ∫ l : ℝ, (Real.pi⁻¹ *
-        (resolventTransform (A := ℂ) (empiricalMeasure hA.eigenvalues) ((l : ℂ) + ε * I)).im) •
+        (resolventTransform (A := ℂ) (empiricalFiniteMeasure hA.eigenvalues : Measure ℝ)
+            ((l : ℂ) + ε * I)).im) •
           f l)
       (𝓝[≠] 0) (𝓝 ((Fintype.card n : ℝ)⁻¹ • ∑ i, f (hA.eigenvalues i))) := by
-  simpa [integral_empiricalMeasure] using
-    tendsto_integral_mul_im_resolventTransform (ν := empiricalMeasure hA.eigenvalues) hf hC
+  simpa [-empiricalFiniteMeasure_toMeasure,
+      integral_empiricalFiniteMeasure_of_measurableSingletonClass] using
+    tendsto_integral_mul_im_resolventTransform (ν :=
+        (empiricalFiniteMeasure hA.eigenvalues : Measure ℝ)) hf hC
 
 section RCLike
 

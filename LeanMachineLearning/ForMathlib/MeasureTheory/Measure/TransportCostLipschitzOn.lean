@@ -23,6 +23,8 @@ for an arbitrary cost `c` and an arbitrary set.
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory
 open scoped ENNReal NNReal
 
@@ -33,14 +35,14 @@ variable {α : Type*} [MeasurableSpace α] {E : Type*} [NormedAddCommGroup E] [N
 /-- **Lipschitz test functions for a general cost, on a set of full measure.** If
 `‖g x - g y‖ₑ ≤ K c(x, y)` for `x, y` in a set `s` of full `μ`- and `ν`-measure, `K ≠ 0`, and `g`
 is integrable for both measures, then `‖∫ g dμ - ∫ g dν‖ₑ ≤ K · transportCost c μ ν`. -/
-theorem enorm_integral_sub_le_transportCost_of_lipschitzOn {μ ν : Measure α} {c : α → α → ℝ≥0∞}
+theorem enorm_integral_sub_le_transportCost_of_lipschitzOn {μ ν : Measure α} {c : α × α → ℝ≥0∞}
     {g : α → E} {K : ℝ≥0} (hK : K ≠ 0) {s : Set α} (hμ : ∀ᵐ x ∂μ, x ∈ s)
-    (hν : ∀ᵐ x ∂ν, x ∈ s) (hg : ∀ x ∈ s, ∀ y ∈ s, ‖g x - g y‖ₑ ≤ K * c x y)
+    (hν : ∀ᵐ x ∂ν, x ∈ s) (hg : ∀ x ∈ s, ∀ y ∈ s, ‖g x - g y‖ₑ ≤ K * c (x, y))
     (hgμ : Integrable g μ) (hgν : Integrable g ν) :
     ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ₑ ≤ K * transportCost c μ ν := by
   have h0 : (K : ℝ≥0∞) ≠ 0 := by simpa using hK
   rw [mul_comm, ← ENNReal.div_le_iff_le_mul (Or.inl h0) (Or.inl ENNReal.coe_ne_top)]
-  refine le_iInf₂ fun π hπ => ?_
+  refine le_transportCost fun π hπ => ?_
   rw [ENNReal.div_le_iff_le_mul (Or.inl h0) (Or.inl ENNReal.coe_ne_top), mul_comm]
   obtain ⟨h₁, h₂⟩ := hπ
   subst h₁ h₂
@@ -69,13 +71,14 @@ and the `ℓ¹` cost on the coordinates of a set `K`, the transport cost between
 is at most the sum over `K` of the transport costs between the factors. -/
 theorem transportCost_pi_finset_le (K : Finset ι) (μ ν : ι → Measure α)
     [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
-    transportCost (fun x y : ι → α => ∑ i ∈ K, edist (x i) (y i)) (Measure.pi μ) (Measure.pi ν) ≤
-      ∑ i ∈ K, transportCost (fun a b : α => edist a b) (μ i) (ν i) := by
+    transportCost (fun z : (ι → α) × (ι → α) => ∑ i ∈ K, edist (z.1 i) (z.2 i))
+        (Measure.pi μ) (Measure.pi ν) ≤
+      ∑ i ∈ K, transportCost (fun z : α × α => edist z.1 z.2) (μ i) (ν i) := by
   classical
-  have h := transportCost_pi_le (fun i (a b : α) => if i ∈ K then edist a b else 0)
+  have h := transportCost_pi_le (fun i (z : α × α) => if i ∈ K then edist z.1 z.2 else 0)
     (fun i => by
       by_cases hi : i ∈ K
-      · simp only [hi, ite_true]; exact measurable_edist
+      · simpa only [hi, ite_true] using measurable_edist
       · simp only [hi, ite_false]; exact measurable_const) μ ν
   have e1 : ∀ x y : ι → α, ∑ i, (if i ∈ K then edist (x i) (y i) else 0) =
       ∑ i ∈ K, edist (x i) (y i) := fun x y => by
@@ -83,11 +86,12 @@ theorem transportCost_pi_finset_le (K : Finset ι) (μ ν : ι → Measure α)
   simp only [e1] at h
   refine h.trans ?_
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ K)]
-  have h0 : ∀ i, ¬ i ∈ K → transportCost (fun (a b : α) => (if i ∈ K then edist a b else 0))
+  have h0 : ∀ i, ¬ i ∈ K → transportCost (fun z : α × α => (if i ∈ K then edist z.1 z.2 else 0))
       (μ i) (ν i) = 0 := fun i hi => by
     simp only [hi, ite_false]
     refine le_antisymm ?_ bot_le
-    refine (transportCost_le (π := (μ i).prod (ν i)) Measure.fst_prod Measure.snd_prod).trans ?_
+    refine (transportCost_le_lintegral (π := (μ i).prod (ν i))
+      ⟨Measure.fst_prod, Measure.snd_prod⟩ _).trans ?_
     simp
   rw [Finset.sum_eq_zero (s := Finset.univ.filter fun i => ¬ i ∈ K) fun i hi =>
     h0 i (Finset.mem_filter.1 hi).2, add_zero]

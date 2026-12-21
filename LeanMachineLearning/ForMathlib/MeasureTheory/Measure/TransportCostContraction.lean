@@ -44,6 +44,8 @@ is lower semicontinuous under weak convergence (`transportCost_edist_le_of_tends
 
 @[expose] public section
 
+open TauCeti
+
 open Filter Topology Set
 open scoped ENNReal NNReal BoundedContinuousFunction
 
@@ -68,11 +70,11 @@ private noncomputable def truncDist (M : ℝ≥0) : (X × X) →ᵇ ℝ≥0 :=
 
 omit [BorelSpace X] [SecondCountableTopology X] in
 private theorem exists_coupling_of_transportCost_le {μ ν : Measure X} {c : ℝ≥0∞}
-    (h : transportCost (fun x y => edist x y) μ ν ≤ c) {ε : ℝ≥0} (hε : 0 < ε) (hc : c ≠ ∞) :
+    (h : transportCost (fun z => edist z.1 z.2) μ ν ≤ c) {ε : ℝ≥0} (hε : 0 < ε) (hc : c ≠ ∞) :
     ∃ π : Measure (X × X), π.fst = μ ∧ π.snd = ν ∧ ∫⁻ p, edist p.1 p.2 ∂π ≤ c + ε := by
-  have hlt : transportCost (fun x y => edist x y) μ ν < c + ε :=
+  have hlt : transportCost (fun z => edist z.1 z.2) μ ν < c + ε :=
     h.trans_lt (ENNReal.lt_add_right hc (by simpa using hε.ne'))
-  obtain ⟨π, h₁, h₂, hlt⟩ := exists_coupling_lt_of_transportCost_lt hlt
+  obtain ⟨π, ⟨h₁, h₂⟩, hlt⟩ := transportCost_lt_iff.1 hlt
   exact ⟨π, h₁, h₂, hlt.le⟩
 
 /-- **Lower semicontinuity of the transport cost.** Let `μ` and the probability measures `ν n` be
@@ -85,8 +87,8 @@ theorem transportCost_edist_le_of_tendsto {K : Set X} (hK : IsCompact K)
     (μ : Measure X) [IsProbabilityMeasure μ] (hμ : μ K = 1)
     (ν : ℕ → ProbabilityMeasure X) (ν₀ : ProbabilityMeasure X)
     (hν : ∀ n, (ν n : Measure X) K = 1) (hlim : Tendsto ν atTop (𝓝 ν₀)) {c : ℝ≥0∞}
-    (hc : ∀ᶠ n in atTop, transportCost (fun x y => edist x y) μ (ν n) ≤ c) :
-    transportCost (fun x y => edist x y) μ ν₀ ≤ c := by
+    (hc : ∀ᶠ n in atTop, transportCost (fun z => edist z.1 z.2) μ (ν n) ≤ c) :
+    transportCost (fun z => edist z.1 z.2) μ ν₀ ≤ c := by
   by_cases hct : c = ∞
   · simp [hct]
   obtain ⟨N, hN⟩ := eventually_atTop.1 hc
@@ -133,7 +135,7 @@ theorem transportCost_edist_le_of_tendsto {K : Set X} (hK : IsCompact K)
     simp only [e] at h
     exact congrArg ProbabilityMeasure.toMeasure
       (tendsto_nhds_unique h (hν'.comp hφ.tendsto_atTop))
-  refine (transportCost_le hfst hsnd).trans ?_
+  refine (transportCost_le_lintegral ⟨hfst, hsnd⟩ _).trans ?_
   have hsup : ∀ a b : X, edist a b = ⨆ M : ℕ, ((truncDist (X := X) M (a, b) : ℝ≥0) : ℝ≥0∞) := by
     intro a b
     refine le_antisymm ?_ (iSup_le fun M => ?_)
@@ -170,9 +172,8 @@ variable {α : Type*} [MeasurableSpace α] [PseudoEMetricSpace α]
 
 /-- The transport cost of the distance is symmetric. -/
 theorem transportCost_edist_comm (μ ν : Measure α) :
-    transportCost (fun x y => edist x y) μ ν = transportCost (fun x y => edist x y) ν μ := by
-  rw [← transportCost_swap (fun x y : α => edist x y) ν μ]
-  simp only [edist_comm]
+    transportCost (fun z => edist z.1 z.2) μ ν = transportCost (fun z => edist z.1 z.2) ν μ :=
+  transportCost_comm (fun x y => edist_comm x y) μ ν
 
 end Symmetry
 
@@ -190,8 +191,8 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction {K : Set X} (hK : Is
     (hKne : K.Nonempty) {T : Measure X → Measure X} {q : ℝ≥0} (hq : q < 1)
     (hT : ∀ μ, IsProbabilityMeasure μ → μ K = 1 → IsProbabilityMeasure (T μ) ∧ T μ K = 1)
     (hcontr : ∀ μ ν, IsProbabilityMeasure μ → IsProbabilityMeasure ν → μ K = 1 → ν K = 1 →
-      transportCost (fun x y => edist x y) (T μ) (T ν) ≤
-        q * transportCost (fun x y => edist x y) μ ν) :
+      transportCost (fun z => edist z.1 z.2) (T μ) (T ν) ≤
+        q * transportCost (fun z => edist z.1 z.2) μ ν) :
     ∃! μ : Measure X, (IsProbabilityMeasure μ ∧ μ K = 1) ∧ T μ = μ :=
   existsUnique_isFixedPt_of_transportCost_contraction_of_isComplete hK.isClosed hK.isComplete hKne
     (Metric.isBounded_iff_ediam_ne_top.1 hK.isBounded) hq hT hcontr
@@ -207,10 +208,10 @@ theorem existsUnique_isFixedPt_of_transportCost_iterate [StandardBorelSpace X] {
     {ε : ℕ → ℝ≥0∞} (hε : Tendsto ε atTop (𝓝 0))
     (hT : ∀ μ, IsProbabilityMeasure μ → μ K = 1 → IsProbabilityMeasure (T μ) ∧ T μ K = 1)
     (hlip : ∀ μ ν, IsProbabilityMeasure μ → IsProbabilityMeasure ν → μ K = 1 → ν K = 1 →
-      transportCost (fun x y => edist x y) (T μ) (T ν) ≤
-        C * transportCost (fun x y => edist x y) μ ν)
+      transportCost (fun z => edist z.1 z.2) (T μ) (T ν) ≤
+        C * transportCost (fun z => edist z.1 z.2) μ ν)
     (hiter : ∀ n μ ν, IsProbabilityMeasure μ → IsProbabilityMeasure ν → μ K = 1 → ν K = 1 →
-      transportCost (fun x y => edist x y) (T^[n] μ) (T^[n] ν) ≤ ε n) :
+      transportCost (fun z => edist z.1 z.2) (T^[n] μ) (T^[n] ν) ≤ ε n) :
     ∃! μ : Measure X, (IsProbabilityMeasure μ ∧ μ K = 1) ∧ T μ = μ := by
   have hKm : MeasurableSet K := hK.isClosed.measurableSet
   have hinv : ∀ n μ, IsProbabilityMeasure μ → μ K = 1 →
@@ -227,7 +228,7 @@ theorem existsUnique_isFixedPt_of_transportCost_iterate [StandardBorelSpace X] {
   obtain ⟨φ, μ, hφ, hμK, hlim⟩ :=
     ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one hK P fun n => (h n).2
   -- the limit of the subsequence is close to every iterate
-  have hclose : ∀ m, transportCost (fun x y => edist x y) (T^[m] δ) μ ≤ ε m := fun m => by
+  have hclose : ∀ m, transportCost (fun z => edist z.1 z.2) (T^[m] δ) μ ≤ ε m := fun m => by
     have := (h m).1
     refine transportCost_edist_le_of_tendsto hK _ (h m).2 (P ∘ φ) μ (fun n => (h _).2) hlim ?_
     filter_upwards [eventually_ge_atTop m] with n hn
@@ -240,7 +241,7 @@ theorem existsUnique_isFixedPt_of_transportCost_iterate [StandardBorelSpace X] {
   have hfix : T μ = μ := by
     obtain ⟨hTμ, hTμK⟩ := hT μ inferInstance hμK
     refine eq_of_transportCost_edist_eq_zero (le_antisymm ?_ zero_le)
-    have hbound : ∀ m, transportCost (fun x y => edist x y) (T μ) (μ : Measure X) ≤
+    have hbound : ∀ m, transportCost (fun z => edist z.1 z.2) (T μ) (μ : Measure X) ≤
         C * ε m + ε (m + 1) := fun m => by
       have := (h (m + 1)).1
       have := (h m).1
@@ -265,16 +266,14 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- To bound a quantity `a` by `k` times the transport cost between two probability measures, it
 suffices to bound it by `k ∫⁻ c dπ` for every coupling `π` (`k` finite). -/
-theorem le_mul_transportCost_of_forall_coupling {c : α → β → ℝ≥0∞} {μ : Measure α}
+theorem le_mul_transportCost_of_forall_coupling {c : α × β → ℝ≥0∞} {μ : Measure α}
     {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {a k : ℝ≥0∞} (hk : k ≠ ∞)
-    (h : ∀ π : Measure (α × β), π.fst = μ → π.snd = ν → a ≤ k * ∫⁻ p, c p.1 p.2 ∂π) :
+    (h : ∀ π : Measure (α × β), IsCoupling π μ ν → a ≤ k * ∫⁻ p, c p ∂π) :
     a ≤ k * transportCost c μ ν := by
   rcases eq_or_ne k 0 with rfl | hk0
-  · simpa using h (μ.prod ν) Measure.fst_prod Measure.snd_prod
-  · rw [transportCost, ENNReal.mul_iInf_of_ne hk0 hk]
-    refine le_iInf fun π => ?_
-    rw [ENNReal.mul_iInf_of_ne hk0 hk]
-    exact le_iInf fun hπ => h π hπ.1 hπ.2
+  · simpa using h (μ.prod ν) (isCoupling_prod μ ν)
+  · rw [← transportCost_const_mul hk0 hk]
+    exact le_transportCost fun π hπ => (h π hπ).trans_eq (lintegral_const_mul' _ _ hk).symm
 
 end Scaling
 

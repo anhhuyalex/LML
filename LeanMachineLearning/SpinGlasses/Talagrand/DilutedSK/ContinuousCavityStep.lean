@@ -28,6 +28,8 @@ Lemma 6.4.3 (`u` to `v`), Proposition 6.4.4 (`v` to `w`), the analogue of Propos
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Function
 open scoped ENNReal NNReal
 
@@ -59,16 +61,19 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
         μs {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1 →
         continuousSpinOperator η θ ν γ μ = μ → continuousSpinOperator η θ ν γs μs = μs →
         ∀ {D : Finset {j // j ∉ A} → ℝ≥0∞},
-        (∀ s, transportCost (fun x y : {j // j ∉ A} → Lp ℝ 1 η => ∑ i ∈ s, edist (x i) (y i))
+        (∀ s,
+            transportCost (fun z : ({j // j ∉ A} → Lp ℝ 1 η) ×
+                ({j // j ∉ A} → Lp ℝ 1 η) => ∑ i ∈ s, edist (z.1 i) (z.2 i))
           (siteDensityLaw η θ ν lam {j // j ∉ A}) (Measure.pi fun _ => μs) ≤ D s) →
         ∀ {X : ℝ≥0∞},
-        transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
             fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)
           (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ μs) ≤ X →
-        transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
+        transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
           (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) ≤
         ENNReal.ofReal (A.card * (K * ((A.card : ℝ) * γ + ((A.card : ℝ) * γ) ^ 2) /
             (Fintype.card ι - A.card) * ∫ t, Real.exp (2 * Sθ t) ∂ν +
@@ -145,7 +150,8 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
       (siteDensityLaw η θ ν lam {j // j ∉ A})).map
       fun z (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ :=
     map_pi_clauses_marginalDensity_cavityDensity_eq η hθm hθ A d _
-  have h2 : transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+  have h2 : transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) ×
+      ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ))
       Pv Pw ≤ ENNReal.ofReal (2 * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) *
         ∫⁻ ω₁, D (removedSitesBlocks (q + 1) A ω₁) ∂(Measure.pi fun _ :
           {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>

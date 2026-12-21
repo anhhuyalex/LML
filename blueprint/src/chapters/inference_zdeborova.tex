@@ -2958,7 +2958,8 @@ $\prod_i(X-\lambda_i)$, and $\det(B-z\mathbf 1)=(-1)^N\chi_B(z)$.
 \end{proof}
 
 \begin{theorem}[The Stieltjes transform of a matrix; Section~3.1]\label{thm:inference-zk:matrix-stieltjes}
-  \lean{MeasureTheory.empiricalMeasure, MeasureTheory.integral_empiricalMeasure,
+  \lean{TauCeti.Probability.empiricalFiniteMeasure,
+        TauCeti.Probability.integral_empiricalFiniteMeasure_of_measurableSingletonClass,
         Matrix.IsHermitian.resolventTransform_eigenvalues,
         Matrix.IsHermitian.inv_sub_smul_one_eq,
         Matrix.IsHermitian.resolventTransform_eigenvalues_eq_trace_inv,
@@ -5824,7 +5825,7 @@ remark on the degree law below.
         abs_sub_sub_sub_add_le_of_hasDerivAt,
         abs_sub_sub_sum_le_of_second_difference,
         abs_integral_prod_sub_sub_le,
-        MeasureTheory.exists_coupling_lt_of_transportCost_lt,
+        TauCeti.transportCost_lt_iff,
         MeasureTheory.artanh_tanh_mul_tanh_pos,
         Real.log_two_mul_cosh_add,
         Real.lipschitzWith_log_two_mul_cosh_add,

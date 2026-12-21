@@ -7,124 +7,125 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # Empirical measures of finite families
 
-For a finite family of points `x : ι → α`, the empirical measure
-`empiricalMeasure x = (card ι)⁻¹ • ∑ i, dirac (x i)` is the uniform average of the Dirac masses at
-the points.  It is a probability measure as soon as `ι` is nonempty, and integrating against it is
-averaging over the family (`integral_empiricalMeasure`).
-
-This is the finite-index case of the empirical measures studied in optimal transport (see
-`TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Empirical`); it carries no dependency on that
-repository and no neural-network content, so that mean-field limits of neuron ensembles can reuse
-it verbatim.
+The empirical measure of a finite family `x : ι → α` is Tau Ceti's
+`TauCeti.Probability.empiricalFiniteMeasure x = ∑ i, (card ι)⁻¹ • dirac (x i)`, a finite measure.
+This file adds the facts about it, seen as a measure, that the library needs and Tau Ceti does not
+provide.
 
 ## Main declarations
 
-* `MeasureTheory.empiricalMeasure`: the measure `(card ι)⁻¹ • ∑ i, dirac (x i)`.
-* `MeasureTheory.empiricalMeasure_comp_equiv`: the empirical measure is invariant under reindexing.
-* `MeasureTheory.empiricalMeasure_apply`: `empiricalMeasure x s = (card ι)⁻¹ * ∑ i, 1_s (x i)`
-  for a measurable set `s`.
-* `MeasureTheory.measurable_empiricalMeasure`: the empirical measure is a measurable function of
-  the family (for the Giry σ-algebra).
-* `MeasureTheory.map_empiricalMeasure`: pushing an empirical measure forward is the empirical
-  measure of the image family.
-* `MeasureTheory.integral_empiricalMeasure`, `MeasureTheory.lintegral_empiricalMeasure`:
-  `∫ g ∂(empiricalMeasure x) = (card ι)⁻¹ • ∑ i, g (x i)`.
+* `MeasureTheory.map_coe_empiricalFiniteMeasure`: pushing an empirical measure forward is the
+  empirical measure of the image family, as an equality of measures.
+* `MeasureTheory.empiricalFiniteMeasure_comp_of_card_fiber_eq`: repeating every point the same
+  number of times does not change the empirical measure; `empiricalFiniteMeasure_comp_fst` and
+  `empiricalFiniteMeasure_comp_fst_comp_symm` are the case of the first projection of a product.
+* `MeasureTheory.empiricalFiniteMeasure_apply_toReal`: the real-valued frequency of a set.
+* `MeasureTheory.measurable_coe_empiricalFiniteMeasure`: the empirical measure is a measurable
+  function of the family (for the Giry σ-algebra on measures).
+* `MeasureTheory.bind_empiricalFiniteMeasure_eq_of_map_eq`: the expected empirical measure of a
+  family with identical marginal laws is that law.
+* `MeasureTheory.lintegral_empiricalFiniteMeasure_of_measurableSingletonClass`: integrating against
+  an empirical measure is averaging over the family, with no measurability hypothesis.
 -/
 
 @[expose] public section
 
 open scoped ENNReal
+open TauCeti.Probability Finset
 
 namespace MeasureTheory
 
 variable {ι α E : Type*} [Fintype ι] [MeasurableSpace α]
 
-/-- The empirical measure `(card ι)⁻¹ • ∑ i, dirac (x i)` of a finite family of points. -/
-noncomputable def empiricalMeasure (x : ι → α) : Measure α :=
-  (Fintype.card ι : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (x i)
-
-lemma empiricalMeasure_univ [Nonempty ι] (x : ι → α) : empiricalMeasure x Set.univ = 1 := by
-  have h0 : (Fintype.card ι : ℝ≥0∞) ≠ 0 := by simp
-  simp [empiricalMeasure, ENNReal.inv_mul_cancel h0 (ENNReal.natCast_ne_top _)]
-
-instance instIsProbabilityMeasureEmpiricalMeasure [Nonempty ι] (x : ι → α) :
-    IsProbabilityMeasure (empiricalMeasure x) :=
-  ⟨empiricalMeasure_univ x⟩
-
-/-- The empirical measure of an empty family is zero. -/
-instance instIsZeroOrProbabilityMeasureEmpiricalMeasure (x : ι → α) :
-    IsZeroOrProbabilityMeasure (empiricalMeasure x) := by
+/-- The empirical measure of a family is zero or a probability measure (zero for the empty
+family). -/
+instance instIsZeroOrProbabilityMeasureEmpiricalFiniteMeasure (x : ι → α) :
+    IsZeroOrProbabilityMeasure (empiricalFiniteMeasure x : Measure α) := by
   cases isEmpty_or_nonempty ι
-  · exact ⟨.inl (by simp [empiricalMeasure])⟩
+  · exact ⟨.inl (by simp)⟩
   · infer_instance
-
-/-- Reindexing the family by an equivalence does not change its empirical measure. -/
-lemma empiricalMeasure_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (x : ι → α) :
-    empiricalMeasure (x ∘ e) = empiricalMeasure x := by
-  simp only [empiricalMeasure, Fintype.card_congr e, Function.comp_apply]
-  rw [Equiv.sum_comp e (fun i => Measure.dirac (x i))]
 
 /-- Pushing an empirical measure forward along a measurable map is the empirical measure of the
 image family. -/
-lemma map_empiricalMeasure {β : Type*} [MeasurableSpace β] (x : ι → α) {f : α → β}
-    (hf : Measurable f) : (empiricalMeasure x).map f = empiricalMeasure (f ∘ x) := by
-  rw [empiricalMeasure, empiricalMeasure, ← Measure.mapₗ_apply_of_measurable hf, map_smul, map_sum]
-  simp [Measure.mapₗ_apply_of_measurable hf, Measure.map_dirac' hf]
+theorem map_coe_empiricalFiniteMeasure {β : Type*} [MeasurableSpace β] (x : ι → α) {f : α → β}
+    (hf : Measurable f) :
+    (empiricalFiniteMeasure x : Measure α).map f = empiricalFiniteMeasure (f ∘ x) := by
+  rw [← FiniteMeasure.toMeasure_map, map_empiricalFiniteMeasure hf]
 
-/-- The empirical measure of a measurable set is the fraction of the family lying in it. -/
-lemma empiricalMeasure_apply (x : ι → α) {s : Set α} (hs : MeasurableSet s) :
-    empiricalMeasure x s = (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, s.indicator 1 (x i) := by
-  simp only [empiricalMeasure, smul_apply, FunLike.coe_sum, Finset.sum_apply,
-    Measure.dirac_apply' _ hs, smul_eq_mul]
+/-- Precomposing a family with a map whose fibres all have the same size `m` does not change its
+empirical measure: every point is repeated `m` times. For example `p = Prod.fst : ι × κ → ι`. -/
+theorem empiricalFiniteMeasure_comp_of_card_fiber_eq {κ : Type*} [Fintype κ] [Nonempty κ]
+    [DecidableEq ι] {p : κ → ι} {m : ℕ} (hp : ∀ i, #{k | p k = i} = m) (x : ι → α) :
+    empiricalFiniteMeasure (x ∘ p) = empiricalFiniteMeasure x := by
+  have hcard : Fintype.card κ = Fintype.card ι * m := by
+    rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise (f := p) fun _ _ => mem_univ _]
+    simp [hp]
+  have hm : (m : ℝ≥0∞) ≠ 0 := by
+    have := Fintype.card_ne_zero (α := κ)
+    rw [hcard] at this
+    exact_mod_cast right_ne_zero_of_mul this
+  refine FiniteMeasure.toMeasure_injective ?_
+  rw [empiricalFiniteMeasure_toMeasure, empiricalFiniteMeasure_toMeasure,
+    ← Finset.sum_fiberwise univ p]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_congr rfl fun k hk => by rw [Function.comp_apply, (mem_filter.1 hk).2],
+    sum_const, hp, hcard, Nat.cast_mul, ENNReal.mul_inv (by simp) (by simp),
+    ← Nat.cast_smul_eq_nsmul ℝ≥0∞, smul_smul, mul_left_comm,
+    ENNReal.mul_inv_cancel hm (ENNReal.natCast_ne_top m), mul_one]
 
-/-- Repeating each entry of `x : ι → α` uniformly over a nonempty finite type `κ` does not change
-its empirical measure. -/
-lemma empiricalMeasure_comp_fst {κ : Type*} [Fintype κ] [Nonempty ι] [Nonempty κ] (x : ι → α) :
-    empiricalMeasure (fun p : ι × κ => x p.1) = empiricalMeasure x := by
-  have hι0 : (Fintype.card ι : ℝ≥0∞) ≠ 0 := by simp
-  have hκ0 : (Fintype.card κ : ℝ≥0∞) ≠ 0 := by simp
-  have hκt : (Fintype.card κ : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
-  ext s hs
-  rw [empiricalMeasure_apply _ hs, empiricalMeasure_apply _ hs, Fintype.card_prod, Nat.cast_mul,
-    ENNReal.mul_inv (Or.inl hι0) (Or.inl (ENNReal.natCast_ne_top _)), Fintype.sum_prod_type]
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
-  rw [mul_comm ((Fintype.card ι : ℝ≥0∞)⁻¹), mul_comm ((Fintype.card κ : ℝ≥0∞)⁻¹), mul_assoc,
-    ← mul_assoc ((Fintype.card κ : ℝ≥0∞)⁻¹), ENNReal.inv_mul_cancel hκ0 hκt, one_mul]
+/-- Repeating each entry of `x : ι → α` once for every element of a nonempty finite type `κ` does
+not change its empirical measure. -/
+theorem empiricalFiniteMeasure_comp_fst {κ : Type*} [Fintype κ] [Nonempty κ] (x : ι → α) :
+    empiricalFiniteMeasure (x ∘ Prod.fst : ι × κ → α) = empiricalFiniteMeasure x := by
+  classical
+  cases isEmpty_or_nonempty ι
+  · simp
+  refine empiricalFiniteMeasure_comp_of_card_fiber_eq (m := Fintype.card κ) (fun i => ?_) x
+  rw [show ({q : ι × κ | q.1 = i} : Finset _) = {i} ×ˢ univ by ext ⟨a, b⟩; simp [eq_comm]]
+  simp
 
-/-- The `ℝ`-valued version of `empiricalMeasure_apply`. -/
-theorem empiricalMeasure_apply_toReal (x : ι → α) {s : Set α} (hs : MeasurableSet s) :
-    (empiricalMeasure x s).toReal =
+/-- Listing each entry of `x : ι → α` once for every element of a nonempty finite type `κ`, in any
+order `e : ι × κ ≃ τ`, does not change its empirical measure. -/
+theorem empiricalFiniteMeasure_comp_fst_comp_symm {κ τ : Type*} [Finite κ] [Fintype τ]
+    [Nonempty κ] (e : ι × κ ≃ τ) (x : ι → α) :
+    empiricalFiniteMeasure (fun k => x (e.symm k).1) = empiricalFiniteMeasure x := by
+  have := Fintype.ofFinite κ
+  exact (empiricalFiniteMeasure_comp_equiv e.symm (x ∘ Prod.fst)).trans
+    (empiricalFiniteMeasure_comp_fst x)
+
+/-- The `ℝ`-valued version of `TauCeti.Probability.empiricalFiniteMeasure_apply`. -/
+theorem empiricalFiniteMeasure_apply_toReal (x : ι → α) {s : Set α} (hs : MeasurableSet s) :
+    ((empiricalFiniteMeasure x : Measure α) s).toReal =
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, s.indicator (1 : α → ℝ) (x i) := by
   have h : ∀ y, (s.indicator (1 : α → ℝ≥0∞) y).toReal = s.indicator (1 : α → ℝ) y := fun y => by
     by_cases hy : y ∈ s <;> simp [hy]
-  rw [empiricalMeasure_apply x hs, ENNReal.toReal_mul, ENNReal.toReal_sum fun i _ => by
+  rw [empiricalFiniteMeasure_apply hs, ENNReal.toReal_mul, ENNReal.toReal_sum fun i _ => by
     by_cases hy : x i ∈ s <;> simp [hy]]
   simp [h]
 
 /-- The empirical measure `(card ι)⁻¹ ∑_i δ_{x i}` is a measurable function of the family `x`
 (for the Giry σ-algebra on measures). -/
-theorem measurable_empiricalMeasure :
-    Measurable fun x : ι → α => empiricalMeasure x := by
-  refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
-  simp only [empiricalMeasure_apply _ hs]
-  exact Measurable.const_mul (Finset.measurable_sum _ fun i _ =>
-    (measurable_one.indicator hs).comp (measurable_pi_apply i)) _
+theorem measurable_coe_empiricalFiniteMeasure :
+    Measurable fun x : ι → α => (empiricalFiniteMeasure x : Measure α) :=
+  measurable_subtypeVal.comp measurable_empiricalFiniteMeasure
 
 /-- The expected empirical measure of a nonempty family with identical marginal laws is
 that common law. The coordinates may be dependent. -/
-theorem bind_empiricalMeasure_eq_of_map_eq [Nonempty ι] {Ω : Type*} [MeasurableSpace Ω]
+theorem bind_empiricalFiniteMeasure_eq_of_map_eq [Nonempty ι] {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) {x : Ω → ι → α} (hx : Measurable x) {ν : Measure α}
     (hlaw : ∀ i, P.map (fun ω => x ω i) = ν) :
-    P.bind (fun ω => empiricalMeasure (x ω)) = ν := by
+    P.bind (fun ω => (empiricalFiniteMeasure (x ω) : Measure α)) = ν := by
   ext s hs
   have hm (i : ι) : Measurable fun ω => x ω i := (measurable_pi_apply i).comp hx
-  have hM : Measurable fun ω => empiricalMeasure (x ω) := measurable_empiricalMeasure.comp hx
+  have hM : Measurable fun ω => (empiricalFiniteMeasure (x ω) : Measure α) :=
+    measurable_coe_empiricalFiniteMeasure.comp hx
   rw [Measure.bind_apply hs hM.aemeasurable]
-  simp_rw [empiricalMeasure_apply _ hs]
+  simp_rw [empiricalFiniteMeasure_apply hs]
   have hi (i : ι) : Measurable fun ω => s.indicator (1 : α → ℝ≥0∞) (x ω i) :=
     (measurable_one.indicator hs).comp (hm i)
   rw [lintegral_const_mul _ (Finset.measurable_sum _ fun i _ => hi i),
@@ -136,33 +137,12 @@ theorem bind_empiricalMeasure_eq_of_map_eq [Nonempty ι] {Ω : Type*} [Measurabl
     ENNReal.inv_mul_cancel (by simp : (Fintype.card ι : ℝ≥0∞) ≠ 0) (ENNReal.natCast_ne_top _),
     one_mul]
 
-section MeasurableSingletonClass
-
-variable [MeasurableSingletonClass α]
-
-/-- Every function is integrable for an empirical measure. -/
-theorem integrable_empiricalMeasure [NormedAddCommGroup E] (x : ι → α) (f : α → E) :
-    Integrable f (empiricalMeasure x) := by
-  cases isEmpty_or_nonempty ι
-  · simp [empiricalMeasure]
-  · exact (integrable_finsetSum_measure.2 fun _ _ => integrable_dirac (by simp)).smul_measure
-      (by simp)
-
-/-- Integrating against an empirical measure is averaging over the family. No measurability or
-integrability hypothesis is needed, since every function is integrable against a finite sum of
-Dirac masses on a space with measurable singletons. -/
-theorem integral_empiricalMeasure [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (x : ι → α) (g : α → E) :
-    ∫ y, g y ∂(empiricalMeasure x) = (Fintype.card ι : ℝ)⁻¹ • ∑ i, g (x i) := by
-  rw [empiricalMeasure, integral_smul_measure,
-    integral_finsetSum_measure fun i _ ↦ integrable_dirac (by simp)]
-  simp [ENNReal.toReal_inv]
-
-/-- The `ℝ≥0∞`-valued version of `integral_empiricalMeasure`. -/
-theorem lintegral_empiricalMeasure (x : ι → α) (g : α → ℝ≥0∞) :
-    ∫⁻ y, g y ∂(empiricalMeasure x) = (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, g (x i) := by
-  simp [empiricalMeasure, lintegral_finsetSum_measure, lintegral_dirac]
-
-end MeasurableSingletonClass
+/-- When singletons are measurable, the Lebesgue integral of any function against an empirical
+measure is the average over the family; no measurability of the integrand is needed. -/
+theorem lintegral_empiricalFiniteMeasure_of_measurableSingletonClass [MeasurableSingletonClass α]
+    {x : ι → α} (g : α → ℝ≥0∞) :
+    ∫⁻ y, g y ∂(empiricalFiniteMeasure x : Measure α) =
+      (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, g (x i) := by
+  simp [lintegral_finsetSum_measure, lintegral_dirac, Finset.mul_sum]
 
 end MeasureTheory

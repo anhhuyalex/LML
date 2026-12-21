@@ -27,6 +27,8 @@ joint statement needs in addition that the event is measurable in `(ω, x)`
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open MeasureTheory Filter
 open scoped Topology
 
@@ -39,7 +41,7 @@ theorem ae_compProd_tendsto_empiricalMeasure {Ω X : Type*} [MeasurableSpace Ω]
     [PolishSpace X] [MeasurableSpace X] [BorelSpace X] (P : Measure Ω) (η : Kernel Ω X)
     [IsMarkovKernel η] {K : Kernel Ω (ℕ → X)} (hK : ∀ ω, K ω = Measure.infinitePi fun _ => η ω) :
     ∀ᵐ p ∂(P ⊗ₘ K),
-      Tendsto (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => p.2 i).toProbabilityMeasure)
+      Tendsto (TauCeti.Probability.empiricalMeasure p.2)
         atTop (𝓝 (η p.1).toProbabilityMeasure) := by
   obtain ⟨hC, g, hgm, hg⟩ := exists_measurable_tendsto_empiricalMeasure
     (y := fun i (x : ℕ → X) => x i) fun i => measurable_pi_apply i

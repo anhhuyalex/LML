@@ -33,6 +33,8 @@ on the good fibres through `termsDensityField`, and sum with the Poisson mean co
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Function
 open scoped ENNReal NNReal SpinGlasses
 
@@ -146,7 +148,7 @@ theorem pi_continuousSpinOperator_eq_map_counts
 variable [SecondCountableTopology (Lp ℝ 1 η)]
 
 omit [IsProbabilityMeasure η] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] in
+  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- **Two laws of vectors of densities are at transport cost at most `2 k`.** -/
 theorem exists_coupling_sum_edist_le_two_of_densities {L : Type*} [Fintype L]
     (m₁ m₂ : Measure (L → Lp ℝ 1 η)) [IsProbabilityMeasure m₁] [IsProbabilityMeasure m₂]
@@ -245,6 +247,7 @@ theorem measurable_fieldAt_clip_fibre (hθm : Measurable (Function.uncurry θ))
   have h := hfa.comp hp
   exact h
 
+omit [SecondCountableTopology (Lp ℝ 1 η)] in
 /-- **The fibre coupling, bad counts.** -/
 theorem exists_coupling_fibre_removedSitesDensity_bad
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)
@@ -310,12 +313,13 @@ theorem exists_coupling_fibre_removedSitesDensity_good
   have heq := map_removedSitesDensity_fibre_eq η hθm hθ ν hperm A d n hn μ hμ
   have hfib := map_fieldAt_clip_counts_eq η hθm hθ ν μ (L := {j // ¬ j ∉ A}) r
   subst hr
-  obtain ⟨Γ, hΓ₁, hΓ₂, hΓ₃⟩ := exists_coupling_pi_sum_edist_eq_zero
+  have hΓ := Measure.isCoupling_diagonalCoupling
     (((Measure.infinitePi fun _ : {I : {I : Finset ι // I.card = q + 1} //
         ¬ Disjoint I.val A} × ℕ => ν).prod (Measure.pi fun _ : {j // j ∉ A} => μ)).map
       (fun x (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d
         (fun I => (n I, fun a => x.1 (I, a))) x.2 ℓ))
-  exact ⟨Γ, hΓ₁, hΓ₂.trans (heq.trans hfib.symm), hΓ₃.le⟩
+  exact ⟨_, hΓ.fst_eq, hΓ.snd_eq.trans (heq.trans hfib.symm),
+    (lintegral_diagonalCoupling_eq_zero (by simp) _).le⟩
 
 /-- **Proposition 6.4.6, first estimate, for continuous spins.** -/
 theorem transportCost_removedSitesDensity_le_pi_operator
@@ -328,7 +332,8 @@ theorem transportCost_removedSitesDensity_le_pi_operator
       I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ')
     (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+        edist (z.1 ℓ) (z.2 ℓ))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map
@@ -345,7 +350,8 @@ theorem transportCost_removedSitesDensity_le_pi_operator
   have hG := measurable_removedSitesDensity_counts η hθm hθ A d
   have hG' := measurable_fieldAt_clip_counts η hθm hθ A (T := T)
   refine (transportCost_map_prod_le_lintegral_of_fibres
-    (c := fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    (c := fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) =>
+      ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ))
     (b := {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
       removedSitesBad (q + 1) A}.indicator
       fun _ => 2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞))
@@ -372,7 +378,8 @@ theorem transportCost_removedSitesDensity_le_cavityOperator
     (hA : A.card < Fintype.card ι) (hq : q + 1 < Fintype.card ι) (d : ℕ × (ℕ → T))
     (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+        edist (z.1 ℓ) (z.2 ℓ))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map

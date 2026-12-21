@@ -44,6 +44,8 @@ coordinates in `s`. The independence of the marks from the counts (`E_θ`) is th
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -215,9 +217,11 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
     (νY : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure νY] (hνY : ∀ᵐ x ∂νY, ∀ i, x i ∈ C)
     (μ' : Measure X) [IsProbabilityMeasure μ'] (hμ' : ∀ᵐ x ∂μ', x ∈ C)
     {D : Finset {j // j ∉ A} → ℝ≥0∞}
-    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) νY
+    (hD : ∀ s, transportCost (fun z : ({j // j ∉ A} → X) × ({j // j ∉ A} → X) =>
+        ∑ i ∈ s, edist (z.1 i) (z.2 i)) νY
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → X => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost (fun z : ({j // ¬ j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => ∑ ℓ,
+        edist (z.1 ℓ) (z.2 ℓ))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod νY).map
         (Function.uncurry F))
@@ -272,8 +276,8 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
     refine this.ne_top |> fun h => ?_
     simpa [hW, hcc, mul_assoc] using h
   have hJm : Measurable J := measurable_of_countable J
-  have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → X =>
-      ∑ ℓ, edist (u ℓ) (u' ℓ)) :=
+  have hcm : Measurable fun z : ({j // ¬ j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
+      ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ) :=
     Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
       (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
         ((measurable_pi_apply ℓ).comp measurable_snd))
@@ -385,9 +389,11 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
     [MeasurableSingletonClass (Finset {j // j ∉ A})] (νY : Measure ({j // j ∉ A} → ℝ))
     [IsProbabilityMeasure νY] (μ' : Measure ℝ) [IsProbabilityMeasure μ']
     {D : Finset {j // j ∉ A} → ℝ≥0∞}
-    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) νY
+    (hD : ∀ s, transportCost (fun z : ({j // j ∉ A} → ℝ) × ({j // j ∉ A} → ℝ) =>
+        ∑ i ∈ s, edist (z.1 i) (z.2 i)) νY
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
+        edist (z.1 ℓ) (z.2 ℓ))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod νY).map
         fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ)
@@ -432,14 +438,16 @@ theorem transportCost_cavityRatio_le (p : ℕ) {θ : T → (Fin p → ℤˣ) →
     (d : ℕ × (ℕ → T)) [MeasurableSpace (Finset {j // j ∉ A})]
     [MeasurableSingletonClass (Finset {j // j ∉ A})] (μ' : Measure ℝ) [IsProbabilityMeasure μ']
     {D : Finset {j // j ∉ A} → ℝ≥0∞}
-    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i))
+    (hD : ∀ s, transportCost (fun z : ({j // j ∉ A} → ℝ) × ({j // j ∉ A} → ℝ) =>
+        ∑ i ∈ s, edist (z.1 i) (z.2 i))
       ((Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).map
         fun ω₀ k => ∫ σ, ((σ k : ℤ) : ℝ) ∂(Measure.pi fun _ : {j // j ∉ A} =>
           uniformOn (Set.univ : Set ℤˣ)).tilted
             (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2)))
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
+        edist (z.1 ℓ) (z.2 ℓ))
       ((dilutedDisorder ι p ν lam).map
         (fun ω ℓ => cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (ω I).1) (fun I => (ω I).2)
           (Measure.pi fun k : {j // j ∉ A} =>

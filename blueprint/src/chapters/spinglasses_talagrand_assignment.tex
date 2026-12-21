@@ -422,7 +422,7 @@ row and column sets by equivalences and reindex the embedding sum.
 \end{proof}
 
 \begin{theorem}[Expected empirical laws]\label{thm:sg-tal:assign-expected-empirical}
-\lean{MeasureTheory.bind_empiricalMeasure_eq_of_map_eq,
+\lean{MeasureTheory.bind_empiricalFiniteMeasure_eq_of_map_eq,
   SpinGlasses.bind_empiricalMeasure_cavityU_eq_map, SpinGlasses.bind_empiricalMeasure_cavityW_eq_map}
 \leanok
 \uses{thm:sg-tal:assign-exchangeability}
@@ -1016,7 +1016,7 @@ $c(x,y)=d(x,y)^2$. The statements are model-free, for any pseudo-extended-metric
 \texttt{ForMathlib/MeasureTheory/Integral/LintegralPowJensen.lean}.
 
 \begin{lemma}[Scaling, powers and a relaxed triangle inequality]\label{lem:sg-tal:assign-transport-basic}
-  \lean{MeasureTheory.transportCost_const_mul, MeasureTheory.transportCost_le_mul_add,
+  \lean{TauCeti.transportCost_const_mul, MeasureTheory.transportCost_le_mul_add,
     MeasureTheory.transportCost_pow_le, MeasureTheory.rpow_lintegral_le_lintegral_rpow,
     MeasureTheory.pow_lintegral_le_lintegral_pow,
     MeasureTheory.transportCost_edist_sq_le_two_mul_add}

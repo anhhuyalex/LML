@@ -32,6 +32,8 @@ the fixed point `μ_-` of `T_{γ_-}`, then Lemma 6.3.4 to pass from `μ_-` to `�
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -86,7 +88,7 @@ theorem abs_integral_log_cavity_sub_le {a : ι} [Nonempty {j // j ∉ ({a} : Fin
     cavityObservable_congr (q + 1) θ a r t h
   have hlam' : (lam : ℝ) * (N' - 1).choose q ≤ γ₀ := hlam.trans_le hγm
   -- the Gibbs average against the product of `μm`
-  have hcm : (transportCost (fun x y : ι' → ℝ => ∑ i ∈ K, edist (x i) (y i))
+  have hcm : (transportCost (fun z : (ι' → ℝ) × (ι' → ℝ) => ∑ i ∈ K, edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι') θ ν lam) (Measure.pi fun _ : ι' => μm)).toReal ≤
       K₁ * (K.card : ℝ) ^ 3 / N' :=
     (toReal_transportCost_le_replicaSymmetricCost hθm rfl hlam le_rfl hμm hfixm).trans
@@ -103,11 +105,11 @@ theorem abs_integral_log_cavity_sub_le {a : ι} [Nonempty {j // j ∉ ({a} : Fin
     (fun ρ => (hbd ρ).2) hμm hcm
   -- from `μm` to `μ`
   have hcμ := transportCost_fixedPoints_le_abs hθm hθ hSm ν γm γ hU2 h632m h632 hμm hμ hfixm hfix
-  have hc₂ : transportCost (fun x y : ι' → ℝ => ∑ i ∈ K, edist (x i) (y i))
+  have hc₂ : transportCost (fun z : (ι' → ℝ) × (ι' → ℝ) => ∑ i ∈ K, edist (z.1 i) (z.2 i))
       (Measure.pi fun _ : ι' => μm) (Measure.pi fun _ : ι' => μ) ≤
       ENNReal.ofReal (K.card * (4 * |(γm : ℝ) - γ|)) := by
     refine (transportCost_pi_finset_le K (fun _ : ι' => μm) (fun _ : ι' => μ)).trans ?_
-    calc ∑ i ∈ K, transportCost (fun a b : ℝ => edist a b) μm μ ≤
+    calc ∑ i ∈ K, transportCost (fun z : ℝ × ℝ => edist z.1 z.2) μm μ ≤
         ∑ _i ∈ K, 4 * ENNReal.ofReal |(γm : ℝ) - γ| := sum_le_sum fun _ _ => hcμ
       _ = ENNReal.ofReal (K.card * (4 * |(γm : ℝ) - γ|)) := by
         rw [sum_const, nsmul_eq_mul, ENNReal.ofReal_mul (Nat.cast_nonneg _),

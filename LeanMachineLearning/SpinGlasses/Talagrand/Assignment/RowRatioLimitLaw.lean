@@ -36,6 +36,10 @@ finite sums therefore give properties of `ν`, and nothing has to be assumed abo
 
 public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped ENNReal SpinGlasses.Assignment
 
@@ -53,7 +57,7 @@ private theorem exists_sampling_tendsto_of_isRowRatioLimitLaw (hα : 0 < α) (h�
     (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) :
     ∃ (m : ℕ → ℕ) (u : ∀ N, Fin (m N) → ℝ), (∀ N, 0 ≤ u N ∧ u N ≤ 1) ∧
       Tendsto (fun N : ℕ => (∑ l, u N l) / (β * N)) atTop (𝓝 (α / β)) ∧
-      Tendsto (fun N : ℕ => transportCost (fun x y : ℝ => edist x y ^ 2)
+      Tendsto (fun N : ℕ => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         ((Measure.pi fun _ : Fin (m N) => weightLaw[β * N]).map fun a => (∑ l, a l * u N l)⁻¹) ν)
         atTop (𝓝 0) := by
   obtain ⟨u, hu01, huΔ, humean⟩ := exists_empirical_approx_Icc hμ_supp
@@ -69,8 +73,8 @@ private theorem exists_sampling_tendsto_of_isRowRatioLimitLaw (hα : 0 < α) (h�
       change (M N : ℝ) / N = (m N : ℝ) / N; rw [hN])
   have hmean : Tendsto (fun N => (m N : ℝ)⁻¹ * ∑ l, u (M N - 1) l) atTop (𝓝 (α / (1 + α))) := by
     rw [← hμ_mean]; exact humean.comp hsub
-  have hΔ : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) μ
-      (empiricalMeasure (u (M N - 1)))) atTop (𝓝 0) :=
+  have hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
+      (empiricalFiniteMeasure (u (M N - 1)))) atTop (𝓝 0) :=
     (huΔ.comp hsub).congr fun N => transportCost_edist_sq_comm _ _
   refine ⟨m, fun N => u (M N - 1), fun N => ⟨fun l => (hu01 _ l).1, fun l => (hu01 _ l).2⟩,
     ?_, ?_⟩

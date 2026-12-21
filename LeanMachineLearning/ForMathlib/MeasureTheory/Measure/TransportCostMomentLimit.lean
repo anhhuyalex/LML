@@ -32,6 +32,8 @@ subsequence converging for the transport cost to some `ν` (Prokhorov and
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal
 
@@ -92,14 +94,15 @@ theorem tendsto_transportCost_of_moments {D : ℝ≥0∞} (hD : ∀ x y : Y, edi
     (hT : ∀ ρ : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure (T ρ))
     (hTc : ∀ (ρs : ℕ → Measure Y) (ρ : Measure Y), (∀ k, IsProbabilityMeasure (ρs k)) →
       IsProbabilityMeasure ρ →
-      Tendsto (fun k => transportCost (fun a b : Y => edist a b) (ρs k) ρ) atTop (𝓝 0) →
-      Tendsto (fun k => transportCost (fun a b : Y => edist a b) (T (ρs k)) (T ρ)) atTop (𝓝 0))
+      Tendsto (fun k => transportCost (fun z : Y × Y => edist z.1 z.2) (ρs k) ρ) atTop (𝓝 0) →
+      Tendsto (fun k => transportCost (fun z : Y × Y => edist z.1 z.2) (T (ρs k)) (T ρ)) atTop
+          (𝓝 0))
     (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f y, |g f y| ≤ 1) (hg1 : ∀ f, LipschitzWith 1 (g f))
     (hsep : ∀ y y', y ≠ y' → ∃ f, g f y ≠ g f y') (μ : ℕ → ProbabilityMeasure Y)
     (htight : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K : Set Y, IsCompact K ∧ ∀ n, (μ n : Measure Y) Kᶜ ≤ ε)
     (hmom : ∀ l : List 𝔉, Tendsto (fun n => ∫ y, (l.map fun f => g f y).prod ∂(μ n : Measure Y) -
       ∫ y, (l.map fun f => g f y).prod ∂(T (μ n : Measure Y))) atTop (𝓝 0)) :
-    Tendsto (fun n => transportCost (fun a b : Y => edist a b) (μ n : Measure Y)
+    Tendsto (fun n => transportCost (fun z : Y × Y => edist z.1 z.2) (μ n : Measure Y)
       (T (μ n : Measure Y))) atTop (𝓝 0) := by
   by_contra hcon
   rw [ENNReal.tendsto_nhds_zero] at hcon
@@ -113,7 +116,8 @@ theorem tendsto_transportCost_of_moments {D : ℝ≥0∞} (hD : ∀ x y : Y, edi
   have hν : IsProbabilityMeasure (ν : Measure Y) := inferInstance
   have hTν : IsProbabilityMeasure (T (ν : Measure Y)) := hT _ hν
   have hTa : ∀ k, IsProbabilityMeasure (T (μ (a k) : Measure Y)) := fun k => hT _ inferInstance
-  set W : Measure Y → Measure Y → ℝ≥0∞ := fun x y => transportCost (fun a b : Y => edist a b) x y
+  set W : Measure Y → Measure Y → ℝ≥0∞ := fun x y => transportCost
+      (fun z : Y × Y => edist z.1 z.2) x y
     with hW
   -- the images converge
   have hlimT : Tendsto (fun k => W (T (μ (a k) : Measure Y)) (T (ν : Measure Y))) atTop (𝓝 0) :=
@@ -180,9 +184,9 @@ theorem eq_of_tendsto_transportCost_and_tendsto_image {Y : Type*} [PseudoEMetric
     [StandardBorelSpace Y] [Nonempty Y] {μ : ℕ → Measure Y} {ν : Measure Y}
     {T : Measure Y → Measure Y} [∀ n, IsFiniteMeasure (μ n)] [IsFiniteMeasure ν]
     [∀ n, IsFiniteMeasure (T (μ n))] [IsFiniteMeasure (T ν)]
-    (hμ : Tendsto (fun n => transportCost edist (μ n) ν) atTop (𝓝 0))
-    (hT : Tendsto (fun n => transportCost edist (T (μ n)) (T ν)) atTop (𝓝 0))
-    (hfix : Tendsto (fun n => transportCost edist (μ n) (T (μ n))) atTop (𝓝 0)) :
+    (hμ : Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (μ n) ν) atTop (𝓝 0))
+    (hT : Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (T (μ n)) (T ν)) atTop (𝓝 0))
+    (hfix : Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (μ n) (T (μ n))) atTop (𝓝 0)) :
     T ν = ν := by
   apply eq_of_transportCost_edist_eq_zero
   rw [transportCost_edist_comm]
@@ -192,7 +196,8 @@ theorem eq_of_tendsto_transportCost_and_tendsto_image {Y : Type*} [PseudoEMetric
   apply ge_of_tendsto' hlim
   intro n
   calc
-    _ ≤ transportCost edist ν (μ n) + transportCost edist (μ n) (T ν) :=
+    _ ≤ transportCost (fun z => edist z.1 z.2) ν (μ n) + transportCost (fun z => edist z.1 z.2)
+        (μ n) (T ν) :=
       transportCost_edist_triangle ν (μ n) (T ν)
     _ ≤ _ := by
       rw [transportCost_edist_comm ν (μ n)]
@@ -205,14 +210,14 @@ theorem tendsto_transportCost_of_moments_of_lipschitz {D : ℝ≥0∞} (hD : ∀
     (hT : ∀ ρ : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure (T ρ)) {Λ : ℝ≥0∞}
     (hΛ : Λ ≠ ⊤)
     (hTΛ : ∀ ρ ρ' : Measure Y, IsProbabilityMeasure ρ → IsProbabilityMeasure ρ' →
-      transportCost (fun a b : Y => edist a b) (T ρ) (T ρ') ≤
-        Λ * transportCost (fun a b : Y => edist a b) ρ ρ')
+      transportCost (fun z : Y × Y => edist z.1 z.2) (T ρ) (T ρ') ≤
+        Λ * transportCost (fun z : Y × Y => edist z.1 z.2) ρ ρ')
     (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f y, |g f y| ≤ 1) (hg1 : ∀ f, LipschitzWith 1 (g f))
     (hsep : ∀ y y', y ≠ y' → ∃ f, g f y ≠ g f y') (μ : ℕ → ProbabilityMeasure Y)
     (htight : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K : Set Y, IsCompact K ∧ ∀ n, (μ n : Measure Y) Kᶜ ≤ ε)
     (hmom : ∀ l : List 𝔉, Tendsto (fun n => ∫ y, (l.map fun f => g f y).prod ∂(μ n : Measure Y) -
       ∫ y, (l.map fun f => g f y).prod ∂(T (μ n : Measure Y))) atTop (𝓝 0)) :
-    Tendsto (fun n => transportCost (fun a b : Y => edist a b) (μ n : Measure Y)
+    Tendsto (fun n => transportCost (fun z : Y × Y => edist z.1 z.2) (μ n : Measure Y)
       (T (μ n : Measure Y))) atTop (𝓝 0) :=
   tendsto_transportCost_of_moments hD hDt T hT (fun ρs ρ hρs hρ h =>
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds

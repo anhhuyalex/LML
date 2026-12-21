@@ -33,7 +33,7 @@ remains depends on the other neurons only through the empirical measure `ρₜ�
 * `NTK.meanFieldVelocityField_congr`: `b(p, ρ)` depends on `ρ` only through its predictions
   `f_ρ(xᵝ)`.
 * `NTK.mean_field_coupling_structure`: `b(p, ρ⁽ⁿ⁾)` is invariant under permuting the particles, a
-  one-line consequence of `MeasureTheory.empiricalMeasure_comp_equiv`.
+  one-line consequence of `TauCeti.Probability.empiricalFiniteMeasure_comp_equiv`.
 
 ## References
 
@@ -42,7 +42,7 @@ remains depends on the other neurons only through the empirical measure `ρₜ�
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory TauCeti.Probability
 open scoped Matrix
 
 namespace NTK
@@ -71,7 +71,7 @@ multiplying the single-neuron loss gradients (the `aᵢ` and `wᵢ` coordinates 
 No `0 < n` is needed: a neuron `i : Fin n` exists only when `n > 0`. -/
 theorem width_factor_cancellation (η₀ : ℝ) (hφ : Differentiable ℝ φ) (a : Fin n → ℝ)
     (W : Fin n → Fin d → ℝ) (X : Fin m → Fin d → ℝ) (y : EuclideanSpace ℝ (Fin m)) (i : Fin n) :
-    meanFieldVelocityField η₀ φ X y (a i, W i) (empiricalMeasure fun j => (a j, W j)) =
+    meanFieldVelocityField η₀ φ X y (a i, W i) (empiricalFiniteMeasure fun j => (a j, W j)) =
       (-(η₀ * n) * gradient (mseLoss (featureLearningNetwork (Real.sqrt n) φ n d) X y)
           (packParams W a) (paramIndexEquiv n d (Sum.inr i)),
         fun j => -(η₀ * n) * gradient (mseLoss (featureLearningNetwork (Real.sqrt n) φ n d) X y)
@@ -102,10 +102,10 @@ permutation `σ`. -/
 theorem mean_field_coupling_structure (η₀ : ℝ) (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
     (y : EuclideanSpace ℝ (Fin m)) (p : ℝ × (Fin d → ℝ)) (σ : Equiv.Perm (Fin n))
     (a : Fin n → ℝ) (W : Fin n → Fin d → ℝ) :
-    meanFieldVelocityField η₀ φ X y p (empiricalMeasure fun j => (a (σ j), W (σ j))) =
-      meanFieldVelocityField η₀ φ X y p (empiricalMeasure fun j => (a j, W j)) := by
+    meanFieldVelocityField η₀ φ X y p (empiricalFiniteMeasure fun j => (a (σ j), W (σ j))) =
+      meanFieldVelocityField η₀ φ X y p (empiricalFiniteMeasure fun j => (a j, W j)) := by
   exact congrArg (meanFieldVelocityField η₀ φ X y p)
-    (empiricalMeasure_comp_equiv σ fun j => (a j, W j))
+    (congrArg FiniteMeasure.toMeasure (empiricalFiniteMeasure_comp_equiv σ fun j => (a j, W j)))
 
 /-- **The accelerated gradient flow is an autonomous interacting particle system.** If the packed
 parameters follow gradient flow at rate `η₀ n` for the loss of `featureLearningNetwork (√n)`,
@@ -119,7 +119,7 @@ theorem interacting_particle_system_ode (η₀ : ℝ) (hφ : Differentiable ℝ 
         (packParams (W t) (a t)))) t) (i : Fin n) :
     HasDerivAt (fun s => (a s i, W s i))
       (meanFieldVelocityField η₀ φ X y (a t i, W t i)
-        (empiricalMeasure fun j => (a t j, W t j))) t := by
+        (empiricalFiniteMeasure fun j => (a t j, W t j))) t := by
   rw [width_factor_cancellation η₀ hφ (a t) (W t) X y i]
   have hcoord := (hasDerivAt_euclideanSpace _ _ _).1 hflow
   refine HasDerivAt.prodMk ?_ ((hasDerivAt_pi).2 fun j => ?_)

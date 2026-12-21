@@ -57,6 +57,10 @@ for the four measures is in
 
 @[expose] public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped EmbeddingSum SpinGlasses.Assignment ENNReal
 
@@ -138,7 +142,8 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
     ∃ g : ∀ N, (Fin N → Fin (M N) → ℝ) → ℝ≥0∞,
       (∀ N, Measurable (g N)) ∧
       (∀ᶠ N in atTop, ∀ᵐ a ∂(P N),
-        transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a] (μbar N a) ≤ g N a) ∧
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
+            (μbar N a) ≤ g N a) ∧
       Tendsto (fun N => ∫⁻ a, g N a ∂(P N)) atTop (𝓝 0) := by
   intro M P Q μbar
   have hfloor := tendsto_natFloor_natCast_mul_atTop (by positivity : 0 < 1 + α)
@@ -188,7 +193,7 @@ theorem tendsto_lintegral_transportCost_empirical_u_bar {α β : ℝ} (hα : 0 <
     let Q (N : ℕ) := Measure.pi fun _ : Fin N => weightLaw[β * N]
     let μbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
       (Q N).map (fun c => (1 + ∑ k : Fin N, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
-    Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+    Tendsto (fun N => ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
       (μbar N a) ∂(P N)) atTop (𝓝 0) := by
   obtain ⟨g, _, hgle, hglim⟩ := exists_measurable_ge_empirical_u_bar hα hβ0 hβ
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hglim
@@ -204,14 +209,14 @@ theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
     let Q (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
     let νb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
+      empiricalFiniteMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
     let νbarb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
       (Q N).map (fun r =>
         min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b)
     ∃ g : ∀ N, (Fin N → Fin (M N) → ℝ) → ℝ≥0∞,
       (∀ N, Measurable (g N)) ∧
       (∀ᶠ N in atTop, ∀ᵐ a ∂(P N),
-        transportCost (fun x y : ℝ => edist x y ^ 2) (νb N a) (νbarb N a) ≤ g N a) ∧
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (νb N a) (νbarb N a) ≤ g N a) ∧
       Tendsto (fun N => ∫⁻ a, g N a ∂(P N)) atTop (𝓝 0) := by
   intro M P Q νb νbarb
   have hae := fun N : ℕ => ae_min_ratios_mem_Icc N (M N) (γ := β * N) (by positivity) hb.le
@@ -251,11 +256,11 @@ theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (h
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
     let Q (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
     let νb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
+      empiricalFiniteMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
     let νbarb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
       (Q N).map (fun r =>
         min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b)
-    Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (νb N a) (νbarb N a)
+    Tendsto (fun N => ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (νb N a) (νbarb N a)
       ∂(P N)) atTop (𝓝 0) := by
   obtain ⟨g, _, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hα hβ0 hβ hb
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hglim
@@ -345,7 +350,7 @@ theorem tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc (hα : 0 < α) 
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
     let Q (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
     let νb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
+      empiricalFiniteMeasure (fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
     let νbarb (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
       (Q N).map (fun r =>
         min ((∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b)
@@ -402,12 +407,12 @@ section Theorem751
 is close to its mean law `μ'_N`. -/
 theorem ae_transportCost_edist_sq_muBar_muPrime_le {β : ℝ} (hβ0 : 0 < β) {N M : ℕ} (hN : 0 < N) :
     let P := weightMatrixLaw[Fin N, Fin M, β * N]
-    ∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
+    ∀ᵐ a ∂P, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map fun c =>
           (1 + ∑ k, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
         muPrime[Fin N, Fin M, β * N] ≤
       ENNReal.ofReal (1 / (2 * β) + 1 / β ^ 2) *
-        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+        ∫⁻ a', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
           rowRatioEmpirical[a'] ∂P := by
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
@@ -423,12 +428,12 @@ theorem ae_transportCost_edist_sq_nuBar_nuPrime_le {α β : ℝ} (hα : 0 < α) 
     (hβ : β ≤ α / 80) {N M : ℕ} (hM : (M : ℝ) ≤ (1 + α) * N) (hγ : 1 ≤ β * (N : ℝ))
     (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
     let P := weightMatrixLaw[Fin N, Fin M, β * N]
-    ∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
+    ∀ᵐ a ∂P, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun r =>
           (∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) nuPrime[Fin N, Fin M, β * N] ≤
       ENNReal.ofReal (2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
           80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6) *
-        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+        ∫⁻ a', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
           colRatioEmpirical[a'] ∂P := by
   intro P
   have hN0 : (N : ℝ) ≠ 0 := fun h => by rw [h, mul_zero] at hγ; linarith
@@ -466,24 +471,24 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
     (hβ : β ≤ α / 80) :
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+    limsup (fun N => ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
         muPrime[Fin N, Fin (M N), β * N] ∂P N) atTop ≤
       ENNReal.ofReal (2 * (1 / (2 * β) + 1 / β ^ 2)) *
-        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+        limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           rowRatioEmpirical[p.1] rowRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ∧
-    limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+    limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ≤
       ENNReal.ofReal (8 * (1 / (2 * β) + 1 / β ^ 2)) *
-        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+        limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           rowRatioEmpirical[p.1] rowRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop := by
   intro M P
   let C := ENNReal.ofReal (1 / (2 * β) + 1 / β ^ 2)
   have hX : ∀ N, Measurable fun (a : Fin N → Fin (M N) → ℝ) i => rowRatio[a](univ, univ, i) :=
     fun N => measurable_pi_iff.2 (measurable_rowRatio univ univ)
   obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_u_bar hα hβ0 hβ
-  have hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N, transportCost (fun x y : ℝ => edist x y ^ 2)
+  have hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
       colRatioEmpirical[a] muPrime[Fin N, Fin (M N), β * N] ≤ 0 + 2 * (g N a + C *
-        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+        ∫⁻ a', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
           rowRatioEmpirical[a'] ∂P N) := by
     filter_upwards [hgle, eventually_gt_atTop 0] with N hgN hN
     filter_upwards [hgN, ae_transportCost_edist_sq_muBar_muPrime_le hβ0 hN] with a hga hha
@@ -559,7 +564,7 @@ private lemma lintegral_truncation_error_le {α β b : ℝ} (hα : 0 < α) (hβ0
 private theorem transportCost_edist_sq_nuPrime_map_min_le {α β b : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
     (hβ : β ≤ α / 80) (hb : 0 < b) {N M : ℕ} (hγ : 1 ≤ β * (N : ℝ))
     (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
-    transportCost (fun x y : ℝ => edist x y ^ 2) nuPrime[Fin N, Fin M, β * N]
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) nuPrime[Fin N, Fin M, β * N]
         (nuPrime[Fin N, Fin M, β * N].map (min · b)) ≤
       ENNReal.ofReal ((2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) := by
   refine (transportCost_edist_sq_map_min_le _ hb).trans ?_
@@ -582,16 +587,16 @@ private theorem ae_transportCost_edist_sq_empirical_rowRatio_le {α β b : ℝ} 
     let Cν : ℝ :=
       2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
       80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
-    (∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
-      (empiricalMeasure fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
+    (∀ᵐ a ∂P, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
       ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun r =>
         min ((∑ j : Fin M, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b) ≤ g a) →
-    ∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+    ∀ᵐ a ∂P, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
         nuPrime[Fin N, Fin M, β * N] ≤
       2 * (((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N,
           ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) / ENNReal.ofReal (b ^ 2)) +
         4 * ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2) +
-        8 * (g a + ENNReal.ofReal Cν * ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2)
+        8 * (g a + ENNReal.ofReal Cν * ∫⁻ a', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           colRatioEmpirical[a] colRatioEmpirical[a'] ∂P) := by
   intro P Cν hg
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
@@ -600,7 +605,8 @@ private theorem ae_transportCost_edist_sq_empirical_rowRatio_le {α β b : ℝ} 
     (transportCost_edist_sq_nuPrime_map_min_le hα hβ0 hβ hb hγ hs)
   filter_upwards [hg, ae_transportCost_edist_sq_nuBar_nuPrime_le hα hβ0 hβ hM hγ hs] with a hga hha
   have hfirst := transportCost_edist_sq_map_min_le rowRatioEmpirical[a] hb
-  rw [map_empiricalMeasure _ hmin, lintegral_empiricalMeasure, Fintype.card_fin] at hfirst
+  rw [map_coe_empiricalFiniteMeasure _ hmin,
+      lintegral_empiricalFiniteMeasure_of_measurableSingletonClass, Fintype.card_fin] at hfirst
   have hthird := (transportCost_edist_sq_map_le one_ne_zero (LipschitzWith.id.min_const b)
     _ _).trans_eq (by rw [ENNReal.coe_one, one_pow, one_mul]) |>.trans hha
   simp only [id] at hthird
@@ -618,16 +624,16 @@ private theorem limsup_lintegral_transportCost_empirical_w_le_add {α β b : ℝ
     let Cν : ℝ :=
       2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
       80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+    limsup (fun N => ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
         nuPrime[Fin N, Fin (M N), β * N] ∂P N) atTop ≤
       ENNReal.ofReal (8 * Cν) *
-        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+        limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop +
         ENNReal.ofReal (6 * (2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) ∧
-    limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+    limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         rowRatioEmpirical[p.1] rowRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ≤
       ENNReal.ofReal (32 * Cν) *
-        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+        limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop +
         ENNReal.ofReal (24 * (2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) := by
   intro M P Cν
@@ -672,15 +678,15 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
     let Cν : ℝ :=
       2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
       80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+    limsup (fun N => ∫⁻ a, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
         nuPrime[Fin N, Fin (M N), β * N] ∂P N) atTop ≤
       ENNReal.ofReal (8 * Cν) *
-        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+        limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ∧
-    limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+    limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         rowRatioEmpirical[p.1] rowRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ≤
       ENNReal.ofReal (32 * Cν) *
-        limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+        limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
           colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop :=
   ⟨le_of_forall_pos_le_add_ofReal_div_sq fun _ hb =>
       (limsup_lintegral_transportCost_empirical_w_le_add hα hβ0 hβ hb).1,
@@ -692,7 +698,7 @@ is at most `1`. -/
 private lemma lintegral_transportCost_empirical_colRatio_le_one {N M : ℕ} (hM : 0 < M) {γ : ℝ}
     (hγ : 0 ≤ γ) :
     let P := weightMatrixLaw[Fin N, Fin M, γ]
-    ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[p.1]
+    ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[p.1]
       colRatioEmpirical[p.2] ∂(P.prod P) ≤ 1 := by
   intro P
   have : Nonempty (Fin M) := Fin.pos_iff_nonempty.1 hM
@@ -726,9 +732,11 @@ theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < 
     ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
       let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
       let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
-      Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+      Tendsto (fun N => ∫⁻ a,
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
         muPrime[Fin N, Fin (M N), β * N] ∂P N) atTop (𝓝 0) ∧
-      Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+      Tendsto (fun N => ∫⁻ a,
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
         nuPrime[Fin N, Fin (M N), β * N] ∂P N) atTop (𝓝 0) := by
   let K₁ : ℝ := 2 * (2 * exp 1) ^ 4 * (1 + α) / (α / 2) ^ 4
   let K₂ : ℝ := 80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 / (α / 2) ^ 6
@@ -741,7 +749,7 @@ theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < 
   have hβ1 : β ≤ 1 := hβ.trans ((min_le_left _ _).trans (min_le_right _ _))
   obtain ⟨hμ, hμμ⟩ := limsup_lintegral_transportCost_empirical_u_le hα hβ0 hβ80
   obtain ⟨hν, hνν⟩ := limsup_lintegral_transportCost_empirical_w_le hα hβ0 hβ80
-  let X := limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
+  let X := limsup (fun N => ∫⁻ p, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
     colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop
   have hX1 : X ≤ 1 := limsup_le_of_le (by isBoundedDefault)
     (hfloor.eventually_gt_atTop 0 |>.mono fun N hM =>

@@ -44,6 +44,10 @@ maps `s ↦ 1 / (1 + s)` and `t ↦ t / (1 + t)`, which are equal, and invert th
 
 public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Filter MeasureTheory ProbabilityTheory Set Topology
 open scoped ENNReal SpinGlasses.Assignment
 
@@ -77,7 +81,8 @@ variable {ι : Type*} {l : Filter ι} {κ : ι → Type*} [∀ i, Fintype (κ i)
 private lemma exists_eventually_inv_mul_sum_one_add_sq_le
     (hη : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂η ≠ ⊤)
     (hc : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / n i) l (𝓝 c))
-    (hu : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure (u i)) η)
+    (hu : Tendsto (fun i => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (u i)) η)
       l (𝓝 0)) :
     ∃ K, ∀ᶠ i in l, 0 ≤ n i → (n i)⁻¹ * ∑ j, (1 + u i j ^ 2) ≤ K := by
   refine ⟨(c + 1) * (1 + (2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂η).toReal)), ?_⟩
@@ -101,7 +106,8 @@ private lemma exists_eventually_inv_mul_sum_one_add_sq_le
 private lemma tendsto_inv_mul_sum_integral_cexp_exp_neg [∀ i, Nonempty (κ i)]
     (hβ : 0 < β) (hη : Integrable (fun y => y) η)
     (hc : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / n i) l (𝓝 c))
-    (hu : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure (u i)) η)
+    (hu : Tendsto (fun i => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (u i)) η)
       l (𝓝 0)) (s : ℝ) :
     Tendsto (fun i => (n i : ℂ)⁻¹ * ∑ j, ∫ x in Ioi (0 : ℝ),
         (Complex.exp (((s * (u i j * Real.exp (-β * x)) : ℝ) : ℂ) * Complex.I) - 1)) l
@@ -117,8 +123,9 @@ private lemma tendsto_inv_mul_sum_integral_cexp_exp_neg [∀ i, Nonempty (κ i)]
     rw [mul_zero, Real.exp_zero, abs_mul, Real.norm_eq_abs]; ring
   refine (((Complex.continuous_ofReal.tendsto c).comp hc).mul
     (tendsto_integral_of_tendsto_transportCost_edist_sq hu hL
-      (fun i => integrable_empiricalMeasure _ _) hint)).congr fun i => ?_
-  rw [integral_empiricalMeasure, Function.comp_apply, Complex.real_smul]
+      (fun i => integrable_empiricalFiniteMeasure _) hint)).congr fun i => ?_
+  rw [integral_empiricalFiniteMeasure_of_measurableSingletonClass, Function.comp_apply,
+      Complex.real_smul]
   have : (Fintype.card (κ i) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   rw [← mul_assoc]
   congr 1
@@ -130,7 +137,8 @@ the exponents in `tendsto_inv_mul_sum_integral_cexp_exp_neg`. -/
 private lemma tendsto_sum_charFun_weightLaw_sub_one [∀ i, Nonempty (κ i)]
     (hβ : 0 < β) (hη : Integrable (fun y => y) η) (hn : Tendsto n l atTop)
     (hc : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / n i) l (𝓝 c))
-    (hu : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure (u i)) η)
+    (hu : Tendsto (fun i => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (u i)) η)
       l (𝓝 0)) {K : ℝ} (hK : ∀ᶠ i in l, 0 ≤ n i → (n i)⁻¹ * ∑ j, (1 + u i j ^ 2) ≤ K) (s : ℝ) :
     Tendsto (fun i => ∑ j, (charFun weightLaw[β * n i] (s * u i j) - 1)) l
       (𝓝 (c * ∫ y, (∫ x in Ioi (0 : ℝ),
@@ -181,7 +189,8 @@ the scale `β n i` the characteristic functions of `∑ⱼ a(j) u i j` tend to
 theorem tendsto_charFun_map_sum_mul_weightLaw [∀ i, Nonempty (κ i)] [IsProbabilityMeasure η]
     (hβ : 0 < β) (hη : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂η ≠ ⊤) (hn : Tendsto n l atTop)
     (hc : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / n i) l (𝓝 c))
-    (hu : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure (u i)) η)
+    (hu : Tendsto (fun i => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (u i)) η)
       l (𝓝 0)) (s : ℝ) :
     Tendsto (fun i => charFun ((Measure.pi fun _ : κ i => weightLaw[β * n i]).map
         fun a => ∑ j, a j * u i j) s) l

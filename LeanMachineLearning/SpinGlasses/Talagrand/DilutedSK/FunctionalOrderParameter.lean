@@ -44,6 +44,8 @@ independent (`dilutedFieldOperator`). The spin `ε` is the last argument of `θ`
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory Finset
 open scoped ENNReal NNReal
 
@@ -257,10 +259,10 @@ theorem transportCost_dilutedFieldOperator_le {θ : T → (Fin (q + 1) → ℤˣ
     (hA : ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν ≠ ∞)
     (μ₁ μ₂ : Measure ℝ) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]
     (h₁ : μ₁ (Set.Icc (-1 : ℝ) 1) = 1) (h₂ : μ₂ (Set.Icc (-1 : ℝ) 1) = 1) :
-    transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ₁)
+    transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν γ μ₁)
         (dilutedFieldOperator θ ν γ μ₂) ≤
       γ * q * (∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν) *
-        transportCost (fun x y => edist x y) μ₁ μ₂ := by
+        transportCost (fun z => edist z.1 z.2) μ₁ μ₂ := by
   refine transportCost_map_poissonClauses_le (F := fun r t X => dilutedCavityField θ r t X)
     (by fun_prop) ν γ measurableSet_Icc
     (fun _ _ _ => (measurable_dilutedCavityField_comp hθm (g := id) measurable_id).aemeasurable)
@@ -333,7 +335,7 @@ theorem transportCost_dilutedFieldOperator_add_le_lintegral {θ : T → (Fin (q 
     (hb : ∀ ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)), (∀ i, ω.2.2 i ∈ Set.Icc (-1 : ℝ) 1) →
       edist (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2)
         (dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2) ≤ b ω) :
-    transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ)
+    transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν γ μ)
       (dilutedFieldOperator θ ν (γ + δ) μ) ≤
       ∫⁻ ω, b ω ∂(((poissonMeasure γ).prod (poissonMeasure δ)).prod
         ((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ))) := by
@@ -389,7 +391,7 @@ theorem transportCost_dilutedFieldOperator_add_le_lintegral {θ : T → (Fin (q 
     rw [hΓ, Measure.fst_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable]; exact e₁
   have hΓ₂ : Γ.snd = dilutedFieldOperator θ ν (γ + δ) μ := by
     rw [hΓ, Measure.snd_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable]; exact e₂
-  refine (transportCost_le hΓ₁ hΓ₂).trans ?_
+  refine (transportCost_le_lintegral ⟨hΓ₁, hΓ₂⟩ _).trans ?_
   rw [hΓ, lintegral_map (f := fun p : ℝ × ℝ => edist p.1 p.2) measurable_edist
     (hF₁.prodMk hF₂)]
   have hae : ∀ᵐ ω ∂Q, ∀ i : ℕ × ℕ, ω.2.2 i ∈ Set.Icc (-1 : ℝ) 1 :=
@@ -402,7 +404,7 @@ at most `2 δ` on every probability measure concentrated on `[-1, 1]`. -/
 theorem transportCost_dilutedFieldOperator_poisson_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     (hθm : Measurable (Function.uncurry θ)) (ν : Measure T) [IsProbabilityMeasure ν]
     (γ δ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
-    transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ)
+    transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν γ μ)
       (dilutedFieldOperator θ ν (γ + δ) μ) ≤ 2 * δ := by
   have hmp : MeasurePreserving (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => ω.1.2)
       (((poissonMeasure γ).prod (poissonMeasure δ)).prod
@@ -441,22 +443,22 @@ theorem transportCost_fixedPoints_le_of_le {θ : T → (Fin (q + 1) → ℤˣ) �
     {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : dilutedFieldOperator θ ν γ μ = μ) (hfix' : dilutedFieldOperator θ ν (γ + δ) μ' = μ')
-    {B : ℝ≥0∞} (hB : transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ')
+    {B : ℝ≥0∞} (hB : transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν γ μ')
       (dilutedFieldOperator θ ν (γ + δ) μ') ≤ B) :
-    transportCost (fun x y => edist x y) μ μ' ≤ 2 * B := by
+    transportCost (fun z => edist z.1 z.2) μ μ' ≤ 2 * B := by
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
   have hE0 : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
     integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
   have hA : ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν ≠ ∞ := by
     rw [lintegral_ofReal_two_mul_exp_eq hS0 ν hint]; exact ENNReal.ofReal_ne_top
-  set d := transportCost (fun x y => edist x y) μ μ' with hd
+  set d := transportCost (fun z => edist z.1 z.2) μ μ' with hd
   have hdfin : d ≠ ∞ := by
     refine ((transportCost_edist_le_ediam (K := Set.Icc (-1 : ℝ) 1) measurableSet_Icc μ μ' hμ
       hμ').trans_lt (lt_top_iff_ne_top.2 ?_)).ne
     exact Metric.isBounded_iff_ediam_ne_top.1 (Metric.isBounded_Icc (-1 : ℝ) 1)
   have tri := transportCost_edist_triangle (dilutedFieldOperator θ ν γ μ)
     (dilutedFieldOperator θ ν γ μ') (dilutedFieldOperator θ ν (γ + δ) μ')
-  have e : transportCost (fun x y => edist x y) (dilutedFieldOperator θ ν γ μ)
+  have e : transportCost (fun z => edist z.1 z.2) (dilutedFieldOperator θ ν γ μ)
       (dilutedFieldOperator θ ν (γ + δ) μ') = d := by rw [hfix, hfix']
   rw [e] at tri
   have h1 := transportCost_dilutedFieldOperator_le hθm hθ hSm ν γ hA μ μ' hμ hμ'
@@ -487,7 +489,7 @@ theorem transportCost_fixedPoints_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ
     {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : dilutedFieldOperator θ ν γ μ = μ) (hfix' : dilutedFieldOperator θ ν (γ + δ) μ' = μ') :
-    transportCost (fun x y => edist x y) μ μ' ≤ 4 * δ := by
+    transportCost (fun z => edist z.1 z.2) μ μ' ≤ 4 * δ := by
   have := transportCost_fixedPoints_le_of_le hθm hθ hSm ν γ δ hint h hμ hμ' hfix hfix'
     (transportCost_dilutedFieldOperator_poisson_le hθm ν γ δ μ' hμ')
   calc _ ≤ 2 * (2 * (δ : ℝ≥0∞)) := this
@@ -505,7 +507,7 @@ theorem transportCost_fixedPoints_le_abs {θ : T → (Fin (q + 1) → ℤˣ) →
     {μ μ' : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) (hμ' : μ' (Set.Icc (-1 : ℝ) 1) = 1)
     (hfix : dilutedFieldOperator θ ν γ μ = μ) (hfix' : dilutedFieldOperator θ ν γ' μ' = μ') :
-    transportCost (fun x y => edist x y) μ μ' ≤ 4 * ENNReal.ofReal |(γ : ℝ) - γ'| := by
+    transportCost (fun z => edist z.1 z.2) μ μ' ≤ 4 * ENNReal.ofReal |(γ : ℝ) - γ'| := by
   rcases le_total γ γ' with hle | hle
   · obtain ⟨δ, rfl⟩ : ∃ δ, γ' = γ + δ := ⟨γ' - γ, (add_tsub_cancel_of_le hle).symm⟩
     have := transportCost_fixedPoints_le hθm hθ hSm ν γ δ hint h hμ hμ' hfix hfix'

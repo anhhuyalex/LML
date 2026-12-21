@@ -95,7 +95,8 @@ averaged over `ω`, is a probability measure on arrays, concentrated on the posi
 arrays with diagonal entries in `B`, and invariant under every injective re-indexing of the
 replicas, in particular under every permutation.  For the normalized overlaps `B = {1}`; then the
 entries of the array also lie in `[-1, 1]`
-(`Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one`).  The index type `T` of the replicas is any
+(`Matrix.PosSemidef.norm_le_one_of_apply_self_eq_one`, from Tau Ceti).  The index type `T` of the
+replicas is any
 countable type. -/
 theorem annealed_gram_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω → Measure α}
     [∀ ω, IsProbabilityMeasure (ν ω)] (hν : Measurable ν) {c : α → α → ℝ}

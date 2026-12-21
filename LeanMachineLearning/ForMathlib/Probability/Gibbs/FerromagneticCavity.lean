@@ -38,6 +38,8 @@ law supported on `[0, J]` which depends on `J` in a Lipschitz way, at every temp
 
 @[expose] public section
 
+open TauCeti
+
 open Real Set Finset ProbabilityTheory Function
 open scoped ENNReal NNReal
 
@@ -167,7 +169,7 @@ theorem tendsto_transportCost_iterate_ferromagnet {J : ℝ} (hJ : 0 < J) (hmin0 
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : μ (Icc 0 J) = 1)
     (hν : ν (Icc 0 J) = 1) (hνfix : (ρ.prod (Measure.infinitePi fun _ : ℕ => ν)).map
       (fun p => artanh (tanh J * tanh (h p.1 + ∑ i ∈ range (d p.1), p.2 i))) = ν) :
-    Filter.Tendsto (fun n => transportCost (fun x y => edist x y)
+    Filter.Tendsto (fun n => transportCost (fun z => edist z.1 z.2)
       ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ℕ => κ)).map
         fun p => artanh (tanh J * tanh (h p.1 + ∑ i ∈ range (d p.1), p.2 i)))^[n] μ) ν)
       Filter.atTop (nhds 0) := by
@@ -210,7 +212,7 @@ theorem transportCost_le_of_isFixedPt_ferromagnet {J₁ J₂ : ℝ} (hJ₁ : 0 <
       (fun p => artanh (tanh J₁ * tanh (h p.1 + ∑ i ∈ range (d p.1), p.2 i))) = μ)
     (hνfix : (ρ.prod (Measure.infinitePi fun _ : ℕ => ν)).map
       (fun p => artanh (tanh J₂ * tanh (h p.1 + ∑ i ∈ range (d p.1), p.2 i))) = ν) :
-    transportCost (fun x y => edist x y) μ ν ≤
+    transportCost (fun z => edist z.1 z.2) μ ν ≤
       ENNReal.ofReal ((J₂ - J₁) / (artanh (tanh J₁ * tanh hmin) / J₂) ^ 2) := by
   have hJ₂ := hJ₁.trans_le hJ
   have htJ : tanh J₁ ≤ tanh J₂ := Real.strictMono_tanh.monotone hJ

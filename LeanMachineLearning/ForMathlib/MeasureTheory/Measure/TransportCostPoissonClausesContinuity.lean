@@ -17,6 +17,8 @@ This gives continuity without requiring the coefficient to be integrable.
 
 @[expose] public section
 
+open TauCeti
+
 open Filter ProbabilityTheory
 open scoped ENNReal NNReal Topology
 
@@ -47,8 +49,8 @@ theorem tendsto_transportCost_map_poissonClauses_of_local
         ∑ i : Fin r × Fin q, edist (X (i.1, i.2)) (X' (i.1, i.2)))
     (μs : ℕ → Measure W) (μ : Measure W) [∀ n, IsProbabilityMeasure (μs n)]
     [IsProbabilityMeasure μ] (hμs : ∀ n, μs n C = 1) (hμ : μ C = 1)
-    (hlim : Tendsto (fun n => transportCost edist (μs n) μ) atTop (𝓝 0)) :
-    Tendsto (fun n => transportCost edist
+    (hlim : Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (μs n) μ) atTop (𝓝 0)) :
+    Tendsto (fun n => transportCost (fun z => edist z.1 z.2)
       ((Q[ν, γ, μs n]).map fun p => F p.1 p.2.1 p.2.2)
       ((Q[ν, γ, μ]).map fun p => F p.1 p.2.1 p.2.2)) atTop (𝓝 0) := by
   let B (k : ℕ) : Set (ℕ × ((ℕ → T) × (ℕ × ℕ → W))) := {p | (k : ℝ≥0) < A p}
@@ -74,15 +76,16 @@ theorem tendsto_transportCost_map_poissonClauses_of_local
   have hL : L ≠ ∞ := by
     exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.coe_ne_top)
       (ENNReal.natCast_ne_top _)
-  have hscaled : Tendsto (fun n => L * transportCost edist (μs n) μ) atTop (𝓝 0) := by
+  have hscaled : Tendsto (fun n => L * transportCost (fun z => edist z.1 z.2) (μs n) μ) atTop
+      (𝓝 0) := by
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul (a := L) hlim (Or.inr hL)
   filter_upwards [ENNReal.tendsto_nhds_zero.1 hscaled _ hε2] with n hn
-  have hcost : transportCost edist
+  have hcost : transportCost (fun z => edist z.1 z.2)
         ((Q[ν, γ, μs n]).map fun p => F p.1 p.2.1 p.2.2)
         ((Q[ν, γ, μ]).map fun p => F p.1 p.2.1 p.2.2) ≤
-      L * transportCost edist (μs n) μ + D * (Q[ν, γ, μ]) (B k) := by
+      L * transportCost (fun z => edist z.1 z.2) (μs n) μ + D * (Q[ν, γ, μ]) (B k) := by
     rw [← tsub_le_iff_right]
-    refine le_mul_transportCost_of_forall_coupling hL fun π hπ₁ hπ₂ => ?_
+    refine le_mul_transportCost_of_forall_coupling hL fun π ⟨hπ₁, hπ₂⟩ => ?_
     rw [tsub_le_iff_right]
     have : IsProbabilityMeasure π := ⟨by rw [← Measure.fst_univ, hπ₁]; exact measure_univ⟩
     let p₂ : (ℕ × ((ℕ → T) × (ℕ × ℕ → W × W))) → ℕ × ((ℕ → T) × (ℕ × ℕ → W)) :=

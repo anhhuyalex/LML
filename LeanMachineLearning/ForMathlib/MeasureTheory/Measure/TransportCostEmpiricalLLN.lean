@@ -33,6 +33,10 @@ operators `A` and `B` are limits of laws of sums over empirical samples).
 
 @[expose] public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
@@ -44,7 +48,9 @@ variable {Y κ : Type*} [MeasurableSpace Y] [Fintype κ]
 measure `μ` and a measurable set `s`, `E (μₙ(s) - μ(s))² ≤ 1 / (4n)`. -/
 theorem integral_sq_measureReal_empiricalMeasure_sub_le [Nonempty κ] (μ : Measure Y)
     [IsProbabilityMeasure μ] {s : Set Y} (hs : MeasurableSet s) :
-    ∫ x, ((empiricalMeasure x).real s - μ.real s) ^ 2 ∂(Measure.pi fun _ : κ => μ) ≤
+    ∫ x,
+        ((empiricalFiniteMeasure x : Measure Y).real s - μ.real s) ^ 2 ∂(Measure.pi fun _ : κ => μ)
+            ≤
       (4 * Fintype.card κ : ℝ)⁻¹ := by
   set n : ℝ := (Fintype.card κ : ℝ) with hn
   have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
@@ -85,8 +91,9 @@ theorem integral_sq_measureReal_empiricalMeasure_sub_le [Nonempty κ] (μ : Meas
       (hm k).aemeasurable).trans (le_of_eq ?_)
     ring
   have key := integral_sq_sum_mul_le hind hL2 hmean hvar (fun _ => n⁻¹)
-  have hrw : ∀ x : κ → Y, (empiricalMeasure x).real s - μ.real s = ∑ k, n⁻¹ * ε k x := fun x => by
-    rw [measureReal_def, empiricalMeasure_apply_toReal x hs, ← Finset.mul_sum, hε]
+  have hrw : ∀ x : κ → Y, (empiricalFiniteMeasure x : Measure Y).real s - μ.real s = ∑ k,
+      n⁻¹ * ε k x := fun x => by
+    rw [measureReal_def, empiricalFiniteMeasure_apply_toReal x hs, ← Finset.mul_sum, hε]
     simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     rw [mul_sub, ← hn, ← mul_assoc, inv_mul_cancel₀ hn0.ne', one_mul]
   simp_rw [hrw]
@@ -99,20 +106,21 @@ theorem integral_sq_measureReal_empiricalMeasure_sub_le [Nonempty κ] (μ : Meas
 probability measure `μ`, `E (μₙ(s) - μ(s))⁺ ≤ 1 / (2 √n)`. -/
 theorem lintegral_empiricalMeasure_sub_le [Nonempty κ] (μ : Measure Y) [IsProbabilityMeasure μ]
     {s : Set Y} (hs : MeasurableSet s) :
-    ∫⁻ x, (empiricalMeasure x s - μ s) ∂(Measure.pi fun _ : κ => μ) ≤
+    ∫⁻ x, ((empiricalFiniteMeasure x : Measure Y) s - μ s) ∂(Measure.pi fun _ : κ => μ) ≤
       ENNReal.ofReal (2 * √(Fintype.card κ))⁻¹ := by
   set P := Measure.pi fun _ : κ => μ
   set n : ℝ := (Fintype.card κ : ℝ) with hn
   have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
-  set Z : (κ → Y) → ℝ := fun x => (empiricalMeasure x).real s - μ.real s with hZ
+  set Z : (κ → Y) → ℝ := fun x => (empiricalFiniteMeasure x : Measure Y).real s - μ.real s with hZ
   have hZm : Measurable Z := by
     refine Measurable.sub_const ?_ _
-    simp_rw [measureReal_def, empiricalMeasure_apply_toReal _ hs]
+    simp_rw [measureReal_def, empiricalFiniteMeasure_apply_toReal _ hs]
     exact measurable_const.mul (Finset.measurable_sum _ fun k _ =>
       (measurable_const.indicator hs).comp (measurable_pi_apply k))
-  have hpt : ∀ x, empiricalMeasure x s - μ s ≤ ENNReal.ofReal |Z x| := fun x => by
-    have hfin : empiricalMeasure x s ≠ ⊤ := by
-      rw [empiricalMeasure_apply x hs]
+  have hpt : ∀ x,
+      (empiricalFiniteMeasure x : Measure Y) s - μ s ≤ ENNReal.ofReal |Z x| := fun x => by
+    have hfin : (empiricalFiniteMeasure x : Measure Y) s ≠ ⊤ := by
+      rw [empiricalFiniteMeasure_apply (x := x) hs]
       exact ENNReal.mul_ne_top (by simp) (ENNReal.sum_ne_top.2 fun k _ => by
         by_cases hk : x k ∈ s <;> simp [hk])
     rw [← ENNReal.ofReal_toReal hfin, ← ofReal_measureReal (μ := μ),
@@ -126,9 +134,9 @@ theorem lintegral_empiricalMeasure_sub_le [Nonempty κ] (μ : Measure Y) [IsProb
     · exact ENNReal.ofReal_le_ofReal (integral_sq_measureReal_empiricalMeasure_sub_le μ hs)
     · refine Integrable.of_bound (C := 1) (hZm.pow_const 2).aestronglyMeasurable
         (Filter.Eventually.of_forall fun x => ?_)
-      have h1 : (empiricalMeasure x).real s ≤ 1 := measureReal_le_one
+      have h1 : (empiricalFiniteMeasure x : Measure Y).real s ≤ 1 := measureReal_le_one
       have h2 : μ.real s ≤ 1 := measureReal_le_one
-      have h3 := measureReal_nonneg (μ := empiricalMeasure x) (s := s)
+      have h3 := measureReal_nonneg (μ := (empiricalFiniteMeasure x : Measure Y)) (s := s)
       have h4 := measureReal_nonneg (μ := μ) (s := s)
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       nlinarith
@@ -150,22 +158,25 @@ theorem lintegral_transportCost_edist_empiricalMeasure_le [Nonempty κ] {ι : Ty
     (P : ι → Set Y) (hP : ∀ i, MeasurableSet (P i)) (hd : Pairwise (Function.onFun Disjoint P))
     (hc : (⋃ i, P i) = univ) (c : ι → Y) {δ : ℝ≥0∞} (h : ∀ i, ∀ y ∈ P i, edist y (c i) ≤ δ)
     {D : ℝ≥0∞} (hD : ∀ x y : Y, edist x y ≤ D) (μ : Measure Y) [IsProbabilityMeasure μ] :
-    ∫⁻ x, transportCost (fun a b : Y => edist a b) (empiricalMeasure x) μ
+    ∫⁻ x, transportCost (fun z : Y × Y => edist z.1 z.2) (empiricalFiniteMeasure x) μ
         ∂(Measure.pi fun _ : κ => μ) ≤
       2 * δ + D * (Fintype.card ι * ENNReal.ofReal (2 * √(Fintype.card κ))⁻¹) := by
-  have hpt : ∀ x : κ → Y, transportCost (fun a b : Y => edist a b) (empiricalMeasure x) μ ≤
-      2 * δ + D * ∑ i, (empiricalMeasure x (P i) - μ (P i)) := fun x => by
+  have hpt : ∀ x : κ → Y,
+      transportCost (fun z : Y × Y => edist z.1 z.2) (empiricalFiniteMeasure x) μ ≤
+      2 * δ + D * ∑ i, ((empiricalFiniteMeasure x : Measure Y) (P i) - μ (P i)) := fun x => by
     refine (transportCost_edist_le_of_partition P hP hd hc c (fun _ => δ) h hD _ μ).trans
       (le_of_eq ?_)
     rw [← Finset.mul_sum, Finset.sum_add_distrib, sum_measure_partition P hP hd hc,
       sum_measure_partition P hP hd hc, measure_univ, measure_univ, one_add_one_eq_two, mul_comm]
     congr 2
     refine Finset.sum_congr rfl fun i _ => ?_
-    rcases le_total (empiricalMeasure x (P i)) (μ (P i)) with hle | hle
+    rcases le_total ((empiricalFiniteMeasure x : Measure Y) (P i)) (μ (P i)) with hle | hle
     · rw [min_eq_left hle, tsub_self, tsub_eq_zero_of_le hle]
     · rw [min_eq_right hle]
-  have hmeas : ∀ i, Measurable fun x : κ → Y => empiricalMeasure x (P i) - μ (P i) := fun i => by
-    simp_rw [empiricalMeasure_apply _ (hP i)]
+  have hmeas : ∀ i,
+      Measurable fun x : κ → Y => (empiricalFiniteMeasure x : Measure Y) (P i) - μ
+          (P i) := fun i => by
+    simp_rw [empiricalFiniteMeasure_apply (hP i)]
     exact (measurable_const.mul (Finset.measurable_sum _ fun k _ =>
       (measurable_const.indicator (hP i)).comp (measurable_pi_apply k))).sub_const _
   refine (lintegral_mono hpt).trans ?_
@@ -173,7 +184,8 @@ theorem lintegral_transportCost_edist_empiricalMeasure_le [Nonempty κ] {ι : Ty
     lintegral_const_mul _
       (Finset.measurable_sum _ fun i _ => hmeas i), lintegral_finsetSum _ fun i _ => hmeas i]
   gcongr
-  calc ∑ i, ∫⁻ x, (empiricalMeasure x (P i) - μ (P i)) ∂(Measure.pi fun _ : κ => μ)
+  calc ∑ i, ∫⁻ x,
+      ((empiricalFiniteMeasure x : Measure Y) (P i) - μ (P i)) ∂(Measure.pi fun _ : κ => μ)
       ≤ ∑ _i : ι, ENNReal.ofReal (2 * √(Fintype.card κ))⁻¹ :=
         Finset.sum_le_sum fun i _ => lintegral_empiricalMeasure_sub_le μ (hP i)
     _ = _ := by simp
@@ -186,7 +198,7 @@ theorem lintegral_transportCost_edist_sq_empiricalMeasure_le [Nonempty κ] {ι :
     (hc : (⋃ i, P i) = univ) (c : ι → Y) {δ : ℝ≥0∞} (h : ∀ i, ∀ y ∈ P i, edist y (c i) ≤ δ)
     {D : ℝ≥0∞} (hD : ∀ x y : Y, edist x y ≤ D) (hDt : D ≠ ⊤) (μ : Measure Y)
     [IsProbabilityMeasure μ] :
-    ∫⁻ x, transportCost (fun a b : Y => edist a b ^ 2) (empiricalMeasure x) μ
+    ∫⁻ x, transportCost (fun z : Y × Y => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure x) μ
         ∂(Measure.pi fun _ : κ => μ) ≤
       D * (2 * δ + D * (Fintype.card ι * ENNReal.ofReal (2 * √(Fintype.card κ))⁻¹)) := by
   refine (lintegral_mono fun x => ?_).trans ((lintegral_const_mul' _ _ hDt).trans_le
@@ -223,7 +235,7 @@ theorem tendsto_iSup_lintegral_transportCost_edist_sq_empiricalMeasure
     (hY : TotallyBounded (univ : Set Y)) {D : ℝ≥0∞} (hD : ∀ x y : Y, edist x y ≤ D)
     (hDt : D ≠ ⊤) :
     Filter.Tendsto (fun n : ℕ => ⨆ (μ : Measure Y) (_ : IsProbabilityMeasure μ),
-      ∫⁻ x, transportCost (fun a b : Y => edist a b ^ 2) (empiricalMeasure x) μ
+      ∫⁻ x, transportCost (fun z : Y × Y => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure x) μ
         ∂(Measure.pi fun _ : Fin (n + 1) => μ)) Filter.atTop (nhds 0) := by
   rw [ENNReal.tendsto_nhds_zero]
   intro ε hε

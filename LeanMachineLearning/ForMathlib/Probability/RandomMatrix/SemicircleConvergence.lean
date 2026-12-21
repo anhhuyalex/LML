@@ -35,6 +35,8 @@ concentration of `S`. Concentration is a consequence here, since `p` is not rand
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open MeasureTheory Matrix Complex Filter Topology
 
 namespace ProbabilityTheory
@@ -225,7 +227,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l
     {τ : ℝ} (hτ : ∀ k i, ∫ y, y ^ 2 ∂ν k s(i, i) ≤ τ)
     {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
     Tendsto (fun k => ∫ x : Sym2 (n k) → ℝ,
-        ‖∫ t, f t ∂empiricalMeasure
+        ‖∫ t, f t ∂empiricalFiniteMeasure
             (isHermitian_of_sym2 (fun e => (((√(Fintype.card (n k)))⁻¹ * x e : ℝ) : ℂ))
               fun _ => conj_ofReal _).eigenvalues -
           ∫ t, f t ∂volume.withDensity fun t =>

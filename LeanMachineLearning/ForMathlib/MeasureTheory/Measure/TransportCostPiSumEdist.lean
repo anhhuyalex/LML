@@ -8,16 +8,13 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 
 /-!
-# Product and diagonal couplings for the `ℓ¹` cost on `E ^ L`
+# The product coupling for the `ℓ¹` cost on `E ^ L`
 
-For a finite index type `L` and a pseudo-extended-metric space `E`, the diagonal coupling of a law
-on `L → E` with itself has cost zero, and the product coupling of two laws concentrated on a set of
-diameter at most `c` has cost at most `c |L|`, for the cost `∑ ℓ, edist (x ℓ) (y ℓ)`.
-
-## Main results
-
-* `MeasureTheory.exists_coupling_pi_sum_edist_eq_zero`,
-* `MeasureTheory.exists_coupling_pi_sum_edist_le_mul`.
+For a finite index type `L` and a pseudo-extended-metric space `E`, the product coupling of two laws
+on `L → E` concentrated on a set of diameter at most `c` has cost at most `c |L|`, for the cost
+`∑ ℓ, edist (x ℓ) (y ℓ)` (`MeasureTheory.exists_coupling_pi_sum_edist_le_mul`). The diagonal
+coupling, of cost zero, is the case of a general cost:
+`MeasureTheory.lintegral_diagonalCoupling_eq_zero`.
 -/
 
 @[expose] public section
@@ -28,26 +25,7 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {L E : Type*} [Fintype L] [MeasurableSpace E] [PseudoEMetricSpace E]
-  [OpensMeasurableSpace E] [SecondCountableTopology E]
 
-/-- **The diagonal coupling on `E^L` has cost zero** for the `ℓ¹` cost `∑ ℓ, edist (x ℓ) (y ℓ)`. -/
-theorem exists_coupling_pi_sum_edist_eq_zero (m : Measure (L → E)) :
-    ∃ Γ : Measure ((L → E) × (L → E)), Γ.fst = m ∧ Γ.snd = m ∧
-      ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ = 0 := by
-  have hm : Measurable fun x : L → E => (x, x) := measurable_id.prodMk measurable_id
-  refine ⟨m.map fun x => (x, x), ?_, ?_, ?_⟩
-  · rw [Measure.fst, Measure.map_map measurable_fst hm]
-    exact Measure.map_id
-  · rw [Measure.snd, Measure.map_map measurable_snd hm]
-    exact Measure.map_id
-  · have hc : Measurable fun p : (L → E) × (L → E) => ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) :=
-      Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
-        (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
-          ((measurable_pi_apply ℓ).comp measurable_snd))
-    rw [lintegral_map hc hm]
-    simp
-
-omit [OpensMeasurableSpace E] in
 /-- **The product coupling on `E^L` has cost at most `c |L|`** if both laws are concentrated on a
 set `C` of diameter at most `c`. -/
 theorem exists_coupling_pi_sum_edist_le_mul (m₁ m₂ : Measure (L → E)) [IsProbabilityMeasure m₁]

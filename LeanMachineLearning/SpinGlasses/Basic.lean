@@ -32,8 +32,8 @@ and proves the elementary properties of the central order parameter, the *overla
   serves the hypercube, its convex hull and the sphere alike;
 * its symmetry is `dotProduct_comm`, and its invariance under orthogonal transformations is
   `Matrix.mulVec_dotProduct_mulVec_of_transpose_mul_self` (`ForMathlib/.../MulTranspose.lean`);
-* the uniform probability measure on the hypercube is `MeasureTheory.empiricalMeasure id`
-  (`ForMathlib/MeasureTheory/Measure/Empirical.lean`), the empirical measure of the family of all
+* the uniform probability measure on the hypercube is Tau Ceti's
+  `TauCeti.Probability.empiricalFiniteMeasure id`, the empirical measure of the family of all
   configurations;
 * the index type `ι` is an arbitrary finite type, with `N = Fintype.card ι`.
 

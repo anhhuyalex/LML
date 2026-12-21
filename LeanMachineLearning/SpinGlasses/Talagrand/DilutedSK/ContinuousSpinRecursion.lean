@@ -25,6 +25,8 @@ law of `w` by `T_γ(μ_-)^{⊗ A}` (the analogue of Proposition 6.4.6).
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -52,7 +54,8 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μs],
         μs {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1 →
-        transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
@@ -72,7 +75,7 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
       (∀ γ' : ℝ≥0, γ' ≤ γ₀ → ∀ n, continuousSpinCost η θ ν γ' (N - k) n ≤ Dm n) →
       ∀ A : Finset ι, A.card = k → ∀ {μ : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μ],
       μ {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1 → continuousSpinOperator η θ ν γ μ = μ →
-      (transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
+      (transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
         (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ)).toReal ≤
       (k : ℝ) ^ 3 * A₀ / N + 4 * (∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) *
         ∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure ((k : ℝ≥0) * γ) := by
@@ -98,7 +101,8 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
   obtain ⟨μs, ⟨⟨hμsp, hμs⟩, hfixs⟩, -⟩ :=
     existsUnique_continuousSpinOperator_fixedPoint (η := η) hθm hθ hSm ν γs hint2 h652
   have hD : ∀ s : Finset {j // j ∉ A},
-      transportCost (fun x y : {j // j ∉ A} → Lp ℝ 1 η => ∑ i ∈ s, edist (x i) (y i))
+      transportCost (fun z : ({j // j ∉ A} → Lp ℝ 1 η) × ({j // j ∉ A} → Lp ℝ 1 η) => ∑ i ∈ s,
+          edist (z.1 i) (z.2 i))
         (siteDensityLaw η θ ν lam {j // j ∉ A}) (Measure.pi fun _ => μs) ≤
         ENNReal.ofReal (Dm s.card) := by
     intro s
@@ -137,7 +141,8 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μs],
         μs {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1 →
-        transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
@@ -182,7 +187,7 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
         _ ≤ 2 * (q + 1) * k ^ 2 := Nat.le_mul_of_pos_left _ (by positivity)
         _ ≤ N := hNk
   have hmain : ∀ A : Finset ι, A.card = k →
-      (transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
+      (transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
         (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ)).toReal ≤
       (k : ℝ) ^ 3 * A₀ / N + 4 * E * ∫ r : ℕ, Dm (r * (q + 1 - 1))
         ∂poissonMeasure ((k : ℝ≥0) * γ) := by
@@ -190,7 +195,8 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
     rcases Nat.eq_zero_or_pos k with hk0 | hk1
     · have h := transportCost_siteDensityLaw_le (η := η) hθm hθ' ν lam ι A μ hμ
       rw [hAk, hk0] at h
-      have h0 : transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
+      have h0 : transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A,
+          edist (z.1 i) (z.2 i))
           (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) = 0 := by
         simpa using h
       rw [h0]
@@ -201,8 +207,8 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
   refine le_trans ?_ (hmain A' hA'k)
   have hfin := ne_top_of_le_ne_top (by finiteness)
     (transportCost_siteDensityLaw_le (η := η) hθm hθ' ν lam ι A' μ hμ)
-  exact ENNReal.toReal_mono hfin (transportCost_mono (fun x y =>
-    Finset.sum_le_sum_of_subset hAA') _ _)
+  exact ENNReal.toReal_mono hfin (transportCost_mono fun _ =>
+    Finset.sum_le_sum_of_subset hAA')
 
 
 end SpinGlasses

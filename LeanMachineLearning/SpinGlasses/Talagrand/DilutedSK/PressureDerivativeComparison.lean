@@ -23,6 +23,8 @@ average of `exp θ_x` on the clause is compared with its value for independent s
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -89,7 +91,7 @@ theorem abs_integral_integral_log_clause_sub_le [Nonempty ι] {θ : T → (Fin (
     (I : {I : Finset ι // I.card = q + 1}) {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) {c₀ : ℝ}
     (hc : ∀ e : Fin (q + 1) ↪ ι,
-      (transportCost (fun x y : ι → ℝ => ∑ i ∈ Finset.univ.map e, edist (x i) (y i))
+      (transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ Finset.univ.map e, edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal ≤ c₀) :
     |∫ ω, ∫ x, log (∑ σ : ι → ℤˣ,
           (exp (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2) σ) /
@@ -229,7 +231,7 @@ theorem exists_hasDerivAt_dilutedPressure_sub_le {θ : T → (Fin (q + 1) → �
     (γ := (γ : ℝ)) (by exact_mod_cast hγ0)
   refine ⟨_, hder, ?_⟩
   have hc : ∀ e : Fin (q + 1) ↪ ι,
-      (transportCost (fun x y : ι → ℝ => ∑ i ∈ Finset.univ.map e, edist (x i) (y i))
+      (transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ Finset.univ.map e, edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal ≤
         K₁ / Fintype.card ι := fun e =>
     (toReal_transportCost_le_replicaSymmetricCost hθm rfl hlam

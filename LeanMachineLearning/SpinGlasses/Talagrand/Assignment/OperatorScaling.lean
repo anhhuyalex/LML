@@ -48,6 +48,10 @@ We formalize the technical scaling estimates of Section 7.6 of Talagrand's
 
 @[expose] public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal SpinGlasses.Assignment
 
@@ -275,7 +279,7 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
     {s : ℝ} (hs : s + 2 ≤ ∑ l : ι, u l) (hγs : 16 * γ ≤ s) :
     let Q₁ := Measure.pi fun _ : ι => weightLaw[γ]
     let Q₂ := Measure.pi fun _ : ι × Fin R => weightLaw[γ * R]
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q₁.map fun a => (∑ l : ι, a l * u l)⁻¹)
         (Q₂.map fun b => (∑ p : ι × Fin R, b p * u p.1)⁻¹) ≤
       ENNReal.ofReal (((9 / 4) * (Fintype.card ι : ℝ) / γ ^ 2 +
@@ -294,7 +298,8 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
     Finset.measurable_sum _ fun l _ => (hYm.comp (measurable_pi_apply l)).mul_const _
   have hS'm : Measurable S' :=
     Finset.measurable_sum _ fun l _ => (hY'm.comp (measurable_pi_apply l)).mul_const _
-  refine (transportCost_le_lintegral (P := P) (X := fun x => (S x)⁻¹) (Y := fun x => (S' x)⁻¹)
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P) (X := fun x => (S x)⁻¹)
+      (Y := fun x => (S' x)⁻¹)
     ⟨hSm.inv.aemeasurable, map_comp_eq_of_measurePreserving hmp₁
       (g := fun a => (∑ l, a l * u l)⁻¹) (by fun_prop) fun _ => rfl⟩
     ⟨hS'm.inv.aemeasurable, map_comp_eq_of_measurePreserving hmp₂
@@ -522,7 +527,7 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
     let Q' := Measure.pi fun _ : ι => weightLaw[γ']
     let d := 1 / γ' - 1 / γ
     let M4 := 2 * (2 * exp 1 * γ / s) ^ 4
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q.map fun a => (∑ l : ι, a l * u l)⁻¹)
         (Q'.map fun a => (∑ l : ι, a l * u' l)⁻¹) ≤
       ENNReal.ofReal (2 * ((Fintype.card ι : ℝ) * d * M4 +
@@ -547,7 +552,8 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
       (Measure.pi fun _ : ι => weightLaw[c]).map fun a => (∑ l, a l * v l)⁻¹ := fun c v =>
     map_comp_eq_of_measurePreserving (measurePreserving_exp_neg_mul_pi ι c) (by fun_prop)
       fun _ => by simp only [mul_comm]
-  refine (transportCost_le_lintegral (P := P) (X := fun x => (S x)⁻¹) (Y := fun x => (S' x)⁻¹)
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P) (X := fun x => (S x)⁻¹)
+      (Y := fun x => (S' x)⁻¹)
     ⟨(by fun_prop : Measurable _).aemeasurable, hlaw γ u⟩
     ⟨(by fun_prop : Measurable _).aemeasurable, hlaw γ' u'⟩ (measurable_edist.pow_const 2)).trans ?_
   have hpos : ∀ v : ι → ℝ, 0 ≤ v → v ≤ 1 → s + 2 ≤ ∑ l, v l →
@@ -662,7 +668,7 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le
     let L₂ : ℝ := 4 * (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2)
     let Q_hi := Measure.pi fun _ : Fin K => weightLaw[γ_hi]
     let Q_lo := Measure.pi fun _ : Fin K => weightLaw[γ_lo]
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q_hi.map fun a => (∑ k, a k * v_hi k)⁻¹)
         (Q_lo.map fun a => (∑ k, a k * v_lo k)⁻¹) ≤
       ENNReal.ofReal (K_diff * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| +
@@ -713,16 +719,6 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le
             hβ hg0 hKpos (by rw [hK_r, mul_div_mul_right _ _ hml0.ne']; exact hκh)
     _ = _ := by rw [sum_sub_distrib]; simp only [L₁, L₂]; ring
 
-/-- Repeating each entry of a finite family the same number of times does not change its
-empirical measure. -/
-theorem empiricalMeasure_blockRepeat {ι κ τ : Type*} [Fintype ι] [Finite κ] [Fintype τ]
-    [Nonempty ι] [Nonempty κ] (e : ι × κ ≃ τ) (u : ι → ℝ) :
-    empiricalMeasure (fun k => u (e.symm k).1) = empiricalMeasure u := by
-  have := Fintype.ofFinite κ
-  rw [← empiricalMeasure_comp_equiv e,
-    show (fun k => u (e.symm k).1) ∘ e = fun p : ι × κ => u p.1 from funext fun p => by simp]
-  exact empiricalMeasure_comp_fst u
-
 /-- Repeating each entry of a finite family the same number of times does not change its mean. -/
 theorem mean_blockRepeat {ι κ τ : Type*} [Fintype ι] [Finite κ] [Fintype τ] [Nonempty κ]
     (e : ι × κ ≃ τ) (u : ι → ℝ) :
@@ -750,14 +746,14 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_transportCost
     let K_diff : ℝ := 2 * ((α / 160) ^ 3 + 2 * κ * (α / 160) ^ 2) * (2 * C4)
     let L₁ : ℝ := 32 * C4 * κ ^ 2
     let L₂ : ℝ := 4 * (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2)
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         ((Measure.pi fun _ => weightLaw[β * N * M']).map fun a => (∑ k, a k * v k)⁻¹)
         ((Measure.pi fun _ => weightLaw[β * N' * M]).map fun a => (∑ k, a k * v' k)⁻¹) ≤
       ENNReal.ofReal (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'| + (L₁ / 4) * β ^ 2 *
           (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v k - ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v' k) ^ 2) +
         ENNReal.ofReal ((L₂ / 4) * β ^ 3) *
-          transportCost (fun x y : ℝ => edist x y ^ 2)
-            (empiricalMeasure v) (empiricalMeasure v') := by
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+            (empiricalFiniteMeasure v) (empiricalFiniteMeasure v') := by
   intro C4 C6 K_diff L₁ L₂
   have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
@@ -766,10 +762,10 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_transportCost
   have hMM' : 0 < ((M * M' : ℕ) : ℝ) := Nat.cast_pos.2 (Nat.mul_pos hM hM')
   have : Nonempty (Fin (M * M')) := ⟨⟨0, Nat.mul_pos hM hM'⟩⟩
   obtain ⟨σ, hσ⟩ := exists_perm_transportCost_empiricalMeasure_eq
-    (c := fun x y : ℝ => edist x y ^ 2) (measurable_edist.pow_const 2) v v'
+    (c := fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (measurable_edist.pow_const 2) v v'
   have hσ_sum : ∑ k, v' (σ k) = ∑ k, v' k := Fintype.sum_equiv σ _ _ fun _ => rfl
-  have hσ_eq : transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure v)
-      (empiricalMeasure v') =
+  have hσ_eq : transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure v)
+      (empiricalFiniteMeasure v') =
         ENNReal.ofReal (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, (v k - v' (σ k)) ^ 2) := by
     rw [hσ, Fintype.card_fin, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hMM',
       ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
@@ -823,7 +819,7 @@ private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
     let K_blk : ℝ := (9 / 4 * κ * (α / 160) ^ 2 + 4 * κ ^ 2) * (2 * C4)
     let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
     let QRep := Measure.pi fun _ : Fin K => weightLaw[β * N * R]
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹)
         (QRep.map fun a => (∑ k : Fin K, a k * u (e.symm k).1)⁻¹) ≤
       ENNReal.ofReal (K_blk / (N : ℝ)) := by
@@ -873,8 +869,8 @@ private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
 Consider `α > 0`, `κ ≥ 1`, `β > 0`, and positive integers `N, M, N', M'` with
 `N ≤ M ≤ κ N`, `N' ≤ M' ≤ κ N'`, `β N ≥ 1`, `β N' ≥ 1`, and `β ≤ α / 160`.
 Let `u : Fin M → [0, 1]` and `u' : Fin M' → [0, 1]` have empirical means at least `α / 4`:
-`M⁻¹ ∑ u ≥ α / 4` and `M'⁻¹ ∑ u' ≥ α / 4`. Let `η = empiricalMeasure u`,
-`η' = empiricalMeasure u'`, and let `L, L'` be the laws of
+`M⁻¹ ∑ u ≥ α / 4` and `M'⁻¹ ∑ u' ≥ α / 4`. Let `η = empiricalFiniteMeasure u`,
+`η' = empiricalFiniteMeasure u'`, and let `L, L'` be the laws of
 `(∑_{l : Fin M} a_N(l) u(l))⁻¹` and `(∑_{l : Fin M'} a_{N'}(l) u'(l))⁻¹` with
 `a_N(l) ∼ weightLaw[β N]`, `a_{N'}(l) ∼ weightLaw[β N']`.
 
@@ -896,14 +892,14 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
         α / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l → α / 4 ≤ (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l →
         let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
         let Q' := Measure.pi fun _ : Fin M' => weightLaw[β * N']
-        transportCost (fun x y : ℝ => edist x y ^ 2)
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
             (Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹)
             (Q'.map fun a => (∑ l : Fin M', a l * u' l)⁻¹) ≤
           ENNReal.ofReal (K₁ * (1 / (N : ℝ) + 1 / (N' : ℝ) + |(M : ℝ) / N - (M' : ℝ) / N'|) +
             L₁ * β ^ 2 * ((M : ℝ)⁻¹ * ∑ l : Fin M, u l - (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l) ^ 2) +
           ENNReal.ofReal (L₂ * β ^ 3) *
-            transportCost (fun x y : ℝ => edist x y ^ 2)
-              (empiricalMeasure u) (empiricalMeasure u') := by
+            transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+              (empiricalFiniteMeasure u) (empiricalFiniteMeasure u') := by
   -- Define explicit constants depending only on `α` and `κ`
   let C4 : ℝ := (16 * exp 1 / α) ^ 4
   let C6 : ℝ := (16 * exp 1 / α) ^ 6
@@ -932,7 +928,8 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
     (fun _ => hu0 _) (fun _ => hu1 _) (fun _ => hu0' _) (fun _ => hu1' _)
     (hm ▸ hmean) (hm' ▸ hmean')
   dsimp only at hmid
-  rw [hm, hm', empiricalMeasure_blockRepeat, empiricalMeasure_blockRepeat] at hmid
+  rw [hm, hm', empiricalFiniteMeasure_comp_fst_comp_symm e u,
+    empiricalFiniteMeasure_comp_fst_comp_symm e' u'] at hmid
   refine (transportCost_edist_sq_le_three_step _ _ _ _).trans ((add_le_add (add_le_add
     (mul_le_mul_right (transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hκ hβ0 hβ hM' hN hNM
       hMκ hu0 hu1 hmean e) 2) (mul_le_mul_right hmid 4))

@@ -31,6 +31,8 @@ by independent Poisson counts of terms of rate `γ' = lam C(N - k, q)`,
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -51,10 +53,13 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
     {ε : ℝ≥0∞}
     (hL : ∀ γ' : ℝ≥0, (∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
         I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ') →
-      transportCost (fun u u' : {j // ¬ j ∉ A} → X => ∑ ℓ, edist (u ℓ) (u' ℓ)) L
+      transportCost (fun z : ({j // ¬ j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => ∑ ℓ,
+          edist (z.1 ℓ) (z.2 ℓ)) L
         (Measure.pi fun _ => Op γ') ≤ ε)
-    (hOp : ∀ γ' δ : ℝ≥0, transportCost (fun x y : X => edist x y) (Op γ') (Op (γ' + δ)) ≤ 2 * δ) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → X => ∑ ℓ, edist (u ℓ) (u' ℓ)) L
+    (hOp : ∀ γ' δ : ℝ≥0,
+        transportCost (fun z : X × X => edist z.1 z.2) (Op γ') (Op (γ' + δ)) ≤ 2 * δ) :
+    transportCost (fun z : ({j // ¬ j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => ∑ ℓ,
+        edist (z.1 ℓ) (z.2 ℓ)) L
       (Measure.pi fun _ => Op γ) ≤
       ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) + ε := by
   have hcardL : Fintype.card {j // ¬ j ∉ A} = A.card := by
@@ -86,16 +91,17 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
   set δ : ℝ≥0 := γ - γ' with hδdef
   have hδ : γ = γ' + δ := (add_tsub_cancel_of_le hle).symm
   have h1 := hL γ' hγ'sum
-  have h2 : transportCost (fun u u' : {j // ¬ j ∉ A} → X => ∑ ℓ, edist (u ℓ) (u' ℓ))
+  have h2 : transportCost (fun z : ({j // ¬ j ∉ A} → X) × ({j // ¬ j ∉ A} → X) => ∑ ℓ,
+      edist (z.1 ℓ) (z.2 ℓ))
       (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ')
       (Measure.pi fun _ : {j // ¬ j ∉ A} => Op γ) ≤
       A.card * (2 * (δ : ℝ≥0∞)) := by
-    have := transportCost_pi_le (fun _ : {j // ¬ j ∉ A} => fun x y : X => edist x y)
+    have := transportCost_pi_le (fun _ : {j // ¬ j ∉ A} => fun z : X × X => edist z.1 z.2)
       (fun _ => measurable_edist) (fun _ => Op γ')
       (fun _ => Op (γ' + δ))
     rw [← hδ] at this
     refine this.trans ?_
-    calc ∑ _ℓ : {j // ¬ j ∉ A}, transportCost (fun x y : X => edist x y)
+    calc ∑ _ℓ : {j // ¬ j ∉ A}, transportCost (fun z : X × X => edist z.1 z.2)
           (Op γ') (Op γ)
         ≤ ∑ _ℓ : {j // ¬ j ∉ A}, 2 * (δ : ℝ≥0∞) := Finset.sum_le_sum fun ℓ _ => by
           rw [hδ]
@@ -140,7 +146,8 @@ theorem transportCost_removedSitesField_le_cavityOperator (q : ℕ)
     (A : Finset ι) (lam γ : ℝ≥0) (hγ : (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose q = γ)
     (hA : A.card < Fintype.card ι) (hq : q + 1 < Fintype.card ι) (d : ℕ × (ℕ → T))
     (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
+        edist (z.1 ℓ) (z.2 ℓ))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map

@@ -23,6 +23,8 @@ model is only the limit of the trace.
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open MeasureTheory Matrix Complex Filter Topology
 
 namespace ProbabilityTheory
@@ -40,7 +42,8 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv {K : Type*} 
     (h : ∀ z : ℂ, 0 < z.im → Tendsto (fun k => ∫ ω, ‖(Fintype.card (n k) : ℂ)⁻¹ *
       ((W k ω - z • 1)⁻¹).trace - resolventTransform (A := ℂ) ρ z‖ ∂P k) l (𝓝 0))
     {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
-    Tendsto (fun k => ∫ ω, ‖∫ t, f t ∂empiricalMeasure (hW k ω).eigenvalues - ∫ t, f t ∂ρ‖ ∂P k)
+    Tendsto (fun k => ∫ ω, ‖∫ t,
+        f t ∂(empiricalFiniteMeasure (hW k ω).eigenvalues : Measure ℝ) - ∫ t, f t ∂ρ‖ ∂P k)
       l (𝓝 0) := by
   refine (tendsto_comap'_iff (i := ((↑) : {k // Nonempty (n k)} → K)) ?_).1 ?_
   · rwa [Subtype.range_coe_subtype]
@@ -48,8 +51,8 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv {K : Type*} 
   refine tendsto_integral_norm_integral_sub_of_resolventTransform
     (l := l.comap ((↑) : {k // Nonempty (n k)} → K))
     (Ω := fun k => Ω k.val) (P := fun k => P k.val)
-    (μ := fun k ω => empiricalMeasure (hW k.val ω).eigenvalues)
-    (fun k => measurable_empiricalMeasure.comp (Measurable.of_eval <|
+    (μ := fun k ω => (empiricalFiniteMeasure (hW k.val ω).eigenvalues : Measure ℝ))
+    (fun k => measurable_coe_empiricalFiniteMeasure.comp (Measurable.of_eval <|
       Matrix.IsHermitian.measurable_eigenvalues (hW k.val) (hWm k.val))) (fun z hz => ?_) hf hC
   refine ((h z hz).comp tendsto_comap).congr fun k =>
     integral_congr_ae (Eventually.of_forall fun ω => ?_)

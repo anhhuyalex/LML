@@ -52,6 +52,8 @@ explicit constants. The limits `N → ∞` are in
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Filter
 open scoped EmbeddingSum SpinGlasses.Assignment ENNReal
 
@@ -915,11 +917,11 @@ an independent copy. Here `n` is the number of rows. If `γ = β n`, then the fa
 `1 / (2β) + 1 / β²`. -/
 theorem ae_transportCost_edist_sq_map_inv_one_add_muPrime_le [DecidableEq ι] [Nonempty ι]
     (hγ : 0 < γ) :
-    ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], transportCost (fun x y : ℝ => edist x y ^ 2)
+    ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         ((Measure.pi fun _ : ι => weightLaw[γ]).map fun c =>
           (1 + ∑ k, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹) muPrime[ι, κ, γ] ≤
       ENNReal.ofReal ((Fintype.card ι : ℝ) / (2 * γ) + ((Fintype.card ι : ℝ) / γ) ^ 2) *
-        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+        ∫⁻ a', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) rowRatioEmpirical[a]
           rowRatioEmpirical[a'] ∂weightMatrixLaw[ι, κ, γ] :=
   ae_transportCost_edist_sq_map_le_of_perm_invariant weightMatrixLaw[ι, κ, γ] weightLaw[γ]
     (fun a i => rowRatio[a](Finset.univ, Finset.univ, i))
@@ -946,12 +948,12 @@ to its mean law `ν'`: the distance is at most a constant times the mean distanc
 measure `μ(a)` of the column ratios to an independent copy. -/
 theorem ae_transportCost_edist_sq_map_inv_sum_nuPrime_le [DecidableEq κ] (hγ : 1 ≤ γ)
     (hγs : 24 * γ ≤ s) (hs : s + 2 ≤ (Fintype.card κ - Fintype.card ι : ℕ)) :
-    ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], transportCost (fun x y : ℝ => edist x y ^ 2)
+    ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         ((Measure.pi fun _ : κ => weightLaw[γ]).map fun r =>
           (∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) nuPrime[ι, κ, γ] ≤
       ENNReal.ofReal (2 * (2 * exp 1) ^ 4 * (Fintype.card κ : ℝ) * γ ^ 3 / s ^ 4 +
         80 * (2 * exp 1) ^ 6 * (Fintype.card κ : ℝ) ^ 2 * γ ^ 4 / s ^ 6) *
-        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+        ∫⁻ a', transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) colRatioEmpirical[a]
           colRatioEmpirical[a'] ∂weightMatrixLaw[ι, κ, γ] := by
   have hgap := Nat.sub_pos_iff_lt.1 (Nat.cast_pos.1 (by linarith : (0 : ℝ) < _))
   have : Nonempty κ := Fintype.card_pos_iff.1 (Nat.zero_lt_of_lt hgap)

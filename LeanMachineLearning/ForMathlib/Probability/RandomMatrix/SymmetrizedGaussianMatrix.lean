@@ -21,6 +21,8 @@ Let `G` be a square matrix of size `N` with independent standard Gaussian entrie
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open Complex Filter Matrix MeasureTheory Topology
 
 namespace ProbabilityTheory
@@ -73,7 +75,9 @@ independent standard Gaussian entries of `G`. -/
 theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
     {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
     Tendsto (fun N : ℕ => ∫ g : Fin N × Fin N → ℝ,
-        ‖∫ t, f t ∂empiricalMeasure (isHermitian_of_mul_add_swap (√(2 * N))⁻¹ g).eigenvalues -
+        ‖∫ t,
+            f t ∂(empiricalFiniteMeasure (isHermitian_of_mul_add_swap
+                (√(2 * N))⁻¹ g).eigenvalues : Measure ℝ) -
           ∫ t, f t ∂volume.withDensity fun t => ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖
       ∂(Measure.pi fun _ => gaussianReal 0 1)) atTop (𝓝 0) := by
   have h := tendsto_integral_norm_integral_eigenvalues_sub_semicircle (l := atTop)
@@ -104,14 +108,15 @@ theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
       (((√(Fintype.card (Fin N)))⁻¹ * x s(i, j) : ℝ) : ℂ)).IsHermitian := fun x =>
     isHermitian_of_sym2 (fun e => (((√(Fintype.card (Fin N)))⁻¹ * x e : ℝ) : ℂ))
       fun _ => conj_ofReal _
-  have hμ : Measurable fun x : Sym2 (Fin N) → ℝ => empiricalMeasure (hW x).eigenvalues :=
-    measurable_empiricalMeasure.comp (Measurable.of_eval <|
+  have hμ : Measurable fun x : Sym2 (Fin N) → ℝ => (empiricalFiniteMeasure
+      (hW x).eigenvalues : Measure ℝ) :=
+    measurable_coe_empiricalFiniteMeasure.comp (Measurable.of_eval <|
       Matrix.IsHermitian.measurable_eigenvalues hW fun i j => by
         change Measurable fun x : Sym2 (Fin N) → ℝ =>
           (((√(Fintype.card (Fin N)))⁻¹ * x s(i, j) : ℝ) : ℂ)
         fun_prop)
   have hs : StronglyMeasurable fun x : Sym2 (Fin N) → ℝ =>
-      ‖∫ t, f t ∂empiricalMeasure (hW x).eigenvalues -
+      ‖∫ t, f t ∂(empiricalFiniteMeasure (hW x).eigenvalues : Measure ℝ) -
         ∫ t, f t ∂volume.withDensity fun t => ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖ :=
     ((hf.stronglyMeasurable.integral_kernel (κ := ⟨_, hμ⟩)).sub stronglyMeasurable_const).norm
   rw [← map_symmetrize_pi_gaussianReal]
@@ -127,7 +132,8 @@ theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
     ring
   have hc : ∀ {A B : Matrix (Fin N) (Fin N) ℂ} (_ : A = B) (hA : A.IsHermitian)
       (hB : B.IsHermitian),
-      empiricalMeasure hA.eigenvalues = empiricalMeasure hB.eigenvalues := by
+      (empiricalFiniteMeasure hA.eigenvalues : Measure ℝ) = empiricalFiniteMeasure
+          hB.eigenvalues := by
     rintro A _ rfl _ _
     rfl
   exact congrArg (fun μ : Measure ℝ => ‖∫ t, f t ∂μ - ∫ t, f t ∂volume.withDensity fun t =>

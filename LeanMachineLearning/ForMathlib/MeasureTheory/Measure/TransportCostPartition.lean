@@ -32,6 +32,8 @@ convergence of the transport cost on a bounded space (`TransportCostWeakLimit`).
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory Set
 open scoped ENNReal
 
@@ -41,19 +43,14 @@ variable {Y : Type*} [MeasurableSpace Y] [PseudoEMetricSpace Y]
 
 /-- The transport cost of a measure to itself is zero for every cost vanishing on the diagonal:
 the diagonal coupling. -/
-theorem transportCost_self_of_diag {α : Type*} [MeasurableSpace α] (c : α → α → ℝ≥0∞)
-    (hc : ∀ x, c x x = 0) (μ : Measure α) : transportCost c μ μ = 0 := by
-  refine le_antisymm ?_ zero_le
-  have hm : Measurable fun x : α => (x, x) := measurable_id.prodMk measurable_id
-  refine (transportCost_le (π := μ.map fun x => (x, x)) ?_ ?_).trans ?_
-  · rw [Measure.fst, Measure.map_map measurable_fst hm]; exact Measure.map_id
-  · rw [Measure.snd, Measure.map_map measurable_snd hm]; exact Measure.map_id
-  · refine (lintegral_map_le _ hm.aemeasurable).trans_eq ?_
-    simp [hc]
+theorem transportCost_self_of_diag {α : Type*} [MeasurableSpace α] (c : α × α → ℝ≥0∞)
+    (hc : ∀ x, c (x, x) = 0) (μ : Measure α) : transportCost c μ μ = 0 :=
+  nonpos_iff_eq_zero.1 ((transportCost_le_lintegral (Measure.isCoupling_diagonalCoupling μ)
+    c).trans_eq (lintegral_diagonalCoupling_eq_zero hc μ))
 
 /-- The transport cost of a measure to itself is zero. -/
 theorem transportCost_self (μ : Measure Y) :
-    transportCost (fun x y : Y => edist x y) μ μ = 0 :=
+    transportCost (fun z : Y × Y => edist z.1 z.2) μ μ = 0 :=
   transportCost_self_of_diag _ (fun x => edist_self x) μ
 
 /-- **Equal masses, bounded distance on the supports.** Two finite measures of the same mass `m`,
@@ -62,7 +59,7 @@ theorem transportCost_self (μ : Measure Y) :
 theorem transportCost_edist_le_mul_of_mass_eq (μ ν : Measure Y) [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] (hm : μ univ = ν univ) {S T : Set Y} (hS : μ Sᶜ = 0) (hT : ν Tᶜ = 0)
     {δ : ℝ≥0∞} (h : ∀ x ∈ S, ∀ y ∈ T, edist x y ≤ δ) :
-    transportCost (fun x y : Y => edist x y) μ ν ≤ δ * μ univ := by
+    transportCost (fun z : Y × Y => edist z.1 z.2) μ ν ≤ δ * μ univ := by
   by_cases h0 : μ univ = 0
   · have hμ : μ = 0 := Measure.measure_univ_eq_zero.1 h0
     have hν : ν = 0 := Measure.measure_univ_eq_zero.1 (hm ▸ h0)
@@ -78,7 +75,7 @@ theorem transportCost_edist_le_mul_of_mass_eq (μ ν : Measure Y) [IsFiniteMeasu
     rw [hπ, Measure.snd, Measure.map_smul, Measure.map_snd_prod, smul_smul,
       ENNReal.inv_mul_cancel h0 hmt, one_smul]
     exact measurable_snd.aemeasurable
-  refine (transportCost_le h1 h2).trans ?_
+  refine (transportCost_le_lintegral ⟨h1, h2⟩ _).trans ?_
   have hπST : ∀ᵐ p ∂π, p.1 ∈ S ∧ p.2 ∈ T := by
     have hnull : π ((S ×ˢ T)ᶜ) = 0 := by
       rw [hπ, smul_apply]
@@ -114,7 +111,7 @@ theorem transportCost_edist_le_mixture_weights_of_support {ι : Type*} [Fintype 
     (m : ι → Measure Y) [∀ i, IsProbabilityMeasure (m i)] (a b : ι → ℝ≥0∞) (ha : ∀ i, a i ≠ ⊤)
     (hab : ∑ i, a i = ∑ i, b i) {T : Set Y} (hT : ∀ i, m i Tᶜ = 0) {D : ℝ≥0∞}
     (hD : ∀ x ∈ T, ∀ y ∈ T, edist x y ≤ D) :
-    transportCost (fun x y : Y => edist x y) (∑ i, a i • m i) (∑ i, b i • m i) ≤
+    transportCost (fun z : Y × Y => edist z.1 z.2) (∑ i, a i • m i) (∑ i, b i • m i) ≤
       D * ∑ i, (a i - min (a i) (b i)) := by
   set c : ι → ℝ≥0∞ := fun i => min (a i) (b i)
   have hca : ∀ i, c i ≤ a i := fun i => min_le_left _ _
@@ -132,7 +129,7 @@ theorem transportCost_edist_le_mixture_weights_of_support {ι : Type*} [Fintype 
     ENNReal.sum_ne_top.2 fun i _ => ne_top_of_le_ne_top (ha i) tsub_le_self
   have : IsFiniteMeasure (∑ i, (a i - c i) • m i) := ⟨by rw [huniv]; exact hfin.lt_top⟩
   have : IsFiniteMeasure (∑ i, (b i - c i) • m i) := ⟨by rw [huniv, ← hmass]; exact hfin.lt_top⟩
-  have hsum := transportCost_sum_le (fun x y : Y => edist x y)
+  have hsum := transportCost_finset_sum_le Finset.univ (fun z : Y × Y => edist z.1 z.2)
     (fun k : Bool => cond k (∑ i, c i • m i) (∑ i, (a i - c i) • m i))
     (fun k : Bool => cond k (∑ i, c i • m i) (∑ i, (b i - c i) • m i))
   simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false, transportCost_self,
@@ -149,7 +146,7 @@ theorem transportCost_edist_le_mixture_weights_of_support {ι : Type*} [Fintype 
 theorem transportCost_edist_le_mixture_weights {ι : Type*} [Fintype ι] (m : ι → Measure Y)
     [∀ i, IsProbabilityMeasure (m i)] (a b : ι → ℝ≥0∞) (ha : ∀ i, a i ≠ ⊤)
     (hab : ∑ i, a i = ∑ i, b i) {D : ℝ≥0∞} (hD : ∀ x y : Y, edist x y ≤ D) :
-    transportCost (fun x y : Y => edist x y) (∑ i, a i • m i) (∑ i, b i • m i) ≤
+    transportCost (fun z : Y × Y => edist z.1 z.2) (∑ i, a i • m i) (∑ i, b i • m i) ≤
       D * ∑ i, (a i - min (a i) (b i)) :=
   transportCost_edist_le_mixture_weights_of_support m a b ha hab (T := univ) (by simp)
     fun x _ y _ => hD x y
@@ -181,12 +178,13 @@ theorem transportCost_edist_le_partition_dirac [MeasurableSingletonClass Y]
     (hP : ∀ i, MeasurableSet (P i))
     (hd : Pairwise (Function.onFun Disjoint P)) (hc : (⋃ i, P i) = univ) (c : ι → Y)
     (δ : ι → ℝ≥0∞) (h : ∀ i, ∀ y ∈ P i, edist y (c i) ≤ δ i) (μ : Measure Y) [IsFiniteMeasure μ] :
-    transportCost (fun x y : Y => edist x y) μ (∑ i, μ (P i) • Measure.dirac (c i)) ≤
+    transportCost (fun z : Y × Y => edist z.1 z.2) μ (∑ i, μ (P i) • Measure.dirac (c i)) ≤
       ∑ i, δ i * μ (P i) := by
   have hμ := sum_restrict_partition P hP hd hc μ
-  suffices H : transportCost (fun x y : Y => edist x y) (∑ i, μ.restrict (P i))
+  suffices H : transportCost (fun z : Y × Y => edist z.1 z.2) (∑ i, μ.restrict (P i))
       (∑ i, μ (P i) • Measure.dirac (c i)) ≤ ∑ i, δ i * μ (P i) by rwa [hμ] at H
-  refine (transportCost_sum_le (fun x y : Y => edist x y) (fun i => μ.restrict (P i))
+  refine (transportCost_finset_sum_le Finset.univ (fun z : Y × Y => edist z.1 z.2)
+      (fun i => μ.restrict (P i))
     (fun i => μ (P i) • Measure.dirac (c i))).trans (Finset.sum_le_sum fun i _ => ?_)
   have : IsFiniteMeasure (μ (P i) • Measure.dirac (c i)) :=
     ⟨by simp [smul_apply]⟩
@@ -207,7 +205,7 @@ theorem transportCost_edist_le_of_partition (hP : ∀ i, MeasurableSet (P i))
     (δ : ι → ℝ≥0∞) (h : ∀ i, ∀ y ∈ P i, edist y (c i) ≤ δ i) {D : ℝ≥0∞}
     (hD : ∀ x y : Y, edist x y ≤ D) (μ ν : Measure Y) [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] :
-    transportCost (fun x y : Y => edist x y) μ ν ≤
+    transportCost (fun z : Y × Y => edist z.1 z.2) μ ν ≤
       ∑ i, δ i * (μ (P i) + ν (P i)) + D * ∑ i, (μ (P i) - min (μ (P i)) (ν (P i))) := by
   set μ' : Measure Y := ∑ i, μ (P i) • Measure.dirac (c i) with hμ'
   set ν' : Measure Y := ∑ i, ν (P i) • Measure.dirac (c i) with hν'

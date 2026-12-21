@@ -30,6 +30,8 @@ with the cost that vanishes on the graph of the map and is infinite elsewhere.
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
@@ -41,21 +43,16 @@ variable {α β α' β' : Type*} [MeasurableSpace α] [MeasurableSpace β] [Meas
 /-- The cost that is `0` on the graph of `f` and `⊤` elsewhere is measurable when the diagonal of
 the target is. -/
 theorem measurable_indicator_ne_graph [MeasurableEq α'] {f : α → α'} (hf : Measurable f) :
-    Measurable (Function.uncurry fun (x : α) (a : α') =>
-      {a | f x ≠ a}.indicator (fun _ => (⊤ : ℝ≥0∞)) a) :=
-  show Measurable fun p : α × α' =>
-      ({q : α × α' | f q.1 ≠ q.2}).indicator (fun _ => (⊤ : ℝ≥0∞)) p from
-    measurable_const.indicator (measurableSet_eq_fun (hf.comp measurable_fst)
-      measurable_snd).compl
+    Measurable ({q : α × α' | f q.1 ≠ q.2}.indicator fun _ => (⊤ : ℝ≥0∞)) :=
+  measurable_const.indicator (measurableSet_eq_fun (hf.comp measurable_fst) measurable_snd).compl
 
 /-- A measure and its image under `f` are at transport cost zero for the cost that is `0` on the
 graph of `f` and `⊤` elsewhere: the coupling is the image of the measure under `x ↦ (x, f x)`. -/
 theorem transportCost_graph_eq_zero [MeasurableEq α'] {f : α → α'} (hf : Measurable f)
     (μ : Measure α) :
-    transportCost (fun x a => {a | f x ≠ a}.indicator (fun _ => (⊤ : ℝ≥0∞)) a) μ (μ.map f) =
-      0 := by
+    transportCost ({q : α × α' | f q.1 ≠ q.2}.indicator fun _ => (⊤ : ℝ≥0∞)) μ (μ.map f) = 0 := by
   refine le_antisymm ?_ zero_le
-  refine (transportCost_le_lintegral (P := μ) (X := id) (Y := f)
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := μ) (X := id) (Y := f)
     ⟨measurable_id.aemeasurable, by simp⟩ ⟨hf.aemeasurable, rfl⟩
     (measurable_indicator_ne_graph hf)).trans ?_
   simp
@@ -92,41 +89,32 @@ theorem exists_coupling_lift_fst [MeasurableEq α'] [StandardBorelSpace β] [Non
     exact Measure.map_congr <| hae.mono fun p hp => Prod.ext hp rfl
 
 /-- **Lifting a coupling of images.** For measurable `f` and `g` and a measurable cost `c` on the
-images, the transport cost for `(x, y) ↦ c (f x) (g y)` between finite measures `μ` and `ν` is at
+images, the transport cost for `(x, y) ↦ c (f x, g y)` between finite measures `μ` and `ν` is at
 most the transport cost for `c` between `μ.map f` and `ν.map g` (the target `β` is standard
-Borel; the diagonals of the image spaces are measurable). -/
+Borel; the diagonals of the image spaces are measurable). Tau Ceti's
+`TauCeti.transportCost_comp_prodMap` is the equality for measurable equivalences. -/
 theorem transportCost_comp_le [MeasurableEq α'] [MeasurableEq β'] [StandardBorelSpace β]
     [Nonempty β] {f : α → α'} {g : β → β'} (hf : Measurable f) (hg : Measurable g)
-    {c : α' → β' → ℝ≥0∞} (hc : Measurable (Function.uncurry c)) (μ : Measure α)
+    {c : α' × β' → ℝ≥0∞} (hc : Measurable c) (μ : Measure α)
     (ν : Measure β) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    transportCost (fun x y => c (f x) (g y)) μ ν ≤ transportCost c (μ.map f) (ν.map g) := by
-  have hcg : Measurable (Function.uncurry fun (a : α') (y : β) => c a (g y)) :=
+    transportCost (fun z => c (f z.1, g z.2)) μ ν ≤ transportCost c (μ.map f) (ν.map g) := by
+  have hcg : Measurable fun z : α' × β => c (z.1, g z.2) :=
     hc.comp (measurable_fst.prodMk (hg.comp measurable_snd))
-  have hcfg : Measurable (Function.uncurry fun (x : α) (y : β) => c (f x) (g y)) :=
+  have hcfg : Measurable fun z : α × β => c (f z.1, g z.2) :=
     hc.comp ((hf.comp measurable_fst).prodMk (hg.comp measurable_snd))
-  have step1 : transportCost (fun x y => c (f x) (g y)) μ ν ≤
-      transportCost (fun x a => {a | f x ≠ a}.indicator (fun _ => (⊤ : ℝ≥0∞)) a) μ (μ.map f) +
-        transportCost (fun a y => c a (g y)) (μ.map f) ν :=
+  have step1 : transportCost (fun z => c (f z.1, g z.2)) μ ν ≤
+      transportCost ({q : α × α' | f q.1 ≠ q.2}.indicator fun _ => (⊤ : ℝ≥0∞)) μ (μ.map f) +
+        transportCost (fun z => c (z.1, g z.2)) (μ.map f) ν :=
     transportCost_le_add (measurable_indicator_ne_graph hf) hcg hcfg (fun x a y => by
-      by_cases h : f x = a
-      · simp [h]
-      · simp [h]) μ (μ.map f) ν
-  have step2 : transportCost (fun a y => c a (g y)) (μ.map f) ν ≤
+      by_cases h : f x = a <;> simp [h]) μ (μ.map f) ν
+  have step2 : transportCost (fun z => c (z.1, g z.2)) (μ.map f) ν ≤
       transportCost c (μ.map f) (ν.map g) +
-        transportCost (fun b y => {y | g y ≠ b}.indicator (fun _ => (⊤ : ℝ≥0∞)) y) (ν.map g)
-          ν :=
-    transportCost_le_add hc (by
-      have := measurable_indicator_ne_graph hg
-      exact this.comp (measurable_snd.prodMk measurable_fst)) hcg (fun a b y => by
-      by_cases h : g y = b
-      · simp [h]
-      · simp [h]) (μ.map f) (ν.map g) ν
-  have h3 : transportCost (fun b y => {y | g y ≠ b}.indicator (fun _ => (⊤ : ℝ≥0∞)) y)
-      (ν.map g) ν = 0 :=
-    (transportCost_swap (fun x a => {a | g x ≠ a}.indicator (fun _ => (⊤ : ℝ≥0∞)) a) ν
-      (ν.map g)).trans (transportCost_graph_eq_zero hg ν)
+        transportCost (fun z : β' × β =>
+          ({q : β × β' | g q.1 ≠ q.2}.indicator fun _ => (⊤ : ℝ≥0∞)) z.swap) (ν.map g) ν :=
+    transportCost_le_add hc ((measurable_indicator_ne_graph hg).comp measurable_swap) hcg
+      (fun a b y => by by_cases h : g y = b <;> simp [h]) (μ.map f) (ν.map g) ν
   rw [transportCost_graph_eq_zero hf, zero_add] at step1
-  rw [h3, add_zero] at step2
+  rw [transportCost_comp_swap, transportCost_graph_eq_zero hg, add_zero] at step2
   exact step1.trans step2
 
 /-- **The `ℓ¹` cost on a set of coordinates is a cost between marginals.** For a finite set `s` of
@@ -138,17 +126,17 @@ theorem transportCost_sum_edist_subtype_le {ι : Type*} {α : Type*} [Measurable
     [PseudoEMetricSpace α] [BorelSpace α] [SecondCountableTopology α] [StandardBorelSpace α]
     [Nonempty α] [Finite ι] {s : Finset ι} {p : ι → Prop} [Fintype {i // p i}]
     (hp : ∀ i, i ∈ s ↔ p i) (ν μ : Measure (ι → α)) [IsFiniteMeasure ν] [IsFiniteMeasure μ] :
-    transportCost (fun x y : ι → α => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤
-      transportCost (fun x y : {i // p i} → α => ∑ i, edist (x i) (y i))
+    transportCost (fun z : (ι → α) × (ι → α) => ∑ i ∈ s, edist (z.1 i) (z.2 i)) ν μ ≤
+      transportCost (fun z : ({i // p i} → α) × ({i // p i} → α) => ∑ i, edist (z.1 i) (z.2 i))
         (ν.map fun x i => x i.val) (μ.map fun x i => x i.val) := by
-  have hm : Measurable (Function.uncurry fun x y : {i // p i} → α => ∑ i, edist (x i) (y i)) :=
+  have hm : Measurable fun z : ({i // p i} → α) × ({i // p i} → α) => ∑ i, edist (z.1 i) (z.2 i) :=
     Finset.measurable_sum _ fun i _ => measurable_edist.comp
       (((measurable_pi_apply i).comp measurable_fst).prodMk
         ((measurable_pi_apply i).comp measurable_snd))
   have hr : Measurable fun (x : ι → α) (i : {i // p i}) => x i.val := by fun_prop
-  have hfun : (fun x y : ι → α => ∑ i ∈ s, edist (x i) (y i)) =
-      fun x y => ∑ i : {i // p i}, edist (x i.val) (y i.val) :=
-    funext fun x => funext fun y => Finset.sum_subtype s hp fun i => edist (x i) (y i)
+  have hfun : (fun z : (ι → α) × (ι → α) => ∑ i ∈ s, edist (z.1 i) (z.2 i)) =
+      fun z => ∑ i : {i // p i}, edist (z.1 i.val) (z.2 i.val) :=
+    funext fun z => Finset.sum_subtype s hp fun i => edist (z.1 i) (z.2 i)
   rw [hfun]
   exact transportCost_comp_le hr hr hm ν μ
 

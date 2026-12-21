@@ -19,6 +19,8 @@ The pressure term `h(t) = (1/p) ∫ ∫ log ⟨exp θ_x⟩_y dμ_t^{⊗p}(y) dν
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped ENNReal NNReal
 
@@ -35,7 +37,7 @@ theorem abs_integral_integral_log_average_sub_le {θ : T → (Fin (q + 1) → �
     (hE : Integrable (fun t => exp (2 * Sθ t)) ν) {μ₁ μ₂ : Measure ℝ}
     [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] (h₁ : μ₁ (Set.Icc (-1 : ℝ) 1) = 1)
     (h₂ : μ₂ (Set.Icc (-1 : ℝ) 1) = 1) {c : ℝ} (hc0 : 0 ≤ c)
-    (hc : transportCost (fun x y => edist x y) μ₁ μ₂ ≤ ENNReal.ofReal c) :
+    (hc : transportCost (fun z => edist z.1 z.2) μ₁ μ₂ ≤ ENNReal.ofReal c) :
     |∫ x, ∫ y : Fin (q + 1) → ℝ, log (∑ s : Fin (q + 1) → ℤˣ,
           (∏ ℓ, (1 + y ℓ * ((s ℓ : ℤ) : ℝ)) / 2) * exp (θ x s))
             ∂Measure.pi (fun _ : Fin (q + 1) => μ₁) ∂ν -
@@ -52,16 +54,16 @@ theorem abs_integral_integral_log_average_sub_le {θ : T → (Fin (q + 1) → �
       (ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)).mono fun x hx => abs_le.2 hx
     exact (measurePreserving_eval (fun _ : Fin (q + 1) => μ) i).quasiMeasurePreserving.ae
       (p := fun x : ℝ => |x| ≤ 1) this
-  have hcost : transportCost (fun x y : Fin (q + 1) → ℝ =>
-      ∑ i ∈ Finset.univ.map (Function.Embedding.refl (Fin (q + 1))), edist (x i) (y i))
+  have hcost : transportCost (fun z : (Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) =>
+      ∑ i ∈ Finset.univ.map (Function.Embedding.refl (Fin (q + 1))), edist (z.1 i) (z.2 i))
       (Measure.pi fun _ : Fin (q + 1) => μ₁) (Measure.pi fun _ : Fin (q + 1) => μ₂) ≤
       ENNReal.ofReal ((q + 1) * c) := by
-    have := transportCost_pi_le (fun _ : Fin (q + 1) => fun a b : ℝ => edist a b)
+    have := transportCost_pi_le (fun _ : Fin (q + 1) => fun z : ℝ × ℝ => edist z.1 z.2)
       (fun _ => measurable_edist) (fun _ => μ₁) (fun _ => μ₂)
     simp only [Finset.map_refl] at *
     refine this.trans ?_
     rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    calc ((q + 1 : ℕ) : ℝ≥0∞) * transportCost (fun x y => edist x y) μ₁ μ₂
+    calc ((q + 1 : ℕ) : ℝ≥0∞) * transportCost (fun z => edist z.1 z.2) μ₁ μ₂
         ≤ ((q + 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal c := mul_le_mul' le_rfl hc
       _ = ENNReal.ofReal ((q + 1) * c) := by
         rw [ENNReal.ofReal_mul (by positivity)]
@@ -159,7 +161,7 @@ theorem abs_sub_dilutedPressure_increment_le {θ : T → (Fin (q + 1) → ℤˣ)
     have h2 := hμp γ hγ0 hγ
     have hc := transportCost_fixedPoints_le_abs hθm hθ hSm ν t γ hU2 (h632 t htγ) (h632 γ hγ)
       (hμ t ht htγ) (hμ γ hγ0 hγ) (hfix t ht htγ) (hfix γ hγ0 hγ)
-    have hc' : transportCost (fun x y => edist x y) (μ t) (μ γ) ≤
+    have hc' : transportCost (fun z => edist z.1 z.2) (μ t) (μ γ) ≤
         ENNReal.ofReal (4 * |(t : ℝ) - γ|) := by
       refine hc.trans (le_of_eq ?_)
       rw [ENNReal.ofReal_mul (by norm_num)]

@@ -31,6 +31,8 @@ densities is therefore the product of the law of the one-site density, which is 
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal SpinGlasses Topology
 
@@ -129,7 +131,7 @@ theorem tendsto_transportCost_continuousSpinOperator_unary [IsProbabilityMeasure
     (ρ : ℕ → Measure (Lp ℝ 1 η)) [∀ n, IsProbabilityMeasure (ρ n)]
     {lam : ℕ → ℝ≥0} {γ : ℝ≥0} (hrate : Filter.Tendsto lam Filter.atTop (𝓝 γ)) :
     Filter.Tendsto (fun n =>
-      transportCost edist (continuousSpinOperator η θ ν (lam n) μ)
+      transportCost (fun z => edist z.1 z.2) (continuousSpinOperator η θ ν (lam n) μ)
         (continuousSpinOperator η θ ν γ (ρ n))) Filter.atTop (𝓝 0) := by
   obtain ⟨D, hD0, hD1⟩ := exists_ae_nonneg_integral_eq_one (η := η)
   let X : ℕ × ℕ → Lp ℝ 1 η := fun _ => D

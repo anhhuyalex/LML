@@ -24,6 +24,8 @@ clauses meeting `A`: given `n` off `Ω` they coincide
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -197,7 +199,8 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
     (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
       I.card = q + 1} // ¬ Disjoint I.val A} => I.val.val ∩ A = {ℓ.val}, lam = γ')
     (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost
+      (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
         (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
           (Measure.pi fun _ : {j // j ∉ A} => μ)).map
@@ -212,8 +215,8 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
     {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
       removedSitesBad (q + 1) A} with hS
   have hSm : MeasurableSet S := Set.Countable.measurableSet (Set.to_countable S)
-  set cLL : ({j // ¬ j ∉ A} → ℝ) → ({j // ¬ j ∉ A} → ℝ) → ℝ≥0∞ :=
-    fun u u' => ∑ ℓ, edist (u ℓ) (u' ℓ) with hcLL
+  set cLL : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) → ℝ≥0∞ :=
+    fun z => ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ) with hcLL
   have hG := measurable_removedSitesField_counts q hθm A d
   have hG' : Measurable fun p : (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} →
       ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ))) => fun ℓ : {j // ¬ j ∉ A} =>
@@ -290,12 +293,13 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
     · have hgood : glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∉
           removedSitesBad (q + 1) A := hn
       have heq := map_removedSitesField_fibre_eq q hθm hθ ν hperm A d n hgood μ hμ
-      obtain ⟨Γ, hΓ₁, hΓ₂, hΓ₃⟩ := exists_coupling_sum_edist_eq_zero
+      have hΓ := Measure.isCoupling_diagonalCoupling
         (ρ.map fun x => (fun p : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} →
           ℕ) × (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T) ×
             ({j // j ∉ A} → ℝ)) => fun ℓ : {j // ¬ j ∉ A} => removedSitesField (q + 1) θ A d
               (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ) (n, x))
-      exact ⟨Γ, hΓ₁, hΓ₂.trans heq, by rw [hΓ₃]; exact zero_le⟩
+      exact ⟨_, hΓ.fst_eq, hΓ.snd_eq.trans heq,
+        (lintegral_diagonalCoupling_eq_zero (fun x => by simp [hcLL]) _).trans_le zero_le⟩
   · rw [lintegral_indicator_const hSm]
 
 end SpinGlasses

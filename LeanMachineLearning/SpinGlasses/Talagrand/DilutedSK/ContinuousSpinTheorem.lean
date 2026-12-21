@@ -25,6 +25,8 @@ needs the mark law to be invariant under permutations of the slots of `θ`) is a
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -58,7 +60,8 @@ theorem exists_continuousSpinCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) 
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μs],
         μs {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1 →
-        transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
@@ -116,12 +119,13 @@ theorem exists_coupling_of_continuousSpinCost_lt {α : Type*} [MeasurableSpace �
   have h1 := toReal_transportCost_le_continuousSpinCost hθm hθ hN hlam hA hμ hfix
   have hfin := ne_top_of_le_ne_top (by finiteness)
     (transportCost_siteDensityLaw_le (η := η) hθm (fun t x => le_of_abs_le (hθ t x)) ν lam ι A μ hμ)
-  have hlt : transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
+  have hlt : transportCost (fun z : (ι → Lp ℝ 1 η) × (ι → Lp ℝ 1 η) => ∑ i ∈ A,
+      edist (z.1 i) (z.2 i))
       (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) < ENNReal.ofReal b := by
     rw [← ENNReal.ofReal_toReal hfin]
     exact (ENNReal.ofReal_lt_ofReal_iff (lt_of_le_of_lt (continuousSpinCost_nonneg γ N k) hb)).2
       (lt_of_le_of_lt h1 hb)
-  obtain ⟨π, h₁, h₂, hπ⟩ := exists_coupling_lt_of_transportCost_lt hlt
+  obtain ⟨π, ⟨h₁, h₂⟩, hπ⟩ := transportCost_lt_iff.1 hlt
   exact ⟨π, h₁, h₂, hπ.le⟩
 
 /-- **Theorem 6.6.8 (6.165), conditional on the analogue `h646` of Proposition 6.4.6.** Under the
@@ -146,7 +150,8 @@ theorem exists_coupling_siteDensities_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ�
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure (Lp ℝ 1 η)} [IsProbabilityMeasure μs],
         μs {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1 →
-        transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map

@@ -54,6 +54,10 @@ We formalize Propositions 7.6.2 and 7.6.5 of Talagrand's *Mean Field Models for 
 
 @[expose] public section
 
+open TauCeti.Probability
+
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Set Filter Topology
 open scoped ENNReal SpinGlasses.Assignment
 
@@ -81,13 +85,13 @@ of `(∑ₗ a(ℓ) u(ℓ))⁻¹` for i.i.d. weights `a(ℓ) = exp (-β N X_ℓ)`
 def IsRowRatioLimitLaw (α α₀ κ β K₁ L₁ L₂ : ℝ) (μ ν : Measure ℝ) : Prop :=
   ∀ {N M : ℕ}, 1 ≤ β * N → N ≤ M → (M : ℝ) ≤ κ * N →
     ∀ {u : Fin M → ℝ}, 0 ≤ u → u ≤ 1 → α₀ / 4 ≤ (M : ℝ)⁻¹ * ∑ l : Fin M, u l →
-      transportCost (fun x y : ℝ => edist x y ^ 2) ν
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) ν
           ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map
             fun a => (∑ l : Fin M, a l * u l)⁻¹) ≤
         ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |(M : ℝ) / N - (1 + α)|) +
           L₁ * β ^ 2 * (∫ x, x ∂μ - (M : ℝ)⁻¹ * ∑ l : Fin M, u l) ^ 2) +
         ENNReal.ofReal (L₂ * β ^ 3) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ (empiricalFiniteMeasure u)
 
 /-- **`μ` is the column-ratio limit law of `ν`:** `μ = B(ν)` for the operator `B` of Talagrand
 (7.10), characterized by its approximation property (7.87). In the sampling sense: for every
@@ -97,13 +101,13 @@ weights `a(k) = exp (-β N X_k)` is within
 where `ν_w` is the empirical measure of `w`. -/
 def IsColumnRatioLimitLaw (β : ℝ) (ν μ : Measure ℝ) : Prop :=
   ∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
-    transportCost (fun x y : ℝ => edist x y ^ 2) μ
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
         ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map
           fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤
       ENNReal.ofReal ((18 / (β ^ 2 * N) + 32 / (β ^ 4 * N ^ 2)) *
         ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
       ENNReal.ofReal (16 * (1 / (2 * β) + 1 / β ^ 2)) *
-        transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) ν (empiricalFiniteMeasure w)
 
 /-! ### Facts about the quadratic transport cost and `ENNReal` -/
 
@@ -136,11 +140,11 @@ private theorem tendsto_ofReal_add_ofReal_mul {ι : Type*} {l : Filter ι} {f : 
 `θ k → A`. -/
 theorem tendsto_transportCost_of_approx {ι : Type*} {l : Filter ι} {θ η : ι → Measure ℝ}
     {μ A : Measure ℝ} {f : ι → ℝ} {c : ℝ} (hf : Tendsto f l (𝓝 0))
-    (hη : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (η k) μ) l (𝓝 0))
-    (h : ∀ k, transportCost (fun x y : ℝ => edist x y ^ 2) A (θ k) ≤
+    (hη : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (η k) μ) l (𝓝 0))
+    (h : ∀ k, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) A (θ k) ≤
       ENNReal.ofReal (f k) + ENNReal.ofReal c *
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ (η k)) :
-    Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) A) l (𝓝 0) := by
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ (η k)) :
+    Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θ k) A) l (𝓝 0) := by
   simp_rw [transportCost_edist_sq_comm _ A]
   simp_rw [transportCost_edist_sq_comm _ μ] at hη
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
@@ -151,18 +155,18 @@ and (7.88)). Let `θ k → A` and `η k → μ` in `Δ`, and let `Δ(A', θ k) �
 `f k → a`. Then `Δ(A, A') ≤ 2 a + 4 c Δ(μ, μ')`. -/
 private theorem transportCost_le_of_approx {θ η : ℕ → Measure ℝ} {μ μ' A A' : Measure ℝ}
     [∀ k, IsProbabilityMeasure (θ k)] [IsProbabilityMeasure μ] {f : ℕ → ℝ} {a c : ℝ}
-    (hθ : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) A) atTop (𝓝 0))
-    (hη : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (η k) μ) atTop (𝓝 0))
+    (hθ : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θ k) A) atTop (𝓝 0))
+    (hη : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (η k) μ) atTop (𝓝 0))
     (hf : Tendsto f atTop (𝓝 a))
-    (h : ∀ k, transportCost (fun x y : ℝ => edist x y ^ 2) A' (θ k) ≤
+    (h : ∀ k, transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) A' (θ k) ≤
       ENNReal.ofReal (f k) + ENNReal.ofReal c *
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ' (η k)) :
-    transportCost (fun x y : ℝ => edist x y ^ 2) A A' ≤
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ' (η k)) :
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) A A' ≤
       ENNReal.ofReal (2 * a) + ENNReal.ofReal (4 * c) *
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ μ' := by
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ μ' := by
   simp_rw [transportCost_edist_sq_comm _ μ] at hη
   have hg := ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞))
-    (hη.const_add (transportCost (fun x y : ℝ => edist x y ^ 2) μ' μ))
+    (hη.const_add (transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ' μ))
     (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
   rw [add_zero] at hg
   refine (transportCost_edist_sq_le_two_mul_of_tendsto hθ (tendsto_ofReal_add_ofReal_mul hf hg c)
@@ -228,7 +232,8 @@ private theorem exists_mean_eq_max_and_transportCost_le {n : ℕ} (hn : 0 < n) {
     (hw : ∀ i, w i ∈ Icc (0 : ℝ) 1) {c : ℝ} (hc : c ≤ 1) :
     ∃ u : Fin n → ℝ, (∀ i, u i ∈ Icc (0 : ℝ) 1) ∧
       (n : ℝ)⁻¹ * ∑ i, u i = max ((n : ℝ)⁻¹ * ∑ i, w i) c ∧
-      transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure u) (empiricalMeasure w) ≤
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (empiricalFiniteMeasure u)
+          (empiricalFiniteMeasure w) ≤
         ENNReal.ofReal (max ((n : ℝ)⁻¹ * ∑ i, w i) c - (n : ℝ)⁻¹ * ∑ i, w i) := by
   have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
   set m : ℝ := (n : ℝ)⁻¹ * ∑ i, w i
@@ -290,7 +295,7 @@ private theorem exists_sizes_rowRatio {α κ β : ℝ} (hα : 0 < α) (hκ : 1 +
 /-- Given a probability measure `μ` on `[0, 1]` with `∫ x dμ ≥ α₀ / 4`, constructs a sequence
 `(N_s k, M_s k, u_s k)` with `N_s k → ∞`, `β N_s k ≥ 1`,
 `N_s k ≤ M_s k = ⌊N_s k (1 + α)⌋ ≤ κ N_s k`, `u_s k ∈ [0, 1]`,
-`M_s k⁻¹ ∑ u_s k ≥ α₀ / 4`, `Δ(empiricalMeasure (u_s k), μ) → 0`, and
+`M_s k⁻¹ ∑ u_s k ≥ α₀ / 4`, `Δ(empiricalFiniteMeasure (u_s k), μ) → 0`, and
 `M_s k⁻¹ ∑ u_s k → ∫ x dμ`. -/
 theorem exists_empirical_approx_rowRatio_seq
     {α α₀ κ β : ℝ} (hα : 0 < α) (hκ : 1 + α ≤ κ) (hβ0 : 0 < β)
@@ -304,8 +309,8 @@ theorem exists_empirical_approx_rowRatio_seq
       Tendsto (fun k => |(M_s k : ℝ) / N_s k - (1 + α)|) atTop (𝓝 0) ∧
       (∀ k l, u_s k l ∈ Icc (0 : ℝ) 1) ∧
       (∀ k, α₀ / 4 ≤ (M_s k : ℝ)⁻¹ * ∑ l : Fin (M_s k), u_s k l) ∧
-      Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (u_s k)) μ) atTop (𝓝 0) ∧
+      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (u_s k)) μ) atTop (𝓝 0) ∧
       Tendsto (fun k => (M_s k : ℝ)⁻¹ * ∑ l : Fin (M_s k), u_s k l)
         atTop (𝓝 (∫ x, x ∂μ)) := by
   obtain ⟨w, hw_box, hw_Δ, hw_mean⟩ := exists_empirical_approx_Icc hμ_supp
@@ -323,8 +328,8 @@ theorem exists_empirical_approx_rowRatio_seq
       (𝓝 (∫ x, x ∂μ)) := by
     simpa only [max_eq_left hμ_mean, Function.comp_apply] using
       hm.max (tendsto_const_nhds (x := α₀ / 4))
-  have hcost : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2)
-      (empiricalMeasure (u k)) (empiricalMeasure (w (M k)))) atTop (𝓝 0) :=
+  have hcost : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure (u k)) (empiricalFiniteMeasure (w (M k)))) atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.tendsto_ofReal (hmax.sub hm)) (fun _ => zero_le) hu_Δ
   refine ⟨N, fun k => M k + 1, u, hNβ, hNM, hMκ, hN_inv, hMN, hu_box,
@@ -340,10 +345,10 @@ theorem transportCost_edist_sq_le_of_isRowRatioLimitLaw
     (hμs : μ (Icc (0 : ℝ) 1) = 1) (hμm : α₀ / 4 ≤ ∫ x, x ∂μ)
     (hAμ : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ Aμ)
     (hAμ' : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ' Aμ') :
-    transportCost (fun x y : ℝ => edist x y ^ 2) Aμ Aμ' ≤
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) Aμ Aμ' ≤
       ENNReal.ofReal (2 * L₁ * β ^ 2 * (∫ x, x ∂μ - ∫ x, x ∂μ') ^ 2) +
       ENNReal.ofReal (4 * L₂ * β ^ 3) *
-        transportCost (fun x y : ℝ => edist x y ^ 2) μ μ' := by
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ μ' := by
   obtain ⟨N_s, M_s, u_s, hNs_β, hNsM, hMsκ, hNs_inv, hMs_ratio, hu_box, hu_mean, hu_Δ, hu_m⟩ :=
     exists_empirical_approx_rowRatio_seq hα hκ hβ0 hμs hμm
   let θ : ℕ → Measure ℝ := fun k =>
@@ -374,7 +379,7 @@ with `M⁻¹ ∑ u ≥ α₀ / 4`,
 ```
 Δ(Aμ, L((∑ a_N u)⁻¹)) ≤ ENNReal.ofReal (K₁ * (1 / N + |M / N - (1 + α)|)
     + L₁ * β^2 * (∫ x dμ - M⁻¹ ∑ u)^2)
-  + ENNReal.ofReal (L₂ * β^3) * Δ(μ, empiricalMeasure u).
+  + ENNReal.ofReal (L₂ * β^3) * Δ(μ, empiricalFiniteMeasure u).
 ```
 Moreover, if `μ'` is another probability measure on `[0, 1]` with `∫ x dμ' ≥ α₀ / 4` and `Aμ'`
 satisfies the same property for `μ'`, then (7.83) holds:
@@ -399,10 +404,10 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
           μ' (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ' →
           IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ Aμ →
           IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ' Aμ' →
-          transportCost (fun x y : ℝ => edist x y ^ 2) Aμ Aμ' ≤
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) Aμ Aμ' ≤
             ENNReal.ofReal (2 * L₁ * β ^ 2 * (∫ x, x ∂μ - ∫ x, x ∂μ') ^ 2) +
             ENNReal.ofReal (4 * L₂ * β ^ 3) *
-              transportCost (fun x y : ℝ => edist x y ^ 2) μ μ') := by
+              transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ μ') := by
   have hκ1 : 1 ≤ κ := by linarith
   obtain ⟨K₀, L₀₁, L₀₂, hK₀, hL₀₁, hL₀₂, h761⟩ :=
     exists_transportCost_edist_sq_inv_sum_le α₀ κ hα₀ hκ1
@@ -441,7 +446,8 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
       ((((hu_m.comp hφ').sub_const ((M : ℝ)⁻¹ * ∑ l, u l)).pow 2).const_mul (L₀₁ * β ^ 2))
   refine (transportCost_le_of_approx (θ := fun k => θ (φ k)) (c := L₀₂ * β ^ 3) hAμ_lim
     (hu_Δ.comp hφ') herr fun k => ?_).trans_eq (by congr 2 <;> ring_nf)
-  rw [transportCost_edist_sq_comm, transportCost_edist_sq_comm (empiricalMeasure u)]
+  rw [transportCost_edist_sq_comm,
+      transportCost_edist_sq_comm (empiricalFiniteMeasure u : Measure ℝ)]
   exact h761 hβ0 hβ (hNs_β (φ k)) hN (hNsM (φ k)) (hMsκ (φ k)) hNM hMκ
     (fun l => (hu_box (φ k) l).1) (fun l => (hu_box (φ k) l).2) hu0 hu1 (hu_mean (φ k)) hmean
 
@@ -469,14 +475,14 @@ theorem lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw
       (hlaw4.trans_lt ENNReal.ofReal_lt_top)
   have hμ2 := lintegral_enorm_rpow_le_one_of_measure_Icc hμ zero_le_two
   simp only [ENNReal.rpow_two] at hlaw2 hμ2 ⊢
-  have hμemp : transportCost (fun x y : ℝ => edist x y ^ 2) μ
-      (empiricalMeasure (1 : Fin N → ℝ)) < ⊤ := by
+  have hμemp : transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ
+      (empiricalFiniteMeasure (1 : Fin N → ℝ)) < ⊤ := by
     refine (transportCost_edist_sq_le_two_mul_lintegral_add _ _ 0).trans_lt ?_
     rw [lintegral_edist_sq_empiricalMeasure]
     simp only [edist_zero_right]
     exact ENNReal.mul_lt_top (by simp) (ENNReal.add_lt_top.2
       ⟨hμ2.trans_lt ENNReal.one_lt_top, ENNReal.ofReal_lt_top⟩)
-  have hΔ : transportCost (fun x y : ℝ => edist x y ^ 2) ν law < ⊤ :=
+  have hΔ : transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) ν law < ⊤ :=
     hνlaw.trans_lt (ENNReal.add_lt_top.2
       ⟨ENNReal.ofReal_lt_top, ENNReal.mul_lt_top ENNReal.ofReal_lt_top hμemp⟩)
   have hν2 := lintegral_edist_sq_le_two_mul_transportCost_add ν law 0
@@ -502,7 +508,7 @@ theorem IsRowRatioLimitLaw.eq {α α₀ κ β K₁ L₁ L₂ K₁' L₁' L₂' :
     (hμs : μ (Icc (0 : ℝ) 1) = 1) (hμm : α₀ / 4 ≤ ∫ x, x ∂μ)
     (hν : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν)
     (hν' : IsRowRatioLimitLaw α α₀ κ β K₁' L₁' L₂' μ ν') : ν = ν' := by
-  have hΔμ : transportCost (fun x y : ℝ => edist x y ^ 2) μ μ = 0 :=
+  have hΔμ : transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ μ = 0 :=
     transportCost_self_of_diag _ (by simp) μ
   have hΔ := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hκ hβ0 hμs hμm
     (hν.mono hβ0.le (le_max_left K₁ K₁') (le_max_left L₁ L₁') (le_max_left L₂ L₂'))
@@ -530,7 +536,7 @@ theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
     {w : Fin N → ℝ} (hw0 : 0 ≤ w) :
     let Q₁ := Measure.pi fun _ : Fin N => weightLaw[γ]
     let Q₂ := Measure.pi fun _ : Fin N × Fin R => weightLaw[γ * R]
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q₁.map fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹)
         (Q₂.map fun b => (1 + ∑ p : Fin N × Fin R, b p * w p.1)⁻¹) ≤
       ENNReal.ofReal ((9 / (4 * γ ^ 2)) * ∑ k : Fin N, w k ^ 2 +
@@ -542,7 +548,7 @@ theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
       Measurable fun x : Fin N → Fin R → ℝ => (1 + ∑ k, Z (x k) * w k)⁻¹ := fun hZ =>
     (measurable_const.add (Finset.measurable_sum _ fun k _ =>
       (hZ.comp (measurable_pi_apply k)).mul_const _)).inv
-  refine (transportCost_le_lintegral (P := Measure.pi fun _ : Fin N => ν)
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := Measure.pi fun _ : Fin N => ν)
     ⟨(hSm hYm).aemeasurable, map_comp_eq_of_measurePreserving hmp₁
       (g := fun a => (1 + ∑ k, a k * w k)⁻¹) (by fun_prop) fun _ => rfl⟩
     ⟨(hSm hY'm).aemeasurable, map_comp_eq_of_measurePreserving hmp₂
@@ -569,7 +575,7 @@ theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
 private theorem transportCost_edist_sq_inv_one_add_blockRepeat_le_mean {β : ℝ} (hβ0 : 0 < β)
     {n R K : ℕ} (hn : 0 < n) (hR : 0 < R) {w : Fin n → ℝ} (hw0 : 0 ≤ w)
     (e : Fin n × Fin R ≃ Fin K) :
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         ((Measure.pi fun _ : Fin n => weightLaw[β * n]).map fun a => (1 + ∑ k, a k * w k)⁻¹)
         ((Measure.pi fun _ : Fin K => weightLaw[β * n * R]).map
           fun a => (1 + ∑ k, a k * w (e.symm k).1)⁻¹) ≤
@@ -595,19 +601,19 @@ theorem transportCost_edist_sq_inv_one_add_le_transportCost_empiricalMeasure {ι
     [Fintype ι] [Nonempty ι] {γ : ℝ} (hγ : 0 < γ) {w w' : ι → ℝ}
     (hw : 0 ≤ w) (hw' : 0 ≤ w') :
     let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q.map fun a => (1 + ∑ k, a k * w k)⁻¹) (Q.map fun a => (1 + ∑ k, a k * w' k)⁻¹) ≤
       ENNReal.ofReal ((Fintype.card ι : ℝ) / (2 * γ) + ((Fintype.card ι : ℝ) / γ) ^ 2) *
-        transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure w) (empiricalMeasure w') := by
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+          (empiricalFiniteMeasure w) (empiricalFiniteMeasure w') := by
   intro Q
   obtain ⟨σ, hσ⟩ := exists_perm_transportCost_empiricalMeasure_eq
-    (c := fun x y : ℝ => edist x y ^ 2) (measurable_edist.pow_const 2) w w'
+    (c := fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (measurable_edist.pow_const 2) w w'
   have hperm : Q.map (fun a => (1 + ∑ k, a k * w' (σ k))⁻¹) =
       Q.map (fun a => (1 + ∑ k, a k * w' k)⁻¹) :=
     map_sum_mul_piCongrLeft σ weightLaw[γ] (φ := fun x => (1 + x)⁻¹) (by fun_prop) w'
   rw [← hperm, hσ]
-  exact (transportCost_le_lintegral (P := Q)
+  exact (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := Q)
     ⟨(by fun_prop : Measurable _).aemeasurable, rfl⟩
     ⟨(by fun_prop : Measurable _).aemeasurable, rfl⟩ (measurable_edist.pow_const 2)).trans
     (lintegral_edist_sq_inv_one_add_uniformCost_le hγ hw fun k => hw' (σ k))
@@ -618,7 +624,8 @@ theorem transportCost_edist_sq_inv_one_add_le_transportCost_empiricalMeasure {ι
 Δ(L((1 + ∑ a_N w)⁻¹), L((1 + ∑ a_{N'} w')⁻¹))
   ≤ ENNReal.ofReal ((9 / (2 β^2 N) + 8 / (β^4 N^2)) * (N⁻¹ ∑ w^2)
       + (9 / (β^2 N') + 16 / (β^4 N'^2)) * (N'⁻¹ ∑ w'^2))
-    + ENNReal.ofReal (4 * (1 / (2 β) + 1 / β^2)) * Δ(empiricalMeasure w, empiricalMeasure w').
+    + ENNReal.ofReal (4 * (1 / (2 β) + 1 / β^2)) * Δ(empiricalFiniteMeasure w,
+    empiricalFiniteMeasure w').
 ```
 Here `(N⁻¹ ∑ w)^2 ≤ N⁻¹ ∑ w^2` by Cauchy-Schwarz. -/
 theorem transportCost_edist_sq_inv_one_add_scaling_le
@@ -627,7 +634,7 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
     {w : Fin N → ℝ} (hw0 : 0 ≤ w) {w' : Fin N' → ℝ} (hw0' : 0 ≤ w') :
     let Q := Measure.pi fun _ : Fin N => weightLaw[β * N]
     let Q' := Measure.pi fun _ : Fin N' => weightLaw[β * N']
-    transportCost (fun x y : ℝ => edist x y ^ 2)
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
         (Q.map fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹)
         (Q'.map fun a => (1 + ∑ k : Fin N', a k * w' k)⁻¹) ≤
       ENNReal.ofReal ((9 / (2 * β ^ 2 * N) + 8 / (β ^ 4 * N ^ 2)) *
@@ -635,8 +642,8 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
           (9 / (β ^ 2 * N') + 16 / (β ^ 4 * N' ^ 2)) *
             ((N' : ℝ)⁻¹ * ∑ k : Fin N', w' k ^ 2)) +
       ENNReal.ofReal (4 * (1 / (2 * β) + 1 / β ^ 2)) *
-        transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure w) (empiricalMeasure w') := by
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+          (empiricalFiniteMeasure w) (empiricalFiniteMeasure w') := by
   intro Q Q'
   have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
@@ -657,7 +664,8 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
     (w' := fun k => w' (e'.symm k).1)
     (by positivity)
     (fun _ => hw0 _) (fun _ => hw0' _)
-  rw [empiricalMeasure_blockRepeat e w, empiricalMeasure_blockRepeat e' w', hcard,
+  rw [empiricalFiniteMeasure_comp_fst_comp_symm e w,
+    empiricalFiniteMeasure_comp_fst_comp_symm e' w', hcard,
     show (N : ℝ) * N' / (2 * (β * N * N')) + (N * N' / (β * N * N')) ^ 2 =
       1 / (2 * β) + 1 / β ^ 2 by field_simp,
     ← zero_add (ENNReal.ofReal _ * _), ← ENNReal.ofReal_zero] at h2
@@ -680,8 +688,8 @@ theorem exists_empirical_approx_columnRatio_seq {β : ℝ} (hβ0 : 0 < β)
     ∃ (N_s : ℕ → ℕ) (w_s : ∀ k, Fin (N_s k) → ℝ),
       (∀ k, 1 ≤ β * N_s k) ∧
       (∀ k i, 0 ≤ w_s k i) ∧
-      Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (w_s k)) ν) atTop (𝓝 0) ∧
+      Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+        (empiricalFiniteMeasure (w_s k)) ν) atTop (𝓝 0) ∧
       Tendsto (fun k => (9 / (β ^ 2 * N_s k) + 16 / (β ^ 4 * (N_s k : ℝ) ^ 2)) *
         ((N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2)) atTop (𝓝 0) ∧
       Tendsto N_s atTop atTop := by
@@ -694,8 +702,8 @@ theorem exists_empirical_approx_columnRatio_seq {β : ℝ} (hβ0 : 0 < β)
       (Nat.le_ceil _).trans (Nat.cast_le.2 (by dsimp only [N_s, N₀]; omega))
     have := mul_le_mul_of_nonneg_left h1 hβ0.le
     rwa [mul_one_div_cancel hβ0.ne'] at this
-  have hΔ_lim : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2)
-      (empiricalMeasure (w_s k)) ν) atTop (𝓝 0) :=
+  have hΔ_lim : Tendsto (fun k => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
+      (empiricalFiniteMeasure (w_s k)) ν) atTop (𝓝 0) :=
     hw_Δ.comp (tendsto_add_atTop_nat N₀)
   let M : ℝ := 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal
   have hM_ev : ∀ᶠ k in atTop, (N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2 ≤ M := by
@@ -728,9 +736,9 @@ theorem transportCost_edist_sq_le_of_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 
     {ν ν' Bν Bν' : Measure ℝ} [IsProbabilityMeasure ν]
     (hνs : ν (Ici (0 : ℝ)) = 1) (hν2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
     (hBν : IsColumnRatioLimitLaw β ν Bν) (hBν' : IsColumnRatioLimitLaw β ν' Bν') :
-    transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
+    transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) Bν Bν' ≤
       ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2)) *
-        transportCost (fun x y : ℝ => edist x y ^ 2) ν ν' := by
+        transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) ν ν' := by
   obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err, -⟩ :=
     exists_empirical_approx_columnRatio_seq hβ0 hνs hν2
   let θ : ℕ → Measure ℝ := fun k =>
@@ -765,7 +773,7 @@ every `N` with `β N ≥ 1` and every `w : Fin N → [0, ∞)`,
 ```
 Δ(Bν, L((1 + ∑_{k : Fin N} a_N(k) w(k))⁻¹))
   ≤ ENNReal.ofReal ((18 / (β^2 N) + 32 / (β^4 N^2)) * (N⁻¹ ∑ w^2))
-    + ENNReal.ofReal (16 * (1 / (2 β) + 1 / β^2)) * Δ(ν, empiricalMeasure w).
+    + ENNReal.ofReal (16 * (1 / (2 β) + 1 / β^2)) * Δ(ν, empiricalFiniteMeasure w).
 ```
 Moreover, if `ν'` is another probability measure and `Bν'` satisfies the same property for `ν'`,
 then (7.88) holds:
@@ -787,9 +795,9 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) :
       ν (Ici (0 : ℝ)) = 1 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤ →
       IsColumnRatioLimitLaw β ν Bν →
       IsColumnRatioLimitLaw β ν' Bν' →
-      transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
+      transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) Bν Bν' ≤
         ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2)) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) ν ν') := by
+          transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) ν ν') := by
   refine ⟨fun {ν} _ hνs hν2 => ?_, fun hνs hν2 hBν hBν' =>
     transportCost_edist_sq_le_of_isColumnRatioLimitLaw hβ0 hνs hν2 hBν hBν'⟩
   obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err, -⟩ :=
@@ -813,7 +821,8 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) :
     ((hw_err.comp hφ.tendsto_atTop).add_const
       ((9 / (β ^ 2 * N) + 16 / (β ^ 4 * (N : ℝ) ^ 2)) * ((N : ℝ)⁻¹ * ∑ i, w i ^ 2)))
     fun k => ?_).trans_eq (by congr 2 <;> ring_nf)
-  rw [transportCost_edist_sq_comm, transportCost_edist_sq_comm (empiricalMeasure w)]
+  rw [transportCost_edist_sq_comm,
+      transportCost_edist_sq_comm (empiricalFiniteMeasure w : Measure ℝ)]
   refine (transportCost_edist_sq_inv_one_add_scaling_le hβ0 (hNs_β (φ k)) hN
     (hw_nn (φ k)) hw0).trans ?_
   gcongr ENNReal.ofReal (?_ + _) + _

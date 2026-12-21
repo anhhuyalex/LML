@@ -15,7 +15,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 Let `θ` be a probability measure on `[0, ∞)`. A bound on the mass that `θ` gives to a small interval
 `[0, t)` is called a small-ball bound. Such a bound controls the negative part of the logarithm. We
 show that a small-ball bound passes to limits in the quadratic transport cost
-`Δ = transportCost (fun x y => edist x y ^ 2)`, and that `∫ log dθ_N → ∫ log dθ` if `θ_N → θ` in
+`Δ = transportCost (fun z => edist z.1 z.2 ^ 2)`, and that `∫ log dθ_N → ∫ log dθ` if `θ_N → θ` in
 `Δ`, the second moments are bounded, and one small-ball bound holds for all `θ_N`.
 
 ## Main statements
@@ -37,6 +37,8 @@ show that a small-ball bound passes to limits in the quadratic transport cost
 -/
 
 public section
+
+open TauCeti
 
 open MeasureTheory Real Set Filter Topology
 open scoped ENNReal
@@ -64,7 +66,7 @@ Quadratic transport convergence implies weak convergence, so
 theorem measure_Iic_le_of_tendsto_transportCost_edist_sq {ι : Type*} {L : Filter ι} [L.NeBot]
     [L.IsCountablyGenerated] {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
     {θ : Measure ℝ} [IsProbabilityMeasure θ]
-    (hΔ : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ) L (𝓝 0))
+    (hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θs N) θ) L (𝓝 0))
     {K : ℝ} (htail : ∀ t : ℝ, 0 < t → ∀ᶠ N in L, θs N (Iio t) ≤ ENNReal.ofReal (K * t))
     {t : ℝ} (ht : 0 < t) : θ (Iic t) ≤ ENNReal.ofReal (K * t) := by
   have hcont : ContinuousWithinAt (fun s => ENNReal.ofReal (K * s)) (Ioi t) t :=
@@ -79,7 +81,7 @@ theorem measure_eq_one_of_tendsto_transportCost_edist_sq {α ι : Type*} [Pseudo
     [MeasurableSpace α] [BorelSpace α] [SecondCountableTopology α] {L : Filter ι} [L.NeBot]
     [L.IsCountablyGenerated] {θs : ι → Measure α} [∀ i, IsProbabilityMeasure (θs i)] {θ : Measure α}
     [IsProbabilityMeasure θ]
-    (hΔ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (θs i) θ) L (𝓝 0))
+    (hΔ : Tendsto (fun i => transportCost (fun z => edist z.1 z.2 ^ 2) (θs i) θ) L (𝓝 0))
     {F : Set α} (hF : IsClosed F) (h : ∀ᶠ i in L, θs i F = 1) : θ F = 1 := by
   have h0 : θ Fᶜ ≤ 0 := measure_le_of_tendsto_transportCost_edist_sq hΔ hF.isOpen_compl (c := 0)
     (h.mono fun i hi => ((prob_compl_eq_zero_iff hF.measurableSet).2 hi).le)
@@ -89,26 +91,26 @@ theorem measure_eq_one_of_tendsto_transportCost_edist_sq {α ι : Type*} [Pseudo
 theorem lintegral_edist_le_transportCost_add {α : Type*} [PseudoEMetricSpace α]
     [MeasurableSpace α] [OpensMeasurableSpace α] (μ ν : Measure α)
     (a : α) : ∫⁻ x, edist x a ∂μ ≤
-      transportCost (fun x y => edist x y) μ ν + ∫⁻ y, edist y a ∂ν := by
+      transportCost (fun z => edist z.1 z.2) μ ν + ∫⁻ y, edist y a ∂ν := by
   have hm : Measurable fun x : α => edist x a := by fun_prop
-  rw [transportCost, ENNReal.iInf_add]
+  rw [transportCost_def, ENNReal.iInf_add]
   refine le_iInf fun γ => ?_
   rw [ENNReal.iInf_add]
   refine le_iInf fun hγ => ?_
   calc ∫⁻ x, edist x a ∂μ = ∫⁻ p, edist p.1 a ∂γ := by
-        rw [← hγ.1, Measure.fst, lintegral_map hm measurable_fst]
+        rw [← hγ.fst_eq, Measure.fst, lintegral_map hm measurable_fst]
     _ ≤ ∫⁻ p, (edist p.1 p.2 + edist p.2 a) ∂γ := lintegral_mono fun p => edist_triangle _ _ _
     _ = _ := by
         have hm_snd : Measurable (fun p : α × α => edist p.2 a) := hm.comp measurable_snd
-        rw [lintegral_add_right _ hm_snd, ← hγ.2,
+        rw [lintegral_add_right _ hm_snd, ← hγ.snd_eq,
           Measure.snd, lintegral_map hm measurable_snd]
 
 /-- **Integrability through the transport cost.** A law on `ℝ` at finite quadratic transport cost
 from a law with a finite first moment has a finite first moment. -/
 theorem integrable_id_of_transportCost_edist_sq_ne_top {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
-    (hΔ : transportCost (fun x y : ℝ => edist x y ^ 2) μ ν ≠ ⊤)
+    (hΔ : transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ ν ≠ ⊤)
     (hν : Integrable (fun x => x) ν) : Integrable (fun x => x) μ := by
-  have h1 : transportCost (fun x y : ℝ => edist x y) μ ν < ⊤ := by
+  have h1 : transportCost (fun z : ℝ × ℝ => edist z.1 z.2) μ ν < ⊤ := by
     have h := (transportCost_edist_sq_le μ ν).trans_lt (lt_top_iff_ne_top.2 hΔ)
     exact lt_top_iff_ne_top.2 fun h' => by simp [h'] at h
   refine ⟨aestronglyMeasurable_id, ?_⟩
@@ -119,7 +121,8 @@ theorem integrable_id_of_transportCost_edist_sq_ne_top {μ ν : Measure ℝ} [Is
 /-- **A finite second moment passes to a `Δ`-limit** if the second moments of `θ_N` are bounded. -/
 theorem lintegral_enorm_sq_lt_top_of_tendsto_transportCost_edist_sq {ι : Type*} {L : Filter ι}
     [L.NeBot] {θs : ι → Measure ℝ} {θ : Measure ℝ}
-    (hΔ : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ) L (𝓝 0)) {C : ℝ}
+    (hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θs N) θ) L
+        (𝓝 0)) {C : ℝ}
     (hC : ∀ᶠ N in L, ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂(θs N) ≤ ENNReal.ofReal C) :
     ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ < ⊤ := by
   obtain ⟨N, hN, hCN⟩ := ((hΔ.eventually (gt_mem_nhds one_pos)).and hC).exists
@@ -157,7 +160,7 @@ satisfy `θs N [0, t) ≤ K t` for large `N` and converge to `θ` in the quadrat
 theorem measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost {ι : Type*} {L : Filter ι}
     [L.NeBot] [L.IsCountablyGenerated] {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
     {θ : Measure ℝ} [IsProbabilityMeasure θ]
-    (hΔ : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ) L (𝓝 0))
+    (hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θs N) θ) L (𝓝 0))
     {b : ℝ} (hsupp : ∀ᶠ N in L, θs N (Icc 0 b) = 1) {K : ℝ}
     (htail : ∀ t : ℝ, 0 < t → ∀ᶠ N in L, θs N (Iio t) ≤ ENNReal.ofReal (K * t)) :
     θ (Icc 0 b) = 1 ∧ (∀ᵐ x ∂θ, 0 < x) ∧ Integrable (fun x : ℝ => log x) θ := by
@@ -298,7 +301,7 @@ theorem tendsto_integral_log_of_tendsto_transportCost_edist_sq {ι : Type*} {L :
     {C₂ : ℝ} (hθs_mom2 : ∀ᶠ N in L, ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂(θs N) ≤ ENNReal.ofReal C₂)
     {x₀ c : ℝ} (hx₀ : 0 < x₀) (hc : 0 < c)
     (htail : ∀ᶠ N in L, ∀ t : ℝ, 0 < t → t ≤ x₀ → θs N (Iio t) ≤ ENNReal.ofReal ((t / x₀) ^ c))
-    (hΔ : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ) L (𝓝 0)) :
+    (hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θs N) θ) L (𝓝 0)) :
     Tendsto (fun N => ∫ x, log x ∂(θs N)) L (𝓝 (∫ x, log x ∂θ)) := by
   rcases L.eq_or_neBot with rfl | _
   · exact tendsto_bot
@@ -335,7 +338,7 @@ theorem tendsto_integral_log_of_measure_Iio_le_mul {ι : Type*} {L : Filter ι}
     {C₂ : ℝ} (hθs_mom2 : ∀ᶠ N in L, ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂(θs N) ≤ ENNReal.ofReal C₂)
     {K : ℝ} (hK : 0 < K)
     (htail : ∀ᶠ N in L, ∀ t : ℝ, 0 < t → θs N (Iio t) ≤ ENNReal.ofReal (K * t))
-    (hΔ : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ) L (𝓝 0)) :
+    (hΔ : Tendsto (fun N => transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (θs N) θ) L (𝓝 0)) :
     Tendsto (fun N => ∫ x, log x ∂(θs N)) L (𝓝 (∫ x, log x ∂θ)) := by
   refine tendsto_integral_log_of_tendsto_transportCost_edist_sq hθs_supp hθs_mom2 (inv_pos.2 hK)
     one_pos (htail.mono fun N h t ht _ => ?_) hΔ

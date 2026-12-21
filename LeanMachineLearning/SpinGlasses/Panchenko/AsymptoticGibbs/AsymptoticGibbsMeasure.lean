@@ -82,7 +82,11 @@ theorem exists_sk_asymptotic_overlap_law {β : ℝ}
     (measurable_sk_energy β _ (hH (N + 1))) (R (N + 1)) (hR (N + 1)) (hΛ (N + 1) N.succ_pos)
   obtain ⟨φ, μ, hφ, hlim, hμK, hμe⟩ := exists_tendsto_exchangeable_arrays
     (K := {A : ℕ → ℕ → ℝ | (Matrix.of A).PosSemidef ∧ ∀ l, A l l = 1})
-    (Matrix.isCompact_elliptope (ι := ℕ)) (fun N => ⟨Λ (N + 1), (hsk N).1⟩)
+    (by
+      have h : {A : ℕ → ℕ → ℝ | (Matrix.of A).PosSemidef ∧ ∀ l, A l l = 1} =
+          TauCeti.elliptope ℕ :=
+        Set.ext fun A => (TauCeti.mem_elliptope_iff (X := Matrix.of A)).symm
+      exact h ▸ TauCeti.isCompact_elliptope) (fun N => ⟨Λ (N + 1), (hsk N).1⟩)
     (fun N => (hsk N).2.1) fun N e _ => (hsk N).2.2 e e.injective
   exact ⟨φ, μ, hφ, inferInstance, ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hlim,
     hμK, hμe⟩

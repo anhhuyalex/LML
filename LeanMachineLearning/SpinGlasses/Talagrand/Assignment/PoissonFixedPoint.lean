@@ -34,6 +34,8 @@ proves that both definitions give the same laws and deduces the theorem as the b
 
 public section
 
+open TauCeti
+
 open Filter MeasureTheory Real Set Topology
 open scoped EmbeddingSum ENNReal SpinGlasses.Assignment
 
@@ -137,14 +139,14 @@ theorem existsUnique_poissonOperator_fixedPoint_and_tendsto (hα : 0 < α) :
       (∀ j : ∀ N : ℕ, 0 < ⌊(N : ℝ) * (1 + α)⌋₊ → Fin ⌊(N : ℝ) * (1 + α)⌋₊,
         Tendsto (fun N : ℕ =>
           if hM : 0 < ⌊(N : ℝ) * (1 + α)⌋₊ then
-            transportCost (fun x y : ℝ => edist x y ^ 2)
+            transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
               (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map fun a =>
                 colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
           else 0) atTop (𝓝 0)) ∧
       ∀ i : ∀ N : ℕ, 0 < N → Fin N,
         Tendsto (fun N : ℕ =>
           if hN : 0 < N then
-            transportCost (fun x y : ℝ => edist x y ^ 2)
+            transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2)
               (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map fun a =>
                 rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
           else 0) atTop (𝓝 0) := by

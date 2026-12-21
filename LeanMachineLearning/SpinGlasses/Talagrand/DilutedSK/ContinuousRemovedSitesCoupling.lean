@@ -26,6 +26,8 @@ coupling is used in its version for laws concentrated on a set.
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -47,9 +49,11 @@ theorem transportCost_removedSitesDensity_le (p : ℕ) {θ : T → (Fin p → α
     (μ' : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ']
     (hμ' : μ' {f | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1} = 1)
     {D : Finset {j // j ∉ A} → ℝ≥0∞}
-    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) νY
+    (hD : ∀ s, transportCost (fun z : ({j // j ∉ A} → Lp ℝ 1 η) × ({j // j ∉ A} → Lp ℝ 1 η) =>
+        ∑ i ∈ s, edist (z.1 i) (z.2 i)) νY
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost (fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) => ∑ ℓ,
+        edist (z.1 ℓ) (z.2 ℓ))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod νY).map
         fun z ℓ => removedSitesDensity p θ η A d z.1 z.2 ℓ)

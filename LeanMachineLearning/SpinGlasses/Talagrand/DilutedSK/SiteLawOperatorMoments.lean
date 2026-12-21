@@ -42,6 +42,8 @@ cavity site `⊤` of the system `WithTop (ι N)`, up to the order isomorphism `i
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real Function Filter Topology
 open scoped NNReal ENNReal BoundedContinuousFunction
 
@@ -301,7 +303,8 @@ theorem MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw
     (hcard : Tendsto (fun N => Fintype.card (ι N)) atTop atTop) (lam : ℕ → ℝ≥0) {γ : ℝ≥0}
     (hrate : Tendsto (fun N => lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) atTop
       (𝓝 γ)) :
-    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 (gaussianReal 0 w) => edist a b)
+    Tendsto (fun N => transportCost (fun z : (Lp ℝ 1 (gaussianReal 0 w)) × (Lp ℝ 1
+        (gaussianReal 0 w)) => edist z.1 z.2)
       siteLaw[gaussianReal 0 w, θ, ν, lam N, i N]
       (continuousSpinOperator (gaussianReal 0 w) θ ν γ
         siteLaw[gaussianReal 0 w, θ, ν, lam N, i N])) atTop (𝓝 0) := by
@@ -335,7 +338,8 @@ theorem tendsto_transportCost_continuousSpinOperator_siteLaw_of_law
     (hcard : Tendsto (fun N => Fintype.card (ι N)) atTop atTop) (lam : ℕ → ℝ≥0) {γ : ℝ≥0}
     (hrate : Tendsto (fun N => lam N * ((Fintype.card (ι N) - 1).choose q : ℝ≥0)) atTop
       (𝓝 γ)) :
-    Tendsto (fun N => transportCost (fun a b : Lp ℝ 1 (gaussianReal 0 w) => edist a b)
+    Tendsto (fun N => transportCost (fun z : (Lp ℝ 1 (gaussianReal 0 w)) × (Lp ℝ 1
+        (gaussianReal 0 w)) => edist z.1 z.2)
       siteLaw[gaussianReal 0 w, θ, ν, lam N, i N]
       (continuousSpinOperator (gaussianReal 0 w) θ ν γ
         siteLaw[gaussianReal 0 w, θ, ν, lam N, i N])) atTop (𝓝 0) := by
@@ -360,7 +364,7 @@ theorem tendsto_transportCost_continuousSpinOperator_siteLaw_unary
     {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ} (hθm : Measurable (uncurry θ))
     (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     {lam : ℕ → ℝ≥0} {γ : ℝ≥0} (hrate : Tendsto lam atTop (𝓝 γ)) :
-    Tendsto (fun N => transportCost edist
+    Tendsto (fun N => transportCost (fun z => edist z.1 z.2)
       (siteLaw[η, θ, ν, lam N, i N])
       (continuousSpinOperator η θ ν γ siteLaw[η, θ, ν, lam N, i N])) atTop (𝓝 0) := by
   let μ : ℕ → Measure (Lp ℝ 1 η) := fun N => siteLaw[η, θ, ν, lam N, i N]
@@ -369,7 +373,8 @@ theorem tendsto_transportCost_continuousSpinOperator_siteLaw_unary
     map_gibbsSiteDensity_unary η hθm hθ ν (lam N) μ₀ (i N)
   have (N : ℕ) : IsProbabilityMeasure (μ N) := hsite N ▸ inferInstance
   exact (tendsto_transportCost_continuousSpinOperator_unary η hθm hθ ν μ₀ μ hrate).congr
-    fun N => congrArg (fun ρ => transportCost edist ρ (continuousSpinOperator η θ ν γ (μ N)))
+    fun N => congrArg (fun ρ => transportCost (fun z => edist z.1 z.2) ρ
+        (continuousSpinOperator η θ ν γ (μ N)))
       (hsite N).symm
 
 end SpinGlasses

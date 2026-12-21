@@ -40,6 +40,8 @@ every system and every probability measure on `[-1, 1]`).
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -426,7 +428,8 @@ theorem exists_toReal_transportCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0
         (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose q = γ → γ ≤ γ₀ →
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure ℝ} [IsProbabilityMeasure μs], μs (Set.Icc (-1 : ℝ) 1) = 1 →
-        transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
@@ -446,7 +449,7 @@ theorem exists_toReal_transportCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0
       (∀ γ' : ℝ≥0, γ' ≤ γ₀ → ∀ n, replicaSymmetricCost θ ν γ' (N - k) n ≤ Dm n) →
       ∀ A : Finset ι, A.card = k → ∀ {μ : Measure ℝ} [IsProbabilityMeasure μ],
       μ (Set.Icc (-1 : ℝ) 1) = 1 → dilutedFieldOperator θ ν γ μ = μ →
-      (transportCost (fun x y : ι → ℝ => ∑ i ∈ A, edist (x i) (y i))
+      (transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal ≤
       (k : ℝ) ^ 3 * A₀ / N + 4 * (∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) *
         ∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure ((k : ℝ≥0) * γ) := by
@@ -469,7 +472,8 @@ theorem exists_toReal_transportCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0
   obtain ⟨μs, ⟨⟨hμsp, hμs⟩, hfixs⟩, -⟩ :=
     existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν γs hint2 h652
   have hD : ∀ s : Finset {j // j ∉ A},
-      transportCost (fun x y : {j // j ∉ A} → ℝ => ∑ i ∈ s, edist (x i) (y i))
+      transportCost (fun z : ({j // j ∉ A} → ℝ) × ({j // j ∉ A} → ℝ) => ∑ i ∈ s,
+          edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := {j // j ∉ A}) θ ν lam) (Measure.pi fun _ => μs) ≤
         ENNReal.ofReal (Dm s.card) := by
     intro s
@@ -502,7 +506,8 @@ theorem exists_replicaSymmetricCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : 
         (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose q = γ → γ ≤ γ₀ →
         A.card < Fintype.card ι → q + 1 < Fintype.card ι → ∀ (d : ℕ × (ℕ → T))
         {μs : Measure ℝ} [IsProbabilityMeasure μs], μs (Set.Icc (-1 : ℝ) 1) = 1 →
-        transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+        transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
+            edist (z.1 ℓ) (z.2 ℓ))
           (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
               (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
               (Measure.pi fun _ : {j // j ∉ A} => μs)).map
@@ -546,7 +551,7 @@ theorem exists_replicaSymmetricCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : 
         _ ≤ 2 * (q + 1) * k ^ 2 := Nat.le_mul_of_pos_left _ (by positivity)
         _ ≤ N := hNk
   have hmain : ∀ A : Finset ι, A.card = k →
-      (transportCost (fun x y : ι → ℝ => ∑ i ∈ A, edist (x i) (y i))
+      (transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal ≤
       (k : ℝ) ^ 3 * A₀ / N + 4 * E * ∫ r : ℕ, Dm (r * (q + 1 - 1))
         ∂poissonMeasure ((k : ℝ≥0) * γ) := by
@@ -554,7 +559,7 @@ theorem exists_replicaSymmetricCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : 
     rcases Nat.eq_zero_or_pos k with hk0 | hk1
     · have h := transportCost_magnetizationLaw_le (ι := ι) hθm ν lam A μ hμ
       rw [hAk, hk0] at h
-      have h0 : transportCost (fun x y : ι → ℝ => ∑ i ∈ A, edist (x i) (y i))
+      have h0 : transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
           (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) = 0 := by
         simpa using h
       rw [h0]
@@ -565,8 +570,8 @@ theorem exists_replicaSymmetricCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : 
   refine le_trans ?_ (hmain A' hA'k)
   have hfin := ne_top_of_le_ne_top (by finiteness)
     (transportCost_magnetizationLaw_le (ι := ι) hθm ν lam A' μ hμ)
-  exact ENNReal.toReal_mono hfin (transportCost_mono (fun x y =>
-    Finset.sum_le_sum_of_subset hAA') _ _)
+  exact ENNReal.toReal_mono hfin (transportCost_mono fun _ =>
+    Finset.sum_le_sum_of_subset hAA')
 
 end Recursion
 

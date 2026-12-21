@@ -13,8 +13,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 Let `P` be a finite measure on parameters `ϑ`, and `F ϑ : X → γ` maps depending measurably on `ϑ`.
 For two probability measures `ν`, `μ` on `X` the laws of `F ϑ x` under `P ⊗ ν` and `P ⊗ μ` are at
 transport cost at most the `P`-average of what the Lipschitz-type bound on `F ϑ` costs: if
-`c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ` and the average of `G ϑ x y` over the parameters in the fibre
-`{J = s}` of a finite-valued `J` is at most `P {J = s} * d s x y`, then the cost is at most
+`c (F ϑ x, F ϑ y) ≤ G ϑ x y + B ϑ` and the average of `G ϑ x y` over the parameters in the fibre
+`{J = s}` of a finite-valued `J` is at most `P {J = s} * d s (x, y)`, then the cost is at most
 `∫ D (J ϑ) dP + ∫ B dP`, where `D s` bounds the transport cost for `d s` between `ν` and `μ`.
 
 The coupling is the mixture over the finitely many values `s` of `J` of the products
@@ -37,6 +37,8 @@ For a Lipschitz bound in the `ℓ¹` distance with weights this is Talagrand's P
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
@@ -44,31 +46,31 @@ namespace MeasureTheory
 
 variable {Θ X γ κ : Type*} [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace γ]
 
-/-- **One fibre of the mixture coupling.** Let `c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ`, and suppose the
-`P`-average of `G ϑ x y` is at most `a * d x y` (`a` finite). Then the transport cost between the
+/-- **One fibre of the mixture coupling.** Let `c (F ϑ x, F ϑ y) ≤ G ϑ x y + B ϑ`, and suppose the
+`P`-average of `G ϑ x y` is at most `a * d (x, y)` (`a` finite). Then the transport cost between the
 laws of `F ϑ x` under `P ⊗ ν` and `P ⊗ μ` is at most `a` times the transport cost for `d` between
 `ν` and `μ`, plus the average of `B`. The coupling is `P ⊗ π` for couplings `π` of `ν` and `μ`. -/
 theorem transportCost_map_prod_le_mul_add (P : Measure Θ) [IsFiniteMeasure P] {F : Θ → X → γ}
-    (hF : Measurable (Function.uncurry F)) {c : γ → γ → ℝ≥0∞}
-    (hc : Measurable (Function.uncurry c)) {G : Θ → X → X → ℝ≥0∞}
+    (hF : Measurable (Function.uncurry F)) {c : γ × γ → ℝ≥0∞}
+    (hc : Measurable c) {G : Θ → X → X → ℝ≥0∞}
     (hG : Measurable fun p : Θ × (X × X) => G p.1 p.2.1 p.2.2) {B : Θ → ℝ≥0∞}
     (hB : Measurable B) {C : Set X}
-    (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C, c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ)
-    {d : X → X → ℝ≥0∞} {a : ℝ≥0∞} (ha : a ≠ ⊤) (hGd : ∀ x y, ∫⁻ ϑ, G ϑ x y ∂P ≤ a * d x y)
+    (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C, c (F ϑ x, F ϑ y) ≤ G ϑ x y + B ϑ)
+    {d : X × X → ℝ≥0∞} {a : ℝ≥0∞} (ha : a ≠ ⊤) (hGd : ∀ x y, ∫⁻ ϑ, G ϑ x y ∂P ≤ a * d (x, y))
     (ν μ : Measure X) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
     (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C) :
     transportCost c ((P.prod ν).map (Function.uncurry F)) ((P.prod μ).map (Function.uncurry F)) ≤
       a * transportCost d ν μ + ∫⁻ ϑ, B ϑ ∂P := by
-  have key : ∀ π : Measure (X × X), π.fst = ν → π.snd = μ →
+  have key : ∀ π : Measure (X × X), IsCoupling π ν μ →
       transportCost c ((P.prod ν).map (Function.uncurry F))
-        ((P.prod μ).map (Function.uncurry F)) ≤ a * ∫⁻ p, d p.1 p.2 ∂π + ∫⁻ ϑ, B ϑ ∂P := by
-    intro π h₁ h₂
+        ((P.prod μ).map (Function.uncurry F)) ≤ a * ∫⁻ p, d p ∂π + ∫⁻ ϑ, B ϑ ∂P := by
+    rintro π ⟨h₁, h₂⟩
     have hπ : IsProbabilityMeasure π := ⟨by rw [← Measure.fst_univ, h₁]; exact measure_univ⟩
     set Φ : Θ × (X × X) → γ × γ := fun q => (F q.1 q.2.1, F q.1 q.2.2) with hΦ
     have hΦm : Measurable Φ :=
       (hF.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))).prodMk
         (hF.comp (measurable_fst.prodMk (measurable_snd.comp measurable_snd)))
-    refine (transportCost_le (π := (P.prod π).map Φ) ?_ ?_).trans ?_
+    refine (transportCost_le_lintegral (π := (P.prod π).map Φ) ⟨?_, ?_⟩ _).trans ?_
     · rw [Measure.fst, Measure.map_map measurable_fst hΦm]
       have : (Prod.fst ∘ Φ) = Function.uncurry F ∘ Prod.map id Prod.fst := rfl
       rw [this, ← Measure.map_map hF (by fun_prop),
@@ -81,8 +83,7 @@ theorem transportCost_map_prod_le_mul_add (P : Measure Θ) [IsFiniteMeasure P] {
         ← Measure.map_prod_map P π measurable_id measurable_snd, Measure.map_id]
       change Measure.map _ (P.prod π.snd) = _
       rw [h₂]
-    · have hcm : Measurable fun p : γ × γ => c p.1 p.2 := hc
-      have hπC : ∀ᵐ p ∂π, p.1 ∈ C ∧ p.2 ∈ C := by
+    · have hπC : ∀ᵐ p ∂π, p.1 ∈ C ∧ p.2 ∈ C := by
         have h1 : ∀ᵐ p ∂π, p.1 ∈ C :=
           ae_of_ae_map (f := Prod.fst) measurable_fst.aemeasurable (by
             change ∀ᵐ x ∂π.fst, x ∈ C
@@ -94,25 +95,25 @@ theorem transportCost_map_prod_le_mul_add (P : Measure Θ) [IsFiniteMeasure P] {
         filter_upwards [h1, h2] with p hp1 hp2 using ⟨hp1, hp2⟩
       have hqC : ∀ᵐ q ∂P.prod π, q.2.1 ∈ C ∧ q.2.2 ∈ C :=
         (Measure.quasiMeasurePreserving_snd (μ := P) (ν := π)).ae hπC
-      rw [lintegral_map hcm hΦm]
-      calc ∫⁻ q, c (Φ q).1 (Φ q).2 ∂P.prod π
+      rw [lintegral_map hc hΦm]
+      calc ∫⁻ q, c (Φ q) ∂P.prod π
           ≤ ∫⁻ q, (G q.1 q.2.1 q.2.2 + B q.1) ∂P.prod π :=
             lintegral_mono_ae (hqC.mono fun q hq => hFG _ _ hq.1 _ hq.2)
         _ = ∫⁻ q, G q.1 q.2.1 q.2.2 ∂P.prod π + ∫⁻ q, B q.1 ∂P.prod π :=
             lintegral_add_left hG _
-        _ ≤ a * ∫⁻ p, d p.1 p.2 ∂π + ∫⁻ ϑ, B ϑ ∂P := by
+        _ ≤ a * ∫⁻ p, d p ∂π + ∫⁻ ϑ, B ϑ ∂P := by
             gcongr
             · rw [lintegral_prod_symm _ hG.aemeasurable]
-              calc ∫⁻ y, ∫⁻ ϑ, G ϑ y.1 y.2 ∂P ∂π ≤ ∫⁻ y, a * d y.1 y.2 ∂π :=
+              calc ∫⁻ y, ∫⁻ ϑ, G ϑ y.1 y.2 ∂P ∂π ≤ ∫⁻ y, a * d y ∂π :=
                     lintegral_mono fun y => hGd y.1 y.2
-                _ = a * ∫⁻ p, d p.1 p.2 ∂π := lintegral_const_mul' _ _ ha
+                _ = a * ∫⁻ p, d p ∂π := lintegral_const_mul' _ _ ha
             · exact (measurePreserving_fst (μ := P) (ν := π)).lintegral_comp hB |>.le
   rcases eq_or_ne a 0 with rfl | ha0
-  · simpa using key (ν.prod μ) Measure.fst_prod Measure.snd_prod
-  · conv_rhs => rw [transportCost, ENNReal.mul_iInf_of_ne ha0 ha, ENNReal.iInf_add]
+  · simpa using key (ν.prod μ) (isCoupling_prod ν μ)
+  · conv_rhs => rw [transportCost_def, ENNReal.mul_iInf_of_ne ha0 ha, ENNReal.iInf_add]
     refine le_iInf fun π => ?_
     rw [ENNReal.mul_iInf_of_ne ha0 ha, ENNReal.iInf_add]
-    exact le_iInf fun hπ => key π hπ.1 hπ.2
+    exact le_iInf fun hπ => key π hπ
 
 section Mixture
 
@@ -132,18 +133,19 @@ theorem sum_restrict_preimage_singleton [Fintype κ] (P : Measure Θ) {J : Θ �
   · exact fun s => hJ (measurableSet_singleton s)
 
 /-- **The mixture coupling.** Let `J : Θ → κ` be a measurable map to a finite discrete space,
-`c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ`, and suppose that for every value `s` of `J` the average of
-`G ϑ x y` over the fibre `{J = s}` is at most `P {J = s} * d s x y`. If `D s` bounds the transport
+`c (F ϑ x, F ϑ y) ≤ G ϑ x y + B ϑ`, and suppose that for every value `s` of `J` the average of
+`G ϑ x y` over the fibre `{J = s}` is at most `P {J = s} * d s (x, y)`. If `D s` bounds the
+transport
 cost for `d s` between `ν` and `μ`, then the transport cost between the laws of `F ϑ x` under
 `P ⊗ ν` and `P ⊗ μ` is at most `∫ D (J ϑ) dP + ∫ B dP`. -/
 theorem transportCost_map_prod_le_lintegral_add [Finite κ] (P : Measure Θ) [IsFiniteMeasure P]
     {J : Θ → κ} (hJ : Measurable J) {F : Θ → X → γ} (hF : Measurable (Function.uncurry F))
-    {c : γ → γ → ℝ≥0∞} (hc : Measurable (Function.uncurry c)) {G : Θ → X → X → ℝ≥0∞}
+    {c : γ × γ → ℝ≥0∞} (hc : Measurable c) {G : Θ → X → X → ℝ≥0∞}
     (hG : Measurable fun p : Θ × (X × X) => G p.1 p.2.1 p.2.2) {B : Θ → ℝ≥0∞}
     (hB : Measurable B) {C : Set X}
-    (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C, c (F ϑ x) (F ϑ y) ≤ G ϑ x y + B ϑ)
-    {d : κ → X → X → ℝ≥0∞} {D : κ → ℝ≥0∞}
-    (hGd : ∀ s x y, ∫⁻ ϑ in J ⁻¹' {s}, G ϑ x y ∂P ≤ P (J ⁻¹' {s}) * d s x y)
+    (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C, c (F ϑ x, F ϑ y) ≤ G ϑ x y + B ϑ)
+    {d : κ → X × X → ℝ≥0∞} {D : κ → ℝ≥0∞}
+    (hGd : ∀ s x y, ∫⁻ ϑ in J ⁻¹' {s}, G ϑ x y ∂P ≤ P (J ⁻¹' {s}) * d s (x, y))
     (ν μ : Measure X) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
     (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C)
     (hD : ∀ s, transportCost (d s) ν μ ≤ D s) :
@@ -157,7 +159,7 @@ theorem transportCost_map_prod_le_lintegral_add [Finite κ] (P : Measure Θ) [Is
     rw [← Measure.sum_fintype, Measure.prod_sum_left, Measure.map_sum hF.aemeasurable,
       Measure.sum_fintype]
   rw [hsplit ν, hsplit μ]
-  refine (transportCost_sum_le _ _ _).trans ?_
+  refine (transportCost_finset_sum_le Finset.univ _ _ _).trans ?_
   have hfib : ∀ s, transportCost c (((P.restrict (J ⁻¹' {s})).prod ν).map (Function.uncurry F))
       (((P.restrict (J ⁻¹' {s})).prod μ).map (Function.uncurry F)) ≤
       P (J ⁻¹' {s}) * D s + ∫⁻ ϑ in J ⁻¹' {s}, B ϑ ∂P := fun s =>
@@ -178,7 +180,7 @@ theorem transportCost_map_prod_le_lintegral_add [Finite κ] (P : Measure Θ) [Is
 
 /-- **The mixture coupling for the `ℓ¹` distance with weights (Talagrand's Proposition 6.4.4).**
 Let `J ϑ` be a finite set of coordinates, finite-valued and measurable in `ϑ`, and
-`c (F ϑ x) (F ϑ y) ≤ ∑_{i ∈ J ϑ} w ϑ i * edist (x i) (y i) + B ϑ` for measurable weights `w`.
+`c (F ϑ x, F ϑ y) ≤ ∑_{i ∈ J ϑ} w ϑ i * edist (x i) (y i) + B ϑ` for measurable weights `w`.
 Suppose that on each fibre `{J = s}` and for `i ∈ s` the weight `w ϑ i` has average at most `W`
 (that is, `∫_{J = s} w · i dP ≤ P {J = s} * W`, `W` finite). If `D s` bounds the `ℓ¹` transport
 cost on the coordinates in `s` between `ν` and `μ`, then the laws of `F ϑ x` under `P ⊗ ν` and
@@ -187,15 +189,16 @@ theorem transportCost_map_prod_le_of_edist_weights {ι α : Type*} [Finite ι] [
     [PseudoEMetricSpace α] [BorelSpace α] [SecondCountableTopology α]
     [MeasurableSpace (Finset ι)] [MeasurableSingletonClass (Finset ι)] (P : Measure Θ)
     [IsFiniteMeasure P] {J : Θ → Finset ι} (hJ : Measurable J) {F : Θ → (ι → α) → γ}
-    (hF : Measurable (Function.uncurry F)) {c : γ → γ → ℝ≥0∞}
-    (hc : Measurable (Function.uncurry c)) {w : Θ → ι → ℝ≥0∞} (hw : ∀ i, Measurable fun ϑ => w ϑ i)
+    (hF : Measurable (Function.uncurry F)) {c : γ × γ → ℝ≥0∞}
+    (hc : Measurable c) {w : Θ → ι → ℝ≥0∞} (hw : ∀ i, Measurable fun ϑ => w ϑ i)
     {B : Θ → ℝ≥0∞} (hB : Measurable B) {W : ℝ≥0∞} (hW : W ≠ ⊤) {C : Set (ι → α)}
     (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C,
-      c (F ϑ x) (F ϑ y) ≤ ∑ i ∈ J ϑ, w ϑ i * edist (x i) (y i) + B ϑ)
+      c (F ϑ x, F ϑ y) ≤ ∑ i ∈ J ϑ, w ϑ i * edist (x i) (y i) + B ϑ)
     (hwJ : ∀ s, ∀ i ∈ s, ∫⁻ ϑ in J ⁻¹' {s}, w ϑ i ∂P ≤ P (J ⁻¹' {s}) * W)
     (ν μ : Measure (ι → α)) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
     (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C) {D : Finset ι → ℝ≥0∞}
-    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤ D s) :
+    (hD : ∀ s, transportCost (fun z : (ι → α) × (ι → α) => ∑ i ∈ s, edist (z.1 i) (z.2 i)) ν μ ≤
+      D s) :
     transportCost c ((P.prod ν).map (Function.uncurry F)) ((P.prod μ).map (Function.uncurry F)) ≤
       W * ∫⁻ ϑ, D (J ϑ) ∂P + ∫⁻ ϑ, B ϑ ∂P := by
   have := Fintype.ofFinite ι
@@ -216,8 +219,8 @@ theorem transportCost_map_prod_le_of_edist_weights {ι α : Type*} [Finite ι] [
     rw [this]
     exact Finset.measurable_sum _ fun i _ => (hm i).indicator
       ((hJ.comp measurable_fst) (Set.toFinite {s : Finset ι | i ∈ s}).measurableSet)
-  refine (transportCost_map_prod_le_lintegral_add P hJ hF hc hG hB hFG (d := fun s x y =>
-    W * ∑ i ∈ s, edist (x i) (y i)) (D := fun s => W * D s) (fun s x y => ?_) ν μ hνC hμC
+  refine (transportCost_map_prod_le_lintegral_add P hJ hF hc hG hB hFG (d := fun s z =>
+    W * ∑ i ∈ s, edist (z.1 i) (z.2 i)) (D := fun s => W * D s) (fun s x y => ?_) ν μ hνC hμC
     (fun s => ?_)).trans_eq ?_
   · calc ∫⁻ ϑ in J ⁻¹' {s}, ∑ i ∈ J ϑ, w ϑ i * edist (x i) (y i) ∂P
         = ∫⁻ ϑ in J ⁻¹' {s}, ∑ i ∈ s, w ϑ i * edist (x i) (y i) ∂P :=
@@ -231,9 +234,9 @@ theorem transportCost_map_prod_le_of_edist_weights {ι α : Type*} [Finite ι] [
       _ = P (J ⁻¹' {s}) * (W * ∑ i ∈ s, edist (x i) (y i)) := by
           rw [Finset.mul_sum, Finset.mul_sum]
           exact Finset.sum_congr rfl fun i _ => mul_assoc _ _ _
-  · refine (le_mul_transportCost_of_forall_coupling hW (fun π h₁ h₂ => ?_)).trans
+  · refine (le_mul_transportCost_of_forall_coupling hW (fun π hπ => ?_)).trans
       (by gcongr; exact hD s)
-    refine (transportCost_le h₁ h₂).trans_eq ?_
+    refine (transportCost_le_lintegral hπ _).trans_eq ?_
     exact lintegral_const_mul' _ _ hW
   · rw [lintegral_const_mul' _ _ hW]
 
@@ -252,15 +255,16 @@ theorem transportCost_map_prod_le_of_prod_weights_of_ae_mem {Θ₁ Θ₂ ι α :
     [MeasurableSingletonClass (Finset ι)] (P₁ : Measure Θ₁) [IsFiniteMeasure P₁]
     (P₂ : Measure Θ₂) [IsProbabilityMeasure P₂] {J : Θ₁ → Finset ι} (hJ : Measurable J)
     {F : Θ₁ × Θ₂ → (ι → α) → γ} (hF : Measurable (Function.uncurry F))
-    {c : γ → γ → ℝ≥0∞} (hc : Measurable (Function.uncurry c)) {w : Θ₁ → Θ₂ → ι → ℝ≥0∞}
+    {c : γ × γ → ℝ≥0∞} (hc : Measurable c) {w : Θ₁ → Θ₂ → ι → ℝ≥0∞}
     (hw : ∀ i, Measurable fun p : Θ₁ × Θ₂ => w p.1 p.2 i) {B : Θ₁ × Θ₂ → ℝ≥0∞}
     (hB : Measurable B) {W : ℝ≥0∞} (hW : W ≠ ⊤) {C : Set (ι → α)}
     (hFG : ∀ ϑ, ∀ x ∈ C, ∀ y ∈ C,
-      c (F ϑ x) (F ϑ y) ≤ ∑ i ∈ J ϑ.1, w ϑ.1 ϑ.2 i * edist (x i) (y i) + B ϑ)
+      c (F ϑ x, F ϑ y) ≤ ∑ i ∈ J ϑ.1, w ϑ.1 ϑ.2 i * edist (x i) (y i) + B ϑ)
     (hwJ : ∀ ϑ₁, ∀ i ∈ J ϑ₁, ∫⁻ ϑ₂, w ϑ₁ ϑ₂ i ∂P₂ ≤ W)
     (ν μ : Measure (ι → α)) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
     (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C) {D : Finset ι → ℝ≥0∞}
-    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤ D s) :
+    (hD : ∀ s, transportCost (fun z : (ι → α) × (ι → α) => ∑ i ∈ s, edist (z.1 i) (z.2 i)) ν μ ≤
+      D s) :
     transportCost c (((P₁.prod P₂).prod ν).map (Function.uncurry F))
         (((P₁.prod P₂).prod μ).map (Function.uncurry F)) ≤
       W * ∫⁻ ϑ₁, D (J ϑ₁) ∂P₁ + ∫⁻ ϑ, B ϑ ∂P₁.prod P₂ := by
@@ -295,14 +299,15 @@ theorem transportCost_map_prod_le_of_prod_weights {Θ₁ Θ₂ ι α : Type*} [F
     [MeasurableSingletonClass (Finset ι)] (P₁ : Measure Θ₁) [IsFiniteMeasure P₁]
     (P₂ : Measure Θ₂) [IsProbabilityMeasure P₂] {J : Θ₁ → Finset ι} (hJ : Measurable J)
     {F : Θ₁ × Θ₂ → (ι → α) → γ} (hF : Measurable (Function.uncurry F))
-    {c : γ → γ → ℝ≥0∞} (hc : Measurable (Function.uncurry c)) {w : Θ₁ → Θ₂ → ι → ℝ≥0∞}
+    {c : γ × γ → ℝ≥0∞} (hc : Measurable c) {w : Θ₁ → Θ₂ → ι → ℝ≥0∞}
     (hw : ∀ i, Measurable fun p : Θ₁ × Θ₂ => w p.1 p.2 i) {B : Θ₁ × Θ₂ → ℝ≥0∞}
     (hB : Measurable B) {W : ℝ≥0∞} (hW : W ≠ ⊤)
-    (hFG : ∀ ϑ x y, c (F ϑ x) (F ϑ y) ≤ ∑ i ∈ J ϑ.1, w ϑ.1 ϑ.2 i * edist (x i) (y i) + B ϑ)
+    (hFG : ∀ ϑ x y, c (F ϑ x, F ϑ y) ≤ ∑ i ∈ J ϑ.1, w ϑ.1 ϑ.2 i * edist (x i) (y i) + B ϑ)
     (hwJ : ∀ ϑ₁, ∀ i ∈ J ϑ₁, ∫⁻ ϑ₂, w ϑ₁ ϑ₂ i ∂P₂ ≤ W)
     (ν μ : Measure (ι → α)) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
     {D : Finset ι → ℝ≥0∞}
-    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤ D s) :
+    (hD : ∀ s, transportCost (fun z : (ι → α) × (ι → α) => ∑ i ∈ s, edist (z.1 i) (z.2 i)) ν μ ≤
+      D s) :
     transportCost c (((P₁.prod P₂).prod ν).map (Function.uncurry F))
         (((P₁.prod P₂).prod μ).map (Function.uncurry F)) ≤
       W * ∫⁻ ϑ₁, D (J ϑ₁) ∂P₁ + ∫⁻ ϑ, B ϑ ∂P₁.prod P₂ :=

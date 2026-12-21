@@ -26,6 +26,8 @@ spins of the `p` sites are taken from `p` independent replicas,
 
 @[expose] public section
 
+open TauCeti
+
 open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
@@ -161,7 +163,8 @@ theorem abs_integral_log_hypercube_sub_le_of_transportCost {p : ℕ} {ι : Type*
     {g : (Fin p → ℤˣ) → ℝ} {S : ℝ} (hg0 : ∀ s, exp (-S) ≤ g s)
     (hgS : ∀ s, g s ≤ exp S) {L ρ : Measure (ι → ℝ)} [IsProbabilityMeasure L]
     [IsProbabilityMeasure ρ] (hL : ∀ᵐ m ∂L, ∀ i, |m i| ≤ 1) (hρ : ∀ᵐ m ∂ρ, ∀ i, |m i| ≤ 1)
-    {c₀ : ℝ} (hc : transportCost (fun x y : ι → ℝ => ∑ i ∈ Finset.univ.map e, edist (x i) (y i)) L
+    {c₀ : ℝ} (hc : transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ Finset.univ.map e,
+        edist (z.1 i) (z.2 i)) L
       ρ ≤ ENNReal.ofReal c₀) (hc₀ : 0 ≤ c₀) :
     |∫ m, log (∑ s : Fin p → ℤˣ, (∏ ℓ, (1 + m (e ℓ) * ((s ℓ : ℤ) : ℝ)) / 2) * g s) ∂L -
       ∫ m, log (∑ s : Fin p → ℤˣ, (∏ ℓ, (1 + m (e ℓ) * ((s ℓ : ℤ) : ℝ)) / 2) * g s) ∂ρ| ≤
@@ -217,7 +220,9 @@ theorem abs_integral_log_hypercube_sub_le_of_transportCost {p : ℕ} {ι : Type*
     change ENNReal.ofReal |F m - F m'| ≤ ENNReal.ofReal (2 * exp (2 * S)) * _
     rw [← ENNReal.ofReal_mul hK0.le]
     exact ENNReal.ofReal_le_ofReal h1
-  have hmain := enorm_integral_sub_le_transportCost_of_lipschitzOn hK hL hρ hlip hIntL hIntρ
+  have hmain := enorm_integral_sub_le_transportCost_of_lipschitzOn
+    (c := fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ Finset.univ.map e,
+        edist (z.1 i) (z.2 i)) hK hL hρ hlip hIntL hIntρ
   have hmain' : ‖∫ m, F m ∂L - ∫ m, F m ∂ρ‖ₑ ≤ ENNReal.ofReal (2 * exp (2 * S) * c₀) := by
     refine hmain.trans ?_
     rw [ENNReal.ofReal_mul hK0.le]
@@ -245,7 +250,8 @@ theorem abs_integral_log_clause_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure
     (hlam : (lam : ℝ) * (N - 1).choose q ≤ γ₀) (e : Fin (q + 1) ↪ ι)
     {g : (Fin (q + 1) → ℤˣ) → ℝ} {S : ℝ} (hg0 : ∀ s, exp (-S) ≤ g s) (hgS : ∀ s, g s ≤ exp S)
     {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) {c₀ : ℝ}
-    (hc : (transportCost (fun x y : ι → ℝ => ∑ i ∈ Finset.univ.map e, edist (x i) (y i))
+    (hc : (transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ Finset.univ.map e,
+        edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)).toReal ≤ c₀) :
     |∫ ω, log (∫ ρ, g (fun ℓ => ρ (e ℓ)) ∂(Measure.pi fun _ : ι =>
           uniformOn (Set.univ : Set ℤˣ)).tilted
@@ -347,9 +353,11 @@ theorem abs_integral_log_clause_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure
       (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
   have hLp := isProbabilityMeasure_magnetizationLaw (ι := ι) hθm ν lam (q := q)
   have hc₀ : 0 ≤ c₀ := (ENNReal.toReal_nonneg).trans hc
-  have hcost : transportCost (fun x y : ι → ℝ => ∑ i ∈ Finset.univ.map e, edist (x i) (y i))
+  have hcost : transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ Finset.univ.map e,
+      edist (z.1 i) (z.2 i))
       (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) ≤ ENNReal.ofReal c₀ := by
-    have hfin : transportCost (fun x y : ι → ℝ => ∑ i ∈ Finset.univ.map e, edist (x i) (y i))
+    have hfin : transportCost (fun z : (ι → ℝ) × (ι → ℝ) => ∑ i ∈ Finset.univ.map e,
+        edist (z.1 i) (z.2 i))
         (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ) ≠ ⊤ :=
       ne_top_of_le_ne_top (by finiteness)
         (transportCost_magnetizationLaw_le (ι := ι) hθm ν lam (Finset.univ.map e) μ hμ)

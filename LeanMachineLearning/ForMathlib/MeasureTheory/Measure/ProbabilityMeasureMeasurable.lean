@@ -25,8 +25,6 @@ the inclusion that is easy to prove and sufficient for limits:
 * `MeasureTheory.ProbabilityMeasure.measurable_coe_borel`: the evaluations `ν ↦ ν s` are
   Borel measurable for the weak topology, so a Borel measurable map into `ProbabilityMeasure X` is
   Giry measurable (`MeasureTheory.ProbabilityMeasure.measurable_of_borel`).
-* `MeasureTheory.continuous_toProbabilityMeasure_empiricalMeasure`: the empirical measure of a
-  finite family is a continuous function of the family.
 * `MeasureTheory.exists_measurable_tendsto_empiricalMeasure`: for measurable random points `y i b`
   in a Polish space, the set of `b` where the empirical measures converge weakly is measurable and
   the limit is a measurable function of `b` on it.
@@ -44,21 +42,12 @@ the limit is pulled back along the measurable embedding.
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open MeasureTheory Filter Topology TopologicalSpace
 open scoped ENNReal NNReal unitInterval
 
 namespace MeasureTheory
-
-/-- The empirical measure `(card ι)⁻¹ ∑_i δ_{x i}` is a continuous function of the finite family
-`x`, for the topology of weak convergence. -/
-theorem continuous_toProbabilityMeasure_empiricalMeasure {X : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSingletonClass X] {ι : Type*}
-    [Fintype ι] [Nonempty ι] :
-    Continuous fun x : ι → X => (empiricalMeasure x).toProbabilityMeasure := by
-  rw [ProbabilityMeasure.continuous_iff_forall_continuous_integral]
-  intro f
-  simp only [Measure.coe_toProbabilityMeasure, integral_empiricalMeasure]
-  fun_prop
 
 section PseudoMetrizable
 
@@ -106,25 +95,26 @@ measurable, and the limit can be chosen as a (Giry) measurable function `g` of `
 theorem exists_measurable_tendsto_empiricalMeasure [PolishSpace X] {β : Type*}
     [MeasurableSpace β] {y : ℕ → β → X} (hy : ∀ i, Measurable (y i)) :
     MeasurableSet {b | ∃ ν : ProbabilityMeasure X,
-      Tendsto (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => y i b).toProbabilityMeasure)
+      Tendsto (TauCeti.Probability.empiricalMeasure fun i => y i b)
         atTop (𝓝 ν)} ∧
     ∃ g : β → ProbabilityMeasure X, Measurable g ∧ ∀ b, (∃ ν : ProbabilityMeasure X,
-      Tendsto (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => y i b).toProbabilityMeasure)
+      Tendsto (TauCeti.Probability.empiricalMeasure fun i => y i b)
         atTop (𝓝 ν)) →
-      Tendsto (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => y i b).toProbabilityMeasure)
+      Tendsto (TauCeti.Probability.empiricalMeasure fun i => y i b)
         atTop (𝓝 (g b)) := by
   classical
+  have hseq : ∀ b, (TauCeti.Probability.empiricalMeasure fun i => y i b) =
+      fun n => empiricalMeasureOfFintype fun i : Fin (n + 1) => y i b := fun b =>
+    funext (TauCeti.Probability.empiricalMeasure_eq_empiricalMeasureOfFintype _)
+  simp only [hseq]
   obtain ⟨ι, hι⟩ := Metric.PiNatEmbed.exists_embedding_to_hilbert_cube (X := X)
   have hιm : MeasurableEmbedding ι := hι.continuous.measurableEmbedding hι.injective
   set T : ℕ → β → ProbabilityMeasure X := fun n b =>
-    (empiricalMeasure fun i : Fin (n + 1) => y i b).toProbabilityMeasure with hT
+    (empiricalMeasureOfFintype fun i : Fin (n + 1) => y i b) with hT
   set T' : ℕ → β → ProbabilityMeasure (ℕ → I) := fun n b =>
-    (empiricalMeasure fun i : Fin (n + 1) => ι (y i b)).toProbabilityMeasure with hT'
-  have hTT' : ∀ n b, T' n b = (T n b).map ι := fun n b => by
-    refine ProbabilityMeasure.toMeasure_injective ?_
-    simp only [hT', hT, Measure.coe_toProbabilityMeasure, ProbabilityMeasure.toMeasure_map]
-    rw [map_empiricalMeasure _ hι.continuous.measurable]
-    rfl
+    (empiricalMeasureOfFintype fun i : Fin (n + 1) => ι (y i b)) with hT'
+  have hTT' : ∀ n b, T' n b = (T n b).map ι := fun n b =>
+    (map_empiricalMeasureOfFintype hι.continuous.measurable _).symm
   have hcm : IsCompletelyMetrizableSpace (ProbabilityMeasure (ℕ → I)) := by
     let := TopologicalSpace.metrizableSpaceMetric (ProbabilityMeasure (ℕ → I))
     have : CompleteSpace (ProbabilityMeasure (ℕ → I)) := complete_of_compact
@@ -132,8 +122,8 @@ theorem exists_measurable_tendsto_empiricalMeasure [PolishSpace X] {β : Type*}
   have hT'sm : ∀ n, StronglyMeasurable (T' n) := fun n => by
     have hmeas : Measurable fun b => fun i : Fin (n + 1) => ι (y i b) :=
       measurable_pi_iff.2 fun i => hι.continuous.measurable.comp (hy i)
-    exact (continuous_toProbabilityMeasure_empiricalMeasure
-      (ι := Fin (n + 1))).comp_stronglyMeasurable hmeas.stronglyMeasurable
+    exact (continuous_empiricalMeasureOfFintype (κ := Fin (n + 1))).comp_stronglyMeasurable
+      hmeas.stronglyMeasurable
   have hconv' : MeasurableSet {b | ∃ c, Tendsto (fun n => T' n b) atTop (𝓝 c)} :=
     StronglyMeasurable.measurableSet_exists_tendsto hT'sm
   have hne : Nonempty (ProbabilityMeasure (ℕ → I)) :=
@@ -195,9 +185,9 @@ theorem exists_measurable_tendsto_empiricalMeasure [PolishSpace X] {β : Type*}
   have hCm : MeasurableSet C := by
     rw [hCeq]
     exact hconv'.inter (hLS _ hrange (measurableSet_singleton 1))
-  have hT0 : Measurable fun b => (T 0 b : Measure X) := by
-    simp only [hT, Measure.coe_toProbabilityMeasure]
-    exact measurable_empiricalMeasure.comp (measurable_pi_iff.2 fun i => hy i)
+  have hT0 : Measurable fun b => (T 0 b : Measure X) :=
+    (measurable_subtypeVal.comp measurable_empiricalMeasureOfFintype).comp
+      (measurable_pi_iff.2 fun i => hy i)
   let g : β → ProbabilityMeasure X := fun b =>
     if h : b ∈ C then ⟨(L b : Measure (ℕ → I)).comap ι, hprob b (by rw [hCeq] at h; exact h.2)⟩
     else T 0 b

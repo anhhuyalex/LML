@@ -51,6 +51,8 @@ through `MeasureTheory.existsUnique_isFixedPt_of_transportCost_contraction`, a c
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory Filter Finset Preorder
 open scoped ENNReal NNReal Topology
 
@@ -137,8 +139,9 @@ the diameter of `K`: the product measure is a coupling. -/
 theorem transportCost_edist_le_ediam {K : Set Y} (hKm : MeasurableSet K)
     (μ ν : Measure Y) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : μ K = 1)
     (hν : ν K = 1) :
-    transportCost (fun x y => edist x y) μ ν ≤ Metric.ediam K := by
-  refine (transportCost_le (π := μ.prod ν) Measure.fst_prod Measure.snd_prod).trans ?_
+    transportCost (fun z => edist z.1 z.2) μ ν ≤ Metric.ediam K := by
+  refine (transportCost_le_lintegral (π := μ.prod ν) ⟨Measure.fst_prod,
+      Measure.snd_prod⟩ _).trans ?_
   have hae : ∀ᵐ p ∂(μ.prod ν), p ∈ K ×ˢ K := by
     refine (prob_compl_eq_zero_iff (hKm.prod hKm)).2 ?_
     rw [Measure.prod_prod, hμ, hν, one_mul]
@@ -163,14 +166,14 @@ closedness of `C`. -/
 theorem exists_isProbabilityMeasure_transportCost_edist_le_tsum {C : Set Y} (hCc : IsClosed C)
     (hC : IsComplete C) {μ : ℕ → Measure Y} [∀ n, IsProbabilityMeasure (μ n)]
     (hμC : ∀ n, μ n C = 1) {b : ℕ → ℝ≥0∞} (hb : ∑' n, b n ≠ ∞)
-    (hμ : ∀ n, transportCost (fun x y => edist x y) (μ n) (μ (n + 1)) < b n) :
+    (hμ : ∀ n, transportCost (fun z => edist z.1 z.2) (μ n) (μ (n + 1)) < b n) :
     ∃ ν : Measure Y, IsProbabilityMeasure ν ∧ ν C = 1 ∧
-      ∀ n, transportCost (fun x y => edist x y) (μ n) ν ≤ ∑' k, b (n + k) := by
+      ∀ n, transportCost (fun z => edist z.1 z.2) (μ n) ν ≤ ∑' k, b (n + k) := by
   have : Nonempty Y := Measure.nonempty_of_neZero (μ 0)
   -- near-optimal couplings of consecutive measures
   have hex : ∀ n, ∃ π : Measure (Y × Y), (π.fst = μ n ∧ π.snd = μ (n + 1)) ∧
       ∫⁻ p, edist p.1 p.2 ∂π < b n := fun n => by
-    obtain ⟨π, h₁, h₂, h₃⟩ := exists_coupling_lt_of_transportCost_lt (hμ n)
+    obtain ⟨π, ⟨h₁, h₂⟩, h₃⟩ := transportCost_lt_iff.1 (hμ n)
     exact ⟨π, ⟨h₁, h₂⟩, h₃⟩
   choose π hπ hπb using hex
   have hπp : ∀ n, IsProbabilityMeasure (π n) := fun n =>
@@ -214,10 +217,10 @@ theorem exists_isProbabilityMeasure_transportCost_edist_le_tsum {C : Set Y} (hCc
     refine (prob_compl_eq_zero_iff (hZ hCc.measurableSet)).1 (ae_iff.1 ?_)
     filter_upwards [hZlim, hmemC] with x hx hxC
     exact hCc.mem_of_tendsto hx (Eventually.of_forall hxC)
-  calc transportCost (fun x y => edist x y) (μ n) (P.map Z)
+  calc transportCost (fun z => edist z.1 z.2) (μ n) (P.map Z)
       ≤ ∫⁻ p, edist p.1 p.2 ∂(P.map fun x => (x n, Z x)) :=
-        transportCost_le (by rw [Measure.fst_map_prodMk (hev n) hZ, hmarg])
-          (Measure.snd_map_prodMk (hev n) hZ)
+        transportCost_le_lintegral ⟨by rw [Measure.fst_map_prodMk (hev n) hZ, hmarg],
+          Measure.snd_map_prodMk (hev n) hZ⟩ _
     _ = ∫⁻ x, edist (x n) (Z x) ∂P :=
         lintegral_map (f := fun p : Y × Y => edist p.1 p.2) measurable_edist
           ((hev n).prodMk hZ)
@@ -242,15 +245,14 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction_of_isComplete {C : S
     {T : Measure Y → Measure Y} {q : ℝ≥0} (hq : q < 1)
     (hT : ∀ μ, IsProbabilityMeasure μ → μ C = 1 → IsProbabilityMeasure (T μ) ∧ T μ C = 1)
     (hcontr : ∀ μ ν, IsProbabilityMeasure μ → IsProbabilityMeasure ν → μ C = 1 → ν C = 1 →
-      transportCost (fun x y => edist x y) (T μ) (T ν) ≤
-        q * transportCost (fun x y => edist x y) μ ν) :
+      transportCost (fun z => edist z.1 z.2) (T μ) (T ν) ≤
+        q * transportCost (fun z => edist z.1 z.2) μ ν) :
     ∃! μ : Measure Y, (IsProbabilityMeasure μ ∧ μ C = 1) ∧ T μ = μ := by
-  set d : Measure Y → Measure Y → ℝ≥0∞ := transportCost (fun x y => edist x y) with hd
+  set d : Measure Y → Measure Y → ℝ≥0∞ := transportCost (fun z => edist z.1 z.2) with hd
   set E := Metric.ediam C with hE
   have hdcomm : ∀ μ ν : Measure Y, d μ ν = d ν μ := fun μ ν => by
     simp only [hd]
-    rw [← transportCost_swap (fun x y : Y => edist x y) ν μ]
-    simp only [edist_comm]
+    exact transportCost_comm (fun x y => edist_comm x y) μ ν
   -- a contraction ratio `q < 1` cannot hold with a positive finite distance
   have hlt : ∀ a : ℝ≥0∞, a ≠ ∞ → a ≤ q * a → a = 0 := fun a ha h => by
     lift a to ℝ≥0 using ha
@@ -326,8 +328,8 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction_of_ediam_ne_top [Com
     [Nonempty Y] (hdiam : Metric.ediam (Set.univ : Set Y) ≠ ∞) {T : Measure Y → Measure Y}
     {q : ℝ≥0} (hq : q < 1) (hT : ∀ μ, IsProbabilityMeasure μ → IsProbabilityMeasure (T μ))
     (hcontr : ∀ μ ν, IsProbabilityMeasure μ → IsProbabilityMeasure ν →
-      transportCost (fun x y => edist x y) (T μ) (T ν) ≤
-        q * transportCost (fun x y => edist x y) μ ν) :
+      transportCost (fun z => edist z.1 z.2) (T μ) (T ν) ≤
+        q * transportCost (fun z => edist z.1 z.2) μ ν) :
     ∃! μ : Measure Y, IsProbabilityMeasure μ ∧ T μ = μ := by
   obtain ⟨μ, ⟨⟨hμ, -⟩, hfix⟩, huniq⟩ :=
     existsUnique_isFixedPt_of_transportCost_contraction_of_isComplete isClosed_univ

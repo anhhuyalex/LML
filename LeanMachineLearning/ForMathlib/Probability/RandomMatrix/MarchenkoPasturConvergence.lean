@@ -29,6 +29,8 @@ the two traces differ by the explicit contribution `(M - N) / w` of the null spa
 
 @[expose] public section
 
+open TauCeti.Probability
+
 open MeasureTheory Matrix Complex Filter Topology
 open scoped ComplexOrder
 
@@ -396,8 +398,8 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur {K : Type
     (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 α))
     {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
     Tendsto (fun k => ∫ y : m k × n k → ℝ,
-        ‖∫ t, f t ∂empiricalMeasure (isHermitian_smul_mul_transpose_ofReal
-            ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues - ∫ t, f t ∂marchenkoPastur α‖
+        ‖∫ t, f t ∂(empiricalFiniteMeasure (isHermitian_smul_mul_transpose_ofReal
+            ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues : Measure ℝ) - ∫ t, f t ∂marchenkoPastur α‖
       ∂(Measure.pi (ν k))) l (𝓝 0) := by
   have := isProbabilityMeasure_marchenkoPastur hα
   refine tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv

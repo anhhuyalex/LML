@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationCountable
+public import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Convex.Combination

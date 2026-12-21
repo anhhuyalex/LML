@@ -197,7 +197,11 @@ theorem exists_asymptotic_gibbs_measure {Ω α : ℕ → Type*} [∀ N, Measurab
     (measurableSet_singleton 1) (hdiag N) (T := ℕ) rfl
   obtain ⟨φ, μ, hφ, hlim, hK, hexch⟩ := exists_tendsto_exchangeable_arrays
     (K := {A : ℕ → ℕ → ℝ | (Matrix.of A).PosSemidef ∧ ∀ l, A l l = 1})
-    (Matrix.isCompact_elliptope (ι := ℕ))
+    (by
+      have h : {A : ℕ → ℕ → ℝ | (Matrix.of A).PosSemidef ∧ ∀ l, A l l = 1} =
+          TauCeti.elliptope ℕ :=
+        Set.ext fun A => (TauCeti.mem_elliptope_iff (X := Matrix.of A)).symm
+      exact h ▸ TauCeti.isCompact_elliptope)
     (fun N => ⟨_, (h N).1⟩) (fun N => (h N).2.1) fun N e _ => (h N).2.2 e e.injective
   obtain ⟨f, hm, hint, hle, hμ⟩ := exists_dovbysh_sudakov_representation_of_gram hK
     fun e _ => hexch e e.injective

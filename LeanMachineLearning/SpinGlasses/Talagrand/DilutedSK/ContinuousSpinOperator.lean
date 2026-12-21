@@ -51,6 +51,8 @@ the cavity densities to the law of this random density for `r ~ Po(γ)`, `t j ~ 
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory Function Filter
 open scoped ENNReal NNReal Topology
 
@@ -385,10 +387,10 @@ theorem transportCost_continuousSpinOperator_le (hθm : Measurable (Function.unc
     (μ₁ μ₂ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]
     (h₁ : μ₁ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
     (h₂ : μ₂ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
-    transportCost (fun x y => edist x y) (continuousSpinOperator η θ ν γ μ₁)
+    transportCost (fun z => edist z.1 z.2) (continuousSpinOperator η θ ν γ μ₁)
         (continuousSpinOperator η θ ν γ μ₂) ≤
       γ * q * (∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν) *
-        transportCost (fun x y => edist x y) μ₁ μ₂ := by
+        transportCost (fun z => edist z.1 z.2) μ₁ μ₂ := by
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   refine transportCost_map_poissonClauses_le (q := q)
     (F := fun r t X => fieldAt[η, θ, q, r, t, X]) (C := {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1})
@@ -403,8 +405,8 @@ theorem tendsto_transportCost_continuousSpinOperator_of_le
     (μs : ℕ → Measure (Lp ℝ 1 η)) [∀ n, IsProbabilityMeasure (μs n)]
     (hμs : ∀ n, μs n {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1)
-    (hlim : Tendsto (fun n => transportCost edist (μs n) μ) atTop (𝓝 0)) :
-    Tendsto (fun n => transportCost edist (continuousSpinOperator η θ ν γ (μs n))
+    (hlim : Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (μs n) μ) atTop (𝓝 0)) :
+    Tendsto (fun n => transportCost (fun z => edist z.1 z.2) (continuousSpinOperator η θ ν γ (μs n))
       (continuousSpinOperator η θ ν γ μ)) atTop (𝓝 0) := by
   let C : Set (Lp ℝ 1 η) := {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1}
   let W (r : ℕ) (t : ℕ → T) (σ : Fin r × Fin q → α) (ε : α) : ℝ :=

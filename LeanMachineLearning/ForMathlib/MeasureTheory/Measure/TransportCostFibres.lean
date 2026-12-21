@@ -26,6 +26,8 @@ with a countable discrete first factor, the fibres are the laws given `k`.
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory
 open scoped ENNReal
 
@@ -35,9 +37,9 @@ variable {κ α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- **Mixtures of couplings.** If for every `k` the measures `μ k` and `ν k` have a coupling of
 cost at most `b k`, the sums `∑ μ k` and `∑ ν k` are at transport cost at most `∑ b k`. -/
-theorem transportCost_sum_le_tsum (c : α → β → ℝ≥0∞) (μ : κ → Measure α)
+theorem transportCost_sum_le_tsum (c : α × β → ℝ≥0∞) (μ : κ → Measure α)
     (ν : κ → Measure β) (b : κ → ℝ≥0∞)
-    (h : ∀ k, ∃ Γ : Measure (α × β), Γ.fst = μ k ∧ Γ.snd = ν k ∧ ∫⁻ x, c x.1 x.2 ∂Γ ≤ b k) :
+    (h : ∀ k, ∃ Γ : Measure (α × β), Γ.fst = μ k ∧ Γ.snd = ν k ∧ ∫⁻ x, c x ∂Γ ≤ b k) :
     transportCost c (Measure.sum μ) (Measure.sum ν) ≤ ∑' k, b k := by
   choose Γ h₁ h₂ h₃ using h
   have e₁ : (Measure.sum Γ).fst = Measure.sum μ := by
@@ -48,7 +50,7 @@ theorem transportCost_sum_le_tsum (c : α → β → ℝ≥0∞) (μ : κ → Me
     ext s hs
     rw [Measure.snd_apply hs, Measure.sum_apply _ (measurable_snd hs), Measure.sum_apply _ hs]
     exact tsum_congr fun k => by rw [← h₂ k, Measure.snd_apply hs]
-  refine (transportCost_le e₁ e₂).trans ?_
+  refine (transportCost_le_lintegral ⟨e₁, e₂⟩ _).trans ?_
   rw [lintegral_sum_measure]
   exact tsum_le_tsum h₃
 
@@ -71,10 +73,10 @@ theorem map_prod_eq_sum_map_fibre [Countable κ] [MeasurableSingletonClass κ] (
 theorem transportCost_map_prod_le_lintegral_of_fibres {Ω₂ F : Type*} [MeasurableSpace Ω₂]
     [MeasurableSpace F] [Countable κ] [MeasurableSingletonClass κ] (P : Measure κ)
     (ρ : Measure Ω₁) [SFinite ρ] (ρ' : Measure Ω₂) [SFinite ρ'] {G : κ × Ω₁ → E}
-    (hG : Measurable G) {G' : κ × Ω₂ → F} (hG' : Measurable G') (c : E → F → ℝ≥0∞)
+    (hG : Measurable G) {G' : κ × Ω₂ → F} (hG' : Measurable G') (c : E × F → ℝ≥0∞)
     (b : κ → ℝ≥0∞)
     (h : ∀ k, ∃ Γ : Measure (E × F), Γ.fst = ρ.map (fun x => G (k, x)) ∧
-      Γ.snd = ρ'.map (fun x => G' (k, x)) ∧ ∫⁻ x, c x.1 x.2 ∂Γ ≤ b k) :
+      Γ.snd = ρ'.map (fun x => G' (k, x)) ∧ ∫⁻ x, c x ∂Γ ≤ b k) :
     transportCost c ((P.prod ρ).map G) ((P.prod ρ').map G') ≤ ∫⁻ k, b k ∂P := by
   rw [map_prod_eq_sum_map_fibre P ρ hG, map_prod_eq_sum_map_fibre P ρ' hG',
     lintegral_countable']
@@ -93,12 +95,6 @@ theorem transportCost_map_prod_le_lintegral_of_fibres {Ω₂ F : Type*} [Measura
 section SumEdist
 
 variable {L : Type*} [Fintype L]
-
-/-- The diagonal coupling of a measure with itself costs nothing for the `ℓ¹` cost. -/
-theorem exists_coupling_sum_edist_eq_zero (m : Measure (L → ℝ)) :
-    ∃ Γ : Measure ((L → ℝ) × (L → ℝ)), Γ.fst = m ∧ Γ.snd = m ∧
-      ∫⁻ p, ∑ ℓ, edist (p.1 ℓ) (p.2 ℓ) ∂Γ = 0 :=
-  exists_coupling_pi_sum_edist_eq_zero m
 
 /-- **The product coupling of two laws concentrated on `[-1, 1]^L`** costs at most `2 |L|` for the
 `ℓ¹` cost: every coordinate differs by at most two. -/

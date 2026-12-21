@@ -39,6 +39,8 @@ This is the model-free core of the contraction estimates (6.56)-(6.59) (Ising sp
 
 @[expose] public section
 
+open TauCeti
+
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -188,7 +190,7 @@ theorem transportCost_map_poissonClauses_le_of_coupling
     (hFm₂ : AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → W)) => F p.1 p.2.1 p.2.2)
       ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
         (Measure.infinitePi fun _ : ℕ × ℕ => μ₂)))) :
-    transportCost (fun x y => edist x y)
+    transportCost (fun z => edist z.1 z.2)
         (((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
           (Measure.infinitePi fun _ : ℕ × ℕ => μ₁))).map fun p => F p.1 p.2.1 p.2.2)
         (((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
@@ -232,7 +234,7 @@ theorem transportCost_map_poissonClauses_le_of_coupling
         (Measure.infinitePi fun _ : ℕ × ℕ => μ₂))).map fun p => F p.1 p.2.1 p.2.2 := by
     rw [← hπ₂]
     exact map_poissonClauses_map_coords ν γ π measurable_snd hF₂'
-  exact transportCost_le_lintegral ⟨hF₁, e₁⟩ ⟨hF₂, e₂⟩
+  exact transportCost_le_lintegral_of_hasLaw_of_hasLaw ⟨hF₁, e₁⟩ ⟨hF₂, e₂⟩
     (measurable_edist (E := Y))
 
 /-- **Contraction of a Poisson clause operator for the transport cost.** Let `F r t X` depend on a
@@ -255,14 +257,14 @@ theorem transportCost_map_poissonClauses_le {q : ℕ} {F : ℕ → (ℕ → T) �
         ∑ i : Fin r × Fin q, a (t i.1) * edist (X (i.1, i.2)) (X' (i.1, i.2)))
     (hA : ∫⁻ t, a t ∂ν ≠ ∞) (μ₁ μ₂ : Measure W) [IsProbabilityMeasure μ₁]
     [IsProbabilityMeasure μ₂] (h₁ : μ₁ C = 1) (h₂ : μ₂ C = 1) :
-    transportCost (fun x y => edist x y)
+    transportCost (fun z => edist z.1 z.2)
         (((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
           (Measure.infinitePi fun _ : ℕ × ℕ => μ₁))).map fun p => F p.1 p.2.1 p.2.2)
         (((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
           (Measure.infinitePi fun _ : ℕ × ℕ => μ₂))).map fun p => F p.1 p.2.1 p.2.2) ≤
-      γ * q * (∫⁻ t, a t ∂ν) * transportCost (fun x y => edist x y) μ₁ μ₂ := by
+      γ * q * (∫⁻ t, a t ∂ν) * transportCost (fun z => edist z.1 z.2) μ₁ μ₂ := by
   refine le_mul_transportCost_of_forall_coupling (ENNReal.mul_ne_top
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top q)) hA) fun π hπ₁ hπ₂ => ?_
+    (ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top q)) hA) fun π ⟨hπ₁, hπ₂⟩ => ?_
   have : IsProbabilityMeasure π := ⟨by rw [← Measure.fst_univ, hπ₁]; exact measure_univ⟩
   have hπC := Measure.prod_set_eq_one_of_fst_snd hC hC (hπ₁.symm ▸ h₁) (hπ₂.symm ▸ h₂)
   exact (transportCost_map_poissonClauses_le_of_coupling ν γ π hπ₁ hπ₂
