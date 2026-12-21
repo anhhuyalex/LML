@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzBracket
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPopulation
@@ -369,15 +370,7 @@ theorem tendsto_integral_magnetization_binomialRandom (hf : Measurable f) (hf0 :
   by_cases hgood : ∀ j, G ∉ bad n j
   · have hmem : ∀ j, M j ∈ Set.Icc (B n G ω j) (U n G ω j) := fun j =>
       G.magnetization_mem_Icc_of_isTree hf0 hJ ω l (e n j) (not_not.1 (hgood j))
-    have h0 : ∀ j, 0 ≤ U n G ω j - B n G ω j := fun j =>
-      sub_nonneg.2 ((hmem j).1.trans (hmem j).2)
-    have hdist : Dist.dist M (B n G ω) ≤ ∑ j, (U n G ω j - B n G ω j) := by
-      refine (dist_pi_le_iff (sum_nonneg fun j _ => h0 j)).2 fun j => ?_
-      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (hmem j).1)]
-      exact (sub_le_sub_right (hmem j).2 _).trans
-        (single_le_sum (fun j _ => h0 j) (mem_univ j))
-    have h1 := (hΦ.dist_le_mul M (B n G ω)).trans (mul_le_mul_of_nonneg_left hdist K.2)
-    rw [Real.dist_eq] at h1
+    have h1 := hΦ.abs_sub_le_mul_sum_of_mem_Icc hmem
     exact h1.trans (le_add_of_nonneg_right (mul_nonneg hD0 (hind n G).1))
   · obtain ⟨j, hj⟩ := not_forall.1 hgood
     have h1 : 1 ≤ ∑ j, (bad n j).indicator (1 : SimpleGraph (Fin (n + 1)) → ℝ) G := by

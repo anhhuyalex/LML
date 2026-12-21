@@ -28,8 +28,8 @@ cycles of the configuration model by their rooted, directed versions.
   skeletons of length `k` and their number `|V|^{\underline k} (d (d - 1))^k`;
 * `Finpartition.Pairing.prod_mul_sum_card_filter_blocks_subset_parts`,
   `sum_card_rootedCycles_div_card_of_regular`: their first moment under a uniform pairing;
-* `Finpartition.Pairing.tendsto_sum_card_rootedCycles_div_card`: the mean number tends to
-  `(d - 1)^k` along `2N` vertices of degree `d`.
+* `Finpartition.Pairing.tendsto_sum_card_rootedCycles_div_card`: for a family of `d`-regular models
+  with `n → ∞` vertices the mean number tends to `(d - 1)^k`.
 -/
 
 @[expose] public section
@@ -213,36 +213,44 @@ theorem sum_card_rootedCycles_div_card_of_regular (vert : H → V) {d : ℕ}
   push_cast
   linarith
 
-open Filter Topology in
-/-- **The configuration model has `O(1)` rooted directed `k`-cycles**: for `d ≥ 1`, the mean
-number of rooted directed `k`-cycle skeletons present in a uniform pairing of the `2N d` half-edges
-of `2N` vertices of degree `d` tends to `(d - 1)^k`.  Dividing by the `2k` rootings and
-orientations gives the classical `(d - 1)^k / (2k)` cycles of length `k ≥ 3`. -/
-theorem tendsto_sum_card_rootedCycles_div_card {d : ℕ} (hd : 1 ≤ d) (k : ℕ) :
-    Tendsto (fun N : ℕ =>
-      (∑ P : Pairing (univ : Finset (Fin (2 * N) × Fin d)),
-          (#{q ∈ rootedCycles (fun h : Fin (2 * N) × Fin d => h.1) k | (univ.image fun i : Fin k =>
-            ({(q (finRotate k i)).1, (q i).2} : Finset (Fin (2 * N) × Fin d))) ⊆ P.1.parts} :
-              ℝ)) /
-        Fintype.card (Pairing (univ : Finset (Fin (2 * N) × Fin d))))
-      atTop (𝓝 (((d : ℝ) - 1) ^ k)) := by
+section Limit
+
+open Filter Topology
+
+variable {I : Type*} {l : Filter I} {Vs Hs : I → Type*} [∀ i, Fintype (Vs i)]
+  [∀ i, DecidableEq (Vs i)] [∀ i, Fintype (Hs i)] [∀ i, DecidableEq (Hs i)] {d : ℕ}
+  {vert : ∀ i, Hs i → Vs i} {n : I → ℕ}
+
+/-- **The configuration model has `O(1)` rooted directed `k`-cycles**: for a family of
+`d`-regular configuration models (`d ≥ 1`) with `n i → ∞` vertices and an even number of
+half-edges, the mean number of rooted directed `k`-cycle skeletons present in a uniform pairing
+tends to `(d - 1)^k`.  Dividing by the `2k` rootings and orientations gives the classical
+`(d - 1)^k / (2k)` cycles of length `k ≥ 3`. -/
+theorem tendsto_sum_card_rootedCycles_div_card (hd : ∀ i v, #{h | vert i h = v} = d)
+    (hV : ∀ i, Fintype.card (Vs i) = n i) (hn : Tendsto n l atTop) (hd1 : 1 ≤ d)
+    (hH : ∀ᶠ i in l, Even (Fintype.card (Hs i))) (k : ℕ) :
+    Tendsto (fun i =>
+      (∑ P : Pairing (univ : Finset (Hs i)),
+          (#{q ∈ rootedCycles (vert i) k | (univ.image fun j : Fin k =>
+            ({(q (finRotate k j)).1, (q j).2} : Finset (Hs i))) ⊆ P.1.parts} : ℝ)) /
+        Fintype.card (Pairing (univ : Finset (Hs i))))
+      l (𝓝 (((d : ℝ) - 1) ^ k)) := by
   have hd' : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hfac (j : ℕ) : Tendsto (fun N : ℕ =>
-      ((2 * N : ℝ) - j) * (d * (d - 1)) / (2 * N * d - 2 * j - 1)) atTop (𝓝 ((d : ℝ) - 1)) := by
-    let g : ℝ → ℝ := fun t => (2 - j * t) * (d * (d - 1)) / (2 * d - (2 * j + 1) * t)
+  have hd1' : (1 : ℝ) ≤ d := by exact_mod_cast hd1
+  have hfac (j : ℕ) : Tendsto (fun i =>
+      ((n i : ℝ) - j) * (d * (d - 1)) / (n i * d - 2 * j - 1)) l (𝓝 ((d : ℝ) - 1)) := by
+    let g : ℝ → ℝ := fun t => (1 - j * t) * (d * (d - 1)) / (d - (2 * j + 1) * t)
     have hg : ContinuousAt g 0 :=
       ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa using hd')
     have hg0 : g 0 = (d : ℝ) - 1 := by
-      simp only [g]
+      simp only [g, mul_zero, sub_zero]
       field_simp
-      ring
-    refine tendsto_of_eventually_eq_comp_one_div_nat hg hg0 ?_
-    filter_upwards [eventually_ge_atTop (j + 1)] with N hN
-    have hN1 : (j : ℝ) + 1 ≤ N := by exact_mod_cast hN
-    have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
-    have hN0 : (N : ℝ) ≠ 0 := ne_of_gt (by linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)])
-    have h1 : 2 * (N : ℝ) * d - 2 * j - 1 ≠ 0 := by nlinarith
-    have h2 : 2 * (d : ℝ) - (2 * j + 1) * (1 / N) ≠ 0 := by
+    refine tendsto_of_eventually_eq_comp_one_div hn hg hg0 ?_
+    filter_upwards [hn.eventually_ge_atTop (2 * j + 2)] with i hi
+    have hn1 : (2 * (j : ℝ) + 2) ≤ n i := by exact_mod_cast hi
+    have hn0 : (n i : ℝ) ≠ 0 := ne_of_gt (by linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)])
+    have h1 : (n i : ℝ) * d - 2 * j - 1 ≠ 0 := by nlinarith
+    have h2 : (d : ℝ) - (2 * j + 1) * (1 / n i) ≠ 0 := by
       intro h
       field_simp at h
       nlinarith
@@ -253,21 +261,21 @@ theorem tendsto_sum_card_rootedCycles_div_card {d : ℕ} (hd : 1 ≤ d) (k : ℕ
   have hlim := tendsto_finsetProd (range k) fun j _ => hfac j
   simp only [prod_const, card_range] at hlim
   refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop k] with N hN
-  have hcard : Fintype.card (Fin (2 * N) × Fin d) = 2 * N * d := by simp [Fintype.card_prod]
-  have key := sum_card_rootedCycles_div_card_of_regular
-    (fun h : Fin (2 * N) × Fin d => h.1) (d := d) (fun v => card_filter_fst_eq _ _ v)
-    (k := k) (even_card_fin_mul_fin N d) (by rw [hcard]; nlinarith)
-  symm
-  convert key.trans ?_ using 2
+  filter_upwards [hn.eventually_ge_atTop (2 * k + 2), hH] with i hi hHi
+  have hcard : Fintype.card (Hs i) = n i * d := by
+    rw [card_eq_mul_of_regular (vert i) (hd i), hV i]
+  have key := sum_card_rootedCycles_div_card_of_regular (vert i) (hd i) (k := k) hHi
+    (by rw [hcard]; nlinarith)
+  rw [key, hcard, hV i, Nat.descFactorial_eq_prod_range, Nat.cast_prod]
   have e : (((d * (d - 1) : ℕ) : ℝ)) ^ k = ∏ _j ∈ range k, ((d : ℝ) * (d - 1)) := by
-    simp [prod_const, Nat.cast_sub hd]
-  rw [hcard, Fintype.card_fin, Nat.descFactorial_eq_prod_range, Nat.cast_prod, e,
-    ← prod_mul_distrib, ← prod_div_distrib]
+    simp [prod_const, Nat.cast_sub hd1]
+  rw [e, ← prod_mul_distrib, ← prod_div_distrib]
   refine prod_congr rfl fun j hj => ?_
   have hj := mem_range.1 hj
-  push_cast [Nat.cast_sub (by omega : j ≤ 2 * N)]
+  push_cast [Nat.cast_sub (by omega : j ≤ n i)]
   ring
+
+end Limit
 
 end Cycles
 

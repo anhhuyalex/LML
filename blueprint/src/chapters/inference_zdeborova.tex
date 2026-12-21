@@ -4346,7 +4346,9 @@ fugacity $\lambda(x)=x(1+(d-1)x)$, which is a bijection $[0,\infty)\to[0,\infty)
 an edge is selected with probability $x/(1+dx)$, so the matched edges per vertex are $m(x)=dx/(2(1+dx))$, and
 $\lambda\,d\varphi/d\lambda=m$. The Bethe estimate of the number of matchings with $mN$ edges is $e^{Ns}$ with the Legendre
 transform $s(x)=\varphi(x)-m(x)\log\lambda(x)$, which satisfies $ds/dm=-\log\lambda$: this is the curve of
-(c) in closed form; only the numerical drawing and the comparison with random regular graphs are not formalized.
+(c) in closed form; the numerical values of this curve and their comparison with exact counts are in
+Remark~\ref{rem:inference-zk:matching-curves} (computed, not formalized), and the comparison with random regular graphs rests on the
+configuration model of Lemma~\ref{lem:inference-zk:pairing-moments}.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4360,6 +4362,49 @@ of $e$ is the only other factor; for $\chi_{e\to v}$ it reads the second equatio
 \texttt{Finset.sum\_pi\_bool\_card\_le\_one\_pin}.
 \end{proof}
 
+\begin{remark}[Exercise 6.3 (c): the number of matchings against their size, numerically]\label{rem:inference-zk:matching-curves}
+\uses{thm:inference-zk:matching-regular}
+\zksource{Chapter 6, Exercise~6.3 (c)}
+The curves are computed by \texttt{scripts/matching\_regular\_table.py}; they are numerical and are not formalized. The Bethe
+prediction of $s(m)=\lim_N\frac1N\log\#\{\text{matchings with }mN\text{ edges}\}$ is, for the closed form of
+Theorem~\ref{thm:inference-zk:matching-regular} ($x=2m/(d(1-2m))$),
+\begin{center}
+\begin{tabular}{lcccccc}
+\hline
+$m$ & $0.1$ & $0.2$ & $0.3$ & $0.4$ & $0.45$ & $0.5$\\
+\hline
+$d=3$ & $0.3527$ & $0.5234$ & $0.5816$ & $0.5094$ & $0.3975$ & $0.1438$\\
+$d=4$ & $0.3806$ & $0.5774$ & $0.6594$ & $0.6086$ & $0.5064$ & $0.2616$\\
+$d=5$ & $0.4024$ & $0.6199$ & $0.7214$ & $0.6888$ & $0.5951$ & $0.3584$\\
+\hline
+\end{tabular}
+\end{center}
+The curve is concave with its maximum at $\lambda=1$ (because $ds/dm=-\log\lambda$), starts at $s(0)=0$ and ends at the
+perfect matchings $m=1/2$ with $s=\frac{d-1}2\log(d-1)-(\frac d2-1)\log d$, the known count of perfect matchings of a
+$d$-regular graph, $\bigl((d-1)^{d-1}/d^{d-2}\bigr)^{N/2}$ (Schrijver, Gurvits). On the random $3$-regular graphs with $N$ vertices
+(pairing model with rejection of loops and double edges, mean over five graphs), the exact value of $\frac1N\log\#\{\text{matchings
+with }mN\text{ edges}\}$ is
+\begin{center}
+\begin{tabular}{lccc}
+\hline
+ & $m=1/4$ & $m=3/8$ & $m=1/2$\\
+\hline
+$N=8$ & $0.4672$ & $0.4690$ & $0.2327$\\
+$N=16$ & $0.4962$ & $0.4847$ & $0.1752$\\
+$N=24$ & $0.5118$ & $0.4960$ & $0.1642$\\
+$N=32$ & $0.5208$ & $0.5042$ & $0.1621$\\
+Bethe & $0.5666$ & $0.5428$ & $0.1438$\\
+\hline
+\end{tabular}
+\end{center}
+This is what one expects: the graphs are locally trees, belief propagation is exact on trees (Theorem~\ref{thm:inference-zk:bethe-tree}),
+and the monomer--dimer model has no phase transition, so the Bethe entropy is the limit. The exact counts approach it from below,
+and the gap is not a failure of the prediction: a count is $e^{Ns}$ times a polynomial prefactor, here of order $N^{-1/2}$, so that
+$\frac1N\log\#\approx s-\frac{\log N}{2N}+\frac cN$ (the gap times $N$ at $m=1/4$ is $1.12,\,1.31,\,1.47$ for $N=16,24,32$,
+growing by about $\frac12\log(N'/N)$). The closed form needs the graph to be regular: on a graph with irregular degrees the messages are
+not uniform, and the entropy is the average of the local contributions of the Bethe formula of Theorem~\ref{thm:inference-zk:matching-factor}.
+\end{remark}
+
 \begin{lemma}[The configuration model: pairings of half-edges (first step towards random regular graphs)]\label{lem:inference-zk:pairing-moments}
   \lean{Finpartition.Pairing.card_eq_of_card_eq, Finpartition.Pairing.card_partner_eq,
         Finpartition.Pairing.card_mul_card_partner_eq, Finpartition.Pairing.card_insert_subset_parts,
@@ -4372,7 +4417,8 @@ of $e$ is the only other factor; for $\chi_{e\to v}$ it reads the second equatio
         Finpartition.Pairing.card_sub_one_mul_sum_card_loops_of_regular,
         Finpartition.Pairing.card_sub_one_mul_card_sub_three_mul_sum_card_parallel,
         Finpartition.Pairing.card_sub_one_mul_card_sub_three_mul_sum_card_parallel_of_regular,
-        Finpartition.Pairing.card_ne_zero_of_even,
+        Finpartition.Pairing.card_ne_zero_of_even, Finpartition.Pairing.card_eq_mul_of_regular,
+        tendsto_of_eventually_eq_comp_one_div,
         Finpartition.Pairing.sum_card_loops_div_card_of_regular,
         Finpartition.Pairing.sum_card_parallel_div_card_of_regular,
         Finpartition.Pairing.tendsto_sum_card_loops_div_card,
@@ -4400,8 +4446,8 @@ $x\neq y$. The ordered pairs of disjoint parallel pairs of half-edges number $\s
 (for $S=\{x,y\}$, a pair is a half-edge at $x$ and one at $y$, and the second pair avoids both), so
 $(|H|-1)(|H|-3)\sum_P\#\{\text{ordered parallel pairs in }P\}=\#\{P\}\sum_{|S|=2}\prod_{x\in S}d_x(d_x-1)$. When every vertex has $d$
 half-edges the right side is $\#\{P\}\binom{|V|}{2}(d(d-1))^2$ and the mean number of loops is $|V|\binom d2/(|H|-1)$.
-For $2N$ vertices of degree $d\ge1$ the mean number of loops therefore tends to $(d-1)/2$ and the mean number of ordered
-parallel pairs to $(d-1)^2/2$, i.e.\ $(d-1)^2/4$ double edges, as $N\to\infty$: the configuration model has $O(1)$ loops and double edges.
+For a family of such models with $n\to\infty$ vertices of degree $d\ge1$ the mean number of loops therefore tends to $(d-1)/2$ and the mean number of ordered
+parallel pairs to $(d-1)^2/2$, i.e.\ $(d-1)^2/4$ double edges, as $n\to\infty$: the configuration model has $O(1)$ loops and double edges.
 More generally, $m$ prescribed disjoint pairs are present in a fraction $1/\prod_{j<m}(|H|-2j-1)$ of the pairings, and the
 rooted directed $k$-cycle skeletons (a tuple of $k$ ordered pairs of distinct half-edges at $k$ distinct vertices, joined cyclically)
 number $|V|^{\underline k}(d(d-1))^k$; their mean number in a uniform pairing tends to $(d-1)^k$, i.e.\ $(d-1)^k/(2k)$ cycles of length
@@ -4560,7 +4606,7 @@ heuristic (a saddle point over color fractions), so only the deterministic algeb
 inequality for $\log$, which exists in the library (\texttt{integral\_log\_le\_log\_integral}). The sign of
 $\lambda_{\max}=-\theta/(q-\theta)$ is negative for $\beta>0$ (its modulus is the stability criterion). The numerical
 statements (the ordering $\beta_{\rm stab}<\beta_c<\beta_s$, and the curves of the number of matchings against their
-size in Exercise~6.3 (c), which are a numerical task) are not formalized; the BP fixed-point
+size in Exercise~6.3 (c), which are a numerical task and are tabulated in Remark~\ref{rem:inference-zk:matching-curves}) are not formalized; the BP fixed-point
 limit and the free-entropy limit of Exercise~6.2 (b), the Bethe formula of Exercise~6.3 (b) and the closed form of the
 Bethe free entropy of matchings on a regular graph that the curves of (c) plot
 (Theorem~\ref{thm:inference-zk:matching-regular}) are.
@@ -5250,7 +5296,8 @@ them by boundary fields for the upper bound; the recursion from $J$ does not see
 \end{proof}
 
 \begin{theorem}[The sparse ferromagnet: factorization]\label{thm:inference-zk:factorization}
-  \lean{SimpleGraph.tendsto_integral_magnetization_binomialRandom,
+  \lean{LipschitzWith.abs_sub_le_mul_sum_of_mem_Icc,
+        SimpleGraph.tendsto_integral_magnetization_binomialRandom,
         SimpleGraph.tendsto_integral_covariance_binomialRandom,
         SimpleGraph.integral_tilted_isingEnergy_mul_integral_le,
         tendsto_dist_of_tendsto_dist_of_forall_dist_le}
