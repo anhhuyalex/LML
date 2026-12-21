@@ -20,6 +20,8 @@ public import Mathlib.Order.CompleteLattice.Finset
 * `Finset.pairwiseDisjoint_pair_of_ne`, `Finset.exists_pair_disjoint_of_card_lt`: the same for
   two-element sets `{(pairMap v).1, (pairMap v).2}` with distinct cross-coordinates.
 * `Finset.card_inter_biUnion_union_pairs_lt`: adding `m` pairs to `J` adds at most `2m` points.
+* `Finset.sum_card_le_card_of_pairwiseDisjoint`: pairwise disjoint subsets of a finite type have
+  at most as many elements in all as the type.
 
 First written for the vanishing lemmas of Hanen's theorem (Talagrand, Lemmas 1.11.4–1.11.5,
 `SpinGlasses/Talagrand/Hanen/SKHanenVanishing.lean`).
@@ -30,6 +32,12 @@ First written for the vanishing lemmas of Hanen's theorem (Talagrand, Lemmas 1.1
 open scoped BigOperators
 
 namespace Finset
+
+/-- Pairwise disjoint subsets of a finite type have at most as many elements in all as the type. -/
+theorem sum_card_le_card_of_pairwiseDisjoint {ι α : Type*} [Fintype α] {s : Finset ι}
+    {S : ι → Finset α} (hS : (s : Set ι).PairwiseDisjoint S) :
+    ∑ i ∈ s, (S i).card ≤ Fintype.card α :=
+  card_disjiUnion s S hS ▸ card_le_univ _
 
 /-- **Combinatorial pigeonhole principle for pairwise disjoint sets.**
 If a collection of pairwise disjoint sets `S v` for `v ∈ V` has an intersection with `J` of

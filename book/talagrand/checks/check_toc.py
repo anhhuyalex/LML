@@ -43,7 +43,7 @@ class TocChecks(unittest.TestCase):
         self.assertEqual((section["pages"], section["href"]), (3, "s01.html"))
         self.assertEqual(section["bytes"], (self.dir / "s01.html").stat().st_size)
         self.assertEqual((toc["home"], toc["pdf"]), ("./", "book.pdf"))
-        self.assertEqual([l["href"] for l in toc["links"]], ["../blueprint/", "../docs/", "../"])
+        self.assertEqual([l["href"] for l in toc["links"]], ["../blueprint/", "../"])
 
     def test_missing_section_page_is_an_error(self):
         (self.dir / "s01.html").unlink()

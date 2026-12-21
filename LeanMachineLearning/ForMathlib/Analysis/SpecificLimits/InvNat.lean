@@ -12,7 +12,8 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 
 Many limits `n → ∞` are obtained by writing the term as `g (1 / n)` for a function `g` continuous
 at `0` (a rational function of `n` divided through by its leading power). In particular `a n → 0`
-if `n * a n` converges (`tendsto_zero_of_tendsto_natCast_mul`).
+if `n * a n` converges (`tendsto_zero_of_tendsto_natCast_mul`), and then `k * a (k + K)` has the
+same limit (`tendsto_natCast_mul_comp_add`).
 -/
 
 public section
@@ -36,3 +37,17 @@ theorem tendsto_zero_of_tendsto_natCast_mul {𝕜 : Type*} [DivisionSemiring �
   refine h0.congr' ?_
   filter_upwards [eventually_ne_atTop 0] with n hn
   rw [inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
+
+/-- **Shifting the index keeps the limit of `n * a n`.** If `n * a n → c`, then also
+`k * a (k + K) → c`. -/
+theorem tendsto_natCast_mul_comp_add {𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜]
+    [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [ContinuousSMul ℚ≥0 𝕜] {a : ℕ → 𝕜} {c : 𝕜}
+    (h : Tendsto (fun n : ℕ => (n : 𝕜) * a n) atTop (𝓝 c)) (K : ℕ) :
+    Tendsto (fun k : ℕ => (k : 𝕜) * a (k + K)) atTop (𝓝 c) := by
+  have h0 := ((tendsto_zero_of_tendsto_natCast_mul h).comp (tendsto_add_atTop_nat K)).const_mul
+    (K : 𝕜)
+  rw [mul_zero] at h0
+  have h1 := (h.comp (tendsto_add_atTop_nat K)).sub h0
+  rw [sub_zero] at h1
+  refine h1.congr fun k => ?_
+  simp only [Function.comp_apply, Nat.cast_add, add_mul, add_sub_cancel_right]

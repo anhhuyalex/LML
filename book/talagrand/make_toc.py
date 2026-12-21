@@ -17,7 +17,7 @@ from pathlib import Path
 from verify_links import load_pages
 
 # Links shown below the contents and at the foot of the landing page (relative to the book).
-SITE_LINKS = (("Blueprint", "../blueprint/"), ("API documentation", "../docs/"), ("Home", "../"))
+SITE_LINKS = (("Blueprint", "../blueprint/"), ("Home", "../"))
 
 
 def section_entry(section: dict, page_file: Path) -> dict:
