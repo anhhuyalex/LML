@@ -142,9 +142,9 @@ theorem cavity_step_arithmetic (k N q γ γ₀ K E P : ℝ) (hk : 1 ≤ k) (hq :
     have h4 : k ^ 2 * q ^ 2 * γ ^ 2 ≤ k ^ 2 * (q ^ 2 * γ₀ ^ 2) := by
       calc k ^ 2 * q ^ 2 * γ ^ 2 = k ^ 2 * (q ^ 2 * γ ^ 2) := by ring
         _ ≤ k ^ 2 * (q ^ 2 * γ₀ ^ 2) := by gcongr
-    nlinarith
+    linarith
   have hP' : P ≤ k ^ 2 * Q / (N - 1) := by
-    rw [le_div_iff₀ hN10]; nlinarith
+    rw [le_div_iff₀ hN10]; linarith
   -- (i)
   have hi : k * (K * (k * γ + (k * γ) ^ 2) / (N - k) * E) ≤
       2 * K * E * (γ₀ + γ₀ ^ 2) * k ^ 3 / N := by
@@ -380,7 +380,7 @@ theorem toReal_cost_le_of_cavity_chain {q N k : ℕ} (hq : 1 ≤ q) (hk1 : 1 ≤
       12 * (q * (γ₀ : ℝ) + (γ₀ : ℝ) ^ 2 + q ^ 2 * (γ₀ : ℝ) ^ 2) + 4 * q * (γ₀ : ℝ) +
       2 * (q + 1) * (γ₀ : ℝ)) / N ≤ (k : ℝ) ^ 3 * A₀ / N := by
     gcongr
-  nlinarith [hArith, mul_nonneg hE0 hI0, hA0]
+  linarith [hArith, mul_nonneg hE0 hI0, hA0]
 
 omit [MeasurableSpace T] in
 /-- **The recursion with the supremum over the rates.** If a cost `c γ N k ≤ 2 k`, increasing in

@@ -97,7 +97,7 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
     refine h2.trans ?_
     have h3 : N * ρ * m / L ^ 2 * (4 * m * ρ) = 4 * u / L ^ 2 := by rw [hu]; ring
     rw [h3, hT, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [mul_nonneg (mul_pos hu0 hL0).le (sub_nonneg.2 hL2048)]
+    linarith [mul_nonneg (mul_pos hu0 hL0).le (sub_nonneg.2 hL2048)]
   have hmain := hLg η hβ hN hh hm he hηe hroot hrow2 hrow4 hα hA hAB hρ hT0 hc hop hθ hTz
   rw [← hd₀, ← ha] at hmain
   refine hmain.trans ?_
@@ -225,7 +225,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   obtain ⟨LD, hLD34, hD⟩ := exists_const_measureReal_smoothedGibbs_le_exp_of_region.{u, v}
   refine ⟨1280 ^ 2 * LD ^ 4, ?_, ?_⟩
   · have h1 : (1 : ℝ) ≤ LD ^ 4 := one_le_pow₀ (le_trans (by norm_num) hLD34)
-    nlinarith
+    linarith
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN ξ ρ t k hcρ hρ hξ0 hξ1 hρξ
     hload A hA hAB hAz
   classical
@@ -254,7 +254,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
     linarith
   have hLD4096 : 4096 * LD ≤ 1280 ^ 2 * LD ^ 4 := by
     have : 1280 ^ 2 * LD ≤ 1280 ^ 2 * LD ^ 4 := mul_le_mul_of_nonneg_left hLP4 (by positivity)
-    nlinarith
+    linarith
   obtain ⟨a', ha'⟩ : ∃ a' : ℝ, a' = ρ * m / (1280 * LD ^ 2) := ⟨_, rfl⟩
   have ha'0 : 0 < a' := by rw [ha']; positivity
   have hρm : ρ * m ≤ 2 := by
@@ -267,7 +267,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
     nlinarith
   have ha'1 : a' ≤ 1 := by
     rw [ha', div_le_one (by positivity)]
-    nlinarith
+    linarith
   have h1280 : 1280 * (N * a') = N * ρ * m / LD ^ 2 := by rw [ha']; field_simp
   have hNa : N * a' ^ 2 = N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) := by rw [ha']; field_simp
   have hload2 : M ≤ N * a' ^ 2 := by rw [hNa]; exact hload

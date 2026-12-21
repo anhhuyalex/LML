@@ -246,7 +246,7 @@ theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
     have h1 : (4 * L1 + 4) * (α * D) ≤ 1 := (mul_le_mul_of_nonneg_right hcL h0).trans hc
     have h3 : L1 * α * (α * D) ≤ L1 * 2 * (α * D) :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM2 hL1) h0
-    nlinarith [mul_nonneg hL1 h0]
+    linarith [mul_nonneg hL1 h0]
   rw [hαM] at ha
   push_cast at hineq ha
   exact quad_le_of_sqrt_error hx0 hm0 ha hineq

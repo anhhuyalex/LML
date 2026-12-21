@@ -724,19 +724,19 @@ theorem hasDerivAt_skVectorPressure_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
     · have h18 : 18 * b ^ 2 * (d : ℝ) ^ 2 < 1 := by
         have : b ^ 2 ≤ β₁ ^ 2 := by nlinarith [hb.2, hb0]
         have h4 : 0 ≤ (d : ℝ) ^ 2 := by positivity
-        nlinarith [mul_le_mul_of_nonneg_right this h4]
+        linarith [mul_le_mul_of_nonneg_right this h4]
       have := skVectorFixedPoint_beta_dist_le μ ξ hξ hbound hb0 h h18 hbd.1 hβd.1 hbd.2 hβd.2
       refine this.trans ?_
       have hden : 1 - κ ≤ 1 - 18 * b ^ 2 * (d : ℝ) ^ 2 := by
         have : b ^ 2 ≤ β₁ ^ 2 := by nlinarith [hb.2, hb0]
         have h4 : 0 ≤ (d : ℝ) ^ 2 := by positivity
         simp only [hκdef]
-        nlinarith [mul_le_mul_of_nonneg_right this h4]
+        linarith [mul_le_mul_of_nonneg_right this h4]
       have hnum : (d : ℝ) * (β * K0 * (β - b)) ≤ β₁ * ((d : ℝ) * K0) * |b - β| := by
         rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h)]
         have := mul_le_mul (mul_le_mul_of_nonneg_right hββ₁.le hK00) le_rfl (sub_nonneg.2 h)
           (mul_nonneg hβ₁0.le hK00)
-        nlinarith [mul_le_mul_of_nonneg_left this hr]
+        linarith [mul_le_mul_of_nonneg_left this hr]
       calc (d : ℝ) * (β * K0 * (β - b)) / (1 - 18 * b ^ 2 * (d : ℝ) ^ 2) ≤
           β₁ * ((d : ℝ) * K0) * |b - β| / (1 - 18 * b ^ 2 * (d : ℝ) ^ 2) :=
             div_le_div_of_nonneg_right hnum (by linarith)
@@ -747,7 +747,7 @@ theorem hasDerivAt_skVectorPressure_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
     · have h18 : 18 * β ^ 2 * (d : ℝ) ^ 2 < 1 := by
         have : β ^ 2 ≤ β₁ ^ 2 := by nlinarith [hββ₁, hβ]
         have h4 : 0 ≤ (d : ℝ) ^ 2 := by positivity
-        nlinarith [mul_le_mul_of_nonneg_right this h4]
+        linarith [mul_le_mul_of_nonneg_right this h4]
       have := skVectorFixedPoint_beta_dist_le μ ξ hξ hbound hβ h h18 hβd.1 hbd.1 hβd.2 hbd.2
       rw [dist_comm]
       refine this.trans ?_
@@ -755,12 +755,12 @@ theorem hasDerivAt_skVectorPressure_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
         have : β ^ 2 ≤ β₁ ^ 2 := by nlinarith [hββ₁, hβ]
         have h4 : 0 ≤ (d : ℝ) ^ 2 := by positivity
         simp only [hκdef]
-        nlinarith [mul_le_mul_of_nonneg_right this h4]
+        linarith [mul_le_mul_of_nonneg_right this h4]
       have hnum : (d : ℝ) * (b * K0 * (b - β)) ≤ β₁ * ((d : ℝ) * K0) * |b - β| := by
         rw [abs_of_nonneg (sub_nonneg.2 h)]
         have := mul_le_mul (mul_le_mul_of_nonneg_right hb.2.le hK00) le_rfl (sub_nonneg.2 h)
           (mul_nonneg hβ₁0.le hK00)
-        nlinarith [mul_le_mul_of_nonneg_left this hr]
+        linarith [mul_le_mul_of_nonneg_left this hr]
       calc (d : ℝ) * (b * K0 * (b - β)) / (1 - 18 * β ^ 2 * (d : ℝ) ^ 2) ≤
           β₁ * ((d : ℝ) * K0) * |b - β| / (1 - 18 * β ^ 2 * (d : ℝ) ^ 2) :=
             div_le_div_of_nonneg_right hnum (by linarith)
@@ -789,7 +789,7 @@ theorem hasDerivAt_skVectorPressure_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
     have hK : 18 * b ^ 2 * (d : ℝ) ^ 3 ≤ κ₃ := by
       simp only [hκ₃def]
       have h4 : 0 ≤ (d : ℝ) ^ 3 := by positivity
-      nlinarith [mul_le_mul_of_nonneg_right hb2 h4]
+      linarith [mul_le_mul_of_nonneg_right hb2 h4]
     have h5 : (1 + 18 * b ^ 2 * (d : ℝ) ^ 3) ≤ 1 + κ₃ := by linarith
     calc b ^ 2 * ((d : ℝ) * d * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * (L * |b - β|) * (L * |b - β|)))
         ≤ β₁ ^ 2 * ((d : ℝ) * d * ((1 + κ₃) * (L * |b - β|) * (L * |b - β|))) := by

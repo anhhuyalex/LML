@@ -136,7 +136,8 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
     refine hload.trans ((div_le_iff₀ hL0).2 ?_)
     have h1 : ρ₀ ^ 2 * m ^ 2 ≤ 1 * 1 := mul_le_mul (pow_le_one₀ hρ₀.le (by linarith))
       (pow_le_one₀ hm.le hm1.le) (sq_nonneg _) zero_le_one
-    nlinarith
+    linarith [mul_le_mul_of_nonneg_left h1 hNr.le,
+      mul_le_mul_of_nonneg_left (hLr1.trans hLrL) hNr.le]
   -- the mass function
   let g : Set (EuclideanSpace ℝ κ) → Ω → ℝ := fun A ω => (hopfieldSmoothedGibbs β (fun _ => h)
     (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A
@@ -190,11 +191,15 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
     have e1 : Real.exp (-(6 * (N * (m ^ 2 / 15360) ^ 2))) ≤ Real.exp (-(θ * N)) :=
       Real.exp_le_exp.2 (by
         have : θ ≤ θ₁ := min_le_left _ _
-        nlinarith [hθ₁])
+        have h2 := mul_le_mul_of_nonneg_right this hNr.le
+        rw [hθ₁] at h2
+        linarith)
     have e2 : Real.exp (-(N * m ^ 4 / 24)) ≤ Real.exp (-(θ * N)) :=
       Real.exp_le_exp.2 (by
         have : θ ≤ θ₁ := min_le_left _ _
-        nlinarith)
+        have h2 := mul_le_mul_of_nonneg_right this hNr.le
+        rw [hθ₁] at h2
+        linarith [(by positivity : 0 ≤ N * m ^ 4)])
     change ∫ ω, g Far ω ∂P ≤ _
     linarith
   -- the big ball

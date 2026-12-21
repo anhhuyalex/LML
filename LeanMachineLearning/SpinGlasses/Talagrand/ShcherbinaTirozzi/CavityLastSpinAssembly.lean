@@ -160,7 +160,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
     rw [abs_of_nonneg hr0]
     have h1 : r_rs ≤ 11 * D ^ 2 :=
       hrD.trans (mul_le_mul_of_nonneg_right hα11 (sq_nonneg D))
-    nlinarith [abs_nonneg D]
+    linarith [abs_nonneg D]
   have habs_rBar : |rBar_rs| ≤ 11 * (|D| + D ^ 2) := by
     rw [abs_le]
     have h1 : rBar_rs ≤ 11 * D ^ 2 :=
@@ -168,7 +168,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
     have h2 : -(11 * (D + D ^ 2)) ≤ rBar_rs :=
       (neg_le_neg (mul_le_mul_of_nonneg_right hα11 (by positivity))).trans hrBar_low
     have hD_le : D ≤ |D| := le_abs_self D
-    constructor <;> nlinarith [abs_nonneg D]
+    constructor <;> linarith [abs_nonneg D]
   -- Step 1: Compare `ν_{t,1}(g) = ν_t(g)` with `ν_{t,0}(g) = ν_{t,~}(g)` via `ψ = 1`
   have hcmp0 := hcomp N M κ h t q ρ rBar r u (fun _ _ => (1 : ℝ)) (M₀ := 1) (M₁ := 0) (M₂ := 0)
     hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD1 hD2 huD

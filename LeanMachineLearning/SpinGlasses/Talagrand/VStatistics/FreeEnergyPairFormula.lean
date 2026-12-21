@@ -110,7 +110,7 @@ theorem exists_abs_pStar_sub_formula_le :
     refine mul_le_mul ?_ hEb (abs_nonneg _) hc0.le
     have hd : α * (α - c) / 2 - α ^ 2 / 2 = -(α * c / 2) := by ring
     rw [hd, abs_neg, abs_of_nonneg (by positivity)]
-    nlinarith [mul_nonneg hc0.le (sub_nonneg.2 hα2)]
+    linarith [mul_nonneg hc0.le (sub_nonneg.2 hα2)]
   have hsq : c ≤ √c := Real.le_sqrt_of_sq_le (by nlinarith)
   have hs : √c = 1 / √((N : ℝ) + 1) := by
     rw [hcdef, Real.sqrt_div' _ (by positivity)]
@@ -124,7 +124,7 @@ theorem exists_abs_pStar_sub_formula_le :
     refine (abs_add_le _ _).trans ?_
     have hK : Kc / √((N : ℝ) + 1) = Kc * √c := by rw [hs]; ring
     rw [hK] at h1
-    nlinarith [mul_le_mul_of_nonneg_right hsq hD]
+    linarith [mul_le_mul_of_nonneg_right hsq hD]
   rw [hE] at hfin
   rw [hs, mul_one_div] at hfin
   exact hfin

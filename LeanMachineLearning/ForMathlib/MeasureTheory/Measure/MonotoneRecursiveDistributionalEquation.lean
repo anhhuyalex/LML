@@ -445,9 +445,12 @@ theorem transportCost_iterate_le (hFm : Measurable fun p : Ω × (ι → ℝ) =>
   have h2 := transportCost_iterate_dirac_le (ρ := ρ) hFm hF hb hr ν hν n
   have := hinv (Measure.dirac 0) n
   rw [transportCost_edist_comm] at h1
-  refine (transportCost_edist_triangle _ ((fun κ => (ρ.prod (Measure.infinitePi
-    fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] (Measure.dirac 0)) _).trans
-    ((add_le_add h1 h2).trans_eq ?_)
+  have htri := transportCost_edist_triangle
+    ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] μ)
+    ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n]
+      (Measure.dirac 0))
+    ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] ν)
+  refine htri.trans ((add_le_add h1 h2).trans_eq ?_)
   have hr1 : r ≤ 1 := by
     have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
     exact hF.le_one hb (Classical.arbitrary Ω)

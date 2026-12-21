@@ -157,11 +157,13 @@ theorem measurable_dilutedEnergy_comp [Fintype ι] {T X Λ : Type*} [MeasurableS
     (hθ : Measurable (Function.uncurry θ))
     {ω : Λ → {I : Finset ι // I.card = p} → ℕ × (ℕ → T)} (hω : Measurable ω)
     {σ : Λ → ι → X} (hσ : Measurable σ) :
-    Measurable fun z => dilutedEnergy p θ (fun I => (ω z I).1) (fun I => (ω z I).2) (σ z) :=
-  (measurable_dilutedEnergy_uncurry p hθ).comp
-    ((measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp hω)).prodMk
-      ((measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp hω)).prodMk
-        hσ))
+    Measurable fun z => dilutedEnergy p θ (fun I => (ω z I).1) (fun I => (ω z I).2) (σ z) := by
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have h := (measurable_dilutedEnergy_uncurry p hθ).comp
+      ((measurable_pi_iff.2 fun I => measurable_fst.comp ((measurable_pi_apply I).comp hω)).prodMk
+        ((measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp hω)).prodMk
+          hσ))
+  exact h
 
 /-- The energy of the diluted model is jointly measurable in the disorder `ω = (r, t)` and the
 configuration. -/

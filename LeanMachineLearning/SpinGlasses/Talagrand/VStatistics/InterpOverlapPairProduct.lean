@@ -315,7 +315,7 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
           mul_le_mul (by gcongr) (Real.sqrt_le_sqrt (div_le_self hKb hn)) (by positivity)
             (by positivity)
       _ = 16 * D ^ 2 * √Kb / ((N : ℝ) + 1) := by ring
-      _ ≤ _ := by gcongr; nlinarith [Real.sqrt_nonneg Kb, sq_nonneg D, sq_nonneg L2,
+      _ ≤ _ := by gcongr; linarith [Real.sqrt_nonneg Kb, sq_nonneg D, sq_nonneg L2,
           mul_nonneg (mul_nonneg (sq_nonneg L2) hD) hKb, mul_nonneg hKc (Real.sqrt_nonneg Kb),
           mul_nonneg hCρ (Real.sqrt_nonneg Kb), mul_nonneg (sq_nonneg D) (Real.sqrt_nonneg Kb)]
   -- at least three constraints

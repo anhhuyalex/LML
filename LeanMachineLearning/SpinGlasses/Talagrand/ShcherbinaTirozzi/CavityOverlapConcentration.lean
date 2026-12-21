@@ -235,13 +235,13 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
         split_ifs with hi
         · have h1 : (h * g₀ i + Real.sqrt (1 - t) * y) ^ 2 ≤
               2 * (h * g₀ i) ^ 2 + 2 * (Real.sqrt (1 - t) * y) ^ 2 := by
-            nlinarith [sq_nonneg (h * g₀ i - Real.sqrt (1 - t) * y)]
+            linarith [sq_nonneg (h * g₀ i - Real.sqrt (1 - t) * y)]
           have h2 : (Real.sqrt (1 - t) * y) ^ 2 ≤ y ^ 2 := by
             rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 ht1)]
             exact mul_le_of_le_one_left (sq_nonneg y) (by linarith)
           linarith [show (h * g₀ i) ^ 2 = h ^ 2 * g₀ i ^ 2 by ring]
         · rw [add_zero, mul_zero, add_zero, mul_pow]
-          nlinarith [sq_nonneg (h * g₀ i)]
+          linarith [sq_nonneg (h * g₀ i)]
       calc ∑ i, a i ^ 2 ≤ ∑ i, (2 * h ^ 2 * g₀ i ^ 2 +
               2 * (if i = Fin.last N then y ^ 2 else 0)) := Finset.sum_le_sum fun i _ => hpt i
         _ = 2 * h ^ 2 * T + 2 * y ^ 2 := by
@@ -251,7 +251,8 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
     have hh2 : h ^ 2 ≤ h₀ ^ 2 := by
       rw [← sq_abs h]; exact pow_le_pow_left₀ (abs_nonneg _) hh 2
     have hnum : ‖a‖ ^ 2 ≤ 2 * ((h₀ ^ 2 + 1) * (T + y ^ 2)) := by
-      nlinarith [mul_le_mul_of_nonneg_right hh2 hT0, sq_nonneg y, sq_nonneg h₀]
+      linarith only [hnorm_a, mul_le_mul_of_nonneg_right hh2 hT0,
+        mul_nonneg (sq_nonneg h₀) (sq_nonneg y), hT0, sq_nonneg y]
     calc ‖a‖ ^ 2 / (2 * κ) ≤ (2 * ((h₀ ^ 2 + 1) * (T + y ^ 2))) / (2 * κ) :=
           div_le_div_of_nonneg_right hnum (by positivity)
       _ = (h₀ ^ 2 + 1) / κ * (T + y ^ 2) := by field_simp
@@ -312,11 +313,12 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
         div_le_div₀ hR_diff h1 (by positivity) (by linarith)
       exact h2.trans (le_mul_of_one_le_right (by positivity)
         (by linarith [Nat.cast_nonneg (α := ℝ) N]))
-    have hDM : D * M ≤ 10 * D * ((N : ℝ) + 1) := by nlinarith
+    have hDM : D * M ≤ 10 * D * ((N : ℝ) + 1) :=
+      (mul_le_mul_of_nonneg_left hM' hD0).trans_eq (by ring)
     have hDc : D * c * Real.sqrt (M * ((N : ℝ) + 1)⁻¹ * S) ≤
         D * Real.sqrt (10 / κ₀) * Real.sqrt S := by
       rw [mul_assoc D, mul_assoc D]; exact mul_le_mul_of_nonneg_left hsqrt_le hD0
-    linarith
+    linarith only [hsum_u, hq_le, hDM, hDc]
   calc (2 : ℝ) ^ (((N + 1 : ℕ) : ℝ) / 2) *
         Real.exp (‖a‖ ^ 2 / (2 * κ) - ∫ z, U (c • z) ∂stdGaussian (ℝ^(N + 1)))
       ≤ Real.exp ((N : ℝ) + 1) *
@@ -340,12 +342,12 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
         have hS_term : D * Real.sqrt (10 / κ₀) * Real.sqrt S ≤
             (1 + 10 * D + D * Real.sqrt (10 / κ₀) + R_diff / (4 * κ₀) +
               (h₀ ^ 2 + 1) / κ₀) * Real.sqrt S :=
-          mul_le_mul_of_nonneg_right (by linarith) (Real.sqrt_nonneg S)
+          mul_le_mul_of_nonneg_right (by linarith only [hpos1]) (Real.sqrt_nonneg S)
         have hTy_term : (h₀ ^ 2 + 1) / κ₀ * (T + y ^ 2) ≤
             (1 + 10 * D + D * Real.sqrt (10 / κ₀) + R_diff / (4 * κ₀) +
               (h₀ ^ 2 + 1) / κ₀) * (T + y ^ 2) :=
-          mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-        linarith
+          mul_le_mul_of_nonneg_right (by linarith only [hpos2]) (by positivity)
+        linarith only [ha_sq, hEU, hN_term, hS_term, hTy_term]
 
 /-- **Quenched `2k`-th norm moments along the cavity path (uniform in `t ∈ [0, 1]`):**
 for `k ≤ 4 * (N + 1)`, `⟨‖σ‖^{2k}⟩_t ≤ (K₉ * B_cav(y, g, g₀))^k`, with `K₉` depending only on

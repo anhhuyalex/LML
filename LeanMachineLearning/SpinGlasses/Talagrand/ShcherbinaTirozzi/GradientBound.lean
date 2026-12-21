@@ -446,7 +446,7 @@ private theorem sq_integral_mul_disorderDerivative_le {κ₀ κ h h₀ D c K₉ 
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   have hP : 0 ≤ B / (N : ℝ) ^ 2 := by positivity
   have hQ : 0 ≤ B ^ 2 * n ^ 2 / (N : ℝ) ^ 4 := by positivity
-  nlinarith [mul_nonneg (sq_nonneg (4 * D + h₀)) hQ,
+  linarith [mul_nonneg (sq_nonneg (4 * D + h₀)) hQ,
     mul_nonneg (mul_nonneg (sq_nonneg D) hK₉) hP]
 
 /-- The derivative of `-H` in a direction of the disorder is square integrable under any

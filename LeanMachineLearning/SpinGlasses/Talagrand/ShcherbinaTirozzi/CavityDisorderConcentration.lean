@@ -636,7 +636,7 @@ private theorem sq_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   have hP : 0 ≤ B / ((N : ℝ) + 1) ^ 2 := by positivity
   have hQ : 0 ≤ B ^ 2 * n ^ 2 / ((N : ℝ) + 1) ^ 4 := by positivity
-  nlinarith [mul_nonneg (sq_nonneg (4 * D + h₀ + 1)) hQ,
+  linarith [mul_nonneg (sq_nonneg (4 * D + h₀ + 1)) hQ,
     mul_nonneg (mul_nonneg (sq_nonneg D) hK₉) hP]
 
 /-- Square integrability of the cavity disorder derivative under a probability measure with

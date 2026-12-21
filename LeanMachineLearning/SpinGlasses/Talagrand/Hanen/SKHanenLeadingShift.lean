@@ -178,7 +178,7 @@ theorem abs_hanen_leading_term_sub_le_of_close (p : ℕ) (t θ b A Am Jm J ε : 
             _ ≤ _ := by rw [mul_one]; exact hd1
       _ ≤ 7 * p * M ^ p * ε := by
           have : (0 : ℝ) ≤ p * M ^ p * ε := by positivity
-          nlinarith
+          linarith
   have hrate : 7 * p * M ^ p * ε = 7 * p * 6 ^ p / t ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
     have hsq : t ^ (((2 * p + 1 : ℕ) : ℝ) / 2) = t ^ p * Real.sqrt t := by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_add ht0]
@@ -224,7 +224,7 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
   have hθ0 : 0 ≤ θ := by positivity
   have hθ1 : 1 - θ = 1 / t := by rw [hθ, ht]; field_simp; ring
   have hθle : θ ≤ 1 := by rw [← sub_nonneg, hθ1]; positivity
-  have hβ4 : 4 * β ^ 2 < 1 := lt_of_le_of_lt (by nlinarith) hβ₀
+  have hβ4 : 4 * β ^ 2 < 1 := lt_of_le_of_lt (by linarith) hβ₀
   have hβ2 : β ^ 2 ≤ 1 / 4 := by linarith
   have hqm := fixedPoint_mem_Icc hfixm
   have hβmsq : βm ^ 2 = β ^ 2 * θ := by
@@ -285,17 +285,18 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
     rw [e, abs_of_nonneg (by positivity)]
     calc β ^ 2 * (1 / t) ≤ 1 / 4 * (1 / t) := by gcongr
       _ = 1 / (4 * t) := by field_simp
-  have hAgap := abs_div_sub_div_le_of_mem_Icc hα hαm (sq_nonneg β) hβ2 (sq_nonneg βm)
-    (by rw [hβmsq]; nlinarith [sq_nonneg β])
+  have hβmle : βm ^ 2 ≤ β ^ 2 := by
+    rw [hβmsq]
+    exact mul_le_of_le_one_right (sq_nonneg β) hθle
+  have hAgap := abs_div_sub_div_le_of_mem_Icc hα hαm (sq_nonneg β) hβ2 (sq_nonneg βm) hβmle
   have hArange (αx bx : ℝ) (hαx : αx ∈ Set.Icc (0 : ℝ) 1) (hb0 : 0 ≤ bx) (hb : bx ≤ 1 / 4) :
       αx / (1 - bx * αx) ∈ Set.Icc (0 : ℝ) (4 / 3) := by
-    have hD : 3 / 4 ≤ 1 - bx * αx := by nlinarith [hαx.1, hαx.2]
+    have hD : 3 / 4 ≤ 1 - bx * αx := by linarith [mul_le_of_le_one_right hb0 hαx.2]
     refine ⟨div_nonneg hαx.1 (by linarith), ?_⟩
     rw [div_le_iff₀ (by linarith)]
-    nlinarith [hαx.1, hαx.2]
+    linarith [hαx.1, hαx.2]
   have hAr := hArange α (β ^ 2) hα (sq_nonneg β) hβ2
-  have hAmr := hArange αm (βm ^ 2) hαm (sq_nonneg βm)
-    (by rw [hβmsq]; nlinarith [sq_nonneg β])
+  have hAmr := hArange αm (βm ^ 2) hαm (sq_nonneg βm) (hβmle.trans hβ2)
   have hδ : |θ * Am - A| ≤ 13 * ε := by
     have e : θ * Am - A = (θ - 1) * Am + (Am - A) := by ring
     rw [e]
@@ -313,7 +314,7 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
           have h4 : 2 / t ≤ 2 * ε := by
             have : 2 / t = 2 * (1 / t) := by ring
             rw [this]; linarith
-          nlinarith
+          linarith
   -- reduce to the abstract algebra
   have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hAbd : A ∈ Set.Icc (0 : ℝ) (4 / 3) := hAr

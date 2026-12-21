@@ -77,7 +77,7 @@ theorem sq_cavity_param_le {β q qm : ℝ} {N : ℕ} (hβ4 : 4 * β ^ 2 < 1) (hq
   have h2 : (β * ((s - 1) * Real.sqrt q)) ^ 2 ≤ β ^ 2 * ε := by
     rw [mul_pow]; exact mul_le_mul_of_nonneg_left he2 (sq_nonneg β)
   have h3 : β ^ 2 * ε ≤ ε / 4 := by nlinarith
-  nlinarith [sq_nonneg (β * s * (Real.sqrt qm - Real.sqrt q) - β * ((s - 1) * Real.sqrt q))]
+  linarith [sq_nonneg (β * s * (Real.sqrt qm - Real.sqrt q) - β * ((s - 1) * Real.sqrt q))]
 
 /-- **Replacing `β_-², q_-` by `β², q` costs `1/(N+1)`:** for `4 β² < 1`, `q, q_- ∈ [0, 1]` and
 `|q - q_-| ≤ 1/(N+1)`, `|β²(1-q) - (β √(N/(N+1)))² (1-q_-)| ≤ 1/(N+1)`. -/

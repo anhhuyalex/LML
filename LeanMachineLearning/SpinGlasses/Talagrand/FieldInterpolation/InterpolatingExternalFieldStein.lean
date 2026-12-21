@@ -55,8 +55,11 @@ theorem integral_interp_external_field_ibp_coord (N M : ℕ) {V : (Fin M → ℝ
   let D : InterpState N M → ℝ := fun x => V (interpField N M q s (gz, 0) x)
   let X : Fin (N + 1) → InterpState N M → ℝ := fun j x => c * ((x.1 j : ℤ) : ℝ)
   have hc0 : 0 ≤ c := by positivity
-  have hDm : Measurable D := hV.comp (measurable_pi_iff.2 fun k =>
-    (measurable_interpField_uncurry N M q s k).comp (measurable_const.prodMk measurable_id))
+  have hDm : Measurable D := by
+    -- elaborated before it is unified with the goal, which is much cheaper
+    have hfield (k : Fin M) := (measurable_interpField_uncurry N M q s k).comp
+      (measurable_prodMk_left (x := ((gz, 0) : InterpDisorder N M)))
+    exact hV.comp (measurable_pi_iff.2 hfield)
   have hXm (j : Fin (N + 1)) : Measurable (X j) := by fun_prop
   have hXb (j : Fin (N + 1)) (x : InterpState N M) : |X j x| ≤ c := by
     simp only [X, abs_mul, abs_of_nonneg hc0, abs_unit_intCast, mul_one]

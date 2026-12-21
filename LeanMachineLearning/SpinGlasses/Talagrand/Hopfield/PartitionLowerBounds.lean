@@ -168,7 +168,7 @@ theorem rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average (η : ι → E)
       refine Finset.sum_congr rfl fun i _ => by ring
     have hn : ‖z₀ + v‖ ^ 2 = ‖z₀‖ ^ 2 + 2 * ⟪z₀, v⟫ + ‖v‖ ^ 2 := norm_add_sq_real z₀ v
     simp only [hP, hψ, hn, hs, hwv, ht]
-    nlinarith [h1]
+    linarith [h1]
   -- moments under `ν`
   have hx : ∀ i (k : ℕ), ∫ v, (β * ⟪η i, v⟫) ^ k ∂ν =
       ((Real.sqrt s)⁻¹ * (β * ‖η i‖)) ^ k * ∫ y : ℝ, y ^ k ∂gaussianReal 0 1 := fun i k => by
@@ -368,7 +368,7 @@ theorem rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : �
     (m • e) ha0 (by
       simp only [hin, hroot]
       rw [← Finset.mul_sum, show 1 - a = β * (1 - m ^ 2) by rw [ha]; ring]
-      nlinarith [mul_nonneg (mul_nonneg (sq_nonneg β) (sub_nonneg.2 hm1.le))
+      linarith [mul_nonneg (mul_nonneg (sq_nonneg β) (sub_nonneg.2 hm1.le))
         (sub_nonneg.2 hrow2)])
   rw [← inv_two_pow_mul_sum_exp_eq η hβ hN (fun _ => h)] at key
   simp only [hin, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at key

@@ -219,7 +219,7 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
       ≤ |β| * (|β| * (2 * (3 * (n + 1) ^ 2 * Y) + 2 * n * Y) + 2 * (2 * n * Y)) / 2 +
           |β| * (2 * n * Y) := by gcongr
     _ ≤ 4 * |β| * (|β| + 1) * (n + 1) ^ 2 * Y := by
-      nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hB hY) (by positivity : 0 ≤ |β| + 4))
+      linarith [mul_nonneg (mul_nonneg (mul_nonneg hB hY) (by positivity : 0 ≤ |β| + 4))
         (by positivity : (0 : ℝ) ≤ n ^ 2 + n + 1)]
     _ = _ := by simp only [Y]; ring
 

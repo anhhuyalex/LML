@@ -147,9 +147,11 @@ theorem measurable_integral_pi_extSpin {N M : ℕ} {R : Type*} [Fintype R] {Ω' 
     (hF.comp (measurable_pi_iff.2 fun r => (measurable_pi_apply r).comp measurable_snd))
   convert hm using 1
   funext a
-  have hslice : Measurable (smartPathFieldEnergy interpEff[M, V, q, s, z a.1] t a.2) :=
-    hEn.comp (measurable_const.prodMk measurable_id :
-      Measurable fun x : SmartPathState N M => (a, x))
+  have hslice : Measurable (smartPathFieldEnergy interpEff[M, V, q, s, z a.1] t a.2) := by
+    -- elaborated before it is unified with the goal, which is much cheaper
+    have h := hEn.comp (measurable_const.prodMk measurable_id :
+        Measurable fun x : SmartPathState N M => (a, x))
+    exact h
   simp only [tilted_smartBase_extSpin (b a.1) hslice]
 
 

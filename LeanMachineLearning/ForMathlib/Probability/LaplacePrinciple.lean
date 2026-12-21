@@ -384,7 +384,7 @@ theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAm :
       have hdd : 0 ≤ d := Nat.cast_nonneg _
       have : d * δ ^ 2 ≤ d * δ := mul_le_mul_of_nonneg_left (by nlinarith) hdd
       rw [hM]
-      nlinarith
+      linarith
     have h4 : 2 * δ * M ≤ η / 2 := by
       have : δ * M ≤ η / (4 * M) * M := mul_le_mul_of_nonneg_right hδ2 hMpos.le
       have h5 : η / (4 * M) * M = η / 4 := by field_simp
@@ -410,7 +410,7 @@ theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAm :
     have : 2 * δ * (Real.sqrt (2 * Real.pi))⁻¹ * 1 ≤
         2 * δ * (Real.sqrt (2 * Real.pi))⁻¹ * Real.sqrt N :=
       mul_le_mul_of_nonneg_left hsN (by positivity)
-    nlinarith
+    linarith
   have hdnn : 0 ≤ d := Nat.cast_nonneg _
   have hlog2 : N * (A gs - η / 4 - (∑ i, (|gs i| + δ) ^ 2) / 2) + d * Real.log c ≤
       Real.log (∫ x : ι → ℝ, Real.exp (N * A (fun i => x i / Real.sqrt N))

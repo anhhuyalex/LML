@@ -93,10 +93,10 @@ theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
   have hb : 100 * Real.sqrt (Real.log (2 / a)) ≤ 1000 * (1 + Real.log β) := by
     have : Real.sqrt (Real.log (2 / a)) ≤ Real.log (2 / a) :=
       Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
-    nlinarith
+    linarith
   have hbr : 100 * Real.sqrt (Real.log (2 / a)) * (m / (2000 * (1 + Real.log β))) ≤ m / 2 := by
     rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [mul_le_mul_of_nonneg_right hb hm.le]
+    linarith [mul_le_mul_of_nonneg_right hb hm.le]
   have hbridge := measureReal_not_concaveOn_closedBall_le k₀ hpiv hind hlaw (β := β) (h := h)
     (m := m) (d := 4 * Real.exp (-(β * m₂))) (e' := 1) (s := m / 2)
     (b := 100 * Real.sqrt (Real.log (2 / a))) (ρ := 1) (a := a) (κ' := β / 4)
@@ -109,25 +109,25 @@ theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
       have := (abs_lt.1 hx).1
       nlinarith
     refine (Real.one_sub_tanh_sq_le_four_mul_exp_neg _).trans ?_
-    have : β * m₂ ≤ 2 * (β * (m + x) + h) := by nlinarith [mul_le_mul_of_nonneg_left hmm₂ hβ0.le]
+    have : β * m₂ ≤ 2 * (β * (m + x) + h) := by linarith [mul_le_mul_of_nonneg_left hmm₂ hβ0.le]
     have := Real.exp_le_exp.2 (show -(2 * (β * (m + x) + h)) ≤ -(β * m₂) by linarith)
     linarith
   · have := Real.exp_pos (-(β * m₂))
-    nlinarith [sq_nonneg (Real.tanh (β * (m + x) + h))]
+    linarith [sq_nonneg (Real.tanh (β * (m + x) + h))]
   · rw [ha2]
     have h8 : 8 * β ^ 2 * Real.exp (-(β * m₂)) ≤ β / 4 := by
-      nlinarith [mul_le_mul_of_nonneg_left hexp hβ0.le]
+      linarith [mul_le_mul_of_nonneg_left hexp hβ0.le]
     have hN : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
     have : β ^ 2 * (4 * Real.exp (-(β * m₂)) * (1 + 1) * Fintype.card ι +
         1 * (801 * (Fintype.card ι * (1 / (3204 * β))))) =
         (8 * β ^ 2 * Real.exp (-(β * m₂)) + β / 4) * Fintype.card ι := by
       field_simp; ring
     rw [this]
-    nlinarith [mul_le_mul_of_nonneg_right h8 hN]
+    linarith [mul_le_mul_of_nonneg_right h8 hN]
   · have : (Fintype.card ι : ℝ) / (819200 * β) ≤ 1 ^ 2 / 819200 * Fintype.card ι := by
       rw [one_pow, div_mul_eq_mul_div, one_mul]
       gcongr
-      nlinarith
+      linarith
     exact hload.trans this
   · have : (Fintype.card ι : ℝ) / (819200 * β) ≤ Fintype.card ι * a ^ 2 := by
       rw [ha2, mul_one_div]
@@ -220,7 +220,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Typ
   have hm4 : m ^ 4 ≤ 1 := pow_le_one₀ hm.le hm1.le
   have ha1 : a < 1 := by
     have : a ^ 2 < 1 := by
-      rw [ha2, div_lt_one (by positivity)]; nlinarith
+      rw [ha2, div_lt_one (by positivity)]; linarith
     nlinarith
   refine measureReal_not_concaveOn_closedBall_le k₀ hpiv hind hlaw (β := β) (h := h) (m := m)
     (d := 1 - m ^ 2 + 2 * β * (1 / (24 * β₀ ^ 2)) * m ^ 2) (e' := m ^ 2)
@@ -231,7 +231,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Typ
     ?_ ?_ ?_
   · exact Real.one_sub_tanh_sq_le_of_abs_lt hβ hh hm hroot hc1 hx
   · have := sq_nonneg (Real.tanh (β * (m + x) + h))
-    nlinarith [mul_pos (mul_pos hβ hc0) (sq_pos_of_pos hm)]
+    linarith [mul_pos (mul_pos hβ hc0) (sq_pos_of_pos hm)]
   · have key := sq_mul_add_le_of_moderate_beta hβ hββ₀ hβ₀ hh hm hroot ha2
     have hκ : 5 * β * m₀ ^ 2 / 24 ≤ 5 * β * m ^ 2 / 24 := by
       gcongr

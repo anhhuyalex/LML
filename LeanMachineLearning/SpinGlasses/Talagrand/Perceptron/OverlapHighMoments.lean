@@ -923,7 +923,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
   have hcoef :
       (2 * (k : ℝ) + 1) / (4 * ((k : ℝ) + 1)) + 1 / (256 * ((k : ℝ) + 1)) ≤ 1 / 2 := by
     rw [div_add_div _ _ (by positivity) (by positivity), div_le_iff₀ (by positivity)]
-    nlinarith
+    linarith
   have hpow_nn : 0 ≤ (64 * ((k : ℝ) + 1) / L) ^ (k + 1) := by positivity
   calc V_n ≤ g_path 1 := hVn_le_g1
     _ ≤ |g_path 0| + B_der := hg1_le

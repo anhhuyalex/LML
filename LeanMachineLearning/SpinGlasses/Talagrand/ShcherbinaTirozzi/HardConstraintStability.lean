@@ -642,7 +642,7 @@ theorem exists_bound_of_shcherbinaTirozziHardFunctional_critical (κ₀ κ₁ α
       have h0 : r + h ^ 2 = 0 := by rw [zero_div] at hq_stat; linarith
       have hr0 : 0 ≤ r := by
         rw [hr_eq]; exact mul_nonneg hαpos.le (integral_nonneg fun _ => sq_nonneg _)
-      have hr_zero : r = 0 := by nlinarith [sq_nonneg h]
+      have hr_zero : r = 0 := by linarith [sq_nonneg h]
       dsimp only [r] at hr_zero
       simp_rw [hv0, integral_const, probReal_univ, one_smul] at hr_zero
       have hmills_pos : 0 < mills (τ / c) :=

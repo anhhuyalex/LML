@@ -1036,7 +1036,7 @@ private lemma integral_partial_constraint_step_lt
         _ = (1 / 2) * (4 * (K_cav + 1) ^ 2) ^ (k + 1) := by congr 2; ring
     have h2 : 256 * (K_cav + 1) ^ 2 ≤ (1 / 2) * L := by
       dsimp only [L]
-      nlinarith [sq_nonneg (K_cav + 1), mul_nonneg (sq_nonneg |D|) (by positivity : 0 ≤ K_cav + 1),
+      linarith [sq_nonneg (K_cav + 1), mul_nonneg (sq_nonneg |D|) (by positivity : 0 ≤ K_cav + 1),
         pow_nonneg (abs_nonneg D) 4]
     calc (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) * (64 * ((k : ℝ) + 1) / M₁) ^ (k + 1)
         = (1 / 2) * ((4 * (K_cav + 1) ^ 2) * (64 * ((k : ℝ) + 1) / M₁)) ^ (k + 1) := by

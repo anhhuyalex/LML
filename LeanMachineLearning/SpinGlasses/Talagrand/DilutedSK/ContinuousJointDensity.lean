@@ -146,11 +146,11 @@ theorem exists_coupling_siteDensities_le_div_of_slot_invariant (q : ℕ) (γ₀ 
   have hA₀ : 4 * p ≤ A₀ := by
     have h := mul_le_mul_of_nonneg_left hE₂ hK₀
     dsimp [A₀, K₀] at h ⊢
-    nlinarith
+    linarith
   have hA₀' : 2 * C * E₂ * (g + g ^ 2) + L ≤ A₀ := by
     have h := mul_le_mul_of_nonneg_left hE₂ (add_nonneg (by positivity : 0 ≤ 4 * p) hL)
     dsimp [A₀, K₀]
-    nlinarith
+    linarith
   have h2 := le_two_mul_of_succ_eq_add_mul
     (le_trans (by positivity : 0 ≤ 4 * p) hA₀) hc0 hc rfl hA
   have hlim : Tendsto (fun n : ℕ => 2 * (1 / 2 : ℝ) ^ n * k + k ^ 3 * (2 * A₀) / N)

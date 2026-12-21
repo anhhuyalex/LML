@@ -405,13 +405,13 @@ theorem map_exp_neg_min_coupling_and_integral_abs_sub_le {R : ℕ} (hR : 0 < R) 
       have hsub2 : (Y' x - bstar x) ^ 2 ≤ Y' x ^ 2 - bstar x ^ 2 := by nlinarith [hB.1, h2]
       have hcross : 0 ≤ (Y x - bstar x) * (Y' x - bstar x) :=
         mul_nonneg (by linarith) (by linarith)
-      nlinarith
+      linarith
     have hcalc1 : 1 / γ - 1 / (γ + 1) ≤ 1 / γ ^ 2 := by
       rw [show 1 / γ - 1 / (γ + 1) = 1 / (γ * (γ + 1)) by field_simp; ring]
-      exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+      exact one_div_le_one_div_of_le (by positivity) (by linarith)
     have hcalc2 : 1 / (2 * γ) - 1 / (2 * γ + 1) ≤ 1 / (4 * γ ^ 2) := by
       rw [show 1 / (2 * γ) - 1 / (2 * γ + 1) = 1 / (2 * γ * (2 * γ + 1)) by field_simp; ring]
-      exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+      exact one_div_le_one_div_of_le (by positivity) (by linarith)
     have hint_rhs1 : Integrable (fun x => Y x - bstar x) P := hY_int.sub hbstar_int
     have hint_rhs2 : Integrable (fun x => Y' x ^ 2 - bstar x ^ 2) P := hY'_sq_int.sub hbstar_sq_int
     calc ∫ x, (Y x - Y' x) ^ 2 ∂P

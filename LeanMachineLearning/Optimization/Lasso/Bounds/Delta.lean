@@ -1486,11 +1486,12 @@ lemma deriv_scaledPrimalPath_zero_eq_zero
     · exact deriv_zero_of_not_differentiableAt hd
   exact h_deriv_zero
 
-/-- Shared core of `pos_delta_bound_3` and `pos_delta_bound_3_of_monotone`: the "Term 3" bound
-holds as soon as, at every `τ ≥ 0`, either the derivative of the scaled primal path vanishes or the
-derivative identities for the positive-part trajectories `positiveZUpward`, `positiveZDownward`
-hold. The two public lemmas differ only in how they supply this alternative. -/
-private lemma pos_delta_bound_3_core
+/-- **"Term 3" bound from the derivative alternative.** The bound behind `pos_delta_bound_3` and
+`pos_delta_bound_3_of_monotone` holds as soon as, at every `τ ≥ 0`, either the derivative of the
+scaled primal path vanishes or the derivative identities for the positive-part trajectories
+`positiveZUpward`, `positiveZDownward` hold. The two public lemmas differ only in how they supply
+this alternative. -/
+private lemma pos_delta_bound_3_of_deriv_eq_zero_or_identities
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
@@ -1585,10 +1586,11 @@ lemma pos_delta_bound_3
             (posRescaledMirrorVariable ε (u ε) τ)
         ≤ C * (1 / Real.log (1 / ε) * deriv (positiveZUpward x_lasso) τ +
           deriv (positiveZDownward x_lasso) τ) :=
-  pos_delta_bound_3_core M r lambda β u hdata hβ hu x_lasso h_regular fun τ hτ => by
-    by_cases h_path_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ
-    · exact Or.inr (deriv_pos_z_identities x_lasso τ hτ h_regular h_piecewise_deriv h_path_diff)
-    · exact Or.inl (deriv_zero_of_not_differentiableAt h_path_diff)
+  pos_delta_bound_3_of_deriv_eq_zero_or_identities M r lambda β u hdata hβ hu x_lasso h_regular
+    fun τ hτ => by
+      by_cases h_path_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ
+      · exact Or.inr (deriv_pos_z_identities x_lasso τ hτ h_regular h_piecewise_deriv h_path_diff)
+      · exact Or.inl (deriv_zero_of_not_differentiableAt h_path_diff)
 
 /--
 Monotone-case analogue of `pos_delta_bound_3`: the same bound on
@@ -1621,13 +1623,14 @@ lemma pos_delta_bound_3_of_monotone
             (posRescaledMirrorVariable ε (u ε) τ)
         ≤ C * (1 / Real.log (1 / ε) * deriv (positiveZUpward x_lasso) τ +
           deriv (positiveZDownward x_lasso) τ) :=
-  pos_delta_bound_3_core M r lambda β u hdata hβ hu x_lasso h_regular fun τ hτ => by
-    rcases hτ.eq_or_lt with rfl | hτ_pos
-    · exact Or.inl (deriv_scaledPrimalPath_zero_eq_zero M r lambda hdata.psd x_lasso hx_lasso)
-    · by_cases h_path_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ
-      · exact Or.inr (deriv_pos_z_identities_of_monotone x_lasso τ hτ_pos h_regular h_mono
-          h_path_diff)
-      · exact Or.inl (deriv_zero_of_not_differentiableAt h_path_diff)
+  pos_delta_bound_3_of_deriv_eq_zero_or_identities M r lambda β u hdata hβ hu x_lasso h_regular
+    fun τ hτ => by
+      rcases hτ.eq_or_lt with rfl | hτ_pos
+      · exact Or.inl (deriv_scaledPrimalPath_zero_eq_zero M r lambda hdata.psd x_lasso hx_lasso)
+      · by_cases h_path_diff : DifferentiableAt ℝ (scaledPrimalPath x_lasso) τ
+        · exact Or.inr (deriv_pos_z_identities_of_monotone x_lasso τ hτ_pos h_regular h_mono
+            h_path_diff)
+        · exact Or.inl (deriv_zero_of_not_differentiableAt h_path_diff)
 
 /-- A path that is locally Lipschitz on nonnegative compact intervals has a
 strictly positive uniform bound on the norm of its `deriv` on each nondegenerate
@@ -2866,12 +2869,13 @@ lemma positiveZ_ae_differentiable_of_monotone
   exact ⟨h_up_diff, h_down_diff⟩
 
 /--
-Common core of `positive_delta_complementarity_bound` and
-`positive_delta_complementarity_bound_of_monotone`: the same a.e. bound on `deriv Δᵋ`, with the
+**Derivative bound on `Δᵋ` from an upper bound on `-⟪z'(τ), mirror variable⟫`.** The a.e. bound
+on `deriv Δᵋ` behind `positive_delta_complementarity_bound` and
+`positive_delta_complementarity_bound_of_monotone`, with the
 "Term 3" estimate `h3_bound` (the conclusion of `pos_delta_bound_3` or
 `pos_delta_bound_3_of_monotone`) taken as a hypothesis.
 -/
-private lemma positive_delta_complementarity_bound_core
+private lemma positive_delta_complementarity_bound_of_neg_inner_mirror_le
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
@@ -3000,7 +3004,8 @@ lemma positive_delta_complementarity_bound
           (1 / Real.log (1 / ε) *
               (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  exact positive_delta_complementarity_bound_core M r lambda β u hdata hβ hu x_lasso hx_lasso
+  exact positive_delta_complementarity_bound_of_neg_inner_mirror_le M r lambda β u hdata hβ hu
+    x_lasso hx_lasso
     (pos_delta_bound_3 M r lambda β u hdata hβ hu x_lasso h_regular
       fun τ' i' hτ' h_diff =>
         scaledPrimalPath_deriv_locally_constant x_lasso h_local_affine τ' i' hτ' h_diff)
@@ -3041,7 +3046,8 @@ lemma positive_delta_complementarity_bound_of_monotone
           (1 / Real.log (1 / ε) *
               (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  exact positive_delta_complementarity_bound_core M r lambda β u hdata hβ hu x_lasso hx_lasso
+  exact positive_delta_complementarity_bound_of_neg_inner_mirror_le M r lambda β u hdata hβ hu
+    x_lasso hx_lasso
     (pos_delta_bound_3_of_monotone M r lambda β u hdata hβ hu x_lasso hx_lasso h_regular h_mono)
     h_regular h_lipschitz
 

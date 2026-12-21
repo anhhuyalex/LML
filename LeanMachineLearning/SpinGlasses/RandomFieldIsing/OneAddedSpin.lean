@@ -135,7 +135,7 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
       ring
     have d1' : β / (2 * ((N : ℝ) + 1)) * ((S ρ / N) ^ 2 + 1) ≤ c := by
       rw [hc, div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) hN1]
-      nlinarith [mul_nonneg (mul_nonneg hβ hN1.le) (sub_nonneg.2 hsq)]
+      linarith [mul_nonneg (mul_nonneg hβ hN1.le) (sub_nonneg.2 hsq)]
     have d1'' : 0 ≤ β / (2 * ((N : ℝ) + 1)) * ((S ρ / N) ^ 2 + 1) :=
       mul_nonneg (div_nonneg hβ (by positivity)) (by positivity)
     have d2 : |Real.log (2 * Real.cosh (β * (h' + S ρ / ((N : ℝ) + 1)))) -
@@ -150,7 +150,7 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
       exact div_le_div_of_nonneg_right (mul_le_of_le_one_right hβ (habs ρ)) hN1.le
     rw [eU, eT]
     have hd2 := abs_le.1 d2
-    constructor <;> nlinarith [hd2.1, hd2.2, d1, d1', d1'']
+    constructor <;> linarith [hd2.1, hd2.2, d1, d1', d1'']
   have hsumT : 0 < ∑ ρ, T ρ := Finset.sum_pos (fun ρ _ => hTpos ρ) Finset.univ_nonempty
   have hsumU : 0 < ∑ ρ, U ρ := Finset.sum_pos (fun ρ _ => hUpos ρ) Finset.univ_nonempty
   have hlo : Real.exp (-c) * ∑ ρ, T ρ ≤ ∑ ρ, U ρ := by

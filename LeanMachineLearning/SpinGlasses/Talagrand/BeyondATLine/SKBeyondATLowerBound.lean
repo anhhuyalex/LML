@@ -152,7 +152,7 @@ theorem exists_cubic_lower_bounds {β a K : ℝ} (ha : 0 < a) (hβa : 1 < β ^ 2
   have hS3M : c / (2 * M) ≤ K * S₃ M := by
     have h1 : c / M ≤ K * ((Real.sqrt M)⁻¹ ^ 3 + S₃ M) := hcM.trans ((le_abs_self _).trans hR1)
     have : c / M = 2 * (c / (2 * M)) := by field_simp
-    nlinarith
+    linarith
   have hinvM : (1 : ℝ) / M ≤ 2 * K / c * S₃ M := by
     have h := hS3M
     rw [div_le_iff₀ (by positivity)] at h
@@ -181,7 +181,7 @@ theorem exists_cubic_lower_bounds {β a K : ℝ} (ha : 0 < a) (hβa : 1 < β ^ 2
       have : S₃ M ≤ 2 * S₂ M := hS3b
       rw [div_le_iff₀ (by positivity)]
       rw [div_le_iff₀ (by positivity)] at h6
-      nlinarith [mul_le_mul_of_nonneg_left hS3b (le_of_lt (mul_pos hK hMpos))]
+      linarith [mul_le_mul_of_nonneg_left hS3b (le_of_lt (mul_pos hK hMpos))]
     calc min (1 / K') (c / (4 * K)) / M ≤ c / (4 * K) / M := by gcongr
       _ = c / (4 * K * M) := by field_simp
       _ ≤ S₂ M := this

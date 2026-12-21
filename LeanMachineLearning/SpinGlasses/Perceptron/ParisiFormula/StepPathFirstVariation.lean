@@ -161,10 +161,12 @@ private theorem continuous_segment_sqrt (T : ℝ) (k : ℕ) (q q' : ℕ → ℝ)
 /-- The value of the recursion is continuous along a segment, for a Lipschitz function `f`. -/
 theorem continuous_stepPathRecursion_segment {K : ℝ≥0} (hf : LipschitzWith K f) (T : ℝ) (k : ℕ)
     (ζ q q' : ℕ → ℝ) :
-    Continuous fun a : ℝ => stepPathRecursion f T k ζ fun p => q p + a * (q' p - q p) :=
-  (continuous_parisiRecursion (F := fun _ : ℝ => f) (hf.continuous.comp continuous_snd)
-    (fun _ => hf) (k + 1) ζ (continuous_segment_sqrt T k q q')).comp
-      (by fun_prop : Continuous fun a : ℝ => (a, (0 : ℝ)))
+    Continuous fun a : ℝ => stepPathRecursion f T k ζ fun p => q p + a * (q' p - q p) := by
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have h := (continuous_parisiRecursion (F := fun _ : ℝ => f) (hf.continuous.comp continuous_snd)
+      (fun _ => hf) (k + 1) ζ (continuous_segment_sqrt T k q q')).comp
+        (by fun_prop : Continuous fun a : ℝ => (a, (0 : ℝ)))
+  exact h
 
 /-- The second moments of the derivative are continuous along a segment. -/
 theorem continuous_stepPathDerivSecondMoment_segment (hf : Differentiable ℝ f)

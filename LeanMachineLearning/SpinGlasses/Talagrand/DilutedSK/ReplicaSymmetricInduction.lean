@@ -132,7 +132,7 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
     have hpk : p ≤ p * k := Nat.le_mul_of_pos_right p hk1
     have hpk2 : p * k ≤ p * k ^ 2 := by
       rw [pow_two, ← mul_assoc]; exact Nat.le_mul_of_pos_right _ hk1
-    have hpkN : p + k ≤ N := by nlinarith
+    have hpkN : p + k ≤ N := by linarith
     have hNk : p ≤ N - k := by omega
     have hNk' : (N : ℝ) ≤ 2 * ((N - k : ℕ) : ℝ) := by
       exact_mod_cast (by omega : N ≤ 2 * (N - k))
@@ -158,7 +158,7 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
       have hr : (0 : ℝ) ≤ r := Nat.cast_nonneg _
       have h1 : 2 * (1 / 2) ^ n * ((r : ℝ) * ((p - 1 : ℕ) : ℝ)) ≤ 2 * (1 / 2) ^ n * p * r := by
         have : (0 : ℝ) ≤ 2 * (1 / 2) ^ n := by positivity
-        nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpq hr) this]
+        linarith [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpq hr) this]
       have h2 : ((r : ℝ) * ((p - 1 : ℕ) : ℝ)) ^ 3 * A n / ((N - k : ℕ) : ℝ) ≤
           2 * p ^ 3 * A n / N * (r : ℝ) ^ 3 := by
         rw [div_le_iff₀ hMpos]
@@ -183,7 +183,7 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
       refine (hD2 _).trans ?_
       rw [Nat.cast_mul]
       have hr : (0 : ℝ) ≤ r := Nat.cast_nonneg _
-      nlinarith [mul_le_mul_of_nonneg_left hpq hr]
+      linarith [mul_le_mul_of_nonneg_left hpq hr]
     have hi2 : Integrable (fun r : ℕ => 2 * (1 / 2) ^ n * p * (r : ℝ) +
         2 * p ^ 3 * A n / N * (r : ℝ) ^ 3) (poissonMeasure m) :=
       ((integrable_natCast_poissonMeasure m).const_mul _).add

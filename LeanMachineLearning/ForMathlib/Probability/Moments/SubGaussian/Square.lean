@@ -42,7 +42,7 @@ private theorem exp_mul_sq_sub_le_and_le {x m c t : ℝ} (hc : 0 < c) (hm0 : 0 �
   have hx2 : x ^ 2 = 8 * c * u := by rw [hu]; field_simp
   have hexp2 : Real.exp (x ^ 2 / (4 * c)) = Real.exp u * Real.exp u := by
     rw [← Real.exp_add]; congr 1; rw [hu]; field_simp; ring
-  have hY : |x ^ 2 - m| ≤ x ^ 2 + m := abs_le.2 ⟨by nlinarith [sq_nonneg x], by linarith⟩
+  have hY : |x ^ 2 - m| ≤ x ^ 2 + m := abs_le.2 ⟨by linarith [sq_nonneg x], by linarith⟩
   have habs0 : 0 ≤ |t| := abs_nonneg t
   have hct : |t| * (8 * c) ≤ 1 := by linarith
   have htY : |t * (x ^ 2 - m)| ≤ u + 1 / 8 := by
@@ -51,18 +51,18 @@ private theorem exp_mul_sq_sub_le_and_le {x m c t : ℝ} (hc : 0 < c) (hm0 : 0 �
       _ = |t| * (8 * c) * u + |t| * m := by rw [hx2]; ring
       _ ≤ 1 * u + |t| * c := by
           gcongr
-      _ ≤ u + 1 / 8 := by nlinarith
+      _ ≤ u + 1 / 8 := by linarith
   have he8 : Real.exp (1 / 8) ≤ 8 / 7 := by
     have h1 := Real.add_one_le_exp (-(1 / 8 : ℝ))
     have h2 : Real.exp (1 / 8) * Real.exp (-(1 / 8)) = 1 := by rw [← Real.exp_add]; simp
     nlinarith [Real.exp_pos (1 / 8)]
   have hu2 : u ^ 2 ≤ 2 * Real.exp u := by
-    nlinarith [Real.quadratic_le_exp_of_nonneg hu0]
+    linarith [Real.quadratic_le_exp_of_nonneg hu0]
   have hone : 1 ≤ Real.exp u := Real.one_le_exp hu0
   have hexpa : Real.exp |t * (x ^ 2 - m)| ≤ Real.exp u * (8 / 7) :=
     (Real.exp_le_exp.2 htY).trans (by rw [Real.exp_add]; gcongr)
   have hY2 : (x ^ 2 - m) ^ 2 ≤ 258 * c ^ 2 * Real.exp u := by
-    have h1 : (x ^ 2 - m) ^ 2 ≤ 2 * (x ^ 2) ^ 2 + 2 * m ^ 2 := by nlinarith [sq_nonneg (x ^ 2 + m)]
+    have h1 : (x ^ 2 - m) ^ 2 ≤ 2 * (x ^ 2) ^ 2 + 2 * m ^ 2 := by linarith [sq_nonneg (x ^ 2 + m)]
     have h2 : (x ^ 2) ^ 2 = 64 * c ^ 2 * u ^ 2 := by rw [hx2]; ring
     have h3 : m ^ 2 ≤ c ^ 2 := by nlinarith
     nlinarith [sq_nonneg c, mul_le_mul_of_nonneg_left hu2 (sq_nonneg c)]
@@ -76,7 +76,7 @@ private theorem exp_mul_sq_sub_le_and_le {x m c t : ℝ} (hc : 0 < c) (hm0 : 0 �
           ≤ t ^ 2 * (258 * c ^ 2 * Real.exp u) / 2 * (Real.exp u * (8 / 7)) := by
             gcongr
         _ ≤ 148 * t ^ 2 * c ^ 2 * (Real.exp u * Real.exp u) := by
-            nlinarith [mul_nonneg (mul_nonneg (sq_nonneg t) (sq_nonneg c))
+            linarith [mul_nonneg (mul_nonneg (sq_nonneg t) (sq_nonneg c))
               (mul_nonneg (Real.exp_pos u).le (Real.exp_pos u).le)]
     linarith
   · refine (Real.exp_le_exp.2 (le_abs_self _)).trans ?_

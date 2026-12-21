@@ -227,7 +227,7 @@ theorem exists_Wfun_eq :
     rw [e1, e2] at hmain
     rw [e3, hC]
     refine hmain.trans ?_
-    nlinarith
+    linarith
   have hlim : Filter.Tendsto (fun N : ℕ => C / √((N : ℝ) + 1)) Filter.atTop (nhds 0) := by
     have h1 : Filter.Tendsto (fun N : ℕ => (N : ℝ) + 1) Filter.atTop Filter.atTop :=
       Filter.tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
@@ -236,7 +236,7 @@ theorem exists_Wfun_eq :
     refine Filter.eventually_atTop.2 ⟨⌈3 / α⌉₊, fun N hN => hbound N ?_⟩
     have h3 : 3 / α ≤ (N : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hN)
     rw [div_le_iff₀ hαpos] at h3
-    nlinarith
+    linarith
   have hG0 : |G| ≤ 0 := ge_of_tendsto hlim hev
   rw [abs_nonpos_iff, hG] at hG0
   exact sub_eq_zero.1 hG0

@@ -616,6 +616,6 @@ theorem abs_deriv_skVectorCavityAverage_le_sqrt {d N : ℕ} {Ω : Type*} [Measur
   have : 8 * β ^ 2 * d * Real.sqrt AF * (Real.sqrt Ad + Real.sqrt Ao) = 8 * β ^ 2 * (Td + To) := by
     rw [hTd, hTo]; ring
   rw [this]
-  nlinarith [h1, h2, h3, h4, mul_nonneg hβ hTd0, mul_nonneg hβ hTo0]
+  linarith [h1, h2, h3, h4, mul_nonneg hβ hTd0, mul_nonneg hβ hTo0]
 
 end SpinGlasses

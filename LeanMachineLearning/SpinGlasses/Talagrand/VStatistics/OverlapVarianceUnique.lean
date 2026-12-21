@@ -212,7 +212,7 @@ theorem exists_overlap_variance_le_smartPath_of_three_le :
       (mul_le_mul_of_nonneg_right hcL h0).trans hc'
     have h3 : L1 * aM * (aM * D) ≤ L1 * 2 * (aM * D) :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM' hL1) h0
-    nlinarith [mul_nonneg hL1 h0]
+    linarith [mul_nonneg hL1 h0]
   exact quad_le_of_sqrt_error hx0 hm0 ha hineq
 
 /-- **(5.83) for the smart path (Theorem 5.5.4), every number `M` of constraints.**  The book has
@@ -350,7 +350,7 @@ theorem unique_solution :
     have h4 : 4 * Kc / ((N : ℝ) + 1) < (q - q') ^ 2 := by
       rw [div_lt_iff₀ hm0]
       have := (div_lt_iff₀ hδ).1 hN1
-      nlinarith
+      linarith
     have e4 : 2 * (Kc / ((N : ℝ) + 1)) + 2 * (Kc / ((N : ℝ) + 1)) = 4 * Kc / ((N : ℝ) + 1) := by
       ring
     linarith

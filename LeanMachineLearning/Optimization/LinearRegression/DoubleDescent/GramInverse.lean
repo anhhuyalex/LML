@@ -144,11 +144,12 @@ theorem isUnit_det_gram_submatrix_ne (Z : Matrix m n ℝ) (hZ : IsUnit (Zᵀ * Z
   have := congrFun this i.1
   simpa [extendNe, i.2] using this
 
-/-- **Dual-vector formula (core).** Let `Zⱼ` be `Z` without column `j`, `β = (Zⱼᵀ Zⱼ)⁻¹ Zⱼᵀ zⱼ` the
+/-- **Dual-vector formula.** Let `Zⱼ` be `Z` without column `j`, `β = (Zⱼᵀ Zⱼ)⁻¹ Zⱼᵀ zⱼ` the
 least-squares coefficients of column `zⱼ` on the others, and `r = zⱼ - Zⱼ β = (1 - P_{Zⱼ}) zⱼ` the
 residual. Then `r` solves the normal equations for the vector `e_j`: `Zᵀ r = ‖r‖² e_j`, and
 `r = Z c` with `c = e_j - extendNe β`. Applying `(Zᵀ Z)⁻¹` gives `c = ‖r‖² (Zᵀ Z)⁻¹ e_j`. -/
-private theorem dual_core (Z : Matrix m n ℝ) (hZ : IsUnit (Zᵀ * Z).det) (j : n) :
+private theorem single_sub_extendNe_eq_smul_inv_gram_mulVec (Z : Matrix m n ℝ)
+    (hZ : IsUnit (Zᵀ * Z).det) (j : n) :
     let Zj := Z.submatrix id (Subtype.val : {k // k ≠ j} → n)
     let β := ((Zjᵀ * Zj)⁻¹ * Zjᵀ) *ᵥ Z.col j
     let r := Z.col j - Zj *ᵥ β
@@ -190,7 +191,7 @@ theorem inv_gram_apply_self [DecidableEq m] (Z : Matrix m n ℝ) (hZ : IsUnit (Z
       (((1 - Matrix.gramProjector (Z.submatrix id (Subtype.val : {k // k ≠ j} → n))) *ᵥ Z.col j) ⬝ᵥ
         ((1 - Matrix.gramProjector (Z.submatrix id (Subtype.val : {k // k ≠ j} → n))) *ᵥ
           Z.col j))⁻¹ := by
-  have h := congrFun (dual_core Z hZ j) j
+  have h := congrFun (single_sub_extendNe_eq_smul_inv_gram_mulVec Z hZ j) j
   rw [Matrix.one_sub_gramProjector_mulVec]
   simp only [Pi.sub_apply, Pi.smul_apply, mulVec_single_one, col_apply, smul_eq_mul,
     extendNe, Pi.single_eq_same, dite_true, sub_zero] at h
@@ -206,8 +207,8 @@ theorem inv_gram_apply_ne (Z : Matrix m n ℝ) (hZ : IsUnit (Zᵀ * Z).det) {i j
           (Z.submatrix id (Subtype.val : {k // k ≠ j} → n)))⁻¹ *
           (Z.submatrix id (Subtype.val : {k // k ≠ j} → n))ᵀ) *ᵥ Z.col j) ⟨i, hij⟩ *
         (Zᵀ * Z)⁻¹ j j := by
-  have h := congrFun (dual_core Z hZ j) i
-  have hj := congrFun (dual_core Z hZ j) j
+  have h := congrFun (single_sub_extendNe_eq_smul_inv_gram_mulVec Z hZ j) i
+  have hj := congrFun (single_sub_extendNe_eq_smul_inv_gram_mulVec Z hZ j) j
   simp only [Pi.sub_apply, Pi.smul_apply, mulVec_single_one, col_apply, smul_eq_mul, extendNe,
     Pi.single_eq_same, dite_true, sub_zero, Pi.single_eq_of_ne hij, hij, dite_false,
     zero_sub] at h hj

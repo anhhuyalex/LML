@@ -176,11 +176,11 @@ theorem abs_sub_cavity_pairTripleWeight_le_card {ι : Type*} [Fintype ι]
     have : 2 * (Fintype.card ι : ℝ) * (2 * |c| * J.card * M * D) =
         4 * Fintype.card ι * (|c| * J.card * M * D) := by ring
     rw [this]
-    nlinarith [mul_le_mul_of_nonneg_left hX3 (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hn0)]
+    linarith [mul_le_mul_of_nonneg_left hX3 (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hn0)]
   have hexp2 : 2 * (Fintype.card (Fin 2) : ℝ) * (2 * |c| * J.card * M * D) ≤ 24 := by
     rw [Fintype.card_fin]
     push_cast
-    nlinarith [hX3]
+    linarith [hX3]
   have hX₁b : ∀ s, X₁ s ≤ Real.exp (12 * Fintype.card ι) * a₀ := fun s => by
     have h := integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul hu.toPairPotential c J
       t q s v (R := ι) (Pold := Pold) (fun σ => g σ ^ 2) (fun σ => sq_nonneg _)

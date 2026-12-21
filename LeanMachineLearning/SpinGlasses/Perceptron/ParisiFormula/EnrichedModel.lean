@@ -418,9 +418,11 @@ theorem measurable_enrichedBaseEnergy_uncurry {L : Finset (Fin r → V)} {Ω : T
 theorem measurable_enrichedBaseEnergy {L : Finset (Fin r → V)} (w : L → ℝ)
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (x : (Fin N → ℤˣ) × L) :
     Measurable fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
-      enrichedBaseEnergy w h b u ω x :=
-  (measurable_enrichedBaseEnergy_uncurry (w := fun _ : Unit => w) (fun _ => measurable_const)
-    h b u x).comp (measurable_const (a := ()).prodMk measurable_id)
+      enrichedBaseEnergy w h b u ω x := by
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have hm := (measurable_enrichedBaseEnergy_uncurry (w := fun _ : Unit => w)
+      (fun _ => measurable_const) h b u x).comp (measurable_const (a := ()).prodMk measurable_id)
+  exact hm
 
 /-- The energy of the enriched model at a configuration `x` is jointly measurable in the pattern
 count, the disorder and weights `w ω_c` that depend measurably on a parameter `ω_c`. -/

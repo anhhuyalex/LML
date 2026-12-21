@@ -102,7 +102,9 @@ theorem measurable_clauseEnergy_uncurry {p : ℕ} {θ : T → (Fin p → ℝ) �
     exact hθm.comp h2
   have hφ : Measurable fun q : (ℕ × (ℕ → T)) × (ι → κ → ℝ) => (q.1.1, (q.1.2, q.2)) := by
     fun_prop
-  exact hg.comp hφ
+  -- elaborate the composition before comparing it with the goal (much cheaper unification)
+  have h := hg.comp hφ
+  exact h
 
 /-- **Effect of one clause on the free energy (Talagrand (6.189)-(6.192)).** Let the clause `I` be
 replaced, in a disorder `ω`, by a random `Po(lam) ⊗ ν^{⊗ℕ}` clause `c` instead of the empty clause
@@ -499,7 +501,7 @@ theorem exists_integral_sq_sub_integral_replicaFreeEnergy_le {p : ℕ} (hp : 1 �
       rw [this]
       have h1 : (N.choose p : ℝ) * lam * lam ≤ N * γ₀ / p * γ₀ :=
         mul_le_mul hcl hlamγ lam.coe_nonneg (by positivity)
-      nlinarith
+      linarith
     calc (N.choose p : ℝ) * (((N : ℝ)⁻¹) ^ 2 * (((lam : ℝ) + (lam : ℝ) ^ 2) * Q))
         = ((N : ℝ)⁻¹) ^ 2 * ((N.choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2)) * Q := by ring
       _ ≤ ((N : ℝ)⁻¹) ^ 2 * (N * γ₀ / p * (1 + γ₀)) * Q := by

@@ -94,8 +94,17 @@ theorem integral_skGibbsEnergy_gaussian_part_sq (hN : 0 < N) (σ : Fin N → ℤ
       ((Real.sqrt N)⁻¹ * β *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))) ^ 2
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) = ∑ p, a p ^ 2 := by
-    simpa only [a, dotProduct, sq, Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm] using
-      integral_dotProduct_mul_dotProduct_pi_gaussianReal a a
+    have hpt : ∀ g : FinPairs N → ℝ, ((Real.sqrt N)⁻¹ * β *
+        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))) ^ 2 =
+        (a ⬝ᵥ g) * (a ⬝ᵥ g) := fun g => by
+      have hag : (Real.sqrt N)⁻¹ * β *
+          (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) = a ⬝ᵥ g := by
+        simp only [a, dotProduct, Finset.mul_sum]
+        exact Finset.sum_congr rfl fun p _ => by ring
+      rw [hag, sq]
+    simp only [hpt]
+    rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
+    simp only [dotProduct, sq]
   rw [hsecond]
   have hsum := sum_sk_first_moment_term_sq hN β σ
   change (∑ p : FinPairs N, a p ^ 2 / 2) = _ at hsum
