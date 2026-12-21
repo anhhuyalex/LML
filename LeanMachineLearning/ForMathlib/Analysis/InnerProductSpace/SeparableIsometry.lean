@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
 # Embedding a separable Hilbert space along an orthonormal sequence
@@ -37,18 +38,6 @@ open scoped InnerProductSpace
 variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
-/-- An orthonormal family in a separable inner product space is countable: two of its members are at
-distance at least `1`. -/
-theorem Orthonormal.countable_of_separableSpace [SeparableSpace E] {v : ι → E}
-    (hv : Orthonormal 𝕜 v) : Countable ι := by
-  refine Pairwise.countable_of_isOpen_disjoint (s := fun i => Metric.ball (v i) (1 / 2))
-    (fun i j hij => Metric.ball_disjoint_ball ?_) (fun i => Metric.isOpen_ball)
-    fun i => Metric.nonempty_ball.2 (by norm_num)
-  have h : ‖v i - v j‖ ^ 2 = 2 := by
-    rw [@norm_sub_sq 𝕜, hv.1 i, hv.1 j, hv.2 hij]
-    norm_num
-  rw [dist_eq_norm]
-  nlinarith [norm_nonneg (v i - v j)]
 
 /-- **A separable Hilbert space embeds isometrically into every Hilbert space with an infinite
 orthonormal sequence**: map a countable Hilbert basis into the sequence. -/

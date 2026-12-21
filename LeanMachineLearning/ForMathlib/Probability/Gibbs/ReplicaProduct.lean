@@ -71,7 +71,7 @@ theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :
 /-- For a finite family of σ-finite base measures, the product of their exponential tilts
 is the tilt of the product base law by the sum of the coordinate energies. This uses
 the product-density formula `Measure.pi_withDensity`. -/
-theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
+theorem Measure.pi_tilted_eq_tilted_sum {J : Type*} [Fintype J] {A : J → Type*}
     [∀ j, MeasurableSpace (A j)] (ν : ∀ j, Measure (A j)) [∀ j, SigmaFinite (ν j)]
     (e : ∀ j, A j → ℝ) :
     Measure.pi (fun j => (ν j).tilted (e j)) =
@@ -104,11 +104,11 @@ theorem Measure.pi_tilted {J : Type*} [Fintype J] {A : J → Type*}
 omit [IsFiniteMeasure μ] in
 /-- **Replica product of Gibbs measures.** The `ι`-fold product of `μ.tilted E` is the tilt of the
 product base law by the energy summed over replicas, by TauCeti's product-density argument
-in `Measure.pi_tilted`. -/
+in `Measure.pi_tilted_eq_tilted_sum`. -/
 theorem pi_tilted_eq_tilted_pi [SigmaFinite μ] {E : α → ℝ} :
     Measure.pi (fun _ : ι => μ.tilted E) =
       (Measure.pi fun _ : ι => μ).tilted (fun σ => ∑ i, E (σ i)) :=
-  Measure.pi_tilted (fun _ : ι => μ) (fun _ => E)
+  Measure.pi_tilted_eq_tilted_sum (fun _ : ι => μ) (fun _ => E)
 
 /-- Adding an interaction to independent finite Gibbs laws gives the Gibbs law of the sum
 of the one-site energies and the interaction, relative to counting measure. -/

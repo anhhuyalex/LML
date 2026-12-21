@@ -1636,6 +1636,75 @@ Write `theta = 1 - exp(-beta)` in statements only where it shortens them (no wra
 - [x] **G21. Blueprint section for Chapter 6**, `\lean`/`\uses`/`\zksource`, errata remarks
       ((6.25), `beta` sign convention, `Z^{(ij)}` second equality, `lambda_max` sign for `beta < 0`).
 
+### Audit of Chapter 6 against the source text (2026-12-20)
+
+Sections 6.1--6.7 and Exercises 6.1--6.3 read line by line against the blueprint. G14--G21 had
+closed the chapter without these. In the source, `(6.16)` is the self-averaging statement
+`Pr(|Φ_G - E Φ_G| > ε) → 0`; the formula for `E[Z_G]` after it is unnumbered. G17 and
+`rem:inference-zk:potts-errata` label the latter `(6.16)`, so self-averaging was never treated.
+
+- [ ] **G22. §6.1, `(6.2)`--`(6.6)`: energy levels.** For a finite state space and an energy `H`:
+      `log Z(β)` is within `log #(energy levels)` of `max_e (log N(e) - β e)`, and
+      `d log Z / dβ = -⟨H⟩`. Reuse `hasDerivAt_log_sum_exp_path`; for `(6.5)`,
+      `hasDerivAt_comp_prodMk_of_stationary`.
+- [ ] **G23. Exercise 6.1 on a general graph.** The reduction of the factor-graph Bethe sum to
+      `∑ log Z^(i) - ∑ log Z^(ij)` is an identity at any fixed point, not only on trees. Check
+      `SimpleGraph.sum_bethe_terms_eq_sum_log_sub` first.
+- [ ] **G24. §6.5: the ferromagnetic free entropy as a function of `a`.** Its derivative is a
+      positive factor times `RHS(a) - a`, so stable fixed points are local maxima; for `q ≥ 3` a
+      fixed point `a > 1/q` with larger free entropy exists already at `β_stab` (first order);
+      for `q = 2` `a = 1/2` is the only fixed point iff `β ≥ β_stab` (second order; reuse
+      `Real.exists_ne_zero_tanh_mul_artanh_iff`).
+- [ ] **G25. `(6.14)` for `q = 2` on random `d`-regular graphs, `β < 0`** (Dembo--Montanari): zero
+      field, from the `B > 0` theorem and `B → 0+`.
+- [ ] **G26. `(6.16)`: self-averaging on `G(N, c/N)`.** Efron--Stein over the pairs of vertices:
+      `Var (log Z) ≤ N c β² / 2`. Reuse `variance_le_half_sum_integral_sq_sub`.
+- [ ] **G27. §6.6: the annealed free entropy.** `(1/N) log E[Z] → log q + (c/2) log (1 - θ/q)`
+      for `β ≥ 0` on a random graph with `c N / 2` edges, i.e. `Φ_anneal = Φ_Bethe` at `1/q`.
+- [ ] **G28. §6.6, `(6.21)`, `(6.23)` and `c_KS > c_ann`.** Mean and variance of a sum of a random
+      number of i.i.d. messages (Wald identities); `2 log q / log (q/(q-1)) < (q-1)²` for all
+      `q ≥ 5` (the erratum remark says this is not formalized).
+- [ ] **G29. Split the two proofs over 80 lines** (`tendsto_sum_log_partition_graph_div`,
+      `ncard_subset_edgeSet_graph_mul_le`).
+- [ ] **G30. Recheck after the merge of 2026-12-20** (Lean v4.38.0-rc2, Statlib): build, lint,
+      declaration checks, and duplicates of our lemmas in Statlib and the new Mathlib.
+
+#### Duplicates and generalizations (to-do list, 2026-12-21, after the merge)
+
+Found by searching Octo (`repo:anhhuyalex/LML` and Mathlib) and by comparing declaration names
+with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items above.
+
+- [ ] **G31. 56 names are declared both in LML and in Tau Ceti**, so a file cannot import both
+      modules. 31 LML files are affected, mostly `ForMathlib` (`Artanh`, `Tanh`, `TanhSigmoid`,
+      `Portmanteau`, `DerivSign`, `Embedding`) and `Renormalization/Finpartition`
+      (`IsPairing`, `part_restrict`; also `Pairing.two_mul_card_parts` restates
+      `IsPairing.card_eq_two_mul`). Where Tau Ceti's statement is the same or stronger, delete the
+      LML copy and import the Tau Ceti module. Where the LML statement says something else
+      (`IsCompact.tendsto_nhds_of_tendsto_comp` assumes less; `Matrix.mul_mul_transpose_apply`,
+      `Real.one_add_tanh_div_two`, `Real.hasDerivAt_tanh`,
+      `MeasureTheory.im_resolventTransform`,
+      `HasSubgaussianMGF.hasSubexponentialMGF` have other conclusions), keep it under a name of
+      its own.
+- [ ] **G32. Efron--Stein with a pointwise cost.** If
+      `(φ ω - φ (update ω i c))² ≤ D i (ω i) c` then `Var φ ≤ ½ ∑_i ∫ D i d(μ_i × μ_i)`. Add to
+      `EfronStein.lean` and derive G26 from it. `variance_pi_le_sum_sq_of_abs_sub_le` is the case
+      of a constant cost up to the factor. `variance_comp_sum_pi_bernoulli_le` cannot use it: its
+      cost depends on the other coordinates.
+- [ ] **G33. `log` of a finite sum of nonnegative terms** lies within `[m, m + log #s]`, `m` the
+      largest `log`. G22's statement about energy levels is one instance.
+- [ ] **G34. Self-averaging along a filter** of finite vertex types with `card → ∞`, not only
+      `Fin N`.
+- [ ] **G35. Limits of fixed points, without a model.** For `K` compact and `T` continuous in
+      `(b, x)`: if `u b ∈ K` are fixed points of `T b` near `b₀`, `v ≤ u b`, and `v` is the
+      greatest fixed point of `T b₀` in `K`, then `u b → v`. G25 is one instance.
+- [ ] **G36. Exercise 6.1 should specialize `FactorGraph.betheFreeEntropy`**, not spell out its
+      three sums again.
+- [ ] **G37. `𝔼_{f : Fin M → E} ∏_k w (f k) = (𝔼 w)^M` is `Finset.expect_pow`**; use it in G27.
+- [ ] **G38. Replace special cases by the general results:** the Poisson compound-mean lemma
+      `integrable_and_integral_sum_range_poisson_infinitePi` by Wald's identity for any law of the
+      number of terms (G28), and `Potts.annealed_five_lt_sixteen` by the statement for all
+      `q ≥ 5`.
+
 ### Duplicates and generalizations found while doing Chapter 5 (audit of 2026-12-17, later)
 
       **Done** `thm:inference-zk:matching-factor`, `potts-bethe`, `potts-paramagnet`, `potts-ferromagnet`, `potts-stability`, `potts-ising`, `rem:inference-zk:potts-errata`.

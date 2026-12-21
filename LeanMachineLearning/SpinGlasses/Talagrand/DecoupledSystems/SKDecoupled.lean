@@ -89,7 +89,7 @@ theorem decoupled_partition_function_eq [DecidableEq ι] (Y : ι → ℝ) :
 
 /-- **Decoupled Local Marginal Magnetization (Eq. 1.36):**
 The Gibbs average of spin `σ j` in the decoupled model is `tanh(Y j)`: the Gibbs law is the
-product of the single spin laws (`Measure.pi_tilted`), so this is the mean of one spin. -/
+product of the single spin laws (`Measure.pi_tilted_eq_tilted_sum`), so this is the mean of one spin. -/
 theorem decoupled_gibbs_spin_eq (Y : ι → ℝ) (j : ι) :
     ∫ σ : ι → ℤˣ, ((σ j : ℤ) : ℝ)
       ∂(Measure.count.tilted fun σ => ∑ i, ((σ i : ℤ) : ℝ) * Y i) =
@@ -97,7 +97,7 @@ theorem decoupled_gibbs_spin_eq (Y : ι → ℝ) (j : ι) :
   have (i : ι) : IsProbabilityMeasure
       (Measure.count.tilted fun s : ℤˣ => ((s : ℤ) : ℝ) * Y i) :=
     isProbabilityMeasure_tilted Integrable.of_finite
-  have h := Measure.pi_tilted (fun _ : ι => (Measure.count : Measure ℤˣ))
+  have h := Measure.pi_tilted_eq_tilted_sum (fun _ : ι => (Measure.count : Measure ℤˣ))
     (fun i s => ((s : ℤ) : ℝ) * Y i)
   rw [Measure.pi_count] at h
   rw [← h, ← integral_count_tilted_units_int_eq_tanh,

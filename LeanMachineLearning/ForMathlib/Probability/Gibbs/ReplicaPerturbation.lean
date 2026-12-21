@@ -16,7 +16,7 @@ public import Mathlib.Algebra.Order.Chebyshev
 If `ρ` is a probability measure and `δ` a bounded energy, the `ι`-replica average of an observable
 under `ρ.tilted δ` is close to that under `ρ` when `ρ(δ²)` is small, with an exponential factor in
 the sup norm of `δ` only.  The bound follows from the weighted tilt comparison
-`abs_integral_tilted_sub_integral_tilted_le_weighted` and `Measure.pi_tilted`.
+`abs_integral_tilted_sub_integral_tilted_le_weighted` and `Measure.pi_tilted_eq_tilted_sum`.
 
 * `MeasureTheory.abs_integral_pi_tilted_sub_le`: the comparison.
 -/

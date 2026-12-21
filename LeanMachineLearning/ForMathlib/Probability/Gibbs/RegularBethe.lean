@@ -217,7 +217,7 @@ theorem hasDerivAt_regularBethe (hJ : 0 < J) (hd : 1 ≤ d) {h : ℝ → ℝ}
   have hF2 := ((h2.cosh).log (cosh_pos _).ne').const_mul d
   have htanh : HasFDerivAt (fun p : ℝ × ℝ => tanh p.2)
       ((1 - t ^ 2) • ContinuousLinearMap.snd ℝ ℝ ℝ) (B, h B) :=
-    (hasDerivAt_tanh (h B)).comp_hasFDerivAt_of_eq (B, h B) hasFDerivAt_snd rfl
+    (hasDerivAt_tanh_one_sub_sq (h B)).comp_hasFDerivAt_of_eq (B, h B) hasFDerivAt_snd rfl
   have hF4 := ((((htanh.pow 2).const_mul (tanh J)).const_add 1).log hQ.ne').const_mul (d / 2)
   have hΦ := ((hF1.sub hF2).add_const (d / 2 * log (cosh J))).sub hF4
   -- the magnetization, by the addition formula of `tanh`

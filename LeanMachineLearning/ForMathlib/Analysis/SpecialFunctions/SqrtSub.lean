@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Normed.Module.Basic
+public import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Estimates for differences of square roots
@@ -43,18 +44,6 @@ theorem abs_one_div_two_mul_sqrt_le {δ v : ℝ} (hδ : 0 < δ) (h : δ ≤ v) :
   rw [abs_of_nonneg (by positivity)]
   gcongr
 
-/-- `√(a + b) ≤ √a + √b`: for nonnegative `a, b` because `(√a + √b)² = a + b + 2 √a √b`; a
-negative argument has square root `0` and only lowers the left side. -/
-theorem sqrt_add_le_add_sqrt (a b : ℝ) : Real.sqrt (a + b) ≤ Real.sqrt a + Real.sqrt b := by
-  rcases le_total a 0 with ha | ha
-  · rw [Real.sqrt_eq_zero_of_nonpos ha, zero_add]
-    exact Real.sqrt_le_sqrt (by linarith)
-  rcases le_total b 0 with hb | hb
-  · rw [Real.sqrt_eq_zero_of_nonpos hb, add_zero]
-    exact Real.sqrt_le_sqrt (by linarith)
-  exact Real.sqrt_le_iff.2 ⟨by positivity, by
-    nlinarith [Real.sq_sqrt ha, Real.sq_sqrt hb, mul_nonneg (Real.sqrt_nonneg a)
-      (Real.sqrt_nonneg b)]⟩
 
 /-- `(√a - √b)² ≤ |a - b|`, since `|√a - √b| ≤ √|a - b|` by subadditivity of `√`. -/
 theorem sq_sqrt_sub_le_abs_sub (a b : ℝ) : (Real.sqrt a - Real.sqrt b) ^ 2 ≤ |a - b| := by

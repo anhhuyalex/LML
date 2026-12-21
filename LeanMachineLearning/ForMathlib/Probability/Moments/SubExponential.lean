@@ -732,7 +732,7 @@ lemma Kernel.HasSubexponentialMGF.ae_hasSubexponentialMGF {Ω' : Type*}
 
 namespace HasSubexponentialMGF
 
-lemma _root_.ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF {c : ℝ≥0}
+lemma _root_.ProbabilityTheory.HasSubgaussianMGF.toHasSubexponentialMGF {c : ℝ≥0}
     (h : HasSubgaussianMGF X c μ) (b : ℝ) :
     HasSubexponentialMGF X c b μ where
   integrable_exp_mul t _ := h.integrable_exp_mul t

@@ -309,7 +309,7 @@ private theorem iIndepFun_hasLaw_poissonCountingMeasure_apply_of_finite {Ω κ :
   refine ⟨fun i => ?_,
     iIndepFun.congr (fun i => ae_of_all P fun ω => (hMeq i ω).symm) hK⟩
   have hYi := hall.precomp (g := fun n => (n, some i)) (fun a b hab => by simpa using hab)
-  have h := hYi.hasLaw_tsum_natCast_poissonMeasure (fun n => hYo n (some i)) (R := μ (A i)) (by
+  have h := hYi.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq (fun n => hYo n (some i)) (R := μ (A i)) (by
     rw [hμA]
     refine tsum_congr fun n => ?_
     rw [congrFun (hrate i) n, ENNReal.coe_toNNReal (hterm n i)])

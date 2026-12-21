@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.Finpartition
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.IntegralOdd
+public import TauCeti.MeasureTheory.Integral.OddSymmetric
 public import Mathlib.Probability.Moments.Basic
 
 /-!
@@ -116,7 +116,7 @@ theorem blockMoment_eq_zero_of_odd {E : Type*} [MeasurableSpace E] [InvolutiveNe
     [MeasurableNeg E] (ν : Measure E) [ν.IsNegInvariant] {X : ι → E → ℝ}
     (hX : ∀ i, Function.Odd (X i)) {B : Finset ι} (hB : Odd B.card) :
     blockMoment ν X B = 0 :=
-  integral_eq_zero_of_odd ν fun z => by
+  integral_eq_zero_of_odd (μ := ν) <| ae_of_all _ fun z => by
     rw [Finset.prod_congr rfl fun i _ => hX i z, Finset.prod_neg, hB.neg_one_pow, neg_one_mul]
 
 /-- A joint moment of an odd number of odd observables vanishes under a negation-invariant law. -/

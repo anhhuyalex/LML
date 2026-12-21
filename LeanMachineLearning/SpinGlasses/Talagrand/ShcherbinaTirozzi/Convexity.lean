@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InnerProd
+public import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral

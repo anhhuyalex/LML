@@ -31,7 +31,7 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
   have hL : ∀ u : ℝ, HasDerivAt (fun u => Real.log (Real.cosh (x + u))) (Real.tanh (x + u)) u :=
     fun u => (Real.hasDerivAt_log_cosh (x + u)).comp_const_add x u
   have hT : ∀ u : ℝ, HasDerivAt (fun u => Real.tanh (x + u)) (1 - Real.tanh (x + u) ^ 2) u :=
-    fun u => (Real.hasDerivAt_tanh (x + u)).comp_const_add x u
+    fun u => (Real.hasDerivAt_tanh_one_sub_sq (x + u)).comp_const_add x u
   have hT2 : ∀ u : ℝ, HasDerivAt (fun u => Real.tanh (x + u) ^ 2)
       (2 * Real.tanh (x + u) * (1 - Real.tanh (x + u) ^ 2)) u :=
     fun u => (Real.hasDerivAt_tanh_sq (x + u)).comp_const_add x u

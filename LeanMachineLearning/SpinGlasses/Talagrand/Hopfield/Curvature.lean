@@ -73,7 +73,7 @@ theorem hasDerivAt_deriv_sum_log_cosh_sub_sq_norm_line (η : ι → E) (β a : �
       (∑ i, β ^ 2 * ⟪η i, v⟫ ^ 2 * (1 - Real.tanh (β * ⟪η i, z + t • v⟫ + h i) ^ 2) -
         a * ‖v‖ ^ 2) t := by
   have hsum := HasDerivAt.fun_sum (u := Finset.univ) fun i _ =>
-    ((Real.hasDerivAt_tanh (β * ⟪η i, z + t • v⟫ + h i)).comp t
+    ((Real.hasDerivAt_tanh_one_sub_sq (β * ⟪η i, z + t • v⟫ + h i)).comp t
       (hasDerivAt_affine_line (η i) β (h i) z v t)).const_mul (β * ⟪η i, v⟫)
   have hinner := (HasDerivAt.inner ℝ (hasDerivAt_line z v t) (hasDerivAt_const t v)).const_mul a
   convert hsum.sub hinner using 1

@@ -44,8 +44,8 @@ theorem log_cosh_sub_const_derivative_bounds (c : ℝ) :
   have e : (deriv fun x => Real.log (Real.cosh x) - c) = Real.tanh := funext fun x => (h1 x).deriv
   have ht : ∀ x, |Real.tanh x| ≤ 1 := fun x => (Real.abs_tanh_lt_one x).le
   refine ⟨fun x => (h1 x).differentiableAt, fun x => by rw [e]; exact ht x, ?_, fun x => ?_⟩
-  · rw [e]; exact fun x => (Real.hasDerivAt_tanh x).differentiableAt
-  · rw [e, (Real.hasDerivAt_tanh x).deriv,
+  · rw [e]; exact fun x => (Real.hasDerivAt_tanh_one_sub_sq x).differentiableAt
+  · rw [e, (Real.hasDerivAt_tanh_one_sub_sq x).deriv,
       abs_of_nonneg (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 (ht x)))]
     exact sub_le_self _ (sq_nonneg _)
 

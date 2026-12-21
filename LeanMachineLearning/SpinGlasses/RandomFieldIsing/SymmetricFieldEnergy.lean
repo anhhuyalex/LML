@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
 public import Mathlib.MeasureTheory.Measure.Support
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniqueMaximizer
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
-import LeanMachineLearning.ForMathlib.MeasureTheory.Group.IntegralOdd
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
 import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
@@ -58,7 +58,7 @@ theorem hasDerivAt_integral_tanh_mul_add {μ : Measure ℝ} [IsFiniteMeasure μ]
     (f := fun y => Real.tanh (β * y)) (f' := fun y => β * (1 - Real.tanh (β * y) ^ 2))
     (m := id) (m' := fun _ => 1) (σ := fun _ => 1) (σ' := fun _ => 0)
     (by simpa using memLp_one_iff_integrable.2 hμ)
-    (fun y => (((Real.hasDerivAt_tanh (β * y)).comp y
+    (fun y => (((Real.hasDerivAt_tanh_one_sub_sq (β * y)).comp y
       ((hasDerivAt_id y).const_mul β))).congr_deriv (by rw [mul_one, mul_comm]))
     (.of_bound (by fun_prop : Continuous _).aestronglyMeasurable 1
       (ae_of_all _ fun z => (Real.abs_tanh_lt_one _).le))
@@ -264,7 +264,8 @@ theorem tendsto_inv_mul_integral_rfim_energy_of_strictConcaveOn [μ.IsNegInvaria
     isCompact_Icc (Icc_subset_Icc_left (by norm_num))
     (fun _ => exists_mem_Icc_isMaxOn_rfim_rs_potential hμ) fun x hx y hy h1 h2 =>
       eq_of_isMaxOn_rfim_rs_potential hμ hβ hg
-        (integral_eq_zero_of_odd μ fun h => by rw [mul_neg, Real.tanh_neg]).ge hx.1 hy.1
+        (integral_eq_zero_of_odd (μ := μ) (ae_of_all _ fun h => by rw [mul_neg, Real.tanh_neg])).ge
+          hx.1 hy.1
         (h1.of_subset (subset_univ _)) (h2.of_subset (subset_univ _))) hm
 
 /-- For `h ~ N(0, v)` and `β > 0` the function `m ↦ 𝔼 tanh (β (h + m))` is strictly concave on

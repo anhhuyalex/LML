@@ -356,7 +356,7 @@ theorem Pairing.card_sub_one_mul_card_sub_three_mul_sum_offDiag_parts {R : Type*
 /-- A pairing of a set with `2 * m` elements has `m` blocks. -/
 theorem Pairing.card_parts_of_card_eq {α : Type*} [DecidableEq α] {s : Finset α} {m : ℕ}
     (P : Pairing s) (hs : s.card = 2 * m) : P.val.parts.card = m := by
-  have hp := P.two_mul_card_parts
+  have hp := (Finpartition.isPairing_iff.2 P.property).card_eq_two_mul
   omega
 
 /-- Indexing the blocks of a pairing by any equivalence does not change the product of a

@@ -64,7 +64,7 @@ theorem integral_id_mul_tanh_affine_gaussianReal (b c : ℝ) :
     ∫ z, z * Real.tanh (b * z + c) ∂(gaussianReal 0 1) =
       b * ∫ z, (1 - Real.tanh (b * z + c) ^ 2) ∂(gaussianReal 0 1) := by
   have h := integral_deriv_comp_affine_mul_id_gaussianReal_of_bounded
-    (f' := Real.tanh) (f'' := fun y => 1 - Real.tanh y ^ 2) (C₂ := 1) Real.hasDerivAt_tanh
+    (f' := Real.tanh) (f'' := fun y => 1 - Real.tanh y ^ 2) (C₂ := 1) Real.hasDerivAt_tanh_one_sub_sq
     (fun y => by
       have h0 := sq_nonneg (Real.tanh y)
       have h1 : Real.tanh y ^ 2 ≤ 1 := by

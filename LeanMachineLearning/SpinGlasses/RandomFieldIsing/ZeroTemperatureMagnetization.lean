@@ -76,7 +76,7 @@ theorem tendsto_maximizer_rfim_rs_potential (hμ : Integrable id μ) {ι : Type*
     Tendsto m l (𝓝 m₀) := by
   let G : ℝ → ℝ := fun m => -(m ^ 2 / 2) + ∫ h, |h + m| ∂μ
   have hG : Continuous G := .add (by fun_prop) (continuous_integral_abs_add hμ)
-  refine ((isCompact_Icc (a := (-1 : ℝ)) (b := 1)).inter_right hS).tendsto_nhds_of_tendsto_comp
+  refine ((isCompact_Icc (a := (-1 : ℝ)) (b := 1)).inter_right hS).tendsto_nhds_of_unique_preimage
     hG.continuousOn (fun x hx h => huniq x hx.2 fun y hy => (hm₀ hy).trans_eq h.symm) ?_ ?_
   · filter_upwards [hm, hβ.eventually_gt_atTop 0] with i h hi
     exact ⟨abs_le.1 (abs_le_one_of_isMaxOn_rfim_rs_potential hμ hi.ne' h.2), h.1⟩

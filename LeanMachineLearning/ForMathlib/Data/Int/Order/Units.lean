@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Basic.Real.Basic
+public import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Casts of units of `ℤ` into a ring
@@ -32,10 +33,6 @@ coordinates.
 
 namespace Int
 
-/-- A unit of `ℤ` cast into any (not necessarily associative) ring squares to one. -/
-theorem cast_units_mul_self {R : Type*} [NonAssocRing R] (u : ℤˣ) :
-    ((u : ℤ) : R) * ((u : ℤ) : R) = 1 := by
-  rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
 
 variable {ι : Type*} [Fintype ι]
 

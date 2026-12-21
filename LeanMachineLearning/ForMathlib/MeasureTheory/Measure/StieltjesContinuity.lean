@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueConvergence
 public import Mathlib.Analysis.Normed.Group.Bounded
+public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # The Stieltjes continuity theorem
@@ -45,14 +46,6 @@ theorem norm_resolvent_ofReal_le {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) :
   refine inv_anti₀ (abs_pos.2 hz) ?_
   simpa using abs_im_le_norm ((x : ℂ) - z)
 
-/-- The Stieltjes transform of a probability measure is bounded by `1 / |Im z|`. -/
-theorem norm_resolventTransform_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {z : ℂ}
-    (hz : z.im ≠ 0) : ‖resolventTransform (A := ℂ) ν z‖ ≤ |z.im|⁻¹ := by
-  rw [resolventTransform_def]
-  dsimp only
-  refine (norm_integral_le_of_norm_le_const
-    (ae_of_all ν fun x => norm_resolvent_ofReal_le hz x)).trans_eq ?_
-  rw [probReal_univ, mul_one]
 
 /-- **The Cauchy smoothing of a bounded uniformly continuous function converges uniformly.** -/
 theorem tendstoUniformly_integral_cauchyPDFReal {f : ℝ → E} (hf : UniformContinuous f) {C : ℝ}
@@ -140,7 +133,7 @@ theorem norm_integral_sub_integral_le_of_resolventTransform {ν ρ : Measure ℝ
     rw [hg, ← integral_cauchyPDFReal_smul_swap hf hC hε]
     refine integral_congr_ae (ae_of_all _ fun t => ?_)
     simp only [hS]
-    rw [im_resolventTransform t hε, inv_mul_cancel_left₀ Real.pi_ne_zero]
+    rw [im_resolventTransform_ofReal_add_mul_I t hε, inv_mul_cancel_left₀ Real.pi_ne_zero]
   have hgm : StronglyMeasurable g := by
     exact StronglyMeasurable.integral_prod_right
       (f := fun (x t : ℝ) => cauchyPDFReal x ε t • f t)

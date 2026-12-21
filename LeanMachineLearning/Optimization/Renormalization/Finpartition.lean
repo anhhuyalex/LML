@@ -13,6 +13,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.Data.Fintype.Perm
+public import TauCeti.Order.Partition.Pairing
 
 /-!
 # Finite-partition algebra for renormalization
@@ -88,11 +89,9 @@ def cumulantTransform [CommRing R] (f : Finset α → R) (s : Finset α) : R :=
   if s = ∅ then 0 else
     ∑ P : Finpartition s, cumulantCoefficient P * P.blockProduct f
 
-/-- A finite partition is a pairing when each of its blocks has cardinality two. -/
-def IsPairing {s : Finset α} (P : Finpartition s) : Prop :=
-  ∀ B ∈ P.parts, B.card = 2
-
-/-- A pairing of `s` is a finite partition of `s` into two-element blocks. -/
+/-- A pairing of `s` is a finite partition of `s` into two-element blocks, that is, a finite
+partition satisfying `Finpartition.IsPairing`. The property is stored unfolded so that it applies
+to a block directly; `Finpartition.isPairing_iff` converts it. -/
 def Pairing (s : Finset α) :=
   {P : Finpartition s // ∀ B ∈ P.parts, B.card = 2}
 
@@ -121,33 +120,9 @@ theorem pairingSum_def [CommSemiring R] (f : Finset α → R) (s : Finset α) :
     pairingSum f s =
       ∑ P : Pairing s, P.blockProduct f := rfl
 
-/-- Every pairing has half as many blocks as elements.
-
-Informal proof: sum the cardinalities of the blocks using `Finpartition.sum_card_parts` and replace
-each summand by two using `P.2`.  The source is the Mathlib finite-partition file linked in the
-module docstring. -/
-theorem Pairing.two_mul_card_parts {s : Finset α} (P : Pairing s) :
-    2 * P.val.parts.card = s.card := by
-  have h : ∑ B ∈ P.val.parts, B.card = s.card := P.val.sum_card_parts
-  have h' : ∑ B ∈ P.val.parts, B.card = ∑ B ∈ P.val.parts, 2 := by
-    apply Finset.sum_congr rfl
-    intro B hB
-    exact P.property B hB
-  rw [h'] at h
-  rw [Finset.sum_const, Nat.nsmul_eq_mul] at h
-  rw [← h, mul_comm]
-
-/-- A finite set of odd cardinality has no pairing.
-
-Informal proof: a pairing would make its cardinality twice the number of blocks by
-`Pairing.two_mul_card_parts`, contradicting oddness. -/
-theorem Pairing.isEmpty_of_odd_card {s : Finset α} (hs : Odd s.card) : IsEmpty (Pairing s) := by
-  by_contra h
-  simp only [not_isEmpty_iff] at h
-  obtain ⟨P⟩ := h
-  have h_eq : s.card = 2 * P.val.parts.card := (P.two_mul_card_parts).symm
-  have h_even : Even s.card := ⟨P.val.parts.card, by rw [h_eq, two_mul]⟩
-  exact Nat.not_odd_iff_even.mpr h_even hs
+/-- A finite set of odd cardinality has no pairing. -/
+theorem Pairing.isEmpty_of_odd_card {s : Finset α} (hs : Odd s.card) : IsEmpty (Pairing s) :=
+  ⟨fun P => (Nat.not_even_iff_odd.2 hs) (Finpartition.isPairing_iff.2 P.property).even_card⟩
 
 /-- In a pairing, an element has a unique distinct partner in its block.
 
@@ -1434,18 +1409,6 @@ theorem cumulantTransform_partitionTransform [CommRing R] (f : Finset α → R)
 section TracePairMatching
 
 variable {A B : Finset α}
-
-/-- The block of a restricted partition containing `x` is the trace on `b` of the original block
-containing `x`. -/
-lemma part_restrict {a b : Finset α} (P : Finpartition a) (hb : b ⊆ a) {x : α} (hx : x ∈ b) :
-    (P.restrict hb).part x = P.part x ∩ b := by
-  have hxa : x ∈ a := hb hx
-  have hmem : P.part x ∩ b ∈ (P.restrict hb).parts := by
-    rw [restrict]
-    refine Finset.mem_erase.mpr ⟨?_, Finset.mem_image.mpr ⟨P.part x, P.part_mem.2 hxa, rfl⟩⟩
-    exact Finset.ne_empty_iff_nonempty.mpr ⟨x, Finset.mem_inter.mpr ⟨P.mem_part hxa, hx⟩⟩
-  exact (Finpartition.part_eq_of_mem _ hmem
-    (Finset.mem_inter.mpr ⟨P.mem_part hxa, hx⟩))
 
 /-- A partial matching between the blocks of two finpartitions `π` and `σ`: a chosen subset `S` of
 `π`'s blocks, a chosen subset `T` of `σ`'s blocks, and a bijection pairing them up.

@@ -88,7 +88,7 @@ theorem tilted_pi_dilutedEnergy_unary [MeasurableSpace X] (η : Measure X) [Sigm
     (Measure.pi fun _ : ι => η).tilted (dilutedEnergy 1 θ r t) =
       Measure.pi fun i => η.tilted fun x => ∑ j ∈ range (r (unaryClauseEquiv ι i)),
         θ (t (unaryClauseEquiv ι i) j) (fun _ => x) := by
-  rw [Measure.pi_tilted]
+  rw [Measure.pi_tilted_eq_tilted_sum]
   exact congrArg _ (funext fun σ => dilutedEnergy_unary θ r t σ)
 
 end SpinGlasses

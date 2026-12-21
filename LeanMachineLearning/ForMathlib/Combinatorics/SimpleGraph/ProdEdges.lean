@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+public import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Products over ordered pairs of neighbours
@@ -64,11 +65,5 @@ theorem prod_prod_neighborFinset_sym2 (f : Sym2 V → M) :
   induction e with
   | _ i k => rw [Sym2.lift_mk]; simp only [Sym2.eq_swap (a := k), sq]
 
-/-- On a `d`-regular finite graph, `2 * |E| = |V| * d`. -/
-theorem IsRegularOfDegree.two_mul_card_edgeFinset {d : ℕ} (hG : G.IsRegularOfDegree d) :
-    2 * G.edgeFinset.card = Fintype.card V * d := by
-  have h := G.sum_degrees_eq_twice_card_edges
-  rw [sum_congr rfl fun i _ => hG i, sum_const, card_univ, smul_eq_mul] at h
-  exact h.symm
 
 end SimpleGraph

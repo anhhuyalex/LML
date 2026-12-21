@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.Independence.InfinitePi
 public import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.MeasureTheory.Measure.Prod
 
 /-! # Measure-preserving bijections; regrouping products and triples of coordinates
 
@@ -122,21 +123,6 @@ theorem measurePreserving_prod_regroup {W U V X : Type*} {mW : MeasurableSpace W
   have h3 := (measurePreserving_prodAssoc μW (μU.prod μV) μX).symm
   exact h3.comp (h2.comp h1)
 
-/-- Interchanging the middle factors `((a, b), (c, d)) ↦ ((a, c), (b, d))` preserves product
-measures. -/
-theorem measurePreserving_prodProdProdComm {A B C D : Type*} {mA : MeasurableSpace A}
-    {mB : MeasurableSpace B} {mC : MeasurableSpace C} {mD : MeasurableSpace D}
-    (μA : Measure A) (μB : Measure B) (μC : Measure C) (μD : Measure D)
-    [SFinite μA] [SFinite μB] [SFinite μC] [SFinite μD] :
-    MeasurePreserving (fun p : (A × B) × (C × D) => ((p.1.1, p.2.1), (p.1.2, p.2.2)))
-      ((μA.prod μB).prod (μC.prod μD)) ((μA.prod μC).prod (μB.prod μD)) := by
-  have h1 := measurePreserving_prodAssoc μA μB (μC.prod μD)
-  have h2 := (MeasurePreserving.id μA).prod ((measurePreserving_prodAssoc μB μC μD).symm)
-  have h3 := (MeasurePreserving.id μA).prod
-    ((Measure.measurePreserving_swap (μ := μB) (ν := μC)).prod (MeasurePreserving.id μD))
-  have h4 := (MeasurePreserving.id μA).prod (measurePreserving_prodAssoc μC μB μD)
-  have h5 := (measurePreserving_prodAssoc μA μC (μB.prod μD)).symm
-  exact h5.comp (h4.comp (h3.comp (h2.comp h1)))
 
 /-- Uncurrying preserves product measures on finite index types: the iterated product of a
 family `μ i k` is the product over index pairs. Taking `μ i k = ν` gives the i.i.d. statement. -/
