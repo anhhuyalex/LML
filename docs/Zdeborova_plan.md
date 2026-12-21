@@ -44,7 +44,7 @@ Scope: the Krzakala–Zdeborová commits 87e2fb49 (G1), 0e552605 (G2), 378ca70e 
 **Open to-dos found in this review.** For each item: the file and declaration, what to do, the existing lemma to reuse, and the effort.
 
 - [x] **Z1. `set_option quotPrecheck false` and duplicated notations (done 2026-12-20).** The three notations `𝒯[c, ρ, f, J]`, `rec[…]` and `⟪g⟫[G, f, J, ω]` are now declared once, as `scoped notation` in `SparseFerromagnet.lean`, with fully qualified names and no `quotPrecheck` override. The check rejects dot notation (`μ.prod ν`, `.map`) and numeric projections (`q.1.2`) in the right-hand side, so the notation uses `Measure.prod`, `Measure.map`, `Prod.fst`/`Prod.snd` and the ascription `(Prod.snd q : ℕ → ℝ) i`. The two copies in `SparseFreeEntropy.lean` are deleted, and `SparseBetheFreeEntropyLimit.lean` states its fixed point as `𝒯[c, ρ, f, J] ν = ν`.
-- [x] **Z2. Proofs longer than 80 lines (3 of 13 split 2026-12-20; the rest kept).** Split: `CompoundPoissonVariation.integral_sum_replace_compound` (91 → 66 lines) through the generic `integral_sum_range_poissonMeasure_of_swap` (Chen–Stein for exchangeable summands) and the private `integral_replace_term_swap`; `BetheFreeEntropy.hasDerivAt_betheFreeEntropy_chi` through `hasDerivAt_factorPartition_chi` and `hasDerivAt_edgePartition_chi`; `IsingBethe.exists_ising_bpFixedPoint` through `exists_nonneg_isFixedPt_ising_cavity` (the least fixed point of the cavity map, Knaster–Tarski). Kept, with the reason: `RandomFieldCavity.exists_isFixedPt_zeroTemperature_magnetized` (275), `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` (194), `Bethe.prod_lintegral_bpProduct_le_of_correlation` (191) and `prod_sum_bpProduct_le_of_attractive` (142), `SparseFerromagnet.tendsto_integral_covariance_binomialRandom` (164) and `tendsto_integral_magnetization_binomialRandom` (110), `SparseFreeEntropy.tendsto_integral_pair_binomialRandom` (126), `IsingEnergy.integral_tilted_isingEnergy_mul_le` (121), `PottsBP.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` (about 100) and `SparseBetheFreeEntropy.hasDerivAt_sparseBetheFreeEntropy` (81). Each one is a chain of `have`s sharing a dozen local definitions (`set`), so a split needs five or more lemmas with long explicit signatures and no new mathematics; the first split above shows the pattern when a step has a nameable statement.
+- [x] **Z2. Proofs longer than 80 lines (4 of 13 split 2026-12-20; the rest kept).** Split: `CompoundPoissonVariation.integral_sum_replace_compound` (91 → 66 lines) through the generic `integral_sum_range_poissonMeasure_of_swap` (Chen–Stein for exchangeable summands) and the private `integral_replace_term_swap`; `BetheFreeEntropy.hasDerivAt_betheFreeEntropy_chi` through `hasDerivAt_factorPartition_chi` and `hasDerivAt_edgePartition_chi`; `IsingBethe.exists_ising_bpFixedPoint` through `exists_nonneg_isFixedPt_ising_cavity` (the least fixed point of the cavity map, Knaster–Tarski). `RandomFieldCavity.exists_isFixedPt_zeroTemperature_magnetized` (275 → 185 lines) through `one_sub_exp_le_measureReal_Ici_neg_gaussianReal`, `measureReal_Ici_neg_one_gaussianReal_ge` and `integral_projIcc_add_ge`, reusing `gaussianReal_Ici_zero` and the new `Measure.measure_Iic_neg` instead of a hand-written symmetry argument, and by letting the one finite-sum lemma `hpi` serve both of its former copies. Kept, with the reason: `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` (194), `Bethe.prod_lintegral_bpProduct_le_of_correlation` (191) and `prod_sum_bpProduct_le_of_attractive` (142), `SparseFerromagnet.tendsto_integral_covariance_binomialRandom` (164) and `tendsto_integral_magnetization_binomialRandom` (110), `SparseFreeEntropy.tendsto_integral_pair_binomialRandom` (126), `IsingEnergy.integral_tilted_isingEnergy_mul_le` (121), `PottsBP.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` (about 100) and `SparseBetheFreeEntropy.hasDerivAt_sparseBetheFreeEntropy` (81). Each one is a chain of `have`s sharing a dozen local definitions (`set`), so a split needs five or more lemmas with long explicit signatures and no new mathematics; the first split above shows the pattern when a step has a nameable statement.
 - [x] **Z3. `classical` (checked 2026-12-20; all occurrences are needed).** The `classical` tactic lines of `IsingRecursionBounds.lean` (5), `IsingEnergy.lean` (4) and `FactorGraphMatching.lean` (2) and the `open Classical in` lines of `SparseFerromagnet.lean` were deleted and the files rebuilt: every one fails (`DecidableEq V` for an arbitrary finite `V`; `Fintype G.edgeSet` for a graph `G` that varies in `∫ G, …`, which cannot carry a `DecidableRel` instance; `Fintype (incidence scope).edgeSet`). They stay, as R15 records for `IsingPairCorrelation.lean`; `SparseFreeEntropy.lean` (4) and `SparseBetheFreeEntropyLimit.lean` (1) have the same cause as `SparseFerromagnet.lean`.
 - [x] **Z4. Rest of M12 (done 2026-12-20).** `integral_pi_fin_two_eq_integral_prod` now replaces `measurePreserving_finTwoArrow …integral_comp'` in `FreeEnergyComparison.lean` and `GaussianSmoothingPath.lean`. The other three call sites (`DovbyshSudakovLimit.lean` twice, `RandomParameterCounterexample.lean`) use the `MeasurePreserving` structure itself (integrability transfer, composition with `restrict_infinitePi`), not an equality of integrals, so the lemma does not apply.
 - [x] **Z5. `unfold` outside the new files (done 2026-12-20).** `IsingEnergy.lean` now uses `simp only [isingEnergy_apply]; fun_prop`.
@@ -1335,11 +1335,15 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
     the same shape but it is not stated); no caller.
   - The paragraph on glasses and replica symmetry breaking states nothing precise; blueprint only.
 
-- [x] **G7. Optional, decided: not formalized (closed 2026-12-18).** The lower bound for fields of any sign (large; Ruozzi 2012). Needs the
-      `2k` functions theorem (Mathlib has four functions), graph covers and Vontobel's description
-      of `Z_B` by covers.
-      Reason closed: the chapter's own statements (G5, G5b, G6) only need nonnegative fields; the
-      any-sign bound is a cited theorem of the Notes' bibliography, with no use below it.
+- [ ] **G7. The lower bound for fields of any sign (reopened 2026-12-20; not started).** Large
+      (Ruozzi 2012). Steps, in order: (1) the `2k` functions theorem (Mathlib has four functions
+      only: `Finset.four_functions_theorem`); (2) graph covers of a finite graph and the lift of
+      a factor graph to a cover; (3) Vontobel's description of `Z_B` as the limit of the
+      partition functions of the covers; (4) the inequality `Z_B ≤ Z` for any sign of the
+      fields from (1) and (3). The ferromagnetic case with nonnegative fields is already done
+      (`exists_ising_bethe_le`, Sudderth–Wainwright–Willsky 2007; see R1).
+      Consumers: none below it; the chapter's statements G5, G5b, G6 only need nonnegative fields.
+
 - [ ] **G8. Random regular graphs (configuration model), in progress (reopened 2026-12-20).**
       Exercise 4.2 is stated on `R(N, c)`; G4 for it needs the configuration model.
       Done (reuse, no new definition: the existing `Finpartition.Pairing` of the half-edge set
@@ -1639,6 +1643,16 @@ ground state, Chertkov 2008).
       (v) Generalization audit of the new theorems: `integral_sum_range_poissonMeasure_of_swap`
       was first written for `ℝ`-valued `a`; the proof only uses `integral_smul_poissonMeasure`, so it
       is now stated for any complete normed space `E` (the conclusion is `r • ∫ …`).
+      (vi) The symmetry of Gaussian tails, `P(X ≤ -c) = P(X ≥ c)`, is not in Mathlib or the
+      repository (Octo, both scopes; only `Measure.measure_neg` and `measure_Ici_zero_eq_inv_two`
+      exist). It is now `Measure.measure_Iic_neg` and `Measure.measureReal_Iic_neg` in
+      `ReflectionOrder.lean`, for any negation-invariant measure on any ordered additive group
+      (not only `gaussianReal 0 v` on `ℝ`); the Gaussian-specific copy was deleted.
+      Generalizations considered and kept: `one_sub_exp_le_measureReal_Ici_neg_gaussianReal` is
+      one-dimensional (a half-space tail of a Gaussian vector reduces to it by projection; no
+      caller); `integral_projIcc_add_ge` has three atoms `-1, 0, 1` (a finite chain of atoms is
+      the same proof by induction; no caller); the counts of `PairingCardinality.lean` are for
+      `Finset α` (a `Fintype`/`Set` form has no caller).
 - [x] **R18. Difference quotients along `1/(n+1)`.** `HasDerivAt.tendsto_slope_one_div_add_one` lived in a
       measurability file; moved to `ForMathlib/Analysis/Calculus/SlopeNat.lean` next to the new scaling
       limit `HasDerivAt.tendsto_nat_mul_div_add_one`.

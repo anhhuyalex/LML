@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntitone
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
 public import Mathlib.Analysis.Complex.ExponentialBounds
@@ -300,6 +301,100 @@ theorem existsUnique_isFixedPt_positiveTemperature (v : ℝ≥0) (J : ℝ) {n : 
     rw [abs_mul, abs_mul, abs_of_nonneg (inv_nonneg.2 (hpos y).le),
       abs_of_nonneg (sub_nonneg.2 (hsq y).le)]
 
+/-- **Gaussian tail bound, lower side**: a centered real Gaussian of variance `v` exceeds `-t`,
+`t ≥ 0`, with probability at least `1 - exp (-t² / (2 v))`. -/
+theorem one_sub_exp_le_measureReal_Ici_neg_gaussianReal (v : ℝ≥0) {t : ℝ} (ht : 0 ≤ t) :
+    1 - rexp (-t ^ 2 / (2 * v)) ≤ (gaussianReal 0 v).real (Ici (-t)) := by
+  have h3 := measureReal_union_le (μ := gaussianReal 0 v) (Iic (-t)) (Ici (-t))
+  rw [Iic_union_Ici, probReal_univ, Measure.measureReal_Iic_neg] at h3
+  linarith [measureReal_Ici_gaussianReal_le v ht]
+
+/-- A centered Gaussian of variance `v ≤ 1 / 8` exceeds `-1` with probability at least `49 / 50`
+(the upper tail beyond `1` is at most `exp (-1 / (2 v)) ≤ exp (-4) ≤ 1 / 50`). -/
+theorem measureReal_Ici_neg_one_gaussianReal_ge {v : ℝ≥0} (hv0 : v ≠ 0) (hv : v ≤ 1 / 8) :
+    49 / 50 ≤ (gaussianReal 0 v).real (Ici (-1)) := by
+  refine le_trans ?_ (one_sub_exp_le_measureReal_Ici_neg_gaussianReal v zero_le_one)
+  have hv' : (v : ℝ) ≤ 1 / 8 := by exact_mod_cast hv
+  have hvpos : (0 : ℝ) < v := by positivity
+  have h4 : -1 ^ 2 / (2 * (v : ℝ)) ≤ -4 := by
+    rw [one_pow, div_le_iff₀ (by positivity)]
+    linarith
+  have he : (50 : ℝ) ≤ rexp 4 := by
+    have h1 := exp_one_gt_d9
+    have h2 : rexp 4 = rexp 1 ^ 4 := by
+      rw [← exp_nat_mul]
+      norm_num
+    rw [h2]
+    refine le_trans ?_ (pow_le_pow_left₀ (by norm_num) h1.le 4)
+    norm_num
+  have h5 : rexp (-1 ^ 2 / (2 * (v : ℝ))) ≤ 1 / 50 := by
+    refine (exp_le_exp.2 h4).trans ?_
+    rw [exp_neg, one_div]
+    exact inv_anti₀ (by norm_num) he
+  linarith
+
+/-- **Integrating out a field in front of a clamped sum** (three atoms): for a monotone continuous
+`g` on `[-1, 1]` and a probability law `γ` of the field `h`, clamping `h + s` to `[-1, 1]` gives
+`𝔼 g ≥ g(-1) + (g(0) - g(-1)) P(h ≥ -s) + (g(1) - g(0)) P(h ≥ 1 - s)`. -/
+theorem integral_projIcc_add_ge {γ : Measure ℝ} [IsProbabilityMeasure γ]
+    (g : Icc (-1 : ℝ) 1 → ℝ) (hg : Continuous g) (hgm : Monotone g) (s : ℝ) :
+    g ⟨-1, by norm_num⟩ + (g ⟨0, by norm_num⟩ - g ⟨-1, by norm_num⟩) * γ.real (Ici (-s)) +
+      (g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩) * γ.real (Ici (1 - s)) ≤
+      ∫ h, g (projIcc (-1) 1 (by norm_num) (h + s)) ∂γ := by
+  have h11 : (-1 : ℝ) ≤ 1 := by norm_num
+  obtain ⟨C, hC⟩ : ∃ C, ∀ x, ‖g x‖ ≤ C :=
+    ⟨‖BoundedContinuousFunction.mkOfCompact ⟨g, hg⟩‖, fun x =>
+      (BoundedContinuousFunction.mkOfCompact ⟨g, hg⟩).norm_coe_le_norm x⟩
+  have hpt : ∀ h, g ⟨-1, by norm_num⟩ + (g ⟨0, by norm_num⟩ - g ⟨-1, by norm_num⟩) *
+      (Ici (-s)).indicator 1 h + (g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩) *
+      (Ici (1 - s)).indicator 1 h ≤ g (projIcc (-1) 1 h11 (h + s)) := fun h => by
+    have hlow : (⟨-1, by norm_num⟩ : Icc (-1 : ℝ) 1) ≤ projIcc (-1) 1 h11 (h + s) :=
+      (projIcc (-1) 1 h11 (h + s)).2.1
+    have h0' : -s ≤ h → (⟨0, by norm_num⟩ : Icc (-1 : ℝ) 1) ≤ projIcc (-1) 1 h11 (h + s) :=
+      fun hh => by
+        have : (0 : ℝ) ≤ h + s := by linarith
+        change (0 : ℝ) ≤ max (-1) (min 1 (h + s))
+        exact le_max_of_le_right (le_min zero_le_one this)
+    have h1' : 1 - s ≤ h → (⟨1, by norm_num⟩ : Icc (-1 : ℝ) 1) ≤ projIcc (-1) 1 h11 (h + s) :=
+      fun hh => by
+        have : (1 : ℝ) ≤ h + s := by linarith
+        change (1 : ℝ) ≤ max (-1) (min 1 (h + s))
+        exact le_max_of_le_right (le_min le_rfl this)
+    have hd₀0 : 0 ≤ g ⟨0, by norm_num⟩ - g ⟨-1, by norm_num⟩ :=
+      sub_nonneg.2 (hgm (show (-1 : ℝ) ≤ 0 by norm_num))
+    have hd₁0 : 0 ≤ g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩ :=
+      sub_nonneg.2 (hgm (show (0 : ℝ) ≤ 1 by norm_num))
+    simp only [indicator_apply, Set.mem_Ici, Pi.one_apply]
+    by_cases h2 : 1 - s ≤ h
+    · have h3 : -s ≤ h := by linarith
+      rw [ite_eq_left h2, ite_eq_left h3]
+      have := hgm (h1' h2)
+      linarith
+    rw [ite_eq_right h2]
+    split_ifs with h3
+    · have := hgm (h0' h3)
+      linarith
+    · have := hgm hlow
+      linarith
+  have hi : ∀ t : ℝ, Integrable ((Ici t).indicator (1 : ℝ → ℝ)) γ := fun t =>
+    (integrable_const 1).indicator measurableSet_Ici
+  have hi0 := (integrable_const (g ⟨-1, by norm_num⟩) (μ := γ)).add
+    ((hi (-s)).const_mul (g ⟨0, by norm_num⟩ - g ⟨-1, by norm_num⟩))
+  have hgi : Integrable (fun h => g (projIcc (-1) 1 h11 (h + s))) γ :=
+    .of_bound (hg.measurable.comp (continuous_projIcc.measurable.comp
+      (by fun_prop))).aestronglyMeasurable C (ae_of_all _ fun _ => hC _)
+  have hmono := integral_mono
+    (hi0.add ((hi (1 - s)).const_mul (g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩))) hgi hpt
+  simp only [Pi.add_apply] at hmono
+  rw [integral_add, integral_add, integral_const_mul, integral_const_mul,
+    integral_indicator_one measurableSet_Ici, integral_indicator_one measurableSet_Ici,
+    integral_const, probReal_univ, one_smul] at hmono
+  · exact hmono
+  · exact integrable_const _
+  · exact (hi _).const_mul _
+  · exact hi0
+  · exact (hi _).const_mul _
+
 /-- **The ferromagnet at zero temperature** (Krzakala–Zdeborová, Exercise 4.2 (2)): with `n = 3`
 children and Gaussian fields of variance `v ≤ 1 / 8`, some invariant law of the messages has
 magnetization at least `4 / 5`. By the spin flip another has magnetization at most `-4 / 5`. -/
@@ -350,14 +445,14 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
     rw [Fintype.sum_unique]
     exact congrArg f (funext fun l => by fin_cases l <;> rfl)
   -- integrals against three independent copies
-  have hpi : ∀ φ : (Fin 3 → Icc (-1 : ℝ) 1) → ℝ, Continuous φ →
+  have hpi : ∀ φ : (Fin 3 → Icc (-1 : ℝ) 1) → ℝ, Measurable φ →
       ∫ u, φ u ∂Measure.pi (fun _ : Fin 3 => μ₀) =
         ∑ i, ∑ j, ∑ k, wt i * wt j * wt k * φ ![a i, a j, a k] := fun φ hφ => by
     have hmap : Measure.pi (fun _ : Fin 3 => μ₀) =
         (Measure.pi fun _ : Fin 3 => ν).map (fun u l => a (u l)) :=
       (Measure.pi_map_pi (f := fun _ => a) fun _ => ham.aemeasurable).symm
     rw [hmap, integral_map (measurable_of_finite _).aemeasurable
-      hφ.measurable.aestronglyMeasurable, integral_fintype .of_finite, hsum3]
+      hφ.aestronglyMeasurable, integral_fintype .of_finite, hsum3]
     refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
     rw [measureReal_def, Measure.pi_singleton, Fin.prod_univ_three]
     simp only [hνs, smul_eq_mul]
@@ -367,47 +462,10 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
     funext l
     fin_cases l <;> rfl
   -- the tails of the field
-  have hsymm : γ.real (Iic 0) = γ.real (Ici 0) := by
-    have h := map_measureReal_apply (μ := γ) measurable_neg (measurableSet_Ici (a := (0 : ℝ)))
-    rw [hγ, gaussianReal_map_neg, neg_zero, ← hγ] at h
-    rw [h]
-    congr 1
-    ext x
-    simp
   have hhalf : 1 / 2 ≤ γ.real (Ici 0) := by
-    have h := measureReal_union_le (μ := γ) (Iic 0) (Ici 0)
-    rw [Iic_union_Ici, probReal_univ, hsymm] at h
-    linarith
-  have htail : 49 / 50 ≤ γ.real (Ici (-1)) := by
-    have h1 : γ.real (Iic (-1)) = γ.real (Ici 1) := by
-      have h := map_measureReal_apply (μ := γ) measurable_neg (measurableSet_Ici (a := (1 : ℝ)))
-      rw [hγ, gaussianReal_map_neg, neg_zero, ← hγ] at h
-      rw [h]
-      congr 1
-      ext x
-      simp [le_neg]
-    have h2 : γ.real (Ici 1) ≤ 1 / 50 := by
-      refine ((measureReal_Ici_gaussianReal_le v zero_le_one).trans_eq
-        (by rw [one_pow])).trans ?_
-      have hv' : (v : ℝ) ≤ 1 / 8 := by exact_mod_cast hv
-      have hvpos : (0 : ℝ) < v := by positivity
-      have h4 : -1 / (2 * (v : ℝ)) ≤ -4 := by
-        rw [div_le_iff₀ (by positivity)]
-        linarith
-      refine (exp_le_exp.2 h4).trans ?_
-      have he : (50 : ℝ) ≤ rexp 4 := by
-        have h1 := exp_one_gt_d9
-        have h2 : rexp 4 = rexp 1 ^ 4 := by
-          rw [← exp_nat_mul]
-          norm_num
-        rw [h2]
-        refine le_trans ?_ (pow_le_pow_left₀ (by norm_num) h1.le 4)
-        norm_num
-      rw [exp_neg, one_div]
-      exact inv_anti₀ (by norm_num) he
-    have h3 := measureReal_union_le (μ := γ) (Iic (-1)) (Ici (-1))
-    rw [Iic_union_Ici, probReal_univ, h1] at h3
-    linarith
+    rw [hγ, measureReal_def, gaussianReal_Ici_zero hv0]
+    simp
+  have htail := measureReal_Ici_neg_one_gaussianReal_ge hv0 hv
   set L : ℝ → ℝ := fun t => if t ≤ -1 then 49 / 50 else if t ≤ 0 then 1 / 2 else 0 with hL
   have hLle : ∀ t, L t ≤ γ.real (Ici t) := fun t => by
     simp only [hL]
@@ -433,46 +491,7 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
     set S : (Fin 3 → Icc (-1 : ℝ) 1) → ℝ := fun u => ∑ i, (u i : ℝ) with hS
     -- integrating out the field
     have hfield : ∀ u, g (a 0) + d₀ * γ.real (Ici (-S u)) + d₁ * γ.real (Ici (1 - S u)) ≤
-        ∫ h, g (F h u) ∂γ := fun u => by
-      have hpt : ∀ h, g (a 0) + d₀ * (Ici (-S u)).indicator 1 h +
-          d₁ * (Ici (1 - S u)).indicator 1 h ≤ g (F h u) := fun h => by
-        have hlow : a 0 ≤ F h u := (F h u).2.1
-        have h0' : -S u ≤ h → a 1 ≤ F h u := fun hh => by
-          have : (0 : ℝ) ≤ h + S u := by linarith
-          change (0 : ℝ) ≤ max (-1) (min 1 (h + S u))
-          exact le_max_of_le_right (le_min zero_le_one this)
-        have h1' : 1 - S u ≤ h → a 2 ≤ F h u := fun hh => by
-          have : (1 : ℝ) ≤ h + S u := by linarith
-          change (1 : ℝ) ≤ max (-1) (min 1 (h + S u))
-          exact le_max_of_le_right (le_min le_rfl this)
-        simp only [indicator_apply, Set.mem_Ici, Pi.one_apply]
-        by_cases h2 : 1 - S u ≤ h
-        · have h3 : -S u ≤ h := by linarith
-          rw [ite_eq_left h2, ite_eq_left h3]
-          have := hgm (h1' h2)
-          linarith
-        rw [ite_eq_right h2]
-        split_ifs with h3
-        · have := hgm (h0' h3)
-          linarith
-        · have := hgm hlow
-          linarith
-      have hi : ∀ t : ℝ, Integrable ((Ici t).indicator (1 : ℝ → ℝ)) γ := fun t =>
-        (integrable_const 1).indicator measurableSet_Ici
-      have hi0 := (integrable_const (g (a 0)) (μ := γ)).add ((hi (-S u)).const_mul d₀)
-      have hgi : Integrable (fun h => g (F h u)) γ :=
-        .of_bound (hg.measurable.comp (hFm.comp measurable_prodMk_right)).aestronglyMeasurable C
-          (ae_of_all _ fun _ => hC _)
-      have hmono := integral_mono (hi0.add ((hi (1 - S u)).const_mul d₁)) hgi hpt
-      simp only [Pi.add_apply] at hmono
-      rw [integral_add, integral_add, integral_const_mul, integral_const_mul,
-        integral_indicator_one measurableSet_Ici, integral_indicator_one measurableSet_Ici,
-        integral_const, probReal_univ, one_smul] at hmono
-      · exact hmono
-      · exact integrable_const _
-      · exact (hi _).const_mul _
-      · exact hi0
-      · exact (hi _).const_mul _
+        ∫ h, g (F h u) ∂γ := fun u => integral_projIcc_add_ge g hg hgm (S u)
     -- integrating out the children
     have hSc : Continuous S := by fun_prop
     set Φ : (Fin 3 → Icc (-1 : ℝ) 1) → ℝ :=
@@ -515,20 +534,8 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
       simp only [zero_sub] at h1
       have h2 := hbound L hLm hL1 1
       have hfin : ∀ c₀ : ℝ, ∫ u, L (c₀ - S u) ∂Measure.pi (fun _ : Fin 3 => μ₀) =
-          ∑ i, ∑ j, ∑ k, wt i * wt j * wt k * L (c₀ - S ![a i, a j, a k]) := fun c₀ => by
-        have hmap : Measure.pi (fun _ : Fin 3 => μ₀) =
-            (Measure.pi fun _ : Fin 3 => ν).map (fun u l => a (u l)) :=
-          (Measure.pi_map_pi (f := fun _ => a) fun _ => ham.aemeasurable).symm
-        rw [hmap, integral_map (measurable_of_finite _).aemeasurable
-          (show Measurable fun u => L (c₀ - S u) from
-            hLm.comp (measurable_const.sub hSc.measurable)).aestronglyMeasurable,
-          integral_fintype .of_finite, hsum3]
-        refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
-        rw [measureReal_def, Measure.pi_singleton, Fin.prod_univ_three]
-        simp only [hνs, smul_eq_mul]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-          Matrix.head_cons, Matrix.tail_cons, ENNReal.toReal_mul, ENNReal.toReal_ofReal (hwt0 _)]
-        congr 3
+          ∑ i, ∑ j, ∑ k, wt i * wt j * wt k * L (c₀ - S ![a i, a j, a k]) := fun c₀ =>
+        hpi _ (hLm.comp (measurable_const.sub hSc.measurable))
       have h0' : ∫ u, L (-S u) ∂Measure.pi (fun _ : Fin 3 => μ₀) =
           ∑ i, ∑ j, ∑ k, wt i * wt j * wt k * L (-S ![a i, a j, a k]) := by
         simpa only [zero_sub] using hfin 0

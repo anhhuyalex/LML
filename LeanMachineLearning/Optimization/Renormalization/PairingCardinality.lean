@@ -221,6 +221,17 @@ theorem Pairing.card_mul_card_mem_parts {s B : Finset α} (hBs : B ⊆ s) (hB : 
   rw [hsub, ← Pairing.card_partner_eq s ha ⟨b, hb'⟩]
   exact Pairing.card_mul_card_partner_eq s ha ⟨b, hb'⟩
 
+/-- **Peeling one pair**: the pairings of `s` are `|s| - 1` times as many as the pairings of any
+set `t` with two fewer elements. -/
+theorem Pairing.card_eq_pred_mul_card {s t : Finset α} (h : t.card + 2 = s.card) :
+    Fintype.card (Pairing s) = (s.card - 1) * Fintype.card (Pairing t) := by
+  obtain ⟨B, hBs, hB⟩ := exists_subset_card_eq (show 2 ≤ s.card by omega)
+  rw [← Pairing.card_mul_card_mem_parts hBs hB]
+  have := Pairing.card_subset_parts (s := s) (t := t) {B} (by simpa using ⟨hBs, hB⟩)
+    (by simp) (by simpa using h)
+  simp only [singleton_subset_iff] at this
+  rw [this]
+
 /-- **First moment of a pairing**: for a function `f` of the blocks, the sum of `f` over the
 blocks of a uniform pairing of `s` is on average `1/(|s| - 1)` times the sum of `f` over all
 pairs of `s`:
@@ -251,6 +262,45 @@ theorem Pairing.card_sub_one_mul_sum_sum_parts {R : Type*} [CommSemiring R] (s :
         refine sum_congr rfl fun B hB => ?_
         obtain ⟨hBs, hB2⟩ := mem_powersetCard.1 hB
         rw [← mul_assoc, ← Nat.cast_mul, Pairing.card_mul_card_mem_parts hBs hB2]
+
+/-- Two disjoint pairs `B, B'` of `s` are both blocks of exactly the
+`1 / ((|s| - 1) (|s| - 3))` fraction of the pairings of `s`. -/
+theorem Pairing.card_mul_card_mem_parts_pair {s B B' : Finset α} (hBs : B ⊆ s) (hB : B.card = 2)
+    (hB's : B' ⊆ s) (hB' : B'.card = 2) (hdisj : Disjoint B B') :
+    (s.card - 1) * (s.card - 3) *
+      Fintype.card {P : Pairing s // B ∈ P.1.parts ∧ B' ∈ P.1.parts} =
+      Fintype.card (Pairing s) := by
+  have hne : B ≠ B' := fun h => by
+    subst h
+    exact (card_pos.1 (by omega : 0 < B.card)).ne_empty (disjoint_self.1 hdisj)
+  have hBB' : B ∪ B' ⊆ s := union_subset hBs hB's
+  have hcardU : (B ∪ B').card = 4 := by rw [card_union_of_disjoint hdisj]; omega
+  have hle : (B ∪ B').card ≤ s.card := card_le_card hBB'
+  have h1 : (s \ B).card + 2 = s.card := by
+    rw [card_sdiff_of_subset hBs]; have := card_le_card hBs; omega
+  have h2 : ((s \ B) \ B').card + 2 = (s \ B).card := by
+    rw [card_sdiff_of_subset (fun x hx => mem_sdiff.2 ⟨hB's hx, fun hxB =>
+      disjoint_left.1 hdisj hxB hx⟩)]
+    have := card_le_card (show B' ⊆ s \ B from fun x hx => mem_sdiff.2 ⟨hB's hx,
+      fun hxB => disjoint_left.1 hdisj hxB hx⟩)
+    omega
+  have hset : Fintype.card {P : Pairing s // B ∈ P.1.parts ∧ B' ∈ P.1.parts} =
+      Fintype.card {P : Pairing s // {B, B'} ⊆ P.1.parts} :=
+    Fintype.card_congr (Equiv.subtypeEquivRight fun P => by simp [insert_subset_iff])
+  have h3 := Pairing.card_subset_parts (s := s) (t := (s \ B) \ B') {B, B'}
+    (by intro C hC; rcases mem_insert.1 hC with rfl | hC
+        · exact ⟨hBs, hB⟩
+        · rw [mem_singleton] at hC
+          subst hC
+          exact ⟨hB's, hB'⟩)
+    (by intro x hx y hy hxy
+        simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
+        rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;>
+          first | exact absurd rfl hxy | exact hdisj | exact hdisj.symm)
+    (by rw [card_pair hne]; omega)
+  rw [hset, h3, Pairing.card_eq_pred_mul_card h1, Pairing.card_eq_pred_mul_card h2, ← mul_assoc]
+  congr 2
+  omega
 
 /-- A pairing of a set with `2 * m` elements has `m` blocks. -/
 theorem Pairing.card_parts_of_card_eq {α : Type*} [DecidableEq α] {s : Finset α} {m : ℕ}

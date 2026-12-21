@@ -130,6 +130,19 @@ theorem Measure.map_add_Iio_lt_map_add_Ioi {μ : Measure ℝ} [IsFiniteMeasure �
         · linarith [mem_Ioi.1 hx]
         · linarith [hx.1]
 
+/-- **The tails of a symmetric law agree**: a negation-invariant measure on an ordered additive
+group gives `(-∞, -c]` the mass of `[c, ∞)`. -/
+theorem Measure.measure_Iic_neg {G : Type*} [MeasurableSpace G] [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [MeasurableNeg G] (μ : Measure G) [μ.IsNegInvariant] (c : G) :
+    μ (Iic (-c)) = μ (Ici c) := by
+  rw [← neg_Ici, Measure.measure_neg]
+
+/-- The real-valued form of `Measure.measure_Iic_neg`. -/
+theorem Measure.measureReal_Iic_neg {G : Type*} [MeasurableSpace G] [AddCommGroup G]
+    [PartialOrder G] [IsOrderedAddMonoid G] [MeasurableNeg G] (μ : Measure G)
+    [μ.IsNegInvariant] (c : G) : μ.real (Iic (-c)) = μ.real (Ici c) := by
+  rw [measureReal_def, measureReal_def, Measure.measure_Iic_neg]
+
 /-- A symmetric law without an atom at `0` gives the mass `1 / 2` to `[0, ∞)`. -/
 theorem measure_Ici_zero_eq_inv_two {μ : Measure ℝ} [IsProbabilityMeasure μ] [μ.IsNegInvariant]
     (h0 : μ {0} = 0) : μ (Ici 0) = 2⁻¹ := by
