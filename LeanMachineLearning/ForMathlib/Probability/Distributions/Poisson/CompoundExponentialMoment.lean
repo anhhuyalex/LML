@@ -59,7 +59,7 @@ theorem integrable_and_integral_exp_count_add_mul_sum_pi_poisson_infinitePi {g :
     have h1 : f ω = exp c ^ (∑ C, (ω C).1) *
         ∏ C, ∏ k ∈ range (ω C).1, exp (a * g ((ω C).2 k)) := by
       simp only [hf]
-      rw [Real.exp_add, ← Real.exp_nat_mul, mul_sum, Real.exp_sum]
+      rw [Real.exp_add, ← Real.exp_natCast_mul, mul_sum, Real.exp_sum]
       simp only [mul_sum, Real.exp_sum]
       ring_nf
     rw [h1, ENNReal.ofReal_mul (by positivity),

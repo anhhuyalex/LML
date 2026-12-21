@@ -37,22 +37,22 @@ theorem ae_summable_and_integrable_tsum_of_summable_integral_norm {α ι E : Typ
     [CompleteSpace E] {f : ι → α → E} (hint : ∀ i, Integrable (f i) μ)
     (hsum : Summable fun i => ∫ a, ‖f i a‖ ∂μ) :
     (∀ᵐ a ∂μ, Summable fun i => f i a) ∧ Integrable (fun a => ∑' i, f i a) μ := by
-  have hg : ∀ i, AEMeasurable (fun a => ‖f i a‖ₑ) μ := fun i => (hint i).aestronglyMeasurable.enorm
+  have hg : ∀ i, AEMeasurable (fun a => ‖f i a‖ₑ) μ := fun i => (hint i).aestronglyMeasurable.eNorm
   have hl : ∫⁻ a, ∑' i, ‖f i a‖ₑ ∂μ ≠ ∞ := by
     rw [lintegral_tsum hg]
-    simp_rw [← ofReal_integral_norm_eq_lintegral_enorm (hint _)]
+    simp_rw [← ofReal_integral_norm_eq_lintegral_eNorm (hint _)]
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun i => integral_nonneg fun _ => norm_nonneg _) hsum]
     exact ENNReal.ofReal_ne_top
   have hae : ∀ᵐ a ∂μ, ∑' i, ‖f i a‖ₑ < ∞ := ae_lt_top' (AEMeasurable.tsum hg) hl
   have hsumm : ∀ᵐ a ∂μ, Summable fun i => f i a := hae.mono fun a ha =>
-    Summable.of_enorm ha.ne
+    Summable.of_eNorm ha.ne
   have hm : AEStronglyMeasurable (fun a => ∑' i, f i a) μ := by
     refine aestronglyMeasurable_of_tendsto_ae (Filter.atTop : Filter (Finset ι))
       (f := fun s a => ∑ i ∈ s, f i a) (fun s => ?_) (hsumm.mono fun a ha => ha.hasSum)
     exact Finset.aestronglyMeasurable_fun_sum s fun i _ => (hint i).aestronglyMeasurable
   refine ⟨hsumm, hm, ?_⟩
   refine lt_of_le_of_lt (lintegral_mono_ae (hae.mono fun a ha => ?_)) (lt_top_iff_ne_top.2 hl)
-  exact enorm_tsum_le_tsum_enorm
+  exact eNorm_tsum_le_tsum_eNorm
 
 /-- **A convergent series of nonnegative integrable functions** converges almost everywhere to an
 integrable function, with nonnegativity almost everywhere. -/

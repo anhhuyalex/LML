@@ -259,7 +259,7 @@ theorem integral_norm_trace_wishart_resolvent_sub_le
   have hTm : Measurable fun y => ‖T y - (p / (√α : ℝ) - 1) / z‖ :=
     ((measurable_const.mul (measurable_trace_wishart_resolvent _ z)).sub measurable_const).norm
   have hmp : MeasurePreserving (fun (x : Sym2 (m ⊕ n) → ℝ) q => x (φ q)) (Measure.pi ν')
-      (Measure.pi ν) := ⟨by fun_prop, (Measure.map_pi_comp_injective ν' hφ).trans
+      (Measure.pi ν) := ⟨by fun_prop, (Measure.pi_map_comp_of_injective ν' hφ).trans
     (congrArg Measure.pi (funext fun q => hφ.extend_apply _ _ q))⟩
   change ∫ y, ‖T y - (p / (√α : ℝ) - 1) / z‖ ∂(Measure.pi ν) ≤ C * c
   rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable hTm.aestronglyMeasurable]

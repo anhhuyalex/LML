@@ -130,7 +130,7 @@ theorem integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp {E X : T
   have hbad2 : (stdGaussian E).real Cᶜ ≤ (2 * Real.exp (-n)) ^ 2 := by
     refine hbad.trans ?_
     have e : Real.exp (-(2 * n)) = Real.exp (-n) ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring

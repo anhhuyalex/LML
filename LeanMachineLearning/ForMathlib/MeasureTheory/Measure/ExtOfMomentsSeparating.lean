@@ -59,7 +59,7 @@ theorem exists_abs_le_of_mem_adjoin (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f y, |g f
     obtain ⟨M, hM⟩ := hx
     obtain ⟨M', hM'⟩ := hy
     exact ⟨M * M', fun z => by
-      simp only [ContinuousMap.mul_apply, abs_mul]
+      simp only [mul_apply, abs_mul]
       exact mul_le_mul (hM z) (hM' z) (abs_nonneg _) ((abs_nonneg _).trans (hM z))⟩
 
 omit [MeasurableSpace Y] [BorelSpace Y] in
@@ -108,14 +108,14 @@ theorem integral_eq_of_mem_adjoin (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f y, |g f y
     | zero => exact ⟨zero_mem _, by simp⟩
     | add x y _ _ hx hy =>
       refine ⟨add_mem hx.1 hy.1, ?_⟩
-      simp only [ContinuousMap.add_apply]
+      simp only [add_apply]
       rw [integral_add (integrable_of_mem_adjoin g hg ν hx.1)
           (integrable_of_mem_adjoin g hg ν hy.1),
         integral_add (integrable_of_mem_adjoin g hg ν' hx.1)
           (integrable_of_mem_adjoin g hg ν' hy.1), hx.2, hy.2]
     | smul r x _ hx =>
       refine ⟨Subalgebra.smul_mem _ hx.1 r, ?_⟩
-      simp only [ContinuousMap.smul_apply, smul_eq_mul]
+      simp only [smul_apply, smul_eq_mul]
       rw [integral_const_mul, integral_const_mul, hx.2]
   exact (key a ha').2
 
@@ -137,7 +137,7 @@ theorem exists_mem_adjoin_close_on {g : 𝔉 → C(Y, ℝ)}
     {ε : ℝ} (hε : 0 < ε) :
     ∃ ψ ∈ Algebra.adjoin ℝ (range g), ∀ y ∈ K, |ψ y - φ y| < ε := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  set ι : C(K, Y) := ⟨(↑), continuous_subtype_val⟩ with hι
+  set ι : C(K, Y) := ⟨(↑), continuous_subtypeVal⟩ with hι
   set A : Subalgebra ℝ C(K, ℝ) := (Algebra.adjoin ℝ (range g)).map
     (ContinuousMap.compRightAlgHom ℝ ℝ ι) with hA
   have hsepK : A.SeparatesPoints := by
@@ -243,11 +243,11 @@ theorem ext_of_integral_prod_eq_of_isTight (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f 
   have hcpos : 0 < c := by positivity
   set φ₀ : C(Y, ℝ) := c⁻¹ • φ.toContinuousMap with hφ₀
   have hφ₀b : ∀ y, |φ₀ y| ≤ 1 := fun y => by
-    simp only [hφ₀, ContinuousMap.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hcpos]
+    simp only [hφ₀, smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hcpos]
     rw [inv_mul_le_iff₀ hcpos, mul_one]
     exact (φ.norm_coe_le_norm y).trans (by linarith)
   have hint : ∀ ρ : Measure Y, ∫ y, φ y ∂ρ = c * ∫ y, φ₀ y ∂ρ := fun ρ => by
-    simp only [hφ₀, ContinuousMap.smul_apply, smul_eq_mul, integral_const_mul]
+    simp only [hφ₀, smul_apply, smul_eq_mul, integral_const_mul]
     rw [← mul_assoc, mul_inv_cancel₀ hcpos.ne', one_mul]
     rfl
   rw [hint ν, hint ν']

@@ -243,7 +243,7 @@ theorem tendsto_log_sum_exp_curieWeiss_succ_sub (β h : ℝ) :
       (Icc (-1 : ℝ) 1) := by
     rw [tendstoUniformlyOn_iff_restrict]
     have := Continuous.tendstoUniformly (fun (r : ℝ) (t : Icc (-1 : ℝ) 1) => F r t)
-      (hFc.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))) 1
+      (hFc.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))) 1
     exact fun u hu => (tendsto_natCast_div_add_atTop (1 : ℝ)).eventually (this u hu)
   have hlim := tendsto_integral_comp_magnetization (β := β) (h := h) (c := Real.exp Φ)
     (hFc.comp (continuous_const.prodMk continuous_id)).continuousOn hunif fun t ht hmax => by

@@ -76,7 +76,7 @@ theorem ProbabilityMeasure.measurable_coe_borel :
   have _ : BorelSpace (ProbabilityMeasure X) := ⟨rfl⟩
   refine Measurable.measure_of_isPiSystem_of_isProbabilityMeasure
     (S := {F : Set X | IsClosed F}) ?_ isPiSystem_isClosed ?_
-  · rw [BorelSpace.measurable_eq (α := X), borel_eq_generateFrom_isClosed]
+  · rw [BorelSpace.measurable_eq (X := X), borel_eq_generateFrom_isClosed]
   · intro F hF
     have hpos : ∀ k : ℕ, (0 : ℝ) < 1 / ((k : ℝ) + 1) := fun k => by positivity
     have hlim : Tendsto (fun (k : ℕ) (ν : ProbabilityMeasure X) =>

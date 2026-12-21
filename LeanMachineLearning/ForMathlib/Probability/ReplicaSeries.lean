@@ -48,7 +48,7 @@ theorem tsum_enorm_toReal_div_tsum_le_one {A : Type*} (w : A → ℝ≥0∞) :
     ∑' a, ‖(w a / ∑' b, w b).toReal‖ₑ ≤ 1 :=
   calc ∑' a, ‖(w a / ∑' b, w b).toReal‖ₑ
       ≤ ∑' a, w a / ∑' b, w b := tsum_le_tsum fun a => by
-        rw [Real.enorm_eq_ofReal ENNReal.toReal_nonneg]
+        rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg]
         exact ENNReal.ofReal_toReal_le
     _ = (∑' a, w a) / ∑' b, w b := by simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
     _ ≤ 1 := ENNReal.div_self_le_one
@@ -59,7 +59,7 @@ theorem abs_tsum_prod_mul_le_of_tsum_enorm_le_one {A K : Type*} [Fintype K] {w :
     (hw : ∑' a, ‖w a‖ₑ ≤ 1) {Φ : (K → A) → ℝ} {C : ℝ} (hC : 0 ≤ C) (hΦ : ∀ τ, |Φ τ| ≤ C) :
     |∑' τ : K → A, (∏ k, w (τ k)) * Φ τ| ≤ C := by
   have hs : Summable fun a => ‖w a‖ :=
-    tsum_enorm_ne_top_iff_summable_norm.1 (hw.trans_lt ENNReal.one_lt_top).ne
+    tsum_eNorm_ne_top_iff_summable_norm.1 (hw.trans_lt ENNReal.one_lt_top).ne
   refine norm_tsum_prod_pi_smul_le hs ?_ hC fun τ => (Real.norm_eq_abs _).trans_le (hΦ τ)
   rw [← ENNReal.ofReal_le_one, ENNReal.ofReal_tsum_of_nonneg (fun _ => norm_nonneg _) hs]
   simpa only [ofReal_norm] using hw
@@ -86,7 +86,7 @@ theorem exists_lintegral_prod_pow_enorm_le {Ω A K : Type*} [MeasurableSpace Ω]
   refine (lintegral_mono fun ω => Finset.prod_pow_le_one_add_sum_pow _ e
     fun _ _ => zero_le).trans_eq ?_
   rw [lintegral_add_left measurable_const, lintegral_finsetSum' _ fun k _ =>
-      (hX (τ k)).aemeasurable.enorm.pow_const _,
+      (hX (τ k)).aemeasurable.eNorm.pow_const _,
     Finset.sum_congr rfl fun k _ => (hX (τ k)).lintegral_comp
       (f := fun x => ‖x‖ₑ ^ ∑ k, e k) (by fun_prop)]
   simp
@@ -125,7 +125,7 @@ theorem identDistrib_tsum_prod_mul_of_perm (hπ : ∀ ω a b, κ (π ω a) (π �
     · rfl
   · convert h.comp (u := fun x : A → ℝ × L => ∑' τ : K → A,
       ‖(∏ k, (x (τ k)).1) * H (fun k l => κ (τ k) (τ l)) fun k => (x (τ k)).2‖ₑ)
-      (Measurable.tsum fun τ => (hterm τ).enorm) using 1
+      (Measurable.tsum fun τ => (hterm τ).eNorm) using 1
     · funext ω
       rw [← (Equiv.arrowCongr (Equiv.refl K) (π ω)).tsum_eq]
       exact tsum_congr fun τ => by simp [Equiv.arrowCongr, hπ ω]
@@ -146,11 +146,11 @@ the variables `X i` are at most `C`, then `E ∑ i, |p i * X i| ≤ C`. -/
 theorem lintegral_tsum_enorm_mul_le_of_indepFun {C : ℝ≥0∞} (hC : ∀ i, ∫⁻ ω, ‖X ω i‖ₑ ∂P ≤ C) :
     ∫⁻ ω, ∑' i, ‖p ω i * X ω i‖ₑ ∂P ≤ C := by
   have hpi (i : ι) : AEMeasurable (fun ω => ‖p ω i‖ₑ) P :=
-    ((measurable_pi_apply i).comp_aemeasurable hp).enorm
+    ((measurable_pi_apply i).comp_aemeasurable hp).eNorm
   have hXi (i : ι) : AEMeasurable (fun ω => ‖X ω i‖ₑ) P :=
-    ((measurable_pi_apply i).comp_aemeasurable hX).enorm
+    ((measurable_pi_apply i).comp_aemeasurable hX).eNorm
   have hm (i : ι) : AEMeasurable (fun ω => ‖p ω i‖ₑ * ‖X ω i‖ₑ) P := (hpi i).mul (hXi i)
-  simp only [enorm_mul]
+  simp only [eNorm_mul]
   rw [lintegral_tsum hm]
   calc ∑' i, ∫⁻ ω, ‖p ω i‖ₑ * ‖X ω i‖ₑ ∂P
       ≤ ∑' i, (∫⁻ ω, ‖p ω i‖ₑ ∂P) * C := tsum_le_tsum fun i => by
@@ -176,7 +176,7 @@ theorem integral_tsum_mul_eq_zero_of_indepFun {C : ℝ≥0∞} (hCt : C ≠ ∞)
       (by fun_prop)).integral_fun_mul_eq_mul_integral (hpi i).aestronglyMeasurable
         (hXi i).aestronglyMeasurable
     exact h.trans (by rw [show ∫ ω, ((fun x : ι → ℝ => x i) ∘ X) ω ∂P = 0 from h0 i, mul_zero])
-  · rw [← lintegral_tsum fun i => (hm i).enorm]
+  · rw [← lintegral_tsum fun i => (hm i).eNorm]
     exact ((lintegral_tsum_enorm_mul_le_of_indepFun hp hX hind hp1 hC).trans_lt hCt.lt_top).ne
 
 end Independence
@@ -220,7 +220,7 @@ theorem integral_tsum_prod_mul_of_perm (hπ : ∀ ω a b, κ (π ω a) (π ω b)
   have hi := hind.comp hφ hψ
   have hle : ∀ᵐ ω ∂P', ∑' τ : K → A, ‖∏ k, V' ω (τ k)‖ₑ ≤ 1 := hV.mono fun ω hω => by
     have hs : Summable fun a => ‖V' ω a‖ :=
-      (Summable.of_enorm (f := V' ω) (hω.trans_lt ENNReal.one_lt_top).ne).norm
+      (Summable.of_eNorm (f := V' ω) (hω.trans_lt ENNReal.one_lt_top).ne).norm
     simp only [← ofReal_norm] at hω
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => norm_nonneg _) hs, ENNReal.ofReal_le_one] at hω
     simp only [← ofReal_norm, norm_prod]
@@ -230,10 +230,10 @@ theorem integral_tsum_prod_mul_of_perm (hπ : ∀ ω a b, κ (π ω a) (π ω b)
   have hfin := (lintegral_tsum_enorm_mul_le_of_indepFun (hφ.comp_aemeasurable hVm)
     (hψ.comp_aemeasurable hym) hi hle hB).trans_lt hBt.lt_top
   have hfin' := h2.lintegral_eq.trans_lt hfin
-  refine ⟨(ae_lt_top' h2.aemeasurable_fst hfin'.ne).mono fun ω hω => .of_enorm hω.ne,
+  refine ⟨(ae_lt_top' h2.aemeasurable_fst hfin'.ne).mono fun ω hω => .of_eNorm hω.ne,
     ⟨h1.aemeasurable_fst.aestronglyMeasurable, ?_⟩, h1.integral_eq,
     fun h0 => h1.integral_eq.trans ?_⟩
-  · exact (lintegral_mono fun ω => enorm_tsum_le_tsum_enorm).trans_lt hfin'
+  · exact (lintegral_mono fun ω => eNorm_tsum_le_tsum_eNorm).trans_lt hfin'
   · exact integral_tsum_mul_eq_zero_of_indepFun (hφ.comp_aemeasurable hVm)
       (hψ.comp_aemeasurable hym) hi hle hBt hB h0
 

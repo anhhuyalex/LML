@@ -85,9 +85,9 @@ theorem exists_nonneg_correlation_units {p : ℤˣ → ℤˣ → ℝ} (hp : ∀ 
   -- the covariance vanishes when a marginal is degenerate
   have hdeg : D = 0 → d = 0 := fun h => by
     have hrow : ∀ s, a s = 0 → p s 1 = 0 ∧ p s (-1) = 0 := fun s hs =>
-      (add_eq_zero_iff_of_nonneg (hp _ _) (hp _ _)).1 ((ha s).trans hs)
+      (add_eq_zero_iff_of_nonneg_left (hp _ _) (hp _ _)).1 ((ha s).trans hs)
     have hcol : ∀ t, b t = 0 → p 1 t = 0 ∧ p (-1) t = 0 := fun t ht =>
-      (add_eq_zero_iff_of_nonneg (hp _ _) (hp _ _)).1 ((hb t).trans ht)
+      (add_eq_zero_iff_of_nonneg_left (hp _ _) (hp _ _)).1 ((hb t).trans ht)
     simp only [hD, mul_eq_zero, OfNat.ofNat_ne_zero, false_or] at h
     rcases h with (h | h) | (h | h)
     · simp [hd, hrow _ h]
@@ -256,7 +256,7 @@ theorem one_le_lintegral_pi_prod_mul_ofReal_prod_one_add {ι A : Type*} [Fintype
   rw [ENNReal.ofReal_one, ofReal_integral_eq_lintegral_ofReal
       (integrable_pi_prod_one_add_mul_prod_pow (s := s) (r := r) hf n)
       (ae_of_all _ fun x => prod_nonneg (hg0 x)),
-    Measure.pi_withDensity_of_aemeasurable μ fun i => (hβ i).aemeasurable,
+    Measure.pi_withDensity fun i => (hβ i).aemeasurable,
     lintegral_withDensity_eq_lintegral_mul _ hβpi hgm.ennreal_ofReal] at h1
   exact h1
 

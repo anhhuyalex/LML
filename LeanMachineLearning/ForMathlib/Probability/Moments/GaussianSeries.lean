@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import Statlib.ForMathlib.Probability.ProductMeasure
 
 /-!
 # Series of Gaussian linear forms
@@ -47,20 +48,6 @@ lemma measurable_dotProduct (p : τ) (c : κ p → ℝ) :
   fun_prop
 
 omit [Countable τ] in
-/-- A function of a single coordinate block, valued in any real Banach space, integrates as under
-the marginal law. -/
-lemma integral_comp_eval_infinitePi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (p : τ)
-    {F : (κ p → ℝ) → E}
-    (hF : AEStronglyMeasurable F (Measure.pi fun _ : κ p => gaussianReal 0 1)) :
-    ∫ g : ∀ p, κ p → ℝ, F (g p) ∂gaussianField[κ] =
-      ∫ g, F g ∂(Measure.pi fun _ : κ p => gaussianReal 0 1) := by
-  have hmp := measurePreserving_eval_infinitePi
-    (fun p => Measure.pi fun _ : κ p => gaussianReal 0 1) p
-  calc _ = ∫ x, F x ∂(Measure.map (Function.eval p) gaussianField[κ]) :=
-        (integral_map (measurable_pi_apply p).aemeasurable (by rwa [hmp.map_eq])).symm
-    _ = _ := by rw [hmp.map_eq]
-
-omit [Countable τ] in
 lemma memLp_coord (p : τ) (a : κ p → ℝ) :
     MemLp (fun g : ∀ p, κ p → ℝ => a ⬝ᵥ g p) 2 gaussianField[κ] :=
   (memLp_dotProduct_pi_gaussianReal a).comp_measurePreserving
@@ -69,8 +56,9 @@ lemma memLp_coord (p : τ) (a : κ p → ℝ) :
 omit [Countable τ] in
 lemma integral_coord_mul (p : τ) (a b : κ p → ℝ) :
     ∫ g : ∀ p, κ p → ℝ, (a ⬝ᵥ g p) * (b ⬝ᵥ g p) ∂gaussianField[κ] = a ⬝ᵥ b := by
-  rw [integral_comp_eval_infinitePi p (F := fun g => (a ⬝ᵥ g) * (b ⬝ᵥ g))
-    ((measurable_dotProduct p a).mul (measurable_dotProduct p b)).aestronglyMeasurable,
+  rw [integral_comp_eval_infinitePi (μ := fun p => Measure.pi fun _ : κ p => gaussianReal 0 1)
+      (i := p) (f := fun g => (a ⬝ᵥ g) * (b ⬝ᵥ g))
+      ((measurable_dotProduct p a).mul (measurable_dotProduct p b)).aestronglyMeasurable,
     integral_dotProduct_mul_dotProduct_pi_gaussianReal]
 
 omit [Countable τ] in
@@ -106,8 +94,9 @@ theorem integral_tsum_dotProduct_mul_tsum_dotProduct {a b : ∀ p, κ p → ℝ}
     (X := fun p (g : ∀ p, κ p → ℝ) => a p ⬝ᵥ g p) (Y := fun p (g : ∀ p, κ p → ℝ) => b p ⬝ᵥ g p)
     (fun p => memLp_coord p (a p)) (fun p => memLp_coord p (b p))
     (tsum_eLpNorm_coord_ne_top ha) (tsum_eLpNorm_coord_ne_top hb) hind fun p => by
-      rw [integral_comp_eval_infinitePi p (F := fun g => a p ⬝ᵥ g)
-        (measurable_dotProduct p (a p)).aestronglyMeasurable, integral_dotProduct_pi_gaussianReal]
+      rw [integral_comp_eval_infinitePi (μ := fun p => Measure.pi fun _ : κ p => gaussianReal 0 1)
+        (i := p) (f := fun g => a p ⬝ᵥ g) (measurable_dotProduct p (a p)).aestronglyMeasurable,
+        integral_dotProduct_pi_gaussianReal]
   rw [hmain]
   exact tsum_congr fun p => integral_coord_mul p (a p) (b p)
 

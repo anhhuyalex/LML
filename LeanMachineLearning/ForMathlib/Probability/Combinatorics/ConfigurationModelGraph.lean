@@ -190,8 +190,7 @@ theorem exists_mem_rootedCycles_of_isCycle (vert : H → V) (P : Pairing (univ :
   refine exists_mem_rootedCycles_of_adj vert P hp.three_le_length
     (c := fun i : Fin p.length => p.getVert i) ?_ fun i => ?_
   · intro i j hij
-    exact Fin.ext (hp.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) hij)
+    exact Fin.ext (hp.getVert_injOn' (Set.mem_Iio.2 i.2) (Set.mem_Iio.2 j.2) hij)
   · have : NeZero p.length := ⟨(i.pos).ne'⟩
     -- the rotated index reads the next vertex, also at the end of the closed walk
     have hnext : p.getVert (finRotate p.length i : ℕ) = p.getVert (i + 1) := by

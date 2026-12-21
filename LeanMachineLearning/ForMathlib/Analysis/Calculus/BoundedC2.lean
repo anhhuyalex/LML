@@ -57,7 +57,7 @@ theorem exists_bound (hf : BoundedC2 f) :
 
 theorem const (c : ℝ) : BoundedC2 (fun _ : X => c) := by
   refine ⟨contDiff_const, |c|, fun x => ⟨le_rfl, ?_, ?_⟩⟩
-  · simp only [fderiv_fun_const, Pi.zero_apply]
+  · simp only [fderiv_fun_const]
     exact (ContinuousLinearMap.opNorm_zero (𝕜 := ℝ) (E := X) (F := ℝ)).le.trans (abs_nonneg c)
   · have : fderiv ℝ (fun _ : X => c) = 0 := fderiv_fun_const c
     rw [this]

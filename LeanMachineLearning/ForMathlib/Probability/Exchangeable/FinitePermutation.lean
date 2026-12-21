@@ -155,7 +155,7 @@ theorem Set.Infinite.exists_injective_sym2_map_eq {T : Type*} [Countable T] {V :
   obtain ⟨ι, hι, hr, hιt⟩ := hV.exists_injective_range_eq_of_finite_subset
     (F := {v | v ∈ t}) (t.toFinset.finite_toSet.subset fun v hv => by simpa using hv) ht
   have ht' : t.map ι = t := by
-    rw [Sym2.map_congr (g := id) hιt]; exact congrFun Sym2.map_id t
+    rw [Sym2.map_congr (g := id) rfl hιt]; exact congrFun Sym2.map_id t
   refine ⟨ι, hι, ht', ?_⟩
   rintro _ ⟨c, hc, rfl⟩
   refine ⟨fun h => hc (Sym2.map.injective hι (h.trans ht'.symm)), fun v hv => ?_⟩
@@ -305,7 +305,7 @@ theorem identDistrib_sym2_map_injective_of_finite_perm {s : Sym2 T → Ω → E}
     IdentDistrib (fun ω c => s (Sym2.map ι c) ω) (fun ω c => s c ω) P P := by
   classical
   exact identDistrib_action_injective_of_finite_perm (F := Sym2.map) (supp := Sym2.toFinset)
-    (fun _ _ _ h => Sym2.map_congr fun v hv => h v (Sym2.mem_toFinset.2 hv)) hs hexch hι
+    (fun _ _ _ h => Sym2.map_congr rfl fun v hv => h v (Sym2.mem_toFinset.2 hv)) hs hexch hι
 
 /-- **Jointly exchangeable arrays with finitely many axes.** If the law of the array `(s c)`, with
 `c : d → T` and `d` finite, is invariant under applying one permutation that moves finitely many

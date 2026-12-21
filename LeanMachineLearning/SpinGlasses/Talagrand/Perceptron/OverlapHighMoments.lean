@@ -1492,7 +1492,7 @@ theorem integral_interpolating_exp_overlap_sub_sq_le (D : ℝ) :
       rw [h1, mul_pow]
     rw [div_mul_eq_mul_div, hL_cancel]
     have hkk : (k : ℝ) ^ k ≤ (Nat.factorial k : ℝ) * Real.exp 1 ^ k := by
-      simpa [← Real.exp_nat_mul] using Real.pow_le_factorial_mul_exp (Nat.cast_nonneg k) k
+      simpa [← Real.exp_natCast_mul] using Real.pow_le_factorial_mul_exp (Nat.cast_nonneg k) k
     have h64ce : 64 * c * Real.exp 1 ≤ 7 / 8 := by
       have he3 : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
       nlinarith [hc.1, hc.2, Real.exp_pos 1]

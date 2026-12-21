@@ -54,7 +54,7 @@ theorem map_pi_poissonMeasure_sum_groups (r : M → ℝ≥0) (G : L → Finset M
       (fun x => ∑ i, x i) = poissonMeasure (∑ i : {i // g i = o}, r i.1) := fun o =>
     (hasLaw_sum_pi_poissonMeasure (fun i : {i // g i = o} => r i.1)).map_eq
   simp only [h2] at h1
-  have h3 := Measure.map_pi_comp_injective (fun o : Option L =>
+  have h3 := Measure.pi_map_comp_of_injective (fun o : Option L =>
     poissonMeasure (∑ i : {i // g i = o}, r i.1)) (f := (some : L → Option L))
     (Option.some_injective L)
   have hcomp : (fun (n : M → ℕ) (ℓ : L) => ∑ I ∈ G ℓ, n I) =

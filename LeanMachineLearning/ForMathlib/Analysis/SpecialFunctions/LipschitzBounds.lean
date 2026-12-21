@@ -160,9 +160,9 @@ theorem abs_cosh_sub_cosh_le_sinh_mul {M x y : ℝ} (hx : |x| ≤ M) (hy : |y| �
 /-- The logarithm is `δ⁻¹`-Lipschitz on `[δ, ∞)`, for `δ > 0`. -/
 theorem Real.lipschitzOnWith_log_Ici {δ : NNReal} (hδ : 0 < δ) :
     LipschitzOnWith δ⁻¹ Real.log (Set.Ici (δ : ℝ)) := by
-  refine (convex_Ici _).lipschitzOnWith_of_nnnorm_deriv_le
+  refine (convex_Ici _).lipschitzOnWith_of_nnNorm_deriv_le
     (fun x hx => differentiableAt_log ((NNReal.coe_pos.2 hδ).trans_le hx).ne') fun x hx => ?_
   have hx0 : 0 < x := (NNReal.coe_pos.2 hδ).trans_le hx
-  rw [deriv_log, ← NNReal.coe_le_coe, coe_nnnorm, norm_inv, Real.norm_eq_abs, abs_of_pos hx0,
+  rw [deriv_log, ← NNReal.coe_le_coe, coe_nnNorm, norm_inv, Real.norm_eq_abs, abs_of_pos hx0,
     NNReal.coe_inv]
   exact inv_anti₀ (NNReal.coe_pos.2 hδ) hx

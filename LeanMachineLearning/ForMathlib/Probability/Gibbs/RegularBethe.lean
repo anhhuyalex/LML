@@ -165,7 +165,7 @@ theorem hasDerivAt_regularBethe (hJ : 0 < J) (hd : 1 ≤ d) {h : ℝ → ℝ}
   have htabs : |tanh J| ≤ 1 := (abs_tanh_lt_one _).le
   have hglip (x y : ℝ) : |g x - g y| ≤ |x - y| := by
     have h1 := (lipschitzWith_artanh_mul_tanh htabs).dist_le_mul x y
-    rw [dist_eq, dist_eq, coe_nnnorm, norm_eq_abs] at h1
+    rw [dist_eq, dist_eq, coe_nnNorm, norm_eq_abs] at h1
     exact h1.trans (mul_le_of_le_one_left (abs_nonneg _) htabs)
   -- the cavity bias is Lipschitz in the field
   obtain ⟨u, -, -, ⟨r, ⟨hr0, -⟩, hcontr⟩, -⟩ := exists_isFixedPt_regularCavity hJ hB ha

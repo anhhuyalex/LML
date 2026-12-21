@@ -202,7 +202,7 @@ omit [DecidableEq V] in
 theorem matchingPartition_zero {R : Type*} [CommSemiring R] (A : Finset V) :
     G.matchingPartition A (0 : R) = 1 := by
   rw [matchingPartition, sum_eq_single_of_mem _ (empty_mem_matchingsAvoiding A) fun M _ hM => by
-    rw [zero_pow (card_ne_zero.2 (nonempty_iff_ne_empty.2 hM))], card_empty, pow_zero]
+    rw [zero_pow (card_ne_zero.2 (ne_empty_iff_nonempty.1 hM))], card_empty, pow_zero]
 
 section Ordered
 

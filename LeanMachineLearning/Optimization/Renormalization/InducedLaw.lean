@@ -215,7 +215,7 @@ theorem tendsto_gaussianProbabilityMeasure_zero_variance (s : ℝ) :
   intro t
   have hlin : Tendsto (fun n : ℕ => ((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2)
       atTop (nhds (((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2)) := by
-    exact (((continuous_subtype_val.tendsto 0).comp hu).ofReal.mul tendsto_const_nhds).div_const 2
+    exact (((NNReal.continuous_coe.tendsto 0).comp hu).ofReal.mul tendsto_const_nhds).div_const 2
   have hneg : Tendsto (fun n : ℕ => -(((u n : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))
       atTop (nhds (-(((0 : ℝ≥0) : ℂ) * (t : ℂ) ^ 2 / 2))) := hlin.neg
   have hexp : Tendsto (fun n : ℕ => Complex.exp ((t : ℂ) * s * Complex.I -
@@ -259,7 +259,7 @@ theorem not_integrable_dirac_fourierKernel (z s : ℝ) :
       fun _ : ℝ => (1 : ℝ≥0∞) := by
     funext Λ
     simpa [Complex.ofReal_mul, Complex.ofReal_sub] using
-      Complex.enorm_exp_ofReal_mul_I (Λ * (z - s))
+      Complex.eNorm_exp_ofReal_mul_I (Λ * (z - s))
   have hln : ∫⁻ Λ : ℝ, (1 : ℝ≥0∞) ∂volume < ∞ := by
     rw [← hrew]
     exact h.2
@@ -434,7 +434,7 @@ Informal proof: for a coefficient vector `v`, expand its quadratic form as
 `C_b (∑ a, v a)^2 + (C_W / |ι|) ∑ i, (∑ a, v a * s a i)^2`.  Both coefficients are nonnegative
 and every square is nonnegative.  The covariance is symmetric by commutativity.  This is the Gram
 matrix argument described at <https://en.wikipedia.org/wiki/Gram_matrix#Positive-semidefiniteness>. -/
-theorem layerCovariance_posSemidef [Fintype ι] [Finite A]
+theorem layerCovariance_posSemidef [Fintype ι]
     (p : InitHyperparams) (s : A → ι → ℝ) : (layerCovariance p s).PosSemidef := by
   -- The covariance matrix is the all-ones matrix scaled by the bias variance plus the Gram
   -- matrix `S * Sᴴ` of the input vectors scaled by the fan-in-normalized weight variance.
@@ -463,9 +463,9 @@ theorem layerCovariance_posSemidef [Fintype ι] [Finite A]
     exact Matrix.posSemidef_self_mul_conjTranspose S
   rw [hS]
   exact (Matrix.PosSemidef.smul hJ
-      (show 0 ≤ (p.biasVariance : ℝ) from (p.biasVariance : ℝ≥0).property)).add
+      (show 0 ≤ (p.biasVariance : ℝ) from (p.biasVariance : ℝ≥0).val_nonneg)).add
     (Matrix.PosSemidef.smul hG
-      (show 0 ≤ (scaledWeightVariance p ι : ℝ) from (scaledWeightVariance p ι : ℝ≥0).property))
+      (show 0 ≤ (scaledWeightVariance p ι : ℝ) from (scaledWeightVariance p ι : ℝ≥0).val_nonneg))
 
 /-- Convert one neuron's raw sample vector to Mathlib's Euclidean representation. -/
 def batchToEuclidean (z : A → κ → ℝ) (j : κ) : EuclideanSpace ℝ A :=

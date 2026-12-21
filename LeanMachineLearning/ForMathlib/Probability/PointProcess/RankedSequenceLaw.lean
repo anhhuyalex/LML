@@ -251,10 +251,10 @@ theorem identDistrib_of_identDistrib_sum_dirac (hh : Measurable h) {z : ℕ → 
   rw [Measure.map_apply_of_aemeasurable hm hB, Measure.map_apply_of_aemeasurable hm' hB]
   calc P ((fun ω n => z n ω) ⁻¹' B)
       = P ((fun ω => Measure.sum fun n => Measure.dirac (z n ω)) ⁻¹' M) :=
-        measure_congr (hs.mono fun ω hω => propext (hMB _ hω).symm)
+        measure_congr (hs.mono fun ω hω => (hMB _ hω).symm)
     _ = _ := H.measure_mem_eq hM
     _ = Q ((fun ω n => z' n ω) ⁻¹' B) :=
-        measure_congr (hs'.mono fun ω hω => propext (hMB (fun n => z' n ω) hω))
+        measure_congr (hs'.mono fun ω hω => hMB (fun n => z' n ω) hω)
 
 /-- **The random order of the points.**  Let `z a`, `a ∈ α`, be random points with finitely many
 points at least as high as any of them, and let `z' 0, z' 1, …` be random points with strictly

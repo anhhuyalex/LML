@@ -69,10 +69,10 @@ the smaller of the two measures. -/
 private theorem measure_inter_eq_min {S : Type*} [MeasurableSpace S] {μ : Measure S} {A B : Set S}
     (h : μ (A \ B) = 0 ∨ μ (B \ A) = 0) : μ (A ∩ B) = min (μ A) (μ B) := by
   rcases h with h | h
-  · rw [measure_congr (Filter.inter_eventuallyEqSet_left.2 (ae_le_set.2 h)),
-      min_eq_left (measure_mono_ae (ae_le_set.2 h))]
-  · rw [measure_congr (Filter.inter_eventuallyEqSet_right.2 (ae_le_set.2 h)),
-      min_eq_right (measure_mono_ae (ae_le_set.2 h))]
+  · rw [measure_congr (Filter.inter_eventuallyEqSet_left.2 (ae_subset.2 h)),
+      min_eq_left (measure_mono_ae (ae_subset.2 h))]
+  · rw [measure_congr (Filter.inter_eventuallyEqSet_right.2 (ae_subset.2 h)),
+      min_eq_right (measure_mono_ae (ae_subset.2 h))]
 
 /-- **An ordered measure is the law of two monotone functions at one random point.** Let `ν` be a
 probability measure on `α × β` such that two independent points with the law `ν` almost surely do

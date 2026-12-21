@@ -50,8 +50,8 @@ theorem lipschitzWith_snd_w (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂
       ((hasDerivAt_const t x).prodMk (hasDerivAt_id t))
     have h' : HasDerivAt (uncurry w ∘ fun t => (x, t)) (w₂ x t) t := by simpa using h
     exact h'
-  refine lipschitzWith_of_nnnorm_deriv_le (fun t => (hd t).differentiableAt) fun t => ?_
-  rw [(hd t).deriv, ← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs]
+  refine lipschitzWith_of_nnNorm_deriv_le (fun t => (hd t).differentiableAt) fun t => ?_
+  rw [(hd t).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
   exact (hu.abs_w₂_le x t).trans (Real.le_coe_toNNReal D)
 
 /-- **Existence in Theorem 5.5.4 (5.81), (5.82).**  For a two-body potential with bounded second

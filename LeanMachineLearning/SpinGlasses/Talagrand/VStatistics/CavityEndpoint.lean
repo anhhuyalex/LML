@@ -146,7 +146,7 @@ theorem exists_abs_sub_cavity_endpoint_le :
   have hα0 : 0 ≤ α := by rw [hα]; positivity
   have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
   have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    Measure.prod.instNeZero _ _
+    Measure.prod.instNeZero
   have hV := hu.toFieldOn (M := M) c K
   have hVm : Measurable (VK[c, u, K] : (Fin M → ℝ) → ℝ) := hV.measurable
   have hUm : Measurable (uncurry u) := hu.measurable_uncurry

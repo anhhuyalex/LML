@@ -155,9 +155,11 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
   have hα0 : 0 ≤ α := by rw [hα']; positivity
   have hD : 0 ≤ D := hu.D_nonneg
   have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
-  have hp4 : α * D ≤ 1 / 4 := by nlinarith [le_max_left 4 (32 * Cd)]
+  have hp4 : α * D ≤ 1 / 4 := by
+    linarith [mul_le_mul_of_nonneg_right (le_max_left 4 (32 * Cd)) hp0]
   have hp1 : α * D ≤ 1 := by linarith
-  have hsmall : 16 * (2 * Cd * (α * D)) ≤ 1 := by nlinarith [le_max_right 4 (32 * Cd)]
+  have hsmall : 16 * (2 * Cd * (α * D)) ≤ 1 := by
+    linarith [mul_le_mul_of_nonneg_right (le_max_right 4 (32 * Cd)) hp0]
   have hγb : ∀ y, |γ y| ≤ α * D := fun y => by
     rw [hγfix y]; exact abs_tiltedFieldOperator_le hα0 hu.abs_le _ y
   have hKc : 2 * (12 * D + 2 * Cb) / ((N : ℝ) + 1) = 2 * (12 * D + 2 * Cb) * c := by
@@ -242,14 +244,16 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
     have eB' := eB x'
     have ha' := ha x'
     have hc2 : 0 ≤ D * c := mul_nonneg hD hc0.le
-    have hp2 : (α * D) * (α * D) ≤ 1 := by nlinarith
+    have hp2 : (α * D) * (α * D) ≤ 1 :=
+      (mul_le_mul hp1 hp1 hp0 zero_le_one).trans_eq (mul_one 1)
     have hCbp : 0 ≤ Cb * (α * D) := mul_nonneg hCb0 hp0
     have hCdp : 0 ≤ Cd * (α * D) := mul_nonneg hCd0 hp0
     have hk1 : Cb * (α * D) * (c * (2 * (α * D))) ≤ 2 * Cb * c := by
       have : Cb * c * ((α * D) * (α * D)) ≤ Cb * c * 1 :=
         mul_le_mul_of_nonneg_left hp2 (mul_nonneg hCb0 hc0.le)
       linarith
-    have hk2 : 2 * (α * D) * (c * D) ≤ 2 * D * c := by nlinarith
+    have hk2 : 2 * (α * D) * (c * D) ≤ 2 * D * c := by
+      linarith [mul_le_mul_of_nonneg_right hp1 hc2]
     have hk3 : Cb * (α * D) * (√(𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, x',
           cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ, VK[c, u, K], ∅, t, q, φ, φ,
           (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) *

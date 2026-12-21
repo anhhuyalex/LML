@@ -99,7 +99,7 @@ theorem integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le (hu : Different
     rw [add_sub_cancel_left, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, ← mul_assoc] at h
     linarith [le_abs_self (u (y + c * ξ) - u y)]
   have hpow : |ξ| ^ k ≤ Real.exp (k * |ξ|) := by
-    rw [Real.exp_nat_mul]
+    rw [Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (abs_nonneg _) (by linarith [Real.add_one_le_exp |ξ|]) k
   rw [norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le]
   refine (mul_le_mul ((hgb ξ).trans (mul_le_mul_of_nonneg_left hpow hC))

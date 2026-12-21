@@ -44,7 +44,7 @@ theorem normalizedProductAverage_comp_injective {β : κ → ι} (hβ : Injectiv
       normalizedProductAverage η W (fun k => X (β k)) := by
   have hm : ∀ i, IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (X i x)) :=
     fun i => isProbabilityMeasure_withDensity_ofReal_lp (hX0 i) (hX1 i)
-  have hmap := Measure.map_pi_comp_injective
+  have hmap := Measure.pi_map_comp_of_injective
     (fun i => η.withDensity fun x => ENNReal.ofReal (X i x)) hβ
   have hβm : Measurable fun (ω : ι → α) (a : κ) => ω (β a) := by fun_prop
   have hint : ∀ ε, ∫ σ, W (σ ∘ β) ε ∂(Measure.pi fun i => η.withDensity fun x =>

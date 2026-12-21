@@ -445,9 +445,11 @@ theorem integrable_interpFieldDeriv_mul_tilted (hV : SmartPathFieldPotential V V
     Integrable (fun x : InterpState N M =>
       V' k (interpField N M q s ω x) * interpFieldDeriv N M q s ω x k)
       ((interpBase N M).tilted (interpEnergy N M V q r s ω)) := by
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have hfield_k (k' : Fin M) :=
+    (measurable_interpField_uncurry N M q s k').comp (measurable_prodMk_left (x := ω))
   have hfield : Measurable fun x : InterpState N M => fun k' => interpField N M q s ω x k' :=
-    measurable_pi_iff.2 fun k' => (measurable_interpField_uncurry N M q s k').comp
-      (measurable_const.prodMk measurable_id)
+    measurable_pi_iff.2 hfield_k
   have hmeas : Measurable fun x : InterpState N M =>
       V' k (interpField N M q s ω x) * interpFieldDeriv N M q s ω x k := by
     refine ((hV.measurable_partial k).comp hfield).mul ?_

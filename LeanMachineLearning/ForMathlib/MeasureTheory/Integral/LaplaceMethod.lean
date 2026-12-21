@@ -267,8 +267,8 @@ theorem tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
         exact hZd.integrableOn.congr_fun
           (fun x _ => congrArg Real.exp (by dsimp [d]; ring)) measurableSet_ball)
       measurableSet_ball fun x hx => Real.exp_le_exp.2 ?_
-    have := (hU_sand x hx).1
-    nlinarith
+    have := mul_le_mul_of_nonneg_left (hU_sand x hx).1 hβ_pos.le
+    linarith
   have h_hi_U : ∫ x in U, Real.exp (β * (f x - f x₀)) ≤
       ∫ x in U, Real.exp (-(β * (c - ε₀)) * (x - x₀) ^ 2) := by
     refine setIntegral_mono_on
@@ -279,8 +279,8 @@ theorem tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
           (fun x _ => congrArg Real.exp (by dsimp [d]; ring)) measurableSet_ball)
       (integrable_exp_neg_mul_sq_sub (mul_pos hβ_pos (sub_pos.2 hε₀_lt_c)) x₀).integrableOn
       measurableSet_ball fun x hx => Real.exp_le_exp.2 ?_
-    have := (hU_sand x hx).2
-    nlinarith
+    have := mul_le_mul_of_nonneg_left (hU_sand x hx).2 hβ_pos.le
+    linarith
   have h_tail_bound : ∫ x in Uᶜ, Real.exp (-(β * d x)) ∂(volume.restrict s) ≤
       Real.exp (-(β - β₁) * η) * Ctail := by
     calc ∫ x in Uᶜ, Real.exp (-(β * d x)) ∂(volume.restrict s)
@@ -294,7 +294,8 @@ theorem tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
             simpa [U, Metric.mem_ball, Real.dist_eq, not_lt] using hxU
           have hdx : η ≤ d x := by have := hx_ae hx_dist; dsimp [d]; linarith
           rw [← Real.exp_add]
-          exact Real.exp_le_exp.2 (by nlinarith)
+          have := mul_le_mul_of_nonneg_left hdx (sub_nonneg.2 hβ_ge)
+          exact Real.exp_le_exp.2 (by linarith)
       _ ≤ ∫ x in s, Real.exp (-(β - β₁) * η) * Real.exp (-(β₁ * d x)) :=
           setIntegral_le_integral (hint_d1.const_mul _) (ae_of_all _ fun _ => by positivity)
       _ = Real.exp (-(β - β₁) * η) * Ctail := integral_const_mul _ _

@@ -54,7 +54,7 @@ theorem IsGhirlandaGuerraOverlapLaw.eq_of_integral_pow_eq {μ ν : Measure (ℕ 
   have e : ∀ {ρ : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure ρ],
       IsGhirlandaGuerraOverlapLaw 1 ρ → (ρ.map fun R => R 0 1) =
         (ρ.map fun R => projIcc (-1 : ℝ) 1 (by norm_num) (R 0 1)).map (↑) := fun hρ => by
-    rw [Measure.map_map measurable_subtype_coe hY]
+    rw [Measure.map_map measurable_subtypeVal hY]
     exact Measure.map_congr ((hYe hρ).mono fun R hR => hR.symm)
   have hint : ∀ {ρ : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure ρ],
       IsGhirlandaGuerraOverlapLaw 1 ρ → ∀ p : ℕ, ∫ x, Polynomial.toContinuousMapOn

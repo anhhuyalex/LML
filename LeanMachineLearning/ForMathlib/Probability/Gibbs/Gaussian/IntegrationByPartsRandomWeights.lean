@@ -106,9 +106,9 @@ theorem lintegral_gibbs_mul_abs_le {Ω α : Type*} [MeasurableSpace Ω] {μ : Me
       (hx a).abs.aestronglyMeasurable.mul (Real.measurable_exp.comp_aemeasurable
       ((hym a).aestronglyMeasurable.aemeasurable.sub
         (hym b).aestronglyMeasurable.aemeasurable)).aestronglyMeasurable
-    rw [eLpNorm_one_eq_lintegral_enorm hh] at h
+    rw [eLpNorm_one_eq_lintegral_eNorm hh] at h
     refine le_trans (le_of_eq (lintegral_congr fun ω => ?_)) h
-    rw [Real.enorm_eq_ofReal (by positivity)]
+    rw [Real.eNorm_eq_ofReal (by positivity)]
   have hpos1 := (ae_summable_and_integrable_tsum_exp hG hGs hy.hasGaussianLaw_eval hyv).1
   have hneg := (ae_summable_and_integrable_tsum_exp (Z := fun a ω => - y a ω) hG hGs
     (fun a => (hy.hasGaussianLaw_eval a).fun_neg) (v := v) (by simpa using hyv)).1
@@ -207,7 +207,7 @@ theorem integrable_prod_gibbs_mul_eval (hy : IsGaussianProcess y μ)
     (fun σ p => Φ σ * x (σ r₀) p.2)
     fun σ => measurable_const.mul ((hxm _).comp measurable_snd)
   refine ⟨hLm.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_enorm, lintegral_prod _ hLm.enorm.aemeasurable]
+  rw [hasFiniteIntegral_iff_eNorm, lintegral_prod _ hLm.eNorm.aemeasurable]
   refine lt_of_le_of_lt (lintegral_mono_ae (g := fun _ => ENNReal.ofReal M *
     ENNReal.ofReal (√v * Real.exp (4 * v))) ?_) (by
       rw [lintegral_const]; exact ENNReal.mul_lt_top (by finiteness) (measure_lt_top _ _))
@@ -217,7 +217,7 @@ theorem integrable_prod_gibbs_mul_eval (hy : IsGaussianProcess y μ)
   refine lintegral_mono_ae ?_
   filter_upwards [(ae_summable_and_integrable_tsum_mul_exp hz0 hzs hy.hasGaussianLaw_eval hx2
     hxv hyv).1] with ω hω
-  rw [← ENNReal.ofReal_mul hM, Real.enorm_eq_ofReal_abs]
+  rw [← ENNReal.ofReal_mul hM, Real.eNorm_eq_ofReal_abs]
   refine ENNReal.ofReal_le_ofReal ?_
   have hw0 : ∀ a, 0 ≤ W z a * Real.exp (y a ω) := fun a => mul_nonneg (hz0 a) (Real.exp_pos _).le
   by_cases h0 : ∑' b, W z b * Real.exp (y b ω) = 0

@@ -53,7 +53,7 @@ omit [Fintype A] [DecidableEq A] in
 omit [DecidableEq A] [Fintype A] in
 /-- The stochastic metric is positive semidefinite, entrywise-pointwise in `z`; a direct corollary
 of `NeuralNetwork.layerCovariance_posSemidef`. -/
-theorem stochasticMetric_posSemidef [Finite A] (p : InitHyperparams) (σ : ℝ → ℝ) (z : A → ι → ℝ) :
+theorem stochasticMetric_posSemidef (p : InitHyperparams) (σ : ℝ → ℝ) (z : A → ι → ℝ) :
     (stochasticMetric p σ z).PosSemidef :=
   layerCovariance_posSemidef p (batchActivate σ z)
 

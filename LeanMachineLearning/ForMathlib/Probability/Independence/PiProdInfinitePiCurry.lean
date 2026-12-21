@@ -177,7 +177,8 @@ theorem map_prodMk_comp_injective_eq_pi {T' S M J κ Q : Type*} [MeasurableSpace
       Prod.map (fun (τ : M → T) (j : J) => τ (ϕ j)) fun (Y : κ → S) (p : J × Q) => Y (β p)) _ = _
   rw [← Measure.map_map hGpi (hzip.comp (hs₁.prodMap hs₂)),
     ← Measure.map_map hzip (hs₁.prodMap hs₂), ← Measure.map_prod_map _ _ hs₁ hs₂,
-    (measurePreserving_restrict_infinitePi ν hϕ).map_eq, map_pi_comp_injective (fun _ : κ => μ) hβ,
+    (measurePreserving_restrict_infinitePi ν hϕ).map_eq,
+    pi_map_comp_of_injective (fun _ : κ => μ) hβ,
     h2, Measure.pi_map_pi fun j => (hG j).aemeasurable]
   refine congrArg Measure.pi (funext fun j => ?_)
   rw [← Measure.map_prod_map _ _ (he j) hcl, hν, map_pi_eq_self_of_ae_eq_self hc hcμ]

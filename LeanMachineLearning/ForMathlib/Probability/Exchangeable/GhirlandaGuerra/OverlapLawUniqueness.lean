@@ -133,7 +133,7 @@ theorem GhirlandaGuerra.mul_measure_forall_le_eq {μ : Measure (ℕ → ℕ → 
   refine Eq.trans (congrArg _ (measure_congr ?_)) (h1.trans (congrArg _ (sum_congr rfl
     fun j hj => congrArg _ (Set.ext fun R => ?_))))
   · filter_upwards [hs, hu] with R hR hRu
-    refine propext ((forall_le_succ_iff_of_min_le i.2 hR hRu ht hM).trans ?_)
+    refine (forall_le_succ_iff_of_min_le i.2 hR hRu ht hM).trans ?_
     simp only [← hut]
     rfl
   · have hij : (i : ℕ) ≠ j := fun h => (ne_of_mem_erase hj) (Fin.ext h.symm)
@@ -197,7 +197,7 @@ theorem GhirlandaGuerra.measure_forall_le_eq {μ ν : Measure (ℕ → ℕ → E
           ρ {R | ∀ l < n + 1, ∀ l' < n + 1, l ≠ l' → max (t l l') (t l' l) ≤ R l l'} :=
       fun hρ => measure_congr (by
         filter_upwards [hρ] with R hR
-        exact propext ⟨fun h l hl l' hl' hne => max_le (h l hl l' hl' hne)
+        exact ⟨fun h l hl l' hl' hne => max_le (h l hl l' hl' hne)
           (by rw [hR]; exact h l' hl' l hl hne.symm), fun h l hl l' hl' hne =>
             (le_max_left _ _).trans (h l hl l' hl' hne)⟩)
     rw [hsym hsμ, hsym hsν]

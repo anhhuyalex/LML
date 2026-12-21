@@ -39,7 +39,7 @@ theorem infinitePi_prod_map_zip (μ : ι → Measure X) (ν : ι → Measure Y)
       infinitePi fun i => (μ i).prod (ν i) := by
   have hz : Measurable fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i) := by fun_prop
   refine eq_infinitePi (fun i => (μ i).prod (ν i)) fun s t ht => ?_
-  rw [Measure.map_apply hz (MeasurableSet.pi s.countable_toSet fun i _ => ht i)]
+  rw [Measure.map_apply hz (MeasurableSet.pi s.countable_toSet fun i hi => ht i hi)]
   have hpre : (fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i)) ⁻¹' Set.pi (↑s) t =
       Prod.map s.restrict s.restrict ⁻¹'
         ((MeasurableEquiv.arrowProdEquivProdArrow X Y s).symm ⁻¹'
@@ -51,7 +51,7 @@ theorem infinitePi_prod_map_zip (μ : ι → Measure X) (ν : ι → Measure Y)
     rw [← Measure.map_prod_map _ _ (Finset.measurable_restrict s) (Finset.measurable_restrict s),
       infinitePi_map_restrict, infinitePi_map_restrict]
   have hbox : MeasurableSet (Set.univ.pi fun i : s => t i) :=
-    MeasurableSet.univ_pi fun i => ht i
+    MeasurableSet.univ_pi fun i => ht i i.property
   rw [hpre, ← Measure.map_apply (Finset.measurable_restrict s |>.prodMap
     (Finset.measurable_restrict s)) ((MeasurableEquiv.measurable _) hbox), hmap,
     ((measurePreserving_arrowProdEquivProdArrow X Y s (fun i => μ i) (fun i => ν i)).symm

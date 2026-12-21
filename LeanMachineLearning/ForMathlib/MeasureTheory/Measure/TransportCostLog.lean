@@ -134,7 +134,7 @@ theorem lintegral_enorm_sq_lt_top_of_tendsto_transportCost_edist_sq {ι : Type*}
 private lemma integrable_sq_of_lintegral_lt_top {θ : Measure ℝ}
     (h : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ < ⊤) : Integrable (fun x : ℝ => x ^ 2) θ :=
   ⟨(continuous_pow 2).aestronglyMeasurable, by
-    simpa only [hasFiniteIntegral_iff_enorm, enorm_pow, ENNReal.rpow_two] using h⟩
+    simpa only [hasFiniteIntegral_iff_eNorm, eNorm_pow, ENNReal.rpow_two] using h⟩
 
 /-- **Positivity and log-integrability from a linear small-ball bound:** if `θ` is a probability
 measure on `[0, ∞)` with finite first moment and `θ (Iic t) ≤ K t` for all `t > 0`, then `x > 0` for
@@ -247,7 +247,7 @@ private lemma abs_integral_log_sub_clamp_le {ρ : Measure ℝ} [IsProbabilityMea
     rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall fun _ => sq_nonneg _)
       hsq.aestronglyMeasurable]
     refine ENNReal.toReal_le_of_le_ofReal hM₂ ((lintegral_congr fun x => ?_).trans_le hρm)
-    rw [ENNReal.rpow_two, ← enorm_pow, Real.enorm_of_nonneg (sq_nonneg x)]
+    rw [ENNReal.rpow_two, ← eNorm_pow, Real.eNorm_of_nonneg (sq_nonneg x)]
   rw [← integral_sub hlog (integrable_log_clamp ρ hδ0 (hδ1.trans hR))]
   calc |∫ x, (log x - log (max δ (min R x))) ∂ρ|
       ≤ ∫ x, (2 / (c / 2) * δ ^ (c / 2 / 2) * x ^ (-(c / 2)) + x ^ 2 / R) ∂ρ :=

@@ -215,14 +215,14 @@ theorem integrable_exp_mul_sum_sq_pi_gaussianReal_and_le {ι : Type*} [Fintype �
       nlinarith
     have h3 : Real.exp (-(2 * t)) ≤ Real.sqrt (1 - 2 * t) := by
       refine Real.le_sqrt_of_sq_le (le_trans (le_of_eq ?_) hlow)
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring
     have := inv_anti₀ (Real.exp_pos _) h3
     rwa [Real.exp_neg, inv_inv] at this
   refine (pow_le_pow_left₀ (inv_nonneg.2 (Real.sqrt_nonneg _)) h1 _).trans_eq ?_
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   congr 1
   ring
 

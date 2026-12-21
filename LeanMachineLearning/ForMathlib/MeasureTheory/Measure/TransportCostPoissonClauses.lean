@@ -233,7 +233,7 @@ theorem transportCost_map_poissonClauses_le_of_coupling
     rw [← hπ₂]
     exact map_poissonClauses_map_coords ν γ π measurable_snd hF₂'
   exact transportCost_le_lintegral ⟨hF₁, e₁⟩ ⟨hF₂, e₂⟩
-    (measurable_edist (α := Y))
+    (measurable_edist (E := Y))
 
 /-- **Contraction of a Poisson clause operator for the transport cost.** Let `F r t X` depend on a
 number `r` of clauses, clause parameters `t j ~ ν` and an array `X (j, k)` of cavity values, and let

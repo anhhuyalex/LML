@@ -338,7 +338,7 @@ theorem lintegral_enorm_inv_sum_rpow_le {ι : Type*} [Fintype ι] {γ s q : ℝ}
       ‖(∑ l, a l * u l)⁻¹‖ₑ ^ q = ENNReal.ofReal ((∑ l, u l * a l) ^ (-q)) := by
     filter_upwards [hpos] with a ha
     simp_rw [mul_comm (a _)]
-    rw [Real.enorm_eq_ofReal (inv_nonneg.2 ha.le),
+    rw [Real.eNorm_eq_ofReal (inv_nonneg.2 ha.le),
       ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 ha.le) hq.le, inv_rpow ha.le, rpow_neg ha.le]
   rw [lintegral_congr_ae hrew,
     ← ofReal_integral_eq_lintegral_ofReal hint (hpos.mono fun a ha => rpow_nonneg ha.le _)]

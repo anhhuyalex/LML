@@ -128,7 +128,7 @@ theorem measure_compl_closedBall_le_lintegral_div {F : Type*} [NormedAddCommGrou
     (hR : 0 < R) :
     θ (closedBall 0 R)ᶜ ≤ (∫⁻ x, ‖x‖ₑ ^ p ∂θ) / ENNReal.ofReal R ^ p := by
   refine (measure_mono fun x hx => ?_).trans (meas_ge_le_lintegral_div
-    (continuous_enorm.measurable.pow_const p).aemeasurable
+    (continuous_eNorm.measurable.pow_const p).aemeasurable
     (by simp [ENNReal.rpow_eq_zero_iff, hR, hp])
     (ENNReal.rpow_ne_top_of_nonneg hp.le ENNReal.ofReal_ne_top))
   simp only [mem_compl_iff, mem_closedBall, dist_zero_right, not_le] at hx
@@ -164,7 +164,7 @@ theorem tendsto_transportCost_edist_sq_map_div_max_smul {P : ℕ → Probability
   let r : E → K := fun x => ⟨(b / max b ‖x‖) • x, mem_closedBall_zero_iff.2
     (norm_div_max_smul_le hb.le x)⟩
   have hr : Continuous r := (continuous_div_max_smul hb).subtype_mk _
-  have he : MeasurableEmbedding ((↑) : K → E) := MeasurableEmbedding.subtype_coe hK.measurableSet
+  have he : MeasurableEmbedding ((↑) : K → E) := MeasurableEmbedding.subtypeVal hK.measurableSet
   have hval : ∀ ρ : Measure E, (ρ.map r).map ((↑) : K → E) =
       ρ.map fun x => (b / max b ‖x‖) • x := fun ρ => by
     rw [Measure.map_map he.measurable hr.measurable]; rfl

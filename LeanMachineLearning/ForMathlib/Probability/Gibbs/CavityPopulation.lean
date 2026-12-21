@@ -73,13 +73,13 @@ theorem exists_lintegral_edist_cavityBias_le {J : Ω → ℝ} (hJ : Measurable J
       (artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), v i))) ≤
       ∑' i, L ω i * edist (u i) (v i) := fun ω => by
     refine (lipschitzWith_artanh_mul_tanh (abs_tanh_lt_one (J ω)).le _ _).trans ?_
-    rw [edist_add_left, ← enorm_eq_nnnorm, Real.enorm_eq_ofReal_abs,
+    rw [edist_add_left, ← eNorm_eq_nnNorm, Real.eNorm_eq_ofReal_abs,
       tsum_eq_sum (s := range (d ω)) fun i hi => by rw [hL]; simp_all,
       sum_congr rfl (g := fun i => ENNReal.ofReal |tanh (J ω)| * edist (u i) (v i))
         fun i hi => by rw [hL]; simp [mem_range.1 hi], ← mul_sum]
     gcongr
-    simp only [edist_eq_enorm_sub, ← sum_sub_distrib]
-    exact enorm_sum_le _ _
+    simp only [eDist_eq_eNorm_sub, ← sum_sub_distrib]
+    exact eNorm_sum_le _ _
   refine (lintegral_mono hpt).trans_eq ?_
   rw [lintegral_tsum fun i => ((hLm i).mul_const _).aemeasurable]
   exact tsum_congr fun i => lintegral_mul_const _ (hLm i)

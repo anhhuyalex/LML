@@ -206,7 +206,7 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
     rw [Measure.map_apply hfm measurableSet_Ici, ← measure_univ (μ := Q)]
     refine measure_congr ?_
     filter_upwards [hbox_Q] with a ha
-    simp only [eq_iff_iff, Set.mem_preimage, Set.mem_Ici, Set.mem_univ, iff_true]
+    simp only [Set.mem_preimage, Set.mem_Ici, Set.mem_univ, iff_true]
     exact inv_nonneg.2 (sum_nonneg fun l _ => mul_nonneg (ha l).1 (hu0 l))
   -- Fourth-moment bound from Lemma 7.4.8
   have hsum_u : α * N / 8 ≤ ∑ l : Fin M, u l := by
@@ -215,7 +215,7 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
       rwa [mul_inv_cancel_left₀ hM0.ne'] at this
     nlinarith
   have hmom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂law ≤ ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
-    rw [lintegral_map (continuous_enorm.measurable.pow_const 4) hfm]
+    rw [lintegral_map (continuous_eNorm.measurable.pow_const 4) hfm]
     refine (lintegral_enorm_inv_sum_pow_four_le hN hu0 hu1 hsum_u (by nlinarith)).trans_eq ?_
     congr 3
     field_simp; ring

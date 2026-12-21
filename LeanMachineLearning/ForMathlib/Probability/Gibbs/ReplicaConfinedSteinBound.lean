@@ -110,7 +110,7 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
   set B : ℝ := 1 + |M₀| + |M₁| + |M₂| + |D₁| + |D₂| with hB
   have hB1 : 1 ≤ B := by
     rw [hB]
-    linarith [abs_nonneg M₀, abs_nonneg M₁, abs_nonneg M₂, abs_nonneg D₁, abs_nonneg D₂]
+    linarith only [abs_nonneg M₀, abs_nonneg M₁, abs_nonneg M₂, abs_nonneg D₁, abs_nonneg D₂]
   have hB0 : 0 ≤ B := zero_le_one.trans hB1
   set n : ℕ := Fintype.card R with hn
   -- the square-root path is a linear form with `v`-dependent coefficients
@@ -147,7 +147,7 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
   have hC_cov : 0 ≤ C_cov := by
     have h1 : 0 ≤ ∑ _k : K, |L_X| ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
     have h2 : 0 ≤ ∑ k : K, Y k ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-    dsimp only [C_cov]; linarith [sq_nonneg c_ξ]
+    dsimp only [C_cov]; linarith only [h1, h2, sq_nonneg c_ξ]
   have hHb : ∀ a b σ, |H a b σ| ≤
       |C_f| * C_cov * ∏ o, (1 + ‖σ o‖) ^ (m_f + 2 * n_X) := fun a b σ => by
     have h1 : |f (fun r => (σ (some (some r))).1)| ≤
@@ -167,7 +167,7 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
           ((hpow b).trans (one_add_norm_pow_le_prod σ n_X b)) (by positivity)
           (Finset.prod_nonneg fun _ _ => by positivity)
       have hone : (1 : ℝ) ≤ ∏ o, (1 + ‖σ o‖) ^ (2 * n_X) :=
-        Finset.one_le_prod₀ fun o _ => one_le_pow₀ (by linarith [norm_nonneg (σ o)])
+        Finset.one_le_prod₀ fun o _ => one_le_pow₀ (by linarith only [norm_nonneg (σ o)])
       have hδ : |(if a = b then c_ξ ^ 2 else 0) - c_ξ ^ 0 * 0| ≤ c_ξ ^ 2 := by
         split <;> simp [sq_nonneg]
       have hδ' : |(if a = b then c_ξ ^ 2 else 0 : ℝ)| ≤ c_ξ ^ 2 := by simpa using hδ
@@ -178,7 +178,7 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
       have hbase : 0 ≤ (∑ _k : K, |L_X| ^ 2) + (∑ k : K, Y k ^ 2) + c_ξ ^ 2 := by
         have h1 : 0 ≤ ∑ _k : K, |L_X| ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
         have h2 : 0 ≤ ∑ k : K, Y k ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-        linarith [sq_nonneg c_ξ]
+        linarith only [h1, h2, sq_nonneg c_ξ]
       refine (add_le_add (hcov.trans ((mul_assoc _ _ _).le.trans
         (mul_le_mul_of_nonneg_left hprod hbase)))
         (hδ'.trans (le_mul_of_one_le_right (sq_nonneg _) hone))).trans_eq ?_
@@ -218,7 +218,7 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
           Real.sqrt v₀ * (|L_X| * 2 ^ n_X) + Real.sqrt (1 - v₀) * ∑ j, |Y j| := fun k x hx => by
         have hXk : |X x k| ≤ |L_X| * 2 ^ n_X := (hXb k x).trans
           (mul_le_mul (le_abs_self _)
-            (pow_le_pow_left₀ (by positivity) (by linarith : 1 + ‖x‖ ≤ 2) _)
+            (pow_le_pow_left₀ (by positivity) (by linarith only [hx] : 1 + ‖x‖ ≤ 2) _)
             (by positivity) (abs_nonneg _))
         have hYk : |Y k| ≤ ∑ j, |Y j| :=
           Finset.single_le_sum (f := fun j => |Y j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
@@ -252,10 +252,10 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
   -- bounds for the potential factors
   have hD1B : ∀ x, |deriv u x| ≤ B := fun x =>
     (hD₁ x).trans ((le_abs_self _).trans (by
-      rw [hB]; linarith [abs_nonneg M₀, abs_nonneg M₁, abs_nonneg M₂, abs_nonneg D₂]))
+      rw [hB]; linarith only [abs_nonneg M₀, abs_nonneg M₁, abs_nonneg M₂, abs_nonneg D₂]))
   have hψB : ∀ r x, |ψ r x| ≤ B := fun r x =>
     (hM₀ r x).trans ((le_abs_self _).trans (by
-      rw [hB]; linarith [abs_nonneg M₁, abs_nonneg M₂, abs_nonneg D₁, abs_nonneg D₂]))
+      rw [hB]; linarith only [abs_nonneg M₁, abs_nonneg M₂, abs_nonneg D₁, abs_nonneg D₂]))
   have hM0 : ∀ r x, |ψ r x| ≤ |M₀| := fun r x => (hM₀ r x).trans (le_abs_self _)
   have hM1 : ∀ r x, |deriv (ψ r) x| ≤ |M₁| := fun r x => (hM₁ r x).trans (le_abs_self _)
   have hM2 : ∀ r x, |deriv (deriv (ψ r)) x| ≤ |M₂| := fun r x => (hM₂ r x).trans (le_abs_self _)
@@ -270,16 +270,17 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
     refine (abs_add_le _ _).trans ?_
     rw [abs_pow]
     refine (add_le_add (hE2 x) (pow_le_pow_left₀ (abs_nonneg _) (hE1 x) 2)).trans ?_
-    have h1 : 1 + |D₁| + |D₂| ≤ B := by rw [hB]; linarith
+    have h1 : 1 + |D₁| + |D₂| ≤ B := by rw [hB]; linarith only [h0M0, h0M1, h0M2]
     refine le_trans ?_ (pow_le_pow_left₀ (by positivity) h1 2)
-    nlinarith
+    linarith only [sq_nonneg |D₂|, mul_nonneg h0D1 h0D2, h0D1, h0D2]
   have hψd1 : ∀ r x, |deriv (ψ r) x + ψ r x * deriv u x| ≤ B ^ 2 := fun r x => by
     refine (abs_add_le _ _).trans ?_
     rw [abs_mul]
     refine (add_le_add (hM1 r x) (mul_le_mul (hM0 r x) (hE1 x) (abs_nonneg _) h0M0)).trans ?_
-    have h1 : 1 + |M₀| + |M₁| + |D₁| ≤ B := by rw [hB]; linarith
+    have h1 : 1 + |M₀| + |M₁| + |D₁| ≤ B := by rw [hB]; linarith only [h0M2, h0D2]
     refine le_trans ?_ (pow_le_pow_left₀ (by positivity) h1 2)
-    nlinarith [mul_nonneg h0M0 h0D1]
+    linarith only [mul_nonneg h0M0 h0D1, mul_nonneg h0M0 h0M1, mul_nonneg h0M1 h0D1,
+      sq_nonneg |M₀|, sq_nonneg |M₁|, sq_nonneg |D₁|, h0M0, h0M1, h0D1]
   have hψd2 : ∀ r x, |deriv (deriv (ψ r)) x + 2 * deriv (ψ r) x * deriv u x +
       ψ r x * deriv (deriv u) x + ψ r x * deriv u x ^ 2| ≤ B ^ 3 := fun r x => by
     have h2 : |2 * deriv (ψ r) x * deriv u x| ≤ 2 * |M₁| * |D₁| := by
@@ -296,17 +297,17 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
     set t : ℝ := |M₀| + |M₁| + |M₂| + |D₁| + |D₂| with ht
     have ht0 : 0 ≤ t := by positivity
     have hBt : B = 1 + t := by rw [hB, ht]; ring
-    have hm0 : |M₀| ≤ t := by rw [ht]; linarith
-    have hm1 : |M₁| ≤ t := by rw [ht]; linarith
-    have hd1 : |D₁| ≤ t := by rw [ht]; linarith
-    have hd2 : |D₂| ≤ t := by rw [ht]; linarith
+    have hm0 : |M₀| ≤ t := by rw [ht]; linarith only [h0M0, h0M1, h0M2, h0D1, h0D2]
+    have hm1 : |M₁| ≤ t := by rw [ht]; linarith only [h0M0, h0M1, h0M2, h0D1, h0D2]
+    have hd1 : |D₁| ≤ t := by rw [ht]; linarith only [h0M0, h0M1, h0M2, h0D1, h0D2]
+    have hd2 : |D₂| ≤ t := by rw [ht]; linarith only [h0M0, h0M1, h0M2, h0D1, h0D2]
     have e1 : |M₁| * |D₁| ≤ t * t := mul_le_mul hm1 hd1 h0D1 ht0
     have e2 : |M₀| * |D₂| ≤ t * t := mul_le_mul hm0 hd2 h0D2 ht0
     have e3 : |M₀| * |D₁| ^ 2 ≤ t * t ^ 2 :=
       mul_le_mul hm0 (pow_le_pow_left₀ h0D1 hd1 2) (sq_nonneg _) ht0
     have hexp : B ^ 3 = 1 + 3 * t + 3 * (t * t) + t * t ^ 2 := by rw [hBt]; ring
     rw [hexp]
-    linarith [mul_nonneg ht0 ht0]
+    linarith only [e1, e2, e3, ht, ht0, h0M0, h0M1, h0D1, h0D2, mul_nonneg ht0 ht0]
   have hprodB : ∀ (s : Finset R) (x : R → ℝ), |∏ r ∈ s, ψ r (x r)| ≤ B ^ s.card := fun s x =>
     s.abs_prod_le_pow_card fun r _ => hψB r _
   have hfin : ∀ (F C P : ℝ) (k : ℕ), |P| ≤ B ^ k → k ≤ n + 2 →
@@ -465,7 +466,7 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
         T (some (some i)) none ≤ ∑ b, T (some (some i)) b := fun i => by
       rw [Finset.add_sum_erase Finset.univ (fun j => T (some (some i)) (some (some j)))
         (Finset.mem_univ i), Fintype.sum_option, Fintype.sum_option]
-      linarith [hT (some (some i)) (some none)]
+      linarith only [hT (some (some i)) (some none)]
     have hrows := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hrow i
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hrows
     have hmid : 0 ≤ ∑ b, T (some none) b := Finset.sum_nonneg fun b _ => hT _ _
@@ -474,14 +475,14 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
       rw [Fintype.sum_option, Fintype.sum_option]; ring
     rw [Fintype.sum_option (fun a => ∑ b, T a b),
       Fintype.sum_option (fun a => ∑ b, T (some a) b)]
-    linarith
+    linarith only [hrows, hmid, hnone]
   have hscale : ∀ (c x t : ℝ), 0 ≤ c → c ≤ ((n : ℝ) + 1) ^ 2 → |x| ≤ B ^ (n + 2) * t → 0 ≤ t →
       |c * x| ≤ ((n : ℝ) + 1) ^ 2 * (B ^ (n + 2) * t) := fun c x t hc hcn hx ht => by
     rw [abs_mul, abs_of_nonneg hc]
     exact mul_le_mul hcn hx (abs_nonneg _) (by positivity)
-  have hone : (1 : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := one_le_pow₀ (by linarith)
-  have hnn : (n : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := by nlinarith
-  have hnn1 : (n : ℝ) * ((n : ℝ) + 1) ≤ ((n : ℝ) + 1) ^ 2 := by nlinarith
+  have hone : (1 : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := one_le_pow₀ (by linarith only [hn0])
+  have hnn : (n : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := by linarith only [sq_nonneg (n : ℝ), hn0]
+  have hnn1 : (n : ℝ) * ((n : ℝ) + 1) ≤ ((n : ℝ) + 1) ^ 2 := by linarith only [hn0]
   have hsum : ∀ {ι : Type u} (s : Finset ι) (x t : ι → ℝ), (∀ i ∈ s, |x i| ≤ B ^ (n + 2) * t i) →
       |∑ i ∈ s, x i| ≤ B ^ (n + 2) * ∑ i ∈ s, t i := fun s x t h => by
     rw [Finset.mul_sum]
@@ -502,7 +503,7 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
       |a| + |b| + |c| + |d| + |e| + |g| := fun a b c d e g => by
     rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
     refine (mul_le_of_le_one_left (abs_nonneg _) (by norm_num)).trans ?_
-    linarith [abs_add_le (a + b - c - d - e) g, abs_sub (a + b - c - d) e,
+    linarith only [abs_add_le (a + b - c - d - e) g, abs_sub (a + b - c - d) e,
       abs_sub (a + b - c) d, abs_sub (a + b) c, abs_add_le a b]
   refine (htri _ _ _ _ _ _).trans ?_
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hpairs

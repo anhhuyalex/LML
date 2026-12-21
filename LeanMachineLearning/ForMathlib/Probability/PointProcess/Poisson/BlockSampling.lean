@@ -33,7 +33,7 @@ theorem hasCondDistrib_poissonBlockSamples {P : Measure Ω} [IsProbabilityMeasur
     HasCondDistrib (fun ω => (B ω).2) (fun ω => (B ω).1)
       (ProbabilityTheory.Kernel.const ℕ (Measure.infinitePi fun _ : ℕ => ν)) P := by
   obtain ⟨hN, hX, hNX⟩ := hB.fst_snd_indepFun_of_prod
-  exact hNX.hasCondDistrib_const hN.aemeasurable hX
+  exact (indepFun_iff_hasCondDistrib_const_of_hasLaw hN.aemeasurable hX).1 hNX
 
 /-- The expectation of a sum over the points of a single Poisson block is `r • ∫ f dν`. This is
 Campbell's formula for a single compound Poisson block. -/

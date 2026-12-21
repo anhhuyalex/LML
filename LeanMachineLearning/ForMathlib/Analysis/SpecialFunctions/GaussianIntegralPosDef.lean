@@ -61,15 +61,16 @@ theorem map_toEuclideanCLM_volume {ι : Type*} [Fintype ι] [DecidableEq ι]
           (ENNReal.ofReal (|(M.det)⁻¹|) • (volume : Measure (ι → ℝ))) := by
             rw [Measure.map_smul _ (PiLp.volume_preserving_toLp ι).measurable.aemeasurable]
     _ = Measure.map (fun x : ι → ℝ => WithLp.toLp 2 x)
-          (Measure.map (fun x : ι → ℝ => toLin' M x) (volume : Measure (ι → ℝ))) := by
+          (Measure.map M.mulVecLin (volume : Measure (ι → ℝ))) := by
             rw [Real.map_matrix_volume_pi_eq_smul_volume_pi hM]
-    _ = Measure.map (fun x : ι → ℝ => WithLp.toLp 2 (toLin' M x)) (volume : Measure (ι → ℝ)) := by
+    _ = Measure.map (fun x : ι → ℝ => WithLp.toLp 2 (M.mulVecLin x))
+          (volume : Measure (ι → ℝ)) := by
             rw [Measure.map_map (PiLp.volume_preserving_toLp ι).measurable
-              (LinearMap.continuous_on_pi (toLin' M)).measurable]
+              (LinearMap.continuous_on_pi M.mulVecLin).measurable]
             rfl
     _ = Measure.map (fun x : EuclideanSpace ℝ ι => toEuclideanCLM (𝕜 := ℝ) M x)
           (Measure.map (fun y : ι → ℝ => WithLp.toLp 2 y) (volume : Measure (ι → ℝ))) := by
-          simpa [Function.comp_def, toEuclideanCLM_toLp, Matrix.toLin'_apply] using
+          simpa [Function.comp_def, toEuclideanCLM_toLp, Matrix.mulVecLin_apply] using
             (Measure.map_map (toEuclideanCLM (𝕜 := ℝ) M).continuous.measurable
               (PiLp.volume_preserving_toLp ι).measurable).symm
     _ = Measure.map (fun x : EuclideanSpace ℝ ι => toEuclideanCLM (𝕜 := ℝ) M x) volume := by

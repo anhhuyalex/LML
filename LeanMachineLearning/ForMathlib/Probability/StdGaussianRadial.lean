@@ -404,7 +404,7 @@ theorem stdGaussian_submodule_eq_zero (K : Submodule ℝ E) (hK : K ≠ ⊤) :
 /-- A proper subspace of `ι → ℝ` is null for the product of standard normals. -/
 theorem pi_gaussianReal_submodule_eq_zero {ι : Type*} [Fintype ι] (K : Submodule ℝ (ι → ℝ))
     (hK : K ≠ ⊤) : (Measure.pi fun _ : ι => gaussianReal 0 1) K = 0 := by
-  have hKc : IsClosed (K : Set (ι → ℝ)) := K.closed_of_finiteDimensional
+  have hKc : IsClosed (K : Set (ι → ℝ)) := K.isClosed_of_finiteDimensional
   rw [pi_gaussianReal_eq_map_stdGaussian, Measure.map_apply (by fun_prop) hKc.measurableSet]
   refine stdGaussian_submodule_eq_zero (K.comap (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap) ?_
   intro h

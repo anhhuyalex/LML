@@ -214,7 +214,7 @@ theorem abs_integral_log_average_sub_le_of_transportCost (K : Finset ι) {F : (�
       ‖G m - G m'‖ₑ ≤ ((2 * exp (2 * s)).toNNReal : ℝ≥0∞) *
         ∑ i ∈ K, edist (m i) (m' i) := fun m hm m' hm' => by
     have h1 := hlog m m' hm hm'
-    rw [Real.enorm_eq_ofReal_abs]
+    rw [Real.eNorm_eq_ofReal_abs]
     simp only [edist_dist, Real.dist_eq]
     rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => abs_nonneg _)]
     change ENNReal.ofReal |G m - G m'| ≤ ENNReal.ofReal (2 * exp (2 * s)) * _
@@ -225,7 +225,7 @@ theorem abs_integral_log_average_sub_le_of_transportCost (K : Finset ι) {F : (�
     refine hmain.trans ?_
     rw [ENNReal.ofReal_mul hK0.le]
     exact mul_le_mul' le_rfl hc
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ← Real.enorm_eq_ofReal_abs]
+  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ← Real.eNorm_eq_ofReal_abs]
   exact hmain'
 
 section Combination

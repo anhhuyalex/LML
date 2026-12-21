@@ -70,30 +70,41 @@ jobs:
           fetch-depth: 0 # Fetch all history for all branches and tags
 
       - name: Build and lint project
-        uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64 # v1.7.0
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
         with:
           build: true
           lint: true
           mk_all-check: true
 
-      # The maintained Referee reader follows the project's Lean toolchain. Stats consumes
-      # its versioned dataset protocol; a Lean bump does not change the statistics adapter.
+      # Statlib whole, not only the modules LML imports: the referee site's dataset has it as a second
+      # root, so that a review of any Statlib declaration filed in LeanMachineLearning/LML-evidence (the
+      # library site, leanmachinelearning.org/library, sends them there) finds it in LML's dataset.
+      - name: Build Statlib
+        if: github.event_name != 'pull_request'
+        run: lake build Statlib
+
+      # The referee site, by referee-site (LeanTrustBuilders). The action extracts the dataset with
+      # the newest trust-extract release for this project's lean-toolchain (there is one for each
+      # toolchain Mathlib moves to) and publishes it as the release `dataset-<commit12>`; records
+      # the build in the provenance ledger, on the branch `trust-ledger`; and builds the site
+      # against the previous build, with the reviews of the evidence store
+      # LeanMachineLearning/LML-evidence and of the stores it imports.
+      #
+      # Pinned to a tag: referee-site's releases pin the evidence-core and evidence-store releases
+      # they were tested with, so this build changes only when the tag here does.
       - name: Build the referee site
         id: referee
-        if: github.event_name == 'push'
-        uses: LeanTrustBuilders/referee-site@3b745e5b418ceff84f30f2f9a64af0c4938effa7 # v0.12.0
+        if: github.event_name != 'pull_request'
+        uses: LeanTrustBuilders/referee-site@v0.26.0
         with:
-          root: LeanMachineLearning
+          # Two roots: LML and Statlib extracted as one project (Statlib's reviews are filed in
+          # LML-evidence); the site itself stays LML's, with what its statements rest on (--modules).
+          root: LeanMachineLearning Statlib
+          args: --modules LeanMachineLearning
+          # An editorial claim, not a derived fact: it says whoever publishes this site vouches for
+          # Mathlib and everything under it. Drop it and every upstream package counts as unaudited.
           trust: mathlib
           extract-args: --upstream-closure term
-
-      # Unconditional, unlike the referee step: on a pull request this is the check that the
-      # tutorial still builds. Placed after the referee step, which folds the provenance ledger, so
-      # that `home_page/` and `LMLTutorial/_out/` do not exist yet when the ledger records whether
-      # the tree was clean.
-      - name: Build Verso Documentation
-        run: |
-          ./scripts/build_docs.sh
 
       # Diagnostic. The docgen step below regenerates `blueprint/lean_decls` from the `\lean{...}`
       # tags in the TeX sources and then runs `checkdecls`, so a renamed Lean declaration that the TeX
@@ -104,8 +115,7 @@ jobs:
 
       # `blueprint: true` runs `leanblueprint pdf`, `leanblueprint web` and then
       # `lake exe checkdecls blueprint/lean_decls`. That last step imports the root module of every
-      # `lean_lib`, which is why `LMLTutorial` is built by `scripts/build_docs.sh` above, and it needs
-      # the `checkdecls` entry in `lakefile.toml`.
+      # `lean_lib`, and it needs the `checkdecls` entry in `lakefile.toml`.
       - name: Build API documentation and blueprint
         uses: leanprover-community/docgen-action@7b5b9a1822650bd45aaeb4182d94bceba2030f89 # 2026-04-14
         with:
@@ -152,11 +162,11 @@ jobs:
           test -f docbuild/.lake/build/doc/LeanMachineLearning/Optimization/NTK/Shallow/DatasetNTK.html || { echo "::error::LeanMachineLearning API pages were not generated"; exit 1; }
           cp -r docbuild/.lake/build/doc/. home_page/docs/
 
-      # After the docs step, which writes into the same folder alongside `tutorial/` from
-      # `build_docs.sh`. Those steps only ever add, so the order is not load-bearing — but copying
-      # last keeps the referee output out of reach of anything else that writes there.
+      # After the docs step, which writes into the same folder. That step only ever adds, so the
+      # order is not load-bearing — but copying last keeps the referee output out of reach of
+      # anything else that writes there.
       - name: Add the referee site to the home page
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           mkdir -p home_page/exposition

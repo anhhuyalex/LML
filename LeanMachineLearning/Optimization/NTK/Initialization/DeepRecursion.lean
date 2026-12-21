@@ -379,7 +379,7 @@ theorem continuousWithinAt_covarianceMap (φ : ℝ → ℝ) (hφ_cont : Continuo
   intro α
   rw [continuousWithinAt_pi]
   intro β
-  let : CompleteSpace (Matrix (Fin m) (Fin m) ℝ) := FiniteDimensional.complete ℝ _
+  let : CompleteSpace (Matrix (Fin m) (Fin m) ℝ) := FiniteDimensional.completeSpace ℝ _
   have hsqrt : ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ => CFC.sqrt K)
       {K | K.PosSemidef} K0 := by
     have hsqrt' : ContinuousOn (fun K : Matrix (Fin m) (Fin m) ℝ => CFC.sqrt K)

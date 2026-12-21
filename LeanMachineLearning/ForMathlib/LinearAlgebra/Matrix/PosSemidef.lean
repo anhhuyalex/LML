@@ -126,7 +126,7 @@ theorem PosSemidef.add_mul_sub_add_sq_mul_nonneg_of_three_groups {m : ℕ} (hm :
 `c * (v l ⬝ᵥ v l')` is positive semidefinite whenever `0 ≤ c` (over any star-ordered commutative
 ring with trivial star, e.g. `ℝ` or `ℚ`). -/
 theorem posSemidef_of_const_mul_dotProduct {R : Type*} [CommRing R] [PartialOrder R]
-    [StarRing R] [StarOrderedRing R] [TrivialStar R] [Finite n] {κ : Type*} [Fintype κ]
+    [StarRing R] [StarOrderedRing R] [TrivialStar R] {κ : Type*} [Fintype κ]
     (v : n → κ → R) {c : R} (hc : 0 ≤ c) :
     (Matrix.of fun l l' => c * (v l ⬝ᵥ v l')).PosSemidef := by
   have h := (posSemidef_self_mul_conjTranspose (Matrix.of v)).smul hc

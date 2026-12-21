@@ -77,9 +77,9 @@ theorem integrable_prod_infinitePi_const {ι S 𝕜 : Type*} [MeasurableSpace S]
   refine ⟨(Finset.measurable_prod _ fun i _ =>
     hg.comp (measurable_pi_apply i)).aestronglyMeasurable, ?_⟩
   have henorm : ∀ x : ι → S, ‖∏ i ∈ s, g (x i)‖ₑ = ∏ i ∈ s, ‖g (x i)‖ₑ := fun x => by
-    simp [enorm, nnnorm_prod]
-  simp_rw [hasFiniteIntegral_iff_enorm, henorm]
-  rw [lintegral_prod_infinitePi_const ν s hg.enorm]
+    simp [eNorm_eq_nnNorm, nnNorm_prod]
+  simp_rw [hasFiniteIntegral_iff_eNorm, henorm]
+  rw [lintegral_prod_infinitePi_const ν s hg.eNorm]
   exact ENNReal.pow_lt_top hi.2
 
 /-- A product over the points of one Poisson block is integrable if its factor is. -/

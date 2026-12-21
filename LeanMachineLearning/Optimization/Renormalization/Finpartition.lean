@@ -382,7 +382,7 @@ theorem Pairing.exists_partner_eq {s : Finset α} {f : α → α} (hmaps : ∀ a
         exact hmem a ha b hb haB⟩)
     (fun h => by
       obtain ⟨a, -, ha⟩ := Finset.mem_image.1 h
-      exact Finset.insert_ne_empty _ _ ha) with hQ
+      exact (Finset.insert_nonempty _ _).ne_empty ha) with hQ
   have hQp : ∀ B ∈ Q.parts, B.card = 2 := fun B hB => by
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hB
     exact Finset.card_pair (hne a ha).symm
@@ -908,7 +908,7 @@ private lemma cumulantCoefficient_sum_coarser [CommRing R] (s : Finset α) (a : 
       ∑ D ∈ T.parts.filter (fun D => a ∉ D),
         cumulantCoefficient (T.restrict (Finset.sdiff_subset : s \ D ⊆ s)) =
       if T = ⊤ then (1 : R) else 0 := by
-  have hs : s ≠ ∅ := Finset.nonempty_iff_ne_empty.1 ⟨a, ha⟩
+  have hs : s ≠ ∅ := Finset.ne_empty_iff_nonempty.2 ⟨a, ha⟩
   by_cases hT : T = ⊤
   · -- `T = ⊤`: single block `s`, no block avoids `a`, and `c (⊤) = 1`
     subst hT
@@ -983,7 +983,7 @@ private lemma sum_block_cumulant [CommRing R] (f : Finset α → R) (s : Finset 
       ∑ B ∈ s.powerset.filter (fun B => a ∈ B ∧ B ≠ s),
         cumulantTransform f B * f (s \ B) = f s := by
   let t : Finset (Finset α) := s.powerset.filter (fun B => a ∈ B ∧ B ≠ s)
-  have hs : s ≠ ∅ := Finset.nonempty_iff_ne_empty.1 ⟨a, ha⟩
+  have hs : s ≠ ∅ := Finset.ne_empty_iff_nonempty.2 ⟨a, ha⟩
   have hK (u : Finset α) (hu : u ≠ ∅) :
       cumulantTransform f u = ∑ Q : Finpartition u, cumulantCoefficient Q * Q.blockProduct f := by
     simp [cumulantTransform, hu]
@@ -998,7 +998,7 @@ private lemma sum_block_cumulant [CommRing R] (f : Finset α → R) (s : Finset 
     rw [hK s hs, Finset.sum_sigma, add_left_cancel_iff]
     refine Finset.sum_congr rfl ?_
     intro B hB
-    rw [hK B (Finset.nonempty_iff_ne_empty.1 ⟨a, (Finset.mem_filter.mp hB).2.1⟩)]
+    rw [hK B (Finset.ne_empty_iff_nonempty.2 ⟨a, (Finset.mem_filter.mp hB).2.1⟩)]
     simp [Finset.sum_mul]
   -- Step 2: reindex the second double sum by the glued partition `T = Q` extended with `s \ B`
   have hstep2 :
@@ -1039,7 +1039,7 @@ private lemma sum_block_cumulant [CommRing R] (f : Finset α → R) (s : Finset 
           (Finset.mem_filter.mp (Finset.mem_sigma.mp hy).2).2⟩, fun h => by
           have hne : y.2 ≠ ∅ :=
             y.1.ne_empty (Finset.mem_filter.mp (Finset.mem_sigma.mp hy).2).1
-          rcases Finset.nonempty_iff_ne_empty.2 hne with ⟨x, hx⟩
+          rcases Finset.ne_empty_iff_nonempty.1 hne with ⟨x, hx⟩
           -- `s \ y.2 = s` would put every element of the nonempty block `y.2` in `s \ y.2`
           have hx_sd : x ∈ s \ y.2 := by
             rw [show s \ y.2 = s by simpa [j] using h]
@@ -1173,7 +1173,7 @@ private lemma partitionTransform_cumulantTransform_rec [CommRing R] (f : Finset 
         rw [← Finset.sum_bij' (s := Finset.univ) (t := t.sigma (fun B => Finset.univ))
           (i := fun P _ => ⟨P.part a, P.avoid (P.part a)⟩)
           (j := fun x hx => x.2.insertBlock x.1
-            (Finset.nonempty_iff_ne_empty.1
+            (Finset.ne_empty_iff_nonempty.2
               ⟨a, (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).2⟩)
             (Finset.mem_powerset.mp (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).1))]
         · -- membership of the forward image in the sigma finset
@@ -1186,7 +1186,7 @@ private lemma partitionTransform_cumulantTransform_rec [CommRing R] (f : Finset 
         · -- inserting then deleting recovers `⟨B, Q⟩`
           intro x hx
           rcases x with ⟨B, Q⟩
-          have hBne : B ≠ ∅ := Finset.nonempty_iff_ne_empty.1
+          have hBne : B ≠ ∅ := Finset.ne_empty_iff_nonempty.2
             ⟨a, (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).2⟩
           have hBsub : B ⊆ s :=
             Finset.mem_powerset.mp (Finset.mem_filter.mp (Finset.mem_sigma.mp hx).1).1
@@ -1246,7 +1246,7 @@ private theorem partitionTransform_cumulantTransform_of_nonempty_mobius [CommRin
   have hP : ∀ n, ∀ s, s.card = n → s ≠ ∅ → partitionTransform (cumulantTransform f) s = f s :=
     fun n => Nat.strong_induction_on n (by
     intro n ih s hs_n hs_ne
-    obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.2 hs_ne
+    obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.1 hs_ne
     -- Step 1: decompose the transform by the block containing `a`
     rw [partitionTransform_cumulantTransform_rec f s a ha]
     -- Step 2: apply the induction hypothesis to every proper subset `s \ B`
@@ -1336,7 +1336,7 @@ private lemma eq_top_of_mem_parts_eq_self {s : Finset α} (P : Finpartition s) {
       · exact hBs ▸ hB
       · intro C hC
         by_contra hCs
-        rcases Finset.nonempty_iff_ne_empty.2 (P.ne_empty hC) with ⟨x, hxC⟩
+        rcases Finset.ne_empty_iff_nonempty.1 (P.ne_empty hC) with ⟨x, hxC⟩
         exact hCs ((P.eq_of_mem_parts hC hB hxC (hBs.symm ▸ P.subset hC hxC)).trans hBs)
     rw [hparts]
     simp
@@ -1354,7 +1354,7 @@ private lemma partitionTransform_eq_top_add_erase [CommSemiring R] (f : Finset �
     partitionTransform f s =
       f s + ∑ P ∈ (Finset.univ.erase (⊤ : Finpartition s)), P.blockProduct f := by
   nth_rw 1 [partitionTransform, ← Finset.insert_erase (Finset.mem_univ (⊤ : Finpartition s))]
-  rw [Finset.sum_insert, blockProduct_top (Finset.nonempty_iff_ne_empty.2 hs) f]
+  rw [Finset.sum_insert, blockProduct_top (Finset.ne_empty_iff_nonempty.1 hs) f]
   simp
 
 -- Triangularity step for the partition transform on a nonempty carrier: if `f` and `g` agree on
@@ -1442,7 +1442,7 @@ lemma part_restrict {a b : Finset α} (P : Finpartition a) (hb : b ⊆ a) {x : �
   have hmem : P.part x ∩ b ∈ (P.restrict hb).parts := by
     rw [restrict]
     refine Finset.mem_erase.mpr ⟨?_, Finset.mem_image.mpr ⟨P.part x, P.part_mem.2 hxa, rfl⟩⟩
-    exact Finset.nonempty_iff_ne_empty.mp ⟨x, Finset.mem_inter.mpr ⟨P.mem_part hxa, hx⟩⟩
+    exact Finset.ne_empty_iff_nonempty.mpr ⟨x, Finset.mem_inter.mpr ⟨P.mem_part hxa, hx⟩⟩
   exact (Finpartition.part_eq_of_mem _ hmem
     (Finset.mem_inter.mpr ⟨P.mem_part hxa, hx⟩))
 
@@ -1739,7 +1739,7 @@ lemma injOn_inter_left_mergedOf (T : Finpartition (A ∪ B)) :
   by_contra hne
   have hdisj : Disjoint (D1 ∩ A) (D2 ∩ A) :=
     (T.disjoint hD1.1 hD2.1 hne).mono inf_le_left inf_le_left
-  exact (Finset.nonempty_iff_ne_empty.mp hD2.2.1) (by simpa [heq, disjoint_self] using hdisj)
+  exact (Finset.ne_empty_iff_nonempty.mpr hD2.2.1) (by simpa [heq, disjoint_self] using hdisj)
 
 lemma injOn_inter_right_mergedOf (T : Finpartition (A ∪ B)) :
     Set.InjOn (· ∩ B) (mergedOf T : Set (Finset α)) := by
@@ -1749,7 +1749,7 @@ lemma injOn_inter_right_mergedOf (T : Finpartition (A ∪ B)) :
   by_contra hne
   have hdisj : Disjoint (D1 ∩ B) (D2 ∩ B) :=
     (T.disjoint hD1.1 hD2.1 hne).mono inf_le_left inf_le_left
-  exact (Finset.nonempty_iff_ne_empty.mp hD2.2.2) (by simpa [heq, disjoint_self] using hdisj)
+  exact (Finset.ne_empty_iff_nonempty.mpr hD2.2.2) (by simpa [heq, disjoint_self] using hdisj)
 
 /-- The (unique) merged `T`-block whose `A`-trace is `t`. -/
 noncomputable def mergedOfLeft (T : Finpartition (A ∪ B)) {t : Finset α}
@@ -1801,13 +1801,13 @@ noncomputable def ofFinpartition (T : Finpartition (A ∪ B)) :
     obtain ⟨D, hD, rfl⟩ := Finset.mem_image.mp ht
     rw [restrict]
     exact Finset.mem_erase.mpr
-      ⟨Finset.nonempty_iff_ne_empty.mp (Finset.mem_filter.mp hD).2.1,
+      ⟨Finset.ne_empty_iff_nonempty.mpr (Finset.mem_filter.mp hD).2.1,
         Finset.mem_image.mpr ⟨D, (Finset.mem_filter.mp hD).1, rfl⟩⟩
   · intro t ht
     obtain ⟨D, hD, rfl⟩ := Finset.mem_image.mp ht
     rw [restrict]
     exact Finset.mem_erase.mpr
-      ⟨Finset.nonempty_iff_ne_empty.mp (Finset.mem_filter.mp hD).2.2,
+      ⟨Finset.ne_empty_iff_nonempty.mpr (Finset.mem_filter.mp hD).2.2,
         Finset.mem_image.mpr ⟨D, (Finset.mem_filter.mp hD).1, rfl⟩⟩
   · intro s
     apply Subtype.ext
@@ -1833,7 +1833,7 @@ private lemma union_inter_inter_eq_self {D A B : Finset α} (hD : D ⊆ A ∪ B)
 private lemma inter_eq_empty_of_not_merged (T : Finpartition (A ∪ B)) {D : Finset α}
     (hD : D ∈ T.parts) (hnot : D ∉ mergedOf T) : D ∩ A = ∅ ∨ D ∩ B = ∅ := by
   by_contra h
-  exact hnot (by simpa [mergedOf, Finset.nonempty_iff_ne_empty] using ⟨hD, not_or.mp h⟩)
+  exact hnot (by simpa [mergedOf, ← Finset.ne_empty_iff_nonempty] using ⟨hD, not_or.mp h⟩)
 
 -- If `t` is a `T`-block that does not span the cut, no merged block has `t` as its trace:
 -- any such block would share a point with `t` and hence equal `t` by `eq_of_mem_parts`.
@@ -1987,13 +1987,13 @@ lemma restrict_glue_left (M : Matching π σ) (hAB : Disjoint A B) :
       exact M.hS s.2
   · intro ht
     by_cases hmatch : t ∈ M.S
-    · refine ⟨Finset.nonempty_iff_ne_empty.mp (π.nonempty_of_mem_parts ht),
+    · refine ⟨Finset.ne_empty_iff_nonempty.mpr (π.nonempty_of_mem_parts ht),
         t ∪ (M.e ⟨t, hmatch⟩).1, ?_, ?_⟩
       · rw [glue_parts, glueParts]
         exact Finset.mem_union_right _
           (Finset.mem_image.mpr ⟨⟨t, hmatch⟩, Finset.mem_attach _ _, rfl⟩)
       · exact union_inter_left_of_subset hAB (π.subset ht) (σ.subset (M.hT (M.e ⟨t, hmatch⟩).2))
-    · refine ⟨Finset.nonempty_iff_ne_empty.mp (π.nonempty_of_mem_parts ht), t, ?_, ?_⟩
+    · refine ⟨Finset.ne_empty_iff_nonempty.mpr (π.nonempty_of_mem_parts ht), t, ?_, ?_⟩
       · rw [glue_parts, glueParts]
         exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨ht, hmatch⟩))
       · exact Finset.inter_eq_left.mpr (π.subset ht)
@@ -2021,14 +2021,14 @@ lemma restrict_glue_right (M : Matching π σ) (hAB : Disjoint A B) :
       exact M.hT (M.e s).2
   · intro ht
     by_cases hmatch : t ∈ M.T
-    · refine ⟨Finset.nonempty_iff_ne_empty.mp (σ.nonempty_of_mem_parts ht),
+    · refine ⟨Finset.ne_empty_iff_nonempty.mpr (σ.nonempty_of_mem_parts ht),
         (M.e.symm ⟨t, hmatch⟩).1 ∪ t, ?_, ?_⟩
       · rw [glue_parts, glueParts]
         exact Finset.mem_union_right _ (Finset.mem_image.mpr
           ⟨M.e.symm ⟨t, hmatch⟩, Finset.mem_attach _ _, by rw [Equiv.apply_symm_apply]⟩)
       · rw [union_inter_right_of_subset hAB (π.subset (M.hS (M.e.symm ⟨t, hmatch⟩).2))
           (σ.subset ht)]
-    · refine ⟨Finset.nonempty_iff_ne_empty.mp (σ.nonempty_of_mem_parts ht), t, ?_, ?_⟩
+    · refine ⟨Finset.ne_empty_iff_nonempty.mpr (σ.nonempty_of_mem_parts ht), t, ?_, ?_⟩
       · rw [glue_parts, glueParts]
         exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨ht, hmatch⟩))
       · exact Finset.inter_eq_left.mpr (σ.subset ht)

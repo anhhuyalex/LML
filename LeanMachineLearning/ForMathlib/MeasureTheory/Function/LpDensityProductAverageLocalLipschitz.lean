@@ -163,7 +163,8 @@ private theorem continuous_integral_integral_pi_withDensity_ofReal
     (∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X₀ i : Lp ℝ 1 η)] ∂η)| ≤ _
   simp only [Subtype.dist_eq, dist_eq_norm, ← Finset.mul_sum]
   exact abs_integral_integral_pi_withDensity_ofReal_sub_le hWm hW0 hWM
-    (fun i => (X i).2.1) (fun i => (X i).2.2) (fun i => (X₀ i).2.1) (fun i => (X₀ i).2.2)
+    (fun i => (X i).property.1) (fun i => (X i).property.2) (fun i => (X₀ i).property.1)
+    (fun i => (X₀ i).property.2)
 
 /-- A positive bounded weight gives a continuous normalized average on families of densities.
 The normalization at the limiting family is positive, with no uniform lower bound needed. -/
@@ -175,7 +176,8 @@ theorem continuous_normalizedProductAverage
     (c := fun _ => M / ∫ ε, ∫ σ, W σ ε ∂ρ[fun i => (X₀ i : Lp ℝ 1 η)] ∂η) fun X => ?_
   simp only [Subtype.dist_eq, dist_eq_norm, ← Finset.mul_sum]
   exact norm_normalizedProductAverage_sub_le_div hWm hW0 hWM
-    (fun i => (X i).2.1) (fun i => (X i).2.2) (fun i => (X₀ i).2.1) (fun i => (X₀ i).2.2)
+    (fun i => (X i).property.1) (fun i => (X i).property.2) (fun i => (X₀ i).property.1)
+    (fun i => (X₀ i).property.2)
 
 section Measurability
 
@@ -202,7 +204,7 @@ theorem measurable_integral_integral_pi_withDensity_ofReal_subtype
     measurable_integral_integral_pi_withDensity_ofReal_param
       (X := fun i => (X i : Lp ℝ 1 η)) hWm
   have h : Measurable (Function.uncurry u) :=
-    measurable_uncurry_of_continuous_of_measurable (ι := ι → 𝒟[η]) (α := Θ) (β := ℝ)
+    measurable_uncurry_of_continuous_of_measurable (ι := ι → 𝒟[η]) (α := Θ) (X := ℝ)
       (u := u) hu hm
   change Measurable fun p : Θ × (ι → 𝒟[η]) => Function.uncurry u (p.2, p.1)
   exact h.comp measurable_swap

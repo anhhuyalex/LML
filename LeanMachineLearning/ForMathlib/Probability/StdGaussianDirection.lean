@@ -68,7 +68,7 @@ theorem map_normalize_stdGaussian_eq [Nontrivial E] :
       rw [ht, Subtype.image_preimage_coe, inter_comm]
     rw [← himg, ← setLIntegral_subtype (measurableSet_singleton 0).compl]
     set A : Set (sphere (0 : E) 1) := Subtype.val ⁻¹' s with hA
-    have hAm : MeasurableSet A := measurable_subtype_coe hs
+    have hAm : MeasurableSet A := measurable_subtypeVal hs
     set Φ : sphere (0 : E) 1 × Ioi (0 : ℝ) → ℝ≥0∞ := fun p =>
       A.indicator 1 p.1 * ENNReal.ofReal (c * Real.exp (-(p.2 : ℝ) ^ 2 / 2)) with hΦ
     have hΦm : Measurable Φ := by
@@ -88,7 +88,7 @@ theorem map_normalize_stdGaussian_eq [Nontrivial E] :
         simp
       · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (fun h' => h (hmem.2 h'))]
         simp
-    have htm : MeasurableSet t := (hψ.comp measurable_subtype_coe) hs
+    have htm : MeasurableSet t := (hψ.comp measurable_subtypeVal) hs
     have hmp := Measure.measurePreserving_homeomorphUnitSphereProd (volume : Measure E)
     calc _ = ∫⁻ y, Φ (homeomorphUnitSphereProd E y) ∂((volume : Measure E).comap Subtype.val) := by
           rw [← lintegral_indicator htm]
@@ -111,7 +111,7 @@ theorem map_normalize_stdGaussian_eq [Nontrivial E] :
   have hm2 : m = (ν univ)⁻¹ := ENNReal.eq_inv_of_mul_eq_one_left hm1
   ext s hs
   rw [Measure.map_apply (by fun_prop) hs, key s hs,
-    Measure.map_apply measurable_subtype_coe hs, smul_apply, smul_eq_mul, hm2]
+    Measure.map_apply measurable_subtypeVal hs, smul_apply, smul_eq_mul, hm2]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **Normalizing a normal vector keeps its half-space.**  For any `g`, `x ∈ E`:

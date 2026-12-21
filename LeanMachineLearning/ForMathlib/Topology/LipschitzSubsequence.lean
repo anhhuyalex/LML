@@ -32,7 +32,7 @@ theorem exists_subseq_tendsto_of_lipschitz {K : ℝ≥0} {C : ℝ} (f : ℕ → 
     intro n x y
     simpa [Real.dist_eq] using (hf n).dist_le_mul x y
   let g : ℕ → C(Icc (-r) r, ℝ) := fun n =>
-    ⟨fun x => f n x.1, (hf n).continuous.comp continuous_subtype_val⟩
+    ⟨fun x => f n x.1, (hf n).continuous.comp continuous_subtypeVal⟩
   let S : Set C(Icc (-r) r, ℝ) :=
     {F | (∀ x y : Icc (-r) r, |F x - F y| ≤ K * dist x y) ∧ ∀ x, |F x| ≤ C + K * r}
   let T : Set (Icc (-r) r → ℝ) :=

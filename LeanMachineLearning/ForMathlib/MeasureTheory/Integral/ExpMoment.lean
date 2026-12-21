@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpZero
 
 /-!
 # Moments from exponential moments
@@ -330,7 +331,12 @@ theorem memLp_two_mul_of_integrable_exp_sq_norm {Γ E : Type*} [MeasurableSpace 
     (hK : 0 < K) (hexp : Integrable (fun x => Real.exp (‖X x‖ ^ 2 / K)) μ) (n : ℕ) :
     MemLp X (2 * n : ℕ) μ := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simpa using hX
+  · -- `exp ≥ 1`, so integrability of the exponential forces `μ` to be finite
+    have h1 : Integrable (fun _ => (1 : ℝ)) μ :=
+      hexp.mono' aestronglyMeasurable_const (ae_of_all _ fun x => by
+        rw [norm_one]; exact Real.one_le_exp (by positivity))
+    have := (integrable_const_iff_isFiniteMeasure one_ne_zero).1 h1
+    simpa using hX.memLp_zero
   rw [← integrable_norm_rpow_iff hX (by exact_mod_cast mul_ne_zero two_ne_zero hn)
     (ENNReal.natCast_ne_top _)]
   simp only [ENNReal.toReal_natCast, Real.rpow_natCast]

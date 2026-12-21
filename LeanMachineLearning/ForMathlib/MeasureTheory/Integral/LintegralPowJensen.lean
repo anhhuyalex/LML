@@ -100,7 +100,7 @@ theorem lintegral_enorm_rpow_le_one_of_measure_Icc {ρ : Measure ℝ} [IsProbabi
   have hae : ∀ᵐ x ∂ρ, x ∈ Icc (0 : ℝ) 1 := (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hρ
   refine (lintegral_mono_ae (hae.mono fun x hx => ?_)).trans_eq
     (lintegral_one.trans measure_univ)
-  rw [Real.enorm_eq_ofReal hx.1]
+  rw [Real.eNorm_eq_ofReal hx.1]
   exact ENNReal.rpow_le_one (ENNReal.ofReal_le_one.2 hx.2) hp
 
 /-- A probability measure on a bounded interval has an integrable first moment. -/

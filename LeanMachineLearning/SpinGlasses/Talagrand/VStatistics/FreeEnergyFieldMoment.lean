@@ -188,9 +188,10 @@ theorem integral_integral_sq_empiricalField_le {M : ℕ} {c D : ℝ} {u : ℝ �
           c * (m + 1 : ℕ) * u (θ z ξ (Fin.last m)) x - ψ x = G x (e z).2 (e ξ).2 := by
         simp [G, e, T, θ]
       simp_rw [hAsplit', hEsplit, hfresh]
+      -- elaborated before it is unified with the goal, which is much cheaper
+      have hGF := ((hGm x).comp hPsnd).mul ((hFm x).comp hPfst)
       exact integral_integral_tilted_comp_of_map_eq hmp.measurable hmp.measurable hmp.map_eq
-        hmp.map_eq (h := fun p t => G x p.2 t.2 * F x p.1 t.1) («γ» := E)
-        (((hGm x).comp hPsnd).mul ((hFm x).comp hPfst)) hEm
+        hmp.map_eq (h := fun p t => G x p.2 t.2 * F x p.1 t.1) («γ» := E) hGF hEm
     have hdiff (x : ℝ) (p t : (Fin m → ℝ) × ℝ) : |F x p.1 t.1 - A x p t| ≤ d := by
       change |F x p.1 t.1 - (F x p.1 t.1 + c * u (T p.2 t.2) x)| ≤ d
       rw [sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul, abs_of_nonneg hc]

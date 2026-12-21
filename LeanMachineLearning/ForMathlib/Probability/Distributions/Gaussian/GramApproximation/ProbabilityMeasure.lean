@@ -226,7 +226,7 @@ theorem exists_continuousOn_gram_approx_measure {X : Type*} [TopologicalSpace X]
     have hmp : ∀ k : Fin (p.natDegree + 1), MeasurePreserving
         (fun (s : Fin p.natDegree → S) (l : Fin k) => s (Fin.castLE (hk k) l))
         (Measure.pi fun _ => G) (Measure.pi fun _ => G) := fun k =>
-      ⟨by fun_prop, Measure.map_pi_comp_injective (fun _ => G) (Fin.castLE_injective (hk k))⟩
+      ⟨by fun_prop, Measure.pi_map_comp_of_injective (fun _ => G) (Fin.castLE_injective (hk k))⟩
     have hi' : ∀ k : Fin (p.natDegree + 1), Integrable (fun s : Fin p.natDegree → S => p.coeff k *
         ∫ x : EuclideanSpace ℝ (Fin k), ∏ l, φ (max (-a) (min (x.ofLp l) a))
           ∂(multivariateGaussian 0 (Matrix.of fun l l' =>
@@ -289,7 +289,7 @@ theorem exists_continuousOn_gram_approx_two_cosh_exp_measure {X : Type*} [Topolo
     have hmp : ∀ {k : ℕ} (hk : k ≤ max m₁ m₂), MeasurePreserving
         (fun (s : Fin (max m₁ m₂) → S) (l : Fin k) => s (Fin.castLE hk l))
         (Measure.pi fun _ => G) (Measure.pi fun _ => G) := fun hk =>
-      ⟨by fun_prop, Measure.map_pi_comp_injective (fun _ => G) (Fin.castLE_injective hk)⟩
+      ⟨by fun_prop, Measure.pi_map_comp_of_injective (fun _ => G) (Fin.castLE_injective hk)⟩
     have e₁ := integral_map (hmp hm₁).aemeasurable
       ((hmp hm₁).map_eq ▸ hi₁.aestronglyMeasurable)
     have e₂ := integral_map (hmp hm₂).aemeasurable

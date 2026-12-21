@@ -78,8 +78,8 @@ private theorem tendsto_integral_norm_inv_smul_sum_sub_of_stronglyMeasurable [Co
   simp only [Function.comp_apply, hrange, hmean]
   rw [← Measure.infinitePi_eq_pi, ← hmap,
     integral_map hφ.aemeasurable hsum.norm.aestronglyMeasurable,
-    eLpNorm_one_eq_lintegral_enorm haesm]
-  exact (integral_norm_eq_lintegral_enorm haesm).symm
+    eLpNorm_one_eq_lintegral_eNorm haesm]
+  exact (integral_norm_eq_lintegral_eNorm haesm).symm
 
 /-- **`L¹` law of large numbers on `Fin N → α`**, for observables with values in a Banach space. -/
 theorem tendsto_integral_norm_inv_smul_sum_sub [CompleteSpace E] {f : α → E}

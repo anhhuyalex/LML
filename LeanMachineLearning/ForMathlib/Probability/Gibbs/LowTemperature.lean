@@ -147,9 +147,9 @@ theorem lipschitzWith_count_tilted_neg_mul_real_singleton {U : S → ℝ} {a b :
     LipschitzWith (b - a).toNNReal
       fun β => (Measure.count.tilted fun y => -(β * U y)).real {x} := by
   have : Fintype S := Fintype.ofFinite S
-  refine lipschitzWith_of_nnnorm_deriv_le
+  refine lipschitzWith_of_nnNorm_deriv_le
     (fun β => (hasDerivAt_count_tilted_neg_mul_real_singleton U β x).differentiableAt) fun β => ?_
-  rw [← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs, Real.coe_toNNReal']
+  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, Real.coe_toNNReal']
   exact (abs_deriv_count_tilted_neg_mul_real_singleton_le ha hb β x).trans (le_max_left _ _)
 
 /-- **Point masses at zero temperature.** As `β → ∞`, the mass of each point under

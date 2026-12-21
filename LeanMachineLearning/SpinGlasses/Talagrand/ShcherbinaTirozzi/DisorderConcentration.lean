@@ -182,7 +182,7 @@ private theorem goodDisorderSet_props (hM : M ≤ 10 * N) (hN : 1 ≤ N)
           have := Real.quadratic_le_exp_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)
           linarith
         refine (pow_le_pow_left₀ (by norm_num) h25 _).trans ?_
-        rw [← Real.exp_nat_mul, Real.exp_le_exp]
+        rw [← Real.exp_natCast_mul, Real.exp_le_exp]
         have hMN : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
         push_cast
         linarith

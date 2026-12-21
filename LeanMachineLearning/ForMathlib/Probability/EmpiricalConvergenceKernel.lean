@@ -44,7 +44,7 @@ theorem ae_compProd_tendsto_empiricalMeasure {Ω X : Type*} [MeasurableSpace Ω]
   obtain ⟨hC, g, hgm, hg⟩ := exists_measurable_tendsto_empiricalMeasure
     (y := fun i (x : ℕ → X) => x i) fun i => measurable_pi_apply i
   let κ : Kernel (Ω × (ℕ → X)) X :=
-    ⟨fun p => g p.2, measurable_subtype_coe.comp (hgm.comp measurable_snd)⟩
+    ⟨fun p => g p.2, measurable_subtypeVal.comp (hgm.comp measurable_snd)⟩
   have : IsMarkovKernel κ := ⟨fun p => inferInstanceAs (IsProbabilityMeasure (g p.2 : Measure X))⟩
   have hE := (measurable_snd (α := Ω) hC).inter
     (Kernel.measurableSet_eq κ (η.comap Prod.fst measurable_fst))

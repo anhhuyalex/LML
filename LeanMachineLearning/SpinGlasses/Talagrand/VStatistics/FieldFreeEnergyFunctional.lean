@@ -231,7 +231,7 @@ theorem abs_fieldFreeEnergyFunctional_sub_le_mul_sq [IsProbabilityMeasure μ]
       rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
     nlinarith [Real.exp_pos (2 * δ)]
   have h24 : Real.exp (2 * δ) ≤ Real.exp (4 * δ) := Real.exp_le_exp.2 (by linarith)
-  have h4 : Real.exp (2 * δ) ^ 2 = Real.exp (4 * δ) := by rw [← Real.exp_nat_mul]; ring_nf
+  have h4 : Real.exp (2 * δ) ^ 2 = Real.exp (4 * δ) := by rw [← Real.exp_natCast_mul]; ring_nf
   refine (abs_fieldFreeEnergyFunctional_sub_le hθ hu hum hsymm hα hγ hh hfix hδ).trans ?_
   calc α * (δ * (Real.exp (2 * δ) - 1)) +
         α / 2 * (α * (D * (Real.exp (2 * δ) - 1)) * (Real.exp (2 * δ) - 1))
@@ -394,7 +394,7 @@ theorem abs_fieldFreeEnergyFunctional_sub_sub_le [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {θ θ₀ : Z × Ξ → T} (hθ : Measurable θ) (hθ₀ : Measurable θ₀)
     (hu : ∀ t x, |u t x| ≤ D) (hum : Measurable (Function.uncurry u))
     (hsymm : ∀ t x, u t x = u x t) {L Λ : ℝ≥0} (hL : ∀ x, LipschitzWith L (u · x))
-    (hΛ : ∀ x y, LipschitzWith (Λ * nndist x y) fun t => u t x - u t y) (hα : 0 ≤ α)
+    (hΛ : ∀ x y, LipschitzWith (Λ * nnDist x y) fun t => u t x - u t y) (hα : 0 ≤ α)
     (hαD : 4 * Real.exp 4 * α * D ≤ 1) {h γ' : T → ℝ} {K : ℝ≥0} (hhK : LipschitzWith K h)
     (hfix : ∀ t, h t = tiltedFieldOperator μ ν θ₀ α u h t)
     (hγ'fix : ∀ t, γ' t = tiltedFieldOperator μ ν θ α u γ' t)
@@ -487,7 +487,7 @@ theorem abs_fieldFreeEnergyFunctional_sub_sub_le [IsProbabilityMeasure μ]
       rw [hsymm t x, hsymm t y, ← Real.dist_eq]
       exact (hL t).dist_le_mul x y
     refine (mul_le_mul_of_nonneg_left (hcoup (by positivity) hφM (hΛ x y)) hα).trans ?_
-    simp only [NNReal.coe_mul, coe_nndist]
+    simp only [NNReal.coe_mul, coe_nnDist]
     calc α * ((Real.exp (2 * (α * D)) * (Λ * dist x y) +
           2 * (L * dist x y) * Real.exp (4 * (α * D)) * K) * Δ)
         = α * (Real.exp (2 * (α * D)) * Λ + 2 * L * Real.exp (4 * (α * D)) * K) * Δ *

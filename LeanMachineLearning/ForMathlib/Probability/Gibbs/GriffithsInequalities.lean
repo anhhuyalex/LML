@@ -92,10 +92,10 @@ theorem integral_character_mul_exp_nonneg [MeasurableMul Ω] {ψ : Ω →* ℤˣ
       · rw [mul_neg_one, mul_neg_one, neg_add_eq_sub, cosh_sub_sinh]
     rw [exp_sum, prod_congr rfl fun c _ => h1 c, prod_add]
     refine sum_congr rfl fun S _ => ?_
-    rw [prod_mul_distrib, MonoidHom.finsetProd_apply, Units.coe_prod, Int.cast_prod]
+    rw [prod_mul_distrib, prod_apply, Units.coe_prod, Int.cast_prod]
     ring
   have hmeas : ∀ S : Finset κ, Measurable fun x => (ψ * ∏ c ∈ S, χ c) x := fun S => by
-    simp only [MonoidHom.mul_apply, MonoidHom.finsetProd_apply]
+    simp only [mul_apply, prod_apply]
     exact hψ.mul (Finset.measurable_prod S fun c _ => hχ c)
   have hint : ∀ S : Finset κ, Integrable (fun x =>
       (((ψ * ∏ c ∈ S, χ c) x : ℤˣ) : ℤ) * (1 : ℝ)) μ := fun S => by
@@ -107,7 +107,7 @@ theorem integral_character_mul_exp_nonneg [MeasurableMul Ω] {ψ : Ω →* ℤˣ
         ((((ψ * ∏ c ∈ S, χ c) x : ℤˣ) : ℤ) * (1 : ℝ)) := fun x => by
     rw [hexp, mul_sum]
     refine sum_congr rfl fun S _ => ?_
-    rw [MonoidHom.mul_apply, Units.val_mul, Int.cast_mul]
+    rw [mul_apply, Units.val_mul, Int.cast_mul]
     ring
   rw [integral_congr_ae (.of_forall hsplit),
     integral_finsetSum _ fun S _ => (hint S).const_mul _]
@@ -164,7 +164,7 @@ private theorem integral_duplicated_nonneg [MeasurableMul₂ Ω] {ψ φ : Ω →
       rw [map_mul, Units.val_mul, Int.cast_mul]
       ring
     rw [← hmerge]
-    simp only [hg, MonoidHom.mul_apply, map_mul, Units.val_mul, Int.cast_mul]
+    simp only [hg, mul_apply, map_mul, Units.val_mul, Int.cast_mul]
     ring
   simp only [Pi.zero_apply, hfix]
   rw [integral_const_mul]

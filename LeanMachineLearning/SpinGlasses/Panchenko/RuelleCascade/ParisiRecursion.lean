@@ -990,7 +990,7 @@ theorem ae_prod_parisi_recursion {Y : (k : K) → (l : ℕ) → (Fin l → T k) 
     funext i
     refine Fin.lastCases ?_ (fun j => ?_) i <;> simp
   simp only [hsnoc, h1, ← ENNReal.prod_rpow_of_nonneg (hζ l hl)]
-  rw [lintegral_fintype_prod_eq_prod_of_aemeasurable (τ l) fun k => (h2 k).pow_const (ζ l),
+  rw [lintegral_fintype_prod_eq_prod (μ := τ l) fun k => (h2 k).pow_const (ζ l),
     ENNReal.prod_rpow_of_nonneg (inv_nonneg.2 (hζ l hl))]
 
 /-- **Theorem 2.9 for independent copies, in multiplicative form (Panchenko, Eq. (2.60)).** Let

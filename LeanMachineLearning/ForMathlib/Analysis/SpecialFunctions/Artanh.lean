@@ -192,8 +192,8 @@ theorem concaveOn_artanh_mul_tanh {t : ℝ} (ht : 0 ≤ t) (ht1 : t ≤ 1) :
 theorem lipschitzWith_artanh_mul_tanh {t : ℝ} (ht : |t| ≤ 1) :
     LipschitzWith ‖t‖₊ fun x => artanh (t * tanh x) := by
   have hd := hasDerivAt_artanh_mul_tanh ht
-  refine lipschitzWith_of_nnnorm_deriv_le (fun x => (hd x).differentiableAt) fun x => ?_
-  rw [(hd x).deriv, ← NNReal.coe_le_coe, coe_nnnorm, coe_nnnorm, Real.norm_eq_abs,
+  refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hd x).differentiableAt) fun x => ?_
+  rw [(hd x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, Real.norm_eq_abs,
     Real.norm_eq_abs]
   have hy := mul_tanh_mem_Ioo ht x
   have hpos : 0 < 1 - (t * tanh x) ^ 2 := by nlinarith [hy.1, hy.2]
@@ -286,7 +286,7 @@ theorem tanh_nat_mul_artanh {x : ℝ} (hx : x ∈ Set.Ioo (-1) 1) (n : ℕ) :
   have hrpos : 0 < r := Real.sqrt_pos.mpr hu
   have hr2 : r ^ 2 = (1 + x) / (1 - x) := Real.sq_sqrt hu.le
   have hexp : Real.exp (n * Real.artanh x) = r ^ n := by
-    rw [Real.exp_nat_mul, Real.exp_artanh hx]
+    rw [Real.exp_natCast_mul, Real.exp_artanh hx]
   have hexp' : Real.exp (-(n * Real.artanh x)) = (r ^ n)⁻¹ := by
     rw [Real.exp_neg, hexp]
   rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq, hexp, hexp']

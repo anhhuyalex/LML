@@ -55,7 +55,7 @@ theorem map_pi_termsCavityField_equiv {F F' : Type*} [Fintype F] [Fintype F'] [D
     funext d
     exact termsCavityField_comp_equiv e (fun j => (d j).1) fun i => (d i.1).2 i.2
   rw [hcomp, ← Measure.map_map measurable_termsCavityField_data (by fun_prop),
-    Measure.map_pi_comp_injective (fun _ : F' => κ) e.injective]
+    Measure.pi_map_comp_of_injective (fun _ : F' => κ) e.injective]
 
 /-- The fields of the groups `{j // lab j = ℓ}` of the terms are measurable functions of the data
 of the terms. -/

@@ -59,7 +59,7 @@ private theorem le_exp_of_le_exp_mul_sq_half {M : ℝ → ℝ} {D C lam : ℝ}
           · exact hM₀ _
           · exact ih _ ht' hs'
         _ = _ := by
-          rw [← Real.exp_nat_mul, ← Real.exp_add, pow_succ (2 : ℝ) n]
+          rw [← Real.exp_natCast_mul, ← Real.exp_add, pow_succ (2 : ℝ) n]
           push_cast
           congr 1
           rw [div_mul_eq_div_div]
@@ -123,12 +123,12 @@ private theorem integral_exp_mul_le_of_variance_exp_mul_le_of_integral_eq_zero
       refine (memLp_two_iff_integrable_sq (hm (t / 2)).exp.aestronglyMeasurable).2 ?_
       convert hExp t using 1
       ext x
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       push_cast
       ring_nf
     have hh := hV (t / 2) (by nlinarith only [htpos])
     rw [variance_eq_sub hi] at hh
-    simp only [Pi.pow_apply, ← Real.exp_nat_mul, Nat.cast_ofNat] at hh
+    simp only [Pi.pow_apply, ← Real.exp_natCast_mul, Nat.cast_ofNat] at hh
     have hEq (x : Ω) : 2 * (t / 2 * X x) = t * X x := by ring
     rw [show 2 * (t / 2) = t by ring] at hh
     simp_rw [hEq] at hh
@@ -184,7 +184,7 @@ private theorem integral_exp_mul_sub_integral_le_of_variance_exp_mul_le_of_ae_bo
   simp_rw [he]
   rw [variance_const_mul, integral_const_mul,
     show Real.exp (-(2 * c * m)) = Real.exp (-(c * m)) ^ 2 by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       push_cast
       congr 1
       ring]

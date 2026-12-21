@@ -166,7 +166,7 @@ theorem mk_mem_range_map {α β : Type*} {f : α → β} {x y : β} :
     s(x, y) ∈ range (Sym2.map f) ↔ x ∈ range f ∧ y ∈ range f := by
   refine ⟨fun ⟨c, hc⟩ => ?_, fun ⟨⟨n, hn⟩, ⟨n', hn'⟩⟩ => ⟨s(n, n'), by simp [Sym2.map_mk, hn, hn']⟩⟩
   induction c using Sym2.ind with
-  | h n n' =>
+  | mk n n' =>
     rcases Sym2.eq_iff.1 hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact ⟨⟨n, h1⟩, ⟨n', h2⟩⟩
     · exact ⟨⟨n', h2⟩, ⟨n, h1⟩⟩
@@ -199,7 +199,7 @@ theorem cells_vertexData {a b : A} (hab : a ≠ b) :
     simp_all
   · intro c ⟨hct, hcv⟩
     induction c using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       have hx := hcv x (Sym2.mem_mk_left x y)
       have hy := hcv y (Sym2.mem_mk_right x y)
       simp only [mem_union, mk_mem_range_map, hr]

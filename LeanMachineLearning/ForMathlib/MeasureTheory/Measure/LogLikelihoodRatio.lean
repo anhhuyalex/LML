@@ -11,14 +11,16 @@ public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
+import Statlib.ForMathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+public import Statlib.ForMathlib.MeasureTheory.Measure.Decomposition.RNDerivProd
 
 /-!
 # Log-likelihood ratios for restricted, product and counting measures
 
 * `MeasureTheory.llr_restrict_right`: restricting the reference measure to a set carrying `μ`
   does not change `llr`;
-* `MeasureTheory.Measure.rnDeriv_pi`, `MeasureTheory.llr_pi`, `MeasureTheory.integral_llr_pi`:
-  densities, log-likelihood ratios and their means factorize over finite products;
+* `MeasureTheory.llr_pi`, `MeasureTheory.integral_llr_pi`: log-likelihood ratios and their means
+  factorize over finite products (from Statlib's `MeasureTheory.Measure.rnDeriv_pi`);
 * `MeasureTheory.llr_count`, `MeasureTheory.integral_llr_count`: against counting measure the
   density is the point mass, so the mean log-likelihood ratio is minus the Shannon entropy;
 * `MeasureTheory.integral_llr_bernoulliMeasure_count`,
@@ -55,34 +57,6 @@ section Pi
 variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {μ ν : ∀ i, Measure (α i)}
 
-/-- A finite product of absolutely continuous measures has as density the product of the
-coordinate densities. -/
-theorem Measure.pi_eq_withDensity_prod_rnDeriv [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)]
-    (h : ∀ i, μ i ≪ ν i) :
-    Measure.pi μ = (Measure.pi ν).withDensity fun x => ∏ i, (μ i).rnDeriv (ν i) (x i) := by
-  have hμ (i) : (ν i).withDensity ((μ i).rnDeriv (ν i)) = μ i :=
-    Measure.withDensity_rnDeriv_eq _ _ (h i)
-  have hσ (i) : SigmaFinite ((ν i).withDensity ((μ i).rnDeriv (ν i))) := by
-    rw [hμ i]
-    infer_instance
-  have hpi := Measure.pi_withDensity_of_aemeasurable ν (f := fun i => (μ i).rnDeriv (ν i))
-    fun i => (Measure.measurable_rnDeriv _ _).aemeasurable
-  simpa only [hμ] using hpi
-
-/-- Absolute continuity is stable under finite products. -/
-theorem Measure.AbsolutelyContinuous.pi [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)]
-    (h : ∀ i, μ i ≪ ν i) : Measure.pi μ ≪ Measure.pi ν := by
-  rw [Measure.pi_eq_withDensity_prod_rnDeriv h]
-  exact withDensity_absolutelyContinuous _ _
-
-/-- The Radon-Nikodym derivative of a finite product is the product of the derivatives. -/
-theorem Measure.rnDeriv_pi [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)]
-    (h : ∀ i, μ i ≪ ν i) :
-    (Measure.pi μ).rnDeriv (Measure.pi ν) =ᵐ[Measure.pi ν]
-      fun x => ∏ i, (μ i).rnDeriv (ν i) (x i) := by
-  rw [Measure.pi_eq_withDensity_prod_rnDeriv h]
-  exact Measure.rnDeriv_withDensity _ (by fun_prop)
-
 /-- The log-likelihood ratio of a finite product is the sum of the coordinate log-likelihood
 ratios. -/
 theorem llr_pi [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] (h : ∀ i, μ i ≪ ν i) :
@@ -91,7 +65,8 @@ theorem llr_pi [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] (h : ∀ 
       0 < (μ i).rnDeriv (ν i) (x i) ∧ (μ i).rnDeriv (ν i) (x i) < ∞ :=
     Filter.eventually_all.2 fun i => Measure.tendsto_eval_ae_ae.eventually
       ((Measure.rnDeriv_pos (h i)).and ((h i).ae_le (Measure.rnDeriv_lt_top (μ i) (ν i))))
-  filter_upwards [(Measure.AbsolutelyContinuous.pi h).ae_le (Measure.rnDeriv_pi h), hpos]
+  filter_upwards [(Measure.AbsolutelyContinuous.pi' h).ae_le
+      (Measure.rnDeriv_pi (μ := μ) (ν := ν)), hpos]
     with x hx hp
   simp only [llr, hx, ENNReal.toReal_prod]
   exact Real.log_prod fun i _ => (ENNReal.toReal_pos (hp i).1.ne' (hp i).2.ne).ne'

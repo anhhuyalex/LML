@@ -216,7 +216,7 @@ theorem integral_cascade_densityWeight {K : Type*} [Fintype K]
   · exact ⟨key.1, key.2.1, key.2.2.1⟩
   · exact (measurePreserving_snd.lintegral_comp (f := fun s => ‖H (fun k l =>
       prefixOverlap (α k) (α l)) fun k => pathMark(F', s) (α k)‖ₑ) ((hH _).comp
-        (measurable_pi_iff.2 fun k => measurable_pathMark hF' (α k))).enorm).trans_le (hC α)
+        (measurable_pi_iff.2 fun k => measurable_pathMark hF' (α k))).eNorm).trans_le (hC α)
 
 end Density
 

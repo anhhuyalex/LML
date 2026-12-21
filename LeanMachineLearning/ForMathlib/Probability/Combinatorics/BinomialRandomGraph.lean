@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
 
@@ -339,7 +340,7 @@ theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
   have h : ∀ e : Sym2 β, (e ∈ (G.comap Sum.inr).edgeSet) = (Sym2.map Sum.inr e ∈ G.edgeSet) :=
     fun e => by
       induction e using Sym2.ind with
-      | h a b => rfl
+      | mk a b => rfl
   simp only [h]
 
 /-- **Two given vertices of a sparse random graph are rarely close**: the expected number of paths
@@ -554,7 +555,7 @@ theorem integral_integral_comap_equiv {Ω W : Type*} [MeasurableSpace Ω] (ρ : 
     (Y : SimpleGraph W → (W → Ω) → ℝ) (hY : ∀ H, Measurable (Y H)) :
     ∫ G, ∫ ω : V → Ω, Y (G.comap τ.toEmbedding) (fun w => ω (τ w)) ∂(Measure.pi fun _ => ρ)
         ∂G(V, p) = ∫ H, ∫ ξ : W → Ω, Y H ξ ∂(Measure.pi fun _ => ρ) ∂G(W, p) := by
-  have hmarks := Measure.map_pi_comp_injective (fun _ : V => ρ) τ.injective
+  have hmarks := Measure.pi_map_comp_of_injective (fun _ : V => ρ) τ.injective
   have hm : Measurable fun ω : V → Ω => fun w => ω (τ w) :=
     .of_eval fun w => measurable_pi_apply (τ w)
   have hinner : ∀ G : SimpleGraph V, ∫ ω : V → Ω, Y (G.comap τ.toEmbedding) (fun w => ω (τ w))

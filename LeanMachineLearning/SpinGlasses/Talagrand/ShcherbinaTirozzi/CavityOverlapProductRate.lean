@@ -490,7 +490,7 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
     have h3 : n⁻¹ ≤ 1 / Real.sqrt n := by
       rw [one_div]
       exact inv_anti₀ (Real.sqrt_pos.2 hn)
-        (Real.sqrt_le_iff.2 ⟨hn.le, by nlinarith⟩)
+        (Real.sqrt_le_iff.2 ⟨hn.le, le_self_pow₀ hn1 two_ne_zero⟩)
     rw [hone]
     refine (add_le_add (add_le_add (Real.sqrt_le_sqrt hoff) (Real.sqrt_le_sqrt hdiag))
       h3).trans_eq ?_

@@ -256,7 +256,7 @@ theorem ofReal_sq_integral_sub_le_transportCost {μ ν : Measure α} [IsProbabil
     (hμ : Integrable g μ) (hν : Integrable g ν) :
     ENNReal.ofReal ((∫ x, g x ∂μ - ∫ x, g x ∂ν) ^ 2) ≤
       (K : ℝ≥0∞) ^ 2 * transportCost (fun x y => edist x y ^ 2) μ ν := by
-  rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.enorm_eq_ofReal_abs]
+  rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs]
   exact enorm_integral_sub_sq_le_transportCost hg hμ hν
 
 /-- Two probability measures at quadratic transport cost zero are equal. -/

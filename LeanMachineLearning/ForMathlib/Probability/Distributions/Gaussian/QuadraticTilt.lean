@@ -71,7 +71,7 @@ theorem integrable_one_add_norm_pow_mul_exp {F : Type*} [NormedAddCommGroup F] [
   rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg h0.le, Real.rpow_natCast,
     ← div_eq_mul_inv, le_div_iff₀ (pow_pos h0 _), mul_right_comm, ← pow_add]
   have h1 : (1 + ‖x‖) ^ (n + d) ≤ Real.exp ((n + d : ℕ) * ‖x‖) := by
-    rw [Real.exp_nat_mul]
+    rw [Real.exp_natCast_mul]
     exact pow_le_pow_left₀ h0.le (by linarith [Real.add_one_le_exp ‖x‖]) _
   refine (mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le).trans ?_
   rw [← Real.exp_add, Real.exp_le_exp]
@@ -575,7 +575,7 @@ theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ)
   have hs0 : 0 ≤ s := hs ▸ norm_nonneg _
   have h1 : 1 + |F σ| ≤ (1 + C) * Real.exp (m * s) := by
     have h2 : (1 + s) ^ m ≤ Real.exp (m * s) := by
-      rw [Real.exp_nat_mul]
+      rw [Real.exp_natCast_mul]
       exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp s]) m
     have h3 : 1 + |F σ| ≤ (1 + C) * (1 + s) ^ m := by
       have := hFb σ

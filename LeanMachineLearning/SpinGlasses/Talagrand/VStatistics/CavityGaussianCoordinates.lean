@@ -216,7 +216,7 @@ theorem isProbabilityMeasure_tilted_cavityFieldEnergyBg {ρ : Measure (Perceptro
       (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
         (cavityFieldEnergyBg V J t q φ s p.1 p.2)) := by
   have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    Measure.prod.instNeZero _ _
+    Measure.prod.instNeZero
   exact isProbabilityMeasure_tilted_of_ae_le
     (measurable_cavityFieldEnergyBg_slice hVm J t q φ s p).aemeasurable
     (ae_of_all _ fun x => cavityFieldEnergyBg_le hB J t q φ s p.1 p.2 x)

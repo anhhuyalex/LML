@@ -81,7 +81,7 @@ theorem abs_le_of_segment_speed_bound {L₁ K₁ D : ℝ} (hL₁ : 0 ≤ L₁) (
   have hA2sq : A2 ^ 2 = 18 * Real.exp 1 ^ 2 * K₁ + 41 * D ^ 2 := by
     rw [hA2, Real.sq_sqrt (by positivity)]
   have hea : Real.exp (2 * a) ≤ Real.exp 1 ^ 2 := by
-    rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.2 (by push_cast; linarith)
+    rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.2 (by push_cast; linarith)
   have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have hj2 : j ^ 2 ≤ 9 := by nlinarith only [hj0, hj]
   have hj4 : j ^ 2 * j ^ 2 ≤ 81 := by nlinarith only [hj0, hj, hj2, sq_nonneg j]
@@ -156,7 +156,7 @@ theorem abs_le_of_segment_speed_bound {L₁ K₁ D : ℝ} (hL₁ : 0 ≤ L₁) (
           exact le_max_right _ _
       _ ≤ Real.exp (12 * n) * (4 * max 1 A1) ^ n := by gcongr
       _ = _ := by
-        rw [mul_pow (Real.exp 12), mul_comm (12 : ℝ) (n : ℝ), Real.exp_nat_mul]
+        rw [mul_pow (Real.exp 12), mul_comm (12 : ℝ) (n : ℝ), Real.exp_natCast_mul]
   rw [← hA1, ← hA2]
   calc X ≤ 2 * Real.exp (2 * n * δ) * √F * √S := hX
     _ ≤ 2 * Real.exp (12 * n) * √F * (A1 * n * a * √Q + A2 * n / √m) := by gcongr
@@ -333,7 +333,7 @@ theorem exists_abs_integral_cavityBg_interp_sub_le :
     continuous_abs.measurable.comp ((measurable_of_finite f).comp hspin)
   obtain ⟨C, hC⟩ := (Set.finite_range fun σ => |f σ|).bddAbove
   have hneZ : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    Measure.prod.instNeZero _ _
+    Measure.prod.instNeZero
   have hseg := abs_integral_integral_pi_tilted_sub_le_of_segment (R := ι)
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))

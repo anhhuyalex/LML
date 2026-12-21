@@ -217,7 +217,7 @@ theorem removedSitesBad_blocks (p : ℕ) (A : Finset ι)
     have hr : (ω I).1 ≠ 0 := by have h1 : a.1 < (ω I).1 := a.2; omega
     have h2 := ha I hr
     have h1 : 0 < #(I.1 ∩ A) := Finset.card_pos.2 (by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro h
       exact hI (Finset.disjoint_iff_inter_eq_empty.2 h))
     have hsub : #(I.1.subtype (· ∉ A)) = #(I.1.filter (· ∉ A)) := Finset.card_subtype _ _

@@ -122,7 +122,7 @@ theorem abs_skCoupledOverlapMean_le (M : ℕ) (β h lam : ℝ) :
 /-- The coupled free energy is `1`-Lipschitz in the coupling. -/
 theorem lipschitzWith_skCoupledFreeEnergy (M : ℕ) (β h : ℝ) :
     LipschitzWith 1 (skCoupledFreeEnergy M β h) := by
-  refine lipschitzWith_of_nnnorm_deriv_le (fun x => (hasDerivAt_skCoupledFreeEnergy M β h x)
+  refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hasDerivAt_skCoupledFreeEnergy M β h x)
     |>.differentiableAt) fun x => ?_
   rw [(hasDerivAt_skCoupledFreeEnergy M β h x).deriv]
   have := abs_skCoupledOverlapMean_le M β h x

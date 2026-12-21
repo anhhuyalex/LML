@@ -12,7 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 
 The image of `⊗_{i ∈ ι} μ` under the restriction to the coordinates satisfying a predicate `p` is
 the product measure `⊗_{i : {j // p j}} μ`: the case `Subtype.val` of
-`MeasureTheory.Measure.map_pi_comp_injective`.
+`MeasureTheory.Measure.pi_map_comp_of_injective`.
 -/
 
 @[expose] public section
@@ -26,6 +26,6 @@ theorem map_pi_restrict_subtype {ι α : Type*} [Fintype ι] [MeasurableSpace α
     [IsProbabilityMeasure μ] (p : ι → Prop) [DecidablePred p] :
     (Measure.pi fun _ : ι => μ).map (fun (x : ι → α) (i : {j // p j}) => x i) =
       Measure.pi fun _ : {j // p j} => μ :=
-  map_pi_comp_injective (fun _ : ι => μ) Subtype.val_injective
+  pi_map_comp_of_injective (fun _ : ι => μ) Subtype.val_injective
 
 end MeasureTheory.Measure

@@ -39,10 +39,10 @@ theorem exists_continuousLinearMap_eq_integral_mul_comp [OpensMeasurableSpace K]
   refine ⟨LinearMap.mkContinuous
     { toFun := fun ψ => ∫ ω, w ω * ψ (Y ω) ∂μ
       map_add' := fun ψ ψ' => by
-        simp only [ContinuousMap.add_apply, mul_add]
+        simp only [add_apply, mul_add]
         exact integral_add (hi ψ) (hi ψ')
       map_smul' := fun c ψ => by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_left_comm (w _), integral_const_mul,
+        simp only [smul_apply, smul_eq_mul, mul_left_comm (w _), integral_const_mul,
           RingHom.id_apply] } (∫ ω, |w ω| ∂μ) fun ψ => ?_, fun ψ => rfl⟩
   refine (norm_integral_le_integral_norm _).trans ?_
   rw [← integral_mul_const]

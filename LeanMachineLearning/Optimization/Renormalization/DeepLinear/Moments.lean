@@ -369,7 +369,7 @@ private lemma integral_prod_pi_gaussianReal_eq_pairingTensor
               (Real.sqrt (v : ℝ)) ^ (2 * m) = ((Real.sqrt (v : ℝ)) ^ 2) ^ m := by
                 rw [pow_mul]
               _ = (v : ℝ) ^ m := by
-                exact congrArg (fun t : ℝ => t ^ m) (Real.sq_sqrt v.property)
+                exact congrArg (fun t : ℝ => t ^ m) (Real.sq_sqrt v.val_nonneg)
           rw [hpow2]
           ring
 

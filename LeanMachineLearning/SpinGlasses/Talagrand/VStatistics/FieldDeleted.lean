@@ -73,7 +73,7 @@ theorem sq_empiricalField_deleted_le_two_mul (hu : PairPotential u w w₁ D) {K 
       Real.exp_le_exp.2 (by linarith)
     refine h2.trans (h.le.trans_eq (by norm_num))
   have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    Measure.prod.instNeZero _ _
+    Measure.prod.instNeZero
   have hmain := integral_integral_tilted_le_exp_mul_of_abs_sub_le
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (E₀ := fun p a => cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ p.1 p.2 a)

@@ -357,7 +357,7 @@ theorem HasSubgaussianMGF.integrable_and_integral_abs_comp_pow_le {X : Ω → �
   obtain ⟨hi, hle⟩ := hX.integral_exp_abs_mul_le (m * c)
   have hpt : ∀ x, |g x| ^ m ≤ C ^ m * exp (m * c * |x|) := fun x => by
     calc |g x| ^ m ≤ (C * exp (c * |x|)) ^ m := pow_le_pow_left₀ (abs_nonneg _) (hb x) m
-      _ = C ^ m * exp (m * c * |x|) := by rw [mul_pow, ← exp_nat_mul]; ring_nf
+      _ = C ^ m * exp (m * c * |x|) := by rw [mul_pow, ← exp_natCast_mul]; ring_nf
   have hi' : Integrable (fun ω => C ^ m * exp (m * c * |X ω|)) μ := hi.const_mul _
   refine ⟨hi'.mono' ((((continuous_abs.measurable.comp hg).pow_const m).comp_aemeasurable
     hX.aemeasurable).aestronglyMeasurable) (ae_of_all _ fun ω => by

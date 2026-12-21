@@ -104,7 +104,7 @@ theorem six_mul_sq_mul_exp_le_pow (n : ℕ) :
       Real.exp_le_exp.2 (by nlinarith [(by exact_mod_cast hn : (1 : ℝ) ≤ n)])
     have e1 : Real.exp (6 * n + 12) = Real.exp (6 * n) * Real.exp 12 := Real.exp_add _ _
     have e2 : (24 * Real.exp 18) ^ n = 6 ^ n * 4 ^ n * Real.exp (6 * n) * Real.exp (12 * n) := by
-      rw [mul_pow, ← Real.exp_nat_mul, show (24 : ℝ) = 6 * 4 by norm_num, mul_pow,
+      rw [mul_pow, ← Real.exp_natCast_mul, show (24 : ℝ) = 6 * 4 by norm_num, mul_pow,
         show ((n : ℝ) * 18) = 6 * n + 12 * n by ring, Real.exp_add]
       ring
     rw [e1, e2]
@@ -400,7 +400,7 @@ theorem mul_natCast_mul_two_mul_add_one_mul_exp_le_pow {K : ℝ} (hK : 1 ≤ K) 
       exact_mod_cast nat_mul_two_mul_add_one_le_four_pow n
     have h2 : K ≤ K ^ n := le_self_pow₀ hK hn.ne'
     have h4 : Real.exp (6 * n) = Real.exp 6 ^ n := by
-      rw [mul_comm, Real.exp_nat_mul]
+      rw [mul_comm, Real.exp_natCast_mul]
     rw [h4, mul_pow, mul_pow]
     calc K * ((n : ℝ) * (2 * n + 1)) * Real.exp 6 ^ n
         ≤ K ^ n * 4 ^ n * Real.exp 6 ^ n := by gcongr

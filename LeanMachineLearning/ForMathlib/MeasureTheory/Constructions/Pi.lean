@@ -9,14 +9,16 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.Independence.InfinitePi
+public import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-! # Measure-preserving bijections; regrouping products and triples of coordinates
 
 * `measurePreserving_of_forall_measure_singleton_eq`: on countable discrete spaces, a bijection
   that matches point masses is measure preserving; `measurePreserving_count_equiv` is the case of
   counting measures.
-* `Measure.map_pi_comp_injective`, `measurePreserving_pi_comp_injective`: the marginal of a finite
-  product of probability measures along an injection of the index sets.
+* `measurePreserving_pi_comp_injective`: the marginal of a finite product of identical
+  probability measures along an injection of the index sets (the i.i.d. case of Statlib's
+  `Measure.pi_map_comp_of_injective`, re-exported here).
 * `measurePreserving_pi_comp_prod_compl`: the coordinates along an injection and the remaining
   coordinates are independent, with the product laws.
 * `Measure.pi_dirac`, `integral_dirac_prod`, `integrable_dirac_prod_iff`: products with Dirac
@@ -87,16 +89,6 @@ theorem Measure.count_prod_count {α β : Type*} [MeasurableSpace α] [Measurabl
   Measure.ext_of_singleton fun x => by
     rw [show ({x} : Set (α × β)) = {x.1} ×ˢ {x.2} by simp, Measure.prod_prod]
     simp
-
-/-- A finite product of nonzero σ-finite measures is nonzero. -/
-instance Measure.pi.instNeZero {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
-    (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)] [∀ i, NeZero (μ i)] :
-    NeZero (Measure.pi μ) :=
-  ⟨fun h => by
-    have h' : Measure.pi μ Set.univ = 0 := by simp [h]
-    rw [Measure.pi_univ, Finset.prod_eq_zero_iff] at h'
-    obtain ⟨i, -, hi⟩ := h'
-    exact NeZero.ne (μ i) (Measure.measure_univ_eq_zero.mp hi)⟩
 
 /-- **Coordinate marginal of a product law:** if `z` has the product law `Measure.pi μ`, then its
 `i`-th coordinate has law `μ i`. -/
@@ -217,23 +209,14 @@ theorem Measure.map_pi_eq_self_of_ae_eq_self {ι X : Type*} [Fintype ι] [Measur
   have : IsProbabilityMeasure (μ.map c) := hμ.symm ▸ inferInstance
   rw [Measure.pi_map_pi fun _ => hc.aemeasurable, hμ]
 
-/-- **Marginal of a finite product of probability measures along an injection.** The laws of the
-coordinates may be different. -/
-theorem Measure.map_pi_comp_injective {ι α T : Type*} [Fintype ι] [Fintype α] [MeasurableSpace T]
-    (m : ι → Measure T) [∀ i, IsProbabilityMeasure (m i)] {f : α → ι}
-    (hf : Function.Injective f) :
-    (Measure.pi m).map (fun ω a => ω (f a)) = Measure.pi fun a : α => m (f a) := by
-  rw [← Measure.infinitePi_eq_pi, ← Measure.infinitePi_eq_pi]
-  exact Measure.map_infinitePi_infinitePi_of_inj (P := m) hf
-
-/-- The case of identical laws of `Measure.map_pi_comp_injective`: restricting an i.i.d. vector to
-some of its coordinates, or permuting the coordinates, preserves the product law. -/
+/-- The case of identical laws of `Measure.pi_map_comp_of_injective`: restricting an i.i.d.
+vector to some of its coordinates, or permuting the coordinates, preserves the product law. -/
 theorem measurePreserving_pi_comp_injective {R R' X : Type*} [Fintype R] [Fintype R']
     [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ] {ρ : R → R'}
     (hρ : Function.Injective ρ) :
     MeasurePreserving (fun (τ : R' → X) (r : R) => τ (ρ r)) (Measure.pi fun _ : R' => μ)
       (Measure.pi fun _ : R => μ) :=
-  ⟨by fun_prop, Measure.map_pi_comp_injective (fun _ => μ) hρ⟩
+  ⟨by fun_prop, Measure.pi_map_comp_of_injective (fun _ => μ) hρ⟩
 
 /-- **Splitting along an injection:** the coordinates `φ a` and the remaining coordinates of a
 vector with independent entries are independent, with the product laws. -/
@@ -246,7 +229,7 @@ theorem measurePreserving_pi_comp_prod_compl {α β X : Type*} [Fintype α] [Fin
         (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1)) := by
   have h : MeasurePreserving (fun (x : {b // b ∈ Set.range φ} → X) a => x ⟨φ a, a, rfl⟩)
       (Measure.pi fun b => μ b.1) (Measure.pi fun a => μ (φ a)) :=
-    ⟨by fun_prop, Measure.map_pi_comp_injective (fun b : {b // b ∈ Set.range φ} => μ b.1)
+    ⟨by fun_prop, Measure.pi_map_comp_of_injective (fun b : {b // b ∈ Set.range φ} => μ b.1)
       (f := fun a => ⟨φ a, a, rfl⟩) fun _ _ h => hφ (Subtype.ext_iff.1 h)⟩
   exact (h.prod (MeasurePreserving.id _)).comp
     (measurePreserving_piEquivPiSubtypeProd μ (· ∈ Set.range φ))

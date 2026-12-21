@@ -195,7 +195,7 @@ theorem integral_mul_exp_sub_mul_cgf_eq_integral {M : Measure W} [IsProbabilityM
         exact mul_le_of_le_one_right (by positivity) (abs_le.2 ⟨by linarith [ht.1], ht.2⟩))
     rw [probReal_univ, mul_one] at h1
     refine h1.trans_eq ?_
-    rw [mul_pow _ (Real.exp _), ← Real.exp_nat_mul, show 2 * (((n + k : ℕ) : ℝ) * B) =
+    rw [mul_pow _ (Real.exp _), ← Real.exp_natCast_mul, show 2 * (((n + k : ℕ) : ℝ) * B) =
       2 * (n * B) + k * (2 * B) by push_cast; ring, Real.exp_add]
     ring
   have h01 := eq_of_hasDerivAt_succ_of_norm_le_factorial ha ha0 hb (t := 1) (by simp)

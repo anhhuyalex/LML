@@ -1357,6 +1357,7 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     rcases le_total a b with hab | hab
     · rw [min_eq_left hab, max_eq_right hab]
     · rw [min_eq_right hab, max_eq_left hab]
+      -- swap the two factors of each summand of `Tp` (`mul_comm` under `simp` is much slower)
       exact congrArg (fun s => (N + 1 : ℝ)⁻¹ * s - 0)
         (Finset.sum_congr rfl fun i _ => mul_comm _ _)
   have hP1 : ∀ gg ρ, P1 gg ρ =

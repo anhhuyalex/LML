@@ -373,10 +373,10 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
       · subst hoo
         simp only [↓reduceIte, ← sq]
         rw [hev (fun τ => |∑ k ∈ s, n ω τ k ^ 2 - ρ₀|) o]
-        linarith
+        exact le_add_of_nonneg_right ha₂
       · simp only [hoo, ↓reduceIte]
         rw [hpr (fun τ τ' => |∑ k ∈ s, n ω τ k * n ω τ' k - a ^ 2|) hoo]
-        linarith
+        exact le_add_of_nonneg_left ha₁
     have s1 : ∑ o : Option (Option (Fin 2)), ∑ o' : Option (Option (Fin 2)),
         ∫ σ, |∑ k ∈ s, n ω (σ o) k * n ω (σ o') k - if o = o' then ρ₀ else a ^ 2|
           ∂(Measure.pi fun _ => G ω) ≤ 16 * (a₁ ω + a₂ ω) := by
@@ -447,11 +447,11 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
           refine (abs_sub _ _).trans ?_
           have hc : |if o = o' then ρ₀ else a ^ 2| ≤ |ρ₀| + a ^ 2 := by
             split_ifs
-            · linarith [sq_nonneg a]
-            · rw [abs_of_nonneg (sq_nonneg a)]; linarith [abs_nonneg ρ₀]
-          linarith [hS (σ o) (σ o')]
+            · exact le_add_of_nonneg_right (sq_nonneg a)
+            · rw [abs_of_nonneg (sq_nonneg a)]; exact le_add_of_nonneg_left (abs_nonneg ρ₀)
+          exact (add_le_add (hS (σ o) (σ o')) hc).trans_eq (add_assoc _ _ _).symm
         have t' : ∀ o, |n ω (σ o) k₀ - μ| ≤ 1 + |μ| := fun o =>
-          (abs_sub _ _).trans (by linarith [hn1 (σ o) k₀])
+          (abs_sub _ _).trans (add_le_add (hn1 (σ o) k₀) le_rfl)
         simp only [D]
         refine (add_le_add (Finset.sum_le_sum fun o _ => Finset.sum_le_sum fun o' _ => t o o')
           (Finset.sum_le_sum fun o _ => t' o)).trans_eq ?_
@@ -463,7 +463,7 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
         · rw [show n ω (σ o) k ^ 4 = (n ω (σ o) k ^ 2) ^ 2 by ring]
           exact pow_le_one₀ (sq_nonneg _) ((sq_le_one_iff_abs_le_one _).2 (hn1 _ _))
         · simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard, mul_one]
-          linarith
+          linarith only [hs]
       simp only [hB]
       gcongr
     refine (integral_mono Integrable.of_finite (integrable_const B) hint).trans_eq ?_

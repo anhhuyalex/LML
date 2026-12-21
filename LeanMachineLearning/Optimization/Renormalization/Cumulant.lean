@@ -314,7 +314,7 @@ private lemma singleton_part_eq {α : Type*} {x : α} {B : Finset α}
   apply le_antisymm hB_sub
   intro z hz
   rw [Finset.mem_singleton.mp hz]
-  rcases Finset.nonempty_iff_ne_empty.mpr hB_ne with ⟨x0, hx0⟩
+  rcases Finset.ne_empty_iff_nonempty.mp hB_ne with ⟨x0, hx0⟩
   have hx0_x : x0 = x := Finset.mem_singleton.mp (hB_sub hx0)
   simpa [hx0_x] using hx0
 
@@ -355,7 +355,7 @@ Informal proof: The top partition has 1 block, so the formula `(-1)^(1-1) * (1-1
 lemma cumulantCoefficient_top {α : Type*} [DecidableEq α] {s : Finset α} (hs : s.Nonempty) :
     (Finpartition.cumulantCoefficient (⊤ : Finpartition s) : ℝ) = 1 := by
   dsimp [Finpartition.cumulantCoefficient]
-  rw [Finpartition.top_parts_eq_singleton (Finset.nonempty_iff_ne_empty.mp hs)]
+  rw [Finpartition.top_parts_eq_singleton (Finset.ne_empty_iff_nonempty.mpr hs)]
   simp
 
 /-- The first cumulant is the expectation; the index type is any one-element type.
@@ -1375,7 +1375,7 @@ combinations imply this hypothesis by finite Hölder; see
 def jointCumulantMultilinearMap [Fintype ι] [DecidableEq ι] [Fintype κ]
     (X : κ → Ω → ℝ)
     (hfinite : ∀ A : ι → κ → ℝ, HasFiniteJointMoments μ (linearCombinationFamily X A)) :
-    MultilinearMap ℝ (fun _ : ι ↦ κ → ℝ) ℝ :=
+    (ι → κ → ℝ) →ₘₗ[ℝ] ℝ :=
   MultilinearMap.mk'
     (fun A ↦ jointCumulant μ (linearCombinationFamily X A))
     (fun A i x y ↦ by

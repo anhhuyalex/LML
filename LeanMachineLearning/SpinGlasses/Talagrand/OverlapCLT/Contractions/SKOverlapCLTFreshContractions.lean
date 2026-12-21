@@ -44,7 +44,7 @@ private theorem fresh_rect_incidence {R J : Type*} [DecidableEq R] [DecidableEq 
       if L && S then (if x = a ∧ y = b then 1 else 0) +
         (if x = b ∧ y = a then 1 else 0) else 0 := by
   intro A B c
-  cases L <;> cases S <;> simp [Fintype.sum_prod_type, A, B, c, hpu, hpu.symm] <;>
+  cases L <;> cases S <;> simp [Fintype.sum_prod_type, A, B, c, hpu] <;>
     by_cases hxa : x = a <;> by_cases hxb : x = b <;>
     by_cases hya : y = a <;> by_cases hyb : y = b <;>
     simp_all

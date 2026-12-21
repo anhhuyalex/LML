@@ -182,7 +182,7 @@ theorem integral_fieldFirstDeriv_cavityBg_eq {R : Type*} [Fintype R] [DecidableE
             (q - cavityCoef N t x.1.1 ⬝ᵥ cavityCoef N t y.1.1))
         ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
   have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    Measure.prod.instNeZero _ _
+    Measure.prod.instNeZero
   obtain ⟨Bb, hBb⟩ : ∃ Bb : ℝ, Bb = (Real.sqrt (N + 1 : ℕ))⁻¹ + Real.sqrt (t / (N + 1)) +
       Real.sqrt q + Real.sqrt ((1 - t) / (N + 1)) + Real.sqrt (1 - q) := ⟨_, rfl⟩
   have hcb0 : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
@@ -528,7 +528,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field_eq {R :
             (q - cavityCoef N t x.1.1 ⬝ᵥ cavityCoef N t y.1.1))
         ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))) ψ := by
   have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    Measure.prod.instNeZero _ _
+    Measure.prod.instNeZero
   have hspm : Measurable fun σ : R → SmartPathState N M × (Fin M → ℝ) => fun r => (σ r).1.1 := by
     fun_prop
   have hsp2 : Measurable fun p : (R → SmartPathState N M × (Fin M → ℝ)) × (R → Fin M → ℝ) =>

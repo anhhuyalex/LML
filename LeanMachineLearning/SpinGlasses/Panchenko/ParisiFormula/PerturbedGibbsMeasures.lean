@@ -180,7 +180,7 @@ theorem exists_good_parameters_forall_ghirlandaGuerra
       hGG x (hS₀good x (hx.mono fun _ h => h.1)) hl hΛ' hΛ⟩
   refine hS₀lim.congr fun i => ?_
   have heq : (S₀ i ∩ B : Set (ℕ → ℝ)) =ᵐ[uniformParameters[ℕ]] S₀ i :=
-    hBae.mono fun y hy => propext (and_iff_left hy)
+    hBae.mono fun y hy => and_iff_left hy
   exact measureReal_congr heq.symm
 
 /-- **A choice of the parameters of the perturbation** (Panchenko, Section 3.2). For every `i` let

@@ -96,13 +96,13 @@ private theorem ite_two_le_card_add_sum_singleton_add_empty {G : Type*} [AddComm
     (if 2 ≤ #t then g t else 0) + (∑ i ∈ N, if t = {i} then g {i} else 0) +
       (if t = ∅ then g ∅ else 0) = g t := by
   rcases eq_or_ne t ∅ with rfl | h0
-  · simp [(singleton_ne_empty _).symm]
+  · simp [(singleton_nonempty _).ne_empty.symm]
   by_cases h2 : 2 ≤ #t
   · have hne : ∀ i ∈ N, t ≠ {i} := fun i _ h => by simp [h] at h2
     rw [ite_eq_left h2, ite_eq_right h0, sum_eq_zero fun i hi => ite_eq_right (hne i hi),
       add_zero, add_zero]
   · have h1 : #t = 1 := by
-      have := card_pos.2 (nonempty_iff_ne_empty.2 h0)
+      have := card_pos.2 (ne_empty_iff_nonempty.1 h0)
       omega
     obtain ⟨j, rfl⟩ := card_eq_one.1 h1
     simp [singleton_subset_iff.1 ht]

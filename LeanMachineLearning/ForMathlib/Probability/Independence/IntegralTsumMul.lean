@@ -85,10 +85,10 @@ theorem integrable_tsum_of_tsum_eLpNorm_one_ne_top [CompleteSpace E] {f : κ →
       (fun s => Finset.aestronglyMeasurable_fun_sum _ fun n _ => hf n) ?_
     filter_upwards [ae_summable_of_tsum_eLpNorm_ne_top h] with ω hω using hω.hasSum
   calc ∫⁻ ω, ‖∑' n, f n ω‖ₑ ∂μ ≤ ∫⁻ ω, ∑' n, ‖f n ω‖ₑ ∂μ :=
-        lintegral_mono fun ω => enorm_tsum_le_tsum_enorm
+        lintegral_mono fun ω => eNorm_tsum_le_tsum_eNorm
     _ = ∑' n, eLpNorm (f n) 1 μ := by
-        rw [lintegral_tsum fun n => (hf n).enorm]
-        simp only [eLpNorm_one_eq_lintegral_enorm (hf _)]
+        rw [lintegral_tsum fun n => (hf n).eNorm]
+        simp only [eLpNorm_one_eq_lintegral_eNorm (hf _)]
     _ < ∞ := h.lt_top
 
 /-- **A series with summable `Lᵖ` norms is integrable** (`p ≥ 1`, probability space), for
@@ -119,12 +119,12 @@ theorem integral_inner_tsum_tsum_of_orthogonal {𝕜 H : Type*} [RCLike 𝕜] [N
   have hbound : ∑' z : κ × κ, ∫⁻ ω, ‖⟪X z.1 ω, Y z.2 ω⟫_𝕜‖ₑ ∂μ ≠ ∞ := by
     have h1 : ∀ z : κ × κ, ∫⁻ ω, ‖⟪X z.1 ω, Y z.2 ω⟫_𝕜‖ₑ ∂μ ≤
         eLpNorm (X z.1) 2 μ * eLpNorm (Y z.2) 2 μ := fun z => by
-      rw [← eLpNorm_one_eq_lintegral_enorm (hmeas z)]
+      rw [← eLpNorm_one_eq_lintegral_eNorm (hmeas z)]
       simpa only [ENNReal.coe_one, one_mul] using
         eLpNorm_le_eLpNorm_mul_eLpNorm (μ := μ) (p := 2) (q := 2) (r := 1)
           (fun x y : H => ⟪x, y⟫_𝕜) 1 continuous_inner
           (hX z.1).aestronglyMeasurable (hY z.2).aestronglyMeasurable
-          (Filter.Eventually.of_forall fun _ => by simpa using nnnorm_inner_le_nnnorm _ _)
+          (Filter.Eventually.of_forall fun _ => by simpa using nnNorm_inner_le_nnNorm _ _)
           (hpqr := ⟨by simp [ENNReal.inv_two_add_inv_two]⟩)
     refine ne_top_of_le_ne_top ?_ (tsum_le_tsum h1)
     rw [tsum_prod (f := fun a b => eLpNorm (X a) 2 μ * eLpNorm (Y b) 2 μ)]

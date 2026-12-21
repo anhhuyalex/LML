@@ -68,7 +68,7 @@ theorem abs_integral_mul_prod_le_cutNorm {F : α × β → ℝ} (hF : Integrable
         (measurePreserving_prodProdProdComm P Q μ ν)
   have hKm : Measurable fun p : (R → α) × (C → β) =>
       ∏ i ∈ s, (K i (p.1 i.1, p.2 i.2) : ℝ) :=
-    Finset.measurable_fun_prod s fun i _ => ((hK i).comp (by fun_prop)).subtype_val
+    Finset.measurable_fun_prod s fun i _ => ((hK i).comp (by fun_prop)).subtypeVal
   have hf : Integrable f (P.prod Q) := by
     have h1 : MeasurePreserving (Prod.map (fun u : R → α => u e.1) fun v : C → β => v e.2)
         (P.prod Q) (μ.prod ν) := (measurePreserving_eval _ e.1).prod (measurePreserving_eval _ e.2)
@@ -134,7 +134,7 @@ theorem abs_integral_prod_sub_prod_le_sum_cutNorm {F G : R × C → α × β →
       ∏ i, (K s i (p.1 i.1, p.2 i.2) : ℝ))
         ((Measure.pi fun _ : R => μ).prod (Measure.pi fun _ : C => ν)) := fun s =>
     .of_bound (Finset.measurable_fun_prod _ fun i _ =>
-      ((hK s i).comp (by fun_prop)).subtype_val).aestronglyMeasurable 1 (.of_forall fun p => by
+      ((hK s i).comp (by fun_prop)).subtypeVal).aestronglyMeasurable 1 (.of_forall fun p => by
         rw [Real.norm_eq_abs, abs_of_nonneg (prod_nonneg fun i _ => unitInterval.nonneg _)]
         exact prod_le_one₀ (fun i _ => unitInterval.nonneg _) fun i _ => unitInterval.le_one _)
   have key : ∀ s, |I s - I ∅| ≤ ∑ i ∈ s, cutNorm μ ν (F i - G i) := fun s => by

@@ -130,8 +130,8 @@ theorem enorm_integral_sub_le_of_coupling {g : α → E} {K : NNReal} (hg : Lips
   rw [Measure.fst, Measure.snd, integral_map measurable_fst.aemeasurable hμ.aestronglyMeasurable,
     integral_map measurable_snd.aemeasurable hν.aestronglyMeasurable, ← integral_sub i₁ i₂,
     ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  refine (enorm_integral_le_lintegral_enorm _).trans (lintegral_mono fun p => ?_)
-  rw [← edist_eq_enorm_sub]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun p => ?_)
+  rw [← eDist_eq_eNorm_sub]
   exact hg p.1 p.2
 
 /-- **Lipschitz test functions against a coupling.** For a `K`-Lipschitz `g` integrable against
@@ -141,7 +141,7 @@ theorem ofReal_abs_integral_sub_le_of_coupling {g : α → ℝ} {K : NNReal} (hg
     (hμ : Integrable g μ) (hν : Integrable g ν) {π : Measure (α × α)} (h₁ : π.fst = μ)
     (h₂ : π.snd = ν) :
     ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * ∫⁻ p, edist p.1 p.2 ∂π := by
-  rw [← Real.enorm_eq_ofReal_abs]
+  rw [← Real.eNorm_eq_ofReal_abs]
   exact enorm_integral_sub_le_of_coupling hg hμ hν h₁ h₂
 
 /-- **Lipschitz test functions.** For a `K`-Lipschitz `g` with `K ≠ 0`, valued in a real normed
@@ -164,7 +164,7 @@ real case of `enorm_integral_sub_le_transportCost`. -/
 theorem ofReal_abs_integral_sub_le_transportCost {g : α → ℝ} {K : NNReal} (hK : K ≠ 0)
     (hg : LipschitzWith K g) (hμ : Integrable g μ) (hν : Integrable g ν) :
     ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * transportCost (fun x y => edist x y) μ ν := by
-  rw [← Real.enorm_eq_ofReal_abs]
+  rw [← Real.eNorm_eq_ofReal_abs]
   exact enorm_integral_sub_le_transportCost hK hg hμ hν
 
 /-- **Vanishing transport cost gives convergence on Lipschitz functions.** -/
@@ -178,7 +178,7 @@ theorem tendsto_integral_of_tendsto_transportCost {ι : Type*} {l : Filter ι} {
       transportCost (fun x y => edist x y) (μs i) ν) ?_ (fun _ => zero_le) fun i => ?_)
   · simpa using ENNReal.Tendsto.const_mul (a := ((K + 1 : NNReal) : ℝ≥0∞)) h
       (Or.inr ENNReal.coe_ne_top)
-  · rw [edist_eq_enorm_sub]
+  · rw [eDist_eq_eNorm_sub]
     exact enorm_integral_sub_le_transportCost (by simp) (hg.weaken le_self_add) (hμ i) hν
 
 /-- **Zero transport cost forces equality.** Two finite Borel measures on a pseudo-emetric space
@@ -213,7 +213,7 @@ theorem eq_of_transportCost_edist_eq_zero [BorelSpace α] [IsFiniteMeasure μ] [
     exact tendsto_nhds_unique hμ (lim ν)
   refine ext_of_generate_finite _ ?_ isPiSystem_isClosed (fun F hF => hclosed F hF)
     (hclosed _ isClosed_univ)
-  rw [BorelSpace.measurable_eq (α := α), borel_eq_generateFrom_isClosed]
+  rw [BorelSpace.measurable_eq (X := α), borel_eq_generateFrom_isClosed]
 
 end Lipschitz
 

@@ -129,7 +129,7 @@ theorem lintegral_mul_prod_pi_poisson_infinitePi (F : ℕ → ℝ≥0∞) {h : T
         F (∑ C, n C) * (∫⁻ y, h y ∂ν) ^ (∑ C, n C) := fun n => by
     rw [lintegral_const_mul _ (hblock n), lintegral_fintype_prod_eq_prod
       (f := fun C (x : ℕ → T) => ∏ k ∈ range (n C), h (x k)) fun C =>
-        Finset.measurable_prod _ fun k _ => hh.comp (measurable_pi_apply k)]
+        (Finset.measurable_prod _ fun k _ => hh.comp (measurable_pi_apply k)).aemeasurable]
     simp_rw [lintegral_prod_infinitePi_const ν _ hh, card_range, prod_pow_eq_pow_sum]
   exact (lintegral_congr fun n => hin n).trans
     (lintegral_comp_sum_pi_poissonMeasure r fun m => F m * (∫⁻ y, h y ∂ν) ^ m)
@@ -200,7 +200,7 @@ theorem lintegral_mul_prod_mul_sum_pi_poisson_infinitePi (F : ℕ → ℝ≥0∞
         · subst hC'; simp only [↓reduceIte]; exact (hmeas h hh C' (n C')).mul (hmeas' C' (n C'))
         · simpa [hC'] using hmeas h hh C' (n C')
       rw [lintegral_fintype_prod_eq_prod (f := fun C' (x : ℕ → T) => (∏ k ∈ range (n C'), h (x k)) *
-        (if C' = C then ∑ k ∈ range (n C'), g (x k) else 1)) hψ]
+        (if C' = C then ∑ k ∈ range (n C'), g (x k) else 1)) fun C' => (hψ C').aemeasurable]
       rw [← mul_prod_erase univ _ (mem_univ C)]
       simp only [↓reduceIte]
       rw [lintegral_prod_mul_sum_infinitePi_const ν _ hg hh, card_range,

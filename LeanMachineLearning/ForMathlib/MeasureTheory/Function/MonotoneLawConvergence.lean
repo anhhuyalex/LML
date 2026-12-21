@@ -72,12 +72,11 @@ theorem lintegral_ofReal_abs_sub_eq_of_monotoneOn (hp : AEMeasurable p μ) (hq :
       have hi : μ ({u | q u ≤ x} ∩ {u | p u ≤ x}) = μ {u | p u ≤ x} :=
         measure_congr (by
           filter_upwards [h] with u hu
-          exact propext ⟨fun h => h.2, fun h => ⟨hu h, h⟩⟩)
+          exact ⟨fun h => h.2, fun h => ⟨hu h, h⟩⟩)
       rw [← measure_inter_add_sdiff₀ {u | q u ≤ x} (hpx x), hi,
         ENNReal.add_sub_cancel_left (measure_ne_top _ _)]
       refine measure_congr ?_
       filter_upwards [h] with u hu
-      refine propext ?_
       change (min (p u) (q u) ≤ x ∧ x < max (p u) (q u)) ↔ (q u ≤ x ∧ ¬ p u ≤ x)
       have hu' : p u ≤ x → q u ≤ x := hu
       rw [min_le_iff, lt_max_iff, not_le]
@@ -232,7 +231,7 @@ theorem exists_monotoneOn_map_restrict_Ioo_eq {ν : Measure ℝ} [IsProbabilityM
       Measure.restrict_apply' measurableSet_Ioo, h1]
     have h2 : (Iic (F x) ∩ Ioo (0 : ℝ) 1 : Set ℝ) =ᵐ[volume] Ioc 0 (F x) := by
       filter_upwards [Measure.ae_ne volume (1 : ℝ)] with u hu
-      refine propext ⟨fun h => ⟨h.2.1, h.1⟩, fun h => ⟨h.2, h.1, ?_⟩⟩
+      refine ⟨fun h => ⟨h.2.1, h.1⟩, fun h => ⟨h.2, h.1, ?_⟩⟩
       exact lt_of_le_of_ne (h.2.trans hFx.2) hu
     rw [measure_congr h2, Real.volume_Ioc, sub_zero, hF, ofReal_measureReal]
 

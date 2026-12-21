@@ -181,7 +181,7 @@ theorem isCompact_exp_lipschitz_densities (hB : 0 ≤ B) :
     refine continuous_iff_seqContinuous.2 fun fk f hlim => ?_
     have hpt : ∀ x, Tendsto (fun k => (fk k : C(ℝ, ℝ)) x) atTop (𝓝 ((f : C(ℝ, ℝ)) x)) :=
       fun x => ((continuous_eval_const (F := C(ℝ, ℝ)) x).tendsto _).comp
-        ((continuous_subtype_val.tendsto f).comp hlim)
+        ((continuous_subtypeVal.tendsto f).comp hlim)
     rw [tendsto_iff_norm_sub_tendsto_zero]
     simp only [Function.comp_apply, hnorm]
     have := tendsto_integral_of_dominated_convergence (μ := η)

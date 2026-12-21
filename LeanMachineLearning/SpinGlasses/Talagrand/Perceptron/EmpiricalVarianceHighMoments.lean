@@ -784,7 +784,7 @@ private lemma integral_partial_constraint_step_lt
                 (mul_le_mul_of_nonneg_left hc_sub (by positivity))
                 (add_nonneg (Even.pow_nonneg ⟨k, by ring⟩ _) (Even.pow_nonneg ⟨k, by ring⟩ _)))
           _ = Err₁ ω σ := by dsimp only [Err₁]; ring
-      linarith
+      linarith only [hdiff, habs_diff]
     have hft_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
         |f_tilde ω σ| ≤ (2 * |D| ^ 2) ^ (2 * k + 2) := by
       dsimp only [f_tilde]; rw [abs_mul, abs_pow]
@@ -820,7 +820,7 @@ private lemma integral_partial_constraint_step_lt
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
       have h1 := (le_abs_self _).trans (hCn2k_b ω σ)
       have h2 := (le_abs_self _).trans (hC'2k_b ω σ)
-      linarith
+      linarith only [h1, h2]
     have hErr1_m : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
         Err₁ p.1 p.2 :=
       ((hCn_m.pow_const (2 * k)).add (hC'_m.pow_const (2 * k))).const_mul _
@@ -896,7 +896,7 @@ private lemma integral_partial_constraint_step_lt
                 (add_le_add hx2k1 hy2k1) (by positivity) (by positivity)
           _ = Err₂ ω σ := by dsimp only [Err₂, x, y]; ring
       have h1 := (le_abs_self (x ^ (2 * k + 2) - y ^ (2 * k + 2))).trans habs_le
-      linarith
+      linarith only [h1]
     have hV'b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
         |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)| ≤ (2 * |D| ^ 2) ^ (2 * k + 2) := by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hC'_b _ _) (2 * k + 2)
@@ -916,7 +916,7 @@ private lemma integral_partial_constraint_step_lt
       have h2 : C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k) ≤ (2 * |D| ^ 2) ^ (2 * k) :=
         (le_abs_self _).trans (by
           rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hCn_b _ _) (2 * k))
-      linarith
+      linarith only [h1, h2]
     have hCn2k_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
         |C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)| ≤ (2 * |D| ^ 2) ^ (2 * k) := by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hCn_b _ _) (2 * k)
@@ -1021,7 +1021,8 @@ private lemma integral_partial_constraint_step_lt
   let B_next : ℝ := (((k : ℝ) + 1) * L / M₁) ^ (k + 1)
   have hB_prev_le_next : B_prev ≤ (((k : ℝ) + 1) * L / M₁) ^ k :=
     pow_le_pow_left₀ (by positivity)
-      (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith) hL0.le) hM₁.le) k
+      (div_le_div_of_nonneg_right
+        (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) hL0.le) hM₁.le) k
   -- Bound the overlap contribution by `(1 / 4) * B_next`
   have hov_term_le :
       (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) * (64 * ((k : ℝ) + 1) / M₁) ^ (k + 1) ≤
@@ -1036,8 +1037,8 @@ private lemma integral_partial_constraint_step_lt
         _ = (1 / 2) * (4 * (K_cav + 1) ^ 2) ^ (k + 1) := by congr 2; ring
     have h2 : 256 * (K_cav + 1) ^ 2 ≤ (1 / 2) * L := by
       dsimp only [L]
-      linarith [sq_nonneg (K_cav + 1), mul_nonneg (sq_nonneg |D|) (by positivity : 0 ≤ K_cav + 1),
-        pow_nonneg (abs_nonneg D) 4]
+      linarith only [sq_nonneg (K_cav + 1),
+        mul_nonneg (sq_nonneg |D|) (by positivity : 0 ≤ K_cav + 1), pow_nonneg (abs_nonneg D) 4]
     calc (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) * (64 * ((k : ℝ) + 1) / M₁) ^ (k + 1)
         = (1 / 2) * ((4 * (K_cav + 1) ^ 2) * (64 * ((k : ℝ) + 1) / M₁)) ^ (k + 1) := by
           rw [h1, mul_assoc, ← mul_pow]
@@ -1080,30 +1081,31 @@ private lemma integral_partial_constraint_step_lt
     have hcoef_le :
         8 * ((k : ℝ) + 1) * |D| ^ 4 + 2 * K_cav * |D| ^ 2 + 8 * (2 * (k : ℝ) + 1) * |D| ^ 4 ≤
           (1 / 4) * (((k : ℝ) + 1) * L) := by
-      have hk1_pos : (0 : ℝ) ≤ (k : ℝ) + 1 := by linarith
+      have hk1_pos : (0 : ℝ) ≤ (k : ℝ) + 1 := by positivity
       have ht1 : 8 * ((k : ℝ) + 1) * |D| ^ 4 + 8 * (2 * (k : ℝ) + 1) * |D| ^ 4 ≤
           24 * ((k : ℝ) + 1) * |D| ^ 4 := by
-        have h2k : 2 * (k : ℝ) + 1 ≤ 2 * ((k : ℝ) + 1) := by linarith
+        have h2k : 2 * (k : ℝ) + 1 ≤ 2 * ((k : ℝ) + 1) := by linarith only []
         have := mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_left h2k (by norm_num : (0 : ℝ) ≤ 8))
           (pow_nonneg (abs_nonneg D) 4)
-        linarith
+        linarith only [this]
       have ht2 : 2 * K_cav * |D| ^ 2 ≤ 2 * ((k : ℝ) + 1) * (|D| ^ 2 * (K_cav + 1)) := by
         calc 2 * K_cav * |D| ^ 2
             ≤ 2 * (K_cav + 1) * |D| ^ 2 :=
-              mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg |D|)
+              mul_le_mul_of_nonneg_right (by linarith only []) (sq_nonneg |D|)
           _ = 2 * 1 * (|D| ^ 2 * (K_cav + 1)) := by ring
           _ ≤ 2 * ((k : ℝ) + 1) * (|D| ^ 2 * (K_cav + 1)) :=
-              mul_le_mul_of_nonneg_right (by linarith)
-                (mul_nonneg (sq_nonneg |D|) (by linarith))
+              mul_le_mul_of_nonneg_right
+                (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left k.cast_nonneg) zero_le_two)
+                (mul_nonneg (sq_nonneg |D|) (by positivity))
       have hsum_coef : 24 * |D| ^ 4 + 2 * (|D| ^ 2 * (K_cav + 1)) ≤ (1 / 4) * L := by
         dsimp only [L]
         have hA : 0 ≤ (K_cav + 1) ^ 2 := sq_nonneg _
-        have hB : 0 ≤ |D| ^ 2 * (K_cav + 1) := mul_nonneg (sq_nonneg _) (by linarith)
-        linarith
+        have hB : 0 ≤ |D| ^ 2 * (K_cav + 1) := mul_nonneg (sq_nonneg _) (by positivity)
+        linarith only [hA, hB, pow_nonneg (abs_nonneg D) 4]
       calc 8 * ((k : ℝ) + 1) * |D| ^ 4 + 2 * K_cav * |D| ^ 2 + 8 * (2 * (k : ℝ) + 1) * |D| ^ 4
           ≤ 24 * ((k : ℝ) + 1) * |D| ^ 4 + 2 * ((k : ℝ) + 1) * (|D| ^ 2 * (K_cav + 1)) := by
-            linarith
+            linarith only [ht1, ht2]
         _ = ((k : ℝ) + 1) * (24 * |D| ^ 4 + 2 * (|D| ^ 2 * (K_cav + 1))) := by ring
         _ ≤ ((k : ℝ) + 1) * ((1 / 4) * L) := mul_le_mul_of_nonneg_left hsum_coef hk1_pos
         _ = (1 / 4) * (((k : ℝ) + 1) * L) := by ring
@@ -1157,7 +1159,8 @@ private lemma integral_partial_constraint_step_lt
       _ ≤ (1 / 2) * V_n + (1 / 4) * B_next + (1 / 4) * B_next :=
           add_le_add le_rfl hrem_terms_le
       _ = (1 / 2) * V_n + (1 / 2) * B_next := by ring
-  linarith
+  change V_n ≤ B_next
+  linarith only [hVn_rec]
 
 /-- **Talagrand Theorem 2.5.2 (Eq. (2.99)), uniformly along the `s`-interpolating path:**
 Given `D ∈ ℝ`, there exist constants `K, L ≥ 0` (chosen before `N, M, s, u, q, r, k`, with

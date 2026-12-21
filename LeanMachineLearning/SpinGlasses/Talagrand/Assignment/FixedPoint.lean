@@ -434,7 +434,7 @@ private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 
           (integral_empiricalMeasure _ fun x => x).trans (by
             rw [Fintype.card_fin, smul_eq_mul]
             exact inv_mul_sum_colRatio_eq ((Nat.le_add_right _ 2).trans hMN) ha)⟩)
-    rwa [Real.enorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs, ENNReal.coe_one,
+    rwa [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs, ENNReal.coe_one,
       one_pow, one_mul] at h)
   have h1 := ENNReal.tendsto_ofReal ((((tendsto_natFloor_natCast_mul_one_add_sub_div hα.le).comp
     hψ.tendsto_atTop).sub_const (∫ x, x ∂μ)).pow 2)

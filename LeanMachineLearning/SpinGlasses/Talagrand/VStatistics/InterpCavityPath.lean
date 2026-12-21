@@ -231,7 +231,7 @@ theorem integral_integral_pi_tilted_cavityFieldEnergyBg_le_exp_mul {R : Type*} [
           (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
             (cavityFieldEnergyBg V₀ J t q φ ψ₀ ω.1 ω.2)) ∂P := by
   have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    Measure.prod.instNeZero _ _
+    Measure.prod.instNeZero
   exact integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := R)
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (E₀ := fun ω : SmartPathDisorder N M × (Fin M → ℝ) =>

@@ -199,7 +199,7 @@ theorem exists_tendsto_sum_dirac_parameters {q : ℝ} {μ : ProbabilityMeasure �
     split_ifs
     exacts [left_mem_Icc.2 hq, right_mem_Icc.2 hq, Subtype.prop _]
   have hdense : Icc 0 q ⊆ closure (range e) := fun x hx => by
-    have h := map_mem_closure continuous_subtype_val (denseRange_denseSeq (Icc 0 q) ⟨x, hx⟩)
+    have h := map_mem_closure continuous_subtypeVal (denseRange_denseSeq (Icc 0 q) ⟨x, hx⟩)
       (t := range e) (by rintro _ ⟨n, rfl⟩; exact ⟨n + 2, by simp [e]⟩)
     exact h
   obtain ⟨ρ, hρ, h⟩ := μ.exists_tendsto_finite_support (hμ.mono hdense)
@@ -240,7 +240,7 @@ theorem exists_homeomorph_isGhirlandaGuerraOverlapLaw (q : ℝ) :
     ∃ Ψ : ProbabilityMeasure (Icc 0 q) ≃ₜ
       {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ) // IsGhirlandaGuerraOverlapLaw q Γ},
       ∀ ζ, (Ψ ζ : ProbabilityMeasure (ℕ → ℕ → ℝ)).map (fun R => R 0 1) = ζ.map (↑) := by
-  have hcoe := MeasurableEmbedding.subtype_coe (measurableSet_Icc (a := (0 : ℝ)) (b := q))
+  have hcoe := MeasurableEmbedding.subtypeVal (measurableSet_Icc (a := (0 : ℝ)) (b := q))
   have hex : ∀ ζ : ProbabilityMeasure (Icc 0 q), ∃ Γ : {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ) //
       IsGhirlandaGuerraOverlapLaw q Γ}, Γ.1.map (fun R => R 0 1) = ζ.map (↑) := fun ζ => by
     obtain ⟨Γ, h1, h2⟩ := exists_isGhirlandaGuerraOverlapLaw (q := q) (ζ := ζ.map (↑))
@@ -249,7 +249,7 @@ theorem exists_homeomorph_isGhirlandaGuerraOverlapLaw (q : ℝ) :
   choose Ψ hΨ using hex
   have hemb := isClosedEmbedding_map_apply_zero_one q
   have hcont : Continuous Ψ := hemb.isInducing.continuous_iff.2 (by
-    simpa only [comp_def, hΨ] using ProbabilityMeasure.continuous_map continuous_subtype_val)
+    simpa only [comp_def, hΨ] using ProbabilityMeasure.continuous_map continuous_subtypeVal)
   have hinj : Injective Ψ := fun ζ ζ' h => by
     have h1 : ζ.map ((↑) : Icc 0 q → ℝ) = ζ'.map (↑) := by rw [← hΨ, h, hΨ]
     have h2 := congrArg (fun m : ProbabilityMeasure ℝ => (m : Measure ℝ).comap

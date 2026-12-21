@@ -288,7 +288,7 @@ theorem const_matrix_transpose {m R : Type*} (c : R) :
 
 /-- The outer product `M * Mᵀ` of a real matrix is positive semidefinite. This is Mathlib's
 `Matrix.posSemidef_self_mul_conjTranspose` in the real (`Mᴴ = Mᵀ`) form used throughout `NTK`. -/
-theorem mul_transpose_posSemidef {m n : Type*} [Finite m] [Fintype n] (M : Matrix m n ℝ) :
+theorem mul_transpose_posSemidef {m n : Type*} [Fintype n] (M : Matrix m n ℝ) :
     (M * Mᵀ).PosSemidef := by
   simpa using Matrix.posSemidef_self_mul_conjTranspose M
 
@@ -315,7 +315,7 @@ theorem allOnes_hadamard {m n α : Type*} [MulOneClass α] (A : Matrix m n α) :
   Matrix.of_one_hadamard A
 
 /-- The all-ones matrix `1_{m × m}` is positive semidefinite. -/
-theorem posSemidef_allOnes {m : Type*} [Finite m] :
+theorem posSemidef_allOnes {m : Type*} :
     (Matrix.of fun _ _ : m => (1 : ℝ)).PosSemidef := by
   simpa [dotProduct] using
     Matrix.posSemidef_of_const_mul_dotProduct (fun (_ : m) (_ : Unit) => (1 : ℝ)) zero_le_one

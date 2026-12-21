@@ -35,7 +35,7 @@ theorem ProbabilityTheory.integrable_exp_mul_abs_smul_gaussianReal_of_norm_le_po
     ((by fun_prop : AEStronglyMeasurable (fun z => Real.exp (D * |z|)) _).smul hg) ?_
   filter_upwards [h] with z hz
   have hp : (1 + |z|) ^ k ≤ Real.exp ((k : ℝ) * |z|) := by
-    rw [Real.exp_nat_mul]
+    rw [Real.exp_natCast_mul]
     have hb : 1 + |z| ≤ Real.exp |z| := by simpa only [add_comm] using Real.add_one_le_exp |z|
     exact pow_le_pow_left₀ (by positivity) hb k
   calc
@@ -218,8 +218,8 @@ theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
   have hu : LipschitzWith D.toNNReal u := by
     have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hD 1 le_rfl hn 0)
     have hdiff : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hd 0 hn
-    refine lipschitzWith_of_nnnorm_deriv_le hdiff fun x => ?_
-    rw [← NNReal.coe_le_coe, coe_nnnorm, Real.coe_toNNReal D hD₀, Real.norm_eq_abs,
+    refine lipschitzWith_of_nnNorm_deriv_le hdiff fun x => ?_
+    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal D hD₀, Real.norm_eq_abs,
       ← iteratedDeriv_one]
     exact hD 1 le_rfl hn x
   intro c W I s d x hsum

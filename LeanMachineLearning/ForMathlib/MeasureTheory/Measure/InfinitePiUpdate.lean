@@ -50,8 +50,8 @@ theorem map_update_prod_infinitePi (ν : Measure (X j)) [IsProbabilityMeasure ν
     · rcases eq_or_ne i j with rfl | hij
       · simpa [hi] using h.2
       · simpa [hij] using h.1 i ⟨hij, hi⟩
-  rw [Measure.map_apply measurable_update' (.pi s.countable_toSet fun i _ => ht i), hpre,
-    Measure.prod_prod, Measure.infinitePi_pi _ fun i _ => ht i]
+  rw [Measure.map_apply measurable_update' (.pi s.countable_toSet ht), hpre, Measure.prod_prod,
+    Measure.infinitePi_pi _ fun i hi => ht i (Finset.mem_of_mem_erase hi)]
   have h : ∏ i ∈ s.erase j, μ i (t i) = ∏ i ∈ s.erase j, update μ j ν i (t i) :=
     (Finset.prod_erase_apply_update s (fun i (ρ : Measure (X i)) => ρ (t i)) μ ν).symm
   rw [h]

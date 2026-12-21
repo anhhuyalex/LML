@@ -48,13 +48,13 @@ theorem UniformContinuousOn.exists_enorm_sub_le_add_mul_edist_pow {α E : Type*}
   have hδ' : min δ 1 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
   have hδ0 : min δ 1 ≠ 0 := (lt_min hδ one_pos).ne'
   refine ⟨2 * C / (min δ 1).toNNReal ^ n, fun x hx y hy => ?_⟩
-  rw [← edist_eq_enorm_sub]
+  rw [← eDist_eq_eNorm_sub]
   rcases lt_or_ge (edist x y) δ with h | h
   · exact (hfδ hx hy h).le.trans le_self_add
   refine le_add_left ?_
   have hd : min δ 1 ^ n ≤ edist x y ^ n := by gcongr; exact (min_le_left _ _).trans h
   calc edist (f x) (f y) ≤ ‖f x‖ₑ + ‖f y‖ₑ := by
-        rw [edist_eq_enorm_sub]; exact enorm_sub_le
+        rw [eDist_eq_eNorm_sub]; exact eNorm_sub_le
     _ ≤ C + C := by
         gcongr
         · exact ENNReal.coe_le_coe.2 (hC x hx)
@@ -178,7 +178,7 @@ theorem UniformContinuousOn.tendsto_integral_sq_norm_integral_sub_of_tendsto_tra
         refine lintegral_mono_ae ?_
         filter_upwards [hμi, hνi] with ω ⟨h1, h2⟩ ⟨h3, h4⟩
         rw [sq, two_mul]
-        exact mul_le_mul' (enorm_sub_le.trans (add_le_add (hnorm _ h2) (hnorm _ h4)))
+        exact mul_le_mul' (eNorm_sub_le.trans (add_le_add (hnorm _ h2) (hnorm _ h4)))
           (hK _ _ h2 h4)
     _ = 2 * C * (ε + K * ∫⁻ ω, transportCost (fun x y => edist x y ^ n) (μ i ω) (ν i ω) ∂P i) := by
         rw [lintegral_const_mul' _ _ (by finiteness), lintegral_add_left measurable_const,

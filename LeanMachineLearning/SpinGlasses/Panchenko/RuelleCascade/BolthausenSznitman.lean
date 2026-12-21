@@ -205,7 +205,7 @@ theorem exists_lintegral_prod_pow_leafField_le {K : Type*} [Fintype K]
   have hmom : ∫⁻ x, ‖x‖ₑ ^ (∑ k, e k) ∂gaussianReal 0 (∑ i : Fin r, δ i ^ 2).toNNReal ≠ ∞ := by
     have h := (memLp_id_gaussianReal (μ := 0) (v := (∑ i : Fin r, δ i ^ 2).toNNReal)
       (((∑ k, e k : ℕ) : ℝ≥0))).integrable_norm_pow'
-    simpa [enorm_pow] using h.2.ne
+    simpa [eNorm_pow] using h.2.ne
   exact exists_lintegral_prod_pow_enorm_le hlaw e hmom
 
 end Field
@@ -246,7 +246,7 @@ theorem integral_cascade_gibbs_prod_pow_tilt (e : K → ℕ) :
       rw [← lintegral_const_mul' _ _ (by simp)]
       refine lintegral_mono fun ω => ?_
       have hF := ENNReal.coe_le_coe.2 (hM fun k l => prefixOverlap (α k) (α l))
-      simpa only [enorm_eq_nnnorm, nnnorm_mul, nnnorm_prod, nnnorm_pow, ENNReal.coe_mul,
+      simpa only [eNorm_eq_nnNorm, nnNorm_mul, nnNorm_prod, nnNorm_pow, ENNReal.coe_mul,
         ENNReal.ofNNReal_finsetProd, ENNReal.coe_pow] using mul_le_mul_left hF _
   have e (y : Fin r → ℝ) : ∑ i : Fin r, δ i * (y i - t * δ i * ζ i) =
       ∑ i : Fin r, δ i * y i - t * ∑ i : Fin r, δ i ^ 2 * ζ i := by
@@ -278,7 +278,7 @@ theorem integral_cascade_gibbs_field (k₀ : K) :
     (ENNReal.mul_ne_top (by simp) (IsGaussian.integrable_id.2.ne)) fun α => by
       rw [← (hlaw (α k₀)).lintegral_comp (by fun_prop), ← lintegral_const_mul' _ _ (by simp)]
       refine lintegral_mono fun ω => ?_
-      rw [enorm_mul]
+      rw [eNorm_mul]
       exact mul_le_mul_left (ENNReal.coe_le_coe.2 (hM _)) _
   have e (y : Fin r → ℝ) : ∑ i : Fin r, δ i * (y i - t * δ i * ζ i) =
       ∑ i : Fin r, δ i * y i - t * ∑ i : Fin r, δ i ^ 2 * ζ i := by

@@ -47,9 +47,8 @@ theorem integral_le_measureReal_lt_add {Ω : Type*} [MeasurableSpace Ω] {P : Me
     (measurableSet_lt measurable_const hg.measurable_mk) (fun x hx => absurd hx (notMem_empty x))
     hδ (fun x hx => not_lt.1 hx)).2.2
   rw [probReal_univ, mul_one] at this
-  have hset : {ω | δ < g ω} =ᵐ[P] {ω | δ < hg.mk g ω} := hgg.mono fun ω h => by
-    change (δ < g ω) = (δ < hg.mk g ω)
-    rw [h]
+  have hset : {ω | δ < g ω} =ᵐ[P] {ω | δ < hg.mk g ω} :=
+    hgg.mono fun ω h => Iff.of_eq (congrArg (δ < ·) h)
   rwa [integral_congr_ae hgg, measureReal_congr hset]
 
 /-- **Mean from tail for a function of a finite-valued random element.** If `ζ : Ω → γ` is

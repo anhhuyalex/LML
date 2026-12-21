@@ -182,7 +182,7 @@ theorem map_pi_termsDensityField_equiv (hθm : Measurable (Function.uncurry θ))
     funext d
     exact termsDensityField_comp_equiv η hθm e (fun j => (d j).1) fun i => (d i.1).2 i.2
   rw [hcomp, ← Measure.map_map (measurable_termsDensityField_data η hθm hθ) (by fun_prop),
-    Measure.map_pi_comp_injective (fun _ : F' => κ) e.injective]
+    Measure.pi_map_comp_of_injective (fun _ : F' => κ) e.injective]
 
 /-- The fields of the groups `{j // lab j = ℓ}` of the terms are measurable functions of the data
 of the terms. -/

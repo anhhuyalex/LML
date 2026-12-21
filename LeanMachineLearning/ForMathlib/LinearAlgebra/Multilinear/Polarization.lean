@@ -14,7 +14,7 @@ public import Mathlib.LinearAlgebra.Multilinear.Basic
 # Polarization: a symmetric multilinear form vanishing on the diagonal is zero
 
 * `MultilinearMap.apply_eq_zero_of_diagonal_eq_zero`: over a characteristic-zero commutative
-  ring `R` without zero divisors, a multilinear form `M : MultilinearMap R (fun _ : ι ↦ E) R` with
+  ring `R` without zero divisors, a multilinear form `M : (ι → E) →ₘₗ[R] R` with
   finitely many arguments that is invariant under permuting its arguments and vanishes on every
   diagonal tuple `(a, …, a)` is zero.
 
@@ -73,7 +73,7 @@ Reference: Erik G. F. Thomas, *A polarization identity for multilinear maps*, Th
 <https://arxiv.org/abs/1309.1275>. -/
 theorem apply_eq_zero_of_diagonal_eq_zero [NoZeroDivisors R] [CharZero R]
     {E : Type*} [Finite ι] [AddCommMonoid E] [Module R E]
-    (M : MultilinearMap R (fun _ : ι ↦ E) R)
+    (M : (ι → E) →ₘₗ[R] R)
     (hsymm : ∀ (e : Equiv.Perm ι) (A : ι → E),
       M (fun i ↦ A (e.symm i)) = M A)
     (hdiag : ∀ a : E, M (fun _ : ι ↦ a) = 0) (v : ι → E) : M v = 0 := by
@@ -125,7 +125,7 @@ theorem apply_eq_zero_of_diagonal_eq_zero [NoZeroDivisors R] [CharZero R]
           M (fun _ : ι ↦ ∑ j ∈ s, v j) := by simp_rw [hexpand]
       _ = 0 := hzero
   let surjEquivPerm : {f : ι → ι // Function.Surjective f} ≃ Equiv.Perm ι := {
-    toFun f := Equiv.ofBijective f.1 f.2.bijective_of_finite
+    toFun f := Equiv.ofBijective f.val f.property.bijective_of_finite
     invFun e := ⟨e, e.surjective⟩
     left_inv f := by ext i; rfl
     right_inv e := by ext i; rfl }
@@ -136,7 +136,7 @@ theorem apply_eq_zero_of_diagonal_eq_zero [NoZeroDivisors R] [CharZero R]
         symm
         calc
           (∑ f : ι → ι, if Function.Surjective f then T f else 0) =
-              ∑ f : {f : ι → ι // Function.Surjective f}, T f.1 := by
+              ∑ f : {f : ι → ι // Function.Surjective f}, T f.val := by
             rw [← Finset.sum_filter]
             apply Finset.sum_subtype
             intro f

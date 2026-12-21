@@ -81,7 +81,7 @@ attribute [local instance]
 
 local instance (priority := 2000) instCompleteSpaceMatrix (m : ℕ) :
     CompleteSpace (Matrix (Fin m) (Fin m) ℝ) :=
-  FiniteDimensional.complete ℝ (Matrix (Fin m) (Fin m) ℝ)
+  FiniteDimensional.completeSpace ℝ (Matrix (Fin m) (Fin m) ℝ)
 
 /-! ### Continuous Gradient Flow and Function-Space Dynamics
 

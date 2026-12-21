@@ -367,7 +367,7 @@ theorem exp_sum_sub_mul_cgf_eq_div {μ : Measure X} [IsProbabilityMeasure μ]
     rw [integrableExpSet_eq_univ_of_ae_abs_le hF.aemeasurable (C := n * L) (ae_of_all _ fun x =>
       (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ L fun j _ => hL j _).trans (by simp)))]
     trivial
-  rw [Real.exp_sub, Real.exp_nat_mul, exp_cgf hi, Finset.sum_range]
+  rw [Real.exp_sub, Real.exp_natCast_mul, exp_cgf hi, Finset.sum_range]
   simp only [mgf, one_mul, Fin.ext_iff]
 
 /-- The density `exp (∑_{l < n} F_l) / (∫ exp F) ^ n` is a measurable function of `ω` and of the
