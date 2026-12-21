@@ -302,6 +302,53 @@ theorem Pairing.card_mul_card_mem_parts_pair {s B B' : Finset α} (hBs : B ⊆ s
   congr 2
   omega
 
+/-- **Second factorial moment of a pairing**: for a function `f` of two blocks, summing `f` over the
+ordered pairs of distinct blocks of a uniform pairing of `s` gives, on average, `1 / ((|s| - 1)
+(|s| - 3))` times the sum over the ordered pairs of disjoint pairs of `s`:
+`(|s| - 1) (|s| - 3) · ∑_P ∑_{B ≠ B' ∈ P} f B B' = #{pairings} · ∑_{B ∩ B' = ∅} f B B'`.
+This is the expected number of double edges and of cycles of length two in the configuration
+model. -/
+theorem Pairing.card_sub_one_mul_card_sub_three_mul_sum_offDiag_parts {R : Type*} [CommSemiring R]
+    (s : Finset α) (f : Finset α → Finset α → R) :
+    (((s.card - 1) * (s.card - 3) : ℕ) : R) * ∑ P : Pairing s, ∑ p ∈ P.1.parts.offDiag, f p.1 p.2 =
+      (Fintype.card (Pairing s) : R) *
+        ∑ p ∈ {p ∈ (powersetCard 2 s).offDiag | Disjoint p.1 p.2}, f p.1 p.2 := by
+  set D := {p ∈ (powersetCard 2 s).offDiag | Disjoint p.1 p.2} with hD
+  have hparts (P : Pairing s) : P.1.parts.offDiag ⊆ D := fun p hp => by
+    rw [mem_offDiag] at hp
+    simp only [hD, mem_filter, mem_offDiag, mem_powersetCard]
+    exact ⟨⟨⟨by simpa using P.1.le hp.1, P.2 _ hp.1⟩, ⟨by simpa using P.1.le hp.2.1,
+      P.2 _ hp.2.1⟩, hp.2.2⟩, P.1.disjoint (mem_coe.2 hp.1) (mem_coe.2 hp.2.1) hp.2.2⟩
+  have hP (P : Pairing s) : ∑ p ∈ P.1.parts.offDiag, f p.1 p.2 =
+      ∑ p ∈ D, (if p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts then (1 : R) else 0) * f p.1 p.2 :=
+    calc ∑ p ∈ P.1.parts.offDiag, f p.1 p.2
+        = ∑ p ∈ P.1.parts.offDiag,
+            (if p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts then (1 : R) else 0) * f p.1 p.2 :=
+          sum_congr rfl fun p hp => by
+            rw [mem_offDiag] at hp
+            simp [hp.1, hp.2.1]
+      _ = _ := sum_subset (hparts P) fun p hpD hp => by
+          have hne : p.1 ≠ p.2 := (mem_offDiag.1 (mem_filter.1 hpD).1).2.2
+          have : ¬(p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts) := fun h => hp (mem_offDiag.2 ⟨h.1, h.2, hne⟩)
+          simp [this]
+  have hcount (p : Finset α × Finset α) :
+      ∑ P : Pairing s, (if p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts then (1 : R) else 0) =
+        (Fintype.card {P : Pairing s // p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts} : R) := by
+    rw [sum_boole, Fintype.card_subtype]
+  calc (((s.card - 1) * (s.card - 3) : ℕ) : R) * ∑ P : Pairing s, ∑ p ∈ P.1.parts.offDiag, f p.1 p.2
+      = (((s.card - 1) * (s.card - 3) : ℕ) : R) * ∑ p ∈ D,
+          (Fintype.card {P : Pairing s // p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts} : R) * f p.1 p.2 := by
+        simp_rw [hP, sum_comm (s := (univ : Finset (Pairing s))), ← sum_mul, hcount]
+    _ = _ := by
+        rw [mul_sum, mul_sum]
+        refine sum_congr rfl fun p hp => ?_
+        obtain ⟨hp1, hdisj⟩ := mem_filter.1 hp
+        obtain ⟨h1, h2, -⟩ := mem_offDiag.1 hp1
+        obtain ⟨hB, hB2⟩ := mem_powersetCard.1 h1
+        obtain ⟨hB', hB2'⟩ := mem_powersetCard.1 h2
+        rw [← mul_assoc, ← Nat.cast_mul,
+          Pairing.card_mul_card_mem_parts_pair hB hB2 hB' hB2' hdisj]
+
 /-- A pairing of a set with `2 * m` elements has `m` blocks. -/
 theorem Pairing.card_parts_of_card_eq {α : Type*} [DecidableEq α] {s : Finset α} {m : ℕ}
     (P : Pairing s) (hs : s.card = 2 * m) : P.val.parts.card = m := by

@@ -1357,9 +1357,41 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
       * `Finset.card_filter_powersetCard_two_eq_sum_choose` and
         `Pairing.card_sub_one_mul_sum_card_loops` (`ConfigurationModel.lean`): the mean number of
         loops of the configuration model is `(∑_v C(d_v, 2)) / (|H| - 1)`.
-      Open (each a separate step, in this order): (1) expected double edges (four half-edges: the
-        pairs `{a, b}`, `{a', b'}` with `vert a = vert a'`, `vert b = vert b'`, by
-        `Pairing.card_subset_parts`); (2) expected number of short cycles and the local
+      * `Pairing.card_eq_pred_mul_card`, `Pairing.card_mul_card_mem_parts_pair` and
+        `Pairing.card_sub_one_mul_card_sub_three_mul_sum_offDiag_parts`: the second factorial
+        moment, `(|s| - 1)(|s| - 3) ∑_P ∑_{B ≠ B' ∈ P} f B B' = #P ∑_{B ∩ B' = ∅} f B B'`.
+      * `Finset.card_filter_disjoint_image_eq_pair`, `Finset.card_filter_disjoint_image_eq_two`
+        (`ConfigurationModel.lean`): the ordered disjoint pairs of two-element sets of half-edges
+        joining the same two vertices `x ≠ y` number `d_x (d_x-1) d_y (d_y-1)`, hence
+        `∑_{|S|=2} ∏_{x∈S} d_x (d_x-1)` in all (helpers `exists_eq_pair_of_image_eq_pair`,
+        `eq_of_pair_eq_of_vert`); with the second moment this gives
+        `Pairing.card_sub_one_mul_card_sub_three_mul_sum_card_parallel`, the mean number of
+        double edges, and `…_of_regular` (`#Pairing · C(|V|, 2) (d (d-1))²`), with the loop count
+        `Pairing.card_sub_one_mul_sum_card_loops_of_regular` (`|V| C(d, 2)`). Generality: any
+        finite `H` and any `vert : H → V`, no graph or model hypothesis; the variable `vert`
+        replaces the regular-degree assumption, which only enters the two `_of_regular` corollaries.
+      * `ConfigurationModelLimit.lean`: `Pairing.card_ne_zero_of_even`, the exact means
+        `Pairing.sum_card_loops_div_card_of_regular` (`|V| C(d, 2)/(|H| - 1)`) and
+        `Pairing.sum_card_parallel_div_card_of_regular`, and their limits along `2N` vertices of
+        degree `d ≥ 1`: `Pairing.tendsto_sum_card_loops_div_card` (`→ (d - 1)/2`) and
+        `Pairing.tendsto_sum_card_parallel_div_card` (`→ (d - 1)²/2` ordered pairs, `(d - 1)²/4`
+        double edges). Kept concrete (`Fin (2N) × Fin d`) because the limit needs a sequence of
+        types; the exact means are for any `vert : H → V`.
+      * `ConfigurationModelCycles.lean`: `Pairing.card_eq_prod_mul_card` (peeling `k` pairs),
+        `Pairing.card_blocks_subset_parts` (for any injective `φ : ι × Bool → H` and any
+        permutation `σ` of `ι`, the pairings containing the `|ι|` blocks
+        `{φ (σ i, false), φ (i, true)}` number `#Pairing t`, `|t| + 2|ι| = |H|`; generality: `σ`
+        arbitrary, the cycle is the case `σ = finRotate k`), `Pairing.rootedCycles` (a definition
+        of the rooted directed cycle skeletons, not a wrapper: a predicate on tuples),
+        `card_rootedCycles_of_regular` (`|V|^{\underline k} (d (d-1))^k`),
+        `prod_mul_sum_card_filter_blocks_subset_parts` and
+        `sum_card_rootedCycles_div_card_of_regular` (first moment), and
+        `tendsto_sum_card_rootedCycles_div_card`: the mean number of rooted directed `k`-cycles
+        tends to `(d - 1)^k`, i.e. `(d - 1)^k / (2k)` cycles. Not proved: that each cycle of the
+        pairing graph is the skeleton of exactly `2k` tuples (needs the graph of a pairing).
+      Open (each a separate step, in this order): (2) the graph of a pairing as a multigraph on
+        `V` (loops, double edges and cycle skeletons are counted on the blocks, no graph is built
+        yet), the identification of `2k` tuples per cycle and the local
       convergence to the `d`-regular tree, mirroring `BinomialRandomGraph.lean` and
       `SparseFerromagnet.lean`; (3) the Bethe free-entropy limit with deterministic degree,
       mirroring `SparseBetheFreeEntropy*.lean`; (4) comparison of the limit with

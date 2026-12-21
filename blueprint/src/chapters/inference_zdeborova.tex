@@ -4365,7 +4365,23 @@ of $e$ is the only other factor; for $\chi_{e\to v}$ it reads the second equatio
         Finpartition.Pairing.card_mul_card_partner_eq, Finpartition.Pairing.card_insert_subset_parts,
         Finpartition.Pairing.card_subset_parts, Finpartition.Pairing.card_mul_card_mem_parts,
         Finpartition.Pairing.card_sub_one_mul_sum_sum_parts, Finset.card_filter_powersetCard_two_eq_sum_choose,
-        Finpartition.Pairing.card_sub_one_mul_sum_card_loops}
+        Finpartition.Pairing.card_sub_one_mul_sum_card_loops, Finpartition.Pairing.card_eq_pred_mul_card,
+        Finpartition.Pairing.card_mul_card_mem_parts_pair,
+        Finpartition.Pairing.card_sub_one_mul_card_sub_three_mul_sum_offDiag_parts,
+        Finset.card_filter_disjoint_image_eq_pair, Finset.card_filter_disjoint_image_eq_two,
+        Finpartition.Pairing.card_sub_one_mul_sum_card_loops_of_regular,
+        Finpartition.Pairing.card_sub_one_mul_card_sub_three_mul_sum_card_parallel,
+        Finpartition.Pairing.card_sub_one_mul_card_sub_three_mul_sum_card_parallel_of_regular,
+        Finpartition.Pairing.card_ne_zero_of_even,
+        Finpartition.Pairing.sum_card_loops_div_card_of_regular,
+        Finpartition.Pairing.sum_card_parallel_div_card_of_regular,
+        Finpartition.Pairing.tendsto_sum_card_loops_div_card,
+        Finpartition.Pairing.tendsto_sum_card_parallel_div_card,
+        Finpartition.Pairing.card_eq_prod_mul_card, Finpartition.Pairing.card_blocks_subset_parts,
+        Finpartition.Pairing.rootedCycles, Finpartition.Pairing.card_rootedCycles_of_regular,
+        Finpartition.Pairing.prod_mul_sum_card_filter_blocks_subset_parts,
+        Finpartition.Pairing.sum_card_rootedCycles_div_card_of_regular,
+        Finpartition.Pairing.tendsto_sum_card_rootedCycles_div_card}
   \leanok
 \zksource{Chapter 4, Exercise~4.2 and Chapter 6, Exercise~6.3 (c): random regular graphs}
 Let $H$ be a finite set (the half-edges, $d$ at each vertex), and take a uniform pairing of $H$. The number of pairings
@@ -4377,7 +4393,19 @@ a fraction $(|H|-2k-1)!!/(|H|-1)!!$. For any weight $f$ of the pairs,
 \]
 the linearity of expectation that gives the expected numbers of loops, double edges and short cycles. With a map $v$ from
 half-edges to vertices, a block is a loop if both half-edges have the same vertex, and
-$(|H|-1)\sum_P\#\mathrm{loops}(P)=\#\{P\}\sum_x\binom{d_x}{2}$, with $d_x$ the number of half-edges at $x$.
+$(|H|-1)\sum_P\#\mathrm{loops}(P)=\#\{P\}\sum_x\binom{d_x}{2}$, with $d_x$ the number of half-edges at $x$. Likewise, two disjoint pairs are both blocks of a fraction $1/((|H|-1)(|H|-3))$ of
+the pairings, so that $(|H|-1)(|H|-3)\sum_P\sum_{B\ne B'\in P}f(B,B')=\#\{P\}\sum_{B\cap B'=\emptyset}f(B,B')$, the second
+moment that gives the expected number of double edges. Call two distinct blocks \emph{parallel} if both join the same two distinct vertices
+$x\neq y$. The ordered pairs of disjoint parallel pairs of half-edges number $\sum_{|S|=2}\prod_{x\in S}d_x(d_x-1)$
+(for $S=\{x,y\}$, a pair is a half-edge at $x$ and one at $y$, and the second pair avoids both), so
+$(|H|-1)(|H|-3)\sum_P\#\{\text{ordered parallel pairs in }P\}=\#\{P\}\sum_{|S|=2}\prod_{x\in S}d_x(d_x-1)$. When every vertex has $d$
+half-edges the right side is $\#\{P\}\binom{|V|}{2}(d(d-1))^2$ and the mean number of loops is $|V|\binom d2/(|H|-1)$.
+For $2N$ vertices of degree $d\ge1$ the mean number of loops therefore tends to $(d-1)/2$ and the mean number of ordered
+parallel pairs to $(d-1)^2/2$, i.e.\ $(d-1)^2/4$ double edges, as $N\to\infty$: the configuration model has $O(1)$ loops and double edges.
+More generally, $m$ prescribed disjoint pairs are present in a fraction $1/\prod_{j<m}(|H|-2j-1)$ of the pairings, and the
+rooted directed $k$-cycle skeletons (a tuple of $k$ ordered pairs of distinct half-edges at $k$ distinct vertices, joined cyclically)
+number $|V|^{\underline k}(d(d-1))^k$; their mean number in a uniform pairing tends to $(d-1)^k$, i.e.\ $(d-1)^k/(2k)$ cycles of length
+$k\ge3$ once the $2k$ rootings and orientations are divided out.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -4385,7 +4413,7 @@ Fibering over the partner $b$ of $a$ by the equivalence $\mathrm{Pairing}(H)\sim
 (\texttt{Pairing.eraseEquiv}) identifies the pairings in which $a$ is paired with $b$ with the pairings of $H\setminus\{a,b\}$,
 whose number depends only on its size. Induction on the number of prescribed pairs removes them one at a time. The first moment
 interchanges the two sums and uses that each pair is a block of exactly $\#\{P\}/(|H|-1)$ pairings.
-This is the first step of the configuration model; the graph of a pairing, the local limit and the Bethe limit are not formalized.
+This is the first step of the configuration model; the local limit and the Bethe limit are not formalized.
 \end{proof}
 
 \begin{theorem}[Chapter 6, (6.2)--(6.3): belief propagation and the Bethe formula for the Potts model]\label{thm:inference-zk:potts-bethe}
