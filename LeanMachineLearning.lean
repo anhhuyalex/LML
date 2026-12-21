@@ -80,6 +80,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SphericalEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniqueMaximizer
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
@@ -209,6 +210,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermod
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
@@ -544,6 +546,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Configura
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelCycles
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FixedCardinalityTransfer
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
@@ -712,6 +715,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomFieldCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularFreeEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularMatching
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageLogDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageSecondDerivative

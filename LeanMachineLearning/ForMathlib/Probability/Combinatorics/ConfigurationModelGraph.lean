@@ -58,14 +58,10 @@ section Degree
 
 variable [Fintype V] (vert : H → V) (P : Pairing (univ : Finset H))
 
-/-- Each half-edge lies in exactly the block made of itself and its partner. -/
-private theorem exists_partner (h : H) : ∃ h', h' ≠ h ∧ {h, h'} ∈ P.1.parts := by
-  obtain ⟨h', ⟨-, hne, hpart⟩, -⟩ := P.existsUnique_partner (mem_univ h)
-  exact ⟨h', hne, hpart ▸ P.1.part_mem.2 (mem_univ h)⟩
-
 /-- **The degree of a vertex** in the graph of a pairing is at most its number of half-edges. -/
 theorem degree_graph_le (v : V) : (graph vert P).degree v ≤ #{h | vert h = v} := by
-  choose p hp hpP using exists_partner P
+  let p (h : H) : H := P.partner (mem_univ h)
+  have hpP (h : H) : {h, p h} ∈ P.1.parts := P.partner_mem_parts (mem_univ h)
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
   refine (card_le_card (t := (univ.filter fun h => vert h = v).image fun h => vert (p h))
     fun u hu => ?_).trans card_image_le
@@ -96,7 +92,8 @@ theorem card_filter_degree_graph_lt_le :
     rw [mem_union, not_or, mem_biUnion, mem_biUnion] at hc
     obtain ⟨hl, hp2⟩ := hc
     refine absurd (mem_filter.1 hv).2 (not_lt.2 ?_)
-    choose p hp hpP using exists_partner P
+    let p (h : H) : H := P.partner (mem_univ h)
+    have hpP (h : H) : {h, p h} ∈ P.1.parts := P.partner_mem_parts (mem_univ h)
     -- without a loop at `v` the partners of the half-edges at `v` sit elsewhere
     have hne (h : H) (hv : vert h = v) : vert (p h) ≠ v := fun hph => by
       refine hl ⟨{h, p h}, mem_filter.2 ⟨hpP h, v, fun x hx => ?_⟩,

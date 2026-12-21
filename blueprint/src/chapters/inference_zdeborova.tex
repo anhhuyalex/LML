@@ -4347,8 +4347,8 @@ an edge is selected with probability $x/(1+dx)$, so the matched edges per vertex
 $\lambda\,d\varphi/d\lambda=m$. The Bethe estimate of the number of matchings with $mN$ edges is $e^{Ns}$ with the Legendre
 transform $s(x)=\varphi(x)-m(x)\log\lambda(x)$, which satisfies $ds/dm=-\log\lambda$: this is the curve of
 (c) in closed form; the numerical values of this curve and their comparison with exact counts are in
-Remark~\ref{rem:inference-zk:matching-curves} (computed, not formalized), and the comparison with random regular graphs rests on the
-configuration model of Lemma~\ref{lem:inference-zk:pairing-moments}.
+Remark~\ref{rem:inference-zk:matching-curves} (computed, not formalized); that $\varphi$ is the limit of the free entropy on
+random regular graphs is Theorem~\ref{thm:inference-zk:regular-matching}.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4403,6 +4403,66 @@ and the gap is not a failure of the prediction: a count is $e^{Ns}$ times a poly
 $\frac1N\log\#\approx s-\frac{\log N}{2N}+\frac cN$ (the gap times $N$ at $m=1/4$ is $1.12,\,1.31,\,1.47$ for $N=16,24,32$,
 growing by about $\frac12\log(N'/N)$). The closed form needs the graph to be regular: on a graph with irregular degrees the messages are
 not uniform, and the entropy is the average of the local contributions of the Bethe formula of Theorem~\ref{thm:inference-zk:matching-factor}.
+\end{remark}
+
+\begin{theorem}[Exercise 6.3 (c): matchings on random regular graphs]\label{thm:inference-zk:regular-matching}
+  \lean{SimpleGraph.matchingsAvoiding, SimpleGraph.matchingPartition, SimpleGraph.mem_matchingsAvoiding,
+        SimpleGraph.matchingsAvoiding_empty, SimpleGraph.matchingPartition_eq_add,
+        SimpleGraph.matchingPartition_insert_div, SimpleGraph.two_mul_sum_card_mul_pow,
+        SimpleGraph.hasDerivAt_log_matchingPartition, SimpleGraph.deriv_log_matchingPartition_mem_Icc,
+        SimpleGraph.matchingPartition_singleton_div_mem_Icc_of_isRegular,
+        Real.tendsto_iterate_two_mul_inv_one_add,
+        Finpartition.Pairing.tendsto_sum_matchingPartition_div_graph,
+        Finpartition.Pairing.tendsto_sum_deriv_log_matchingPartition_graph_div,
+        Finpartition.Pairing.tendsto_sum_log_matchingPartition_graph_div}
+  \leanok
+  \uses{thm:inference-zk:matching-regular, thm:inference-zk:configuration-tree-like,
+        thm:inference-zk:recursion-bounds, lem:inference-zk:pairing-moments}
+\zksource{Chapter 6, Exercise~6.3 (c)}
+Take $d$-regular configuration models, $d\ge1$, with $N\to\infty$ vertices, and for each a set of pairings containing at least a
+proportion $c>0$ of all pairings; $\mathbb E$ is the average over this set. Let $x\ge0$, $\lambda=x(1+(d-1)x)$ and
+$Z=\sum_{M\text{ matching}}\lambda^{|M|}$ on the graph of the pairing. Then
+\[
+\frac1N\sum_v\mathbb E\,{\rm P}(v\text{ uncovered})\to\frac1{1+dx},\qquad
+\frac{\mathbb E\,\langle|M|\rangle}N\to\frac{dx}{2(1+dx)},\qquad
+\frac{\mathbb E\log Z}N\to\frac d2\log(1+(d-1)x)-\Bigl(\frac d2-1\Bigr)\log(1+dx).
+\]
+The three limits are the values of Theorem~\ref{thm:inference-zk:matching-regular}.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{An exact recursion.} For a set $A$ of removed vertices let $Z_A$ be the sum over matchings covering no vertex of $A$ and
+$r_A(v)=Z_{A\cup v}/Z_A$. For $v\notin A$,
+\begin{align*}
+Z_A&=Z_{A\cup v}+\lambda\sum_{u\sim v,\,u\notin A}Z_{A\cup v\cup u} &&\text{(the edge of $M$ at $v$, if any)}\\
+r_A(v)&=\Big(1+\lambda\sum_{u\sim v,\,u\notin A}r_{A\cup v}(u)\Big)^{-1} &&\text{(divide by $Z_{A\cup v}$)} .
+\end{align*}
+This holds on every graph. The map on the right is decreasing, so its even iterates started at $0$ and $1$ enclose the exact
+ratios. On a ball of radius $2n+1$ which is a tree with all degrees $d$ within distance $2n$, they reduce to the iterates of
+$T(y)=(1+\lambda(d-1)y)^{-1}$, and $r_\emptyset(v)$ lies between $(1+\lambda d\,T^{2n}(1))^{-1}$ and
+$(1+\lambda d\,T^{2n}(0))^{-1}$.
+
+\emph{The scalar recursion.} With $s=(d-1)x$, $a=\lambda(d-1)=s(1+s)$ and $z=(1+s)^{-1}$ the fixed point,
+\begin{align*}
+T(T(y))-z&=\frac{s^2}{1+a+ay}\,(y-z) &&\text{($az=s$)}\\
+|T(T(y))-z|&\le\frac{s^2}{1+s+s^2}\,|y-z| &&\text{($y\ge0$, $1+a=1+s+s^2$)} .
+\end{align*}
+Hence $T^{2n}(y)\to z$ and both bounds tend to $(1+\lambda dz)^{-1}=(1+dx)^{-1}$. All but a fraction $o(1)$ of the vertices
+have such a ball, which gives the first limit.
+
+\emph{Derivative and integration.} Counting the covered vertices, $2\lambda\,\partial_\lambda\log Z=\sum_v(1-r_\emptyset(v))$, which is
+the second limit, and $0\le\partial_\lambda\log Z\le Nd/2$. Both sides of the third limit vanish at $x=0$, and their derivatives in
+$x$ are the density of matched edges times $\lambda'/\lambda$ (Theorem~\ref{thm:inference-zk:matching-regular}). Dominated convergence
+on $(0,x]$ finishes the proof.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Exercise~6.3 (c)]\label{rem:inference-zk:regular-matching-comparison}
+\emph{Source.} The exercise asks to draw the number of matchings of $d$-regular random graphs against their size from belief
+propagation, and to comment. \emph{Hypotheses.} None beyond $d\ge1$ and $N\to\infty$; no replica symmetry assumption is
+made. \emph{Conclusion.} Proved: the Bethe free entropy and the density of matched edges are the limits, for every finite
+fugacity; the drawn curve is their Legendre transform. Not proved: that the number of matchings with exactly $mN$ edges
+grows as $e^{Ns(m)}$, which needs an additional concentration argument on $|M|$; nor the value at $m=1/2$ (perfect
+matchings, $\lambda=\infty$). \emph{Graph.} The graph of a pairing is taken as a simple graph.
 \end{remark}
 
 \begin{lemma}[The configuration model: pairings of half-edges (first step towards random regular graphs)]\label{lem:inference-zk:pairing-moments}
@@ -5572,8 +5632,10 @@ $u(h_*)\to J$, and $\cosh J\,(1+\tanh J)=e^J$.
         SimpleGraph.hasDerivAt_log_sum_exp_isingEnergy_const,
         SimpleGraph.log_sum_exp_isingEnergy_const_mem_Icc,
         SimpleGraph.abs_log_sum_exp_isingEnergy_const_sub_le,
-        SimpleGraph.abs_sum_integral_tilted_isingEnergy_sub_le,
         Finpartition.Pairing.tendsto_sum_card_degree_graph_lt_div,
+        Finpartition.Pairing.eventually_card_pos,
+        Finpartition.Pairing.tendsto_sum_sum_graph_div,
+        tendsto_sum_div_card_mul_of_mul_card_le, tendsto_sub_of_tendsto_hasDerivAt,
         Finpartition.Pairing.tendsto_sum_integral_tilted_graph_div,
         Finpartition.Pairing.tendsto_sum_log_partition_graph_div}
   \leanok
@@ -5581,8 +5643,9 @@ $u(h_*)\to J$, and $\cosh J\,(1+\tanh J)=e^J$.
         thm:inference-zk:recursion-bounds, lem:inference-zk:pairing-moments}
 \zksource{Chapter 4, Section~4.4 and Exercise~4.2: the replica symmetric formula on a regular graph}
 Take $d$-regular configuration models, $d\ge1$, with $N\to\infty$ vertices, and the Ising model with field $B>0$ and
-coupling $J>0$ on the graph of a uniform pairing. With $u_*$ and $\Phi$ as in
-Theorem~\ref{thm:inference-zk:regular-bethe}, and $\mathbb E$ the average over pairings,
+coupling $J>0$ on the graph of a random pairing. Fix $c>0$ and, for each model, a set of pairings containing at least a
+proportion $c$ of all pairings (for instance all of them). With $u_*$ and $\Phi$ as in
+Theorem~\ref{thm:inference-zk:regular-bethe}, and $\mathbb E$ the average over the pairings in this set,
 \[
 \frac1N\sum_v\mathbb E\,\langle s_v\rangle\to\tanh(B+d\,u_*),\qquad
 \frac1N\,\mathbb E\log Z\to\Phi\big(B,B+(d-1)u_*\big).
@@ -5592,6 +5655,9 @@ Theorem~\ref{thm:inference-zk:regular-bethe}, and $\mathbb E$ the average over p
   \leanok
 \emph{The graph is nearly regular.} A vertex of degree less than $d$ in the graph of a pairing carries a loop or a double
 edge, of which there are $O(1)$ on average, so only $o(N)$ vertices have degree less than $d$.
+
+\emph{Passing to the set of pairings.} A nonnegative quantity whose mean over all pairings tends to $0$ also has mean
+$o(1)$ over the set, since that mean is at most $1/c$ times the mean over all pairings.
 
 \emph{Magnetizations.} Fix a radius $\ell$. A vertex whose ball of radius $\ell+1$ is a tree with all degrees $d$ within
 distance $\ell$ has its magnetization between $\tanh(B+dT^\ell0)$ and $\tanh(B+dT^\ell J)$
@@ -5610,6 +5676,19 @@ where $\Phi_*(b)=\Phi(b,b+(d-1)u_*(b))$. The all-up configuration and independen
 $B_1N+J|E|\le\log Z\le N\log 2\cosh B_1+J|E|$ with $2|E|=dN-o(N)$ on average, so
 $F_N(B_1)=B_1+dJ/2+o(1)+O(e^{-2B_1})$, which matches $\Phi_*(B_1)$ as $B_1\to\infty$.
 \end{proof}
+
+\begin{remark}[Comparison with the source, Exercise~4.2]\label{rem:inference-zk:regular-ferro-comparison}
+\emph{Source.} Exercise~4.2 considers the random field Ising model on a random regular graph, with a Gaussian field of
+variance $\Delta$, and solves the cavity recursion (4.14)--(4.15) numerically by population dynamics. It states no limit
+theorem.
+\emph{Hypotheses.} Proved here is the case of a deterministic uniform field $B>0$ ($\Delta=0$) and a ferromagnetic
+coupling $J>0$; the law $Q^{\rm cav}$ is then a point mass at the message of the field $u_*$. The field must be nonzero:
+at $B=0$ the two ferromagnetic fixed points are exchanged by the spin flip and the statement about magnetizations fails.
+A random field ($\Delta>0$) is not covered.
+\emph{Conclusion.} The limits are proved, not only the fixed point: both the mean magnetization and $\mathbb E\log Z/N$.
+\emph{Graph.} The graph of a pairing is taken as a simple graph, so loops are removed and repeated edges merged; only
+$o(N)$ vertices are affected.
+\end{remark}
 
 \begin{theorem}[The sparse ferromagnet: the limit of the free entropy]\label{thm:inference-zk:sparse-free-entropy-limit}
   \lean{SimpleGraph.tendsto_integral_integral_log_sum_exp_binomialRandom,

@@ -331,6 +331,70 @@ lemma Pairing.partnerData_eq {s : Finset α} {a : α} (P : Pairing s) (ha : a �
   rcases Classical.choose_spec (P.existsUnique_partner ha) with ⟨_, huniq⟩
   exact Subtype.ext (huniq b ⟨hb, hne, hpart⟩).symm
 
+/-- The partner of `a` is different from `a`. -/
+theorem Pairing.partner_ne {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
+    (P.partner ha : α) ≠ a :=
+  (Finset.mem_erase.1 (P.partner ha).2).1
+
+/-- An element and its partner form a block. -/
+theorem Pairing.partner_mem_parts {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s) :
+    {a, (P.partner ha : α)} ∈ P.1.parts :=
+  (P.partnerData ha).2.2 ▸ P.1.part_mem.2 ha
+
+/-- Taking the partner is an involution. -/
+theorem Pairing.partner_partner {s : Finset α} {a : α} (P : Pairing s) (ha : a ∈ s)
+    (hb : (P.partner ha : α) ∈ s) : (P.partner hb : α) = a := by
+  have h := P.1.part_eq_of_mem (P.partner_mem_parts ha)
+    (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+  rw [Finset.pair_comm] at h
+  exact congrArg Subtype.val (congrArg (fun pd : P.PartnerData _ =>
+    (⟨pd.1, pd.2.1⟩ : {b // b ∈ s.erase (P.partner ha : α)}))
+    (P.partnerData_eq hb ha (P.partner_ne ha).symm h))
+
+/-- The blocks of a pairing are the pairs formed by the elements and their partners. -/
+theorem Pairing.parts_eq_image_partner {s : Finset α} (P : Pairing s) :
+    P.1.parts = s.attach.image fun a => {a.1, (P.partner a.2 : α)} := by
+  ext B
+  refine ⟨fun hB => ?_, fun hB => ?_⟩
+  · obtain ⟨a, ha⟩ := Finset.card_pos.1 (show 0 < B.card by rw [P.2 B hB]; omega)
+    have has : a ∈ s := P.1.subset hB ha
+    exact Finset.mem_image.2 ⟨⟨a, has⟩, Finset.mem_attach _ _,
+      P.1.eq_of_mem_parts (P.partner_mem_parts has) hB (Finset.mem_insert_self _ _) ha⟩
+  · obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 hB
+    exact P.partner_mem_parts a.2
+
+/-- A fixed point free involution of `s` is the partner map of a pairing of `s`. -/
+theorem Pairing.exists_partner_eq {s : Finset α} {f : α → α} (hmaps : ∀ a ∈ s, f a ∈ s)
+    (hff : ∀ a ∈ s, f (f a) = a) (hne : ∀ a ∈ s, f a ≠ a) :
+    ∃ P : Pairing s, ∀ a (ha : a ∈ s), (P.partner ha : α) = f a := by
+  have hmem : ∀ a ∈ s, ∀ b ∈ s, a ∈ ({b, f b} : Finset α) → ({b, f b} : Finset α) = {a, f a} := by
+    intro a _ b hb h
+    rcases Finset.mem_insert.1 h with rfl | h
+    · rfl
+    · rw [Finset.mem_singleton.1 h, hff b hb, Finset.pair_comm]
+  set Q : Finpartition s := Finpartition.ofExistsUnique (s.image fun a => {a, f a})
+    (fun B hB => by
+      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hB
+      exact Finset.insert_subset ha (Finset.singleton_subset_iff.2 (hmaps a ha)))
+    (fun a ha => ⟨{a, f a},
+      ⟨Finset.mem_image_of_mem _ ha, Finset.mem_insert_self _ _⟩, fun B ⟨hB, haB⟩ => by
+        obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 hB
+        exact hmem a ha b hb haB⟩)
+    (fun h => by
+      obtain ⟨a, -, ha⟩ := Finset.mem_image.1 h
+      exact Finset.insert_ne_empty _ _ ha) with hQ
+  have hQp : ∀ B ∈ Q.parts, B.card = 2 := fun B hB => by
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hB
+    exact Finset.card_pair (hne a ha).symm
+  refine ⟨⟨Q, hQp⟩, fun a ha => ?_⟩
+  have h := Q.eq_of_mem_parts (Pairing.partner_mem_parts ⟨Q, hQp⟩ ha)
+    (show {a, f a} ∈ Q.parts from Finset.mem_image_of_mem _ ha) (Finset.mem_insert_self _ _)
+    (Finset.mem_insert_self _ _)
+  have h' : (Pairing.partner ⟨Q, hQp⟩ ha : α) ∈ ({a, f a} : Finset α) :=
+    h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+  rcases Finset.mem_insert.1 h' with h' | h'
+  exacts [absurd h' (Pairing.partner_ne _ ha), Finset.mem_singleton.1 h']
+
 /-- A pairing of `s` is determined by the partner `b` of `a` and the residual pairing.
 
 `toFun` deletes the block containing `a` (via `Pairing.erasePair`), and `invFun` reconstructs it

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # The Bethe entropy of matchings on a `d`-regular graph
@@ -24,13 +25,74 @@ matching problem on a `d`-regular graph by the odds `x = p / (1 - p) ≥ 0`: the
   `x ≥ 0` with `x (1 + (d - 1) x) = λ`, so the uniform solution exists and is unique in `x ≥ 0`.
 * `Real.hasDerivAt_matchingBethePhi`: `φ' (x) = m (x) λ' (x) / λ (x)`, that is
   `λ d φ / d λ = m`, the density of matched edges is the derivative of the free entropy.
+* `Real.tendsto_iterate_two_mul_inv_one_add`: the recursion `y ↦ (1 + λ c y)⁻¹` for the
+  probability that a vertex of the tree is not covered converges along even times, two steps being
+  a contraction.
 -/
 
 @[expose] public section
 
-open Real
+open Real Filter
+open scoped Topology
 
 namespace Real
+
+/-- **The monomer-dimer recursion on a regular tree converges**: at fugacity
+`λ = x (1 + c x)` with `x, c ≥ 0`, the even iterates of `y ↦ (1 + λ c y)⁻¹` from any `y ≥ 0` tend
+to the fixed point `(1 + c x)⁻¹`.
+
+Informal proof: with `s = c x` two steps give `T (T y) - z = s² (y - z) / (1 + a y + a)`, where
+`a = s (1 + s)` and `z` is the fixed point, so they contract by `s² / (1 + s + s²) < 1`. -/
+theorem tendsto_iterate_two_mul_inv_one_add {c x y : ℝ} (hc : 0 ≤ c) (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    Tendsto (fun n => (fun y => (1 + x * (1 + c * x) * (c * y))⁻¹)^[2 * n] y) atTop
+      (𝓝 (1 + c * x)⁻¹) := by
+  set T : ℝ → ℝ := fun y => (1 + x * (1 + c * x) * (c * y))⁻¹ with hT
+  set z : ℝ := (1 + c * x)⁻¹ with hz
+  set s : ℝ := c * x with hs
+  set a : ℝ := x * (1 + s) * c with ha
+  set q : ℝ := s ^ 2 / (1 + s + s ^ 2) with hq
+  have hs0 : 0 ≤ s := mul_nonneg hc hx
+  have ha0 : 0 ≤ a := mul_nonneg (mul_nonneg hx (by positivity)) hc
+  have has : a = s * (1 + s) := by
+    rw [ha, hs]
+    ring
+  have hTa (y : ℝ) : T y = (1 + a * y)⁻¹ := by
+    simp only [hT, ha]
+    ring_nf
+  have hq0 : 0 ≤ q := div_nonneg (sq_nonneg _) (by positivity)
+  have hq1 : q < 1 := (div_lt_one (by positivity)).2 (by linarith)
+  have htwo (y : ℝ) (hy : 0 ≤ y) : |T (T y) - z| ≤ q * |y - z| := by
+    have h1 : 0 < 1 + a * y := by positivity
+    have h2 : 0 < 1 + a * y + a := by positivity
+    have h3 : 0 < 1 + s := by positivity
+    have heq : T (T y) - z = s ^ 2 / (1 + a * y + a) * (y - z) := by
+      have hTT : T (T y) = (1 + a * y) / (1 + a * y + a) := by
+        rw [hTa, hTa]
+        field_simp
+      rw [hTT, hz, has]
+      rw [has] at h1 h2
+      field_simp
+      ring
+    rw [heq, abs_mul, abs_of_nonneg (div_nonneg (sq_nonneg _) h2.le)]
+    refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+    refine div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) ?_
+    have h4 : 0 ≤ a * y := mul_nonneg ha0 hy
+    nlinarith
+  have hT0 (y : ℝ) (hy : 0 ≤ y) : 0 ≤ T y := by
+    rw [hTa]
+    positivity
+  have hiter (n : ℕ) : 0 ≤ T^[2 * n] y ∧ |T^[2 * n] y - z| ≤ q ^ n * |y - z| := by
+    induction n with
+    | zero => simpa using hy
+    | succ n ih =>
+      have h : T^[2 * (n + 1)] y = T (T (T^[2 * n] y)) := by
+        rw [Nat.mul_succ, add_comm, Function.iterate_add_apply]
+        rfl
+      rw [h, pow_succ', mul_assoc]
+      exact ⟨hT0 _ (hT0 _ ih.1), (htwo _ ih.1).trans (mul_le_mul_of_nonneg_left ih.2 hq0)⟩
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
+    (fun n => (hiter n).2) ?_)
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).mul_const |y - z|
 
 /-- **The density of matched edges is the logarithmic derivative of the Bethe free entropy.** For
 `d ≥ 1` and `x > 0`, `φ' (x) = m (x) λ' (x) / λ (x)` with `φ (x) = (d / 2) log (1 + (d - 1) x)
