@@ -426,8 +426,7 @@ theorem sk_cov_row_bound_three (N : ℕ) (β q h : ℝ)
     (a := a) (b := c) (by decide) hac e ν₄ hν₄ ν₆ hν₆ ν₂ hν₂ _ _ Dabs hT' hH rfl
   refine key.trans ?_
   have hsum32 : ∑ j : SKCavityReplicaPair 4, |skCavityReplicaPairWeight 4 j| = 32 := by
-    have hc : Fintype.card (FinPairs 4) = 6 := by
-      rw [card_finPairs]; decide
+    have hc : Fintype.card (FinPairs 4) = 6 := by decide
     simp [Fintype.sum_sum_type, skCavityReplicaPairWeight, hc]
     norm_num
   rw [hsum32]

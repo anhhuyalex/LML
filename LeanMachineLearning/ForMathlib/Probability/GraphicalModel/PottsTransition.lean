@@ -39,6 +39,13 @@ noncomputable def ferromagnetFreeEntropy (q θ : ℝ) (d : ℕ) (a : ℝ) : ℝ 
   log ((1 - θ * a) ^ d + (q - 1) * (1 - θ * ((1 - a) / (q - 1))) ^ d) -
     d / 2 * log (1 - θ * (a ^ 2 + (1 - a) ^ 2 / (q - 1)))
 
+/-- Unfolding lemma for `Potts.ferromagnetFreeEntropy`. -/
+theorem ferromagnetFreeEntropy_def (q θ : ℝ) (d : ℕ) (a : ℝ) :
+    ferromagnetFreeEntropy q θ d a =
+      log ((1 - θ * a) ^ d + (q - 1) * (1 - θ * ((1 - a) / (q - 1))) ^ d) -
+        d / 2 * log (1 - θ * (a ^ 2 + (1 - a) ^ 2 / (q - 1))) :=
+  (rfl)
+
 variable {q θ a : ℝ}
 
 private theorem one_sub_mul_pos_of_mem (hθ : θ < 1) (ha : a ∈ Icc (0 : ℝ) 1) : 0 < 1 - θ * a := by

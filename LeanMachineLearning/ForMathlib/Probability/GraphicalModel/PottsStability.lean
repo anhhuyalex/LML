@@ -21,6 +21,15 @@ messages with respect to one incoming message is
 (`Potts.paramagnet_freeEntropy_eq_zero_iff`, (6.17)). The book claims `c_KS > c_ann` for `q ≥ 4`;
 at `q = 4` it is the other way round (`Potts.nine_lt_annealed_four`), and the claim first holds
 for every `q ≥ 5` (`Potts.annealed_lt_sq_sub_one`).
+
+## Main results
+
+* `Potts.hasDerivAt_bp_update_uniform`: Jacobian of the BP update at `1/q` (6.19).
+* `Potts.sum_stability_entry_mul`: eigenvalue `-θ / (q - θ)` on mean-zero vectors.
+* `Potts.paramagnet_freeEntropy_eq_zero_iff`: annealed threshold `c_ann` (6.17).
+* `Potts.tendsto_kestenStigum`: limit `(q - 1)²` of `c_KS`.
+* `Potts.four_lt_annealed_three`, `Potts.nine_lt_annealed_four`, `Potts.annealed_lt_sq_sub_one`:
+  comparison of `c_KS` and `c_ann` for `q = 3, 4` and all `q ≥ 5`.
 -/
 
 @[expose] public section

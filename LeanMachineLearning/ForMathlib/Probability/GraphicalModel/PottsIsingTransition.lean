@@ -16,9 +16,9 @@ ferromagnetic Potts ansatz is the Ising equation (6.26) `m = -tanh (n artanh (m 
 a solution `m ≠ 0` exists exactly below the stability threshold `β_stab = -log (1 + 2/(n - 1))` of
 the paramagnet, `n = d - 1`: the transition is of second order.
 
-## Main result
+## Main results
 
-* `Potts.exists_ising_fixedPt_ne_zero_iff`.
+* `Potts.exists_ising_fixedPt_ne_zero_iff`: second-order transition at `β_stab`.
 -/
 
 @[expose] public section

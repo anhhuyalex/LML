@@ -48,7 +48,7 @@ theorem sum_exp_neg_mul_ite_const_mul_prod {S : Finset ι} (hS : S.Nonempty) (β
   simp only [hexp, sub_mul, one_mul, sum_sub_distrib, mul_assoc, ← mul_sum]
   have hall : ∑ y : S → Λ, ∏ j : S, χ j (y j) = 1 := by
     rw [← Fintype.prod_sum fun (j : S) (s : Λ) => χ j s]
-    exact prod_eq_one fun j _ => hχ j j.2
+    exact prod_eq_one fun j _ => hχ j j.property
   have hconst : ∑ y : S → Λ, (if ∀ j k, y j = y k then (1 : ℝ) else 0) * ∏ j : S, χ j (y j) =
       ∑ s, ∏ j ∈ S, χ j s := by
     obtain ⟨j₀, hj₀⟩ := hS
