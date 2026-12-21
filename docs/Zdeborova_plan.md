@@ -1674,17 +1674,50 @@ closed the chapter without these. In the source, `(6.16)` is the self-averaging 
 Found by searching Octo (`repo:anhhuyalex/LML` and Mathlib) and by comparing declaration names
 with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items above.
 
-- [ ] **G31. 56 names are declared both in LML and in Tau Ceti**, so a file cannot import both
-      modules. 31 LML files are affected, mostly `ForMathlib` (`Artanh`, `Tanh`, `TanhSigmoid`,
-      `Portmanteau`, `DerivSign`, `Embedding`) and `Renormalization/Finpartition`
-      (`IsPairing`, `part_restrict`; also `Pairing.two_mul_card_parts` restates
-      `IsPairing.card_eq_two_mul`). Where Tau Ceti's statement is the same or stronger, delete the
-      LML copy and import the Tau Ceti module. Where the LML statement says something else
-      (`IsCompact.tendsto_nhds_of_tendsto_comp` assumes less; `Matrix.mul_mul_transpose_apply`,
-      `Real.one_add_tanh_div_two`, `Real.hasDerivAt_tanh`,
-      `MeasureTheory.im_resolventTransform`,
-      `HasSubgaussianMGF.hasSubexponentialMGF` have other conclusions), keep it under a name of
-      its own.
+- [x] **G31. Names declared both in LML and in Tau Ceti** (a file cannot import both modules; CI's
+      whole-library import fails at the first one). Found by a name scan of `TauCeti/` against
+      `LeanMachineLearning/` and by the build. Deleted, importing Tau Ceti's instead (module named
+      in the new `public import`): `Finpartition.IsPairing`, `Finpartition.part_restrict`,
+      `Pairing.two_mul_card_parts` (now `IsPairing.card_eq_two_mul`); the Artanh lemmas
+      (`hasDerivAt_artanh`, `add_pow_three_div_three_le_artanh`, `self_lt_artanh`, `deriv_artanh`,
+      `continuousOn_artanh`, `strictConvexOn_artanh`, `strictMonoOn_artanh_div`,
+      `artanh_neg_eq_neg_artanh`); `continuous_tanh`, `abs_tanh_sub_tanh_le`,
+      `hasDerivAt_log_cosh`, `log_cosh_le_abs`, `tanh_add`, `tendsto_tanh_atTop/atBot`,
+      `one_add_tanh_div_two_eq_sigmoid` (Tau Ceti's `one_add_tanh_div_two`),
+      `one_add_sq_div_two_le_cosh`, `exp_le_one_add_add_sq_div_two_mul_exp_abs`,
+      `mul_abs_log_sub_log_le`, `sqrt_add_le_add_sqrt`, the two one-sided derivative tests,
+      `cast_units_mul_self`, `IsRegularOfDegree.two_mul_card_edgeFinset`,
+      `card_filter_powersetCard_card_inter` (its one caller rewrites with `inter_eq_right`
+      and `card_sdiff_of_subset`), `coe_prodCongr`, `coe_refl`, `CountablyGenerated.iSup`,
+      seven Portmanteau lemmas, `Integrable.inner_fst_snd` (file `InnerProd.lean` deleted),
+      `integral_eq_zero_of_odd` (file `IntegralOdd.lean` deleted; Tau Ceti's takes an almost-sure
+      oddness, callers pass `ae_of_all _ h`), `measurable_restrict`, `measurable_sum`,
+      `measurable_tilted`, `measurePreserving_prodProdProdComm`, `norm_resolventTransform_le`,
+      `Orthonormal.countable_of_separableSpace`, `HasSubgaussianMGF.integral_sq_le`, `.mono`,
+      `.measureReal_abs_ge_le`, `IsGaussianProcess.hasGaussianLaw_pi`,
+      `hasLaw_sum_poissonMeasure`, `mgf_tilted_mul`, `integrableExpSet_tilted_mul`,
+      `cgf_tilted_mul`, the first-countability instance and `measure_le_of_levyProkhorovEDist_map_lt`
+      (file `LevyProkhorovMetric.lean` deleted). Kept under a name that says what differs:
+      `IsCompact.tendsto_nhds_of_unique_preimage` (assumes uniqueness of the preimage of
+      `f x₀` only, Tau Ceti's assumes `InjOn`), `Real.hasDerivAt_tanh_one_sub_sq` (the derivative
+      as `1 - tanh²`; Tau Ceti's is `1 / cosh²`), `Real.one_add_tanh_div_two_eq_exp_div`,
+      `Measure.pi_tilted_eq_tilted_sum` (no measurability hypothesis; Tau Ceti's `pi_tilted`
+      needs `AEMeasurable`), `iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq` (also the
+      non-summable case), `Matrix.mul_mul_transpose_apply_eq_dotProduct_mulVec`,
+      `im_resolventTransform_ofReal_add_mul_I`, `HasSubgaussianMGF.toHasSubexponentialMGF`.
+      `Finpartition.Pairing` keeps the unfolded property `∀ B ∈ P.parts, #B = 2`, because Tau
+      Ceti's `IsPairing` is opaque outside its module (`def` bodies are not exposed) and every
+      caller applies the property to a block; `Finpartition.isPairing_iff` converts.
+- [ ] **G31b. Near-duplicates under other names** (same statement, different namespace or
+      name; the name scan cannot see them). Checked and kept: `integral_sub_pow_two_mul_gaussianReal`
+      and its odd companion (Tau Ceti proves them with the Gamma function, ours by Stein's
+      recursion in a third of the length: offer ours to Tau Ceti). To check: LML's
+      `HasSubexponentialMGF X c b μ` against `TauCeti.Probability.HasSubexponentialMGF` (the
+      parametrization differs), `Kernel.measurable_tilted` against `TauCeti.measurable_tilted`,
+      the lemmas "adapted from TauCeti" in `SubGaussian/Square.lean`, `Gibbs/LowTemperature.lean`,
+      `TransportCostCompleteness.lean`, `TanhFixedPoint.lean`; `one_sub_tanh_sq_eq_inv_cosh_sq`,
+      `deriv_tanh_eq`, `strictMono_tanh`, `tanh_pos`, `tanh_nonneg` against Tau Ceti's
+      `one_sub_tanh_sq`, `deriv_tanh`, `tanh_strictMono`, `tanh_pos_iff`, `tanh_nonneg_iff`.
 - [ ] **G32. Efron--Stein with a pointwise cost.** If
       `(φ ω - φ (update ω i c))² ≤ D i (ω i) c` then `Var φ ≤ ½ ∑_i ∫ D i d(μ_i × μ_i)`. Add to
       `EfronStein.lean` and derive G26 from it. `variance_pi_le_sum_sq_of_abs_sub_le` is the case

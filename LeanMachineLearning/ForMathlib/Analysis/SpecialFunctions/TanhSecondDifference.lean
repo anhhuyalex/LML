@@ -91,8 +91,8 @@ theorem abs_log_one_add_tanh_mul_tanh_second_difference_le {t : ℝ} (ht : 0 < t
       Real.log (1 + Real.tanh a' * Real.tanh b / t) +
         Real.log (1 + Real.tanh a * Real.tanh b / t)| ≤
       t⁻¹ * |a' - a| * |b' - b| := by
-  refine (abs_log_one_add_mul_div_second_difference_le ht (Real.tanh_nonneg ha)
-    (Real.tanh_nonneg ha') (Real.tanh_nonneg hb) (Real.tanh_nonneg hb')).trans ?_
+  refine (abs_log_one_add_mul_div_second_difference_le ht (Real.tanh_nonneg_iff.2 ha)
+    (Real.tanh_nonneg_iff.2 ha') (Real.tanh_nonneg_iff.2 hb) (Real.tanh_nonneg_iff.2 hb')).trans ?_
   have h1 := Real.abs_tanh_sub_tanh_le a' a
   have h2 := Real.abs_tanh_sub_tanh_le b' b
   have : 0 ≤ t⁻¹ := inv_nonneg.2 ht.le
@@ -105,12 +105,12 @@ theorem abs_log_one_add_tanh_mul_tanh_div_le_log {t a b : ℝ} (ht : 0 < t)
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
     |Real.log (1 + Real.tanh a * Real.tanh b / t)| ≤ Real.log (1 + t⁻¹) := by
   have h1 : 0 ≤ Real.tanh a * Real.tanh b / t :=
-    div_nonneg (mul_nonneg (Real.tanh_nonneg ha) (Real.tanh_nonneg hb)) ht.le
+    div_nonneg (mul_nonneg (Real.tanh_nonneg_iff.2 ha) (Real.tanh_nonneg_iff.2 hb)) ht.le
   have h2 : Real.tanh a * Real.tanh b / t ≤ t⁻¹ := by
     rw [div_eq_mul_inv]
     exact mul_le_of_le_one_left (inv_nonneg.2 ht.le) (by
       nlinarith [(abs_lt.1 (Real.abs_tanh_lt_one a)).2, (abs_lt.1 (Real.abs_tanh_lt_one b)).2,
-        Real.tanh_nonneg ha, Real.tanh_nonneg hb])
+        Real.tanh_nonneg_iff.2 ha, Real.tanh_nonneg_iff.2 hb])
   rw [abs_of_nonneg (Real.log_nonneg (by linarith))]
   exact Real.log_le_log (by linarith) (by linarith)
 

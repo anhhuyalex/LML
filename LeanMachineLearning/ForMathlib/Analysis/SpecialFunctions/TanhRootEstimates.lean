@@ -56,7 +56,7 @@ theorem le_of_tanh_root_of_le {β β' h h' m m' : ℝ} (hββ' : β ≤ β') (hh
   rw [not_le] at hlt
   have hneg := tanh_mul_add_sub_self_neg_of_root_lt (hh.trans hhh') hm' hroot' hlt
   have hmono : Real.tanh (β * m + h) ≤ Real.tanh (β' * m + h') :=
-    Real.monotone_tanh (by nlinarith)
+    Real.tanh_strictMono.monotone (by nlinarith)
   linarith
 
 /-- **(4.37), first form.** For `β ≥ 2`, `h ≥ 0`, and a positive root `m₂` of `m = tanh (2 m)`,
@@ -124,14 +124,14 @@ theorem two_thirds_mul_sq_le_one_sub_mul_one_sub_tanh_sq {β y : ℝ} (hy : 0 < 
         (hasDerivAt_tanh_sub_cube_sub_mul t).continuousAt).continuousOn
       (fun t _ => (hasDerivAt_tanh_sub_cube_sub_mul t).hasDerivWithinAt) fun t ht => ?_
     rw [interior_Ici] at ht
-    have hT : 0 < Real.tanh t := Real.tanh_pos ht
+    have hT : 0 < Real.tanh t := Real.tanh_pos_iff.2 ht
     have hq : 0 ≤ 1 - Real.tanh t ^ 2 := by linarith [Real.tanh_sq_lt_one t]
     have := (abs_le.1 (abs_tanh_le_abs t)).2
     rw [abs_of_pos (mem_Ioi.1 ht)] at this
     exact mul_nonneg (by positivity) (by linarith)
   have hk := hmono (mem_Ici.2 le_rfl) (mem_Ici.2 hy.le) hy.le
   simp only [Real.tanh_zero] at hk
-  have hT : 0 < Real.tanh y := Real.tanh_pos hy
+  have hT : 0 < Real.tanh y := Real.tanh_pos_iff.2 hy
   have hq : 0 ≤ 1 - Real.tanh y ^ 2 := by linarith [Real.tanh_sq_lt_one y]
   have : Real.tanh y * (β * (1 - Real.tanh y ^ 2)) ≤
       Real.tanh y * (1 - 2 / 3 * Real.tanh y ^ 2) := by
@@ -183,14 +183,14 @@ theorem one_sub_tanh_sq_le_of_abs_lt {β h m x c : ℝ} (hβ : 0 < β) (hh : 0 �
   rcases le_or_gt 0 x with hx0 | hx0
   · have h1 : m ≤ Real.tanh (β * (m + x) + h) := by
       rw [← hroot]
-      exact monotone_tanh (by nlinarith)
+      exact tanh_strictMono.monotone (by nlinarith)
     nlinarith
   · have hxm : -x < c * m := by rwa [abs_of_neg hx0] at hx
     have hy1 : 0 ≤ β * (m + x) + h := by nlinarith [mul_pos hβ hcm, mul_nonneg hβ.le hm.le]
     have ht0 : 0 ≤ Real.tanh (β * (m + x) + h) := by
-      rw [← Real.tanh_zero]; exact monotone_tanh hy1
+      rw [← Real.tanh_zero]; exact tanh_strictMono.monotone hy1
     have ht1 : Real.tanh (β * (m + x) + h) ≤ m := by
-      rw [← hroot]; exact monotone_tanh (by nlinarith)
+      rw [← hroot]; exact tanh_strictMono.monotone (by nlinarith)
     have h2 := abs_tanh_sub_tanh_le (β * m + h) (β * (m + x) + h)
     rw [hroot, abs_of_nonneg (by linarith)] at h2
     have h3 : β * m + h - (β * (m + x) + h) = β * -x := by ring

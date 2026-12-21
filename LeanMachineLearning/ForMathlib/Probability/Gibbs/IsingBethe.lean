@@ -61,9 +61,9 @@ theorem exists_isFixedPt_ising_cavity (hJ0 : ∀ e ∈ G.edgeSet, 0 ≤ J e) :
   have hFmono : Monotone F := fun w w' hww i j => by
     simp only [hF]
     split_ifs with hij
-    · have hJ : 0 ≤ tanh (J s(i, j)) := Real.tanh_nonneg (hJ0 s(i, j) hij)
+    · have hJ : 0 ≤ tanh (J s(i, j)) := Real.tanh_nonneg_iff.2 (hJ0 s(i, j) hij)
       refine artanh_le_artanh (hlt _ _).1 (hlt _ _).2
-        (mul_le_mul_of_nonneg_left (monotone_tanh ?_) hJ)
+        (mul_le_mul_of_nonneg_left (tanh_strictMono.monotone ?_) hJ)
       exact add_le_add le_rfl (sum_le_sum fun k _ => hww k i)
     · exact le_rfl
   have hFabs (w : V → V → ℝ) (i j : V) : |F w i j| ≤ U i j := by

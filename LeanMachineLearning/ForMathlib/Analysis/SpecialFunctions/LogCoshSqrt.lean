@@ -38,7 +38,7 @@ theorem mul_one_sub_tanh_sq_add_le_tanh {y : ℝ} (hy : 0 ≤ y) :
   rcases hy.eq_or_lt with rfl | hy
   · simp
   · have ht : 0 < Real.tanh y := by
-      rw [← Real.tanh_zero]; exact strictMono_tanh hy
+      rw [← Real.tanh_zero]; exact tanh_strictMono hy
     have := two_thirds_mul_sq_le_one_sub_mul_one_sub_tanh_sq (β := y / Real.tanh y) hy
       (by rw [div_mul_cancel₀ _ ht.ne'])
     have h2 := mul_le_mul_of_nonneg_left this ht.le
@@ -115,7 +115,7 @@ theorem concaveOn_log_cosh_mul_sqrt_add {β h : ℝ} (hβ : 0 ≤ β) (hh : 0 �
     have hs : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
     have hy : 0 ≤ β * Real.sqrt x + h := by positivity
     have ht : 0 ≤ Real.tanh (β * Real.sqrt x + h) := by
-      rw [← Real.tanh_zero]; exact monotone_tanh hy
+      rw [← Real.tanh_zero]; exact tanh_strictMono.monotone hy
     have := mul_mul_sqrt_sub_tanh_le hβ hh hx
     exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hβ
       (this.trans (by nlinarith [pow_nonneg ht 3]))) (by positivity)
@@ -130,7 +130,7 @@ theorem second_deriv_log_cosh_mul_sqrt_add_le {β h x : ℝ} (hβ : 1 ≤ β) (h
   have hs2 : Real.sqrt x ^ 2 ≤ 2 := by rwa [Real.sq_sqrt hx.le]
   have hsy : Real.sqrt x ≤ β * Real.sqrt x + h := by nlinarith
   have ht : Real.sqrt x / 3 ≤ Real.tanh (β * Real.sqrt x + h) :=
-    (div_three_le_tanh hs.le hs2).trans (monotone_tanh hsy)
+    (div_three_le_tanh hs.le hs2).trans (tanh_strictMono.monotone hsy)
   have h3 : (Real.sqrt x / 3) ^ 3 ≤ Real.tanh (β * Real.sqrt x + h) ^ 3 :=
     pow_le_pow_left₀ (by positivity) ht 3
   have hN := mul_mul_sqrt_sub_tanh_le (by linarith : (0 : ℝ) ≤ β) hh hx

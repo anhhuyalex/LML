@@ -151,8 +151,8 @@ theorem strictConcaveOn_integral_tanh [μ.IsNegInvariant] (hμ : Integrable id �
     ring
   · have h1 : |Real.tanh (β * (x - (b - a) / 2))| < Real.tanh (β * (x + (b - a) / 2)) := by
       rw [abs_lt, ← Real.tanh_neg]
-      exact ⟨Real.strictMono_tanh (by nlinarith [mul_pos hβ hx]),
-        Real.strictMono_tanh (by nlinarith)⟩
+      exact ⟨Real.tanh_strictMono (by nlinarith [mul_pos hβ hx]),
+        Real.tanh_strictMono (by nlinarith)⟩
     have h2 := sq_lt_sq' (abs_lt.1 h1).1 (abs_lt.1 h1).2
     simp only [ψ]
     rw [← mul_sub]

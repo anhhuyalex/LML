@@ -513,8 +513,8 @@ probability measure and $|g|\le\sum_a|g(a)|$ pointwise.
 
 \begin{lemma}[Generating functions of tilted measures]\label{lem:sg:tilted-generating-functions}
   \lean{ProbabilityTheory.mgf_tilted, ProbabilityTheory.cgf_tilted,
-        ProbabilityTheory.mgf_tilted_mul, ProbabilityTheory.integrableExpSet_tilted_mul,
-        ProbabilityTheory.cgf_tilted_mul}
+        TauCeti.mgf_tilted_mul, TauCeti.integrableExpSet_tilted_mul,
+        TauCeti.cgf_tilted_mul}
   \leanok
 Let $\mu$ be a measure and $\psi,X$ real functions. Write $Z_\mu(\psi)=\int e^\psi\,d\mu$, let $M_{X,\mu}$
 and $K_{X,\mu}$ be the moment-generating and the cumulant-generating function of $X$ under $\mu$, and let
@@ -5501,7 +5501,7 @@ of $B$ under $(n,x)\mapsto(n,c\circ x)$, whose law is $\mathrm{Po}(r)\otimes(c_*
         ProbabilityTheory.poissonMeasure_zero,
         ProbabilityTheory.HasLaw.ae_eq_zero_of_poisson_zero,
         MeasureTheory.tendsto_lintegral_exp_neg_sum,
-        ProbabilityTheory.iIndepFun.hasLaw_tsum_natCast_poissonMeasure}
+        ProbabilityTheory.iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq}
   \leanok
 \pansource{Section~2.1, the end of the proof of Theorem~2.5}
 Let $Y_n\sim\mathrm{Po}(\rho_n)$, $\rho_n\in[0,\infty)$, be random variables on a probability space, where

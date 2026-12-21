@@ -82,7 +82,7 @@ theorem abs_sparseBetheFreeEntropy_family_sub_le (hmin0 : 0 < hmin) (hf : Measur
     refine (transportCost_le_of_isFixedPt_compoundLaw hmin0 hf hh hJ₁ h12
       (hsupp' J₁ J₂ hJ₁ h12) (hsupp J₂ hJ₂) (hfix J₁ hJ₁) (hfix J₂ hJ₂)).trans
       (ENNReal.ofReal_le_ofReal ?_)
-    have htm : 0 ≤ tanh hmin := Real.tanh_nonneg hmin0.le
+    have htm : 0 ≤ tanh hmin := Real.tanh_nonneg_iff.2 hmin0.le
     have hmono : artanh (tanh (J / 2) * tanh hmin) ≤ artanh (tanh J₁ * tanh hmin) := by
       simpa only [mul_comm] using monotone_artanh_mul_tanh htm
         (abs_lt.1 (abs_tanh_lt_one _)).2.le h1
@@ -101,8 +101,8 @@ theorem abs_sparseBetheFreeEntropy_family_sub_le (hmin0 : 0 < hmin) (hf : Measur
   refine (abs_sparseBetheFreeEntropy_sub_le_of_transportCost hf hfi hx0
     (hsupp' x (2 * J) hx0 hx.2.le) (hsupp' J (2 * J) hJ (by linarith)) (hfix x hx0)
     (by positivity) hW).trans ?_
-  have htx : tanh (J / 2) ≤ tanh x := Real.strictMono_tanh.monotone hx.1.le
-  have htJ2 : 0 < tanh (J / 2) := Real.tanh_pos hJ2
+  have htx : tanh (J / 2) ≤ tanh x := Real.tanh_strictMono.monotone hx.1.le
+  have htJ2 : 0 < tanh (J / 2) := Real.tanh_pos_iff.2 hJ2
   gcongr
 
 /-- **The coupling derivative of the Bethe free entropy along the invariant laws**: for a family of
@@ -213,7 +213,7 @@ theorem integral_thermodynamic_eq_sparseBetheFreeEntropy (hmin0 : 0 < hmin) (hf 
     · exact (hderiv x hx0).continuousAt.continuousWithinAt
   have hnn : ∀ x ∈ Ioo 0 J, 0 ≤ g x := fun x hx => by
     have := hprob x hx.1
-    have hxt : 0 < tanh x := Real.tanh_pos hx.1
+    have hxt : 0 < tanh x := Real.tanh_pos_iff.2 hx.1
     have hae' : ∀ᵐ u ∂ν x, u ∈ Icc 0 x := (mem_ae_iff_prob_eq_one measurableSet_Icc).2
       (hsupp x hx.1)
     have hae : ∀ᵐ u ∂ν x, 0 ≤ u := hae'.mono fun u hu => hu.1
@@ -223,8 +223,8 @@ theorem integral_thermodynamic_eq_sparseBetheFreeEntropy (hmin0 : 0 < hmin) (hf 
     rw [integral_pi_fin_two_thermodynamic (ν x)]
     refine integral_nonneg_of_ae ?_
     filter_upwards [h1, h2] with z hz1 hz2
-    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg hz1
-    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg hz2
+    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1
+    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2
     have hm : 0 ≤ tanh z.1 * tanh z.2 / tanh x ^ 2 := by positivity
     exact div_nonneg (by positivity) (by positivity)
   have hint : IntervalIntegrable g volume 0 J :=

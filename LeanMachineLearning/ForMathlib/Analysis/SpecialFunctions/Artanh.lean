@@ -77,8 +77,8 @@ theorem concaveOn_artanh_mul_tanh {t : ℝ} (ht : 0 ≤ t) (ht1 : t ≤ 1) :
     (fun x _ => (hd x).differentiableAt.differentiableWithinAt) fun x hx y hy hxy => ?_
   rw [interior_Ici, Set.mem_Ioi] at hx hy
   rw [(hd x).deriv, (hd y).deriv]
-  have h0 : 0 ≤ tanh x := Real.tanh_nonneg hx.le
-  have hz : tanh x ≤ tanh y := Real.strictMono_tanh.monotone hxy
+  have h0 : 0 ≤ tanh x := Real.tanh_nonneg_iff.2 hx.le
+  have hz : tanh x ≤ tanh y := Real.tanh_strictMono.monotone hxy
   set a := tanh x with ha
   set b := tanh y with hb
   have ha1 : a < 1 := (abs_lt.1 (abs_tanh_lt_one x)).2

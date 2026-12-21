@@ -53,7 +53,7 @@ theorem exists_isFixedPt_regularCavity (hJ : 0 < J) (hB : 0 < B) (ha : 0 ≤ a) 
       ∀ b, 0 ≤ b →
         Tendsto (fun n => (fun y => artanh (tanh J * tanh (B + a * y)))^[n] b) atTop (𝓝 u) := by
   set T : ℝ → ℝ := fun y => artanh (tanh J * tanh (B + a * y)) with hT
-  have htJ : 0 ≤ tanh J := tanh_nonneg hJ.le
+  have htJ : 0 ≤ tanh J := tanh_nonneg_iff.2 hJ.le
   have htJ1 : tanh J ≤ 1 := (abs_lt.1 (abs_tanh_lt_one _)).2.le
   have htabs : |tanh J| ≤ 1 := (abs_tanh_lt_one _).le
   have hmono : Monotone T := (monotone_artanh_mul_tanh htJ htJ1).comp

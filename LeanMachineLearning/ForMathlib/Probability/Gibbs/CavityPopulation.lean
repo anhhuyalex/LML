@@ -164,7 +164,7 @@ theorem forall_isFixedPt_cavityMagnetization_eq_dirac_iff (d : ℕ) {J : ℝ} (h
         (fun w => tanh (∑ i ∈ range d, artanh (tanh J * w i))) = Q → Q = Measure.dirac 0) ↔
       d * tanh J ≤ 1 := by
   set a := tanh J with ha
-  have ha0 : 0 ≤ a := by simpa [ha] using monotone_tanh hJ
+  have ha0 : 0 ≤ a := by simpa [ha] using tanh_strictMono.monotone hJ
   have ha1 : |a| < 1 := abs_tanh_lt_one J
   have hF : Measurable fun w : ℕ → ℝ => tanh (∑ i ∈ range d, artanh (a * w i)) := by fun_prop
   have hroot := exists_ne_zero_tanh_mul_artanh_iff (Nat.cast_nonneg d) ha1
@@ -187,8 +187,8 @@ theorem forall_isFixedPt_cavityMagnetization_eq_dirac_iff (d : ℕ) {J : ℝ} (h
       have := artanh_le_artanh (by norm_num) (hmem M hM).2 (mul_nonneg ha0 hM.1)
       rwa [artanh_zero] at this
     refine ⟨?_, (tanh_lt_one _).le⟩
-    simpa [hg] using monotone_tanh (mul_nonneg (Nat.cast_nonneg d) hart)
-  have hgmono : MonotoneOn g (Icc 0 1) := fun x hx y hy hxy => monotone_tanh <|
+    simpa [hg] using tanh_strictMono.monotone (mul_nonneg (Nat.cast_nonneg d) hart)
+  have hgmono : MonotoneOn g (Icc 0 1) := fun x hx y hy hxy => tanh_strictMono.monotone <|
     mul_le_mul_of_nonneg_left (artanh_le_artanh (hmem x hx).1 (hmem y hy).2
       (mul_le_mul_of_nonneg_left hxy ha0)) (Nat.cast_nonneg d)
   -- the bounds `u n = g^[n] 1` on the support decrease to the only fixed point `0`
@@ -249,7 +249,7 @@ theorem forall_isFixedPt_cavityMagnetization_eq_dirac_iff (d : ℕ) {J : ℝ} (h
           (sum_le_card_nsmul _ _ _ fun i _ => hmsg i).trans_eq (by simp)
       obtain ⟨h1, h2⟩ := abs_le.1 hsum
       rw [husucc]
-      exact abs_le.2 ⟨by simpa [hg] using monotone_tanh h1, monotone_tanh h2⟩
+      exact abs_le.2 ⟨by simpa [hg] using tanh_strictMono.monotone h1, tanh_strictMono.monotone h2⟩
   have hzero : id =ᵐ[Q] fun _ => (0 : ℝ) := by
     filter_upwards [ae_all_iff.2 hsupp] with x hx
     exact abs_nonpos_iff.1 (ge_of_tendsto' (hl0 ▸ hlim) hx)

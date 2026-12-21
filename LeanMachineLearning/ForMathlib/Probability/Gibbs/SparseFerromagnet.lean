@@ -110,7 +110,7 @@ private theorem magnetization_mem_Icc_of_isTree {V : Type*} [Fintype V] (G : Sim
     ⟪fun x => ((x v : ℤˣ) : ℝ)⟫[G, f, J, ω] ∈
       Set.Icc (tanh rec[G, f, J, ω, 0, l + 1, v] / tanh J)
         (tanh rec[G, f, J, ω, J, l + 1, v] / tanh J) := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   rw [G.tanh_selfAvoidingRecursion_succ (fun w => f (ω w)),
     G.tanh_selfAvoidingRecursion_succ (fun w => f (ω w)), mul_div_cancel_left₀ _ htJ.ne',
     mul_div_cancel_left₀ _ htJ.ne']
@@ -140,7 +140,7 @@ private theorem covariance_le_of_isTree {V : Type*} [Fintype V] (G : SimpleGraph
         ⟪fun x => ((x i : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x k : ℤˣ) : ℝ)⟫[G, f, J, ω] ≤
       2 * (tanh rec[G, f, J, ω, J, l + 1, i] / tanh J -
         tanh rec[G, f, J, ω, 0, l + 1, i] / tanh J) := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   have hsign := abs_unit_intCast (α := ℝ)
   have hmem := G.magnetization_mem_Icc_of_isTree hf0 hJ ω l i hT
   have hfar' : k ∈ ({w | G.edist i w ≤ (l + 1 : ℕ)} : Set V)ᶜ := hfar
@@ -225,7 +225,7 @@ private theorem abs_tanh_div_le (x y : ℝ) : |tanh x / y| ≤ 1 / |y| := by
 
 private theorem abs_tanh_div_tanh_le (hJ : 0 < J) (x : ℝ) :
     |tanh x / tanh J| ≤ 1 / tanh J := by
-  simpa only [abs_of_pos (Real.tanh_pos hJ)] using abs_tanh_div_le x (tanh J)
+  simpa only [abs_of_pos (Real.tanh_pos_iff.2 hJ)] using abs_tanh_div_le x (tanh J)
 
 open Classical in
 omit [MeasurableSpace Ω] in
@@ -309,7 +309,7 @@ private theorem tendsto_integral_integral_bracket (hf : Measurable f) (hJ : 0 < 
         ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop
       (𝓝 (K * m * (∫ z, tanh z / tanh J ∂(𝒯[c, ρ, f, J]^[l + 1] (Measure.dirac J)) -
         ∫ z, tanh z / tanh J ∂(𝒯[c, ρ, f, J]^[l + 1] (Measure.dirac 0))))) := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   set B : (n : ℕ) → SimpleGraph (Fin (n + 1)) → (Fin (n + 1) → Ω) → Fin m → ℝ :=
     fun n G ω j => tanh rec[G, f, J, ω, 0, l + 1, e n j] / tanh J with hB
   set U : (n : ℕ) → SimpleGraph (Fin (n + 1)) → (Fin (n + 1) → Ω) → Fin m → ℝ :=
@@ -385,7 +385,7 @@ theorem tendsto_integral_magnetization_binomialRandom (hf : Measurable f) (hf0 :
         Φ (fun j => ⟪fun x => ((x (e n j) : ℤˣ) : ℝ)⟫[G, f, J, ω])
           ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop
       (𝓝 (∫ z, Φ (fun j => tanh (z j) / tanh J) ∂Measure.pi fun _ : Fin m => ν)) := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0)
   have hΦm := hΦ.continuous.measurable
   have hΦT : Continuous fun z : Fin m → ℝ => Φ fun j => tanh (z j) / tanh J :=
@@ -474,7 +474,7 @@ theorem exists_forall_eventually_integral_abs_magnetization_sub_lt (hf : Measura
     ∃ L : ℕ, ∀ l ≥ L, ∀ᶠ n in atTop, ∫ G, ∫ ω : Fin (n + 1) → Ω,
         |⟪fun x => ((x 0 : ℤˣ) : ℝ)⟫[G, f, J, ω] - tanh rec[G, f, J, ω, 0, l + 1, 0] / tanh J|
           ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1)) < ε := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   obtain ⟨L, hL⟩ := eventually_atTop.1
     ((tendsto_boundary_gap (ρ := ρ) hf J c h).eventually_lt_const (half_pos hε))
   refine ⟨L, fun l hl => ?_⟩
@@ -568,7 +568,7 @@ theorem tendsto_integral_covariance_binomialRandom (hf : Measurable f) (hf0 : �
           ⟪fun x => ((x (i n) : ℤˣ) : ℝ)⟫[G, f, J, ω] *
             ⟪fun x => ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω])
           ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop (𝓝 0) := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := abs_tanh_div_tanh_le hJ
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   have hgap := (tendsto_boundary_gap (ρ := ρ) hf J c h).const_mul (2 : ℝ)

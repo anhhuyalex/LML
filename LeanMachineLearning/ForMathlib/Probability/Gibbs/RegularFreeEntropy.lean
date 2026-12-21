@@ -177,10 +177,10 @@ theorem tendsto_sum_integral_tilted_graph_div (vert : ∀ i, H i → V i) {d : �
       (continuous_tanh.tendsto _).comp (((hiter a ha0).const_mul _).const_add _)
     have h' := (h J hJ.le).sub (h 0 le_rfl)
     rwa [sub_self] at h'
-  have hTmono : Monotone T := (monotone_artanh_mul_tanh (tanh_nonneg hJ.le)
+  have hTmono : Monotone T := (monotone_artanh_mul_tanh (tanh_nonneg_iff.2 hJ.le)
     (abs_lt.1 (abs_tanh_lt_one _)).2.le).comp ((monotone_id.const_mul ha).const_add B)
   have htm {x y : ℝ} (h : x ≤ y) : tanh (B + d * x) ≤ tanh (B + d * y) :=
-    monotone_tanh (add_le_add le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)))
+    tanh_strictMono.monotone (add_le_add le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)))
   -- the local quantity: the magnetization of the root
   set f : ∀ i, SimpleGraph (V i) → V i → ℝ := fun _ G v => ∫ x, ((x v : ℤˣ) : ℝ)
     ∂Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J) with hf

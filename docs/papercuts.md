@@ -68,3 +68,24 @@ Passing a graph quantity `f` built under `classical` (its `Fintype G.edgeSet` in
 lemma whose conclusion is then matched against a goal built from `DecidableRel (graph vert P).Adj`
 can time out in `whnf`. State the conclusion with `have h := theLemma …` and close the goal by
 `convert h using 8`, which identifies the instances by `Subsingleton.elim`.
+
+## A `def` of a dependency is opaque unless it is exposed
+
+Tau Ceti files are `module`s with `public section`, not `@[expose] public section`, so the body of
+a `def` there is invisible here: `Finpartition.IsPairing P` does not unfold to `∀ B ∈ P.parts, #B = 2`,
+and `P.property B hB` or `(h : ∀ B ∈ P.parts, #B = 2) : P.IsPairing` fails with "Function expected" or
+a type mismatch. Convert with the module's own lemma (`Finpartition.isPairing_iff`).
+
+## Finding the declarations that two libraries both define
+
+The root build reports one clash at a time, and only for modules that are imported together. To list
+them all, scan both source trees for `theorem`/`lemma`/`def` names with their namespaces. Track
+`namespace A.B` as two components (and pop two at `end A.B`), or `HasSubgaussianMGF.mono`-style
+clashes are missed; `instance` declarations without a name are not found by name at all (build).
+Declarations that live in a `TauCeti.` namespace never clash, so they stay duplicates unless one
+compares statements.
+
+## `open … in` before a declaration that was deleted
+
+A script that deletes a declaration with its docstring must also delete the `open … in` line above
+it, or the file ends with "unexpected end of input".
