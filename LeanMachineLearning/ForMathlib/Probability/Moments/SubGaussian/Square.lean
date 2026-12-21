@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -20,8 +21,8 @@ measure `μ`, then `X ^ 2 - 𝔼 X ^ 2` has a sub-exponential mgf with variance 
 `800 c ^ 2` and scale parameter `8 c`.
 
 * `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: `exp u ≤ 1 + u + u ^ 2 / 2 * exp |u|`.
-* `ProbabilityTheory.HasSubgaussianMGF.lintegral_exp_sq_div_le`: the linearization of
-  `exp (X ^ 2 / (4 c))` through a standard Gaussian gives `𝔼 exp (X ^ 2 / (4 c)) ≤ √2`.
+* `ProbabilityTheory.HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le`:
+  `exp (X ^ 2 / (4 c))` is integrable with `𝔼 exp (X ^ 2 / (4 c)) ≤ √2`.
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral`: the main statement.
 -/
 
@@ -88,84 +89,8 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- The Gaussian linearization `exp (x ^ 2 / (4 c)) = 𝔼_g exp (a x g)` with `a ^ 2 = 1 / (2 c)`. -/
-private theorem lintegral_exp_mul_gaussianReal_eq {a : ℝ} (x : ℝ) :
-    ∫⁻ g, ENNReal.ofReal (Real.exp (a * x * g)) ∂gaussianReal 0 1 =
-      ENNReal.ofReal (Real.exp (a ^ 2 * x ^ 2 / 2)) := by
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_exp_mul_gaussianReal (a * x))
-    (Filter.Eventually.of_forall fun g => (Real.exp_pos _).le)]
-  have := congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) (a * x)
-  simp only [mgf, id] at this
-  rw [this]
-  congr 2
-  push_cast
-  ring
-
-/-- A sub-Gaussian variable with variance proxy `c` has square-exponential moment at most
-`(√(1 - 2 * c * s))⁻¹` for `s ≥ 0` and `2 * c * s < 1`. The Gaussian linearization is
-adapted from TauCeti's `HasSubgaussianMGF.integral_exp_mul_sq_le` in
-`TauCeti/Probability/Moments/SubGaussian/ExponentialMoments.lean`. -/
-theorem HasSubgaussianMGF.lintegral_exp_mul_sq_le {X : Ω → ℝ} {c : ℝ≥0}
-    (h : HasSubgaussianMGF X c μ) {s : ℝ} (hs₀ : 0 ≤ s) (hs : 2 * (c : ℝ) * s < 1) :
-    ∫⁻ ω, ENNReal.ofReal (Real.exp (s * X ω ^ 2)) ∂μ ≤
-      ENNReal.ofReal ((√(1 - 2 * (c : ℝ) * s))⁻¹) := by
-  have : IsFiniteMeasure μ := by simpa [integrable_const_iff] using h.integrable_exp_mul 0
-  have hs' : (c : ℝ) * s < 1 / 2 := by linarith
-  let a : ℝ := √(2 * s)
-  have ha2 : a ^ 2 = 2 * s := Real.sq_sqrt (by positivity)
-  have hpt (x : ℝ) : ENNReal.ofReal (Real.exp (s * x ^ 2)) =
-      ∫⁻ g, ENNReal.ofReal (Real.exp (a * x * g)) ∂gaussianReal 0 1 := by
-    rw [lintegral_exp_mul_gaussianReal_eq, ha2]
-    congr 2
-    ring
-  have hmeas : AEMeasurable (Function.uncurry fun (ω : Ω) (g : ℝ) =>
-      ENNReal.ofReal (Real.exp (a * X ω * g))) (μ.prod (gaussianReal 0 1)) := by
-    refine ENNReal.measurable_ofReal.comp_aemeasurable (Real.measurable_exp.comp_aemeasurable ?_)
-    exact ((h.aemeasurable.comp_quasiMeasurePreserving
-      Measure.quasiMeasurePreserving_fst).const_mul a).mul measurable_snd.aemeasurable
-  calc ∫⁻ ω, ENNReal.ofReal (Real.exp (s * X ω ^ 2)) ∂μ
-      = ∫⁻ ω, ∫⁻ g, ENNReal.ofReal (Real.exp (a * X ω * g)) ∂gaussianReal 0 1 ∂μ :=
-        lintegral_congr fun ω => hpt (X ω)
-    _ = ∫⁻ g, ∫⁻ ω, ENNReal.ofReal (Real.exp (a * X ω * g)) ∂μ ∂gaussianReal 0 1 :=
-        lintegral_lintegral_swap hmeas
-    _ ≤ ∫⁻ g, ENNReal.ofReal (Real.exp (((c : ℝ) * s) * g ^ 2)) ∂gaussianReal 0 1 := by
-        refine lintegral_mono fun g => ?_
-        have hi : ∀ ω, a * X ω * g = (a * g) * X ω := fun ω => by ring
-        simp_rw [hi]
-        rw [← ofReal_integral_eq_lintegral_ofReal (h.integrable_exp_mul (a * g))
-          (Filter.Eventually.of_forall fun ω => (Real.exp_pos _).le)]
-        refine ENNReal.ofReal_le_ofReal ((h.mgf_le (a * g)).trans (Real.exp_le_exp.2 ?_))
-        rw [mul_pow, ha2]
-        exact le_of_eq (by ring)
-    _ = ENNReal.ofReal ((√(1 - 2 * (c : ℝ) * s))⁻¹) := by
-        rw [← ofReal_integral_eq_lintegral_ofReal (integrable_exp_mul_sq_gaussianReal hs')
-          (Filter.Eventually.of_forall fun g => (Real.exp_pos _).le),
-          integral_exp_mul_sq_gaussianReal hs']
-        ring_nf
-
-/-- The Bochner-integral form of the square-exponential bound, with integrability included.
-Adapted from TauCeti's `HasSubgaussianMGF.integrable_exp_mul_sq` and
-`HasSubgaussianMGF.integral_exp_mul_sq_le` using LML's Gaussian integral. -/
-theorem HasSubgaussianMGF.integrable_exp_mul_sq_and_integral_le
-    {X : Ω → ℝ} {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) {s : ℝ}
-    (hs₀ : 0 ≤ s) (hs : 2 * (c : ℝ) * s < 1) :
-    Integrable (fun ω => Real.exp (s * X ω ^ 2)) μ ∧
-      ∫ ω, Real.exp (s * X ω ^ 2) ∂μ ≤ (√(1 - 2 * (c : ℝ) * s))⁻¹ := by
-  have hmeas : AEStronglyMeasurable (fun ω => Real.exp (s * X ω ^ 2)) μ :=
-    (Real.measurable_exp.comp_aemeasurable
-      ((h.aemeasurable.pow_const 2).const_mul s)).aestronglyMeasurable
-  have hnn : 0 ≤ᵐ[μ] fun ω => Real.exp (s * X ω ^ 2) :=
-    Filter.Eventually.of_forall fun ω => (Real.exp_pos _).le
-  have hl := h.lintegral_exp_mul_sq_le hs₀ hs
-  have hint : Integrable (fun ω => Real.exp (s * X ω ^ 2)) μ :=
-    ⟨hmeas, (hasFiniteIntegral_iff_ofReal hnn).2 (hl.trans_lt ENNReal.ofReal_lt_top)⟩
-  refine ⟨hint, ?_⟩
-  rw [← ENNReal.ofReal_le_ofReal_iff (inv_nonneg.mpr (Real.sqrt_nonneg _)),
-    ofReal_integral_eq_lintegral_ofReal hint hnn]
-  exact hl
-
-/-- `exp (X ^ 2 / (4 c))` is integrable with integral at most `√2`.
-This specializes the estimate adapted from TauCeti in `integrable_exp_mul_sq_and_integral_le`. -/
+/-- `exp (X ^ 2 / (4 c))` is integrable with integral at most `√2`: the case `s = 1 / (4 c)` of
+`HasSubgaussianMGF.integrable_exp_mul_sq` and `HasSubgaussianMGF.integral_exp_mul_sq_le`. -/
 theorem HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le {X : Ω → ℝ} {c : ℝ≥0}
     (h : HasSubgaussianMGF X c μ) (hc : c ≠ 0) :
     Integrable (fun ω => Real.exp (X ω ^ 2 / (4 * c))) μ ∧
@@ -173,18 +98,14 @@ theorem HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le {X : Ω → ℝ}
   have hhalf : 2 * (c : ℝ) * (1 / (4 * c)) = 1 / 2 := by
     field_simp
     ring
-  have hbound := h.integrable_exp_mul_sq_and_integral_le (s := 1 / (4 * c))
-    (by positivity) (by rw [hhalf]; norm_num)
-  simpa only [hhalf, one_div_mul_eq_div, show (1 - 1 / 2 : ℝ) = 2⁻¹ by norm_num,
-    Real.sqrt_inv, inv_inv] using hbound
-
-/-- At `s = 1 / (4 * c)`, the square-exponential bound adapted from TauCeti is `√2`. -/
-theorem HasSubgaussianMGF.lintegral_exp_sq_div_le {X : Ω → ℝ} {c : ℝ≥0}
-    (h : HasSubgaussianMGF X c μ) (hc : c ≠ 0) :
-    ∫⁻ ω, ENNReal.ofReal (Real.exp (X ω ^ 2 / (4 * c))) ∂μ ≤ ENNReal.ofReal (√2) := by
-  obtain ⟨hi, hle⟩ := h.integrable_exp_sq_div_and_integral_le hc
-  rw [← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ => (Real.exp_pos _).le)]
-  exact ENNReal.ofReal_le_ofReal hle
+  have hs : 2 * (c : ℝ) * (1 / (4 * c)) < 1 := by rw [hhalf]; norm_num
+  have hsqrt : (1 - 1 / 2 : ℝ) ^ (-1 / 2 : ℝ) = √2 := by
+    rw [show (1 - 1 / 2 : ℝ) = 2⁻¹ by norm_num, Real.inv_rpow (by norm_num), Real.sqrt_eq_rpow]
+    rw [show (-1 / 2 : ℝ) = -(1 / 2) by ring, Real.rpow_neg (by norm_num), inv_inv]
+  have hi := h.integrable_exp_mul_sq hs
+  have hle := h.integral_exp_mul_sq_le (by positivity) hs
+  simp only [one_div_mul_eq_div, hhalf, hsqrt] at hi hle
+  exact ⟨hi, hle⟩
 
 /-- **The centered square of a sub-Gaussian variable is sub-exponential.** If `X` has a
 sub-Gaussian mgf with parameter `c` under a probability measure `μ`, then `X ^ 2 - 𝔼 X ^ 2` has a

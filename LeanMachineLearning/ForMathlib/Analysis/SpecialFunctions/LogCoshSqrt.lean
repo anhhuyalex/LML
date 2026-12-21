@@ -76,7 +76,7 @@ theorem mul_mul_sqrt_sub_tanh_le {β h x : ℝ} (hβ : 0 ≤ β) (hh : 0 ≤ h) 
   have hy : 0 ≤ β * Real.sqrt x + h := by positivity
   have h1 := mul_one_sub_tanh_sq_add_le_tanh hy
   have h2 : 0 ≤ 1 - Real.tanh (β * Real.sqrt x + h) ^ 2 := by
-    rw [one_sub_tanh_sq_eq_inv_cosh_sq]; positivity
+    rw [Real.one_sub_tanh_sq]; positivity
   nlinarith [mul_le_mul_of_nonneg_right (show β * Real.sqrt x ≤ β * Real.sqrt x + h by linarith) h2]
 
 /-- `s / 3 ≤ tanh s` for `0 ≤ s` with `s ^ 2 ≤ 2`. -/

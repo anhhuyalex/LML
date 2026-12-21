@@ -32,7 +32,7 @@ namespace Real
 /-- `1 - tanh² y = cosh⁻² y ≤ 4 exp (-2 y)`, for every real `y`. -/
 theorem one_sub_tanh_sq_le_four_mul_exp_neg (y : ℝ) :
     1 - Real.tanh y ^ 2 ≤ 4 * Real.exp (-(2 * y)) := by
-  rw [one_sub_tanh_sq_eq_inv_cosh_sq]
+  rw [Real.one_sub_tanh_sq, one_div, ← inv_pow]
   have hc : Real.exp y / 2 ≤ Real.cosh y := by
     rw [Real.cosh_eq]
     have := (Real.exp_pos (-y)).le

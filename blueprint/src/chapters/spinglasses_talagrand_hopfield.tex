@@ -873,9 +873,8 @@ $e^u\le1+u+\frac{u^2}2e^u$. For $u\le0$ the function $x\mapsto1+x+x^2/2-e^x$ van
 
 \begin{lemma}[Square-exponential moments of a sub-Gaussian variable]
 \label{lem:sg-tal:hop-sq-exp-moment}
-  \lean{ProbabilityTheory.HasSubgaussianMGF.lintegral_exp_mul_sq_le,
-        ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_sq_and_integral_le,
-        ProbabilityTheory.HasSubgaussianMGF.lintegral_exp_sq_div_le,
+  \lean{ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_sq,
+        ProbabilityTheory.HasSubgaussianMGF.integral_exp_mul_sq_le,
         ProbabilityTheory.HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le}
   \leanok
 Suppose $X$ has a sub-Gaussian moment-generating function with variance proxy $c$ under $\mu$.
@@ -883,11 +882,14 @@ For $s\ge0$ and $2cs<1$, $e^{sX^2}$ is integrable and
 \[
  \int e^{sX^2}\,d\mu\le (1-2cs)^{-1/2}.
 \]
-The same bound holds for its nonnegative integral. When $c>0$ and $s=1/(4c)$,
+When $c>0$ and $s=1/(4c)$,
 the bound is $\sqrt{2}$.
 \end{lemma}
 \begin{proof}
 \leanok
+The first two statements are Tau Ceti's \texttt{HasSubgaussianMGF.integrable\_exp\_mul\_sq} and
+\texttt{integral\_exp\_mul\_sq\_le}, which hold for every $s$ with $2cs<1$ for integrability;
+the argument is as follows.
 Write $g$ for an independent standard Gaussian and $a=\sqrt{2s}$.
 \emph{Step 1 (linearize the square).} The Gaussian moment-generating function gives
 \[

@@ -189,7 +189,7 @@ theorem integral_tanh_pow_four_sub_two_mul_add_eq {Ω : Type*} [MeasurableSpace 
       ∫ ω, ((Real.cosh (Y ω))⁻¹) ^ 4 ∂μ := by
   rw [integral_pow_four_sub_two_mul_add_eq (integrable_tanh_pow Y hY 4)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-  simp only [Real.one_sub_tanh_sq_eq_inv_cosh_sq]
+  simp only [Real.one_sub_tanh_sq, one_div, ← inv_pow]
   ring
 
 /-- **Three-term triangle inequality in `L²`**, in any normed group:

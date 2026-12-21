@@ -151,13 +151,6 @@ theorem tanh_add_tanh_sub (h x : ℝ) :
       Real.sinh (2 * h) from hsum, hprod]
   field_simp
 
-/-- `1 - tanh² y = (cosh y)⁻²`. -/
-theorem one_sub_tanh_sq_eq_inv_cosh_sq (y : ℝ) : 1 - Real.tanh y ^ 2 = ((Real.cosh y)⁻¹) ^ 2 := by
-  have hc : Real.cosh y ≠ 0 := (Real.cosh_pos y).ne'
-  rw [Real.tanh_eq_sinh_div_cosh]
-  field_simp
-  nlinarith [Real.cosh_sq y]
-
 /-- `tanh' = 1 - tanh²`. -/
 theorem deriv_tanh_eq : deriv Real.tanh = fun y => 1 - Real.tanh y ^ 2 :=
   funext fun y => (Real.hasDerivAt_tanh_one_sub_sq y).deriv

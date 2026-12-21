@@ -1722,7 +1722,13 @@ with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items ab
       recursion in a third of the length: offer ours to Tau Ceti). Deleted 2026-12-21:
       `ProbabilityTheory.Kernel.measurable_tilted` (same statement and proof as
       `TauCeti.measurable_tilted`; four callers now use the Tau Ceti name; `TiltedMeasurable.lean`
-      keeps only our integral theorems and its header is LML-only). To check: LML's
+      keeps only our integral theorems and its header is LML-only); and
+      `HasSubgaussianMGF.lintegral_exp_mul_sq_le`, `integrable_exp_mul_sq_and_integral_le` and
+      `lintegral_exp_sq_div_le` of `SubGaussian/Square.lean` (Tau Ceti's
+      `HasSubgaussianMGF.integrable_exp_mul_sq` and `integral_exp_mul_sq_le` state the same bound
+      with fewer hypotheses; `integrable_exp_sq_div_and_integral_le` is now the case
+      `s = 1 / (4 c)` of them and the file imports `TauCeti.Probability.Moments.SubGaussian.
+      ExponentialMoments`). Still to check: LML's
       `HasSubexponentialMGF X c b μ` against `TauCeti.Probability.HasSubexponentialMGF` (the
       parametrization differs), `Kernel.measurable_tilted` against `TauCeti.measurable_tilted`,
       the lemmas "adapted from TauCeti" in `SubGaussian/Square.lean`, `Gibbs/LowTemperature.lean`,

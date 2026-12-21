@@ -12,24 +12,13 @@ public import Mathlib.Topology.TietzeExtension
 public import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
-# Continuity sets, null-boundary thickenings, and finite partitions
+# Weak convergence of probability measures and almost surely supported integrands
 
-Adapted from TauCeti's `TauCeti/MeasureTheory/Measure/Portmanteau.lean` and `SmallPartition.lean`:
+Complements `TauCeti/MeasureTheory/Measure/Portmanteau.lean`, which has the continuity sets, the
+null-boundary thickenings and the finite partitions.
 
-* `MeasureTheory.null_frontier_disjointed`: `disjointed` preserves null frontiers.
-* `MeasureTheory.Measure.exists_forall_null_frontier_thickening`: for countably many sets, a
-  single thickening radius in any nonempty open interval gives null boundaries for all of them.
-* `MeasureTheory.Measure.tendsto_measure_compl_biUnion_lt_ball`: the complement of the first `N`
-  balls around a dense sequence has vanishing measure.
-* `MeasureTheory.Measure.exists_partition_null_frontier_small_last`: a finite measure on a
-  separable pseudometric space admits a finite measurable partition into null-boundary pieces, all
-  but the last contained in balls of radius `r` and the last having measure at most `ε`.
-* `MeasureTheory.FiniteMeasure.tendsto_measure_of_null_frontier_of_tendsto`: weak convergence of
-  finite Borel measures implies convergence on every continuity set of the limit measure.
-* `MeasureTheory.Measure.tendsto_measure_nndist_ge_atTop`,
-  `MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto`,
-  `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support`: tail mass
-  outside large balls and positivity on neighborhoods of points in the support.
+## Main results
+
 * `MeasureTheory.ProbabilityMeasure.ae_mem_of_tendsto_of_isClosed`,
   `MeasureTheory.ProbabilityMeasure.tendsto_integral_of_ae_abs_le`,
   `MeasureTheory.ProbabilityMeasure.tendsto_integral_mul_comp_of_ae_mem_closed`,
@@ -45,55 +34,7 @@ open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
-/-- The `disjointed` sets of a family of sets with null frontiers have null frontiers. Adapted
-from TauCeti's `TauCeti.null_frontier_disjointed` in `MeasureTheory/Measure/SmallPartition.lean`. -/
-theorem null_frontier_disjointed {α ι : Type*} [TopologicalSpace α] [MeasurableSpace α]
-    [Preorder ι] [LocallyFiniteOrderBot ι] {μ : Measure α} {f : ι → Set α}
-    (h : ∀ i, μ (frontier (f i)) = 0) (i : ι) : μ (frontier (disjointed f i)) = 0 := by
-  refine disjointedRec (p := fun s => μ (frontier s) = 0) (fun s j hs => ?_) (h i)
-  rw [Set.sdiff_eq]
-  exact null_frontier_inter hs (by rw [frontier_compl]; exact h j)
-
-namespace Measure
-
-variable {Ω : Type*} [MeasurableSpace Ω] [PseudoEMetricSpace Ω] [OpensMeasurableSpace Ω]
-
-
-
-variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [TopologicalSpace.SeparableSpace X]
-
-
-
-end Measure
-
-namespace FiniteMeasure
-
-variable {X ι : Type*} [MeasurableSpace X] [TopologicalSpace X]
-  [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι}
-  {μs : ι → FiniteMeasure X} {μ : FiniteMeasure X}
-
-
-end FiniteMeasure
-
 namespace ProbabilityMeasure
-
-section Tail
-
-variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  {γ : Type*} {L : Filter γ} {μs : γ → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
-
-
-end Tail
-
-section Support
-
-variable {Ω ι : Type*} [MeasurableSpace Ω] [TopologicalSpace Ω] [OpensMeasurableSpace Ω]
-  [HasOuterApproxClosed Ω] {L : Filter ι} {μs : ι → ProbabilityMeasure Ω}
-  {μ : ProbabilityMeasure Ω}
-
-
-end Support
 
 section Integral
 
