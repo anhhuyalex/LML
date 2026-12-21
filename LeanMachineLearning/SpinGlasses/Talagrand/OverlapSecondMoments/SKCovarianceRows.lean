@@ -1297,7 +1297,7 @@ theorem sk_cov_row_bound (N : ℕ) (β q h : ℝ)
   rw [hE]
   have hsum32 : ∑ j : SKCavityReplicaPair 4, |skCavityReplicaPairWeight 4 j| = 32 := by
     have hc : Fintype.card (FinPairs 4) = 6 := by
-      rw [card_finPairs]; decide
+      rw [TauCeti.card_finStrictUpper]; decide
     simp [Fintype.sum_sum_type, skCavityReplicaPairWeight, hc]
     norm_num
   rw [hsum32]
