@@ -1,16 +1,14 @@
-You are formalizing, in Lean 4 and Mathlib, the free energy of the Ising random perceptron (milestone
-**M14**: OpenAI, *The free energy of the Ising random perceptron*, 2026). After it comes **M12**,
-replica symmetry up to the AT line (Lopatto; Kusuoka–Nakajima). The plan is
-[`LML/docs/M14_M12_perceptron_AT_line_plan.md`](LML/docs/M14_M12_perceptron_AT_line_plan.md). Read its
-sections "Status of the Lean work" (file map and declaration names) and "Open: the limit theorem"
-before writing Lean. The source is the text of the paper,
-[`LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt`](LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt)
-(extracted from the PDF next to it). Section 5, the upper bound, starts at line 1527: the enriched
-model at 1549, Lemma 5.2 at 1647, Lemma 5.3 at 1684, Lemma 5.4 at 1767, Lemma 5.5 at 1856 and
-Lemma 5.6 at 1958. Lemma 4.6 is at line 1202, Lemma 4.7 at 1318, Section 6 at 2052, Section 7 at
-2479 and Section 8 at 3054. The other papers of the plan are PDFs in the same folder. The Lean files are in
-`LML/LeanMachineLearning/SpinGlasses/Perceptron/ParisiFormula/`. The blueprint chapter is
-`LML/blueprint/src/chapters/spinglasses_perceptron_parisi.tex`.
+You are formalizing, in Lean 4 and Mathlib, Krzakala–Zdeborová, *Statistical physics of inference*
+(Chapters 1–6, the blueprint chapter
+[`blueprint/src/chapters/inference_zdeborova.tex`](blueprint/src/chapters/inference_zdeborova.tex), the plan
+[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md), whose sections "Chapter 6" and "Duplicates and
+generalizations (2026-12-21)" are the status). The source text is
+`/Users/qanguyen/Documents/obsidian/Zdeborova Statistical Physics source text.md`. The second
+project, below, is milestone **M14** (OpenAI, *The free energy of the Ising random perceptron*, 2026;
+plan [`LML/docs/M14_M12_perceptron_AT_line_plan.md`](LML/docs/M14_M12_perceptron_AT_line_plan.md); source
+[`LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt`](LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt);
+Lean files in `LML/LeanMachineLearning/SpinGlasses/Perceptron/ParisiFormula/`; blueprint chapter
+`LML/blueprint/src/chapters/spinglasses_perceptron_parisi.tex`). Do the Krzakala–Zdeborová tasks first.
 
 Work on the repository, not just a report. First explain in your own words, comprehensibly for a human, what you need to do; then execute. The tasks below are ordered; quality comes before new mathematics. Make substantial progress, and leave every finished step sorry-free, built, linted and in the blueprint. Reuse prior work: search this repository, Mathlib and Tau Ceti before writing a helper (see the two search sections below). Write every declaration to Tau Ceti's conventions (section "Conventions", first block): LML code is meant to move into Tau Ceti, and where an LML rule and a Tau Ceti rule differ, Tau Ceti's wins.
 
@@ -63,6 +61,87 @@ LML depends on Tau Ceti (`TauCetiProject/TauCeti`), a large library of probabili
 11. **Shared build tree.** Other sessions may build at the same time. If an error says an `.olean` file "does not exist" or a header "failed to load" in a module you did not touch, that is a build race, not a code error: wait and rerun; do not edit that module. Run Lake with `GIT_CONFIG_GLOBAL=/dev/null` so that it does not rewrite the package remotes.
 
 ## Tasks for the next runner
+
+### Krzakala–Zdeborová, Chapters 1–7 (first priority)
+
+**Goal for this runner (standing instruction of the user, verbatim in substance).** Finish the tasks up
+to the end of Chapter 7 of the source text (lines 3395–4080 of the source file: 7.1 the Bayes–Laplace
+inverse problem, 7.2 scalar estimation with the Nishimori and Stein identities and the I-MMSE theorem,
+7.3 denoising a sparse vector, 7.4 exercises, Appendices 7.A and 7.B). As you work, search the repository for
+opportunities to unify the new code with the existing code, to avoid redundancy and to improve
+readability, maintainability, elegance and generality. Use the Octo tool with scopes
+`["repo:anhhuyalex/LML"]`; reuse prior work; identify refactoring opportunities and generalize lemmas
+when easy. Read the plan for context. Run searches with Octo to find potential duplicates, and write
+generic helper lemmas and generic theorems to generalize our work. **This takes priority over pressing on
+with the source text.** For every theorem you write, ask whether it can be generalized (instead of `ℝ^N`,
+a more general Mathlib object: concrete types `ℝ^N`, `Fin N`, `volume` or a model Hamiltonian replaced by
+general ones, and each hypothesis removed or weakened). Do it when the proof allows; otherwise record in
+the plan what was kept and why (for example, no caller, or a numeric constant depends on it). A more
+beautiful, elegant and insightful library takes precedence over an unreadable, uninsightful formalization.
+In your searches, note every duplicated lemma or statement that can be generalized, and add it to the
+plan's to-do list.
+
+**Where things stand (21 December 2026).** The formalization of Chapters 1–6 is complete; Chapter 6 is in the library and the
+blueprint (§6.7 of `inference_zdeborova.tex`): energy levels, the Potts coloring Bethe free entropy, the
+first order transition for `q ≥ 3` and the second order one for `q = 2`, self-averaging on `G(N, c/N)`,
+the annealed free entropy, the zero-field limit on random regular graphs, and the transfer from `G(n, p)`
+to `G(n, M)` (`FixedCardinalityTransfer.lean`). Items G22–G29 and G32–G38 of the plan are done. The last
+full `lake build`, the lint on the changed modules, `checkdecls`, the blueprint checks and `xelatex` of
+`blueprint/src/print.tex` passed before the last two edits (Tau Ceti dedupe in `Portmanteau.lean` and the
+`one_sub_tanh_sq` replacement); the full build after those edits had not finished when this was written.
+`VerifyRepository` had not been run (the tool was unavailable in that session).
+
+0. **Chapter 7 (new work).** There is no Chapter 7 material in the library or the blueprint yet. First read
+   the Chapter 7 text and write a plan section "Chapter 7" in `docs/Zdeborova_plan.md` in the format of
+   its Chapter 5 and 6 sections: one checkbox per result, with the exact statement, the Lean file it goes
+   in, the existing lemmas it reuses (Gaussian integration by parts and the Stein identity, the tilted
+   measures and Nishimori-type identities already used for the Chapter 3 and 4 Bayes-optimal results, the
+   MMSE and conditional-expectation API), and the source-versus-Lean comparison plan. Search before you
+   plan (Octo, LeanExploreSearch, `rg`): the Nishimori identity, the Stein identity and `I`-MMSE-type
+   derivative formulas probably exist in part under other names, so state the general lemma (a tilted
+   or conditional measure on any measurable space, a Gaussian channel on any Hilbert space) and derive the
+   scalar and sparse-vector cases from it. Then formalize in source order, adding blueprint nodes in a new
+   subsection of `inference_zdeborova.tex` with `\zksource{Chapter 7, …}`, the four-question comparison remark
+   and errata, and the `blueprint/lean_decls` entries. Chapter 7 is not finished until its exercises
+   (7.4) and the appendix computations are formalized or recorded as not formalized with the reason.
+1. **Finish the verification** (after each group of Chapter 7 results, and once at the end). Run the full `lake build`, `lake lint`, `lake exe checkdecls
+   blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex` (output to a
+   scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.
+2. **Finish G31b (near-duplicates against Tau Ceti and Mathlib).** Open items, all in the plan under
+   G31b: compare LML's `HasSubexponentialMGF X c b μ` with `TauCeti.Probability.HasSubexponentialMGF`
+   (different parametrization: if one converts to the other by a one-line change of variables, keep one);
+   compare the lemmas "adapted from TauCeti" in `TanhFixedPoint.lean` and `GaussianCentralMoments.lean`
+   with their Tau Ceti originals by statement (LeanExploreSearch and `rg`, not only by name); and delete
+   `SpinGlasses.card_finPairs` (`FinPairs.lean`) as trap 10 requires, replacing its `rw [card_finPairs]`
+   callers (`SKBeyondATRows.lean`, `SKCovarianceRows.lean`, `SKCavityBounds.lean`, `FinPairs.lean`) by
+   `simp`.
+3. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
+   Tau Ceti and Mathlib; renamed lemmas in blueprint `\lean{}` lists). Search the other way too: new
+   Tau Ceti results that make one of our `ForMathlib` lemmas redundant.
+4. **Tau Ceti conventions on the new Chapter 6 files** (`Potts*.lean`, `RegularZeroField.lean`,
+   `FixedCardinalityTransfer.lean`, `RandomSum.lean`, `Dynamics/FixedPoints/Limit.lean`): every new
+   definition has its `foo_def` lemma proved by `(rfl)`; no numeric projection on a subtype or `Fin`
+   (`.property`, `.isLt`); module docstrings with `## Main results`; Q1–Q5 lines for the report. Create
+   `docs/TauCeti_improvement_candidates.md` (it does not exist yet) with a row for each LML lemma that is
+   strictly more general than Tau Ceti's: `integral_sub_pow_two_mul_gaussianReal` and its odd companion
+   (Stein's recursion, a third of the length), `integrable_and_integral_sum_range_infinitePi` (Wald, any
+   law of the number of terms), `tendsto_of_isGreatest_isFixedPt`.
+5. **Beyond the goal (only if 1–4 are done).** Plan items still marked open under "To do" are all
+   recorded as *Kept: no caller*; take one only if a later result needs it. The recorded generalization
+   is the free-entropy limit for fields `f ≥ 0` and any field law (`rem:inference-zk:bethe-limit-scope`).
+
+The standard for every step is the "Every theorem you add or touch" rule below: before writing a lemma,
+search with Octo (`["repo:anhhuyalex/LML"]`), LeanExploreSearch and `rg` over Tau Ceti; ask whether `ℝ^N`,
+`Fin N`, `volume` or a model Hamiltonian can be replaced by a Mathlib object; if not, record in the plan what
+was kept and why.
+
+### M14 (second priority)
+
+Before writing Lean, read the plan's sections "Status of the Lean work" (file map and declaration names)
+and "Open: the limit theorem". Paper line numbers: Section 5, the upper bound, starts at line 1527 (the
+enriched model at 1549, Lemma 5.2 at 1647, Lemma 5.3 at 1684, Lemma 5.4 at 1767, Lemma 5.5 at 1856, Lemma
+5.6 at 1958); Lemma 4.6 is at 1202, Lemma 4.7 at 1318, Section 6 at 2052, Section 7 at 2479, Section 8 at
+3054. The other papers of the plan are PDFs in the same folder.
 
 **Where things stand (M14, 18 December, commit `3924accb`).** Sections 2 and 3 of the paper are
 done, as are Lemmas 4.6 (one field), 4.8 and 8.1. Section 5 (the upper bound) is in four files of
