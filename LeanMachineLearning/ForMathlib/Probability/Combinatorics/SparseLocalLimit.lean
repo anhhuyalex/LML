@@ -7,9 +7,12 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
+public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PreimageSingletonSum
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -231,6 +234,320 @@ private theorem integral_pi_map_eq_tsum (hg : Measurable (uncurry g)) (c : ℝ�
     integral_countable hint.integral_prod_left.integral_prod_left]
   exact tsum_congr fun d => congrArg _ (hfix d)
 
+/-- **Two roots are rarely close.** If `n p n → c`, the probability that two of the `m` roots of
+`G(Fin m ⊕ Fin n, p n)` are at distance at most `l + 2` tends to `0`. -/
+private theorem tendsto_binomialRandom_real_roots_close {c : ℝ≥0} {p : ℕ → I}
+    (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c)) (m l : ℕ) :
+    Tendsto (fun n => G(Fin m ⊕ Fin n, p n).real
+      (⋃ jj ∈ (univ : Finset (Fin m)).offDiag,
+        {G | G.edist (.inl jj.1) (.inl jj.2) ≤ (l + 2 : ℕ)})) atTop (𝓝 0) := by
+  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) :=
+    tendsto_zero_of_tendsto_natCast_mul hp
+  have hbound : ∀ n, G(Fin m ⊕ Fin n, p n).real
+      (⋃ jj ∈ (univ : Finset (Fin m)).offDiag,
+        {G | G.edist (.inl jj.1) (.inl jj.2) ≤ (l + 2 : ℕ)}) ≤
+      #((univ : Finset (Fin m)).offDiag) *
+        ∑ k ∈ range (l + 2), ((m + n : ℕ) : ℝ) ^ k * (p n : ℝ) ^ (k + 1) := fun n => by
+    refine (measureReal_biUnion_finset_le _ _).trans ?_
+    rw [← nsmul_eq_mul, ← sum_const]
+    refine sum_le_sum fun jj hjj => ?_
+    refine (binomialRandom_real_edist_le (p := p n)
+      (Sum.inl_injective.ne (mem_offDiag.1 hjj).2.2) (l + 2)).trans_eq ?_
+    simp [Nat.card_eq_fintype_card]
+  refine squeeze_zero (fun n => measureReal_nonneg) hbound ?_
+  have h1 : Tendsto (fun n => ((m + n : ℕ) : ℝ) * p n) atTop (𝓝 c) := by
+    have := (hp0.const_mul (m : ℝ)).add hp
+    rw [mul_zero, zero_add] at this
+    refine this.congr fun n => ?_
+    push_cast
+    ring
+  have : Tendsto (fun n => ∑ k ∈ range (l + 2), ((m + n : ℕ) : ℝ) ^ k * (p n : ℝ) ^ (k + 1))
+      atTop (𝓝 (∑ k ∈ range (l + 2), (c : ℝ) ^ k * 0)) := by
+    refine tendsto_finsetSum _ fun k _ => ((h1.pow k).mul hp0).congr fun n => ?_
+    rw [mul_pow, pow_succ, mul_assoc]
+  simp only [mul_zero, sum_const_zero] at this
+  simpa using this.const_mul (#((univ : Finset (Fin m)).offDiag) : ℝ)
+
+omit [MeasurableSpace M] [MeasurableAdd₂ M] in
+/-- **On the good event the recursion goes through the neighbours of the root.** In a graph on
+`α ⊕ β` where the root `inl j` is at distance more than `l + 2` from every other root, the
+recursion at `inl j` to depth `l + 1` is the node function applied to the sum, over the neighbours
+`inr b` of the root, of the recursion to depth `l` in the graph induced on `β`. -/
+private theorem selfAvoidingRecursion_succ_inl_of_lt_edist {α β : Type*} [Fintype α]
+    [Fintype β] (G : SimpleGraph (α ⊕ β)) [DecidableRel G.Adj]
+    (f : α ⊕ β → M → M) (l : ℕ) (j : α)
+    (hfar : ∀ j', j ≠ j' → ((l + 2 : ℕ) : ℕ∞) < G.edist (.inl j) (.inl j')) :
+    G.selfAvoidingRecursion f m₀ (l + 1) ∅ (.inl j) =
+      f (.inl j) (∑ b ∈ ({b | G.Adj (.inl j) (.inr b)} : Finset β),
+        (G.comap Sum.inr).selfAvoidingRecursion (fun b => f (.inr b)) m₀ l ∅ b) := by
+  classical
+  rw [selfAvoidingRecursion_succ]
+  refine congrArg (f (.inl j)) ?_
+  have hnb : ({k | G.Adj (.inl j) k ∧ k ∉ (∅ : Finset (α ⊕ β))} :
+      Finset (α ⊕ β)) = ({b | G.Adj (.inl j) (.inr b)} : Finset β).map .inr := by
+    ext k
+    rcases k with j' | b
+    · simp only [mem_filter, mem_univ, true_and, notMem_empty, not_false_eq_true, and_true,
+        Finset.mem_map, Function.Embedding.inr_apply, reduceCtorEq, and_false, exists_false,
+        iff_false]
+      intro hadj
+      have hne : j ≠ j' := fun h => hadj.ne (congrArg Sum.inl h)
+      have h1 := hfar j' hne
+      rw [edist_eq_one_iff_adj.2 hadj] at h1
+      exact absurd h1 (not_lt.2 (by exact_mod_cast (by omega : 1 ≤ l + 2)))
+    · simp
+  rw [hnb, sum_map]
+  refine sum_congr rfl fun b hb => ?_
+  have hadj : G.Adj (.inl j) (.inr b) := by simpa using hb
+  set R : Finset (α ⊕ β) := univ.map .inl with hR
+  have hjR : insert (Sum.inl j : α ⊕ β) ∅ ⊆ R := by simp [hR]
+  have h1 := G.selfAvoidingRecursion_eq_of_lt_edist f m₀ l hjR
+    (v := .inr b) fun r hr hrj => by
+    obtain ⟨j', -, rfl⟩ := mem_map.1 hr
+    have hne : j ≠ j' := fun h => hrj (by simp [h])
+    have h2 := hfar j' hne
+    have h3 : G.edist (.inl j) (.inl j') ≤ 1 + G.edist (.inr b) (.inl j') := by
+      refine (G.edist_triangle (v := .inr b)).trans_eq ?_
+      rw [edist_eq_one_iff_adj.2 hadj]
+    have h4 := h2.trans_le h3
+    rw [show ((l + 2 : ℕ) : ℕ∞) = ((l + 1 : ℕ) : ℕ∞) + 1 by push_cast; ring,
+      add_comm (1 : ℕ∞)] at h4
+    exact lt_trans (by exact_mod_cast Nat.lt_succ_self l)
+      ((ENat.add_lt_add_iff_right ENat.one_ne_top).1 h4)
+  rw [Function.Embedding.inr_apply, h1]
+  exact G.selfAvoidingRecursion_eq_comap f m₀ .inr l (A := R) (B := ∅)
+    (fun x => by rcases x with a | b <;> simp [hR]) (notMem_empty b)
+
+/-- **For disjoint neighbourhoods the value only depends on their sizes.** If the roots `j` have
+pairwise disjoint sets of neighbours `S j` among the other `n` vertices, the mean of `Φ` of the
+values at the roots is that of `childTest` at `∑ j, #(S j)` fresh roots. -/
+private theorem integral_integral_eq_rootMean_of_pairwise_disjoint (hg : Measurable (uncurry g))
+    {m n : ℕ} {Φ : (Fin m → M) → ℝ} (hΦ : Measurable Φ) {C : ℝ} (hC : ∀ y, |Φ y| ≤ C) (q : I)
+    (l : ℕ) (S : Fin m → Finset (Fin n)) (hS : ∀ j j', j ≠ j' → Disjoint (S j) (S j')) :
+    ∫ H, ∫ ω : Fin m ⊕ Fin n → Ω, Φ (fun j => g (ω (.inl j))
+        (∑ b ∈ S j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b))
+        ∂(Measure.pi fun _ => ρ) ∂G(Fin n, q) =
+      rootMean ρ g m₀ (V := Fin (∑ j, #(S j)) ⊕ Fin (n - ∑ j, #(S j))) q l Sum.inl
+        (childTest ρ g Φ fun j => #(S j)) := by
+  set d : Fin m → ℕ := fun j => #(S j) with hd
+  set ι : Fin (∑ j, d j) → Fin n := fun x =>
+    (S (finSigmaFinEquiv.symm x).1).equivFin.symm (finSigmaFinEquiv.symm x).2 with hι
+  have hmemS : ∀ x, ι x ∈ S (finSigmaFinEquiv.symm x).1 := fun x => by
+    simp only [hι]
+    exact Subtype.prop _
+  have hinj : Injective ι := by
+    intro x y h
+    apply finSigmaFinEquiv.symm.injective
+    have hx := hmemS x
+    have hy := hmemS y
+    rw [h] at hx
+    have h1 : (finSigmaFinEquiv.symm x).1 = (finSigmaFinEquiv.symm y).1 := by
+      by_contra hne
+      exact Finset.disjoint_left.1 (hS _ _ hne) hx hy
+    have key : ∀ a b : (j : Fin m) × Fin (d j), a.1 = b.1 →
+        (((S a.1).equivFin.symm a.2 : Fin n) = (S b.1).equivFin.symm b.2) → a = b := by
+      rintro ⟨j, i⟩ ⟨j', i'⟩ h1 h2
+      dsimp only at h1
+      subst h1
+      have := (S j).equivFin.symm.injective (Subtype.ext h2)
+      subst this
+      rfl
+    exact key _ _ h1 h
+  have hsumS : ∀ (j : Fin m) (f : Fin n → M),
+      ∑ b ∈ S j, f b = ∑ i : Fin (d j), f (ι (finSigmaFinEquiv ⟨j, i⟩)) := by
+    intro j f
+    rw [← sum_coe_sort]
+    refine (Fintype.sum_equiv (S j).equivFin.symm _ _ fun i => ?_).symm
+    have h : ∀ a : (j : Fin m) × Fin (d j), a = ⟨j, i⟩ →
+        ((S a.1).equivFin.symm a.2 : Fin n) = (S j).equivFin.symm i := by
+      rintro a rfl
+      rfl
+    exact congrArg f (h _ (Equiv.symm_apply_apply _ _))
+  have hroot : ∫ H, ∫ ω : Fin m ⊕ Fin n → Ω, Φ (fun j => g (ω (.inl j))
+      (∑ b ∈ S j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b))
+      ∂(Measure.pi fun _ => ρ) ∂G(Fin n, q) =
+      rootMean ρ g m₀ q l (⟨ι, hinj⟩ : Fin (∑ j, d j) ↪ Fin n) (childTest ρ g Φ d) := by
+    refine integral_congr_ae (ae_of_all _ fun H => ?_)
+    have hmp := measurePreserving_sumPiEquivProdPi (X := fun _ : Fin m ⊕ Fin n => Ω) fun _ => ρ
+    set Θ : (Fin m → Ω) × (Fin n → Ω) → ℝ := fun x =>
+      Φ fun j => g (x.fst j) (∑ b ∈ S j,
+        H.selfAvoidingRecursion (fun b => g (x.snd b)) m₀ l ∅ b) with hΘ
+    have hrec : ∀ b : Fin n, Measurable fun ω : Fin n → Ω =>
+        H.selfAvoidingRecursion (fun b => g (ω b)) m₀ l ∅ b := fun b =>
+      (measurable_pi_apply b).comp (measurable_values hg H l id)
+    have hΘm : Measurable Θ := hΦ.comp (.of_eval fun j => measurable_node hg
+      ((measurable_pi_apply j).comp measurable_fst)
+      (Finset.measurable_sum _ fun b _ => (hrec b).comp measurable_snd))
+    have hΘi : Integrable Θ ((Measure.pi fun _ : Fin m => ρ).prod
+        (Measure.pi fun _ : Fin n => ρ)) := integrable_of_forall_abs_le hΘm fun _ => hC _
+    calc ∫ ω : Fin m ⊕ Fin n → Ω, Φ (fun j => g (ω (.inl j))
+          (∑ b ∈ S j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b))
+          ∂Measure.pi (fun _ => ρ)
+        = ∫ x, Θ x ∂(Measure.pi fun _ : Fin m => ρ).prod (Measure.pi fun _ : Fin n => ρ) := by
+          rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable hΘm.aestronglyMeasurable]
+          rfl
+      _ = ∫ ω', ∫ ω, Θ (ω, ω') ∂(Measure.pi fun _ => ρ) ∂Measure.pi fun _ => ρ :=
+          integral_prod_symm _ hΘi
+      _ = _ := by
+          refine integral_congr_ae (ae_of_all _ fun ω' => ?_)
+          refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+          simp only [hΘ, hsumS, Function.Embedding.coeFn_mk]
+  rw [hroot, rootMean_eq_inl hg _ q l (measurable_childTest hg hΦ d), Fintype.card_fin]
+
+/-- **Roots with a common neighbour are close.** Two roots of a graph on `α ⊕ β` with a common
+neighbour are at distance at most `2`. Hence the probability that independent edges of probability
+`q` between the roots and the other vertices give two roots a common neighbour is at most the
+probability that two roots of `G(α ⊕ β, q)` are at distance at most `l + 2`. -/
+private theorem measureReal_not_pairwise_disjoint_le {α β : Type*} [Fintype α] [Finite β]
+    (q : I) (l : ℕ) :
+    (Measure.infinitePi fun _ : α × β => Ber(True, False, q)).real
+        {X | ¬∀ j j', j ≠ j' → Disjoint {b | X (j, b)} {b | X (j', b)}} ≤
+      G(α ⊕ β, q).real (⋃ jj ∈ (univ : Finset α).offDiag,
+        {G | G.edist (.inl jj.1) (.inl jj.2) ≤ (l + 2 : ℕ)}) := by
+  set cross : SimpleGraph (α ⊕ β) → (α × β → Prop) :=
+    fun G ab => G.Adj (.inl ab.1) (.inr ab.2) with hcross
+  have hcross_law : Measure.infinitePi (fun _ : α × β => Ber(True, False, q)) =
+      G(α ⊕ β, q).map cross := by
+    have := congrArg (Measure.map Prod.fst) (map_adj_comap_binomialRandom (α := α) (β := β)
+      (p := q))
+    simp only [Measure.map_map measurable_fst (measurable_of_countable _)] at this
+    rw [Measure.map_fst_prod, measure_univ, one_smul] at this
+    exact this.symm
+  rw [hcross_law, map_measureReal_apply (measurable_of_countable _) (Set.toFinite _).measurableSet]
+  refine measureReal_mono (fun G hG => ?_) (measure_ne_top _ _)
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hG
+  push Not at hG
+  obtain ⟨j, j', hne, hnot⟩ := hG
+  obtain ⟨b, hb, hb'⟩ := Set.not_disjoint_iff.1 hnot
+  have e1 : G.Adj (.inl j) (.inr b) := hb
+  have e2 : G.Adj (.inr b) (.inl j') := G.adj_symm hb'
+  refine Set.mem_iUnion₂.2 ⟨(j, j'), by simpa using hne, ?_⟩
+  refine (edist_le (Walk.cons e1 (Walk.cons e2 Walk.nil))).trans ?_
+  exact_mod_cast (by simp : (Walk.cons e1 (Walk.cons e2 Walk.nil)).length ≤ l + 2)
+
+/-- **One step of the induction, at a fixed size.** The value at the `m` roots of
+`G(Fin m ⊕ Fin n, q)` to depth `l + 1` differs from the mean, over independent `Bin(n, q)` numbers
+`d j` of children, of the value at `∑ j, d j` fresh roots to depth `l`, by at most `4 C` times the
+probability that two roots are at distance at most `l + 2`. -/
+private theorem abs_rootMean_succ_sub_tsum_le (hg : Measurable (uncurry g)) {m n : ℕ}
+    {Φ : (Fin m → M) → ℝ} (hΦ : Measurable Φ) {C : ℝ} (hC : ∀ y, |Φ y| ≤ C) (q : I) (l : ℕ) :
+    |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ -
+      ∑' d : Fin m → ℕ, (Measure.pi fun _ : Fin m => Bin(n, q)).real {d} *
+        if ∑ j, d j ≤ n then rootMean ρ g m₀ (V := Fin (∑ j, d j) ⊕ Fin (n - ∑ j, d j)) q l
+          Sum.inl (childTest ρ g Φ d) else 0| ≤
+      4 * C * G(Fin m ⊕ Fin n, q).real (⋃ jj ∈ (univ : Finset (Fin m)).offDiag,
+        {G | G.edist (.inl jj.1) (.inl jj.2) ≤ (l + 2 : ℕ)}) := by
+  classical
+  have h0C : 0 ≤ C := (abs_nonneg _).trans (hC fun _ => 0)
+  set B : (Fin m → ℕ) → ℝ := fun d =>
+    if ∑ j, d j ≤ n then rootMean ρ g m₀ (V := Fin (∑ j, d j) ⊕ Fin (n - ∑ j, d j)) q l
+      Sum.inl (childTest ρ g Φ d) else 0 with hB
+  have hBC : ∀ d, |B d| ≤ C := fun d => by
+    simp only [hB]
+    split_ifs
+    · exact abs_rootMean_le _ _ _ (abs_childTest_le hC d)
+    · simpa using h0C
+  set w : (Fin m → ℕ) → ℝ := fun d => (Measure.pi fun _ : Fin m => Bin(n, q)).real {d} with hw
+  set A : Set (SimpleGraph (Fin m ⊕ Fin n)) := ⋃ jj ∈ (univ : Finset (Fin m)).offDiag,
+    {G | G.edist (.inl jj.1) (.inl jj.2) ≤ (l + 2 : ℕ)} with hA
+  -- the edges at the roots, and the rest of the graph
+  set cross : SimpleGraph (Fin m ⊕ Fin n) → (Fin m × Fin n → Prop) :=
+    fun G ab => G.Adj (.inl ab.1) (.inr ab.2) with hcross
+  set S : (Fin m × Fin n → Prop) → Fin m → Finset (Fin n) := fun X j => {b | X (j, b)} with hS
+  set Ψ : (Fin m × Fin n → Prop) → SimpleGraph (Fin n) → (Fin m ⊕ Fin n → Ω) → ℝ :=
+    fun X H ω => Φ fun j => g (ω (.inl j))
+      (∑ b ∈ S X j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b) with hΨ
+  set F : (Fin m × Fin n → Prop) → ℝ := fun X =>
+    ∫ H, ∫ ω, Ψ X H ω ∂(Measure.pi fun _ => ρ) ∂G(Fin n, q) with hF
+  set dX : (Fin m × Fin n → Prop) → Fin m → ℕ := fun X j => #(S X j) with hdX
+  set μX : Measure (Fin m × Fin n → Prop) := Measure.infinitePi fun _ => Ber(True, False, q)
+    with hμX
+  set Dis : (Fin m × Fin n → Prop) → Prop := fun X =>
+    ∀ j j', j ≠ j' → Disjoint {b | X (j, b)} {b | X (j', b)} with hDis
+  -- on the good event the recursion goes through the neighbours of the roots
+  have hgood : ∀ G ∉ A, ∀ ω : Fin m ⊕ Fin n → Ω,
+      Φ (fun j => G.selfAvoidingRecursion (fun v => g (ω v)) m₀ (l + 1) ∅ (.inl j)) =
+        Ψ (cross G) (G.comap Sum.inr) ω := by
+    intro G hG ω
+    refine congrArg Φ (funext fun j => ?_)
+    refine selfAvoidingRecursion_succ_inl_of_lt_edist G (fun v => g (ω v)) l j
+      fun j' hne => lt_of_not_ge fun h => hG (Set.mem_iUnion₂.2 ⟨(j, j'), ?_, h⟩)
+    simpa using hne
+  -- the split of the graph into the edges at the roots and the rest
+  have hsplitm : Measurable fun G : SimpleGraph (Fin m ⊕ Fin n) =>
+      (cross G, G.comap Sum.inr) := measurable_of_countable _
+  set T' : (Fin m × Fin n → Prop) × SimpleGraph (Fin n) → ℝ := fun x =>
+    ∫ ω, Ψ x.1 x.2 ω ∂Measure.pi fun _ => ρ with hT'
+  have hT'm : Measurable T' := measurable_of_countable _
+  have hT'C : ∀ x, |T' x| ≤ C := fun x => abs_integral_le_of_forall_abs_le _ fun _ => hC _
+  have hFC : ∀ X, |F X| ≤ C := fun X => abs_integral_le_of_forall_abs_le _ fun H => hT'C (X, H)
+  have h1 : |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ - ∫ X, F X ∂μX| ≤
+      2 * C * G(Fin m ⊕ Fin n, q).real A := by
+    have h2 : ∫ X, F X ∂μX = ∫ G, T' (cross G, G.comap Sum.inr) ∂G(Fin m ⊕ Fin n, q) := by
+      rw [← integral_map hsplitm.aemeasurable hT'm.aestronglyMeasurable,
+        map_adj_comap_binomialRandom, integral_prod _ (integrable_of_forall_abs_le hT'm hT'C)]
+    rw [h2, rootMean, ← Real.norm_eq_abs]
+    refine norm_integral_sub_integral_le_of_ae_eq_off .of_finite .of_finite (measure_lt_top _ _)
+      (ae_of_all _ fun G hG => ?_) (ae_of_all _ fun G _ => ?_)
+    · simp only [hT', hgood G hG]
+    · rw [Real.norm_eq_abs, two_mul]
+      exact (abs_sub _ _).trans
+        (add_le_add (abs_integral_le_of_forall_abs_le _ fun _ => hC _) (hT'C _))
+  -- for disjoint neighbourhoods the value only depends on their sizes
+  have hFB : ∀ X, Dis X → F X = B (dX X) := by
+    intro X hX
+    have hX' : ∀ j j', j ≠ j' → Disjoint (S X j) (S X j') := fun j j' h => by
+      rw [← Finset.disjoint_coe]
+      simpa [hS] using hX j j' h
+    have hcard : ∑ j, #(S X j) ≤ n := by
+      simpa using sum_card_le_card_of_pairwiseDisjoint (s := univ) fun j _ j' _ h => hX' j j' h
+    simp only [hB, hdX, ite_eq_left hcard]
+    exact integral_integral_eq_rootMean_of_pairwise_disjoint hg hΦ hC q l (S X) hX'
+  -- the roots rarely share a neighbour
+  have h3 : |∫ X, F X ∂μX - ∫ X, B (dX X) ∂μX| ≤ 2 * C * G(Fin m ⊕ Fin n, q).real A := by
+    have hFm : Measurable F := measurable_of_countable _
+    have hBm : Measurable fun X => B (dX X) := measurable_of_countable _
+    rw [← Real.norm_eq_abs]
+    refine (norm_integral_sub_integral_le_of_ae_eq_off (C := 2 * C)
+      (integrable_of_forall_abs_le hFm hFC)
+      (integrable_of_forall_abs_le hBm fun X => hBC _) (measure_lt_top _ {X | ¬Dis X})
+      (ae_of_all _ fun X hX => hFB X (not_not.1 hX)) (ae_of_all _ fun X _ => ?_)).trans ?_
+    · rw [Real.norm_eq_abs, two_mul]
+      exact (abs_sub _ _).trans (add_le_add (hFC _) (hBC _))
+    · exact mul_le_mul_of_nonneg_left (measureReal_not_pairwise_disjoint_le q l) (by positivity)
+  -- the law of the numbers of neighbours
+  have h4 : ∫ X, B (dX X) ∂μX = ∑' d, w d * B d := by
+    have hncard : dX = fun X j => Set.ncard {b | X (j, b)} := by
+      funext X j
+      simp only [hdX, hS]
+      rw [← Set.ncard_coe_finset, coe_filter_univ]
+    have hBi : Integrable B (Measure.pi fun _ : Fin m => Bin(Nat.card (Fin n), q)) :=
+      integrable_of_forall_abs_le (measurable_of_countable _) hBC
+    rw [hncard, integral_ncard_row_infinitePi_bernoulli q hBi, Nat.card_fin]
+    rfl
+  rw [h4] at h3
+  calc |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ - ∑' d, w d * B d|
+      ≤ |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ - ∫ X, F X ∂μX| +
+          |∫ X, F X ∂μX - ∑' d, w d * B d| := abs_sub_le _ _ _
+    _ ≤ 4 * C * G(Fin m ⊕ Fin n, q).real A := by linarith
+
+/-- The iterates of the recursive distributional equation, started from a Dirac mass, are
+probability measures. -/
+private theorem isProbabilityMeasure_iterate_map_poisson (hg : Measurable (uncurry g)) (c : ℝ≥0)
+    (k : ℕ) : IsProbabilityMeasure ((fun ν : Measure M => (((poissonMeasure c).prod ρ).prod
+      (Measure.infinitePi fun _ : ℕ => ν)).map
+        fun q => g q.1.2 (∑ i ∈ range q.1.1, q.2 i))^[k] (Measure.dirac m₀)) := by
+  induction k with
+  | zero => exact Measure.dirac.isProbabilityMeasure
+  | succ k ih =>
+    rw [iterate_succ_apply']
+    have hs : Measurable fun q : ℕ × (ℕ → M) => ∑ i ∈ range q.1, q.2 i :=
+      measurable_from_prod_countable_right fun n =>
+        Finset.measurable_sum (range n) fun i _ => measurable_pi_apply i
+    exact (Measure.isProbabilityMeasure_map_iff (hg.comp ((measurable_snd.comp
+      measurable_fst).prodMk (hs.comp ((measurable_fst.comp measurable_fst).prodMk
+        measurable_snd)))).aemeasurable).2 inferInstance
+
 /-- **The induction.** The values at `m` roots of `G(Fin m ⊕ Fin n, p n)` become independent. -/
 private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0) (l : ℕ) :
     ∀ (p : ℕ → I), Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c) →
@@ -255,23 +572,8 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
       (Measure.infinitePi fun _ : ℕ => ν)).map
         fun q => g q.1.2 (∑ i ∈ range q.1.1, q.2 i) with hT
     set ν := T^[l] (Measure.dirac m₀) with hν
-    have hTm : ∀ μ : Measure M, IsProbabilityMeasure μ → IsProbabilityMeasure (T μ) := by
-      intro μ _
-      have hs : Measurable fun q : ℕ × (ℕ → M) => ∑ i ∈ range q.1, q.2 i :=
-        measurable_from_prod_countable_right fun n =>
-          Finset.measurable_sum (range n) fun i _ => measurable_pi_apply i
-      exact (Measure.isProbabilityMeasure_map_iff (hg.comp ((measurable_snd.comp
-        measurable_fst).prodMk (hs.comp ((measurable_fst.comp measurable_fst).prodMk
-          measurable_snd)))).aemeasurable).2 inferInstance
-    have hνp : IsProbabilityMeasure ν := by
-      have : ∀ k, IsProbabilityMeasure (T^[k] (Measure.dirac m₀)) := fun k => by
-        induction k with
-        | zero => exact Measure.dirac.isProbabilityMeasure
-        | succ k ihk => rw [iterate_succ_apply']; exact hTm _ ihk
-      exact this l
+    have hνp : IsProbabilityMeasure ν := isProbabilityMeasure_iterate_map_poisson hg c l
     have h0C : 0 ≤ C := (abs_nonneg _).trans (hC fun _ => 0)
-    have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) :=
-      tendsto_zero_of_tendsto_natCast_mul hp
     -- the value of the neighbours, for given numbers of neighbours
     set B : ℕ → (Fin m → ℕ) → ℝ := fun n d =>
       if ∑ j, d j ≤ n then rootMean ρ g m₀ (V := Fin (∑ j, d j) ⊕ Fin (n - ∑ j, d j)) (p n) l
@@ -285,15 +587,7 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
         (𝓝 (∫ z, childTest ρ g Φ d z ∂Measure.pi fun _ => ν)) := by
       intro d
       set K := ∑ j, d j with hK
-      have hpK : Tendsto (fun k : ℕ => (k : ℝ) * p (k + K)) atTop (𝓝 c) := by
-        have h1 := hp.comp (tendsto_add_atTop_nat K)
-        have h2 := (hp0.comp (tendsto_add_atTop_nat K)).const_mul (K : ℝ)
-        rw [mul_zero] at h2
-        have := h1.sub h2
-        rw [sub_zero] at this
-        refine this.congr fun k => ?_
-        simp only [Function.comp_apply, Nat.cast_add]
-        ring
+      have hpK := tendsto_natCast_mul_comp_add hp K
       have := ih (fun k => p (k + K)) hpK K (childTest ρ g Φ d) (measurable_childTest hg hΦ d) C
         (abs_childTest_le hC d)
       refine (tendsto_add_atTop_iff_nat K).1 (this.congr fun k => ?_)
@@ -305,21 +599,9 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
       simp only [hB, ← hK, ite_eq_left (Nat.le_add_left K k)]
       exact (key _ (Nat.add_sub_cancel k K)).symm
     -- the numbers of neighbours of the roots are independent binomial variables
-    set bin : ℕ → Measure ℕ := fun n => (setBer((Set.univ : Set (Fin n)), p n)).map Set.ncard
-      with hbin
-    have hbinp : ∀ n, IsProbabilityMeasure (bin n) := fun n =>
-      (Measure.isProbabilityMeasure_map_iff (measurable_of_countable _).aemeasurable).2
-        inferInstance
-    have hbin_lim : ∀ k, Tendsto (fun n => (bin n).real {k}) atTop
-        (𝓝 ((poissonMeasure c).real {k})) := by
-      intro k
-      rw [poissonMeasure_real_singleton]
-      refine (tendsto_choose_mul_pow_of_tendsto_mul_atTop k hp).congr fun n => ?_
-      have h1 : 0 ≤ 1 - (p n : ℝ) := sub_nonneg.2 (p n).property.2
-      have h0 : 0 ≤ (p n : ℝ) := (p n).property.1
-      rw [hbin, measureReal_def, map_ncard_setBernoulli_singleton Set.finite_univ,
-        Set.ncard_univ, Nat.card_fin, ENNReal.toReal_ofReal (by positivity)]
-    set w : ℕ → (Fin m → ℕ) → ℝ := fun n d => (Measure.pi fun _ : Fin m => bin n).real {d}
+    have hbin_lim : ∀ k, Tendsto (fun n => Bin(n, p n).real {k}) atTop
+        (𝓝 ((poissonMeasure c).real {k})) := tendsto_binomial_real_singleton hp
+    set w : ℕ → (Fin m → ℕ) → ℝ := fun n d => (Measure.pi fun _ : Fin m => Bin(n, p n)).real {d}
       with hw
     have hwsum : ∀ (μ : Measure (Fin m → ℕ)) [IsProbabilityMeasure μ],
         HasSum (fun d => μ.real {d}) 1 := fun μ _ => by
@@ -337,270 +619,11 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
     set A : ∀ n, Set (SimpleGraph (Fin m ⊕ Fin n)) := fun n =>
       ⋃ jj ∈ (univ : Finset (Fin m)).offDiag,
         {G | G.edist (.inl jj.1) (.inl jj.2) ≤ (l + 2 : ℕ)} with hA
-    have hAlim : Tendsto (fun n => G(Fin m ⊕ Fin n, p n).real (A n)) atTop (𝓝 0) := by
-      have hbound : ∀ n, G(Fin m ⊕ Fin n, p n).real (A n) ≤
-          #((univ : Finset (Fin m)).offDiag) *
-            ∑ k ∈ range (l + 2), ((m + n : ℕ) : ℝ) ^ k * (p n : ℝ) ^ (k + 1) := fun n => by
-        refine (measureReal_biUnion_finset_le _ _).trans ?_
-        rw [← nsmul_eq_mul, ← sum_const]
-        refine sum_le_sum fun jj hjj => ?_
-        refine (binomialRandom_real_edist_le (p := p n)
-          (Sum.inl_injective.ne (mem_offDiag.1 hjj).2.2) (l + 2)).trans_eq ?_
-        simp [Nat.card_eq_fintype_card]
-      refine squeeze_zero (fun n => measureReal_nonneg) hbound ?_
-      have h1 : Tendsto (fun n => ((m + n : ℕ) : ℝ) * p n) atTop (𝓝 c) := by
-        have := (hp0.const_mul (m : ℝ)).add hp
-        rw [mul_zero, zero_add] at this
-        refine this.congr fun n => ?_
-        push_cast
-        ring
-      have : Tendsto (fun n => ∑ k ∈ range (l + 2), ((m + n : ℕ) : ℝ) ^ k * (p n : ℝ) ^ (k + 1))
-          atTop (𝓝 (∑ k ∈ range (l + 2), (c : ℝ) ^ k * 0)) := by
-        refine tendsto_finsetSum _ fun k _ => ((h1.pow k).mul hp0).congr fun n => ?_
-        rw [mul_pow, pow_succ, mul_assoc]
-      simp only [mul_zero, sum_const_zero] at this
-      simpa using this.const_mul (#((univ : Finset (Fin m)).offDiag) : ℝ)
+    have hAlim : Tendsto (fun n => G(Fin m ⊕ Fin n, p n).real (A n)) atTop (𝓝 0) :=
+      tendsto_binomialRandom_real_roots_close hp m l
     have herr : ∀ n, |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) (p n) (l + 1) Sum.inl Φ -
-        ∑' d, w n d * B n d| ≤ 4 * C * G(Fin m ⊕ Fin n, p n).real (A n) := by
-      intro n
-      classical
-      -- the edges at the roots, and the rest of the graph
-      set cross : SimpleGraph (Fin m ⊕ Fin n) → (Fin m × Fin n → Prop) :=
-        fun G ab => G.Adj (.inl ab.1) (.inr ab.2) with hcross
-      set S : (Fin m × Fin n → Prop) → Fin m → Finset (Fin n) :=
-        fun X j => {b | X (j, b)} with hS
-      set Ψ : (Fin m × Fin n → Prop) → SimpleGraph (Fin n) → (Fin m ⊕ Fin n → Ω) → ℝ :=
-        fun X H ω => Φ fun j => g (ω (.inl j))
-          (∑ b ∈ S X j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b) with hΨ
-      set F : (Fin m × Fin n → Prop) → ℝ := fun X =>
-        ∫ H, ∫ ω, Ψ X H ω ∂(Measure.pi fun _ => ρ) ∂G(Fin n, p n) with hF
-      set dX : (Fin m × Fin n → Prop) → Fin m → ℕ := fun X j => #(S X j) with hdX
-      set μX : Measure (Fin m × Fin n → Prop) :=
-        Measure.infinitePi fun _ => Ber(True, False, p n) with hμX
-      set Dis : (Fin m × Fin n → Prop) → Prop := fun X =>
-        ∀ j j', j ≠ j' → Disjoint (S X j) (S X j') with hDis
-      -- on the good event the recursion goes through the neighbours of the roots
-      have hgood : ∀ G ∉ A n, ∀ ω : Fin m ⊕ Fin n → Ω,
-          Φ (fun j => G.selfAvoidingRecursion (fun v => g (ω v)) m₀ (l + 1) ∅ (.inl j)) =
-            Ψ (cross G) (G.comap Sum.inr) ω := by
-        intro G hG ω
-        have hfar : ∀ j j', j ≠ j' → ((l + 2 : ℕ) : ℕ∞) < G.edist (.inl j) (.inl j') := by
-          intro j j' hne
-          refine lt_of_not_ge fun h => hG (Set.mem_iUnion₂.2 ⟨(j, j'), ?_, h⟩)
-          simpa using hne
-        refine congrArg Φ (funext fun j => ?_)
-        rw [selfAvoidingRecursion_succ]
-        refine congrArg (g (ω (.inl j))) ?_
-        have hnb : ({k | G.Adj (.inl j) k ∧ k ∉ (∅ : Finset (Fin m ⊕ Fin n))} :
-            Finset (Fin m ⊕ Fin n)) = (S (cross G) j).map .inr := by
-          ext k
-          rcases k with j' | b
-          · simp only [mem_filter, mem_univ, true_and, notMem_empty, not_false_eq_true, and_true,
-              Finset.mem_map, Function.Embedding.inr_apply, reduceCtorEq, and_false, exists_false,
-              iff_false]
-            intro hadj
-            have hne : j ≠ j' := fun h => hadj.ne (congrArg Sum.inl h)
-            have h1 := hfar j j' hne
-            rw [edist_eq_one_iff_adj.2 hadj] at h1
-            exact absurd h1 (not_lt.2 (by exact_mod_cast (by omega : 1 ≤ l + 2)))
-          · simp [hS, hcross]
-        rw [hnb, sum_map]
-        refine sum_congr rfl fun b hb => ?_
-        have hadj : G.Adj (.inl j) (.inr b) := by simpa [hS, hcross] using hb
-        set R : Finset (Fin m ⊕ Fin n) := univ.map .inl with hR
-        have hjR : insert (Sum.inl j : Fin m ⊕ Fin n) ∅ ⊆ R := by simp [hR]
-        have h1 := G.selfAvoidingRecursion_eq_of_lt_edist (fun v => g (ω v)) m₀ l hjR
-          (v := .inr b) fun r hr hrj => by
-          obtain ⟨j', -, rfl⟩ := mem_map.1 hr
-          have hne : j ≠ j' := fun h => hrj (by simp [h])
-          have h2 := hfar j j' hne
-          have h3 : G.edist (.inl j) (.inl j') ≤ 1 + G.edist (.inr b) (.inl j') := by
-            refine (G.edist_triangle (v := .inr b)).trans_eq ?_
-            rw [edist_eq_one_iff_adj.2 hadj]
-          have h4 := h2.trans_le h3
-          rw [show ((l + 2 : ℕ) : ℕ∞) = ((l + 1 : ℕ) : ℕ∞) + 1 by push_cast; ring,
-            add_comm (1 : ℕ∞)] at h4
-          exact lt_trans (by exact_mod_cast Nat.lt_succ_self l)
-            ((ENat.add_lt_add_iff_right ENat.one_ne_top).1 h4)
-        rw [Function.Embedding.inr_apply, h1]
-        exact G.selfAvoidingRecursion_eq_comap (fun v => g (ω v)) m₀ .inr l (A := R) (B := ∅)
-          (fun x => by rcases x with a | b <;> simp [hR]) (notMem_empty b)
-      -- the split of the graph into the edges at the roots and the rest
-      have hlaw : G(Fin m ⊕ Fin n, p n).map (fun G => (cross G, G.comap Sum.inr)) =
-          μX.prod G(Fin n, p n) := map_adj_comap_binomialRandom
-      have hsplitm : Measurable fun G : SimpleGraph (Fin m ⊕ Fin n) =>
-          (cross G, G.comap Sum.inr) := measurable_of_countable _
-      set T' : (Fin m × Fin n → Prop) × SimpleGraph (Fin n) → ℝ := fun q =>
-        ∫ ω, Ψ q.1 q.2 ω ∂Measure.pi fun _ => ρ with hT'
-      have hT'm : Measurable T' := measurable_of_countable _
-      have hT'C : ∀ q, |T' q| ≤ C := fun q => abs_integral_le_of_forall_abs_le _ fun _ => hC _
-      have hFC : ∀ X, |F X| ≤ C := fun X => abs_integral_le_of_forall_abs_le _ fun H => hT'C (X, H)
-      have h1 : |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) (p n) (l + 1) Sum.inl Φ -
-          ∫ X, F X ∂μX| ≤ 2 * C * G(Fin m ⊕ Fin n, p n).real (A n) := by
-        have h2 : ∫ X, F X ∂μX =
-            ∫ G, T' (cross G, G.comap Sum.inr) ∂G(Fin m ⊕ Fin n, p n) := by
-          rw [← integral_map hsplitm.aemeasurable hT'm.aestronglyMeasurable, hlaw,
-            integral_prod _ (integrable_of_forall_abs_le hT'm hT'C)]
-        rw [h2, rootMean, ← integral_sub (.of_finite) (.of_finite)]
-        refine (abs_integral_le_integral_abs).trans ?_
-        refine (integral_mono (μ := G(Fin m ⊕ Fin n, p n)) (.of_finite)
-          (((integrable_const (2 * C)).indicator (s := A n) (Set.toFinite _).measurableSet))
-          fun G => ?_).trans_eq ?_
-        · by_cases hG : G ∈ A n
-          · rw [Set.indicator_of_mem hG, two_mul]
-            exact (abs_sub _ _).trans (add_le_add
-              (abs_integral_le_of_forall_abs_le _ fun _ => hC _) (hT'C _))
-          · rw [Set.indicator_of_notMem hG]
-            simp only [hT', hgood G hG, sub_self, abs_zero, le_refl]
-        · rw [integral_indicator_const _ (Set.toFinite _).measurableSet, smul_eq_mul, mul_comm]
-      -- for disjoint neighbourhoods the value only depends on their sizes
-      have hFB : ∀ X, Dis X → F X = B n (dX X) := by
-        intro X hX
-        set d := dX X with hd
-        have hdisj : (Set.univ : Set (Fin m)).PairwiseDisjoint (S X) := fun j _ j' _ h => hX j j' h
-        have hKn : ∑ j, d j ≤ n := by
-          have := card_le_univ (univ.biUnion (S X))
-          rw [card_biUnion (by simpa using hdisj), Fintype.card_fin] at this
-          exact this
-        set ι : Fin (∑ j, d j) → Fin n := fun x =>
-          (S X (finSigmaFinEquiv.symm x).1).equivFin.symm (finSigmaFinEquiv.symm x).2 with hι
-        have hmemS : ∀ x, ι x ∈ S X (finSigmaFinEquiv.symm x).1 := fun x => by
-          simp only [hι]
-          exact Subtype.prop _
-        have hinj : Injective ι := by
-          intro x y h
-          apply finSigmaFinEquiv.symm.injective
-          have hx := hmemS x
-          have hy := hmemS y
-          rw [h] at hx
-          have h1 : (finSigmaFinEquiv.symm x).1 = (finSigmaFinEquiv.symm y).1 := by
-            by_contra hne
-            exact Finset.disjoint_left.1 (hX _ _ hne) hx hy
-          have key : ∀ a b : (j : Fin m) × Fin (d j), a.1 = b.1 →
-              (((S X a.1).equivFin.symm a.2 : Fin n) = (S X b.1).equivFin.symm b.2) → a = b := by
-            rintro ⟨j, i⟩ ⟨j', i'⟩ h1 h2
-            dsimp only at h1
-            subst h1
-            have := (S X j).equivFin.symm.injective (Subtype.ext h2)
-            subst this
-            rfl
-          exact key _ _ h1 h
-        have hsumS : ∀ (j : Fin m) (f : Fin n → M),
-            ∑ b ∈ S X j, f b = ∑ i : Fin (d j), f (ι (finSigmaFinEquiv ⟨j, i⟩)) := by
-          intro j f
-          rw [← sum_coe_sort]
-          refine (Fintype.sum_equiv (S X j).equivFin.symm _ _ fun i => ?_).symm
-          have h : ∀ a : (j : Fin m) × Fin (d j), a = ⟨j, i⟩ →
-              ((S X a.1).equivFin.symm a.2 : Fin n) = (S X j).equivFin.symm i := by
-            rintro a rfl
-            rfl
-          exact congrArg f (h _ (Equiv.symm_apply_apply _ _))
-        have hroot : F X = rootMean ρ g m₀ (p n) l (⟨ι, hinj⟩ : Fin (∑ j, d j) ↪ Fin n)
-            (childTest ρ g Φ d) := by
-          refine integral_congr_ae (ae_of_all _ fun H => ?_)
-          have hmp := measurePreserving_sumPiEquivProdPi
-            (X := fun _ : Fin m ⊕ Fin n => Ω) fun _ => ρ
-          set Θ : (Fin m → Ω) × (Fin n → Ω) → ℝ := fun q =>
-            Φ fun j => g (q.1 j) (∑ b ∈ S X j,
-              H.selfAvoidingRecursion (fun b => g (q.2 b)) m₀ l ∅ b) with hΘ
-          have hrec : ∀ b : Fin n, Measurable fun ω : Fin n → Ω =>
-              H.selfAvoidingRecursion (fun b => g (ω b)) m₀ l ∅ b := fun b =>
-            (measurable_pi_apply b).comp (measurable_values hg H l id)
-          have hΘm : Measurable Θ := hΦ.comp (.of_eval fun j => measurable_node hg
-            ((measurable_pi_apply j).comp measurable_fst)
-            (Finset.measurable_sum _ fun b _ => (hrec b).comp measurable_snd))
-          have hΘi : Integrable Θ ((Measure.pi fun _ : Fin m => ρ).prod
-              (Measure.pi fun _ : Fin n => ρ)) := integrable_of_forall_abs_le hΘm fun _ => hC _
-          calc ∫ ω, Ψ X H ω ∂Measure.pi (fun _ => ρ)
-              = ∫ q, Θ q ∂(Measure.pi fun _ : Fin m => ρ).prod (Measure.pi fun _ : Fin n => ρ) := by
-                rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable
-                  hΘm.aestronglyMeasurable]
-                rfl
-            _ = ∫ ω', ∫ ω, Θ (ω, ω') ∂(Measure.pi fun _ => ρ) ∂Measure.pi fun _ => ρ :=
-                integral_prod_symm _ hΘi
-            _ = _ := by
-                refine integral_congr_ae (ae_of_all _ fun ω' => ?_)
-                refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-                simp only [hΘ, hsumS, Function.Embedding.coeFn_mk]
-        rw [hroot, rootMean_eq_inl hg _ (p n) l (measurable_childTest hg hΦ d), Fintype.card_fin]
-        simp only [hB, ite_eq_left hKn]
-      -- the roots rarely share a neighbour
-      have hnd : μX.real {X | ¬Dis X} ≤ G(Fin m ⊕ Fin n, p n).real (A n) := by
-        have h2 : μX = G(Fin m ⊕ Fin n, p n).map cross := by
-          have := congrArg (fun μ => Measure.map Prod.fst μ) hlaw
-          simp only [Measure.map_map measurable_fst hsplitm] at this
-          rw [Measure.map_fst_prod, measure_univ, one_smul] at this
-          exact this.symm
-        rw [h2, map_measureReal_apply (measurable_of_countable _) (Set.toFinite _).measurableSet]
-        refine measureReal_mono (fun G hG => ?_) (measure_ne_top _ _)
-        simp only [Set.mem_preimage, Set.mem_ofPred_eq, hDis] at hG
-        push Not at hG
-        obtain ⟨j, j', hne, hnot⟩ := hG
-        obtain ⟨b, hb, hb'⟩ := not_disjoint_iff.1 hnot
-        have e1 : G.Adj (.inl j) (.inr b) := by simpa [hS, hcross] using hb
-        have e2 : G.Adj (.inr b) (.inl j') := by
-          have : G.Adj (.inl j') (.inr b) := by simpa [hS, hcross] using hb'
-          exact this.symm
-        refine Set.mem_iUnion₂.2 ⟨(j, j'), by simpa using hne, ?_⟩
-        refine (edist_le (Walk.cons e1 (Walk.cons e2 Walk.nil))).trans ?_
-        exact_mod_cast (by simp : (Walk.cons e1 (Walk.cons e2 Walk.nil)).length ≤ l + 2)
-      have h3 : |∫ X, F X ∂μX - ∫ X, B n (dX X) ∂μX| ≤
-          2 * C * G(Fin m ⊕ Fin n, p n).real (A n) := by
-        have hFm : Measurable F := measurable_of_countable _
-        have hBm : Measurable fun X => B n (dX X) := measurable_of_countable _
-        rw [← integral_sub (integrable_of_forall_abs_le hFm hFC)
-          (integrable_of_forall_abs_le hBm fun X => hBC n _)]
-        refine (abs_integral_le_integral_abs).trans ?_
-        refine (integral_mono (μ := μX) (.of_finite)
-          (((integrable_const (2 * C)).indicator (s := {X | ¬Dis X})
-            (Set.toFinite _).measurableSet)) fun X => ?_).trans ?_
-        · by_cases hX : Dis X
-          · rw [Set.indicator_of_notMem (by simpa using hX), hFB X hX, sub_self, abs_zero]
-          · rw [Set.indicator_of_mem (by simpa using hX), two_mul]
-            exact (abs_sub _ _).trans (add_le_add (hFC _) (hBC _ _))
-        · rw [integral_indicator_const _ (Set.toFinite _).measurableSet, smul_eq_mul, mul_comm]
-          exact mul_le_mul_of_nonneg_left hnd (by positivity)
-      -- the law of the numbers of neighbours
-      have h4 : ∫ X, B n (dX X) ∂μX = ∑' d, w n d * B n d := by
-        have hdm : Measurable dX := measurable_of_countable _
-        have hlawd : μX.map dX = Measure.pi fun _ : Fin m => bin n := by
-          have hcur : (Measure.infinitePi fun _ : Fin m × Fin n =>
-              Ber(True, False, p n)).map (fun X j b => X (j, b)) =
-              Measure.pi fun _ : Fin m => Measure.infinitePi fun _ : Fin n =>
-                Ber(True, False, p n) := by
-            rw [← Measure.infinitePi_eq_pi]
-            exact Measure.infinitePi_map_curry
-              (fun (_ : Fin m) (_ : Fin n) => Ber(True, False, p n))
-          have hone : (Measure.infinitePi fun _ : Fin n => Ber(True, False, p n)).map
-              (fun q => Set.ncard {b | q b}) = bin n := by
-            have hu : (fun _ : Fin n => Ber(True, False, p n)) =
-                fun b : Fin n => Ber(b ∈ (Set.univ : Set (Fin n)), False, p n) := by
-              simp
-            rw [hbin, hu]
-            change _ = Measure.map Set.ncard setBer((Set.univ : Set (Fin n)), p n)
-            have hset : Measurable fun q : Fin n → Prop => {i | q i} :=
-              MeasurableEquiv.setOfPred.measurable
-            rw [setBernoulli_eq_map, Measure.map_map (measurable_of_countable _) hset]
-            rfl
-          have hfac : dX = (fun x : Fin m → Fin n → Prop => fun j => Set.ncard {b | x j b}) ∘
-              fun X j b => X (j, b) := by
-            funext X j
-            simp only [hdX, hS, Function.comp_apply]
-            rw [← Set.ncard_coe_finset, coe_filter_univ]
-          rw [hμX, hfac, ← Measure.map_map (measurable_of_countable _)
-            (measurable_of_countable _), hcur,
-            Measure.pi_map_pi (f := fun _ : Fin m => fun q : Fin n → Prop => Set.ncard {b | q b})
-              fun _ => (measurable_of_countable _).aemeasurable]
-          simp only [hone]
-        have hBn : Measurable (B n) := measurable_of_countable _
-        rw [← integral_map hdm.aemeasurable hBn.aestronglyMeasurable, hlawd,
-          integral_countable (integrable_of_forall_abs_le hBn (hBC n))]
-        rfl
-      rw [h4] at h3
-      calc |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) (p n) (l + 1) Sum.inl Φ - ∑' d, w n d * B n d|
-          ≤ |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) (p n) (l + 1) Sum.inl Φ - ∫ X, F X ∂μX| +
-              |∫ X, F X ∂μX - ∑' d, w n d * B n d| := abs_sub_le _ _ _
-        _ ≤ 4 * C * G(Fin m ⊕ Fin n, p n).real (A n) := by linarith
+        ∑' d, w n d * B n d| ≤ 4 * C * G(Fin m ⊕ Fin n, p n).real (A n) := fun n =>
+      abs_rootMean_succ_sub_tsum_le hg hΦ hC (p n) l
     have hdiff : Tendsto (fun n => rootMean ρ g m₀ (V := Fin m ⊕ Fin n) (p n) (l + 1) Sum.inl Φ -
         ∑' d, w n d * B n d) atTop (𝓝 0) := by
       refine squeeze_zero_norm herr ?_
@@ -622,18 +645,8 @@ theorem tendsto_integral_selfAvoidingRecursion_binomialRandom (hg : Measurable (
         (fun ν : Measure M => (((poissonMeasure c).prod ρ).prod
           (Measure.infinitePi fun _ : ℕ => ν)).map
             fun q => g q.1.2 (∑ i ∈ range q.1.1, q.2 i))^[l] (Measure.dirac m₀))) := by
-  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) :=
-    tendsto_zero_of_tendsto_natCast_mul hp
-  have hpm : Tendsto (fun k : ℕ => (k : ℝ) * p (k + m)) atTop (𝓝 c) := by
-    have h1 := hp.comp (tendsto_add_atTop_nat m)
-    have h2 := (hp0.comp (tendsto_add_atTop_nat m)).const_mul (m : ℝ)
-    rw [mul_zero] at h2
-    have := h1.sub h2
-    rw [sub_zero] at this
-    refine this.congr fun k => ?_
-    simp only [Function.comp_apply, Nat.cast_add]
-    ring
-  have hcore := tendsto_rootMean_inl (ρ := ρ) (m₀ := m₀) hg c l (fun k => p (k + m)) hpm m Φ hΦ C hC
+  have hcore := tendsto_rootMean_inl (ρ := ρ) (m₀ := m₀) hg c l (fun k => p (k + m))
+    (tendsto_natCast_mul_comp_add hp m) m Φ hΦ C hC
   have hshift : Tendsto (fun n : ℕ => n + 1 - m) atTop atTop :=
     tendsto_atTop_atTop.2 fun b => ⟨b + m, fun n hn => by omega⟩
   have key : Tendsto (fun n => rootMean ρ g m₀ (V := Fin m ⊕ Fin (n + 1 - m)) (p (n + 1)) l
