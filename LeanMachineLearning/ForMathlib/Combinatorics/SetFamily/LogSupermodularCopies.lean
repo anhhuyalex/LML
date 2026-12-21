@@ -389,7 +389,98 @@ private theorem marginal_mul_le {u : Finset ι} {v : ι} (hv : v ∉ u) {f : Fin
     rw [← insert_union_distrib, ← insert_inter_distrib] at h
     exact h.trans_eq (mul_comm _ _)
 
-variable [Fintype ι] [Fintype κ]
+variable [Fintype κ] {u : Finset ι} {v : ι} {f : Finset ι → ℝ} {g : (κ → Finset ι) → ℝ}
+
+omit [Fintype κ] in
+private theorem piecewise_insert_subset {y : κ → Finset ι} (hy : ∀ c, y c ⊆ u) (S : Finset κ)
+    (c : κ) : S.piecewise (fun c => insert v (y c)) y c ⊆ insert v u := by
+  by_cases h : c ∈ S
+  · rw [piecewise_eq_of_mem _ _ _ h]
+    exact insert_subset_insert _ (hy c)
+  · rw [piecewise_eq_of_notMem _ _ _ h]
+    exact (hy c).trans (subset_insert _ _)
+
+/-- Summing over which copies contain `v` preserves log-supermodularity (four functions theorem). -/
+private theorem sum_piecewise_insert_mul_le (hv : v ∉ u)
+    (hg0 : ∀ x, (∀ c, x c ⊆ insert v u) → 0 < g x)
+    (hg : ∀ x y, (∀ c, x c ⊆ insert v u) → (∀ c, y c ⊆ insert v u) →
+      g x * g y ≤ g (x ⊔ y) * g (x ⊓ y))
+    {y y' : κ → Finset ι} (hy : ∀ c, y c ⊆ u) (hy' : ∀ c, y' c ⊆ u) :
+    (∑ S : Finset κ, g (S.piecewise (fun c => insert v (y c)) y)) *
+        ∑ S : Finset κ, g (S.piecewise (fun c => insert v (y' c)) y') ≤
+      (∑ S : Finset κ, g (S.piecewise (fun c => insert v ((y ⊔ y') c)) (y ⊔ y'))) *
+        ∑ S : Finset κ, g (S.piecewise (fun c => insert v ((y ⊓ y') c)) (y ⊓ y')) := by
+  have hyv (c : κ) : v ∉ y c := fun h => hv (hy c h)
+  have hyv' (c : κ) : v ∉ y' c := fun h => hv (hy' c h)
+  have hmeet (c : κ) : (y ⊓ y') c ⊆ u := inter_subset_left.trans (hy c)
+  have hjoin (c : κ) : (y ⊔ y') c ⊆ u := union_subset (hy c) (hy' c)
+  have hpos {y : κ → Finset ι} (hy : ∀ c, y c ⊆ u) (S : Finset κ) :
+      0 ≤ g (S.piecewise (fun c => insert v (y c)) y) :=
+    (hg0 _ (piecewise_insert_subset hy S)).le
+  have key := four_functions_theorem
+    (fun S : Finset κ => g (S.piecewise (fun c => insert v (y c)) y))
+    (fun S : Finset κ => g (S.piecewise (fun c => insert v (y' c)) y'))
+    (fun S : Finset κ => g (S.piecewise (fun c => insert v ((y ⊓ y') c)) (y ⊓ y')))
+    (fun S : Finset κ => g (S.piecewise (fun c => insert v ((y ⊔ y') c)) (y ⊔ y')))
+    (hpos hy) (hpos hy') (hpos hmeet) (hpos hjoin) (fun S T => by
+      refine (hg _ _ (piecewise_insert_subset hy S) (piecewise_insert_subset hy' T)).trans_eq ?_
+      rw [piecewise_insert_inf hyv hyv', piecewise_insert_sup, mul_comm]) univ univ
+  rw [univ_infs_univ, univ_sups_univ] at key
+  exact key.trans_eq (mul_comm _ _)
+
+variable [Fintype ι]
+
+/-- The marginal over which copies contain `v` stays below the product of `s ↦ f s + f (s ∪ v)`
+over the order statistics. -/
+private theorem sum_piecewise_insert_le_prod (hv : v ∉ u)
+    (hf0 : ∀ s ⊆ insert v u, 0 < f s)
+    (hf : ∀ s ⊆ insert v u, ∀ t ⊆ insert v u, f s * f t ≤ f (s ∪ t) * f (s ∩ t))
+    (hg0 : ∀ x, (∀ c, x c ⊆ insert v u) → 0 < g x)
+    (hg : ∀ x y, (∀ c, x c ⊆ insert v u) → (∀ c, y c ⊆ insert v u) →
+      g x * g y ≤ g (x ⊔ y) * g (x ⊓ y))
+    (hgf : ∀ x, (∀ c, x c ⊆ insert v u) →
+      g x ≤ ∏ j ∈ range (Fintype.card κ), f {v | j < #{c | v ∈ x c}})
+    {y : κ → Finset ι} (hy : ∀ c, y c ⊆ u) :
+    ∑ S : Finset κ, g (S.piecewise (fun c => insert v (y c)) y) ≤
+      ∏ j ∈ range (Fintype.card κ),
+        (f (univ.filter fun i => j < #{c | i ∈ y c}) +
+          f (insert v (univ.filter fun i => j < #{c | i ∈ y c}))) := by
+  have hyv (c : κ) : v ∉ y c := fun h => hv (hy c h)
+  set L : ℕ → Finset ι := fun j => {i | j < #{c | i ∈ y c}} with hL
+  have hLu (j : ℕ) : L j ⊆ u := fun i hi => by
+    obtain ⟨c, hc⟩ := card_pos.1 (Nat.zero_lt_of_lt (mem_filter.1 hi).2)
+    exact hy c (mem_filter.1 hc).2
+  have hsub (j : ℕ) : L j ⊆ insert v u := (hLu j).trans (subset_insert _ _)
+  have hins (j : ℕ) : insert v (L j) ⊆ insert v u := insert_subset_insert _ (hLu j)
+  have hnv (j : ℕ) : v ∉ L j := fun h => hv (hLu j h)
+  set r : ℕ → ℝ := fun j => f (insert v (L j)) / f (L j) with hr
+  have hr0 (j : ℕ) : 0 < r j := div_pos (hf0 _ (hins j)) (hf0 _ (hsub j))
+  have hranti : Antitone r := fun i j hij => by
+    have hLij : L j ⊆ L i := antitone_filter_lt_card univ y hij
+    have h := hf _ (hins j) _ (hsub i)
+    rw [insert_union, union_eq_right.2 hLij, insert_inter_of_notMem (hnv i),
+      inter_eq_left.2 hLij] at h
+    simp only [hr]
+    rwa [div_le_div_iff₀ (hf0 _ (hsub j)) (hf0 _ (hsub i))]
+  have hbound (S : Finset κ) : g (S.piecewise (fun c => insert v (y c)) y) ≤
+      (∏ j ∈ range (Fintype.card κ), f (L j)) * ∏ j ∈ range #S, r j := by
+    refine (hgf _ (piecewise_insert_subset hy S)).trans_eq ?_
+    have h (j : ℕ) : f {i | j < #{c | i ∈ S.piecewise (fun c => insert v (y c)) y c}} =
+        f (L j) * if j ∈ range #S then r j else 1 := by
+      rw [filter_lt_card_piecewise_insert hyv]
+      simp only [mem_range]
+      split_ifs
+      exacts [(mul_div_cancel₀ _ (hf0 _ (hsub j)).ne').symm, (mul_one _).symm]
+    simp only [h]
+    rw [prod_mul_distrib, prod_ite_mem, inter_eq_right.2 (range_subset_range.2 (card_le_univ S))]
+  refine (Real.sum_le_mul_prod_one_add (fun S => hg0 _ (piecewise_insert_subset hy S))
+    (fun S T => ?_) hranti hr0 hbound).trans_eq ?_
+  · refine (hg _ _ (piecewise_insert_subset hy S) (piecewise_insert_subset hy T)).trans_eq ?_
+    rw [piecewise_insert_inf hyv hyv, piecewise_insert_sup, sup_idem, inf_idem]
+  · rw [← prod_mul_distrib]
+    refine prod_congr rfl fun j _ => ?_
+    simp only [hr]
+    rw [mul_add, mul_one, mul_div_cancel₀ _ (hf0 _ (hsub j)).ne']
 
 /-- **Ruozzi's inequality**: let `f > 0` be log-supermodular on the subsets of `u`, and let `g > 0`
 be log-supermodular on families `x : κ → Finset ι` of subsets of `u`, with
@@ -417,79 +508,15 @@ theorem sum_le_pow_sum_of_le_prod_filter_lt_card (u : Finset ι) (f : Finset ι 
   | @insert v u hv ih =>
     have hsub {s : Finset ι} (hs : s ⊆ u) : s ⊆ insert v u := hs.trans (subset_insert _ _)
     have hins {s : Finset ι} (hs : s ⊆ u) : insert v s ⊆ insert v u := insert_subset_insert _ hs
-    have hnv {s : Finset ι} (hs : s ⊆ u) : v ∉ s := fun h => hv (hs h)
-    -- the families `x` with `v` added to the copies in `S`
-    set x : (κ → Finset ι) → Finset κ → κ → Finset ι :=
-      fun y S => S.piecewise (fun c => insert v (y c)) y with hx
-    have hadd {y : κ → Finset ι} (hy : ∀ c, y c ⊆ u) (S : Finset κ) (c : κ) :
-        x y S c ⊆ insert v u := by
-      by_cases h : c ∈ S
-      · simp only [hx, piecewise_eq_of_mem _ _ _ h]
-        exact hins (hy c)
-      · simp only [hx, piecewise_eq_of_notMem _ _ _ h]
-        exact hsub (hy c)
     have hfsum : ∑ s ∈ (insert v u).powerset, f s =
         ∑ s ∈ u.powerset, (f s + f (insert v s)) := by
       rw [sum_powerset_insert hv, sum_add_distrib]
     rw [sum_piFinset_powerset_insert hv, hfsum]
-    refine ih (fun s => f s + f (insert v s)) (fun y => ∑ S, g (x y S))
+    exact ih (fun s => f s + f (insert v s)) _
       (fun s hs => add_pos (hf0 _ (hsub hs)) (hf0 _ (hins hs)))
       (fun s hs t ht => marginal_mul_le hv hf0 hf hs ht)
-      (fun y hy => sum_pos (fun S _ => hg0 _ (hadd hy S)) univ_nonempty)
-      (fun y y' hy hy' => ?_) fun y hy => ?_
-    · -- the marginal of `g`
-      have hyv (c : κ) : v ∉ y c := hnv (hy c)
-      have hyv' (c : κ) : v ∉ y' c := hnv (hy' c)
-      have hyy (c : κ) : (y ⊓ y') c ⊆ u := inter_subset_left.trans (hy c)
-      have hyy' (c : κ) : (y ⊔ y') c ⊆ u := union_subset (hy c) (hy' c)
-      have key := four_functions_theorem (fun S => g (x y S)) (fun S => g (x y' S))
-        (fun S => g (x (y ⊓ y') S)) (fun S => g (x (y ⊔ y') S)) (fun S => (hg0 _ (hadd hy S)).le)
-        (fun S => (hg0 _ (hadd hy' S)).le) (fun S => (hg0 _ (hadd hyy S)).le)
-        (fun S => (hg0 _ (hadd hyy' S)).le)
-        (fun S T => by
-          refine (hg _ _ (hadd hy S) (hadd hy' T)).trans_eq ?_
-          simp only [hx]
-          rw [piecewise_insert_inf hyv hyv', piecewise_insert_sup]
-          exact mul_comm _ _) univ univ
-      rw [univ_infs_univ, univ_sups_univ] at key
-      exact key.trans_eq (mul_comm _ _)
-    · -- the bound on the marginal of `g`
-      have hyv (c : κ) : v ∉ y c := hnv (hy c)
-      set L : ℕ → Finset ι := fun j => {i | j < #{c | i ∈ y c}} with hL
-      have hLu (j : ℕ) : L j ⊆ u := fun i hi => by
-        obtain ⟨c, hc⟩ := card_pos.1 (Nat.zero_lt_of_lt (mem_filter.1 hi).2)
-        exact hy c (mem_filter.1 hc).2
-      set r : ℕ → ℝ := fun j => f (insert v (L j)) / f (L j) with hr
-      have hr0 (j : ℕ) : 0 < r j := div_pos (hf0 _ (hins (hLu j))) (hf0 _ (hsub (hLu j)))
-      have hranti : Antitone r := fun i j hij => by
-        have hLij : L j ⊆ L i := antitone_filter_lt_card univ y hij
-        have h := hf _ (hins (hLu j)) _ (hsub (hLu i))
-        rw [insert_union, union_eq_right.2 hLij, insert_inter_of_notMem (hnv (hLu i)),
-          inter_eq_left.2 hLij] at h
-        simp only [hr]
-        rwa [div_le_div_iff₀ (hf0 _ (hsub (hLu j))) (hf0 _ (hsub (hLu i)))]
-      have hbound (S : Finset κ) : g (x y S) ≤
-          (∏ j ∈ range (Fintype.card κ), f (L j)) * ∏ j ∈ range #S, r j := by
-        refine (hgf _ (hadd hy S)).trans_eq ?_
-        have hS : range #S ⊆ range (Fintype.card κ) := range_subset_range.2 (card_le_univ S)
-        have h (j : ℕ) : f {i | j < #{c | i ∈ x y S c}} =
-            f (L j) * if j ∈ range #S then r j else 1 := by
-          simp only [hx]
-          rw [filter_lt_card_piecewise_insert hyv]
-          simp only [mem_range]
-          split_ifs
-          · exact (mul_div_cancel₀ _ (hf0 _ (hsub (hLu j))).ne').symm
-          · rw [mul_one]
-        simp only [h]
-        rw [prod_mul_distrib, prod_ite_mem, inter_eq_right.2 hS]
-      refine (Real.sum_le_mul_prod_one_add (fun S => hg0 _ (hadd hy S))
-        (fun S T => ?_) hranti hr0 hbound).trans_eq ?_
-      · refine (hg _ _ (hadd hy S) (hadd hy T)).trans_eq ?_
-        simp only [hx]
-        rw [piecewise_insert_inf hyv hyv, piecewise_insert_sup, sup_idem, inf_idem]
-      · rw [← prod_mul_distrib]
-        refine prod_congr rfl fun j _ => ?_
-        simp only [hr]
-        rw [mul_add, mul_one, mul_div_cancel₀ _ (hf0 _ (hsub (hLu j))).ne']
+      (fun y hy => sum_pos (fun S _ => hg0 _ (piecewise_insert_subset hy S)) univ_nonempty)
+      (fun y y' hy hy' => sum_piecewise_insert_mul_le hv hg0 hg hy hy')
+      fun y hy => sum_piecewise_insert_le_prod hv hf0 hf hg0 hg hgf hy
 
 end Finset

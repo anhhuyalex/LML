@@ -19,6 +19,7 @@ with stabilizers of order `∏ b, (n b)!`.
 ## Main results
 
 * `Finset.card_filter_perm_comp_eq`: the permutations carrying one function to another;
+* `Finset.card_filter_perm_mem_iff_mul_choose`: the permutations carrying one set onto another;
 * `Finset.card_filter_card_fiber_eq_multinomial`: the count of functions with given fiber sizes;
 * `Nat.multinomial_eq_card_words`: the same for words, counting letter multiplicities.
 -/
@@ -56,6 +57,28 @@ theorem card_filter_perm_comp_eq (y₀ y : κ → β) (h : ∀ b, #{c | y c = b}
       simp
   rw [hstab, ← Fintype.card_subtype, DomMulAct.stabilizer_card]
   exact prod_congr rfl fun b _ => by rw [Fintype.card_subtype]
+
+/-- **The permutations carrying `B` onto `A`**: if `#B = #A`, a fraction `1 / C(|κ|, #A)` of the
+permutations `g` of `κ` satisfy `g c ∈ A ↔ c ∈ B` for all `c`. -/
+theorem card_filter_perm_mem_iff_mul_choose {A B : Finset κ} (h : #B = #A) :
+    #{g : Equiv.Perm κ | ∀ c, g c ∈ A ↔ c ∈ B} * (Fintype.card κ).choose #A =
+      (Fintype.card κ)! := by
+  set y₀ : κ → Bool := fun c => decide (c ∈ A) with hy₀
+  set y : κ → Bool := fun c => decide (c ∈ B) with hy
+  have hfib (C : Finset κ) (hC : #C = #A) (b : Bool) :
+      #{c | decide (c ∈ C) = b} = if b then #A else Fintype.card κ - #A := by
+    cases b
+    · simp only [decide_eq_false_iff_not, filter_notMem_eq_sdiff, ← compl_eq_univ_sdiff,
+        card_compl, hC, Bool.false_eq_true, ite_false]
+    · simp only [decide_eq_true_eq, filter_univ_mem, hC, ite_true]
+  have hset : ({g : Equiv.Perm κ | ∀ c, g c ∈ A ↔ c ∈ B} : Finset (Equiv.Perm κ)) =
+      ({g | y₀ ∘ g = y} : Finset (Equiv.Perm κ)) :=
+    filter_congr fun g _ => by simp [funext_iff, hy₀, hy]
+  rw [hset, card_filter_perm_comp_eq y₀ y fun b => by rw [hy₀, hy, hfib B h, hfib A rfl],
+    Fintype.prod_bool]
+  simp only [hy₀, hfib A rfl, ite_true, Bool.false_eq_true, ite_false]
+  rw [mul_comm, ← mul_assoc]
+  exact Nat.choose_mul_factorial_mul_factorial (card_le_univ A)
 
 /-- **The functions with fiber sizes `n b`**, where `∑ b, n b = |κ|`, are counted by the
 multinomial coefficient. -/

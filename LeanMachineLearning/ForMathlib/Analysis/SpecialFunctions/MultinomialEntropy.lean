@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.Analysis.SpecialFunctions.Stirling
+public import Mathlib.Data.Nat.Choose.Multinomial
 
 /-!
 # The growth rate of a multinomial coefficient is the entropy of the frequencies
@@ -15,7 +16,8 @@ public import Mathlib.Analysis.SpecialFunctions.Stirling
 
 * `Real.tendsto_log_factorial_sub_div`: `log n! = n log n - n + o(n)`;
 * `Real.tendsto_log_factorial_sub_sum_div`: if `∑ t, n M t = M` and `n M t / M → b t > 0`, then
-  `(log M! - ∑ t, log (n M t)!) / M → ∑ t, -b t log (b t)`.
+  `(log M! - ∑ t, log (n M t)!) / M → ∑ t, -b t log (b t)`;
+* `Real.tendsto_log_multinomial_div`: the same for `log (Nat.multinomial s (n M)) / M`.
 -/
 
 @[expose] public section
@@ -87,5 +89,21 @@ theorem tendsto_log_factorial_sub_sum_div {β : Type*} {s : Finset β} {n : ℕ 
   simp only [herr, sum_sub_distrib]
   rw [hcast]
   ring
+
+/-- **The exponential growth rate of multinomial coefficients**: if `∑ t, n M t = M` and
+`n M t / M → b t > 0`, then `log (Nat.multinomial s (n M)) / M → ∑ t, -b t log (b t)`. -/
+theorem tendsto_log_multinomial_div {β : Type*} {s : Finset β} {n : ℕ → β → ℕ} {b : β → ℝ}
+    (hb : ∀ t ∈ s, 0 < b t) (hsum : ∀ᶠ M in atTop, ∑ t ∈ s, n M t = M)
+    (h : ∀ t ∈ s, Tendsto (fun M => (n M t : ℝ) / M) atTop (𝓝 (b t))) :
+    Tendsto (fun M : ℕ => log (Nat.multinomial s (n M)) / M) atTop
+      (𝓝 (∑ t ∈ s, negMulLog (b t))) := by
+  refine (tendsto_log_factorial_sub_sum_div hb hsum h).congr' ?_
+  filter_upwards [hsum] with M hM
+  have h := congrArg (fun k : ℕ => log k) (Nat.multinomial_spec s (n M))
+  simp only [hM, Nat.cast_mul, Nat.cast_prod] at h
+  rw [log_mul (prod_pos fun t _ => Nat.cast_pos.2 (Nat.factorial_pos _)).ne'
+    (Nat.cast_pos.2 (Nat.multinomial_pos _ _)).ne',
+    log_prod fun t _ => (Nat.cast_pos.2 (Nat.factorial_pos _)).ne'] at h
+  rw [← h, add_sub_cancel_left]
 
 end Real
