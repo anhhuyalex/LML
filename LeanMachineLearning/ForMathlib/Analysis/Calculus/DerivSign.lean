@@ -55,7 +55,3 @@ theorem deriv_sub_deriv_gt_of_convex {ψ : ℝ → ℝ} {lam c dm d0 dp : ℝ} (
   rw [div_le_iff₀ hlam] at s2 s4
   rw [le_div_iff₀ hlam] at s3
   rcases h with h | h <;> nlinarith
-
-open Filter Topology Set in
-
-open Filter Topology Set in

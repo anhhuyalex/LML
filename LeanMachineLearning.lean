@@ -449,7 +449,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteSupport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LevyProkhorovMetric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompBilinProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted

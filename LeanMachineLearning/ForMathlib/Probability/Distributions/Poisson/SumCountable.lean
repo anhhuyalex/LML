@@ -71,6 +71,6 @@ theorem HasLaw.ae_eq_zero_of_poisson_zero {X : Ω → ℕ}
 theorem iIndepFun.hasLaw_fun_sum_poissonMeasure [Fintype ι] {X : ι → Ω → ℕ}
     {r : ι → ℝ≥0} (hX : iIndepFun X P) (hLaw : ∀ i, HasLaw (X i) Po(r i) P) :
     HasLaw (fun ω => ∑ i, X i ω) Po(∑ i, r i) P := by
-  simpa using hX.hasLaw_sum_poissonMeasure hLaw Finset.univ
+  simpa using hX.hasLaw_sum_poissonMeasure (s := Finset.univ) fun i _ => hLaw i
 
 end ProbabilityTheory

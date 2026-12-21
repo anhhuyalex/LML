@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
+public import TauCeti.Probability.Concentration.SubgaussianTail
+public import TauCeti.Probability.Moments.SubGaussian.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-! # Lemmas about sub-Gaussian random variables
@@ -103,13 +105,6 @@ namespace HasSubgaussianMGF
 
 variable {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X Y : Ω → ℝ} {c cX cY : ℝ≥0}
 
-/-- A random variable with a sub-Gaussian moment-generating function with parameter `c` also has
-a sub-Gaussian moment-generating function with any larger parameter. -/
-lemma mono (h : HasSubgaussianMGF X c μ) {c' : ℝ≥0} (hcc' : c ≤ c') :
-    HasSubgaussianMGF X c' μ where
-  integrable_exp_mul := h.integrable_exp_mul
-  mgf_le t := (h.mgf_le t).trans (by gcongr)
-
 /-- A weighted sum of independent sub-Gaussian variables is sub-Gaussian, with variance proxy
 the sum of the individual proxies times the squared weights. -/
 lemma sum_const_mul_of_iIndepFun {ι : Type*} {Y : ι → Ω → ℝ} (hY : iIndepFun Y μ)
@@ -128,17 +123,6 @@ lemma measure_le_le (h : HasSubgaussianMGF X c μ) {ε : ℝ} (hε : 0 ≤ ε) :
   simp_rw [le_neg (b := ε), ← Pi.neg_apply]
   exact h.neg.measure_ge_le hε
 
-/-- Two-sided Chernoff bound for a sub-Gaussian random variable:
-`ℙ(ε ≤ |X|) ≤ 2 exp (-ε² / (2c))`. -/
-lemma measureReal_abs_ge_le (h : HasSubgaussianMGF X c μ) {ε : ℝ} (hε : 0 ≤ ε) :
-    μ.real {ω | ε ≤ |X ω|} ≤ 2 * exp (-ε ^ 2 / (2 * c)) := by
-  have : IsFiniteMeasure μ := by simpa [integrable_const_iff] using h.integrable_exp_mul 0
-  have hset : {ω | ε ≤ |X ω|} ⊆ {ω | ε ≤ X ω} ∪ {ω | X ω ≤ -ε} := fun ω (hω : ε ≤ |X ω|) => by
-    rcases le_abs.1 hω with h | h
-    · exact Or.inl h
-    · exact Or.inr (show X ω ≤ -ε by linarith)
-  refine (measureReal_mono hset).trans ((measureReal_union_le _ _).trans ?_)
-  linarith [h.measure_ge_le hε, h.measure_le_le hε]
 
 /-- **Hoeffding inequality** for sub-Gaussian random variables. -/
 lemma measure_sum_le_le_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepFun X μ)

@@ -117,8 +117,8 @@ theorem norm_integral_sub_integral_le_of_resolventTransform {ν ρ : Measure ℝ
     exact (h.integral_prod_right (ν := m)).measurable
   have hSb : ∀ (m : Measure ℝ) [IsProbabilityMeasure m] (t : ℝ), ‖S m t‖ ≤ (ε : ℝ)⁻¹ :=
     fun m _ t => by
-      have h := norm_resolventTransform_le m (z := t + ε * I) (by rw [him]; exact hε'.ne')
-      rwa [him, abs_of_pos hε'] at h
+      have h := norm_resolventTransform_le (μ := m) (z := t + ε * I) (by rw [him]; exact hε'.ne')
+      rwa [him, abs_of_pos hε', probReal_univ, mul_one] at h
   have hint : ∀ (m : Measure ℝ) [IsProbabilityMeasure m],
       Integrable fun t => (Real.pi⁻¹ * (S m t).im) • f t := fun m _ => by
     refine hfi.bdd_smul (Real.pi⁻¹ * (ε : ℝ)⁻¹)
@@ -228,8 +228,8 @@ private theorem tendsto_integral_norm_integral_sub_of_hasCompactSupport
   have hDb : ∀ i ω t, D i ω t ≤ ‖f t‖ * ((ε : ℝ)⁻¹ + (ε : ℝ)⁻¹) := fun i ω t => by
     have hb : ∀ (m : Measure ℝ) [IsProbabilityMeasure m],
         ‖resolventTransform (A := ℂ) m (t + ε * I)‖ ≤ (ε : ℝ)⁻¹ := fun m _ => by
-      have h := norm_resolventTransform_le m (z := t + ε * I) (by rw [him]; exact hε'.ne')
-      rwa [him, abs_of_pos hε'] at h
+      have h := norm_resolventTransform_le (μ := m) (z := t + ε * I) (by rw [him]; exact hε'.ne')
+      rwa [him, abs_of_pos hε', probReal_univ, mul_one] at h
     exact mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (add_le_add (hb _) (hb _)))
       (norm_nonneg _)
   have hD0 : ∀ i ω t, 0 ≤ D i ω t := fun i ω t => mul_nonneg (norm_nonneg _) (norm_nonneg _)
