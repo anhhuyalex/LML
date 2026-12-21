@@ -4459,15 +4459,15 @@ Fibering over the partner $b$ of $a$ by the equivalence $\mathrm{Pairing}(H)\sim
 (\texttt{Pairing.eraseEquiv}) identifies the pairings in which $a$ is paired with $b$ with the pairings of $H\setminus\{a,b\}$,
 whose number depends only on its size. Induction on the number of prescribed pairs removes them one at a time. The first moment
 interchanges the two sums and uses that each pair is a block of exactly $\#\{P\}/(|H|-1)$ pairings.
-The local limit is Theorem~\ref{thm:inference-zk:configuration-tree-like}; the Bethe limit on random regular graphs is not
-formalized.
+The local limit is Theorem~\ref{thm:inference-zk:configuration-tree-like}, and the Bethe limit for the ferromagnetic Ising
+model is Theorem~\ref{thm:inference-zk:regular-ferro-free-entropy}; for other models it is not formalized.
 \end{proof}
 
 \begin{theorem}[The configuration model is locally tree-like]\label{thm:inference-zk:configuration-tree-like}
   \lean{Finpartition.Pairing.graph, iterate_finRotate_apply_ne,
         Finpartition.Pairing.exists_mem_rootedCycles_of_adj, Finpartition.Pairing.exists_mem_rootedCycles_of_isCycle,
         Finpartition.Pairing.ncard_subset_edgeSet_graph_mul_le,
-        Finpartition.Pairing.tendsto_ncard_not_isTree_ball_div_card}
+        Finpartition.Pairing.eventually_forall_ncard_not_isTree_ball_div_card_lt}
   \leanok
   \uses{lem:inference-zk:pairing-moments, thm:inference-zk:locally-tree-like}
 \zksource{Chapter 4, Exercise~4.2 and Chapter 6, Exercise~6.3 (c): random regular graphs}
@@ -4479,8 +4479,8 @@ most $d$ half-edges, a set $E$ of pairs of vertices consists of edges for at mos
 \frac{d^{2|E|}}{\prod_{j<|E|}(|H|-2j-1)}
 \]
 of the pairings. Hence, along models with $|H|\to\infty$ and $|V|=O(|H|)$ (in particular $d$-regular graphs with
-$|V|\to\infty$), for every radius $\ell$ the ball of radius $\ell$ around a given vertex is a tree with probability tending
-to $1$.
+$|V|\to\infty$), for every radius $\ell$ the ball of radius $\ell$ around a vertex is a tree with probability tending
+to $1$, uniformly in the vertex.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4772,14 +4772,14 @@ limit theorem.
 
 \begin{theorem}[Sparse random graphs are locally tree-like]\label{thm:inference-zk:locally-tree-like}
   \lean{SimpleGraph.Reachable.exists_adj_dist_add_one_eq, SimpleGraph.exists_finset_of_not_isTree_induce_edist,
-        SimpleGraph.measureReal_not_isTree_ball_le, SimpleGraph.tendsto_measureReal_not_isTree_ball,
+        SimpleGraph.measureReal_not_isTree_ball_le, SimpleGraph.eventually_forall_measureReal_not_isTree_ball_lt,
         SimpleGraph.binomialRandom_real_not_isTree_ball_le, SimpleGraph.tendsto_binomialRandom_not_isTree_ball}
   \leanok
   \uses{thm:inference-zk:random-graph-degrees}
 \zksource{Chapter 4, Section~4.3.1}
 Take random graphs on finite vertex sets $V_n$ in which every set $E$ of at most $2\ell+1$ edges is present with probability
 at most $q_n^{|E|}$, where $q_n\to0$ and $|V_n|q_n$ is bounded (neither independence nor a particular model is assumed).
-Then the probability that the ball of radius $\ell$ around a given vertex is not a tree tends to $0$. In particular, if
+Then the probability that the ball of radius $\ell$ around a vertex is not a tree tends to $0$, uniformly in the vertex. In particular, if
 $np_n$ is bounded this holds for $G(n+1,p_n)$.
 \end{theorem}
 \begin{proof}
@@ -5242,7 +5242,8 @@ Writing the second copy of the system as $x'=xy$ turns both inequalities into av
   \lean{SimpleGraph.selfAvoidingRecursion, SimpleGraph.selfAvoidingRecursion_eq_comap,
         SimpleGraph.selfAvoidingRecursion_eq_of_forall_walk,
         SimpleGraph.selfAvoidingRecursion_congr,
-        SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate}
+        SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate,
+        SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate_of_degree}
   \leanok
 \zksource{Chapter 4, Section~4.3.1}
 Fix node functions $g_v$ and a value $m_0$. For a vertex $v$ and a set $A$ of excluded vertices put
@@ -5252,6 +5253,8 @@ $r^0_A(v)=m_0$ and $r^{l+1}_A(v)=g_v\big(\sum_{k\sim v,\,k\notin A}r^l_{A\cup\{v
 \item Nor does excluding further vertices, if every walk from $v$ to one of them which avoids $A$ is longer than $l$.
 \item $r^l_A(v)$ only depends on $g_x$ for $x$ at distance less than $l$ from $v$.
 \item On a forest, $r^n_{\{j\}}(i)$ is the message $i\to j$ after $n$ parallel sweeps from $m_0$.
+\item On a forest, if $g_v=g$ for all $v$, $i\sim j$ and every vertex at distance less than $n$ from $i$ has degree $d$,
+  then $r^n_{\{j\}}(i)$ is the $n$-th iterate of $x\mapsto g((d-1)x)$ at $m_0$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -5309,14 +5312,20 @@ spins in $S$ then feel the fields $h_i+\sum_{k\notin S}J_{ik}s_k$, bounded in ab
 \begin{theorem}[Magnetizations between two tree recursions]\label{thm:inference-zk:recursion-bounds}
   \lean{SimpleGraph.IsTree.integral_tilted_isingEnergy_mem_Icc,
         SimpleGraph.tanh_le_integral_tilted_isingEnergy,
-        SimpleGraph.integral_tilted_isingEnergy_mul_le_tanh}
+        SimpleGraph.integral_tilted_isingEnergy_mul_le_tanh,
+        SimpleGraph.integral_tilted_isingEnergy_mem_Icc_of_isRegular}
   \leanok
   \uses{lem:inference-zk:saw-recursion, thm:inference-zk:ising-comparison, thm:inference-zk:ising-tree}
 \zksource{Chapter 4, Sections~4.3.3 and~4.3.4}
 Let $h\ge0$, $J\ge0$, $g_v(y)={\rm atanh}(\tanh J\tanh(h_v+y))$, and suppose the ball of radius $n+1$ around $v$ is a
 tree. Put $H^{m_0}=h_v+\sum_{k\sim v}r^n_{\{v\}}(k)$. Then $\tanh H^0\le\langle s_v\rangle$, and for every
 $\varphi\ge0$ depending only on the spins outside the ball,
-$\langle s_v\varphi\rangle\le\tanh H^J\,\langle\varphi\rangle$. The rest of the graph is arbitrary.
+$\langle s_v\varphi\rangle\le\tanh H^J\,\langle\varphi\rangle$. The rest of the graph is arbitrary. If moreover $h_v=B\ge0$ for
+all $v$, and every vertex within distance $n$ of $v$ has degree $d$, then
+\[
+\tanh\big(B+d\,T^n0\big)\le\langle s_v\rangle\le\tanh\big(B+d\,T^nJ\big),\qquad
+T(u)={\rm atanh}\big(\tanh J\tanh(B+(d-1)u)\big).
+\]
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5396,6 +5405,86 @@ the boundary values $0$ and $J$ (Theorem~\ref{thm:inference-zk:recursion-bounds}
 s_0\rangle|\le U-B$ there, and it is bounded by $1+1/\tanh J$ elsewhere. The mean of $U-B$ converges to the gap between
 the recursions $T^{l+1}\delta_J$ and $T^{l+1}\delta_0$ as $n\to\infty$, which tends to $0$ as $l\to\infty$ by
 hypothesis; the probability that the ball is not a tree tends to $0$.
+\end{proof}
+
+\begin{theorem}[The Bethe free entropy of the regular ferromagnet]\label{thm:inference-zk:regular-bethe}
+  \lean{Real.tanh_add, hasDerivAt_comp_prodMk_of_stationary, Real.exists_isFixedPt_regularCavity, Real.regularBethe,
+        Real.hasDerivAt_regularBethe, Real.tendsto_regularBethe_sub_atTop}
+  \leanok
+  \uses{thm:inference-zk:monotone-concave}
+\zksource{Chapter 4, Section~4.4 and Exercise~4.2: the replica symmetric formula on a regular graph}
+Let $B>0$, $J>0$, $d\ge1$ and $u(h)={\rm atanh}(\tanh J\tanh h)$. The cavity equation $u=u(B+(d-1)u)$ has a solution
+$u_*\in(0,J]$, and its iteration from any $u\ge0$ converges to $u_*$. Put
+\[
+\Phi(B,h)=\log 2\cosh\big(B+d\,u(h)\big)-d\log\cosh u(h)+\frac d2\log\cosh J-\frac d2\log\big(1+\tanh J\tanh^2h\big)
+\]
+and $h_*(B)=B+(d-1)u_*(B)$. Then
+\[
+\frac{d}{dB}\,\Phi\big(B,h_*(B)\big)=\tanh\big(B+d\,u_*(B)\big),\qquad
+\lim_{B\to\infty}\Big(\Phi\big(B,h_*(B)\big)-B\Big)=\frac{dJ}2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The map $u\mapsto u(B+(d-1)u)$ is increasing and concave and takes a positive value at $0$, so it is a contraction towards
+$u_*$ on $[0,\infty)$. $\Phi$ is stationary in the cavity field at $h=h_*$: with $t=\tanh h$ and $k=\tanh J$,
+\begin{align*}
+\partial_h\Phi
+&=d\,u'(h)\big(\tanh(B+du(h))-\tanh u(h)\big)-\frac{d\,kt(1-t^2)}{1+kt^2}
+  &&\text{(chain rule)}\\
+&=d\,u'(h)\big(\tanh(h+u(h))-kt\big)-\frac{d\,kt(1-t^2)}{1+kt^2}
+  &&\text{($h=B+(d-1)u(h)$ at $h_*$)}\\
+&=d\,u'(h)\,\frac{t(1-k^2t^2)}{1+kt^2}-\frac{d\,kt(1-t^2)}{1+kt^2}
+  &&\text{(addition formula for $\tanh$)}\\
+&=0 &&\text{($u'(h)=k(1-t^2)/(1-k^2t^2)$)} .
+\end{align*}
+Hence only the explicit dependence on $B$ contributes to the derivative. As $B\to\infty$, $h_*\ge B\to\infty$ and
+$u(h_*)\to J$, and $\cosh J\,(1+\tanh J)=e^J$.
+\end{proof}
+
+\begin{theorem}[The free entropy of the ferromagnet on random regular graphs]\label{thm:inference-zk:regular-ferro-free-entropy}
+  \lean{SimpleGraph.encard_setOf_edist_le_le, SimpleGraph.card_filter_exists_edist_le_le,
+        Finpartition.Pairing.degree_graph_le, Finpartition.Pairing.card_filter_degree_graph_lt_le,
+        SimpleGraph.hasDerivAt_log_sum_exp_isingEnergy_const,
+        SimpleGraph.log_sum_exp_isingEnergy_const_mem_Icc,
+        SimpleGraph.abs_log_sum_exp_isingEnergy_const_sub_le,
+        SimpleGraph.abs_sum_integral_tilted_isingEnergy_sub_le,
+        Finpartition.Pairing.tendsto_sum_card_degree_graph_lt_div,
+        Finpartition.Pairing.tendsto_sum_integral_tilted_graph_div,
+        Finpartition.Pairing.tendsto_sum_log_partition_graph_div}
+  \leanok
+  \uses{thm:inference-zk:regular-bethe, thm:inference-zk:configuration-tree-like,
+        thm:inference-zk:recursion-bounds, lem:inference-zk:pairing-moments}
+\zksource{Chapter 4, Section~4.4 and Exercise~4.2: the replica symmetric formula on a regular graph}
+Take $d$-regular configuration models, $d\ge1$, with $N\to\infty$ vertices, and the Ising model with field $B>0$ and
+coupling $J>0$ on the graph of a uniform pairing. With $u_*$ and $\Phi$ as in
+Theorem~\ref{thm:inference-zk:regular-bethe}, and $\mathbb E$ the average over pairings,
+\[
+\frac1N\sum_v\mathbb E\,\langle s_v\rangle\to\tanh(B+d\,u_*),\qquad
+\frac1N\,\mathbb E\log Z\to\Phi\big(B,B+(d-1)u_*\big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The graph is nearly regular.} A vertex of degree less than $d$ in the graph of a pairing carries a loop or a double
+edge, of which there are $O(1)$ on average, so only $o(N)$ vertices have degree less than $d$.
+
+\emph{Magnetizations.} Fix a radius $\ell$. A vertex whose ball of radius $\ell+1$ is a tree with all degrees $d$ within
+distance $\ell$ has its magnetization between $\tanh(B+dT^\ell0)$ and $\tanh(B+dT^\ell J)$
+(Theorem~\ref{thm:inference-zk:recursion-bounds}), and both tend to $\tanh(B+du_*)$ as $\ell\to\infty$. The other
+vertices are those whose ball is not a tree (a fraction $o(1)$, Theorem~\ref{thm:inference-zk:configuration-tree-like}) and
+those within distance $\ell$ of a vertex of degree less than $d$ (at most $\sum_{i\le\ell}d^i$ for each).
+
+\emph{Integration in the field.} Write $F_N(B)=\mathbb E\log Z/N$. For any $B_1\ge B$,
+\begin{align*}
+F_N(B)
+&=F_N(B_1)-\int_B^{B_1}\frac1N\sum_v\mathbb E\,\langle s_v\rangle_b\,db &&\text{($\partial_b\log Z=\textstyle\sum_v\langle s_v\rangle_b$)}\\
+&=F_N(B_1)-\int_B^{B_1}\tanh\big(b+du_*(b)\big)\,db+o(1) &&\text{(dominated convergence)}\\
+&=F_N(B_1)-\Phi_*(B_1)+\Phi_*(B)+o(1) &&\text{($\Phi_*'(b)=\tanh(b+du_*(b))$)},
+\end{align*}
+where $\Phi_*(b)=\Phi(b,b+(d-1)u_*(b))$. The all-up configuration and independent spins give
+$B_1N+J|E|\le\log Z\le N\log 2\cosh B_1+J|E|$ with $2|E|=dN-o(N)$ on average, so
+$F_N(B_1)=B_1+dJ/2+o(1)+O(e^{-2B_1})$, which matches $\Phi_*(B_1)$ as $B_1\to\infty$.
 \end{proof}
 
 \begin{theorem}[The sparse ferromagnet: the limit of the free entropy]\label{thm:inference-zk:sparse-free-entropy-limit}

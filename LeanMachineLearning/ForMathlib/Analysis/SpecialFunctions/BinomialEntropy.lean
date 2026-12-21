@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Nat.Choose.Cast
@@ -17,7 +18,8 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 
 `C(N, j) ≤ exp (N * binEntropy (j / N))` for `j ≤ N` (Talagrand, Section 4.1, the upper bound in
 (4.4) and (4.6)), and the elementary lower bound `exp (N * binEntropy (j / N)) < (N + 1) * C(N, j)`
-(Krzakala--Zdeborová, Exercise 1.1).
+(Krzakala--Zdeborová, Exercise 1.1).  Together they give the exponential growth rate
+`log C(N, j) / N → binEntropy p` when `j / N → p` (`Nat.tendsto_log_choose_div`).
 -/
 
 @[expose] public section
@@ -214,5 +216,30 @@ theorem exp_mul_binEntropy_lt_succ_mul_choose {N j : ℕ} (hN : 0 < N) (hj : j �
     _ ≤ (N + 1) * (N.choose j : ℝ) := by
         gcongr
         nlinarith [sq_nonneg (√(N : ℝ) - 1)]
+
+/-- **Exponential growth rate of binomial coefficients**: if `N n → ∞` and `j n / N n → p` with
+`j n ≤ N n`, then `log C(N n, j n) / N n → binEntropy p`. -/
+theorem tendsto_log_choose_div {κ : Type*} {l : Filter κ} {N j : κ → ℕ}
+    (hN : Filter.Tendsto N l Filter.atTop) (hj : ∀ n, j n ≤ N n) {p : ℝ}
+    (hp : Filter.Tendsto (fun n => (j n : ℝ) / N n) l (nhds p)) :
+    Filter.Tendsto (fun n => Real.log ((N n).choose (j n)) / N n) l
+      (nhds (Real.binEntropy p)) := by
+  have hent : Filter.Tendsto (fun n => Real.binEntropy ((j n : ℝ) / N n)) l
+      (nhds (Real.binEntropy p)) := (Real.binEntropy_continuous.tendsto p).comp hp
+  have hlower := hent.sub ((tendsto_log_mul_sqrt_natCast_div_natCast
+    (Real.exp 2 / (2 * √(2 * Real.pi)))).comp hN)
+  rw [sub_zero] at hlower
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hent ?_ ?_ <;>
+    filter_upwards [hN.eventually (Filter.eventually_gt_atTop 0)] with n hn
+  all_goals have hNr : (0 : ℝ) < N n := Nat.cast_pos.2 hn
+  all_goals have hC : (0 : ℝ) < (N n).choose (j n) := Nat.cast_pos.2 (choose_pos (hj n))
+  · have h := Real.log_le_log (Real.exp_pos _)
+      (exp_mul_binEntropy_le_mul_sqrt_mul_choose hn (hj n))
+    rw [Real.log_exp, Real.log_mul (by positivity) hC.ne'] at h
+    rw [Function.comp_apply, le_div_iff₀ hNr, sub_mul, div_mul_cancel₀ _ hNr.ne']
+    linarith
+  · have h := Real.log_le_log hC (cast_choose_le_exp_mul_binEntropy (hj n))
+    rw [Real.log_exp] at h
+    rwa [div_le_iff₀' hNr]
 
 end Nat

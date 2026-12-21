@@ -70,57 +70,23 @@ theorem tendsto_inv_card_mul_log_sum_ite_eq
           Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
             h * ∑ i, ((σ i : ℤ) : ℝ)) else 0)) l
       (𝓝 (β * m ^ 2 / 2 + h * m + Real.binEntropy ((1 + m) / 2))) := by
-  set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
-  set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi)) with hL
-  have hφs : Tendsto (fun n => φ ((2 * (j n : ℝ) - Fintype.card (ι n)) / Fintype.card (ι n))) l
-      (𝓝 (φ m)) := ((Real.continuous_sq_add_binEntropy β h).tendsto m).comp hm
-  have hε : Tendsto (fun n => Real.log (L * √(Fintype.card (ι n) : ℝ)) / Fintype.card (ι n)) l
-      (𝓝 0) := (tendsto_log_mul_sqrt_natCast_div_natCast L).comp hcard
-  have hlower := hφs.sub hε
-  rw [sub_zero] at hlower
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hφs ?_ ?_ <;>
-    filter_upwards [hcard.eventually (eventually_gt_atTop 0)] with n hN <;>
-    set N : ℕ := Fintype.card (ι n) with hNdef <;>
-    have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN <;>
-    have hC : (0 : ℝ) < (N.choose (j n) : ℝ) := Nat.cast_pos.2 (Nat.choose_pos (hj n)) <;>
-    have hexp := sum_exp_sq_add_exponent_eq β h (j := j n) hN <;>
-    have hup := Nat.cast_choose_le_exp_mul_binEntropy (N := N) (hj n) <;>
-    have hlo := Nat.exp_mul_binEntropy_le_mul_sqrt_mul_choose hN (hj n) <;>
-    rw [sum_ite_eq_exp_sq_add_eq_choose_mul _ _ (hj n), Real.log_mul hC.ne' (Real.exp_pos _).ne',
-      Real.log_exp]
-  · have h1 := Real.log_le_log hC hup
-    rw [Real.log_exp] at h1
-    have h2 := Real.log_le_log (Real.exp_pos _) hlo
-    rw [Real.log_exp, Real.log_mul (by positivity) hC.ne'] at h2
-    have e : (N : ℝ)⁻¹ * (Real.log (N.choose (j n)) + (β / (2 * N) * (2 * (j n : ℝ) - N) ^ 2 +
-        h * (2 * (j n : ℝ) - N))) = φ ((2 * (j n : ℝ) - N) / N) +
-        (N : ℝ)⁻¹ * (Real.log (N.choose (j n)) - N * Real.binEntropy (j n / N)) := by
-      have : β / (2 * N) * (2 * (j n : ℝ) - N) ^ 2 + h * (2 * (j n : ℝ) - N) =
-          N * φ ((2 * (j n : ℝ) - N) / N) - N * Real.binEntropy (j n / N) := by
-        have := hexp; simp only [hφ]; linarith
-      rw [this]; field_simp; ring
-    rw [e]
-    rw [← hL] at h2
-    have h3 : -Real.log (L * √(N : ℝ)) ≤
-        Real.log (N.choose (j n)) - N * Real.binEntropy (j n / N) := by linarith
-    have : -(Real.log (L * √(N : ℝ)) / N) ≤
-        (N : ℝ)⁻¹ * (Real.log (N.choose (j n)) - N * Real.binEntropy (j n / N)) :=
-      calc -(Real.log (L * √(N : ℝ)) / N) = (N : ℝ)⁻¹ * -Real.log (L * √(N : ℝ)) := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_left h3 (inv_nonneg.2 hNr.le)
-    linarith
-  · have h1 := Real.log_le_log hC hup
-    rw [Real.log_exp] at h1
-    have e : (N : ℝ)⁻¹ * (Real.log (N.choose (j n)) + (β / (2 * N) * (2 * (j n : ℝ) - N) ^ 2 +
-        h * (2 * (j n : ℝ) - N))) = φ ((2 * (j n : ℝ) - N) / N) +
-        (N : ℝ)⁻¹ * (Real.log (N.choose (j n)) - N * Real.binEntropy (j n / N)) := by
-      have : β / (2 * N) * (2 * (j n : ℝ) - N) ^ 2 + h * (2 * (j n : ℝ) - N) =
-          N * φ ((2 * (j n : ℝ) - N) / N) - N * Real.binEntropy (j n / N) := by
-        have := hexp; simp only [hφ]; linarith
-      rw [this]; field_simp; ring
-    rw [e]
-    have : (N : ℝ)⁻¹ * (Real.log (N.choose (j n)) - N * Real.binEntropy (j n / N)) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 hNr.le) (by linarith)
-    linarith
+  have hfrac : Tendsto (fun n => (j n : ℝ) / Fintype.card (ι n)) l (𝓝 ((1 + m) / 2)) := by
+    refine ((hm.const_add 1).div_const 2).congr' ?_
+    filter_upwards [hcard.eventually (eventually_gt_atTop 0)] with n hn
+    have hNr : (Fintype.card (ι n) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+    field_simp
+    ring
+  have h := (((hm.pow 2).const_mul (β / 2)).add (hm.const_mul h)).add
+    (Nat.tendsto_log_choose_div hcard hj hfrac)
+  rw [div_mul_eq_mul_div] at h
+  refine h.congr' ?_
+  filter_upwards [hcard.eventually (eventually_gt_atTop 0)] with n hn
+  have hNr : (Fintype.card (ι n) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+  rw [sum_ite_eq_exp_sq_add_eq_choose_mul _ _ (hj n),
+    Real.log_mul (Nat.cast_ne_zero.2 (Nat.choose_pos (hj n)).ne') (Real.exp_pos _).ne',
+    Real.log_exp]
+  field_simp
+  ring
 
 /-- **The large deviation limit of one fibre** (Krzakala--Zdeborova, Theorem 1, (1.8)): under the
 hypotheses of `tendsto_inv_card_mul_log_sum_ite_eq`, the Gibbs probability of the fibre

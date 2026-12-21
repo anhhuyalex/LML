@@ -1397,10 +1397,11 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
         sequence of a rooted skeleton with its blocks in the pairing),
         `Pairing.ncard_subset_edgeSet_graph_mul_le` (at most `d^(2|E|)/∏_{j<|E|}(|H|-2j-1)` of the
         pairings contain the edges `E`; generality: degrees `≤ d`, not `= d`) and
-        `Pairing.tendsto_ncard_not_isTree_ball_div_card` (balls are trees w.h.p.; generality:
+        `Pairing.eventually_forall_ncard_not_isTree_ball_div_card_lt` (balls are trees w.h.p., uniformly
+        in the centre; generality:
         `|V| ≤ C |H|`, `|H| → ∞`, any filter, no regularity or parity hypothesis). The union bound
         over small dense subgraphs, which was proved for `G(n, p)` only, is now the generic
-        `SimpleGraph.measureReal_not_isTree_ball_le` and `tendsto_measureReal_not_isTree_ball`
+        `SimpleGraph.measureReal_not_isTree_ball_le` and `eventually_forall_measureReal_not_isTree_ball_lt`
         (`LocallyTreeLike.lean`: any random graph with `P(E ⊆ G) ≤ q^|E|`); both `G(n, p)`
         theorems are corollaries. `iterate_finRotate_apply_ne`
         (`ForMathlib/Logic/Equiv/Fin/Rotate.lean`: the rotation of `Fin n` has no period
@@ -1409,15 +1410,36 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
         local limit does not need it); the uniform simple `d`-regular graph is the pairing model
         conditioned on having no loop or double edge, and transferring needs `P(simple)` bounded
         below (the Poisson limit of the loop and double-edge counts), not proved.
-      Open (in this order): (3) the free-entropy limit of the ferromagnetic Ising model in a
-      field `B > 0` on the `d`-regular configuration model: `∂_B (1/n) log Z = (1/n) ∑_v ⟨x_v⟩`,
-      each magnetization squeezed by the free and plus tree recursions
-      (`tanh_le_integral_tilted_isingEnergy`, `integral_tilted_isingEnergy_mul_le_tanh`) on the
-      vertices whose ball is a tree with all degrees `d`, then integration in `B`; no edge
-      correlation is needed; (4) comparison with `betheFreeEntropy_matching_regular` (Exercise
-      6.3(c)), which would need correlation decay for the monomer-dimer model.
-      Consumers: the free-entropy statements on random regular graphs; nothing in the chapter's
-      `G(N, c/N)` statements depends on it.
+      * The free entropy of the ferromagnet (2026-12-20):
+        `Pairing.tendsto_sum_log_partition_graph_div` (`RegularFreeEntropy.lean`): for `d ≥ 1`,
+        `B > 0`, `J > 0` and `n → ∞`, `E[log Z] / n → Real.regularBethe J d B (B + (d-1) u)` with
+        `u = artanh (tanh J tanh (B + (d-1) u))`, and
+        `tendsto_sum_integral_tilted_graph_div`: the mean magnetization tends to `tanh (B + d u)`.
+        Only single magnetizations are needed (no edge correlation): the derivative in `B` of
+        `log Z` is `∑_v ⟨x_v⟩`, integrated from `B` to a large field.
+        Reuse: `hasDerivAt_log_sum_exp_path`, the tree recursion bounds, the loop and double-edge
+        limits, and the fixed-point machinery for concave recursions.
+        New general helpers: `hasDerivAt_comp_prodMk_of_stationary` (any normed spaces over any
+        nontrivially normed field; the envelope theorem for a path of stationary points),
+        `Real.tanh_add`, `SimpleGraph.encard_setOf_edist_le_le` (ball size in a graph of bounded
+        degree, infinite graphs allowed) and `card_filter_exists_edist_le_le`,
+        `SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate_of_degree` (any node function),
+        and the two graph-level estimates
+        `abs_log_sum_exp_isingEnergy_const_sub_le` and
+        `abs_sum_integral_tilted_isingEnergy_sub_le` (any finite graph with degrees `≤ d`, so they
+        serve any graph model which is locally a `d`-regular tree).
+        Kept: `J > 0` (`J = 0` is independent spins and `u = 0`; the contraction estimate
+        `exists_isFixedPt_regularCavity` divides by `J`) and `d ≥ 1`; a uniform field and coupling
+        (the limit is a single number only then); the graph is the simple graph of the pairing, so
+        a loop or double edge of the multigraph is dropped (`O(1)` edges, `O(1)` change of
+        `log Z`); the uniform simple `d`-regular graph needs `P(simple)` bounded below (not
+        proved). The pairing-level theorems are not restated for an abstract random graph
+        ensemble: the graph-level estimates carry the generality, and there is one ensemble.
+        Not used: the cycle-skeleton count limit `tendsto_sum_card_rootedCycles_div_card` has no
+        caller.
+      Open: (4) comparison with `betheFreeEntropy_matching_regular` (Exercise 6.3(c)), which
+      would need correlation decay for the monomer-dimer model; `P(simple)` bounded below.
+      Consumers: nothing in the chapter's `G(N, c/N)` statements depends on it.
 
 ## Chapter 5: graphical models and the Bethe free entropy (plan, 2026-12-17)
 

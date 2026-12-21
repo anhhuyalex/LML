@@ -63,11 +63,6 @@ private theorem exists_partner (h : H) : ∃ h', h' ≠ h ∧ {h, h'} ∈ P.1.pa
   obtain ⟨h', ⟨-, hne, hpart⟩, -⟩ := P.existsUnique_partner (mem_univ h)
   exact ⟨h', hne, hpart ▸ P.1.part_mem.2 (mem_univ h)⟩
 
-/-- A block through `h` and another half-edge `h'` is the pair of them. -/
-private theorem eq_pair_of_mem {B : Finset H} (hB : B ∈ P.1.parts) {h h' : H} (hh : h ∈ B)
-    (hh' : h' ∈ B) (hne : h ≠ h') : B = {h, h'} :=
-  (Finset.eq_of_subset_of_card_le (by grind) (by rw [P.2 _ hB, card_pair hne])).symm
-
 /-- **The degree of a vertex** in the graph of a pairing is at most its number of half-edges. -/
 theorem degree_graph_le (v : V) : (graph vert P).degree v ≤ #{h | vert h = v} := by
   choose p hp hpP using exists_partner P
@@ -76,9 +71,7 @@ theorem degree_graph_le (v : V) : (graph vert P).degree v ≤ #{h | vert h = v} 
     fun u hu => ?_).trans card_image_le
   obtain ⟨hne, B, hB, ⟨x, hx, hxv⟩, y, hy, hyu⟩ := (SimpleGraph.mem_neighborFinset _ _ _).1 hu
   have hxy : x ≠ y := fun h => hne (by rw [← hxv, ← hyu, h])
-  have hBp : B = {x, p x} := by
-    have := P.1.eq_of_mem_parts hB (hpP x) hx (mem_insert_self _ _)
-    exact this
+  have hBp : B = {x, p x} := P.1.eq_of_mem_parts hB (hpP x) hx (mem_insert_self _ _)
   refine mem_image.2 ⟨x, mem_filter.2 ⟨mem_univ _, hxv⟩, ?_⟩
   have hy' : y ∈ ({x, p x} : Finset H) := hBp ▸ hy
   rcases mem_insert.1 hy' with h | h
