@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.LogSupermodularBethe
 
@@ -34,11 +35,6 @@ open scoped ENNReal
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
-
-omit [DecidableEq V] in
-private theorem sum_sum_neighborFinset_swap {M : Type*} [AddCommMonoid M] (g : V → V → M) :
-    ∑ i, ∑ k ∈ G.neighborFinset i, g k i = ∑ i, ∑ k ∈ G.neighborFinset i, g i k :=
-  sum_comm' fun i k => by simp [adj_comm]
 
 omit [DecidableEq V] in
 /-- **The Bethe functional of beliefs which reparametrize the model.**  Let the vertex beliefs `β`
@@ -88,9 +84,8 @@ theorem sum_bethe_terms_eq_sum_log_sub {X : Type*} [Fintype X] (β ψ : V → X 
     ring
   rw [sum_congr rfl fun i _ => hV i, sum_congr rfl fun i _ => sum_congr rfl fun k hk =>
     hE i k ((mem_neighborFinset ..).1 hk)]
-  have hswap := sum_sum_neighborFinset_swap (G := G) g
   simp only [sum_add_distrib, sum_sub_distrib, sum_neg_distrib]
-  rw [hswap]
+  rw [G.sum_sum_neighborFinset_comm g]
   ring
 
 /-! The subsets of the scope of a factor are its spin configurations: `t` is the set of the sites
@@ -137,22 +132,29 @@ private theorem mul_le_mul_union_inter_spin {g : ℤˣ → ℤˣ → ℝ}
     | exact (mul_comm _ _).trans_le hg
 
 omit [Fintype V] in
+private theorem sum_filter_mem_powerset_singleton_spin {M : Type*} [AddCommMonoid M] (v : V)
+    (g : ℤˣ → M) :
+    ∑ t ∈ ({v} : Finset V).powerset with v ∈ t, g (if v ∈ t then 1 else -1) = g 1 := by
+  rw [← insert_empty_eq, sum_filter, sum_powerset_insert (notMem_empty v), powerset_empty,
+    sum_singleton, sum_singleton]
+  simp
+
+omit [Fintype V] in
 /-- The vertex marginals of a pair belief, read on the sets of `+1` spins. -/
-private theorem sum_filter_mem_powerset_pair_spin {i j v : V} (h : i ≠ j) (hv : v ∈ ({i, j} : Finset V))
-    {g : ℤˣ → ℤˣ → ℝ} {β β' : ℝ} (hrow : ∑ s, g 1 s = β) (hcol : ∑ s, g s 1 = β') :
+private theorem sum_filter_mem_powerset_pair_spin {i j v : V} (h : i ≠ j)
+    (hv : v ∈ ({i, j} : Finset V)) {g : ℤˣ → ℤˣ → ℝ} {β : V → ℝ} (hrow : ∑ s, g 1 s = β i)
+    (hcol : ∑ s, g s 1 = β j) :
     ∑ t ∈ ({i, j} : Finset V).powerset with v ∈ t,
-        g (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1) = if v = i then β else β' := by
+        g (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1) = β v := by
   have hiff (t : Finset V) (v : V) : v ∈ t ↔ (if v ∈ t then 1 else -1 : ℤˣ) = 1 := by
     by_cases h : v ∈ t <;> simp [h, show (-1 : ℤˣ) ≠ 1 by decide]
   rw [sum_filter, sum_congr rfl fun t _ => if_congr (hiff t v) rfl rfl]
   rcases mem_insert.1 hv with rfl | hv
-  · rw [ite_eq_left rfl]
-    refine (sum_powerset_pair_spin h fun s s' => if s = 1 then g s s' else 0).trans ?_
+  · refine (sum_powerset_pair_spin h fun s s' => if s = 1 then g s s' else 0).trans ?_
     rw [sum_comm]
     simp only [Fintype.sum_ite_eq']
     exact hrow
   · obtain rfl := mem_singleton.1 hv
-    rw [ite_eq_right h.symm]
     refine (sum_powerset_pair_spin h fun s s' => if s' = 1 then g s s' else 0).trans ?_
     simp only [Fintype.sum_ite_eq']
     exact hcol
@@ -194,6 +196,54 @@ private theorem sum_prod_vertex_edge_factors_eq (ψ : V → ℤˣ → ℝ) (Ψ :
   induction e with
   | _ i j => simp
 
+/-- The term of a vertex factor, with the entropy correction of a vertex in `d + 1` factors. -/
+private theorem sum_vertex_factor_terms (d : ℕ) {β ψ : ℤˣ → ℝ} (hβ : ∑ s, β s = 1) :
+    ∑ s, (β s * log (ψ s) + negMulLog (β s)) + (1 - ((d + 1 : ℕ) : ℝ)) * binEntropy (β 1) =
+      ∑ s, β s * (log (ψ s) + (d - 1) * log (β s)) := by
+  have hent : binEntropy (β 1) = ∑ s, negMulLog (β s) := by
+    rw [sum_units_int] at hβ
+    rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, sum_units_int,
+      show 1 - β 1 = β (-1) by linarith only [hβ]]
+  rw [hent, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun s _ => ?_
+  rw [negMulLog]
+  push_cast
+  ring
+
+/-- The terms of the edge factors are half the sum over the ordered pairs of neighbours. -/
+private theorem sum_edge_factor_terms (Ψ p : V → V → ℤˣ → ℤˣ → ℝ)
+    (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s) (hps : ∀ i j s t, p i j s t = p j i t s) :
+    ∑ e : G.edgeFinset, ∑ t ∈ e.1.toFinset.powerset,
+        (Sym2.lift ⟨fun i j => p i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
+            fun i j => hps i j _ _⟩ e.1 *
+          log (Sym2.lift ⟨fun i j => Ψ i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
+            fun i j => hΨs i j _ _⟩ e.1) +
+          negMulLog (Sym2.lift ⟨fun i j => p i j (if i ∈ t then 1 else -1)
+            (if j ∈ t then 1 else -1), fun i j => hps i j _ _⟩ e.1)) =
+      (∑ i, ∑ k ∈ G.neighborFinset i, ∑ s, ∑ t,
+        p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2 := by
+  set D : V → V → ℝ := fun i k =>
+    ∑ s, ∑ t, p i k s t * (log (Ψ i k s t) - log (p i k s t)) with hD
+  have hDs (i k : V) : D i k = D k i := by
+    simp only [hD]
+    rw [sum_comm]
+    exact sum_congr rfl fun s _ => sum_congr rfl fun t _ => by rw [hps i k, hΨs i k]
+  have hsum := G.sum_sum_neighborFinset_sym2 (Sym2.lift ⟨D, hDs⟩)
+  simp only [Sym2.lift_mk] at hsum
+  rw [hsum, nsmul_eq_mul, Nat.cast_two, mul_div_cancel_left₀ _ two_ne_zero,
+    ← sum_coe_sort G.edgeFinset]
+  refine sum_congr rfl fun e _ => ?_
+  obtain ⟨e, he⟩ := e
+  induction e with
+  | _ i j =>
+    have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
+    simp only [Sym2.toFinset_mk_eq, Sym2.lift_mk]
+    refine (sum_powerset_pair_spin h.ne fun s t =>
+      p i j s t * log (Ψ i j s t) + negMulLog (p i j s t)).trans ?_
+    refine sum_congr rfl fun s _ => sum_congr rfl fun t _ => ?_
+    rw [negMulLog]
+    ring
+
 /-- **The Bethe lower bound for attractive pairwise binary models** (Ruozzi 2012): for positive
 fields `ψ`, positive symmetric attractive interactions `Ψ` and locally consistent positive
 pseudomarginals `β`, `p`, the Bethe functional is at most `log Z`.  Its edge part is written as
@@ -212,7 +262,8 @@ theorem sum_bethe_terms_le_log_sum_prod (ψ β : V → ℤˣ → ℝ) (Ψ p : V 
         (∑ i, ∑ k ∈ G.neighborFinset i, ∑ s, ∑ t,
           p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2 ≤
       log (∑ x : V → ℤˣ, (∏ i, ψ i (x i)) *
-        ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨs i j _ _⟩ e) := by
+        ∏ e ∈ G.edgeFinset,
+          Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨs i j _ _⟩ e) := by
   set N : V ⊕ G.edgeFinset → Finset V := Sum.elim (fun i => {i}) fun e => e.1.toFinset with hN
   set f : V ⊕ G.edgeFinset → Finset V → ℝ := Sum.elim (fun i t => ψ i (if i ∈ t then 1 else -1))
     fun e t => Sym2.lift ⟨fun i j => Ψ i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),
@@ -255,22 +306,13 @@ theorem sum_bethe_terms_le_log_sum_prod (ψ β : V → ℤˣ → ℝ) (Ψ p : V 
   have hmarg : ∀ a, ∀ v ∈ N a, ∑ t ∈ (N a).powerset with v ∈ t, q a t = β v 1 := by
     rintro (i | e) v hv
     · obtain rfl : v = i := mem_singleton.1 hv
-      have h := sum_powerset_singleton_spin v fun s => if s = 1 then β v s else 0
-      rw [Fintype.sum_ite_eq'] at h
-      rw [sum_filter, ← h]
-      refine sum_congr rfl fun t _ => ?_
-      by_cases ht : v ∈ t <;> simp [hq, ht, show (-1 : ℤˣ) ≠ 1 by decide]
+      exact sum_filter_mem_powerset_singleton_spin v (β v)
     · induction e using hedges with
       | _ i j h =>
         rw [hNe i j h] at hv ⊢
-        have hcol : ∑ s, p i j s 1 = β j 1 := by
-          simp only [hps i j]
-          exact hrow j i h.symm 1
-        refine (sum_filter_mem_powerset_pair_spin h.ne hv (hrow i j h 1) hcol).trans ?_
-        rcases mem_insert.1 hv with rfl | hv
-        · rw [ite_eq_left rfl]
-        · obtain rfl := mem_singleton.1 hv
-          rw [ite_eq_right h.ne.symm]
+        refine sum_filter_mem_powerset_pair_spin h.ne hv (β := fun v => β v 1) (hrow i j h 1) ?_
+        simp only [hps i j]
+        exact hrow j i h.symm 1
   have hmem (i : V) : β i 1 ∈ Set.Ioo (0 : ℝ) 1 := by
     have h := hβ1 i
     rw [sum_units_int] at h
@@ -281,42 +323,16 @@ theorem sum_bethe_terms_le_log_sum_prod (ψ β : V → ℤˣ → ℝ) (Ψ p : V 
         (q (.inl i) t * log (f (.inl i) t) + negMulLog (q (.inl i) t)) +
       (1 - (#{a | i ∈ N a} : ℝ)) * binEntropy (β i 1) =
       ∑ s, β i s * (log (ψ i s) + (G.degree i - 1) * log (β i s)) := by
-    have hsum : ∑ t ∈ (N (.inl i)).powerset,
-        (q (.inl i) t * log (f (.inl i) t) + negMulLog (q (.inl i) t)) =
-        ∑ s, (β i s * log (ψ i s) + negMulLog (β i s)) :=
-      sum_powerset_singleton_spin i fun s => β i s * log (ψ i s) + negMulLog (β i s)
-    have hent : binEntropy (β i 1) = ∑ s, negMulLog (β i s) := by
-      have h := hβ1 i
-      rw [sum_units_int] at h
-      rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, sum_units_int,
-        show 1 - β i 1 = β i (-1) by linarith only [h]]
-    rw [hsum, card_filter_mem_vertex_edge_factors, hent, mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun s _ => ?_
-    rw [negMulLog]
-    push_cast
-    ring
+    rw [show #{a | i ∈ N a} = G.degree i + 1 from card_filter_mem_vertex_edge_factors i,
+      ← sum_vertex_factor_terms (G.degree i) (ψ := ψ i) (hβ1 i)]
+    exact congrArg (· + _)
+      (sum_powerset_singleton_spin i fun s => β i s * log (ψ i s) + negMulLog (β i s))
   -- the edge factors
   have hE : ∑ e : G.edgeFinset, ∑ t ∈ (N (.inr e)).powerset,
         (q (.inr e) t * log (f (.inr e) t) + negMulLog (q (.inr e) t)) =
       (∑ i, ∑ k ∈ G.neighborFinset i, ∑ s, ∑ t,
-        p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2 := by
-    set D : V → V → ℝ := fun i k =>
-      ∑ s, ∑ t, p i k s t * (log (Ψ i k s t) - log (p i k s t)) with hD
-    have hDs (i k : V) : D k i = D i k := by
-      simp only [hD]
-      rw [sum_comm]
-      exact sum_congr rfl fun s _ => sum_congr rfl fun t _ => by rw [hps k i, hΨs k i]
-    rw [G.sum_sum_neighborFinset_eq_sum_edgeFinset D, ← sum_coe_sort G.edgeFinset, sum_div]
-    refine sum_congr rfl fun e _ => ?_
-    induction e using hedges with
-    | _ i j h =>
-      rw [hNe i j h, Sym2.lift_mk]
-      simp only [hDs, add_self_div_two]
-      refine (sum_powerset_pair_spin h.ne fun s t =>
-        p i j s t * log (Ψ i j s t) + negMulLog (p i j s t)).trans ?_
-      refine sum_congr rfl fun s _ => sum_congr rfl fun t _ => ?_
-      rw [negMulLog]
-      ring
+        p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2 :=
+    sum_edge_factor_terms Ψ p hΨs hps
   have hLHS := congrArg₂ (· + ·) (Fintype.sum_congr _ _ hV) hE
   rw [sum_add_distrib] at hLHS
   rw [← hLHS, ← sum_prod_vertex_edge_factors_eq ψ Ψ hΨs]
@@ -439,12 +455,8 @@ private theorem prod_le_ofReal_mul_prod_of_sum_log_le {Z : V → ℝ≥0∞} {z 
     ENNReal.toReal_pos (hz e he).1 (hz e he).2
   have hsum : (∑ i, ∑ k ∈ G.neighborFinset i, log (z s(i, k)).toReal) / 2 =
       ∑ e ∈ G.edgeFinset, log (z e).toReal := by
-    rw [G.sum_sum_neighborFinset_eq_sum_edgeFinset fun i k => log (z s(i, k)).toReal, sum_div]
-    refine sum_congr rfl fun e _ => ?_
-    induction e with
-    | _ i j =>
-      rw [Sym2.lift_mk]
-      simp only [Sym2.eq_swap (a := j), add_self_div_two]
+    rw [G.sum_sum_neighborFinset_sym2 fun e => log (z e).toReal, nsmul_eq_mul, Nat.cast_two,
+      mul_div_cancel_left₀ _ two_ne_zero]
   rw [hsum, ← log_prod fun i _ => (hZr i).ne', ← log_prod fun e he => (hzr e he).ne',
     sub_le_iff_le_add, ← log_mul hS.ne' (prod_pos hzr).ne'] at h
   have hreal := (log_le_log_iff (prod_pos fun i _ => hZr i) (mul_pos hS (prod_pos hzr))).1 h

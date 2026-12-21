@@ -4688,9 +4688,8 @@ $\Delta=p(1,1)p(-1,-1)-p(1,-1)p(-1,1)$, and $r=\Delta/\big(4a(1)a(-1)b(1)b(-1)\b
         SimpleGraph.pairWeight_univ_mul_prod_bpProduct_pow_degree,
         SimpleGraph.mul_lintegral_lintegral_bpEdge,
         SimpleGraph.prod_lintegral_bpProduct_le_of_correlation,
-        SimpleGraph.prod_sum_bpProduct_le_of_attractive,
-        SimpleGraph.pairWeight_univ_ising_eq, SimpleGraph.exists_ising_bpFixedPoint,
-        SimpleGraph.exists_ising_bethe_le}
+        SimpleGraph.sum_bpEdge_div_eq_bpProduct_div,
+        SimpleGraph.prod_sum_bpProduct_le_of_attractive}
   \leanok
   \uses{thm:inference-zk:bp-tree, thm:inference-zk:ising-tree, lem:inference-zk:positive-moments}
 \zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops}
@@ -4702,8 +4701,6 @@ $b_i$, $b_{ij}=\eta_{i\to j}\Psi_{ij}\eta_{j\to i}$ the beliefs, with masses $Z_
   $f_i$ under $\beta_i$ nonnegative. Then $\prod_iZ_i/\prod_{ij}z_{ij}\le Z$.
 \item In particular this holds for spins $\pm1$ with $\Psi(1,-1)\Psi(-1,1)\le\Psi(1,1)\Psi(-1,-1)$ on every edge
   when all magnetizations of the fixed point have the same sign.
-\item For the Ising model with $J_{ij}\ge0$ and $h_i\ge0$ there is a fixed point with nonnegative magnetizations, so
-  $Z_{\rm Bethe}\le Z$ at it.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -4713,10 +4710,131 @@ messages cancel. Consistency of the beliefs, $c_{ij}\,z_{ij}=Z_i$, follows by in
 consistency, $W(x)\prod z_{ij}=\prod Z_i\,\prod\beta_i(x_i)\prod_{ij}\big(1+r_{ij}f_i(x_i)f_j(x_j)\big)$ wherever no
 $\beta_i(x_i)$ vanishes; integrate and apply Lemma~\ref{lem:inference-zk:positive-moments} under the product of the
 vertex beliefs. (3) Take $f_i=\pm(s-m_i)$, with the sign which makes the moments nonnegative; the edge covariance is
-nonnegative because the interaction is attractive. (4) The fields sent along the edges solve
-$w_{i\to j}=\operatorname{atanh}\big(\tanh J_{ij}\tanh(h_i+\sum_{k\in\partial i\setminus\{j\}}w_{k\to i})\big)$, a
-monotone map of the lattice $\prod[0,J_{ij}]$; take its least fixed point (Knaster--Tarski).
+nonnegative because the interaction is attractive.
 \end{proof}
+
+\begin{lemma}[The sandwich theorem]\label{lem:inference-zk:modular-sandwich}
+  \lean{Finset.exists_modular_between}
+  \leanok
+\zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops}
+Let $u$ be a finite set and $p,q$ functions on the subsets of $u$ with values in a linearly ordered abelian group. If
+$p$ is supermodular, $q$ is submodular and $p\le q$, then there are $c$ and weights $(w_i)$ with
+$p(s)\le c+\sum_{i\in s}w_i\le q(s)$ for every $s\subseteq u$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Induct on $u$. To remove $a$, supermodularity of $p$, submodularity of $q$ and $p\le q$ give a weight $\beta$ with
+\[ p(s\cup\{a\})-q(s)\le\beta\le q(t\cup\{a\})-p(t)\qquad\text{for all }s,t\subseteq u\setminus\{a\}. \]
+Then $s\mapsto\max(p(s),p(s\cup\{a\})-\beta)$ is supermodular, $s\mapsto\min(q(s),q(s\cup\{a\})-\beta)$ is submodular,
+the first is at most the second, and the induction applies to this pair.
+\end{proof}
+
+\begin{lemma}[Ruozzi's inequality on order statistics]\label{lem:inference-zk:order-statistics}
+  \lean{mul_prod_le_prod_sup_mul, Finset.prod_le_prod_filter_lt_card, Real.sum_mul_le_of_antitone,
+        Real.sum_exp_modular_le, Real.sum_le_mul_prod_one_add, Finset.sum_piFinset_powerset_insert,
+        Finset.sum_le_pow_sum_of_le_prod_filter_lt_card}
+  \leanok
+  \uses{lem:inference-zk:modular-sandwich}
+\zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops}
+Let $f>0$ be log-supermodular on the subsets of a finite set $u$. For a family $x=(x_1,\dots,x_M)$ of subsets of $u$ let
+$x^{[j]}$ be the set of the points which lie in more than $j$ of the $x_c$, $0\le j<M$. Then
+$\prod_cf(x_c)\le\prod_jf(x^{[j]})$. More generally, if $g>0$ is log-supermodular on families and
+$g(x)\le\prod_jf(x^{[j]})$, then
+\[ \sum_xg(x)\le\Big(\sum_{s\subseteq u}f(s)\Big)^M. \]
+\end{lemma}
+\begin{proof}
+  \leanok
+The first inequality follows by adding the sets one at a time to the sorted family. For the second, induct on $u$ and sum
+out which of the $x_c$ contain the point $v$: with $y_c=x_c\setminus\{v\}$ and
+$r_j=f(y^{[j]}\cup\{v\})/f(y^{[j]})$, the sequence $(r_j)$ decreases and
+$g\le\prod_jf(y^{[j]})\prod_{j<|S|}r_j$, where $S$ is the set of the copies containing $v$. The sum over $S$ of a
+log-supermodular function with such a bound is at most $\prod_jf(y^{[j]})(1+r_j)$: put a modular function between its
+logarithm and the bound (Lemma~\ref{lem:inference-zk:modular-sandwich}), sort the weights, and use the tangent line
+inequality for $\log(1+e^x)$ with Abel's inequality. The sum over $S$ stays log-supermodular by the four functions
+theorem, so the induction applies with $f(s)+f(s\cup\{v\})$ in place of $f(s)$.
+\end{proof}
+
+\begin{theorem}[The Bethe lower bound for log-supermodular binary models]\label{thm:inference-zk:log-supermodular-bethe}
+  \lean{Finset.sum_prod_perm_le_pow, Finset.bethe_le_log_sum_prod,
+        Finset.card_filter_perm_comp_eq, Finset.card_filter_perm_mem_iff_mul_choose,
+        Finset.card_filter_card_fiber_eq_multinomial, Real.tendsto_log_multinomial_div,
+        Nat.tendsto_log_choose_div}
+  \leanok
+  \uses{lem:inference-zk:order-statistics}
+\zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops (Ruozzi 2012)}
+Take binary variables $i$, and factors $a$ with scopes $N_a$ and positive log-supermodular weights $f_a$ on the subsets
+of $N_a$; let $Z=\sum_s\prod_af_a(s\cap N_a)$ and let $d_i$ be the number of factors at $i$. Let $(b_a)$ be positive
+laws on the subsets of the $N_a$ and $p_i\in(0,1)$ with $\sum_{t\ni i}b_a(t)=p_i$ whenever $i\in N_a$. Then
+\[ \sum_a\sum_{t\subseteq N_a}b_a(t)\log\frac{f_a(t)}{b_a(t)}+\sum_i(1-d_i)H(p_i)\le\log Z, \]
+where $H$ is the binary entropy. Moreover every $M$-lift of the model has partition function at most $Z^M$.
+\end{theorem}
+\begin{proof}
+  \leanok
+An $M$-lift joins the copy $c$ of the factor $a$ to the copy $\tau_{a,i}(c)$ of the variable $i$. A lift permutes the
+copies of each variable, which does not change the order statistics, so its weight is at most the product of the weights
+of the sorted configurations and Lemma~\ref{lem:inference-zk:order-statistics} gives $Z_{\rm lift}\le Z^M$. Now average
+over the lifts, choose integer tables $n_a$ of total $M$ with common vertex marginals $m_i$ and $n_a/M\to b_a$, and keep
+the configurations of the copies with these empirical laws. There are $\prod_i\binom M{m_i}$ choices of the variables,
+and for each a fraction $\binom{M}{n_a}/\prod_{i\in N_a}\binom M{m_i}$ of the joins of the factor $a$ sees the table
+$n_a$. Take logarithms, divide by $M$ and let $M\to\infty$.
+\end{proof}
+
+\begin{theorem}[Belief propagation is a lower bound for attractive binary models]\label{thm:inference-zk:attractive-bethe}
+  \lean{SimpleGraph.prod_prod_neighborFinset_comm, SimpleGraph.sum_sum_neighborFinset_sym2,
+        SimpleGraph.sum_bethe_terms_eq_sum_log_sub, SimpleGraph.sum_bethe_terms_le_log_sum_prod,
+        SimpleGraph.prod_sum_bpProduct_le_of_attractive_of_pos}
+  \leanok
+  \uses{thm:inference-zk:bethe-lower, thm:inference-zk:log-supermodular-bethe}
+\zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops (Ruozzi 2012)}
+Take spins $\pm1$ on a finite graph with positive fields $\psi_i$ and positive symmetric interactions with
+$\Psi_{ij}(1,-1)\Psi_{ij}(-1,1)\le\Psi_{ij}(1,1)\Psi_{ij}(-1,-1)$. Then every locally consistent family of positive
+pseudomarginals has Bethe functional at most $\log Z$. Consequently, at every solution of the belief propagation
+equations with positive finite messages,
+\[ \prod_iZ_i\Big/\prod_{ij}z_{ij}\le Z, \]
+whatever the signs of the magnetizations.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:log-supermodular-bethe} to the factor graph with one factor at each vertex and one on
+each edge; the vertex $i$ lies in $\deg i+1$ factors. At a fixed point the normalized beliefs are locally consistent and
+reparametrize the model,
+\[ \log\psi_i+(\deg i-1)\log\beta_i=\sum_{k\in\partial i}(\log\eta_{i\to k}-\log z_{ik})+\log Z_i, \]
+so their Bethe functional is $\sum_i\log Z_i-\sum_{ij}\log z_{ij}$.
+\end{proof}
+
+\begin{theorem}[The Bethe lower bound for ferromagnets]\label{thm:inference-zk:ising-bethe}
+  \lean{MonotoneOn.exists_mem_Icc_isFixedPt, SimpleGraph.pairWeight_univ_ising_eq,
+        SimpleGraph.exists_isFixedPt_ising_cavity, SimpleGraph.exists_ising_bpFixedPoint,
+        SimpleGraph.exists_ising_bethe_le}
+  \leanok
+  \uses{thm:inference-zk:ising-tree, thm:inference-zk:attractive-bethe}
+\zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops}
+For the Ising model on a finite graph with couplings $J_{ij}\ge0$ and arbitrary fields $h_i$, the belief propagation
+equations have a solution with positive finite messages at which $Z_{\rm Bethe}\le Z$. If $h_i\ge0$, its
+magnetizations are nonnegative.
+\end{theorem}
+\begin{proof}
+  \leanok
+The fields sent along the edges solve
+\[ w_{i\to j}=\operatorname{atanh}\Big(\tanh J_{ij}\tanh\big(h_i+\sum_{k\in\partial i\setminus\{j\}}w_{k\to i}\big)\Big).
+\]
+The right side is a monotone function of $w$ and maps the box $\prod[-J_{ij},J_{ij}]$ into itself, and also
+$\prod[0,J_{ij}]$ if $h\ge0$. A monotone map with $a\le F(a)$ and $F(b)\le b$ has a fixed point in $[a,b]$
+(Knaster--Tarski), and Theorem~\ref{thm:inference-zk:attractive-bethe} applies.
+\end{proof}
+
+\begin{remark}[The attractive lower bound against the notes and the literature]\label{rem:inference-zk:attractive-comparison}
+\zksource{Chapter 4, Section~4.2.1 and the bibliographic notes of the chapter}
+The notes state without proof that loopy belief propagation gives a lower bound on $Z$ for attractive models, proven in
+part by Willsky et al.\ (2007) and in full by Ruozzi (2012). (1) Hypotheses: Theorem~\ref{thm:inference-zk:attractive-bethe}
+asks in addition for strictly positive weights and messages and for binary variables, both implicit in the sources.
+(2) Positivity is used to take logarithms; fixed points with zeros are covered by Theorem~\ref{thm:inference-zk:bethe-lower}
+when the magnetizations have one sign, and are open here otherwise. Attractiveness cannot be dropped. (3) The proof is
+complete: it supplies the sandwich theorem, the induction on order statistics and the counting over lifts
+(Vontobel 2013) which the notes only cite. (4) Differences: Theorem~\ref{thm:inference-zk:log-supermodular-bethe} holds
+for factors of any arity, but the passage from a belief propagation fixed point to the bound is stated for pairwise
+models only; variables with more than two states are not treated.
+\end{remark}
 
 \begin{theorem}[Zero field on a regular tree]\label{thm:inference-zk:tree-critical}
   \lean{Real.exists_ne_zero_tanh_mul_artanh_iff, Real.one_lt_mul_tanh_iff}
@@ -4742,8 +4860,9 @@ $f(1)<0$, so it vanishes somewhere in $(0,1)$.
 The threshold $\frac12\log\frac{d}{d-1}$ is $\infty$ for $d=1$ (the equation then has no nonzero solution at any $\beta$) and
 $0.347,\,0.203,\,0.144,\,0.112$ for $d=2,\dots,5$, the values of the notes. The notes state without proof that
 $Z_{\rm Bethe}$ is a lower bound for attractive potentials. Theorem~\ref{thm:inference-zk:bethe-lower} proves it for
-fixed points whose magnetizations have one sign, which exist for fields of one sign; for fields of both signs it is a
-theorem of Ruozzi (2012), not formalized. The variational parametrization, the zero temperature limit and the comparison
+fixed points whose magnetizations have one sign, and Theorem~\ref{thm:inference-zk:attractive-bethe} (Ruozzi 2012) for
+every fixed point with positive weights and messages, so for Ising ferromagnets with fields of any sign
+(Theorem~\ref{thm:inference-zk:ising-bethe}). The variational parametrization, the zero temperature limit and the comparison
 with the critical temperatures of the hypercubic lattice are not formalized.
 \end{remark}
 

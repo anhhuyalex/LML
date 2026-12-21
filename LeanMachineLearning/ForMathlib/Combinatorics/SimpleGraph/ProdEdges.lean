@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 The product over all vertices `i` and neighbours `k` of `i` is the product over the edges of the
 contributions of both orientations (the multiplicative handshake lemma with weights).
+So a function of the edge is met twice (`SimpleGraph.prod_prod_neighborFinset_sym2`).
 -/
 
 @[expose] public section
@@ -46,6 +47,22 @@ theorem prod_prod_neighborFinset_eq_prod_edgeFinset (f : V → V → M) :
     have hd : ({d' : G.Dart | d'.edge = s(a, b)} : Finset _) = {d, d.symm} := d.edge_fiber
     rw [hd, prod_pair d.symm_ne.symm]
     rfl
+
+/-- The ends of the ordered pairs of neighbours can be swapped. -/
+@[to_additive /-- The ends of the ordered pairs of neighbours can be swapped. -/]
+theorem prod_prod_neighborFinset_comm (f : V → V → M) :
+    ∏ i, ∏ k ∈ G.neighborFinset i, f k i = ∏ i, ∏ k ∈ G.neighborFinset i, f i k :=
+  prod_comm' fun i k => by simp [adj_comm]
+
+/-- A function of the edge is met twice in the product over the ordered pairs of neighbours. -/
+@[to_additive
+  /-- A function of the edge is met twice in the sum over the ordered pairs of neighbours. -/]
+theorem prod_prod_neighborFinset_sym2 (f : Sym2 V → M) :
+    ∏ i, ∏ k ∈ G.neighborFinset i, f s(i, k) = (∏ e ∈ G.edgeFinset, f e) ^ 2 := by
+  rw [prod_prod_neighborFinset_eq_prod_edgeFinset, ← prod_pow]
+  refine prod_congr rfl fun e _ => ?_
+  induction e with
+  | _ i k => rw [Sym2.lift_mk]; simp only [Sym2.eq_swap (a := k), sq]
 
 /-- On a `d`-regular finite graph, `2 * |E| = |V| * d`. -/
 theorem IsRegularOfDegree.two_mul_card_edgeFinset {d : ℕ} (hG : G.IsRegularOfDegree d) :

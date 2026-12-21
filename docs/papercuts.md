@@ -44,3 +44,20 @@ Replacing `open Classical in` by `[∀ G : SimpleGraph V, DecidableRel G.Adj]` m
   does not use; replace them by `[Finite κ]` and `have := Fintype.ofFinite κ` in the proof, but keep
   `[Fintype R]` when the statement uses `Measure.pi` or `∏ r : R`.
 - `Monotone.IccExtend` and `IccExtend_of_mem` take `h : a ≤ b` implicitly: write `(h := hab)`.
+
+## `{i | p i}` can elaborate as a `Set`
+
+Inside a `have` or a lemma statement, `{i | i ∈ x c}` may become `↑{i | …}` or a `Set` even where a
+`Finset` is meant, and later `rw`s fail to match. Write `univ.filter fun i => …`.
+
+## `#count_heartbeats in` and `@[to_additive /-- … -/]`
+
+The command cannot precede a declaration that starts with the attribute and its doc comment
+("unexpected token '#count_heartbeats'; expected 'lemma'"): measure such declarations by hand.
+
+## No slow-proof tool in this checkout
+
+`docs/portkey_autoformalization_prompt.md` mentions `agent/tools/slow_proofs`, `lean-slow-proofs/`
+and `docs/LML_slow_proofs_audit.md`; none of them exists here. Copy the file to a scratch directory,
+add `import Mathlib.Util.CountHeartbeats` after the public imports and prefix each declaration with
+`#count_heartbeats in`.

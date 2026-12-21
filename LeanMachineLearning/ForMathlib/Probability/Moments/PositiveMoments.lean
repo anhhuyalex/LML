@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
@@ -18,11 +19,15 @@ belief propagation for attractive binary models.
 
 ## Main results
 
-* `MeasureTheory.one_le_integral_pi_prod_one_add_mul_prod_pow`: the inequality.
+* `MeasureTheory.one_le_integral_pi_prod_one_add_mul_prod_pow`: the inequality, and
+  `MeasureTheory.one_le_lintegral_pi_prod_mul_ofReal_prod_one_add` for product densities.
 * `mul_pow_add_mul_neg_pow_nonneg`: a centred two-point law whose larger jump is positive has
   nonnegative moments.
 * `exists_nonneg_correlation_units`: a law of two signs with nonnegative covariance is
-  `a s * b t * (1 + r * (s - 𝔼 s) * (t - 𝔼 t))` with `r ≥ 0`.
+  `a s * b t * (1 + r * (s - 𝔼 s) * (t - 𝔼 t))` with `r ≥ 0`, and
+  `exists_nonneg_correlation_units_ennreal` for a normalized `ℝ≥0∞` table.
+* `exists_sign_forall_sum_units_mul_sub_pow_nonneg`: for laws on `ℤˣ` which lean to the same side,
+  one sign makes all centred moments nonnegative.
 -/
 
 @[expose] public section
@@ -116,6 +121,69 @@ theorem exists_nonneg_correlation_units {p : ℤˣ → ℤˣ → ℝ} (hp : ∀ 
     rcases Int.units_eq_one_or s with rfl | rfl <;> rcases Int.units_eq_one_or t with rfl | rfl <;>
       rcases mul_eq_zero.1 h.symm with h | h <;> simp [hD, h]
 
+open scoped ENNReal
+
+/-- **The sign which makes all the centred spin moments nonnegative**: let `a i` be laws on `ℤˣ`,
+all leaning to the same side.  Then some `ε = ±1` makes every moment of `ε * (s - 𝔼 s)` under
+every `a i` nonnegative. -/
+theorem exists_sign_forall_sum_units_mul_sub_pow_nonneg {κ : Type*} {a : κ → ℤˣ → ℝ}
+    (ha0 : ∀ i s, 0 ≤ a i s) (ha1 : ∀ i, a i 1 + a i (-1) = 1)
+    (h : (∀ i, a i (-1) ≤ a i 1) ∨ ∀ i, a i 1 ≤ a i (-1)) :
+    ∃ ε : ℝ, ε * ε = 1 ∧
+      ∀ i (k : ℕ), 0 ≤ ∑ s : ℤˣ, a i s * (ε * ((s : ℝ) - (a i 1 - a i (-1)))) ^ k := by
+  have hm (i : κ) : a i (-1) = 1 - a i 1 := by linarith [ha1 i]
+  rcases h with h | h
+  · refine ⟨-1, by norm_num, fun i k => ?_⟩
+    have h2 := mul_pow_add_mul_neg_pow_nonneg (ha0 i (-1)) (ha0 i 1)
+      (mul_nonneg zero_le_two (ha0 i (-1))) (mul_le_mul_of_nonneg_left (h i) zero_le_two)
+      (by ring : a i (-1) * (2 * a i 1) = a i 1 * (2 * a i (-1))) k
+    rw [sum_units_int, add_comm]
+    convert h2 using 4 <;>
+      simp only [hm, Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one] <;> ring
+  · refine ⟨1, one_mul 1, fun i k => ?_⟩
+    have h2 := mul_pow_add_mul_neg_pow_nonneg (ha0 i 1) (ha0 i (-1))
+      (mul_nonneg zero_le_two (ha0 i 1)) (mul_le_mul_of_nonneg_left (h i) zero_le_two)
+      (by ring : a i 1 * (2 * a i (-1)) = a i (-1) * (2 * a i 1)) k
+    rw [sum_units_int]
+    convert h2 using 4 <;>
+      simp only [hm, Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one] <;> ring
+
+/-- **A positively correlated pair of signs, in `ℝ≥0∞`.**  Let the normalized table `W s t / z` have
+marginals `β` and `γ`, and let the determinant of `W` be nonnegative.  Then the table is
+`β s * γ t * (1 + r * (s - 𝔼 s) * (t - 𝔼 t))` with `r ≥ 0`. -/
+theorem exists_nonneg_correlation_units_ennreal {W : ℤˣ → ℤˣ → ℝ≥0∞} {z : ℝ≥0∞}
+    {β γ : ℤˣ → ℝ≥0∞} (hz0 : z ≠ 0) (hW : ∀ s t, W s t ≠ ∞)
+    (hrow : ∀ s, ∑ t, W s t / z = β s) (hcol : ∀ t, ∑ s, W s t / z = γ t) (hβ1 : ∑ s, β s = 1)
+    (hdet : W 1 (-1) * W (-1) 1 ≤ W 1 1 * W (-1) (-1)) :
+    ∃ r : ℝ, 0 ≤ r ∧ ∀ s t : ℤˣ,
+      0 ≤ 1 + r * (((s : ℝ) - ((β 1).toReal - (β (-1)).toReal)) *
+          ((t : ℝ) - ((γ 1).toReal - (γ (-1)).toReal))) ∧
+      W s t / z = β s * γ t * ENNReal.ofReal (1 + r *
+        (((s : ℝ) - ((β 1).toReal - (β (-1)).toReal)) *
+          ((t : ℝ) - ((γ 1).toReal - (γ (-1)).toReal)))) := by
+  have hpt (s t : ℤˣ) : W s t / z ≠ ∞ := ENNReal.div_ne_top (hW s t) hz0
+  have hβt (s : ℤˣ) : β s ≠ ∞ := hrow s ▸ ENNReal.sum_ne_top.2 fun t _ => hpt s t
+  have hγt (t : ℤˣ) : γ t ≠ ∞ := hcol t ▸ ENNReal.sum_ne_top.2 fun s _ => hpt s t
+  set p := fun s t => (W s t / z).toReal with hp
+  have hrow' (s : ℤˣ) : ∑ t, p s t = (β s).toReal := by
+    rw [hp, ← hrow s, ENNReal.toReal_sum fun t _ => hpt s t]
+  have hcol' (t : ℤˣ) : ∑ s, p s t = (γ t).toReal := by
+    rw [hp, ← hcol t, ENNReal.toReal_sum fun s _ => hpt s t]
+  have h1 : (β 1).toReal + (β (-1)).toReal = 1 := by
+    rw [← ENNReal.toReal_add (hβt _) (hβt _), ← sum_units_int β, hβ1, ENNReal.toReal_one]
+  have hdet' : p 1 (-1) * p (-1) 1 ≤ p 1 1 * p (-1) (-1) := by
+    have h := ENNReal.toReal_mono (ENNReal.mul_ne_top (hW _ _) (hW _ _)) hdet
+    simp only [ENNReal.toReal_mul] at h
+    simp only [hp, ENNReal.toReal_div, div_mul_div_comm]
+    gcongr
+  obtain ⟨r, hr0, hr⟩ := exists_nonneg_correlation_units (p := p) (fun _ _ => ENNReal.toReal_nonneg)
+    hrow' hcol' h1 hdet'
+  refine ⟨r, hr0, fun s t => ⟨(hr s t).1, ?_⟩⟩
+  rw [← ENNReal.ofReal_toReal (hpt s t), ← ENNReal.ofReal_toReal (hβt s),
+    ← ENNReal.ofReal_toReal (hγt t), ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ← ENNReal.ofReal_mul (mul_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)]
+  exact congrArg ENNReal.ofReal (hr s t).2
+
 namespace MeasureTheory
 
 variable {ι A : Type*} [Fintype ι] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
@@ -161,5 +229,35 @@ theorem one_le_integral_pi_prod_one_add_mul_prod_pow
   simp only [prod_one_add_mul_prod_pow _ n]
   rw [integral_finsetSum _ fun t _ => hint t, ← h1]
   exact single_le_sum hF0 (empty_mem_powerset s)
+
+/-- **Positivity of monomial expansions for product densities**: let the `β i` be measurable
+probability densities, under which all moments of `f i` are nonnegative.  For `r ≥ 0` and monomials
+making every factor nonnegative,
+`1 ≤ ∫⁻ x, ∏ i, β i (x i) * ∏ a, (1 + r a * ∏ i, f i (x i) ^ n a i)`.
+-/
+theorem one_le_lintegral_pi_prod_mul_ofReal_prod_one_add {ι A : Type*} [Fintype ι]
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} [∀ i, SigmaFinite (μ i)]
+    {β : ∀ i, Ω i → ℝ≥0∞} [∀ i, IsProbabilityMeasure ((μ i).withDensity (β i))]
+    {f : ∀ i, Ω i → ℝ} {s : Finset A} {r : A → ℝ} (hβ : ∀ i, Measurable (β i))
+    (hfm : ∀ i, Measurable (f i))
+    (hf : ∀ i (k : ℕ), Integrable (fun x => f i x ^ k) ((μ i).withDensity (β i)))
+    (h0 : ∀ i (k : ℕ), 0 ≤ ∫ x, f i x ^ k ∂(μ i).withDensity (β i))
+    (hr : ∀ a ∈ s, 0 ≤ r a) (n : A → ι → ℕ)
+    (hg0 : ∀ x : ∀ i, Ω i, ∀ a ∈ s, 0 ≤ 1 + r a * ∏ i, f i (x i) ^ n a i) :
+    1 ≤ ∫⁻ x, (∏ i, β i (x i)) *
+      ENNReal.ofReal (∏ a ∈ s, (1 + r a * ∏ i, f i (x i) ^ n a i)) ∂Measure.pi μ := by
+  have hgm : Measurable fun x : ∀ i, Ω i => ∏ a ∈ s, (1 + r a * ∏ i, f i (x i) ^ n a i) := by
+    refine Finset.measurable_prod _ fun a _ => (Measurable.const_mul ?_ _).const_add _
+    exact Finset.measurable_prod _ fun i _ => ((hfm i).comp (measurable_pi_apply i)).pow_const _
+  have hβpi : Measurable fun x : ∀ i, Ω i => ∏ i, β i (x i) :=
+    Finset.measurable_prod _ fun i _ => (hβ i).comp (measurable_pi_apply i)
+  have h1 := ENNReal.ofReal_le_ofReal (one_le_integral_pi_prod_one_add_mul_prod_pow
+    (μ := fun i => (μ i).withDensity (β i)) hf h0 hr n)
+  rw [ENNReal.ofReal_one, ofReal_integral_eq_lintegral_ofReal
+      (integrable_pi_prod_one_add_mul_prod_pow (s := s) (r := r) hf n)
+      (ae_of_all _ fun x => prod_nonneg (hg0 x)),
+    Measure.pi_withDensity_of_aemeasurable μ fun i => (hβ i).aemeasurable,
+    lintegral_withDensity_eq_lintegral_mul _ hβpi hgm.ennreal_ofReal] at h1
+  exact h1
 
 end MeasureTheory
