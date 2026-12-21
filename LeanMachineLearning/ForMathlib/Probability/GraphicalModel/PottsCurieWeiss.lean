@@ -98,7 +98,7 @@ theorem tendsto_ising_bethe_freeEntropy (βMF m : ℝ) :
   refine hlim.congr' ?_
   filter_upwards [hApos, hBpos] with n hAn hBn
   have hpow : ∀ A : ℝ, 0 < A → A ^ (n + 1) = Real.exp (((n : ℝ) + 1) * Real.log A) := fun A hA => by
-    rw [show ((n : ℝ) + 1) = ((n + 1 : ℕ) : ℝ) by push_cast; ring, Real.exp_nat_mul,
+    rw [show ((n : ℝ) + 1) = ((n + 1 : ℕ) : ℝ) by push_cast; ring, Real.exp_natCast_mul,
       Real.exp_log hA]
   rw [hpow _ hAn, hpow _ hBn]
   ring

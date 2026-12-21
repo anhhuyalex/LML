@@ -107,7 +107,7 @@ theorem tendsto_transportCost_map_poissonClauses_of_local
         ((measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd)
     have hG : ∫⁻ p, G p ∂(Q[ν, γ, π]) = γ * q * ∫⁻ x, edist x.1 x.2 ∂π := by
       simpa [G] using lintegral_poissonClauses_sum q (measurable_const (a := (1 : ℝ≥0∞)))
-        (measurable_edist (α := W)) ν γ π
+        (measurable_edist (E := W)) ν γ π
     refine (transportCost_map_poissonClauses_le_of_coupling ν γ π hπ₁ hπ₂
       (hFm _ inferInstance (hμs n)) (hFm _ inferInstance hμ)).trans ?_
     calc

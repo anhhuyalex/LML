@@ -10,27 +10,21 @@ relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
 
 [[require]]
-name = "verso"
-git = "https://github.com/leanprover/verso"
-rev = "v4.36.0-rc2"
-
-[[require]]
-name = "mathlib"
-scope = "leanprover-community"
-rev = "6135ffb78e8bcd3fcc8ec02f3f82ea0b0737358b"
+name = "Statlib"
+git = "https://github.com/stat-lib/statlib"
+rev = "main"
 
 [[require]]
 name = "checkdecls"
 git = "https://github.com/PatrickMassot/checkdecls.git"
 
+# Mathlib at the commit Tau Ceti uses, so that LML code can move to Tau Ceti unchanged. This
+# requirement of the root package takes precedence over the Mathlib commit that Statlib pins.
+# It comes last so that the versions Mathlib pins for its own dependencies win as well.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "3b556f815b813d7d43e156c4ffc2c07abb413ce0"
+
 [[lean_lib]]
 name = "LeanMachineLearning"
-
-[[lean_lib]]
-name = "LMLTutorial"
-globs = ["LMLTutorial.*"]
-
-[[lean_exe]]
-name = "tutorial"
-srcDir = "LMLTutorial/"
-root = "Tutorial"

@@ -78,8 +78,7 @@ theorem ProbabilityMeasure.exists_tendsto_finite_support {E : Type*} [PseudoEMet
   have hlaw := (tendstoInDistribution_of_ae_tendsto (μ' := (μ : Measure E))
     (X := fun n => SimpleFunc.nearestPt e n) (Z := id) (l := atTop) (fun n => (hm n).aemeasurable)
     aemeasurable_id (he.mono fun x hx => SimpleFunc.tendsto_nearestPt hx)).tendsto
-  have hμ : (⟨(μ : Measure E).map id, inferInstance⟩ : ProbabilityMeasure E) = μ :=
-    Subtype.ext Measure.map_id
+  have hμ : ((μ : Measure E).map id).toProbabilityMeasure = μ := Subtype.ext Measure.map_id
   rw [hμ] at hlaw
   have hfin : ∀ n, (e '' Iic n).Finite := fun n => (finite_Iic n).image e
   let ν : ℕ → ProbabilityMeasure E := fun n => ⟨ProbabilityTheory.uniformOn (e '' Iic n),

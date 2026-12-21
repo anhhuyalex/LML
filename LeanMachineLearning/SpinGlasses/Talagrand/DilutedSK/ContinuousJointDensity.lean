@@ -111,8 +111,8 @@ theorem exists_coupling_siteDensities_le_div_of_slot_invariant (q : ℕ) (γ₀ 
     refine ⟨(siteDensityLaw η θ ν lam ι).prod (Measure.pi fun _ : ι => μ),
       Measure.fst_prod, Measure.snd_prod, ?_⟩
     simp [hs]
-  have hk : 0 < k := card_pos.2 (nonempty_iff_ne_empty.2 hs)
-  have hN0 : 0 < N := (card_pos.2 (nonempty_iff_ne_empty.2 hs)).trans_le (card_le_univ s)
+  have hk : 0 < k := card_pos.2 (ne_empty_iff_nonempty.1 hs)
+  have hN0 : 0 < N := (card_pos.2 (ne_empty_iff_nonempty.1 hs)).trans_le (card_le_univ s)
   have hK₀p : 4 * p ≤ K₀ := by dsimp [K₀]; nlinarith [hL, hC0, hg]
   by_cases hN : q + 1 ≤ N
   swap
@@ -671,7 +671,7 @@ private theorem integral_abs_dilutedJointDensity_sub_prod_marginals_unary
           SigmaFinite (η.withDensity fun x => ENNReal.ofReal (D i.1 x)) := fun i =>
         hT i ▸ inferInstance
       simp_rw [hT]
-      exact Measure.pi_withDensity_of_aemeasurable (fun _ : {i : ι // ¬ i ∉ s} => η)
+      exact Measure.pi_withDensity (ν := fun _ : {i : ι // ¬ i ∉ s} => η)
         (fun i => (hDm i.1).ennreal_ofReal.aemeasurable)
     rw [hprod]
     congr 1; funext ε

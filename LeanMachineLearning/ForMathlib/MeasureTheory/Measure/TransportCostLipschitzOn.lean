@@ -51,7 +51,7 @@ theorem enorm_integral_sub_le_transportCost_of_lipschitzOn {μ ν : Measure α} 
   rw [Measure.fst, Measure.snd, integral_map measurable_fst.aemeasurable hgμ.aestronglyMeasurable,
     integral_map measurable_snd.aemeasurable hgν.aestronglyMeasurable, ← integral_sub i₁ i₂,
     ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  refine (enorm_integral_le_lintegral_enorm _).trans (lintegral_mono_ae ?_)
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
   filter_upwards [a₁, a₂] with p hp₁ hp₂
   exact hg p.1 hp₁ p.2 hp₂
 

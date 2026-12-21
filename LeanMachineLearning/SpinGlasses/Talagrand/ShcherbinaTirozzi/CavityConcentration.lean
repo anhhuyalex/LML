@@ -363,7 +363,7 @@ private theorem goodCavityDisorderSet_props {N M : ℕ} (hM : M ≤ 10 * (N + 1)
           have := Real.quadratic_le_exp_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)
           linarith
         refine (pow_le_pow_left₀ (by norm_num) h25 _).trans ?_
-        rw [← Real.exp_nat_mul, Real.exp_le_exp]
+        rw [← Real.exp_natCast_mul, Real.exp_le_exp]
         have hMN : (M : ℝ) ≤ 10 * ((N : ℝ) + 1) := by exact_mod_cast hM
         push_cast; linarith
       refine (mul_le_mul_of_nonneg_right h5 (Real.exp_pos _).le).trans ?_

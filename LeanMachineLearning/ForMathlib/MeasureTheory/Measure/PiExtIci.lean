@@ -42,7 +42,7 @@ theorem Measure.pi_ext_Ici {ι : Type*} [Finite ι] {μ ν : Measure (ι → E)}
     ⟨fun m => Set.Ici (a m), fun m => ⟨_, rfl⟩, Set.eq_univ_of_forall fun x => Set.mem_iUnion.2
       (ha.eventually (eventually_le_atBot x)).exists⟩
   have hgen := generateFrom_pi_eq (fun _ : ι => hspan)
-  rw [← borel_eq_generateFrom_Ici, ← BorelSpace.measurable_eq (α := E)] at hgen
+  rw [← borel_eq_generateFrom_Ici, ← BorelSpace.measurable_eq (X := E)] at hgen
   refine ext_of_generate_finite _ hgen (IsPiSystem.pi fun _ => isPiSystem_Ici) ?_ huniv
   rintro _ ⟨s, hs, rfl⟩
   choose t ht using fun i => hs i (Set.mem_univ i)

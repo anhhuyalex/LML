@@ -122,7 +122,7 @@ theorem map_one_sub_pow_min_unif {R : ℕ} (hR : 0 < R) :
           P (Set.univ.pi fun _ : Fin R => Ioi t) := by
         refine measure_congr ?_
         filter_upwards [hm_box] with x hx
-        simp only [eq_iff_iff, Set.mem_preimage, Set.mem_Ioi, Set.mem_univ_pi]
+        simp only [Set.mem_preimage, Set.mem_Ioi, Set.mem_univ_pi]
         have h1m0 : 0 ≤ 1 - m x := sub_nonneg.2 hx.2
         have h1t0 : 0 ≤ 1 - t := sub_nonneg.2 ht1
         constructor
@@ -156,7 +156,7 @@ theorem map_one_sub_pow_min_unif {R : ℕ} (hR : 0 < R) :
         rw [← measure_univ (μ := P)]
         refine measure_congr ?_
         filter_upwards [hV_box] with x hx
-        simp only [eq_iff_iff, Set.mem_preimage, Set.mem_Iic, Set.mem_univ, iff_true]
+        simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_univ, iff_true]
         exact hx.2.trans hv1.le
       have hR1 : unifLaw (Iic v) = 1 := by
         rw [Measure.restrict_apply measurableSet_Iic,

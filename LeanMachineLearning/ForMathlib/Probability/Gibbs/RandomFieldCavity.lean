@@ -398,7 +398,7 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
       have he : (50 : ℝ) ≤ rexp 4 := by
         have h1 := exp_one_gt_d9
         have h2 : rexp 4 = rexp 1 ^ 4 := by
-          rw [← exp_nat_mul]
+          rw [← exp_natCast_mul]
           norm_num
         rw [h2]
         refine le_trans ?_ (pow_le_pow_left₀ (by norm_num) h1.le 4)
@@ -553,7 +553,7 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
   obtain ⟨μ, hμ, hfix, hge⟩ := exists_isFixedPt_map_prod_pi_of_monotone (ρ := γ) (F := F) hFm hFc
     hFmono μ₀ h0
   -- push the solution forward to the reals
-  have hval : Measurable (Subtype.val : Icc (-1 : ℝ) 1 → ℝ) := measurable_subtype_coe
+  have hval : Measurable (Subtype.val : Icc (-1 : ℝ) 1 → ℝ) := measurable_subtypeVal
   refine ⟨μ.map Subtype.val, (Measure.isProbabilityMeasure_map_iff hval.aemeasurable).2
     inferInstance, ?_, ?_, ?_⟩
   · rw [Measure.map_apply hval measurableSet_Icc]
@@ -572,7 +572,7 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
     simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq, hF, coe_projIcc]
     rw [min_comm]
   · rw [integral_map hval.aemeasurable (by fun_prop)]
-    refine le_trans ?_ (hge (fun x => (x : ℝ)) continuous_subtype_val fun _ _ h => h)
+    refine le_trans ?_ (hge (fun x => (x : ℝ)) continuous_subtypeVal fun _ _ h => h)
     rw [hμ₀, integral_map ham.aemeasurable (by fun_prop), integral_fintype .of_finite,
       Fin.sum_univ_three]
     simp only [measureReal_def, hνs, ENNReal.toReal_ofReal (hwt0 _), smul_eq_mul]

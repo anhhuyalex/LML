@@ -88,7 +88,7 @@ theorem integral_poissonDirichlet_gibbs_prod_pow_tilt (hζ0 : 0 < ζ) (hζ1 : ζ
   have hmom : ∫⁻ x, ‖x‖ₑ ^ (∑ k, e k) ∂gaussianReal 0 1 ≠ ∞ := by
     have h := (memLp_id_gaussianReal (μ := 0) (v := 1)
       (((∑ k, e k : ℕ) : NNReal))).integrable_norm_pow'
-    simpa [enorm_pow] using h.2.ne
+    simpa [eNorm_pow] using h.2.ne
   obtain ⟨C, hC, hCe⟩ := exists_lintegral_prod_pow_enorm_le (X := fun n ω => g ω n)
     (fun n => (hasLaw_eval_infinitePi (fun _ : ℕ => gaussianReal 0 1) n).comp hg) e hmom
   have key := integral_tsum_prod_mul_of_perm (K := K) (κ := fun a b : ℕ => decide (a = b))
@@ -102,7 +102,7 @@ theorem integral_poissonDirichlet_gibbs_prod_pow_tilt (hζ0 : 0 < ζ) (hζ1 : ζ
       rw [← lintegral_const_mul' _ _ (by simp)]
       refine lintegral_mono fun ω => ?_
       have hF := ENNReal.coe_le_coe.2 (hM fun k l => decide (τ k = τ l))
-      simpa only [enorm_eq_nnnorm, nnnorm_mul, nnnorm_prod, nnnorm_pow, ENNReal.coe_mul,
+      simpa only [eNorm_eq_nnNorm, nnNorm_mul, nnNorm_prod, nnNorm_pow, ENNReal.coe_mul,
         ENNReal.ofNNReal_finsetProd, ENNReal.coe_pow] using mul_le_mul_left hF _
   exact ⟨key.1, key.2.1, key.2.2.1⟩
 

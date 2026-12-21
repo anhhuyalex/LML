@@ -45,6 +45,6 @@ theorem tendsto_one_add_pow_exp_of_tendsto_mul {α : Type*} {l : Filter α} {g :
         (Nat.cast_nonneg _)
   refine ((continuous_exp.tendsto t).comp hlog).congr' ?_
   filter_upwards [hpos] with x hx
-  rw [Function.comp_apply, exp_nat_mul, exp_log hx]
+  rw [Function.comp_apply, exp_natCast_mul, exp_log hx]
 
 end Real

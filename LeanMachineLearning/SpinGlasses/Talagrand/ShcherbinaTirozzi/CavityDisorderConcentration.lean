@@ -311,7 +311,7 @@ private theorem hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line {N M : ℕ
       (add_le_add le_rfl (hXb s σ)).trans (by linarith [Real.add_one_le_exp (L * ‖σ‖)])
     have hF1 : 1 + |F σ| ≤ (1 + c) * Real.exp (m * ‖σ‖) := by
       have h1 : (1 + ‖σ‖) ^ m ≤ Real.exp (m * ‖σ‖) := by
-        rw [Real.exp_nat_mul]
+        rw [Real.exp_natCast_mul]
         exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp ‖σ‖]) m
       have h2 : 1 ≤ Real.exp (m * ‖σ‖) := Real.one_le_exp (by positivity)
       calc 1 + |F σ| ≤ 1 + c * (1 + ‖σ‖) ^ m := add_le_add le_rfl (hFb σ)

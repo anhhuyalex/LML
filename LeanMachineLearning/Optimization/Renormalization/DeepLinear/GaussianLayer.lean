@@ -200,10 +200,10 @@ lemma gaussianReal_scaling (v : ℝ≥0) :
         (⟨(Real.sqrt (v : ℝ)) ^ 2, sq_nonneg (Real.sqrt (v : ℝ))⟩ * (1 : ℝ≥0)) := by
           congr 1
           · ring
-          · apply Subtype.ext
+          · apply NNReal.eq
             change (v : ℝ) = (Real.sqrt (v : ℝ) ^ 2) * 1
             calc
-              (v : ℝ) = (Real.sqrt (v : ℝ)) ^ 2 := (Real.sq_sqrt v.property).symm
+              (v : ℝ) = (Real.sqrt (v : ℝ)) ^ 2 := (Real.sq_sqrt v.val_nonneg).symm
               _ = (Real.sqrt (v : ℝ)) ^ 2 * 1 := by ring
     _ = (gaussianReal 0 1).map (fun y : ℝ => Real.sqrt (v : ℝ) * y) := h.symm
 
@@ -226,7 +226,7 @@ lemma oneLayerOutputLaw_eq_pi_gaussianReal
   let s : ℝ := (Cw : ℝ) * NeuralNetwork.normalizedEnergy x
   have hs : 0 ≤ s := by
     dsimp [s]
-    exact mul_nonneg Cw.property (NeuralNetwork.normalizedEnergy_nonneg x)
+    exact mul_nonneg Cw.val_nonneg (NeuralNetwork.normalizedEnergy_nonneg x)
   let evalV : EuclideanSpace ℝ PUnit.{1} → ℝ := fun x => x PUnit.unit
   let ν : Measure (EuclideanSpace ℝ PUnit.{1}) :=
     multivariateGaussian 0 (fun _ _ : PUnit.{1} => s)
@@ -388,7 +388,7 @@ lemma oneLayerOutputLaw_eq_pi_gaussianReal
             rw [hstep1, hstep2]
   have hν : ν.map evalV = gaussianReal 0 (Cw * NeuralNetwork.normalizedEnergyNNReal x) := by
     have hNN : (⟨s, hs⟩ : ℝ≥0) = Cw * NeuralNetwork.normalizedEnergyNNReal x := by
-      apply Subtype.ext
+      apply NNReal.eq
       change s = (Cw : ℝ) * NeuralNetwork.normalizedEnergy x
       dsimp [s]
     rw [hν_proj, hNN]
@@ -426,7 +426,7 @@ private lemma oneLayerOutputLaw_eq_map_stdGaussian
   let s : ℝ := (Cw : ℝ) * NeuralNetwork.normalizedEnergy x
   have hs : 0 ≤ s := by
     dsimp [s]
-    exact mul_nonneg Cw.property (NeuralNetwork.normalizedEnergy_nonneg x)
+    exact mul_nonneg Cw.val_nonneg (NeuralNetwork.normalizedEnergy_nonneg x)
   let e : κ ≃ Fin (Fintype.card κ) := Fintype.equivFin κ
   -- Step 5: relabel `κ` to `Fin (Fintype.card κ)` and pull the per-coordinate scale out.
   have hRelabel_scale :
@@ -543,7 +543,7 @@ theorem integral_normalizedEnergy_pow_oneLayerOutputLaw_eq_scaled_stdGaussian
   let s : ℝ := (Cw : ℝ) * NeuralNetwork.normalizedEnergy x
   have hs : 0 ≤ s := by
     dsimp [s]
-    exact mul_nonneg Cw.property (NeuralNetwork.normalizedEnergy_nonneg x)
+    exact mul_nonneg Cw.val_nonneg (NeuralNetwork.normalizedEnergy_nonneg x)
   let φ : (Fin (Fintype.card κ) → ℝ) → κ → ℝ :=
     fun g j => Real.sqrt s * g (Fintype.equivFin κ j)
   have hLaw : oneLayerOutputLaw (ι := ι) (κ := κ) Cw x =

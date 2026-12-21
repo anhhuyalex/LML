@@ -46,8 +46,8 @@ namespace SpinGlasses
 /-- A `SmartPathPotential` is Lipschitz with its derivative bound. -/
 theorem SmartPathPotential.lipschitzWith {f : ℝ → ℝ} {B K : ℝ} (hf : SmartPathPotential f B K) :
     LipschitzWith K.toNNReal f :=
-  lipschitzWith_of_nnnorm_deriv_le hf.differentiable fun x => by
-    rw [← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs]
+  lipschitzWith_of_nnNorm_deriv_le hf.differentiable fun x => by
+    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
     exact (hf.abs_deriv_le x).trans (Real.le_coe_toNNReal K)
 
 /-- **Regularity of the fixed point (5.68).**  For a two-body potential `PairPotential u w w₁ D`
@@ -127,11 +127,11 @@ theorem hasDerivAt_Wfun_q {w w₁ : ℝ → ℝ → ℝ} (hu : PairPotential u w
   have huc := hu.continuous_snd
   obtain ⟨hhm, hh1, hhfix⟩ := fieldFixedPoint_spec hu.abs_le hum' huc hα hαD q
   have hP₂ := smartPathPotential₂_of_tiltedFieldOperator_fixedPoint hu (hθm q) hα hh1 hhfix
-  have hΛ (x y : ℝ) : LipschitzWith (K * nndist x y) fun t => u t x - u t y := by
+  have hΛ (x y : ℝ) : LipschitzWith (K * nnDist x y) fun t => u t x - u t y := by
     have hd (t : ℝ) : HasDerivAt (fun t => u t x - u t y) (w t x - w t y) t :=
       (hu.hasDerivAt_fst t x).sub (hu.hasDerivAt_fst t y)
-    refine lipschitzWith_of_nnnorm_deriv_le (fun t => (hd t).differentiableAt) fun t => ?_
-    rw [(hd t).deriv, ← NNReal.coe_le_coe, coe_nnnorm, NNReal.coe_mul, coe_nndist,
+    refine lipschitzWith_of_nnNorm_deriv_le (fun t => (hd t).differentiableAt) fun t => ?_
+    rw [(hd t).deriv, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mul, coe_nnDist,
       ← dist_eq_norm]
     exact (hw t).dist_le_mul x y
   -- the comparison function `G_q(h) - α A(q) + α A(q')`

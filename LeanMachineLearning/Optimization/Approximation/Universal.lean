@@ -315,7 +315,7 @@ theorem isUniversal_of_separatesPoints (σ : ℝ → ℝ) (hσ : Continuous σ)
   have : CompactSpace S := isCompact_iff_compactSpace.mp hS
   -- Restrict the network subalgebra to the compact set `S`.
   let restr : C(EuclideanSpace ℝ (Fin d), ℝ) →⋆ₐ[ℝ] C(S, ℝ) :=
-    ContinuousMap.compStarAlgHom' ℝ ℝ ⟨Subtype.val, continuous_subtype_val⟩
+    ContinuousMap.compStarAlgHom' ℝ ℝ ⟨Subtype.val, continuous_subtypeVal⟩
   have hsepS : (Subalgebra.map restr.toAlgHom
       (networkSubalgebra σ hmul hone)).SeparatesPoints := by
     intro x y hxy

@@ -145,7 +145,7 @@ theorem integrable_prod_derivProd_zero {m N : ℕ} (hm : 0 < m)
 theorem pow_exp_dotProduct_ising (N : ℕ) (β ε : ℝ) (y m : Fin N → ℝ) (n : ℕ) :
     Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y) ^ n =
       Real.exp ((n : ℝ) * (ε * β) * ((fun i => (Real.sqrt N)⁻¹ * m i) ⬝ᵥ y)) := by
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   congr 1
   simp only [dotProduct]
   rw [Finset.mul_sum, Finset.mul_sum]
@@ -533,7 +533,9 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
       (fun j _ => pow_nonneg hβ₀ j) hβ₀
   have hcosh := Real.cosh_pos h
   refine ⟨(2 * Real.cosh h) ^ (2 * k) * (Fintype.card ℤˣ : ℝ) ^ (2 * k - 1) *
-    ∑ _s : ℤˣ, (C₂ * K' + M) / 2, by positivity, fun β q hfix hβabs N hN => ?_⟩
+    ∑ _s : ℤˣ, (C₂ * K' + M) / 2, mul_pos (by positivity)
+      (Finset.sum_pos (fun _ _ => by positivity) Finset.univ_nonempty),
+    fun β q hfix hβabs N hN => ?_⟩
   have hbd (s : ℤˣ) : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
       |deriv^[j] (fun x => Real.exp ((s : ℝ) * β * x)) x| ≤ β₀ ^ j * Real.exp (β₀ * |x|) :=
     fun j _ x => abs_iterate_deriv_exp_le

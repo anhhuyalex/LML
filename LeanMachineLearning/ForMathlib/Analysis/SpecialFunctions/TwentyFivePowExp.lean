@@ -25,13 +25,13 @@ namespace Real
 /-- `25 ≤ exp 4`. -/
 theorem twentyFive_le_exp_four : (25 : ℝ) ≤ Real.exp 4 := by
   have h1 : (2.7 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
-  have : Real.exp 4 = Real.exp 1 ^ 4 := by rw [← Real.exp_nat_mul]; norm_num
+  have : Real.exp 4 = Real.exp 1 ^ 4 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [this]
   nlinarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2.7) h1.le 4]
 
 /-- `25 ^ M ≤ exp (4 M)`. -/
 theorem twentyFive_pow_le_exp (M : ℕ) : (25 : ℝ) ^ M ≤ Real.exp (4 * M) :=
   calc (25 : ℝ) ^ M ≤ Real.exp 4 ^ M := pow_le_pow_left₀ (by norm_num) twentyFive_le_exp_four M
-    _ = Real.exp (4 * M) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (4 * M) := by rw [← Real.exp_natCast_mul]; ring_nf
 
 end Real

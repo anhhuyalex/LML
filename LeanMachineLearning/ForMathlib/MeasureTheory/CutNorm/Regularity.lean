@@ -211,7 +211,7 @@ theorem exists_cutNorm_sub_comp_le {μ : Measure α} {ν : Measure β} [IsProbab
   have hi : Integrable (fun z => (h z : ℝ)) (μ.prod ν) := integrable_coe_unitInterval hh
   obtain ⟨a, b, ha, hb', hab⟩ := exists_cutNorm_sub_condExp_le (μ := μ) (ν := ν)
     (memLp_of_bounded (a := 0) (b := 1) (.of_forall fun z => (h z).2)
-      hh.subtype_val.aestronglyMeasurable 2) hn
+      hh.subtypeVal.aestronglyMeasurable 2) hn
   obtain ⟨g, -, hg⟩ := (stronglyMeasurable_condExp (μ := μ.prod ν) (f := fun z => (h z : ℝ))
     (m := MeasurableSpace.comap (Prod.map a b) inferInstance)).exists_eq_measurable_comp
   have hm : MeasurableSpace.comap (Prod.map a b) inferInstance ≤ mα.prod mβ :=

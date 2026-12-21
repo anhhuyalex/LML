@@ -103,7 +103,7 @@ theorem sq_log_sum_exp_add_sub_le (u v : S → ℝ) :
         refine pow_le_pow_left₀ hl0 ?_ 2
         have := Real.quadratic_le_exp_of_nonneg (div_nonneg hl0 zero_le_two)
         nlinarith [sq_nonneg (Real.log y / 2 - 1)]
-    _ = y := by rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * (Real.log y / 2) = Real.log y by
+    _ = y := by rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * (Real.log y / 2) = Real.log y by
         push_cast; ring, Real.exp_log hy0]
 
 omit [Nonempty S] in

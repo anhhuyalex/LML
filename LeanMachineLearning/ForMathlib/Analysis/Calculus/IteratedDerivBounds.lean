@@ -59,7 +59,7 @@ theorem lipschitzWith_iteratedDeriv_of_forall_norm_le {𝕜 F : Type*} [RCLike �
     (hb : ∀ j ≤ n, ∀ x, ‖iteratedDeriv j u x‖ ≤ D) :
     0 ≤ D ∧ ∀ j < n, LipschitzWith D.toNNReal (iteratedDeriv j u) := by
   have hD : 0 ≤ D := (norm_nonneg _).trans (hb 0 (Nat.zero_le n) 0)
-  refine ⟨hD, fun j hj => lipschitzWith_of_nnnorm_deriv_le (hd j hj) fun x => ?_⟩
+  refine ⟨hD, fun j hj => lipschitzWith_of_nnNorm_deriv_le (hd j hj) fun x => ?_⟩
   change ‖deriv (iteratedDeriv j u) x‖ ≤ (D.toNNReal : ℝ)
   rw [Real.coe_toNNReal D hD, ← iteratedDeriv_succ]
   exact hb (j + 1) (by omega) x

@@ -80,7 +80,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
     have h1 : (2.7 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
     calc (3204 : ℝ) ≤ 2.7 ^ 9 := by norm_num
       _ ≤ Real.exp 1 ^ 9 := pow_le_pow_left₀ (by norm_num) h1.le 9
-      _ = Real.exp 9 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 9 := by rw [← Real.exp_natCast_mul]; norm_num
   have hy : Real.log (2 / a) = Real.log 2 + (Real.log 3204 + Real.log β) / 2 := by
     rw [ha, div_div_eq_mul_div, div_one, Real.log_mul (by norm_num) hsqpos.ne',
       Real.log_sqrt h3204.le, Real.log_mul (by norm_num) hβ0.ne']

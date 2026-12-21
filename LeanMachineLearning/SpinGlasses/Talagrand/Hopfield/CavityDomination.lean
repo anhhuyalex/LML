@@ -528,7 +528,7 @@ theorem integral_le_of_le_exp_mul_iSup_norm_sq_hopfieldMagnetization {κ : Type*
   set F : Ω → ℝ := fun ω => Real.exp C₀ * Γ ω with hF
   set χ : Ω → ℝ := fun ω => min 1 (Real.exp (-(7 * N)) * Real.exp (N * T ω / 4)) with hχ
   have hX4 : ∀ ω, X ω ^ 4 = Real.exp (4 * C₁ * T ω) := fun ω => by
-    rw [hX, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [hX, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hXm : MemLp X 4 P := by
     have hm : AEStronglyMeasurable X P := hX1i.aestronglyMeasurable
     rw [← integrable_norm_rpow_iff hm (by norm_num) (by norm_num)]
@@ -573,7 +573,7 @@ theorem integral_le_of_le_exp_mul_iSup_norm_sq_hopfieldMagnetization {κ : Type*
                   rw [Real.exp_one_pow, hNdef]; push_cast; ring_nf
               _ ≤ Real.exp (3 * N) := Real.exp_le_exp.2 (by linarith)
         _ = Real.exp (-N) ^ 4 := by
-            rw [← Real.exp_add, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+            rw [← Real.exp_add, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
     have h4 : Real.exp (-N) ^ 4 = (Real.exp (-N) ^ 2) ^ 2 := by ring
     rw [h4] at h1
     calc √(√(∫ ω, χ ω ∂P)) ≤ √(√((Real.exp (-N) ^ 2) ^ 2)) :=
@@ -584,7 +584,7 @@ theorem integral_le_of_le_exp_mul_iSup_norm_sq_hopfieldMagnetization {κ : Type*
     have h1 : ∫ ω, X ω ^ 4 ∂P ≤ (Real.exp (4 * C₁ * (3 + 4 * C₁)) ^ 2) ^ 2 := by
       simp only [hX4]
       refine hX4b.trans_eq ?_
-      rw [← pow_mul, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← pow_mul, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
     calc √(√(∫ ω, X ω ^ 4 ∂P)) ≤ √(√((Real.exp (4 * C₁ * (3 + 4 * C₁)) ^ 2) ^ 2)) :=
           Real.sqrt_le_sqrt (Real.sqrt_le_sqrt h1)
       _ = _ := by rw [Real.sqrt_sq (by positivity), Real.sqrt_sq (by positivity)]

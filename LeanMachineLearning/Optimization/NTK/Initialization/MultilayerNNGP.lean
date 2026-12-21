@@ -623,7 +623,7 @@ theorem tendstoInDistribution_sequential_preactivation
       intro t
       exact tendsto_charFun_sequential_preactivation_multivariate σw σb m φ hφ_meas K hφ_L2 t
     convert! h_weak
-    exact Subtype.ext Measure.map_id
+    exact Measure.map_id
 
 end MultilayerSequentialNNGP
 

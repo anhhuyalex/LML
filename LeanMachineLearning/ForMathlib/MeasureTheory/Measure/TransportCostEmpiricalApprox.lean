@@ -53,7 +53,7 @@ theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Meas
   have hK : IsClosed K := isClosed_Icc
   have : Nonempty K := ⟨⟨0, left_mem_Icc.2 zero_le_one⟩⟩
   have : CompactSpace K := isCompact_iff_compactSpace.1 isCompact_Icc
-  have he : MeasurableEmbedding ((↑) : K → ℝ) := MeasurableEmbedding.subtype_coe hK.measurableSet
+  have he : MeasurableEmbedding ((↑) : K → ℝ) := MeasurableEmbedding.subtypeVal hK.measurableSet
   have hae : ∀ᵐ x ∂μ, x ∈ K := ae_iff.2 ((prob_compl_eq_zero_iff hK.measurableSet).2 hμ)
   -- the law `μK` on the compact subtype `K`, and its powers
   let μK : Measure K := μ.comap ((↑) : K → ℝ)
@@ -159,7 +159,7 @@ theorem exists_empirical_approx_Icc_of_pos {μ : Measure ℝ} [IsProbabilityMeas
     (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
   obtain ⟨u, hu, hΔ, -⟩ := exists_empirical_approx_Icc (μ := μ.map (b⁻¹ * ·)) (by
     rw [Measure.map_apply hm measurableSet_Icc, ← measure_univ (μ := μ)]
-    refine measure_congr (hμ.mono fun x hx => eq_true ?_)
+    refine measure_congr (hμ.mono fun x hx => iff_of_true ?_ trivial)
     exact ⟨mul_nonneg (inv_nonneg.2 hb.le) hx.1, (inv_mul_le_one₀ hb).2 hx.2⟩)
   refine ⟨fun n i => b * u n i, fun n i => ⟨mul_nonneg hb.le (hu n i).1,
     mul_le_of_le_one_right hb.le (hu n i).2⟩, ?_⟩

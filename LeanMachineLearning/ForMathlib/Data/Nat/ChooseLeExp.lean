@@ -31,7 +31,7 @@ theorem cast_choose_le_exp_one_mul_div_pow (n j : ℕ) :
   have h1 := Nat.choose_le_pow_div (α := ℝ) j n
   have h2 := Real.pow_div_factorial_le_exp (j : ℝ) hj'.le j
   have hf : (0 : ℝ) < (j.factorial : ℝ) := Nat.cast_pos.2 (Nat.factorial_pos j)
-  have hexp : Real.exp (j : ℝ) = Real.exp 1 ^ j := by rw [← Real.exp_nat_mul]; ring_nf
+  have hexp : Real.exp (j : ℝ) = Real.exp 1 ^ j := by rw [← Real.exp_natCast_mul]; ring_nf
   rw [hexp, div_le_iff₀ hf] at h2
   calc (n.choose j : ℝ) ≤ (n : ℝ) ^ j / j.factorial := h1
     _ ≤ (n : ℝ) ^ j * Real.exp 1 ^ j / (j : ℝ) ^ j := by
@@ -47,7 +47,7 @@ theorem cast_choose_le_exp_of_exp_one_mul_div_le (n : ℕ) {j : ℕ} {l A : ℝ}
     (n.choose j : ℝ) ≤ Real.exp A :=
   calc (n.choose j : ℝ) ≤ (Real.exp 1 * n / j) ^ j := cast_choose_le_exp_one_mul_div_pow n j
     _ ≤ Real.exp l ^ j := pow_le_pow_left₀ (by positivity) h j
-    _ = Real.exp (j * l) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp (j * l) := by rw [← Real.exp_natCast_mul]
     _ ≤ Real.exp A := Real.exp_le_exp.2 hjl
 
 end Nat

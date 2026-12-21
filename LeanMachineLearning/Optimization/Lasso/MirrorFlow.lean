@@ -792,7 +792,7 @@ lemma dln_is_mirror_flow
     exact hmul.congr_deriv (by
       dsimp [positiveEffectiveVectorField, euclideanOf, matVec, e, euclideanToPiEquiv,
         ContinuousLinearEquiv.coe_coe, Equiv.toFun_as_coe,
-        LinearEquiv.coe_coe, WithLp.linearEquiv, WithLp.equiv, WithLp.toLp]
+        LinearEquiv.coe_toLinearMap, WithLp.linearEquiv, WithLp.equiv, WithLp.toLp]
       change (1 / 4 : ℝ) * ((posEffectiveParameter u t i)⁻¹ *
         (-4 * posEffectiveParameter u t i *
           (((M.mulVec (posEffectiveParameter u t)) i) - r i + lambda))) =

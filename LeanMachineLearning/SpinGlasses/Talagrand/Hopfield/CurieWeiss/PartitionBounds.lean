@@ -54,7 +54,7 @@ theorem sum_exp_sq_add_eq_sqrt_mul_integral_exp {ι : Type u} [Fintype ι] [Deci
     rw [← Real.sqrt_mul hc]
     have : β / N * (N * β) = β ^ 2 := by field_simp
     rw [this, Real.sqrt_sq hβ.le]
-  rw [← mul_assoc, h1, ← hNdef, ← Real.exp_log (Real.cosh_pos (β * z + h)), ← Real.exp_nat_mul,
+  rw [← mul_assoc, h1, ← hNdef, ← Real.exp_log (Real.cosh_pos (β * z + h)), ← Real.exp_natCast_mul,
     ← Real.exp_add, Real.exp_log (Real.cosh_pos (β * z + h))]
   congr 1
   ring

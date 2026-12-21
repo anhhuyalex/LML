@@ -173,7 +173,7 @@ theorem integral_sub_sum_integral_llr_le_log_integral_exp {μ Q : ∀ i, Measure
     ∫ x, f x ∂Measure.pi Q - ∑ i, ∫ y, llr (Q i) (μ i) y ∂Q i ≤
       log (∫ x, exp (f x) ∂Measure.pi μ) := by
   rw [← integral_llr_pi hQμ h_int]
-  exact integral_sub_integral_llr_le_log_integral_exp (Measure.AbsolutelyContinuous.pi hQμ) hfQ
+  exact integral_sub_integral_llr_le_log_integral_exp (Measure.AbsolutelyContinuous.pi' hQμ) hfQ
     (integrable_llr_pi hQμ h_int) hfμ
 
 end MeanField

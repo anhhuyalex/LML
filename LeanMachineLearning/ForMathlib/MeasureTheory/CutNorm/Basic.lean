@@ -124,7 +124,7 @@ theorem _root_.unitInterval.abs_sub_le_one (s t : unitInterval) : |(s : ℝ) - t
 /-- A measurable function with values in `[0, 1]` is integrable for a finite measure. -/
 theorem integrable_coe_unitInterval [IsFiniteMeasure μ] {φ : α → unitInterval} (hφ : Measurable φ) :
     Integrable (fun x => (φ x : ℝ)) μ :=
-  .of_bound hφ.subtype_val.aestronglyMeasurable 1 (.of_forall fun x => by
+  .of_bound hφ.subtypeVal.aestronglyMeasurable 1 (.of_forall fun x => by
     simpa using unitInterval.abs_sub_le_one (φ x) 0)
 
 /-- The product of an integrable function and two measurable functions of one variable with values

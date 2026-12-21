@@ -17,7 +17,7 @@ An i.i.d. family, relabelled along a random injection that is independent of it,
 with the same law, and is again independent of the injection
 (`MeasureTheory.Measure.measurePreserving_prodMk_comp_infinitePi`). For a fixed injection this is
 Mathlib's `MeasureTheory.Measure.map_infinitePi_infinitePi_of_inj`, and for finite products
-`MeasureTheory.Measure.map_pi_comp_injective`.
+`MeasureTheory.Measure.pi_map_comp_of_injective`.
 
 If an independent random element is attached to every term of a random family, with a law that
 depends on the term only, then the law of the result is determined by the law of the family and by

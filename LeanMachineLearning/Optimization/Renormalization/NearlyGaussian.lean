@@ -411,7 +411,7 @@ private lemma exists_odd_block_of_odd_card {α : Type*} [DecidableEq α]
   push Not at h
   have hall_even : ∀ B ∈ P.parts, Even B.card := by
     intro B hBmem
-    exact Nat.not_odd_iff_even.mp (h B hBmem)
+    exact h B hBmem
   have hsum_even : Even (∑ B ∈ P.parts, B.card) := by
     refine ⟨∑ B ∈ P.parts, B.card / 2, ?_⟩
     symm

@@ -233,7 +233,7 @@ theorem exists_canonical_concaveLipschitzMarks {q : ℕ}
   have hprob : IsProbabilityMeasure (ν.map θK) :=
     (Measure.isProbabilityMeasure_map_iff hθKm.aemeasurable).2 inferInstance
   have hθm' : ∀ s, Measurable fun f : K => f.1 s := fun s =>
-    (measurable_pi_apply s).comp measurable_subtype_coe
+    (measurable_pi_apply s).comp measurable_subtypeVal
   have hjoint := measurable_uncurry_of_abs_sub_le hθm' fun f => f.2.2.1
   have hθj := measurable_uncurry_of_abs_sub_le hθm hA
   refine ⟨θK, hθKm, hprob, hM', hsymK, fun ι _ _ lam γ i =>
@@ -278,7 +278,7 @@ theorem tendsto_integral_siteLaw_prod_sub_continuousSpinOperator_of_law
     hM hsym (gaussianReal 0 w)
   have h := MarkLawSymmetric.tendsto_integral_siteLaw_prod_sub_continuousSpinOperator i hq
     (θ := fun f : ConcaveLipschitzMarks (q + 1) A => f.1)
-    (fun s => (measurable_pi_apply s).comp measurable_subtype_coe) (fun f => f.2.1)
+    (fun s => (measurable_pi_apply s).comp measurable_subtypeVal) (fun f => f.2.1)
     (fun f => f.2.2.1) (fun f => f.2.2.2) (ν.map θK) hM' hsym' hw hcard lam hrate l
   refine h.congr fun N => ?_
   rw [(hlaw (ι N) (lam N) γ (i N)).2, (hlaw (ι N) (lam N) γ (i N)).1]
@@ -343,7 +343,7 @@ theorem tendsto_transportCost_continuousSpinOperator_siteLaw_of_law
     hM hsym (gaussianReal 0 w)
   refine (MarkLawSymmetric.tendsto_transportCost_continuousSpinOperator_siteLaw i hq
     (θ := fun f : ConcaveLipschitzMarks (q + 1) A => f.1)
-    (fun s => (measurable_pi_apply s).comp measurable_subtype_coe) (fun f => f.2.1)
+    (fun s => (measurable_pi_apply s).comp measurable_subtypeVal) (fun f => f.2.1)
     (fun f => f.2.2.1) (fun f => f.2.2.2) (ν.map θK) hM' hsym' hw hcard lam hrate).congr
     fun N => ?_
   rw [(hlaw (ι N) (lam N) γ (i N)).2, (hlaw (ι N) (lam N) γ (i N)).1]

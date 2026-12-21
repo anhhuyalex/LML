@@ -118,7 +118,7 @@ theorem exists_integral_integral_exp_mul_abs_le {w : ℝ≥0} (hw : w ≠ 0) (A 
         (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)) ≤
       K₁ * exp c ^ ∑ I ∈ S, (ω I).1 := fun ω => by
     refine (hK₁le ι p hA hθ0 (fun I => (ω I).1) (fun I => (ω I).2) i).2.trans_eq ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 2
     rw [hc, hS, Nat.cast_sum]
     ring

@@ -59,7 +59,7 @@ omit [Fintype J] in
 theorem exists_eval_comp_linear {K : Type*} [Fintype K] (P : MvPolynomial J ℝ) (c : J → K → ℝ) :
     ∃ P' : MvPolynomial K ℝ, ∀ y : K → ℝ,
       MvPolynomial.eval y P' = MvPolynomial.eval (fun j => ∑ k, c j k * y k) P := by
-  refine ⟨MvPolynomial.bind₁ (fun j => ∑ k, MvPolynomial.C (c j k) * MvPolynomial.X k) P,
+  refine ⟨MvPolynomial.aeval (fun j => ∑ k, MvPolynomial.C (c j k) * MvPolynomial.X k) P,
     fun y => ?_⟩
   induction P using MvPolynomial.induction_on with
   | C a => simp

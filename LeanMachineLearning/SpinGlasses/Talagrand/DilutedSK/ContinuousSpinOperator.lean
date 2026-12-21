@@ -204,7 +204,7 @@ theorem continuous_continuousSpinField_coords (hθm : ∀ s, Measurable (θ s))
       ∑ i : Fin r × Fin q, (Real.exp (2 * Sθ (t i.1)) - 1) *
         dist (X (i.1, i.2) : Lp ℝ 1 η) (X₀ (i.1, i.2) : Lp ℝ 1 η) :=
     continuous_finsetSum _ fun i _ => continuous_const.mul
-      (((continuous_apply ((i.1 : ℕ), (i.2 : ℕ))).subtype_val).dist continuous_const)
+      (((continuous_apply ((i.1 : ℕ), (i.2 : ℕ))).subtypeVal).dist continuous_const)
   refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun X => ?_)
     (by simpa using hbound.tendsto X₀))
   rw [dist_eq_norm]

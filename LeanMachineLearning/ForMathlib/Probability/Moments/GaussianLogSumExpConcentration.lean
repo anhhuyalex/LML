@@ -707,7 +707,7 @@ theorem integral_log_sum_exp_le_of_hasSubgaussianMGF {κ Ω : Type*} [Fintype κ
     rw [le_inv_mul_iff₀ ht0, ← Real.log_rpow (hpos _)]
     refine Real.log_le_log (Real.rpow_pos_of_pos (hpos _) _) ?_
     simpa only [← Real.exp_mul, mul_comm _ t] using Real.rpow_sum_le_sum_rpow Finset.univ
-      (fun k => Real.exp (Y k ω)) (fun _ _ => (Real.exp_pos _).le) ht0 ht1
+      (f := fun k => Real.exp (Y k ω)) (fun _ _ => (Real.exp_pos _).le) ht0 ht1
   have hmean : ∫ ω, ∑ k, Real.exp (t * Y k ω) ∂P ≤
       Fintype.card κ * Real.exp (v * t ^ 2 / 2) := by
     rw [integral_finsetSum _ fun k _ => (hY k).integrable_exp_mul t]

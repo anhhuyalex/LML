@@ -124,7 +124,7 @@ theorem two_fifths_le_measureReal_scaled_stdGaussian_closedBall {a : ℝ} (ha : 
   have hq : 2 ^ ((d : ℝ) / 2) * Real.exp (-(d : ℝ)) ≤ 3 / 5 := by
     have h1 : 2 ^ ((d : ℝ) / 2) * Real.exp (-(d : ℝ)) =
         (Real.sqrt 2 * Real.exp (-1)) ^ d := by
-      rw [mul_pow, ← Real.exp_nat_mul, Real.sqrt_eq_rpow, ← Real.rpow_natCast,
+      rw [mul_pow, ← Real.exp_natCast_mul, Real.sqrt_eq_rpow, ← Real.rpow_natCast,
         ← Real.rpow_mul (by norm_num)]
       congr 2
       · ring

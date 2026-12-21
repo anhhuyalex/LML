@@ -305,7 +305,7 @@ theorem integrable_and_integral_exp_mul_sum_count_le {β : Type*} [MeasurableSpa
       exp (c * ∑ I with s ∈ I.1, ((ω I).1 : ℝ)) =
         exp c ^ ∑ I ∈ ({I : {I : Finset ι // I.card = p} | s ∈ I.1} : Finset _), (ω I).1 := by
     intro ω
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     push_cast
     rw [mul_comm]
   simp_rw [hrw]

@@ -272,7 +272,7 @@ theorem tendsto_integral_sq_integral_sub_of_continuousOn (hK : Tendsto K atTop a
   have h := (isCompact_Icc.uniformContinuousOn_of_continuous
     hf).tendsto_integral_sq_norm_integral_sub_of_tendsto_transportCost measurableSet_Icc
     (C := C.toNNReal) (fun x hx => by
-      rw [← NNReal.coe_le_coe, coe_nnnorm, Real.coe_toNNReal']
+      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
       exact (hC x hx).trans (le_max_left _ _)) 2 (P := P)
     (μ := fun N ω => empiricalMeasure (U N ω)) (ν := fun N ω => (Q N).map (Y N ω))
     ?_ ?_ hΔ

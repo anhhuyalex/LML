@@ -926,7 +926,7 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
     have hpow : (∫ x, Real.exp ((1 / 8 : ℝ) * x ^ 2) ∂(gaussianReal 0 1)) ^ (N + 1) ≤
         Real.exp ((N : ℝ) + 1) := by
       refine (pow_le_pow_left₀ (integral_nonneg fun _ => (Real.exp_pos _).le) h2e _).trans_eq ?_
-      rw [← Real.exp_nat_mul, mul_one]; push_cast; rfl
+      rw [← Real.exp_natCast_mul, mul_one]; push_cast; rfl
     refine (mul_le_mul_of_nonneg_left hpow (Real.exp_pos _).le).trans_eq ?_
     rw [← Real.exp_add]
   -- Combine old disorder `P_old × γ_row` with new row `γ_row` via `measurePreserving_finSuccProd`

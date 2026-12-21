@@ -320,7 +320,7 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
   have hlo2 := hdist Blo hBlom inter_subset_left hlo'
   have hhi2 := hdist Bhi hBhim inter_subset_left hhi'
   have hne : ∀ B : Set E, 1 / 2 ≤ G.real B → B.Nonempty := fun B hB => by
-    refine nonempty_iff_ne_empty.2 fun h => ?_
+    refine ne_empty_iff_nonempty.1 fun h => ?_
     rw [h, measureReal_empty] at hB
     norm_num at hB
   -- the distance to a median level set dominates the deviation
@@ -387,7 +387,7 @@ theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
       ((C.piecewise f fun _ => 0) ⁻¹' t) =
       ((μ₀.restrict C).tilted fun x => -H x).real (f ⁻¹' t) := fun t =>
     measureReal_congr (hae.mono fun x hx => by
-      change (C.piecewise f (fun _ => 0) x ∈ t) = (f x ∈ t)
+      change (C.piecewise f (fun _ => 0) x ∈ t) ↔ (f x ∈ t)
       rw [hx])
   have hmed := integral_exp_sq_sub_median_le_four hC hCm hconv hκ.le hA hlip
     (hlo.trans_eq (hlevel (Iic m))) (hhi.trans_eq (hlevel (Ici m)))

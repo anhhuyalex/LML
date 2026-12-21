@@ -78,7 +78,7 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
       exact min_le_right _ _
   let Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ) :=
     ⟨fun Λ => -∫ R, f R ∂Λ,
-      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).neg⟩
+      (ProbabilityMeasure.continuous_integral f).neg⟩
   let F : ∀ n, (ℕ → ℝ) → ℝ := fun n y =>
     ∫ ω, ∫ σ, (K n (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 => G n y ω) ∂P n
   have key := eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw

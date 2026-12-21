@@ -488,8 +488,8 @@ end Gaussian
 theorem PairPotential.lipschitzWith_fst {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) (y : ℝ) : LipschitzWith D.toNNReal (fun t => u t y) := by
   have hd : ∀ t, HasDerivAt (fun t => u t y) (w t y) t := fun t => hu.hasDerivAt_fst t y
-  refine lipschitzWith_of_nnnorm_deriv_le (fun t => (hd t).differentiableAt) fun t => ?_
-  rw [(hd t).deriv, ← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs]
+  refine lipschitzWith_of_nnNorm_deriv_le (fun t => (hd t).differentiableAt) fun t => ?_
+  rw [(hd t).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
   exact (hu.abs_partial_le t y).trans (Real.le_coe_toNNReal D)
 
 /-- A two-body potential is continuous in its second argument. -/

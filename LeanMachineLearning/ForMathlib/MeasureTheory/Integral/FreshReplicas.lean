@@ -15,6 +15,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 
 /-!
 # Integrating fresh replica pairs in products
@@ -46,7 +47,7 @@ private theorem ae_norm_le_of_memLp_top {γ H : Type*} [MeasurableSpace γ] [Nor
   have hfin : eLpNormEssSup Z κ ≠ ∞ := by
     rw [← eLpNorm_exponent_top hZ.aestronglyMeasurable]
     exact hZ.eLpNorm_lt_top.ne
-  refine (enorm_ae_le_eLpNormEssSup Z κ).mono fun x hx => ?_
+  refine (eNorm_ae_le_eLpNormEssSup Z κ).mono fun x hx => ?_
   simpa using ENNReal.toReal_mono hfin hx
 
 /-- A bounded bilinear map of two `L^p` functions of separate variables is in `L^p` of the
@@ -61,8 +62,18 @@ theorem memLp_bilin_prod {α β 𝕜 E F G : Type*} [MeasurableSpace α] [Measur
     B.aestronglyMeasurable_comp₂ hX.aestronglyMeasurable.comp_fst
       hY.aestronglyMeasurable.comp_snd
   rcases eq_or_ne p 0 with h0 | h0
-  · rw [h0]
-    exact memLp_zero_iff_aestronglyMeasurable.2 hm
+  · -- `B (X a) (Y b) ≠ 0` forces `X a ≠ 0` and `Y b ≠ 0`, so the support lies in a rectangle.
+    subst h0
+    refine memLp_zero_iff.2 ⟨hm, ?_⟩
+    have hsub : (Function.support fun z : α × β => ‖B (X z.1) (Y z.2)‖ₑ) ⊆
+        (Function.support fun a => ‖X a‖ₑ) ×ˢ (Function.support fun b => ‖Y b‖ₑ) := by
+      intro z hz
+      simp only [Set.mem_prod, Function.mem_support, ne_eq, eNorm_eq_zero] at hz ⊢
+      exact ⟨fun h => hz (by rw [h, map_zero]; rfl),
+        fun h => hz (by rw [h, map_zero])⟩
+    calc (μ.prod ν) _ ≤ (μ.prod ν) (_ ×ˢ _) := measure_mono hsub
+      _ ≤ μ _ * ν _ := Measure.prod_prod_le_mul μ ν _ _
+      _ < ∞ := ENNReal.mul_lt_top (memLp_zero_iff.1 hX).2 (memLp_zero_iff.1 hY).2
   rcases eq_or_ne p ∞ with htop | htop
   · subst htop
     refine memLp_top_of_bound hm

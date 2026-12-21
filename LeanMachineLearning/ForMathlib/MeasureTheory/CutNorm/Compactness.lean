@@ -103,7 +103,7 @@ theorem exists_codes_tendsto (hW : ∀ N, Measurable (W N)) (h : ℕ → C(X, I)
   have h2 : ∀ᶠ i in atTop, ∀ c, |(H (φ₁ (φ₂ i)) j c : ℝ) - G j c| ≤ δ :=
     eventually_all.2 fun c => by
       have h3 := tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hG j) c
-      have h4 := ((continuous_subtype_val.tendsto _).comp h3).sub_const (G j c : ℝ)
+      have h4 := ((continuous_subtypeVal.tendsto _).comp h3).sub_const (G j c : ℝ)
       rw [sub_self] at h4
       exact (h4.abs.eventually_le_const (by simpa using hδ)).mono fun i hi => hi
   filter_upwards [h2] with i hi
@@ -418,10 +418,10 @@ theorem exists_strictMono_tendsto_integral_prod [∀ N, StandardBorelSpace (α N
     exists_strictMono_tendsto_cutNorm (μ := μ) (ν := ν) hW
   refine ⟨φ, U, hφ, hU, fun R C _ _ g => ?_⟩
   have hm : ∀ e, Measurable fun y : (I × I) × I => (g e (U y) : ℝ) := fun e =>
-    ((g e).continuous.measurable.comp hU).subtype_val
+    ((g e).continuous.measurable.comp hU).subtypeVal
   refine tendsto_integral_prod_of_tendsto_cutNorm hT hT'
     (F := fun i e z => (g e (W (φ i) z) : ℝ)) (G := fun e z => ∫ x, (g e (U (z, x)) : ℝ))
-    (fun i e => ((g e).continuous.measurable.comp (hW _)).subtype_val)
+    (fun i e => ((g e).continuous.measurable.comp (hW _)).subtypeVal)
     (fun e => (hm e).stronglyMeasurable.integral_prod_right'.measurable) (fun i e z => (g e _).2)
     (fun e z => ⟨integral_nonneg fun x => (g e _).2.1, ?_⟩) fun e => ?_
   · exact (integral_mono (integrable_coe_unitInterval

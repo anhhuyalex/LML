@@ -84,7 +84,7 @@ theorem lipschitzWith_inv_mul_sum_log_two_mul_cosh (β : ℝ) {N : ℕ} (h : Fin
     rw [← abs_mul]
     congr 1
     ring
-  rw [Real.dist_eq, Real.dist_eq, coe_nnnorm, Real.norm_eq_abs, ← mul_sub,
+  rw [Real.dist_eq, Real.dist_eq, coe_nnNorm, Real.norm_eq_abs, ← mul_sub,
     ← Finset.sum_sub_distrib, abs_mul, abs_of_nonneg (inv_nonneg.2 N.cast_nonneg)]
   calc (N : ℝ)⁻¹ * |∑ i, (Real.log (2 * Real.cosh (β * (h i + x))) -
         Real.log (2 * Real.cosh (β * (h i + y))))|

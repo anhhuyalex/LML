@@ -80,7 +80,7 @@ theorem exists_seq_forall_eventually_le_lintegral_cutNorm :
   obtain ⟨r, hr, h⟩ := exists_seq_forall_half_le_lintegral_abs_sub_add
   refine ⟨fun N p => r N p.1, fun N => (hr N).comp measurable_fst, fun g hg => ?_⟩
   set m : I → ℝ := fun w => ∫ z, (g (w, z) : ℝ)
-  have hm : Measurable m := hg.subtype_val.stronglyMeasurable.integral_prod_right'.measurable
+  have hm : Measurable m := hg.subtypeVal.stronglyMeasurable.integral_prod_right'.measurable
   have hle : ∀ N, ∫⁻ w, ENNReal.ofReal |(r N w : ℝ) - m w| ≤ ∫⁻ w, ENNReal.ofReal
       (cutNorm volume volume fun z : I × I => (r N w : ℝ) - g (w, z)) := fun N => by
     refine lintegral_mono fun w => ENNReal.ofReal_le_ofReal ?_

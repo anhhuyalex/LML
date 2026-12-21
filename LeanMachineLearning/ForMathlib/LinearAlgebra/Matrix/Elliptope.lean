@@ -128,7 +128,7 @@ theorem mem_elliptope_iff {X : Matrix ι ι ℝ} :
 
 /-- The Gram matrix of a family of unit vectors lies in the elliptope. -/
 theorem gram_mem_elliptope {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [Finite ι] {u : ι → E} (hu : ∀ i, ‖u i‖ = 1) : gram ℝ u ∈ elliptope ι :=
+    {u : ι → E} (hu : ∀ i, ‖u i‖ = 1) : gram ℝ u ∈ elliptope ι :=
   ⟨posSemidef_gram ℝ u, fun i => by simp [hu]⟩
 
 /-- The elliptope is closed in `Matrix ι ι ℝ`. -/
@@ -156,7 +156,7 @@ theorem abs_apply_le_one_of_posSemidef_of_diag_eq_one {X : Matrix ι ι ℝ} (hX
 
 /-- **The Cauchy–Schwarz inequality for a kernel of scalar products of unit vectors**: if
 `K a a' = c a ⬝ᵥ c a'` and `K a a = 1`, then `|K a a'| ≤ 1`. -/
-theorem abs_le_one_of_dotProduct_eq {α κ : Type*} [Finite α] [Fintype κ] {c : α → κ → ℝ}
+theorem abs_le_one_of_dotProduct_eq {α κ : Type*} [Fintype κ] {c : α → κ → ℝ}
     {K : α → α → ℝ} (hc : ∀ a a', c a ⬝ᵥ c a' = K a a') (hK : ∀ a, K a a = 1) (a a' : α) :
     |K a a'| ≤ 1 :=
   abs_apply_le_one_of_posSemidef_of_diag_eq_one (X := Matrix.of K)

@@ -75,7 +75,7 @@ theorem exists_label_of_not_mem_removedSitesBad (p : ℕ) (A : Finset ι)
     have hne : (ω j.1.1).1 ≠ 0 := by have := j.2.2; omega
     have h1 := hcount j.1.1 hne
     have hpos : 0 < #(j.1.1.1 ∩ A) := Finset.card_pos.2 (by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro h
       exact j.1.2 (Finset.disjoint_iff_inter_eq_empty.2 h))
     obtain ⟨s, hs⟩ := Finset.card_eq_one.1 (by omega : #(j.1.1.1 ∩ A) = 1)

@@ -180,7 +180,7 @@ theorem exists_isFixedPt_map_prod_pi_of_monotone {Ω : Type*} [MeasurableSpace �
   have hconv : Tendsto m atTop (𝓝 μs) := by
     refine tendsto_iff_forall_lipschitz_integral_tendsto.2 fun f _ ⟨L, hL⟩ => ?_
     have hval : Continuous fun x : K => (L : ℝ) * (x : ℝ) :=
-      continuous_const.mul continuous_subtype_val
+      continuous_const.mul continuous_subtypeVal
     have hvalm : Monotone fun x : K => (L : ℝ) * (x : ℝ) := fun x y hxy =>
       mul_le_mul_of_nonneg_left hxy L.2
     have hsumm : Monotone fun x : K => f x + (L : ℝ) * (x : ℝ) := fun x y hxy => by

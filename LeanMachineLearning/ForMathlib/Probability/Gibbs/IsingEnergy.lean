@@ -257,7 +257,7 @@ theorem integral_tilted_isingEnergy_mul_le [DecidableEq V] [DecidableRel G.Adj] 
     refine congrArg₂ (· + ·) (sum_congr rfl fun i hi => by rw [hxy i (mem_compl.1 hi)])
       (sum_congr rfl fun e he => ?_)
     have : e.map (fun v => (x v : ℝ)) = e.map fun v => (y v : ℝ) :=
-      Sym2.map_congr fun a ha => by rw [hxy a ((mem_filter.1 he).2 a ha)]
+      Sym2.map_congr rfl fun a ha => by rw [hxy a ((mem_filter.1 he).2 a ha)]
     rw [this]
   have hin : ∀ (z x y : V → ℤˣ), (∀ i ∈ S, x i = y i) →
       G.isingEnergy (hz z) JS x = G.isingEnergy (hz z) JS y := fun z x y hxy => by
@@ -267,7 +267,7 @@ theorem integral_tilted_isingEnergy_mul_le [DecidableEq V] [DecidableRel G.Adj] 
       · simp [hhz, hi]
     · by_cases he : e ∈ S.sym2
       · have : e.map (fun v => (x v : ℝ)) = e.map fun v => (y v : ℝ) :=
-          Sym2.map_congr fun a ha => by rw [hxy a (mem_sym2_iff.1 he a ha)]
+          Sym2.map_congr rfl fun a ha => by rw [hxy a (mem_sym2_iff.1 he a ha)]
         rw [this]
       · simp only [hJS, ite_eq_right he, zero_mul]
   -- the inner model is dominated by the one with plus boundary conditions

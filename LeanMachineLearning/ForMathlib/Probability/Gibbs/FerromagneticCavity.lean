@@ -60,7 +60,7 @@ theorem abs_iterate_cavity_sub_le {q D : ℝ} (hq : ∀ i, |tanh (J i)| ≤ q) (
   | succ n ih =>
     simp only [iterate_succ_apply']
     have hL := (lipschitzWith_artanh_mul_tanh (abs_tanh_lt_one (J i)).le).dist_le_mul
-    simp only [dist_eq, coe_nnnorm, norm_eq_abs] at hL
+    simp only [dist_eq, coe_nnNorm, norm_eq_abs] at hL
     refine (hL _ _).trans ?_
     rw [add_sub_add_left_eq_sub, ← sum_sub_distrib, pow_succ', mul_assoc, mul_assoc, mul_sum,
       mul_sum]
@@ -239,7 +239,7 @@ theorem transportCost_le_of_isFixedPt_ferromagnet {J₁ J₂ : ℝ} (hJ₁ : 0 <
   have hle : artanh (tanh J₁ * tanh x) ≤ artanh (tanh J₂ * tanh x) := by
     simpa only [mul_comm] using monotone_artanh_mul_tanh htx htx1 hJ
   have hlip := (lipschitzWith_artanh_mul_tanh (abs_tanh_lt_one x).le).dist_le_mul J₂ J₁
-  rw [dist_eq, dist_eq, coe_nnnorm, norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hJ),
+  rw [dist_eq, dist_eq, coe_nnNorm, norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hJ),
     mul_comm (tanh x), mul_comm (tanh x), abs_of_nonneg (sub_nonneg.2 hle),
     abs_of_nonneg htx] at hlip
   have := hlip.trans (mul_le_of_le_one_left (sub_nonneg.2 hJ) htx1)

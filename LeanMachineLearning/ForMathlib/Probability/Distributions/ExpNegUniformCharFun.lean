@@ -143,7 +143,7 @@ theorem norm_charFun_map_exp_neg_mul_sub_one_le (hβ : 0 < β) {n : ℝ} (hn : 0
           0).mono_set Ioc_subset_Ioi_self).const_mul |v|)
           (ae_of_all _ fun x => norm_cexp_exp_neg_le v x)
     _ ≤ ∫ x in Ioi 0, |v| * Real.exp (-β * x) := setIntegral_mono_set hexp
-        (ae_of_all _ fun x => by positivity) Ioc_subset_Ioi_self.eventuallyLE
+        (ae_of_all _ fun x => by positivity) (.of_subset Ioc_subset_Ioi_self)
     _ = |v| / β := by
         rw [integral_Ioi_mul_exp_neg_mul hβ, mul_zero, Real.exp_zero, mul_one]
 

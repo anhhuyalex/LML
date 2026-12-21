@@ -154,7 +154,7 @@ theorem integral_exp_replica_log_partition {N : ℕ} (hN : 0 < N) (n : ℕ) (β 
       (fun p => x p / Real.sqrt N)) = ∑ ρ : Fin N → Fin n → ℤˣ, Real.exp (h * ∑ i, ∑ l,
         ((ρ i l : ℤ) : ℝ)) * Real.exp (∑ q : FinPairs n, ((Real.sqrt N)⁻¹ * β *
           ∑ i, ((ρ i q.val.1 : ℤ) : ℝ) * ((ρ i q.val.2 : ℤ) : ℝ)) * x q) := by
-    rw [Real.exp_nat_mul, exp_skReplicaLogPartition, Fintype.sum_pow]
+    rw [Real.exp_natCast_mul, exp_skReplicaLogPartition, Fintype.sum_pow]
     refine Finset.sum_congr rfl fun ρ _ => ?_
     rw [← Real.exp_sum, ← Real.exp_add]
     congr 1

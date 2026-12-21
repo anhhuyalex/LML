@@ -36,7 +36,7 @@ theorem Measure.cond_tilted {f : α → ℝ} (hf : Integrable (fun x => Real.exp
     integral_nonneg fun _ => (Real.exp_pos _).le
   have hIB : ∫ x in B ∩ s, Real.exp (f x) ∂μ ≤ ∫ x in B, Real.exp (f x) ∂μ :=
     setIntegral_mono_set hf.integrableOn (ae_of_all _ fun _ => (Real.exp_pos _).le)
-      inter_subset_left.eventuallyLE
+      (Filter.EventuallySubset.of_subset inter_subset_left)
   have hBZ : ∫ x in B, Real.exp (f x) ∂μ ≤ ∫ x, Real.exp (f x) ∂μ :=
     setIntegral_le_integral hf (ae_of_all _ fun _ => (Real.exp_pos _).le)
   rcases (hpos0 B).eq_or_lt with h0 | hpos

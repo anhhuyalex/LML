@@ -111,7 +111,7 @@ theorem isLittleO_sub_taylor_two_of_hasDerivWithinAt {f f' : ℝ → E} {s : Set
   have hF : ∀ x ∈ s, HasFDerivWithinAt f (F' x) s x := fun x hx =>
     (hfd x hx).hasFDerivWithinAt
   have hF' : HasFDerivWithinAt F' F'' s x₀ := by
-    have h := (ContinuousLinearMap.smulRightL ℝ ℝ E
+    have h := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ E
       (ContinuousLinearMap.id ℝ ℝ)).hasFDerivAt.comp_hasFDerivWithinAt x₀ hf''.hasFDerivWithinAt
     refine h.congr_fderiv ?_
     ext

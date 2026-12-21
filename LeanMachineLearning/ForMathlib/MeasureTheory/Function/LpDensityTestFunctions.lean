@@ -62,7 +62,7 @@ theorem eq_of_withDensity_ofReal_eq {X Y : Lp ℝ 1 η} (hX : 0 ≤ᵐ[η] X) (h
     (h : η.withDensity (fun x => ENNReal.ofReal (X x)) =
       η.withDensity (fun x => ENNReal.ofReal (Y x))) : X = Y := by
   have hfin : ∫⁻ x, ENNReal.ofReal (X x) ∂η ≠ ∞ :=
-    ne_of_lt (lt_of_le_of_lt (lintegral_ofReal_le_lintegral_enorm _) (L1.integrable_coeFn X).2)
+    ne_of_lt (lt_of_le_of_lt (lintegral_ofReal_le_lintegral_eNorm _) (L1.integrable_coeFn X).2)
   have hae := (withDensity_eq_iff (Lp.aestronglyMeasurable X).aemeasurable.ennreal_ofReal
     (Lp.aestronglyMeasurable Y).aemeasurable.ennreal_ofReal hfin).1 h
   refine Lp.ext ?_
@@ -79,7 +79,7 @@ theorem exists_integral_mul_ne_of_ne [TopologicalSpace α] [BorelSpace α] [HasO
   by_contra hcon
   push Not at hcon
   have hfin : ∀ Z : Lp ℝ 1 η, ∫⁻ x, ENNReal.ofReal (Z x) ∂η ≠ ∞ := fun Z =>
-    ne_of_lt (lt_of_le_of_lt (lintegral_ofReal_le_lintegral_enorm _)
+    ne_of_lt (lt_of_le_of_lt (lintegral_ofReal_le_lintegral_eNorm _)
       (L1.integrable_coeFn Z).2)
   have hdens : ∀ {Z : Lp ℝ 1 η}, 0 ≤ᵐ[η] Z → ∀ φ : α →ᵇ ℝ,
       ∫ x, φ x ∂η.withDensity (fun x => ENNReal.ofReal (Z x)) = ∫ x, φ x * Z x ∂η := by

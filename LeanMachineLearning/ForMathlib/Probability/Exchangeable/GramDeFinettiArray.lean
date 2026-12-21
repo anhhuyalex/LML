@@ -48,7 +48,7 @@ variable {ι H : Type*} [DecidableEq ι] [NormedAddCommGroup H] [InnerProductSpa
 
 /-- The array of a family with `a ≥ 0` has positive semidefinite finite submatrices: for distinct
 indices the submatrix is the sum of a Gram matrix and a nonnegative diagonal matrix. -/
-theorem posSemidef_gramArray {κ : Type*} [Finite κ] {x : ι → H × ℝ} (hx : ∀ l, 0 ≤ (x l).2)
+theorem posSemidef_gramArray {κ : Type*} {x : ι → H × ℝ} (hx : ∀ l, 0 ≤ (x l).2)
     {f : κ → ι} (hf : Function.Injective f) :
     (Matrix.of fun l l' => GramArray[x] (f l) (f l')).PosSemidef := by
   classical

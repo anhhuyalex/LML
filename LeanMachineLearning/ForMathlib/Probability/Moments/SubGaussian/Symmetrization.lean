@@ -267,7 +267,7 @@ theorem integral_exp_mul_sq_sub_integral_le {f : Ω → ℝ} (hf : AEStronglyMea
   rw [integral_const_mul]
   -- `(𝔼 exp (c g² / 2))² ≤ 𝔼 exp (c g²)`
   have hsq : ∀ ω, Real.exp (c / 2 * g ω ^ 2) ^ 2 = Real.exp (c * g ω ^ 2) := fun ω => by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hJ2 : (∫ ω, Real.exp (c / 2 * g ω ^ 2) ∂μ) ^ 2 ≤ ∫ ω, Real.exp (c * g ω ^ 2) ∂μ := by
     have := ConvexOn.map_integral_le ((even_two).convexOn_pow (𝕜 := ℝ)) (μ := μ)
       (f := fun ω => Real.exp (c / 2 * g ω ^ 2)) (continuous_pow 2).continuousOn

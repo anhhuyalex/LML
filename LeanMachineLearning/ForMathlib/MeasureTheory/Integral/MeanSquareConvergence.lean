@@ -58,7 +58,7 @@ theorem tendsto_integral_zero_of_tendsto_lintegral_enorm_pow {E : Type*} [Normed
     (hn : n ≠ 0) (h : Tendsto (fun i => ∫⁻ ω, ‖D i ω‖ₑ ^ n ∂P i) l (𝓝 0)) :
     Tendsto (fun i => ∫ ω, D i ω ∂P i) l (𝓝 0) := by
   have h1 := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-    (tendsto_lintegral_zero_of_tendsto_lintegral_pow (fun i => (hD i).enorm) hn h)
+    (tendsto_lintegral_zero_of_tendsto_lintegral_pow (fun i => (hD i).eNorm) hn h)
   refine squeeze_zero_norm (fun i => ?_) h1
   simpa only [Function.comp_apply, ofReal_norm] using norm_integral_le_lintegral_norm (D i)
 

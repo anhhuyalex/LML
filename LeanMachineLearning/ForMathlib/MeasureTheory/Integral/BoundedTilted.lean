@@ -1083,7 +1083,7 @@ theorem hasDerivAt_log_integral_exp_of_dominated
     HasDerivAt (fun r => Real.log (∫ a, Real.exp (E r a) ∂μ))
       (∫ a, E' t a ∂μ.tilted (E t)) t := by
   -- the derivative of a function of a real parameter as a linear map
-  set L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1 with hL
+  set L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1 with hL
   have e : ∀ (c d : ℝ), c • L d = L (d * c) := fun c d => by
     rw [← map_smul, smul_eq_mul, mul_comm]
   have hLn : ∀ d : ℝ, ‖L d‖ = |d| := fun d => by

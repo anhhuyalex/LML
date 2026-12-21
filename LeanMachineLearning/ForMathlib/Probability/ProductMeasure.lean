@@ -18,7 +18,7 @@ product of functions of distinct coordinates is the product of their lower integ
 needed for lower integrals. The same holds for Bochner integrals of real or complex functions
 (`integral_prod_infinitePi`), also without integrability. The finite case holds for any σ-finite
 factors:
-`lintegral_fintype_prod_eq_prod` in `ForMathlib/MeasureTheory/Integral/Pi.lean`.
+`lintegral_fintype_prod_eq_prod`, from Statlib's `ForMathlib/MeasureTheory/Integral/Pi.lean`.
 -/
 
 @[expose] public section

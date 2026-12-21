@@ -80,9 +80,9 @@ theorem exists_nonneg_correlation_units {p : ℤˣ → ℤˣ → ℝ} (hp : ∀ 
   -- the covariance vanishes when a marginal is degenerate
   have hdeg : D = 0 → d = 0 := fun h => by
     have hrow : ∀ s, a s = 0 → p s 1 = 0 ∧ p s (-1) = 0 := fun s hs =>
-      (add_eq_zero_iff_of_nonneg (hp _ _) (hp _ _)).1 ((ha s).trans hs)
+      (add_eq_zero_iff_of_nonneg_left (hp _ _) (hp _ _)).1 ((ha s).trans hs)
     have hcol : ∀ t, b t = 0 → p 1 t = 0 ∧ p (-1) t = 0 := fun t ht =>
-      (add_eq_zero_iff_of_nonneg (hp _ _) (hp _ _)).1 ((hb t).trans ht)
+      (add_eq_zero_iff_of_nonneg_left (hp _ _) (hp _ _)).1 ((hb t).trans ht)
     simp only [hD, mul_eq_zero, OfNat.ofNat_ne_zero, false_or] at h
     rcases h with (h | h) | (h | h)
     · simp [hd, hrow _ h]

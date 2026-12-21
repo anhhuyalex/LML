@@ -317,8 +317,8 @@ lemma lipschitzWith_deriv_mul_arctan_div {f : ℝ → ℝ} (hf : Differentiable 
     (hM : ∀ x, |deriv f x| ≤ M) (hL : LipschitzWith L (deriv f)) {R : ℝ≥0} (hR : R ≠ 0) :
     LipschitzWith (L + M * M / R) (deriv fun x => (R : ℝ) * Real.arctan (f x / R)) := by
   have hRpos : (0 : ℝ) < R := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hR)
-  have hlip : LipschitzWith M f := lipschitzWith_of_nnnorm_deriv_le hf fun x => by
-    rw [← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs]
+  have hlip : LipschitzWith M f := lipschitzWith_of_nnNorm_deriv_le hf fun x => by
+    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
     exact hM x
   have hderiv : (deriv fun x => (R : ℝ) * Real.arctan (f x / R)) =
       fun x => (1 + (f x / R) ^ 2)⁻¹ * deriv f x :=
@@ -380,8 +380,8 @@ theorem variance_gaussianReal_le_integral_sq_deriv {f : ℝ → ℝ} (hf : Diffe
     {M L : ℝ≥0} (hM : ∀ x, |deriv f x| ≤ M) (hL : LipschitzWith L (deriv f)) :
     Var[f; gaussianReal 0 1] ≤ ∫ x, deriv f x ^ 2 ∂gaussianReal 0 1 := by
   set γ : Measure ℝ := gaussianReal 0 1 with hγ
-  have hlip : LipschitzWith M f := lipschitzWith_of_nnnorm_deriv_le hf fun x => by
-    rw [← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs]
+  have hlip : LipschitzWith M f := lipschitzWith_of_nnNorm_deriv_le hf fun x => by
+    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
     exact hM x
   have hfc : Continuous f := hf.continuous
   have hgrow : ∀ x, |f x| ≤ |f 0| + M * |x| := fun x => by

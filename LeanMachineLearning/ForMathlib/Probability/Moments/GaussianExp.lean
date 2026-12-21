@@ -110,14 +110,14 @@ theorem eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF {X Z : Ω → ℝ} {v : ℝ�
     eLpNorm (fun ω => X ω * Real.exp (Z ω)) 1 P ≤ ENNReal.ofReal (√a * Real.exp v) := by
   have ha0 : 0 ≤ a := (integral_nonneg fun _ => sq_nonneg _).trans ha
   have hexp2 : ∀ ω, Real.exp (Z ω) ^ 2 = Real.exp (2 * Z ω) := fun ω => by
-    rw [← Real.exp_nat_mul]; norm_num
+    rw [← Real.exp_natCast_mul]; norm_num
   have hE : MemLp (fun ω => Real.exp (Z ω)) 2 P := by
     refine (memLp_two_iff_integrable_sq
       (Real.measurable_exp.comp_aemeasurable hZ.aemeasurable).aestronglyMeasurable).2 ?_
     exact (hZ.integrable_exp_mul 2).congr (ae_of_all _ fun ω => (hexp2 ω).symm)
   have hEn : eLpNorm (fun ω => Real.exp (Z ω)) 2 P ≤ ENNReal.ofReal (Real.exp v) := by
     refine eLpNorm_two_le_ofReal_of_integral_sq_le hE (Real.exp_pos _).le ?_
-    rw [integral_congr_ae (ae_of_all _ hexp2), ← Real.exp_nat_mul]
+    rw [integral_congr_ae (ae_of_all _ hexp2), ← Real.exp_natCast_mul]
     refine (hZ.mgf_le 2).trans (le_of_eq ?_)
     push_cast
     ring_nf
@@ -126,7 +126,7 @@ theorem eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF {X Z : Ω → ℝ} {v : ℝ�
     rw [Real.sq_sqrt ha0]; exact ha
   have h := eLpNorm_le_eLpNorm_mul_eLpNorm (μ := P) (p := 2) (q := 2) (r := 1)
     (fun x y : ℝ => x * y) 1 continuous_mul hX.aestronglyMeasurable hE.aestronglyMeasurable
-    (Filter.Eventually.of_forall fun _ => by simp [nnnorm_mul])
+    (Filter.Eventually.of_forall fun _ => by simp [nnNorm_mul])
     (hpqr := ⟨by simp [ENNReal.inv_two_add_inv_two]⟩)
   calc eLpNorm (fun ω => X ω * Real.exp (Z ω)) 1 P
       ≤ eLpNorm X 2 P * eLpNorm (fun ω => Real.exp (Z ω)) 2 P :=
@@ -188,7 +188,7 @@ theorem ae_summable_and_integrable_tsum_mul_exp_of_hasSubgaussianMGF {κ : Type*
     have h1 := eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF (hZ b) (hX b).abs (a := a)
       (by simpa using ha b)
     have : f b = G b • fun ω => |X b ω| * Real.exp (Z b ω) := rfl
-    rw [this, eLpNorm_const_smul, Real.enorm_eq_ofReal (hG0 b)]
+    rw [this, eLpNorm_const_smul, Real.eNorm_eq_ofReal (hG0 b)]
     exact mul_le_mul' le_rfl h1
   have hsum : ∑' b, eLpNorm (f b) 1 P ≠ ∞ := by
     refine ne_top_of_le_ne_top ?_ (tsum_le_tsum hnorm)

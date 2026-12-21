@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Uniform midpoint convexity

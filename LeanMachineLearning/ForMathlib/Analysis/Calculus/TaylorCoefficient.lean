@@ -42,7 +42,7 @@ theorem norm_sub_taylor_coefficient_le {E : Type*} [NormedAddCommGroup E] [Norme
     exact (norm_sum_le _ _).trans (sum_le_sum fun k hk =>
       hterm k (mem_of_mem_erase hk) (ne_of_mem_erase hk))
   have hr : ‖f 1 - taylorWithinEval f s (Set.Icc 0 1) 0 1‖ ≤ M := by
-    have hb := taylor_mean_remainder_bound (f := f) (n := s) zero_le_one hc
+    have hb := taylor_mean_remainder_bound (f := f) (n := s) hc
       (show (1 : ℝ) ∈ Set.Icc 0 1 from ⟨zero_le_one, le_rfl⟩) hder
     simp only [sub_zero, one_pow, mul_one] at hb
     have hM : 0 ≤ M := (norm_nonneg _).trans (hder 0 ⟨le_rfl, zero_le_one⟩)

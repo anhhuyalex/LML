@@ -146,7 +146,9 @@ lemma ae_forall_memLp_exp_mul (h : HasSubexponentialMGF X V b κ ν) (p : ℝ≥
   have hmeas : AEStronglyMeasurable (fun ω ↦ exp (t * X ω)) (κ ω') :=
     continuous_exp.comp_aestronglyMeasurable (hm.const_mul t)
   by_cases hp : p = 0
-  · simp [hp, hmeas]
+  · -- the moment hypothesis at `t = 0` says that `κ ω'` is a finite measure
+    have := (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hi 0 (by simp))
+    simpa [hp] using hmeas.memLp_zero
   simpa using memLp_exp_mul_of_integrable_exp_mul
     (p := p) (c := t) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp)) (hi (p * t) ht)
 
@@ -156,7 +158,10 @@ lemma memLp_exp_mul (h : HasSubexponentialMGF X V b κ ν) {t : ℝ} (p : ℝ≥
   have hmeas : AEStronglyMeasurable (fun ω ↦ exp (t * X ω)) (κ ∘ₘ ν) :=
     continuous_exp.comp_aestronglyMeasurable (h.aestronglyMeasurable.const_mul t)
   by_cases hp0 : p = 0
-  · simp [hp0, hmeas]
+  · -- the moment hypothesis at `t = 0` says that `κ ∘ₘ ν` is a finite measure
+    have := (integrable_const_iff_isFiniteMeasure one_ne_zero).1
+      (by simpa using h.integrable_exp_mul 0 (by simp))
+    simpa [hp0] using hmeas.memLp_zero
   simpa using memLp_exp_mul_of_integrable_exp_mul
     (p := p) (c := t) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp0)) (h.integrable_exp_mul (p * t) ht)
 

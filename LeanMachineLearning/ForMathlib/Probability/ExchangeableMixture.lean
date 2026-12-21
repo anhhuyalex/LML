@@ -223,7 +223,7 @@ theorem bind_infinitePi_eq_of_identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {
   let J : Measure X → Measure (ι → X) := fun μ =>
     if hμ : μ ∈ s then have := hs ⟨μ, hμ⟩; infinitePi fun _ => μ else 0
   have hJm : Measurable J := Measurable.dite (f := fun μ : s => infinitePi fun _ => μ.1)
-    (measurable_infinitePi_const measurable_subtype_coe) measurable_const
+    (measurable_infinitePi_const measurable_subtypeVal) measurable_const
     (measurable_coe .univ (measurableSet_singleton 1))
   have hJ (μ : Measure X) [IsProbabilityMeasure μ] : J μ = infinitePi fun _ => μ :=
     dite_eq_left (show μ ∈ s from measure_univ)

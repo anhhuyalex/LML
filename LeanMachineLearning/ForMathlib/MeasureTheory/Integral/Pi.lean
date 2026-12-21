@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Statlib.ForMathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Changes of variables for integrals against finite product measures
@@ -23,9 +24,8 @@ public import Mathlib.MeasureTheory.Integral.Pi
 
 These hold for σ-finite base measures and functions valued in any real normed space.
 
-* `MeasureTheory.lintegral_fin_nat_prod_eq_prod`, `MeasureTheory.lintegral_fintype_prod_eq_prod`:
-  the lower integral of `∏ i, f i (x i)` against a product of σ-finite measures is the product of
-  the lower integrals (the `ℝ≥0∞` versions of Mathlib's `integral_fintype_prod_eq_prod`).
+The `ℝ≥0∞`-valued Tonelli theorem for products, `MeasureTheory.lintegral_fintype_prod_eq_prod`,
+comes from Statlib (`Statlib.ForMathlib.MeasureTheory.Integral.Pi`), which this file re-exports.
 -/
 
 @[expose] public section
@@ -123,58 +123,5 @@ theorem integral_pi_map_equiv {ι α β V : Type*} [Fintype ι] [MeasurableSpace
   rw [← Measure.pi_map_pi (μ := fun _ : ι => ν) (f := fun _ => ψ)
     (fun _ => ψ.measurable.aemeasurable)]
   exact integral_map_equiv (MeasurableEquiv.piCongrRight fun _ : ι => ψ) G
-
-section LintegralProd
-
-open scoped ENNReal
-
-/-- **Fubini–Tonelli for products in `n` variables**: the lower integral of `∏ i, f i (x i)`
-against a product of σ-finite measures is the product of the lower integrals (the
-`ℝ≥0∞`-valued companion of `integral_fin_nat_prod_eq_prod`). -/
-theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {E : Fin n → Type*}
-    {mE : ∀ i, MeasurableSpace (E i)} {μ : (i : Fin n) → Measure (E i)} [∀ i, SigmaFinite (μ i)]
-    {f : (i : Fin n) → E i → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) :
-    ∫⁻ x : (i : Fin n) → E i, ∏ i, f i (x i) ∂(Measure.pi μ) = ∏ i, ∫⁻ x, f i x ∂(μ i) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [← ((measurePreserving_piFinSuccAbove μ 0).symm).lintegral_comp_emb
-      (MeasurableEquiv.measurableEmbedding _), Fin.prod_univ_succAbove _ 0]
-    simp_rw [Fin.prod_univ_succAbove _ 0, MeasurableEquiv.piFinSuccAbove_symm_apply,
-      Fin.insertNthEquiv_apply, Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
-    rw [lintegral_prod_mul (g := fun y : (j : Fin n) → E (Fin.succAbove 0 j) =>
-        ∏ j, f (Fin.succAbove 0 j) (y j)) (hf 0).aemeasurable
-      (Finset.measurable_prod _ fun j _ => (hf _).comp (measurable_pi_apply j)).aemeasurable,
-      ih fun j => hf _]
-
-/-- **Fubini–Tonelli for products over a finite type**: the lower integral of `∏ i, f i (x i)`
-against a product of σ-finite measures is the product of the lower integrals (the
-`ℝ≥0∞`-valued companion of `integral_fintype_prod_eq_prod`). -/
-theorem lintegral_fintype_prod_eq_prod {ι : Type*} [Fintype ι] {E : ι → Type*}
-    {mE : ∀ i, MeasurableSpace (E i)} {μ : (i : ι) → Measure (E i)} [∀ i, SigmaFinite (μ i)]
-    {f : (i : ι) → E i → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) :
-    ∫⁻ x : (i : ι) → E i, ∏ i, f i (x i) ∂(Measure.pi μ) = ∏ i, ∫⁻ x, f i x ∂(μ i) := by
-  let e := (Fintype.equivFin ι).symm
-  rw [← (measurePreserving_piCongrLeft _ e).lintegral_comp_emb
-    (MeasurableEquiv.measurableEmbedding _)]
-  simp_rw [← e.prod_comp, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
-  exact lintegral_fin_nat_prod_eq_prod fun i => hf (e i)
-
-/-- The lower integral of a product of almost everywhere measurable coordinate functions
-factors. Adapted from TauCeti's `lintegral_fintype_prod_eq_prod₀` in
-`TauCeti/MeasureTheory/Integral/Pi.lean`. -/
-theorem lintegral_fintype_prod_eq_prod_of_aemeasurable {ι : Type*} [Fintype ι]
-    {α : ι → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
-    [∀ i, SigmaFinite (μ i)]
-    {f : ∀ i, α i → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) (μ i)) :
-    ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ = ∏ i, ∫⁻ y, f i y ∂μ i := by
-  have hae : ∀ᵐ x ∂Measure.pi μ, ∀ i, f i (x i) = (hf i).mk (f i) (x i) :=
-    Filter.eventually_all.2 fun i =>
-      (Measure.tendsto_eval_ae_ae (μ := μ) (i := i)).eventually (hf i).ae_eq_mk
-  rw [lintegral_congr_ae (hae.mono fun x hx => Finset.prod_congr rfl fun i _ => hx i),
-    lintegral_fintype_prod_eq_prod fun i => (hf i).measurable_mk]
-  exact Finset.prod_congr rfl fun i _ => (lintegral_congr_ae (hf i).ae_eq_mk).symm
-
-end LintegralProd
 
 end MeasureTheory

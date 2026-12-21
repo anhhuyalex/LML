@@ -147,11 +147,11 @@ theorem markLawSymmetric_subtype (hθm : Measurable θ) (K : Set ((Fin p → X) 
   have hθS : Measurable fun t => (⟨θ t, hθK t⟩ : K) := hθm.subtype_mk
   have hpre : Measurable fun f : (Fin p → X) → ℝ => fun s => f (s ∘ ρ) := by fun_prop
   have hpK : Measurable fun f : K => (⟨fun s => f.1 (s ∘ ρ), hK ρ f.1 f.2⟩ : K) :=
-    (hpre.comp measurable_subtype_coe).subtype_mk
+    (hpre.comp measurable_subtypeVal).subtype_mk
   refine ⟨fun f => ⟨fun s => f.1 (s ∘ ρ), hK ρ f.1 f.2⟩, ⟨hpK, ?_⟩, fun _ _ => rfl⟩
   ext s hs
   obtain ⟨B, hB, rfl⟩ := hs
-  have hBs : MeasurableSet ((Subtype.val : K → (Fin p → X) → ℝ) ⁻¹' B) := measurable_subtype_coe hB
+  have hBs : MeasurableSet ((Subtype.val : K → (Fin p → X) → ℝ) ⁻¹' B) := measurable_subtypeVal hB
   have hθ2 : Measurable fun t s => θ t (s ∘ (ρ : Fin p → Fin p)) := hpre.comp hθm
   have h1 := congrArg (fun m : Measure ((Fin p → X) → ℝ) => m B) (hsym ρ)
   simp only [Measure.map_apply hθ2 hB, Measure.map_apply hθm hB] at h1
@@ -193,7 +193,7 @@ theorem exists_measurable_concaveLipschitzMarks {θ : T → (Fin p → ℝ) → 
   refine ⟨fun t => ⟨θ t, hθK t⟩, hm.subtype_mk, fun _ => rfl, ?_,
     markLawSymmetric_subtype hm _ (fun ρ _ h => ConcaveLipschitzMarks.comp_perm ρ h) hθK hsym⟩
   exact (integrable_map_measure (((measurable_pi_apply 0).comp
-    measurable_subtype_coe).pow_const 2).aestronglyMeasurable hm.subtype_mk.aemeasurable).2 hM
+    measurable_subtypeVal).pow_const 2).aestronglyMeasurable hm.subtype_mk.aemeasurable).2 hM
 
 /-- **Theorem 6.7.8 (6.193) for fixed distinct sites, under the function law form of the
 symmetry.** The hypothesis of `MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le` (a
@@ -224,7 +224,7 @@ theorem exists_abs_coupledAt_sub_decoupledAt_le_of_law [Finite J] {p : ℕ}
   have : IsProbabilityMeasure (ν.map θK) :=
     (Measure.isProbabilityMeasure_map_iff hθKm.aemeasurable).2 inferInstance
   have hθm' : ∀ s, Measurable fun f : K => f.1 s := fun s =>
-    (measurable_pi_apply s).comp measurable_subtype_coe
+    (measurable_pi_apply s).comp measurable_subtypeVal
   have hA' : ∀ (f : K) (s s' : Fin p → ℝ), |f.1 s - f.1 s'| ≤ A * ∑ j, dist (s j) (s' j) :=
     fun f => f.2.2.1
   obtain ⟨N₀, hN₀⟩ := MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le (T := K) hp

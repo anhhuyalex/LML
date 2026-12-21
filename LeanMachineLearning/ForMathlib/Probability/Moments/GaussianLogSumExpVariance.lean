@@ -122,7 +122,7 @@ theorem variance_log_sum_exp_inner_le (c : α → ℝ) (v : α → F) {R : ℝ} 
     exact (norm_nonneg _).trans (hv a)
   have hbd : ∀ y, ‖fderiv ℝ f y‖ ≤ R := norm_fderiv_log_sum_exp_inner_le c v hv
   have hlip : LipschitzWith ⟨R, hR⟩ f :=
-    lipschitzWith_of_nnnorm_fderiv_le (fun y => hcd.differentiable (by norm_num) y)
+    lipschitzWith_of_nnNorm_fderiv_le (fun y => hcd.differentiable (by norm_num) y)
       (fun y => by exact_mod_cast hbd y)
   set G : Measure F := (stdGaussian E).map (fun x => m + T x) with hG
   have : IsProbabilityMeasure G := by rw [hG]; infer_instance

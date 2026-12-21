@@ -194,7 +194,7 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le {R : 
               (Measure.pi fun _ : Fin M => gaussianReal 0 1))) := by
   classical
   have : NeZero ((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    Measure.prod.instNeZero _ _
+    Measure.prod.instNeZero
   have hFm : Measurable fun z : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (R → SmartPathState N M × (Fin M → ℝ)) =>
       f (fun r => (z.2 r).1.1) (fun r => cavityFieldVecBg J t q φ ψ z.1.1 z.1.2 (z.2 r)) :=

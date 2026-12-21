@@ -1577,9 +1577,9 @@ theorem integral_spin_mul_indicator_tree_ge_eq_tail_integral {r : ℕ} {ζ : ℕ
       exact le_antisymm this hju
     have hnull : volume ((Set.Ioo (0 : ℝ) 1 ∩ Set.Ico (ζ j) 1) \ Set.Ioo (ζ j) 1) = 0 :=
       measure_mono_null hsub2 (by simp)
-    exact Filter.eventuallyEq_of_mem (compl_mem_ae_iff.2 hnull) fun u hu => by
+    exact Filter.eventually_of_mem (compl_mem_ae_iff.2 hnull) fun u hu => by
       simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not] at hu
-      exact propext ⟨hu, fun h => hsub1 h⟩
+      exact ⟨hu, fun h => hsub1 h⟩
   rw [setIntegral_congr_set hset_ae, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le hζj_mem.2]
 

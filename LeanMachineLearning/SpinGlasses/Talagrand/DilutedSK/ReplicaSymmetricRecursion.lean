@@ -55,7 +55,7 @@ theorem card_blocks_le (q : ℕ) (A : Finset ι)
   have hsub : #(I.1.1.subtype (· ∉ A)) = #(I.1.1.filter (· ∉ A)) := Finset.card_subtype _ _
   have hsum := Finset.card_filter_add_card_filter_not (s := I.1.1) (fun x => x ∈ A)
   have hpos : 0 < #(I.1.1.filter (· ∈ A)) := Finset.card_pos.2 (by
-    rw [Finset.filter_mem_eq_inter, Finset.nonempty_iff_ne_empty]
+    rw [Finset.filter_mem_eq_inter, ← Finset.ne_empty_iff_nonempty]
     intro h
     exact I.2 (Finset.disjoint_iff_inter_eq_empty.2 h))
   have hp := I.1.2

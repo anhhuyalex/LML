@@ -393,7 +393,7 @@ theorem GhirlandaGuerra.eq_of_measureReal_overlap_eq : Λ = Λ' := by
       rw [← prob_compl_eq_one_sub (measurableSet_singleton 1)]
       refine measure_congr (hμ.mono ?_)
       rintro x ⟨b, rfl⟩
-      exact propext (by cases b <;> simp)
+      cases b <;> simp
     rw [Measure.eq_sum_smul_dirac_of_ae_mem_range he hr,
       Measure.eq_sum_smul_dirac_of_ae_mem_range he hr']
     refine congrArg _ (funext fun b => congrArg (· • _) ?_)

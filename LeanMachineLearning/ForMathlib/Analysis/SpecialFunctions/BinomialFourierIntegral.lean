@@ -56,7 +56,7 @@ theorem choose_mul_two_pi_eq_integral_cos_pow (N j : ℕ) :
     rw [Complex.two_cos, add_pow, Finset.sum_mul]
     refine Finset.sum_congr rfl fun l hl => ?_
     have hl' : l ≤ N := Nat.lt_succ_iff.1 (Finset.mem_range.1 hl)
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
     have key : Complex.exp (l * (θ * I)) * Complex.exp (↑(N - l) * (-θ * I)) *
         Complex.exp (-((2 * j - N : ℤ) : ℂ) * θ * I) =
           Complex.exp (((2 * l - 2 * j : ℤ) : ℂ) * θ * I) := by

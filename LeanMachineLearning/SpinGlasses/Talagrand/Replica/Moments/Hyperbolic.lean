@@ -85,7 +85,7 @@ lemma cosh_pow_le_exp_bound (n : ℕ) (β h z q : ℝ) (hq1 : q ≤ 1) :
     rwa [zero_add, zero_add, zero_sub, ← neg_mul] at this
   calc cosh (β * z * Real.sqrt q + h) ^ n
     _ ≤ (Real.exp (|β| * |z| + |h|)) ^ n := pow_le_pow_left₀ (Real.cosh_pos _).le hch n
-    _ = Real.exp (n * (|β| * |z| + |h|)) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp (n * (|β| * |z| + |h|)) := by rw [← Real.exp_natCast_mul]
     _ = Real.exp (n * |h|) * Real.exp (n * |β| * |z|) := by
       rw [show (n : ℝ) * (|β| * |z| + |h|) = (n : ℝ) * |h| + n * |β| * |z| by ring,
         Real.exp_add]

@@ -45,7 +45,7 @@ theorem exists_subseq_tendsto_of_countable {T X : Type*} [Countable T] [Topologi
   obtain ⟨L, -, φ, hφ, hlim⟩ := isCompact_univ.tendsto_subseq
     (x := fun m t => (⟨d m t, hd m t⟩ : K)) fun _ => mem_univ _
   exact ⟨φ, fun t => L t, hφ, fun t => (L t).2, fun t =>
-    continuous_subtype_val.tendsto (L t) |>.comp ((continuous_apply t).tendsto L |>.comp hlim)⟩
+    continuous_subtypeVal.tendsto (L t) |>.comp ((continuous_apply t).tendsto L |>.comp hlim)⟩
 
 /-- **Helly's selection theorem.** A sequence of nondecreasing functions `ℝ → ℝ` with values in
 `[c, B]` has a subsequence that converges at every point, to a nondecreasing function with values

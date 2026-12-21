@@ -216,7 +216,7 @@ theorem integral_exp_shcherbinaTirozzi_radius_div_four_le (hM : M ≤ 10 * N) :
     rw [hP₁, integral_fintype_prod_eq_prod (fun _ : Fin M => fun x : Fin N → ℝ =>
       Real.exp (t * ∑ i, x i ^ 2)), Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     refine (pow_le_pow_left₀ (integral_nonneg fun _ => (Real.exp_pos _).le) hrow.2 M).trans_eq ?_
-    rw [← Real.exp_nat_mul, Fintype.card_fin]
+    rw [← Real.exp_natCast_mul, Fintype.card_fin]
     congr 1
     ring
   have hfld := integrable_exp_mul_sum_sq_pi_gaussianReal_and_le (ι := Fin N) (t := 1 / 4)

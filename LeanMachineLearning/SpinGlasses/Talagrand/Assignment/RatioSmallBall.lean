@@ -63,7 +63,7 @@ theorem lintegral_enorm_rowRatio_rpow_le [DecidableEq ι] (hγ : 1 ≤ γ) {i : 
           (fun a => ‖rowRatio[a](S, T, i)‖ₑ) hp0 hp4
     _ = 1 + ∫⁻ a, ENNReal.ofReal (rowRatio[a](S, T, i) ^ 4) ∂weightMatrixLaw[ι, κ, γ] := by
         congr 2 with a
-        rw [← Real.enorm_of_nonneg (by positivity), enorm_pow, ← ENNReal.rpow_natCast]
+        rw [← Real.eNorm_of_nonneg (by positivity), eNorm_pow, ← ENNReal.rpow_natCast]
         norm_num
     _ ≤ 1 + ENNReal.ofReal 2 := by gcongr; exact h4.trans (ENNReal.ofReal_le_ofReal he)
     _ = 3 := by rw [ENNReal.ofReal_ofNat]; norm_num
@@ -72,7 +72,7 @@ theorem lintegral_enorm_rowRatio_rpow_le [DecidableEq ι] (hγ : 1 ≤ γ) {i : 
 private lemma lintegral_enorm_weightLaw_le (hγ : 0 < γ) :
     ∫⁻ t, ‖t‖ₑ ∂weightLaw[γ] ≤ ENNReal.ofReal (1 / γ) := by
   have h01 := (ae_map_exp_neg_mul hγ.le).mono fun t ht => (⟨ht.1.le, ht.2⟩ : t ∈ Set.Icc (0 : ℝ) 1)
-  rw [lintegral_congr_ae (h01.mono fun t ht => Real.enorm_of_nonneg ht.1),
+  rw [lintegral_congr_ae (h01.mono fun t ht => Real.eNorm_of_nonneg ht.1),
     ← ofReal_integral_eq_lintegral_ofReal (f := fun t : ℝ => t)
       (Integrable.of_mem_Icc 0 1 aemeasurable_id h01) (h01.mono fun t ht => ht.1)]
   exact ENNReal.ofReal_le_ofReal (integral_map_exp_neg_mul_le hγ)
@@ -88,18 +88,18 @@ private lemma lintegral_one_add_sum_mul_le {Ω : Type*} [MeasurableSpace Ω] {P 
       ∫⁻ z, ‖w k z.1‖ₑ * ‖z.2 k‖ₑ ∂(P.prod (Measure.pi fun _ : ι => weightLaw[γ])) ≤
         ENNReal.ofReal (c / γ) := by
     rw [lintegral_prod_mul (f := fun ω => ‖w k ω‖ₑ) (g := fun x : ι → ℝ => ‖x k‖ₑ)
-      (hw k).enorm.aemeasurable (measurable_pi_apply k).enorm.aemeasurable,
-      (measurePreserving_eval (fun _ : ι => weightLaw[γ]) k).lintegral_comp measurable_enorm,
+      (hw k).eNorm.aemeasurable (measurable_pi_apply k).eNorm.aemeasurable,
+      (measurePreserving_eval (fun _ : ι => weightLaw[γ]) k).lintegral_comp measurable_eNorm,
       ← mul_one_div, ENNReal.ofReal_mul hc]
     exact mul_le_mul' (hwc k hk) (lintegral_enorm_weightLaw_le hγ)
   have hm (k : ι) : Measurable fun z : Ω × (ι → ℝ) => ‖w k z.1‖ₑ * ‖z.2 k‖ₑ :=
-    ((hw k).comp measurable_fst).enorm.mul ((measurable_pi_apply k).comp measurable_snd).enorm
+    ((hw k).comp measurable_fst).eNorm.mul ((measurable_pi_apply k).comp measurable_snd).eNorm
   calc _ ≤ ∫⁻ z, (1 + ∑ k ∈ S, ‖w k z.1‖ₑ * ‖z.2 k‖ₑ)
           ∂(P.prod (Measure.pi fun _ : ι => weightLaw[γ])) := by
-        refine lintegral_mono fun z => (Real.ofReal_le_enorm _).trans ((enorm_add_le _ _).trans ?_)
-        rw [enorm_one]
-        refine add_le_add le_rfl ((enorm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ => ?_))
-        rw [enorm_mul, mul_comm]
+        refine lintegral_mono fun z => (Real.ofReal_le_eNorm _).trans ((eNorm_add_le _ _).trans ?_)
+        rw [eNorm_one]
+        refine add_le_add le_rfl ((eNorm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ => ?_))
+        rw [eNorm_mul, mul_comm]
     _ ≤ 1 + ∑ _k ∈ S, ENNReal.ofReal (c / γ) := by
         rw [lintegral_add_left measurable_const, lintegral_one, measure_univ,
           lintegral_finsetSum _ fun k _ => hm k]
@@ -181,9 +181,9 @@ theorem measure_rowRatio_lt_le [DecidableEq ι] (hγ : 0 < γ) (hST : S.card ≤
     have hl (l : κ) : ∫⁻ a, ‖a i l‖ₑ ∂weightMatrixLaw[ι, κ, γ] ≤ ENNReal.ofReal (1 / γ) :=
       (((measurePreserving_eval (fun _ : κ => weightLaw[γ]) l).comp (measurePreserving_eval
         (fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ]) i)).lintegral_comp
-          measurable_enorm).trans_le (lintegral_enorm_weightLaw_le hγ)
+          measurable_eNorm).trans_le (lintegral_enorm_weightLaw_le hγ)
     calc _ ≤ ∫⁻ a, ∑ l ∈ T, ‖a i l‖ₑ ∂weightMatrixLaw[ι, κ, γ] :=
-          lintegral_mono fun a => (Real.ofReal_le_enorm _).trans (enorm_sum_le _ _)
+          lintegral_mono fun a => (Real.ofReal_le_eNorm _).trans (eNorm_sum_le _ _)
       _ ≤ ∑ _l ∈ T, ENNReal.ofReal (1 / γ) := by
           rw [lintegral_finsetSum _ fun l _ => hm l]
           exact Finset.sum_le_sum fun l _ => hl l
@@ -300,7 +300,7 @@ theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost (hβ0 : 0 < �
         rowRatio_nonneg ha _ _ _)
   · filter_upwards [(tendsto_add_atTop_nat 1).eventually ((tendsto_natCast_atTop_atTop (R := ℝ)
       |>.const_mul_atTop hβ0).eventually_ge_atTop 1)] with n hn
-    rw [ENNReal.ofReal_ofNat, lintegral_map (measurable_enorm.pow_const _) (hm n)]
+    rw [ENNReal.ofReal_ofNat, lintegral_map (measurable_eNorm.pow_const _) (hm n)]
     refine lintegral_enorm_rowRatio_rpow_le hn (Finset.mem_univ _) ?_ zero_le_two (by norm_num)
     have hfl := Nat.lt_floor_add_one (((n + 1 : ℕ) : ℝ) * (1 + α))
     have hle : n ≤ ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ := Nat.le_floor (by push_cast; nlinarith)

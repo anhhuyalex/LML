@@ -213,7 +213,7 @@ theorem integral_iSup_norm_sq_hopfieldMagnetization_pow_le {κ : Type*} [Fintype
       simp only [C, hNdef]
       push_cast
       ring
-    rw [hCn, Real.exp_nat_mul, Real.exp_log two_pos]
+    rw [hCn, Real.exp_natCast_mul, Real.exp_log two_pos]
   have hmom := integral_pow_le_of_integral_exp_le (μ := P) (X := fun ω => N * T ω / 4)
     (ae_of_all _ fun ω => by have := hT0 ω; positivity) hint (hexp.trans hC.le) k
   have hTX : ∀ ω, T ω ^ k = (4 / N) ^ k * (N * T ω / 4) ^ k := fun ω => by

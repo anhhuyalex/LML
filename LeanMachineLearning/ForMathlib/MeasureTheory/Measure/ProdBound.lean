@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Prod
+public import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Real
 
@@ -24,6 +25,8 @@ Two small tools for conditioning arguments on a product `μ ⊗ ν` of probabili
 * `MeasureTheory.lintegral_min_one_ofReal_le`: a truncated integrand `min 1 (ofReal (f x))` that
   is at most `c` off an event `E` has integral at most `μ E + ofReal c`. This turns the integrated
   Chebyshev bounds of `NTK/Initialization/GaussianConditioning.lean` into probability bounds;
+* `MeasureTheory.Measure.prod_prod_le_mul`: `(μ ⊗ ν) (s ×ˢ t) ≤ μ s * ν t` for all sets, with no
+  s-finiteness hypothesis;
 * `MeasureTheory.Measure.ae_prod_of_forall_ae`: on a product whose first factor is countable, a
   property that holds almost everywhere in every section holds almost everywhere, with no
   measurability hypothesis.
@@ -34,16 +37,6 @@ Two small tools for conditioning arguments on a product `μ ⊗ ν` of probabili
 open scoped ENNReal
 
 namespace MeasureTheory
-
-/-- A product of nonzero measures is nonzero when the second factor is s-finite. -/
-instance Measure.prod.instNeZero {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    (μ : Measure α) (ν : Measure β) [SFinite ν] [NeZero μ] [NeZero ν] : NeZero (μ.prod ν) :=
-  ⟨fun h => by
-    have hp : μ Set.univ * ν Set.univ ≠ 0 :=
-      mul_ne_zero (NeZero.ne (μ Set.univ)) (NeZero.ne (ν Set.univ))
-    apply hp
-    simpa only [← Set.univ_prod_univ, Measure.prod_prod, FunLike.coe_zero, Pi.zero_apply] using
-      congrArg (fun m : Measure (α × β) => m Set.univ) h⟩
 
 /-- **A product measure is bounded by the sup of its sections.** If every section
 `{b | (a, b) ∈ s}` of the measurable set `s` has `ν`-measure at most `c` (for `μ`-a.e. `a`), then
@@ -110,6 +103,24 @@ theorem Measure.ae_prod_of_forall_ae {α β : Type*} [MeasurableSpace α] [Measu
   · rintro ⟨a, b⟩ hx
     exact Set.mem_iUnion.2 ⟨a, rfl, hx⟩
   · rw [Measure.prod_prod, ae_iff.1 (h a), mul_zero]
+
+/-- The product measure of a rectangle is at most the product of the measures of its sides, with no
+s-finiteness hypothesis. For s-finite `ν` this is an equality, `Measure.prod_prod`. -/
+theorem Measure.prod_prod_le_mul {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) (s : Set α) (t : Set β) :
+    μ.prod ν (s ×ˢ t) ≤ μ s * ν t := by
+  classical
+  set S := toMeasurable μ s
+  set T := toMeasurable ν t
+  calc
+    μ.prod ν (s ×ˢ t) ≤ μ.prod ν (S ×ˢ T) := by gcongr <;> apply subset_toMeasurable
+    _ ≤ ∫⁻ x, ν (Prod.mk x ⁻¹' (S ×ˢ T)) ∂μ :=
+      Measure.prod_apply_le ((measurableSet_toMeasurable _ _).prod (measurableSet_toMeasurable _ _))
+    _ = μ S * ν T := by
+      simp_rw [S, Set.mk_preimage_prod_right_eq_if, measure_if,
+        lintegral_indicator (measurableSet_toMeasurable _ _), lintegral_const,
+        Measure.restrict_apply_univ, mul_comm]
+    _ = μ s * ν t := by rw [measure_toMeasurable, measure_toMeasurable]
 
 end MeasureTheory
 

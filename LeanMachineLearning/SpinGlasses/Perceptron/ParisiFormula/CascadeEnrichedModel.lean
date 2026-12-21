@@ -679,7 +679,7 @@ theorem cascadeTruncatedMeanLogPartition_zero_t_zero_u_le {r N : ℕ} (hN : N �
     symm
     rw [sum_exp_siteField (r := r) a b' z.1 (leafLabel z.2 α)]
     have h2 : (2 ^ N : ℝ)⁻¹ = Real.exp (-(N * Real.log 2)) := by
-      rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log two_pos]
+      rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos]
     rw [h2, ← Real.exp_add]
     congr 1
     have hlog2 : ∀ k : Fin N, Real.log (2 * Real.cosh (a * z.1 k +

@@ -133,7 +133,7 @@ theorem exists_measurable_integral_densityWeight_gaussian :
   · refine (lintegral_mono fun s => ?_).trans_eq (by simp : ∫⁻ _, ENNReal.ofReal C
       ∂labelLaw(fun _ => Measure.pi fun _ : ι => (volume : Measure unitInterval)) =
         ENNReal.ofReal C)
-    rw [Real.enorm_eq_ofReal_abs]
+    rw [Real.eNorm_eq_ofReal_abs]
     exact ENNReal.ofReal_le_ofReal (hC _ _)
 
 /-- **A change of density by Gaussian fields** (Panchenko, Eq. (4.36)). Let the root terms `y i`

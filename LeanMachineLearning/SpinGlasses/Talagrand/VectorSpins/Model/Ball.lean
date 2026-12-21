@@ -45,7 +45,7 @@ theorem existsUnique_skVectorFixedPoint_overlap_free_energy_ball (d : ℕ) :
   obtain ⟨K, hK, h⟩ := existsUnique_skVectorFixedPoint_overlap_free_energy d
   refine ⟨K, hK, ?_⟩
   intro μ _ β hβ hsmall
-  exact h μ (fun a => a.val) (fun u => (measurable_pi_apply u).comp measurable_subtype_coe)
+  exact h μ (fun a => a.val) (fun u => (measurable_pi_apply u).comp measurable_subtypeVal)
     (fun a => a.property) β hβ hsmall
 
 /-- With identically zero spin coordinates the fixed-point map is identically zero,

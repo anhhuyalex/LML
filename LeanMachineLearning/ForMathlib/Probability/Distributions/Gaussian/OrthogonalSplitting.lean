@@ -183,7 +183,7 @@ vector `ν` is a null set. Adapted from TauCeti's
 theorem stdGaussian_setOf_inner_eq {ν : E} (hν : ν ≠ 0) (a : ℝ) :
     stdGaussian E {x | ⟪x, ν⟫ = a} = 0 := by
   have : NullSingletonClass (gaussianReal 0 (‖ν‖₊ ^ 2)) :=
-    nullSingletonClass_gaussianReal (pow_ne_zero 2 (nnnorm_ne_zero_iff.2 hν))
+    nullSingletonClass_gaussianReal (pow_ne_zero 2 (nnNorm_ne_zero_iff.2 hν))
   have hset : {x : E | ⟪x, ν⟫ = a} = (fun x => ⟪x, ν⟫) ⁻¹' {a} := by
     ext
     simp

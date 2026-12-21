@@ -405,10 +405,10 @@ theorem identDistrib_of_poissonDirichlet_powerSum_products
       P'.map (fun ω => (u' ω : ℕ → ℝ)) := by
     calc
       _ = (P.map u).map Subtype.val := (Measure.map_map
-        measurable_subtype_coe hu).symm
+        measurable_subtypeVal hu).symm
       _ = (P'.map u').map Subtype.val := by rw [heq]
       _ = _ := Measure.map_map
-        measurable_subtype_coe hu'
+        measurable_subtypeVal hu'
   refine ⟨hv, hv', ?_⟩
   calc
     P.map v = P.map (fun ω => (u ω : ℕ → ℝ)) :=

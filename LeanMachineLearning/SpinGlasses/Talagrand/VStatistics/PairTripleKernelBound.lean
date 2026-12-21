@@ -236,7 +236,7 @@ theorem two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow {Lm1 Lm2 : ℝ} (hLm1 : 0 
     calc (2 : ℝ) = 2 ^ 1 := by norm_num
       _ ≤ 2 ^ n := pow_le_pow_right₀ one_le_two hn
   have e12 : Real.exp (6 * n) ^ 2 = Real.exp 12 ^ n := by
-    rw [← Real.exp_nat_mul 12 n, ← Real.exp_nat_mul (6 * n) 2]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul n 12, ← Real.exp_natCast_mul 2 (6 * n)]; congr 1; push_cast; ring
   rw [e12]
   have a1 : 2 * Lm2 ^ n ≤ (2 * Lm2) ^ n := by
     rw [mul_pow]; exact mul_le_mul_of_nonneg_right h2 (pow_nonneg hLm2 _)

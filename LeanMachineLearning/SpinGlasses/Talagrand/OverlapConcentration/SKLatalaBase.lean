@@ -237,7 +237,7 @@ theorem integral_decoupled_pair_exp_le_of_law {N : ℕ} {ρ : Measure ℝ} [IsPr
   simp_rw [hone]
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin,
     show Real.exp (N * u ^ 2 / 2) = Real.exp (u ^ 2 / 2) ^ N by
-      rw [← Real.exp_nat_mul]; ring_nf]
+      rw [← Real.exp_natCast_mul]; ring_nf]
   have hq : |q| ≤ 1 := abs_le.2 ⟨by linarith [hqI.1], hqI.2⟩
   exact pow_le_pow_left₀ (mul_nonneg (cosh_add_mul_sinh_nonneg q hq u) (Real.exp_pos _).le)
     (cosh_add_mul_sinh_mul_exp_neg_le q hq u) N

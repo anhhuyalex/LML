@@ -160,7 +160,7 @@ theorem rpow_mul_rpow_le_mul_of_le_rpow_mul {p r : ℝ} (hpr : p.HolderConjugate
 /-- `exp (1/2) ≤ 2`. -/
 theorem Real.exp_half_le_two : Real.exp (1 / 2) ≤ 2 := by
   have h : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     norm_num
   have h1 := Real.exp_one_lt_d9
   nlinarith [Real.exp_pos (1 / 2)]

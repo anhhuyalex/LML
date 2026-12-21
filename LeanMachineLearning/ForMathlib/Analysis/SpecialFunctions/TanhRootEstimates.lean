@@ -44,7 +44,7 @@ theorem one_sub_tanh_sq_le_four_mul_exp_neg (y : ℝ) :
   calc ((Real.cosh y)⁻¹) ^ 2 ≤ (2 * Real.exp (-y)) ^ 2 := by
         rw [← h2]; exact pow_le_pow_left₀ (inv_nonneg.2 (Real.cosh_pos y).le) h1 2
     _ = 4 * Real.exp (-(2 * y)) := by
-        rw [mul_pow, ← Real.exp_nat_mul]; norm_num
+        rw [mul_pow, ← Real.exp_natCast_mul]; norm_num
 
 /-- **Monotonicity of the positive root in `(β, h)` (4.39).** If `m` and `m'` are positive roots
 of `m = tanh (β m + h)` and `m' = tanh (β' m' + h')` with `β ≤ β'` and `0 ≤ h ≤ h'`, then

@@ -55,7 +55,7 @@ variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
 /-- The truncated distance as a bounded continuous function. -/
 private noncomputable def truncDist (M : ℝ≥0) : (X × X) →ᵇ ℝ≥0 :=
   BoundedContinuousFunction.mkOfBound
-    ⟨fun p : X × X => min (nndist p.1 p.2) M, by fun_prop⟩ M fun a b => by
+    ⟨fun p : X × X => min (nnDist p.1 p.2) M, by fun_prop⟩ M fun a b => by
       rw [NNReal.dist_eq]
       simp only [ContinuousMap.coe_mk]
       rw [abs_le]
@@ -136,12 +136,12 @@ theorem transportCost_edist_le_of_tendsto {K : Set X} (hK : IsCompact K)
   have hsup : ∀ a b : X, edist a b = ⨆ M : ℕ, ((truncDist (X := X) M (a, b) : ℝ≥0) : ℝ≥0∞) := by
     intro a b
     refine le_antisymm ?_ (iSup_le fun M => ?_)
-    · obtain ⟨M, hM⟩ := exists_nat_ge (nndist a b)
+    · obtain ⟨M, hM⟩ := exists_nat_ge (nnDist a b)
       refine le_iSup_of_le M ?_
       simp only [truncDist, BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk]
-      rw [min_eq_left (by simpa using hM), edist_nndist]
+      rw [min_eq_left (by simpa using hM), eDist_nnDist]
     · simp only [truncDist, BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk]
-      rw [edist_nndist]
+      rw [eDist_nnDist]
       exact_mod_cast min_le_left _ _
   have hmeas : ∀ M : ℕ, Measurable fun p : X × X => ((truncDist (X := X) M p : ℝ≥0) : ℝ≥0∞) :=
     fun M => (ENNReal.continuous_coe.comp (truncDist (X := X) M).continuous).measurable
@@ -159,7 +159,7 @@ theorem transportCost_edist_le_of_tendsto {K : Set X} (hK : IsCompact K)
   refine le_of_tendsto' hM fun n => ?_
   refine le_trans (lintegral_mono fun p => ?_) (hπc (φ n))
   simp only [truncDist, BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk]
-  rw [edist_nndist]
+  rw [eDist_nnDist]
   exact_mod_cast min_le_left _ _
 
 

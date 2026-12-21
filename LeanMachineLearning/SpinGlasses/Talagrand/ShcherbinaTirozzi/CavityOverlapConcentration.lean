@@ -664,7 +664,7 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
     refine (Real.le_norm_self _).trans (norm_setIntegral_le_mul_of_integral_sq_le hSm
       (measure_ne_top _ _) hQL (Real.exp_pos _).le (pow_nonneg (div_nonneg hKB hN0.le) _)
       (hGS.trans_eq ?_) (by simpa only [Real.norm_eq_abs, sq_abs] using hQ2))
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hφsym := integral_sub_integral_pow_two_mul_le (μ := G) (f := φ) (m := 0) (k := k)
     hφm.aestronglyMeasurable (by simpa only [sub_zero] using hφki)
   simp only [sub_zero] at hφsym

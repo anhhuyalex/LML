@@ -144,7 +144,7 @@ theorem measurable_uncurry_val_continuousBoundedMarks [TopologicalSpace.Metrizab
     Measurable (uncurry fun g : ContinuousBoundedMarks X => g.1) :=
   (measurable_uncurry_of_continuous_of_measurable
     (u := fun (x : X) (g : ContinuousBoundedMarks X) => g.1 x) (fun g => g.2.1)
-    fun x => (measurable_pi_apply x).comp measurable_subtype_coe).comp measurable_swap
+    fun x => (measurable_pi_apply x).comp measurable_subtypeVal).comp measurable_swap
 
 /-- The sup norm of a continuous mark is measurable (it is a supremum over a dense sequence). -/
 theorem measurable_iSup_abs_continuousBoundedMarks [TopologicalSpace.SeparableSpace X]
@@ -157,7 +157,7 @@ theorem measurable_iSup_abs_continuousBoundedMarks [TopologicalSpace.SeparableSp
     exact iSup_range' (fun x => |g.1 x|) _
   rw [this]
   exact Measurable.iSup fun n => continuous_abs.measurable.comp
-    ((measurable_pi_apply (TopologicalSpace.denseSeq X n)).comp measurable_subtype_coe)
+    ((measurable_pi_apply (TopologicalSpace.denseSeq X n)).comp measurable_subtypeVal)
 
 /-- The sup norm bounds a bounded mark. -/
 theorem le_iSup_abs_continuousBoundedMarks (g : ContinuousBoundedMarks X) (x : X) :

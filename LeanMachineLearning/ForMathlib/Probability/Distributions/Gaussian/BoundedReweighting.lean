@@ -265,7 +265,7 @@ theorem exists_continuousMap_integral_pi_gaussian {R : Type*} [Fintype R]
       ⟨fun B r r' => B (e r) (e r'),
         continuous_pi fun r => continuous_pi fun r' => by fun_prop⟩
   refine ⟨⟨fun Λ => ∫ B, φ' B ∂(Λ : Measure _),
-      ProbabilityMeasure.continuous_integral_boundedContinuousFunction φ'⟩,
+      ProbabilityMeasure.continuous_integral φ'⟩,
     fun S _ q hq D _ μ _ G _ hG Ω _ P g hgm hg hg0 hgK Λ hΛ => ?_⟩
   change ∫ B : ℕ → ℕ → X, g_fin (fun r r' => B (e r) (e r')) ∂(Λ : Measure _) = _
   rw [hΛ, integral_map_bind_infinitePi_comp hG hq e.injective

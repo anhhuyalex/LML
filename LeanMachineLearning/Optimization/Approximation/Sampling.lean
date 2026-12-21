@@ -955,13 +955,13 @@ private lemma memLp_uncurry_and_ae_memLp {Ω_w Ω_x : Type*} [MeasurableSpace Ω
   have hC_ofReal : ∀ᵐ w ∂ν, ENNReal.ofReal (∫ x, F w x ^ 2 ∂P) ≤ ENNReal.ofReal C := by
     filter_upwards [hC] with w hw using ENNReal.ofReal_le_ofReal hw
   have hF_uncurry_L2 : MemLp (Function.uncurry F) 2 (ν.prod P) := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top
       (by norm_num) (by norm_num) hF_meas.aestronglyMeasurable]
-    have h_enorm : (fun p : Ω_w × Ω_x => enorm (Function.uncurry F p) ^ ENNReal.toReal 2) =
+    have h_enorm : (fun p : Ω_w × Ω_x => eNorm (Function.uncurry F p) ^ ENNReal.toReal 2) =
       fun p => ENNReal.ofReal (F p.1 p.2 ^ 2) := by
       ext ⟨w, x⟩
       dsimp [Function.uncurry]
-      rw [enorm_eq_ofReal_abs]
+      rw [eNorm_eq_ofReal_abs]
       rw [ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) ENNReal.toReal_nonneg]
       congr 1
       have h2 : ENNReal.toReal 2 = 2 := rfl
@@ -991,12 +991,12 @@ private lemma memLp_uncurry_and_ae_memLp {Ω_w Ω_x : Type*} [MeasurableSpace Ω
     have h_ae_lt : ∀ᵐ x ∂P, ∫⁻ w, ENNReal.ofReal (F w x ^ 2) ∂ν < ⊤ := by
       exact ae_lt_top (by fun_prop) h_lt.ne
     filter_upwards [h_ae_lt] with x hx
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top
       (by norm_num) (by norm_num) (hF_sec_meas x).aestronglyMeasurable]
-    have h_enorm : (fun w => enorm (F w x) ^ ENNReal.toReal 2) =
+    have h_enorm : (fun w => eNorm (F w x) ^ ENNReal.toReal 2) =
       fun w => ENNReal.ofReal (F w x ^ 2) := by
       ext w
-      rw [enorm_eq_ofReal_abs]
+      rw [eNorm_eq_ofReal_abs]
       rw [ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) ENNReal.toReal_nonneg]
       congr 1
       have h2 : ENNReal.toReal 2 = 2 := rfl
@@ -1041,12 +1041,12 @@ lemma L2_mean_of_L2 {Ω_w Ω_x : Type*} [MeasurableSpace Ω_w] [MeasurableSpace 
       Integrable.integral_prod_right (hF_uncurry_L2.integrable (show (1 : ENNReal) ≤
         2 by norm_num))
     exact h_int.aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top
     (by norm_num) (by norm_num) hf_meas]
-  have h_enorm : (fun x => enorm (f x) ^ ENNReal.toReal 2) =
+  have h_enorm : (fun x => eNorm (f x) ^ ENNReal.toReal 2) =
     fun x => ENNReal.ofReal (f x ^ 2) := by
     ext x
-    rw [enorm_eq_ofReal_abs]
+    rw [eNorm_eq_ofReal_abs]
     rw [ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) ENNReal.toReal_nonneg]
     congr 1
     have h2 : ENNReal.toReal 2 = 2 := rfl
@@ -1262,11 +1262,11 @@ theorem exists_le_integral_sq_of_mean
       exact h_meas_joint.integral_prod_right'
     · dsimp [HasFiniteIntegral]
       have h_lintegral_eq : (∫⁻ ω : Fin k → Ω_w,
-          enorm (∫ x, (f x - (1 / k : ℝ) * ∑ i, F (ω i) x) ^ 2 ∂P) ∂μ_prob) =
+          eNorm (∫ x, (f x - (1 / k : ℝ) * ∑ i, F (ω i) x) ^ 2 ∂P) ∂μ_prob) =
           ∫⁻ ω : Fin k → Ω_w,
           ENNReal.ofReal (∫ x, (f x - (1 / k : ℝ) * ∑ i, F (ω i) x) ^ 2 ∂P) ∂μ_prob := by
         congr 1; ext ω
-        rw [enorm_eq_ofReal_abs]
+        rw [eNorm_eq_ofReal_abs]
         have : 0 ≤ ∫ x, (f x - (1 / k : ℝ) * ∑ i, F (ω i) x) ^ 2 ∂P :=
           integral_nonneg (fun x => sq_nonneg _)
         rw [abs_of_nonneg this]

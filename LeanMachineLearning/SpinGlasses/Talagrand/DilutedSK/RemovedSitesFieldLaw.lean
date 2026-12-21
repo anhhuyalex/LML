@@ -158,7 +158,7 @@ theorem sum_ite_mem_clause_eq_sum_filter (q : ℕ) (A : Finset ι) (d : ℕ × (
       exact h0
     have h2 : ¬ 2 ≤ #(I.1.1 ∩ A) := fun h2 => hn (Or.inl ⟨I.1, h1, h2⟩)
     have h3 : 0 < #(I.1.1 ∩ A) := Finset.card_pos.2 (by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro h
       exact I.2 (Finset.disjoint_iff_inter_eq_empty.2 h))
     obtain ⟨s, hs⟩ := Finset.card_eq_one.1 (by omega : #(I.1.1 ∩ A) = 1)

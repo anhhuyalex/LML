@@ -391,11 +391,11 @@ theorem exists_monotone_Icc_iUnion_eq {s : Set ℝ} (hs : IsOpen s) (hc : Convex
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hs x hx
   have hl : ∃ k, (u k : ℝ) ∈ Ioo (x - ε) x := by
     have hmem : x - ε / 2 ∈ s := hball (by simp [abs_of_pos hε]; linarith)
-    exact hu.exists_mem_open (isOpen_Ioo.preimage continuous_subtype_val)
+    exact hu.exists_mem_open (isOpen_Ioo.preimage continuous_subtypeVal)
       ⟨⟨x - ε / 2, hmem⟩, by constructor <;> simp <;> linarith⟩
   have hr : ∃ k, (u k : ℝ) ∈ Ioo x (x + ε) := by
     have hmem : x + ε / 2 ∈ s := hball (by simp [abs_of_pos hε]; linarith)
-    exact hu.exists_mem_open (isOpen_Ioo.preimage continuous_subtype_val)
+    exact hu.exists_mem_open (isOpen_Ioo.preimage continuous_subtypeVal)
       ⟨⟨x + ε / 2, hmem⟩, by constructor <;> simp <;> linarith⟩
   obtain ⟨k, hk⟩ := hl
   obtain ⟨m, hm⟩ := hr
@@ -470,8 +470,8 @@ theorem ofReal_sq_intervalIntegral_le_lintegral_mul {y x D : ℝ} {f' w : ℝ �
     rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _)]
     gcongr
     rw [intervalIntegral.integral_of_le hyx, integral_Ioc_eq_integral_Ioo,
-      ← Real.enorm_eq_ofReal_abs]
-    exact enorm_integral_le_lintegral_enorm f'
+      ← Real.eNorm_eq_ofReal_abs]
+    exact eNorm_integral_le_lintegral_eNorm f'
   exact h1.trans (hcs.trans (by gcongr))
 
 /-- If `∫_{(y, x)} f'^2 / w < ∞` and `w` is interval integrable and positive, then `f'` is

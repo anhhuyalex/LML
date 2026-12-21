@@ -205,7 +205,7 @@ theorem prod_lintegral_bpProduct_le_of_correlation [∀ i, SigmaFinite (μ i)]
       (ae_of_all _ hg0)
     have hdens : (Measure.pi fun i => (μ i).withDensity fun s => b i s / Z i) =
         (Measure.pi μ).withDensity fun x => ∏ i, b i (x i) / Z i :=
-      Measure.pi_withDensity_of_aemeasurable μ fun i => (hβm i).aemeasurable
+      Measure.pi_withDensity fun i => (hβm i).aemeasurable
     have hβpi : Measurable fun x : ∀ i, X i => ∏ i, b i (x i) / Z i :=
       Finset.measurable_prod _ fun i _ => (hβm i).comp (measurable_pi_apply i)
     calc (1 : ℝ≥0∞) = ENNReal.ofReal 1 := ENNReal.ofReal_one.symm

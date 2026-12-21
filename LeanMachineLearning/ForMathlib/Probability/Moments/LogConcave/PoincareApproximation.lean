@@ -39,7 +39,7 @@ private theorem locallyLipschitz_of_eventually_nnnorm_fderiv_le
   obtain ⟨K, hK⟩ := hbound x
   obtain ⟨r, hr, hrK⟩ := Metric.mem_nhds_iff.mp hK
   refine ⟨K, ball x r, Metric.ball_mem_nhds x hr, ?_⟩
-  exact (convex_ball x r).lipschitzOnWith_of_nnnorm_fderiv_le (fun y _ => hf y)
+  exact (convex_ball x r).lipschitzOnWith_of_nnNorm_fderiv_le (fun y _ => hf y)
     (fun _ hy => hrK hy)
 
 namespace MeasureTheory

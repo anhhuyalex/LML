@@ -73,7 +73,7 @@ theorem exists_continuousMap_integral_log_integral_comp {X : Type*}
     (F n).compContinuous ⟨fun R l l' => R l l', by fun_prop⟩
   let := TopologicalSpace.metrizableSpaceMetric (ProbabilityMeasure (ℕ → ℕ → X))
   obtain ⟨Φ, hΦ⟩ := exists_continuousMap_forall_eq_of_dist_le
-    (fun n => ⟨_, ProbabilityMeasure.continuous_integral_boundedContinuousFunction (F' n)⟩)
+    (fun n => ⟨_, ProbabilityMeasure.continuous_integral (F' n)⟩)
     tendsto_one_div_add_atTop_nhds_zero_nat
   refine ⟨Φ, fun S _ q hq A _ μ _ G _ hG Ω _ P g hgm hg h0 hv hc => ?_⟩
   have hle := fun n a => hF n S (G a) q Ω P g hgm.aemeasurable hg h0 hv hc

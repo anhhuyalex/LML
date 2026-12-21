@@ -70,7 +70,7 @@ theorem ext_of_integral_log_cosh_add_mul_sinh {J : ℝ} (hJ : J ≠ 0)
   have habs : ∀ y : Icc (-1 : ℝ) 1, |(y : ℝ)| ≤ 1 := fun y => abs_le.2 y.2
   have hint : ∀ (κ : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure κ] (n : ℕ),
       Integrable (fun y : Icc (-1 : ℝ) 1 => (y : ℝ) ^ n) κ := fun κ _ n =>
-    .of_bound (measurable_subtype_coe.pow_const n).aestronglyMeasurable 1 (ae_of_all _ fun y => by
+    .of_bound (measurable_subtypeVal.pow_const n).aestronglyMeasurable 1 (ae_of_all _ fun y => by
       rw [norm_pow, Real.norm_eq_abs]
       exact pow_le_one₀ (abs_nonneg _) (habs y))
   set M := fun (κ : Measure (Icc (-1 : ℝ) 1)) (n : ℕ) => ∫ y, (y : ℝ) ^ n ∂κ with hM
@@ -166,7 +166,7 @@ theorem ext_of_integral_log_cosh_add_mul_sinh {J : ℝ} (hJ : J ≠ 0)
       ht0, Nat.cast_eq_zero, hn.ne', or_self, false_or] at this
     exact sub_eq_zero.1 this
   have hemb : MeasurableEmbedding (Subtype.val : Icc (-1 : ℝ) 1 → ℝ) :=
-    .subtype_coe measurableSet_Icc
+    .subtypeVal measurableSet_Icc
   have hmap : μ.map Subtype.val = ν.map Subtype.val := by
     refine Measure.ext_of_integral_pow_eq (K := 1)
       (hemb.ae_map_iff.2 <| ae_of_all _ habs) (hemb.ae_map_iff.2 <| ae_of_all _ habs)
@@ -310,7 +310,7 @@ theorem stationary_isingPopulationFreeEntropy_iff {P Pe : Measure ℕ} [IsProbab
         exact ⟨(le_log_iff_exp_le (hpos s (y i))).1 h2.1,
           (log_le_iff_le_exp (hpos s (y i))).1 h2.2⟩
       have hpow : ∀ a : ℝ, ∏ _i : Fin n, exp a = exp (a * n) := fun a => by
-        rw [prod_const, card_univ, Fintype.card_fin, ← exp_nat_mul, mul_comm]
+        rw [prod_const, card_univ, Fintype.card_fin, ← exp_natCast_mul, mul_comm]
       refine ⟨?_, ?_⟩
       · rw [← neg_mul, ← hpow]
         exact prod_le_prod₀ (fun _ _ => (exp_pos _).le) fun i _ => (h1 i).1
@@ -433,7 +433,7 @@ theorem tendsto_isingPopulationFreeEntropy_dirac {ρ : Measure Ω} [IsProbabilit
     have h1 : cosh (β / N) + a * sinh (β / N) ≤ exp |β / N| :=
       (log_le_iff_le_exp hpos).1 (abs_le.1 (abs_log_cosh_add_mul_sinh_le ha _)).2
     refine (pow_le_pow_left₀ hpos.le h1 N).trans ?_
-    rw [← exp_nat_mul, exp_le_exp, abs_div, Nat.abs_cast]
+    rw [← exp_natCast_mul, exp_le_exp, abs_div, Nat.abs_cast]
     rcases eq_or_ne (N : ℝ) 0 with h0 | h0
     · simp [h0]
     · rw [mul_div_cancel₀ _ h0]
@@ -470,7 +470,7 @@ theorem tendsto_isingPopulationFreeEntropy_dirac {ρ : Measure Ω} [IsProbabilit
               (le_log_iff_exp_le (hbase N a ha).1).1
                 (abs_le.1 (abs_log_cosh_add_mul_sinh_le ha _)).1
             refine le_trans ?_ (pow_le_pow_left₀ (exp_pos _).le h4 N)
-            rw [← exp_nat_mul, exp_le_exp, abs_div, Nat.abs_cast, mul_neg, neg_le_neg_iff]
+            rw [← exp_natCast_mul, exp_le_exp, abs_div, Nat.abs_cast, mul_neg, neg_le_neg_iff]
             rcases eq_or_ne (N : ℝ) 0 with h0 | h0
             · simp [h0]
             · rw [mul_div_cancel₀ _ h0]
@@ -487,7 +487,7 @@ theorem tendsto_isingPopulationFreeEntropy_dirac {ρ : Measure Ω} [IsProbabilit
     · have hpow : ∀ a : ℝ, |a| ≤ 1 → Filter.Tendsto
           (fun N : ℕ => (cosh (β / N) + a * sinh (β / N)) ^ N) Filter.atTop (nhds (exp (β * a))) :=
         fun a ha => (tendsto_nat_mul_log_cosh_add_mul_sinh β a).rexp.congr fun N => by
-          rw [exp_nat_mul, exp_log (hbase N a ha).1]
+          rw [exp_natCast_mul, exp_log (hbase N a ha).1]
       have hlim : Filter.Tendsto (fun N => Z N ω) Filter.atTop
           (nhds (2 * cosh (β * h ω + β * m))) := by
         have h := tendsto_finsetSum (univ : Finset ℤˣ) fun s _ =>

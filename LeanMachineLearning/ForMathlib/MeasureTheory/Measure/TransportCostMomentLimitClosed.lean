@@ -60,7 +60,7 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
     Tendsto (fun n => transportCost (fun a b : Y => edist a b) (μ n) (T (μ n))) atTop
       (𝓝 0) := by
   have hCm : MeasurableSet C := hC.measurableSet
-  have he : MeasurableEmbedding ((↑) : C → Y) := MeasurableEmbedding.subtype_coe hCm
+  have he : MeasurableEmbedding ((↑) : C → Y) := MeasurableEmbedding.subtypeVal hCm
   have : PolishSpace Y := inferInstance
   have : PolishSpace C := hC.polishSpace
   have : Nonempty C := hCne.to_subtype
@@ -69,14 +69,14 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
   -- measures concentrated on `C` are recovered from their comaps
   have hback : ∀ ν : Measure Y, ν C = 1 → IsProbabilityMeasure ν →
       (ν.comap ((↑) : C → Y)).map ((↑) : C → Y) = ν := fun ν h1 _ => by
-    rw [map_comap_subtype_coe hCm, Measure.restrict_eq_self_of_ae_mem]
+    rw [map_comap_subtypeVal hCm, Measure.restrict_eq_self_of_ae_mem]
     exact (prob_compl_eq_zero_iff hCm).2 h1 |> measure_eq_zero_iff_ae_notMem.1 |>.mono
       fun x hx => by simpa using hx
   have hprob : ∀ ν : Measure Y, ν C = 1 → IsProbabilityMeasure (ν.comap ((↑) : C → Y)) :=
     fun ν h1 => ⟨by rw [he.comap_apply, image_univ, Subtype.range_coe]; exact h1⟩
   have hcomapC : ∀ ρ : Measure C, IsProbabilityMeasure ρ →
       (ρ.map ((↑) : C → Y)) C = 1 := fun ρ _ => by
-    rw [Measure.map_apply measurable_subtype_coe hCm]; simp
+    rw [Measure.map_apply measurable_subtypeVal hCm]; simp
   have hW : ∀ ρ ρ' : Measure C, transportCost (fun a b : Y => edist a b) (ρ.map ((↑) : C → Y))
       (ρ'.map ((↑) : C → Y)) = transportCost (fun a b : C => edist a b) ρ ρ' := fun ρ ρ' =>
     transportCost_map_embedding he (fun _ _ => rfl) ρ ρ'

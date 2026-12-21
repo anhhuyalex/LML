@@ -47,7 +47,7 @@ theorem MemLp.integrable_mul_pow [IsFiniteMeasure P] {X Y : Ω → ℝ} (hX : Me
   rcases m with _ | m
   · simpa using hX.integrable one_le_two
   · have hY' : MemLp Y (2 * ((m + 1 : ℕ) : ℝ≥0∞)) P := by simpa using hY
-    have hpow := hY'.norm_rpow_div (m + 1 : ℕ)
+    have hpow := hY'.norm_rpow_div (q := (m + 1 : ℕ)) (Or.inr (by simp)) (by simp)
     rw [ENNReal.mul_div_cancel_right (by simp) (by simp)] at hpow
     simp only [Real.norm_eq_abs, ENNReal.toReal_natCast, Real.rpow_natCast] at hpow
     have hYm : MemLp (fun ω => Y ω ^ (m + 1)) 2 P :=
@@ -175,7 +175,7 @@ theorem rpow_inv_integral_abs_integral_mul_pow_le {Z : Type*} [MeasurableSpace Z
   have hLp {ω : Ω} {f : Z → ℝ} (hf : MemLp f (2 * k : ℕ) (ν ω)) :
       MemLp (fun z => |f z| ^ k) (ENNReal.ofReal 2) (ν ω) := by
     have hf' : MemLp f (2 * (k : ℝ≥0∞)) (ν ω) := h2k ▸ hf
-    have hpow := hf'.norm_rpow_div (k : ℕ)
+    have hpow := hf'.norm_rpow_div (q := (k : ℕ)) (Or.inr (by simp; omega)) (by simp)
     rw [ENNReal.mul_div_cancel_right (by simp; omega) (by simp)] at hpow
     simpa only [Real.norm_eq_abs, ENNReal.toReal_natCast, Real.rpow_natCast,
       ENNReal.ofReal_ofNat] using hpow

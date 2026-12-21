@@ -60,7 +60,7 @@ theorem integral_diag_clause_eq (θ : T → (Fin p → ℤˣ) → ℝ)
     map_tilted_dilutedEnergy_eq_spinLaw p ω k
   simp only [h2]
   have : ∀ k, IsProbabilityMeasure (spinLaw[Y k]) := fun k => isProbabilityMeasure_spinLaw (hY1 k)
-  have hmp := Measure.map_pi_comp_injective (fun k => spinLaw[Y k]) e.injective
+  have hmp := Measure.pi_map_comp_of_injective (fun k => spinLaw[Y k]) e.injective
   have h3 : ∫ s, g s ∂Measure.pi (fun ℓ => spinLaw[Y (e ℓ)]) =
       ∫ ρ : ι → ℤˣ, g (fun ℓ => ρ (e ℓ)) ∂Measure.pi (fun k => spinLaw[Y k]) := by
     rw [← hmp]
@@ -211,7 +211,7 @@ theorem abs_integral_log_hypercube_sub_le_of_transportCost {p : ℕ} {ι : Type*
       ‖F m - F m'‖ₑ ≤ ((2 * exp (2 * S)).toNNReal : ℝ≥0∞) *
         ∑ i ∈ Finset.univ.map e, edist (m i) (m' i) := fun m hm m' hm' => by
     have h1 := hlog (fun ℓ => m (e ℓ)) (fun ℓ => m' (e ℓ)) (fun ℓ => hm _) (fun ℓ => hm' _)
-    rw [Real.enorm_eq_ofReal_abs]
+    rw [Real.eNorm_eq_ofReal_abs]
     simp only [Finset.sum_map, edist_dist, Real.dist_eq]
     rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => abs_nonneg _)]
     change ENNReal.ofReal |F m - F m'| ≤ ENNReal.ofReal (2 * exp (2 * S)) * _
@@ -222,7 +222,7 @@ theorem abs_integral_log_hypercube_sub_le_of_transportCost {p : ℕ} {ι : Type*
     refine hmain.trans ?_
     rw [ENNReal.ofReal_mul hK0.le]
     exact mul_le_mul' le_rfl hc
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ← Real.enorm_eq_ofReal_abs]
+  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ← Real.eNorm_eq_ofReal_abs]
   exact hmain'
 
 end Transport

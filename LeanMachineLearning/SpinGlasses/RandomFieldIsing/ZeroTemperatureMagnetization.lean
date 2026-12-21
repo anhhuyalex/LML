@@ -38,7 +38,7 @@ on `β`. This file proves that it converges.
 @[expose] public section
 
 open Filter MeasureTheory ProbabilityTheory Set Topology
-open scoped NNReal
+open scoped NNReal Pointwise
 
 namespace SpinGlasses
 

@@ -271,7 +271,7 @@ theorem pairTripleConst_le_pow (n : ℕ) :
     have h3 : (n : ℝ) * (2 * n + 1) ≤ 4 ^ n := by
       exact_mod_cast nat_mul_two_mul_add_one_le_four_pow n
     have h4 : Real.exp (6 * n + 12) = Real.exp 12 * Real.exp 6 ^ n := by
-      rw [Real.exp_add, mul_comm, ← Real.exp_nat_mul]
+      rw [Real.exp_add, mul_comm, ← Real.exp_natCast_mul]
       ring_nf
     rw [mul_pow, h4]
     calc (n : ℝ) * (2 * n + 1) * 192 * (Real.exp 12 * Real.exp 6 ^ n)

@@ -1512,7 +1512,7 @@ lemma deriv_in_matrix_span_of_scaled_eq
     -- Since S is closed and the limit of difference quotients is deriv wt μ,
     -- we have deriv wt μ ∈ S.
     simpa [S, L, InMatrixSpan] using
-      (S.closed_of_finiteDimensional).mem_of_tendsto
+      (S.isClosed_of_finiteDimensional).mem_of_tendsto
         (by
           open scoped Topology in
           simpa using h_diff.hasDerivAt.tendsto_slope_zero_right)

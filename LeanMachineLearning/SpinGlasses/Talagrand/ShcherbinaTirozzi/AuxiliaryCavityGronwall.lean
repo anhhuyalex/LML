@@ -493,7 +493,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
         ∂(Measure.pi fun _ : Option (Option R_rep) => G_aux w) ∂auxLaw[N, M, r] ≤
         (Real.exp (-((N : ℝ) + 1))) ^ 4 := by
       refine hSb.trans_eq ?_
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     have hsplit := (integral_integral_mul_le_add_indicator_tail
       (P := auxLaw[N, M, r]) (μ := fun w => Measure.pi fun _ : Option (Option R_rep) => G_aux w)
       (F := fun σ => |f (fun l => (σ (some (some l))).1)|) (X := X_ab)
