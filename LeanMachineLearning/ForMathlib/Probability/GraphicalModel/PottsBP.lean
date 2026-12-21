@@ -77,8 +77,9 @@ theorem IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real (hG : G.IsTree) (W : Λ →
     (hm : ∀ i j s, m i j s = ∏ k ∈ (G.neighborFinset i).erase j,
       ∫⁻ t, ENNReal.ofReal (W s t) * m k i t ∂Measure.count)
     (h0 : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂Measure.count ≠ 0)
-    (htop : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂Measure.count ≠ ∞) :
-    let χ : V → V → Λ → ℝ := fun i j s => (m i j s * (∫⁻ t, m i j t ∂Measure.count)⁻¹).toReal
+    (htop : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂Measure.count ≠ ∞)
+    (χ : V → V → Λ → ℝ)
+    (hχ : ∀ i j s, χ i j s = (m i j s * (∫⁻ t, m i j t ∂Measure.count)⁻¹).toReal) :
     (∑ x : V → Λ, ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => W (x i) (x j),
         fun i j => hWs (x i) (x j)⟩ e) *
       ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => ∑ s, ∑ t, χ i j s * W s t * χ j i t,
@@ -87,105 +88,93 @@ theorem IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real (hG : G.IsTree) (W : Λ →
           rw [sum_comm]
           exact sum_congr rfl fun t _ => sum_congr rfl fun s _ => by rw [hWs s t]; ring⟩ e =
       ∏ i, ∑ s, ∏ k ∈ G.neighborFinset i, ∑ t, W s t * χ k i t := by
-  intro χ
-  have hsymm : ∀ i j, ∑ s, ∑ t, χ i j s * W s t * χ j i t =
-      ∑ s, ∑ t, χ j i s * W s t * χ i j t := fun i j => by
-    rw [sum_comm]
-    exact sum_congr rfl fun t _ => sum_congr rfl fun s _ => by rw [hWs s t]; ring
   set η : V → V → Λ → ℝ≥0∞ := fun i j s => m i j s * (∫⁻ t, m i j t ∂Measure.count)⁻¹ with hη
-  have hηsum : ∀ i j, G.Adj i j → ∑ s, η i j s = 1 := fun i j h => by
-    simp only [hη, ← sum_mul, ← lintegral_count_fintype]
-    exact ENNReal.mul_inv_cancel (h0 i j h) (htop i j h)
-  have hηle : ∀ i j, G.Adj i j → ∀ s, η i j s ≤ 1 := fun i j h s =>
-    (single_le_sum (f := η i j) (fun _ _ => zero_le) (mem_univ s)).trans (hηsum i j h).le
-  have hηχ : ∀ i j, G.Adj i j → ∀ s, η i j s = ENNReal.ofReal (χ i j s) := fun i j h s =>
-    (ENNReal.ofReal_toReal ((hηle i j h s).trans_lt ENNReal.one_lt_top).ne).symm
-  have hχ0 : ∀ i j s, 0 ≤ χ i j s := fun _ _ _ => ENNReal.toReal_nonneg
-  have hupd : ∀ i j, G.Adj i j → ∀ s, ∫⁻ t, ENNReal.ofReal (W s t) * η i j t ∂Measure.count =
-      ENNReal.ofReal (∑ t, W s t * χ i j t) := fun i j h s => by
-    rw [lintegral_count_fintype,
-      ENNReal.ofReal_sum_of_nonneg fun t _ => mul_nonneg (hW0 s t) (hχ0 i j t)]
-    refine sum_congr rfl fun t _ => ?_
-    rw [hηχ i j h t, ENNReal.ofReal_mul (hW0 s t)]
-  have hedge : ∀ i j, G.Adj i j → ∫⁻ s, ∫⁻ t, η i j s * ENNReal.ofReal (W s t) * η j i t
-      ∂Measure.count ∂Measure.count =
-      ENNReal.ofReal (∑ s, ∑ t, χ i j s * W s t * χ j i t) := fun i j h => by
-    rw [lintegral_count_fintype, ENNReal.ofReal_sum_of_nonneg fun s _ => sum_nonneg fun t _ =>
-      mul_nonneg (mul_nonneg (hχ0 i j s) (hW0 s t)) (hχ0 j i t)]
+  have hηtop : ∀ i j, G.Adj i j → ∀ s, η i j s ≠ ∞ := fun i j h s => by
+    refine ENNReal.mul_ne_top (fun hs => htop i j h (top_unique ?_))
+      (ENNReal.inv_ne_top.2 (h0 i j h))
+    rw [lintegral_count_fintype, ← hs]
+    exact single_le_sum (fun _ _ => zero_le) (mem_univ s)
+  obtain rfl : χ = fun i j s => (η i j s).toReal := by
+    funext i j s
+    exact hχ i j s
+  have hWs' : ∀ s t, ENNReal.ofReal (W s t) = ENNReal.ofReal (W t s) := fun s t => by rw [hWs]
+  let z : Sym2 V → ℝ≥0∞ := Sym2.lift ⟨fun i j => ∑ s, ∑ t,
+    η i j s * ENNReal.ofReal (W s t) * η j i t, fun i j => by
+      dsimp only
+      rw [sum_comm]
+      exact sum_congr rfl fun t _ => sum_congr rfl fun s _ => by rw [hWs']; ring⟩
+  -- the Bethe formula in `ℝ≥0∞`, read in the reals
+  have hbethe := congrArg ENNReal.toReal (hG.mul_prod_bpEdge_eq_prod_bpVertex
+    (ψ := fun _ _ => (1 : ℝ≥0∞)) (Ψ := fun _ _ (s t : Λ) => ENNReal.ofReal (W s t))
+    (μ := fun _ => Measure.count) (m := m) (z := z) (fun _ => .of_discrete)
+    (fun _ _ => .of_discrete) (fun _ _ s t => hWs' s t)
+    (fun i j => by funext s; rw [hm i j s]; simp [SimpleGraph.bpProduct]) h0
+    (fun i j _ => (sum_congr rfl fun _ _ => (lintegral_count_fintype _).symm).trans
+      (lintegral_count_fintype _).symm))
+  have hZ : (∫⁻ x, G.pairWeight (fun _ _ => (1 : ℝ≥0∞))
+      (fun _ _ (s t : Λ) => ENNReal.ofReal (W s t)) (fun _ _ s t => hWs' s t) univ x
+        ∂Measure.pi fun _ => Measure.count).toReal =
+      ∑ x : V → Λ, ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => W (x i) (x j),
+        fun i j => hWs (x i) (x j)⟩ e := by
+    rw [Measure.pi_count, lintegral_count_fintype, sum_pairWeight_univ_eq_ofReal
+      (fun _ _ => ENNReal.one_ne_top) (fun _ _ _ _ _ => ENNReal.ofReal_ne_top),
+      ENNReal.toReal_ofReal]
+    · refine sum_congr rfl fun x _ => ?_
+      simp only [ENNReal.toReal_one, prod_const_one, one_mul]
+      refine prod_congr rfl fun e _ => ?_
+      induction e using Sym2.ind with | _ i j => exact ENNReal.toReal_ofReal (hW0 _ _)
+    · refine sum_nonneg fun x _ => mul_nonneg (prod_nonneg fun _ _ => ENNReal.toReal_nonneg)
+        (prod_nonneg fun e _ => ?_)
+      induction e using Sym2.ind with | _ i j => exact ENNReal.toReal_nonneg
+  have hE : ∀ e ∈ G.edgeFinset, (z e).toReal =
+      Sym2.lift ⟨fun i j => ∑ s, ∑ t, (η i j s).toReal * W s t * (η j i t).toReal,
+        fun i j => by
+          dsimp only
+          rw [sum_comm]
+          exact sum_congr rfl fun t _ => sum_congr rfl fun s _ => by rw [hWs s t]; ring⟩ e := by
+    intro e he
+    induction e with
+    | _ i j =>
+      have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
+      have hterm : ∀ s t, η i j s * ENNReal.ofReal (W s t) * η j i t ≠ ∞ := fun s t =>
+        ENNReal.mul_ne_top (ENNReal.mul_ne_top (hηtop i j h s) ENNReal.ofReal_ne_top)
+          (hηtop j i h.symm t)
+      simp only [z, Sym2.lift_mk]
+      rw [ENNReal.toReal_sum fun s _ => ENNReal.sum_ne_top.2 fun t _ => hterm s t]
+      refine sum_congr rfl fun s _ => ?_
+      rw [ENNReal.toReal_sum fun t _ => hterm s t]
+      simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (hW0 _ _)]
+  have hV : ∀ i, (∫⁻ s, SimpleGraph.bpProduct (fun _ _ => (1 : ℝ≥0∞))
+      (fun _ _ (s t : Λ) => ENNReal.ofReal (W s t)) (fun _ => Measure.count) η i
+      (G.neighborFinset i) s ∂Measure.count).toReal =
+      ∑ s, ∏ k ∈ G.neighborFinset i, ∑ t, W s t * (η k i t).toReal := fun i => by
+    have hterm : ∀ s, ∀ k ∈ G.neighborFinset i, ∀ t, ENNReal.ofReal (W s t) * η k i t ≠ ∞ :=
+      fun s k hk t => ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+        (hηtop k i ((mem_neighborFinset ..).1 hk).symm t)
+    simp only [SimpleGraph.bpProduct_apply, one_mul, lintegral_count_fintype]
+    rw [ENNReal.toReal_sum fun s _ => ENNReal.prod_ne_top fun k hk =>
+      ENNReal.sum_ne_top.2 fun t _ => hterm s k hk t]
     refine sum_congr rfl fun s _ => ?_
-    rw [lintegral_count_fintype, ENNReal.ofReal_sum_of_nonneg fun t _ =>
-      mul_nonneg (mul_nonneg (hχ0 i j s) (hW0 s t)) (hχ0 j i t)]
-    refine sum_congr rfl fun t _ => ?_
-    rw [hηχ i j h s, hηχ j i h.symm t, ENNReal.ofReal_mul (mul_nonneg (hχ0 i j s) (hW0 s t)),
-      ENNReal.ofReal_mul (hχ0 i j s)]
-  have hbethe := hG.mul_prod_bpEdge_eq_prod_bpVertex (ψ := fun _ _ => (1 : ℝ≥0∞))
-    (Ψ := fun _ _ (s t : Λ) => ENNReal.ofReal (W s t)) (μ := fun _ => Measure.count) (m := m)
-    (z := Sym2.lift ⟨fun i j => ENNReal.ofReal (∑ s, ∑ t, χ i j s * W s t * χ j i t),
-      fun i j => congrArg ENNReal.ofReal (hsymm i j)⟩)
-    (fun _ => Measurable.of_discrete) (fun _ _ => Measurable.of_discrete)
-    (fun _ _ s t => congrArg ENNReal.ofReal (hWs s t))
-    (fun i j => by funext s; rw [hm i j s]; simp [SimpleGraph.bpProduct])
-    h0 (fun i j h => by rw [Sym2.lift_mk]; exact (hedge i j h).symm)
-  have hA0 : 0 ≤ ∑ x : V → Λ, ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => W (x i) (x j),
-      fun i j => hWs (x i) (x j)⟩ e :=
-    sum_nonneg fun x _ => prod_nonneg fun e _ => by
-      induction e using Sym2.ind with | _ i j => exact hW0 _ _
-  have hB0 : ∀ e ∈ G.edgeFinset, 0 ≤ Sym2.lift ⟨fun i j => ∑ s, ∑ t, χ i j s * W s t * χ j i t,
-      fun i j => hsymm i j⟩ e :=
-    fun e _ => by
-      induction e using Sym2.ind with
-      | _ i j => exact sum_nonneg fun s _ => sum_nonneg fun t _ =>
-          mul_nonneg (mul_nonneg (hχ0 i j s) (hW0 s t)) (hχ0 j i t)
-  have hC0 : ∀ i s, ∀ k ∈ G.neighborFinset i, 0 ≤ ∑ t, W s t * χ k i t := fun _ s k _ =>
-    sum_nonneg fun t _ => mul_nonneg (hW0 s t) (hχ0 k _ t)
-  have hZ : ∫⁻ x, G.pairWeight (fun _ _ => (1 : ℝ≥0∞))
-      (fun _ _ (s t : Λ) => ENNReal.ofReal (W s t))
-      (fun _ _ s t => congrArg ENNReal.ofReal (hWs s t)) univ x
-        ∂Measure.pi (fun _ => Measure.count) =
-      ENNReal.ofReal (∑ x : V → Λ, ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => W (x i) (x j),
-        fun i j => hWs (x i) (x j)⟩ e) := by
-    rw [Measure.pi_count, lintegral_count_fintype, ENNReal.ofReal_sum_of_nonneg fun x _ =>
-      prod_nonneg fun e _ => by induction e using Sym2.ind with | _ i j => exact hW0 _ _]
-    refine sum_congr rfl fun x _ => ?_
-    rw [pairWeight_apply, filter_true_of_mem (by simp), prod_const_one, one_mul,
-      ENNReal.ofReal_prod_of_nonneg fun e _ => by
-        induction e using Sym2.ind with | _ i j => exact hW0 _ _]
-    refine prod_congr rfl fun e _ => ?_
-    induction e using Sym2.ind with | _ i j => simp
-  have hE : ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => ENNReal.ofReal
-      (∑ s, ∑ t, χ i j s * W s t * χ j i t),
-      fun i j => congrArg ENNReal.ofReal (hsymm i j)⟩ e =
-      ENNReal.ofReal (∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => ∑ s, ∑ t, χ i j s * W s t * χ j i t,
-        fun i j => hsymm i j⟩ e) := by
-    rw [ENNReal.ofReal_prod_of_nonneg hB0]
-    refine prod_congr rfl fun e _ => ?_
-    induction e using Sym2.ind with | _ i j => simp
-  have hV : ∀ i, ∫⁻ s, SimpleGraph.bpProduct (fun _ _ => (1 : ℝ≥0∞))
-      (fun _ _ (s t : Λ) => ENNReal.ofReal (W s t))
-      (fun _ => Measure.count) η i (G.neighborFinset i) s ∂Measure.count =
-      ENNReal.ofReal (∑ s, ∏ k ∈ G.neighborFinset i, ∑ t, W s t * χ k i t) := fun i => by
-    rw [lintegral_count_fintype, ENNReal.ofReal_sum_of_nonneg fun s _ => prod_nonneg (hC0 i s)]
-    refine sum_congr rfl fun s _ => ?_
-    rw [SimpleGraph.bpProduct_apply, one_mul, ENNReal.ofReal_prod_of_nonneg (hC0 i s)]
-    exact prod_congr rfl fun k hk => hupd k i ((mem_neighborFinset ..).1 hk).symm s
-  rw [hZ, hE, ← ENNReal.ofReal_mul hA0, prod_congr rfl fun i _ => hV i,
-    ← ENNReal.ofReal_prod_of_nonneg fun i _ => sum_nonneg fun s _ => prod_nonneg (hC0 i s),
-    ENNReal.ofReal_eq_ofReal_iff (mul_nonneg hA0 (prod_nonneg hB0))
-      (prod_nonneg fun i _ => sum_nonneg fun s _ => prod_nonneg (hC0 i s))] at hbethe
+    rw [ENNReal.toReal_prod]
+    refine prod_congr rfl fun k hk => ?_
+    rw [ENNReal.toReal_sum fun t _ => hterm s k hk t]
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (hW0 _ _)]
+  rw [ENNReal.toReal_mul, ENNReal.toReal_prod, ENNReal.toReal_prod, hZ, prod_congr rfl hE,
+    prod_congr rfl fun i _ => hV i] at hbethe
   exact hbethe
 
 /-- **The Bethe formula for the Potts model on a tree.** The messages are positive and finite
 (`IsAcyclic.message_ne_zero_ne_top`), so their sums can be normalized. -/
 theorem IsTree.potts_bethe (hG : G.IsTree) (β : ℝ) (m : V → V → Λ → ℝ≥0∞)
     (hm : ∀ i j s, m i j s = ∏ k ∈ (G.neighborFinset i).erase j,
-      ∫⁻ t, ENNReal.ofReal (Real.exp (-(β * if s = t then 1 else 0))) * m k i t ∂Measure.count) :
-    let χ : V → V → Λ → ℝ := fun i j s => (m i j s * (∫⁻ t, m i j t ∂Measure.count)⁻¹).toReal
+      ∫⁻ t, ENNReal.ofReal (Real.exp (-(β * if s = t then 1 else 0))) * m k i t ∂Measure.count)
+    (χ : V → V → Λ → ℝ)
+    (hχ : ∀ i j s, χ i j s = (m i j s * (∫⁻ t, m i j t ∂Measure.count)⁻¹).toReal) :
     (∑ x : V → Λ, ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => Real.exp (-(β *
         if x i = x j then 1 else 0)), fun i j => by simp only [eq_comm]⟩ e) *
       ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => 1 - (1 - Real.exp (-β)) * ∑ s, χ i j s * χ j i s,
         fun i j => by simp only [mul_comm]⟩ e =
       ∏ i, ∑ s, ∏ k ∈ G.neighborFinset i, (1 - (1 - Real.exp (-β)) * χ k i s) := by
-  intro χ
   have hmsg := hG.isAcyclic.message_ne_zero_ne_top (X := fun _ => Λ) (ψ := fun _ _ => 1)
     (Ψ := fun _ _ s t => ENNReal.ofReal (Real.exp (-(β * if s = t then 1 else 0))))
     (m := m) (fun _ _ => ⟨one_ne_zero, ENNReal.one_ne_top⟩)
@@ -200,7 +189,7 @@ theorem IsTree.potts_bethe (hG : G.IsTree) (β : ℝ) (m : V → V → Λ → �
     exact ENNReal.sum_ne_top.2 fun s _ => (hmsg i j s).2
   have hmain := hG.mul_prod_bpEdge_eq_prod_bpVertex_real
     (fun s t => Real.exp (-(β * if s = t then 1 else 0)))
-    (fun _ _ => (Real.exp_pos _).le) (fun _ _ => by simp only [eq_comm]) m hm h0 htop
+    (fun _ _ => (Real.exp_pos _).le) (fun _ _ => by simp only [eq_comm]) m hm h0 htop χ hχ
   have hχsum : ∀ i j, G.Adj i j → ∑ s, χ i j s = 1 := fun i j h => by
     have hηsum : ∑ s, m i j s * (∫⁻ t, m i j t ∂Measure.count)⁻¹ = 1 := by
       rw [← sum_mul, ← lintegral_count_fintype]
@@ -210,7 +199,7 @@ theorem IsTree.potts_bethe (hG : G.IsTree) (β : ℝ) (m : V → V → Λ → �
         ENNReal.one_lt_top).ne
     have := congrArg ENNReal.toReal hηsum
     rw [ENNReal.toReal_sum fun s _ => hηne s] at this
-    simpa [χ] using this
+    simpa [hχ] using this
   have hV : ∀ i s, ∏ k ∈ G.neighborFinset i,
       ∑ t, Real.exp (-(β * if s = t then 1 else 0)) * χ k i t =
       ∏ k ∈ G.neighborFinset i, (1 - (1 - Real.exp (-β)) * χ k i s) := fun i s =>
@@ -225,7 +214,6 @@ theorem IsTree.potts_bethe (hG : G.IsTree) (β : ℝ) (m : V → V → Λ → �
       exact sum_congr rfl fun t _ => by ring
     simp only [h1, mul_sub, sum_sub_distrib, mul_one, hχsum i j h, mul_sum]
     exact congrArg _ (sum_congr rfl fun s _ => by ring)
-  dsimp only [χ] at hmain ⊢
   convert hmain using 2
   · refine prod_congr rfl fun e he => ?_
     induction e using Sym2.ind with

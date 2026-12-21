@@ -23,7 +23,9 @@ The **message** `i → j` is a function on `X i`, and the belief propagation upd
 
 ## Main results
 
-The belief propagation equations are `m i j = bpProduct ψ Ψ μ m i (N i \ {j})`.
+The belief propagation equations are `m i j = bpProduct ψ Ψ μ m i (N i \ {j})`. On finite state
+spaces the partition function is a sum of real numbers
+(`SimpleGraph.sum_pairWeight_univ_eq_ofReal`).
 
 On a forest (`G.IsAcyclic`):
 
@@ -73,6 +75,34 @@ omit [∀ i, MeasurableSpace (X i)] in
 theorem pairWeight_apply (B : Finset V) (x : ∀ i, X i) :
     G.pairWeight ψ Ψ hΨ B x = (∏ v ∈ B, ψ v (x v)) * ∏ e ∈ G.edgeFinset with e ∈ B.sym2,
       Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨ i j _ _⟩ e := rfl
+
+omit [∀ i, MeasurableSpace (X i)] in
+/-- On finite state spaces the partition function of finite weights is a sum of real numbers. -/
+theorem sum_pairWeight_univ_eq_ofReal [∀ i, Fintype (X i)] (hψ0 : ∀ i s, ψ i s ≠ ∞)
+    (hΨ0 : ∀ i j, G.Adj i j → ∀ s t, Ψ i j s t ≠ ∞) :
+    ∑ x, G.pairWeight ψ Ψ hΨ univ x = ENNReal.ofReal (∑ x : ∀ i, X i,
+      (∏ i, (ψ i (x i)).toReal) * ∏ e ∈ G.edgeFinset,
+        Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal,
+          fun i j => congrArg ENNReal.toReal (hΨ i j _ _)⟩ e) := by
+  have hE (x : ∀ i, X i) : ∀ e ∈ G.edgeFinset,
+      0 ≤ Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal,
+        fun i j => congrArg ENNReal.toReal (hΨ i j _ _)⟩ e ∧
+      ENNReal.ofReal (Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal,
+          fun i j => congrArg ENNReal.toReal (hΨ i j _ _)⟩ e) =
+        Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨ i j _ _⟩ e := fun e he => by
+    induction e with
+    | _ i j =>
+      have h := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
+      exact ⟨ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hΨ0 i j h _ _)⟩
+  rw [ENNReal.ofReal_sum_of_nonneg fun x _ => mul_nonneg
+    (prod_nonneg fun i _ => ENNReal.toReal_nonneg) (prod_nonneg fun e he => (hE x e he).1)]
+  refine sum_congr rfl fun x _ => ?_
+  rw [pairWeight_apply, filter_true_of_mem fun e _ => by simp,
+    ENNReal.ofReal_mul (prod_nonneg fun i _ => ENNReal.toReal_nonneg),
+    ENNReal.ofReal_prod_of_nonneg fun i _ => ENNReal.toReal_nonneg,
+    ENNReal.ofReal_prod_of_nonneg fun e he => (hE x e he).1,
+    prod_congr rfl fun e he => (hE x e he).2,
+    prod_congr rfl fun i _ => ENNReal.ofReal_toReal (hψ0 i (x i))]
 
 omit [∀ i, MeasurableSpace (X i)] in
 @[simp]

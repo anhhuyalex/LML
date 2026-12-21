@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
@@ -185,7 +186,7 @@ theorem hasDerivAt_integral_gaussian_pair_path {f f' f'' : ℝ → ℝ} {C₂ : 
       s₀ := by
   have e : ∀ g : ℝ × ℝ → ℝ, ∫ p, g p ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) =
       ∫ η : Fin 2 → ℝ, g (η 0, η 1) ∂(Measure.pi fun _ : Fin 2 => gaussianReal 0 1) := fun g =>
-    ((measurePreserving_finTwoArrow (gaussianReal 0 1)).integral_comp' g).symm
+    (integral_pi_fin_two_eq_integral_prod (gaussianReal 0 1) g).symm
   have h := hasDerivAt_integral_gaussian_sum_path (κ := Fin 2) hf hf' (C := C₂) (n := 0)
     (by simpa using hC₂) (a := ![a, b]) (a' := ![a', b']) (s₀ := s₀)
     (Fin.forall_fin_two.2 ⟨ha, hb⟩) (Fin.forall_fin_two.2 ⟨ha', hb'⟩) y

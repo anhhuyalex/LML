@@ -39,16 +39,27 @@ Scope: the factor-graph, Potts, sparse-ferromagnet and compound-Poisson code of 
 
 Scope: the Krzakala–Zdeborová commits 87e2fb49 (G1), 0e552605 (G2), 378ca70e (G3), 6e2f35ae (G4, G5a), 48c2330d and 4b7fbd33 (G9–G11), 7b1b0d6d (G5b, G6, G12–G21) and the clean-up M1–M17 in 3924accb. Read-only review with Octo (scope `repo:anhhuyalex/LML`, served revision 3924accb, and Mathlib) and `grep`; nothing was compiled.
 
-**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason: G7 and G8, (6.16) of G17, the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
+**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason (G7 has been done since; G8 is open, with its first counting lemmas done): (6.16) of G17, the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
 
 **Open to-dos found in this review.** For each item: the file and declaration, what to do, the existing lemma to reuse, and the effort.
 
-- [ ] **Z1. `set_option quotPrecheck false` and duplicated notations.** `SparseFerromagnet.lean` (three notations) and `SparseFreeEntropy.lean` (two) each declare a `local notation` under `set_option quotPrecheck false in`, a check that is switched off. This goes against the rule not to disable hygiene or checks in new code. The notations `𝒯[c, ρ, f, J]` (the Poisson cavity map) and `⟪g⟫[G, f, J, ω]` (the Gibbs average) are copied word for word in both files, and `SparseFreeEntropy.lean` imports `SparseFerromagnet.lean`. Declare each notation once, as a `scoped notation` in `SparseFerromagnet.lean`, with fully qualified names (`Finset.range`, `Real.tanh`, `Real.artanh`, `MeasureTheory.Measure.count.tilted`), so that the check passes. If it still fails, record the reason in `docs/papercuts.md`. `SparseBetheFreeEntropyLimit.lean` (line 270) writes the same cavity map out; use the notation there too. Effort S.
-- [ ] **Z2. Proofs longer than 80 lines.** `RandomFieldCavity.exists_isFixedPt_zeroTemperature_magnetized` (275 lines), `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` (194), `Bethe.prod_lintegral_bpProduct_le_of_correlation` (191) and `prod_sum_bpProduct_le_of_attractive` (142), `SparseFerromagnet.tendsto_integral_covariance_binomialRandom` (164) and `tendsto_integral_magnetization_binomialRandom` (110), `SparseFreeEntropy.tendsto_integral_pair_binomialRandom` (126), `IsingEnergy.integral_tilted_isingEnergy_mul_le` (121), `PottsBP.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` (103), `IsingBethe.exists_ising_bpFixedPoint` (101), `CompoundPoissonVariation.integral_sum_replace_compound` (91), `BetheFreeEntropy.hasDerivAt_betheFreeEntropy_chi` (89), `SparseBetheFreeEntropy.hasDerivAt_sparseBetheFreeEntropy` (81). Split them along the numbered steps of the notes. The first and the fixed-point step of the second have the most self-contained pieces. Effort M.
-- [ ] **Z3. `classical`.** `IsingPairCorrelation.lean` (13 occurrences, `open Classical in`, kept in R15), `SparseFerromagnet.lean` (6), `IsingRecursionBounds.lean` (5), `IsingEnergy.lean` and `SparseFreeEntropy.lean` (4 each), `FactorGraphMatching.lean` (2), `SparseBetheFreeEntropyLimit.lean` (1). R15 explains the theorems quantified over all graphs of G(V, p). For the other files, delete each occurrence, rebuild, and keep only those whose proofs fail. Effort S.
-- [ ] **Z4. Rest of M12.** `MeasureTheory.integral_pi_fin_two_eq_integral_prod` (`Constructions/Pi.lean`) is used once outside its file. The same two-replica step is still written through `measurePreserving_finTwoArrow` in `FreeEnergyComparison.lean` (line 119), `GaussianSmoothingPath.lean` (188), `DovbyshSudakovLimit.lean` (159, 271) and `RandomParameterCounterexample.lean` (56). Use the lemma where the integrand has the form g (x 0) (x 1). Effort S.
-- [ ] **Z5. `unfold` outside the new files.** `IsingEnergy.lean` line 159 (`by unfold isingEnergy; fun_prop`): add `isingEnergy_def` or teach `fun_prop` the definition. Effort S.
-- [ ] **Z6. `let` in statements.** `SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` and `SimpleGraph.IsTree.potts_bethe` (`PottsBP.lean`) bind the normalized messages with `let χ := …` in the statement. Take `χ` as an argument with the hypothesis `hχ : ∀ i j s, χ i j s = …`, as `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` already does. Effort S.
+- [x] **Z1. `set_option quotPrecheck false` and duplicated notations (done 2026-12-20).** The three notations `𝒯[c, ρ, f, J]`, `rec[…]` and `⟪g⟫[G, f, J, ω]` are now declared once, as `scoped notation` in `SparseFerromagnet.lean`, with fully qualified names and no `quotPrecheck` override. The check rejects dot notation (`μ.prod ν`, `.map`) and numeric projections (`q.1.2`) in the right-hand side, so the notation uses `Measure.prod`, `Measure.map`, `Prod.fst`/`Prod.snd` and the ascription `(Prod.snd q : ℕ → ℝ) i`. The two copies in `SparseFreeEntropy.lean` are deleted, and `SparseBetheFreeEntropyLimit.lean` states its fixed point as `𝒯[c, ρ, f, J] ν = ν`.
+- [x] **Z2. Proofs longer than 80 lines (done 2026-12-20; all 13 listed proofs are now at most 80 lines).** First round: `CompoundPoissonVariation.integral_sum_replace_compound` (91 → 66 lines) through the generic `integral_sum_range_poissonMeasure_of_swap` (Chen–Stein for exchangeable summands) and the private `integral_replace_term_swap`; `BetheFreeEntropy.hasDerivAt_betheFreeEntropy_chi` through `hasDerivAt_factorPartition_chi` and `hasDerivAt_edgePartition_chi`; `IsingBethe.exists_ising_bpFixedPoint` through `exists_isFixedPt_ising_cavity` (a fixed point of the cavity map, Knaster–Tarski). `RandomFieldCavity.exists_isFixedPt_zeroTemperature_magnetized` (275 → 185 lines) through `one_sub_exp_le_measureReal_Ici_neg_gaussianReal`, `measureReal_Ici_neg_one_gaussianReal_ge` and `integral_projIcc_add_ge`, reusing `gaussianReal_Ici_zero` and the new `Measure.measure_Iic_neg` instead of a hand-written symmetry argument, and by letting the one finite-sum lemma `hpi` serve both of its former copies. `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` (194 → 125 lines) through `exists_pairwise_messages` (the pairwise messages of the incidence graph built from `R` and `V`), and `IsingEnergy.integral_tilted_isingEnergy_mul_le` (121 → 107 lines) through the generic `Finset.sum_piecewise_swap` and `Finset.sum_nonpos_of_forall_sum_piecewise_nonpos` (a sum over configurations is the average over `z` of the sums over `x` of `F (S.piecewise x z)`, for any dependent `∀ i, β i`; no earlier version existed in the repository or Mathlib). `SparseFerromagnet.tendsto_integral_magnetization_binomialRandom` (110 → 100 lines) through the generic `LipschitzWith.abs_sub_le_mul_sum_of_mem_Icc` (`ForMathlib/Analysis/Normed/LipschitzBracket.lean`: a `K`-Lipschitz function of a vector bracketed coordinatewise by `B ≤ M ≤ U` changes by at most `K ∑ (U - B)`; any finite index type, not `Fin m`). Second round (the lengths are in lines).
+
+  - `Bethe.prod_lintegral_bpProduct_le_of_correlation` (191 → 79) and `prod_sum_bpProduct_le_of_attractive` (142 → 65) through two private lemmas on the lifted edge product and through the public `exists_sign_forall_sum_units_mul_sub_pow_nonneg`, `exists_nonneg_correlation_units_ennreal` and `MeasureTheory.one_le_lintegral_pi_prod_mul_ofReal_prod_one_add` (`Probability/Moments/PositiveMoments.lean`).
+  - `SparseFerromagnet`: the covariance and magnetization limits (164 and 110 → 76) through private lemmas on the tree covariance and the bracket, with the public `LipschitzWith.abs_sub_le_mul_sum_add_mul_sum_ite` and `SimpleGraph.tendsto_binomialRandom_real_edist_le`.
+  - `SparseFreeEntropy.tendsto_integral_pair_binomialRandom` (126 → 51) through the private `exists_lipschitz_extension_correlation`.
+  - `PottsBP.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` (87 → 75): it now applies `ENNReal.toReal` to the `ℝ≥0∞` formula, which needs no nonnegativity bookkeeping, and shares `SimpleGraph.sum_pairWeight_univ_eq_ofReal` (`PairwiseTree.lean`, dependent finite state types) with `AttractiveBethe.lean`, whose private copy is deleted.
+  - `FactorGraphBethe.prod_edge_bethe_eq_prod_vertex_bethe` (111 → 72) through private lemmas for the two vertex terms and the edge term, valid for any messages.
+  - `IsingEnergy.integral_tilted_isingEnergy_mul_le` (98 → 65) through private lemmas for the energy decomposition and the comparison with the plus boundary condition, with `mul_integral_count_tilted`.
+  - `RandomFieldCavity.exists_isFixedPt_zeroTemperature_magnetized` (182 → 77): the three-atom law is now a `Measure.sum` of Dirac masses, so its threefold product is given by the existing `Measure.pi_sum_smul_dirac`, and the measurability and integrability steps disappear; the stochastic-order step is the private `le_sum_integral_projIcc_add_gaussianReal`.
+  - Found on the way: `MeasureTheory.integral_sum_smul_dirac` (`WeightedSumExpRatioTilt.lean`) repeated Mathlib's `integral_sum_dirac` and is deleted.
+
+  Proofs over 80 lines elsewhere in the library were not part of this item.
+- [x] **Z3. `classical` (checked 2026-12-20; all occurrences are needed).** The `classical` tactic lines of `IsingRecursionBounds.lean` (5), `IsingEnergy.lean` (4) and `FactorGraphMatching.lean` (2) and the `open Classical in` lines of `SparseFerromagnet.lean` were deleted and the files rebuilt: every one fails (`DecidableEq V` for an arbitrary finite `V`; `Fintype G.edgeSet` for a graph `G` that varies in `∫ G, …`, which cannot carry a `DecidableRel` instance; `Fintype (incidence scope).edgeSet`). They stay, as R15 records for `IsingPairCorrelation.lean`; `SparseFreeEntropy.lean` (4) and `SparseBetheFreeEntropyLimit.lean` (1) have the same cause as `SparseFerromagnet.lean`.
+- [x] **Z4. Rest of M12 (done 2026-12-20).** `integral_pi_fin_two_eq_integral_prod` now replaces `measurePreserving_finTwoArrow …integral_comp'` in `FreeEnergyComparison.lean` and `GaussianSmoothingPath.lean`. The other three call sites (`DovbyshSudakovLimit.lean` twice, `RandomParameterCounterexample.lean`) use the `MeasurePreserving` structure itself (integrability transfer, composition with `restrict_infinitePi`), not an equality of integrals, so the lemma does not apply.
+- [x] **Z5. `unfold` outside the new files (done 2026-12-20).** `IsingEnergy.lean` now uses `simp only [isingEnergy_apply]; fun_prop`.
+- [x] **Z6. `let` in statements (done 2026-12-20).** `IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` and `IsTree.potts_bethe` take `χ` and `hχ : ∀ i j s, χ i j s = (m i j s * (∫⁻ t, m i j t ∂count)⁻¹).toReal`, as `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` does.
 
 Two Octo searches (the Potts edge weight against a normalized message; the Bethe formula on a tree factor graph) returned only the declarations themselves and the pairwise theorems they are derived from, so no new duplicate was found there.
 
@@ -1335,16 +1346,131 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
     the same shape but it is not stated); no caller.
   - The paragraph on glasses and replica symmetry breaking states nothing precise; blueprint only.
 
-- [x] **G7. Optional, decided: not formalized (closed 2026-12-18).** The lower bound for fields of any sign (large; Ruozzi 2012). Needs the
-      `2k` functions theorem (Mathlib has four functions), graph covers and Vontobel's description
-      of `Z_B` by covers.
-      Reason closed: the chapter's own statements (G5, G5b, G6) only need nonnegative fields; the
-      any-sign bound is a cited theorem of the Notes' bibliography, with no use below it.
-- [x] **G8. Optional, decided: not formalized (closed 2026-12-18).** Random regular graphs (large). Exercise 4.2 is stated on `R(N, c)`; G4 for
-      it needs the configuration model.
-      Reason closed: the configuration model is a separate development (pairings of half-edges);
-      Exercise 4.2 and Exercise 6.3(c) (a numerical drawing on `d`-regular graphs) are the only
-      consumers, and the tree/`G(N, c/N)` statements of the chapter do not depend on it.
+- [x] **G7. The lower bound for fields of any sign (done 2026-12-20; Ruozzi 2012).** The route
+      differs from the one first listed here: the `2k` functions theorem is not needed, and graph
+      covers are handled as permutations of copies, with no cover as a graph.
+      (1) `Finset.exists_modular_between` (`ForMathlib/Order/SupermodularSandwich.lean`, the sandwich
+      theorem) and (2) `Finset.sum_le_pow_sum_of_le_prod_filter_lt_card`
+      (`ForMathlib/Combinatorics/SetFamily/LogSupermodularCopies.lean`, Ruozzi's inequality on order
+      statistics, by induction on the variables with the four functions theorem);
+      (3) `Finset.sum_prod_perm_le_pow` (every lift has `Z_lift <= Z^M`) and
+      `Finset.bethe_le_log_sum_prod` (average over the lifts, Vontobel 2013), in
+      `LogSupermodularBethe.lean`; (4) `SimpleGraph.sum_bethe_terms_le_log_sum_prod` and
+      `SimpleGraph.prod_sum_bpProduct_le_of_attractive_of_pos` (`AttractiveBethe.lean`);
+      (5) `SimpleGraph.exists_ising_bethe_le` no longer assumes `h >= 0`, through
+      `exists_isFixedPt_ising_cavity` (every field) and the new generic
+      `MonotoneOn.exists_mem_Icc_isFixedPt` (`ForMathlib/Order/FixedPoints.lean`; Mathlib has only the
+      continuous version on a linear order). `exists_nonneg_isFixedPt_ising_cavity` is gone.
+      Reuse: the sum over ordered pairs of neighbours is `sum_sum_neighborFinset_sym2`, added to
+      `ProdEdges.lean`; `Nat.tendsto_log_choose_div` also shortens `CurieWeiss/FiberMass.lean`.
+      Kept, with the reason:
+      * binary variables: log-supermodularity on larger alphabets needs a distributive lattice of
+        states, and no caller;
+      * strictly positive factors, pseudomarginals and messages: the proofs take logarithms. Fixed
+        points with zeros are covered only for magnetizations of one sign
+        (`prod_sum_bpProduct_le_of_attractive`), so both theorems are kept;
+      * the passage from a fixed point to the bound is for pairwise models;
+        `bethe_le_log_sum_prod` allows factors of any arity, but the library has no belief
+        propagation on factor graphs in this finset form, and no caller;
+      * `sum_prod_perm_le_pow` is stated for the lifts only.
+      Blueprint: `lem:inference-zk:modular-sandwich` to `rem:inference-zk:attractive-comparison`.
+
+- [ ] **G8. Random regular graphs (configuration model), in progress (reopened 2026-12-20).**
+      Exercise 4.2 is stated on `R(N, c)`; G4 for it needs the configuration model.
+      Done (reuse, no new definition: the existing `Finpartition.Pairing` of the half-edge set
+      is the pairing model, with its partner/erase equivalence `Pairing.eraseEquiv`):
+      * `Pairing.card_eq_of_card_eq`: `#Pairing s` depends only on `|s|`;
+      * `Pairing.card_partner_eq`, `Pairing.card_mul_card_partner_eq`: `a` is paired with each
+        other half-edge in exactly `1/(|s|-1)` of the pairings;
+      * `Pairing.card_insert_subset_parts`, `Pairing.card_subset_parts`: the pairings containing
+        `k` prescribed disjoint pairs are in number `#Pairing t` for `|t| + 2k = |s|`, i.e. the
+        probability is `(|s|-2k-1)!!/(|s|-1)!!` (with `Pairing.card_eq_factorial_div`).
+      * `Finset.card_filter_powersetCard_two_eq_sum_choose` and
+        `Pairing.card_sub_one_mul_sum_card_loops` (`ConfigurationModel.lean`): the mean number of
+        loops of the configuration model is `(∑_v C(d_v, 2)) / (|H| - 1)`.
+      * `Pairing.card_eq_pred_mul_card`, `Pairing.card_mul_card_mem_parts_pair` and
+        `Pairing.card_sub_one_mul_card_sub_three_mul_sum_offDiag_parts`: the second factorial
+        moment, `(|s| - 1)(|s| - 3) ∑_P ∑_{B ≠ B' ∈ P} f B B' = #P ∑_{B ∩ B' = ∅} f B B'`.
+      * `Finset.card_filter_disjoint_image_eq_pair`, `Finset.card_filter_disjoint_image_eq_two`
+        (`ConfigurationModel.lean`): the ordered disjoint pairs of two-element sets of half-edges
+        joining the same two vertices `x ≠ y` number `d_x (d_x-1) d_y (d_y-1)`, hence
+        `∑_{|S|=2} ∏_{x∈S} d_x (d_x-1)` in all (helpers `exists_eq_pair_of_image_eq_pair`,
+        `eq_of_pair_eq_of_vert`); with the second moment this gives
+        `Pairing.card_sub_one_mul_card_sub_three_mul_sum_card_parallel`, the mean number of
+        double edges, and `…_of_regular` (`#Pairing · C(|V|, 2) (d (d-1))²`), with the loop count
+        `Pairing.card_sub_one_mul_sum_card_loops_of_regular` (`|V| C(d, 2)`). Generality: any
+        finite `H` and any `vert : H → V`, no graph or model hypothesis; the variable `vert`
+        replaces the regular-degree assumption, which only enters the two `_of_regular` corollaries.
+      * `ConfigurationModelLimit.lean`: `Pairing.card_ne_zero_of_even`, the exact means
+        `Pairing.sum_card_loops_div_card_of_regular` (`|V| C(d, 2)/(|H| - 1)`) and
+        `Pairing.sum_card_parallel_div_card_of_regular`, and their limits for any family of `d`-regular models (`d ≥ 1`) with `n → ∞` vertices, along any
+        filter (so `Fin (2N) × Fin d` is one case, not a hypothesis): `Pairing.tendsto_sum_card_loops_div_card` (`→ (d - 1)/2`) and
+        `Pairing.tendsto_sum_card_parallel_div_card` (`→ (d - 1)²/2` ordered pairs, `(d - 1)²/4`
+        double edges). Generalized from the concrete `Fin (2N) × Fin d` after the merge review: the limits use only
+        `|V_i| = n_i → ∞`, `d` half-edges per vertex and `|H_i|` even, through the new
+        `tendsto_of_eventually_eq_comp_one_div` (a sequence `g (1/n_i)` with `g` continuous at
+        `0`; three proofs used to repeat this step) and `Pairing.card_eq_mul_of_regular`.
+      * `ConfigurationModelCycles.lean`: `Pairing.card_eq_prod_mul_card` (peeling `k` pairs),
+        `Pairing.card_blocks_subset_parts` (for any injective `φ : ι × Bool → H` and any
+        permutation `σ` of `ι`, the pairings containing the `|ι|` blocks
+        `{φ (σ i, false), φ (i, true)}` number `#Pairing t`, `|t| + 2|ι| = |H|`; generality: `σ`
+        arbitrary, the cycle is the case `σ = finRotate k`), `Pairing.rootedCycles` (a definition
+        of the rooted directed cycle skeletons, not a wrapper: a predicate on tuples),
+        `card_rootedCycles_of_regular` (`|V|^{\underline k} (d (d-1))^k`),
+        `prod_mul_sum_card_filter_blocks_subset_parts` and
+        `sum_card_rootedCycles_div_card_of_regular` (first moment), and
+        `tendsto_sum_card_rootedCycles_div_card`: the mean number of rooted directed `k`-cycles
+        tends to `(d - 1)^k`, i.e. `(d - 1)^k / (2k)` cycles. Not proved: that each cycle of the
+        pairing graph is the skeleton of exactly `2k` tuples (needs the graph of a pairing).
+      * Local limit (2026-12-20), so that G4 now holds for the configuration model:
+        `Pairing.graph` (`ConfigurationModelGraph.lean`, the simple graph of a pairing),
+        `Pairing.exists_mem_rootedCycles_of_adj`/`_of_isCycle` (a cycle of the graph is the vertex
+        sequence of a rooted skeleton with its blocks in the pairing),
+        `Pairing.ncard_subset_edgeSet_graph_mul_le` (at most `d^(2|E|)/∏_{j<|E|}(|H|-2j-1)` of the
+        pairings contain the edges `E`; generality: degrees `≤ d`, not `= d`) and
+        `Pairing.eventually_forall_ncard_not_isTree_ball_div_card_lt` (balls are trees w.h.p., uniformly
+        in the centre; generality:
+        `|V| ≤ C |H|`, `|H| → ∞`, any filter, no regularity or parity hypothesis). The union bound
+        over small dense subgraphs, which was proved for `G(n, p)` only, is now the generic
+        `SimpleGraph.measureReal_not_isTree_ball_le` and `eventually_forall_measureReal_not_isTree_ball_lt`
+        (`LocallyTreeLike.lean`: any random graph with `P(E ⊆ G) ≤ q^|E|`); both `G(n, p)`
+        theorems are corollaries. `iterate_finRotate_apply_ne`
+        (`ForMathlib/Logic/Equiv/Fin/Rotate.lean`: the rotation of `Fin n` has no period
+        `0 < m < n`). Kept: `Pairing.graph` is for pairings, not arbitrary families of blocks
+        (one caller); the count of exactly `2k` skeletons per cycle is not proved (no caller, the
+        local limit does not need it); the uniform simple `d`-regular graph is the pairing model
+        conditioned on having no loop or double edge, and transferring needs `P(simple)` bounded
+        below (the Poisson limit of the loop and double-edge counts), not proved.
+      * The free entropy of the ferromagnet (2026-12-20):
+        `Pairing.tendsto_sum_log_partition_graph_div` (`RegularFreeEntropy.lean`): for `d ≥ 1`,
+        `B > 0`, `J > 0` and `n → ∞`, `E[log Z] / n → Real.regularBethe J d B (B + (d-1) u)` with
+        `u = artanh (tanh J tanh (B + (d-1) u))`, and
+        `tendsto_sum_integral_tilted_graph_div`: the mean magnetization tends to `tanh (B + d u)`.
+        Only single magnetizations are needed (no edge correlation): the derivative in `B` of
+        `log Z` is `∑_v ⟨x_v⟩`, integrated from `B` to a large field.
+        Reuse: `hasDerivAt_log_sum_exp_path`, the tree recursion bounds, the loop and double-edge
+        limits, and the fixed-point machinery for concave recursions.
+        New general helpers: `hasDerivAt_comp_prodMk_of_stationary` (any normed spaces over any
+        nontrivially normed field; the envelope theorem for a path of stationary points),
+        `Real.tanh_add`, `SimpleGraph.encard_setOf_edist_le_le` (ball size in a graph of bounded
+        degree, infinite graphs allowed) and `card_filter_exists_edist_le_le`,
+        `SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate_of_degree` (any node function),
+        and the two graph-level estimates
+        `abs_log_sum_exp_isingEnergy_const_sub_le` and
+        `abs_sum_integral_tilted_isingEnergy_sub_le` (any finite graph with degrees `≤ d`, so they
+        serve any graph model which is locally a `d`-regular tree).
+        Kept: `J > 0` (`J = 0` is independent spins and `u = 0`; the contraction estimate
+        `exists_isFixedPt_regularCavity` divides by `J`) and `d ≥ 1`; a uniform field and coupling
+        (the limit is a single number only then); the graph is the simple graph of the pairing, so
+        a loop or double edge of the multigraph is dropped (`O(1)` edges, `O(1)` change of
+        `log Z`); the uniform simple `d`-regular graph needs `P(simple)` bounded below (not
+        proved). The pairing-level theorems are not restated for an abstract random graph
+        ensemble: the graph-level estimates carry the generality, and there is one ensemble.
+        Not used: the cycle-skeleton count limit `tendsto_sum_card_rootedCycles_div_card` has no
+        caller.
+      Open: (4) comparison with `betheFreeEntropy_matching_regular` (Exercise 6.3(c)), which
+      would need correlation decay for the monomer-dimer model; `P(simple)` bounded below.
+      Consumers: nothing in the chapter's `G(N, c/N)` statements depends on it.
 
 ## Chapter 5: graphical models and the Bethe free entropy (plan, 2026-12-17)
 
@@ -1482,7 +1608,11 @@ Write `theta = 1 - exp(-beta)` in statements only where it shortens them (no wra
       selected with probability `x/(1+dx)`), and, in `MatchingBethe.lean`, `hasDerivAt_matchingBethePhi`
       (`λ dφ/dλ = m`) and `hasDerivAt_matchingBetheEntropy` (`ds/dm = -log λ` for
       `s = φ - m log λ`, the matchings-versus-size curve of (c) in closed form).
-      Not done: the numerical drawing and the comparison with random regular graphs (G8).
+      Done (2026-12-20): the numerical curves of (c) as tables, with the comparison against exact counts
+      on random 3-regular graphs, are `scripts/matching_regular_table.py` and Remark
+      `rem:inference-zk:matching-curves` (a table instead of a plot: the blueprint pipelines handle
+      `tabular` but not `pgfplots`; the figure is numerical and is not formalized). Not done: the
+      comparison with random regular graphs inside Lean (G8).
       **Done** (`FactorGraphMatching.lean`): `FactorGraph.partition_matching` (matching polynomial). The subdivision of a tree is a tree (`isTree_incidence_matching`, via `card_edgeFinset_incidence`), the BP equations with their closed forms and the Bethe formula (b) are `matching_bethe`; (c), the curves of the number of matchings against their size, is a numerical drawing and is not formalized. New generic lemmas `Fintype.sum_pi_bool`, `Finset.prod_ite_bool_eq_pow_card` (`BoolPi.lean`), also used by `partition_independentSet` (deduplicated).
 - [x] **G21. Blueprint section for Chapter 6**, `\lean`/`\uses`/`\zksource`, errata remarks
       ((6.25), `beta` sign convention, `Z^{(ij)}` second equality, `lambda_max` sign for `beta < 0`).
@@ -1608,6 +1738,48 @@ ground state, Chertkov 2008).
       or `integral_pi_fin_two_thermodynamic`. Kept: `indepFun_sum_range_infinitePi` (no finite twin). (iii) `Poisson/CompoundSecondMoment`
       bounds the second moment of a compound sum and is related to, not a duplicate of,
       `abs_integral_compoundLaw_sub_le` (a first-order bound in `L^1` for Lipschitz test functions).
+- [x] **R24. Duplicate and generalization sweep of 2026-12-20 (Octo, scopes `repo:anhhuyalex/LML`
+      and Mathlib; math-only queries).** (i) Pairings of half-edges: `Finpartition.Pairing` with
+      `eraseEquiv`, `card_erase` and `card_eq_factorial_div` already existed, so the
+      configuration-model counts of G8 extend `PairingCardinality.lean` and add no definition.
+      (ii) The first-moment formula `card_sub_one_mul_sum_sum_parts` and the pair count per fiber
+      `card_filter_powersetCard_two_eq_sum_choose` have no twin in the repository or Mathlib
+      (Mathlib has `Finset.sum_powersetCard`, which sums a function of the size only).
+      (iii) `Pairing.card_eq_of_card_eq` states that the count depends on `|s|` only; kept for
+      finsets (a `Fintype` version has no caller).
+      (iv) `exists_isFixedPt_ising_cavity` and `integral_sum_range_poissonMeasure_of_swap`
+      are the generic statements extracted from long proofs (Z2).
+      (v) Generalization audit of the new theorems: `integral_sum_range_poissonMeasure_of_swap`
+      was first written for `ℝ`-valued `a`; the proof only uses `integral_smul_poissonMeasure`, so it
+      is now stated for any complete normed space `E` (the conclusion is `r • ∫ …`).
+      (vi) The symmetry of Gaussian tails, `P(X ≤ -c) = P(X ≥ c)`, is not in Mathlib or the
+      repository (Octo, both scopes; only `Measure.measure_neg` and `measure_Ici_zero_eq_inv_two`
+      exist). It is now `Measure.measure_Iic_neg` and `Measure.measureReal_Iic_neg` in
+      `ReflectionOrder.lean`, for any negation-invariant measure on any ordered additive group
+      (not only `gaussianReal 0 v` on `ℝ`); the Gaussian-specific copy was deleted.
+      Generalizations considered and kept: `one_sub_exp_le_measureReal_Ici_neg_gaussianReal` is
+      one-dimensional (a half-space tail of a Gaussian vector reduces to it by projection; no
+      caller); `integral_projIcc_add_ge` has three atoms `-1, 0, 1` (a finite chain of atoms is
+      the same proof by induction; no caller); the counts of `PairingCardinality.lean` are for
+      `Finset α` (a `Fintype`/`Set` form has no caller).
+- [x] **R25. Merge review of 2026-12-20 (Octo, scopes `repo:anhhuyalex/LML` and Mathlib).** The
+      merge of `origin/main` (80 files, +352/-275 lines) added no declaration that duplicates ours:
+      it renames `*_core` helpers to descriptive names (Lasso `Bounds/Delta`, `Bounds/Energy`,
+      `Theorems`; `DoubleDescent/GramInverse`; `NTK/.../CrossKernel`) and rewraps lines. Searches
+      for the limit step of the configuration-model files (a sequence `g (1/n)` with `g`
+      continuous at `0`) found only unrelated limits (`HasDerivAt.tendsto_nat_mul_div_add_one`,
+      `tendsto_cutoff_mul`), so it became `tendsto_of_eventually_eq_comp_one_div`
+      (`ForMathlib/Analysis/SpecificLimits/InvNat.lean`), used three times. Generalizations done:
+      (i) the loop, double-edge and cycle limits are stated for any family of `d`-regular
+      configuration models along any filter (`Fin (2N) × Fin d` was a hypothesis in disguise;
+      the proofs only use `|V_i| = n_i → ∞`), with `Pairing.card_eq_mul_of_regular` for
+      `|H| = |V| d`; (ii) `Finset.sum_nonpos_of_forall_sum_piecewise_nonpos`, extracted from
+      `integral_tilted_isingEnergy_mul_le`, holds for any dependent `∀ i, β i` over any ordered
+      field, not only `V → ℤˣ` over `ℝ`; (iii) `Pairing.card_blocks_subset_parts` holds for any
+      permutation `σ` of the index set, not only the cyclic one. Kept: the `rootedCycles` count is
+      for a `d`-regular model (the general count is `∑_{v injective} ∏_i d_{v_i}(d_{v_i}-1)`; no
+      caller needs it); `exists_pairwise_messages` is for the pairwise model of a factor graph
+      (no other caller of the construction).
 - [x] **R18. Difference quotients along `1/(n+1)`.** `HasDerivAt.tendsto_slope_one_div_add_one` lived in a
       measurability file; moved to `ForMathlib/Analysis/Calculus/SlopeNat.lean` next to the new scaling
       limit `HasDerivAt.tendsto_nat_mul_div_add_one`.

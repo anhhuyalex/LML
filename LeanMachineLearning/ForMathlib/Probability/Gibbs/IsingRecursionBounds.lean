@@ -26,7 +26,9 @@ outside the ball, so it also controls correlations with far away spins.
   between the two recursions at every depth;
 * `SimpleGraph.tanh_le_integral_tilted_isingEnergy` and
   `SimpleGraph.integral_tilted_isingEnergy_mul_le_tanh`: the two bounds on any graph whose ball
-  around `v` is a tree.
+  around `v` is a tree;
+* `SimpleGraph.integral_tilted_isingEnergy_mem_Icc_of_isRegular`: on a `d`-regular neighbourhood
+  in a constant field the two bounds are scalar iterations.
 -/
 
 @[expose] public section
@@ -115,51 +117,6 @@ theorem IsTree.integral_tilted_isingEnergy_mem_Icc (hG : G.IsTree) (hh : ∀ v, 
   exact ⟨Real.strictMono_tanh.monotone (add_le_add_right (sum_le_sum fun k _ => hlo k v) _),
     Real.strictMono_tanh.monotone (add_le_add_right (sum_le_sum fun k _ => hhi k v) _)⟩
 
-omit [DecidableRel G.Adj] in
-/-- Inside the ball of radius `n + 1` around `v`, the recursions from the neighbours of `v` are
-those of the induced graph. -/
-private theorem selfAvoidingRecursion_eq_induce {M : Type*} [AddCommMonoid M] (g : V → M → M)
-    (c : M) (n : ℕ) {v : V} {S : Finset V} (hS : ∀ x, x ∈ S ↔ G.edist v x ≤ (n + 1 : ℕ))
-    (hv : v ∈ (S : Set V)) {k : V} (hk : G.Adj v k) (hkS : k ∈ (S : Set V)) :
-    G.selfAvoidingRecursion g c n {v} k =
-      (G.induce (S : Set V)).selfAvoidingRecursion (fun w => g w) c n {⟨v, hv⟩} ⟨k, hkS⟩ := by
-  classical
-  have h1 : G.selfAvoidingRecursion g c n {v} k = G.selfAvoidingRecursion g c n ({v} ∪ Sᶜ) k := by
-    refine G.selfAvoidingRecursion_eq_of_lt_edist g c n subset_union_left fun b hb hbv => ?_
-    have hbS : b ∉ S := mem_compl.1 ((mem_union.1 hb).resolve_left hbv)
-    rw [hS, not_le] at hbS
-    have h2 : G.edist v b ≤ 1 + G.edist k b := by
-      refine (G.edist_triangle (v := k)).trans_eq ?_
-      rw [edist_eq_one_iff_adj.2 hk]
-    have h3 := hbS.trans_le h2
-    rw [Nat.cast_add, Nat.cast_one, add_comm (1 : ℕ∞)] at h3
-    exact (ENat.add_lt_add_iff_right ENat.one_ne_top).1 h3
-  rw [h1]
-  refine G.selfAvoidingRecursion_eq_comap g c (Function.Embedding.subtype (· ∈ (S : Set V))) n
-    (B := {⟨v, hv⟩}) (w := ⟨k, hkS⟩) (fun x => ?_) (by simpa [Subtype.ext_iff] using hk.ne')
-  simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_compl, not_or, not_not]
-  constructor
-  · rintro ⟨hxv, hxS⟩
-    exact ⟨⟨x, hxS⟩, fun e => hxv (congrArg Subtype.val e), rfl⟩
-  · rintro ⟨⟨w, hw⟩, hne, rfl⟩
-    exact ⟨fun e => hne (Subtype.ext e), hw⟩
-
-/-- The sum over the neighbours of `v` of their recursions is the same in the graph and in the
-ball. -/
-private theorem sum_selfAvoidingRecursion_eq_induce {M : Type*} [AddCommMonoid M]
-    (g : V → M → M) (c : M) (n : ℕ) {v : V} {S : Finset V}
-    (hS : ∀ x, x ∈ S ↔ G.edist v x ≤ (n + 1 : ℕ)) (hv : v ∈ (S : Set V))
-    (hN : ∀ k, G.Adj v k → k ∈ (S : Set V))
-    [Fintype ((G.induce (S : Set V)).neighborSet ⟨v, hv⟩)] :
-    ∑ k ∈ G.neighborFinset v, G.selfAvoidingRecursion g c n {v} k =
-      ∑ k ∈ (G.induce (S : Set V)).neighborFinset ⟨v, hv⟩,
-        (G.induce (S : Set V)).selfAvoidingRecursion (fun w => g w) c n {⟨v, hv⟩} k := by
-  classical
-  rw [← map_neighborFinset_induce_of_neighborSet_subset (G := G) (v := ⟨v, hv⟩) hN, sum_map]
-  refine Finset.sum_congr (by ext; simp) fun k hk => ?_
-  have hadj : G.Adj v k.1 := (mem_neighborFinset (G.induce (S : Set V)) _ _).1 hk
-  exact selfAvoidingRecursion_eq_induce (G := G) (k := k.1) g c n hS hv hadj k.2
-
 /-- **The free boundary is a lower bound.** On any graph whose ball of radius `n + 1` around `v`
 is a tree. -/
 theorem tanh_le_integral_tilted_isingEnergy (hh : ∀ v, 0 ≤ h v) (hJ : 0 ≤ J) (n : ℕ) (v : V)
@@ -198,7 +155,7 @@ theorem tanh_le_integral_tilted_isingEnergy (hh : ∀ v, 0 ≤ h v) (hJ : 0 ≤ 
     funext fun i => ite_eq_left i.2
   rw [hfield]
   refine le_of_eq_of_le (congrArg (fun z => tanh (h v + z)) ?_) key
-  exact sum_selfAvoidingRecursion_eq_induce _ 0 n hS hv hN
+  exact G.sum_selfAvoidingRecursion_eq_induce _ 0 n hS hv hN
 
 /-- **The plus boundary is an upper bound**, conditionally on the spins outside the ball: if the
 ball of radius `n + 1` around `v` is a tree and `φ ≥ 0` depends only on the spins outside it, then
@@ -245,7 +202,7 @@ theorem integral_tilted_isingEnergy_mul_le_tanh (hh : ∀ v, 0 ≤ h v) (hJ : 0 
       rw [edist_eq_one_iff_adj.2 ((mem_neighborFinset ..).1 hk), Nat.cast_add, Nat.cast_one]
       gcongr
     simp only [hhp, ite_eq_left hiS, this, sum_empty, add_zero]
-  rw [hfield v (by simp), sum_selfAvoidingRecursion_eq_induce _ J n hS hv hN]
+  rw [hfield v (by simp), G.sum_selfAvoidingRecursion_eq_induce _ J n hS hv hN]
   refine congrArg (fun z => tanh (h v + z)) (Finset.sum_congr rfl fun k hk => ?_)
   have hadj : G.Adj v k.1 := (mem_neighborFinset (G.induce (S : Set V)) _ _).1 hk
   refine (G.induce (S : Set V)).selfAvoidingRecursion_congr _ J n _ fun x hx => ?_
@@ -257,5 +214,34 @@ theorem integral_tilted_isingEnergy_mul_le_tanh (hh : ∀ v, 0 ≤ h v) (hJ : 0 
     rw [edist_eq_one_iff_adj.2 hadj, add_comm]
     exact Order.add_one_le_of_lt (h2.trans_lt hx)
   rw [hfield x hx']
+
+/-- **The magnetization of a `d`-regular ferromagnet between two scalar iterations**: if the ball
+of radius `n + 1` around `v` is a tree whose vertices within distance `n` of `v` have degree `d`,
+and the field is constant, `⟨x v⟩` lies between `tanh (B + d u n)` for the iteration
+`u ↦ artanh (tanh J tanh (B + (d - 1) u))` started at `0` and at `J`. -/
+theorem integral_tilted_isingEnergy_mem_Icc_of_isRegular {B : ℝ} (hB : 0 ≤ B) (hJ : 0 ≤ J) {d : ℕ}
+    (n : ℕ) (v : V) (hT : (G.induce {w | G.edist v w ≤ (n + 1 : ℕ)}).IsTree)
+    (hd : ∀ w, G.edist v w ≤ (n : ℕ) → G.degree w = d) :
+    ∫ x, ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J) ∈
+      Set.Icc
+        (tanh (B + d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] 0))
+        (tanh (B + d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] J)) := by
+  classical
+  have hrec (c : ℝ) : ∑ k ∈ G.neighborFinset v, G.selfAvoidingRecursion
+      (fun _ y => artanh (tanh J * tanh (B + y))) c n {v} k =
+        d * (fun u => artanh (tanh J * tanh (B + ((d - 1 : ℕ) : ℝ) * u)))^[n] c := by
+    rw [G.sum_selfAvoidingRecursion_eq_nsmul_iterate
+      (fun y => artanh (tanh J * tanh (B + y))) c n v hT hd]
+    simp only [nsmul_eq_mul]
+  refine ⟨?_, ?_⟩
+  · rw [← hrec 0]
+    exact tanh_le_integral_tilted_isingEnergy (h := fun _ => B) (fun _ => hB) hJ n v hT
+  · rw [← hrec J]
+    have := integral_tilted_isingEnergy_mul_le_tanh (G := G) (h := fun _ => B) (fun _ => hB) hJ n v
+      hT (φ := fun _ => 1) (fun _ _ _ => rfl) (fun _ => zero_le_one)
+    have hprob : IsProbabilityMeasure
+        (Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J)) :=
+      isProbabilityMeasure_tilted .of_finite
+    simpa using this
 
 end SimpleGraph

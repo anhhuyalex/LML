@@ -5445,6 +5445,8 @@ $M\mapsto M(A)$, $A$ measurable. So $M$ is a random measure whenever the blocks 
 \begin{lemma}[Splitting a Poisson number of i.i.d.\ points into categories]\label{lem:sg:poisson-thinning}
   \lean{ProbabilityTheory.poisson_mul_multinomial_eq_prod_poisson,
         Nat.multinomial_eq_card_words,
+        Finset.card_filter_perm_comp_eq,
+        Finset.card_filter_card_fiber_eq_multinomial,
         ProbabilityTheory.hasLaw_counts_poisson_thinning,
         ProbabilityTheory.iIndepFun_hasLaw_counts_poisson_thinning,
         ProbabilityTheory.hasLaw_map_prod_infinitePi,
@@ -5470,7 +5472,8 @@ holds for i.i.d.\ variables $X_l$ with values in $\iota$.
   \leanok
 \emph{Step 1 (a fixed number of points).} Let $m=(m_i)_{i\in\iota}$ be a vector of counts and
 $|m|=\sum_im_i$. The number of words of length $|m|$ in which every letter $i$ occurs $m_i$ times is the
-multinomial coefficient $|m|!/\prod_im_i!$ (induction on the length, splitting by the first letter). Each of
+multinomial coefficient $|m|!/\prod_im_i!$ (the permutations of the positions act transitively on these words, with
+stabilizers of order $\prod_im_i!$). Each of
 these words has the probability $\prod_ip_i^{m_i}$, so
 \[\mathbb P\big(\#\{l<|m|:c(X_l)=i\}=m_i\ \text{for all }i\big)=\frac{|m|!}{\prod_im_i!}\prod_ip_i^{m_i}.\]
 

@@ -89,6 +89,266 @@ theorem Pairing.card_eq_factorial_div (m : ℕ) (s : Finset α) (hs : s.card = 2
   rw [← Pairing.card_mul_two_pow_mul_factorial m s hs]
   exact (Nat.mul_div_cancel _ (by positivity)).symm
 
+/-- The number of pairings of a finite set depends only on its cardinality: for even cardinality
+this is `Pairing.card_eq_factorial_div`, for odd cardinality both types are empty. -/
+theorem Pairing.card_eq_of_card_eq {s t : Finset α} (h : s.card = t.card) :
+    Fintype.card (Pairing s) = Fintype.card (Pairing t) := by
+  rcases Nat.even_or_odd' s.card with ⟨m, hm | hm⟩
+  · rw [Pairing.card_eq_factorial_div m s hm, Pairing.card_eq_factorial_div m t (h ▸ hm)]
+  · have := Pairing.isEmpty_of_odd_card (s := s) ⟨m, hm⟩
+    have := Pairing.isEmpty_of_odd_card (s := t) ⟨m, h ▸ hm⟩
+    simp
+
+/-- The pairings of `s` in which `a` is paired with `b` are the pairings of `s \ {a, b}`:
+the fiber of `Pairing.eraseEquiv` over `b`. -/
+theorem Pairing.card_partner_eq (s : Finset α) {a : α} (ha : a ∈ s)
+    (b : {b : α // b ∈ s.erase a}) :
+    Fintype.card {P : Pairing s // P.partner ha = b} =
+      Fintype.card (Pairing ((s.erase a).erase b.1)) :=
+  Fintype.card_congr
+    (((Pairing.eraseEquiv s a ha).subtypeEquiv fun P => by
+      change P.partner ha = b ↔ (⟨P.partner ha, _⟩ : Σ b : {b : α // b ∈ s.erase a},
+        Pairing ((s.erase a).erase b)).1 = b
+      rfl).trans (Equiv.sigmaSubtype b))
+
+/-- **Uniform partner**: in a set of even cardinality, `a` is paired with each other element in
+exactly the `1 / (|s| - 1)` fraction of the pairings, `(|s| - 1) · #{P | P.partner a = b} =
+#{pairings}`. -/
+theorem Pairing.card_mul_card_partner_eq (s : Finset α) {a : α} (ha : a ∈ s)
+    (b : {b : α // b ∈ s.erase a}) :
+    (s.card - 1) * Fintype.card {P : Pairing s // P.partner ha = b} =
+      Fintype.card (Pairing s) := by
+  have hcard (b' : {b : α // b ∈ s.erase a}) :
+      Fintype.card {P : Pairing s // P.partner ha = b'} =
+        Fintype.card {P : Pairing s // P.partner ha = b} := by
+    rw [Pairing.card_partner_eq, Pairing.card_partner_eq]
+    refine Pairing.card_eq_of_card_eq ?_
+    rw [card_erase_of_mem b'.2, card_erase_of_mem ha, card_erase_of_mem b.2,
+      card_erase_of_mem ha]
+  calc (s.card - 1) * Fintype.card {P : Pairing s // P.partner ha = b}
+      = ∑ _b' : {b : α // b ∈ s.erase a},
+          Fintype.card {P : Pairing s // P.partner ha = b} := by
+        simp [card_erase_of_mem ha]
+    _ = ∑ b' : {b : α // b ∈ s.erase a}, Fintype.card {P : Pairing s // P.partner ha = b'} :=
+        sum_congr rfl fun b' _ => (hcard b').symm
+    _ = Fintype.card (Pairing s) := by
+        rw [← Fintype.card_sigma]
+        exact Fintype.card_congr (Equiv.sigmaFiberEquiv fun P : Pairing s => P.partner ha)
+
+/-- Pairings of `s` containing the block `{a, b}` correspond to pairings of `s \ {a, b}`; the
+blocks `E'` other than `{a, b}` are kept by this correspondence. -/
+theorem Pairing.card_insert_subset_parts (s : Finset α) {a : α} (ha : a ∈ s)
+    (b : {b : α // b ∈ s.erase a}) (E' : Finset (Finset α))
+    (hE' : ∀ C ∈ E', C ≠ {a, b.1}) :
+    Fintype.card {P : Pairing s // insert {a, b.1} E' ⊆ P.1.parts} =
+      Fintype.card {Q : Pairing ((s.erase a).erase b.1) // E' ⊆ Q.1.parts} := by
+  symm
+  refine Fintype.card_of_bijective
+    (f := fun Q => ⟨Pairing.insertErasedPair s a ha b Q.1, ?_⟩) ⟨?_, ?_⟩
+  · rw [Pairing.insertErasedPair_parts]
+    exact insert_subset_insert _ Q.2
+  · intro Q₁ Q₂ h
+    have hnot (Q : Pairing ((s.erase a).erase b.1)) : {a, b.1} ∉ Q.1.parts := fun h =>
+      by simpa using Q.1.subset h (by simp : a ∈ ({a, b.1} : Finset α))
+    have hp : (Pairing.insertErasedPair s a ha b Q₁.1).1.parts =
+        (Pairing.insertErasedPair s a ha b Q₂.1).1.parts :=
+      congrArg (fun P : {P : Pairing s // _} => P.1.1.parts) h
+    rw [Pairing.insertErasedPair_parts, Pairing.insertErasedPair_parts] at hp
+    refine Subtype.ext (Subtype.ext (Finpartition.ext ?_))
+    simpa [erase_insert (hnot Q₁.1), erase_insert (hnot Q₂.1)] using
+      congrArg (fun t => t.erase {a, b.1}) hp
+  · rintro ⟨P, hP⟩
+    have hB : {a, b.1} ∈ P.1.parts := hP (mem_insert_self _ _)
+    let pd : P.PartnerData a := ⟨b.1, b.2, Finpartition.part_eq_of_mem P.1 hB (by simp)⟩
+    refine ⟨⟨P.erasePair ha pd, fun C hC => ?_⟩,
+      Subtype.ext (Subtype.ext (Finpartition.ext ?_))⟩
+    · rw [Pairing.erasePair_parts]
+      exact mem_erase.2 ⟨hE' C hC, hP (mem_insert_of_mem hC)⟩
+    · change (Pairing.insertErasedPair s a ha b (P.erasePair ha pd)).1.parts = P.1.parts
+      rw [Pairing.insertErasedPair_parts, Pairing.erasePair_parts]
+      exact insert_erase hB
+
+/-- **Prescribed pairs**: the pairings of `s` containing `k` given pairwise disjoint pairs `E` are
+in number the pairings of any set `t` with `2 k` fewer elements,
+`#{P | E ⊆ P.parts} = #Pairing t` for `|t| + 2 |E| = |s|`.  Dividing by `#Pairing s`
+(`Pairing.card_eq_factorial_div`) gives the probability `(|s| - 2k - 1)!! / (|s| - 1)!!` that a
+uniform pairing contains `E`. -/
+theorem Pairing.card_subset_parts {s t : Finset α} (E : Finset (Finset α))
+    (hE : ∀ B ∈ E, B ⊆ s ∧ B.card = 2) (hdisj : (E : Set (Finset α)).PairwiseDisjoint id)
+    (ht : t.card + 2 * E.card = s.card) :
+    Fintype.card {P : Pairing s // E ⊆ P.1.parts} = Fintype.card (Pairing t) := by
+  induction E using Finset.induction_on generalizing s with
+  | empty =>
+    rw [Fintype.card_congr (Equiv.subtypeUnivEquiv fun P : Pairing s => empty_subset _)]
+    exact Pairing.card_eq_of_card_eq (by simpa using ht.symm)
+  | insert B E' hB ih =>
+    obtain ⟨hBs, hB2⟩ := hE B (mem_insert_self _ _)
+    obtain ⟨a, b, hab, rfl⟩ := card_eq_two.mp hB2
+    have ha : a ∈ s := hBs (by simp)
+    have hb : b ∈ s := hBs (by simp)
+    have hne (C : Finset α) (hC : C ∈ E') : C ≠ {a, b} := fun h => hB (h ▸ hC)
+    have hout (C : Finset α) (hC : C ∈ E') : a ∉ C ∧ b ∉ C := by
+      have hd : Disjoint ({a, b} : Finset α) C :=
+        hdisj (mem_coe.2 (mem_insert_self _ _)) (mem_coe.2 (mem_insert_of_mem hC))
+          (hne C hC).symm
+      exact ⟨fun h => disjoint_left.1 hd (by simp) h, fun h => disjoint_left.1 hd (by simp) h⟩
+    have hb' : b ∈ s.erase a := mem_erase.2 ⟨hab.symm, hb⟩
+    rw [Pairing.card_insert_subset_parts s ha ⟨b, hb'⟩ E' hne]
+    refine ih (fun C hC => ?_) (hdisj.subset (coe_subset.2 (subset_insert _ _))) ?_
+    · obtain ⟨hCs, hC2⟩ := hE C (mem_insert_of_mem hC)
+      exact ⟨fun x hx => mem_erase.2 ⟨fun h => (hout C hC).2 ((show x = b from h) ▸ hx),
+        mem_erase.2 ⟨fun h => (hout C hC).1 (h ▸ hx), hCs hx⟩⟩, hC2⟩
+    · rw [card_insert_of_notMem hB] at ht
+      rw [card_erase_of_mem hb', card_erase_of_mem ha]
+      omega
+
+/-- Each pair `B ⊆ s` of distinct elements is a block of exactly the `1/(|s| - 1)` fraction of the
+pairings of `s`. -/
+theorem Pairing.card_mul_card_mem_parts {s B : Finset α} (hBs : B ⊆ s) (hB : B.card = 2) :
+    (s.card - 1) * Fintype.card {P : Pairing s // B ∈ P.1.parts} = Fintype.card (Pairing s) := by
+  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.mp hB
+  have ha : a ∈ s := hBs (by simp)
+  have hb' : b ∈ s.erase a := mem_erase.2 ⟨hab.symm, hBs (by simp)⟩
+  have hcard : ((s.erase a).erase b).card + 2 * ({{a, b}} : Finset (Finset α)).card = s.card := by
+    have := card_le_card hBs
+    rw [hB] at this
+    simp only [card_erase_of_mem hb', card_erase_of_mem ha, card_singleton]
+    omega
+  have hsub : Fintype.card {P : Pairing s // {a, b} ∈ P.1.parts} =
+      Fintype.card (Pairing ((s.erase a).erase b)) := by
+    simpa using Pairing.card_subset_parts (s := s) (t := (s.erase a).erase b) {{a, b}}
+      (by simpa using ⟨hBs, hB⟩) (by simp) hcard
+  rw [hsub, ← Pairing.card_partner_eq s ha ⟨b, hb'⟩]
+  exact Pairing.card_mul_card_partner_eq s ha ⟨b, hb'⟩
+
+/-- **Peeling one pair**: the pairings of `s` are `|s| - 1` times as many as the pairings of any
+set `t` with two fewer elements. -/
+theorem Pairing.card_eq_pred_mul_card {s t : Finset α} (h : t.card + 2 = s.card) :
+    Fintype.card (Pairing s) = (s.card - 1) * Fintype.card (Pairing t) := by
+  obtain ⟨B, hBs, hB⟩ := exists_subset_card_eq (show 2 ≤ s.card by omega)
+  rw [← Pairing.card_mul_card_mem_parts hBs hB]
+  have := Pairing.card_subset_parts (s := s) (t := t) {B} (by simpa using ⟨hBs, hB⟩)
+    (by simp) (by simpa using h)
+  simp only [singleton_subset_iff] at this
+  rw [this]
+
+/-- **First moment of a pairing**: for a function `f` of the blocks, the sum of `f` over the
+blocks of a uniform pairing of `s` is on average `1/(|s| - 1)` times the sum of `f` over all
+pairs of `s`:
+`(|s| - 1) · ∑_P ∑_{B ∈ P} f B = #{pairings} · ∑_{B ⊆ s, |B| = 2} f B`.
+This is the linearity of expectation behind the expected number of loops, double edges and
+short cycles of the configuration model. -/
+theorem Pairing.card_sub_one_mul_sum_sum_parts {R : Type*} [CommSemiring R] (s : Finset α)
+    (f : Finset α → R) :
+    ((s.card - 1 : ℕ) : R) * ∑ P : Pairing s, ∑ B ∈ P.1.parts, f B =
+      (Fintype.card (Pairing s) : R) * ∑ B ∈ powersetCard 2 s, f B := by
+  have hparts (P : Pairing s) : P.1.parts ⊆ powersetCard 2 s := fun B hB =>
+    mem_powersetCard.2 ⟨by simpa using P.1.le hB, P.2 B hB⟩
+  have hP (P : Pairing s) : ∑ B ∈ P.1.parts, f B =
+      ∑ B ∈ powersetCard 2 s, (if B ∈ P.1.parts then (1 : R) else 0) * f B :=
+    calc ∑ B ∈ P.1.parts, f B
+        = ∑ B ∈ P.1.parts, (if B ∈ P.1.parts then (1 : R) else 0) * f B :=
+          sum_congr rfl fun B hB => by simp [hB]
+      _ = _ := sum_subset (hparts P) fun B _ hB => by simp [hB]
+  have hcount (B : Finset α) : ∑ P : Pairing s, (if B ∈ P.1.parts then (1 : R) else 0) =
+      (Fintype.card {P : Pairing s // B ∈ P.1.parts} : R) := by
+    rw [sum_boole, Fintype.card_subtype]
+  calc ((s.card - 1 : ℕ) : R) * ∑ P : Pairing s, ∑ B ∈ P.1.parts, f B
+      = ((s.card - 1 : ℕ) : R) * ∑ B ∈ powersetCard 2 s,
+          (Fintype.card {P : Pairing s // B ∈ P.1.parts} : R) * f B := by
+        simp_rw [hP, sum_comm (s := (univ : Finset (Pairing s))), ← sum_mul, hcount]
+    _ = _ := by
+        rw [mul_sum, mul_sum]
+        refine sum_congr rfl fun B hB => ?_
+        obtain ⟨hBs, hB2⟩ := mem_powersetCard.1 hB
+        rw [← mul_assoc, ← Nat.cast_mul, Pairing.card_mul_card_mem_parts hBs hB2]
+
+/-- Two disjoint pairs `B, B'` of `s` are both blocks of exactly the
+`1 / ((|s| - 1) (|s| - 3))` fraction of the pairings of `s`. -/
+theorem Pairing.card_mul_card_mem_parts_pair {s B B' : Finset α} (hBs : B ⊆ s) (hB : B.card = 2)
+    (hB's : B' ⊆ s) (hB' : B'.card = 2) (hdisj : Disjoint B B') :
+    (s.card - 1) * (s.card - 3) *
+      Fintype.card {P : Pairing s // B ∈ P.1.parts ∧ B' ∈ P.1.parts} =
+      Fintype.card (Pairing s) := by
+  have hne : B ≠ B' := fun h => by
+    subst h
+    exact (card_pos.1 (by omega : 0 < B.card)).ne_empty (disjoint_self.1 hdisj)
+  have hBB' : B ∪ B' ⊆ s := union_subset hBs hB's
+  have hcardU : (B ∪ B').card = 4 := by rw [card_union_of_disjoint hdisj]; omega
+  have hle : (B ∪ B').card ≤ s.card := card_le_card hBB'
+  have h1 : (s \ B).card + 2 = s.card := by
+    rw [card_sdiff_of_subset hBs]; have := card_le_card hBs; omega
+  have h2 : ((s \ B) \ B').card + 2 = (s \ B).card := by
+    rw [card_sdiff_of_subset (fun x hx => mem_sdiff.2 ⟨hB's hx, fun hxB =>
+      disjoint_left.1 hdisj hxB hx⟩)]
+    have := card_le_card (show B' ⊆ s \ B from fun x hx => mem_sdiff.2 ⟨hB's hx,
+      fun hxB => disjoint_left.1 hdisj hxB hx⟩)
+    omega
+  have hset : Fintype.card {P : Pairing s // B ∈ P.1.parts ∧ B' ∈ P.1.parts} =
+      Fintype.card {P : Pairing s // {B, B'} ⊆ P.1.parts} :=
+    Fintype.card_congr (Equiv.subtypeEquivRight fun P => by simp [insert_subset_iff])
+  have h3 := Pairing.card_subset_parts (s := s) (t := (s \ B) \ B') {B, B'}
+    (by intro C hC; rcases mem_insert.1 hC with rfl | hC
+        · exact ⟨hBs, hB⟩
+        · rw [mem_singleton] at hC
+          subst hC
+          exact ⟨hB's, hB'⟩)
+    (by intro x hx y hy hxy
+        simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
+        rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;>
+          first | exact absurd rfl hxy | exact hdisj | exact hdisj.symm)
+    (by rw [card_pair hne]; omega)
+  rw [hset, h3, Pairing.card_eq_pred_mul_card h1, Pairing.card_eq_pred_mul_card h2, ← mul_assoc]
+  congr 2
+  omega
+
+/-- **Second factorial moment of a pairing**: for a function `f` of two blocks, summing `f` over the
+ordered pairs of distinct blocks of a uniform pairing of `s` gives, on average, `1 / ((|s| - 1)
+(|s| - 3))` times the sum over the ordered pairs of disjoint pairs of `s`:
+`(|s| - 1) (|s| - 3) · ∑_P ∑_{B ≠ B' ∈ P} f B B' = #{pairings} · ∑_{B ∩ B' = ∅} f B B'`.
+This is the expected number of double edges and of cycles of length two in the configuration
+model. -/
+theorem Pairing.card_sub_one_mul_card_sub_three_mul_sum_offDiag_parts {R : Type*} [CommSemiring R]
+    (s : Finset α) (f : Finset α → Finset α → R) :
+    (((s.card - 1) * (s.card - 3) : ℕ) : R) * ∑ P : Pairing s, ∑ p ∈ P.1.parts.offDiag, f p.1 p.2 =
+      (Fintype.card (Pairing s) : R) *
+        ∑ p ∈ {p ∈ (powersetCard 2 s).offDiag | Disjoint p.1 p.2}, f p.1 p.2 := by
+  set D := {p ∈ (powersetCard 2 s).offDiag | Disjoint p.1 p.2} with hD
+  have hparts (P : Pairing s) : P.1.parts.offDiag ⊆ D := fun p hp => by
+    rw [mem_offDiag] at hp
+    simp only [hD, mem_filter, mem_offDiag, mem_powersetCard]
+    exact ⟨⟨⟨by simpa using P.1.le hp.1, P.2 _ hp.1⟩, ⟨by simpa using P.1.le hp.2.1,
+      P.2 _ hp.2.1⟩, hp.2.2⟩, P.1.disjoint (mem_coe.2 hp.1) (mem_coe.2 hp.2.1) hp.2.2⟩
+  have hP (P : Pairing s) : ∑ p ∈ P.1.parts.offDiag, f p.1 p.2 =
+      ∑ p ∈ D, (if p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts then (1 : R) else 0) * f p.1 p.2 :=
+    calc ∑ p ∈ P.1.parts.offDiag, f p.1 p.2
+        = ∑ p ∈ P.1.parts.offDiag,
+            (if p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts then (1 : R) else 0) * f p.1 p.2 :=
+          sum_congr rfl fun p hp => by
+            rw [mem_offDiag] at hp
+            simp [hp.1, hp.2.1]
+      _ = _ := sum_subset (hparts P) fun p hpD hp => by
+          have hne : p.1 ≠ p.2 := (mem_offDiag.1 (mem_filter.1 hpD).1).2.2
+          have : ¬(p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts) := fun h => hp (mem_offDiag.2 ⟨h.1, h.2, hne⟩)
+          simp [this]
+  have hcount (p : Finset α × Finset α) :
+      ∑ P : Pairing s, (if p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts then (1 : R) else 0) =
+        (Fintype.card {P : Pairing s // p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts} : R) := by
+    rw [sum_boole, Fintype.card_subtype]
+  calc (((s.card - 1) * (s.card - 3) : ℕ) : R) * ∑ P : Pairing s, ∑ p ∈ P.1.parts.offDiag, f p.1 p.2
+      = (((s.card - 1) * (s.card - 3) : ℕ) : R) * ∑ p ∈ D,
+          (Fintype.card {P : Pairing s // p.1 ∈ P.1.parts ∧ p.2 ∈ P.1.parts} : R) * f p.1 p.2 := by
+        simp_rw [hP, sum_comm (s := (univ : Finset (Pairing s))), ← sum_mul, hcount]
+    _ = _ := by
+        rw [mul_sum, mul_sum]
+        refine sum_congr rfl fun p hp => ?_
+        obtain ⟨hp1, hdisj⟩ := mem_filter.1 hp
+        obtain ⟨h1, h2, -⟩ := mem_offDiag.1 hp1
+        obtain ⟨hB, hB2⟩ := mem_powersetCard.1 h1
+        obtain ⟨hB', hB2'⟩ := mem_powersetCard.1 h2
+        rw [← mul_assoc, ← Nat.cast_mul,
+          Pairing.card_mul_card_mem_parts_pair hB hB2 hB' hB2' hdisj]
+
 /-- A pairing of a set with `2 * m` elements has `m` blocks. -/
 theorem Pairing.card_parts_of_card_eq {α : Type*} [DecidableEq α] {s : Finset α} {m : ℕ}
     (P : Pairing s) (hs : s.card = 2 * m) : P.val.parts.card = m := by

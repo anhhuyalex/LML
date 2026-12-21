@@ -270,13 +270,8 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
         | succ k ihk => rw [iterate_succ_apply']; exact hTm _ ihk
       exact this l
     have h0C : 0 ≤ C := (abs_nonneg _).trans (hC fun _ => 0)
-    have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := by
-      have := hp.mul (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ)))
-      rw [mul_zero] at this
-      refine this.congr' ?_
-      filter_upwards [eventually_ne_atTop 0] with n hn
-      rw [Function.comp_apply]
-      field_simp
+    have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) :=
+      tendsto_zero_of_tendsto_natCast_mul hp
     -- the value of the neighbours, for given numbers of neighbours
     set B : ℕ → (Fin m → ℕ) → ℝ := fun n d =>
       if ∑ j, d j ≤ n then rootMean ρ g m₀ (V := Fin (∑ j, d j) ⊕ Fin (n - ∑ j, d j)) (p n) l
@@ -627,13 +622,8 @@ theorem tendsto_integral_selfAvoidingRecursion_binomialRandom (hg : Measurable (
         (fun ν : Measure M => (((poissonMeasure c).prod ρ).prod
           (Measure.infinitePi fun _ : ℕ => ν)).map
             fun q => g q.1.2 (∑ i ∈ range q.1.1, q.2 i))^[l] (Measure.dirac m₀))) := by
-  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := by
-    have := hp.mul (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ)))
-    rw [mul_zero] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    rw [Function.comp_apply]
-    field_simp
+  have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) :=
+    tendsto_zero_of_tendsto_natCast_mul hp
   have hpm : Tendsto (fun k : ℕ => (k : ℝ) * p (k + m)) atTop (𝓝 c) := by
     have h1 := hp.comp (tendsto_add_atTop_nat m)
     have h2 := (hp0.comp (tendsto_add_atTop_nat m)).const_mul (m : ℝ)

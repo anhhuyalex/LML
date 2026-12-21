@@ -29,6 +29,8 @@ unnormalized beliefs of the vertices and of the edges. Their masses `Z i` and `z
   the `f i` under the vertex beliefs `β i` are nonnegative.
 * `SimpleGraph.prod_sum_bpProduct_le_of_attractive`: the case of binary spins with attractive
   interactions and magnetizations of one sign (Sudderth–Wainwright–Willsky 2007).
+  With positive weights and messages the magnetizations may have any signs, see
+  `SimpleGraph.prod_sum_bpProduct_le_of_attractive_of_pos` in `AttractiveBethe.lean`.
 -/
 
 @[expose] public section
@@ -116,6 +118,73 @@ theorem mul_lintegral_lintegral_bpEdge [SigmaFinite (μ j)] (h : G.Adj i j)
   rw [← lintegral_const_mul _ hm]
   exact lintegral_congr h1
 
+omit [DecidableEq V] in
+/-- **The product of edge weights of the form `z ij * (β i * β j) * q ij`** is
+`(∏ ij, z ij) * (∏ i, β i ^ deg i) * ∏ ij, q ij`. -/
+private theorem prod_edgeFinset_lift_eq {β : V → ℝ≥0∞} {z q : Sym2 V → ℝ≥0∞} {w : V → V → ℝ≥0∞}
+    (hw : ∀ i j, w i j = w j i)
+    (h : ∀ i j, G.Adj i j → w i j = z s(i, j) * (β i * β j) * q s(i, j)) :
+    ∏ e ∈ G.edgeFinset, Sym2.lift ⟨w, hw⟩ e =
+      (∏ e ∈ G.edgeFinset, z e) * (∏ i, β i ^ G.degree i) * ∏ e ∈ G.edgeFinset, q e := by
+  have hβ : ∏ i, β i ^ G.degree i =
+      ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => β i * β j, fun _ _ => mul_comm _ _⟩ e := by
+    rw [← G.prod_prod_neighborFinset_eq_prod_edgeFinset fun i _ => β i]
+    exact prod_congr rfl fun i _ => by rw [prod_const, card_neighborFinset_eq_degree]
+  rw [hβ, ← prod_mul_distrib, ← prod_mul_distrib]
+  refine prod_congr rfl fun e he => ?_
+  induction e with
+  | _ i j => exact h i j (G.mem_edgeSet.1 (mem_edgeFinset.1 he))
+
+omit [DecidableEq V] in
+/-- **Cancellation at a fixed point**, pointwise: let `c i j * z ij = Z i`, let the weight `W`
+satisfy
+`W * ∏ i, b i ^ deg i = (∏ c) * ∏ i, b i * ∏ ij, t ij`, and let
+`∏ ij, t ij = (∏ ij, z ij) * (∏ i, (b i / Z i) ^ deg i) * g`.  Then
+`(∏ i, Z i) * ((∏ i, b i / Z i) * g) ≤ W * ∏ ij, z ij`. -/
+private theorem prod_mul_prod_div_mul_le {c : V → V → ℝ≥0∞} {Z b : V → ℝ≥0∞} {z t : Sym2 V → ℝ≥0∞}
+    {W g : ℝ≥0∞} (hZz : ∀ i j, G.Adj i j → c i j * z s(i, j) = Z i) (h0 : ∀ i, Z i ≠ 0)
+    (htop : ∀ i, Z i ≠ ∞) (hz0 : ∀ e ∈ G.edgeFinset, z e ≠ 0 ∧ z e ≠ ∞) (hb : ∀ i, b i ≠ ∞)
+    (hrep : W * ∏ i, b i ^ G.degree i =
+      (∏ i, ∏ j ∈ G.neighborFinset i, c i j) * (∏ i, b i) * ∏ e ∈ G.edgeFinset, t e)
+    (ht : ∏ e ∈ G.edgeFinset, t e =
+      (∏ e ∈ G.edgeFinset, z e) * (∏ i, (b i / Z i) ^ G.degree i) * g) :
+    (∏ i, Z i) * ((∏ i, b i / Z i) * g) ≤ W * ∏ e ∈ G.edgeFinset, z e := by
+  by_cases hdeg : ∏ i, (b i / Z i) ^ G.degree i = 0
+  · obtain ⟨i, -, hi⟩ := prod_eq_zero_iff.1 hdeg
+    rw [prod_eq_zero (f := fun i => b i / Z i) (mem_univ i) (pow_eq_zero_iff'.1 hi).1]
+    simp
+  set C := ∏ i, ∏ j ∈ G.neighborFinset i, c i j with hC
+  set P := ∏ e ∈ G.edgeFinset, z e with hP
+  set B := ∏ i, (b i / Z i) ^ G.degree i with hB
+  have hP0 : P ≠ 0 := prod_ne_zero_iff.2 fun e he => (hz0 e he).1
+  have hPt : P ≠ ∞ := ENNReal.prod_ne_top fun e he => (hz0 e he).2
+  have hBt : B ≠ ∞ := ENNReal.prod_ne_top fun i _ =>
+    ENNReal.pow_ne_top (ENNReal.div_ne_top (hb i) (h0 i))
+  have hZdeg : ∏ i, Z i ^ G.degree i = C * P ^ 2 := by
+    rw [hP, ← G.prod_prod_neighborFinset_sym2 z, hC, ← prod_mul_distrib]
+    refine prod_congr rfl fun i _ => ?_
+    rw [← card_neighborFinset_eq_degree, ← prod_const, ← prod_mul_distrib]
+    exact prod_congr rfl fun j hj => (hZz i j ((mem_neighborFinset ..).1 hj)).symm
+  have hbel (i : V) : b i = Z i * (b i / Z i) := (ENNReal.mul_div_cancel (h0 i) (htop i)).symm
+  have hZdeg0 : ∏ i, Z i ^ G.degree i ≠ 0 := prod_ne_zero_iff.2 fun i _ => pow_ne_zero _ (h0 i)
+  have hZdegt : ∏ i, Z i ^ G.degree i ≠ ∞ :=
+    ENNReal.prod_ne_top fun i _ => ENNReal.pow_ne_top (htop i)
+  have hC0 : C ≠ 0 := fun h => hZdeg0 (by rw [hZdeg, h, zero_mul])
+  have hCt : C ≠ ∞ := fun h => hZdegt (by rw [hZdeg, h, ENNReal.top_mul (pow_ne_zero _ hP0)])
+  have hbpow : ∏ i, b i ^ G.degree i = C * P ^ 2 * B := by
+    rw [← hZdeg, hB, ← prod_mul_distrib]
+    exact prod_congr rfl fun i _ => by rw [← mul_pow, ← hbel]
+  have hb1 : ∏ i, b i = (∏ i, Z i) * ∏ i, b i / Z i := by
+    rw [← prod_mul_distrib]
+    exact prod_congr rfl fun i _ => hbel i
+  rw [hbpow, ht, hb1] at hrep
+  have hcancel : C * P * B * (W * P) = C * P * B * ((∏ i, Z i) * ((∏ i, b i / Z i) * g)) := by
+    calc _ = W * (C * P ^ 2 * B) := by ring
+      _ = _ := hrep
+      _ = _ := by ring
+  exact ((ENNReal.mul_right_inj (mul_ne_zero (mul_ne_zero hC0 hP0) hdeg)
+    (ENNReal.mul_ne_top (ENNReal.mul_ne_top hCt hPt) hBt)).1 hcancel).symm.le
+
 /-- **Belief propagation is a lower bound** when the edge beliefs are positively correlated: if
 each normalized edge belief is `β i * β j * (1 + r * f i * f j)` with `r ≥ 0`, where the `β i` are
 the normalized vertex beliefs and all moments of `f i` under `β i` are nonnegative, then the Bethe
@@ -191,114 +260,34 @@ theorem prod_lintegral_bpProduct_le_of_correlation [∀ i, SigmaFinite (μ i)]
     | _ i j =>
       rw [hmono i j (G.mem_edgeSet.1 (mem_edgeFinset.1 he))]
       exact (hr _ he i j rfl (x i) (x j)).1
-  have hg0 : ∀ x, 0 ≤ g x := fun x => prod_nonneg (hfactor x)
   have hgm : Measurable g := by
     refine Finset.measurable_prod _ fun e _ => (Measurable.const_mul ?_ _).const_add _
     exact Finset.measurable_prod _ fun k _ => ((hfm k).comp (measurable_pi_apply k)).pow_const _
   -- the lower bound `1 ≤ ∫ ∏ i, β i * g`
-  have hone : 1 ≤ ∫⁻ x, (∏ i, b i (x i) / Z i) * ENNReal.ofReal (g x) ∂Measure.pi μ := by
-    have h1 : 1 ≤ ∫ x, g x ∂Measure.pi fun i => (μ i).withDensity fun s => b i s / Z i :=
-      one_le_integral_pi_prod_one_add_mul_prod_pow hfi hf0 hr0 n
-    have h2 := ofReal_integral_eq_lintegral_ofReal
-      (μ := Measure.pi fun i => (μ i).withDensity fun s => b i s / Z i)
-      (integrable_pi_prod_one_add_mul_prod_pow (s := G.edgeFinset) (r := r) hfi n)
-      (ae_of_all _ hg0)
-    have hdens : (Measure.pi fun i => (μ i).withDensity fun s => b i s / Z i) =
-        (Measure.pi μ).withDensity fun x => ∏ i, b i (x i) / Z i :=
-      Measure.pi_withDensity fun i => (hβm i).aemeasurable
-    have hβpi : Measurable fun x : ∀ i, X i => ∏ i, b i (x i) / Z i :=
-      Finset.measurable_prod _ fun i _ => (hβm i).comp (measurable_pi_apply i)
-    calc (1 : ℝ≥0∞) = ENNReal.ofReal 1 := ENNReal.ofReal_one.symm
-      _ ≤ _ := ENNReal.ofReal_le_ofReal h1
-      _ = _ := h2
-      _ = _ := by
-        rw [hdens, lintegral_withDensity_eq_lintegral_mul _ hβpi hgm.ennreal_ofReal]
-        rfl
-  have hfin : ∀ᵐ x ∂Measure.pi μ, ∀ i, b i (x i) < ∞ := by
-    rw [ae_all_iff]
-    exact fun i => (Measure.quasiMeasurePreserving_eval μ i).ae
-      (ae_lt_top (hbm i) (hZ i ▸ htop i))
+  have hone : 1 ≤ ∫⁻ x, (∏ i, b i (x i) / Z i) * ENNReal.ofReal (g x) ∂Measure.pi μ :=
+    one_le_lintegral_pi_prod_mul_ofReal_prod_one_add hβm hfm hfi hf0 hr0 n hfactor
+  have hfin : ∀ᵐ x ∂Measure.pi μ, ∀ i, b i (x i) < ∞ := ae_all_iff.2 fun i =>
+    (Measure.quasiMeasurePreserving_eval μ i).ae (ae_lt_top (hbm i) (hZ i ▸ htop i))
   have hkey : ∀ᵐ x ∂Measure.pi μ,
       (∏ i, Z i) * ((∏ i, b i (x i) / Z i) * ENNReal.ofReal (g x)) ≤
         G.pairWeight ψ Ψ hΨ univ x * ∏ e ∈ G.edgeFinset, z e := by
     filter_upwards [hfin] with x hx
-    by_cases hdeg : ∏ i, (b i (x i) / Z i) ^ G.degree i = 0
-    · obtain ⟨i, -, hi⟩ := prod_eq_zero_iff.1 hdeg
-      rw [prod_eq_zero (f := fun i => b i (x i) / Z i) (mem_univ i) (pow_eq_zero_iff'.1 hi).1]
-      simp
-    set C := ∏ i, ∏ j ∈ G.neighborFinset i, c i j with hC
-    set P := ∏ e ∈ G.edgeFinset, z e with hP
-    set B := ∏ i, (b i (x i) / Z i) ^ G.degree i with hB
-    have hP0 : P ≠ 0 := prod_ne_zero_iff.2 fun e he => (hz0 e he).1
-    have hPt : P ≠ ∞ := ENNReal.prod_ne_top fun e he => (hz0 e he).2
-    have hBt : B ≠ ∞ := ENNReal.prod_ne_top fun i _ =>
-      ENNReal.pow_ne_top (ENNReal.div_ne_top (hx i).ne (h0 i))
-    have hZdeg : ∏ i, Z i ^ G.degree i = C * (P * P) := by
-      have hz2 : ∏ i, ∏ j ∈ G.neighborFinset i, z s(i, j) = P * P := by
-        rw [G.prod_prod_neighborFinset_eq_prod_edgeFinset fun i j => z s(i, j), hP,
-          ← prod_mul_distrib]
-        refine prod_congr rfl fun e _ => ?_
-        induction e with
-        | _ i j => simp only [Sym2.lift_mk, Sym2.eq_swap (a := j)]
-      rw [← hz2, hC, ← prod_mul_distrib]
-      refine prod_congr rfl fun i _ => ?_
-      rw [← card_neighborFinset_eq_degree, ← prod_const, ← prod_mul_distrib]
-      exact prod_congr rfl fun j hj => (hZz i j ((mem_neighborFinset ..).1 hj)).symm
-    have hedge : ∏ e ∈ G.edgeFinset, Sym2.lift
-        ⟨fun i j => η i j (x i) * Ψ i j (x i) (x j) * η j i (x j),
-          fun i j => by dsimp only; rw [hΨ i j]; ring⟩ e =
-        P * B * ENNReal.ofReal (g x) := by
-      have hB' : B = ∏ e ∈ G.edgeFinset, Sym2.lift
-          ⟨fun i j => b i (x i) / Z i * (b j (x j) / Z j), fun _ _ => mul_comm _ _⟩ e := by
-        rw [← G.prod_prod_neighborFinset_eq_prod_edgeFinset fun i _ => b i (x i) / Z i]
-        exact prod_congr rfl fun i _ => by rw [prod_const, card_neighborFinset_eq_degree]
-      rw [hP, hB', hg]
-      simp only
-      rw [ENNReal.ofReal_prod_of_nonneg (hfactor x), ← prod_mul_distrib, ← prod_mul_distrib]
-      refine prod_congr rfl fun e he => ?_
-      induction e with
-      | _ i j =>
-        have h := (hr _ he i j rfl (x i) (x j)).2
-        rw [eq_comm, ENNReal.eq_div_iff (hz0 _ he).1 (hz0 _ he).2, eq_comm] at h
-        rw [Sym2.lift_mk, Sym2.lift_mk, hmono i j (G.mem_edgeSet.1 (mem_edgeFinset.1 he))]
-        dsimp only
-        rw [h]
-        ring
-    have hbel : ∀ i, b i (x i) = Z i * (b i (x i) / Z i) := fun i =>
-      (ENNReal.mul_div_cancel (h0 i) (htop i)).symm
-    have hZdeg0 : ∏ i, Z i ^ G.degree i ≠ 0 :=
-      prod_ne_zero_iff.2 fun i _ => pow_ne_zero _ (h0 i)
-    have hZdegt : ∏ i, Z i ^ G.degree i ≠ ∞ :=
-      ENNReal.prod_ne_top fun i _ => ENNReal.pow_ne_top (htop i)
-    have hC0 : C ≠ 0 := fun h => hZdeg0 (by rw [hZdeg, h, zero_mul])
-    have hCt : C ≠ ∞ := fun h => hZdegt (by
-      rw [hZdeg, h, ENNReal.top_mul (mul_ne_zero hP0 hP0)])
-    have hbpow : ∏ i, b i (x i) ^ G.degree i = C * (P * P) * B := by
-      rw [← hZdeg, hB, ← prod_mul_distrib]
-      exact prod_congr rfl fun i _ => by rw [← mul_pow, ← hbel]
-    have hb1 : ∏ i, b i (x i) = (∏ i, Z i) * ∏ i, b i (x i) / Z i := by
-      rw [← prod_mul_distrib]
-      exact prod_congr rfl fun i _ => hbel i
-    have hrep' := hrep x
-    rw [hbpow, hedge, hb1] at hrep'
-    have hcancel : C * P * B * (G.pairWeight ψ Ψ hΨ univ x * P) =
-        C * P * B * ((∏ i, Z i) * ((∏ i, b i (x i) / Z i) * ENNReal.ofReal (g x))) := by
-      calc _ = G.pairWeight ψ Ψ hΨ univ x * (C * (P * P) * B) := by ring
-        _ = _ := hrep'
-        _ = _ := by ring
-    exact ((ENNReal.mul_right_inj (mul_ne_zero (mul_ne_zero hC0 hP0) hdeg)
-      (ENNReal.mul_ne_top (ENNReal.mul_ne_top hCt hPt) hBt)).1 hcancel).symm.le
+    refine prod_mul_prod_div_mul_le hZz h0 htop hz0 (fun i => (hx i).ne) (hrep x) ?_
+    rw [hg]
+    simp only
+    rw [ENNReal.ofReal_prod_of_nonneg (hfactor x)]
+    refine prod_edgeFinset_lift_eq _ fun i j h => ?_
+    have he := mem_edgeFinset.2 (G.mem_edgeSet.2 h)
+    have h' := (hr _ he i j rfl (x i) (x j)).2
+    rw [eq_comm, ENNReal.eq_div_iff (hz0 _ he).1 (hz0 _ he).2, eq_comm] at h'
+    rw [hmono i j h, h']
+    ring
   have hm : Measurable fun x : ∀ i, X i => (∏ i, b i (x i) / Z i) * ENNReal.ofReal (g x) :=
     (Finset.measurable_prod _ fun i _ => (hβm i).comp (measurable_pi_apply i)).mul
       hgm.ennreal_ofReal
-  calc ∏ i, Z i = (∏ i, Z i) * 1 := (mul_one _).symm
-    _ ≤ (∏ i, Z i) * ∫⁻ x, (∏ i, b i (x i) / Z i) * ENNReal.ofReal (g x) ∂Measure.pi μ := by
-      gcongr
-    _ = ∫⁻ x, (∏ i, Z i) * ((∏ i, b i (x i) / Z i) * ENNReal.ofReal (g x)) ∂Measure.pi μ :=
-      (lintegral_const_mul _ hm).symm
-    _ ≤ ∫⁻ x, G.pairWeight ψ Ψ hΨ univ x * ∏ e ∈ G.edgeFinset, z e ∂Measure.pi μ :=
-      lintegral_mono_ae hkey
-    _ = _ := lintegral_mul_const _ (measurable_pairWeight hψ hΨm _)
+  refine (mul_one _).symm.trans_le ((mul_le_mul_right hone _).trans ?_)
+  rw [← lintegral_const_mul _ hm, ← lintegral_mul_const _ (measurable_pairWeight hψ hΨm _)]
+  exact lintegral_mono_ae hkey
 
 end General
 
@@ -306,6 +295,46 @@ section Binary
 
 variable {ψ : V → ℤˣ → ℝ≥0∞} {Ψ : V → V → ℤˣ → ℤˣ → ℝ≥0∞}
   {hΨ : ∀ i j s t, Ψ i j s t = Ψ j i t s} {η : V → V → ℤˣ → ℝ≥0∞} {c : V → V → ℝ≥0∞}
+
+/-- **The normalized belief of an edge** has the normalized beliefs of its ends as marginals, at a
+fixed point with finite nonzero vertex masses; the edge mass is then finite and nonzero. -/
+theorem sum_bpEdge_div_eq_bpProduct_div
+    (hη : ∀ i j, G.Adj i j → ∀ s, bpProduct ψ Ψ (fun _ => Measure.count) η i
+      ((G.neighborFinset i).erase j) s = c i j * η i j s)
+    (hΨ : ∀ i j s t, Ψ i j s t = Ψ j i t s) {Z : V → ℝ≥0∞} (hZ : ∀ i, Z i =
+      ∑ s, bpProduct ψ Ψ (fun _ => Measure.count) η i (G.neighborFinset i) s)
+    (h0 : ∀ i, Z i ≠ 0) (htop : ∀ i, Z i ≠ ∞) {z : Sym2 V → ℝ≥0∞}
+    (hz : ∀ i j, G.Adj i j → z s(i, j) = ∑ s, ∑ t, η i j s * Ψ i j s t * η j i t)
+    {i j : V} (h : G.Adj i j) :
+    z s(i, j) ≠ 0 ∧ z s(i, j) ≠ ∞ ∧ c i j * z s(i, j) = Z i ∧
+      (∀ s, ∑ t, η i j s * Ψ i j s t * η j i t / z s(i, j) =
+        bpProduct ψ Ψ (fun _ => Measure.count) η i (G.neighborFinset i) s / Z i) ∧
+      ∀ t, ∑ s, η i j s * Ψ i j s t * η j i t / z s(i, j) =
+        bpProduct ψ Ψ (fun _ => Measure.count) η j (G.neighborFinset j) t / Z j := by
+  have hcount : ∀ g : ℤˣ → ℝ≥0∞, ∫⁻ s, g s ∂Measure.count = ∑ s, g s := fun g => by
+    rw [lintegral_count, tsum_fintype]
+  have key : ∀ i j, G.Adj i j → z s(i, j) ≠ 0 ∧ z s(i, j) ≠ ∞ ∧ c i j * z s(i, j) = Z i ∧
+      ∀ s, ∑ t, η i j s * Ψ i j s t * η j i t / z s(i, j) =
+        bpProduct ψ Ψ (fun _ => Measure.count) η i (G.neighborFinset i) s / Z i := fun i j h => by
+    have hb := mul_lintegral_lintegral_bpEdge (ψ := ψ) (Ψ := Ψ) (η := η) (c := c)
+      (μ := fun _ => Measure.count) h
+      (measurable_of_finite _) (measurable_of_finite _) (measurable_of_finite _) (hη i j h)
+    simp only [hcount] at hb
+    rw [← hz i j h, ← hZ] at hb
+    have hz0 : z s(i, j) ≠ 0 := fun h' => h0 i (by rw [← hb.2, h', mul_zero])
+    have hc0 : c i j ≠ 0 := fun h' => h0 i (by rw [← hb.2, h', zero_mul])
+    have hzt : z s(i, j) ≠ ∞ := fun h' => htop i (by rw [← hb.2, h', ENNReal.mul_top hc0])
+    have hct : c i j ≠ ∞ := fun h' => htop i (by rw [← hb.2, h', ENNReal.top_mul hz0])
+    refine ⟨hz0, hzt, hb.2, fun s => ?_⟩
+    simp only [div_eq_mul_inv, ← sum_mul]
+    rw [← div_eq_mul_inv, ← div_eq_mul_inv, ← hb.1 s, ← hb.2,
+      ENNReal.mul_div_mul_left _ _ hc0 hct]
+  obtain ⟨hz0, hzt, hcz, hrow⟩ := key i j h
+  refine ⟨hz0, hzt, hcz, hrow, fun t => ?_⟩
+  rw [← (key j i h.symm).2.2.2 t, Sym2.eq_swap (a := j)]
+  refine sum_congr rfl fun s _ => ?_
+  rw [hΨ j i]
+  ring_nf
 
 /-- **Belief propagation is a lower bound for attractive binary models** (Sudderth, Wainwright and
 Willsky 2007): for spins in `ℤˣ`, interactions with `Ψ 1 (-1) * Ψ (-1) 1 ≤ Ψ 1 1 * Ψ (-1) (-1)`
@@ -326,18 +355,11 @@ theorem prod_sum_bpProduct_le_of_attractive
     ∏ i, Z i ≤ (∑ x, G.pairWeight ψ Ψ hΨ univ x) * ∏ e ∈ G.edgeFinset, z e := by
   have hcount : ∀ g : ℤˣ → ℝ≥0∞, ∫⁻ s, g s ∂Measure.count = ∑ s, g s := fun g => by
     rw [lintegral_count, tsum_fintype]
-  have hcons : ∀ i j, G.Adj i j →
-      (∀ s, c i j * ∑ t, η i j s * Ψ i j s t * η j i t =
-        bpProduct ψ Ψ (fun _ => Measure.count) η i (G.neighborFinset i) s) ∧
-      c i j * z s(i, j) = Z i := fun i j h => by
-    have := mul_lintegral_lintegral_bpEdge (ψ := ψ) (Ψ := Ψ) (η := η) (c := c)
-      (μ := fun _ => Measure.count) h
-      (measurable_of_finite _) (measurable_of_finite _) (measurable_of_finite _) (hη i j h)
-    simp only [hcount] at this
-    rwa [hz i j h, hZ]
+  have hedge := fun i j h =>
+    sum_bpEdge_div_eq_bpProduct_div (i := i) (j := j) hη hΨ hZ h0 htop hz h
   obtain ⟨b, hb⟩ : ∃ b : V → ℤˣ → ℝ≥0∞, ∀ i,
       bpProduct ψ Ψ (fun _ => Measure.count) η i (G.neighborFinset i) = b i := ⟨_, fun _ => rfl⟩
-  simp only [hb] at hmag hZ hcons
+  simp only [hb] at hmag hZ hedge
   have hβ1 : ∀ i, ∑ s, b i s / Z i = 1 := fun i => by
     simp only [div_eq_mul_inv]
     rw [← sum_mul, ← hZ, ENNReal.mul_inv_cancel (h0 i) (htop i)]
@@ -356,23 +378,8 @@ theorem prod_sum_bpProduct_le_of_attractive
       ∀ i (k : ℕ), 0 ≤ ∑ s : ℤˣ, a i s * (ε * ((s : ℝ) - m i)) ^ k := by
     have hle : ∀ (i : V) (s t : ℤˣ), b i s ≤ b i t → a i s ≤ a i t := fun i s t h =>
       ENNReal.toReal_mono (hβt i t) (by gcongr)
-    have ha0 : ∀ i s, 0 ≤ a i s := fun i s => ENNReal.toReal_nonneg
-    have hm' : ∀ i, a i (-1) = 1 - a i 1 := fun i => by linarith [ha1 i]
-    rcases hmag with h | h
-    · refine ⟨-1, by norm_num, fun i k => ?_⟩
-      have h2 := mul_pow_add_mul_neg_pow_nonneg (ha0 i (-1)) (ha0 i 1)
-        (mul_nonneg zero_le_two (ha0 i (-1))) (mul_le_mul_of_nonneg_left (hle i _ _ (h i))
-          zero_le_two) (by ring : a i (-1) * (2 * a i 1) = a i 1 * (2 * a i (-1))) k
-      rw [sum_units_int, add_comm]
-      convert h2 using 4 <;>
-        simp only [hm, hm', Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one] <;> ring
-    · refine ⟨1, one_mul 1, fun i k => ?_⟩
-      have h2 := mul_pow_add_mul_neg_pow_nonneg (ha0 i 1) (ha0 i (-1))
-        (mul_nonneg zero_le_two (ha0 i 1)) (mul_le_mul_of_nonneg_left (hle i _ _ (h i))
-          zero_le_two) (by ring : a i 1 * (2 * a i (-1)) = a i (-1) * (2 * a i 1)) k
-      rw [sum_units_int]
-      convert h2 using 4 <;>
-        simp only [hm, hm', Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one] <;> ring
+    exact exists_sign_forall_sum_units_mul_sub_pow_nonneg (fun _ _ => ENNReal.toReal_nonneg) ha1
+      (hmag.imp (fun h i => hle i _ _ (h i)) fun h i => hle i _ _ (h i))
   have hfin : ∀ i, IsFiniteMeasure (Measure.count.withDensity fun s => b i s / Z i) := fun i =>
     isFiniteMeasure_withDensity (by rw [hcount, hβ1]; exact ENNReal.one_ne_top)
   have hint : ∀ i (g : ℤˣ → ℝ), ∫ s, g s ∂Measure.count.withDensity (fun s => b i s / Z i) =
@@ -392,64 +399,24 @@ theorem prod_sum_bpProduct_le_of_attractive
   · rwa [Measure.pi_count, lintegral_count, tsum_fintype] at key
   intro i j h
   simp only [hb]
-  have hz0 : z s(i, j) ≠ 0 := fun h' => h0 i (by rw [← (hcons i j h).2, h', mul_zero])
-  have hc0 : c i j ≠ 0 := fun h' => h0 i (by rw [← (hcons i j h).2, h', zero_mul])
-  have hzt : z s(i, j) ≠ ∞ := fun h' => htop i (by rw [← (hcons i j h).2, h', ENNReal.mul_top hc0])
-  have hct : c i j ≠ ∞ := fun h' => htop i (by rw [← (hcons i j h).2, h', ENNReal.top_mul hz0])
+  obtain ⟨hz0, hzt, -, hrow', hcol'⟩ := hedge i j h
   set W := fun s t => η i j s * Ψ i j s t * η j i t with hW
   have hsumW : ∑ s, ∑ t, W s t = z s(i, j) := (hz i j h).symm
   have hWt : ∀ s t, W s t ≠ ∞ := fun s t => ne_top_of_le_ne_top hzt (hsumW ▸
     (single_le_sum (f := fun t => W s t) (fun _ _ => zero_le) (mem_univ t)).trans
       (single_le_sum (f := fun s => ∑ t, W s t) (fun _ _ => zero_le) (mem_univ s)))
-  have hpt : ∀ s t, W s t / z s(i, j) ≠ ∞ := fun s t => ENNReal.div_ne_top (hWt s t) hz0
-  set p := fun s t => (W s t / z s(i, j)).toReal with hp
-  have hrow : ∀ s, ∑ t, p s t = a i s := fun s => by
-    rw [hp, ha]
-    simp only
-    rw [← ENNReal.toReal_sum fun t _ => hpt s t]
-    congr 1
-    simp only [div_eq_mul_inv, ← sum_mul]
-    rw [← div_eq_mul_inv, ← div_eq_mul_inv, ← (hcons i j h).1 s, ← (hcons i j h).2,
-      ENNReal.mul_div_mul_left _ _ hc0 hct]
-  have hcol : ∀ t, ∑ s, p s t = a j t := fun t => by
-    have hsymm : ∀ s, W s t = η j i t * Ψ j i t s * η i j s := fun s => by
-      rw [hW]
-      simp only
-      rw [hΨ i j]
-      ring
-    have hz' : c j i * z s(i, j) = Z j := Sym2.eq_swap (a := i) ▸ (hcons j i h.symm).2
-    have hcj0 : c j i ≠ 0 := fun h' => h0 j (by rw [← hz', h', zero_mul])
-    have hcjt : c j i ≠ ∞ := fun h' => htop j (by rw [← hz', h', ENNReal.top_mul hz0])
-    rw [hp, ha]
-    simp only
-    rw [← ENNReal.toReal_sum fun s _ => hpt s t]
-    congr 1
-    simp only [div_eq_mul_inv, ← sum_mul, hsymm]
-    rw [← div_eq_mul_inv, ← div_eq_mul_inv, ← (hcons j i h.symm).1 t, ← hz',
-      ENNReal.mul_div_mul_left _ _ hcj0 hcjt]
-  have hdet : p 1 (-1) * p (-1) 1 ≤ p 1 1 * p (-1) (-1) := by
-    have h' : W 1 (-1) * W (-1) 1 ≤ W 1 1 * W (-1) (-1) := by
-      calc W 1 (-1) * W (-1) 1 = η i j 1 * η j i (-1) * (η i j (-1) * η j i 1) *
-            (Ψ i j 1 (-1) * Ψ i j (-1) 1) := by rw [hW]; ring
-        _ ≤ η i j 1 * η j i (-1) * (η i j (-1) * η j i 1) *
-            (Ψ i j 1 1 * Ψ i j (-1) (-1)) := mul_le_mul' le_rfl (hatt i j h)
-        _ = W 1 1 * W (-1) (-1) := by rw [hW]; ring
-    have h'' := ENNReal.toReal_mono (ENNReal.mul_ne_top (hWt _ _) (hWt _ _)) h'
-    simp only [ENNReal.toReal_mul] at h''
-    simp only [hp, ENNReal.toReal_div, div_mul_div_comm]
-    gcongr
-  obtain ⟨r, hr0, hr⟩ := exists_nonneg_correlation_units (fun _ _ => ENNReal.toReal_nonneg)
-    hrow hcol (ha1 i) hdet
+  have hdet : W 1 (-1) * W (-1) 1 ≤ W 1 1 * W (-1) (-1) := by
+    calc W 1 (-1) * W (-1) 1 = η i j 1 * η j i (-1) * (η i j (-1) * η j i 1) *
+          (Ψ i j 1 (-1) * Ψ i j (-1) 1) := by rw [hW]; ring
+      _ ≤ η i j 1 * η j i (-1) * (η i j (-1) * η j i 1) *
+          (Ψ i j 1 1 * Ψ i j (-1) (-1)) := mul_le_mul' le_rfl (hatt i j h)
+      _ = W 1 1 * W (-1) (-1) := by rw [hW]; ring
+  obtain ⟨r, hr0, hr⟩ := exists_nonneg_correlation_units_ennreal hz0 hWt hrow' hcol' (hβ1 i) hdet
   refine ⟨r, hr0, fun s t => ?_⟩
   have hf : ε * ((s : ℝ) - m i) * (ε * ((t : ℝ) - m j)) = ((s : ℝ) - m i) * ((t : ℝ) - m j) := by
     rw [mul_mul_mul_comm, hε, one_mul]
   rw [hf]
-  refine ⟨(hr s t).1, ?_⟩
-  change W s t / z s(i, j) = _
-  rw [← ENNReal.ofReal_toReal (hpt s t), ← ENNReal.ofReal_toReal (hβt i s),
-    ← ENNReal.ofReal_toReal (hβt j t), ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-    ← ENNReal.ofReal_mul (mul_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)]
-  exact congrArg ENNReal.ofReal (hr s t).2
+  exact hr s t
 
 end Binary
 

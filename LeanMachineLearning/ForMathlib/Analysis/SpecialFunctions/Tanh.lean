@@ -165,6 +165,20 @@ theorem abs_tanh_sub_tanh_le (x y : ℝ) : |Real.tanh x - Real.tanh y| ≤ |x - 
 theorem abs_tanh_le_abs (x : ℝ) : |Real.tanh x| ≤ |x| := by
   simpa using abs_tanh_sub_tanh_le x 0
 
+/-- **The addition formula**: `tanh (x + y) = (tanh x + tanh y) / (1 + tanh x tanh y)`. -/
+theorem tanh_add (x y : ℝ) :
+    Real.tanh (x + y) = (Real.tanh x + Real.tanh y) / (1 + Real.tanh x * Real.tanh y) := by
+  have hx := (Real.cosh_pos x).ne'
+  have hy := (Real.cosh_pos y).ne'
+  have h1 : Real.tanh x + Real.tanh y = Real.sinh (x + y) / (Real.cosh x * Real.cosh y) := by
+    rw [Real.sinh_add, Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh]
+    field_simp
+  have h2 : 1 + Real.tanh x * Real.tanh y =
+      Real.cosh (x + y) / (Real.cosh x * Real.cosh y) := by
+    rw [Real.cosh_add, Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh]
+    field_simp
+  rw [h1, h2, div_div_div_cancel_right₀ (mul_ne_zero hx hy), Real.tanh_eq_sinh_div_cosh]
+
 /-- `tanh (h + x) + tanh (h - x) = 2 sinh (2 h) / (cosh (2 h) + cosh (2 x))`. -/
 theorem tanh_add_tanh_sub (h x : ℝ) :
     Real.tanh (h + x) + Real.tanh (h - x) =
