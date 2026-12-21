@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
@@ -576,19 +577,13 @@ theorem abs_integral_sub_integral_le_of_forall_notMem {e : Sym2 V} (he : ¬e.IsD
     {A B : SimpleGraph V → ℝ} {C : ℝ} (hAB : ∀ G : SimpleGraph V, e ∉ G.edgeSet → A G = B G)
     (hC : ∀ G, |A G - B G| ≤ C) :
     |∫ G, A G ∂G(V, p) - ∫ G, B G ∂G(V, p)| ≤ C * p := by
-  have := Fintype.ofFinite V
-  classical
-  have h1 := integral_indicator_mem_edgeSet_binomialRandom (p := p) he fun _ => C
-  simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at h1
-  rw [← integral_sub .of_finite .of_finite]
-  refine (abs_integral_le_integral_abs).trans ?_
-  rw [mul_comm, ← h1]
-  refine integral_mono .of_finite .of_finite fun G => ?_
-  by_cases hG : e ∈ G.edgeSet
-  · rw [Set.indicator_of_mem (s := {G : SimpleGraph V | e ∈ G.edgeSet}) hG]
-    exact hC G
-  · rw [hAB G hG, sub_self, abs_zero, Set.indicator_of_notMem (s := {G : SimpleGraph V |
-      e ∈ G.edgeSet}) hG]
+  have hP : G(V, p).real {G | e ∈ G.edgeSet} = p := by
+    have hs : ({e} : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by simpa using he
+    simpa [measureReal_def, Set.singleton_subset_iff] using
+      congrArg ENNReal.toReal (binomialRandom_edgeSet_superset (p := p) hs)
+  rw [← hP, ← Real.norm_eq_abs]
+  exact norm_integral_sub_integral_le_of_ae_eq_off .of_finite .of_finite (measure_lt_top _ _)
+    (ae_of_all _ hAB) (ae_of_all _ fun G _ => hC G)
 
 /-- **Comparing two quenched averages** on `G(V, p)` with i.i.d. marks, through a bound on the
 integrands. -/
