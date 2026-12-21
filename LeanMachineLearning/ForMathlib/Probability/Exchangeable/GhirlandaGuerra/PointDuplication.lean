@@ -130,7 +130,7 @@ theorem GhirlandaGuerra.measure_mem_inter_le_exp_mul {κ : Kernel Ω (ℕ → X)
     (measurable_const.indicator hS).comp (hK.comp
       (show Measurable fun q : (Ω × (ℕ → X)) × X => (q.1.2 k, q.2) by fun_prop))
   let θ : Kernel (Ω × (ℕ → X)) X := ⟨fun w => (η w).tilted fun x =>
-    S.indicator (fun _ => t) (K (w.2 k) x), η.measurable_tilted hF⟩
+    S.indicator (fun _ => t) (K (w.2 k) x), TauCeti.measurable_tilted η hF⟩
   have hθ : IsFiniteKernel θ := ⟨1, ENNReal.one_lt_top, fun w =>
     prob_le_one (μ := (η w).tilted fun x => S.indicator (fun _ => t) (K (w.2 k) x))⟩
   have hm1 := measurable_prodMk_integral_row (η := η) hK hσ hu

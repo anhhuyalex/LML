@@ -5878,11 +5878,12 @@ assumes fields $f\ge h_{\min}>0$ and uses $G(n,p_n)$ with $np_n\to c$. Positive 
 contract in transport distance (Theorem~\ref{thm:inference-zk:factorization-positive}), which the second-order step
 and the Lipschitz dependence of $\nu_x$ on $x$ use; fields $f\ge0$, as in
 Theorem~\ref{thm:inference-zk:sparse-free-entropy-limit}, would need a perturbation argument. The passage from
-$G(n,p_n)$ to $G(n,M_n)$ is Theorem~\ref{thm:inference-zk:fixed-edges}, which is not formalized.
+$G(n,p_n)$ to $G(n,M_n)$ is Theorem~\ref{thm:inference-zk:fixed-edges}.
 \end{remark}
 
 \begin{theorem}[From independent edges to a fixed number of edges]\label{thm:inference-zk:fixed-edges}
-  \lean{ProbabilityTheory.integral_uniformOn_coe_finset}
+  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le, SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le, SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div, ProbabilityTheory.integral_uniformOn_coe_finset}
+  \leanok
 \zksource{Chapter 4, Section~4.3.1}
 Let $F_n$ be a function of graphs on $n$ vertices which changes by at most $L$ when an edge is added, and let
 $np_n\to c$, $M_n/n\to c/2$. Then $\big(\mathbb E_{G(n,p_n)}F_n-\mathbb E_{G(n,M_n)}F_n\big)/n\to0$.
@@ -5892,6 +5893,16 @@ Counting pairs of an $(m+1)$-subset and one of its elements shows that the avera
 $L$-Lipschitz in $m$. The graph $G(n,p)$ conditioned on having $m$ edges is uniform, so the two expectations differ by at
 most $L\,\mathbb E|{\rm Bin}(\binom n2,p)-M|$, which is $o(n)$.
 \end{proof}
+
+\begin{remark}[Comparison with the source: independent edges and a fixed number of edges]\label{rem:inference-zk:fixed-edges-comparison}
+The formalization assumes $0\le L$, a bound $|F_n(G\cup\{e\})-F_n(G)|\le L$ for every graph and every pair, and
+$np_n\to c$, $M_n/n\to c/2$, as in the source. The finite statements are stronger than the limit: for any finite set
+$E$ and any $F$ of subsets with increments bounded by $L$, the averages over independent choices with probability $p$ and
+over $M$-subsets differ by at most $L\,\mathbb E|{\rm Bin}(|E|,p)-M|$, and the average over $m$-subsets is $L$-Lipschitz in
+$m$; the limit is the special case $E=\binom{[n]}{2}$. Nothing in the source argument is omitted. The only difference is
+that the source writes the two models on $n$ vertices without fixing the vertex labels, while the formalization uses
+$\mathrm{Fin}\,n$.
+\end{remark}
 
 \subsection*{6.7 Completing Chapter 6: energy levels, the first order transition, self-averaging, the annealed free entropy}\label{sec:inference-zk:chapter6-further}
 

@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors and LML Contributors. All rights reserved.
+Copyright (c) 2026 LML Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, LML Contributors
+Authors: LML Contributors
 -/
 module
 
@@ -11,11 +11,11 @@ public import Mathlib.Probability.Kernel.WithDensity
 public import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
-# Measurability of exponential tilts
+# Measurability of integrals against exponential tilts
 
-The measurability proofs are adapted from TauCeti's
-`TauCeti/MeasureTheory/Measure/Tilted.lean`. The integral theorem uses the resulting measurable
-family as a finite kernel.
+Integrals of a jointly measurable observable against the tilts `(η ω).tilted (e ω)` are measurable
+in `ω`. The proof uses the measurable family of tilts `TauCeti.measurable_tilted` as a finite
+kernel.
 -/
 
 @[expose] public section
@@ -26,33 +26,17 @@ open scoped ENNReal
 
 variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 
-/-- A jointly measurable potential tilts an s-finite kernel into a measurable family of
-measures. Adapted from TauCeti's `TauCeti.measurable_tilted`. -/
-theorem ProbabilityTheory.Kernel.measurable_tilted (κ : Kernel Ω α) [IsSFiniteKernel κ]
-    {e : Ω → α → ℝ} (he : Measurable (Function.uncurry e)) :
-    Measurable fun ω => (κ ω).tilted (e ω) := by
-  have hZ : Measurable fun ω => ∫ a, Real.exp (e ω a) ∂κ ω :=
-    (he.exp.stronglyMeasurable.integral_kernel_prod_right' (κ := κ)).measurable
-  let w (ω : Ω) (a : α) := ENNReal.ofReal (Real.exp (e ω a) / ∫ b, Real.exp (e ω b) ∂κ ω)
-  have hw : Measurable (Function.uncurry w) :=
-    (he.exp.div (hZ.comp measurable_fst)).ennreal_ofReal
-  have h (ω : Ω) : (κ ω).tilted (e ω) = Kernel.withDensity κ w ω := by
-    rw [Kernel.withDensity_apply κ hw]
-    rfl
-  simpa only [h] using (Kernel.withDensity κ w).measurable
-
-
 /-- **Integrals against tilted kernels.** A jointly strongly measurable observable has
 strongly measurable integrals against the tilts `(η ω).tilted (e ω)` of an s-finite kernel by a
 jointly measurable potential. The tilts form a kernel of mass at most one
-(`Kernel.measurable_tilted`). -/
+(`TauCeti.measurable_tilted`). -/
 theorem ProbabilityTheory.Kernel.stronglyMeasurable_integral_tilted {β V : Type*}
     [MeasurableSpace β] [NormedAddCommGroup V] [NormedSpace ℝ V] (η : Kernel Ω β)
     [IsSFiniteKernel η] {e : Ω → β → ℝ} {Y : Ω → β → V}
     (hE : Measurable fun p : Ω × β => e p.1 p.2)
     (hY : StronglyMeasurable fun p : Ω × β => Y p.1 p.2) :
     StronglyMeasurable fun ω => ∫ b, Y ω b ∂((η ω).tilted (e ω)) := by
-  let κ : Kernel Ω β := ⟨fun ω => (η ω).tilted (e ω), η.measurable_tilted hE⟩
+  let κ : Kernel Ω β := ⟨fun ω => (η ω).tilted (e ω), TauCeti.measurable_tilted η hE⟩
   have : IsFiniteKernel κ :=
     ⟨1, ENNReal.one_lt_top, fun ω => prob_le_one (μ := (η ω).tilted (e ω))⟩
   exact hY.integral_kernel_prod_right' (κ := κ)

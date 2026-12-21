@@ -14,7 +14,7 @@ The statements of the last 25 commits were compared with the notes.
 - Fixed: `IsTree.potts_bethe` (`PottsBP.lean`) no longer assumes that the sums of the messages are nonzero and finite; on a tree the messages are positive and finite (`IsAcyclic.message_ne_zero_ne_top`), and the section already has `[Nonempty Λ]`. Blueprint wording updated.
 - Fixed: new `exists_forall_eventually_integral_abs_magnetization_sub_lt_of_pos` (`SparseFerromagnet.lean`): belief propagation is correct for fields `f ≥ h_min > 0` without the hypothesis on the iterates of the recursion, which `exists_isFixedPt_tendsto_iterate_of_pos` proves. Added to `thm:inference-zk:bp-correct`.
 - Recorded (erratum, `rem:inference-zk:potts-errata`): Section 6.6 claims `c_KS > c_ann` for `q ≥ 4` as `β → ∞`; at `q = 4`, `c_KS = 9 < c_ann = 2 log 4 / log(4/3) ≈ 9.64`. It holds from `q = 5` on. Done 2026-12-19: the counterexample is proved in Lean as `Potts.nine_lt_annealed_four` (`4⁷ < 3⁹`), and `Potts.annealed_lt_sq_sub_one` shows the claim holds for every `q ≥ 5` (it was `annealed_five_lt_sixteen` at `q = 5`); both are cited in the remark. The claim for every `q ≥ 5` is not formalized (no caller).
-- Recorded (`rem:inference-zk:bethe-limit-scope`): the free-entropy limit assumes fields `f ≥ h_min > 0` and `G(n, p_n)`; the notes allow any field law and `G(n, M)`. The transfer to `G(n, M)` (`thm:inference-zk:fixed-edges`) is not formalized; `FixedCardinalityTransfer.lean`, cited by G4 above, existed only locally because `.gitignore` had `fix*`; fixed 2026-12-21 (`/fix*`), the file is now tracked and registered, but its theorems are not yet in the blueprint.
+- Recorded (`rem:inference-zk:bethe-limit-scope`): the free-entropy limit assumes fields `f ≥ h_min > 0` and `G(n, p_n)`; the notes allow any field law and `G(n, M)`. The transfer to `G(n, M)` is `thm:inference-zk:fixed-edges`, formalized in `FixedCardinalityTransfer.lean` (cited by G4 above). That file existed only locally because `.gitignore` had `fix*`; fixed 2026-12-21 (`/fix*`). The file is tracked and registered, the node lists its four theorems with `\leanok`, and `rem:inference-zk:fixed-edges-comparison` records the comparison with the source.
 - Checked and not an erratum: the sign in `β = −2β_MF/d` of Exercise 6.2 (b) is right (it turns (6.26) into `m = tanh(β_MF m)`).
 - Open, optional: `hasDerivAt_betheFreeEntropy_psi` / `_chi` assume nonzero normalizations at every pair; only the differentiated pair needs it.
 
@@ -1719,7 +1719,10 @@ with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items ab
 - [ ] **G31b. Near-duplicates under other names** (same statement, different namespace or
       name; the name scan cannot see them). Checked and kept: `integral_sub_pow_two_mul_gaussianReal`
       and its odd companion (Tau Ceti proves them with the Gamma function, ours by Stein's
-      recursion in a third of the length: offer ours to Tau Ceti). To check: LML's
+      recursion in a third of the length: offer ours to Tau Ceti). Deleted 2026-12-21:
+      `ProbabilityTheory.Kernel.measurable_tilted` (same statement and proof as
+      `TauCeti.measurable_tilted`; four callers now use the Tau Ceti name; `TiltedMeasurable.lean`
+      keeps only our integral theorems and its header is LML-only). To check: LML's
       `HasSubexponentialMGF X c b μ` against `TauCeti.Probability.HasSubexponentialMGF` (the
       parametrization differs), `Kernel.measurable_tilted` against `TauCeti.measurable_tilted`,
       the lemmas "adapted from TauCeti" in `SubGaussian/Square.lean`, `Gibbs/LowTemperature.lean`,
