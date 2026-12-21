@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Order.LiminfLimsup
 public import Mathlib.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Cesàro averages and `liminf`
@@ -46,12 +47,6 @@ open Filter Finset
 open scoped Topology
 
 namespace Finset
-
-/-- Sums over `1, …, N` are sums over `range N` shifted by one. -/
-theorem sum_Icc_one_eq_sum_range {M : Type*} [AddCommMonoid M] (u : ℕ → M) (N : ℕ) :
-    ∑ R ∈ Icc 1 N, u R = ∑ i ∈ range N, u (i + 1) := by
-  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-  exact sum_congr rfl fun i _ => by rw [add_comm]
 
 /-- **Telescoping over `1, …, N`:** if `A 0 = 0`, then `A N = ∑_{R=1}^{N} (A R - A (R - 1))`. -/
 theorem eq_sum_Icc_sub_of_eq_zero {G : Type*} [AddCommGroup G] {A : ℕ → G} (hA0 : A 0 = 0)
