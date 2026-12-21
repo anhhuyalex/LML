@@ -111,4 +111,22 @@ theorem exists_mem_rootedCycles_of_adj (vert : H → V) (P : Pairing (univ : Fin
     obtain ⟨i, -, rfl⟩ := mem_image.1 hBi
     simpa [hBxy, Finset.pair_comm] using hB i
 
+/-- **A cycle of the graph of a pairing comes from a rooted cycle skeleton**: a cycle `p` of the
+graph of `P` is the vertex sequence `i ↦ p.getVert i` of some `q ∈ rootedCycles vert p.length`
+all of whose blocks lie in `P`. -/
+theorem exists_mem_rootedCycles_of_isCycle (vert : H → V) (P : Pairing (univ : Finset H)) {u : V}
+    {p : (graph vert P).Walk u u} (hp : p.IsCycle) :
+    ∃ q ∈ rootedCycles vert p.length, (∀ i, vert (q i).1 = p.getVert i) ∧
+      (univ.image fun i : Fin p.length => ({(q (finRotate p.length i)).1, (q i).2} : Finset H)) ⊆
+        P.1.parts := by
+  refine exists_mem_rootedCycles_of_adj vert P hp.three_le_length
+    (c := fun i : Fin p.length => p.getVert i) ?_ fun i => ?_
+  · intro i j hij
+    exact Fin.ext (hp.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
+      (by simp only [Set.mem_ofPred_eq]; omega) hij)
+  · rw [val_finRotate]
+    split_ifs with h
+    · simpa [Walk.getVert_length, h] using p.adj_getVert_succ (i := i) i.2
+    · exact p.adj_getVert_succ i.2
+
 end Finpartition.Pairing
