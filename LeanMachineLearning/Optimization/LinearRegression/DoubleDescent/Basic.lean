@@ -151,7 +151,7 @@ theorem linearEstimator_bias_variance [DecidableEq p] (M : Matrix p n ℝ) (X : 
       rfl
     simp_rw [hpt]
     rw [this]
-    exact (Matrix.mul_mul_transpose_apply M Γ j k).symm
+    exact (Matrix.mul_mul_transpose_apply_eq_dotProduct_mulVec M Γ j k).symm
   exact ⟨hbias, hvar, by rw [risk_eq_bias_add_variance Sigma β_hat θ hβ_mem, hbias, hvar]⟩
 
 

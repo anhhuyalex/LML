@@ -283,7 +283,7 @@ $\Gamma=\sigma^2I$ and use $\operatorname{Tr}(MM^\top)=\operatorname{Tr}(M^\top 
 \begin{theorem}[Bias and variance of the ridgeless least-squares estimator]\label{thm:dd:hmrtLemma1}
   \uses{thm:dd:linearBV}
   \lean{LinearRegression.DoubleDescent.lemma1_of_linear_model,
-        Matrix.mul_mul_transpose_apply}
+        Matrix.mul_mul_transpose_apply_eq_dotProduct_mulVec}
   \leanok
 Let $y=X\theta+\varepsilon$ with $n$ samples (the number of samples is called $n$ here, as in \texttt{HMRT.lean}, and $m$ in the rest of the chapter), $\varepsilon$ centered with $\operatorname{Cov}\varepsilon=\sigma^2I_n$, and
 $\hat\Sigma:=X^\top X/n$. Let $\hat\Sigma^+$ be a symmetric pseudo-inverse in the sense $\hat\Sigma^+\hat\Sigma\hat\Sigma^+=\hat\Sigma^+$ with
