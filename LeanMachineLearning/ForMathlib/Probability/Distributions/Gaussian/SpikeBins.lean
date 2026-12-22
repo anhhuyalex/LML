@@ -102,7 +102,7 @@ function of the spike-Wigner channel at `θ = π / 2` by the largest bin bound `
 theorem integral_separableLogZ_spike_le_of_bins (μ : Measure ℝ) [IsProbabilityMeasure μ] {R : ℝ}
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) {v : (ι → ℝ) → ι → ℝ} (hv : ∀ i, Measurable fun x => v x i)
     (hvb : ∀ x i, |v x i| ≤ R) (hvid : ∀ x i, |x i| ≤ R → v x i = x i) {lam ε : ℝ}
-    (hlam : 0 ≤ lam) {x₀ : ι → ℝ} (hx₀ : ∀ i, |x₀ i| ≤ R) {κ : Type*} [Fintype κ] [Nonempty κ]
+    (hlam : 0 ≤ lam) {x₀ : ι → ℝ} (hx₀ : ∀ i, |x₀ i| ≤ R) {κ : Type*} [Fintype κ]
     (S : κ → Set (ι → ℝ)) (hS : ∀ b, MeasurableSet (S b)) (m σ : κ → ℝ)
     (hσ : ∀ b, σ b = 1 ∨ σ b = -1) (hσm : ∀ b, 0 ≤ σ b * m b)
     (hbin : ∀ b, ∀ x ∈ S b, |(∑ i, x₀ i * x i) - Fintype.card ι * m b| ≤ Fintype.card ι * ε)

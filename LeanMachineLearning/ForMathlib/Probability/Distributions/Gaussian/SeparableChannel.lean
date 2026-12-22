@@ -458,6 +458,23 @@ private theorem abs_integral_separableLogZ_le [IsProbabilityMeasure ν] {u : K �
       simpa [Real.norm_eq_abs, probReal_univ] using abs_separableLogZ_le (ν := ν) hu hub a hA ξ z)
   simpa only [Real.norm_eq_abs] using this
 
+omit [NeZero ν] in
+/-- The noise-averaged log-partition function is measurable in the hidden signal. -/
+theorem measurable_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
+    (a : K → ℝ) :
+    Measurable fun ξ => ∫ z, separableLogZ ν a u ξ z ∂Measure.pi fun _ : K => gaussianReal 0 1 :=
+  (measurable_separableLogZ (ν := ν) hu a).stronglyMeasurable.integral_prod_right'.measurable
+
+/-- The noise-averaged log-partition function of a separable Gaussian channel with bounded
+features is integrable in the hidden signal against any finite measure. -/
+theorem integrable_integral_separableLogZ [IsProbabilityMeasure ν] {ρ : Measure α}
+    [IsFiniteMeasure ρ] {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ}
+    (hub : ∀ k x, |u k x| ≤ B) {A : ℝ} (a : K → ℝ) (hA : ∀ k, |a k| ≤ A) :
+    Integrable (fun ξ => ∫ z, separableLogZ ν a u ξ z ∂Measure.pi fun _ : K => gaussianReal 0 1)
+      ρ :=
+  integrable_of_measurable_bound (measurable_integral_separableLogZ (ν := ν) hu a)
+    (abs_integral_separableLogZ_le (ν := ν) hu hub a hA)
+
 /-- **Derivative of the free entropy of a separable Gaussian channel** along a path of signal
 strengths `a k r`, for bounded measurable features `u k`:
 `d/dr 𝔼 log Z = ∑ k, a k * a' k * 𝔼 (2 u k(ξ) ⟨u k⟩ - ⟨u k⟩²)`. -/

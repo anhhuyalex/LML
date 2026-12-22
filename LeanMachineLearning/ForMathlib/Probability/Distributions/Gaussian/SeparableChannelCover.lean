@@ -77,7 +77,6 @@ theorem integral_separableLogZ_le_of_cover {ν : Measure α} [IsFiniteMeasure ν
   simp only [separableLogZ_def]
   convert key using 3
   rw [Real.coe_toNNReal _ hv0]
-  push_cast
   ring
 
 end ProbabilityTheory

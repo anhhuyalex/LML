@@ -72,18 +72,25 @@ what was kept and why (for example, no caller, or a numeric constant depends on 
 insightful library takes precedence over an unreadable, uninsightful formalization. Note every duplicated lemma or
 `have` that can be generalized and add it to the plan's to-do list.
 
-**Where things stand (21 December 2026).** Chapters 1–7 are formalized and `origin/main` is merged. The full
-`lake build` (16579 jobs), `lake lint`, `checkdecls`, `mk_all --check` and both blueprint scripts pass; nothing is
-committed by us. **Chapter 8 is half done.** Proved: the lower half of the theorem,
-`scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ` (`Gaussian/SpikeEndpoints.lean`):
-`Φ_den(λm) − λm²/4 ≤ (1/N)·E log Z_B` for every `N`, `m ≥ 0`, prior supported in `[−R,R]`; the engine is the Guerra
-interpolation for a generic separable Gaussian channel (`SeparableChannel.lean`, `SpikeGuerra.lean`,
-`TwoReplicaOverlap.lean`), and the exact replica steps (L7), the models and the Problem A dictionary are in
-`SpikeModel.lean`. The blueprint has the nodes for L1–L4 and L7, the lower-bound comparison remark, and the Chapter 8
-errata remark. **Open: L5 (the upper bound), L6 (the limit theorem and Exercise 8.1), the blueprint nodes for L5/L6.**
-Read the section "Chapter 8" of [`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md) (Status paragraph, "Refactoring to
-do") and then the detailed L5 plan [`docs/Zdeborova_L5_plan.md`](docs/Zdeborova_L5_plan.md)
-(copy of `/Users/qanguyen/.claude/plans/stateless-jumping-sparkle-of-3f74bd93-7e6e-407c-8159-c5f26ea55cf9.md`).
+**Where things stand (22 December 2026).** Chapters 1–7 are formalized and `origin/main` is merged. The full
+`lake build`, `lake lint`, `checkdecls`, `mk_all --check` and both blueprint scripts passed at the last check
+(before the files listed under "added since"); nothing is committed by us. **Chapter 8 is about two thirds done.**
+Proved: the lower half of the theorem (`scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ`,
+`Gaussian/SpikeEndpoints.lean`), the interpolation engine (`SeparableChannel.lean`, `SpikeGuerra.lean`,
+`TwoReplicaOverlap.lean`), L7 (`SpikeModel.lean`), and now most of the upper bound at a **fixed hidden signal `x₀`**.
+Added since the last status (all compile, registered, lint-clean unless marked):
+`SpikeBin.lean` (`integral_separableLogZ_spike_restrict_le`: one bin), `SpikeBins.lean`
+(`integral_separableLogZ_spike_restrict_le_signed`: a bin of either sign, by reflecting the hidden signal;
+`integral_separableLogZ_spike_le_of_bins`: a finite cover of the prior by bins gives `E_z log Z_B(x₀) ≤ B + log|κ|/t + (∑_k (A C)²) t`),
+`SeparableChannelCover.lean` (`Measure.le_sum_restrict_of_ae_mem`, `integral_separableLogZ_le_of_cover`, generic),
+`SignalConcentration.lean` (`integral_log_integral_exp_gaussianSignalEnergy_le_of_cover`), `ScalarChannelMismatch.lean`
+(**the negative-overlap step, done:** `integral_log_scalarChannelZ_le_of_prior` is a Gibbs inequality, and
+`integral_log_scalarChannelZ_neg_le` bounds the reflected scalar term by `Φ_den`; so the reflection is *not* the
+symmetric case, the mismatch is paid for by Jensen), `Moments/SubGaussian/HoeffdingLogSumExp.lean` (Hoeffding for sums of
+i.i.d. bounded coordinates and the expected log-sum-exp over finitely many such sums), plus
+`separableLogZ_restrict_le`, `integral_separableLogZ_site_eq_sum`, `integral_sum_integral_log_scalarChannelZ_eq`,
+`integrable_log_scalarChannelZ_gaussian`. Read the section "Chapter 8" of [`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md) and the
+detailed [`docs/Zdeborova_L5_plan.md`](docs/Zdeborova_L5_plan.md) (including "Octo findings of 2026-12-22").
 `VerifyRepository` has not been run (the tool was unavailable).
 
 1. **Audit the last 10 commits (before new mathematics).** Read the plans, then for the last 10 commits (a) check
@@ -91,27 +98,34 @@ do") and then the detailed L5 plan [`docs/Zdeborova_L5_plan.md`](docs/Zdeborova_
    (b) check generality: concrete types and hypotheses that can be replaced or weakened; (c) check that no Lean
    hypothesis is something the book derives (the "Audit rules" at the end of the Chapter 8 plan section).
    Record the results in the plan ("Audit of the commits of <date>") and fix what is easy.
-2. **Small refactors first** (the "Refactoring to do" list of the plan; search Octo/`rg` first, and if a cleanup is not
-   shorter, record why): rederive `hasDerivAt_scalarChannelFreeEntropy` from `hasDerivAt_separableFreeEntropy`; extract
-   the cavity-path boilerplate (`hRint/hRcont/hRb/hRz`) shared by `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`
-   and `SeparableChannel.lean`; use `integrable_of_measurable_bound` in `SignalChannel.lean` and the `VectorSpins` files;
-   (done) the two long `SeparableChannel.lean` proofs are split.
-3. **L5, the upper bound, following [`docs/Zdeborova_L5_plan.md`](docs/Zdeborova_L5_plan.md) (work packages P1–P7).**
-   *P1–P4 are done* (`SpikeBin.lean`: the per-bin inequality at a fixed hidden signal); start at P5.
-   The idea in four lines, so that you do not rediscover it: (i) fix the hidden signal `x*` and a bin
-   `S = {x : |x*·x/N − M| ≤ ε}` and interpolate with the same angle `θ` as in `SpikeGuerra.lean` but with the
-   reference measure `ν.restrict S` (finite, not normalised; the `SeparableChannel.lean` lemmas must be generalised from
-   probability to finite nonzero measures; the L5 plan's "Octo findings" list the lemmas to reuse); `hasDerivAt_integral_separableLogZ` already takes the reference measure
-   and the hidden point as independent arguments; (ii) for the constrained Gibbs measure the `x*`-terms of the
-   derivative are evaluated by the constraint (no Nishimori identity), and the replica term has the favourable sign,
-   giving `E_ξ log Z_B^S ≤ ∑_i φ_{λM}(x*_i) − λNM²/4 + O(Nε) + O(1)` (`Z_B^S ≤` the unconstrained scalar problem, and
-   `ν(S)` cancels); (iii) sum over `K = O(1/ε)` bins with the sub-Gaussian maximal inequality
-   (`hasSubgaussianMGF_log_integral_exp`, `integral_log_sum_exp_le_of_hasSubgaussianMGF`) instead of the book's
-   `δ`-function and Laplace step; (iv) negative `M` by the reflection `(x, x*) ↦ (−x, −x*)` (the pair features are even
-   and `Φ_den` is reflection invariant). Expected size 800–1200 lines; keep every file under 1000 lines and every
-   proof under 50. Put model-independent parts (the finite-measure generalisation, the fixed-signal derivative) in `ForMathlib`; the
-   maximal inequality already exists (`integral_log_sum_exp_le_of_hasSubgaussianMGF`); read the plan's "Octo findings" and say in the plan what stays
-   spike-specific. If a step fails, record the obstruction in the plan instead of assuming a result.
+2. **Small refactors and duplicates** (search Octo/`rg` first; if a cleanup is not shorter, record why): rederive
+   `hasDerivAt_scalarChannelFreeEntropy` from `hasDerivAt_separableFreeEntropy`; extract the cavity-path boilerplate
+   (`hRint/hRcont/hRb/hRz`) shared by `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean` and `SeparableChannel.lean`;
+   use `integrable_of_measurable_bound` in `SignalChannel.lean` and the `VectorSpins` files; state the mismatched-prior
+   Gibbs inequality once for the vector channel (`Channel.lean`, `gaussianChannelZ`) and derive the scalar case
+   (see the plan's Octo findings of 2026-12-22).
+3. **L5, the upper bound (remaining work packages P5–P7 of [`docs/Zdeborova_L5_plan.md`](docs/Zdeborova_L5_plan.md)).**
+   What is left is the assembly over the hidden signal and the limit:
+   (a) **Bound on the scalar term** `|∫ ω, log scalarChannelZ μ s (√s a + ω) ∂N(0,1)| ≤ 3 s R²/2 + √s R` for `|a| ≤ R`
+   (from `scalarChannelZ_mem_Icc` and `∫|ω| ≤ 1`; a draft is in the previous runner's scratch, rewrite it): this gives the
+   interval `[lo, hi]` that `integral_log_sum_exp_sum_comp_le` (Hoeffding) needs.
+   (b) **Bins.** Build the cover by pulling back a partition of `Icc (−R²) (R²)` by the clamped overlap
+   `x ↦ (∑ᵢ x₀ᵢ xᵢ)/N`, using `exists_partition_edist_le_of_totallyBounded` (`TransportCostEmpiricalLLN.lean`) and
+   intersecting with the cube `{|xᵢ| ≤ R}` (do not write a `Nat.floor` grid); the number of pieces depends only on `ε`.
+   The per-bin hypotheses of `integral_separableLogZ_spike_le_of_bins` (`hbin`, `hcover`, `hB`) must be discharged;
+   choose `σ b = ±1` as the sign of the bin centre.
+   (c) **Average over `x₀ ~ μ^N`.** Combine `integral_separableLogZ_spike_le_of_bins` (at `B(x₀) := log ∑_b exp c_b(x₀)`),
+   then `integral_log_sum_exp_sum_comp_le` with `ψ_b(a) = ∫ ω, log scalarChannelZ μ (λσm) (√(λσm) σ a + ω)`,
+   `d_b = −λNm²/4 + λNε²/2 + λR⁴/2`, and the means `∫ ψ_b ≤ Φ_den(λ|m_b|)` (`integral_sum_integral_log_scalarChannelZ_eq`
+   for `σ = 1`, `integral_log_scalarChannelZ_neg_le` for `σ = −1`). Relate the left side to
+   `∫ x₀ ∫ ξ log spikeWignerZ` via `separableFreeEntropy_pairs_eq`/`integral_separableLogZ_elim_zero_right` and the a.e.
+   clamp (`separableLogZ_congr_ae`), as in `SpikeEndpoints.lean`. Result to state (finite `N`, any `t ∈ (0, 1]`):
+   `(1/N) E log Z_B ≤ S + λε²/2 + (explicit terms in log K, R, λ, t)/N`, where `S` is any real with
+   `Φ_den(λm) − λm²/4 ≤ S` for all `m ∈ [0, R²]` (hypothesis, not a `sSup`).
+   (d) **`limsup`.** Take `t = 1/√N`, let `N → ∞`, then `ε → 0`; this gives `limsup (1/N) E log Z_B ≤ S`.
+   Expected size of what is left: 400–600 lines; keep every file under 1000 lines and every proof under 50; put
+   model-independent parts in `ForMathlib` and say in the plan what stays spike-specific. If a step fails, record the
+   obstruction in the plan instead of assuming a result.
 4. **L6.** The limit theorem `(1/N) E log Z_B → sup_{m ≥ 0}[Φ_den(λm) − λm²/4]` for `ι = Fin (N+1)` from L5 and the
    lower bound; stationarity `m = E x² − MMSE(λm)` from `hasDerivAt_scalarChannelFreeEntropy`; Exercise 8.1 (a, b) for
    the Gaussian prior as an exact scalar-channel statement (`m = 1 − 1/λ` iff `λ > 1`; the Gaussian prior is
