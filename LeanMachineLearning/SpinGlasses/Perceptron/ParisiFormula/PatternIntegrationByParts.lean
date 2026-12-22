@@ -376,7 +376,7 @@ bounded, and let `Λ i → Λ'` weakly. Then `𝔼[C₁ + B₁₁] = 𝔼[R₁�
 hypothesis on `C + B_d` of `ProbabilityTheory.ae_eq_of_moments_and_add_eq_integral`. -/
 theorem integral_patternArray_correction_add_covariance_eq_of_tendsto {ι : Type*}
     {l : Filter ι} [l.NeBot] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {Q : ∀ i, Measure (Ω i)}
-    [∀ i, IsProbabilityMeasure (Q i)] {N M : ι → ℕ} (hN : ∀ i, N i ≠ 0)
+    [∀ i, IsProbabilityMeasure (Q i)] {N M : ι → ℕ} (hN : ∀ᶠ i in l, N i ≠ 0)
     {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} (hH : ∀ i σ, Measurable fun q => H i q σ)
     {u u' u'' : ℝ → ℝ} (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x)
     {B D₁ D₂ D₃ : ℝ} (huB : ∀ x, u x ≤ B) (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂)
@@ -416,8 +416,8 @@ theorem integral_patternArray_correction_add_covariance_eq_of_tendsto {ι : Type
         hX.trans (add_le_add hi.1 hi.2))
     ((hle hD₁).mono fun i hi => (hae i (by fun_prop) fun ω σ =>
       abs_overlap_mul_patternCovariance_le hu'b _ _ _).mono fun X hX => hX.trans hi) ?_
-  refine tendsto_const_nhds.congr fun i => ?_
-  rw [hΛ i, integral_patternArray_correction_add_covariance_eq (hN i) (hH i) hu hu' huB hu'b
+  refine tendsto_const_nhds.congr' (hN.mono fun i hNi => ?_)
+  rw [hΛ i, integral_patternArray_correction_add_covariance_eq hNi (hH i) hu hu' huB hu'b
     hu''b hxu', sub_self]
 
 end SpinGlasses

@@ -12,6 +12,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBoun
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PathLabel
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
+public import TauCeti.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.Convex.Integral
 
 /-!
@@ -172,25 +174,6 @@ theorem prefixCondMean_eq_integral_snoc {r : ℕ} {h : (Fin r → E) → ℝ} (h
 private lemma prefixSecondMoment_le_succ {r : ℕ} {h : (Fin r → E) → ℝ} (hh : Measurable h)
     {M : ℝ} (hM : ∀ x, |h x| ≤ M) {k : ℕ} (hk : k < r) :
     prefixSecondMoment τ r h ⟨k, by omega⟩ ≤ prefixSecondMoment τ r h ⟨k + 1, by omega⟩ := by
-  let esnoc : (Fin k → E) × E ≃ᵐ (Fin (k + 1) → E) :=
-    MeasurableEquiv.prodComm.trans
-      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) => E) (Fin.last k)).symm
-  have hmp_snoc : MeasurePreserving esnoc ((Measure.pi fun _ : Fin k => τ).prod τ)
-      (Measure.pi fun _ : Fin (k + 1) => τ) :=
-    (measurePreserving_piFinSuccAbove
-      (fun _ : Fin (k + 1) => τ) (Fin.last k)).symm.comp Measure.measurePreserving_swap
-  have hsnoc_eq : ∀ u t, esnoc (u, t) = Fin.snoc u t := fun u t => by
-    funext j
-    change (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) => E) (Fin.last k)).symm
-      (t, u) j = Fin.snoc (α := fun _ => E) u t j
-    rw [MeasurableEquiv.piFinSuccAbove_symm_apply]
-    cases j using Fin.lastCases with
-    | last => simp
-    | cast j' =>
-      rw [Fin.snoc_castSucc]
-      change (Fin.last k).insertNth (α := fun _ => E) t u j'.castSucc = u j'
-      have h := Fin.insertNth_apply_succAbove (α := fun _ => E) (Fin.last k) t u j'
-      rwa [Fin.succAbove_last] at h
   have hsq_le : ∀ u : Fin k → E,
       (prefixCondMean τ r h ⟨k, by omega⟩ u) ^ 2 ≤
         ∫ t : E, (prefixCondMean τ r h ⟨k + 1, by omega⟩ (Fin.snoc u t)) ^ 2 ∂τ := fun u => by
@@ -212,24 +195,15 @@ private lemma prefixSecondMoment_le_succ {r : ℕ} {h : (Fin r → E) → ℝ} (
       (Measure.pi fun _ => τ) :=
     .of_bound ((measurable_prefixCondMean τ hh ⟨k, by omega⟩).pow_const 2).aestronglyMeasurable
       (M ^ 2) (ae_of_all _ fun u => sq_prefixCondMean_le τ hM ⟨k, by omega⟩ u)
-  have hi_r : Integrable (fun p : (Fin k → E) × E =>
-      (prefixCondMean τ r h ⟨k + 1, by omega⟩ (Fin.snoc p.1 p.2)) ^ 2)
-      ((Measure.pi fun _ : Fin k => τ).prod τ) := by
-    have hcm_m : Measurable fun p : (Fin k → E) × E =>
-        (prefixCondMean τ r h ⟨k + 1, by omega⟩ (Fin.snoc p.1 p.2)) ^ 2 :=
-      ((measurable_prefixCondMean τ hh ⟨k + 1, by omega⟩).pow_const 2).comp
-        (measurable_fin_snoc_pair (α := fun _ => E))
-    exact .of_bound hcm_m.aestronglyMeasurable (M ^ 2)
-      (ae_of_all _ fun p => sq_prefixCondMean_le τ hM _ _)
-  calc prefixSecondMoment τ r h ⟨k, by omega⟩
-      ≤ ∫ u, ∫ t, (prefixCondMean τ r h ⟨k + 1, by omega⟩ (Fin.snoc u t)) ^ 2 ∂τ
-          ∂(Measure.pi fun _ : Fin k => τ) :=
-        integral_mono hi_l hi_r.integral_prod_left hsq_le
-    _ = ∫ p : (Fin k → E) × E, (prefixCondMean τ r h ⟨k + 1, by omega⟩ (esnoc p)) ^ 2
-          ∂((Measure.pi fun _ : Fin k => τ).prod τ) := by
-        rw [← integral_prod _ hi_r]; simp_rw [hsnoc_eq]
-    _ = prefixSecondMoment τ r h ⟨k + 1, by omega⟩ :=
-        hmp_snoc.integral_comp' (g := fun u => (prefixCondMean τ r h ⟨k + 1, by omega⟩ u) ^ 2)
+  have hcm : Measurable fun u => prefixCondMean τ r h ⟨k + 1, by omega⟩ u ^ 2 :=
+    (measurable_prefixCondMean τ hh _).pow_const 2
+  have hmp := measurePreserving_finSnoc fun _ : Fin (k + 1) => τ
+  have hi_r := hmp.integrable_comp_of_integrable <|
+    .of_bound hcm.aestronglyMeasurable (M ^ 2)
+      (ae_of_all _ (sq_prefixCondMean_le τ hM ⟨k + 1, by omega⟩))
+  exact (integral_mono hi_l hi_r.integral_prod_left hsq_le).trans_eq <|
+    (integral_prod _ hi_r).symm.trans
+      (hmp.integral_comp_of_aestronglyMeasurable hcm.aestronglyMeasurable)
 
 theorem monotone_prefixSecondMoment {r : ℕ} {h : (Fin r → E) → ℝ} (hh : Measurable h)
     {M : ℝ} (hM : ∀ x, |h x| ≤ M) : Monotone (prefixSecondMoment τ r h) := by
@@ -317,26 +291,16 @@ private lemma integral_prefixSecondMoment_cons {r : ℕ} {h : (Fin (r + 1) → E
     (hh : Measurable h) {M : ℝ} (hM : ∀ x, |h x| ≤ M) (k : Fin (r + 1)) :
     ∫ t, prefixSecondMoment τ r (fun v => h (Fin.cons t v)) k ∂τ =
       prefixSecondMoment τ (r + 1) h k.succ := by
-  let econs : E × (Fin k.val → E) ≃ᵐ (Fin (k.val + 1) → E) :=
-    (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k.val + 1) => E) 0).symm
-  have hecons : ∀ p, econs p = Fin.cons p.1 p.2 := fun p => by
-    simp [econs, MeasurableEquiv.piFinSuccAbove_symm_apply]
-  have hi : Integrable (fun p : E × (Fin k.val → E) =>
-      (prefixCondMean τ (r + 1) h k.succ (econs p)) ^ 2)
-      (τ.prod (Measure.pi fun _ : Fin k.val => τ)) :=
-    .of_bound (((measurable_prefixCondMean τ hh k.succ).pow_const 2).comp
-      econs.measurable).aestronglyMeasurable (M ^ 2)
-        (ae_of_all _ fun p => sq_prefixCondMean_le τ hM _ _)
-  calc ∫ t, prefixSecondMoment τ r (fun v => h (Fin.cons t v)) k ∂τ
-      = ∫ t, ∫ u, (prefixCondMean τ (r + 1) h k.succ (econs (t, u))) ^ 2
-          ∂(Measure.pi fun _ : Fin k.val => τ) ∂τ :=
-        integral_congr_ae (ae_of_all _ fun t => integral_congr_ae (ae_of_all _ fun u => by
-          simp only [hecons, prefixCondMean_cons]))
-    _ = ∫ p, (prefixCondMean τ (r + 1) h k.succ (econs p)) ^ 2
-          ∂(τ.prod (Measure.pi fun _ : Fin k.val => τ)) := (integral_prod _ hi).symm
-    _ = prefixSecondMoment τ (r + 1) h k.succ :=
-        (measurePreserving_piFinSuccAbove (fun _ : Fin (k.val + 1) => τ) 0).symm.integral_comp'
-          (g := fun u => (prefixCondMean τ (r + 1) h k.succ u) ^ 2)
+  have hcm : Measurable fun u => prefixCondMean τ (r + 1) h k.succ u ^ 2 :=
+    (measurable_prefixCondMean τ hh _).pow_const 2
+  have hmp := Measure.measurePreserving_finCons_succ fun _ : Fin (k.val + 1) => τ
+  have hi := hmp.integrable_comp_of_integrable <|
+    .of_bound hcm.aestronglyMeasurable (M ^ 2)
+      (ae_of_all _ (sq_prefixCondMean_le τ hM k.succ))
+  refine Eq.trans ?_ ((integral_prod _ hi).symm.trans
+    (hmp.integral_comp_of_aestronglyMeasurable hcm.aestronglyMeasurable))
+  simp only [prefixSecondMoment, prefixCondMean_cons]
+  rfl
 
 /-- **The prefix moment at level `0`** is the square of the mean:
 `(∫ t, ∫ v, h(t, v) dτ^r(v) dτ(t))² = m_0(h)`. -/

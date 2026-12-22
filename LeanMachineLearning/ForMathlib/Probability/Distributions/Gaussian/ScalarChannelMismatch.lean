@@ -42,34 +42,19 @@ namespace ProbabilityTheory
 
 
 /-- The Gaussian average of the likelihood ratio of the scalar channel is one. -/
-theorem integral_scalarChannelZ_gaussian (p : Measure ℝ) [IsProbabilityMeasure p] {R s : ℝ}
-    (hp : ∀ᵐ x ∂p, |x| ≤ R) (hs : 0 ≤ s) :
-    ∫ y, Z[p, s, y] ∂gaussianReal 0 1 = 1 := by
-  have hR : 0 ≤ R := by
-    obtain ⟨x, hx⟩ := hp.exists
-    exact (abs_nonneg x).trans hx
-  have hmeas : Measurable fun z : ℝ × ℝ => exp (√s * z.1 * z.2 - s * z.1 ^ 2 / 2) := by
-    fun_prop
+theorem integral_scalarChannelZ_gaussian (p : Measure ℝ) [IsProbabilityMeasure p] {s : ℝ}
+    (hs : 0 ≤ s) : ∫ y, Z[p, s, y] ∂gaussianReal 0 1 = 1 := by
+  have h1 (x : ℝ) : ∫ y, exp (√s * x * y - s * x ^ 2 / 2) ∂gaussianReal 0 1 = 1 := by
+    simp_rw [sub_eq_add_neg, exp_add]
+    rw [integral_mul_const, integral_exp_mul_gaussianReal_zero_one, mul_pow, sq_sqrt hs, ← exp_add]
+    simp
   have hint : Integrable (fun z : ℝ × ℝ => exp (√s * z.1 * z.2 - s * z.1 ^ 2 / 2))
       (p.prod (gaussianReal 0 1)) := by
-    refine (((integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) (√s * R)).comp_snd p).const_mul
-      (exp (s * R ^ 2 / 2))).mono' hmeas.aestronglyMeasurable ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hp] with z hz
-    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), ← exp_add, mul_comm (√s * R)]
-    refine exp_le_exp.2 ?_
-    have := abs_scalarChannelEnergy_le hs hz z.2
-    linarith [le_abs_self (√s * z.1 * z.2 - s * z.1 ^ 2 / 2)]
+    refine (integrable_prod_iff (by fun_prop)).2 ⟨ae_of_all _ fun x => ?_, ?_⟩
+    · exact Integrable.of_integral_ne_zero (by rw [h1]; exact one_ne_zero)
+    · simp_rw [norm_of_nonneg (exp_pos _).le, h1]
+      exact integrable_const _
   rw [← integral_integral_swap (f := fun x y => exp (√s * x * y - s * x ^ 2 / 2)) hint]
-  have h1 (x : ℝ) : ∫ y, exp (√s * x * y - s * x ^ 2 / 2) ∂gaussianReal 0 1 = 1 := by
-    have e (y : ℝ) : exp (√s * x * y - s * x ^ 2 / 2) =
-        exp (-(s * x ^ 2 / 2)) * exp ((√s * x) * y) := by
-      rw [← exp_add]
-      congr 1
-      ring
-    simp_rw [e]
-    rw [integral_const_mul, integral_exp_mul_gaussianReal_zero_one, mul_pow, sq_sqrt hs,
-      ← exp_add]
-    simp
   simp [h1]
 
 /-- **Gibbs inequality for the scalar channel (mismatched prior):** the expected log-partition
@@ -80,15 +65,7 @@ theorem integral_log_scalarChannelZ_le_of_prior (p q : Measure ℝ) [IsProbabili
     (hs : 0 ≤ s) :
     ∫ z : ℝ × ℝ, log (Z[p, s, (√s * z.1 + z.2)]) ∂q.prod (gaussianReal 0 1) ≤
       ∫ z : ℝ × ℝ, log (Z[q, s, (√s * z.1 + z.2)]) ∂q.prod (gaussianReal 0 1) := by
-  have hR : 0 ≤ R := by
-    obtain ⟨x, hx⟩ := hp.exists
-    exact (abs_nonneg x).trans hx
-  have hlogint (r : Measure ℝ) [IsProbabilityMeasure r] (hr : ∀ᵐ x ∂r, |x| ≤ R) :
-      Integrable (fun z : ℝ × ℝ => log (Z[r, s, (√s * z.1 + z.2)]))
-        (q.prod (gaussianReal 0 1)) := by
-    obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hr hs
-    simpa only [one_mul] using (integrable_prod_scalarChannel hq hs (φ := fun _ => 1)
-      continuous_const (continuous_log_scalarChannelZ hr hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
+  have hR := nonneg_of_ae_abs_le hp
   set g : ℝ → ℝ := fun y => Z[p, s, y] / Z[q, s, y] with hg
   have hgc : Continuous g :=
     (continuous_scalarChannelZ hp s).div (continuous_scalarChannelZ hq s)
@@ -116,7 +93,8 @@ theorem integral_log_scalarChannelZ_le_of_prior (p q : Measure ℝ) [IsProbabili
     div_pos (scalarChannelZ_pos hp hs _) (scalarChannelZ_pos hq hs _)
   have hlogf : Integrable (fun z : ℝ × ℝ => log (g (√s * z.1 + z.2)))
       (q.prod (gaussianReal 0 1)) := by
-    refine ((hlogint p hp).sub (hlogint q hq)).congr (ae_of_all _ fun z => ?_)
+    refine ((integrable_log_scalarChannelZ hp hq hs).sub
+      (integrable_log_scalarChannelZ hq hq hs)).congr (ae_of_all _ fun z => ?_)
     simp only [hg, Pi.sub_apply]
     rw [log_div (scalarChannelZ_pos hp hs _).ne' (scalarChannelZ_pos hq hs _).ne']
   have hmean : ∫ z : ℝ × ℝ, g (√s * z.1 + z.2) ∂q.prod (gaussianReal 0 1) = 1 := by
@@ -128,14 +106,15 @@ theorem integral_log_scalarChannelZ_le_of_prior (p q : Measure ℝ) [IsProbabili
       rw [hg]
       exact div_mul_cancel₀ _ (scalarChannelZ_pos hq hs y).ne'
     simp_rw [e]
-    exact integral_scalarChannelZ_gaussian p hp hs
+    exact integral_scalarChannelZ_gaussian p hs
   have hJ := integral_log_le_log_of_integral_le (P := q.prod (gaussianReal 0 1)) (K := 1)
     (ae_of_all _ hpos) hf hlogf hmean.le
   rw [Real.log_one] at hJ
   have hsub : ∫ z : ℝ × ℝ, log (g (√s * z.1 + z.2)) ∂q.prod (gaussianReal 0 1) =
       ∫ z : ℝ × ℝ, log (Z[p, s, (√s * z.1 + z.2)]) ∂q.prod (gaussianReal 0 1) -
         ∫ z : ℝ × ℝ, log (Z[q, s, (√s * z.1 + z.2)]) ∂q.prod (gaussianReal 0 1) := by
-    rw [← integral_sub (hlogint p hp) (hlogint q hq)]
+    rw [← integral_sub (integrable_log_scalarChannelZ hp hq hs)
+      (integrable_log_scalarChannelZ hq hq hs)]
     refine integral_congr_ae (ae_of_all _ fun z => ?_)
     simp only [hg]
     exact log_div (scalarChannelZ_pos hp hs _).ne' (scalarChannelZ_pos hq hs _).ne'

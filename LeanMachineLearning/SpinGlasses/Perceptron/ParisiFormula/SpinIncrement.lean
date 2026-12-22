@@ -27,8 +27,8 @@ difference `|s'² - s²| + s² / (N + 1)` between the covariances of the two per
 * `SpinGlasses.patternField_snoc`: the last spin rotates the pattern fields.
 * `SpinGlasses.hasGaussianLaw_perturbation`: the covariance of the perturbation.
 * `SpinGlasses.abs_integral_energy_snoc_sub_le`: transfer of a functional of the energies.
-independent Gaussian variable `t a` (`patternField_snoc`). Up to an error that is uniform in
-  and the comparison of the two-replica averages.
+* `SpinGlasses.exists_forall_spin_increment_le`: the lower bound for the increment of the free
+  energy and the comparison of the two-replica averages.
 
 ## References
 

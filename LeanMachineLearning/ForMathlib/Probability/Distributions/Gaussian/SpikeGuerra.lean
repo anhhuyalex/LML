@@ -177,6 +177,11 @@ theorem spikeFeature_def (v : α → ι → ℝ) :
     spikeFeature v = Sum.elim (fun p x => v x p.val.1 * v x p.val.2) (fun i x => v x i) :=
   (rfl)
 
+/-- The features at `x` depend on the configuration `v x` only. -/
+theorem spikeFeature_congr {v w : α → ι → ℝ} {x : α} (h : v x = w x) (k : SymPairs ι ⊕ ι) :
+    spikeFeature v k x = spikeFeature w k x := by
+  rcases k with p | i <;> simp [spikeFeature_def, h]
+
 /-- The strengths of the Guerra interpolation at the angle `θ`: the matrix channel has
 signal-to-noise ratio `lam / N * sin θ ^ 2` and the `N` scalar channels `lam * m * cos θ ^ 2`. -/
 noncomputable def spikeStrength (lam m θ : ℝ) : SymPairs ι ⊕ ι → ℝ :=
@@ -209,6 +214,11 @@ theorem abs_spikeStrength_le (lam m θ : ℝ) (k : SymPairs ι ⊕ ι) :
     linarith [abs_cos_le_one θ, Real.sqrt_nonneg (lam / Fintype.card ι),
       Real.sqrt_nonneg (lam * m), mul_le_of_le_one_right (Real.sqrt_nonneg (lam * m))
         (abs_cos_le_one θ)]
+
+/-- At the matrix endpoint of the interpolation the scalar channels are absent. -/
+theorem abs_spikeStrength_zero_pi_div_two_le (lam : ℝ) (k : SymPairs ι ⊕ ι) :
+    |spikeStrength (ι := ι) lam 0 (π / 2) k| ≤ √(lam / Fintype.card ι) := by
+  simpa using abs_spikeStrength_le lam 0 (π / 2) k
 
 theorem abs_spikeStrengthDeriv_le (lam m θ : ℝ) (k : SymPairs ι ⊕ ι) :
     |spikeStrengthDeriv (ι := ι) lam m θ k| ≤ √(lam / Fintype.card ι) + √(lam * m) := by

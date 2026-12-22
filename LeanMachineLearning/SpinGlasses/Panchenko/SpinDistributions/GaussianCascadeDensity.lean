@@ -294,28 +294,29 @@ theorem exists_measurable_integral_pi_cascade_tilt_gaussian
 /-- **A change of density by Gaussian fields does not change the law of the overlaps.** Let `G u`
 be the random measure on the leaves with the normalized weights of the cascade, and let the fields
 `∑ p, δ p * (label p of α) i`, `i ∈ ι`, be independent copies of the leaf field. Tilt `G u` by the
-density `exp (∑ i, f (field i))`. Then every bounded function of the overlaps of `n` replicas has
-the same mean under the tilted measure as under `G u`. -/
-theorem integral_cascade_tilt_gaussian_overlap_eq {ι : Type} [Fintype ι]
+density `exp (∑ i, f (field i))`. Then every bounded function of the overlaps of finitely many
+replicas has the same mean under the tilted measure as under `G u`. -/
+theorem integral_cascade_tilt_gaussian_overlap_eq {K ι : Type*} [Fintype K] [Fintype ι]
     (hmono : StrictMonoOn ζ (Set.Iio r))
     {G : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → Measure (Fin r → ℕ)}
     [∀ u, IsProbabilityMeasure (G u)]
     (hG : ∀ᵐ u ∂cascadeLaw(ζ), ∀ α, G u {α} = (∏ i, leafLabel u α i) / ∑' β : Fin r → ℕ,
-      ∏ i, leafLabel u β i) {n : ℕ} {F : (Fin n → Fin n → Fin (r + 1)) → ℝ} {C : ℝ}
+      ∏ i, leafLabel u β i) {F : (K → K → Fin (r + 1)) → ℝ} {C : ℝ}
     (hC : ∀ Q, |F Q| ≤ C) :
-    ∫ u, ∫ ℓ, (∫ α, Real.exp (∑ i, f (∑ p : Fin r, δ p * leafLabel ℓ α p i)) ∂G u)⁻¹ ^ n *
-        ∫ σ : Fin n → Fin r → ℕ, F (fun k k' => Fin.prefixOverlap (σ k) (σ k')) *
+    ∫ u, ∫ ℓ, (∫ α, Real.exp (∑ i, f (∑ p : Fin r, δ p * leafLabel ℓ α p i)) ∂G u)⁻¹ ^
+            Fintype.card K *
+        ∫ σ : K → Fin r → ℕ, F (fun k k' => Fin.prefixOverlap (σ k) (σ k')) *
           ∏ k, Real.exp (∑ i, f (∑ p : Fin r, δ p * leafLabel ℓ (σ k) p i))
             ∂Measure.pi (fun _ => G u)
         ∂labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1) ∂cascadeLaw(ζ) =
-      ∫ u, ∫ σ : Fin n → Fin r → ℕ, F (fun k k' => Fin.prefixOverlap (σ k) (σ k'))
+      ∫ u, ∫ σ : K → Fin r → ℕ, F (fun k k' => Fin.prefixOverlap (σ k) (σ k'))
         ∂Measure.pi (fun _ => G u) ∂cascadeLaw(ζ) := by
   obtain ⟨_, _, -, h⟩ := exists_measurable_integral_pi_cascade_tilt_gaussian hζ0 hζ1 hf δ hmono
-  have key := h (K := Fin n) (ι := ι) 0 hG (H := fun Q _ => F Q) (fun _ => measurable_const)
+  have key := h (K := K) (ι := ι) 0 hG (H := fun Q _ => F Q) (fun _ => measurable_const)
     (fun Q _ => hC Q)
   rw [integral_fun_fst (fun u =>
-    ∫ σ : Fin n → Fin r → ℕ, F (fun k l => Fin.prefixOverlap (σ k) (σ l))
-      ∂Measure.pi (fun _ => G u)), probReal_univ, one_smul, Fintype.card_fin] at key
+    ∫ σ : K → Fin r → ℕ, F (fun k l => Fin.prefixOverlap (σ k) (σ l))
+      ∂Measure.pi (fun _ => G u)), probReal_univ, one_smul] at key
   simpa only [Pi.zero_apply, zero_add] using key
 
 end Gaussian

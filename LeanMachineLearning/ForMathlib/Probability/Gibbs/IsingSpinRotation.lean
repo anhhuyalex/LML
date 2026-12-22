@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanSquareEnergyComparison
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteSpaceParametric
@@ -33,7 +33,6 @@ the paper removes one after the other.
 
 * `ProbabilityTheory.exists_forall_ising_spin_rotation_le`: the lower bound for the mean free energy
   and the comparison of the replica averages.
-* `MeasureTheory.integral_count_tilted_prod_units`: averages over a state and a uniform Ising spin.
 
 ## References
 
@@ -46,21 +45,6 @@ open MeasureTheory Set
 open scoped Matrix
 
 namespace ProbabilityTheory
-
-/-- **Averages over a state and an independent uniform Ising spin.** -/
-theorem _root_.MeasureTheory.integral_count_tilted_prod_units {S : Type*} [Finite S] [Nonempty S]
-    [MeasurableSpace S] [MeasurableSingletonClass S] (H : S → ℝ) (ψ : S × ℤˣ → ℝ) :
-    ∫ x, ψ x ∂(Measure.count.tilted fun x : S × ℤˣ => H x.1) =
-      ∫ σ, (ψ (σ, 1) + ψ (σ, -1)) / 2 ∂Measure.count.tilted H := by
-  have := Fintype.ofFinite S
-  have hpos : 0 < ∑ σ, Real.exp (H σ) :=
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have h1 := mul_integral_count_tilted (fun x : S × ℤˣ => H x.1) ψ
-  have h2 := mul_integral_count_tilted H fun σ => (ψ (σ, 1) + ψ (σ, -1)) / 2
-  simp only [Fintype.sum_prod_type, sum_units_int, ← two_mul, ← Finset.mul_sum] at h1
-  refine mul_left_cancel₀ (mul_pos two_pos hpos).ne' ?_
-  rw [h1, mul_assoc, h2, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun σ _ => by ring
 
 /-- **An added Ising spin that rotates the fields by a small angle** has, up to an error `C ε`, the
 effect of the linear energy `z * w * ∑ a, f' (b σ a) * t a + c / 2`. The first part bounds the mean
@@ -225,19 +209,13 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
             (by simp : ∫ _, Real.exp (Fintype.card ι * (M + M)) ∂G = _)
   constructor
   · have key := integral_log_integral_exp_sub_le_of_integral_sq_le (Real.exp_pos _).le hε one_pos
-      hd hA hB hdε hBK (ae_of_all _ hB1) ?_ ?_
+      hd hA hB hdε hBK (ae_of_all _ hB1) ?_
     · refine le_trans (le_of_eq ?_) (key.trans hKε)
       simp only [hZA, hcosh]
       rw [integral_sub hiA₀ (integrable_const _), integral_const, probReal_univ, one_smul]
       ring
     · simp only [hZA]
       exact hiA₀.sub (integrable_const _)
-    · have h1 := (hB.integrable (by norm_num)).integral_prod_right
-      refine h1.mono' (h1.aestronglyMeasurable.aemeasurable.log).aestronglyMeasurable
-        (ae_of_all _ fun t => ?_)
-      rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (hB1 t))]
-      exact (Real.log_le_sub_one_of_pos (one_pos.trans_le (hB1 t))).trans
-        (sub_le_self _ zero_le_one)
   · intro R _ F a hF
     have e1 (t : ι → ℝ) : G.tilted (fun x => A x t) =
         Measure.count.tilted fun x : S × ℤˣ => H x.1 + A₀ x t := by

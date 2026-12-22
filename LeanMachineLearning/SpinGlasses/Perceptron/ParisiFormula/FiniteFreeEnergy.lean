@@ -360,9 +360,9 @@ measurable sets `S i ⊆ [1, 2]^ℕ` whose product uniform probability tends to 
 *every* sequence `y i` eventually lying in `S i`, every weak limit of the overlap arrays is a
 Ghirlanda–Guerra overlap law. Holds for every measurable `f` with `𝔼 exp |f(G)| < ∞`. -/
 theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron {ι : Type*}
-    {l : Filter ι} {N M : ι → ℕ} (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
+    {l : Filter ι} {N M : ι → ℕ} (hN : ∀ᶠ i in l, N i ≠ 0) (hf : Measurable f)
     (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) {s : ι → ℝ}
-    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hst : Tendsto s l atTop)
     (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0)) :
     ∃ S : ι → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
       (∀ i, ∀ y ∈ S i, ∀ p, y p ∈ Set.Icc 1 2) ∧
@@ -372,24 +372,50 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron {ι : Type*}
           {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
           (∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i]) →
           IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
-  have hK : ∀ i (σ : Fin (N i) → ℤˣ), overlap[N i, σ, σ] = 1 := fun i σ =>
-    inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 (hN i)) σ
-  obtain ⟨S, hSm, hSmem, hSlim, hGG⟩ :=
-    exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms
+  -- the indices with `N i ≠ 0` and `0 < s i`; they are eventually all indices
+  let J := {i // N i ≠ 0 ∧ 0 < s i}
+  have hev : {i | N i ≠ 0 ∧ 0 < s i} ∈ l := hN.and (hst.eventually_gt_atTop 0)
+  have hc : Tendsto ((↑) : J → ι) (comap (↑) l) l := tendsto_comap
+  have hK : ∀ (i : J) (σ : Fin (N i) → ℤˣ), overlap[N i, σ, σ] = 1 := fun i σ =>
+    inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 i.2.1) σ
+  obtain ⟨S, hS, hbox, hS1, hGG⟩ :=
+    exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms (ι := J)
       (α := fun i => Fin (N i) → ℤˣ) (κ := fun i => Fin (M i)) (X := fun i _ => Fin (N i) → ℝ)
       (μ := fun i _ => Measure.pi fun _ => gaussianReal 0 1)
       (g := fun i _ σ x => f patternField[N i, σ, x]) (fun i _ σ => hf.comp (by fun_prop))
-      (fun i _ => integrable_comp_patternField (hN i) hfe)
+      (fun i _ => integrable_comp_patternField i.2.1 hfe)
       (C := fun _ _ => ∫ y, Real.exp |f y| ∂gaussianReal 0 1)
-      (fun i _ σ => (integral_comp_patternField (hN i) hfe.aestronglyMeasurable σ).le)
-      (fun _ _ => 0) hs0 hst (by
-        simpa [mul_div_right_comm] using hMs.mul_const (∫ y, Real.exp |f y| ∂gaussianReal 0 1))
+      (fun i _ σ => (integral_comp_patternField i.2.1 hfe.aestronglyMeasurable σ).le)
+      (fun _ _ => 0) (fun i => i.2.2) (hst.comp hc) (by
+        simpa [mul_div_right_comm] using
+          (hMs.comp hc).mul_const (∫ y, Real.exp |f y| ∂gaussianReal 0 1))
       (fun i => tensor_dotProduct_tensor) hK
       (G := fun i y z => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
         ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y, σ, z.2])
       (fun i y z => by simp only [zero_add])
-  exact ⟨S, hSm, hSmem, hSlim, fun y hy {l' _ Λ Λ'} hl hlim hΛ =>
-    isGhirlandaGuerraOverlapLaw_of_ghirlandaGuerra_perceptron hN hf hlim hΛ (hGG y hy hl hlim hΛ)⟩
+  refine ⟨fun i => if h : N i ≠ 0 ∧ 0 < s i then S ⟨i, h⟩ else Set.univ.pi fun _ => Set.Icc 1 2,
+    fun i => ?_, fun i y hy p => ?_, ?_, fun y hy {l' _ Λ Λ'} hl hlim hΛ => ?_⟩
+  · dsimp only
+    split_ifs with h
+    · exact hS _
+    · exact .univ_pi fun _ => measurableSet_Icc
+  · dsimp only at hy
+    split_ifs at hy with h
+    · exact hbox _ y hy p
+    · exact hy p (Set.mem_univ p)
+  · refine fun A hA => ?_
+    obtain ⟨B, hB, hBA⟩ := mem_comap.1 (hS1 hA)
+    filter_upwards [hB, hev] with i hi h
+    have := hBA (show (⟨i, h⟩ : J) ∈ _ from hi)
+    simpa only [Set.mem_preimage, dite_eq_left h] using this
+  · have : (comap ((↑) : J → ι) l').NeBot :=
+      comap_coe_neBot_of_le_principal (le_principal_iff.2 (hl hev))
+    have hc' : Tendsto ((↑) : J → ι) (comap (↑) l') l' := tendsto_comap
+    refine isGhirlandaGuerraOverlapLaw_of_ghirlandaGuerra_perceptron (fun i : J => i.2.1) hf
+      (hlim.comp hc') (fun i => hΛ i) (hGG (fun i => y i) ?_ (comap_mono hl) (hlim.comp hc')
+        fun i => hΛ i)
+    filter_upwards [hc.eventually hy] with i hi
+    exact (by simpa only [dite_eq_left i.2] using hi : y i ∈ S i)
 
 /-- **The perturbed perceptron satisfies the Ghirlanda–Guerra identities in the limit** (the paper,
 Section 4, after Panchenko, Section 3.2). Consider perceptrons with `N i` spins and `M i` patterns,
@@ -400,9 +426,9 @@ the array of the overlaps of infinitely many replicas is the law of a Gram array
 activation function is only measurable, with `𝔼 exp |f(G)| < ∞`. The parameters are chosen in the
 sets of `exists_good_parameters_forall_ghirlandaGuerra_perceptron`. -/
 theorem exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron {ι : Type*}
-    {l : Filter ι} {N M : ι → ℕ} (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
+    {l : Filter ι} {N M : ι → ℕ} (hN : ∀ᶠ i in l, N i ≠ 0) (hf : Measurable f)
     (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) {s : ι → ℝ}
-    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hst : Tendsto s l atTop)
     (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0)) :
     ∃ y : ι → ℕ → ℝ, (∀ i p, y i p ∈ Set.Icc 1 2) ∧
       ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
@@ -410,7 +436,7 @@ theorem exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron {ι : Ty
         (∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i]) →
         IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
   obtain ⟨S, hSm, -, hSlim, hGG⟩ :=
-    exists_good_parameters_forall_ghirlandaGuerra_perceptron hN hf hfe hs0 hst hMs
+    exists_good_parameters_forall_ghirlandaGuerra_perceptron hN hf hfe hst hMs
   obtain ⟨y, δ, -, hy, hyS⟩ := exists_eventually_mem_of_tendsto_measureReal_one
     (A := fun _ _ => (0 : ℝ)) (fun _ => integrable_const _) (m := 0)
     (fun _ => ae_of_all _ fun _ => le_rfl) (M := 0) (fun _ => by simp) hSm hSlim
@@ -422,9 +448,9 @@ theorem exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron {ι : Ty
 counts. For Proposition 6.2 the family consists of the full and omitted counts. -/
 theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron_finset {ι J : Type*}
     {l : Filter ι} {N : ι → ℕ} {M : J → ι → ℕ} (A : Finset J) (hA : A.Nonempty)
-    (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
+    (hN : ∀ᶠ i in l, N i ≠ 0) (hf : Measurable f)
     (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) {s : ι → ℝ}
-    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hst : Tendsto s l atTop)
     (hM : ∀ j ∈ A, Tendsto (fun i => M j i / s i ^ 4) l (𝓝 0)) :
     ∃ S : ι → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
       (∀ i, ∀ y ∈ S i, ∀ p, y p ∈ Set.Icc 1 2) ∧
@@ -435,7 +461,7 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron_finset {ι J : 
           (∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M j i, f, s i, y i]) →
           IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) := by
   choose S hS hbox hlim hGG using fun j hj =>
-    exists_good_parameters_forall_ghirlandaGuerra_perceptron hN hf hfe hs0 hst (hM j hj)
+    exists_good_parameters_forall_ghirlandaGuerra_perceptron hN hf hfe hst (hM j hj)
   let T : ι → Set (ℕ → ℝ) := fun i => ⋂ j : A, S j j.property i
   have hT : ∀ i, MeasurableSet (T i) :=
     fun i => MeasurableSet.iInter fun j : A => hS j j.property i

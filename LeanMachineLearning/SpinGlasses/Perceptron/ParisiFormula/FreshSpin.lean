@@ -288,7 +288,7 @@ theorem exists_continuousMap_integral_cosh_tilt_overlap (v : ℝ≥0) (D : ℝ �
   refine ⟨Ψ, hΨ, fun {r ζ h q} hζ0 hζ1 hmono hh hh0 hhv hq hq0 G _ hGm hG Λ hΛ =>
     (hΨc hζ0 hζ1 hmono hh hh0 hhv hGm hG Λ hΛ).trans ?_⟩
   have key := integral_cascade_tilt_gaussian_overlap_eq hζ0 hζ1 Real.lipschitzWith_log_cosh
-    (fun p => √(h (p + 1) - h p)) (ι := Unit) hmono hG (n := 2) (F := fun Q => D (q (Q 0 1)))
+    (fun p => √(h (p + 1) - h p)) (ι := Unit) hmono hG (K := Fin 2) (F := fun Q => D (q (Q 0 1)))
     (C := ‖D‖) fun Q => D.norm_coe_le_norm _
   simp only [Real.exp_sum, Real.exp_log (Real.cosh_pos _)] at key
   rw [Fintype.card_fin]
@@ -362,9 +362,6 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
   have h01 : Measurable fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
   -- the quantile paths of `S` and of `R = θ₁(S)`
   obtain ⟨P', hP'⟩ := exists_isQuantilePath hGG
-  have hae {T : ℝ} {p : ℝ → ℝ} (h : IsMonotonePath T p) :
-      AEMeasurable p (volume.restrict (Ioo 0 1)) :=
-    aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
   have hpP : p =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] fun u => θ₁ (P' u) := by
     refine hp.ae_eq (hP'.comp hθ₁m hθ₁0.ge hθ₁1.le ?_)
     rw [← hΛΓ, ← hΘΓ', Measure.map_map (by fun_prop) hΘ.measurable,
@@ -377,7 +374,7 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
         hθ₂c.measurable (ham.comp hθ₁c.measurable))).2 ?_
       rw [← hΘΓ'] at haΛ
       exact (ae_of_ae_map hΘ.measurable.aemeasurable haΛ).mono fun R hR => (hR 0).1 1 zero_ne_one
-    filter_upwards [ae_of_ae_map (hae hP'.isMonotonePath) h1, hpP] with u hu hu'
+    filter_upwards [ae_of_ae_map hP'.isMonotonePath.aemeasurable h1, hpP] with u hu hu'
     rw [hu, hu']
   -- approximation by cascades
   obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hGG
@@ -480,7 +477,7 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
   · have h1 : ∫ u in (0 : ℝ)..1, a (p u) * p u =
         ∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) := by
       rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-        ← integral_map (f := fun x => a x * x) (hae hp.isMonotonePath)
+        ← integral_map (f := fun x => a x * x) hp.isMonotonePath.aemeasurable
           (ham.mul measurable_id).aestronglyMeasurable, hp.map_eq,
         integral_map (f := fun x => a x * x) h01.aemeasurable
           (ham.mul measurable_id).aestronglyMeasurable]

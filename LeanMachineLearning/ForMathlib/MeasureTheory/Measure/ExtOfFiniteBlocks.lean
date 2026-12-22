@@ -34,10 +34,11 @@ arrays `ℕ → ℕ → X` agree if the bounded continuous functions of the uppe
 the same averages for all `n`. -/
 theorem Measure.ext_of_forall_integral_block_eq {X : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [BorelSpace X] [TopologicalSpace.PseudoMetrizableSpace X]
-    [SecondCountableTopology X] [Nonempty X] {μ ν : Measure (ℕ → ℕ → X)} [IsFiniteMeasure μ]
+    [SecondCountableTopology X] {μ ν : Measure (ℕ → ℕ → X)} [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] (h : ∀ (n : ℕ) (F : BoundedContinuousFunction (Fin n → Fin n → X) ℝ),
       ∫ R, F (fun k k' => R k k') ∂μ = ∫ R, F (fun k k' => R k k') ∂ν) : μ = ν := by
-  obtain ⟨x₀⟩ := ‹Nonempty X›
+  rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
+  · rw [μ.eq_zero_of_isEmpty, ν.eq_zero_of_isEmpty]
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun G => ?_
   -- the array that agrees with `Q` on the block and is `x₀` outside
   let E (n : ℕ) (Q : Fin n → Fin n → X) : ℕ → ℕ → X := fun k k' =>

@@ -5,7 +5,8 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+public import TauCeti.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
@@ -98,7 +99,7 @@ private theorem identDistrib_tsum_cascade_mul_prod (r : ℕ) (ζ : ℕ → ℝ) 
         Y (r + 1) (Fin.cons p.1 (leafLabel p.2.2 β))
     let V : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
       fun p => ∑' β : Fin r → ℕ, ∏ i, leafLabel p.2.1 β i
-    have hcons := measurePreserving_finCons fun i : Fin (r + 1) => τ i
+    have hcons := Measure.measurePreserving_finCons_succ fun i : Fin (r + 1) => τ i
     have hX : Measurable X := Measurable.tsum fun β => Measurable.mul (by fun_prop)
       (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop))))
     have hV : Measurable V := by fun_prop
@@ -111,7 +112,7 @@ private theorem identDistrib_tsum_cascade_mul_prod (r : ℕ) (ζ : ℕ → ℝ) 
         Y (l + 1) (Fin.cons ξ θ) = (∫⁻ ξ', Y (l + 2) (Fin.cons ξ
           (Fin.snoc θ ξ' : Fin (l + 1) → T)) ^ ζ (l + 1) ∂τ (l + 1)) ^ (ζ (l + 1))⁻¹ := by
       refine ae_all_iff.2 fun l => ae_all_iff.2 fun hl => ?_
-      have h := (measurePreserving_finCons fun i : Fin (l + 1) => τ i).quasiMeasurePreserving.ae
+      have h := (Measure.measurePreserving_finCons_succ fun i : Fin (l + 1) => τ i).quasiMeasurePreserving.ae
         (hY (l + 1) (by omega))
       exact (Measure.ae_ae_of_ae_prod h).mono fun ξ hξ => hξ.mono fun θ hθ => by
         simpa only [Fin.cons_snoc_eq_snoc_cons] using hθ
@@ -121,7 +122,7 @@ private theorem identDistrib_tsum_cascade_mul_prod (r : ℕ) (ζ : ℕ → ℝ) 
         have h : AEMeasurable (Y 1) (Measure.pi fun i : Fin 1 => τ i) :=
           aemeasurable_parisi_recursion hYr hY (by omega)
         have h' := h.comp_quasiMeasurePreserving
-          (measurePreserving_finCons fun i : Fin 1 => τ i).quasiMeasurePreserving
+          (Measure.measurePreserving_finCons_succ fun i : Fin 1 => τ i).quasiMeasurePreserving
         rw [Measure.pi_of_empty _ Fin.elim0, Measure.prod_dirac] at h'
         exact h'.comp_measurable measurable_prodMk_right
       have hVint : ∫⁻ p, V p ^ ζ 0 ∂(τ 0).prod κ =
@@ -572,7 +573,7 @@ theorem identDistrib_tsum_cascade_mul_pair_prod (r : ℕ) (ζ : ℕ → ℝ)
         fun p => Y 0 Fin.elim0 ^ 2 * ∑' y : Fin k → ℕ,
           (∑' β : Fin r → ℕ, if Fin.take k hk' β = y then
             ∏ i, leafLabel p.2.1 β i else 0) ^ 2
-      have hcons := measurePreserving_finCons fun i : Fin (r + 1) => τ i
+      have hcons := Measure.measurePreserving_finCons_succ fun i : Fin (r + 1) => τ i
       have hX : Measurable X := Measurable.tsum fun β => Measurable.mul (by fun_prop)
         (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop))))
       have hZ : Measurable Z := Measurable.tsum fun y => (Measurable.tsum fun β => by
@@ -589,7 +590,7 @@ theorem identDistrib_tsum_cascade_mul_pair_prod (r : ℕ) (ζ : ℕ → ℝ)
           Y (l + 1) (Fin.cons ξ θ) = (∫⁻ ξ', Y (l + 2) (Fin.cons ξ
             (Fin.snoc θ ξ' : Fin (l + 1) → T)) ^ ζ (l + 1) ∂τ (l + 1)) ^ (ζ (l + 1))⁻¹ := by
         refine ae_all_iff.2 fun l => ae_all_iff.2 fun hl => ?_
-        have h := (measurePreserving_finCons fun i : Fin (l + 1) => τ i).quasiMeasurePreserving.ae
+        have h := (Measure.measurePreserving_finCons_succ fun i : Fin (l + 1) => τ i).quasiMeasurePreserving.ae
           (hY (l + 1) (by omega))
         exact (Measure.ae_ae_of_ae_prod h).mono fun ξ hξ => hξ.mono fun θ hθ => by
           simpa only [Fin.cons_snoc_eq_snoc_cons] using hθ
@@ -605,7 +606,7 @@ theorem identDistrib_tsum_cascade_mul_pair_prod (r : ℕ) (ζ : ℕ → ℝ)
         have h : AEMeasurable (Y 1) (Measure.pi fun i : Fin 1 => τ i) :=
           aemeasurable_parisi_recursion hYr hY (by omega)
         have h' := h.comp_quasiMeasurePreserving
-          (measurePreserving_finCons fun i : Fin 1 => τ i).quasiMeasurePreserving
+          (Measure.measurePreserving_finCons_succ fun i : Fin 1 => τ i).quasiMeasurePreserving
         rw [Measure.pi_of_empty _ Fin.elim0, Measure.prod_dirac] at h'
         exact h'.comp_measurable measurable_prodMk_right
       have hpair := identDistrib_tsum_ranked_pair h0 h1 hroot hroot hX hZ hX' hZ' fun a b => ?_
@@ -801,7 +802,7 @@ theorem measurable_parisiRecursionENNReal (ζ : ℕ → ℝ) (τ : ℕ → Measu
         (∫⁻ ξ, parisiRecursionENNReal ζ τ Y_r (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹ :=
       funext (parisiRecursionENNReal_lt ζ τ Y_r hl)
     rw [heq]
-    exact ((ih.comp (measurable_finSnoc (α := fun _ : Fin (l + 1) => T))).pow_const
+    exact ((ih.comp (measurable_fin_snoc_pair (α := fun _ : Fin (l + 1) => T))).pow_const
       (ζ l)).lintegral_prod_right'.pow_const (ζ l)⁻¹
 
 /-- If `Y_r` is measurable, strictly positive, and has finite `L¹`-integral under `Measure.pi τ`,

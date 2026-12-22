@@ -104,10 +104,21 @@ theorem integral_log_integral_exp_sub_le_of_integral_sq_le (hK : 0 ≤ K) (hε :
     (hdε : ∫ p : X × T, (A p.1 p.2 - B p.1 p.2) ^ 2 ∂G.prod γ ≤ ε ^ 2)
     (hBK : ∫ p : X × T, Real.exp (B p.1 p.2) ^ 2 ∂G.prod γ ≤ K ^ 2)
     (hBκ : ∀ᵐ t ∂γ, κ ≤ ∫ x, Real.exp (B x t) ∂G)
-    (hAi : Integrable (fun t => Real.log (∫ x, Real.exp (A x t) ∂G)) γ)
-    (hBi : Integrable (fun t => Real.log (∫ x, Real.exp (B x t) ∂G)) γ) :
+    (hAi : Integrable (fun t => Real.log (∫ x, Real.exp (A x t) ∂G)) γ) :
     ∫ t, Real.log (∫ x, Real.exp (B x t) ∂G) ∂γ - ∫ t, Real.log (∫ x, Real.exp (A x t) ∂G) ∂γ ≤
       κ⁻¹ * (K * ε) := by
+  have hZ := (hB.integrable (by norm_num)).integral_prod_right
+  -- the free energy of `B` is integrable, by `log κ ≤ log z ≤ z`
+  have hBi : Integrable (fun t => Real.log (∫ x, Real.exp (B x t) ∂G)) γ := by
+    refine ((integrable_const |Real.log κ|).add hZ).mono'
+      hZ.aestronglyMeasurable.aemeasurable.log.aestronglyMeasurable ?_
+    filter_upwards [hBκ] with t ht
+    have h1 := Real.log_le_log hκ ht
+    have h2 := Real.log_le_self (hκ.le.trans ht)
+    have h3 := neg_abs_le (Real.log κ)
+    have h4 := abs_nonneg (Real.log κ)
+    simp only [Pi.add_apply, Real.norm_eq_abs, abs_le]
+    exact ⟨by linarith, by linarith⟩
   obtain ⟨h1, h1'⟩ := integrable_and_integral_abs_sub_mul_exp_le hK hε hd hB hdε hBK
   have h2 := h1.integral_prod_right
   rw [← integral_sub hBi hAi]

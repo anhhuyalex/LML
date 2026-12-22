@@ -51,7 +51,6 @@ theorem measurable_pi_marginals_singleton {ι X : Type*} [Fintype ι] [Measurabl
     [MeasurableSingletonClass X] (G : Ω → Measure (ι → X)) [∀ ω, IsProbabilityMeasure (G ω)]
     (hG : ∀ s : Set (ι → X), MeasurableSet s → Measurable fun ω => G ω s) (ρ : ι → X) :
     Measurable fun ω => (Measure.pi fun k : ι => (G ω).map (fun σ : ι → X => σ k)) {ρ} := by
-  classical
   have : ∀ ω k, IsProbabilityMeasure ((G ω).map (fun σ : ι → X => σ k)) := fun ω k =>
     (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2 inferInstance
   have hsing : ∀ ω, (Measure.pi fun k : ι => (G ω).map (fun σ : ι → X => σ k)) {ρ} =
@@ -84,7 +83,6 @@ theorem memLp_prod_of_forall_section {X T E : Type*} [MeasurableSpace X] [Finite
     [IsFiniteMeasure G] {γ : Measure T} [SFinite γ] {p : ENNReal} {F : X → T → E}
     (h : ∀ x, MemLp (F x) p γ) : MemLp (fun z : X × T => F z.1 z.2) p (G.prod γ) := by
   have := Fintype.ofFinite X
-  classical
   have e : (fun z : X × T => F z.1 z.2) = fun z => ∑ x, ((Prod.fst ⁻¹' {x} : Set (X × T)).indicator
       fun z => F x z.2) z := by
     funext z

@@ -124,8 +124,7 @@ theorem exists_isQuantilePath_map_fst {μ : Measure (ℕ → ℕ → ℝ × ℝ)
 theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ → ℝ} (h : IsQuantilePath Γ p)
     (h' : IsQuantilePath Γ p') : p =ᵐ[volume.restrict (Ioo 0 1)] p' :=
   ae_eq_of_monotoneOn_of_map_eq
-    (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.isMonotonePath.monotoneOn)
-    (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h'.isMonotonePath.monotoneOn)
+    h.isMonotonePath.aemeasurable h'.isMonotonePath.aemeasurable
     (ae_restrict_mem measurableSet_Ioo) h.isMonotonePath.monotoneOn h'.isMonotonePath.monotoneOn
     (h.map_eq.trans h'.map_eq.symm)
 
@@ -140,8 +139,7 @@ theorem IsQuantilePath.comp {Γ Γ' : Measure (ℕ → ℕ → ℝ)} {p θ : ℝ
     exact ⟨h0.trans (hθ this.1), (hθ this.2).trans h1⟩
   · change Measure.map (θ ∘ p) _ = _
     rw [← AEMeasurable.map_map_of_aemeasurable hθ.measurable.aemeasurable
-      (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.isMonotonePath.monotoneOn),
-      h.map_eq, Measure.map_map hθ.measurable (by fun_prop), hΓ]
+      h.isMonotonePath.aemeasurable, h.map_eq, Measure.map_map hθ.measurable (by fun_prop), hΓ]
     rfl
 
 /-- If laws of arrays converge, then the laws of their quantile paths converge. -/
@@ -154,7 +152,7 @@ private theorem IsQuantilePath.tendsto_map {ι : Type*} {l : Filter ι}
 /-- A quantile path is measurable up to null sets. -/
 theorem IsQuantilePath.aemeasurable {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
     (h : IsQuantilePath Γ p) : AEMeasurable p (volume.restrict (Ioo 0 1)) :=
-  aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.isMonotonePath.monotoneOn
+  h.isMonotonePath.aemeasurable
 
 /-- If laws of arrays converge, then their quantile paths converge in the mean. -/
 theorem IsQuantilePath.tendsto_integral_abs_sub {ι : Type*} {l : Filter ι}

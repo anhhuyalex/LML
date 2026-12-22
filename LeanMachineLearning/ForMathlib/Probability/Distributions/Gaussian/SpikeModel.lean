@@ -308,11 +308,7 @@ theorem integrable_log_spikeScalarZ (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) :
     Integrable (fun p : (ι → ℝ) × (ι → ℝ) => log (spikeScalarZ μ s p.1 p.2))
       ((Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) := by
-  have hfi : Integrable (fun q : ℝ × ℝ => log (Z[μ, s, (√s * q.1 + q.2)]))
-      (μ.prod (gaussianReal 0 1)) := by
-    obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
-    simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs (φ := fun _ => 1)
-      continuous_const (continuous_log_scalarChannelZ hμ hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
+  have hfi := integrable_log_scalarChannelZ hμ hμ hs
   simp_rw [log_spikeScalarZ_eq_sum μ hμ hs]
   exact integrable_finsetSum _ fun i _ =>
     (measurePreserving_spikeScalar_coord μ i).integrable_comp_of_integrable
@@ -326,11 +322,7 @@ theorem integral_log_spikeScalarZ_div_eq (μ : Measure ℝ) [IsProbabilityMeasur
     (∫ p : (ι → ℝ) × (ι → ℝ), log (spikeScalarZ μ s p.1 p.2)
       ∂(Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) /
         (Fintype.card ι : ℝ) = scalarChannelFreeEntropy μ s := by
-  have hfi : Integrable (fun q : ℝ × ℝ => log (Z[μ, s, (√s * q.1 + q.2)]))
-      (μ.prod (gaussianReal 0 1)) := by
-    obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
-    simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs (φ := fun _ => 1)
-      continuous_const (continuous_log_scalarChannelZ hμ hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
+  have hfi := integrable_log_scalarChannelZ hμ hμ hs
   have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have hterm (i : ι) :
       ∫ p : (ι → ℝ) × (ι → ℝ), log (Z[μ, s, (√s * p.1 i + p.2 i)])
@@ -445,13 +437,8 @@ theorem integral_pow_spikeWignerZ (μ : Measure ℝ) [IsProbabilityMeasure μ]
           ring
   simp_rw [hpow]
   -- Swap integrals via Tonelli/Fubini (bounded in xs, exponential-linear in ξ).
-  have hα : ∀ᵐ x ∂ν, ∀ i : ι, |x i| ≤ R := by
-    have : Countable ι := Finite.to_countable
-    rw [ae_all_iff]; intro i
-    exact (measurePreserving_eval (fun _ : ι => μ) i).quasiMeasurePreserving.ae hμ
-  have hνn_ae : ∀ᵐ xs ∂νn, ∀ α : Fin n, ∀ i : ι, |xs α i| ≤ R := by
-    rw [ae_all_iff]; intro α
-    exact (measurePreserving_eval (fun _ : Fin n => ν) α).quasiMeasurePreserving.ae hα
+  have hα : ∀ᵐ x ∂ν, ∀ i : ι, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
+  have hνn_ae : ∀ᵐ xs ∂νn, ∀ α : Fin n, ∀ i : ι, |xs α i| ≤ R := Measure.ae_forall_pi_of_ae ν hα
   set C₀ : ℝ := ∑ p : SymPairs ι, s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2|
   set A : ℝ := s * (n : ℝ) * R ^ 2
   have hF_le (xs : Fin n → ι → ℝ) (hxs : ∀ α i, |xs α i| ≤ R) (ξ : SymPairs ι → ℝ) :

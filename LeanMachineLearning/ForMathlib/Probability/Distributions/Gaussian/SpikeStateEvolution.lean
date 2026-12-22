@@ -110,12 +110,24 @@ theorem exists_tendsto_iterate_scalarChannelOverlap_of_apply_le (hlam : 0 ≤ la
     ((continuousOn_scalarChannelOverlap_mul hμ hlam).mono Icc_subset_Ici_self)
     (mapsTo_scalarChannelOverlap_mul hμ hlam) hm₀ h
 
+/-- **State evolution converges to a fixed point from every start in `[0, R²]`.** -/
+theorem exists_tendsto_iterate_scalarChannelOverlap {lam m₀ : ℝ} (hlam : 0 ≤ lam)
+    (hm₀ : m₀ ∈ Icc 0 (R ^ 2)) :
+    ∃ L ∈ Icc 0 (R ^ 2), scalarChannelOverlap μ (lam * L) = L ∧
+      Tendsto (fun t : ℕ => (fun m => scalarChannelOverlap μ (lam * m))^[t] m₀) atTop (𝓝 L) := by
+  rcases le_total m₀ (scalarChannelOverlap μ (lam * m₀)) with h | h
+  · obtain ⟨L, hL, h1, -, h2⟩ := exists_tendsto_iterate_scalarChannelOverlap_of_le hμ hlam hm₀ h
+    exact ⟨L, ⟨hm₀.1.trans hL.1, hL.2⟩, h1, h2⟩
+  · obtain ⟨L, hL, h1, -, h2⟩ :=
+      exists_tendsto_iterate_scalarChannelOverlap_of_apply_le hμ hlam hm₀ h
+    exact ⟨L, ⟨hL.1, hL.2.trans hm₀.2⟩, h1, h2⟩
+
 /-- **State evolution from the informative start `m⁰ = R²` dominates every maximizer of the
 replica-symmetric potential** (Sections 8.4 and 9.3): the iterates `m^{t+1} = q(lam m^t)` decrease
 to the greatest fixed point `L` of the map in `[0, R²]`, and `m ≤ L` for every maximizer `m` of
-`Φ_den(lam m) - lam m² / 4` on `[0, R²]`, since such an `m` is itself a fixed point. In particular
-AMP matches the Bayes-optimal MMSE `𝔼[X²] - m` exactly when the largest fixed point is a global
-maximizer. -/
+`Φ_den(lam m) - lam m² / 4` on `[0, R²]`, since such an `m` is itself a fixed point. Hence, if
+`L` is a maximizer, then it is the largest one. The theorem is about the scalar recursion: that the
+AMP algorithm follows this recursion (Theorem 16 of the notes) is not proved here. -/
 theorem exists_tendsto_iterate_scalarChannelOverlap_from_top (hlam : 0 < lam) {m : ℝ}
     (hm : m ∈ Icc 0 (R ^ 2))
     (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :

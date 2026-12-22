@@ -204,7 +204,7 @@ the law `μ` of one overlap under `Γ`. In the notation of the paper, `a_d = a(1
 `a(r)` for every `r ≤ 1`, because `a` is nondecreasing. -/
 theorem ae_restored_covariance_of_tendsto {Ω : ι → Type} [∀ i, MeasurableSpace (Ω i)]
     {Q : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (Q i)]
-    {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} (hN0 : ∀ i, N i ≠ 0) (hN : Tendsto N l atTop) {α : ℝ}
+    {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) l (𝓝 α))
     (hH : ∀ i σ, Measurable fun q => H i q σ)
     (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) (hu''c : Continuous u'')
@@ -322,7 +322,8 @@ theorem ae_restored_covariance_of_tendsto {Ω : ι → Type} [∀ i, MeasurableS
       (by simpa [hc₀, mul_pow] using h2)
   refine ⟨hR, fun x => α * a₀ x, α * c₀, hmono.const_mul hα0, haD, ?_, ?_⟩
   · -- the exact identity (6.14)
-    have hid := integral_patternArray_correction_add_covariance_eq_of_tendsto hN0 hH hu hu'
+    have hid := integral_patternArray_correction_add_covariance_eq_of_tendsto
+      (hN.eventually_ne_atTop 0) hH hu hu'
       (fun x => (le_abs_self _).trans (huB x)) hu'b hu''b hxu'
       ((hα.eventually_lt_const (lt_add_one α)).mono fun _ h => h.le) hΛ hlim
     have h1 : ∫ X, (X.2 0 + (X.1 0 0).2) ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
@@ -350,10 +351,10 @@ and there are a nondecreasing `a` with values in `[0, α ‖f'‖²]` and a cons
 surely `B_kk' = a(R_kk')` for `k ≠ k'`, `B_kk = a(1)` and `C_k = c`; moreover
 `c + a(1) = ∫ r a(r) dμ` for the law `μ` of one overlap under `Γ`. -/
 theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filter ι}
-    {N M : ι → ℕ} (hN0 : ∀ i, N i ≠ 0) (hN : Tendsto N l atTop) {α : ℝ}
+    {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) l (𝓝 α)) {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
     (hfc : HasCompactSupport f) {D : ℝ} (hD : ∀ x, |deriv f x| ≤ D) {s : ι → ℝ}
-    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hst : Tendsto s l atTop)
     (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0)) :
     ∃ S : ι → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
       (∀ i, ∀ y ∈ S i, ∀ p, y p ∈ Icc 1 2) ∧
@@ -385,10 +386,10 @@ theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filt
     .of_bound (by have := hf.continuous; fun_prop) (Real.exp B) <| .of_forall fun y => by
       rw [Real.norm_eq_abs, Real.abs_exp]
       exact Real.exp_le_exp.2 (hB y)
-  obtain ⟨S, hS, hbox, hS1, hGG⟩ := exists_good_parameters_forall_ghirlandaGuerra_perceptron hN0
-    hf.continuous.measurable hfe hs0 hst hMs
+  obtain ⟨S, hS, hbox, hS1, hGG⟩ := exists_good_parameters_forall_ghirlandaGuerra_perceptron
+    (hN.eventually_ne_atTop 0) hf.continuous.measurable hfe hst hMs
   refine ⟨S, hS, hbox, hS1, fun y hy {l' _ Λ Λ' Λo Γ} hl hlim hlimo hΛ hΛo => ?_⟩
-  exact ae_restored_covariance_of_tendsto hN0 (hN.mono_left hl) (hα.mono_left hl)
+  exact ae_restored_covariance_of_tendsto (hN.mono_left hl) (hα.mono_left hl)
     (Q := fun i => tensorField[N i]) (H := fun i q σ => perturbation[N i, s i, y i, σ, q])
     (fun i σ => measurable_tsum_dotProduct _)
     (fun x => (hf.differentiable two_ne_zero x).hasDerivAt)

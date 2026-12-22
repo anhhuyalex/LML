@@ -650,11 +650,12 @@ Proposition~\ref{prop:inference-zk:cw-saddle}, with value $m^*$ and $0$ respecti
 \begin{proposition}[The susceptibility identity, (1.11)]\label{prop:inference-zk:cw-susceptibility}
   \lean{hasDerivAt_sum_exp_add_mul_mul,
         hasDerivAt_sum_exp_add_mul_mul_div,
+        MeasureTheory.hasDerivAt_integral_count_tilted_div,
         SpinGlasses.hasDerivAt_gibbs_mean_magnetization}
   \leanok
 \zksource{Chapter 1, Section~1.2.1, (1.11)}
 For weights $e^{d_x+sb_x}$ on a finite set, the derivative in $s$ of the Gibbs average $\langle f\rangle_s$ is the
-covariance $\langle fb\rangle_s-\langle f\rangle_s\langle b\rangle_s$. Hence in the Curie--Weiss model with weights
+covariance $\langle fb\rangle_s-\langle f\rangle_s\langle b\rangle_s$. For $b=\beta M$ and $f=M/N$ it is $\beta N$ times the variance of $M/N$. Hence in the Curie--Weiss model with weights
 $\exp\big(\frac\beta{2N}M(S)^2+\beta hM(S)\big)$ and $\bar S=M/N$,
 \[
 \frac{\partial}{\partial h}\langle\bar S\rangle=\beta N\big(\langle\bar S^2\rangle-\langle\bar S\rangle^2\big).
@@ -2490,6 +2491,7 @@ Taking $N^{-1}\log$ gives the stated inequality.
 
 \begin{theorem}[The free entropy at fixed magnetization; Section~2.3.1]\label{thm:inference-zk:constrained-free-entropy}
   \lean{ProbabilityTheory.eventually_exp_le_sum_exp_filter_of_tendsto_log_sum_exp,
+        SpinGlasses.rfimWindowPartition_def,
         SpinGlasses.abs_interaction_sub_le_of_abs_inv_mul_sub_lt,
         SpinGlasses.rfimWindowPartition_le,
         SpinGlasses.eventually_rfimWindowPartition_le_exp,
@@ -7208,13 +7210,17 @@ For the $\limsup$ take $t=1/\sqrt{N+1}$, let $N\to\infty$, then $\varepsilon\to0
         ProbabilityTheory.continuousOn_spikeRSFreeEntropy,
         ProbabilityTheory.exists_isMaxOn_spikeRSFreeEntropy,
         ProbabilityTheory.tendsto_integral_log_spikeWignerZ,
+        ProbabilityTheory.spikeRSFreeEntropy_le_sSup,
+        ProbabilityTheory.tendsto_integral_log_spikeWignerZ_Ici,
         ProbabilityTheory.hasDerivAt_spikeRSFreeEntropy,
-        ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn}
+        ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn,
+        ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn_Ici}
   \leanok
 \zksource{Chapter 8, Section~8.4 and Eq.~(8.2)}
 Let $\mu$ be a probability law on $[-R,R]$ and $\lambda\ge0$. Then
 $$\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi)\ =\ \max_{m\in[0,R^2]}\Big[\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\Big],$$
 and for $\lambda>0$ every maximizer $m$ satisfies the self-consistent equation $m=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
+The maximum over $[0,R^2]$ is also the supremum over all $m\ge0$, as in the notes, and every maximizer over $[0,\infty)$ satisfies the same equation.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -7224,6 +7230,7 @@ every $m\ge0$, and the upper bound with $S$ equal to the maximum gives the match
 With $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$, Theorem~\ref{thm:inference-zk:immse} gives $\frac{d}{dm}\big[\Phi_{\rm den}(\lambda m)-\lambda m^2/4\big]=\frac\lambda2\big(q(\lambda m)-m\big)$, and $q(\lambda m)=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
 At a maximizer $0<m<R^2$ the derivative vanishes. At $m=R^2$ one has $q\le R^2$ because the posterior mean is bounded by $R$, and a nonpositive left slope forces $q\ge R^2$. At $m=0$, if $q(0)>0$ then the mean value theorem and
 monotonicity of $q$ give $\Phi_{\rm den}(\lambda t)-\Phi_{\rm den}(0)\ge\lambda t\,q(0)/2>\lambda t^2/4$ for a small $t>0$, contradicting maximality, so $q(0)=0=m$.
+For $m\ge0$ arbitrary, the lower bound at every $N$ and the limit give $\Phi_{\rm den}(\lambda m)-\lambda m^2/4\le\max_{[0,R^2]}$, so the supremum does not change on $[0,\infty)$. A maximizer $m>R^2$ would be a zero of the derivative, that is $m=q(\lambda m)\le R^2$.
 \end{proof}
 
 \begin{theorem}[Exercises 8.1 and 8.2: the Gaussian and Rademacher thresholds]\label{thm:inference-zk:spike-thresholds}
@@ -7244,6 +7251,9 @@ monotonicity of $q$ give $\Phi_{\rm den}(\lambda t)-\Phi_{\rm den}(0)\ge\lambda 
 \zksource{Chapter 8, Exercises 8.1 and 8.2 (model 1)}
 Let $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ be the overlap of the scalar channel at SNR $s$. For the standard Gaussian prior, $q(s)=s/(1+s)$, and the equation $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$ (then $m=1-1/\lambda$).
 For the Rademacher prior, $\mathbb E[x\mid y]=\tanh(\sqrt s\,y)$ and $q(s)=\mathbb E\tanh(\sqrt s(\sqrt s\,x^*+\omega))^2$, and again $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$.
+
+For the Gaussian prior this is a statement about the scalar equation only. Theorem~\ref{thm:inference-zk:spike-limit} assumes a prior with bounded support, so it does not
+connect this equation with the free entropy of the spike model with a Gaussian prior; that link is not formalized.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -7315,23 +7325,41 @@ $\eta(A,\cdot)$ is the tilted mean of the measure tilted by $-Ax^2/2$, whose der
 variance is $2R^3$-Lipschitz.
 \end{proof}
 
+\begin{lemma}[Iterates of a monotone map]\label{lem:inference-zk:monotone-iterates}
+  \lean{MonotoneOn.exists_tendsto_iterate_of_le_apply,
+        MonotoneOn.exists_tendsto_iterate_of_apply_le}
+  \leanok
+\zksource{Exercise 2.3 and Section 9.3}
+Let $[a,b]$ be an interval in a conditionally complete lattice with a topology in which the order is closed and bounded monotone
+sequences converge to their supremum or infimum, for example $\mathbb R$ or $\mathbb R^n$ with the coordinatewise order. Let
+$f$ be nondecreasing and continuous on $[a,b]$, with values in $[a,b]$. If $x\le f(x)$, the iterates $f^t(x)$ increase to the
+least fixed point of $f$ in $[x,b]$. If $f(x)\le x$, they decrease to the greatest fixed point in $[a,x]$.
+\end{lemma}
+\begin{proof}
+\leanok
+By induction the iterates are monotone, so they converge to their supremum $L\in[a,b]$, and $f(L)=L$ by continuity. If $p\ge x$
+is a fixed point, then $f^t(x)\le f^t(p)=p$ for every $t$, so $L\le p$. The second case is the first one for the reversed order.
+\end{proof}
+
 \begin{theorem}[State evolution]\label{thm:inference-zk:state-evolution}
   \lean{ProbabilityTheory.integral_mul_denoiser_eq_overlap,
         ProbabilityTheory.exists_tendsto_iterate_scalarChannelOverlap_of_le,
         ProbabilityTheory.exists_tendsto_iterate_scalarChannelOverlap_of_apply_le,
+        ProbabilityTheory.exists_tendsto_iterate_scalarChannelOverlap,
         ProbabilityTheory.exists_tendsto_iterate_scalarChannelOverlap_from_top}
   \leanok
 \zksource{Chapter 9, equations (9.44)--(9.45)}
 With $h=\lambda m x^*+\sqrt{\lambda m}\,z$, $\mathbb E[x^*\eta(\lambda m,h)]=q(\lambda m)$, the overlap of the scalar
 channel. The map $m\mapsto q(\lambda m)$ preserves $[0,R^2]$ and is nondecreasing and continuous, so its iterates
-converge monotonically to a solution of $m=\mathbb E x^2-\mathrm{MMSE}(\lambda m)$. Started at $m=R^2$, the limit is at
+converge monotonically, from every start in $[0,R^2]$, to a solution of $m=\mathbb E x^2-\mathrm{MMSE}(\lambda m)$. Started at $m=R^2$, the limit is at
 least every maximizer of the replica-symmetric potential on $[0,R^2]$.
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:inference-zk:immse,thm:inference-zk:spike-limit}
-The first identity is the Nishimori identity of the scalar channel. Monotonicity is $q'\ge0$; convergence is the
-monotone iteration argument, and each maximizer is a fixed point.
+\uses{thm:inference-zk:immse,thm:inference-zk:spike-limit,lem:inference-zk:monotone-iterates}
+The first identity is the Nishimori identity of the scalar channel. Monotonicity is $q'\ge0$. Convergence is
+Lemma~\ref{lem:inference-zk:monotone-iterates}: a start $m_0$ satisfies $m_0\le q(\lambda m_0)$ or $q(\lambda m_0)\le m_0$. Each
+maximizer is a fixed point.
 \end{proof}
 
 \begin{remark}[Chapter 9: scope and misprints]\label{rem:inference-zk:chapter9-errata}
@@ -7340,6 +7368,10 @@ monotone iteration argument, and each maximizer is a fixed point.
 system without proof; the free entropy it yields is Theorem~\ref{thm:inference-zk:spike-limit}. Theorem 16 (the AMP
 iterates follow state evolution as $N\to\infty$; Bolthausen, Bayati--Montanari) is stated as informal in the book and is
 not formalized; only the analysis of the scalar recursion is.
+\emph{Printed (9.4).} The second term is $x_0x_0^*\sum_ix_ix_i^*/N$. \emph{Correct.} It is $\lambda x_0x_0^*\sum_ix_ix_i^*/N$, as in (9.3).
+\emph{Counterexample.} Let $\lambda=2$, let all spins and signals be $1$ and let the noise be $0$. The corresponding term of (9.3) is
+$2N/(N+1)\to2$, while the printed term is $1$ for every $N$, so the difference is not $o(1)$. Theorem~\ref{thm:inference-zk:spike-cavity}
+has the correct factor.
 \emph{Printed.} (9.13) and (9.28) drop factors of $\lambda$ in the field; (9.22)--(9.28) write $m\lambda/2$ where the
 overlap enters quadratically, so the energy term of (9.28) is $-\lambda m^2/4$ for the overlap $m$, as in Chapter 8;
 (9.35) has $\hat x^{t+1}$ inside the first argument of $\eta$, which should be $\hat x^t$, as in (9.43).

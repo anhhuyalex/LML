@@ -56,7 +56,7 @@ theorem tendsto_integral_mul_of_isMonotonePath {ρ : ℕ → ℝ → ℝ} {ρ' :
   have hae := ae_restrict_mem (μ := volume) (measurableSet_Ioo (a := (0 : ℝ)) (b := 1))
   simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
   refine tendsto_integral_of_dominated_convergence (fun _ => C * T) (fun n => (hF n).mul
-    (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo (hρ n).monotoneOn).aestronglyMeasurable)
+    (hρ n).aemeasurable.aestronglyMeasurable)
       (integrable_const _) (fun n => hae.mono fun u hu => ?_) ?_
   · have h1 := (hρ n).mem_Icc u hu
     rw [norm_mul, Real.norm_of_nonneg h1.1]
@@ -102,8 +102,6 @@ theorem tendsto_integral_mul_of_conditionalMean {T' : ℝ} {q p' : ℕ → ℝ �
       (𝓝 (∫ u in (0 : ℝ)..1, a (p u) * p u)) := by
   have hae := ae_restrict_mem (μ := volume) (measurableSet_Ioo (a := (0 : ℝ)) (b := 1))
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0 (1 / 2) (by norm_num))
-  have hint {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q) : IntegrableOn q (Ioo 0 1) volume :=
-    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1 hq.intervalIntegrable
   -- the function `a`, cut at the levels `-C` and `C`
   let b : ℝ → ℝ := fun x => max (-C) (min C (a x))
   have hb : Measurable b := by fun_prop
@@ -127,7 +125,7 @@ theorem tendsto_integral_mul_of_conditionalMean {T' : ℝ} {q p' : ℕ → ℝ �
     integral_congr_ae (hab.mono fun u hu => by simp only [hu])
   rw [e, e]
   exact (ProbabilityTheory.integral_comp_mul_eq_of_forall_boundedContinuousFunction
-    (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo hp.monotoneOn) (hint hρ) (hint hp)
+    hp.aemeasurable hρ.integrableOn_Ioo hp.integrableOn_Ioo
     hid hb hbC).symm
 
 /-- **The entropy of a conditional mean is at most the limit of the entropies.** Let `q n` be
@@ -148,8 +146,6 @@ theorem isingEntropy_le_of_tendsto_comp {T' : ℝ} {q p' : ℕ → ℝ → ℝ} 
     isingEntropy p ≤ L := by
   obtain ⟨φ, ρ, hφ, hρ, hφlim, hid⟩ := exists_subseq_tendsto_conditionalMean hq hpm hlim h
   simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] at hid
-  have hint {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q) : IntegrableOn q (Ioo 0 1) volume :=
-    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1 hq.intervalIntegrable
   have htail : isingEntropy p ≤ isingEntropy ρ := by
     refine isingEntropy_le_of_forall_integral_le hp.intervalIntegrable hρ.intervalIntegrable
       fun s hs => ?_
@@ -161,7 +157,7 @@ theorem isingEntropy_le_of_tendsto_comp {T' : ℝ} {q p' : ℕ → ℝ → ℝ} 
     rcases hs.2.eq_or_lt with rfl | hs1
     · simp
     have := setIntegral_inter_Ioi_le_of_forall_integral_comp_mul_eq (μ := volume) measurableSet_Ioo
-      (fun _ => measurableSet_Ioi) hp.monotoneOn hρ.monotoneOn (hint hp) (hint hρ) hid
+      (fun _ => measurableSet_Ioi) hp.monotoneOn hρ.monotoneOn hp.integrableOn_Ioo hρ.integrableOn_Ioo hid
       (s := s) ⟨hs0, hs1⟩
     rwa [Ioo_inter_Ioi, max_eq_right hs0.le] at this
   refine htail.trans (iSup₂_le fun k ζ => iSup₂_le fun g hg => ?_)

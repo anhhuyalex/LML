@@ -138,7 +138,7 @@ theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (h
     Measure.quasiMeasurePreserving_fst.ae hμ
   have hM' : ∀ᵐ p ∂μ.prod (gaussianReal 0 1), |φ p.1| ≤ M := hp.mono fun p hp =>
     by simpa using hM p.1 (abs_le.1 hp |> fun h => ⟨h.1, h.2⟩)
-  have hR : 0 ≤ R := by obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
+  have hR := nonneg_of_ae_abs_le hμ
   have hC : 0 ≤ C := (abs_nonneg _).trans (by simpa using hb 0)
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨by linarith, hR⟩)
   constructor
@@ -254,9 +254,6 @@ theorem hasDerivAt_scalarChannelMoment_lam {f : ℝ → ℝ} (hf : Continuous f)
       y).div_const 2
   rw [integral_sub hA hB, integral_const_mul, integral_div] at h
   exact h
-
-theorem nonneg_of_ae_abs_le : 0 ≤ R := by
-  obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
 
 /-- Uniform bound on the exponent for `0 ≤ t ≤ u`. -/
 theorem exp_scalarChannelBound_le {t u : ℝ} (ht : t ∈ Icc 0 u) (y : ℝ) :
@@ -375,6 +372,16 @@ theorem continuous_log_scalarChannelZ {lam : ℝ} (hlam : 0 ≤ lam) :
   (continuous_scalarChannelZ hμ lam).log fun y => (scalarChannelZ_pos hμ hlam y).ne'
 
 end PowerMoments
+
+/-- **The log-partition function of the scalar channel is integrable** when the statistician has the
+prior `p` and the hidden value has the law `q`, both with bounded support. -/
+theorem integrable_log_scalarChannelZ {p q : Measure ℝ} [IsProbabilityMeasure p]
+    [IsProbabilityMeasure q] {R R' s : ℝ} (hp : ∀ᵐ x ∂p, |x| ≤ R) (hq : ∀ᵐ x ∂q, |x| ≤ R')
+    (hs : 0 ≤ s) :
+    Integrable (fun z : ℝ × ℝ => log (Z[p, s, (√s * z.1 + z.2)])) (q.prod (gaussianReal 0 1)) := by
+  obtain ⟨C, c, -, hc, hb⟩ := isExpBdd_log_Z hp hs
+  simpa only [one_mul] using (integrable_prod_scalarChannel hq hs (φ := fun _ => 1)
+    continuous_const (continuous_log_scalarChannelZ hp hs) hc fun y => hb s ⟨hs, le_rfl⟩ y).1
 
 /-! ### The free entropy in the observation coordinate -/
 
