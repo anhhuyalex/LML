@@ -87,6 +87,41 @@ theorem integral_exp_inner_stdGaussian (a : E) :
   rw [mgf, ← map_inner_stdGaussian a, integral_map (by fun_prop) (by fun_prop)] at h
   simpa using h
 
+/-- **Product of two Wick exponentials:**
+`𝔼 [exp (⟪a, x⟫ - ‖a‖² / 2) * exp (⟪b, x⟫ - ‖b‖² / 2)] = exp ⟪a, b⟫`. -/
+theorem integral_wickExp_mul_wickExp_stdGaussian (a b : E) :
+    ∫ x, Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) * Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2)
+      ∂(stdGaussian E) = Real.exp (inner ℝ a b) := by
+  have h (x : E) : Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) * Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2) =
+      Real.exp (inner ℝ (a + b) x) * Real.exp (-(‖a‖ ^ 2 + ‖b‖ ^ 2) / 2) := by
+    rw [← Real.exp_add, ← Real.exp_add, inner_add_left]
+    ring_nf
+  simp_rw [h]
+  rw [integral_mul_const, integral_exp_inner_stdGaussian, ← Real.exp_add, norm_add_sq_real]
+  ring_nf
+
+/-- **The `L²` distance of two Wick exponentials** (Krzakala--Zdeborová, Eq. (9.11)):
+`𝔼 (exp (⟪a, x⟫ - ‖a‖² / 2) - exp (⟪b, x⟫ - ‖b‖² / 2))²
+  = exp ‖a‖² - 2 exp ⟪a, b⟫ + exp ‖b‖²`. -/
+theorem integral_sq_wickExp_sub_wickExp_stdGaussian (a b : E) :
+    ∫ x, (Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) - Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2)) ^ 2
+      ∂(stdGaussian E) =
+      Real.exp (‖a‖ ^ 2) - 2 * Real.exp (inner ℝ a b) + Real.exp (‖b‖ ^ 2) := by
+  have hi (a b : E) : Integrable (fun x => Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) *
+      Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2)) (stdGaussian E) := by
+    refine ((integrable_exp_inner_stdGaussian (a + b)).mul_const
+      (Real.exp (-(‖a‖ ^ 2 + ‖b‖ ^ 2) / 2))).congr (.of_forall fun x => ?_)
+    beta_reduce
+    rw [← Real.exp_add, ← Real.exp_add, inner_add_left]
+    ring_nf
+  have hsq (u v : ℝ) : (u - v) ^ 2 = u * u - 2 * (u * v) + v * v := by ring
+  simp_rw [hsq]
+  rw [integral_add ?_ (hi b b), integral_sub (hi a a) ((hi a b).const_mul 2), integral_const_mul,
+    integral_wickExp_mul_wickExp_stdGaussian, integral_wickExp_mul_wickExp_stdGaussian,
+    integral_wickExp_mul_wickExp_stdGaussian, real_inner_self_eq_norm_sq,
+    real_inner_self_eq_norm_sq]
+  exact (hi a a).sub ((hi a b).const_mul 2)
+
 /-- `cosh (⟪a, x⟫ + m)` is integrable for a standard Gaussian vector. -/
 theorem integrable_cosh_inner_add_stdGaussian (a : E) (m : ℝ) :
     Integrable (fun x : E => Real.cosh (inner ℝ a x + m)) (stdGaussian E) := by

@@ -69,6 +69,11 @@ scoped notation "Mom[" k ", " μ ", " lam ", " y "]" =>
 scoped notation "postMean[" μ ", " lam ", " y "]" =>
   ∫ x, x ∂MeasureTheory.Measure.tilted μ (fun x => √lam * x * y - lam * x ^ 2 / 2)
 
+/-- `postVar[μ, lam, y]`: the posterior variance. -/
+scoped notation "postVar[" μ ", " lam ", " y "]" =>
+  ProbabilityTheory.variance id
+    (MeasureTheory.Measure.tilted μ (fun x => √lam * x * y - lam * x ^ 2 / 2))
+
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {R : ℝ} {lam : ℝ}
 
 /-- On `|x| ≤ R` the exponent is bounded by `√lam * R * |y| + lam * R² / 2`. -/
