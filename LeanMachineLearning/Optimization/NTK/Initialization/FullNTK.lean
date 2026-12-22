@@ -284,7 +284,7 @@ lemma integral_fullNTK_summand {d : ℕ}
 
 /-- Strong law of large numbers for empirical averages of the full NTK summand
 over an i.i.d. neuron sequence drawn from `𝒩(0, I_d) ⊗ 𝒩(0,1)`.
-Reuses the generalized `iid_average_tendsto_integral` from `NTK.Foundations.IIDAverage`. -/
+An instance of `ProbabilityTheory.ae_tendsto_mean_infinitePi`. -/
 theorem fullNTKSummand_tendsto_integral {d : ℕ}
     (φ : ℝ → ℝ) (hφ_meas : Measurable φ) (hdφ_meas : Measurable (deriv φ))
     (x x' : Fin d → ℝ)
@@ -309,10 +309,12 @@ theorem fullNTKSummand_tendsto_integral {d : ℕ}
   have hg_int : Integrable g ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
       (gaussianReal 0 1)) :=
     integrable_fullNTK_summand φ x x' hφ_int hdφ_int
-  have h_slln := iid_average_tendsto_integral ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (gaussianReal 0 1)) g hg_meas hg_int
+  have h_slln := ae_tendsto_mean_infinitePi ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
+      (gaussianReal 0 1)) hg_meas hg_int
   rw [integral_fullNTK_summand φ x x' hφ_int hdφ_int] at h_slln
-  exact h_slln
+  filter_upwards [h_slln] with seq h
+  refine h.congr fun n => ?_
+  rw [← Fin.sum_univ_eq_sum_range (fun i => g (seq i))]
 
 /-- Full matrix almost-sure convergence of the empirical NTK Gram matrix on dataset `X`
 to the deterministic limiting NTK Gram matrix. Assembles entrywise SLLN convergence

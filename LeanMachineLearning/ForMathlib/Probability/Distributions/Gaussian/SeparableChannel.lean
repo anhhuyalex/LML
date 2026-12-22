@@ -275,7 +275,7 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
     (fun _ _ => rfl) measurable_const hu (fun k => (measurable_const.mul (hu k)).sub
       (((hu k).pow_const 2).div_const 2)) (by positivity) (fun _ => by simp)
     (fun k x => (hub k x).trans (by linarith)) hDet (Z := fun k ω => ω k)
-    hasGaussianLaw_pi_coord (fun k => integral_eval_pi_gaussianReal k) (s := a) (s' := a')
+    IsGaussian.hasGaussianLaw_id (fun k => integral_eval_pi_gaussianReal k) (s := a) (s' := a')
     (c := fun k r => a k r ^ 2) (c' := fun k r => 2 * a k r * a' k r) (t := t) (δ := 1)
     (C := |C| + 2 * |A| * |C|) one_pos (fun k r _ => ha k r)
     (fun k r _ => ((ha k r).pow 2).congr_deriv (by simp))

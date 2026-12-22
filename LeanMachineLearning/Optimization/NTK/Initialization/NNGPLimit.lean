@@ -199,8 +199,9 @@ theorem empiricalCovariance_tendsto_integral
   have hg_meas : Measurable g := measurable_cov_summand φ hφ_meas (X α) (X β)
   have hg_int : Integrable g (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     integrable_cov_summand_of_memLp φ (X α) (X β) (hφ_L2 α) (hφ_L2 β)
-  simpa only [empiricalCovariance, g] using
-    iid_average_tendsto_integral _ g hg_meas hg_int
+  refine (ae_tendsto_mean_infinitePi _ hg_meas hg_int).mono fun rows h => h.congr fun n => ?_
+  rw [← Fin.sum_univ_eq_sum_range (fun i => g (rows i))]
+  rfl
 
 
 /-- **Theorem 2 (Full Matrix Strong Law of Large Numbers for the Covariance Tensor)**:

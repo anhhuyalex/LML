@@ -189,7 +189,8 @@ theorem indepFun_gaussianInit_mul_of_transpose_mul_eq_zero [Finite q] [Finite r]
   -- the joint law of `(W A, W B)` is Gaussian, being a linear image of `W`
   have hjoint : HasGaussianLaw (fun W : ι → κ → ℝ => (fun ik => X ik W, fun jl => Y jl W))
       (Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1) :=
-    (hasGaussianLaw_gaussianInit_id (ι := ι) (κ := κ)).map_fun
+    (IsGaussian.hasGaussianLaw_id (μ := Measure.pi fun _ : ι =>
+      Measure.pi fun _ : κ => gaussianReal 0 1)).map_fun
       (LinearMap.toContinuousLinearMap (LinearMap.prod
         ((LinearEquiv.curry ℝ ℝ ι q).symm.toLinearMap ∘ₗ
           mulRightLinearMap ι ℝ A)

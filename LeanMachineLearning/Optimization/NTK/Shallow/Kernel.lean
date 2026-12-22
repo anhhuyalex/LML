@@ -316,10 +316,11 @@ theorem ntk_convergence
   have hg_int : Integrable (fun w : Fin d → ℝ => σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x'))
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     integrable_ntkSummand hσ'_meas hC x x'
-  filter_upwards [iid_average_tendsto_integral (Measure.pi fun _ : Fin d => gaussianReal 0 1)
-    (fun w : Fin d → ℝ => σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x')) hg_meas hg_int]
-    with rows hrows
-  exact hrows.const_mul (x ⬝ᵥ x')
+  filter_upwards [ae_tendsto_mean_infinitePi (Measure.pi fun _ : Fin d => gaussianReal 0 1)
+    hg_meas hg_int] with rows hrows
+  refine (hrows.const_mul (x ⬝ᵥ x')).congr fun width => ?_
+  rw [← Fin.sum_univ_eq_sum_range (fun i => σ' (rows i ⬝ᵥ x) * σ' (rows i ⬝ᵥ x'))]
+  rfl
 
 /-! ### ReLU NTK closed form (Proposition 4.2) -/
 

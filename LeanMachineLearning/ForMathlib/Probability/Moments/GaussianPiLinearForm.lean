@@ -147,11 +147,6 @@ theorem integral_cosh_inner_add_stdGaussian (a : E) (m : ℝ) :
 
 end StdGaussian
 
-/-- The coordinates of a vector of i.i.d. standard Gaussians have a jointly Gaussian law. -/
-theorem hasGaussianLaw_pi_coord :
-    HasGaussianLaw (fun (g : κ → ℝ) (p : κ) => g p) (Measure.pi fun _ : κ => gaussianReal 0 1) :=
-  IsGaussian.hasGaussianLaw_id
-
 /-- The linear form `g ↦ a ⬝ᵥ g` of i.i.d. standard Gaussians is the inner product with the
 Euclidean vector `a`, after pushing the product measure to `stdGaussian`. -/
 private lemma dotProduct_eq_inner (a g : κ → ℝ) :

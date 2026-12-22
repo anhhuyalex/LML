@@ -70,7 +70,7 @@ theorem integral_interp_external_field_ibp_coord (N M : ℕ) {V : (Fin M → ℝ
     congr 1
     exact Finset.sum_congr rfl fun _ _ => by ring
   have hZ_gauss : HasGaussianLaw (fun (z' : Fin (N + 1) → ℝ) (j : Fin (N + 1)) => z' j) P :=
-    hasGaussianLaw_pi_coord
+    IsGaussian.hasGaussianLaw_id
   have hZ_mean (j : Fin (N + 1)) : ∫ z' : Fin (N + 1) → ℝ, z' j ∂P = 0 :=
     integral_pi_gaussianReal_coord j
   have hZ_cov (j l : Fin (N + 1)) :

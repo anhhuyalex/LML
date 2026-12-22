@@ -178,11 +178,12 @@ theorem empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
       (hφ_meas.comp (PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) β).measurable)
     have hg_int : Integrable g (multivariateGaussian 0 K) :=
       (hφ_L2 α).integrable_mul (hφ_L2 β)
-    have hslln := iid_average_tendsto_integral (multivariateGaussian 0 K) g hg_meas hg_int
+    have hslln := ae_tendsto_mean_infinitePi (multivariateGaussian 0 K) hg_meas hg_int
     filter_upwards [hslln] with Z hZ
     have h_scale := hZ.const_mul (σw ^ 2)
     simp_rw [← mul_assoc] at h_scale
-    exact h_scale.const_add (σb ^ 2)
+    refine (h_scale.const_add (σb ^ 2)).congr fun n => ?_
+    rw [← Fin.sum_univ_eq_sum_range (fun i => g (Z i))]
   exact ae_tendsto_matrix_of_forall_entry h_entry
 
 -- Measurability of the per-layer preactivation map used to build the conditional Gaussian.
