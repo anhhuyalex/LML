@@ -1371,8 +1371,8 @@ paths $q$ and all large $n$. Hence the numbers $\alpha V(q)+S_I(q)$ for $f_n$ an
         ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra,
         ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms,
         SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron,
-        MeasureTheory.tendsto_measureReal_inter_one,
-        MeasureTheory.tendsto_measureReal_biInter_finset_one,
+        MeasureTheory.tendsto_measureReal_inter_of_tendsto_univ,
+        MeasureTheory.tendsto_measureReal_biInter_finset_of_tendsto_univ,
         SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron_finset}
   \leanok
   \uses{thm:pp:independent-terms, def:pp:free-energy, lem:sg:parameter-selection,
@@ -2344,11 +2344,13 @@ A diagonal argument gives a subsequence that converges at every rational point, 
         SpinGlasses.floor_div_grid_mem_finset,
         SpinGlasses.roundedCascadeMeasure,
         SpinGlasses.integral_roundedCascadeMeasure,
+        SpinGlasses.tendsto_integral_roundedCascadeMeasure_of_ae_tendsto,
         SpinGlasses.tendsto_roundedCascadeMeasure,
         MeasureTheory.ae_mem_and_measure_singleton_ne_zero,
-        SpinGlasses.exists_cascade_of_roundedCascadeMeasure}
+        SpinGlasses.exists_cascade_of_roundedCascadeMeasure,
+        SpinGlasses.exists_tendsto_roundedCascade_overlapLaw}
   \leanok
-  \uses{def:sg:cascade-overlap}
+  \uses{def:sg:cascade-overlap, thm:sg:gg-law-space}
 For a probability measure $\mu$ on $\mathbb R$ and $m\in\mathbb N$, let $\rho_m(x)=\max(0,\min(1,\lfloor(m+1)x\rfloor/(m+1)))$, put $\varepsilon=\frac1{m+2}$, and let
 \[
  \mu_m=\frac1{1+2\varepsilon}\big((\rho_m)_*\mu+\varepsilon\,\delta_0+\varepsilon\,\delta_1\big).
@@ -2357,16 +2359,20 @@ Then:
 \begin{enumerate}
 \item $\mu_m$ is the law of the overlap $R_{01}$ of a Ruelle cascade with finitely many levels, parameters $0<\zeta_0<\dots<\zeta_{r-1}<1$ and values $0=q_0<\dots<q_r=1$, whose overlap array satisfies the Ghirlanda--Guerra identities; its law is $\sum_{p\le r}(\zeta_p-\zeta_{p-1})\delta_{q_p}$ with $\zeta_{-1}=0$, $\zeta_r=1$.
 \item If $\mu$ is carried by $[0,1]$, then $\mu_m\to\mu$ weakly.
+\item If $\mu$ is the marginal of a Ghirlanda--Guerra overlap law $\Gamma$ with diagonal $1$,
+then the full array laws of the rounded cascades tend weakly to $\Gamma$.
 \end{enumerate}
-The rounding $\rho_m$ is nondecreasing and moves each point of $[0,1]$ by at most $1/(m+1)$, so it does not split atoms of $\mu$.
+The rounding $\rho_m$ is nondecreasing and moves each point of $[0,1]$ by at most $1/(m+1)$, so it does not split atoms of $\mu$. More generally, if uniformly bounded measurable tests $g_m$ have pullbacks $g_m\circ\rho_m$ converging almost everywhere under $\mu$, their integrals against $\mu_m$ converge to the integral of the pullback limit. The extra endpoint terms vanish even for varying tests.
 \end{theorem}
 \begin{proof}
   \leanok
 The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and have positive mass (almost every point of a countable set carrying a measure is an atom of positive mass). List them increasingly as $q_0=0<\dots<q_r=1$ and let $\zeta_p$ be the mass of $[0,q_p]$; the Ruelle cascade with these parameters has the required overlap law. For (2), integrate a bounded continuous $\varphi$: $\rho_m$ moves points of $[0,1]$ by at most $1/(m+1)$, so $\int\varphi\circ\rho_m\,d\mu\to\int\varphi\,d\mu$ by dominated convergence, and the extra atoms have weight $O(1/m)$.
+For (3), the closed embedding of overlap laws into their two-replica marginals lifts the convergence in (2).
 \end{proof}
 
 \begin{theorem}[Restoring fresh patterns preserves a Ghirlanda--Guerra overlap law]\label{thm:pp:restoration-overlap-law}
   \lean{SpinGlasses.integral_sqrt_leafField_pi_mul,
+        SpinGlasses.exists_continuousMap_integral_tilted_cascade_gaussian,
         SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral,
         SpinGlasses.integral_overlapArray_patterns_add_eq,
         SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add,
@@ -2384,6 +2390,11 @@ Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a 
 \item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, then $\Psi(\Gamma)=\int F\big((R_{k,k'})_{k,k'<n}\big)\,d\Gamma(R)$.
 \end{enumerate}
 In the perceptron with $M+m$ patterns, take $G$ to be the Gibbs measure of the system with $M$ patterns and use the last $m$ patterns as the fresh fields in (1). If both sequences of overlap laws converge and the omitted limit is a Ghirlanda--Guerra overlap law, the limits are equal. Proposition~6.2 uses $m=2$ and $f\in C_c^\infty$, which is bounded and Lipschitz.
+For a bounded continuous test of both the overlap matrix and the restored fields, part (1)
+still defines a continuous function of the array law. On each finite cascade its value is the
+replica mean with the transformed fields from Theorem~\ref{thm:sg:gaussian-density}. The same
+transformation works simultaneously for any family of these tests, including the first- and
+second-moment tests used in Proposition~6.2.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2402,6 +2413,11 @@ For the perceptron, split the independent pattern law into its first $M$ and las
         SpinGlasses.prefixSecondMoment_le_integral_of_sq_le,
         SpinGlasses.integral_leafLabel_mul_eq_prefixSecondMoment,
         SpinGlasses.integral_leafLabel_eq,
+        SpinGlasses.hasLaw_labelLaw_pi,
+        SpinGlasses.integral_labelLaw_pi_prod,
+        SpinGlasses.integral_integral_labelLaw_pi_prod,
+        SpinGlasses.integral_integral_labelLaw_pi_pair_eq_prefixSecondMoment,
+        SpinGlasses.integral_integral_labelLaw_pi_visit_eq_prod_integral,
         SpinGlasses.hasLaw_labelLaw_pi_two_prod,
         MeasureTheory.Measure.infinitePi_prod_map_unzip,
         MeasureTheory.Measure.infinitePi_pi_map_transpose,
@@ -2416,6 +2432,11 @@ Let $(E,\tau)$ be a probability space and $h:E^r\to\mathbb R$ measurable with $|
  \mathbb E\big[h(\text{labels on the path to }\alpha)\,h(\text{labels on the path to }\beta)\big]=m_i.
 \]
 At a single leaf $\alpha$ the mean of $h(\text{labels on the path to }\alpha)$ is $\int h\,d\tau^r$, the same for every leaf. For two independent label families the corresponding mean of the product is the square of the one-family mean, both for a pair of leaves and for a single leaf. The same holds for marks generated along the paths by measurable functions of the marks above and of i.i.d.\ labels, with $h$ replaced by the composition of $h$ with the map from labels to marks; this covers the tilted mark kernels of Lemma~4.6, which after a change of density are again of this form with uniform labels on $[0,1]$. In the proof of Proposition~6.2 the pair means are the values $d_i$, and the single-leaf means, with the final residual of the visit integrated into $h$, are the constants $d_d$ and $e$. With $h$ the residual mean of $f'$ and $k$ the residual mean of $f'^2$, Jensen's inequality gives $h^2\le k$, hence $d_i\le d_d$; the squares are the product means $d_i^2$, $d_d^2$ and $e^2$ of the two restored mark components.
+The factorization holds for any finite set of independent components, with potentially different
+observables of the label path. It also holds under a common weighted sample of the leaves.
+For two visits, the mean over labels replaces each pair observable by its prefix second moment.
+For one visit, it replaces each path observable by its single-visit mean. The sampling space can
+be any finite measure space with measurable maps to the visited leaves.
 \end{theorem}
 \begin{proof}
   \leanok

@@ -442,8 +442,10 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron_finset {ι J : 
   refine ⟨T, hT, ?_, ?_, ?_⟩
   · obtain ⟨j, hj⟩ := hA
     exact fun i y hy => hbox j hj i y (Set.mem_iInter.1 hy ⟨j, hj⟩)
-  · simpa [T] using tendsto_measureReal_biInter_finset_one A.attach
-      (S := fun j : A => S j j.property) (fun j _ => hS j j.property)
+  · have hμ : Tendsto (fun _ : ι => uniformParameters[ℕ].real Set.univ) l (𝓝 1) := by
+      simpa using (tendsto_const_nhds (x := (1 : ℝ)))
+    simpa [T] using tendsto_measureReal_biInter_finset_of_tendsto_univ A.attach
+      (S := fun j : A => S j j.property) hμ (fun j _ => hS j j.property)
       (fun j _ => hlim j j.property)
   · intro y hy j hj l' _ Λ Γ hl hΛ heq
     exact hGG j hj y (hy.mono fun _ h => Set.mem_iInter.1 h ⟨j, hj⟩) hl hΛ heq

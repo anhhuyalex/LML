@@ -160,15 +160,11 @@ theorem exists_continuousMap_eq_parisiFunctional {Cz Cy : ℝ → ℝ}
       fun s t => by simp [hyc, projIcc_of_mem hI (hq s t)]
     exact (congrArg₂ (· - ·) (he₁ Λ hΛ) (he₂ Λ hΛ)).trans (integral_sub hi₁ hi₂).symm
   refine ⟨Φ₁ - Φ₂, hΦ, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr Γ hΓ h01 => ?_⟩
-  obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade r hζ0 hζ1 hmono
+  obtain ⟨G, hGp, hG, hΓe⟩ := exists_kernel_cascade_of_map_apply_zero_one_eq hζ0 hζ1
+    hmono hq hq0 (by simpa only [hqr] using hΓ) h01
   have hqm : ∀ m ≤ r, q m ∈ Icc (0 : ℝ) 1 := fun m hm =>
     ⟨hq0.symm.trans_le (hq (Nat.zero_le r) hm (Nat.zero_le m)),
       (hq hm (le_refl r) hm).trans_eq hqr⟩
-  have hl := isGhirlandaGuerraOverlapLaw_cascade hζ0 hζ1 hmono (q := fun p : Fin (r + 1) => q p)
-    (fun a b h => hq (Fin.is_le a) (Fin.is_le b) h) hq0 HasLaw.id G.measurable hG rfl
-  have hp := isProbabilityMeasure_of_eq_map_bind (P := cascadeLaw(ζ)) G.measurable
-    (K := fun α β : Fin r → ℕ => q (Fin.prefixOverlap α β)) rfl
-  have hΓe := hΓ.eq_of_map_apply_zero_one_eq (by simpa [hqr] using hl.1) (h01.trans hl.2.symm)
   have hψ : ∀ {C : ℝ → ℝ}, MonotoneOn C (Icc 0 1) → ∀ p < r, C (q p) ≤ C (q (p + 1)) :=
     fun hC p hp => hC (hqm p hp.le) (hqm (p + 1) hp) (hq hp.le hp p.le_succ)
   refine (hΦ (Fin r → ℕ) (fun α β => q (Fin.prefixOverlap α β)) (measurable_of_countable _)
@@ -240,11 +236,9 @@ theorem exists_tendsto_cascade_overlapLaw {Γ : ProbabilityMeasure (ℕ → ℕ 
   simp only [hqr] at hΓ'
   have hΓν : ∀ n, (Γ' n).map (fun R => R 0 1) = ν n := fun n =>
     ProbabilityMeasure.toMeasure_injective ((h01 n).trans (by simp only [hqp, hνp]))
-  obtain ⟨Γ₀, h1, h2, h3⟩ := exists_tendsto_of_tendsto_map_apply_zero_one hΓ'
+  have hlim := tendsto_of_tendsto_map_apply_zero_one hΓ' hΓ
     (by simpa only [hΓν] using hν)
-  have h0 : Γ₀ = Γ := ProbabilityMeasure.toMeasure_injective
-    (h1.eq_of_map_apply_zero_one_eq hΓ (congrArg ProbabilityMeasure.toMeasure h3))
-  exact ⟨Γ', h0 ▸ h2, fun n => ⟨hΓ' n, r n, ζ n, q n, hζ0 n, hζ1 n, hmono n, hq n, hq0 n, hqr n,
+  exact ⟨Γ', hlim, fun n => ⟨hΓ' n, r n, ζ n, q n, hζ0 n, hζ1 n, hmono n, hq n, hq0 n, hqr n,
     h01 n⟩⟩
 
 /-- **The infimum of the Parisi functional** (Panchenko, Eq. (3.12)) over all discrete order

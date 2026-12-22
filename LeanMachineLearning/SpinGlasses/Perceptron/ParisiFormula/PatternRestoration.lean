@@ -92,8 +92,8 @@ theorem integral_patternField_mul_patternField_pi {N : ℕ} {κ : Type*} [Fintyp
   rw [mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
 
 /-- Restoring finitely many patterns preserves the Ghirlanda–Guerra limit
-(OpenAI, Proposition 6.2, step (b)). Consider perceptrons with `N i` spins and with `M i + m` resp. `M i`
-patterns, with the same perturbation. If the laws of the overlap arrays of the system with `M i`
+(OpenAI, Proposition 6.2, step (b)). Compare systems with `N i` spins, `M i + m` and `M i`
+patterns, and the same perturbation. If the laws of the overlap arrays of the system with `M i`
 patterns converge to a Ghirlanda–Guerra overlap law `Γ`, and those of the system with `M i + m`
 patterns converge to `Γ'`, then all bounded continuous tests of finitely many overlaps have the
 same averages under `Γ'` and `Γ`. The activation `f` is bounded and Lipschitz. -/

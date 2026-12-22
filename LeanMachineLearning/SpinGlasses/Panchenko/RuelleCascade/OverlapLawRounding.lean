@@ -141,41 +141,54 @@ theorem integral_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m : ℕ)
     integral_dirac, integral_dirac]
   ring
 
+/-- Integrals of uniformly bounded, varying tests converge under grid rounding when their
+pullbacks by the rounding maps converge almost everywhere. The added endpoint masses vanish,
+also along any subsequence of grid indices tending to infinity. -/
+theorem tendsto_integral_roundedCascadeMeasure_of_ae_tendsto {μ : ProbabilityMeasure ℝ}
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {m : ι → ℕ} (hm : Tendsto m l atTop)
+    {g : ι → ℝ → ℝ} (hg : ∀ i, Measurable (g i)) {M : ℝ} (hM : ∀ i x, |g i x| ≤ M)
+    {φ : ℝ → ℝ} (hφ : ∀ᵐ x ∂(μ : Measure ℝ),
+      Tendsto (fun i => g i (max 0 (min 1 ((⌊((m i : ℝ) + 1) * x⌋ : ℝ) / ((m i : ℝ) + 1)))))
+        l (𝓝 (φ x))) :
+    Tendsto (fun i => ∫ x, g i x ∂(roundedCascadeMeasure μ (m i) : Measure ℝ))
+      l (𝓝 (∫ x, φ x ∂(μ : Measure ℝ))) := by
+  have hε : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 2)) atTop (𝓝 0) :=
+    ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat 1)).congr
+      fun n => by simp; ring
+  have hε0 := hε.comp hm
+  have h1 : Tendsto (fun i => (1 + 2 * (1 / ((m i : ℝ) + 2)))⁻¹) l (𝓝 1) := by
+    simpa using ((tendsto_const_nhds (x := (1 : ℝ))).add (hε0.const_mul 2)).inv₀ (by norm_num)
+  have h2 : Tendsto (fun i => 1 / ((m i : ℝ) + 2) * (g i 0 + g i 1)) l (𝓝 0) := by
+    refine squeeze_zero_norm (fun i => ?_) (by simpa only [zero_mul] using hε0.mul_const (M + M))
+    have hnonneg : 0 ≤ (1 : ℝ) / ((m i : ℝ) + 2) := by positivity
+    rw [norm_mul, Real.norm_of_nonneg hnonneg]
+    apply mul_le_mul_of_nonneg_left _ hnonneg
+    exact (norm_add_le (g i 0) (g i 1)).trans
+      (add_le_add ((Real.norm_eq_abs _).trans_le (hM i 0))
+        ((Real.norm_eq_abs _).trans_le (hM i 1)))
+  have h3 := tendsto_integral_filter_of_dominated_convergence (fun _ => M)
+    (.of_forall fun i =>
+      ((hg i).comp (monotone_floor_div_grid (m i)).measurable).aestronglyMeasurable)
+    (.of_forall fun i => .of_forall fun x => (Real.norm_eq_abs _).trans_le (hM i _))
+    (integrable_const _) hφ
+  exact (by simpa only [add_zero, one_mul, Function.comp_apply] using h1.mul (h3.add h2) :
+    Tendsto _ l _).congr fun i => (integral_roundedCascadeMeasure μ (m i) (hg i) (hM i)).symm
+
 theorem tendsto_roundedCascadeMeasure {μ : ProbabilityMeasure ℝ}
     (hμ : ∀ᵐ x ∂(μ : Measure ℝ), x ∈ Icc (0 : ℝ) 1) :
     Tendsto (roundedCascadeMeasure μ) atTop (𝓝 μ) := by
-  refine (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto).2 fun φ => ?_
-  have hε0 : Tendsto (fun m : ℕ => 1 / ((m : ℝ) + 2)) atTop (𝓝 0) :=
-    ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat 1)).congr
-      fun m => by simp; ring
-  have h1 : Tendsto (fun m : ℕ => (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹) atTop (𝓝 1) := by
-    have := (tendsto_const_nhds (x := (1 : ℝ)).add (hε0.const_mul 2)).inv₀ (by norm_num)
-    simpa using this
-  have h2 : Tendsto (fun m : ℕ => 1 / ((m : ℝ) + 2) * (φ 0 + φ 1)) atTop (𝓝 0) := by
-    simpa using hε0.mul_const (φ 0 + φ 1)
-  have h3 : Tendsto (fun m : ℕ =>
-      ∫ x, φ (max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))) ∂(μ : Measure ℝ))
-      atTop (𝓝 (∫ x, φ x ∂(μ : Measure ℝ))) := by
-    refine tendsto_integral_of_dominated_convergence (fun _ => ‖φ‖)
-      (fun m => (φ.continuous.measurable.comp
-        (monotone_floor_div_grid m).measurable).aestronglyMeasurable)
-      (integrable_const _) (fun m => ae_of_all _ fun x => φ.norm_coe_le_norm _) ?_
-    filter_upwards [hμ] with x hx
-    refine (φ.continuous.tendsto x).comp ?_
-    have hsub0 : Tendsto (fun m : ℕ =>
-        max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1))) - x) atTop (𝓝 0) :=
-      squeeze_zero_norm (fun m => by
-        simpa [Real.norm_eq_abs] using abs_floor_div_grid_sub_le m hx)
-        (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-    simpa [sub_add_cancel] using hsub0.add_const x
-  have heq : (fun m => ∫ x, φ x ∂(roundedCascadeMeasure μ m : Measure ℝ)) =
-      fun m : ℕ => (1 + 2 * (1 / ((m : ℝ) + 2)))⁻¹ *
-        ((∫ x, φ (max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))) ∂(μ : Measure ℝ)) +
-          1 / ((m : ℝ) + 2) * (φ 0 + φ 1)) :=
-    funext fun m => integral_roundedCascadeMeasure μ m φ.continuous.measurable
-      (fun x => by simpa [Real.norm_eq_abs] using φ.norm_coe_le_norm x)
-  rw [heq]
-  simpa using h1.mul (h3.add h2)
+  refine (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto).2 fun φ =>
+    tendsto_integral_roundedCascadeMeasure_of_ae_tendsto (m := id) tendsto_id
+      (g := fun _ => φ) (fun _ => φ.continuous.measurable)
+      (fun _ x => (Real.norm_eq_abs _).symm.trans_le (φ.norm_coe_le_norm x)) ?_
+  filter_upwards [hμ] with x hx
+  refine (φ.continuous.tendsto x).comp ?_
+  have hsub0 : Tendsto (fun m : ℕ =>
+      max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1))) - x) atTop (𝓝 0) :=
+    squeeze_zero_norm (fun m => by
+      simpa only [Real.norm_eq_abs] using abs_floor_div_grid_sub_le m hx)
+      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+  simpa only [id, sub_add_cancel, zero_add] using hsub0.add_const x
 
 /-- Each `roundedCascadeMeasure μ m` is the exact overlap law of a finite Ruelle cascade with
 `0 < ζ 0 < … < ζ (r - 1) < 1` and `0 = q 0 < … < q r = 1`. -/
@@ -256,5 +269,31 @@ theorem exists_cascade_of_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m
     rw [h01, hνp]
     exact congrArg Measure.sum (funext fun i => by rw [hqp i])
   exact ⟨r, ζ, q, Γ, hζ0, hζ1, hmono, hq, hq0, hqr, hΓ, h01', h01⟩
+
+/-- The arrays of the atom-preserving rounded cascades converge weakly to the original
+Ghirlanda–Guerra overlap law. Their two-replica marginals are exactly the rounded measures,
+including the added endpoint masses. -/
+theorem exists_tendsto_roundedCascade_overlapLaw {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) :
+    ∃ Γ' : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ), Tendsto Γ' atTop (𝓝 Γ) ∧
+      ∀ m, IsGhirlandaGuerraOverlapLaw 1 (Γ' m : Measure (ℕ → ℕ → ℝ)) ∧
+        (Γ' m).map (fun R => R 0 1) = roundedCascadeMeasure (Γ.map fun R => R 0 1) m ∧
+        ∃ (r : ℕ) (ζ q : ℕ → ℝ), (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧
+          StrictMonoOn ζ (Iio r) ∧ StrictMonoOn q (Iic r) ∧ q 0 = 0 ∧ q r = 1 ∧
+          ((Γ' m : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) =
+            Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
+              ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+                Measure.dirac (q p)) := by
+  choose r ζ q Γ' hζ0 hζ1 hζ hq hq0 hqr hΓ' hround hdirac using
+    fun m => exists_cascade_of_roundedCascadeMeasure (Γ.map fun R => R 0 1) m
+  have hmap m : (Γ' m).map (fun R => R 0 1) = roundedCascadeMeasure (Γ.map fun R => R 0 1) m :=
+    ProbabilityMeasure.toMeasure_injective (hround m)
+  have hsupp : ∀ᵐ x ∂(Γ.map (fun R => R 0 1) : Measure ℝ), x ∈ Icc (0 : ℝ) 1 :=
+    (ae_map_iff (Measurable.aemeasurable (by fun_prop)) measurableSet_Icc).2
+      hΓ.ae_apply_zero_one_mem_Icc
+  have hlim := tendsto_of_tendsto_map_apply_zero_one hΓ' hΓ
+    (by simpa only [hmap] using tendsto_roundedCascadeMeasure hsupp)
+  exact ⟨Γ', hlim, fun m => ⟨hΓ' m, hmap m, r m, ζ m, q m, hζ0 m, hζ1 m, hζ m, hq m,
+    hq0 m, hqr m, hdirac m⟩⟩
 
 end SpinGlasses
