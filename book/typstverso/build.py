@@ -410,6 +410,10 @@ class Builder:
         if self.ready and targets <= self.built_modules:
             return
         if self.prebuilt:
+            # LML: ExportLean.lean imports SubVerso, which the project's own build does not
+            # compile (LML only gets it as a dependency of Statlib). Build those two modules here,
+            # so that a cache miss works on a fresh checkout; a no-op once they are built.
+            run(["lake", "build", "SubVerso.Module", "SubVerso.Signature"], cwd=self.project)
             sysroot = run(["lake", "env", "lean", "--print-prefix"],
                           cwd=self.project, capture=True).strip()
             self.env = {**os.environ, "LEAN_SYSROOT": sysroot}
@@ -734,7 +738,7 @@ def main(argv=None):
     parser.add_argument("--refresh", action="store_true", help="Discard the extraction cache once")
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--prebuilt", action="store_true",
-                        help="LML: the Lean project is already built; do not run lake update/build or patch SubVerso")
+                        help="LML: the Lean project is already built; do not run lake update or patch SubVerso; build only the SubVerso modules ExportLean.lean imports")
     parser.add_argument("--export-script", type=Path, default=EXPORT_SCRIPT,
                         help="LML: path of ExportLean.lean")
     parser.add_argument("--jobs", type=int, default=1,

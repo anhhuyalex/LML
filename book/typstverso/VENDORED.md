@@ -28,7 +28,8 @@ built LML environment. This needs no patch and does not touch LML's SubVerso, wh
   keeps the ids apart.
 
 `build.py`
-* `--prebuilt`: do not run `lake update`/`lake build` or patch SubVerso; the project is built.
+* `--prebuilt`: do not run `lake update` or patch SubVerso, and build only the two SubVerso modules
+  that `ExportLean.lean` imports (`SubVerso.Module`, `SubVerso.Signature`); the project is built.
   The cache fingerprint then covers the toolchain/dependency pins (by content) and `ExportLean.lean`,
   not `build.py` or the Lean sources (see `CACHE_FORMAT`); a warning reports stale sources.
 * `--export-script`: `ExportLean.lean` lives next to `build.py`, not in the Lean project.
