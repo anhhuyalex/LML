@@ -2881,3 +2881,22 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
     Kept at the simplex case: no caller.
 12. `integral_add_le_integral_log_sum_exp_add` and the two shift lemmas assume a probability
     measure; a finite measure works with `mu.real univ` factors. Kept: every caller has mass one.
+
+### Second audit of 2026-12-22 (duplicates, aliases, generality)
+
+13. DONE. Strong law simultaneously over a separable parameter space for an equi-Lipschitz family,
+    Banach-valued (`ForMathlib/Probability/UniformStrongLaw.lean`), with "an average of `L`-Lipschitz
+    functions is `L`-Lipschitz". The `log (2 cosh)` statement is now a short instance, kept because it
+    discharges the measurability, Lipschitz and integrability conditions for two callers.
+14. DONE. Deleted restatements of existing results and changed the callers:
+    `isGaussian_pi_gaussianReal` (Tau Ceti `ProbabilityTheory.isGaussian_pi`), `hasGaussianLaw_pi_eval`,
+    `hasGaussianLaw_pi_coord`, `hasGaussianLaw_gaussianInit_id` (`IsGaussian.hasGaussianLaw_id`),
+    `NTK.iid_average_tendsto_integral` and its two Gaussian specialisations
+    (`ae_tendsto_mean_infinitePi`), `Real.summable_one_div_mul_log_sq`.
+15. DONE. `iterate_tanh_mul_le_pow_mul` uses Mathlib `le_geom`.
+16. Open, no caller: `integral_pi_ite_eq` is a case of "independent countably valued `X, Y` satisfy
+    `P (X = Y) = sum_a P (X = a) P (Y = a)`".
+17. Open, no caller: derive the Curie--Weiss and random field mean field equations from
+    `eq_tilted_of_forall_meanField_update_le`.
+18. Open: a repo-wide pass for theorems whose whole proof is one application of another theorem
+    (this audit covered the Chapter 9 additions and what they led to).

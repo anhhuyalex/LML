@@ -62,6 +62,8 @@ LML depends on Tau Ceti (`TauCetiProject/TauCeti`), a large library of probabili
 generalizations first (Octo, scope `["repo:anhhuyalex/LML"]`); this takes priority over new source text. Replace
 concrete types by Mathlib ones and weaken hypotheses when the proof allows; otherwise record in the plan what was
 kept and why. No thin wrapper definitions (scoped notations instead); model-independent lemmas go to `ForMathlib`.
+No thin wrapper theorems either: delete a theorem that only restates or instantiates another one and change its
+callers, however many there are (keep it only if it discharges real hypotheses). Open audit items: plan items 16–18.
 
 **Where things stand (22 December 2026).** Chapters 1–9 are formalized except the items below; the blueprint remark
 `rem:inference-zk:gap-status` lists every unformalized item (A proved elsewhere, B planned, C left out, with reasons).

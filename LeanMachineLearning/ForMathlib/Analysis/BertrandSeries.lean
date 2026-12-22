@@ -18,7 +18,7 @@ probability proportional to `w` has infinite entropy.
 
 ## Main results
 
-* `Real.summable_one_div_mul_log_sq`, `Real.not_summable_one_div_mul_log`
+* `Real.not_summable_one_div_mul_log`
 * `Real.summable_weight_and_not_summable_mul_abs_log`
 
 ## References
@@ -62,11 +62,6 @@ theorem summable_one_div_mul_log_pow_iff (k : ℕ) :
     summable_congr_atTop hcond, summable_mul_left_iff (inv_ne_zero (pow_ne_zero k
       (log_pos one_lt_two).ne'))]
 
-/-- `∑ 1 / (n log² n)` converges. -/
-theorem summable_one_div_mul_log_sq :
-    Summable fun n : ℕ => 1 / (((n : ℝ) + 2) * log (n + 2) ^ 2) :=
-  (summable_one_div_mul_log_pow_iff 2).2 (summable_one_div_nat_pow.2 one_lt_two)
-
 /-- `∑ 1 / (n log n)` diverges. -/
 theorem not_summable_one_div_mul_log :
     ¬Summable fun n : ℕ => 1 / (((n : ℝ) + 2) * log (n + 2)) := by
@@ -80,7 +75,8 @@ theorem summable_weight_and_not_summable_mul_abs_log :
     let w : ℕ → ℝ := fun n => 1 / (((n : ℝ) + 2) * log (n + 2) ^ 2)
     Summable w ∧ ¬Summable fun n => w n * |log (w n)| := by
   intro w
-  refine ⟨summable_one_div_mul_log_sq, fun h => not_summable_one_div_mul_log ?_⟩
+  refine ⟨(summable_one_div_mul_log_pow_iff 2).2 (summable_one_div_nat_pow.2 one_lt_two),
+    fun h => not_summable_one_div_mul_log ?_⟩
   rw [← summable_nat_add_iff 1] at h ⊢
   refine h.of_nonneg_of_le (fun n => ?_) fun n => ?_
   · exact one_div_nonneg.2 (mul_nonneg (by positivity) (log_nonneg (by
