@@ -81,6 +81,12 @@ theorem prod_gaussianPDFReal_signal_eq (g : α → κ → ℝ) (x : α) (y : κ 
     ← Finset.sum_div, ← Finset.sum_neg_distrib]
   rw [gaussianSignalEnergy_def]
 
+omit [MeasurableSpace α] in
+/-- Completing the square bounds the energy by half the squared norm of the observation. -/
+theorem gaussianSignalEnergy_le (g : α → κ → ℝ) (y : κ → ℝ) (x : α) :
+    gaussianSignalEnergy g y x ≤ ∑ k : κ, y k ^ 2 / 2 :=
+  Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (g x k - y k)]
+
 /-- **General posterior for an additive unit-variance Gaussian channel:** let `ν` be a
 probability prior on a standard Borel space `α`, `g : α → κ → ℝ` measurable, and
 `κ_ch x = ∏ k, N(g x k, 1)`. If a Markov kernel `η` satisfies
@@ -125,28 +131,11 @@ theorem ae_eq_posterior_gaussianSignal [StandardBorelSpace α] [Nonempty α] {ν
   have hf_meas (y : κ → ℝ) :
       Measurable fun x => ENNReal.ofReal (exp (gaussianSignalEnergy g y x) / Z y) :=
     ((hEm y).exp.div_const _).ennreal_ofReal
-  have hZ_pos (y : κ → ℝ) : 0 < Z y := by
-    have hle (x : α) : gaussianSignalEnergy g y x ≤ ∑ k : κ, y k ^ 2 / 2 :=
-      Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (g x k - y k)]
-    have hint : Integrable (fun x => exp (gaussianSignalEnergy g y x)) ν :=
-      (integrable_const (exp (∑ k : κ, y k ^ 2 / 2))).mono' (hEm y).exp.aestronglyMeasurable
-        (.of_forall fun x => by
-          rw [Real.norm_of_nonneg (exp_pos _).le]; exact exp_le_exp.2 (hle x))
-    rw [show Z y = ∫ x, exp (gaussianSignalEnergy g y x) ∂ν from rfl,
-      integral_pos_iff_support_of_nonneg (fun _ => (exp_pos _).le) hint]
-    have hsupp : Function.support (fun x => exp (gaussianSignalEnergy g y x)) = Set.univ := by
-      ext x; simp [(exp_pos _).ne']
-    rw [hsupp, measure_univ]
-    exact zero_lt_one
+  have hZ_pos (y : κ → ℝ) : 0 < Z y :=
+    integral_exp_pos_of_ae_le (hEm y).aemeasurable (ae_of_all _ (gaussianSignalEnergy_le g y))
   have hη_dens (y : κ → ℝ) :
       η y = ν.withDensity fun x => ENNReal.ofReal (exp (gaussianSignalEnergy g y x) / Z y) := by
     ext s hs
-    have hle (x : α) : gaussianSignalEnergy g y x ≤ ∑ k : κ, y k ^ 2 / 2 :=
-      Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (g x k - y k)]
-    have hint : Integrable (fun x => exp (gaussianSignalEnergy g y x)) ν :=
-      (integrable_const (exp (∑ k : κ, y k ^ 2 / 2))).mono' (hEm y).exp.aestronglyMeasurable
-        (.of_forall fun x => by
-          rw [Real.norm_of_nonneg (exp_pos _).le]; exact exp_le_exp.2 (hle x))
     rw [hη y, tilted_apply' ν (gaussianSignalEnergy g y) hs, withDensity_apply _ hs]
   refine ae_eq_posterior_of_mul_eq_mul (μ := ν) (ν := ν) (ρ := volume)
     (p := fun _ => 1) (L := L)
@@ -197,11 +186,6 @@ theorem measurable_gaussianSignalEnergy {g : α → κ → ℝ} (hg : Measurable
     (((measurable_pi_apply k).comp measurable_fst).mul
         ((measurable_pi_apply k).comp (hg.comp measurable_snd))).sub
       ((((measurable_pi_apply k).comp (hg.comp measurable_snd)).pow_const 2).div_const 2)
-
-omit [MeasurableSpace α] in
-theorem gaussianSignalEnergy_le (g : α → κ → ℝ) (y : κ → ℝ) (x : α) :
-    gaussianSignalEnergy g y x ≤ ∑ k : κ, y k ^ 2 / 2 :=
-  Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (g x k - y k)]
 
 theorem isProbabilityMeasure_tilted_gaussianSignalEnergy {ν : Measure α} [IsFiniteMeasure ν]
     [NeZero ν]

@@ -77,6 +77,84 @@ theorem neg_div_two_le_sum_symPairs_sq_integral_sub {T : Measure α} [IsProbabil
     field_simp
   linarith
 
+omit [MeasurableSpace α] in
+private theorem two_mul_sum_symPairs_mul_sub_eq (a : ι → ℝ) (c : ℝ) :
+    2 * (∑ p : SymPairs ι, a p.val.1 * a p.val.2) - 2 * c * ∑ i, a i =
+      ((∑ i, a i) - c) ^ 2 - c ^ 2 + ∑ i, a i ^ 2 := by
+  rw [sum_symPairs_mul_eq]
+  ring
+
+/-- The planted part of the Guerra derivative on an overlap bin. The bin controls the
+second moment of the centered overlap, and the diagonal contributes at most `N * R ^ 4`. -/
+private theorem sum_symPairs_mul_integral_sub_le_of_ae_abs_sum_sub_le {T : Measure α} [IsProbabilityMeasure T]
+    {v : α → ι → ℝ} (hv : ∀ i, Measurable fun x => v x i)
+    {b : ι → ℝ} {R m ε : ℝ} (hb : ∀ i, |b i| ≤ R) (hR : ∀ x i, |v x i| ≤ R)
+    (hbin : ∀ᵐ x ∂T, |(∑ i, b i * v x i) - Fintype.card ι * m| ≤ Fintype.card ι * ε) :
+    2 * (∑ p : SymPairs ι, b p.val.1 * b p.val.2 *
+        ∫ x, v x p.val.1 * v x p.val.2 ∂T) -
+      2 * (Fintype.card ι * m) * ∑ i, b i * ∫ x, v x i ∂T ≤
+    (Fintype.card ι * ε) ^ 2 - (Fintype.card ι * m) ^ 2 + Fintype.card ι * R ^ 4 := by
+  have hbnd (x : α) (i : ι) : |b i * v x i| ≤ R ^ 2 :=
+    abs_mul_le_mul_of_abs_le (hb i) (hR x i) |>.trans_eq (sq R).symm
+  have hpair (p : SymPairs ι) : Integrable
+      (fun x => (b p.val.1 * v x p.val.1) * (b p.val.2 * v x p.val.2)) T :=
+    integrable_of_measurable_bound ((hv _).const_mul _ |>.mul ((hv _).const_mul _))
+      fun x => abs_mul_le_mul_of_abs_le (hbnd x _) (hbnd x _)
+  have hsite (i : ι) : Integrable (fun x => b i * v x i) T :=
+    integrable_of_measurable_bound ((hv i).const_mul _) (hbnd · i)
+  have hpair' (p : SymPairs ι) :
+      (∫ x, (b p.val.1 * v x p.val.1) * (b p.val.2 * v x p.val.2) ∂T) =
+      b p.val.1 * b p.val.2 * ∫ x, v x p.val.1 * v x p.val.2 ∂T := by
+    rw [← integral_const_mul]
+    exact integral_congr_ae (ae_of_all _ fun x => by ring)
+  calc
+    _ = ∫ x, 2 * (∑ p : SymPairs ι, (b p.val.1 * v x p.val.1) * (b p.val.2 * v x p.val.2)) -
+        2 * (Fintype.card ι * m) * ∑ i, b i * v x i ∂T := by
+      rw [integral_sub ((integrable_finsetSum _ fun p _ => hpair p).const_mul _)
+        ((integrable_finsetSum _ fun i _ => hsite i).const_mul _), integral_const_mul,
+        integral_const_mul, integral_finsetSum _ (fun p _ => hpair p),
+        integral_finsetSum _ (fun i _ => hsite i)]
+      simp_rw [hpair', integral_const_mul]
+    _ ≤ ∫ _x : α, ((Fintype.card ι * ε) ^ 2 - (Fintype.card ι * m) ^ 2 +
+        Fintype.card ι * R ^ 4) ∂T := by
+      refine integral_mono_ae ?_ (integrable_const _) ?_
+      · exact ((integrable_finsetSum _ fun p _ => hpair p).const_mul _).sub
+          ((integrable_finsetSum _ fun i _ => hsite i).const_mul _)
+      filter_upwards [hbin] with x hx
+      rw [two_mul_sum_symPairs_mul_sub_eq (fun i => b i * v x i)]
+      have hs := pow_le_pow_left₀ (abs_nonneg _) hx 2
+      rw [sq_abs] at hs
+      have hd : (∑ i, (b i * v x i) ^ 2) ≤ Fintype.card ι * R ^ 4 := by
+        calc
+          _ ≤ ∑ _i : ι, (R ^ 2) ^ 2 :=
+            sum_le_sum fun i _ => by
+              simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hbnd x i) 2
+          _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+      linarith only [hs, hd]
+    _ = _ := by simp
+
+/-- For a Gibbs law carried by a bin of radius `ε` around `m), the fixed-signal
+Guerra integrand is bounded by `-lam * N * m² / 2 + lam * N * ε² + lam * R⁴`. -/
+theorem spike_derivative_integrand_le {T : Measure α} [IsProbabilityMeasure T] [Nonempty ι]
+    {v : α → ι → ℝ} (hv : ∀ i, Measurable fun x => v x i)
+    {b : ι → ℝ} {R lam m ε : ℝ} (hlam : 0 ≤ lam) (hb : ∀ i, |b i| ≤ R)
+    (hR : ∀ x i, |v x i| ≤ R)
+    (hbin : ∀ᵐ x ∂T, |(∑ i, b i * v x i) - Fintype.card ι * m| ≤ Fintype.card ι * ε) :
+    lam / Fintype.card ι * ∑ p : SymPairs ι,
+      (2 * b p.val.1 * b p.val.2 * (∫ x, v x p.val.1 * v x p.val.2 ∂T) -
+        (∫ x, v x p.val.1 * v x p.val.2 ∂T) ^ 2) -
+      lam * m * ∑ i, (2 * b i * (∫ x, v x i ∂T) - (∫ x, v x i ∂T) ^ 2) ≤
+    -(lam * Fintype.card ι * m ^ 2 / 2) + lam * Fintype.card ι * ε ^ 2 + lam * R ^ 4 := by
+  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  have hp := mul_le_mul_of_nonneg_left
+    (sum_symPairs_mul_integral_sub_le_of_ae_abs_sum_sub_le hv hb hR hbin) (div_nonneg hlam hN.le)
+  have hr := neg_div_two_le_sum_symPairs_sq_integral_sub (T := T) hv hR (m := m) hlam
+  simp_rw [Finset.sum_sub_distrib, mul_assoc (2 : ℝ), ← Finset.mul_sum]
+  field_simp [hN.ne'] at hp ⊢
+  have hr' := mul_le_mul_of_nonneg_right hr hN.le
+  field_simp [hN.ne'] at hr'
+  linarith only [hp, hr']
+
 end Pointwise
 
 
@@ -166,6 +244,34 @@ theorem abs_spikeFeature_le (hv : ∀ x i, |v x i| ≤ R) (hR0 : 0 ≤ R) (k : S
 
 
 
+omit [MeasurableSpace α] [StandardBorelSpace α] [Nonempty α] in
+private theorem sum_spikeStrength_mul_deriv {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ m)
+    (θ : ℝ) (f : SymPairs ι ⊕ ι → ℝ) :
+    ∑ k, spikeStrength lam m θ k * spikeStrengthDeriv lam m θ k * f k =
+      sin θ * cos θ * (lam / Fintype.card ι * ∑ p : SymPairs ι, f (Sum.inl p) -
+        lam * m * ∑ i : ι, f (Sum.inr i)) := by
+  have hc1 : √(lam / Fintype.card ι) * √(lam / Fintype.card ι) = lam / Fintype.card ι :=
+    Real.mul_self_sqrt (by positivity)
+  have hc2 : √(lam * m) * √(lam * m) = lam * m := Real.mul_self_sqrt (mul_nonneg hlam hm)
+  rw [Fintype.sum_sum_type]
+  simp only [spikeStrength_def, spikeStrengthDeriv, Sum.elim_inl, Sum.elim_inr]
+  have e1 : ∀ x : ℝ, √(lam / Fintype.card ι) * sin θ * (√(lam / Fintype.card ι) * cos θ) * x =
+      sin θ * cos θ * (lam / Fintype.card ι * x) := fun x => by
+    calc _ = (√(lam / Fintype.card ι) * √(lam / Fintype.card ι)) * (sin θ * cos θ) * x := by ring
+      _ = _ := by rw [hc1]; ring
+  have e2 : ∀ x : ℝ, √(lam * m) * cos θ * -(√(lam * m) * sin θ) * x =
+      sin θ * cos θ * (-(lam * m * x)) := fun x => by
+    calc _ = -((√(lam * m) * √(lam * m)) * (sin θ * cos θ) * x) := by ring
+      _ = _ := by rw [hc2]; ring
+  have s1 : ∀ f : SymPairs ι → ℝ, ∑ x, sin θ * cos θ * (lam / Fintype.card ι * f x) =
+      sin θ * cos θ * (lam / Fintype.card ι * ∑ x, f x) := fun f => by
+    rw [← Finset.mul_sum, ← Finset.mul_sum]
+  have s2 : ∀ f : ι → ℝ, ∑ x, sin θ * cos θ * (-(lam * m * f x)) =
+      sin θ * cos θ * (-(lam * m * ∑ x, f x)) := fun f => by
+    rw [← Finset.mul_sum, Finset.sum_neg_distrib, ← Finset.mul_sum]
+  rw [Finset.sum_congr rfl fun p _ => e1 _, Finset.sum_congr rfl fun i _ => e2 _, s1, s2]
+  ring
+
 /-- **Derivative of the spike free entropy along the Guerra interpolation** (Section 8.4):
 `d/dθ 𝔼 log Z = sin θ cos θ (lam / N ∑_{i ≤ j} 𝔼⟨x_i x_j⟩² - lam m ∑_i 𝔼⟨x_i⟩²)`. -/
 theorem hasDerivAt_spikeFreeEntropy (hv : ∀ i, Measurable fun x => v x i)
@@ -184,28 +290,32 @@ theorem hasDerivAt_spikeFreeEntropy (hv : ∀ i, Measurable fun x => v x i)
     (fun k r => hasDerivAt_spikeStrength lam m k r) (A := √(lam / Fintype.card ι) + √(lam * m))
     (fun k r => abs_spikeStrength_le lam m r k) (C := √(lam / Fintype.card ι) + √(lam * m))
     (fun k r => abs_spikeStrengthDeriv_le lam m r k) θ
-  refine h.congr_deriv ?_
-  have hc1 : √(lam / Fintype.card ι) * √(lam / Fintype.card ι) = lam / Fintype.card ι :=
-    Real.mul_self_sqrt (by positivity)
-  have hc2 : √(lam * m) * √(lam * m) = lam * m := Real.mul_self_sqrt (mul_nonneg hlam hm)
-  rw [Fintype.sum_sum_type]
-  simp only [spikeStrength, spikeStrengthDeriv, Sum.elim_inl, Sum.elim_inr]
-  have e1 : ∀ x : ℝ, √(lam / Fintype.card ι) * sin θ * (√(lam / Fintype.card ι) * cos θ) * x =
-      sin θ * cos θ * (lam / Fintype.card ι * x) := fun x => by
-    calc _ = (√(lam / Fintype.card ι) * √(lam / Fintype.card ι)) * (sin θ * cos θ) * x := by ring
-      _ = _ := by rw [hc1]; ring
-  have e2 : ∀ x : ℝ, √(lam * m) * cos θ * -(√(lam * m) * sin θ) * x =
-      sin θ * cos θ * (-(lam * m * x)) := fun x => by
-    calc _ = -((√(lam * m) * √(lam * m)) * (sin θ * cos θ) * x) := by ring
-      _ = _ := by rw [hc2]; ring
-  have s1 : ∀ f : SymPairs ι → ℝ, ∑ x, sin θ * cos θ * (lam / Fintype.card ι * f x) =
-      sin θ * cos θ * (lam / Fintype.card ι * ∑ x, f x) := fun f => by
-    rw [← Finset.mul_sum, ← Finset.mul_sum]
-  have s2 : ∀ f : ι → ℝ, ∑ x, sin θ * cos θ * (-(lam * m * f x)) =
-      sin θ * cos θ * (-(lam * m * ∑ x, f x)) := fun f => by
-    rw [← Finset.mul_sum, Finset.sum_neg_distrib, ← Finset.mul_sum]
-  rw [Finset.sum_congr rfl fun p _ => e1 _, Finset.sum_congr rfl fun i _ => e2 _, s1, s2]
-  ring
+  exact h.congr_deriv (sum_spikeStrength_mul_deriv hlam hm θ _)
+
+
+omit [StandardBorelSpace α] [Nonempty α] [IsProbabilityMeasure ν] in
+/-- The angular Guerra derivative at a fixed hidden signal, for a finite nonzero
+reference measure. Each coordinate contributes its planted term minus its two-replica term. -/
+theorem hasDerivAt_integral_separableLogZ_spikeStrength {T : Measure α} [IsFiniteMeasure T] [NeZero T]
+    (hv : ∀ i, Measurable fun x => v x i) (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R)
+    {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ m) (ξ : α) (θ : ℝ) :
+    HasDerivAt (fun r => ∫ z, separableLogZ T (spikeStrength lam m r) (spikeFeature v) ξ z
+        ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1))
+      (sin θ * cos θ * (lam / Fintype.card ι * (∑ p : SymPairs ι,
+        ∫ z, (2 * spikeFeature v (Sum.inl p) ξ *
+          separableMean T (spikeStrength lam m θ) (spikeFeature v) ξ z (Sum.inl p) -
+          separableMean T (spikeStrength lam m θ) (spikeFeature v) ξ z (Sum.inl p) ^ 2)
+        ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1)) - lam * m * ∑ i : ι,
+        ∫ z, (2 * spikeFeature v (Sum.inr i) ξ *
+          separableMean T (spikeStrength lam m θ) (spikeFeature v) ξ z (Sum.inr i) -
+          separableMean T (spikeStrength lam m θ) (spikeFeature v) ξ z (Sum.inr i) ^ 2)
+        ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1))) θ := by
+  have h := hasDerivAt_integral_separableLogZ (ν := T) (u := spikeFeature v)
+    (measurable_spikeFeature hv) (B := R * R + R) (by positivity) (abs_spikeFeature_le hR hR0 ·)
+    ξ (a := fun k r => spikeStrength lam m r k) (a' := fun k r => spikeStrengthDeriv lam m r k)
+    (fun k r => hasDerivAt_spikeStrength lam m k r) (fun k r => abs_spikeStrength_le lam m r k)
+    (fun k r => abs_spikeStrengthDeriv_le lam m r k) θ
+  exact h.congr_deriv (sum_spikeStrength_mul_deriv hlam hm θ _)
 
 
 omit [StandardBorelSpace α] [Nonempty α] in

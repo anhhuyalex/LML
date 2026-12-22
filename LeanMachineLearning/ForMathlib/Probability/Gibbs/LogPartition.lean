@@ -55,33 +55,12 @@ theorem abs_log_partition_le [NeZero μ] (hD : Measurable D) (hX : ∀ k, Measur
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (z : K → ℝ) :
     |Real.log (∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ)| ≤
       |Real.log (μ.real univ)| + (Eb + ∑ k, |z k| * B) := by
-  set S : ℝ := Eb + ∑ k, |z k| * B with hS
-  have hbd : ∀ a, |D a + ∑ k, z k * X k a| ≤ S :=
-    fun a => abs_add_sum_mul_le (D a) z (fun k => X k a) (hDb a) (fun k => hXb k a)
-  have hi := integrable_exp_linear (μ := μ) hD hX hDb hXb z
-  have hpos : 0 < ∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ := integral_exp_pos hi
-  have hμ : 0 < μ.real univ := measureReal_univ_pos
-  have hup : ∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ ≤ Real.exp S * μ.real univ := by
-    have := integral_mono hi (integrable_const (Real.exp S)) fun a =>
-      Real.exp_le_exp.2 ((le_abs_self _).trans (hbd a))
-    simpa [mul_comm] using this
-  have hlow : Real.exp (-S) * μ.real univ ≤ ∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ := by
-    have := integral_mono (integrable_const (Real.exp (-S))) hi fun a =>
-      Real.exp_le_exp.2 (by linarith [neg_abs_le (D a + ∑ k, z k * X k a), hbd a])
-    simpa [mul_comm] using this
-  have h1 : Real.log (∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ) ≤
-      S + Real.log (μ.real univ) := by
-    calc _ ≤ Real.log (Real.exp S * μ.real univ) := Real.log_le_log hpos hup
-      _ = S + Real.log (μ.real univ) := by
-        rw [Real.log_mul (Real.exp_pos _).ne' hμ.ne', Real.log_exp]
-  have h2 : -S + Real.log (μ.real univ) ≤
-      Real.log (∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ) := by
-    calc -S + Real.log (μ.real univ) = Real.log (Real.exp (-S) * μ.real univ) := by
-          rw [Real.log_mul (Real.exp_pos _).ne' hμ.ne', Real.log_exp]
-      _ ≤ _ := Real.log_le_log (mul_pos (Real.exp_pos _) hμ) hlow
-  rw [abs_le]
-  constructor <;>
-    linarith [neg_abs_le (Real.log (μ.real univ)), le_abs_self (Real.log (μ.real univ))]
+  have hm : Measurable (fun a => D a + ∑ k, z k * X k a) :=
+    hD.add (Finset.measurable_sum _ fun k _ => (hX k).const_mul (z k))
+  have hb := abs_log_integral_exp_sub_log_measureReal_le (μ := μ) hm.aemeasurable
+    (ae_of_all _ fun a => abs_add_sum_mul_le (D a) z (fun k => X k a) (hDb a) (fun k => hXb k a))
+  exact (abs_le.2 ⟨by linarith only [(abs_le.1 hb).1, neg_abs_le (Real.log (μ.real univ))],
+    by linarith only [(abs_le.1 hb).2, le_abs_self (Real.log (μ.real univ))]⟩)
 
 omit [DecidableEq K] in
 /-- **Derivative of the expected log-partition function along a random path of parameters.**

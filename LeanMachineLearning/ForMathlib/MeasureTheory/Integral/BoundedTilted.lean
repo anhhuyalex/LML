@@ -74,22 +74,41 @@ theorem isProbabilityMeasure_tilted_of_ae_le [IsFiniteMeasure μ] [NeZero μ]
     IsProbabilityMeasure (μ.tilted f) :=
   isProbabilityMeasure_tilted (integrable_exp_of_ae_le hf hbound)
 
-/-- On a probability space, the partition integral of an energy bounded by `C` lies in
-`[exp (-C), exp C]`. -/
-theorem integral_exp_mem_Icc_of_ae_abs_le [IsProbabilityMeasure μ]
+/-- On a finite measure space a bounded energy gives upper and lower bounds on its
+partition integral, with both bounds scaled by the mass of the measure. -/
+theorem integral_exp_mem_Icc_of_ae_abs_le_mul_measureReal [IsFiniteMeasure μ]
     (hf : AEMeasurable f μ) (hbound : ∀ᵐ a ∂μ, |f a| ≤ C) :
-    ∫ a, Real.exp (f a) ∂μ ∈ Set.Icc (Real.exp (-C)) (Real.exp C) := by
-  have hi := integrable_exp_of_ae_le hf (hbound.mono fun a ha =>
-    (le_abs_self (f a)).trans ha)
+    ∫ a, Real.exp (f a) ∂μ ∈ Set.Icc (Real.exp (-C) * μ.real univ) (Real.exp C * μ.real univ) := by
+  have hi := integrable_exp_of_ae_le hf (hbound.mono fun a ha => (le_abs_self (f a)).trans ha)
   constructor
   · calc
-      _ = ∫ _a : α, Real.exp (-C) ∂μ := by simp
+      _ = ∫ _a : α, Real.exp (-C) ∂μ := by simp [mul_comm]
       _ ≤ _ := integral_mono_ae (integrable_const _) hi (hbound.mono fun a ha =>
         Real.exp_le_exp.mpr ((neg_le_neg ha).trans (neg_abs_le _)))
   · calc
       _ ≤ ∫ _a : α, Real.exp C ∂μ := integral_mono_ae hi (integrable_const _)
         (hbound.mono fun a ha => Real.exp_le_exp.mpr ((le_abs_self _).trans ha))
-      _ = _ := by simp
+      _ = _ := by simp [mul_comm]
+
+/-- The log-partition function of a bounded energy differs from the log of the mass by at
+most the energy bound. -/
+theorem abs_log_integral_exp_sub_log_measureReal_le [IsFiniteMeasure μ] [NeZero μ]
+    (hf : AEMeasurable f μ) (hbound : ∀ᵐ a ∂μ, |f a| ≤ C) :
+    |Real.log (∫ a, Real.exp (f a) ∂μ) - Real.log (μ.real univ)| ≤ C := by
+  obtain ⟨hl, hu⟩ := integral_exp_mem_Icc_of_ae_abs_le_mul_measureReal hf hbound
+  have hμ : 0 < μ.real univ := measureReal_univ_pos
+  have hZ := (mul_pos (Real.exp_pos _) hμ).trans_le hl
+  have hl' := Real.log_le_log (mul_pos (Real.exp_pos _) hμ) hl
+  have hu' := Real.log_le_log hZ hu
+  rw [Real.log_mul (Real.exp_pos _).ne' hμ.ne', Real.log_exp] at hl' hu'
+  exact abs_le.mpr ⟨le_sub_iff_add_le.mpr hl', sub_le_iff_le_add.mpr hu'⟩
+
+/-- On a probability space, the partition integral of an energy bounded by `C` lies in
+`[exp (-C), exp C]`. -/
+theorem integral_exp_mem_Icc_of_ae_abs_le [IsProbabilityMeasure μ]
+    (hf : AEMeasurable f μ) (hbound : ∀ᵐ a ∂μ, |f a| ≤ C) :
+    ∫ a, Real.exp (f a) ∂μ ∈ Set.Icc (Real.exp (-C)) (Real.exp C) := by
+  simpa using integral_exp_mem_Icc_of_ae_abs_le_mul_measureReal hf hbound
 
 /-- The logarithmic partition function of a bounded energy on a probability space is
 bounded by the same constant. This applies to continuous and singular base laws alike. -/
