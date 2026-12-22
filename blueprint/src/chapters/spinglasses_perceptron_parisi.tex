@@ -2370,6 +2370,7 @@ The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and hav
         SpinGlasses.prefixSecondMoment_le,
         SpinGlasses.prefixSecondMoment_last,
         SpinGlasses.monotone_prefixSecondMoment,
+        SpinGlasses.prefixSecondMoment_le_integral_of_sq_le,
         SpinGlasses.integral_leafLabel_mul_eq_prefixSecondMoment,
         SpinGlasses.integral_leafLabel_eq,
         SpinGlasses.hasLaw_labelLaw_pi_two_prod,
@@ -2381,11 +2382,11 @@ The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and hav
         SpinGlasses.exists_integral_pathMark_mul_eq_prefixSecondMoment}
   \leanok
   \uses{def:sg:leaf-label, def:sg:cascade-overlap}
-Let $(E,\tau)$ be a probability space and $h:E^r\to\mathbb R$ measurable with $|h|\le M$. For $i\le r$ let $h_i(u)=\int h(u,v)\,d\tau^{r-i}(v)$ be the conditional mean given the first $i$ coordinates, and $m_i=\int h_i^2\,d\tau^i$. Then $0\le m_0\le m_1\le\dots\le m_r=\int h^2\,d\tau^r\le M^2$. If the edges of the tree $\mathbb N^{\le r}$ carry i.i.d.\ labels with law $\tau$ and $\alpha,\beta$ are leaves whose paths share exactly $i$ edges, then
+Let $(E,\tau)$ be a probability space and $h:E^r\to\mathbb R$ measurable with $|h|\le M$. For $i\le r$ let $h_i(u)=\int h(u,v)\,d\tau^{r-i}(v)$ be the conditional mean given the first $i$ coordinates, and $m_i=\int h_i^2\,d\tau^i$. Then $0\le m_0\le m_1\le\dots\le m_r=\int h^2\,d\tau^r\le M^2$. In particular $m_i\le\int k\,d\tau^r$ for every integrable $k\ge h^2$. If the edges of the tree $\mathbb N^{\le r}$ carry i.i.d.\ labels with law $\tau$ and $\alpha,\beta$ are leaves whose paths share exactly $i$ edges, then
 \[
  \mathbb E\big[h(\text{labels on the path to }\alpha)\,h(\text{labels on the path to }\beta)\big]=m_i.
 \]
-At a single leaf $\alpha$ the mean of $h(\text{labels on the path to }\alpha)$ is $\int h\,d\tau^r$, the same for every leaf. For two independent label families the corresponding mean of the product is the square of the one-family mean, both for a pair of leaves and for a single leaf. The same holds for marks generated along the paths by measurable functions of the marks above and of i.i.d.\ labels, with $h$ replaced by the composition of $h$ with the map from labels to marks; this covers the tilted mark kernels of Lemma~4.6, which after a change of density are again of this form with uniform labels on $[0,1]$. In the proof of Proposition~6.2 the pair means are the values $d_i$, and the single-leaf means, with the final residual of the visit integrated into $h$, are the constants $d_d$ and $e$; the squares are the product means $d_i^2$, $d_d^2$ and $e^2$ of the two restored mark components.
+At a single leaf $\alpha$ the mean of $h(\text{labels on the path to }\alpha)$ is $\int h\,d\tau^r$, the same for every leaf. For two independent label families the corresponding mean of the product is the square of the one-family mean, both for a pair of leaves and for a single leaf. The same holds for marks generated along the paths by measurable functions of the marks above and of i.i.d.\ labels, with $h$ replaced by the composition of $h$ with the map from labels to marks; this covers the tilted mark kernels of Lemma~4.6, which after a change of density are again of this form with uniform labels on $[0,1]$. In the proof of Proposition~6.2 the pair means are the values $d_i$, and the single-leaf means, with the final residual of the visit integrated into $h$, are the constants $d_d$ and $e$. With $h$ the residual mean of $f'$ and $k$ the residual mean of $f'^2$, Jensen's inequality gives $h^2\le k$, hence $d_i\le d_d$; the squares are the product means $d_i^2$, $d_d^2$ and $e^2$ of the two restored mark components.
 \end{theorem}
 \begin{proof}
   \leanok

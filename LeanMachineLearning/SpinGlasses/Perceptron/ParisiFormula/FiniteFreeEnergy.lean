@@ -347,46 +347,6 @@ private theorem isGhirlandaGuerraOverlapLaw_of_ghirlandaGuerra_perceptron {ι : 
       (hmem.2 e e.injective),
     hmem.1.mono fun _ h => h.1, hmem.1.mono fun _ h => h.2⟩
 
-/-- **The perturbed perceptron satisfies the Ghirlanda–Guerra identities in the limit** (the paper,
-Section 4, after Panchenko, Section 3.2). Consider perceptrons with `N i` spins and `M i` patterns,
-and add to the energy the perturbation with the weight `s i`, where `s i → ∞` and
-`M i / (s i)⁴ → 0`. Then there are parameters in `[1, 2]` such that every weak limit of the laws of
-the array of the overlaps of infinitely many replicas is the law of a Gram array with the diagonal
-`1` that is invariant under permutations and satisfies the Ghirlanda–Guerra identities. The
-activation function is only measurable, with `𝔼 exp |f(G)| < ∞`. -/
-theorem exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron {ι : Type*}
-    {l : Filter ι} {N M : ι → ℕ} (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
-    (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) {s : ι → ℝ}
-    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
-    (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0)) :
-    ∃ y : ι → ℕ → ℝ, (∀ i p, y i p ∈ Set.Icc 1 2) ∧
-      ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
-        {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
-        (∀ i, (Λ i).toMeasure = ((patternLaw[M i, N i].prod tensorField[N i]).bind fun z =>
-          Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-            ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2]).map
-              fun σ k k' => overlap[N i, σ k, σ k']) →
-        IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
-  have hK : ∀ i (σ : Fin (N i) → ℤˣ), overlap[N i, σ, σ] = 1 := fun i σ =>
-    inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 (hN i)) σ
-  obtain ⟨y, δ, -, hy, hGG⟩ := exists_parameters_forall_ghirlandaGuerra_of_independent_terms
-    (α := fun i => Fin (N i) → ℤˣ) (κ := fun i => Fin (M i)) (X := fun i _ => Fin (N i) → ℝ)
-    (μ := fun i _ => Measure.pi fun _ => gaussianReal 0 1)
-    (g := fun i _ σ x => f patternField[N i, σ, x]) (fun i _ σ => hf.comp (by fun_prop))
-    (fun i _ => integrable_comp_patternField (hN i) hfe)
-    (C := fun _ _ => ∫ y, Real.exp |f y| ∂gaussianReal 0 1)
-    (fun i _ σ => (integral_comp_patternField (hN i) hfe.aestronglyMeasurable σ).le)
-    (fun _ _ => 0) hs0 hst (by
-      simpa [mul_div_right_comm] using hMs.mul_const (∫ y, Real.exp |f y| ∂gaussianReal 0 1))
-    (fun i => tensor_dotProduct_tensor) hK
-    (G := fun i y z => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-      ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y, σ, z.2])
-    (fun i y z => by simp only [zero_add]) (A := fun _ _ => 0) (fun _ => integrable_const _)
-    (m := 0)
-    (fun _ => ae_of_all _ fun _ => le_rfl) (M := 0) (fun _ => by simp)
-  exact ⟨y, fun i => (hy i).1, fun {l' _ Λ Λ'} hl hlim hΛ =>
-    isGhirlandaGuerraOverlapLaw_of_ghirlandaGuerra_perceptron hN hf hlim hΛ (hGG hl hlim hΛ)⟩
-
 /-- **Overlap identities on uniform good parameter sets for the perturbed perceptron** (OpenAI
 Lemma 6.1). For perceptrons with `N i` spins, `M i` patterns, and perturbation scale `s i` with
 `s i → ∞` and `M i / (s i)⁴ → 0` (for example `s N = N^{3/8}` and `M N = ⌊α N⌋ - 2`), there exist
@@ -427,5 +387,35 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron {ι : Type*}
       (fun i y z => by simp only [zero_add])
   exact ⟨S, hSm, hSmem, hSlim, fun y hy {l' _ Λ Λ'} hl hlim hΛ =>
     isGhirlandaGuerraOverlapLaw_of_ghirlandaGuerra_perceptron hN hf hlim hΛ (hGG y hy hl hlim hΛ)⟩
+
+/-- **The perturbed perceptron satisfies the Ghirlanda–Guerra identities in the limit** (the paper,
+Section 4, after Panchenko, Section 3.2). Consider perceptrons with `N i` spins and `M i` patterns,
+and add to the energy the perturbation with the weight `s i`, where `s i → ∞` and
+`M i / (s i)⁴ → 0`. Then there are parameters in `[1, 2]` such that every weak limit of the laws of
+the array of the overlaps of infinitely many replicas is the law of a Gram array with the diagonal
+`1` that is invariant under permutations and satisfies the Ghirlanda–Guerra identities. The
+activation function is only measurable, with `𝔼 exp |f(G)| < ∞`. The parameters are chosen in the
+sets of `exists_good_parameters_forall_ghirlandaGuerra_perceptron`. -/
+theorem exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron {ι : Type*}
+    {l : Filter ι} {N M : ι → ℕ} (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
+    (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) {s : ι → ℝ}
+    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0)) :
+    ∃ y : ι → ℕ → ℝ, (∀ i p, y i p ∈ Set.Icc 1 2) ∧
+      ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+        {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
+        (∀ i, (Λ i).toMeasure = ((patternLaw[M i, N i].prod tensorField[N i]).bind fun z =>
+          Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+            ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2]).map
+              fun σ k k' => overlap[N i, σ k, σ k']) →
+        IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+  obtain ⟨S, hSm, -, hSlim, hGG⟩ :=
+    exists_good_parameters_forall_ghirlandaGuerra_perceptron hN hf hfe hs0 hst hMs
+  obtain ⟨y, δ, -, hy, hyS⟩ := exists_eventually_mem_of_tendsto_measureReal_one
+    (A := fun _ _ => (0 : ℝ)) (fun _ => integrable_const _) (m := 0)
+    (fun _ => ae_of_all _ fun _ => le_rfl) (M := 0) (fun _ => by simp) hSm hSlim
+    (p := fun _ y => ∀ p, y p ∈ Set.Icc 1 2) fun _ =>
+      Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
+  exact ⟨y, fun i => (hy i).1, fun hl hlim hΛ => hGG y hyS hl hlim hΛ⟩
 
 end SpinGlasses

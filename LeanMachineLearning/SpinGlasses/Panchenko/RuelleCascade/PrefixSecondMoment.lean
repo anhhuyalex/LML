@@ -20,11 +20,12 @@ This file provides the prefix conditional second moments used in Proposition 6.2
 (`prefixCondMean`, `prefixSecondMoment`), over an arbitrary probability space `(E, τ)`. For any
 bounded measurable `h : (Fin r → E) → ℝ`, the sequence `i ↦ prefixSecondMoment τ r h i`
 (`i : Fin (r + 1)`) is nondecreasing, nonnegative, bounded by `‖h‖_∞^2`, equals `∫ h^2 dτ^r` at
-`i = Fin.last r`, and gives the exact expectation of `h (label α) * h (label β)` under i.i.d.
-tree-edge labels when `prefixOverlap α β = i`. For two independent components (`ι = Fin 2`) the
-product expectation is its square. `exists_integral_pathMark_mul_eq_prefixSecondMoment` transfers
-this to marks generated along the paths from i.i.d. labels, such as the tilted marks after a change
-of density (`DensityWeight.lean`).
+`i = Fin.last r` (so it is at most the mean of any `k ≥ h²`,
+`prefixSecondMoment_le_integral_of_sq_le`), and gives the exact expectation of
+`h (label α) * h (label β)` under i.i.d. tree-edge labels when `prefixOverlap α β = i`. For two
+independent components (`ι = Fin 2`) the product expectation is its square.
+`exists_integral_pathMark_mul_eq_prefixSecondMoment` transfers this to marks generated along the
+paths from i.i.d. labels, such as the tilted marks after a change of density (`DensityWeight.lean`).
 
 The atom-preserving grid rounding of overlap laws (`roundedCascadeMeasure`), the other ingredient
 of Proposition 6.2, is in `OverlapLawRounding.lean`.
@@ -241,6 +242,20 @@ theorem monotone_prefixSecondMoment {r : ℕ} {h : (Fin r → E) → ℝ} (hh : 
     have heq : (⟨i.val + d + 1, by omega⟩ : Fin (r + 1)) = j := Fin.ext hd.symm
     rw [heq] at hstep
     exact hprev.trans hstep
+
+/-- The prefix second moments of `h` are at most the mean of any function `k ≥ h²`. In
+Proposition 6.2 of the paper, `h` is the mean of `f′` and `k` the mean of `f′²` over the final
+residual, so that `h² ≤ k` is Jensen's inequality and this is the bound `d_i ≤ d_d`. -/
+theorem prefixSecondMoment_le_integral_of_sq_le {r : ℕ} {h k : (Fin r → E) → ℝ}
+    (hh : Measurable h) {M : ℝ} (hM : ∀ x, |h x| ≤ M)
+    (hk : Integrable k (Measure.pi fun _ => τ)) (hhk : ∀ x, h x ^ 2 ≤ k x) (i : Fin (r + 1)) :
+    prefixSecondMoment τ r h i ≤ ∫ x, k x ∂(Measure.pi fun _ => τ) := by
+  refine (monotone_prefixSecondMoment τ hh hM (Fin.le_last i)).trans ?_
+  rw [prefixSecondMoment_last]
+  refine integral_mono (hk.mono' (hh.pow_const 2).aestronglyMeasurable (ae_of_all _ fun x => ?_))
+    hk hhk
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+  exact hhk x
 
 /-- Prepending a fixed coordinate `t` to a tuple is measurable. -/
 private lemma measurable_fin_cons_const {r : ℕ} (t : E) :
