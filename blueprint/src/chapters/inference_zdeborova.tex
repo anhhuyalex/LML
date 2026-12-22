@@ -31,12 +31,55 @@ replica computation, Wigner's semicircle law by the cavity method
 \item \emph{Section~4.1.} The cavity recursion (4.1) for one spin joined to independent spins
 (Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}).
 \end{itemize}
-\emph{Not formalized.} From the introduction: the rewriting of a Bayesian posterior as a Boltzmann measure with
-$\beta=1$ and $E=-\log\bigl(\mathbb P_{Y\mid X}\,\mathbb P_X\bigr)$. From Chapter~1: Exercises~1.4 and~1.6, the
-mean-field dynamics of Exercise~1.5~(b), and the critical slowing down of Appendix~1.B. From Chapters~2 and~3: the
-exchange of the limits $N\to\infty$ and $n\to0$ in the replica computations, whose conclusions are proved by other
-routes, and the limit of the free entropy at fixed magnetization. The notes from Section~4.2 on (trees and belief
-propagation) have no nodes here yet.
+\emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists every gap and says for each whether it is
+proved elsewhere in this chapter, planned, or left out on purpose.
+\end{remark}
+
+\begin{remark}[What is not formalized, and why]\label{rem:inference-zk:gap-status}
+\emph{A. Stated as gaps before, but proved here by some route.}
+\begin{itemize}
+\item The existence of $\lim_N\mathbb E\Phi_N$ for the random field Ising model (Section~1.6): for independent identically
+distributed fields with a finite first moment it follows from the interpolation proof,
+Theorem~\ref{thm:inference-zk:free-entropy-limit}.
+\item The exactness of the replica symmetric formula (Sections~2.2 and~3): proved by interpolation or by cavity, not by the
+replica computation.
+\item The convergence of $\langle\bar S\rangle_N$ to $m^*$ (Section~1.2): proved through convexity and the envelope theorem.
+\item For finitely many spin states, the existence of a field with prescribed mean occupation numbers
+(Proposition~\ref{prop:inference-zk:log-sum-exp-shift}).
+\item The susceptibility identity (1.11): Proposition~\ref{prop:inference-zk:cw-susceptibility}.
+\item The absence of a field derivative of the Curie--Weiss pressure at $h'=0$, $\beta>1$, and its one-sided derivatives
+$\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_one\_lt} and
+\texttt{hasDerivWithinAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_one\_lt}.
+\end{itemize}
+\emph{B. Not proved yet, and planned} (the tasks are listed in \texttt{docs/Zdeborova\_plan.md}).
+\begin{itemize}
+\item Chapter~1: the Potts model of Exercise~1.6; the one-step
+magnetization drift of the Glauber dynamics in Exercise~1.5~(b) (the passage to an ordinary differential equation needs a
+concentration argument that the notes do not give); the Landau expansion and critical slowing down of Appendix~1.B; the two
+counterexamples of the errata and the infinite-entropy example.
+\item Chapter~2: the exponential deviation bound for $\Phi_N$; the lower bound of the G\"artner--Ellis step at fixed
+magnetization (an upper bound is proved, and the unconstrained limit does not imply the constrained one).
+\item Chapters~3 to~6: almost sure (not only mean) convergence in Exercise~3.1; the variational parametrization and zero
+temperature limit of Section~4.2; the equivalence of the two random graph models in Section~6.
+\item Chapters~7 to~9: the I-MMSE relation for a prior with only a finite second moment; the Wishart analogue of the spike
+limit theorem; the overlap concentration behind (9.13) and (9.28); state evolution for approximate message passing
+(Theorem~16).
+\end{itemize}
+\emph{C. Left out on purpose.}
+\begin{itemize}
+\item Programs, simulations, numerical tables and plots (Exercises~1.4, 1.5, 2.3, 3.1, 4.2, 6.3, 7.2, 8.1, 8.2 and
+Section~7.3, and numerical comparisons such as those with lattice critical temperatures or the ordering of the Potts
+thresholds): they are computations, not mathematical statements.
+\item The replica limit $n\to0$, the exchange of limits, the Fourier form of $\delta$-functions, contour integrals and saddle
+points in imaginary directions: as written in the notes these are not statements with a truth value. Where their conclusion is
+a theorem, it is proved by another route (group A).
+\item Exercise~1.4 (Metropolis--Hastings): set aside by agreement with the person directing this formalization.
+\item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 (cavity construction on random graphs,
+self-averaging of cavity magnetizations, the matching upper bound) and the identification of metastable branches in
+Chapter~6. Proving them is research beyond the notes and is not attempted.
+\item Extensions that the notes do not ask for: complex Hermitian matrices, removing the fourth moment bound on matrix
+entries (the matrix of the notes is real and Gaussian), and Bethe limits for models other than those treated.
+\end{itemize}
 \end{remark}
 
 \section{The Boltzmann measure at zero temperature}\label{sec:inference-zk:boltzmann}
@@ -531,32 +574,25 @@ $\psi'(x)$ because $\psi$ is differentiable at $x$.
 \end{proof}
 
 \begin{lemma}[Envelope theorem for a supremum of affine functions of the field]\label{lem:inference-zk:envelope}
-  \lean{UniqueMaximizerEnvelope.exists_forall_isMaxOn_abs_sub_lt,
-        hasDerivAt_sSup_image_add_mul_of_unique_isMaxOn}
+  \lean{hasDerivWithinAt_Ioi_sSup_image_add_mul,
+        hasDerivWithinAt_Iio_sSup_image_add_mul,
+        hasDerivAt_sSup_image_add_mul,
+        SpinGlasses.hasDerivWithinAt_sSup_sq_add_binEntropy_zero_of_one_lt}
   \leanok
 \zksource{Chapter 1, Section~1.2.1, (1.12), differentiability of $\Phi$ in the field}
-Let $K$ be a compact subset of a Hausdorff space, $G,\ell:K\to\mathbb R$ continuous, and
-$\Psi(h)=\max_{t\in K}\bigl(G(t)+h\,\ell(t)\bigr)$. If $t_0$ is the unique maximizer of $G+h_0\ell$ on $K$, then $\Psi$ is
-differentiable at $h_0$ and $\Psi'(h_0)=\ell(t_0)$.
+Let $K$ be compact, $G,\ell:K\to\mathbb R$ continuous, and $\Psi(h)=\max_{t\in K}\bigl(G(t)+h\,\ell(t)\bigr)$. The right
+(left) derivative of $\Psi$ at $h_0$ is the largest (smallest) value of $\ell$ on the maximizers of $G+h_0\ell$. Hence $\Psi$
+is differentiable at $h_0$ when $\ell$ takes one value on the maximizers, for instance when the maximizer is unique. For the
+Curie--Weiss model with $\beta>1$, the one-sided derivatives of the pressure at zero field are $\pm m^*$.
 \end{lemma}
 \begin{proof}
   \leanok
-Write $F_h=G+h\ell$ and $B=\max_K|\ell|$.
-
-\emph{Step 1 (maximizers depend continuously on the field).} Fix $\varepsilon>0$ and let $U=\{t\in K:|\ell(t)-\ell(t_0)|\ge\varepsilon\}$, a
-compact set. If $U=\emptyset$ there is nothing to prove. Otherwise $F_{h_0}$ attains its maximum over $U$ at some $u\ne t_0$, and
-by uniqueness $\gamma=F_{h_0}(t_0)-F_{h_0}(u)>0$. Put $\delta=\gamma/(2B+2)$. Suppose $|h-h_0|<\delta$ and $t$ maximizes $F_h$ on $K$,
-and suppose $t\in U$. Then $F_{h_0}(t)\le F_{h_0}(t_0)-\gamma$ and $F_h(t)\ge F_h(t_0)$, so
-\[
-0\le F_h(t)-F_h(t_0)=\bigl(F_{h_0}(t)-F_{h_0}(t_0)\bigr)+(h-h_0)\bigl(\ell(t)-\ell(t_0)\bigr)\le-\gamma+2B|h-h_0|<0,
-\]
-a contradiction. Hence every maximizer $t_h$ of $F_h$ with $|h-h_0|<\delta$ satisfies $|\ell(t_h)-\ell(t_0)|<\varepsilon$.
-
-\emph{Step 2 (squeeze).} Since $F_h(t_0)\le\Psi(h)$ and $\Psi(h_0)=F_{h_0}(t_0)$, we have
-$\Psi(h)-\Psi(h_0)\ge F_h(t_0)-F_{h_0}(t_0)=(h-h_0)\ell(t_0)$. Since $\Psi(h)=F_h(t_h)$ and $F_{h_0}(t_h)\le\Psi(h_0)$,
-$\Psi(h)-\Psi(h_0)\le F_h(t_h)-F_{h_0}(t_h)=(h-h_0)\ell(t_h)$. Dividing by $h-h_0$ (reversing the inequalities when $h<h_0$)
-puts the difference quotient between $\ell(t_0)$ and $\ell(t_h)$, so it differs from $\ell(t_0)$ by less than $\varepsilon$ when
-$0<|h-h_0|<\delta$. As $\varepsilon$ is arbitrary, $\Psi'(h_0)=\ell(t_0)$.
+Put $a(t)=G(t)+h_0\ell(t)$, $a^*=\max a$, and let $b$ be the largest $\ell$ on $\{a=a^*\}$. For $h>h_0$, taking a maximizer
+with slope $b$ gives $\Psi(h)\ge a^*+(h-h_0)b$. Fix $\varepsilon>0$. The set $\{\ell\ge b+\varepsilon\}$ is compact and
+contains no maximizer, so $a\le a^*-\gamma$ there for some $\gamma>0$. Hence for $h-h_0$ small every $t$ satisfies
+$a(t)+(h-h_0)\ell(t)\le a^*+(h-h_0)(b+\varepsilon)$: outside the set because $a\le a^*$, inside it because of the gap
+$\gamma$. So the difference quotient lies in $[b,b+\varepsilon]$. The left derivative follows by replacing $(h,\ell)$ with
+$(-h,-\ell)$. In the Curie--Weiss case the maximizers at zero field are $\pm m^*$ and $\ell(t)=t$.
 \end{proof}
 
 \begin{lemma}[Envelope theorem for a supremum of differentiable functions]\label{lem:inference-zk:envelope-differentiable}
@@ -603,20 +639,39 @@ Lemma~\ref{lem:inference-zk:cw-convex-limit} gives $\langle\bar S\rangle_N=f_N'(
 Proposition~\ref{prop:inference-zk:cw-saddle}, with value $m^*$ and $0$ respectively.
 \end{proof}
 
+\begin{proposition}[The susceptibility identity, (1.11)]\label{prop:inference-zk:cw-susceptibility}
+  \lean{hasDerivAt_sum_exp_add_mul_mul_div,
+        SpinGlasses.hasDerivAt_gibbs_mean_magnetization}
+  \leanok
+\zksource{Chapter 1, Section~1.2.1, (1.11)}
+For weights $e^{d_x+sb_x}$ on a nonempty finite set, the derivative in $s$ of the Gibbs average $\langle f\rangle_s$ is the
+covariance $\langle fb\rangle_s-\langle f\rangle_s\langle b\rangle_s$. Hence in the Curie--Weiss model with weights
+$\exp\big(\frac\beta{2N}M(S)^2+\beta hM(S)\big)$ and $\bar S=M/N$,
+\[
+\frac{\partial}{\partial h}\langle\bar S\rangle=\beta N\big(\langle\bar S^2\rangle-\langle\bar S\rangle^2\big).
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+Differentiate the quotient $\sum_xe^{d_x+sb_x}f_x\big/\sum_xe^{d_x+sb_x}$. For the Curie--Weiss model take $s=h$,
+$b=\beta M$ and $f=\bar S$, so that $b=\beta N\bar S$.
+\end{proof}
+
 \begin{remark}[The variance, (1.11); and the other proof of (1.12)]\label{rem:inference-zk:cw-convexity}
 \zksource{Chapter 1, Section~1.2.1, (1.11), (1.12)}
 \emph{Convexity and variance.} The sum $Z_N(\beta,h')$ is the moment generating function in $h'$ of $M$ for the finite measure
 $\mu_c=\sum_S e^{cM(S)^2}\delta_S$, $c=\beta/(2N)$. Hence $h'\mapsto\log Z_N$ is the cumulant generating function of
 $M$ for $\mu_c$. Its convexity is proved in Proposition~\ref{prop:inference-zk:cw-field-derivative}, and its second derivative is the variance of $M$ under the Boltzmann measure by Mathlib's
 \texttt{ProbabilityTheory.iteratedDeriv\_two\_cgf}; this is the notes' (1.11), with $N\beta\,\mathrm{Var}(\bar S)$ in the notes'
-variables. \emph{Not formalized:} the Curie--Weiss instance of the variance formula is not stated as a separate Lean theorem;
-only the general lemma exists, so no \texttt{leanok} is claimed for (1.11).
+variables. The Curie--Weiss instance is Proposition~\ref{prop:inference-zk:cw-susceptibility}.
 
 \emph{(1.12), two proofs.} Theorem~\ref{thm:inference-zk:cw-mean-magnetization} proves $\langle\bar S\rangle_N\to m^*$ through convexity and the
 envelope theorem, the route of the notes. The same conclusion also follows from
 Theorem~\ref{thm:inference-zk:cw-concentration} because $|\bar S|\le1$ (a bounded variable converges in mean when it
 converges in probability); that mean statement is not stated in Lean. The first route needs only the pressure limit; the second needs
-the Gibbs mass estimates but gives more, namely concentration of the whole law of $\bar S$. At $h'=0$ and $\beta>1$ there are two maximizers $\pm m^*$, the envelope hypothesis fails, and $\Phi$ has a kink at $0$ (the one-sided derivatives are $\pm m^*$); the non-differentiability is not formalized.
+the Gibbs mass estimates but gives more, namely concentration of the whole law of $\bar S$. At $h'=0$ and $\beta>1$ there are two maximizers $\pm m^*$, the envelope hypothesis fails, and $\Phi$ has a kink at $0$:
+the one-sided derivatives are $\pm m^*$ (\texttt{hasDerivWithinAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_one\_lt}), so
+$\Phi$ is not differentiable there (\texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_one\_lt}).
 \end{remark}
 
 \subsection*{1.2.2 Legendre transforms and Laplace's method}\label{sec:inference-zk:legendre}
@@ -1821,10 +1876,10 @@ every $N$ (for $N=0$ both sides are $0$). The notes take $\Delta>0$; $\Delta=0$ 
 The Poincar\'e inequality is applied to the smooth function $\log Z_N$ with bounded gradient, so no integrability
 hypothesis appears. \emph{Stronger conclusions.} The bound holds for any deterministic part $c_\sigma$ of the energy
 and any coupling vectors of norm at most $R$; the Curie--Weiss interaction is not used.
-\emph{Not formalized.} The notes also define $\Phi(\beta,\Delta)=\lim_N\mathbb E\Phi_N$ and say that the deviation
-probability is exponentially small (``we could work a bit more''); neither the existence of the limit nor the
-exponential bound is proved in the notes at this point, and neither is formalized here (see
-Remark~\ref{rem:inference-zk:self-averaging-gaps}). \emph{Differences} are listed in the errata.
+\emph{Limit and tail bound.} The notes also define $\Phi(\beta,\Delta)=\lim_N\mathbb E\Phi_N$ and say that the deviation
+probability is exponentially small (``we could work a bit more''); neither is proved in the notes at this point. The limit exists for
+independent identically distributed fields with a finite first moment (Theorem~\ref{thm:inference-zk:free-entropy-limit}); the
+exponential bound is not yet formalized (see Remark~\ref{rem:inference-zk:self-averaging-gaps}). \emph{Differences} are listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
 
@@ -1953,14 +2008,20 @@ For $\nu=\delta_c$ the substitution $y\mapsto-(c+y)$ turns $G$ into the Curie--W
         MeasureTheory.integrable_softmax,
         MeasureTheory.integral_log_sum_exp_add_tangent_le,
         MeasureTheory.hasDerivAt_integral_log_sum_exp_add_mul,
-        MeasureTheory.integral_log_sum_exp_add_sub_inner_le}
+        MeasureTheory.integral_log_sum_exp_add_sub_inner_le,
+        MeasureTheory.integral_log_sum_exp_add_add_const,
+        MeasureTheory.lipschitzWith_integral_log_sum_exp_add,
+        MeasureTheory.integral_add_le_integral_log_sum_exp_add,
+        MeasureTheory.exists_forall_integral_log_sum_exp_add_sub_le,
+        MeasureTheory.exists_integral_softmax_add_eq}
   \leanok
   \uses{thm:inference-zk:rs-action}
 This is not in the notes: it is the calculus behind Theorem~\ref{thm:inference-zk:rs-action} for a spin with a finite alphabet $S$ (the Potts case of Exercise~1.6) instead of $\pm1$.
 For an integrable random vector $g\in\mathbb R^S$ let $\Lambda(y)=\mathbb E\log\sum_se^{g_s+y_s}$ and $w_s(y)=e^{g_s+y_s}/\sum_te^{g_t+y_t}$. Then $\Lambda$ is finite, its directional derivative in the direction $v$ is $\mathbb E\sum_sw_s(y)v_s$,
 it lies above its tangent planes, $\Lambda(y)\ge\Lambda(y_0)+\sum_s(y_s-y_{0,s})\,\mathbb Ew_s(y_0)$, and if $\mathbb Ew_s(y_0)=m_s$ for all $s$ then $y_0$ minimizes $y\mapsto\Lambda(y)-\sum_sy_sm_s$.
 For $S=\{\pm1\}$, $g_s=sx$, $y_s=sy$ this is the $\log2\cosh$, $\tanh$ calculus used above.
-What is not formalized is the vector analogue of the existence of $\hat m^*$ (the gradient of $\Lambda$ maps onto the open simplex).
+For a probability measure, the vector analogue of the existence of $\hat m^*$ holds: if $m_s>0$ and $\sum_sm_s=1$, there is
+$y$ with $\mathbb Ew_s(y)=m_s$ for all $s$ (the gradient of $\Lambda$ maps onto the open simplex).
 \end{proposition}
 \begin{proof}
   \leanok
@@ -1975,6 +2036,10 @@ Write $u_s=g_s+y_s$, $L(u)=\log\sum_se^{u_s}$ and $w_s(u)=e^{u_s}/\sum_te^{u_t}$
 \Lambda(y)\ge\Lambda(y_0)+\sum_s(y_s-y_{0,s})\,\mathbb Ew_s(g+y_0).
 \]
 \emph{Step 4 (minimizer).} If $\mathbb Ew_s(g+y_0)=m_s$ for all $s$, Step 3 reads $\Lambda(y)-\sum_sy_sm_s\ge\Lambda(y_0)-\sum_sy_{0,s}m_s$, so $y_0$ is a minimizer.
+\emph{Surjectivity.} $F(y)=\Lambda(y)-\sum_sy_sm_s$ does not change when a constant is added to $y$ (as $\sum_sm_s=1$), so take
+$\min_sy_s=0$. Since $\Lambda(y)\ge\mathbb Eg_t+y_t$ for the largest coordinate $y_t$,
+$F(y)\ge\min_t\mathbb Eg_t+(\min_sm_s)\,y_t$. So $F$ attains its minimum on a box, hence everywhere; $F$ is $1$-Lipschitz up to
+a linear term, so continuous. At a minimizer each partial derivative $\mathbb Ew_s-m_s$ vanishes.
 \end{proof}
 
 \begin{proposition}[The energy and its zero temperature limit; (2.2), (2.3)]\label{prop:inference-zk:rs-energy}

@@ -2824,13 +2824,13 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
 
 ### Open to-do list
 
-1. (1.11), Curie--Weiss instance of the variance formula: the field derivative of the Gibbs mean of
+1. DONE (2026-12-22, `hasDerivAt_gibbs_mean_magnetization`). (1.11), Curie--Weiss instance of the variance formula: the field derivative of the Gibbs mean of
    the magnetization is `beta N` times its variance. Prove the generic finite-sum statement
    (derivative of a Gibbs average in a tilt parameter) first, then specialise.
-2. Field kink of the Curie--Weiss pressure at `beta > 1`. Non-differentiability is already proved
-   (`not_differentiableAt_sSup_sq_add_binEntropy_zero_of_one_lt`); the one-sided derivatives
-   `+m*` and `-m*` are not. Prove one-sided Danskin for a supremum of affine functions.
-3. Potts large deviations (end of Section 2.2.3): the gradient of
+2. DONE (2026-12-22). One-sided Danskin (`hasDerivWithinAt_Ioi/Iio_sSup_image_add_mul`, no
+   separation axiom), two-sided version from a unique maximal slope (replaces the unique-maximizer
+   theorem and its compactness lemma), and the Curie--Weiss one-sided derivatives `+-m*`.
+3. DONE (2026-12-22, `exists_integral_softmax_add_eq`). Potts large deviations (end of Section 2.2.3): the gradient of
    `Lambda y = E log (sum_s exp (g_s + y_s))` maps onto the open simplex. Route: minimise
    `Lambda y - <m, y>` over `sum_s y_s = 0`; it is coercive because every `m_s > 0`.
 4. Blueprint proof plans for the two Chapter 9 claims the book does not prove: (9.13)/(9.28) via
@@ -2845,3 +2845,12 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
    with quenched fields (scaled cgf converges a.s. by the strong law and is differentiable). State
    it for windows `|S/N - m| < eps`, then `eps -> 0`: an exact constraint `sum sigma = N m` is empty
    for most `(N, m)`. If any part is left out, say why in the blueprint errata in plain words.
+
+7. Remaining planned gaps (the same list, with the reasons for what is left out, is in the blueprint
+   remark `rem:inference-zk:gap-status`; keep the two in step):
+   Exercise 1.6 (mean-field Potts); Exercise 1.5(b) one-step drift identity; Appendix 1.B (Landau
+   expansion, critical slowing down of `dm/dt = -m + tanh (beta m + h)`); errata counterexamples and
+   the infinite-entropy example; exponential deviation bound for the RFIM free entropy (use
+   `hasSubgaussianMGF_log_sum_exp`); a.s. convergence in Exercise 3.1; variational parametrization
+   and zero-temperature limit of Section 4.2; equivalence of the two random graph models (Ch. 6);
+   I-MMSE under a finite second moment only; Wishart analogue of the spike limit.

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -15,127 +16,133 @@ import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 /-!
 # The envelope theorem for a supremum of affine functions of the parameter
 
-Let `K` be a compact set in a Hausdorff space and `G, ℓ` be continuous on `K`. The value function
-`Ψ h = sup_{t ∈ K} (G t + h ℓ t)` is a supremum of affine functions of `h`, hence convex. If the
-maximizer at `h₀` is unique, `Ψ` is differentiable at `h₀` and `Ψ' h₀ = ℓ t₀`, where `t₀` is that
-maximizer. The proof squeezes the difference quotient between `ℓ t₀` and `ℓ t_h` for a maximizer
-`t_h` at `h`, and shows `ℓ t_h → ℓ t₀` uniformly in the choice of `t_h` by a compactness argument.
+Let `K` be a compact set and `G, ℓ` be continuous on `K`. The value function
+`Ψ h = sup_{t ∈ K} (G t + h ℓ t)` is a supremum of affine functions of `h`, hence convex. Its right
+(left) derivative at `h₀` is the largest (smallest) slope `ℓ t` among the maximizers `t` at `h₀`;
+it is differentiable there when all maximizers have the same slope. The proof replaces `K` by its
+compact image in the plane under `t ↦ (G t + h₀ ℓ t, ℓ t)`, so no separation axiom is needed.
 
 The last theorem is the envelope theorem of Danskin for functions `F h t` that are differentiable in
-the parameter `h`. The space does not have to be Hausdorff, and the value function does not have to
-be convex.
+the parameter `h`, at a unique maximizer. The value function does not have to be convex.
 
-## Main declarations
+## Main results
 
-* `hasDerivAt_sSup_image_add_mul_of_unique_isMaxOn`: the supremum of affine functions.
+* `hasDerivWithinAt_Ioi_sSup_image_add_mul`, `hasDerivWithinAt_Iio_sSup_image_add_mul`:
+  one-sided derivatives.
+* `hasDerivAt_sSup_image_add_mul`: differentiability when the maximal slope is unique.
+* `HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul`: the converse direction.
 * `hasDerivAt_sSup_image_of_unique_isMaxOn`: the supremum of differentiable functions.
+
+## References
+
+* J. M. Danskin, *The theory of max-min and its applications*, 1967.
 -/
 
 @[expose] public section
 
 open Set Filter Topology Metric Function
 
-namespace UniqueMaximizerEnvelope
+/-- On a compact set of pairs (value `a`-bounded, slope), the affine functions `p.1 + s p.2` with
+small `s > 0` are at most `a + s (b + ε)`, where `b` bounds the slopes of the maximal values. -/
+private theorem eventually_add_mul_le_of_isCompact {C : Set (ℝ × ℝ)} (hC : IsCompact C)
+    {a b h₀ ε : ℝ} (ha : ∀ p ∈ C, p.1 ≤ a) (hb : ∀ p ∈ C, p.1 = a → p.2 ≤ b) (hε : 0 < ε) :
+    ∀ᶠ h in 𝓝[>] h₀, ∀ p ∈ C, p.1 + (h - h₀) * p.2 ≤ a + (h - h₀) * (b + ε) := by
+  set U := C ∩ {p | b + ε ≤ p.2} with hU
+  have hUc : IsCompact U := hC.inter_right (isClosed_le continuous_const continuous_snd)
+  -- the values of the steep points stay a definite amount below `a`
+  obtain ⟨g, hg, hgap⟩ : ∃ g > 0, ∀ p ∈ U, p.1 ≤ a - g := by
+    rcases U.eq_empty_or_nonempty with h | h
+    · exact ⟨1, one_pos, by simp [h]⟩
+    · obtain ⟨q, hq, hqmax⟩ := hUc.exists_isMaxOn h continuous_fst.continuousOn
+      have hlt : q.1 < a := (ha q hq.1).lt_of_ne fun he => by
+        have h1 := hb q hq.1 he
+        have h2 : b + ε ≤ q.2 := hq.2
+        linarith
+      exact ⟨a - q.1, sub_pos.2 hlt, fun p hp => by
+        have : p.1 ≤ q.1 := hqmax hp
+        linarith⟩
+  have hsmall : ∀ᶠ h in 𝓝 h₀, ∀ p ∈ C, (h - h₀) * (p.2 - (b + ε)) < g := by
+    refine hC.eventually_forall_of_forall_eventually fun p _ => ?_
+    have hc : Continuous fun q : ℝ × ℝ × ℝ => (q.1 - h₀) * (q.2.2 - (b + ε)) := by fun_prop
+    exact hc.tendsto (h₀, p) |>.eventually_lt_const (by simpa using hg)
+  filter_upwards [nhdsWithin_le_nhds hsmall, self_mem_nhdsWithin] with h hh (hlt : h₀ < h) p hp
+  have hs : 0 ≤ h - h₀ := (sub_pos.2 hlt).le
+  by_cases hsteep : b + ε ≤ p.2
+  · have h1 := hgap p ⟨hp, hsteep⟩
+    have h2 := hh p hp
+    have h3 : 0 ≤ (h - h₀) * (b + ε) + ((h - h₀) * (p.2 - (b + ε)) - (h - h₀) * p.2) := by
+      ring_nf; rfl
+    linarith
+  · exact add_le_add (ha p hp) (mul_le_mul_of_nonneg_left (not_le.1 hsteep).le hs)
 
-variable {T : Type*} [TopologicalSpace T] [T2Space T] {K : Set T} {G ℓ : T → ℝ}
+variable {T : Type*} [TopologicalSpace T] {K : Set T} {G ℓ : T → ℝ} {h₀ : ℝ} {t₀ : T}
 
-/-- If `t₀` is the unique maximizer of `G + h₀ ℓ` on a compact set `K` and `G, ℓ` are continuous
-on `K`, then for every `ε > 0` there is `δ > 0` such that every maximizer `t` of `G + h ℓ` on `K`
-with `|h - h₀| < δ` satisfies `|ℓ t - ℓ t₀| < ε`. -/
-theorem exists_forall_isMaxOn_abs_sub_lt (hK : IsCompact K) (hG : ContinuousOn G K)
-    (hℓ : ContinuousOn ℓ K) {h₀ : ℝ} {t₀ : T} (ht₀ : t₀ ∈ K)
-    (hmax : IsMaxOn (fun t => G t + h₀ * ℓ t) K t₀)
-    (huniq : ∀ t ∈ K, IsMaxOn (fun t => G t + h₀ * ℓ t) K t → t = t₀) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ h : ℝ, |h - h₀| < δ → ∀ t ∈ K, IsMaxOn (fun t => G t + h * ℓ t) K t →
-      |ℓ t - ℓ t₀| < ε := by
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hℓ
-  set U : Set T := K ∩ (fun t => |ℓ t - ℓ t₀|) ⁻¹' Ici ε with hU
-  have hUc : IsCompact U := by
-    refine hK.of_isClosed_subset ?_ inter_subset_left
-    exact (((hℓ.sub continuousOn_const).abs).preimage_isClosed_of_isClosed hK.isClosed
-      isClosed_Ici)
-  by_cases hUne : U.Nonempty
-  · have hF : ContinuousOn (fun t => G t + h₀ * ℓ t) U :=
-      ((hG.add (continuousOn_const.mul hℓ)).mono inter_subset_left)
-    obtain ⟨u, hu, humax⟩ := hUc.exists_isMaxOn hUne hF
-    have hu_ne : u ≠ t₀ := by
-      rintro rfl
-      have := hu.2
-      simp only [mem_preimage, mem_Ici, sub_self, abs_zero] at this
-      linarith
-    have hlt : G u + h₀ * ℓ u < G t₀ + h₀ * ℓ t₀ := by
-      refine lt_of_le_of_ne (hmax hu.1) fun heq => hu_ne (huniq u hu.1 fun t ht => ?_)
-      exact (hmax ht).trans_eq heq.symm
-    set g : ℝ := (G t₀ + h₀ * ℓ t₀) - (G u + h₀ * ℓ u) with hg
-    have hB0 : 0 ≤ B := le_trans (norm_nonneg _) (hB t₀ ht₀)
-    refine ⟨g / (2 * B + 2), by positivity, fun h hh t htK htmax => ?_⟩
-    by_contra hcon
-    have htU : t ∈ U := ⟨htK, by simpa [mem_Ici] using not_lt.1 hcon⟩
-    have h1 : G t + h₀ * ℓ t ≤ G u + h₀ * ℓ u := humax htU
-    have h2 : G t₀ + h * ℓ t₀ ≤ G t + h * ℓ t := htmax ht₀
-    have hlt1 : |ℓ t| ≤ B := by simpa [Real.norm_eq_abs] using hB t htK
-    have hlt2 : |ℓ t₀| ≤ B := by simpa [Real.norm_eq_abs] using hB t₀ ht₀
-    have h3 : (h - h₀) * ℓ t ≤ |h - h₀| * B :=
-      (le_abs_self _).trans (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hlt1 (abs_nonneg _))
-    have h4 : -((h - h₀) * ℓ t₀) ≤ |h - h₀| * B :=
-      (neg_le_abs _).trans (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hlt2 (abs_nonneg _))
-    have h5 : |h - h₀| * (2 * B + 2) < g := by
-      have := (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * B + 2)).1 hh
-      exact this
-    nlinarith [abs_nonneg (h - h₀)]
-  · refine ⟨1, one_pos, fun h _ t htK _ => ?_⟩
-    by_contra hcon
-    exact hUne ⟨t, htK, by simpa [mem_Ici] using not_lt.1 hcon⟩
+/-- **One-sided envelope theorem** (Danskin), from the right. Let `G, ℓ` be continuous on the
+compact set `K`, and let `t₀` have the largest slope `ℓ t₀` among the maximizers of `G + h₀ ℓ`.
+Then `h ↦ sup_{t ∈ K} (G t + h ℓ t)` has right derivative `ℓ t₀` at `h₀`. -/
+theorem hasDerivWithinAt_Ioi_sSup_image_add_mul (hK : IsCompact K) (hG : ContinuousOn G K)
+    (hℓ : ContinuousOn ℓ K) (ht₀ : t₀ ∈ K) (hmax : IsMaxOn (fun t => G t + h₀ * ℓ t) K t₀)
+    (hslope : ∀ t ∈ K, IsMaxOn (fun t => G t + h₀ * ℓ t) K t → ℓ t ≤ ℓ t₀) :
+    HasDerivWithinAt (fun h : ℝ => sSup ((fun t => G t + h * ℓ t) '' K)) (ℓ t₀) (Ioi h₀) h₀ := by
+  -- only the pairs (value at `h₀`, slope) matter; they form a compact set in the plane
+  set C : Set (ℝ × ℝ) := (fun t => (G t + h₀ * ℓ t, ℓ t)) '' K with hC
+  have hCc : IsCompact C := hK.image_of_continuousOn ((hG.add (hℓ.const_mul h₀)).prodMk hℓ)
+  set a := G t₀ + h₀ * ℓ t₀ with ha
+  have hCa : ∀ p ∈ C, p.1 ≤ a := by rintro p ⟨t, ht, rfl⟩; exact hmax ht
+  have hCb : ∀ p ∈ C, p.1 = a → p.2 ≤ ℓ t₀ := by
+    rintro p ⟨t, ht, rfl⟩ he
+    exact hslope t ht fun u hu => (hmax hu).trans_eq he.symm
+  have hsplit : ∀ h : ℝ, ∀ t, G t + h * ℓ t = (G t + h₀ * ℓ t) + (h - h₀) * ℓ t := by
+    intro h t; ring
+  have hlow : ∀ h : ℝ, a + (h - h₀) * ℓ t₀ ≤ sSup ((fun t => G t + h * ℓ t) '' K) := fun h => by
+    rw [ha, ← hsplit]
+    exact le_csSup (hK.image_of_continuousOn (hG.add (hℓ.const_mul h))).bddAbove ⟨t₀, ht₀, rfl⟩
+  have hval : sSup ((fun t => G t + h₀ * ℓ t) '' K) = a :=
+    IsGreatest.csSup_eq ⟨⟨t₀, ht₀, rfl⟩, forall_mem_image.2 hmax⟩
+  have hup : ∀ ε > 0, ∀ᶠ h in 𝓝[>] h₀,
+      sSup ((fun t => G t + h * ℓ t) '' K) ≤ a + (h - h₀) * (ℓ t₀ + ε) := fun ε hε => by
+    filter_upwards [eventually_add_mul_le_of_isCompact hCc hCa hCb hε] with h hh
+    refine csSup_le ⟨_, t₀, ht₀, rfl⟩ (forall_mem_image.2 fun t ht => ?_)
+    rw [hsplit]
+    exact hh _ ⟨t, ht, rfl⟩
+  rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi]
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  filter_upwards [hup (ε / 2) (half_pos hε), self_mem_nhdsWithin] with h hh (hlt : h₀ < h)
+  have hd : 0 < h - h₀ := sub_pos.2 hlt
+  have h1 : ℓ t₀ ≤ slope (fun h => sSup ((fun t => G t + h * ℓ t) '' K)) h₀ h := by
+    rw [slope_def_field, le_div_iff₀ hd, hval]; linarith [hlow h]
+  have h2 : slope (fun h => sSup ((fun t => G t + h * ℓ t) '' K)) h₀ h ≤ ℓ t₀ + ε / 2 := by
+    rw [slope_def_field, div_le_iff₀ hd, hval]; linarith
+  rw [Real.dist_eq, abs_lt]
+  constructor <;> linarith
 
-end UniqueMaximizerEnvelope
+/-- **One-sided envelope theorem** (Danskin), from the left: the left derivative is the smallest
+slope among the maximizers. -/
+theorem hasDerivWithinAt_Iio_sSup_image_add_mul (hK : IsCompact K) (hG : ContinuousOn G K)
+    (hℓ : ContinuousOn ℓ K) (ht₀ : t₀ ∈ K) (hmax : IsMaxOn (fun t => G t + h₀ * ℓ t) K t₀)
+    (hslope : ∀ t ∈ K, IsMaxOn (fun t => G t + h₀ * ℓ t) K t → ℓ t₀ ≤ ℓ t) :
+    HasDerivWithinAt (fun h : ℝ => sSup ((fun t => G t + h * ℓ t) '' K)) (ℓ t₀) (Iio h₀) h₀ := by
+  have hr := hasDerivWithinAt_Ioi_sSup_image_add_mul (h₀ := -h₀) (ℓ := fun t => -ℓ t) hK hG
+    hℓ.neg ht₀ (by simpa only [neg_mul_neg] using hmax)
+    (by simpa only [neg_mul_neg, neg_le_neg_iff] using hslope)
+  simp only [mul_neg, ← neg_mul] at hr
+  have h := HasDerivWithinAt.comp h₀ hr (hasDerivAt_neg h₀).hasDerivWithinAt
+    fun x hx => mem_Ioi.2 (neg_lt_neg (mem_Iio.1 hx))
+  simpa only [Function.comp_def, neg_neg, mul_neg_one] using h
 
-open UniqueMaximizerEnvelope in
-/-- **Envelope theorem for a supremum of affine functions.** Let `K` be compact in a Hausdorff
-space, `G, ℓ` continuous on `K`, and suppose `t₀ ∈ K` is the unique maximizer of
-`t ↦ G t + h₀ ℓ t` on `K`. Then `h ↦ sSup ((fun t => G t + h ℓ t) '' K)` has derivative `ℓ t₀`
-at `h₀`. -/
-theorem hasDerivAt_sSup_image_add_mul_of_unique_isMaxOn {T : Type*} [TopologicalSpace T]
-    [T2Space T] {K : Set T} {G ℓ : T → ℝ} (hK : IsCompact K) (hG : ContinuousOn G K)
-    (hℓ : ContinuousOn ℓ K) {h₀ : ℝ} {t₀ : T} (ht₀ : t₀ ∈ K)
-    (hmax : IsMaxOn (fun t => G t + h₀ * ℓ t) K t₀)
-    (huniq : ∀ t ∈ K, IsMaxOn (fun t => G t + h₀ * ℓ t) K t → t = t₀) :
+/-- **Envelope theorem for a supremum of affine functions.** If all maximizers of `G + h₀ ℓ` on
+the compact set `K` have the same slope `ℓ t₀` (for instance if the maximizer is unique), then
+`h ↦ sup_{t ∈ K} (G t + h ℓ t)` has derivative `ℓ t₀` at `h₀`. -/
+theorem hasDerivAt_sSup_image_add_mul (hK : IsCompact K) (hG : ContinuousOn G K)
+    (hℓ : ContinuousOn ℓ K) (ht₀ : t₀ ∈ K) (hmax : IsMaxOn (fun t => G t + h₀ * ℓ t) K t₀)
+    (hslope : ∀ t ∈ K, IsMaxOn (fun t => G t + h₀ * ℓ t) K t → ℓ t = ℓ t₀) :
     HasDerivAt (fun h : ℝ => sSup ((fun t => G t + h * ℓ t) '' K)) (ℓ t₀) h₀ := by
-  have hFc : ∀ h : ℝ, ContinuousOn (fun t => G t + h * ℓ t) K := fun h =>
-    hG.add (continuousOn_const.mul hℓ)
-  have hbdd : ∀ h : ℝ, BddAbove ((fun t => G t + h * ℓ t) '' K) := fun h =>
-    (hK.image_of_continuousOn (hFc h)).bddAbove
-  have hsup : ∀ h : ℝ, ∀ t ∈ K, IsMaxOn (fun t => G t + h * ℓ t) K t →
-      sSup ((fun t => G t + h * ℓ t) '' K) = G t + h * ℓ t := fun _ _ htK htm =>
-    (htm.isGreatest_image htK).csSup_eq
-  have hle : ∀ h : ℝ, ∀ t ∈ K, G t + h * ℓ t ≤ sSup ((fun t => G t + h * ℓ t) '' K) :=
-    fun h t ht => le_csSup (hbdd h) ⟨t, ht, rfl⟩
-  have hΨ₀ : sSup ((fun t => G t + h₀ * ℓ t) '' K) = G t₀ + h₀ * ℓ t₀ := hsup h₀ t₀ ht₀ hmax
-  rw [hasDerivAt_iff_tendsto_slope]
-  refine Metric.tendsto_nhdsWithin_nhds.2 fun ε hε => ?_
-  obtain ⟨δ, hδ, hδt⟩ := exists_forall_isMaxOn_abs_sub_lt hK hG hℓ ht₀ hmax huniq hε
-  refine ⟨δ, hδ, fun h hne hdist => ?_⟩
-  have hne' : h ≠ h₀ := hne
-  obtain ⟨t, htK, htm⟩ := hK.exists_isMaxOn ⟨t₀, ht₀⟩ (hFc h)
-  have hclose := hδt h (by simpa [Real.dist_eq] using hdist) t htK htm
-  have hlow : (h - h₀) * ℓ t₀ ≤ sSup ((fun t => G t + h * ℓ t) '' K) -
-      sSup ((fun t => G t + h₀ * ℓ t) '' K) := by
-    have := hle h t₀ ht₀
-    rw [hΨ₀]; linarith
-  have hupp : sSup ((fun t => G t + h * ℓ t) '' K) -
-      sSup ((fun t => G t + h₀ * ℓ t) '' K) ≤ (h - h₀) * ℓ t := by
-    have h1 := hle h₀ t htK
-    rw [hsup h t htK htm]; linarith
-  rw [Real.dist_eq, slope_def_field]
-  set D := sSup ((fun t => G t + h * ℓ t) '' K) - sSup ((fun t => G t + h₀ * ℓ t) '' K)
-  rcases lt_or_gt_of_ne (sub_ne_zero.2 hne') with hd | hd
-  · have h1 : D / (h - h₀) ≤ ℓ t₀ := by rw [div_le_iff_of_neg hd]; linarith
-    have h2 : ℓ t ≤ D / (h - h₀) := by rw [le_div_iff_of_neg hd]; linarith
-    rw [abs_lt] at hclose ⊢
-    constructor <;> linarith [hclose.1, hclose.2]
-  · have h1 : ℓ t₀ ≤ D / (h - h₀) := by rw [le_div_iff₀ hd]; linarith
-    have h2 : D / (h - h₀) ≤ ℓ t := by rw [div_le_iff₀ hd]; linarith
-    rw [abs_lt] at hclose ⊢
-    constructor <;> linarith [hclose.1, hclose.2]
+  have hr := hasDerivWithinAt_Ioi_sSup_image_add_mul hK hG hℓ ht₀ hmax
+    fun t ht h => (hslope t ht h).le
+  have hl := hasDerivWithinAt_Iio_sSup_image_add_mul hK hG hℓ ht₀ hmax
+    fun t ht h => (hslope t ht h).ge
+  exact (hasDerivWithinAt_Iio_iff_Iic.1 hl).union (hasDerivWithinAt_Ioi_iff_Ici.1 hr)
+    |>.hasDerivAt (by simp)
 
 /-- At a differentiability point of a supremum of affine functions, every maximizer has slope
 equal to the derivative. Only boundedness of the affine family near that point is needed.

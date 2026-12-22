@@ -20,6 +20,8 @@ the Gibbs average of `b`. With the convexity of this function in `s`
 (`convexOn_log_sum_exp_add_mul`) it is the finite-volume input of every
 "derivative of the pressure converges" argument. The measure-theoretic form with the Boltzmann
 measure written as `Measure.count.tilted` is `MeasureTheory.hasDerivAt_log_sum_exp_path`.
+The derivative of a Gibbs average is the Gibbs covariance
+(`hasDerivAt_sum_exp_add_mul_mul_div`).
 
 In the field variable `y : α → ℝ` (section `Gradient`): `hasFDerivAt_log_sum_exp` (the gradient
 is the Gibbs weight vector), `fderiv_log_sum_exp_single` and `fderiv_fderiv_log_sum_exp_single`
@@ -42,6 +44,28 @@ theorem hasDerivAt_log_sum_exp_add_mul {α : Type*} [Fintype α] [Nonempty α] (
   have hpos : 0 < ∑ x, Real.exp (d x + s * b x) :=
     Finset.sum_pos (fun x _ => Real.exp_pos _) univ_nonempty
   simpa using hS.log hpos.ne'
+
+/-- **Derivative of a Gibbs average in a tilt parameter** (fluctuation--dissipation for finite
+sums): the derivative of `⟨f⟩_s` for the weights `exp (d x + s b x)` is the covariance
+`⟨f b⟩_s - ⟨f⟩_s ⟨b⟩_s`. -/
+theorem hasDerivAt_sum_exp_add_mul_mul_div {α : Type*} [Fintype α] [Nonempty α] (d b f : α → ℝ)
+    (s : ℝ) :
+    HasDerivAt (fun r : ℝ => (∑ x, Real.exp (d x + r * b x) * f x) /
+        ∑ x, Real.exp (d x + r * b x))
+      ((∑ x, Real.exp (d x + s * b x) * (f x * b x)) / (∑ x, Real.exp (d x + s * b x)) -
+        (∑ x, Real.exp (d x + s * b x) * f x) / (∑ x, Real.exp (d x + s * b x)) *
+          ((∑ x, Real.exp (d x + s * b x) * b x) / ∑ x, Real.exp (d x + s * b x))) s := by
+  have hw : ∀ x, HasDerivAt (fun r : ℝ => Real.exp (d x + r * b x))
+      (Real.exp (d x + s * b x) * b x) s := fun x => by
+    simpa using (((hasDerivAt_id' s).mul_const (b x)).const_add (d x)).exp
+  have hpos : 0 < ∑ x, Real.exp (d x + s * b x) :=
+    Finset.sum_pos (fun x _ => Real.exp_pos _) univ_nonempty
+  have hN : HasDerivAt (fun r : ℝ => ∑ x, Real.exp (d x + r * b x) * f x)
+      (∑ x, Real.exp (d x + s * b x) * (f x * b x)) s :=
+    HasDerivAt.fun_sum fun x _ => by
+      simpa only [mul_right_comm, mul_assoc, mul_comm (b x)] using (hw x).mul_const (f x)
+  refine (hN.div (HasDerivAt.fun_sum fun x _ => hw x) hpos.ne').congr_deriv ?_
+  field_simp
 
 section Gradient
 
