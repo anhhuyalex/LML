@@ -1370,7 +1370,10 @@ paths $q$ and all large $n$. Hence the numbers $\alpha V(q)+S_I(q)$ for $f_n$ an
         MeasureTheory.exists_measurableSet_tendsto_one_and_forall_tendsto_of_tendsto_integral_abs,
         ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra,
         ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms,
-        SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron}
+        SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron,
+        MeasureTheory.tendsto_measureReal_inter_one,
+        MeasureTheory.tendsto_measureReal_biInter_finset_one,
+        SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron_finset}
   \leanok
   \uses{thm:pp:independent-terms, def:pp:free-energy, lem:sg:parameter-selection,
     thm:sg:gg-parameters}
@@ -1383,7 +1386,7 @@ with independent standard Gaussian variables $\xi$. Then there are parameters $y
 $(N_i^{-1}\sigma^k\cdot\sigma^{k'})_{k,k'\ge1}$ for independent samples $\sigma^1,\sigma^2,\dots$ from the Gibbs measure with the parameters $y_i$, averaged over the patterns and $\xi$. Then every weak limit of the
 $\Lambda_i$, along every finer filter, is the law of a positive semidefinite array with the diagonal $1$ that is invariant under finite permutations and satisfies the Ghirlanda--Guerra identities.
 
-\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. The general form behind it: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
+\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. One sequence of good sets works for any nonempty finite family of pattern counts. Intersect the sets for the individual counts. The probability of this finite intersection tends to $1$ by the union bound. The general form behind it: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2364,7 +2367,12 @@ The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and hav
 
 \begin{theorem}[Restoring fresh patterns preserves a Ghirlanda--Guerra overlap law]\label{thm:pp:restoration-overlap-law}
   \lean{SpinGlasses.integral_sqrt_leafField_pi_mul,
-        SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral}
+        SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral,
+        SpinGlasses.integral_overlapArray_patterns_add_eq,
+        SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add,
+        SpinGlasses.eq_of_tendsto_overlapArray_patterns_add,
+        SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add_two,
+        SpinGlasses.eq_of_tendsto_overlapArray_patterns_add_two}
   \leanok
   \uses{thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
 Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
@@ -2375,11 +2383,12 @@ Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a 
 \]
 \item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, then $\Psi(\Gamma)=\int F\big((R_{k,k'})_{k,k'<n}\big)\,d\Gamma(R)$.
 \end{enumerate}
-In the proof of Proposition~6.2, $G$ is the Gibbs measure of the system with two patterns omitted, $g_1,g_2$ are the fields of the two omitted patterns, and the left side of (1) is the mean of $F$ under the full Gibbs measure. If the omitted overlap arrays converge to a law with the Ghirlanda--Guerra identities, (1) and (2) show that the full overlap arrays converge to the same law: restoring the patterns preserves the overlap law. The paper takes $f\in C_c^\infty$, which is bounded and Lipschitz.
+In the perceptron with $M+m$ patterns, take $G$ to be the Gibbs measure of the system with $M$ patterns and use the last $m$ patterns as the fresh fields in (1). If both sequences of overlap laws converge and the omitted limit is a Ghirlanda--Guerra overlap law, the limits are equal. Proposition~6.2 uses $m=2$ and $f\in C_c^\infty$, which is bounded and Lipschitz.
 \end{theorem}
 \begin{proof}
   \leanok
 Part (1) is Theorem~\ref{thm:pp:bounded-reweighting}(2) with $X=\mathbb R$, the covariance $K(x)_{ij}=\mathbf 1_{i=j}x$ and the factor $A(y)=e^{\sum_if(y_i)}$, which lies between $e^{-|\iota|B}$ and $e^{|\iota|B}$ for $|f|\le B$. For (2), approximate $\Gamma$ by the overlap laws $\Gamma_m$ of Ruelle cascades with finitely many levels, $0=q_0<\dots<q_r=1$; each $\Gamma_m$ has the Ghirlanda--Guerra identities, so it is the law of the array $q(\alpha^l\wedge\alpha^{l'})$ for a sample from the cascade. On the cascade take $g_i(\alpha)=\sum_{p<r}\sqrt{q_{p+1}-q_p}\,(\eta_{\alpha,p})_i$ with vector labels; by Theorem~\ref{thm:sg:leaf-field} these are independent copies with the covariance $q(\alpha\wedge\beta)$, so (1) applies. By Theorem~\ref{thm:sg:gaussian-density} with $h$ a function of the overlaps only and the root terms $0$, the reweighted mean of $F$ equals the plain mean, so $\Psi(\Gamma_m)=\int F\,d\Gamma_m$. Both sides are continuous in the law, and $\Gamma_m\to\Gamma$.
+For the perceptron, split the independent pattern law into its first $M$ and last $m$ coordinates and apply the identity for successive Gibbs tilts. The covariance of each fresh row is $R$, and distinct rows have zero cross-covariance. By (1) and (2), each bounded continuous test of finitely many overlaps has the same integral under the two weak limits. These tests determine the infinite array law.
 \end{proof}
 
 \begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}
@@ -2517,7 +2526,7 @@ The following parts of the proof are formalized: the reduction to $f\in C_c^\inf
 (Theorem~\ref{thm:pp:finite-gg}), the limit for one fresh pattern (Theorem~\ref{thm:pp:fresh-pattern}), and the steps in Section~\ref{sec:pp:upper-bound-steps}. The following parts are not formalized.
 \begin{enumerate}
 \item \emph{Upper bound} (Section~5 of the paper). \textbf{Formalized} (Proposition~\ref{prop:pp:upper-bound}, built on Theorems~\ref{thm:pp:enriched-model}, \ref{thm:pp:cascade-enriched}, \ref{thm:pp:cascade-truncation-limit}, \ref{thm:pp:full-cascade-overlap}, \ref{thm:pp:full-cascade-variance}, \ref{thm:pp:truncated-deviation}, \ref{thm:pp:cascade-gg-defect}, and~\ref{thm:pp:gg-at-minimizers}). It holds for every bounded measurable $f$, every $\alpha\ge0$, and every sequence $M_N$ with $M_N/N\to\alpha$.
-\item \emph{Restoring a pattern} (Section~6). The law of two overlaps after one pattern has been added, and the identity for the second moment of the pattern derivative. The general tools are proved (Section~\ref{sec:pp:restore-ingredients} and the good parameter sets of Lemma~6.1 in Theorem~\ref{thm:pp:finite-gg}); Proposition~6.2 itself is not yet assembled.
+\item \emph{Restoring a pattern} (Section~6). The moments of the restored pattern derivatives and the identification of the limiting covariance. The general tools are proved (Section~\ref{sec:pp:restore-ingredients} and the good parameter sets of Lemma~6.1 in Theorem~\ref{thm:pp:finite-gg}); Proposition~6.2 itself is not yet assembled.
 \item \emph{Lower bound} (Section~7). The expansion in one cavity spin, its evaluation along the cascades, and the sum over the number of spins.
 \end{enumerate}
 \end{remark}

@@ -242,4 +242,38 @@ theorem exists_forall_tendsto_of_tendsto_integral_abs {ι J : Type*} [Countable 
   gcongr
   exact hM i
 
+/-- Two events whose probabilities tend to one have intersection probability tending to one.
+Only one of the events needs to be measurable. -/
+theorem tendsto_measureReal_inter_one {ι : Type*} {l : Filter ι}
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {S T : ∀ i, Set (X i)}
+    (hT : ∀ i, MeasurableSet (T i))
+    (hSlim : Tendsto (fun i => (μ i).real (S i)) l (𝓝 1))
+    (hTlim : Tendsto (fun i => (μ i).real (T i)) l (𝓝 1)) :
+    Tendsto (fun i => (μ i).real (S i ∩ T i)) l (𝓝 1) := by
+  have hlower : Tendsto (fun i => (μ i).real (S i) + (μ i).real (T i) - 1) l (𝓝 1) := by
+    simpa using (hSlim.add hTlim).sub_const 1
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlower tendsto_const_nhds (fun i => ?_)
+    (fun _ => measureReal_le_one)
+  have h := measureReal_union_add_inter (μ := μ i) (s := S i) (hT i)
+  linarith [measureReal_le_one (μ := μ i) (s := S i ∪ T i)]
+
+/-- A finite intersection of measurable events with probabilities tending to one also has
+probability tending to one. The probability spaces may vary with the index of convergence. -/
+theorem tendsto_measureReal_biInter_finset_one {ι J : Type*} {l : Filter ι}
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    [∀ i, IsProbabilityMeasure (μ i)] (A : Finset J) {S : J → ∀ i, Set (X i)}
+    (hS : ∀ j ∈ A, ∀ i, MeasurableSet (S j i))
+    (hlim : ∀ j ∈ A, Tendsto (fun i => (μ i).real (S j i)) l (𝓝 1)) :
+    Tendsto (fun i => (μ i).real (⋂ j ∈ A, S j i)) l (𝓝 1) := by
+  classical
+  induction A using Finset.induction_on with
+  | empty => simpa using (tendsto_const_nhds (x := (1 : ℝ)))
+  | insert j A hj ih =>
+    simp only [Finset.set_biInter_insert]
+    have hm : ∀ k ∈ A, ∀ i, MeasurableSet (S k i) := fun k hk => hS k (Finset.mem_insert_of_mem hk)
+    exact tendsto_measureReal_inter_one (fun i => A.measurableSet_biInter fun k hk => hm k hk i)
+      (hlim j (Finset.mem_insert_self _ _))
+      (ih hm fun k hk => hlim k (Finset.mem_insert_of_mem hk))
+
 end MeasureTheory
