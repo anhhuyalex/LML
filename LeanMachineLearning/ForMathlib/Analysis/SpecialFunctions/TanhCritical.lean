@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # The behaviour of the Curie--Weiss equations near the critical point
@@ -91,18 +92,16 @@ theorem abs_tanh_sub_self_le (x : ℝ) : |tanh x - x| ≤ |x| ^ 3 / 3 := by
 /-- Iterating `x ↦ tanh (β x)` from `x ≥ 0` grows at most geometrically with ratio `β`. -/
 theorem iterate_tanh_mul_le_pow_mul {β x : ℝ} (hβ : 0 ≤ β) (hx : 0 ≤ x) (t : ℕ) :
     0 ≤ (fun y => tanh (β * y))^[t] x ∧ (fun y => tanh (β * y))^[t] x ≤ β ^ t * x := by
-  induction t with
-  | zero => simpa using hx
-  | succ t ih =>
-    rw [Function.iterate_succ_apply']
-    set y := (fun y => tanh (β * y))^[t] x
-    have h0 : 0 ≤ β * y := mul_nonneg hβ ih.1
-    refine ⟨?_, ?_⟩
-    · rw [tanh_eq_sinh_div_cosh]
-      exact div_nonneg (sinh_nonneg_iff.2 h0) (cosh_pos _).le
-    · refine ((le_abs_self _).trans (abs_tanh_le_abs _)).trans ?_
-      rw [abs_of_nonneg h0, pow_succ', mul_assoc]
-      exact mul_le_mul_of_nonneg_left ih.2 hβ
+  have h0 (n : ℕ) : 0 ≤ (fun y => tanh (β * y))^[n] x := by
+    induction n with
+    | zero => simpa using hx
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', tanh_eq_sinh_div_cosh]
+      exact div_nonneg (sinh_nonneg_iff.2 (mul_nonneg hβ ih)) (cosh_pos _).le
+  refine ⟨h0 t, le_geom (u := fun n => (fun y => tanh (β * y))^[n] x) hβ t fun k _ => ?_⟩
+  rw [Function.iterate_succ_apply']
+  refine (le_abs_self _).trans ((abs_tanh_le_abs _).trans_eq ?_)
+  exact abs_of_nonneg (mul_nonneg hβ (h0 k))
 
 /-- **Critical slowing down.** For `β > 1`, the iteration `x ↦ tanh (β x)` started at `x > 0`
 needs at least `log (δ / x) / log β` steps to reach `δ`. -/

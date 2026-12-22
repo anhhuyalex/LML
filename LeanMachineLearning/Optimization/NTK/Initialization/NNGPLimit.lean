@@ -200,7 +200,7 @@ theorem empiricalCovariance_tendsto_integral
   have hg_int : Integrable g (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     integrable_cov_summand_of_memLp φ (X α) (X β) (hφ_L2 α) (hφ_L2 β)
   simpa only [empiricalCovariance, g] using
-    gaussianRow_average_tendsto_integral g hg_meas hg_int
+    iid_average_tendsto_integral _ g hg_meas hg_int
 
 
 /-- **Theorem 2 (Full Matrix Strong Law of Large Numbers for the Covariance Tensor)**:

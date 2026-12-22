@@ -147,7 +147,6 @@ process. -/
 theorem isGaussianProcess_sum_dotProduct_leafLabel {S : Type*} (a : S → Fin r → ι → ℝ) :
     IsGaussianProcess (fun (x : S × (Fin r → V)) (ℓ : (Σ p : ℕ, Fin p → V) → V → ι → ℝ) =>
       ∑ i, a x.1 i ⬝ᵥ leafLabel ℓ x.2 i) μV := by
-  have := isGaussian_pi_gaussianReal (κ := ι)
   convert isGaussianProcess_sum_clm_leafLabel (V := V)
     (fun _ => Measure.pi fun _ : ι => gaussianReal 0 1) (fun s i =>
       ∑ k, a s i k • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) k) using 4

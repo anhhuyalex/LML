@@ -149,18 +149,6 @@ lemma empirical_layer_covariance_posSemidef_multivariate (σw σb : ℝ) (n m : 
   intro c
   simpa using empirical_layer_covariance_nonneg_multivariate σw σb n m H (WithLp.toLp 2 c)
 
-/-- Strong law for scalar observables of i.i.d. multivariate Gaussian draws. -/
-lemma multivariateGaussian_average_tendsto_integral_multivariate
-    (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ)
-    (g : EuclideanSpace ℝ (Fin m) → ℝ) (hg_meas : Measurable g)
-    (hg_int : Integrable g (multivariateGaussian 0 K)) :
-    ∀ᵐ seq : ℕ → EuclideanSpace ℝ (Fin m)
-      ∂(Measure.infinitePi fun _ : ℕ => multivariateGaussian 0 K),
-      Filter.Tendsto
-        (fun width : ℕ => (width : ℝ)⁻¹ * ∑ j : Fin width, g (seq j))
-        Filter.atTop (nhds (∫ z, g z ∂(multivariateGaussian 0 K))) :=
-  iid_average_tendsto_integral (multivariateGaussian 0 K) g hg_meas hg_int
-
 /-- Almost-sure convergence of every entry of the empirical covariance recurrence. -/
 theorem empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
     (σw σb : ℝ) (m : ℕ) (φ : ℝ → ℝ) (hφ_meas : Measurable φ)
@@ -190,7 +178,7 @@ theorem empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
       (hφ_meas.comp (PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) β).measurable)
     have hg_int : Integrable g (multivariateGaussian 0 K) :=
       (hφ_L2 α).integrable_mul (hφ_L2 β)
-    have hslln := multivariateGaussian_average_tendsto_integral_multivariate m K g hg_meas hg_int
+    have hslln := iid_average_tendsto_integral (multivariateGaussian 0 K) g hg_meas hg_int
     filter_upwards [hslln] with Z hZ
     have h_scale := hZ.const_mul (σw ^ 2)
     simp_rw [← mul_assoc] at h_scale

@@ -114,7 +114,6 @@ theorem hasGaussianLaw_dotProduct_family (a : A → K → ℝ) :
     HasGaussianLaw (fun (ξ : K → ℝ) (r : A) => a r ⬝ᵥ ξ)
       (Measure.pi fun _ : K => gaussianReal 0 1) := by
   have := Fintype.ofFinite A
-  have := isGaussian_pi_gaussianReal (κ := K)
   exact IsGaussian.hasGaussianLaw_id.map_fun (Matrix.of a).mulVecLin.toContinuousLinearMap
 
 /-- **The law of the linear forms `r ↦ a r ⬝ᵥ ξ` of a standard Gaussian vector** is the centered

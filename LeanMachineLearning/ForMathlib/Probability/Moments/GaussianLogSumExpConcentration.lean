@@ -18,6 +18,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+public import TauCeti.Probability.Distributions.Gaussian.Pi
 
 /-!
 # Gaussian concentration of log-partition functions
@@ -739,16 +740,9 @@ theorem hasSubgaussianMGF_log_sum_exp_sum_mul_pi_gaussianReal (c : α → ℝ) (
   · simp
   have hg : HasGaussianLaw (fun (y : κ → ℝ) a => ∑ i, s a i * y i)
       (Measure.pi fun _ : κ => gaussianReal 0 v) := by
-    have h := (iIndepFun_pi (Ω := fun _ : κ => ℝ) (μ := fun _ : κ => gaussianReal 0 v)
-      (X := fun _ : κ => (id : ℝ → ℝ)) fun _ => aemeasurable_id).hasGaussianLaw fun i => by
-        refine { isGaussian_map := ?_, aemeasurable := (measurable_pi_apply i).aemeasurable }
-        change IsGaussian (Measure.map (fun y : κ → ℝ => y i)
-          (Measure.pi fun _ : κ => gaussianReal 0 v))
-        have e := (measurePreserving_eval (fun _ : κ => gaussianReal 0 v) i).map_eq
-        rw [show (fun y : κ → ℝ => y i) = Function.eval i from rfl, e]
-        infer_instance
-    convert h.map (ContinuousLinearMap.pi fun a =>
-      ∑ i, s a i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i) using 1
+    convert (IsGaussian.hasGaussianLaw_id (μ := Measure.pi fun _ : κ => gaussianReal 0 v)).map
+      (ContinuousLinearMap.pi fun a =>
+        ∑ i, s a i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i) using 1
     ext y a
     simp
   have hvar (a : α) : Var[fun y : κ → ℝ => ∑ i, s a i * y i;

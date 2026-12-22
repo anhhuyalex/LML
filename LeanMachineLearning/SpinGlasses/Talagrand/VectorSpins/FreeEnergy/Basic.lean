@@ -99,7 +99,7 @@ theorem hasDerivAt_skVectorLogPartition {d : ℕ} (μ : Measure α) [IsProbabili
             abs_mul_le_mul_of_abs_le (hxb _ _) (hxb _ _)
       _ = d * (Real.sqrt d * Real.sqrt d) := by simp
   have hg1 : IsGaussian (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-    isGaussian_pi_gaussianReal
+    inferInstance
   have hlaw : HasGaussianLaw (fun (g : FinPairs N → ℝ) (p : FinPairs N) => g p)
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := IsGaussian.hasGaussianLaw_id
   have := hasDerivAt_integral_log_partition_temperature (μ := Measure.pi fun _ : Fin N => μ)

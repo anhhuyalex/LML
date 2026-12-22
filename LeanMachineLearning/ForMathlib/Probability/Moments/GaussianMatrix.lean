@@ -160,19 +160,13 @@ theorem integral_gaussianMatrix_bilinear_mul_bilinear (u x : ι → ℝ) (v y : 
 
 /-! ### Joint Gaussianity -/
 
-/-- The whole matrix `G ~ 𝒩(0,1)^{ι×κ}` is a jointly Gaussian vector: its rows are independent
-Gaussian vectors (`isGaussian_pi_gaussianReal`), so every linear image `G ↦ (G A, G B)` is
+/-- The whole matrix `G ~ 𝒩(0,1)^{ι×κ}` is a jointly Gaussian vector (the product measure is
+Gaussian by `ProbabilityTheory.isGaussian_pi`), so every linear image `G ↦ (G A, G B)` is
 jointly Gaussian. -/
 lemma hasGaussianLaw_gaussianInit_id :
     HasGaussianLaw (fun G : ι → κ → ℝ => G)
-      (Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  have := isGaussian_pi_gaussianReal (κ := κ)
-  refine iIndepFun.hasGaussianLaw (fun i => ?_) (iIndepFun_pi fun _ => aemeasurable_id)
-  have : IsGaussian ((Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1).map
-      (fun G : ι → κ → ℝ => G i)) := by
-    rw [(measurePreserving_eval (fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1) i).map_eq]
-    infer_instance
-  exact IsGaussian.hasGaussianLaw (measurable_pi_apply i).aemeasurable
+      (Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1) :=
+  IsGaussian.hasGaussianLaw_id
 
 /-- **Any finite family of bilinear forms `u r ⬝ᵥ (G v r)` of a standard Gaussian matrix is a
 Gaussian vector.**  This is the Hamiltonian `r ↦ (√N)⁻¹ σ_r ⬝ᵥ (G σ_r)` of the

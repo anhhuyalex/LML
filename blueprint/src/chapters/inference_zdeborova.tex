@@ -2509,7 +2509,8 @@ Let the fields be i.i.d.\ with $\mathbb E|h|<\infty$, and put $\Psi(m)=\mathbb E
   \lean{SpinGlasses.inv_mul_log_rfimPartition_le,
         SpinGlasses.exists_finset_Icc_net_mul_sq_div_two_lt,
         SpinGlasses.tendsto_inv_mul_log_rfimPartition_of_tendsto,
-        Real.lipschitzWith_inv_mul_sum_log_two_mul_cosh_add,
+        LipschitzWith.inv_card_smul_sum,
+        ProbabilityTheory.ae_forall_tendsto_inv_smul_sum_of_lipschitzWith,
         ProbabilityTheory.ae_forall_tendsto_inv_mul_sum_log_two_mul_cosh_add,
         SpinGlasses.ae_tendsto_inv_mul_log_rfimPartition}
   \leanok

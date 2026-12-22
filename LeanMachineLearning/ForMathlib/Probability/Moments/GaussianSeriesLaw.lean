@@ -46,7 +46,6 @@ theorem hasGaussianLaw_coord (p : τ) (a : ρ p → ℝ) :
   have hL : ∀ x, L x = a ⬝ᵥ x := fun x => by simp [L, dotProduct]
   have hmp := measurePreserving_eval_infinitePi
     (fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1) p
-  have := isGaussian_pi_gaussianReal (κ := ρ p)
   refine ⟨((measurable_dotProduct p a).comp (measurable_pi_apply p)).aemeasurable, ?_⟩
   have h : Measure.map (fun g : ∀ p, ρ p → ℝ => a ⬝ᵥ g p) gaussianField[ρ] =
       (Measure.pi fun _ : ρ p => gaussianReal 0 1).map L := by
