@@ -565,6 +565,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
@@ -591,11 +592,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentsUniformInVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiStdGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingDerivatives
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingRegularity
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SparseVectorDenoising
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TiltedQuadraticShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ActiveBlockMarks

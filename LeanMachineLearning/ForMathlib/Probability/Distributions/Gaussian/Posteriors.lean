@@ -79,7 +79,7 @@ theorem prod_gaussianPDFReal_eq_mul_exp {Δ : ℝ≥0} (hΔ : Δ ≠ 0) (x : ℝ
           ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         ring
     _ = -(∑ i : ι, y i ^ 2) / (2 * (Δ : ℝ)) +
-          (x * ∑ i : ι, y i / (Δ : ℝ) - (Fintype.card ι : ℝ) * x ^ 2 / (2 * (Δ : ℝ))) := by
+          (x * (∑ i : ι, y i) / (Δ : ℝ) - (Fintype.card ι : ℝ) * x ^ 2 / (2 * (Δ : ℝ))) := by
         field_simp; ring
 
 /-- The product Gaussian kernel `x ↦ ∏ i, N(x, Δ)` written as Lebesgue measure with its product
@@ -87,15 +87,16 @@ density. -/
 private theorem pi_gaussianReal_eq_withDensity {Δ : ℝ≥0} (hΔ : Δ ≠ 0) (x : ℝ) :
     Measure.pi (fun _ : ι => gaussianReal x Δ) =
       volume.withDensity fun y : ι → ℝ => ENNReal.ofReal (∏ i : ι, gaussianPDFReal x Δ (y i)) := by
-  have h1 (i : ι) : gaussianReal x Δ = volume.withDensity (gaussianPDF x Δ) :=
-    gaussianReal_of_var_ne_zero x hΔ
-  simp_rw [h1]
-  rw [show Measure.pi (fun _ : ι => volume.withDensity (gaussianPDF x Δ)) =
-      volume.withDensity fun y : ι → ℝ => ∏ i : ι, gaussianPDF x Δ (y i) from
-        TauCeti.pi_withDensity (fun _ : ι => (volume : Measure ℝ))
-          (fun _ : ι => measurable_gaussianPDF x Δ)]
-  congr 1; funext y
-  simp only [gaussianPDF_def]
+  have hpi : Measure.pi (fun _ : ι => gaussianReal x Δ) =
+      volume.withDensity fun y : ι → ℝ => ∏ i : ι, gaussianPDF x Δ (y i) := by
+    have hsf : SigmaFinite ((volume : Measure ℝ).withDensity (gaussianPDF x Δ)) := by
+      rw [← gaussianReal_of_var_ne_zero x hΔ]; infer_instance
+    rw [show (fun _ : ι => gaussianReal x Δ) = fun _ : ι => volume.withDensity (gaussianPDF x Δ)
+        from funext fun _ => gaussianReal_of_var_ne_zero x hΔ]
+    exact TauCeti.pi_withDensity (fun _ : ι => (volume : Measure ℝ))
+      (fun _ : ι => measurable_gaussianPDF x Δ)
+  rw [hpi]
+  refine congrArg (volume.withDensity ·) (funext fun y => ?_)
   exact (ENNReal.ofReal_prod_of_nonneg fun i _ => gaussianPDFReal_nonneg x Δ (y i)).symm
 
 /-- **General posterior criterion for `N` i.i.d. Gaussian observations:** let `κ` be a Markov
@@ -241,6 +242,7 @@ private theorem gaussianPDFReal_mul_exp_obs {N m Δ S : ℝ} {u : ℝ≥0} (hu :
                   (2 * ((u : ℝ) * Δ / (N * u + Δ))) := by
             field_simp; ring
           rw [hexp, exp_add]; ring
+  exact hsq
 
 /-- **Conjugate Gaussian posterior under `N` i.i.d. Gaussian observations** (Krzakala--Zdeborová,
 Eq. (7.9)): for prior `X ∼ N(m, u)` (`u > 0`) and `y i ∼ N(x, Δ)` (`Δ > 0`), the posterior is
@@ -296,12 +298,13 @@ theorem posterior_gaussian_gaussianObs {m : ℝ} {u Δ : ℝ≥0} (hu : u ≠ 0)
       exp (((∑ i : ι, y i) - (Fintype.card ι : ℝ) * m) ^ 2 /
           (2 * Δ * ((Fintype.card ι : ℝ) + Δ / u)) +
         (∑ i : ι, y i) * m / Δ - (Fintype.card ι : ℝ) * m ^ 2 / (2 * Δ)) := by positivity
-  have hsq := gaussianPDFReal_mul_exp_obs (N := (Fintype.card ι : ℝ)) (S := ∑ i : ι, y i)
-    hu' hΔ' hN x
+  have hsq := gaussianPDFReal_mul_exp_obs (N := (Fintype.card ι : ℝ)) (m := m) (u := u)
+    (Δ := (Δ : ℝ)) (S := ∑ i : ι, y i) hu' hΔ' hN x
+  have hv_eq : Real.toNNReal ((u : ℝ) * Δ / ((Fintype.card ι : ℝ) * u + Δ)) = vpost := rfl
+  rw [hv_eq] at hsq
   simp only [gaussianPDF_def, c, pre, L]
-  rw [mul_assoc, ← ENNReal.ofReal_mul (by positivity : 0 ≤ _),
-    ← ENNReal.ofReal_mul (by positivity : 0 ≤ _),
-    ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
+  rw [← ENNReal.ofReal_mul (gaussianPDFReal_nonneg m u x),
+    mul_assoc, ← ENNReal.ofReal_mul hfac_nn, ← ENNReal.ofReal_mul hpre_nn]
   congr 1
   rw [prod_gaussianPDFReal_eq_mul_exp hΔ x y]
   calc gaussianPDFReal m u x *
@@ -310,7 +313,7 @@ theorem posterior_gaussian_gaussianObs {m : ℝ} {u Δ : ℝ≥0} (hu : u ≠ 0)
       = ((√(2 * π * Δ))⁻¹ ^ Fintype.card ι * exp (-(∑ i : ι, y i ^ 2) / (2 * Δ))) *
           (gaussianPDFReal m u x *
             exp (x * (∑ i : ι, y i) / Δ - (Fintype.card ι : ℝ) * x ^ 2 / (2 * Δ))) := by ring
-    _ = _ := by rw [hsq]; ring
+    _ = _ := by rw [hsq]
 
 /-- Completing the square for the standard normal density times the Gaussian-observation
 likelihood factor (the `m = 0, u = 1` case of `gaussianPDFReal_mul_exp_obs`). -/
@@ -323,7 +326,7 @@ private theorem gaussianPDFReal_zero_one_mul_exp_obs {N Δ S : ℝ} (hΔ : 0 < �
     (by simp : (0 : ℝ) < (1 : ℝ≥0)) hΔ hN x
   simpa using h
 
-private theorem gaussianObs_joint_swap_apply_prod {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
+private theorem gaussianObs_joint_swap_apply_prod {ρ : ℝ}
     {Δ : ℝ≥0} (hΔ : Δ ≠ 0) {κ : Kernel ℝ (ι → ℝ)} [IsMarkovKernel κ]
     (hκ : ∀ x, κ x = Measure.pi fun _ : ι => gaussianReal x Δ)
     {μ : Measure ℝ} [IsProbabilityMeasure μ]
@@ -357,11 +360,18 @@ private theorem gaussianObs_joint_swap_apply_prod {ρ : ℝ} (hρ0 : 0 < ρ) (h�
   have hL_m : Measurable (Function.uncurry L) := by
     change Measurable fun p : ℝ × (ι → ℝ) =>
       ENNReal.ofReal (∏ i : ι, gaussianPDFReal p.1 Δ (p.2 i))
-    fun_prop
+    refine Measurable.ennreal_ofReal (Finset.measurable_prod Finset.univ fun i _ => ?_)
+    have : Measurable fun p : ℝ × (ι → ℝ) =>
+        (√(2 * π * (Δ : ℝ)))⁻¹ * exp (-(p.2 i - p.1) ^ 2 / (2 * (Δ : ℝ))) := by fun_prop
+    exact this
   have hlik_m : Measurable (Function.uncurry lik) := by
     change Measurable fun p : (ι → ℝ) × ℝ =>
       ENNReal.ofReal (exp (p.2 * (∑ i : ι, p.1 i) / Δ - (Fintype.card ι : ℝ) * p.2 ^ 2 / (2 * Δ)))
-    fun_prop
+    have hsum : Measurable fun p : (ι → ℝ) × ℝ => ∑ i : ι, p.1 i :=
+      Finset.measurable_sum Finset.univ fun i _ => (measurable_pi_apply i).comp measurable_fst
+    exact Measurable.ennreal_ofReal (Real.measurable_exp.comp
+      (((measurable_snd.mul hsum).div_const _).sub
+        ((measurable_const.mul (measurable_snd.pow_const 2)).div_const _)))
   have hsq (y : ι → ℝ) (x : ℝ) : gaussianPDF 0 1 x * lik y x =
       ENNReal.ofReal (√(Δ / ((Fintype.card ι : ℝ) + Δ)) *
         exp ((∑ i : ι, y i) ^ 2 / (2 * Δ * ((Fintype.card ι : ℝ) + Δ)))) *
@@ -375,28 +385,47 @@ private theorem gaussianObs_joint_swap_apply_prod {ρ : ℝ} (hρ0 : 0 < ρ) (h�
     Measure.compProd_apply_prod hA hB]
   have hκ_d (x : ℝ) : κ x B = ∫⁻ y in B, L x y := by
     rw [hκ x, pi_gaussianReal_eq_withDensity hΔ x, withDensity_apply _ hB]
-  simp_rw [hκ_d]
-  have hL_swap : Measurable (Function.uncurry fun y x => L x y) := hL_m.comp measurable_swap
-  rw [← lintegral_lintegral_swap hL_swap.aemeasurable]
-  refine setLIntegral_congr_fun hB fun y _ => ?_
-  have hpre_nn : 0 ≤ (√(2 * π * Δ))⁻¹ ^ Fintype.card ι *
-      exp (-(∑ i : ι, y i ^ 2) / (2 * Δ)) := by positivity
-  simp_rw [show ∀ x, L x y = pre y * lik y x from fun x => by
-    simp only [L, pre, lik, prod_gaussianPDFReal_eq_mul_exp hΔ x y, ENNReal.ofReal_mul hpre_nn]]
-  have hlik_y : Measurable (lik y) := hlik_m.comp measurable_prodMk_left
-  rw [setLIntegral_const_mul _ hlik_y]
-  congr 1
-  rw [hμ, Measure.restrict_add, Measure.restrict_smul, Measure.restrict_smul,
-    lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure, smul_eq_mul,
-    smul_eq_mul, setLIntegral_dirac hA, gaussianReal_of_var_ne_zero 0 one_ne_zero,
-    restrict_withDensity hA,
-    lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF 0 1) hlik_y]
-  have h0_lik : lik y 0 = 1 := by simp [lik]
-  rw [h0_lik]
-  simp_rw [Pi.mul_apply, hsq y]
-  rw [setLIntegral_const_mul _ (measurable_gaussianPDF _ _), ← withDensity_apply _ hA,
-    ← gaussianReal_of_var_ne_zero _ hv_ne, ← mul_assoc]
-  by_cases h0 : (0 : ℝ) ∈ A <;> simp [h0]
+  rw [lintegral_congr hκ_d]
+  have hL_ind : Measurable (Function.uncurry fun x y => B.indicator (L x) y) := by
+    have : (Function.uncurry fun x y => B.indicator (L x) y) =
+        (Set.univ ×ˢ B).indicator (Function.uncurry L) := by
+      ext ⟨x, y⟩; by_cases hy : y ∈ B <;> simp [hy]
+    rw [this]; exact hL_m.indicator (MeasurableSet.univ.prod hB)
+  calc ∫⁻ x in A, ∫⁻ y in B, L x y ∂volume ∂μ
+      = ∫⁻ x in A, ∫⁻ y, B.indicator (L x) y ∂volume ∂μ := by
+        refine setLIntegral_congr_fun hA fun x _ => (lintegral_indicator hB (L x)).symm
+    _ = ∫⁻ y, ∫⁻ x in A, B.indicator (L x) y ∂μ ∂volume :=
+        lintegral_lintegral_swap hL_ind.aemeasurable
+    _ = ∫⁻ y in B, ∫⁻ x in A, L x y ∂μ ∂volume := by
+        rw [← lintegral_indicator hB]
+        refine lintegral_congr fun y => ?_
+        by_cases hy : y ∈ B <;> simp [hy]
+    _ = _ := by
+        refine setLIntegral_congr_fun hB fun y _ => ?_
+        have hpre_nn : 0 ≤ (√(2 * π * Δ))⁻¹ ^ Fintype.card ι *
+            exp (-(∑ i : ι, y i ^ 2) / (2 * Δ)) := by positivity
+        have hL_eq : ∀ x, L x y = pre y * lik y x := fun x => by
+          dsimp only [L, pre, lik]
+          rw [prod_gaussianPDFReal_eq_mul_exp hΔ x y, ENNReal.ofReal_mul hpre_nn]
+        rw [setLIntegral_congr_fun hA fun x _ => hL_eq x]
+        have hlik_y : Measurable (lik y) := hlik_m.comp measurable_prodMk_left
+        rw [lintegral_const_mul _ hlik_y]
+        refine congrArg (pre y * ·) ?_
+        have hdir : ∫⁻ a in A, lik y a ∂Measure.dirac 0 = A.indicator 1 0 := by
+          rw [← lintegral_indicator hA, lintegral_dirac' _ (hlik_y.indicator hA)]
+          by_cases h0 : (0 : ℝ) ∈ A <;> simp [h0, lik]
+        rw [hμ, Measure.restrict_add, Measure.restrict_smul, Measure.restrict_smul,
+          lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure, smul_eq_mul,
+          smul_eq_mul, hdir, gaussianReal_of_var_ne_zero 0 one_ne_zero,
+          restrict_withDensity hA,
+          lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF 0 1) hlik_y]
+        have hsq_eq : (gaussianPDF 0 1 * lik y) = fun x =>
+            ENNReal.ofReal (√(Δ / ((Fintype.card ι : ℝ) + Δ)) *
+              exp ((∑ i : ι, y i) ^ 2 / (2 * Δ * ((Fintype.card ι : ℝ) + Δ)))) *
+              gaussianPDF ((∑ i : ι, y i) / ((Fintype.card ι : ℝ) + Δ)) postVar x :=
+          funext (hsq y)
+        rw [hsq_eq, lintegral_const_mul _ (measurable_gaussianPDF _ _), ← withDensity_apply _ hA,
+          ← gaussianReal_of_var_ne_zero _ hv_ne, ← mul_assoc]
 
 /-- **Gauss--Bernoulli posterior under `N` i.i.d. Gaussian observations** (Krzakala--Zdeborová,
 Eq. (7.10), generalized to arbitrary mixing weight `ρ ∈ (0, 1)` and fixing the missing
@@ -428,7 +457,7 @@ theorem posterior_gaussBernoulli_gaussianObs {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 
   have hmarg : κ ∘ₘ μ = volume.withDensity fun y =>
       pre y * (ENNReal.ofReal (1 - ρ) * (1 + ENNReal.ofReal (ratio y))) := by
     ext s hs
-    have h := gaussianObs_joint_swap_apply_prod hρ0 hρ1 hΔ hκ hμ hs MeasurableSet.univ
+    have h := gaussianObs_joint_swap_apply_prod hΔ hκ hμ hs MeasurableSet.univ
     have hbind : ((μ ⊗ₘ κ).map Prod.swap) (s ×ˢ Set.univ) = (κ ∘ₘ μ) s := by
       rw [Measure.map_apply measurable_swap (hs.prod MeasurableSet.univ), Set.preimage_swap_prod,
         Measure.compProd_apply_prod MeasurableSet.univ hs, Measure.bind_apply hs κ.aemeasurable]
@@ -437,9 +466,17 @@ theorem posterior_gaussBernoulli_gaussianObs {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 
     rw [h, withDensity_apply _ hs]
     refine setLIntegral_congr_fun hs fun y _ => ?_
     simp only [Set.indicator_univ, Pi.one_apply, mul_one]
-    rw [measure_univ, mul_one]
-    congr 1; rw [mul_add, mul_one]; congr 1
-    rw [← ENNReal.ofReal_mul hρ0.le, ← ENNReal.ofReal_mul (by linarith : 0 ≤ 1 - ρ)]
+    rw [measure_univ]
+    have hpre_eq : ENNReal.ofReal ((√(2 * π * (Δ : ℝ)))⁻¹ ^ Fintype.card ι *
+        exp (-(∑ i : ι, y i ^ 2) / (2 * (Δ : ℝ)))) = pre y := rfl
+    simp only [mul_one, hpre_eq]
+    refine congrArg (pre y * ·) ?_
+    have hfac_nn : 0 ≤ √(Δ / ((Fintype.card ι : ℝ) + Δ)) *
+        exp ((∑ i : ι, y i) ^ 2 / (2 * Δ * ((Fintype.card ι : ℝ) + Δ))) := by positivity
+    have hratio_nn : 0 ≤ ratio y := by simp only [ratio]; positivity
+    rw [← ENNReal.ofReal_mul hρ0.le, ← ENNReal.ofReal_add (by linarith) (mul_nonneg hρ0.le hfac_nn),
+      ← ENNReal.ofReal_one, ← ENNReal.ofReal_add zero_le_one hratio_nn,
+      ← ENNReal.ofReal_mul (by linarith : 0 ≤ 1 - ρ)]
     congr 1; simp only [ratio]; field_simp
   refine ae_eq_posterior_of_compProd_eq <| Measure.ext_prod fun {B A} hB hA => ?_
   have hd_m : Measurable fun y : ι → ℝ =>
@@ -447,10 +484,13 @@ theorem posterior_gaussBernoulli_gaussianObs {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 
     simp only [pre, ratio]; fun_prop
   have hη_m : Measurable fun y : ι → ℝ => η y A := η.measurable_coe hA
   rw [Measure.compProd_apply_prod hB hA,
-    gaussianObs_joint_swap_apply_prod hρ0 hρ1 hΔ hκ hμ hB hA, hmarg,
+    gaussianObs_joint_swap_apply_prod hΔ hκ hμ hB hA, hmarg,
     restrict_withDensity hB, lintegral_withDensity_eq_lintegral_mul _ hd_m hη_m]
   refine setLIntegral_congr_fun hB fun y _ => ?_
-  simp only [Pi.mul_apply, mul_assoc]
+  have hpre_eq : ENNReal.ofReal ((√(2 * (π * (Δ : ℝ))))⁻¹ ^ Fintype.card ι *
+      exp ((-∑ i : ι, y i ^ 2) / (2 * (Δ : ℝ)))) = pre y := by
+    simp only [pre, mul_assoc]
+  simp only [Pi.mul_apply, mul_assoc, hpre_eq]
   refine congrArg (pre y * ·) ?_
   have hpos : 0 < ratio y := by positivity
   have h1 : ENNReal.ofReal (1 - ρ) * (1 + ENNReal.ofReal (ratio y)) *
@@ -472,8 +512,22 @@ theorem posterior_gaussBernoulli_gaussianObs {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 
           (Real.toNNReal (Δ / ((Fintype.card ι : ℝ) + Δ))) A := by
     rw [hη y, add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
       Measure.dirac_apply' _ hA]
-  rw [hηy, mul_add, ← mul_assoc, h1, ← mul_assoc, h2]
-  rfl
+  have ha : ENNReal.ofReal (1 - ρ) * ((1 + ENNReal.ofReal (ratio y)) *
+      (ENNReal.ofReal (1 / (1 + ratio y)) * A.indicator 1 0)) =
+      ENNReal.ofReal (1 - ρ) * A.indicator 1 0 := by
+    rw [← mul_assoc, ← mul_assoc, h1]
+  have hb : ENNReal.ofReal (1 - ρ) * ((1 + ENNReal.ofReal (ratio y)) *
+      (ENNReal.ofReal (1 / (1 + (ratio y)⁻¹)) *
+        gaussianReal ((∑ i : ι, y i) / ((Fintype.card ι : ℝ) + Δ))
+          (Real.toNNReal (Δ / ((Fintype.card ι : ℝ) + Δ))) A)) =
+      ENNReal.ofReal ρ * (ENNReal.ofReal (√(Δ / ((Fintype.card ι : ℝ) + Δ)) *
+        exp ((∑ i : ι, y i) ^ 2 / (2 * (Δ * ((Fintype.card ι : ℝ) + Δ))))) *
+        gaussianReal ((∑ i : ι, y i) / ((Fintype.card ι : ℝ) + Δ))
+          (Real.toNNReal (Δ / ((Fintype.card ι : ℝ) + Δ))) A) := by
+    rw [← mul_assoc, ← mul_assoc, h2, mul_assoc]
+    simp only [mul_assoc]
+  rw [hηy, mul_add, mul_add]
+  exact congrArg₂ (· + ·) ha hb
 
 end Posteriors
 
