@@ -546,8 +546,9 @@ theorem integral_exp_mul_log_sum_exp_sub_le
   have hπ : φ (π / 2) = 1 := by
     rw [hφ]
     simp
-  have := sub_nonneg.1 (by linarith [hnn] : 0 ≤ φ (π / 2) * Real.exp (t ^ 2 * a * Real.sin (π / 2)) -
-    φ 0 * Real.exp (t ^ 2 * a * Real.sin 0))
+  have := sub_nonneg.1 (by linarith [hnn] :
+    0 ≤ φ (π / 2) * Real.exp (t ^ 2 * a * Real.sin (π / 2)) -
+      φ 0 * Real.exp (t ^ 2 * a * Real.sin 0))
   simp only [Real.sin_zero, mul_zero, Real.exp_zero, mul_one, Real.sin_pi_div_two, hπ,
     one_mul] at this
   rwa [h0] at this

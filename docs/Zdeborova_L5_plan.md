@@ -245,5 +245,15 @@ keep the candidate prior fixed, bound the mismatched scalar likelihood by a rela
 has extra terms; before building on it, write the one-line inequality that replaces `Φ_den(μ⁻, s) = Φ_den(μ, s)`
 and say in the plan why it is not simply the symmetric case (the reflection route needs only a change of variables).
 
-*Still open (L5):* P4 identification of the endpoints and the scalar average `∑_i φ(x*_i)`; assembling the positive-mass
-bins (P5); P6; P7 (the limsup bound, then L6); P8.
+*P4 done (this session):* `SpikeBin.lean` proves `integral_separableLogZ_spike_restrict_le`: at a fixed hidden signal
+`x₀ ∈ [-R,R]^N` and a measurable bin `S` of positive mass with `|∑ x₀ᵢ xᵢ − N m| ≤ N ε` on `S`,
+`E_z log Z_B^S ≤ ∑_i φ_{λm}(x₀ᵢ) − λNm²/4 + λNε²/2 + λR⁴/2`, with `φ_s(a) = E_ω log scalarChannelZ μ s (√s a + ω)`.
+Its ingredients (all new, all generic): `separableLogZ_restrict_le`/`integral_separableLogZ_restrict_le`
+(restricting the reference measure decreases the log-partition function), `integrable_separableLogZ`,
+`abs_separableEnergy_le`, `integral_separableLogZ_site_eq_sum`, `integrable_log_scalarChannelZ_gaussian`, and
+`integral_sum_integral_log_scalarChannelZ_eq` (`∫ ∑_i φ(x*_i) = N Φ_den(s)`). The truncation `v` is any measurable
+map fixing the cube, not only the clamp.
+
+*Still open (L5):* P5 assembly over the bins (log-sum-exp over `K` bins, then the second maximal step for
+`x ↦ ∑_i φ_{λM_b}(x_i)` with Mathlib sub-Gaussian sums, then pass from `E max` to the bin value); P6 (negative bins);
+P7 (the limsup bound, then L6); P8.

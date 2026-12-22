@@ -121,8 +121,9 @@ log-partition function of the pure-site channel on the whole space, minus `lam *
 the errors of `integral_separableLogZ_spikeStrength_pi_div_two_le`. -/
 theorem integral_separableLogZ_spikeStrength_restrict_le {ν : Measure α} [IsFiniteMeasure ν]
     (hv : ∀ i, Measurable fun x => v x i) (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R)
-    (hlam : 0 ≤ lam) (hm : 0 ≤ m) (ξ : α) {S : Set α} (hS : MeasurableSet S) (hνS : ν S ≠ 0)
-    (hbin : ∀ x ∈ S, |(∑ i, v ξ i * v x i) - Fintype.card ι * m| ≤ Fintype.card ι * ε) :
+    (hlam : 0 ≤ lam) (hm : 0 ≤ m) (ξ : α) {S : Set α} (hνS : ν S ≠ 0)
+    (hbin : ∀ᵐ x ∂ν.restrict S,
+      |(∑ i, v ξ i * v x i) - Fintype.card ι * m| ≤ Fintype.card ι * ε) :
     (∫ z, separableLogZ (ν.restrict S) (spikeStrength lam m (π / 2)) (spikeFeature v) ξ z ∂Pz) ≤
       (∫ z, separableLogZ ν (spikeStrength lam m 0) (spikeFeature v) ξ z ∂Pz) -
         lam * Fintype.card ι * m ^ 2 / 4 + lam * Fintype.card ι * ε ^ 2 / 2 + lam * R ^ 4 / 2 := by
@@ -132,7 +133,7 @@ theorem integral_separableLogZ_spikeStrength_restrict_le {ν : Measure α} [IsFi
   have hu := measurable_spikeFeature hv
   have hub := abs_spikeFeature_le hR hR0
   have hmain := integral_separableLogZ_spikeStrength_pi_div_two_le (T := ν.restrict S) hv hR0 hR
-    hlam hm ξ (ε := ε) (ae_restrict_of_forall_mem hS hbin)
+    hlam hm ξ (ε := ε) hbin
   have hmono := integral_separableLogZ_restrict_le (ν := ν) (S := S) hu hub
     (spikeStrength lam m 0) (fun k => abs_spikeStrength_le lam m 0 k) ξ
   linarith only [hmain, hmono]

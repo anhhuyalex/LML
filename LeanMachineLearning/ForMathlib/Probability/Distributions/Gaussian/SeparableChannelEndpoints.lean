@@ -85,8 +85,15 @@ theorem separableLogZ_congr_ae {u u' : K → α → ℝ} {ξ : α}
   filter_upwards [h] with x hx
   simp only [hx]
 
+omit [IsFiniteMeasure ν] [IsProbabilityMeasure P] in
+/-- The log-partition function depends on the hidden signal only through `a k * u k ξ`. -/
+theorem separableLogZ_congr_signal {u : K → α → ℝ} {a : K → ℝ} {ξ ξ' : α}
+    (h : ∀ k, a k * u k ξ = a k * u k ξ') (z : K → ℝ) :
+    separableLogZ ν a u ξ z = separableLogZ ν a u ξ' z := by
+  simp only [separableLogZ_def, separableSignal_def, h]
+
 /-- **Restricting the reference measure can only decrease the log-partition function.** -/
-theorem separableLogZ_restrict_le [IsFiniteMeasure ν] {S : Set α} {u : K → α → ℝ}
+theorem separableLogZ_restrict_le {S : Set α} {u : K → α → ℝ}
     (hu : ∀ k, Measurable (u k)) {B A : ℝ} (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ)
     (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) [NeZero (ν.restrict S)] :
     separableLogZ (ν.restrict S) a u ξ z ≤ separableLogZ ν a u ξ z := by
@@ -102,7 +109,7 @@ theorem separableLogZ_restrict_le [IsFiniteMeasure ν] {S : Set α} {u : K → �
       (ae_of_all _ fun x => (Real.exp_pos _).le) hint)
 
 /-- **Restricting the reference measure can only decrease the expected log-partition function.** -/
-theorem integral_separableLogZ_restrict_le [IsFiniteMeasure ν] [NeZero ν] {S : Set α}
+theorem integral_separableLogZ_restrict_le [NeZero ν] {S : Set α}
     {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B A : ℝ} (hub : ∀ k x, |u k x| ≤ B)
     (a : K → ℝ) (ha : ∀ k, |a k| ≤ A) (ξ : α) [NeZero (ν.restrict S)] :
     ∫ z, separableLogZ (ν.restrict S) a u ξ z ∂Measure.pi (fun _ : K => gaussianReal 0 1) ≤

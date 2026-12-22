@@ -355,6 +355,7 @@ theorem abs_separableMean_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B) (hu
     (a : K → ℝ) (ξ : α) (z : K → ℝ) (k : K) : |separableMean ν a u ξ z k| ≤ B :=
   abs_integral_tilted_le_of_forall_abs_le hB (hub k)
 
+omit [MeasurableSpace α] in
 /-- The energy of a separable Gaussian channel with bounded features and strengths is bounded by an
 affine function of `∑ k, |z k|`, uniformly in the signal point `x` and the hidden signal `ξ`. -/
 theorem abs_separableEnergy_le {u : K → α → ℝ} {B A : ℝ} (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ)

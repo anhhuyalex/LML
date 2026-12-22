@@ -111,7 +111,8 @@ theorem integral_separableLogZ_site_eq_sum (μ : Measure ℝ) [IsProbabilityMeas
   simp only [separableLogZ_site_eq hs, log_spikeScalarZ_eq_sum μ hμ hs]
   rw [integral_finsetSum _ fun i _ => hint i]
   refine Finset.sum_congr rfl fun i _ => ?_
-  exact (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i).integral_comp_of_aestronglyMeasurable
+  exact (measurePreserving_eval (fun _ : ι => gaussianReal 0 1)
+    i).integral_comp_of_aestronglyMeasurable
     (g := fun ω => Real.log (scalarChannelZ μ s (√s * x₀ i + ω)))
     ((continuous_log_scalarChannelZ hμ hs).comp (continuous_const.add continuous_id)
       |>.aestronglyMeasurable)
