@@ -274,15 +274,13 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
   have hsq : 0 ≤ B ^ 2 := sq_nonneg B
   have hDet : ∀ k x, |separableDet u ξ k x| ≤ B + 2 * B ^ 2 := fun k x =>
     (abs_separableDet_le hB hub ξ k x).trans (by have := (sq B).symm; linarith)
-  have hCt1 : ∀ k r, |a' k r| ≤ |C| + 2 * |A| * |C| := fun k r => by
-    have := mul_nonneg (mul_nonneg zero_le_two (abs_nonneg A)) (abs_nonneg C)
-    linarith [hC k r, le_abs_self C]
-  have hCt2 : ∀ k r, |2 * a k r * a' k r| ≤ |C| + 2 * |A| * |C| := fun k r => by
-    rw [abs_mul, abs_mul, abs_two]
-    have : |a k r| * |a' k r| ≤ |A| * |C| :=
-      mul_le_mul ((hA k r).trans (le_abs_self A)) ((hC k r).trans (le_abs_self C))
-        (abs_nonneg _) (abs_nonneg _)
-    linarith [abs_nonneg C]
+  have hCt1 (k : K) (r : ℝ) : |a' k r| ≤ |C| + 2 * |A| * |C| :=
+    ((hC k r).trans (le_abs_self C)).trans (le_add_of_nonneg_right (by positivity))
+  have hCt2 (k : K) (r : ℝ) : |2 * a k r * a' k r| ≤ |C| + 2 * |A| * |C| := by
+    have h := abs_mul_le_mul_of_abs_le ((hA k r).trans (le_abs_self A))
+      ((hC k r).trans (le_abs_self C))
+    rw [mul_assoc, abs_mul, abs_two]
+    linarith only [mul_le_mul_of_nonneg_left h zero_le_two, abs_nonneg C]
   set R : (α → ℝ) → (K ⊕ K → ℝ) → ℝ := fun Y z =>
     (∫ x, Y x * Real.exp ((fun _ => (0 : ℝ)) x + ∑ k, z k * Sum.elim u (separableDet u ξ) k x)
       ∂ν) / ∫ x, Real.exp ((fun _ => (0 : ℝ)) x +
@@ -297,14 +295,7 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
     (C := |C| + 2 * |A| * |C|) one_pos (fun k r _ => ha k r)
     (fun k r _ => ((ha k r).pow 2).congr_deriv (by simp)) (fun k r _ => hCt1 k r)
     (fun k r _ => hCt2 k r)
-  have hfun : (fun r => ∫ z, separableLogZ ν (fun k => a k r) u ξ z ∂Pz) = fun r =>
-      ∫ ω, Real.log (∫ x, Real.exp ((fun _ => (0 : ℝ)) x + ∑ l : K ⊕ K,
-        Sum.elim (fun k => a k r * ω k) (fun j => a j r ^ 2) l *
-          Sum.elim u (separableDet u ξ) l x) ∂ν) ∂Pz := by
-    funext r
-    exact integral_congr_ae (ae_of_all _ fun ω => by simp only [separableLogZ_def,
-      separableSignal_energy_eq])
-  rw [hfun]
+  simp only [separableLogZ_def, separableSignal_energy_eq]
   refine hmain.congr_deriv ?_
   have hRz : ∀ (Y : α → ℝ) ω, R Y (Sum.elim (fun k => a k t * ω k) fun j => a j t ^ 2) =
       ∫ x, Y x ∂separablePosterior ν (fun k => a k t) u ξ ω := fun Y ω =>
@@ -426,8 +417,8 @@ theorem abs_integral_separable_term_le {u : K → α → ℝ} {B : ℝ} (hB : 0 
 /-- **Derivative of the free entropy of a separable Gaussian channel** along a path of signal
 strengths `a k r`, for bounded measurable features `u k`:
 `d/dr 𝔼 log Z = ∑ k, a k * a' k * 𝔼 (2 u k(ξ) ⟨u k⟩ - ⟨u k⟩²)`. -/
-theorem hasDerivAt_integral_integral_separableLogZ [IsProbabilityMeasure ν] {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
-    {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) {a a' : K → ℝ → ℝ}
+theorem hasDerivAt_integral_integral_separableLogZ [IsProbabilityMeasure ν] {u : K → α → ℝ}
+    (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) {a a' : K → ℝ → ℝ}
     (ha : ∀ k r, HasDerivAt (a k) (a' k r) r) {A C : ℝ} (hA : ∀ k r, |a k r| ≤ A)
     (hC : ∀ k r, |a' k r| ≤ C) (t : ℝ) :
     HasDerivAt (fun r => ∫ ξ, ∫ z, separableLogZ ν (fun k => a k r) u ξ z
@@ -483,8 +474,8 @@ omit [NeZero ν] in
 /-- **Nishimori identity for a separable Gaussian channel:**
 `𝔼[u k(ξ) ⟨u k⟩] = 𝔼[⟨u k⟩²]`, hence
 `𝔼 ∫ (2 u k(ξ) ⟨u k⟩ - ⟨u k⟩²) = 𝔼 ⟨u k⟩²`. -/
-theorem integral_integral_separable_term_eq [IsProbabilityMeasure ν] [StandardBorelSpace α] [Nonempty α]
-    {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)
+theorem integral_integral_separable_term_eq [IsProbabilityMeasure ν] [StandardBorelSpace α]
+    [Nonempty α] {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)
     (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (k : K) :
     ∫ ξ, ∫ z, (2 * u k ξ * separableMean ν a u ξ z k - separableMean ν a u ξ z k ^ 2)
         ∂Measure.pi (fun _ : K => gaussianReal 0 1) ∂ν =
@@ -529,8 +520,9 @@ theorem integral_integral_separable_term_eq [IsProbabilityMeasure ν] [StandardB
 /-- **Derivative of the free entropy of a separable Gaussian channel along a path of signal
 strengths, after the Nishimori identity** (Guerra interpolation derivative for Gaussian channels):
 `d/dr 𝔼 log Z(r) = ∑ k, a k(r) * a' k(r) * 𝔼 ⟨u k⟩²`. -/
-theorem hasDerivAt_separableFreeEntropy [IsProbabilityMeasure ν] [StandardBorelSpace α] [Nonempty α] {u : K → α → ℝ}
-    (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
+theorem hasDerivAt_separableFreeEntropy [IsProbabilityMeasure ν] [StandardBorelSpace α]
+    [Nonempty α] {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)
+    (hub : ∀ k x, |u k x| ≤ B)
     {a a' : K → ℝ → ℝ} (ha : ∀ k r, HasDerivAt (a k) (a' k r) r) {A C : ℝ}
     (hA : ∀ k r, |a k r| ≤ A) (hC : ∀ k r, |a' k r| ≤ C) (t : ℝ) :
     HasDerivAt (fun r => separableFreeEntropy ν (fun k => a k r) u)

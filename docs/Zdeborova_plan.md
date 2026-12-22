@@ -2500,9 +2500,44 @@ Reviewed the last ten commits (`1b9248dd..2f3efa90`): Chapter 7 (`39570819`, `f1
   both already recorded in `rem:inference-zk:chapter7-gaussian-comparison`.
 - *Note on L5 (upper bound).* The book's fixed-magnetization upper bound chooses `m = M, q = M` with `Φ_den(λ M)`,
   which requires `M ≥ 0` (automatic for symmetric priors by `x ↦ -x` symmetry, but not for general asymmetric
-  priors). We instead use the adaptive interpolation method (Barbier--Macris 2019), which handles *every* bounded
-  prior without symmetry, `δ`-functions, or Laplace approximation, and reuses the exact same Guerra interpolation
-  lemma as L3/L4 together with `convexOn_scalarChannelFreeEntropy` and `hasSubgaussianMGF_log_integral_exp`.
+  priors). The current L5 plan uses fixed-overlap bins and Gaussian concentration. Negative bins
+  require a scalar likelihood comparison for a reflected hidden point, as recorded in the updated L5 plan.
+
+**Audit of the commits of 2026-12-21 through `865e7eb3`.**
+The ten entries inspected were `3a7092fe`, `8266a870`, `12d33172`, `e243173d`, `a13f1482`,
+`f050071b`, `7e3ddc0d`, `dee76d9b`, `a51be155` and `865e7eb3`. The two merges bring
+in earlier chapter work, including the Tau Ceti deduplication already recorded above.
+`12d33172` is a workflow change. `3a7092fe` introduces the model and pair identities.
+`8266a870` supplies the generic Gaussian posterior, which `e243173d` uses for the Nishimori
+step following the cavity-path derivative. `7e3ddc0d` unifies bounded integration and
+two-replica moment proofs. `dee76d9b` identifies the endpoint laws, with follow-up lint and
+measure-class changes in `a51be155` and `865e7eb3`.
+
+- The Gaussian posterior proof had two copies of the energy bound and exponential integrability.
+  It now uses `gaussianSignalEnergy_le` and `integral_exp_pos_of_ae_le`. Positivity of the partition
+  function follows from the finite nonzero prior, as required in the source's Bayes calculation.
+- The fixed-hidden-signal derivative already admitted any finite nonzero reference measure at
+  `865e7eb3`. The absolute log-partition bound now admits the same measures. Its mass term is
+  needed even for zero energy, when the partition function is the mass of the measure.
+  `LogPartition.lean` and the Gaussian channel use the common bounded-energy estimate.
+- The Guerra derivative reorganizes the pair and site weights in one place for both the
+  fixed-signal and the signal-averaged path. The fixed-signal path needs neither a standard
+  Borel space nor a joint signal law. Those are part of the separate Nishimori step.
+- Pair identities remain on arbitrary finite linear orders, with diagonal terms included.
+  Tau Ceti's `sum_symmetric_pairs` and `sum_mul_sum_eq_sum_add_sum_filter_lt` use strict
+  upper pairs, so their reuse here calls for an explicit bridge between the two index sets.
+  The bin estimate uses the existing `sum_symPairs_mul_eq` and the same replica-square
+  inequality as the lower bound. Bounded features control integrability and the diagonal
+  term. A positive dimension is needed by the bound involving division by the dimension.
+- Source lines 4487--4588 separate the hidden coupling from the side-channel variance in
+  (8.16). The printed choice `m = q = M` cannot apply to negative `M` because of
+  `√(λ q)`. The updated L5 plan reflects only the hidden point and adds a scalar
+  likelihood comparison. The plan also uses the mean square of the centered overlap
+  and assigns zero-mass bins zero weight in the partition sum.
+
+Semantic search services were unavailable in this session. Local searches covered the
+working tree, pinned Mathlib, and Tau Ceti `234714a1a489a8e5fb9e014c0882eb7973da31ee`.
+No additional Tau Ceti imports were needed.
 
 **Audit rules for Chapters 7 and 8 (apply to every commit of the run and to the last 10 commits before starting).**
 1. *Plan conformance and reuse.* Compare the last 10 commits with this plan; for each new declaration search Octo

@@ -14,33 +14,28 @@ adaptive-interpolation route, which is much longer and is not recommended).
 ## The mathematical route (checked on paper, including sign conventions)
 
 Fix the hidden signal `x* ∈ [-R,R]^N` and a bin `S = {x : |x*·x/N − M| ≤ ε}`, with `M ≥ 0` (negative `M` below).
-Let `ν_S = ν(· | S)` (Mathlib `ProbabilityTheory.cond`, a probability measure when `ν(S) > 0`) and
-`Z_B^S = ∫_S e^{E_B} dν = ν(S) · ∫ e^{E_B} dν_S`.
+Let `ν_S = ν.restrict S`, a finite nonzero measure when `ν(S) > 0`.
+Then `Z_B^S = ∫_S e^{E_B} dν`, and its tilted measure is a probability supported on the bin.
 
 1. **Interpolate with the same angle `θ` as in `SpikeGuerra.lean`, but with reference measure `ν_S` and fixed hidden
-   signal `x*`.** The derivative lemma already has this shape: `hasDerivAt_integral_separableLogZ`
-   (`SeparableChannel.lean`) takes an arbitrary probability measure `ν` and an arbitrary hidden point `ξ` as two
-   independent arguments. Its value is `∑_k a_k a_k' ∫_z (2 u_k(ξ)⟨u_k⟩ − ⟨u_k⟩²)` (no Nishimori yet).
+   signal `x*`.** The derivative lemma `hasDerivAt_integral_separableLogZ`
+   (`SeparableChannel.lean`) takes a finite nonzero measure `ν` and a hidden point `ξ` as independent arguments. Its value is `∑_k a_k a_k' ∫_z (2 u_k(ξ)⟨u_k⟩ − ⟨u_k⟩²)` (no Nishimori yet).
 2. **Pointwise bound on the derivative** (for every noise `z`, with `⟨·⟩` the posterior of `ν_S`, `m = M`).
    With `Q = x^{(1)}·x^{(2)}` two replicas and `q̂ = Q/N`:
    `(λ/N)∑_{i≤j}(2x*_ix*_j⟨x_ix_j⟩ − ⟨x_ix_j⟩²) − λM∑_i(2x*_i⟨x_i⟩ − ⟨x_i⟩²)`
-   `= λN[(M' )² − 2MM' + M⟨q̂⟩ − ½⟨q̂²⟩] + (diagonal terms ≤ 2λR⁴)`, where `M' = ⟨x*·x⟩/N ∈ [M−ε, M+ε]`
-   because the posterior lives on `S`. Since `M⟨q̂⟩ − ½⟨q̂²⟩ = M²/2 − ½⟨(q̂−M)²⟩ ≤ M²/2`, the bracket is
-   `≤ λN(−M²/2 + c·ε) + 2λR⁴`. This is exactly the reflection of the lower bound, but now the `x*`-terms are
-   evaluated by the constraint instead of the Nishimori identity, and the replica term has the favourable sign.
-   Reuse `sum_sum_sq_integral_mul_sub_nonneg` (`TwoReplicaOverlap.lean`) for `⟨(q̂−M)²⟩ ≥ 0`.
-3. **Monotonicity.** `θ ↦ F(θ) + (λNM²/4)(1 − c ε') sin²θ` is non-increasing on `[0, π/2]` (mirror of the
-   `monotoneOn_of_deriv_nonneg` argument in `separableFreeEntropy_spike_zero_sub_le`, using
-   `antitoneOn_of_deriv_nonpos`). Hence
-   `E_ξ log Z_B^S ≤ E_ω log Z_A(x*) − λNM²/4 + Nλ c ε + 2λR⁴`.
-   The factor `ν(S)` cancels exactly: `log Z_B^S = log ν(S) + F_B^{S}` and `∫e^{E_A}dν_S ≤ ν(S)⁻¹ Z_A`.
-   No lower bound on `ν(S)` is needed (it enters with the good sign). If `ν(S) = 0`, `Z_B^S = 0` and the bin is
-   dropped from the sum.
+   `= λN[⟨(q_*−M)²⟩ − M² + M⟨q̂⟩ − ½⟨q̂²⟩] + (diagonal terms ≤ λR⁴)`,
+   where `q_* = x*·x/N` is the planted overlap. The replica contribution is
+   `M²/2 − ½⟨(q̂−M)²⟩ ≤ M²/2`, and the bin gives `⟨(q_*−M)²⟩ ≤ ε²`.
+   This gives `−λNM²/2 + λNε² + λR⁴`. The second moment of the planted overlap is needed even if its mean is exactly `M`.
+3. **Monotonicity.** Subtract half of this derivative coefficient times `sin²θ` from the
+   expected log-partition function and apply `antitoneOn_of_deriv_nonpos`. Therefore
+   `E_ξ log Z_B^S ≤ E_ω log Z_A(x*) − λNM²/4 + λNε²/2 + λR⁴/2`.
+   Compare the restricted and full scalar integrals by monotonicity. If `ν(S) = 0`, the bin contributes zero to the partition sum.
 4. **The scalar endpoint at fixed `x*`.** `E_ω log Z_A(x*) = ∑_i φ_{λM}(x*_i)` with
    `φ_s(a) = E_z log ∫ e^{√s z x + s a x − s x²/2} dμ`; this is the coordinate computation already in
    `SpikeModel.lean` (`log_spikeScalarZ_eq_sum`, `measurePreserving_spikeScalar_coord`) before integrating over
-   `x*`. Averaging over `x* ~ μ^N` gives `N Φ_den(λM)`.
-5. **Sum over bins.** `[−R², R²]` is covered by `K = ⌈R²/ε⌉` bins, so `Z_B ≤ ∑_b Z_B^{S_b}` and
+   `x*`. Averaging over `x* ~ μ^N` gives `N Φ_den(λM)` for positive bins.
+5. **Sum over bins.** `[−R², R²]` is covered by at most `K = 1 + 2⌈R²/ε⌉` bins, so `Z_B ≤ ∑_b Z_B^{S_b}` and
    `log Z_B ≤ log ∑_b exp(Y_b + m_b)` with `Y_b = log Z_b − E_ξ log Z_b` and `m_b = E_ξ log Z_b`.
 6. **Maximal inequality instead of the Laplace method.** Conditionally on `x*`, `log Z_b` is a
    `log ∫ exp(Gaussian process)` of the pair noises `ξ`, hence `Y_b` is sub-Gaussian with parameter `v = O(λR⁴N)`:
@@ -52,10 +47,15 @@ Let `ν_S = ν(· | S)` (Mathlib `ProbabilityTheory.cond`, a probability measure
    these empirical means of the i.i.d. bounded variables `φ(x*_i)` is handled by the same two lemmas
    (Mathlib `HasSubgaussianMGF` for bounded variables, `HasSubgaussianMGF.sum_of_iIndepFun`), again `O(√N log K)`.
    Result: `(1/N) E log Z_B ≤ max_b [Φ_den(λM_b) − λM_b²/4] + c ε + O(log K/√N) + O(1/N)`.
-8. **Negative bins.** For `M_b < 0` use the joint reflection `(x, x*) ↦ (−x, −x*)`: the pair features `x_ix_j` are
-   even, `Z_B^{S}(μ, x*, ξ) = Z_B^{−S}(μ⁻, −x*, ξ)`, the law of `−x*` is `(μ⁻)^N`, and
-   `Φ_den(μ⁻, s) = Φ_den(μ, s)` (change of variables `y ↦ −y`, the Gaussian noise is symmetric). So run steps 1–7
-   for `μ⁻` on bins with `M ≥ 0`. Bins straddling `0` use `m = 0`.
+8. **Negative bins.** Hold the candidate and its prior fixed and replace the hidden point by
+   `−x*`. This preserves the matrix observation and changes the overlap sign. The scalar endpoint
+   now evaluates the likelihood ratio of the output law for `μ` under the output law for
+   `μ⁻ = map Neg.neg μ`. For scalar output laws `P_s` from `μ`, `P_s⁻` from `μ⁻`, and standard
+   Gaussian law `γ`, its mean is
+   `∫ log(dP_s/dγ) dP_s⁻ = KL(P_s⁻ || γ) − KL(P_s⁻ || P_s) ≤ Φ_den(μ, s)`.
+   The last step uses Gaussian reflection invariance. Integrability of both log partition factors
+   follows from bounded support. The two concentration steps must use the resulting mismatched
+   scalar function for negative bins. Joint reflection preserves the sign of the overlap.
 9. **Limit.** Let `N → ∞`, then `ε → 0`; the grid values `M_b ∈ [0, R²]` are among the allowed `m`, so
    `limsup ≤ sup_{m ∈ [0,R²]} [Φ_den(λm) − λm²/4]`. No continuity in `m` is needed.
 
@@ -84,8 +84,8 @@ interpolation, and overlap concentration (perturbation by a vanishing side chann
 - **P5 concentration and the sum over bins.** Steps 5–7. A generic lemma (put it in `ForMathlib`, model-independent):
   for bounded features, `x ↦ log ∫ exp(∑_p c ξ_p u_p(x) + d(x)) dν_S` has sub-Gaussian fluctuations in the standard
   Gaussian `ξ` with parameter depending only on the bounds; then `E log ∑_b Z_b ≤ max_b E log Z_b + log K/t + v t/2`.
-- **P6 reflection (step 8).** `Z_B` invariance under `(x, x*) ↦ (−x, −x*)`, the reflected prior, and
-  `scalarChannelFreeEntropy μ⁻ s = scalarChannelFreeEntropy μ s`.
+- **P6 reflection (step 8).** Reflect the hidden signal, keeping the candidate prior fixed. Bound the mismatched
+  scalar likelihood using the relative entropy of the two output laws.
 - **P7 assembly (L5 theorem) and L6.** `limsup_{N} (1/N) E log Z_B ≤ sup_{m ∈ [0,R²]}[…]` and, with
   `scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ`, the limit theorem
   `Tendsto (N ↦ (1/N) E log Z_B) atTop (𝓝 (sup_m [Φ_den(λm) − λm²/4]))` for `ι = Fin (N+1)`; then stationarity

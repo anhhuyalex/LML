@@ -6906,6 +6906,7 @@ Theorem~\ref{thm:inference-zk:sparse-vector-mmse}, proved directly instead of th
 \begin{theorem}[Section 8.4: the lower bound for the spike-Wigner free entropy]\label{thm:inference-zk:spike-lower-bound}
   \lean{ProbabilityTheory.hasDerivAt_separableFreeEntropy,
         MeasureTheory.sum_sum_sq_integral_mul_sub_nonneg,
+        ProbabilityTheory.neg_div_two_le_sum_symPairs_sq_integral_sub,
         ProbabilityTheory.separableFreeEntropy_spike_zero_sub_le,
         ProbabilityTheory.separableFreeEntropy_elim_zero_left,
         ProbabilityTheory.separableFreeEntropy_elim_zero_right,
@@ -6941,8 +6942,7 @@ The pair noises $\xi_{ij}$ are indexed by $i\le j$ with the diagonal included, a
 terms are dropped at an $O(1/N)$ cost in step~(c); here they have the favourable sign (they contribute $\sum_i(\mathbb E\langle x_i^2\rangle)^2\ge0$ to the bracket), so the bound is exact.
 The interpolation is in the angle $\theta$ instead of $t$, which avoids the non-differentiability of $\sqrt t$ and $\sqrt{1-t}$ at the endpoints. The channel lemmas are proved for an arbitrary standard Borel prior and an arbitrary finite
 family of observations, so the Wishart spike is the same proof with other features.
-\emph{Not formalized.} The upper bound of Section 8.4 (fixed-magnetization models), the resulting limit $\lim_N\frac1N\mathbb E\log Z_B=\max_m[\Phi_{\rm den}(\lambda m)-\lambda m^2/4]$, Section 8.3 (the replica method)
-and Exercises 8.1--8.2; see the plan.
+The fixed-overlap comparison is Proposition~\ref{prop:inference-zk:spike-fixed-overlap}. The sum over bins, the resulting limit theorem, and Exercises 8.1--8.2 remain open.
 \end{remark}
 
 
@@ -6967,6 +6967,60 @@ The posterior is Bayes' formula with the Gaussian likelihood density; the produc
 identity splits off the diagonal; the moment identity integrates the noise coordinates with $\mathbb E e^{\xi c}=e^{c^2/2}$ and Tonelli; the last identity is algebra.
 \end{proof}
 
+\begin{proposition}[Section 8.4: fixed-overlap endpoint comparison]\label{prop:inference-zk:spike-fixed-overlap}
+  \lean{ProbabilityTheory.hasDerivAt_integral_separableLogZ_spikeStrength,
+        ProbabilityTheory.spike_derivative_integrand_le,
+        ProbabilityTheory.integral_separableLogZ_spikeStrength_pi_div_two_le}
+  \leanok
+  \zksource{Chapter 8, Section~8.4, Upper Bound by Fixed-Magnetization Models}
+Let $N\ge1$, $\lambda,m\ge0$, and let the candidate and hidden coordinates be bounded by $R$.
+Use a finite nonzero reference measure $T$ carried by
+$\{x: |\sum_i x_i^* x_i - Nm|\le N\epsilon\}$.
+Write $F_T(\theta)$ for the log-partition function averaged over the Gaussian noise at the fixed hidden
+signal, using the strengths of Theorem~\ref{thm:inference-zk:spike-lower-bound}. Then
+\[
+ F_T(\pi/2)\le F_T(0)-\frac{\lambda Nm^2}{4}
+       +\frac{\lambda N\epsilon^2}{2}+\frac{\lambda R^4}{2}.
+\]
+\end{proposition}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-models,thm:inference-zk:spike-lower-bound}
+\emph{Step 1 (differentiate at fixed signal).}
+Gaussian integration by parts gives
+\[
+ F_T'(\theta)=\sin\theta\cos\theta\,
+    \mathbb E_z\sum_k c_k\bigl(2u_k(x^*)\langle u_k\rangle-\langle u_k\rangle^2\bigr),
+\]
+where $c_k=\lambda/N$ for pairs and $c_k=-\lambda m$ for sites. The tilt is a probability measure
+absolutely continuous with respect to $T$, so it is carried by the same bin.
+
+\emph{Step 2 (bound the two contributions).}
+Put $A=\sum_i x_i^*x_i$. The planted part of the weighted sum is
+\[
+ \frac{\lambda}{N}
+ \left(\langle(A-Nm)^2\rangle-(Nm)^2+\sum_i\langle(x_i^*x_i)^2\rangle\right)
+ \le \lambda N\epsilon^2-\lambda Nm^2+\lambda R^4.
+\]
+The pair-sum identity supplies the diagonal term. The negative replica contribution is at most
+$\lambda Nm^2/2$ by the same replica-square inequality as in the lower bound.
+
+\emph{Step 3 (compare the endpoints).}
+With $C=-\lambda Nm^2/2+\lambda N\epsilon^2+\lambda R^4$, the function
+$F_T(\theta)-(C/2)\sin^2\theta$ is nonincreasing on $[0,\pi/2]$.
+Its endpoint values give the claim.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section 8.4, fixed overlap]
+\label{rem:inference-zk:spike-fixed-overlap-comparison}
+\zksource{Chapter 8, Section~8.4, equations (8.16)--(8.22)}
+The book fixes the overlap using a delta function. Proposition~\ref{prop:inference-zk:spike-fixed-overlap}
+uses a finite nonzero measure carried by a bin, which allows restriction of the prior to any positive-mass
+bin. The coordinate bound supplies integrability and controls the diagonal correction. The comparison is
+at finite $N$, before averaging over the hidden signal. The remaining upper-bound argument needs uniform
+concentration over the bins and a scalar endpoint comparison for negative overlaps.
+\end{remark}
+
 \begin{remark}[Chapter 8, Section 8.4 and 8.3: misprints and the replica steps]\label{rem:inference-zk:chapter8-errata}
 \zksource{Chapter 8}
 \emph{Printed (8.4).} $\Phi_{\rm denoising}(\lambda)=\mathbb E\log\int P_X(x)\exp(-\tfrac\lambda2x^*+\lambda x^*x+\sqrt\lambda xz)\,dx$. \emph{Correct.} The quadratic term is $-\tfrac\lambda2x^2$, as in (8.3)
@@ -6974,4 +7028,8 @@ and in the parallel version (8.6)--(8.8); the printed $x^*$ is a misprint. \emph
 used here (Theorem~\ref{thm:inference-zk:spike-models}) has $\hat m=\lambda m$ and a real Gaussian $z$, which gives the same $\Phi_{\rm RS}(m)=\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ and avoids the imaginary argument.
 The replica trick $n\to0$, the Fourier representation of the $\delta$-functions and the saddle point in $(m,q,\hat m,\hat q)$ are not formalized; Theorem~\ref{thm:inference-zk:spike-lower-bound} proves the matching
 lower bound rigorously.
+\emph{Printed choice in the sandwich argument.} The substitution $q=m=M$ requires $M\ge0$ for the
+scalar noise coefficient $\sqrt{\lambda q}$ when $\lambda>0$. Joint reflection of the candidate and hidden
+signal preserves their overlap. The negative-overlap case requires a further argument for a general prior.
+Proposition~\ref{prop:inference-zk:spike-fixed-overlap} covers the real interpolation with $m\ge0$.
 \end{remark}

@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparableChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeModel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TwoReplicaOverlap
 
 /-!
-# Guerra's lower bound for the spike-Wigner free entropy
+# Guerra interpolation for the spike-Wigner free entropy
 
 Krzakala--Zdeborová, Section 8.4.  The spike-Wigner channel (matrix observation
 `Y_{ij} = √(lam / N) x*_i x*_j + ξ_{ij}`, `i ≤ j`) is interpolated, through the angle `θ`, with `N`
@@ -25,6 +26,10 @@ two-replica overlap, and integrate over `θ ∈ [0, π / 2]`.
 * `ProbabilityTheory.spikeFeature`, `ProbabilityTheory.spikeStrength`
 
 ## Main results
+
+* The fixed-signal derivative for a finite nonzero reference measure is
+  ProbabilityTheory.hasDerivAt_integral_separableLogZ_spikeStrength.
+* The fixed-overlap derivative bound is ProbabilityTheory.spike_derivative_integrand_le.
 
 * `ProbabilityTheory.neg_div_two_le_sum_symPairs_sq_integral_sub`: the pointwise overlap bound
   `-(lam N m² / 2) ≤ (lam / N) ∑_{i ≤ j} ⟨x_i x_j⟩² - lam m ∑_i ⟨x_i⟩²`
@@ -86,8 +91,8 @@ private theorem two_mul_sum_symPairs_mul_sub_eq (a : ι → ℝ) (c : ℝ) :
 
 /-- The planted part of the Guerra derivative on an overlap bin. The bin controls the
 second moment of the centered overlap, and the diagonal contributes at most `N * R ^ 4`. -/
-private theorem sum_symPairs_mul_integral_sub_le_of_ae_abs_sum_sub_le {T : Measure α} [IsProbabilityMeasure T]
-    {v : α → ι → ℝ} (hv : ∀ i, Measurable fun x => v x i)
+private theorem sum_symPairs_mul_integral_sub_le_of_ae_abs_sum_sub_le {T : Measure α}
+    [IsProbabilityMeasure T] {v : α → ι → ℝ} (hv : ∀ i, Measurable fun x => v x i)
     {b : ι → ℝ} {R m ε : ℝ} (hb : ∀ i, |b i| ≤ R) (hR : ∀ x i, |v x i| ≤ R)
     (hbin : ∀ᵐ x ∂T, |(∑ i, b i * v x i) - Fintype.card ι * m| ≤ Fintype.card ι * ε) :
     2 * (∑ p : SymPairs ι, b p.val.1 * b p.val.2 *
@@ -296,8 +301,8 @@ theorem hasDerivAt_spikeFreeEntropy (hv : ∀ i, Measurable fun x => v x i)
 omit [StandardBorelSpace α] [Nonempty α] [IsProbabilityMeasure ν] in
 /-- The angular Guerra derivative at a fixed hidden signal, for a finite nonzero
 reference measure. Each coordinate contributes its planted term minus its two-replica term. -/
-theorem hasDerivAt_integral_separableLogZ_spikeStrength {T : Measure α} [IsFiniteMeasure T] [NeZero T]
-    (hv : ∀ i, Measurable fun x => v x i) (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R)
+theorem hasDerivAt_integral_separableLogZ_spikeStrength {T : Measure α} [IsFiniteMeasure T]
+    [NeZero T] (hv : ∀ i, Measurable fun x => v x i) (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R)
     {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ m) (ξ : α) (θ : ℝ) :
     HasDerivAt (fun r => ∫ z, separableLogZ T (spikeStrength lam m r) (spikeFeature v) ξ z
         ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1))
@@ -367,30 +372,16 @@ theorem separableFreeEntropy_spike_zero_sub_le [Nonempty ι] (hv : ∀ i, Measur
     separableFreeEntropy ν (spikeStrength lam m 0) (spikeFeature v) -
         lam * Fintype.card ι * m ^ 2 / 4 ≤
       separableFreeEntropy ν (spikeStrength lam m (π / 2)) (spikeFeature v) := by
-  set G : ℝ → ℝ := fun r => separableFreeEntropy ν (spikeStrength lam m r) (spikeFeature v)
-    with hG
-  set c : ℝ := lam * Fintype.card ι * m ^ 2 / 4 with hc
-  set H : ℝ → ℝ := fun r => G r + c * sin r ^ 2 with hH
-  have hHd : ∀ r, HasDerivAt H _ r := fun r =>
-    (hasDerivAt_spikeFreeEntropy (ν := ν) hv hR0 hR hlam hm r).add
-      (((hasDerivAt_sin r).pow 2).const_mul c)
-  have hmono : MonotoneOn H (Icc 0 (π / 2)) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Icc _ _)
-      (fun r _ => (hHd r).continuousAt.continuousWithinAt)
-      (fun r _ => (hHd r).differentiableAt.differentiableWithinAt) fun r hr => ?_
-    rw [interior_Icc] at hr
-    rw [(hHd r).deriv]
-    have hsc : 0 ≤ sin r * cos r :=
-      mul_nonneg (sin_nonneg_of_nonneg_of_le_pi hr.1.le (by linarith [hr.2, pi_pos]))
-        (cos_nonneg_of_mem_Icc ⟨by linarith [hr.1, pi_pos], hr.2.le⟩)
-    have hlow := neg_le_spike_derivative_value (ν := ν) hv hR0 hR hlam (m := m) r
-    have hprod := mul_nonneg hsc (sub_nonneg.2 hlow)
-    simp only [hc, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
-    linarith
-  have := hmono (left_mem_Icc.2 (by positivity)) (right_mem_Icc.2 (by positivity))
-    (by positivity)
-  simp only [hH, hG, sin_zero, sin_pi_div_two] at this
-  linarith
+  have hd (r : ℝ) := hasDerivAt_spikeFreeEntropy (ν := ν) hv hR0 hR hlam hm r
+  have hle := neg_half_le_sub_of_le_deriv hd (K := lam * Fintype.card ι * m ^ 2 / 2)
+    fun r hr => by
+      have hsc := mul_nonneg (sin_nonneg_of_nonneg_of_le_pi hr.1 (by linarith [hr.2, pi_pos]))
+        (cos_nonneg_of_mem_Icc ⟨by linarith [hr.1, pi_pos], hr.2⟩)
+      have h := mul_le_mul_of_nonneg_left
+        (neg_le_spike_derivative_value (ν := ν) hv hR0 hR hlam (m := m) r) hsc
+      simpa only [neg_mul, mul_comm (sin r * cos r)] using h
+  linarith only [hle]
+
 
 end Derivative
 
