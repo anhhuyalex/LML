@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InfinitePi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
@@ -83,11 +84,6 @@ omit [IsProbabilityMeasure τ] in
 theorem prefixSecondMoment_nonneg (r : ℕ) (h : (Fin r → E) → ℝ) (i : Fin (r + 1)) :
     0 ≤ prefixSecondMoment τ r h i :=
   integral_nonneg fun _ => sq_nonneg _
-
-/-- The constant function `1` has prefix second moment `1` at every depth. -/
-theorem prefixSecondMoment_const_one (r : ℕ) (i : Fin (r + 1)) :
-    prefixSecondMoment τ r (fun _ => 1) i = 1 := by
-  simp [prefixSecondMoment, prefixCondMean]
 
 theorem prefixSecondMoment_le {r : ℕ} {h : (Fin r → E) → ℝ} {M : ℝ}
     (hM : ∀ x, |h x| ≤ M) (i : Fin (r + 1)) :
@@ -492,35 +488,38 @@ theorem hasLaw_labelLaw_pi {ι : Type*} [Fintype ι] :
       Measure.infinitePi fun _ : ℕ => τ), ← h, Measure.map_map (by fun_prop) (by fun_prop)]
   rfl
 
-/-- A product of observables of independent labelled trees has the product of their means. -/
-theorem integral_labelLaw_pi_prod {ι : Type*} [Fintype ι]
+/-- A product over a finite set `t` of observables of distinct independent labelled trees has the
+product of their means. -/
+theorem integral_labelLaw_pi_prod {ι : Type*} [Fintype ι] (t : Finset ι)
     {g : ι → (((Σ p : ℕ, Fin p → ℕ) → ℕ → E) → ℝ)} (hg : ∀ i, Measurable (g i)) :
-    ∫ s, ∏ i, g i (fun v n => s v n i) ∂labelLaw(fun _ => Measure.pi fun _ : ι => τ) =
-      ∏ i, ∫ s, g i s ∂labelLaw(fun _ => τ) := by
-  have hm : Measurable (fun s : ι → (Σ p : ℕ, Fin p → ℕ) → ℕ → E => ∏ i, g i (s i)) :=
+    ∫ s, ∏ i ∈ t, g i (fun v n => s v n i) ∂labelLaw(fun _ => Measure.pi fun _ : ι => τ) =
+      ∏ i ∈ t, ∫ s, g i s ∂labelLaw(fun _ => τ) := by
+  have hm : Measurable (fun s : ι → (Σ p : ℕ, Fin p → ℕ) → ℕ → E => ∏ i ∈ t, g i (s i)) :=
     Finset.measurable_fun_prod _ fun i _ => (hg i).comp (measurable_pi_apply i)
   exact ((hasLaw_labelLaw_pi τ).integral_comp hm.aestronglyMeasurable).trans
-    (integral_fintype_prod_eq_prod g)
+    (integral_finset_prod_pi _ t g)
 
 /-- Averaging a product over independent labelled trees commutes with sampling a state from any
-finite measure. Each factor may depend on the same sampled state. -/
+finite measure. Each factor may depend on the same sampled state, and the product runs over any
+finite set `t` of the components. -/
 theorem integral_integral_labelLaw_pi_prod {ι S : Type*} [Fintype ι] [MeasurableSpace S]
-    (μ : Measure S) [IsFiniteMeasure μ] {D : S → ℝ} (hD : Measurable D) {C : ℝ}
+    (μ : Measure S) [IsFiniteMeasure μ] (t : Finset ι) {D : S → ℝ} (hD : Measurable D) {C : ℝ}
     (hC : ∀ s, |D s| ≤ C)
     {g : ι → S → ((Σ p : ℕ, Fin p → ℕ) → ℕ → E) → ℝ}
     (hg : ∀ i, Measurable (uncurry (g i))) {M : ι → ℝ} (hM : ∀ i s x, |g i s x| ≤ M i) :
-    ∫ x, ∫ s, D s * ∏ i, g i s (fun v n => x v n i) ∂μ
+    ∫ x, ∫ s, D s * ∏ i ∈ t, g i s (fun v n => x v n i) ∂μ
         ∂labelLaw(fun _ => Measure.pi fun _ : ι => τ) =
-      ∫ s, D s * ∏ i, ∫ x, g i s x ∂labelLaw(fun _ => τ) ∂μ := by
+      ∫ s, D s * ∏ i ∈ t, ∫ x, g i s x ∂labelLaw(fun _ => τ) ∂μ := by
   have hmeas : Measurable (fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E) × S =>
-      D p.2 * ∏ i, g i p.2 (fun v n => p.1 v n i)) :=
+      D p.2 * ∏ i ∈ t, g i p.2 (fun v n => p.1 v n i)) :=
     (hD.comp measurable_snd).mul (Finset.measurable_fun_prod _ fun i _ =>
       (hg i).comp (f := fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E) × S =>
         (p.2, fun v n => p.1 v n i)) (by fun_prop))
   have hint : Integrable (fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E) × S =>
-      D p.2 * ∏ i, g i p.2 (fun v n => p.1 v n i))
+      D p.2 * ∏ i ∈ t, g i p.2 (fun v n => p.1 v n i))
       ((labelLaw(fun _ => Measure.pi fun _ : ι => τ)).prod μ) := by
-    refine Integrable.of_bound hmeas.aestronglyMeasurable (C * ∏ i, M i) (.of_forall fun p => ?_)
+    refine Integrable.of_bound hmeas.aestronglyMeasurable (C * ∏ i ∈ t, M i)
+      (.of_forall fun p => ?_)
     simp only [Real.norm_eq_abs, abs_mul, Finset.abs_prod]
     exact mul_le_mul (hC p.2) (Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _)
       fun i _ => hM i _ _) (Finset.prod_nonneg fun _ _ => abs_nonneg _)
@@ -528,7 +527,7 @@ theorem integral_integral_labelLaw_pi_prod {ι S : Type*} [Fintype ι] [Measurab
   rw [integral_integral_swap hint]
   refine integral_congr_ae (.of_forall fun s => ?_)
   dsimp only
-  rw [integral_const_mul, integral_labelLaw_pi_prod τ (g := fun i => g i s)
+  rw [integral_const_mul, integral_labelLaw_pi_prod τ t (g := fun i => g i s)
     (fun i => (hg i).comp (measurable_const.prodMk measurable_id))]
 
 omit [MeasurableSpace E] in
@@ -550,14 +549,14 @@ product of the corresponding prefix second moments. The replica law is any finit
 the weight may depend on all the sampled leaves. -/
 theorem integral_integral_labelLaw_pi_pair_eq_prefixSecondMoment {ι S : Type*}
     [Fintype ι] [MeasurableSpace S] {r : ℕ} (μ : Measure S) [IsFiniteMeasure μ]
-    {a b : S → Fin r → ℕ} (ha : Measurable a) (hb : Measurable b)
+    (t : Finset ι) {a b : S → Fin r → ℕ} (ha : Measurable a) (hb : Measurable b)
     {D : S → ℝ} (hD : Measurable D) {C : ℝ} (hC : ∀ σ, |D σ| ≤ C)
     {h : ι → (Fin r → E) → ℝ} (hh : ∀ i, Measurable (h i))
     {M : ι → ℝ} (hM : ∀ i x, |h i x| ≤ M i) :
-    ∫ x, ∫ σ, D σ * ∏ i, (h i (fun p => leafLabel x (a σ) p i) *
+    ∫ x, ∫ σ, D σ * ∏ i ∈ t, (h i (fun p => leafLabel x (a σ) p i) *
         h i (fun p => leafLabel x (b σ) p i)) ∂μ
         ∂labelLaw(fun _ => Measure.pi fun _ : ι => τ) =
-      ∫ σ, D σ * ∏ i, prefixSecondMoment τ r (h i) (Fin.prefixOverlap (a σ) (b σ)) ∂μ := by
+      ∫ σ, D σ * ∏ i ∈ t, prefixSecondMoment τ r (h i) (Fin.prefixOverlap (a σ) (b σ)) ∂μ := by
   have hg (i : ι) : Measurable (uncurry fun (σ : S) x =>
       h i (leafLabel x (a σ)) * h i (leafLabel x (b σ))) :=
     ((hh i).comp (measurable_leafLabel_comp ha)).mul
@@ -567,24 +566,24 @@ theorem integral_integral_labelLaw_pi_pair_eq_prefixSecondMoment {ι S : Type*}
       |h i (leafLabel x (a σ)) * h i (leafLabel x (b σ))| ≤ M i * M i :=
     (abs_mul _ _).trans_le (mul_le_mul (hM i (leafLabel x (a σ))) (hM i (leafLabel x (b σ)))
       (abs_nonneg _) ((abs_nonneg _).trans (hM i (leafLabel x (a σ)))))
-  rw [integral_integral_labelLaw_pi_prod τ μ hD hC hg hbound]
+  rw [integral_integral_labelLaw_pi_prod τ μ t hD hC hg hbound]
   simp_rw [integral_leafLabel_mul_eq_prefixSecondMoment τ (hh _) (hM _)]
 
 /-- The mean of a single visit is independent of the sampled leaf. For independent labelled
 components the single-visit means multiply, even under a weight depending on the sampled leaves. -/
 theorem integral_integral_labelLaw_pi_visit_eq_prod_integral {ι S : Type*}
     [Fintype ι] [MeasurableSpace S] {r : ℕ} (μ : Measure S) [IsFiniteMeasure μ]
-    {a : S → Fin r → ℕ} (ha : Measurable a)
+    (t : Finset ι) {a : S → Fin r → ℕ} (ha : Measurable a)
     {D : S → ℝ} (hD : Measurable D) {C : ℝ} (hC : ∀ σ, |D σ| ≤ C)
     {h : ι → (Fin r → E) → ℝ} (hh : ∀ i, Measurable (h i))
     {M : ι → ℝ} (hM : ∀ i x, |h i x| ≤ M i) :
-    ∫ x, ∫ σ, D σ * ∏ i, h i (fun p => leafLabel x (a σ) p i) ∂μ
+    ∫ x, ∫ σ, D σ * ∏ i ∈ t, h i (fun p => leafLabel x (a σ) p i) ∂μ
         ∂labelLaw(fun _ => Measure.pi fun _ : ι => τ) =
-      (∫ σ, D σ ∂μ) * ∏ i, ∫ y, h i y ∂Measure.pi (fun _ : Fin r => τ) := by
+      (∫ σ, D σ ∂μ) * ∏ i ∈ t, ∫ y, h i y ∂Measure.pi (fun _ : Fin r => τ) := by
   have hg (i : ι) : Measurable (uncurry fun (σ : S) x => h i (leafLabel x (a σ))) :=
     (hh i).comp (measurable_leafLabel_comp ha)
   simp_rw [← leafLabel_component]
-  rw [integral_integral_labelLaw_pi_prod τ μ hD hC hg
+  rw [integral_integral_labelLaw_pi_prod τ μ t hD hC hg
     (fun i _ _ => hM i _)]
   simp_rw [integral_leafLabel_eq τ (hh _)]
   exact integral_mul_const _ _
@@ -612,7 +611,7 @@ theorem integral_leafLabel_pi_two_mul_eq_sq {r : ℕ} {h : (Fin r → E) → ℝ
       (prefixSecondMoment τ r h (Fin.prefixOverlap α β)) ^ 2 := by
   have hgm := (hh.comp (measurable_leafLabel measurable_id α)).mul
     (hh.comp (measurable_leafLabel measurable_id β))
-  have hprod := integral_labelLaw_pi_prod τ
+  have hprod := integral_labelLaw_pi_prod τ Finset.univ
     (g := fun (_ : Fin 2) s => h (leafLabel s α) * h (leafLabel s β)) (fun _ => hgm)
   simpa only [leafLabel_component, Fin.prod_univ_two, ← sq,
     integral_leafLabel_mul_eq_prefixSecondMoment τ hh hM] using hprod
@@ -624,7 +623,8 @@ theorem integral_leafLabel_pi_two_eq_sq {r : ℕ} {h : (Fin r → E) → ℝ} (h
     ∫ s, h (fun p => leafLabel s α p 0) * h (fun p => leafLabel s α p 1)
         ∂labelLaw(fun _ => Measure.pi fun _ : Fin 2 => τ) =
       (∫ u : Fin r → E, h u ∂(Measure.pi fun _ => τ)) ^ 2 := by
-  have hprod := integral_labelLaw_pi_prod τ (g := fun (_ : Fin 2) s => h (leafLabel s α))
+  have hprod := integral_labelLaw_pi_prod τ Finset.univ
+    (g := fun (_ : Fin 2) s => h (leafLabel s α))
     (fun _ => hh.comp (measurable_leafLabel measurable_id α))
   simpa only [leafLabel_component, Fin.prod_univ_two, ← sq,
     integral_leafLabel_eq τ hh] using hprod

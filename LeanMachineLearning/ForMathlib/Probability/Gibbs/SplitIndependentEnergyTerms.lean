@@ -42,35 +42,37 @@ variable {X T S : Type*} [MeasurableSpace X] [MeasurableSpace T] [MeasurableSpac
 sum of terms `u s (x a)` of independent samples `x a` of `ρ`, `a ∈ ι`, plus a term `H t s` of an
 independent `t`. For a split `φ : κ₁ ⊕ κ₂ ≃ ι`, the replica averages under this Gibbs measure are
 the replica averages under the Gibbs measure of the terms in `κ₁`, tilted by the terms in `κ₂` and
-averaged over them. -/
-theorem integral_pi_count_tilted_sum_split_eq {ι κ₁ κ₂ : Type*} [Fintype ι] [Fintype κ₁]
-    [Fintype κ₂] (φ : κ₁ ⊕ κ₂ ≃ ι) (ρ : Measure X) [IsProbabilityMeasure ρ] (τ : Measure T)
-    [IsProbabilityMeasure τ] {u : S → X → ℝ} (hu : ∀ s, Measurable (u s)) {H : T → S → ℝ}
-    (hH : ∀ s, Measurable fun t => H t s) (n : ℕ) (Y : (Fin n → S) → ℝ) :
-    ∫ b, ∫ σ, Y σ ∂Measure.pi (fun _ => (Measure.count : Measure S).tilted
-        fun s => ∑ a, u s (b.1 a) + H b.2 s) ∂((Measure.pi fun _ : ι => ρ).prod τ) =
+averaged over them. The replicas are indexed by a finite type, and the bounded observable `Y` may
+depend on the samples of the terms in `κ₂`. -/
+theorem integral_pi_count_tilted_sum_split_eq {ι κ₁ κ₂ R : Type*} [Fintype ι] [Fintype κ₁]
+    [Fintype κ₂] [Fintype R] (φ : κ₁ ⊕ κ₂ ≃ ι) (ρ : Measure X) [IsProbabilityMeasure ρ]
+    (τ : Measure T) [IsProbabilityMeasure τ] {u : S → X → ℝ} (hu : ∀ s, Measurable (u s)) {H : T → S → ℝ}
+    (hH : ∀ s, Measurable fun t => H t s) {Y : (κ₂ → X) → (R → S) → ℝ}
+    (hY : ∀ σ, Measurable fun ω => Y ω σ) {K : ℝ} (hK : ∀ ω σ, |Y ω σ| ≤ K) :
+    ∫ b, ∫ σ, Y (fun j => b.1 (φ (Sum.inr j))) σ ∂Measure.pi (fun _ =>
+        (Measure.count : Measure S).tilted fun s => ∑ a, u s (b.1 a) + H b.2 s)
+        ∂((Measure.pi fun _ : ι => ρ).prod τ) =
       ∫ b, ∫ ω, (∫ s, Real.exp (∑ j, u s (ω j)) ∂(Measure.count : Measure S).tilted
-          fun s => ∑ a, u s (b.1 a) + H b.2 s)⁻¹ ^ n *
-        ∫ σ, Y σ * ∏ k, Real.exp (∑ j, u (σ k) (ω j)) ∂Measure.pi (fun _ =>
+          fun s => ∑ a, u s (b.1 a) + H b.2 s)⁻¹ ^ Fintype.card R *
+        ∫ σ, Y ω σ * ∏ k, Real.exp (∑ j, u (σ k) (ω j)) ∂Measure.pi (fun _ =>
           (Measure.count : Measure S).tilted fun s => ∑ a, u s (b.1 a) + H b.2 s)
         ∂(Measure.pi fun _ : κ₂ => ρ) ∂((Measure.pi fun _ : κ₁ => ρ).prod τ) := by
   have := Fintype.ofFinite S
   set E : (κ₁ → X) × T → S → ℝ := fun b s => ∑ a, u s (b.1 a) + H b.2 s
   set V : (κ₂ → X) → S → ℝ := fun ω s => ∑ j, u s (ω j)
-  set Φ : ((κ₁ → X) × T) × (κ₂ → X) → ℝ := fun p => ∫ σ, Y σ ∂Measure.pi
+  set Φ : ((κ₁ → X) × T) × (κ₂ → X) → ℝ := fun p => ∫ σ, Y p.2 σ ∂Measure.pi
     (fun _ => (Measure.count : Measure S).tilted fun s => E p.1 s + V p.2 s)
   have hΘ := measurePreserving_pi_sum_split_prod φ ρ τ
   have hG : Measurable fun p : ((κ₁ → X) × T) × (κ₂ → X) =>
-      Measure.pi fun _ : Fin n => (Measure.count : Measure S).tilted fun s => E p.1 s + V p.2 s :=
+      Measure.pi fun _ : R => (Measure.count : Measure S).tilted fun s => E p.1 s + V p.2 s :=
     Measure.measurable_pi_const (measurable_count_tilted _ fun s => by
       simp only [E, V]; fun_prop)
   have hΦ : StronglyMeasurable Φ := StronglyMeasurable.integral_of_measurable hG
-    ((measurable_of_countable Y).comp measurable_snd).stronglyMeasurable
-  have hΦb (p : ((κ₁ → X) × T) × (κ₂ → X)) : ‖Φ p‖ ≤ ∑ σ, ‖Y σ‖ := by
-    refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun σ =>
-      Finset.single_le_sum (f := fun σ => ‖Y σ‖) (fun _ _ => norm_nonneg _)
-        (Finset.mem_univ σ))).trans_eq ?_
-    simp
+    (measurable_from_prod_countable_left
+      (f := fun w : (((κ₁ → X) × T) × (κ₂ → X)) × (R → S) => Y w.1.2 w.2)
+      fun σ => (hY σ).comp measurable_snd).stronglyMeasurable
+  have hΦb (p : ((κ₁ → X) × T) × (κ₂ → X)) : ‖Φ p‖ ≤ K :=
+    (norm_integral_le_of_norm_le_const (ae_of_all _ fun σ => hK _ σ)).trans_eq (by simp)
   have hsplit (b : (ι → X) × T) : (fun s => ∑ a, u s (b.1 a) + H b.2 s) =
       fun s => E (fun i => b.1 (φ (Sum.inl i)), b.2) s + V (fun j => b.1 (φ (Sum.inr j))) s := by
     funext s
@@ -83,7 +85,7 @@ theorem integral_pi_count_tilted_sum_split_eq {ι κ₁ κ₂ : Type*} [Fintype 
   refine integral_congr_ae (ae_of_all _ fun b => integral_congr_ae (ae_of_all _ fun ω => ?_))
   simp only [Φ]
   rw [integral_pi_tilted_add_eq_div Integrable.of_finite]
-  simp only [V, Real.exp_sum, Fintype.card_fin, div_eq_inv_mul, inv_pow]
+  simp only [V, Real.exp_sum, div_eq_inv_mul, inv_pow]
   rfl
 
 end ProbabilityTheory

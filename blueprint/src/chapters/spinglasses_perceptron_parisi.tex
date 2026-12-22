@@ -2404,13 +2404,15 @@ For the perceptron, split the independent pattern law into its first $M$ and las
 
 \begin{theorem}[Restored pair moments at a Ghirlanda--Guerra overlap law]\label{thm:pp:restored-pair-moment}
   \lean{StrictMono.exists_monotone_comp_eq,
-        SpinGlasses.prefixSecondMoment_const_one,
+        MeasureTheory.integral_prod_integral_eq_integral_integral_integral,
         SpinGlasses.integral_integral_prod_labelLaw_pi_pair_eq,
+        SpinGlasses.integral_integral_prod_labelLaw_pi_visit_eq,
         SpinGlasses.exists_monotone_integral_prod_labelLaw_pi_pair_eq,
         SpinGlasses.floor_div_grid_one,
         SpinGlasses.tendsto_floor_div_grid,
         SpinGlasses.exists_monotone_integral_eq_of_tendsto_roundedCascadeMeasure,
-        SpinGlasses.exists_continuousMap_restoredPairMoment}
+        SpinGlasses.exists_continuousMap_restoredPairMoment,
+        SpinGlasses.exists_continuousMap_restoredVisitMoment}
   \leanok
   \uses{thm:pp:restoration-overlap-law, thm:pp:prefix-second-moment, thm:pp:rounded-cascade, lem:pp:helly}
 Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set and let $h$ be bounded and continuous. For every finite $s\subseteq\iota$, every bounded continuous $D:\mathbb R\to\mathbb R$ and $b\in\{0,1\}$ there is a continuous function $\Psi_{s,D,b}$ on the laws of infinite arrays such that:
@@ -2424,13 +2426,14 @@ Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set and let $h$ be bou
  \Psi_{s,D,1}(\Gamma)=\int D(x)\,a(x)^{|s|}\,d\Gamma_{12}(x),\qquad \Psi_{s,D,0}(\Gamma)=D(1)\,a(1)^{|s|},
 \]
 where $\Gamma_{12}$ is the law of $R_{12}$ under $\Gamma$.
+\item For one replica and a bounded continuous $k$, the tilted mean of $\prod_{i\in s}k(g_i(\sigma))$ is likewise a continuous function $\Psi^{(1)}_{s,k}$ of the array law, and at every such $\Gamma$ there is a constant $e_k\in[-\|k\|_\infty,\|k\|_\infty]$ with $\Psi^{(1)}_{s,k}(\Gamma)=e_k^{|s|}$ for all $s$.
 \end{enumerate}
 Two general facts are used. A nondecreasing function $d$ on a finite chain extends along a strictly increasing map $q$ to a nondecreasing step function $\varphi$ on the whole order with $\varphi(q_k)=d_k$ and values among those of $d$. If $\mu$ is carried by $[0,1]$, the functions $\varphi_m$ are nondecreasing with values in $[c,B]$, and the integrals of jointly continuous tests $\Phi_j(x,\varphi_m(x))$, bounded for second arguments in $[c,B]$, against the rounded measures $\mu_m$ of Theorem~\ref{thm:pp:rounded-cascade} converge to $v_j$, then $v_j=\int\Phi_j(x,a(x))\,d\mu(x)$ for one nondecreasing $a$ with values in $[c,B]$.
 In Proposition~6.2, $h=f'$ and $\iota$ indexes the two restored patterns; the sets $s=\{i\}$ and $s=\{i,i'\}$ give the first and second moments of the restored covariance ($b=1$) and of its diagonal ($b=0$), with $a_d=a(1)\ge a$ on $[0,1]$. The rounding lemma also returns the subsequence along which $\varphi_m\circ\rho_m\to a$ pointwise.
 \end{theorem}
 \begin{proof}
   \leanok
-Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Theorem~\ref{thm:pp:rounded-cascade}); then $\Psi_{s,D}(\Gamma_m)\to\Psi_{s,D}(\Gamma)$ by continuity. On each cascade, Theorem~\ref{thm:pp:restoration-overlap-law} writes $\Psi_{s,D}(\Gamma_m)$ as a replica mean with transformed marks $g'$ of uniform labels, the same $g'$ for every test. Put the components $i\notin s$ equal to the constant $1$, whose prefix second moment is $1$. Integrating over the labels (Theorem~\ref{thm:pp:prefix-second-moment}) replaces the product over $s$ by $d(\alpha^1\wedge\alpha^2)^{|s|}$, where $d$ is the prefix second moment of $h\circ g'$; it is nondecreasing with values in $[0,\|h\|_\infty^2]$. Extend $d$ along $p\mapsto q_p$ to a nondecreasing step function $\varphi_m$; then $\Psi_{s,D}(\Gamma_m)=\int D\,\varphi_m^{|s|}\,d\mu_m$. The functions $\varphi_m\circ\rho_m$ are nondecreasing, so Helly's theorem (Lemma~\ref{lem:pp:helly}) gives a subsequence converging everywhere to a nondecreasing $a$. Since $\rho_m(x)\to x$ on $[0,1]$ and $D$ is continuous, the pulled-back tests converge almost everywhere, and the rounding lemma of Theorem~\ref{thm:pp:rounded-cascade} gives the limit $\int D\,a^{|s|}\,d\Gamma_{12}$. For $b=0$ the two visits share the whole path, so the cascade value is $D(q_r)\,d_r^{|s|}=D(1)\,\varphi_m(1)^{|s|}$; since $\rho_m(1)=1$, the subsequence gives $\varphi_m(1)\to a(1)$.
+Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Theorem~\ref{thm:pp:rounded-cascade}); then $\Psi_{s,D}(\Gamma_m)\to\Psi_{s,D}(\Gamma)$ by continuity. On each cascade, Theorem~\ref{thm:pp:restoration-overlap-law} writes $\Psi_{s,D}(\Gamma_m)$ as a replica mean with transformed marks $g'$ of uniform labels, the same $g'$ for every test. Integrating over the labels (Theorem~\ref{thm:pp:prefix-second-moment}) replaces the product over $s$ by $d(\alpha^1\wedge\alpha^2)^{|s|}$, where $d$ is the prefix second moment of $h\circ g'$; it is nondecreasing with values in $[0,\|h\|_\infty^2]$. Extend $d$ along $p\mapsto q_p$ to a nondecreasing step function $\varphi_m$; then $\Psi_{s,D}(\Gamma_m)=\int D\,\varphi_m^{|s|}\,d\mu_m$. The functions $\varphi_m\circ\rho_m$ are nondecreasing, so Helly's theorem (Lemma~\ref{lem:pp:helly}) gives a subsequence converging everywhere to a nondecreasing $a$. Since $\rho_m(x)\to x$ on $[0,1]$ and $D$ is continuous, the pulled-back tests converge almost everywhere, and the rounding lemma of Theorem~\ref{thm:pp:rounded-cascade} gives the limit $\int D\,a^{|s|}\,d\Gamma_{12}$. For $b=0$ the two visits share the whole path, so the cascade value is $D(q_r)\,d_r^{|s|}=D(1)\,\varphi_m(1)^{|s|}$; since $\rho_m(1)=1$, the subsequence gives $\varphi_m(1)\to a(1)$. For (3), one visit of a leaf has mean $(\int k\circ g'\,d\tau^r)^{|s|}$ whatever the random measure on the leaves; these constants lie in $[-\|k\|_\infty,\|k\|_\infty]$, and a convergent subsequence gives $e_k$. Both cascade computations use Fubini's theorem for a random measure indexed by the first factor of a product, proved once for bounded jointly measurable integrands.
 \end{proof}
 
 \begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}

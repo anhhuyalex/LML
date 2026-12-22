@@ -313,6 +313,29 @@ theorem integral_sqrt_leafField_pi_mul {ι : Type*} [Fintype ι] [DecidableEq ι
   refine Eq.trans (Finset.sum_congr rfl fun p _ => ?_) hs
   rw [Real.sq_sqrt (sub_nonneg.2 (hq (mem_Iic.2 p.isLt.le) (mem_Iic.2 p.isLt) p.val.le_succ))]
 
+/-- **The mean of a test after restoring Gaussian fields.** Let `G` be a random probability measure
+on a space `S`, and let `g (·, i)`, `i ∈ ι`, be independent centred Gaussian processes on `S`,
+independent of `G`, each with the covariance `q s t`. Tilt `G` by `exp (∑ i, f (g (·, i)))`, and
+sample replicas `σ k`, `k ∈ R`, from the tilted measure. The function `Ψ` of the law of an infinite
+array computes the restored mean of `F` if the mean of `F` at the overlaps `q (σ k) (σ k')` and the
+fields `g (σ k, i)` is always the value of `Ψ` at the law of the array `q (σ l) (σ l')` of a sample
+from the measure `G` without the tilt. -/
+def IsRestoredMean {ι R : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι] [Fintype R]
+    (f : ℝ → ℝ) (F : (R → R → ℝ) × (R → ι → ℝ) → ℝ)
+    (Ψ : ProbabilityMeasure (ℕ → ℕ → ℝ) → ℝ) : Prop :=
+  ∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
+    ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+    ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ),
+    Measurable (uncurry g) → IsGaussianProcess g P → (∀ x, ∫ ω, g x ω ∂P = 0) →
+    (∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = if i = j then q s s' else 0) →
+    ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+      (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+        (fun σ l l' => q (σ l) (σ l')) →
+      Ψ Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ ^ Fintype.card R *
+        ∫ σ : R → S, F (fun k k' => q (σ k) (σ k'), fun k i => g (σ k, i) ω) *
+          ∏ k, Real.exp (∑ i, f (g (σ k, i) ω)) ∂Measure.pi (fun _ => G a) ∂P ∂μ
+
 /-- The continuous functionals of the overlap law for a family of marked tests are evaluated
 on a finite cascade using the same transformed fields for every test. The replica and field index
 types may have arbitrary finite cardinalities, and the family of tests may have any index type. -/
@@ -322,18 +345,7 @@ theorem exists_continuousMap_integral_tilted_cascade_gaussian {ι : Type} [Finty
     {J : Type*} {F : J → (R → R → ℝ) × (R → ι → ℝ) → ℝ} (hF : ∀ j, Continuous (F j))
     {M : J → ℝ} (hM : ∀ j p, |F j p| ≤ M j) :
     ∃ Ψ : J → C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
-      (∀ j (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
-        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
-          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
-        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ),
-        Measurable (uncurry g) → IsGaussianProcess g P → (∀ x, ∫ ω, g x ω ∂P = 0) →
-        (∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = if i = j then q s s' else 0) →
-        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
-          (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
-            (fun σ l l' => q (σ l) (σ l')) →
-          Ψ j Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ ^ Fintype.card R *
-            ∫ σ : R → S, F j (fun k k' => q (σ k) (σ k'), fun k i => g (σ k, i) ω) *
-              ∏ k, Real.exp (∑ i, f (g (σ k, i) ω)) ∂Measure.pi (fun _ => G a) ∂P ∂μ) ∧
+      (∀ j, IsRestoredMean f (F j) (Ψ j)) ∧
       ∀ {r : ℕ} {ζ q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
         StrictMonoOn ζ (Iio r) → MonotoneOn q (Iic r) → q 0 = 0 →
         ∀ {G : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → Measure (Fin r → ℕ)}
@@ -361,11 +373,9 @@ theorem exists_continuousMap_integral_tilted_cascade_gaussian {ι : Type} [Finty
       (fun y => Real.exp_le_exp.2 (neg_le_of_abs_le (hsum y)))
       (fun y => Real.exp_le_exp.2 (le_of_abs_le (hsum y))) (hF j)
       ((abs_nonneg _).trans (hM j 0)) (hM j)
-  have hΨ' := fun j (S : Type) [MeasurableSpace S] (q : S → S → ℝ) (hq : Measurable (uncurry q))
-      (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
-      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
-      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ) =>
-    by simpa only [id] using hΨ j S q hq A μ G hG Ω P g
+  have hΨ' (j : J) : IsRestoredMean f (F j) (Ψ j) := by
+    intro S _ q hq A _ μ _ G _ hG Ω _ P g
+    simpa only [id] using hΨ j S q hq A μ G hG Ω P g
   refine ⟨Ψ, hΨ', ?_⟩
   intro r ζ q hζ0 hζ1 hmono hq hq0 G _ hGm hG Λ hΛ
   let δ : ℕ → ℝ := fun p => √(q (p + 1) - q p)
@@ -382,16 +392,10 @@ theorem exists_continuousMap_integral_tilted_cascade_gaussian {ι : Type} [Finty
       (fun Q => (hF j).measurable.comp (measurable_const.prodMk measurable_id)) (fun _ _ => hM j _)
 
 /-- **Fresh Gaussian fields do not change an overlap law with the Ghirlanda–Guerra identities.**
-Let `f` be bounded and Lipschitz, let `F` be a bounded continuous function of the overlaps of `n`
-replicas, and let `ι` index independent fresh fields. There is a continuous function `Ψ` on the
-laws of infinite arrays with two properties.
-
-* Let `G` be a random probability measure on a space `S`, and let `g (·, i)`, `i ∈ ι`, be
-  independent centred Gaussian processes on `S`, independent of `G`, each with the covariance
-  `q s t`. Tilt `G` by `exp (∑ i, f (g (·, i)))`. Then the mean of `F` under the tilted measure is
-  the value of `Ψ` at the law of the array `q (σ l) (σ l')`, where `σ` is a sample from `G`.
-* If the law `Γ` satisfies the Ghirlanda–Guerra identities and has the diagonal `1`, then `Ψ Γ` is
-  the mean of `F` under `Γ`.
+Let `f` be bounded and Lipschitz, let `F` be a bounded continuous function of the overlaps of
+finitely many replicas, and let `ι` index independent fresh fields. The restored mean of `F` is a
+continuous function `Ψ` of the laws of infinite arrays, and if the law `Γ` satisfies the
+Ghirlanda–Guerra identities and has the diagonal `1`, then `Ψ Γ` is the mean of `F` under `Γ`.
 
 This is the first step of the proof of Proposition 6.2 of the paper ("restoration preserves the
 overlap law"), with any finite number of restored patterns. -/
@@ -400,18 +404,7 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_eq_integral {ι : Type}
     (hf : LipschitzWith L f) {B : ℝ} (hB : ∀ x, |f x| ≤ B) {n : ℕ}
     {F : (Fin n → Fin n → ℝ) → ℝ} (hF : Continuous F) {M : ℝ} (hM : ∀ Q, |F Q| ≤ M) :
     ∃ Ψ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
-      (∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
-        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
-          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
-        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ),
-        Measurable (uncurry g) → IsGaussianProcess g P → (∀ x, ∫ ω, g x ω ∂P = 0) →
-        (∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = if i = j then q s s' else 0) →
-        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
-          (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
-            (fun σ l l' => q (σ l) (σ l')) →
-          Ψ Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ ^ n *
-            ∫ σ : Fin n → S, F (fun k k' => q (σ k) (σ k')) *
-              ∏ k, Real.exp (∑ i, f (g (σ k, i) ω)) ∂Measure.pi (fun _ => G a) ∂P ∂μ) ∧
+      IsRestoredMean (ι := ι) f (fun p => F p.1) Ψ ∧
       ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
         IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
         Ψ Γ = ∫ R, F (fun k k' => R k k') ∂(Γ : Measure (ℕ → ℕ → ℝ)) := by
@@ -419,9 +412,7 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_eq_integral {ι : Type}
   obtain ⟨Ψ, hΨ, hcas⟩ := exists_continuousMap_integral_tilted_cascade_gaussian (ι := ι) hf hB
     (R := Fin n) (F := fun (_ : Unit) p => F p.1) (fun _ => hF.comp continuous_fst)
     (fun _ p => hM p.1)
-  refine ⟨Ψ (), ?_, fun Γ hΓ => ?_⟩
-  · intro S _ q hq A _ μ _ G _ hG Ω _ P g hgm hg hg0 hgq Λ hΛ
-    simpa only [Fintype.card_fin] using hΨ () S q hq A μ G hG Ω P g hgm hg hg0 hgq Λ hΛ
+  refine ⟨Ψ (), hΨ (), fun Γ hΓ => ?_⟩
   obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
   choose hΓg r ζ q hζ0 hζ1 hmono hq hq0 hqr h01 using h
   refine tendsto_nhds_unique (((Ψ ()).continuous.tendsto Γ).comp hΓ') ?_

@@ -39,18 +39,14 @@ variable {f : ℝ → ℝ}
 
 /-- **Restored pair moments are moments of one monotone function of the overlap.** Let `f` be
 bounded and Lipschitz, let `ι` index the restored fields and let `h` be bounded and continuous.
-There is, for every finite set `s ⊆ ι`, bounded continuous weight `D` and replica `b ∈ {0, 1}`, a
-continuous function `Ψ (s, D, b)` on the laws of overlap arrays with two properties.
+For every finite set `s ⊆ ι`, bounded continuous weight `D` and replica `b ∈ {0, 1}`, the restored
+mean (`IsRestoredMean`) of `D(q(σ⁰, σᵇ)) ∏_{i ∈ s} h(g(σ⁰, i)) h(g(σᵇ, i))` is a continuous
+function `Ψ (s, D, b)` of the law of the overlap array.
 
-* Let `G` be a random probability measure on a space `S` and let `g (·, i)`, `i ∈ ι`, be
-  independent centred Gaussian processes on `S`, independent of `G`, each with the covariance
-  `q`. Tilt `G` by `exp (∑ i, f (g (·, i)))`. Then the two-replica mean of
-  `D(q(σ⁰, σᵇ)) ∏_{i ∈ s} h(g(σ⁰, i)) h(g(σᵇ, i))` under the tilted measure is the value of
-  `Ψ (s, D, b)` at the law of the array `q (σ l) (σ l')`.
-* If `Γ` satisfies the Ghirlanda–Guerra identities and has the diagonal `1`, there is one
-  nondecreasing `a` with values in `[0, ‖h‖ ^ 2]` such that, for all `s` and `D`,
-  `Ψ (s, D, 1) Γ = ∫ D(x) a(x) ^ |s|` against the law of `R₁₂` under `Γ`, and
-  `Ψ (s, D, 0) Γ = D(1) a(1) ^ |s|`.
+If `Γ` satisfies the Ghirlanda–Guerra identities and has the diagonal `1`, there is one
+nondecreasing `a` with values in `[0, ‖h‖ ^ 2]` such that, for all `s` and `D`,
+`Ψ (s, D, 1) Γ = ∫ D(x) a(x) ^ |s|` against the law of `R₁₂` under `Γ`, and
+`Ψ (s, D, 0) Γ = D(1) a(1) ^ |s|`.
 
 The paper has `h = f′`. With `b = 1` these are the moments of the restored covariance `B₁₂`, and
 with `b = 0` those of its diagonal `B₁₁`; in particular `a ≤ a(1)` on `[0, 1]`. -/
@@ -58,19 +54,8 @@ theorem exists_continuousMap_restoredPairMoment {ι : Type} [Fintype ι]
     [DecidableEq ι] [MeasurableSpace ι] [DiscreteMeasurableSpace ι] {L : ℝ≥0}
     (hf : LipschitzWith L f) {B : ℝ} (hB : ∀ x, |f x| ≤ B) (h : ℝ →ᵇ ℝ) :
     ∃ Ψ : Finset ι × (ℝ →ᵇ ℝ) × Fin 2 → C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
-      (∀ s D b (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
-        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
-          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
-        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ),
-        Measurable (uncurry g) → IsGaussianProcess g P → (∀ x, ∫ ω, g x ω ∂P = 0) →
-        (∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = if i = j then q s s' else 0) →
-        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
-          (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
-            (fun σ l l' => q (σ l) (σ l')) →
-          Ψ (s, D, b) Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ ^ 2 *
-            ∫ σ : Fin 2 → S, (D (q (σ 0) (σ b)) *
-              ∏ i ∈ s, h (g (σ 0, i) ω) * h (g (σ b, i) ω)) *
-              ∏ k, Real.exp (∑ i, f (g (σ k, i) ω)) ∂Measure.pi (fun _ => G a) ∂P ∂μ) ∧
+      (∀ s D b, IsRestoredMean f (fun p => D (p.1 0 b) * ∏ i ∈ s, h (p.2 0 i) * h (p.2 b i))
+        (Ψ (s, D, b))) ∧
       ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
         IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
         ∃ a : ℝ → ℝ, Monotone a ∧ (∀ x, a x ∈ Icc 0 (‖h‖ ^ 2)) ∧
@@ -91,9 +76,7 @@ theorem exists_continuousMap_restoredPairMoment {ι : Type} [Fintype ι]
     (R := Fin 2) (J := Finset ι × (ℝ →ᵇ ℝ) × Fin 2)
     (F := fun j p => j.2.1 (p.1 0 j.2.2) * ∏ i ∈ j.1, h (p.2 0 i) * h (p.2 j.2.2 i))
     (fun j => by fun_prop) hb
-  refine ⟨Ψ, fun s D b S _ q hq A _ μ _ G _ hG Ω _ P g hgm hg hg0 hgq Λ hΛ => by
-    simpa only [Fintype.card_fin] using hΨ (s, D, b) S q hq A μ G hG Ω P g hgm hg hg0 hgq Λ hΛ,
-    fun Γ hΓ => ?_⟩
+  refine ⟨Ψ, fun s D b => hΨ (s, D, b), fun Γ hΓ => ?_⟩
   obtain ⟨Γ', hlim, hΓ'⟩ := exists_tendsto_roundedCascade_overlapLaw hΓ
   have hφ (m : ℕ) : ∃ φ : ℝ → ℝ, Monotone φ ∧ (∀ x, φ x ∈ Icc 0 (‖h‖ ^ 2)) ∧
       ∀ (s : Finset ι) (D : ℝ →ᵇ ℝ), Ψ (s, D, 1) (Γ' m) = ∫ x, D x * φ x ^ s.card
@@ -131,15 +114,11 @@ theorem exists_continuousMap_restoredPairMoment {ι : Type} [Fintype ι]
   exact ((h1.pow s.card).const_mul (D 1)).congr fun m => ((hφeq (θ m) s D).2).symm
 
 /-- **Restored one-visit moments are powers of one constant.** Let `f` be bounded and Lipschitz
-and let `ι` index the restored fields. There is, for every finite set `s ⊆ ι` and bounded
-continuous `k`, a continuous function `Ψ (s, k)` on the laws of overlap arrays with two
-properties.
-
-* In the setting of `exists_continuousMap_restoredPairMoment`, the mean of
-  `∏_{i ∈ s} k(g(σ, i))` for one sample `σ` of the tilted measure is the value of `Ψ (s, k)` at
-  the law of the array `q (σ l) (σ l')`.
-* If `Γ` satisfies the Ghirlanda–Guerra identities and has the diagonal `1`, then for every `k`
-  there is one `e` with `|e| ≤ ‖k‖` and `Ψ (s, k) Γ = e ^ |s|` for all `s`.
+and let `ι` index the restored fields. For every finite set `s ⊆ ι` and bounded continuous `k`, the
+restored mean (`IsRestoredMean`) of `∏_{i ∈ s} k(g(σ, i))` for one replica `σ` is a continuous
+function `Ψ (s, k)` of the law of the overlap array. If `Γ` satisfies the Ghirlanda–Guerra
+identities and has the diagonal `1`, then for every `k` there is one `e` with `|e| ≤ ‖k‖` and
+`Ψ (s, k) Γ = e ^ |s|` for all `s`.
 
 In the paper `k = u″ - x u′` gives the moments `𝔼 C = c` and `𝔼 C² = c²` of the one-replica term
 `C`, through the two restored patterns. -/
@@ -147,17 +126,7 @@ theorem exists_continuousMap_restoredVisitMoment {ι : Type} [Fintype ι]
     [DecidableEq ι] [MeasurableSpace ι] [DiscreteMeasurableSpace ι] {L : ℝ≥0}
     (hf : LipschitzWith L f) {B : ℝ} (hB : ∀ x, |f x| ≤ B) :
     ∃ Ψ : Finset ι × (ℝ →ᵇ ℝ) → C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
-      (∀ s k (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
-        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
-          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
-        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ),
-        Measurable (uncurry g) → IsGaussianProcess g P → (∀ x, ∫ ω, g x ω ∂P = 0) →
-        (∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = if i = j then q s s' else 0) →
-        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
-          (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
-            (fun σ l l' => q (σ l) (σ l')) →
-          Ψ (s, k) Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ *
-            ∫ σ, (∏ i ∈ s, k (g (σ, i) ω)) * Real.exp (∑ i, f (g (σ, i) ω)) ∂G a ∂P ∂μ) ∧
+      (∀ s k, IsRestoredMean (R := Fin 1) f (fun p => ∏ i ∈ s, k (p.2 0 i)) (Ψ (s, k))) ∧
       ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
         IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
         ∀ k : ℝ →ᵇ ℝ, ∃ e ∈ Icc (-‖k‖) ‖k‖, ∀ s, Ψ (s, k) Γ = e ^ s.card := by
@@ -170,19 +139,7 @@ theorem exists_continuousMap_restoredVisitMoment {ι : Type} [Fintype ι]
   obtain ⟨Ψ, hΨ, hcas⟩ := exists_continuousMap_integral_tilted_cascade_gaussian (ι := ι) hf hB
     (R := Fin 1) (J := Finset ι × (ℝ →ᵇ ℝ)) (F := fun j p => ∏ i ∈ j.1, j.2 (p.2 0 i))
     (fun j => by fun_prop) hb
-  refine ⟨Ψ, fun s k S _ q hq A _ μ _ G _ hG Ω _ P g hgm hg hg0 hgq Λ hΛ => ?_, fun Γ hΓ k => ?_⟩
-  · rw [hΨ (s, k) S q hq A μ G hG Ω P g hgm hg hg0 hgq Λ hΛ]
-    refine integral_congr_ae (.of_forall fun a => integral_congr_ae (.of_forall fun ω => ?_))
-    have hgx (i : ι) : Measurable fun x : S => g (x, i) ω :=
-      hgm.comp (f := fun x => ((x, i), ω)) (by fun_prop)
-    have hm : Measurable fun x : S =>
-        (∏ i ∈ s, k (g (x, i) ω)) * Real.exp (∑ i, f (g (x, i) ω)) :=
-      (Finset.measurable_prod _ fun i _ => k.continuous.measurable.comp (hgx i)).mul
-        (Real.measurable_exp.comp (Finset.measurable_sum _ fun i _ =>
-          hf.continuous.measurable.comp (hgx i)))
-    simp only [Fintype.card_fin, pow_one, Fin.prod_univ_one]
-    exact congrArg _ (integral_comp_eval (μ := fun _ : Fin 1 => G a) (i := 0)
-      hm.aestronglyMeasurable)
+  refine ⟨Ψ, fun s k => hΨ (s, k), fun Γ hΓ k => ?_⟩
   obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
   have hc (m : ℕ) : ∃ c ∈ Icc (-‖k‖) ‖k‖, ∀ s, Ψ (s, k) (Γ' m) = c ^ s.card := by
     obtain ⟨hΓg, r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01⟩ := h m
