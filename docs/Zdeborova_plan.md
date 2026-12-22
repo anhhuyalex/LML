@@ -593,6 +593,11 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
      differences inequality (generalize the private `binomialRandom_real_le_of_bounded_differences`).
    - DONE (2026-12-22): errata counterexamples and the infinite-entropy example
      (`ForMathlib/Analysis/{BertrandSeries,LaplaceObservableCounterexamples}.lean`).
+   - DONE (2026-12-22): Exercise 1.6 (a), (b) (`CurieWeiss/PottsMeanField.lean`), from the general mean field
+     equations `InformationTheory.eq_tilted_of_forall_meanField_update_le`. To do: derive the Curie--Weiss and
+     random field mean field fixed point equations from the same theorem if a caller appears.
+   - DONE (2026-12-22): Appendix 1.B Landau expansion and critical slowing down
+     (`ForMathlib/Analysis/SpecialFunctions/TanhCritical.lean`). Chapter 1 has no open planned gap.
 8. Done: `Gibbs.abs_log_integral_exp_sub_le` and `abs_log_integral_exp_sub_le_sqrt_variance` are
    stated for any probability measure, with only `Measurable (g ∘ t)` (no measurability of `g`);
    the finite-vector lemmas `abs_log_sum_mul_exp_sub_le(_sqrt)` are now corollaries through

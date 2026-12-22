@@ -53,7 +53,6 @@ $\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_o
 \end{itemize}
 \emph{B. Not proved yet, and planned} (the tasks are listed in \texttt{docs/Zdeborova\_plan.md}).
 \begin{itemize}
-\item Chapter~1: the Potts model of Exercise~1.6; the Landau expansion and critical slowing down of Appendix~1.B.
 \item Chapters~3 to~6: almost sure (not only mean) convergence in Exercise~3.1; the variational parametrization and zero
 temperature limit of Section~4.2; the equivalence of the two random graph models in Section~6.
 \item Chapters~7 to~9: the I-MMSE relation for a prior with only a finite second moment; the Wishart analogue of the spike
@@ -1675,6 +1674,22 @@ The slope condition is $x^2=1-1/\beta$. From $x=\tanh(\beta(x+h))$ one gets $\be
 (Mathlib's \texttt{Real.artanh\_tanh}); conversely $|x|<1$ and \texttt{Real.tanh\_artanh} give the root.
 \end{proof}
 
+\begin{proposition}[Appendix~1.B: the Landau expansion and critical slowing down]\label{prop:inference-zk:critical-behaviour}
+  \lean{Real.abs_binEntropy_half_add_sub_le, Real.abs_tanh_sub_self_le,
+        Real.iterate_tanh_mul_le_pow_mul, Real.log_div_div_log_le_of_le_iterate_tanh_mul}
+  \leanok
+\zksource{Chapter 1, Appendix~1.B}
+(a) For $|m|\le\frac12$, $\big|\mathrm{binEntropy}\big(\frac{1+m}2\big)-\big(\log2-\frac{m^2}2\big)\big|\le3m^4$, so
+$\phi(m)=\log2+\frac{m^2}2(\beta-1)+O(m^4)$ at $h=0$. (b) $|\tanh x-x|\le|x|^3/3$. (c) For $\beta\ge0$ and $x\ge0$, $t$
+iterations of $x\mapsto\tanh(\beta x)$ lie in $[0,\beta^tx]$. Hence for $\beta>1$ reaching a level $\delta>0$ from $x>0$ needs
+$t\ge\log(\delta/x)/\log\beta$, which diverges as $\beta\to1^+$ when $\delta>x$.
+\end{proposition}
+\begin{proof}
+  \leanok
+(a) Expand $\log(1\pm m)$ to third order. (b) $x^3/3-(x-\tanh x)$ has derivative $x^2-\tanh^2x\ge0$. (c)
+$\tanh y\le y$ for $y\ge0$, and induction on $t$.
+\end{proof}
+
 \begin{lemma}[Appendix~1.C, Lemma~5: reweighting by a concentrated weight]\label{lem:inference-zk:reweighted-mean}
   \lean{MeasureTheory.abs_integral_mul_div_integral_sub_integral_le_sqrt_integral_sq,
         MeasureTheory.abs_integral_mul_div_integral_sub_integral_le}
@@ -1835,16 +1850,48 @@ method for the real exponent with a complex amplitude.
 \emph{Step 3 (chain rule).} $(f\circ\gamma)'=\gamma'\,f'(\gamma)$ near $t_0$; differentiate this product.
 \end{proof}
 
+\begin{theorem}[Exercise~1.6: the mean field equations of the Potts model]\label{thm:inference-zk:potts-mean-field}
+  \lean{InformationTheory.eq_tilted_of_forall_meanField_update_le,
+        SpinGlasses.integral_pi_ite_eq, SpinGlasses.integral_pi_potts_energy,
+        SpinGlasses.potts_meanField_le_log_sum_exp, SpinGlasses.potts_meanField_equations}
+  \leanok
+  \uses{thm:inference-zk:mean-field}
+\zksource{Chapter 1, Exercise~1.6}
+Spins $\sigma_i$ take values in a finite set, $\mathcal H=\frac1N\sum_{i,j}(1-\delta_{\sigma_i,\sigma_j})$, and the spins of
+the trial law are independent with laws $\rho_i$. (a)
+\[
+-\frac\beta N\sum_{i}\sum_{k\ne i}\Big(1-\sum_\tau\rho_{i\tau}\rho_{k\tau}\Big)-\sum_{i,\tau}\rho_{i\tau}\log\rho_{i\tau}\le\log Z_N.
+\]
+(b) If changing $\rho_j$ alone cannot increase the left side, then
+\[
+\rho_{j\tau}=\frac{\exp\big(\frac{2\beta}N\sum_{i\ne j}\rho_{i\tau}\big)}{\sum_{\tau'}\exp\big(\frac{2\beta}N\sum_{i\ne j}\rho_{i\tau'}\big)}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:mean-field}
+(a) The mean field bound and independence. (b) As a function of $\rho_j$ the left side is $\mathbb E_{\rho_j}g+H(\rho_j)$
+plus a constant, with $g(\tau)$ the mean energy conditional on $\sigma_j=\tau$; the finite Gibbs inequality has equality
+only at the Gibbs measure of $g$. Up to a constant, $g(\tau)=\frac{2\beta}N\sum_{i\ne j}\rho_{i\tau}$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Exercise~1.6]\label{rem:inference-zk:potts-mean-field-comparison}
+\zksource{Chapter 1, Exercise~1.6}
+The stationarity condition is derived at maximizers in one coordinate, so no differentiation on the simplex and no interior
+assumption is needed; every $\rho_j$ obtained is automatically positive. The numerical solution asked in (b) is not a
+mathematical statement, and the cavity derivation of (c) is the heuristic of Section~1.4.
+\end{remark}
+
 \begin{remark}[Comparison with the source, Section~1.6 and the appendices]\label{rem:inference-zk:exercises-comparison}
 \zksource{Chapter 1, Exercises~1.1, 1.5 and Appendices~1.B, 1.C}
 \emph{Hypotheses.} Lemma~5 and Theorem~5 are stated for a general probability measure and, for Theorem~5, any
 measurable bounded $|X|\le R$ (square integrability is derived, not assumed); the spinodal lemma holds for every $\beta>0$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
 \emph{Stronger conclusions.} Theorem~5 has an explicit constant and a second form that is linear in the variance (Remark~\ref{rem:inference-zk:cavity-tanh-rate}). Exercise~1.3 is
-Theorem~\ref{thm:inference-zk:steepest-descent}. \emph{Not formalized.} Exercises~1.4 and 1.6
-(Metropolis--Hastings, set aside by agreement; the Potts model), the
+Theorem~\ref{thm:inference-zk:steepest-descent}. \emph{Not formalized.} Exercise~1.4
+(Metropolis--Hastings, set aside by agreement), the
 mean-field dynamics of Exercise~1.5 (b), Theorem~6 as printed (the
-limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2), and the Taylor expansion and
-critical slowing down of Appendix~1.B. Appendix~1.A, (1.27)--(1.28): Proposition~\ref{prop:inference-zk:free-energy-density}. Exercise~1.2 (Laplace's
+limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2). The Landau expansion and critical
+slowing down of Appendix~1.B are Proposition~\ref{prop:inference-zk:critical-behaviour}. Appendix~1.A, (1.27)--(1.28): Proposition~\ref{prop:inference-zk:free-energy-density}. Exercise~1.2 (Laplace's
 method) is Theorem~\ref{thm:inference-zk:laplace-method}, with $\int e^{-t^2}=\sqrt\pi$ from Mathlib's \texttt{integral\_gaussian}. \emph{Differences} are listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
