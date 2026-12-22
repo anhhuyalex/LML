@@ -620,7 +620,7 @@ theorem planned_restored_covariance_perceptron {ι : Type*} {l : Filter ι}
 
 ### Review of the commits f050071b..2c0eabd1 (2026-12-22)
 
-This review covers the perceptron part of the last 50 commits. The statements were read in Lean; the proofs were only sampled. Hypotheses against the source text and the generality of single lemmas are covered by separate reviews.
+This review covers the perceptron part of the last 50 commits. The statements were read in Lean; the proofs were only sampled. Hypotheses against the source text and the generality of single lemmas were covered by two separate reviews, whose results are at the end of this section.
 
 **Verdict.** The commits follow the plan. Stage 14.5 is finished, and steps 1 to 8 of Stage 14.6 are proved in the planned order. The main theorems of steps 7 and 8, Proposition 6.2 and `exists_forall_ising_spin_rotation_le` use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -655,6 +655,40 @@ This review covers the perceptron part of the last 50 commits. The statements we
    - Split the longest proofs: `exists_forall_ising_spin_rotation_le` (about 173 lines), `Eventually.sub_le_inv_mul_of_le_add_mul` (167), `exists_tendsto_isingEntropy_le_of_fresh_spin` (146), `exists_forall_integral_sq_sum_rotation_sub_le` (118), `exists_forall_abs_comp_rotation_sub_le` (113), `ae_restored_covariance_of_tendsto` (111), `exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le` (105).
    - Four lines have more than 100 characters: `IsingSpinRotation.lean` 102 and 250, `StarCavity.lean` 168, `CascadeFieldOverlap.lean` 25 (numbers at 2c0eabd1).
    - The blueprint and `lean_decls` do not name the main results of the six files listed above, nor `exists_continuousMap_integral_cosh_tilt_overlap` and `integral_cascade_overlap_eq_integral_stepPath`.
+
+**Update after f7a182cc and b1666151 (same day).** These commits already carry out part of the to-do list above. `exists_forall_spin_increment_le` (`SpinIncrement.lean`) contains the rotation identity of item 1 (`patternField_snoc`) and the swap of the perturbation of item 4, both for the free energy (lower bound) and for tests of two replicas. Item 3 (the mean-square input) and the use of the theorem in item 5 are still open, because its error is stated in terms of `𝔼⟨(C_N - c)²⟩`. `integral_count_tilted_prod_units` was moved to `IsingCavityIdentity.lean`. The redundant hypotheses `hN0`, `hs0`, `hBi` and `[Nonempty X]` found by the source audit are removed.
+
+**Hypotheses against the source texts.** No compared statement contradicts its source, is vacuous, or assumes the final conclusion of the source. Two hypotheses need attention:
+
+- `hexch` in `exists_tendsto_isingEntropy_le_of_fresh_spin` (`FreshSpin.lean`) is derived in the paper from (7.17) and Lemma 7.1. It may stay in this auxiliary theorem, but Proposition 7.3 must discharge it.
+- `hC` in `Eventually.sub_le_inv_mul_of_le_add_mul` bounds the increments in `n` on both sides, while Lemma 7.1 gives a lower bound only. The lower half follows from `h` and `hB`. The upper half can probably be dropped as well, by averaging `F n` over a window that moves at speed `α`; this argument is on paper only (estimate: 100 to 150 lines). Either this or the upper bound of item 2 is enough. Choose the shorter one.
+
+The cascade files were not compared line by line with Panchenko's book.
+
+**Generality: improvements still to apply.** The first fourteen findings of the audit were checked in scratch files, and most are applied in b1666151. The following are open. The proofs are in `docs/agent_reports/20261222_audit_last_50_commits/` of the outer repository (`lean/RoundTwo.lean`, `lean/QuantileGen.lean`); the numbers are those of the report there.
+
+1. (15, 16) `MonotoneLawConvergence.lean`: for monotone functions on `(0, 1)`, convergence of the laws gives almost everywhere convergence of the whole family, without a subsequence and without a common bound. The construction of a monotone function with a given law takes three lines with Tau Ceti's `Measure.quantile`. The subsequence in `FreshSpin.lean` should then be unnecessary.
+2. (17) `QuadraticTaylor.lean`, the bound from `‖f' t‖ ≤ C |t - x₀| ^ n`: two lines with `TauCeti.norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow`.
+3. (18) `LogCoshStrongLaw.lean`: the strong law, simultaneous in a parameter, holds for every observable that is Lipschitz in a parameter from a separable pseudometric space, with values in a Banach space.
+4. (19) `ExchangeableMixture.lean`: the equivalence `ae_bind_map_iff`; the present lemma is a corollary.
+5. (22) `MeasurePreservingSymmetry.lean`: only one term must be integrable.
+6. (23) `SinCosEndpoint.lean`: a corollary for a nonnegative derivative, used in `Interpolation/Covariance.lean` and `GaussianLogSumExpConcentration.lean`.
+7. (24) `GaussianPiLinearForm.lean`: one integrability lemma for products of Wick exponentials instead of the same proof twice.
+8. (26) `FiniteFreeEnergy.lean`, theorem for a finite set `A` of parameters: `A.Nonempty` is not needed. The scratch proof is for the statement at 2c0eabd1 and must be adapted.
+9. (27, 28) Low value: `TwoReplicaOverlap.lean` for features in `L²`; `ConditionalMeanIdentification.lean` with `R` almost everywhere measurable.
+
+**Kept as they are, with the reason.**
+
+- `integral_tilted_cascade_overlap_ge` and `integral_cascade_tilt_gaussian_overlap_eq`: from the statements, neither implies the other. The first allows any marks but only one event; the second allows any bounded function of the overlaps but only Gaussian marks. No common generalization was attempted.
+- Prefix moments: the marks of all levels keep one law, since no caller has different laws.
+- Restored moments and covariance: two replicas, since only pairs are used.
+- `TwoParameterGrowth`, `ComonotoneSum`, `MonotoneExtension`: they use floors, the metric and the order of `ℝ`.
+- `DiagonalQuadraticForm`: the constant `1/4` is numeric, and the Gaussian moment bound depends on it. The constants of `RotationIncrement` are used in later bounds.
+- `integral_mul_spin_mul_spin_eq_integral_mul_overlap`: already valid for any replica type and any law invariant under permutations of the sites.
+- `OneSpinCounterexample`: one spin and odd `u'` are the content of the counterexample.
+- `QuadraticTaylor.lean`, second-order bounds: Tau Ceti's versions need the last derivative Lipschitz on the whole interval, while ours need the bound at the base point only.
+- `exists_subseq_isMonotonePath_tendsto`: Helly's theorem; the search found no version in Mathlib.
+- `IntegralCompProd.lean`, bounded version: both callers have bounds and not integrability.
 
 ## Sequencing, shared work and risks
 

@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import TauCeti.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
@@ -62,6 +63,10 @@ variable {Ω T : Type*} [MeasurableSpace Ω] [MeasurableSpace T] {P : Measure Ω
   {τ : ℕ → Measure T} [∀ p, IsProbabilityMeasure (τ p)]
   {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} {η : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → T}
 
+/-- `cascadeSample[T]`: weights and labels (with values in `T`) at the vertices of the tree. -/
+local notation "cascadeSample[" T "]" =>
+  ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)
+
 /-- The functions defined by the Parisi recursion are almost everywhere measurable. -/
 theorem aemeasurable_parisi_recursion {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞} (hYr : Measurable (Y r))
     (hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
@@ -75,13 +80,74 @@ theorem aemeasurable_parisi_recursion {Y : (l : ℕ) → (Fin l → T) → ℝ�
     exact ((h.pow_const (ζ l)).lintegral_prod_right'.pow_const _).congr
       ((hY l hl).mono fun _ h => h.symm)
 
+/-- For almost every label of a child of the root, the functions `Y (l + 1) (ξ, ·)` satisfy the
+recursion for the tree below that child. -/
+private theorem ae_parisi_recursion_cons {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞}
+    (hY : ∀ l < r + 1, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹) :
+    ∀ᵐ ξ ∂τ 0, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ (i + 1),
+      Y (l + 1) (Fin.cons ξ θ) = (∫⁻ ξ', Y (l + 2) (Fin.cons ξ
+        (Fin.snoc θ ξ' : Fin (l + 1) → T)) ^ ζ (l + 1) ∂τ (l + 1)) ^ (ζ (l + 1))⁻¹ := by
+  refine ae_all_iff.2 fun l => ae_all_iff.2 fun hl => ?_
+  have h := (Measure.measurePreserving_finCons_succ fun i : Fin (l + 1) =>
+    τ i).quasiMeasurePreserving.ae (hY (l + 1) (by omega))
+  exact (Measure.ae_ae_of_ae_prod h).mono fun ξ hξ => hξ.mono fun θ hθ => by
+    simpa only [Fin.cons_snoc_eq_snoc_cons] using hθ
+
+omit [∀ p, IsProbabilityMeasure (τ p)] in
+/-- The first step of the recursion, as a function of the label of a child of the root. -/
+private theorem parisi_recursion_zero_rpow {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞} (h0 : 0 < ζ 0)
+    (hY : ∀ᵐ θ ∂Measure.pi fun i : Fin 0 => τ i,
+      Y 0 θ = (∫⁻ ξ, Y 1 (Fin.snoc θ ξ) ^ ζ 0 ∂τ 0) ^ (ζ 0)⁻¹) :
+    Y 0 Fin.elim0 ^ ζ 0 = ∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0 := by
+  rw [Measure.pi_of_empty _ Fin.elim0, ae_dirac_eq] at hY
+  rw [show Y 0 Fin.elim0 = _ from hY, ENNReal.rpow_inv_rpow h0.ne']
+  congr! 3 with ξ
+  exact congrArg _ (funext fun i => by rw [Fin.fin_one_eq_zero i]; rfl)
+
+/-- The function of the label of a child of the root is almost everywhere measurable. -/
+private theorem aemeasurable_parisi_recursion_one {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞}
+    (hYr : Measurable (Y (r + 1)))
+    (hY : ∀ l < r + 1, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹) :
+    AEMeasurable (fun ξ => Y 1 (Fin.cons ξ Fin.elim0)) (τ 0) := by
+  have h : AEMeasurable (Y 1) (Measure.pi fun i : Fin 1 => τ i) :=
+    aemeasurable_parisi_recursion hYr hY (by omega)
+  have h' := h.comp_quasiMeasurePreserving
+    (Measure.measurePreserving_finCons_succ fun i : Fin 1 => τ i).quasiMeasurePreserving
+  rw [Measure.pi_of_empty _ Fin.elim0, Measure.prod_dirac] at h'
+  exact h'.comp_measurable measurable_prodMk_right
+
+/-- **A homogeneous functional only sees one moment of a random scale.** Let `δ c` act on a space
+`E`, and let `ψ` satisfy `ψ (δ c p) = c ^ e * ψ p`. If for almost every `ξ` the variable `X (ξ, ·)`
+has the law of `δ (c ξ) V`, and `C ^ e = ∫ c ^ e`, then `ψ` has the same integral for `X` as for
+`δ C V`. This is the induction step of the equalities in law for a tilted cascade. -/
+private theorem lintegral_comp_eq_of_homogeneous {S E : Type*} [MeasurableSpace S]
+    [MeasurableSpace E] {μ : Measure T} [IsProbabilityMeasure μ] {κ : Measure S} [SFinite κ]
+    {ψ : E → ℝ≥0∞} (hψ : Measurable ψ) {δ : ℝ≥0∞ → E → E} {e : ℝ}
+    (hδ : ∀ c p, ψ (δ c p) = c ^ e * ψ p) {X : T × S → E} (hX : Measurable X) {V : S → E}
+    (hV : Measurable V) {c : T → ℝ≥0∞} (hc : AEMeasurable c μ) {C : ℝ≥0∞}
+    (hC : C ^ e = ∫⁻ ξ, c ξ ^ e ∂μ)
+    (h : ∀ᵐ ξ ∂μ, IdentDistrib (fun s => X (ξ, s)) (fun s => δ (c ξ) (V s)) κ κ) :
+    ∫⁻ p, ψ (X p) ∂μ.prod κ = ∫⁻ p, ψ (δ C (V p.2)) ∂μ.prod κ := by
+  have hψV : Measurable fun s => ψ (V s) := hψ.comp hV
+  simp_rw [hδ]
+  rw [lintegral_prod (fun p => ψ (X p)) (hψ.comp hX).aemeasurable,
+    lintegral_prod (fun p => C ^ e * ψ (V p.2))
+      ((hψV.comp measurable_snd).const_mul _).aemeasurable]
+  simp_rw [lintegral_const_mul _ hψV]
+  rw [lintegral_const, measure_univ, mul_one, hC, ← lintegral_mul_const'' _ (hc.pow_const _)]
+  refine lintegral_congr_ae (h.mono fun ξ hξ => ((hξ.comp hψ).lintegral_eq).trans ?_)
+  simp only [Function.comp_def, hδ]
+  exact lintegral_const_mul _ hψV
+
 /-- The equality in law on the product space. -/
 private theorem identDistrib_tsum_cascade_mul_prod (r : ℕ) (ζ : ℕ → ℝ) (hζ0 : ∀ p < r, 0 < ζ p)
     (hζ1 : ∀ p < r, ζ p < 1) (τ : ℕ → Measure T) [∀ p, IsProbabilityMeasure (τ p)]
     (Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞) (hYr : Measurable (Y r))
     (hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
       Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹) :
-    IdentDistrib (fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+    IdentDistrib (fun z : cascadeSample[T] =>
         ∑' α : Fin r → ℕ, (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α))
       (fun z => Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel z.1 α i)
       (cascadeLaw(ζ).prod labelLaw(τ)) (cascadeLaw(ζ).prod labelLaw(τ)) := by
@@ -90,15 +156,15 @@ private theorem identDistrib_tsum_cascade_mul_prod (r : ℕ) (ζ : ℕ → ℝ) 
     refine .of_ae_eq (by fun_prop) (.of_forall fun z => ?_)
     simp [tsum_fintype, Subsingleton.elim (leafLabel z.2 _) (Fin.elim0 : Fin 0 → T)]
   | succ r ih =>
-    let κ : Measure (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) :=
+    let κ : Measure cascadeSample[T] :=
       cascadeLaw(fun p => ζ (p + 1)).prod labelLaw(fun p => τ (p + 1))
     have hroot := hasLaw_cascade_root_subtrees (ζ := ζ) (τ := τ) HasLaw.id
     -- the sum over the leaves below a child of the root, with and without the function `Y`
-    let X : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
+    let X : T × cascadeSample[T] → ℝ≥0∞ :=
       fun p => ∑' β : Fin r → ℕ, (∏ i, leafLabel p.2.1 β i) *
         Y (r + 1) (Fin.cons p.1 (leafLabel p.2.2 β))
-    let V : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
-      fun p => ∑' β : Fin r → ℕ, ∏ i, leafLabel p.2.1 β i
+    let V : cascadeSample[T] → ℝ≥0∞ :=
+      fun s => ∑' β : Fin r → ℕ, ∏ i, leafLabel s.1 β i
     have hcons := Measure.measurePreserving_finCons_succ fun i : Fin (r + 1) => τ i
     have hX : Measurable X := Measurable.tsum fun β => Measurable.mul (by fun_prop)
       (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop))))
@@ -106,57 +172,29 @@ private theorem identDistrib_tsum_cascade_mul_prod (r : ℕ) (ζ : ℕ → ℝ) 
     have h0 := hζ0 0 r.succ_pos
     have h1 := hζ1 0 r.succ_pos
     have hidX := identDistrib_tsum_ranked_mul_marks h0 h1 hX hroot
-    have hidV := identDistrib_tsum_ranked_mul_marks h0 h1 hV hroot
-    -- the recursion for the trees below the children of the root
-    have hrec : ∀ᵐ ξ ∂τ 0, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ (i + 1),
-        Y (l + 1) (Fin.cons ξ θ) = (∫⁻ ξ', Y (l + 2) (Fin.cons ξ
-          (Fin.snoc θ ξ' : Fin (l + 1) → T)) ^ ζ (l + 1) ∂τ (l + 1)) ^ (ζ (l + 1))⁻¹ := by
-      refine ae_all_iff.2 fun l => ae_all_iff.2 fun hl => ?_
-      have h := (Measure.measurePreserving_finCons_succ fun i : Fin (l + 1) => τ i).quasiMeasurePreserving.ae
-        (hY (l + 1) (by omega))
-      exact (Measure.ae_ae_of_ae_prod h).mono fun ξ hξ => hξ.mono fun θ hθ => by
-        simpa only [Fin.cons_snoc_eq_snoc_cons] using hθ
+    have hidV := identDistrib_tsum_ranked_mul_marks h0 h1
+      ((hV.comp measurable_snd).const_mul (Y 0 Fin.elim0)) hroot
     have hint : ∫⁻ p, X p ^ ζ 0 ∂(τ 0).prod κ =
-        (∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0) * ∫⁻ p, V p ^ ζ 0 ∂(τ 0).prod κ := by
-      have hY1 : AEMeasurable (fun ξ => Y 1 (Fin.cons ξ Fin.elim0)) (τ 0) := by
-        have h : AEMeasurable (Y 1) (Measure.pi fun i : Fin 1 => τ i) :=
-          aemeasurable_parisi_recursion hYr hY (by omega)
-        have h' := h.comp_quasiMeasurePreserving
-          (Measure.measurePreserving_finCons_succ fun i : Fin 1 => τ i).quasiMeasurePreserving
-        rw [Measure.pi_of_empty _ Fin.elim0, Measure.prod_dirac] at h'
-        exact h'.comp_measurable measurable_prodMk_right
-      have hVint : ∫⁻ p, V p ^ ζ 0 ∂(τ 0).prod κ =
-          ∫⁻ s, (∑' β : Fin r → ℕ, ∏ i, leafLabel s.1 β i) ^ ζ 0 ∂κ := by
-        rw [lintegral_prod _ (hV.pow_const _).aemeasurable]
-        simp only [V, lintegral_const, measure_univ, mul_one]
-      rw [lintegral_prod _ (hX.pow_const _).aemeasurable, hVint,
-        ← lintegral_mul_const'' _ (hY1.pow_const _)]
-      refine lintegral_congr_ae (hrec.mono fun ξ hξ => ?_)
-      have hs : Measurable fun θ : Fin r → T => Y (r + 1) (Fin.cons ξ θ) :=
-        hYr.comp (hcons.measurable.comp measurable_prodMk_left)
-      have h := ih (fun p => ζ (p + 1)) (fun p hp => hζ0 _ (by omega))
-        (fun p hp => hζ1 _ (by omega)) (fun p => τ (p + 1))
-        (fun l θ => Y (l + 1) (Fin.cons ξ θ)) hs hξ
-      refine ((h.comp (u := fun x : ℝ≥0∞ => x ^ ζ 0) (by fun_prop)).lintegral_eq).trans ?_
-      simp only [Function.comp_def, ENNReal.mul_rpow_of_nonneg _ _ h0.le]
-      exact lintegral_const_mul _ (by fun_prop)
-    have hY0 : Y 0 Fin.elim0 = (∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0) ^ (ζ 0)⁻¹ := by
-      have h := hY 0 r.succ_pos
-      rw [Measure.pi_of_empty _ Fin.elim0, ae_dirac_eq] at h
-      refine (show Y 0 Fin.elim0 = _ from h).trans ?_
-      congr! 4 with ξ
-      exact congrArg _ (funext fun i => by rw [Fin.fin_one_eq_zero i]; rfl)
-    rw [hint, ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 h0.le), ← hY0] at hidX
-    have hsum (F : (Fin (r + 1) → T) → ℝ≥0∞)
-        (z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) :=
+        ∫⁻ p, (Y 0 Fin.elim0 * V p.2) ^ ζ 0 ∂(τ 0).prod κ := by
+      refine lintegral_comp_eq_of_homogeneous (ψ := fun x : ℝ≥0∞ => x ^ ζ 0) (δ := (· * ·))
+        (by fun_prop) (fun c p => ENNReal.mul_rpow_of_nonneg _ _ h0.le) hX hV
+        (aemeasurable_parisi_recursion_one hYr hY)
+        (parisi_recursion_zero_rpow h0 (hY 0 r.succ_pos)) ?_
+      filter_upwards [ae_parisi_recursion_cons hY] with ξ hξ
+      exact ih (fun p => ζ (p + 1)) (fun p hp => hζ0 _ (by omega))
+        (fun p hp => hζ1 _ (by omega)) (fun p => τ (p + 1)) (fun l θ => Y (l + 1) (Fin.cons ξ θ))
+        (hYr.comp (hcons.measurable.comp measurable_prodMk_left)) hξ
+    rw [hint] at hidX
+    have hsum (F : (Fin (r + 1) → T) → ℝ≥0∞) (z : cascadeSample[T]) :=
       tsum_prod_leafLabel_mul_cons z.1 z.2 F
-    have h1 (z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) :=
-      hsum (fun _ => 1) z
+    have h1 (z : cascadeSample[T]) := hsum (fun _ => 1) z
     simp only [mul_one] at h1
     simp only [hsum, h1]
-    refine hidX.trans ?_
-    simp only [mul_assoc]
-    exact (hidV.comp (u := fun x => Y 0 Fin.elim0 * x) (by fun_prop)).symm
+    refine (hidX.trans hidV.symm).trans (.of_ae_eq hidV.aemeasurable_fst
+      (.of_forall fun z => ?_))
+    beta_reduce
+    rw [← ENNReal.tsum_mul_left]
+    exact tsum_congr fun n => mul_left_comm _ _ _
 
 /-- **The Parisi recursion for a Ruelle cascade, in law.** Let `w α` be the weights of the cascade
 and let `Y r` be a measurable function, with values in `[0, ∞]`, of the labels on the path to a
@@ -171,10 +209,10 @@ theorem identDistrib_tsum_cascade_mul (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p
       (fun ω => Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i) P P := by
   have hid := h.identDistrib HasLaw.id
   have h1 : Measurable
-      fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+      fun z : cascadeSample[T] =>
         ∑' α : Fin r → ℕ, (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α) := by fun_prop
   have h2 : Measurable
-      fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+      fun z : cascadeSample[T] =>
         Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel z.1 α i := by fun_prop
   exact (hid.comp h1).trans ((identDistrib_tsum_cascade_mul_prod r ζ hζ0 hζ1 τ Y hYr hY).trans
     (hid.comp h2).symm)
@@ -492,6 +530,32 @@ theorem tsum_cascade_block_sq_succ {r k : ℕ} (hk : k ≤ r)
     refine tsum_eq_zero_iff.2 fun β => ?_
     simp only [Fin.consEquiv_apply, hcons_eq m β, hm, false_and, ↓reduceIte]
 
+/-- The case `k = 0` of `identDistrib_tsum_cascade_mul_pair_prod`: there is only one block, so the
+second component is the square of the first. -/
+private theorem identDistrib_tsum_cascade_mul_pair_zero (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞} (hYr : Measurable (Y r))
+    (hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹) (hk : 0 ≤ r) :
+    IdentDistrib
+      (fun z : cascadeSample[T] =>
+        (∑' α : Fin r → ℕ, (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α),
+         ∑' x : Fin 0 → ℕ,
+           (∑' α : Fin r → ℕ, if Fin.take 0 hk α = x then
+             (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α) else 0) ^ 2))
+      (fun z =>
+        (Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel z.1 α i,
+         Y 0 Fin.elim0 ^ 2 * ∑' x : Fin 0 → ℕ,
+           (∑' α : Fin r → ℕ, if Fin.take 0 hk α = x then
+             ∏ i, leafLabel z.1 α i else 0) ^ 2))
+      (cascadeLaw(ζ).prod labelLaw(τ)) (cascadeLaw(ζ).prod labelLaw(τ)) := by
+  have hblock (f : (Fin r → ℕ) → ℝ≥0∞) : ∑' x : Fin 0 → ℕ,
+      (∑' α : Fin r → ℕ, if Fin.take 0 hk α = x then f α else 0) ^ 2 = (∑' α, f α) ^ 2 := by
+    simp only [tsum_fintype, Finset.univ_unique, Finset.sum_singleton]
+    congr! 3 with α
+  simp only [hblock, ← mul_pow]
+  exact (identDistrib_tsum_cascade_mul hζ0 hζ1 hYr hY HasLaw.id).comp
+    (u := fun x : ℝ≥0∞ => (x, x ^ 2)) (by fun_prop)
+
 /-- **Joint equality in law of the total mass and the level-`k` overlap numerator of a tilted
 Ruelle cascade** (OpenAI, Eq. (5.5)): for any measurable `Y r : (Fin r → T) → ℝ≥0∞` satisfying the
 Parisi recursion `Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹`, the pair
@@ -505,7 +569,7 @@ theorem identDistrib_tsum_cascade_mul_pair_prod (r : ℕ) (ζ : ℕ → ℝ)
       Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹)
     (k : ℕ) (hk : k ≤ r) :
     IdentDistrib
-      (fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+      (fun z : cascadeSample[T] =>
         (∑' α : Fin r → ℕ, (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α),
          ∑' x : Fin k → ℕ,
            (∑' α : Fin r → ℕ, if Fin.take k hk α = x then
@@ -524,171 +588,60 @@ theorem identDistrib_tsum_cascade_mul_pair_prod (r : ℕ) (ζ : ℕ → ℝ)
     simp [tsum_fintype, h0]
   | succ r ih =>
     cases k with
-    | zero =>
-      have hid := identDistrib_tsum_cascade_mul hζ0 hζ1 hYr hY
-        (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(τ)))
-      have hsq := hid.comp (u := fun x : ℝ≥0∞ => (x, x ^ 2)) (by fun_prop)
-      have hL : (fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
-          (∑' α : Fin (r + 1) → ℕ, (∏ i, leafLabel z.1 α i) * Y (r + 1) (leafLabel z.2 α),
-           ∑' x : Fin 0 → ℕ,
-             (∑' α : Fin (r + 1) → ℕ, if Fin.take 0 hk α = x then
-               (∏ i, leafLabel z.1 α i) * Y (r + 1) (leafLabel z.2 α) else 0) ^ 2)) =
-          (fun x : ℝ≥0∞ => (x, x ^ 2)) ∘
-            (fun z => ∑' α : Fin (r + 1) → ℕ,
-              (∏ i, leafLabel z.1 α i) * Y (r + 1) (leafLabel z.2 α)) := by
-        funext z
-        refine Prod.ext rfl ?_
-        simp only [tsum_fintype, Finset.univ_unique, Finset.sum_singleton, Function.comp_apply]
-        congr 1
-      have hR : (fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
-          (Y 0 Fin.elim0 * ∑' α : Fin (r + 1) → ℕ, ∏ i, leafLabel z.1 α i,
-           Y 0 Fin.elim0 ^ 2 * ∑' x : Fin 0 → ℕ,
-             (∑' α : Fin (r + 1) → ℕ, if Fin.take 0 hk α = x then
-               ∏ i, leafLabel z.1 α i else 0) ^ 2)) =
-          (fun x : ℝ≥0∞ => (x, x ^ 2)) ∘
-            (fun z => Y 0 Fin.elim0 * ∑' α : Fin (r + 1) → ℕ, ∏ i, leafLabel z.1 α i) := by
-        funext z
-        refine Prod.ext rfl ?_
-        simp only [tsum_fintype, Finset.univ_unique, Finset.sum_singleton, Function.comp_apply,
-          mul_pow]
-        congr 2
-      rw [hL, hR]
-      exact hsq
+    | zero => exact identDistrib_tsum_cascade_mul_pair_zero hζ0 hζ1 hYr hY hk
     | succ k =>
       have hk' : k ≤ r := Nat.le_of_succ_le_succ hk
-      let κ : Measure (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) :=
-        cascadeLaw(fun p => ζ (p + 1)).prod labelLaw(fun p => τ (p + 1))
       have hroot := hasLaw_cascade_root_subtrees (ζ := ζ) (τ := τ) HasLaw.id
-      let X : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
-        fun p => ∑' β : Fin r → ℕ, (∏ i, leafLabel p.2.1 β i) *
-          Y (r + 1) (Fin.cons p.1 (leafLabel p.2.2 β))
-      let Z : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
-        fun p => ∑' y : Fin k → ℕ,
-          (∑' β : Fin r → ℕ, if Fin.take k hk' β = y then
-            (∏ i, leafLabel p.2.1 β i) *
-              Y (r + 1) (Fin.cons p.1 (leafLabel p.2.2 β)) else 0) ^ 2
-      let X' : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
-        fun p => Y 0 Fin.elim0 * ∑' β : Fin r → ℕ, ∏ i, leafLabel p.2.1 β i
-      let Z' : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
-        fun p => Y 0 Fin.elim0 ^ 2 * ∑' y : Fin k → ℕ,
-          (∑' β : Fin r → ℕ, if Fin.take k hk' β = y then
-            ∏ i, leafLabel p.2.1 β i else 0) ^ 2
       have hcons := Measure.measurePreserving_finCons_succ fun i : Fin (r + 1) => τ i
-      have hX : Measurable X := Measurable.tsum fun β => Measurable.mul (by fun_prop)
-        (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop))))
-      have hZ : Measurable Z := Measurable.tsum fun y => (Measurable.tsum fun β => by
-        exact .ite (.const _) (Measurable.mul (by fun_prop)
-          (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop)))))
-          measurable_const).pow_const 2
-      have hX' : Measurable X' := by fun_prop
-      have hZ' : Measurable Z' := Measurable.const_mul (Measurable.tsum fun y =>
-        (Measurable.tsum fun β => by
-          exact .ite (.const _) (by fun_prop) measurable_const).pow_const 2) _
       have h0 := hζ0 0 r.succ_pos
       have h1 := hζ1 0 r.succ_pos
-      have hrec : ∀ᵐ ξ ∂τ 0, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ (i + 1),
-          Y (l + 1) (Fin.cons ξ θ) = (∫⁻ ξ', Y (l + 2) (Fin.cons ξ
-            (Fin.snoc θ ξ' : Fin (l + 1) → T)) ^ ζ (l + 1) ∂τ (l + 1)) ^ (ζ (l + 1))⁻¹ := by
-        refine ae_all_iff.2 fun l => ae_all_iff.2 fun hl => ?_
-        have h := (Measure.measurePreserving_finCons_succ fun i : Fin (l + 1) => τ i).quasiMeasurePreserving.ae
-          (hY (l + 1) (by omega))
-        exact (Measure.ae_ae_of_ae_prod h).mono fun ξ hξ => hξ.mono fun θ hθ => by
-          simpa only [Fin.cons_snoc_eq_snoc_cons] using hθ
-      have hY0 : Y 0 Fin.elim0 = (∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0) ^ (ζ 0)⁻¹ := by
-        have h := hY 0 r.succ_pos
-        rw [Measure.pi_of_empty _ Fin.elim0, ae_dirac_eq] at h
-        refine (show Y 0 Fin.elim0 = _ from h).trans ?_
-        congr! 4 with ξ
-        exact congrArg _ (funext fun i => by rw [Fin.fin_one_eq_zero i]; rfl)
-      have hY0_pow : Y 0 Fin.elim0 ^ ζ 0 = ∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0 := by
-        rw [hY0, ENNReal.rpow_inv_rpow h0.ne']
-      have hY1 : AEMeasurable (fun ξ => Y 1 (Fin.cons ξ Fin.elim0)) (τ 0) := by
-        have h : AEMeasurable (Y 1) (Measure.pi fun i : Fin 1 => τ i) :=
-          aemeasurable_parisi_recursion hYr hY (by omega)
-        have h' := h.comp_quasiMeasurePreserving
-          (Measure.measurePreserving_finCons_succ fun i : Fin 1 => τ i).quasiMeasurePreserving
-        rw [Measure.pi_of_empty _ Fin.elim0, Measure.prod_dirac] at h'
-        exact h'.comp_measurable measurable_prodMk_right
-      have hpair := identDistrib_tsum_ranked_pair h0 h1 hroot hroot hX hZ hX' hZ' fun a b => ?_
-      · have hL : (fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
-            (∑' n, z.1 ⟨0, Fin.elim0⟩ n * X (z.2 ⟨0, Fin.elim0⟩ n,
-              (fun v => z.1 ⟨v.1 + 1, Fin.cons n v.2⟩, fun v => z.2 ⟨v.1 + 1, Fin.cons n v.2⟩)),
-             ∑' n, z.1 ⟨0, Fin.elim0⟩ n ^ 2 * Z (z.2 ⟨0, Fin.elim0⟩ n,
-              (fun v => z.1 ⟨v.1 + 1, Fin.cons n v.2⟩, fun v => z.2 ⟨v.1 + 1, Fin.cons n v.2⟩)))) =
-            (fun z =>
-              (∑' α : Fin (r + 1) → ℕ, (∏ i, leafLabel z.1 α i) * Y (r + 1) (leafLabel z.2 α),
-               ∑' x : Fin (k + 1) → ℕ,
-                 (∑' α : Fin (r + 1) → ℕ, if Fin.take (k + 1) hk α = x then
-                   (∏ i, leafLabel z.1 α i) * Y (r + 1) (leafLabel z.2 α) else 0) ^ 2)) := by
-          funext z
-          exact Prod.ext (tsum_prod_leafLabel_mul_cons z.1 z.2 (Y (r + 1))).symm
-            (tsum_cascade_block_sq_succ hk' z.1 z.2 (Y (r + 1))).symm
-        have hR : (fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
-            (∑' n, z.1 ⟨0, Fin.elim0⟩ n * X' (z.2 ⟨0, Fin.elim0⟩ n,
-              (fun v => z.1 ⟨v.1 + 1, Fin.cons n v.2⟩, fun v => z.2 ⟨v.1 + 1, Fin.cons n v.2⟩)),
-             ∑' n, z.1 ⟨0, Fin.elim0⟩ n ^ 2 * Z' (z.2 ⟨0, Fin.elim0⟩ n,
-              (fun v => z.1 ⟨v.1 + 1, Fin.cons n v.2⟩, fun v => z.2 ⟨v.1 + 1, Fin.cons n v.2⟩)))) =
-            (fun z =>
-              (Y 0 Fin.elim0 * ∑' α : Fin (r + 1) → ℕ, ∏ i, leafLabel z.1 α i,
-               Y 0 Fin.elim0 ^ 2 * ∑' x : Fin (k + 1) → ℕ,
-                 (∑' α : Fin (r + 1) → ℕ, if Fin.take (k + 1) hk α = x then
-                   ∏ i, leafLabel z.1 α i else 0) ^ 2)) := by
-          funext z
-          refine Prod.ext ?_ ?_
-          · have h1 := tsum_prod_leafLabel_mul_cons z.1 z.2 (fun _ : Fin (r + 1) → T => (1 : ℝ≥0∞))
-            simp only [mul_one] at h1
-            rw [h1, ← ENNReal.tsum_mul_left]
-            refine tsum_congr fun n => ?_
-            simp only [X']
-            ring
-          · have h2 := tsum_cascade_block_sq_succ hk' z.1 z.2
-              (fun _ : Fin (r + 1) → T => (1 : ℝ≥0∞))
-            simp only [mul_one] at h2
-            dsimp only
-            rw [h2, ← ENNReal.tsum_mul_left]
-            refine tsum_congr fun n => ?_
-            simp only [Z']
-            ring
-        rw [hL, hR] at hpair
-        exact hpair
-      · let ψ : ℝ≥0∞ × ℝ≥0∞ → ℝ≥0∞ := fun p =>
+      -- the two sums over the leaves below a child of the root, with and without the function `Y`
+      let X : T × cascadeSample[T] → ℝ≥0∞ × ℝ≥0∞ := fun p =>
+        (∑' β : Fin r → ℕ, (∏ i, leafLabel p.2.1 β i) *
+          Y (r + 1) (Fin.cons p.1 (leafLabel p.2.2 β)),
+         ∑' y : Fin k → ℕ, (∑' β : Fin r → ℕ, if Fin.take k hk' β = y then
+          (∏ i, leafLabel p.2.1 β i) * Y (r + 1) (Fin.cons p.1 (leafLabel p.2.2 β)) else 0) ^ 2)
+      let V : cascadeSample[T] → ℝ≥0∞ × ℝ≥0∞ := fun s =>
+        (∑' β : Fin r → ℕ, ∏ i, leafLabel s.1 β i,
+         ∑' y : Fin k → ℕ, (∑' β : Fin r → ℕ, if Fin.take k hk' β = y then
+          ∏ i, leafLabel s.1 β i else 0) ^ 2)
+      let δ : ℝ≥0∞ → ℝ≥0∞ × ℝ≥0∞ → ℝ≥0∞ × ℝ≥0∞ := fun c p => (c * p.1, c ^ 2 * p.2)
+      have hYc : Measurable fun p : T × (Fin r → T) => Y (r + 1) (Fin.cons p.1 p.2) :=
+        hYr.comp hcons.measurable
+      have hYβ (β : Fin r → ℕ) : Measurable fun p : T × cascadeSample[T] =>
+          (∏ i, leafLabel p.2.1 β i) * Y (r + 1) (Fin.cons p.1 (leafLabel p.2.2 β)) :=
+        .mul (by fun_prop) (hYc.comp (measurable_fst.prodMk (by fun_prop)))
+      have hX : Measurable X := .prodMk (.tsum hYβ) (.tsum fun y => (Measurable.tsum fun β => by
+        exact .ite (.const _) (hYβ β) measurable_const).pow_const 2)
+      have hV : Measurable V := .prodMk (by fun_prop) (.tsum fun y => (Measurable.tsum fun β => by
+        exact .ite (.const _) (by fun_prop) measurable_const).pow_const 2)
+      have hX' : Measurable fun p : T × cascadeSample[T] => δ (Y 0 Fin.elim0) (V p.2) := by fun_prop
+      have hpair := identDistrib_tsum_ranked_pair h0 h1 hroot hroot hX.fst hX.snd hX'.fst hX'.snd
+        fun a b => lintegral_comp_eq_of_homogeneous (ψ := fun p : ℝ≥0∞ × ℝ≥0∞ =>
           ∫⁻ x, (1 - EReal.exp (-((a * (x * p.1) + b * (x ^ 2 * p.2) : ℝ≥0∞) : EReal)))
-            ∂(zetaPoissonMeasure (ζ 0)).map ENNReal.ofReal
-        have hψ : Measurable ψ := by
-          have : Measurable fun q : (ℝ≥0∞ × ℝ≥0∞) × ℝ≥0∞ =>
-              1 - EReal.exp (-((a * (q.2 * q.1.1) + b * (q.2 ^ 2 * q.1.2) : ℝ≥0∞) : EReal)) :=
-            measurable_const.sub (EReal.measurable_exp_neg_coe_comp (by fun_prop))
-          exact this.lintegral_prod_right'
-        have hψ_scale : ∀ c p₁ p₂, ψ (c * p₁, c ^ 2 * p₂) = c ^ ζ 0 * ψ (p₁, p₂) :=
-          fun c p₁ p₂ => lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure h0 a b c p₁ p₂
-        change ∫⁻ p, ψ (X p, Z p) ∂(τ 0).prod κ = ∫⁻ p, ψ (X' p, Z' p) ∂(τ 0).prod κ
-        rw [lintegral_prod (fun p => ψ (X p, Z p)) (hψ.comp (hX.prodMk hZ)).aemeasurable,
-          lintegral_prod (fun p => ψ (X' p, Z' p)) (hψ.comp (hX'.prodMk hZ')).aemeasurable]
-        let V₁ : (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
-          fun s => ∑' β : Fin r → ℕ, ∏ i, leafLabel s.1 β i
-        let V₂ : (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
-          fun s => ∑' y : Fin k → ℕ,
-            (∑' β : Fin r → ℕ, if Fin.take k hk' β = y then ∏ i, leafLabel s.1 β i else 0) ^ 2
-        have hV₁ : Measurable V₁ := by fun_prop
-        have hV₂ : Measurable V₂ := Measurable.tsum fun y => (Measurable.tsum fun β => by
-          exact .ite (.const _) (by fun_prop) measurable_const).pow_const 2
-        have hψV : Measurable (fun s => ψ (V₁ s, V₂ s)) := hψ.comp (hV₁.prodMk hV₂)
-        have hRHS : ∫⁻ ξ, ∫⁻ s, ψ (X' (ξ, s), Z' (ξ, s)) ∂κ ∂τ 0 =
-            (∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0) * ∫⁻ s, ψ (V₁ s, V₂ s) ∂κ := by
-          simp_rw [show ∀ ξ s, ψ (X' (ξ, s), Z' (ξ, s)) = Y 0 Fin.elim0 ^ ζ 0 * ψ (V₁ s, V₂ s)
-            from fun ξ s => hψ_scale (Y 0 Fin.elim0) (V₁ s) (V₂ s)]
-          rw [lintegral_const, measure_univ, mul_one, lintegral_const_mul _ hψV, hY0_pow]
-        rw [hRHS, ← lintegral_mul_const'' _ (hY1.pow_const _)]
-        refine lintegral_congr_ae (hrec.mono fun ξ hξ => ?_)
-        have hs : Measurable fun θ : Fin r → T => Y (r + 1) (Fin.cons ξ θ) :=
-          hYr.comp (hcons.measurable.comp measurable_prodMk_left)
-        have hih := ih (fun p => ζ (p + 1)) (fun p hp => hζ0 _ (by omega))
+            ∂(zetaPoissonMeasure (ζ 0)).map ENNReal.ofReal) (δ := δ) ?_
+          (fun c p => lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure h0 a b c p.1 p.2)
+          hX hV (aemeasurable_parisi_recursion_one hYr hY)
+          (parisi_recursion_zero_rpow h0 (hY 0 r.succ_pos)) ?_
+      · have h2 (z : cascadeSample[T]) :=
+          tsum_prod_leafLabel_mul_cons z.1 z.2 fun _ : Fin (r + 1) → T => 1
+        have h3 (z : cascadeSample[T]) :=
+          tsum_cascade_block_sq_succ hk' z.1 z.2 fun _ : Fin (r + 1) → T => 1
+        simp only [mul_one] at h2 h3
+        simp only [fun z : cascadeSample[T] => tsum_prod_leafLabel_mul_cons z.1 z.2 (Y (r + 1)),
+          fun z : cascadeSample[T] => tsum_cascade_block_sq_succ hk' z.1 z.2 (Y (r + 1)), h2, h3]
+        convert hpair using 3
+        all_goals
+          rw [← ENNReal.tsum_mul_left]
+          exact tsum_congr fun n => mul_left_comm _ _ _
+      · have : Measurable fun q : (ℝ≥0∞ × ℝ≥0∞) × ℝ≥0∞ =>
+            1 - EReal.exp (-((a * (q.2 * q.1.1) + b * (q.2 ^ 2 * q.1.2) : ℝ≥0∞) : EReal)) :=
+          measurable_const.sub (EReal.measurable_exp_neg_coe_comp (by fun_prop))
+        exact this.lintegral_prod_right'
+      · filter_upwards [ae_parisi_recursion_cons hY] with ξ hξ
+        exact ih (fun p => ζ (p + 1)) (fun p hp => hζ0 _ (by omega))
           (fun p hp => hζ1 _ (by omega)) (fun p => τ (p + 1))
-          (fun l θ => Y (l + 1) (Fin.cons ξ θ)) hs hξ k hk'
-        refine ((hih.comp hψ).lintegral_eq).trans ?_
-        simp only [Function.comp_def]
-        simp_rw [hψ_scale (Y 1 (Fin.cons ξ Fin.elim0))]
-        exact lintegral_const_mul _ hψV
+          (fun l θ => Y (l + 1) (Fin.cons ξ θ)) (hYc.comp measurable_prodMk_left) hξ k hk'
 
 /-- **Equality of the overlap tail probability under a tilted Ruelle cascade** (OpenAI, Eq. (5.5)):
 under the hypotheses of `identDistrib_tsum_cascade_mul_pair_prod` with `0 < Y 0 Fin.elim0 < ∞`
@@ -715,8 +668,7 @@ theorem integral_tilted_cascade_overlap_ge (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : 
           (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i) ^ 2).toReal ∂P := by
   have hlaw := h.identDistrib HasLaw.id
   have hprod := identDistrib_tsum_cascade_mul_pair_prod r ζ hζ0 hζ1 τ Y hYr hY k hk
-  have hm1 : Measurable fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-      ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+  have hm1 : Measurable fun z : cascadeSample[T] =>
       (∑' α : Fin r → ℕ, (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α),
        ∑' x : Fin k → ℕ,
          (∑' α : Fin r → ℕ, if Fin.take k hk α = x then
@@ -724,8 +676,7 @@ theorem integral_tilted_cascade_overlap_ge (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : 
     refine Measurable.prodMk (by fun_prop) (Measurable.tsum fun x =>
       (Measurable.tsum fun α => by
         exact .ite (.const _) (by fun_prop) measurable_const).pow_const 2)
-  have hm2 : Measurable fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-      ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+  have hm2 : Measurable fun z : cascadeSample[T] =>
       (Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel z.1 α i,
        Y 0 Fin.elim0 ^ 2 * ∑' x : Fin k → ℕ,
          (∑' α : Fin r → ℕ, if Fin.take k hk α = x then

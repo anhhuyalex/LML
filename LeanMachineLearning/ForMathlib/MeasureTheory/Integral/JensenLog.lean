@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
@@ -15,6 +15,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 space, from the elementary bound `log x ≤ x / c + log c - 1`, which integrates to the tangent-line
 bound `𝔼 log f ≤ log c + 𝔼 f / c - 1` for every `c > 0`
 (`integral_log_le_log_add_integral_div_sub_one`).
+
+It gives **Gibbs' inequality** for densities (`integral_log_le_integral_log_withDensity`): the expected
+log-likelihood under `h ν` is largest for the true density `h`.
 -/
 
 @[expose] public section
@@ -79,5 +82,35 @@ theorem integral_log_le_log_integral {Ω' : Type*} {m : MeasurableSpace Ω'} {P 
     (hlog : Integrable (fun ω => Real.log (f ω)) P) :
     ∫ ω, Real.log (f ω) ∂P ≤ Real.log (∫ ω, f ω ∂P) :=
   integral_log_le_log_integral_of_ae_pos (ae_of_all _ hpos) hf hlog
+
+/-- **Gibbs' inequality for densities.** Let `h` be the density of a probability measure with respect
+to `ν`, and let `g > 0` have `∫ g ∂ν ≤ 1`. If the data are drawn from `h ν`, the expected
+log-likelihood of `g` is at most the one of `h`. -/
+theorem integral_log_le_integral_log_withDensity {Y : Type*} {m : MeasurableSpace Y}
+    {ν : Measure Y} {g h : Y → ℝ} (hhm : AEMeasurable h ν) (hg : ∀ᵐ y ∂ν, 0 < g y)
+    (hh : ∀ᵐ y ∂ν, 0 < h y) (hgi : Integrable g ν) (hg1 : ∫ y, g y ∂ν ≤ 1)
+    [IsProbabilityMeasure (ν.withDensity fun y => ENNReal.ofReal (h y))]
+    (hlg : Integrable (fun y => Real.log (g y)) (ν.withDensity fun y => ENNReal.ofReal (h y)))
+    (hlh : Integrable (fun y => Real.log (h y)) (ν.withDensity fun y => ENNReal.ofReal (h y))) :
+    ∫ y, Real.log (g y) ∂ν.withDensity (fun y => ENNReal.ofReal (h y)) ≤
+      ∫ y, Real.log (h y) ∂ν.withDensity (fun y => ENNReal.ofReal (h y)) := by
+  have hac := withDensity_absolutelyContinuous ν fun y => ENNReal.ofReal (h y)
+  have hfin : ∀ᵐ y ∂ν, ENNReal.ofReal (h y) < ⊤ := ae_of_all _ fun _ => ENNReal.ofReal_lt_top
+  have he : ∀ᵐ y ∂ν, (ENNReal.ofReal (h y)).toReal • (g y / h y) = g y := by
+    filter_upwards [hh] with y hy
+    rw [ENNReal.toReal_ofReal hy.le, smul_eq_mul, mul_div_cancel₀ _ hy.ne']
+  have hlog : (fun y => Real.log (g y / h y)) =ᵐ[ν.withDensity fun y => ENNReal.ofReal (h y)]
+      fun y => Real.log (g y) - Real.log (h y) := by
+    filter_upwards [hac.ae_le hg, hac.ae_le hh] with y h1 h2 using Real.log_div h1.ne' h2.ne'
+  have key := integral_log_le_log_of_integral_le (K := 1)
+    (P := ν.withDensity fun y => ENNReal.ofReal (h y)) (f := fun y => g y / h y)
+    (by filter_upwards [hac.ae_le hg, hac.ae_le hh] with y h1 h2 using div_pos h1 h2)
+    ((integrable_withDensity_iff_integrable_smul₀' hhm.ennreal_ofReal hfin).2
+      (hgi.congr (he.mono fun _ h => h.symm)))
+    ((hlg.sub hlh).congr hlog.symm)
+    (by rwa [integral_withDensity_eq_integral_toReal_smul₀ hhm.ennreal_ofReal hfin,
+      integral_congr_ae he])
+  rw [integral_congr_ae hlog, integral_sub hlg hlh, Real.log_one] at key
+  exact sub_nonpos.1 key
 
 end MeasureTheory

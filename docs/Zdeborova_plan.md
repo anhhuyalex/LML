@@ -2889,3 +2889,13 @@ This review covers the Chapter 1, 2, 8 and 9 parts of the last 50 commits. The m
 4. `MonotoneIterate.lean`: Mathlib's `isFixedPt_of_tendsto_iterate` gives a similar fixed-point step, but it asks for `ContinuousAt`; ours has only `ContinuousOn`. Keep the present proof, or propose the `ContinuousWithinAt` version to Mathlib.
 5. Three new proofs are over 50 lines, contrary to the Q5 entry above: `integral_log_scalarChannelZ_le_of_prior` (about 61), `exists_pos_rademacher_selfConsistent_of_one_lt` (57), `limsup_integral_log_spikeWignerZ_le` (53).
 6. Add to the blueprint and `lean_decls`: the `ScalarChannelMismatch.lean` results, `HoeffdingLogSumExp.lean`, and the two theorems of `MonotoneIterate.lean`.
+
+**Update after b1666151 (same day).** Items 1 and 2 above are done: `rfimWindowPartition_def` exists, and the `let`s are gone from `sum_spikeWignerEnergy_withBot`. Item 3 is in progress in the working tree (`integral_log_gaussianChannelZ_le_of_prior`). The missing factor `λ` in (9.4) of the book is recorded in the blueprint. The limit theorem with the supremum over all `m ≥ 0`, as in the book, and (8.2) at every maximizer over `[0, ∞)` are in `SpikePhaseTransition.lean`; the convergence of the state evolution from below and from above a fixed point is in `SpikeStateEvolution.lean`.
+
+**Hypotheses against the book.** The one substantial extra hypothesis is the bounded prior `|x| ≤ R`. The book allows a general prior, and its Exercise 8.1 uses `N(0, 1)`, so the limit theorem does not cover that example. The present proof uses the bound for Gaussian integration by parts and for Hoeffding's inequality, but no counterexample is known for unbounded priors with enough moments. Removing it needs a truncation argument.
+
+**Improvements still to apply.** The proofs are in `docs/agent_reports/20261222_audit_last_50_commits/lean/` of the outer repository.
+
+- `RoundTwo.lean`: `integral_map_rademacher` without continuity; the variance bound for any almost everywhere measurable bounded variable; the log-partition function of a separable channel is monotone for every nonzero `ν' ≤ ν`, not only for restrictions. The callers of the last two were not compiled.
+
+**Kept as they are.** The scalar and spike channels keep a prior on `ℝ` with bounded support, because the free entropy, the bins `[-R², R²]` and the thresholds use it. The integral bounds for `separableLogZ` keep probability measures, because every caller has one. `GartnerEllisFinite.lean` is stated for finite Gibbs sums, which is its only use.
