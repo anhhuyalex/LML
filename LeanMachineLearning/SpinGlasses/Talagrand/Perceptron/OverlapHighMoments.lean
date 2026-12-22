@@ -913,7 +913,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
   have hg_cont : ContinuousOn g_path (Icc 0 1) :=
     continuousOn_integral_interpSP hu.continuous hu.abs_le s q r v f_sp
   have hinc : |g_path 1 - g_path 0| ≤ B_der := by
-    have h := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hg_cont hg_deriv
+    have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hg_cont hg_deriv
       (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
     simpa only [sub_zero, abs_one, mul_one] using h
   have hg1_le : g_path 1 ≤ |g_path 0| + B_der := by

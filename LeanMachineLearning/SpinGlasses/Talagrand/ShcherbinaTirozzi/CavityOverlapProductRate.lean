@@ -744,7 +744,7 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
   have hcont : ContinuousOn φ (Icc 0 1) :=
     continuousOn_integral_integral_pi_shcherbinaTirozziCavity (N := N) (M := M + 1) (R := R)
       (h := h) hκpos r.toNNReal hrr' hu0 hu1 hD1 hFm hFb
-  have hmv := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
+  have hmv := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
     (x := 0) (y := t) ⟨le_rfl, zero_le_one⟩ ht
   rw [sub_zero, abs_of_nonneg ht.1] at hmv
   change |φ t| ≤ K / n

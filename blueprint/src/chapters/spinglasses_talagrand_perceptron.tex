@@ -336,7 +336,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/BoundedPotential.lean}, w
 \end{proof}
 
 \begin{lemma}[The derivative hypothesis and its consequences]\label{lem:sg-tal:perceptron-regularity}
-  \lean{lipschitzWith_iteratedDeriv_of_forall_abs_le}
+  \lean{lipschitzWith_iteratedDeriv_of_forall_norm_le}
   \leanok
 \talsource{Eq.~(2.7)}
 Write $u^{(0)}=u$. The hypothesis used in this chapter is that $u^{(j)}$ is differentiable for
@@ -3272,18 +3272,7 @@ Sections~2.2--2.3) and $M$ constraints, with load $\alpha=M/(N+1)$.
 \label{sub:sg-tal:perceptron-rs-fixed-point}
 
 \begin{theorem}[Theorem 2.4.1]\label{thm:sg-tal:perceptron-rs-fixed-point}
-  \lean{abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo,
-        hasDerivAt_integral_tanh_sq_sqrt_and_abs_le,
-        lipschitzWith_one_integral_tanh_sq_sqrt,
-        SpinGlasses.continuous_rhat,
-        SpinGlasses.exists_hasDerivAt_rhat_abs_le,
-        SpinGlasses.exists_lipschitzOnWith_rhat,
-        SpinGlasses.exists_unique_rs_fixed_point,
-        SpinGlasses.perceptron_replica_site_perm,
-        SpinGlasses.integral_perceptron_overlap_mul_eq_last_site,
-        SpinGlasses.integral_smartPath_zero_last_spin_eq,
-        SpinGlasses.integral_perceptron_overlap_sub_sq_le,
-        SpinGlasses.exists_unique_rs_fixed_point_and_overlap_sub_sq_le}
+  \lean{norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo, hasDerivAt_integral_tanh_sq_sqrt_and_abs_le, lipschitzWith_one_integral_tanh_sq_sqrt, SpinGlasses.continuous_rhat, SpinGlasses.exists_hasDerivAt_rhat_abs_le, SpinGlasses.exists_lipschitzOnWith_rhat, SpinGlasses.exists_unique_rs_fixed_point, SpinGlasses.perceptron_replica_site_perm, SpinGlasses.integral_perceptron_overlap_mul_eq_last_site, SpinGlasses.integral_smartPath_zero_last_spin_eq, SpinGlasses.integral_perceptron_overlap_sub_sq_le, SpinGlasses.exists_unique_rs_fixed_point_and_overlap_sub_sq_le}
   \leanok
   \uses{lem:sg-tal:perceptron-cavity-lemma-237,prop:sg-tal:perceptron-cavity-prop-236}
 \talsource{Theorem~2.4.1, Eqs.~(2.68)--(2.69)}
@@ -3868,14 +3857,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/RSFixedPoint.lean} and
 \end{proof}
 
 \begin{proposition}[Discrete cavity increment, second-derivative bound, and conditional summation step in the second proof, (2.90)--(2.93)]\label{prop:sg-tal:perceptron-second-proof-increment}
-  \lean{SpinGlasses.perceptron_pressure_succ_sub_eq,
-        SpinGlasses.hasDerivAt_second_proof_interpolation,
-        abs_sub_sub_deriv_zero_le_half_of_Ioo,
-        SpinGlasses.exists_hasDerivAt_second_proof_deriv_abs_le,
-        SpinGlasses.secondProof_continuity_and_endpoints,
-        SpinGlasses.exists_abs_perceptron_pressure_succ_sub_add_le,
-        SpinGlasses.abs_perceptron_pressure_succ_sub_le_of_centered_overlap,
-        SpinGlasses.abs_perceptron_pressure_sub_rs_le_of_centered_overlap}
+  \lean{SpinGlasses.perceptron_pressure_succ_sub_eq, SpinGlasses.hasDerivAt_second_proof_interpolation, norm_sub_sub_deriv_zero_le_half_of_Ioo, SpinGlasses.exists_hasDerivAt_second_proof_deriv_abs_le, SpinGlasses.secondProof_continuity_and_endpoints, SpinGlasses.exists_abs_perceptron_pressure_succ_sub_add_le, SpinGlasses.abs_perceptron_pressure_succ_sub_le_of_centered_overlap, SpinGlasses.abs_perceptron_pressure_sub_rs_le_of_centered_overlap}
   \leanok
   \uses{thm:sg-tal:perceptron-tilted-stein, thm:sg-tal:perceptron-tilted-rotation-ibp-avg,
         thm:sg-tal:perceptron-rs-fixed-point, prop:sg-tal:perceptron-rs-envelope}

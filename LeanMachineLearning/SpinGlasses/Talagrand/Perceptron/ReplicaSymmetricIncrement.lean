@@ -2288,7 +2288,7 @@ theorem exists_abs_perceptron_pressure_succ_sub_add_le (D : ℝ) :
       hu.differentiable.continuous hu.differentiable_deriv.continuous
       hu.abs_le hu.abs_deriv_le hq
   dsimp only at hφ1 hφ0 hφ'0
-  have htay := abs_sub_sub_deriv_zero_le_half_of_Ioo hφ_c hφ'_c
+  have htay := norm_sub_sub_deriv_zero_le_half_of_Ioo hφ_c hφ'_c
     (fun v hv => hasDerivAt_second_proof_interpolation (N := N) (M := M) hu hq hv)
     (fun v hv => h_sec N M hq hv hd hb)
   rw [hφ1, hφ0, hφ'0] at htay

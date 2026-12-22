@@ -67,12 +67,4 @@ theorem norm_sub_le_pi_mul_of_norm_deriv_le_mul_abs_sin_mul_cos {E : Type*} [Nor
   calc B / 2 * (π / 2 - a₀) ≤ B / 2 * (2 * π) := mul_le_mul_of_nonneg_left this (by positivity)
     _ = π * B := by ring
 
-/-- **Increment to `π / 2` of a real periodic function with derivative `≤ B |sin s cos s|`.**
-If `Φ` is differentiable, `2π`-periodic and `|Φ' s| ≤ B |sin s cos s|` for all `s`, then
-`|Φ (π / 2) - Φ a| ≤ π B` for every real `a`. -/
-theorem abs_sub_le_pi_mul_of_abs_deriv_le_mul_abs_sin_mul_cos {Φ Φ' : ℝ → ℝ}
-    (hd : ∀ s, HasDerivAt Φ (Φ' s) s) (hper : ∀ s, Φ (s + 2 * π) = Φ s) {B : ℝ}
-    (hB : ∀ s, |Φ' s| ≤ B * |sin s * cos s|) (a : ℝ) : |Φ (π / 2) - Φ a| ≤ π * B :=
-  norm_sub_le_pi_mul_of_norm_deriv_le_mul_abs_sin_mul_cos hd hper hB a
-
 end Real

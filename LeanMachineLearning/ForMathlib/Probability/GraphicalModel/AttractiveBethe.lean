@@ -20,6 +20,7 @@ most `Z` (N. Ruozzi, *The Bethe partition function of log-supermodular graphical
 
 ## Main results
 
+* `SimpleGraph.betheFunctional`: the Bethe functional of pseudomarginals;
 * `SimpleGraph.sum_bethe_terms_eq_sum_log_sub`: for beliefs which reparametrize the model, the Bethe
   functional is `∑ i, log Z i - ∑ ij, log z ij`, over any finite alphabet;
 * `SimpleGraph.sum_bethe_terms_le_log_sum_prod`: the Bethe lower bound;
@@ -36,12 +37,31 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
+/-- **The Bethe functional** of vertex beliefs `β` and edge beliefs `p` for the pairwise model with
+weights `ψ`, `Ψ`: minus the Bethe free energy.  The edge part is half the sum over the ordered
+pairs. -/
+noncomputable def betheFunctional {V X : Type*} [Fintype V] [Fintype X] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (ψ : V → X → ℝ) (Ψ : V → V → X → X → ℝ) (β : V → X → ℝ)
+    (p : V → V → X → X → ℝ) : ℝ :=
+  ∑ i, ∑ s, β i s * (log (ψ i s) + (G.degree i - 1) * log (β i s)) +
+    (∑ i, ∑ k ∈ G.neighborFinset i, ∑ s, ∑ t,
+      p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2
+
+/-- The defining formula of `betheFunctional`. -/
+@[simp]
+theorem betheFunctional_def {V X : Type*} [Fintype V] [Fintype X] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (ψ : V → X → ℝ) (Ψ : V → V → X → X → ℝ) (β : V → X → ℝ)
+    (p : V → V → X → X → ℝ) :
+    G.betheFunctional ψ Ψ β p =
+      ∑ i, ∑ s, β i s * (log (ψ i s) + (G.degree i - 1) * log (β i s)) +
+        (∑ i, ∑ k ∈ G.neighborFinset i, ∑ s, ∑ t,
+          p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2 := (rfl)
+
 omit [DecidableEq V] in
 /-- **The Bethe functional of beliefs which reparametrize the model.**  Let the vertex beliefs `β`
 and the edge beliefs `p` be locally consistent, and let
 `log (ψ i s) + (deg i - 1) log (β i s) = ∑ k ∈ N i, (log (η i k s) - log (z ik)) + log (Z i)` and
-`p ik s t = η i k s * Ψ i k s t * η k i t / z ik` (in logarithms).  Then the Bethe functional,
-whose edge part is written as half the sum over the ordered pairs, is
+`p ik s t = η i k s * Ψ i k s t * η k i t / z ik` (in logarithms).  Then the Bethe functional is
 `∑ i, log (Z i) - ∑ ik, log (z ik)`. -/
 theorem sum_bethe_terms_eq_sum_log_sub {X : Type*} [Fintype X] (β ψ : V → X → ℝ)
     (Ψ p : V → V → X → X → ℝ) (η : V → V → X → ℝ) (Z : V → ℝ) (z : Sym2 V → ℝ)
@@ -52,10 +72,9 @@ theorem sum_bethe_terms_eq_sum_log_sub {X : Type*} [Fintype X] (β ψ : V → X 
       ∑ k ∈ G.neighborFinset i, (log (η i k s) - log (z s(i, k))) + log (Z i))
     (hedge : ∀ i j, G.Adj i j → ∀ s t, log (p i j s t) =
       log (η i j s) + log (Ψ i j s t) + log (η j i t) - log (z s(i, j))) :
-    ∑ i, ∑ s, β i s * (log (ψ i s) + (G.degree i - 1) * log (β i s)) +
-        (∑ i, ∑ k ∈ G.neighborFinset i, ∑ s, ∑ t,
-          p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2 =
+    G.betheFunctional ψ Ψ β p =
       ∑ i, log (Z i) - (∑ i, ∑ k ∈ G.neighborFinset i, log (z s(i, k))) / 2 := by
+  simp only [betheFunctional_def]
   set g : V → V → ℝ := fun i k => ∑ s, β i s * log (η i k s) - log (z s(i, k)) with hg
   have hV (i : V) : ∑ s, β i s * (log (ψ i s) + (G.degree i - 1) * log (β i s)) =
       ∑ k ∈ G.neighborFinset i, g i k + log (Z i) := by
@@ -258,12 +277,11 @@ theorem sum_bethe_terms_le_log_sum_prod (ψ β : V → ℤˣ → ℝ) (Ψ p : V 
     (hβ0 : ∀ i s, 0 < β i s) (hβ1 : ∀ i, ∑ s, β i s = 1)
     (hp0 : ∀ i j, G.Adj i j → ∀ s t, 0 < p i j s t)
     (hrow : ∀ i j, G.Adj i j → ∀ s, ∑ t, p i j s t = β i s) :
-    ∑ i, ∑ s, β i s * (log (ψ i s) + (G.degree i - 1) * log (β i s)) +
-        (∑ i, ∑ k ∈ G.neighborFinset i, ∑ s, ∑ t,
-          p i k s t * (log (Ψ i k s t) - log (p i k s t))) / 2 ≤
+    G.betheFunctional ψ Ψ β p ≤
       log (∑ x : V → ℤˣ, (∏ i, ψ i (x i)) *
         ∏ e ∈ G.edgeFinset,
           Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨs i j _ _⟩ e) := by
+  simp only [betheFunctional_def]
   set N : V ⊕ G.edgeFinset → Finset V := Sum.elim (fun i => {i}) fun e => e.val.toFinset with hN
   set f : V ⊕ G.edgeFinset → Finset V → ℝ := Sum.elim (fun i t => ψ i (if i ∈ t then 1 else -1))
     fun e t => Sym2.lift ⟨fun i j => Ψ i j (if i ∈ t then 1 else -1) (if j ∈ t then 1 else -1),

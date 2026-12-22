@@ -2157,11 +2157,7 @@ It is an open problem in the book and has no Lean statement.
 \end{remark}
 
 \begin{theorem}[Lemma~3.2.11, first rate]\label{thm:sg-tal:st-lemma-3211}
-  \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le,
-        SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le,
-        MeasureTheory.abs_replicaDiff_le_of_le_mul_sq,
-        MeasureTheory.abs_replicaPairAverage_le_of_le_mul_abs,
-        abs_sub_le_mul_abs_sub_of_abs_deriv_le}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le, SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le, MeasureTheory.abs_replicaDiff_le_of_le_mul_sq, MeasureTheory.abs_replicaPairAverage_le_of_le_mul_abs, norm_sub_le_mul_norm_sub_of_norm_deriv_le}
   \leanok
   \uses{thm:sg-tal:st-cavity-derivative, lem:sg-tal:st-cavity-moments, thm:sg-tal:st-last-spin-tail,
         thm:sg-tal:st-cavity-overlaps}
@@ -2217,7 +2213,7 @@ of the terms,
 
 \emph{Step 5 (the overlaps).} Take $f=R_{1,1}$ ($n=1$) or $f=R_{1,2}$ ($n=2$) and $c=\nu_s(f)$.
 Theorem~\ref{thm:sg-tal:st-cavity-overlaps} with $k=1$ (this uses $N+1\ge4$ and the $D$-Lipschitz bound on $u'$ implied by $|u''|\le D$,
-\texttt{abs\_sub\_le\_mul\_abs\_sub\_of\_abs\_deriv\_le}) allows
+\texttt{norm\_sub\_le\_mul\_norm\_sub\_of\_norm\_deriv\_le}) allows
 $A^2=K/(N+1)$, so that for all $s\in(0,1)$
 \[
 \Bigl|\frac d{ds}\nu_s(f)\Bigr|\le\frac{K'}{\sqrt{N+1}} .

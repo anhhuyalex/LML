@@ -139,7 +139,7 @@ theorem abs_pFree_sub_interpPressure_zero_add_le_of_abs_le
     · have e : -(r / 2) * (1 - q) - 1 / 2 * ν + 1 * (r / 2 * (1 - q)) = -(1 / 2 * ν) := by ring
       rw [e, abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
       linarith
-  have hmv := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hgc hgd
+  have hmv := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hgc hgd
     (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
   rw [hg] at hmv
   simp only [one_mul, zero_mul, add_zero, sub_zero, abs_one, mul_one,

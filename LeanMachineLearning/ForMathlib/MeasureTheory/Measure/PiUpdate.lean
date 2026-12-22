@@ -17,7 +17,7 @@ Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an in
 integral against `Measure.pi μ` is an iterated integral that first integrates the `j`-th
 coordinate (`integral_pi_eq_integral_update`), which is the Fubini step behind coordinatewise
 integration by parts for Gaussian vectors (`ForMathlib/Probability/Moments/GaussianStein.lean`).
-`norm_integral_pi_sub_le_of_update` (real case `abs_integral_pi_sub_le_of_update`) does the same
+`norm_integral_pi_sub_le_of_update` (real case `norm_integral_pi_sub_le_of_update`) does the same
 for an identity that holds up to an error in one coordinate.
 -/
 
@@ -134,18 +134,6 @@ theorem norm_integral_pi_sub_le_of_update {f g : (∀ i, X i) → E} {C : (∀ i
       (integrable_update_pi μ j hg).integral_prod_left]
   exact (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg
     (ae_of_all _ fun _ => norm_nonneg _) hC (ae_of_all _ h))
-
-/-- **Coordinatewise comparison of two integrals against a product measure.** If, for every
-`x`, integrating out the `j`-th coordinate of `f` and of `g` gives values within `C x` of each
-other, then `|∫ f - ∫ g| ≤ ∫ C`. This turns a one-coordinate identity up to an error (such as
-approximate integration by parts in one sign) into the same identity under the product law.
-The real case of `norm_integral_pi_sub_le_of_update`. -/
-theorem abs_integral_pi_sub_le_of_update {f g C : (∀ i, X i) → ℝ}
-    (hf : Integrable f (Measure.pi μ)) (hg : Integrable g (Measure.pi μ))
-    (hC : Integrable C (Measure.pi μ))
-    (h : ∀ x, |∫ t, f (update x j t) ∂μ j - ∫ t, g (update x j t) ∂μ j| ≤ C x) :
-    |∫ x, f x ∂Measure.pi μ - ∫ x, g x ∂Measure.pi μ| ≤ ∫ x, C x ∂Measure.pi μ :=
-  norm_integral_pi_sub_le_of_update μ j hf hg hC h
 
 omit [DecidableEq ι] in
 /-- If one coordinate function `f j` (valued in `ℝ` or `ℂ`) has integral zero against a probability

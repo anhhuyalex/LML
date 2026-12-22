@@ -70,7 +70,7 @@ callers, however many there are (keep it only if it discharges real hypotheses).
 Keep it in step with the plan. Full build, lint, `checkdecls`, `mk_all --check`, blueprint scripts and `xelatex` pass.
 
 **Open (planned gaps), smallest first:**
-1. Section 4.2 variational parametrization and zero temperature, and Section 6 equivalence of the two random graph models.
+1. Section 4.2 zero temperature, and Section 6 equivalence of the two random graph models (the variational parametrization is done: `GraphicalModel/BetheVariational.lean`).
 2. I-MMSE with a finite second moment and the Wishart analogue of the spike limit.
 3. Research-size, plans only in the blueprint: `rem:inference-zk:plan-overlap` (overlap concentration behind (9.13),
    (9.28)) and `rem:inference-zk:plan-state-evolution` (Theorem 16). Papers: `docs/literature/Zdeborova_ch9/`.

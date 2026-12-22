@@ -1340,21 +1340,7 @@ displays immediately follow \texttt{eq:softplus}.
 \begin{lemma}[Measurability and continuity of activations]
 \label{lem:renorm:activationRegularity}
 \uses{def:renorm:activations}
-\lean{NeuralNetwork.measurable_threshold, continuous_sigmoid,
-NeuralNetwork.continuous_relu,
-NeuralNetwork.measurable_relu, NeuralNetwork.continuous_linear,
-NeuralNetwork.measurable_linear, NeuralNetwork.continuous_leakyRelu,
-NeuralNetwork.measurable_leakyRelu, NeuralNetwork.continuous_softplus,
-NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish,
-NeuralNetwork.measurable_swish, NeuralNetwork.measurable_standardNormalCDF,
-NeuralNetwork.measurable_gelu, Real.continuous_tanh,
-Continuous.measurable, Real.continuous_sin,
-Continuous.measurable, NeuralNetwork.continuous_standardNormalCDF,
-NeuralNetwork.continuous_gelu, contDiff_sigmoid,
-NeuralNetwork.contDiff_tanh, Real.contDiff_sin,
-NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish,
-NeuralNetwork.contDiff_gaussianErf, NeuralNetwork.contDiff_standardNormalCDF,
-NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
+\lean{NeuralNetwork.measurable_threshold, continuous_sigmoid, NeuralNetwork.continuous_relu, NeuralNetwork.measurable_relu, NeuralNetwork.continuous_linear, NeuralNetwork.measurable_linear, NeuralNetwork.continuous_leakyRelu, NeuralNetwork.measurable_leakyRelu, NeuralNetwork.continuous_softplus, NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish, NeuralNetwork.measurable_swish, NeuralNetwork.measurable_standardNormalCDF, NeuralNetwork.measurable_gelu, Real.continuous_tanh, Continuous.measurable, Real.continuous_sin, NeuralNetwork.continuous_standardNormalCDF, NeuralNetwork.continuous_gelu, contDiff_sigmoid, NeuralNetwork.contDiff_tanh, Real.contDiff_sin, NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish, NeuralNetwork.contDiff_gaussianErf, NeuralNetwork.contDiff_standardNormalCDF, NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
 Threshold is Borel measurable and discontinuous at zero.  Logistic, ReLU, leaky ReLU, softplus,
 SWISH, and GELU are continuous.  Logistic, tanh, sine, softplus, SWISH, the error function, the
 standard normal CDF, and GELU are smooth.  Every activation used to form an induced law has a named

@@ -47,7 +47,7 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
     rw [abs_neg, pow_zero, mul_one]
     exact Real.abs_tanh_sq_second_deriv_le (x + u)
   have r3 : ∀ u, |-(2 * T u * (1 - T u ^ 2)) + 2 * t₀ * a| ≤ 2 * |u| ^ 1 := fun u => by
-    have := abs_le_of_abs_deriv_le_pow e3 (by simp [hTdef, ha, t₀]) b3 u
+    have := norm_le_of_norm_deriv_le_pow e3 (by simp [hTdef, ha, t₀]) b3 u
     simpa using this
   have e2 : ∀ u, HasDerivAt (fun u => (1 - T u ^ 2) - a + 2 * t₀ * a * u)
       (-(2 * T u * (1 - T u ^ 2)) + 2 * t₀ * a) u := fun u => by
@@ -55,7 +55,7 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
     refine this.congr_deriv ?_
     simp; ring
   have r2 : ∀ u, |(1 - T u ^ 2) - a + 2 * t₀ * a * u| ≤ 1 * |u| ^ 2 := fun u => by
-    have := abs_le_of_abs_deriv_le_pow e2 (by simp [hTdef, ha, t₀]) r3 u
+    have := norm_le_of_norm_deriv_le_pow e2 (by simp [hTdef, ha, t₀]) r3 u
     norm_num at this ⊢
     linarith
   have e1 : ∀ u, HasDerivAt (fun u => T u - t₀ - a * u + t₀ * a * u ^ 2)
@@ -65,7 +65,7 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
     refine this.congr_deriv ?_
     simp; ring
   have r1 : ∀ u, |T u - t₀ - a * u + t₀ * a * u ^ 2| ≤ (1 / 3) * |u| ^ 3 := fun u => by
-    have := abs_le_of_abs_deriv_le_pow e1 (by simp [hTdef, ha, t₀]) r2 u
+    have := norm_le_of_norm_deriv_le_pow e1 (by simp [hTdef, ha, t₀]) r2 u
     norm_num at this ⊢
     linarith
   have e0 : ∀ u, HasDerivAt (fun u => Real.log (Real.cosh (x + u)) - Real.log (Real.cosh x) -
@@ -76,7 +76,7 @@ theorem abs_log_cosh_add_sub_taylor_le (x u : ℝ) :
       (((hasDerivAt_pow 3 u).const_mul (t₀ * a)).div_const 3)
     refine this.congr_deriv ?_
     simp [hTdef]; ring
-  have := abs_le_of_abs_deriv_le_pow e0 (by simp) r1 u
+  have := norm_le_of_norm_deriv_le_pow e0 (by simp) r1 u
   have h4 : u ^ 4 = |u| ^ 4 := by rw [← abs_pow]; simp [abs_of_nonneg (by positivity : 0 ≤ u ^ 4)]
   norm_num at this
   rw [h4]

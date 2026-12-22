@@ -121,13 +121,7 @@ $A(x+Z)$ that is tilted by $e^{tU(x+Z)}$. For $Z=\sqrt s\,G$ the function $W$ is
 notation of (3.1).
 
 \begin{lemma}[Derivatives in the starting point]\label{lem:pp:noise-derivatives}
-  \lean{ProbabilityTheory.lipschitzWith_logMeanExp_comp_add,
-        abs_sub_le_mul_abs_sub_of_abs_deriv_le,
-        ProbabilityTheory.hasDerivAt_logMeanExp_comp_add,
-        ProbabilityTheory.abs_deriv_logMeanExp_comp_add_le,
-        ProbabilityTheory.hasDerivAt_integral_tilted_comp_add,
-        ProbabilityTheory.deriv_deriv_logMeanExp_comp_add,
-        ProbabilityTheory.abs_deriv_deriv_logMeanExp_comp_add_le}
+  \lean{ProbabilityTheory.lipschitzWith_logMeanExp_comp_add, norm_sub_le_mul_norm_sub_of_norm_deriv_le, ProbabilityTheory.hasDerivAt_logMeanExp_comp_add, ProbabilityTheory.abs_deriv_logMeanExp_comp_add_le, ProbabilityTheory.hasDerivAt_integral_tilted_comp_add, ProbabilityTheory.deriv_deriv_logMeanExp_comp_add, ProbabilityTheory.abs_deriv_deriv_logMeanExp_comp_add_le}
   \leanok
   \uses{lem:pp:log-mean-exp-order, thm:pp:log-mean-exp-derivative}
 \textbf{[(3.2), first identity]} Let $\mathbb E\,e^{tU(x+Z)}<\infty$ for all $x$, and $\mathbb E|U(x+Z)|<\infty$ if $t=0$.

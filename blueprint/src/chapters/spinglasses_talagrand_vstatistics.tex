@@ -987,16 +987,7 @@ with the comparison of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path} in place 
 \end{proof}
 
 \begin{lemma}[The first interpolation, (5.54)--(5.58), extended deleted system]\label{lem:sg-tal:vstat-field-first-interpolation}
-\lean{SpinGlasses.exists_replicaFieldObservable_mul_sum_pair,
-      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_zero_eq,
-      SpinGlasses.cavityFieldVecBg_of_cos_sin_eq,
-      SpinGlasses.cavityFieldEnergyBg_of_cos_sin_eq,
-      SpinGlasses.cavityFieldEnergyBg_self,
-      SpinGlasses.exists_abs_sub_cavity_endpoint_le,
-      MeasureTheory.integral_pi_unique,
-      Real.sqrt_mul_sqrt_add_le_exp_six,
-      Real.exists_angle_le_pi_div_two_of_cos_sin_eq,
-      Real.abs_sub_le_of_abs_deriv_le_bracket}
+\lean{SpinGlasses.exists_replicaFieldObservable_mul_sum_pair, SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_zero_eq, SpinGlasses.cavityFieldVecBg_of_cos_sin_eq, SpinGlasses.cavityFieldEnergyBg_of_cos_sin_eq, SpinGlasses.cavityFieldEnergyBg_self, SpinGlasses.exists_abs_sub_cavity_endpoint_le, MeasureTheory.integral_pi_unique, Real.sqrt_mul_sqrt_add_le_exp_six, Real.exists_angle_le_pi_div_two_of_cos_sin_eq, Real.norm_sub_le_of_norm_deriv_le_bracket}
 \leanok
 \uses{lem:sg-tal:vstat-cavity-derivative-field-bound,lem:sg-tal:vstat-field-deleted,
       lem:sg-tal:vstat-interp-cavity-path}
@@ -1028,7 +1019,7 @@ $J=\{k_0\}$, $p_1=p_2=2$,
 $|\psi'(s)|\le L\alpha D|\sin s\cos s|\bigl(\nu_s(A_*^2)^{1/2}\nu_s((R_{1,2}-q)^2)^{1/2}+c\,\nu_s|A_*|\bigr)$. The energy $V_K$ changes by at most $2\alpha D$ when the
 field of $k_0$ changes, so the comparison of Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path} gives $\nu_s(A_*^2)\le e^{4\alpha D}\nu_\varphi(A_*^2)$ and
 $\nu_s((R_{1,2}-q)^2)\le e^{8\alpha D}\nu_\varphi((R_{1,2}-q)^2)$, and $\nu_s|A_*|\le2\alpha D$ because $A_*$ is bounded. Since $|\sin s\cos s|\le1/2$, the mean value theorem
-on $[a,\pi/2]$, an interval of length at most $2\pi$ (\texttt{Real.abs\_sub\_le\_of\_abs\_deriv\_le\_bracket}; there is no sign condition on $\sin s\cos s$ because $a$ may be negative),
+on $[a,\pi/2]$, an interval of length at most $2\pi$ (\texttt{Real.norm\_sub\_le\_of\_norm\_deriv\_le\_bracket}; there is no sign condition on $\sin s\cos s$ because $a$ may be negative),
 gives the claim with $24e^6\cdot2\pi$. For $\varphi=0$ and $\rho$ the counting measure the system is the cavity of Section~5.3 and the moments are the smart-path moments.
 \end{proof}
 
@@ -1944,7 +1935,7 @@ so the two sides agree after integration over the quenched variable. (c) is (b) 
 \end{proof}
 
 \begin{lemma}[Increment to $\pi/2$ of a periodic function with $|\Phi'|\le B|\sin s\cos s|$]\label{lem:sg-tal:vstat-formathlib-angle}
-\lean{Real.abs_sub_le_pi_mul_of_abs_deriv_le_mul_abs_sin_mul_cos}
+\lean{Real.norm_sub_le_pi_mul_of_norm_deriv_le_mul_abs_sin_mul_cos}
 \leanok
 \talsource{Model-free; the calculus step behind every interpolation along $\cos s\,X+\sin s\,Y$ from an arbitrary starting angle}
 Let $\Phi:\mathbb R\to\mathbb R$ be differentiable with derivative $\Phi'$, $2\pi$-periodic, and suppose $|\Phi'(s)|\le B|\sin s\cos s|$ for all $s$ (then $B\ge0$ automatically, take $s=\pi/4$). Then for every real $a$, $|\Phi(\pi/2)-\Phi(a)|\le\pi B$. The Lean statement \texttt{Real.norm\_sub\_le\_pi\_mul\_of\_norm\_deriv\_le\_mul\_abs\_sin\_mul\_cos} is the same for $\Phi$ with values in a real normed space and $\|\cdot\|$ in place of $|\cdot|$; the real statement is its special case.

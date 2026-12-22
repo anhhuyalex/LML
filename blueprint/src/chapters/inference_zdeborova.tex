@@ -55,7 +55,7 @@ $\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_o
 \end{itemize}
 \emph{B. Not proved yet, and planned} (the tasks are listed in \texttt{docs/Zdeborova\_plan.md}).
 \begin{itemize}
-\item Chapters~4 to~6: the variational parametrization and zero-temperature limit of Section~4.2
+\item Chapters~4 to~6: the zero-temperature limit of Section~4.2
 and the equivalence of the two random graph models in Section~6.
 \item Chapters~7 to~9: the I-MMSE relation for a prior with only a finite second moment; the Wishart analogue of the spike
 limit theorem; the overlap concentration behind (9.13) and (9.28) (plan: Remark~\ref{rem:inference-zk:plan-overlap}); state evolution
@@ -5194,6 +5194,45 @@ for factors of any arity, but the passage from a belief propagation fixed point 
 models only; variables with more than two states are not treated.
 \end{remark}
 
+\begin{theorem}[The variational parametrization]\label{thm:inference-zk:bethe-variational}
+  \lean{SimpleGraph.betheFunctional, SimpleGraph.betheFunctional_def,
+        SimpleGraph.hasDerivAt_betheFunctional,
+        SimpleGraph.forall_hasDerivAt_betheFunctional_iff_exists_messages,
+        SimpleGraph.message_eq_of_beliefs, Finset.exists_add_of_forall_sum_mul_eq_zero}
+  \leanok
+  \uses{thm:inference-zk:attractive-bethe}
+\zksource{Chapter 4, Section~4.2.1, the first remark}
+Take a finite alphabet, a finite graph, positive weights $\psi_i$ and positive symmetric $\Psi_{ij}$. For positive
+locally consistent beliefs $(b_i,b_{ij})$ define the Bethe functional
+\[ F(b)=\sum_i\sum_sb_i(s)\big(\log\psi_i(s)+(\deg i-1)\log b_i(s)\big)
+  +\sum_{ij}\sum_{s,t}b_{ij}(s,t)\big(\log\Psi_{ij}(s,t)-\log b_{ij}(s,t)\big). \]
+Then $b$ is stationary for $F$ along all variations preserving local consistency if and only if there are positive
+messages $\eta$ with
+\[ b_{ij}(s,t)=\eta_{i\to j}(s)\,\Psi_{ij}(s,t)\,\eta_{j\to i}(t),\qquad
+   b_i(s)\propto\psi_i(s)\prod_{k\in\partial i}\sum_t\Psi_{ik}(s,t)\,\eta_{k\to i}(t). \]
+These messages solve the belief propagation equations, and the value of $F$ there is given by the identity used in the
+proof of Theorem~\ref{thm:inference-zk:attractive-bethe}.
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of $F$ along $(\delta_i,\delta_{ij})$ is
+\[ \sum_{i,s}\delta_i(s)\big(\log\psi_i(s)+(\deg i-1)(\log b_i(s)+1)\big)
+  +\sum_{ij}\sum_{s,t}\delta_{ij}(s,t)\big(\log\Psi_{ij}(s,t)-\log b_{ij}(s,t)-1\big). \]
+Vary one edge with $\delta_{ij}$ of vanishing margins. A function orthogonal to all such matrices is a sum of a function
+of $s$ and a function of $t$, so $b_{ij}=\eta_{i\to j}\Psi_{ij}\eta_{j\to i}$. Now vary one vertex, moving the edge beliefs
+by $\delta_i\otimes b_k+b_i\otimes\delta_k$. The edge terms reduce to $-\sum_{k}\sum_s\delta_i(s)\log\eta_{i\to k}(s)$, so
+$\log\psi_i+(\deg i-1)\log b_i-\sum_k\log\eta_{i\to k}$ is constant in $s$, and marginalizing $b_{ik}$ turns this into the
+formula for $b_i$. The converse is the same two computations read backwards.
+\end{proof}
+
+\begin{remark}[The variational parametrization against the notes]\label{rem:inference-zk:variational-comparison}
+\zksource{Chapter 4, Section~4.2.1, the first remark}
+The notes parametrize a law by $\prod_{ij}b_{ij}\big/\prod_ib_i^{c_i-1}$ and say that optimizing over $b$ gives the belief
+propagation free entropy, although the product is not a normalized law on a graph with loops. We prove the statement
+about stationary points with positive beliefs. It does not say that a fixed point maximizes $F$, which is false in general,
+and stationary points on the boundary of the simplex are not covered.
+\end{remark}
+
 \begin{theorem}[Zero field on a regular tree]\label{thm:inference-zk:tree-critical}
   \lean{Real.exists_ne_zero_tanh_mul_artanh_iff, Real.one_lt_mul_tanh_iff}
   \leanok
@@ -5220,8 +5259,9 @@ $0.347,\,0.203,\,0.144,\,0.112$ for $d=2,\dots,5$, the values of the notes. The 
 $Z_{\rm Bethe}$ is a lower bound for attractive potentials. Theorem~\ref{thm:inference-zk:bethe-lower} proves it for
 fixed points whose magnetizations have one sign, and Theorem~\ref{thm:inference-zk:attractive-bethe} (Ruozzi 2012) for
 every fixed point with positive weights and messages, so for Ising ferromagnets with fields of any sign
-(Theorem~\ref{thm:inference-zk:ising-bethe}). The variational parametrization, the zero temperature limit and the comparison
-with the critical temperatures of the hypercubic lattice are not formalized.
+(Theorem~\ref{thm:inference-zk:ising-bethe}). The variational parametrization is
+Theorem~\ref{thm:inference-zk:bethe-variational}. The zero temperature limit and the comparison with the critical
+temperatures of the hypercubic lattice are not formalized.
 \end{remark}
 
 \subsection*{4.3 The cavity method on random graphs}\label{sec:inference-zk:random-graphs}

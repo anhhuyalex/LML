@@ -525,7 +525,7 @@ theorem abs_integral_log_integral_exp_sub_le_mul_abs_sub
           Real.exp (u (Real.sqrt q₂ * z + Real.sqrt (1 - q₂) * ξ)) ∂gaussianReal 0 1)
           ∂gaussianReal 0 1)| ≤
       (1 / 2) * D₁ ^ 2 * |q₁ - q₂| := by
-  refine abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
+  refine norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
     (continuousOn_integral_log_integral_exp hu.continuous hu.abs_le)
     (fun q hq => ⟨-(1 / 2) * perceptronRhat u q,
       hasDerivAt_integral_log_integral_exp_q hu hq, ?_⟩) hq₂ hq₁

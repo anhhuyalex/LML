@@ -2868,9 +2868,15 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
    Exercise 1.6 (mean-field Potts); Exercise 1.5(b) one-step drift identity; Appendix 1.B (Landau
    expansion, critical slowing down of `dm/dt = -m + tanh (beta m + h)`); errata counterexamples and
    the infinite-entropy example; exponential deviation bound for the RFIM free entropy (use
-   `hasSubgaussianMGF_log_sum_exp`); variational parametrization
-   and zero-temperature limit of Section 4.2; equivalence of the two random graph models (Ch. 6);
+   `hasSubgaussianMGF_log_sum_exp`); zero-temperature limit of
+   Section 4.2; equivalence of the two random graph models (Ch. 6);
    I-MMSE under a finite second moment only; Wishart analogue of the spike limit.
+
+   DONE (2026-12-22): the variational parametrization of Section 4.2.1,
+   `SimpleGraph.forall_hasDerivAt_betheFunctional_iff_exists_messages`
+   (`GraphicalModel/BetheVariational.lean`). Added the definition `SimpleGraph.betheFunctional`, used
+   also by the two theorems of `AttractiveBethe.lean`. Kept: pairwise models, one alphabet for all
+   vertices (as in `betheFunctional`'s callers), strictly positive beliefs.
 
 ### Duplicates and generalizations, audit of 2026-12-22 (Octo, scope `repo:anhhuyalex/LML`)
 

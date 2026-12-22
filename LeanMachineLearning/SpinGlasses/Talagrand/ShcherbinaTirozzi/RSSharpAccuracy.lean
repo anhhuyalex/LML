@@ -876,7 +876,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div_of_e
   have hcont : ContinuousOn φ (Icc 0 1) :=
     continuousOn_integral_integral_pi_shcherbinaTirozziCavity (N := N) (M := M + 1) (R := R)
       (h := h) hκpos r.toNNReal hrr' hu0 hu1 hD1 hfm hfb
-  have hmv := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
+  have hmv := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
     (x := 0) (y := 1) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
   rwa [sub_zero, abs_one, mul_one] at hmv
 

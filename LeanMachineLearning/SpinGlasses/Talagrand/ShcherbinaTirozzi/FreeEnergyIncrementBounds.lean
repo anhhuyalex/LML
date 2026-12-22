@@ -95,7 +95,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_on
   have hκpos := hκ₀.trans_le hκ
   obtain ⟨hq, hqρ, hρQ, -⟩ :=
     hphys N (M + 1) κ h D u hκ hh hM huc hu0 hgrow hu hu₂ hD hD₂
-  have hDlip := abs_sub_le_mul_abs_sub_of_abs_deriv_le hu₂ hD₂
+  have hDlip := norm_sub_le_mul_norm_sub_of_norm_deriv_le hu₂ hD₂
   have hm := hmom (N + 1) (M + 1) κ h u hκ hh hM (by omega)
     huc hu0 hgrow hu hD hDlip
   simp only [Nat.cast_add_one] at hm
@@ -395,7 +395,7 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
     simp only [show (0 : Fin 2) ≠ 1 by decide, ite_false] at hoa
     exact exists_hasDerivAt_log_integral_exp_shcherbinaTirozziCavity_abs_le (N := N) (M := M)
       (h := h) (T := K / n) hκpos hq hqρ hv hu0 hu hu₂ hD hD₂ hda hoa
-  have hdiff := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
+  have hdiff := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
     hΦcont hpath ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
   have hΦ0 : Φ 0 = ∫ z, Real.log (∫ ξ,
       Real.exp (u (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1))

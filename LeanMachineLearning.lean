@@ -31,6 +31,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.TripleSum
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.WeightedProduct
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ZeroMargins
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
@@ -824,6 +825,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFr
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveBethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheFreeEntropy
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheVariational
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraph
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphBethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphIndependentSet
