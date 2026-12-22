@@ -203,3 +203,47 @@ After each package: `lake build <module>`, then at the end the full `lake build`
 `lake exe checkdecls blueprint/lean_decls`, `lake exe mk_all --check`, `python3 scripts/check_blueprint_decls.py
 --no-lake`, `python3 scripts/check_blueprint_uses.py`, and the blueprint `xelatex` build. Sanity check on paper for a
 point mass prior: both bounds give `λ/4·(1 + O(1/N))`, matching `F = λ(N+1)/4N`.
+
+## Review of the commits `7e3ddc0d..d5abb796` against this plan (2026-12-21, night)
+
+**Verdict: the commits follow the plan, and in two places improve it.** Checked on the tree at `d5abb796`: full
+`lake build` (16587 jobs), `lake lint`, `checkdecls`, `mk_all --check`, both blueprint scripts pass; no `sorry`, no
+`set_option`, no `nlinarith`, no over-long lines (the two reported are import lines).
+
+*Done and conforming.* P1/P2 (`SpikeGuerra.lean`, fixed-signal derivative and the constrained overlap inequality);
+P3 (reference measures generalised to `[IsFiniteMeasure] [NeZero]`, `ν.restrict S` route as recommended; the explicit
+`[IsProbabilityMeasure ν]` is kept only where the ξ-integrated bound and Nishimori need it, which is correct);
+the interpolation half of P4 (`SpikeUpperBound.lean`:
+`integral_separableLogZ_spikeStrength_pi_div_two_le`, reusing `sub_le_half_of_deriv_le` from `SinCosEndpoint.lean` instead
+of a second monotonicity argument); the drop-out/`congr_ae` lemmas moved to the model-independent file
+`SeparableChannelEndpoints.lean`; P5's reusable pieces (`SignalConcentration.lean`,
+`SubGaussian/LogSumExp.lean`: `integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral`).
+*Improvements over the plan.* (1) The bin error is `λNε²/2`, not `O(λNε)`: with `M' = ⟨x*·x⟩/N`, `M'² − 2MM' = (M'−M)² − M²`.
+(2) The bin hypothesis is stated as `∀ᵐ x ∂T, |∑ v ξ_i v x_i − N m| ≤ N ε`, directly on the reference measure, so no
+separate support lemma is needed.
+
+*Feedback for the implementer.*
+1. `integral_spike_derivative_integrand_le` (`SpikeUpperBound.lean`) is 51 lines; split off the integrability facts
+   `hi, hleft, hright` into one lemma (they are the same three facts as in `neg_le_spike_derivative_value`).
+2. The two proofs `hasDerivAt_integral_separableLogZ` (53) and `hasDerivAt_integral_integral_separableLogZ` (57) in
+   `SeparableChannel.lean` are still over 50 lines (open since the Chapter 8 refactor list).
+3. The `monotoneOn_of_deriv_nonneg (convex_Icc 0 (π/2))` argument is still written out in
+   `Gaussian/Interpolation/Covariance.lean:143` and `Moments/GaussianLogSumExpConcentration.lean:535`; both should call
+   `sub_le_half_of_deriv_le` / `neg_half_le_sub_of_le_deriv` (`SinCosEndpoint.lean`). Check the other callers of the
+   pattern (`SKReplicaSymmetricBound.lean:197`, `Gibbs/Gaussian/FreeEnergyComparison.lean:108` already do).
+4. `SpikeUpperBound.lean` is specific to `SymPairs ι ⊕ ι`; the Wishart spike needs the same bound with rectangular
+   pairs. Record in the file docstring that only `two_mul_sum_symPairs_eq` is symmetric-specific.
+
+*Generality and hypotheses audit.* `T` is an arbitrary finite nonzero measure on any measurable space; `v` arbitrary bounded
+measurable; hypotheses: `0 ≤ λ`, `0 ≤ m`, `[Nonempty ι]` (numeric constants `√(λ/N)`, `√(λ m)`), `0 ≤ R`: all appear in
+the book's setting. The bin constraint is the book's fixed-magnetization constraint. No hypothesis assumes a
+conclusion of the book (no overlap concentration, no Nishimori in the upper bound). The bounded prior (book: finite
+moments) is the known, recorded deviation.
+
+*Deviation to check.* P6 was changed in the plan from the reflection `(x, x*) ↦ (−x, −x*)` to "reflect the hidden signal,
+keep the candidate prior fixed, bound the mismatched scalar likelihood by a relative entropy". The mismatched problem
+has extra terms; before building on it, write the one-line inequality that replaces `Φ_den(μ⁻, s) = Φ_den(μ, s)`
+and say in the plan why it is not simply the symmetric case (the reflection route needs only a change of variables).
+
+*Still open (L5):* P4 identification of the endpoints and the scalar average `∑_i φ(x*_i)`; assembling the positive-mass
+bins (P5); P6; P7 (the limsup bound, then L6); P8.
