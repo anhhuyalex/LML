@@ -162,11 +162,14 @@ jobs:
         uses: LeanTrustBuilders/referee-site@v0.26.0
         with:
           # Normally two roots, `LeanMachineLearning Statlib`: LML and Statlib extracted as one
-          # project (Statlib's reviews are filed in LML-evidence); the site itself stays LML's, with
-          # what its statements rest on (--modules). Statlib is left out until it builds whole at
-          # LML's Mathlib commit (stat-lib/statlib#100, see "Build Statlib" above).
+          # project (Statlib's reviews are filed in LML-evidence). Statlib is left out until it
+          # builds whole at LML's Mathlib commit (stat-lib/statlib#100, see "Build Statlib" above).
+          #
+          # No `args: --modules LeanMachineLearning`: with one root it selects the same declarations,
+          # but it marks the site as a slice, and "Add exposition statistics" below accepts only a
+          # full-library site. With Statlib as a second root the flag keeps the site LML's, and
+          # scripts/website_stats/reader.py must then accept that scope.
           root: LeanMachineLearning
-          args: --modules LeanMachineLearning
           # An editorial claim, not a derived fact: it says whoever publishes this site vouches for
           # Mathlib and everything under it. Drop it and every upstream package counts as unaudited.
           trust: mathlib

@@ -15,6 +15,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilte
 /-!
 # Removing a non positive energy term from a Gibbs measure
 
+For any additional energy term `e`, the change of the log-partition function lies between the Gibbs
+averages of `e` and of `exp e - 1` (`log_integral_exp_add_sub_log_integral_exp_mem_Icc`).
+
 If `e ≤ 0` is an energy term, the log-partition functions with and without it differ by at most
 the Gibbs average of `|e|` (`abs_log_integral_exp_add_sub_log_integral_exp_le`). Applied with
 `μ` the reference measure, `g` the remaining energy and `e` the energy of one clause, it bounds how
@@ -31,51 +34,48 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [NeZero μ]
 
+/-- **An additional energy term in the log-partition function.** If `ν = μ.tilted g`, then
+`∫ e dν ≤ log ∫ exp (g + e) dμ - log ∫ exp g dμ ≤ ∫ (exp e - 1) dν` for every energy `e` such that
+`e` and `exp e` are integrable for `ν`. The lower bound is Jensen's inequality, and the upper bound
+is `log x ≤ x - 1`. -/
+theorem log_integral_exp_add_sub_log_integral_exp_mem_Icc {g e : α → ℝ}
+    (hg : Integrable (fun a => exp (g a)) μ) (hei : Integrable e (μ.tilted g))
+    (hee : Integrable (fun a => exp (e a)) (μ.tilted g)) :
+    Real.log (∫ a, exp (g a + e a) ∂μ) - Real.log (∫ a, exp (g a) ∂μ) ∈
+      Set.Icc (∫ a, e a ∂(μ.tilted g)) (∫ a, (exp (e a) - 1) ∂(μ.tilted g)) := by
+  have hν : IsProbabilityMeasure (μ.tilted g) := isProbabilityMeasure_tilted hg
+  have hZ : 0 < ∫ a, exp (g a) ∂μ := integral_exp_pos hg
+  have hE : ∫ a, exp (e a) ∂(μ.tilted g) = (∫ a, exp (g a + e a) ∂μ) / ∫ a, exp (g a) ∂μ :=
+    integral_exp_tilted g e
+  have hpos : 0 < ∫ a, exp (e a) ∂(μ.tilted g) := integral_exp_pos hee
+  have hge : 0 < ∫ a, exp (g a + e a) ∂μ := by
+    rw [hE] at hpos
+    exact (div_pos_iff_of_pos_right hZ).1 hpos
+  rw [← Real.log_div hge.ne' hZ.ne', ← hE]
+  constructor
+  · have hlow := mul_integral_le_cgf (μ := μ.tilted g) (X := e) (t := 1) hei (by simpa using hee)
+    simpa [cgf, mgf] using hlow
+  · rw [integral_sub hee (integrable_const _)]
+    simpa using Real.log_le_sub_one_of_pos hpos
+
 /-- **Removing a non positive energy term moves the log-partition function by at most its Gibbs
 average.** If `ν = μ.tilted g` and `e ≤ 0` is integrable for `ν`, then
 `|log ∫ exp (g + e) dμ - log ∫ exp g dμ| ≤ ∫ |e| dν` (Jensen, since
 `log ∫ exp (g + e) dμ - log ∫ exp g dμ = log ∫ exp e dν ∈ [∫ e dν, 0]`). -/
 theorem abs_log_integral_exp_add_sub_log_integral_exp_le {g e : α → ℝ}
-    (hg : Integrable (fun a => exp (g a)) μ) (hgm : AEMeasurable g μ) (he0 : ∀ a, e a ≤ 0)
+    (hg : Integrable (fun a => exp (g a)) μ) (he0 : ∀ a, e a ≤ 0)
     (hem : AEMeasurable e μ) (hei : Integrable e (μ.tilted g)) :
     |Real.log (∫ a, exp (g a + e a) ∂μ) - Real.log (∫ a, exp (g a) ∂μ)| ≤
       ∫ a, |e a| ∂(μ.tilted g) := by
-  have hZ : 0 < ∫ a, exp (g a) ∂μ := integral_exp_pos hg
   have hν : IsProbabilityMeasure (μ.tilted g) := isProbabilityMeasure_tilted hg
-  have hge : Integrable (fun a => exp (g a + e a)) μ :=
-    hg.mono' (hgm.add hem).exp.aestronglyMeasurable (ae_of_all _ fun a => by
-      rw [Real.norm_of_nonneg (exp_pos _).le]
-      exact exp_le_exp.2 (by linarith [he0 a]))
-  have hgep : 0 < ∫ a, exp (g a + e a) ∂μ := integral_exp_pos hge
-  have hE : ∫ a, exp (e a) ∂(μ.tilted g) = (∫ a, exp (g a + e a) ∂μ) /
-      ∫ a, exp (g a) ∂μ := integral_exp_tilted g e
-  have hL : Real.log (∫ a, exp (g a + e a) ∂μ) - Real.log (∫ a, exp (g a) ∂μ) =
-      Real.log (∫ a, exp (e a) ∂(μ.tilted g)) := by
-    rw [hE, Real.log_div hgep.ne' hZ.ne']
-  have hem' : AEMeasurable e (μ.tilted g) := hem.mono_ac (tilted_absolutelyContinuous _ _)
-  have hint : Integrable (fun a => exp (1 * e a)) (μ.tilted g) :=
-    Integrable.of_bound (hem'.const_mul 1).exp.aestronglyMeasurable 1 (ae_of_all _ fun a => by
-      rw [Real.norm_of_nonneg (exp_pos _).le]
-      simpa using exp_le_one_iff.2 (he0 a))
-  have hlow := mul_integral_le_cgf (μ := μ.tilted g) (X := e) hei hint
-  simp only [one_mul] at hlow
-  have hup : ∫ a, exp (e a) ∂(μ.tilted g) ≤ 1 := by
-    have := integral_mono_of_nonneg (μ := μ.tilted g) (f := fun a => exp (e a))
-      (g := fun _ => (1 : ℝ)) (ae_of_all _ fun a => (exp_pos (e a)).le)
-      (integrable_const (1 : ℝ)) (ae_of_all _ fun a => by simpa using exp_le_one_iff.2 (he0 a))
-    simpa using this
-  have hpos : 0 < ∫ a, exp (e a) ∂(μ.tilted g) := integral_exp_pos (by simpa using hint)
-  have hlog : Real.log (∫ a, exp (e a) ∂(μ.tilted g)) ≤ 0 := Real.log_nonpos hpos.le hup
-  rw [hL, abs_of_nonpos hlog]
-  have hc : cgf e (μ.tilted g) 1 = Real.log (∫ a, exp (e a) ∂(μ.tilted g)) := by
-    simp [cgf, mgf]
-  rw [hc] at hlow
-  have : ∫ a, |e a| ∂(μ.tilted g) = -∫ a, e a ∂(μ.tilted g) := by
-    rw [← integral_neg]
-    refine integral_congr_ae (ae_of_all _ fun a => ?_)
-    exact abs_of_nonpos (he0 a)
-  linarith
-
+  have h := log_integral_exp_add_sub_log_integral_exp_mem_Icc hg hei
+    (.of_bound (hem.mono_ac (tilted_absolutelyContinuous _ _)).exp.aestronglyMeasurable 1
+      (ae_of_all _ fun a => by simpa using he0 a))
+  have h0 : ∫ a, (exp (e a) - 1) ∂(μ.tilted g) ≤ 0 :=
+    integral_nonpos fun a => by simpa using he0 a
+  rw [abs_of_nonpos (h.2.trans h0), integral_congr_ae (ae_of_all _ fun a => abs_of_nonpos (he0 a)),
+    integral_neg]
+  exact neg_le_neg h.1
 
 section Cgf
 
@@ -115,7 +115,7 @@ theorem abs_cgf_tilted_add_sub_cgf_tilted_le {g e X : α → ℝ} {C : ℝ}
   have h1 := cgf_tilted hge X x hgex
   have h2 := cgf_tilted hg X x hgx
   have A1 := abs_log_integral_exp_add_sub_log_integral_exp_le (μ := μ)
-    (g := fun a => g a + x * X a) (e := e) hgx (hgm.add (hXm.aemeasurable.const_mul x)) he0 hem heix
+    (g := fun a => g a + x * X a) (e := e) hgx he0 hem heix
   have A2 := abs_log_integral_exp_add_sub_log_integral_exp_le (μ := μ) hg hgm he0 hem hei
   have e1 : (fun a => exp (g a + e a + x * X a)) = fun a => exp (g a + x * X a + e a) := by
     funext a; ring_nf
