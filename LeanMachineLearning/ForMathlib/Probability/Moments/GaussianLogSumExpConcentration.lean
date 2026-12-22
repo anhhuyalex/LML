@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEnd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
@@ -38,8 +39,6 @@ spin-glass model.
   `ProbabilityTheory.integral_pow_abs_sub_integral_log_sum_exp_le` (all moments),
   `ProbabilityTheory.measureReal_abs_sub_integral_ge_le_of_log_sum_exp`: the concentration bounds.
   The variance bound is `ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`.
-* `ProbabilityTheory.integral_log_sum_exp_le_of_hasSubgaussianMGF`: the expected log-sum-exp of
-  finitely many sub-Gaussian variables.
 * `ProbabilityTheory.exists_integral_log_sum_exp_le_fiber_add`: if the configurations are divided
   into finitely many classes, one class carries the whole expected log-partition function up to the
   fluctuations.
@@ -690,40 +689,6 @@ end Concentration
 
 section FiniteFamily
 
-/-- **The expected log-sum-exp of sub-Gaussian variables.**  If `Y k`, `k` in a finite set `κ`, are
-sub-Gaussian with parameter `v`, then for every `t ∈ (0, 1]`,
-`𝔼 log ∑ₖ exp (Y k) ≤ log |κ| / t + v t / 2`.  The variables may be dependent.  Since
-`(∑ₖ xₖ) ^ t ≤ ∑ₖ xₖ ^ t`, this is Jensen's inequality for `∑ₖ exp (t Y k)`. -/
-theorem integral_log_sum_exp_le_of_hasSubgaussianMGF {κ Ω : Type*} [Fintype κ] [Nonempty κ]
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {Y : κ → Ω → ℝ} {v : ℝ≥0}
-    (hY : ∀ k, HasSubgaussianMGF (Y k) v P) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
-    ∫ ω, Real.log (∑ k, Real.exp (Y k ω)) ∂P ≤ Real.log (Fintype.card κ) / t + v * t / 2 := by
-  have hpos (f : κ → ℝ) : 0 < ∑ k, Real.exp (f k) := by positivity
-  have hcard : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.2 Fintype.card_pos
-  have hZ (s : ℝ) : Integrable (fun ω => Real.log (∑ k, Real.exp (s * Y k ω))) P :=
-    integrable_log_sum_exp fun k => (hY k).integrable.const_mul s
-  have hpt (ω : Ω) : Real.log (∑ k, Real.exp (Y k ω)) ≤
-      t⁻¹ * Real.log (∑ k, Real.exp (t * Y k ω)) := by
-    rw [le_inv_mul_iff₀ ht0, ← Real.log_rpow (hpos _)]
-    refine Real.log_le_log (Real.rpow_pos_of_pos (hpos _) _) ?_
-    simpa only [← Real.exp_mul, mul_comm _ t] using Real.rpow_sum_le_sum_rpow Finset.univ
-      (f := fun k => Real.exp (Y k ω)) (fun _ _ => (Real.exp_pos _).le) ht0 ht1
-  have hmean : ∫ ω, ∑ k, Real.exp (t * Y k ω) ∂P ≤
-      Fintype.card κ * Real.exp (v * t ^ 2 / 2) := by
-    rw [integral_finsetSum _ fun k _ => (hY k).integrable_exp_mul t]
-    exact (Finset.sum_le_sum fun k _ => (hY k).mgf_le t).trans_eq (by simp)
-  calc ∫ ω, Real.log (∑ k, Real.exp (Y k ω)) ∂P
-      ≤ ∫ ω, t⁻¹ * Real.log (∑ k, Real.exp (t * Y k ω)) ∂P :=
-        integral_mono (by simpa only [one_mul] using hZ 1) ((hZ t).const_mul _) hpt
-    _ = t⁻¹ * ∫ ω, Real.log (∑ k, Real.exp (t * Y k ω)) ∂P := integral_const_mul _ _
-    _ ≤ t⁻¹ * Real.log (Fintype.card κ * Real.exp (v * t ^ 2 / 2)) := by
-        gcongr
-        exact integral_log_le_log_of_integral_le (ae_of_all _ fun ω => hpos _)
-          (integrable_finsetSum _ fun k _ => (hY k).integrable_exp_mul t) (hZ t) hmean
-    _ = Real.log (Fintype.card κ) / t + v * t / 2 := by
-        rw [Real.log_mul hcard.ne' (Real.exp_pos _).ne', Real.log_exp]
-        field_simp
-
 /-- **The free energy is the largest restricted free energy, up to fluctuations.**  Let `g` be a
 Gaussian field on a finite set `α` with `𝔼 g(a)² ≤ v`, let `h` be a bias and let `c : α → κ` be a
 surjection onto a finite set, the *type* of a configuration.  Then for every `t ∈ (0, 1]` there is a
@@ -743,37 +708,21 @@ theorem exists_integral_log_sum_exp_le_fiber_add {α κ Ω : Type*} [Fintype α]
   let Z : κ → Ω → ℝ := fun k ω => ∑ a : {a // c a = k}, Real.exp (g a ω + h a)
   have hZpos (k : κ) (ω : Ω) : 0 < Z k ω :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hint (a : α) : Integrable (fun ω => g a ω + h a) P :=
-    (hg.eval a).integrable.add (integrable_const _)
   let Q : κ → ℝ := fun k => ∫ ω, Real.log (Z k ω) ∂P
   obtain ⟨k, hk⟩ := Finite.exists_max Q
-  have hsub (k : κ) : HasSubgaussianMGF (fun ω => Real.log (Z k ω) - Q k) (2 * v.toNNReal) P :=
-    hasSubgaussianMGF_log_sum_exp (g := fun (a : {a // c a = k}) ω => g a ω)
+  have hsub (l : κ) : HasSubgaussianMGF (fun ω => Real.log (Z l ω) - Q l) (2 * v.toNNReal) P :=
+    hasSubgaussianMGF_log_sum_exp (g := fun (a : {a // c a = l}) ω => g a ω)
       (hg.reindex Subtype.val) (fun a => hv a) fun a => h a
-  have hpt (ω : Ω) : Real.log (∑ a, Real.exp (g a ω + h a)) ≤
-      Q k + Real.log (∑ l, Real.exp (Real.log (Z l ω) - Q l)) := by
-    have hsum : ∑ a, Real.exp (g a ω + h a) = ∑ l, Z l ω := by
-      rw [← (Equiv.sigmaFiberEquiv c).sum_comp, Fintype.sum_sigma]
-      rfl
-    rw [← Real.log_exp (Q k), ← Real.log_mul (Real.exp_pos _).ne' (by positivity), hsum,
-      Finset.mul_sum]
-    refine Real.log_le_log (Finset.sum_pos (fun l _ => hZpos l ω) Finset.univ_nonempty)
-      (Finset.sum_le_sum fun l _ => ?_)
-    rw [← Real.exp_add, ← Real.log_le_iff_le_exp (hZpos l ω)]
-    linarith [hk l]
-  have hZi : Integrable (fun ω => Real.log (∑ l, Real.exp (Real.log (Z l ω) - Q l))) P :=
-    integrable_log_sum_exp fun l => (hsub l).integrable
-  refine ⟨k, ?_⟩
-  calc ∫ ω, Real.log (∑ a, Real.exp (g a ω + h a)) ∂P
-      ≤ ∫ ω, (Q k + Real.log (∑ l, Real.exp (Real.log (Z l ω) - Q l))) ∂P :=
-        integral_mono (integrable_log_sum_exp hint) ((integrable_const _).add hZi) hpt
-    _ = Q k + ∫ ω, Real.log (∑ l, Real.exp (Real.log (Z l ω) - Q l)) ∂P := by
-        rw [integral_add (integrable_const _) hZi, integral_const, probReal_univ, one_smul]
-    _ ≤ Q k + (Real.log (Fintype.card κ) / t + v * t) := by
-        have := integral_log_sum_exp_le_of_hasSubgaussianMGF hsub ht0 ht1
-        push_cast at this
-        rw [Real.coe_toNNReal _ hv0] at this
-        linarith
+  have hsum (ω : Ω) : (∑ a, Real.exp (g a ω + h a)) = ∑ l, Z l ω := by
+    rw [← (Equiv.sigmaFiberEquiv c).sum_comp, Fintype.sum_sigma]
+    rfl
+  have hle := integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral hsub hk ht0 ht1
+  have hscale : ((2 * v.toNNReal : ℝ≥0) : ℝ) * t / 2 = v * t := by
+    push_cast
+    rw [Real.coe_toNNReal _ hv0]
+    ring
+  simp only [hscale, Real.exp_log (hZpos _ _), ← hsum] at hle
+  exact ⟨k, hle⟩
 
 end FiniteFamily
 

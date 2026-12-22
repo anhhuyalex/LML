@@ -7195,6 +7195,7 @@ finite, by (1) and by the inequality just proved.
 
 \begin{lemma}[One class of configurations carries the free energy]\label{lem:sg-tal:one-class}
 \lean{ProbabilityTheory.integral_log_sum_exp_le_of_hasSubgaussianMGF,
+ProbabilityTheory.integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral,
 ProbabilityTheory.exists_integral_log_sum_exp_le_fiber_add}
 \leanok
 \uses{thm:sg:fecentration}
@@ -7204,6 +7205,10 @@ Let $t\in(0,1]$.
 \item If $Y_k$, $k\in\kappa$, are finitely many sub-Gaussian variables with parameter $v$ (they may be dependent), then
 \[
 \mathbb E\log\sum_{k\in\kappa}e^{Y_k}\le\frac{\log|\kappa|}t+\frac{vt}2 .
+\]
+\item If each $Y_k-\mathbb E Y_k$ is sub-Gaussian with parameter $v$ and each $\mathbb E Y_k\le B$, then
+\[
+\mathbb E\log\sum_{k\in\kappa}e^{Y_k}\le B+\frac{\log|\kappa|}t+\frac{vt}2 .
 \]
 \item Let $g$ be a Gaussian field on a finite nonempty set $\alpha$ with $\mathbb E\,g(a)^2\le v$, let $b:\alpha\to\mathbb R$, and let
 $c:\alpha\to\kappa$ be a surjection onto a finite set. Then there is $k\in\kappa$ with
@@ -7219,11 +7224,16 @@ $c:\alpha\to\kappa$ be a surjection onto a finite set. Then there is $k\in\kappa
 \mathbb E\log\sum_ke^{Y_k}\le\frac1t\,\mathbb E\log\sum_ke^{tY_k}\le\frac1t\log\sum_k\mathbb E\,e^{tY_k}
 \le\frac1t\log\bigl(|\kappa|\,e^{vt^2/2}\bigr).
 \]
-(2) Let $Z_k=\sum_{c(a)=k}e^{g(a)+b(a)}$ and $Q_k=\mathbb E\log Z_k$, and let $k_0$ maximize $Q_k$. Then
+(2) Write $X_k=Y_k-\mathbb E Y_k$. Compare the exponentials term by term to get
 \[
-\log\sum_ae^{g(a)+b(a)}=\log\sum_ke^{Q_k}e^{\log Z_k-Q_k}\le Q_{k_0}+\log\sum_ke^{\log Z_k-Q_k}.
+\log\sum_ke^{Y_k}\le B+\log\sum_ke^{X_k}.
 \]
-By Theorem~\ref{thm:sg:fecentration} each $\log Z_k-Q_k$ is sub-Gaussian with parameter $2v$. Take expectations and apply (1).
+Take expectations and apply (1).
+
+(3) Let $Z_k=\sum_{c(a)=k}e^{g(a)+b(a)}$ and $Q_k=\mathbb E\log Z_k$, and let
+$k_0$ maximize $Q_k$. By Theorem~\ref{thm:sg:fecentration} each $\log Z_k-Q_k$ is
+sub-Gaussian with parameter $2v$. Apply (2) to $Y_k=\log Z_k$ with $B=Q_{k_0}$,
+using $\sum_ke^{Y_k}=\sum_ae^{g(a)+b(a)}$.
 \end{proof}
 
 \begin{theorem}[Limits of free energies that are superadditive only on fixed types]\label{thm:sg-tal:type-limit}

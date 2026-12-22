@@ -2352,10 +2352,17 @@ Nishimori), `ForMathlib/MeasureTheory/Integral/TwoReplicaOverlap.lean` (the two-
 `x_i x_j` and `x_i`, strengths `(√(λ/N) sin θ, √(λ m) cos θ)`, bounded prior, `λ, m ≥ 0`. It is proved with the
 angle `θ` (so no `√t` endpoint problem) and **has no remainder**: the diagonal terms of the pair sum have the
 favourable sign (`two_mul_sum_symPairs_eq`), so the book's `O(1/N)` of (c) is not needed (L3/L4 below are therefore
-done in this form; only the identification of the two endpoints, L4', is open). The Guerra material is new: the other
+done in this form). The two endpoints are identified in `SpikeEndpoints.lean`. The Guerra material is new: the other
 `Guerra*` files (`RandomFieldIsing/GuerraInterpolation`, `Talagrand/GuerraReplicaSymmetric/SKGuerraBound`,
 `Panchenko/ParisiFormula/GuerraBound`, `Perceptron/ParisiFormula/*`) treat different models (Ising fields, SK, spin
 trees), none is a Gaussian-channel/Nishimori interpolation; they share only the cavity-path derivative.
+
+**Upper-bound progress.** The fixed-signal angular derivative and overlap-bin endpoint
+comparison are proved. For a finite nonzero reference measure carried by a bin of radius
+`ε` about `m ≥ 0`, the matrix endpoint is at most the scalar endpoint minus
+`λNm²/4` plus `λNε²/2 + λR⁴/2`. The blueprint proposition is
+`prop:inference-zk:spike-fixed-overlap`. See the L5 plan for the remaining endpoint,
+concentration, negative-bin, and limit steps.
 
 **Existing infrastructure to reuse (found with Octo and `rg`, 2026-12-21; do not write second copies).**
 - Vector Gaussian channel, posterior, KL identity, `integrable_log_gaussianChannelZ`: `Gaussian/Channel.lean`.
@@ -2397,11 +2404,13 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
 - `integral_comp_eval`-style coordinate lemmas: use Mathlib's, not new ones.
 
 **Refactoring to do (found by Octo while writing L3/L4; each is a small, safe cleanup, do them before L5).**
-- [x] *Done: my `integrable_of_measurable_of_abs_le` duplicated `integrable_of_measurable_bound` (`IntegrableOfBound.lean`); deleted, the inline blocks in `SeparableChannel.lean` use it. Still open for `SignalChannel.lean` and `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`.* `integrable_of_measurable_bound` replaces the inline `Integrable.mono'` +
+- [x] *Done: my `integrable_of_measurable_of_abs_le` duplicated `integrable_of_measurable_bound` (`IntegrableOfBound.lean`); deleted, the inline blocks in `SeparableChannel.lean` use it. `SignalChannel.lean` now uses `integral_exp_pos_of_ae_le` for its exponential energies. The vector-spin edits remain open.* `integrable_of_measurable_bound` replaces the inline `Integrable.mono'` +
   bounded-measurable pattern in `SeparableChannel.lean` (about 6 places), `SignalChannel.lean`, and the `hRint`
   blocks of `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`; apply it (or move it next to
   `integrable_integral_of_bound`, `IntegrableOfBound.lean`, if that file is the better home).
-- [ ] `integrable_integral_separablePosterior` can use `integrable_integral_of_bound`.
+- [x] `integrable_integral_separablePosterior` uses `integrable_integral_of_bound` with the
+  zero-or-probability instance of tilted measures. The observable bound suffices, including on
+  an empty signal space, so the separate nonnegativity premise was dropped.
 - [ ] I-MMSE derivative `hasDerivAt_scalarChannelFreeEntropy` is the `K = Unit`, `a r = √r`, `u = id` case of
   `hasDerivAt_separableFreeEntropy`; re-derive it from the separable one (delete the longer proof) if the result is
   shorter, and then relax I-MMSE's bounded prior only once, in the separable lemma.
@@ -2538,6 +2547,103 @@ measure-class changes in `a51be155` and `865e7eb3`.
 Semantic search services were unavailable in this session. Local searches covered the
 working tree, pinned Mathlib, and Tau Ceti `234714a1a489a8e5fb9e014c0882eb7973da31ee`.
 No additional Tau Ceti imports were needed.
+
+**Audit through `2d10e5f2` (2026-12-21).**
+The last ten entries are `2d10e5f2`, `171b6df7`, `865e7eb3`, `a51be155`,
+`dee76d9b`, `7e3ddc0d`, `f050071b`, `a13f1482`, `e243173d`, and `12d33172`.
+The preceding audit covers the eight unchanged entries. The last two extend the
+log-partition bound from probability measures to finite nonzero measures and add the
+fixed-overlap endpoint comparison. The logarithm of the reference mass is necessary even
+for zero energy. The comparison requires a coordinate bound for its explicit diagonal
+error and positive dimension for the overlap normalization. The bin hypothesis is an
+a.e. support statement against the restricted prior and follows from restriction when
+the bin is measurable. The posterior normalization and derivative sign are proved.
+The theorem concerns the fixed hidden signal in (8.21)–(8.22) and leaves the sum over bins
+and the limit open. The two new opportunities for sharing are the centered finite-family
+bound and the integrable exponential bias, implemented below.
+
+**Next consolidation pass (before further source theorems).**
+
+- [x] **Centered concentration and log-sum-exp.** The shared theorem
+  `integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral` applies to a nonempty finite
+  family over any probability space. It takes a common upper bound on the means and a common
+  bound on the sub-Gaussian parameters, with no independence or Gaussian-law assumptions.
+  The existing Gaussian fiber comparison now uses it. The finite, nonempty index family
+  ensures a finite positive sum of exponentials. For countably many bins, additional summable
+  weights and integrability would be needed.
+- [ ] **Compare finite-family bounds.** Tau Ceti's
+  `integral_sup'_le_of_hasSubgaussianMGF` bounds an expected maximum directly and may give
+  a simpler square-root error for assembling the bins. Compare
+  `log K + √(2 v log K)` from the maximum bound against optimizing the present bound
+  over `0 < t ≤ 1`. Keep the finite Gaussian fiber API available to its existing users.
+- [ ] **Random Gibbs averages.** `IBPLinear.hasDerivAt_integral_gibbs_ratio_path`,
+  `LogPartitionCavity`, and the vector-spin `FreeEnergy/{LogPartition,Stationarity}` files
+  repeat continuity of a bounded Gibbs ratio, composition with random coefficients, and
+  bounded integrability. Use a single result for measurable or a.e. measurable coefficient
+  maps into finite products over arbitrary finite index types. Compare the existing
+  `continuous_gibbs_ratio_linear`, `abs_gibbs_ratio_le`, `integrable_integral_of_bound`, and
+  Mathlib's `Integrable.of_bound` before adding an API. The identities replacing the ratio by
+  a tilted integral should use `integral_tilted_eq_div` at the point where the energies agree.
+- [ ] **Integrating the overlap.** `GramKernel.integral_prod_inner_eq_sum_sq_integral_apply`
+  already derives the Euclidean identity from the Hilbert-space version. Keep that route.
+  Inspect `integral_integral_finset_sum_mul_eq_sum_sq` in the same module and
+  `integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` in `Variance.lean` together.
+  Fubini can share a proof when the measure is s-finite. The current iterated integral is
+  available without s-finiteness, so replacing it outright would strengthen its hypotheses.
+- [ ] **One-dimensional specialization of the separable channel.** Try a unit-index channel
+  with `ProbabilityTheory.hasDerivAt_separableFreeEntropy` on an open SNR neighbourhood of a
+  positive point. Compare reusing the existing scalar posterior mean formula with integrating
+  the bounded feature `id` on the support. Local path hypotheses would avoid a globally
+  differentiable and bounded extension of `sqrt`. Such a change should also help exposures
+  beyond the one-dimensional scalar channel.
+- [ ] **Angular paths and higher-dimensional models.** The fixed-signal derivative already
+  covers arbitrary measurable configuration spaces and finite feature families. The pair/site
+  angle calculation has a further generalization to two unrelated finite index families and
+  two nonnegative channel intensities, useful if a rectangular Wishart interpolation is added.
+  The sharp fixed-overlap Wigner estimate retains `SymPairs ι` on an arbitrary finite linear
+  order because its proof expands one overlap square into symmetric matrix entries and bounds
+  the diagonal. A rectangular model has two overlaps and a product, so its sign estimate
+  needs a separate mathematical argument.
+- [ ] **A.e. bounds and dimension-zero endpoints.** The channel estimates could take a.e.
+  bounded features in the reference measure and a separate pointwise bound at the fixed
+  signal. This would remove the caller's clamping step. For the per-bin Wigner bound,
+  `0 ≤ R` follows from the coordinate bound once the index set is nonempty. An empty index
+  type has constant partition function and can be handled separately if an unconditional
+  finite-index comparison is needed. The positive-dimensional proof divides by the cardinality.
+
+**Semantic search in the resumed session (worktree based on `2d10e5f2`).**
+Octo searched `repo:anhhuyalex/LML` at served revision
+`a51be155a286dd93fdf5123b4cb2298bf42fdbaa`. Results were checked in the worktree and
+against Tau Ceti `234714a1a4` and Mathlib `3b556f815b`.
+
+- “Expected log sum exp of a finite family with subgaussian centered variables is bounded
+  by the largest mean plus a logarithmic cardinality error” found LML's
+  `integral_log_sum_exp_le_of_hasSubgaussianMGF`, reused in the new centered-family proof.
+  Lean Explore found Tau Ceti's expected-maximum theorem in
+  `Probability/Moments/SubGaussian/Maximum.lean`; it has a different conclusion.
+- “Integrability of a parameterized integral of a bounded jointly measurable real function
+  under finite measures” found LML's `integrable_integral_of_bound`, now used for averaging
+  posterior observables. Lean Explore's `SymmKernel.integrable_partialIntegral` is specific
+  to graph kernels, while Mathlib's `integrableOn_of_bounded` has no inner averaging step.
+- “Gaussian interpolation along a sine cosine path with two finite families of features
+  and endpoint bounds from the derivative” found LML's `hasDerivAt_cavity_path`.
+  Lean Explore found Tau Ceti's `hasDerivAt_integral_multivariateGaussian_interpolate`.
+  The pinned theorem differentiates a fixed smooth test function along a covariance path.
+  The separable channel also varies its deterministic coupling, so the current derivative
+  continues to use the cavity path. The split into two arbitrary index families remains
+  a candidate for reuse between Wigner and Wishart channels.
+- “Gaussian concentration of the logarithm of a partition integral with a deterministic
+  bias absorbed into an exponential density on the reference measure” found LML's
+  `hasSubgaussianMGF_log_integral_exp`. Lean Explore returned log-partition definitions and
+  Lipschitz tail bounds. Exact search found
+  `TauCeti.MeasureTheory.integral_withDensity_ofReal` in
+  `TauCeti.MeasureTheory.Integral.Bochner.WithDensity`. The biased concentration theorem
+  imports this module and uses the general change-of-measure identity directly.
+- “Gaussian process indexed by configurations formed by a finite sum of independent
+  standard Gaussian coordinates multiplied by feature coefficients and its second moment”
+  found `integral_sq_sum_mul_eq` in Octo and `IsGaussianProcess.sum_smul` in Lean Explore.
+  Check their local signatures when instantiating the biased concentration theorem on the
+  Wigner pair features, before writing a specialized Gaussian moment calculation.
 
 **Audit rules for Chapters 7 and 8 (apply to every commit of the run and to the last 10 commits before starting).**
 1. *Plan conformance and reuse.* Compare the last 10 commits with this plan; for each new declaration search Octo

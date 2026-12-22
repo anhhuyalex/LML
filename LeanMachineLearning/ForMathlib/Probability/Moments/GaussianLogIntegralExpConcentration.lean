@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
+public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Gaussian concentration of `log ∫ exp g dG`
@@ -22,6 +23,7 @@ Fatou's lemma give the general one. Nothing here depends on a spin-glass model.
 ## Main declarations
 
 * `ProbabilityTheory.hasSubgaussianMGF_log_integral_exp`: a finite measure space.
+* `ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_add`: integrable exponential bias.
 * `ProbabilityTheory.hasSubgaussianMGF_log_tsum_mul_exp`,
   `ProbabilityTheory.measureReal_abs_log_tsum_mul_exp_sub_integral_ge_le`: summable weights on a
   countable set.
@@ -66,6 +68,27 @@ theorem hasSubgaussianMGF_log_integral_exp [NeZero G] {g : S → Ω → ℝ} (hg
   rw [NNReal.coe_mul, Real.coe_toNNReal _ hv0]
   push_cast
   ring_nf
+
+/-- An integrable exponential bias in the reference measure does not change the sub-Gaussian
+parameter of the centered Gaussian log-partition function. -/
+theorem hasSubgaussianMGF_log_integral_exp_add {S Ω : Type*} [MeasurableSpace S]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {G : Measure S} [NeZero G] {v : ℝ}
+    {g : S → Ω → ℝ} (hg : IsGaussianProcess g P) (hgm : Measurable (uncurry g))
+    (hv : ∀ s, ∫ ω, g s ω ^ 2 ∂P ≤ v) {h : S → ℝ} (hh : AEMeasurable h G)
+    (hi : Integrable (fun s => Real.exp (h s)) G) :
+    HasSubgaussianMGF (fun ω => Real.log (∫ s, Real.exp (h s + g s ω) ∂G) -
+      ∫ ω', Real.log (∫ s, Real.exp (h s + g s ω') ∂G) ∂P) (2 * v.toNNReal) P := by
+  let G' := G.withDensity fun s => ENNReal.ofReal (Real.exp (h s))
+  have : IsFiniteMeasure G' := isFiniteMeasure_withDensity_ofReal hi.hasFiniteIntegral
+  have hm : AEMeasurable (fun s => Real.exp (h s)) G := Real.measurable_exp.comp_aemeasurable hh
+  have : NeZero G' := ⟨fun hzero => by
+    have he := withDensity_eq_zero hm.ennreal_ofReal hzero
+    obtain ⟨s, hs⟩ := Filter.Eventually.exists he
+    exact (ENNReal.ofReal_pos.mpr (Real.exp_pos (h s))).ne' hs⟩
+  have hconc := hasSubgaussianMGF_log_integral_exp (G := G') hg hgm hv
+  simp_rw [G', TauCeti.MeasureTheory.integral_withDensity_ofReal hm
+    (ae_of_all _ fun s => (Real.exp_pos (h s)).le), smul_eq_mul, ← Real.exp_add] at hconc
+  exact hconc
 
 /-- **Gaussian concentration of `log ∑ₐ G(a) exp (g a)`** ([Panchenko, 2013, Theorem 1.2], in the
 form of the moment generating function).  Let `G ≥ 0` be summable and not zero (a finite measure on

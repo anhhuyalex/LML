@@ -57,7 +57,7 @@ private theorem integral_spike_derivative_integrand_le
   set g : (SymPairs ι ⊕ ι) → ((SymPairs ι ⊕ ι) → ℝ) → ℝ :=
     fun k z => 2 * u k ξ * separableMean T a u ξ z k - separableMean T a u ξ z k ^ 2 with hg
   have hi (k : SymPairs ι ⊕ ι) : Integrable (g k) Pz :=
-    ((integrable_integral_separablePosterior (ν := T) hu a ξ (hu k) hbound (hub k)).const_mul
+    ((integrable_integral_separablePosterior (ν := T) hu a ξ (hu k) (hub k)).const_mul
       (2 * u k ξ)).sub (integrable_integral_separablePosterior_sq hu a ξ (hu k) hbound (hub k))
   have hleft := (integrable_finsetSum (univ : Finset (SymPairs ι)) fun p _ => hi (Sum.inl p))
     |>.const_mul (lam / Fintype.card ι)

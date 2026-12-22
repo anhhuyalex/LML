@@ -63,18 +63,52 @@ Why this route and not the others: the book's `δ`-function and Laplace step are
 plus an off-the-shelf maximal inequality for sub-Gaussian variables; the Nishimori identity, the `m(t)` ODE of adaptive
 interpolation, and overlap concentration (perturbation by a vanishing side channel) are all avoided.
 
+## Implementation status
+
+P1–P3 are implemented. `hasDerivAt_integral_separableLogZ_spikeStrength` and the matched
+derivative share the angular pair/site sum calculation. `spike_derivative_integrand_le`
+keeps the planted coordinates independent of the reference measure. The generic mass-centered
+estimate is `MeasureTheory.abs_log_integral_exp_sub_log_measureReal_le`. The finite nonzero
+measure hypothesis is needed to interpret the log partition and ensure the posterior
+has mass one.
+
+The interpolation part of P4 is proved as
+`ProbabilityTheory.integral_separableLogZ_spikeStrength_pi_div_two_le` in
+`SpikeUpperBound.lean`, with blueprint node `prop:inference-zk:spike-fixed-overlap`.
+It applies to any finite nonzero reference measure carried by the bin. It gives the
+unnormalized error `λNε²/2 + λR⁴/2`. The endpoint comparison uses
+`Real.sub_le_half_of_deriv_le`, and the lower-bound file now uses its counterpart
+`Real.neg_half_le_sub_of_le_deriv`. These apply with arbitrary real derivative coefficients,
+including the negative coefficient at zero bin radius. P4 still needs the identification
+with the scalar product endpoint and monotonicity under replacing the restricted measure
+by the full product prior.
+For the monotonicity step, use Mathlib's `integral_mono_measure` with
+`Measure.restrict_le_self`, followed by `Real.log_le_log` and the existing
+`integral_exp_pos_of_ae_le`. This also works for any dominated nonzero reference measure
+with integrable exponential energy. The Octo and Lean Explore searches for monotonicity
+under restriction found no direct partition theorem in the pinned sources.
+
+P5 has two reusable ingredients. `hasSubgaussianMGF_log_integral_exp_add` applies to a
+Gaussian process with a uniform second-moment bound and any deterministic bias whose
+exponential is integrable against the nonzero reference measure. The finite measure used by
+the concentration theorem is derived from this density, so the original measure need not be
+finite. `integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral` converts the centered
+concentration bounds into a log-sum-exp estimate using a common bound on the bin means.
+Applying these results to the Wigner field and assembling the positive-mass bins is open,
+as are P6–P8.
+
 ## Work packages (each is a separate compiled file; keep the library building after each)
 
-- **P1 `ForMathlib/Probability/Distributions/Gaussian/SpikeFixedSignal.lean` (fixed-signal Guerra derivative).**
+- **P1 (done, in `SpikeGuerra.lean`).**
   The fixed-`ξ` analogue of `hasDerivAt_spikeFreeEntropy`: `HasDerivAt (θ ↦ ∫ z, separableLogZ ν (spikeStrength lam m θ)
   (spikeFeature v) ξ z) (…) θ` for arbitrary `ξ` and probability `ν`, from `hasDerivAt_integral_separableLogZ`.
   Reuse the algebra of `hasDerivAt_spikeFreeEntropy` (the `e1`, `e2`, `s1`, `s2` rewriting); factor that algebra into a
   shared lemma used by both files instead of copying it.
-- **P2 `…/SpikeUpperBound.lean`, pointwise bound.** The inequality of step 2 as a lemma about any probability
+- **P2 (done, in `SpikeGuerra.lean`).** The inequality of step 2 as a lemma about any probability
   measure `T` (the posterior), bounded `v`, and a constraint `|⟨x*·x⟩/N − M| ≤ ε`: generalise
   `neg_div_two_le_sum_symPairs_sq_integral_sub` (`SpikeGuerra.lean`) to the version with the `x*` terms.
   Uses `two_mul_sum_symPairs_eq` (`SpikeModel.lean`) for the diagonal remainder.
-- **P3 constrained reference measure.** Use the finite measure `ν.restrict S` as reference measure (see the Octo
+- **P3 (finite nonzero reference measures supported).** Use the finite measure `ν.restrict S` as reference measure (see the Octo
   findings): its Gibbs measure is a probability measure carried by `S` by existing lemmas; generalise the
   `SeparableChannel.lean` lemmas to finite nonzero reference measures.
 - **P4 one bin.** Combine P1–P3 with `antitoneOn_of_deriv_nonpos` to get the per-bin inequality of step 3, stated
@@ -83,7 +117,7 @@ interpolation, and overlap concentration (perturbation by a vanishing side chann
   `separableFreeEntropy_congr_ae`-style a.e. replacement at fixed `ξ`.
 - **P5 concentration and the sum over bins.** Steps 5–7. A generic lemma (put it in `ForMathlib`, model-independent):
   for bounded features, `x ↦ log ∫ exp(∑_p c ξ_p u_p(x) + d(x)) dν_S` has sub-Gaussian fluctuations in the standard
-  Gaussian `ξ` with parameter depending only on the bounds; then `E log ∑_b Z_b ≤ max_b E log Z_b + log K/t + v t/2`.
+  Gaussian `ξ` with parameter depending only on the bounds; then `E log ∑_b Z_b ≤ max_b E log Z_b + log K/t + v t/2` with `v` the sub-Gaussian parameter.
 - **P6 reflection (step 8).** Reflect the hidden signal, keeping the candidate prior fixed. Bound the mismatched
   scalar likelihood using the relative entropy of the two output laws.
 - **P7 assembly (L5 theorem) and L6.** `limsup_{N} (1/N) E log Z_B ≤ sup_{m ∈ [0,R²]}[…]` and, with
@@ -150,7 +184,7 @@ function over a partition of the range into bins.
   (smooth bin), which keeps everything measurable and the derivative argument unchanged up to a constant.
 - **Sub-Gaussian parameter** (P5): needs `∫ g² ≤ v` uniformly in the bin measure; this is a bounded-feature estimate,
   not delicate. If `hasSubgaussianMGF_log_integral_exp` does not apply directly because the process has a
-  deterministic part, shift by the constant (a constant shift does not change the centred variable).
+  deterministic part, absorb the bias into the finite measure via the exponential density. The bias depends on the candidate, so shifting the log-partition by a constant does not account for it.
 - **Size.** Expect about 800–1200 lines across P1–P7; P4 and P5 are the heaviest. Keep each file under 1000 lines and
   each proof under 50 lines.
 

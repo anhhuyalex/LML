@@ -177,12 +177,16 @@ theorem measurable_integral_separablePosterior {u : K → α → ℝ} (hu : ∀ 
 omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The posterior mean of a bounded measurable observable is integrable in the noise. -/
 theorem integrable_integral_separablePosterior {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
-    (a : K → ℝ) (ξ : α) {f : α → ℝ} (hf : Measurable f) {M : ℝ} (hM : 0 ≤ M)
+    (a : K → ℝ) (ξ : α) {f : α → ℝ} (hf : Measurable f) {M : ℝ}
     (hfb : ∀ x, |f x| ≤ M) :
     Integrable (fun z => ∫ x, f x ∂separablePosterior ν a u ξ z)
-      (Measure.pi fun _ : K => gaussianReal 0 1) :=
-  integrable_of_measurable_bound (measurable_integral_separablePosterior (ν := ν) hu a ξ hf)
-    fun _ => abs_integral_tilted_le_of_forall_abs_le hM hfb
+      (Measure.pi fun _ : K => gaussianReal 0 1) := by
+  let (z : K → ℝ) : IsZeroOrProbabilityMeasure (separablePosterior ν a u ξ z) := by
+    rw [separablePosterior_def]
+    infer_instance
+  exact integrable_integral_of_bound
+    (measurable_integral_separablePosterior (ν := ν) hu a ξ hf).aestronglyMeasurable M
+    (ae_of_all _ fun _ => ae_of_all _ fun x => by simpa only [Real.norm_eq_abs] using hfb x)
 
 omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The square of the posterior mean of a bounded measurable observable is integrable. -/
@@ -244,10 +248,10 @@ theorem separable_integral_combine {u : K → α → ℝ} (hu : ∀ k, Measurabl
       ∂Measure.pi (fun _ : K => gaussianReal 0 1) =
     c * c' * ∫ z, (2 * u k ξ * separableMean ν a u ξ z k - separableMean ν a u ξ z k ^ 2)
       ∂Measure.pi (fun _ : K => gaussianReal 0 1) := by
-  have hΦ := integrable_integral_separablePosterior (ν := ν) hu a ξ (hu k) hB (hub k)
+  have hΦ := integrable_integral_separablePosterior (ν := ν) hu a ξ (hu k) (hub k)
   have hΦ2 := integrable_integral_separablePosterior_sq (ν := ν) hu a ξ (hu k) hB (hub k)
   have hΨ := integrable_integral_separablePosterior (ν := ν) hu a ξ (f := fun x => u k x * u k x)
-    ((hu k).mul (hu k)) (M := B * B) (mul_nonneg hB hB) fun x => by
+    ((hu k).mul (hu k)) (M := B * B) fun x => by
       rw [abs_mul]; exact mul_le_mul (hub k x) (hub k x) (abs_nonneg _) hB
   simp only [separableMean_def] at hΦ ⊢
   rw [integral_sub hΨ hΦ2, integral_sub (hΦ.const_mul _) (hΨ.div_const 2),
