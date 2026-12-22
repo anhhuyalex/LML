@@ -212,12 +212,12 @@ theorem isProbabilityMeasure_tilted_gaussianSignalEnergy {ν : Measure α} [IsPr
     (.of_forall (gaussianSignalEnergy_le g y))
 
 /-- The posterior kernel `y ↦ ν.tilted (gaussianSignalEnergy g y)`. -/
-def gaussianSignalPosteriorKernel (ν : Measure α) [IsProbabilityMeasure ν] {g : α → κ → ℝ}
+def gaussianSignalPosteriorKernel (ν : Measure α) {g : α → κ → ℝ}
     (hg : Measurable g) : Kernel (κ → ℝ) α where
   toFun y := ν.tilted (gaussianSignalEnergy g y)
   measurable' := ν.measurable_tilted (measurable_gaussianSignalEnergy hg)
 
-theorem gaussianSignalPosteriorKernel_apply (ν : Measure α) [IsProbabilityMeasure ν]
+theorem gaussianSignalPosteriorKernel_apply (ν : Measure α)
     {g : α → κ → ℝ} (hg : Measurable g) (y : κ → ℝ) :
     gaussianSignalPosteriorKernel ν hg y = ν.tilted (gaussianSignalEnergy g y) :=
   rfl

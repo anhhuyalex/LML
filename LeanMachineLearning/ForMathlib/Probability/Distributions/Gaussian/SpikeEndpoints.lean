@@ -136,7 +136,7 @@ theorem separableFreeEntropy_site_eq_mul (μ : Measure ℝ) [IsProbabilityMeasur
 
 /-- **The endpoint `θ = π / 2`:** the free entropy of the spike-Wigner channel is
 `𝔼 log Z_B(lam, x*, ξ)`. -/
-theorem separableFreeEntropy_pairs_eq (μ : Measure ℝ) [IsProbabilityMeasure μ] (lam : ℝ) :
+theorem separableFreeEntropy_pairs_eq (μ : Measure ℝ) (lam : ℝ) :
     separableFreeEntropy (Measure.pi fun _ : ι => μ) (fun _ : SymPairs ι => √(lam / Fintype.card ι))
         (fun p (x : ι → ℝ) => x p.val.1 * x p.val.2) =
       ∫ x₀, ∫ ξ, Real.log (spikeWignerZ μ lam x₀ ξ) ∂Measure.pi (fun _ : SymPairs ι =>
