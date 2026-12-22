@@ -397,7 +397,7 @@ theorem exists_continuousMap_integral_tilted_cascade_gaussian {ι : Type} [Finty
   refine ⟨Ψ, hΨ', ?_⟩
   intro r ζ q hζ0 hζ1 hmono hq hq0 G _ hGm hG Λ hΛ
   let δ : ℕ → ℝ := fun p => √(q (p + 1) - q p)
-  obtain ⟨g', hg', h⟩ := exists_measurable_integral_pi_cascade_tilt_gaussian hζ0 hζ1 hf δ hmono
+  obtain ⟨g', hg', -, h⟩ := exists_measurable_integral_pi_cascade_tilt_gaussian hζ0 hζ1 hf δ hmono
   refine ⟨g' 0, hg'.comp (measurable_const.prodMk measurable_id), fun j => ?_⟩
   rw [hΨ' j _ _ (measurable_of_countable _) _ cascadeLaw(ζ) G hGm _
     labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)

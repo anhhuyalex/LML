@@ -121,12 +121,10 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
       (hi : Integrable (fun s => w (fun i => g (s, i) ω)) (G d)) :
       c ≤ ∫ s, w (fun i => g (s, i) ω) ∂G d := by
     simpa using integral_mono (integrable_const c) hi fun s => hw _
-  have hXb (d : D) : ∀ᵐ ω ∂P, ‖X A (d, ω)‖ ≤ M := (hae d).mono fun ω h =>
-    abs_inv_pow_mul_integral_pi_le h.1 (fun _ => (hA0 _).le) (hc.trans_le (hpos hAc h.1))
-      fun _ => hM _
+  have hXb (d : D) (ω : Ω) : ‖X A (d, ω)‖ ≤ M :=
+    abs_inv_pow_mul_integral_pi_le (fun _ => (hA0 _).le) hM0 fun _ => hM _
   have hXnb (d : D) (ω : Ω) : ‖X (An n) (d, ω)‖ ≤ M :=
-    abs_inv_pow_mul_integral_pi_le (hAni d ω) (fun _ => hc.le.trans (hAnc n _))
-      (hc.trans_le (hpos (hAnc n) (hAni d ω))) fun _ => hM _
+    abs_inv_pow_mul_integral_pi_le (fun _ => hc.le.trans (hAnc n _)) hM0 fun _ => hM _
   have hFm (ω : Ω) (d : D) : AEStronglyMeasurable (fun σ : R → S =>
       F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω)) (Measure.pi fun _ => G d) := by
     refine (hF.measurable.comp ((measurable_pi_iff.2 fun r => measurable_pi_iff.2 fun r' =>
@@ -138,7 +136,7 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
     have hm {A : (κ → ℝ) → ℝ} (hA : Continuous A) :
         AEStronglyMeasurable (fun ω => X A (d, ω)) P :=
       ((hXm hA).comp_measurable measurable_prodMk_left).aestronglyMeasurable
-    rw [← integral_sub (.of_bound (hm hA) M (hXb d)) (.of_bound (hm (hAn n)) M
+    rw [← integral_sub (.of_bound (hm hA) M (ae_of_all _ (hXb d))) (.of_bound (hm (hAn n)) M
       (ae_of_all _ (hXnb d)))]
     refine (norm_integral_le_of_norm_le ((hsq d).1.integral_prod_left.const_mul
       (M * (Fintype.card R * (2 / c)) / (c + n))) ((hae d).mono fun ω h => ?_)).trans ?_
@@ -161,13 +159,13 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
       have := hCn n
       calc _ ≤ M * (Fintype.card R * (2 / c)) / (c + n) * B := by gcongr
         _ = _ := by ring
-  have hI {A : (κ → ℝ) → ℝ} (hA : Continuous A) (hb : ∀ d, ∀ᵐ ω ∂P, ‖X A (d, ω)‖ ≤ M) :
+  have hI {A : (κ → ℝ) → ℝ} (hA : Continuous A) (hb : ∀ d ω, ‖X A (d, ω)‖ ≤ M) :
       Integrable (fun d => ∫ ω, X A (d, ω) ∂P) μ :=
     .of_bound (hXm hA).integral_prod_right'.aestronglyMeasurable M <| ae_of_all _ fun d => by
-      simpa using norm_integral_le_of_norm_le_const (hb d)
+      simpa using norm_integral_le_of_norm_le_const (μ := P) (ae_of_all _ (hb d))
   rw [dist_eq_norm]
   change ‖∫ d, ∫ ω, X A (d, ω) ∂P ∂μ - ∫ d, ∫ ω, X (An n) (d, ω) ∂P ∂μ‖ ≤ _
-  rw [← integral_sub (hI hA hXb) (hI (hAn n) fun d => ae_of_all _ (hXnb d))]
+  rw [← integral_sub (hI hA hXb) (hI (hAn n) hXnb)]
   simpa using norm_integral_le_of_norm_le_const (ae_of_all μ hd)
 
 end ProbabilityTheory

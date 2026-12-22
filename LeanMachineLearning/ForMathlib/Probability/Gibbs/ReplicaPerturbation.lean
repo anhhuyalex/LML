@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPertu
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 
 /-!
 # Replica averages under a small perturbation of the weight
@@ -94,22 +95,20 @@ theorem abs_integral_pi_tilted_sub_le {X ι : Type*} [MeasurableSpace X] [Fintyp
   have := mul_le_mul_of_nonneg_left hδ2 (inv_nonneg.2 hl.le)
   linarith
 
-/-- The normalized average of a function bounded by `M`, for `n` replicas and an integrable weight,
-is at most `M`. -/
+/-- **Normalized replica averages of a bounded function are bounded.** Let `W ≥ 0` be a weight and
+let `|F| ≤ A` be an observable of `|ι|` replicas. The replica average of `F` for the weight `W`,
+divided by the power `|ι|` of `∫ W`, is at most `A` in absolute value. If `W` is not integrable, the
+average is `0` or there are no replicas. -/
 theorem abs_inv_pow_mul_integral_pi_le {X ι : Type*} [MeasurableSpace X] [Fintype ι]
-    {ρ : Measure X} [SigmaFinite ρ] {W : X → ℝ} (hW : Integrable W ρ) (hW0 : ∀ x, 0 ≤ W x)
-    (hpos : 0 < ∫ x, W x ∂ρ) {F : (ι → X) → ℝ} {A : ℝ} (hA : ∀ τ, |F τ| ≤ A) :
+    {ρ : Measure X} [SigmaFinite ρ] {W : X → ℝ} (hW0 : ∀ x, 0 ≤ W x) {F : (ι → X) → ℝ} {A : ℝ}
+    (hA0 : 0 ≤ A) (hA : ∀ τ, |F τ| ≤ A) :
     |(∫ x, W x ∂ρ)⁻¹ ^ Fintype.card ι *
       ∫ τ, F τ * ∏ i, W (τ i) ∂(Measure.pi fun _ : ι => ρ)| ≤ A := by
-  have hi : Integrable (fun τ : ι → X => ∏ i, W (τ i)) (Measure.pi fun _ : ι => ρ) :=
-    Integrable.fintype_prod (f := fun (_ : ι) x => W x) fun _ => hW
-  have h := norm_integral_le_of_norm_le (hi.const_mul A) (f := fun τ => F τ * ∏ i, W (τ i))
-    (ae_of_all _ fun τ => by
-      rw [norm_mul, Real.norm_of_nonneg (Finset.prod_nonneg fun i _ => hW0 (τ i))]
-      exact mul_le_mul_of_nonneg_right (hA τ) (Finset.prod_nonneg fun i _ => hW0 (τ i)))
-  rw [integral_const_mul, integral_fintype_prod_eq_pow (μ := ρ) (f := W)] at h
-  rw [abs_mul, abs_of_nonneg (by positivity), inv_pow, inv_mul_le_iff₀ (by positivity), mul_comm]
-  exact h
+  have h := norm_inv_integral_smul_integral_smul_le (μ := Measure.pi fun _ : ι => ρ)
+    (w := fun τ => ∏ i, W (τ i)) (f := F)
+    (ae_of_all _ fun τ => Finset.prod_nonneg fun i _ => hW0 _) hA0 (ae_of_all _ hA)
+  simpa only [integral_fintype_prod_eq_pow, inv_pow, smul_eq_mul, Real.norm_eq_abs, mul_comm (F _)]
+    using h
 
 /-- **Normalized replica averages depend on the weight in a Lipschitz way in `L¹`.** Let `W, W' ≥ 0`
 be integrable weights with positive integrals, and let `|F| ≤ A` be an observable of `|ι|` replicas.
