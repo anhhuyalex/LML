@@ -424,6 +424,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverag
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TwoReplicaOverlap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedSumExpRatioTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
@@ -599,12 +600,14 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScalarChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparableChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SignalChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingDerivatives
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingRegularity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SparseVectorDenoising
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SparseVectorDenoisingAppendix
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SparseVectorMMSE
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeGuerra
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeModel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TiltedQuadraticShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur

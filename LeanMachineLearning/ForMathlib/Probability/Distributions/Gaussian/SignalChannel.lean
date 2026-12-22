@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 public import TauCeti.MeasureTheory.Measure.PiWithDensity
 public import TauCeti.Probability.Distributions.Gaussian.Basic
@@ -248,14 +249,6 @@ theorem integral_compProd_gaussianSignalKernel {ν : Measure α} [IsProbabilityM
     rfl
   rw [hlaw, integral_map hm.aemeasurable (hlaw ▸ hf.aestronglyMeasurable)]
 
-omit [Fintype κ] [MeasurableSpace α] in
-theorem abs_integral_le_of_abs_le {β : Type*} [MeasurableSpace β] {P : Measure β}
-    [IsProbabilityMeasure P] {h : β → ℝ} {B : ℝ} (hh : ∀ x, |h x| ≤ B) :
-    |∫ x, h x ∂P| ≤ B := by
-  have := norm_integral_le_of_norm_le_const (μ := P) (f := h) (C := B)
-    (Filter.Eventually.of_forall fun x => by simpa [Real.norm_eq_abs] using hh x)
-  simpa [Real.norm_eq_abs] using this
-
 /-- Integrals against a kernel evaluated at a measurable function of the parameter are strongly
 measurable in the parameter. -/
 theorem stronglyMeasurable_integral_kernel_comp {β γ : Type*} [MeasurableSpace β]
@@ -310,8 +303,8 @@ theorem integral_tilted_gaussianSignal_pair_eq [StandardBorelSpace α] [Nonempty
       ((ν ⊗ₘ κ_ch).map Prod.swap) :=
     Integrable.of_bound hK.aestronglyMeasurable B
       (Filter.Eventually.of_forall fun q => by
-        simpa [Real.norm_eq_abs] using abs_integral_le_of_abs_le (P := (κ_ch†ν) q.1)
-          (h := fun x => f q.2 x) fun x => hB _ _)
+        simpa [Real.norm_eq_abs] using abs_integral_le_of_forall_abs_le ((κ_ch†ν) q.1)
+          (f := fun x => f q.2 x) fun x => hB _ _)
   have h1 : ∫ p, (∫ x, f p.1 x ∂η p.2) ∂(ν ⊗ₘ κ_ch) =
       ∫ p, (∫ x, f p.1 x ∂(κ_ch†ν) p.2) ∂(ν ⊗ₘ κ_ch) :=
     integral_congr_ae (hae.mono fun p hp => by dsimp only; rw [hp])

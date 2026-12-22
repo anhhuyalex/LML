@@ -1,0 +1,287 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparableChannel
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeModel
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TwoReplicaOverlap
+
+/-!
+# Guerra's lower bound for the spike-Wigner free entropy
+
+Krzakala--Zdeborová, Section 8.4.  The spike-Wigner channel (matrix observation
+`Y_{ij} = √(lam / N) x*_i x*_j + ξ_{ij}`, `i ≤ j`) is interpolated, through the angle `θ`, with `N`
+parallel scalar channels `y_i = √(lam m) x*_i + ω_i`.  Both are *separable* Gaussian channels, so
+the derivative of the free entropy in `θ` is given by the generic formula of
+`Gaussian/SeparableChannel.lean` (Gaussian integration by parts and the Nishimori identity); here we
+specialise it to the spike features `x_i x_j` (`i ≤ j`) and `x_i`, complete a square in the
+two-replica overlap, and integrate over `θ ∈ [0, π / 2]`.
+
+## Main definitions
+
+* `ProbabilityTheory.spikeFeature`, `ProbabilityTheory.spikeStrength`
+
+## Main results
+
+* `ProbabilityTheory.neg_div_two_le_sum_symPairs_sq_integral_sub`: the pointwise overlap bound
+  `-(lam N m² / 2) ≤ (lam / N) ∑_{i ≤ j} ⟨x_i x_j⟩² - lam m ∑_i ⟨x_i⟩²`
+* `ProbabilityTheory.hasDerivAt_spikeFreeEntropy`: the derivative along the interpolation
+* `ProbabilityTheory.separableFreeEntropy_spike_zero_sub_le`: for `lam, m ≥ 0`,
+  `F_scalar(lam m) - lam N m² / 4 ≤ F_Wigner(lam)`, with no remainder in `N`
+
+## References
+
+* Krzakala, Zdeborová, *Statistical physics of inference*, Section 8.4.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Real Filter Topology Set Finset
+open scoped BigOperators
+
+namespace ProbabilityTheory
+
+section Pointwise
+
+variable {ι α : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace α]
+
+/-- **Overlap lower bound.**  For a probability measure `T` and bounded measurable
+coordinates `v · i`,
+`-(lam N m² / 2) ≤ (lam / N) ∑_{i ≤ j} ⟨v_i v_j⟩² - lam m ∑_i ⟨v_i⟩²`
+(complete the square in the two-replica overlap `∑_i v_i(x) v_i(y) - N m`). -/
+theorem neg_div_two_le_sum_symPairs_sq_integral_sub {T : Measure α} [IsProbabilityMeasure T]
+    {v : α → ι → ℝ} (hv : ∀ i, Measurable fun x => v x i) {R : ℝ} (hR : ∀ x i, |v x i| ≤ R)
+    {lam m : ℝ} (hlam : 0 ≤ lam) [Nonempty ι] :
+    -(lam * Fintype.card ι * m ^ 2 / 2) ≤
+      lam / Fintype.card ι * ∑ p : SymPairs ι, (∫ x, v x p.val.1 * v x p.val.2 ∂T) ^ 2 -
+        lam * m * ∑ i, (∫ x, v x i ∂T) ^ 2 := by
+  set Nr : ℝ := (Fintype.card ι : ℝ) with hNr
+  have hN : 0 < Nr := Nat.cast_pos.2 Fintype.card_pos
+  set f : ι → ι → ℝ := fun i j => (∫ x, v x i * v x j ∂T) ^ 2 with hf
+  have h1 : (∑ i, ∑ j, f i j) ≤ 2 * ∑ p : SymPairs ι, f p.val.1 p.val.2 := by
+    have := two_mul_sum_symPairs_eq f (fun i j => by simp only [hf, mul_comm (v _ i)])
+    have hd : 0 ≤ ∑ i, f i i := Finset.sum_nonneg fun i _ => sq_nonneg _
+    linarith
+  have h2 := sum_sum_sq_integral_mul_sub_nonneg (T := T) (v := fun i x => v x i) hv
+    (fun i x => hR x i) (Nr * m)
+  have hk : 0 ≤ lam / (2 * Nr) * ((∑ i, ∑ j, f i j) - 2 * (Nr * m) * ∑ i, (∫ x, v x i ∂T) ^ 2 +
+      (Nr * m) ^ 2) := mul_nonneg (by positivity) h2
+  have h3 : lam / Nr * ((∑ i, ∑ j, f i j) / 2) ≤ lam / Nr * ∑ p : SymPairs ι, f p.val.1 p.val.2 :=
+    mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+  have h4 : lam / Nr * ((∑ i, ∑ j, f i j) / 2) - lam * m * ∑ i, (∫ x, v x i ∂T) ^ 2 +
+      lam * Nr * m ^ 2 / 2 = lam / (2 * Nr) * ((∑ i, ∑ j, f i j) -
+        2 * (Nr * m) * ∑ i, (∫ x, v x i ∂T) ^ 2 + (Nr * m) ^ 2) := by
+    field_simp
+  linarith
+
+end Pointwise
+
+
+section Path
+
+variable {ι α : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace α]
+
+/-- The features of the spike-Wigner channel: `x_i x_j` for `i ≤ j` and `x_i` for the scalar
+channels, for the signal `x = v a`. -/
+def spikeFeature (v : α → ι → ℝ) : SymPairs ι ⊕ ι → α → ℝ :=
+  Sum.elim (fun p x => v x p.val.1 * v x p.val.2) (fun i x => v x i)
+
+omit [Fintype ι] [MeasurableSpace α] in
+theorem spikeFeature_def (v : α → ι → ℝ) :
+    spikeFeature v = Sum.elim (fun p x => v x p.val.1 * v x p.val.2) (fun i x => v x i) :=
+  (rfl)
+
+/-- The strengths of the Guerra interpolation at the angle `θ`: the matrix channel has
+signal-to-noise ratio `lam / N * sin θ ^ 2` and the `N` scalar channels `lam * m * cos θ ^ 2`. -/
+noncomputable def spikeStrength (lam m θ : ℝ) : SymPairs ι ⊕ ι → ℝ :=
+  Sum.elim (fun _ => √(lam / Fintype.card ι) * sin θ) (fun _ => √(lam * m) * cos θ)
+
+theorem spikeStrength_def (lam m θ : ℝ) :
+    spikeStrength (ι := ι) lam m θ =
+      Sum.elim (fun _ => √(lam / Fintype.card ι) * sin θ) (fun _ => √(lam * m) * cos θ) :=
+  (rfl)
+
+/-- The `θ`-derivative of `spikeStrength`. -/
+noncomputable def spikeStrengthDeriv (lam m θ : ℝ) : SymPairs ι ⊕ ι → ℝ :=
+  Sum.elim (fun _ => √(lam / Fintype.card ι) * cos θ) (fun _ => -(√(lam * m) * sin θ))
+
+theorem hasDerivAt_spikeStrength (lam m : ℝ) (k : SymPairs ι ⊕ ι) (θ : ℝ) :
+    HasDerivAt (fun r => spikeStrength (ι := ι) lam m r k) (spikeStrengthDeriv lam m θ k) θ := by
+  rcases k with p | i
+  · simpa [spikeStrength, spikeStrengthDeriv] using (hasDerivAt_sin θ).const_mul
+      (√(lam / Fintype.card ι))
+  · simpa [spikeStrength, spikeStrengthDeriv] using (hasDerivAt_cos θ).const_mul (√(lam * m))
+
+theorem abs_spikeStrength_le (lam m θ : ℝ) (k : SymPairs ι ⊕ ι) :
+    |spikeStrength (ι := ι) lam m θ k| ≤ √(lam / Fintype.card ι) + √(lam * m) := by
+  rcases k with p | i
+  · simp only [spikeStrength, Sum.elim_inl, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+    linarith [abs_sin_le_one θ, Real.sqrt_nonneg (lam / Fintype.card ι),
+      Real.sqrt_nonneg (lam * m), mul_le_of_le_one_right (Real.sqrt_nonneg (lam / Fintype.card ι))
+        (abs_sin_le_one θ)]
+  · simp only [spikeStrength, Sum.elim_inr, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+    linarith [abs_cos_le_one θ, Real.sqrt_nonneg (lam / Fintype.card ι),
+      Real.sqrt_nonneg (lam * m), mul_le_of_le_one_right (Real.sqrt_nonneg (lam * m))
+        (abs_cos_le_one θ)]
+
+theorem abs_spikeStrengthDeriv_le (lam m θ : ℝ) (k : SymPairs ι ⊕ ι) :
+    |spikeStrengthDeriv (ι := ι) lam m θ k| ≤ √(lam / Fintype.card ι) + √(lam * m) := by
+  rcases k with p | i
+  · simp only [spikeStrengthDeriv, Sum.elim_inl, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+    linarith [abs_cos_le_one θ, Real.sqrt_nonneg (lam / Fintype.card ι),
+      Real.sqrt_nonneg (lam * m), mul_le_of_le_one_right (Real.sqrt_nonneg (lam / Fintype.card ι))
+        (abs_cos_le_one θ)]
+  · simp only [spikeStrengthDeriv, Sum.elim_inr, abs_neg, abs_mul,
+      abs_of_nonneg (Real.sqrt_nonneg _)]
+    linarith [abs_sin_le_one θ, Real.sqrt_nonneg (lam / Fintype.card ι),
+      Real.sqrt_nonneg (lam * m), mul_le_of_le_one_right (Real.sqrt_nonneg (lam * m))
+        (abs_sin_le_one θ)]
+
+end Path
+
+
+section Derivative
+
+variable {ι α : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace α] [StandardBorelSpace α]
+  [Nonempty α] {ν : Measure α} [IsProbabilityMeasure ν] {v : α → ι → ℝ} {R : ℝ}
+
+omit [Fintype ι] [StandardBorelSpace α] [Nonempty α] in
+theorem measurable_spikeFeature (hv : ∀ i, Measurable fun x => v x i) (k : SymPairs ι ⊕ ι) :
+    Measurable (spikeFeature v k) := by
+  rcases k with p | i
+  · exact (hv _).mul (hv _)
+  · exact hv i
+
+omit [Fintype ι] [MeasurableSpace α] [StandardBorelSpace α] [Nonempty α] in
+theorem abs_spikeFeature_le (hv : ∀ x i, |v x i| ≤ R) (hR0 : 0 ≤ R) (k : SymPairs ι ⊕ ι)
+    (x : α) : |spikeFeature v k x| ≤ R * R + R := by
+  rcases k with p | i
+  · have : |v x p.val.1 * v x p.val.2| ≤ R * R := by
+      rw [abs_mul]; exact mul_le_mul (hv _ _) (hv _ _) (abs_nonneg _) hR0
+    simpa [spikeFeature] using this.trans (by linarith)
+  · simpa [spikeFeature] using (hv x i).trans (by have := mul_nonneg hR0 hR0; linarith)
+
+
+
+/-- **Derivative of the spike free entropy along the Guerra interpolation** (Section 8.4):
+`d/dθ 𝔼 log Z = sin θ cos θ (lam / N ∑_{i ≤ j} 𝔼⟨x_i x_j⟩² - lam m ∑_i 𝔼⟨x_i⟩²)`. -/
+theorem hasDerivAt_spikeFreeEntropy (hv : ∀ i, Measurable fun x => v x i)
+    (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R) {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ m) (θ : ℝ) :
+    HasDerivAt (fun r => separableFreeEntropy ν (spikeStrength lam m r) (spikeFeature v))
+      (sin θ * cos θ * (lam / Fintype.card ι * ∑ p : SymPairs ι,
+          ∫ q : α × ((SymPairs ι ⊕ ι) → ℝ), separableMean ν (spikeStrength lam m θ)
+            (spikeFeature v) q.1 q.2 (Sum.inl p) ^ 2
+          ∂ν.prod (Measure.pi fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1) -
+        lam * m * ∑ i : ι, ∫ q : α × ((SymPairs ι ⊕ ι) → ℝ), separableMean ν
+          (spikeStrength lam m θ) (spikeFeature v) q.1 q.2 (Sum.inr i) ^ 2
+          ∂ν.prod (Measure.pi fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1))) θ := by
+  have h := hasDerivAt_separableFreeEntropy (ν := ν) (u := spikeFeature v)
+    (measurable_spikeFeature hv) (B := R * R + R) (by positivity) (abs_spikeFeature_le hR hR0 ·)
+    (a := fun k r => spikeStrength lam m r k) (a' := fun k r => spikeStrengthDeriv lam m r k)
+    (fun k r => hasDerivAt_spikeStrength lam m k r) (A := √(lam / Fintype.card ι) + √(lam * m))
+    (fun k r => abs_spikeStrength_le lam m r k) (C := √(lam / Fintype.card ι) + √(lam * m))
+    (fun k r => abs_spikeStrengthDeriv_le lam m r k) θ
+  refine h.congr_deriv ?_
+  have hc1 : √(lam / Fintype.card ι) * √(lam / Fintype.card ι) = lam / Fintype.card ι :=
+    Real.mul_self_sqrt (by positivity)
+  have hc2 : √(lam * m) * √(lam * m) = lam * m := Real.mul_self_sqrt (mul_nonneg hlam hm)
+  rw [Fintype.sum_sum_type]
+  simp only [spikeStrength, spikeStrengthDeriv, Sum.elim_inl, Sum.elim_inr]
+  have e1 : ∀ x : ℝ, √(lam / Fintype.card ι) * sin θ * (√(lam / Fintype.card ι) * cos θ) * x =
+      sin θ * cos θ * (lam / Fintype.card ι * x) := fun x => by
+    calc _ = (√(lam / Fintype.card ι) * √(lam / Fintype.card ι)) * (sin θ * cos θ) * x := by ring
+      _ = _ := by rw [hc1]; ring
+  have e2 : ∀ x : ℝ, √(lam * m) * cos θ * -(√(lam * m) * sin θ) * x =
+      sin θ * cos θ * (-(lam * m * x)) := fun x => by
+    calc _ = -((√(lam * m) * √(lam * m)) * (sin θ * cos θ) * x) := by ring
+      _ = _ := by rw [hc2]; ring
+  have s1 : ∀ f : SymPairs ι → ℝ, ∑ x, sin θ * cos θ * (lam / Fintype.card ι * f x) =
+      sin θ * cos θ * (lam / Fintype.card ι * ∑ x, f x) := fun f => by
+    rw [← Finset.mul_sum, ← Finset.mul_sum]
+  have s2 : ∀ f : ι → ℝ, ∑ x, sin θ * cos θ * (-(lam * m * f x)) =
+      sin θ * cos θ * (-(lam * m * ∑ x, f x)) := fun f => by
+    rw [← Finset.mul_sum, Finset.sum_neg_distrib, ← Finset.mul_sum]
+  rw [Finset.sum_congr rfl fun p _ => e1 _, Finset.sum_congr rfl fun i _ => e2 _, s1, s2]
+  ring
+
+
+omit [StandardBorelSpace α] [Nonempty α] in
+/-- **The Guerra remainder is bounded below** (Section 8.4): the Nishimori form of the derivative
+integrand satisfies `-(lam N m² / 2) ≤ lam / N ∑_{i ≤ j} 𝔼⟨x_i x_j⟩² - lam m ∑_i 𝔼⟨x_i⟩²`. -/
+theorem neg_le_spike_derivative_value [Nonempty ι] (hv : ∀ i, Measurable fun x => v x i)
+    (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R) {lam m : ℝ} (hlam : 0 ≤ lam) (θ : ℝ) :
+    -(lam * Fintype.card ι * m ^ 2 / 2) ≤ lam / Fintype.card ι * ∑ p : SymPairs ι,
+          ∫ q : α × ((SymPairs ι ⊕ ι) → ℝ), separableMean ν (spikeStrength lam m θ)
+            (spikeFeature v) q.1 q.2 (Sum.inl p) ^ 2
+          ∂ν.prod (Measure.pi fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1) -
+        lam * m * ∑ i : ι, ∫ q : α × ((SymPairs ι ⊕ ι) → ℝ), separableMean ν
+          (spikeStrength lam m θ) (spikeFeature v) q.1 q.2 (Sum.inr i) ^ 2
+          ∂ν.prod (Measure.pi fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1) := by
+  set P : Measure (α × ((SymPairs ι ⊕ ι) → ℝ)) :=
+    ν.prod (Measure.pi fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1) with hP
+  have hP1 : IsProbabilityMeasure P := by rw [hP]; infer_instance
+  set Φ : SymPairs ι ⊕ ι → α × ((SymPairs ι ⊕ ι) → ℝ) → ℝ := fun k q =>
+    separableMean ν (spikeStrength lam m θ) (spikeFeature v) q.1 q.2 k with hΦ
+  have hI : ∀ k, Integrable (fun q => Φ k q ^ 2) P := fun k =>
+    integrable_of_measurable_of_abs_le (((measurable_separableMean (ν := ν)
+      (measurable_spikeFeature hv) _ k).pow_const 2)) (M := (R * R + R) ^ 2) fun q => by
+        rw [abs_pow]
+        exact pow_le_pow_left₀ (abs_nonneg _) (abs_separableMean_le (by positivity)
+          (abs_spikeFeature_le hR hR0 ·) _ q.1 q.2 k) 2
+  have hpt : ∀ q : α × ((SymPairs ι ⊕ ι) → ℝ), -(lam * Fintype.card ι * m ^ 2 / 2) ≤
+      lam / Fintype.card ι * ∑ p : SymPairs ι, Φ (Sum.inl p) q ^ 2 -
+        lam * m * ∑ i : ι, Φ (Sum.inr i) q ^ 2 := fun q => by
+    have := isProbabilityMeasure_separablePosterior (ν := ν) (measurable_spikeFeature hv)
+      (spikeStrength lam m θ) q.1 q.2
+    exact neg_div_two_le_sum_symPairs_sq_integral_sub (T := separablePosterior ν
+      (spikeStrength lam m θ) (spikeFeature v) q.1 q.2) hv hR hlam
+  have hint : Integrable (fun q => lam / Fintype.card ι * ∑ p : SymPairs ι, Φ (Sum.inl p) q ^ 2 -
+      lam * m * ∑ i : ι, Φ (Sum.inr i) q ^ 2) P :=
+    ((integrable_finsetSum _ fun p _ => hI _).const_mul _).sub
+      ((integrable_finsetSum _ fun i _ => hI _).const_mul _)
+  have hmono := integral_mono (integrable_const (-(lam * Fintype.card ι * m ^ 2 / 2))) hint hpt
+  rw [integral_const, integral_sub ((integrable_finsetSum _ fun p _ => hI _).const_mul _)
+    ((integrable_finsetSum _ fun i _ => hI _).const_mul _), integral_const_mul, integral_const_mul,
+    integral_finsetSum _ fun p _ => hI _, integral_finsetSum _ fun i _ => hI _] at hmono
+  simpa [hP1] using hmono
+
+
+/-- **Guerra's lower bound for the spike-Wigner free entropy** (Section 8.4): for `lam, m ≥ 0`,
+`𝔼 log Z_{N parallel scalar channels at SNR lam m} - lam N m² / 4 ≤ 𝔼 log Z_{Wigner}`,
+where the left free entropy is the interpolation at `θ = 0` and the right one at `θ = π / 2`. -/
+theorem separableFreeEntropy_spike_zero_sub_le [Nonempty ι] (hv : ∀ i, Measurable fun x => v x i)
+    (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R) {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ m) :
+    separableFreeEntropy ν (spikeStrength lam m 0) (spikeFeature v) -
+        lam * Fintype.card ι * m ^ 2 / 4 ≤
+      separableFreeEntropy ν (spikeStrength lam m (π / 2)) (spikeFeature v) := by
+  set G : ℝ → ℝ := fun r => separableFreeEntropy ν (spikeStrength lam m r) (spikeFeature v)
+    with hG
+  set c : ℝ := lam * Fintype.card ι * m ^ 2 / 4 with hc
+  set H : ℝ → ℝ := fun r => G r + c * sin r ^ 2 with hH
+  have hHd : ∀ r, HasDerivAt H _ r := fun r =>
+    (hasDerivAt_spikeFreeEntropy (ν := ν) hv hR0 hR hlam hm r).add
+      (((hasDerivAt_sin r).pow 2).const_mul c)
+  have hmono : MonotoneOn H (Icc 0 (π / 2)) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc _ _)
+      (fun r _ => (hHd r).continuousAt.continuousWithinAt)
+      (fun r _ => (hHd r).differentiableAt.differentiableWithinAt) fun r hr => ?_
+    rw [interior_Icc] at hr
+    rw [(hHd r).deriv]
+    have hsc : 0 ≤ sin r * cos r :=
+      mul_nonneg (sin_nonneg_of_nonneg_of_le_pi hr.1.le (by linarith [hr.2, pi_pos]))
+        (cos_nonneg_of_mem_Icc ⟨by linarith [hr.1, pi_pos], hr.2.le⟩)
+    have hlow := neg_le_spike_derivative_value (ν := ν) hv hR0 hR hlam (m := m) r
+    have hprod := mul_nonneg hsc (sub_nonneg.2 hlow)
+    simp only [hc, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+    linarith
+  have := hmono (left_mem_Icc.2 (by positivity)) (right_mem_Icc.2 (by positivity))
+    (by positivity)
+  simp only [hH, hG, sin_zero, sin_pi_div_two] at this
+  linarith
+
+end Derivative
+
+end ProbabilityTheory
