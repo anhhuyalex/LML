@@ -1350,6 +1350,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternMe
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternRestoration
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredPairMoment
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder

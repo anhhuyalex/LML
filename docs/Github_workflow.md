@@ -138,7 +138,8 @@ python3 -m http.server 8787 --directory home_page
 
 The helper fetches leanviz at
 `1f80be49d0a8ee2210d62a86989f15035abcd083` and the Tenet reader at
-`0ea5f0680505858c05484b605bb902961c9c33c4`. Both revisions are pinned in the
+`9bed77bdd67476d7b706c337e95ee131bc7d7c81` (version 0.12.1, which reads the `.olean` format 5 of
+Lean 4.38). Both revisions are pinned in the
 helper; .NET setup is pinned in the workflow. Tenet's assemblies are built from
 source because this leanviz revision references local reader DLLs. Tool checkouts
 and build intermediates live under `RUNNER_TEMP` (or `TMPDIR`/`/tmp` locally) and
