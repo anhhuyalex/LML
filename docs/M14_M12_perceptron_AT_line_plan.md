@@ -802,10 +802,10 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 | 2. Limit functionals for the weight `cosh`, which is unbounded | **Done:** `exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le` |
 | 3. Second moments of the fields on a cascade after the change of density | **Done:** `RecursionChain.lean`, and as an extra conclusion of `exists_measurable_integral_densityWeight_gaussian` and of the two theorems that follow from it |
 | 4. `S(p) ≤ lim S(ρ_n)`, where `p` is only known as the conditional mean of the limit of `ρ_n` | **Done:** `isingEntropy_le_of_tendsto_comp` (`EntropySemicontinuity.lean`) |
-| 5. For `f = log cosh`, identify the second moments of step 3 with `fieldOverlapPath` | Open |
-| 6. Write `(R, a(R))` as two continuous nondecreasing functions of `S` | Open |
+| 5. For `f = log cosh`, identify the second moments of step 3 with `fieldOverlapPath` | **Done:** `integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath` (`CascadeFieldOverlap.lean`): the average of `D(q(k ∧ l)) tanh tanh` under the `cosh` density is `∫₀¹ D(q) ρ_h` |
+| 6. Write `(R, a(R))` as two continuous nondecreasing functions of `S` | **Done** in general: `MonovaryOn.exists_monotone_comp_add_eq` (`ComonotoneSum.lean`). Two comonotone real functions on any set are nondecreasing `1`-Lipschitz functions of their sum. No bound and no continuity of `a` is needed |
 | 7. Limit theorem for one fresh spin (steps 2 to 6 together) | Open |
-| 8. Exchangeability of the spins: `𝔼⟨D(R) z¹ z²⟩ = 𝔼⟨D(R) R⟩` for the perturbed perceptron | Open |
+| 8. Exchangeability of the spins: `𝔼⟨D(R) z¹ z²⟩ = 𝔼⟨D(R) R⟩` for the perturbed perceptron | **Done:** `integral_mul_spin_mul_spin_perturbedPerceptron` (`SpinExchangeability.lean`) |
 | 9. Comparison of the systems with `N` and `N + 1` spins, and the swap of the perturbation | Open |
 | 10. Sum over the spins and patterns, division by `L`, Proposition 7.3 | Open |
 
@@ -816,7 +816,10 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 - **Done.** `integral_comp_mul_eq_of_forall_boundedContinuousFunction` now takes an almost everywhere measurable variable. It replaces a planned approximation of indicators in step 4.
 - **Done.** `isingEntropy_mono` was stated for the pointwise order. The tail order is weaker and is the natural order here: `isingEntropy_le_of_forall_integral_le`. The old statement is a corollary.
 - **Reuse, nothing to write.** The invariance of Gibbs averages under permutations of the sites (step 8) has two general forms. `integral_integral_pi_tilted_comp_equiv` (`ReplicaTransport.lean`) needs measure-preserving maps of the disorder and of the configurations. `measurePreserving_bind_infinitePi_count_tilted_of_identDistrib` (`AnnealedReplicaSymmetry.lean`) needs only that the energy, as a random function, has the same law after the permutation. The second form fits the perturbed perceptron, because the Gaussian perturbation is determined by its covariance, which depends only on the overlap.
-- **Open.** `prefixSecondMoment_deriv_comp_chain_eq_parisiDerivSecondMoment` (scratch) is a special case of the chain theorem. Add it only if step 5 uses it.
+- **Done.** The scratch lemma on the second moments of `f'` along the chain is not needed. Step 5 uses `parisiRecursionMean_sq_deriv_eq_parisiDerivSecondMoment`, a statement about the recursion alone.
+- **Done.** The averaging step of the exchangeability argument is general: `integral_eq_integral_average_of_perm_equivariant` (`MeasurePreservingSymmetry.lean`), for a finite family of integrable functions with values in any normed space. The replacement of two spins by the overlap, `integral_mul_spin_mul_spin_eq_integral_mul_overlap`, holds for every law of the replicas with the site symmetry, and not only for the perceptron.
+- **Done.** `integral_integral_cascade_pair_eq_sum` (`GhirlandaGuerra.lean`) gives the average of any function of the overlap level of two replicas, for any probability space that carries the cascade and with values in any Banach space. Completeness is needed, because Bochner integrals are `0` by convention in spaces that are not complete.
+- **Done.** `integral_cascade_tilt_gaussian_pair_eq` (`GaussianCascadePairMoment.lean`) holds for every Lipschitz `f` and every bounded measurable `A`, with any finite numbers of replicas and fields. Only the last theorem of step 5 fixes `f = log cosh`, because `fieldOverlapPath` is defined for this function.
 
 **Refactoring & generalization to-do list (spotted during Stage 14.5 searches, 20 Dec).**
 

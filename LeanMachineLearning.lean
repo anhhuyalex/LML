@@ -1039,6 +1039,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EventuallyUnif
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.OpenUnionBalls
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
 public import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
+public import LeanMachineLearning.ForMathlib.Topology.Order.ComonotoneSum
 public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
