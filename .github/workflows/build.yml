@@ -170,7 +170,15 @@ jobs:
           # An editorial claim, not a derived fact: it says whoever publishes this site vouches for
           # Mathlib and everything under it. Drop it and every upstream package counts as unaudited.
           trust: mathlib
-          extract-args: --upstream-closure term
+          # `--no-axioms` is a temporary workaround. Since Lean 4.38, `Lean.collectAxioms` no longer
+          # reuses the precomputed axioms of imported declarations: each call walks the whole
+          # dependency closure through Mathlib and Tau Ceti, and trust-extract 0.21 calls it once
+          # per declaration with a fresh cache. That made this step take about 4 hours instead of
+          # 3 minutes (locally: 4.5 minutes with the flag). Without the axioms facet the site's
+          # "Sorries" page and "Not proved" marks are empty for every declaration, so they say
+          # nothing until the flag is removed. Remove it once trust-extract shares one cache across
+          # declarations (to be reported to LeanTrustBuilders/extractor).
+          extract-args: --upstream-closure term --no-axioms
 
       # Diagnostic. The docgen step below regenerates `blueprint/lean_decls` from the `\lean{...}`
       # tags in the TeX sources and then runs `checkdecls`, so a renamed Lean declaration that the TeX
