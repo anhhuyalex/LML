@@ -22,6 +22,7 @@ This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
   `abs_log_sum_exp_sub_le`.
 * `abs_log_sum_exp_le`: `|log ∑ exp (w + h)| ≤ |log ∑ exp h| + ∑ |w|`.
 * `abs_log_sum_exp_sub_log_card_le`: `|log ∑ exp u - log (card α)| ≤ sup |u|`.
+* `abs_log_inv_card_mul_sum_exp_le`: `|log ((card α)⁻¹ ∑ exp u)| ≤ sup |u|`.
 * `abs_log_sum_exp_le_of_forall`: bound on `|log ∑ exp u|` by `log (card α) + sup |u|`.
 * `log_sum_exp_le_add_log_sum_sum_exp`: the finite-cover bound, comparing one energy with a finite
   family of energies.
@@ -72,6 +73,16 @@ theorem abs_log_sum_exp_sub_log_card_le (u : α → ℝ) {M : ℝ} (hM : ∀ a, 
     |Real.log (∑ a, Real.exp (u a)) - Real.log (Fintype.card α)| ≤ M := by
   have h := abs_log_sum_exp_sub_le_of_forall (fun _ => 0) u (fun _ => 0) (by simpa using hM)
   simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using h
+
+/-- **The logarithm of the average `(card α)⁻¹ ∑ₐ exp (uₐ)` is at most `M` in absolute value**
+when `|uₐ| ≤ M` for all `a`. -/
+theorem abs_log_inv_card_mul_sum_exp_le (u : α → ℝ) {M : ℝ} (hM : ∀ a, |u a| ≤ M) :
+    |Real.log ((Fintype.card α : ℝ)⁻¹ * ∑ a, Real.exp (u a))| ≤ M := by
+  have hd : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 Fintype.card_pos
+  have hs : 0 < ∑ a, Real.exp (u a) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  rw [Real.log_mul (inv_pos.2 hd).ne' hs.ne', Real.log_inv, neg_add_eq_sub]
+  exact abs_log_sum_exp_sub_log_card_le u hM
 
 /-- Bound on `|log ∑ₐ exp (uₐ)|` by `log (card α) + M` when `|uₐ| ≤ M` for all `a`. -/
 theorem abs_log_sum_exp_le_of_forall (u : α → ℝ) {M : ℝ} (hM : ∀ a, |u a| ≤ M) :

@@ -6076,6 +6076,246 @@ the factorization needs, not over the Erd\H os--R\'enyi graph; the two models di
 \emph{Differences} are listed in the errata. \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
 
+\subsection*{7. Chapter 7: Bayes-optimal point estimation and the Nishimori identity}\label{sec:inference-zk:chapter7-estimation}
+
+In this section $\mu$ is the prior on a standard Borel space $\Omega$, $\kappa$ is a Markov kernel from $\Omega$ to the observations $Y$,
+$\kappa^\dagger\mu$ is the posterior kernel (the Mathlib \texttt{posterior}), and $\mu\otimes\kappa$ is the joint law of the truth
+$X^*$ and the observation $Y$.
+
+\begin{theorem}[Section 7.2.4, Theorem 13: the Nishimori identity]\label{thm:inference-zk:nishimori}
+  \lean{ProbabilityTheory.integral_posterior_eq_integral_compProd,
+        ProbabilityTheory.integral_posterior_pi_eq_integral_pi_succ,
+        ProbabilityTheory.integral_posterior_pair_eq_integral_prod,
+        ProbabilityTheory.integral_inner_posterior_mean_eq_integral_norm_sq,
+        ProbabilityTheory.integral_mul_posterior_mean_eq_integral_sq}
+  \leanok
+\zksource{Chapter 7, Section~7.2.4, Theorem~13, (7.40)}
+Let $\mu$ be a finite measure. For every integrable $f$ with values in a Banach space,
+$\mathbb E_{(X^*,Y)\sim\mu\otimes\kappa}[f(Y,X^*)]=\mathbb E_{Y}\,\mathbb E_{X'\sim(\kappa^\dagger\mu)(Y)}[f(Y,X')]$.
+Consequently, if $X^{(1)},\dots,X^{(k)}$ are conditionally independent samples of $(\kappa^\dagger\mu)(Y)$, replacing the truth $X^*$ in
+an integrable $f(Y,X^{(1)},\dots,X^{(k)},X^*)$ by one more sample leaves the expectation unchanged. If $\mu$ has a finite second moment on a
+real Hilbert space, then $\mathbb E\langle X^*,\langle X\rangle_Y\rangle=\mathbb E\|\langle X\rangle_Y\|^2$ ($m=q$), where
+$\langle X\rangle_Y$ is the posterior mean.
+\end{theorem}
+\begin{proof}
+\leanok
+The joint law $\mu\otimes\kappa$ with its coordinates swapped is $(\kappa\circ\mu)\otimes\kappa^\dagger\mu$ (Bayes' formula,
+\texttt{compProd\_posterior\_eq\_map\_swap}). Integrating $f$ against both sides gives the first identity, and the other two are its
+cases for $f$ depending on $k$ extra samples or on two samples. For the overlap, apply the identity to $f(y,x)=\langle x,\langle X\rangle_y\rangle$,
+which is integrable because $\mu$ has a finite second moment, and use $\int\langle x,\langle X\rangle_y\rangle\,d(\kappa^\dagger\mu)(y)=\|\langle X\rangle_y\|^2$.
+\end{proof}
+
+\begin{theorem}[Section 7.2.2, Theorem 10: the MMSE estimator]\label{thm:inference-zk:mmse}
+  \lean{ProbabilityTheory.integral_norm_sub_sq_condExp_le,
+        ProbabilityTheory.integral_norm_sub_sq_eq_condExp_iff,
+        ProbabilityTheory.integral_sub_sq_condExp_eq_integral_condVar}
+  \leanok
+\zksource{Chapter 7, Section~7.2.2, Theorem~10, (7.17)--(7.18)}
+Let $X$ be square integrable with values in a real Hilbert space and let $\mathcal G$ be a sub-sigma-algebra. Among all square integrable
+$\mathcal G$-measurable estimators $T$, $T=\mathbb E[X\mid\mathcal G]$ minimizes $\mathbb E\|T-X\|^2$, and it is the only minimizer up to a null
+set. For real $X$ the minimum is $\mathbb E[\mathrm{Var}(X\mid\mathcal G)]$.
+\end{theorem}
+\begin{proof}
+\leanok
+For $\mathcal G$-measurable square integrable $T$ the Pythagorean identity
+$\mathbb E\|T-X\|^2=\mathbb E\|\mathbb E[X\mid\mathcal G]-X\|^2+\mathbb E\|T-\mathbb E[X\mid\mathcal G]\|^2$ holds (Tau Ceti's
+\texttt{integral\_norm\_sub\_sq\_eq\_add\_condExp}). The last term is nonnegative and vanishes exactly when $T=\mathbb E[X\mid\mathcal G]$ almost
+surely. The value of the minimum is the definition of the conditional variance and the tower property.
+\end{proof}
+
+\begin{theorem}[Section 7.2.2, Theorem 11: the MMAE estimator]\label{thm:inference-zk:mmae}
+  \lean{ProbabilityTheory.integral_abs_sub_median_le,
+        ProbabilityTheory.integral_abs_sub_condMedian_le,
+        ProbabilityTheory.exists_median}
+  \leanok
+\zksource{Chapter 7, Section~7.2.2, Theorem~11, (7.23)}
+Let $\mu$ be a finite measure on $\mathbb R$ with $\int|x|\,d\mu<\infty$ and let $m$ satisfy $\mu(-\infty,m]\ge\mu(\mathbb R)/2$ and
+$\mu[m,\infty)\ge\mu(\mathbb R)/2$ (a median). Then $\int|x-m|\,d\mu\le\int|x-a|\,d\mu$ for every $a\in\mathbb R$. Every real random variable has a
+median. If $m(y)$ is a median of the posterior $(\kappa^\dagger\mu)(y)$ for almost every $y$, then $m(Y)$ minimizes $\mathbb E|X^*-T(Y)|$ among
+the estimators $T$ for which both errors are integrable.
+\end{theorem}
+\begin{proof}
+\leanok
+Take $a\ge m$ (the other case is the reflection $x\mapsto-x$). For every $x$, $|x-a|-|x-m|\ge(a-m)\big(\mathbf 1_{x\le m}-\mathbf 1_{x>m}\big)$.
+Integrating, the right side is $(a-m)\big(\mu(-\infty,m]-\mu(m,\infty)\big)\ge0$ because $\mu(-\infty,m]\ge\mu(\mathbb R)/2$. The joint statement
+integrates over $y$ the median statement for the posterior at $y$.
+\end{proof}
+
+\begin{theorem}[Section 7.2.2, Theorem 12: the optimal Bayesian decision]\label{thm:inference-zk:obd}
+  \lean{ProbabilityTheory.measureReal_ne_le_of_forall_measure_singleton_le,
+        ProbabilityTheory.measureReal_ne_posterior_le_of_forall_le}
+  \leanok
+\zksource{Chapter 7, Section~7.2.2, Theorem~12, (7.28)}
+On a measurable space with measurable singletons, if $a$ maximizes the mass $\mu\{a\}$ of a finite measure $\mu$, then $a$ minimizes the
+error probability $\mu\{x\ne a\}$. If the parameter space is countable and $a(y)$ maximizes the posterior mass $(\kappa^\dagger\mu)(y)\{b\}$ for almost
+every $y$, then $a(Y)$ minimizes $\mathbb P(T(Y)\ne X^*)$ among all measurable $T$.
+\end{theorem}
+\begin{proof}
+\leanok
+$\mu\{x\ne c\}=\mu(\Omega)-\mu\{c\}$, which is smallest for the largest $\mu\{c\}$. For the joint law, disintegrate the set
+$\{(y,x):x\ne T(y)\}$ over $y$ and apply the first statement to each posterior.
+\end{proof}
+
+\begin{theorem}[Section 7.2.3: free entropy, KL divergence and mutual information of the Gaussian channel]\label{thm:inference-zk:gaussian-channel}
+  \lean{ProbabilityTheory.klDiv_conv_multivariateGaussian_eq_freeEntropy,
+        ProbabilityTheory.differentialEntropy_conv_multivariateGaussian_eq,
+        ProbabilityTheory.klDiv_compProd_gaussianKernel_eq_mutualInfo,
+        ProbabilityTheory.integrable_log_gaussianChannelZ,
+        ProbabilityTheory.differentialEntropy_gaussianReal,
+        ProbabilityTheory.differentialEntropy_gaussianKernel_eq_const}
+  \leanok
+\zksource{Chapter 7, Section~7.2.3, (7.34), (7.35), (7.39), Exercise~7.1}
+Let $\mu$ be a probability measure on $\mathbb R^d$, $\Delta>0$, $Y=X+\sqrt\Delta\,Z$ with $X\sim\mu$, $Z\sim N(0,I_d)$, and
+$\mathcal Z(\lambda,y)=\int e^{\lambda\langle x,y\rangle-\lambda\|x\|^2/2}\,d\mu(x)$ the likelihood ratio. With $F(\lambda)=\mathbb E_Y\log\mathcal Z(\lambda,Y)$
+and $\lambda=\Delta^{-1}$ ($\log\mathcal Z$ is integrable when $\mu$ has a finite second moment): $D_{\mathrm{KL}}(P_Y\,\|\,N(0,\Delta I))=F(\lambda)$;
+$h(Y)=\mathbb E\|Y\|^2/(2\Delta)+\tfrac d2\log(2\pi\Delta)-F(\lambda)$ and $I(X;Y)=\tfrac\lambda2\mathbb E\|X\|^2-F(\lambda)$ when $\mu$ has a finite second moment.
+Moreover $h(N(m,v))=\tfrac12\log(2\pi e v)$ and $h(Y\mid X=x)=\tfrac d2\log(2\pi e\Delta)$.
+\end{theorem}
+\begin{proof}
+\leanok
+The law of $Y$ has density $\mathcal Z(\lambda,y)$ with respect to $N(0,\Delta I)$ (complete the square), so the KL divergence is $\int\log\mathcal Z\,dP_Y$. The entropy
+follows by expanding $\log$ of the density of $P_Y$, and the mutual information is the KL divergence of the joint law from the product of its marginals, computed with the
+chain rule of the KL divergence.
+\end{proof}
+
+\begin{theorem}[Section 7.2.1: the three scalar posteriors]\label{thm:inference-zk:scalar-posteriors}
+  \lean{ProbabilityTheory.posterior_rademacher_gaussianObs,
+        ProbabilityTheory.posterior_gaussian_gaussianObs,
+        ProbabilityTheory.posterior_gaussBernoulli_gaussianObs}
+  \leanok
+\zksource{Chapter 7, Section~7.2.1, Exercise~7.2}
+Observe $y_i=x_i+\sqrt\Delta\,z_i$ for $i\le d$ with i.i.d. standard Gaussian $z_i$. For a Rademacher prior the posterior of $x$ is the two-point law with
+$\mathbb P(x=1\mid y)=\sigma(2\sum_i y_i/\Delta)$; for a Gaussian prior $N(m,u)$ it is Gaussian with the usual precision-weighted mean and variance; for a
+Gauss--Bernoulli prior $(1-\rho)\delta_0+\rho N(0,1)$ with $0<\rho<1$ it is a mixture of $\delta_0$ and a Gaussian with explicit weights.
+\end{theorem}
+\begin{proof}
+\leanok
+The posterior is determined by a density up to a normalizing constant (\texttt{ae\_eq\_posterior\_gaussianObs\_of\_mul\_eq\_mul}); in each case
+the product of the prior and the Gaussian likelihood is the stated unnormalized density once the square in the exponent is completed.
+\end{proof}
+
+\begin{theorem}[Section 7.2.5, Theorem 14 and Exercise 7.3: the I-MMSE relation on the scalar Gaussian channel]\label{thm:inference-zk:immse}
+  \lean{ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy,
+        ProbabilityTheory.integral_mul_scalarChannelPosteriorMean_eq_overlap,
+        ProbabilityTheory.scalarChannelMMSE_eq,
+        ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo,
+        ProbabilityTheory.hasDerivAt_scalarChannelOverlap_posteriorVar,
+        ProbabilityTheory.convexOn_scalarChannelFreeEntropy,
+        ProbabilityTheory.concaveOn_scalarChannelMutualInfo,
+        MeasureTheory.hasDerivAt_integral_of_continuousOn_of_ae_mem,
+        ProbabilityTheory.integral_id_mul_sub_gaussianReal_eq,
+        ProbabilityTheory.integral_prod_comp_add_eq_integral}
+  \leanok
+\zksource{Chapter 7, Section~7.2.5, Theorem~14, (7.42)--(7.50), Exercise~7.3}
+Let $\mu$ be a probability measure on $\mathbb R$ supported in $[-R,R]$, $x_0\sim\mu$, $Y=\sqrt\lambda\,x_0+z$ with $z\sim N(0,1)$, $\langle x\rangle$ the mean of
+the posterior of $x_0$ given $Y$, $F(\lambda)=\mathbb E\log\mathcal Z(\lambda,Y)$, $q(\lambda)=\mathbb E\langle x\rangle^2$,
+$\mathrm{MMSE}(\lambda)=\mathbb E(x_0-\langle x\rangle)^2$ and $I(\lambda)=\tfrac\lambda2\mathbb E x_0^2-F(\lambda)$. For every $\lambda>0$:
+$F'(\lambda)=q(\lambda)/2$; the Nishimori identity $\mathbb E[x_0\langle x\rangle]=q(\lambda)$ holds and gives $\mathrm{MMSE}(\lambda)=\mathbb E x_0^2-q(\lambda)$;
+hence $I'(\lambda)=\mathrm{MMSE}(\lambda)/2$. Moreover $q'(\lambda)=\mathbb E[\mathrm{Var}(x\mid Y)^2]\ge0$, so $F$ is convex and $I$ is concave on $(0,\infty)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Transfer every expectation over $(x_0,z)$ to an integral over $y$ against the density $\mathcal Z(\lambda,y)$ of $Y$ relative to $N(0,1)$
+(\texttt{integral\_prod\_comp\_add\_eq\_integral}). Differentiating $\mathcal Z\log\mathcal Z$ in $\lambda$ under the integral (compact support of $\mu$ and
+\texttt{hasDerivAt\_integral\_of\_continuousOn\_of\_ae\_mem}) and applying Stein's lemma in $y$
+(\texttt{integral\_id\_mul\_sub\_gaussianReal\_eq}) cancels the $\log\mathcal Z$ terms and leaves $\int\mathcal Z\,\langle x\rangle^2\,dN(0,1)/2$, which is $q/2$.
+Nishimori follows by Bayes' formula in $y$. For $q'$, differentiate $\int\langle x\rangle^2\mathcal Z$ the same way: after Stein's lemma the integrand is
+$\mathcal Z(P_2/\mathcal Z-P_1^2/\mathcal Z^2)^2$ with $P_k=\int x^k e^{E}\,d\mu$, which is $\mathcal Z\,\mathrm{Var}(x\mid Y)^2\ge0$.
+Convexity follows from $F''=q'/2\ge0$ and concavity from $I''=-F''$.
+\end{proof}
+
+\begin{theorem}[Section 7.3, Theorem 15 and Lemmas 8--9: free entropy of sparse vector denoising]\label{thm:inference-zk:sparse-vector-free-entropy}
+  \lean{ProbabilityTheory.max_sub_le_sparseVectorFreeEntropy,
+        ProbabilityTheory.sparseVectorFreeEntropy_le_integral_log_one_add_exp,
+        ProbabilityTheory.sparseVectorFreeEntropy_le_log_one_add_exp_add,
+        ProbabilityTheory.tendsto_sparseVectorFreeEntropy,
+        ProbabilityTheory.measureReal_exists_ne_ge_le_sparseVector}
+  \leanok
+\zksource{Chapter 7, Section~7.3, Lemmas~8--9, Theorem~15, (7.57)--(7.67)}
+Let $\iota$ be a finite set with $d=|\iota|\ge1$ elements, $i_0\in\iota$, $c,\Delta>0$ and $z\in\mathbb R^\iota$ i.i.d. $N(0,1)$. The likelihood ratio is
+$Z(z)=d^{-1}\sum_{i}\exp\!\big(-\tfrac c{2\Delta}+\tfrac c\Delta\mathbf 1_{i=i_0}+\sqrt{c/\Delta}\,z_i\big)$ and $\Phi=c^{-1}\mathbb E\log Z$. Then
+$\max(\tfrac1{2\Delta}-\tfrac{\log d}c,0)\le\Phi\le c^{-1}\mathbb E_{z\sim N(0,1)}\log\big(1+\exp(c(\tfrac1{2\Delta}-\tfrac{\log d}c)+\sqrt{c/\Delta}\,z)\big)$,
+and the latter is at most $c^{-1}\log(1+e^{c(1/(2\Delta)-\log d/c)})+\mathbb E|z|/\sqrt{c\Delta}$. If $\log d_N/c_N\to\alpha$ and $c_N\to\infty$ then
+$\Phi_N(\Delta)\to\max(\tfrac1{2\Delta}-\alpha,0)$; for $d=2^N$, $c=N$ this is Theorem 15 with $\Delta_c=1/(2\log 2)$. The probability that some coordinate $i\ne i_0$ has $z_i\ge\sqrt{c/\Delta}$ (so that the argmax recovery algorithm can fail) is at most $(d-1)e^{-c/(2\Delta)}$.
+\end{theorem}
+\begin{proof}
+\leanok
+The lower bound is Jensen's inequality for the expectation over $i_0$ (the null law is the planted law shifted by $\sqrt{c/\Delta}$ in coordinate $i_0$, Cameron--Martin)
+and $\mathbb E\,Z_{\rm null}\log Z_{\rm null}\ge0$. For the upper bound, condition on the planted coordinate and apply Jensen's inequality to the other $d-1$ coordinates, whose
+partition sum has mean at most $1$ plus the planted term. The elementary inequality $\log(1+e^{a+b})\le\log(1+e^a)+b$ for $b\ge0$ gives the explicit bound.
+\end{proof}
+
+\begin{theorem}[Appendices 7.A and 7.B: exponential decay of the KL divergence and the replicated moment]\label{thm:inference-zk:sparse-vector-decay}
+  \lean{ProbabilityTheory.mul_sparseVectorFreeEntropy_le_exp_neg,
+        ProbabilityTheory.integral_pow_sparseVectorPartition,
+        ProbabilityTheory.integral_Iic_log_one_add_exp_le,
+        ProbabilityTheory.integral_Ioi_log_one_add_exp_le,
+        ProbabilityTheory.integral_prod_exp_mul_pi_gaussianReal,
+        ProbabilityTheory.sum_card_filter_eq_sq_eq_card_filter_eq}
+  \leanok
+\zksource{Chapter 7, Appendices~7.A and~7.B, Lemma~10, (7.75)--(7.77), (7.89)}
+In the setting of the previous theorem put $f=\log d/c-1/(2\Delta)$. If $f>0$ then
+$c\,\Phi\le e^{-cf/2}+\big(\sqrt{c/\Delta}/\sqrt{2\pi}+\log2\big)e^{-c\Delta f^2/8}$. For every $n\in\mathbb N$,
+$\mathbb E[Z^n]=\exp\!\big(-n(\log d+\tfrac c{2\Delta})\big)\sum_{g:[n]\to\iota}\exp\!\big(\tfrac c\Delta(|\{a:g(a)=i_0\}|+\tfrac12|\{(a,b):g(a)=g(b)\}|)\big)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Split $\int\log(1+e^{-cf+\sqrt{c/\Delta}z})\,dN(0,1)$ at $t=\sqrt{c\Delta}f/2$. Below $t$ use $\log(1+e^u)\le e^u\le e^{-cf/2}$; above $t$ use
+$\log(1+e^u)\le u+\log2$ for $u\ge0$ and the Gaussian tail bounds $\int_t^\infty z\,dN(0,1)=e^{-t^2/2}/\sqrt{2\pi}$ and $N(0,1)[t,\infty)\le e^{-t^2/2}$. For the moment,
+expand $Z^n$ as a sum over $g:[n]\to\iota$ of products of exponentials of the noise, collect equal coordinates, and integrate the product of Gaussian moment generating
+functions; the exponent $\sum_j|g^{-1}(j)|^2$ is the number of pairs $(a,b)$ with $g(a)=g(b)$.
+\end{proof}
+
+\begin{theorem}[Section 7.3: the MMSE phase transition of sparse vector denoising]\label{thm:inference-zk:sparse-vector-mmse}
+  \lean{ProbabilityTheory.pi_gaussianReal_map_add_smul_single,
+        ProbabilityTheory.ofReal_sub_le_sparseVectorMSE,
+        ProbabilityTheory.sparseVectorMSE_threshold_le,
+        ProbabilityTheory.ofReal_sub_le_sparseVectorMMSE_of_lt,
+        ProbabilityTheory.sparseVectorMMSE_le_of_gt,
+        ProbabilityTheory.tendsto_sparseVectorMMSE_one,
+        ProbabilityTheory.tendsto_sparseVectorMMSE_zero,
+        ProbabilityTheory.gaussianReal_withDensity_exp_mul_sub,
+        abs_log_inv_card_mul_sum_exp_le}
+  \leanok
+\zksource{Chapter 7, Section~7.3, Theorem~15 and the discussion of the MMSE}
+Let $\iota$ be a finite set with $d=|\iota|$ elements, let $i$ be uniform on $\iota$, and observe $y=a\,e_i+z$ with $z\in\mathbb R^\iota$ i.i.d. $N(0,1)$. Let
+$\mathrm{MMSE}_d(a)=\inf_g\mathbb E\|g(y)-e_i\|^2$ over measurable estimators $g$. For $0\le a\le t$,
+$\mathrm{MMSE}_d(a)\ge1-\big(d^{-1}e^{at-a^2/2}+e^{-(t-a)^2/2}\big)$, and for $0\le t\le a$ the threshold estimator $g_t(y)_j=\mathbf 1\{y_j>t\}$ satisfies
+$\mathbb E\|g_t(y)-e_i\|^2\le e^{-(a-t)^2/2}+d\,e^{-t^2/2}$. Consequently, for $a=s\sqrt{2\log d}$: $\mathrm{MMSE}_d\ge1-\big(d^{s-1}+d^{-(1-s)^2/4}\big)$ if $0\le s<1$ and
+$\mathrm{MMSE}_d\le d^{-(s-1)^2/4}+d^{1-(1+s)^2/4}$ if $s>1$. For $d_n\to\infty$ and $a_n^2=\log_2 d_n/\Delta$ (that is $d=2^N$, $a^2=N/\Delta$) we get $\mathrm{MMSE}_{d_n}(a_n)\to1$ for
+$\Delta>\Delta_c=1/(2\log2)$ and $\mathrm{MMSE}_{d_n}(a_n)\to0$ for $0<\Delta<\Delta_c$.
+\end{theorem}
+\begin{proof}
+\leanok
+Lower bound. Under the joint law the posterior weight of coordinate $i$ is proportional to the density $e^{ay_i-a^2/2}$ of $N(a,1)$ with respect to $N(0,1)$ (Cameron--Martin for one
+coordinate), so the Bayes risk of any $g$ is $\ge\mathbb E[\sum_iw_i-\max_iw_i]$ pointwise ($\sum_iw_i\|g-e_i\|^2\ge\sum_iw_i-\max_iw_i$). Bound $\mathbb E\max_iw_i$ by splitting each
+$w_i$ at the event $\{y_i\le t\}$: on it $w_i\le e^{at-a^2/2}$, and $\{y_i>t\}$ has probability $\le e^{-(t-a)^2/2}$ for the planted coordinate. Upper bound. The estimator $g_t$ errs on the planted
+coordinate with probability $N(0,1)(-\infty,t-a]\le e^{-(a-t)^2/2}$ and on each of the other $d-1$ coordinates with probability $N(0,1)(t,\infty)\le e^{-t^2/2}$ (Chernoff).
+The limits follow because $d^{s-1}\to0$ for $s<1$ and the exponents in the upper bound are negative for $s>1$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section 7.3, MMSE phase transition]\label{rem:inference-zk:sparse-vector-mmse-comparison}
+\zksource{Chapter 7, Section~7.3}
+\emph{Proof route.} The notes obtain the transition from the free entropy limit through the I-MMSE relation for the vector model. Here it is proved directly, with an explicit Bayes lower bound and a
+threshold estimator, so no vector I-MMSE theorem is needed; the free entropy limit (Theorem~\ref{thm:inference-zk:sparse-vector-free-entropy}) is not used.
+\emph{Hypotheses.} The bounds are non-asymptotic and hold for every finite $d$ and every amplitude $a$ in the stated range; the limits assume only $d_n\to\infty$ and $\Delta\ne\Delta_c$.
+The infimum is over all measurable estimators, with no restriction to the posterior mean. The noise is the standard Gaussian on all coordinates of $\mathbb R^\iota$, which is
+the convention of the free entropy theorem above.
+\emph{Not formalized.} The numerical simulation of Exercise 7.2.
+\end{remark}
+
+\begin{remark}[Comparison with the source, Sections 7.2.2 and 7.2.4]\label{rem:inference-zk:chapter7-estimation-comparison}
+\zksource{Chapter 7}
+\emph{Hypotheses.} The notes treat densities on $\mathbb R^N$. The Nishimori identity here holds for any standard Borel space and any finite prior,
+with the integrability of the observable as the only assumption (no continuity or boundedness); the overlap form needs a finite second moment, which
+the notes use implicitly. The MMSE statement is for a Hilbert space and any sub-sigma-algebra; the MMAE statement needs only an integrable law, with atoms and
+non-unique medians allowed; the optimal decision statement needs a countable parameter space for the joint law.
+\emph{Stronger conclusions.} Uniqueness of the MMSE estimator up to a null set, and the existence of a median for every random variable, are proved; the notes
+state the estimators without these.
+\emph{Not formalized.} The numerical comparison plots of Exercise 7.2 are not formalized (the three posteriors are, in \ref{thm:inference-zk:scalar-posteriors}).
+\emph{Differences} are listed in the errata (the omitted outer expectation in (7.18), and the observation in (7.22)).
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[Section 4.1: two misprints in the derivation of (4.1)]\label{rem:inference-zk:cavity-root-misprints}
@@ -6627,4 +6867,37 @@ map.
 \emph{Printed.} $c_{\rm KS}>c_{\rm ann}$ for $q\ge4$ as $\beta\to\infty$. \emph{Correct.} The inequality is reversed at
 $q=4$ ($9<2\log4/\log(4/3)\approx9.64$, because $4^7<3^9$) and first holds at $q=5$. The counterexample and its Lean proof
 are in Remark~\ref{rem:inference-zk:potts-errata}.
+\end{remark}
+
+\begin{remark}[Chapter 7, Section 7.2.2: two misprints in the Bayes-optimal estimators]\label{rem:inference-zk:chapter7-errata}
+\zksource{Chapter 7, Section~7.2.2}
+\emph{Printed (7.18).} $\mathrm{MMSE}=\mathrm{Var}_{P_{X\mid Y}}[X]$. \emph{Correct.} The right side is a function of $y$; the minimum mean squared
+error averages it over the observation, $\mathrm{MMSE}=\mathbb E_Y\big[\mathrm{Var}_{P_{X\mid Y}}[X]\big]$, as in
+Theorem~\ref{thm:inference-zk:mmse} (Lean name \texttt{integral\_sub\_sq\_condExp\_eq\_integral\_condVar}).
+\emph{Printed (7.22).} The denoiser is the posterior mean given $X+R+\Sigma Z$. \emph{Correct.} The observation is $R=X+\Sigma Z$, so
+the posterior mean is given $X+\Sigma Z=R$; the extra $R$ in the printed conditioning is a misprint (the formula after the equality is correct).
+\emph{Printed (7.10).} The first denominator of the Gauss--Bernoulli posterior drops the factor $1/(2\Delta(N+\Delta))$ in the exponent; the Lean statement
+(Theorem~\ref{thm:inference-zk:scalar-posteriors}) carries it. The caption of Figure 7.2.2 says ``Gaussian prior'' for the Gauss--Bernoulli prior.
+\emph{Printed (7.38).} The middle equality has $+F$ where $-F_N$ is meant; the correct identity is $I(X;Y)=\tfrac\lambda2\mathbb E\|X\|^2-F(\lambda)$
+(Theorem~\ref{thm:inference-zk:gaussian-channel}). \emph{Printed Exercise 7.1.} $H(X\mid Y)=\tfrac12\log(2\pi e\Delta)$ should read $H(Y\mid X)$.
+\emph{Printed Lemmas 8 and 9.} The titles ``Upper bound'' and ``Lower bound'' are swapped: Lemma 8 is the lower bound and Lemma 9 the upper bound
+(Theorem~\ref{thm:inference-zk:sparse-vector-free-entropy}).
+\emph{Printed Appendix 7.A, (7.75)--(7.77).} The constant $b=\sqrt{N\Delta}f(1-\epsilon)-\sqrt{N/\Delta}$ is negative for $\Delta\in(1/(2\log2),3/(2\log2))$, so the bound
+$\mathbb P(Z>b)\le e^{-b^2/2}$ does not apply there; (7.69) drops the factor $1/N$ and writes $x^2$, (7.70) drops $(1-\epsilon)$, and (7.77) writes $e^{-\epsilon N}$ for $e^{-\epsilon fN}$.
+The Lean proof splits at $t=\sqrt{c\Delta}f/2$ instead, which works for every $\Delta>\Delta_c$ (Theorem~\ref{thm:inference-zk:sparse-vector-decay}).
+\emph{Printed Appendix 7.B.} Case 1 writes $n^2/\Delta$ for $n^2/(2\Delta)$; (7.92) flips the sign to $\log2-1/(2\Delta)$; (7.93) writes $\mathbb E Z^n=0$ for $\tfrac1{nN}\log\mathbb E Z^n\to0$.
+\end{remark}
+
+\begin{remark}[Comparison with the source, Sections 7.2.1, 7.2.3, 7.2.5 and 7.3]\label{rem:inference-zk:chapter7-gaussian-comparison}
+\zksource{Chapter 7}
+\emph{Hypotheses.} The channel results of Theorem~\ref{thm:inference-zk:gaussian-channel} hold on $\mathbb R^d$ for an arbitrary prior (the notes treat a density); the
+integrability of $\log\mathcal Z$ under the output law is assumed only for the KL identity (7.34) stated without a moment hypothesis; it is proved from a finite second moment (the bounds $-(\lambda\mathbb E\|x\|\,\|y\|+\lambda\mathbb E\|x\|^2/2)\le\log\mathcal Z\le\lambda\|y\|^2/2$), which the entropy and the mutual information assume; the notes
+assume neither. The I-MMSE theorem (Theorem~\ref{thm:inference-zk:immse}) is proved for a scalar prior supported in a bounded interval, whereas the notes need only a finite second moment
+(a truncation argument is not formalized); it is stated in the observation coordinate $y$ with $Y=\sqrt\lambda x_0+z$, which is the book's channel rescaled by $\sqrt\lambda$.
+The Gauss--Bernoulli posterior is proved for $0<\rho<1$; the endpoints $\rho\in\{0,1\}$ degenerate to a point mass and to the Gaussian posterior.
+\emph{Stronger conclusions.} The decay estimate holds for every $\Delta>\Delta_c$ (the printed proof covers only $\Delta>3/(2\log2)$), the replicated moment identity holds for every $n$,
+and convexity of $F$ and concavity of $I$ are derived from the explicit formula $q'(\lambda)=\mathbb E[\mathrm{Var}(x\mid Y)^2]\ge0$ rather than quoted.
+\emph{Not formalized.} The numerical comparison plots of Exercise 7.2 and the simulation in Section 7.3 (numerical experiments). The MMSE phase transition of Section 7.3 is formalized in
+Theorem~\ref{thm:inference-zk:sparse-vector-mmse}, proved directly instead of through the vector I-MMSE theorem.
+\emph{Differences} are listed in the errata remark above.
 \end{remark}

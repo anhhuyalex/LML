@@ -81,34 +81,25 @@ beautiful, elegant and insightful library takes precedence over an unreadable, u
 In your searches, note every duplicated lemma or statement that can be generalized, and add it to the
 plan's to-do list.
 
-**Where things stand (22 December 2026, after commit `642ff38b` plus uncommitted dedupe edits).** Chapters 1–6
-are complete and every duplicate-search item of the plan (G30 excepted) is done: the library builds in full
-(16159 jobs) and `lake lint` passed on the registered files. Chapter 7 is started but not finished:
-`Bayes/Estimation.lean` (K1: MMSE, MMAE, optimal Bayes decision, Nishimori identity) is registered and
-builds; `Gaussian/Channel.lean` and `Gaussian/Posteriors.lean` (K2) build with warnings but are **not
-registered**; `Gaussian/SparseVectorDenoising.lean` (K4) has 12 compile errors and four `sorry`;
-`Gaussian/IMMSE.lean` (K3) has three `sorry`. None of the four is in `LeanMachineLearning.lean`, and none is
-in the blueprint. The full review, with the duplicates D6–D11 to fix, is in `docs/Zdeborova_plan.md`,
-section "Review of the last ten commits `11056d99..642ff38b`".
-`VerifyRepository` has not been run (the tool was unavailable).
+**Where things stand (21 December 2026, after the Chapter 7 run).** Chapters 1–7 are formalized: `K1`–`K6` of
+`docs/Zdeborova_plan.md` are ticked. New in Chapter 7: `Bayes/Estimation.lean`, `Gaussian/Channel.lean`,
+`Gaussian/Posteriors.lean`, `Gaussian/ScalarChannel.lean`, `Gaussian/IMMSE.lean` (I-MMSE, `q' = E[Var(x|Y)^2]`,
+convexity of `F`, concavity of `I`), `Gaussian/SparseVectorDenoising.lean`, `...Appendix.lean` and `Gaussian/SparseVectorMMSE.lean` (the MMSE phase
+transition of Section 7.3, proved directly by a Bayes lower bound and a threshold estimator), and the generic
+`DerivUnderIntegralCompact.lean` and `GaussianExpGrowth.lean`; all are registered, build and are free of `sorry`.
+The hypothesis `Integrable (log Z)` is derived from `MemLp id 2 μ` (`integrable_log_gaussianChannelZ`); all proofs
+are at most 50 lines. The blueprint has the Chapter 7 nodes, two comparison remarks and the errata remark (all
+eight items). Not formalized, recorded in the blueprint: the numerical simulations of Exercise 7.2
+(not formalizable). `VerifyRepository` has not been run (the tool was unavailable).
 
-0. **Chapter 7 (continue).** The plan section "Chapter 7" of `docs/Zdeborova_plan.md` lists K1–K6 with the
-   statements, the errata and the reuse targets; read it and the review below it. In this order:
-   - *Make the library state honest.* Move `SparseVectorDenoising.lean` and `IMMSE.lean` to a scratch
-     `module` file outside `LeanMachineLearning/` (or finish them) so that no `sorry` or compile error is in the
-     tree; register `Channel.lean` and `Posteriors.lean` by hand in sorted position.
-   - *Clean what exists:* the warnings, long lines, over-long proofs and unused `DecidableEq` of review
-     finding 6 and 5; then the duplicates D6–D11 (reuse `integral_pi_snoc`, the `log_sum_exp` bounds,
-     the Gaussian tilting lemmas, Tau Ceti's `denoiser` and `gaussianPosterior`, the Gaussian interpolation
-     derivative of `LogSmoothing.lean`).
-   - *Then finish K3 and K4* (I-MMSE with the identity `q' = E[Var(X|Y)^2]`; the sparse vector free
-     entropy, its limit, the exponential decay of Appendix 7.A and the replica moment of Appendix 7.B),
-     weakening the bounded prior of `IMMSE.lean` to a finite second moment if the proof allows.
-   - *Blueprint (K6):* a Chapter 7 subsection in `inference_zdeborova.tex` with `\zksource{Chapter 7, ...}`,
-     nodes for K1 first (it is done), the four-question comparison remark, the errata remark
-     `rem:inference-zk:chapter7-errata`, and the `blueprint/lean_decls` entries. Chapter 7 is not finished until
-     its exercises (7.4) and the appendix computations are formalized or recorded as not formalized, with
-     the reason.
+0. **Chapter 7 leftovers (all optional; the cleanup of conventions and duplicates is done).** Read the section
+   "Chapter 7 closing status" at the end of `docs/Zdeborova_plan.md`. The two generalizations that remain,
+   each only if the proof allows:
+   - the Gauss–Bernoulli posterior (`Posteriors.lean`) from `ρ ∈ (0, 1)` to `ρ ∈ [0, 1]`: the endpoints are the
+     point mass at `0` and `posterior_gaussian_gaussianObs`, but the printed formula divides by `1 - ρ`, so state
+     the endpoint cases as separate corollaries;
+   - `IMMSE.lean` from a bounded prior to a finite second moment (truncation); no caller needs it, so do it
+     only if it is short.
 1. **Verify** (after each group of Chapter 7 results, and once at the end). Run the full `lake build`, `lake lint`, `lake exe checkdecls
    blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex` (output to a
    scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.

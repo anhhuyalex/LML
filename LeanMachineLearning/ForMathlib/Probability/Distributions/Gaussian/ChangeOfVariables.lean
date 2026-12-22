@@ -73,6 +73,23 @@ theorem gaussianReal_withDensity_exp_mul (a : ℝ) :
     smul_eq_mul, ← lintegral_const_mul _ (by fun_prop : Measurable (gaussianPDF a 1))]
   exact setLIntegral_congr_fun hs fun x _ => gaussianPDF_zero_one_mul_exp a x
 
+/-- **Normalized exponential tilting of a standard Gaussian** (Cameron--Martin in one dimension):
+the density `exp (a g - a² / 2)` turns `N(0, 1)` into `N(a, 1)`. -/
+theorem gaussianReal_withDensity_exp_mul_sub (a : ℝ) :
+    (gaussianReal 0 1).withDensity (fun g => ENNReal.ofReal (Real.exp (a * g - a ^ 2 / 2))) =
+      gaussianReal a 1 := by
+  have h : (fun g : ℝ => ENNReal.ofReal (Real.exp (a * g - a ^ 2 / 2))) =
+      fun g => ENNReal.ofReal (Real.exp (-(a ^ 2 / 2))) * ENNReal.ofReal (Real.exp (a * g)) := by
+    ext g
+    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+    ring_nf
+  rw [h]
+  change (gaussianReal 0 1).withDensity
+    (ENNReal.ofReal (Real.exp (-(a ^ 2 / 2))) • fun g => ENNReal.ofReal (Real.exp (a * g))) = _
+  rw [withDensity_smul _ (by fun_prop), gaussianReal_withDensity_exp_mul, smul_smul,
+    ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, neg_add_cancel, Real.exp_zero,
+    ENNReal.ofReal_one, one_smul]
+
 /-- **Gaussian shift as a change of density:** `𝔼 f(z + a) = 𝔼 [e^{a z - a²/2} • f(z)]` for
 `z ~ N(0, 1)`, for `f` valued in any real normed space. Proved from the tilt
 `gaussianReal_withDensity_exp_mul`, since `z + a ~ N(a, 1)`. -/
@@ -80,16 +97,11 @@ theorem integral_gaussianReal_add_const_eq_smul {F : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ F] (f : ℝ → F) (a : ℝ) :
     ∫ z, f (z + a) ∂(gaussianReal 0 1) =
       ∫ u, Real.exp (a * u - a ^ 2 / 2) • f u ∂(gaussianReal 0 1) := by
-  have hN : gaussianReal a 1 = ENNReal.ofReal (Real.exp (-(a ^ 2 / 2))) •
-      (gaussianReal 0 1).withDensity (fun g => ENNReal.ofReal (Real.exp (a * g))) := by
-    rw [gaussianReal_withDensity_exp_mul, smul_smul, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
-      ← Real.exp_add, neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one, one_smul]
-  rw [← (measurableEmbedding_addRight a).integral_map f, gaussianReal_map_add_const, zero_add, hN,
-    integral_smul_measure, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall fun _ => ENNReal.ofReal_lt_top), ← integral_smul]
-  refine integral_congr_ae (.of_forall fun u => ?_)
-  simp only [ENNReal.toReal_ofReal (Real.exp_pos _).le, smul_smul, ← Real.exp_add]
-  ring_nf
+  rw [← (measurableEmbedding_addRight a).integral_map f, gaussianReal_map_add_const, zero_add,
+    ← gaussianReal_withDensity_exp_mul_sub a,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (.of_forall fun _ => ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (Real.exp_pos _).le]
 
 /-- **Gaussian shift as a change of density:** `𝔼 f(z + a) = 𝔼 [f(z) e^{a z - a²/2}]` for
 `z ~ N(0, 1)`. -/

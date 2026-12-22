@@ -111,3 +111,19 @@ with `Tendsto.congr`. Inside `namespace SimpleGraph`, `dist` resolves to `Simple
 A file adapted from Tau Ceti with two `Copyright` lines is rejected ("Second copyright line should
 be Released under ..."). Use one line: `Copyright (c) 2026 The Tau Ceti contributors and LML
 Contributors. All rights reserved.` and keep `Authors:` on one line.
+
+A scripted edit that does `s.index(anchor)` without a start position finds the *first* occurrence of the
+anchor in the file. When the same `let`/`have` line appears in several theorems, a cut `s[:a] + s[b:]`
+with `b < a` duplicates half of the file and produces dozens of unrelated errors ("already declared").
+Always pass the start position (`s.index(anchor, start_of_the_theorem)`) and `assert s.count(...) == 1`
+on the slice; keep a copy of the file in the scratchpad before editing (`git show HEAD:<path>` only helps
+for committed text).
+
+A registered library file that does not compile breaks the whole-library import in CI. Move a draft out of
+`LeanMachineLearning/` (and out of `LeanMachineLearning.lean`) while it is broken; compile it with
+`lake env lean <scratch path>`, which sees the built `.olean` files of every registered module but only
+those, so a new module you import must be built with `lake build <Module>` first.
+
+`rw [integral_finsetSum _ fun i _ => (h i)]` produces the measure in the form of `h i`'s type. If the goal was
+stated with a `set γ := Measure.pi ...`, later `simp [hterm]` with `hterm` stated for `γ` fails with
+"simp made no progress"; ascribe the type (`(h i : Integrable _ γ)`) or state `hterm` for the explicit measure.

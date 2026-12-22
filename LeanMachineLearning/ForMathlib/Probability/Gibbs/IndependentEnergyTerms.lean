@@ -350,7 +350,7 @@ theorem eventually_forall_abs_integral_log_sum_exp_sub_le
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, sum_add_distrib, ← mul_sum]
       linear_combination -h j s * hab
     · exact (integrable_const _).add (integrable_finsetSum _ fun a _ =>
-        (measurePreserving_eval (fun _ : ι j => μ j) a).integrable_comp_of_integrable
+        integrable_comp_eval (μ := (fun _ : ι j => μ j)) (i := a)
           ((hφ j s).integrable_comp_of_integrable (integrable_of_mem_measurableExpMoments hu)))
   -- apply the approximation theorem to the mean free energy per term
   have key := eventually_forall_abs_sub_lt_of_convexOn_measurableExpMoments (μ := ν)

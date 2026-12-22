@@ -76,12 +76,12 @@ theorem integrable_and_integral_sum_pi_sum_range_add (P₀ : Measure Ω) [IsProb
       ∑ k ∈ range (z.1 I).1, b ((z.1 I).2 k)) (P₁.prod P₀) := fun I => by
     have h1 : Integrable (fun ω₁ : J → ℕ × (ℕ → T) =>
         ∑ k ∈ range (ω₁ I).1, b ((ω₁ I).2 k)) P₁ :=
-      (measurePreserving_eval (fun _ : J => μ₀) I).integrable_comp_of_integrable hFi
+      integrable_comp_eval (μ := (fun _ : J => μ₀)) (i := I) hFi
     exact (measurePreserving_fst (μ := P₁) (ν := P₀)).integrable_comp_of_integrable h1
   have hNI : ∀ I : J, Integrable (fun z : (J → ℕ × (ℕ → T)) × Ω => ((z.1 I).1 : ℝ) * c I z.2)
       (P₁.prod P₀) := fun I => by
     have h1 : Integrable (fun ω₁ : J → ℕ × (ℕ → T) => ((ω₁ I).1 : ℝ)) P₁ :=
-      (measurePreserving_eval (fun _ : J => μ₀) I).integrable_comp_of_integrable hni
+      integrable_comp_eval (μ := (fun _ : J => μ₀)) (i := I) hni
     exact h1.mul_prod (hc I)
   have hsplit : ∀ z : (J → ℕ × (ℕ → T)) × Ω,
       ∑ I, ∑ k ∈ range (z.1 I).1, (b ((z.1 I).2 k) + c I z.2) =

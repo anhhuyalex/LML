@@ -2038,8 +2038,12 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
     `measureReal_ne_posterior_le_of_forall_le` (any countable discrete `Ω`, measurable `Y`).
   - Stein's lemma (Lemma 7): reuse `integral_id_mul_gaussianReal_eq`; add non-centered shift
     `integral_sub_mul_gaussianReal_eq` if missing.
-- [ ] **K2. Section 7.2.1, 7.2.3 & Exercise 7.1: Gaussian channel, posteriors, KL, mutual info,
-      differential entropy.**
+- [x] **K2. Section 7.2.1, 7.2.3 & Exercise 7.1: Gaussian channel, posteriors, KL, mutual info,
+      differential entropy.** *Done (2026-12-21): `Channel.lean`, `Posteriors.lean`, blueprint
+      `thm:inference-zk:gaussian-channel`, `thm:inference-zk:scalar-posteriors`. Names differ from the plan below:
+      see the blueprint. Generic additions: `multivariateGaussian_eq_withDensity_ofReal`,
+      `snd_compProd_gaussianKernel_eq_conv`, `memLp_two_{fst,snd}_compProd_gaussianKernel`,
+      `integrable_inner_compProd_gaussianKernel`, `integral_inner_compProd_gaussianKernel`.*
       New file: `ForMathlib/Probability/Distributions/Gaussian/Channel.lean`.
   - Section 7.2.1 posteriors for any `Fintype ι` (`N = card ι`) and `Δ > 0`:
     `posterior_rademacher_gaussianObs` (7.7),
@@ -2057,8 +2061,28 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
     `mutualInfo_eq_differentialEntropy_sub` / finite chain rule, and
     `lintegral_differentialEntropy_gaussianKernel` (`H(Y | X) = (1/2) log (2 π e Δ)`, noting the
     printed typo `H(X | Y)`).
-- [ ] **K3. Section 7.2.5 & Exercise 7.3: I-MMSE theorem, second derivative, and convexity.**
-      New file: `ForMathlib/Probability/Distributions/Gaussian/IMMSE.lean`.
+- [x] **K3. Section 7.2.5 & Exercise 7.3: I-MMSE theorem, second derivative, and convexity.**
+      *Done (2026-12-21).* The earlier draft of `IMMSE.lean` (51 errors, never compiled) was replaced by a
+      rewrite in the observation coordinate `y` for the scalar channel `Y = sqrt lam * x0 + z`
+      (the vector `Channel.lean` uses `Y = X + N(0, 1 / lam)`, so `y_here = sqrt lam * y_there`).
+      Files: `MeasureTheory/Integral/DerivUnderIntegralCompact.lean`
+      (`hasDerivAt_integral_of_continuousOn_of_ae_mem`: differentiation under the integral for a
+      compactly supported finite measure, no domination bound), `Probability/Moments/GaussianExpGrowth.lean`
+      (`IsExpBdd` growth class, `integral_id_mul_sub_gaussianReal_eq` = Stein's lemma for `y * H y - K y`),
+      `Gaussian/ScalarChannel.lean` (energy, `Z`, unnormalized moments `P_k`, law transfer
+      `integral_prod_comp_add_eq_integral`) and `Gaussian/IMMSE.lean` (F, q, MMSE, I and all theorems below).
+      Statements (all for a probability prior with `∀ᵐ x ∂μ, |x| ≤ R`, `0 < lam`):
+      `hasDerivAt_scalarChannelFreeEntropy` (F' = q/2, (7.43)), `integral_mul_scalarChannelPosteriorMean_eq_overlap`
+      (Nishimori), `scalarChannelMMSE_eq`, `hasDerivAt_scalarChannelMutualInfo` (I' = MMSE/2, (7.42)),
+      `hasDerivAt_scalarChannelOverlap_posteriorVar` (q' = E[Var(x | Y)^2]), `convexOn_scalarChannelFreeEntropy`,
+      `concaveOn_scalarChannelMutualInfo`. Blueprint `thm:inference-zk:immse`.
+      *Kept, with reasons:* bounded support (the book needs a finite second moment; that needs a
+      truncation argument, no caller yet); the scalar prior (the vector version would need the matrix
+      Stein lemma, and K4 only needs the scalar free entropy of Gaussian noise); Nishimori proved in
+      coordinates, not via `Bayes/Estimation.lean` (`integral_posterior_eq_integral_compProd` takes a kernel
+      and a `posterior`; unifying them through `ae_eq_posterior_gaussianObs_of_mul_eq_mul` is an open
+      refactor). The draft's "Gaussian prior check" is dropped (unbounded prior, not covered).
+      Original plan:
   - For any probability prior `μ` on `ℝ` with bounded support (`∀ᵐ x ∂μ, |x| ≤ R`):
     `hasDerivAt_gaussianChannelFreeEntropy` (`F'(λ) = q(λ) / 2`, (7.43)),
     `hasDerivAt_gaussianChannelMutualInfo` (`I'(λ) = MMSE(λ) / 2`, (7.42)),
@@ -2068,7 +2092,13 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
     sparse vector denoising, and explicit Gaussian prior check `F_N(λ) = λ/2 - (1/2) log(1+λ)`.
   - Record in the comparison remark why bounded support is assumed (unbounded `MemLp id 2 μ` needs
     an extra truncation/monotonicity approximation not yet formalized).
-- [ ] **K4. Section 7.3 & Appendices 7.A--7.B: denoising a sparse vector.**
+- [x] **K4. Section 7.3 & Appendices 7.A--7.B: denoising a sparse vector.** *Done (2026-12-21), including the
+      MMSE phase transition (`SparseVectorMMSE.lean`, see below). Split into `SparseVectorDenoising.lean` (811 lines) and
+      `SparseVectorDenoisingAppendix.lean`. Generic additions: `integral_Iic_log_one_add_exp_le`,
+      `integral_Ioi_log_one_add_exp_le`, `integral_prod_exp_mul_pi_gaussianReal`,
+      `sum_card_filter_eq_sq_eq_card_filter_eq`; Mathlib's `integrable_comp_eval` and
+      `Fintype.sum_eq_add_sum_subtype_ne` replaced hand-written blocks. Blueprint
+      `thm:inference-zk:sparse-vector-free-entropy`, `thm:inference-zk:sparse-vector-decay`.*
       New file: `ForMathlib/Probability/Distributions/Gaussian/SparseVectorDenoising.lean`.
   - Any `Fintype ι` (`Nonempty ι`, `d = card ι`), `c > 0`, `Δ > 0`, specializing to `d = 2^N`,
     `c = N`:
@@ -2079,17 +2109,31 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
     and Lipschitz bound (7.66).
   - Free entropy limit (Theorem 15, (7.57)--(7.58)): `Φ_N(Δ) → max (1 / (2 * Δ) - α) 0` when
     `log d_N / N → α` (specializing to `d = 2^N`, `α = log 2`, `Δ_c = 1 / (2 * log 2)`).
-  - MMSE phase transition (`q_N → 0, MMSE_N → 1` for `Δ > Δ_c`; `q_N → 1, MMSE_N → 0` for
-    `Δ < Δ_c`) from convexity and I-MMSE, plus argmax error bound.
+  - MMSE phase transition (`MMSE_N → 1` for `Δ > Δ_c`; `MMSE_N → 0` for `Δ < Δ_c`): **done, proved
+    directly** in `SparseVectorMMSE.lean` instead of through convexity and I-MMSE. Lower bound: the Bayes
+    risk is at least `E[∑ w_i − max w_i]` with `w_i = exp (a y_i − a²/2)` (Cameron–Martin for one
+    coordinate, `pi_gaussianReal_map_add_smul_single`), splitting at `y_i ≤ t`; upper bound: the threshold
+    estimator `1{y_j > t}` with Gaussian Chernoff tails. Non-asymptotic forms
+    `ofReal_sub_le_sparseVectorMMSE_of_lt`, `sparseVectorMMSE_le_of_gt`; limits
+    `tendsto_sparseVectorMMSE_one`, `tendsto_sparseVectorMMSE_zero` for any family with `card → ∞`
+    (`d = 2^N`, `a² = N/Δ`). New generic lemma `gaussianReal_withDensity_exp_mul_sub`
+    (`N(0,1).withDensity (exp (a g − a²/2)) = N(a,1)`), which also shortened
+    `integral_gaussianReal_add_const_eq_smul`. Blueprint `thm:inference-zk:sparse-vector-mmse`.
   - Appendix 7.A (Lemma 10): exponential decay `N * Φ_N(Δ) ≤ exp (-K * N)` (eventually) for ALL
     `Δ > Δ_c`, fixing the printed proof bug in (7.75)--(7.77) (which only worked for `Δ > 3/(2 log 2)`
     when bounding `P(Z > b) ≤ exp(-b²/2)` with `b` negative).
   - Appendix 7.B: exact replicated moment identity (7.89) for all `n : ℕ`, `Fintype ι`, `c > 0`,
     `Δ > 0`, plus the exact counts/exponents of the three replica-symmetric classes (noting the
     printed `n²/Δ` vs `n²/(2Δ)` typo and the sign typo in (7.92)).
-- [ ] **K5. Exercise 7.2.** Simulation and plotting of Rademacher, Gaussian, and Gauss--Bernoulli
+- [x] **K5. Exercise 7.2.** *Recorded as not formalized (the three posteriors are, K2).* Simulation and plotting of Rademacher, Gaussian, and Gauss--Bernoulli
       estimators; not formalized (recorded in blueprint).
-- [ ] **K6. Blueprint & verification.** Add Chapter 7 subsection, four-question comparison remark,
+- [x] **K6. Blueprint & verification.** *Done (2026-12-21): nodes for K1--K4, two comparison remarks, the errata remark with all eight items. Earlier partial note (2026-12-21, review): subsection "7. Chapter 7:
+      Bayes-optimal point estimation and the Nishimori identity" of `inference_zdeborova.tex` with
+      `thm:inference-zk:nishimori`, `mmse`, `mmae`, `obd`, the comparison remark
+      `rem:inference-zk:chapter7-estimation-comparison` and the errata remark `rem:inference-zk:chapter7-errata`
+      ((7.18), (7.22)), and the 13 K1 names in `lean_decls`. Missing: nodes for K2 (`Channel.lean`,
+      `Posteriors.lean`), K3, K4, the remaining errata (items 1, 4--8 below), and the final verification.*
+      Original item: Add Chapter 7 subsection, four-question comparison remark,
       and errata remark (`rem:inference-zk:chapter7-errata`) to
       `blueprint/src/chapters/inference_zdeborova.tex`, update `blueprint/lean_decls`, run
       `lake build`, `lake lint -- <changed>`, `check_blueprint_uses.py`, `check_blueprint_decls.py`.
@@ -2132,7 +2176,9 @@ done, G31b partly). Three commits are Chapter 7: `39570819` (K1, `Bayes/Estimati
    - D6. `SparseVectorDenoising.lean:302` `integral_pi_split_coord` (private) re-proves what
      `MeasureTheory.integral_pi_snoc`, `integral_integral_pi_snoc` (`Integral/PiSnoc.lean`) and
      `integral_pi_eq_integral_integral_piEquivPiSubtypeProd_symm` (`Constructions/PiSubtypeProd.lean`) say.
-   - D7. The bounds of the sparse-vector free entropy by `max` and `+ log d` (`max_sub_le_sparseVectorFreeEntropy`,
+   - D7 (done for `abs_log_sparseVectorPartition_le`/`abs_log_sparseVectorNullZ_le` through the new
+     `abs_log_inv_card_mul_sum_exp_le`; the `max`/`log d` bounds are proved by Jensen on the planted term, which
+     `max_le_inv_mul_log_sum_exp` does not give, so they stay). The bounds of the sparse-vector free entropy by `max` and `+ log d` (`max_sub_le_sparseVectorFreeEntropy`,
      `sparseVectorFreeEntropy_le_log_one_add_exp_add`, `abs_log_sparseVectorPartition_le`) should come from
      `log_sum_mem_Icc_sup'_log`, `max_le_inv_mul_log_sum_exp` and `abs_log_sum_exp_sub_le_of_forall`
      (`Analysis/SpecialFunctions/LogSumExp*.lean`): `sparseVectorPartition` is a finite sum of exponentials.
@@ -2179,6 +2225,59 @@ done, G31b partly). Three commits are Chapter 7: `39570819` (K1, `Bayes/Estimati
 Posteriors build but are unregistered). Nothing in the Chapter 7 files was edited by the reviewer, because
 the author may be working in them.
 
+### Second review: commits `5a44e980..7f329119` (2026-12-21, 17:37)
+
+Written for: the runner who continues Chapter 7. Build of the five Chapter 7 modules at `7f329119`; the
+scans of the first review rerun; Octo as in the first review (no new queries were needed).
+
+*Progress since the first review.* The four files are registered (`ba830c71`, `7f329119`;
+`mk_all --check` passes). `Channel.lean` and `Posteriors.lean` build without warnings and `Posteriors.lean` was
+split from `Channel.lean`. `SparseVectorDenoising.lean` has no `sorry` and builds, with eight over-long lines.
+`IMMSE.lean` now has the derivative of the free entropy, mutual information and overlap, and convexity and
+concavity, with no `sorry`. The Gauss--Bernoulli posterior takes the prior as the mixture
+`(1 - rho) delta_0 + rho N(0, 1)` (the endpoints are allowed). D6 is partly done: the file uses Mathlib's
+`measurePreserving_piEquivPiSubtypeProd`, but keeps its own `splitCoordEquiv`.
+
+*Findings.*
+1. **The committed tree does not build.** `IMMSE.lean` (registered) has 51 compile errors from line 76 on
+   (`Function expected`, failed `rw`, unsolved goals, a placeholder that cannot be synthesized), so the root
+   build, `lake lint`, `checkdecls` and CI fail at `7f329119`. The file was being edited at the time of review
+   (modified at 17:36), so the reviewer did not touch it. Rule: a file is registered only when it compiles;
+   develop in a scratch `module` file and copy it in when it builds, because every saved state is committed.
+2. **Size and proof length.** `IMMSE.lean` has 1110 lines and `SparseVectorDenoising.lean` 1026 (new files
+   have at most 1000). Proofs of 182 (`hasDerivAt_scalarChannelOverlap`), 161
+   (`hasDerivAt_scalarChannelFreeEntropy`), 113 (`sparseVectorFreeEntropy_le_integral_log_one_add_exp`), 88
+   (`klDiv_compProd_gaussianKernel_eq_mutualInfo`), 84 (`gaussianObs_joint_swap_apply_prod`,
+   `integral_pow_sparseVectorPartition`), 81, 80, 78, 78, 71 lines; `have`s of 92 (`hpt`), 53 (`hdom`), 45
+   (`hsum_int`), 35, 34, 33 lines. The two derivative proofs repeat one domination argument (`hdom`: a
+   bound by `R (R + |z| / (2 sqrt (lam / 2))) + R^2 / 2`): state it once as a lemma over the integrand and
+   apply it twice. The pattern "free entropy, overlap, mutual information" is the same differentiation
+   under the integral three times; a general lemma `HasDerivAt (fun lam => integral of F lam) ...` with an
+   integrable bound on the `lam`-derivative (`hasDerivAt_integral_of_dominated_loc_of_deriv_le`, or
+   `LogSmoothing.hasDerivAt_integral_mul_exp_comp_add_gaussianReal`) removes most of the length.
+3. **Still open duplicates from the first review:** D7 (the `log` of a finite sum of exponentials bounds:
+   `SparseVectorDenoising.lean` does not use `log_sum_mem_Icc_sup'_log`, `max_le_inv_mul_log_sum_exp` or
+   `abs_log_sum_exp_sub_le_of_forall`), D8 (`Posteriors.lean` does not use `gaussianPDF_zero_one_mul_exp`,
+   `volume_tilted_mul_sub_mul_sq_eq_gaussianReal` or Tau Ceti's `gaussianPosterior`), D9/D10 (the two wrappers
+   of `Estimation.lean` and `integral_sub_integral_sq_le_integral_sub_const_sq`, which is used in
+   `FreshFieldSecondOrder.lean` and `InterpolationReplica.lean`: derive it from
+   `integral_norm_sub_sq_condExp_le` with the trivial sigma-algebra, or keep one), D11 (`IMMSE.lean` imports
+   only `GaussianStein`, not `LogSmoothing`).
+   - D12. `integral_posterior_pi_eq_integral_pi_succ` and `integral_posterior_pair_eq_integral_prod`
+     (`Estimation.lean`) are one-line applications of `integral_posterior_eq_integral_compProd` with a
+     different shape of `f`: they are wrappers in the sense of the portkey rule. Keep them only because the
+     blueprint cites them as the named replica forms of (7.40); otherwise state the one general lemma.
+4. **Hypotheses.** `IMMSE.lean` keeps the bounded prior `|x| <= R` a.e. in every theorem (`hR`, `hsupp`).
+   The book only needs a finite second moment (its (7.42)--(7.43) are derived for such priors and the Gaussian
+   prior example is covered); state the theorems for `MemLp id 2 mu` (domination by `x^2` and `|x| |z|` in place of
+   `R`), or record in the blueprint comparison remark why the bounded case is the formalized one. No
+   hypothesis is a conclusion of the book.
+5. **Blueprint.** Still no Chapter 7 node, `lean_decls` entry or comparison remark (K6); the last blueprint
+   edit is `ab42e448`. Do it for K1 and the finished files first; do not wait for `IMMSE.lean` to compile.
+6. **Conventions.** Eight lines over 100 characters in `SparseVectorDenoising.lean` (133, 539, 547, 824, 863,
+   931, 985, 992) and eleven in `IMMSE.lean` (664, 714, 913, 953, 956, 972 `rw` already closes the goal, 992, 1001,
+   1006, 1034, 1081, 1089); no Q1--Q5 lines yet.
+
 ### Source-versus-Lean errata spotted before formalizing Chapter 7
 1. (7.10) Gauss--Bernoulli posterior: first denominator drops `/ (2 Δ (N + Δ))` in the exponent;
    Figure 7.2.2 caption says "Gaussian prior" instead of "Gauss-Bernoulli prior".
@@ -2192,3 +2291,45 @@ the author may be working in them.
    `1/N` and writes `x²`, (7.70) drops `(1 - ε)`, (7.77) writes `e^{-ε N}` instead of `e^{-ε f N}`.
 8. Appendix 7.B: case 1 writes `n²/Δ` instead of `n²/(2Δ)`; (7.92) flips the sign to
    `log 2 - 1/(2Δ)`; (7.93) writes `𝔼 Z^n = 0` instead of `(1/(nN)) log 𝔼 Z^n → 0`.
+
+### Chapter 7 closing status and remaining refactors (2026-12-21)
+
+All of K1--K6 are ticked. What was *kept* and why (Task 2/3 audit):
+- `IMMSE.lean` assumes a bounded prior (`∀ᵐ x ∂μ, |x| ≤ R`): the book needs only a finite second moment; the
+  weakening needs a truncation argument and no later result uses it. It is scalar: the vector version needs the
+  matrix Stein lemma and nothing else needs it.
+- `Channel.lean`: the hypothesis `Integrable (log Z)` is now derived from `MemLp id 2 μ`
+  (`integrable_log_gaussianChannelZ`, with the bounds `log_gaussianChannelZ_le`, `neg_le_log_gaussianChannelZ`) and removed from (7.35)
+  and (7.39). It stays only in (7.34), which has no moment hypothesis.
+- `posterior_gaussBernoulli_gaussianObs` assumes `0 < ρ < 1`; the book allows `ρ ∈ [0, 1]`. The endpoints are the
+  point mass and the Gaussian posterior (`posterior_gaussian_gaussianObs`); a two-line corollary is open.
+- Scalar `ScalarChannel.lean` uses the observation `Y = √λ x₀ + z`; `Channel.lean` uses `Y = X + N(0, Δ I)`. Unify
+  through `y_scalar = √λ y_channel` if a vector I-MMSE is ever needed (the MMSE phase transition did not need it).
+- The scalar Nishimori identity (`integral_mul_scalarChannelPosteriorMean_eq_overlap`) is proved in the
+  observation coordinate `Y = sqrt(lam) x0 + z` by `field_simp` (15 lines). Going through
+  `Bayes/Estimation.lean` (`integral_mul_posterior_mean_eq_integral_sq`) would first need the scalar channel as a
+  Markov kernel and the identification `kappa†mu y = mu.tilted (scalarChannelEnergy lam y)` almost everywhere,
+  which is longer than the direct proof. *Kept: no gain.*
+- `integrable_comp_eval` (Mathlib) replaced hand-written coordinate-integrability blocks in `CompoundMean`,
+  `RareEventTotalCount`, `PiLogIntegralExpSum`, `PoissonCloudLogPartition`, `IndependentEnergyTerms`,
+  `WishartLogDet`, and in the Chapter 7 files. The remaining occurrences of
+  `(measurePreserving_eval ...).integrable_comp_of_integrable` in the spin-glass files are one-line uses that
+  need the measure-preserving map for other purposes in the same proof; *kept, rewrite only when touched.*
+- Done in the last pass: `abs_log_inv_card_mul_sum_exp_le` (new, `Analysis/SpecialFunctions/LogSumExp.lean`,
+  `|log ((card a)⁻¹ ∑ exp u)| ≤ sup |u|`) replaced two copies of a 30-line argument in
+  `SparseVectorDenoising.lean` and *sharpened* both bounds (the term `log d` is gone from
+  `abs_log_sparseVectorPartition_le` and `abs_log_sparseVectorNullZ_le`); Mathlib's
+  `measurePreserving_funUnique` replaced the 16-line `h2` of `measurePreserving_splitCoordEquiv`;
+  `Real.tendsto_sqrt_atTop` replaced `hsqrt_top`; `toNNReal_eq_zero` replaced the two nonzero-variance
+  lemmas of `Posteriors.lean`; two generic `ENNReal` odds-weight identities
+  (`ofReal_mul_one_add_ofReal_mul_ofReal_one_div[_inv]`, private) replaced `h1`/`h2`;
+  `rpow_neg_one_div_two_eq_inv_sqrt` (private) replaced the two `hpow` blocks in `Channel.lean`;
+  all proofs of the Chapter 7 files are at most 50 lines, the longest `have` is 16 lines (`hpdf`, `Channel.lean`),
+  and no `nlinarith` is left.
+
+The MMSE phase transition of Section 7.3 is formalized (`SparseVectorMMSE.lean`, above). Open items: the
+Exercise 7.2 simulations are numerical experiments and are not formalizable; the optional generalizations
+listed above remain. `VerifyRepository` was not available.
+Trap added: an unanchored `str.index` in a scripted edit duplicated half of `Posteriors.lean`; anchor every
+slice after the declaration being edited.
+
