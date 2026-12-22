@@ -599,6 +599,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScalarChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SignalChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingDerivatives
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingRegularity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SparseVectorDenoising

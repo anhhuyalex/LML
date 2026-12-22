@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Posteriors
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SignalChannel
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 public import TauCeti.Probability.Distributions.Gaussian.Basic
 public import TauCeti.Probability.Kernel.Posterior
@@ -145,120 +146,6 @@ theorem card_symPairs_le_sq {ι : Type*} [Fintype ι] [LinearOrder ι] :
   · linarith [mul_le_mul_of_nonneg_left hpos (Nat.cast_nonneg (Fintype.card ι) :
       (0 : ℝ) ≤ Fintype.card ι)]
   · simp [h0] at h ⊢; linarith
-
-/-! ### General posterior for additive unit-variance Gaussian channels -/
-
-section GaussianSignalPosterior
-
-variable {α κ : Type*} [MeasurableSpace α] [Fintype κ]
-
-/-- Joint log-likelihood energy `∑ k, (y k * g x k - g x k ^ 2 / 2)` for observations
-`Y k ∼ N(g x k, 1)`. -/
-def gaussianSignalEnergy (g : α → κ → ℝ) (y : κ → ℝ) (x : α) : ℝ :=
-  ∑ k : κ, (y k * g x k - g x k ^ 2 / 2)
-
-omit [MeasurableSpace α] in
-omit [MeasurableSpace α] in
-/-- Unfolding lemma for `gaussianSignalEnergy`. -/
-theorem gaussianSignalEnergy_def (g : α → κ → ℝ) (y : κ → ℝ) (x : α) :
-    gaussianSignalEnergy g y x = ∑ k : κ, (y k * g x k - g x k ^ 2 / 2) :=
-  (rfl)
-
-omit [MeasurableSpace α] in
-/-- Factorization of the unit-variance product Gaussian density `∏ k, N(g x k, 1)(y k)`. -/
-theorem prod_gaussianPDFReal_signal_eq (g : α → κ → ℝ) (x : α) (y : κ → ℝ) :
-    (∏ k : κ, gaussianPDFReal (g x k) 1 (y k)) =
-      (√(2 * π))⁻¹ ^ Fintype.card κ * exp (-(∑ k : κ, y k ^ 2) / 2) *
-        exp (gaussianSignalEnergy g y x) := by
-  have hpt (k : κ) : gaussianPDFReal (g x k) 1 (y k) =
-      (√(2 * π))⁻¹ * exp (-(y k ^ 2) / 2) * exp (y k * g x k - g x k ^ 2 / 2) := by
-    simp only [gaussianPDFReal, NNReal.coe_one, mul_one, mul_assoc]
-    rw [← exp_add]
-    congr 2
-    ring
-  simp_rw [hpt, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← Real.exp_sum,
-    ← Finset.sum_div, ← Finset.sum_neg_distrib]
-  rw [gaussianSignalEnergy_def]
-
-/-- **General posterior for an additive unit-variance Gaussian channel:** let `ν` be a
-probability prior on a standard Borel space `α`, `g : α → κ → ℝ` measurable, and
-`κ_ch x = ∏ k, N(g x k, 1)`. If a Markov kernel `η` satisfies
-`η y = ν.tilted (gaussianSignalEnergy g y)` for every `y`, then `η =ᵐ[κ_ch ∘ₘ ν] κ_ch†ν`. -/
-theorem ae_eq_posterior_gaussianSignal [StandardBorelSpace α] [Nonempty α] {ν : Measure α}
-    [IsProbabilityMeasure ν] {g : α → κ → ℝ} (hg : Measurable g)
-    {κ_ch : Kernel α (κ → ℝ)} [IsMarkovKernel κ_ch]
-    (hκ : ∀ x, κ_ch x = Measure.pi fun k : κ => gaussianReal (g x k) 1)
-    {η : Kernel (κ → ℝ) α} [IsMarkovKernel η]
-    (hη : ∀ y, η y = ν.tilted (gaussianSignalEnergy g y)) :
-    η =ᵐ[κ_ch ∘ₘ ν] κ_ch†ν := by
-  let L : α → (κ → ℝ) → ℝ≥0∞ := fun x y =>
-    ENNReal.ofReal (∏ k : κ, gaussianPDFReal (g x k) 1 (y k))
-  let pre : (κ → ℝ) → ℝ≥0∞ := fun y =>
-    ENNReal.ofReal ((√(2 * π))⁻¹ ^ Fintype.card κ * exp (-(∑ k : κ, y k ^ 2) / 2))
-  let Z : (κ → ℝ) → ℝ := fun y => ∫ x, exp (gaussianSignalEnergy g y x) ∂ν
-  have hgk (k : κ) : Measurable fun x => g x k := (measurable_pi_apply k).comp hg
-  have hEm (y : κ → ℝ) : Measurable (gaussianSignalEnergy g y) :=
-    Finset.measurable_sum Finset.univ fun k _ =>
-      (measurable_const.mul (hgk k)).sub (((hgk k).pow_const 2).div_const 2)
-  have hL_meas : Measurable (Function.uncurry L) := by
-    refine Measurable.ennreal_ofReal (Finset.measurable_prod Finset.univ fun k _ => ?_)
-    have h1 : Measurable fun p : α × (κ → ℝ) => g p.1 k := (hgk k).comp measurable_fst
-    have h2 : Measurable fun p : α × (κ → ℝ) => p.2 k :=
-      (measurable_pi_apply k).comp measurable_snd
-    exact measurable_const.mul (Measurable.exp
-      ((((h2.sub h1).pow_const 2).neg).div_const (2 * (1 : ℝ≥0))))
-  have hκ_dens (x : α) : κ_ch x = volume.withDensity (L x) := by
-    have hpi : Measure.pi (fun k : κ => gaussianReal (g x k) 1) =
-        volume.withDensity fun y : κ → ℝ => ∏ k : κ, gaussianPDF (g x k) 1 (y k) := by
-      have hsf (k : κ) : SigmaFinite ((volume : Measure ℝ).withDensity
-          (gaussianPDF (g x k) 1)) := by
-        rw [← gaussianReal_of_var_ne_zero (g x k) one_ne_zero]; infer_instance
-      rw [show (fun k : κ => gaussianReal (g x k) 1) =
-          fun k : κ => volume.withDensity (gaussianPDF (g x k) 1)
-          from funext fun k => gaussianReal_of_var_ne_zero (g x k) one_ne_zero]
-      exact TauCeti.pi_withDensity (fun _ : κ => (volume : Measure ℝ))
-        (fun k : κ => measurable_gaussianPDF (g x k) 1)
-    rw [hκ x, hpi]
-    refine congrArg (volume.withDensity ·) (funext fun y => ?_)
-    exact (ENNReal.ofReal_prod_of_nonneg fun k _ => gaussianPDFReal_nonneg (g x k) 1 (y k)).symm
-  have hf_meas (y : κ → ℝ) :
-      Measurable fun x => ENNReal.ofReal (exp (gaussianSignalEnergy g y x) / Z y) :=
-    ((hEm y).exp.div_const _).ennreal_ofReal
-  have hZ_pos (y : κ → ℝ) : 0 < Z y := by
-    have hle (x : α) : gaussianSignalEnergy g y x ≤ ∑ k : κ, y k ^ 2 / 2 :=
-      Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (g x k - y k)]
-    have hint : Integrable (fun x => exp (gaussianSignalEnergy g y x)) ν :=
-      (integrable_const (exp (∑ k : κ, y k ^ 2 / 2))).mono' (hEm y).exp.aestronglyMeasurable
-        (.of_forall fun x => by
-          rw [Real.norm_of_nonneg (exp_pos _).le]; exact exp_le_exp.2 (hle x))
-    rw [show Z y = ∫ x, exp (gaussianSignalEnergy g y x) ∂ν from rfl,
-      integral_pos_iff_support_of_nonneg (fun _ => (exp_pos _).le) hint]
-    have hsupp : Function.support (fun x => exp (gaussianSignalEnergy g y x)) = Set.univ := by
-      ext x; simp [(exp_pos _).ne']
-    rw [hsupp, measure_univ]
-    exact zero_lt_one
-  have hη_dens (y : κ → ℝ) :
-      η y = ν.withDensity fun x => ENNReal.ofReal (exp (gaussianSignalEnergy g y x) / Z y) := by
-    ext s hs
-    have hle (x : α) : gaussianSignalEnergy g y x ≤ ∑ k : κ, y k ^ 2 / 2 :=
-      Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (g x k - y k)]
-    have hint : Integrable (fun x => exp (gaussianSignalEnergy g y x)) ν :=
-      (integrable_const (exp (∑ k : κ, y k ^ 2 / 2))).mono' (hEm y).exp.aestronglyMeasurable
-        (.of_forall fun x => by
-          rw [Real.norm_of_nonneg (exp_pos _).le]; exact exp_le_exp.2 (hle x))
-    rw [hη y, tilted_apply' ν (gaussianSignalEnergy g y) hs, withDensity_apply _ hs]
-  refine ae_eq_posterior_of_mul_eq_mul (μ := ν) (ν := ν) (ρ := volume)
-    (p := fun _ => 1) (L := L)
-    (f := fun y x => ENNReal.ofReal (exp (gaussianSignalEnergy g y x) / Z y))
-    (q := fun y => pre y * ENNReal.ofReal (Z y))
-    measurable_const hL_meas hf_meas (by simp) hκ_dens hη_dens fun y => .of_forall fun x => ?_
-  have hpre : 0 ≤ (√(2 * π))⁻¹ ^ Fintype.card κ * exp (-(∑ k : κ, y k ^ 2) / 2) := by
-    positivity
-  simp only [one_mul, L, prod_gaussianPDFReal_signal_eq g x y, pre]
-  rw [ENNReal.ofReal_mul hpre, mul_assoc, ← ENNReal.ofReal_mul (hZ_pos y).le,
-    mul_div_cancel₀ _ (hZ_pos y).ne']
-
-end GaussianSignalPosterior
 
 /-! ### Spike-Wigner and spike-Wishart models (Sections 8.1 and 8.2) -/
 

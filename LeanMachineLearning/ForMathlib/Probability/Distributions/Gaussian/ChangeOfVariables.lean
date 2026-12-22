@@ -174,6 +174,37 @@ theorem gaussianReal_zero_eq_map_sqrt_mul (v : ℝ≥0) :
   congr 1
   exact NNReal.eq (Real.sq_sqrt v.coe_nonneg).symm
 
+
+/-! ### Shifts of product Gaussians -/
+
+section PiShift
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Shifting an i.i.d. standard Gaussian vector coordinatewise by `c` is the product of the shifted
+Gaussian laws. -/
+theorem pi_gaussianReal_map_add_vec (c : ι → ℝ) :
+    (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun z => z + c) =
+      Measure.pi fun j => (gaussianReal 0 1).map (· + c j) := by
+  have hprob (j : ι) : IsProbabilityMeasure ((gaussianReal 0 1).map (· + c j)) :=
+    ⟨by rw [Measure.map_apply (measurable_add_const _) MeasurableSet.univ]; simp⟩
+  have := Measure.pi_map_pi (X := fun _ : ι => ℝ) (Y := fun _ : ι => ℝ)
+    (μ := fun _ : ι => gaussianReal 0 1) (f := fun j x => x + c j)
+    fun j => (measurable_add_const (c j)).aemeasurable
+  exact this
+
+/-- The product of unit-variance Gaussians with means `c` is the i.i.d. standard Gaussian shifted
+by `c`. -/
+theorem pi_gaussianReal_one_eq_map_add (c : ι → ℝ) :
+    (Measure.pi fun j => gaussianReal (c j) 1) =
+      (Measure.pi fun _ : ι => gaussianReal 0 1).map fun z j => c j + z j := by
+  have hfun : (fun z j => c j + z j) = fun z : ι → ℝ => z + c :=
+    funext fun z => funext fun j => add_comm _ _
+  rw [hfun, pi_gaussianReal_map_add_vec]
+  exact congrArg Measure.pi (funext fun k => by rw [gaussianReal_map_add_const, zero_add]) |>.symm
+
+end PiShift
+
 end ProbabilityTheory
 
 /-! ### Rescaling -/

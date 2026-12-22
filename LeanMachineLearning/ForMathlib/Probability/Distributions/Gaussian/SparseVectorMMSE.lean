@@ -52,18 +52,6 @@ namespace ProbabilityTheory
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Shifting an i.i.d. standard Gaussian vector coordinatewise by `c` is the product of the shifted
-Gaussian laws. -/
-theorem pi_gaussianReal_map_add_vec (c : ι → ℝ) :
-    (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun z => z + c) =
-      Measure.pi fun j => (gaussianReal 0 1).map (· + c j) := by
-  have hprob (j : ι) : IsProbabilityMeasure ((gaussianReal 0 1).map (· + c j)) :=
-    ⟨by rw [Measure.map_apply (measurable_add_const _) MeasurableSet.univ]; simp⟩
-  have := Measure.pi_map_pi (X := fun _ : ι => ℝ) (Y := fun _ : ι => ℝ)
-    (μ := fun _ : ι => gaussianReal 0 1) (f := fun j x => x + c j)
-    fun j => (measurable_add_const (c j)).aemeasurable
-  exact this
-
 /-- Shifting an i.i.d. standard Gaussian vector by `a e_i` reweights it by `exp (a y_i - a² / 2)`
 (Cameron--Martin for one coordinate). -/
 theorem pi_gaussianReal_map_add_smul_single [DecidableEq ι] (a : ℝ) (i : ι) :
