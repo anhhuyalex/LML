@@ -53,8 +53,7 @@ $\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_o
 \end{itemize}
 \emph{B. Not proved yet, and planned} (the tasks are listed in \texttt{docs/Zdeborova\_plan.md}).
 \begin{itemize}
-\item Chapter~1: the Potts model of Exercise~1.6; the Landau expansion and critical slowing down of Appendix~1.B; the two
-counterexamples of the errata and the infinite-entropy example.
+\item Chapter~1: the Potts model of Exercise~1.6; the Landau expansion and critical slowing down of Appendix~1.B.
 \item Chapters~3 to~6: almost sure (not only mean) convergence in Exercise~3.1; the variational parametrization and zero
 temperature limit of Section~4.2; the equivalence of the two random graph models in Section~6.
 \item Chapters~7 to~9: the I-MMSE relation for a prior with only a finite second moment; the Wishart analogue of the spike
@@ -6533,6 +6532,23 @@ Theorem~\ref{thm:inference-zk:laplace-ratio} and Remark~\ref{rem:inference-zk:cw
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
 \end{remark}
 
+\begin{lemma}[The counterexamples of the errata]\label{lem:inference-zk:errata-counterexamples}
+  \lean{intervalIntegral.integral_indicator_Ioi_of_even,
+        Real.not_intervalIntegrable_inv_add_one_mul_exp_neg_mul_sq,
+        Real.summable_one_div_mul_log_pow_iff, Real.summable_one_div_mul_log_sq,
+        Real.not_summable_one_div_mul_log, Real.summable_weight_and_not_summable_mul_abs_log}
+  \leanok
+\zksource{Chapter 1, Theorem~2 and Theorem~4}
+(a) For an even $w$ integrable on $[-a,a]$, $\int_{-a}^a\mathbf 1_{(0,\infty)}w=\frac12\int_{-a}^aw$. (b) The function
+$x\mapsto e^{-cx^2}/(x+1)$ is not integrable on $[-1,1]$. (c) The weights $w_n=1/(n\log^2n)$, $n\ge2$, are summable, but
+$\sum_nw_n|\log w_n|=\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Split at $0$ and reflect. (b) Multiplying by the continuous $e^{cx^2}$ would make $1/(x+1)$ integrable. (c) Cauchy
+condensation turns $\sum1/(n\log^kn)$ into $\sum1/j^k$ up to a constant, and $|\log w_n|\ge\log n$ for $n\ge3$.
+\end{proof}
+
 \begin{remark}[Counterexamples to (1.13), and how the hypotheses on $g$ exclude them]
 \label{rem:inference-zk:laplace-observable-counterexample}
 \zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}
@@ -6576,7 +6592,8 @@ neither differentiability of $f$, nor $f''(x_0)<0$, nor $x_0\in(a,b)$; these are
 prefactor $\sqrt{2\pi/(n|f''(x_0)|)}$. The Lean theorem
 \texttt{tendsto\_intervalIntegral\_mul\_exp\_natCast\_div} assumes exactly these two hypotheses on $g$ and these
 hypotheses on $f$, together with $x_0\in(a,b)$, which the argument above does not need. The two counterexamples
-themselves are not formalized in Lean.
+are \texttt{intervalIntegral.integral\_indicator\_Ioi\_of\_even} (for every even weight) and
+\texttt{Real.not\_intervalIntegrable\_inv\_add\_one\_mul\_exp\_neg\_mul\_sq}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
 \end{remark}
 
@@ -6703,7 +6720,7 @@ about the free entropy in the limit is unaffected. See
 $\langle\mathcal H_N\rangle$ to be finite under the Gibbs measure. \emph{Reason:} $Z<\infty$ does not imply
 it. On $\{n\ge2\}$ with counting measure take $e^{f(n)}=1/(n\log^2n)$. Then $Z<\infty$, but
 $\sum_ne^{f(n)}|f(n)|=\infty$, so both the mean energy and the entropy of the Gibbs measure are infinite
-(this example is not formalized). The supremum formula of
+(\texttt{Real.summable\_weight\_and\_not\_summable\_mul\_abs\_log}). The supremum formula of
 Theorem~\ref{thm:inference-zk:variational-formula} holds nevertheless. Lean names:
 \texttt{integral\_tilted\_sub\_integral\_llr\_tilted}, \texttt{isLUB\_integral\_sub\_integral\_llr}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.

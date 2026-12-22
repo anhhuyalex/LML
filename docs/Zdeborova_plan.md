@@ -589,6 +589,10 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
      (constant 4 instead of the sharp 2; no sharp Gaussian Lipschitz concentration in the repository).
    - DONE (2026-12-22): Exercise 1.5 (II) one-step drift, `abs_mul_glauber_drift_sub_le`. The ODE itself is
      left out (needs concentration of the magnetization; false as stated from m = 0 when beta > 1).
+   - Exercise 3.1 a.s.: needs a rank-perturbation bound for the resolvent trace and a public bounded
+     differences inequality (generalize the private `binomialRandom_real_le_of_bounded_differences`).
+   - DONE (2026-12-22): errata counterexamples and the infinite-entropy example
+     (`ForMathlib/Analysis/{BertrandSeries,LaplaceObservableCounterexamples}.lean`).
 8. Done: `Gibbs.abs_log_integral_exp_sub_le` and `abs_log_integral_exp_sub_le_sqrt_variance` are
    stated for any probability measure, with only `Measurable (g ∘ t)` (no measurability of `g`);
    the finite-vector lemmas `abs_log_sum_mul_exp_sub_le(_sqrt)` are now corollaries through

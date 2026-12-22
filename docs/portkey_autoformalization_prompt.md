@@ -1,7 +1,7 @@
 You are formalizing, in Lean 4 and Mathlib, Krzakala–Zdeborová, *Statistical physics of inference*
-(Chapters 1–8, the blueprint chapter
+(Chapters 1–9, the blueprint chapter
 [`blueprint/src/chapters/inference_zdeborova.tex`](blueprint/src/chapters/inference_zdeborova.tex), the plan
-[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md), whose sections "Chapter 7" and "Chapter 8" are the status). The source text is
+[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md), whose section "Chapter 9: status and open to-do list" is the status). The source text is
 `/Users/qanguyen/Documents/obsidian/Zdeborova Statistical Physics source text.md`.
 
 Work on the repository, not just a report. First explain in your own words, comprehensibly for a human, what you need to do; then execute. The tasks below are ordered; quality comes before new mathematics. Make substantial progress, and leave every finished step sorry-free, built, linted and in the blueprint. Reuse prior work: search this repository, Mathlib and Tau Ceti before writing a helper (see the two search sections below). Write every declaration to Tau Ceti's conventions (section "Conventions", first block): LML code is meant to move into Tau Ceti, and where an LML rule and a Tau Ceti rule differ, Tau Ceti's wins.
@@ -56,94 +56,29 @@ LML depends on Tau Ceti (`TauCetiProject/TauCeti`), a large library of probabili
 
 ## Tasks for the next runner
 
-### Krzakala–Zdeborová, Chapters 1–8 (first priority)
+### Krzakala–Zdeborová, Chapters 1–9 (first priority)
 
-**Goal for this runner (standing instruction of the user, verbatim in substance).** Finish the tasks up
-to the end of Chapter 8 of the source text (lines 4081–4618 of the source file: 8.1 the spike-Wigner and
-spike-Wishart models, 8.2 the posterior as a partition sum, 8.3 the replica computation, 8.4 the rigorous proof by
-Guerra interpolation, 8.5 Exercises 8.1–8.2). As you work, search the repository for opportunities to unify the
-new code with the existing code, to avoid redundancy and to improve readability, maintainability, elegance and
-generality. Use the Octo tool with scopes `["repo:anhhuyalex/LML"]`; reuse prior work; identify refactoring
-opportunities and generalize lemmas when easy. Run Octo searches for duplicates and write generic helper lemmas and
-generic theorems; **this takes priority over pressing on with the source text.** For every theorem you write, ask
-whether concrete types (`ℝ^N`, `Fin N`, `volume`, a model Hamiltonian) can be replaced by general Mathlib objects
-and whether each hypothesis can be removed or weakened; do it when the proof allows, otherwise record in the plan
-what was kept and why (for example, no caller, or a numeric constant depends on it). A more beautiful, elegant and
-insightful library takes precedence over an unreadable, uninsightful formalization. Note every duplicated lemma or
-`have` that can be generalized and add it to the plan's to-do list.
+**Standing instruction of the user.** Finish the to-do list up to the end of Chapter 9. Search for duplicates and
+generalizations first (Octo, scope `["repo:anhhuyalex/LML"]`); this takes priority over new source text. Replace
+concrete types by Mathlib ones and weaken hypotheses when the proof allows; otherwise record in the plan what was
+kept and why. No thin wrapper definitions (scoped notations instead); model-independent lemmas go to `ForMathlib`.
 
-**Where things stand (22 December 2026).** Chapters 1–8 of Zdeborová's notes are formalized. The last full
-`lake build` (16601 jobs), `lake lint`, `lake exe checkdecls blueprint/lean_decls`, `lake exe mk_all --check`,
-`check_blueprint_decls.py --no-lake`, `check_blueprint_uses.py` and `xelatex` passed after the work below; nothing is
-committed by us. Chapter 8 is complete: lower bound (`Gaussian/SpikeEndpoints.lean`), L5 upper bound
-(`SpikeBin.lean`, `SpikeBins.lean`, `SpikeUpperBoundLimit.lean`: `exists_card_integral_log_spikeWignerZ_le` at finite
-`N` and `limsup_integral_log_spikeWignerZ_le`), L6 (`SpikePhaseTransition.lean`: `tendsto_integral_log_spikeWignerZ`,
-stationarity `eq_second_moment_sub_mmse_of_isMaxOn`) and Exercises 8.1 and 8.2 model 1 (Gaussian and Rademacher
-thresholds `λ > 1`), with blueprint nodes `thm:inference-zk:spike-upper-bound`, `spike-limit` and
-`spike-thresholds`. Numerical parts of Exercises 8.1(c) and 8.2 (model 2) are not formalizable (recorded in the
-comparison remark). Read [`docs/Zdeborova_L5_plan.md`](docs/Zdeborova_L5_plan.md) for the route.
-`VerifyRepository` has not been run (the tool was unavailable).
+**Where things stand (22 December 2026).** Chapters 1–9 are formalized except the items below; the blueprint remark
+`rem:inference-zk:gap-status` lists every unformalized item (A proved elsewhere, B planned, C left out, with reasons).
+Keep it in step with the plan. Full build, lint, `checkdecls`, `mk_all --check`, blueprint scripts and `xelatex` pass.
 
-**Thin-wrapper policy (applied 22 December 2026).** One-line wrappers with a `foo_def` lemma were removed:
-`scalarChannelEnergy/Z/Moment/PosteriorMean` (replaced by the scoped notations `Z[μ, lam, y]`, `Mom[k, μ, lam, y]`,
-`postMean[μ, lam, y]` in `ScalarChannel.lean`, which keep statements short without a definition),
-`separableSignal`, `separableDet`, `gaussianSignalEnergy`, `spikeWignerEnergy`, `spikeWishartEnergy`,
-`spikeScalarEnergy`, and the `rademacherReal` def (now a local notation `ℛ`). Helper lemmas were kept. Named
-quantities of the book (free entropy, overlap, MMSE, partition functions `spikeWignerZ`, `spikeScalarZ`) stay.
-Pitfall: once a wrapper is inlined, `field_simp`/`ring_nf` normalize *inside* integrals, so `generalize` the
-integrals (`generalize Z[μ, lam, y] = Z at *`) before `field_simp`.
-
-1. **Audit of the last 10 commits: done 22 December 2026** (section "Audit of the last 10 commits" at the end of
-   `docs/Zdeborova_L5_plan.md`). Repeat it for any new commits before starting new mathematics.
-2. **Style debt in the Chapter 8 files: done 22 December 2026.** `exists_card_integral_log_spikeWignerZ_le` was
-   split (main proof about 50 lines, no `longDeclaration` warning) into
-   `integral_integral_log_scalarChannelZ_signed_le`, `abs_integral_log_scalarChannelZ_signed_le`, the bin lemmas
-   (`measurableSet_overlap_bin`, `abs_overlap_sub_le_of_mem`, `overlap_mem_Icc`), `sum_sq_spikeStrength_le`,
-   `integral_separableLogZ_spike_clamp_le_log_sum_exp`, and the generic `integrable_log_sum_exp_sum_comp`
-   (`HoeffdingLogSumExp.lean`). The clamp/a.e.-coordinate duplicates now use `measurable_clamp_coord`,
-   `abs_clamp_le`, `clamp_eq_of_abs_le` (`SpikeEndpoints.lean`) and `Measure.ae_forall_pi_of_ae`;
-   `integral_map_rademacher` moved to `GaussianPoincareRademacher.lean`; the `nlinarith` calls in
-   `SpikePhaseTransition.lean` were replaced by `tanh_sq_lt_one`-style lemmas. The last `nlinarith` calls in
-   `SpikePhaseTransition.lean` are gone, and the main L5 proof is about 50 lines (new generic lemma
-   `integral_log_sum_exp_sum_comp_le_of_abs_le`, private `mean_signed_bin_le`). Nothing is open here.
-3. **Duplicates and generalizations (done or decided, 22 December 2026).** Done: `integrable_of_measurable_bound`
-   now replaces the hand-written `mono' (integrable_const _)` blocks in `Channel.lean` and in
-   `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean` (the `hRint`/`hi1`/`hi2` blocks). **Recorded, not
-   done, with reasons:** (a) the three-way cavity-path triple `hRcont`/`hRb`/`hRz` in `LogPartition.lean` and
-   `Stationarity.lean` differs in the index type `K`, the shift `D0` and the exponent, so a shared lemma would take
-   about ten parameters and not be shorter; (b) `hasDerivAt_scalarChannelFreeEntropy` is a derivative in the SNR
-   `lam` at fixed prior, whereas `hasDerivAt_separableFreeEntropy` differentiates in the strengths of a family of
-   features, so deriving one from the other is not shorter; (c) the mismatched-prior Gibbs inequality exists only
-   for the scalar channel (`ScalarChannelMismatch.lean`), no vector caller exists, so there is nothing to unify;
-   (d) finite-measure generalization of `SeparableChannel.lean` and re-deriving
-   `gaussianPrior_scalarChannelPosteriorMean` from the Chapter 7 kernel form: see item 2. If a future caller needs
-   (a) or (c), generalize then.
-4. **Wishart analogue (not in the book; closed, 22 December 2026).** Chapter 8 of the source text only *defines* the
-   spike-Wishart model and writes its posterior ("for completeness", no theorem, no exercise); the model and its
-   energy are already formalized in `SpikeModel.lean` (`spikeWishartSignal`, `spikeWishartZ`). A limit theorem for it
-   would go beyond the book. If it is ever wanted: the same bins argument with rectangular pairs `ι₁ × ι₂`.
-5. **Verification (once at the end of each item).** The full `lake build`, `lake lint`,
-   `lake exe checkdecls blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex`
-   (output to a scratch directory; delete `blueprint/src/print.pdf`). Then call `VerifyRepository` if it exists in
-   your session. Report with Q1–Q5 lines, the Octo queries, the git revision, and what remains open.
-6. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
-   Tau Ceti and Mathlib; renamed lemmas in blueprint `\lean{}` lists). Search the other way too: new
-   Tau Ceti results that make one of our `ForMathlib` lemmas redundant.
-7. **Tau Ceti conventions on the new files** (module docstrings with `## Main results`, Q1–Q5 lines for the report,
-   a row in `docs/TauCeti_improvement_candidates.md` for each LML lemma strictly more general than Tau Ceti's) and
-   on the Chapter 6 files (`Potts*.lean`, `RegularZeroField.lean`, `FixedCardinalityTransfer.lean`, `RandomSum.lean`,
-   `Dynamics/FixedPoints/Limit.lean`).
-8. **Chapter 7 leftovers (closed, 22 December 2026).** The Gauss–Bernoulli endpoints are not restated: `ρ = 1` is
-   `posterior_gaussian_gaussianObs` with mean `0` and variance `1`, and `ρ = 0` is the point-mass prior (the printed
-   formula divides by `1 − ρ`; a restatement would only be a thin specialization). `IMMSE.lean` stays on bounded priors
-   (no caller needs a finite second moment; Chapter 8 uses `[-R, R]`), and the free-entropy limit for fields `f ≥ 0`
-   stays as recorded in `rem:inference-zk:bethe-limit-scope` (it needs a perturbation argument that the book only
-   sketches). Reopen any of these only if a caller appears.
-
-The standard for every step is the "Every theorem you add or touch" rule below: before writing a lemma,
-search with Octo (`["repo:anhhuyalex/LML"]`), LeanExploreSearch and `rg` over Tau Ceti; ask whether `ℝ^N`,
-`Fin N`, `volume` or a model Hamiltonian can be replaced by a Mathlib object; if not, record in the plan what
-was kept and why.
+**Open (planned gaps), smallest first:**
+2. Exercise 1.6 (mean field Potts); Appendix 1.B (Landau expansion, critical slowing down).
+3. Exercise 3.1 almost surely (only convergence of the mean is proved). Route: (a) changing one column of `X` changes
+   `Y Yᵀ` by rank at most 2, so the normalized resolvent trace moves by `O(1/(M Im z))` (no such lemma yet; put it in
+   `ForMathlib/LinearAlgebra/Matrix/ResolventBounds.lean`); (b) bounded differences for independent columns gives
+   summable tails; no McDiarmid lemma is public here or checked in Mathlib (search first; a private Chebyshev version
+   is `binomialRandom_real_le_of_bounded_differences`, which the general lemma should subsume); (c) Borel--Cantelli
+   and a countable dense set of `z`. State the matrices on one probability space.
+4. Section 4.2 variational parametrization and zero temperature; Section 6 equivalence of the two random graph models.
+5. I-MMSE with a finite second moment; Wishart analogue of the spike limit.
+6. Research-size, plans only in the blueprint: `rem:inference-zk:plan-overlap` (overlap concentration behind (9.13),
+   (9.28)) and `rem:inference-zk:plan-state-evolution` (Theorem 16). Papers: `docs/literature/Zdeborova_ch9/`.
 
 ### M14 (second priority)
 

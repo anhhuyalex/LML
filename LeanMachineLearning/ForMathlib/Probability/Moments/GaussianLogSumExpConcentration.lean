@@ -726,7 +726,7 @@ end FiniteFamily
 
 section PiGaussian
 
-variable {α κ : Type*} [Fintype α] [Nonempty α] [Fintype κ]
+variable {α κ : Type*} [Fintype α] [Fintype κ]
 
 /-- **Gaussian concentration of a log-sum-exp of linear forms of i.i.d. Gaussians.** -/
 theorem hasSubgaussianMGF_log_sum_exp_sum_mul_pi_gaussianReal (c : α → ℝ) (s : α → κ → ℝ)
@@ -735,6 +735,8 @@ theorem hasSubgaussianMGF_log_sum_exp_sum_mul_pi_gaussianReal (c : α → ℝ) (
       ∫ z, Real.log (∑ a, Real.exp (c a + ∑ i, s a i * z i))
         ∂Measure.pi fun _ : κ => gaussianReal 0 v)
       (2 * (v * R ^ 2).toNNReal) (Measure.pi fun _ : κ => gaussianReal 0 v) := by
+  rcases isEmpty_or_nonempty α with _ | _
+  · simp
   have hg : HasGaussianLaw (fun (y : κ → ℝ) a => ∑ i, s a i * y i)
       (Measure.pi fun _ : κ => gaussianReal 0 v) := by
     have h := (iIndepFun_pi (Ω := fun _ : κ => ℝ) (μ := fun _ : κ => gaussianReal 0 v)
