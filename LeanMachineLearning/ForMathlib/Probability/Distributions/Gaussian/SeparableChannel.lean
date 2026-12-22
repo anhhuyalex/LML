@@ -259,6 +259,14 @@ theorem separable_integral_combine {u : K → α → ℝ} (hu : ∀ k, Measurabl
     integral_div]
   ring
 
+/-- Bounds on `a'` and `2 a a'` from `|a| ≤ A` and `|a'| ≤ C`, with one common constant. -/
+private theorem abs_two_mul_mul_le_of_abs_le {a a' A C : ℝ} (hA : |a| ≤ A) (hC : |a'| ≤ C) :
+    |a'| ≤ |C| + 2 * |A| * |C| ∧ |2 * a * a'| ≤ |C| + 2 * |A| * |C| := by
+  refine ⟨(hC.trans (le_abs_self C)).trans (le_add_of_nonneg_right (by positivity)), ?_⟩
+  have h := abs_mul_le_mul_of_abs_le (hA.trans (le_abs_self A)) (hC.trans (le_abs_self C))
+  rw [mul_assoc, abs_mul, abs_two]
+  linarith only [mul_le_mul_of_nonneg_left h zero_le_two, abs_nonneg C]
+
 /-- **Derivative of the expected log-partition function of a separable Gaussian channel along a
 path of signal strengths, at a fixed hidden signal `ξ`.**  The channel is
 `Y_k = a_k(r) u_k(ξ) + z_k`, `z_k` i.i.d. `N(0, 1)`, with prior `ν` and bounded measurable
@@ -278,13 +286,6 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
   have hsq : 0 ≤ B ^ 2 := sq_nonneg B
   have hDet : ∀ k x, |separableDet u ξ k x| ≤ B + 2 * B ^ 2 := fun k x =>
     (abs_separableDet_le hB hub ξ k x).trans (by have := (sq B).symm; linarith)
-  have hCt1 (k : K) (r : ℝ) : |a' k r| ≤ |C| + 2 * |A| * |C| :=
-    ((hC k r).trans (le_abs_self C)).trans (le_add_of_nonneg_right (by positivity))
-  have hCt2 (k : K) (r : ℝ) : |2 * a k r * a' k r| ≤ |C| + 2 * |A| * |C| := by
-    have h := abs_mul_le_mul_of_abs_le ((hA k r).trans (le_abs_self A))
-      ((hC k r).trans (le_abs_self C))
-    rw [mul_assoc, abs_mul, abs_two]
-    linarith only [mul_le_mul_of_nonneg_left h zero_le_two, abs_nonneg C]
   set R : (α → ℝ) → (K ⊕ K → ℝ) → ℝ := fun Y z =>
     (∫ x, Y x * Real.exp ((fun _ => (0 : ℝ)) x + ∑ k, z k * Sum.elim u (separableDet u ξ) k x)
       ∂ν) / ∫ x, Real.exp ((fun _ => (0 : ℝ)) x +
@@ -297,8 +298,8 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
     hasGaussianLaw_pi_eval (fun k => integral_eval_pi_gaussianReal k) (s := a) (s' := a')
     (c := fun k r => a k r ^ 2) (c' := fun k r => 2 * a k r * a' k r) (t := t) (δ := 1)
     (C := |C| + 2 * |A| * |C|) one_pos (fun k r _ => ha k r)
-    (fun k r _ => ((ha k r).pow 2).congr_deriv (by simp)) (fun k r _ => hCt1 k r)
-    (fun k r _ => hCt2 k r)
+    (fun k r _ => ((ha k r).pow 2).congr_deriv (by simp)) (fun k r _ => (abs_two_mul_mul_le_of_abs_le (hA k r) (hC k r)).1)
+    (fun k r _ => (abs_two_mul_mul_le_of_abs_le (hA k r) (hC k r)).2)
   simp only [separableLogZ_def, separableSignal_energy_eq]
   refine hmain.congr_deriv ?_
   have hRz : ∀ (Y : α → ℝ) ω, R Y (Sum.elim (fun k => a k t * ω k) fun j => a j t ^ 2) =
@@ -418,6 +419,24 @@ theorem abs_integral_separable_term_le {u : K → α → ℝ} {B : ℝ} (hB : 0 
     rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) hm 2
   linarith [abs_sub (2 * u k ξ * separableMean ν a u ξ z k) (separableMean ν a u ξ z k ^ 2)]
 
+/-- The expected log-partition function over the noise is bounded by a constant independent of
+the hidden signal `ξ`. -/
+private theorem abs_integral_separableLogZ_le [IsProbabilityMeasure ν] {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
+    {B : ℝ} (hub : ∀ k x, |u k x| ≤ B) {A : ℝ} (a : K → ℝ) (hA : ∀ k, |a k| ≤ A) (ξ : α) :
+    |∫ z, separableLogZ ν a u ξ z ∂Measure.pi fun _ : K => gaussianReal 0 1| ≤
+      ∫ z, ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2)
+        ∂Measure.pi fun _ : K => gaussianReal 0 1 := by
+  have hMz : Integrable (fun z : K → ℝ => ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2))
+      (Measure.pi fun _ : K => gaussianReal 0 1) :=
+    integrable_finsetSum _ fun k _ =>
+      ((((integrable_const (A * B)).add (integrable_abs_eval_pi_gaussianReal 0 1 k)).mul_const
+        (A * B)).add
+        (integrable_const _))
+  have := norm_integral_le_of_norm_le (μ := Measure.pi fun _ : K => gaussianReal 0 1)
+    (f := fun z => separableLogZ ν a u ξ z) hMz (ae_of_all _ fun z => by
+      simpa [Real.norm_eq_abs, probReal_univ] using abs_separableLogZ_le (ν := ν) hu hub a hA ξ z)
+  simpa only [Real.norm_eq_abs] using this
+
 /-- **Derivative of the free entropy of a separable Gaussian channel** along a path of signal
 strengths `a k r`, for bounded measurable features `u k`:
 `d/dr 𝔼 log Z = ∑ k, a k * a' k * 𝔼 (2 u k(ξ) ⟨u k⟩ - ⟨u k⟩²)`. -/
@@ -439,18 +458,8 @@ theorem hasDerivAt_integral_integral_separableLogZ [IsProbabilityMeasure ν] {u 
   have hFm : ∀ r, Measurable (F r) := fun r =>
     (measurable_separableLogZ (ν := ν) hu (fun k => a k r)).stronglyMeasurable
       |>.integral_prod_right' |>.measurable
-  have hMz : Integrable (fun z : K → ℝ => ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2)) Pz :=
-    integrable_finsetSum _ fun k _ =>
-      ((((integrable_const (A * B)).add (integrable_abs_eval_pi_gaussianReal 0 1 k)).mul_const
-        (A * B)).add
-        (integrable_const _))
-  have hFb : ∀ r ξ, |F r ξ| ≤ ∫ z, ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2) ∂Pz :=
-    fun r ξ => by
-      have := norm_integral_le_of_norm_le (μ := Pz) (f := fun z => separableLogZ ν
-        (fun k => a k r) u ξ z) hMz (ae_of_all _ fun z => by
-          simpa [Real.norm_eq_abs] using (abs_separableLogZ_le (ν := ν) hu hub (fun k => a k r)
-            (fun k => hA k r) ξ z))
-      simpa only [Real.norm_eq_abs] using this
+  have hFb := fun r ξ => abs_integral_separableLogZ_le (ν := ν) hu hub (fun k => a k r)
+    (fun k => hA k r) ξ
   have hFi : Integrable (F t) ν := integrable_of_measurable_bound (hFm t) (hFb t)
   have hF'm : AEStronglyMeasurable (F' t) ν :=
     (Finset.measurable_sum _ fun k _ =>

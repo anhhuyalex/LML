@@ -36,6 +36,18 @@ variable {ι α : Type*} [Fintype ι] [LinearOrder ι] [Nonempty ι] [Measurable
 
 local notation "Pz" => Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1)
 
+omit [Nonempty ι] [IsFiniteMeasure T] [NeZero T] in
+/-- The derivative integrand `2 u_k(ξ) ⟨u_k⟩ - ⟨u_k⟩²` is integrable in the noise. -/
+private theorem integrable_spike_derivative_term
+    (hv : ∀ i, Measurable fun x => v x i) (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R)
+    (a : SymPairs ι ⊕ ι → ℝ) (ξ : α) (k : SymPairs ι ⊕ ι) :
+    Integrable (fun z => 2 * spikeFeature v k ξ * separableMean T a (spikeFeature v) ξ z k -
+      separableMean T a (spikeFeature v) ξ z k ^ 2) Pz :=
+  ((integrable_integral_separablePosterior (ν := T) (measurable_spikeFeature hv) a ξ
+    (measurable_spikeFeature hv k) (abs_spikeFeature_le hR hR0 k)).const_mul _).sub
+    (integrable_integral_separablePosterior_sq (measurable_spikeFeature hv) a ξ
+      (measurable_spikeFeature hv k) (by positivity) (abs_spikeFeature_le hR hR0 k))
+
 private theorem integral_spike_derivative_integrand_le
     (hv : ∀ i, Measurable fun x => v x i) (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R)
     (hlam : 0 ≤ lam) (ξ : α) (θ : ℝ)
@@ -52,13 +64,10 @@ private theorem integral_spike_derivative_integrand_le
   set a : SymPairs ι ⊕ ι → ℝ := spikeStrength lam m θ
   set u : SymPairs ι ⊕ ι → α → ℝ := spikeFeature v with hu_def
   have hu : ∀ k, Measurable (u k) := measurable_spikeFeature hv
-  have hub : ∀ k x, |u k x| ≤ R * R + R := fun k => abs_spikeFeature_le hR hR0 k
-  have hbound : 0 ≤ R * R + R := by positivity
   set g : (SymPairs ι ⊕ ι) → ((SymPairs ι ⊕ ι) → ℝ) → ℝ :=
     fun k z => 2 * u k ξ * separableMean T a u ξ z k - separableMean T a u ξ z k ^ 2 with hg
   have hi (k : SymPairs ι ⊕ ι) : Integrable (g k) Pz :=
-    ((integrable_integral_separablePosterior (ν := T) hu a ξ (hu k) (hub k)).const_mul
-      (2 * u k ξ)).sub (integrable_integral_separablePosterior_sq hu a ξ (hu k) hbound (hub k))
+    integrable_spike_derivative_term hv hR0 hR a ξ k
   have hleft := (integrable_finsetSum (univ : Finset (SymPairs ι)) fun p _ => hi (Sum.inl p))
     |>.const_mul (lam / Fintype.card ι)
   have hright := (integrable_finsetSum (univ : Finset ι) fun i _ => hi (Sum.inr i)).const_mul
