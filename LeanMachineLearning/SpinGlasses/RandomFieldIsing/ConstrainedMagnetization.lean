@@ -32,6 +32,15 @@ open Filter Topology Finset
 
 namespace SpinGlasses
 
+/-- The sum of the field weights with a common shift `y` factorises over the sites. -/
+theorem sum_exp_mul_add_shift {N : ℕ} (h : Fin N → ℝ) (β y : ℝ) :
+    ∑ σ : Fin N → ℤˣ, Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i + y * ∑ i, ((σ i : ℤ) : ℝ)) =
+      ∏ i, 2 * Real.cosh (β * h i + y) := by
+  rw [← Real.sum_exp_sum_units_mul_eq_prod (fun i => β * h i + y)]
+  refine sum_congr rfl fun σ _ => congrArg Real.exp ?_
+  rw [mul_sum, mul_sum, ← sum_add_distrib]
+  exact sum_congr rfl fun i _ => by ring
+
 open scoped Classical in
 /-- **The constrained interpolating partition function** (Krzakala--Zdeborová, Section 2.3.2):
 the sum defining `rfimInterpolatedPartition` restricted to `∑ᵢ σᵢ = N m`. -/
@@ -117,21 +126,14 @@ theorem inv_mul_log_rfimConstrainedPartition_le (hN : N ≠ 0)
         Real.exp (-(y * N * m)) * ∏ i, 2 * Real.cosh (β * h i + y) := by
     calc ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
           Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i)
-        = ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
-            Real.exp (-(y * N * m)) * Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (β * h i + y)) := by
-          refine Finset.sum_congr rfl fun σ hσ => ?_
-          have hS : ∑ i, ((σ i : ℤ) : ℝ) = N * m := (Finset.mem_filter.1 hσ).2
-          rw [← Real.exp_add]
-          refine congrArg Real.exp ?_
-          rw [sum_mul_add_const, hS, Finset.mul_sum]
-          simp only [mul_left_comm β]
-          ring
       _ ≤ ∑ σ : Fin N → ℤˣ, Real.exp (-(y * N * m)) *
-            Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (β * h i + y)) :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-            fun _ _ _ => by positivity
-      _ = _ := by
-          rw [← Finset.mul_sum, Real.sum_exp_sum_units_mul_eq_prod (fun i => β * h i + y)]
+            Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i + y * ∑ i, ((σ i : ℤ) : ℝ)) := by
+          refine (Finset.sum_le_sum fun σ hσ => ?_).trans
+            (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+              fun _ _ _ => by positivity)
+          rw [← Real.exp_add, (Finset.mem_filter.1 hσ).2]
+          exact le_of_eq (congrArg Real.exp (by ring))
+      _ = _ := by rw [← Finset.mul_sum, sum_exp_mul_add_shift h β y]
   have h1 : rfimConstrainedPartition β m 1 h ≤ Real.exp (β * N * m ^ 2 / 2 - y * N * m) *
       ∏ i, 2 * Real.cosh (β * h i + y) := by
     rw [rfimConstrainedPartition_eq, show β * N * m ^ 2 * (1 - 1 / 2) =

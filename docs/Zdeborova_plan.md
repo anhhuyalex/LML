@@ -585,6 +585,10 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
    (`SpinGlasses/Basic.lean`) in `OneAddedSpin`, `PlugInMagnetization` and
    `abs_sum_units_cast_le` in `MagnetizationConcentration`, and the two copies in
    `Talagrand/Hopfield/CurieWeiss/MeanFieldEstimate.lean` (found in a later search).
+   - DONE (2026-12-22): exponential deviation bound, `measureReal_abs_rfim_free_entropy_sub_integral_ge_le`
+     (constant 4 instead of the sharp 2; no sharp Gaussian Lipschitz concentration in the repository).
+   - DONE (2026-12-22): Exercise 1.5 (II) one-step drift, `abs_mul_glauber_drift_sub_le`. The ODE itself is
+     left out (needs concentration of the magnetization; false as stated from m = 0 when beta > 1).
 8. Done: `Gibbs.abs_log_integral_exp_sub_le` and `abs_log_integral_exp_sub_le_sqrt_variance` are
    stated for any probability measure, with only `Measurable (g ∘ t)` (no measurability of `g`);
    the finite-vector lemmas `abs_log_sum_mul_exp_sub_le(_sqrt)` are now corollaries through

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 
 /-!
 # The conditional law of one Curie--Weiss spin
@@ -23,6 +24,10 @@ the field it feels; the two differ by `β s / N`.
 
 `SpinGlasses.real_cond_spin_count_tilted` is the same probability for an arbitrary energy on the
 hypercube, as a conditional probability of the Gibbs measure.
+
+`SpinGlasses.abs_mul_glauber_drift_sub_le` is the mean field drift of Exercise 1.5, Part II: one
+heat-bath step, with the site chosen uniformly, changes the expected magnetization by
+`(tanh (β m + h) - m) / N` up to `|β| / N²`.
 -/
 
 @[expose] public section
@@ -68,5 +73,48 @@ theorem real_cond_spin_count_tilted {ι : Type*} [Finite ι] [DecidableEq ι] (E
     simp at this
   rw [hset]
   exact real_cond_pair_count_tilted E hne
+
+/-- **The mean field drift of the Glauber dynamics** (Krzakala--Zdeborová, Exercise 1.5,
+Part II (b)--(c)). From the configuration `σ` with total spin `M = ∑ σ i` and magnetization
+`m = M / N`, one heat-bath step chooses a site `i` uniformly and sets it to `s = ±1` with
+probability `(1 + s tanh (β (M - σ i) / N + h)) / 2`; the magnetization becomes `(M - σ i + s) / N`.
+`N` times the expected change differs from `tanh (β m + h) - m` by at most `|β| / N`. -/
+theorem abs_mul_glauber_drift_sub_le (β h : ℝ) {N : ℕ} (hN : N ≠ 0) (σ : Fin N → ℤˣ) :
+    let M : ℝ := ∑ i, ((σ i : ℤ) : ℝ)
+    let p : Fin N → ℝ := fun i => Real.tanh (β * ((M - ((σ i : ℤ) : ℝ)) / N) + h)
+    |N * ((N : ℝ)⁻¹ * ∑ i, ((1 + p i) / 2 * ((M - ((σ i : ℤ) : ℝ) + 1) / N) +
+          (1 - p i) / 2 * ((M - ((σ i : ℤ) : ℝ) - 1) / N)) - M / N) -
+        (Real.tanh (β * (M / N) + h) - M / N)| ≤ |β| / N := by
+  intro M p
+  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  have hstep (i : Fin N) : (1 + p i) / 2 * ((M - ((σ i : ℤ) : ℝ) + 1) / N) +
+      (1 - p i) / 2 * ((M - ((σ i : ℤ) : ℝ) - 1) / N) =
+      M / N + (N : ℝ)⁻¹ * (p i - ((σ i : ℤ) : ℝ)) := by
+    field_simp
+    ring
+  have hdrift : N * ((N : ℝ)⁻¹ * ∑ i, ((1 + p i) / 2 * ((M - ((σ i : ℤ) : ℝ) + 1) / N) +
+        (1 - p i) / 2 * ((M - ((σ i : ℤ) : ℝ) - 1) / N)) - M / N) =
+      (N : ℝ)⁻¹ * ∑ i, p i - M / N := by
+    simp only [hstep]
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib,
+      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    change (N : ℝ) * ((N : ℝ)⁻¹ * (N * (M / N) + (N : ℝ)⁻¹ * (∑ i, p i - M)) - M / N) = _
+    field_simp
+    ring
+  have hi (i : Fin N) : |p i - Real.tanh (β * (M / N) + h)| ≤ |β| / N := by
+    refine (Real.abs_tanh_sub_tanh_le _ _).trans_eq ?_
+    have : β * ((M - ((σ i : ℤ) : ℝ)) / N) + h - (β * (M / N) + h) =
+        -(β * ((σ i : ℤ) : ℝ)) / N := by ring
+    rw [this, abs_div, abs_neg, abs_mul, Nat.abs_cast]
+    rcases Int.units_eq_one_or (σ i) with hs | hs <;> simp [hs]
+  rw [hdrift, sub_sub_sub_cancel_right]
+  have havg : (N : ℝ)⁻¹ * ∑ i, p i - Real.tanh (β * (M / N) + h) =
+      (N : ℝ)⁻¹ * ∑ i, (p i - Real.tanh (β * (M / N) + h)) := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hN']
+  rw [havg, abs_mul, abs_of_nonneg (inv_nonneg.2 (Nat.cast_nonneg N))]
+  refine (mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun i _ => hi i)) (by positivity)).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, inv_mul_cancel_left₀ hN']
 
 end SpinGlasses

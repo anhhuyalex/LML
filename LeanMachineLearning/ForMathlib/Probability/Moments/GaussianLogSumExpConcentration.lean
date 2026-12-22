@@ -724,4 +724,44 @@ theorem exists_integral_log_sum_exp_le_fiber_add {α κ Ω : Type*} [Fintype α]
 
 end FiniteFamily
 
+section PiGaussian
+
+variable {α κ : Type*} [Fintype α] [Nonempty α] [Fintype κ]
+
+/-- **Gaussian concentration of a log-sum-exp of linear forms of i.i.d. Gaussians.** -/
+theorem hasSubgaussianMGF_log_sum_exp_sum_mul_pi_gaussianReal (c : α → ℝ) (s : α → κ → ℝ)
+    {R : ℝ} (hs : ∀ a, ∑ i, s a i ^ 2 ≤ R ^ 2) (v : ℝ≥0) :
+    HasSubgaussianMGF (fun y : κ → ℝ => Real.log (∑ a, Real.exp (c a + ∑ i, s a i * y i)) -
+      ∫ z, Real.log (∑ a, Real.exp (c a + ∑ i, s a i * z i))
+        ∂Measure.pi fun _ : κ => gaussianReal 0 v)
+      (2 * (v * R ^ 2).toNNReal) (Measure.pi fun _ : κ => gaussianReal 0 v) := by
+  have hg : HasGaussianLaw (fun (y : κ → ℝ) a => ∑ i, s a i * y i)
+      (Measure.pi fun _ : κ => gaussianReal 0 v) := by
+    have h := (iIndepFun_pi (Ω := fun _ : κ => ℝ) (μ := fun _ : κ => gaussianReal 0 v)
+      (X := fun _ : κ => (id : ℝ → ℝ)) fun _ => aemeasurable_id).hasGaussianLaw fun i => by
+        refine { isGaussian_map := ?_, aemeasurable := (measurable_pi_apply i).aemeasurable }
+        change IsGaussian (Measure.map (fun y : κ → ℝ => y i)
+          (Measure.pi fun _ : κ => gaussianReal 0 v))
+        have e := (measurePreserving_eval (fun _ : κ => gaussianReal 0 v) i).map_eq
+        rw [show (fun y : κ → ℝ => y i) = Function.eval i from rfl, e]
+        infer_instance
+    convert h.map (ContinuousLinearMap.pi fun a =>
+      ∑ i, s a i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i) using 1
+    ext y a
+    simp
+  have hvar (a : α) : Var[fun y : κ → ℝ => ∑ i, s a i * y i;
+      Measure.pi fun _ : κ => gaussianReal 0 v] ≤ v * R ^ 2 := by
+    have h := variance_sum_pi (μ := fun _ : κ => gaussianReal 0 v) (X := fun i x => s a i * x)
+      fun i => (memLp_id_gaussianReal 2).const_mul _
+    have e (i : κ) : Var[fun x => s a i * x; gaussianReal 0 v] = s a i ^ 2 * v := by
+      rw [variance_const_mul (s a i) (fun x => x), variance_fun_id_gaussianReal]
+    simp only [e] at h
+    rw [← Finset.sum_fn]
+    rw [h, ← Finset.sum_mul, mul_comm]
+    exact mul_le_mul_of_nonneg_left (hs a) v.val_nonneg
+  have h := hasSubgaussianMGF_log_sum_exp_of_variance_le hg hvar c
+  simpa only [add_comm] using h
+
+end PiGaussian
+
 end ProbabilityTheory
