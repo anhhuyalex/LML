@@ -68,41 +68,71 @@ theorem integral_integral_prod_labelLaw_pi_pair_eq {A : Type*} [MeasurableSpace 
     (Measure.pi fun _ : K => G a) (measurable_pi_apply k) (measurable_pi_apply k')
     (D := fun σ : K → Fin r → ℕ => D (Fin.prefixOverlap (σ k) (σ k'))) (measurable_of_countable _)
     (fun σ => hDb _) hh hhM
-  simp_rw [hF]
-  rw [integral_prod _ ?_]
-  · refine integral_congr_ae (.of_forall fun a => ?_)
-    simp only [hpt a, hd]
-  -- the integrand is bounded and measurable through the kernel `z ↦ (G z.1)^K`
-  let κ : Kernel (A × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E)) (K → Fin r → ℕ) :=
-    ⟨fun z => Measure.pi fun _ => G z.1, (Measure.measurable_pi_const hG).comp measurable_fst⟩
-  have : IsMarkovKernel κ :=
-    ⟨fun z => show IsProbabilityMeasure (Measure.pi fun _ => G z.1) from inferInstance⟩
   have hlab (α : Fin r → ℕ) (i : ι) : Measurable fun x : (Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E =>
       h i (fun p => leafLabel x α p i) := (hh i).comp (by simp only [leafLabel_def]; fun_prop)
-  have hmeas : StronglyMeasurable fun w : (A × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E)) ×
-      (K → Fin r → ℕ) => D (Fin.prefixOverlap (w.2 k) (w.2 k')) *
-        ∏ i, (h i (fun p => leafLabel w.1.2 (w.2 k) p i) *
-          h i (fun p => leafLabel w.1.2 (w.2 k') p i)) :=
-    (measurable_from_prod_countable_left (f := fun w : (A × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E)) ×
-      (K → Fin r → ℕ) => D (Fin.prefixOverlap (w.2 k) (w.2 k')) *
-        ∏ i, (h i (fun p => leafLabel w.1.2 (w.2 k) p i) *
-          h i (fun p => leafLabel w.1.2 (w.2 k') p i))) fun σ => by
-      dsimp only
+  have hFm : StronglyMeasurable (uncurry fun (x : (Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E)
+      (σ : K → Fin r → ℕ) => D (Fin.prefixOverlap (σ k) (σ k')) *
+        ∏ i, (h i (fun p => leafLabel x (σ k) p i) * h i (fun p => leafLabel x (σ k') p i))) :=
+    (measurable_from_prod_countable_left fun σ => by
+      dsimp only [uncurry]
       exact measurable_const.mul (Finset.measurable_fun_prod _ fun i _ =>
-        ((hlab (σ k) i).comp measurable_snd).mul ((hlab (σ k') i).comp measurable_snd))
-    ).stronglyMeasurable
-  refine Integrable.of_bound (hmeas.integral_kernel_prod_right' (κ := κ)).aestronglyMeasurable
-    ((∑ j, |D j|) * ∏ i, (|if i ∈ s then M else 1| * |if i ∈ s then M else 1|))
-    (.of_forall fun z => ?_)
-  refine (norm_integral_le_of_norm_le_const (C := (∑ j, |D j|) *
-    ∏ i, (|if i ∈ s then M else 1| * |if i ∈ s then M else 1|)) (.of_forall fun σ => ?_)).trans
-    (by simp)
+        (hlab (σ k) i).mul (hlab (σ k') i))).stronglyMeasurable
+  simp_rw [hF]
+  rw [integral_prod_integral_eq_integral_integral_integral (Measure.measurable_pi_const hG) hFm
+    (C := (∑ j, |D j|) * ∏ i, (|if i ∈ s then M else 1| * |if i ∈ s then M else 1|)) fun x σ => ?_]
+  · refine integral_congr_ae (.of_forall fun a => ?_)
+    simp only [hpt a, hd]
   rw [Real.norm_eq_abs, abs_mul, Finset.abs_prod]
   refine mul_le_mul (hDb _) (Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun i _ => ?_)
     (Finset.prod_nonneg fun _ _ => abs_nonneg _) ((abs_nonneg _).trans (hDb 0))
   rw [abs_mul]
   exact mul_le_mul ((hhM i _).trans (le_abs_self _)) ((hhM i _).trans (le_abs_self _))
     (abs_nonneg _) (abs_nonneg _)
+
+/-- **Restored one-visit moments on a random tree.** In the setting of
+`integral_integral_prod_labelLaw_pi_pair_eq`, a product over a set `s` of fields of `H` at one
+sampled leaf has the mean `(∫ H dτ^r) ^ |s|`, whatever the random measure on the leaves. -/
+theorem integral_integral_prod_labelLaw_pi_visit_eq {A : Type*} [MeasurableSpace A]
+    {P : Measure A} [IsProbabilityMeasure P] {r : ℕ} {G : A → Measure (Fin r → ℕ)}
+    [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G) {K ι : Type*} [Fintype K] [Fintype ι]
+    (k : K) {H : (Fin r → E) → ℝ} (hH : Measurable H) {M : ℝ} (hM : ∀ x, |H x| ≤ M)
+    (s : Finset ι) :
+    ∫ z, ∫ σ : K → Fin r → ℕ, ∏ i ∈ s, H (fun p => leafLabel z.2 (σ k) p i)
+        ∂Measure.pi (fun _ => G z.1) ∂(P.prod labelLaw(fun _ => Measure.pi fun _ : ι => τ)) =
+      (∫ y, H y ∂Measure.pi (fun _ : Fin r => τ)) ^ s.card := by
+  classical
+  set h : ι → (Fin r → E) → ℝ := fun i => if i ∈ s then H else fun _ => 1 with hdef
+  have hh (i : ι) : Measurable (h i) := by
+    simp only [hdef]; split_ifs; exacts [hH, measurable_const]
+  have hhM (i : ι) (x : Fin r → E) : |h i x| ≤ if i ∈ s then M else 1 := by
+    simp only [hdef]; split_ifs; exacts [hM x, by simp]
+  have hF (x : (Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E) (σ : K → Fin r → ℕ) :
+      ∏ i ∈ s, H (fun p => leafLabel x (σ k) p i) = ∏ i, h i (fun p => leafLabel x (σ k) p i) := by
+    rw [← Fintype.prod_ite_mem s]
+    refine Finset.prod_congr rfl fun i _ => ?_
+    simp only [hdef]; split_ifs <;> simp
+  have hd : ∏ i, ∫ y, h i y ∂Measure.pi (fun _ : Fin r => τ) =
+      (∫ y, H y ∂Measure.pi (fun _ : Fin r => τ)) ^ s.card := by
+    rw [← Finset.prod_const, ← Fintype.prod_ite_mem s]
+    refine Finset.prod_congr rfl fun i _ => ?_
+    simp only [hdef]; split_ifs <;> simp
+  have hlab (α : Fin r → ℕ) (i : ι) : Measurable fun x : (Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E =>
+      h i (fun p => leafLabel x α p i) := (hh i).comp (by simp only [leafLabel_def]; fun_prop)
+  have hFm : StronglyMeasurable (uncurry fun (x : (Σ p : ℕ, Fin p → ℕ) → ℕ → ι → E)
+      (σ : K → Fin r → ℕ) => ∏ i, h i (fun p => leafLabel x (σ k) p i)) :=
+    (measurable_from_prod_countable_left fun σ => by
+      dsimp only [uncurry]
+      exact Finset.measurable_fun_prod _ fun i _ => hlab (σ k) i).stronglyMeasurable
+  simp_rw [hF]
+  rw [integral_prod_integral_eq_integral_integral_integral (Measure.measurable_pi_const hG) hFm
+    (C := ∏ i, |if i ∈ s then M else 1|) fun x σ => ?_]
+  · have hpt (a : A) := integral_integral_labelLaw_pi_visit_eq_prod_integral τ
+      (Measure.pi fun _ : K => G a) (measurable_pi_apply k) (D := fun _ => 1) measurable_const
+      (C := 1) (fun _ => by simp) hh hhM
+    simp only [one_mul, integral_const, probReal_univ, one_smul] at hpt
+    simp only [hpt, hd, integral_const, probReal_univ, one_smul]
+  rw [Real.norm_eq_abs, Finset.abs_prod]
+  exact Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun i _ => (hhM i _).trans (le_abs_self _)
 
 /-- **Restored pair moments as a monotone function of the overlap.** In the setting of
 `integral_integral_prod_labelLaw_pi_pair_eq`, let the overlap of two leaves be `q` of the number of

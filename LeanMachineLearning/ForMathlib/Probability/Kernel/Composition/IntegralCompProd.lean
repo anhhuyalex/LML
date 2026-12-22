@@ -5,10 +5,14 @@ Authors: Rémy Degenne, Matteo Cipollina
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # Lp functions with respect to a composition of kernels and measures
+
+Also: Fubini's theorem when the inner measure is a random measure indexed by the first factor
+(`integral_prod_integral_eq_integral_integral_integral`).
 -/
 
 @[expose] public section
@@ -59,5 +63,22 @@ protected lemma Measure.memLp_comp_iff
   · congr! 4 with y
     simp only [Real.norm_eq_abs, abs_eq_self]
     positivity
+
+/-- **Fubini under a random measure of the first factor.** Integrate a bounded jointly measurable
+`F x y` against a random probability measure `G a` in `y`, and then against a product `P ⊗ ν` in
+`(a, x)`. The result is the iterated integral, first over `y`, then over `x`, then over `a`. -/
+theorem integral_prod_integral_eq_integral_integral_integral {A X Y E : Type*}
+    [MeasurableSpace A] [MeasurableSpace X] [MeasurableSpace Y] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {P : Measure A} {ν : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure ν]
+    {G : A → Measure Y} [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G) {F : X → Y → E}
+    (hF : StronglyMeasurable (Function.uncurry F)) {C : ℝ} (hC : ∀ x y, ‖F x y‖ ≤ C) :
+    ∫ z, ∫ y, F z.2 y ∂G z.1 ∂(P.prod ν) = ∫ a, ∫ x, ∫ y, F x y ∂G a ∂ν ∂P := by
+  let κ : Kernel (A × X) Y := ⟨fun z => G z.1, hG.comp measurable_fst⟩
+  have : IsMarkovKernel κ := ⟨fun z => show IsProbabilityMeasure (G z.1) from inferInstance⟩
+  have hm : StronglyMeasurable fun w : (A × X) × Y => F w.1.2 w.2 :=
+    hF.comp_measurable ((measurable_snd.comp measurable_fst).prodMk measurable_snd)
+  refine integral_prod _ (Integrable.of_bound
+    (hm.integral_kernel_prod_right' (κ := κ)).aestronglyMeasurable C (.of_forall fun z => ?_))
+  exact (norm_integral_le_of_norm_le_const (.of_forall fun y => hC _ y)).trans (by simp)
 
 end MeasureTheory

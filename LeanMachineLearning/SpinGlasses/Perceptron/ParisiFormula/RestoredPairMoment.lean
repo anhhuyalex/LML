@@ -130,4 +130,76 @@ theorem exists_continuousMap_restoredPairMoment {ι : Type} [Fintype ι]
   refine tendsto_nhds_unique ((((Ψ _).continuous.tendsto Γ).comp hlim).comp hθ.tendsto_atTop) ?_
   exact ((h1.pow s.card).const_mul (D 1)).congr fun m => ((hφeq (θ m) s D).2).symm
 
+/-- **Restored one-visit moments are powers of one constant.** Let `f` be bounded and Lipschitz
+and let `ι` index the restored fields. There is, for every finite set `s ⊆ ι` and bounded
+continuous `k`, a continuous function `Ψ (s, k)` on the laws of overlap arrays with two
+properties.
+
+* In the setting of `exists_continuousMap_restoredPairMoment`, the mean of
+  `∏_{i ∈ s} k(g(σ, i))` for one sample `σ` of the tilted measure is the value of `Ψ (s, k)` at
+  the law of the array `q (σ l) (σ l')`.
+* If `Γ` satisfies the Ghirlanda–Guerra identities and has the diagonal `1`, then for every `k`
+  there is one `e` with `|e| ≤ ‖k‖` and `Ψ (s, k) Γ = e ^ |s|` for all `s`.
+
+In the paper `k = u″ - x u′` gives the moments `𝔼 C = c` and `𝔼 C² = c²` of the one-replica term
+`C`, through the two restored patterns. -/
+theorem exists_continuousMap_restoredVisitMoment {ι : Type} [Fintype ι]
+    [DecidableEq ι] [MeasurableSpace ι] [DiscreteMeasurableSpace ι] {L : ℝ≥0}
+    (hf : LipschitzWith L f) {B : ℝ} (hB : ∀ x, |f x| ≤ B) :
+    ∃ Ψ : Finset ι × (ℝ →ᵇ ℝ) → C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
+      (∀ s k (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
+        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ),
+        Measurable (uncurry g) → IsGaussianProcess g P → (∀ x, ∫ ω, g x ω ∂P = 0) →
+        (∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = if i = j then q s s' else 0) →
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+          (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+            (fun σ l l' => q (σ l) (σ l')) →
+          Ψ (s, k) Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ *
+            ∫ σ, (∏ i ∈ s, k (g (σ, i) ω)) * Real.exp (∑ i, f (g (σ, i) ω)) ∂G a ∂P ∂μ) ∧
+      ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+        IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
+        ∀ k : ℝ →ᵇ ℝ, ∃ e ∈ Icc (-‖k‖) ‖k‖, ∀ s, Ψ (s, k) Γ = e ^ s.card := by
+  have habs (u : ℝ →ᵇ ℝ) (x : ℝ) : |u x| ≤ ‖u‖ :=
+    (Real.norm_eq_abs _).symm.trans_le (u.norm_coe_le_norm x)
+  have hb (j : Finset ι × (ℝ →ᵇ ℝ)) (p : (Fin 1 → Fin 1 → ℝ) × (Fin 1 → ι → ℝ)) :
+      |∏ i ∈ j.1, j.2 (p.2 0 i)| ≤ ‖j.2‖ ^ j.1.card := by
+    rw [Finset.abs_prod, ← Finset.prod_const]
+    exact Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun i _ => habs _ _
+  obtain ⟨Ψ, hΨ, hcas⟩ := exists_continuousMap_integral_tilted_cascade_gaussian (ι := ι) hf hB
+    (R := Fin 1) (J := Finset ι × (ℝ →ᵇ ℝ)) (F := fun j p => ∏ i ∈ j.1, j.2 (p.2 0 i))
+    (fun j => by fun_prop) hb
+  refine ⟨Ψ, fun s k S _ q hq A _ μ _ G _ hG Ω _ P g hgm hg hg0 hgq Λ hΛ => ?_, fun Γ hΓ k => ?_⟩
+  · rw [hΨ (s, k) S q hq A μ G hG Ω P g hgm hg hg0 hgq Λ hΛ]
+    refine integral_congr_ae (.of_forall fun a => integral_congr_ae (.of_forall fun ω => ?_))
+    have hgx (i : ι) : Measurable fun x : S => g (x, i) ω :=
+      hgm.comp (f := fun x => ((x, i), ω)) (by fun_prop)
+    have hm : Measurable fun x : S =>
+        (∏ i ∈ s, k (g (x, i) ω)) * Real.exp (∑ i, f (g (x, i) ω)) :=
+      (Finset.measurable_prod _ fun i _ => k.continuous.measurable.comp (hgx i)).mul
+        (Real.measurable_exp.comp (Finset.measurable_sum _ fun i _ =>
+          hf.continuous.measurable.comp (hgx i)))
+    simp only [Fintype.card_fin, pow_one, Fin.prod_univ_one]
+    exact congrArg _ (integral_comp_eval (μ := fun _ : Fin 1 => G a) (i := 0)
+      hm.aestronglyMeasurable)
+  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
+  have hc (m : ℕ) : ∃ c ∈ Icc (-‖k‖) ‖k‖, ∀ s, Ψ (s, k) (Γ' m) = c ^ s.card := by
+    obtain ⟨hΓg, r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01⟩ := h m
+    obtain ⟨G, hGp, hG, hΓeq⟩ := exists_kernel_cascade_of_map_apply_zero_one_eq hζ0 hζ1 hmono
+      hq.monotoneOn hq0 (by simpa only [hqr] using hΓg) h01
+    obtain ⟨g', hg', heval⟩ := hcas hζ0 hζ1 hmono hq.monotoneOn hq0 G.measurable hG (Γ' m) hΓeq
+    have hcb := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin r =>
+      (volume : Measure unitInterval)) (f := fun y => k (g' y))
+      (.of_forall fun y => k.norm_coe_le_norm (g' y))
+    simp only [probReal_univ, mul_one, Real.norm_eq_abs] at hcb
+    exact ⟨_, abs_le.1 hcb, fun s => (heval (s, k)).trans
+      (integral_integral_prod_labelLaw_pi_visit_eq _ G.measurable (K := Fin 1) 0
+        (k.continuous.measurable.comp hg') (fun x => habs k _) s)⟩
+  choose c hcB hc using hc
+  obtain ⟨e, he, θ, hθ, hlim⟩ := isCompact_Icc.tendsto_subseq hcB
+  refine ⟨e, he, fun s => tendsto_nhds_unique
+    ((((Ψ _).continuous.tendsto Γ).comp hΓ').comp hθ.tendsto_atTop) ?_⟩
+  exact (hlim.pow s.card).congr fun m => (hc (θ m) s).symm
+
 end SpinGlasses
