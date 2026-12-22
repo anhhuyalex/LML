@@ -2421,7 +2421,6 @@ MeasureTheory.Measure.measurePreserving_array_comp
 Matrix.posSemidef_of_const_mul_dotProduct
 isClosed_setOfPred_posSemidef
 Matrix.PosSemidef.sum_mul_mul_nonneg
-Matrix.posSemidef_iff_forall_finset
 Matrix.PosSemidef.normSq_le
 Matrix.isCompact_setOf_posSemidef_diag_mem
 TauCeti.measurable_tilted

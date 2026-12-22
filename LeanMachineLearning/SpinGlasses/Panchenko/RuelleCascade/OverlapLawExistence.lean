@@ -106,7 +106,7 @@ theorem isGhirlandaGuerraOverlapLaw_cascade {r : ℕ} {ζ : ℕ → ℝ} (hζ0 :
     (lp (fun _ : (Σ p : Fin r, Fin (p.val + 1) → ℕ) => ℝ) 2) := .ofRepr (.refl ℝ _)
   have hgram : ∀ σ : ℕ → Fin r → ℕ, (Matrix.of fun l l' =>
       q (prefixOverlap (σ l) (σ l'))).PosSemidef := fun σ => by
-    refine Matrix.posSemidef_iff_forall_finset.2 fun s => ?_
+    refine Matrix.posSemidef_iff_submatrix_finset.2 fun s => ?_
     have h := Matrix.posSemidef_gram ℝ fun l : s => cascadePoint b q (σ l)
     convert h using 1
     ext l l'

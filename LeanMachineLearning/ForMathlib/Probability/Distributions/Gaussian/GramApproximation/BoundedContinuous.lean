@@ -51,17 +51,18 @@ theorem isClosed_setOf_posSemidef_map {n X : Type*} [TopologicalSpace X] {C : X 
   isClosed_setOfPred_posSemidef.preimage
     (show Continuous fun Q : n → n → X => Matrix.of fun l l' => C (Q l l') by fun_prop)
 
-/-- The second moments of a Gaussian process at finitely many indices form a positive semidefinite
-matrix. -/
+/-- The second moments of a Gaussian process form a positive semidefinite matrix. The index type can
+be infinite. -/
 theorem posSemidef_of_integral_mul_eq {ι Ω X : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {z : ι → Ω → ℝ} (hz : IsGaussianProcess z P) {D : X → ℝ} {q : ι → ι → X}
-    (hD : ∀ i j, ∫ ω, z i ω * z j ω ∂P = D (q i j)) {n : Type*} [Finite n] (j : n → ι) :
+    (hD : ∀ i j, ∫ ω, z i ω * z j ω ∂P = D (q i j)) {n : Type*} (j : n → ι) :
     (Matrix.of fun l l' => D (q (j l) (j l'))).PosSemidef := by
+  refine Matrix.posSemidef_iff_submatrix_finset.2 fun J => ?_
   have hL : ∀ l, MemLp (z (j l)) 2 P := fun l => (hz.hasGaussianLaw_eval (j l)).memLp_two
-  have h := Matrix.posSemidef_integral_of_posSemidef P (fun ω l l' => z (j l) ω * z (j l') ω)
-    (fun ω => Matrix.posSemidef_vecMulVec_self_star fun l => z (j l) ω)
+  have h := Matrix.posSemidef_integral_of_posSemidef P (fun ω (l l' : J) => z (j l) ω * z (j l') ω)
+    (fun ω => Matrix.posSemidef_vecMulVec_self_star fun l : J => z (j l) ω)
     fun l l' => (hL l).integrable_mul (hL l')
-  simpa only [hD] using h
+  simpa only [hD] using! h
 
 /-- **The free energy of one Gaussian process, with a bounded continuous function.** The function
 `F` of `exists_continuousOn_gram_approx_measure` can be taken bounded and continuous on the space of
