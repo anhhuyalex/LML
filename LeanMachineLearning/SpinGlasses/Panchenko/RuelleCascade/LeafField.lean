@@ -18,7 +18,9 @@ Let the children of every vertex of a tree have independent standard Gaussian la
 `g α = ∑ i, δ i * leafLabel η α i` on the leaves `α` is a centred Gaussian process with covariance
 `E g α g β = ∑ i, 1{i < α ∧ β} δ i ^ 2`, where `α ∧ β` is the number of common vertices: the labels
 of two leaves at level `i` are the same variable if and only if the leaves agree up to and including
-level `i`. Gaussian integration by parts with random weights
+level `i`. With vector labels, the fields of the different coordinates are independent copies of
+`g` (`SpinGlasses.isGaussianProcess_leafField_pi`, `SpinGlasses.integral_leafField_pi_mul`).
+Gaussian integration by parts with random weights
 (`ProbabilityTheory.integral_prod_gibbs_ibp`) therefore applies to the Gibbs measure with the
 weights `W α * exp (g α)`, if the random weights `W` are independent of the labels
 (`SpinGlasses.integral_gibbs_leafField_ibp`).
@@ -170,6 +172,42 @@ theorem integral_sum_dotProduct_leafLabel_mul (a b : Fin r → ι → ℝ) (α �
       (fun i => memLp_dotProduct_pi_gaussianReal (a i))
       (fun i => memLp_dotProduct_pi_gaussianReal (b i))
       (fun i => integral_dotProduct_pi_gaussianReal (a i)) α β
+
+omit [DecidableEq V] in
+/-- **Independent copies of the leaf field.** The fields `∑ p, δ p * (label p of α) i`, one for
+each coordinate `i` of vector labels, form a Gaussian process indexed by the leaf and the copy. -/
+theorem isGaussianProcess_leafField_pi (δ : ℕ → ℝ) :
+    IsGaussianProcess (fun (x : (Fin r → V) × ι) (ℓ : (Σ p : ℕ, Fin p → V) → V → ι → ℝ) =>
+      ∑ p : Fin r, δ p * leafLabel ℓ x.1 p x.2) μV := by
+  classical
+  convert (isGaussianProcess_sum_dotProduct_leafLabel (V := V)
+    fun (j : ι) (p : Fin r) => δ p • Pi.single j (1 : ℝ)).comp_right Prod.swap using 3
+  simp
+
+omit [DecidableEq V] in
+/-- Each copy of the leaf field is centred. -/
+theorem integral_leafField_pi (δ : ℕ → ℝ) (x : (Fin r → V) × ι) :
+    ∫ ℓ, ∑ p : Fin r, δ p * leafLabel ℓ x.1 p x.2 ∂μV = 0 := by
+  classical
+  refine (integral_congr_ae (.of_forall fun ℓ => Finset.sum_congr rfl fun p _ => ?_)).trans
+    (integral_sum_dotProduct_leafLabel (fun p => δ p • Pi.single x.2 (1 : ℝ)) x.1)
+  simp [smul_dotProduct, single_dotProduct]
+
+/-- **The covariance of independent copies of the leaf field.** Two different copies are
+uncorrelated, and each copy has the covariance of `integral_leafField_mul`. -/
+theorem integral_leafField_pi_mul [DecidableEq ι] (δ : ℕ → ℝ) (α β : Fin r → V) (i j : ι) :
+    ∫ ℓ, (∑ p : Fin r, δ p * leafLabel ℓ α p i) * ∑ p : Fin r, δ p * leafLabel ℓ β p j ∂μV =
+      if i = j then ∑ p : Fin r, if p.val < (prefixOverlap α β).val then δ p ^ 2 else 0
+        else 0 := by
+  have h := integral_sum_dotProduct_leafLabel_mul (fun p => δ p • Pi.single i (1 : ℝ))
+    (fun p => δ p • Pi.single j (1 : ℝ)) α β
+  simp only [smul_dotProduct, single_dotProduct, one_mul, smul_eq_mul, Pi.smul_apply,
+    Pi.single_apply] at h
+  refine h.trans ?_
+  split_ifs with hij
+  · subst hij
+    simp [sq]
+  · simp
 
 end Vector
 

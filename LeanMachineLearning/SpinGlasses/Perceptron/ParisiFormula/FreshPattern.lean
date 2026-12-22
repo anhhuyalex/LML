@@ -6,8 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
+public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FieldLogPartition
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
+public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.GaussianCascadeDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 
@@ -28,6 +32,11 @@ whose covariance is the overlap. This file computes the limit of the mean of thi
   linear growth, one continuous function of the law of the overlap array gives the mean free energy
   of a fresh pattern and, at the laws with the Ghirlanda–Guerra identities, the value of the pattern
   recursion.
+* `SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral`: reweighting a random
+  measure by `exp (f (g₁) + ⋯ + f (gₘ))` for independent fresh fields `gᵢ` gives the averages of
+  the functions of the overlaps as a continuous function of the law of the overlap array, and this
+  function is the plain average at the laws with the Ghirlanda–Guerra identities. So restoring
+  fresh patterns does not change a limiting overlap law with these identities.
 * `SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion`: if the overlap arrays of a
   sequence of random measures converge in law to an array with the Ghirlanda–Guerra identities, then
   the mean free energies of a fresh pattern converge to the value of the pattern recursion at the
@@ -291,6 +300,107 @@ theorem exists_continuousMap_eq_monotonePathRecursion (hf : Measurable f)
     exact abs_monotonePathRecursion_sub_le_of_forall_stepPath hf hO (hum _)
       (hLip k).choose_spec.isBigO_one_add_abs (fun k' ζ q h h' => (hn1 k k' ζ q h h').le)
       hp.isMonotonePath
+
+/-- **The covariance of independent copies of the cascade field.** For a nondecreasing `q` with
+`q 0 = 0`, the copies `∑ p, √(q (p + 1) - q p) * (label p of α) i` of the field on the leaves are
+uncorrelated, and each has the covariance `q (α ∧ β)`. -/
+theorem integral_sqrt_leafField_pi_mul {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ℕ}
+    {q : ℕ → ℝ} (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0) (α β : Fin r → ℕ) (i j : ι) :
+    ∫ ℓ, (∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ α p i) *
+        ∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ β p j
+        ∂labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1) =
+      if i = j then q (Fin.prefixOverlap α β) else 0 := by
+  refine (integral_leafField_pi_mul (V := ℕ) (fun p => √(q (p + 1) - q p)) α β i j).trans
+    (if_congr Iff.rfl ?_ rfl)
+  have hs := sum_ite_lt_prefixOverlap_sub (q := q) id α β
+  simp only [id, hq0, sub_zero] at hs
+  refine Eq.trans (Finset.sum_congr rfl fun p _ => ?_) hs
+  rw [Real.sq_sqrt (sub_nonneg.2 (hq (mem_Iic.2 p.isLt.le) (mem_Iic.2 p.isLt) p.val.le_succ))]
+
+/-- **Fresh Gaussian fields do not change an overlap law with the Ghirlanda–Guerra identities.**
+Let `f` be bounded and Lipschitz, let `F` be a bounded continuous function of the overlaps of `n`
+replicas, and let `ι` index independent fresh fields. There is a continuous function `Ψ` on the
+laws of infinite arrays with two properties.
+
+* Let `G` be a random probability measure on a space `S`, and let `g (·, i)`, `i ∈ ι`, be
+  independent centred Gaussian processes on `S`, independent of `G`, each with the covariance
+  `q s t`. Tilt `G` by `exp (∑ i, f (g (·, i)))`. Then the mean of `F` under the tilted measure is
+  the value of `Ψ` at the law of the array `q (σ l) (σ l')`, where `σ` is a sample from `G`.
+* If the law `Γ` satisfies the Ghirlanda–Guerra identities and has the diagonal `1`, then `Ψ Γ` is
+  the mean of `F` under `Γ`.
+
+This is the first step of the proof of Proposition 6.2 of the paper ("restoration preserves the
+overlap law"), with any finite number of restored patterns. -/
+theorem exists_continuousMap_integral_tilted_pi_gaussian_eq_integral {ι : Type} [Fintype ι]
+    [DecidableEq ι] [MeasurableSpace ι] [DiscreteMeasurableSpace ι] {L : ℝ≥0}
+    (hf : LipschitzWith L f) {B : ℝ} (hB : ∀ x, |f x| ≤ B) {n : ℕ}
+    {F : (Fin n → Fin n → ℝ) → ℝ} (hF : Continuous F) {M : ℝ} (hM : ∀ Q, |F Q| ≤ M) :
+    ∃ Ψ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
+      (∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
+        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ),
+        Measurable (uncurry g) → IsGaussianProcess g P → (∀ x, ∫ ω, g x ω ∂P = 0) →
+        (∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = if i = j then q s s' else 0) →
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+          (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+            (fun σ l l' => q (σ l) (σ l')) →
+          Ψ Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ ^ n *
+            ∫ σ : Fin n → S, F (fun k k' => q (σ k) (σ k')) *
+              ∏ k, Real.exp (∑ i, f (g (σ k, i) ω)) ∂Measure.pi (fun _ => G a) ∂P ∂μ) ∧
+      ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+        IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
+        Ψ Γ = ∫ R, F (fun k k' => R k k') ∂(Γ : Measure (ℕ → ℕ → ℝ)) := by
+  have hFc : Continuous fun R : ℕ → ℕ → ℝ => F fun k k' => R k k' := hF.comp (by fun_prop)
+  have hsum (y : ι → ℝ) : |∑ i, f (y i)| ≤ Fintype.card ι * B :=
+    (Finset.abs_sum_le_sum_abs _ _).trans <| by
+      simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hB (y i)
+  obtain ⟨Ψ, hΨ⟩ := exists_continuousMap_integral_tilted_pi_gaussian.{0, 0, 0} (X := ℝ) (O := ℝ)
+    (R := Fin n) (κ := ι) continuous_id (covK := fun x i j => if i = j then x else 0)
+    (continuous_pi fun i => continuous_pi fun j => by split_ifs <;> fun_prop)
+    (A := fun y => Real.exp (∑ i, f (y i))) (by have := hf.continuous; fun_prop) (Real.exp_pos _)
+    (fun y => Real.exp_le_exp.2 (neg_le_of_abs_le (hsum y)))
+    (fun y => Real.exp_le_exp.2 (le_of_abs_le (hsum y))) (F := fun p => F p.1)
+    (hF.comp continuous_fst) ((abs_nonneg _).trans (hM 0)) fun p => hM _
+  have h1 := fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ) (hq : Measurable (uncurry q))
+      (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
+      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ) =>
+    by simpa only [Fintype.card_fin, id] using hΨ S q hq A μ G hG Ω P g
+  refine ⟨Ψ, h1, fun Γ hΓ => ?_⟩
+  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
+  choose hΓg r ζ q hζ0 hζ1 hmono hq hq0 hqr h01 using h
+  refine tendsto_nhds_unique ((Ψ.continuous.tendsto Γ).comp hΓ') ?_
+  refine ((ProbabilityMeasure.tendsto_integral_of_ae_abs_le hΓ' hFc (K := M)
+    (.of_forall fun _ => .of_forall fun _ => hM _)).2.congr fun m => ?_)
+  obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade (r m) (hζ0 m) (hζ1 m) (hmono m)
+  have hqm := (hq m).monotoneOn
+  have hl := isGhirlandaGuerraOverlapLaw_cascade (hζ0 m) (hζ1 m) (hmono m)
+    (q := fun p : Fin (r m + 1) => q m p) (fun a b h => hqm (Fin.is_le a) (Fin.is_le b) h)
+    (hq0 m) HasLaw.id G.measurable hG rfl
+  have hpr := isProbabilityMeasure_of_eq_map_bind (P := cascadeLaw(ζ m)) G.measurable
+    (K := fun α β : Fin (r m) → ℕ => q m (Fin.prefixOverlap α β)) rfl
+  have hΓeq := (hΓg m).eq_of_map_apply_zero_one_eq (by simpa [hqr m] using hl.1)
+    ((h01 m).trans hl.2.symm)
+  have hqK : Measurable (uncurry fun α β : Fin (r m) → ℕ => q m (Fin.prefixOverlap α β)) :=
+    measurable_of_countable _
+  rw [comp_apply, h1 _ _ hqK _ cascadeLaw(ζ m) G G.measurable _
+    labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)
+    (fun x ℓ => ∑ p : Fin (r m), √(q m (p + 1) - q m p) * leafLabel ℓ x.1 p x.2)
+    (measurable_from_prod_countable_right fun x => by simp only [leafLabel_def, uncurry]; fun_prop)
+    (isGaussianProcess_leafField_pi fun p => √(q m (p + 1) - q m p))
+    (integral_leafField_pi fun p => √(q m (p + 1) - q m p))
+    (fun α β i j => integral_sqrt_leafField_pi_mul hqm (hq0 m) α β i j) (Γ' m) hΓeq]
+  refine Eq.trans ?_ (integral_cascade_tilt_gaussian_overlap_eq (hζ0 m) (hζ1 m) hf
+    (fun p => √(q m (p + 1) - q m p)) (hmono m) hG
+    (F := fun Q => F fun k k' => q m (Q k k')) fun Q => hM _).symm
+  rw [hΓeq, integral_map (by fun_prop) (f := fun R : ℕ → ℕ → ℝ => F fun k k' => R k k')
+    hFc.aestronglyMeasurable]
+  exact Measure.integral_bind_infinitePi_comp (P := cascadeLaw(ζ m))
+    (g := fun σ : Fin n → Fin (r m) → ℕ => F fun k k' => q m (Fin.prefixOverlap (σ k) (σ k')))
+    G.measurable Fin.val_injective (hF.measurable.comp (measurable_pi_iff.2 fun k =>
+      measurable_pi_iff.2 fun k' => hqK.comp (f := fun x : Fin n → Fin (r m) → ℕ => (x k, x k'))
+        (by fun_prop))).stronglyMeasurable fun σ => (Real.norm_eq_abs _).trans_le (hM _)
 
 /-- **The mean free energy of a fresh pattern converges to the value of the pattern recursion.** For
 every `i` let `G` be a random probability measure on a space `S i`, and let `g` be an independent
