@@ -252,8 +252,8 @@ theorem abs_div_sum_prod_update_sub_le {x : ι → K} (hx : ∀ j, |x j| ≤ 1) 
   have hHs := sum_prod_mul_pos hxs hh
   rw [split t h] at hG hHt
   rw [split s h] at hHs
-  rw [sum_prod_update_smul_eq x i t g] at hG
-  rw [sum_prod_update_smul_eq x i t g, sum_prod_update_smul_eq x i t h,
+  rw [split t g] at hG
+  rw [split t g, split t h,
     sum_prod_update_smul_eq x i s g, sum_prod_update_smul_eq x i s h]
   exact abs_div_sub_div_le_of_affine hHt hHs hb hd hG
 

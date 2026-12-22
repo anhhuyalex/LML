@@ -91,7 +91,8 @@ theorem log_integral_count_tilted [Nonempty α] (f F : α → ℝ) (hF : ∀ a, 
   have hZ : 0 < ∑ a, Real.exp (f a) := by
     simpa using sum_exp_mul_pos f (fun _ => 1) fun _ => one_pos
   have hZF := sum_exp_mul_pos f F hF
-  rw [integral_count_tilted_smul, ← Real.log_div hZF.ne' hZ.ne', Finset.sum_div]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
+  rw [← Real.log_div hZF.ne' hZ.ne', Finset.sum_div]
   simp_rw [div_mul_eq_mul_div]
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
@@ -160,7 +161,7 @@ theorem integral_prod_count_tilted (f : α → ℝ) (Θ : α → α → ℝ) :
       ((Measure.count.tilted f).prod (Measure.count.tilted f)) :=
     Integrable.of_finite
   rw [integral_prod _ hi]
-  simp_rw [integral_count_tilted_smul, Finset.mul_sum, mul_assoc]
+  simp_rw [integral_count_tilted_smul, smul_eq_mul, Finset.mul_sum, mul_assoc]
 
 /-- Double sum expansion of the product of two tilted counting measures with explicit partition
 prefactor. -/
@@ -184,7 +185,7 @@ theorem mul_integral_count_tilted [Nonempty α] (f g : α → ℝ) :
       ∑ a, Real.exp (f a) * g a := by
   have hZ : 0 < ∑ c, Real.exp (f c) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  rw [integral_count_tilted_smul, Finset.mul_sum]
+  simp only [integral_count_tilted_smul, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [← mul_assoc, mul_div_cancel₀ _ hZ.ne']
 

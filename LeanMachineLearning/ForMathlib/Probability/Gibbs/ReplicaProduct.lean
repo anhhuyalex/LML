@@ -315,7 +315,9 @@ theorem integral_pi_fresh_replica_mul {𝕜 I J : Type*} [RCLike 𝕜] [Fintype 
         (measurePreserving_eval (fun _ : I ⊕ Unit => ν) (Sum.inr ())).quasiMeasurePreserving)
   have h1 := integral_pi_comp_injective ν hρ _ hG
   simp only [ρ, Sum.elim_inl, Sum.elim_inr] at h1
-  rw [h1, integral_pi_sum_smul ν H (fun τ : Unit → α => h (τ ()))]
+  have h2 := integral_pi_sum_smul ν H (fun τ : Unit → α => h (τ ()))
+  simp only [smul_eq_mul] at h2
+  rw [h1, h2]
   congr 1
   have := integral_fintype_prod_eq_prod (ι := Unit) (fun _ => h) (μ := fun _ => ν)
   simpa using this
