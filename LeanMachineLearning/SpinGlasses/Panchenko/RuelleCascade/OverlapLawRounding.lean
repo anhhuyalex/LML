@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
+public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 
 /-!
@@ -89,6 +90,27 @@ theorem floor_div_grid_mem_finset (m : ℕ) (x : ℝ) :
         exact_mod_cast this
       refine Finset.mem_image.2 ⟨k, Finset.mem_range.2 hk_lt, ?_⟩
       simp [min_eq_right h1.le, max_eq_right h0, hk_eq]
+
+/-- Grid rounding fixes the endpoint `1`. -/
+theorem floor_div_grid_one (m : ℕ) :
+    max 0 (min 1 ((⌊((m : ℝ) + 1) * 1⌋ : ℝ) / ((m : ℝ) + 1))) = 1 := by
+  have h : ((⌊((m : ℝ) + 1) * 1⌋ : ℤ) : ℝ) = (m : ℝ) + 1 := by
+    rw [mul_one, show (m : ℝ) + 1 = ((m + 1 : ℕ) : ℝ) by push_cast; ring, Int.floor_natCast]
+    push_cast; ring
+  rw [h, div_self (by positivity)]
+  simp
+
+/-- Grid rounding converges to the identity on `[0, 1]`, along any grid indices tending to
+infinity. -/
+theorem tendsto_floor_div_grid {ι : Type*} {l : Filter ι} {m : ι → ℕ} (hm : Tendsto m l atTop)
+    {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
+    Tendsto (fun i => max 0 (min 1 ((⌊((m i : ℝ) + 1) * x⌋ : ℝ) / ((m i : ℝ) + 1)))) l (𝓝 x) := by
+  have hsub0 : Tendsto (fun i =>
+      max 0 (min 1 ((⌊((m i : ℝ) + 1) * x⌋ : ℝ) / ((m i : ℝ) + 1))) - x) l (𝓝 0) :=
+    squeeze_zero_norm (fun i => by
+      simpa only [Real.norm_eq_abs, comp_apply] using abs_floor_div_grid_sub_le (m i) hx)
+      ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hm)
+  simpa only [sub_add_cancel, zero_add] using hsub0.add_const x
 
 /-- Rounded probability measure on `[0, 1]` that preserves atoms of `μ` and places positive mass
 on both endpoints `0` and `1`. -/
@@ -182,13 +204,39 @@ theorem tendsto_roundedCascadeMeasure {μ : ProbabilityMeasure ℝ}
       (g := fun _ => φ) (fun _ => φ.continuous.measurable)
       (fun _ x => (Real.norm_eq_abs _).symm.trans_le (φ.norm_coe_le_norm x)) ?_
   filter_upwards [hμ] with x hx
-  refine (φ.continuous.tendsto x).comp ?_
-  have hsub0 : Tendsto (fun m : ℕ =>
-      max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1))) - x) atTop (𝓝 0) :=
-    squeeze_zero_norm (fun m => by
-      simpa only [Real.norm_eq_abs] using abs_floor_div_grid_sub_le m hx)
-      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  simpa only [id, sub_add_cancel, zero_add] using hsub0.add_const x
+  exact (φ.continuous.tendsto x).comp (tendsto_floor_div_grid tendsto_id hx)
+
+/-- **Monotone limits of tests on rounded measures.** Let `μ` live on `[0, 1]`, and let each
+`φ m` be nondecreasing with values in `[c, B]`. If for every test `Φ j`, jointly continuous and
+bounded for second arguments in `[c, B]`, the integrals `∫ Φ j x (φ m x)` against the rounded
+measures converge to `v j`, then one nondecreasing `a` with values in `[c, B]` gives all the
+limits: `v j = ∫ Φ j x (a x) dμ`. Moreover `a` is the pointwise limit of the rounded functions
+`φ m ∘ ρ_m` along a subsequence, so for example `φ m 1` tends to `a 1` along it. -/
+theorem exists_monotone_integral_eq_of_tendsto_roundedCascadeMeasure {μ : ProbabilityMeasure ℝ}
+    (hμ : ∀ᵐ x ∂(μ : Measure ℝ), x ∈ Icc (0 : ℝ) 1) {c B : ℝ} {φ : ℕ → ℝ → ℝ}
+    (hφ : ∀ m, Monotone (φ m)) (hφB : ∀ m x, φ m x ∈ Icc c B) {J : Type*} {Φ : J → ℝ → ℝ → ℝ}
+    (hΦ : ∀ j, Continuous (uncurry (Φ j))) (hΦB : ∀ j, ∃ C, ∀ x, ∀ y ∈ Icc c B, |Φ j x y| ≤ C)
+    {v : J → ℝ}
+    (hv : ∀ j, Tendsto (fun m => ∫ x, Φ j x (φ m x) ∂(roundedCascadeMeasure μ m : Measure ℝ))
+      atTop (𝓝 (v j))) :
+    ∃ a : ℝ → ℝ, Monotone a ∧ (∀ x, a x ∈ Icc c B) ∧
+      (∀ j, v j = ∫ x, Φ j x (a x) ∂(μ : Measure ℝ)) ∧ ∃ θ : ℕ → ℕ, StrictMono θ ∧
+        ∀ x, Tendsto (fun m =>
+          φ (θ m) (max 0 (min 1 ((⌊((θ m : ℝ) + 1) * x⌋ : ℝ) / ((θ m : ℝ) + 1))))) atTop
+          (𝓝 (a x)) := by
+  obtain ⟨θ, a, hθ, ha, haB, hlim⟩ := exists_subseq_monotone_tendsto
+    (d := fun m x => φ m (max 0 (min 1 ((⌊((m : ℝ) + 1) * x⌋ : ℝ) / ((m : ℝ) + 1)))))
+    (fun m => (hφ m).comp (monotone_floor_div_grid m)) fun m x => hφB m _
+  refine ⟨a, ha, haB, fun j => ?_, θ, hθ, hlim⟩
+  obtain ⟨C, hC⟩ := hΦB j
+  refine tendsto_nhds_unique ((hv j).comp hθ.tendsto_atTop) ?_
+  exact tendsto_integral_roundedCascadeMeasure_of_ae_tendsto hθ.tendsto_atTop
+    (fun m => (hΦ j).measurable.comp (measurable_id.prodMk (hφ (θ m)).measurable))
+    (fun m x => hC x _ (hφB _ x))
+    (by
+      filter_upwards [hμ] with x hx
+      exact ((hΦ j).tendsto (x, a x)).comp
+        ((tendsto_floor_div_grid hθ.tendsto_atTop hx).prodMk_nhds (hlim x)))
 
 /-- Each `roundedCascadeMeasure μ m` is the exact overlap law of a finite Ruelle cascade with
 `0 < ζ 0 < … < ζ (r - 1) < 1` and `0 = q 0 < … < q r = 1`. -/

@@ -84,6 +84,11 @@ theorem prefixSecondMoment_nonneg (r : ℕ) (h : (Fin r → E) → ℝ) (i : Fin
     0 ≤ prefixSecondMoment τ r h i :=
   integral_nonneg fun _ => sq_nonneg _
 
+/-- The constant function `1` has prefix second moment `1` at every depth. -/
+theorem prefixSecondMoment_const_one (r : ℕ) (i : Fin (r + 1)) :
+    prefixSecondMoment τ r (fun _ => 1) i = 1 := by
+  simp [prefixSecondMoment, prefixCondMean]
+
 theorem prefixSecondMoment_le {r : ℕ} {h : (Fin r → E) → ℝ} {M : ℝ}
     (hM : ∀ x, |h x| ≤ M) (i : Fin (r + 1)) :
     prefixSecondMoment τ r h i ≤ M ^ 2 := by
