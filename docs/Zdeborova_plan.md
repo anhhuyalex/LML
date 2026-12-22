@@ -2758,3 +2758,28 @@ map fixing the cube, not only the clamp.
 *Still open (L5):* P5 assembly over the bins (log-sum-exp over `K` bins, then the second maximal step for
 `x ↦ ∑_i φ_{λM_b}(x_i)` with Mathlib sub-Gaussian sums, then pass from `E max` to the bin value); P6 (negative bins);
 P7 (the limsup bound, then L6); P8.
+
+### Octo findings of 2026-12-22 (while writing `ScalarChannelMismatch.lean` and the bin assembly)
+
+Queries: Gibbs inequality via Jensen for the logarithm; finite measurable partitions of an interval into bins
+of small radius; coordinate integrals under a product Gaussian.
+- **Duplicate to unify (to do):** `integral_log_scalarChannelZ_le_of_prior` (mismatched prior is worse than the true
+  prior) is the scalar case of a statement for any Gaussian channel with a vector hidden signal
+  (`Channel.lean`, `gaussianChannelZ` on `EuclideanSpace ℝ ι`); state it there once (Jensen for the logarithm,
+  `JensenLog.lean`, plus the Gaussian average of the likelihood ratio being one) and derive the scalar case.
+  Related existing statements: `InformationTheory.integral_sub_integral_llr_le_log_integral_exp`
+  (`GibbsVariational.lean`) and `integral_log_integral_comp_le` (`LogAverageTruncation.lean`); neither gives the
+  mismatched-prior inequality directly, but the proof there of "`𝔼 log (average) ≤ log K`" is the same Jensen step.
+- **Bins: do not rebuild a grid by hand.** `MeasureTheory.exists_partition_edist_le_of_totallyBounded`
+  (`TransportCostEmpiricalLLN.lean`) gives, for a totally bounded space and `δ > 0`, finitely many measurable pairwise
+  disjoint pieces covering the space, each within `δ` of its center; `sum_restrict_partition`
+  (`TransportCostPartition.lean`) says `∑ i, μ.restrict (P i) = μ`. Apply them to the compact `Icc (-R²) (R²)` and pull
+  the pieces back by the (clamped) overlap `x ↦ (∑ x₀ᵢ xᵢ)/N`; the number of pieces depends only on `ε`, which is all the
+  `N → ∞` then `ε → 0` limit needs. This replaces a `Nat.floor` grid and the a.e. cover by an exact partition.
+  `Measure.le_sum_restrict_of_ae_mem` (new, `SeparableChannelCover.lean`) is then only needed for the a.e. cube.
+- **Coordinate integrals:** `measurePreserving_eval` / `integral_comp_of_aestronglyMeasurable` are the right tools
+  (used in `SpikeEndpoints.lean`); `NTK.integral_gaussianRowMeasure_eq_integral_stdGaussian` is the
+  `EuclideanSpace` form and is not needed here.
+- **Generalization to record:** the reflection `scalarChannelFreeEntropy_map_neg` and
+  `integral_log_scalarChannelZ_neg_le` are about `x ↦ -x`; the same proofs work for any measure-preserving involution of
+  the Gaussian noise composed with a symmetry of the energy, but there is no second caller, so they stay scalar.
