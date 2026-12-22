@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScalarChannel
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.Convex.Deriv
 
 /-!
@@ -587,19 +588,9 @@ theorem hasDerivAt_scalarChannelOverlap (hlam : 0 < lam) :
   (hasDerivAt_scalarChannelOverlap_aux hμ hlam).congr_deriv (integral_dOverlap_eq hμ hlam)
 
 theorem scalarChannelPosteriorVar_mem_Icc (hlam : 0 ≤ lam) (y : ℝ) :
-    scalarChannelPosteriorVar μ lam y ∈ Icc 0 (R ^ 2) := by
-  have : IsProbabilityMeasure (μ.tilted (fun x => √lam * x * y - lam * x ^ 2 / 2)) :=
-    isProbabilityMeasure_tilted_scalarChannelEnergy hμ hlam y
-  have hL2 : MemLp id 2 (μ.tilted (fun x => √lam * x * y - lam * x ^ 2 / 2)) :=
-    MemLp.of_bound aestronglyMeasurable_id R
-      ((ae_abs_le_tilted_scalarChannelEnergy hμ lam y).mono fun x hx => by simpa using hx)
-  refine ⟨variance_nonneg _ _, (variance_le_expectation_sq aestronglyMeasurable_id).trans ?_⟩
-  have h := norm_integral_le_of_norm_le_const (μ := μ.tilted (fun x => √lam * x * y - lam * x ^ 2
-      / 2))
-    (f := fun x => x ^ 2) (C := R ^ 2)
-    ((ae_abs_le_tilted_scalarChannelEnergy hμ lam y).mono fun x hx => by
-      simpa [abs_pow] using pow_le_pow_left₀ (abs_nonneg x) hx 2)
-  simpa using (le_abs_self _).trans h
+    scalarChannelPosteriorVar μ lam y ∈ Icc 0 (R ^ 2) :=
+  haveI := isProbabilityMeasure_tilted_scalarChannelEnergy hμ hlam y
+  variance_id_mem_Icc_of_ae_abs_le (ae_abs_le_tilted_scalarChannelEnergy hμ lam y)
 
 /-- **Exercise 7.3, in the form of the book:** `q'(lam) = 𝔼 [Var(x | Y)²]`. -/
 theorem hasDerivAt_scalarChannelOverlap_posteriorVar (hlam : 0 < lam) :

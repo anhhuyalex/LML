@@ -254,6 +254,28 @@ theorem hasDerivAt_spikeRSFreeEntropy {lam m : ℝ} (hlam : 0 < lam) (hm : 0 < m
   have h2 := ((hasDerivAt_pow 2 m).const_mul lam).div_const 4
   exact (h1.sub h2).congr_deriv (by ring)
 
+/-- **The overlap is nondecreasing in the SNR** (`q' = 𝔼 [Var(x | Y)²] ≥ 0`). -/
+theorem monotoneOn_scalarChannelOverlap_Ici : MonotoneOn (scalarChannelOverlap μ) (Ici 0) := by
+  refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
+    (continuousOn_scalarChannelOverlap_Ici hμ) ?_ ?_
+  · intro x hx
+    rw [interior_Ici] at hx
+    exact (hasDerivAt_scalarChannelOverlap hμ hx).differentiableAt.differentiableWithinAt
+  · intro x hx
+    rw [interior_Ici] at hx
+    rw [(hasDerivAt_scalarChannelOverlap hμ hx).deriv]
+    exact integral_overlap_deriv_nonneg hμ hx.le
+
+/-- **The overlap `q(lam) = 𝔼 [⟨x⟩²]` lies in `[0, R²]`.** -/
+theorem scalarChannelOverlap_mem_Icc {lam : ℝ} (hlam : 0 ≤ lam) :
+    scalarChannelOverlap μ lam ∈ Icc 0 (R ^ 2) := by
+  rw [scalarChannelOverlap_def]
+  refine ⟨integral_nonneg fun _ => sq_nonneg _, ?_⟩
+  refine (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) (integrable_const (R ^ 2))
+    (.of_forall fun p => ?_)).trans_eq (by simp)
+  have hbd := abs_scalarChannelPosteriorMean_le hμ hlam (√lam * p.1 + p.2)
+  simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hbd 2
+
 /-- At a maximizer `0` of `Φ_RS` on `[0, R²]` the overlap at zero SNR vanishes. -/
 private theorem scalarChannelOverlap_zero_le_of_isMaxOn_zero {lam : ℝ} (hlam : 0 < lam)
     (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) 0) :
@@ -271,16 +293,7 @@ private theorem scalarChannelOverlap_zero_le_of_isMaxOn_zero {lam : ℝ} (hlam :
       simpa using h0
     linarith
   -- Monotonicity of q gives Φ_den(lam*t) - Φ_den(0) ≥ (lam*t) * q(0) / 2 by MVT.
-  have hq_mono : MonotoneOn (scalarChannelOverlap μ) (Ici 0) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (continuousOn_scalarChannelOverlap_Ici hμ) ?_ ?_
-    · intro x hx
-      rw [interior_Ici] at hx
-      exact (hasDerivAt_scalarChannelOverlap hμ hx).differentiableAt.differentiableWithinAt
-    · intro x hx
-      rw [interior_Ici] at hx
-      rw [(hasDerivAt_scalarChannelOverlap hμ hx).deriv]
-      exact integral_overlap_deriv_nonneg hμ hx.le
+  have hq_mono := monotoneOn_scalarChannelOverlap_Ici hμ
   set t : ℝ := min (R ^ 2) (scalarChannelOverlap μ 0)
   have ht_pos : 0 < t := lt_min hRpos hpos
   have ht_mem : t ∈ Icc 0 (R ^ 2) := ⟨ht_pos.le, min_le_left _ _⟩
@@ -350,14 +363,7 @@ theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
   · have hmpos : 0 < m := lt_of_le_of_ne hm.1 (Ne.symm hm0)
     by_cases hmR : m = R ^ 2
     · subst hmR
-      have hle : scalarChannelOverlap μ (lam * R ^ 2) ≤ R ^ 2 := by
-        rw [scalarChannelOverlap_def]
-        refine (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) (integrable_const (R ^ 2))
-          (.of_forall fun p => ?_)).trans_eq (by simp)
-        have hbd := abs_scalarChannelPosteriorMean_le hμ (mul_nonneg hlam.le (sq_nonneg R))
-          (√(lam * R ^ 2) * p.1 + p.2)
-        have hR0 : 0 ≤ R := by obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
-        simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hbd 2
+      have hle := (scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam.le (sq_nonneg R))).2
       have hge := le_scalarChannelOverlap_of_isMaxOn_right hμ hlam hmpos hmax
       linarith
     · have hmlt : m < R ^ 2 := lt_of_le_of_ne hm.2 hmR
