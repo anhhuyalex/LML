@@ -7021,6 +7021,49 @@ at finite $N$, before averaging over the hidden signal. The remaining upper-boun
 concentration over the bins and a scalar endpoint comparison for negative overlaps.
 \end{remark}
 
+\begin{lemma}[Zero-strength coordinates at a fixed signal]
+\label{lem:inference-zk:separable-fixed-signal-endpoints}
+\lean{ProbabilityTheory.integral_separableLogZ_elim_zero_left,
+ProbabilityTheory.integral_separableLogZ_elim_zero_right,
+ProbabilityTheory.separableLogZ_congr_ae}
+\leanok
+Fix the hidden signal and a finite reference measure. If the noise coordinates are
+independent with a common probability law, deleting a block of zero-strength coordinates
+preserves the expected log-partition function. The log-partition function is also
+unchanged under feature replacement that agrees at the hidden signal and almost
+everywhere under the reference measure.
+\end{lemma}
+\begin{proof}
+\leanok
+A zero-strength coordinate contributes zero to the energy for every candidate.
+The projection onto the retained coordinates preserves their product law, giving
+the equality of expectations. For the feature replacement, the two energies agree
+almost everywhere, so their exponential integrals and logarithms agree.
+\end{proof}
+
+\begin{lemma}[Concentration for independent Gaussian signal noise]
+\label{lem:inference-zk:signal-noise-concentration}
+\lean{ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_add_dotProduct_pi_gaussianReal,
+ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_gaussianSignalEnergy}
+\leanok
+\uses{cor:sg:feconc-bias}
+Let $a(s)$ be a measurable signal with finitely many real coordinates and
+$\sum_k a_k(s)^2\le v$ for every candidate $s$. With independent standard Gaussian
+noise $z$, the log-partition function with energy $h(s)+a(s)\cdot z$ has sub-Gaussian
+fluctuations of parameter $2v$ if the reference measure is nonzero and $e^h$ is
+integrable against it. In particular, for every deterministic observation $y$
+and finite nonzero reference measure, the same bound holds for the log-partition
+function of the Gaussian signal likelihood at $y+z$.
+\end{lemma}
+\begin{proof}
+\leanok
+The linear forms $a(s)\cdot z$ form a jointly measurable Gaussian process with
+second moment $\sum_k a_k(s)^2$. Apply Corollary~\ref{cor:sg:feconc-bias}.
+For the Gaussian likelihood, the deterministic bias is
+$h(s)=y\cdot a(s)-\sum_k a_k(s)^2/2$. Completing the square bounds $h$ by
+$\sum_k y_k^2/2$, giving the required exponential integrability.
+\end{proof}
+
 \begin{remark}[Chapter 8, Section 8.4 and 8.3: misprints and the replica steps]\label{rem:inference-zk:chapter8-errata}
 \zksource{Chapter 8}
 \emph{Printed (8.4).} $\Phi_{\rm denoising}(\lambda)=\mathbb E\log\int P_X(x)\exp(-\tfrac\lambda2x^*+\lambda x^*x+\sqrt\lambda xz)\,dx$. \emph{Correct.} The quadratic term is $-\tfrac\lambda2x^2$, as in (8.3)

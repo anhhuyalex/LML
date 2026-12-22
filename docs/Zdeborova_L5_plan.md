@@ -88,11 +88,20 @@ For the monotonicity step, use Mathlib's `integral_mono_measure` with
 with integrable exponential energy. The Octo and Lean Explore searches for monotonicity
 under restriction found no direct partition theorem in the pinned sources.
 
-P5 has two reusable ingredients. `hasSubgaussianMGF_log_integral_exp_add` applies to a
+The fixed-signal endpoint identities are now in `SeparableChannelEndpoints.lean`. The
+zero-strength identities integrate out the unused block for any common probability noise law.
+`separableLogZ_congr_ae` handles replacing clamped features by the original features when
+they agree at the hidden signal and almost everywhere under the reference measure. The
+signal-averaged free entropy uses the same proofs.
+
+P5 has reusable concentration and summation bounds. `hasSubgaussianMGF_log_integral_exp_add` applies to a
 Gaussian process with a uniform second-moment bound and any deterministic bias whose
 exponential is integrable against the nonzero reference measure. The finite measure used by
 the concentration theorem is derived from this density, so the original measure need not be
-finite. `integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral` converts the centered
+finite. `hasSubgaussianMGF_log_integral_exp_gaussianSignalEnergy` gives the bound for
+an arbitrary measurable signal with finitely many coordinates and a uniform squared-norm
+bound. Completing the square gives the integrable bias for every deterministic observation.
+`integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral` converts the centered
 concentration bounds into a log-sum-exp estimate using a common bound on the bin means.
 Applying these results to the Wigner field and assembling the positive-mass bins is open,
 as are P6–P8.

@@ -2584,12 +2584,24 @@ bound and the integrable exponential bias, implemented below.
   `continuous_gibbs_ratio_linear`, `abs_gibbs_ratio_le`, `integrable_integral_of_bound`, and
   Mathlib's `Integrable.of_bound` before adding an API. The identities replacing the ratio by
   a tilted integral should use `integral_tilted_eq_div` at the point where the energies agree.
+- [ ] **Log-partition integrability.** The noise envelope in
+  `hasDerivAt_integral_integral_separableLogZ` is integrable by a finite sum of absolute
+  Gaussian coordinate moments. Extract this calculation when adding the single-bin
+  measure comparison, so the derivative and the endpoint share the same domination.
+  The bound for probability measures drops the log-mass term. Keep that term when the
+  reference measure is an unnormalized restriction.
 - [ ] **Integrating the overlap.** `GramKernel.integral_prod_inner_eq_sum_sq_integral_apply`
   already derives the Euclidean identity from the Hilbert-space version. Keep that route.
   Inspect `integral_integral_finset_sum_mul_eq_sum_sq` in the same module and
   `integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` in `Variance.lean` together.
   Fubini can share a proof when the measure is s-finite. The current iterated integral is
   available without s-finiteness, so replacing it outright would strengthen its hypotheses.
+- [ ] **Strict upper-triangular sums.** The pinned `TauCeti.sum_symmetric_pairs` has the
+  same strict-pair subtype as `FinPairs` and works for any finite linear order and additive
+  commutative monoid. The only conversion at the existing real-valued callers is from
+  `2 • x` to `2 * x`. Migrate `Replica/Variational/Coordinates` and
+  `Replica/Moments/Algebra` off `sum_fin_symm_eq_diag_add_two_sum_finPairs` before deleting it.
+  Check the square-of-sum identity and its blueprint reference during the same migration.
 - [ ] **One-dimensional specialization of the separable channel.** Try a unit-index channel
   with `ProbabilityTheory.hasDerivAt_separableFreeEntropy` on an open SNR neighbourhood of a
   positive point. Compare reusing the existing scalar posterior mean formula with integrating
@@ -2620,7 +2632,7 @@ against Tau Ceti `234714a1a4` and Mathlib `3b556f815b`.
   by the largest mean plus a logarithmic cardinality error” found LML's
   `integral_log_sum_exp_le_of_hasSubgaussianMGF`, reused in the new centered-family proof.
   Lean Explore found Tau Ceti's expected-maximum theorem in
-  `Probability/Moments/SubGaussian/Maximum.lean`; it has a different conclusion.
+  `Probability/Moments/SubGaussian/Maximum.lean`. That result concerns the expected maximum.
 - “Integrability of a parameterized integral of a bounded jointly measurable real function
   under finite measures” found LML's `integrable_integral_of_bound`, now used for averaging
   posterior observables. Lean Explore's `SymmKernel.integrable_partialIntegral` is specific
@@ -2642,8 +2654,42 @@ against Tau Ceti `234714a1a4` and Mathlib `3b556f815b`.
 - “Gaussian process indexed by configurations formed by a finite sum of independent
   standard Gaussian coordinates multiplied by feature coefficients and its second moment”
   found `integral_sq_sum_mul_eq` in Octo and `IsGaussianProcess.sum_smul` in Lean Explore.
-  Check their local signatures when instantiating the biased concentration theorem on the
-  Wigner pair features, before writing a specialized Gaussian moment calculation.
+  The follow-up Octo query on a family of linear maps found
+  `isGaussianProcess_pi_gaussianReal` and `IsGaussianProcess.sum_clm_comp`. The new
+  `SignalConcentration.lean` uses those results and
+  `integral_dotProduct_mul_dotProduct_pi_gaussianReal` for the second moment, followed by
+  `gaussianSignalEnergy_le` to bound the deterministic bias. The reusable signal-channel
+  theorem takes a squared-norm bound on arbitrary finite coordinate families, without
+  reference to matrix shape or a particular signal prior. The Wigner application still
+  needs a bound on the pair-feature squared norm over the prior support.
+- “Integral of a separable Gaussian channel log partition over product Gaussian noise
+  drops coordinates whose channel strength is zero with the signal fixed” found
+  `separableLogZ_elim_zero_left/right`. Lean Explore returned a noising-kernel result
+  and change-of-law identities. The existing product projections
+  `measurePreserving_pi_sum_inl/inr` give the general fixed-signal identities for any
+  common probability noise law. The reference measure remains finite to use
+  `measurable_separableLogZ`. Its measurable-integral proof only uses s-finiteness,
+  so weakening that condition is a candidate for a caller with an infinite reference measure.
+  Feature congruence has no finiteness condition. It requires agreement at the fixed signal
+  separately from a.e. agreement, since that signal can lie outside the reference support.
+
+**Quality pass for the resumed consolidation.**
+
+- Q1 checked — the proofs use Mathlib's product measure, logarithm, and exponential lemmas.
+  Exact and semantic searches found no general Mathlib declaration with the new conclusions.
+- Q2 changed — the Gaussian fiber comparison and the signal-averaged endpoint lemmas now
+  use the shared proofs. The biased integral uses Tau Ceti's existing change of measure.
+- Q3 changed — the posterior average drops the nonnegative-bound premise. Zero-strength
+  marginalization allows any common probability noise law. The biased concentration theorem
+  derives both measurability and finiteness of the exponential reweighting from integrability.
+  The pointwise
+  squared-norm premise matches the existing Gaussian-process concentration theorem.
+- Q4 checked — the feature congruence uses neither a finite reference measure nor a
+  probability law for the noise. The other new declarations carry the instances used
+  by their statements and proofs.
+- Q5 checked — the new proofs fit within 50 lines. The standalone heartbeat measurements
+  for centered log-sum-exp, biased concentration and the finite Gaussian signal lemmas
+  are below 3,000.
 
 **Audit rules for Chapters 7 and 8 (apply to every commit of the run and to the last 10 commits before starting).**
 1. *Plan conformance and reuse.* Compare the last 10 commits with this plan; for each new declaration search Octo

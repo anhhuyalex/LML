@@ -74,13 +74,13 @@ parameter of the centered Gaussian log-partition function. -/
 theorem hasSubgaussianMGF_log_integral_exp_add {S Ω : Type*} [MeasurableSpace S]
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} {G : Measure S} [NeZero G] {v : ℝ}
     {g : S → Ω → ℝ} (hg : IsGaussianProcess g P) (hgm : Measurable (uncurry g))
-    (hv : ∀ s, ∫ ω, g s ω ^ 2 ∂P ≤ v) {h : S → ℝ} (hh : AEMeasurable h G)
+    (hv : ∀ s, ∫ ω, g s ω ^ 2 ∂P ≤ v) {h : S → ℝ}
     (hi : Integrable (fun s => Real.exp (h s)) G) :
     HasSubgaussianMGF (fun ω => Real.log (∫ s, Real.exp (h s + g s ω) ∂G) -
       ∫ ω', Real.log (∫ s, Real.exp (h s + g s ω') ∂G) ∂P) (2 * v.toNNReal) P := by
   let G' := G.withDensity fun s => ENNReal.ofReal (Real.exp (h s))
   have : IsFiniteMeasure G' := isFiniteMeasure_withDensity_ofReal hi.hasFiniteIntegral
-  have hm : AEMeasurable (fun s => Real.exp (h s)) G := Real.measurable_exp.comp_aemeasurable hh
+  have hm := hi.aemeasurable
   have : NeZero G' := ⟨fun hzero => by
     have he := withDensity_eq_zero hm.ennreal_ofReal hzero
     obtain ⟨s, hs⟩ := Filter.Eventually.exists he

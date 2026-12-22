@@ -2230,8 +2230,8 @@ Here $\mathrm{Var}(X)$ is an element of $[0,\infty]$; its finiteness shows $X\in
 \lean{ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_add}
 \leanok
 \uses{thm:sg:feconc-general}
-Let $G$ be a nonzero measure and let $h$ be an a.e. measurable function with
-$\int e^{h(s)}\,dG(s)<\infty$. Let $g$ be jointly measurable and Gaussian with
+Let $G$ be a nonzero measure and let $e^h$ be integrable against $G$.
+Let $g$ be jointly measurable and Gaussian with
 $\mathbb E[g(s)^2]\le v$ for all $s$. Then $X-\mathbb E X$ is sub-Gaussian with
 parameter $2v$, where $X=\log\int e^{h(s)+g(s)}\,dG(s)$.
 \end{corollary}
