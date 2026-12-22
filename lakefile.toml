@@ -25,6 +25,15 @@ name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
 rev = "v4.38.0-rc2"
 
+# SubVerso, which the book builds (book/typstverso/ExportLean.lean) import. LML otherwise gets it
+# only through Statlib, whose manifest pins an April 2026 commit without the API the books use
+# (`Token.Kind.wildcard`, `Highlighted.hasError`). This commit is SubVerso's port to the
+# v4.38.0-rc2 toolchain; move it with the toolchain.
+[[require]]
+name = "subverso"
+git = "https://github.com/leanprover/subverso"
+rev = "d2bedd2af4a6fed903c47d21c7fc86a86f930d3f"
+
 # Mathlib at the commit that the Tau Ceti tag above pins. This requirement of the root package
 # takes precedence over the Mathlib commits that Statlib and Tau Ceti ask for (Tau Ceti asks for
 # `master`). It comes last so that the versions Mathlib pins for its own dependencies win as well.

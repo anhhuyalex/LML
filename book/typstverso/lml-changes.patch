@@ -226,11 +226,15 @@
          return digest.hexdigest()
  
      def save(self):
-@@ -300,6 +409,13 @@
+@@ -300,6 +409,17 @@
          targets = set(self.modules) | set(extra_modules)
          if self.ready and targets <= self.built_modules:
              return
 +        if self.prebuilt:
++            # LML: ExportLean.lean imports SubVerso, which the project's own build does not
++            # compile (LML only gets it as a dependency of Statlib). Build those two modules here,
++            # so that a cache miss works on a fresh checkout; a no-op once they are built.
++            run(["lake", "build", "SubVerso.Module", "SubVerso.Signature"], cwd=self.project)
 +            sysroot = run(["lake", "env", "lean", "--print-prefix"],
 +                          cwd=self.project, capture=True).strip()
 +            self.env = {**os.environ, "LEAN_SYSROOT": sysroot}
@@ -240,7 +244,7 @@
          if not (self.project / ".lake/packages/subverso").is_dir():
              run(["lake", "update"], cwd=self.project)
          prepare_subverso(self.project)
-@@ -318,7 +434,7 @@
+@@ -318,7 +438,7 @@
          self.ready = True
  
      def bridge(self, arguments, value):
@@ -249,7 +253,7 @@
                       cwd=self.project, capture=True, env=self.env,
                       input=value if isinstance(value, str) else json.dumps(value))
          return json.loads(result)
-@@ -373,7 +489,9 @@
+@@ -373,7 +493,9 @@
                  self.data["inlineCommands"].append({
                      "module": command["module"], "source": command["source"],
                      "lines": quote_lines(command["fragments"]),
@@ -260,7 +264,7 @@
                                   for m in command["messages"]]})
          self.save()
          return bool(missing or pending)
-@@ -401,7 +519,11 @@
+@@ -401,7 +523,11 @@
              directory = Path(temporary)
              targets = []
              if self.formats in {"pdf", "both"}:
@@ -273,7 +277,7 @@
              if self.formats in {"html", "both"}:
                  self.typst(["compile", "--format", "svg", entry, directory / "page-{n}.svg"])
              expression = '''query(metadata).filter(item => type(item.value) == dictionary and
-@@ -409,7 +531,15 @@
+@@ -409,7 +535,15 @@
                let p = item.location().position()
                (page: p.page, x: p.x.pt(), y: p.y.pt(), ..item.value)
              })'''
@@ -290,7 +294,7 @@
              if self.formats in {"html", "both"}:
                  # Ask Typst for outlined headings and their final locations, including
                  # computed chapter numbers; never infer a contents list from page text.
-@@ -443,6 +573,8 @@
+@@ -443,6 +577,8 @@
                      width, height = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', markup).groups()
                      pages.append({"svg": markup, "width": float(width), "height": float(height),
                                    "regions": [r for r in regions if r["page"] == number],
@@ -299,7 +303,7 @@
                                    "headings": [h for h in headings if h["page"] == number]})
                  template = (self.templates / (self.kind + ".html")).read_text()
                  for marker, name in (("__TOOLTIPS_CSS__", "tooltips.css"),
-@@ -456,27 +588,51 @@
+@@ -456,27 +592,51 @@
                  (directory / "document.html").write_text(document)
                  targets.append((directory / "document.html", self.output / (stem + ".html")))
              if self.formats in {"pdf", "both"}:
@@ -358,7 +362,7 @@
          attempted = set()
          for _ in range(32):
              try:
-@@ -491,7 +647,9 @@
+@@ -491,7 +651,9 @@
                      raise RuntimeError(recovery_error(request)) from error
                  attempted.add(key)
                  print("Preparing the missing result for " + request_description(request) + " and rebuilding...", flush=True)
@@ -369,7 +373,7 @@
                      raise RuntimeError(recovery_error(request)) from error
          raise RuntimeError("Stopped after 32 missing-data retries; check document-dependent requests")
  
-@@ -531,9 +689,9 @@
+@@ -531,9 +693,9 @@
          writer.write(stream)
  
  
@@ -381,7 +385,7 @@
      documents = [document] if isinstance(document, (str, os.PathLike)) else document
      for root in documents:
          for directory, dirs, files in os.walk(root):
-@@ -560,7 +718,8 @@
+@@ -560,7 +722,8 @@
  
  def main(argv=None):
      parser = argparse.ArgumentParser(description=__doc__)
@@ -391,12 +395,12 @@
      parser.add_argument("--project", type=Path, default=PROJECT)
      selection = parser.add_mutually_exclusive_group()
      selection.add_argument("--document", type=Path, default=DOCUMENT)
-@@ -574,6 +733,15 @@
+@@ -574,6 +737,15 @@
      parser.add_argument("--extract-only", action="store_true")
      parser.add_argument("--refresh", action="store_true", help="Discard the extraction cache once")
      parser.add_argument("--watch", action="store_true")
 +    parser.add_argument("--prebuilt", action="store_true",
-+                        help="LML: the Lean project is already built; do not run lake update/build or patch SubVerso")
++                        help="LML: the Lean project is already built; do not run lake update or patch SubVerso; build only the SubVerso modules ExportLean.lean imports")
 +    parser.add_argument("--export-script", type=Path, default=EXPORT_SCRIPT,
 +                        help="LML: path of ExportLean.lean")
 +    parser.add_argument("--jobs", type=int, default=1,
@@ -407,7 +411,7 @@
      args = parser.parse_args(argv)
      documents = [ROOT / "documents" / kind for kind in DOCUMENT_KINDS] if args.all else [args.document]
      previous = None
-@@ -582,7 +750,7 @@
+@@ -582,7 +754,7 @@
          if args.watch and Path(__file__).stat().st_mtime_ns != loaded_script:
              os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
          current = watch_snapshot(args.project.resolve(), [p.resolve() for p in documents],
@@ -416,7 +420,7 @@
          failed = False
          if current != previous:
              previous = current
-@@ -591,9 +759,11 @@
+@@ -591,9 +763,11 @@
                  output = args.output / document.name if args.all and args.output else args.output
                  try:
                      builder = Builder(args.project, document, output, args.modules,
