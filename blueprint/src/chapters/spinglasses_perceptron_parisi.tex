@@ -2655,6 +2655,166 @@ The step of the proof that breaks is the second moment. The restoration of two p
 and the last term, which comes from the pairs $a=a'$, is of order $1/N$. It vanishes only when $N\to\infty$. For $N=1$ it does not vanish, and it contributes to the variance of $\sum_a f'(x_a)^2$.
 \end{remark}
 
+\section{Ingredients for the lower bound}\label{sec:pp:lower-ingredients}
+
+The lower bound of the paper (Section~7) adds new spins to the system and computes the increment of $\mathbb E\log Z$. We add one spin at a time. The results of this section are the parts of that computation that are formalized.
+
+\begin{lemma}[Expansion along a rotation]\label{lem:pp:rotation}
+  \lean{exists_forall_abs_comp_rotation_sub_le}
+  \leanok
+Let $f\in C^3(\mathbb R)$ have compact support. There is $C\ge0$ such that for all $\theta\in[0,1]$ and all real $s,w$
+\[
+ \Big|f(\cos\theta\,s+\sin\theta\,w)-f(s)-\theta\,w f'(s)-\tfrac{\theta^2}2\big(w^2f''(s)-sf'(s)\big)\Big|\le C\theta^3(1+|w|^3).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Put $u(t)=\cos t\,s+\sin t\,w$ and $v=u'$. Then $v'=-u$, and the third derivative of $f(u(t))$ is $f'''(u)v^3-3f''(u)uv-f'(u)v$. It vanishes for $|u|>R$, where $[-R,R]$, $R\ge1$, contains the support of $f$. If $|u|\le R$, then $\cos t\,v=w-\sin t\,u$ and $\cos t\ge\frac12$ give $|v|\le2R(1+|w|)$. So the third derivative is at most a constant times $1+|w|^3$ for all $s$. Use Taylor's formula at $t=0$.
+\end{proof}
+
+\noindent With $\sin\theta=(N+1)^{-1/2}$ the field of a pattern with $N+1$ coordinates is $\cos\theta\,b_a+\sin\theta\,zy_a$, where $z$ is the new spin and $y_a$ is the new coordinate of the pattern. The expansion replaces the separate Taylor expansions in the scale and in the translation in the proof of Lemma~7.1.
+
+\begin{lemma}[Diagonal quadratic forms in Gaussian variables]\label{lem:pp:diagonal-quadratic}
+  \lean{ProbabilityTheory.integral_sq_sum_mul_sq_sub_one_pi,
+        ProbabilityTheory.integral_sq_sum_mul_sq_sub_one_pi_gaussianReal,
+        ProbabilityTheory.integrable_and_integral_exp_sum_mul_sq_add_mul_pi_gaussianReal_le}
+  \leanok
+\textbf{[(7.9), (7.10)]}
+\begin{enumerate}
+\item Let $y_a$, $a\in I$, be independent variables on a finite index set with $\mathbb Ey_a=0$, $\mathbb Ey_a^2=1$ and $\mathbb Ey_a^4<\infty$. Then $\mathbb E\big(\sum_at_a(y_a^2-1)\big)^2=\sum_a(\mathbb Ey_a^4-1)t_a^2$. For standard Gaussian variables this is $2\sum_at_a^2$.
+\item If the $y_a$ are standard Gaussian and $0\le t_a\le\frac14$, then $\mathbb E\exp\sum_a(t_ay_a^2+s_ay_a)\le\exp\sum_a(2t_a+s_a^2)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The summands are independent with mean zero and variance $t_a^2(\mathbb Ey_a^4-1)$. (2) The expectation is a product of the factors $(1-2t_a)^{-1/2}\exp\big(s_a^2/(2(1-2t_a))\big)$. Use $(1-2t)^{-1/2}\le e^{2t}$ and $1-2t\ge\frac12$ for $0\le t\le\frac14$.
+\end{proof}
+
+\begin{lemma}[Comparison of normalized averages]\label{lem:pp:normalized-averages}
+  \lean{MeasureTheory.abs_inv_pow_mul_integral_pi_le,
+        MeasureTheory.abs_inv_pow_mul_integral_pi_sub_le}
+  \leanok
+\textbf{[(7.12)]} Let $\rho$ be a $\sigma$-finite measure and let $W,W'\ge0$ be integrable weights with positive integrals. Let $F$ be an observable of $n$ replicas with $|F|\le A$, and write $\langle F\rangle_W=\big(\int W\,d\rho\big)^{-n}\int F(\sigma)\prod_{l\le n}W(\sigma^l)\,d\rho^{\otimes n}$. Then $|\langle F\rangle_W|\le A$ and
+\[
+ |\langle F\rangle_W-\langle F\rangle_{W'}|\le 2nA\,\frac{\int|W-W'|\,d\rho}{\int W'\,d\rho}.
+\]
+The first bound needs no integrability.
+\end{lemma}
+\begin{proof}
+  \leanok
+The densities $w=W/\int W$ and $w'=W'/\int W'$ have the integral one, and $\int|w-w'|\,d\rho\le2\int|W-W'|\,d\rho/\int W'\,d\rho$. The products of $n$ densities differ in $L^1$ by at most $n$ times this number.
+\end{proof}
+
+\begin{theorem}[Reweighting with an unbounded weight]\label{thm:pp:square-integrable-reweighting}
+  \lean{ProbabilityTheory.exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le}
+  \leanok
+  \uses{lem:pp:normalized-averages}
+\textbf{[The truncation (7.14) and the passage to the limit after it]} Let $X$ be a separable metrizable space, let $\mathcal K$ be a continuous map from $X$ to the covariance matrices on a finite set $\kappa$, and let $A:\mathbb R^\kappa\to\mathbb R$ be continuous with $A\ge c>0$. Fix $B$, a number $n$ of replicas and a bounded continuous observable $F$ of the overlaps and of the fields at $n$ replicas. There is a continuous function $\Psi$ on the space of laws of arrays in $X^{\mathbb N\times\mathbb N}$ with the following property.
+
+Let $G$ be a random probability measure on a space $S$ with a measurable kernel $q:S\times S\to X$. Let $g(s)\in\mathbb R^\kappa$, $s\in S$, be an independent centered Gaussian field with the covariance $\mathcal K(q(s,s'))$ and with $\mathbb E\,A(g(s))^2\le B$ for all $s$. Then
+\[
+ \mathbb E\,\frac{\int F\prod_{l\le n}A(g(\sigma^l))\,G^{\otimes n}(d\sigma)}{\big(\int A(g(\sigma))\,G(d\sigma)\big)^n}=\Psi(\text{law of the array }(q(\sigma^l,\sigma^m))_{l,m}).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+For a bounded $A$ this is the theorem on bounded reweighting. In general let $A_m=\min(A,c+m)$. Then $|A-A_m|\le A^2/(c+m)$, so by Lemma~\ref{lem:pp:normalized-averages} the averages for $A$ and $A_m$ differ by at most a constant times $B/(c(c+m))$. The functions $\Psi_m$ therefore converge uniformly on the laws of this form, and their limit is continuous.
+\end{proof}
+
+\begin{theorem}[Pair averages on a tilted cascade]\label{thm:pp:cascade-pair-average}
+  \lean{SpinGlasses.withDensity_ofReal_exp_div_rpow_eq_tilted,
+        SpinGlasses.integral_comp_chain_eq_parisiRecursionMean,
+        SpinGlasses.prefixCondMean_last,
+        SpinGlasses.prefixCondMean_eq_integral_snoc,
+        SpinGlasses.prefixCondMean_comp_chain_eq_parisiRecursionMean,
+        SpinGlasses.prefixSecondMoment_comp_chain_eq_parisiRecursionMean,
+        SpinGlasses.integral_integral_cascade_pair_eq_sum,
+        SpinGlasses.integral_cascade_tilt_gaussian_pair_eq}
+  \leanok
+  \uses{thm:pp:prefix-second-moment}
+Let $0<\zeta_0<\dots<\zeta_{r-1}<1$ and let $v$ be the weights of the Ruelle cascade with these parameters.
+\begin{enumerate}
+\item For a function $\psi$ with values in a Banach space, the average of $\psi(\alpha\wedge\beta)$ over two replicas of the cascade is $\sum_{p\le r}(\zeta_p-\zeta_{p-1})\psi(p)$, with $\zeta_{-1}=0$ and $\zeta_r=1$.
+\item Let $g_i(\alpha)=x_i+\sum_{p<r}\delta_p\,\eta_{i}(\alpha|_{p+1})$ be independent Gaussian fields on the leaves, let $f$ be Lipschitz, and let $A$ be bounded and measurable. Tilt the weights by $\exp\sum_if(g_i(\alpha))$. For two of the replicas, equal or not,
+\[
+ \mathbb E\big\langle D(\alpha\wedge\beta)\,A(g_i(\alpha))A(g_i(\beta))\big\rangle_{\text{tilted}}=\mathbb E\big\langle D(\alpha\wedge\beta)\,m_{\alpha\wedge\beta}\big\rangle ,
+\]
+where the average on the right is over the cascade without the tilt. Here $m_p$ is the second moment of the mean of $A$ over the last $r-p$ levels of the recursion of $f$, started at $x_i$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The probability that two replicas have exactly $p$ common vertices is $\zeta_p-\zeta_{p-1}$. (2) After the change of density the marks on a path form a Markov chain. The step at the level $p$ is Gaussian, tilted by $\zeta_p$ times the function at the next level of the recursion. The law of the tree of the overlaps does not change. By Theorem~\ref{thm:pp:prefix-second-moment} the pair average at the overlap $p$ is the second moment of the conditional mean of $A$ given the first $p$ steps, and this conditional mean is the mean over the last $r-p$ levels of the recursion.
+\end{proof}
+
+\begin{theorem}[The overlap path of a cascade field is a spin average]\label{thm:pp:cascade-field-overlap}
+  \lean{SpinGlasses.parisiRecursionMean_succ_of_eq_zero,
+        SpinGlasses.parisiDerivSecondMoment_succ_of_eq_zero,
+        SpinGlasses.parisiRecursionMean_sq_deriv_eq_parisiDerivSecondMoment,
+        SpinGlasses.fieldDerivSecondMoment_cascade,
+        SpinGlasses.integral_stepPath_mul_fieldOverlapPath_cascade,
+        SpinGlasses.integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath}
+  \leanok
+  \uses{thm:pp:cascade-pair-average, def:pp:overlap-path}
+\textbf{[Proof of Proposition~7.2]} Let $0=h_0\le\dots\le h_r$ and $0=q_0\le\dots\le q_r$, and let $h$ and $q$ also denote the step paths with the values $h_p$ and $q_p$ on $[\zeta_{p-1},\zeta_p)$. Let the fields $g_i$ on the cascade have the covariance $h_{\alpha\wedge\beta}$ and tilt the weights by $\prod_i\cosh g_i(\alpha)$. For two different replicas and every function $D$,
+\[
+ \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh g_i(\alpha)\tanh g_i(\beta)\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho_h(u)\,du .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$ and $A=f'=\tanh$. The mean of $f'$ over the last levels of the recursion is the derivative of the function at the level $p$, so $m_p$ is the value of $\rho_h$ at the overlap $p$. Then use Theorem~\ref{thm:pp:cascade-pair-average}(1).
+\end{proof}
+
+\begin{lemma}[Comonotone functions]\label{lem:pp:comonotone}
+  \lean{MonovaryOn.exists_monotone_comp_add_eq}
+  \leanok
+Let $X,Y:S\to\mathbb R$ be functions on a set such that $X(i)<X(j)$ implies $Y(i)\le Y(j)$. There is a nondecreasing $1$-Lipschitz function $\varphi:\mathbb R\to\mathbb R$ such that $t\mapsto t-\varphi(t)$ is nondecreasing, $X=\varphi(X+Y)$, and hence $Y=(X+Y)-\varphi(X+Y)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+If $X(i)<X(j)$, then $0<X(j)-X(i)\le(X+Y)(j)-(X+Y)(i)$. So $X-Y$ is a $1$-Lipschitz function of $X+Y$ on the range of $X+Y$. Extend this function to a $1$-Lipschitz function $g$ on $\mathbb R$ and put $\varphi(t)=(t+g(t))/2$.
+\end{proof}
+
+\noindent With $X=R_{12}$ and $Y=a(R_{12})$ this gives $R_{12}$ and the covariance $a(R_{12})$ as two continuous functions of the single variable $R_{12}+a(R_{12})$, even if $a$ has jumps. So one array has to be approximated by cascades instead of a pair of arrays.
+
+\begin{theorem}[The entropy of a conditional mean]\label{thm:pp:entropy-semicontinuity}
+  \lean{MeasureTheory.setIntegral_inter_Ioi_le_of_forall_integral_comp_mul_eq,
+        SpinGlasses.IsStepPath.integral_mul_eq_sum_tail,
+        SpinGlasses.isingEntropy_le_of_forall_integral_le,
+        SpinGlasses.exists_subseq_isMonotonePath_tendsto,
+        SpinGlasses.isingEntropy_le_of_tendsto_comp}
+  \leanok
+  \uses{def:pp:functionals, def:pp:monotone-path}
+\begin{enumerate}
+\item If $\int_s^1q\le\int_s^1q'$ for every $s\in[0,1]$, then $S(q)\le S(q')$.
+\item Let $p$ and $\rho$ be nondecreasing and integrable with $\int D(p)\rho=\int D(p)p$ for every bounded continuous $D$. Then $\int_s^1p\le\int_s^1\rho$ for every $s$.
+\item Let $\rho_n$ be nondecreasing paths with values in $[0,T]$, let $p_n\to p$ almost everywhere on $(0,1)$, where $p$ is a bounded nondecreasing path, and let $\int D(p_n)\rho_n\to\int D(p)p$ for every bounded continuous $D$. If $S(\rho_n)\to L$, then $S(p)\le L$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For a step path $h$ the integral $\int hq$ is a combination of the tail integrals of $q$ with the coefficients $h_{p+1}-h_p\ge0$. Take the supremum over $h$. (2) The functions $p$ and $\rho$ have the same integral over $\{p>p(s)\}$ and over the level set $\{p=p(s)\}$. On the level set $\rho$ is nondecreasing with the mean $p(s)$, so its mean over the upper part is at least $p(s)$. (3) By Helly's theorem a subsequence of $\rho_n$ converges to a nondecreasing path $\rho$, and $\rho$ satisfies the hypothesis of (2). By (2) and (1), $S(p)\le S(\rho)$. As a supremum of continuous functions $S$ is lower semicontinuous, so $S(\rho)\le L$.
+\end{proof}
+
+\begin{theorem}[Exchangeability of the spins]\label{thm:pp:spin-exchangeability}
+  \lean{MeasureTheory.integral_eq_integral_average_of_perm_equivariant,
+        MeasureTheory.Measure.isProbabilityMeasure_bind_infinitePi_count_tilted,
+        SpinGlasses.integral_mul_spin_mul_spin_eq_integral_mul_overlap,
+        SpinGlasses.identDistrib_perturbedPerceptronEnergy_comp_perm,
+        SpinGlasses.integral_mul_spin_mul_spin_perturbedPerceptron}
+  \leanok
+\textbf{[(7.17)]} Let the law of the replicas $\sigma^1,\sigma^2,\dots$ be invariant under the permutations of the sites. For every bounded measurable function $D$ of the overlap array $R$ and every site $i$,
+\[
+ \mathbb E\,D(R)\,\sigma^k_i\sigma^l_i=\mathbb E\,D(R)\,R_{kl}.
+\]
+The replicas of the perturbed perceptron have this invariance, for every measurable $f$ and all perturbation parameters.
+\end{theorem}
+\begin{proof}
+  \leanok
+The left side does not depend on $i$, because the overlaps are invariant under a permutation of the sites. Take the mean over $i$. For the perceptron, a permutation of the sites moves the i.i.d.\ coordinates of the patterns and of the tensors in the perturbation, and the law of the disorder does not change.
+\end{proof}
+
 \section{The planned limit theorem}\label{sec:pp:planned}
 
 \begin{remark}[The theorem that is not proved here]\label{rem:pp:planned-limit}
@@ -2678,7 +2838,7 @@ The following parts of the proof are formalized: the reduction to $f\in C_c^\inf
 \begin{enumerate}
 \item \emph{Upper bound} (Section~5 of the paper). \textbf{Formalized} (Proposition~\ref{prop:pp:upper-bound}, built on Theorems~\ref{thm:pp:enriched-model}, \ref{thm:pp:cascade-enriched}, \ref{thm:pp:cascade-truncation-limit}, \ref{thm:pp:full-cascade-overlap}, \ref{thm:pp:full-cascade-variance}, \ref{thm:pp:truncated-deviation}, \ref{thm:pp:cascade-gg-defect}, and~\ref{thm:pp:gg-at-minimizers}). It holds for every bounded measurable $f$, every $\alpha\ge0$, and every sequence $M_N$ with $M_N/N\to\alpha$.
 \item \emph{Restoring a pattern} (Section~6). \textbf{Formalized}: the good parameter sets of Lemma~6.1 (Theorem~\ref{thm:pp:finite-gg}) and Proposition~6.2 (Proposition~\ref{prop:pp:restored-covariance}), for every $f$ that is twice continuously differentiable with compact support.
-\item \emph{Lower bound} (Section~7). The expansion in one cavity spin, its evaluation along the cascades, and the sum over the number of spins.
+\item \emph{Lower bound} (Section~7). The ingredients in Section~\ref{sec:pp:lower-ingredients} are formalized. The limit of the increment for one new spin (Lemma~7.1 and (7.15)) and the sum over the number of spins (Proposition~7.3) are not.
 \end{enumerate}
 \end{remark}
 
@@ -2736,6 +2896,10 @@ $y\pm\eta e_p$ are allowed parameters. Theorem~\ref{thm:pp:contact-point} is for
 The paper defines $V_f$ and $\ell$ at a general path as the limit along step paths in $L^1$. Here the value is an infimum over the step paths below the path, Definition~\ref{def:pp:monotone-path}. This needs no choice of a
 sequence and no classes of functions modulo null sets. Theorem~\ref{thm:pp:monotone-recursion}(2) shows that the two definitions agree. The two-sided step approximation in Lemma~\ref{lem:pp:monotone-density}
 replaces the $L^1$ density argument of the paper, and it gives the rate $T/n$.
+\end{remark}
+
+\begin{remark}[The entropy inequality]\label{rem:pp:entropy-inequality}
+Proposition~7.2 of the paper is the identity $S(p)=\ell(h)+\frac12\int ph$. The lower bound for the free energy only needs the inequality $S(p)\le\ell(h)+\frac12\int ph$. Theorem~\ref{thm:pp:entropy-semicontinuity} gives this inequality from the convergence of the paths $\rho_{h_m}$ tested by functions of $p$. The paper shows in addition that $\rho_{h_m}\to p$, and for this it chooses the approximating paths as functions of $p$. That choice is not needed for the inequality.
 \end{remark}
 
 \begin{remark}[The proof of $\ell\le0$ and of the bounds]\label{rem:pp:bounds}

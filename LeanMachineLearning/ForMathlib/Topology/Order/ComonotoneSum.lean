@@ -59,7 +59,8 @@ theorem MonovaryOn.exists_monotone_comp_add_eq {ι : Type*} {X Y : ι → ℝ} {
   obtain ⟨g, hgl, hgs⟩ := hg.extend_real
   have hgd (a b : ℝ) (hab : a ≤ b) : |g b - g a| ≤ b - a := by
     simpa [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hab)] using hgl.dist_le_mul b a
-  refine ⟨fun t => (t + g t) / 2, .of_dist_le_mul fun a b => ?_, fun a b hab => ?_, fun a b hab => ?_, fun i hi => ?_⟩
+  refine ⟨fun t => (t + g t) / 2, .of_dist_le_mul fun a b => ?_, fun a b hab => ?_,
+    fun a b hab => ?_, fun i hi => ?_⟩
   · have h1 := hgl.dist_le_mul a b
     rw [Real.dist_eq, Real.dist_eq, NNReal.coe_one, one_mul] at h1 ⊢
     rw [show (a + g a) / 2 - (b + g b) / 2 = ((a - b) + (g a - g b)) / 2 by ring, abs_div, abs_two]
@@ -78,3 +79,22 @@ theorem MonovaryOn.exists_monotone_comp_add_eq {ι : Type*} {X Y : ι → ℝ} {
     dsimp only
     rw [← hgs hm]
     linarith
+
+/-- **A nondecreasing function and the identity are functions of their sum.** Let `a` be nonnegative
+and nondecreasing on `[0, ∞)`. There is a nondecreasing `1`-Lipschitz function `φ` with `φ 0 = 0`
+such that `t ↦ t - φ t` is also nondecreasing and `φ (r + a r) = r` for `r ≥ 0`. So
+`a r = t - φ t` at `t = r + a r`, even if `a` has jumps. -/
+theorem MonotoneOn.exists_monotone_comp_add_eq {a : ℝ → ℝ} (ha : MonotoneOn a (Set.Ici 0))
+    (ha0 : 0 ≤ a 0) : ∃ φ : ℝ → ℝ, LipschitzWith 1 φ ∧ Monotone φ ∧
+      Monotone (fun t => t - φ t) ∧ φ 0 = 0 ∧ ∀ r, 0 ≤ r → φ (r + a r) = r := by
+  have h : MonovaryOn (fun o : Option ℝ => o.elim 0 id) (fun o => o.elim 0 a)
+      {o | ∀ r, o = some r → 0 ≤ r} := by
+    rintro (_ | r) hr (_ | t) ht hlt
+    · exact le_rfl
+    · exact ht t rfl
+    · exact absurd hlt (not_lt.2 (ha0.trans (ha (Set.mem_Ici.2 le_rfl) (hr r rfl) (hr r rfl))))
+    · by_contra hrt
+      exact absurd hlt (not_lt.2 (ha (ht t rfl) (hr r rfl) (not_le.1 hrt).le))
+  obtain ⟨φ, h1, h2, h3, h4⟩ := h.exists_monotone_comp_add_eq
+  exact ⟨φ, h1, h2, h3, by simpa using h4 none (by simp), fun r hr =>
+    h4 (some r) fun t ht => (Option.some.inj ht) ▸ hr⟩

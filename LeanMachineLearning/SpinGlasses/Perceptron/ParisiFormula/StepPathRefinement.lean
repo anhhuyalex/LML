@@ -43,6 +43,13 @@ theorem IsStepPath.exists_mem_Ico (h : IsStepPath k ζ q) {u : ℝ} (hu : u ∈ 
     have := Nat.find_spec hex
     rwa [hi] at this⟩
 
+/-- A function `θ` with `θ 0 = 0` can be applied to the values of a step path. -/
+theorem IsStepPath.stepPath_comp (h : IsStepPath k ζ q) {θ : ℝ → ℝ}
+    (h' : IsStepPath k ζ fun i => θ (q i)) {u : ℝ} (hu : u ∈ Ico (0 : ℝ) 1) :
+    stepPath k ζ (fun i => θ (q i)) u = θ (stepPath k ζ q u) := by
+  obtain ⟨i, hi, hui⟩ := h.exists_mem_Ico hu
+  rw [h.stepPath_of_mem_Ico hi hui, h'.stepPath_of_mem_Ico hi hui]
+
 /-- **The values of a step path on a finer partition.** If the partition `ξ` contains all the points
 of the partition `ζ`, then the path has the same values as the step path with the partition `ξ` and
 the values `stepPath k ζ q (ξ i)`. -/
