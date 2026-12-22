@@ -48,7 +48,7 @@ variable {Ω X : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 integrable and `∫ D(R) B = ∫ D(R) C` for every bounded continuous `D` on
 a space where such functions determine finite measures (`HasOuterApproxClosed`), then
 `∫ g(R) B = ∫ g(R) C` for every bounded measurable `g`. -/
-theorem integral_comp_mul_eq_of_forall_boundedContinuousFunction (hR : Measurable R)
+theorem integral_comp_mul_eq_of_forall_boundedContinuousFunction (hR : AEMeasurable R P)
     {B C : Ω → ℝ} (hB : Integrable B P) (hC : Integrable C P)
     (h : ∀ D : X →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ ω, D (R ω) * C ω ∂P)
     {g : X → ℝ} (hg : Measurable g) {K : ℝ} (hgK : ∀ x, |g x| ≤ K) :
@@ -72,10 +72,11 @@ theorem integral_comp_mul_eq_of_forall_boundedContinuousFunction (hR : Measurabl
         ∫ ω, φ (R ω) * B ω ∂P - ∫ ω, φ (R ω) * C ω ∂P := by
     rintro φ hφ ⟨L, hL⟩
     have hbd : ∀ᵐ ω ∂P, ‖φ (R ω)‖ ≤ L := ae_of_all _ fun ω => hL _
-    have hφR : AEStronglyMeasurable (fun ω => φ (R ω)) P := (hφ.comp hR).aestronglyMeasurable
+    have hφR : AEStronglyMeasurable (fun ω => φ (R ω)) P :=
+      (hφ.comp_aemeasurable hR).aestronglyMeasurable
     have hint : ∀ f : Ω → ℝ, Integrable f P → (∀ ω, 0 ≤ f ω) →
         ∫ x, φ x ∂μ f = ∫ ω, φ (R ω) * f ω ∂P := fun f hf hf0 => by
-      rw [integral_map hR.aemeasurable hφ.aestronglyMeasurable,
+      rw [integral_map (hR.mono_ac (withDensity_absolutelyContinuous _ _)) hφ.aestronglyMeasurable,
         integral_withDensity_eq_integral_toReal_smul₀ (f := fun ω => ENNReal.ofReal (f ω))
           (ENNReal.measurable_ofReal.comp_aemeasurable hf.aemeasurable)
           (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
@@ -112,7 +113,8 @@ theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : Measurabl
   have hBi : Integrable B P := hB.integrable one_le_two
   have haB : Integrable (fun ω => a (R ω) * B ω) P := hBi.bdd_mul haR hbd
   have ha2 : Integrable (fun ω => a (R ω) * a (R ω)) P := haRi.bdd_mul haR hbd
-  have hcross := integral_comp_mul_eq_of_forall_boundedContinuousFunction hR hBi haRi hmul ha haM
+  have hcross := integral_comp_mul_eq_of_forall_boundedContinuousFunction hR.aemeasurable hBi
+    haRi hmul ha haM
   have hzero : ∫ ω, (B ω - a (R ω)) ^ 2 ∂P = 0 := by
     have : (fun ω => (B ω - a (R ω)) ^ 2) =
         fun ω => B ω ^ 2 - 2 * (a (R ω) * B ω) + a (R ω) * a (R ω) := funext fun ω => by ring
@@ -122,7 +124,7 @@ theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : Measurabl
         hB.integrable_sq (haB.const_mul 2), integral_const_mul, hcross, hsq]
     simp only [sq]
     ring
-  have hint : Integrable (fun ω => (B ω - a (R ω)) ^ 2) P := 
+  have hint : Integrable (fun ω => (B ω - a (R ω)) ^ 2) P :=
     (hB.sub (MemLp.of_bound haR M hbd)).integrable_sq
   have hae := (integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hint).1 hzero
   exact hae.mono fun ω hω => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hω)

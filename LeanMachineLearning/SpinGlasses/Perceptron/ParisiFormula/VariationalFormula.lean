@@ -39,7 +39,8 @@ Both are values of the same recursion. The paths are given by their data; see `I
 * `SpinGlasses.stepPathRecursion_of_one_interval`,
   `SpinGlasses.isingFieldFunctional_of_one_interval`: the values at constant paths.
 * `SpinGlasses.isingFieldFunctional_nonpos`, `SpinGlasses.isingEntropy_nonneg`,
-  `SpinGlasses.isingEntropy_mono`, `SpinGlasses.isingEntropy_zero`.
+  `SpinGlasses.isingEntropy_le_of_forall_integral_le`, `SpinGlasses.isingEntropy_mono`,
+  `SpinGlasses.isingEntropy_zero`.
 * `SpinGlasses.coe_perceptronParisiValue`: the variational value is finite.
 * `SpinGlasses.neg_mul_le_perceptronParisiValue`, `SpinGlasses.perceptronParisiValue_le`:
   `-α ‖f‖ ≤ 𝒫(α) ≤ α log 𝔼 exp f(G)`.
@@ -188,16 +189,56 @@ theorem IsStepPath.intervalIntegrable_mul (hh : IsStepPath k ζ h) {q : ℝ → 
   exact ⟨hq.1.bdd_mul hm.aestronglyMeasurable (ae_of_all _ hb),
     hq.2.bdd_mul hm.aestronglyMeasurable (ae_of_all _ hb)⟩
 
-/-- **The entropy is nondecreasing** in the pointwise order of the paths, because the fields are
-nonnegative. -/
+/-- **The integral of a step path times a function** `q` is a combination of the tail integrals of
+`q` at the nodes of the partition, with the increments of the path as coefficients. -/
+theorem IsStepPath.integral_mul_eq_sum_tail (hh : IsStepPath k ζ h) {q : ℝ → ℝ}
+    (hq : IntervalIntegrable q volume 0 1) :
+    ∫ u in (0 : ℝ)..1, stepPath k ζ h u * q u =
+      ∑ p ∈ Finset.range k, (h (p + 1) - h p) * ∫ u in ζ p..1, q u := by
+  have hq' := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1 hq
+  have e (p : ℕ) (hp : p < k) (u : ℝ) : (if ζ p ≤ u then h (p + 1) - h p else 0) * q u =
+      (h (p + 1) - h p) * (Ici (ζ p)).indicator q u := by
+    by_cases hu : ζ p ≤ u <;> simp [hu]
+  have hi (p : ℕ) : IntervalIntegrable ((Ici (ζ p)).indicator q) volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 (hq'.indicator measurableSet_Ici)
+  simp only [stepPath_def, Finset.sum_mul]
+  rw [intervalIntegral.integral_finsetSum fun p hp => by
+    simpa only [e p (Finset.mem_range.1 hp)] using (hi p).const_mul _]
+  refine Finset.sum_congr rfl fun p hp => ?_
+  have hp := Finset.mem_range.1 hp
+  simp only [e p hp]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le zero_le_one,
+    intervalIntegral.integral_of_le (hh.weight_le_one hp.le),
+    setIntegral_indicator measurableSet_Ici]
+  congr 1
+  refine setIntegral_congr_set ?_
+  have h0 := hh.weight_nonneg hp.le
+  exact (EventuallyEqSet.inter .rfl Ioi_ae_eq_Ici.symm).trans
+    (.of_eq (by rw [Ioc_inter_Ioi, max_eq_right h0]))
+
+/-- **The entropy is nondecreasing in the tail order:** if `∫ q ≤ ∫ q'` over `[s, 1]` for every
+`s ∈ [0, 1]`, then `S(q) ≤ S(q')`, because the fields are nonnegative and nondecreasing. -/
+theorem isingEntropy_le_of_forall_integral_le {q q' : ℝ → ℝ} (hq : IntervalIntegrable q volume 0 1)
+    (hq' : IntervalIntegrable q' volume 0 1)
+    (hle : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, q u ≤ ∫ u in s..1, q' u) :
+    isingEntropy q ≤ isingEntropy q' := by
+  refine iSup_mono fun k => iSup_mono fun ζ => iSup_mono fun h => iSup_mono fun hh => ?_
+  refine EReal.coe_le_coe_iff.2 (add_le_add le_rfl (div_le_div_of_nonneg_right ?_ two_pos.le))
+  rw [hh.integral_mul_eq_sum_tail hq, hh.integral_mul_eq_sum_tail hq']
+  refine Finset.sum_le_sum fun p hp => mul_le_mul_of_nonneg_left ?_
+    (sub_nonneg.2 (hh.value_le_succ (Finset.mem_range.1 hp)))
+  have hp := (Finset.mem_range.1 hp).le
+  exact hle _ ⟨hh.weight_nonneg hp, hh.weight_le_one hp⟩
+
+/-- The entropy is nondecreasing in the pointwise order of the paths. -/
 theorem isingEntropy_mono {q q' : ℝ → ℝ} (hq : IntervalIntegrable q volume 0 1)
     (hq' : IntervalIntegrable q' volume 0 1) (h : ∀ u ∈ Ioo (0 : ℝ) 1, q u ≤ q' u) :
-    isingEntropy q ≤ isingEntropy q' := by
-  refine iSup_mono fun k => iSup_mono fun ζ => iSup_mono fun h' => iSup_mono fun hh => ?_
-  refine EReal.coe_le_coe_iff.2 (add_le_add le_rfl (div_le_div_of_nonneg_right ?_ two_pos.le))
-  exact intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one (hh.intervalIntegrable_mul hq)
-    (hh.intervalIntegrable_mul hq') fun u hu =>
-      mul_le_mul_of_nonneg_left (h u hu) (hh.stepPath_nonneg u)
+    isingEntropy q ≤ isingEntropy q' :=
+  isingEntropy_le_of_forall_integral_le hq hq' fun s hs => by
+    have hs' : uIcc s 1 ⊆ uIcc 0 1 := by
+      rw [uIcc_of_le hs.2, uIcc_of_le zero_le_one]; exact Icc_subset_Icc_left hs.1
+    exact intervalIntegral.integral_mono_on_of_le_Ioo hs.2 (hq.mono_set hs') (hq'.mono_set hs')
+      fun u hu => h u ⟨hs.1.trans_lt hu.1, hu.2⟩
 
 /-- **The entropy of the zero path is `0`.** -/
 theorem isingEntropy_zero : isingEntropy (fun _ => 0) = 0 := by

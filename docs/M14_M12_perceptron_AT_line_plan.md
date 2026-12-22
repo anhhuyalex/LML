@@ -26,7 +26,7 @@ M14 started on 17 December and its first three stages are done (LML commit fed06
 | Synchronization | Done for two overlaps (Lemma 5.6): ultrametricity of R, T and R + T rules out crossing, with no use of Panchenko’s general theorem | `GhirlandaGuerra.ae_prod_not_crossing`, `GhirlandaGuerra.map_prodMk_eq_of_monotoneOn` |
 | 14.4 Upper bound | **Done (Proposition 5.1, 20 Dec).** `eventually_integral_perceptronFreeEnergy_le` and `limsup_integral_perceptronFreeEnergy_le` (`ContactPointUpperBound.lean`) hold for every bounded measurable `f`, `α ≥ 0`, and `M N / N → α` (only standard axioms). Also added general `Portmanteau.lean` helpers for closed/finite-set indicators and extracted `isGhirlandaGuerraOverlapLaw_map_fst` in `FreshPattern.lean`. `GhirlandaGuerraAtMinimizers.lean` also ensures truncation penalty `≤ 1` for `N ≥ 1` | `EnrichedModel.lean`, `CascadeEnrichedModel.lean`, `CascadeTruncationLimit.lean`, `FullCascadeInvariance.lean`, `FullCascadeVariance.lean`, `GhirlandaGuerraAtMinimizers.lean`, `ContactPointUpperBound.lean`, `ContactPointPerturbation.lean`; `PoissonCloudLogPartition.lean` |
 | 14.5 Restored covariances | In progress. Equality of the full and omitted overlap laws and the limit identity (6.14) are proved. The restored-field moments remain open. Ingredients: Lemma 4.7 as continuous functionals of the array law (`BoundedReweighting.lean`), uniform good parameter sets for Lemma 6.1 (`ParameterSelection.lean`, `PerturbedGibbsMeasures.lean`, `PerturbedIndependentTerms.lean`), Helly selection (`ForMathlib/Topology/Order/MonotoneSelection.lean`), atom-preserving grid rounding (`OverlapLawRounding.lean`), prefix second moments (`PrefixSecondMoment.lean`), conditional-mean identification (`ForMathlib/Probability/ConditionalMeanIdentification.lean`). In the blueprint since 20 Dec (section `sec:pp:restore-ingredients`, Lemma 6.1 in `thm:pp:finite-gg`). See the review of 20 December and the follow-up paragraph after it | see review |
-| 14.6 Lower bound | Not started | — |
+| 14.6 Lower bound | In progress (22 Dec). The entropy part of Proposition 7.2, the rotation expansion, the reweighting with an unbounded weight and the second moments of the cascade fields are proved. See "Stage 14.6: design and status" | `EntropySemicontinuity.lean`, `RecursionChain.lean`, `RotationExpansion.lean`, `SquareIntegrableReweighting.lean`, `DiagonalQuadraticForm.lean` |
 | 14.7 General activations | Partly. Reduction to C\_c^∞ for measurable f of linear growth, by convexity of V\_f in f, so no bound on the density is needed | `StepPathApproximation.lean`, `exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le` |
 | 14.8 Cross-checks | Partly. The constant-path link is done; the small-α corollary waits for the limit theorem | — |
 | M12 | Not started. Thm 1.9.6 is now unconditional | `SKCoupledLimit.lean` |
@@ -706,7 +706,7 @@ Updated 17 December 2026; the rows for 14.4, the file table and "Open: the limit
 | 14.3 Cascade limits | Proved for one fresh pattern (Lemma 4.8). Open: Lemma 4.7 for several observables. |
 | 14.4 Upper bound | **Done (Proposition 5.1, 20 Dec).** All Section 5 ingredients and the full assembly of Proposition 5.1 (`ContactPointUpperBound.lean`, `prop:pp:upper-bound`) are installed and verified with only standard axioms (`propext`, `Classical.choice`, `Quot.sound`): `integral_enrichedLogPartition_succ_sub_eq_freshPattern`, `cascadeComparisonFunctional_test_le`, `exists_fieldCap_of_isMinOn`, `sum_tail_le_integral_overlap_of_isMinOn`, `le_freshPattern_of_isMinOn_t`, `eventually_integral_perceptronFreeEnergy_le_cascade_stepPath`, `eventually_integral_perceptronFreeEnergy_le_stepPath`, `eventually_integral_perceptronFreeEnergy_le`, and `limsup_integral_perceptronFreeEnergy_le`. Holds for every bounded measurable `f`, `α ≥ 0`, and `M N / N → α` (covers `M N = ⌊α N⌋` and `N + 1` spins). |
 | 14.5 Restored pattern | **Done (22 Dec).** Ingredients for Lemma 6.1 and Proposition 6.2 (see the review of 20 December), and the exact finite-size identity behind (6.14), summed over the patterns (`integral_patternCorrection_add_patternCovariance_eq`, 20 Dec). **Proposition 6.2 proved on 22 Dec** (`exists_good_parameters_forall_restored_covariance`). |
-| 14.6 Lower bound | Open |
+| 14.6 Lower bound | In progress; see "Stage 14.6: design and status" below. |
 | 14.7 Assembly | Proved: the reduction to smooth `f` (Lemma 8.1) and the variance of the pressure. The limit theorem is open. |
 | 14.8 | Open |
 | M12, all stages | Not started. Route B (12.B2) can use the recursion lemmas below. |
@@ -785,6 +785,38 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 - The field functional ℓ is extended to bounded monotone paths, as in the paper.
 - The theorems on fresh patterns use spaces in `Type`, because the functional theorem of the library fixes the universe levels.
 - The recursion is for functions on ℝ. The order in \|x\| is used only there.
+
+### Stage 14.6: design and status (22 December 2026)
+
+**Simplifications compared with Section 7 of the paper.**
+
+- *One spin at a time.* The paper adds `L` spins at once. Here they are added one by one, with the number of patterns fixed. Every step keeps the same limit law of the overlaps, so the increments add up.
+- *An inequality is enough.* The paper proves that the limit of the spin increments equals the entropy `S(p)`. The lower bound for the free energy only needs `S(p) ≤ lim`. This avoids the extension of the field functional to all fields.
+- *One array instead of a pair.* The limits of the overlap `R` and of the field covariance `B = a(R)` are both continuous functions of `S = (R + a(R)) / (1 + a(1))`. So the approximation by cascades is needed only for the single array `S`.
+
+**Steps.**
+
+| Step | Status |
+|---|---|
+| 1. Expansion of one pattern field under the rotation that adds one spin | **Done:** `exists_forall_abs_comp_rotation_sub_le`; moments in `DiagonalQuadraticForm.lean` |
+| 2. Limit functionals for the weight `cosh`, which is unbounded | **Done:** `exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le` |
+| 3. Second moments of the fields on a cascade after the change of density | **Done:** `RecursionChain.lean`, and as an extra conclusion of `exists_measurable_integral_densityWeight_gaussian` and of the two theorems that follow from it |
+| 4. `S(p) ≤ lim S(ρ_n)`, where `p` is only known as the conditional mean of the limit of `ρ_n` | **Done:** `isingEntropy_le_of_tendsto_comp` (`EntropySemicontinuity.lean`) |
+| 5. For `f = log cosh`, identify the second moments of step 3 with `fieldOverlapPath` | Open |
+| 6. Write `(R, a(R))` as two continuous nondecreasing functions of `S` | Open |
+| 7. Limit theorem for one fresh spin (steps 2 to 6 together) | Open |
+| 8. Exchangeability of the spins: `𝔼⟨D(R) z¹ z²⟩ = 𝔼⟨D(R) R⟩` for the perturbed perceptron | Open |
+| 9. Comparison of the systems with `N` and `N + 1` spins, and the swap of the perturbation | Open |
+| 10. Sum over the spins and patterns, division by `L`, Proposition 7.3 | Open |
+
+**Duplicate search (Octo, commits f5d1463c and f94d0a47, 22 December).** Searched: normalized replica averages, densities as tilts, exponential and second moments of Gaussian quadratic forms, tail orders and Chebyshev inequalities, second moments along the Parisi recursion, tests by bounded continuous functions, permutations of the sites.
+
+- **Done.** `integral_sq_sum_mul_sq_sub_one_pi_gaussianReal` repeated a special case of `integral_sq_quadForm_sub_trace_eq_pi`. There is now a version for any independent coordinates with fourth moments, `integral_sq_sum_mul_sq_sub_one_pi`, and the Gaussian statement follows from it in three lines.
+- **Done.** `abs_inv_pow_mul_integral_pi_le` now follows from `norm_inv_integral_smul_integral_smul_le`. It no longer needs an integrable weight or a positive normalizer.
+- **Done.** `integral_comp_mul_eq_of_forall_boundedContinuousFunction` now takes an almost everywhere measurable variable. It replaces a planned approximation of indicators in step 4.
+- **Done.** `isingEntropy_mono` was stated for the pointwise order. The tail order is weaker and is the natural order here: `isingEntropy_le_of_forall_integral_le`. The old statement is a corollary.
+- **Reuse, nothing to write.** The invariance of Gibbs averages under permutations of the sites (step 8) has two general forms. `integral_integral_pi_tilted_comp_equiv` (`ReplicaTransport.lean`) needs measure-preserving maps of the disorder and of the configurations. `measurePreserving_bind_infinitePi_count_tilted_of_identDistrib` (`AnnealedReplicaSymmetry.lean`) needs only that the energy, as a random function, has the same law after the permutation. The second form fits the perturbed perceptron, because the Gaussian perturbation is determined by its covariance, which depends only on the overlap.
+- **Open.** `prefixSecondMoment_deriv_comp_chain_eq_parisiDerivSecondMoment` (scratch) is a special case of the chain theorem. Add it only if step 5 uses it.
 
 **Refactoring & generalization to-do list (spotted during Stage 14.5 searches, 20 Dec).**
 
