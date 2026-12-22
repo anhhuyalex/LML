@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import TauCeti.MeasureTheory.Constructions.Pi
+public import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The mean field equations of the fully connected Potts model
@@ -37,51 +39,6 @@ namespace SpinGlasses
 variable {ι S : Type*} [Fintype ι] [DecidableEq ι] [Fintype S] [DecidableEq S]
   [MeasurableSpace S] [MeasurableSingletonClass S]
 
-omit [DecidableEq ι] in
-/-- Independent coordinates of a finite product agree with probability `∑ₛ Q i {s} Q k {s}`. -/
-theorem integral_pi_ite_eq (Q : ι → Measure S) [∀ i, IsProbabilityMeasure (Q i)] {i k : ι}
-    (hik : i ≠ k) :
-    ∫ x, (if x i = x k then (1 : ℝ) else 0) ∂Measure.pi Q =
-      ∑ s, (Q i).real {s} * (Q k).real {s} := by
-  classical
-  have hbox (s : S) : {x : ι → S | x i = s ∧ x k = s} =
-      Set.univ.pi (update (update (fun _ : ι => (Set.univ : Set S)) i {s}) k {s}) := by
-    ext x
-    simp only [Set.mem_ofPred_eq, Set.mem_pi, Set.mem_univ, true_implies]
-    refine ⟨fun h l => ?_, fun h => ⟨?_, ?_⟩⟩
-    · rcases eq_or_ne l k with rfl | hlk
-      · simp [h.2]
-      rcases eq_or_ne l i with rfl | hli
-      · simp [hlk, h.1]
-      simp [hlk, hli]
-    · simpa [hik] using h i
-    · simpa using h k
-  have hmeas (s : S) : (Measure.pi Q).real {x | x i = s ∧ x k = s} =
-      (Q i).real {s} * (Q k).real {s} := by
-    have h1 : ∀ l, Q l (update (update (fun _ : ι => (Set.univ : Set S)) i {s}) k {s} l) =
-        update (update (fun _ : ι => (1 : ENNReal)) i (Q i {s})) k (Q k {s}) l := fun l => by
-      rcases eq_or_ne l k with rfl | hlk
-      · simp
-      rcases eq_or_ne l i with rfl | hli
-      · simp [hlk]
-      simp [hlk, hli]
-    rw [hbox, Measure.real, Measure.pi_pi]
-    simp only [h1]
-    rw [prod_update_of_mem (mem_univ k), prod_update_of_mem (by simp [hik])]
-    simp [ENNReal.toReal_mul, mul_comm, Measure.real]
-  have hsum : (fun x : ι → S => if x i = x k then (1 : ℝ) else 0) =
-      fun x => ∑ s, ({x | x i = s ∧ x k = s} : Set (ι → S)).indicator 1 x := by
-    funext x
-    rw [sum_eq_single (x i)]
-    · by_cases h : x i = x k
-      · simp [h]
-      · simp [h, Ne.symm h]
-    · exact fun s _ hs => by simp [Ne.symm hs]
-    · simp
-  rw [hsum, integral_finsetSum _ fun _ _ => .of_finite]
-  refine sum_congr rfl fun s _ => ?_
-  rw [integral_indicator_one (Set.toFinite _).measurableSet, hmeas]
-
 /-- **The mean energy of the Potts model under independent spins.** -/
 theorem integral_pi_potts_energy (β : ℝ) (Q : ι → Measure S) [∀ i, IsProbabilityMeasure (Q i)] :
     ∫ x, -(β / Fintype.card ι) * ∑ i, ∑ k, ((1 : ℝ) - if x i = x k then 1 else 0)
@@ -94,7 +51,20 @@ theorem integral_pi_potts_energy (β : ℝ) (Q : ι → Measure S) [∀ i, IsPro
   have h0 : ∫ x : ι → S, ((1 : ℝ) - if x i = x i then 1 else 0) ∂Measure.pi Q = 0 := by simp
   rw [h0, add_zero]
   refine sum_congr rfl fun k hk => ?_
-  rw [integral_sub .of_finite .of_finite, integral_pi_ite_eq Q (ne_of_mem_erase hk).symm]
+  have hdiag : MeasurableSet (Set.diagonal S) := measurableSet_diagonal
+  have hmp := TauCeti.measurePreserving_eval_pair Q (ne_of_mem_erase hk).symm
+  have heq : ∫ x : ι → S, (if x i = x k then (1 : ℝ) else 0) ∂Measure.pi Q =
+      ∑ s, (Q i).real {s} * (Q k).real {s} := by
+    calc
+      _ = (Measure.pi Q).real ((fun x : ι → S => (x i, x k)) ⁻¹' Set.diagonal S) := by
+        rw [← integral_indicator_one (hdiag.preimage hmp.measurable)]
+        congr 1
+        funext x
+        by_cases hx : x i = x k <;> simp [Set.diagonal, hx]
+      _ = ((Q i).prod (Q k)).real (Set.diagonal S) := by
+        rw [Measure.real, Measure.real, ← hmp.map_eq, Measure.map_apply hmp.measurable hdiag]
+      _ = _ := by rw [Measure.prod_real_diagonal, tsum_fintype]
+  rw [integral_sub .of_finite .of_finite, heq]
   simp
 
 /-- **Exercise 1.6 (a): the variational bound** for the fully connected Potts model. -/

@@ -70,16 +70,14 @@ callers, however many there are (keep it only if it discharges real hypotheses).
 Keep it in step with the plan. Full build, lint, `checkdecls`, `mk_all --check`, blueprint scripts and `xelatex` pass.
 
 **Open (planned gaps), smallest first:**
-1. Exercise 3.1 almost surely (only convergence of the mean is proved). Route: (a) changing one column of `X` changes
-   `Y Yᵀ` by rank at most 2, so the normalized resolvent trace moves by `O(1/(M Im z))` (no such lemma yet; put it in
-   `ForMathlib/LinearAlgebra/Matrix/ResolventBounds.lean`); (b) bounded differences for independent columns gives
-   summable tails; no McDiarmid lemma is public here or checked in Mathlib (search first; a private Chebyshev version
-   is `binomialRandom_real_le_of_bounded_differences`, which the general lemma should subsume); (c) Borel--Cantelli
-   and a countable dense set of `z`. State the matrices on one probability space.
-2. Section 4.2 variational parametrization and zero temperature; Section 6 equivalence of the two random graph models.
-3. I-MMSE with a finite second moment; Wishart analogue of the spike limit.
-4. Research-size, plans only in the blueprint: `rem:inference-zk:plan-overlap` (overlap concentration behind (9.13),
+1. Section 4.2 variational parametrization and zero temperature, and Section 6 equivalence of the two random graph models.
+2. I-MMSE with a finite second moment and the Wishart analogue of the spike limit.
+3. Research-size, plans only in the blueprint: `rem:inference-zk:plan-overlap` (overlap concentration behind (9.13),
    (9.28)) and `rem:inference-zk:plan-state-evolution` (Theorem 16). Papers: `docs/literature/Zdeborova_ch9/`.
+
+Exercise 3.1 almost surely is done in `MarchenkoPasturAlmostSure.lean` and
+`thm:inference-zk:mp-almost-sure`. See the Chapter 3 status for the hypotheses and the
+Chapter 9 audit for the Tau Ceti APIs reused in its proof.
 
 ### M14 (second priority)
 

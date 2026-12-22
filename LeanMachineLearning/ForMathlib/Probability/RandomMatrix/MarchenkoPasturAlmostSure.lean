@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
+public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 public import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 public import TauCeti.Probability.Independence.Matrix
@@ -23,9 +23,9 @@ spectral measures of `X Xᵀ / N` converge weakly, almost surely, to the Marchen
 
 ## Main results
 
-* `ProbabilityTheory.measureReal_norm_trace_wishart_resolvent_sub_integral_ge_le`
-* `ProbabilityTheory.ae_tendsto_trace_wishart_resolvent_sub_integral`
-* `ProbabilityTheory.ae_forall_tendsto_integral_eigenvalues_marchenkoPastur`
+* `ProbabilityTheory.measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le`
+* `ProbabilityTheory.ae_tendsto_normalizedResolventTrace_gram_sub_integral`
+* `ProbabilityTheory.ae_tendsto_empiricalFiniteMeasure_marchenkoPastur`
 
 ## References
 
@@ -39,98 +39,86 @@ spectral measures of `X Xᵀ / N` converge weakly, almost surely, to the Marchen
 
 open TauCeti.Probability
 open MeasureTheory Filter Matrix Complex
-open scoped NNReal Topology
+open scoped NNReal Topology Matrix
 
 namespace ProbabilityTheory
 
 variable {m n Ω : Type*} [Fintype m] [DecidableEq m] [Fintype n] [MeasurableSpace Ω]
   {P : Measure Ω}
 
-private theorem measurable_trace_wishart_resolvent {β : Type*} [MeasurableSpace β]
-    {M : β → Matrix m n ℂ} (hM : ∀ i j, Measurable fun x => M x i j) (c z : ℂ) :
-    Measurable fun x => (Fintype.card m : ℂ)⁻¹ *
-      (((c • (M x * (M x)ᵀ) - z • 1)⁻¹).trace) := by
-  have hA : Measurable fun x => c • (M x * (M x)ᵀ) - z • (1 : Matrix m m ℂ) := by
-    refine Measurable.of_eval fun i => Measurable.of_eval fun i' => ?_
-    simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply]
-    fun_prop
-  have h := measurable_nonsing_inv.comp hA
-  refine Measurable.const_mul ?_ _
-  exact Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).comp
-    ((measurable_pi_apply i).comp h)
-
-/-- **Concentration of the Stieltjes transform of a sample covariance matrix** with independent
-columns, of arbitrary laws. -/
-theorem measureReal_norm_trace_wishart_resolvent_sub_integral_ge_le {X : Ω → m × n → ℝ}
-    (hX : ∀ q, AEMeasurable (fun ω => X ω q) P)
-    (hind : iIndepFun (fun j ω i => X ω (i, j)) P) (c : ℝ) {z : ℂ} (hz : z.im ≠ 0)
+/-- The normalized resolvent trace of a real-scaled complex Gram matrix concentrates
+when its data columns are independent, with arbitrary column laws. -/
+theorem measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le
+    {X : Ω → Matrix m n ℂ} (hX : ∀ i j, AEMeasurable (fun ω => X ω i j) P)
+    (hind : iIndepFun (fun j ω => (X ω).col j) P) (c : ℝ) {z : ℂ} (hz : z.im ≠ 0)
     {t : ℝ} (ht : 0 ≤ t) :
-    let S : Ω → ℂ := fun ω => (Fintype.card m : ℂ)⁻¹ *
-      ((((c : ℂ) • (Matrix.of (fun i j => (X ω (i, j) : ℂ)) *
-        (Matrix.of (fun i j => (X ω (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace)
-    P.real {ω | t ≤ ‖S ω - ∫ ω', S ω' ∂P‖} ≤
+    P.real {ω | t ≤ ‖((c : ℂ) • (X ω * (X ω)ᴴ)).normalizedResolventTrace z -
+      ∫ ω', ((c : ℂ) • (X ω' * (X ω')ᴴ)).normalizedResolventTrace z ∂P‖} ≤
       4 * Real.exp (-t ^ 2 / (2 * (Fintype.card n * (2 / (Fintype.card m * |z.im|)) ^ 2))) := by
-  classical
-  intro S
-  set b : ℝ≥0 := (2 / (Fintype.card m * |z.im|)).toNNReal with hb
+  set b : ℝ≥0 := (2 / (Fintype.card m * |z.im|)).toNNReal
   have hbr : (b : ℝ) = 2 / (Fintype.card m * |z.im|) := Real.coe_toNNReal _ (by positivity)
+  let M (x : n → m → ℂ) : Matrix m n ℂ := Matrix.of fun i j => x j i
+  have hM : Continuous fun x => (c : ℂ) • (M x * (M x)ᴴ) := by
+    simp only [M]
+    fun_prop
+  have hH (x : n → m → ℂ) : ((c : ℂ) • (M x * (M x)ᴴ)).IsHermitian :=
+    (isHermitian_mul_conjTranspose_self (M x)).smul (Complex.conj_ofReal c)
+  have hmeas := (hM.matrix_normalizedResolventTrace_of_isHermitian hH hz).measurable
+  have hMX (ω : Ω) : M (fun j => (X ω).col j) = X ω := by
+    ext i j
+    rfl
   have h := hind.measureReal_norm_sub_integral_ge_le_of_bounded_differences
-    (fun j => aemeasurable_pi_iff.2 fun i => hX (i, j)) _
-    (measurable_trace_wishart_resolvent (M := fun x : n → m → ℝ => Matrix.of fun i j => (x j i : ℂ))
-      (fun i j => by simp only [Matrix.of_apply]; fun_prop) c z) (fun _ => b) (fun j x y hxy => ?_) ht
-  · simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hbr] using h
-  have hstar (w : n → m → ℝ) : (Matrix.of (fun i j => (w j i : ℂ)))ᴴ =
-      (Matrix.of (fun i j => (w j i : ℂ)))ᵀ := by
-    ext a a'
-    simp
-  have key := Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le (z := z) hz c
-    (X := Matrix.of fun i k => (x k i : ℂ)) (Y := Matrix.of fun i k => (y k i : ℂ)) j
-    (fun k hk => by simp [Matrix.col, hxy k hk])
-  rw [hstar, hstar] at key
-  rw [← mul_sub, norm_mul, norm_inv, Complex.norm_natCast, hbr]
-  refine (mul_le_mul_of_nonneg_left key (by positivity)).trans_eq ?_
-  ring
+    (fun j => aemeasurable_pi_iff.2 fun i => hX i j) _ hmeas (fun _ => b) (fun j x y hxy => ?_) ht
+  · simpa only [Function.comp_apply, hMX, Finset.sum_const,
+      Finset.card_univ, nsmul_eq_mul, hbr] using h
+  have hcol (k : n) (hk : k ≠ j) : (M x).col k = (M y).col k := hxy k hk
+  have htrace := Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le hz c j hcol
+  rw [normalizedResolventTrace_def, normalizedResolventTrace_def,
+    ← mul_sub, norm_mul, norm_inv, Complex.norm_natCast, hbr]
+  exact (mul_le_mul_of_nonneg_left htrace (by positivity)).trans_eq (by ring)
 
 section Sequence
 
 variable {m n : ℕ → Type*} [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
   [IsProbabilityMeasure P] {X : (k : ℕ) → Ω → m k × n k → ℝ} {α : ℝ}
 
-/-- **Almost sure concentration of the Stieltjes transforms** of `M × N` sample covariance matrices
-with independent columns, for `M / N → α > 0` and `N` growing fast enough that
-`∑ exp (-a N)` converges for every `a > 0` (for instance `N ≥ k`). -/
-theorem ae_tendsto_trace_wishart_resolvent_sub_integral (hX : ∀ k q, AEMeasurable (fun ω => X k ω q) P)
-    (hind : ∀ k, iIndepFun (fun j ω i => X k ω (i, j)) P) (hα : 0 < α)
+/-- Almost sure concentration of the normalized resolvent traces of real-scaled complex Gram
+matrices with independent columns. The row/column aspect ratio is eventually bounded below
+by a positive number and the exponential tails in the column count are summable. -/
+theorem ae_tendsto_normalizedResolventTrace_gram_sub_integral
+    {Y : (k : ℕ) → Ω → Matrix (m k) (n k) ℂ}
+    (hY : ∀ k i j, AEMeasurable (fun ω => Y k ω i j) P)
+    (hind : ∀ k, iIndepFun (fun j ω => (Y k ω).col j) P) (c : ℕ → ℝ) {δ : ℝ} (hδ : 0 < δ)
     (hsum : ∀ a : ℝ, 0 < a → Summable fun k => Real.exp (-a * Fintype.card (n k)))
-    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) atTop (𝓝 α))
+    (hdim : ∀ᶠ k in atTop, δ ≤ (Fintype.card (m k) : ℝ) / Fintype.card (n k))
     {z : ℂ} (hz : z.im ≠ 0) :
-    let S : (k : ℕ) → Ω → ℂ := fun k ω => (Fintype.card (m k) : ℂ)⁻¹ *
-      (((((Fintype.card (n k) : ℂ)⁻¹) • (Matrix.of (fun i j => (X k ω (i, j) : ℂ)) *
-        (Matrix.of (fun i j => (X k ω (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace)
-    ∀ᵐ ω ∂P, Tendsto (fun k => S k ω - ∫ ω', S k ω' ∂P) atTop (𝓝 0) := by
-  intro S
+    ∀ᵐ ω ∂P, Tendsto (fun k =>
+      ((c k : ℂ) • (Y k ω * (Y k ω)ᴴ)).normalizedResolventTrace z -
+      ∫ ω', ((c k : ℂ) • (Y k ω' * (Y k ω')ᴴ)).normalizedResolventTrace z ∂P)
+      atTop (𝓝 0) := by
+  set S : ℕ → Ω → ℂ := fun k ω =>
+    ((c k : ℂ) • (Y k ω * (Y k ω)ᴴ)).normalizedResolventTrace z
   have htail (t : ℝ) (ht : 0 < t) :
       ∀ᵐ ω ∂P, ∀ᶠ k in atTop, ‖S k ω - ∫ ω', S k ω' ∂P‖ < t := by
-    set a : ℝ := t ^ 2 * α ^ 2 * |z.im| ^ 2 / 32 with ha
+    set a : ℝ := t ^ 2 * δ ^ 2 * |z.im| ^ 2 / 8 with ha
     have hz' : 0 < |z.im| := abs_pos.2 hz
     have ha0 : 0 < a := by positivity
     have hbound : ∀ᶠ k in atTop, P.real {ω | t ≤ ‖S k ω - ∫ ω', S k ω' ∂P‖} ≤
         4 * Real.exp (-a * Fintype.card (n k)) := by
-      filter_upwards [hratio.eventually (lt_mem_nhds (half_lt_self hα))] with k hr
-      have h := measureReal_norm_trace_wishart_resolvent_sub_integral_ge_le (hX k) (hind k)
-        ((Fintype.card (n k) : ℝ)⁻¹) hz ht.le
-      simp only [ofReal_inv, ofReal_natCast] at h
+      filter_upwards [hdim] with k hr
+      have h := measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le
+        (hY k) (hind k) (c k) hz ht.le
       refine h.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by norm_num))
       have hNr : (0 : ℝ) < Fintype.card (n k) := Nat.cast_pos.2 <|
-        Nat.pos_of_ne_zero fun hzero => not_lt_of_ge (half_pos hα).le (by simpa [hzero] using hr)
-      rw [lt_div_iff₀ hNr] at hr
-      have hMr : (0 : ℝ) < Fintype.card (m k) := lt_trans (by positivity) hr
+        Nat.pos_of_ne_zero fun hzero => hδ.not_ge (by simpa [hzero] using hr)
+      rw [le_div_iff₀ hNr] at hr
+      have hMr : (0 : ℝ) < Fintype.card (m k) := lt_of_lt_of_le (by positivity) hr
       have e : -t ^ 2 / (2 * (Fintype.card (n k) * (2 / (Fintype.card (m k) * |z.im|)) ^ 2)) =
           -(t ^ 2 * |z.im| ^ 2 * (Fintype.card (m k) : ℝ) ^ 2 / (8 * Fintype.card (n k))) := by
         field_simp
         ring
       rw [e, neg_mul, neg_le_neg_iff, le_div_iff₀ (by positivity), ha]
-      have h2 := pow_le_pow_left₀ (by positivity) hr.le 2
+      have h2 := pow_le_pow_left₀ (by positivity) hr 2
       have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ t ^ 2 * |z.im| ^ 2)
       linear_combination h3
     filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
@@ -172,21 +160,38 @@ theorem ae_tendsto_trace_wishart_resolvent {κ : ℝ} (hκ : 0 ≤ κ)
   have hN : Tendsto (fun k => Fintype.card (n k)) atTop atTop := by
     have he := Real.tendsto_exp_comp_nhds_zero.mp ((hsum 1 one_pos).tendsto_atTop_zero)
     apply (tendsto_natCast_atTop_iff (R := ℝ)).mp
-    simpa only [neg_one_mul, neg_neg] using he.neg
+    simpa only [neg_one_mul, tendsto_neg_atBot_iff] using he
   have hmean := tendsto_integral_norm_trace_wishart_resolvent_sub h1 h2 h4 hκ hmom hα hN hratio hz
   have hX (k : ℕ) (q : m k × n k) : AEMeasurable (fun ω => X k ω q) P :=
     (measurable_pi_apply q).comp_aemeasurable (hlaw k).aemeasurable
-  filter_upwards [ae_tendsto_trace_wishart_resolvent_sub_integral hX (iIndepFun_columns hlaw) hα
-    hsum hratio hz.ne'] with ω hω
+  let Xc (k : ℕ) (ω : Ω) : Matrix (m k) (n k) ℂ :=
+    Matrix.of fun i j => (X k ω (i, j) : ℂ)
+  have hXc (k : ℕ) (i : m k) (j : n k) : AEMeasurable (fun ω => Xc k ω i j) P :=
+    measurable_ofReal.comp_aemeasurable (hX k (i, j))
+  have hindc (k : ℕ) : iIndepFun (fun j ω => (Xc k ω).col j) P :=
+    (iIndepFun_columns hlaw k).comp (fun _ v i => (v i : ℂ)) fun _ => by fun_prop
+  have hstar (k : ℕ) (ω : Ω) : (Xc k ω)ᴴ = (Xc k ω)ᵀ := by
+    ext i j
+    simp [Xc]
+  have hconc := ae_tendsto_normalizedResolventTrace_gram_sub_integral hXc hindc
+      (fun k => (Fintype.card (n k) : ℝ)⁻¹) (half_pos hα) hsum
+      ((hratio.eventually (lt_mem_nhds (half_lt_self hα))).mono fun _ h => h.le) hz.ne'
+  simp only [normalizedResolventTrace_def, ofReal_inv, ofReal_natCast, hstar, Xc] at hconc
+  filter_upwards [hconc] with ω hω
   set F : (k : ℕ) → (m k × n k → ℝ) → ℂ := fun k y => (Fintype.card (m k) : ℂ)⁻¹ *
     (((((Fintype.card (n k) : ℂ)⁻¹) • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
       (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace) with hF
-  have hFm (k : ℕ) : Measurable (F k) :=
-    measurable_trace_wishart_resolvent (M := fun y : m k × n k → ℝ =>
-      Matrix.of fun i j => (y (i, j) : ℂ))
-      (fun i j => by simp only [Matrix.of_apply]; fun_prop) _ _
+  have hcont (k : ℕ) : Continuous (F k) := by
+    have hc : Continuous fun y : m k × n k → ℝ =>
+        (Fintype.card (n k) : ℂ)⁻¹ • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
+          (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) := by fun_prop
+    have hH (y : m k × n k → ℝ) := isHermitian_smul_mul_transpose_ofReal
+      ((Fintype.card (n k) : ℝ)⁻¹) y
+    simpa only [normalizedResolventTrace_def, ofReal_inv, ofReal_natCast] using
+      hc.matrix_normalizedResolventTrace_of_isHermitian
+        (fun y => by simpa only [ofReal_inv, ofReal_natCast] using hH y) hz.ne'
   have hFint (k : ℕ) : Integrable (F k) (Measure.pi (ν k)) := by
-    refine Integrable.of_bound (hFm k).aestronglyMeasurable |z.im|⁻¹ (ae_of_all _ fun y => ?_)
+    refine Integrable.of_bound (hcont k).aestronglyMeasurable |z.im|⁻¹ (ae_of_all _ fun y => ?_)
     have hH := isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k) : ℝ)⁻¹) y
     rw [ofReal_inv, ofReal_natCast] at hH
     exact hH.norm_inv_card_mul_trace_inv_le hz.ne'
@@ -195,7 +200,7 @@ theorem ae_tendsto_trace_wishart_resolvent {κ : ℝ} (hκ : 0 ≤ κ)
     refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
       (fun k => ?_) hmean)
     have e : ∫ ω', F k (X k ω') ∂P = ∫ y, F k y ∂Measure.pi (ν k) :=
-      (hlaw k).integral_comp (hFm k).aestronglyMeasurable
+      (hlaw k).integral_comp (hcont k).aestronglyMeasurable
     have hc : ∫ y, F k y ∂Measure.pi (ν k) - resolventTransform (marchenkoPastur α) z =
         ∫ y, (F k y - resolventTransform (marchenkoPastur α) z) ∂Measure.pi (ν k) := by
       rw [integral_sub (hFint k) (integrable_const _), integral_const, probReal_univ, one_smul]
@@ -208,13 +213,15 @@ theorem ae_tendsto_trace_wishart_resolvent {κ : ℝ} (hκ : 0 ≤ κ)
 /-- **The Marchenko--Pastur law, almost surely** (Krzakala--Zdeborová, Exercise 3.1): with
 probability one, the empirical spectral measures of `X Xᵀ / N` converge weakly to the
 Marchenko--Pastur law of ratio `α`. -/
-theorem ae_forall_tendsto_integral_eigenvalues_marchenkoPastur {κ : ℝ} (hκ : 0 ≤ κ)
+theorem ae_tendsto_empiricalFiniteMeasure_marchenkoPastur {κ : ℝ} (hκ : 0 ≤ κ)
     (hmom : ∀ k q, ∫ y, y ^ 4 ∂ν k q ≤ 3 + κ) (hlaw : ∀ k, HasLaw (X k) (Measure.pi (ν k)) P)
     (hα : 0 < α) (hsum : ∀ a : ℝ, 0 < a → Summable fun k => Real.exp (-a * Fintype.card (n k)))
     (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) atTop (𝓝 α)) :
-    ∀ᵐ ω ∂P, ∀ f : BoundedContinuousFunction ℝ ℝ, Tendsto (fun k => ∫ t, f t ∂(empiricalFiniteMeasure
-      (isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k) : ℝ)⁻¹) (X k ω)).eigenvalues :
-        Measure ℝ)) atTop (𝓝 (∫ t, f t ∂marchenkoPastur α)) := by
+    ∀ᵐ ω ∂P, Tendsto (fun k => empiricalFiniteMeasure
+      (isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k) : ℝ)⁻¹) (X k ω)).eigenvalues)
+      atTop (𝓝 ⟨marchenkoPastur α, by
+        let := isProbabilityMeasure_marchenkoPastur hα
+        infer_instance⟩) := by
   have := isProbabilityMeasure_marchenkoPastur hα
   have hne : ∀ᶠ k in atTop, Nonempty (m k) := by
     filter_upwards [hratio.eventually (lt_mem_nhds hα)] with k hk
@@ -240,10 +247,9 @@ theorem ae_forall_tendsto_integral_eigenvalues_marchenkoPastur {κ : ℝ} (hκ :
       hz.ne' (by rw [← h, ofReal_im])
     rw [hk, (hH k ω).resolventTransform_eigenvalues_eq_trace_inv hev]
     simp only [ofReal_inv, ofReal_natCast]
-  filter_upwards [hlim] with ω hω f
-  refine (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hω f).congr' ?_
-  filter_upwards [heq ω] with k hk
-  rw [hk]
+  filter_upwards [hlim] with ω hω
+  refine ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds atTop).1 hω).congr' ?_
+  exact (heq ω).mono fun k hk => FiniteMeasure.toMeasure_injective hk
 
 end Sequence
 
