@@ -30,7 +30,7 @@ replaces `𝔼 u_k(ξ) ⟨u_k⟩` by `𝔼 ⟨u_k⟩²`.
 
 ## Main definitions
 
-* `ProbabilityTheory.separableSignal`, `ProbabilityTheory.separablePosterior`,
+* `ProbabilityTheory.separablePosterior`,
   `ProbabilityTheory.separableLogZ`, `ProbabilityTheory.separableMean`,
   `ProbabilityTheory.separableFreeEntropy`
 
@@ -53,36 +53,19 @@ namespace ProbabilityTheory
 
 variable {α K : Type*} [MeasurableSpace α] [Fintype K]
 
-/-- The separable signal map `x ↦ (a k * u k x)_k`. -/
-def separableSignal (a : K → ℝ) (u : K → α → ℝ) (x : α) (k : K) : ℝ := a k * u k x
-
-omit [MeasurableSpace α] [Fintype K] in
-theorem separableSignal_def (a : K → ℝ) (u : K → α → ℝ) (x : α) (k : K) :
-    separableSignal a u x k = a k * u k x := (rfl)
-
 omit [Fintype K] in
 theorem measurable_separableSignal {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) (a : K → ℝ) :
-    Measurable (separableSignal a u) :=
+    Measurable ((fun x k => a k * u k x)) :=
   Measurable.of_eval fun k => (hu k).const_mul (a k)
-
-/-- The deterministic (signal-dependent) feature `u_k(ξ) u_k(x) - u_k(x)² / 2` of the log-likelihood
-of a separable Gaussian channel. -/
-noncomputable def separableDet (u : K → α → ℝ) (ξ : α) (k : K) (x : α) : ℝ :=
-  u k ξ * u k x - u k x ^ 2 / 2
-
-omit [MeasurableSpace α] [Fintype K] in
-theorem separableDet_def (u : K → α → ℝ) (ξ : α) (k : K) (x : α) :
-    separableDet u ξ k x = u k ξ * u k x - u k x ^ 2 / 2 := (rfl)
 
 omit [MeasurableSpace α] in
 /-- The log-likelihood energy of a separable Gaussian channel splits into a Gaussian part
 `a_k z_k u_k(x)` and a deterministic part `a_k² (u_k(ξ) u_k(x) - u_k(x)² / 2)`. -/
 theorem separableSignal_energy_eq (a : K → ℝ) (u : K → α → ℝ) (ξ x : α) (z : K → ℝ) :
-    gaussianSignalEnergy (separableSignal a u) (fun k => separableSignal a u ξ k + z k) x =
+    (∑ j, (((a j * u j ξ) + z j) * (a j * u j x) - (a j * u j x) ^ 2 / 2)) =
       0 + ∑ l : K ⊕ K, Sum.elim (fun k => a k * z k) (fun k => a k ^ 2) l *
-        Sum.elim u (separableDet u ξ) l x := by
-  simp only [gaussianSignalEnergy_def, separableSignal_def, separableDet_def,
-    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, zero_add, ← Finset.sum_add_distrib]
+        Sum.elim u ((fun k x => u k ξ * u k x - u k x ^ 2 / 2)) l x := by
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, zero_add, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ => by ring
 
 variable {ν : Measure α} [IsFiniteMeasure ν] [NeZero ν]
@@ -91,24 +74,24 @@ variable {ν : Measure α} [IsFiniteMeasure ν] [NeZero ν]
 `Y = (a k * u k ξ)_k + z`, i.e. `ν.tilted` by the log-likelihood energy. -/
 noncomputable def separablePosterior (ν : Measure α) (a : K → ℝ) (u : K → α → ℝ) (ξ : α)
     (z : K → ℝ) : Measure α :=
-  ν.tilted (gaussianSignalEnergy (separableSignal a u) fun k => separableSignal a u ξ k + z k)
+  ν.tilted ((fun y x₁ => ∑ j, (y j * (a j * u j x₁) - (a j * u j x₁) ^ 2 / 2)) fun k => (a k * u k
+      ξ) + z k)
 
 theorem separablePosterior_def (ν : Measure α) (a : K → ℝ) (u : K → α → ℝ) (ξ : α) (z : K → ℝ) :
     separablePosterior ν a u ξ z =
-      ν.tilted (gaussianSignalEnergy (separableSignal a u)
-        fun k => separableSignal a u ξ k + z k) :=
+      ν.tilted ((fun y x₁ => ∑ j, (y j * (a j * u j x₁) - (a j * u j x₁) ^ 2 / 2))
+        fun k => (a k * u k ξ) + z k) :=
   (rfl)
 
 /-- The log-partition function of the separable Gaussian channel at the observation
 `Y = (a k * u k ξ)_k + z`. -/
 noncomputable def separableLogZ (ν : Measure α) (a : K → ℝ) (u : K → α → ℝ) (ξ : α)
     (z : K → ℝ) : ℝ :=
-  Real.log (∫ x, Real.exp (gaussianSignalEnergy (separableSignal a u)
-    (fun k => separableSignal a u ξ k + z k) x) ∂ν)
+  Real.log (∫ x, Real.exp (∑ j, (((a j * u j ξ) + z j) * (a j * u j x) - (a j * u j x) ^ 2 / 2)) ∂ν)
 
 theorem separableLogZ_def (ν : Measure α) (a : K → ℝ) (u : K → α → ℝ) (ξ : α) (z : K → ℝ) :
-    separableLogZ ν a u ξ z = Real.log (∫ x, Real.exp (gaussianSignalEnergy (separableSignal a u)
-      (fun k => separableSignal a u ξ k + z k) x) ∂ν) :=
+    separableLogZ ν a u ξ z = Real.log (∫ x, Real.exp (∑ j, (((a j * u j ξ) + z j) * (a j * u j x)
+        - (a j * u j x) ^ 2 / 2)) ∂ν) :=
   (rfl)
 
 /-- The posterior mean of the feature `u k` in the separable Gaussian channel. -/
@@ -145,10 +128,9 @@ theorem integral_eval_pi_gaussianReal (k : K) :
 theorem measurable_separable_energy {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
     (ξ : α) :
     Measurable fun p : (K → ℝ) × α =>
-      gaussianSignalEnergy (separableSignal a u)
-        (fun k => separableSignal a u ξ k + p.1 k) p.2 := by
+      (∑ j, (((a j * u j ξ) + p.1 j) * (a j * u j p.2) - (a j * u j p.2) ^ 2 / 2)) := by
   have hm : Measurable fun p : (K → ℝ) × α =>
-      ((fun k => separableSignal a u ξ k + p.1 k : K → ℝ), p.2) := by
+      ((fun k => (a k * u k ξ) + p.1 k : K → ℝ), p.2) := by
     refine Measurable.prodMk ?_ measurable_snd
     exact measurable_pi_iff.2 fun k => measurable_const.add ((measurable_pi_apply k).comp
       measurable_fst)
@@ -170,8 +152,8 @@ omit [IsFiniteMeasure ν] [NeZero ν] in
 theorem measurable_integral_separablePosterior {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
     (a : K → ℝ) (ξ : α) {f : α → ℝ} (hf : Measurable f) :
     Measurable fun z => ∫ x, f x ∂separablePosterior ν a u ξ z := by
-  have hE : Measurable fun p : (K → ℝ) × α => gaussianSignalEnergy (separableSignal a u)
-      (fun k => separableSignal a u ξ k + p.1 k) p.2 := measurable_separable_energy hu a ξ
+  have hE : Measurable fun p : (K → ℝ) × α => (∑ j, (((a j * u j ξ) + p.1 j) * (a j * u j p.2) -
+      (a j * u j p.2) ^ 2 / 2)) := measurable_separable_energy hu a ξ
   exact measurable_integral_tilted hE hf
 
 omit [IsFiniteMeasure ν] [NeZero ν] in
@@ -203,7 +185,7 @@ theorem integrable_integral_separablePosterior_sq {u : K → α → ℝ}
 
 omit [MeasurableSpace α] [Fintype K] in
 theorem abs_separableDet_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
-    (ξ : α) (k : K) (x : α) : |separableDet u ξ k x| ≤ B * B + B ^ 2 / 2 := by
+    (ξ : α) (k : K) (x : α) : |(u k ξ * u k x - u k x ^ 2 / 2)| ≤ B * B + B ^ 2 / 2 := by
   have h1 : |u k ξ * u k x| ≤ B * B := by
     rw [abs_mul]; exact mul_le_mul (hub _ _) (hub _ _) (abs_nonneg _) hB
   have h2 : |u k x ^ 2 / 2| ≤ B ^ 2 / 2 := by
@@ -214,15 +196,16 @@ theorem abs_separableDet_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B) (hub
 /-- The posterior mean of the deterministic feature. -/
 theorem integral_separableDet {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ}
     (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (ξ : α) (z : K → ℝ) (k : K) :
-    ∫ x, separableDet u ξ k x ∂separablePosterior ν a u ξ z =
+    ∫ x, (u k ξ * u k x - u k x ^ 2 / 2) ∂separablePosterior ν a u ξ z =
       u k ξ * separableMean ν a u ξ z k -
         (∫ x, u k x * u k x ∂separablePosterior ν a u ξ z) / 2 := by
   have i1 := integrable_separablePosterior (ν := ν) hu a ξ z (hu k) (hub k)
   have i2 := integrable_separablePosterior (ν := ν) hu a ξ z (f := fun x => u k x * u k x)
     ((hu k).mul (hu k)) (M := B * B) fun x => by
       rw [abs_mul]; exact mul_le_mul (hub k x) (hub k x) (abs_nonneg _) hB
-  have hsq : (fun x => separableDet u ξ k x) = fun x => u k ξ * u k x - (u k x * u k x) / 2 := by
-    funext x; simp only [separableDet_def]; ring
+  have hsq : (fun x => (u k ξ * u k x - u k x ^ 2 / 2)) = fun x => u k ξ * u k x - (u k x * u k x)
+      / 2 := by
+    funext x; ring
   rw [hsq, integral_sub (i1.const_mul _) (i2.div_const 2), integral_const_mul, integral_div,
     separableMean_def]
 
@@ -230,9 +213,9 @@ omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The Gibbs ratio of the cavity-path lemma is the posterior mean. -/
 theorem gibbsRatio_separable_eq (a : K → ℝ) (u : K → α → ℝ) (ξ : α) (z : K → ℝ) (Y : α → ℝ) :
     (∫ x, Y x * Real.exp ((0 : ℝ) + ∑ l : K ⊕ K, Sum.elim (fun k => a k * z k)
-      (fun k => a k ^ 2) l * Sum.elim u (separableDet u ξ) l x) ∂ν) /
+      (fun k => a k ^ 2) l * Sum.elim u ((fun k x => u k ξ * u k x - u k x ^ 2 / 2)) l x) ∂ν) /
       (∫ x, Real.exp ((0 : ℝ) + ∑ l : K ⊕ K, Sum.elim (fun k => a k * z k)
-        (fun k => a k ^ 2) l * Sum.elim u (separableDet u ξ) l x) ∂ν) =
+        (fun k => a k ^ 2) l * Sum.elim u ((fun k x => u k ξ * u k x - u k x ^ 2 / 2)) l x) ∂ν) =
       ∫ x, Y x ∂separablePosterior ν a u ξ z := by
   rw [separablePosterior_def, integral_tilted_eq_div]
   simp only [separableSignal_energy_eq]
@@ -284,14 +267,16 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
   classical
   set Pz : Measure (K → ℝ) := Measure.pi fun _ : K => gaussianReal 0 1 with hPz
   have hsq : 0 ≤ B ^ 2 := sq_nonneg B
-  have hDet : ∀ k x, |separableDet u ξ k x| ≤ B + 2 * B ^ 2 := fun k x =>
+  have hDet : ∀ k x, |(u k ξ * u k x - u k x ^ 2 / 2)| ≤ B + 2 * B ^ 2 := fun k x =>
     (abs_separableDet_le hB hub ξ k x).trans (by have := (sq B).symm; linarith)
   set R : (α → ℝ) → (K ⊕ K → ℝ) → ℝ := fun Y z =>
-    (∫ x, Y x * Real.exp ((fun _ => (0 : ℝ)) x + ∑ k, z k * Sum.elim u (separableDet u ξ) k x)
+    (∫ x, Y x * Real.exp ((fun _ => (0 : ℝ)) x + ∑ k, z k * Sum.elim u ((fun k x => u k ξ * u k x
+        - u k x ^ 2 / 2)) k x)
       ∂ν) / ∫ x, Real.exp ((fun _ => (0 : ℝ)) x +
-        ∑ k, z k * Sum.elim u (separableDet u ξ) k x) ∂ν with hRdef
+        ∑ k, z k * Sum.elim u ((fun k x => u k ξ * u k x - u k x ^ 2 / 2)) k x) ∂ν with hRdef
   have hmain := hasDerivAt_integral_log_partition_cavity_path (μ := ν) (P := Pz)
-    (D := fun _ => (0 : ℝ)) (X := u) (Xs := separableDet u ξ) (Eb := 0) (B := B + 2 * B ^ 2) R
+    (D := fun _ => (0 : ℝ)) (X := u) (Xs := (fun k x => u k ξ * u k x - u k x ^ 2 / 2)) (Eb := 0)
+        (B := B + 2 * B ^ 2) R
     (fun _ _ => rfl) measurable_const hu (fun k => (measurable_const.mul (hu k)).sub
       (((hu k).pow_const 2).div_const 2)) (by positivity) (fun _ => by simp)
     (fun k x => (hub k x).trans (by linarith)) hDet (Z := fun k ω => ω k)
@@ -322,10 +307,9 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
 theorem measurable_separable_energy_joint {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
     (a : K → ℝ) :
     Measurable fun q : (α × (K → ℝ)) × α =>
-      gaussianSignalEnergy (separableSignal a u)
-        (fun k => separableSignal a u q.1.1 k + q.1.2 k) q.2 := by
+      (∑ j, (((a j * u j q.1.1) + q.1.2 j) * (a j * u j q.2) - (a j * u j q.2) ^ 2 / 2)) := by
   have hm : Measurable fun q : (α × (K → ℝ)) × α =>
-      ((fun k => separableSignal a u q.1.1 k + q.1.2 k : K → ℝ), q.2) := by
+      ((fun k => (a k * u k q.1.1) + q.1.2 k : K → ℝ), q.2) := by
     refine Measurable.prodMk ?_ measurable_snd
     exact measurable_pi_iff.2 fun k =>
       (((measurable_pi_apply k).comp (measurable_separableSignal hu a)).comp
@@ -336,8 +320,8 @@ theorem measurable_separable_energy_joint {u : K → α → ℝ} (hu : ∀ k, Me
 omit [NeZero ν] in
 theorem measurable_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) (a : K → ℝ) :
     Measurable fun p : α × (K → ℝ) => separableLogZ ν a u p.1 p.2 := by
-  have h : Measurable fun q : (α × (K → ℝ)) × α => Real.exp (gaussianSignalEnergy
-      (separableSignal a u) (fun k => separableSignal a u q.1.1 k + q.1.2 k) q.2) :=
+  have h : Measurable fun q : (α × (K → ℝ)) × α => Real.exp (∑ j, (((a j * u j q.1.1) + q.1.2 j) *
+      (a j * u j q.2) - (a j * u j q.2) ^ 2 / 2)) :=
     Real.measurable_exp.comp (measurable_separable_energy_joint hu a)
   exact Real.measurable_log.comp (h.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable
 
@@ -345,8 +329,8 @@ omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The posterior mean of `u k` is jointly measurable in the signal and the noise. -/
 theorem measurable_separableMean {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
     (k : K) : Measurable fun p : α × (K → ℝ) => separableMean ν a u p.1 p.2 k :=
-  measurable_integral_tilted (e := fun (p : α × (K → ℝ)) x => gaussianSignalEnergy
-    (separableSignal a u) (fun k => separableSignal a u p.1 k + p.2 k) x)
+  measurable_integral_tilted (e := fun (p : α × (K → ℝ)) x => (∑ j, (((a j * u j p.1) + p.2 j) *
+      (a j * u j x) - (a j * u j x) ^ 2 / 2)))
     (measurable_separable_energy_joint hu a) (hu k)
 
 omit [IsFiniteMeasure ν] [NeZero ν] in
@@ -360,20 +344,19 @@ omit [MeasurableSpace α] in
 affine function of `∑ k, |z k|`, uniformly in the signal point `x` and the hidden signal `ξ`. -/
 theorem abs_separableEnergy_le {u : K → α → ℝ} {B A : ℝ} (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ)
     (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) (x : α) :
-    |gaussianSignalEnergy (separableSignal a u) (fun k => separableSignal a u ξ k + z k) x| ≤
+    |(∑ j, (((a j * u j ξ) + z j) * (a j * u j x) - (a j * u j x) ^ 2 / 2))| ≤
       ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2) := by
-  have hg : ∀ k x, |separableSignal a u x k| ≤ A * B := fun k x => by
-    rw [separableSignal_def, abs_mul]
+  have hg : ∀ k x, |(a k * u k x)| ≤ A * B := fun k x => by
+    rw [abs_mul]
     exact mul_le_mul (ha k) (hub k x) (abs_nonneg _) ((abs_nonneg _).trans (ha k))
-  rw [gaussianSignalEnergy_def]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-  have h1 : |separableSignal a u ξ k + z k| ≤ A * B + |z k| :=
+  have h1 : |(a k * u k ξ) + z k| ≤ A * B + |z k| :=
     (abs_add_le _ _).trans (add_le_add (hg k ξ) le_rfl)
-  have h2 : |(separableSignal a u ξ k + z k) * separableSignal a u x k| ≤
+  have h2 : |((a k * u k ξ) + z k) * (a k * u k x)| ≤
       (A * B + |z k|) * (A * B) := by
     rw [abs_mul]
     exact mul_le_mul h1 (hg k x) (abs_nonneg _) ((abs_nonneg _).trans h1)
-  have h3 : |separableSignal a u x k ^ 2 / 2| ≤ (A * B) ^ 2 / 2 := by
+  have h3 : |(a k * u k x) ^ 2 / 2| ≤ (A * B) ^ 2 / 2 := by
     rw [abs_div, abs_pow, abs_two]
     exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hg k x) 2) (by norm_num)
   exact (abs_sub _ _).trans (add_le_add h2 h3)
@@ -384,14 +367,14 @@ theorem abs_separableLogZ_le {u : K → α → ℝ} (hu : ∀ k, Measurable (u k
     (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) :
     |separableLogZ ν a u ξ z| ≤
       |Real.log (ν.real Set.univ)| + ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2) := by
-  have hm : Measurable (gaussianSignalEnergy (separableSignal a u)
-      (fun k => separableSignal a u ξ k + z k)) :=
+  have hm : Measurable ((fun x₁ => ∑ j, (((a j * u j ξ) + z j) * (a j * u j x₁) - (a j * u j x₁) ^
+      2 / 2))) :=
     (measurable_gaussianSignalEnergy (measurable_separableSignal hu a)).comp
       (measurable_const.prodMk measurable_id)
   have hb := abs_separableEnergy_le hub a ha ξ z
   rw [separableLogZ_def]
-  set L := Real.log (∫ x, Real.exp (gaussianSignalEnergy (separableSignal a u)
-    (fun k => separableSignal a u ξ k + z k) x) ∂ν)
+  set L := Real.log (∫ x, Real.exp (∑ j, (((a j * u j ξ) + z j) * (a j * u j x) - (a j * u j x) ^
+      2 / 2)) ∂ν)
   have hlog : |L - Real.log (ν.real Set.univ)| ≤ _ :=
     abs_log_integral_exp_sub_log_measureReal_le hm.aemeasurable (ae_of_all ν hb)
   calc
@@ -546,7 +529,7 @@ theorem integral_integral_separable_term_eq [IsProbabilityMeasure ν] [StandardB
       rw [abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) (hΦb p) 2
   have hN := integral_tilted_gaussianSignal_pair_eq (ν := ν)
-    (g := separableSignal a u) (measurable_separableSignal hu a)
+    (g := (fun x k => a k * u k x)) (measurable_separableSignal hu a)
     (f := fun x₁ x₂ => u k x₁ * u k x₂)
     (((hu k).comp measurable_fst).mul ((hu k).comp measurable_snd)) (B := B * B)
     (fun x₁ x₂ => by

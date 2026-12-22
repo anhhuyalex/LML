@@ -1,5 +1,25 @@
 # Plan for L5: the upper bound for the spike-Wigner free entropy (Zdeborová, Chapter 8, Section 8.4)
 
+## Status (22 December 2026): L5, L6 and Exercises 8.1, 8.2 (model 1) are done
+
+All work packages P1-P8 are implemented, compile, and are in the blueprint (`thm:inference-zk:spike-upper-bound`,
+`spike-limit`, `spike-thresholds`). The route taken differs from the draft below in three ways that are worth
+recording: (i) the reference measure of a bin is `ν.restrict S` (no `ProbabilityTheory.cond`); (ii) negative bins are
+handled by reflecting the hidden signal and paying the prior mismatch by a Gibbs inequality
+(`integral_log_scalarChannelZ_le_of_prior`, `integral_log_scalarChannelZ_neg_le`, `ScalarChannelMismatch.lean`)
+instead of by the symmetric case; (iii) the finite-`N` bound has the explicit form `S + λε²/2 + λR⁴/(2N) +
+2 log K/(N t) + c t` (`exists_card_integral_log_spikeWignerZ_le`), and `limsup_integral_log_spikeWignerZ_le` follows
+with `t = 1/√(N+1)`. L6 (`tendsto_integral_log_spikeWignerZ`) is the squeeze with the lower bound.
+Thin wrappers were removed afterwards (see the runner prompt). The 243-line proof was split into helper lemmas
+(generic one: `integrable_log_sum_exp_sum_comp`), and the clamp/a.e.-coordinate logic is shared with
+`SpikeEndpoints.lean`. **Kept as is, with reasons:** the `SeparableChannel.lean` lemmas stay for probability reference
+measures (bins are handled by `separableLogZ_restrict_le`, so no caller needs finite measures);
+`gaussianPrior_scalarChannelPosteriorMean` is a direct density computation (the Chapter 7 Gaussian posterior lemma
+is in kernel form). The remaining `nlinarith` calls are gone and the main L5 proof is about 50 lines. **Open:** the Wishart
+analogue only (optional). **Hypotheses audited against the book:** the prior is bounded (the book needs finite moments;
+bounded features are needed for the Gaussian integration by parts), `λ ≥ 0`; no hypothesis assumes a conclusion of
+the book (no overlap concentration, no Nishimori input beyond the lower bound).
+
 ## Context
 
 `SpikeEndpoints.lean` proves the lower half of the Chapter 8 theorem: for every `N`, `m ≥ 0` and a prior supported
@@ -282,3 +302,31 @@ of small radius; coordinate integrals under a product Gaussian.
 - **Generalization to record:** the reflection `scalarChannelFreeEntropy_map_neg` and
   `integral_log_scalarChannelZ_neg_le` are about `x ↦ -x`; the same proofs work for any measure-preserving involution of
   the Gaussian noise composed with a symmetry of the energy, but there is no second caller, so they stay scalar.
+
+## Audit of the last 10 commits (`171b6df7..0ae87be4`, 2026-12-22)
+
+*Conformance with this plan.* P1-P8 were implemented in the planned order. Two deliberate deviations are
+recorded above (reference measure `ν.restrict S`; reflection with a Gibbs mismatch bound instead of the symmetric
+case). `d5abb796`, `679adc89` and `2d10e5f2` follow P1-P2 and P5; `3504bb0b` is P6; `1c3db300` and `0ae87be4` are
+P4, P5, P7 and L6. The refactor commits (`171b6df7`, `3cf05871`, `5590275d`) did what the plan asked
+(`IsFiniteMeasure` log-partition estimates, shared integrability lemmas, `sub_le_half_of_deriv_le`).
+
+*Generality.* The channel lemmas (`SeparableChannel*.lean`, `SignalChannel.lean`, `SignalConcentration.lean`,
+`HoeffdingLogSumExp.lean`) are stated for an arbitrary measurable space, finite feature family and bounded
+features; only `SpikeModel/SpikeGuerra/SpikeBins/SpikeUpperBoundLimit/SpikePhaseTransition` are spike-specific.
+Kept specific, with reason: the Gibbs mismatch inequality is for the scalar channel only (no vector caller); the
+Rademacher section uses `ℛ` on `ℝ` rather than `ℤˣ` because the scalar channel is real-valued.
+
+*Hypotheses against the book.* The Lean theorems assume: a bounded prior `|x| ≤ R` a.e. (the book needs finite
+moments; boundedness is needed for Gaussian integration by parts and for Hoeffding, recorded in the comparison
+remarks), `λ ≥ 0`, `N ≥ 1`, and, for the bound, a real `S` dominating `Φ_den(λ m) - λ m²/4` on `[0, R²]` (an
+input, not the conclusion: the limit theorem instantiates it with the maximum). Nothing assumes a quantity the
+book derives (no overlap concentration, no Nishimori input beyond the lower bound, no limit).
+
+*Duplicated `have` blocks.* Found and removed: the clamp/a.e.-coordinate block (now `measurable_clamp_coord`,
+`abs_clamp_le`, `clamp_eq_of_abs_le`, `Measure.ae_forall_pi_of_ae`), the integrability bounds in the VectorSpins
+files and `Channel.lean` (`integrable_of_measurable_bound`), and the repeated `tanh² < 1` arguments
+(`tanh_sq_lt_one`). Recorded, not done: see item 3 of the runner prompt.
+
+*Tau Ceti conventions.* New generic lemmas were added to `docs/TauCeti_improvement_candidates.md`. `origin/main`
+(`adae3601`) only changes the SubVerso pin and the build script, so no Mathlib or Tau Ceti pin changed (G30 holds).

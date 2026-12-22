@@ -161,9 +161,8 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy_rho (μ : Measure α) [IsProbabili
     simp only [smul_eq_mul]
     ring
   have hi1 : ∀ u v, Integrable (fun ω => R (fun a => ξ a u * ξ a v) (zt ω)) P := fun u v =>
-    (integrable_const r).mono'
-      ((hRcont _ r hr (hξm2 u v) (hξξ · u v)).measurable.comp hztm).aestronglyMeasurable
-      (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hRb _ r (hξξ · u v) _)
+    integrable_of_measurable_bound ((hRcont _ r hr (hξm2 u v) (hξξ · u v)).measurable.comp hztm)
+      fun ω => hRb _ r (hξξ · u v) _
   have hlin : ∀ ω, R (Xs ()) (zt ω) = ∑ w, ∑ w', E w w' * R (fun a => ξ a w * ξ a w') (zt ω) := by
     intro ω
     simp only [hRdef, hzt, hexpo]
@@ -366,17 +365,15 @@ theorem hasDerivAt_skVectorSegment (μ : Measure α) [IsProbabilityMeasure μ]
     simp only [smul_eq_mul]
     ring
   have hi1 : ∀ u v, Integrable (fun ω => R (fun a => ξ a u * ξ a v) (zt ω)) P := fun u v =>
-    (integrable_const r).mono'
-      ((hRcont _ r hr (hξm2 u v) (hξξ · u v)).measurable.comp hztm).aestronglyMeasurable
-      (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hRb _ r (hξξ · u v) _)
+    integrable_of_measurable_bound ((hRcont _ r hr (hξm2 u v) (hξξ · u v)).measurable.comp hztm)
+      fun ω => hRb _ r (hξξ · u v) _
   have hi2 : ∀ u v, Integrable (fun ω => R (fun a => ξ a u) (zt ω) *
       R (fun a => ξ a v) (zt ω)) P := fun u v => by
-    refine (integrable_const (Real.sqrt r * Real.sqrt r)).mono'
-      ((((hRcont (fun a => ξ a u) (Real.sqrt r) (Real.sqrt_nonneg _) (hξ u)
+    refine integrable_of_measurable_bound (M := Real.sqrt r * Real.sqrt r)
+      (((hRcont (fun a => ξ a u) (Real.sqrt r) (Real.sqrt_nonneg _) (hξ u)
         (hξb · u)).measurable.comp hztm).mul ((hRcont (fun a => ξ a v) (Real.sqrt r)
-        (Real.sqrt_nonneg _) (hξ v) (hξb · v)).measurable.comp hztm))).aestronglyMeasurable
-      (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_eq_abs, abs_mul]
+        (Real.sqrt_nonneg _) (hξ v) (hξb · v)).measurable.comp hztm)) fun ω => ?_
+    rw [abs_mul]
     exact mul_le_mul (hRb _ _ (hξb · u) _) (hRb _ _ (hξb · v) _) (abs_nonneg _)
       (Real.sqrt_nonneg _)
   have hlin : ∀ ω, R (Xs ()) (zt ω) = ∑ w, ∑ w', (q₁ w w' - q₀ w w') *

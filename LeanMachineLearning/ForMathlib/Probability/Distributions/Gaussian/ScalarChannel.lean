@@ -54,40 +54,26 @@ open scoped ENNReal NNReal
 namespace ProbabilityTheory
 
 
-/-- The exponent `√lam * x * y - lam * x² / 2` of the likelihood ratio of the scalar Gaussian
-channel `Y = √lam * x₀ + z` in the observation coordinate `y`. -/
-def scalarChannelEnergy (lam y x : ℝ) : ℝ := √lam * x * y - lam * x ^ 2 / 2
+/-- `Z[μ, lam, y] = ∫ exp (√lam * x * y - lam * x² / 2) ∂μ`: the likelihood ratio of the scalar
+Gaussian channel `Y = √lam * x₀ + z` at the observation `y`. -/
+scoped notation "Z[" μ ", " lam ", " y "]" =>
+  ∫ x, Real.exp (√lam * x * y - lam * x ^ 2 / 2) ∂μ
 
-theorem scalarChannelEnergy_def (lam y x : ℝ) :
-    scalarChannelEnergy lam y x = √lam * x * y - lam * x ^ 2 / 2 := (rfl)
+/-- `Mom[k, μ, lam, y] = ∫ x ^ k * exp (√lam * x * y - lam * x² / 2) ∂μ`: the unnormalized
+posterior moment of order `k`. -/
+scoped notation "Mom[" k ", " μ ", " lam ", " y "]" =>
+  ∫ x, x ^ k * Real.exp (√lam * x * y - lam * x ^ 2 / 2) ∂μ
 
-/-- The likelihood ratio `Z(lam, y) = ∫ exp (√lam * x * y - lam * x² / 2) ∂μ` of the scalar
-Gaussian channel. -/
-def scalarChannelZ (μ : Measure ℝ) (lam y : ℝ) : ℝ :=
-  ∫ x, exp (scalarChannelEnergy lam y x) ∂μ
-
-theorem scalarChannelZ_def (μ : Measure ℝ) (lam y : ℝ) :
-    scalarChannelZ μ lam y = ∫ x, exp (scalarChannelEnergy lam y x) ∂μ := (rfl)
-
-/-- The unnormalized posterior moment `∫ f x * exp (energy) ∂μ`. -/
-def scalarChannelMoment (μ : Measure ℝ) (lam y : ℝ) (f : ℝ → ℝ) : ℝ :=
-  ∫ x, f x * exp (scalarChannelEnergy lam y x) ∂μ
-
-theorem scalarChannelMoment_def (μ : Measure ℝ) (lam y : ℝ) (f : ℝ → ℝ) :
-    scalarChannelMoment μ lam y f = ∫ x, f x * exp (scalarChannelEnergy lam y x) ∂μ := (rfl)
-
-/-- The posterior mean `⟨x⟩`: the mean of the Gibbs measure `μ.tilted (energy)`. -/
-def scalarChannelPosteriorMean (μ : Measure ℝ) (lam y : ℝ) : ℝ :=
-  ∫ x, x ∂μ.tilted (scalarChannelEnergy lam y)
-
-theorem scalarChannelPosteriorMean_def (μ : Measure ℝ) (lam y : ℝ) :
-    scalarChannelPosteriorMean μ lam y = ∫ x, x ∂μ.tilted (scalarChannelEnergy lam y) := (rfl)
+/-- `postMean[μ, lam, y]`: the posterior mean, i.e. the mean of the Gibbs measure
+`μ.tilted (x ↦ √lam * x * y - lam * x² / 2)`. -/
+scoped notation "postMean[" μ ", " lam ", " y "]" =>
+  ∫ x, x ∂MeasureTheory.Measure.tilted μ (fun x => √lam * x * y - lam * x ^ 2 / 2)
 
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {R : ℝ} {lam : ℝ}
 
 /-- On `|x| ≤ R` the exponent is bounded by `√lam * R * |y| + lam * R² / 2`. -/
 theorem abs_scalarChannelEnergy_le (hlam : 0 ≤ lam) {x : ℝ} (hx : |x| ≤ R) (y : ℝ) :
-    |scalarChannelEnergy lam y x| ≤ √lam * R * |y| + lam * R ^ 2 / 2 := by
+    |(√lam * x * y - lam * x ^ 2 / 2)| ≤ √lam * R * |y| + lam * R ^ 2 / 2 := by
   have hR : 0 ≤ R := (abs_nonneg x).trans hx
   have h1 : |√lam * x * y| ≤ √lam * R * |y| := by
     rw [abs_mul, abs_mul, abs_of_nonneg (sqrt_nonneg lam)]
@@ -103,12 +89,12 @@ variable (hμ : ∀ᵐ x ∂μ, |x| ≤ R)
 include hμ
 
 theorem scalarChannelZ_mem_Icc (hlam : 0 ≤ lam) (y : ℝ) :
-    scalarChannelZ μ lam y ∈ Icc (exp (-(√lam * R * |y| + lam * R ^ 2 / 2)))
+    Z[μ, lam, y] ∈ Icc (exp (-(√lam * R * |y| + lam * R ^ 2 / 2)))
       (exp (√lam * R * |y| + lam * R ^ 2 / 2)) :=
-  integral_exp_mem_Icc_of_ae_abs_le (by unfold scalarChannelEnergy; fun_prop)
+  integral_exp_mem_Icc_of_ae_abs_le (by fun_prop)
     (hμ.mono fun _ hx => abs_scalarChannelEnergy_le hlam hx y)
 
-theorem scalarChannelZ_pos (hlam : 0 ≤ lam) (y : ℝ) : 0 < scalarChannelZ μ lam y :=
+theorem scalarChannelZ_pos (hlam : 0 ≤ lam) (y : ℝ) : 0 < Z[μ, lam, y] :=
   (exp_pos _).trans_le (scalarChannelZ_mem_Icc hμ hlam y).1
 
 
@@ -121,17 +107,17 @@ independent, i.e. the observation `Y = √lam x₀ + z` has density `exp (energy
 `N(0, 1)` given `x₀`. -/
 theorem integral_prod_comp_add_eq (hlam : 0 ≤ lam) {h : ℝ → ℝ → ℝ}
     (h₁ : Integrable (fun p : ℝ × ℝ => h p.1 (√lam * p.1 + p.2)) (μ.prod (gaussianReal 0 1)))
-    (h₂ : Integrable (fun p : ℝ × ℝ => h p.1 p.2 * exp (scalarChannelEnergy lam p.2 p.1))
+    (h₂ : Integrable (fun p : ℝ × ℝ => h p.1 p.2 * exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2))
       (μ.prod (gaussianReal 0 1))) :
     ∫ p : ℝ × ℝ, h p.1 (√lam * p.1 + p.2) ∂μ.prod (gaussianReal 0 1) =
-      ∫ p : ℝ × ℝ, h p.1 p.2 * exp (scalarChannelEnergy lam p.2 p.1)
+      ∫ p : ℝ × ℝ, h p.1 p.2 * exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2)
         ∂μ.prod (gaussianReal 0 1) := by
   rw [integral_prod _ h₁, integral_prod _ h₂]
   refine integral_congr_ae (.of_forall fun x₀ => ?_)
   have := integral_gaussianReal_add_const_eq (h x₀) (√lam * x₀)
   simp only [add_comm _ (√lam * x₀)] at this
   refine this.trans (integral_congr_ae (.of_forall fun u => ?_))
-  simp only [scalarChannelEnergy_def, mul_pow, sq_sqrt hlam]
+  simp only [mul_pow, sq_sqrt hlam]
 
 
 /-- Integrability on the product space of the two sides of `integral_prod_comp_add_eq` when
@@ -139,7 +125,7 @@ theorem integral_prod_comp_add_eq (hlam : 0 ≤ lam) {h : ℝ → ℝ → ℝ}
 theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (hφ : Continuous φ)
     (hg : Continuous g) {C c : ℝ} (hc : 0 ≤ c) (hb : ∀ y, |g y| ≤ C * exp (c * |y|)) :
     Integrable (fun p : ℝ × ℝ => φ p.1 * g (√lam * p.1 + p.2)) (μ.prod (gaussianReal 0 1)) ∧
-      Integrable (fun p : ℝ × ℝ => φ p.1 * g p.2 * exp (scalarChannelEnergy lam p.2 p.1))
+      Integrable (fun p : ℝ × ℝ => φ p.1 * g p.2 * exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2))
         (μ.prod (gaussianReal 0 1)) := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := -R) (b := R)).exists_bound_of_continuousOn
     hφ.continuousOn
@@ -165,11 +151,11 @@ theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (h
           rw [mul_add, exp_add]; ring
   · refine ((integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) (c + √lam * R)).comp_snd μ
       |>.const_mul (M * C * exp (lam * R ^ 2 / 2))).mono' (by
-        unfold scalarChannelEnergy; fun_prop) ?_
+        fun_prop) ?_
     filter_upwards [hp, hM'] with p hp hM'
     have hE := abs_scalarChannelEnergy_le hlam hp p.2
-    calc ‖φ p.1 * g p.2 * exp (scalarChannelEnergy lam p.2 p.1)‖
-        = |φ p.1| * |g p.2| * exp (scalarChannelEnergy lam p.2 p.1) := by
+    calc ‖φ p.1 * g p.2 * exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2)‖
+        = |φ p.1| * |g p.2| * exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2) := by
           rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (exp_pos _)]
       _ ≤ M * (C * exp (c * |p.2|)) * exp (√lam * R * |p.2| + lam * R ^ 2 / 2) := by
           exact mul_le_mul (mul_le_mul hM' (hb _) (abs_nonneg _) hM0)
@@ -181,11 +167,11 @@ theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (h
 /-- A continuous function times the likelihood weight is integrable for a compactly supported
 prior. -/
 theorem integrable_mul_exp_scalarChannelEnergy (hlam : 0 ≤ lam) {f : ℝ → ℝ} (hf : Continuous f)
-    (y : ℝ) : Integrable (fun x => f x * exp (scalarChannelEnergy lam y x)) μ := by
+    (y : ℝ) : Integrable (fun x => f x * exp (√lam * x * y - lam * x ^ 2 / 2)) μ := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := -R) (b := R)).exists_bound_of_continuousOn
     hf.continuousOn
   refine (integrable_const (M * exp (√lam * R * |y| + lam * R ^ 2 / 2))).mono'
-    (by unfold scalarChannelEnergy; fun_prop) (hμ.mono fun x hx => ?_)
+    (by fun_prop) (hμ.mono fun x hx => ?_)
   rw [norm_mul, Real.norm_of_nonneg (exp_pos _).le]
   exact mul_le_mul (hM x (abs_le.1 hx |> fun h => ⟨h.1, h.2⟩))
     (exp_le_exp.2 ((le_abs_self _).trans (abs_scalarChannelEnergy_le hlam hx y)))
@@ -195,71 +181,70 @@ theorem integrable_mul_exp_scalarChannelEnergy (hlam : 0 ≤ lam) {f : ℝ → �
 
 omit [IsProbabilityMeasure μ] hμ in
 theorem hasDerivAt_exp_scalarChannelEnergy_y (lam x t : ℝ) :
-    HasDerivAt (fun s => exp (scalarChannelEnergy lam s x))
-      (√lam * x * exp (scalarChannelEnergy lam t x)) t := by
+    HasDerivAt (fun s => exp (√lam * x * s - lam * x ^ 2 / 2))
+      (√lam * x * exp (√lam * x * t - lam * x ^ 2 / 2)) t := by
   have h : HasDerivAt (fun s : ℝ => √lam * x * s - lam * x ^ 2 / 2) (√lam * x) t := by
     simpa using ((hasDerivAt_id t).const_mul (√lam * x)).sub_const (lam * x ^ 2 / 2)
-  exact (h.exp).congr_deriv (by simp [scalarChannelEnergy]; ring)
+  exact (h.exp).congr_deriv (by ring)
 
 omit [IsProbabilityMeasure μ] hμ in
 theorem hasDerivAt_exp_scalarChannelEnergy_lam {t : ℝ} (ht : 0 < t) (x y : ℝ) :
-    HasDerivAt (fun s => exp (scalarChannelEnergy s y x))
-      ((y / (2 * √t) * x - x ^ 2 / 2) * exp (scalarChannelEnergy t y x)) t := by
+    HasDerivAt (fun s => exp (√s * x * y - s * x ^ 2 / 2))
+      ((y / (2 * √t) * x - x ^ 2 / 2) * exp (√t * x * y - t * x ^ 2 / 2)) t := by
   have h : HasDerivAt (fun s : ℝ => √s * x * y - s * x ^ 2 / 2)
       (1 / (2 * √t) * x * y - x ^ 2 / 2) t :=
     ((((Real.hasDerivAt_sqrt ht.ne').mul_const x).mul_const y).sub
       (((hasDerivAt_id t).mul_const (x ^ 2)).div_const 2)).congr_deriv (by ring)
-  exact h.exp.congr_deriv (by unfold scalarChannelEnergy; field_simp)
+  exact h.exp.congr_deriv (by field_simp)
 
 theorem hasDerivAt_scalarChannelMoment_y {f : ℝ → ℝ} (hf : Continuous f) (lam y : ℝ) :
-    HasDerivAt (fun t => scalarChannelMoment μ lam t f)
-      (√lam * scalarChannelMoment μ lam y (fun x => x * f x)) y := by
+    HasDerivAt (fun t => (∫ x, f x * exp (√lam * x * t - lam * x ^ 2 / 2) ∂μ))
+      (√lam * (∫ x₁, (x₁ * f x₁) * exp (√lam * x₁ * y - lam * x₁ ^ 2 / 2) ∂μ)) y := by
   have hc : ∀ g : ℝ × ℝ → ℝ, Continuous g → ContinuousOn g (univ ×ˢ Icc (-R) R) :=
     fun g hg => hg.continuousOn
   have h := hasDerivAt_integral_of_continuousOn_of_ae_mem (μ := μ)
     (isCompact_Icc (a := -R) (b := R)) (hμ.mono fun x hx => abs_le.1 hx)
-    (f := fun t x => f x * exp (scalarChannelEnergy lam t x))
-    (f' := fun t x => √lam * (x * f x * exp (scalarChannelEnergy lam t x))) (t₀ := y)
+    (f := fun t x => f x * exp (√lam * x * t - lam * x ^ 2 / 2))
+    (f' := fun t x => √lam * (x * f x * exp (√lam * x * t - lam * x ^ 2 / 2))) (t₀ := y)
     (u := univ) Filter.univ_mem
-    (hc _ (by unfold scalarChannelEnergy; fun_prop))
-    (hc _ (by unfold scalarChannelEnergy; fun_prop))
+    (hc _ (by fun_prop))
+    (hc _ (by fun_prop))
     (fun x _ t _ => ((hasDerivAt_exp_scalarChannelEnergy_y lam x t).const_mul (f x)).congr_deriv
       (by ring))
-  simpa [scalarChannelMoment_def, integral_const_mul] using h
+  simpa [integral_const_mul] using h
 
 theorem hasDerivAt_scalarChannelMoment_lam {f : ℝ → ℝ} (hf : Continuous f) (hlam : 0 < lam)
     (y : ℝ) :
-    HasDerivAt (fun t => scalarChannelMoment μ t y f)
-      (y / (2 * √lam) * scalarChannelMoment μ lam y (fun x => x * f x) -
-        scalarChannelMoment μ lam y (fun x => x ^ 2 * f x) / 2) lam := by
+    HasDerivAt (fun t => (∫ x, f x * exp (√t * x * y - t * x ^ 2 / 2) ∂μ))
+      (y / (2 * √lam) * (∫ x₁, (x₁ * f x₁) * exp (√lam * x₁ * y - lam * x₁ ^ 2 / 2) ∂μ) -
+        (∫ x₁, (x₁ ^ 2 * f x₁) * exp (√lam * x₁ * y - lam * x₁ ^ 2 / 2) ∂μ) / 2) lam := by
   have hs : ContinuousOn (fun p : ℝ × ℝ => y / (2 * √p.1)) (Ioi 0 ×ˢ Icc (-R) R) :=
     continuousOn_const.div (continuous_const.mul (continuous_sqrt.comp continuous_fst)).continuousOn
       fun p hp => (mul_pos two_pos (sqrt_pos.2 (mem_Ioi.1 hp.1))).ne'
-  have hf₁ : ContinuousOn (fun p : ℝ × ℝ => f p.2 * exp (scalarChannelEnergy p.1 y p.2))
+  have hf₁ : ContinuousOn (fun p : ℝ × ℝ => f p.2 * exp (√p.1 * p.2 * y - p.1 * p.2 ^ 2 / 2))
       (Ioi 0 ×ˢ Icc (-R) R) := by
-    unfold scalarChannelEnergy; exact (by fun_prop : Continuous fun p : ℝ × ℝ =>
+    exact (by fun_prop : Continuous fun p : ℝ × ℝ =>
       f p.2 * exp (√p.1 * p.2 * y - p.1 * p.2 ^ 2 / 2)).continuousOn
   have hf₂ : ContinuousOn (fun p : ℝ × ℝ => y / (2 * √p.1) * (p.2 * f p.2 *
-      exp (scalarChannelEnergy p.1 y p.2)) - p.2 ^ 2 * f p.2 *
-        exp (scalarChannelEnergy p.1 y p.2) / 2) (Ioi 0 ×ˢ Icc (-R) R) := by
-    unfold scalarChannelEnergy
+      exp (√p.1 * p.2 * y - p.1 * p.2 ^ 2 / 2)) - p.2 ^ 2 * f p.2 *
+        exp (√p.1 * p.2 * y - p.1 * p.2 ^ 2 / 2) / 2) (Ioi 0 ×ˢ Icc (-R) R) := by
     exact (hs.mul (by fun_prop : Continuous fun p : ℝ × ℝ =>
       (p.2 * f p.2) * exp (√p.1 * p.2 * y - p.1 * p.2 ^ 2 / 2)).continuousOn).sub
       (by fun_prop : Continuous fun p : ℝ × ℝ =>
         (p.2 ^ 2 * f p.2) * exp (√p.1 * p.2 * y - p.1 * p.2 ^ 2 / 2) / 2).continuousOn
   have h := hasDerivAt_integral_of_continuousOn_of_ae_mem (μ := μ)
     (isCompact_Icc (a := -R) (b := R)) (hμ.mono fun x hx => abs_le.1 hx)
-    (f := fun t x => f x * exp (scalarChannelEnergy t y x))
-    (f' := fun t x => y / (2 * √t) * (x * f x * exp (scalarChannelEnergy t y x)) -
-      x ^ 2 * f x * exp (scalarChannelEnergy t y x) / 2) (t₀ := lam)
+    (f := fun t x => f x * exp (√t * x * y - t * x ^ 2 / 2))
+    (f' := fun t x => y / (2 * √t) * (x * f x * exp (√t * x * y - t * x ^ 2 / 2)) -
+      x ^ 2 * f x * exp (√t * x * y - t * x ^ 2 / 2) / 2) (t₀ := lam)
     (u := Ioi 0) (Ioi_mem_nhds hlam) hf₁ hf₂
     (fun x _ t ht => ((hasDerivAt_exp_scalarChannelEnergy_lam ht x y).const_mul (f x)).congr_deriv
       (by ring))
-  have hA : Integrable (fun x => y / (2 * √lam) * (x * f x * exp (scalarChannelEnergy lam y x)))
+  have hA : Integrable (fun x => y / (2 * √lam) * (x * f x * exp (√lam * x * y - lam * x ^ 2 / 2)))
       μ :=
     (integrable_mul_exp_scalarChannelEnergy hμ hlam.le (f := fun x => x * f x) (by fun_prop)
       y).const_mul _
-  have hB : Integrable (fun x => x ^ 2 * f x * exp (scalarChannelEnergy lam y x) / 2) μ :=
+  have hB : Integrable (fun x => x ^ 2 * f x * exp (√lam * x * y - lam * x ^ 2 / 2) / 2) μ :=
     (integrable_mul_exp_scalarChannelEnergy hμ hlam.le (f := fun x => x ^ 2 * f x) (by fun_prop)
       y).div_const 2
   rw [integral_sub hA hB, integral_const_mul, integral_div] at h
@@ -280,23 +265,23 @@ theorem exp_scalarChannelBound_le {t u : ℝ} (ht : t ∈ Icc 0 u) (y : ℝ) :
     exact ht.2
 
 theorem abs_scalarChannelMoment_pow_le {t : ℝ} (ht : 0 ≤ t) (k : ℕ) (y : ℝ) :
-    |scalarChannelMoment μ t y (· ^ k)| ≤ R ^ k * exp (√t * R * |y| + t * R ^ 2 / 2) := by
+    |Mom[k, μ, t, y]| ≤ R ^ k * exp (√t * R * |y| + t * R ^ 2 / 2) := by
   have h := norm_integral_le_of_norm_le_const (μ := μ)
-    (f := fun x => x ^ k * exp (scalarChannelEnergy t y x))
+    (f := fun x => x ^ k * exp (√t * x * y - t * x ^ 2 / 2))
     (C := R ^ k * exp (√t * R * |y| + t * R ^ 2 / 2)) (hμ.mono fun x hx => by
       rw [norm_mul, norm_pow, Real.norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
       exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg x) hx k)
         (exp_le_exp.2 ((le_abs_self _).trans (abs_scalarChannelEnergy_le ht hx y)))
         (exp_pos _).le ((pow_nonneg (abs_nonneg x) k).trans (pow_le_pow_left₀ (abs_nonneg x) hx k)))
-  simpa [scalarChannelMoment_def] using h
+  simpa [] using h
 
 end Prior
 
 /-! ### Exponential growth of the channel quantities -/
 
 theorem scalarChannelZ_eq_moment (μ : Measure ℝ) (lam y : ℝ) :
-    scalarChannelZ μ lam y = scalarChannelMoment μ lam y (· ^ 0) := by
-  simp [scalarChannelZ_def, scalarChannelMoment_def]
+    Z[μ, lam, y] = Mom[0, μ, lam, y] := by
+  simp []
 
 section Growth
 
@@ -304,36 +289,36 @@ variable (hμ : ∀ᵐ x ∂μ, |x| ≤ R) {u : ℝ}
 include hμ
 
 theorem isExpBdd_moment_pow (k : ℕ) :
-    IsExpBdd (Icc 0 u) (fun t y => scalarChannelMoment μ t y (· ^ k)) := by
+    IsExpBdd (Icc 0 u) (fun t y => Mom[k, μ, t, y]) := by
   have hR := nonneg_of_ae_abs_le hμ
   refine ⟨R ^ k * exp (u * R ^ 2 / 2), √u * R, by positivity, by positivity, fun t ht y => ?_⟩
-  calc |scalarChannelMoment μ t y (· ^ k)| ≤ R ^ k * exp (√t * R * |y| + t * R ^ 2 / 2) :=
+  calc |Mom[k, μ, t, y]| ≤ R ^ k * exp (√t * R * |y| + t * R ^ 2 / 2) :=
         abs_scalarChannelMoment_pow_le hμ ht.1 k y
     _ ≤ R ^ k * (exp (u * R ^ 2 / 2) * exp (√u * R * |y|)) := by
         gcongr; exact exp_scalarChannelBound_le hμ ht y
     _ = R ^ k * exp (u * R ^ 2 / 2) * exp (√u * R * |y|) := by ring
 
-theorem isExpBdd_Z : IsExpBdd (Icc 0 u) (fun t y => scalarChannelZ μ t y) := by
+theorem isExpBdd_Z : IsExpBdd (Icc 0 u) (fun t y => Z[μ, t, y]) := by
   simpa [scalarChannelZ_eq_moment] using isExpBdd_moment_pow hμ 0
 
 theorem isExpBdd_Z_inv :
-    IsExpBdd (Icc 0 u) (fun t y => (scalarChannelZ μ t y)⁻¹) := by
+    IsExpBdd (Icc 0 u) (fun t y => (Z[μ, t, y])⁻¹) := by
   have hR := nonneg_of_ae_abs_le hμ
   refine ⟨exp (u * R ^ 2 / 2), √u * R, by positivity, by positivity, fun t ht y => ?_⟩
   have h1 := (scalarChannelZ_mem_Icc hμ ht.1 y).1
   rw [abs_of_pos (inv_pos.2 (scalarChannelZ_pos hμ ht.1 y))]
-  calc (scalarChannelZ μ t y)⁻¹ ≤ (exp (-(√t * R * |y| + t * R ^ 2 / 2)))⁻¹ :=
+  calc (Z[μ, t, y])⁻¹ ≤ (exp (-(√t * R * |y| + t * R ^ 2 / 2)))⁻¹ :=
         inv_anti₀ (exp_pos _) h1
     _ = exp (√t * R * |y| + t * R ^ 2 / 2) := by rw [exp_neg, inv_inv]
     _ ≤ exp (u * R ^ 2 / 2) * exp (√u * R * |y|) := exp_scalarChannelBound_le hμ ht y
 
 theorem isExpBdd_log_Z (hu : 0 ≤ u) :
-    IsExpBdd (Icc 0 u) (fun t y => log (scalarChannelZ μ t y)) := by
+    IsExpBdd (Icc 0 u) (fun t y => log (Z[μ, t, y])) := by
   have hR := nonneg_of_ae_abs_le hμ
   refine ⟨u * R ^ 2 / 2 + 1, √u * R, by positivity, by positivity, fun t ht y => ?_⟩
   have h := abs_log_integral_exp_le_of_ae_abs_le (μ := μ)
-    (f := scalarChannelEnergy t y) (C := √t * R * |y| + t * R ^ 2 / 2)
-    (by unfold scalarChannelEnergy; fun_prop)
+    (f := (fun x => √t * x * y - t * x ^ 2 / 2)) (C := √t * R * |y| + t * R ^ 2 / 2)
+    (by fun_prop)
     (hμ.mono fun x hx => abs_scalarChannelEnergy_le ht.1 hx y)
   have h2 : √t * R * |y| + t * R ^ 2 / 2 ≤ √u * R * |y| + u * R ^ 2 / 2 := by
     gcongr <;> exact ht.2
@@ -361,27 +346,27 @@ variable (hμ : ∀ᵐ x ∂μ, |x| ≤ R)
 include hμ
 
 theorem hasDerivAt_scalarChannelMoment_pow_y (k : ℕ) (lam y : ℝ) :
-    HasDerivAt (fun t => scalarChannelMoment μ lam t (· ^ k))
-      (√lam * scalarChannelMoment μ lam y (· ^ (k + 1))) y := by
+    HasDerivAt (fun t => Mom[k, μ, lam, t])
+      (√lam * (∫ x, (· ^ (k + 1)) x * exp (√lam * x * y - lam * x ^ 2 / 2) ∂μ)) y := by
   simpa [pow_succ'] using hasDerivAt_scalarChannelMoment_y hμ (f := (· ^ k)) (by fun_prop) lam y
 
 theorem hasDerivAt_scalarChannelMoment_pow_lam (k : ℕ) (hlam : 0 < lam) (y : ℝ) :
-    HasDerivAt (fun t => scalarChannelMoment μ t y (· ^ k))
-      (y / (2 * √lam) * scalarChannelMoment μ lam y (· ^ (k + 1)) -
-        scalarChannelMoment μ lam y (· ^ (k + 2)) / 2) lam := by
+    HasDerivAt (fun t => Mom[k, μ, t, y])
+      (y / (2 * √lam) * (∫ x, (· ^ (k + 1)) x * exp (√lam * x * y - lam * x ^ 2 / 2) ∂μ) -
+        (∫ x, (· ^ (k + 2)) x * exp (√lam * x * y - lam * x ^ 2 / 2) ∂μ) / 2) lam := by
   simpa [pow_succ', mul_assoc] using hasDerivAt_scalarChannelMoment_lam hμ (f := (· ^ k))
     (by fun_prop) hlam y
 
 theorem continuous_scalarChannelMoment_pow (k : ℕ) (lam : ℝ) :
-    Continuous fun y => scalarChannelMoment μ lam y (· ^ k) :=
+    Continuous fun y => Mom[k, μ, lam, y] :=
   continuous_iff_continuousAt.2 fun y =>
     (hasDerivAt_scalarChannelMoment_pow_y hμ k lam y).continuousAt
 
-theorem continuous_scalarChannelZ (lam : ℝ) : Continuous fun y => scalarChannelZ μ lam y := by
+theorem continuous_scalarChannelZ (lam : ℝ) : Continuous fun y => Z[μ, lam, y] := by
   simpa [scalarChannelZ_eq_moment] using continuous_scalarChannelMoment_pow hμ 0 lam
 
 theorem continuous_log_scalarChannelZ {lam : ℝ} (hlam : 0 ≤ lam) :
-    Continuous fun y => log (scalarChannelZ μ lam y) :=
+    Continuous fun y => log (Z[μ, lam, y]) :=
   (continuous_scalarChannelZ hμ lam).log fun y => (scalarChannelZ_pos hμ hlam y).ne'
 
 end PowerMoments
@@ -397,11 +382,11 @@ include hμ
 theorem integral_prod_comp_add_eq_integral (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (hφ : Continuous φ)
     (hg : Continuous g) {C c : ℝ} (hc : 0 ≤ c) (hb : ∀ y, |g y| ≤ C * exp (c * |y|)) :
     ∫ p : ℝ × ℝ, φ p.1 * g (√lam * p.1 + p.2) ∂μ.prod (gaussianReal 0 1) =
-      ∫ y, g y * scalarChannelMoment μ lam y φ ∂gaussianReal 0 1 := by
+      ∫ y, g y * (∫ x, φ x * exp (√lam * x * y - lam * x ^ 2 / 2) ∂μ) ∂gaussianReal 0 1 := by
   obtain ⟨h₁, h₂⟩ := integrable_prod_scalarChannel hμ hlam hφ hg hc hb
   rw [integral_prod_comp_add_eq (h := fun x₀ y => φ x₀ * g y) hlam h₁ h₂, integral_prod_symm _ h₂]
   refine integral_congr_ae (.of_forall fun y => ?_)
-  simp only [scalarChannelMoment_def, ← integral_const_mul]
+  simp only [← integral_const_mul]
   exact integral_congr_ae (.of_forall fun x => by ring)
 
 end Law

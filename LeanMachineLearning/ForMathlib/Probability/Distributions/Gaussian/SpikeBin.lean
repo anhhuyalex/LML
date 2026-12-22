@@ -46,7 +46,7 @@ theorem integral_separableLogZ_spike_restrict_le (μ : Measure ℝ) [IsProbabili
     (hbin : ∀ x ∈ S, |(∑ i, x₀ i * x i) - Fintype.card ι * m| ≤ Fintype.card ι * ε) :
     (∫ z, separableLogZ ((Measure.pi fun _ : ι => μ).restrict S) (spikeStrength lam m (π / 2))
         (spikeFeature v) x₀ z ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1)) ≤
-      (∑ i : ι, ∫ ω, Real.log (scalarChannelZ μ (lam * m) (√(lam * m) * x₀ i + ω))
+      (∑ i : ι, ∫ ω, Real.log (Z[μ, (lam * m), (√(lam * m) * x₀ i + ω)])
         ∂gaussianReal 0 1) - lam * Fintype.card ι * m ^ 2 / 4 +
         lam * Fintype.card ι * ε ^ 2 / 2 + lam * R ^ 4 / 2 := by
   have hR0 : 0 ≤ R := (abs_nonneg _).trans (hx₀ (Classical.arbitrary ι))
@@ -71,7 +71,7 @@ theorem integral_separableLogZ_spike_restrict_le (μ : Measure ℝ) [IsProbabili
     simp [spikeStrength_def]
   have hend : ∫ z, separableLogZ ν (spikeStrength lam m 0) (spikeFeature v) x₀ z
       ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1) =
-      ∑ i : ι, ∫ ω, Real.log (scalarChannelZ μ (lam * m) (√(lam * m) * x₀ i + ω))
+      ∑ i : ι, ∫ ω, Real.log (Z[μ, (lam * m), (√(lam * m) * x₀ i + ω)])
         ∂gaussianReal 0 1 := by
     rw [integral_congr_ae (.of_forall fun z => separableLogZ_congr_ae hfeat₀ hfeat _ z), h0,
       spikeFeature_def, integral_separableLogZ_elim_zero_left (fun i => measurable_pi_apply i),

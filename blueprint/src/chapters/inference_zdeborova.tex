@@ -6942,7 +6942,7 @@ The pair noises $\xi_{ij}$ are indexed by $i\le j$ with the diagonal included, a
 terms are dropped at an $O(1/N)$ cost in step~(c); here they have the favourable sign (they contribute $\sum_i(\mathbb E\langle x_i^2\rangle)^2\ge0$ to the bracket), so the bound is exact.
 The interpolation is in the angle $\theta$ instead of $t$, which avoids the non-differentiability of $\sqrt t$ and $\sqrt{1-t}$ at the endpoints. The channel lemmas are proved for an arbitrary standard Borel prior and an arbitrary finite
 family of observations, so the Wishart spike is the same proof with other features.
-The fixed-overlap comparison is Proposition~\ref{prop:inference-zk:spike-fixed-overlap}. The sum over bins, the resulting limit theorem, and Exercises 8.1--8.2 remain open.
+The fixed-overlap comparison is Proposition~\ref{prop:inference-zk:spike-fixed-overlap}; the matching upper bound, the limit theorem and Exercises 8.1--8.2 are Theorems~\ref{thm:inference-zk:spike-upper-bound}, \ref{thm:inference-zk:spike-limit} and \ref{thm:inference-zk:spike-thresholds}. \emph{Not formalized}: the numerical parts of Exercises 8.1(c) and 8.2 (model 2) and the Wishart analogue of the limit theorem.
 \end{remark}
 
 
@@ -7017,8 +7017,7 @@ Its endpoint values give the claim.
 The book fixes the overlap using a delta function. Proposition~\ref{prop:inference-zk:spike-fixed-overlap}
 uses a finite nonzero measure carried by a bin, which allows restriction of the prior to any positive-mass
 bin. The coordinate bound supplies integrability and controls the diagonal correction. The comparison is
-at finite $N$, before averaging over the hidden signal. The remaining upper-bound argument needs uniform
-concentration over the bins and a scalar endpoint comparison for negative overlaps.
+at finite $N$, before averaging over the hidden signal. The upper-bound argument built on it (Theorem~\ref{thm:inference-zk:spike-upper-bound}) replaces the book's Laplace method by a union over finitely many bins and a sub-Gaussian maximal inequality, with an explicit finite-$N$ error.
 \end{remark}
 
 \begin{lemma}[Zero-strength coordinates at a fixed signal]
@@ -7062,6 +7061,86 @@ second moment $\sum_k a_k(s)^2$. Apply Corollary~\ref{cor:sg:feconc-bias}.
 For the Gaussian likelihood, the deterministic bias is
 $h(s)=y\cdot a(s)-\sum_k a_k(s)^2/2$. Completing the square bounds $h$ by
 $\sum_k y_k^2/2$, giving the required exponential integrability.
+\end{proof}
+
+\begin{theorem}[Section 8.4: the upper bound for the spike-Wigner free entropy]\label{thm:inference-zk:spike-upper-bound}
+  \lean{ProbabilityTheory.abs_integral_log_scalarChannelZ_le,
+        ProbabilityTheory.exists_signed_interval_partition,
+        ProbabilityTheory.integral_separableLogZ_spike_restrict_le_signed,
+        ProbabilityTheory.integral_separableLogZ_spike_le_of_bins,
+        ProbabilityTheory.exists_card_integral_log_spikeWignerZ_le,
+        ProbabilityTheory.limsup_integral_log_spikeWignerZ_le}
+  \leanok
+\zksource{Chapter 8, Section~8.4, ``Upper Bound by Fixed-Magnetization Models''}
+Let $\mu$ be a probability law on $[-R,R]$, $\lambda\ge0$, $\varepsilon>0$ and let $S$ dominate
+$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ for every $m\in[0,R^2]$. There are an integer $K\ge1$ depending only on $R,\varepsilon$ and
+constants $c=c(\lambda,R)$ such that, for every $N\ge1$ and every $t\in(0,1]$,
+$$\frac1N\,\mathbb E\log Z_B\ \le\ S+\frac{\lambda\varepsilon^2}{2}+\frac{\lambda R^4}{2N}+\frac{2\log K}{Nt}+c\,t .$$
+Consequently $\limsup_{N\to\infty}\frac1N\,\mathbb E\log Z_B\le S$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-models,thm:inference-zk:spike-lower-bound,prop:inference-zk:spike-fixed-overlap,lem:inference-zk:separable-fixed-signal-endpoints,lem:inference-zk:signal-noise-concentration}
+Cover $[-R^2,R^2]$ by $K$ intervals of length $2\varepsilon$ with centres $m_b$ and signs $\sigma_b\in\{\pm1\}$ such that $\sigma_bm_b\ge0$, and let $S_b$ be the set of candidates $x$ with
+$|x^*\!\cdot x-Nm_b|\le N\varepsilon$. Then $Z_B\le\sum_bZ_B^{S_b}$, where $Z_B^{S_b}$ is the partition function for the reference measure $\mu^{\iota}$ restricted to $S_b$.
+For each bin, Proposition~\ref{prop:inference-zk:spike-fixed-overlap} applied to the reflected pair $(\sigma_bx,\sigma_bx^*)$ bounds the noise-averaged $\log Z_B^{S_b}$ at a fixed signal
+by $\sum_i\phi(\sigma_bx_i^*)-\lambda N m_b^2/4+\lambda N\varepsilon^2/2+\lambda R^4/2$, with
+$\phi(a)=\mathbb E_\omega\log\int e^{\sqrt{\lambda|m_b|}\,x(\sqrt{\lambda|m_b|}\,a+\omega)-\lambda|m_b|x^2/2}\mu(dx)$. Conditionally on $x^*$ each $\log Z_B^{S_b}$ is a log-partition function of a Gaussian
+process with bounded second moment, hence sub-Gaussian (Lemma~\ref{lem:inference-zk:signal-noise-concentration}); the bound on the expected log of a sum of $K$ exponentials of sub-Gaussian
+variables, with parameter $t$, replaces the Laplace method of the notes and costs $2\log K/t$. Averaging over $x^*$, the same inequality bounds the expected maximum of the $K$ sums of i.i.d.\ bounded
+variables $\phi(\sigma_bx_i^*)$, and the scalar free entropy appears as $N\Phi_{\rm den}(\lambda|m_b|)$ by independence of the sites. Since $|m_b|\in[0,R^2]$, the bound $S$ applies.
+For the $\limsup$ take $t=1/\sqrt{N+1}$, let $N\to\infty$, then $\varepsilon\to0$.
+\end{proof}
+
+\begin{theorem}[Section 8.4: the limit theorem for the spike-Wigner free entropy]\label{thm:inference-zk:spike-limit}
+  \lean{ProbabilityTheory.continuousOn_scalarChannelFreeEntropy_Ici,
+        ProbabilityTheory.continuousOn_scalarChannelOverlap_Ici,
+        ProbabilityTheory.continuousOn_spikeRSFreeEntropy,
+        ProbabilityTheory.exists_isMaxOn_spikeRSFreeEntropy,
+        ProbabilityTheory.tendsto_integral_log_spikeWignerZ,
+        ProbabilityTheory.hasDerivAt_spikeRSFreeEntropy,
+        ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn}
+  \leanok
+\zksource{Chapter 8, Section~8.4 and Eq.~(8.2)}
+Let $\mu$ be a probability law on $[-R,R]$ and $\lambda\ge0$. Then
+$$\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi)\ =\ \max_{m\in[0,R^2]}\Big[\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\Big],$$
+and for $\lambda>0$ every maximizer $m$ satisfies the self-consistent equation $m=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-lower-bound,thm:inference-zk:spike-upper-bound,thm:inference-zk:immse}
+The function $m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ is continuous on the compact interval $[0,R^2]$, so the supremum is attained. The lower bound holds at every $N$ and
+every $m\ge0$, and the upper bound with $S$ equal to the maximum gives the matching $\limsup$; a sequence squeezed between a bound that holds at every $N$ and a matching $\limsup$ converges.
+With $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$, Theorem~\ref{thm:inference-zk:immse} gives $\frac{d}{dm}\big[\Phi_{\rm den}(\lambda m)-\lambda m^2/4\big]=\frac\lambda2\big(q(\lambda m)-m\big)$, and $q(\lambda m)=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
+At a maximizer $0<m<R^2$ the derivative vanishes. At $m=R^2$ one has $q\le R^2$ because the posterior mean is bounded by $R$, and a nonpositive left slope forces $q\ge R^2$. At $m=0$, if $q(0)>0$ then the mean value theorem and
+monotonicity of $q$ give $\Phi_{\rm den}(\lambda t)-\Phi_{\rm den}(0)\ge\lambda t\,q(0)/2>\lambda t^2/4$ for a small $t>0$, contradicting maximality, so $q(0)=0=m$.
+\end{proof}
+
+\begin{theorem}[Exercises 8.1 and 8.2: the Gaussian and Rademacher thresholds]\label{thm:inference-zk:spike-thresholds}
+  \lean{ProbabilityTheory.gaussianPrior_scalarChannelPosteriorMean,
+        ProbabilityTheory.gaussianPrior_scalarChannelOverlap,
+        ProbabilityTheory.gaussianPrior_selfConsistent_iff,
+        ProbabilityTheory.exists_pos_gaussianPrior_selfConsistent_iff,
+        ProbabilityTheory.integral_map_rademacher,
+        ProbabilityTheory.scalarChannelPosteriorMean_rademacher,
+        ProbabilityTheory.scalarChannelOverlap_rademacher_zero,
+        ProbabilityTheory.scalarChannelPosteriorVar_rademacher,
+        ProbabilityTheory.scalarChannelOverlap_rademacher_eq,
+        ProbabilityTheory.continuousOn_scalarChannelOverlap_rademacher,
+        ProbabilityTheory.rademacher_selfConsistent_eq_zero_of_le_one,
+        ProbabilityTheory.exists_pos_rademacher_selfConsistent_of_one_lt,
+        ProbabilityTheory.exists_pos_rademacher_selfConsistent_iff}
+  \leanok
+\zksource{Chapter 8, Exercises 8.1 and 8.2 (model 1)}
+Let $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ be the overlap of the scalar channel at SNR $s$. For the standard Gaussian prior, $q(s)=s/(1+s)$, and the equation $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$ (then $m=1-1/\lambda$).
+For the Rademacher prior, $\mathbb E[x\mid y]=\tanh(\sqrt s\,y)$ and $q(s)=\mathbb E\tanh(\sqrt s(\sqrt s\,x^*+\omega))^2$, and again $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:immse}
+Gaussian prior: the posterior is Gaussian with mean $\sqrt s\,y/(1+s)$, whence $q(s)=s/(1+s)$ and the algebra is elementary. Rademacher prior: the partition function and first two moments are explicit sums over $x=\pm1$,
+giving the $\tanh$ formula and $1-\tanh^2$ for the posterior variance. Since $q(0)=0$ and $q$ is continuous, $q(s)\le s$ and $q'(0)=1$ yields a positive fixed point of $m\mapsto q(\lambda m)$ exactly when $\lambda>1$:
+for $\lambda\le1$ the strict inequality $q(s)<s$ for $s>0$ excludes one, and for $\lambda>1$ the intermediate value theorem on $[0,R^2]$ produces one.
 \end{proof}
 
 \begin{remark}[Chapter 8, Section 8.4 and 8.3: misprints and the replica steps]\label{rem:inference-zk:chapter8-errata}

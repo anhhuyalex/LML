@@ -44,13 +44,13 @@ namespace ProbabilityTheory
 /-- The Gaussian average of the likelihood ratio of the scalar channel is one. -/
 theorem integral_scalarChannelZ_gaussian (p : Measure ℝ) [IsProbabilityMeasure p] {R s : ℝ}
     (hp : ∀ᵐ x ∂p, |x| ≤ R) (hs : 0 ≤ s) :
-    ∫ y, scalarChannelZ p s y ∂gaussianReal 0 1 = 1 := by
+    ∫ y, Z[p, s, y] ∂gaussianReal 0 1 = 1 := by
   have hR : 0 ≤ R := by
     obtain ⟨x, hx⟩ := hp.exists
     exact (abs_nonneg x).trans hx
-  have hmeas : Measurable fun z : ℝ × ℝ => exp (scalarChannelEnergy s z.2 z.1) := by
-    unfold scalarChannelEnergy; fun_prop
-  have hint : Integrable (fun z : ℝ × ℝ => exp (scalarChannelEnergy s z.2 z.1))
+  have hmeas : Measurable fun z : ℝ × ℝ => exp (√s * z.1 * z.2 - s * z.1 ^ 2 / 2) := by
+    fun_prop
+  have hint : Integrable (fun z : ℝ × ℝ => exp (√s * z.1 * z.2 - s * z.1 ^ 2 / 2))
       (p.prod (gaussianReal 0 1)) := by
     refine (((integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) (√s * R)).comp_snd p).const_mul
       (exp (s * R ^ 2 / 2))).mono' hmeas.aestronglyMeasurable ?_
@@ -58,15 +58,13 @@ theorem integral_scalarChannelZ_gaussian (p : Measure ℝ) [IsProbabilityMeasure
     rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), ← exp_add, mul_comm (√s * R)]
     refine exp_le_exp.2 ?_
     have := abs_scalarChannelEnergy_le hs hz z.2
-    linarith [le_abs_self (scalarChannelEnergy s z.2 z.1)]
-  simp only [scalarChannelZ_def]
-  rw [← integral_integral_swap (f := fun x y => exp (scalarChannelEnergy s y x)) hint]
-  have h1 (x : ℝ) : ∫ y, exp (scalarChannelEnergy s y x) ∂gaussianReal 0 1 = 1 := by
-    have e (y : ℝ) : exp (scalarChannelEnergy s y x) =
+    linarith [le_abs_self (√s * z.1 * z.2 - s * z.1 ^ 2 / 2)]
+  rw [← integral_integral_swap (f := fun x y => exp (√s * x * y - s * x ^ 2 / 2)) hint]
+  have h1 (x : ℝ) : ∫ y, exp (√s * x * y - s * x ^ 2 / 2) ∂gaussianReal 0 1 = 1 := by
+    have e (y : ℝ) : exp (√s * x * y - s * x ^ 2 / 2) =
         exp (-(s * x ^ 2 / 2)) * exp ((√s * x) * y) := by
       rw [← exp_add]
       congr 1
-      rw [scalarChannelEnergy_def]
       ring
     simp_rw [e]
     rw [integral_const_mul, integral_exp_mul_gaussianReal_zero_one, mul_pow, sq_sqrt hs,
@@ -80,18 +78,18 @@ function of the scalar Gaussian channel with the prior `p` is at most the one wi
 theorem integral_log_scalarChannelZ_le_of_prior (p q : Measure ℝ) [IsProbabilityMeasure p]
     [IsProbabilityMeasure q] {R s : ℝ} (hp : ∀ᵐ x ∂p, |x| ≤ R) (hq : ∀ᵐ x ∂q, |x| ≤ R)
     (hs : 0 ≤ s) :
-    ∫ z : ℝ × ℝ, log (scalarChannelZ p s (√s * z.1 + z.2)) ∂q.prod (gaussianReal 0 1) ≤
-      ∫ z : ℝ × ℝ, log (scalarChannelZ q s (√s * z.1 + z.2)) ∂q.prod (gaussianReal 0 1) := by
+    ∫ z : ℝ × ℝ, log (Z[p, s, (√s * z.1 + z.2)]) ∂q.prod (gaussianReal 0 1) ≤
+      ∫ z : ℝ × ℝ, log (Z[q, s, (√s * z.1 + z.2)]) ∂q.prod (gaussianReal 0 1) := by
   have hR : 0 ≤ R := by
     obtain ⟨x, hx⟩ := hp.exists
     exact (abs_nonneg x).trans hx
   have hlogint (r : Measure ℝ) [IsProbabilityMeasure r] (hr : ∀ᵐ x ∂r, |x| ≤ R) :
-      Integrable (fun z : ℝ × ℝ => log (scalarChannelZ r s (√s * z.1 + z.2)))
+      Integrable (fun z : ℝ × ℝ => log (Z[r, s, (√s * z.1 + z.2)]))
         (q.prod (gaussianReal 0 1)) := by
     obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hr hs
     simpa only [one_mul] using (integrable_prod_scalarChannel hq hs (φ := fun _ => 1)
       continuous_const (continuous_log_scalarChannelZ hr hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
-  set g : ℝ → ℝ := fun y => scalarChannelZ p s y / scalarChannelZ q s y with hg
+  set g : ℝ → ℝ := fun y => Z[p, s, y] / Z[q, s, y] with hg
   have hgc : Continuous g :=
     (continuous_scalarChannelZ hp s).div (continuous_scalarChannelZ hq s)
       fun y => (scalarChannelZ_pos hq hs y).ne'
@@ -126,10 +124,8 @@ theorem integral_log_scalarChannelZ_le_of_prior (p q : Measure ℝ) [IsProbabili
       continuous_const hgc hc hgb
     simp only [one_mul] at h
     rw [h]
-    have e (y : ℝ) : g y * scalarChannelMoment q s y (fun _ => 1) = scalarChannelZ p s y := by
-      have : scalarChannelMoment q s y (fun _ => 1) = scalarChannelZ q s y := by
-        simp [scalarChannelMoment_def, scalarChannelZ_def]
-      rw [this, hg]
+    have e (y : ℝ) : g y * Z[q, s, y] = Z[p, s, y] := by
+      rw [hg]
       exact div_mul_cancel₀ _ (scalarChannelZ_pos hq hs y).ne'
     simp_rw [e]
     exact integral_scalarChannelZ_gaussian p hp hs
@@ -137,8 +133,8 @@ theorem integral_log_scalarChannelZ_le_of_prior (p q : Measure ℝ) [IsProbabili
     (ae_of_all _ hpos) hf hlogf hmean.le
   rw [Real.log_one] at hJ
   have hsub : ∫ z : ℝ × ℝ, log (g (√s * z.1 + z.2)) ∂q.prod (gaussianReal 0 1) =
-      ∫ z : ℝ × ℝ, log (scalarChannelZ p s (√s * z.1 + z.2)) ∂q.prod (gaussianReal 0 1) -
-        ∫ z : ℝ × ℝ, log (scalarChannelZ q s (√s * z.1 + z.2)) ∂q.prod (gaussianReal 0 1) := by
+      ∫ z : ℝ × ℝ, log (Z[p, s, (√s * z.1 + z.2)]) ∂q.prod (gaussianReal 0 1) -
+        ∫ z : ℝ × ℝ, log (Z[q, s, (√s * z.1 + z.2)]) ∂q.prod (gaussianReal 0 1) := by
     rw [← integral_sub (hlogint p hp) (hlogint q hq)]
     refine integral_congr_ae (ae_of_all _ fun z => ?_)
     simp only [hg]
@@ -147,11 +143,11 @@ theorem integral_log_scalarChannelZ_le_of_prior (p q : Measure ℝ) [IsProbabili
 
 /-- The likelihood ratio of the reflected prior is the reflected likelihood ratio. -/
 theorem scalarChannelZ_map_neg (μ : Measure ℝ) (s y : ℝ) :
-    scalarChannelZ (μ.map fun x => -x) s y = scalarChannelZ μ s (-y) := by
-  rw [scalarChannelZ_def, integral_map measurable_neg.aemeasurable (by
-    unfold scalarChannelEnergy; fun_prop), scalarChannelZ_def]
+    Z[(μ.map fun x => -x), s, y] = Z[μ, s, (-y)] := by
+  rw [integral_map measurable_neg.aemeasurable (by
+    fun_prop)]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
-  simp only [scalarChannelEnergy_def]
+  simp only []
   congr 1
   ring
 
@@ -174,37 +170,39 @@ theorem scalarChannelFreeEntropy_map_neg (μ : Measure ℝ) [IsProbabilityMeasur
     inferInstance
   have hcont := continuous_log_scalarChannelZ (ae_abs_le_map_neg hμ) hs
   have hg : Measurable fun z : ℝ × ℝ =>
-      log (scalarChannelZ (μ.map fun x : ℝ => -x) s (√s * z.1 + z.2)) :=
+      log (Z[(μ.map fun x : ℝ => -x), s, (√s * z.1 + z.2)]) :=
     hcont.measurable.comp (by fun_prop)
   rw [scalarChannelFreeEntropy_def, scalarChannelFreeEntropy_def,
     ← (hmn.prod hγ).integral_comp_of_aestronglyMeasurable hg.aestronglyMeasurable]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   simp only [Prod.map, scalarChannelZ_map_neg]
   congr 3
+  funext x
+  congr 1
   ring
 
 /-- **Negative overlap.** Taking the hidden value reflected, the expected log-partition function
 with the prior `μ` is at most the free entropy `Φ_den(μ, s)`. -/
 theorem integral_log_scalarChannelZ_neg_le (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) :
-    ∫ z : ℝ × ℝ, log (scalarChannelZ μ s (√s * -z.1 + z.2)) ∂μ.prod (gaussianReal 0 1) ≤
+    ∫ z : ℝ × ℝ, log (Z[μ, s, (√s * -z.1 + z.2)]) ∂μ.prod (gaussianReal 0 1) ≤
       scalarChannelFreeEntropy μ s := by
   have hmn : MeasurePreserving (fun x : ℝ => -x) μ (μ.map fun x => -x) :=
     ⟨measurable_neg, rfl⟩
   have : IsProbabilityMeasure (μ.map fun x : ℝ => -x) :=
     inferInstance
   have hcont := continuous_log_scalarChannelZ hμ hs
-  have hg : Measurable fun z : ℝ × ℝ => log (scalarChannelZ μ s (√s * z.1 + z.2)) :=
+  have hg : Measurable fun z : ℝ × ℝ => log (Z[μ, s, (√s * z.1 + z.2)]) :=
     hcont.measurable.comp (by fun_prop)
   have h := integral_log_scalarChannelZ_le_of_prior μ (μ.map fun x : ℝ => -x) hμ
     (ae_abs_le_map_neg hμ) hs
-  have hL : ∫ z : ℝ × ℝ, log (scalarChannelZ μ s (√s * -z.1 + z.2)) ∂μ.prod (gaussianReal 0 1) =
-      ∫ z : ℝ × ℝ, log (scalarChannelZ μ s (√s * z.1 + z.2))
+  have hL : ∫ z : ℝ × ℝ, log (Z[μ, s, (√s * -z.1 + z.2)]) ∂μ.prod (gaussianReal 0 1) =
+      ∫ z : ℝ × ℝ, log (Z[μ, s, (√s * z.1 + z.2)])
         ∂(μ.map fun x : ℝ => -x).prod (gaussianReal 0 1) :=
     (hmn.prod (MeasurePreserving.id (gaussianReal 0 1))).integral_comp_of_aestronglyMeasurable
       hg.aestronglyMeasurable
-  calc ∫ z : ℝ × ℝ, log (scalarChannelZ μ s (√s * -z.1 + z.2)) ∂μ.prod (gaussianReal 0 1)
-      = ∫ z : ℝ × ℝ, log (scalarChannelZ μ s (√s * z.1 + z.2))
+  calc ∫ z : ℝ × ℝ, log (Z[μ, s, (√s * -z.1 + z.2)]) ∂μ.prod (gaussianReal 0 1)
+      = ∫ z : ℝ × ℝ, log (Z[μ, s, (√s * z.1 + z.2)])
         ∂(μ.map fun x : ℝ => -x).prod (gaussianReal 0 1) := hL
     _ ≤ scalarChannelFreeEntropy (μ.map fun x : ℝ => -x) s := h
     _ = scalarChannelFreeEntropy μ s := scalarChannelFreeEntropy_map_neg μ hμ hs

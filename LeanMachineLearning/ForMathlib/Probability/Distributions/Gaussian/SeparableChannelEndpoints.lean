@@ -37,14 +37,14 @@ theorem separableLogZ_elim_zero_left (a : K₂ → ℝ) (u₁ : K₁ → α → 
     (z : K₁ ⊕ K₂ → ℝ) :
     separableLogZ ν (Sum.elim (fun _ => 0) a) (Sum.elim u₁ u₂) ξ z =
       separableLogZ ν a u₂ ξ fun k => z (Sum.inr k) := by
-  simp [separableLogZ_def, gaussianSignalEnergy_def, separableSignal_def, Fintype.sum_sum_type]
+  simp [separableLogZ_def, Fintype.sum_sum_type]
 
 /-- Coordinates with strength `0` on the right block do not enter the log-partition function. -/
 theorem separableLogZ_elim_zero_right (a : K₁ → ℝ) (u₁ : K₁ → α → ℝ) (u₂ : K₂ → α → ℝ) (ξ : α)
     (z : K₁ ⊕ K₂ → ℝ) :
     separableLogZ ν (Sum.elim a fun _ => 0) (Sum.elim u₁ u₂) ξ z =
       separableLogZ ν a u₁ ξ fun k => z (Sum.inl k) := by
-  simp [separableLogZ_def, gaussianSignalEnergy_def, separableSignal_def, Fintype.sum_sum_type]
+  simp [separableLogZ_def, Fintype.sum_sum_type]
 
 variable [IsFiniteMeasure ν] {P : Measure ℝ} [IsProbabilityMeasure P]
 
@@ -80,7 +80,7 @@ almost-everywhere values in the reference measure. -/
 theorem separableLogZ_congr_ae {u u' : K → α → ℝ} {ξ : α}
     (hξ : ∀ k, u k ξ = u' k ξ) (h : ∀ᵐ x ∂ν, ∀ k, u k x = u' k x) (a z : K → ℝ) :
     separableLogZ ν a u ξ z = separableLogZ ν a u' ξ z := by
-  simp only [separableLogZ_def, gaussianSignalEnergy_def, separableSignal_def, hξ]
+  simp only [separableLogZ_def, hξ]
   refine congrArg Real.log (integral_congr_ae ?_)
   filter_upwards [h] with x hx
   simp only [hx]
@@ -90,15 +90,15 @@ omit [IsFiniteMeasure ν] [IsProbabilityMeasure P] in
 theorem separableLogZ_congr_signal {u : K → α → ℝ} {a : K → ℝ} {ξ ξ' : α}
     (h : ∀ k, a k * u k ξ = a k * u k ξ') (z : K → ℝ) :
     separableLogZ ν a u ξ z = separableLogZ ν a u ξ' z := by
-  simp only [separableLogZ_def, separableSignal_def, h]
+  simp only [separableLogZ_def, h]
 
 /-- **Restricting the reference measure can only decrease the log-partition function.** -/
 theorem separableLogZ_restrict_le {S : Set α} {u : K → α → ℝ}
     (hu : ∀ k, Measurable (u k)) {B A : ℝ} (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ)
     (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) [NeZero (ν.restrict S)] :
     separableLogZ (ν.restrict S) a u ξ z ≤ separableLogZ ν a u ξ z := by
-  have hm : Measurable (gaussianSignalEnergy (separableSignal a u)
-      (fun k => separableSignal a u ξ k + z k)) :=
+  have hm : Measurable ((fun x₁ => ∑ j, (((a j * u j ξ) + z j) * (a j * u j x₁) - (a j * u j x₁) ^
+      2 / 2))) :=
     (measurable_gaussianSignalEnergy (measurable_separableSignal hu a)).comp
       (measurable_const.prodMk measurable_id)
   have hb := fun x => (abs_le.1 (abs_separableEnergy_le hub a ha ξ z x)).2

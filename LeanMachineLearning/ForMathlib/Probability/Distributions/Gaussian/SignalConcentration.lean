@@ -27,6 +27,10 @@ have sub-Gaussian bounds from the squared norm of the signal map.
 * `ProbabilityTheory.integral_log_integral_exp_gaussianSignalEnergy_le_of_cover` bounds the expected
   log-partition function of a reference measure dominated by finitely many pieces by the
   largest piece, up to a `log |κ|` term.
+
+## References
+
+* F. Krzakala and L. Zdeborová, *Statistical physics of inference*, Chapter 8, Section 8.4.
 -/
 
 @[expose] public section
@@ -65,17 +69,18 @@ theorem hasSubgaussianMGF_log_integral_exp_gaussianSignalEnergy
     {S K : Type*} [MeasurableSpace S] [Fintype K] {G : Measure S} [IsFiniteMeasure G] [NeZero G]
     {a : S → K → ℝ} (ha : Measurable a) {v : ℝ} (hv : ∀ s, a s ⬝ᵥ a s ≤ v) (y : K → ℝ) :
     HasSubgaussianMGF
-      (fun z => Real.log (∫ s, Real.exp (gaussianSignalEnergy a (y + z) s) ∂G) -
-        ∫ z', Real.log (∫ s, Real.exp (gaussianSignalEnergy a (y + z') s) ∂G)
+      (fun z => Real.log (∫ s, Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2)) ∂G) -
+        ∫ z', Real.log (∫ s, Real.exp (∑ k, ((y + z') k * a s k - a s k ^ 2 / 2)) ∂G)
           ∂Measure.pi (fun _ : K => gaussianReal 0 1)) (2 * v.toNNReal)
       (Measure.pi fun _ : K => gaussianReal 0 1) := by
-  have hm : Measurable (gaussianSignalEnergy a y) :=
+  have hm : Measurable ((fun x => ∑ k, (y k * a x k - a x k ^ 2 / 2))) :=
     (measurable_gaussianSignalEnergy ha).comp (measurable_const.prodMk measurable_id)
-  have hi : Integrable (fun s => Real.exp (gaussianSignalEnergy a y s)) G :=
+  have hi : Integrable (fun s => Real.exp (∑ k, (y k * a s k - a s k ^ 2 / 2))) G :=
     integrable_exp_of_ae_le hm.aemeasurable (ae_of_all _ (gaussianSignalEnergy_le a y))
   have hsplit (s : S) (z : K → ℝ) :
-      gaussianSignalEnergy a y s + a s ⬝ᵥ z = gaussianSignalEnergy a (y + z) s := by
-    simp only [gaussianSignalEnergy_def, dotProduct, ← Finset.sum_add_distrib, Pi.add_apply]
+      (∑ k, (y k * a s k - a s k ^ 2 / 2)) + a s ⬝ᵥ z = (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2))
+          := by
+    simp only [dotProduct, ← Finset.sum_add_distrib, Pi.add_apply]
     exact Finset.sum_congr rfl fun _ _ => by ring
   simpa only [hsplit] using hasSubgaussianMGF_log_integral_exp_add_dotProduct_pi_gaussianReal
     (a := a) (fun k => (measurable_pi_apply k).comp ha) hv hi
@@ -90,43 +95,44 @@ theorem integral_log_integral_exp_gaussianSignalEnergy_le_of_cover
     {ν : Measure S} [IsFiniteMeasure ν] [NeZero ν] {G : κ → Measure S}
     [∀ b, IsFiniteMeasure (G b)] [∀ b, NeZero (G b)] (hcover : ν ≤ ∑ b, G b)
     {a : S → K → ℝ} (ha : Measurable a) {v : ℝ} (hv : ∀ s, a s ⬝ᵥ a s ≤ v) (y : K → ℝ) {B : ℝ}
-    (hB : ∀ b, ∫ z, Real.log (∫ s, Real.exp (gaussianSignalEnergy a (y + z) s) ∂G b)
+    (hB : ∀ b, ∫ z, Real.log (∫ s, Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2)) ∂G b)
       ∂Measure.pi (fun _ : K => gaussianReal 0 1) ≤ B) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
-    ∫ z, Real.log (∫ s, Real.exp (gaussianSignalEnergy a (y + z) s) ∂ν)
+    ∫ z, Real.log (∫ s, Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2)) ∂ν)
         ∂Measure.pi (fun _ : K => gaussianReal 0 1) ≤
       B + (Real.log (Fintype.card κ) / t + (2 * v.toNNReal) * t / 2) := by
-  have hm' (y' : K → ℝ) : Measurable (gaussianSignalEnergy a y') := by
+  have hm' (y' : K → ℝ) : Measurable ((fun x => ∑ k, (y' k * a x k - a x k ^ 2 / 2))) := by
     have h := (measurable_gaussianSignalEnergy ha).comp
       ((measurable_const (a := y')).prodMk (measurable_id (α := S)))
     exact h
-  have hm (z : K → ℝ) : Measurable (gaussianSignalEnergy a (y + z)) := hm' _
+  have hm (z : K → ℝ) : Measurable ((fun x => ∑ k, ((y + z) k * a x k - a x k ^ 2 / 2))) := hm' _
   have hint {μ : Measure S} [IsFiniteMeasure μ] (z : K → ℝ) :
-      Integrable (fun s => Real.exp (gaussianSignalEnergy a (y + z) s)) μ :=
+      Integrable (fun s => Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2))) μ :=
     integrable_exp_of_ae_le (hm z).aemeasurable (ae_of_all _ (gaussianSignalEnergy_le a (y + z)))
   have hpos {μ : Measure S} [IsFiniteMeasure μ] [NeZero μ] (z : K → ℝ) :
-      0 < ∫ s, Real.exp (gaussianSignalEnergy a (y + z) s) ∂μ :=
+      0 < ∫ s, Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2)) ∂μ :=
     integral_exp_pos_of_ae_le (hm z).aemeasurable (ae_of_all _ (gaussianSignalEnergy_le a (y + z)))
   have hY (b : κ) := hasSubgaussianMGF_log_integral_exp_gaussianSignalEnergy (G := G b) ha hv y
   have hYint (b : κ) : Integrable (fun z => Real.log (∫ s,
-      Real.exp (gaussianSignalEnergy a (y + z) s) ∂G b))
+      Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2)) ∂G b))
       (Measure.pi fun _ : K => gaussianReal 0 1) := by
     exact ((hY b).integrable.add (integrable_const (∫ z', Real.log (∫ s,
-      Real.exp (gaussianSignalEnergy a (y + z') s) ∂G b)
+      Real.exp (∑ k, ((y + z') k * a s k - a s k ^ 2 / 2)) ∂G b)
       ∂Measure.pi (fun _ : K => gaussianReal 0 1)))
       ).congr (ae_of_all _ fun z => sub_add_cancel _ _)
-  have hpt (z : K → ℝ) : Real.log (∫ s, Real.exp (gaussianSignalEnergy a (y + z) s) ∂ν) ≤
-      Real.log (∑ b, Real.exp (Real.log (∫ s, Real.exp (gaussianSignalEnergy a (y + z) s)
+  have hpt (z : K → ℝ) : Real.log (∫ s, Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2)) ∂ν) ≤
+      Real.log (∑ b, Real.exp (Real.log (∫ s, Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2))
         ∂G b))) := by
     simp_rw [fun b => Real.exp_log (hpos (μ := G b) z)]
     refine Real.log_le_log (hpos (μ := ν) z) ?_
     rw [← integral_finsetSum_measure (fun b _ => hint z)]
     exact integral_mono_measure hcover (ae_of_all _ fun s => (Real.exp_pos _).le)
       (integrable_finsetSum_measure.2 fun b _ => hint z)
-  have hνint : Integrable (fun z => Real.log (∫ s, Real.exp (gaussianSignalEnergy a (y + z) s)
+  have hνint : Integrable (fun z => Real.log (∫ s, Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 /
+      2))
       ∂ν)) (Measure.pi fun _ : K => gaussianReal 0 1) := by
     exact ((hasSubgaussianMGF_log_integral_exp_gaussianSignalEnergy (G := ν) ha hv y
       ).integrable.add (integrable_const (∫ z', Real.log (∫ s,
-        Real.exp (gaussianSignalEnergy a (y + z') s) ∂ν)
+        Real.exp (∑ k, ((y + z') k * a s k - a s k ^ 2 / 2)) ∂ν)
         ∂Measure.pi (fun _ : K => gaussianReal 0 1)))
       ).congr (ae_of_all _ fun z => sub_add_cancel _ _)
   exact (integral_mono hνint (integrable_log_sum_exp hYint) hpt).trans

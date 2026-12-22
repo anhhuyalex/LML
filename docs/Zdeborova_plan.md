@@ -2458,7 +2458,7 @@ concentration, negative-bin, and limit steps.
   `ν = μ^ι` on `ι → ℝ`, the features bounded on its support: a prior on `Icc (−R) R` pushed to `ℝ` needs
   `Measure.pi_map_pi` with the type families given explicitly (see papercuts). Result: `(1/N) E log Z_B ≥
   Φ_den(λ m) − λ m²/4` for every `m ≥ 0`, the lower half of the theorem.
-- [ ] **L5. Upper bound (8.4, "Upper bound by fixed-magnetization models").** The source replaces the constraint by a
+- [x] **L5. Upper bound (8.4, "Upper bound by fixed-magnetization models").** *Done 2026-12-22 (`SpikeUpperBoundLimit.lean`).* The source replaces the constraint by a
   `δ`-function and then says "by the Laplace method (we are a bit sloppy)": `Φ_MF = max_M Φ^fixed_MF(M)`.
   Make it rigorous without a `δ`: partition the range of `M = (1/N) ∑ x*_i x_i ∈ [−R², R²]` into `K = O(1/ε)` bins of
   width `ε`; `Z = ∑_bins Z_bin`; run the interpolation of 8.4 on each `Z_bin` (the constraint only changes the
@@ -2467,7 +2467,7 @@ concentration, negative-bin, and limit steps.
   concentration of each `log Z_bin` (it is `B√N`-Lipschitz in the Gaussian disorder `(ξ, ω)`; use the concentration
   files listed above). This is the step where the book's argument has a gap; if this route fails, record the
   obstruction in the plan and in the blueprint comparison remark rather than assuming concentration.
-- [ ] **L6. The theorem and consequences.** `(1/N) E log Z_B → sup_{m ≥ 0} [Φ_den(λ m) − λ m²/4]` (supremum over
+- [x] **L6. The theorem and consequences.** *Done 2026-12-22 in `SpikePhaseTransition.lean`: `tendsto_integral_log_spikeWignerZ`, `eq_second_moment_sub_mmse_of_isMaxOn`, Exercise 8.1 (a, b) `exists_pos_gaussianPrior_selfConsistent_iff`, Exercise 8.2 model 1 `exists_pos_rademacher_selfConsistent_iff`; blueprint nodes `thm:inference-zk:spike-limit`, `spike-thresholds`.* `(1/N) E log Z_B → sup_{m ≥ 0} [Φ_den(λ m) − λ m²/4]` (supremum over
   `m ∈ [0, R²]`, continuous in `m`, so a maximum). The stationarity condition at a maximizer is
   `m = E x² − MMSE(λ m)`, from `hasDerivAt_scalarChannelFreeEntropy` (`Φ_den'(s) = q(s)/2`); this is the
   self-consistent equation (8.2). Exercise 8.1 (a, b): for `P_X = N(0,1)` the posterior is Gaussian
@@ -2482,7 +2482,7 @@ concentration, negative-bin, and limit steps.
   algebra from `Φ_Nishi` to `Φ_RS(m) = Φ_den(λ m) − λ m²/4` with the sign convention made real (the book's
   `m̂ = −λ m` with `i√m̂ z` becomes `m̂ = λ m` with a real `z`); record the replica steps as "not formalized" and
   point to L6, which proves the same result.
-- [ ] **L8. Blueprint, errata, verification.** *Partly done: node `thm:inference-zk:spike-lower-bound` and comparison remark `rem:inference-zk:spike-lower-bound-comparison` (end of `inference_zdeborova.tex`), nine names in `lean_decls`; `checkdecls`, both blueprint scripts, build and lint pass. Also done: node `thm:inference-zk:spike-models` (L1, L2, L7, with the `SpikeModel` names) and the errata remark `rem:inference-zk:chapter8-errata` ((8.4) `x*` for `x²`; the imaginary `m̂ = −λ m` step). Open: nodes for L5, L6, `xelatex`, the final verification.* Nodes for L1--L7 in `inference_zdeborova.tex`, a four-question
+- [x] **L8. Blueprint, errata, verification.** *Done 2026-12-22 (nodes `spike-upper-bound`, `spike-limit`, `spike-thresholds`, updated comparison remarks, full verification green except `VerifyRepository`, which is unavailable). Earlier partial state: node `thm:inference-zk:spike-lower-bound` and comparison remark `rem:inference-zk:spike-lower-bound-comparison` (end of `inference_zdeborova.tex`), nine names in `lean_decls`; `checkdecls`, both blueprint scripts, build and lint pass. Also done: node `thm:inference-zk:spike-models` (L1, L2, L7, with the `SpikeModel` names) and the errata remark `rem:inference-zk:chapter8-errata` ((8.4) `x*` for `x²`; the imaginary `m̂ = −λ m` step). Open: nodes for L5, L6, `xelatex`, the final verification.* Nodes for L1--L7 in `inference_zdeborova.tex`, a four-question
   comparison remark (hypotheses: bounded prior vs the book's moments; the book's sloppy Laplace step vs L5; stronger
   conclusions: finite-`N` bounds), errata for what you find (candidates to check against the source: (8.4)
   "−λ/2 x*"; the factor `i` in the Hubbard–Stratonovich step and `m̂ = −λ m`; signs in (8.12)--(8.15); `Y Y^Y` in the
@@ -2755,9 +2755,9 @@ Its ingredients (all new, all generic): `separableLogZ_restrict_le`/`integral_se
 `integral_sum_integral_log_scalarChannelZ_eq` (`∫ ∑_i φ(x*_i) = N Φ_den(s)`). The truncation `v` is any measurable
 map fixing the cube, not only the clamp.
 
-*Still open (L5):* P5 assembly over the bins (log-sum-exp over `K` bins, then the second maximal step for
-`x ↦ ∑_i φ_{λM_b}(x_i)` with Mathlib sub-Gaussian sums, then pass from `E max` to the bin value); P6 (negative bins);
-P7 (the limsup bound, then L6); P8.
+*L5 is done* (`SpikeUpperBoundLimit.lean`, see `docs/Zdeborova_L5_plan.md`). Remaining style debt: split the
+243-line `exists_card_integral_log_spikeWignerZ_le`, unify the clamp/pairs logic with `SpikeEndpoints.lean`,
+generalize the `SeparableChannel.lean` lemmas to `IsFiniteMeasure`/`NeZero`.
 
 ### Octo findings of 2026-12-22 (while writing `ScalarChannelMismatch.lean` and the bin assembly)
 
@@ -2783,3 +2783,35 @@ of small radius; coordinate integrals under a product Gaussian.
 - **Generalization to record:** the reflection `scalarChannelFreeEntropy_map_neg` and
   `integral_log_scalarChannelZ_neg_le` are about `x ↦ -x`; the same proofs work for any measure-preserving involution of
   the Gaussian noise composed with a symmetry of the energy, but there is no second caller, so they stay scalar.
+
+**Quality pass for L5, L6 and the thin-wrapper cleanup (22 December 2026).**
+
+- Q1 checked: Octo and `rg` found no Mathlib declaration with the new conclusions
+  (`integrable_log_sum_exp_sum_comp`, `integral_log_sum_exp_sum_comp_le_of_abs_le`, the signed scalar-term bounds,
+  `tendsto_integral_log_spikeWignerZ`). `Measure.ae_forall_pi_of_ae` already existed in LML and replaced a
+  hand-written block.
+- Q2 changed: the clamp lemmas are shared by `SpikeEndpoints.lean` and `SpikeUpperBoundLimit.lean`;
+  `integral_map_rademacher` moved next to `integral_rademacher`; `integrable_of_measurable_bound` replaced hand-written
+  bounded-integrability blocks in `Channel.lean` and `VectorSpins/FreeEnergy`. No Tau Ceti duplicate was found.
+- Q3 checked: the bounded prior is the only hypothesis beyond `λ ≥ 0` and `N ≥ 1`; the book assumes finite moments,
+  but Gaussian integration by parts and Hoeffding need bounded features (recorded in the comparison remarks). `S` is
+  an input bound, not the conclusion. The unused `[Nonempty ι]` and `[Nonempty (Fin K)]` arguments of the new private
+  lemmas were dropped when `lake lint` flagged them.
+- Q4 checked: `lake lint` passes, so no new declaration picks up an unused section variable.
+- Q5 changed: `exists_card_integral_log_spikeWignerZ_le` went from 243 to about 50 lines of proof; the other new
+  proofs are under 50 lines too: the two Rademacher monotonicity proofs in `SpikePhaseTransition.lean`
+  (`exists_pos_rademacher_selfConsistent_of_one_lt` and `rademacher_selfConsistent_eq_zero_of_le_one`) and
+  `eq_second_moment_sub_mmse_of_isMaxOn` were split into private helper lemmas (the tanh² facts, the overlap bound
+  `< 1`, the two boundary cases of the maximizer). No `nlinarith` remains in the `Spike*` files.
+- Closed items (22 December 2026): the spike-Wishart model is only defined in the book's Chapter 8 (no theorem), and is
+  formalized in `SpikeModel.lean`; the Gauss–Bernoulli endpoints `ρ = 0, 1` are covered by the point-mass prior and
+  `posterior_gaussian_gaussianObs`; `IMMSE.lean` stays on bounded priors and the `f ≥ 0` Bethe limit stays recorded in
+  `rem:inference-zk:bethe-limit-scope`, since no caller needs them.
+- Duplicate list of `docs/Zdeborova_L5_plan.md`, status (22 December 2026): the `e1, e2, s1, s2` algebra is extracted once
+  as `sum_spikeStrength_mul_deriv` (`SpikeGuerra.lean`) and used by both `hasDerivAt_spikeFreeEntropy` and
+  `hasDerivAt_integral_separableLogZ_spikeStrength`; the latter (arbitrary finite measure, arbitrary hidden point)
+  serves the lower bound and `SpikeUpperBound.lean`. The two-replica inequality
+  `neg_div_two_le_sum_symPairs_sq_integral_sub` is stated for an arbitrary probability measure `T` and is used by the
+  Nishimori form (`neg_le_spike_derivative_value`) and by the constrained form (`spike_derivative_integrand_le`).
+  The remaining `e1`/`e2` names in `SpikePhaseTransition.lean` are the unrelated `cosh`/`sinh` rewrites.
+

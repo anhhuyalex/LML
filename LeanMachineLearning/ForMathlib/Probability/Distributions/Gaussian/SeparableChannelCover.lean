@@ -64,16 +64,17 @@ theorem integral_separableLogZ_le_of_cover {ν : Measure α} [IsFiniteMeasure ν
     {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
     ∫ z, separableLogZ ν a u ξ z ∂Measure.pi (fun _ : K => gaussianReal 0 1) ≤
       B + (Real.log (Fintype.card κ) / t + (∑ _k : K, (A * C) ^ 2) * t) := by
-  have hAC (k : K) (x : α) : |separableSignal a u x k| ≤ A * C := by
-    rw [separableSignal_def, abs_mul]
+  have hAC (k : K) (x : α) : |(a k * u k x)| ≤ A * C := by
+    rw [abs_mul]
     exact mul_le_mul (ha k) (hub k x) (abs_nonneg _) ((abs_nonneg _).trans (ha k))
-  have hv (x : α) : (separableSignal a u x) ⬝ᵥ (separableSignal a u x) ≤ ∑ _k : K, (A * C) ^ 2 := by
+  have hv (x : α) : ((fun k => a k * u k x)) ⬝ᵥ ((fun k => a k * u k x)) ≤ ∑ _k : K, (A * C) ^ 2
+      := by
     refine Finset.sum_le_sum fun k _ => ?_
-    rw [← abs_mul_abs_self (separableSignal a u x k), ← sq]
+    rw [← abs_mul_abs_self (a k * u k x), ← sq]
     exact pow_le_pow_left₀ (abs_nonneg _) (hAC k x) 2
   have hv0 : 0 ≤ ∑ _k : K, (A * C) ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
   have key := integral_log_integral_exp_gaussianSignalEnergy_le_of_cover (ν := ν) (G := G)
-    hcover (measurable_separableSignal hu a) hv (fun k => separableSignal a u ξ k) hB ht0 ht1
+    hcover (measurable_separableSignal hu a) hv (fun k => (a k * u k ξ)) hB ht0 ht1
   simp only [separableLogZ_def]
   convert key using 3
   rw [Real.coe_toNNReal _ hv0]

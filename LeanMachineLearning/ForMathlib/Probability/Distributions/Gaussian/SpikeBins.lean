@@ -54,8 +54,8 @@ theorem integral_separableLogZ_spike_restrict_le_signed (μ : Measure ℝ) [IsPr
     (hbin : ∀ x ∈ S, |(∑ i, x₀ i * x i) - Fintype.card ι * m| ≤ Fintype.card ι * ε) :
     (∫ z, separableLogZ ((Measure.pi fun _ : ι => μ).restrict S) (spikeStrength lam 0 (π / 2))
         (spikeFeature v) x₀ z ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1)) ≤
-      (∑ i : ι, ∫ ω, Real.log (scalarChannelZ μ (lam * (σ * m))
-        (√(lam * (σ * m)) * (σ * x₀ i) + ω)) ∂gaussianReal 0 1) -
+      (∑ i : ι, ∫ ω, Real.log (Z[μ, (lam * (σ * m)), (√(lam * (σ * m)) * (σ * x₀ i) + ω)])
+          ∂gaussianReal 0 1) -
         lam * Fintype.card ι * m ^ 2 / 4 + lam * Fintype.card ι * ε ^ 2 / 2 + lam * R ^ 4 / 2 := by
   have hσ2 : σ ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
   have hσx (i : ι) : |σ * x₀ i| ≤ R := by
@@ -108,8 +108,8 @@ theorem integral_separableLogZ_spike_le_of_bins (μ : Measure ℝ) [IsProbabilit
     (hbin : ∀ b, ∀ x ∈ S b, |(∑ i, x₀ i * x i) - Fintype.card ι * m b| ≤ Fintype.card ι * ε)
     (hcover : ∀ᵐ x ∂Measure.pi (fun _ : ι => μ), ∃ b, x ∈ S b) {B : ℝ}
     (hB : ∀ b, Measure.pi (fun _ : ι => μ) (S b) ≠ 0 →
-      (∑ i : ι, ∫ ω, Real.log (scalarChannelZ μ (lam * (σ b * m b))
-        (√(lam * (σ b * m b)) * (σ b * x₀ i) + ω)) ∂gaussianReal 0 1) -
+      (∑ i : ι, ∫ ω, Real.log (Z[μ, (lam * (σ b * m b)), (√(lam * (σ b * m b)) * (σ b * x₀ i) +
+          ω)]) ∂gaussianReal 0 1) -
         lam * Fintype.card ι * m b ^ 2 / 4 + lam * Fintype.card ι * ε ^ 2 / 2 +
         lam * R ^ 4 / 2 ≤ B)
     {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
