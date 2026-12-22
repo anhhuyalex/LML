@@ -94,21 +94,24 @@ theorem prefixSecondMoment_le {r : ℕ} {h : (Fin r → E) → ℝ} {M : ℝ}
           (ae_of_all _ fun u => (Real.le_norm_self _).trans (sq_prefixCondMean_le τ hM i u))
     _ = M ^ 2 := by simp
 
-theorem prefixSecondMoment_last (r : ℕ) (h : (Fin r → E) → ℝ) :
-    prefixSecondMoment τ r h (Fin.last r) =
-      ∫ u : Fin r → E, (h u) ^ 2 ∂(Measure.pi fun _ => τ) := by
-  change ∫ u : Fin r → E,
-    (∫ v : Fin (r - r) → E, h (joinPrefixSuffix r (Fin.last r) u v)
-      ∂(Measure.pi fun _ => τ)) ^ 2 ∂(Measure.pi fun _ => τ) = _
-  refine integral_congr_ae (ae_of_all _ fun u => ?_)
+/-- Conditioning on all coordinates does not change the function. -/
+theorem prefixCondMean_last (r : ℕ) (h : (Fin r → E) → ℝ)
+    (u : Fin r → E) : prefixCondMean τ r h (Fin.last r) u = h u := by
   have heq : ∀ v : Fin (r - r) → E, joinPrefixSuffix r (Fin.last r) u v = u := fun v =>
     funext fun j => by simp [joinPrefixSuffix, j.isLt]
+  change ∫ v : Fin (r - r) → E, h (joinPrefixSuffix r (Fin.last r) u v)
+    ∂(Measure.pi fun _ => τ) = _
   simp_rw [heq]
   simp
 
+theorem prefixSecondMoment_last (r : ℕ) (h : (Fin r → E) → ℝ) :
+    prefixSecondMoment τ r h (Fin.last r) =
+      ∫ u : Fin r → E, (h u) ^ 2 ∂(Measure.pi fun _ => τ) :=
+  integral_congr_ae (ae_of_all _ fun u => congrArg (· ^ 2) (prefixCondMean_last τ r h u))
+
 /-- **Tower property of the prefix means**: conditioning on `k` coordinates is the average over
 coordinate `k` of conditioning on `k + 1` coordinates. -/
-private lemma prefixCondMean_eq_integral_snoc {r : ℕ} {h : (Fin r → E) → ℝ} (hh : Measurable h)
+theorem prefixCondMean_eq_integral_snoc {r : ℕ} {h : (Fin r → E) → ℝ} (hh : Measurable h)
     {M : ℝ} (hM : ∀ x, |h x| ≤ M) {k : ℕ} (hk : k < r) (u : Fin k → E) :
     prefixCondMean τ r h ⟨k, by omega⟩ u =
       ∫ t : E, prefixCondMean τ r h ⟨k + 1, by omega⟩ (Fin.snoc u t) ∂τ := by
@@ -660,7 +663,7 @@ theorem exists_integral_pathMark_mul_eq_prefixSecondMoment {T X : Type*} [Measur
       ∫ s, h (pathMark(F, fun v n => s v n 0) α) * h (pathMark(F, fun v n => s v n 1) α)
           ∂labelLaw(fun _ => Measure.pi fun _ : Fin 2 => τ) =
         (∫ y, g y ∂(Measure.pi fun _ => τ)) ^ 2 := by
-  obtain ⟨Θ, hΘ, hΘeq⟩ := exists_measurable_pathMark_eq (A := Unit) (T := T) (E := X)
+  obtain ⟨Θ, hΘ, -, hΘeq⟩ := exists_measurable_pathMark_eq (A := Unit) (T := T) (E := X)
     (F := fun p _ x t => F p x t) (fun p => (hF p).comp (by fun_prop)) r
   have hg : Measurable fun y => h (Θ () y) :=
     hh.comp (hΘ.comp (f := fun y : Fin r → T => ((), y)) (by fun_prop))

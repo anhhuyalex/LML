@@ -166,29 +166,40 @@ theorem measurable_pathMark {T : Type*} [MeasurableSpace T] [MeasurableSpace E]
     measurable_pi_iff.2 fun n => (hF p).comp (f := fun q : Unit × (Fin p → E) × (V → T) =>
       (q.2.1, q.2.2 n)) (by fun_prop)) r α).comp (measurable_prodMk_left (x := ()))
 
-/-- **The marks on a path are a function of the labels on the path.** If the functions that generate
-the marks depend on a parameter `a` in a measurable way, this function is jointly measurable in the
-parameter and the labels. It does not depend on the tree. -/
+/-- **The marks on a path are a function of the labels on the path.** There is one measurable
+function `Θ r a` of the labels for each depth `r`, also measurable in the parameter `a`. The last
+mark is the transition function applied to the earlier marks and the last label. -/
 theorem exists_measurable_pathMark_eq {A T E : Type*} [MeasurableSpace A] [MeasurableSpace T]
     [MeasurableSpace E] {F : (p : ℕ) → A → (Fin p → E) → T → E}
-    (hF : ∀ p, Measurable fun q : A × (Fin p → E) × T => F p q.1 q.2.1 q.2.2) (r : ℕ) :
-    ∃ Θ : A → (Fin r → T) → Fin r → E, Measurable (uncurry Θ) ∧
-      ∀ {V : Type*} (a : A) (v : (Σ p : ℕ, Fin p → V) → V → T) (α : Fin r → V),
-        pathMark((fun p => F p a), v) α = Θ a (leafLabel v α) := by
-  induction r with
-  | zero => exact ⟨fun _ _ => Fin.elim0, measurable_const, fun a v α => Subsingleton.elim _ _⟩
-  | succ r ih =>
-    obtain ⟨Θ, hΘ, h⟩ := ih
-    have hi : Measurable fun q : A × (Fin (r + 1) → T) => Θ q.1 (Fin.init q.2) :=
-      hΘ.comp (f := fun q : A × (Fin (r + 1) → T) => (q.1, Fin.init q.2))
-        (measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
-          (measurable_pi_apply i.castSucc).comp measurable_snd))
-    refine ⟨fun a θ => Fin.snoc (Θ a (Fin.init θ)) (F r a (Θ a (Fin.init θ)) (θ (Fin.last r))),
-      ?_, fun a v α => ?_⟩
-    · exact (measurable_fin_snoc_pair (α := fun _ => E)).comp (hi.prodMk ((hF r).comp
-        (f := fun q : A × (Fin (r + 1) → T) => (q.1, Θ q.1 (Fin.init q.2), q.2 (Fin.last r)))
+    (hF : ∀ p, Measurable fun q : A × (Fin p → E) × T => F p q.1 q.2.1 q.2.2) :
+    ∃ Θ : (r : ℕ) → A → (Fin r → T) → Fin r → E, (∀ r, Measurable (uncurry (Θ r))) ∧
+      (∀ r a θ t, Θ (r + 1) a (Fin.snoc θ t) = Fin.snoc (Θ r a θ) (F r a (Θ r a θ) t)) ∧
+      ∀ (r : ℕ) {V : Type*} (a : A) (v : (Σ p : ℕ, Fin p → V) → V → T) (α : Fin r → V),
+        pathMark((fun p => F p a), v) α = Θ r a (leafLabel v α) := by
+  let Θ : (r : ℕ) → A → (Fin r → T) → Fin r → E := fun r => Nat.rec (fun _ _ => Fin.elim0)
+    (fun r Θ a θ => Fin.snoc (Θ a (Fin.init θ)) (F r a (Θ a (Fin.init θ)) (θ (Fin.last r)))) r
+  have hs (r a θ t) : Θ (r + 1) a (Fin.snoc θ t) = Fin.snoc (Θ r a θ) (F r a (Θ r a θ) t) := by
+    change Fin.snoc (α := fun _ => E) (Θ r a (Fin.init (Fin.snoc θ t : Fin (r + 1) → T)))
+      (F r a (Θ r a (Fin.init (Fin.snoc θ t : Fin (r + 1) → T)))
+        ((Fin.snoc θ t : Fin (r + 1) → T) (Fin.last r))) = _
+    rw [Fin.init_snoc, Fin.snoc_last]
+  refine ⟨Θ, fun r => ?_, hs, fun r => ?_⟩
+  · induction r with
+    | zero => exact measurable_const
+    | succ r ih =>
+      have hi : Measurable fun q : A × (Fin (r + 1) → T) => Θ r q.1 (Fin.init q.2) :=
+        ih.comp (f := fun q : A × (Fin (r + 1) → T) => (q.1, Fin.init q.2))
+          (measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
+            (measurable_pi_apply i.castSucc).comp measurable_snd))
+      exact (measurable_fin_snoc_pair (α := fun _ => E)).comp (hi.prodMk ((hF r).comp
+        (f := fun q : A × (Fin (r + 1) → T) => (q.1, Θ r q.1 (Fin.init q.2), q.2 (Fin.last r)))
           (measurable_fst.prodMk (hi.prodMk (by fun_prop)))))
-    · obtain ⟨γ, m, rfl⟩ : ∃ γ m, α = Fin.snoc γ m := ⟨_, _, (Fin.snoc_init_self α).symm⟩
-      simp only [pathLabel_snoc, leafLabel_snoc, Fin.init_snoc, Fin.snoc_last, h]
+  · induction r with
+    | zero => exact fun a v α => Subsingleton.elim _ _
+    | succ r ih =>
+      intro V a v α
+      obtain ⟨γ, m, rfl⟩ : ∃ γ m, α = Fin.snoc γ m := ⟨_, _, (Fin.snoc_init_self α).symm⟩
+      simp only [pathLabel_snoc, leafLabel_snoc, hs, ih]
+
 
 end SpinGlasses
