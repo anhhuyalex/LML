@@ -122,7 +122,8 @@ theorem exists_measurable_integral_densityWeight_gaussian :
   obtain ⟨Θ, hΘ, hΘs, hΘ'⟩ := exists_measurable_pathMark_eq.{0, 0, 0, 0} hF'
   refine ⟨fun x θ => x + ∑ p : Fin r, δ p * Θ r x θ p, ?_, fun {A} hA {C} hC x p => ?_,
     fun {K ι} _ _ x H hH C hC => ?_⟩
-  · have h (p : Fin r) : Measurable fun q : ℝ × (Fin r → unitInterval) => Θ r q.1 q.2 p := (hΘ r).eval
+  · have h (p : Fin r) : Measurable fun q : ℝ × (Fin r → unitInterval) => Θ r q.1 q.2 p :=
+      (hΘ r).eval
     simp only [uncurry_def]
     fun_prop
   · refine prefixSecondMoment_comp_chain_eq_parisiRecursionMean hf (F' := fun p => F' p x)

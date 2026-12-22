@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.BolthausenSznitman
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
 /-!
 # The Ghirlanda–Guerra identities for a Ruelle cascade
@@ -32,6 +33,8 @@ vertices. The identities for these events, for all `j`, are the theorem.
 
 * `SpinGlasses.integral_cascade_replica_identity`: the identity for a general covariance.
 * `SpinGlasses.ghirlandaGuerra_cascade`: Theorem 2.10.
+* `SpinGlasses.integral_integral_cascade_pair_eq_sum`: the average of a function of the overlap of
+  two replicas.
 * `SpinGlasses.measureReal_cascade_lt_overlap`, `SpinGlasses.measureReal_cascade_overlap_eq`: the
   law of the overlap of two replicas, Eq. (2.82).
 
@@ -379,5 +382,57 @@ theorem ghirlandaGuerra_cascade : GhirlandaGuerra Λ := by
   ring_nf
 
 end Array
+
+/-- **The average of a function of the overlap of two replicas** of a Ruelle cascade: the number of
+common vertices of two different replicas is `p` with probability `ζ p - ζ (p - 1)`, where
+`ζ (-1) = 0` and `ζ r = 1`. The function has values in any real Banach space. -/
+theorem integral_integral_cascade_pair_eq_sum {r : ℕ} {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hu : HasLaw u cascadeLaw(ζ) P)
+    {G : Ω → Measure (Fin r → ℕ)} [∀ ω, IsProbabilityMeasure (G ω)] (hGm : Measurable G)
+    (hG : ∀ᵐ ω ∂P, ∀ α, G ω {α} = (∏ i, leafLabel (u ω) α i) / ∑' β : Fin r → ℕ,
+      ∏ i, leafLabel (u ω) β i)
+    {K E : Type*} [Fintype K] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {k l : K} (hkl : k ≠ l) (ψ : Fin (r + 1) → E) :
+    ∫ ω, ∫ σ : K → Fin r → ℕ, ψ (prefixOverlap (σ k) (σ l)) ∂Measure.pi (fun _ => G ω) ∂P =
+      ∑ p : Fin (r + 1), ((if p.val < r then ζ p.val else 1) -
+        (if p.val = 0 then 0 else ζ (p.val - 1))) • ψ p := by
+  have := hu.isProbabilityMeasure
+  obtain ⟨C, hC⟩ := Finite.exists_le fun p => ‖ψ p‖
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ, Λ = (P.bind fun u => Measure.infinitePi fun _ : ℕ => G u).map
+    fun σ l l' => Fin.prefixOverlap (σ l) (σ l') := ⟨_, rfl⟩
+  have hlaw := measureReal_cascade_overlap_eq r hGm hG hΛ hζ0 hζ1 hmono hu
+  have hm : Measurable fun R : ℕ → ℕ → Fin (r + 1) => R 0 1 := by fun_prop
+  have hpair (u) : ∫ σ : K → Fin r → ℕ, ψ (Fin.prefixOverlap (σ k) (σ l))
+        ∂Measure.pi (fun _ => G u) =
+      ∫ σ : Fin 2 → Fin r → ℕ, ψ (Fin.prefixOverlap (σ 0) (σ 1)) ∂Measure.pi (fun _ => G u) :=
+    (integral_pi_pair_eq_prod_of_aestronglyMeasurable (G u) hkl
+      (fun a b => ψ (Fin.prefixOverlap a b))
+      StronglyMeasurable.of_discrete.aestronglyMeasurable).trans
+      (integral_pi_pair_eq_prod_of_aestronglyMeasurable (G u) (zero_ne_one' (Fin 2))
+        (fun a b => ψ (Fin.prefixOverlap a b))
+        StronglyMeasurable.of_discrete.aestronglyMeasurable).symm
+  have hΛp := isProbabilityMeasure_of_eq_map_bind hGm hΛ
+  have h1 := Measure.integral_bind_infinitePi_comp (P := P) hGm
+    (e := (Fin.val : Fin 2 → ℕ)) Fin.val_injective
+    (g := fun σ => ψ (Fin.prefixOverlap (σ 0) (σ 1)))
+    StronglyMeasurable.of_discrete fun _ => hC _
+  have h2 : ∫ p, ψ p ∂(Λ.map fun R => R 0 1) =
+      ∫ σ, ψ (Fin.prefixOverlap (σ 0) (σ 1))
+        ∂(P.bind fun u => Measure.infinitePi fun _ : ℕ => G u) := by
+    have hm' : Measurable fun (σ : ℕ → Fin r → ℕ) l l' => Fin.prefixOverlap (σ l) (σ l') :=
+      measurable_pi_iff.2 fun l => measurable_pi_iff.2 fun l' =>
+        (measurable_of_countable fun p : (Fin r → ℕ) × (Fin r → ℕ) =>
+          Fin.prefixOverlap p.1 p.2).comp (by fun_prop : Measurable fun σ : ℕ → Fin r → ℕ =>
+            (σ l, σ l'))
+    rw [integral_map hm.aemeasurable StronglyMeasurable.of_discrete.aestronglyMeasurable, hΛ,
+      integral_map (f := fun R : ℕ → ℕ → Fin (r + 1) => ψ (R 0 1)) hm'.aemeasurable
+        (StronglyMeasurable.of_discrete.comp_measurable hm).aestronglyMeasurable]
+  simp only [hpair]
+  refine h1.symm.trans (h2.symm.trans ?_)
+  rw [integral_fintype .of_finite]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [map_measureReal_apply hm (measurableSet_singleton p), ← hlaw p]
+  rfl
 
 end SpinGlasses

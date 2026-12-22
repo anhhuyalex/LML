@@ -55,6 +55,12 @@ theorem parisiRecursionMean_succ (f A : ℝ → ℝ) (r : ℕ) (ζ δ : ℕ → 
       (fun p => δ (p + 1)) (x + δ 0 * y) ∂(gaussianReal 0 1).tilted fun y =>
         ζ 0 * parisiRecursion f r (fun p => ζ (p + 1)) (fun p => δ (p + 1)) (x + δ 0 * y) := rfl
 
+/-- A first level with the variance `0` does not change the tilted mean. -/
+theorem parisiRecursionMean_succ_of_eq_zero (f A : ℝ → ℝ) (r : ℕ) (ζ : ℕ → ℝ) {δ : ℕ → ℝ}
+    (h : δ 0 = 0) : parisiRecursionMean f A (r + 1) ζ δ =
+      parisiRecursionMean f A r (fun p => ζ (p + 1)) fun p => δ (p + 1) := funext fun x => by
+  simp [parisiRecursionMean_succ, h]
+
 /-- **The Markov property:** the mean over `m + n` levels is the mean over the first `m` levels of
 the mean over the last `n` levels. -/
 theorem parisiRecursionMean_add_levels (f A : ℝ → ℝ) (n : ℕ) : ∀ (m : ℕ) (ζ δ : ℕ → ℝ),
