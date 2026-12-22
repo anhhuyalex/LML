@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Group.Convolution
 
 Replicas of a configuration `(a, b) ∈ A × B` split into replicas of `a` and of `b`.
 
-* `integral_pi_prod_smul`, `integral_pi_prod_mul`: for the product law, the average of
+* `integral_pi_prod_smul`, `integral_pi_prod_smul`: for the product law, the average of
   `F(first coordinates) • G(second coordinates)` is the product of the two replica averages
   (`F` valued in an `RCLike` field, `G` in a normed space);
 * `integral_pi_tilted_prod_add_mul`: if the energy is a sum `E₁(a) + E₂(b)`, the Gibbs replica
@@ -53,14 +53,6 @@ theorem integral_pi_prod_smul {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup
   rw [integral_prod_smul] at h
   exact h
 
-/-- **Replicas of a product law.** The observables may take values in any `RCLike` field. -/
-theorem integral_pi_prod_mul {𝕜 : Type*} [RCLike 𝕜] (μ : Measure A) (ν : Measure B)
-    [SigmaFinite μ] [SigmaFinite ν] (F : (ι → A) → 𝕜) (G : (ι → B) → 𝕜) :
-    ∫ σ : ι → A × B, F (fun i => (σ i).1) * G (fun i => (σ i).2)
-        ∂(Measure.pi fun _ : ι => μ.prod ν) =
-      (∫ a, F a ∂(Measure.pi fun _ : ι => μ)) * ∫ b, G b ∂(Measure.pi fun _ : ι => ν) :=
-  integral_pi_prod_smul μ ν F G
-
 /-- **Gibbs replicas of an additively split energy.** The observables may take values in any
 `RCLike` field. -/
 theorem integral_pi_tilted_prod_add_mul {𝕜 : Type*} [RCLike 𝕜] {μ : Measure A} {ν : Measure B}
@@ -76,7 +68,7 @@ theorem integral_pi_tilted_prod_add_mul {𝕜 : Type*} [RCLike 𝕜] {μ : Measu
         (F' (fun i => (σ i).1) * G' (fun i => (σ i).2)) ∂(Measure.pi fun _ : ι => μ.prod ν) =
       (∫ a, Real.exp (∑ i, E₁ (a i)) • F' a ∂(Measure.pi fun _ : ι => μ)) *
         ∫ b, Real.exp (∑ i, E₂ (b i)) • G' b ∂(Measure.pi fun _ : ι => ν) := by
-    rw [← integral_pi_prod_mul (ι := ι) μ ν (fun a => Real.exp (∑ i, E₁ (a i)) • F' a)
+    rw [← integral_pi_prod_smul (ι := ι) μ ν (fun a => Real.exp (∑ i, E₁ (a i)) • F' a)
       (fun b => Real.exp (∑ i, E₂ (b i)) • G' b)]
     refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
     simp only [Finset.sum_add_distrib, Real.exp_add, smul_mul_smul_comm]
@@ -84,7 +76,7 @@ theorem integral_pi_tilted_prod_add_mul {𝕜 : Type*} [RCLike 𝕜] {μ : Measu
       ∂(Measure.pi fun _ : ι => μ.prod ν) =
       (∫ a, Real.exp (∑ i, E₁ (a i)) ∂(Measure.pi fun _ : ι => μ)) *
         ∫ b, Real.exp (∑ i, E₂ (b i)) ∂(Measure.pi fun _ : ι => ν) := by
-    rw [← integral_pi_prod_mul (ι := ι) μ ν (fun a => Real.exp (∑ i, E₁ (a i)))
+    rw [← integral_pi_prod_smul (ι := ι) μ ν (fun a => Real.exp (∑ i, E₁ (a i)))
       (fun b => Real.exp (∑ i, E₂ (b i)))]
     simp only [Finset.sum_add_distrib, Real.exp_add]
   rw [key F G, hden, mul_inv, smul_mul_smul_comm]

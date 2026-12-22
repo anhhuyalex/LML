@@ -20,15 +20,14 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
   continuous derivative to `[a, b]`.
 * `norm_sub_sub_deriv_zero_le_half_of_Ioo`: second-order Taylor remainder
   `‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2` from continuity of `φ, φ'` on `[0, 1]` and an interior bound
-  `‖φ''‖ ≤ C` on `(0, 1)`, for `φ` valued in a real normed space; the real case is
-  `norm_sub_sub_deriv_zero_le_half_of_Ioo`.
+  `‖φ''‖ ≤ C` on `(0, 1)`, for `φ` valued in a real normed space.
 * `norm_sub_sub_smul_le_of_weighted_hasDerivAt`: Taylor remainder with a bound on
   `(b - x) * ‖f''(x)‖`, allowing a singular second derivative at the right endpoint.
 * `norm_sub_sub_le_of_tendsto_deriv_of_weighted_iteratedDeriv_two`: the same with the
   derivative at the left end given as a limit from the interior.
 * `norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`: mean-value Lipschitz bound on `[a, b]`
   from continuity on `[a, b]` and a bounded derivative on `(a, b)`, for a function valued in a
-  real normed space; the real case is `norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`.
+  real normed space.
 * `Convex.norm_sub_le_of_forall_hasDerivAt_line`: the analogue for a vector-valued function on a
   convex set, from bounds on directional derivatives.
 * `norm_le_norm_zero_add_of_norm_deriv_le`: `‖f x‖ ≤ ‖f 0‖ + D ‖x‖` when `‖f'‖ ≤ D`.

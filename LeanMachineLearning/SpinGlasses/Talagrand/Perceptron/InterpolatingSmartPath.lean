@@ -3909,7 +3909,7 @@ theorem integral_interpolating_overlap_sub_sq_le (D : ℝ) :
   have hinc : |g_path 1 - g_path 0| ≤ B_der := by
     have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hg_cont hg_deriv
       (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
-    simpa only [sub_zero, abs_one, mul_one] using h
+    simpa only [Real.norm_eq_abs, sub_zero, abs_one, mul_one] using h
   rw [hg1_eq, hg0_eq] at hinc
   have hQ_le : Q_val ≤ (1 - q ^ 2) / ((N : ℝ) + 1) + B_der := by linarith [(abs_le.1 hinc).2]
   have h4α : 4 * (α * K_der) ≤ 1 / 2 := by linarith [hα_der]

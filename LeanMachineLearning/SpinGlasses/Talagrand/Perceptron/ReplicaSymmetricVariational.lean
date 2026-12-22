@@ -531,7 +531,8 @@ theorem abs_integral_log_integral_exp_sub_le_mul_abs_sub
       hasDerivAt_integral_log_integral_exp_q hu hq, ?_⟩) hq₂ hq₁
   have hm := rhat_mem_Icc hu.abs_deriv_le q
     (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le q z)
-  rw [neg_mul, abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2), abs_of_nonneg hm.1]
+  rw [Real.norm_eq_abs, neg_mul, abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2),
+    abs_of_nonneg hm.1]
   exact mul_le_mul_of_nonneg_left hm.2 (by positivity)
 
 /-- **Talagrand Section 2.4, Eq. (2.89) for the small-load solution at positive load:**

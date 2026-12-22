@@ -53,7 +53,7 @@ theorem integral_count_tilted_cavity_units (A L : α → ℝ) (f : α → ℤˣ 
   rw [integral_count_tilted_fiber A (fun a (ε : ℤˣ) => (ε : ℝ) * L a) f]
   simp_rw [sum_units_int]
   norm_num
-  rw [integral_count_tilted, integral_count_tilted]
+  rw [integral_count_tilted_smul, integral_count_tilted_smul]
   simp_rw [Real.cosh_eq]
   let Z : ℝ := ∑ a, Real.exp (A a)
   let P : ℝ := ∑ a, Real.exp (A a) *

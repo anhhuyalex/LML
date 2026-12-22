@@ -546,7 +546,7 @@ Chapter ``Pretraining'', subsection ``Single-variable Gaussian integrals'' of
 \end{theorem}
 
 \begin{proof}
-Stein's identity (\texttt{integral\_id\_mul\_gaussianReal\_eq}) with $F(x)=x^{k+1}$ gives the recurrence
+Stein's identity (\texttt{integral\_id\_smul\_gaussianReal\_eq}) with $F(x)=x^{k+1}$ gives the recurrence
 $\mathbb E\,g^{k+2}=v(k+1)\,\mathbb E\,g^k$ for $g\sim\mathcal N(0,v)$
 (\texttt{integral\_pow\_add\_two\_gaussianReal\_zero}); together with $\mathbb E\,g=0$ and $\mathbb E\,1=1$ this gives by induction
 $\mathbb E\,g^{2m+1}=0$ and $\mathbb E\,g^{2m}=v^m(2m-1)!!$, and $(2m-1)!!=(2m)!/(2^m m!)$. The same formulas hold for the central moments

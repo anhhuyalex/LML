@@ -199,7 +199,7 @@ theorem hasDerivAt_skCoupledFreeEnergy (M : ℕ) (β h t : ℝ) :
     (P := Measure.pi fun _ : FinPairs M => gaussianReal 0 1) (X := fun g x => a x ⬝ᵥ g + d x)
     (b := fun _ => b) (fun x => by fun_prop) (fun x => integrable_const _)
     (integrable_log_sum_exp_linear_gaussian a d) t).2
-  simp only [integral_count_tilted] at hΨ
+  simp only [integral_count_tilted_smul] at hΨ
   have hfun : skCoupledFreeEnergy M β h = fun s => (M : ℝ)⁻¹ * ((∫ g : FinPairs M → ℝ,
       Real.log (∑ x, Real.exp (a x ⬝ᵥ g + d x + s * b x))
         ∂(Measure.pi fun _ : FinPairs M => gaussianReal 0 1)) -

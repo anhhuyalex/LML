@@ -45,7 +45,7 @@ theorem hasDerivAt_sum_prod_update (x : ι → ℝ) (i : ι) (f : (ι → ℤˣ)
   have hfun : (fun t => ∑ η, (∏ j, (1 + Function.update x i t j * ((η j : ℤ) : ℝ)) / 2) * f η) =
       fun t => (∑ η, (∏ j, (1 + Function.update x i 0 j * ((η j : ℤ) : ℝ)) / 2) * f η) +
         t * ∑ η, (∏ j, (1 + Function.update x i 0 j * ((η j : ℤ) : ℝ)) / 2) *
-          (((η i : ℤ) : ℝ) * f η) := funext fun t => sum_prod_update_mul_eq x i t f
+          (((η i : ℤ) : ℝ) * f η) := funext fun t => sum_prod_update_smul_eq x i t f
   rw [hfun]
   exact (((hasDerivAt_id (x i)).mul_const _).const_add _).congr_deriv (by rw [one_mul, h])
 

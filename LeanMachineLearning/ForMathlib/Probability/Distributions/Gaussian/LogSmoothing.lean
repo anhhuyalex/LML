@@ -207,7 +207,7 @@ theorem integral_id_mul_exp_comp_add_gaussianReal (hu : Differentiable ℝ u) {D
   have hK1 := integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu hD
     (g := fun ξ => deriv u (y + c * ξ)) ((measurable_deriv u).comp (by fun_prop)) (C := D) (k := 0)
     (fun ξ => by simpa using hD (y + c * ξ)) y c
-  rw [integral_id_mul_gaussianReal_eq 1 hd h1 (hK1.const_mul c), NNReal.coe_one, one_mul,
+  rw [integral_id_smul_gaussianReal_eq 1 hd h1 (hK1.const_mul c), NNReal.coe_one, one_mul,
     integral_const_mul]
 
 /-- Second-order Gaussian integration by parts against `exp ∘ u` at an affine argument: for `u`
@@ -247,7 +247,7 @@ theorem integral_sq_sub_one_mul_exp_comp_add_gaussianReal (hu : Differentiable �
     refine ((hasDerivAt_id ξ).mul (((hu _).hasDerivAt.comp ξ h1).exp)).congr_deriv ?_
     simp only [Function.comp_apply, id_eq]
     ring
-  have h := integral_id_mul_gaussianReal_eq 1 hd hxx (h0.add (hxK1.const_mul c))
+  have h := integral_id_smul_gaussianReal_eq 1 hd hxx (h0.add (hxK1.const_mul c))
   rw [NNReal.coe_one, one_mul, integral_add h0 (hxK1.const_mul c), integral_const_mul,
     integral_id_mul_deriv_u_mul_exp_affine_gaussianReal_of_integrable 1
       (fun x => (hu x).hasDerivAt) (fun x => (hu2 x).hasDerivAt) y c hxK1 hK2,

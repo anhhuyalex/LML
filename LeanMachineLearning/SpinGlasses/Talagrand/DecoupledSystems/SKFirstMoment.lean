@@ -298,7 +298,7 @@ theorem hasDerivAt_log_sum_exp_beta (N : ℕ) (g : FinPairs N → ℝ) (h : ℝ)
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ)) =
       ∫ σ : Fin N → ℤˣ, u σ ∂(Measure.count.tilted fun σ => (Real.sqrt N)⁻¹ * β *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ) := by
-    have h_tilt := integral_count_tilted (fun σ => (Real.sqrt N)⁻¹ * β *
+    have h_tilt := integral_count_tilted_smul (fun σ => (Real.sqrt N)⁻¹ * β *
       (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ) u
     rw [h_tilt, Finset.sum_div]
     refine Finset.sum_congr rfl fun σ _ => ?_

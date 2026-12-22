@@ -84,7 +84,7 @@ theorem integral_id_mul_sub_gaussianReal_eq {H H' K : ℝ → ℝ}
     integrable_of_le_exp_abs_gaussianReal hK.aestronglyMeasurable hb₃
   rw [integral_sub iH iK, integral_sub iH' iK]
   congr 1
-  simpa using integral_id_mul_gaussianReal_eq 1 hd iH iH'
+  simpa using integral_id_smul_gaussianReal_eq 1 hd iH iH'
 
 /-! ### A uniform growth class -/
 

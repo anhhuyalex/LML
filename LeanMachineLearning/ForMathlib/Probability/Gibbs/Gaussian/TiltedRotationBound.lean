@@ -87,7 +87,7 @@ theorem integrable_pi_tilted_prod_fst_abs_and_le
   have hf_ι_int : ∫ σ : ι → α × β, |f (fun r => (σ (e r)).1)|
       ∂(Measure.pi fun _ : ι => μ₀.prod γ) =
       ∫ a, |f a| ∂(Measure.pi fun _ : R => μ₀) := by
-    have h1 := integral_pi_prod_mul (ι := ι) μ₀ γ
+    have h1 := integral_pi_prod_smul (ι := ι) μ₀ γ
       (fun a => |f (fun r => a (e r))|) (fun _ => 1)
     simp only [mul_one, integral_const, probReal_univ, one_smul] at h1
     exact h1.trans (integral_pi_comp_injective μ₀ he (fun a => |f a|) hfi.abs.aestronglyMeasurable)

@@ -983,7 +983,7 @@ private theorem integral_cavity_field_ibp [LinearOrder R] (hκ : 0 < κ) (hrr : 
     rw [integral_prod_symm _ hIy, integral_prod_symm _ hIRHS, ← integral_const_mul]
     refine integral_congr_ae ?_
     filter_upwards [hIy.prod_left_ae, hIRHS.prod_left_ae] with d hd1 hd2
-    exact integral_id_mul_gaussianReal_eq r (hder d) hd1 hd2
+    exact integral_id_smul_gaussianReal_eq r (hder d) hd1 hd2
   rw [hstein, integral_const_mul, ← mul_assoc, integral_add hIDε2 (hIPε.const_mul 2),
     integral_const_mul]
 

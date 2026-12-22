@@ -14,8 +14,8 @@ public import Mathlib.Analysis.Calculus.MeanValue
 # Bounding a function by a power bound on its derivative
 
 If `g 0 = 0` and `‖g' t‖ ≤ c * |t| ^ k` everywhere, then `‖g u‖ ≤ c * |u| ^ (k + 1) / (k + 1)`
-(`norm_le_of_norm_deriv_le_pow`, for `g` valued in any real normed space; the real case is
-`norm_le_of_norm_deriv_le_pow`). This is the elementary induction step behind Taylor remainder
+(`norm_le_of_norm_deriv_le_pow`, for `g` valued in any real normed space). This is the elementary
+induction step behind Taylor remainder
 bounds with a uniform bound on the top derivative.
 -/
 

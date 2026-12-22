@@ -109,7 +109,7 @@ theorem lipschitzWith_one_integral_tanh_sq_sqrt :
     have hyR : y ∈ Icc 0 R := ⟨hy, by linarith [le_max_right x y]⟩
     have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hgc.continuousOn
       (fun t ht => ⟨_, hasDerivAt_integral_tanh_sq_sqrt_and_abs_le ht.1⟩) hyR hxR
-    simpa only [one_mul] using h
+    simpa only [one_mul, Real.norm_eq_abs] using h
   refine LipschitzWith.of_dist_le_mul fun x y => ?_
   change dist (g x) (g y) ≤ (1 : ℝ≥0) * dist x y
   simp only [NNReal.coe_one, one_mul, Real.dist_eq]

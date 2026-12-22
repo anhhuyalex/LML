@@ -329,9 +329,7 @@ the function written $\varphi$ in Chapter~\ref{chap:sg-talagrand-hopfield}. The 
 $m=\tanh(\beta(h+m))$, is $m=\tanh(\beta m+h')$. The notes write $\Phi_N=N^{-1}\log Z_N$ for the free entropy density.
 
 \begin{lemma}[The Boltzmann measure of a finite model]\label{lem:inference-zk:cw-boltzmann}
-  \lean{MeasureTheory.mgf_count,
-        MeasureTheory.integral_count_tilted,
-        MeasureTheory.real_count_tilted_singleton}
+  \lean{MeasureTheory.mgf_count, MeasureTheory.integral_count_tilted_smul, MeasureTheory.real_count_tilted_singleton}
   \leanok
   \uses{def:inference-zk:boltzmann, lem:sg:gibbsavg}
 \zksource{Chapter 1, (1.1), (1.2) and the Boltzmann measure $\mathbb P_{N,\beta,h}$}

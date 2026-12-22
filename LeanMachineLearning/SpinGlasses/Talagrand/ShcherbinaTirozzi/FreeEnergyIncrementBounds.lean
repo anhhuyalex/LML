@@ -408,6 +408,6 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_le (κ₀ h₀ D : �
       using integral_log_integral_exp_shcherbinaTirozziCavity_one (N := N) (M := M) (h := h)
         hκpos hum hu0 hgrow
   rw [hΦ1, hΦ0, sub_zero, abs_one, mul_one] at hdiff
-  simpa only [abs_of_nonneg hD0, Real.sqrt_div hK, mul_div_assoc] using hdiff
+  simpa only [Real.norm_eq_abs, abs_of_nonneg hD0, Real.sqrt_div hK, mul_div_assoc] using hdiff
 
 end SpinGlasses

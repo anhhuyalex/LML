@@ -399,7 +399,7 @@ theorem sk_random_projection_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
       simp [hxv, Finset.sum_apply]
     rw [hb] at h
     simp only [hxv] at h
-    simp only [integral_count_tilted]
+    simp only [integral_count_tilted_smul]
     rw [hε]
     simp only [hxv]
     exact h

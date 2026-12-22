@@ -319,9 +319,9 @@ theorem integral_id_mul_exp_mul_gaussianReal_zero_one (c : ℝ) :
     ring
   have hF' : Integrable (fun x => c * Real.exp (c * x)) (gaussianReal 0 1) :=
     (integrable_exp_mul_gaussianReal (μ := 0) (v := 1) c).const_mul c
-  have h := integral_id_mul_gaussianReal_eq (v := 1) hF (integrable_id_mul_exp_mul_gaussianReal c)
+  have h := integral_id_smul_gaussianReal_eq (v := 1) hF (integrable_id_mul_exp_mul_gaussianReal c)
     hF'
-  simp only [NNReal.coe_one, one_mul] at h
+  simp only [smul_eq_mul, NNReal.coe_one, one_mul] at h
   rw [h, integral_const_mul, integral_exp_mul_gaussianReal_zero_one]
 
 /-- **Gaussian integration by parts for `sinh` and `cosh` of an affine argument:**

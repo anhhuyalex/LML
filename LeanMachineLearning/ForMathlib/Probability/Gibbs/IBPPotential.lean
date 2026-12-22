@@ -67,7 +67,7 @@ theorem integral_id_mul_deriv_u_mul_exp_affine_gaussianReal_of_integrable (v : N
     have hp := h1.mul h2
     convert hp using 1
     ring
-  exact integral_id_mul_comp_affine_gaussianReal v hd S₀ c hxF hiF'
+  exact integral_id_smul_comp_affine_gaussianReal v hd S₀ c hxF hiF'
 
 /-- **Gaussian integration by parts for a 1D potential (bounded form):**
 `𝔼 [g u'(S₀ + c g) e^{u(S₀ + c g)}] = v c 𝔼 [(u''(S₀ + c g) + (u'(S₀ + c g))²) e^{u(S₀ + c g)}]`

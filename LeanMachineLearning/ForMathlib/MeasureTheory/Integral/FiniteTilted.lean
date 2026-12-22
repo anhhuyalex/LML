@@ -47,16 +47,6 @@ theorem integral_count_tilted_smul {E : Type*} [NormedAddCommGroup E] [NormedSpa
       ∑ a, (Real.exp (f a) / (∑ b, Real.exp (f b))) • g a := by
   rw [integral_tilted, integral_count, integral_count]
 
-/-- **The Gibbs average** of a real observable: the expectation of `g` under the tilt of the
-counting measure by `f` is `∑ₐ (exp (f a) / ∑ᵦ exp (f b)) g(a)`.  For `f = β H` this is the Gibbs
-average at inverse temperature `β`; for `f = y + h` it is the average under a random field `y` and
-a deterministic bias `h`.  See `integral_count_tilted_smul` for observables valued in a normed
-space. -/
-theorem integral_count_tilted (f g : α → ℝ) :
-    ∫ a, g a ∂(Measure.count.tilted f) =
-      ∑ a, Real.exp (f a) / (∑ b, Real.exp (f b)) * g a :=
-  integral_count_tilted_smul f g
-
 omit [Fintype α] in
 /-- **Equivariance of finite Gibbs averages.**  Reindexing a finite configuration space along an
 equivalence transports both the energy and the observable.  This packages the algebra needed to
@@ -84,7 +74,7 @@ theorem integral_count_tilted_fiber (A : α → ℝ) {ε : Type*} [Fintype ε]
     ∫ x : α × ε, g x.1 x.2 ∂(Measure.count.tilted fun x => A x.1 + B x.1 x.2) =
       (∑ a, Real.exp (A a) * ∑ e, Real.exp (B a e) * g a e) /
         (∑ a, Real.exp (A a) * ∑ e, Real.exp (B a e)) := by
-  rw [integral_count_tilted]
+  rw [integral_count_tilted_smul]
   simp only [Fintype.sum_prod_type, Real.exp_add]
   have hden :
       (∑ a, ∑ e, Real.exp (A a) * Real.exp (B a e)) =
@@ -122,8 +112,8 @@ theorem integral_count_tilted_prod_fst [Finite α] {β : Type*} [Finite β] [Non
   have hβ : (Fintype.card β : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   simp only [mul_left_comm _ (Fintype.card β : ℝ), mul_comm (Real.exp _) (Fintype.card β : ℝ),
     ← Finset.mul_sum] at h
-  rw [h, mul_div_mul_left _ _ hβ, integral_count_tilted]
-  simp only [div_mul_eq_mul_div, ← Finset.sum_div]
+  rw [h, mul_div_mul_left _ _ hβ, integral_count_tilted_smul]
+  simp only [smul_eq_mul, div_mul_eq_mul_div, ← Finset.sum_div]
 
 /-- **Two replicas of a Gibbs measure as a double sum.**  A function of two independent replicas
 integrates against the product of two Gibbs measures to the double sum with the Gibbs weights
@@ -133,7 +123,7 @@ theorem integral_pi_fin_two_count_tilted (f : α → ℝ) (Θ : α → α → �
       ∑ x, ∑ y, Real.exp (f x) / (∑ b, Real.exp (f b)) *
         (Real.exp (f y) / ∑ b, Real.exp (f b)) * Θ x y := by
   rw [integral_pi_fin_two]
-  simp_rw [integral_count_tilted, Finset.mul_sum, mul_assoc]
+  simp_rw [integral_count_tilted_smul, smul_eq_mul, Finset.mul_sum, mul_assoc]
 
 /-- **The Gibbs weight:** the tilt of the counting measure by `f` gives mass
 `exp (f a) / ∑ᵦ exp (f b)` to `a`. -/
@@ -155,7 +145,7 @@ omit [Fintype α] in
 /-- The mean of a single Ising spin with energy `s y` is `tanh y`. -/
 theorem integral_count_tilted_units_int_eq_tanh (y : ℝ) :
     (∫ s : ℤˣ, (s : ℝ) ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * y)) = Real.tanh y := by
-  rw [integral_count_tilted, sum_units_int, sum_units_int]
+  rw [integral_count_tilted_smul, sum_units_int, sum_units_int]
   simp only [Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one, one_mul, neg_one_mul,
     mul_one, mul_neg_one]
   rw [Real.tanh_eq]
@@ -285,8 +275,8 @@ theorem integral_count_tilted_add_mul_sign [Finite α] [Nonempty α] (H s : α �
     ring
   have hpos : 0 < ∑ a, Real.exp (H a + t * s a) :=
     sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-  rw [integral_count_tilted, integral_count_tilted]
-  simp only [div_mul_eq_mul_div, ← sum_div]
+  rw [integral_count_tilted_smul, integral_count_tilted_smul]
+  simp only [smul_eq_mul, div_mul_eq_mul_div, ← sum_div]
   rw [hn]
   rw [hd] at hpos ⊢
   have hq : 0 < (∑ a, Real.exp (H a)) + Real.tanh t * ∑ a, Real.exp (H a) * s a :=

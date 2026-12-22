@@ -30,7 +30,7 @@ a real Hilbert space (`_inner`). The statements for finite configuration spaces 
 vectors are special cases.
 
 The section on marginals also splits a block of replicas into two independent blocks
-(`integral_pi_sum_mul` for `R ⊕ S`, `integral_pi_fin_add_mul` for `Fin (m + n)`).
+(`integral_pi_sum_smul` for `R ⊕ S`, `integral_pi_fin_add_mul` for `Fin (m + n)`).
 -/
 
 @[expose] public section
@@ -219,16 +219,6 @@ theorem integral_pi_sum_smul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] (
   exact (he.integral_comp' (g := fun p : (R → X) × (S → X) => F p.1 • G p.2)).trans
     (integral_prod_smul F G)
 
-/-- Functions of two disjoint replica blocks have a factorized average. Neither measurability
-nor integrability is needed. -/
-theorem integral_pi_sum_mul {𝕜 : Type*} [RCLike 𝕜] (μ : Measure X) [SigmaFinite μ]
-    (F : (R → X) → 𝕜) (G : (S → X) → 𝕜) :
-    (∫ σ : R ⊕ S → X, F (fun r => σ (.inl r)) * G (fun s => σ (.inr s))
-      ∂(Measure.pi fun _ => μ)) =
-      (∫ ρ : R → X, F ρ ∂(Measure.pi fun _ => μ)) *
-        ∫ τ : S → X, G τ ∂(Measure.pi fun _ => μ) :=
-  integral_pi_sum_smul μ F G
-
 /-- **Splitting `Fin (m + n)` replicas into the first `m` and the last `n`.** A product of a
 function of the first `m` coordinates and a function of the last `n` coordinates factorizes under
 an i.i.d. product of a σ-finite measure. -/
@@ -239,7 +229,7 @@ theorem integral_pi_fin_add_mul {𝕜 : Type*} [RCLike 𝕜] (μ : Measure X) [S
       (∫ a : Fin m → X, F a ∂(Measure.pi fun _ : Fin m => μ)) *
         ∫ b : Fin n → X, G b ∂(Measure.pi fun _ : Fin n => μ) := by
   rw [integral_pi_comp_equiv finSumFinEquiv.symm]
-  simpa using integral_pi_sum_mul μ F G
+  simpa using integral_pi_sum_smul μ F G
 
 end Marginals
 

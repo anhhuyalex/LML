@@ -77,7 +77,7 @@ theorem hasDerivAt_exp_mul_log_sum_exp_trig (h u v : α → ℝ) (t s : ℝ) :
     (f' := fun a => -Real.sin s * u a + Real.cos s * v a) (t := s) fun a =>
     Real.hasDerivAt_cos_mul_add_sin_mul (u a) (v a) (h a) s
   have := ((hf.sub_const (Real.log (∑ a, Real.exp (v a + h a)))).const_mul t).exp
-  rwa [integral_count_tilted] at this
+  rwa [integral_count_tilted_smul] at this
 
 omit [Nonempty α] in
 /-- The ratio `exp (t (log Z(u_s) - log Z(v)))` is at most `exp (2 |t| (‖u‖₁ + ‖v‖₁))`. -/

@@ -45,7 +45,7 @@ theorem integral_spin_comp_pairPerm (M : ℕ) (β h : ℝ) (π : Equiv.Perm (Fin
         ∂(Measure.count.tilted (skGibbsEnergy M β h (g ∘ (pairPerm π).symm))) =
       ∫ σ : Fin M → ℤˣ, ((σ (π.symm i) : ℤ) : ℝ)
         ∂(Measure.count.tilted (skGibbsEnergy M β h g)) := by
-  rw [integral_count_tilted, integral_count_tilted]
+  rw [integral_count_tilted_smul, integral_count_tilted_smul]
   simp_rw [gibbsWeight_comp_pairPerm β h π (skGibbsEnergy M β h) (fun _ _ => rfl) g]
   have := Equiv.sum_comp (Equiv.arrowCongr π.symm (Equiv.refl ℤˣ))
     (fun τ : Fin M → ℤˣ => Real.exp (skGibbsEnergy M β h g τ) /

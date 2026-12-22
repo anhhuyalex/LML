@@ -747,7 +747,7 @@ theorem abs_integral_pi_units_hopfieldCavityBracket_sub_le [Fintype κ] [Decidab
       (∫ e, ∫ z, C e z ∂(gaussianReal 0 1) ∂L) / 3 := by
   intro P Ψ L
   rw [← integral_const_mul, ← integral_div]
-  refine norm_integral_pi_sub_le_of_update (fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) k
+  refine norm_integral_pi_sub_le_of_update (E := ℝ) (fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) k
     Integrable.of_finite Integrable.of_finite Integrable.of_finite fun e => ?_
   have key := abs_integral_units_mul_integral_hopfieldCavityBracket_sub_le A u w β h μ a t
     (fun k' => ((e k' : ℤ) : ℝ)) hk Φ Θ j (C e) (hCi e) (hC e)

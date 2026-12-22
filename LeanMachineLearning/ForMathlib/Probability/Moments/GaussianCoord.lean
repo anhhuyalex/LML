@@ -16,7 +16,7 @@ point, is a *standard Gaussian coordinate* (`IsStdGaussianCoord P c upd`) when S
 `∫ c Φ dP = ∫ Φ' dP` holds for every `Φ` whose derivative along the lines (at the parameter
 `c ω`) is `Φ'`, both sides being integrable. This packages, once and for all, the Fubini step that
 reduces a Gaussian integration by parts in one coordinate of a structured disorder to
-`integral_id_mul_gaussianReal_eq`.
+`integral_id_smul_gaussianReal_eq`.
 
 * `isStdGaussianCoord_gaussianReal`: the identity coordinate of `𝒩(0, 1)`;
 * `integrable_abs_eval_pi_gaussianReal`: `|x i|` is integrable for a product of Gaussian laws;
@@ -46,7 +46,7 @@ def IsStdGaussianCoord (P : Measure Ω) (c : Ω → ℝ) (upd : Ω → ℝ → �
 theorem isStdGaussianCoord_gaussianReal :
     IsStdGaussianCoord (gaussianReal 0 1) id fun _ τ => τ := by
   intro Φ Φ' h1 h2 hd
-  simpa using integral_id_mul_gaussianReal_eq 1 hd h1 h2
+  simpa using integral_id_smul_gaussianReal_eq 1 hd h1 h2
 
 /-- The absolute value of one coordinate is integrable for a finite product of Gaussian laws
 (any mean and variance). -/

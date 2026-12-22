@@ -138,7 +138,7 @@ theorem sum_exp_curieWeiss_succ_div (β h : ℝ) (N : ℕ) :
     rw [hquad, hfield, Real.exp_add, Real.exp_add]
     ring
   simp only [hsplit]
-  rw [sum_exp_fin_snoc_cavity N A L, integral_count_tilted, mul_sum, sum_div]
+  rw [sum_exp_fin_snoc_cavity N A L, integral_count_tilted_smul, mul_sum, sum_div]
   refine sum_congr rfl fun ρ _ => ?_
   have := key ρ
   change 2 * (Real.exp (A ρ) * Real.cosh (L ρ)) / (∑ b, Real.exp (E b)) =

@@ -161,7 +161,7 @@ theorem abs_sum_integral_pair_le {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
         ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P =
       ∑ j : Fin d × Fin d, Δ j.1 j.2 * ∫ ω, ∫ σ, G j σ
         ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P :=
-    integral_integral_finset_sum_mul P _ Finset.univ (fun j => Δ j.1 j.2) G
+    integral_integral_finset_sum_smul P _ Finset.univ (fun j => Δ j.1 j.2) G
       (fun j _ ω => by
         exact integrable_of_measurable_bound (hGm j) (hGb j))
       (fun j _ => integrable_integral_pi_tilted hE
@@ -235,7 +235,7 @@ theorem abs_sum_integral_single_le {Ω R : Type*} [MeasurableSpace Ω] [Fintype 
         ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P =
       ∑ j : Fin d × Fin d, C j.1 j.2 * ∫ ω, ∫ σ, G j σ
         ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P :=
-    integral_integral_finset_sum_mul P _ Finset.univ (fun j => C j.1 j.2) G
+    integral_integral_finset_sum_smul P _ Finset.univ (fun j => C j.1 j.2) G
       (fun j _ ω => by
         exact integrable_of_measurable_bound (hGm j) (hGb j))
       (fun j _ => integrable_integral_pi_tilted hE

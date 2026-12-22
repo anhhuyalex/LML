@@ -17,7 +17,7 @@ Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an in
 integral against `Measure.pi μ` is an iterated integral that first integrates the `j`-th
 coordinate (`integral_pi_eq_integral_update`), which is the Fubini step behind coordinatewise
 integration by parts for Gaussian vectors (`ForMathlib/Probability/Moments/GaussianStein.lean`).
-`norm_integral_pi_sub_le_of_update` (real case `norm_integral_pi_sub_le_of_update`) does the same
+`norm_integral_pi_sub_le_of_update` does the same
 for an identity that holds up to an error in one coordinate.
 -/
 

@@ -168,7 +168,7 @@ theorem integral_snd_tilted_prod_gaussianReal_one
     refine (abs_add_le _ _).trans (add_le_add ((hM₁ _).trans (le_abs_self _)) ?_)
     exact abs_mul_le_mul_of_abs_le ((hM₀ _).trans (le_abs_self _))
       ((hD₁ _).trans (le_abs_self _))
-  have hst := integral_id_mul_gaussianReal_eq 1 hHd hHi1 hHi2
+  have hst := integral_id_smul_gaussianReal_eq 1 hHd hHi1 hHi2
   simpa only [NNReal.coe_one, one_mul, H, H', integral_const_mul] using hst
 
 section ConfinedExtended

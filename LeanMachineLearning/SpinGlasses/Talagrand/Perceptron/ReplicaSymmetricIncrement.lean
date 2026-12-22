@@ -2291,7 +2291,7 @@ theorem exists_abs_perceptron_pressure_succ_sub_add_le (D : ℝ) :
   have htay := norm_sub_sub_deriv_zero_le_half_of_Ioo hφ_c hφ'_c
     (fun v hv => hasDerivAt_second_proof_interpolation (N := N) (M := M) hu hq hv)
     (fun v hv => h_sec N M hq hv hd hb)
-  rw [hφ1, hφ0, hφ'0] at htay
+  rw [hφ1, hφ0, hφ'0, Real.norm_eq_abs] at htay
   have hL_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hmul := mul_le_mul_of_nonneg_left htay (inv_nonneg.2 hL_pos.le)
   have hlhs_eq :

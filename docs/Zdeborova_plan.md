@@ -2919,6 +2919,20 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
     `MeasurePreservingSymmetry.lean`. The Tau Ceti result only needs s-finiteness of each
     factor and probability mass one for the coordinates remaining after removing the pair.
     Migrate the six files that use the existing name and replace its blueprint references.
+    DONE (2026-12-22): that candidate was migrated to Tau Ceti. A scan of `ForMathlib` found 551
+    one-application proofs; most specialize or discharge a hypothesis. Deleted the nine real `|·|`
+    copies of normed-space theorems and moved their callers to the normed versions. Kept
+    `abs_sub_le_half_of_abs_deriv_le` and `abs_integral_sub_le_of_abs_integral_deriv_le`, which also
+    evaluate the endpoints. Open: the real `*` copies of `•` theorems (`sum_mul_sub_avg`,
+    `sum_prod_update_mul_eq`, `integral_integral_finset_sum_mul`, `integral_id_mul_gaussianReal_eq`,
+    `integral_id_mul_comp_affine_gaussianReal`, `integral_pi_sum_mul`, `integral_pi_prod_mul`,
+    `integral_count_tilted`, and the other `_mul` or `_normalized` forms of `_smul` theorems).
+19. Open (user request, 2026-12-22; do after items 17 and 18): split long theorems into documented
+    lemmas of at most 50 proof lines, starting with `SpinGlasses/Talagrand/Perceptron/OverlapHighMoments.lean`
+    (it has a command of over 200 lines, which the `longDeclaration` linter reports), then the other
+    declarations the linter reports and the proofs over 50 lines in the files touched this month.
+    Size at the start: a text scan finds 1307 proofs over 50 lines repo-wide, 85 of them over 200;
+    `OverlapHighMoments.lean` has four (162, 179, 219 and 626 lines).
 
 ### Exercise 3.1 reuse and generality audit, 2026-12-22
 
