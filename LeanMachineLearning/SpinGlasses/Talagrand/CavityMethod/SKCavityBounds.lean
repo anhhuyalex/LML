@@ -53,7 +53,7 @@ theorem abs_sk_cavity_covariance_le (N : ℕ) (β q : ℝ)
 /-- The number of strictly ordered pairs of replicas is `n.choose 2`. -/
 theorem card_filter_lt_fin_prod (n : ℕ) :
     ((Finset.univ : Finset (Fin n × Fin n)).filter fun p => p.1 < p.2).card = n.choose 2 := by
-  simp [Fintype.card_product_filter_lt]
+  rw [← TauCeti.card_finStrictUpper n, Fintype.card_subtype]
 
 /-- The book's three families of replica pairs (`ℓ < ℓ' ≤ n`, `ℓ ≤ n` against `n + 1`, and
 `n + 1` against `n + 2`), weighted `1`, `-n`, `n (n + 1) / 2`, carry in total

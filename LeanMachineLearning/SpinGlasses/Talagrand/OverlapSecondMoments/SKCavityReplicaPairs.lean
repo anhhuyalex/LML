@@ -91,8 +91,7 @@ theorem sum_abs_skCavityReplicaPairWeight (n : ℕ) :
     (∑ j : SKCavityReplicaPair n, |skCavityReplicaPairWeight n j|) = 2 * (n : ℝ) ^ 2 := by
   simp only [SKCavityReplicaPair, skCavityReplicaPairWeight, Fintype.sum_sum_type,
     abs_one, abs_neg, abs_of_nonneg (show (0 : ℝ) ≤ n by positivity), Finset.sum_const,
-    Finset.card_univ, FinPairs, Fintype.card_subtype, Fintype.card_product_filter_lt,
-    Fintype.card_fin, nsmul_eq_mul, mul_one,
+    Finset.card_univ, TauCeti.card_finStrictUpper, Fintype.card_fin, nsmul_eq_mul, mul_one,
     Nat.cast_choose_two, Finset.univ_unique, Finset.card_singleton, Nat.cast_one]
   have h : 0 ≤ (n : ℝ) * ((n : ℝ) + 1) / 2 := by positivity
   rw [abs_of_nonneg h]

@@ -10,6 +10,7 @@ public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # The SK coupling index set
@@ -20,8 +21,9 @@ Talagrand's Chapter 1.
 
 ## Main declarations
 
-* `SpinGlasses.FinPairs`, `SpinGlasses.cast_card_finPairs`: the pairs
-  `i < j` in `Fin N`, of which there are `N.choose 2 = N (N - 1) / 2`.
+* `SpinGlasses.FinPairs`, `SpinGlasses.cast_card_finPairs`: the pairs `i < j` in `Fin N`, of
+  which there are `N.choose 2 = N (N - 1) / 2` (`TauCeti.card_finStrictUpper`: `FinPairs N` is
+  Tau Ceti's `FinStrictUpper N`).
 * `SpinGlasses.sum_fin_symm_eq_diag_add_two_sum_finPairs`,
   `SpinGlasses.sum_finPairs_mul_eq_sub_sum_sq_div_two`: symmetric double sums and squares of sums
   in terms of sums over pairs.
@@ -46,7 +48,7 @@ abbrev FinPairs (N : ℕ) : Type :=
 /-- The real cardinality of `FinPairs N` is `N * (N - 1) / 2`. -/
 theorem cast_card_finPairs (N : ℕ) :
     (Fintype.card (FinPairs N) : ℝ) = (N : ℝ) * ((N : ℝ) - 1) / 2 := by
-  simp only [FinPairs, Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin]
+  rw [TauCeti.card_finStrictUpper]
   exact Nat.cast_choose_two (K := ℝ) N
 
 /-- A symmetric double sum is the diagonal plus twice the sum over pairs `ℓ < ℓ'`. -/
