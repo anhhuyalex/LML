@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 
 /-!
 # Parametric integrals over a finite space
@@ -19,6 +20,8 @@ the values are.
 * `MeasureTheory.measurable_pi_marginals_singleton`,
   `MeasureTheory.measurable_integral_pi_marginals`: for the product of the marginals of measures
   `G ω` on a finite product space `ι → X`.
+* `MeasureTheory.memLp_prod_of_forall_section`: on a product with a finite first factor, a function
+  is in `Lᵖ` if all its sections are.
 -/
 
 @[expose] public section
@@ -73,5 +76,21 @@ theorem measurable_integral_pi_marginals {ι X : Type*} [Fintype ι] [Measurable
   have : ∀ ω k, IsProbabilityMeasure ((G ω).map (fun σ : ι → X => σ k)) := fun ω k =>
     (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2 inferInstance
   exact measurable_integral_finite _ (measurable_pi_marginals_singleton G hG) Φ hΦ
+
+/-- **On a product with a finite first factor, a function is in `Lᵖ` if all its sections are.** The
+sections need no joint bound, and the values may lie in any normed group. -/
+theorem memLp_prod_of_forall_section {X T E : Type*} [MeasurableSpace X] [Finite X]
+    [MeasurableSingletonClass X] [MeasurableSpace T] [NormedAddCommGroup E] {G : Measure X}
+    [IsFiniteMeasure G] {γ : Measure T} [SFinite γ] {p : ENNReal} {F : X → T → E}
+    (h : ∀ x, MemLp (F x) p γ) : MemLp (fun z : X × T => F z.1 z.2) p (G.prod γ) := by
+  have := Fintype.ofFinite X
+  classical
+  have e : (fun z : X × T => F z.1 z.2) = fun z => ∑ x, ((Prod.fst ⁻¹' {x} : Set (X × T)).indicator
+      fun z => F x z.2) z := by
+    funext z
+    rw [Finset.sum_eq_single z.1] <;> simp +contextual [Set.indicator, eq_comm]
+  rw [e]
+  exact memLp_finsetSum _ fun x _ => ((h x).comp_snd G).indicator
+    (measurable_fst (measurableSet_singleton x)).nullMeasurableSet
 
 end MeasureTheory

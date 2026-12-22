@@ -2755,9 +2755,9 @@ Its ingredients (all new, all generic): `separableLogZ_restrict_le`/`integral_se
 `integral_sum_integral_log_scalarChannelZ_eq` (`∫ ∑_i φ(x*_i) = N Φ_den(s)`). The truncation `v` is any measurable
 map fixing the cube, not only the clamp.
 
-*L5 is done* (`SpikeUpperBoundLimit.lean`, see `docs/Zdeborova_L5_plan.md`). Remaining style debt: split the
-243-line `exists_card_integral_log_spikeWignerZ_le`, unify the clamp/pairs logic with `SpikeEndpoints.lean`,
-generalize the `SeparableChannel.lean` lemmas to `IsFiniteMeasure`/`NeZero`.
+*L5 is done* (`SpikeUpperBoundLimit.lean`, see `docs/Zdeborova_L5_plan.md`). The style debt listed here earlier is settled
+(checked 22 December 2026): `exists_card_integral_log_spikeWignerZ_le` is about 50 lines, the clamp lemmas are shared
+with `SpikeEndpoints.lean`, and `SeparableChannel.lean` is stated for `[IsFiniteMeasure ν] [NeZero ν]`.
 
 ### Octo findings of 2026-12-22 (while writing `ScalarChannelMismatch.lean` and the bin assembly)
 
@@ -2868,3 +2868,24 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
     Kept at the simplex case: no caller.
 12. `integral_add_le_integral_log_sum_exp_add` and the two shift lemmas assume a probability
     measure; a finite measure works with `mu.real univ` factors. Kept: every caller has mass one.
+
+## Review of the commits f050071b..2c0eabd1 (2026-12-22)
+
+This review covers the Chapter 1, 2, 8 and 9 parts of the last 50 commits. The main statements were read in Lean; the proofs were only sampled.
+
+**Verdict.** The commits follow the plan, and the items marked DONE that were checked are established by the Lean statements. The seven checked theorems (`tendsto_integral_log_spikeWignerZ`, the two `selfConsistent_iff` theorems, `eq_second_moment_sub_mmse_of_isMaxOn`, the state evolution from the top, `ae_rfimWindowPartition_bounds`, `exists_integral_softmax_add_eq`) use only the standard axioms.
+
+**What the statements say.**
+
+- `tendsto_integral_log_spikeWignerZ`: for a bounded prior and `lam ≥ 0`, the mean free entropy per spin converges to the supremum of the replica-symmetric potential over `[0, R²]`.
+- Exercises 8.1 and 8.2: a positive solution of the self-consistent equation exists if and only if `lam > 1`, for the Gaussian and the Rademacher prior. For the Gaussian prior this is a statement about the scalar equation only; the limit theorem above needs a bounded prior.
+- Chapter 9: the cavity decomposition, the denoiser and the state evolution *recursion* are proved. That AMP follows this recursion (Theorem 16) and the cavity limits (9.13), (9.28) are not proved, as the file docstrings say.
+
+**To do, in order.**
+
+1. Add `rfimWindowPartition_def` (`ConstrainedFreeEntropy.lean`). The other new definition without an unfolding lemma, `symPairsWithBotEquiv`, is used only through `sum_symPairs_withBot`, which is enough.
+2. Remove `let` from three statements: `sum_spikeWignerEnergy_withBot` (`SpikeCavity.lean`), `hasDerivAt_gibbs_mean_magnetization` and `hasDerivWithinAt_sSup_sq_add_binEntropy_zero_of_one_lt` (`Magnetization.lean`). For the second one, state it with `Measure.count.tilted` averages.
+3. State the mismatched-prior inequality `integral_log_scalarChannelZ_le_of_prior` once for `gaussianChannelZ` (already listed as open in the Octo findings of 22 December).
+4. `MonotoneIterate.lean`: Mathlib's `isFixedPt_of_tendsto_iterate` gives a similar fixed-point step, but it asks for `ContinuousAt`; ours has only `ContinuousOn`. Keep the present proof, or propose the `ContinuousWithinAt` version to Mathlib.
+5. Three new proofs are over 50 lines, contrary to the Q5 entry above: `integral_log_scalarChannelZ_le_of_prior` (about 61), `exists_pos_rademacher_selfConsistent_of_one_lt` (57), `limsup_integral_log_spikeWignerZ_le` (53).
+6. Add to the blueprint and `lean_decls`: the `ScalarChannelMismatch.lean` results, `HoeffdingLogSumExp.lean`, and the two theorems of `MonotoneIterate.lean`.

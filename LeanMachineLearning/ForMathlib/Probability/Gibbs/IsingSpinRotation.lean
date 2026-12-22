@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanSquareEnergyComparison
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteSpaceParametric
 import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
@@ -45,19 +46,6 @@ open MeasureTheory Set
 open scoped Matrix
 
 namespace ProbabilityTheory
-
-/-- If the state space is finite, a jointly measurable function whose sections are square integrable
-is square integrable for the product measure. -/
-theorem memLp_two_prod_of_forall {X T : Type*} [MeasurableSpace X] [MeasurableSpace T] [Finite X]
-    [MeasurableSingletonClass X] {G : Measure X} [IsProbabilityMeasure G] {γ : Measure T}
-    [SFinite γ] {F : X → T → ℝ} (hF : ∀ x, Measurable (F x)) (h : ∀ x, MemLp (F x) 2 γ) :
-    MemLp (fun p : X × T => F p.1 p.2) 2 (G.prod γ) ∧
-      ∫ p : X × T, F p.1 p.2 ^ 2 ∂G.prod γ = ∫ x, ∫ t, F x t ^ 2 ∂γ ∂G := by
-  have hm : Measurable fun p : X × T => F p.1 p.2 := measurable_from_prod_countable_right hF
-  have hi : Integrable (fun p : X × T => F p.1 p.2 ^ 2) (G.prod γ) :=
-    (integrable_prod_iff (hm.pow_const 2).aestronglyMeasurable).2
-      ⟨ae_of_all _ fun x => (h x).integrable_sq, .of_finite⟩
-  exact ⟨(memLp_two_iff_integrable_sq hm.aestronglyMeasurable).2 hi, integral_prod _ hi⟩
 
 /-- **Averages over a state and an independent uniform Ising spin.** -/
 theorem _root_.MeasureTheory.integral_count_tilted_prod_units {S : Type*} [Finite S] [Nonempty S]
@@ -99,7 +87,8 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
               ∂(Measure.pi fun _ : ι => gaussianReal 0 1) -
           ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x : S × ℤˣ => H x.1 +
             ((x.2 : ℤ) : ℝ) * (w * ((fun a => deriv f (b x.1 a)) ⬝ᵥ t)))
-              ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤ A * (Fintype.card R * (4 * (C * ε))) := by
+              ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤
+                A * (Fintype.card R * (4 * (C * ε))) := by
   have hf1 : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
   obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_exp_sum_rotation_sub_le hf hfc 2
   obtain ⟨C₂, hC₂, h₂⟩ := exists_forall_integral_sq_sum_rotation_sub_le hf hfc
@@ -128,12 +117,12 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
       fun a _ => (abs_sub _ _).trans (add_le_add (hM _) (hM _))).trans_eq (by simp; ring))
   have hBc (x) : Continuous (B x) := by fun_prop
   -- the three second moments
-  have hd := memLp_two_prod_of_forall (G := G) (γ := γ) (F := fun x t => A x t - B x t)
-    (fun x => ((hA₀c x).sub continuous_const |>.sub (hBc x)).measurable) (fun x => by
+  have hd := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
+    (F := fun x t => A x t - B x t) (fun x => by
       refine (h₂ θ hθ ι (b x.1) ((x.2 : ℤ) : ℝ) w c (hz x.2)).1.ae_eq (ae_of_all _ fun t => ?_)
       simp only [A, A₀, B, v]; ring)
-  have hA := memLp_two_prod_of_forall (G := G) (γ := γ) (F := fun x t => Real.exp (A x t))
-    (fun x => (((hA₀c x).sub continuous_const).measurable).exp) (fun x =>
+  have hA := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
+    (F := fun x t => Real.exp (A x t)) (fun x =>
       .of_bound (((hA₀c x).sub continuous_const).measurable.exp).aestronglyMeasurable
         (Real.exp (Fintype.card ι * (M + M) + |c / 2|)) (ae_of_all _ fun t => by
           rw [Real.norm_eq_abs, Real.abs_exp]
@@ -148,15 +137,15 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
     congr 1
     simp only [B, dotProduct, Finset.mul_sum, nsmul_eq_mul]
     exact Finset.sum_congr rfl fun a _ => by push_cast; ring
-  have hB := memLp_two_prod_of_forall (G := G) (γ := γ) (F := fun x t => Real.exp (B x t))
-    (fun x => (hBc x).measurable.exp) (fun x => by
+  have hB := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
+    (F := fun x t => Real.exp (B x t)) (fun x => by
       refine (memLp_two_iff_integrable_sq (hBc x).measurable.exp.aestronglyMeasurable).2 ?_
       simp only [hBsq]
       exact (hBe x).1)
   have hKsq : K ^ 2 = Real.exp (C₁ * r + r + 4 * (r * D ^ 2)) := by
     rw [hK, ← Real.exp_nsmul]; congr 1; simp; ring
   have hAK : ∫ p : (S × ℤˣ) × (ι → ℝ), Real.exp (A p.1 p.2) ^ 2 ∂G.prod γ ≤ K ^ 2 := by
-    rw [hA.2, hKsq]
+    rw [integral_prod _ hA.integrable_sq, hKsq]
     refine (integral_mono .of_finite (integrable_const (Real.exp (C₁ * r + r + 4 * (r * D ^ 2))))
       fun x => ?_).trans_eq (by simp)
     have e (t : ι → ℝ) : Real.exp (A x t) ^ 2 = Real.exp (2 * A₀ x t) * Real.exp (-c) := by
@@ -172,7 +161,7 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
           have : 0 ≤ r * D ^ 2 := by positivity
           linarith [neg_abs_le c]
   have hBK : ∫ p : (S × ℤˣ) × (ι → ℝ), Real.exp (B p.1 p.2) ^ 2 ∂G.prod γ ≤ K ^ 2 := by
-    rw [hB.2, hKsq]
+    rw [integral_prod _ hB.integrable_sq, hKsq]
     refine (integral_mono .of_finite (integrable_const (Real.exp (C₁ * r + r + 4 * (r * D ^ 2))))
       fun x => ?_).trans_eq (by simp)
     simp only [hBsq]
@@ -189,7 +178,7 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
   have hfst (g : S → ℝ) : ∫ x : S × ℤˣ, g x.1 ∂G = ∫ σ, g σ ∂Measure.count.tilted H := by
     simp only [hG, integral_count_tilted_prod_units, add_self_div_two]
   have hdε : ∫ p : (S × ℤˣ) × (ι → ℝ), (A p.1 p.2 - B p.1 p.2) ^ 2 ∂G.prod γ ≤ ε ^ 2 := by
-    rw [hd.2]
+    rw [integral_prod _ hd.integrable_sq]
     set Q := Fintype.card ι * θ ^ 4 + Fintype.card ι ^ 2 * θ ^ 6 + Fintype.card ι * (θ - w) ^ 2
     have hQ : 0 ≤ Q := by positivity
     refine (integral_mono .of_finite .of_finite fun x => ?_).trans ((hfst fun σ => C₂ * Q +
@@ -236,18 +225,19 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
             (by simp : ∫ _, Real.exp (Fintype.card ι * (M + M)) ∂G = _)
   constructor
   · have key := integral_log_integral_exp_sub_le_of_integral_sq_le (Real.exp_pos _).le hε one_pos
-      hd.1 hA.1 hB.1 hdε hBK (ae_of_all _ hB1) ?_ ?_
+      hd hA hB hdε hBK (ae_of_all _ hB1) ?_ ?_
     · refine le_trans (le_of_eq ?_) (key.trans hKε)
       simp only [hZA, hcosh]
       rw [integral_sub hiA₀ (integrable_const _), integral_const, probReal_univ, one_smul]
       ring
     · simp only [hZA]
       exact hiA₀.sub (integrable_const _)
-    · have h1 := (hB.1.integrable (by norm_num)).integral_prod_right
+    · have h1 := (hB.integrable (by norm_num)).integral_prod_right
       refine h1.mono' (h1.aestronglyMeasurable.aemeasurable.log).aestronglyMeasurable
         (ae_of_all _ fun t => ?_)
       rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (hB1 t))]
-      exact (Real.log_le_sub_one_of_pos (one_pos.trans_le (hB1 t))).trans (sub_le_self _ zero_le_one)
+      exact (Real.log_le_sub_one_of_pos (one_pos.trans_le (hB1 t))).trans
+        (sub_le_self _ zero_le_one)
   · intro R _ F a hF
     have e1 (t : ι → ℝ) : G.tilted (fun x => A x t) =
         Measure.count.tilted fun x : S × ℤˣ => H x.1 + A₀ x t := by
@@ -258,7 +248,7 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
         Measure.count.tilted fun x : S × ℤˣ => H x.1 + B x t := by
       rw [hG, tilted_tilted .of_finite]; rfl
     have key := abs_integral_integral_pi_tilted_sub_le_of_integral_sq_le (ι := R) (F := F)
-      (Real.exp_pos _).le hε one_pos hd.1 hA.1 hB.1 hdε hAK hBK (ae_of_all _ hB1)
+      (Real.exp_pos _).le hε one_pos hd hA hB hdε hAK hBK (ae_of_all _ hB1)
       (Measurable.of_discrete.aestronglyMeasurable) hF ?_ ?_
     · have ha : 0 ≤ a := (abs_nonneg _).trans (hF fun _ => Classical.arbitrary _)
       simp only [e1, e2] at key

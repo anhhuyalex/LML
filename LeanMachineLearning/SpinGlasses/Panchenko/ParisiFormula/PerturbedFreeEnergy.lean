@@ -95,6 +95,25 @@ theorem integrable_perturbation_prod {c : ∀ p, ρ p → ℝ} (hc : ∀ p, c p 
         gcongr
         exact tsum_smul_dotProduct_self_le (α := Unit) (c := fun _ => c) hb (fun _ => hc) hy ()
 
+/-- **The perturbation is a centered Gaussian field.** If `K a a' ^ m p` is the kernel of the scalar
+products of the unit vectors `c a p`, then `∑' q, b q y q (c a q ⬝ᵥ ω q)` is a centered Gaussian
+field with the covariance `∑' q, (b q y q)² K a a' ^ m q`. -/
+theorem hasGaussianLaw_perturbation_field [Finite α] (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {K : α → α → ℝ} {m : τ → ℕ} (hc : ∀ a a' p, c a p ⬝ᵥ c a' p = K a a' ^ m p)
+    (hK : ∀ a, K a a = 1) {y : τ → ℝ} {M : ℝ} (hy : ∀ p, |y p| ≤ M) :
+    HasGaussianLaw (fun (ω : ∀ p, ρ p → ℝ) a => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q)
+      gaussianField[ρ] ∧
+    (∀ a, ∫ ω : ∀ p, ρ p → ℝ, ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q ∂gaussianField[ρ] = 0) ∧
+    ∀ a a', ∫ ω : ∀ p, ρ p → ℝ, (∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q) *
+        ∑' q, ((b q * y q) • c a' q) ⬝ᵥ ω q ∂gaussianField[ρ] =
+      ∑' q, (b q * y q) ^ 2 * K a a' ^ m q := by
+  have hs := summable_sqrt_smul_dotProduct hb hb0 (c := c)
+    (fun a p => by rw [hc, hK, one_pow]) hy
+  refine ⟨hasGaussianLaw_tsum_dotProduct hs, fun a => integral_tsum_dotProduct_eq_zero (hs a),
+    fun a a' => ?_⟩
+  rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs _) (hs _)]
+  simp only [smul_dotProduct, dotProduct_smul, hc, smul_eq_mul, ← mul_assoc, ← sq]
+
 /-- **The perturbed Gaussian field.** Let `X` be a centered Gaussian field on a finite set, and let
 `K a a' ^ m p` be the kernel of the scalar products of the unit vectors `c a p`. The sum of `X` and
 the independent perturbation `∑' q, b q y q (c a q ⬝ᵥ ω q)` is a centered Gaussian field, and its
@@ -112,14 +131,9 @@ theorem hasGaussianLaw_add_perturbation [Finite α] {X : α → Ω₀ → ℝ}
         (X a' ω.1 + ∑' q, ((b q * y q) • c a' q) ⬝ᵥ ω.2 q) ∂(P₀.prod gaussianField[ρ]) =
       ∫ ω, X a ω * X a' ω ∂P₀ + ∑' q, (b q * y q) ^ 2 * K a a' ^ m q := by
   have := Fintype.ofFinite α
-  have hs := summable_sqrt_smul_dotProduct hb hb0 (c := c)
-    (fun a p => by rw [hc, hK, one_pow]) hy
-  obtain ⟨h1, h2, h3⟩ := hX.add_prod_of_centered (hasGaussianLaw_tsum_dotProduct (S := α) hs) h0
-    (fun a => integral_tsum_dotProduct_eq_zero (hs a)) (κ := α) id id
-  refine ⟨h1, h2, fun a a' => (h3 a a').trans ?_⟩
-  · rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs _) (hs _)]
-    simp only [id]
-    simp only [smul_dotProduct, dotProduct_smul, hc, smul_eq_mul, ← mul_assoc, ← sq]
+  obtain ⟨g1, g2, g3⟩ := hasGaussianLaw_perturbation_field hb hb0 hc hK hy
+  obtain ⟨h1, h2, h3⟩ := hX.add_prod_of_centered g1 h0 g2 (κ := α) id id
+  exact ⟨h1, h2, fun a a' => (h3 a a').trans (congrArg _ (g3 a a'))⟩
 
 /-- **The perturbation hardly changes the mean free energy** (Panchenko, Eqs. (3.21), (3.22)).  For
 parameters in `[-K, K]` the perturbation raises the mean free energy of a random energy `H` by a
