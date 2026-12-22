@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilte
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 
 /-!
@@ -407,10 +408,6 @@ theorem abs_integral_separable_term_le {u : K → α → ℝ} {B : ℝ} (hB : 0 
     rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) hm 2
   linarith [abs_sub (2 * u k ξ * separableMean ν a u ξ z k) (separableMean ν a u ξ z k ^ 2)]
 
-theorem integrable_abs_eval_pi_gaussianReal (k : K) :
-    Integrable (fun z : K → ℝ => |z k|) (Measure.pi fun _ : K => gaussianReal 0 1) :=
-  (hasGaussianLaw_pi_eval.eval k).integrable.abs
-
 /-- **Derivative of the free entropy of a separable Gaussian channel** along a path of signal
 strengths `a k r`, for bounded measurable features `u k`:
 `d/dr 𝔼 log Z = ∑ k, a k * a' k * 𝔼 (2 u k(ξ) ⟨u k⟩ - ⟨u k⟩²)`. -/
@@ -433,7 +430,7 @@ theorem hasDerivAt_integral_integral_separableLogZ {u : K → α → ℝ} (hu : 
     (measurable_separableLogZ (ν := ν) hu (fun k => a k r)).stronglyMeasurable.integral_prod_right'
   have hMz : Integrable (fun z : K → ℝ => ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2)) Pz :=
     integrable_finsetSum _ fun k _ =>
-      ((((integrable_const (A * B)).add (integrable_abs_eval_pi_gaussianReal k)).mul_const
+      ((((integrable_const (A * B)).add (integrable_abs_eval_pi_gaussianReal 0 1 k)).mul_const
         (A * B)).add
         (integrable_const _))
   have hFb : ∀ r ξ, |F r ξ| ≤ ∫ z, ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2) ∂Pz :=

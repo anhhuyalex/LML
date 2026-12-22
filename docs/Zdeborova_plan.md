@@ -2397,7 +2397,7 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
 - `integral_comp_eval`-style coordinate lemmas: use Mathlib's, not new ones.
 
 **Refactoring to do (found by Octo while writing L3/L4; each is a small, safe cleanup, do them before L5).**
-- [ ] `integrable_of_measurable_of_abs_le` (`TwoReplicaOverlap.lean`) replaces the inline `Integrable.mono'` +
+- [x] *Done: my `integrable_of_measurable_of_abs_le` duplicated `integrable_of_measurable_bound` (`IntegrableOfBound.lean`); deleted, the inline blocks in `SeparableChannel.lean` use it. Still open for `SignalChannel.lean` and `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`.* `integrable_of_measurable_bound` replaces the inline `Integrable.mono'` +
   bounded-measurable pattern in `SeparableChannel.lean` (about 6 places), `SignalChannel.lean`, and the `hRint`
   blocks of `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`; apply it (or move it next to
   `integrable_integral_of_bound`, `IntegrableOfBound.lean`, if that file is the better home).
@@ -2408,7 +2408,7 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
 - [ ] The cavity-path boilerplate (`hRint/hRcont/hRb/hRz`, about 100 lines each) is repeated in
   `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean` and `SeparableChannel.lean`: extract one generic
   Gibbs-ratio helper next to `Gibbs/LogPartitionCavity.lean`.
-- [ ] `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral` (`Moments/Variance.lean`, finite `α`) and
+- [x] *Done for `Variance.lean`: `integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` was already general; the bounded version and the second-moment version in `TwoReplicaOverlap.lean` are now two-line consequences of it. Open: `GramKernel.lean`'s `EuclideanSpace` version.* `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral` (`Moments/Variance.lean`, finite `α`) and
   `integral_prod_inner_eq_sum_sq_integral_apply` (`GramKernel.lean`, `EuclideanSpace`) are the same statement as
   `integral_prod_sum_mul_eq_sum_sq_integral_of_bounded` for a general measurable space: keep the general one,
   derive or delete the others (check callers).
@@ -2425,7 +2425,7 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
   source), `Y_{ij} = √(λ/N) x*_i x*_j + ξ_{ij}`. Prove the posterior (8.2) as a tilted measure of the prior with
   energy `∑_{i≤j} [−λ/(2N) x_i² x_j² + √(λ/N) y_{ij} x_i x_j]`, and the Wishart-spike version (rectangular `M × N`,
   two priors) from the same channel lemma. No new definitions that only rename a Mathlib object.
-- [ ] **L2. Dictionary with Chapter 7.** `Φ_den(s) = scalarChannelFreeEntropy μ s` (check the normalization: the
+- [x] **L2. Dictionary with Chapter 7.** *Done: `integral_log_spikeScalarZ_div_eq` (`SpikeModel.lean`) and `separableFreeEntropy_site_eq_mul` (`SpikeEndpoints.lean`).* `Φ_den(s) = scalarChannelFreeEntropy μ s` (check the normalization: the
   printed (8.4) has "−λ/2 x*" where the derivation gives `−λ/2 x²`); `E (1/N) log Z_A(m) = Φ_den(λ m)` for the
   `N` parallel scalar problems of (8.5)--(8.8).
 - [x] **L3. Interpolation identity (8.11)--(8.15) at finite `N`.** `Z_t` for `H_t = H_A^{(1−t)} + H_B^{(t)}`,
@@ -2440,7 +2440,7 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
 - [x] **L4. Lower bound (8.4, "Lower bound by Guerra's interpolation").** From L3, for every `m ≥ 0`:
   `Φ_N(λ) ≥ Φ_den(λ m) − λ m²/4 − C λ / N`. Statement at finite `N`, no limit. *Done as
   `separableFreeEntropy_spike_zero_sub_le` (with `C = 0`).*
-- [ ] **L4'. Identify the two endpoints (next task).** (i) `separableFreeEntropy ν (spikeStrength lam m 0)
+- [x] **L4'. Identify the two endpoints.** *Done in `SpikeEndpoints.lean`: `separableFreeEntropy_elim_zero_left/right` (zero-strength coordinates drop out), `separableFreeEntropy_congr_ae`, `separableFreeEntropy_site_eq_mul`, `separableFreeEntropy_pairs_eq`, and the lower half of the theorem `scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ`: `Φ_den(λ m) − λ m²/4 ≤ (1/N) E log Z_B` for every `N`, every `m ≥ 0`, prior supported in `[−R,R]` (clamped features). Original plan:* (i) `separableFreeEntropy ν (spikeStrength lam m 0)
   (spikeFeature v) = N · Φ_den(λ m)`: with zero strength on the pair coordinates their `z`-noise integrates out
   (generic lemma "a coordinate with zero strength drops out of the free entropy", via the marginal of `Measure.pi`
   and `MeasurableEquiv.sumPiEquivProdPi`), and the site channels are `N` independent copies of the scalar channel

@@ -83,12 +83,12 @@ insightful library takes precedence over an unreadable, uninsightful formalizati
 (Nishimori, the vector and scalar Gaussian channel, I-MMSE, the sparse-vector free entropy and the MMSE phase
 transition), and the generic `DerivUnderIntegralCompact.lean` and `GaussianExpGrowth.lean`; build, lint, `checkdecls`,
 `mk_all --check`, both blueprint scripts and `xelatex` passed; all proofs are at most 50 lines. Only the numerical
-simulations of Exercise 7.2 are not formalized (not formalizable). **Chapter 8 is half done: the Guerra lower bound
-holds for the generic Gaussian channel.** New files: `Gaussian/{SignalChannel,SpikeModel,SeparableChannel,SpikeGuerra}.lean`
+simulations of Exercise 7.2 are not formalized (not formalizable). **Chapter 8: the lower half is done.** `SpikeEndpoints.lean` proves
+`scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ`: `Φ_den(λ m) − λ m²/4 ≤ (1/N) E log Z_B` for every `N`, `m ≥ 0`
+(prior supported in `[−R,R]`). Below, the Guerra bound for the generic channel (the engine): New files: `Gaussian/{SignalChannel,SpikeModel,SeparableChannel,SpikeGuerra}.lean`
 and `MeasureTheory/Integral/TwoReplicaOverlap.lean`. The main theorem so far is `separableFreeEntropy_spike_zero_sub_le`
 (`SpikeGuerra.lean`): `F(θ=0) − λ N m²/4 ≤ F(θ=π/2)` with no `O(1/N)` remainder, for the channel with features
-`x_i x_j`, `x_i` and strengths `(√(λ/N) sin θ, √(λ m) cos θ)`. What is missing is identifying the endpoints with
-`N · Φ_den(λ m)` and `E log Z_B` (task L4'), then the upper bound (L5), the final theorem (L6), and the blueprint (L8).
+`x_i x_j`, `x_i` and strengths `(√(λ/N) sin θ, √(λ m) cos θ)`. What is missing: the upper bound (L5), the final theorem (L6), L7, and the blueprint (L8).
 The plan is the section "Chapter 8: the spike model" at the end of
 [`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md): read its **Status** paragraph and the "Refactoring to do" list first.
 `VerifyRepository` has not been run (the tool was unavailable). **Known breakage not ours:** the last full
@@ -108,17 +108,13 @@ session has not fixed it (check `git log` first), and rebuild before starting.
    derive `hasDerivAt_scalarChannelFreeEntropy` from `hasDerivAt_separableFreeEntropy` if shorter, extract the shared
    cavity-path boilerplate, merge the three copies of the two-replica overlap identity, and split the three proofs
    over 50 lines. Search Octo/`rg` first for each; if a cleanup is not shorter, record why in the plan.
-3. **Chapter 8, remaining tasks L4', L5, L6, L7, L8 of the plan.** The shape of the argument, so that you do not
+3. **Chapter 8, remaining tasks L5, L6, L7, L8 of the plan.** The shape of the argument, so that you do not
    rediscover it:
    - **Done:** the lower bound `F(0) − λ N m²/4 ≤ F(π/2)` (`SpikeGuerra.lean`), via the derivative
      `hasDerivAt_separableFreeEntropy` (`SeparableChannel.lean`: `d/dr F = ∑_k a_k a_k' E⟨u_k⟩²` by the cavity-path
      lemma plus Nishimori) and the overlap inequality `sum_sum_sq_integral_mul_sub_nonneg`
      (`TwoReplicaOverlap.lean`). It needs a **bounded prior**; state this in the comparison remark. Do not write a new
      Stein lemma (Tau Ceti has `gaussian_integration_by_parts`).
-   - **Next (L4'):** identify the endpoints: zero-strength coordinates drop out of the free entropy (a generic
-     lemma, `Measure.pi` marginal), `F(0) = N · scalarChannelFreeEntropy μ (λ m)` (`N` independent scalar channels),
-     `F(π/2) = E log Z_B` (compare `SpikeModel.lean`). This gives `(1/N) E log Z_B ≥ Φ_den(λ m) − λ m²/4` for all
-     `m ≥ 0`.
    - The upper bound in the book uses a `δ`-constraint on the magnetization and "the Laplace method (we are a bit
      sloppy)". Replace it by bins of width `ε`, the interpolation on each bin, and Gaussian concentration of
      `log Z_bin` to pass from `E max` to `max E` (plan, L5; the plan also mentions the adaptive-interpolation
@@ -128,7 +124,7 @@ session has not fixed it (check `git log` first), and rebuild before starting.
      simulations and the numerical parts of 8.1–8.2 are not formalizable (record them).
    - Section 8.3 is non-rigorous (replica trick, `δ`-functions, imaginary Hubbard–Stratonovich); formalize only its
      exact steps (the integer-`n` moment identity, the pair-sum identity, the algebra to `Φ_RS`), as in the plan (L7).
-4. **Verify** (after each of L4', L5, L6 and once at the end). Run the full `lake build`, `lake lint`,
+4. **Verify** (after each of L5, L6 and once at the end). Run the full `lake build`, `lake lint`,
    `lake exe checkdecls blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex`
    (output to a scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.
 5. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
