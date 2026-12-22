@@ -70,11 +70,17 @@ theorem prod_gaussianPDFReal_eq_mul_exp {Δ : ℝ≥0} (hΔ : Δ ≠ 0) (x : ℝ
   congr 1
   rw [← exp_add]
   congr 1
-  simp only [sub_sq, Finset.sum_div, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    ← Finset.sum_neg_distrib, ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul]
-  field_simp
-  ring
+  calc ∑ i : ι, -(y i - x) ^ 2 / (2 * (Δ : ℝ))
+      = (-(∑ i : ι, y i ^ 2) + 2 * x * ∑ i : ι, y i - (Fintype.card ι : ℝ) * x ^ 2) /
+          (2 * (Δ : ℝ)) := by
+        rw [← Finset.sum_div]
+        congr 1
+        simp only [sub_sq, Finset.sum_neg_distrib, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+          ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        ring
+    _ = -(∑ i : ι, y i ^ 2) / (2 * (Δ : ℝ)) +
+          (x * ∑ i : ι, y i / (Δ : ℝ) - (Fintype.card ι : ℝ) * x ^ 2 / (2 * (Δ : ℝ))) := by
+        field_simp; ring
 
 /-- The product Gaussian kernel `x ↦ ∏ i, N(x, Δ)` written as Lebesgue measure with its product
 density. -/
@@ -88,9 +94,9 @@ private theorem pi_gaussianReal_eq_withDensity {Δ : ℝ≥0} (hΔ : Δ ≠ 0) (
       volume.withDensity fun y : ι → ℝ => ∏ i : ι, gaussianPDF x Δ (y i) from
         TauCeti.pi_withDensity (fun _ : ι => (volume : Measure ℝ))
           (fun _ : ι => measurable_gaussianPDF x Δ)]
-  congr 1; ext y
-  change (∏ i : ι, ENNReal.ofReal (gaussianPDFReal x Δ (y i))) = _
-  rw [ENNReal.ofReal_prod_of_nonneg fun i _ => gaussianPDFReal_nonneg x Δ (y i)]
+  congr 1; funext y
+  simp only [gaussianPDF_def]
+  exact (ENNReal.ofReal_prod_of_nonneg fun i _ => gaussianPDFReal_nonneg x Δ (y i)).symm
 
 /-- **General posterior criterion for `N` i.i.d. Gaussian observations:** let `κ` be a Markov
 kernel with `κ x = Measure.pi fun _ : ι => gaussianReal x Δ` (`Δ ≠ 0`). If a Markov kernel `η`
@@ -152,7 +158,7 @@ private theorem exp_cosh_mul_two_sigmoid_eq {N Δ S x : ℝ} (hx : x = 1 ∨ x =
   rcases hx with rfl | rfl
   · have hden : 1 + exp (-(2 * t)) = exp (-t) * (exp t + exp (-t)) := by
       rw [mul_add, ← exp_add, ← exp_add]; simp [two_mul]
-    rw [one_pow, mul_one, one_mul, show (2 : ℝ) * S / Δ = 2 * t by ring,
+    rw [one_pow, mul_one, mul_one, one_mul, show (2 : ℝ) * S / Δ = 2 * t by ring,
       sigmoid_def, show S / Δ - N / (2 * Δ) = -N / (2 * Δ) + t by ring, exp_add]
     rw [show exp (-N / (2 * Δ)) * cosh t * (2 * (1 + exp (-(2 * t)))⁻¹) =
       exp (-N / (2 * Δ)) * (2 * cosh t) / (1 + exp (-(2 * t))) by ring, hc, hden]
@@ -203,32 +209,38 @@ private theorem gaussianPDFReal_mul_exp_obs {N m Δ S : ℝ} {u : ℝ≥0} (hu :
       √((u : ℝ) * Δ / (N * u + Δ) / u) *
         exp ((S - N * m) ^ 2 / (2 * Δ * (N + Δ / u)) + S * m / Δ - N * m ^ 2 / (2 * Δ)) *
         gaussianPDFReal ((u * S + Δ * m) / (N * u + Δ))
-          ⟨u * Δ / (N * u + Δ), div_nonneg (mul_nonneg hu.le hΔ.le) (by positivity)⟩ x := by
+          (Real.toNNReal ((u : ℝ) * Δ / (N * u + Δ))) x := by
   have hden : 0 < N * (u : ℝ) + Δ := by positivity
   have hden2 : 0 < N + Δ / (u : ℝ) := by positivity
-  have hsqrt : (√(2 * π * (u : ℝ)))⁻¹ =
-      √((u : ℝ) * Δ / (N * u + Δ) / u) * (√(2 * π * ((u : ℝ) * Δ / (N * u + Δ))))⁻¹ := by
-    rw [← Real.sqrt_inv, ← Real.sqrt_inv, ← Real.sqrt_mul (by positivity)]
-    congr 1; field_simp
-  simp only [gaussianPDFReal]
-  calc (√(2 * π * (u : ℝ)))⁻¹ * exp (-(x - m) ^ 2 / (2 * (u : ℝ))) *
-        exp (x * S / Δ - N * x ^ 2 / (2 * Δ))
-      = (√((u : ℝ) * Δ / (N * u + Δ) / u) * (√(2 * π * ((u : ℝ) * Δ / (N * u + Δ))))⁻¹) *
-          (exp (-(x - m) ^ 2 / (2 * (u : ℝ))) * exp (x * S / Δ - N * x ^ 2 / (2 * Δ))) := by
-        rw [hsqrt]; ring
-    _ = √((u : ℝ) * Δ / (N * u + Δ) / u) *
-          exp ((S - N * m) ^ 2 / (2 * Δ * (N + Δ / u)) + S * m / Δ - N * m ^ 2 / (2 * Δ)) *
-          ((√(2 * π * ((u : ℝ) * Δ / (N * u + Δ))))⁻¹ *
-            exp (-(x - ((u : ℝ) * S + Δ * m) / (N * u + Δ)) ^ 2 /
-              (2 * ((u : ℝ) * Δ / (N * u + Δ))))) := by
-        rw [← exp_add]
-        have hexp : -(x - m) ^ 2 / (2 * (u : ℝ)) + (x * S / Δ - N * x ^ 2 / (2 * Δ)) =
-            ((S - N * m) ^ 2 / (2 * Δ * (N + Δ / (u : ℝ))) + S * m / Δ - N * m ^ 2 / (2 * Δ)) +
-              -(x - ((u : ℝ) * S + Δ * m) / (N * u + Δ)) ^ 2 /
-                (2 * ((u : ℝ) * Δ / (N * u + Δ))) := by
-          field_simp; ring
-        rw [hexp, exp_add]; ring
-    _ = _ := by rfl
+  have hsq : gaussianPDFReal m u x * exp (x * S / Δ - N * x ^ 2 / (2 * Δ)) =
+      √((u : ℝ) * Δ / (N * u + Δ) / u) *
+        exp ((S - N * m) ^ 2 / (2 * Δ * (N + Δ / u)) + S * m / Δ - N * m ^ 2 / (2 * Δ)) *
+        gaussianPDFReal ((u * S + Δ * m) / (N * u + Δ))
+          (Real.toNNReal ((u : ℝ) * Δ / (N * u + Δ))) x := by
+    have hv_coe : ((Real.toNNReal ((u : ℝ) * Δ / (N * u + Δ))) : ℝ) =
+        (u : ℝ) * Δ / (N * u + Δ) := Real.coe_toNNReal _ (by positivity)
+    have hsqrt : (√(2 * π * (u : ℝ)))⁻¹ =
+        √((u : ℝ) * Δ / (N * u + Δ) / u) * (√(2 * π * ((u : ℝ) * Δ / (N * u + Δ))))⁻¹ := by
+      rw [← Real.sqrt_inv, ← Real.sqrt_inv, ← Real.sqrt_mul (by positivity)]
+      congr 1; field_simp
+    simp only [gaussianPDFReal, hv_coe]
+    calc (√(2 * π * (u : ℝ)))⁻¹ * exp (-(x - m) ^ 2 / (2 * (u : ℝ))) *
+          exp (x * S / Δ - N * x ^ 2 / (2 * Δ))
+        = (√((u : ℝ) * Δ / (N * u + Δ) / u) * (√(2 * π * ((u : ℝ) * Δ / (N * u + Δ))))⁻¹) *
+            (exp (-(x - m) ^ 2 / (2 * (u : ℝ))) * exp (x * S / Δ - N * x ^ 2 / (2 * Δ))) := by
+          rw [hsqrt]; ring
+      _ = √((u : ℝ) * Δ / (N * u + Δ) / u) *
+            exp ((S - N * m) ^ 2 / (2 * Δ * (N + Δ / u)) + S * m / Δ - N * m ^ 2 / (2 * Δ)) *
+            ((√(2 * π * ((u : ℝ) * Δ / (N * u + Δ))))⁻¹ *
+              exp (-(x - ((u : ℝ) * S + Δ * m) / (N * u + Δ)) ^ 2 /
+                (2 * ((u : ℝ) * Δ / (N * u + Δ))))) := by
+          rw [← exp_add]
+          have hexp : -(x - m) ^ 2 / (2 * (u : ℝ)) + (x * S / Δ - N * x ^ 2 / (2 * Δ)) =
+              ((S - N * m) ^ 2 / (2 * Δ * (N + Δ / (u : ℝ))) + S * m / Δ - N * m ^ 2 / (2 * Δ)) +
+                -(x - ((u : ℝ) * S + Δ * m) / (N * u + Δ)) ^ 2 /
+                  (2 * ((u : ℝ) * Δ / (N * u + Δ))) := by
+            field_simp; ring
+          rw [hexp, exp_add]; ring
 
 /-- **Conjugate Gaussian posterior under `N` i.i.d. Gaussian observations** (Krzakala--Zdeborová,
 Eq. (7.9)): for prior `X ∼ N(m, u)` (`u > 0`) and `y i ∼ N(x, Δ)` (`Δ > 0`), the posterior is
@@ -246,13 +258,14 @@ theorem posterior_gaussian_gaussianObs {m : ℝ} {u Δ : ℝ≥0} (hu : u ≠ 0)
   have hΔ' : (0 : ℝ) < Δ := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hΔ)
   have hN : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have hden : (0 : ℝ) < (Fintype.card ι : ℝ) * u + Δ := by positivity
-  set vpost : ℝ≥0 := u * Δ / (⟨(Fintype.card ι : ℝ), hN⟩ * u + Δ)
+  set vpost : ℝ≥0 := Real.toNNReal ((u : ℝ) * Δ / ((Fintype.card ι : ℝ) * u + Δ))
+  have hv_coe : (vpost : ℝ) = (u : ℝ) * Δ / ((Fintype.card ι : ℝ) * u + Δ) :=
+    Real.coe_toNNReal _ (div_nonneg (mul_nonneg hu'.le hΔ'.le) hden.le)
   have hv_ne : vpost ≠ 0 := by
     intro h
     have h0 : (vpost : ℝ) = 0 := by exact_mod_cast h
-    simp only [vpost, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_add] at h0
-    have h0' : (u : ℝ) * Δ / ((Fintype.card ι : ℝ) * u + Δ) = 0 := by simpa using h0
-    exact (div_pos (mul_pos hu' hΔ') hden).ne' h0'
+    rw [hv_coe] at h0
+    exact (div_pos (mul_pos hu' hΔ') hden).ne' h0
   let L : ℝ → (ι → ℝ) → ℝ≥0∞ := fun x y => ENNReal.ofReal (∏ i : ι, gaussianPDFReal x Δ (y i))
   let pre : (ι → ℝ) → ℝ≥0∞ := fun y =>
     ENNReal.ofReal ((√(2 * π * Δ))⁻¹ ^ Fintype.card ι * exp (-(∑ i : ι, y i ^ 2) / (2 * Δ)))
@@ -273,36 +286,22 @@ theorem posterior_gaussian_gaussianObs {m : ℝ} {u Δ : ℝ≥0} (hu : u ≠ 0)
     (fun y => measurable_gaussianPDF _ _)
     (gaussianReal_of_var_ne_zero m hu)
     (fun x => by rw [hκ x, pi_gaussianReal_eq_withDensity hΔ x])
-    (fun y => by rw [hη y, gaussianReal_of_var_ne_zero _ hv_ne]) fun y => .of_forall fun x => ?_
+    (fun y => by
+      rw [hη y, show u * Δ / (⟨(Fintype.card ι : ℝ), Nat.cast_nonneg _⟩ * u + Δ) = vpost from by
+        apply NNReal.eq; rw [hv_coe]; push_cast; rfl,
+        gaussianReal_of_var_ne_zero _ hv_ne]) fun y => .of_forall fun x => ?_
   have hpre_nn : 0 ≤ (√(2 * π * Δ))⁻¹ ^ Fintype.card ι * exp (-(∑ i : ι, y i ^ 2) / (2 * Δ)) := by
     positivity
   have hfac_nn : 0 ≤ √(u * Δ / ((Fintype.card ι : ℝ) * u + Δ) / u) *
       exp (((∑ i : ι, y i) - (Fintype.card ι : ℝ) * m) ^ 2 /
           (2 * Δ * ((Fintype.card ι : ℝ) + Δ / u)) +
         (∑ i : ι, y i) * m / Δ - (Fintype.card ι : ℝ) * m ^ 2 / (2 * Δ)) := by positivity
-  have hsq : gaussianPDFReal m u x *
-      exp (x * (∑ i : ι, y i) / Δ - (Fintype.card ι : ℝ) * x ^ 2 / (2 * Δ)) =
-      √((u : ℝ) * Δ / ((Fintype.card ι : ℝ) * u + Δ) / u) *
-        exp (((∑ i : ι, y i) - (Fintype.card ι : ℝ) * m) ^ 2 /
-            (2 * Δ * ((Fintype.card ι : ℝ) + Δ / u)) +
-          (∑ i : ι, y i) * m / Δ - (Fintype.card ι : ℝ) * m ^ 2 / (2 * Δ)) *
-        gaussianPDFReal ((u * ∑ i : ι, y i + Δ * m) / ((Fintype.card ι : ℝ) * u + Δ))
-          ⟨u * Δ / ((Fintype.card ι : ℝ) * u + Δ), div_nonneg (mul_nonneg hu'.le hΔ'.le) hden.le⟩
-          x :=
-    gaussianPDFReal_mul_exp_obs hu' hΔ' hN x
-  have hv_eq : (vpost : ℝ) = u * Δ / ((Fintype.card ι : ℝ) * u + Δ) := by
-    simp [vpost]
-    rfl
-  have hpdf_eq : gaussianPDFReal ((u * ∑ i : ι, y i + Δ * m) / ((Fintype.card ι : ℝ) * u + Δ))
-      vpost x =
-      gaussianPDFReal ((u * ∑ i : ι, y i + Δ * m) / ((Fintype.card ι : ℝ) * u + Δ))
-        ⟨u * Δ / ((Fintype.card ι : ℝ) * u + Δ), div_nonneg (mul_nonneg hu'.le hΔ'.le) hden.le⟩
-        x := by
-    simp only [gaussianPDFReal, hv_eq]; rfl
-  simp only [gaussianPDF_def]
-  rw [hpdf_eq, ← mul_assoc, ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
-  simp only [c, pre, L]
-  rw [← ENNReal.ofReal_mul hpre_nn, ← ENNReal.ofReal_mul (by positivity)]
+  have hsq := gaussianPDFReal_mul_exp_obs (N := (Fintype.card ι : ℝ)) (S := ∑ i : ι, y i)
+    hu' hΔ' hN x
+  simp only [gaussianPDF_def, c, pre, L]
+  rw [mul_assoc, ← ENNReal.ofReal_mul (by positivity : 0 ≤ _),
+    ← ENNReal.ofReal_mul (by positivity : 0 ≤ _),
+    ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
   congr 1
   rw [prod_gaussianPDFReal_eq_mul_exp hΔ x y]
   calc gaussianPDFReal m u x *
@@ -319,7 +318,7 @@ private theorem gaussianPDFReal_zero_one_mul_exp_obs {N Δ S : ℝ} (hΔ : 0 < �
     (x : ℝ) :
     gaussianPDFReal 0 1 x * exp (x * S / Δ - N * x ^ 2 / (2 * Δ)) =
       √(Δ / (N + Δ)) * exp (S ^ 2 / (2 * Δ * (N + Δ))) *
-        gaussianPDFReal (S / (N + Δ)) ⟨Δ / (N + Δ), div_nonneg hΔ.le (by linarith)⟩ x := by
+        gaussianPDFReal (S / (N + Δ)) (Real.toNNReal (Δ / (N + Δ))) x := by
   have h := gaussianPDFReal_mul_exp_obs (N := N) (m := 0) (u := 1) (Δ := Δ) (S := S)
     (by simp : (0 : ℝ) < (1 : ℝ≥0)) hΔ hN x
   simpa using h
@@ -339,15 +338,16 @@ private theorem gaussianObs_joint_swap_apply_prod {ρ : ℝ} (hρ0 : 0 < ρ) (h�
               ENNReal.ofReal (√(Δ / ((Fintype.card ι : ℝ) + Δ)) *
                 exp ((∑ i : ι, y i) ^ 2 / (2 * Δ * ((Fintype.card ι : ℝ) + Δ)))) *
               gaussianReal ((∑ i : ι, y i) / ((Fintype.card ι : ℝ) + Δ))
-                ⟨Δ / ((Fintype.card ι : ℝ) + Δ), div_nonneg Δ.coe_nonneg (by positivity)⟩ A)
+                (Real.toNNReal (Δ / ((Fintype.card ι : ℝ) + Δ))) A)
         ∂volume := by
   have hΔ' : (0 : ℝ) < Δ := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hΔ)
   have hN : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have hden : 0 < (Fintype.card ι : ℝ) + (Δ : ℝ) := by linarith
-  set postVar : ℝ≥0 := ⟨Δ / ((Fintype.card ι : ℝ) + Δ), div_nonneg hΔ'.le hden.le⟩
+  set postVar : ℝ≥0 := Real.toNNReal (Δ / ((Fintype.card ι : ℝ) + Δ))
   have hv_ne : postVar ≠ 0 := by
     intro h
     have h0 : (postVar : ℝ) = 0 := by exact_mod_cast h
+    rw [Real.coe_toNNReal _ (div_nonneg hΔ'.le hden.le)] at h0
     exact (div_pos hΔ' hden).ne' h0
   let L : ℝ → (ι → ℝ) → ℝ≥0∞ := fun x y => ENNReal.ofReal (∏ i : ι, gaussianPDFReal x Δ (y i))
   let pre : (ι → ℝ) → ℝ≥0∞ := fun y =>
@@ -417,7 +417,7 @@ theorem posterior_gaussBernoulli_gaussianObs {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 
       ENNReal.ofReal (1 / (1 + ((ρ / (1 - ρ)) * √(Δ / ((Fintype.card ι : ℝ) + Δ)) *
         exp ((∑ i : ι, y i) ^ 2 / (2 * Δ * ((Fintype.card ι : ℝ) + Δ))))⁻¹)) •
         gaussianReal ((∑ i : ι, y i) / ((Fintype.card ι : ℝ) + Δ))
-          ⟨Δ / ((Fintype.card ι : ℝ) + Δ), div_nonneg Δ.coe_nonneg (by positivity)⟩) :
+          (Real.toNNReal (Δ / ((Fintype.card ι : ℝ) + Δ)))) :
     η =ᵐ[κ ∘ₘ μ] κ†μ := by
   have hΔ' : (0 : ℝ) < Δ := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hΔ)
   let ratio : (ι → ℝ) → ℝ := fun y =>
@@ -436,7 +436,8 @@ theorem posterior_gaussBernoulli_gaussianObs {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 
     rw [hbind] at h
     rw [h, withDensity_apply _ hs]
     refine setLIntegral_congr_fun hs fun y _ => ?_
-    simp only [Set.indicator_univ, Pi.one_apply, mul_one, measure_univ]
+    simp only [Set.indicator_univ, Pi.one_apply, mul_one]
+    rw [measure_univ, mul_one]
     congr 1; rw [mul_add, mul_one]; congr 1
     rw [← ENNReal.ofReal_mul hρ0.le, ← ENNReal.ofReal_mul (by linarith : 0 ≤ 1 - ρ)]
     congr 1; simp only [ratio]; field_simp
@@ -450,7 +451,7 @@ theorem posterior_gaussBernoulli_gaussianObs {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 
     restrict_withDensity hB, lintegral_withDensity_eq_lintegral_mul _ hd_m hη_m]
   refine setLIntegral_congr_fun hB fun y _ => ?_
   simp only [Pi.mul_apply, mul_assoc]
-  congr 1
+  refine congrArg (pre y * ·) ?_
   have hpos : 0 < ratio y := by positivity
   have h1 : ENNReal.ofReal (1 - ρ) * (1 + ENNReal.ofReal (ratio y)) *
       ENNReal.ofReal (1 / (1 + ratio y)) = ENNReal.ofReal (1 - ρ) := by
@@ -468,8 +469,8 @@ theorem posterior_gaussBernoulli_gaussianObs {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 
   have hηy : η y A = ENNReal.ofReal (1 / (1 + ratio y)) * A.indicator 1 0 +
       ENNReal.ofReal (1 / (1 + (ratio y)⁻¹)) *
         gaussianReal ((∑ i : ι, y i) / ((Fintype.card ι : ℝ) + Δ))
-          ⟨Δ / ((Fintype.card ι : ℝ) + Δ), div_nonneg Δ.coe_nonneg (by positivity)⟩ A := by
-    rw [hη y, Measure.add_apply, Measure.smul_apply, Measure.smul_apply, smul_eq_mul, smul_eq_mul,
+          (Real.toNNReal (Δ / ((Fintype.card ι : ℝ) + Δ))) A := by
+    rw [hη y, add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
       Measure.dirac_apply' _ hA]
   rw [hηy, mul_add, ← mul_assoc, h1, ← mul_assoc, h2]
   rfl

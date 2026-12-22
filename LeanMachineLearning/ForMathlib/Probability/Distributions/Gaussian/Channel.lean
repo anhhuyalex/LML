@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import TauCeti.InformationTheory.DifferentialEntropy.Gaussian
 public import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 public import TauCeti.InformationTheory.KullbackLeibler.WithDensity
+public import TauCeti.MeasureTheory.Group.Convolution.Integrable
 public import TauCeti.Probability.DenoisingDiffusion.Tweedie
 public import TauCeti.Probability.Kernel.Posterior
 
@@ -50,6 +51,14 @@ entropy (`TauCeti.differentialEntropy`):
 * `ProbabilityTheory.gaussianChannelFreeEntropy`
 * `ProbabilityTheory.gaussianChannelMutualInfo`
 
+## Main results
+
+* `ProbabilityTheory.klDiv_conv_multivariateGaussian_eq_freeEntropy`
+* `ProbabilityTheory.differentialEntropy_conv_multivariateGaussian_eq`
+* `ProbabilityTheory.klDiv_compProd_gaussianKernel_eq_mutualInfo`
+* `ProbabilityTheory.differentialEntropy_gaussianReal`
+* `ProbabilityTheory.differentialEntropy_gaussianKernel_eq_const`
+
 ## References
 
 * F. Krzakala and L. Zdeborová, *Statistical physics of inference*, Chapter 7, Sections 7.2.1,
@@ -79,6 +88,7 @@ def gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι)) (lam : ℝ)
   ∫ x, exp (lam * inner ℝ x y - lam * ‖x‖ ^ 2 / 2) ∂μ
 
 /-- Unfolding lemma for `gaussianChannelZ`. -/
+omit [DecidableEq ι] in
 theorem gaussianChannelZ_def (μ : Measure (EuclideanSpace ℝ ι)) (lam : ℝ)
     (y : EuclideanSpace ℝ ι) :
     gaussianChannelZ μ lam y = ∫ x, exp (lam * inner ℝ x y - lam * ‖x‖ ^ 2 / 2) ∂μ :=
@@ -115,7 +125,7 @@ theorem multivariateGaussianPDFReal_sub_eq_mul_exp {Δ : ℝ} (hΔ : 0 < Δ)
       multivariateGaussianPDFReal 0 (Δ • (1 : Matrix ι ι ℝ)) y *
         exp (Δ⁻¹ * inner ℝ x y - Δ⁻¹ * ‖x‖ ^ 2 / 2) := by
   have hinv : (Δ • (1 : Matrix ι ι ℝ))⁻¹ = Δ⁻¹ • (1 : Matrix ι ι ℝ) := by
-    rw [Matrix.inv_smul _ hΔ.ne', inv_one]
+    simpa using Matrix.inv_smul' (Units.mk0 Δ hΔ.ne') (by simp : IsUnit (1 : Matrix ι ι ℝ).det)
   have hnorm (z : EuclideanSpace ℝ ι) :
       inner ℝ (z - 0) ((Δ • (1 : Matrix ι ι ℝ))⁻¹.toEuclideanLin (z - 0)) = Δ⁻¹ * ‖z‖ ^ 2 := by
     simp [hinv, map_smul, inner_smul_right, real_inner_self_eq_norm_sq]
@@ -131,22 +141,38 @@ theorem smoothedDensity_eq_mul_gaussianChannelZ (μ : Measure (EuclideanSpace �
     smoothedDensity μ 1 (√Δ) y =
       multivariateGaussianPDFReal 0 (Δ • (1 : Matrix ι ι ℝ)) y *
         gaussianChannelZ μ Δ⁻¹ y := by
-  simp only [smoothedDensity, one_smul, sq_sqrt hΔ.le, gaussianChannelZ_def]
+  simp only [smoothedDensity_apply, one_smul, sq_sqrt hΔ.le, gaussianChannelZ_def]
   rw [← integral_const_mul]
   exact integral_congr_ae (.of_forall fun x =>
     multivariateGaussianPDFReal_sub_eq_mul_exp hΔ x y)
 
 /-- `gaussianChannelZ μ Δ⁻¹ y` is strictly positive for any finite nonzero prior `μ` and
 `Δ > 0`. -/
+omit [DecidableEq ι] in
 theorem gaussianChannelZ_pos (μ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ] [NeZero μ]
     {Δ : ℝ} (hΔ : 0 < Δ) (y : EuclideanSpace ℝ ι) :
     0 < gaussianChannelZ μ Δ⁻¹ y := by
+  classical
   have hs : √Δ ≠ 0 := (sqrt_pos.2 hΔ).ne'
   have hp : 0 < smoothedDensity μ 1 (√Δ) y := smoothedDensity_pos (c := 1) hs y
   have hφ : 0 < multivariateGaussianPDFReal 0 (Δ • (1 : Matrix ι ι ℝ)) y :=
-    multivariateGaussianPDFReal_pos _ (Matrix.PosDef.one.smul hΔ) y
+    multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul hΔ).det_pos 0 y
   rw [smoothedDensity_eq_mul_gaussianChannelZ μ hΔ y] at hp
   exact pos_of_mul_pos_right hp hφ.le
+
+/-- `y ↦ gaussianChannelZ μ Δ⁻¹ y` is measurable for any `SFinite` prior `μ` and `Δ > 0`. -/
+private theorem measurable_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι)) [SFinite μ]
+    {Δ : ℝ} (hΔ : 0 < Δ) :
+    Measurable (gaussianChannelZ μ Δ⁻¹) := by
+  have heq (y : EuclideanSpace ℝ ι) : gaussianChannelZ μ Δ⁻¹ y =
+      smoothedDensity μ 1 (√Δ) y / multivariateGaussianPDFReal 0 (Δ • (1 : Matrix ι ι ℝ)) y := by
+    have hφ := (multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul hΔ).det_pos 0 y).ne'
+    rw [smoothedDensity_eq_mul_gaussianChannelZ μ hΔ y, mul_div_cancel_left₀ _ hφ]
+  have hfun : gaussianChannelZ μ Δ⁻¹ = fun y =>
+      smoothedDensity μ 1 (√Δ) y / multivariateGaussianPDFReal 0 (Δ • (1 : Matrix ι ι ℝ)) y :=
+    funext heq
+  rw [hfun]
+  exact (measurable_smoothedDensity μ 1 (√Δ)).div (by fun_prop)
 
 /-- The output law `μ ∗ N(0, Δ I)` is `N(0, Δ I)` tilted by the likelihood ratio
 `gaussianChannelZ μ Δ⁻¹`. -/
@@ -155,17 +181,23 @@ theorem conv_multivariateGaussian_eq_withDensity_gaussianChannelZ
     μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)) =
       (multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))).withDensity
         fun y => ENNReal.ofReal (gaussianChannelZ μ Δ⁻¹ y) := by
-  set γ := multivariateGaussian (0 : EuclideanSpace ℝ ι) (Δ • (1 : Matrix ι ι ℝ))
+  have hS : (Δ • (1 : Matrix ι ι ℝ)).PosDef := Matrix.PosDef.one.smul hΔ
   have hs : √Δ ≠ 0 := (sqrt_pos.2 hΔ).ne'
   have hconv := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ) hs
   rw [sq_sqrt hΔ.le] at hconv
-  have hγ : γ = volume.withDensity fun y =>
-      ENNReal.ofReal (multivariateGaussianPDFReal 0 (Δ • (1 : Matrix ι ι ℝ)) y) :=
-    multivariateGaussian_eq_withDensity_pdf 0 (Matrix.PosDef.one.smul hΔ)
-  rw [hconv, hγ, ← withDensity_mul _ (by fun_prop) (by fun_prop)]
-  congr 1; ext y
+  have hγ : multivariateGaussian (0 : EuclideanSpace ℝ ι) (Δ • (1 : Matrix ι ι ℝ)) =
+      volume.withDensity fun y =>
+        ENNReal.ofReal (multivariateGaussianPDFReal 0 (Δ • (1 : Matrix ι ι ℝ)) y) :=
+    multivariateGaussian_eq_withDensity hS 0
+  have hmZ : Measurable fun y => ENNReal.ofReal (gaussianChannelZ μ Δ⁻¹ y) :=
+    (measurable_gaussianChannelZ μ hΔ).ennreal_ofReal
+  rw [hconv, hγ, ← withDensity_mul _ (by fun_prop) hmZ]
+  congr 1; funext y
+  change ENNReal.ofReal (smoothedDensity μ 1 (√Δ) y) =
+    ENNReal.ofReal (multivariateGaussianPDFReal 0 (Δ • (1 : Matrix ι ι ℝ)) y) *
+      ENNReal.ofReal (gaussianChannelZ μ Δ⁻¹ y)
   rw [smoothedDensity_eq_mul_gaussianChannelZ μ hΔ y,
-    ENNReal.ofReal_mul (multivariateGaussianPDFReal_pos _ (Matrix.PosDef.one.smul hΔ) y).le]
+    ENNReal.ofReal_mul (multivariateGaussianPDFReal_pos hS.det_pos 0 y).le]
 
 /-- The Radon--Nikodym derivative of `μ ∗ N(0, Δ I)` with respect to `N(0, Δ I)` is
 `gaussianChannelZ μ Δ⁻¹` almost everywhere. -/
@@ -176,7 +208,7 @@ theorem rnDeriv_conv_multivariateGaussian_ae_eq
       multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))]
       fun y => ENNReal.ofReal (gaussianChannelZ μ Δ⁻¹ y) := by
   rw [conv_multivariateGaussian_eq_withDensity_gaussianChannelZ μ hΔ]
-  exact Measure.rnDeriv_withDensity _ (by fun_prop)
+  exact Measure.rnDeriv_withDensity _ (measurable_gaussianChannelZ μ hΔ).ennreal_ofReal
 
 /-- **Free entropy equals KL divergence** (Krzakala--Zdeborová, Eq. (7.34)): for any probability
 prior `μ` on `EuclideanSpace ℝ ι` and noise variance `Δ > 0`,
@@ -189,14 +221,18 @@ theorem klDiv_conv_multivariateGaussian_eq_freeEntropy
     klDiv (μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)))
         (multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) =
       ENNReal.ofReal (gaussianChannelFreeEntropy μ Δ⁻¹) := by
-  set γ := multivariateGaussian (0 : EuclideanSpace ℝ ι) (Δ • (1 : Matrix ι ι ℝ))
-  set P := μ ∗ γ
-  have hac : P ≪ γ := by
+  have hac : μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)) ≪
+      multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)) := by
     rw [conv_multivariateGaussian_eq_withDensity_gaussianChannelZ μ hΔ]
     exact withDensity_absolutelyContinuous _ _
-  have hllr : llr P γ =ᵐ[P] fun y => log (gaussianChannelZ μ Δ⁻¹ y) := by
+  have hllr : llr (μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)))
+      (multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) =ᵐ[
+        μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))]
+      fun y => log (gaussianChannelZ μ Δ⁻¹ y) := by
     filter_upwards [hac.ae_le (rnDeriv_conv_multivariateGaussian_ae_eq μ hΔ)] with y hy
-    rw [llr_def, hy, ENNReal.toReal_ofReal (gaussianChannelZ_pos μ hΔ y).le]
+    change log ((μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))).rnDeriv
+      (multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) y).toReal = _
+    rw [hy, ENNReal.toReal_ofReal (gaussianChannelZ_pos μ hΔ y).le]
   rw [klDiv_of_ac_of_integrable hac (hint.congr hllr.symm), probReal_univ, probReal_univ,
     add_sub_cancel_right, integral_congr_ae hllr, gaussianChannelFreeEntropy_def]
 
@@ -217,10 +253,9 @@ theorem differentialEntropy_conv_multivariateGaussian_eq
   have hP2 : MemLp id 2 P := Measure.memLp_id_conv hμ IsGaussian.memLp_two_id
   have hS : (Δ • (1 : Matrix ι ι ℝ)).PosDef := Matrix.PosDef.one.smul hΔ
   have hkl := klDiv_multivariateGaussian_eq_sub_differentialEntropy hP2 hS 0
-  have hdet : (Δ • (1 : Matrix ι ι ℝ)).det = Δ ^ Fintype.card ι := by
-    simp [Matrix.det_smul]
+  have hdet : (Δ • (1 : Matrix ι ι ℝ)).det = Δ ^ Fintype.card ι := by simp
   have hinv : (Δ • (1 : Matrix ι ι ℝ))⁻¹ = Δ⁻¹ • (1 : Matrix ι ι ℝ) := by
-    rw [Matrix.inv_smul _ hΔ.ne', inv_one]
+    simpa using Matrix.inv_smul' (Units.mk0 Δ hΔ.ne') (by simp : IsUnit (1 : Matrix ι ι ℝ).det)
   have hquad : ∫ y, inner ℝ (y - 0) ((Δ • (1 : Matrix ι ι ℝ))⁻¹.toEuclideanLin (y - 0)) ∂P =
       Δ⁻¹ * ∫ y, ‖y‖ ^ 2 ∂P := by
     rw [← integral_const_mul]
@@ -229,13 +264,24 @@ theorem differentialEntropy_conv_multivariateGaussian_eq
   have hlog : log ((2 * π) ^ Fintype.card ι * (Δ • (1 : Matrix ι ι ℝ)).det) / 2 =
       (Fintype.card ι : ℝ) * log (2 * π * Δ) / 2 := by
     rw [hdet, ← mul_pow, log_pow]
+  have hF_nn : 0 ≤ gaussianChannelFreeEntropy μ Δ⁻¹ := by
+    have h0 : 0 ≤ (klDiv P γ).toReal := ENNReal.toReal_nonneg
+    rw [klDiv_conv_multivariateGaussian_eq_freeEntropy μ hΔ hint] at h0
+    by_contra hlt; push_neg at hlt
+    exact (klDiv_conv_multivariateGaussian_eq_freeEntropy μ hΔ hint |> fun heq => by
+      have hne := klDiv_ne_top_iff.2 (by
+        have hac : P ≪ γ := by
+          change μ ∗ multivariateGaussian 0 (Δ • 1) ≪ multivariateGaussian 0 (Δ • 1)
+          rw [conv_multivariateGaussian_eq_withDensity_gaussianChannelZ μ hΔ]
+          exact withDensity_absolutelyContinuous _ _
+        refine ⟨hac, hint.congr ?_⟩
+        filter_upwards [hac.ae_le (rnDeriv_conv_multivariateGaussian_ae_eq μ hΔ)] with y hy
+        change log (P.rnDeriv γ y).toReal = _
+        rw [hy, ENNReal.toReal_ofReal (gaussianChannelZ_pos μ hΔ y).le])
+      simp [heq] at h0)
   have hleft : (klDiv P γ : EReal) = ((gaussianChannelFreeEntropy μ Δ⁻¹ : ℝ) : EReal) := by
-    rw [klDiv_conv_multivariateGaussian_eq_freeEntropy μ hΔ hint,
-      EReal.coe_ennreal_ofReal (by
-        have h0 : 0 ≤ (klDiv P γ).toReal := ENNReal.toReal_nonneg
-        rw [klDiv_conv_multivariateGaussian_eq_freeEntropy μ hΔ hint] at h0
-        by_contra hlt; push_neg at hlt
-        exact not_lt.2 (EReal.coe_nonneg.1 (by simp)) hlt)]
+    rw [klDiv_conv_multivariateGaussian_eq_freeEntropy μ hΔ hint, EReal.coe_ennreal_ofReal,
+      max_eq_left hF_nn]
   rw [hleft, hlog, hquad] at hkl
   have hsub : ((∫ y, ‖y‖ ^ 2 ∂P) / (2 * Δ) + (Fintype.card ι : ℝ) * log (2 * π * Δ) / 2 -
       gaussianChannelFreeEntropy μ Δ⁻¹ : ℝ) =
@@ -250,6 +296,49 @@ theorem differentialEntropy_conv_multivariateGaussian_eq
   | coe r =>
     norm_cast at this ⊢
     linarith
+
+/-- The joint law `(X, Y)` of the isotropic Gaussian channel is `(μ × P_Y)` tilted by
+`exp (Δ⁻¹ * ⟪x, y⟫ - Δ⁻¹ * ‖x‖² / 2) / Z(Δ⁻¹, y)`. -/
+private theorem compProd_gaussianKernel_eq_withDensity
+    (μ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ] {Δ : ℝ} (hΔ : 0 < Δ) :
+    μ ⊗ₘ gaussianKernel 1 Δ =
+      (μ.prod (μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)))).withDensity fun p =>
+        ENNReal.ofReal (exp (Δ⁻¹ * inner ℝ p.1 p.2 - Δ⁻¹ * ‖p.1‖ ^ 2 / 2) /
+          gaussianChannelZ μ Δ⁻¹ p.2) := by
+  set γ := multivariateGaussian (0 : EuclideanSpace ℝ ι) (Δ • (1 : Matrix ι ι ℝ))
+  set P := μ ∗ γ
+  set r : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ≥0∞ := fun p =>
+    ENNReal.ofReal (exp (Δ⁻¹ * inner ℝ p.1 p.2 - Δ⁻¹ * ‖p.1‖ ^ 2 / 2) /
+      gaussianChannelZ μ Δ⁻¹ p.2)
+  have hS : (Δ • (1 : Matrix ι ι ℝ)).PosDef := Matrix.PosDef.one.smul hΔ
+  have hZ_m := measurable_gaussianChannelZ μ hΔ
+  have hr_meas : Measurable r := by
+    refine Measurable.ennreal_ofReal (Measurable.div ?_ (hZ_m.comp measurable_snd))
+    fun_prop
+  have hslice (x : EuclideanSpace ℝ ι) :
+      gaussianKernel 1 Δ x = P.withDensity fun y => r (x, y) := by
+    have hP : P = γ.withDensity fun y => ENNReal.ofReal (gaussianChannelZ μ Δ⁻¹ y) :=
+      conv_multivariateGaussian_eq_withDensity_gaussianChannelZ μ hΔ
+    have hγ : γ = volume.withDensity (multivariateGaussianPDF 0 (Δ • (1 : Matrix ι ι ℝ))) :=
+      multivariateGaussian_eq_withDensity hS 0
+    rw [gaussianKernel_apply, one_smul, multivariateGaussian_eq_withDensity hS x, hP, hγ,
+      ← withDensity_mul _ (by fun_prop) hZ_m.ennreal_ofReal,
+      ← withDensity_mul _ (by fun_prop) (hr_meas.comp measurable_prodMk_left)]
+    congr 1; funext y
+    have hφ := (multivariateGaussianPDFReal_pos hS.det_pos 0 y).le
+    have hZ := (gaussianChannelZ_pos μ hΔ y).le
+    have hZ_ne := (gaussianChannelZ_pos μ hΔ y).ne'
+    simp only [Pi.mul_apply, r, multivariateGaussianPDF_def,
+      multivariateGaussianPDFReal_sub_eq_mul_exp hΔ x y,
+      ← ENNReal.ofReal_mul (mul_nonneg hφ hZ), ← ENNReal.ofReal_mul hφ]
+    congr 1; field_simp
+  ext s hs
+  rw [Measure.compProd_apply hs, withDensity_apply _ hs, ← lintegral_indicator hs,
+    lintegral_prod _ (hr_meas.indicator hs).aemeasurable]
+  refine lintegral_congr fun x => ?_
+  rw [hslice x, withDensity_apply _ (measurable_prodMk_left hs),
+    ← lintegral_indicator (measurable_prodMk_left hs)]
+  rfl
 
 /-- **Mutual information in terms of free entropy** (Krzakala--Zdeborová, Eq. (7.39), fixing the
 sign typo in (7.38)): for any probability prior `μ` on `EuclideanSpace ℝ ι` with `MemLp id 2 μ`
@@ -266,51 +355,33 @@ theorem klDiv_compProd_gaussianKernel_eq_mutualInfo
   set P := μ ∗ γ
   set Q := μ ⊗ₘ gaussianKernel 1 Δ
   set R := μ.prod P
-  set r : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ≥0∞ := fun p =>
-    ENNReal.ofReal (exp (Δ⁻¹ * inner ℝ p.1 p.2 - Δ⁻¹ * ‖p.1‖ ^ 2 / 2) /
-      gaussianChannelZ μ Δ⁻¹ p.2)
   have hS : (Δ • (1 : Matrix ι ι ℝ)).PosDef := Matrix.PosDef.one.smul hΔ
-  have hZ_pos (y) : 0 < gaussianChannelZ μ Δ⁻¹ y := gaussianChannelZ_pos μ hΔ y
-  have hr_meas : Measurable r := by
-    have hZ_meas : Measurable fun y => gaussianChannelZ μ Δ⁻¹ y := by
-      simp_rw [gaussianChannelZ_def]
-      exact (by fun_prop : Measurable fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι =>
-        exp (Δ⁻¹ * inner ℝ p.2 p.1 - Δ⁻¹ * ‖p.2‖ ^ 2 / 2)).stronglyMeasurable.integral_prod_right'
-        |>.measurable
-    fun_prop
-  have hQR : Q = R.withDensity r := by
-    have hslice (x : EuclideanSpace ℝ ι) :
-        gaussianKernel 1 Δ x = P.withDensity fun y => r (x, y) := by
-      rw [gaussianKernel_apply, one_smul, multivariateGaussian_eq_withDensity hS x,
-        conv_multivariateGaussian_eq_withDensity_gaussianChannelZ μ hΔ,
-        multivariateGaussian_eq_withDensity hS 0,
-        ← withDensity_mul _ (by fun_prop) (by fun_prop),
-        ← withDensity_mul _ (by fun_prop) (by fun_prop)]
-      congr 1; ext y
-      have hφ := (multivariateGaussianPDFReal_pos 0 hS y).le
-      have hZ := (hZ_pos y).le
-      simp only [Pi.mul_apply, r, multivariateGaussianPDFReal_sub_eq_mul_exp hΔ x y,
-        ← ENNReal.ofReal_mul (mul_nonneg hφ hZ), ← ENNReal.ofReal_mul hφ]
-      congr 1; field_simp
-    ext s hs
-    rw [Measure.compProd_apply hs, withDensity_apply _ hs,
-      lintegral_prod _ (hr_meas.indicator hs).aemeasurable]
-    refine lintegral_congr fun x => ?_
-    rw [hslice x, withDensity_apply _ (measurable_prodMk_left hs),
-      ← lintegral_indicator (measurable_prodMk_left hs)]
-    rfl
-  have hac : Q ≪ R := hQR ▸ withDensity_absolutelyContinuous R r
+  have hZ_m := measurable_gaussianChannelZ μ hΔ
+  have hQR : Q = R.withDensity fun p =>
+      ENNReal.ofReal (exp (Δ⁻¹ * inner ℝ p.1 p.2 - Δ⁻¹ * ‖p.1‖ ^ 2 / 2) /
+        gaussianChannelZ μ Δ⁻¹ p.2) :=
+    compProd_gaussianKernel_eq_withDensity μ hΔ
+  have hr_meas : Measurable fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι =>
+      ENNReal.ofReal (exp (Δ⁻¹ * inner ℝ p.1 p.2 - Δ⁻¹ * ‖p.1‖ ^ 2 / 2) /
+        gaussianChannelZ μ Δ⁻¹ p.2) :=
+    Measurable.ennreal_ofReal (Measurable.div (by fun_prop) (hZ_m.comp measurable_snd))
+  have hac : Q ≪ R := hQR ▸ withDensity_absolutelyContinuous R _
   have hllr : llr Q R =ᵐ[Q] fun p =>
       Δ⁻¹ * inner ℝ p.1 p.2 - Δ⁻¹ * ‖p.1‖ ^ 2 / 2 - log (gaussianChannelZ μ Δ⁻¹ p.2) := by
-    have hrn : Q.rnDeriv R =ᵐ[R] r := hQR ▸ Measure.rnDeriv_withDensity R hr_meas
+    have hrn := hQR ▸ Measure.rnDeriv_withDensity R hr_meas
     filter_upwards [hac.ae_le hrn] with p hp
+    have hZ_pos := gaussianChannelZ_pos μ hΔ p.2
     have hpos : 0 < exp (Δ⁻¹ * inner ℝ p.1 p.2 - Δ⁻¹ * ‖p.1‖ ^ 2 / 2) /
-        gaussianChannelZ μ Δ⁻¹ p.2 := div_pos (exp_pos _) (hZ_pos p.2)
-    rw [llr_def, hp, ENNReal.toReal_ofReal hpos.le, log_div (exp_pos _).ne' (hZ_pos p.2).ne',
-      log_exp]
+        gaussianChannelZ μ Δ⁻¹ p.2 := div_pos (exp_pos _) hZ_pos
+    change log (Q.rnDeriv R p).toReal = _
+    rw [hp, ENNReal.toReal_ofReal hpos.le, log_div (exp_pos _).ne' hZ_pos.ne', log_exp]
   have hsnd : Q.snd = P := by
-    rw [Measure.snd_compProd, ← conv_multivariateGaussian_eq_withDensity_gaussianChannelZ μ hΔ]
-    exact Measure.bind_congr_right fun x => by simp [gaussianKernel_apply, one_smul]
+    have hs : √Δ ≠ 0 := (sqrt_pos.2 hΔ).ne'
+    rw [Measure.snd_compProd]
+    have h1 := bind_gaussianKernel_eq_withDensity_smoothedDensity (μ₀ := μ) (c := 1) hs
+    have h2 := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ) hs
+    rw [sq_sqrt hΔ.le] at h1 h2
+    exact h1.trans h2.symm
   have hL2_x : MemLp (fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι => p.1) 2 Q :=
     hμ.comp_measurePreserving ⟨measurable_fst, by rw [← Measure.fst, Measure.fst_compProd]⟩
   have hL2_y : MemLp (fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι => p.2) 2 Q :=
@@ -324,9 +395,9 @@ theorem klDiv_compProd_gaussianKernel_eq_mutualInfo
       Δ⁻¹ * ‖p.1‖ ^ 2 / 2) Q :=
     ((hL2_x.integrable_norm_pow two_ne_zero).const_mul _).div_const 2
   have hint_log : Integrable (fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι =>
-      log (gaussianChannelZ μ Δ⁻¹ p.2)) Q := by
-    have : P = Q.snd := hsnd.symm
-    exact (this ▸ hint).comp_measurePreserving ⟨measurable_snd, by rw [← Measure.snd, hsnd]⟩
+      log (gaussianChannelZ μ Δ⁻¹ p.2)) Q :=
+    Integrable.comp_measurePreserving (hsnd.symm ▸ hint)
+      ⟨measurable_snd, by rw [← Measure.snd, hsnd]⟩
   have hI_xy : ∫ p, inner ℝ p.1 p.2 ∂Q = ∫ x, ‖x‖ ^ 2 ∂μ := by
     have hraw := Measure.integral_compProd (hint_xy.const_mul Δ)
     simp_rw [← mul_assoc, mul_inv_cancel₀ hΔ.ne', one_mul] at hraw
@@ -334,9 +405,11 @@ theorem klDiv_compProd_gaussianKernel_eq_mutualInfo
     refine integral_congr_ae (.of_forall fun x => ?_)
     have hmean : ∫ y, y ∂gaussianKernel 1 Δ x = x := by
       rw [gaussianKernel_apply, one_smul]
-      exact integral_id_multivariateGaussian x hS.posSemidef
-    have h := (innerSL ℝ x).integral_comp_comm
-      (by rw [gaussianKernel_apply, one_smul]; exact IsGaussian.integrable_id)
+      exact integral_id_multivariateGaussian
+    have hint_id : Integrable (id : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+        (gaussianKernel 1 Δ x) := by
+      rw [gaussianKernel_apply, one_smul]; exact IsGaussian.integrable_id
+    have h := (innerSL ℝ x).integral_comp_comm hint_id
     simpa [hmean, real_inner_self_eq_norm_sq] using h
   have hI_x2 : ∫ p, ‖p.1‖ ^ 2 ∂Q = ∫ x, ‖x‖ ^ 2 ∂μ := by
     have := integral_map (μ := Q) measurable_fst.aemeasurable
@@ -377,29 +450,31 @@ theorem differentialEntropy_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) 
   have he_mp : MeasurePreserving e volume volume := e.measurePreserving
   have hmap : (gaussianReal m v).map e =
       multivariateGaussian (e m) ((v : ℝ) • (1 : Matrix (Fin 1) (Fin 1) ℝ)) := by
-    have h1 : (gaussianReal m v).map e =
-        (gaussianReal m v).map (fun x : ℝ => EuclideanSpace.single (0 : Fin 1) x) := by
-      congr 1; funext x; ext i; fin_cases i; simp [e]
-    rw [h1]
     have hpdf : (gaussianReal m v).map e =
         volume.withDensity (multivariateGaussianPDF (e m) ((v : ℝ) • 1)) := by
-      have hG := gaussianReal_of_var_ne_zero m hv
-      have hM : MeasurePreserving e volume volume := he_mp
-      rw [← h1, hG]
+      rw [gaussianReal_of_var_ne_zero m hv]
       ext s hs
       rw [Measure.map_apply e.measurable hs, withDensity_apply _ (e.measurable.preimage hs),
-        withDensity_apply _ hs, ← hM.setLIntegral_comp_preimage_emb e.toHomeomorph.measurableEmbedding]
+        withDensity_apply _ hs, ← he_mp.setLIntegral_comp_preimage_emb
+          e.toHomeomorph.measurableEmbedding]
       refine setLIntegral_congr_fun (e.measurable.preimage hs) fun x _ => ?_
-      simp [gaussianPDF, gaussianPDFReal, multivariateGaussianPDF, multivariateGaussianPDFReal,
-        Matrix.det_smul, Matrix.inv_smul _ hvpos.ne', EuclideanSpace.inner_eq_star_dotProduct,
-        e, Real.rpow_neg (by positivity : 0 ≤ 2 * π), Real.rpow_neg hvpos.le,
+      have hinv : ((v : ℝ) • (1 : Matrix (Fin 1) (Fin 1) ℝ))⁻¹ = (v : ℝ)⁻¹ • 1 := by
+        simpa using Matrix.inv_smul' (Units.mk0 (v : ℝ) hvpos.ne')
+          (by simp : IsUnit (1 : Matrix (Fin 1) (Fin 1) ℝ).det)
+      simp only [gaussianPDF_def, gaussianPDFReal, multivariateGaussianPDF_def,
+        multivariateGaussianPDFReal, hinv, Matrix.det_smul, Matrix.det_one, mul_one,
+        Fintype.card_fin, pow_one, map_smul, inner_smul_right,
+        show (e x - e m) = e (x - m) from (map_sub e x m).symm,
+        real_inner_self_eq_norm_sq, e.norm_map, Real.norm_eq_abs, sq_abs,
+        Real.rpow_neg (by positivity : 0 ≤ 2 * π), Real.rpow_neg hvpos.le,
         ← Real.sqrt_eq_rpow, Real.sqrt_mul (by positivity : 0 ≤ 2 * π)]
-      ring_nf
+      congr 1; ring_nf
     rw [hpdf, ← multivariateGaussian_eq_withDensity hS (e m)]
   have h := differentialEntropy_multivariateGaussian hS (e m)
   rw [← hmap] at h
-  have hinv := differentialEntropy_map_of_measurePreserving (e := e.toHomeomorph.toMeasurableEquiv)
-    he_mp (gaussianReal m v)
+  have hinv := he_mp.internalEnergy_map (μ := gaussianReal m v)
+  change differentialEntropy (gaussianReal m v) = _
+  simp only [differentialEntropy_eq_neg_boltzmannEntropy, boltzmannEntropy_def] at h ⊢
   simpa [Matrix.det_smul, pow_one, mul_assoc] using hinv.symm.trans h
 
 /-- **Conditional differential entropy of an additive Gaussian channel** (Krzakala--Zdeborová,

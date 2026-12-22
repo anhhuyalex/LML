@@ -81,14 +81,15 @@ beautiful, elegant and insightful library takes precedence over an unreadable, u
 In your searches, note every duplicated lemma or statement that can be generalized, and add it to the
 plan's to-do list.
 
-**Where things stand (21 December 2026, after commit `642ff38b`).** Chapters 1–6 are complete and the
-library builds (full `lake build`, 16121 jobs, green; `lake lint` and `checkdecls` passed on the registered
-files). Chapter 7 is started but not finished: `Bayes/Estimation.lean` (K1: MMSE, MMAE, optimal Bayes
-decision, Nishimori identity) is registered and builds; `Gaussian/Channel.lean` and `Gaussian/Posteriors.lean`
-(K2) build with warnings but are **not registered**; `Gaussian/SparseVectorDenoising.lean` (K4) has 12
-compile errors and four `sorry`; `Gaussian/IMMSE.lean` (K3) has three `sorry`. None of the four is in
-`LeanMachineLearning.lean`, and none is in the blueprint. The full review, with the duplicates D6–D11 to
-fix, is in `docs/Zdeborova_plan.md`, section "Review of the last ten commits `11056d99..642ff38b`".
+**Where things stand (22 December 2026, after commit `642ff38b` plus uncommitted dedupe edits).** Chapters 1–6
+are complete and every duplicate-search item of the plan (G30 excepted) is done: the library builds in full
+(16159 jobs) and `lake lint` passed on the registered files. Chapter 7 is started but not finished:
+`Bayes/Estimation.lean` (K1: MMSE, MMAE, optimal Bayes decision, Nishimori identity) is registered and
+builds; `Gaussian/Channel.lean` and `Gaussian/Posteriors.lean` (K2) build with warnings but are **not
+registered**; `Gaussian/SparseVectorDenoising.lean` (K4) has 12 compile errors and four `sorry`;
+`Gaussian/IMMSE.lean` (K3) has three `sorry`. None of the four is in `LeanMachineLearning.lean`, and none is
+in the blueprint. The full review, with the duplicates D6–D11 to fix, is in `docs/Zdeborova_plan.md`,
+section "Review of the last ten commits `11056d99..642ff38b`".
 `VerifyRepository` has not been run (the tool was unavailable).
 
 0. **Chapter 7 (continue).** The plan section "Chapter 7" of `docs/Zdeborova_plan.md` lists K1–K6 with the
@@ -111,20 +112,15 @@ fix, is in `docs/Zdeborova_plan.md`, section "Review of the last ten commits `11
 1. **Verify** (after each group of Chapter 7 results, and once at the end). Run the full `lake build`, `lake lint`, `lake exe checkdecls
    blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex` (output to a
    scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.
-2. **Finish G31b (near-duplicates against Tau Ceti and Mathlib).** Open items, all in the plan under
-   G31b: compare LML's `HasSubexponentialMGF X c b μ` with `TauCeti.Probability.HasSubexponentialMGF`
-   (different parametrization: if one converts to the other by a one-line change of variables, keep one), and
-   compare the lemmas "adapted from TauCeti" in `TanhFixedPoint.lean` and `GaussianCentralMoments.lean` with
-   their Tau Ceti originals by statement (LeanExploreSearch and `rg`, not only by name).
-3. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
+2. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
    Tau Ceti and Mathlib; renamed lemmas in blueprint `\lean{}` lists). Search the other way too: new
    Tau Ceti results that make one of our `ForMathlib` lemmas redundant.
-4. **Tau Ceti conventions on the Chapter 6 files** (`Potts*.lean`, `RegularZeroField.lean`,
+3. **Tau Ceti conventions on the Chapter 6 files** (`Potts*.lean`, `RegularZeroField.lean`,
    `FixedCardinalityTransfer.lean`, `RandomSum.lean`, `Dynamics/FixedPoints/Limit.lean`) and on every
    Chapter 7 file: module docstrings with `## Main results`, Q1–Q5 lines for the report, and a row in
    `docs/TauCeti_improvement_candidates.md` (it exists) for each LML lemma that is strictly more general
    than Tau Ceti's.
-5. **Beyond the goal (only if 1–4 are done).** Plan items still marked open under "To do" are all
+4. **Beyond the goal (only if 0–3 are done).** Plan items still marked open under "To do" are all
    recorded as *Kept: no caller*; take one only if a later result needs it. The recorded generalization
    is the free-entropy limit for fields `f ≥ 0` and any field law (`rem:inference-zk:bethe-limit-scope`).
 
