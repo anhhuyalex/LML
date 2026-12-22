@@ -1716,10 +1716,10 @@ with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items ab
       `Finpartition.Pairing` keeps the unfolded property `∀ B ∈ P.parts, #B = 2`, because Tau
       Ceti's `IsPairing` is opaque outside its module (`def` bodies are not exposed) and every
       caller applies the property to a block; `Finpartition.isPairing_iff` converts.
-- [ ] **G31b. Near-duplicates under other names** (same statement, different namespace or
-      name; the name scan cannot see them). Checked and kept: `integral_sub_pow_two_mul_gaussianReal`
-      and its odd companion (Tau Ceti proves them with the Gamma function, ours by Stein's
-      recursion in a third of the length: offer ours to Tau Ceti). Deleted 2026-12-21:
+- [x] **G31b. Near-duplicates under other names** (same statement, different namespace or
+      name; the name scan cannot see them). Deleted 2026-12-22: `integral_sub_pow_two_mul_gaussianReal` and its odd companion
+      (`GaussianCentralMoments.lean`; the statements are identical to Tau Ceti's, by the
+      portkey rule "same statement: keep one"; callers use `TauCeti.Probability.*`). Deleted 2026-12-21:
       `ProbabilityTheory.Kernel.measurable_tilted` (same statement and proof as
       `TauCeti.measurable_tilted`; four callers now use the Tau Ceti name; `TiltedMeasurable.lean`
       keeps only our integral theorems and its header is LML-only); and
@@ -1734,12 +1734,15 @@ with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items ab
       as `1 / cosh ^ 2`; five callers now rewrite with it and `one_div, ← inv_pow`). Kept:
       `deriv_tanh_eq` (the function equality `deriv tanh = fun y => 1 - tanh y ^ 2`, no Tau Ceti
       counterpart), `TransportCostCompleteness.lean` and `LowTemperature.lean` (name scan clean,
-      statements differ). Still to check: LML's `HasSubexponentialMGF X c b μ` against
-      `TauCeti.Probability.HasSubexponentialMGF` (the parametrization differs), the lemmas
-      "adapted from TauCeti" in `TanhFixedPoint.lean` and `GaussianCentralMoments.lean` by
-      statement, and `SpinGlasses.card_finPairs` (simp proves it, and `docs/portkey` trap 10 says
-      to delete such a lemma: this needs its callers `rw [card_finPairs]` replaced by `simp`;
-      for now only its `@[simp]` is removed).
+      statements differ). Kept: LML's `Kernel.HasSubexponentialMGF X V b κ ν` (a kernel, two parameters, the uncentered mgf
+      bound `exp (V t^2/2)` for `b |t| <= 1`; `b = 0` is `Kernel.HasSubgaussianMGF`) against Tau Ceti's
+      `HasSubexponentialMGF X K μ` (one measure, one parameter, centered mgf): different objects, LML's is
+      more general; row in `TauCeti_improvement_candidates.md`.
+      `TanhFixedPoint.lean` stays: it proves uniqueness of the root of `m = tanh (β m + h)` for any
+      `β, h` from Tau Ceti's `Real.strictMonoOn_artanh_div`, while Tau Ceti's Curie--Weiss lemmas are about its
+      `spontaneousMagnetization` only.
+      `SpinGlasses.card_finPairs` was deleted in `f1172e4e` (trap 10; its callers now use
+      `Fintype.card_product_filter_lt`).
 - [x] **G32. Efron--Stein with a pointwise cost.** If
       `(φ ω - φ (update ω i c))² ≤ D i (ω i) c` then `Var φ ≤ ½ ∑_i ∫ D i d(μ_i × μ_i)`. Add to
       `EfronStein.lean` and derive G26 from it. `variance_pi_le_sum_sq_of_abs_sub_le` is the case
@@ -2090,6 +2093,91 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
       and errata remark (`rem:inference-zk:chapter7-errata`) to
       `blueprint/src/chapters/inference_zdeborova.tex`, update `blueprint/lean_decls`, run
       `lake build`, `lake lint -- <changed>`, `check_blueprint_uses.py`, `check_blueprint_decls.py`.
+
+### Review of the last ten commits `11056d99..642ff38b` (2026-12-21, after `642ff38b`)
+
+Written for: the runner who continues Chapter 7. Method: `git show --stat` of the ten commits, a build of
+the five Chapter 7 modules, `len.py`/`haves.py` scans, and four Octo searches
+(`["repo:anhhuyalex/LML"]`, served revision `9a4e143a`, older than the working tree): "conditional
+expectation minimizes mean squared error", "the median minimizes the expected absolute deviation",
+"differential entropy of a Gaussian", "posterior of a signal observed through Gaussian noise is the
+prior tilted by exp(linear - quadratic)", plus "integral over a finite product measure splits as an
+iterated integral over one coordinate", "log of one plus exponential bound" and "derivative of the
+expected log partition function in the SNR equals half the overlap". Octo works in this session (the
+plan's statement that it is unavailable is out of date).
+
+*What the commits did.* Seven commits are the Chapter 6 completion and the Tau Ceti deduplication of this
+session (`563d6b63`, `c3b2eafa`, `ab42e448`, `1b9248dd`, and the three before): they follow the plan (G22--G38
+done, G31b partly). Three commits are Chapter 7: `39570819` (K1, `Bayes/Estimation.lean`), `f1172e4e` (K2:
+`Gaussian/Channel.lean`, `Gaussian/Posteriors.lean`; K4: `SparseVectorDenoising.lean`; it also deleted
+`card_finPairs` as trap 10 requires and created `docs/TauCeti_improvement_candidates.md`) and `642ff38b` (K3,
+`Gaussian/IMMSE.lean`, and a rewrite of the other two files).
+
+*Findings, most serious first.*
+1. **Four of the five Chapter 7 files are not in `LeanMachineLearning.lean`**: `Channel`, `Posteriors`,
+   `SparseVectorDenoising` and `IMMSE` (`lake exe mk_all --check` fails). CI's whole-library import and
+   `lake lint` never see them. Register each as soon as it compiles (portkey trap 1).
+2. **`SparseVectorDenoising.lean` does not compile and contains `sorry`; `IMMSE.lean` contains `sorry`.**
+   `lake build` of the module reports 12 errors between lines 706 and 841 (unknown identifiers
+   `probReal_le_one`, `Iic_disjoint_Ioi`, `IsGaussian.integrable_id.const_mul`, `Function.neg_atTop`,
+   `measureReal_Ici_gaussianReal_le` with a wrong argument name, and failed `rw`s). `sorry` at
+   `SparseVectorDenoising.lean:515, 516, 543, 544` and `IMMSE.lean:272, 273, 282`
+   (`scalarChannel_overlap_eq_mmse_identity`). The tree is committed automatically, so work in progress
+   belongs in a scratch `module` file outside `LeanMachineLearning/` until it compiles and is sorry-free.
+   K3 and K4 stay unticked.
+3. **Not in the blueprint or `lean_decls` at all** (K6): no Chapter 7 node, no `\zksource{Chapter 7, ...}`, no
+   four-question comparison remark, and the eight errata of the plan are not in a `rem:` yet. For K1, which is
+   registered and builds, this is the only step missing: write the nodes now.
+4. **Duplicates and generalizations found (add as to-do items; none was done).**
+   - D6. `SparseVectorDenoising.lean:302` `integral_pi_split_coord` (private) re-proves what
+     `MeasureTheory.integral_pi_snoc`, `integral_integral_pi_snoc` (`Integral/PiSnoc.lean`) and
+     `integral_pi_eq_integral_integral_piEquivPiSubtypeProd_symm` (`Constructions/PiSubtypeProd.lean`) say.
+   - D7. The bounds of the sparse-vector free entropy by `max` and `+ log d` (`max_sub_le_sparseVectorFreeEntropy`,
+     `sparseVectorFreeEntropy_le_log_one_add_exp_add`, `abs_log_sparseVectorPartition_le`) should come from
+     `log_sum_mem_Icc_sup'_log`, `max_le_inv_mul_log_sum_exp` and `abs_log_sum_exp_sub_le_of_forall`
+     (`Analysis/SpecialFunctions/LogSumExp*.lean`): `sparseVectorPartition` is a finite sum of exponentials.
+   - D8. `Posteriors.lean` redoes the completing of the square of a Gaussian times an exponential
+     (`gaussianPDFReal_mul_exp_obs`, `posterior_gaussian_gaussianObs`). Reuse `gaussianPDF_zero_one_mul_exp`
+     (`Gaussian/ChangeOfVariables.lean`), `volume_tilted_mul_sub_mul_sq_eq_gaussianReal`
+     (`Convex/LogConcaveMarginal.lean`), `pi_gaussianReal_tilted_eq` (`Gaussian/TiltedQuadraticShift.lean`) and
+     Tau Ceti's `denoiser_multivariateGaussian` and `gaussianPosterior_ae_eq_posterior` (D5 of the plan:
+     `Channel.lean` imports `TauCeti...Tweedie` but `Posteriors.lean` does not).
+   - D9. `integral_sub_integral_sq_le_integral_sub_const_sq` (`Moments/Variance.lean`) is
+     `integral_norm_sub_sq_condExp_le` for the trivial sigma-algebra: derive it or state the general one only.
+   - D10. `integral_sub_sq_condExp_eq_integral_condVar` and `integral_norm_sub_sq_condExp_le`
+     (`Bayes/Estimation.lean`) are two-line wrappers around `condVar`/`integral_condExp` and Tau Ceti's
+     `integral_norm_sub_sq_eq_add_condExp`; `integral_norm_sub_sq_eq_condExp_iff` may be Tau Ceti's
+     `isMinOn_iff_ae_eq_of_eq_integral_add`. Keep a wrapper only if the blueprint cites it as the source
+     result (Theorem 10); otherwise delete it and cite Tau Ceti.
+   - D11. The I-MMSE derivative is the Gaussian interpolation derivative already proved for the Talagrand
+     chapters (`hasDerivAt_integral_mul_exp_comp_add_gaussianReal` in `Gaussian/LogSmoothing.lean`;
+     `hasDerivAt_skCoupledFreeEnergy`, `hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half`). Use the
+     first for the differentiation under the integral in `IMMSE.lean` rather than a new parametric
+     argument.
+5. **Hypotheses against the book (task 3).** `IMMSE.lean` assumes a bounded prior, `|x| <= R` a.e.; the
+   book needs a finite second moment (the plan records this, keep that remark and add the weakening to
+   `MemLp id 2 mu` as an item). `posterior_gaussBernoulli_gaussianObs` assumes `0 < rho < 1`, while the plan and
+   the book allow `rho` in `[0, 1]` (the endpoints are Dirac masses): extend or record. `DecidableEq iota` is
+   assumed but unused in `gaussianChannelZ_def`, `gaussianChannelZ_pos` and
+   `measureReal_exists_ne_ge_le_sparseVector` (two copies); the linter warns, delete it. Nothing assumes a
+   hypothesis that the book derives.
+6. **Portkey conventions.** No `set_option`, numeric projections or underscore binders; the `foo_def` lemmas
+   exist for every definition (good). To fix: 13 lines over 100 characters (`Channel.lean:391`,
+   `SparseVectorDenoising.lean` at 191, 277, 425, 546, 569, 753, 785, 798, 805, 807, 833, 840); proofs over 50
+   lines: `klDiv_compProd_gaussianKernel_eq_mutualInfo` (101, with `have`s of 21 lines),
+   `mul_sparseVectorFreeEntropy_le_exp_neg` (103, `hI2` of 54 lines), `sparseVectorFreeEntropy_le_integral_log_one_add_exp`
+   (78), `integral_pow_sparseVectorPartition` (77), `posterior_gaussian_gaussianObs` (71),
+   `integral_log_sparseVectorPartition_eq_mul_log` (70), `scalarChannelZ_pos_and_abs_moment_le` (68),
+   `integrable_exp_mul_log_sparseVectorNullZ` (65), and `hdom` (53 lines), `hpt` (48) in
+   `SparseVectorDenoising.lean`; split them. Deprecated names (`dif_pos`, `dif_neg`, `if_neg`,
+   `MeasureTheory.Measure.add_apply`, `smul_apply`) and about ten unused `simp` arguments
+   (`Posteriors.lean:73-75, 439`, `Channel.lean:134, 221`, `SparseVectorDenoising.lean:360, 503, 721`) are
+   reported by the build. `Channel.lean` lacks a `## References` or `## Main results` heading (one of the two).
+   No Q1--Q5 lines were written for any new declaration.
+
+*What was done in review.* The plan's K1 is ticked and correct; K2 is correctly unticked (Channel and
+Posteriors build but are unregistered). Nothing in the Chapter 7 files was edited by the reviewer, because
+the author may be working in them.
 
 ### Source-versus-Lean errata spotted before formalizing Chapter 7
 1. (7.10) Gauss--Bernoulli posterior: first denominator drops `/ (2 Δ (N + Δ))` in the exponent;

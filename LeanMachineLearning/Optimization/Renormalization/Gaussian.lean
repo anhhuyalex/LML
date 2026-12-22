@@ -45,21 +45,15 @@ variable {ι : Type*} [DecidableEq ι]
 
 /-- Odd moments of a centered real Gaussian vanish.
 
-Informal proof: Stein's recursion `𝔼 g^(k+2) = v (k + 1) 𝔼 g^k`
-(`ProbabilityTheory.integral_pow_add_two_gaussianReal_zero`) and `𝔼 g = 0` give the claim by
-induction; see `ProbabilityTheory.integral_sub_pow_two_mul_add_one_gaussianReal`, adapted from
-TauCeti (`TauCeti/Probability/Distributions/Gaussian/Moments.lean`, commit 5bbd0c67). -/
+This is Tau Ceti's `TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal` at mean `0`. -/
 theorem integral_pow_gaussianReal_odd (v : ℝ≥0) (m : ℕ) :
     ∫ x, x ^ (2 * m + 1) ∂gaussianReal 0 v = 0 := by
-  simpa using integral_sub_pow_two_mul_add_one_gaussianReal 0 v m
+  simpa using TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal 0 v m
 
 /-- Exact even moments of a centered real Gaussian.
 
-Informal proof: Stein's recursion `𝔼 g^(k+2) = v (k + 1) 𝔼 g^k`
-(`ProbabilityTheory.integral_pow_add_two_gaussianReal_zero`) gives `𝔼 g^(2m) = v^m (2m - 1)‼`
-(`ProbabilityTheory.integral_sub_pow_two_mul_gaussianReal`, whose statement is adapted from
-TauCeti, `TauCeti/Probability/Distributions/Gaussian/Moments.lean`, commit 5bbd0c67), and
-`(2m - 1)‼ = (2m)! / (2^m m!)`. -/
+Tau Ceti gives `𝔼 g^(2m) = v^m (2m - 1)‼`
+(`TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal`), and `(2m - 1)‼ = (2m)! / (2^m m!)`. -/
 theorem integral_pow_gaussianReal_even (v : ℝ≥0) (m : ℕ) :
     ∫ x, x ^ (2 * m) ∂gaussianReal 0 v =
       ((2 * m).factorial : ℝ) / ((2 : ℝ) ^ m * (m.factorial : ℝ)) * (v : ℝ) ^ m := by

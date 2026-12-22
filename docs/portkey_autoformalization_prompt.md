@@ -81,51 +81,49 @@ beautiful, elegant and insightful library takes precedence over an unreadable, u
 In your searches, note every duplicated lemma or statement that can be generalized, and add it to the
 plan's to-do list.
 
-**Where things stand (21 December 2026).** The formalization of Chapters 1–6 is complete; Chapter 6 is in the library and the
-blueprint (§6.7 of `inference_zdeborova.tex`): energy levels, the Potts coloring Bethe free entropy, the
-first order transition for `q ≥ 3` and the second order one for `q = 2`, self-averaging on `G(N, c/N)`,
-the annealed free entropy, the zero-field limit on random regular graphs, and the transfer from `G(n, p)`
-to `G(n, M)` (`FixedCardinalityTransfer.lean`). Items G22–G29 and G32–G38 of the plan are done. The last
-full `lake build`, the lint on the changed modules, `checkdecls`, the blueprint checks and `xelatex` of
-`blueprint/src/print.tex` passed before the last two edits (Tau Ceti dedupe in `Portmanteau.lean` and the
-`one_sub_tanh_sq` replacement); the full build after those edits had not finished when this was written.
-`VerifyRepository` had not been run (the tool was unavailable in that session).
+**Where things stand (21 December 2026, after commit `642ff38b`).** Chapters 1–6 are complete and the
+library builds (full `lake build`, 16121 jobs, green; `lake lint` and `checkdecls` passed on the registered
+files). Chapter 7 is started but not finished: `Bayes/Estimation.lean` (K1: MMSE, MMAE, optimal Bayes
+decision, Nishimori identity) is registered and builds; `Gaussian/Channel.lean` and `Gaussian/Posteriors.lean`
+(K2) build with warnings but are **not registered**; `Gaussian/SparseVectorDenoising.lean` (K4) has 12
+compile errors and four `sorry`; `Gaussian/IMMSE.lean` (K3) has three `sorry`. None of the four is in
+`LeanMachineLearning.lean`, and none is in the blueprint. The full review, with the duplicates D6–D11 to
+fix, is in `docs/Zdeborova_plan.md`, section "Review of the last ten commits `11056d99..642ff38b`".
+`VerifyRepository` has not been run (the tool was unavailable).
 
-0. **Chapter 7 (new work).** There is no Chapter 7 material in the library or the blueprint yet. First read
-   the Chapter 7 text and write a plan section "Chapter 7" in `docs/Zdeborova_plan.md` in the format of
-   its Chapter 5 and 6 sections: one checkbox per result, with the exact statement, the Lean file it goes
-   in, the existing lemmas it reuses (Gaussian integration by parts and the Stein identity, the tilted
-   measures and Nishimori-type identities already used for the Chapter 3 and 4 Bayes-optimal results, the
-   MMSE and conditional-expectation API), and the source-versus-Lean comparison plan. Search before you
-   plan (Octo, LeanExploreSearch, `rg`): the Nishimori identity, the Stein identity and `I`-MMSE-type
-   derivative formulas probably exist in part under other names, so state the general lemma (a tilted
-   or conditional measure on any measurable space, a Gaussian channel on any Hilbert space) and derive the
-   scalar and sparse-vector cases from it. Then formalize in source order, adding blueprint nodes in a new
-   subsection of `inference_zdeborova.tex` with `\zksource{Chapter 7, …}`, the four-question comparison remark
-   and errata, and the `blueprint/lean_decls` entries. Chapter 7 is not finished until its exercises
-   (7.4) and the appendix computations are formalized or recorded as not formalized with the reason.
-1. **Finish the verification** (after each group of Chapter 7 results, and once at the end). Run the full `lake build`, `lake lint`, `lake exe checkdecls
+0. **Chapter 7 (continue).** The plan section "Chapter 7" of `docs/Zdeborova_plan.md` lists K1–K6 with the
+   statements, the errata and the reuse targets; read it and the review below it. In this order:
+   - *Make the library state honest.* Move `SparseVectorDenoising.lean` and `IMMSE.lean` to a scratch
+     `module` file outside `LeanMachineLearning/` (or finish them) so that no `sorry` or compile error is in the
+     tree; register `Channel.lean` and `Posteriors.lean` by hand in sorted position.
+   - *Clean what exists:* the warnings, long lines, over-long proofs and unused `DecidableEq` of review
+     finding 6 and 5; then the duplicates D6–D11 (reuse `integral_pi_snoc`, the `log_sum_exp` bounds,
+     the Gaussian tilting lemmas, Tau Ceti's `denoiser` and `gaussianPosterior`, the Gaussian interpolation
+     derivative of `LogSmoothing.lean`).
+   - *Then finish K3 and K4* (I-MMSE with the identity `q' = E[Var(X|Y)^2]`; the sparse vector free
+     entropy, its limit, the exponential decay of Appendix 7.A and the replica moment of Appendix 7.B),
+     weakening the bounded prior of `IMMSE.lean` to a finite second moment if the proof allows.
+   - *Blueprint (K6):* a Chapter 7 subsection in `inference_zdeborova.tex` with `\zksource{Chapter 7, ...}`,
+     nodes for K1 first (it is done), the four-question comparison remark, the errata remark
+     `rem:inference-zk:chapter7-errata`, and the `blueprint/lean_decls` entries. Chapter 7 is not finished until
+     its exercises (7.4) and the appendix computations are formalized or recorded as not formalized, with
+     the reason.
+1. **Verify** (after each group of Chapter 7 results, and once at the end). Run the full `lake build`, `lake lint`, `lake exe checkdecls
    blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex` (output to a
    scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.
 2. **Finish G31b (near-duplicates against Tau Ceti and Mathlib).** Open items, all in the plan under
    G31b: compare LML's `HasSubexponentialMGF X c b μ` with `TauCeti.Probability.HasSubexponentialMGF`
-   (different parametrization: if one converts to the other by a one-line change of variables, keep one);
-   compare the lemmas "adapted from TauCeti" in `TanhFixedPoint.lean` and `GaussianCentralMoments.lean`
-   with their Tau Ceti originals by statement (LeanExploreSearch and `rg`, not only by name); and delete
-   `SpinGlasses.card_finPairs` (`FinPairs.lean`) as trap 10 requires, replacing its `rw [card_finPairs]`
-   callers (`SKBeyondATRows.lean`, `SKCovarianceRows.lean`, `SKCavityBounds.lean`, `FinPairs.lean`) by
-   `simp`.
+   (different parametrization: if one converts to the other by a one-line change of variables, keep one), and
+   compare the lemmas "adapted from TauCeti" in `TanhFixedPoint.lean` and `GaussianCentralMoments.lean` with
+   their Tau Ceti originals by statement (LeanExploreSearch and `rg`, not only by name).
 3. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
    Tau Ceti and Mathlib; renamed lemmas in blueprint `\lean{}` lists). Search the other way too: new
    Tau Ceti results that make one of our `ForMathlib` lemmas redundant.
-4. **Tau Ceti conventions on the new Chapter 6 files** (`Potts*.lean`, `RegularZeroField.lean`,
-   `FixedCardinalityTransfer.lean`, `RandomSum.lean`, `Dynamics/FixedPoints/Limit.lean`): every new
-   definition has its `foo_def` lemma proved by `(rfl)`; no numeric projection on a subtype or `Fin`
-   (`.property`, `.isLt`); module docstrings with `## Main results`; Q1–Q5 lines for the report. Create
-   `docs/TauCeti_improvement_candidates.md` (it does not exist yet) with a row for each LML lemma that is
-   strictly more general than Tau Ceti's: `integral_sub_pow_two_mul_gaussianReal` and its odd companion
-   (Stein's recursion, a third of the length), `integrable_and_integral_sum_range_infinitePi` (Wald, any
-   law of the number of terms), `tendsto_of_isGreatest_isFixedPt`.
+4. **Tau Ceti conventions on the Chapter 6 files** (`Potts*.lean`, `RegularZeroField.lean`,
+   `FixedCardinalityTransfer.lean`, `RandomSum.lean`, `Dynamics/FixedPoints/Limit.lean`) and on every
+   Chapter 7 file: module docstrings with `## Main results`, Q1–Q5 lines for the report, and a row in
+   `docs/TauCeti_improvement_candidates.md` (it exists) for each LML lemma that is strictly more general
+   than Tau Ceti's.
 5. **Beyond the goal (only if 1–4 are done).** Plan items still marked open under "To do" are all
    recorded as *Kept: no caller*; take one only if a later result needs it. The recorded generalization
    is the free-entropy limit for fields `f ≥ 0` and any field law (`rem:inference-zk:bethe-limit-scope`).
