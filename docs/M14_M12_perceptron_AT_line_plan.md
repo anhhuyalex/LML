@@ -804,7 +804,7 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 | 4. `S(p) ≤ lim S(ρ_n)`, where `p` is only known as the conditional mean of the limit of `ρ_n` | **Done:** `isingEntropy_le_of_tendsto_comp` (`EntropySemicontinuity.lean`) |
 | 5. For `f = log cosh`, identify the second moments of step 3 with `fieldOverlapPath` | **Done:** `integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath` (`CascadeFieldOverlap.lean`): the average of `D(q(k ∧ l)) tanh tanh` under the `cosh` density is `∫₀¹ D(q) ρ_h` |
 | 6. Write `(R, a(R))` as two continuous nondecreasing functions of `S` | **Done** in general: `MonovaryOn.exists_monotone_comp_add_eq` (`ComonotoneSum.lean`). Two comonotone real functions on any set are nondecreasing `1`-Lipschitz functions of their sum. No bound and no continuity of `a` is needed |
-| 7. Limit theorem for one fresh spin (steps 2 to 6 together) | Open |
+| 7. Limit theorem for one fresh spin (steps 2 to 6 together) | **Done:** `exists_tendsto_isingEntropy_le_of_fresh_spin` (`FreshSpin.lean`): `S(p) ≤ L + (𝔼 R₁₂ a(R₁₂) - a(1)) / 2`, where `L` is the limit of `𝔼 log ⟨cosh g⟩` |
 | 8. Exchangeability of the spins: `𝔼⟨D(R) z¹ z²⟩ = 𝔼⟨D(R) R⟩` for the perturbed perceptron | **Done:** `integral_mul_spin_mul_spin_perturbedPerceptron` (`SpinExchangeability.lean`) |
 | 9. Comparison of the systems with `N` and `N + 1` spins, and the swap of the perturbation | Open |
 | 10. Sum over the spins and patterns, division by `L`, Proposition 7.3 | Open |
@@ -820,6 +820,16 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 - **Done.** The averaging step of the exchangeability argument is general: `integral_eq_integral_average_of_perm_equivariant` (`MeasurePreservingSymmetry.lean`), for a finite family of integrable functions with values in any normed space. The replacement of two spins by the overlap, `integral_mul_spin_mul_spin_eq_integral_mul_overlap`, holds for every law of the replicas with the site symmetry, and not only for the perceptron.
 - **Done.** `integral_integral_cascade_pair_eq_sum` (`GhirlandaGuerra.lean`) gives the average of any function of the overlap level of two replicas, for any probability space that carries the cascade and with values in any Banach space. Completeness is needed, because Bochner integrals are `0` by convention in spaces that are not complete.
 - **Done.** `integral_cascade_tilt_gaussian_pair_eq` (`GaussianCascadePairMoment.lean`) holds for every Lipschitz `f` and every bounded measurable `A`, with any finite numbers of replicas and fields. Only the last theorem of step 5 fixes `f = log cosh`, because `fieldOverlapPath` is defined for this function.
+
+**Generalization review of step 7 (Octo, commit a18e56c7, 22 December).** Searched: conditional means tested by functions, Ghirlanda–Guerra laws under maps, comonotone pairs of arrays, convergence of quantile functions, Gaussian moments of `cosh`, positive semidefinite infinite arrays, `𝔼 log ⟨cosh g⟩` as a functional of the covariance.
+
+- **Done.** `posSemidef_iff_forall_finset` duplicated Mathlib's `Matrix.posSemidef_iff_submatrix_finset`. It is deleted, and its callers use Mathlib's lemma.
+- **Done.** `posSemidef_of_integral_mul_eq` no longer needs a finite index type.
+- **Done.** The parametrization by `S` is a statement about laws of arrays and not about perceptrons: `exists_isGhirlandaGuerraOverlapLaw_map_prodMk_eq` (`ForMathlib/.../GhirlandaGuerra/ComonotonePair.lean`). It uses `IsGhirlandaGuerraOverlapLaw.map`, for any measurable function.
+- **Done.** The convergence of the quantile paths of converging laws was written inside the proof of the fresh pattern theorem. It is now `IsQuantilePath.tendsto_integral_abs_sub`, used in both files, with `IsQuantilePath.exists_seq_tendsto_ae` and `IsQuantilePath.comp`.
+- **Kept.** The two functional theorems of `FreshSpin.lean` repeat the quantifiers over the space, the random measure and the field from `FreshPattern.lean`. A structure for these data would hide the hypotheses of the main theorems, and each theorem is used once.
+- **Kept.** The diagonal is `1` in the parametrization, because the approximation by cascades is stated for the diagonal `1`.
+- **Kept.** The arrays have values in `ℝ × ℝ` and the spaces are in `Type`, because the functional theorem of the library fixes the universe levels.
 
 **Refactoring & generalization to-do list (spotted during Stage 14.5 searches, 20 Dec).**
 

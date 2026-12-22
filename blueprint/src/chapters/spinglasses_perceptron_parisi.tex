@@ -2767,7 +2767,7 @@ Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$ and $A=f'=
 \end{proof}
 
 \begin{lemma}[Comonotone functions]\label{lem:pp:comonotone}
-  \lean{MonovaryOn.exists_monotone_comp_add_eq}
+  \lean{MonovaryOn.exists_monotone_comp_add_eq, MonotoneOn.exists_monotone_comp_add_eq}
   \leanok
 Let $X,Y:S\to\mathbb R$ be functions on a set such that $X(i)<X(j)$ implies $Y(i)\le Y(j)$. There is a nondecreasing $1$-Lipschitz function $\varphi:\mathbb R\to\mathbb R$ such that $t\mapsto t-\varphi(t)$ is nondecreasing, $X=\varphi(X+Y)$, and hence $Y=(X+Y)-\varphi(X+Y)$.
 \end{lemma}
@@ -2777,6 +2777,22 @@ If $X(i)<X(j)$, then $0<X(j)-X(i)\le(X+Y)(j)-(X+Y)(i)$. So $X-Y$ is a $1$-Lipsch
 \end{proof}
 
 \noindent With $X=R_{12}$ and $Y=a(R_{12})$ this gives $R_{12}$ and the covariance $a(R_{12})$ as two continuous functions of the single variable $R_{12}+a(R_{12})$, even if $a$ has jumps. So one array has to be approximated by cascades instead of a pair of arrays.
+
+\begin{theorem}[A pair of overlaps as a function of one overlap]\label{thm:pp:comonotone-overlaps}
+  \lean{ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.map,
+        ProbabilityTheory.exists_isGhirlandaGuerraOverlapLaw_map_prodMk_eq}
+  \leanok
+  \uses{lem:pp:comonotone}
+Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ whose law satisfies the Ghirlanda--Guerra identities.
+\begin{enumerate}
+\item If $\theta$ is measurable and the array $\theta(R_{kl})$ is almost surely positive semidefinite, then $\theta(R)$ has the same properties, with the diagonal $\theta(1)$.
+\item Let $a:\mathbb R\to\mathbb R$ be nondecreasing with $a(0)\ge0$, and let $B_{kl}=a(R_{kl})$ for $k\ne l$ and $B_{kk}=a(1)$ be almost surely positive semidefinite. There are an array $S$ with the properties of $R$, and continuous nondecreasing functions $\theta_1,\theta_2$ with $\theta_1(0)=\theta_2(0)=0$, $\theta_1(1)=1$ and $\theta_2(1)=a(1)$, such that $(R,B)$ has the law of $(\theta_1(S),\theta_2(S))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The identities, applied to test functions of the form $\psi\circ\theta$, are the identities for $\theta(R)$. (2) Put $S=(R+B)/(1+a(1))$. This array is positive semidefinite, and it is a function of $R$, so (1) applies. Let $\varphi$ be the function of Lemma~\ref{lem:pp:comonotone} for the identity and $a$ on $[0,\infty)$, and put $\kappa=1+a(1)$, $\theta_1(t)=\varphi(\kappa t)$ and $\theta_2(t)=\kappa t-\varphi(\kappa t)$.
+\end{proof}
 
 \begin{theorem}[The entropy of a conditional mean]\label{thm:pp:entropy-semicontinuity}
   \lean{MeasureTheory.setIntegral_inter_Ioi_le_of_forall_integral_comp_mul_eq,
@@ -2815,6 +2831,39 @@ The replicas of the perturbed perceptron have this invariance, for every measura
 The left side does not depend on $i$, because the overlaps are invariant under a permutation of the sites. Take the mean over $i$. For the perceptron, a permutation of the sites moves the i.i.d.\ coordinates of the patterns and of the tensors in the perturbation, and the law of the disorder does not change.
 \end{proof}
 
+\begin{theorem}[The free energy of one fresh spin]\label{thm:pp:fresh-spin}
+  \lean{SpinGlasses.IsQuantilePath.comp,
+        SpinGlasses.IsQuantilePath.tendsto_integral_abs_sub,
+        SpinGlasses.IsQuantilePath.exists_seq_tendsto_ae,
+        SpinGlasses.IsStepPath.stepPath_comp,
+        SpinGlasses.tendsto_integral_mul_of_isMonotonePath,
+        SpinGlasses.exists_subseq_tendsto_conditionalMean,
+        SpinGlasses.tendsto_integral_mul_of_conditionalMean,
+        SpinGlasses.isingEntropy_le_of_tendsto_isingFieldFunctional,
+        SpinGlasses.exists_continuousMap_integral_log_integral_cosh,
+        SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair,
+        SpinGlasses.exists_tendsto_isingEntropy_le_of_fresh_spin}
+  \leanok
+  \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:fresh-pattern}
+\textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
+\begin{enumerate}
+\item the law of $(R,B)$ converges, and in the limit $R$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$;
+\item in the limit $B_{kl}=a(R_{kl})$ for $k\ne l$ and $B_{kk}=a(1)$, where $a$ is nondecreasing and $a(0)\ge0$;
+\item for every bounded continuous $D$, under the law of two replicas with the density proportional to $\cosh g_n$,
+\[
+ \mathbb E\big\langle D(R_{12})\tanh g_n(\sigma^1)\tanh g_n(\sigma^2)\big\rangle\longrightarrow\mathbb E\,D(R_{12})R_{12}.
+\]
+\end{enumerate}
+Then $\mathbb E\log\langle\cosh g_n\rangle$ converges to a number $L$, and the quantile path $p$ of $R_{12}$ satisfies
+\[
+ S(p)\le L+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh g_n\rangle$ and the averages in (3) are continuous functions $\Phi$ and $\Psi_D$ of the law of $(R,B)$. So the limits exist, and $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ at the limit law. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of $S$ by cascades with step paths $s_m$. The step paths converge in $L^1(0,1)$ to the quantile path $s$ of $S_{12}$, and almost everywhere along a subsequence. Put $q_m=\theta_1(s_m)\to p$ and $h_m=\theta_2(s_m)\to a(p)$. At the cascade, $\Phi=\ell(h_m)+h_m(1)/2$ with $h_m(1)=a(1)$, and $\Psi_D=\int_0^1D(q_m)\rho_{h_m}$ by Theorem~\ref{thm:pp:cascade-field-overlap}. Hence $\ell(h_m)\to L-a(1)/2$ and $\int D(q_m)\rho_{h_m}\to\int D(p)p$. The last limit gives $\int h_m\rho_{h_m}\to\int a(p)p$: a subsequence of $\rho_{h_m}$ converges to a path whose conditional mean given $p$ is $p$. For a step path, $S(\rho_h)=\ell(h)+\frac12\int h\rho_h$. So $S(\rho_{h_m})$ converges, and Theorem~\ref{thm:pp:entropy-semicontinuity}(3) bounds $S(p)$ by its limit.
+\end{proof}
+
 \section{The planned limit theorem}\label{sec:pp:planned}
 
 \begin{remark}[The theorem that is not proved here]\label{rem:pp:planned-limit}
@@ -2838,7 +2887,7 @@ The following parts of the proof are formalized: the reduction to $f\in C_c^\inf
 \begin{enumerate}
 \item \emph{Upper bound} (Section~5 of the paper). \textbf{Formalized} (Proposition~\ref{prop:pp:upper-bound}, built on Theorems~\ref{thm:pp:enriched-model}, \ref{thm:pp:cascade-enriched}, \ref{thm:pp:cascade-truncation-limit}, \ref{thm:pp:full-cascade-overlap}, \ref{thm:pp:full-cascade-variance}, \ref{thm:pp:truncated-deviation}, \ref{thm:pp:cascade-gg-defect}, and~\ref{thm:pp:gg-at-minimizers}). It holds for every bounded measurable $f$, every $\alpha\ge0$, and every sequence $M_N$ with $M_N/N\to\alpha$.
 \item \emph{Restoring a pattern} (Section~6). \textbf{Formalized}: the good parameter sets of Lemma~6.1 (Theorem~\ref{thm:pp:finite-gg}) and Proposition~6.2 (Proposition~\ref{prop:pp:restored-covariance}), for every $f$ that is twice continuously differentiable with compact support.
-\item \emph{Lower bound} (Section~7). The ingredients in Section~\ref{sec:pp:lower-ingredients} are formalized. The limit of the increment for one new spin (Lemma~7.1 and (7.15)) and the sum over the number of spins (Proposition~7.3) are not.
+\item \emph{Lower bound} (Section~7). The ingredients in Section~\ref{sec:pp:lower-ingredients} are formalized. The limit of the free energy of one fresh spin is Theorem~\ref{thm:pp:fresh-spin}. The comparison of the systems with $N$ and $N+1$ spins, which reduces the increment for one new spin to this theorem (Lemma~7.1), and the sum over the number of spins (Proposition~7.3) are not.
 \end{enumerate}
 \end{remark}
 

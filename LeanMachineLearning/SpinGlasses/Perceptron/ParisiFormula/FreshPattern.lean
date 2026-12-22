@@ -26,6 +26,9 @@ whose covariance is the overlap. This file computes the limit of the mean of thi
 
 * `SpinGlasses.IsQuantilePath`: the nondecreasing path `p` on `(0, 1)` whose law at a uniform point
   is the law of the overlap of two replicas.
+* `SpinGlasses.IsQuantilePath.comp`, `SpinGlasses.IsQuantilePath.tendsto_integral_abs_sub`,
+  `SpinGlasses.IsQuantilePath.exists_seq_tendsto_ae`: monotone images of a quantile path, and the
+  convergence of the quantile paths of converging laws.
 * `SpinGlasses.exists_isQuantilePath_map_fst`: the spin component of a joint law of arrays `(R, T)`
   with the joint identities, exchangeability and Gram structure has a quantile path.
 * `SpinGlasses.exists_continuousMap_eq_monotonePathRecursion`: for a measurable function `f` of
@@ -126,6 +129,59 @@ theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ �
     (ae_restrict_mem measurableSet_Ioo) h.isMonotonePath.monotoneOn h'.isMonotonePath.monotoneOn
     (h.map_eq.trans h'.map_eq.symm)
 
+/-- The image of a quantile path under a monotone function `θ` which maps `[0, 1]` to itself is the
+quantile path of the law of `θ` of the overlap. -/
+theorem IsQuantilePath.comp {Γ Γ' : Measure (ℕ → ℕ → ℝ)} {p θ : ℝ → ℝ} (h : IsQuantilePath Γ p)
+    (hθ : Monotone θ) (h0 : 0 ≤ θ 0) (h1 : θ 1 ≤ 1)
+    (hΓ : (Γ'.map fun R => R 0 1) = Γ.map fun R => θ (R 0 1)) :
+    IsQuantilePath Γ' fun u => θ (p u) := by
+  refine ⟨⟨hθ.comp_monotoneOn h.isMonotonePath.monotoneOn, fun u hu => ?_⟩, ?_⟩
+  · have := h.isMonotonePath.mem_Icc u hu
+    exact ⟨h0.trans (hθ this.1), (hθ this.2).trans h1⟩
+  · change Measure.map (θ ∘ p) _ = _
+    rw [← AEMeasurable.map_map_of_aemeasurable hθ.measurable.aemeasurable
+      (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.isMonotonePath.monotoneOn),
+      h.map_eq, Measure.map_map hθ.measurable (by fun_prop), hΓ]
+    rfl
+
+/-- If laws of arrays converge, then their quantile paths converge in the mean. -/
+theorem IsQuantilePath.tendsto_integral_abs_sub {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated]
+    {Γ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΓ : Tendsto Γ l (𝓝 Γ')) {p : ι → ℝ → ℝ} {p' : ℝ → ℝ}
+    (hp : ∀ i, IsQuantilePath (Γ i : Measure (ℕ → ℕ → ℝ)) (p i))
+    (hp' : IsQuantilePath (Γ' : Measure (ℕ → ℕ → ℝ)) p') :
+    Tendsto (fun i => ∫ u in Ioo (0 : ℝ) 1, |p i u - p' u|) l (𝓝 0) := by
+  have hae {p : ℝ → ℝ} (h : IsMonotonePath 1 p) : AEMeasurable p (volume.restrict (Ioo 0 1)) :=
+    aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
+  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
+  have hR : Continuous fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
+  exact tendsto_integral_abs_sub_of_tendsto_map (fun i => hae (hp i).isMonotonePath)
+    (hae hp'.isMonotonePath) (ae_restrict_mem measurableSet_Ioo)
+    (fun i => (hp i).isMonotonePath.monotoneOn) hp'.isMonotonePath.monotoneOn
+    (fun i => (hp i).isMonotonePath.mem_Icc) hp'.isMonotonePath.mem_Icc
+    (ν := fun i => (Γ i).map fun R => R 0 1) (ν' := Γ'.map fun R => R 0 1)
+    (fun i => (hp i).map_eq.symm) hp'.map_eq.symm
+    (((ProbabilityMeasure.continuous_map hR).tendsto Γ').comp hΓ)
+
+/-- If laws of arrays converge, then their quantile paths converge almost everywhere along a
+subsequence. -/
+theorem IsQuantilePath.exists_seq_tendsto_ae {Γ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    {Γ' : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΓ : Tendsto Γ atTop (𝓝 Γ')) {p : ℕ → ℝ → ℝ}
+    {p' : ℝ → ℝ} (hp : ∀ n, IsQuantilePath (Γ n : Measure (ℕ → ℕ → ℝ)) (p n))
+    (hp' : IsQuantilePath (Γ' : Measure (ℕ → ℕ → ℝ)) p') :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
+      Tendsto (fun n => p (ns n) u) atTop (𝓝 (p' u)) := by
+  have hint {p : ℝ → ℝ} (h : IsMonotonePath 1 p) : Integrable p (volume.restrict (Ioo 0 1)) :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1 h.intervalIntegrable
+  have h (n : ℕ) := (hint (hp n).isMonotonePath).sub (hint hp'.isMonotonePath)
+  refine TendstoInMeasure.exists_seq_tendsto_ae
+    (tendstoInMeasure_of_tendsto_eLpNorm (E := ℝ) one_ne_zero ?_)
+  simp_rw [fun n => eLpNorm_one_eq_lintegral_eNorm (h n).aestronglyMeasurable]
+  exact (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal
+    (IsQuantilePath.tendsto_integral_abs_sub hΓ hp hp')).congr fun n =>
+      ofReal_integral_norm_eq_lintegral_eNorm (h n)
+
 /-- The step path of a cascade is the quantile path of the law of its overlaps. -/
 theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
     (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r)) (hq : MonotoneOn q (Iic r))
@@ -212,18 +268,8 @@ private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
   simp only [comp_def, hval]
   refine tendsto_stepPathRecursion_monotonePathRecursion hf.continuous.measurable
     hf.isBigO_one_add_abs hp.isMonotonePath hstep (fun n => by simp [hqr]) ?_
-  have hae : ∀ {p : ℝ → ℝ}, IsMonotonePath 1 p → AEMeasurable p (volume.restrict (Ioo 0 1)) :=
-    fun h => aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-  have hR : Continuous fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
-  have hL := tendsto_integral_abs_sub_of_tendsto_map (fun n => hae (hquant n).isMonotonePath)
-    (hae hp.isMonotonePath) (ae_restrict_mem measurableSet_Ioo)
-    (fun n => (hquant n).isMonotonePath.monotoneOn) hp.isMonotonePath.monotoneOn
-    (fun n => (hquant n).isMonotonePath.mem_Icc) hp.isMonotonePath.mem_Icc
-    (ν := fun n => (Γ' n).map fun R => R 0 1) (ν' := Γ.map fun R => R 0 1)
-    (fun n => (hquant n).map_eq.symm) hp.map_eq.symm
-    (((ProbabilityMeasure.continuous_map hR).tendsto Γ).comp hΓ')
-  simpa only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] using hL
+  simpa only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] using
+    IsQuantilePath.tendsto_integral_abs_sub hΓ' hquant hp
 
 /-- **The mean free energy of a fresh pattern as a functional of the overlap array.** Let `f` be a
 measurable function of linear growth. There is a continuous function `Φ` on the laws of infinite

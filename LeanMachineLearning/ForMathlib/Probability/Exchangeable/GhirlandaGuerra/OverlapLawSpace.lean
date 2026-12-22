@@ -22,6 +22,8 @@ that the image consists of all laws on `[0, q]`.
 ## Main declarations
 
 * `ProbabilityTheory.IsGhirlandaGuerraOverlapLaw`: the laws in `𝒢`.
+* `ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.map`: the law of `θ(R)` is in the corresponding set
+  if `θ(R)` is almost surely positive semidefinite.
 * `ProbabilityTheory.isCompact_setOf_isGhirlandaGuerraOverlapLaw`: the set `𝒢` is compact.
 * `ProbabilityTheory.isClosedEmbedding_map_apply_zero_one`: the closed embedding.
 * `ProbabilityTheory.exists_tendsto_of_tendsto_map_apply_zero_one`: Remark 2.1.
@@ -90,7 +92,8 @@ theorem ae_forall_apply_mem_Icc (h : IsGhirlandaGuerraOverlapLaw q μ) :
     ∀ᵐ R ∂μ, ∀ k k', k ≠ k' → R k k' ∈ Icc 0 q := by
   refine ae_all_iff.2 fun k => ae_all_iff.2 fun k' => eventually_imp_distrib_left.2 fun hk => ?_
   have h1 : ∀ᵐ x ∂μ.map fun R => R 0 1, x ∈ Icc 0 q :=
-    (ae_map_iff (Measurable.aemeasurable (by fun_prop)) measurableSet_Icc).2 h.ae_apply_zero_one_mem_Icc
+    (ae_map_iff (Measurable.aemeasurable (by fun_prop)) measurableSet_Icc).2
+      h.ae_apply_zero_one_mem_Icc
   rw [← map_apply_apply_eq_of_forall_perm h.map_perm hk] at h1
   exact (ae_map_iff (Measurable.aemeasurable (by fun_prop)) measurableSet_Icc).1 h1
 
