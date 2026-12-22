@@ -664,13 +664,13 @@ theorem exists_integral_pathMark_mul_eq_prefixSecondMoment {T X : Type*} [Measur
           ∂labelLaw(fun _ => Measure.pi fun _ : Fin 2 => τ) =
         (∫ y, g y ∂(Measure.pi fun _ => τ)) ^ 2 := by
   obtain ⟨Θ, hΘ, -, hΘeq⟩ := exists_measurable_pathMark_eq (A := Unit) (T := T) (E := X)
-    (F := fun p _ x t => F p x t) (fun p => (hF p).comp (by fun_prop)) r
-  have hg : Measurable fun y => h (Θ () y) :=
-    hh.comp (hΘ.comp (f := fun y : Fin r → T => ((), y)) (by fun_prop))
+    (F := fun p _ x t => F p x t) fun p => (hF p).comp (by fun_prop)
+  have hg : Measurable fun y => h (Θ r () y) :=
+    hh.comp ((hΘ r).comp (f := fun y : Fin r → T => ((), y)) (by fun_prop))
   -- the marks on a path are `Θ` of the labels on the path
   have hΘ' {V : Type} (v : (Σ p : ℕ, Fin p → V) → V → T) (α : Fin r → V) :
-      pathMark(F, v) α = Θ () (leafLabel v α) := by simpa only using hΘeq () v α
-  refine ⟨fun y => h (Θ () y), hg, fun y => hM _, fun α β => ?_, fun α β => ?_, fun α => ?_,
+      pathMark(F, v) α = Θ r () (leafLabel v α) := by simpa only using hΘeq r () v α
+  refine ⟨fun y => h (Θ r () y), hg, fun y => hM _, fun α β => ?_, fun α β => ?_, fun α => ?_,
     fun α => ?_⟩
   · rw [← integral_leafLabel_mul_eq_prefixSecondMoment τ hg (fun y => hM _) α β]
     simp only [hΘ']

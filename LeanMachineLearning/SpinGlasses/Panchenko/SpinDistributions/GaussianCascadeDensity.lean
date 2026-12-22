@@ -107,9 +107,9 @@ theorem exists_measurable_integral_densityWeight_gaussian :
   obtain ⟨F', hF', hτ⟩ := exists_measurable_transition_density r (τ := fun _ => gaussianReal 0 1)
     hζ0 (F := fun _ _ _ t => t) (fun p => measurable_snd.snd) hY
     (fun p _ x θ => by simp [Y, Real.exp_pos]) (fun p _ x θ => ENNReal.ofReal_ne_top) hrec
-  obtain ⟨Θ, hΘ, hΘ'⟩ := exists_measurable_pathMark_eq.{0, 0, 0, 0} hF' r
-  refine ⟨fun x θ => x + ∑ p : Fin r, δ p * Θ x θ p, ?_, fun {K ι} _ _ x H hH C hC => ?_⟩
-  · have h (p : Fin r) : Measurable fun q : ℝ × (Fin r → unitInterval) => Θ q.1 q.2 p := hΘ.eval
+  obtain ⟨Θ, hΘ, -, hΘ'⟩ := exists_measurable_pathMark_eq.{0, 0, 0, 0} hF'
+  refine ⟨fun x θ => x + ∑ p : Fin r, δ p * Θ r x θ p, ?_, fun {K ι} _ _ x H hH C hC => ?_⟩
+  · have h (p : Fin r) : Measurable fun q : ℝ × (Fin r → unitInterval) => Θ r q.1 q.2 p := (hΘ r).eval
     simp only [uncurry_def]
     fun_prop
   have hs : Measurable fun (y : K → ι → Fin r → ℝ) k i => x i + ∑ p : Fin r, δ p * y k i p := by
@@ -128,7 +128,7 @@ theorem exists_measurable_integral_densityWeight_gaussian :
       pathLabel_eq_leafLabel _ (fun _ (d : ℕ → ℝ) n => d n) r α
     have e2 (v : (Σ p : ℕ, Fin p → ℕ) → ℕ → ι → unitInterval) (α : Fin r → ℕ) (i : ι) :
         pathMark((fun p => F' p (x i)), fun v' n => v v' n i) α =
-          Θ (x i) fun p => leafLabel v α p i := hΘ' (x i) _ α
+          Θ r (x i) fun p => leafLabel v α p i := hΘ' r (x i) _ α
     have e3 (y : ι → Fin r → ℝ) : ∏ i, Y r (x i) (y i) = ENNReal.ofReal (Real.exp
         (∑ i, f (x i + ∑ p : Fin r, δ p * y i p))) := by
       simp only [Y, X, Nat.sub_self, parisiRecursion_zero, Real.exp_sum]
