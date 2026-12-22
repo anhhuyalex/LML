@@ -8,6 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
+public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+public import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+public import TauCeti.Probability.Independence.Matrix
 public import TauCeti.Probability.McDiarmid.RCLike
 
 /-!
@@ -60,7 +63,7 @@ private theorem measurable_trace_wishart_resolvent {β : Type*} [MeasurableSpace
 columns, of arbitrary laws. -/
 theorem measureReal_norm_trace_wishart_resolvent_sub_integral_ge_le {X : Ω → m × n → ℝ}
     (hX : ∀ q, AEMeasurable (fun ω => X ω q) P)
-    (hind : iIndepFun (fun j ω i => X ω (i, j)) P) {c : ℝ} (hc : 0 ≤ c) {z : ℂ} (hz : z.im ≠ 0)
+    (hind : iIndepFun (fun j ω i => X ω (i, j)) P) (c : ℝ) {z : ℂ} (hz : z.im ≠ 0)
     {t : ℝ} (ht : 0 ≤ t) :
     let S : Ω → ℂ := fun ω => (Fintype.card m : ℂ)⁻¹ *
       ((((c : ℂ) • (Matrix.of (fun i j => (X ω (i, j) : ℂ)) *
@@ -80,9 +83,9 @@ theorem measureReal_norm_trace_wishart_resolvent_sub_integral_ge_le {X : Ω → 
       (Matrix.of (fun i j => (w j i : ℂ)))ᵀ := by
     ext a a'
     simp
-  have key := Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le (z := z) hz hc
+  have key := Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le (z := z) hz c
     (X := Matrix.of fun i k => (x k i : ℂ)) (Y := Matrix.of fun i k => (y k i : ℂ)) j
-    (fun i k hk => by simp [hxy k hk])
+    (fun k hk => by simp [Matrix.col, hxy k hk])
   rw [hstar, hstar] at key
   rw [← mul_sub, norm_mul, norm_inv, Complex.norm_natCast, hbr]
   refine (mul_le_mul_of_nonneg_left key (by positivity)).trans_eq ?_
@@ -111,19 +114,15 @@ theorem ae_tendsto_trace_wishart_resolvent_sub_integral (hX : ∀ k q, AEMeasura
     set a : ℝ := t ^ 2 * α ^ 2 * |z.im| ^ 2 / 32 with ha
     have hz' : 0 < |z.im| := abs_pos.2 hz
     have ha0 : 0 < a := by positivity
-    have hN : ∀ᶠ k in atTop, 0 < Fintype.card (n k) := by
-      have h1 := (hsum 1 one_pos).tendsto_atTop_zero
-      filter_upwards [h1.eventually (gt_mem_nhds one_pos)] with k hk
-      refine Nat.pos_of_ne_zero fun h0 => ?_
-      simp [h0] at hk
     have hbound : ∀ᶠ k in atTop, P.real {ω | t ≤ ‖S k ω - ∫ ω', S k ω' ∂P‖} ≤
         4 * Real.exp (-a * Fintype.card (n k)) := by
-      filter_upwards [hN, hratio.eventually (lt_mem_nhds (half_lt_self hα))] with k hk hr
+      filter_upwards [hratio.eventually (lt_mem_nhds (half_lt_self hα))] with k hr
       have h := measureReal_norm_trace_wishart_resolvent_sub_integral_ge_le (hX k) (hind k)
-        (c := (Fintype.card (n k) : ℝ)⁻¹) (by positivity) hz ht.le
+        ((Fintype.card (n k) : ℝ)⁻¹) hz ht.le
       simp only [ofReal_inv, ofReal_natCast] at h
       refine h.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by norm_num))
-      have hNr : (0 : ℝ) < Fintype.card (n k) := Nat.cast_pos.2 hk
+      have hNr : (0 : ℝ) < Fintype.card (n k) := Nat.cast_pos.2 <|
+        Nat.pos_of_ne_zero fun hzero => not_lt_of_ge (half_pos hα).le (by simpa [hzero] using hr)
       rw [lt_div_iff₀ hNr] at hr
       have hMr : (0 : ℝ) < Fintype.card (m k) := lt_trans (by positivity) hr
       have e : -t ^ 2 / (2 * (Fintype.card (n k) * (2 / (Fintype.card (m k) * |z.im|)) ^ 2)) =
@@ -134,14 +133,8 @@ theorem ae_tendsto_trace_wishart_resolvent_sub_integral (hX : ∀ k q, AEMeasura
       have h2 := pow_le_pow_left₀ (by positivity) hr.le 2
       have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ t ^ 2 * |z.im| ^ 2)
       linear_combination h3
-    have hs : Summable fun k => P.real {ω | t ≤ ‖S k ω - ∫ ω', S k ω' ∂P‖} :=
-      Summable.of_norm_bounded_eventually_nat ((hsum a ha0).mul_left 4)
-        (hbound.mono fun k hk => by rwa [Real.norm_of_nonneg measureReal_nonneg])
-    have htop : ∑' k, P {ω | t ≤ ‖S k ω - ∫ ω', S k ω' ∂P‖} ≠ ⊤ := by
-      have h := hs.tsum_ofReal_ne_top
-      simp_rw [ofReal_measureReal (measure_ne_top P _)] at h
-      exact h
-    filter_upwards [ae_eventually_notMem htop] with ω hω
+    filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
+      ((hsum a ha0).mul_left 4) hbound] with ω hω
     exact hω.mono fun k hk => not_le.1 hk
   have h := ae_all_iff.2 fun r : ℕ => htail (1 / (r + 1)) (by positivity)
   filter_upwards [h] with ω hω
@@ -155,22 +148,10 @@ omit [∀ k, DecidableEq (m k)] in
 /-- Entries with a product law have independent columns. -/
 private theorem iIndepFun_columns (hlaw : ∀ k, HasLaw (X k) (Measure.pi (ν k)) P) (k : ℕ) :
     iIndepFun (fun j ω i => X k ω (i, j)) P := by
-  have hm (q : m k × n k) : AEMeasurable (fun ω => X k ω q) P :=
-    (measurable_pi_apply q).comp_aemeasurable (hlaw k).aemeasurable
-  have hmap (q : m k × n k) : P.map (fun ω => X k ω q) = ν k q := by
-    have h := (measurePreserving_eval (ν k) q).hasLaw.comp (hlaw k)
-    exact h.map_eq
-  have h : iIndepFun (fun q ω => X k ω q) P := by
-    refine (iIndepFun_iff_map_fun_eq_pi_map hm).2 ?_
-    rw [(hlaw k).map_eq]
-    simp only [hmap]
-  -- pass to measurable versions of the entries
-  have h' := h.congr fun q => (hm q).ae_eq_mk
-  have hc := iIndepFun.curry' (X := fun j i => (hm (i, j)).mk _)
-    (fun j i => (hm (i, j)).measurable_mk) (h'.precomp (g := Prod.swap) Prod.swap_injective)
-  exact hc.congr fun j => by
-    filter_upwards [ae_all_iff.2 fun i => (hm (i, j)).ae_eq_mk] with ω hω
-    exact funext fun i => (hω i).symm
+  have hentry (q : m k × n k) : HasLaw (fun ω => X k ω q) (ν k q) P :=
+    (measurePreserving_eval (ν k) q).hasLaw.comp (hlaw k)
+  exact ((iIndepFun_iff_hasLaw_pi_pi hentry).2 (hlaw k)).matrix_col
+    (X := fun ω => Matrix.of fun i j => X k ω (i, j)) (fun i j => (hentry (i, j)).aemeasurable)
 
 variable (h1 : ∀ k q, ∫ y, y ∂ν k q = 0) (h2 : ∀ k q, ∫ y, y ^ 2 ∂ν k q = 1)
   (h4 : ∀ k q, MemLp (fun y => y) 4 (ν k q))
@@ -189,11 +170,9 @@ theorem ae_tendsto_trace_wishart_resolvent {κ : ℝ} (hκ : 0 ≤ κ)
       atTop (𝓝 (resolventTransform (marchenkoPastur α) z)) := by
   have := isProbabilityMeasure_marchenkoPastur hα
   have hN : Tendsto (fun k => Fintype.card (n k)) atTop atTop := by
-    refine tendsto_atTop.2 fun N => ?_
-    have h := (hsum 1 one_pos).tendsto_atTop_zero
-    filter_upwards [h.eventually (gt_mem_nhds (Real.exp_pos (-N)))] with k hk
-    rw [Real.exp_lt_exp, neg_one_mul, neg_lt_neg_iff, Nat.cast_lt] at hk
-    exact hk.le
+    have he := Real.tendsto_exp_comp_nhds_zero.mp ((hsum 1 one_pos).tendsto_atTop_zero)
+    apply (tendsto_natCast_atTop_iff (R := ℝ)).mp
+    simpa only [neg_one_mul, neg_neg] using he.neg
   have hmean := tendsto_integral_norm_trace_wishart_resolvent_sub h1 h2 h4 hκ hmom hα hN hratio hz
   have hX (k : ℕ) (q : m k × n k) : AEMeasurable (fun ω => X k ω q) P :=
     (measurable_pi_apply q).comp_aemeasurable (hlaw k).aemeasurable
@@ -237,35 +216,33 @@ theorem ae_forall_tendsto_integral_eigenvalues_marchenkoPastur {κ : ℝ} (hκ :
       (isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k) : ℝ)⁻¹) (X k ω)).eigenvalues :
         Measure ℝ)) atTop (𝓝 (∫ t, f t ∂marchenkoPastur α)) := by
   have := isProbabilityMeasure_marchenkoPastur hα
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense {z : ℂ // 0 < z.im}
-  have hae := (ae_ball_iff hDc).2 fun z (_ : z ∈ D) =>
-    ae_tendsto_trace_wishart_resolvent h1 h2 h4 hκ hmom hlaw hα hsum hratio z.2
-  filter_upwards [hae] with ω hω f
-  set hH := fun k => isHermitian_smul_mul_transpose_ofReal
-    ((Fintype.card (n k) : ℝ)⁻¹) (X k ω) with hHdef
   have hne : ∀ᶠ k in atTop, Nonempty (m k) := by
     filter_upwards [hratio.eventually (lt_mem_nhds hα)] with k hk
     exact Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => by simp [h] at hk)
+  let hH k ω := isHermitian_smul_mul_transpose_ofReal
+    ((Fintype.card (n k) : ℝ)⁻¹) (X k ω)
   classical
-  set μs : ℕ → ProbabilityMeasure ℝ := fun k =>
+  let μs (k : ℕ) (ω : Ω) : ProbabilityMeasure ℝ :=
     if h : Nonempty (m k) then
-      ⟨(empiricalFiniteMeasure (hH k).eigenvalues : Measure ℝ), inferInstance⟩
-    else ⟨marchenkoPastur α, inferInstance⟩ with hμs
-  have heq : ∀ᶠ k in atTop,
-      (μs k : Measure ℝ) = (empiricalFiniteMeasure (hH k).eigenvalues : Measure ℝ) :=
-    hne.mono fun k hk => by simp [hμs, hk]
-  have hlim : Tendsto μs atTop (𝓝 ⟨marchenkoPastur α, inferInstance⟩) := by
-    refine ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform.2 ?_
-    refine tendsto_resolventTransform_of_dense (μs := fun k => (μs k : Measure ℝ))
-      (μ := marchenkoPastur α) hDd fun w hw => ?_
-    refine (hω w hw).congr' ?_
-    filter_upwards [heq] with k hk
-    have hev : ∀ i, (((hH k).eigenvalues i : ℝ) : ℂ) ≠ (w : ℂ) := fun i h =>
-      w.2.ne (by rw [← h, ofReal_im])
-    rw [hk, (hH k).resolventTransform_eigenvalues_eq_trace_inv hev]
+      ⟨(empiricalFiniteMeasure (hH k ω).eigenvalues : Measure ℝ), inferInstance⟩
+    else ⟨marchenkoPastur α, inferInstance⟩
+  have heq (ω : Ω) : ∀ᶠ k in atTop,
+      (μs k ω : Measure ℝ) = (empiricalFiniteMeasure (hH k ω).eigenvalues : Measure ℝ) :=
+    hne.mono fun k hk => by simp [μs, hk]
+  have hlim : ∀ᵐ ω ∂P,
+      Tendsto (fun k => μs k ω) atTop (𝓝 ⟨marchenkoPastur α, inferInstance⟩) := by
+    refine ProbabilityMeasure.ae_tendsto_of_ae_tendsto_resolventTransform fun z hz => ?_
+    filter_upwards [ae_tendsto_trace_wishart_resolvent h1 h2 h4 hκ hmom hlaw hα hsum hratio hz]
+      with ω hω
+    refine hω.congr' ?_
+    filter_upwards [heq ω] with k hk
+    have hev (i : m k) : (((hH k ω).eigenvalues i : ℝ) : ℂ) ≠ z := fun h =>
+      hz.ne' (by rw [← h, ofReal_im])
+    rw [hk, (hH k ω).resolventTransform_eigenvalues_eq_trace_inv hev]
     simp only [ofReal_inv, ofReal_natCast]
-  refine (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hlim f).congr' ?_
-  filter_upwards [heq] with k hk
+  filter_upwards [hlim] with ω hω f
+  refine (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hω f).congr' ?_
+  filter_upwards [heq ω] with k hk
   rw [hk]
 
 end Sequence

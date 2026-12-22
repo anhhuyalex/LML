@@ -17,8 +17,7 @@ If the Stieltjes transforms of random probability measures `μ i ω` on `ℝ` co
 of a probability measure `ρ` at every point of the upper half plane, then `μ i → ρ` weakly in mean:
 `E |∫ f dμ i - ∫ f dρ| → 0` for every bounded continuous `f`
 (`tendsto_integral_norm_integral_sub_of_resolventTransform`). This is how limit spectral densities
-are read off resolvents in random matrix theory. For deterministic measures it is an equivalence
-(`ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform`).
+are read off resolvents in random matrix theory.
 
 The proof smooths the test function by the Cauchy kernel:
 
@@ -284,108 +283,5 @@ theorem tendsto_integral_norm_integral_sub_of_resolventTransform (hμ : ∀ i, M
     (fun _ hg hgc => tendsto_integral_norm_integral_sub_of_hasCompactSupport hμ h hg hgc) hf hC
 
 end Random
-
-/-- The Stieltjes transform of a probability measure is Lipschitz away from the real axis:
-`‖S z - S w‖ ≤ ‖z - w‖ / (Im z · Im w)` in the upper half plane. -/
-theorem norm_resolventTransform_sub_le (ρ : Measure ℝ) [IsProbabilityMeasure ρ] {z w : ℂ}
-    (hz : 0 < z.im) (hw : 0 < w.im) :
-    ‖resolventTransform (A := ℂ) ρ z - resolventTransform (A := ℂ) ρ w‖ ≤
-      ‖z - w‖ / (z.im * w.im) := by
-  have hint (a : ℂ) (ha : a.im ≠ 0) : Integrable (fun x : ℝ => resolvent a x) ρ := by
-    refine Integrable.of_bound ?_ |a.im|⁻¹ (ae_of_all _ fun x => norm_resolvent_ofReal_le ha x)
-    simp only [resolvent_ofReal]
-    exact (by fun_prop : Measurable fun x : ℝ => ((x : ℂ) - a)⁻¹).aestronglyMeasurable
-  have hbound (x : ℝ) : ‖resolvent z x - resolvent w x‖ ≤ ‖z - w‖ / (z.im * w.im) := by
-    have hne (a : ℂ) (ha : 0 < a.im) : (x : ℂ) - a ≠ 0 := fun h0 => ha.ne' <| by
-      simpa using congrArg Complex.im h0
-    have h1 := norm_resolvent_ofReal_le (z := z) hz.ne' x
-    have h2 := norm_resolvent_ofReal_le (z := w) hw.ne' x
-    rw [abs_of_pos hz] at h1
-    rw [abs_of_pos hw] at h2
-    have e : resolvent z x - resolvent w x = (z - w) * (resolvent z x * resolvent w x) := by
-      simp only [resolvent_ofReal]
-      have := hne z hz
-      have := hne w hw
-      field_simp
-      ring
-    rw [e, norm_mul, norm_mul, div_eq_mul_inv, mul_inv]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul h1 h2 (norm_nonneg _) (by positivity))
-      (norm_nonneg _)
-  rw [resolventTransform_apply, resolventTransform_apply,
-    ← integral_sub (hint z hz.ne') (hint w hw.ne')]
-  refine (norm_integral_le_of_norm_le_const (ae_of_all _ hbound)).trans_eq ?_
-  rw [probReal_univ, mul_one]
-
-/-- **Convergence of Stieltjes transforms on a dense set** of the upper half plane implies
-convergence at every point of it: the transforms of probability measures are uniformly Lipschitz
-away from the real axis. -/
-theorem tendsto_resolventTransform_of_dense {ι : Type*} {l : Filter ι} {μs : ι → Measure ℝ}
-    [hμs : ∀ i, IsProbabilityMeasure (μs i)] {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    {D : Set {z : ℂ // 0 < z.im}} (hD : Dense D)
-    (h : ∀ w ∈ D, Tendsto (fun i => resolventTransform (A := ℂ) (μs i) w) l
-      (𝓝 (resolventTransform (A := ℂ) μ w))) (z : ℂ) (hz : 0 < z.im) :
-    Tendsto (fun i => resolventTransform (A := ℂ) (μs i) z) l
-      (𝓝 (resolventTransform (A := ℂ) μ z)) := by
-  have hlip (ρ : Measure ℝ) [IsProbabilityMeasure ρ] (w : ℂ) (hw : z.im / 2 < w.im) :
-      ‖resolventTransform (A := ℂ) ρ z - resolventTransform (A := ℂ) ρ w‖ ≤
-        ‖z - w‖ * (2 / z.im ^ 2) := by
-    have hw0 : 0 < w.im := lt_trans (by positivity) hw
-    refine (norm_resolventTransform_sub_le ρ hz hw0).trans ?_
-    rw [div_eq_mul_inv]
-    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-    refine (inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_left hw.le hz.le)).trans_eq ?_
-    field_simp
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  set δ : ℝ := min (z.im / 2) (ε * z.im ^ 2 / 8) with hδ
-  have hδ0 : 0 < δ := lt_min (by positivity) (by positivity)
-  obtain ⟨w, hwD, hwz⟩ := hD.exists_dist_lt (⟨z, hz⟩ : {z : ℂ // 0 < z.im}) hδ0
-  have hd : ‖z - (w : ℂ)‖ < δ := by rwa [← dist_eq_norm]
-  have hwim : z.im / 2 < (w : ℂ).im := by
-    have h1 := (Complex.abs_im_le_norm (z - w)).trans_lt (hd.trans_le (min_le_left _ _))
-    rw [Complex.sub_im] at h1
-    linarith [(abs_lt.1 h1).2]
-  have hsmall : ‖z - (w : ℂ)‖ * (2 / z.im ^ 2) ≤ ε / 4 := by
-    refine (mul_le_mul_of_nonneg_right (hd.le.trans (min_le_right _ _)) (by positivity)).trans_eq ?_
-    field_simp
-    ring
-  filter_upwards [Metric.tendsto_nhds.1 (h w hwD) (ε / 4) (by positivity)] with i hi
-  rw [dist_eq_norm] at hi ⊢
-  have e1 := (hlip (μs i) w hwim).trans hsmall
-  have e2 := (hlip μ w hwim).trans hsmall
-  rw [norm_sub_rev] at e2
-  have := norm_add₃_le (a := resolventTransform (A := ℂ) (μs i) z -
-    resolventTransform (A := ℂ) (μs i) w) (b := resolventTransform (A := ℂ) (μs i) w -
-    resolventTransform (A := ℂ) μ w) (c := resolventTransform (A := ℂ) μ w -
-    resolventTransform (A := ℂ) μ z)
-  rw [sub_add_sub_cancel, sub_add_sub_cancel] at this
-  linarith
-
-/-- **The Stieltjes continuity theorem**: probability measures on `ℝ` converge weakly if and only if
-their Stieltjes transforms converge at every point of the upper half plane. -/
-theorem ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform {ι : Type*}
-    {l : Filter ι} [l.IsCountablyGenerated] {μs : ι → ProbabilityMeasure ℝ}
-    {μ : ProbabilityMeasure ℝ} :
-    Tendsto μs l (𝓝 μ) ↔ ∀ z : ℂ, 0 < z.im →
-      Tendsto (fun i => resolventTransform (A := ℂ) (μs i : Measure ℝ) z) l
-        (𝓝 (resolventTransform (A := ℂ) (μ : Measure ℝ) z)) := by
-  constructor
-  · intro h z hz
-    have hc : Continuous fun x : ℝ => resolvent z x := by
-      simp only [resolvent_ofReal]
-      refine Continuous.inv₀ (by fun_prop) fun x hx => hz.ne' ?_
-      simpa using congrArg Complex.im hx
-    simp only [resolventTransform_apply]
-    exact (ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 h
-      (BoundedContinuousFunction.ofNormedAddCommGroup _ hc _
-        fun x => norm_resolvent_ofReal_le hz.ne' x)
-  · intro h
-    rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
-    intro f
-    have hf := tendsto_integral_norm_integral_sub_of_resolventTransform
-      (P := fun _ : ι => Measure.dirac ()) (μ := fun i _ => (μs i : Measure ℝ))
-      (ρ := (μ : Measure ℝ)) (fun _ => measurable_const) (fun z hz => by
-        simpa only [integral_dirac] using tendsto_iff_norm_sub_tendsto_zero.1 (h z hz))
-      f.continuous f.norm_coe_le_norm
-    exact tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [integral_dirac] using hf)
 
 end MeasureTheory
