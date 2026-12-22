@@ -2833,19 +2833,16 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
 3. DONE (2026-12-22, `exists_integral_softmax_add_eq`). Potts large deviations (end of Section 2.2.3): the gradient of
    `Lambda y = E log (sum_s exp (g_s + y_s))` maps onto the open simplex. Route: minimise
    `Lambda y - <m, y>` over `sum_s y_s = 0`; it is coercive because every `m_s > 0`.
-4. Blueprint proof plans for the two Chapter 9 claims the book does not prove: (9.13)/(9.28) via
+4. DONE (plans written; the proofs themselves are not started). Blueprint proof plans for the two Chapter 9 claims the book does not prove: (9.13)/(9.28) via
    overlap concentration, and Theorem 16 (AMP state evolution). Sources in
    `docs/literature/Zdeborova_ch9/`.
-5. `IMMSE.lean`: replace the definition `scalarChannelPosteriorVar` by a scoped notation
+5. DONE. `IMMSE.lean`: replace the definition `scalarChannelPosteriorVar` by a scoped notation
    `postVar[mu, lam, y]` next to `postMean[...]`. The other four definitions stay (they are the
    quantities of Theorem 14 or have many callers).
-6. Constrained free entropy at fixed magnetization (Section 2.3.1, Gartner--Ellis lower bound).
-   Still open; the unconstrained upper bound by covering does not imply it. Feasible: apply
-   `ProbabilityTheory.eventually_exp_le_measure_isOpen_of_differentiable_cgf` to independent spins
-   with quenched fields (scaled cgf converges a.s. by the strong law and is differentiable). State
-   it for windows `|S/N - m| < eps`, then `eps -> 0`: an exact constraint `sum sigma = N m` is empty
-   for most `(N, m)`. If any part is left out, say why in the blueprint errata in plain words.
-
+6. DONE (2026-12-22). Free entropy at fixed magnetization, on windows `|S/N - m| < eps`:
+   `SpinGlasses.ae_rfimWindowPartition_bounds` (file `RandomFieldIsing/ConstrainedFreeEntropy.lean`), from the new
+   finite-sum Gartner--Ellis bound `ForMathlib/Probability/GartnerEllisFinite.lean` and the strong law
+   `ForMathlib/Probability/LogCoshStrongLaw.lean` (also used by the unconstrained a.s. limit).
 7. Remaining planned gaps (the same list, with the reasons for what is left out, is in the blueprint
    remark `rem:inference-zk:gap-status`; keep the two in step):
    Exercise 1.6 (mean-field Potts); Exercise 1.5(b) one-step drift identity; Appendix 1.B (Landau
@@ -2854,3 +2851,20 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
    `hasSubgaussianMGF_log_sum_exp`); a.s. convergence in Exercise 3.1; variational parametrization
    and zero-temperature limit of Section 4.2; equivalence of the two random graph models (Ch. 6);
    I-MMSE under a finite second moment only; Wishart analogue of the spike limit.
+
+### Duplicates and generalizations, audit of 2026-12-22 (Octo, scope `repo:anhhuyalex/LML`)
+
+8. DONE. Extract `hasDerivAt_sum_exp_add_mul_mul` (derivative of `sum exp (d + s b) * f`), used by both
+   `hasDerivAt_log_sum_exp_add_mul` and `hasDerivAt_sum_exp_add_mul_mul_div`; drop `[Nonempty]`
+   from the latter. `MeasureTheory.hasDerivAt_gibbs_ratio_path` covers it for bounded features over
+   a finite measure; the finite-sum form is kept because it needs no bounds.
+9. DONE. `LogSumExpShift.lean`: replace the repeated `Finset.sum_pos ... exp_pos` blocks by
+   `sum_exp_add_pos`.
+10. DONE. Danskin: one one-sided theorem for `F h t` with continuous `dF/dh` (right derivative = largest
+    `dF/dh` over maximizers) implies the affine theorems and
+    the former unique-maximizer theorem (with "unique maximizer" weakened to "one slope").
+11. Surjectivity of mean Gibbs weights is the indicator case of: the gradient of
+    `E log int exp (g + <y, phi>)` maps onto the interior of the convex hull of the features `phi`.
+    Kept at the simplex case: no caller.
+12. `integral_add_le_integral_log_sum_exp_add` and the two shift lemmas assume a probability
+    measure; a finite measure works with `mu.real univ` factors. Kept: every caller has mass one.

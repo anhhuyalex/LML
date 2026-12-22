@@ -94,15 +94,14 @@ theorem aestronglyMeasurable_softmax (hg : AEStronglyMeasurable g μ) (y : S →
     AEStronglyMeasurable (fun a => Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) μ := by
   have hc : Continuous fun u : S → ℝ => Real.exp (u s + y s) / ∑ t, Real.exp (u t + y t) :=
     (by fun_prop : Continuous fun u : S → ℝ => Real.exp (u s + y s)).div (by fun_prop)
-      fun u => (Finset.sum_pos (fun t _ => Real.exp_pos _) Finset.univ_nonempty).ne'
+      fun u => (sum_exp_add_pos y u).ne'
   exact hc.comp_aestronglyMeasurable hg
 
 theorem integrable_softmax (hg : AEStronglyMeasurable g μ) (y : S → ℝ) (s : S) :
     Integrable (fun a => Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) μ :=
   Integrable.mono' (integrable_const 1) (aestronglyMeasurable_softmax hg y s)
     (Eventually.of_forall fun a => by
-      have hZ : 0 < ∑ t, Real.exp (g a t + y t) :=
-        Finset.sum_pos (fun t _ => Real.exp_pos _) Finset.univ_nonempty
+      have hZ : 0 < ∑ t, Real.exp (g a t + y t) := sum_exp_add_pos y (g a)
       rw [Real.norm_eq_abs, abs_of_pos (div_pos (Real.exp_pos _) hZ)]
       exact (div_le_one hZ).2 (Finset.single_le_sum (f := fun t => Real.exp (g a t + y t))
         (fun t _ => (Real.exp_pos _).le) (Finset.mem_univ s)))
@@ -131,7 +130,7 @@ theorem hasDerivAt_integral_log_sum_exp_add_mul (hg : Integrable g μ) (y v : S 
       ∑ t, Real.exp (g a t + (y t + x * v t))) * v s‖ ≤ ∑ s, |v s| := by
     intro a x
     have hZ : 0 < ∑ t, Real.exp (g a t + (y t + x * v t)) :=
-      Finset.sum_pos (fun t _ => Real.exp_pos _) Finset.univ_nonempty
+      sum_exp_add_pos (fun t => y t + x * v t) (g a)
     rw [Real.norm_eq_abs]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun s _ => ?_)
     rw [abs_mul, abs_of_pos (div_pos (Real.exp_pos _) hZ)]
@@ -182,8 +181,7 @@ theorem integral_log_sum_exp_add_add_const [IsProbabilityMeasure μ] (hg : Integ
   have h1 : ∀ a, Real.log (∑ s, Real.exp (g a s + (y s + c))) =
       Real.log (∑ s, Real.exp (g a s + y s)) + c := fun a => by
     simp only [← add_assoc, Real.exp_add _ c, ← Finset.sum_mul]
-    rw [Real.log_mul (Finset.sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty).ne'
-      (Real.exp_pos _).ne', Real.log_exp]
+    rw [Real.log_mul (sum_exp_add_pos y (g a)).ne' (Real.exp_pos _).ne', Real.log_exp]
   simp only [h1, integral_add (integrable_log_sum_exp_add hg y) (integrable_const c),
     integral_const, probReal_univ, one_smul]
 

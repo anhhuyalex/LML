@@ -687,6 +687,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFine
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
+public import LeanMachineLearning.ForMathlib.Probability.GartnerEllisFinite
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
@@ -871,6 +872,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.Sigma
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
 public import LeanMachineLearning.ForMathlib.Probability.LaplaceLogLimit
 public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
+public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Moments.AffineTiltedVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
@@ -1341,6 +1343,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathO
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedFreeEntropy
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedMagnetization
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit

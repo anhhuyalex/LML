@@ -192,12 +192,13 @@ theorem differentiableAt_iSup_rfim_rs_potential (hμ : Integrable id μ) {β : �
   have hle : ∀ {m : ℝ}, m ∈ K → ∀ h : ℝ, |h + m| ≤ |h| + 1 := fun {m} hm h =>
     (abs_add_le h m).trans (add_le_add_right (abs_le.2 (hK1 hm)) _)
   obtain ⟨m₀, hm₀, hmax₀⟩ := hex β hβ
-  have key := hasDerivAt_sSup_image_of_unique_isMaxOn hK
+  have key := hasDerivAt_sSup_image hK
     (F := fun b m => -(b * m ^ 2 / 2) +
       ∫ h, Real.log (2 * Real.cosh (b * (h + m))) ∂μ)
     (F' := fun b m => -(m ^ 2 / 2) + ∫ h, (h + m) * Real.tanh (b * (h + m)) ∂μ)
-    ?_ ?_ (fun b m _ => hasDerivAt_rfim_rs_potential_beta hμ m b) (h₀ := β) hm₀ fun m hm hmax =>
-      huniq m hm m₀ hm₀ (fun x hx => (hmax₀ hx).trans (hmax hm₀)) hmax₀
+    ?_ ?_ (fun b m _ => hasDerivAt_rfim_rs_potential_beta hμ m b) (h₀ := β) hm₀
+    (hmax₀.of_subset (subset_univ _)) fun m hm hmax => by
+      rw [huniq m hm m₀ hm₀ (fun x hx => (hmax₀ hx).trans (hmax hm₀)) hmax₀]
   · refine (key.congr_of_eventuallyEq ((lt_mem_nhds hβ).mono fun b hb => ?_)).differentiableAt
     obtain ⟨m, hm, hmax⟩ := hex b hb
     beta_reduce

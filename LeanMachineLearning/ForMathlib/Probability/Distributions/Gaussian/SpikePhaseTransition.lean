@@ -562,7 +562,7 @@ theorem scalarChannelOverlap_rademacher_zero : scalarChannelOverlap ℛ 0 = 0 :=
 
 /-- Explicit posterior variance for `ℛ`: `Var(x | y) = 1 - tanh (√s * y)²`. -/
 theorem scalarChannelPosteriorVar_rademacher {s : ℝ} (hs : 0 ≤ s) (y : ℝ) :
-    scalarChannelPosteriorVar ℛ s y = 1 - tanh (√s * y) ^ 2 := by
+    postVar[ℛ, s, y] = 1 - tanh (√s * y) ^ 2 := by
   have hZ_ne := (scalarChannelZ_pos (R := 1) ae_abs_le_one_rademacher hs y).ne'
   have h2 : Mom[2, ℛ, s, y] = Z[ℛ, s, y] := by
     rw [integral_map_rademacher (by fun_prop),
@@ -680,15 +680,15 @@ theorem rademacher_selfConsistent_eq_zero_of_le_one {lam m : ℝ} (hlam0 : 0 ≤
     set s := lam * m
     have hs : 0 < s := mul_pos hlpos hmpos
     obtain ⟨c, hc, hmv⟩ := exists_hasDerivAt_eq_slope (scalarChannelOverlap ℛ)
-      (fun t => ∫ p : ℝ × ℝ, scalarChannelPosteriorVar ℛ t (√t * p.1 + p.2) ^ 2
+      (fun t => ∫ p : ℝ × ℝ, postVar[ℛ, t, √t * p.1 + p.2] ^ 2
         ∂(ℛ).prod (gaussianReal 0 1))
       hs (continuousOn_scalarChannelOverlap_rademacher.mono Icc_subset_Ici_self)
       fun t ht => (hasDerivAt_scalarChannelOverlap_posteriorVar (R := 1)
         ae_abs_le_one_rademacher ht.1)
     rw [scalarChannelOverlap_rademacher_zero, sub_zero, sub_zero, eq_div_iff hs.ne'] at hmv
-    have hlt1 : ∫ p : ℝ × ℝ, scalarChannelPosteriorVar ℛ c (√c * p.1 + p.2) ^ 2
+    have hlt1 : ∫ p : ℝ × ℝ, postVar[ℛ, c, √c * p.1 + p.2] ^ 2
         ∂(ℛ).prod (gaussianReal 0 1) < 1 := by
-      have hvar (p : ℝ × ℝ) : scalarChannelPosteriorVar ℛ c (√c * p.1 + p.2) ^ 2 =
+      have hvar (p : ℝ × ℝ) : postVar[ℛ, c, √c * p.1 + p.2] ^ 2 =
           (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2 := by
         rw [scalarChannelPosteriorVar_rademacher hc.1.le]
       simp_rw [hvar]

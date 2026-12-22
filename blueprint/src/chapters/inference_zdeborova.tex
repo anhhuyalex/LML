@@ -57,13 +57,12 @@ $\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_o
 magnetization drift of the Glauber dynamics in Exercise~1.5~(b) (the passage to an ordinary differential equation needs a
 concentration argument that the notes do not give); the Landau expansion and critical slowing down of Appendix~1.B; the two
 counterexamples of the errata and the infinite-entropy example.
-\item Chapter~2: the exponential deviation bound for $\Phi_N$; the lower bound of the G\"artner--Ellis step at fixed
-magnetization (an upper bound is proved, and the unconstrained limit does not imply the constrained one).
+\item Chapter~2: the exponential deviation bound for $\Phi_N$.
 \item Chapters~3 to~6: almost sure (not only mean) convergence in Exercise~3.1; the variational parametrization and zero
 temperature limit of Section~4.2; the equivalence of the two random graph models in Section~6.
 \item Chapters~7 to~9: the I-MMSE relation for a prior with only a finite second moment; the Wishart analogue of the spike
-limit theorem; the overlap concentration behind (9.13) and (9.28); state evolution for approximate message passing
-(Theorem~16).
+limit theorem; the overlap concentration behind (9.13) and (9.28) (plan: Remark~\ref{rem:inference-zk:plan-overlap}); state evolution
+for approximate message passing (Theorem~16; plan: Remark~\ref{rem:inference-zk:plan-state-evolution}).
 \end{itemize}
 \emph{C. Left out on purpose.}
 \begin{itemize}
@@ -596,15 +595,24 @@ $(-h,-\ell)$. In the Curie--Weiss case the maximizers at zero field are $\pm m^*
 \end{proof}
 
 \begin{lemma}[Envelope theorem for a supremum of differentiable functions]\label{lem:inference-zk:envelope-differentiable}
-  \lean{hasDerivAt_sSup_image_of_unique_isMaxOn}
+  \lean{hasDerivWithinAt_Ioi_sSup_image,
+        hasDerivWithinAt_Iio_sSup_image,
+        hasDerivAt_sSup_image}
   \leanok
 \zksource{Chapter 2, Section~2.2.3, (2.2), differentiability of $\Phi$ in $\beta$}
-Let $K$ be compact, and let $F(h,t)$ for $h\in\mathbb R$, $t\in K$ be differentiable in $h$. Let $F$ and $\partial_hF$ be continuous on $\mathbb R\times K$. If $t_0$ is the unique maximizer of $F(h_0,\cdot)$ on $K$, then $\Psi(h)=\max_{t\in K}F(h,t)$ is differentiable at $h_0$ and $\Psi'(h_0)=\partial_hF(h_0,t_0)$.
+Let $K$ be compact, and let $F(h,t)$, $t\in K$, be differentiable in $h$, with $F$ and $\partial_hF$ continuous on
+$\mathbb R\times K$. The right (left) derivative of $\Psi(h)=\max_{t\in K}F(h,t)$ at $h_0$ is the largest (smallest) value of
+$\partial_hF(h_0,\cdot)$ on the maximizers of $F(h_0,\cdot)$. Hence $\Psi$ is differentiable at $h_0$ when
+$\partial_hF(h_0,\cdot)$ takes one value on the maximizers, for instance when the maximizer is unique.
 \end{lemma}
 \begin{proof}
   \leanok
-Let $t_h$ be a maximizer of $F(h,\cdot)$. A limit point of $t_h$ for $h\to h_0$ is a maximizer of $F(h_0,\cdot)$ by continuity, so $t_h\to t_0$. Let $\varepsilon>0$. For $h$ near $h_0$ and $t$ near $t_0$ the mean value inequality gives $|F(h,t)-F(h_0,t)-(h-h_0)\,\partial_hF(h_0,t_0)|\le\varepsilon|h-h_0|$. Use this for $t=t_0$ in the
-lower bound $\Psi(h)-\Psi(h_0)\ge F(h,t_0)-F(h_0,t_0)$ and for $t=t_h$ in the upper bound $\Psi(h)-\Psi(h_0)\le F(h,t_h)-F(h_0,t_h)$.
+Let $a^*=\max F(h_0,\cdot)$, let $b$ be the largest $\partial_hF(h_0,\cdot)$ on the maximizers, $t_0$ such a maximizer, and
+$h>h_0$. Then $\Psi(h)\ge F(h,t_0)$, so the difference quotient of $\Psi$ is at least that of $F(\cdot,t_0)$. For the upper
+bound fix $\varepsilon>0$. For $h$ near $h_0$, $\partial_hF(\xi,t)\le\partial_hF(h_0,t)+\varepsilon$ for all $t\in K$ and
+$\xi\in[h_0,h]$, so by the mean value theorem $F(h,t)\le F(h_0,t)+(h-h_0)(\partial_hF(h_0,t)+\varepsilon)$. The set where
+$\partial_hF(h_0,\cdot)\ge b+\varepsilon$ is compact and contains no maximizer, so $F(h_0,\cdot)\le a^*-\gamma$ there. Hence
+for $h-h_0$ small, $\Psi(h)\le a^*+(h-h_0)(b+2\varepsilon)$. The left derivative follows by replacing $h$ with $-h$.
 \end{proof}
 
 \begin{theorem}[The mean magnetization converges; (1.12)]\label{thm:inference-zk:cw-mean-magnetization}
@@ -640,11 +648,12 @@ Proposition~\ref{prop:inference-zk:cw-saddle}, with value $m^*$ and $0$ respecti
 \end{proof}
 
 \begin{proposition}[The susceptibility identity, (1.11)]\label{prop:inference-zk:cw-susceptibility}
-  \lean{hasDerivAt_sum_exp_add_mul_mul_div,
+  \lean{hasDerivAt_sum_exp_add_mul_mul,
+        hasDerivAt_sum_exp_add_mul_mul_div,
         SpinGlasses.hasDerivAt_gibbs_mean_magnetization}
   \leanok
 \zksource{Chapter 1, Section~1.2.1, (1.11)}
-For weights $e^{d_x+sb_x}$ on a nonempty finite set, the derivative in $s$ of the Gibbs average $\langle f\rangle_s$ is the
+For weights $e^{d_x+sb_x}$ on a finite set, the derivative in $s$ of the Gibbs average $\langle f\rangle_s$ is the
 covariance $\langle fb\rangle_s-\langle f\rangle_s\langle b\rangle_s$. Hence in the Curie--Weiss model with weights
 $\exp\big(\frac\beta{2N}M(S)^2+\beta hM(S)\big)$ and $\bar S=M/N$,
 \[
@@ -2090,7 +2099,7 @@ saddle point method for integer $n$); the exactness of the final formula, $\Phi=
 Section~2.3 proves that the replica symmetric formula is exact, with Guerra's interpolation. What is formalized: the interpolating partition function and its two endpoints; the displayed $t$-derivative; Guerra's lower bound
 $N^{-1}\mathbb E\log Z_N\ge\Phi_{\mathrm{RS}}(m)$ for every $N$ and every $m$; the matching upper bound; their consequence
 $N^{-1}\mathbb E\log Z_N\to\sup_m\Phi_{\mathrm{RS}}(m)=\sup_m\inf_{\hat m}G(m,\hat m)$ for i.i.d.\ fields with a finite first moment; and the fixed magnetization version of the notes (exact interpolation and the Chernoff half of the G\"artner--Ellis step).
-What is not formalized is the limit of the constrained free entropy at fixed magnetization (the lower bound of the G\"artner--Ellis step); see the errata. The upper bound below is not the route of the notes: it covers $[-1,1]$ by finitely many intervals and compares each Gibbs weight with a decoupled one, which avoids the constraint.
+The limit of the free entropy at fixed magnetization is Theorem~\ref{thm:inference-zk:constrained-free-entropy}. The upper bound below is not the route of the notes: it covers $[-1,1]$ by finitely many intervals and compares each Gibbs weight with a decoupled one, which avoids the constraint.
 
 \begin{definition}[The interpolating partition functions]\label{def:inference-zk:interpolated-partition}
   \lean{SpinGlasses.rfimInterpolatedPartition, SpinGlasses.rfimConstrainedPartition}
@@ -2411,7 +2420,8 @@ Let the fields be i.i.d.\ with $\mathbb E|h|<\infty$, and put $\Psi(m)=\mathbb E
   \lean{SpinGlasses.inv_mul_log_rfimPartition_le,
         SpinGlasses.exists_finset_Icc_net_mul_sq_div_two_lt,
         SpinGlasses.tendsto_inv_mul_log_rfimPartition_of_tendsto,
-        SpinGlasses.lipschitzWith_inv_mul_sum_log_two_mul_cosh,
+        Real.lipschitzWith_inv_mul_sum_log_two_mul_cosh_add,
+        ProbabilityTheory.ae_forall_tendsto_inv_mul_sum_log_two_mul_cosh_add,
         SpinGlasses.ae_tendsto_inv_mul_log_rfimPartition}
   \leanok
   \uses{thm:inference-zk:guerra-lower-bound, thm:inference-zk:guerra-upper-bound}
@@ -2476,6 +2486,34 @@ Summing over $A_m$ gives $Z^{(m)}_t=e^{\beta Nm^2(1-t/2)}\sum_{\sigma\in A_m}e^{
 Z^{(m)}_1\le e^{\beta Nm^2/2}e^{-yNm}\sum_{\sigma}e^{\sum_i\sigma_i(\beta h_i+y)}=e^{\beta Nm^2/2-yNm}\prod_i2\cosh(\beta h_i+y).
 \]
 Taking $N^{-1}\log$ gives the stated inequality.
+\end{proof}
+
+\begin{theorem}[The free entropy at fixed magnetization; Section~2.3.1]\label{thm:inference-zk:constrained-free-entropy}
+  \lean{ProbabilityTheory.eventually_exp_le_sum_exp_filter_of_tendsto_log_sum_exp,
+        SpinGlasses.abs_interaction_sub_le_of_abs_inv_mul_sub_lt,
+        SpinGlasses.rfimWindowPartition_le,
+        SpinGlasses.eventually_rfimWindowPartition_le_exp,
+        SpinGlasses.eventually_exp_le_rfimWindowPartition,
+        SpinGlasses.ae_rfimWindowPartition_bounds}
+  \leanok
+  \uses{thm:inference-zk:free-entropy-limit-fixed}
+\zksource{Chapter 2, Section~2.3.1}
+Let $Z^{m,\varepsilon}_N$ be the sum of $\exp\big(\beta\sum_ih_i\sigma_i+\frac{\beta}{2N}(\sum_i\sigma_i)^2\big)$ over the
+configurations with $|\bar S-m|<\varepsilon$, let the fields be pairwise independent, identically distributed and integrable,
+and let $\Lambda(y)=\mathbb E\log2\cosh(\beta h_0+y)$. Put $F(y)=\Lambda(y)-ym+\beta m^2/2$. Almost surely, for all $m$ and $c$:
+if $F(y)<c$ for some $y$, then for some $\varepsilon>0$, eventually $Z^{m,\varepsilon}_N\le e^{Nc}$; if $c<c'\le F(y)$ for every
+$y$, then for every $\varepsilon>0$, eventually $e^{Nc}\le Z^{m,\varepsilon}_N$. Hence
+$\lim_{\varepsilon\to0}\lim_{N\to\infty}N^{-1}\log Z^{m,\varepsilon}_N=\inf_yF(y)$ whenever the infimum is finite.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The interaction.} If $|\bar S-m|<\varepsilon$ then
+$\big|\frac{\beta}{2N}(\sum_i\sigma_i)^2-\frac{\beta Nm^2}2\big|\le\frac{N|\beta|\varepsilon(2|m|+\varepsilon)}2$.
+\emph{Upper bound.} On the window $1\le e^{y\sum_i\sigma_i-yNm+N|y|\varepsilon}$; summing over all $\sigma$ factorises into
+$\prod_i2\cosh(\beta h_i+y)$, whose logarithm per site tends to $\Lambda(y)$ by the strong law.
+\emph{Lower bound.} Apply the G\"artner--Ellis lower bound (Section~1.2.3) to the law of $\bar S$ under independent spins in
+the fields $\beta h_i$: its scaled cumulant generating function tends to $\Lambda(t)-\Lambda(0)$ for every $t$, and $\Lambda$
+is differentiable. The strong law holds for all $t$ at once because the averages are $1$-Lipschitz in $t$.
 \end{proof}
 
 \begin{remark}[Relation to Talagrand's smart path (Section~1.3)]\label{rem:inference-zk:smart-path-comparison}
@@ -6848,7 +6886,9 @@ for the Gaussian fields of the notes both hold.
 (3) The same symbol $\Phi_{\mathrm{RS}}(m)$ names two functions: the constrained value $\Phi_0(\beta,m,\Delta)-\beta m^2/2=\operatorname{extr}_{\hat m}G(m,\hat m)$, and the unconstrained potential $-\beta m^2/2+\mathbb E\log2\cosh(\beta(h+m))$. They agree at a maximizer $m^*$ of the second, where $\hat m=\beta m^*$ is the optimal multiplier, and not elsewhere. Lean uses the second one throughout (the first is $\inf_{\hat m}G(m,\hat m)$).
 (4) The notes do not state the last step. The unconstrained interpolation gives the lower bound $\Phi\ge\Phi_{\mathrm{RS}}(m)$ for every $m$, hence $\Phi\ge\sup_m\Phi_{\mathrm{RS}}(m)$; the upper bound is the missing half and is obtained here by covering $[-1,1]$ with finitely many decoupled models (Theorem~\ref{thm:inference-zk:guerra-upper-bound}), not from the constraint. The result needs $\beta\ge0$: for $\beta<0$ and $h=0$ the free entropy per spin tends to $\log2$ (every weight is at most $1$ and typical configurations have $S^2\approx N$, so the interaction changes $\log Z_N$ by $O(1)$), while $\sup_m\Phi_{\mathrm{RS}}(m)=+\infty$ because $-\beta m^2/2\to+\infty$.
 
-(5) Not formalized: the Gartner--Ellis limit of the constrained free entropy $\Phi_0(\beta,m,\Delta)=\operatorname{extr}_{\hat m}\{\mathbb E\log2\cosh(\beta h+\hat m)-m\hat m+\beta m^2\}$; only the Chernoff inequality for the empirical version (the upper half) is proved.
+(5) The limit $\Phi_0(\beta,m,\Delta)-\beta m^2/2=\inf_{\hat m}G(m,\hat m)$ of the constrained free entropy is
+Theorem~\ref{thm:inference-zk:constrained-free-entropy}. Lean takes a window $|\bar S-m|<\varepsilon$ and lets
+$\varepsilon\to0$ after $N\to\infty$, because of (2).
 \emph{Lean hypotheses.} $\mu$ has a finite first moment and the fields are i.i.d.\ (the notes: Gaussian); $\beta\ge0$ (the notes state no sign condition, see (4)); $N\ne0$. The finite first moment is necessary (Remark~\ref{rem:inference-zk:replica-first-moment}); the Lean upper bound does not assume that the family of centers is nonempty (it follows from the covering property).
 \end{remark}
 
@@ -7303,4 +7343,67 @@ not formalized; only the analysis of the scalar recursion is.
 \emph{Printed.} (9.13) and (9.28) drop factors of $\lambda$ in the field; (9.22)--(9.28) write $m\lambda/2$ where the
 overlap enters quadratically, so the energy term of (9.28) is $-\lambda m^2/4$ for the overlap $m$, as in Chapter 8;
 (9.35) has $\hat x^{t+1}$ inside the first argument of $\eta$, which should be $\hat x^t$, as in (9.43).
+\end{remark}
+
+\begin{remark}[Proof plan: the overlap concentration behind (9.13) and (9.28)]\label{rem:inference-zk:plan-overlap}
+\zksource{Chapter 9, the cavity computation}
+\emph{Status: a plan, not a proof.} The free entropy limit itself is already Theorem~\ref{thm:inference-zk:spike-limit}; what
+is missing is the book's route to it. That route needs, for two posterior samples $x,x'$, that the overlap
+$R=N^{-1}\sum_ix_ix'_i$ be nearly non-random. This is false in general without a small perturbation of the model, so the
+statement holds on average over the perturbation. Sources: J.~Barbier,
+\href{https://arxiv.org/abs/1904.02808}{arXiv:1904.02808} (the route below); M.~Lelarge and L.~Miolane,
+\href{https://arxiv.org/abs/1611.03888}{arXiv:1611.03888}, Section~4 (the same conclusion by revealing coordinates and mutual
+information, which Mathlib does not have). Prior supported in $[-K,K]$.
+\begin{enumerate}
+\item \emph{Perturbation.} Observe in addition $y_i=\sqrt t\,x^\star_i+z_i$ with $t\in[s_N,2s_N]$, $s_N\to0$ slowly. These are
+site features of the separable Gaussian channel, so no new model is needed. The free entropy changes by $O(s_N)$.
+\item \emph{Derivative.} By the Nishimori identity, $\partial_t\,\mathbb E\Phi_N=\tfrac12\mathbb E\langle R_{x,x^\star}\rangle$.
+\item \emph{Concentration of $\Phi_N$.} In the noise by Gaussian concentration, in the signal by bounded differences:
+$\operatorname{Var}\Phi_N(t)\le C/N$.
+\item \emph{From values to derivatives.} After subtracting an explicit multiple of $\sqrt t\sum_i|z_i|$, $\Phi_N$ is convex in
+$\sqrt t$. Two close convex functions have close derivatives (\texttt{ConvexOn.abs\_deriv\_sub\_deriv\_le}), so the
+$t$-average of $\mathbb E\bigl|\langle\mathcal L\rangle-\mathbb E\langle\mathcal L\rangle\bigr|$ tends to $0$, where
+$\mathcal L=\partial_tH$.
+\item \emph{Conclusion.} The thermal variance of $\mathcal L$ and Gaussian integration by parts bound
+$\mathbb E\langle(R-\mathbb E\langle R\rangle)^2\rangle$, averaged over $t$, by the two fluctuations of $\mathcal L$.
+\item \emph{Cavity increments.} Write $\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$ with the exact decomposition
+\texttt{sum\_spikeWignerEnergy\_withBot}. Given the $N$-spin disorder, the cavity field is Gaussian with covariance $R$; by
+step~5 it may be replaced by a field of constant variance, by Gaussian interpolation. Averaging the increments gives (9.28).
+\end{enumerate}
+The risk is in step~4 (the signal is random, so convexity must be handled for fixed $(x^\star,z)$) and in step~6 (the self
+consistency of $\mathbb E\langle R\rangle$ between sizes $N$ and $N+1$).
+\end{remark}
+
+\begin{remark}[Proof plan: Theorem 16, state evolution for approximate message passing]\label{rem:inference-zk:plan-state-evolution}
+\zksource{Chapter 9, Theorem 16}
+\emph{Status: a plan, not a proof.} Sources: O.~Feng, R.~Venkataramanan, C.~Rush and R.~Samworth,
+\href{https://arxiv.org/abs/2105.02180}{arXiv:2105.02180}, Theorem~2.1 and Section~6 (the route below);
+A.~Montanari and R.~Venkataramanan, \href{https://arxiv.org/abs/1711.01682}{arXiv:1711.01682} (the spiked matrix);
+R.~Berthier, A.~Montanari and P.-M.~Nguyen, \href{https://arxiv.org/abs/1708.03950}{arXiv:1708.03950} (non-separable
+denoisers, not needed here).
+
+\emph{Target.} Let $W$ be a GOE matrix of size $n$, let $\gamma\in\mathbb R^n$ have empirical laws converging to $\pi$ in
+Wasserstein distance, let $f_k(\cdot,\gamma)$ be Lipschitz and
+$h^{k+1}=Wm^k-b_km^{k-1}$, $m^k=f_k(h^k,\gamma)$, $b_k=n^{-1}\sum_if_k'(h^k_i,\gamma_i)$, with $m^0$ independent of $W$. Then
+for every $k$ and every pseudo-Lipschitz $\psi$,
+\[
+\frac1n\sum_i\psi(h^k_i,\gamma_i)\to\mathbb E\,\psi(G_k,\bar\gamma),\qquad G_k\sim N(0,\tau_k^2),\ \bar\gamma\sim\pi,\quad
+\tau_{k+1}^2=\mathbb E f_k(G_k,\bar\gamma)^2,
+\]
+in probability, with $G_k$ independent of $\bar\gamma$.
+\begin{enumerate}
+\item \emph{Gaussian conditioning.} The law of $W$ given $Wq_1=y_1,\dots,Wq_k=y_k$ is its conditional mean plus an
+independent $P^\perp\tilde WP^\perp$. For deterministic $q_j$ this is uncorrelated-implies-independent for Gaussian vectors;
+the repository has the orthogonal invariance of Gaussian matrices.
+\item \emph{Adaptive queries.} Here $q_{j}$ depends on $y_1,\dots,y_{j-1}$. Prove by induction on $j$ that the formula of
+step~1 still holds (Bolthausen's technique). This is the central new lemma and has no counterpart in the repository.
+\item \emph{Induction on the iterates.} Split $h^{k+1}$ into a combination of earlier iterates, a fresh Gaussian term and an
+error. The Onsager term cancels the bias by Gaussian integration by parts.
+\item \emph{Limits.} A law of large numbers for pseudo-Lipschitz functions of a Gaussian vector plus a fixed array; control
+of the Gram matrices of $(m^j)$, assumed non-degenerate at first and removed by a small perturbation.
+\item \emph{Spiked model.} Apply the recursion to $A=\frac{\sqrt\lambda}{n}v v^{\top}+W$ with $f_k$ the denoiser of
+Theorem~\ref{thm:inference-zk:amp-denoiser}, which is Lipschitz for a bounded prior. The limiting overlap obeys (9.45),
+whose analysis is Theorem~\ref{thm:inference-zk:state-evolution}.
+\end{enumerate}
+The size of this is that of a separate project: steps 2 and 4 are the bulk, and nothing in Mathlib covers them.
 \end{remark}

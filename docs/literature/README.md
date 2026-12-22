@@ -1,4 +1,4 @@
-# Literature for M12 (AT line) and M14 (Ising perceptron)
+# Literature
 
 Downloaded 17 December 2026 for the plan "Plan for M14 and M12: Ising perceptron and AT line".
 arXiv identifiers are in the file names.
@@ -41,3 +41,16 @@ arXiv identifiers are in the file names.
 | Mourrat_2020_nonconvex_interactions_2004.01679.pdf | Contact-point supersolution strategy, used in the OpenAI upper bound |
 
 Fu & Sohn's preprint (hexagonmath.org/2610.00154v1) was added by hand on 17 December 2026; hexagonmath.org is not on the session's network allowlist.
+
+## Zdeborova_ch9
+
+Downloaded 22 December 2026 for the proof plans in the blueprint remarks
+`rem:inference-zk:plan-overlap` and `rem:inference-zk:plan-state-evolution`.
+
+| File | Why it is here |
+| --- | --- |
+| Barbier_2020_overlap_concentration_1904.02808.pdf | Overlap concentration in Bayesian inference by a Gaussian side channel |
+| Lelarge_Miolane_2019_symmetric_lowrank_1611.03888.pdf | Symmetric low-rank estimation; overlap concentration by revealed coordinates |
+| Feng_Venkataramanan_Rush_Samworth_2022_unifying_tutorial_AMP_2105.02180.pdf | State evolution with a complete proof by Gaussian conditioning (Theorem 2.1) |
+| Montanari_Venkataramanan_2021_lowrank_AMP_1711.01682.pdf | AMP for spiked matrices |
+| Berthier_Montanari_Nguyen_2019_state_evolution_nonseparable_1708.03950.pdf | State evolution for non-separable denoisers |

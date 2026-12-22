@@ -246,15 +246,6 @@ theorem scalarChannelMMSE_def (μ : Measure ℝ) (lam : ℝ) :
       ∫ p : ℝ × ℝ, (p.1 - postMean[μ, lam, (√lam * p.1 + p.2)]) ^ 2
         ∂μ.prod (gaussianReal 0 1) := (rfl)
 
-/-- The posterior variance `Var(x | y)`: the variance of the Gibbs measure. -/
-def scalarChannelPosteriorVar (μ : Measure ℝ) (lam y : ℝ) : ℝ :=
-  variance id (μ.tilted (fun x => √lam * x * y - lam * x ^ 2 / 2))
-
-theorem scalarChannelPosteriorVar_def (μ : Measure ℝ) (lam y : ℝ) :
-    scalarChannelPosteriorVar μ lam y = variance id (μ.tilted (fun x => √lam * x * y - lam * x ^ 2
-        / 2)) :=
-  (rfl)
-
 section Posterior
 
 variable (hμ : ∀ᵐ x ∂μ, |x| ≤ R)
@@ -322,7 +313,7 @@ theorem hasDerivAt_scalarChannelFreeEntropy (hlam : 0 < lam) :
   exact integral_congr_ae (.of_forall fun y => by ring)
 
 theorem scalarChannelPosteriorVar_eq (hlam : 0 ≤ lam) (y : ℝ) :
-    scalarChannelPosteriorVar μ lam y = Mom[2, μ, lam, y] /
+    postVar[μ, lam, y] = Mom[2, μ, lam, y] /
       Z[μ, lam, y] - (Mom[1, μ, lam, y] /
         Z[μ, lam, y]) ^ 2 := by
   have : IsProbabilityMeasure (μ.tilted (fun x => √lam * x * y - lam * x ^ 2 / 2)) :=
@@ -330,7 +321,7 @@ theorem scalarChannelPosteriorVar_eq (hlam : 0 ≤ lam) (y : ℝ) :
   have hL2 : MemLp id 2 (μ.tilted (fun x => √lam * x * y - lam * x ^ 2 / 2)) :=
     MemLp.of_bound aestronglyMeasurable_id R
       ((ae_abs_le_tilted_scalarChannelEnergy hμ lam y).mono fun x hx => by simpa using hx)
-  rw [scalarChannelPosteriorVar_def, variance_eq_sub hL2]
+  rw [variance_eq_sub hL2]
   have h2 : ∫ x, x ^ 2 ∂μ.tilted (fun x => √lam * x * y - lam * x ^ 2 / 2) =
       Mom[2, μ, lam, y] / Z[μ, lam, y] := by
     rw [integral_tilted_eq_inv_smul, smul_eq_mul, div_eq_inv_mul]
@@ -588,28 +579,28 @@ theorem hasDerivAt_scalarChannelOverlap (hlam : 0 < lam) :
   (hasDerivAt_scalarChannelOverlap_aux hμ hlam).congr_deriv (integral_dOverlap_eq hμ hlam)
 
 theorem scalarChannelPosteriorVar_mem_Icc (hlam : 0 ≤ lam) (y : ℝ) :
-    scalarChannelPosteriorVar μ lam y ∈ Icc 0 (R ^ 2) :=
+    postVar[μ, lam, y] ∈ Icc 0 (R ^ 2) :=
   haveI := isProbabilityMeasure_tilted_scalarChannelEnergy hμ hlam y
   variance_id_mem_Icc_of_ae_abs_le (ae_abs_le_tilted_scalarChannelEnergy hμ lam y)
 
 /-- **Exercise 7.3, in the form of the book:** `q'(lam) = 𝔼 [Var(x | Y)²]`. -/
 theorem hasDerivAt_scalarChannelOverlap_posteriorVar (hlam : 0 < lam) :
     HasDerivAt (scalarChannelOverlap μ)
-      (∫ p : ℝ × ℝ, scalarChannelPosteriorVar μ lam (√lam * p.1 + p.2) ^ 2
+      (∫ p : ℝ × ℝ, postVar[μ, lam, √lam * p.1 + p.2] ^ 2
         ∂μ.prod (gaussianReal 0 1)) lam := by
   refine (hasDerivAt_scalarChannelOverlap hμ hlam).congr_deriv ?_
-  have hvc : Continuous fun y => scalarChannelPosteriorVar μ lam y := by
+  have hvc : Continuous fun y => postVar[μ, lam, y] := by
     simp_rw [scalarChannelPosteriorVar_eq hμ hlam.le]
     exact ((continuous_scalarChannelMoment_pow hμ 2 lam).div (continuous_scalarChannelZ hμ lam)
       fun y => (scalarChannelZ_pos hμ hlam.le y).ne').sub
       (((continuous_scalarChannelMoment_pow hμ 1 lam).div (continuous_scalarChannelZ hμ lam)
         fun y => (scalarChannelZ_pos hμ hlam.le y).ne').pow 2)
   have h := integral_prod_comp_add_eq_integral hμ hlam.le (φ := fun _ => 1)
-    (g := fun y => scalarChannelPosteriorVar μ lam y ^ 2) continuous_const (hvc.pow 2)
+    (g := fun y => postVar[μ, lam, y] ^ 2) continuous_const (hvc.pow 2)
     (C := R ^ 4) (c := 0) le_rfl (fun y => by
       have := scalarChannelPosteriorVar_mem_Icc hμ hlam.le y
       rw [abs_of_nonneg (sq_nonneg _), zero_mul, exp_zero, mul_one]
-      calc scalarChannelPosteriorVar μ lam y ^ 2 ≤ (R ^ 2) ^ 2 := by
+      calc postVar[μ, lam, y] ^ 2 ≤ (R ^ 2) ^ 2 := by
             exact pow_le_pow_left₀ this.1 this.2 2
         _ = R ^ 4 := by ring)
   simp only [one_mul] at h
