@@ -6901,3 +6901,257 @@ and convexity of $F$ and concavity of $I$ are derived from the explicit formula 
 Theorem~\ref{thm:inference-zk:sparse-vector-mmse}, proved directly instead of through the vector I-MMSE theorem.
 \emph{Differences} are listed in the errata remark above.
 \end{remark}
+
+
+\begin{theorem}[Section 8.4: the lower bound for the spike-Wigner free entropy]\label{thm:inference-zk:spike-lower-bound}
+  \lean{ProbabilityTheory.hasDerivAt_separableFreeEntropy,
+        MeasureTheory.sum_sum_sq_integral_mul_sub_nonneg,
+        ProbabilityTheory.neg_div_two_le_sum_symPairs_sq_integral_sub,
+        ProbabilityTheory.separableFreeEntropy_spike_zero_sub_le,
+        ProbabilityTheory.separableFreeEntropy_elim_zero_left,
+        ProbabilityTheory.separableFreeEntropy_elim_zero_right,
+        ProbabilityTheory.separableFreeEntropy_congr_ae,
+        ProbabilityTheory.separableFreeEntropy_site_eq_mul,
+        ProbabilityTheory.separableFreeEntropy_pairs_eq,
+        ProbabilityTheory.scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ}
+  \leanok
+\zksource{Chapter 8, Section~8.4, ``Lower bound by Guerra's interpolation''}
+Let $\mu$ be a probability law on $[-R,R]$, $\iota$ a finite linear order with $N$ elements, $x^*\sim\mu^{\iota}$, $\xi_{ij}$ i.i.d.\ $N(0,1)$ for $i\le j$ (diagonal included), and
+$Z_B(\lambda,x^*,\xi)=\int\exp\big(\sum_{i\le j}[\sqrt{\lambda/N}\,y_{ij}x_ix_j-\tfrac{\lambda}{2N}x_i^2x_j^2]\big)\,\mu^{\iota}(dx)$ with $y_{ij}=\sqrt{\lambda/N}\,x^*_ix^*_j+\xi_{ij}$. Then for every $N$,
+every $\lambda\ge0$ and every $m\ge0$,
+$$\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\ \le\ \frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi),$$
+where $\Phi_{\rm den}(s)=\mathbb E\log\int e^{\sqrt s\,y\,x-sx^2/2}\mu(dx)$, $y=\sqrt s\,x^*+z$, is the scalar free entropy of Theorem~\ref{thm:inference-zk:immse}.
+\end{theorem}
+\begin{proof}
+\leanok
+Interpolate with the angle $\theta\in[0,\pi/2]$ between the matrix channel (strength $\sqrt{\lambda/N}\sin\theta$ on the features $x_ix_j$) and $N$ scalar channels (strength $\sqrt{\lambda m}\cos\theta$ on
+the features $x_i$); this is one Gaussian channel $Y_k=a_k(\theta)u_k(x^*)+z_k$ with bounded features, whose free entropy $F(\theta)$ is differentiable in the strengths with
+$\partial_rF=\sum_k a_ka_k'\,\mathbb E\langle u_k\rangle^2$ (Gaussian integration by parts in the noise, then the Nishimori identity $\mathbb E\,u_k(x^*)\langle u_k\rangle=\mathbb E\langle u_k\rangle^2$).
+Hence $F'(\theta)=\sin\theta\cos\theta\,\big(\tfrac{\lambda}{N}\sum_{i\le j}\mathbb E\langle x_ix_j\rangle^2-\lambda m\sum_i\mathbb E\langle x_i\rangle^2\big)$. Since $2\sum_{i\le j}c_{ij}=\sum_{i,j}c_{ij}+\sum_ic_{ii}\ge\sum_{i,j}c_{ij}$ for $c_{ij}=\mathbb E\langle x_ix_j\rangle^2\ge0$, and
+$\sum_{i,j}\mathbb E\langle x_ix_j\rangle^2=\mathbb E\langle Q^2\rangle$, $\sum_i\mathbb E\langle x_i\rangle^2=\mathbb E\langle Q\rangle$ for the two-replica overlap $Q=\sum_ix_i^{(1)}x_i^{(2)}$,
+the bracket is at least $\tfrac{\lambda}{2N}\big(\mathbb E\langle Q^2\rangle-2Nm\,\mathbb E\langle Q\rangle\big)\ge-\tfrac{\lambda N m^2}{2}$, because $\mathbb E\langle(Q-Nm)^2\rangle\ge0$
+(Lean: \texttt{sum\_sum\_sq\_integral\_mul\_sub\_nonneg}). So
+$F(\theta)+\tfrac{\lambda Nm^2}{4}\sin^2\theta$ is nondecreasing and $F(0)-\lambda Nm^2/4\le F(\pi/2)$. At $\theta=0$ the strengths on the pair coordinates vanish, so their noise drops out
+and $F(0)=N\Phi_{\rm den}(\lambda m)$; at $\theta=\pi/2$ the site noise drops out and $F(\pi/2)=\mathbb E\log Z_B$. The features are clamped to $[-R,R]$, which does not change anything for a prior supported there.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section 8.4, lower bound]\label{rem:inference-zk:spike-lower-bound-comparison}
+\zksource{Chapter 8, Section~8.4}
+\emph{Hypotheses.} The prior is supported in a bounded interval (the Gaussian-interpolation derivative needs bounded features, as in Theorem~\ref{thm:inference-zk:immse}); the notes assume only enough moments.
+The pair noises $\xi_{ij}$ are indexed by $i\le j$ with the diagonal included, as in the notes. \emph{Stronger conclusions.} The inequality holds at every finite $N$ with no remainder: in the notes the diagonal
+terms are dropped at an $O(1/N)$ cost in step~(c); here they have the favourable sign (they contribute $\sum_i(\mathbb E\langle x_i^2\rangle)^2\ge0$ to the bracket), so the bound is exact.
+The interpolation is in the angle $\theta$ instead of $t$, which avoids the non-differentiability of $\sqrt t$ and $\sqrt{1-t}$ at the endpoints. The channel lemmas are proved for an arbitrary standard Borel prior and an arbitrary finite
+family of observations, so the Wishart spike is the same proof with other features.
+The fixed-overlap comparison is Proposition~\ref{prop:inference-zk:spike-fixed-overlap}; the matching upper bound, the limit theorem and Exercises 8.1--8.2 are Theorems~\ref{thm:inference-zk:spike-upper-bound}, \ref{thm:inference-zk:spike-limit} and \ref{thm:inference-zk:spike-thresholds}. \emph{Not formalized}: the numerical parts of Exercises 8.1(c) and 8.2 (model 2) and the Wishart analogue of the limit theorem.
+\end{remark}
+
+
+\begin{theorem}[Sections 8.1--8.3: the models, the dictionary with Problem A and the exact replica steps]\label{thm:inference-zk:spike-models}
+  \lean{ProbabilityTheory.ae_eq_posterior_gaussianSignal,
+        ProbabilityTheory.posterior_spikeWigner,
+        ProbabilityTheory.posterior_spikeWishart,
+        ProbabilityTheory.integral_log_spikeScalarZ_div_eq,
+        ProbabilityTheory.two_mul_sum_symPairs_eq,
+        ProbabilityTheory.integral_pow_spikeWignerZ,
+        ProbabilityTheory.spikeNishiFreeEntropy_eq_spikeRSFreeEntropy}
+  \leanok
+\zksource{Chapter 8, Sections~8.1, 8.2, 8.3 and the Problem A computation of 8.4}
+For a prior $\nu$ on a standard Borel space and observations $Y_k=g_k(x)+z_k$ with $z_k$ i.i.d.\ $N(0,1)$, the posterior is $\nu$ tilted by $\sum_k(y_kg_k(x)-g_k(x)^2/2)$; the spike-Wigner posterior
+(8.2) ($g_{ij}=\sqrt{\lambda/N}\,x_ix_j$, $i\le j$) and the spike-Wishart posterior are instances. The mean log-partition function per site of $N$ parallel scalar denoising channels at SNR $s$ is $\Phi_{\rm den}(s)$.
+Exact steps of the replica computation: $2\sum_{i\le j}a_ia_j=(\sum_ia_i)^2+\sum_ia_i^2$; for every integer $n\ge1$ the moment $\mathbb E[Z_B^n]$ is the stated integral over $n$ replicas (Gaussian moment
+generating function in the noise); and the Nishimori potential $\tfrac\lambda4m^2+\tfrac12m\hat m$-expression at $\hat m=\lambda m$ (real sign convention) equals $\Phi_{\rm den}(\lambda m)-\lambda m^2/4$.
+\end{theorem}
+\begin{proof}
+\leanok
+The posterior is Bayes' formula with the Gaussian likelihood density; the product structure of $Z_A$ gives $\log Z_A=\sum_i\log Z_{\rm scalar}$ and each site has the law $\mu\otimes N(0,1)$; the pair-sum
+identity splits off the diagonal; the moment identity integrates the noise coordinates with $\mathbb E e^{\xi c}=e^{c^2/2}$ and Tonelli; the last identity is algebra.
+\end{proof}
+
+\begin{proposition}[Section 8.4: fixed-overlap endpoint comparison]\label{prop:inference-zk:spike-fixed-overlap}
+  \lean{ProbabilityTheory.hasDerivAt_integral_separableLogZ_spikeStrength,
+        ProbabilityTheory.spike_derivative_integrand_le,
+        ProbabilityTheory.integral_separableLogZ_spikeStrength_pi_div_two_le}
+  \leanok
+  \zksource{Chapter 8, Section~8.4, Upper Bound by Fixed-Magnetization Models}
+Let $N\ge1$, $\lambda,m\ge0$, and let the candidate and hidden coordinates be bounded by $R$.
+Use a finite nonzero reference measure $T$ carried by
+$\{x: |\sum_i x_i^* x_i - Nm|\le N\epsilon\}$.
+Write $F_T(\theta)$ for the log-partition function averaged over the Gaussian noise at the fixed hidden
+signal, using the strengths of Theorem~\ref{thm:inference-zk:spike-lower-bound}. Then
+\[
+ F_T(\pi/2)\le F_T(0)-\frac{\lambda Nm^2}{4}
+       +\frac{\lambda N\epsilon^2}{2}+\frac{\lambda R^4}{2}.
+\]
+\end{proposition}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-models,thm:inference-zk:spike-lower-bound}
+\emph{Step 1 (differentiate at fixed signal).}
+Gaussian integration by parts gives
+\[
+ F_T'(\theta)=\sin\theta\cos\theta\,
+    \mathbb E_z\sum_k c_k\bigl(2u_k(x^*)\langle u_k\rangle-\langle u_k\rangle^2\bigr),
+\]
+where $c_k=\lambda/N$ for pairs and $c_k=-\lambda m$ for sites. The tilt is a probability measure
+absolutely continuous with respect to $T$, so it is carried by the same bin.
+
+\emph{Step 2 (bound the two contributions).}
+Put $A=\sum_i x_i^*x_i$. The planted part of the weighted sum is
+\[
+ \frac{\lambda}{N}
+ \left(\langle(A-Nm)^2\rangle-(Nm)^2+\sum_i\langle(x_i^*x_i)^2\rangle\right)
+ \le \lambda N\epsilon^2-\lambda Nm^2+\lambda R^4.
+\]
+The pair-sum identity supplies the diagonal term. The negative replica contribution is at most
+$\lambda Nm^2/2$ by the same replica-square inequality as in the lower bound.
+
+\emph{Step 3 (compare the endpoints).}
+With $C=-\lambda Nm^2/2+\lambda N\epsilon^2+\lambda R^4$, the function
+$F_T(\theta)-(C/2)\sin^2\theta$ is nonincreasing on $[0,\pi/2]$.
+Its endpoint values give the claim.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section 8.4, fixed overlap]
+\label{rem:inference-zk:spike-fixed-overlap-comparison}
+\zksource{Chapter 8, Section~8.4, equations (8.16)--(8.22)}
+The book fixes the overlap using a delta function. Proposition~\ref{prop:inference-zk:spike-fixed-overlap}
+uses a finite nonzero measure carried by a bin, which allows restriction of the prior to any positive-mass
+bin. The coordinate bound supplies integrability and controls the diagonal correction. The comparison is
+at finite $N$, before averaging over the hidden signal. The upper-bound argument built on it (Theorem~\ref{thm:inference-zk:spike-upper-bound}) replaces the book's Laplace method by a union over finitely many bins and a sub-Gaussian maximal inequality, with an explicit finite-$N$ error.
+\end{remark}
+
+\begin{lemma}[Zero-strength coordinates at a fixed signal]
+\label{lem:inference-zk:separable-fixed-signal-endpoints}
+\lean{ProbabilityTheory.integral_separableLogZ_elim_zero_left,
+ProbabilityTheory.integral_separableLogZ_elim_zero_right,
+ProbabilityTheory.separableLogZ_congr_ae}
+\leanok
+Fix the hidden signal and a finite reference measure. If the noise coordinates are
+independent with a common probability law, deleting a block of zero-strength coordinates
+preserves the expected log-partition function. The log-partition function is also
+unchanged under feature replacement that agrees at the hidden signal and almost
+everywhere under the reference measure.
+\end{lemma}
+\begin{proof}
+\leanok
+A zero-strength coordinate contributes zero to the energy for every candidate.
+The projection onto the retained coordinates preserves their product law, giving
+the equality of expectations. For the feature replacement, the two energies agree
+almost everywhere, so their exponential integrals and logarithms agree.
+\end{proof}
+
+\begin{lemma}[Concentration for independent Gaussian signal noise]
+\label{lem:inference-zk:signal-noise-concentration}
+\lean{ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_add_dotProduct_pi_gaussianReal,
+ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_gaussianSignalEnergy}
+\leanok
+\uses{cor:sg:feconc-bias}
+Let $a(s)$ be a measurable signal with finitely many real coordinates and
+$\sum_k a_k(s)^2\le v$ for every candidate $s$. With independent standard Gaussian
+noise $z$, the log-partition function with energy $h(s)+a(s)\cdot z$ has sub-Gaussian
+fluctuations of parameter $2v$ if the reference measure is nonzero and $e^h$ is
+integrable against it. In particular, for every deterministic observation $y$
+and finite nonzero reference measure, the same bound holds for the log-partition
+function of the Gaussian signal likelihood at $y+z$.
+\end{lemma}
+\begin{proof}
+\leanok
+The linear forms $a(s)\cdot z$ form a jointly measurable Gaussian process with
+second moment $\sum_k a_k(s)^2$. Apply Corollary~\ref{cor:sg:feconc-bias}.
+For the Gaussian likelihood, the deterministic bias is
+$h(s)=y\cdot a(s)-\sum_k a_k(s)^2/2$. Completing the square bounds $h$ by
+$\sum_k y_k^2/2$, giving the required exponential integrability.
+\end{proof}
+
+\begin{theorem}[Section 8.4: the upper bound for the spike-Wigner free entropy]\label{thm:inference-zk:spike-upper-bound}
+  \lean{ProbabilityTheory.abs_integral_log_scalarChannelZ_le,
+        ProbabilityTheory.exists_signed_interval_partition,
+        ProbabilityTheory.integral_separableLogZ_spike_restrict_le_signed,
+        ProbabilityTheory.integral_separableLogZ_spike_le_of_bins,
+        ProbabilityTheory.exists_card_integral_log_spikeWignerZ_le,
+        ProbabilityTheory.limsup_integral_log_spikeWignerZ_le}
+  \leanok
+\zksource{Chapter 8, Section~8.4, ``Upper Bound by Fixed-Magnetization Models''}
+Let $\mu$ be a probability law on $[-R,R]$, $\lambda\ge0$, $\varepsilon>0$ and let $S$ dominate
+$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ for every $m\in[0,R^2]$. There are an integer $K\ge1$ depending only on $R,\varepsilon$ and
+constants $c=c(\lambda,R)$ such that, for every $N\ge1$ and every $t\in(0,1]$,
+$$\frac1N\,\mathbb E\log Z_B\ \le\ S+\frac{\lambda\varepsilon^2}{2}+\frac{\lambda R^4}{2N}+\frac{2\log K}{Nt}+c\,t .$$
+Consequently $\limsup_{N\to\infty}\frac1N\,\mathbb E\log Z_B\le S$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-models,thm:inference-zk:spike-lower-bound,prop:inference-zk:spike-fixed-overlap,lem:inference-zk:separable-fixed-signal-endpoints,lem:inference-zk:signal-noise-concentration}
+Cover $[-R^2,R^2]$ by $K$ intervals of length $2\varepsilon$ with centres $m_b$ and signs $\sigma_b\in\{\pm1\}$ such that $\sigma_bm_b\ge0$, and let $S_b$ be the set of candidates $x$ with
+$|x^*\!\cdot x-Nm_b|\le N\varepsilon$. Then $Z_B\le\sum_bZ_B^{S_b}$, where $Z_B^{S_b}$ is the partition function for the reference measure $\mu^{\iota}$ restricted to $S_b$.
+For each bin, Proposition~\ref{prop:inference-zk:spike-fixed-overlap} applied to the reflected pair $(\sigma_bx,\sigma_bx^*)$ bounds the noise-averaged $\log Z_B^{S_b}$ at a fixed signal
+by $\sum_i\phi(\sigma_bx_i^*)-\lambda N m_b^2/4+\lambda N\varepsilon^2/2+\lambda R^4/2$, with
+$\phi(a)=\mathbb E_\omega\log\int e^{\sqrt{\lambda|m_b|}\,x(\sqrt{\lambda|m_b|}\,a+\omega)-\lambda|m_b|x^2/2}\mu(dx)$. Conditionally on $x^*$ each $\log Z_B^{S_b}$ is a log-partition function of a Gaussian
+process with bounded second moment, hence sub-Gaussian (Lemma~\ref{lem:inference-zk:signal-noise-concentration}); the bound on the expected log of a sum of $K$ exponentials of sub-Gaussian
+variables, with parameter $t$, replaces the Laplace method of the notes and costs $2\log K/t$. Averaging over $x^*$, the same inequality bounds the expected maximum of the $K$ sums of i.i.d.\ bounded
+variables $\phi(\sigma_bx_i^*)$, and the scalar free entropy appears as $N\Phi_{\rm den}(\lambda|m_b|)$ by independence of the sites. Since $|m_b|\in[0,R^2]$, the bound $S$ applies.
+For the $\limsup$ take $t=1/\sqrt{N+1}$, let $N\to\infty$, then $\varepsilon\to0$.
+\end{proof}
+
+\begin{theorem}[Section 8.4: the limit theorem for the spike-Wigner free entropy]\label{thm:inference-zk:spike-limit}
+  \lean{ProbabilityTheory.continuousOn_scalarChannelFreeEntropy_Ici,
+        ProbabilityTheory.continuousOn_scalarChannelOverlap_Ici,
+        ProbabilityTheory.continuousOn_spikeRSFreeEntropy,
+        ProbabilityTheory.exists_isMaxOn_spikeRSFreeEntropy,
+        ProbabilityTheory.tendsto_integral_log_spikeWignerZ,
+        ProbabilityTheory.hasDerivAt_spikeRSFreeEntropy,
+        ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn}
+  \leanok
+\zksource{Chapter 8, Section~8.4 and Eq.~(8.2)}
+Let $\mu$ be a probability law on $[-R,R]$ and $\lambda\ge0$. Then
+$$\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi)\ =\ \max_{m\in[0,R^2]}\Big[\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\Big],$$
+and for $\lambda>0$ every maximizer $m$ satisfies the self-consistent equation $m=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-lower-bound,thm:inference-zk:spike-upper-bound,thm:inference-zk:immse}
+The function $m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ is continuous on the compact interval $[0,R^2]$, so the supremum is attained. The lower bound holds at every $N$ and
+every $m\ge0$, and the upper bound with $S$ equal to the maximum gives the matching $\limsup$; a sequence squeezed between a bound that holds at every $N$ and a matching $\limsup$ converges.
+With $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$, Theorem~\ref{thm:inference-zk:immse} gives $\frac{d}{dm}\big[\Phi_{\rm den}(\lambda m)-\lambda m^2/4\big]=\frac\lambda2\big(q(\lambda m)-m\big)$, and $q(\lambda m)=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
+At a maximizer $0<m<R^2$ the derivative vanishes. At $m=R^2$ one has $q\le R^2$ because the posterior mean is bounded by $R$, and a nonpositive left slope forces $q\ge R^2$. At $m=0$, if $q(0)>0$ then the mean value theorem and
+monotonicity of $q$ give $\Phi_{\rm den}(\lambda t)-\Phi_{\rm den}(0)\ge\lambda t\,q(0)/2>\lambda t^2/4$ for a small $t>0$, contradicting maximality, so $q(0)=0=m$.
+\end{proof}
+
+\begin{theorem}[Exercises 8.1 and 8.2: the Gaussian and Rademacher thresholds]\label{thm:inference-zk:spike-thresholds}
+  \lean{ProbabilityTheory.gaussianPrior_scalarChannelPosteriorMean,
+        ProbabilityTheory.gaussianPrior_scalarChannelOverlap,
+        ProbabilityTheory.gaussianPrior_selfConsistent_iff,
+        ProbabilityTheory.exists_pos_gaussianPrior_selfConsistent_iff,
+        ProbabilityTheory.integral_map_rademacher,
+        ProbabilityTheory.scalarChannelPosteriorMean_rademacher,
+        ProbabilityTheory.scalarChannelOverlap_rademacher_zero,
+        ProbabilityTheory.scalarChannelPosteriorVar_rademacher,
+        ProbabilityTheory.scalarChannelOverlap_rademacher_eq,
+        ProbabilityTheory.continuousOn_scalarChannelOverlap_rademacher,
+        ProbabilityTheory.rademacher_selfConsistent_eq_zero_of_le_one,
+        ProbabilityTheory.exists_pos_rademacher_selfConsistent_of_one_lt,
+        ProbabilityTheory.exists_pos_rademacher_selfConsistent_iff}
+  \leanok
+\zksource{Chapter 8, Exercises 8.1 and 8.2 (model 1)}
+Let $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ be the overlap of the scalar channel at SNR $s$. For the standard Gaussian prior, $q(s)=s/(1+s)$, and the equation $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$ (then $m=1-1/\lambda$).
+For the Rademacher prior, $\mathbb E[x\mid y]=\tanh(\sqrt s\,y)$ and $q(s)=\mathbb E\tanh(\sqrt s(\sqrt s\,x^*+\omega))^2$, and again $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:immse}
+Gaussian prior: the posterior is Gaussian with mean $\sqrt s\,y/(1+s)$, whence $q(s)=s/(1+s)$ and the algebra is elementary. Rademacher prior: the partition function and first two moments are explicit sums over $x=\pm1$,
+giving the $\tanh$ formula and $1-\tanh^2$ for the posterior variance. Since $q(0)=0$ and $q$ is continuous, $q(s)\le s$ and $q'(0)=1$ yields a positive fixed point of $m\mapsto q(\lambda m)$ exactly when $\lambda>1$:
+for $\lambda\le1$ the strict inequality $q(s)<s$ for $s>0$ excludes one, and for $\lambda>1$ the intermediate value theorem on $[0,R^2]$ produces one.
+\end{proof}
+
+\begin{remark}[Chapter 8, Section 8.4 and 8.3: misprints and the replica steps]\label{rem:inference-zk:chapter8-errata}
+\zksource{Chapter 8}
+\emph{Printed (8.4).} $\Phi_{\rm denoising}(\lambda)=\mathbb E\log\int P_X(x)\exp(-\tfrac\lambda2x^*+\lambda x^*x+\sqrt\lambda xz)\,dx$. \emph{Correct.} The quadratic term is $-\tfrac\lambda2x^2$, as in (8.3)
+and in the parallel version (8.6)--(8.8); the printed $x^*$ is a misprint. \emph{Printed (8.12)--(8.15).} The replica computation sets $\hat m=-\lambda m$ and writes $\sqrt{-\hat m}$ as $i\sqrt{\lambda m}$; the real form
+used here (Theorem~\ref{thm:inference-zk:spike-models}) has $\hat m=\lambda m$ and a real Gaussian $z$, which gives the same $\Phi_{\rm RS}(m)=\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ and avoids the imaginary argument.
+The replica trick $n\to0$, the Fourier representation of the $\delta$-functions and the saddle point in $(m,q,\hat m,\hat q)$ are not formalized; Theorem~\ref{thm:inference-zk:spike-lower-bound} proves the matching
+lower bound rigorously.
+\emph{Printed choice in the sandwich argument.} The substitution $q=m=M$ requires $M\ge0$ for the
+scalar noise coefficient $\sqrt{\lambda q}$ when $\lambda>0$. Joint reflection of the candidate and hidden
+signal preserves their overlap. The negative-overlap case requires a further argument for a general prior.
+Proposition~\ref{prop:inference-zk:spike-fixed-overlap} covers the real interpolation with $m\ge0$.
+\end{remark}

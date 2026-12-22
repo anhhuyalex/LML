@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincareRademacher
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
@@ -231,12 +232,11 @@ omit [DecidableEq ι] in
 private theorem integrable_channel_exp (μ : Measure (EuclideanSpace ℝ ι))
     [IsProbabilityMeasure μ] {lam : ℝ} (hlam : 0 ≤ lam) (y : EuclideanSpace ℝ ι) :
     Integrable (fun x => exp (lam * inner ℝ x y - lam * ‖x‖ ^ 2 / 2)) μ :=
-  Integrable.mono' (integrable_const (exp (lam * ‖y‖ ^ 2 / 2)))
+  integrable_of_measurable_bound (M := exp (lam * ‖y‖ ^ 2 / 2))
     (by fun_prop : Continuous fun x : EuclideanSpace ℝ ι =>
-      exp (lam * inner ℝ x y - lam * ‖x‖ ^ 2 / 2)).aestronglyMeasurable
-    (.of_forall fun x => by
-      rw [Real.norm_of_nonneg (exp_pos _).le]
-      exact exp_le_exp.2 (channel_exponent_le hlam x y))
+      exp (lam * inner ℝ x y - lam * ‖x‖ ^ 2 / 2)).measurable fun x => by
+    rw [abs_of_pos (exp_pos _)]
+    exact exp_le_exp.2 (channel_exponent_le hlam x y)
 
 omit [DecidableEq ι] in
 /-- **Upper bound on the log likelihood ratio:** `log Z(λ, y) ≤ λ ‖y‖² / 2`. -/

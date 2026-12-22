@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Parameter
 
 /-!
@@ -140,24 +141,20 @@ theorem integral_comp_le_of_covariance_le
       D2 k l * Real.exp (c₂ * ∑ l, |y l|)) :
     ∫ ω, F (fun l => X l ω) ∂P ≤ ∫ ω, F (fun l => Y l ω) ∂P := by
   have hd := fun s => hasDerivAt_integral_comp_trig hXY hX hY h0 hF hF0 hF1 hF2 s
-  have hmono := monotoneOn_of_deriv_nonneg (convex_Icc 0 (π / 2))
-    (fun s _ => (hd s).differentiableAt.continuousAt.continuousWithinAt)
-    (fun s _ => (hd s).differentiableAt.differentiableWithinAt) (fun s hs => by
-      rw [interior_Icc] at hs
-      rw [(hd s).deriv]
-      have hsin : 0 ≤ Real.sin s := Real.sin_nonneg_of_nonneg_of_le_pi hs.1.le
-        (hs.2.le.trans (by linarith [Real.pi_pos]))
-      have hcos : 0 ≤ Real.cos s := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos],
-        hs.2.le⟩
-      refine mul_nonneg (mul_nonneg hsin hcos) (Finset.sum_nonneg fun l _ =>
-        Finset.sum_nonneg fun k _ => ?_)
-      by_cases hlk : l = k
-      · subst hlk
-        simp [hdiag]
-      · exact mul_nonneg (sub_nonneg.2 (hle l k hlk)) (integral_nonneg fun ω => hmix l k _ hlk))
-  have := hmono ⟨le_rfl, by linarith [Real.pi_pos]⟩ ⟨by linarith [Real.pi_pos], le_rfl⟩
-    (by linarith [Real.pi_pos])
-  simpa using this
+  have h := Real.neg_half_le_sub_of_le_deriv hd (K := 0) fun s hs => by
+    rw [zero_mul, neg_zero]
+    have hsin : 0 ≤ Real.sin s := Real.sin_nonneg_of_nonneg_of_le_pi hs.1
+      (hs.2.trans (by linarith [Real.pi_pos]))
+    have hcos : 0 ≤ Real.cos s := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos],
+      hs.2⟩
+    refine mul_nonneg (mul_nonneg hsin hcos) (Finset.sum_nonneg fun l _ =>
+      Finset.sum_nonneg fun k _ => ?_)
+    by_cases hlk : l = k
+    · subst hlk
+      simp [hdiag]
+    · exact mul_nonneg (sub_nonneg.2 (hle l k hlk)) (integral_nonneg fun ω => hmix l k _ hlk)
+  simp at h
+  linarith
 
 section Gram
 

@@ -131,8 +131,8 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy (μ : Measure α) [IsProbabilityMe
     abs_gibbs_ratio_le (μ := μ) (K := D ⊕ Unit) (X := Sum.elim Xf Xs) (D := fun _ => (0 : ℝ)) hYb z
   have hRint : ∀ (Y : α → ℝ) (M : ℝ), 0 ≤ M → Measurable Y → (∀ a, |Y a| ≤ M) →
       Integrable (fun ω => R Y (zt ω)) P := fun Y M hM hY hYb =>
-    (integrable_const M).mono' ((hRcont Y M hM hY hYb).measurable.comp hztm).aestronglyMeasurable
-      (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hRb Y M hYb _)
+    integrable_of_measurable_bound ((hRcont Y M hM hY hYb).measurable.comp hztm)
+      fun ω => hRb Y M hYb _
   have hRz : ∀ (Y : α → ℝ) ω, R Y (zt ω) =
       ∫ a, Y a ∂(μ.tilted (skVectorFieldExponent ξ β ρ q (fun w => β * X w ω))) := by
     intro Y ω
@@ -153,12 +153,11 @@ theorem hasDerivAt_skVectorGaussianFreeEnergy (μ : Measure α) [IsProbabilityMe
   have hi1 : ∀ u v, Integrable (fun ω => R (fun a => ξ a u * ξ a v) (zt ω)) P := fun u v =>
     hRint _ r hr (hξm2 u v) (hξξ · u v)
   have hi2 : ∀ u v, Integrable (fun ω => R (Xf u) (zt ω) * R (Xf v) (zt ω)) P := fun u v => by
-    refine (integrable_const (Real.sqrt r * Real.sqrt r)).mono'
-      ((((hRcont (Xf u) (Real.sqrt r) (Real.sqrt_nonneg _) (hξ u) (hξb · u)).measurable.comp
+    refine integrable_of_measurable_bound (M := Real.sqrt r * Real.sqrt r)
+      (((hRcont (Xf u) (Real.sqrt r) (Real.sqrt_nonneg _) (hξ u) (hξb · u)).measurable.comp
         hztm).mul ((hRcont (Xf v) (Real.sqrt r) (Real.sqrt_nonneg _) (hξ v)
-        (hξb · v)).measurable.comp hztm))).aestronglyMeasurable
-      (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_eq_abs, abs_mul]
+        (hξb · v)).measurable.comp hztm)) fun ω => ?_
+    rw [abs_mul]
     exact mul_le_mul (hRb (Xf u) _ (hξb · u) _) (hRb (Xf v) _ (hξb · v) _) (abs_nonneg _)
       (Real.sqrt_nonneg _)
   have hRlin : ∀ z, R (Xs ()) z = ∑ w, ∑ w', (ρ w w' - q w w') * R (fun a => ξ a w * ξ a w') z := by

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -101,22 +102,11 @@ theorem exists_tendsto_iterate_of_monotone {F : ℝ → ℝ} (hF : Monotone F) (
     {m₀ : ℝ} (hm : F m₀ ≤ m₀) (hlow : ∃ b, ∀ x, b ≤ F x) :
     ∃ L, F L = L ∧ Tendsto (fun t : ℕ => F^[t] m₀) atTop (𝓝 L) := by
   obtain ⟨b, hb⟩ := hlow
-  have hanti : Antitone fun t : ℕ => F^[t] m₀ := by
-    refine antitone_nat_of_succ_le fun t => ?_
-    induction t with
-    | zero => simpa using hm
-    | succ t ih =>
-      simp only [Function.iterate_succ_apply'] at ih ⊢
-      exact hF ih
-  have hbdd : BddBelow (Set.range fun t : ℕ => F^[t] m₀) := by
-    refine ⟨min b m₀, ?_⟩
-    rintro _ ⟨t, rfl⟩
-    cases t with
-    | zero => exact min_le_right _ _
-    | succ t => simpa only [Function.iterate_succ_apply'] using (min_le_left _ _).trans (hb _)
-  have hlim := tendsto_atTop_ciInf hanti hbdd
-  refine ⟨_, tendsto_nhds_unique ?_ ((tendsto_add_atTop_iff_nat 1).2 hlim), hlim⟩
-  simpa only [Function.comp_def, Function.iterate_succ_apply'] using (hc.tendsto _).comp hlim
+  have hmaps : Set.MapsTo F (Set.Icc (min b m₀) m₀) (Set.Icc (min b m₀) m₀) := fun x hx =>
+    ⟨(min_le_left _ _).trans (hb x), (hF hx.2).trans hm⟩
+  obtain ⟨L, -, hfix, -, hlim⟩ := hF.monotoneOn _ |>.exists_tendsto_iterate_of_apply_le
+    hc.continuousOn hmaps ⟨min_le_right _ _, le_rfl⟩ hm
+  exact ⟨L, hfix, hlim⟩
 
 /-- **The dynamics performs a fixed point iteration of the mean-field equation**
 (Krzakala--Zdeborová, Exercise 2.3 (3)). For `ϕ` monotone with `|ϕ| ≤ 1` and continuous

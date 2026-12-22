@@ -2352,10 +2352,17 @@ Nishimori), `ForMathlib/MeasureTheory/Integral/TwoReplicaOverlap.lean` (the two-
 `x_i x_j` and `x_i`, strengths `(√(λ/N) sin θ, √(λ m) cos θ)`, bounded prior, `λ, m ≥ 0`. It is proved with the
 angle `θ` (so no `√t` endpoint problem) and **has no remainder**: the diagonal terms of the pair sum have the
 favourable sign (`two_mul_sum_symPairs_eq`), so the book's `O(1/N)` of (c) is not needed (L3/L4 below are therefore
-done in this form; only the identification of the two endpoints, L4', is open). The Guerra material is new: the other
+done in this form). The two endpoints are identified in `SpikeEndpoints.lean`. The Guerra material is new: the other
 `Guerra*` files (`RandomFieldIsing/GuerraInterpolation`, `Talagrand/GuerraReplicaSymmetric/SKGuerraBound`,
 `Panchenko/ParisiFormula/GuerraBound`, `Perceptron/ParisiFormula/*`) treat different models (Ising fields, SK, spin
 trees), none is a Gaussian-channel/Nishimori interpolation; they share only the cavity-path derivative.
+
+**Upper-bound progress.** The fixed-signal angular derivative and overlap-bin endpoint
+comparison are proved. For a finite nonzero reference measure carried by a bin of radius
+`ε` about `m ≥ 0`, the matrix endpoint is at most the scalar endpoint minus
+`λNm²/4` plus `λNε²/2 + λR⁴/2`. The blueprint proposition is
+`prop:inference-zk:spike-fixed-overlap`. See the L5 plan for the remaining endpoint,
+concentration, negative-bin, and limit steps.
 
 **Existing infrastructure to reuse (found with Octo and `rg`, 2026-12-21; do not write second copies).**
 - Vector Gaussian channel, posterior, KL identity, `integrable_log_gaussianChannelZ`: `Gaussian/Channel.lean`.
@@ -2397,11 +2404,13 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
 - `integral_comp_eval`-style coordinate lemmas: use Mathlib's, not new ones.
 
 **Refactoring to do (found by Octo while writing L3/L4; each is a small, safe cleanup, do them before L5).**
-- [x] *Done: my `integrable_of_measurable_of_abs_le` duplicated `integrable_of_measurable_bound` (`IntegrableOfBound.lean`); deleted, the inline blocks in `SeparableChannel.lean` use it. Still open for `SignalChannel.lean` and `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`.* `integrable_of_measurable_bound` replaces the inline `Integrable.mono'` +
+- [x] *Done: my `integrable_of_measurable_of_abs_le` duplicated `integrable_of_measurable_bound` (`IntegrableOfBound.lean`); deleted, the inline blocks in `SeparableChannel.lean` use it. `SignalChannel.lean` now uses `integral_exp_pos_of_ae_le` for its exponential energies. The vector-spin edits remain open.* `integrable_of_measurable_bound` replaces the inline `Integrable.mono'` +
   bounded-measurable pattern in `SeparableChannel.lean` (about 6 places), `SignalChannel.lean`, and the `hRint`
   blocks of `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`; apply it (or move it next to
   `integrable_integral_of_bound`, `IntegrableOfBound.lean`, if that file is the better home).
-- [ ] `integrable_integral_separablePosterior` can use `integrable_integral_of_bound`.
+- [x] `integrable_integral_separablePosterior` uses `integrable_integral_of_bound` with the
+  zero-or-probability instance of tilted measures. The observable bound suffices, including on
+  an empty signal space, so the separate nonnegativity premise was dropped.
 - [ ] I-MMSE derivative `hasDerivAt_scalarChannelFreeEntropy` is the `K = Unit`, `a r = √r`, `u = id` case of
   `hasDerivAt_separableFreeEntropy`; re-derive it from the separable one (delete the longer proof) if the result is
   shorter, and then relax I-MMSE's bounded prior only once, in the separable lemma.
@@ -2449,7 +2458,7 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
   `ν = μ^ι` on `ι → ℝ`, the features bounded on its support: a prior on `Icc (−R) R` pushed to `ℝ` needs
   `Measure.pi_map_pi` with the type families given explicitly (see papercuts). Result: `(1/N) E log Z_B ≥
   Φ_den(λ m) − λ m²/4` for every `m ≥ 0`, the lower half of the theorem.
-- [ ] **L5. Upper bound (8.4, "Upper bound by fixed-magnetization models").** The source replaces the constraint by a
+- [x] **L5. Upper bound (8.4, "Upper bound by fixed-magnetization models").** *Done 2026-12-22 (`SpikeUpperBoundLimit.lean`).* The source replaces the constraint by a
   `δ`-function and then says "by the Laplace method (we are a bit sloppy)": `Φ_MF = max_M Φ^fixed_MF(M)`.
   Make it rigorous without a `δ`: partition the range of `M = (1/N) ∑ x*_i x_i ∈ [−R², R²]` into `K = O(1/ε)` bins of
   width `ε`; `Z = ∑_bins Z_bin`; run the interpolation of 8.4 on each `Z_bin` (the constraint only changes the
@@ -2458,7 +2467,7 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
   concentration of each `log Z_bin` (it is `B√N`-Lipschitz in the Gaussian disorder `(ξ, ω)`; use the concentration
   files listed above). This is the step where the book's argument has a gap; if this route fails, record the
   obstruction in the plan and in the blueprint comparison remark rather than assuming concentration.
-- [ ] **L6. The theorem and consequences.** `(1/N) E log Z_B → sup_{m ≥ 0} [Φ_den(λ m) − λ m²/4]` (supremum over
+- [x] **L6. The theorem and consequences.** *Done 2026-12-22 in `SpikePhaseTransition.lean`: `tendsto_integral_log_spikeWignerZ`, `eq_second_moment_sub_mmse_of_isMaxOn`, Exercise 8.1 (a, b) `exists_pos_gaussianPrior_selfConsistent_iff`, Exercise 8.2 model 1 `exists_pos_rademacher_selfConsistent_iff`; blueprint nodes `thm:inference-zk:spike-limit`, `spike-thresholds`.* `(1/N) E log Z_B → sup_{m ≥ 0} [Φ_den(λ m) − λ m²/4]` (supremum over
   `m ∈ [0, R²]`, continuous in `m`, so a maximum). The stationarity condition at a maximizer is
   `m = E x² − MMSE(λ m)`, from `hasDerivAt_scalarChannelFreeEntropy` (`Φ_den'(s) = q(s)/2`); this is the
   self-consistent equation (8.2). Exercise 8.1 (a, b): for `P_X = N(0,1)` the posterior is Gaussian
@@ -2466,14 +2475,14 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
   `m = 1 − 1/λ` iff `λ > 1`: prove it exactly (no numerics). Exercise 8.2, model 1 (Rademacher `±1`): the threshold
   `λ = 1` follows from the expansion of `q` at `0` and concavity; prove it if the proof allows. Not formalizable:
   the simulations of 8.1(c), the numerical solution and the first-order transition of model 2 in 8.2(b); record them.
-- [ ] **L7. Section 8.3 (replica method): only the exact parts.** The replica trick `n → 0`, the Fourier `δ`-functions
+- [x] **L7. Section 8.3 (replica method): only the exact parts.** *Done in `SpikeModel.lean`: `integral_pow_spikeWignerZ` (integer-`n` moment), `sum_symPairs_mul_eq` / `two_mul_sum_symPairs_eq` (identity (b)), `spikeNishiFreeEntropy_eq_spikeRSFreeEntropy` (algebra to `Φ_RS`). Blueprint nodes for these are still to write (L8).* The replica trick `n → 0`, the Fourier `δ`-functions
   and the Hubbard–Stratonovich transform with imaginary argument are not rigorous statements. Formalize
   (i) the exact moment identity `E Z^n = E_{x*} ∫ ∏_{α,i} P_X(dx_i^α) exp(…)` for integer `n` (Gaussian MGF,
   step (a); the pattern is `integral_pow_sparseVectorPartition` in Chapter 7), (ii) the identity (b) above, (iii) the
   algebra from `Φ_Nishi` to `Φ_RS(m) = Φ_den(λ m) − λ m²/4` with the sign convention made real (the book's
   `m̂ = −λ m` with `i√m̂ z` becomes `m̂ = λ m` with a real `z`); record the replica steps as "not formalized" and
   point to L6, which proves the same result.
-- [ ] **L8. Blueprint, errata, verification.** Nodes for L1--L7 in `inference_zdeborova.tex`, a four-question
+- [x] **L8. Blueprint, errata, verification.** *Done 2026-12-22 (nodes `spike-upper-bound`, `spike-limit`, `spike-thresholds`, updated comparison remarks, full verification green except `VerifyRepository`, which is unavailable). Earlier partial state: node `thm:inference-zk:spike-lower-bound` and comparison remark `rem:inference-zk:spike-lower-bound-comparison` (end of `inference_zdeborova.tex`), nine names in `lean_decls`; `checkdecls`, both blueprint scripts, build and lint pass. Also done: node `thm:inference-zk:spike-models` (L1, L2, L7, with the `SpikeModel` names) and the errata remark `rem:inference-zk:chapter8-errata` ((8.4) `x*` for `x²`; the imaginary `m̂ = −λ m` step). Open: nodes for L5, L6, `xelatex`, the final verification.* Nodes for L1--L7 in `inference_zdeborova.tex`, a four-question
   comparison remark (hypotheses: bounded prior vs the book's moments; the book's sloppy Laplace step vs L5; stronger
   conclusions: finite-`N` bounds), errata for what you find (candidates to check against the source: (8.4)
   "−λ/2 x*"; the factor `i` in the Hubbard–Stratonovich step and `m̂ = −λ m`; signs in (8.12)--(8.15); `Y Y^Y` in the
@@ -2500,9 +2509,187 @@ Reviewed the last ten commits (`1b9248dd..2f3efa90`): Chapter 7 (`39570819`, `f1
   both already recorded in `rem:inference-zk:chapter7-gaussian-comparison`.
 - *Note on L5 (upper bound).* The book's fixed-magnetization upper bound chooses `m = M, q = M` with `Φ_den(λ M)`,
   which requires `M ≥ 0` (automatic for symmetric priors by `x ↦ -x` symmetry, but not for general asymmetric
-  priors). We instead use the adaptive interpolation method (Barbier--Macris 2019), which handles *every* bounded
-  prior without symmetry, `δ`-functions, or Laplace approximation, and reuses the exact same Guerra interpolation
-  lemma as L3/L4 together with `convexOn_scalarChannelFreeEntropy` and `hasSubgaussianMGF_log_integral_exp`.
+  priors). The current L5 plan uses fixed-overlap bins and Gaussian concentration. Negative bins
+  require a scalar likelihood comparison for a reflected hidden point, as recorded in the updated L5 plan.
+
+**Audit of the commits of 2026-12-21 through `865e7eb3`.**
+The ten entries inspected were `3a7092fe`, `8266a870`, `12d33172`, `e243173d`, `a13f1482`,
+`f050071b`, `7e3ddc0d`, `dee76d9b`, `a51be155` and `865e7eb3`. The two merges bring
+in earlier chapter work, including the Tau Ceti deduplication already recorded above.
+`12d33172` is a workflow change. `3a7092fe` introduces the model and pair identities.
+`8266a870` supplies the generic Gaussian posterior, which `e243173d` uses for the Nishimori
+step following the cavity-path derivative. `7e3ddc0d` unifies bounded integration and
+two-replica moment proofs. `dee76d9b` identifies the endpoint laws, with follow-up lint and
+measure-class changes in `a51be155` and `865e7eb3`.
+
+- The Gaussian posterior proof had two copies of the energy bound and exponential integrability.
+  It now uses `gaussianSignalEnergy_le` and `integral_exp_pos_of_ae_le`. Positivity of the partition
+  function follows from the finite nonzero prior, as required in the source's Bayes calculation.
+- The fixed-hidden-signal derivative already admitted any finite nonzero reference measure at
+  `865e7eb3`. The absolute log-partition bound now admits the same measures. Its mass term is
+  needed even for zero energy, when the partition function is the mass of the measure.
+  `LogPartition.lean` and the Gaussian channel use the common bounded-energy estimate.
+- The Guerra derivative reorganizes the pair and site weights in one place for both the
+  fixed-signal and the signal-averaged path. The fixed-signal path needs neither a standard
+  Borel space nor a joint signal law. Those are part of the separate Nishimori step.
+- Pair identities remain on arbitrary finite linear orders, with diagonal terms included.
+  Tau Ceti's `sum_symmetric_pairs` and `sum_mul_sum_eq_sum_add_sum_filter_lt` use strict
+  upper pairs, so their reuse here calls for an explicit bridge between the two index sets.
+  The bin estimate uses the existing `sum_symPairs_mul_eq` and the same replica-square
+  inequality as the lower bound. Bounded features control integrability and the diagonal
+  term. A positive dimension is needed by the bound involving division by the dimension.
+- Source lines 4487--4588 separate the hidden coupling from the side-channel variance in
+  (8.16). The printed choice `m = q = M` cannot apply to negative `M` because of
+  `√(λ q)`. The updated L5 plan reflects only the hidden point and adds a scalar
+  likelihood comparison. The plan also uses the mean square of the centered overlap
+  and assigns zero-mass bins zero weight in the partition sum.
+
+Semantic search services were unavailable in this session. Local searches covered the
+working tree, pinned Mathlib, and Tau Ceti `234714a1a489a8e5fb9e014c0882eb7973da31ee`.
+No additional Tau Ceti imports were needed.
+
+**Audit through `2d10e5f2` (2026-12-21).**
+The last ten entries are `2d10e5f2`, `171b6df7`, `865e7eb3`, `a51be155`,
+`dee76d9b`, `7e3ddc0d`, `f050071b`, `a13f1482`, `e243173d`, and `12d33172`.
+The preceding audit covers the eight unchanged entries. The last two extend the
+log-partition bound from probability measures to finite nonzero measures and add the
+fixed-overlap endpoint comparison. The logarithm of the reference mass is necessary even
+for zero energy. The comparison requires a coordinate bound for its explicit diagonal
+error and positive dimension for the overlap normalization. The bin hypothesis is an
+a.e. support statement against the restricted prior and follows from restriction when
+the bin is measurable. The posterior normalization and derivative sign are proved.
+The theorem concerns the fixed hidden signal in (8.21)–(8.22) and leaves the sum over bins
+and the limit open. The two new opportunities for sharing are the centered finite-family
+bound and the integrable exponential bias, implemented below.
+
+**Next consolidation pass (before further source theorems).**
+
+- [x] **Centered concentration and log-sum-exp.** The shared theorem
+  `integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral` applies to a nonempty finite
+  family over any probability space. It takes a common upper bound on the means and a common
+  bound on the sub-Gaussian parameters, with no independence or Gaussian-law assumptions.
+  The existing Gaussian fiber comparison now uses it. The finite, nonempty index family
+  ensures a finite positive sum of exponentials. For countably many bins, additional summable
+  weights and integrability would be needed.
+- [ ] **Compare finite-family bounds.** Tau Ceti's
+  `integral_sup'_le_of_hasSubgaussianMGF` bounds an expected maximum directly and may give
+  a simpler square-root error for assembling the bins. Compare
+  `log K + √(2 v log K)` from the maximum bound against optimizing the present bound
+  over `0 < t ≤ 1`. Keep the finite Gaussian fiber API available to its existing users.
+- [ ] **Random Gibbs averages.** `IBPLinear.hasDerivAt_integral_gibbs_ratio_path`,
+  `LogPartitionCavity`, and the vector-spin `FreeEnergy/{LogPartition,Stationarity}` files
+  repeat continuity of a bounded Gibbs ratio, composition with random coefficients, and
+  bounded integrability. Use a single result for measurable or a.e. measurable coefficient
+  maps into finite products over arbitrary finite index types. Compare the existing
+  `continuous_gibbs_ratio_linear`, `abs_gibbs_ratio_le`, `integrable_integral_of_bound`, and
+  Mathlib's `Integrable.of_bound` before adding an API. The identities replacing the ratio by
+  a tilted integral should use `integral_tilted_eq_div` at the point where the energies agree.
+- [ ] **Log-partition integrability.** The noise envelope in
+  `hasDerivAt_integral_integral_separableLogZ` is integrable by a finite sum of absolute
+  Gaussian coordinate moments. Extract this calculation when adding the single-bin
+  measure comparison, so the derivative and the endpoint share the same domination.
+  The bound for probability measures drops the log-mass term. Keep that term when the
+  reference measure is an unnormalized restriction.
+- [ ] **Integrating the overlap.** `GramKernel.integral_prod_inner_eq_sum_sq_integral_apply`
+  already derives the Euclidean identity from the Hilbert-space version. Keep that route.
+  Inspect `integral_integral_finset_sum_mul_eq_sum_sq` in the same module and
+  `integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` in `Variance.lean` together.
+  Fubini can share a proof when the measure is s-finite. The current iterated integral is
+  available without s-finiteness, so replacing it outright would strengthen its hypotheses.
+- [ ] **Strict upper-triangular sums.** The pinned `TauCeti.sum_symmetric_pairs` has the
+  same strict-pair subtype as `FinPairs` and works for any finite linear order and additive
+  commutative monoid. The only conversion at the existing real-valued callers is from
+  `2 • x` to `2 * x`. Migrate `Replica/Variational/Coordinates` and
+  `Replica/Moments/Algebra` off `sum_fin_symm_eq_diag_add_two_sum_finPairs` before deleting it.
+  Check the square-of-sum identity and its blueprint reference during the same migration.
+- [ ] **One-dimensional specialization of the separable channel.** Try a unit-index channel
+  with `ProbabilityTheory.hasDerivAt_separableFreeEntropy` on an open SNR neighbourhood of a
+  positive point. Compare reusing the existing scalar posterior mean formula with integrating
+  the bounded feature `id` on the support. Local path hypotheses would avoid a globally
+  differentiable and bounded extension of `sqrt`. Such a change should also help exposures
+  beyond the one-dimensional scalar channel.
+- [ ] **Angular paths and higher-dimensional models.** The fixed-signal derivative already
+  covers arbitrary measurable configuration spaces and finite feature families. The pair/site
+  angle calculation has a further generalization to two unrelated finite index families and
+  two nonnegative channel intensities, useful if a rectangular Wishart interpolation is added.
+  The sharp fixed-overlap Wigner estimate retains `SymPairs ι` on an arbitrary finite linear
+  order because its proof expands one overlap square into symmetric matrix entries and bounds
+  the diagonal. A rectangular model has two overlaps and a product, so its sign estimate
+  needs a separate mathematical argument.
+- [ ] **A.e. bounds and dimension-zero endpoints.** The channel estimates could take a.e.
+  bounded features in the reference measure and a separate pointwise bound at the fixed
+  signal. This would remove the caller's clamping step. For the per-bin Wigner bound,
+  `0 ≤ R` follows from the coordinate bound once the index set is nonempty. An empty index
+  type has constant partition function and can be handled separately if an unconditional
+  finite-index comparison is needed. The positive-dimensional proof divides by the cardinality.
+
+**Semantic search in the resumed session (worktree based on `2d10e5f2`).**
+Octo searched `repo:anhhuyalex/LML` at served revision
+`a51be155a286dd93fdf5123b4cb2298bf42fdbaa`. Results were checked in the worktree and
+against Tau Ceti `234714a1a4` and Mathlib `3b556f815b`.
+
+- “Expected log sum exp of a finite family with subgaussian centered variables is bounded
+  by the largest mean plus a logarithmic cardinality error” found LML's
+  `integral_log_sum_exp_le_of_hasSubgaussianMGF`, reused in the new centered-family proof.
+  Lean Explore found Tau Ceti's expected-maximum theorem in
+  `Probability/Moments/SubGaussian/Maximum.lean`. That result concerns the expected maximum.
+- “Integrability of a parameterized integral of a bounded jointly measurable real function
+  under finite measures” found LML's `integrable_integral_of_bound`, now used for averaging
+  posterior observables. Lean Explore's `SymmKernel.integrable_partialIntegral` is specific
+  to graph kernels, while Mathlib's `integrableOn_of_bounded` has no inner averaging step.
+- “Gaussian interpolation along a sine cosine path with two finite families of features
+  and endpoint bounds from the derivative” found LML's `hasDerivAt_cavity_path`.
+  Lean Explore found Tau Ceti's `hasDerivAt_integral_multivariateGaussian_interpolate`.
+  The pinned theorem differentiates a fixed smooth test function along a covariance path.
+  The separable channel also varies its deterministic coupling, so the current derivative
+  continues to use the cavity path. The split into two arbitrary index families remains
+  a candidate for reuse between Wigner and Wishart channels.
+- “Gaussian concentration of the logarithm of a partition integral with a deterministic
+  bias absorbed into an exponential density on the reference measure” found LML's
+  `hasSubgaussianMGF_log_integral_exp`. Lean Explore returned log-partition definitions and
+  Lipschitz tail bounds. Exact search found
+  `TauCeti.MeasureTheory.integral_withDensity_ofReal` in
+  `TauCeti.MeasureTheory.Integral.Bochner.WithDensity`. The biased concentration theorem
+  imports this module and uses the general change-of-measure identity directly.
+- “Gaussian process indexed by configurations formed by a finite sum of independent
+  standard Gaussian coordinates multiplied by feature coefficients and its second moment”
+  found `integral_sq_sum_mul_eq` in Octo and `IsGaussianProcess.sum_smul` in Lean Explore.
+  The follow-up Octo query on a family of linear maps found
+  `isGaussianProcess_pi_gaussianReal` and `IsGaussianProcess.sum_clm_comp`. The new
+  `SignalConcentration.lean` uses those results and
+  `integral_dotProduct_mul_dotProduct_pi_gaussianReal` for the second moment, followed by
+  `gaussianSignalEnergy_le` to bound the deterministic bias. The reusable signal-channel
+  theorem takes a squared-norm bound on arbitrary finite coordinate families, without
+  reference to matrix shape or a particular signal prior. The Wigner application still
+  needs a bound on the pair-feature squared norm over the prior support.
+- “Integral of a separable Gaussian channel log partition over product Gaussian noise
+  drops coordinates whose channel strength is zero with the signal fixed” found
+  `separableLogZ_elim_zero_left/right`. Lean Explore returned a noising-kernel result
+  and change-of-law identities. The existing product projections
+  `measurePreserving_pi_sum_inl/inr` give the general fixed-signal identities for any
+  common probability noise law. The reference measure remains finite to use
+  `measurable_separableLogZ`. Its measurable-integral proof only uses s-finiteness,
+  so weakening that condition is a candidate for a caller with an infinite reference measure.
+  Feature congruence has no finiteness condition. It requires agreement at the fixed signal
+  separately from a.e. agreement, since that signal can lie outside the reference support.
+
+**Quality pass for the resumed consolidation.**
+
+- Q1 checked — the proofs use Mathlib's product measure, logarithm, and exponential lemmas.
+  Exact and semantic searches found no general Mathlib declaration with the new conclusions.
+- Q2 changed — the Gaussian fiber comparison and the signal-averaged endpoint lemmas now
+  use the shared proofs. The biased integral uses Tau Ceti's existing change of measure.
+- Q3 changed — the posterior average drops the nonnegative-bound premise. Zero-strength
+  marginalization allows any common probability noise law. The biased concentration theorem
+  derives both measurability and finiteness of the exponential reweighting from integrability.
+  The pointwise
+  squared-norm premise matches the existing Gaussian-process concentration theorem.
+- Q4 checked — the feature congruence uses neither a finite reference measure nor a
+  probability law for the noise. The other new declarations carry the instances used
+  by their statements and proofs.
+- Q5 checked — the new proofs fit within 50 lines. The standalone heartbeat measurements
+  for centered log-sum-exp, biased concentration and the finite Gaussian signal lemmas
+  are below 3,000.
 
 **Audit rules for Chapters 7 and 8 (apply to every commit of the run and to the last 10 commits before starting).**
 1. *Plan conformance and reuse.* Compare the last 10 commits with this plan; for each new declaration search Octo
@@ -2517,3 +2704,114 @@ Reviewed the last ten commits (`1b9248dd..2f3efa90`): Chapter 7 (`39570819`, `f1
    blueprint comparison remark. Known open deviations: `0 < ρ < 1` (book: `ρ ∈ [0,1]`) in the Gauss–Bernoulli
    posterior, bounded prior (book: finite second moment) in I-MMSE; the Chapter 8 bounded-prior hypothesis is the same
    one.
+
+## Review of the commits `7e3ddc0d..d5abb796` against this plan (2026-12-21, night)
+
+**Verdict: the commits follow the plan, and in two places improve it.** Checked on the tree at `d5abb796`: full
+`lake build` (16587 jobs), `lake lint`, `checkdecls`, `mk_all --check`, both blueprint scripts pass; no `sorry`, no
+`set_option`, no `nlinarith`, no over-long lines (the two reported are import lines).
+
+*Done and conforming.* P1/P2 (`SpikeGuerra.lean`, fixed-signal derivative and the constrained overlap inequality);
+P3 (reference measures generalised to `[IsFiniteMeasure] [NeZero]`, `ν.restrict S` route as recommended; the explicit
+`[IsProbabilityMeasure ν]` is kept only where the ξ-integrated bound and Nishimori need it, which is correct);
+the interpolation half of P4 (`SpikeUpperBound.lean`:
+`integral_separableLogZ_spikeStrength_pi_div_two_le`, reusing `sub_le_half_of_deriv_le` from `SinCosEndpoint.lean` instead
+of a second monotonicity argument); the drop-out/`congr_ae` lemmas moved to the model-independent file
+`SeparableChannelEndpoints.lean`; P5's reusable pieces (`SignalConcentration.lean`,
+`SubGaussian/LogSumExp.lean`: `integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral`).
+*Improvements over the plan.* (1) The bin error is `λNε²/2`, not `O(λNε)`: with `M' = ⟨x*·x⟩/N`, `M'² − 2MM' = (M'−M)² − M²`.
+(2) The bin hypothesis is stated as `∀ᵐ x ∂T, |∑ v ξ_i v x_i − N m| ≤ N ε`, directly on the reference measure, so no
+separate support lemma is needed.
+
+*Feedback for the implementer.*
+1. *(Done: the integrability facts are now the private lemma `integrable_spike_derivative_term`.)* `integral_spike_derivative_integrand_le` (`SpikeUpperBound.lean`) was 51 lines; split off the integrability facts
+   `hi, hleft, hright` into one lemma (they are the same three facts as in `neg_le_spike_derivative_value`).
+2. The two proofs `hasDerivAt_integral_separableLogZ` (53) and `hasDerivAt_integral_integral_separableLogZ` (57) in
+   `SeparableChannel.lean` *(done: helpers `abs_two_mul_mul_le_of_abs_le`, `abs_integral_separableLogZ_le`)* were over 50 lines.
+3. *(`Gaussian/Interpolation/Covariance.lean` done: it now calls `Real.neg_half_le_sub_of_le_deriv` with `K = 0` for the sign-only case.)* *(`Moments/GaussianLogSumExpConcentration.lean` done too, also removing an `nlinarith`.)* Old text: the argument was written out in
+   `GaussianLogSumExpConcentration.lean:535`; it should call
+   `sub_le_half_of_deriv_le` / `neg_half_le_sub_of_le_deriv` (`SinCosEndpoint.lean`). Check the other callers of the
+   pattern (`SKReplicaSymmetricBound.lean:197`, `Gibbs/Gaussian/FreeEnergyComparison.lean:108` already do).
+4. `SpikeUpperBound.lean` is specific to `SymPairs ι ⊕ ι`; the Wishart spike needs the same bound with rectangular
+   pairs. Record in the file docstring that only `two_mul_sum_symPairs_eq` is symmetric-specific.
+
+*Generality and hypotheses audit.* `T` is an arbitrary finite nonzero measure on any measurable space; `v` arbitrary bounded
+measurable; hypotheses: `0 ≤ λ`, `0 ≤ m`, `[Nonempty ι]` (numeric constants `√(λ/N)`, `√(λ m)`), `0 ≤ R`: all appear in
+the book's setting. The bin constraint is the book's fixed-magnetization constraint. No hypothesis assumes a
+conclusion of the book (no overlap concentration, no Nishimori in the upper bound). The bounded prior (book: finite
+moments) is the known, recorded deviation.
+
+*Deviation to check.* P6 was changed in the plan from the reflection `(x, x*) ↦ (−x, −x*)` to "reflect the hidden signal,
+keep the candidate prior fixed, bound the mismatched scalar likelihood by a relative entropy". The mismatched problem
+has extra terms; before building on it, write the one-line inequality that replaces `Φ_den(μ⁻, s) = Φ_den(μ, s)`
+and say in the plan why it is not simply the symmetric case (the reflection route needs only a change of variables).
+
+*P4 done (this session):* `SpikeBin.lean` proves `integral_separableLogZ_spike_restrict_le`: at a fixed hidden signal
+`x₀ ∈ [-R,R]^N` and a measurable bin `S` of positive mass with `|∑ x₀ᵢ xᵢ − N m| ≤ N ε` on `S`,
+`E_z log Z_B^S ≤ ∑_i φ_{λm}(x₀ᵢ) − λNm²/4 + λNε²/2 + λR⁴/2`, with `φ_s(a) = E_ω log scalarChannelZ μ s (√s a + ω)`.
+Its ingredients (all new, all generic): `separableLogZ_restrict_le`/`integral_separableLogZ_restrict_le`
+(restricting the reference measure decreases the log-partition function), `integrable_separableLogZ`,
+`abs_separableEnergy_le`, `integral_separableLogZ_site_eq_sum`, `integrable_log_scalarChannelZ_gaussian`, and
+`integral_sum_integral_log_scalarChannelZ_eq` (`∫ ∑_i φ(x*_i) = N Φ_den(s)`). The truncation `v` is any measurable
+map fixing the cube, not only the clamp.
+
+*L5 is done* (`SpikeUpperBoundLimit.lean`, see `docs/Zdeborova_L5_plan.md`). Remaining style debt: split the
+243-line `exists_card_integral_log_spikeWignerZ_le`, unify the clamp/pairs logic with `SpikeEndpoints.lean`,
+generalize the `SeparableChannel.lean` lemmas to `IsFiniteMeasure`/`NeZero`.
+
+### Octo findings of 2026-12-22 (while writing `ScalarChannelMismatch.lean` and the bin assembly)
+
+Queries: Gibbs inequality via Jensen for the logarithm; finite measurable partitions of an interval into bins
+of small radius; coordinate integrals under a product Gaussian.
+- **Duplicate to unify (to do):** `integral_log_scalarChannelZ_le_of_prior` (mismatched prior is worse than the true
+  prior) is the scalar case of a statement for any Gaussian channel with a vector hidden signal
+  (`Channel.lean`, `gaussianChannelZ` on `EuclideanSpace ℝ ι`); state it there once (Jensen for the logarithm,
+  `JensenLog.lean`, plus the Gaussian average of the likelihood ratio being one) and derive the scalar case.
+  Related existing statements: `InformationTheory.integral_sub_integral_llr_le_log_integral_exp`
+  (`GibbsVariational.lean`) and `integral_log_integral_comp_le` (`LogAverageTruncation.lean`); neither gives the
+  mismatched-prior inequality directly, but the proof there of "`𝔼 log (average) ≤ log K`" is the same Jensen step.
+- **Bins: do not rebuild a grid by hand.** `MeasureTheory.exists_partition_edist_le_of_totallyBounded`
+  (`TransportCostEmpiricalLLN.lean`) gives, for a totally bounded space and `δ > 0`, finitely many measurable pairwise
+  disjoint pieces covering the space, each within `δ` of its center; `sum_restrict_partition`
+  (`TransportCostPartition.lean`) says `∑ i, μ.restrict (P i) = μ`. Apply them to the compact `Icc (-R²) (R²)` and pull
+  the pieces back by the (clamped) overlap `x ↦ (∑ x₀ᵢ xᵢ)/N`; the number of pieces depends only on `ε`, which is all the
+  `N → ∞` then `ε → 0` limit needs. This replaces a `Nat.floor` grid and the a.e. cover by an exact partition.
+  `Measure.le_sum_restrict_of_ae_mem` (new, `SeparableChannelCover.lean`) is then only needed for the a.e. cube.
+- **Coordinate integrals:** `measurePreserving_eval` / `integral_comp_of_aestronglyMeasurable` are the right tools
+  (used in `SpikeEndpoints.lean`); `NTK.integral_gaussianRowMeasure_eq_integral_stdGaussian` is the
+  `EuclideanSpace` form and is not needed here.
+- **Generalization to record:** the reflection `scalarChannelFreeEntropy_map_neg` and
+  `integral_log_scalarChannelZ_neg_le` are about `x ↦ -x`; the same proofs work for any measure-preserving involution of
+  the Gaussian noise composed with a symmetry of the energy, but there is no second caller, so they stay scalar.
+
+**Quality pass for L5, L6 and the thin-wrapper cleanup (22 December 2026).**
+
+- Q1 checked: Octo and `rg` found no Mathlib declaration with the new conclusions
+  (`integrable_log_sum_exp_sum_comp`, `integral_log_sum_exp_sum_comp_le_of_abs_le`, the signed scalar-term bounds,
+  `tendsto_integral_log_spikeWignerZ`). `Measure.ae_forall_pi_of_ae` already existed in LML and replaced a
+  hand-written block.
+- Q2 changed: the clamp lemmas are shared by `SpikeEndpoints.lean` and `SpikeUpperBoundLimit.lean`;
+  `integral_map_rademacher` moved next to `integral_rademacher`; `integrable_of_measurable_bound` replaced hand-written
+  bounded-integrability blocks in `Channel.lean` and `VectorSpins/FreeEnergy`. No Tau Ceti duplicate was found.
+- Q3 checked: the bounded prior is the only hypothesis beyond `λ ≥ 0` and `N ≥ 1`; the book assumes finite moments,
+  but Gaussian integration by parts and Hoeffding need bounded features (recorded in the comparison remarks). `S` is
+  an input bound, not the conclusion. The unused `[Nonempty ι]` and `[Nonempty (Fin K)]` arguments of the new private
+  lemmas were dropped when `lake lint` flagged them.
+- Q4 checked: `lake lint` passes, so no new declaration picks up an unused section variable.
+- Q5 changed: `exists_card_integral_log_spikeWignerZ_le` went from 243 to about 50 lines of proof; the other new
+  proofs are under 50 lines too: the two Rademacher monotonicity proofs in `SpikePhaseTransition.lean`
+  (`exists_pos_rademacher_selfConsistent_of_one_lt` and `rademacher_selfConsistent_eq_zero_of_le_one`) and
+  `eq_second_moment_sub_mmse_of_isMaxOn` were split into private helper lemmas (the tanh² facts, the overlap bound
+  `< 1`, the two boundary cases of the maximizer). No `nlinarith` remains in the `Spike*` files.
+- Closed items (22 December 2026): the spike-Wishart model is only defined in the book's Chapter 8 (no theorem), and is
+  formalized in `SpikeModel.lean`; the Gauss–Bernoulli endpoints `ρ = 0, 1` are covered by the point-mass prior and
+  `posterior_gaussian_gaussianObs`; `IMMSE.lean` stays on bounded priors and the `f ≥ 0` Bethe limit stays recorded in
+  `rem:inference-zk:bethe-limit-scope`, since no caller needs them.
+- Duplicate list of `docs/Zdeborova_L5_plan.md`, status (22 December 2026): the `e1, e2, s1, s2` algebra is extracted once
+  as `sum_spikeStrength_mul_deriv` (`SpikeGuerra.lean`) and used by both `hasDerivAt_spikeFreeEntropy` and
+  `hasDerivAt_integral_separableLogZ_spikeStrength`; the latter (arbitrary finite measure, arbitrary hidden point)
+  serves the lower bound and `SpikeUpperBound.lean`. The two-replica inequality
+  `neg_div_two_le_sum_symPairs_sq_integral_sub` is stated for an arbitrary probability measure `T` and is used by the
+  Nishimori form (`neg_le_spike_derivative_value`) and by the constrained form (`spike_derivative_integrand_le`).
+  The remaining `e1`/`e2` names in `SpikePhaseTransition.lean` are the unrelated `cosh`/`sinh` rewrites.
+

@@ -88,6 +88,14 @@ theorem integral_rademacher (g : ℤˣ → ℝ) : ∫ u, g u ∂rademacher = (g 
   simp
   ring
 
+/-- The mean of a continuous real function under the `±1`-valued Rademacher law on `ℝ` is the
+average of its values at `±1`. -/
+theorem integral_map_rademacher {g : ℝ → ℝ} (hg : Continuous g) :
+    ∫ x, g x ∂(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) = (g 1 + g (-1)) / 2 := by
+  rw [integral_map (by fun_prop) hg.aestronglyMeasurable,
+    integral_rademacher (fun u => g ((u : ℤ) : ℝ))]
+  simp
+
 /-- **Efron--Stein for the first `m + 1` signs of an infinite sequence** (Exercise 2.1, item 4,
 on one probability space): `Var f(a S_{m+1}) ≤ (m+1)/4 𝔼 (f(a S_m + a) - f(a S_m - a))²`. -/
 theorem variance_comp_sum_rademacher_le (f : ℝ → ℝ) (a : ℝ) (m : ℕ) :

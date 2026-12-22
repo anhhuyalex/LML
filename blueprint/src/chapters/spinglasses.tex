@@ -2226,6 +2226,22 @@ $\mathrm{Var}(X_n)\le v$. With independent copies $X'$, $X'_n$, Fatou's lemma gi
 Here $\mathrm{Var}(X)$ is an element of $[0,\infty]$; its finiteness shows $X\in L^2$.
 \end{proof}
 
+\begin{corollary}[Gaussian concentration with a deterministic bias]\label{cor:sg:feconc-bias}
+\lean{ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_add}
+\leanok
+\uses{thm:sg:feconc-general}
+Let $G$ be a nonzero measure and let $e^h$ be integrable against $G$.
+Let $g$ be jointly measurable and Gaussian with
+$\mathbb E[g(s)^2]\le v$ for all $s$. Then $X-\mathbb E X$ is sub-Gaussian with
+parameter $2v$, where $X=\log\int e^{h(s)+g(s)}\,dG(s)$.
+\end{corollary}
+\begin{proof}
+\leanok
+The measure with density $e^h$ relative to $G$ is finite by integrability and nonzero by
+strict positivity. Its integral of $e^g$ equals the integral of $e^{h+g}$ against $G$.
+Apply Theorem~\ref{thm:sg:feconc-general} with this measure.
+\end{proof}
+
 \begin{theorem}[Gaussian concentration of the free energy on a countable set]\label{thm:sg:feconc-countable}
   \lean{MeasureTheory.integral_count_withDensity_ofReal,
         ProbabilityTheory.IsGaussianProcess.exists_measurable_ae_integral_exp_eq_tsum,

@@ -127,3 +127,17 @@ those, so a new module you import must be built with `lake build <Module>` first
 `rw [integral_finsetSum _ fun i _ => (h i)]` produces the measure in the form of `h i`'s type. If the goal was
 stated with a `set γ := Measure.pi ...`, later `simp [hterm]` with `hterm` stated for `γ` fails with
 "simp made no progress"; ascribe the type (`(h i : Integrable _ γ)`) or state `hterm` for the explicit measure.
+
+## Axiom checks and private Mathlib proofs
+
+With Lean 4.38.0-rc2, `#print axioms` in a scratch file that starts with `module` can list
+`dist_nonneg'✝`. Mathlib proves this private theorem in
+`Mathlib/Topology/MetricSpace/Pseudo/Defs.lean`. Rerun the scratch check without `module` to load
+the private proof and inspect its actual axioms.
+
+## Book navigation tests under Node 26
+
+`check_nav.cjs` uses CommonJS `require` to load `book-nav.js`. Under Node 26.6.0 the
+surrounding package marks the script as an ES module, so it enters the browser branch and reports
+`ReferenceError: window is not defined`. A test using the same source in a temporary CommonJS
+directory can check the pure functions independently of that package setting.

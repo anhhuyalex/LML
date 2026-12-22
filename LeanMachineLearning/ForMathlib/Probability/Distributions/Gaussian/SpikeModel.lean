@@ -41,10 +41,7 @@ algebraic steps of Section 8.3 of Krzakala--Zdeborová, *Statistical physics of 
 ## Main definitions
 
 * `ProbabilityTheory.SymPairs`
-* `ProbabilityTheory.spikeWignerEnergy`
 * `ProbabilityTheory.spikeWignerZ`
-* `ProbabilityTheory.spikeWishartEnergy`
-* `ProbabilityTheory.spikeScalarEnergy`
 * `ProbabilityTheory.spikeScalarZ`
 * `ProbabilityTheory.spikeRSFreeEntropy`
 * `ProbabilityTheory.spikeNishiFreeEntropy`
@@ -163,25 +160,16 @@ theorem spikeWignerSignal_def (lam : ℝ) (x : ι → ℝ) (p : SymPairs ι) :
     spikeWignerSignal lam x p = √(lam / (Fintype.card ι : ℝ)) * x p.val.1 * x p.val.2 :=
   (rfl)
 
-/-- The spike-Wigner log-likelihood energy (Eq. (8.2)):
+/-- The spike-Wigner log-likelihood energy `∑ k, (y k * g x k - g x k ^ 2 / 2)` with signal
+`g = spikeWignerSignal lam` expands as Eq. (8.2):
 `∑_{i ≤ j} [-lam / (2 N) * x_i² x_j² + √(lam / N) * y_{ij} * x_i x_j]`. -/
-def spikeWignerEnergy (lam : ℝ) (y : SymPairs ι → ℝ) (x : ι → ℝ) : ℝ :=
-  gaussianSignalEnergy (spikeWignerSignal lam) y x
-
-/-- Unfolding lemma for `spikeWignerEnergy`. -/
-theorem spikeWignerEnergy_def (lam : ℝ) (y : SymPairs ι → ℝ) (x : ι → ℝ) :
-    spikeWignerEnergy lam y x = gaussianSignalEnergy (spikeWignerSignal lam) y x :=
-  (rfl)
-
-/-- Explicit expansion of `spikeWignerEnergy` matching Eq. (8.2). -/
 theorem spikeWignerEnergy_eq {lam : ℝ} (hlam : 0 ≤ lam) (y : SymPairs ι → ℝ) (x : ι → ℝ) :
-    spikeWignerEnergy lam y x =
+    (∑ k, (y k * spikeWignerSignal lam x k - spikeWignerSignal lam x k ^ 2 / 2)) =
       ∑ p : SymPairs ι,
         (-lam / (2 * (Fintype.card ι : ℝ)) * x p.val.1 ^ 2 * x p.val.2 ^ 2 +
           √(lam / (Fintype.card ι : ℝ)) * y p * x p.val.1 * x p.val.2) := by
   have hsq : √(lam / (Fintype.card ι : ℝ)) ^ 2 = lam / (Fintype.card ι : ℝ) :=
     sq_sqrt (by positivity)
-  rw [spikeWignerEnergy_def, gaussianSignalEnergy_def]
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [spikeWignerSignal_def]
   have h1 : (√(lam / (Fintype.card ι : ℝ)) * x p.val.1 * x p.val.2) ^ 2 =
@@ -193,24 +181,28 @@ theorem spikeWignerEnergy_eq {lam : ℝ} (hlam : 0 ≤ lam) (y : SymPairs ι →
 
 /-- The spike-Wigner partition function `Z_B(lam, x*, ξ)` of Section 8.4 (Eq. (8.10)). -/
 def spikeWignerZ (μ : Measure ℝ) (lam : ℝ) (x₀ : ι → ℝ) (ξ : SymPairs ι → ℝ) : ℝ :=
-  ∫ x, exp (spikeWignerEnergy lam (fun p => spikeWignerSignal lam x₀ p + ξ p) x)
+  ∫ x, exp (∑ k, ((spikeWignerSignal lam x₀ k + ξ k) * spikeWignerSignal lam x k -
+      spikeWignerSignal lam x k ^ 2 / 2))
     ∂Measure.pi fun _ : ι => μ
 
 /-- Unfolding lemma for `spikeWignerZ`. -/
 theorem spikeWignerZ_def (μ : Measure ℝ) (lam : ℝ) (x₀ : ι → ℝ) (ξ : SymPairs ι → ℝ) :
     spikeWignerZ μ lam x₀ ξ =
-      ∫ x, exp (spikeWignerEnergy lam (fun p => spikeWignerSignal lam x₀ p + ξ p) x)
+      ∫ x, exp (∑ k, ((spikeWignerSignal lam x₀ k + ξ k) * spikeWignerSignal lam x k -
+          spikeWignerSignal lam x k ^ 2 / 2))
         ∂Measure.pi fun _ : ι => μ :=
   (rfl)
 
 /-- **Spike-Wigner posterior (Section 8.2):** given `Y_{ij} = √(lam/N) x*_i x*_j + ξ_{ij}`
-(`i ≤ j`), the posterior of `x` is `(μ^ι).tilted (spikeWignerEnergy lam Y)`. -/
+(`i ≤ j`), the posterior of `x` is `(μ^ι).tilted (fun x => ∑ k, (Y k * g x k - g x k ^ 2 / 2))` with
+`g = spikeWignerSignal lam`. -/
 theorem posterior_spikeWigner (μ : Measure ℝ) [IsProbabilityMeasure μ] (lam : ℝ)
     {κ_ch : Kernel (ι → ℝ) (SymPairs ι → ℝ)} [IsMarkovKernel κ_ch]
     (hκ : ∀ x, κ_ch x =
       Measure.pi fun p : SymPairs ι => gaussianReal (spikeWignerSignal lam x p) 1)
     {η : Kernel (SymPairs ι → ℝ) (ι → ℝ)} [IsMarkovKernel η]
-    (hη : ∀ y, η y = (Measure.pi fun _ : ι => μ).tilted (spikeWignerEnergy lam y)) :
+    (hη : ∀ y, η y = (Measure.pi fun _ : ι => μ).tilted ((fun x => ∑ k, (y k * spikeWignerSignal
+        lam x k - spikeWignerSignal lam x k ^ 2 / 2)))) :
     η =ᵐ[κ_ch ∘ₘ Measure.pi fun _ : ι => μ] κ_ch†(Measure.pi fun _ : ι => μ) :=
   ae_eq_posterior_gaussianSignal
     (g := spikeWignerSignal lam) (Measurable.of_eval fun p => by
@@ -230,20 +222,10 @@ theorem spikeWishartSignal_def {ι₁ ι₂ : Type*} [Fintype ι₂] (lam : ℝ)
     spikeWishartSignal lam uv p = √(lam / (Fintype.card ι₂ : ℝ)) * uv.1 p.1 * uv.2 p.2 :=
   (rfl)
 
-/-- The spike-Wishart log-likelihood energy on `ι₁ × ι₂` (Section 8.1). -/
-def spikeWishartEnergy {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] (lam : ℝ)
-    (y : ι₁ × ι₂ → ℝ) (uv : (ι₁ → ℝ) × (ι₂ → ℝ)) : ℝ :=
-  gaussianSignalEnergy (spikeWishartSignal lam) y uv
-
-/-- Unfolding lemma for `spikeWishartEnergy`. -/
-theorem spikeWishartEnergy_def {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] (lam : ℝ)
-    (y : ι₁ × ι₂ → ℝ) (uv : (ι₁ → ℝ) × (ι₂ → ℝ)) :
-    spikeWishartEnergy lam y uv = gaussianSignalEnergy (spikeWishartSignal lam) y uv :=
-  (rfl)
-
 /-- **Spike-Wishart posterior (Section 8.1):** for rectangular observations
 `Y_{ij} = √(lam/N) u*_i v*_j + ξ_{ij}`, the posterior of `(u, v)` is
-`(μ₁^{ι₁} × μ₂^{ι₂}).tilted (spikeWishartEnergy lam Y)`. -/
+`(μ₁^{ι₁} × μ₂^{ι₂}).tilted (fun uv => ∑ k, (Y k * g uv k - g uv k ^ 2 / 2))` with
+`g = spikeWishartSignal lam`. -/
 theorem posterior_spikeWishart {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
     (μ₁ μ₂ : Measure ℝ) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] (lam : ℝ)
     {κ_ch : Kernel ((ι₁ → ℝ) × (ι₂ → ℝ)) (ι₁ × ι₂ → ℝ)} [IsMarkovKernel κ_ch]
@@ -251,7 +233,8 @@ theorem posterior_spikeWishart {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι
       Measure.pi fun p : ι₁ × ι₂ => gaussianReal (spikeWishartSignal lam uv p) 1)
     {η : Kernel (ι₁ × ι₂ → ℝ) ((ι₁ → ℝ) × (ι₂ → ℝ))} [IsMarkovKernel η]
     (hη : ∀ y, η y = ((Measure.pi fun _ : ι₁ => μ₁).prod
-      (Measure.pi fun _ : ι₂ => μ₂)).tilted (spikeWishartEnergy lam y)) :
+      (Measure.pi fun _ : ι₂ => μ₂)).tilted ((fun uv => ∑ k, (y k * spikeWishartSignal lam uv k -
+          spikeWishartSignal lam uv k ^ 2 / 2)))) :
     η =ᵐ[κ_ch ∘ₘ ((Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂))]
       κ_ch†((Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂)) :=
   ae_eq_posterior_gaussianSignal
@@ -263,44 +246,52 @@ theorem posterior_spikeWishart {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι
 
 /-! ### Dictionary with Chapter 7 (Problem A, Eqs. (8.5)--(8.8)) -/
 
-/-- The parallel scalar denoising energy (Problem A, Eq. (8.6)) with SNR `s = lam * m`:
-`∑ i, [-s / 2 * x_i² + s * x*_i * x_i + √s * ω_i * x_i]`. -/
-def spikeScalarEnergy (s : ℝ) (x₀ ω x : ι → ℝ) : ℝ :=
-  ∑ i : ι, scalarChannelEnergy s (√s * x₀ i + ω i) (x i)
-
-omit [LinearOrder ι] in
-/-- Unfolding lemma for `spikeScalarEnergy`. -/
-theorem spikeScalarEnergy_def (s : ℝ) (x₀ ω x : ι → ℝ) :
-    spikeScalarEnergy s x₀ ω x = ∑ i : ι, scalarChannelEnergy s (√s * x₀ i + ω i) (x i) :=
-  (rfl)
-
-/-- The partition function `Z_A` of `N` parallel scalar denoising problems (Eq. (8.6)). -/
+/-- The partition function `Z_A` of `N` parallel scalar denoising problems (Eq. (8.6)), with
+energy `∑ i, [-s / 2 * x_i² + s * x*_i * x_i + √s * ω_i * x_i]` (Problem A, Eq. (8.6)). -/
 def spikeScalarZ (μ : Measure ℝ) (s : ℝ) (x₀ ω : ι → ℝ) : ℝ :=
-  ∫ x, exp (spikeScalarEnergy s x₀ ω x) ∂Measure.pi fun _ : ι => μ
+  ∫ x, exp (∑ k, (√s * x k * (√s * x₀ k + ω k) - s * x k ^ 2 / 2)) ∂Measure.pi fun _ : ι => μ
 
 omit [LinearOrder ι] in
 /-- Unfolding lemma for `spikeScalarZ`. -/
 theorem spikeScalarZ_def (μ : Measure ℝ) (s : ℝ) (x₀ ω : ι → ℝ) :
     spikeScalarZ μ s x₀ ω =
-      ∫ x, exp (spikeScalarEnergy s x₀ ω x) ∂Measure.pi fun _ : ι => μ :=
+      ∫ x, exp (∑ k, (√s * x k * (√s * x₀ k + ω k) - s * x k ^ 2 / 2)) ∂Measure.pi fun _ : ι => μ :=
   (rfl)
 
 omit [LinearOrder ι] in
 /-- Factorization of `Z_A` as a product of `N` scalar channel partition functions. -/
 theorem spikeScalarZ_eq_prod (μ : Measure ℝ) [IsProbabilityMeasure μ] (s : ℝ) (x₀ ω : ι → ℝ) :
-    spikeScalarZ μ s x₀ ω = ∏ i : ι, scalarChannelZ μ s (√s * x₀ i + ω i) := by
+    spikeScalarZ μ s x₀ ω = ∏ i : ι, Z[μ, s, (√s * x₀ i + ω i)] := by
   rw [spikeScalarZ_def]
-  simp only [spikeScalarEnergy_def, Real.exp_sum, scalarChannelZ_def]
-  exact integral_fintype_prod_eq_prod (f := fun i x => exp (scalarChannelEnergy s
-    (√s * x₀ i + ω i) x))
+  simp only [Real.exp_sum]
+  exact integral_fintype_prod_eq_prod (f := fun i x => exp (√s * x * (√s * x₀ i + ω i) - s * x ^ 2
+      / 2))
 
 omit [LinearOrder ι] in
 /-- The log of the partition function of `N` parallel scalar denoising channels splits as the sum
 over sites of the log of the scalar partition functions. -/
 theorem log_spikeScalarZ_eq_sum (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) (x₀ ω : ι → ℝ) :
-    log (spikeScalarZ μ s x₀ ω) = ∑ i : ι, log (scalarChannelZ μ s (√s * x₀ i + ω i)) := by
+    log (spikeScalarZ μ s x₀ ω) = ∑ i : ι, log (Z[μ, s, (√s * x₀ i + ω i)]) := by
   rw [spikeScalarZ_eq_prod, Real.log_prod fun i _ => (scalarChannelZ_pos hμ hs _).ne']
+
+/-- At a fixed hidden value `a`, the log-partition function of the scalar channel is integrable
+in the Gaussian noise. -/
+theorem integrable_log_scalarChannelZ_gaussian (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) (a : ℝ) :
+    Integrable (fun ω => log (Z[μ, s, (√s * a + ω)])) (gaussianReal 0 1) := by
+  obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
+  refine ((integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) c).const_mul
+    (C * exp (c * |√s * a|))).mono'
+    ((continuous_log_scalarChannelZ hμ hs).comp (continuous_const.add continuous_id)
+      |>.aestronglyMeasurable) (ae_of_all _ fun ω => ?_)
+  have h := hb s ⟨hs, le_rfl⟩ (√s * a + ω)
+  calc ‖log (Z[μ, s, (√s * a + ω)])‖ ≤ C * exp (c * |√s * a + ω|) := by
+        simpa [Real.norm_eq_abs] using h
+    _ ≤ C * exp (c * |√s * a|) * exp (c * |ω|) := by
+        rw [mul_assoc, ← Real.exp_add]
+        exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by
+          linarith [mul_le_mul_of_nonneg_left (abs_add_le (√s * a) ω) hc])) hC
 
 omit [LinearOrder ι] in
 /-- Each site of the parallel scalar problem sees `(x*_i, ω_i)` with law `μ ⊗ N(0, 1)`. -/
@@ -317,7 +308,7 @@ theorem integrable_log_spikeScalarZ (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) :
     Integrable (fun p : (ι → ℝ) × (ι → ℝ) => log (spikeScalarZ μ s p.1 p.2))
       ((Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) := by
-  have hfi : Integrable (fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2)))
+  have hfi : Integrable (fun q : ℝ × ℝ => log (Z[μ, s, (√s * q.1 + q.2)]))
       (μ.prod (gaussianReal 0 1)) := by
     obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
     simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs (φ := fun _ => 1)
@@ -325,7 +316,7 @@ theorem integrable_log_spikeScalarZ (μ : Measure ℝ) [IsProbabilityMeasure μ]
   simp_rw [log_spikeScalarZ_eq_sum μ hμ hs]
   exact integrable_finsetSum _ fun i _ =>
     (measurePreserving_spikeScalar_coord μ i).integrable_comp_of_integrable
-      (g := fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2))) hfi
+      (g := fun q : ℝ × ℝ => log (Z[μ, s, (√s * q.1 + q.2)])) hfi
 
 omit [LinearOrder ι] in
 /-- **Dictionary with Chapter 7 (Problem A, Eq. (8.8)):** the mean log-partition function per
@@ -335,21 +326,21 @@ theorem integral_log_spikeScalarZ_div_eq (μ : Measure ℝ) [IsProbabilityMeasur
     (∫ p : (ι → ℝ) × (ι → ℝ), log (spikeScalarZ μ s p.1 p.2)
       ∂(Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) /
         (Fintype.card ι : ℝ) = scalarChannelFreeEntropy μ s := by
-  have hfi : Integrable (fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2)))
+  have hfi : Integrable (fun q : ℝ × ℝ => log (Z[μ, s, (√s * q.1 + q.2)]))
       (μ.prod (gaussianReal 0 1)) := by
     obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
     simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs (φ := fun _ => 1)
       continuous_const (continuous_log_scalarChannelZ hμ hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
   have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have hterm (i : ι) :
-      ∫ p : (ι → ℝ) × (ι → ℝ), log (scalarChannelZ μ s (√s * p.1 i + p.2 i))
+      ∫ p : (ι → ℝ) × (ι → ℝ), log (Z[μ, s, (√s * p.1 i + p.2 i)])
         ∂(Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1) =
         scalarChannelFreeEntropy μ s :=
     (measurePreserving_spikeScalar_coord μ i).integral_comp_of_aestronglyMeasurable
-      (g := fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2)))
+      (g := fun q : ℝ × ℝ => log (Z[μ, s, (√s * q.1 + q.2)]))
       hfi.aestronglyMeasurable
   have hint (i : ι) :
-      Integrable (fun p : (ι → ℝ) × (ι → ℝ) => log (scalarChannelZ μ s (√s * p.1 i + p.2 i)))
+      Integrable (fun p : (ι → ℝ) × (ι → ℝ) => log (Z[μ, s, (√s * p.1 i + p.2 i)]))
         ((Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) :=
     (measurePreserving_spikeScalar_coord μ i).integrable_comp_of_integrable hfi
   simp_rw [log_spikeScalarZ_eq_sum μ hμ hs]
@@ -429,13 +420,14 @@ theorem integral_pow_spikeWignerZ (μ : Measure ℝ) [IsProbabilityMeasure μ]
   have hpow (ξ : SymPairs ι → ℝ) : spikeWignerZ μ lam x₀ ξ ^ n = ∫ xs, F xs ξ ∂νn := by
     rw [spikeWignerZ_def]
     have h1 := integral_fintype_prod_eq_pow (μ := ν) (ι := Fin n)
-      (f := fun x => exp (spikeWignerEnergy lam (fun p => spikeWignerSignal lam x₀ p + ξ p) x))
+      (f := fun x => exp (∑ k, ((spikeWignerSignal lam x₀ k + ξ k) * spikeWignerSignal lam x k -
+          spikeWignerSignal lam x k ^ 2 / 2)))
     simp only [Fintype.card_fin] at h1
     rw [← h1]
     refine integral_congr_ae (.of_forall fun xs => ?_)
     dsimp only
     rw [← Real.exp_sum]
-    simp only [F, spikeWignerEnergy_def, gaussianSignalEnergy_def, spikeWignerSignal_def]
+    simp only [F, spikeWignerSignal_def]
     congr 1; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun p _ => ?_
     calc ∑ α : Fin n,
