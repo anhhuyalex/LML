@@ -7980,7 +7980,10 @@ Formalized in \texttt{SpinGlasses/Panchenko/RuelleCascade/} (files \texttt{LeafF
   \lean{SpinGlasses.leafCoordinate_eq_iff,
         SpinGlasses.isGaussianProcess_leafField,
         SpinGlasses.integral_leafField,
-        SpinGlasses.integral_leafField_mul}
+        SpinGlasses.integral_leafField_mul,
+        SpinGlasses.isGaussianProcess_leafField_pi,
+        SpinGlasses.integral_leafField_pi,
+        SpinGlasses.integral_leafField_pi_mul}
   \leanok
   \uses{def:sg:cascade-overlap, def:sg:leaf-label}
 \pansource{(2.66), (2.67)}
@@ -7990,6 +7993,7 @@ Gaussian process with
 \[
  \mathbb E\,g(\alpha)g(\beta)=\sum_{i<\alpha\wedge\beta}s_i^2=Q(\alpha\wedge\beta).
 \]
+If the labels are vectors $\eta_{v,n}\in\mathbb R^\iota$ of independent $N(0,1)$ coordinates, the fields $g_j(\alpha)=\sum_{i<r}s_i(\eta_{\alpha|_i,\alpha_i})_j$, $j\in\iota$, form one centred Gaussian process indexed by $(\alpha,j)$, and $\mathbb E\,g_j(\alpha)g_{j'}(\beta)=\mathbf 1_{j=j'}Q(\alpha\wedge\beta)$: they are independent copies of $g$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -11849,7 +11853,8 @@ The second product is the probability of the signs $e$ for independent signs wit
 
 \begin{theorem}[Gaussian fields on a cascade after a change of density]\label{thm:sg:gaussian-density}
   \lean{SpinGlasses.exists_measurable_integral_densityWeight_gaussian,
-        SpinGlasses.exists_measurable_integral_cascade_tilt_gaussian}
+        SpinGlasses.exists_measurable_integral_cascade_tilt_gaussian,
+        SpinGlasses.integral_cascade_tilt_gaussian_overlap_eq}
   \leanok
   \uses{thm:sg:density-replica-averages}
 \pansource{(4.36), (4.56)--(4.60)}
@@ -11862,7 +11867,7 @@ of the fields at the $m$ leaves
 \[
  \mathbb E\,\frac{\Big\langle h\big((\alpha^k\wedge\alpha^l),(g_i(\alpha^k))\big)\prod_{k\le m}e^{\sum_{i\le n}f(g_i(\alpha^k))}\Big\rangle}{\Big\langle e^{\sum_{i\le n}f(g_i(\alpha))}\Big\rangle^m}=\mathbb E\Big\langle h\big((\alpha^k\wedge\alpha^l),(g'(y_i,\eta'^i_{\alpha^k}))\big)\Big\rangle .
 \]
-The function $g'$ does not depend on $n$, $m$ and $h$.
+The function $g'$ does not depend on $n$, $m$ and $h$. In particular, if $h$ depends only on the numbers $\alpha^k\wedge\alpha^l$, the left side is $\mathbb E\langle h\rangle$: a change of density by independent Gaussian fields of this form does not change the law of the overlaps of the cascade.
 \end{theorem}
 \begin{proof}
   \leanok

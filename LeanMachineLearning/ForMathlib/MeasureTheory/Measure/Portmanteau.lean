@@ -36,6 +36,8 @@ Adapted from TauCeti's `TauCeti/MeasureTheory/Measure/Portmanteau.lean` and `Sma
   `MeasureTheory.ProbabilityMeasure.tendsto_integral_mul_comp_of_ae_mem_finset`:
   closed-support stability and convergence of integrals of continuous functions that are almost
   surely bounded or multiplied by functions continuous on a closed or finite support.
+* `MeasureTheory.ProbabilityMeasure.integral_eq_of_tendsto_integral_sub`: identities between
+  integrals of such functions, up to errors tending to `0`, pass to weak limits.
 -/
 
 @[expose] public section
@@ -198,6 +200,23 @@ theorem tendsto_integral_mul_comp_of_ae_mem_finset {X Y ι : Type*} [Topological
     Finset.single_le_sum (fun z _ => abs_nonneg (φ z)) hy
   exact tendsto_integral_mul_comp_of_ae_mem_closed h hg₁ hK hg₂ S.finite_toSet.isClosed hS
     (continuousOn_iff_continuous_domRestrict.2 continuous_of_discreteTopology) hM
+
+/-- **Identities between integrals pass to weak limits.** Let `μ i → ν` weakly, and let `g₁`, `g₂`
+be continuous and eventually almost surely bounded under `μ i`. If the difference of the integrals
+of `g₁` and `g₂` under `μ i` tends to `0`, the integrals of `g₁` and `g₂` under `ν` are equal. The
+functions need not be bounded outside the supports. -/
+theorem integral_eq_of_tendsto_integral_sub {X ι : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι} [l.NeBot]
+    {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν))
+    {g₁ g₂ : X → ℝ} (hg₁ : Continuous g₁) (hg₂ : Continuous g₂) {K₁ K₂ : ℝ}
+    (hK₁ : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), |g₁ x| ≤ K₁)
+    (hK₂ : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), |g₂ x| ≤ K₂)
+    (hsub : Tendsto (fun i => ∫ x, g₁ x ∂(μ i : Measure X) - ∫ x, g₂ x ∂(μ i : Measure X)) l
+      (𝓝 0)) :
+    ∫ x, g₁ x ∂(ν : Measure X) = ∫ x, g₂ x ∂(ν : Measure X) :=
+  sub_eq_zero.1 (tendsto_nhds_unique
+    ((tendsto_integral_of_ae_abs_le h hg₁ hK₁).2.sub (tendsto_integral_of_ae_abs_le h hg₂ hK₂).2)
+    hsub)
 
 end Integral
 

@@ -13,6 +13,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.ProductMeasure
+public import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # Mixtures of i.i.d. sequences are exchangeable
@@ -50,8 +51,12 @@ annealed law `𝔼 G^{⊗∞}`.
 * `MeasureTheory.Measure.map_bind_eq_self`: a mixture of `T`-invariant measures is `T`-invariant.
 * `MeasureTheory.Measure.measurePreserving_comp_bind_infinitePi`: the same for the mixture, which is
   therefore exchangeable.
-* `MeasureTheory.Measure.integral_bind_infinitePi_comp`: the average of a function of finitely many
-  terms of a sample from a random measure.
+* `MeasureTheory.Measure.measurable_map_of_measurable_of_measurable_uncurry`,
+  `MeasureTheory.Measure.ae_bind_map_of_forall`: measurability of a family of images, and almost
+  sure properties of their mixture.
+* `MeasureTheory.Measure.integral_bind_map_infinitePi_comp`: the average of an observable of a
+  sample from a random measure that also depends on the randomness and only involves finitely many
+  terms; `MeasureTheory.Measure.integral_bind_infinitePi_comp` is the case of the sample itself.
 * `MeasureTheory.Measure.measurePreserving_array_comp`: an array built from a family in a way that
   commutes with relabelling is exchangeable if the family is.
 * `MeasureTheory.Measure.map_array_bind_infinitePi_eq_of_map`: the law of an array built from a
@@ -180,6 +185,69 @@ theorem measurePreserving_comp_bind_infinitePi {κ : Type*} {P : Measure Ω} {ν
       (Measurable.aemeasurable (by fun_prop))]
     exact congrArg _ (funext fun ω => (measurePreserving_comp_infinitePi (ν ω) hf).map_eq)
 
+/-- **A family of images of finite measures is measurable** when the measures are measurable in
+the parameter and the maps are jointly measurable in the parameter and the point. This is
+`TauCeti.MeasureTheory.measurable_map_finiteMeasure_of_measurable_uncurry` along
+`ω ↦ (κ ω, ω)`. -/
+theorem measurable_map_of_measurable_of_measurable_uncurry {Z Y : Type*} [MeasurableSpace Z]
+    [MeasurableSpace Y] {κ : Ω → Measure Z} [∀ ω, IsFiniteMeasure (κ ω)] (hκ : Measurable κ)
+    {Φ : Ω → Z → Y} (hΦ : Measurable (Function.uncurry Φ)) :
+    Measurable fun ω => (κ ω).map (Φ ω) :=
+  (TauCeti.MeasureTheory.measurable_map_finiteMeasure_of_measurable_uncurry hΦ).comp
+    ((hκ.subtype_mk (h := fun ω => inferInstanceAs (IsFiniteMeasure (κ ω)))).prodMk measurable_id)
+
+/-- **Almost sure properties of a mixture of images.** If every value `Φ ω z` has a measurable
+property `p`, then almost every sample from the mixture `P.bind fun ω => (κ ω).map (Φ ω)` has it. -/
+theorem ae_bind_map_of_forall {Z Y : Type*} [MeasurableSpace Z] [MeasurableSpace Y]
+    {P : Measure Ω} {κ : Ω → Measure Z} [∀ ω, IsFiniteMeasure (κ ω)] (hκ : Measurable κ)
+    {Φ : Ω → Z → Y} (hΦ : Measurable (Function.uncurry Φ)) {p : Y → Prop}
+    (hp : MeasurableSet {y | p y}) (h : ∀ ω z, p (Φ ω z)) :
+    ∀ᵐ y ∂(P.bind fun ω => (κ ω).map (Φ ω)), p y := by
+  have h0 (ω : Ω) : (κ ω).map (Φ ω) {y | p y}ᶜ = 0 := by
+    have hΦω : Measurable (Φ ω) := hΦ.comp measurable_prodMk_left
+    rw [map_apply hΦω hp.compl]
+    simp [h]
+  rw [ae_iff, ← Set.compl_ofPred, bind_apply hp.compl
+    (measurable_map_of_measurable_of_measurable_uncurry hκ hΦ).aemeasurable]
+  simp [h0]
+
+/-- **Averages of observables of a random sample that also depend on the randomness.** Let
+`(σ i)` be a sample from a random probability measure `G ω`, and let `Φ ω σ` be an observable of the
+sample that may also depend on `ω`, such as an array of statistics of replicas that involves the
+disorder. If `h (Φ ω σ)` only depends on finitely many terms `σ (e i)`, through a bounded function
+`g ω`, then the average of `h` under the law of `Φ ω σ` is the average over `ω` of the average of
+`g ω` over a sample from `G ω` indexed by `S`. -/
+theorem integral_bind_map_infinitePi_comp {P : Measure Ω} {G : Ω → Measure X}
+    [∀ ω, IsProbabilityMeasure (G ω)] [IsFiniteMeasure P] (hG : Measurable G) {S : Type*}
+    [Fintype S] {e : S → ι} (he : Function.Injective e) {Y : Type*} [MeasurableSpace Y]
+    {Φ : Ω → (ι → X) → Y} (hΦ : Measurable (Function.uncurry Φ)) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {h : Y → F} (hh : StronglyMeasurable h) {g : Ω → (S → X) → F}
+    (hg : StronglyMeasurable (Function.uncurry g)) (hhg : ∀ ω σ, h (Φ ω σ) = g ω fun i => σ (e i))
+    {C : ℝ} (hC : ∀ ω σ, ‖g ω σ‖ ≤ C) :
+    ∫ y, h y ∂(P.bind fun ω => (infinitePi fun _ : ι => G ω).map (Φ ω)) =
+      ∫ ω, ∫ σ, g ω σ ∂Measure.pi (fun _ : S => G ω) ∂P := by
+  let κ : Kernel Ω (ι → X) :=
+    ⟨fun ω => infinitePi fun _ : ι => G ω, measurable_infinitePi_const hG⟩
+  have : IsMarkovKernel κ :=
+    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (infinitePi _))⟩
+  have hbind : (P.bind fun ω => (infinitePi fun _ : ι => G ω).map (Φ ω)) =
+      (P ⊗ₘ κ).map (Function.uncurry Φ) := by
+    rw [compProd_eq_bind_prodMk, map_bind Kernel.measurable_map_prodMk_left.aemeasurable
+      hΦ.aemeasurable]
+    refine congrArg _ (funext fun ω => ?_)
+    rw [map_map hΦ measurable_prodMk_left]
+    rfl
+  have hpre : Measurable fun x : Ω × (ι → X) => (x.1, fun i => x.2 (e i)) := by fun_prop
+  have hcomp : (fun x => h (Function.uncurry Φ x)) =
+      fun x : Ω × (ι → X) => g x.1 fun i => x.2 (e i) := funext fun x => hhg x.1 x.2
+  rw [hbind, integral_map hΦ.aemeasurable hh.aestronglyMeasurable, hcomp,
+    integral_compProd (f := fun x : Ω × (ι → X) => g x.1 fun i => x.2 (e i))
+      (.of_bound ((hg.comp_measurable hpre).aestronglyMeasurable) C
+      (ae_of_all _ fun x => hC _ _))]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  exact (measurePreserving_restrict_infinitePi (G ω) he).hasLaw.integral_comp
+    (hg.comp_measurable measurable_prodMk_left).aestronglyMeasurable
+
 /-- The average over a sample `(σ i)` from a random probability measure `G ω` of a bounded function
 of the terms `σ (e i)`, where `e : S → ι` is injective and `S` is finite, is the average over `ω` of
 its average over a sample from `G ω` indexed by `S`. -/
@@ -190,16 +258,10 @@ theorem integral_bind_infinitePi_comp {P : Measure Ω} {G : Ω → Measure X}
     (hC : ∀ σ, ‖g σ‖ ≤ C) :
     ∫ σ, g (fun i => σ (e i)) ∂(P.bind fun ω => infinitePi fun _ : ι => G ω) =
       ∫ ω, ∫ σ, g σ ∂Measure.pi (fun _ : S => G ω) ∂P := by
-  let κ : Kernel Ω (ι → X) :=
-    ⟨fun ω => infinitePi fun _ : ι => G ω, measurable_infinitePi_const hG⟩
-  have : IsMarkovKernel κ :=
-    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (infinitePi _))⟩
-  have hpre : Measurable fun (σ : ι → X) (i : S) => σ (e i) := by fun_prop
-  refine (Measure.integral_comp (μ := P) (κ := κ) (f := fun σ => g fun i => σ (e i))
-    (.of_bound (hg.comp_measurable hpre).aestronglyMeasurable C (ae_of_all _ fun σ => hC _))).trans
-    (integral_congr_ae (ae_of_all _ fun ω => ?_))
-  exact (measurePreserving_restrict_infinitePi (G ω) he).hasLaw.integral_comp
-    hg.aestronglyMeasurable
+  simpa only [map_id'] using integral_bind_map_infinitePi_comp (P := P) hG he
+    (Φ := fun _ σ => σ) measurable_snd (h := fun σ : ι → X => g fun i => σ (e i))
+    (hg.comp_measurable (by fun_prop)) (g := fun _ => g) (hg.comp_measurable measurable_snd)
+    (fun _ _ => rfl) fun _ => hC
 
 /-- The images under `f` of the terms of a sample from the random measure `ν` are a sample from the
 image of `ν` under `f`. -/

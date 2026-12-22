@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Splitting a finite product measure along a sum decomposition of the index set
@@ -18,6 +19,8 @@ decomposition used when the first block is indexed by `Fin m` and the second by 
 
 * `MeasureTheory.measurePreserving_pi_sum_split`: the split `x ↦ (x ∘ φ ∘ inl, x ∘ φ ∘ inr)` is
   measure preserving.
+* `MeasureTheory.measurePreserving_pi_sum_split_prod`: the same split next to a second factor,
+  `(x, t) ↦ ((x ∘ φ ∘ inl, t), x ∘ φ ∘ inr)`.
 -/
 
 @[expose] public section
@@ -45,5 +48,20 @@ theorem measurePreserving_pi_sum_split {X ι κ₁ κ₂ : Type*} [MeasurableSpa
       MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft]
   · simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi,
       MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft]
+
+/-- **Splitting off a block of coordinates next to a second factor.** For `φ : κ₁ ⊕ κ₂ ≃ ι`, the
+map `(x, t) ↦ ((x ∘ φ ∘ inl, t), x ∘ φ ∘ inr)` carries `μ^ι ⊗ τ` to `(μ^κ₁ ⊗ τ) ⊗ μ^κ₂`. -/
+theorem measurePreserving_pi_sum_split_prod {X T ι κ₁ κ₂ : Type*} [MeasurableSpace X]
+    [MeasurableSpace T] [Fintype ι] [Fintype κ₁] [Fintype κ₂] (φ : κ₁ ⊕ κ₂ ≃ ι) (μ : Measure X)
+    [SigmaFinite μ] (τ : Measure T) [SigmaFinite τ] :
+    MeasurePreserving
+      (fun b : (ι → X) × T => (((fun i => b.1 (φ (Sum.inl i)), b.2),
+        fun j => b.1 (φ (Sum.inr j))) : ((κ₁ → X) × T) × (κ₂ → X)))
+      ((Measure.pi fun _ : ι => μ).prod τ)
+      (((Measure.pi fun _ : κ₁ => μ).prod τ).prod (Measure.pi fun _ : κ₂ => μ)) :=
+  (measurePreserving_prodAssoc _ _ _).symm.comp
+    (((MeasurePreserving.id (Measure.pi fun _ : κ₁ => μ)).prod Measure.measurePreserving_swap).comp
+      ((measurePreserving_prodAssoc _ _ _).comp
+        ((measurePreserving_pi_sum_split φ μ).prod (MeasurePreserving.id τ))))
 
 end MeasureTheory

@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.DensityWeight
@@ -33,6 +34,8 @@ has the mean `tanh (g' i (σ l))`, as in Eq. (4.37).
 * `SpinGlasses.exists_measurable_integral_densityWeight_gaussian`: the formula for fixed root terms.
 * `SpinGlasses.exists_measurable_integral_cascade_tilt_gaussian`: the formula for random root terms,
   with the left side as an expectation of a quotient.
+* `SpinGlasses.integral_cascade_tilt_gaussian_overlap_eq`: for functions of the overlaps only, the
+  change of density does not change the averages.
 
 ## References
 
@@ -202,6 +205,57 @@ theorem exists_measurable_integral_cascade_tilt_gaussian (hmono : StrictMonoOn �
     (fun h0 => hu.1 (fun _ => 0) (tsum_eq_zero_iff.1 h0 _)) hu.2.ne
     (fun _ => (Real.exp_pos _).le) fun σ =>
       H (fun k l => Fin.prefixOverlap (σ k) (σ l)) fun k => field(y z.1, z.2; σ k)
+
+/-- **A change of density by Gaussian fields does not change the law of the overlaps.** Let `G u`
+be the random measure on the leaves with the normalized weights of the cascade, and let the fields
+`∑ p, δ p * (label p of α) i`, `i ∈ ι`, be independent copies of the leaf field. Tilt `G u` by the
+density `exp (∑ i, f (field i))`. Then every bounded function of the overlaps of `n` replicas has
+the same mean under the tilted measure as under `G u`. -/
+theorem integral_cascade_tilt_gaussian_overlap_eq {ι : Type} [Fintype ι]
+    (hmono : StrictMonoOn ζ (Set.Iio r))
+    {G : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → Measure (Fin r → ℕ)}
+    [∀ u, IsProbabilityMeasure (G u)]
+    (hG : ∀ᵐ u ∂cascadeLaw(ζ), ∀ α, G u {α} = (∏ i, leafLabel u α i) / ∑' β : Fin r → ℕ,
+      ∏ i, leafLabel u β i) {n : ℕ} {F : (Fin n → Fin n → Fin (r + 1)) → ℝ} {C : ℝ}
+    (hC : ∀ Q, |F Q| ≤ C) :
+    ∫ u, ∫ ℓ, (∫ α, Real.exp (∑ i, f (∑ p : Fin r, δ p * leafLabel ℓ α p i)) ∂G u)⁻¹ ^ n *
+        ∫ σ : Fin n → Fin r → ℕ, F (fun k k' => Fin.prefixOverlap (σ k) (σ k')) *
+          ∏ k, Real.exp (∑ i, f (∑ p : Fin r, δ p * leafLabel ℓ (σ k) p i))
+            ∂Measure.pi (fun _ => G u)
+        ∂labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1) ∂cascadeLaw(ζ) =
+      ∫ u, ∫ σ : Fin n → Fin r → ℕ, F (fun k k' => Fin.prefixOverlap (σ k) (σ k'))
+        ∂Measure.pi (fun _ => G u) ∂cascadeLaw(ζ) := by
+  obtain ⟨g', -, h⟩ := exists_measurable_integral_cascade_tilt_gaussian hζ0 hζ1 hf δ hmono
+  have key := h (K := Fin n) (ι := ι) (T := Unit) (Λ := Measure.dirac ())
+    (y := fun _ _ => 0) measurable_const (H := fun Q _ => F Q) (fun _ => measurable_const)
+    fun Q _ => hC Q
+  have e2 : ∀ Φ : Unit × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → ℝ) → ℝ, ∫ z, Φ z
+      ∂(Measure.dirac ()).prod labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1) =
+        ∫ ℓ, Φ ((), ℓ) ∂labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1) := fun Φ => by
+    rw [Measure.dirac_prod, (measurableEmbedding_prodMk_left ()).integral_map]
+  simp only [e2, zero_add] at key
+  have e1 : ∀ φ : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → ℝ, ∫ z, φ z.1.1
+      ∂(cascadeLaw(ζ).prod labelLaw(fun _ => Measure.pi fun _ : ι =>
+        (volume : Measure unitInterval))).prod (Measure.dirac ()) = ∫ u, φ u ∂cascadeLaw(ζ) :=
+    fun φ => (integral_fun_fst (fun x : _ × _ => φ x.1)).trans (by rw [integral_fun_fst]; simp)
+  have hreal : ∀ᵐ u ∂cascadeLaw(ζ), ∀ α, (G u).real {α} = cascadeWeight(r, u; α) :=
+    hG.mono fun u hu α => by simp only [Measure.real, hu]
+  refine (integral_congr_ae (hreal.mono fun u hu => ?_)).trans (key.trans ((e1 fun u =>
+    ∑' σ : Fin n → Fin r → ℕ, (∏ k, cascadeWeight(r, u; σ k)) *
+      F fun k l => Fin.prefixOverlap (σ k) (σ l)).trans
+    (integral_congr_ae (hreal.mono fun u hu => ?_))))
+  · refine integral_congr_ae (.of_forall fun ℓ => ?_)
+    have hsum : ∀ φ : (Fin r → ℕ) → ℝ, ∫ α, φ α ∂G u = ∑' α, cascadeWeight(r, u; α) * φ α :=
+      fun φ => by
+        rw [← Measure.sum_smul_dirac (G u), integral_sum_dirac fun _ => measure_ne_top _ _]
+        exact tsum_congr fun α => by rw [← hu α]; rfl
+    dsimp only
+    rw [integral_pi_eq_tsum, hsum, Fintype.card_fin, inv_pow, ← div_eq_inv_mul]
+    congr 1
+    exact tsum_congr fun σ => by simp only [hu, smul_eq_mul, Finset.prod_mul_distrib]; ring
+  · dsimp only
+    rw [integral_pi_eq_tsum]
+    simp only [hu, smul_eq_mul]
 
 end Gaussian
 

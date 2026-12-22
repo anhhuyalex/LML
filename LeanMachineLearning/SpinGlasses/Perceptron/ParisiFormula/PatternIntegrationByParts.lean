@@ -9,8 +9,10 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
+public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 
 /-!
@@ -40,8 +42,8 @@ and divided by `N`, it is the exact finite-size identity `𝔼⟨C_N(σ¹) + B_N
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Function
-open scoped Matrix
+open MeasureTheory ProbabilityTheory Function Filter
+open scoped Matrix Topology
 
 namespace SpinGlasses
 
@@ -273,5 +275,149 @@ theorem integral_patternCorrection_add_patternCovariance_eq {Ω : Type*} [Measur
   rw [integral_sub (hA a) (hL a), integral_patternField_mul_deriv_eq hN hH hu hu' huB hu'b hu''b a,
     integral_sub (hA a) (hY a)]
   ring
+
+/-- The sampled arrays of Proposition 6.2 of the paper for the patterns `x` and the replicas `σ`:
+the two-replica array of the overlaps `R(σᵏ, σᵏ')` and of the empirical covariances
+`B_N(σᵏ, σᵏ') = N⁻¹ ∑_a u'(b_a(σᵏ)) u'(b_a(σᵏ'))`, and the one-replica array of the corrections
+`C_N(σᵏ) = N⁻¹ ∑_a (u''(b_a(σᵏ)) - b_a(σᵏ) u'(b_a(σᵏ)))`, with `u = f` in the paper. -/
+scoped notation "patternArray[" N ", " u' ", " u'' ", " x ", " σ "]" =>
+  (((fun k k' => (overlap[N, σ k, σ k'], ((N : ℕ) : ℝ)⁻¹ *
+      ∑ a, u' patternField[N, σ k, x a] * u' patternField[N, σ k', x a])),
+    fun k => ((N : ℕ) : ℝ)⁻¹ * ∑ a, (u'' patternField[N, σ k, x a] -
+      patternField[N, σ k, x a] * u' patternField[N, σ k, x a])) : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))
+
+/-- The empirical covariance of two configurations is at most `N⁻¹ M D₁²` in absolute value. -/
+private theorem abs_patternCovariance_le {N M : ℕ} {u' : ℝ → ℝ} {D₁ : ℝ}
+    (hu'b : ∀ x, |u' x| ≤ D₁) (w₁ w₂ : Fin M → ℝ) :
+    |(N : ℝ)⁻¹ * ∑ a, u' (w₁ a) * u' (w₂ a)| ≤ (N : ℝ)⁻¹ * M * (D₁ * D₁) := by
+  simpa using Finset.abs_mul_sum_le_mul_card_mul_of_abs_le (c := (N : ℝ)⁻¹) (by positivity)
+    Finset.univ (fun a => u' (w₁ a) * u' (w₂ a)) fun a _ => by
+      rw [abs_mul]
+      exact mul_le_mul (hu'b _) (hu'b _) (abs_nonneg _) ((abs_nonneg _).trans (hu'b 0))
+
+/-- The one-replica observable `C_N(σ) + B_N(σ, σ)` is at most `N⁻¹ M (D₂ + D₃) + N⁻¹ M D₁²` in
+absolute value. -/
+private theorem abs_patternCorrection_add_le {N M : ℕ} {u' u'' : ℝ → ℝ} {D₁ D₂ D₃ : ℝ}
+    (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂) (hxu' : ∀ x, |x * u' x| ≤ D₃)
+    (w : Fin M → ℝ) :
+    |(N : ℝ)⁻¹ * ∑ a, (u'' (w a) - w a * u' (w a)) + (N : ℝ)⁻¹ * ∑ a, u' (w a) * u' (w a)| ≤
+      (N : ℝ)⁻¹ * M * (D₂ + D₃) + (N : ℝ)⁻¹ * M * (D₁ * D₁) := by
+  refine (abs_add_le _ _).trans (add_le_add ?_ (abs_patternCovariance_le hu'b w w))
+  simpa using Finset.abs_mul_sum_le_mul_card_mul_of_abs_le (c := (N : ℝ)⁻¹) (by positivity)
+    Finset.univ (fun a => u'' (w a) - w a * u' (w a)) fun a _ =>
+      (abs_sub _ _).trans (add_le_add (hu''b _) (hxu' _))
+
+/-- The two-replica observable `R₁₂ B_N(σ¹, σ²)` is at most `N⁻¹ M D₁²` in absolute value. -/
+private theorem abs_overlap_mul_patternCovariance_le {N M : ℕ} {u' : ℝ → ℝ} {D₁ : ℝ}
+    (hu'b : ∀ x, |u' x| ≤ D₁) (x : Fin M → Fin N → ℝ) (σ τ : Fin N → ℤˣ) :
+    |overlap[N, σ, τ] * ((N : ℝ)⁻¹ * ∑ a, u' patternField[N, σ, x a] *
+      u' patternField[N, τ, x a])| ≤ (N : ℝ)⁻¹ * M * (D₁ * D₁) := by
+  rw [abs_mul]
+  exact (mul_le_mul (abs_inv_mul_units_dotProduct_le_one (by simp) _ _)
+    (abs_patternCovariance_le hu'b _ _) (abs_nonneg _) zero_le_one).trans_eq (one_mul _)
+
+/-- The sampled arrays are jointly measurable in the patterns and the replicas. -/
+private theorem measurable_patternArray {Ω : Type*} [MeasurableSpace Ω] {N M : ℕ}
+    {u' u'' : ℝ → ℝ} (hu'm : Measurable u') (hu''m : Measurable u'') :
+    Measurable (uncurry fun (ω : (Fin M → Fin N → ℝ) × Ω) (σ : ℕ → Fin N → ℤˣ) =>
+      patternArray[N, u', u'', ω.1, σ]) := by
+  fun_prop
+
+/-- **The exact identity behind (6.14), for the law of the sampled arrays.** Let `Λ` be the law of
+the arrays `patternArray` of the perceptron with the energy `∑_b u(b_b(σ)) + H(q, σ)` and
+infinitely many replicas. Then `𝔼[C₁ + B₁₁] = 𝔼[R₁₂ B₁₂]` under `Λ`: this is
+`integral_patternCorrection_add_patternCovariance_eq`, read on the arrays. Besides its
+hypotheses, `x u'(x)` is bounded, which holds when `u'` has compact support. -/
+theorem integral_patternArray_correction_add_covariance_eq {Ω : Type*} [MeasurableSpace Ω]
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {N M : ℕ} (hN : N ≠ 0) {H : Ω → (Fin N → ℤˣ) → ℝ}
+    (hH : ∀ σ, Measurable fun q => H q σ) {u u' u'' : ℝ → ℝ}
+    (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) {B D₁ D₂ D₃ : ℝ}
+    (huB : ∀ x, u x ≤ B) (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂)
+    (hxu' : ∀ x, |x * u' x| ≤ D₃) :
+    ∫ X, (X.2 0 + (X.1 0 0).2) ∂((patternLaw[M, N].prod Q).bind fun ω =>
+      (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
+        ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ).map fun σ =>
+          patternArray[N, u', u'', ω.1, σ]) =
+      ∫ X, (X.1 0 1).1 * (X.1 0 1).2 ∂((patternLaw[M, N].prod Q).bind fun ω =>
+        (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
+          ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ).map fun σ =>
+            patternArray[N, u', u'', ω.1, σ]) := by
+  have hu'm := (stronglyMeasurable_of_forall_hasDerivAt hu).measurable
+  have hu''m := (stronglyMeasurable_of_forall_hasDerivAt hu').measurable
+  have huc := continuous_iff_continuousAt.2 fun x => (hu x).continuousAt
+  have hG := Measure.count.measurable_tilted (measurable_patternEnergy (M := M) hH huc)
+  have hΦ := measurable_patternArray (Ω := Ω) (N := N) (M := M) hu'm hu''m
+  rw [Measure.integral_bind_map_infinitePi_comp hG (S := Fin 2) (e := Fin.val) Fin.val_injective
+      hΦ (h := fun X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) => X.2 0 + (X.1 0 0).2)
+      (by fun_prop : Measurable _).stronglyMeasurable
+      (g := fun ω τ => (N : ℝ)⁻¹ * ∑ a, (u'' patternField[N, τ 0, ω.1 a] -
+          patternField[N, τ 0, ω.1 a] * u' patternField[N, τ 0, ω.1 a]) +
+        (N : ℝ)⁻¹ * ∑ a, u' patternField[N, τ 0, ω.1 a] * u' patternField[N, τ 0, ω.1 a])
+      (by fun_prop : Measurable _).stronglyMeasurable (fun _ _ => rfl)
+      fun ω τ => abs_patternCorrection_add_le hu'b hu''b hxu' _,
+    Measure.integral_bind_map_infinitePi_comp hG (S := Fin 2) (e := Fin.val) Fin.val_injective
+      hΦ (h := fun X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) => (X.1 0 1).1 * (X.1 0 1).2)
+      (by fun_prop : Measurable _).stronglyMeasurable
+      (g := fun ω τ => overlap[N, τ 0, τ 1] * ((N : ℝ)⁻¹ *
+        ∑ a, u' patternField[N, τ 0, ω.1 a] * u' patternField[N, τ 1, ω.1 a]))
+      (by fun_prop : Measurable _).stronglyMeasurable (fun _ _ => rfl)
+      fun ω τ => abs_overlap_mul_patternCovariance_le hu'b _ _ _,
+    ← integral_patternCorrection_add_patternCovariance_eq hN hH hu hu' huB hu'b hu''b]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  exact integral_comp_eval (X := fun _ : Fin 2 => Fin N → ℤˣ) (μ := fun _ => _) (i := 0)
+    (f := fun σ : Fin N → ℤˣ => (N : ℝ)⁻¹ * ∑ a, (u'' patternField[N, σ, ω.1 a] -
+          patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a]) +
+        (N : ℝ)⁻¹ * ∑ a, u' patternField[N, σ, ω.1 a] * u' patternField[N, σ, ω.1 a])
+    (by fun_prop : Measurable _).aestronglyMeasurable
+
+/-- **The identity behind (6.14) in the array limit.** Along a filter, let `Λ i` be the laws of the
+sampled arrays of perceptrons with `N i` spins and `M i` patterns, with `M i / N i` eventually
+bounded, and let `Λ i → Λ'` weakly. Then `𝔼[C₁ + B₁₁] = 𝔼[R₁₂ B₁₂]` under `Λ'`. This is the
+hypothesis on `C + B_d` of `ProbabilityTheory.ae_eq_of_moments_and_add_eq_integral`. -/
+theorem integral_patternArray_correction_add_covariance_eq_of_tendsto {ι : Type*}
+    {l : Filter ι} [l.NeBot] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {Q : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (Q i)] {N M : ι → ℕ} (hN : ∀ i, N i ≠ 0)
+    {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} (hH : ∀ i σ, Measurable fun q => H i q σ)
+    {u u' u'' : ℝ → ℝ} (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x)
+    {B D₁ D₂ D₃ : ℝ} (huB : ∀ x, u x ≤ B) (hu'b : ∀ x, |u' x| ≤ D₁) (hu''b : ∀ x, |u'' x| ≤ D₂)
+    (hxu' : ∀ x, |x * u' x| ≤ D₃) {A : ℝ} (hMN : ∀ᶠ i in l, (M i : ℝ) / N i ≤ A)
+    {Λ : ι → ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))}
+    {Λ' : ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))}
+    (hΛ : ∀ i, (Λ i : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
+      (patternLaw[M i, N i].prod (Q i)).bind fun ω =>
+        (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ).map fun σ =>
+            patternArray[N i, u', u'', ω.1, σ])
+    (hlim : Tendsto Λ l (𝓝 Λ')) :
+    ∫ X, (X.2 0 + (X.1 0 0).2) ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
+      ∫ X, (X.1 0 1).1 * (X.1 0 1).2 ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) := by
+  have hu'm := (stronglyMeasurable_of_forall_hasDerivAt hu).measurable
+  have hu''m := (stronglyMeasurable_of_forall_hasDerivAt hu').measurable
+  have huc := continuous_iff_continuousAt.2 fun x => (hu x).continuousAt
+  have hD₁ : 0 ≤ D₁ * D₁ := mul_self_nonneg _
+  have hD₂₃ : 0 ≤ D₂ + D₃ := add_nonneg ((abs_nonneg _).trans (hu''b 0))
+    ((abs_nonneg _).trans (hxu' 0))
+  -- `N⁻¹ M c ≤ A c` for `c ≥ 0`, eventually
+  have hle {c : ℝ} (hc : 0 ≤ c) : ∀ᶠ i in l, ((N i : ℝ))⁻¹ * M i * c ≤ A * c :=
+    hMN.mono fun i hi => mul_le_mul_of_nonneg_right (by rwa [inv_mul_eq_div]) hc
+  -- almost sure bounds of the two observables under `Λ i`, from bounds at every sample
+  have hae (i : ι) {g : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) → ℝ} (hg : Continuous g) {K : ℝ}
+      (hK : ∀ (ω : (Fin (M i) → Fin (N i) → ℝ) × Ω i) (σ : ℕ → Fin (N i) → ℤˣ),
+        |g patternArray[N i, u', u'', ω.1, σ]| ≤ K) :
+      ∀ᵐ X ∂(Λ i : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), |g X| ≤ K := by
+    rw [hΛ i]
+    exact Measure.ae_bind_map_of_forall
+      (Measure.measurable_infinitePi_const (Measure.count.measurable_tilted
+        (measurable_patternEnergy (M := M i) (hH i) huc)))
+      (measurable_patternArray hu'm hu''m) (measurableSet_le hg.abs.measurable measurable_const) hK
+  refine ProbabilityMeasure.integral_eq_of_tendsto_integral_sub hlim (by fun_prop) (by fun_prop)
+    ((hle hD₂₃).and (hle hD₁) |>.mono fun i hi => (hae i (by fun_prop) fun ω σ =>
+      abs_patternCorrection_add_le hu'b hu''b hxu' _).mono fun X hX =>
+        hX.trans (add_le_add hi.1 hi.2))
+    ((hle hD₁).mono fun i hi => (hae i (by fun_prop) fun ω σ =>
+      abs_overlap_mul_patternCovariance_le hu'b _ _ _).mono fun X hX => hX.trans hi) ?_
+  refine tendsto_const_nhds.congr fun i => ?_
+  rw [hΛ i, integral_patternArray_correction_add_covariance_eq (hN i) (hH i) hu hu' huB hu'b
+    hu''b hxu', sub_self]
 
 end SpinGlasses

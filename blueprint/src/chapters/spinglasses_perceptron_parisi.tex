@@ -2362,6 +2362,26 @@ The rounding $\rho_m$ is nondecreasing and moves each point of $[0,1]$ by at mos
 The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and have positive mass (almost every point of a countable set carrying a measure is an atom of positive mass). List them increasingly as $q_0=0<\dots<q_r=1$ and let $\zeta_p$ be the mass of $[0,q_p]$; the Ruelle cascade with these parameters has the required overlap law. For (2), integrate a bounded continuous $\varphi$: $\rho_m$ moves points of $[0,1]$ by at most $1/(m+1)$, so $\int\varphi\circ\rho_m\,d\mu\to\int\varphi\,d\mu$ by dominated convergence, and the extra atoms have weight $O(1/m)$.
 \end{proof}
 
+\begin{theorem}[Restoring fresh patterns preserves a Ghirlanda--Guerra overlap law]\label{thm:pp:restoration-overlap-law}
+  \lean{SpinGlasses.integral_sqrt_leafField_pi_mul,
+        SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral}
+  \leanok
+  \uses{thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
+Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
+\begin{enumerate}
+\item Let $G$ be a random probability measure on a space $S$, let $q:S\times S\to\mathbb R$ be measurable, and let $g_i$, $i\in\iota$, be centred Gaussian processes on $S$, independent of $G$ and of each other, with $\mathbb E\,g_i(s)g_j(s')=\mathbf 1_{i=j}\,q(s,s')$. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))$ for an i.i.d.\ sample $\sigma$ from $G$. Then
+\[
+ \Psi(\Lambda)=\mathbb E\,\frac{\big\langle F\big((q(\sigma^k,\sigma^{k'}))_{k,k'<n}\big)\prod_{k<n}e^{\sum_{i\in\iota}f(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f(g_i)}\big\rangle_G^{\,n}} .
+\]
+\item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, then $\Psi(\Gamma)=\int F\big((R_{k,k'})_{k,k'<n}\big)\,d\Gamma(R)$.
+\end{enumerate}
+In the proof of Proposition~6.2, $G$ is the Gibbs measure of the system with two patterns omitted, $g_1,g_2$ are the fields of the two omitted patterns, and the left side of (1) is the mean of $F$ under the full Gibbs measure. If the omitted overlap arrays converge to a law with the Ghirlanda--Guerra identities, (1) and (2) show that the full overlap arrays converge to the same law: restoring the patterns preserves the overlap law. The paper takes $f\in C_c^\infty$, which is bounded and Lipschitz.
+\end{theorem}
+\begin{proof}
+  \leanok
+Part (1) is Theorem~\ref{thm:pp:bounded-reweighting}(2) with $X=\mathbb R$, the covariance $K(x)_{ij}=\mathbf 1_{i=j}x$ and the factor $A(y)=e^{\sum_if(y_i)}$, which lies between $e^{-|\iota|B}$ and $e^{|\iota|B}$ for $|f|\le B$. For (2), approximate $\Gamma$ by the overlap laws $\Gamma_m$ of Ruelle cascades with finitely many levels, $0=q_0<\dots<q_r=1$; each $\Gamma_m$ has the Ghirlanda--Guerra identities, so it is the law of the array $q(\alpha^l\wedge\alpha^{l'})$ for a sample from the cascade. On the cascade take $g_i(\alpha)=\sum_{p<r}\sqrt{q_{p+1}-q_p}\,(\eta_{\alpha,p})_i$ with vector labels; by Theorem~\ref{thm:sg:leaf-field} these are independent copies with the covariance $q(\alpha\wedge\beta)$, so (1) applies. By Theorem~\ref{thm:sg:gaussian-density} with $h$ a function of the overlaps only and the root terms $0$, the reweighted mean of $F$ equals the plain mean, so $\Psi(\Gamma_m)=\int F\,d\Gamma_m$. Both sides are continuous in the law, and $\Gamma_m\to\Gamma$.
+\end{proof}
+
 \begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}
   \lean{SpinGlasses.joinPrefixSuffix,
         SpinGlasses.prefixCondMean,
@@ -2445,7 +2465,13 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
         SpinGlasses.integral_patternField_mul_deriv_eq,
         ProbabilityTheory.integral_sum_mul_mul_eq_sum_mul_integral,
         ProbabilityTheory.integrable_integral_tilted_field_mul,
-        SpinGlasses.integral_patternCorrection_add_patternCovariance_eq}
+        SpinGlasses.integral_patternCorrection_add_patternCovariance_eq,
+        MeasureTheory.Measure.integral_bind_map_infinitePi_comp,
+        MeasureTheory.Measure.measurable_map_of_measurable_of_measurable_uncurry,
+        MeasureTheory.Measure.ae_bind_map_of_forall,
+        MeasureTheory.ProbabilityMeasure.integral_eq_of_tendsto_integral_sub,
+        SpinGlasses.integral_patternArray_correction_add_covariance_eq,
+        SpinGlasses.integral_patternArray_correction_add_covariance_eq_of_tendsto}
   \leanok
 \begin{enumerate}
 \item Let $c_1,\dots,c_k$ be standard Gaussian coordinates of a disorder law $P$, let $S(\omega,a)=\sum_ic_i(\omega)w_i(a)$ with bounded $w_i$, and let the energy $E(\omega,a)$ of a Gibbs measure $\langle\cdot\rangle_\omega$ on a finite measure space move with slope $w_i(a)\,u'(S(\omega,a))$ along $c_i$, where $u'$ has a bounded derivative $u''$ and $E$ is bounded above along each coordinate line. Then
@@ -2460,8 +2486,9 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
 \[
  \mathbb E\langle C_N(\sigma^1)+B_N(\sigma^1,\sigma^1)\rangle=\mathbb E\langle R_{12}\,B_N(\sigma^1,\sigma^2)\rangle .
 \]
+\item \emph{(On the arrays.)} Let $\Lambda_N$ be the law of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ for infinitely many replicas, and assume in addition that $x\,u'(x)$ is bounded (true when $u'$ has compact support). Then (3) reads $\mathbb E_{\Lambda_N}[C_1+B_{11}]=\mathbb E_{\Lambda_N}[R_{12}B_{12}]$. If $M_N/N$ is eventually bounded and $\Lambda_N\to\Lambda$ weakly along a filter, then $\mathbb E_\Lambda[C_1+B_{11}]=\mathbb E_\Lambda[R_{12}B_{12}]$.
 \end{enumerate}
-The paper takes $u=f\in C_c^\infty$ and the perturbation in $q$. (3) is the exact finite-size identity in the proof of Proposition~6.2, which gives (6.14) in the limit.
+The paper takes $u=f\in C_c^\infty$ and the perturbation in $q$. (3) is the exact finite-size identity in the proof of Proposition~6.2, which gives (6.14) in the limit; (4) is that limit, the hypothesis on $C+B_d$ of Lemma~\ref{lem:pp:conditional-mean}~(4). Two general facts are used for (4): the average of an observable of a random sample that also depends on the randomness reduces to finitely many replicas when the observable does, and an identity between integrals of continuous functions that are almost surely bounded, with an error tending to $0$, passes to weak limits.
 \end{lemma}
 \begin{proof}
   \leanok
