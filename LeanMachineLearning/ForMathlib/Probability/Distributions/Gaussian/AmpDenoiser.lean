@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IMMSE
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TiltedQuadraticShift
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FluctuationDissipation
 
 /-!
@@ -29,6 +31,8 @@ This file formalizes the denoising function of Krzakala--Zdeborová, Section 9.3
 * `ProbabilityTheory.monotone_denoiser_right`,
   `ProbabilityTheory.lipschitzWith_denoiser_right`: `η(A, ·)` is nondecreasing and
   `R²`-Lipschitz.
+* `ProbabilityTheory.abs_denoiser_add_sub_le`: the first-order (Onsager) expansion (9.38) with
+  the second-order error `R³ δ²`.
 
 ## References
 
@@ -74,26 +78,25 @@ theorem abs_denoiser_le (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B : ℝ) : |η[μ, 
     (hμ.filter_mono (tilted_absolutelyContinuous μ _).ae_le |>.mono fun x hx => by simpa using hx)
   rwa [probReal_univ, mul_one, Real.norm_eq_abs] at h
 
+/-- The denoiser measure at field `s` is the linear tilt by `s` of the denoiser measure at
+field `0`. -/
+private theorem tilted_linear_sub_sq_eq (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A s : ℝ) :
+    μ.tilted (fun x => s * x - A * x ^ 2 / 2) =
+      (μ.tilted fun x => 0 * x - A * x ^ 2 / 2).tilted fun x => s * x := by
+  rw [tilted_tilted_of_isProbabilityMeasure (isProbabilityMeasure_tilted_denoiser hμ A 0)]
+  congr 1
+  funext x
+  simp only [Pi.add_apply]
+  ring
+
 /-- **The derivative of the denoiser in its field argument is the posterior variance** (Eq. (9.33)):
 `∂_B η(A, B) = ⟨x²⟩ - ⟨x⟩²`. -/
 theorem hasDerivAt_denoiser_right (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B : ℝ) :
     HasDerivAt (fun B => η[μ, A, B]) (variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)) B := by
   set ν : Measure ℝ := μ.tilted fun x => 0 * x - A * x ^ 2 / 2 with hν
-  have hint : Integrable (fun x => exp (0 * x - A * x ^ 2 / 2)) μ :=
-    integrable_exp_of_ae_le (by fun_prop) (C := |A| * R ^ 2 / 2) (hμ.mono fun x hx => by
-      calc 0 * x - A * x ^ 2 / 2 ≤ |A * x ^ 2 / 2| := by simpa using neg_le_abs (A * x ^ 2 / 2)
-        _ ≤ |A| * R ^ 2 / 2 := by
-          rw [abs_div, abs_mul, abs_pow, abs_two]
-          gcongr)
   have hνp := isProbabilityMeasure_tilted_denoiser hμ A 0
   have hνb : ∀ᵐ x ∂ν, |x| ≤ R := hμ.filter_mono (tilted_absolutelyContinuous μ _).ae_le
-  have hshift : ∀ s : ℝ, μ.tilted (fun x => s * x - A * x ^ 2 / 2) = ν.tilted fun x => s * x := by
-    intro s
-    rw [hν, tilted_tilted hint]
-    congr 1
-    funext x
-    simp only [Pi.add_apply]
-    ring
+  have hshift (s : ℝ) := tilted_linear_sub_sq_eq hμ A s
   have hd := hasDerivAt_integral_tilted_mul_self (μ := ν) (X := id) (t := B)
     (by simp [integrableExpSet_eq_univ_of_ae_abs_le aestronglyMeasurable_id.aemeasurable hνb])
   have hfun : (fun s : ℝ => ∫ x, x ∂μ.tilted fun x => s * x - A * x ^ 2 / 2) =
@@ -124,5 +127,22 @@ theorem lipschitzWith_denoiser_right (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A : ℝ)
       refine NNReal.coe_le_coe.1 ?_
       rw [coe_nnNorm, Real.norm_of_nonneg this.1]
       exact this.2
+
+/-- **The Onsager expansion** (Eq. (9.38)): a small change `δ` of the field changes the denoiser by
+`∂_B η · δ`, up to the error `R³ δ²`. -/
+theorem abs_denoiser_add_sub_le (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B δ : ℝ) :
+    |η[μ, A, (B + δ)] - η[μ, A, B] -
+        δ * variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)| ≤ R ^ 3 * δ ^ 2 := by
+  have hνp := isProbabilityMeasure_tilted_denoiser hμ A 0
+  have hνb : ∀ᵐ x ∂μ.tilted fun x => 0 * x - A * x ^ 2 / 2, |x| ≤ R :=
+    hμ.filter_mono (tilted_absolutelyContinuous μ _).ae_le
+  have h := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs
+    (f := fun B => η[μ, A, B])
+    (f' := fun B => variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)) (x₀ := B)
+    (L := 2 * R ^ 3) (fun t => hasDerivAt_denoiser_right hμ A t) (fun t => by
+      rw [Real.norm_eq_abs, tilted_linear_sub_sq_eq hμ A t, tilted_linear_sub_sq_eq hμ A B]
+      exact abs_variance_tilted_mul_sub_le aestronglyMeasurable_id.aemeasurable hνb t B) (B + δ)
+  simp only [add_sub_cancel_left, smul_eq_mul, Real.norm_eq_abs, sq_abs] at h
+  exact h.trans_eq (by ring)
 
 end ProbabilityTheory
