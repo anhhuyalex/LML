@@ -2333,3 +2333,137 @@ listed above remain. `VerifyRepository` was not available.
 Trap added: an unanchored `str.index` in a scripted edit duplicated half of `Posteriors.lean`; anchor every
 slice after the declaration being edited.
 
+
+## Chapter 8: the spike model, low-rank matrix factorization (plan, 2026-12-21)
+
+Source: `Zdeborova Statistical Physics source text.md`, lines 4081--4618 (8.1 setting, 8.2 posterior as a partition
+sum, 8.3 replica computation, 8.4 rigorous proof by Guerra interpolation, 8.5 Exercises 8.1--8.2). Nothing of
+Chapter 8 is formalized yet. The theorem to reach (the end of 8.4):
+`lim (1/N) E log Z_B = max_m [Φ_den(λ m) − λ m²/4]`, where `Φ_den` is the scalar denoising free entropy
+(`scalarChannelFreeEntropy`, `IMMSE.lean`).
+
+**Existing infrastructure to reuse (found with Octo and `rg`, 2026-12-21; do not write second copies).**
+- Vector Gaussian channel, posterior, KL identity, `integrable_log_gaussianChannelZ`: `Gaussian/Channel.lean`.
+  The spike-Wigner observation `Y_{ij} = √(λ/N) x_i x_j + ξ_{ij}` (`i ≤ j`) is this channel for the pushforward
+  of the prior under `x ↦ (√(λ/N) x_i x_j)_{i≤j}`, so the posterior and the Nishimori identity
+  (`Bayes/Estimation.lean`, `integral_mul_posterior_mean_eq_integral_sq`) apply without new proofs.
+- Scalar denoising and I-MMSE: `ScalarChannel.lean`, `IMMSE.lean` (`hasDerivAt_scalarChannelFreeEntropy`,
+  `scalarChannelOverlap`, `scalarChannelMMSE`).
+- The Gaussian-interpolation derivative of the expected log-partition function,
+  `MeasureTheory.hasDerivAt_integral_log_partition_cavity_path` (`Gibbs/LogPartitionCavity.lean`): Gaussian
+  coefficients `s_k(r)` (here `√(tλ/N)` on the pair noises `ξ_{ij}` and `√((1−t)λm)` on the site noises `ω_i`) and
+  deterministic coefficients `c_j(r)` (the `λ`-terms of (8.11)); the Gaussian integration by parts of the book's
+  step (b) is inside it. Also `hasDerivAt_integral_log_partition_temperature` (`Gibbs/TemperatureDerivative.lean`)
+  and the trigonometric path (`Gaussian/Interpolation/LogPartition.lean`). It needs bounded features
+  (`|X_k a| ≤ B`), i.e. a **prior with bounded support**: the same hypothesis as `IMMSE.lean`; record it in the
+  comparison remark (the book assumes only enough moments).
+- Gaussian integration by parts: Tau Ceti `TauCeti.Probability.gaussian_integration_by_parts`,
+  `integral_mul_eq_integral_deriv_gaussianReal`, and LML `Gibbs/Gaussian/IntegrationByParts*.lean`. Do not add
+  a third copy.
+- Finite sums over pairs `i ≤ j` or `i < j`: `sum_filter_lt_add_swap`, `sum_sum_offDiag_eq_two_sum_lt`
+  (`ForMathlib/Algebra/BigOperators/OffDiag.lean`, any finite linear order), `SpinGlasses.FinPairs` (`Fin N`
+  only; its cardinality is Tau Ceti's `card_finStrictUpper`). The identity (b) of 8.3,
+  `∑_{i≤j} a_i a_j = ½ (∑ a_i)² + ½ ∑ a_i²`, is `sum_filter_lt_add_swap` plus the diagonal.
+- Product structure of problem A: `IndependentEnergyTerms.lean`, `PiLogIntegralExpSum.lean`, `integral_comp_eval`.
+- Concentration of the log-partition function under Gaussian disorder (needed by the upper bound below):
+  `Moments/GaussianLogSumExpConcentration.lean`, `Moments/GaussianConvexConcentration.lean`,
+  `Moments/LogConcave/Concentration.lean`, and Tau Ceti `Probability/Concentration/Poincare/Gaussian` (search it).
+
+**Duplicates and generalizations spotted while planning (to do or to record).**
+- `Fin N`-only pair lemmas (`SpinGlasses.sum_fin_symm_eq_diag_add_two_sum_finPairs`, `sum_finPairs_eq_half_sym`,
+  `sum_sq_finPairs_eq_half_sym`) are special cases of the `LinearOrder ι` lemmas of `OffDiag.lean`; the spike
+  model needs `i ≤ j` on an arbitrary finite index type, so state the pair sums once for `[Fintype ι] [LinearOrder ι]`
+  and re-derive the `FinPairs` ones from them (check every caller before deleting).
+- The scalar channel (`y = √λ x + z`) and the vector channel (`Y = X + N(0, Δ I)`) are two developments of one
+  object (recorded under "Chapter 7 closing status"); Chapter 8 mixes both, so state the interpolation lemma for
+  one Gaussian channel with a signal map `g : X → (E → ℝ)` and a side channel, and instantiate it for the Wigner
+  spike (`E` = pairs), the Wishart spike (`E = M × N`) and the scalar side channel. Do this only if the
+  instantiations are shorter than one specialized proof; otherwise record why.
+- `integral_comp_eval`-style coordinate lemmas: use Mathlib's, not new ones.
+
+- [ ] **L1. Model and posterior (8.1, 8.2).** Index type `ι` with `[Fintype ι] [LinearOrder ι]` (`N = card ι`), a
+  probability measure `μ` on `ℝ`, `x* ~ μ^ι`, `ξ_{ij}` i.i.d. `N(0,1)` for `i ≤ j` (diagonal included, as in the
+  source), `Y_{ij} = √(λ/N) x*_i x*_j + ξ_{ij}`. Prove the posterior (8.2) as a tilted measure of the prior with
+  energy `∑_{i≤j} [−λ/(2N) x_i² x_j² + √(λ/N) y_{ij} x_i x_j]`, and the Wishart-spike version (rectangular `M × N`,
+  two priors) from the same channel lemma. No new definitions that only rename a Mathlib object.
+- [ ] **L2. Dictionary with Chapter 7.** `Φ_den(s) = scalarChannelFreeEntropy μ s` (check the normalization: the
+  printed (8.4) has "−λ/2 x*" where the derivation gives `−λ/2 x²`); `E (1/N) log Z_A(m) = Φ_den(λ m)` for the
+  `N` parallel scalar problems of (8.5)--(8.8).
+- [ ] **L3. Interpolation identity (8.11)--(8.15) at finite `N`.** `Z_t` for `H_t = H_A^{(1−t)} + H_B^{(t)}`,
+  `Z_0 = Z_A`, `Z_1 = Z_B`. Apply `hasDerivAt_integral_log_partition_cavity_path` on `(0,1)` (condition on `x*`, which
+  is independent of the Gaussians, and integrate afterwards); `√t` and `√(1−t)` are not differentiable at the
+  endpoints, so use continuity of `t ↦ E log Z_t` on `[0,1]` and the fundamental theorem of calculus with the
+  derivative on `(0,1)` only. Then Nishimori (`Bayes/Estimation.lean`) turns the `x*`-dependent terms into replica
+  overlaps. Result: the exact finite-`N` formula
+  `Φ_N(λ) = Φ_den(λ m) − λ m²/4 + (λ/4) ∫₀¹ E⟨(Q − m)²⟩_τ dτ + R_N`, `|R_N| ≤ C λ / N`, with `Q = (1/N) ∑ x_i^{(1)} x_i^{(2)}`
+  and `R_N` the diagonal terms the book drops in (c); state `R_N` explicitly, not as `O(1/N)`.
+- [ ] **L4. Lower bound (8.4, "Lower bound by Guerra's interpolation").** From L3, for every `m ≥ 0`:
+  `Φ_N(λ) ≥ Φ_den(λ m) − λ m²/4 − C λ / N`. Statement at finite `N`, no limit.
+- [ ] **L5. Upper bound (8.4, "Upper bound by fixed-magnetization models").** The source replaces the constraint by a
+  `δ`-function and then says "by the Laplace method (we are a bit sloppy)": `Φ_MF = max_M Φ^fixed_MF(M)`.
+  Make it rigorous without a `δ`: partition the range of `M = (1/N) ∑ x*_i x_i ∈ [−R², R²]` into `K = O(1/ε)` bins of
+  width `ε`; `Z = ∑_bins Z_bin`; run the interpolation of 8.4 on each `Z_bin` (the constraint only changes the
+  reference measure, so the derivative lemma still applies; the error from `M` varying inside a bin is `O(ε)`);
+  `E log Z ≤ E max_bin log Z_bin + log K`, and `E max_bin log Z_bin ≤ max_bin E log Z_bin + C√(N log K)` by Gaussian
+  concentration of each `log Z_bin` (it is `B√N`-Lipschitz in the Gaussian disorder `(ξ, ω)`; use the concentration
+  files listed above). This is the step where the book's argument has a gap; if this route fails, record the
+  obstruction in the plan and in the blueprint comparison remark rather than assuming concentration.
+- [ ] **L6. The theorem and consequences.** `(1/N) E log Z_B → sup_{m ≥ 0} [Φ_den(λ m) − λ m²/4]` (supremum over
+  `m ∈ [0, R²]`, continuous in `m`, so a maximum). The stationarity condition at a maximizer is
+  `m = E x² − MMSE(λ m)`, from `hasDerivAt_scalarChannelFreeEntropy` (`Φ_den'(s) = q(s)/2`); this is the
+  self-consistent equation (8.2). Exercise 8.1 (a, b): for `P_X = N(0,1)` the posterior is Gaussian
+  (`posterior_gaussian_gaussianObs`), `q(s) = s/(1+s)`, the equation `m = λ m/(1+λ m)` has the nonzero solution
+  `m = 1 − 1/λ` iff `λ > 1`: prove it exactly (no numerics). Exercise 8.2, model 1 (Rademacher `±1`): the threshold
+  `λ = 1` follows from the expansion of `q` at `0` and concavity; prove it if the proof allows. Not formalizable:
+  the simulations of 8.1(c), the numerical solution and the first-order transition of model 2 in 8.2(b); record them.
+- [ ] **L7. Section 8.3 (replica method): only the exact parts.** The replica trick `n → 0`, the Fourier `δ`-functions
+  and the Hubbard–Stratonovich transform with imaginary argument are not rigorous statements. Formalize
+  (i) the exact moment identity `E Z^n = E_{x*} ∫ ∏_{α,i} P_X(dx_i^α) exp(…)` for integer `n` (Gaussian MGF,
+  step (a); the pattern is `integral_pow_sparseVectorPartition` in Chapter 7), (ii) the identity (b) above, (iii) the
+  algebra from `Φ_Nishi` to `Φ_RS(m) = Φ_den(λ m) − λ m²/4` with the sign convention made real (the book's
+  `m̂ = −λ m` with `i√m̂ z` becomes `m̂ = λ m` with a real `z`); record the replica steps as "not formalized" and
+  point to L6, which proves the same result.
+- [ ] **L8. Blueprint, errata, verification.** Nodes for L1--L7 in `inference_zdeborova.tex`, a four-question
+  comparison remark (hypotheses: bounded prior vs the book's moments; the book's sloppy Laplace step vs L5; stronger
+  conclusions: finite-`N` bounds), errata for what you find (candidates to check against the source: (8.4)
+  "−λ/2 x*"; the factor `i` in the Hubbard–Stratonovich step and `m̂ = −λ m`; signs in (8.12)--(8.15); `Y Y^Y` in the
+  Wishart paragraph; "Φ_{MF}(λ) does not depend on m and M" refers to the final sandwich), `lean_decls`, plan.
+
+**Audit of the commits up to `2f3efa90` (2026-12-21).**
+Reviewed the last ten commits (`1b9248dd..2f3efa90`): Chapter 7 (`39570819`, `f1172e4e`, `642ff38b`, `10bcf4e0`,
+`ba830c71`, `7f329119`, `f0fe3025`), Tau Ceti dedupes (`1b9248dd`, `5a44e980`), and the `origin/main` merge
+(`2f3efa90`, using `TauCeti.card_finStrictUpper`).
+- *Plan conformance & reuse.* Zero `sorry`, `admit`, `set_option`, or `native_decide` in the Chapter 7 files.
+  Octo (`repo:anhhuyalex/LML`, served revision `9a4e143adaf57ef0eef5719085739f50d35cf318`) and `rg` over Tau Ceti
+  confirmed existing infrastructure for Chapter 8 (`hasDerivAt_integral_log_partition_cavity_path`,
+  `hasSubgaussianMGF_log_integral_exp`, `integral_log_sum_exp_le_of_hasSubgaussianMGF`, `sum_filter_lt_add_swap`,
+  `TauCeti.Probability.gaussian_integration_by_parts`, `TauCeti.sum_symmetric_pairs`, and
+  `Finset.sum_mul_sum_eq_sum_add_sum_filter_lt`). Two minor duplicates spotted:
+  (1) `integral_exp_mul_sub_gaussianReal_zero_one` (`SparseVectorMMSE.lean:157`) repeats
+  `TauCeti.Probability.integral_exp_mul_sub_gaussianReal 0 a 1` (already called in `SparseVectorDenoising.lean:134`);
+  (2) `sum_fin_symm_eq_diag_add_two_sum_finPairs` and `sum_finPairs_mul_eq_sub_sum_sq_div_two` (`FinPairs.lean`)
+  are `Fin n`, `ℝ` special cases of `TauCeti.sum_symmetric_pairs` and `Finset.sum_mul_sum_eq_sum_add_sum_filter_lt`.
+  Also several lines exceed 100 chars in the Chapter 7 files (wrap when touched).
+- *Generality.* `Channel.lean` uses arbitrary `EuclideanSpace ℝ ι` and derives `Integrable (log Z)` from
+  `MemLp id 2 μ`; `Estimation.lean` works on arbitrary measurable spaces/Hilbert spaces; `IMMSE.lean` keeps the
+  bounded-prior hypothesis (book: finite second moment) and `Posteriors.lean` keeps `0 < ρ < 1` (book: `[0, 1]`),
+  both already recorded in `rem:inference-zk:chapter7-gaussian-comparison`.
+- *Note on L5 (upper bound).* The book's fixed-magnetization upper bound chooses `m = M, q = M` with `Φ_den(λ M)`,
+  which requires `M ≥ 0` (automatic for symmetric priors by `x ↦ -x` symmetry, but not for general asymmetric
+  priors). We instead use the adaptive interpolation method (Barbier--Macris 2019), which handles *every* bounded
+  prior without symmetry, `δ`-functions, or Laplace approximation, and reuses the exact same Guerra interpolation
+  lemma as L3/L4 together with `convexOn_scalarChannelFreeEntropy` and `hasSubgaussianMGF_log_integral_exp`.
+
+**Audit rules for Chapters 7 and 8 (apply to every commit of the run and to the last 10 commits before starting).**
+1. *Plan conformance and reuse.* Compare the last 10 commits with this plan; for each new declaration search Octo
+   (`["repo:anhhuyalex/LML"]`) and Tau Ceti for an existing lemma, and unify (delete ours when Tau Ceti's is at least
+   as general; otherwise record in `docs/TauCeti_improvement_candidates.md`). Look at every `have` of more than a few
+   lines for a Mathlib or earlier LML lemma that already says it.
+2. *Generality.* For each theorem ask whether `ℝ^N`, `Fin N`, `volume`, a model Hamiltonian can be replaced by a
+   Mathlib object (`Fintype ι` with `[LinearOrder ι]`, a general measure, a general finite set of edges) and whether
+   a hypothesis can be removed or weakened; do it when the proof allows, otherwise record what was kept and why.
+3. *Hypotheses against the book.* Every Lean hypothesis must be in the book or be a consequence of it; none may be
+   a conclusion of the book (as `Integrable (log Z)` was in Chapter 7, now derived). Record each deviation in the
+   blueprint comparison remark. Known open deviations: `0 < ρ < 1` (book: `ρ ∈ [0,1]`) in the Gauss–Bernoulli
+   posterior, bounded prior (book: finite second moment) in I-MMSE; the Chapter 8 bounded-prior hypothesis is the same
+   one.

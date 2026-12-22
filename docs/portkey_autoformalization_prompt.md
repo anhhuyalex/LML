@@ -1,8 +1,7 @@
 You are formalizing, in Lean 4 and Mathlib, Krzakala–Zdeborová, *Statistical physics of inference*
-(Chapters 1–6, the blueprint chapter
+(Chapters 1–8, the blueprint chapter
 [`blueprint/src/chapters/inference_zdeborova.tex`](blueprint/src/chapters/inference_zdeborova.tex), the plan
-[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md), whose sections "Chapter 6" and "Duplicates and
-generalizations (2026-12-21)" are the status). The source text is
+[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md), whose sections "Chapter 7" and "Chapter 8" are the status). The source text is
 `/Users/qanguyen/Documents/obsidian/Zdeborova Statistical Physics source text.md`. The second
 project, below, is milestone **M14** (OpenAI, *The free energy of the Ising random perceptron*, 2026;
 plan [`LML/docs/M14_M12_perceptron_AT_line_plan.md`](LML/docs/M14_M12_perceptron_AT_line_plan.md); source
@@ -62,58 +61,71 @@ LML depends on Tau Ceti (`TauCetiProject/TauCeti`), a large library of probabili
 
 ## Tasks for the next runner
 
-### Krzakala–Zdeborová, Chapters 1–7 (first priority)
+### Krzakala–Zdeborová, Chapters 1–8 (first priority)
 
 **Goal for this runner (standing instruction of the user, verbatim in substance).** Finish the tasks up
-to the end of Chapter 7 of the source text (lines 3395–4080 of the source file: 7.1 the Bayes–Laplace
-inverse problem, 7.2 scalar estimation with the Nishimori and Stein identities and the I-MMSE theorem,
-7.3 denoising a sparse vector, 7.4 exercises, Appendices 7.A and 7.B). As you work, search the repository for
-opportunities to unify the new code with the existing code, to avoid redundancy and to improve
-readability, maintainability, elegance and generality. Use the Octo tool with scopes
-`["repo:anhhuyalex/LML"]`; reuse prior work; identify refactoring opportunities and generalize lemmas
-when easy. Read the plan for context. Run searches with Octo to find potential duplicates, and write
-generic helper lemmas and generic theorems to generalize our work. **This takes priority over pressing on
-with the source text.** For every theorem you write, ask whether it can be generalized (instead of `ℝ^N`,
-a more general Mathlib object: concrete types `ℝ^N`, `Fin N`, `volume` or a model Hamiltonian replaced by
-general ones, and each hypothesis removed or weakened). Do it when the proof allows; otherwise record in
-the plan what was kept and why (for example, no caller, or a numeric constant depends on it). A more
-beautiful, elegant and insightful library takes precedence over an unreadable, uninsightful formalization.
-In your searches, note every duplicated lemma or statement that can be generalized, and add it to the
-plan's to-do list.
+to the end of Chapter 8 of the source text (lines 4081–4618 of the source file: 8.1 the spike-Wigner and
+spike-Wishart models, 8.2 the posterior as a partition sum, 8.3 the replica computation, 8.4 the rigorous proof by
+Guerra interpolation, 8.5 Exercises 8.1–8.2). As you work, search the repository for opportunities to unify the
+new code with the existing code, to avoid redundancy and to improve readability, maintainability, elegance and
+generality. Use the Octo tool with scopes `["repo:anhhuyalex/LML"]`; reuse prior work; identify refactoring
+opportunities and generalize lemmas when easy. Run Octo searches for duplicates and write generic helper lemmas and
+generic theorems; **this takes priority over pressing on with the source text.** For every theorem you write, ask
+whether concrete types (`ℝ^N`, `Fin N`, `volume`, a model Hamiltonian) can be replaced by general Mathlib objects
+and whether each hypothesis can be removed or weakened; do it when the proof allows, otherwise record in the plan
+what was kept and why (for example, no caller, or a numeric constant depends on it). A more beautiful, elegant and
+insightful library takes precedence over an unreadable, uninsightful formalization. Note every duplicated lemma or
+`have` that can be generalized and add it to the plan's to-do list.
 
-**Where things stand (21 December 2026, after the Chapter 7 run).** Chapters 1–7 are formalized: `K1`–`K6` of
-`docs/Zdeborova_plan.md` are ticked. New in Chapter 7: `Bayes/Estimation.lean`, `Gaussian/Channel.lean`,
-`Gaussian/Posteriors.lean`, `Gaussian/ScalarChannel.lean`, `Gaussian/IMMSE.lean` (I-MMSE, `q' = E[Var(x|Y)^2]`,
-convexity of `F`, concavity of `I`), `Gaussian/SparseVectorDenoising.lean`, `...Appendix.lean` and `Gaussian/SparseVectorMMSE.lean` (the MMSE phase
-transition of Section 7.3, proved directly by a Bayes lower bound and a threshold estimator), and the generic
-`DerivUnderIntegralCompact.lean` and `GaussianExpGrowth.lean`; all are registered, build and are free of `sorry`.
-The hypothesis `Integrable (log Z)` is derived from `MemLp id 2 μ` (`integrable_log_gaussianChannelZ`); all proofs
-are at most 50 lines. The blueprint has the Chapter 7 nodes, two comparison remarks and the errata remark (all
-eight items). Not formalized, recorded in the blueprint: the numerical simulations of Exercise 7.2
-(not formalizable). `VerifyRepository` has not been run (the tool was unavailable).
+**Where things stand (21 December 2026).** Chapters 1–7 are formalized and `origin/main` is merged (merge commit
+`2f3efa90`; `FinPairs` cardinality now uses Tau Ceti's `card_finStrictUpper`). Chapter 7 is complete: `Bayes/Estimation.lean`,
+`Gaussian/{Channel,Posteriors,ScalarChannel,IMMSE,SparseVectorDenoising,SparseVectorDenoisingAppendix,SparseVectorMMSE}.lean`
+(Nishimori, the vector and scalar Gaussian channel, I-MMSE, the sparse-vector free entropy and the MMSE phase
+transition), and the generic `DerivUnderIntegralCompact.lean` and `GaussianExpGrowth.lean`; build, lint, `checkdecls`,
+`mk_all --check`, both blueprint scripts and `xelatex` passed; all proofs are at most 50 lines. Only the numerical
+simulations of Exercise 7.2 are not formalized (not formalizable). **Chapter 8 has not been started.** The plan is the
+section "Chapter 8: the spike model" at the end of [`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md): read it first;
+it lists the infrastructure to reuse (found with Octo), the duplicates to remove, and tasks L1–L8 with their
+statements. `VerifyRepository` has not been run (the tool was unavailable).
 
-0. **Chapter 7 leftovers (all optional; the cleanup of conventions and duplicates is done).** Read the section
-   "Chapter 7 closing status" at the end of `docs/Zdeborova_plan.md`. The two generalizations that remain,
-   each only if the proof allows:
-   - the Gauss–Bernoulli posterior (`Posteriors.lean`) from `ρ ∈ (0, 1)` to `ρ ∈ [0, 1]`: the endpoints are the
-     point mass at `0` and `posterior_gaussian_gaussianObs`, but the printed formula divides by `1 - ρ`, so state
-     the endpoint cases as separate corollaries;
-   - `IMMSE.lean` from a bounded prior to a finite second moment (truncation); no caller needs it, so do it
-     only if it is short.
-1. **Verify** (after each group of Chapter 7 results, and once at the end). Run the full `lake build`, `lake lint`, `lake exe checkdecls
-   blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex` (output to a
-   scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.
-2. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
+1. **Audit the last 10 commits (before new mathematics).** Read the plan, then for the last 10 commits (a) check
+   conformance with the plan and look for unification and reuse (Octo, Tau Ceti), including the `have` blocks;
+   (b) check generality: concrete types and hypotheses that can be replaced or weakened; (c) check that no Lean
+   hypothesis is something the book derives (the three "Audit rules" at the end of the Chapter 8 plan section).
+   Record the results in the plan ("Chapter 8" section, a short "Audit of the commits of <date>" paragraph) and fix
+   what is easy. The known Chapter 7 deviations are `0 < ρ < 1` and the bounded prior in I-MMSE (both recorded).
+2. **Chapter 8, in the order L1–L8 of the plan.** The shape of the argument, so that you do not rediscover it:
+   - The spike-Wigner observation is the Gaussian channel of `Channel.lean` for a pushforward prior, so the posterior
+     and the Nishimori identity are already proved; the free entropy of the "problem A" (`N` copies of the scalar
+     channel) is `scalarChannelFreeEntropy` of `IMMSE.lean`.
+   - The lower bound is Guerra's interpolation `H_t = H_A^{(1−t)} + H_B^{(t)}`; the derivative of `t ↦ E log Z_t` is
+     `MeasureTheory.hasDerivAt_integral_log_partition_cavity_path` (`Gibbs/LogPartitionCavity.lean`), which contains the
+     Gaussian integration by parts. Do not write a new Stein lemma (Tau Ceti has `gaussian_integration_by_parts`).
+     It needs a **bounded prior**; state this in the comparison remark.
+   - The upper bound in the book uses a `δ`-constraint on the magnetization and "the Laplace method (we are a bit
+     sloppy)". Replace it by bins of width `ε`, the interpolation on each bin, and Gaussian concentration of
+     `log Z_bin` to pass from `E max` to `max E` (plan, L5). If this fails, record the obstruction instead of assuming
+     concentration.
+   - The final theorem is `(1/N) E log Z_B → max_m [Φ_den(λ m) − λ m²/4]`; the self-consistent equation is
+     `m = E x² − MMSE(λ m)`. Exercise 8.1 (a, b) for the Gaussian prior is exact (`m = 1 − 1/λ` iff `λ > 1`); the
+     simulations and the numerical parts of 8.1–8.2 are not formalizable (record them).
+   - Section 8.3 is non-rigorous (replica trick, `δ`-functions, imaginary Hubbard–Stratonovich); formalize only its
+     exact steps (the integer-`n` moment identity, the pair-sum identity, the algebra to `Φ_RS`), as in the plan (L7).
+3. **Verify** (after each of L3, L5, L6 and once at the end). Run the full `lake build`, `lake lint`,
+   `lake exe checkdecls blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex`
+   (output to a scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.
+4. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
    Tau Ceti and Mathlib; renamed lemmas in blueprint `\lean{}` lists). Search the other way too: new
    Tau Ceti results that make one of our `ForMathlib` lemmas redundant.
-3. **Tau Ceti conventions on the Chapter 6 files** (`Potts*.lean`, `RegularZeroField.lean`,
-   `FixedCardinalityTransfer.lean`, `RandomSum.lean`, `Dynamics/FixedPoints/Limit.lean`) and on every
-   Chapter 7 file: module docstrings with `## Main results`, Q1–Q5 lines for the report, and a row in
-   `docs/TauCeti_improvement_candidates.md` (it exists) for each LML lemma that is strictly more general
-   than Tau Ceti's.
-4. **Beyond the goal (only if 0–3 are done).** Plan items still marked open under "To do" are all
-   recorded as *Kept: no caller*; take one only if a later result needs it. The recorded generalization
-   is the free-entropy limit for fields `f ≥ 0` and any field law (`rem:inference-zk:bethe-limit-scope`).
+5. **Tau Ceti conventions on the new files** (module docstrings with `## Main results`, Q1–Q5 lines for the report,
+   a row in `docs/TauCeti_improvement_candidates.md` for each LML lemma strictly more general than Tau Ceti's) and
+   on the Chapter 6 files (`Potts*.lean`, `RegularZeroField.lean`, `FixedCardinalityTransfer.lean`, `RandomSum.lean`,
+   `Dynamics/FixedPoints/Limit.lean`).
+6. **Optional leftovers of Chapter 7 (only if 1–5 are done).** The Gauss–Bernoulli posterior (`Posteriors.lean`)
+   from `ρ ∈ (0, 1)` to `ρ ∈ [0, 1]` (endpoint cases as separate corollaries: the printed formula divides by
+   `1 − ρ`); `IMMSE.lean` from a bounded prior to a finite second moment (truncation; no caller needs it, so only if
+   short; Chapter 8 would also profit); the free-entropy limit for fields `f ≥ 0` and any field law
+   (`rem:inference-zk:bethe-limit-scope`).
 
 The standard for every step is the "Every theorem you add or touch" rule below: before writing a lemma,
 search with Octo (`["repo:anhhuyalex/LML"]`), LeanExploreSearch and `rg` over Tau Ceti; ask whether `ℝ^N`,
