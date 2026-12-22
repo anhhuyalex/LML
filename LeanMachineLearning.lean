@@ -616,6 +616,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SparseVectorMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeBin
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeBins
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeCavity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeEndpoints
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeGuerra
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeModel

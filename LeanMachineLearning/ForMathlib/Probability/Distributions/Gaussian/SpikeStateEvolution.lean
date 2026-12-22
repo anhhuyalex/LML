@@ -67,19 +67,19 @@ theorem integral_mul_denoiser_eq_overlap {s : ℝ} (hs : 0 ≤ s) :
 variable {lam : ℝ}
 
 /-- The state-evolution map `m ↦ q(lam m)` sends `[0, R²]` into itself. -/
-theorem mapsTo_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
+private theorem mapsTo_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
     MapsTo (fun m => scalarChannelOverlap μ (lam * m)) (Icc 0 (R ^ 2)) (Icc 0 (R ^ 2)) :=
   fun _ hm => scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam hm.1)
 
 /-- The state-evolution map is nondecreasing on `[0, ∞)`. -/
-theorem monotoneOn_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
+private theorem monotoneOn_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
     MonotoneOn (fun m => scalarChannelOverlap μ (lam * m)) (Ici 0) :=
   fun _ hm _ hn hmn => monotoneOn_scalarChannelOverlap_Ici hμ
     (mem_Ici.2 (mul_nonneg hlam hm)) (mem_Ici.2 (mul_nonneg hlam hn))
     (mul_le_mul_of_nonneg_left hmn hlam)
 
 /-- The state-evolution map is continuous on `[0, ∞)`. -/
-theorem continuousOn_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
+private theorem continuousOn_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
     ContinuousOn (fun m => scalarChannelOverlap μ (lam * m)) (Ici 0) :=
   (continuousOn_scalarChannelOverlap_Ici hμ).comp (continuous_const.mul continuous_id).continuousOn
     fun _ hm => mul_nonneg hlam hm

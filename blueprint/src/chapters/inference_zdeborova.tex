@@ -1784,7 +1784,7 @@ $\sum_i s_{a,i}^2\le R^2$. For $y$ with independent $\mathcal N(0,v)$ coordinate
 \]
 More generally, for any Gaussian law $G$ (the image of a standard Gaussian under $x\mapsto m+Tx$) and vectors $v_a$
 of norm at most $R$ in an inner product space, $\operatorname{Var}_G[\log\sum_a\exp(c_a+\langle v_a,y\rangle)]\le\|T\|^2R^2$.
-Finally, for any jointly Gaussian centred family $(g_a)_a$ with $\mathbb E g_a^2\le v$ and any $h_a$, 
+Finally, for any jointly Gaussian centred family $(g_a)_a$ with $\mathbb E g_a^2\le v$ and any $h_a$,
 $\operatorname{Var}[\log\sum_a\exp(g_a+h_a)]\le v$ (Panchenko's variance bound, with the better constant $v$ in place of $2v$);
 the representation of the covariance as a Gram matrix reduces it to the previous case.
 \end{theorem}
@@ -3006,9 +3006,11 @@ Wigner matrix. Theorem~\ref{thm:inference-zk:stieltjes-pointwise} gives the poin
 density. At almost every point (Lebesgue points) the pointwise form needs Lebesgue differentiation for a non-compactly
 supported kernel, which Mathlib does not provide, and it is not used before Section~3.2.
 \emph{Hypotheses.} The weak limit is stated along $\varepsilon\to0$ with $\varepsilon\ne0$ (for $\varepsilon=0$ the Cauchy kernel is zero by
-convention). \emph{Not formalized.} For a matrix of finite size the limit $\varepsilon\to0$ of
-$\frac1\pi\operatorname{Im}S_A(\lambda+i\varepsilon)$ is infinite at the eigenvalues, so only the weak form is meaningful
-there; the Wigner matrix itself (convergence to the semicircle law) belongs to the next sections of the notes.
+convention). \emph{Why there is no pointwise density for one matrix.} The spectral measure of a matrix of finite size is a sum of
+point masses, so $\frac1\pi\operatorname{Im}S_A(\lambda+i\varepsilon)$ tends to $+\infty$ as $\varepsilon\to0^+$ at every eigenvalue
+$\lambda$. There is no finite density to recover, and nothing is missing: the weak limit
+(Theorem~\ref{thm:inference-zk:stieltjes-inversion}) is the correct statement. The passage to a continuous density happens
+only as the size of the matrix grows; for Wigner matrices this is proved in Theorem~\ref{thm:inference-zk:wigner-semicircle}.
 \emph{Differences} from the source are listed in the errata.
 \end{remark}
 
@@ -6780,6 +6782,7 @@ for the Gaussian fields of the notes both hold.
 (2) For a real $m$ the constraint $\sum_i\sigma_i=Nm$ is empty unless $|m|\le1$ and $Nm\equiv N\pmod 2$, so a limit at fixed $m$ exists only along suitable sequences (or magnetization windows); the Lean statements assume that some configuration satisfies the constraint.
 (3) The same symbol $\Phi_{\mathrm{RS}}(m)$ names two functions: the constrained value $\Phi_0(\beta,m,\Delta)-\beta m^2/2=\operatorname{extr}_{\hat m}G(m,\hat m)$, and the unconstrained potential $-\beta m^2/2+\mathbb E\log2\cosh(\beta(h+m))$. They agree at a maximizer $m^*$ of the second, where $\hat m=\beta m^*$ is the optimal multiplier, and not elsewhere. Lean uses the second one throughout (the first is $\inf_{\hat m}G(m,\hat m)$).
 (4) The notes do not state the last step. The unconstrained interpolation gives the lower bound $\Phi\ge\Phi_{\mathrm{RS}}(m)$ for every $m$, hence $\Phi\ge\sup_m\Phi_{\mathrm{RS}}(m)$; the upper bound is the missing half and is obtained here by covering $[-1,1]$ with finitely many decoupled models (Theorem~\ref{thm:inference-zk:guerra-upper-bound}), not from the constraint. The result needs $\beta\ge0$: for $\beta<0$ and $h=0$ the free entropy per spin tends to $\log2$ (every weight is at most $1$ and typical configurations have $S^2\approx N$, so the interaction changes $\log Z_N$ by $O(1)$), while $\sup_m\Phi_{\mathrm{RS}}(m)=+\infty$ because $-\beta m^2/2\to+\infty$.
+
 (5) Not formalized: the Gartner--Ellis limit of the constrained free entropy $\Phi_0(\beta,m,\Delta)=\operatorname{extr}_{\hat m}\{\mathbb E\log2\cosh(\beta h+\hat m)-m\hat m+\beta m^2\}$; only the Chernoff inequality for the empirical version (the upper half) is proved.
 \emph{Lean hypotheses.} $\mu$ has a finite first moment and the fields are i.i.d.\ (the notes: Gaussian); $\beta\ge0$ (the notes state no sign condition, see (4)); $N\ne0$. The finite first moment is necessary (Remark~\ref{rem:inference-zk:replica-first-moment}); the Lean upper bound does not assume that the family of centers is nonempty (it follows from the covering property).
 \end{remark}
@@ -6897,6 +6900,7 @@ assume neither. The I-MMSE theorem (Theorem~\ref{thm:inference-zk:immse}) is pro
 The Gauss--Bernoulli posterior is proved for $0<\rho<1$; the endpoints $\rho\in\{0,1\}$ degenerate to a point mass and to the Gaussian posterior.
 \emph{Stronger conclusions.} The decay estimate holds for every $\Delta>\Delta_c$ (the printed proof covers only $\Delta>3/(2\log2)$), the replicated moment identity holds for every $n$,
 and convexity of $F$ and concavity of $I$ are derived from the explicit formula $q'(\lambda)=\mathbb E[\mathrm{Var}(x\mid Y)^2]\ge0$ rather than quoted.
+
 \emph{Not formalized.} The numerical comparison plots of Exercise 7.2 and the simulation in Section 7.3 (numerical experiments). The MMSE phase transition of Section 7.3 is formalized in
 Theorem~\ref{thm:inference-zk:sparse-vector-mmse}, proved directly instead of through the vector I-MMSE theorem.
 \emph{Differences} are listed in the errata remark above.
@@ -6942,7 +6946,8 @@ The pair noises $\xi_{ij}$ are indexed by $i\le j$ with the diagonal included, a
 terms are dropped at an $O(1/N)$ cost in step~(c); here they have the favourable sign (they contribute $\sum_i(\mathbb E\langle x_i^2\rangle)^2\ge0$ to the bracket), so the bound is exact.
 The interpolation is in the angle $\theta$ instead of $t$, which avoids the non-differentiability of $\sqrt t$ and $\sqrt{1-t}$ at the endpoints. The channel lemmas are proved for an arbitrary standard Borel prior and an arbitrary finite
 family of observations, so the Wishart spike is the same proof with other features.
-The fixed-overlap comparison is Proposition~\ref{prop:inference-zk:spike-fixed-overlap}; the matching upper bound, the limit theorem and Exercises 8.1--8.2 are Theorems~\ref{thm:inference-zk:spike-upper-bound}, \ref{thm:inference-zk:spike-limit} and \ref{thm:inference-zk:spike-thresholds}. \emph{Not formalized}: the numerical parts of Exercises 8.1(c) and 8.2 (model 2) and the Wishart analogue of the limit theorem.
+The fixed-overlap comparison is Proposition~\ref{prop:inference-zk:spike-fixed-overlap}; the matching upper bound, the limit theorem and Exercises 8.1--8.2 are Theorems~\ref{thm:inference-zk:spike-upper-bound}, \ref{thm:inference-zk:spike-limit} and \ref{thm:inference-zk:spike-thresholds}.
+\emph{Not formalized}: the numerical parts of Exercises 8.1(c) and 8.2 (model 2) and the Wishart analogue of the limit theorem.
 \end{remark}
 
 
@@ -7154,4 +7159,83 @@ lower bound rigorously.
 scalar noise coefficient $\sqrt{\lambda q}$ when $\lambda>0$. Joint reflection of the candidate and hidden
 signal preserves their overlap. The negative-overlap case requires a further argument for a general prior.
 Proposition~\ref{prop:inference-zk:spike-fixed-overlap} covers the real interpolation with $m\ge0$.
+\end{remark}
+
+\section{Chapter 9: the cavity method and approximate message passing}\label{sec:inference-zk:amp}
+
+\begin{theorem}[The cavity decomposition of the spike-Wigner energy]\label{thm:inference-zk:spike-cavity}
+  \lean{ProbabilityTheory.sum_symPairs_withBot,
+        ProbabilityTheory.sum_spikeWignerEnergy_withBot}
+  \leanok
+\zksource{Chapter 9, equations (9.2)--(9.4) and (9.14)--(9.15)}
+Adding a spin $x_0$ to a system of $N$ spins, the energy of the $N+1$ spins at signal strength $\lambda$ is the energy
+of the $N$ old spins at strength $\lambda N/(N+1)$, plus the couplings of $x_0$ to each $x_i$, plus the self-coupling of
+$x_0$.
+\end{theorem}
+\begin{proof}
+\leanok
+Split the sum over pairs $i\le j$ with the new index placed first, and note that
+$\sqrt{(\lambda N/(N+1))/N}=\sqrt{\lambda/(N+1)}$.
+\end{proof}
+
+\begin{theorem}[Distance of two Wick exponentials]\label{thm:inference-zk:wick-distance}
+  \lean{ProbabilityTheory.integral_wickExp_mul_wickExp_stdGaussian,
+        ProbabilityTheory.integral_sq_wickExp_sub_wickExp_stdGaussian}
+  \leanok
+\zksource{Chapter 9, equations (9.9)--(9.11)}
+For a standard Gaussian vector $\xi$ of a Euclidean space and vectors $a,b$,
+$\mathbb E\,(e^{a\cdot\xi-|a|^2/2}-e^{b\cdot\xi-|b|^2/2})^2=e^{|a|^2}-2e^{a\cdot b}+e^{|b|^2}$.
+\end{theorem}
+\begin{proof}
+\leanok
+Expand the square and use $\mathbb E\,e^{c\cdot\xi}=e^{|c|^2/2}$.
+\end{proof}
+
+\begin{theorem}[The AMP denoiser]\label{thm:inference-zk:amp-denoiser}
+  \lean{ProbabilityTheory.denoiser_sqrt_mul_eq_postMean,
+        ProbabilityTheory.abs_denoiser_le,
+        ProbabilityTheory.hasDerivAt_denoiser_right,
+        ProbabilityTheory.monotone_denoiser_right,
+        ProbabilityTheory.lipschitzWith_denoiser_right,
+        ProbabilityTheory.abs_denoiser_add_sub_le}
+  \leanok
+\zksource{Chapter 9, equations (9.31), (9.33) and (9.38)}
+For a prior carried by $[-R,R]$, the denoiser $\eta(A,B)$, the mean of the prior tilted by $x\mapsto Bx-Ax^2/2$,
+satisfies $|\eta|\le R$, $\partial_B\eta=\langle x^2\rangle-\langle x\rangle^2\in[0,R^2]$, and
+$|\eta(A,B+\delta)-\eta(A,B)-\delta\,\partial_B\eta(A,B)|\le R^3\delta^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+$\eta(A,\cdot)$ is the tilted mean of the measure tilted by $-Ax^2/2$, whose derivative is the tilted variance; the
+variance is $2R^3$-Lipschitz.
+\end{proof}
+
+\begin{theorem}[State evolution]\label{thm:inference-zk:state-evolution}
+  \lean{ProbabilityTheory.integral_mul_denoiser_eq_overlap,
+        ProbabilityTheory.exists_tendsto_iterate_scalarChannelOverlap_of_le,
+        ProbabilityTheory.exists_tendsto_iterate_scalarChannelOverlap_of_apply_le,
+        ProbabilityTheory.exists_tendsto_iterate_scalarChannelOverlap_from_top}
+  \leanok
+\zksource{Chapter 9, equations (9.44)--(9.45)}
+With $h=\lambda m x^*+\sqrt{\lambda m}\,z$, $\mathbb E[x^*\eta(\lambda m,h)]=q(\lambda m)$, the overlap of the scalar
+channel. The map $m\mapsto q(\lambda m)$ preserves $[0,R^2]$ and is nondecreasing and continuous, so its iterates
+converge monotonically to a solution of $m=\mathbb E x^2-\mathrm{MMSE}(\lambda m)$. Started at $m=R^2$, the limit is at
+least every maximizer of the replica-symmetric potential on $[0,R^2]$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:immse,thm:inference-zk:spike-limit}
+The first identity is the Nishimori identity of the scalar channel. Monotonicity is $q'\ge0$; convergence is the
+monotone iteration argument, and each maximizer is a fixed point.
+\end{proof}
+
+\begin{remark}[Chapter 9: scope and misprints]\label{rem:inference-zk:chapter9-errata}
+\zksource{Chapter 9}
+\emph{Not formalized.} The book's derivation of (9.13) and (9.28) uses concentration of the overlaps of the cavity
+system without proof; the free entropy it yields is Theorem~\ref{thm:inference-zk:spike-limit}. Theorem 16 (the AMP
+iterates follow state evolution as $N\to\infty$; Bolthausen, Bayati--Montanari) is stated as informal in the book and is
+not formalized; only the analysis of the scalar recursion is.
+\emph{Printed.} (9.13) and (9.28) drop factors of $\lambda$ in the field; (9.22)--(9.28) write $m\lambda/2$ where the
+overlap enters quadratically, so the energy term of (9.28) is $-\lambda m^2/4$ for the overlap $m$, as in Chapter 8;
+(9.35) has $\hat x^{t+1}$ inside the first argument of $\eta$, which should be $\hat x^t$, as in (9.43).
 \end{remark}

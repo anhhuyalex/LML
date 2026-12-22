@@ -2815,3 +2815,33 @@ of small radius; coordinate integrals under a product Gaussian.
   Nishimori form (`neg_le_spike_derivative_value`) and by the constrained form (`spike_derivative_integrand_le`).
   The remaining `e1`/`e2` names in `SpikePhaseTransition.lean` are the unrelated `cosh`/`sinh` rewrites.
 
+
+## Chapter 9: status and open to-do list (2026-12-22)
+
+Formalized: exact cavity decomposition (`SpikeCavity.lean`), the Wick identity (9.11), the scalar
+denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution recursion (9.45)
+(`SpikeStateEvolution.lean`, `Topology/Order/MonotoneIterate.lean`).
+
+### Open to-do list
+
+1. (1.11), Curie--Weiss instance of the variance formula: the field derivative of the Gibbs mean of
+   the magnetization is `beta N` times its variance. Prove the generic finite-sum statement
+   (derivative of a Gibbs average in a tilt parameter) first, then specialise.
+2. Field kink of the Curie--Weiss pressure at `beta > 1`. Non-differentiability is already proved
+   (`not_differentiableAt_sSup_sq_add_binEntropy_zero_of_one_lt`); the one-sided derivatives
+   `+m*` and `-m*` are not. Prove one-sided Danskin for a supremum of affine functions.
+3. Potts large deviations (end of Section 2.2.3): the gradient of
+   `Lambda y = E log (sum_s exp (g_s + y_s))` maps onto the open simplex. Route: minimise
+   `Lambda y - <m, y>` over `sum_s y_s = 0`; it is coercive because every `m_s > 0`.
+4. Blueprint proof plans for the two Chapter 9 claims the book does not prove: (9.13)/(9.28) via
+   overlap concentration, and Theorem 16 (AMP state evolution). Sources in
+   `docs/literature/Zdeborova_ch9/`.
+5. `IMMSE.lean`: replace the definition `scalarChannelPosteriorVar` by a scoped notation
+   `postVar[mu, lam, y]` next to `postMean[...]`. The other four definitions stay (they are the
+   quantities of Theorem 14 or have many callers).
+6. Constrained free entropy at fixed magnetization (Section 2.3.1, Gartner--Ellis lower bound).
+   Still open; the unconstrained upper bound by covering does not imply it. Feasible: apply
+   `ProbabilityTheory.eventually_exp_le_measure_isOpen_of_differentiable_cgf` to independent spins
+   with quenched fields (scaled cgf converges a.s. by the strong law and is differentiable). State
+   it for windows `|S/N - m| < eps`, then `eps -> 0`: an exact constraint `sum sigma = N m` is empty
+   for most `(N, m)`. If any part is left out, say why in the blueprint errata in plain words.
