@@ -22,6 +22,7 @@ the overlap path of the cascade, and `ρ_h` is the overlap path of the field `h`
 
 * `SpinGlasses.fieldDerivSecondMoment_cascade`: the second moments of the field path of a cascade.
 * `SpinGlasses.integral_stepPath_mul_fieldOverlapPath_cascade`: the integral as a sum over levels.
+* `SpinGlasses.integral_cascade_overlap_eq_integral_stepPath`: the mean of a function of the overlap.
 * `SpinGlasses.integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath`: the spin average.
 
 ## References
@@ -73,6 +74,30 @@ theorem integral_stepPath_mul_fieldOverlapPath_cascade (hζ0 : ∀ p < r, 0 < ζ
   rw [← Finset.range_eq_Ico, Finset.sum_range] at e
   refine e.trans (Finset.sum_congr rfl fun p _ => ?_)
   congr 1
+  have hp := Nat.lt_succ_iff.1 p.isLt
+  simp [hp]
+
+/-- **The overlap path of a cascade computes the means of functions of the overlap.** The average of
+`D(q(k ∧ l))` over two different replicas of the cascade is `∫₀¹ D(q u) du`. -/
+theorem integral_cascade_overlap_eq_integral_stepPath (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    (hq : MonotoneOn q (Set.Iic r)) (hq0 : q 0 = 0)
+    {G : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → Measure (Fin r → ℕ)} [∀ u, IsProbabilityMeasure (G u)]
+    (hGm : Measurable G)
+    (hG : ∀ᵐ u ∂cascadeLaw(ζ), ∀ α, G u {α} = (∏ i, leafLabel u α i) / ∑' β : Fin r → ℕ,
+      ∏ i, leafLabel u β i)
+    {K : Type*} [Fintype K] (D : ℝ → ℝ) {k l : K} (hkl : k ≠ l) :
+    ∫ u, ∫ σ : K → Fin r → ℕ, D (q (Fin.prefixOverlap (σ k) (σ l)))
+        ∂Measure.pi (fun _ => G u) ∂cascadeLaw(ζ) =
+      ∫ u in (0 : ℝ)..1, D (stepPath (r + 1) cascadePartition[r, ζ] (fun i => q (i - 1)) u) := by
+  have hQ := isStepPath_cascade hζ0 hζ1 hmono hq hq0
+  have e := hQ.integral_eq_sum (j := 0)
+    (g := fun u => D (stepPath (r + 1) cascadePartition[r, ζ] (fun i => q (i - 1)) u))
+    (c := fun i => D (q i)) (fun i hi u hu => by rw [hQ.stepPath_of_mem_Ico hi hu]; simp)
+    (Nat.zero_le _)
+  rw [← Finset.range_eq_Ico, Finset.sum_range] at e
+  rw [integral_integral_cascade_pair_eq_sum hζ0 hζ1 hmono HasLaw.id hGm hG hkl fun p => D (q p)]
+  refine Eq.trans (Finset.sum_congr rfl fun p _ => ?_) e.symm
   have hp := Nat.lt_succ_iff.1 p.isLt
   simp [hp]
 

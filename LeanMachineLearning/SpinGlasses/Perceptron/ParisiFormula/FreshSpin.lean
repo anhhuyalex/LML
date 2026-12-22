@@ -27,6 +27,8 @@ by the Ising entropy of the overlap.
 * `SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair`: the same for the average of
   `D(R₁₂) z₁ z₂`, where `z₁` and `z₂` are the new spins of two replicas. Its value at a cascade is
   the integral of `D` against the field overlap path.
+* `SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap`: the same for the average of a
+  function of the overlap. A fresh spin does not change its value at a cascade.
 * `SpinGlasses.exists_tendsto_isingEntropy_le_of_fresh_spin`: if the covariance of `g` is in the
   limit a nondecreasing function `a` of the overlap `R`, and the new spin is in the limit
   exchangeable with the old ones, then `𝔼 log ⟨cosh g⟩` converges to a number `L` with
@@ -116,6 +118,87 @@ theorem exists_continuousMap_integral_log_integral_cosh (v : ℝ≥0) :
   rw [parisiRecursion_add_const hL.continuous.measurable hL.isBigO_one_add_abs]
   ring
 
+/-- **Two replicas with a fresh spin.** The average of a bounded continuous function `F` of the
+first component of `q` and of the fields at two replicas, under the density `cosh g`, is a
+continuous function of the law of the arrays. At a cascade, the field is a sum over the levels. -/
+private theorem exists_continuousMap_integral_cosh_tilt (v : ℝ≥0) {F : ℝ × ℝ × ℝ → ℝ}
+    (hF : Continuous F) {M : ℝ} (hM : ∀ x, |F x| ≤ M) :
+    ∃ Ψ : C(ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), ℝ),
+      (∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ × ℝ), Measurable (uncurry q) →
+        (∀ s, (q s s).2 ≤ v) →
+        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ),
+        Measurable (uncurry g) → IsGaussianProcess g P → (∀ s, ∫ ω, g s ω ∂P = 0) →
+        (∀ s t, ∫ ω, g s ω * g t ω ∂P = (q s t).2) →
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ),
+          (Λ : Measure (ℕ → ℕ → ℝ × ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+            (fun σ l l' => q (σ l) (σ l')) →
+          Ψ Λ = ∫ a, ∫ ω, (∫ s, Real.cosh (g s ω) ∂G a)⁻¹ ^ 2 *
+            ∫ σ : Fin 2 → S, F ((q (σ 0) (σ 1)).1, g (σ 0) ω, g (σ 1) ω) *
+              ∏ k, Real.cosh (g (σ k) ω) ∂Measure.pi (fun _ => G a) ∂P ∂μ) ∧
+      ∀ {r : ℕ} {ζ h q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
+        StrictMonoOn ζ (Iio r) → MonotoneOn h (Iic r) → h 0 = 0 → h r ≤ v →
+        ∀ {G : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → Measure (Fin r → ℕ)}
+          [∀ u, IsProbabilityMeasure (G u)], Measurable G →
+        (∀ᵐ u ∂cascadeLaw(ζ), ∀ α, G u {α} = (∏ p, leafLabel u α p) /
+          ∑' β : Fin r → ℕ, ∏ p, leafLabel u β p) →
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), (Λ : Measure (ℕ → ℕ → ℝ × ℝ)) =
+            ((cascadeLaw(ζ)).bind fun u => Measure.infinitePi fun _ : ℕ => G u).map
+              (fun σ k k' => (q (Fin.prefixOverlap (σ k) (σ k')),
+                h (Fin.prefixOverlap (σ k) (σ k')))) →
+        Ψ Λ = ∫ u, ∫ ℓ, (∫ α, ∏ i : Unit, Real.cosh (∑ p : Fin r, √(h (p + 1) - h p) *
+            leafLabel ℓ α p i) ∂G u)⁻¹ ^ Fintype.card (Fin 2) *
+          ∫ σ : Fin 2 → Fin r → ℕ, F (q (Fin.prefixOverlap (σ 0) (σ 1)),
+            ∑ p : Fin r, √(h (p + 1) - h p) * leafLabel ℓ (σ 0) p (),
+            ∑ p : Fin r, √(h (p + 1) - h p) * leafLabel ℓ (σ 1) p ()) *
+            ∏ k, ∏ i : Unit, Real.cosh (∑ p : Fin r, √(h (p + 1) - h p) * leafLabel ℓ (σ k) p i)
+              ∂Measure.pi (fun _ => G u)
+          ∂labelLaw(fun _ => Measure.pi fun _ : Unit => gaussianReal 0 1) ∂cascadeLaw(ζ) := by
+  obtain ⟨Ψ, hΨ⟩ := exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le.{0, 0, 0}
+    (X := ℝ × ℝ) (O := ℝ) (κ := Unit) (R := Fin 2) continuous_fst
+    (covK := fun x _ _ => x.2) (by fun_prop) (A := fun y => Real.cosh (y ())) (by fun_prop) one_pos
+    (fun y => Real.one_le_cosh _) (2 * Real.exp (v * 2 ^ 2 / 2))
+    (F := fun p => F (p.1 0 1, p.2 0 (), p.2 1 ())) (by fun_prop)
+    ((abs_nonneg _).trans (hM 0)) fun p => hM _
+  have hsq {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P)
+      (h0 : ∫ ω, Z ω ∂P = 0) (hv : ∫ ω, Z ω ^ 2 ∂P ≤ v) :
+      Integrable (fun ω => Real.cosh (Z ω) ^ 2) P ∧
+        ∫ ω, Real.cosh (Z ω) ^ 2 ∂P ≤ 2 * Real.exp (v * 2 ^ 2 / 2) := by
+    have := (hZ.hasSubgaussianMGF_of_integral_sq_le h0 hv).integrable_and_integral_abs_comp_pow_le
+      Real.continuous_cosh.measurable zero_le_one (c := 1) (fun x => by
+        rw [one_mul, one_mul, abs_of_pos (Real.cosh_pos x)]; exact Real.cosh_le_exp_abs x) 2
+    simpa [abs_of_pos (Real.cosh_pos _)] using this
+  have hΨ' := fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ × ℝ) (hqm : Measurable (uncurry q))
+      (hq1 : ∀ s, (q s s).2 ≤ v) (A : Type) [MeasurableSpace A] (μ : Measure A)
+      [IsProbabilityMeasure μ]
+      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
+      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × Unit → Ω → ℝ)
+      (hgm : Measurable (uncurry g))
+      (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
+      (hgq : ∀ s t i j, ∫ ω, g (s, i) ω * g (t, j) ω ∂P = (q s t).2) =>
+    have h2 (s : S) : ∫ ω, g (s, ()) ω ^ 2 ∂P ≤ v := by simpa [sq, hgq] using hq1 s
+    hΨ S q hqm A μ G hG Ω P g hgm hg hg0 hgq
+      (fun s => (hsq (hg.hasGaussianLaw_eval _) (hg0 _) (h2 s)).1)
+      fun s => (hsq (hg.hasGaussianLaw_eval _) (hg0 _) (h2 s)).2
+  refine ⟨Ψ, fun S _ q hqm hq1 A _ μ _ G _ hG Ω _ P g hgm hg hg0 hgq Λ hΛ => ?_,
+    fun {r ζ h q} hζ0 hζ1 hmono hh hh0 hhv G _ hGm hG Λ hΛ => ?_⟩
+  · simpa using hΨ' S q hqm hq1 A μ G hG Ω P (fun x => g x.1) (by
+      exact hgm.comp (measurable_fst.fst.prodMk measurable_snd)) (hg.comp_right Prod.fst)
+      (fun x => hg0 x.1) (fun s t _ _ => hgq s t) Λ hΛ
+  · rw [hΨ' _
+      (fun α β : Fin r → ℕ => (q (Fin.prefixOverlap α β), h (Fin.prefixOverlap α β)))
+      (measurable_of_countable _) (fun α => by
+        simpa only [Fin.prefixOverlap_self, Fin.val_last] using hhv) _ cascadeLaw(ζ) G hGm _
+      labelLaw(fun _ => Measure.pi fun _ : Unit => gaussianReal 0 1)
+      (fun x ℓ => ∑ p : Fin r, √(h (p + 1) - h p) * leafLabel ℓ x.1 p x.2)
+      (measurable_from_prod_countable_right fun x => by
+        simp only [leafLabel_def, uncurry]; fun_prop)
+      (isGaussianProcess_leafField_pi fun p => √(h (p + 1) - h p))
+      (integral_leafField_pi fun p => √(h (p + 1) - h p))
+      (fun α β i j => by simpa using integral_sqrt_leafField_pi_mul hh hh0 α β i j) Λ hΛ]
+    simp
+
 /-- **The product of two fresh spins as a functional of the overlap arrays.** Let `D` be a bounded
 continuous function. There is a continuous function `Ψ` on the laws of arrays of pairs with two
 properties.
@@ -157,54 +240,60 @@ theorem exists_continuousMap_integral_cosh_tilt_pair (v : ℝ≥0) (D : ℝ →�
           D (stepPath (r + 1) cascadePartition[r, ζ] (fun i => q (i - 1)) u) *
             fieldOverlapPath (r + 1) cascadePartition[r, ζ] (fun i => h (i - 1)) u := by
   have ht (x : ℝ) : |Real.tanh x| ≤ 1 := (Real.abs_tanh_lt_one x).le
-  obtain ⟨Ψ, hΨ⟩ := exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le.{0, 0, 0}
-    (X := ℝ × ℝ) (O := ℝ) (κ := Unit) (R := Fin 2) continuous_fst
-    (covK := fun x _ _ => x.2) (by fun_prop) (A := fun y => Real.cosh (y ())) (by fun_prop) one_pos
-    (fun y => Real.one_le_cosh _) (2 * Real.exp (v * 2 ^ 2 / 2))
-    (F := fun p => D (p.1 0 1) * (Real.tanh (p.2 0 ()) * Real.tanh (p.2 1 ())))
-    (by have := Real.continuous_tanh; fun_prop) (norm_nonneg D) fun p => by
+  obtain ⟨Ψ, hΨ, hΨc⟩ := exists_continuousMap_integral_cosh_tilt v
+    (F := fun x => D x.1 * (Real.tanh x.2.1 * Real.tanh x.2.2)) (M := ‖D‖)
+    (by have := Real.continuous_tanh; fun_prop) fun x => by
       rw [abs_mul, abs_mul]
       exact (mul_le_mul (D.norm_coe_le_norm _) (mul_le_mul (ht _) (ht _) (abs_nonneg _) zero_le_one)
         (by positivity) (norm_nonneg D)).trans_eq (by ring)
-  have hsq {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P)
-      (h0 : ∫ ω, Z ω ∂P = 0) (hv : ∫ ω, Z ω ^ 2 ∂P ≤ v) :
-      Integrable (fun ω => Real.cosh (Z ω) ^ 2) P ∧
-        ∫ ω, Real.cosh (Z ω) ^ 2 ∂P ≤ 2 * Real.exp (v * 2 ^ 2 / 2) := by
-    have := (hZ.hasSubgaussianMGF_of_integral_sq_le h0 hv).integrable_and_integral_abs_comp_pow_le
-      Real.continuous_cosh.measurable zero_le_one (c := 1) (fun x => by
-        rw [one_mul, one_mul, abs_of_pos (Real.cosh_pos x)]; exact Real.cosh_le_exp_abs x) 2
-    simpa [abs_of_pos (Real.cosh_pos _)] using this
-  have hΨ' := fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ × ℝ) (hqm : Measurable (uncurry q))
-      (hq1 : ∀ s, (q s s).2 ≤ v) (A : Type) [MeasurableSpace A] (μ : Measure A)
-      [IsProbabilityMeasure μ]
-      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
-      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × Unit → Ω → ℝ)
-      (hgm : Measurable (uncurry g))
-      (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
-      (hgq : ∀ s t i j, ∫ ω, g (s, i) ω * g (t, j) ω ∂P = (q s t).2) =>
-    have h2 (s : S) : ∫ ω, g (s, ()) ω ^ 2 ∂P ≤ v := by simpa [sq, hgq] using hq1 s
-    hΨ S q hqm A μ G hG Ω P g hgm hg hg0 hgq
-      (fun s => (hsq (hg.hasGaussianLaw_eval _) (hg0 _) (h2 s)).1)
-      fun s => (hsq (hg.hasGaussianLaw_eval _) (hg0 _) (h2 s)).2
-  refine ⟨Ψ, fun S _ q hqm hq1 A _ μ _ G _ hG Ω _ P g hgm hg hg0 hgq Λ hΛ => ?_,
-    fun {r ζ h q} hζ0 hζ1 hmono hh hh0 hhv hq hq0 G _ hGm hG Λ hΛ => ?_⟩
-  · simpa using hΨ' S q hqm hq1 A μ G hG Ω P (fun x => g x.1) (by
-      exact hgm.comp (measurable_fst.fst.prodMk measurable_snd)) (hg.comp_right Prod.fst)
-      (fun x => hg0 x.1) (fun s t _ _ => hgq s t) Λ hΛ
-  · rw [hΨ' _
-      (fun α β : Fin r → ℕ => (q (Fin.prefixOverlap α β), h (Fin.prefixOverlap α β)))
-      (measurable_of_countable _) (fun α => by
-        simpa only [Fin.prefixOverlap_self, Fin.val_last] using hhv) _ cascadeLaw(ζ) G hGm _
-      labelLaw(fun _ => Measure.pi fun _ : Unit => gaussianReal 0 1)
-      (fun x ℓ => ∑ p : Fin r, √(h (p + 1) - h p) * leafLabel ℓ x.1 p x.2)
-      (measurable_from_prod_countable_right fun x => by
-        simp only [leafLabel_def, uncurry]; fun_prop)
-      (isGaussianProcess_leafField_pi fun p => √(h (p + 1) - h p))
-      (integral_leafField_pi fun p => √(h (p + 1) - h p))
-      (fun α β i j => by simpa using integral_sqrt_leafField_pi_mul hh hh0 α β i j) Λ hΛ,
-      ← integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath hζ0 hζ1 hmono hh hh0 hq hq0 hGm
-        hG (K := Fin 2) D (k := 0) (l := 1) (by simp) ()]
-    simp
+  exact ⟨Ψ, hΨ, fun {r ζ h q} hζ0 hζ1 hmono hh hh0 hhv hq hq0 G _ hGm hG Λ hΛ =>
+    (hΨc hζ0 hζ1 hmono hh hh0 hhv hGm hG Λ hΛ).trans
+      (integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath hζ0 hζ1 hmono hh hh0 hq hq0 hGm
+        hG (K := Fin 2) D (k := 0) (l := 1) (by simp) ())⟩
+
+/-- **A fresh spin does not change the law of the overlap.** Let `D` be a bounded continuous
+function. The average of `D` of the overlap of two replicas, under the density `cosh g` of a fresh
+spin, is a continuous function of the law of the arrays. At a Ruelle cascade the value is the
+average without the density, which is the integral of `D` of the overlap path. -/
+theorem exists_continuousMap_integral_cosh_tilt_overlap (v : ℝ≥0) (D : ℝ →ᵇ ℝ) :
+    ∃ Ψ : C(ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), ℝ),
+      (∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ × ℝ), Measurable (uncurry q) →
+        (∀ s, (q s s).2 ≤ v) →
+        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ),
+        Measurable (uncurry g) → IsGaussianProcess g P → (∀ s, ∫ ω, g s ω ∂P = 0) →
+        (∀ s t, ∫ ω, g s ω * g t ω ∂P = (q s t).2) →
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ),
+          (Λ : Measure (ℕ → ℕ → ℝ × ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+            (fun σ l l' => q (σ l) (σ l')) →
+          Ψ Λ = ∫ a, ∫ ω, (∫ s, Real.cosh (g s ω) ∂G a)⁻¹ ^ 2 *
+            ∫ σ : Fin 2 → S, D (q (σ 0) (σ 1)).1 *
+              ∏ k, Real.cosh (g (σ k) ω) ∂Measure.pi (fun _ => G a) ∂P ∂μ) ∧
+      ∀ {r : ℕ} {ζ h q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
+        StrictMonoOn ζ (Iio r) → MonotoneOn h (Iic r) → h 0 = 0 → h r ≤ v →
+        MonotoneOn q (Iic r) → q 0 = 0 →
+        ∀ {G : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → Measure (Fin r → ℕ)}
+          [∀ u, IsProbabilityMeasure (G u)], Measurable G →
+        (∀ᵐ u ∂cascadeLaw(ζ), ∀ α, G u {α} = (∏ p, leafLabel u α p) /
+          ∑' β : Fin r → ℕ, ∏ p, leafLabel u β p) →
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), (Λ : Measure (ℕ → ℕ → ℝ × ℝ)) =
+            ((cascadeLaw(ζ)).bind fun u => Measure.infinitePi fun _ : ℕ => G u).map
+              (fun σ k k' => (q (Fin.prefixOverlap (σ k) (σ k')),
+                h (Fin.prefixOverlap (σ k) (σ k')))) →
+        Ψ Λ = ∫ u in (0 : ℝ)..1,
+          D (stepPath (r + 1) cascadePartition[r, ζ] (fun i => q (i - 1)) u) := by
+  obtain ⟨Ψ, hΨ, hΨc⟩ := exists_continuousMap_integral_cosh_tilt v (F := fun x => D x.1)
+    (M := ‖D‖) (by fun_prop) fun x => D.norm_coe_le_norm _
+  refine ⟨Ψ, hΨ, fun {r ζ h q} hζ0 hζ1 hmono hh hh0 hhv hq hq0 G _ hGm hG Λ hΛ =>
+    (hΨc hζ0 hζ1 hmono hh hh0 hhv hGm hG Λ hΛ).trans ?_⟩
+  have key := integral_cascade_tilt_gaussian_overlap_eq hζ0 hζ1 Real.lipschitzWith_log_cosh
+    (fun p => √(h (p + 1) - h p)) (ι := Unit) hmono hG (n := 2) (F := fun Q => D (q (Q 0 1)))
+    (C := ‖D‖) fun Q => D.norm_coe_le_norm _
+  simp only [Real.exp_sum, Real.exp_log (Real.cosh_pos _)] at key
+  rw [Fintype.card_fin]
+  exact key.trans (integral_cascade_overlap_eq_integral_stepPath hζ0 hζ1 hmono hq hq0 hGm hG
+    (K := Fin 2) D (by simp))
 
 /-- **The increment of the free energy at a fresh spin is at least the entropy.** Let `G i` be
 random probability measures, and let `g i` be centered Gaussian processes with bounded variances.
@@ -215,8 +304,10 @@ Let `Λ i` be the law of the array of the pairs (overlap, covariance of `g i`) o
   Ghirlanda–Guerra identities and the diagonal `1`;
 * under `Λ'`, the second component is `a(R)` off the diagonal and `a 1` on it, where `a` is
   nondecreasing and `0 ≤ a 0`;
-* the mean of `D(R₁₂) z₁ z₂` for the new spins `z₁` and `z₂` converges to `𝔼 D(R₁₂) R₁₂`, for every
-  bounded continuous `D`. This is the exchangeability of the new spin with the old ones.
+* under the law of two replicas with the density `cosh (g i)`, the difference of the means of
+  `D(R₁₂) z₁ z₂`, for the new spins `z₁` and `z₂`, and of `E(R₁₂)` tends to `0`, for all bounded
+  continuous `D` and `E` with `E x = x D x` on `[-1, 1]`. This is the exchangeability of the new
+  spin with the old ones.
 
 Then `𝔼 log ∫ cosh(g i s) dG i(s)` converges to a number `L`, and the Ising entropy of the quantile
 path of the overlap is at most `L + (𝔼 R₁₂ a(R₁₂) - a 1) / 2`. -/
@@ -239,11 +330,14 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
     {a : ℝ → ℝ} (ha : Monotone a) (ha0 : 0 ≤ a 0)
     (haΛ : ∀ᵐ X ∂(Λ' : Measure (ℕ → ℕ → ℝ × ℝ)), ∀ k,
       (∀ k', k ≠ k' → (X k k').2 = a (X k k').1) ∧ (X k k).2 = a 1)
-    (hexch : ∀ D : ℝ →ᵇ ℝ, Tendsto (fun i => ∫ a, ∫ ω, (∫ s, Real.cosh (g i s ω) ∂G i a)⁻¹ ^ 2 *
-      ∫ σ : Fin 2 → S i, D (q i (σ 0) (σ 1)).1 *
-        (Real.tanh (g i (σ 0) ω) * Real.tanh (g i (σ 1) ω)) *
-          ∏ k, Real.cosh (g i (σ k) ω) ∂Measure.pi (fun _ => G i a) ∂P i ∂μ i) l
-      (𝓝 (∫ R, D (R 0 1) * R 0 1 ∂(Γ : Measure (ℕ → ℕ → ℝ)))))
+    (hexch : ∀ D E : ℝ →ᵇ ℝ, (∀ x ∈ Icc (-1 : ℝ) 1, E x = D x * x) →
+      Tendsto (fun i => (∫ a, ∫ ω, (∫ s, Real.cosh (g i s ω) ∂G i a)⁻¹ ^ 2 *
+        ∫ σ : Fin 2 → S i, D (q i (σ 0) (σ 1)).1 *
+          (Real.tanh (g i (σ 0) ω) * Real.tanh (g i (σ 1) ω)) *
+            ∏ k, Real.cosh (g i (σ k) ω) ∂Measure.pi (fun _ => G i a) ∂P i ∂μ i) -
+        ∫ a, ∫ ω, (∫ s, Real.cosh (g i s ω) ∂G i a)⁻¹ ^ 2 *
+          ∫ σ : Fin 2 → S i, E (q i (σ 0) (σ 1)).1 *
+            ∏ k, Real.cosh (g i (σ k) ω) ∂Measure.pi (fun _ => G i a) ∂P i ∂μ i) l (𝓝 0))
     {p : ℝ → ℝ} (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
     ∃ L : ℝ, Tendsto (fun i => ∫ a, ∫ ω, Real.log (∫ s, Real.cosh (g i s ω) ∂G i a) ∂P i ∂μ i) l
         (𝓝 L) ∧
@@ -305,6 +399,7 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
   -- the values of the two functionals
   obtain ⟨Φ, hΦ, hΦc⟩ := exists_continuousMap_integral_log_integral_cosh (max v (a 1).toNNReal)
   choose Ψ hΨ hΨc using exists_continuousMap_integral_cosh_tilt_pair (max v (a 1).toNNReal)
+  choose Ψ' hΨ' hΨc' using exists_continuousMap_integral_cosh_tilt_overlap (max v (a 1).toNNReal)
   have hv' (i : ι) (s) : (q i s s).2 ≤ (max v (a 1).toNNReal : ℝ≥0) :=
     (hv i s).trans (NNReal.coe_le_coe.2 (le_max_left _ _))
   have htop (n : ℕ) : (θ₂ ∘ q' n) (r n) = a 1 := by simp only [comp_apply, hqr, hθ₂1]
@@ -326,17 +421,44 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
   have hΨv (D : ℝ →ᵇ ℝ) (n : ℕ) := hΨc D (hζ0 n) (hζ1 n) (hmono n) (hm₂ n)
     (by simp only [comp_apply, hq0, hθ₂0]) (hv'' n) (hm₁ n) (by simp only [comp_apply, hq0, hθ₁0])
     (G' n).measurable (hG' n) _ (hlaw n)
+  have hΨv' (D : ℝ →ᵇ ℝ) (n : ℕ) := hΨc' D (hζ0 n) (hζ1 n) (hmono n) (hm₂ n)
+    (by simp only [comp_apply, hq0, hθ₂0]) (hv'' n) (hm₁ n) (by simp only [comp_apply, hq0, hθ₁0])
+    (G' n).measurable (hG' n) _ (hlaw n)
+  have hq'P : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => stepPath (r (ns n) + 1)
+      cascadePartition[r (ns n), ζ (ns n)] (fun i => (θ₁ ∘ q' (ns n)) (i - 1)) u) atTop
+        (𝓝 (p u)) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo, hlimP, hpP] with u hu h1 h2
+    rw [h2]
+    exact ((hθ₁c.tendsto _).comp h1).congr fun n =>
+      ((hstep (ns n)).stepPath_comp (hstep₁ (ns n)) ⟨hu.1.le, hu.2⟩).symm
   have hΨΛ (D : ℝ →ᵇ ℝ) : Ψ D Λ' = ∫ u in (0 : ℝ)..1, D (p u) * p u := by
-    have h1 : ∫ u in (0 : ℝ)..1, D (p u) * p u =
-        ∫ R, D (R 0 1) * R 0 1 ∂(Γ : Measure (ℕ → ℕ → ℝ)) := by
-      rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-        ← integral_map (f := fun x => D x * x) (hae hp.isMonotonePath) (by fun_prop), hp.map_eq,
-        integral_map h01.aemeasurable (by fun_prop)]
-    rw [h1]
-    refine tendsto_nhds_unique (((Ψ D).continuous.tendsto Λ').comp hlim)
-      ((hexch D).congr fun i => ?_)
-    exact (hΨ D (S i) (q i) (hqm i) (hv' i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i)
-      (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i)).symm
+    -- a bounded continuous function `E` with `E x = D x * x` on `[-1, 1]`
+    obtain ⟨E, hE⟩ : ∃ E : ℝ →ᵇ ℝ, ∀ x ∈ Icc (-1 : ℝ) 1, E x = D x * x :=
+      ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x => D x * max (-1) (min 1 x))
+        (by fun_prop) (‖D‖ * 1) fun x => by
+          rw [norm_mul]
+          exact mul_le_mul (D.norm_coe_le_norm x) (abs_le.2 ⟨le_max_left _ _,
+            max_le (by norm_num) (min_le_left _ _)⟩) (norm_nonneg _) (norm_nonneg _), fun x hx => by
+        simp [min_eq_right hx.2, max_eq_right hx.1]⟩
+    have h1 : Ψ D Λ' = Ψ' E Λ' := by
+      refine sub_eq_zero.1 (tendsto_nhds_unique ((((Ψ D).continuous.tendsto Λ').comp hlim).sub
+        (((Ψ' E).continuous.tendsto Λ').comp hlim)) ((hexch D E hE).congr fun i => ?_))
+      exact (congrArg₂ (· - ·)
+        (hΨ D (S i) (q i) (hqm i) (hv' i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i)
+          (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i))
+        (hΨ' E (S i) (q i) (hqm i) (hv' i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i)
+          (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i))).symm
+    have h2 : Ψ' E Λ' = ∫ u in Ioo (0 : ℝ) 1, E (p u) := by
+      refine tendsto_nhds_unique (((Ψ' E).continuous.tendsto Λ').comp hΓΘ) (Tendsto.congr
+        (fun n => (hΨv' E (ns n)).symm) ?_)
+      simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+      exact tendsto_integral_of_dominated_convergence (fun _ => ‖E‖)
+        (fun n => (E.continuous.measurable.comp (measurable_stepPath _ _ _)).aestronglyMeasurable)
+        (integrable_const _) (fun n => ae_of_all _ fun u => E.norm_coe_le_norm _)
+        (hq'P.mono fun u hu => (E.continuous.tendsto _).comp hu)
+    rw [h1, h2, intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+    refine setIntegral_congr_fun measurableSet_Ioo fun u hu => hE _ ?_
+    exact Icc_subset_Icc_left (by norm_num) (hp.isMonotonePath.mem_Icc u hu)
   refine ⟨Φ Λ', ((Φ.continuous.tendsto Λ').comp hlim).congr fun i =>
     hΦ (S i) (q i) (hqm i) (hv' i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i)
       (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i), ?_⟩
@@ -345,11 +467,7 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
     (fun n => hstep₂ (ns n)) (fun n => (htop (ns n)).le) hp.isMonotonePath
     (p' := fun n => stepPath (r (ns n) + 1) cascadePartition[r (ns n), ζ (ns n)]
       (fun i => (θ₁ ∘ q' (ns n)) (i - 1)))
-    (fun n => (measurable_stepPath _ _ _).aemeasurable) ?_ (fun D => ?_) ham ?_ ?_).trans_eq ?_
-  · filter_upwards [hIoo, hlimP, hpP] with u hu h1 h2
-    rw [h2]
-    exact ((hθ₁c.tendsto _).comp h1).congr fun n =>
-      ((hstep (ns n)).stepPath_comp (hstep₁ (ns n)) ⟨hu.1.le, hu.2⟩).symm
+    (fun n => (measurable_stepPath _ _ _).aemeasurable) hq'P (fun D => ?_) ham ?_ ?_).trans_eq ?_
   · rw [← hΨΛ D]
     exact (((Ψ D).continuous.tendsto Λ').comp hΓΘ).congr fun n => hΨv D (ns n)
   · filter_upwards [hIoo, hlimP, haP] with u hu h1 h2

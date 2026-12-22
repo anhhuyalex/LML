@@ -23,6 +23,8 @@ quantile functions.
 ## Main results
 
 * `MeasureTheory.lintegral_ofReal_abs_sub_eq_of_monotoneOn`: the formula for the `L¹` distance.
+* `MeasureTheory.exists_seq_tendsto_ae_of_tendsto_map`: convergence in law gives almost everywhere
+  convergence along a subsequence.
 * `MeasureTheory.tendsto_integral_abs_sub_of_tendsto_map`: convergence in law gives convergence in
   `L¹`.
 * `MeasureTheory.ae_eq_of_monotoneOn_of_map_eq`: a monotone function is determined almost everywhere
@@ -185,6 +187,27 @@ theorem ae_eq_of_monotoneOn_of_map_eq (hp : AEMeasurable p μ) (hq : AEMeasurabl
   simp only [h, sub_self, abs_zero, ENNReal.ofReal_zero, lintegral_zero] at h0
   filter_upwards [(lintegral_eq_zero_iff' (hp.sub hq).norm.ennreal_ofReal).1 h0] with u hu
   exact sub_eq_zero.1 (abs_nonpos_iff.1 (ENNReal.ofReal_eq_zero.1 hu))
+
+/-- **Convergence in law of monotone functions gives almost everywhere convergence along a
+subsequence.** This is `tendsto_integral_abs_sub_of_tendsto_map` with the usual passage from `L¹` to
+almost everywhere convergence. -/
+theorem exists_seq_tendsto_ae_of_tendsto_map [IsProbabilityMeasure μ] {p : ℕ → S → ℝ}
+    (hp : ∀ n, AEMeasurable (p n) μ) (hq : AEMeasurable q μ) (hs : ∀ᵐ u ∂μ, u ∈ s)
+    (hpm : ∀ n, MonotoneOn (p n) s) (hqm : MonotoneOn q s) {a b : ℝ}
+    (hpb : ∀ n, ∀ u ∈ s, p n u ∈ Icc a b) (hqb : ∀ u ∈ s, q u ∈ Icc a b)
+    {ν : ℕ → ProbabilityMeasure ℝ} {ν' : ProbabilityMeasure ℝ}
+    (hν : ∀ n, (ν n : Measure ℝ) = μ.map (p n)) (hν' : (ν' : Measure ℝ) = μ.map q)
+    (h : Tendsto ν atTop (𝓝 ν')) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ u ∂μ, Tendsto (fun n => p (ns n) u) atTop (𝓝 (q u)) := by
+  have hint {p : S → ℝ} (hp : AEMeasurable p μ) (hb : ∀ u ∈ s, p u ∈ Icc a b) : Integrable p μ :=
+    Integrable.of_mem_Icc a b hp (hs.mono fun u hu => hb u hu)
+  have hd (n : ℕ) := (hint (hp n) (hpb n)).sub (hint hq hqb)
+  refine TendstoInMeasure.exists_seq_tendsto_ae
+    (tendstoInMeasure_of_tendsto_eLpNorm (E := ℝ) one_ne_zero ?_)
+  simp_rw [fun n => eLpNorm_one_eq_lintegral_eNorm (hd n).aestronglyMeasurable]
+  exact (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal
+    (tendsto_integral_abs_sub_of_tendsto_map hp hq hs hpm hqm hpb hqb hν hν' h)).congr fun n =>
+      ofReal_integral_norm_eq_lintegral_eNorm (hd n)
 
 /-- **The quantile function.** Every probability measure on an interval `[a, b]` is the law of a
 monotone function on `(0, 1)` with values in `[a, b]`, for the uniform law on `(0, 1)`. -/

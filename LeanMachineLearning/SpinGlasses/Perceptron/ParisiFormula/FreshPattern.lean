@@ -144,6 +144,18 @@ theorem IsQuantilePath.comp {Γ Γ' : Measure (ℕ → ℕ → ℝ)} {p θ : ℝ
       h.map_eq, Measure.map_map hθ.measurable (by fun_prop), hΓ]
     rfl
 
+/-- If laws of arrays converge, then the laws of their quantile paths converge. -/
+private theorem IsQuantilePath.tendsto_map {ι : Type*} {l : Filter ι}
+    {Γ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΓ : Tendsto Γ l (𝓝 Γ')) :
+    Tendsto (fun i => (Γ i).map fun R => R 0 1) l (𝓝 (Γ'.map fun R => R 0 1)) :=
+  ((ProbabilityMeasure.continuous_map (by fun_prop)).tendsto Γ').comp hΓ
+
+/-- A quantile path is measurable up to null sets. -/
+theorem IsQuantilePath.aemeasurable {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
+    (h : IsQuantilePath Γ p) : AEMeasurable p (volume.restrict (Ioo 0 1)) :=
+  aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.isMonotonePath.monotoneOn
+
 /-- If laws of arrays converge, then their quantile paths converge in the mean. -/
 theorem IsQuantilePath.tendsto_integral_abs_sub {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated]
@@ -151,18 +163,14 @@ theorem IsQuantilePath.tendsto_integral_abs_sub {ι : Type*} {l : Filter ι}
     (hΓ : Tendsto Γ l (𝓝 Γ')) {p : ι → ℝ → ℝ} {p' : ℝ → ℝ}
     (hp : ∀ i, IsQuantilePath (Γ i : Measure (ℕ → ℕ → ℝ)) (p i))
     (hp' : IsQuantilePath (Γ' : Measure (ℕ → ℕ → ℝ)) p') :
-    Tendsto (fun i => ∫ u in Ioo (0 : ℝ) 1, |p i u - p' u|) l (𝓝 0) := by
-  have hae {p : ℝ → ℝ} (h : IsMonotonePath 1 p) : AEMeasurable p (volume.restrict (Ioo 0 1)) :=
-    aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
+    Tendsto (fun i => ∫ u in Ioo (0 : ℝ) 1, |p i u - p' u|) l (𝓝 0) :=
   have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-  have hR : Continuous fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
-  exact tendsto_integral_abs_sub_of_tendsto_map (fun i => hae (hp i).isMonotonePath)
-    (hae hp'.isMonotonePath) (ae_restrict_mem measurableSet_Ioo)
-    (fun i => (hp i).isMonotonePath.monotoneOn) hp'.isMonotonePath.monotoneOn
-    (fun i => (hp i).isMonotonePath.mem_Icc) hp'.isMonotonePath.mem_Icc
-    (ν := fun i => (Γ i).map fun R => R 0 1) (ν' := Γ'.map fun R => R 0 1)
-    (fun i => (hp i).map_eq.symm) hp'.map_eq.symm
-    (((ProbabilityMeasure.continuous_map hR).tendsto Γ').comp hΓ)
+  tendsto_integral_abs_sub_of_tendsto_map (fun i => (hp i).aemeasurable) hp'.aemeasurable
+    (ae_restrict_mem measurableSet_Ioo) (fun i => (hp i).isMonotonePath.monotoneOn)
+    hp'.isMonotonePath.monotoneOn (fun i => (hp i).isMonotonePath.mem_Icc)
+    hp'.isMonotonePath.mem_Icc (ν := fun i => (Γ i).map fun R => R 0 1)
+    (ν' := Γ'.map fun R => R 0 1) (fun i => (hp i).map_eq.symm) hp'.map_eq.symm
+    (IsQuantilePath.tendsto_map hΓ)
 
 /-- If laws of arrays converge, then their quantile paths converge almost everywhere along a
 subsequence. -/
@@ -171,16 +179,14 @@ theorem IsQuantilePath.exists_seq_tendsto_ae {Γ : ℕ → ProbabilityMeasure (�
     {p' : ℝ → ℝ} (hp : ∀ n, IsQuantilePath (Γ n : Measure (ℕ → ℕ → ℝ)) (p n))
     (hp' : IsQuantilePath (Γ' : Measure (ℕ → ℕ → ℝ)) p') :
     ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
-      Tendsto (fun n => p (ns n) u) atTop (𝓝 (p' u)) := by
-  have hint {p : ℝ → ℝ} (h : IsMonotonePath 1 p) : Integrable p (volume.restrict (Ioo 0 1)) :=
-    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1 h.intervalIntegrable
-  have h (n : ℕ) := (hint (hp n).isMonotonePath).sub (hint hp'.isMonotonePath)
-  refine TendstoInMeasure.exists_seq_tendsto_ae
-    (tendstoInMeasure_of_tendsto_eLpNorm (E := ℝ) one_ne_zero ?_)
-  simp_rw [fun n => eLpNorm_one_eq_lintegral_eNorm (h n).aestronglyMeasurable]
-  exact (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal
-    (IsQuantilePath.tendsto_integral_abs_sub hΓ hp hp')).congr fun n =>
-      ofReal_integral_norm_eq_lintegral_eNorm (h n)
+      Tendsto (fun n => p (ns n) u) atTop (𝓝 (p' u)) :=
+  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
+  exists_seq_tendsto_ae_of_tendsto_map (fun i => (hp i).aemeasurable) hp'.aemeasurable
+    (ae_restrict_mem measurableSet_Ioo) (fun i => (hp i).isMonotonePath.monotoneOn)
+    hp'.isMonotonePath.monotoneOn (fun i => (hp i).isMonotonePath.mem_Icc)
+    hp'.isMonotonePath.mem_Icc (ν := fun i => (Γ i).map fun R => R 0 1)
+    (ν' := Γ'.map fun R => R 0 1) (fun i => (hp i).map_eq.symm) hp'.map_eq.symm
+    (IsQuantilePath.tendsto_map hΓ)
 
 /-- The step path of a cascade is the quantile path of the law of its overlaps. -/
 theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
