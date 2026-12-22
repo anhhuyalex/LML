@@ -2727,7 +2727,7 @@ separate support lemma is needed.
 1. *(Done: the integrability facts are now the private lemma `integrable_spike_derivative_term`.)* `integral_spike_derivative_integrand_le` (`SpikeUpperBound.lean`) was 51 lines; split off the integrability facts
    `hi, hleft, hright` into one lemma (they are the same three facts as in `neg_le_spike_derivative_value`).
 2. The two proofs `hasDerivAt_integral_separableLogZ` (53) and `hasDerivAt_integral_integral_separableLogZ` (57) in
-   `SeparableChannel.lean` are still over 50 lines (open since the Chapter 8 refactor list).
+   `SeparableChannel.lean` *(done: helpers `abs_two_mul_mul_le_of_abs_le`, `abs_integral_separableLogZ_le`)* were over 50 lines.
 3. *(`Gaussian/Interpolation/Covariance.lean` done: it now calls `Real.neg_half_le_sub_of_le_deriv` with `K = 0` for the sign-only case.)* *(`Moments/GaussianLogSumExpConcentration.lean` done too, also removing an `nlinarith`.)* Old text: the argument was written out in
    `GaussianLogSumExpConcentration.lean:535`; it should call
    `sub_le_half_of_deriv_le` / `neg_half_le_sub_of_le_deriv` (`SinCosEndpoint.lean`). Check the other callers of the

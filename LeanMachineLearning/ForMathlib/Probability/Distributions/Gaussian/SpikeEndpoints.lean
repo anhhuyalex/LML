@@ -96,6 +96,51 @@ theorem separableLogZ_site_eq {s : ℝ} (hs : 0 ≤ s) (μ : Measure ℝ) (ξ z 
   ring
 
 omit [LinearOrder ι] in
+/-- **The endpoint `θ = 0` at a fixed hidden signal `x₀`:** the expected log-partition function of
+the sites is the sum over coordinates of the scalar channel's expected log-partition function. -/
+theorem integral_separableLogZ_site_eq_sum (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) (x₀ : ι → ℝ) :
+    ∫ z, separableLogZ (Measure.pi fun _ : ι => μ) (fun _ => √s) (fun i (x : ι → ℝ) => x i) x₀ z
+        ∂Measure.pi (fun _ : ι => gaussianReal 0 1) =
+      ∑ i : ι, ∫ ω, Real.log (scalarChannelZ μ s (√s * x₀ i + ω)) ∂gaussianReal 0 1 := by
+  have hint (i : ι) : Integrable (fun z : ι → ℝ => Real.log (scalarChannelZ μ s (√s * x₀ i + z i)))
+      (Measure.pi fun _ : ι => gaussianReal 0 1) :=
+    (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i).integrable_comp_of_integrable
+      (g := fun ω => Real.log (scalarChannelZ μ s (√s * x₀ i + ω)))
+      (integrable_log_scalarChannelZ_gaussian μ hμ hs (x₀ i))
+  simp only [separableLogZ_site_eq hs, log_spikeScalarZ_eq_sum μ hμ hs]
+  rw [integral_finsetSum _ fun i _ => hint i]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  exact (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i).integral_comp_of_aestronglyMeasurable
+    (g := fun ω => Real.log (scalarChannelZ μ s (√s * x₀ i + ω)))
+    ((continuous_log_scalarChannelZ hμ hs).comp (continuous_const.add continuous_id)
+      |>.aestronglyMeasurable)
+
+omit [LinearOrder ι] in
+/-- **Averaging the fixed-signal site endpoint over the hidden signal** gives `N Φ_den(s)`. -/
+theorem integral_sum_integral_log_scalarChannelZ_eq (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {R s : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) :
+    ∫ x₀, ∑ i : ι, ∫ ω, Real.log (scalarChannelZ μ s (√s * x₀ i + ω)) ∂gaussianReal 0 1
+        ∂Measure.pi (fun _ : ι => μ) = Fintype.card ι * scalarChannelFreeEntropy μ s := by
+  obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
+  have hfi : Integrable (fun q : ℝ × ℝ => Real.log (scalarChannelZ μ s (√s * q.1 + q.2)))
+      (μ.prod (gaussianReal 0 1)) := by
+    simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs (φ := fun _ => 1)
+      continuous_const (continuous_log_scalarChannelZ hμ hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
+  have hmarg : Integrable (fun a => ∫ ω, Real.log (scalarChannelZ μ s (√s * a + ω))
+      ∂gaussianReal 0 1) μ := hfi.integral_prod_left
+  have hI (i : ι) : Integrable (fun x₀ : ι → ℝ => ∫ ω, Real.log
+      (scalarChannelZ μ s (√s * x₀ i + ω)) ∂gaussianReal 0 1) (Measure.pi fun _ : ι => μ) :=
+    (measurePreserving_eval (fun _ : ι => μ) i).integrable_comp_of_integrable hmarg
+  rw [integral_finsetSum _ fun i _ => hI i]
+  have hterm (i : ι) : ∫ x₀, ∫ ω, Real.log (scalarChannelZ μ s (√s * x₀ i + ω))
+      ∂gaussianReal 0 1 ∂Measure.pi (fun _ : ι => μ) = scalarChannelFreeEntropy μ s := by
+    rw [(measurePreserving_eval (fun _ : ι => μ) i).integral_comp_of_aestronglyMeasurable
+      (g := fun a => ∫ ω, Real.log (scalarChannelZ μ s (√s * a + ω)) ∂gaussianReal 0 1)
+      hmarg.aestronglyMeasurable, scalarChannelFreeEntropy_def, integral_prod _ hfi]
+  simp only [hterm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+omit [LinearOrder ι] in
 /-- **The endpoint `θ = 0`:** `N` parallel scalar channels, free entropy `N Φ_den(s)`. -/
 theorem separableFreeEntropy_site_eq_mul (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) [Nonempty ι] :

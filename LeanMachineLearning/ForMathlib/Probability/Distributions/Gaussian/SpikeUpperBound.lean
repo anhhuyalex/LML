@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparableChannelEndpoints
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeGuerra
 
 /-!
@@ -113,6 +114,28 @@ theorem integral_separableLogZ_spikeStrength_pi_div_two_le
       exact mul_le_mul_of_nonneg_left
         (integral_spike_derivative_integrand_le hv hR0 hR hlam ξ r hbin) hsc
   linarith only [hle]
+
+/-- **One overlap bin at a fixed hidden signal.** For a bin `S` of positive mass, the expected
+log-partition function of the spike-Wigner channel restricted to `S` is at most the expected
+log-partition function of the pure-site channel on the whole space, minus `lam * N * m² / 4`, up to
+the errors of `integral_separableLogZ_spikeStrength_pi_div_two_le`. -/
+theorem integral_separableLogZ_spikeStrength_restrict_le {ν : Measure α} [IsFiniteMeasure ν]
+    (hv : ∀ i, Measurable fun x => v x i) (hR0 : 0 ≤ R) (hR : ∀ x i, |v x i| ≤ R)
+    (hlam : 0 ≤ lam) (hm : 0 ≤ m) (ξ : α) {S : Set α} (hS : MeasurableSet S) (hνS : ν S ≠ 0)
+    (hbin : ∀ x ∈ S, |(∑ i, v ξ i * v x i) - Fintype.card ι * m| ≤ Fintype.card ι * ε) :
+    (∫ z, separableLogZ (ν.restrict S) (spikeStrength lam m (π / 2)) (spikeFeature v) ξ z ∂Pz) ≤
+      (∫ z, separableLogZ ν (spikeStrength lam m 0) (spikeFeature v) ξ z ∂Pz) -
+        lam * Fintype.card ι * m ^ 2 / 4 + lam * Fintype.card ι * ε ^ 2 / 2 + lam * R ^ 4 / 2 := by
+  have : NeZero (ν.restrict S) :=
+    ⟨fun h => hνS (by rw [← Measure.restrict_apply_univ, h]; rfl)⟩
+  have : NeZero ν := ⟨fun h => hνS (by simp [h])⟩
+  have hu := measurable_spikeFeature hv
+  have hub := abs_spikeFeature_le hR hR0
+  have hmain := integral_separableLogZ_spikeStrength_pi_div_two_le (T := ν.restrict S) hv hR0 hR
+    hlam hm ξ (ε := ε) (ae_restrict_of_forall_mem hS hbin)
+  have hmono := integral_separableLogZ_restrict_le (ν := ν) (S := S) hu hub
+    (spikeStrength lam m 0) (fun k => abs_spikeStrength_le lam m 0 k) ξ
+  linarith only [hmain, hmono]
 
 
 end ProbabilityTheory

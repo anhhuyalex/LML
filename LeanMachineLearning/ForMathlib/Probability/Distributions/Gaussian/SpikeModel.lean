@@ -302,6 +302,24 @@ theorem log_spikeScalarZ_eq_sum (μ : Measure ℝ) [IsProbabilityMeasure μ] {R 
     log (spikeScalarZ μ s x₀ ω) = ∑ i : ι, log (scalarChannelZ μ s (√s * x₀ i + ω i)) := by
   rw [spikeScalarZ_eq_prod, Real.log_prod fun i _ => (scalarChannelZ_pos hμ hs _).ne']
 
+/-- At a fixed hidden value `a`, the log-partition function of the scalar channel is integrable
+in the Gaussian noise. -/
+theorem integrable_log_scalarChannelZ_gaussian (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) (a : ℝ) :
+    Integrable (fun ω => log (scalarChannelZ μ s (√s * a + ω))) (gaussianReal 0 1) := by
+  obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
+  refine ((integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) c).const_mul
+    (C * exp (c * |√s * a|))).mono'
+    ((continuous_log_scalarChannelZ hμ hs).comp (continuous_const.add continuous_id)
+      |>.aestronglyMeasurable) (ae_of_all _ fun ω => ?_)
+  have h := hb s ⟨hs, le_rfl⟩ (√s * a + ω)
+  calc ‖log (scalarChannelZ μ s (√s * a + ω))‖ ≤ C * exp (c * |√s * a + ω|) := by
+        simpa [Real.norm_eq_abs] using h
+    _ ≤ C * exp (c * |√s * a|) * exp (c * |ω|) := by
+        rw [mul_assoc, ← Real.exp_add]
+        exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by
+          linarith [mul_le_mul_of_nonneg_left (abs_add_le (√s * a) ω) hc])) hC
+
 omit [LinearOrder ι] in
 /-- Each site of the parallel scalar problem sees `(x*_i, ω_i)` with law `μ ⊗ N(0, 1)`. -/
 theorem measurePreserving_spikeScalar_coord (μ : Measure ℝ) [IsProbabilityMeasure μ] (i : ι) :

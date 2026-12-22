@@ -85,4 +85,29 @@ theorem separableLogZ_congr_ae {u u' : K → α → ℝ} {ξ : α}
   filter_upwards [h] with x hx
   simp only [hx]
 
+/-- **Restricting the reference measure can only decrease the log-partition function.** -/
+theorem separableLogZ_restrict_le [IsFiniteMeasure ν] {S : Set α} {u : K → α → ℝ}
+    (hu : ∀ k, Measurable (u k)) {B A : ℝ} (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ)
+    (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) [NeZero (ν.restrict S)] :
+    separableLogZ (ν.restrict S) a u ξ z ≤ separableLogZ ν a u ξ z := by
+  have hm : Measurable (gaussianSignalEnergy (separableSignal a u)
+      (fun k => separableSignal a u ξ k + z k)) :=
+    (measurable_gaussianSignalEnergy (measurable_separableSignal hu a)).comp
+      (measurable_const.prodMk measurable_id)
+  have hb := fun x => (abs_le.1 (abs_separableEnergy_le hub a ha ξ z x)).2
+  have hint := integrable_exp_of_ae_le (μ := ν) hm.aemeasurable (ae_of_all _ hb)
+  rw [separableLogZ_def, separableLogZ_def]
+  exact Real.log_le_log (integral_exp_pos_of_ae_le (μ := ν.restrict S) hm.aemeasurable
+    (ae_of_all _ hb)) (integral_mono_measure Measure.restrict_le_self
+      (ae_of_all _ fun x => (Real.exp_pos _).le) hint)
+
+/-- **Restricting the reference measure can only decrease the expected log-partition function.** -/
+theorem integral_separableLogZ_restrict_le [IsFiniteMeasure ν] [NeZero ν] {S : Set α}
+    {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B A : ℝ} (hub : ∀ k x, |u k x| ≤ B)
+    (a : K → ℝ) (ha : ∀ k, |a k| ≤ A) (ξ : α) [NeZero (ν.restrict S)] :
+    ∫ z, separableLogZ (ν.restrict S) a u ξ z ∂Measure.pi (fun _ : K => gaussianReal 0 1) ≤
+      ∫ z, separableLogZ ν a u ξ z ∂Measure.pi fun _ : K => gaussianReal 0 1 :=
+  integral_mono (integrable_separableLogZ hu hub a ha ξ) (integrable_separableLogZ hu hub a ha ξ)
+    fun z => separableLogZ_restrict_le hu hub a ha ξ z
+
 end ProbabilityTheory

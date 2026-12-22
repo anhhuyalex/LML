@@ -95,7 +95,7 @@ do") and then the detailed L5 plan [`docs/Zdeborova_L5_plan.md`](docs/Zdeborova_
    shorter, record why): rederive `hasDerivAt_scalarChannelFreeEntropy` from `hasDerivAt_separableFreeEntropy`; extract
    the cavity-path boilerplate (`hRint/hRcont/hRb/hRz`) shared by `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`
    and `SeparableChannel.lean`; use `integrable_of_measurable_bound` in `SignalChannel.lean` and the `VectorSpins` files;
-   split `hasDerivAt_integral_separableLogZ` and `hasDerivAt_integral_integral_separableLogZ` (over 50 lines).
+   (done) the two long `SeparableChannel.lean` proofs are split.
 3. **L5, the upper bound, following [`docs/Zdeborova_L5_plan.md`](docs/Zdeborova_L5_plan.md) (work packages P1–P7).**
    The idea in four lines, so that you do not rediscover it: (i) fix the hidden signal `x*` and a bin
    `S = {x : |x*·x/N − M| ≤ ε}` and interpolate with the same angle `θ` as in `SpikeGuerra.lean` but with the
