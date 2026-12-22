@@ -90,9 +90,9 @@ theorem integral_patternField_mul_patternField_pi {N : ℕ} {κ : Type*} [Fintyp
 
 /-- **Restored patterns in the limit.** Consider perceptrons with `N i` spins, `M i + m` patterns
 and any independent additional energy, and the systems without the last `m` patterns. Suppose that
-the laws of the overlap arrays of the systems with `M i` patterns converge to `Γ`. If `Ψ` computes the
-restored mean of the bounded test `F`, then the replica averages of `F` at the overlaps and at the
-fields of the last `m` patterns, for the systems with `M i + m` patterns, converge to `Ψ Γ`. -/
+the laws of the overlap arrays of the systems with `M i` patterns converge to `Γ`. If `Ψ` computes
+the restored mean of the bounded test `F`, then the replica averages of `F` at the overlaps and at
+the fields of the last `m` patterns, for the systems with `M i + m` patterns, converge to `Ψ Γ`. -/
 theorem tendsto_integral_integral_patterns_add {ι : Type*} {l : Filter ι} {N M : ι → ℕ} {m : ℕ}
     (hf : Measurable f) {Ω : ι → Type} [∀ i, MeasurableSpace (Ω i)] {Q : ∀ i, Measure (Ω i)}
     [∀ i, IsProbabilityMeasure (Q i)] {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ}
@@ -121,17 +121,26 @@ theorem tendsto_integral_integral_patterns_add {ι : Type*} {l : Filter ι} {N M
 
 /-- Restoring finitely many patterns preserves the Ghirlanda–Guerra limit
 (OpenAI, Proposition 6.2, step (b)). Compare systems with `N i` spins, `M i + m` and `M i`
-patterns, and the same perturbation. If the laws of the overlap arrays of the system with `M i`
-patterns converge to a Ghirlanda–Guerra overlap law `Γ`, and those of the system with `M i + m`
-patterns converge to `Γ'`, then all bounded continuous tests of finitely many overlaps have the
-same averages under `Γ'` and `Γ`. The activation `f` is bounded and Lipschitz. -/
+patterns, and the same independent additional energy, for example the perturbation. If the laws of
+the overlap arrays of the system with `M i` patterns converge to a Ghirlanda–Guerra overlap law `Γ`,
+and those of the system with `M i + m` patterns converge to `Γ'`, then all bounded continuous tests
+of finitely many overlaps have the same averages under `Γ'` and `Γ`. The activation `f` is bounded
+and Lipschitz. -/
 theorem integral_eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filter ι}
-    [l.NeBot] {N M : ι → ℕ} (m : ℕ) {L : ℝ≥0} (hf : LipschitzWith L f) {B : ℝ} (hB : ∀ x, |f x| ≤ B)
-    {s : ι → ℝ} {y : ι → ℕ → ℝ} {Λ Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    [l.NeBot] {N M : ι → ℕ} (m : ℕ) {L : ℝ≥0} (hf : LipschitzWith L f) {B : ℝ}
+    (hB : ∀ x, |f x| ≤ B) {Ω : ι → Type} [∀ i, MeasurableSpace (Ω i)] {Q : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (Q i)] {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ}
+    (hH : ∀ i σ, Measurable fun q => H i q σ) {Λ Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
     {Γ' Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΛ : Tendsto Λ l (𝓝 Γ'))
     (hΛo : Tendsto Λo l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
-    (hΛeq : ∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i + m, f, s i, y i])
-    (hΛoeq : ∀ i, (Λo i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i])
+    (hΛeq : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+      ((patternLaw[M i + m, N i].prod (Q i)).bind fun z =>
+        Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map fun σ k k' => overlap[N i, σ k, σ k'])
+    (hΛoeq : ∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
+      ((patternLaw[M i, N i].prod (Q i)).bind fun z =>
+        Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map fun σ k k' => overlap[N i, σ k, σ k'])
     {n : ℕ} {F : (Fin n → Fin n → ℝ) → ℝ} (hF : Continuous F) {K : ℝ} (hK : ∀ Q, |F Q| ≤ K) :
     ∫ R, F (fun k k' => R k k') ∂(Γ' : Measure (ℕ → ℕ → ℝ)) =
       ∫ R, F (fun k k' => R k k') ∂(Γ : Measure (ℕ → ℕ → ℝ)) := by
@@ -141,10 +150,8 @@ theorem integral_eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filte
   refine tendsto_nhds_unique ((ProbabilityMeasure.tendsto_integral_of_ae_abs_le hΛ hFc (K := K)
     (.of_forall fun _ => .of_forall fun _ => hK _)).2) ?_
   rw [← h2 Γ hΓ]
-  refine (tendsto_integral_integral_patterns_add hf.continuous.measurable
-    (Q := fun i => tensorField[N i])
+  refine (tendsto_integral_integral_patterns_add hf.continuous.measurable hH
     (F := fun p : (Fin n → Fin n → ℝ) × (Fin n → Fin m → ℝ) => F p.1)
-    (H := fun i t σ => perturbation[N i, s i, y i, σ, t]) (fun i σ => measurable_tsum_dotProduct _)
     hΛo hΛoeq (hF.measurable.comp measurable_fst) (fun p => hK p.1) h1).congr fun i => ?_
   have hq : Measurable fun σ : ℕ → Fin (N i) → ℤˣ => fun k k' => overlap[N i, σ k, σ k'] := by
     fun_prop
@@ -152,8 +159,8 @@ theorem integral_eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filte
     hFc.aestronglyMeasurable]
   exact (Measure.integral_bind_infinitePi_comp
     (g := fun σ : Fin n → Fin (N i) → ℤˣ => F fun k k' => overlap[N i, σ k, σ k'])
-    (measurable_count_tilted _ fun σ => by have := hf.continuous; fun_prop) Fin.val_injective
-    (measurable_of_countable _).stronglyMeasurable
+    (measurable_count_tilted _ fun σ => by have := hf.continuous; have := hH i σ; fun_prop)
+    Fin.val_injective (measurable_of_countable _).stronglyMeasurable
     fun σ => (Real.norm_eq_abs _).trans_le (hK _)).symm
 
 /-- Restoring finitely many patterns preserves the Ghirlanda–Guerra limit. Under the hypotheses of
@@ -161,15 +168,24 @@ theorem integral_eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filte
 system with `M i + m` patterns is the Ghirlanda–Guerra limit `Γ` of the system with `M i`
 patterns. -/
 theorem eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filter ι}
-    [l.NeBot] {N M : ι → ℕ} (m : ℕ) {L : ℝ≥0} (hf : LipschitzWith L f) {B : ℝ} (hB : ∀ x, |f x| ≤ B)
-    {s : ι → ℝ} {y : ι → ℕ → ℝ} {Λ Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    [l.NeBot] {N M : ι → ℕ} (m : ℕ) {L : ℝ≥0} (hf : LipschitzWith L f) {B : ℝ}
+    (hB : ∀ x, |f x| ≤ B) {Ω : ι → Type} [∀ i, MeasurableSpace (Ω i)] {Q : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (Q i)] {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ}
+    (hH : ∀ i σ, Measurable fun q => H i q σ) {Λ Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
     {Γ' Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΛ : Tendsto Λ l (𝓝 Γ'))
     (hΛo : Tendsto Λo l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
-    (hΛeq : ∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i + m, f, s i, y i])
-    (hΛoeq : ∀ i, (Λo i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i]) :
+    (hΛeq : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+      ((patternLaw[M i + m, N i].prod (Q i)).bind fun z =>
+        Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map fun σ k k' => overlap[N i, σ k, σ k'])
+    (hΛoeq : ∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
+      ((patternLaw[M i, N i].prod (Q i)).bind fun z =>
+        Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map
+            fun σ k k' => overlap[N i, σ k, σ k']) :
     Γ' = Γ :=
   ProbabilityMeasure.toMeasure_injective <| Measure.ext_of_forall_integral_block_eq fun _ F =>
-    integral_eq_of_tendsto_overlapArray_patterns_add m hf hB hΛ hΛo hΓ hΛeq hΛoeq F.continuous
+    integral_eq_of_tendsto_overlapArray_patterns_add m hf hB hH hΛ hΛo hΓ hΛeq hΛoeq F.continuous
       fun Q => (Real.norm_eq_abs _).symm.trans_le (F.norm_coe_le_norm Q)
 
 end SpinGlasses

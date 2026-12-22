@@ -2604,8 +2604,49 @@ Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be contin
 (3) This is Lemma~\ref{lem:pp:array-compactness} with $A=M$.
 \end{proof}
 
+\begin{proposition}[Deterministic covariance and cavity correction]\label{prop:pp:restored-covariance}
+  \lean{SpinGlasses.tendsto_integral_integral_mul_mean_patterns,
+        SpinGlasses.tendsto_integral_integral_mean_patterns_sq,
+        SpinGlasses.abs_inv_mul_sum_le_of_div_le,
+        SpinGlasses.integral_eq_of_tendsto_patternArray,
+        SpinGlasses.map_overlap_patternArray_eq,
+        SpinGlasses.moments_of_tendsto_patternArray,
+        ProbabilityTheory.map_apply_apply_eq_of_forall_perm,
+        SpinGlasses.ae_restored_covariance_of_tendsto,
+        SpinGlasses.exists_good_parameters_forall_restored_covariance}
+  \leanok
+  \uses{thm:pp:finite-gg, thm:pp:restoration-overlap-law, thm:pp:restored-pair-moment, lem:pp:conditional-mean, lem:pp:pattern-exchangeability, lem:pp:pattern-ibp}
+Let $f$ be twice continuously differentiable with compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i+2$ patterns, where $(M_i+2)/N_i\to\alpha$, and add the perturbation with the scale $s_i\to\infty$ and $M_i/s_i^4\to0$. There are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ of parameters, whose uniform probability tends to $1$, with the following property for all parameters $y_i$ that lie in $S_i$ eventually, and along every subsequence.
+
+Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ converge weakly, and write $(R_{lm},B_{lm})$ and $C_l$ for the entries of the limit. Suppose also that the overlap laws of the systems with $M_i$ patterns and the same perturbation converge to $\Gamma$. Let $\mu$ be the law of $R_{12}$ under $\Gamma$. Then the overlap array $(R_{lm})$ of the first limit has the law $\Gamma$, and there are a nondecreasing function $a:\mathbb R\to[0,\alpha\|f'\|_\infty^2]$ and a constant $c$ such that almost surely
+\[
+ B_{lm}=a(R_{lm})\quad(l\ne m),\qquad B_{ll}=a_d,\qquad C_l=c,\qquad a_d=a(1),
+\]
+\[
+ c+a_d=\int r\,a(r)\,\mu(dr).
+\]
+Since $a$ is nondecreasing, $a\le a_d$ on $[0,1]$.
+
+The conclusion holds more generally for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activation $f$ is then bounded and twice continuously differentiable, with $f'$, $f''$ and $x f'(x)$ bounded.
+\end{proposition}
+\begin{proof}
+  \leanok
+The sets $S_i$ are those of Theorem~\ref{thm:pp:finite-gg} for the systems with $M_i$ patterns, so $\Gamma$ is a Ghirlanda--Guerra overlap law. By Theorem~\ref{thm:pp:restoration-overlap-law} with $m=2$, the overlaps of the full systems have the same limit law $\Gamma$.
+
+\emph{Moments.} Let $A_a$ be a bounded continuous function of the fields of the pattern $a$ at two replicas, and let $\bar A=N^{-1}\sum_{a}A_a$. By Lemma~\ref{lem:pp:pattern-exchangeability}, with $P=M+2$ patterns in total,
+\[
+ \mathbb E\langle D(R_{12})\,\bar A\rangle=\frac{P}{N}\,\mathbb E\langle D(R_{12})\,A_{P}\rangle,\qquad
+ \mathbb E\langle\bar A^2\rangle=\frac{P(P-1)}{N^2}\,\mathbb E\langle A_{P-1}A_{P}\rangle+\frac{P}{N^2}\,\mathbb E\langle A_P^2\rangle .
+\]
+The last term tends to $0$, because $N\to\infty$ and $A$ is bounded. The other means are restored means at the last two patterns, so by Theorem~\ref{thm:pp:restoration-overlap-law} they converge to continuous functions of the overlap law, evaluated at $\Gamma$.
+
+\emph{Identification.} Take $A_a=f'(b_a(\sigma^1))f'(b_a(\sigma^2))$. By Theorem~\ref{thm:pp:restored-pair-moment} there is one nondecreasing $a_0$ with values in $[0,\|f'\|_\infty^2]$ such that, with $a=\alpha a_0$, the limits are $\mathbb E[D(R_{12})B_{12}]=\int D\,a\,d\mu$ and $\mathbb E[B_{12}^2]=\int a^2\,d\mu$. By Lemma~\ref{lem:pp:conditional-mean}, $B_{12}=a(R_{12})$ almost surely. The same theorem with $A_a=f'(b_a(\sigma^1))^2$ gives $\mathbb E B_{11}=a(1)$ and $\mathbb E B_{11}^2=a(1)^2$, so $B_{11}$ is the constant $a(1)$. With $A_a=f''(b_a(\sigma^1))-b_a(\sigma^1)f'(b_a(\sigma^1))$ it gives a constant $c$ with $\mathbb E C_1=c$ and $\mathbb E C_1^2=c^2$, so $C_1=c$. The same computation holds for every pair of distinct replicas, and all pairs of $\Gamma$ have the law $\mu$ by exchangeability. There are countably many pairs.
+
+\emph{The identity.} Lemma~\ref{lem:pp:pattern-ibp} gives $\mathbb E[C_1+B_{11}]=\mathbb E[R_{12}B_{12}]$ in the limit. Insert the values above.
+\end{proof}
+
 \begin{remark}[Proposition~6.2 needs $N\to\infty$]\label{rem:pp:spins-to-infinity}
-Proposition~6.2 states that $B_{ll}=a_d$ is a constant in the array limit. Lemma~\ref{lem:pp:one-spin} is a counterexample to the same statement for a sequence of systems in which $N$ does not tend to infinity. Take $f\ne0$ even, smooth and with compact support, so that $f'$ is odd and not identically zero. Take $N_i=1$ and $M_i=M\ge2$ for all $i$, and perturbation scales $s_i\to\infty$. Then $M_i/N_i\to\alpha=M$ and $M_i/s_i^4\to0$, and the conclusion fails for every choice of the perturbation parameters.
+Proposition~\ref{prop:pp:restored-covariance} (Proposition~6.2 of the paper) states that $B_{ll}=a_d$ is a constant in the array limit. Lemma~\ref{lem:pp:one-spin} is a counterexample to the same statement for a sequence of systems in which $N$ does not tend to infinity. Take $f\ne0$ even, smooth and with compact support, so that $f'$ is odd and not identically zero. Take $N_i=1$ and $M_i=M\ge2$ for all $i$, and perturbation scales $s_i\to\infty$. Then $M_i/N_i\to\alpha=M$ and $M_i/s_i^4\to0$, and the conclusion fails for every choice of the perturbation parameters.
 
 The step of the proof that breaks is the second moment. The restoration of two patterns gives the limit of $\mathbb E\langle f'(b_a)^2f'(b_{a'})^2\rangle$ for $a\ne a'$. But
 \[
@@ -2636,14 +2677,14 @@ The following parts of the proof are formalized: the reduction to $f\in C_c^\inf
 (Theorem~\ref{thm:pp:finite-gg}), the limit for one fresh pattern (Theorem~\ref{thm:pp:fresh-pattern}), and the steps in Section~\ref{sec:pp:upper-bound-steps}. The following parts are not formalized.
 \begin{enumerate}
 \item \emph{Upper bound} (Section~5 of the paper). \textbf{Formalized} (Proposition~\ref{prop:pp:upper-bound}, built on Theorems~\ref{thm:pp:enriched-model}, \ref{thm:pp:cascade-enriched}, \ref{thm:pp:cascade-truncation-limit}, \ref{thm:pp:full-cascade-overlap}, \ref{thm:pp:full-cascade-variance}, \ref{thm:pp:truncated-deviation}, \ref{thm:pp:cascade-gg-defect}, and~\ref{thm:pp:gg-at-minimizers}). It holds for every bounded measurable $f$, every $\alpha\ge0$, and every sequence $M_N$ with $M_N/N\to\alpha$.
-\item \emph{Restoring a pattern} (Section~6). The moments of the restored pattern derivatives and the identification of the limiting covariance. The general tools are proved (Section~\ref{sec:pp:restore-ingredients} and the good parameter sets of Lemma~6.1 in Theorem~\ref{thm:pp:finite-gg}); Proposition~6.2 itself is not yet assembled.
+\item \emph{Restoring a pattern} (Section~6). \textbf{Formalized}: the good parameter sets of Lemma~6.1 (Theorem~\ref{thm:pp:finite-gg}) and Proposition~6.2 (Proposition~\ref{prop:pp:restored-covariance}), for every $f$ that is twice continuously differentiable with compact support.
 \item \emph{Lower bound} (Section~7). The expansion in one cavity spin, its evaluation along the cascades, and the sum over the number of spins.
 \end{enumerate}
 \end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 
-We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6 and 8.1. The differences between this chapter and the paper are as follows.
+We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6, 6.1 and 8.1, and Propositions 5.1 and 6.2. The differences between this chapter and the paper are as follows.
 
 Proposition~6.2 is a statement about dimensions $N\to\infty$, as the paper assumes. This hypothesis cannot be dropped, even when $M/N$ converges and the perturbation scale tends to infinity: Remark~\ref{rem:pp:spins-to-infinity} gives a counterexample with one spin, which is proved in Lemma~\ref{lem:pp:one-spin}.
 
@@ -2669,6 +2710,10 @@ Theorem~\ref{thm:pp:path-order}(2), but there is no bound of the form (3.7).
 Lemma~8.1 of the paper says that the recursion integrates $f$ against a probability density that is at most $e^{2\|f\|_\infty}$, and it deduces the approximation of $V_f$ by smooth functions. This needs a bounded $f$.
 Theorem~\ref{thm:pp:convex-approximation} uses only that $V_f$ is convex in $f$ and lies between $\mathbb Ef(G)$ and $\log\mathbb E\,e^{f(G)}$. It gives the same conclusion for all measurable $f$ of linear growth. The
 density itself is not formalized.
+\end{remark}
+
+\begin{remark}[The restored covariances]\label{rem:pp:restored-covariance}
+Proposition~6.2 of the paper has $f\in C_c^\infty$ and a function $a$ defined on a set of full $\mu$-measure in $[0,1]$. In Proposition~\ref{prop:pp:restored-covariance} two continuous derivatives are enough, and $a$ is nondecreasing on the whole line, with $a_d=a(1)$. The paper deletes two patterns from a system with $M$ patterns; we add two patterns to a system with $M$ patterns. The proof here does not use that the limiting array of $(R,B,C)$ is exchangeable: the moments are computed for each pair of replicas.
 \end{remark}
 
 \begin{remark}[The variance of the pressure]\label{rem:pp:variance}

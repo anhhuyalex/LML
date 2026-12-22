@@ -38,6 +38,21 @@ open MeasureTheory Set Function Filter Topology
 
 namespace ProbabilityTheory
 
+/-- **All entries off the diagonal have the same law** in an array whose law is invariant under the
+permutations that move finitely many indices. -/
+theorem map_apply_apply_eq_of_forall_perm {E : Type*} [MeasurableSpace E]
+    {μ : Measure (ℕ → ℕ → E)} (hμ : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      μ.map (fun R l l' => R (e l) (e l')) = μ) {k k' : ℕ} (hk : k ≠ k') :
+    μ.map (fun R => R k k') = μ.map fun R => R 0 1 := by
+  obtain ⟨e, he, h⟩ := Equiv.Perm.exists_extending_pair_of_finite (a := ![0, 1]) (b := ![k, k'])
+    (by simp [Function.Injective, Fin.forall_fin_two]) (by
+      simp [Function.Injective, Fin.forall_fin_two, hk, hk.symm])
+  have h0 : e 0 = k := h 0
+  have h1 : e 1 = k' := h 1
+  conv_rhs => rw [← hμ e he]
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [comp_def, h0, h1]
+
 /-- **Laws of overlap arrays with the Ghirlanda–Guerra identities.**  The array is invariant in law
 under permutations of finitely many indices, it is almost surely positive semidefinite, and its
 diagonal entries are equal to the constant `q`. -/
