@@ -32,6 +32,8 @@ whose covariance is the overlap. This file computes the limit of the mean of thi
   linear growth, one continuous function of the law of the overlap array gives the mean free energy
   of a fresh pattern and, at the laws with the Ghirlanda–Guerra identities, the value of the pattern
   recursion.
+* `SpinGlasses.IsRestoredMean`: a function of the law of the overlap array computes the mean of a
+  test after the measure is reweighted by `exp (∑ i, f (gᵢ))` for independent fresh fields `gᵢ`.
 * `SpinGlasses.exists_continuousMap_integral_tilted_cascade_gaussian`: evaluate the continuous
   functional for marked tests by the transformed fields on each finite cascade.
 * `SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral`: reweighting a random
@@ -335,6 +337,22 @@ def IsRestoredMean {ι R : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace
       Ψ Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ ^ Fintype.card R *
         ∫ σ : R → S, F (fun k k' => q (σ k) (σ k'), fun k i => g (σ k, i) ω) *
           ∏ k, Real.exp (∑ i, f (g (σ k, i) ω)) ∂Measure.pi (fun _ => G a) ∂P ∂μ
+
+theorem isRestoredMean_def {ι R : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι]
+    [Fintype R] {f : ℝ → ℝ} {F : (R → R → ℝ) × (R → ι → ℝ) → ℝ}
+    {Ψ : ProbabilityMeasure (ℕ → ℕ → ℝ) → ℝ} : IsRestoredMean f F Ψ ↔
+  ∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
+    ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+    ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S × ι → Ω → ℝ),
+    Measurable (uncurry g) → IsGaussianProcess g P → (∀ x, ∫ ω, g x ω ∂P = 0) →
+    (∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = if i = j then q s s' else 0) →
+    ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+      (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+        (fun σ l l' => q (σ l) (σ l')) →
+      Ψ Λ = ∫ a, ∫ ω, (∫ s, Real.exp (∑ i, f (g (s, i) ω)) ∂G a)⁻¹ ^ Fintype.card R *
+        ∫ σ : R → S, F (fun k k' => q (σ k) (σ k'), fun k i => g (σ k, i) ω) *
+          ∏ k, Real.exp (∑ i, f (g (σ k, i) ω)) ∂Measure.pi (fun _ => G a) ∂P ∂μ := .rfl
 
 /-- The continuous functionals of the overlap law for a family of marked tests are evaluated
 on a finite cascade using the same transformed fields for every test. The replica and field index

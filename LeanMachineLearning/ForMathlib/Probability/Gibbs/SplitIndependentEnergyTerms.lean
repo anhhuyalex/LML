@@ -46,7 +46,8 @@ averaged over them. The replicas are indexed by a finite type, and the bounded o
 depend on the samples of the terms in `κ₂`. -/
 theorem integral_pi_count_tilted_sum_split_eq {ι κ₁ κ₂ R : Type*} [Fintype ι] [Fintype κ₁]
     [Fintype κ₂] [Fintype R] (φ : κ₁ ⊕ κ₂ ≃ ι) (ρ : Measure X) [IsProbabilityMeasure ρ]
-    (τ : Measure T) [IsProbabilityMeasure τ] {u : S → X → ℝ} (hu : ∀ s, Measurable (u s)) {H : T → S → ℝ}
+    (τ : Measure T) [IsProbabilityMeasure τ] {u : S → X → ℝ} (hu : ∀ s, Measurable (u s))
+    {H : T → S → ℝ}
     (hH : ∀ s, Measurable fun t => H t s) {Y : (κ₂ → X) → (R → S) → ℝ}
     (hY : ∀ σ, Measurable fun ω => Y ω σ) {K : ℝ} (hK : ∀ ω σ, |Y ω σ| ≤ K) :
     ∫ b, ∫ σ, Y (fun j => b.1 (φ (Sum.inr j))) σ ∂Measure.pi (fun _ =>

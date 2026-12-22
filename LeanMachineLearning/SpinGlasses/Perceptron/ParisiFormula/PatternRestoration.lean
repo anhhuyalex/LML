@@ -27,9 +27,12 @@ agree.
 
 ## Main results
 
-* `SpinGlasses.integral_overlapArray_patterns_add_eq`: for every `N`, the replica averages of the
-  system with `M + m` patterns are those of the system with `M` patterns, tilted by the fields of
-  the last `m` patterns.
+* `SpinGlasses.integral_integral_patterns_add_eq`: for every `N`, the replica averages of the system
+  with `M + m` patterns, of a test of the overlaps and of the fields of the last `m` patterns, are
+  those of the system with `M` patterns, tilted by the fields of `m` fresh patterns.
+* `SpinGlasses.tendsto_integral_integral_patterns_add`: if the overlap laws of the systems with
+  `M` patterns converge to `Γ`, these averages converge to the restored mean `Ψ Γ` of the test
+  (`SpinGlasses.IsRestoredMean`).
 * `SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add`: the limits of the two systems
   have the same averages of the bounded continuous functions of finitely many overlaps.
 * `SpinGlasses.eq_of_tendsto_overlapArray_patterns_add`: the two limits are equal.
@@ -66,8 +69,8 @@ theorem integral_integral_patterns_add_eq (hf : Measurable f) {N M m : ℕ} {Ω 
           ∏ k, Real.exp (∑ j, f patternField[N, σ k, ω j]) ∂Measure.pi (fun _ =>
           Measure.count.tilted fun σ => ∑ a, f patternField[N, σ, b.1 a] + H b.2 σ)
         ∂patternLaw[m, N] ∂(patternLaw[M, N].prod Q) :=
-  integral_pi_count_tilted_sum_split_eq finSumFinEquiv (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    Q (u := fun σ x => f patternField[N, σ, x]) (fun σ => hf.comp (by fun_prop)) hH
+  integral_pi_count_tilted_sum_split_eq finSumFinEquiv
+    (Measure.pi fun _ : Fin N => gaussianReal 0 1) Q (u := fun σ x => f patternField[N, σ, x]) (fun σ => hf.comp (by fun_prop)) hH
     (Y := fun ω σ => F (fun k k' => overlap[N, σ k, σ k'], fun k j => patternField[N, σ k, ω j]))
     (fun σ => hF.comp (by fun_prop)) fun _ _ => hK _
 
@@ -83,8 +86,8 @@ theorem integral_patternField_mul_patternField_pi {N : ℕ} {κ : Type*} [Fintyp
   refine if_congr Iff.rfl (Finset.sum_congr rfl fun k _ => ?_) rfl
   rw [mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
 
-/-- **Restored patterns in the limit.** Consider perceptrons with `N i` spins, `M i + m` patterns and
-any independent additional energy, and the systems without the last `m` patterns. Suppose that the
+/-- **Restored patterns in the limit.** Consider perceptrons with `N i` spins, `M i + m` patterns
+and any independent additional energy, and the systems without the last `m` patterns. Suppose that the
 laws of the overlap arrays of the systems with `M i` patterns converge to `Γ`. If `Ψ` computes the
 restored mean of the bounded test `F`, then the replica averages of `F` at the overlaps and at the
 fields of the last `m` patterns, for the systems with `M i + m` patterns, converge to `Ψ Γ`. -/
@@ -137,6 +140,8 @@ theorem integral_eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filte
     (.of_forall fun _ => .of_forall fun _ => hK _)).2) ?_
   rw [← h2 Γ hΓ]
   refine (tendsto_integral_integral_patterns_add hf.continuous.measurable
+    (Q := fun i => tensorField[N i])
+    (F := fun p : (Fin n → Fin n → ℝ) × (Fin n → Fin m → ℝ) => F p.1)
     (H := fun i t σ => perturbation[N i, s i, y i, σ, t]) (fun i σ => measurable_tsum_dotProduct _)
     hΛo hΛoeq (hF.measurable.comp measurable_fst) (fun p => hK p.1) h1).congr fun i => ?_
   have hq : Measurable fun σ : ℕ → Fin (N i) → ℤˣ => fun k k' => overlap[N i, σ k, σ k'] := by
