@@ -91,7 +91,7 @@ theorem parisiRecursionMean_terminal_add_const (hf : Measurable f) (hO : f =O[�
   | 0, _, _ => rfl
   | r + 1, ζ, δ => funext fun x => by
     simp only [parisiRecursionMean_succ, parisiRecursion_add_const hf hO, mul_add,
-      tilted_add_const_exponent, parisiRecursionMean_terminal_add_const hf hO A c r]
+      Measure.tilted_add_const, parisiRecursionMean_terminal_add_const hf hO A c r]
 
 /-- A bound of `A` is a bound of its mean. -/
 theorem abs_parisiRecursionMean_le (f : ℝ → ℝ) (hC : ∀ x, |A x| ≤ C) :

@@ -164,7 +164,7 @@ theorem abs_integral_gibbs_replica_sub_hu_le {N : ℕ} (hN : N ≠ 0) {V : Type*
       enrichedGibbs[N, f, w, h, b, u, n, (ω, y)] = Measure.count.tilted fun x =>
         X h u ω x + (-Real.log (2 ^ N) + Real.log (w x.2) +
           ∑ j ∈ Finset.range n, f patternField[N, x.1, y j]) := fun h u ω y => by
-    conv_rhs => rw [← tilted_add_const_exponent _ _ (-(N * h (Fin.last r) / 2))]
+    conv_rhs => rw [← Measure.tilted_add_const _ _ (-(N * h (Fin.last r) / 2))]
     congr 1
     funext x
     simp only [enrichedBaseEnergy, X]

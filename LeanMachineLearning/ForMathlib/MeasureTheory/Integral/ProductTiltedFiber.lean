@@ -266,7 +266,7 @@ theorem replicaPairAverage_tilted_prod_add_fiber_mul {R : Type*} [Fintype R] [Li
       Real.log_exp]
   have hfib (a : A) : ν.tilted (fun b => D a + W (a, b)) = ν.tilted fun b => W (a, b) := by
     simp_rw [add_comm (D a)]
-    exact tilted_add_const_exponent ν _ _
+    exact Measure.tilted_add_const ν _ _
   have h := replicaPairAverage_tilted_prod_fiber_mul (μ := μ) (ν := ν)
     (E := fun x => D x.1 + W x) ((hD.comp measurable_fst).add hW) (C := M₀ + C)
     (fun x => add_le_add (hDM _) (hC _)) hf hfb hH₁ hH₂ hb₁ hb₂
