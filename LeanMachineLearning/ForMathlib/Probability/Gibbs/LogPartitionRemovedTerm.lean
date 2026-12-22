@@ -116,7 +116,7 @@ theorem abs_cgf_tilted_add_sub_cgf_tilted_le {g e X : α → ℝ} {C : ℝ}
   have h2 := cgf_tilted hg X x hgx
   have A1 := abs_log_integral_exp_add_sub_log_integral_exp_le (μ := μ)
     (g := fun a => g a + x * X a) (e := e) hgx he0 hem heix
-  have A2 := abs_log_integral_exp_add_sub_log_integral_exp_le (μ := μ) hg hgm he0 hem hei
+  have A2 := abs_log_integral_exp_add_sub_log_integral_exp_le (μ := μ) hg he0 hem hei
   have e1 : (fun a => exp (g a + e a + x * X a)) = fun a => exp (g a + x * X a + e a) := by
     funext a; ring_nf
   rw [e1] at h1

@@ -109,7 +109,8 @@ theorem abs_inv_pow_mul_integral_pi_sub_le {X ι : Type*} [MeasurableSpace X] [F
       Integrable (fun τ : ι → X => ∏ i, w (τ i) / ∫ x, w x ∂ρ) (Measure.pi fun _ : ι => ρ) :=
     Integrable.fintype_prod (f := fun (_ : ι) x => w x / ∫ x, w x ∂ρ) fun _ => hw.div_const _
   have hFi {w : X → ℝ} (hw : Integrable w ρ) : Integrable
-      (fun τ : ι → X => F τ * ∏ i, w (τ i) / ∫ x, w x ∂ρ) (Measure.pi fun _ : ι => ρ) := (hi hw).bdd_mul (c := A) hF (ae_of_all _ fun τ => (Real.norm_eq_abs _).trans_le (hA τ))
+      (fun τ : ι → X => F τ * ∏ i, w (τ i) / ∫ x, w x ∂ρ) (Measure.pi fun _ : ι => ρ) :=
+      (hi hw).bdd_mul (c := A) hF (ae_of_all _ fun τ => (Real.norm_eq_abs _).trans_le (hA τ))
   have e (w : X → ℝ) : (∫ x, w x ∂ρ)⁻¹ ^ Fintype.card ι *
       ∫ τ, F τ * ∏ i, w (τ i) ∂(Measure.pi fun _ : ι => ρ) =
       ∫ τ, F τ * ∏ i, w (τ i) / ∫ x, w x ∂ρ ∂(Measure.pi fun _ : ι => ρ) := by
