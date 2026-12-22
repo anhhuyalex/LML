@@ -114,7 +114,7 @@ theorem memLp_bilin_sub_pi_of_ne {ι : Type*} [Fintype ι] {X : ι → Type*}
     (hY : MemLp Y p (μ i)) (hZ : MemLp Z p (μ j)) (m : G) :
     MemLp (fun σ : ∀ k, X k => B (Y (σ i)) (Z (σ j)) - m) p (Measure.pi μ) :=
   ((memLp_bilin_prod B hY hZ).comp_measurePreserving
-    (measurePreserving_eval_pair μ hij)).sub (memLp_const m)
+    (TauCeti.measurePreserving_eval_pair μ hij)).sub (memLp_const m)
 
 /-- A quadratic exponential moment of an envelope `W` gives every finite moment of a shifted
 bilinear observable of two replicas of maps dominated by `W`. -/

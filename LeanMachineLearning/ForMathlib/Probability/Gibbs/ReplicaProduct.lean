@@ -1149,9 +1149,9 @@ theorem integral_pi_pair_eq_of_aestronglyMeasurable {x y x' y' : J} (hxy : x ≠
   rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
   · have : Nonempty J := ⟨x⟩
     simp [pi_const_zero_eq_zero]
-  · rw [(measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable
+  · rw [(TauCeti.measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable
         hφ,
-      (measurePreserving_eval_pair (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable
+      (TauCeti.measurePreserving_eval_pair (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable
         hφ]
 
 /-- **Exchangeability of single replicas**, for a function valued in a real normed space whose

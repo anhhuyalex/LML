@@ -2993,3 +2993,8 @@ Verification during this pass: `/tmp/lml-mp-base.log` records the baseline name 
 `/tmp/lml-mp-axioms.log` records the axiom audit before the final concentration
 generalization, and the final scratch elaboration and heartbeat checks use
 `/tmp/lml-MPComplexSequence.lean` and `/tmp/lml-MPFinalHeartbeats.lean`.
+At `d42b6e2c`, the full build (16,793 jobs), lint for the four touched modules,
+`mk_all --check`, `checkdecls`, and both blueprint scripts passed. The final build and
+lint logs are `/tmp/lml-mp-final-root.log` and `/tmp/lml-mp-final-lint.log`. The final
+generalized concentration and Potts declaration axiom checks are in
+`/tmp/lml-mp-axioms-scratch.log` and `/tmp/lml-potts-axioms-scratch.log`.

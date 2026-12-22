@@ -13,7 +13,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePrese
 
 * `MeasureTheory.integral_pi_two_coordinates`: the Fubini formula for an integrable function of
   two distinct coordinates (the factors may differ from coordinate to coordinate; the law of the
-  pair is `MeasureTheory.measurePreserving_eval_pair`);
+  pair is `TauCeti.measurePreserving_eval_pair`);
 * `MeasureTheory.integral_pi_three_coordinates`: the same for three distinct coordinates of an
   i.i.d. vector.
 -/
@@ -32,7 +32,7 @@ theorem integral_pi_two_coordinates {ι X E : Type*} [Fintype ι] [MeasurableSpa
     (ν : ι → Measure X) [∀ i, IsProbabilityMeasure (ν i)] {i j : ι} (hij : i ≠ j)
     {g : X → X → E} (hg : Integrable (fun p : X × X => g p.1 p.2) ((ν i).prod (ν j))) :
     ∫ a, g (a i) (a j) ∂Measure.pi ν = ∫ x, ∫ y, g x y ∂ν j ∂ν i := by
-  rw [(measurePreserving_eval_pair ν hij).integral_comp_of_aestronglyMeasurable
+  rw [(TauCeti.measurePreserving_eval_pair ν hij).integral_comp_of_aestronglyMeasurable
     hg.aestronglyMeasurable, integral_prod _ hg]
 
 /-- Integrating a two-coordinate observable summed over the ordered distinct pairs of a finite
@@ -47,7 +47,7 @@ theorem integral_sum_sum_erase_pi_pair {ι X E : Type*} [Fintype ι] [DecidableE
       (s.card * (s.card - 1)) • ∫ x, f x ∂(ν.prod ν) := by
   have hpair (i j : ι) (hij : j ≠ i) :
       MeasurePreserving (fun a : ι → X => (a i, a j)) (Measure.pi fun _ : ι => ν)
-        (ν.prod ν) := measurePreserving_eval_pair (fun _ : ι => ν) hij.symm
+        (ν.prod ν) := TauCeti.measurePreserving_eval_pair (fun _ : ι => ν) hij.symm
   have hInt (i j : ι) (hj : j ∈ s.erase i) :
       Integrable (fun a : ι → X => f (a i, a j)) (Measure.pi fun _ : ι => ν) :=
     (hpair i j (Finset.ne_of_mem_erase hj)).integrable_comp_of_integrable hf

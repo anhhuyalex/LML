@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+public import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Integrals along measure preserving maps, and exchangeable families
@@ -116,15 +116,6 @@ theorem integral_eq_integral_average_of_perm_equivariant {Ω ι E : Type*} [Meas
     Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℝ,
     inv_smul_smul₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
 
-/-- Two distinct coordinates of a product probability measure have the product law. The
-measures and the state spaces can depend on the coordinate.  The index set can be infinite in
-`ProbabilityTheory.measurePreserving_eval_pair_infinitePi`. -/
-theorem measurePreserving_eval_pair {ι : Type*} [Fintype ι] {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
-    {i j : ι} (hij : i ≠ j) :
-    MeasurePreserving (fun σ : ∀ k, X k => (σ i, σ j)) (Measure.pi μ) ((μ i).prod (μ j)) :=
-  Measure.infinitePi_eq_pi μ ▸ ProbabilityTheory.measurePreserving_eval_pair_infinitePi μ hij
-
 /-- The integral of an almost everywhere strongly measurable function of two distinct
 replicas, valued in any real normed space, agrees with its integral under the product law. -/
 theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J E : Type*}
@@ -133,6 +124,6 @@ theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J E : Type*}
     (φ : α → α → E) (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
       ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
-  exact (measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ
+  exact (TauCeti.measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ
 
 end MeasureTheory

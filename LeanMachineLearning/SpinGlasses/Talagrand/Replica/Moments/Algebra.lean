@@ -53,7 +53,7 @@ theorem sum_finPairs_sq_replicas (n N : ℕ) (s : Fin n → Fin N → ℝ) (hs :
       simp only [mul_pow, hs, mul_one, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     rw [hsq]
   simp_rw [step2] at step1
-  rw [step1, sum_fin_symm_eq_diag_add_two_sum_finPairs n (fun l l' => (R l l' ^ 2 - N) / 2)
+  rw [step1, TauCeti.sum_symmetric_pairs (fun l l' => (R l l' ^ 2 - N) / 2)
     (fun l l' => by simp only [hRsymm l l'])]
   simp only [hRdiag, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   have hq : ∑ q : FinPairs n, (R q.val.1 q.val.2 ^ 2 - N) / 2 =
