@@ -164,7 +164,7 @@ theorem ae_tendsto_iterate_inv_mul_sum_tanh {β : ℝ} (hβ : 0 ≤ β) (m₀ : 
           (N : ℝ)⁻¹ * ∑ i ∈ range N, Real.tanh (β * (h i + m)))^[t] m₀) atTop
         (𝓝 ((fun m : ℝ => ∫ x, Real.tanh (β * (x + m)) ∂μ)^[t] m₀)) := by
   have hmono : Monotone fun x : ℝ => Real.tanh (β * x) := fun x y hxy =>
-    Real.monotone_tanh (mul_le_mul_of_nonneg_left hxy hβ)
+    Real.tanh_strictMono.monotone (mul_le_mul_of_nonneg_left hxy hβ)
   have hcont : Continuous fun x : ℝ => Real.tanh (β * x) :=
     Real.continuous_tanh.comp (continuous_const.mul continuous_id)
   have hb : ∀ x : ℝ, |Real.tanh (β * x)| ≤ 1 := fun x => (Real.abs_tanh_lt_one _).le

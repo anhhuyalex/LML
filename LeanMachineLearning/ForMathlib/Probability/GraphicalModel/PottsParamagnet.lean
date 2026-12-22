@@ -17,6 +17,12 @@ belief propagation (`Potts.uniform_bp_fixed_point`, (6.8)), the Bethe free entro
 `N log q + |E| log (1 - θ/q)` with `θ = 1 - exp(-β)` (`SimpleGraph.potts_paramagnet_bethe`), and
 the energy `e* = -∂Φ/∂β = (c/2) exp(-β) / ((q-1) + exp(-β))`
 (`Potts.hasDerivAt_paramagnet_freeEntropy`).
+
+## Main results
+
+* `Potts.uniform_bp_fixed_point`: uniform messages solve BP (6.8).
+* `SimpleGraph.potts_paramagnet_bethe`: paramagnetic Bethe free entropy.
+* `Potts.hasDerivAt_paramagnet_freeEntropy`: paramagnetic energy derivative.
 -/
 
 @[expose] public section

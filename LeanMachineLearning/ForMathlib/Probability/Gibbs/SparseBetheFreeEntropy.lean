@@ -62,7 +62,7 @@ theorem integral_log_two_mul_cosh_add_sub_eq {c : ℝ≥0} (hf : Measurable f) (
     ∫ w, Real.log (2 * Real.cosh (w + v)) ∂compoundLaw c ρ f ν - Real.log (Real.cosh v) -
         ∫ u, Real.log (1 + tanh v * tanh u / tanh J) ∂ν =
       ∫ w, Real.log (2 * Real.cosh w) ∂compoundLaw c ρ f ν := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   have := isProbabilityMeasure_compoundLaw (r := c) (ρ := ρ) hf ν
   have hν : Integrable id ν := by
     have hgm : Measurable fun w : ℝ => artanh (tanh J * tanh w) := by fun_prop
@@ -259,7 +259,7 @@ theorem abs_sparseBetheFreeEntropy_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi
     |sparseBetheFreeEntropy c ρ f J (γ.map Prod.snd) -
         sparseBetheFreeEntropy c ρ f J (γ.map Prod.fst)| ≤
       ((c : ℝ) ^ 2 / 2 + c / 2 * (tanh J)⁻¹) * (∫ y, |y.2 - y.1| ∂γ) ^ 2 := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   have h0 : IsProbabilityMeasure (γ.map Prod.fst) := inferInstanceAs (IsProbabilityMeasure γ.fst)
   have h1 : IsProbabilityMeasure (γ.map Prod.snd) := inferInstanceAs (IsProbabilityMeasure γ.snd)
   have hd : ∀ᵐ y ∂γ, |y.2 - y.1| ≤ b := by
@@ -312,7 +312,7 @@ theorem integrable_log_one_add_tanh_mul_tanh_div {ν : Measure ℝ} [IsProbabili
   refine .of_bound hm.aestronglyMeasurable (tanh x)⁻¹ ?_
   filter_upwards [h1, h2] with z hz1 hz2
   rw [Real.norm_eq_abs]
-  exact Real.abs_log_one_add_tanh_mul_tanh_div_le (Real.tanh_pos hx) hz1 hz2
+  exact Real.abs_log_one_add_tanh_mul_tanh_div_le (Real.tanh_pos_iff.2 hx) hz1 hz2
 
 omit [IsProbabilityMeasure ρ] in
 /-- **The coupling derivative of the Bethe free entropy at a fixed law**: for a law `ν` of
@@ -324,8 +324,8 @@ theorem hasDerivAt_sparseBetheFreeEntropy {c : ℝ≥0} {J : ℝ} (hJ : 0 < J) {
     HasDerivAt (fun x => sparseBetheFreeEntropy c ρ f x ν)
       (c / 2 * ∫ z, (tanh z.1 * tanh z.2 / tanh J ^ 2 + tanh J) /
         (1 + tanh z.1 * tanh z.2 / tanh J ^ 2 * tanh J) ∂ν.prod ν) J := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
-  have ht0 : 0 < tanh (J / 2) := Real.tanh_pos (half_pos hJ)
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
+  have ht0 : 0 < tanh (J / 2) := Real.tanh_pos_iff.2 (half_pos hJ)
   have h1 := (measurePreserving_fst (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
   have h2 := (measurePreserving_snd (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
   have hint : ∀ x : ℝ, 0 < x → Integrable (fun z : ℝ × ℝ =>
@@ -365,10 +365,10 @@ theorem hasDerivAt_sparseBetheFreeEntropy {c : ℝ≥0} {J : ℝ} (hJ : 0 < J) {
       ring
   · filter_upwards [h1, h2] with z hz1 hz2 x hx
     have hx' : J / 2 < x := hx
-    have htx : tanh (J / 2) ≤ tanh x := Real.strictMono_tanh.monotone hx'.le
+    have htx : tanh (J / 2) ≤ tanh x := Real.tanh_strictMono.monotone hx'.le
     have htx1 := (abs_lt.1 (Real.abs_tanh_lt_one x)).2
-    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg hz1
-    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg hz2
+    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1
+    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2
     have e3 := (abs_lt.1 (Real.abs_tanh_lt_one z.1)).2
     have e4 := (abs_lt.1 (Real.abs_tanh_lt_one z.2)).2
     have htx0 : 0 < tanh x := ht0.trans_le htx
@@ -392,9 +392,9 @@ theorem hasDerivAt_sparseBetheFreeEntropy {c : ℝ≥0} {J : ℝ} (hJ : 0 < J) {
     linarith
   · filter_upwards [h1, h2] with z hz1 hz2 x hx
     have hx' : J / 2 < x := hx
-    have htx0 : 0 < tanh x := Real.tanh_pos (hx'.trans' (half_pos hJ))
-    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg hz1
-    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg hz2
+    have htx0 : 0 < tanh x := Real.tanh_pos_iff.2 (hx'.trans' (half_pos hJ))
+    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1
+    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2
     exact hasDerivAt_log_cosh_sub_log_one_add_div_tanh (hx'.trans' (half_pos hJ)).ne'
       (by have := div_nonneg (mul_nonneg e1 e2) htx0.le; linarith)
 
@@ -404,7 +404,7 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_support {c : ℝ≥0} (hf : Measura
     (hfi : Integrable f ρ) {x : ℝ} (hx : 0 < x) {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hν : ∀ᵐ u ∂ν, u ∈ Icc 0 x) :
     |sparseBetheFreeEntropy c ρ f x ν - ∫ ω, Real.log (2 * Real.cosh (f ω)) ∂ρ| ≤ 3 * c * x := by
-  have htx : 0 < tanh x := Real.tanh_pos hx
+  have htx : 0 < tanh x := Real.tanh_pos_iff.2 hx
   have hb : ∀ᵐ u ∂ν, |u| ≤ x := hν.mono fun u hu => by
     rw [abs_of_nonneg hu.1]
     exact hu.2
@@ -431,10 +431,10 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_support {c : ℝ≥0} (hf : Measura
       tanh x * (ν.prod ν).real univ := by
     refine norm_integral_le_of_norm_le_const ?_
     filter_upwards [hν1, hν2] with z hz1 hz2
-    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg hz1.1
-    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg hz2.1
-    have e3 : tanh z.1 ≤ tanh x := Real.strictMono_tanh.monotone hz1.2
-    have e4 : tanh z.2 ≤ tanh x := Real.strictMono_tanh.monotone hz2.2
+    have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg_iff.2 hz1.1
+    have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg_iff.2 hz2.1
+    have e3 : tanh z.1 ≤ tanh x := Real.tanh_strictMono.monotone hz1.2
+    have e4 : tanh z.2 ≤ tanh x := Real.tanh_strictMono.monotone hz2.2
     have e5 : tanh z.1 * tanh z.2 / tanh x ≤ tanh x := by
       rw [div_le_iff₀ htx]
       nlinarith [mul_le_mul e3 e4 e2 htx.le]
@@ -468,7 +468,7 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_transportCost {c : ℝ≥0} (hf : M
     (hD : 0 ≤ D) (hW : transportCost (fun z => edist z.1 z.2) ν₀ ν₁ ≤ ENNReal.ofReal D) :
     |sparseBetheFreeEntropy c ρ f a ν₁ - sparseBetheFreeEntropy c ρ f a ν₀| ≤
       ((c : ℝ) ^ 2 / 2 + c / 2 * (tanh a)⁻¹) * D ^ 2 := by
-  have htJ : 0 < tanh a := Real.tanh_pos ha
+  have htJ : 0 < tanh a := Real.tanh_pos_iff.2 ha
   have hK : 0 ≤ (c : ℝ) ^ 2 / 2 + c / 2 * (tanh a)⁻¹ := by positivity
   have hε : ∀ ε : ℝ, 0 < ε → |sparseBetheFreeEntropy c ρ f a ν₁ -
       sparseBetheFreeEntropy c ρ f a ν₀| ≤

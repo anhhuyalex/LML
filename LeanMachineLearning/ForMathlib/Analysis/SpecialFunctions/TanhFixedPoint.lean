@@ -44,9 +44,9 @@ theorem strictAntiOn_deriv_tanh_mul_add_sub_self {β h : ℝ} (hβ : 0 < β) (hh
   intro x hx y hy hxy
   have hx0 : 0 ≤ β * x + h := by have : (0:ℝ) ≤ x := hx; positivity
   have h1 : Real.tanh (β * x + h) < Real.tanh (β * y + h) :=
-    strictMono_tanh (by nlinarith)
+    tanh_strictMono (by nlinarith)
   have h0 : 0 ≤ Real.tanh (β * x + h) := by
-    simpa using strictMono_tanh.monotone hx0
+    simpa using tanh_strictMono.monotone hx0
   have h2 : Real.tanh (β * x + h) ^ 2 < Real.tanh (β * y + h) ^ 2 := by nlinarith
   change β * (1 - Real.tanh (β * y + h) ^ 2) - 1 < β * (1 - Real.tanh (β * x + h) ^ 2) - 1
   nlinarith [mul_pos hβ (sub_pos.2 h2)]
@@ -67,7 +67,7 @@ theorem strictConcaveOn_tanh_mul_add_sub_self {β h : ℝ} (hβ : 0 < β) (hh : 
 theorem strictAnti_tanh_mul_add_sub_self_of_nonpos {β : ℝ} (hβ : β ≤ 0) (h : ℝ) :
     StrictAnti (fun t => Real.tanh (β * t + h) - t) := fun a b hab => by
   have : Real.tanh (β * b + h) ≤ Real.tanh (β * a + h) :=
-    strictMono_tanh.monotone (by nlinarith)
+    tanh_strictMono.monotone (by nlinarith)
   dsimp only
   linarith
 
@@ -82,7 +82,7 @@ theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hh : 0 ≤ h) (hm : 0 < m)
     0 < Real.tanh (β * z + h) - z := by
   rcases le_or_gt β 0 with hβ | hβ
   · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hzm
-  have hg0 : 0 ≤ Real.tanh (β * 0 + h) - 0 := by simpa using Real.tanh_nonneg hh
+  have hg0 : 0 ≤ Real.tanh (β * 0 + h) - 0 := by simpa using Real.tanh_nonneg_iff.2 hh
   exact (le_min hg0 (by rw [hroot, sub_self])).trans_lt
     ((strictConcaveOn_tanh_mul_add_sub_self hβ hh).lt_on_openSegment self_mem_Ici
       (mem_Ici.2 hm.le) hm.ne (by rw [openSegment_eq_Ioo hm]; exact ⟨hz, hzm⟩))
@@ -96,7 +96,7 @@ theorem tanh_mul_add_sub_self_neg_of_root_lt (hh : 0 ≤ h) (hm : 0 < m)
   have hz := hm.trans hmz
   exact (strictConcaveOn_tanh_mul_add_sub_self hβ hh).neg_of_mem_openSegment self_mem_Ici
     (mem_Ici.2 hz.le) hz.ne (by rw [openSegment_eq_Ioo hz]; exact ⟨hm, hmz⟩)
-    (by simpa using Real.tanh_nonneg hh) (by rw [hroot, sub_self])
+    (by simpa using Real.tanh_nonneg_iff.2 hh) (by rw [hroot, sub_self])
 
 /-- The derivative of the residual is negative at a positive root, i.e. `β (1 - m²) < 1`
 (`h ≥ 0`, any `β`: for `β ≤ 0` the left side is at most `-1`). -/
@@ -108,7 +108,7 @@ theorem mul_one_sub_tanh_sq_sub_one_neg_of_root (hh : 0 ≤ h) (hm : 0 < m)
       nlinarith [Real.tanh_lt_one (β * m + h), Real.neg_one_lt_tanh (β * m + h)]
     nlinarith [mul_nonpos_of_nonpos_of_nonneg hβ h1]
   have hg0 : 0 ≤ Real.tanh h - 0 := by
-    simpa using strictMono_tanh.monotone hh
+    simpa using tanh_strictMono.monotone hh
   obtain ⟨c, hc, hcd⟩ := exists_hasDerivAt_eq_slope (fun t => Real.tanh (β * t + h) - t)
     (fun t => β * (1 - Real.tanh (β * t + h) ^ 2) - 1) hm
     (continuous_iff_continuousAt.2 fun t =>
@@ -153,7 +153,7 @@ theorem exists_pos_tanh_mul_add_eq_self (hcase : 0 < h ∨ (h = 0 ∧ 1 < β)) :
   -- a point `a ∈ [0, 1)` with positive residual
   obtain ⟨a, ha0, ha1, hapos⟩ : ∃ a : ℝ, 0 ≤ a ∧ a < 1 ∧ 0 < Real.tanh (β * a + h) - a := by
     rcases hcase with hpos | ⟨rfl, hβ1⟩
-    · exact ⟨0, le_rfl, one_pos, by simpa using Real.tanh_pos hpos⟩
+    · exact ⟨0, le_rfl, one_pos, by simpa using Real.tanh_pos_iff.2 hpos⟩
     · have hd := hasDerivAt_tanh_mul_add_sub_self β 0 0
       simp only [mul_zero, add_zero, Real.tanh_zero] at hd
       have hslope := (hasDerivAt_iff_tendsto_slope.1 hd).mono_left
@@ -344,7 +344,7 @@ theorem one_lt_mul_tanh_iff {n β : ℝ} (hn : 1 < n) :
     rw [this]
   rw [← h, mul_comm, ← div_lt_iff₀ hn0, one_div]
   conv_lhs => rw [← tanh_artanh hmem]
-  exact strictMono_tanh.lt_iff_lt
+  exact tanh_strictMono.lt_iff_lt
 
 end Tree
 

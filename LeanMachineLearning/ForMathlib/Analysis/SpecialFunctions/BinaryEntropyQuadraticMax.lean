@@ -215,7 +215,7 @@ theorem isMaxOn_sq_add_binEntropy_iff_of_pos {β h m t : ℝ} (hβ : 0 ≤ β) (
       nlinarith
     · exfalso
       rw [h0, mul_zero, zero_add] at hr
-      have := Real.strictMono_tanh hh
+      have := Real.tanh_strictMono hh
       rw [Real.tanh_zero] at this
       linarith
     · exact Real.eq_of_tanh_mul_add_eq_self_of_pos hh.le hm hroot h0 hr

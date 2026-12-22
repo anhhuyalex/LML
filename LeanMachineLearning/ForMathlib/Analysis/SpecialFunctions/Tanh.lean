@@ -29,7 +29,6 @@ open Set
 
 namespace Real
 
-
 /-- `x ↦ log (cosh x)` is continuous, since `cosh` is positive. -/
 @[fun_prop]
 theorem continuous_log_cosh : Continuous fun x => Real.log (Real.cosh x) :=
@@ -59,7 +58,6 @@ theorem hasDerivAt_tanh_one_sub_sq (x : ℝ) : HasDerivAt Real.tanh (1 - Real.ta
     rw [(Real.cosh_sq_sub_sinh_sq x).symm]
   rwa [h_id] at h
 
-
 /-- `log (2 cosh x) = log 2 + log cosh x`. -/
 theorem log_two_mul_cosh (x : ℝ) :
     Real.log (2 * Real.cosh x) = Real.log 2 + Real.log (Real.cosh x) :=
@@ -73,7 +71,6 @@ theorem hasDerivAt_log_two_mul_cosh (x : ℝ) :
 /-- `0 ≤ log (cosh x)`. -/
 theorem log_cosh_nonneg (x : ℝ) : 0 ≤ Real.log (Real.cosh x) :=
   Real.log_nonneg (Real.one_le_cosh x)
-
 
 /-- `|log (cosh x)| ≤ |x|`. -/
 theorem abs_log_cosh_le_abs (x : ℝ) : |Real.log (Real.cosh x)| ≤ |x| := by
@@ -133,11 +130,9 @@ theorem abs_deriv_tanh_sq_le (x : ℝ) : |2 * Real.tanh x * (1 - Real.tanh x ^ 2
   rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 2), abs_of_nonneg hpos]
   nlinarith
 
-
 /-- `|tanh x| ≤ |x|`. -/
 theorem abs_tanh_le_abs (x : ℝ) : |Real.tanh x| ≤ |x| := by
   simpa using abs_tanh_sub_tanh_le x 0
-
 
 /-- `tanh (h + x) + tanh (h - x) = 2 sinh (2 h) / (cosh (2 h) + cosh (2 x))`. -/
 theorem tanh_add_tanh_sub (h x : ℝ) :
@@ -156,43 +151,13 @@ theorem tanh_add_tanh_sub (h x : ℝ) :
       Real.sinh (2 * h) from hsum, hprod]
   field_simp
 
-/-- `1 - tanh² y = (cosh y)⁻²`. -/
-theorem one_sub_tanh_sq_eq_inv_cosh_sq (y : ℝ) : 1 - Real.tanh y ^ 2 = ((Real.cosh y)⁻¹) ^ 2 := by
-  have hc : Real.cosh y ≠ 0 := (Real.cosh_pos y).ne'
-  rw [Real.tanh_eq_sinh_div_cosh]
-  field_simp
-  nlinarith [Real.cosh_sq y]
-
 /-- `tanh' = 1 - tanh²`. -/
 theorem deriv_tanh_eq : deriv Real.tanh = fun y => 1 - Real.tanh y ^ 2 :=
   funext fun y => (Real.hasDerivAt_tanh_one_sub_sq y).deriv
 
-/-- `tanh` is globally `C¹`. -/
-theorem contDiff_one_tanh : ContDiff ℝ 1 Real.tanh :=
-  contDiff_one_iff_deriv.2 ⟨fun y => (Real.hasDerivAt_tanh_one_sub_sq y).differentiableAt, by
-    rw [deriv_tanh_eq]; have := Real.continuous_tanh; fun_prop⟩
-
-/-- `tanh` is increasing. -/
-theorem monotone_tanh : Monotone Real.tanh :=
-  monotone_of_deriv_nonneg (fun y => (Real.hasDerivAt_tanh_one_sub_sq y).differentiableAt) fun y => by
-    rw [deriv_tanh_eq]; linarith [Real.tanh_sq_lt_one y]
-
-/-- `tanh` is strictly increasing. -/
-theorem strictMono_tanh : StrictMono Real.tanh :=
-  strictMono_of_deriv_pos fun x => by
-    rw [deriv_tanh_eq]; linarith [Real.tanh_sq_lt_one x]
-
-/-- `tanh x` is positive for positive `x`. -/
-theorem tanh_pos {x : ℝ} (hx : 0 < x) : 0 < Real.tanh x := by
-  simpa using Real.strictMono_tanh hx
-
-/-- `tanh x` is nonnegative for nonnegative `x`. -/
-theorem tanh_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Real.tanh x := by
-  simpa using Real.monotone_tanh hx
-
 /-- `tanh x ≠ 0` for `x ≠ 0`. -/
 theorem tanh_ne_zero {x : ℝ} (hx : x ≠ 0) : Real.tanh x ≠ 0 := by
-  simpa using Real.strictMono_tanh.injective.ne hx
+  simpa using Real.tanh_strictMono.injective.ne hx
 
 /-- `tanh'' y = -2 tanh y (1 - tanh² y)`. -/
 theorem hasDerivAt_deriv_tanh (y : ℝ) :
@@ -226,12 +191,12 @@ theorem log_cosh_add_tanh_mul_sub_le_log_cosh (x y : ℝ) :
         (fun t _ => (hd t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
         (mem_Ici.2 le_rfl) (mem_Ici.2 hxy) hxy
       rw [(hd t).deriv, sub_nonneg]
-      exact monotone_tanh (interior_Ici (a := x) ▸ ht).le
+      exact tanh_strictMono.monotone (interior_Ici (a := x) ▸ ht).le
     · refine antitoneOn_of_deriv_nonpos (convex_Iic x) hcont.continuousOn
         (fun t _ => (hd t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
         (mem_Iic.2 hxy) (mem_Iic.2 le_rfl) hxy
       rw [(hd t).deriv, sub_nonpos]
-      exact monotone_tanh (interior_Iic (a := x) ▸ ht).le
+      exact tanh_strictMono.monotone (interior_Iic (a := x) ▸ ht).le
   simp only [hu] at key
   linarith
 
@@ -240,7 +205,7 @@ theorem convexOn_log_cosh : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) :=
   refine Monotone.convexOn_univ_of_deriv (fun x => (hasDerivAt_log_cosh x).differentiableAt) ?_
   rw [show deriv (fun x => Real.log (Real.cosh x)) = Real.tanh from
     funext fun x => (hasDerivAt_log_cosh x).deriv]
-  exact monotone_tanh
+  exact tanh_strictMono.monotone
 
 /-- `|x| ≤ log (2 cosh x)`. -/
 theorem abs_le_log_two_mul_cosh (x : ℝ) : |x| ≤ Real.log (2 * Real.cosh x) := by

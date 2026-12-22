@@ -22,6 +22,10 @@ Krzakala–Zdeborová, Exercise 6.2 (b), the free-entropy part. For `q = 2`, `a 
 additive term `β_MF/2`, which is the energy `β_MF/2` of the `-β_MF/d` weight on each of the `d/2`
 edges per vertex when all colours agree (`m = 1`): the Potts weight is `e^{-β 1[s_i = s_j]}`
 whereas the Ising weight is `e^{β_MF s_i s_j/N}`, and `1[s_i = s_j] = (1 + s_i s_j)/2`.
+
+## Main results
+
+* `Potts.tendsto_ising_bethe_freeEntropy`: the fully connected limit of the Bethe free entropy.
 -/
 
 @[expose] public section

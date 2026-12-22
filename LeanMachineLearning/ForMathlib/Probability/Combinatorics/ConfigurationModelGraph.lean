@@ -203,6 +203,27 @@ theorem exists_mem_rootedCycles_of_isCycle (vert : H → V) (P : Pairing (univ :
 
 section LocallyTreeLike
 
+/-- **Pairings containing given disjoint blocks**: if some pairing `P` contains the set `β` of
+blocks, the pairings containing `β` are at most a fraction `1 / ∏_{j < |β|} (|H| - 2j - 1)` of all
+pairings. -/
+private theorem card_filter_subset_parts_mul_le (β : Finset (Finset H))
+    (P : Pairing (univ : Finset H)) (hP : β ⊆ P.val.parts) :
+    #{Q : Pairing (univ : Finset H) | β ⊆ Q.val.parts} *
+        ∏ j ∈ range #β, (Fintype.card H - 2 * j - 1) ≤
+      Fintype.card (Pairing (univ : Finset H)) := by
+  have hdisj : (β : Set (Finset H)).PairwiseDisjoint id :=
+    P.val.disjoint.subset (coe_subset.2 hP)
+  have h2 : 2 * #β ≤ Fintype.card H := by
+    have := card_le_card (show β.biUnion id ⊆ univ from subset_univ _)
+    rwa [card_biUnion hdisj, sum_congr rfl (f := fun B => #(id B)) (g := fun _ => 2)
+      fun B hB => P.property B (hP hB), sum_const, smul_eq_mul, mul_comm, card_univ] at this
+  obtain ⟨t, -, ht⟩ := exists_subset_card_eq
+    (show Fintype.card H - 2 * #β ≤ (univ : Finset H).card by simp)
+  rw [← Fintype.card_subtype, Pairing.card_subset_parts (s := univ) (t := t) β
+      (fun B hB => ⟨subset_univ _, P.property B (hP hB)⟩) hdisj (by rw [card_univ]; omega),
+    Pairing.card_eq_prod_mul_card (s := univ) (t := t) #β (by rw [card_univ]; omega), card_univ,
+    mul_comm]
+
 /-- **Edges of the graph of a uniform pairing**: if every vertex carries at most `d` half-edges,
 then a set `E` of pairs of vertices is contained in the edge set for at most a proportion
 `d ^ (2 |E|) / ∏_{j < |E|} (|H| - 2j - 1)` of the pairings.
@@ -258,8 +279,6 @@ theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
       with h0 | ⟨P, hP⟩
     · simp [h0]
     replace hP := (mem_filter.1 hP).2
-    have hmem (e : E) : {(f e).1, (f e).2} ∈ P.val.parts :=
-      hP (mem_image_of_mem _ (mem_univ e))
     -- distinct pairs of vertices are joined by distinct blocks
     have hinj : Function.Injective fun e : E => ({(f e).1, (f e).2} : Finset H) := by
       intro e e' h
@@ -278,20 +297,8 @@ theorem ncard_subset_edgeSet_graph_mul_le (vert : H → V) {d : ℕ}
         simpa using congrArg (Sym2.map vert) h')
     have hbcard : #(blocks f) = #E := by
       rw [hblocks, card_image_of_injective _ hinj, card_univ, Fintype.card_coe]
-    have hdisj : (blocks f : Set (Finset H)).PairwiseDisjoint id :=
-      P.val.disjoint.subset (coe_subset.2 hP)
-    have h2 : 2 * #E ≤ Fintype.card H := by
-      have := card_le_card (show (blocks f).biUnion id ⊆ univ from subset_univ _)
-      rwa [card_biUnion hdisj, sum_congr rfl (f := fun B => #(id B)) (g := fun _ => 2)
-        fun B hB => P.property B (hP hB), sum_const, smul_eq_mul, hbcard, mul_comm,
-        card_univ] at this
-    obtain ⟨t, -, ht⟩ := exists_subset_card_eq
-      (show Fintype.card H - 2 * #E ≤ (univ : Finset H).card by simp)
-    rw [← Fintype.card_subtype, Pairing.card_subset_parts (s := univ) (t := t) (blocks f)
-        (fun B hB => ⟨subset_univ _, P.property B (hP hB)⟩) hdisj
-            (by rw [hbcard, card_univ]; omega),
-      Pairing.card_eq_prod_mul_card (s := univ) (t := t) #E (by rw [card_univ]; omega), card_univ,
-      mul_comm]
+    rw [← hbcard]
+    exact card_filter_subset_parts_mul_le (blocks f) P hP
   calc {P : Pairing (univ : Finset H) | ↑E ⊆ (graph vert P).edgeSet}.ncard *
           ∏ j ∈ range #E, (Fintype.card H - 2 * j - 1)
       ≤ (∑ f ∈ C, #{P : Pairing (univ : Finset H) | blocks f ⊆ P.val.parts}) *

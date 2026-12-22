@@ -55,7 +55,7 @@ __pycache__/
 ## Agent
 agent/
 test*
-fix*
+/fix*
 get*
 scratch*
 

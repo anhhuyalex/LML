@@ -20,6 +20,12 @@ pairwise model with `ψ = 1` and `Ψ i j s t = exp(-β 1[s = t])`. For a normali
 (1 - θ χ^{k→j}_s)` with `θ = 1 - exp(-β)` and the Bethe formula on a tree has the vertex and edge
 terms `Z⁽ⁱ⁾ = ∑ₛ ∏_{k ∈ ∂i} (1 - θ χ^{k→i}_s)`, `Z⁽ⁱʲ⁾ = 1 - θ ∑ₛ χ^{i→j}_s χ^{j→i}_s`
 (`SimpleGraph.IsTree.potts_bethe`).
+
+## Main results
+
+* `Potts.sum_exp_neg_mul_ite_mul`: the Potts belief propagation update sum.
+* `Potts.lintegral_exp_neg_mul_ite_mul`: its `ℝ≥0∞` form.
+* `SimpleGraph.IsTree.potts_bethe`: the Bethe formula on a tree.
 -/
 
 @[expose] public section

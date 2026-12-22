@@ -1,18 +1,16 @@
-You are formalizing, in Lean 4 and Mathlib, the free energy of the Ising random perceptron (milestone
-**M14**: OpenAI, *The free energy of the Ising random perceptron*, 2026). After it comes **M12**,
-replica symmetry up to the AT line (Lopatto; Kusuoka–Nakajima). The plan is
-[`LML/docs/M14_M12_perceptron_AT_line_plan.md`](LML/docs/M14_M12_perceptron_AT_line_plan.md). Read its
-sections "Status of the Lean work" (file map and declaration names) and "Open: the limit theorem"
-before writing Lean. The source is the text of the paper,
-[`LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt`](LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt)
-(extracted from the PDF next to it). Section 5, the upper bound, starts at line 1527: the enriched
-model at 1549, Lemma 5.2 at 1647, Lemma 5.3 at 1684, Lemma 5.4 at 1767, Lemma 5.5 at 1856 and
-Lemma 5.6 at 1958. Lemma 4.6 is at line 1202, Lemma 4.7 at 1318, Section 6 at 2052, Section 7 at
-2479 and Section 8 at 3054. The other papers of the plan are PDFs in the same folder. The Lean files are in
-`LML/LeanMachineLearning/SpinGlasses/Perceptron/ParisiFormula/`. The blueprint chapter is
-`LML/blueprint/src/chapters/spinglasses_perceptron_parisi.tex`.
+You are formalizing, in Lean 4 and Mathlib, Krzakala–Zdeborová, *Statistical physics of inference*
+(Chapters 1–6, the blueprint chapter
+[`blueprint/src/chapters/inference_zdeborova.tex`](blueprint/src/chapters/inference_zdeborova.tex), the plan
+[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md), whose sections "Chapter 6" and "Duplicates and
+generalizations (2026-12-21)" are the status). The source text is
+`/Users/qanguyen/Documents/obsidian/Zdeborova Statistical Physics source text.md`. The second
+project, below, is milestone **M14** (OpenAI, *The free energy of the Ising random perceptron*, 2026;
+plan [`LML/docs/M14_M12_perceptron_AT_line_plan.md`](LML/docs/M14_M12_perceptron_AT_line_plan.md); source
+[`LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt`](LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt);
+Lean files in `LML/LeanMachineLearning/SpinGlasses/Perceptron/ParisiFormula/`; blueprint chapter
+`LML/blueprint/src/chapters/spinglasses_perceptron_parisi.tex`). Do the Krzakala–Zdeborová tasks first.
 
-Work on the repository, not just a report. First explain in your own words, comprehensibly for a human, what you need to do; then execute. The tasks below are ordered; quality comes before new mathematics. Make substantial progress, and leave every finished step sorry-free, built, linted and in the blueprint. Reuse prior work: search the repository before writing a helper (see below).
+Work on the repository, not just a report. First explain in your own words, comprehensibly for a human, what you need to do; then execute. The tasks below are ordered; quality comes before new mathematics. Make substantial progress, and leave every finished step sorry-free, built, linted and in the blueprint. Reuse prior work: search this repository, Mathlib and Tau Ceti before writing a helper (see the two search sections below). Write every declaration to Tau Ceti's conventions (section "Conventions", first block): LML code is meant to move into Tau Ceti, and where an LML rule and a Tau Ceti rule differ, Tau Ceti's wins.
 
 ## How to use OctoSearchLean (semantic search over Lean declarations)
 
@@ -23,6 +21,30 @@ Work on the repository, not just a report. First explain in your own words, comp
 * **When to search.** BEFORE writing any new helper lemma (is it already in the repo or Mathlib?), when you know the mathematical statement or the API behaviour you want but not the name, and when auditing for duplicates or generalizations during a refactor. When you already know a name, use the `Grep` tool or `grep -rn` instead, it is exact and instant.
 * **Limits (important).** Octo searches the PUBLISHED index of the repository, not your working tree: declarations added or renamed since the served revision may be missing or stale, and the indexed Mathlib may differ from the local checkout. Record the served revision/version when available rather than assuming a fixed index age. So: (1) use `Grep` or `grep -rn` over `LML/LeanMachineLearning/` to find recent repository work and to confirm every Octo hit; (2) open the referenced source with `Read` and check the exact signature and hypotheses; (3) confirm that the declaration works in the local proof before relying on it. Use it in the proof and check the file, or use a small `lake env lean` scratch check when you only need its type. Treat every result as a lead, never as a fact.
 * **Reporting.** In the final report cite the concrete Octo queries that mattered and what they returned (a found lemma that you reused, a statement for which neither search nor local inspection found a reusable proof, a generalization you made because of a hit), and say clearly if the tool failed or returned nothing useful.
+
+## How to search Tau Ceti (LeanExploreSearch and MathlibSearch)
+
+LML depends on Tau Ceti (`TauCetiProject/TauCeti`), a large library of probability, statistical physics, analysis and algebra built on Mathlib. Its checkout, at the tag that `lakefile.toml` pins, is `LML/.lake/packages/TauCeti/`. Octo does not index Tau Ceti, so `OctoSearchLean` never finds it. Use these two tools instead:
+
+* **`LeanExploreSearch`** is a semantic search through LeanExplore (leanexplore.com). Arguments: `query` (required), `packages` (default `["TauCeti"]`; `["TauCeti", "Mathlib"]` searches both) and `limit` (default 8, at most 20). Write the query as for Octo: one focused sentence saying what the declaration states. Good: `{"query": "Gibbs measure of a potential on a finite configuration space"}`, `{"query": "Gaussian integration by parts for a centered Gaussian vector with covariance matrix"}`. The service is shared and rate limited: the tool waits for its turn, and repeated queries come from a cache.
+* **`MathlibSearch` with `"package": "TauCeti"`** is an exact text search (ripgrep) of the pinned Tau Ceti sources. Modes as for Mathlib: `name` (declaration names), `type` (statements) and `content` (anything). Use it when you know a name or a phrase, and to confirm a LeanExploreSearch hit. `Grep` and `rg` over `LML/.lake/packages/TauCeti/TauCeti/` work as well. Tau Ceti declarations live in the namespace `TauCeti`, so search for `gibbs`, not `TauCeti.gibbs`, when you look for a definition line.
+
+**When to search Tau Ceti.** Every time you would search Mathlib: before writing any new general lemma (and always before adding to `ForMathlib/`), before defining a new object (a Gibbs measure, a spin configuration, an overlap, a Gaussian vector, an exchangeable array), and when you know what a result says but not where it lives. Tau Ceti often has what Mathlib lacks; for example, Mathlib has no group schemes of its own, while Tau Ceti has `TauCeti.GroupScheme.constant`.
+
+**Checking a hit (important).** The LeanExplore index is built from an older Tau Ceti revision than the one LML pins, and Tau Ceti changes every day. The tool therefore marks each hit:
+
+* `present at the pinned revision`: the module file exists in `LML/.lake/packages/TauCeti/` and contains the name. This is still a text check. Open the file with `Read` and check the exact statement, hypotheses and namespace before relying on it;
+* `NAME NOT FOUND` or `MODULE NOT FOUND`: the declaration was renamed, moved or removed since the index was built. Look for its new name with `MathlibSearch` (package `TauCeti`) on a distinctive word of its statement; never cite or import a name you have not found in the checkout.
+
+**What to do with a Tau Ceti result.**
+
+1. If it states what you need, or something more general from which your statement follows, use it: add `public import TauCeti.<Module>` (the module named by the hit) and apply it. Do not copy Tau Ceti's proof into LML.
+2. The first build of a Tau Ceti module compiles it and its Tau Ceti imports from source; for most modules this takes a minute or two. Then build the root module `LeanMachineLearning`.
+3. **When LML already has the same result** (the same name, or the same statement under another name), keep one copy. If Tau Ceti's statement is at least as general, delete the LML declaration, use Tau Ceti's at every caller, and replace the name in `blueprint/lean_decls` and in the TeX `\lean{}` lists. If the LML statement is strictly more general (fewer or weaker hypotheses), keep it, give it a name that differs from Tau Ceti's, and add a row to [`docs/TauCeti_improvement_candidates.md`](docs/TauCeti_improvement_candidates.md). Never edit Tau Ceti's checkout and never work around a clash with `_root_` tricks.
+4. If the Tau Ceti result is a special case of what you need, prove the general statement in LML, derive nothing twice, and record the pair in `docs/TauCeti_improvement_candidates.md`.
+5. If nothing fits after 2–4 rephrased queries in LeanExploreSearch and a text search, say so in the report with the queries you tried.
+
+**Reporting.** List the LeanExploreSearch and Tau Ceti text queries that mattered, the hits you used or rejected (with the reason: wrong hypotheses, not at the pinned revision, name clash) and every Tau Ceti import you added. Say clearly if the service was unavailable.
 
 ## Traps
 
@@ -35,9 +57,76 @@ Work on the repository, not just a report. First explain in your own words, comp
 7. **Test the statement before the proof.** For each lemma in the plan, check the statement and its first application in a scratch `module` file (small `lake env lean` run with narrow imports; `import Mathlib` takes minutes). The plan's lemma names and argument orders are proposals.
 8. **Boundary cases.** Check `N = 0` and `N = 1`, `γ = 0`, empty replica or clause sets, and the case `p > N` before relying on a statement; Lean's total operations (`x / 0 = 0`, `⨅` over an empty set) can make a false statement look provable.
 9. **Blueprint dependency graph.** A `\uses` cycle makes the blueprint CI crash with `RecursionError`. For example, a special-case theorem must not `\uses` a general theorem that `\uses` it. A `\uses` target with the wrong prefix (`thm:` for a `prop:` label) fails with "Label could not be resolved". After every `\uses` edit, run `python3 scripts/check_blueprint_uses.py` from `LML/`; it must print OK.
-10. **Shared build tree.** Other sessions may build at the same time. If an error says an `.olean` file "does not exist" or a header "failed to load" in a module you did not touch, that is a build race, not a code error: wait and rerun; do not edit that module. Run Lake with `GIT_CONFIG_GLOBAL=/dev/null` so that it does not rewrite the package remotes.
+10. **Name clashes that `lake build` does not see.** Under the Lean module system, a file sees only what it imports, so LML and Tau Ceti can both declare `Finset.foo` and every file still builds. Whatever loads the whole library at once fails: `lake lint`, `checkdecls` and the blueprint's source-link step stop with "environment already contains `Finset.foo`". CI failed this way on 2026-12-21 (`Matrix.mul_mul_transpose_apply`). Identical duplicates pass, but are still duplicates. Before adding a declaration in a Mathlib or Tau Ceti namespace, `grep -rn "theorem foo\b\|lemma foo\b\|def foo\b" .lake/packages/TauCeti/TauCeti` for its name. The `simpNF` linter also rejects an LML `@[simp]` lemma that a Tau Ceti simp lemma already proves (`card_finPairs`, the same day): delete the LML lemma.
+11. **Shared build tree.** Other sessions may build at the same time. If an error says an `.olean` file "does not exist" or a header "failed to load" in a module you did not touch, that is a build race, not a code error: wait and rerun; do not edit that module. Run Lake with `GIT_CONFIG_GLOBAL=/dev/null` so that it does not rewrite the package remotes.
 
 ## Tasks for the next runner
+
+### Krzakala–Zdeborová, Chapters 1–7 (first priority)
+
+**Goal for this runner (standing instruction of the user, verbatim in substance).** Finish the tasks up
+to the end of Chapter 7 of the source text (lines 3395–4080 of the source file: 7.1 the Bayes–Laplace
+inverse problem, 7.2 scalar estimation with the Nishimori and Stein identities and the I-MMSE theorem,
+7.3 denoising a sparse vector, 7.4 exercises, Appendices 7.A and 7.B). As you work, search the repository for
+opportunities to unify the new code with the existing code, to avoid redundancy and to improve
+readability, maintainability, elegance and generality. Use the Octo tool with scopes
+`["repo:anhhuyalex/LML"]`; reuse prior work; identify refactoring opportunities and generalize lemmas
+when easy. Read the plan for context. Run searches with Octo to find potential duplicates, and write
+generic helper lemmas and generic theorems to generalize our work. **This takes priority over pressing on
+with the source text.** For every theorem you write, ask whether it can be generalized (instead of `ℝ^N`,
+a more general Mathlib object: concrete types `ℝ^N`, `Fin N`, `volume` or a model Hamiltonian replaced by
+general ones, and each hypothesis removed or weakened). Do it when the proof allows; otherwise record in
+the plan what was kept and why (for example, no caller, or a numeric constant depends on it). A more
+beautiful, elegant and insightful library takes precedence over an unreadable, uninsightful formalization.
+In your searches, note every duplicated lemma or statement that can be generalized, and add it to the
+plan's to-do list.
+
+**Where things stand (21 December 2026, after the Chapter 7 run).** Chapters 1–7 are formalized: `K1`–`K6` of
+`docs/Zdeborova_plan.md` are ticked. New in Chapter 7: `Bayes/Estimation.lean`, `Gaussian/Channel.lean`,
+`Gaussian/Posteriors.lean`, `Gaussian/ScalarChannel.lean`, `Gaussian/IMMSE.lean` (I-MMSE, `q' = E[Var(x|Y)^2]`,
+convexity of `F`, concavity of `I`), `Gaussian/SparseVectorDenoising.lean`, `...Appendix.lean` and `Gaussian/SparseVectorMMSE.lean` (the MMSE phase
+transition of Section 7.3, proved directly by a Bayes lower bound and a threshold estimator), and the generic
+`DerivUnderIntegralCompact.lean` and `GaussianExpGrowth.lean`; all are registered, build and are free of `sorry`.
+The hypothesis `Integrable (log Z)` is derived from `MemLp id 2 μ` (`integrable_log_gaussianChannelZ`); all proofs
+are at most 50 lines. The blueprint has the Chapter 7 nodes, two comparison remarks and the errata remark (all
+eight items). Not formalized, recorded in the blueprint: the numerical simulations of Exercise 7.2
+(not formalizable). `VerifyRepository` has not been run (the tool was unavailable).
+
+0. **Chapter 7 leftovers (all optional; the cleanup of conventions and duplicates is done).** Read the section
+   "Chapter 7 closing status" at the end of `docs/Zdeborova_plan.md`. The two generalizations that remain,
+   each only if the proof allows:
+   - the Gauss–Bernoulli posterior (`Posteriors.lean`) from `ρ ∈ (0, 1)` to `ρ ∈ [0, 1]`: the endpoints are the
+     point mass at `0` and `posterior_gaussian_gaussianObs`, but the printed formula divides by `1 - ρ`, so state
+     the endpoint cases as separate corollaries;
+   - `IMMSE.lean` from a bounded prior to a finite second moment (truncation); no caller needs it, so do it
+     only if it is short.
+1. **Verify** (after each group of Chapter 7 results, and once at the end). Run the full `lake build`, `lake lint`, `lake exe checkdecls
+   blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex` (output to a
+   scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.
+2. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
+   Tau Ceti and Mathlib; renamed lemmas in blueprint `\lean{}` lists). Search the other way too: new
+   Tau Ceti results that make one of our `ForMathlib` lemmas redundant.
+3. **Tau Ceti conventions on the Chapter 6 files** (`Potts*.lean`, `RegularZeroField.lean`,
+   `FixedCardinalityTransfer.lean`, `RandomSum.lean`, `Dynamics/FixedPoints/Limit.lean`) and on every
+   Chapter 7 file: module docstrings with `## Main results`, Q1–Q5 lines for the report, and a row in
+   `docs/TauCeti_improvement_candidates.md` (it exists) for each LML lemma that is strictly more general
+   than Tau Ceti's.
+4. **Beyond the goal (only if 0–3 are done).** Plan items still marked open under "To do" are all
+   recorded as *Kept: no caller*; take one only if a later result needs it. The recorded generalization
+   is the free-entropy limit for fields `f ≥ 0` and any field law (`rem:inference-zk:bethe-limit-scope`).
+
+The standard for every step is the "Every theorem you add or touch" rule below: before writing a lemma,
+search with Octo (`["repo:anhhuyalex/LML"]`), LeanExploreSearch and `rg` over Tau Ceti; ask whether `ℝ^N`,
+`Fin N`, `volume` or a model Hamiltonian can be replaced by a Mathlib object; if not, record in the plan what
+was kept and why.
+
+### M14 (second priority)
+
+Before writing Lean, read the plan's sections "Status of the Lean work" (file map and declaration names)
+and "Open: the limit theorem". Paper line numbers: Section 5, the upper bound, starts at line 1527 (the
+enriched model at 1549, Lemma 5.2 at 1647, Lemma 5.3 at 1684, Lemma 5.4 at 1767, Lemma 5.5 at 1856, Lemma
+5.6 at 1958); Lemma 4.6 is at 1202, Lemma 4.7 at 1318, Section 6 at 2052, Section 7 at 2479, Section 8 at
+3054. The other papers of the plan are PDFs in the same folder.
 
 **Where things stand (M14, 18 December, commit `3924accb`).** Sections 2 and 3 of the paper are
 done, as are Lemmas 4.6 (one field), 4.8 and 8.1. Section 5 (the upper bound) is in four files of
@@ -150,7 +239,7 @@ For every step:
 - build the root module `LeanMachineLearning`, not only the changed files: two files can declare the same name;
 - report what remains open.
 
-TauCeti code may be copied only with the docstring and blueprint citations described in the audit.
+Prefer importing a Tau Ceti module to copying its code (see "How to search Tau Ceti" above). Tau Ceti code may be copied only when an import is impossible (for example, because of a name clash), and only with the docstring and blueprint citations described in the audit.
 
 ### Inference notes, Section 1.2.3
 
@@ -182,9 +271,11 @@ Proofs that are structural (a definition unfolded, a case split, a citation of a
 
 **The working tree is committed and pushed automatically**, at any moment, and CI builds the whole library. A file that does not compile when the snapshot is taken breaks CI for everyone: this happened four times on 2026-12-14 (a half-written `FreeEnergy.lean`). So develop new proofs in a scratch `module` file outside `LeanMachineLearning/` and move them into the library only once they compile; when you edit a library file in place, keep every saved state compiling and free of `sorry`.
 
-Verification has two levels.
-- *After each change:* `lake build <the modules you touched>` (this also rebuilds what they import), `#print axioms` for the main results and new shared lemmas, `python3 scripts/check_blueprint_uses.py`, `python3 scripts/check_blueprint_decls.py --no-lake`, and the book checks if you touched a `spinglasses_talagrand*.tex` chapter.
-- *Once before finishing:* call the `VerifyRepository` tool. It runs `lake exe mk_all --check`, the full `lake build` (CI builds everything; a change to a shared file such as `SpinGlasses/Basic.lean` can break chapters you never opened), `lake lint`, `check_blueprint_decls.py` (`checkdecls`), `check_blueprint_uses.py` and the book checks, with no 300-second limit. It takes about an hour and is rationed (a few runs per session, 20 minutes apart), so run it when the Lean work is done, fix what it reports, and run it once more. Report its summary, or say why it did not run.
+Verification has three levels. Run the full build and the full lint only at the last level. Most of their time goes to checks that scan the whole library whatever the size of the change. On 2026-12-21, Tau Ceti's `lake lint` took 11 minutes on a three-file change, and only 40 seconds of that was the Lean linters on the changed files. Each full run also blocks every other build in the same tree.
+- *After each edit (10 to 30 seconds):* `lake build <the modules you touched>` (this also rebuilds what they import), or `lake env lean` on a scratch file. Also run the 100-character check (`LC_ALL=C.UTF-8 awk 'length > 100 {print FILENAME ":" FNR}' FILE`) and the name-clash grep of trap 10 for each new name.
+- *When a group of lemmas or a commit is finished (seconds):* run the Lean linters on the changed modules only. In LML, that is `lake lint -- <Module> <Module> …` (5 seconds for one module; note the `--`). In a Tau Ceti worktree, it is `bash scripts/local-checks.sh environment` (15 seconds), plus `bash scripts/local-checks.sh dot-notation` (about 1.5 minutes) when you introduce a new namespace. Also run `#print axioms` for the main results and new shared lemmas, `python3 scripts/check_blueprint_uses.py`, `python3 scripts/check_blueprint_decls.py --no-lake`, and the book checks if you touched a `spinglasses_talagrand*.tex` chapter.
+- *Before a push or a pull request, and after a rebase:* the full checks. In a Tau Ceti worktree, these are `lake lint` and the two halves of `lake test`. A local `lake test` fails with "no `.olean` for …" unless the whole library is built, so run `bash scripts/local-checks.sh axioms` and `bash scripts/local-checks.sh module-system --scoped --modules FILE` (FILE lists the changed modules, one per line) instead. In LML, these are the steps below.
+- *Once before finishing (LML):* call the `VerifyRepository` tool. It runs `lake exe mk_all --check`, the full `lake build` (CI builds everything; a change to a shared file such as `SpinGlasses/Basic.lean` can break chapters you never opened), `lake lint`, `check_blueprint_decls.py` (`checkdecls`), `check_blueprint_uses.py` and the book checks, with no 300-second limit. It takes about an hour and is rationed (a few runs per session, 20 minutes apart), so run it when the Lean work is done, fix what it reports, and run it once more. Report its summary, or say why it did not run.
 Do not launch concurrent builds or repeat a successful suite without later edits. Long builds go through SLURM with logs on the shared file system.
 
 - **Integration:** update callers, `public import`s needed downstream, the root module, `blueprint/lean_decls` and TeX declaration references together. Preserve names of referenced definitions in theorem names. Do not commit manually.
@@ -192,6 +283,27 @@ Do not launch concurrent builds or repeat a successful suite without later edits
 - **Status:** update the current block and milestone checkboxes in the plan of the section you worked on with declaration names, exact hypotheses, Git revision and log paths. Update an older plan only if a shared-code change affects its results or verification. Retain historical reviews as history. Separate source implementation from completed verification, and conditional conclusions from unproved hypotheses.
 
 ## Conventions
+
+### Tau Ceti conventions come first
+
+LML requires Tau Ceti, and its results are meant to be contributed there. So every declaration you add or change follows Tau Ceti's rules, and the LML conventions further below apply where Tau Ceti says nothing. The sources, relative to `autoform/`, are `TauCeti/.claude/CLAUDE.md` (the rules of the repository), the `Quality pass` block of `TauCeti/.github/pull_request_template.md`, and the review rubrics `TauCetiReview/rubrics/*.md` (naming, documentation, proof quality, API design, placement, generality, reuse, correctness). Read them once per session. In short:
+
+- **Quality pass.** Run Tau Ceti's five checks over every declaration you add or change, and put five lines in the report, each beginning `changed`, `checked`, `declined` or `n/a`, with a one-sentence note:
+  - *Q1 Mathlib duplicates:* Mathlib has no declaration you add, or a more general one, under any name; a renamed Mathlib lemma or a one-line wrapper counts as a duplicate.
+  - *Q2 Tau Ceti and LML duplicates:* compare by defining formula, not only by name, including `private` helpers.
+  - *Q3 Hypotheses:* for each hypothesis and instance argument (`#check @foo` shows the ones from `variable` lines too), decide from the statement, not by deleting and rebuilding: *dropped* (the statement holds without it), *derived* (it follows from the others), *needed to state* (the statement does not elaborate without it) or *kept*, and a kept one needs a counterexample. Look for degenerate cases (empty type, `N = 0`) where both sides are junk values, and for classes stronger than needed (`CommRing` where `Semiring` works).
+  - *Q4 Section variables:* no declaration picks up a `variable` it does not use; write `omit [...] in`.
+  - *Q5 Proofs of at most 50 lines:* shorten (a Mathlib lemma, `grind`, a better induction) or split at natural stages; a reusable step becomes a public documented lemma, a proof-specific one a `private` lemma.
+- **Forbidden in library code.** `sorry`, axioms other than `propext`, `Classical.choice` and `Quot.sound` (so no `native_decide`), `set_option` of any kind (heartbeats, linters, `hygiene false`), and meta code (`run_cmd`, `#eval`, elaborators, `initialize`, nonlocal macros). Measurement commands such as `#count_heartbeats` belong in scratch files only.
+- **No compatibility surface.** When you rename, move or delete a declaration or module, update every use in the same change and remove the old name: no aliases, no `@[deprecated]` shims, no forwarding modules.
+- **Length.** Lines of at most 100 characters, counted in characters, not bytes (`ℝ` is one character). The build's `longLine` linter reports longer lines; for a quick check, `LC_ALL=C.UTF-8 awk 'length > 100 {print FILENAME ":" FNR}' FILE` counts characters too. New files at most 1,000 lines; an existing file may grow to 1,500.
+- **Projections.** Write field names, such as `e.val` and `e.property` for a subtype, not `e.1` and `e.2`. Mathlib's `numericProjection` linter allows numeric projections only on `Prod`, `Sigma`, `And` and `Iff` (and their `P` versions); LML reports the others as warnings, Tau Ceti as errors.
+- **Definitions.** Every definition gets the lemma that unfolds it, `foo_def` or `foo_apply`, proved by `(rfl)`; proofs use that lemma, never `unfold`, and never `change` or `show` to hide definitional unfolding. Structures get `@[ext]`. Mark `@[simp]` only normal-form lemmas.
+- **Names and notation.** A name describes the conclusion in standard terminology, and its strength matches the statement (no name that advertises a converse the statement lacks). Introduce notation sparingly and `scoped`; prefer named definitions and abbreviations to new term syntax.
+- **Documentation.** A new file opens with a module docstring: a `#` title, a paragraph saying what the file proves and what it is for, a `## Main results` list (each main declaration with one line), and `## References` when there is a source. Every public definition and main theorem has a docstring, and no docstring claims more than the statement.
+- **Exposure and placement.** A helper used only in one proof is `private`; a lemma that mentions only Mathlib or Tau Ceti objects is public, documented, and lives in the `ForMathlib/` file of its topic. A move updates every import and deletes the old module.
+
+### LML conventions
 
 - **Names and files.** Follow Mathlib style for every public declaration and private helper: `UpperCamelCase` for new modules/types/classes, `lowerCamelCase` for ordinary definitions, and statement-based `snake_case` for theorems/lemmas, retaining the spelling of referenced definitions, as in `hasDerivAt_skReplicaSmoothObjective`. Reuse the existing namespace; follow the surrounding style for fields and instances. Describe the conclusion, including signed cases or row constraints where relevant. Put book numbers in docstrings and source references, not Lean names. Use thematic files such as `Moments/Concentration.lean`, not `SKVectorTheorem1123.lean`. A file or module name must say what its content is: never `Bookkeeping`, `Helpers`, `Misc`, `Aux`, `Utils` or `Lemmas` (for example `CavityGaussianCoordinates.lean`, not `CavityIBPBookkeeping.lean`); the same holds for section headings and docstring titles. Declaration names follow the same rule: no `_aux`, `_helper`, `_new`, `_main`, `_core`, `_key`, `_final`, `_facts` or `_arith` (40 such names had to be renamed on 2026-12-14). Name a main theorem by its mathematical content, as in `not_tendsto_freeEnergy_of_moment_le`, rather than spelling out every term of a long formula (`add_two_sub_mul_integral_le_neg_mul_integral_log_sub_integral_log` is too long to read); fully spelled-out names suit short lemmas.
   - *How to name a theorem from a book.* Do not start from the book's label. Read the Lean conclusion and name what it says, in Mathlib order: the main object, then the relation, then the other side (`integral_log_le_log_integral_of_ae_pos`, `tendsto_freeEnergy_of_cavity_limits`); `exists_…` for an existence statement, `not_…` for a negation, `…_of_…` for the hypothesis that drives it. Name a definition by the object it is, not by the book's letter. The book number goes in the docstring ("Talagrand, Lemma 7.6.9", "the printed (7.13)") and in the blueprint `\talsource`; it never appears in the name, not even as a suffix. Renames made on 2026-12-14:
@@ -215,14 +327,14 @@ Do not launch concurrent builds or repeat a successful suite without later edits
   Notation needed in two or more files is declared once as `scoped notation` in the shared file, as
   `Z[a](S, T)` in `EmbeddingSum.lean`; do not repeat a `local notation` per file (the uniform-weight law
   was declared 15 times in 11 Chapter 7 files, under two different names).
-- **Every theorem you add or touch.** Ask whether concrete types (`ℝ^N`, `Fin N`, `volume`, a model Hamiltonian) can be replaced by general Mathlib objects, and whether each hypothesis can be removed or weakened. Do it when the proof allows; otherwise record in the plan what was kept and why (for example, no caller, or a numeric constant depends on it). **A more beautiful, elegant and insightful library takes precedence over an unreadable, uninsightful formalization:** prefer a short general lemma in `ForMathlib` plus a short instance over a long model-specific proof, and search the repository (OctoSearchLean, `Grep`) before writing a lemma so that nothing is duplicated.
+- **Every theorem you add or touch.** Ask whether concrete types (`ℝ^N`, `Fin N`, `volume`, a model Hamiltonian) can be replaced by general Mathlib objects, and whether each hypothesis can be removed or weakened. Do it when the proof allows; otherwise record in the plan what was kept and why (for example, no caller, or a numeric constant depends on it). **A more beautiful, elegant and insightful library takes precedence over an unreadable, uninsightful formalization:** prefer a short general lemma in `ForMathlib` plus a short instance over a long model-specific proof, and search the repository, Mathlib and Tau Ceti (OctoSearchLean, LeanExploreSearch, `Grep`) before writing a lemma so that nothing is duplicated.
 - **Small facts with an existing lemma.** These were proved again many times: the absolute value of a sign is 1 (`abs_unit_intCast`, Mathlib); `|a * b| ≤ c * d` from `|a| ≤ c` and `|b| ≤ d` (`abs_mul_le_mul_of_abs_le`); a finite sum of terms bounded by `c` (`Finset.abs_sum_le_card_mul_of_abs_le`); an average over `n` replicas written with the law of infinitely many replicas (`Measure.integral_bind_infinitePi_comp`); the symmetry `h ↦ -h` of a centered Gaussian (`integral_comp_neg_gaussianReal`).
 - **Generality and dependencies.** Generalize exactly where the proof stops using the SK Hamiltonian: arbitrary finite index types, measures or random variables when the argument permits, without unnecessary positivity or probability hypotheses. Put model-independent lemmas in the appropriate `ForMathlib/` topic and shared spin facts in `SpinGlasses/Basic.lean`. Foundational modules must not import later replica-limit modules for elementary facts. Keep one-off algebra local; migrate callers before removing duplicate proofs. Do not change unrelated modules just to broaden a lemma.
 - **Mathematical hypotheses.** Prove the positivity, nonzero denominators and Bochner integrability required to interpret a logarithm, quotient or integral; Lean's total operations do not supply those facts. Check `β = 0`, `n = 1`, boundary extrema and singular laws before cancellation or an interior-extremum argument. Keep counting-measure normalization and verified matrix/pair scaling. Quantify uniform constants before `N` and any other parameter in which they are uniform.
 - **No underscore-silenced hypotheses.** Never rename a binder with a leading underscore (`(_hu : Measurable u)`, `(_hprob : …)`, `fun _h => …` for an unused fact, "kept so existing callers compile") to silence the unused-variable linter. Fix the cause: delete the unused hypothesis (that is a generalization; update the callers and any blueprint text that quotes the statement), or, if it is a hypothesis of an `∃ … ∀ …` conclusion, write it as an anonymous arrow `P →`; do not introduce unused `have`s or destructuring components in tactic blocks. Idiomatic bound variables stay: `∑ _c ∈ s, x`, `⨅ (_h : p), f`, `fun _ => …`, pattern wildcards. Heed the linter message instead of hiding it.
-- **Proof discipline.** No `sorry`, `admit`, extra axioms or heartbeat overrides; Lean lines are at most 100 characters. Address timeouts with mathematical lemmas, typed arguments and controlled `rw`/`calc`, rather than repeatedly elaborating large expressions. Prefer `let`/`have` to `letI`/`haveI` for propositions. Use `classical` locally only when deleting it makes the proof fail. Keep decidability arguments explicit when the statement genuinely depends on them; do not conceal them with `open Classical in` or add unused `DecidableEq` assumptions. Check the local toolchain instead of copying a dated API/deprecation list. Remove your scratch sources and `trace_state` from the checkout before finishing; retain useful proof details and logs in the report.
+- **Proof discipline.** No `sorry`, `admit`, extra axioms or `set_option` (see the Tau Ceti block); Lean lines are at most 100 characters. Address timeouts with mathematical lemmas, typed arguments and controlled `rw`/`calc`, rather than repeatedly elaborating large expressions. Prefer `let`/`have` to `letI`/`haveI` for propositions. Use `classical` locally only when deleting it makes the proof fail. Keep decidability arguments explicit when the statement genuinely depends on them; do not conceal them with `open Classical in` or add unused `DecidableEq` assumptions. Check the local toolchain instead of copying a dated API/deprecation list. Remove your scratch sources and `trace_state` from the checkout before finishing; retain useful proof details and logs in the report.
 - **Short proofs: split long ones into lemmas.** Chapter 7 shipped proofs of 735, 604 and 468 lines (`EmpiricalConcentration.lean`), two of them near-copies for rows and columns. Such proofs are unreadable, and they are the main cause of heartbeat timeouts: every `have` enlarges the context that `simp`, `positivity`, `linarith` and unification search, and a timeout late in the proof makes Lean re-elaborate everything before it. A separate lemma is elaborated once, and using it costs only its statement. So:
-  - aim for proofs under about 50 lines; when a proof passes about 80 lines, or a single `have` passes about 15, make each mathematical step its own lemma with only the hypotheses that step uses (private if it has no other use, in `ForMathlib` if it does not mention the model);
+  - keep proofs to at most 50 lines (Tau Ceti's Q5); when a proof passes that, or a single `have` passes about 15 lines, make each mathematical step its own lemma with only the hypotheses that step uses (private if it has no other use, in `ForMathlib` if it does not mention the model);
   - when the same argument appears twice, for example once for rows and once for columns, state it once with the varying part (the map, the index type, the constant) as a parameter and apply it twice;
   - write the proof as the book does: one short main proof that cites named steps, so a reader sees the structure from the top level;
   - plan the pieces before writing: list the steps of the paper proof, state each as a lemma, check the statements in a scratch `module` file, then fill in the proofs.
@@ -257,7 +369,7 @@ Do not launch concurrent builds or repeat a successful suite without later edits
   2. *Is each Lean hypothesis needed, and can it be weakened cheaply?* Delete it, weaken it, or replace a numerical bound by the integrability that the proof actually uses (for example a Stein or integration-by-parts lemma should assume `Integrable (z * F z)` and `Integrable F'`, and the bounds `u ≤ B`, `|u'| ≤ D`, `|u''| ≤ D₂` should appear only in a corollary). Keep the book's stronger assumption when weakening needs new estimates (say so in one line) and never weaken to something the book's later steps cannot use.
   3. *Does the Lean statement shorten the book's argument, prove a stronger statement, or supply an omitted argument?* Cite the passage and say why the step belongs there.
   4. *Is every difference recorded?* Changed hypotheses, conclusions, normalization (`N` versus `N + 1` spins), ranges of parameters (open versus closed interval, `r = 0`), and any theorem that is a precursor of the printed formula rather than the formula itself (do not label it with the book's equation number; for instance a sum over `k` before the symmetry that turns it into `α√N` times the last constraint) go into a blueprint remark. Distinguish fixed-system statements, estimates uniform in size, large integer replica counts and real parameters near zero. Explain exclusions by the extra mathematical claim and agreed scope, rather than calling them "motivation" or an "assignment". General helper assumptions and explicitly conditional theorems are allowed; neither may be presented as an unconditional source theorem.
-- **Evidence and communication.** Reports start with “Written for: ...” and use plain language and they/them for unknown pronouns. Record the Git revision, log paths, exact hypotheses and what remains open. Distinguish source inspection, scratch proofs, current-module compilation, full-tree checks and blueprint rendering. Axiom checks must show only `propext`, `Classical.choice`, `Quot.sound`. Never infer completion from a commit title or from an unrun check.
+- **Evidence and communication.** Reports start with “Written for: ...” and use plain language and they/them for unknown pronouns. Record the Git revision, log paths, exact hypotheses, the quality-pass lines Q1–Q5 for the declarations you added or changed, and what remains open. Distinguish source inspection, scratch proofs, current-module compilation, full-tree checks and blueprint rendering. Axiom checks must show only `propext`, `Classical.choice`, `Quot.sound`. Never infer completion from a commit title or from an unrun check.
 - **Shared work and handoff.** Preserve concurrent and uncommitted work outside the task. Do not commit; the user's tooling does that. Keep one current status per milestone, link older audits as history, and update the plan and runner instructions as work is implemented. Remove completed tasks from the action list and record useful reused lemmas, tested ideas and advice for the next runner.
 - **Findings about the book.** Every misprint, skipped step, implicit or wrong hypothesis, counterexample or rate difference you find must be written as a labelled remark in the blueprint (plain language, source line link, printed versus correct statement, reason, Lean names) and added to the chapter's 'Errata and differences from the book' section (`sec:sg-tal:sk-errata` for Chapter 1, `sec:sg-tal:vstat-errata` for Chapter 5, `sec:sg-tal:diluted-errata` for Chapter 6, `sec:sg-tal:assign-errata` for Chapter 7, `sec:pp:errata` for the perceptron paper; keep those sections last in their chapter file).
 - **Papercuts.** Add any tooling problems or traps you hit to `docs/papercuts.md`.

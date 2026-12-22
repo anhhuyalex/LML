@@ -45,7 +45,7 @@ theorem integral_spin_diff_mul_left_of_invariant {ι : Type*} [Fintype ι] [Deci
   simp_rw [hin]
   rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const,
     probReal_univ, one_smul, integral_const_mul, integral_count_tilted_units_int_eq_tanh,
-    ← pow_two, Real.one_sub_tanh_sq_eq_inv_cosh_sq]
+    ← pow_two, Real.one_sub_tanh_sq, one_div, ← inv_pow]
 
 /-- Selecting the second endpoint reverses the sign of the contraction. -/
 theorem integral_spin_diff_mul_selected_of_invariant {ι : Type*} [Fintype ι] [DecidableEq ι]

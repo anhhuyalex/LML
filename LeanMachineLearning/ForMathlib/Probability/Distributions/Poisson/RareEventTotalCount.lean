@@ -64,7 +64,7 @@ theorem integral_indicator_total_count_eq_sum [DecidableEq M] (r : M → ℝ≥0
         {n | n + Pi.single i 1 ∈ B} := by
   let P : Measure (M → ℕ) := Measure.pi fun j => poissonMeasure (r j)
   have hi (i : M) : Integrable (fun n : M → ℕ => (n i : ℝ)) P :=
-    (measurePreserving_eval (fun j => poissonMeasure (r j)) i).integrable_comp_of_integrable
+    integrable_comp_eval (μ := (fun j => poissonMeasure (r j))) (i := i)
       (integrable_natCast_poissonMeasure (r i))
   have hsum (n : M → ℕ) : B.indicator (fun n : M → ℕ => ((∑ i, n i : ℕ) : ℝ)) n =
       ∑ i, B.indicator (fun n : M → ℕ => (n i : ℝ)) n := by

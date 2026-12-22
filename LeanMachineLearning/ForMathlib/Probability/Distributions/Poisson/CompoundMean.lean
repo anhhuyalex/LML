@@ -6,19 +6,21 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 public import Mathlib.Probability.ProductMeasure
 
 /-!
-# Mean of a compound Poisson sum (Campbell's formula for one block)
+# Mean of a compound Poisson sum (Campbell's formula for several blocks)
 
-For `(n, t) ~ Po(lam) ⊗ ν^{⊗ℕ}` and a measurable `ν`-integrable `b : T → ℝ` (of any sign), the sum
-`∑_{k < n} b (t k)` is integrable with mean `lam ∫ b dν`
-(`integrable_and_integral_sum_range_poisson_infinitePi`). This is Wald's identity for the
-Poisson number of terms; it is the bound on the cavity energy `E |H|` of Talagrand's Lemma 6.7.10.
+For `(n, t) ~ Po(lam) ⊗ ν^{⊗ℕ}` and a `ν`-integrable `b : T → ℝ` (of any sign), the sum
+`∑_{k < n} b (t k)` is integrable with mean `lam ∫ b dν`: this is Wald's identity
+`integrable_and_integral_sum_range_infinitePi` for the Poisson number of terms, whose mean is
+`integral_natCast_poissonMeasure`. It bounds the cavity energy `E |H|` of Talagrand's Lemma 6.7.10.
+Here it is summed over independent blocks and an independent factor.
 
 ## Main declaration
 
-* `ProbabilityTheory.integrable_and_integral_sum_range_poisson_infinitePi`.
+* `ProbabilityTheory.integrable_and_integral_sum_pi_sum_range_add`.
 -/
 
 @[expose] public section
@@ -29,56 +31,6 @@ open scoped ENNReal NNReal
 namespace ProbabilityTheory
 
 variable {T : Type*} [MeasurableSpace T] (ν : Measure T) [IsProbabilityMeasure ν]
-
-/-- **Wald's identity for a Poisson number of i.i.d. terms.** For `(n, t) ~ Po(lam) ⊗ ν^{⊗ℕ}` and a
-measurable `ν`-integrable `b`, the sum `∑_{k < n} b (t k)` is integrable with mean
-`lam ∫ b dν`. -/
-theorem integrable_and_integral_sum_range_poisson_infinitePi {b : T → ℝ} (hbm : Measurable b)
-    (hb : Integrable b ν) (lam : ℝ≥0) :
-    Integrable (fun z : ℕ × (ℕ → T) => ∑ k ∈ range z.1, b (z.2 k))
-        ((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ∧
-      ∫ z : ℕ × (ℕ → T), ∑ k ∈ range z.1, b (z.2 k)
-        ∂(poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) = lam * ∫ y, b y ∂ν := by
-  set Pn : Measure (ℕ → T) := Measure.infinitePi fun _ : ℕ => ν with hPn
-  have hcoord : ∀ k : ℕ, Integrable (fun t : ℕ → T => b (t k)) Pn := fun k =>
-    (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) k).integrable_comp_of_integrable hb
-  have hcoord' : ∀ k : ℕ, ∫ t, b (t k) ∂Pn = ∫ y, b y ∂ν := fun k => by
-    have := integral_map (μ := Pn) (f := b) (measurable_pi_apply k).aemeasurable
-      hbm.aestronglyMeasurable
-    rw [hPn, Measure.infinitePi_map_eval] at this
-    exact this.symm
-  have hcoordabs : ∀ k : ℕ, ∫ t, |b (t k)| ∂Pn = ∫ y, |b y| ∂ν := fun k => by
-    have := integral_map (μ := Pn) (f := fun y => |b y|) (measurable_pi_apply k).aemeasurable
-      (continuous_abs.measurable.comp hbm).aestronglyMeasurable
-    rw [hPn, Measure.infinitePi_map_eval] at this
-    exact this.symm
-  have hmeas : Measurable fun z : ℕ × (ℕ → T) => ∑ k ∈ range z.1, b (z.2 k) := by
-    refine measurable_from_prod_countable_right fun n => ?_
-    change Measurable fun y : ℕ → T => ∑ k ∈ range n, b (y k)
-    exact Finset.measurable_sum _ fun k _ => hbm.comp (measurable_pi_apply k)
-  have hfib : ∀ n : ℕ, Integrable (fun t : ℕ → T => ∑ k ∈ range n, b (t k)) Pn := fun n =>
-    integrable_finsetSum _ fun k _ => hcoord k
-  have hfibint : ∀ n : ℕ, ∫ t, ∑ k ∈ range n, b (t k) ∂Pn = n * ∫ y, b y ∂ν := fun n => by
-    rw [integral_finsetSum _ fun k _ => hcoord k]
-    simp [hcoord']
-  have hfibabs : ∀ n : ℕ, ∫ t, ‖∑ k ∈ range n, b (t k)‖ ∂Pn ≤ n * ∫ y, |b y| ∂ν := fun n => by
-    calc ∫ t, ‖∑ k ∈ range n, b (t k)‖ ∂Pn ≤ ∫ t, ∑ k ∈ range n, |b (t k)| ∂Pn :=
-          integral_mono (hfib n).norm (integrable_finsetSum _ fun k _ => (hcoord k).abs)
-            fun t => by simpa using Finset.abs_sum_le_sum_abs (fun k => b (t k)) (range n)
-      _ = n * ∫ y, |b y| ∂ν := by
-          rw [integral_finsetSum _ fun k _ => (hcoord k).abs]
-          simp [hcoordabs]
-  have hint : Integrable (fun z : ℕ × (ℕ → T) => ∑ k ∈ range z.1, b (z.2 k))
-      ((poissonMeasure lam).prod Pn) := by
-    refine (integrable_prod_iff hmeas.aestronglyMeasurable).2 ⟨ae_of_all _ fun n => hfib n, ?_⟩
-    refine ((integrable_natCast_poissonMeasure lam).mul_const (∫ y, |b y| ∂ν)).mono'
-      (measurable_from_nat.aestronglyMeasurable) (ae_of_all _ fun n => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-    exact hfibabs n
-  refine ⟨hint, ?_⟩
-  rw [integral_prod _ hint]
-  simp_rw [hfibint]
-  rw [integral_mul_const, integral_natCast_poissonMeasure]
 
 variable {J Ω : Type*} [Fintype J] [MeasurableSpace Ω]
 
@@ -102,7 +54,9 @@ theorem integrable_and_integral_sum_pi_sum_range_add (P₀ : Measure Ω) [IsProb
   set μ₀ : Measure (ℕ × (ℕ → T)) :=
     (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hμ₀
   set P₁ : Measure (J → ℕ × (ℕ → T)) := Measure.pi fun _ : J => μ₀ with hP₁
-  obtain ⟨hFi, hFe⟩ := integrable_and_integral_sum_range_poisson_infinitePi ν hbm hb lam
+  obtain ⟨hFi, hFe⟩ := integrable_and_integral_sum_range_infinitePi (ρ := poissonMeasure lam)
+    hb (integrable_natCast_poissonMeasure lam)
+  rw [integral_natCast_poissonMeasure, smul_eq_mul] at hFe
   have hFm : Measurable fun w : ℕ × (ℕ → T) => ∑ k ∈ range w.1, b (w.2 k) := by
     refine measurable_from_prod_countable_right fun n => ?_
     change Measurable fun y : ℕ → T => ∑ k ∈ range n, b (y k)
@@ -122,12 +76,12 @@ theorem integrable_and_integral_sum_pi_sum_range_add (P₀ : Measure Ω) [IsProb
       ∑ k ∈ range (z.1 I).1, b ((z.1 I).2 k)) (P₁.prod P₀) := fun I => by
     have h1 : Integrable (fun ω₁ : J → ℕ × (ℕ → T) =>
         ∑ k ∈ range (ω₁ I).1, b ((ω₁ I).2 k)) P₁ :=
-      (measurePreserving_eval (fun _ : J => μ₀) I).integrable_comp_of_integrable hFi
+      integrable_comp_eval (μ := (fun _ : J => μ₀)) (i := I) hFi
     exact (measurePreserving_fst (μ := P₁) (ν := P₀)).integrable_comp_of_integrable h1
   have hNI : ∀ I : J, Integrable (fun z : (J → ℕ × (ℕ → T)) × Ω => ((z.1 I).1 : ℝ) * c I z.2)
       (P₁.prod P₀) := fun I => by
     have h1 : Integrable (fun ω₁ : J → ℕ × (ℕ → T) => ((ω₁ I).1 : ℝ)) P₁ :=
-      (measurePreserving_eval (fun _ : J => μ₀) I).integrable_comp_of_integrable hni
+      integrable_comp_eval (μ := (fun _ : J => μ₀)) (i := I) hni
     exact h1.mul_prod (hc I)
   have hsplit : ∀ z : (J → ℕ × (ℕ → T)) × Ω,
       ∑ I, ∑ k ∈ range (z.1 I).1, (b ((z.1 I).2 k) + c I z.2) =

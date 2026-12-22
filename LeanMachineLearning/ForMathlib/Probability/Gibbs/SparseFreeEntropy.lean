@@ -89,7 +89,7 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
         (⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] -
           ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω])
           ∂(Measure.pi fun _ => ρ) ∂G(Fin n, p) := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   have htJ1 : tanh J < 1 := tanh_lt_one J
   have hL0 : 0 ≤ (1 + tanh J) / (1 - tanh J) := div_nonneg (by linarith) (by linarith)
   have hmeas : ∀ (G : SimpleGraph (Fin n)) (g : (Fin n → ℤˣ) → ℝ),
@@ -154,7 +154,7 @@ private theorem exists_lipschitz_extension_correlation {J : ℝ} (hJ : 0 < J) :
     ∃ (Φ : (Fin 2 → ℝ) → ℝ) (K : ℝ≥0), LipschitzWith K Φ ∧ (∀ y, |Φ y| ≤ 1) ∧
       ∀ y : Fin 2 → ℝ, |y 0| ≤ 1 → |y 1| ≤ 1 →
         Φ y = (y 0 * y 1 + tanh J) / (1 + y 0 * y 1 * tanh J) := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   have htJ1 : tanh J < 1 := tanh_lt_one J
   have hgb : ∀ c : ℝ, |c| ≤ 1 → |(c + tanh J) / (1 + c * tanh J)| ≤ 1 := fun c hc =>
     abs_add_div_one_add_mul_le_one hc (by rwa [abs_of_pos htJ])
@@ -223,7 +223,7 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
           ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop
       (𝓝 (∫ z : Fin 2 → ℝ, (tanh (z 0) / tanh J * (tanh (z 1) / tanh J) + tanh J) /
         (1 + tanh (z 0) / tanh J * (tanh (z 1) / tanh J) * tanh J) ∂Measure.pi fun _ => ν)) := by
-  have htJ : 0 < tanh J := Real.tanh_pos hJ
+  have htJ : 0 < tanh J := Real.tanh_pos_iff.2 hJ
   obtain ⟨Φ, K, hΦlip, hΦb, hΦ'⟩ := exists_lipschitz_extension_correlation hJ
   have hmag := tendsto_integral_magnetization_binomialRandom hf hf0 hJ hp h
     (e := fun n => ![i n, k n]) (m := 2) (by
@@ -245,8 +245,8 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
       exact (measurePreserving_eval (fun _ : Fin 2 => ν) j).quasiMeasurePreserving.ae hae
     filter_upwards [hz] with z hz
     have hm : ∀ j, |tanh (z j) / tanh J| ≤ 1 := fun j => by
-      have h0 := Real.strictMono_tanh.monotone (hz j).1
-      have h1 := Real.strictMono_tanh.monotone (hz j).2
+      have h0 := Real.tanh_strictMono.monotone (hz j).1
+      have h1 := Real.tanh_strictMono.monotone (hz j).2
       rw [Real.tanh_zero] at h0
       rw [abs_of_nonneg (div_nonneg h0 htJ.le), div_le_one htJ]
       exact h1

@@ -19,6 +19,13 @@ fixed-point equation of the ferromagnetic ansatz (6.11) reads
   ((cosh(β/2) + m sinh(β/2))^n + (cosh(β/2) - m sinh(β/2))^n)`, `n = d - 1`
 (`Potts.two_mul_rhs_sub_one`); the printed (6.25) has `cosh β` in the second numerator term where
 `cosh (β/2)` is meant.
+
+## Main results
+
+* `Potts.two_mul_rhs_sub_one`: the corrected Eq. (6.25).
+* `Potts.neg_tanh_nat_mul_artanh`: Eq. (6.26).
+* `Potts.ising_bp_iff`: equivalence with the `q = 2` Potts BP equation.
+* `Potts.tendsto_ising_bp_map`: the fully connected limit (6.27).
 -/
 
 @[expose] public section

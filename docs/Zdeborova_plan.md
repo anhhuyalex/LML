@@ -13,8 +13,8 @@ The statements of the last 25 commits were compared with the notes.
 - Fixed: `integral_log_two_mul_cosh_add_sub_eq` (`SparseBetheFreeEntropy.lean`) no longer assumes `Integrable id ν`; it follows from the fixed-point equation, because `|artanh (tanh J tanh w)| ≤ |J|` (`abs_artanh_tanh_mul_tanh_le`).
 - Fixed: `IsTree.potts_bethe` (`PottsBP.lean`) no longer assumes that the sums of the messages are nonzero and finite; on a tree the messages are positive and finite (`IsAcyclic.message_ne_zero_ne_top`), and the section already has `[Nonempty Λ]`. Blueprint wording updated.
 - Fixed: new `exists_forall_eventually_integral_abs_magnetization_sub_lt_of_pos` (`SparseFerromagnet.lean`): belief propagation is correct for fields `f ≥ h_min > 0` without the hypothesis on the iterates of the recursion, which `exists_isFixedPt_tendsto_iterate_of_pos` proves. Added to `thm:inference-zk:bp-correct`.
-- Recorded (erratum, `rem:inference-zk:potts-errata`): Section 6.6 claims `c_KS > c_ann` for `q ≥ 4` as `β → ∞`; at `q = 4`, `c_KS = 9 < c_ann = 2 log 4 / log(4/3) ≈ 9.64`. It holds from `q = 5` on. Done 2026-12-19: the counterexample is proved in Lean as `Potts.nine_lt_annealed_four` (`4⁷ < 3⁹`), and `Potts.annealed_five_lt_sixteen` shows the claim holds at `q = 5`; both are cited in the remark. The claim for every `q ≥ 5` is not formalized (no caller).
-- Recorded (`rem:inference-zk:bethe-limit-scope`): the free-entropy limit assumes fields `f ≥ h_min > 0` and `G(n, p_n)`; the notes allow any field law and `G(n, M)`. The transfer to `G(n, M)` (`thm:inference-zk:fixed-edges`) is not formalized; `FixedCardinalityTransfer.lean`, cited by G4 above, does not exist.
+- Recorded (erratum, `rem:inference-zk:potts-errata`): Section 6.6 claims `c_KS > c_ann` for `q ≥ 4` as `β → ∞`; at `q = 4`, `c_KS = 9 < c_ann = 2 log 4 / log(4/3) ≈ 9.64`. It holds from `q = 5` on. Done 2026-12-19: the counterexample is proved in Lean as `Potts.nine_lt_annealed_four` (`4⁷ < 3⁹`), and `Potts.annealed_lt_sq_sub_one` shows the claim holds for every `q ≥ 5` (it was `annealed_five_lt_sixteen` at `q = 5`); both are cited in the remark. The claim for every `q ≥ 5` is not formalized (no caller).
+- Recorded (`rem:inference-zk:bethe-limit-scope`): the free-entropy limit assumes fields `f ≥ h_min > 0` and `G(n, p_n)`; the notes allow any field law and `G(n, M)`. The transfer to `G(n, M)` is `thm:inference-zk:fixed-edges`, formalized in `FixedCardinalityTransfer.lean` (cited by G4 above). That file existed only locally because `.gitignore` had `fix*`; fixed 2026-12-21 (`/fix*`). The file is tracked and registered, the node lists its four theorems with `\leanok`, and `rem:inference-zk:fixed-edges-comparison` records the comparison with the source.
 - Checked and not an erratum: the sign in `β = −2β_MF/d` of Exercise 6.2 (b) is right (it turns (6.26) into `m = tanh(β_MF m)`).
 - Open, optional: `hasDerivAt_betheFreeEntropy_psi` / `_chi` assume nonzero normalizations at every pair; only the differentiated pair needs it.
 
@@ -39,7 +39,7 @@ Scope: the factor-graph, Potts, sparse-ferromagnet and compound-Poisson code of 
 
 Scope: the Krzakala–Zdeborová commits 87e2fb49 (G1), 0e552605 (G2), 378ca70e (G3), 6e2f35ae (G4, G5a), 48c2330d and 4b7fbd33 (G9–G11), 7b1b0d6d (G5b, G6, G12–G21) and the clean-up M1–M17 in 3924accb. Read-only review with Octo (scope `repo:anhhuyalex/LML`, served revision 3924accb, and Mathlib) and `grep`; nothing was compiled.
 
-**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason (G7 and G8 have been done since): (6.16) of G17, the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
+**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason (G7 and G8 have been done since): the exact `E_G[Z]` after (6.16) in G17 (now G27, two-sided), the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
 
 **Open to-dos found in this review.** For each item: the file and declaration, what to do, the existing lemma to reuse, and the effort.
 
@@ -87,7 +87,7 @@ Done / Open:
       `LipschitzWith.integrable_comp`.
 - [x] **M4. Weaker hypothesis for the first-order compound bound.** Weakened
       `integrable_compoundLaw_of_lipschitz` and `abs_integral_compoundLaw_sub_le_of_lipschitz` to
-      `Integrable id ν` via Wald's identity (`integrable_and_integral_sum_range_poisson_infinitePi`),
+      `Integrable id ν` via Wald's identity (`integrable_and_integral_sum_range_infinitePi`),
       with bound `L * r * ∫ u, |u| ∂ν`. Updated callers in `SparseBetheFreeEntropy.lean`.
 - [x] **M5. One-use or over-specific lemmas in `CompoundPoissonVariation.lean`.** Removed
       `sum_range_natCast_eq` (used `Finset.sum_range_id_mul_two`) and
@@ -1596,7 +1596,7 @@ Write `theta = 1 - exp(-beta)` in statements only where it shortens them (no wra
       distinct edges), `c_ann(beta) = -2 log q / log(1 - theta/q)`, `Phi_anneal = Phi_Bethe(1/q)`,
       and Jensen: `E log Z <= log E Z` (`Phi_quench <= Phi_anneal`) on any finite probability space.
       Reuse `SimpleGraph.binomialRandom`.
-      **Done** (partly, in `PottsStability.lean`): the deterministic algebra `paramagnet_freeEntropy_eq_zero_iff` (`c_ann`, (6.17)). **Not formalized, recorded:** the exact formula `E_G[Z]` of (6.16) (the edge probability `1/q` holds only for balanced colorings, so (6.16) is a saddle-point heuristic, not an identity); `Phi_quench <= Phi_anneal` is the existing Jensen lemma `integral_log_le_log_integral` (used in `SKFirstMoment`, `FieldLogPartition`, `FreeEnergyAnnealedBound`), no new statement is needed.
+      **Done** (partly, in `PottsStability.lean`): the deterministic algebra `paramagnet_freeEntropy_eq_zero_iff` (`c_ann`, (6.17)). **Not formalized, recorded:** the exact formula `E_G[Z]` after (6.16) (the edge probability `1/q` holds only for balanced colorings; it is an upper bound; the two-sided bounds and the free entropy limit are G27 below, and (6.16) itself is the self-averaging of G26); `Phi_quench <= Phi_anneal` is the existing Jensen lemma `integral_log_le_log_integral` (used in `SKFirstMoment`, `FieldLogPartition`, `FreeEnergyAnnealedBound`), no new statement is needed.
 - [x] **G18. Linear stability of the paramagnetic fixed point (6.18)--(6.24).** The derivative of the
       BP map at `1/q` is `T = -theta/(q-theta) (I - J/q)` (entries `a`, `b` of (6.19)), eigenvalue
       `lambda_max = -theta/(q-theta)` on mean-zero vectors and `0` on the constants; the mean
@@ -1643,29 +1643,37 @@ closed the chapter without these. In the source, `(6.16)` is the self-averaging 
 `Pr(|Φ_G - E Φ_G| > ε) → 0`; the formula for `E[Z_G]` after it is unnumbered. G17 and
 `rem:inference-zk:potts-errata` label the latter `(6.16)`, so self-averaging was never treated.
 
-- [ ] **G22. §6.1, `(6.2)`--`(6.6)`: energy levels.** For a finite state space and an energy `H`:
+- [x] **G22. §6.1, `(6.2)`--`(6.6)`: energy levels.** For a finite state space and an energy `H`:
       `log Z(β)` is within `log #(energy levels)` of `max_e (log N(e) - β e)`, and
       `d log Z / dβ = -⟨H⟩`. Reuse `hasDerivAt_log_sum_exp_path`; for `(6.5)`,
       `hasDerivAt_comp_prodMk_of_stationary`.
-- [ ] **G23. Exercise 6.1 on a general graph.** The reduction of the factor-graph Bethe sum to
+      **Done** (2026-12-21): `log_sum_mem_Icc_sup'_log` and `log_sum_exp_comp_mem_Icc` (`LogSumExp.lean`); `d log Z / dβ = -⟨H⟩` is the existing `MeasureTheory.hasDerivAt_log_sum_exp` (no new statement; a wrapper would only rename it).
+- [x] **G23. Exercise 6.1 on a general graph.** The reduction of the factor-graph Bethe sum to
       `∑ log Z^(i) - ∑ log Z^(ij)` is an identity at any fixed point, not only on trees. Check
       `SimpleGraph.sum_bethe_terms_eq_sum_log_sub` first.
-- [ ] **G24. §6.5: the ferromagnetic free entropy as a function of `a`.** Its derivative is a
+      **Done** (2026-12-21) with G36: `FactorGraph.betheFreeEntropy_coloring` (`PottsFactorGraph.lean`) for any factor graph with nonempty scopes and normalized messages, coefficient `|scope a| - 1` (`1` for graphs). `sum_bethe_terms_eq_sum_log_sub` is a different statement (functional of beliefs), kept.
+- [x] **G24. §6.5: the ferromagnetic free entropy as a function of `a`.** Its derivative is a
       positive factor times `RHS(a) - a`, so stable fixed points are local maxima; for `q ≥ 3` a
       fixed point `a > 1/q` with larger free entropy exists already at `β_stab` (first order);
       for `q = 2` `a = 1/2` is the only fixed point iff `β ≥ β_stab` (second order; reuse
       `Real.exists_ne_zero_tanh_mul_artanh_iff`).
-- [ ] **G25. `(6.14)` for `q = 2` on random `d`-regular graphs, `β < 0`** (Dembo--Montanari): zero
+      **Done** (2026-12-21): `PottsTransition.lean` (`ferromagnetFreeEntropy`, `hasDerivAt_ferromagnetFreeEntropy`, `eventually_exists_fixedPt_ferromagnetFreeEntropy_lt`) and `PottsIsingTransition.lean` (`exists_ising_fixedPt_ne_zero_iff`, `q = 2`). `q` and `θ` are real parameters. Kept: `ferromagnetFreeEntropy` is a definition with three users (derivative, transition, two-color identity).
+- [x] **G25. `(6.14)` for `q = 2` on random `d`-regular graphs, `β < 0`** (Dembo--Montanari): zero
       field, from the `B > 0` theorem and `B → 0+`.
-- [ ] **G26. `(6.16)`: self-averaging on `G(N, c/N)`.** Efron--Stein over the pairs of vertices:
+      **Done** (2026-12-21): `Real.exists_isGreatest_fixedPt_regularCavity`, `SimpleGraph.exists_tendsto_sum_isRegularOfDegree_log_partition_zero_field` (`RegularZeroField.lean`) and `tendsto_sum_isRegularOfDegree_log_potts_two_div` (`PottsRegular.lean`); `continuous_regularBethe` and `one_add_tanh_mul_sq_pos` moved to `RegularBethe.lean`.
+- [x] **G26. `(6.16)`: self-averaging on `G(N, c/N)`.** Efron--Stein over the pairs of vertices:
       `Var (log Z) ≤ N c β² / 2`. Reuse `variance_le_half_sum_integral_sq_sub`.
-- [ ] **G27. §6.6: the annealed free entropy.** `(1/N) log E[Z] → log q + (c/2) log (1 - θ/q)`
+      **Done** (2026-12-21) through G32/G34: `SimpleGraph.variance_binomialRandom_le` and `tendsto_binomialRandom_real_free_entropy_sub` (`BinomialRandomGraphConcentration.lean`), for any filter of finite vertex types and any finite state spaces.
+- [x] **G27. §6.6: the annealed free entropy.** `(1/N) log E[Z] → log q + (c/2) log (1 - θ/q)`
       for `β ≥ 0` on a random graph with `c N / 2` edges, i.e. `Φ_anneal = Φ_Bethe` at `1/q`.
-- [ ] **G28. §6.6, `(6.21)`, `(6.23)` and `c_KS > c_ann`.** Mean and variance of a sum of a random
+      **Done** (2026-12-21): `PottsAnnealed.lean` (`expect_sum_prod_eq` via `Finset.expect_pow`, two-sided `annealed_partition_mem_Icc`, `tendsto_log_annealed_partition_div`). The model is `M` independent uniform ordered pairs, as the factorization needs; the comparison with `G(N, c/N)` is not formalized (recorded in `rem:inference-zk:chapter6-comparison`).
+- [x] **G28. §6.6, `(6.21)`, `(6.23)` and `c_KS > c_ann`.** Mean and variance of a sum of a random
       number of i.i.d. messages (Wald identities); `2 log q / log (q/(q-1)) < (q-1)²` for all
       `q ≥ 5` (the erratum remark says this is not formalized).
-- [ ] **G29. Split the two proofs over 80 lines** (`tendsto_sum_log_partition_graph_div`,
+      **Done** (2026-12-21): `integrable_and_integral_sum_range_infinitePi` and `memLp_and_variance_sum_range_infinitePi` (`Distributions/RandomSum.lean`), and `Potts.annealed_lt_sq_sub_one` for every real `q ≥ 5`.
+- [x] **G29. Split the two proofs over 80 lines** (`tendsto_sum_log_partition_graph_div`,
       `ncard_subset_edgeSet_graph_mul_le`).
+      **Done** (2026-12-21): `abs_sum_integral_tilted_units_div_le_one` and `card_filter_subset_parts_mul_le` extracted; both proofs now under 80 lines.
 - [ ] **G30. Recheck after the merge of 2026-12-20** (Lean v4.38.0-rc2, Statlib): build, lint,
       declaration checks, and duplicates of our lemmas in Statlib and the new Mathlib.
 
@@ -1674,36 +1682,101 @@ closed the chapter without these. In the source, `(6.16)` is the self-averaging 
 Found by searching Octo (`repo:anhhuyalex/LML` and Mathlib) and by comparing declaration names
 with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items above.
 
-- [ ] **G31. 56 names are declared both in LML and in Tau Ceti**, so a file cannot import both
-      modules. 31 LML files are affected, mostly `ForMathlib` (`Artanh`, `Tanh`, `TanhSigmoid`,
-      `Portmanteau`, `DerivSign`, `Embedding`) and `Renormalization/Finpartition`
-      (`IsPairing`, `part_restrict`; also `Pairing.two_mul_card_parts` restates
-      `IsPairing.card_eq_two_mul`). Where Tau Ceti's statement is the same or stronger, delete the
-      LML copy and import the Tau Ceti module. Where the LML statement says something else
-      (`IsCompact.tendsto_nhds_of_tendsto_comp` assumes less; `Matrix.mul_mul_transpose_apply`,
-      `Real.one_add_tanh_div_two`, `Real.hasDerivAt_tanh`,
-      `MeasureTheory.im_resolventTransform`,
-      `HasSubgaussianMGF.hasSubexponentialMGF` have other conclusions), keep it under a name of
-      its own.
-- [ ] **G32. Efron--Stein with a pointwise cost.** If
+- [x] **G31. Names declared both in LML and in Tau Ceti** (a file cannot import both modules; CI's
+      whole-library import fails at the first one). Found by a name scan of `TauCeti/` against
+      `LeanMachineLearning/` and by the build. Deleted, importing Tau Ceti's instead (module named
+      in the new `public import`): `Finpartition.IsPairing`, `Finpartition.part_restrict`,
+      `Pairing.two_mul_card_parts` (now `IsPairing.card_eq_two_mul`); the Artanh lemmas
+      (`hasDerivAt_artanh`, `add_pow_three_div_three_le_artanh`, `self_lt_artanh`, `deriv_artanh`,
+      `continuousOn_artanh`, `strictConvexOn_artanh`, `strictMonoOn_artanh_div`,
+      `artanh_neg_eq_neg_artanh`); `continuous_tanh`, `abs_tanh_sub_tanh_le`,
+      `hasDerivAt_log_cosh`, `log_cosh_le_abs`, `tanh_add`, `tendsto_tanh_atTop/atBot`,
+      `one_add_tanh_div_two_eq_sigmoid` (Tau Ceti's `one_add_tanh_div_two`),
+      `one_add_sq_div_two_le_cosh`, `exp_le_one_add_add_sq_div_two_mul_exp_abs`,
+      `mul_abs_log_sub_log_le`, `sqrt_add_le_add_sqrt`, the two one-sided derivative tests,
+      `cast_units_mul_self`, `IsRegularOfDegree.two_mul_card_edgeFinset`,
+      `card_filter_powersetCard_card_inter` (its one caller rewrites with `inter_eq_right`
+      and `card_sdiff_of_subset`), `coe_prodCongr`, `coe_refl`, `CountablyGenerated.iSup`,
+      seven Portmanteau lemmas, `Integrable.inner_fst_snd` (file `InnerProd.lean` deleted),
+      `integral_eq_zero_of_odd` (file `IntegralOdd.lean` deleted; Tau Ceti's takes an almost-sure
+      oddness, callers pass `ae_of_all _ h`), `measurable_restrict`, `measurable_sum`,
+      `measurable_tilted`, `measurePreserving_prodProdProdComm`, `norm_resolventTransform_le`,
+      `Orthonormal.countable_of_separableSpace`, `HasSubgaussianMGF.integral_sq_le`, `.mono`,
+      `.measureReal_abs_ge_le`, `IsGaussianProcess.hasGaussianLaw_pi`,
+      `hasLaw_sum_poissonMeasure`, `mgf_tilted_mul`, `integrableExpSet_tilted_mul`,
+      `cgf_tilted_mul`, the first-countability instance and `measure_le_of_levyProkhorovEDist_map_lt`
+      (file `LevyProkhorovMetric.lean` deleted). Kept under a name that says what differs:
+      `IsCompact.tendsto_nhds_of_unique_preimage` (assumes uniqueness of the preimage of
+      `f x₀` only, Tau Ceti's assumes `InjOn`), `Real.hasDerivAt_tanh_one_sub_sq` (the derivative
+      as `1 - tanh²`; Tau Ceti's is `1 / cosh²`), `Real.one_add_tanh_div_two_eq_exp_div`,
+      `Measure.pi_tilted_eq_tilted_sum` (no measurability hypothesis; Tau Ceti's `pi_tilted`
+      needs `AEMeasurable`), `iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq` (also the
+      non-summable case), `Matrix.mul_mul_transpose_apply_eq_dotProduct_mulVec`,
+      `im_resolventTransform_ofReal_add_mul_I`, `HasSubgaussianMGF.toHasSubexponentialMGF`.
+      `Finpartition.Pairing` keeps the unfolded property `∀ B ∈ P.parts, #B = 2`, because Tau
+      Ceti's `IsPairing` is opaque outside its module (`def` bodies are not exposed) and every
+      caller applies the property to a block; `Finpartition.isPairing_iff` converts.
+- [x] **G31b. Near-duplicates under other names** (same statement, different namespace or
+      name; the name scan cannot see them). Deleted 2026-12-22: `integral_sub_pow_two_mul_gaussianReal` and its odd companion
+      (`GaussianCentralMoments.lean`; the statements are identical to Tau Ceti's, by the
+      portkey rule "same statement: keep one"; callers use `TauCeti.Probability.*`). Deleted 2026-12-21:
+      `ProbabilityTheory.Kernel.measurable_tilted` (same statement and proof as
+      `TauCeti.measurable_tilted`; four callers now use the Tau Ceti name; `TiltedMeasurable.lean`
+      keeps only our integral theorems and its header is LML-only); and
+      `HasSubgaussianMGF.lintegral_exp_mul_sq_le`, `integrable_exp_mul_sq_and_integral_le` and
+      `lintegral_exp_sq_div_le` of `SubGaussian/Square.lean` (Tau Ceti's
+      `HasSubgaussianMGF.integrable_exp_mul_sq` and `integral_exp_mul_sq_le` state the same bound
+      with fewer hypotheses; `integrable_exp_sq_div_and_integral_le` is now the case
+      `s = 1 / (4 c)` of them and the file imports `TauCeti.Probability.Moments.SubGaussian.
+      ExponentialMoments`); `MeasureTheory.null_frontier_disjointed` of `Portmanteau.lean` (copy of
+      `TauCeti.null_frontier_disjointed`, unused, deleted with the empty namespaces around it);
+      `Real.one_sub_tanh_sq_eq_inv_cosh_sq` (Tau Ceti's `Real.one_sub_tanh_sq` is the same identity
+      as `1 / cosh ^ 2`; five callers now rewrite with it and `one_div, ← inv_pow`). Kept:
+      `deriv_tanh_eq` (the function equality `deriv tanh = fun y => 1 - tanh y ^ 2`, no Tau Ceti
+      counterpart), `TransportCostCompleteness.lean` and `LowTemperature.lean` (name scan clean,
+      statements differ). Kept: LML's `Kernel.HasSubexponentialMGF X V b κ ν` (a kernel, two parameters, the uncentered mgf
+      bound `exp (V t^2/2)` for `b |t| <= 1`; `b = 0` is `Kernel.HasSubgaussianMGF`) against Tau Ceti's
+      `HasSubexponentialMGF X K μ` (one measure, one parameter, centered mgf): different objects, LML's is
+      more general; row in `TauCeti_improvement_candidates.md`.
+      `TanhFixedPoint.lean` stays: it proves uniqueness of the root of `m = tanh (β m + h)` for any
+      `β, h` from Tau Ceti's `Real.strictMonoOn_artanh_div`, while Tau Ceti's Curie--Weiss lemmas are about its
+      `spontaneousMagnetization` only.
+      `SpinGlasses.card_finPairs` was deleted in `f1172e4e` (trap 10; its callers now use
+      `Fintype.card_product_filter_lt`).
+- [x] **G32. Efron--Stein with a pointwise cost.** If
       `(φ ω - φ (update ω i c))² ≤ D i (ω i) c` then `Var φ ≤ ½ ∑_i ∫ D i d(μ_i × μ_i)`. Add to
       `EfronStein.lean` and derive G26 from it. `variance_pi_le_sum_sq_of_abs_sub_le` is the case
       of a constant cost up to the factor. `variance_comp_sum_pi_bernoulli_le` cannot use it: its
       cost depends on the other coordinates.
-- [ ] **G33. `log` of a finite sum of nonnegative terms** lies within `[m, m + log #s]`, `m` the
+      **Done** (2026-12-21): `integral_sq_sub_integral_le_half_sum_of_sq_sub_le` in
+      `EfronStein.lean`; `variance_binomialRandom_le` (G26) uses it.
+- [x] **G33. `log` of a finite sum of nonnegative terms** lies within `[m, m + log #s]`, `m` the
       largest `log`. G22's statement about energy levels is one instance.
-- [ ] **G34. Self-averaging along a filter** of finite vertex types with `card → ∞`, not only
+      **Done** (2026-12-21): `log_sum_mem_Icc_sup'_log` in `LogSumExp.lean`; `log_sum_exp_comp_mem_Icc` is derived from it. `max_le_inv_mul_log_sum_exp` and `inv_mul_log_sum_exp_le` (`LogSumExpMax.lean`) are kept: they are stated with `f.max` and an inverse temperature and are not shorter when derived.
+- [x] **G34. Self-averaging along a filter** of finite vertex types with `card → ∞`, not only
       `Fin N`.
-- [ ] **G35. Limits of fixed points, without a model.** For `K` compact and `T` continuous in
+      **Done** (2026-12-21): see G26.
+- [x] **G35. Limits of fixed points, without a model.** For `K` compact and `T` continuous in
       `(b, x)`: if `u b ∈ K` are fixed points of `T b` near `b₀`, `v ≤ u b`, and `v` is the
       greatest fixed point of `T b₀` in `K`, then `u b → v`. G25 is one instance.
-- [ ] **G36. Exercise 6.1 should specialize `FactorGraph.betheFreeEntropy`**, not spell out its
+      **Done** (2026-12-21): `tendsto_of_isGreatest_isFixedPt` and `IsFixedPt.of_mapClusterPt_of_tendstoUniformlyOn` (`Dynamics/FixedPoints/Limit.lean`), for a metric space with a closed order and a filter on the parameter; used by G25.
+- [x] **G36. Exercise 6.1 should specialize `FactorGraph.betheFreeEntropy`**, not spell out its
       three sums again.
-- [ ] **G37. `𝔼_{f : Fin M → E} ∏_k w (f k) = (𝔼 w)^M` is `Finset.expect_pow`**; use it in G27.
-- [ ] **G38. Replace special cases by the general results:** the Poisson compound-mean lemma
-      `integrable_and_integral_sum_range_poisson_infinitePi` by Wald's identity for any law of the
-      number of terms (G28), and `Potts.annealed_five_lt_sixteen` by the statement for all
-      `q ≥ 5`.
+      **Done** (2026-12-21): see G23.
+- [x] **G37. `𝔼_{f : Fin M → E} ∏_k w (f k) = (𝔼 w)^M` is `Finset.expect_pow`**; use it in G27.
+      **Done** (2026-12-21): `expect_sum_prod_eq` is `Finset.expect_pow` summed over the colorings.
+- [x] **G38. Replace special cases by the general results:** (a) [x] the Poisson compound-mean
+      lemma `integrable_and_integral_sum_range_poisson_infinitePi` is replaced by Wald's identity
+      `integrable_and_integral_sum_range_infinitePi` for any law of the number of terms and any
+      Banach-space valued summand (new `Distributions/RandomSum.lean`, with the variance
+      `memLp_and_variance_sum_range_infinitePi`); callers in `CompoundMean`,
+      `CompoundPoissonVariation` and `DilutedPressureUnary` migrated, and the measurability
+      hypotheses of `dilutedPressure_unary` and
+      `dilutedPressure_eq_dilutedPressureFormula_unary` dropped (no longer needed). (b) [x]
+      `Potts.annealed_five_lt_sixteen` is replaced by `Potts.annealed_lt_sq_sub_one` for all `q ≥ 5`. (c) [x] The second moment
+      `Poisson/CompoundSecondMoment` bounds the second moment by lower integrals with no
+      integrability and for measurable `b` only, which `memLp_and_variance_sum_range_infinitePi`
+      (square integrable `b`, probability law for the number of terms) does not give: kept.
 
 ### Duplicates and generalizations found while doing Chapter 5 (audit of 2026-12-17, later)
 
@@ -1822,7 +1895,7 @@ ground state, Chertkov 2008).
       `AEStronglyMeasurable`) in the new `MeasureTheory/Integral/InfinitePi.lean`, replacing the
       `ℕ`-only, real-valued, `Measurable` versions. No duplicate was found for the tanh second
       differences, `abs_integral_prod_sub_sub_le`, `compoundLaw` (the Wald identity
-      `integrable_and_integral_sum_range_poisson_infinitePi` is the mean, `compoundLaw` the law),
+      `integrable_and_integral_sum_range_infinitePi` is the mean, `compoundLaw` the law),
       or `integral_pi_fin_two_thermodynamic`. Kept: `indepFun_sum_range_infinitePi` (no finite twin). (iii) `Poisson/CompoundSecondMoment`
       bounds the second moment of a compound sum and is related to, not a duplicate of,
       `abs_integral_compoundLaw_sub_le` (a first-order bound in `L^1` for Lipschitz test functions).
@@ -1881,3 +1954,382 @@ ground state, Chertkov 2008).
       pinned version `sum_pi_bool_card_le_one_pin` (`BoolPi.lean`), generic over any commutative semiring.
 - [x] **R22. Scaling limits.** `HasDerivAt.tendsto_nat_succ_mul_div_add_one` (`SlopeNat.lean`) is used by
       `tendsto_ising_bp_map` and by the free-entropy limit `tendsto_ising_bethe_freeEntropy`.
+
+## Chapter 7: denoising, estimation and Bayes optimal inference (plan, 2026-12-21)
+
+Source: `/Users/qanguyen/Documents/obsidian/Zdeborova Statistical Physics source text.md`,
+lines 3395--4080 (Sections 7.1--7.3, Exercises 7.1--7.3, Appendices 7.A and 7.B).
+
+Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauCeti/TauCeti/`, and
+`.lake/packages/mathlib/`; note `OctoSearchLean`, `LeanExploreSearch`, `MathlibSearch` and
+`VerifyRepository` are unavailable in this session):
+- Bayes' formula & posterior kernels: Mathlib's `ProbabilityTheory.posterior`,
+  `compProd_posterior_eq_map_swap`, `posterior_comp_self`; Tau Ceti's
+  `TauCeti/Probability/Kernel/Posterior.lean` (`posterior_apply_of_ne_zero`,
+  `posterior_apply_eq_of_withDensity_eq_smul`, `ae_eq_posterior_of_mul_eq_mul`) and
+  `TauCeti/Probability/Distributions/Gaussian/Conditional/BayesUpdate.lean`
+  (`compProd_gaussianKernel_eq_swap`).
+- MMSE / conditional expectation in $L^2$: Tau Ceti's
+  `TauCeti/MeasureTheory/Function/ConditionalExpectation/L2.lean`
+  (`integral_norm_sub_sq_eq_add_condExp`, `lintegral_eNorm_sub_sq_eq_add_condExp`,
+  `isMinOn_iff_ae_eq_of_eq_integral_add`) and `TauCeti/Probability/Moments/CondVar.lean`.
+- Median existence: LML's `ForMathlib/Probability/Median.lean` (`ProbabilityTheory.exists_median`).
+- Stein's lemma: LML's `ForMathlib/Probability/Moments/GaussianStein.lean`
+  (`integral_id_smul_gaussianReal_eq`, `integral_id_mul_gaussianReal_eq`).
+- Differential entropy and KL divergence: Tau Ceti's
+  `TauCeti/InformationTheory/DifferentialEntropy/Gaussian.lean`
+  (`differentialEntropy_multivariateGaussian`,
+  `klDiv_multivariateGaussian_eq_sub_differentialEntropy`) and
+  `TauCeti/InformationTheory/KullbackLeibler/ChainRule.lean` (`klDiv_compProd_eq_add_lintegral`,
+  `klDiv_compProd_right`).
+- Gaussian tail / Mills ratio: Tau Ceti's
+  `TauCeti/Probability/Distributions/Gaussian/MillsRatio.lean` and LML's `Gaussian/MillsRatio.lean`.
+- Gaussian denoiser, posterior, Tweedie's formula (HUGE reuse discovered during search!):
+  `TauCeti/Probability/ScoreBasedDiffusion/Denoiser/Basic.lean` (`gaussianPosteriorMeasure`,
+  `denoiser`, `posteriorCov`, `hasFDerivAt_denoiser`, `denoiser_multivariateGaussian`,
+  `posteriorCov_multivariateGaussian`, `denoiser_smul_dirac_add_dirac_neg`,
+  `posteriorCov_smul_dirac_add_dirac_neg`) and
+  `TauCeti/Probability/DenoisingDiffusion/Tweedie.lean` (`gaussianPosterior`,
+  `gaussianPosterior_ae_eq_posterior`, `condDistrib_ae_eq_gaussianPosterior`,
+  `condExp_ae_eq_denoiser`, `tweedie`, `tweedie_covariance`) and
+  `ConditionalError.lean` (`tweedie_condExp_norm_sub_sq`).
+
+### Additional duplicates / generalizations spotted during Chapter 7 search (2026-12-21)
+
+- [ ] **D1 (duplicate).** `ForMathlib/InformationTheory/KullbackLeibler/CompProd.lean`:
+      `klDiv_compProd_comap` duplicates `TauCeti.klDiv_compProd_comap`
+      (`TauCeti/InformationTheory/KullbackLeibler/ChainRule.lean:161`). Compare statements and
+      deduplicate.
+- [ ] **D2 (overlap).** `ForMathlib/Probability/Moments/GaussianStein.lean`
+      (`integral_id_smul_gaussianReal_eq`, `integral_id_mul_gaussianReal_eq`,
+      `integral_id_mul_comp_affine_gaussianReal`) overlaps with
+      `TauCeti/Probability/Distributions/Gaussian/IntegrationByParts/Basic.lean`
+      (`integral_sub_smul_eq_smul_integral_deriv_gaussianReal`,
+      `integral_mul_eq_integral_deriv_gaussianReal`, `integral_mul_comp_affine_gaussianReal`) and
+      `Multivariate.lean` (`gaussian_integration_by_parts`). Compare hypotheses and keep one.
+- [ ] **D3 (overlap).** `ForMathlib/Probability/Distributions/Gaussian/MillsRatio.lean` overlaps
+      with `TauCeti/Probability/Distributions/Gaussian/MillsRatio.lean`. Compare statements.
+- [ ] **D4 (generalization candidate for Tau Ceti).** `ForMathlib/Probability/Median.lean`
+      (`exists_median`) and our new `ForMathlib/Probability/Bayes/Estimation.lean` (Nishimori,
+      finite-measure MMAE, OBD) have no counterparts in Mathlib or pinned Tau Ceti.
+- [ ] **D5 (generalization in Chapter 7 plan).** Reuse Tau Ceti's `denoiser`, `posteriorCov`,
+      `gaussianPosterior`, `gaussianPosterior_ae_eq_posterior`, `denoiser_multivariateGaussian`,
+      `denoiser_smul_dirac_add_dirac_neg`, and `hasFDerivAt_denoiser` on `EuclideanSpace ℝ ι`
+      directly in `Channel.lean` and `IMMSE.lean` instead of redefining a scalar posterior or
+      denoiser from scratch!
+
+### Items, in source order
+
+- [x] **K1. Section 7.1, 7.2.2 & 7.2.4: Bayes estimation (MMSE, MMAE, OBD) and Nishimori identity.**
+      New file: `ForMathlib/Probability/Bayes/Estimation.lean`.
+  - Nishimori identity (Theorem 13, (7.40)) on arbitrary `StandardBorelSpace Ω`, `[Nonempty Ω]`,
+    measurable `Y`, probability prior `μ`, Markov kernel `κ`, Banach-space valued `E`, requiring
+    only `Integrable` (no continuity or boundedness):
+    `integral_posterior_pi_eq_integral_pi_succ`, `integral_posterior_pair_eq_integral_prod`,
+    `integral_inner_posterior_mean_eq_integral_norm_sq` (overlap `m = q` on any real inner product
+    space `E`), `integral_mul_posterior_mean_eq_integral_sq` (scalar `ℝ`).
+  - MMSE (Theorem 10, (7.17)--(7.18)): reuse Tau Ceti's `integral_norm_sub_sq_eq_add_condExp` to
+    give `integral_norm_sub_sq_condExp_le`, `integral_norm_sub_sq_eq_condExp_iff`, and
+    `integral_sub_sq_condExp_eq_integral_condVar` (`MMSE = 𝔼[Var[X | m]]`).
+  - MMAE (Theorem 11, (7.23)): `integral_abs_sub_median_le` (any probability measure on `ℝ` with
+    `Integrable id μ`, handling atoms and non-unique medians without Leibniz rule) and
+    `integral_abs_sub_condMedian_le` (joint law `μ ⊗ₘ κ`).
+  - OBD (Theorem 12, (7.28)): `measureReal_ne_le_of_forall_measure_singleton_le` and
+    `measureReal_ne_posterior_le_of_forall_le` (any countable discrete `Ω`, measurable `Y`).
+  - Stein's lemma (Lemma 7): reuse `integral_id_mul_gaussianReal_eq`; add non-centered shift
+    `integral_sub_mul_gaussianReal_eq` if missing.
+- [x] **K2. Section 7.2.1, 7.2.3 & Exercise 7.1: Gaussian channel, posteriors, KL, mutual info,
+      differential entropy.** *Done (2026-12-21): `Channel.lean`, `Posteriors.lean`, blueprint
+      `thm:inference-zk:gaussian-channel`, `thm:inference-zk:scalar-posteriors`. Names differ from the plan below:
+      see the blueprint. Generic additions: `multivariateGaussian_eq_withDensity_ofReal`,
+      `snd_compProd_gaussianKernel_eq_conv`, `memLp_two_{fst,snd}_compProd_gaussianKernel`,
+      `integrable_inner_compProd_gaussianKernel`, `integral_inner_compProd_gaussianKernel`.*
+      New file: `ForMathlib/Probability/Distributions/Gaussian/Channel.lean`.
+  - Section 7.2.1 posteriors for any `Fintype ι` (`N = card ι`) and `Δ > 0`:
+    `posterior_rademacher_gaussianObs` (7.7),
+    `posterior_gaussian_gaussianObs` (7.9, general prior `gaussianReal m u`),
+    `posterior_gaussBernoulli_gaussianObs` (7.10, general weight `ρ ∈ [0, 1]`, fixing the missing
+    `1 / (2 Δ (N + Δ))` exponent in the printed first denominator).
+  - Section 7.2.3 on `EuclideanSpace ℝ ι` (any `Fintype ι`, generalizing scalar `ℝ`):
+    `gaussianChannelZ μ lam y = ∫ x, exp (lam * ⟪x, y⟫ - lam * ‖x‖² / 2) ∂μ`,
+    `gaussianChannelFreeEntropy μ lam = 𝔼_{Y} [log Z(lam, Y)]`,
+    `gaussianChannelMutualInfo μ lam = (lam / 2) * 𝔼[‖X‖²] - F(lam)`,
+    `rnDeriv_gaussianChannel_eq_Z`, `klDiv_gaussianChannel_eq_freeEntropy` (7.34),
+    `klDiv_joint_gaussianChannel_eq_mutualInfo` (7.39, noting sign typo in (7.38)),
+    `differentialEntropy_gaussianChannel_eq` (7.35, via Tau Ceti's `differentialEntropy`).
+  - Exercise 7.1: `differentialEntropy_gaussianReal` (`(1/2) log (2 π e v)`),
+    `mutualInfo_eq_differentialEntropy_sub` / finite chain rule, and
+    `lintegral_differentialEntropy_gaussianKernel` (`H(Y | X) = (1/2) log (2 π e Δ)`, noting the
+    printed typo `H(X | Y)`).
+- [x] **K3. Section 7.2.5 & Exercise 7.3: I-MMSE theorem, second derivative, and convexity.**
+      *Done (2026-12-21).* The earlier draft of `IMMSE.lean` (51 errors, never compiled) was replaced by a
+      rewrite in the observation coordinate `y` for the scalar channel `Y = sqrt lam * x0 + z`
+      (the vector `Channel.lean` uses `Y = X + N(0, 1 / lam)`, so `y_here = sqrt lam * y_there`).
+      Files: `MeasureTheory/Integral/DerivUnderIntegralCompact.lean`
+      (`hasDerivAt_integral_of_continuousOn_of_ae_mem`: differentiation under the integral for a
+      compactly supported finite measure, no domination bound), `Probability/Moments/GaussianExpGrowth.lean`
+      (`IsExpBdd` growth class, `integral_id_mul_sub_gaussianReal_eq` = Stein's lemma for `y * H y - K y`),
+      `Gaussian/ScalarChannel.lean` (energy, `Z`, unnormalized moments `P_k`, law transfer
+      `integral_prod_comp_add_eq_integral`) and `Gaussian/IMMSE.lean` (F, q, MMSE, I and all theorems below).
+      Statements (all for a probability prior with `∀ᵐ x ∂μ, |x| ≤ R`, `0 < lam`):
+      `hasDerivAt_scalarChannelFreeEntropy` (F' = q/2, (7.43)), `integral_mul_scalarChannelPosteriorMean_eq_overlap`
+      (Nishimori), `scalarChannelMMSE_eq`, `hasDerivAt_scalarChannelMutualInfo` (I' = MMSE/2, (7.42)),
+      `hasDerivAt_scalarChannelOverlap_posteriorVar` (q' = E[Var(x | Y)^2]), `convexOn_scalarChannelFreeEntropy`,
+      `concaveOn_scalarChannelMutualInfo`. Blueprint `thm:inference-zk:immse`.
+      *Kept, with reasons:* bounded support (the book needs a finite second moment; that needs a
+      truncation argument, no caller yet); the scalar prior (the vector version would need the matrix
+      Stein lemma, and K4 only needs the scalar free entropy of Gaussian noise); Nishimori proved in
+      coordinates, not via `Bayes/Estimation.lean` (`integral_posterior_eq_integral_compProd` takes a kernel
+      and a `posterior`; unifying them through `ae_eq_posterior_gaussianObs_of_mul_eq_mul` is an open
+      refactor). The draft's "Gaussian prior check" is dropped (unbounded prior, not covered).
+      Original plan:
+  - For any probability prior `μ` on `ℝ` with bounded support (`∀ᵐ x ∂μ, |x| ≤ R`):
+    `hasDerivAt_gaussianChannelFreeEntropy` (`F'(λ) = q(λ) / 2`, (7.43)),
+    `hasDerivAt_gaussianChannelMutualInfo` (`I'(λ) = MMSE(λ) / 2`, (7.42)),
+    `hasDerivAt_gaussianChannelOverlap` (`q'(λ) = 𝔼[Var(X | Y)²]`, Exercise 7.3),
+    `convexOn_gaussianChannelFreeEntropy` and `concaveOn_gaussianChannelMutualInfo`.
+  - Also explicit vector/multi-observation specialization (or `EuclideanSpace ℝ ι` version) used by
+    sparse vector denoising, and explicit Gaussian prior check `F_N(λ) = λ/2 - (1/2) log(1+λ)`.
+  - Record in the comparison remark why bounded support is assumed (unbounded `MemLp id 2 μ` needs
+    an extra truncation/monotonicity approximation not yet formalized).
+- [x] **K4. Section 7.3 & Appendices 7.A--7.B: denoising a sparse vector.** *Done (2026-12-21), including the
+      MMSE phase transition (`SparseVectorMMSE.lean`, see below). Split into `SparseVectorDenoising.lean` (811 lines) and
+      `SparseVectorDenoisingAppendix.lean`. Generic additions: `integral_Iic_log_one_add_exp_le`,
+      `integral_Ioi_log_one_add_exp_le`, `integral_prod_exp_mul_pi_gaussianReal`,
+      `sum_card_filter_eq_sq_eq_card_filter_eq`; Mathlib's `integrable_comp_eval` and
+      `Fintype.sum_eq_add_sum_subtype_ne` replaced hand-written blocks. Blueprint
+      `thm:inference-zk:sparse-vector-free-entropy`, `thm:inference-zk:sparse-vector-decay`.*
+      New file: `ForMathlib/Probability/Distributions/Gaussian/SparseVectorDenoising.lean`.
+  - Any `Fintype ι` (`Nonempty ι`, `d = card ι`), `c > 0`, `Δ > 0`, specializing to `d = 2^N`,
+    `c = N`:
+    `sparseVectorPartition`, `sparseVectorFreeEntropy`.
+  - Lower bound (Lemma 8, (7.59); source mislabels it "Upper bound"):
+    `max (1 / (2 * Δ) - log d / c) 0 ≤ Φ_N(Δ)`.
+  - Upper bound (Lemma 9, (7.62); source mislabels it "Lower bound"): conditional Jensen (7.63)
+    and Lipschitz bound (7.66).
+  - Free entropy limit (Theorem 15, (7.57)--(7.58)): `Φ_N(Δ) → max (1 / (2 * Δ) - α) 0` when
+    `log d_N / N → α` (specializing to `d = 2^N`, `α = log 2`, `Δ_c = 1 / (2 * log 2)`).
+  - MMSE phase transition (`MMSE_N → 1` for `Δ > Δ_c`; `MMSE_N → 0` for `Δ < Δ_c`): **done, proved
+    directly** in `SparseVectorMMSE.lean` instead of through convexity and I-MMSE. Lower bound: the Bayes
+    risk is at least `E[∑ w_i − max w_i]` with `w_i = exp (a y_i − a²/2)` (Cameron–Martin for one
+    coordinate, `pi_gaussianReal_map_add_smul_single`), splitting at `y_i ≤ t`; upper bound: the threshold
+    estimator `1{y_j > t}` with Gaussian Chernoff tails. Non-asymptotic forms
+    `ofReal_sub_le_sparseVectorMMSE_of_lt`, `sparseVectorMMSE_le_of_gt`; limits
+    `tendsto_sparseVectorMMSE_one`, `tendsto_sparseVectorMMSE_zero` for any family with `card → ∞`
+    (`d = 2^N`, `a² = N/Δ`). New generic lemma `gaussianReal_withDensity_exp_mul_sub`
+    (`N(0,1).withDensity (exp (a g − a²/2)) = N(a,1)`), which also shortened
+    `integral_gaussianReal_add_const_eq_smul`. Blueprint `thm:inference-zk:sparse-vector-mmse`.
+  - Appendix 7.A (Lemma 10): exponential decay `N * Φ_N(Δ) ≤ exp (-K * N)` (eventually) for ALL
+    `Δ > Δ_c`, fixing the printed proof bug in (7.75)--(7.77) (which only worked for `Δ > 3/(2 log 2)`
+    when bounding `P(Z > b) ≤ exp(-b²/2)` with `b` negative).
+  - Appendix 7.B: exact replicated moment identity (7.89) for all `n : ℕ`, `Fintype ι`, `c > 0`,
+    `Δ > 0`, plus the exact counts/exponents of the three replica-symmetric classes (noting the
+    printed `n²/Δ` vs `n²/(2Δ)` typo and the sign typo in (7.92)).
+- [x] **K5. Exercise 7.2.** *Recorded as not formalized (the three posteriors are, K2).* Simulation and plotting of Rademacher, Gaussian, and Gauss--Bernoulli
+      estimators; not formalized (recorded in blueprint).
+- [x] **K6. Blueprint & verification.** *Done (2026-12-21): nodes for K1--K4, two comparison remarks, the errata remark with all eight items. Earlier partial note (2026-12-21, review): subsection "7. Chapter 7:
+      Bayes-optimal point estimation and the Nishimori identity" of `inference_zdeborova.tex` with
+      `thm:inference-zk:nishimori`, `mmse`, `mmae`, `obd`, the comparison remark
+      `rem:inference-zk:chapter7-estimation-comparison` and the errata remark `rem:inference-zk:chapter7-errata`
+      ((7.18), (7.22)), and the 13 K1 names in `lean_decls`. Missing: nodes for K2 (`Channel.lean`,
+      `Posteriors.lean`), K3, K4, the remaining errata (items 1, 4--8 below), and the final verification.*
+      Original item: Add Chapter 7 subsection, four-question comparison remark,
+      and errata remark (`rem:inference-zk:chapter7-errata`) to
+      `blueprint/src/chapters/inference_zdeborova.tex`, update `blueprint/lean_decls`, run
+      `lake build`, `lake lint -- <changed>`, `check_blueprint_uses.py`, `check_blueprint_decls.py`.
+
+### Review of the last ten commits `11056d99..642ff38b` (2026-12-21, after `642ff38b`)
+
+Written for: the runner who continues Chapter 7. Method: `git show --stat` of the ten commits, a build of
+the five Chapter 7 modules, `len.py`/`haves.py` scans, and four Octo searches
+(`["repo:anhhuyalex/LML"]`, served revision `9a4e143a`, older than the working tree): "conditional
+expectation minimizes mean squared error", "the median minimizes the expected absolute deviation",
+"differential entropy of a Gaussian", "posterior of a signal observed through Gaussian noise is the
+prior tilted by exp(linear - quadratic)", plus "integral over a finite product measure splits as an
+iterated integral over one coordinate", "log of one plus exponential bound" and "derivative of the
+expected log partition function in the SNR equals half the overlap". Octo works in this session (the
+plan's statement that it is unavailable is out of date).
+
+*What the commits did.* Seven commits are the Chapter 6 completion and the Tau Ceti deduplication of this
+session (`563d6b63`, `c3b2eafa`, `ab42e448`, `1b9248dd`, and the three before): they follow the plan (G22--G38
+done, G31b partly). Three commits are Chapter 7: `39570819` (K1, `Bayes/Estimation.lean`), `f1172e4e` (K2:
+`Gaussian/Channel.lean`, `Gaussian/Posteriors.lean`; K4: `SparseVectorDenoising.lean`; it also deleted
+`card_finPairs` as trap 10 requires and created `docs/TauCeti_improvement_candidates.md`) and `642ff38b` (K3,
+`Gaussian/IMMSE.lean`, and a rewrite of the other two files).
+
+*Findings, most serious first.*
+1. **Four of the five Chapter 7 files are not in `LeanMachineLearning.lean`**: `Channel`, `Posteriors`,
+   `SparseVectorDenoising` and `IMMSE` (`lake exe mk_all --check` fails). CI's whole-library import and
+   `lake lint` never see them. Register each as soon as it compiles (portkey trap 1).
+2. **`SparseVectorDenoising.lean` does not compile and contains `sorry`; `IMMSE.lean` contains `sorry`.**
+   `lake build` of the module reports 12 errors between lines 706 and 841 (unknown identifiers
+   `probReal_le_one`, `Iic_disjoint_Ioi`, `IsGaussian.integrable_id.const_mul`, `Function.neg_atTop`,
+   `measureReal_Ici_gaussianReal_le` with a wrong argument name, and failed `rw`s). `sorry` at
+   `SparseVectorDenoising.lean:515, 516, 543, 544` and `IMMSE.lean:272, 273, 282`
+   (`scalarChannel_overlap_eq_mmse_identity`). The tree is committed automatically, so work in progress
+   belongs in a scratch `module` file outside `LeanMachineLearning/` until it compiles and is sorry-free.
+   K3 and K4 stay unticked.
+3. **Not in the blueprint or `lean_decls` at all** (K6): no Chapter 7 node, no `\zksource{Chapter 7, ...}`, no
+   four-question comparison remark, and the eight errata of the plan are not in a `rem:` yet. For K1, which is
+   registered and builds, this is the only step missing: write the nodes now.
+4. **Duplicates and generalizations found (add as to-do items; none was done).**
+   - D6. `SparseVectorDenoising.lean:302` `integral_pi_split_coord` (private) re-proves what
+     `MeasureTheory.integral_pi_snoc`, `integral_integral_pi_snoc` (`Integral/PiSnoc.lean`) and
+     `integral_pi_eq_integral_integral_piEquivPiSubtypeProd_symm` (`Constructions/PiSubtypeProd.lean`) say.
+   - D7 (done for `abs_log_sparseVectorPartition_le`/`abs_log_sparseVectorNullZ_le` through the new
+     `abs_log_inv_card_mul_sum_exp_le`; the `max`/`log d` bounds are proved by Jensen on the planted term, which
+     `max_le_inv_mul_log_sum_exp` does not give, so they stay). The bounds of the sparse-vector free entropy by `max` and `+ log d` (`max_sub_le_sparseVectorFreeEntropy`,
+     `sparseVectorFreeEntropy_le_log_one_add_exp_add`, `abs_log_sparseVectorPartition_le`) should come from
+     `log_sum_mem_Icc_sup'_log`, `max_le_inv_mul_log_sum_exp` and `abs_log_sum_exp_sub_le_of_forall`
+     (`Analysis/SpecialFunctions/LogSumExp*.lean`): `sparseVectorPartition` is a finite sum of exponentials.
+   - D8. `Posteriors.lean` redoes the completing of the square of a Gaussian times an exponential
+     (`gaussianPDFReal_mul_exp_obs`, `posterior_gaussian_gaussianObs`). Reuse `gaussianPDF_zero_one_mul_exp`
+     (`Gaussian/ChangeOfVariables.lean`), `volume_tilted_mul_sub_mul_sq_eq_gaussianReal`
+     (`Convex/LogConcaveMarginal.lean`), `pi_gaussianReal_tilted_eq` (`Gaussian/TiltedQuadraticShift.lean`) and
+     Tau Ceti's `denoiser_multivariateGaussian` and `gaussianPosterior_ae_eq_posterior` (D5 of the plan:
+     `Channel.lean` imports `TauCeti...Tweedie` but `Posteriors.lean` does not).
+   - D9. `integral_sub_integral_sq_le_integral_sub_const_sq` (`Moments/Variance.lean`) is
+     `integral_norm_sub_sq_condExp_le` for the trivial sigma-algebra: derive it or state the general one only.
+   - D10. `integral_sub_sq_condExp_eq_integral_condVar` and `integral_norm_sub_sq_condExp_le`
+     (`Bayes/Estimation.lean`) are two-line wrappers around `condVar`/`integral_condExp` and Tau Ceti's
+     `integral_norm_sub_sq_eq_add_condExp`; `integral_norm_sub_sq_eq_condExp_iff` may be Tau Ceti's
+     `isMinOn_iff_ae_eq_of_eq_integral_add`. Keep a wrapper only if the blueprint cites it as the source
+     result (Theorem 10); otherwise delete it and cite Tau Ceti.
+   - D11. The I-MMSE derivative is the Gaussian interpolation derivative already proved for the Talagrand
+     chapters (`hasDerivAt_integral_mul_exp_comp_add_gaussianReal` in `Gaussian/LogSmoothing.lean`;
+     `hasDerivAt_skCoupledFreeEnergy`, `hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half`). Use the
+     first for the differentiation under the integral in `IMMSE.lean` rather than a new parametric
+     argument.
+5. **Hypotheses against the book (task 3).** `IMMSE.lean` assumes a bounded prior, `|x| <= R` a.e.; the
+   book needs a finite second moment (the plan records this, keep that remark and add the weakening to
+   `MemLp id 2 mu` as an item). `posterior_gaussBernoulli_gaussianObs` assumes `0 < rho < 1`, while the plan and
+   the book allow `rho` in `[0, 1]` (the endpoints are Dirac masses): extend or record. `DecidableEq iota` is
+   assumed but unused in `gaussianChannelZ_def`, `gaussianChannelZ_pos` and
+   `measureReal_exists_ne_ge_le_sparseVector` (two copies); the linter warns, delete it. Nothing assumes a
+   hypothesis that the book derives.
+6. **Portkey conventions.** No `set_option`, numeric projections or underscore binders; the `foo_def` lemmas
+   exist for every definition (good). To fix: 13 lines over 100 characters (`Channel.lean:391`,
+   `SparseVectorDenoising.lean` at 191, 277, 425, 546, 569, 753, 785, 798, 805, 807, 833, 840); proofs over 50
+   lines: `klDiv_compProd_gaussianKernel_eq_mutualInfo` (101, with `have`s of 21 lines),
+   `mul_sparseVectorFreeEntropy_le_exp_neg` (103, `hI2` of 54 lines), `sparseVectorFreeEntropy_le_integral_log_one_add_exp`
+   (78), `integral_pow_sparseVectorPartition` (77), `posterior_gaussian_gaussianObs` (71),
+   `integral_log_sparseVectorPartition_eq_mul_log` (70), `scalarChannelZ_pos_and_abs_moment_le` (68),
+   `integrable_exp_mul_log_sparseVectorNullZ` (65), and `hdom` (53 lines), `hpt` (48) in
+   `SparseVectorDenoising.lean`; split them. Deprecated names (`dif_pos`, `dif_neg`, `if_neg`,
+   `MeasureTheory.Measure.add_apply`, `smul_apply`) and about ten unused `simp` arguments
+   (`Posteriors.lean:73-75, 439`, `Channel.lean:134, 221`, `SparseVectorDenoising.lean:360, 503, 721`) are
+   reported by the build. `Channel.lean` lacks a `## References` or `## Main results` heading (one of the two).
+   No Q1--Q5 lines were written for any new declaration.
+
+*What was done in review.* The plan's K1 is ticked and correct; K2 is correctly unticked (Channel and
+Posteriors build but are unregistered). Nothing in the Chapter 7 files was edited by the reviewer, because
+the author may be working in them.
+
+### Second review: commits `5a44e980..7f329119` (2026-12-21, 17:37)
+
+Written for: the runner who continues Chapter 7. Build of the five Chapter 7 modules at `7f329119`; the
+scans of the first review rerun; Octo as in the first review (no new queries were needed).
+
+*Progress since the first review.* The four files are registered (`ba830c71`, `7f329119`;
+`mk_all --check` passes). `Channel.lean` and `Posteriors.lean` build without warnings and `Posteriors.lean` was
+split from `Channel.lean`. `SparseVectorDenoising.lean` has no `sorry` and builds, with eight over-long lines.
+`IMMSE.lean` now has the derivative of the free entropy, mutual information and overlap, and convexity and
+concavity, with no `sorry`. The Gauss--Bernoulli posterior takes the prior as the mixture
+`(1 - rho) delta_0 + rho N(0, 1)` (the endpoints are allowed). D6 is partly done: the file uses Mathlib's
+`measurePreserving_piEquivPiSubtypeProd`, but keeps its own `splitCoordEquiv`.
+
+*Findings.*
+1. **The committed tree does not build.** `IMMSE.lean` (registered) has 51 compile errors from line 76 on
+   (`Function expected`, failed `rw`, unsolved goals, a placeholder that cannot be synthesized), so the root
+   build, `lake lint`, `checkdecls` and CI fail at `7f329119`. The file was being edited at the time of review
+   (modified at 17:36), so the reviewer did not touch it. Rule: a file is registered only when it compiles;
+   develop in a scratch `module` file and copy it in when it builds, because every saved state is committed.
+2. **Size and proof length.** `IMMSE.lean` has 1110 lines and `SparseVectorDenoising.lean` 1026 (new files
+   have at most 1000). Proofs of 182 (`hasDerivAt_scalarChannelOverlap`), 161
+   (`hasDerivAt_scalarChannelFreeEntropy`), 113 (`sparseVectorFreeEntropy_le_integral_log_one_add_exp`), 88
+   (`klDiv_compProd_gaussianKernel_eq_mutualInfo`), 84 (`gaussianObs_joint_swap_apply_prod`,
+   `integral_pow_sparseVectorPartition`), 81, 80, 78, 78, 71 lines; `have`s of 92 (`hpt`), 53 (`hdom`), 45
+   (`hsum_int`), 35, 34, 33 lines. The two derivative proofs repeat one domination argument (`hdom`: a
+   bound by `R (R + |z| / (2 sqrt (lam / 2))) + R^2 / 2`): state it once as a lemma over the integrand and
+   apply it twice. The pattern "free entropy, overlap, mutual information" is the same differentiation
+   under the integral three times; a general lemma `HasDerivAt (fun lam => integral of F lam) ...` with an
+   integrable bound on the `lam`-derivative (`hasDerivAt_integral_of_dominated_loc_of_deriv_le`, or
+   `LogSmoothing.hasDerivAt_integral_mul_exp_comp_add_gaussianReal`) removes most of the length.
+3. **Still open duplicates from the first review:** D7 (the `log` of a finite sum of exponentials bounds:
+   `SparseVectorDenoising.lean` does not use `log_sum_mem_Icc_sup'_log`, `max_le_inv_mul_log_sum_exp` or
+   `abs_log_sum_exp_sub_le_of_forall`), D8 (`Posteriors.lean` does not use `gaussianPDF_zero_one_mul_exp`,
+   `volume_tilted_mul_sub_mul_sq_eq_gaussianReal` or Tau Ceti's `gaussianPosterior`), D9/D10 (the two wrappers
+   of `Estimation.lean` and `integral_sub_integral_sq_le_integral_sub_const_sq`, which is used in
+   `FreshFieldSecondOrder.lean` and `InterpolationReplica.lean`: derive it from
+   `integral_norm_sub_sq_condExp_le` with the trivial sigma-algebra, or keep one), D11 (`IMMSE.lean` imports
+   only `GaussianStein`, not `LogSmoothing`).
+   - D12. `integral_posterior_pi_eq_integral_pi_succ` and `integral_posterior_pair_eq_integral_prod`
+     (`Estimation.lean`) are one-line applications of `integral_posterior_eq_integral_compProd` with a
+     different shape of `f`: they are wrappers in the sense of the portkey rule. Keep them only because the
+     blueprint cites them as the named replica forms of (7.40); otherwise state the one general lemma.
+4. **Hypotheses.** `IMMSE.lean` keeps the bounded prior `|x| <= R` a.e. in every theorem (`hR`, `hsupp`).
+   The book only needs a finite second moment (its (7.42)--(7.43) are derived for such priors and the Gaussian
+   prior example is covered); state the theorems for `MemLp id 2 mu` (domination by `x^2` and `|x| |z|` in place of
+   `R`), or record in the blueprint comparison remark why the bounded case is the formalized one. No
+   hypothesis is a conclusion of the book.
+5. **Blueprint.** Still no Chapter 7 node, `lean_decls` entry or comparison remark (K6); the last blueprint
+   edit is `ab42e448`. Do it for K1 and the finished files first; do not wait for `IMMSE.lean` to compile.
+6. **Conventions.** Eight lines over 100 characters in `SparseVectorDenoising.lean` (133, 539, 547, 824, 863,
+   931, 985, 992) and eleven in `IMMSE.lean` (664, 714, 913, 953, 956, 972 `rw` already closes the goal, 992, 1001,
+   1006, 1034, 1081, 1089); no Q1--Q5 lines yet.
+
+### Source-versus-Lean errata spotted before formalizing Chapter 7
+1. (7.10) Gauss--Bernoulli posterior: first denominator drops `/ (2 Δ (N + Δ))` in the exponent;
+   Figure 7.2.2 caption says "Gaussian prior" instead of "Gauss-Bernoulli prior".
+2. (7.18) `Var_{P_{X|Y}}[X]` omits the outer expectation `𝔼_Y`.
+3. (7.22) Optimal denoiser writes `X + R + Σ Z` instead of `X + Σ Z` at observation `R`.
+4. (7.38) Middle equality writes `+F` instead of `-F_N`.
+5. Lemma 8 and Lemma 9 swap the titles "Upper bound" and "Lower bound".
+6. Exercise 7.1 writes `H(X | Y) = (1/2) log (2 π e Δ)` instead of `H(Y | X)`.
+7. Appendix 7.A (7.75)--(7.77): `b = √(N Δ) f (1 - ε) - √(N / Δ)` is negative for
+   `Δ ∈ (1/(2 log 2), 3/(2 log 2))`, so `P(Z > b) ≤ e^{-b²/2}` does not apply; also (7.69) drops
+   `1/N` and writes `x²`, (7.70) drops `(1 - ε)`, (7.77) writes `e^{-ε N}` instead of `e^{-ε f N}`.
+8. Appendix 7.B: case 1 writes `n²/Δ` instead of `n²/(2Δ)`; (7.92) flips the sign to
+   `log 2 - 1/(2Δ)`; (7.93) writes `𝔼 Z^n = 0` instead of `(1/(nN)) log 𝔼 Z^n → 0`.
+
+### Chapter 7 closing status and remaining refactors (2026-12-21)
+
+All of K1--K6 are ticked. What was *kept* and why (Task 2/3 audit):
+- `IMMSE.lean` assumes a bounded prior (`∀ᵐ x ∂μ, |x| ≤ R`): the book needs only a finite second moment; the
+  weakening needs a truncation argument and no later result uses it. It is scalar: the vector version needs the
+  matrix Stein lemma and nothing else needs it.
+- `Channel.lean`: the hypothesis `Integrable (log Z)` is now derived from `MemLp id 2 μ`
+  (`integrable_log_gaussianChannelZ`, with the bounds `log_gaussianChannelZ_le`, `neg_le_log_gaussianChannelZ`) and removed from (7.35)
+  and (7.39). It stays only in (7.34), which has no moment hypothesis.
+- `posterior_gaussBernoulli_gaussianObs` assumes `0 < ρ < 1`; the book allows `ρ ∈ [0, 1]`. The endpoints are the
+  point mass and the Gaussian posterior (`posterior_gaussian_gaussianObs`); a two-line corollary is open.
+- Scalar `ScalarChannel.lean` uses the observation `Y = √λ x₀ + z`; `Channel.lean` uses `Y = X + N(0, Δ I)`. Unify
+  through `y_scalar = √λ y_channel` if a vector I-MMSE is ever needed (the MMSE phase transition did not need it).
+- The scalar Nishimori identity (`integral_mul_scalarChannelPosteriorMean_eq_overlap`) is proved in the
+  observation coordinate `Y = sqrt(lam) x0 + z` by `field_simp` (15 lines). Going through
+  `Bayes/Estimation.lean` (`integral_mul_posterior_mean_eq_integral_sq`) would first need the scalar channel as a
+  Markov kernel and the identification `kappa†mu y = mu.tilted (scalarChannelEnergy lam y)` almost everywhere,
+  which is longer than the direct proof. *Kept: no gain.*
+- `integrable_comp_eval` (Mathlib) replaced hand-written coordinate-integrability blocks in `CompoundMean`,
+  `RareEventTotalCount`, `PiLogIntegralExpSum`, `PoissonCloudLogPartition`, `IndependentEnergyTerms`,
+  `WishartLogDet`, and in the Chapter 7 files. The remaining occurrences of
+  `(measurePreserving_eval ...).integrable_comp_of_integrable` in the spin-glass files are one-line uses that
+  need the measure-preserving map for other purposes in the same proof; *kept, rewrite only when touched.*
+- Done in the last pass: `abs_log_inv_card_mul_sum_exp_le` (new, `Analysis/SpecialFunctions/LogSumExp.lean`,
+  `|log ((card a)⁻¹ ∑ exp u)| ≤ sup |u|`) replaced two copies of a 30-line argument in
+  `SparseVectorDenoising.lean` and *sharpened* both bounds (the term `log d` is gone from
+  `abs_log_sparseVectorPartition_le` and `abs_log_sparseVectorNullZ_le`); Mathlib's
+  `measurePreserving_funUnique` replaced the 16-line `h2` of `measurePreserving_splitCoordEquiv`;
+  `Real.tendsto_sqrt_atTop` replaced `hsqrt_top`; `toNNReal_eq_zero` replaced the two nonzero-variance
+  lemmas of `Posteriors.lean`; two generic `ENNReal` odds-weight identities
+  (`ofReal_mul_one_add_ofReal_mul_ofReal_one_div[_inv]`, private) replaced `h1`/`h2`;
+  `rpow_neg_one_div_two_eq_inv_sqrt` (private) replaced the two `hpow` blocks in `Channel.lean`;
+  all proofs of the Chapter 7 files are at most 50 lines, the longest `have` is 16 lines (`hpdf`, `Channel.lean`),
+  and no `nlinarith` is left.
+
+The MMSE phase transition of Section 7.3 is formalized (`SparseVectorMMSE.lean`, above). Open items: the
+Exercise 7.2 simulations are numerical experiments and are not formalizable; the optional generalizations
+listed above remain. `VerifyRepository` was not available.
+Trap added: an unanchored `str.index` in a scripted edit duplicated half of `Posteriors.lean`; anchor every
+slice after the declaration being edited.
+

@@ -76,7 +76,8 @@ theorem integral_spin_diff_sq {ι : Type*} [Fintype ι] (Y : ℝ) (x y : ι)
     rw [integral_const_mul, integral_mul_const, integral_count_tilted_units_int_eq_tanh]
     ring
   rw [hm]
-  have := Real.one_sub_tanh_sq_eq_inv_cosh_sq Y
+  have : 1 - Real.tanh Y ^ 2 = ((Real.cosh Y)⁻¹) ^ 2 := by
+    rw [Real.one_sub_tanh_sq, one_div, ← inv_pow]
   nlinarith [this]
 
 /-- **A product of squared spin differences of disjoint replica pairs.** The mean under

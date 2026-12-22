@@ -55,7 +55,7 @@ theorem integral_log_integral_exp_sum_pi {ι α β : Type*} [Fintype ι] [Measur
   simp_rw [hfac]
   have hk (k : ι) : Integrable (fun z : ι → α => Real.log (∫ b, Real.exp (f (z k) b) ∂ν))
       (Measure.pi fun _ => μ) :=
-    (measurePreserving_eval (fun _ : ι => μ) k).integrable_comp_of_integrable hLi
+    integrable_comp_eval (μ := (fun _ : ι => μ)) (i := k) hLi
   rw [integral_finsetSum _ fun k _ => hk k]
   rw [Finset.sum_congr rfl fun k _ => integral_pi_eval μ k
     (fun a => Real.log (∫ b, Real.exp (f a b) ∂ν)) hLm.aestronglyMeasurable]

@@ -261,7 +261,7 @@ theorem GhirlandaGuerra.map_prodMk_integral_eq_map_withDensity {κ : Kernel Ω (
           simpa using norm_integral_le_of_norm_le_const (μ := Λ) (f := fun R => f j (R 0 1))
             (C := L) (ae_of_all _ fun R => hL j _)) w.2)).hasFiniteIntegral
   have hs : Measurable fun (w : Ω × (ℕ → X)) (j : Fin n) => w.2 j := by fun_prop
-  let θ : Kernel (Ω × (ℕ → X)) X := ⟨fun w => (η w).tilted (F w), η.measurable_tilted hF⟩
+  let θ : Kernel (Ω × (ℕ → X)) X := ⟨fun w => (η w).tilted (F w), TauCeti.measurable_tilted η hF⟩
   have hθ : IsFiniteKernel θ := ⟨1, ENNReal.one_lt_top, fun w =>
     prob_le_one (μ := (η w).tilted (F w))⟩
   have hm1 := measurable_prodMk_integral_row (η := η) hK hs hu
@@ -325,7 +325,7 @@ theorem GhirlandaGuerra.integral_comp_prodMk_integral_eq (hG : Measurable G)
     Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp
       (show Measurable fun p : (Ω × (Fin n → X)) × X => (p.1.2 j, p.2) by fun_prop))
   let θ : Kernel (Ω × (Fin n → X)) X :=
-    ⟨fun q => (ν q).tilted fun x => ∑ j, f j (K (q.2 j) x), ν.measurable_tilted hF⟩
+    ⟨fun q => (ν q).tilted fun x => ∑ j, f j (K (q.2 j) x), TauCeti.measurable_tilted ν hF⟩
   have hθ : IsFiniteKernel θ := ⟨1, ENNReal.one_lt_top, fun q =>
     prob_le_one (μ := (ν q).tilted fun x => ∑ j, f j (K (q.2 j) x))⟩
   have hm1 := measurable_prodMk_integral_row (η := ν) hK measurable_snd hu

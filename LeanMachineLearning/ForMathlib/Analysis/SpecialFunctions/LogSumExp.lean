@@ -22,9 +22,13 @@ This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
   `abs_log_sum_exp_sub_le`.
 * `abs_log_sum_exp_le`: `|log ∑ exp (w + h)| ≤ |log ∑ exp h| + ∑ |w|`.
 * `abs_log_sum_exp_sub_log_card_le`: `|log ∑ exp u - log (card α)| ≤ sup |u|`.
+* `abs_log_inv_card_mul_sum_exp_le`: `|log ((card α)⁻¹ ∑ exp u)| ≤ sup |u|`.
 * `abs_log_sum_exp_le_of_forall`: bound on `|log ∑ exp u|` by `log (card α) + sup |u|`.
 * `log_sum_exp_le_add_log_sum_sum_exp`: the finite-cover bound, comparing one energy with a finite
   family of energies.
+* `log_sum_mem_Icc_sup'_log`: the logarithm of a sum of positive terms is within `log #terms` of
+  the logarithm of its largest term; `log_sum_exp_comp_mem_Icc` applies it to the energy levels
+  of a partition function.
 -/
 
 @[expose] public section
@@ -70,6 +74,16 @@ theorem abs_log_sum_exp_sub_log_card_le (u : α → ℝ) {M : ℝ} (hM : ∀ a, 
   have h := abs_log_sum_exp_sub_le_of_forall (fun _ => 0) u (fun _ => 0) (by simpa using hM)
   simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using h
 
+/-- **The logarithm of the average `(card α)⁻¹ ∑ₐ exp (uₐ)` is at most `M` in absolute value**
+when `|uₐ| ≤ M` for all `a`. -/
+theorem abs_log_inv_card_mul_sum_exp_le (u : α → ℝ) {M : ℝ} (hM : ∀ a, |u a| ≤ M) :
+    |Real.log ((Fintype.card α : ℝ)⁻¹ * ∑ a, Real.exp (u a))| ≤ M := by
+  have hd : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 Fintype.card_pos
+  have hs : 0 < ∑ a, Real.exp (u a) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  rw [Real.log_mul (inv_pos.2 hd).ne' hs.ne', Real.log_inv, neg_add_eq_sub]
+  exact abs_log_sum_exp_sub_log_card_le u hM
+
 /-- Bound on `|log ∑ₐ exp (uₐ)|` by `log (card α) + M` when `|uₐ| ≤ M` for all `a`. -/
 theorem abs_log_sum_exp_le_of_forall (u : α → ℝ) {M : ℝ} (hM : ∀ a, |u a| ≤ M) :
     |Real.log (∑ a, Real.exp (u a))| ≤ Real.log (Fintype.card α) + M := by
@@ -101,6 +115,44 @@ theorem log_sum_exp_le_add_log_sum_sum_exp {ι : Type*} [Fintype ι] [Nonempty �
   calc log (∑ a, exp (E a)) ≤ log (exp ε * ∑ j, ∑ a, exp (T j a)) :=
         log_le_log (sum_pos (fun _ _ => exp_pos _) univ_nonempty) hle
     _ = _ := by rw [log_mul (exp_pos _).ne' hpos.ne', log_exp]
+
+/-- **The logarithm of a finite sum of positive terms** lies between the logarithm of its largest
+term and that plus the logarithm of the number of terms. -/
+theorem log_sum_mem_Icc_sup'_log {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {y : ι → ℝ}
+    (hy : ∀ i ∈ s, 0 < y i) :
+    log (∑ i ∈ s, y i) ∈
+      Set.Icc (s.sup' hs fun i => log (y i)) (s.sup' hs (fun i => log (y i)) + log #s) := by
+  have hpos : 0 < ∑ i ∈ s, y i := sum_pos hy hs
+  refine ⟨sup'_le _ _ fun i hi => log_le_log (hy i hi) ?_, ?_⟩
+  · exact single_le_sum (f := y) (fun j hj => (hy j hj).le) hi
+  · have hn : (0 : ℝ) < #s := by exact_mod_cast hs.card_pos
+    rw [log_le_iff_le_exp hpos, exp_add, exp_log hn, mul_comm, ← nsmul_eq_mul]
+    refine sum_le_card_nsmul _ _ _ fun i hi => ?_
+    rw [← exp_log (hy i hi), exp_le_exp]
+    exact le_sup' (fun i => log (y i)) hi
+
+/-- **The logarithm of a partition function is the largest term of its sum over energy levels**, up
+to the logarithm of the number of levels: if `N e` configurations have the energy level `e`,
+`log ∑ₐ exp (f (H a))` lies in `[M, M + log #levels]` for `M = max_e (log N e + f e)`. -/
+theorem log_sum_exp_comp_mem_Icc {κ : Type*} [DecidableEq κ] (H : α → κ) (f : κ → ℝ) :
+    log (∑ a, exp (f (H a))) ∈ Set.Icc
+      ((univ.image H).sup' (univ_nonempty.image H) fun e => log #{a | H a = e} + f e)
+      ((univ.image H).sup' (univ_nonempty.image H) (fun e => log #{a | H a = e} + f e) +
+        log #(univ.image H)) := by
+  have hcard {e : κ} (he : e ∈ univ.image H) : (0 : ℝ) < #{a | H a = e} := by
+    obtain ⟨a, -, ha⟩ := mem_image.1 he
+    exact_mod_cast card_pos.2 ⟨a, by simpa using ha⟩
+  have hsum : ∑ a, exp (f (H a)) = ∑ e ∈ univ.image H, #{a | H a = e} * exp (f e) := by
+    rw [← sum_fiberwise_of_maps_to (g := H) (t := univ.image H) (by simp)]
+    refine sum_congr rfl fun e _ => ?_
+    rw [sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2], sum_const, nsmul_eq_mul]
+  have := log_sum_mem_Icc_sup'_log (univ_nonempty.image H)
+    (y := fun e => #{a | H a = e} * exp (f e)) fun e he => mul_pos (hcard he) (exp_pos _)
+  have hsup : (univ.image H).sup' (univ_nonempty.image H)
+        (fun e => log (#{a | H a = e} * exp (f e))) =
+      (univ.image H).sup' (univ_nonempty.image H) fun e => log #{a | H a = e} + f e :=
+    sup'_congr _ rfl fun e he => by rw [log_mul (hcard he).ne' (exp_pos _).ne', log_exp]
+  rwa [hsup, ← hsum] at this
 
 namespace MeasureTheory
 

@@ -147,7 +147,7 @@ theorem tendsto_integral_abs_log_det_wishart_sub
       ← sum_eigenvalues_wishart]
     exact congrArg _ (Finset.sum_congr rfl fun i _ => abs_of_nonneg (hμ0 k y i))
   have hsq : ∀ k p, Integrable (fun y : m k × n k → ℝ => y p ^ 2) (Measure.pi (ν k)) :=
-    fun k p => (measurePreserving_eval (ν k) p).integrable_comp_of_integrable
+    fun k p => integrable_comp_eval (μ := (ν k)) (i := p)
       (((h4 k p).mono_exponent (p := 2) (by norm_num)).integrable_sq)
   have hVP : ∀ k, Integrable (fun y => ∫ x, |x| ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ))
       (Measure.pi (ν k)) :=

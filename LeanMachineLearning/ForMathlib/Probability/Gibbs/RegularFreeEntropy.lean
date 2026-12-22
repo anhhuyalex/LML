@@ -177,10 +177,10 @@ theorem tendsto_sum_integral_tilted_graph_div (vert : ∀ i, H i → V i) {d : �
       (continuous_tanh.tendsto _).comp (((hiter a ha0).const_mul _).const_add _)
     have h' := (h J hJ.le).sub (h 0 le_rfl)
     rwa [sub_self] at h'
-  have hTmono : Monotone T := (monotone_artanh_mul_tanh (tanh_nonneg hJ.le)
+  have hTmono : Monotone T := (monotone_artanh_mul_tanh (tanh_nonneg_iff.2 hJ.le)
     (abs_lt.1 (abs_tanh_lt_one _)).2.le).comp ((monotone_id.const_mul ha).const_add B)
   have htm {x y : ℝ} (h : x ≤ y) : tanh (B + d * x) ≤ tanh (B + d * y) :=
-    monotone_tanh (add_le_add le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)))
+    tanh_strictMono.monotone (add_le_add le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)))
   -- the local quantity: the magnetization of the root
   set f : ∀ i, SimpleGraph (V i) → V i → ℝ := fun _ G v => ∫ x, ((x v : ℤˣ) : ℝ)
     ∂Measure.count.tilted (G.isingEnergy (fun _ => B) fun _ => J) with hf
@@ -250,6 +250,18 @@ private theorem eventually_abs_sum_log_partition_div_sub_le (vert : ∀ i, H i �
   rw [heq, hrhs, abs_div, abs_of_pos hNn]
   exact div_le_div_of_nonneg_right hsum hNn.le
 
+/-- The average over a finite family of Ising models of the mean magnetization per vertex is at
+most `1` in absolute value. -/
+private theorem abs_sum_integral_tilted_units_div_le_one {ι W : Type*} [Fintype W]
+    (S : Finset ι) (E : ι → (W → ℤˣ) → ℝ) :
+    |(∑ P ∈ S, ∑ v, ∫ x, ((x v : ℤˣ) : ℝ) ∂Measure.count.tilted (E P)) /
+        (#S * Fintype.card W)| ≤ 1 := by
+  rw [← sum_product', ← card_univ (α := W), ← Nat.cast_mul, ← card_product, abs_div,
+    Nat.abs_cast]
+  refine div_le_one_of_le₀ ((abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ (1 : ℝ)
+    fun p _ => abs_integral_units_cast_le _ fun x : W → ℤˣ => x p.2).trans_eq
+      (by rw [nsmul_eq_mul, mul_one]))) (Nat.cast_nonneg _)
+
 /-- **The free entropy of the ferromagnet on random regular graphs**: take `d`-regular
 configuration models, `d ≥ 1`, with `n → ∞` vertices, and the Ising model with field `B > 0` and
 coupling `J > 0` on the graph of a pairing drawn uniformly from sets `S i` of density at least
@@ -296,13 +308,7 @@ theorem tendsto_sum_log_partition_graph_div [l.IsCountablyGenerated] (vert : ∀
   have hF' (i : I) (b : ℝ) : HasDerivAt (F i) (M i b) b :=
     (HasDerivAt.fun_sum fun P _ =>
       (graph (vert i) P).hasDerivAt_log_sum_exp_isingEnergy_const (fun _ => J) b).div_const _
-  have hM1 (i b) : |M i b| ≤ 1 := by
-    simp only [hM]
-    rw [← sum_product', ← card_univ (α := V i), ← Nat.cast_mul, ← card_product, abs_div,
-      Nat.abs_cast]
-    refine div_le_one_of_le₀ ((abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ (1 : ℝ)
-      fun p _ => abs_integral_units_cast_le _ fun x : V i → ℤˣ => x p.2).trans_eq
-        (by rw [nsmul_eq_mul, mul_one]))) (Nat.cast_nonneg _)
+  have hM1 (i b) : |M i b| ≤ 1 := abs_sum_integral_tilted_units_div_le_one _ _
   have hdef := tendsto_sum_div_card_mul_of_mul_card_le (l := l)
     (h := fun i P => (#{v | (graph (vert i) P).degree v < d} : ℝ))
     (fun _ _ => Nat.cast_nonneg _) (a := fun i => (Fintype.card (V i) : ℝ))

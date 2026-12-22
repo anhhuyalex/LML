@@ -68,3 +68,62 @@ Passing a graph quantity `f` built under `classical` (its `Fintype G.edgeSet` in
 lemma whose conclusion is then matched against a goal built from `DecidableRel (graph vert P).Adj`
 can time out in `whnf`. State the conclusion with `have h := theLemma …` and close the goal by
 `convert h using 8`, which identifies the instances by `Subsingleton.elim`.
+
+## A `def` of a dependency is opaque unless it is exposed
+
+Tau Ceti files are `module`s with `public section`, not `@[expose] public section`, so the body of
+a `def` there is invisible here: `Finpartition.IsPairing P` does not unfold to `∀ B ∈ P.parts, #B = 2`,
+and `P.property B hB` or `(h : ∀ B ∈ P.parts, #B = 2) : P.IsPairing` fails with "Function expected" or
+a type mismatch. Convert with the module's own lemma (`Finpartition.isPairing_iff`).
+
+## Finding the declarations that two libraries both define
+
+The root build reports one clash at a time, and only for modules that are imported together. To list
+them all, scan both source trees for `theorem`/`lemma`/`def` names with their namespaces. Track
+`namespace A.B` as two components (and pop two at `end A.B`), or `HasSubgaussianMGF.mono`-style
+clashes are missed; `instance` declarations without a name are not found by name at all (build).
+Declarations that live in a `TauCeti.` namespace never clash, so they stay duplicates unless one
+compares statements.
+
+## `open … in` before a declaration that was deleted
+
+A script that deletes a declaration with its docstring must also delete the `open … in` line above
+it, or the file ends with "unexpected end of input".
+
+## `.gitignore` swallowed files whose name starts with `fix`
+
+`.gitignore` had the unanchored pattern `fix*`, which (case-insensitively on macOS) ignored
+`FixedCardinalityTransfer.lean` at any depth: it built locally, was never committed, and was absent
+from CI. Symptoms: `lake exe mk_all --check` out of date locally only, and a plan item that said the
+file does not exist. Fixed on 2026-12-21 by anchoring the pattern to the repository root (`/fix*`)
+and registering the file in `LeanMachineLearning.lean`. Check with `git check-ignore -v <file>`
+before concluding that a file is tracked; `test*`, `get*` and `scratch*` have the same problem.
+
+## `set φ := fun B => ...` before `exact (hc.comp hp)` can time out in `isDefEq`
+
+Unifying a `set`-bound function with `g ∘ f` of a `regularBethe`-valued map hit the heartbeat limit.
+Introduce the function with `obtain ⟨φ, hφ⟩ : ∃ φ, ∀ B, φ B = ... := ⟨_, fun _ => rfl⟩` and finish
+with `Tendsto.congr`. Inside `namespace SimpleGraph`, `dist` resolves to `SimpleGraph.dist`: write
+`Dist.dist` and `Real.dist_eq`.
+
+## Dual copyright headers fail `linter.style.header`
+
+A file adapted from Tau Ceti with two `Copyright` lines is rejected ("Second copyright line should
+be Released under ..."). Use one line: `Copyright (c) 2026 The Tau Ceti contributors and LML
+Contributors. All rights reserved.` and keep `Authors:` on one line.
+
+A scripted edit that does `s.index(anchor)` without a start position finds the *first* occurrence of the
+anchor in the file. When the same `let`/`have` line appears in several theorems, a cut `s[:a] + s[b:]`
+with `b < a` duplicates half of the file and produces dozens of unrelated errors ("already declared").
+Always pass the start position (`s.index(anchor, start_of_the_theorem)`) and `assert s.count(...) == 1`
+on the slice; keep a copy of the file in the scratchpad before editing (`git show HEAD:<path>` only helps
+for committed text).
+
+A registered library file that does not compile breaks the whole-library import in CI. Move a draft out of
+`LeanMachineLearning/` (and out of `LeanMachineLearning.lean`) while it is broken; compile it with
+`lake env lean <scratch path>`, which sees the built `.olean` files of every registered module but only
+those, so a new module you import must be built with `lake build <Module>` first.
+
+`rw [integral_finsetSum _ fun i _ => (h i)]` produces the measure in the form of `h i`'s type. If the goal was
+stated with a `set γ := Measure.pi ...`, later `simp [hterm]` with `hterm` stated for `γ` fails with
+"simp made no progress"; ascribe the type (`(h i : Integrable _ γ)`) or state `hterm` for the explicit measure.

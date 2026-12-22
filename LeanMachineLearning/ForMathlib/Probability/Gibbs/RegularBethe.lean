@@ -53,7 +53,7 @@ theorem exists_isFixedPt_regularCavity (hJ : 0 < J) (hB : 0 < B) (ha : 0 ≤ a) 
       ∀ b, 0 ≤ b →
         Tendsto (fun n => (fun y => artanh (tanh J * tanh (B + a * y)))^[n] b) atTop (𝓝 u) := by
   set T : ℝ → ℝ := fun y => artanh (tanh J * tanh (B + a * y)) with hT
-  have htJ : 0 ≤ tanh J := tanh_nonneg hJ.le
+  have htJ : 0 ≤ tanh J := tanh_nonneg_iff.2 hJ.le
   have htJ1 : tanh J ≤ 1 := (abs_lt.1 (abs_tanh_lt_one _)).2.le
   have htabs : |tanh J| ≤ 1 := (abs_tanh_lt_one _).le
   have hmono : Monotone T := (monotone_artanh_mul_tanh htJ htJ1).comp
@@ -139,12 +139,25 @@ noncomputable def regularBethe (J d B h : ℝ) : ℝ :=
     d * log (cosh (artanh (tanh J * tanh h))) + d / 2 * log (cosh J) -
     d / 2 * log (1 + tanh J * tanh h ^ 2)
 
-private theorem one_add_tanh_mul_sq_pos (J h : ℝ) : 0 < 1 + tanh J * tanh h ^ 2 := by
+theorem one_add_tanh_mul_sq_pos (J h : ℝ) : 0 < 1 + tanh J * tanh h ^ 2 := by
   have h1 := abs_lt.1 (abs_tanh_lt_one J)
   have h2 : tanh h ^ 2 < 1 := by
     rw [← sq_abs]
     exact pow_lt_one₀ (abs_nonneg _) (abs_tanh_lt_one h) two_ne_zero
   nlinarith [sq_nonneg (tanh h)]
+
+/-- The Bethe free entropy of the regular tree is continuous in the field and the cavity field. -/
+theorem continuous_regularBethe (J d : ℝ) :
+    Continuous fun p : ℝ × ℝ => regularBethe J d p.1 p.2 := by
+  have hg : Continuous fun p : ℝ × ℝ => artanh (tanh J * tanh p.2) :=
+    (lipschitzWith_artanh_mul_tanh (abs_tanh_lt_one J).le).continuous.comp continuous_snd
+  unfold regularBethe
+  refine (((Continuous.log (by fun_prop) fun p => ?_).sub
+    (continuous_const.mul (Continuous.log (by fun_prop) fun p => (cosh_pos _).ne'))).add
+    continuous_const).sub
+    (continuous_const.mul
+      (Continuous.log (by fun_prop) fun p => (one_add_tanh_mul_sq_pos J p.2).ne'))
+  exact (mul_pos two_pos (cosh_pos _)).ne'
 
 /-- **The Bethe free entropy is stationary in the cavity field**: if `h B ≥ 0` solves
 `h = B + (d - 1) artanh (tanh J tanh h)` for every `B > 0`, then

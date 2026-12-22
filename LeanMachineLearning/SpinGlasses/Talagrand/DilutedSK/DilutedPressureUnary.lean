@@ -29,7 +29,7 @@ namespace SpinGlasses
 The finite spin type and the mark law are arbitrary. -/
 theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [Nonempty ι]
     [Fintype S] [Nonempty S] [MeasurableSpace T] {θ : T → (Fin 1 → S) → ℝ}
-    (hθm : ∀ s, Measurable (fun t => θ t s)) {B : T → ℝ} (hBm : Measurable B)
+    (hθm : ∀ s, Measurable (fun t => θ t s)) {B : T → ℝ}
     (hθ : ∀ t s, |θ t s| ≤ B t) (ν : Measure T) [IsProbabilityMeasure ν] (hB : Integrable B ν)
     (γ : ℝ≥0) :
     dilutedPressure ι 1 θ ν γ =
@@ -45,7 +45,8 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
   have hEB (z : ℕ × (ℕ → T)) (s : S) : |E z s| ≤ ∑ j ∈ range z.1, B (z.2 j) :=
     (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => hθ _ _)
   have hBi : Integrable (fun z : ℕ × (ℕ → T) => ∑ j ∈ range z.1, B (z.2 j)) P :=
-    (integrable_and_integral_sum_range_poisson_infinitePi (ν := ν) hBm hB γ).1
+    (integrable_and_integral_sum_range_infinitePi (ν := ν) hB
+      (integrable_natCast_poissonMeasure γ)).1
   have hG : Integrable G P := by
     exact integrable_log_sum_exp_of_abs_le (fun s => (hEm s).aemeasurable) hBi (ae_of_all _ hEB)
   have hZ (ω : {I : Finset ι // I.card = 1} → ℕ × (ℕ → T)) :
@@ -80,7 +81,7 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
 theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
     [Fintype ι] [LinearOrder ι] [Nonempty ι] [MeasurableSpace T]
     {θ : T → (Fin 1 → ℤˣ) → ℝ} (hθm : ∀ s, Measurable (fun t => θ t s))
-    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t s, |θ t s| ≤ Sθ t)
+    {Sθ : T → ℝ} (hθ : ∀ t s, |θ t s| ≤ Sθ t)
     (ν : Measure T) [IsProbabilityMeasure ν] (hS : Integrable Sθ ν)
     (γ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     dilutedPressure ι 1 θ ν γ = dilutedPressureFormula θ ν γ μ := by
@@ -97,7 +98,8 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
   have hVV : Integrable (fun r => ∫ y, V r y ∂R) (poissonMeasure γ) :=
     integrable_integral_log_sum_exp_range ν u hum hu γ
   have hVprod : Integrable (fun z : ℕ × (ℕ → T) => V z.1 z.2) ((poissonMeasure γ).prod R) := by
-    have hBm := (integrable_and_integral_sum_range_poisson_infinitePi (ν := ν) hSm hS γ).1
+    have hBm := (integrable_and_integral_sum_range_infinitePi (ν := ν) hS
+      (integrable_natCast_poissonMeasure γ)).1
     exact integrable_log_sum_exp_of_abs_le
       (fun s => (measurable_from_prod_countable_right
         (f := fun z : ℕ × (ℕ → T) => ∑ j ∈ range z.1, u (z.2 j) s) fun r => by
@@ -105,7 +107,7 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
           exact Finset.measurable_sum _ fun j _ =>
             (hum s).comp (measurable_pi_apply j)).aemeasurable)
       hBm (ae_of_all _ fun _ s => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => hθ _ _))
-  rw [dilutedPressure_unary hθm hSm hθ ν hS γ, integral_prod _ hVprod]
+  rw [dilutedPressure_unary hθm hθ ν hS γ, integral_prod _ hVprod]
   simp only [dilutedPressureFormula, Nat.cast_zero, mul_zero, zero_mul, sub_zero]
   have hinner (r : ℕ) :
       (∫ z : Fin r → ((Fin 1 → ℤˣ) → ℝ) × (Fin 0 → ℝ),

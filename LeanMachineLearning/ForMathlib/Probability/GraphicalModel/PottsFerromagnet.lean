@@ -16,7 +16,14 @@ Krzakala–Zdeborová, Section 6.5. On a graph where every vertex has degree `d`
 (`Potts.ferromagnet_bp_iff`, (6.9)--(6.11)). The derivative of the right hand side at the
 paramagnetic point `a = 1/q` is `-(d-1)θ/(exp(-β) + q - 1)`
 (`Potts.hasDerivAt_ferromagnet_rhs`, (6.13)) and it equals `1` iff
-`β = -log(1 + q/(d-2))` (`Potts.deriv_ferromagnet_rhs_eq_one_iff`).
+`β = -log(1 + q/(d-2))` (`Potts.neg_div_eq_one_iff`).
+
+## Main results
+
+* `Potts.ferromagnet_bp_iff`: fixed-point equivalence (6.11) on `d`-regular graphs.
+* `Potts.hasDerivAt_ferromagnet_rhs`: derivative at `a = 1/q` (6.13).
+* `Potts.neg_div_eq_one_iff`: stability threshold `β_stab`.
+* `SimpleGraph.potts_ferromagnet_bethe`: the ferromagnetic Bethe free entropy (6.12).
 -/
 
 @[expose] public section

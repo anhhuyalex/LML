@@ -53,7 +53,7 @@ theorem IsTree.integral_tilted_isingEnergy_mem_Icc (hG : G.IsTree) (hh : ∀ v, 
           (fun w y => artanh (tanh J * tanh (h w + y))) J n {v} k)) := by
   classical
   set g : V → ℝ → ℝ := fun w y => artanh (tanh J * tanh (h w + y)) with hg
-  have htJ : 0 ≤ tanh J := Real.tanh_nonneg hJ
+  have htJ : 0 ≤ tanh J := Real.tanh_nonneg_iff.2 hJ
   have htJ1 : tanh J ≤ 1 := (abs_lt.1 (abs_tanh_lt_one _)).2.le
   -- the belief propagation messages
   set B := fun (m : V → V → ℤˣ → ℝ≥0∞) i j =>
@@ -114,8 +114,8 @@ theorem IsTree.integral_tilted_isingEnergy_mem_Icc (hG : G.IsTree) (hh : ∀ v, 
     (hmono.iterate n hubox.1).trans_eq (hFu.iterate n)
   have hhi : u ≤ F^[n] (fun _ _ => J) :=
     (hFu.iterate n).symm.trans_le (hmono.iterate n hubox.2)
-  exact ⟨Real.strictMono_tanh.monotone (add_le_add_right (sum_le_sum fun k _ => hlo k v) _),
-    Real.strictMono_tanh.monotone (add_le_add_right (sum_le_sum fun k _ => hhi k v) _)⟩
+  exact ⟨Real.tanh_strictMono.monotone (add_le_add_right (sum_le_sum fun k _ => hlo k v) _),
+    Real.tanh_strictMono.monotone (add_le_add_right (sum_le_sum fun k _ => hhi k v) _)⟩
 
 /-- **The free boundary is a lower bound.** On any graph whose ball of radius `n + 1` around `v`
 is a tree. -/

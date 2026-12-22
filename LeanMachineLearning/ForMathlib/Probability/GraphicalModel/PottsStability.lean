@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFerromagnet
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Linear stability of the paramagnetic fixed point of the Potts model
@@ -19,7 +20,16 @@ messages with respect to one incoming message is
 `c_ann = -2 log q/log(1 - θ/q)` is the zero of the paramagnetic free entropy
 (`Potts.paramagnet_freeEntropy_eq_zero_iff`, (6.17)). The book claims `c_KS > c_ann` for `q ≥ 4`;
 at `q = 4` it is the other way round (`Potts.nine_lt_annealed_four`), and the claim first holds
-at `q = 5` (`Potts.annealed_five_lt_sixteen`).
+for every `q ≥ 5` (`Potts.annealed_lt_sq_sub_one`).
+
+## Main results
+
+* `Potts.hasDerivAt_bp_update_uniform`: Jacobian of the BP update at `1/q` (6.19).
+* `Potts.sum_stability_entry_mul`: eigenvalue `-θ / (q - θ)` on mean-zero vectors.
+* `Potts.paramagnet_freeEntropy_eq_zero_iff`: annealed threshold `c_ann` (6.17).
+* `Potts.tendsto_kestenStigum`: limit `(q - 1)²` of `c_KS`.
+* `Potts.four_lt_annealed_three`, `Potts.nine_lt_annealed_four`, `Potts.annealed_lt_sq_sub_one`:
+  comparison of `c_KS` and `c_ann` for `q = 3, 4` and all `q ≥ 5`.
 -/
 
 @[expose] public section
@@ -151,18 +161,46 @@ theorem nine_lt_annealed_four : (9 : ℝ) < -(2 * Real.log 4) / Real.log (1 - 1 
   rw [lt_div_iff_of_neg h1, h2]
   linarith
 
-/-- **`c_ann(q = 5) < c_KS(q = 5) = 16`** at `β → ∞` (`θ = 1`): `-2 log 5/log (1 - 1/5) < 16`,
-so `q = 5` is the first integer at which the inequality `c_KS > c_ann` of Section 6.6 holds:
-`2 log 5 < 16 log (5/4)` is `5 · 4⁸ = 327680 < 5⁸ = 390625`. -/
-theorem annealed_five_lt_sixteen : -(2 * Real.log 5) / Real.log (1 - 1 / 5) < (16 : ℝ) := by
-  have h1 : Real.log (1 - 1 / 5 : ℝ) < 0 := Real.log_neg (by norm_num) (by norm_num)
-  have h2 : Real.log (1 - 1 / 5 : ℝ) = Real.log 4 - Real.log 5 := by
-    rw [← Real.log_div (by norm_num) (by norm_num)]; norm_num
-  have h3 : Real.log 5 + 8 * Real.log 4 < 8 * Real.log 5 := by
-    have h := Real.log_lt_log (x := 5 * (4 : ℝ) ^ 8) (y := (5 : ℝ) ^ 8) (by norm_num) (by norm_num)
-    rwa [Real.log_mul (by norm_num) (by norm_num), Real.log_pow, Real.log_pow,
-      Nat.cast_ofNat] at h
-  rw [div_lt_iff_of_neg h1, h2]
+/-- **The annealed threshold is below the Kesten–Stigum threshold for `q ≥ 5`** at zero
+temperature: `-2 log q / log (1 - 1/q) < (q - 1)²`. -/
+theorem annealed_lt_sq_sub_one {q : ℝ} (hq : 5 ≤ q) :
+    -(2 * log q) / log (1 - 1 / q) < (q - 1) ^ 2 := by
+  have hq0 : 0 < q := by linarith
+  have hq1 : 0 < q - 1 := by linarith
+  have h2 : log (1 - 1 / q) ≤ -(2 / (2 * q - 1)) := by
+    have h := le_log_one_add_of_nonneg (x := 1 / (q - 1)) (by positivity)
+    have e1 : 2 * (1 / (q - 1)) / (1 / (q - 1) + 2) = 2 / (2 * q - 1) := by
+      have : (1 : ℝ) + (q - 1) * 2 ≠ 0 := by linarith
+      have : 2 * q - 1 ≠ 0 := by linarith
+      field_simp
+      ring
+    have e2 : 1 - 1 / q = (1 + 1 / (q - 1))⁻¹ := by
+      field_simp
+      ring
+    rw [e1] at h
+    rw [e2, log_inv]
+    exact neg_le_neg h
+  have h5 : log q ≤ q / 5 + 16 / 25 := by
+    have h45 : log 5 ≤ 2 * log 2 + 1 / 4 := by
+      have h := log_le_sub_one_of_pos (show (0 : ℝ) < 5 / 4 by norm_num)
+      rw [log_div (by norm_num) (by norm_num),
+        show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow] at h
+      push_cast at h
+      linarith
+    have h := log_le_sub_one_of_pos (show 0 < q / 5 by positivity)
+    rw [log_div hq0.ne' (by norm_num)] at h
+    linarith [log_two_lt_d9]
+  have h1 : log (1 - 1 / q) < 0 :=
+    h2.trans_lt (neg_neg_of_pos (div_pos two_pos (by linarith)))
+  have h3 : (2 * q - 1) * log q < (q - 1) ^ 2 :=
+    (mul_le_mul_of_nonneg_left h5 (by linarith)).trans_lt (by
+      linarith only [mul_nonneg (sub_nonneg.2 hq) (sub_nonneg.2 hq), hq,
+        show (q - 1) ^ 2 = q ^ 2 - 2 * q + 1 by ring,
+        show (q - 5) * (q - 5) = q ^ 2 - 10 * q + 25 by ring,
+        show (2 * q - 1) * (q / 5 + 16 / 25) = 2 / 5 * q ^ 2 + 27 / 25 * q - 16 / 25 by ring])
+  rw [div_lt_iff_of_neg h1]
+  refine (mul_le_mul_of_nonneg_left h2 (sq_nonneg _)).trans_lt ?_
+  rw [mul_neg, neg_lt_neg_iff, mul_div_assoc', lt_div_iff₀ (by linarith)]
   linarith
 
 /-- **The Kesten–Stigum value** `(q-θ)²/θ²` tends to `(q-1)²` as `β → ∞` (6.24). -/
