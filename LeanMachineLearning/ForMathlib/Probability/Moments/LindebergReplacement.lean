@@ -89,7 +89,8 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
   have hFm : AEStronglyMeasurable F' μ := by
     rw [← funext fun t => (hF t).deriv]; exact (stronglyMeasurable_deriv F).aestronglyMeasurable
   have b1 : ∀ x, ‖x • (F x - F 0 - x • F' 0)‖ ≤ L / 2 * |x| ^ 3 := fun x => by
-    have := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) hF (by simpa using hL) x
+    have := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := x)
+      (fun t _ => hF t) (fun t _ => by simpa using hL t)
     rw [norm_smul, Real.norm_eq_abs]
     calc _ ≤ |x| * (L / 2 * |x| ^ 2) := by
           gcongr; simpa using this

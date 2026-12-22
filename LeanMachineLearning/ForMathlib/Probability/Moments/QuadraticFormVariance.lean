@@ -253,6 +253,21 @@ theorem integral_sq_quadForm_sub_trace_eq_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
     · simp
   rw [e1, e2, e3, ← Finset.sum_add_distrib]
 
+omit [DecidableEq ι] in
+/-- **Variance of a diagonal quadratic form** in independent coordinates with mean zero, unit
+variance and finite fourth moments. -/
+theorem integral_sq_sum_mul_sq_sub_one_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
+    (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1) (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) (t : ι → ℝ) :
+    ∫ x : ι → ℝ, (∑ i, t i * (x i ^ 2 - 1)) ^ 2 ∂(Measure.pi ν) =
+      ∑ i, ((∫ y, y ^ 4 ∂ν i) - 1) * t i ^ 2 := by
+  classical
+  have h := integral_sq_quadForm_sub_trace_eq_pi h1 h2 h4 (Matrix.diagonal t)
+  simp only [Fintype.sum_prod_type, Matrix.diagonal_apply, ite_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← pow_two, ← Finset.sum_add_distrib] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  ring
+
 /-- **The variance bound** `(2 + κ) ‖C‖_F²` for `E[y⁴] ≤ 3 + κ`. -/
 theorem integral_sq_quadForm_sub_trace_le_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
     (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1) (h4 : ∀ i, MemLp (fun y => y) 4 (ν i))

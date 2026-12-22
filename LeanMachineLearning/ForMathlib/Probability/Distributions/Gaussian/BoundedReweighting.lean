@@ -358,7 +358,7 @@ omit [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X]
   [TopologicalSpace.MetrizableSpace O] in
 /-- The normalizer `(d, ω) ↦ ∫ A(g(s, ·)(ω)) dG_d(s)` and the weighted replica average
 `(d, ω) ↦ ∫ F(obs(q|_σ), g|_σ(ω)) ∏_r A(g(σ_r, ·)(ω)) dG_d^R(σ)` are strongly measurable. -/
-private theorem stronglyMeasurable_normalizer_replicaAverage {R S D Ω : Type*} [Fintype R]
+theorem stronglyMeasurable_normalizer_replicaAverage {R S D Ω : Type*} [Fintype R]
     [MeasurableSpace S] [MeasurableSpace D] [MeasurableSpace Ω] {obs : X → O}
     (hobs : Continuous obs) {A : (κ → ℝ) → ℝ} (hA : Continuous A)
     {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {q : S → S → X}

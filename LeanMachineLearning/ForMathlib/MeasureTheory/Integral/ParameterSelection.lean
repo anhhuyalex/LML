@@ -242,4 +242,42 @@ theorem exists_forall_tendsto_of_tendsto_integral_abs {ι J : Type*} [Countable 
   gcongr
   exact hM i
 
+/-- If two events and the entire space have measures tending to the same finite limit, so does
+their intersection. Only one of the events needs to be measurable. -/
+theorem tendsto_measureReal_inter_of_tendsto_univ {ι : Type*} {l : Filter ι}
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    [∀ i, IsFiniteMeasure (μ i)] {m : ℝ} {S T : ∀ i, Set (X i)}
+    (hμ : Tendsto (fun i => (μ i).real Set.univ) l (𝓝 m))
+    (hT : ∀ i, MeasurableSet (T i))
+    (hSlim : Tendsto (fun i => (μ i).real (S i)) l (𝓝 m))
+    (hTlim : Tendsto (fun i => (μ i).real (T i)) l (𝓝 m)) :
+    Tendsto (fun i => (μ i).real (S i ∩ T i)) l (𝓝 m) := by
+  have hlower :
+      Tendsto (fun i => (μ i).real (S i) + (μ i).real (T i) - (μ i).real Set.univ) l (𝓝 m) := by
+    simpa using (hSlim.add hTlim).sub hμ
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlower hμ (fun i => ?_)
+    (fun _ => measureReal_mono (Set.subset_univ _))
+  have h := measureReal_union_add_inter (μ := μ i) (s := S i) (hT i)
+  linarith [measureReal_mono (μ := μ i) (Set.subset_univ (S i ∪ T i))]
+
+/-- If the measures of finitely many measurable events tend to the same limit as the measure
+of the entire space, so does the measure of their intersection. -/
+theorem tendsto_measureReal_biInter_finset_of_tendsto_univ {ι J : Type*} {l : Filter ι}
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    [∀ i, IsFiniteMeasure (μ i)] {m : ℝ} (A : Finset J) {S : J → ∀ i, Set (X i)}
+    (hμ : Tendsto (fun i => (μ i).real Set.univ) l (𝓝 m))
+    (hS : ∀ j ∈ A, ∀ i, MeasurableSet (S j i))
+    (hlim : ∀ j ∈ A, Tendsto (fun i => (μ i).real (S j i)) l (𝓝 m)) :
+    Tendsto (fun i => (μ i).real (⋂ j ∈ A, S j i)) l (𝓝 m) := by
+  classical
+  induction A using Finset.induction_on with
+  | empty => simpa using hμ
+  | insert j A hj ih =>
+    simp only [Finset.set_biInter_insert]
+    have hm : ∀ k ∈ A, ∀ i, MeasurableSet (S k i) := fun k hk => hS k (Finset.mem_insert_of_mem hk)
+    exact tendsto_measureReal_inter_of_tendsto_univ hμ
+      (fun i => A.measurableSet_biInter fun k hk => hm k hk i)
+      (hlim j (Finset.mem_insert_self _ _))
+      (ih hm fun k hk => hlim k (Finset.mem_insert_of_mem hk))
+
 end MeasureTheory

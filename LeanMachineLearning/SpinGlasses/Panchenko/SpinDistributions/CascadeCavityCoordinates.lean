@@ -147,7 +147,7 @@ theorem exists_measurable_integral_cascade_signs (hζ0 : ∀ p < r, 0 < ζ p) (h
   have hf : LipschitzWith 1 fun x : ℝ => log (cosh x) := by
     have h := Real.lipschitzWith_log_two_mul_cosh.sub (LipschitzWith.const (log 2))
     simpa [log_mul, (cosh_pos _).ne'] using h
-  obtain ⟨g', hg', key⟩ := exists_measurable_integral_cascade_tilt_gaussian hζ0 hζ1 hf
+  obtain ⟨g', hg', -, key⟩ := exists_measurable_integral_cascade_tilt_gaussian hζ0 hζ1 hf
     (fun p => √(ψ (q (p + 1)) - ψ (q p))) hmono
   refine ⟨fun x θ => g' (√(ψ (q 0)) * x) θ, by fun_prop, fun {R _ _ n} Ψ {G} _ hG => ?_⟩
   have hb (m : R → Fin n → ℝ) : |signMean[Ψ; fun k i => tanh (m k i)]| ≤ ∑ e, |Ψ e| := by

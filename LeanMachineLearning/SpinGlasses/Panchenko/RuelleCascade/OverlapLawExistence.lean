@@ -143,6 +143,28 @@ theorem isGhirlandaGuerraOverlapLaw_cascade {r : ℕ} {ζ : ℕ → ℝ} (hζ0 :
     · rfl
     · exact hq'.aemeasurable
 
+/-- A Ghirlanda–Guerra overlap law whose two-replica marginal has the weights of a finite
+cascade is the law of overlaps sampled from its normalized cascade kernel. -/
+theorem exists_kernel_cascade_of_map_apply_zero_one_eq {r : ℕ} {ζ q : ℕ → ℝ}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hζ : StrictMonoOn ζ (Iio r))
+    (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0)
+    {Γ : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure Γ] (hΓ : IsGhirlandaGuerraOverlapLaw (q r) Γ)
+    (h01 : Γ.map (fun R => R 0 1) = Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
+      ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+        Measure.dirac (q p))) :
+    ∃ G : Kernel ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) (Fin r → ℕ), IsMarkovKernel G ∧
+      (∀ᵐ u ∂cascadeLaw(ζ), ∀ α, G u {α} = (∏ i, leafLabel u α i) /
+        ∑' β : Fin r → ℕ, ∏ i, leafLabel u β i) ∧
+      Γ = ((cascadeLaw(ζ)).bind fun u => Measure.infinitePi fun _ : ℕ => G u).map
+        (fun σ k k' => q (Fin.prefixOverlap (σ k) (σ k'))) := by
+  obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade r hζ0 hζ1 hζ
+  have hl := isGhirlandaGuerraOverlapLaw_cascade hζ0 hζ1 hζ
+    (q := fun p : Fin (r + 1) => q p) (fun a b h => hq (Fin.is_le a) (Fin.is_le b) h)
+    hq0 HasLaw.id G.measurable hG rfl
+  have hp := isProbabilityMeasure_of_eq_map_bind (P := cascadeLaw(ζ)) G.measurable
+    (K := fun α β : Fin r → ℕ => q (Fin.prefixOverlap α β)) rfl
+  exact ⟨G, hGp, hG, hΓ.eq_of_map_apply_zero_one_eq hl.1 (h01.trans hl.2.symm)⟩
+
 /-- **Laws with finite support are laws of cascade overlaps.**  Let `S` be a finite set of points of
 `[0, q]` that contains `0` and `q`, and let `ν` be a law that gives a positive mass to each point of
 `S` and no mass to other points. Then `ν` is the law of one overlap of a Ruelle probability cascade:

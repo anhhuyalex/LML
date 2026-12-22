@@ -211,6 +211,22 @@ theorem ae_bind_map_of_forall {Z Y : Type*} [MeasurableSpace Z] [MeasurableSpace
     (measurable_map_of_measurable_of_measurable_uncurry hκ hΦ).aemeasurable]
   simp [h0]
 
+/-- **A statistic of a mixture of images that does not depend on the sample.** If `p (Φ ω z) = g ω`
+for every sample `z`, then under the mixture `P.bind fun ω => (κ ω).map (Φ ω)` of images of
+probability measures the statistic `p` has the law of `g` under `P`, whatever the kernel `κ` is. -/
+theorem map_bind_map_eq_map_of_forall {Z Y W : Type*} [MeasurableSpace Z]
+    [MeasurableSpace Y] [MeasurableSpace W]
+    {P : Measure Ω} {κ : Ω → Measure Z} [∀ ω, IsProbabilityMeasure (κ ω)] (hκ : Measurable κ)
+    {Φ : Ω → Z → Y} (hΦ : Measurable (Function.uncurry Φ)) {p : Y → W} (hp : Measurable p)
+    {g : Ω → W} (hg : Measurable g) (h : ∀ ω z, p (Φ ω z) = g ω) :
+    (P.bind fun ω => (κ ω).map (Φ ω)).map p = P.map g := by
+  rw [map_bind (measurable_map_of_measurable_of_measurable_uncurry hκ hΦ).aemeasurable
+    hp.aemeasurable, ← bind_dirac_eq_map P hg]
+  refine congrArg _ (funext fun ω => ?_)
+  have hΦω : Measurable (Φ ω) := hΦ.comp measurable_prodMk_left
+  rw [map_map hp hΦω, show p ∘ Φ ω = fun _ => g ω from funext (h ω),
+    map_const, measure_univ, one_smul]
+
 /-- **Averages of observables of a random sample that also depend on the randomness.** Let
 `(σ i)` be a sample from a random probability measure `G ω`, and let `Φ ω σ` be an observable of the
 sample that may also depend on `ω`, such as an array of statistics of replicas that involves the

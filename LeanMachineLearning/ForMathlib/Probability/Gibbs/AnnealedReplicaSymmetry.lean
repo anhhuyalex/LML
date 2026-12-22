@@ -56,6 +56,15 @@ theorem bind_infinitePi_count_tilted_eq_map_bind (hH : AEMeasurable H P) :
   exact congrArg join (AEMeasurable.map_map_of_aemeasurable
     (measurable_infinitePi_const measurable_count_tilted_id).aemeasurable hH).symm
 
+/-- The annealed law of the replicas is a probability measure. -/
+theorem isProbabilityMeasure_bind_infinitePi_count_tilted [IsProbabilityMeasure P]
+    (hH : AEMeasurable H P) :
+    IsProbabilityMeasure
+      (P.bind fun ω => infinitePi fun _ : ι => (count : Measure X).tilted (H ω)) :=
+  isProbabilityMeasure_bind
+    ((measurable_infinitePi_const measurable_count_tilted_id).comp_aemeasurable hH)
+    (ae_of_all _ fun _ => inferInstance)
+
 /-- The average of a function of finitely many replicas under the annealed law is the average over
 the disorder of its Gibbs average. The energy only has to be almost everywhere measurable. -/
 theorem integral_bind_infinitePi_count_tilted_comp [IsFiniteMeasure P] (hH : AEMeasurable H P)

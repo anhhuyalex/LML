@@ -38,6 +38,21 @@ open MeasureTheory Set Function Filter Topology
 
 namespace ProbabilityTheory
 
+/-- **All entries off the diagonal have the same law** in an array whose law is invariant under the
+permutations that move finitely many indices. -/
+theorem map_apply_apply_eq_of_forall_perm {E : Type*} [MeasurableSpace E]
+    {μ : Measure (ℕ → ℕ → E)} (hμ : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      μ.map (fun R l l' => R (e l) (e l')) = μ) {k k' : ℕ} (hk : k ≠ k') :
+    μ.map (fun R => R k k') = μ.map fun R => R 0 1 := by
+  obtain ⟨e, he, h⟩ := Equiv.Perm.exists_extending_pair_of_finite (a := ![0, 1]) (b := ![k, k'])
+    (by simp [Function.Injective, Fin.forall_fin_two]) (by
+      simp [Function.Injective, Fin.forall_fin_two, hk, hk.symm])
+  have h0 : e 0 = k := h 0
+  have h1 : e 1 = k' := h 1
+  conv_rhs => rw [← hμ e he]
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [comp_def, h0, h1]
+
 /-- **Laws of overlap arrays with the Ghirlanda–Guerra identities.**  The array is invariant in law
 under permutations of finitely many indices, it is almost surely positive semidefinite, and its
 diagonal entries are equal to the constant `q`. -/
@@ -97,6 +112,18 @@ theorem isClosedEmbedding_map_apply_zero_one (q : ℝ) :
     (f := fun R : ℕ → ℕ → ℝ => R 0 1) (by fun_prop)).comp continuous_subtypeVal) fun Γ Γ' h => ?_
   exact Subtype.ext (ProbabilityMeasure.toMeasure_injective
     (Γ.property.eq_of_map_apply_zero_one_eq Γ'.property (congrArg ProbabilityMeasure.toMeasure h)))
+
+/-- For Ghirlanda–Guerra overlap laws with a fixed diagonal, weak convergence of (R_{01})
+to the marginal of a given law implies weak convergence to that law. -/
+theorem tendsto_of_tendsto_map_apply_zero_one {ι : Type*} {l : Filter ι} {q : ℝ}
+    {Γ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΓ : ∀ i, IsGhirlandaGuerraOverlapLaw q (Γ i)) (hΓ' : IsGhirlandaGuerraOverlapLaw q Γ')
+    (h : Tendsto (fun i => (Γ i).map fun R => R 0 1) l (𝓝 (Γ'.map fun R => R 0 1))) :
+    Tendsto Γ l (𝓝 Γ') := by
+  have hlim : Tendsto (fun i => (⟨Γ i, hΓ i⟩ : {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ) //
+      IsGhirlandaGuerraOverlapLaw q Γ})) l (𝓝 ⟨Γ', hΓ'⟩) :=
+    (isClosedEmbedding_map_apply_zero_one q).isInducing.tendsto_nhds_iff.2 h
+  exact (continuous_subtypeVal.tendsto ⟨Γ', hΓ'⟩).comp hlim
 
 /-- **Convergence of the array from convergence of one overlap** (Panchenko, Remark 2.1).  If the
 laws of `R 0 1` converge weakly, then the laws of the arrays converge weakly, and the limit is again

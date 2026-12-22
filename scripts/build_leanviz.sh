@@ -4,7 +4,7 @@ set -euo pipefail
 
 PROJECT_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 LEANVIZ_REF=1f80be49d0a8ee2210d62a86989f15035abcd083
-TENET_REF=0ea5f0680505858c05484b605bb902961c9c33c4
+TENET_REF=9bed77bdd67476d7b706c337e95ee131bc7d7c81
 cd "$PROJECT_ROOT"
 
 for tool in dotnet lake git python3; do

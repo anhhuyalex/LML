@@ -1370,7 +1370,10 @@ paths $q$ and all large $n$. Hence the numbers $\alpha V(q)+S_I(q)$ for $f_n$ an
         MeasureTheory.exists_measurableSet_tendsto_one_and_forall_tendsto_of_tendsto_integral_abs,
         ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra,
         ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms,
-        SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron}
+        SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron,
+        MeasureTheory.tendsto_measureReal_inter_of_tendsto_univ,
+        MeasureTheory.tendsto_measureReal_biInter_finset_of_tendsto_univ,
+        SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron_finset}
   \leanok
   \uses{thm:pp:independent-terms, def:pp:free-energy, lem:sg:parameter-selection,
     thm:sg:gg-parameters}
@@ -1383,7 +1386,7 @@ with independent standard Gaussian variables $\xi$. Then there are parameters $y
 $(N_i^{-1}\sigma^k\cdot\sigma^{k'})_{k,k'\ge1}$ for independent samples $\sigma^1,\sigma^2,\dots$ from the Gibbs measure with the parameters $y_i$, averaged over the patterns and $\xi$. Then every weak limit of the
 $\Lambda_i$, along every finer filter, is the law of a positive semidefinite array with the diagonal $1$ that is invariant under finite permutations and satisfies the Ghirlanda--Guerra identities.
 
-\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. The general form behind it: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
+\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. One sequence of good sets works for any nonempty finite family of pattern counts. Intersect the sets for the individual counts. The probability of this finite intersection tends to $1$ by the union bound. The general form behind it: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2341,11 +2344,13 @@ A diagonal argument gives a subsequence that converges at every rational point, 
         SpinGlasses.floor_div_grid_mem_finset,
         SpinGlasses.roundedCascadeMeasure,
         SpinGlasses.integral_roundedCascadeMeasure,
+        SpinGlasses.tendsto_integral_roundedCascadeMeasure_of_ae_tendsto,
         SpinGlasses.tendsto_roundedCascadeMeasure,
         MeasureTheory.ae_mem_and_measure_singleton_ne_zero,
-        SpinGlasses.exists_cascade_of_roundedCascadeMeasure}
+        SpinGlasses.exists_cascade_of_roundedCascadeMeasure,
+        SpinGlasses.exists_tendsto_roundedCascade_overlapLaw}
   \leanok
-  \uses{def:sg:cascade-overlap}
+  \uses{def:sg:cascade-overlap, thm:sg:gg-law-space}
 For a probability measure $\mu$ on $\mathbb R$ and $m\in\mathbb N$, let $\rho_m(x)=\max(0,\min(1,\lfloor(m+1)x\rfloor/(m+1)))$, put $\varepsilon=\frac1{m+2}$, and let
 \[
  \mu_m=\frac1{1+2\varepsilon}\big((\rho_m)_*\mu+\varepsilon\,\delta_0+\varepsilon\,\delta_1\big).
@@ -2354,17 +2359,27 @@ Then:
 \begin{enumerate}
 \item $\mu_m$ is the law of the overlap $R_{01}$ of a Ruelle cascade with finitely many levels, parameters $0<\zeta_0<\dots<\zeta_{r-1}<1$ and values $0=q_0<\dots<q_r=1$, whose overlap array satisfies the Ghirlanda--Guerra identities; its law is $\sum_{p\le r}(\zeta_p-\zeta_{p-1})\delta_{q_p}$ with $\zeta_{-1}=0$, $\zeta_r=1$.
 \item If $\mu$ is carried by $[0,1]$, then $\mu_m\to\mu$ weakly.
+\item If $\mu$ is the marginal of a Ghirlanda--Guerra overlap law $\Gamma$ with diagonal $1$,
+then the full array laws of the rounded cascades tend weakly to $\Gamma$.
 \end{enumerate}
-The rounding $\rho_m$ is nondecreasing and moves each point of $[0,1]$ by at most $1/(m+1)$, so it does not split atoms of $\mu$.
+The rounding $\rho_m$ is nondecreasing and moves each point of $[0,1]$ by at most $1/(m+1)$, so it does not split atoms of $\mu$. More generally, if uniformly bounded measurable tests $g_m$ have pullbacks $g_m\circ\rho_m$ converging almost everywhere under $\mu$, their integrals against $\mu_m$ converge to the integral of the pullback limit. The extra endpoint terms vanish even for varying tests.
 \end{theorem}
 \begin{proof}
   \leanok
 The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and have positive mass (almost every point of a countable set carrying a measure is an atom of positive mass). List them increasingly as $q_0=0<\dots<q_r=1$ and let $\zeta_p$ be the mass of $[0,q_p]$; the Ruelle cascade with these parameters has the required overlap law. For (2), integrate a bounded continuous $\varphi$: $\rho_m$ moves points of $[0,1]$ by at most $1/(m+1)$, so $\int\varphi\circ\rho_m\,d\mu\to\int\varphi\,d\mu$ by dominated convergence, and the extra atoms have weight $O(1/m)$.
+For (3), the closed embedding of overlap laws into their two-replica marginals lifts the convergence in (2).
 \end{proof}
 
 \begin{theorem}[Restoring fresh patterns preserves a Ghirlanda--Guerra overlap law]\label{thm:pp:restoration-overlap-law}
   \lean{SpinGlasses.integral_sqrt_leafField_pi_mul,
-        SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral}
+        SpinGlasses.exists_continuousMap_integral_tilted_cascade_gaussian,
+        SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral,
+        SpinGlasses.IsRestoredMean,
+        SpinGlasses.isRestoredMean_def,
+        SpinGlasses.integral_integral_patterns_add_eq,
+        SpinGlasses.tendsto_integral_integral_patterns_add,
+        SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add,
+        SpinGlasses.eq_of_tendsto_overlapArray_patterns_add}
   \leanok
   \uses{thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
 Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
@@ -2375,11 +2390,54 @@ Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a 
 \]
 \item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, then $\Psi(\Gamma)=\int F\big((R_{k,k'})_{k,k'<n}\big)\,d\Gamma(R)$.
 \end{enumerate}
-In the proof of Proposition~6.2, $G$ is the Gibbs measure of the system with two patterns omitted, $g_1,g_2$ are the fields of the two omitted patterns, and the left side of (1) is the mean of $F$ under the full Gibbs measure. If the omitted overlap arrays converge to a law with the Ghirlanda--Guerra identities, (1) and (2) show that the full overlap arrays converge to the same law: restoring the patterns preserves the overlap law. The paper takes $f\in C_c^\infty$, which is bounded and Lipschitz.
+In the perceptron with $M+m$ patterns, take $G$ to be the Gibbs measure of the system with $M$ patterns and use the last $m$ patterns as the fresh fields in (1). If both sequences of overlap laws converge and the omitted limit is a Ghirlanda--Guerra overlap law, the limits are equal. Proposition~6.2 uses $m=2$ and $f\in C_c^\infty$, which is bounded and Lipschitz.
+For a bounded continuous test of both the overlap matrix and the restored fields, part (1)
+still defines a continuous function of the array law. On each finite cascade its value is the
+replica mean with the transformed fields from Theorem~\ref{thm:sg:gaussian-density}. The same
+transformation works simultaneously for any family of these tests, including the first- and
+second-moment tests used in Proposition~6.2. If such a $\Psi$ computes the restored mean of a
+bounded test $F$ of the overlaps and of the fields of the last $m$ patterns, and the overlap laws of
+the systems with $M_i$ patterns converge to $\Gamma$, then the averages of $F$ in the systems with
+$M_i+m$ patterns converge to $\Psi(\Gamma)$.
 \end{theorem}
 \begin{proof}
   \leanok
 Part (1) is Theorem~\ref{thm:pp:bounded-reweighting}(2) with $X=\mathbb R$, the covariance $K(x)_{ij}=\mathbf 1_{i=j}x$ and the factor $A(y)=e^{\sum_if(y_i)}$, which lies between $e^{-|\iota|B}$ and $e^{|\iota|B}$ for $|f|\le B$. For (2), approximate $\Gamma$ by the overlap laws $\Gamma_m$ of Ruelle cascades with finitely many levels, $0=q_0<\dots<q_r=1$; each $\Gamma_m$ has the Ghirlanda--Guerra identities, so it is the law of the array $q(\alpha^l\wedge\alpha^{l'})$ for a sample from the cascade. On the cascade take $g_i(\alpha)=\sum_{p<r}\sqrt{q_{p+1}-q_p}\,(\eta_{\alpha,p})_i$ with vector labels; by Theorem~\ref{thm:sg:leaf-field} these are independent copies with the covariance $q(\alpha\wedge\beta)$, so (1) applies. By Theorem~\ref{thm:sg:gaussian-density} with $h$ a function of the overlaps only and the root terms $0$, the reweighted mean of $F$ equals the plain mean, so $\Psi(\Gamma_m)=\int F\,d\Gamma_m$. Both sides are continuous in the law, and $\Gamma_m\to\Gamma$.
+For the perceptron, split the independent pattern law into its first $M$ and last $m$ coordinates and apply the identity for successive Gibbs tilts. The covariance of each fresh row is $R$, and distinct rows have zero cross-covariance. By (1) and (2), each bounded continuous test of finitely many overlaps has the same integral under the two weak limits. These tests determine the infinite array law.
+\end{proof}
+
+\begin{theorem}[Restored pair moments at a Ghirlanda--Guerra overlap law]\label{thm:pp:restored-pair-moment}
+  \lean{StrictMono.exists_monotone_comp_eq,
+        MeasureTheory.integral_prod_integral_eq_integral_integral_integral,
+        SpinGlasses.integral_integral_prod_labelLaw_pi_pair_eq,
+        SpinGlasses.integral_integral_prod_labelLaw_pi_visit_eq,
+        SpinGlasses.exists_monotone_integral_prod_labelLaw_pi_pair_eq,
+        SpinGlasses.floor_div_grid_one,
+        SpinGlasses.tendsto_floor_div_grid,
+        SpinGlasses.exists_monotone_integral_eq_of_tendsto_roundedCascadeMeasure,
+        SpinGlasses.exists_continuousMap_restoredPairMoment,
+        SpinGlasses.exists_continuousMap_restoredVisitMoment}
+  \leanok
+  \uses{thm:pp:restoration-overlap-law, thm:pp:prefix-second-moment, thm:pp:rounded-cascade, lem:pp:helly}
+Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set and let $h$ be bounded and continuous. For every finite $s\subseteq\iota$, every bounded continuous $D:\mathbb R\to\mathbb R$ and $b\in\{0,1\}$ there is a continuous function $\Psi_{s,D,b}$ on the laws of infinite arrays such that:
+\begin{enumerate}
+\item In the setting of Theorem~\ref{thm:pp:restoration-overlap-law}(1) with two replicas $\sigma^0,\sigma^1$,
+\[
+ \Psi_{s,D,b}(\Lambda)=\mathbb E\,\frac{\big\langle D(q(\sigma^0,\sigma^b))\prod_{i\in s}h(g_i(\sigma^0))h(g_i(\sigma^b))\,\prod_{k=0,1}e^{\sum_{i\in\iota}f(g_i(\sigma^k))}\big\rangle_G}{\big\langle e^{\sum_{i\in\iota}f(g_i)}\big\rangle_G^{\,2}} .
+\]
+\item If $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$, there is one nondecreasing $a:\mathbb R\to[0,\|h\|_\infty^2]$, the same for all $s$ and $D$, with
+\[
+ \Psi_{s,D,1}(\Gamma)=\int D(x)\,a(x)^{|s|}\,d\Gamma_{12}(x),\qquad \Psi_{s,D,0}(\Gamma)=D(1)\,a(1)^{|s|},
+\]
+where $\Gamma_{12}$ is the law of $R_{12}$ under $\Gamma$.
+\item For one replica and a bounded continuous $k$, the tilted mean of $\prod_{i\in s}k(g_i(\sigma))$ is likewise a continuous function $\Psi^{(1)}_{s,k}$ of the array law, and at every such $\Gamma$ there is a constant $e_k\in[-\|k\|_\infty,\|k\|_\infty]$ with $\Psi^{(1)}_{s,k}(\Gamma)=e_k^{|s|}$ for all $s$.
+\end{enumerate}
+Two general facts are used. A nondecreasing function $d$ on a finite chain extends along a strictly increasing map $q$ to a nondecreasing step function $\varphi$ on the whole order with $\varphi(q_k)=d_k$ and values among those of $d$. If $\mu$ is carried by $[0,1]$, the functions $\varphi_m$ are nondecreasing with values in $[c,B]$, and the integrals of jointly continuous tests $\Phi_j(x,\varphi_m(x))$, bounded for second arguments in $[c,B]$, against the rounded measures $\mu_m$ of Theorem~\ref{thm:pp:rounded-cascade} converge to $v_j$, then $v_j=\int\Phi_j(x,a(x))\,d\mu(x)$ for one nondecreasing $a$ with values in $[c,B]$.
+In Proposition~6.2, $h=f'$ and $\iota$ indexes the two restored patterns; the sets $s=\{i\}$ and $s=\{i,i'\}$ give the first and second moments of the restored covariance ($b=1$) and of its diagonal ($b=0$), with $a_d=a(1)\ge a$ on $[0,1]$. The rounding lemma also returns the subsequence along which $\varphi_m\circ\rho_m\to a$ pointwise.
+\end{theorem}
+\begin{proof}
+  \leanok
+Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Theorem~\ref{thm:pp:rounded-cascade}); then $\Psi_{s,D}(\Gamma_m)\to\Psi_{s,D}(\Gamma)$ by continuity. On each cascade, Theorem~\ref{thm:pp:restoration-overlap-law} writes $\Psi_{s,D}(\Gamma_m)$ as a replica mean with transformed marks $g'$ of uniform labels, the same $g'$ for every test. Integrating over the labels (Theorem~\ref{thm:pp:prefix-second-moment}) replaces the product over $s$ by $d(\alpha^1\wedge\alpha^2)^{|s|}$, where $d$ is the prefix second moment of $h\circ g'$; it is nondecreasing with values in $[0,\|h\|_\infty^2]$. Extend $d$ along $p\mapsto q_p$ to a nondecreasing step function $\varphi_m$; then $\Psi_{s,D}(\Gamma_m)=\int D\,\varphi_m^{|s|}\,d\mu_m$. The functions $\varphi_m\circ\rho_m$ are nondecreasing, so Helly's theorem (Lemma~\ref{lem:pp:helly}) gives a subsequence converging everywhere to a nondecreasing $a$. Since $\rho_m(x)\to x$ on $[0,1]$ and $D$ is continuous, the pulled-back tests converge almost everywhere, and the rounding lemma of Theorem~\ref{thm:pp:rounded-cascade} gives the limit $\int D\,a^{|s|}\,d\Gamma_{12}$. For $b=0$ the two visits share the whole path, so the cascade value is $D(q_r)\,d_r^{|s|}=D(1)\,\varphi_m(1)^{|s|}$; since $\rho_m(1)=1$, the subsequence gives $\varphi_m(1)\to a(1)$. For (3), one visit of a leaf has mean $(\int k\circ g'\,d\tau^r)^{|s|}$ whatever the random measure on the leaves; these constants lie in $[-\|k\|_\infty,\|k\|_\infty]$, and a convergent subsequence gives $e_k$. Both cascade computations use Fubini's theorem for a random measure indexed by the first factor of a product, proved once for bounded jointly measurable integrands.
 \end{proof}
 
 \begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}
@@ -2393,6 +2451,11 @@ Part (1) is Theorem~\ref{thm:pp:bounded-reweighting}(2) with $X=\mathbb R$, the 
         SpinGlasses.prefixSecondMoment_le_integral_of_sq_le,
         SpinGlasses.integral_leafLabel_mul_eq_prefixSecondMoment,
         SpinGlasses.integral_leafLabel_eq,
+        SpinGlasses.hasLaw_labelLaw_pi,
+        SpinGlasses.integral_labelLaw_pi_prod,
+        SpinGlasses.integral_integral_labelLaw_pi_prod,
+        SpinGlasses.integral_integral_labelLaw_pi_pair_eq_prefixSecondMoment,
+        SpinGlasses.integral_integral_labelLaw_pi_visit_eq_prod_integral,
         SpinGlasses.hasLaw_labelLaw_pi_two_prod,
         MeasureTheory.Measure.infinitePi_prod_map_unzip,
         MeasureTheory.Measure.infinitePi_pi_map_transpose,
@@ -2407,6 +2470,11 @@ Let $(E,\tau)$ be a probability space and $h:E^r\to\mathbb R$ measurable with $|
  \mathbb E\big[h(\text{labels on the path to }\alpha)\,h(\text{labels on the path to }\beta)\big]=m_i.
 \]
 At a single leaf $\alpha$ the mean of $h(\text{labels on the path to }\alpha)$ is $\int h\,d\tau^r$, the same for every leaf. For two independent label families the corresponding mean of the product is the square of the one-family mean, both for a pair of leaves and for a single leaf. The same holds for marks generated along the paths by measurable functions of the marks above and of i.i.d.\ labels, with $h$ replaced by the composition of $h$ with the map from labels to marks; this covers the tilted mark kernels of Lemma~4.6, which after a change of density are again of this form with uniform labels on $[0,1]$. In the proof of Proposition~6.2 the pair means are the values $d_i$, and the single-leaf means, with the final residual of the visit integrated into $h$, are the constants $d_d$ and $e$. With $h$ the residual mean of $f'$ and $k$ the residual mean of $f'^2$, Jensen's inequality gives $h^2\le k$, hence $d_i\le d_d$; the squares are the product means $d_i^2$, $d_d^2$ and $e^2$ of the two restored mark components.
+The factorization holds for any finite set of independent components, with potentially different
+observables of the label path. It also holds under a common weighted sample of the leaves.
+For two visits, the mean over labels replaces each pair observable by its prefix second moment.
+For one visit, it replaces each path observable by its single-visit mean. The sampling space can
+be any finite measure space with measurable maps to the visited leaves.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2495,6 +2563,98 @@ The paper takes $u=f\in C_c^\infty$ and the perturbation in $q$. (3) is the exac
 (1) Stein's identity in the coordinate $c_i$, applied to the Gibbs average $\langle w_i\,u'(S)\rangle$, gives $\mathbb E[c_i\langle w_iu'(S)\rangle]=\mathbb E[\langle w_i^2(u''(S)+u'(S)^2)\rangle-\langle w_iu'(S)\rangle^2]$; the derivative of the Gibbs average contributes the covariance of $w_iu'(S)$ with the slope $w_iu'(S)$ of the energy. Sum over $i$ and use $S=\sum_ic_iw_i$. (2) Take $c_i=x_{k,i}$ and $w_i(\sigma)=N^{-1/2}\sigma_i$; moving $x_{k,i}$ changes only the term $u(b_k)$ of the energy, with slope $w_i\,u'(b_k)$. Then $\sum_iw_i^2=1$, and $\sum_i\langle w_iu'(b_k)\rangle^2$ is the two-replica average of $\sum_iw_i(\sigma^1)w_i(\sigma^2)\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))=R_{12}\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))$. (3) Sum (2) over $k$ and divide by $N$. The exchange of the sum with $\mathbb E$ needs each term to be integrable: $\langle u''(b_k)+u'(b_k)^2\rangle$ and $\langle R_{12}u'(b_k(\sigma^1))u'(b_k(\sigma^2))\rangle$ are bounded, and $\langle b_k u'(b_k)\rangle=\sum_i x_{k,i}\langle w_iu'(b_k)\rangle$ is a finite sum of integrable coordinates times bounded averages.
 \end{proof}
 
+\begin{lemma}[Subsequential limits of the sampled arrays]\label{lem:pp:array-compactness}
+  \lean{SpinGlasses.exists_tendsto_subseq_patternArray}
+  \leanok
+Consider a sequence of perceptrons with $N_i$ spins and $M_i\le A N_i$ patterns, and add to the energy any random term that is independent of the patterns. Suppose that $u'$ and $u''(x)-x\,u'(x)$ are bounded. Then the laws of the arrays
+\[
+ \Big(\big(R_{lm},\,B_N(\sigma^l,\sigma^m)\big)_{l,m\ge1},\ \big(C_N(\sigma^l)\big)_{l\ge1}\Big)
+\]
+of a sample $\sigma^1,\sigma^2,\dots$ from the Gibbs measure converge weakly along a subsequence.
+\end{lemma}
+\begin{proof}
+  \leanok
+The overlaps lie in $[-1,1]$. By the bound on $M_i/N_i$, we have $|B_N|\le A\|u'\|_\infty^2$ and $|C_N|\le A\sup_x|u''(x)-x\,u'(x)|$. So every array lies in one product of compact intervals, which is compact, and Prokhorov's theorem applies.
+\end{proof}
+
+\begin{lemma}[With one spin the empirical covariance stays random]\label{lem:pp:one-spin}
+  \lean{MeasureTheory.Measure.map_bind_map_eq_map_of_forall,
+        SpinGlasses.mul_self_comp_patternField_one,
+        SpinGlasses.not_ae_sum_mul_self_eq_const,
+        SpinGlasses.not_ae_patternArray_one_spin_eq_const_of_tendsto,
+        SpinGlasses.exists_tendsto_patternArray_one_spin_not_ae_eq_const}
+  \leanok
+  \uses{lem:pp:array-compactness}
+Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be continuous and let $u'$ be continuous, odd and not identically zero. The energy is $\sum_{a\le M}u(b_a(\sigma))+H_i(\sigma)$, where $H_i$ is any random function independent of the patterns. Then:
+\begin{enumerate}
+\item For every configuration $\sigma\in\{-1,1\}$,
+\[
+ B_1(\sigma,\sigma)=\sum_{a=1}^M u'(x_a)^2,\qquad x_1,\dots,x_M\ \text{i.i.d.\ standard Gaussian}.
+\]
+\item In every weak limit of the laws of the sampled arrays, $B_{11}$ has the law of $\sum_{a\le M}u'(x_a)^2$. This is not a point mass, so there is no constant $a_d$ with $B_{11}=a_d$ almost surely.
+\item If $u'$ and $u''(x)-x\,u'(x)$ are bounded, such weak limits exist along a subsequence.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) With one spin the field of the pattern $x_a$ is $b_a(\sigma)=\sigma x_a$. Since $u'$ is odd, $u'(\sigma x_a)^2=u'(x_a)^2$.
+
+(2) By (1) the diagonal entry $B_1(\sigma^1,\sigma^1)$ depends only on the patterns. So its law is the same for all $i$, whatever the Gibbs measure and the term $H_i$ are, and it is also the law of $B_{11}$ in the limit, because the projection to this entry is continuous. Suppose that $\sum_{a\le M}u'(x_a)^2=c$ almost surely. The Gaussian measure charges every nonempty open set and the sum is continuous in $x$, so the equality holds for every $x\in\mathbb R^M$. At $x=0$ the sum is $0$, because $u'(0)=0$ for an odd function; hence $c=0$. At $x=(t,\dots,t)$ with $u'(t)\ne0$ the sum is $M\,u'(t)^2>0$, a contradiction.
+
+(3) This is Lemma~\ref{lem:pp:array-compactness} with $A=M$.
+\end{proof}
+
+\begin{proposition}[Deterministic covariance and cavity correction]\label{prop:pp:restored-covariance}
+  \lean{SpinGlasses.tendsto_integral_integral_mul_mean_patterns,
+        SpinGlasses.tendsto_integral_integral_mean_patterns_sq,
+        SpinGlasses.abs_inv_mul_sum_le_of_div_le,
+        SpinGlasses.integral_eq_of_tendsto_patternArray,
+        SpinGlasses.map_overlap_patternArray_eq,
+        SpinGlasses.moments_of_tendsto_patternArray,
+        ProbabilityTheory.map_apply_apply_eq_of_forall_perm,
+        SpinGlasses.ae_restored_covariance_of_tendsto,
+        SpinGlasses.exists_good_parameters_forall_restored_covariance}
+  \leanok
+  \uses{thm:pp:finite-gg, thm:pp:restoration-overlap-law, thm:pp:restored-pair-moment, lem:pp:conditional-mean, lem:pp:pattern-exchangeability, lem:pp:pattern-ibp}
+Let $f$ be twice continuously differentiable with compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i+2$ patterns, where $(M_i+2)/N_i\to\alpha$, and add the perturbation with the scale $s_i\to\infty$ and $M_i/s_i^4\to0$. There are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ of parameters, whose uniform probability tends to $1$, with the following property for all parameters $y_i$ that lie in $S_i$ eventually, and along every subsequence.
+
+Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ converge weakly, and write $(R_{lm},B_{lm})$ and $C_l$ for the entries of the limit. Suppose also that the overlap laws of the systems with $M_i$ patterns and the same perturbation converge to $\Gamma$. Let $\mu$ be the law of $R_{12}$ under $\Gamma$. Then the overlap array $(R_{lm})$ of the first limit has the law $\Gamma$, and there are a nondecreasing function $a:\mathbb R\to[0,\alpha\|f'\|_\infty^2]$ and a constant $c$ such that almost surely
+\[
+ B_{lm}=a(R_{lm})\quad(l\ne m),\qquad B_{ll}=a_d,\qquad C_l=c,\qquad a_d=a(1),
+\]
+\[
+ c+a_d=\int r\,a(r)\,\mu(dr).
+\]
+Since $a$ is nondecreasing, $a\le a_d$ on $[0,1]$.
+
+The conclusion holds more generally for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activation $f$ is then bounded and twice continuously differentiable, with $f'$, $f''$ and $x f'(x)$ bounded.
+\end{proposition}
+\begin{proof}
+  \leanok
+The sets $S_i$ are those of Theorem~\ref{thm:pp:finite-gg} for the systems with $M_i$ patterns, so $\Gamma$ is a Ghirlanda--Guerra overlap law. By Theorem~\ref{thm:pp:restoration-overlap-law} with $m=2$, the overlaps of the full systems have the same limit law $\Gamma$.
+
+\emph{Moments.} Let $A_a$ be a bounded continuous function of the fields of the pattern $a$ at two replicas, and let $\bar A=N^{-1}\sum_{a}A_a$. By Lemma~\ref{lem:pp:pattern-exchangeability}, with $P=M+2$ patterns in total,
+\[
+ \mathbb E\langle D(R_{12})\,\bar A\rangle=\frac{P}{N}\,\mathbb E\langle D(R_{12})\,A_{P}\rangle,\qquad
+ \mathbb E\langle\bar A^2\rangle=\frac{P(P-1)}{N^2}\,\mathbb E\langle A_{P-1}A_{P}\rangle+\frac{P}{N^2}\,\mathbb E\langle A_P^2\rangle .
+\]
+The last term tends to $0$, because $N\to\infty$ and $A$ is bounded. The other means are restored means at the last two patterns, so by Theorem~\ref{thm:pp:restoration-overlap-law} they converge to continuous functions of the overlap law, evaluated at $\Gamma$.
+
+\emph{Identification.} Take $A_a=f'(b_a(\sigma^1))f'(b_a(\sigma^2))$. By Theorem~\ref{thm:pp:restored-pair-moment} there is one nondecreasing $a_0$ with values in $[0,\|f'\|_\infty^2]$ such that, with $a=\alpha a_0$, the limits are $\mathbb E[D(R_{12})B_{12}]=\int D\,a\,d\mu$ and $\mathbb E[B_{12}^2]=\int a^2\,d\mu$. By Lemma~\ref{lem:pp:conditional-mean}, $B_{12}=a(R_{12})$ almost surely. The same theorem with $A_a=f'(b_a(\sigma^1))^2$ gives $\mathbb E B_{11}=a(1)$ and $\mathbb E B_{11}^2=a(1)^2$, so $B_{11}$ is the constant $a(1)$. With $A_a=f''(b_a(\sigma^1))-b_a(\sigma^1)f'(b_a(\sigma^1))$ it gives a constant $c$ with $\mathbb E C_1=c$ and $\mathbb E C_1^2=c^2$, so $C_1=c$. The same computation holds for every pair of distinct replicas, and all pairs of $\Gamma$ have the law $\mu$ by exchangeability. There are countably many pairs.
+
+\emph{The identity.} Lemma~\ref{lem:pp:pattern-ibp} gives $\mathbb E[C_1+B_{11}]=\mathbb E[R_{12}B_{12}]$ in the limit. Insert the values above.
+\end{proof}
+
+\begin{remark}[Proposition~6.2 needs $N\to\infty$]\label{rem:pp:spins-to-infinity}
+Proposition~\ref{prop:pp:restored-covariance} (Proposition~6.2 of the paper) states that $B_{ll}=a_d$ is a constant in the array limit. Lemma~\ref{lem:pp:one-spin} is a counterexample to the same statement for a sequence of systems in which $N$ does not tend to infinity. Take $f\ne0$ even, smooth and with compact support, so that $f'$ is odd and not identically zero. Take $N_i=1$ and $M_i=M\ge2$ for all $i$, and perturbation scales $s_i\to\infty$. Then $M_i/N_i\to\alpha=M$ and $M_i/s_i^4\to0$, and the conclusion fails for every choice of the perturbation parameters.
+
+The step of the proof that breaks is the second moment. The restoration of two patterns gives the limit of $\mathbb E\langle f'(b_a)^2f'(b_{a'})^2\rangle$ for $a\ne a'$. But
+\[
+ \mathbb E\big\langle B_N(\sigma,\sigma)^2\big\rangle=\frac{M(M-1)}{N^2}\,\mathbb E\big\langle f'(b_1)^2f'(b_2)^2\big\rangle+\frac{M}{N^2}\,\mathbb E\big\langle f'(b_1)^4\big\rangle ,
+\]
+and the last term, which comes from the pairs $a=a'$, is of order $1/N$. It vanishes only when $N\to\infty$. For $N=1$ it does not vanish, and it contributes to the variance of $\sum_a f'(x_a)^2$.
+\end{remark}
+
 \section{The planned limit theorem}\label{sec:pp:planned}
 
 \begin{remark}[The theorem that is not proved here]\label{rem:pp:planned-limit}
@@ -2517,14 +2677,16 @@ The following parts of the proof are formalized: the reduction to $f\in C_c^\inf
 (Theorem~\ref{thm:pp:finite-gg}), the limit for one fresh pattern (Theorem~\ref{thm:pp:fresh-pattern}), and the steps in Section~\ref{sec:pp:upper-bound-steps}. The following parts are not formalized.
 \begin{enumerate}
 \item \emph{Upper bound} (Section~5 of the paper). \textbf{Formalized} (Proposition~\ref{prop:pp:upper-bound}, built on Theorems~\ref{thm:pp:enriched-model}, \ref{thm:pp:cascade-enriched}, \ref{thm:pp:cascade-truncation-limit}, \ref{thm:pp:full-cascade-overlap}, \ref{thm:pp:full-cascade-variance}, \ref{thm:pp:truncated-deviation}, \ref{thm:pp:cascade-gg-defect}, and~\ref{thm:pp:gg-at-minimizers}). It holds for every bounded measurable $f$, every $\alpha\ge0$, and every sequence $M_N$ with $M_N/N\to\alpha$.
-\item \emph{Restoring a pattern} (Section~6). The law of two overlaps after one pattern has been added, and the identity for the second moment of the pattern derivative. The general tools are proved (Section~\ref{sec:pp:restore-ingredients} and the good parameter sets of Lemma~6.1 in Theorem~\ref{thm:pp:finite-gg}); Proposition~6.2 itself is not yet assembled.
+\item \emph{Restoring a pattern} (Section~6). \textbf{Formalized}: the good parameter sets of Lemma~6.1 (Theorem~\ref{thm:pp:finite-gg}) and Proposition~6.2 (Proposition~\ref{prop:pp:restored-covariance}), for every $f$ that is twice continuously differentiable with compact support.
 \item \emph{Lower bound} (Section~7). The expansion in one cavity spin, its evaluation along the cascades, and the sum over the number of spins.
 \end{enumerate}
 \end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 
-We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6 and 8.1. The differences between this chapter and the paper are as follows.
+We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6, 6.1 and 8.1, and Propositions 5.1 and 6.2. The differences between this chapter and the paper are as follows.
+
+Proposition~6.2 is a statement about dimensions $N\to\infty$, as the paper assumes. This hypothesis cannot be dropped, even when $M/N$ converges and the perturbation scale tends to infinity: Remark~\ref{rem:pp:spins-to-infinity} gives a counterexample with one spin, which is proved in Lemma~\ref{lem:pp:one-spin}.
 
 \begin{remark}[Indices and the weight zero]\label{rem:pp:indices}
 The paper numbers the values of a path by $q_0,\dots,q_{k-1}$ and puts $q_{-1}=0$, $q_k=1$. We shift the index by one, so $q_0=0$ and the value on $[\zeta_i,\zeta_{i+1})$ is
@@ -2548,6 +2710,10 @@ Theorem~\ref{thm:pp:path-order}(2), but there is no bound of the form (3.7).
 Lemma~8.1 of the paper says that the recursion integrates $f$ against a probability density that is at most $e^{2\|f\|_\infty}$, and it deduces the approximation of $V_f$ by smooth functions. This needs a bounded $f$.
 Theorem~\ref{thm:pp:convex-approximation} uses only that $V_f$ is convex in $f$ and lies between $\mathbb Ef(G)$ and $\log\mathbb E\,e^{f(G)}$. It gives the same conclusion for all measurable $f$ of linear growth. The
 density itself is not formalized.
+\end{remark}
+
+\begin{remark}[The restored covariances]\label{rem:pp:restored-covariance}
+Proposition~6.2 of the paper has $f\in C_c^\infty$ and a function $a$ defined on a set of full $\mu$-measure in $[0,1]$. In Proposition~\ref{prop:pp:restored-covariance} two continuous derivatives are enough, and $a$ is nondecreasing on the whole line, with $a_d=a(1)$. The paper deletes two patterns from a system with $M$ patterns; we add two patterns to a system with $M$ patterns. The proof here does not use that the limiting array of $(R,B,C)$ is exchangeable: the moments are computed for each pair of replicas.
 \end{remark}
 
 \begin{remark}[The variance of the pressure]\label{rem:pp:variance}

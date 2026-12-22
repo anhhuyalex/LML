@@ -7,11 +7,14 @@ module
 
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 
 /-!
-# Replica averages under a small bounded energy perturbation
+# Replica averages under a small perturbation of the weight
 
 If `ρ` is a probability measure and `δ` a bounded energy, the `ι`-replica average of an observable
 under `ρ.tilted δ` is close to that under `ρ` when `ρ(δ²)` is small, with an exponential factor in
@@ -19,6 +22,13 @@ the sup norm of `δ` only.  The bound follows from the weighted tilt comparison
 `abs_integral_tilted_sub_integral_tilted_le_weighted` and `Measure.pi_tilted_eq_tilted_sum`.
 
 * `MeasureTheory.abs_integral_pi_tilted_sub_le`: the comparison.
+
+For weights that are only integrable, normalized replica averages are Lipschitz in the weight for
+the `L¹` distance.
+
+* `MeasureTheory.abs_inv_pow_mul_integral_pi_le`: normalized averages of a bounded function are
+  bounded.
+* `MeasureTheory.abs_inv_pow_mul_integral_pi_sub_le`: the comparison of two integrable weights.
 -/
 
 @[expose] public section
@@ -84,5 +94,70 @@ theorem abs_integral_pi_tilted_sub_le {X ι : Type*} [MeasurableSpace X] [Fintyp
   have := mul_le_mul_of_nonneg_left hFm hl.le
   have := mul_le_mul_of_nonneg_left hδ2 (inv_nonneg.2 hl.le)
   linarith
+
+/-- **Normalized replica averages of a bounded function are bounded.** Let `W ≥ 0` be a weight and
+let `|F| ≤ A` be an observable of `|ι|` replicas. The replica average of `F` for the weight `W`,
+divided by the power `|ι|` of `∫ W`, is at most `A` in absolute value. If `W` is not integrable, the
+average is `0` or there are no replicas. -/
+theorem abs_inv_pow_mul_integral_pi_le {X ι : Type*} [MeasurableSpace X] [Fintype ι]
+    {ρ : Measure X} [SigmaFinite ρ] {W : X → ℝ} (hW0 : ∀ x, 0 ≤ W x) {F : (ι → X) → ℝ} {A : ℝ}
+    (hA0 : 0 ≤ A) (hA : ∀ τ, |F τ| ≤ A) :
+    |(∫ x, W x ∂ρ)⁻¹ ^ Fintype.card ι *
+      ∫ τ, F τ * ∏ i, W (τ i) ∂(Measure.pi fun _ : ι => ρ)| ≤ A := by
+  have h := norm_inv_integral_smul_integral_smul_le (μ := Measure.pi fun _ : ι => ρ)
+    (w := fun τ => ∏ i, W (τ i)) (f := F)
+    (ae_of_all _ fun τ => Finset.prod_nonneg fun i _ => hW0 _) hA0 (ae_of_all _ hA)
+  simpa only [integral_fintype_prod_eq_pow, inv_pow, smul_eq_mul, Real.norm_eq_abs, mul_comm (F _)]
+    using h
+
+/-- **Normalized replica averages depend on the weight in a Lipschitz way in `L¹`.** Let `W, W' ≥ 0`
+be integrable weights with positive integrals, and let `|F| ≤ A` be an observable of `|ι|` replicas.
+The normalized replica averages of `F` for the two weights differ by at most
+`2 |ι| A ∫ |W - W'| / ∫ W'`. -/
+theorem abs_inv_pow_mul_integral_pi_sub_le {X ι : Type*} [MeasurableSpace X] [Fintype ι]
+    {ρ : Measure X} [SigmaFinite ρ] {W W' : X → ℝ} (hW : Integrable W ρ) (hW' : Integrable W' ρ)
+    (hW0 : ∀ x, 0 ≤ W x) (hW'0 : ∀ x, 0 ≤ W' x) (hpos : 0 < ∫ x, W x ∂ρ)
+    (hpos' : 0 < ∫ x, W' x ∂ρ) {F : (ι → X) → ℝ}
+    (hF : AEStronglyMeasurable F (Measure.pi fun _ : ι => ρ)) {A : ℝ} (hA : ∀ τ, |F τ| ≤ A) :
+    |(∫ x, W x ∂ρ)⁻¹ ^ Fintype.card ι * ∫ τ, F τ * ∏ i, W (τ i) ∂(Measure.pi fun _ : ι => ρ) -
+      (∫ x, W' x ∂ρ)⁻¹ ^ Fintype.card ι * ∫ τ, F τ * ∏ i, W' (τ i) ∂(Measure.pi fun _ : ι => ρ)| ≤
+      A * (Fintype.card ι * (2 * (∫ x, |W x - W' x| ∂ρ) / ∫ x, W' x ∂ρ)) := by
+  let : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
+  have hi {w : X → ℝ} (hw : Integrable w ρ) :
+      Integrable (fun τ : ι → X => ∏ i, w (τ i) / ∫ x, w x ∂ρ) (Measure.pi fun _ : ι => ρ) :=
+    Integrable.fintype_prod (f := fun (_ : ι) x => w x / ∫ x, w x ∂ρ) fun _ => hw.div_const _
+  have hFi {w : X → ℝ} (hw : Integrable w ρ) : Integrable
+      (fun τ : ι → X => F τ * ∏ i, w (τ i) / ∫ x, w x ∂ρ) (Measure.pi fun _ : ι => ρ) :=
+      (hi hw).bdd_mul (c := A) hF (ae_of_all _ fun τ => (Real.norm_eq_abs _).trans_le (hA τ))
+  have e (w : X → ℝ) : (∫ x, w x ∂ρ)⁻¹ ^ Fintype.card ι *
+      ∫ τ, F τ * ∏ i, w (τ i) ∂(Measure.pi fun _ : ι => ρ) =
+      ∫ τ, F τ * ∏ i, w (τ i) / ∫ x, w x ∂ρ ∂(Measure.pi fun _ : ι => ρ) := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun τ => ?_)
+    simp only [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ]
+    ring
+  rw [e, e, ← integral_sub (hFi hW) (hFi hW')]
+  have hint {w : X → ℝ} (h : 0 < ∫ x, w x ∂ρ) : ∫ x, w x / ∫ x, w x ∂ρ ∂ρ = 1 := by
+    rw [integral_div, div_self h.ne']
+  have hd := integral_abs_prod_sub_prod_le_sum (E := fun _ : ι => X) (μ := fun _ : ι => ρ)
+    (a := fun _ x => W x / ∫ x, W x ∂ρ) (b := fun _ x => W' x / ∫ x, W' x ∂ρ)
+    (fun _ x => div_nonneg (hW0 x) hpos.le) (fun _ x => div_nonneg (hW'0 x) hpos'.le)
+    (fun _ => hW.div_const _) (fun _ => hW'.div_const _) (fun _ => hint hpos) fun _ => hint hpos'
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hd
+  have : Nonempty X := by
+    by_contra h
+    have := not_nonempty_iff.1 h
+    simp [Measure.eq_zero_of_isEmpty] at hpos
+  obtain ⟨τ₀⟩ : Nonempty (ι → X) := inferInstance
+  have hA0 : 0 ≤ A := (abs_nonneg _).trans (hA τ₀)
+  rw [← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le (((hi hW).sub (hi hW')).abs.const_mul A)
+    (ae_of_all _ fun τ => ?_)).trans ?_
+  · rw [Real.norm_eq_abs, ← mul_sub, abs_mul]
+    exact mul_le_mul_of_nonneg_right (hA τ) (abs_nonneg _)
+  · rw [integral_const_mul]
+    exact mul_le_mul_of_nonneg_left (hd.trans (mul_le_mul_of_nonneg_left
+      (integral_abs_div_integral_sub_div_integral_le_div hW hW' hW0 hpos hpos')
+      (Nat.cast_nonneg _))) hA0
 
 end MeasureTheory

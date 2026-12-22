@@ -90,9 +90,7 @@ Ghirlanda–Guerra identities, and let `p` be the quantile path of the limiting 
 recursion with the terminal function `F` at `p`. -/
 theorem tendsto_integral_log_integral_exp_patternField (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
     (hF : Measurable F) (hFO : F =O[⊤] fun x => 1 + |x|)
-    (hΛ : ∀ i, (Λ i).toMeasure = ((patternLaw[M i, N i].prod tensorField[N i]).bind fun z =>
-      Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-        energy[N i, f, s i, y i, σ, z]).map fun σ k k' => overlap[N i, σ k, σ k'])
+    (hΛ : ∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i])
     (hlim : Tendsto Λ l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
     (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
     Tendsto (fun i => ∫ z, ∫ x, Real.log (∫ σ, Real.exp (F patternField[N i, σ, x])
@@ -113,9 +111,7 @@ theorem tendsto_integral_log_integral_exp_patternField (hN : ∀ i, N i ≠ 0) (
 value of the pattern recursion at the quantile path of the limiting overlap. -/
 theorem tendsto_integral_log_sum_exp_add_pattern_sub (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
     (hfO : f =O[⊤] fun x => 1 + |x|)
-    (hΛ : ∀ i, (Λ i).toMeasure = ((patternLaw[M i, N i].prod tensorField[N i]).bind fun z =>
-      Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-        energy[N i, f, s i, y i, σ, z]).map fun σ k k' => overlap[N i, σ k, σ k'])
+    (hΛ : ∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i])
     (hlim : Tendsto Λ l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
     (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
     Tendsto (fun i => ∫ z, ∫ x,

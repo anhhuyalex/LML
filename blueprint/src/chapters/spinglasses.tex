@@ -9067,6 +9067,7 @@ and~\ref{thm:sg:gg-uniqueness} apply, and $R_{1,2}\le q$ by the Cauchy--Schwarz 
   \lean{ProbabilityTheory.IsGhirlandaGuerraOverlapLaw,
         ProbabilityTheory.isCompact_setOf_isGhirlandaGuerraOverlapLaw,
         ProbabilityTheory.isClosedEmbedding_map_apply_zero_one,
+        ProbabilityTheory.tendsto_of_tendsto_map_apply_zero_one,
         ProbabilityTheory.exists_tendsto_of_tendsto_map_apply_zero_one}
   \leanok
   \uses{lem:sg:gg-weak-limit}
@@ -9077,7 +9078,7 @@ and~\ref{thm:sg:gg-uniqueness} apply, and $R_{1,2}\le q$ by the Cauchy--Schwarz 
 onto a closed set.
 \item Let $\Gamma_i\in\mathcal G_q$ be a net, or more generally a family with a filter. If the laws of $R_{1,2}$ under
 $\Gamma_i$ converge weakly to $\zeta$, then $\Gamma_i$ converges weakly to a law in $\mathcal G_q$, under which $R_{1,2}$
-has the law $\zeta$.
+has the law $\zeta$. When $\zeta$ is the marginal of a given law $\Gamma\in\mathcal G_q$, the embedding gives convergence directly to $\Gamma$ along any filter.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -9106,6 +9107,7 @@ the uniform law on $\{e_0,\dots,e_n\}$ with weight $\frac1{n+1}$.
 
 \begin{theorem}[Existence and continuity]\label{thm:sg:gg-existence}
   \lean{SpinGlasses.isGhirlandaGuerraOverlapLaw_cascade,
+        SpinGlasses.exists_kernel_cascade_of_map_apply_zero_one_eq,
         SpinGlasses.exists_parameters_eq_sum_dirac,
         SpinGlasses.exists_tendsto_sum_dirac_parameters,
         SpinGlasses.exists_isGhirlandaGuerraOverlapLaw,
@@ -11870,6 +11872,7 @@ The second product is the probability of the signs $e$ for independent signs wit
 \begin{theorem}[Gaussian fields on a cascade after a change of density]\label{thm:sg:gaussian-density}
   \lean{SpinGlasses.exists_measurable_integral_densityWeight_gaussian,
         SpinGlasses.exists_measurable_integral_cascade_tilt_gaussian,
+        SpinGlasses.exists_measurable_integral_pi_cascade_tilt_gaussian,
         SpinGlasses.integral_cascade_tilt_gaussian_overlap_eq}
   \leanok
   \uses{thm:sg:density-replica-averages}
@@ -11888,7 +11891,7 @@ The function $g'$ does not depend on $n$, $m$ and $h$. In particular, if $h$ dep
 \begin{proof}
   \leanok
 For fixed $y_i=x$ the marks are the labels, $Y_r(\eta)=\exp f(x+\sum_p\delta_p\eta_p)$, and the functions $Y_p$ are defined by the recursion. They are finite and positive because $f$ is Lipschitz. The density is a product over $i$. Theorem~\ref{thm:sg:density-replica-averages}(2) gives new marks for every $i$, generated with functions that depend on the parameter $x$ in a measurable
-way. The field is a function of the marks on the path, so after the change it is a function $g'(x,\eta'^i_\alpha)$ of uniform labels. Integrate over $(y_i)$.
+way. The field is a function of the marks on the path, so after the change it is a function $g'(x,\eta'^i_\alpha)$ of uniform labels. Integrate over $(y_i)$. For fixed root terms, take the root law to be a point mass and express each sum over replicas as an integral against the product of normalized cascade measures. This gives the same formula for mark-dependent tests in the product-measure form used in the perceptron chapter.
 \end{proof}
 
 \begin{theorem}[The cavity coordinates of a cascade]\label{thm:sg:cascade-cavity}
