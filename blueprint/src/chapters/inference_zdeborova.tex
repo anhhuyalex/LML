@@ -6901,3 +6901,77 @@ and convexity of $F$ and concavity of $I$ are derived from the explicit formula 
 Theorem~\ref{thm:inference-zk:sparse-vector-mmse}, proved directly instead of through the vector I-MMSE theorem.
 \emph{Differences} are listed in the errata remark above.
 \end{remark}
+
+
+\begin{theorem}[Section 8.4: the lower bound for the spike-Wigner free entropy]\label{thm:inference-zk:spike-lower-bound}
+  \lean{ProbabilityTheory.hasDerivAt_separableFreeEntropy,
+        MeasureTheory.sum_sum_sq_integral_mul_sub_nonneg,
+        ProbabilityTheory.separableFreeEntropy_spike_zero_sub_le,
+        ProbabilityTheory.separableFreeEntropy_elim_zero_left,
+        ProbabilityTheory.separableFreeEntropy_elim_zero_right,
+        ProbabilityTheory.separableFreeEntropy_congr_ae,
+        ProbabilityTheory.separableFreeEntropy_site_eq_mul,
+        ProbabilityTheory.separableFreeEntropy_pairs_eq,
+        ProbabilityTheory.scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ}
+  \leanok
+\zksource{Chapter 8, Section~8.4, ``Lower bound by Guerra's interpolation''}
+Let $\mu$ be a probability law on $[-R,R]$, $\iota$ a finite linear order with $N$ elements, $x^*\sim\mu^{\iota}$, $\xi_{ij}$ i.i.d.\ $N(0,1)$ for $i\le j$ (diagonal included), and
+$Z_B(\lambda,x^*,\xi)=\int\exp\big(\sum_{i\le j}[\sqrt{\lambda/N}\,y_{ij}x_ix_j-\tfrac{\lambda}{2N}x_i^2x_j^2]\big)\,\mu^{\iota}(dx)$ with $y_{ij}=\sqrt{\lambda/N}\,x^*_ix^*_j+\xi_{ij}$. Then for every $N$,
+every $\lambda\ge0$ and every $m\ge0$,
+$$\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\ \le\ \frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi),$$
+where $\Phi_{\rm den}(s)=\mathbb E\log\int e^{\sqrt s\,y\,x-sx^2/2}\mu(dx)$, $y=\sqrt s\,x^*+z$, is the scalar free entropy of Theorem~\ref{thm:inference-zk:immse}.
+\end{theorem}
+\begin{proof}
+\leanok
+Interpolate with the angle $\theta\in[0,\pi/2]$ between the matrix channel (strength $\sqrt{\lambda/N}\sin\theta$ on the features $x_ix_j$) and $N$ scalar channels (strength $\sqrt{\lambda m}\cos\theta$ on
+the features $x_i$); this is one Gaussian channel $Y_k=a_k(\theta)u_k(x^*)+z_k$ with bounded features, whose free entropy $F(\theta)$ is differentiable in the strengths with
+$\partial_rF=\sum_k a_ka_k'\,\mathbb E\langle u_k\rangle^2$ (Gaussian integration by parts in the noise, then the Nishimori identity $\mathbb E\,u_k(x^*)\langle u_k\rangle=\mathbb E\langle u_k\rangle^2$).
+Hence $F'(\theta)=\sin\theta\cos\theta\,\big(\tfrac{\lambda}{N}\sum_{i\le j}\mathbb E\langle x_ix_j\rangle^2-\lambda m\sum_i\mathbb E\langle x_i\rangle^2\big)$. Since $2\sum_{i\le j}c_{ij}=\sum_{i,j}c_{ij}+\sum_ic_{ii}\ge\sum_{i,j}c_{ij}$ for $c_{ij}=\mathbb E\langle x_ix_j\rangle^2\ge0$, and
+$\sum_{i,j}\mathbb E\langle x_ix_j\rangle^2=\mathbb E\langle Q^2\rangle$, $\sum_i\mathbb E\langle x_i\rangle^2=\mathbb E\langle Q\rangle$ for the two-replica overlap $Q=\sum_ix_i^{(1)}x_i^{(2)}$,
+the bracket is at least $\tfrac{\lambda}{2N}\big(\mathbb E\langle Q^2\rangle-2Nm\,\mathbb E\langle Q\rangle\big)\ge-\tfrac{\lambda N m^2}{2}$, because $\mathbb E\langle(Q-Nm)^2\rangle\ge0$
+(Lean: \texttt{sum\_sum\_sq\_integral\_mul\_sub\_nonneg}). So
+$F(\theta)+\tfrac{\lambda Nm^2}{4}\sin^2\theta$ is nondecreasing and $F(0)-\lambda Nm^2/4\le F(\pi/2)$. At $\theta=0$ the strengths on the pair coordinates vanish, so their noise drops out
+and $F(0)=N\Phi_{\rm den}(\lambda m)$; at $\theta=\pi/2$ the site noise drops out and $F(\pi/2)=\mathbb E\log Z_B$. The features are clamped to $[-R,R]$, which does not change anything for a prior supported there.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section 8.4, lower bound]\label{rem:inference-zk:spike-lower-bound-comparison}
+\zksource{Chapter 8, Section~8.4}
+\emph{Hypotheses.} The prior is supported in a bounded interval (the Gaussian-interpolation derivative needs bounded features, as in Theorem~\ref{thm:inference-zk:immse}); the notes assume only enough moments.
+The pair noises $\xi_{ij}$ are indexed by $i\le j$ with the diagonal included, as in the notes. \emph{Stronger conclusions.} The inequality holds at every finite $N$ with no remainder: in the notes the diagonal
+terms are dropped at an $O(1/N)$ cost in step~(c); here they have the favourable sign (they contribute $\sum_i(\mathbb E\langle x_i^2\rangle)^2\ge0$ to the bracket), so the bound is exact.
+The interpolation is in the angle $\theta$ instead of $t$, which avoids the non-differentiability of $\sqrt t$ and $\sqrt{1-t}$ at the endpoints. The channel lemmas are proved for an arbitrary standard Borel prior and an arbitrary finite
+family of observations, so the Wishart spike is the same proof with other features.
+\emph{Not formalized.} The upper bound of Section 8.4 (fixed-magnetization models), the resulting limit $\lim_N\frac1N\mathbb E\log Z_B=\max_m[\Phi_{\rm den}(\lambda m)-\lambda m^2/4]$, Section 8.3 (the replica method)
+and Exercises 8.1--8.2; see the plan.
+\end{remark}
+
+
+\begin{theorem}[Sections 8.1--8.3: the models, the dictionary with Problem A and the exact replica steps]\label{thm:inference-zk:spike-models}
+  \lean{ProbabilityTheory.ae_eq_posterior_gaussianSignal,
+        ProbabilityTheory.posterior_spikeWigner,
+        ProbabilityTheory.posterior_spikeWishart,
+        ProbabilityTheory.integral_log_spikeScalarZ_div_eq,
+        ProbabilityTheory.two_mul_sum_symPairs_eq,
+        ProbabilityTheory.integral_pow_spikeWignerZ,
+        ProbabilityTheory.spikeNishiFreeEntropy_eq_spikeRSFreeEntropy}
+  \leanok
+\zksource{Chapter 8, Sections~8.1, 8.2, 8.3 and the Problem A computation of 8.4}
+For a prior $\nu$ on a standard Borel space and observations $Y_k=g_k(x)+z_k$ with $z_k$ i.i.d.\ $N(0,1)$, the posterior is $\nu$ tilted by $\sum_k(y_kg_k(x)-g_k(x)^2/2)$; the spike-Wigner posterior
+(8.2) ($g_{ij}=\sqrt{\lambda/N}\,x_ix_j$, $i\le j$) and the spike-Wishart posterior are instances. The mean log-partition function per site of $N$ parallel scalar denoising channels at SNR $s$ is $\Phi_{\rm den}(s)$.
+Exact steps of the replica computation: $2\sum_{i\le j}a_ia_j=(\sum_ia_i)^2+\sum_ia_i^2$; for every integer $n\ge1$ the moment $\mathbb E[Z_B^n]$ is the stated integral over $n$ replicas (Gaussian moment
+generating function in the noise); and the Nishimori potential $\tfrac\lambda4m^2+\tfrac12m\hat m$-expression at $\hat m=\lambda m$ (real sign convention) equals $\Phi_{\rm den}(\lambda m)-\lambda m^2/4$.
+\end{theorem}
+\begin{proof}
+\leanok
+The posterior is Bayes' formula with the Gaussian likelihood density; the product structure of $Z_A$ gives $\log Z_A=\sum_i\log Z_{\rm scalar}$ and each site has the law $\mu\otimes N(0,1)$; the pair-sum
+identity splits off the diagonal; the moment identity integrates the noise coordinates with $\mathbb E e^{\xi c}=e^{c^2/2}$ and Tonelli; the last identity is algebra.
+\end{proof}
+
+\begin{remark}[Chapter 8, Section 8.4 and 8.3: misprints and the replica steps]\label{rem:inference-zk:chapter8-errata}
+\zksource{Chapter 8}
+\emph{Printed (8.4).} $\Phi_{\rm denoising}(\lambda)=\mathbb E\log\int P_X(x)\exp(-\tfrac\lambda2x^*+\lambda x^*x+\sqrt\lambda xz)\,dx$. \emph{Correct.} The quadratic term is $-\tfrac\lambda2x^2$, as in (8.3)
+and in the parallel version (8.6)--(8.8); the printed $x^*$ is a misprint. \emph{Printed (8.12)--(8.15).} The replica computation sets $\hat m=-\lambda m$ and writes $\sqrt{-\hat m}$ as $i\sqrt{\lambda m}$; the real form
+used here (Theorem~\ref{thm:inference-zk:spike-models}) has $\hat m=\lambda m$ and a real Gaussian $z$, which gives the same $\Phi_{\rm RS}(m)=\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ and avoids the imaginary argument.
+The replica trick $n\to0$, the Fourier representation of the $\delta$-functions and the saddle point in $(m,q,\hat m,\hat q)$ are not formalized; Theorem~\ref{thm:inference-zk:spike-lower-bound} proves the matching
+lower bound rigorously.
+\end{remark}

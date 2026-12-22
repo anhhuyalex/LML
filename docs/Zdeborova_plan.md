@@ -2466,14 +2466,14 @@ trees), none is a Gaussian-channel/Nishimori interpolation; they share only the 
   `m = 1 − 1/λ` iff `λ > 1`: prove it exactly (no numerics). Exercise 8.2, model 1 (Rademacher `±1`): the threshold
   `λ = 1` follows from the expansion of `q` at `0` and concavity; prove it if the proof allows. Not formalizable:
   the simulations of 8.1(c), the numerical solution and the first-order transition of model 2 in 8.2(b); record them.
-- [ ] **L7. Section 8.3 (replica method): only the exact parts.** The replica trick `n → 0`, the Fourier `δ`-functions
+- [x] **L7. Section 8.3 (replica method): only the exact parts.** *Done in `SpikeModel.lean`: `integral_pow_spikeWignerZ` (integer-`n` moment), `sum_symPairs_mul_eq` / `two_mul_sum_symPairs_eq` (identity (b)), `spikeNishiFreeEntropy_eq_spikeRSFreeEntropy` (algebra to `Φ_RS`). Blueprint nodes for these are still to write (L8).* The replica trick `n → 0`, the Fourier `δ`-functions
   and the Hubbard–Stratonovich transform with imaginary argument are not rigorous statements. Formalize
   (i) the exact moment identity `E Z^n = E_{x*} ∫ ∏_{α,i} P_X(dx_i^α) exp(…)` for integer `n` (Gaussian MGF,
   step (a); the pattern is `integral_pow_sparseVectorPartition` in Chapter 7), (ii) the identity (b) above, (iii) the
   algebra from `Φ_Nishi` to `Φ_RS(m) = Φ_den(λ m) − λ m²/4` with the sign convention made real (the book's
   `m̂ = −λ m` with `i√m̂ z` becomes `m̂ = λ m` with a real `z`); record the replica steps as "not formalized" and
   point to L6, which proves the same result.
-- [ ] **L8. Blueprint, errata, verification.** Nodes for L1--L7 in `inference_zdeborova.tex`, a four-question
+- [ ] **L8. Blueprint, errata, verification.** *Partly done: node `thm:inference-zk:spike-lower-bound` and comparison remark `rem:inference-zk:spike-lower-bound-comparison` (end of `inference_zdeborova.tex`), nine names in `lean_decls`; `checkdecls`, both blueprint scripts, build and lint pass. Also done: node `thm:inference-zk:spike-models` (L1, L2, L7, with the `SpikeModel` names) and the errata remark `rem:inference-zk:chapter8-errata` ((8.4) `x*` for `x²`; the imaginary `m̂ = −λ m` step). Open: nodes for L5, L6, `xelatex`, the final verification.* Nodes for L1--L7 in `inference_zdeborova.tex`, a four-question
   comparison remark (hypotheses: bounded prior vs the book's moments; the book's sloppy Laplace step vs L5; stronger
   conclusions: finite-`N` bounds), errata for what you find (candidates to check against the source: (8.4)
   "−λ/2 x*"; the factor `i` in the Hubbard–Stratonovich step and `m̂ = −λ m`; signs in (8.12)--(8.15); `Y Y^Y` in the

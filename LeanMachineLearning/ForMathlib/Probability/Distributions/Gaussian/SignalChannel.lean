@@ -203,7 +203,8 @@ theorem gaussianSignalEnergy_le (g : α → κ → ℝ) (y : κ → ℝ) (x : α
     gaussianSignalEnergy g y x ≤ ∑ k : κ, y k ^ 2 / 2 :=
   Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (g x k - y k)]
 
-theorem isProbabilityMeasure_tilted_gaussianSignalEnergy {ν : Measure α} [IsProbabilityMeasure ν]
+theorem isProbabilityMeasure_tilted_gaussianSignalEnergy {ν : Measure α} [IsFiniteMeasure ν]
+    [NeZero ν]
     {g : α → κ → ℝ} (hg : Measurable g) (y : κ → ℝ) :
     IsProbabilityMeasure (ν.tilted (gaussianSignalEnergy g y)) :=
   isProbabilityMeasure_tilted_of_ae_le (C := ∑ k : κ, y k ^ 2 / 2)

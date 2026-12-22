@@ -85,7 +85,7 @@ theorem separableSignal_energy_eq (a : K → ℝ) (u : K → α → ℝ) (ξ x :
     Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, zero_add, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ => by ring
 
-variable {ν : Measure α} [IsProbabilityMeasure ν]
+variable {ν : Measure α} [IsFiniteMeasure ν] [NeZero ν]
 
 /-- The posterior of the separable Gaussian channel `Y = (a k * u k x)_k + z` at the observation
 `Y = (a k * u k ξ)_k + z`, i.e. `ν.tilted` by the log-likelihood energy. -/
@@ -165,7 +165,7 @@ theorem integrable_separablePosterior {u : K → α → ℝ} (hu : ∀ k, Measur
   have := isProbabilityMeasure_separablePosterior (ν := ν) hu a ξ z
   exact integrable_of_measurable_bound hf hfb
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The posterior mean of a bounded measurable observable is measurable in the noise. -/
 theorem measurable_integral_separablePosterior {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
     (a : K → ℝ) (ξ : α) {f : α → ℝ} (hf : Measurable f) :
@@ -174,7 +174,7 @@ theorem measurable_integral_separablePosterior {u : K → α → ℝ} (hu : ∀ 
       (fun k => separableSignal a u ξ k + p.1 k) p.2 := measurable_separable_energy hu a ξ
   exact measurable_integral_tilted hE hf
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The posterior mean of a bounded measurable observable is integrable in the noise. -/
 theorem integrable_integral_separablePosterior {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
     (a : K → ℝ) (ξ : α) {f : α → ℝ} (hf : Measurable f) {M : ℝ} (hM : 0 ≤ M)
@@ -184,7 +184,7 @@ theorem integrable_integral_separablePosterior {u : K → α → ℝ} (hu : ∀ 
   integrable_of_measurable_bound (measurable_integral_separablePosterior (ν := ν) hu a ξ hf)
     fun _ => abs_integral_tilted_le_of_forall_abs_le hM hfb
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The square of the posterior mean of a bounded measurable observable is integrable. -/
 theorem integrable_integral_separablePosterior_sq {u : K → α → ℝ}
     (hu : ∀ k, Measurable (u k)) (a : K → ℝ) (ξ : α) {f : α → ℝ} (hf : Measurable f) {M : ℝ}
@@ -222,7 +222,7 @@ theorem integral_separableDet {u : K → α → ℝ} (hu : ∀ k, Measurable (u 
   rw [hsq, integral_sub (i1.const_mul _) (i2.div_const 2), integral_const_mul, integral_div,
     separableMean_def]
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The Gibbs ratio of the cavity-path lemma is the posterior mean. -/
 theorem gibbsRatio_separable_eq (a : K → ℝ) (u : K → α → ℝ) (ξ : α) (z : K → ℝ) (Y : α → ℝ) :
     (∫ x, Y x * Real.exp ((0 : ℝ) + ∑ l : K ⊕ K, Sum.elim (fun k => a k * z k)
@@ -233,7 +233,7 @@ theorem gibbsRatio_separable_eq (a : K → ℝ) (u : K → α → ℝ) (ξ : α)
   rw [separablePosterior_def, integral_tilted_eq_div]
   simp only [separableSignal_energy_eq]
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- Combination of the Gaussian and the deterministic contributions to the derivative. -/
 theorem separable_integral_combine {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ}
     (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (ξ : α) (k : K) (c c' : ℝ) :
@@ -343,7 +343,7 @@ theorem measurable_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Measurable 
     Real.measurable_exp.comp (measurable_separable_energy_joint hu a)
   exact Real.measurable_log.comp (h.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The posterior mean of `u k` is jointly measurable in the signal and the noise. -/
 theorem measurable_separableMean {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
     (k : K) : Measurable fun p : α × (K → ℝ) => separableMean ν a u p.1 p.2 k :=
@@ -351,7 +351,7 @@ theorem measurable_separableMean {u : K → α → ℝ} (hu : ∀ k, Measurable 
     (separableSignal a u) (fun k => separableSignal a u p.1 k + p.2 k) x)
     (measurable_separable_energy_joint hu a) (hu k)
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The posterior mean of a bounded feature is bounded by the same constant. -/
 theorem abs_separableMean_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
     (a : K → ℝ) (ξ : α) (z : K → ℝ) (k : K) : |separableMean ν a u ξ z k| ≤ B :=
@@ -359,7 +359,7 @@ theorem abs_separableMean_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B) (hu
 
 /-- The logarithm of the partition function of a separable Gaussian channel with bounded features
 is bounded by an affine function of `∑ k, |z k|`. -/
-theorem abs_separableLogZ_le {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B A : ℝ}
+theorem abs_separableLogZ_le [IsProbabilityMeasure ν] {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B A : ℝ}
     (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) :
     |separableLogZ ν a u ξ z| ≤ ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2) := by
   have hg : ∀ k x, |separableSignal a u x k| ≤ A * B := fun k x => by
@@ -382,7 +382,7 @@ theorem abs_separableLogZ_le {u : K → α → ℝ} (hu : ∀ k, Measurable (u k
     exact (abs_sub _ _).trans (add_le_add h2 h3)
 
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 theorem measurable_integral_separable_term {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
     (a : K → ℝ) (k : K) :
     Measurable fun ξ => ∫ z, (2 * u k ξ * separableMean ν a u ξ z k -
@@ -393,7 +393,7 @@ theorem measurable_integral_separable_term {u : K → α → ℝ} (hu : ∀ k, M
     ((((hu k).comp measurable_fst).const_mul 2).mul (measurable_separableMean hu a k) |>.sub
       ((measurable_separableMean hu a k).pow_const 2)).stronglyMeasurable)
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] [NeZero ν] in
 theorem abs_integral_separable_term_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B)
     (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (k : K) (ξ : α) :
     |∫ z, (2 * u k ξ * separableMean ν a u ξ z k - separableMean ν a u ξ z k ^ 2)
@@ -411,7 +411,7 @@ theorem abs_integral_separable_term_le {u : K → α → ℝ} {B : ℝ} (hB : 0 
 /-- **Derivative of the free entropy of a separable Gaussian channel** along a path of signal
 strengths `a k r`, for bounded measurable features `u k`:
 `d/dr 𝔼 log Z = ∑ k, a k * a' k * 𝔼 (2 u k(ξ) ⟨u k⟩ - ⟨u k⟩²)`. -/
-theorem hasDerivAt_integral_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
+theorem hasDerivAt_integral_integral_separableLogZ [IsProbabilityMeasure ν] {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
     {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) {a a' : K → ℝ → ℝ}
     (ha : ∀ k r, HasDerivAt (a k) (a' k r) r) {A C : ℝ} (hA : ∀ k r, |a k r| ≤ A)
     (hC : ∀ k r, |a' k r| ≤ C) (t : ℝ) :
@@ -469,7 +469,7 @@ theorem hasDerivAt_integral_integral_separableLogZ {u : K → α → ℝ} (hu : 
 /-- **Nishimori identity for a separable Gaussian channel:**
 `𝔼[u k(ξ) ⟨u k⟩] = 𝔼[⟨u k⟩²]`, hence
 `𝔼 ∫ (2 u k(ξ) ⟨u k⟩ - ⟨u k⟩²) = 𝔼 ⟨u k⟩²`. -/
-theorem integral_integral_separable_term_eq [StandardBorelSpace α] [Nonempty α]
+theorem integral_integral_separable_term_eq [IsProbabilityMeasure ν] [StandardBorelSpace α] [Nonempty α]
     {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)
     (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (k : K) :
     ∫ ξ, ∫ z, (2 * u k ξ * separableMean ν a u ξ z k - separableMean ν a u ξ z k ^ 2)
@@ -515,7 +515,7 @@ theorem integral_integral_separable_term_eq [StandardBorelSpace α] [Nonempty α
 /-- **Derivative of the free entropy of a separable Gaussian channel along a path of signal
 strengths, after the Nishimori identity** (Guerra interpolation derivative for Gaussian channels):
 `d/dr 𝔼 log Z(r) = ∑ k, a k(r) * a' k(r) * 𝔼 ⟨u k⟩²`. -/
-theorem hasDerivAt_separableFreeEntropy [StandardBorelSpace α] [Nonempty α] {u : K → α → ℝ}
+theorem hasDerivAt_separableFreeEntropy [IsProbabilityMeasure ν] [StandardBorelSpace α] [Nonempty α] {u : K → α → ℝ}
     (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
     {a a' : K → ℝ → ℝ} (ha : ∀ k r, HasDerivAt (a k) (a' k r) r) {A C : ℝ}
     (hA : ∀ k r, |a k r| ≤ A) (hC : ∀ k r, |a' k r| ≤ C) (t : ℝ) :
