@@ -36,6 +36,8 @@ open scoped Matrix
 
 namespace SpinGlasses
 
+open scoped IsingPerturbation
+
 variable {M : ℕ} {u u' u'' : ℝ → ℝ}
 
 /-- With one spin the field of a pattern `x` is `± x`, so the square of an odd function of the field

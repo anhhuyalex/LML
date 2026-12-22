@@ -29,6 +29,8 @@ open scoped Matrix Topology
 
 namespace SpinGlasses
 
+open scoped IsingPerturbation
+
 /-- **The laws of the sampled arrays have a convergent subsequence.** Consider perceptrons with
 `N i` spins, `M i ≤ A N i` patterns and any independent additional energy `H i`. If `u'` and
 `u'' - x u'` are bounded, the laws of the arrays of overlaps, empirical covariances and corrections

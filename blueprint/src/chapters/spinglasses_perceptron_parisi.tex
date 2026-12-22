@@ -2374,11 +2374,12 @@ For (3), the closed embedding of overlap laws into their two-replica marginals l
   \lean{SpinGlasses.integral_sqrt_leafField_pi_mul,
         SpinGlasses.exists_continuousMap_integral_tilted_cascade_gaussian,
         SpinGlasses.exists_continuousMap_integral_tilted_pi_gaussian_eq_integral,
-        SpinGlasses.integral_overlapArray_patterns_add_eq,
+        SpinGlasses.IsRestoredMean,
+        SpinGlasses.isRestoredMean_def,
+        SpinGlasses.integral_integral_patterns_add_eq,
+        SpinGlasses.tendsto_integral_integral_patterns_add,
         SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add,
-        SpinGlasses.eq_of_tendsto_overlapArray_patterns_add,
-        SpinGlasses.integral_eq_of_tendsto_overlapArray_patterns_add_two,
-        SpinGlasses.eq_of_tendsto_overlapArray_patterns_add_two}
+        SpinGlasses.eq_of_tendsto_overlapArray_patterns_add}
   \leanok
   \uses{thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
 Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
@@ -2394,7 +2395,10 @@ For a bounded continuous test of both the overlap matrix and the restored fields
 still defines a continuous function of the array law. On each finite cascade its value is the
 replica mean with the transformed fields from Theorem~\ref{thm:sg:gaussian-density}. The same
 transformation works simultaneously for any family of these tests, including the first- and
-second-moment tests used in Proposition~6.2.
+second-moment tests used in Proposition~6.2. If such a $\Psi$ computes the restored mean of a
+bounded test $F$ of the overlaps and of the fields of the last $m$ patterns, and the overlap laws of
+the systems with $M_i$ patterns converge to $\Gamma$, then the averages of $F$ in the systems with
+$M_i+m$ patterns converge to $\Psi(\Gamma)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2559,6 +2563,57 @@ The paper takes $u=f\in C_c^\infty$ and the perturbation in $q$. (3) is the exac
 (1) Stein's identity in the coordinate $c_i$, applied to the Gibbs average $\langle w_i\,u'(S)\rangle$, gives $\mathbb E[c_i\langle w_iu'(S)\rangle]=\mathbb E[\langle w_i^2(u''(S)+u'(S)^2)\rangle-\langle w_iu'(S)\rangle^2]$; the derivative of the Gibbs average contributes the covariance of $w_iu'(S)$ with the slope $w_iu'(S)$ of the energy. Sum over $i$ and use $S=\sum_ic_iw_i$. (2) Take $c_i=x_{k,i}$ and $w_i(\sigma)=N^{-1/2}\sigma_i$; moving $x_{k,i}$ changes only the term $u(b_k)$ of the energy, with slope $w_i\,u'(b_k)$. Then $\sum_iw_i^2=1$, and $\sum_i\langle w_iu'(b_k)\rangle^2$ is the two-replica average of $\sum_iw_i(\sigma^1)w_i(\sigma^2)\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))=R_{12}\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))$. (3) Sum (2) over $k$ and divide by $N$. The exchange of the sum with $\mathbb E$ needs each term to be integrable: $\langle u''(b_k)+u'(b_k)^2\rangle$ and $\langle R_{12}u'(b_k(\sigma^1))u'(b_k(\sigma^2))\rangle$ are bounded, and $\langle b_k u'(b_k)\rangle=\sum_i x_{k,i}\langle w_iu'(b_k)\rangle$ is a finite sum of integrable coordinates times bounded averages.
 \end{proof}
 
+\begin{lemma}[Subsequential limits of the sampled arrays]\label{lem:pp:array-compactness}
+  \lean{SpinGlasses.exists_tendsto_subseq_patternArray}
+  \leanok
+Consider a sequence of perceptrons with $N_i$ spins and $M_i\le A N_i$ patterns, and add to the energy any random term that is independent of the patterns. Suppose that $u'$ and $u''(x)-x\,u'(x)$ are bounded. Then the laws of the arrays
+\[
+ \Big(\big(R_{lm},\,B_N(\sigma^l,\sigma^m)\big)_{l,m\ge1},\ \big(C_N(\sigma^l)\big)_{l\ge1}\Big)
+\]
+of a sample $\sigma^1,\sigma^2,\dots$ from the Gibbs measure converge weakly along a subsequence.
+\end{lemma}
+\begin{proof}
+  \leanok
+The overlaps lie in $[-1,1]$. By the bound on $M_i/N_i$, we have $|B_N|\le A\|u'\|_\infty^2$ and $|C_N|\le A\sup_x|u''(x)-x\,u'(x)|$. So every array lies in one product of compact intervals, which is compact, and Prokhorov's theorem applies.
+\end{proof}
+
+\begin{lemma}[With one spin the empirical covariance stays random]\label{lem:pp:one-spin}
+  \lean{MeasureTheory.Measure.map_bind_map_eq_map_of_forall,
+        SpinGlasses.mul_self_comp_patternField_one,
+        SpinGlasses.not_ae_sum_mul_self_eq_const,
+        SpinGlasses.not_ae_patternArray_one_spin_eq_const_of_tendsto,
+        SpinGlasses.exists_tendsto_patternArray_one_spin_not_ae_eq_const}
+  \leanok
+  \uses{lem:pp:array-compactness}
+Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be continuous and let $u'$ be continuous, odd and not identically zero. The energy is $\sum_{a\le M}u(b_a(\sigma))+H_i(\sigma)$, where $H_i$ is any random function independent of the patterns. Then:
+\begin{enumerate}
+\item For every configuration $\sigma\in\{-1,1\}$,
+\[
+ B_1(\sigma,\sigma)=\sum_{a=1}^M u'(x_a)^2,\qquad x_1,\dots,x_M\ \text{i.i.d.\ standard Gaussian}.
+\]
+\item In every weak limit of the laws of the sampled arrays, $B_{11}$ has the law of $\sum_{a\le M}u'(x_a)^2$. This is not a point mass, so there is no constant $a_d$ with $B_{11}=a_d$ almost surely.
+\item If $u'$ and $u''(x)-x\,u'(x)$ are bounded, such weak limits exist along a subsequence.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) With one spin the field of the pattern $x_a$ is $b_a(\sigma)=\sigma x_a$. Since $u'$ is odd, $u'(\sigma x_a)^2=u'(x_a)^2$.
+
+(2) By (1) the diagonal entry $B_1(\sigma^1,\sigma^1)$ depends only on the patterns. So its law is the same for all $i$, whatever the Gibbs measure and the term $H_i$ are, and it is also the law of $B_{11}$ in the limit, because the projection to this entry is continuous. Suppose that $\sum_{a\le M}u'(x_a)^2=c$ almost surely. The Gaussian measure charges every nonempty open set and the sum is continuous in $x$, so the equality holds for every $x\in\mathbb R^M$. At $x=0$ the sum is $0$, because $u'(0)=0$ for an odd function; hence $c=0$. At $x=(t,\dots,t)$ with $u'(t)\ne0$ the sum is $M\,u'(t)^2>0$, a contradiction.
+
+(3) This is Lemma~\ref{lem:pp:array-compactness} with $A=M$.
+\end{proof}
+
+\begin{remark}[Proposition~6.2 needs $N\to\infty$]\label{rem:pp:spins-to-infinity}
+Proposition~6.2 states that $B_{ll}=a_d$ is a constant in the array limit. Lemma~\ref{lem:pp:one-spin} is a counterexample to the same statement for a sequence of systems in which $N$ does not tend to infinity. Take $f\ne0$ even, smooth and with compact support, so that $f'$ is odd and not identically zero. Take $N_i=1$ and $M_i=M\ge2$ for all $i$, and perturbation scales $s_i\to\infty$. Then $M_i/N_i\to\alpha=M$ and $M_i/s_i^4\to0$, and the conclusion fails for every choice of the perturbation parameters.
+
+The step of the proof that breaks is the second moment. The restoration of two patterns gives the limit of $\mathbb E\langle f'(b_a)^2f'(b_{a'})^2\rangle$ for $a\ne a'$. But
+\[
+ \mathbb E\big\langle B_N(\sigma,\sigma)^2\big\rangle=\frac{M(M-1)}{N^2}\,\mathbb E\big\langle f'(b_1)^2f'(b_2)^2\big\rangle+\frac{M}{N^2}\,\mathbb E\big\langle f'(b_1)^4\big\rangle ,
+\]
+and the last term, which comes from the pairs $a=a'$, is of order $1/N$. It vanishes only when $N\to\infty$. For $N=1$ it does not vanish, and it contributes to the variance of $\sum_a f'(x_a)^2$.
+\end{remark}
+
 \section{The planned limit theorem}\label{sec:pp:planned}
 
 \begin{remark}[The theorem that is not proved here]\label{rem:pp:planned-limit}
@@ -2589,6 +2644,8 @@ The following parts of the proof are formalized: the reduction to $f\in C_c^\inf
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 
 We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6 and 8.1. The differences between this chapter and the paper are as follows.
+
+Proposition~6.2 is a statement about dimensions $N\to\infty$, as the paper assumes. This hypothesis cannot be dropped, even when $M/N$ converges and the perturbation scale tends to infinity: Remark~\ref{rem:pp:spins-to-infinity} gives a counterexample with one spin, which is proved in Lemma~\ref{lem:pp:one-spin}.
 
 \begin{remark}[Indices and the weight zero]\label{rem:pp:indices}
 The paper numbers the values of a path by $q_0,\dots,q_{k-1}$ and puts $q_{-1}=0$, $q_k=1$. We shift the index by one, so $q_0=0$ and the value on $[\zeta_i,\zeta_{i+1})$ is

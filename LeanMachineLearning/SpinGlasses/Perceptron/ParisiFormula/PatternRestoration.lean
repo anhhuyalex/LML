@@ -70,8 +70,10 @@ theorem integral_integral_patterns_add_eq (hf : Measurable f) {N M m : ℕ} {Ω 
           Measure.count.tilted fun σ => ∑ a, f patternField[N, σ, b.1 a] + H b.2 σ)
         ∂patternLaw[m, N] ∂(patternLaw[M, N].prod Q) :=
   integral_pi_count_tilted_sum_split_eq finSumFinEquiv
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) Q (u := fun σ x => f patternField[N, σ, x]) (fun σ => hf.comp (by fun_prop)) hH
-    (Y := fun ω σ => F (fun k k' => overlap[N, σ k, σ k'], fun k j => patternField[N, σ k, ω j]))
+    (Measure.pi fun _ : Fin N => gaussianReal 0 1) Q (u := fun σ x => f patternField[N, σ, x])
+    (fun σ => hf.comp (by fun_prop)) hH
+    (Y := fun ω σ =>
+      F (fun k k' => overlap[N, σ k, σ k'], fun k j => patternField[N, σ k, ω j]))
     (fun σ => hF.comp (by fun_prop)) fun _ _ => hK _
 
 /-- The covariance of the fields of two configurations in independent patterns: the overlap for the
@@ -87,8 +89,8 @@ theorem integral_patternField_mul_patternField_pi {N : ℕ} {κ : Type*} [Fintyp
   rw [mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
 
 /-- **Restored patterns in the limit.** Consider perceptrons with `N i` spins, `M i + m` patterns
-and any independent additional energy, and the systems without the last `m` patterns. Suppose that the
-laws of the overlap arrays of the systems with `M i` patterns converge to `Γ`. If `Ψ` computes the
+and any independent additional energy, and the systems without the last `m` patterns. Suppose that
+the laws of the overlap arrays of the systems with `M i` patterns converge to `Γ`. If `Ψ` computes the
 restored mean of the bounded test `F`, then the replica averages of `F` at the overlaps and at the
 fields of the last `m` patterns, for the systems with `M i + m` patterns, converge to `Ψ Γ`. -/
 theorem tendsto_integral_integral_patterns_add {ι : Type*} {l : Filter ι} {N M : ι → ℕ} {m : ℕ}
