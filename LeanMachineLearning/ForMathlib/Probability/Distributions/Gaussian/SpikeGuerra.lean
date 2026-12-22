@@ -226,7 +226,7 @@ theorem neg_le_spike_derivative_value [Nonempty ι] (hv : ∀ i, Measurable fun 
   set Φ : SymPairs ι ⊕ ι → α × ((SymPairs ι ⊕ ι) → ℝ) → ℝ := fun k q =>
     separableMean ν (spikeStrength lam m θ) (spikeFeature v) q.1 q.2 k with hΦ
   have hI : ∀ k, Integrable (fun q => Φ k q ^ 2) P := fun k =>
-    integrable_of_measurable_of_abs_le (((measurable_separableMean (ν := ν)
+    integrable_of_measurable_bound (((measurable_separableMean (ν := ν)
       (measurable_spikeFeature hv) _ k).pow_const 2)) (M := (R * R + R) ^ 2) fun q => by
         rw [abs_pow]
         exact pow_le_pow_left₀ (abs_nonneg _) (abs_separableMean_le (by positivity)

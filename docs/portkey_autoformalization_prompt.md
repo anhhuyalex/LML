@@ -83,10 +83,19 @@ insightful library takes precedence over an unreadable, uninsightful formalizati
 (Nishimori, the vector and scalar Gaussian channel, I-MMSE, the sparse-vector free entropy and the MMSE phase
 transition), and the generic `DerivUnderIntegralCompact.lean` and `GaussianExpGrowth.lean`; build, lint, `checkdecls`,
 `mk_all --check`, both blueprint scripts and `xelatex` passed; all proofs are at most 50 lines. Only the numerical
-simulations of Exercise 7.2 are not formalized (not formalizable). **Chapter 8 has not been started.** The plan is the
-section "Chapter 8: the spike model" at the end of [`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md): read it first;
-it lists the infrastructure to reuse (found with Octo), the duplicates to remove, and tasks L1–L8 with their
-statements. `VerifyRepository` has not been run (the tool was unavailable).
+simulations of Exercise 7.2 are not formalized (not formalizable). **Chapter 8 is half done: the Guerra lower bound
+holds for the generic Gaussian channel.** New files: `Gaussian/{SignalChannel,SpikeModel,SeparableChannel,SpikeGuerra}.lean`
+and `MeasureTheory/Integral/TwoReplicaOverlap.lean`. The main theorem so far is `separableFreeEntropy_spike_zero_sub_le`
+(`SpikeGuerra.lean`): `F(θ=0) − λ N m²/4 ≤ F(θ=π/2)` with no `O(1/N)` remainder, for the channel with features
+`x_i x_j`, `x_i` and strengths `(√(λ/N) sin θ, √(λ m) cos θ)`. What is missing is identifying the endpoints with
+`N · Φ_den(λ m)` and `E log Z_B` (task L4'), then the upper bound (L5), the final theorem (L6), and the blueprint (L8).
+The plan is the section "Chapter 8: the spike model" at the end of
+[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md): read its **Status** paragraph and the "Refactoring to do" list first.
+`VerifyRepository` has not been run (the tool was unavailable). **Known breakage not ours:** the last full
+`lake build` failed only in `SpinGlasses/Perceptron/ParisiFormula/FreshPattern.lean` (commit `7c2b9abc`): it uses
+`integral_leafField_pi_mul` and `isGaussianProcess_leafField_pi` from `Panchenko/RuelleCascade/LeafField.lean` without
+importing it. Add `public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField` there if the other
+session has not fixed it (check `git log` first), and rebuild before starting.
 
 1. **Audit the last 10 commits (before new mathematics).** Read the plan, then for the last 10 commits (a) check
    conformance with the plan and look for unification and reuse (Octo, Tau Ceti), including the `have` blocks;
@@ -94,34 +103,42 @@ statements. `VerifyRepository` has not been run (the tool was unavailable).
    hypothesis is something the book derives (the three "Audit rules" at the end of the Chapter 8 plan section).
    Record the results in the plan ("Chapter 8" section, a short "Audit of the commits of <date>" paragraph) and fix
    what is easy. The known Chapter 7 deviations are `0 < ρ < 1` and the bounded prior in I-MMSE (both recorded).
-2. **Chapter 8, in the order L1–L8 of the plan.** The shape of the argument, so that you do not rediscover it:
-   - The spike-Wigner observation is the Gaussian channel of `Channel.lean` for a pushforward prior, so the posterior
-     and the Nishimori identity are already proved; the free entropy of the "problem A" (`N` copies of the scalar
-     channel) is `scalarChannelFreeEntropy` of `IMMSE.lean`.
-   - The lower bound is Guerra's interpolation `H_t = H_A^{(1−t)} + H_B^{(t)}`; the derivative of `t ↦ E log Z_t` is
-     `MeasureTheory.hasDerivAt_integral_log_partition_cavity_path` (`Gibbs/LogPartitionCavity.lean`), which contains the
-     Gaussian integration by parts. Do not write a new Stein lemma (Tau Ceti has `gaussian_integration_by_parts`).
-     It needs a **bounded prior**; state this in the comparison remark.
+2. **Refactoring first (plan, "Refactoring to do").** Before new mathematics, do the small cleanups the plan lists
+   for the new Chapter 8 files: use `integrable_of_measurable_of_abs_le` for the inline bounded-integrable blocks,
+   derive `hasDerivAt_scalarChannelFreeEntropy` from `hasDerivAt_separableFreeEntropy` if shorter, extract the shared
+   cavity-path boilerplate, merge the three copies of the two-replica overlap identity, and split the three proofs
+   over 50 lines. Search Octo/`rg` first for each; if a cleanup is not shorter, record why in the plan.
+3. **Chapter 8, remaining tasks L4', L5, L6, L7, L8 of the plan.** The shape of the argument, so that you do not
+   rediscover it:
+   - **Done:** the lower bound `F(0) − λ N m²/4 ≤ F(π/2)` (`SpikeGuerra.lean`), via the derivative
+     `hasDerivAt_separableFreeEntropy` (`SeparableChannel.lean`: `d/dr F = ∑_k a_k a_k' E⟨u_k⟩²` by the cavity-path
+     lemma plus Nishimori) and the overlap inequality `sum_sum_sq_integral_mul_sub_nonneg`
+     (`TwoReplicaOverlap.lean`). It needs a **bounded prior**; state this in the comparison remark. Do not write a new
+     Stein lemma (Tau Ceti has `gaussian_integration_by_parts`).
+   - **Next (L4'):** identify the endpoints: zero-strength coordinates drop out of the free entropy (a generic
+     lemma, `Measure.pi` marginal), `F(0) = N · scalarChannelFreeEntropy μ (λ m)` (`N` independent scalar channels),
+     `F(π/2) = E log Z_B` (compare `SpikeModel.lean`). This gives `(1/N) E log Z_B ≥ Φ_den(λ m) − λ m²/4` for all
+     `m ≥ 0`.
    - The upper bound in the book uses a `δ`-constraint on the magnetization and "the Laplace method (we are a bit
      sloppy)". Replace it by bins of width `ε`, the interpolation on each bin, and Gaussian concentration of
-     `log Z_bin` to pass from `E max` to `max E` (plan, L5). If this fails, record the obstruction instead of assuming
-     concentration.
+     `log Z_bin` to pass from `E max` to `max E` (plan, L5; the plan also mentions the adaptive-interpolation
+     alternative). If this fails, record the obstruction instead of assuming concentration.
    - The final theorem is `(1/N) E log Z_B → max_m [Φ_den(λ m) − λ m²/4]`; the self-consistent equation is
      `m = E x² − MMSE(λ m)`. Exercise 8.1 (a, b) for the Gaussian prior is exact (`m = 1 − 1/λ` iff `λ > 1`); the
      simulations and the numerical parts of 8.1–8.2 are not formalizable (record them).
    - Section 8.3 is non-rigorous (replica trick, `δ`-functions, imaginary Hubbard–Stratonovich); formalize only its
      exact steps (the integer-`n` moment identity, the pair-sum identity, the algebra to `Φ_RS`), as in the plan (L7).
-3. **Verify** (after each of L3, L5, L6 and once at the end). Run the full `lake build`, `lake lint`,
+4. **Verify** (after each of L4', L5, L6 and once at the end). Run the full `lake build`, `lake lint`,
    `lake exe checkdecls blueprint/lean_decls`, `lake exe mk_all --check`, both blueprint scripts and `xelatex`
    (output to a scratch directory); fix what they report. Then call `VerifyRepository` if it exists in your session.
-4. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
+5. **G30: recheck after each merge** with `origin/main` (duplicates of our lemmas in Statlib, the pinned
    Tau Ceti and Mathlib; renamed lemmas in blueprint `\lean{}` lists). Search the other way too: new
    Tau Ceti results that make one of our `ForMathlib` lemmas redundant.
-5. **Tau Ceti conventions on the new files** (module docstrings with `## Main results`, Q1–Q5 lines for the report,
+6. **Tau Ceti conventions on the new files** (module docstrings with `## Main results`, Q1–Q5 lines for the report,
    a row in `docs/TauCeti_improvement_candidates.md` for each LML lemma strictly more general than Tau Ceti's) and
    on the Chapter 6 files (`Potts*.lean`, `RegularZeroField.lean`, `FixedCardinalityTransfer.lean`, `RandomSum.lean`,
    `Dynamics/FixedPoints/Limit.lean`).
-6. **Optional leftovers of Chapter 7 (only if 1–5 are done).** The Gauss–Bernoulli posterior (`Posteriors.lean`)
+7. **Optional leftovers of Chapter 7 (only if 1–6 are done).** The Gauss–Bernoulli posterior (`Posteriors.lean`)
    from `ρ ∈ (0, 1)` to `ρ ∈ [0, 1]` (endpoint cases as separate corollaries: the printed formula divides by
    `1 − ρ`); `IMMSE.lean` from a bounded prior to a finite second moment (truncation; no caller needs it, so only if
    short; Chapter 8 would also profit); the free-entropy limit for fields `f ≥ 0` and any field law

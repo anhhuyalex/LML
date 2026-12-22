@@ -2337,10 +2337,25 @@ slice after the declaration being edited.
 ## Chapter 8: the spike model, low-rank matrix factorization (plan, 2026-12-21)
 
 Source: `Zdeborova Statistical Physics source text.md`, lines 4081--4618 (8.1 setting, 8.2 posterior as a partition
-sum, 8.3 replica computation, 8.4 rigorous proof by Guerra interpolation, 8.5 Exercises 8.1--8.2). Nothing of
-Chapter 8 is formalized yet. The theorem to reach (the end of 8.4):
+sum, 8.3 replica computation, 8.4 rigorous proof by Guerra interpolation, 8.5 Exercises 8.1--8.2). The theorem to
+reach (the end of 8.4):
 `lim (1/N) E log Z_B = max_m [Φ_den(λ m) − λ m²/4]`, where `Φ_den` is the scalar denoising free entropy
 (`scalarChannelFreeEntropy`, `IMMSE.lean`).
+
+**Status (2026-12-21, evening).** Done and building (no `sorry`): the spike model and its Gaussian-channel
+posterior (`Gaussian/SpikeModel.lean`, `SignalChannel.lean`), and the **Guerra lower bound at the level of the generic
+channel**: `SeparableChannel.lean` (observation `Y_k = a_k u_k(ξ) + z_k`, any standard Borel prior `ν`, any finite
+`K`, bounded features; main result `hasDerivAt_separableFreeEntropy`: `d/dr F = ∑_k a_k a_k' E⟨u_k⟩²` after
+Nishimori), `ForMathlib/MeasureTheory/Integral/TwoReplicaOverlap.lean` (the two-replica overlap identity and
+`sum_sum_sq_integral_mul_sub_nonneg`), and `SpikeGuerra.lean` with the main theorem
+`separableFreeEntropy_spike_zero_sub_le`: `F(θ=0) − λ N m²/4 ≤ F(θ=π/2)` for `K = SymPairs ι ⊕ ι`, features
+`x_i x_j` and `x_i`, strengths `(√(λ/N) sin θ, √(λ m) cos θ)`, bounded prior, `λ, m ≥ 0`. It is proved with the
+angle `θ` (so no `√t` endpoint problem) and **has no remainder**: the diagonal terms of the pair sum have the
+favourable sign (`two_mul_sum_symPairs_eq`), so the book's `O(1/N)` of (c) is not needed (L3/L4 below are therefore
+done in this form; only the identification of the two endpoints, L4', is open). The Guerra material is new: the other
+`Guerra*` files (`RandomFieldIsing/GuerraInterpolation`, `Talagrand/GuerraReplicaSymmetric/SKGuerraBound`,
+`Panchenko/ParisiFormula/GuerraBound`, `Perceptron/ParisiFormula/*`) treat different models (Ising fields, SK, spin
+trees), none is a Gaussian-channel/Nishimori interpolation; they share only the cavity-path derivative.
 
 **Existing infrastructure to reuse (found with Octo and `rg`, 2026-12-21; do not write second copies).**
 - Vector Gaussian channel, posterior, KL identity, `integrable_log_gaussianChannelZ`: `Gaussian/Channel.lean`.
@@ -2381,7 +2396,31 @@ Chapter 8 is formalized yet. The theorem to reach (the end of 8.4):
   instantiations are shorter than one specialized proof; otherwise record why.
 - `integral_comp_eval`-style coordinate lemmas: use Mathlib's, not new ones.
 
-- [ ] **L1. Model and posterior (8.1, 8.2).** Index type `ι` with `[Fintype ι] [LinearOrder ι]` (`N = card ι`), a
+**Refactoring to do (found by Octo while writing L3/L4; each is a small, safe cleanup, do them before L5).**
+- [ ] `integrable_of_measurable_of_abs_le` (`TwoReplicaOverlap.lean`) replaces the inline `Integrable.mono'` +
+  bounded-measurable pattern in `SeparableChannel.lean` (about 6 places), `SignalChannel.lean`, and the `hRint`
+  blocks of `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean`; apply it (or move it next to
+  `integrable_integral_of_bound`, `IntegrableOfBound.lean`, if that file is the better home).
+- [ ] `integrable_integral_separablePosterior` can use `integrable_integral_of_bound`.
+- [ ] I-MMSE derivative `hasDerivAt_scalarChannelFreeEntropy` is the `K = Unit`, `a r = √r`, `u = id` case of
+  `hasDerivAt_separableFreeEntropy`; re-derive it from the separable one (delete the longer proof) if the result is
+  shorter, and then relax I-MMSE's bounded prior only once, in the separable lemma.
+- [ ] The cavity-path boilerplate (`hRint/hRcont/hRb/hRz`, about 100 lines each) is repeated in
+  `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean` and `SeparableChannel.lean`: extract one generic
+  Gibbs-ratio helper next to `Gibbs/LogPartitionCavity.lean`.
+- [ ] `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral` (`Moments/Variance.lean`, finite `α`) and
+  `integral_prod_inner_eq_sum_sq_integral_apply` (`GramKernel.lean`, `EuclideanSpace`) are the same statement as
+  `integral_prod_sum_mul_eq_sum_sq_integral_of_bounded` for a general measurable space: keep the general one,
+  derive or delete the others (check callers).
+- [ ] Convention fixes in the new files: proofs over 50 lines (`hasDerivAt_integral_separableLogZ`,
+  `hasDerivAt_integral_integral_separableLogZ`, `integral_integral_separable_term_eq`), ≤ 15-line `have`s; docstring of
+  `SpikeModel.lean` mentions `ae_eq_posterior_gaussianSignal` as if local.
+- *Generality, kept on purpose:* `α` arbitrary standard Borel and `K` arbitrary finite (no `ℝ^N`); bounded features
+  (the cavity lemma needs them), `StandardBorelSpace α` (Nishimori), `λ, m ≥ 0` (square roots), `Nonempty ι`.
+  The derivative-plus-overlap argument works for any two separable channels, so the Wishart spike (`ι₁ × ι₂` pairs)
+  is the same proof with other features; add it only when L6 needs it.
+
+- [x] **L1. Model and posterior (8.1, 8.2).** Index type `ι` with `[Fintype ι] [LinearOrder ι]` (`N = card ι`), a
   probability measure `μ` on `ℝ`, `x* ~ μ^ι`, `ξ_{ij}` i.i.d. `N(0,1)` for `i ≤ j` (diagonal included, as in the
   source), `Y_{ij} = √(λ/N) x*_i x*_j + ξ_{ij}`. Prove the posterior (8.2) as a tilted measure of the prior with
   energy `∑_{i≤j} [−λ/(2N) x_i² x_j² + √(λ/N) y_{ij} x_i x_j]`, and the Wishart-spike version (rectangular `M × N`,
@@ -2389,7 +2428,7 @@ Chapter 8 is formalized yet. The theorem to reach (the end of 8.4):
 - [ ] **L2. Dictionary with Chapter 7.** `Φ_den(s) = scalarChannelFreeEntropy μ s` (check the normalization: the
   printed (8.4) has "−λ/2 x*" where the derivation gives `−λ/2 x²`); `E (1/N) log Z_A(m) = Φ_den(λ m)` for the
   `N` parallel scalar problems of (8.5)--(8.8).
-- [ ] **L3. Interpolation identity (8.11)--(8.15) at finite `N`.** `Z_t` for `H_t = H_A^{(1−t)} + H_B^{(t)}`,
+- [x] **L3. Interpolation identity (8.11)--(8.15) at finite `N`.** `Z_t` for `H_t = H_A^{(1−t)} + H_B^{(t)}`,
   `Z_0 = Z_A`, `Z_1 = Z_B`. Apply `hasDerivAt_integral_log_partition_cavity_path` on `(0,1)` (condition on `x*`, which
   is independent of the Gaussians, and integrate afterwards); `√t` and `√(1−t)` are not differentiable at the
   endpoints, so use continuity of `t ↦ E log Z_t` on `[0,1]` and the fundamental theorem of calculus with the
@@ -2397,8 +2436,19 @@ Chapter 8 is formalized yet. The theorem to reach (the end of 8.4):
   overlaps. Result: the exact finite-`N` formula
   `Φ_N(λ) = Φ_den(λ m) − λ m²/4 + (λ/4) ∫₀¹ E⟨(Q − m)²⟩_τ dτ + R_N`, `|R_N| ≤ C λ / N`, with `Q = (1/N) ∑ x_i^{(1)} x_i^{(2)}`
   and `R_N` the diagonal terms the book drops in (c); state `R_N` explicitly, not as `O(1/N)`.
-- [ ] **L4. Lower bound (8.4, "Lower bound by Guerra's interpolation").** From L3, for every `m ≥ 0`:
-  `Φ_N(λ) ≥ Φ_den(λ m) − λ m²/4 − C λ / N`. Statement at finite `N`, no limit.
+  *Done in the angle form with no remainder (`SpikeGuerra.lean`, see Status).*
+- [x] **L4. Lower bound (8.4, "Lower bound by Guerra's interpolation").** From L3, for every `m ≥ 0`:
+  `Φ_N(λ) ≥ Φ_den(λ m) − λ m²/4 − C λ / N`. Statement at finite `N`, no limit. *Done as
+  `separableFreeEntropy_spike_zero_sub_le` (with `C = 0`).*
+- [ ] **L4'. Identify the two endpoints (next task).** (i) `separableFreeEntropy ν (spikeStrength lam m 0)
+  (spikeFeature v) = N · Φ_den(λ m)`: with zero strength on the pair coordinates their `z`-noise integrates out
+  (generic lemma "a coordinate with zero strength drops out of the free entropy", via the marginal of `Measure.pi`
+  and `MeasurableEquiv.sumPiEquivProdPi`), and the site channels are `N` independent copies of the scalar channel
+  (`IndependentEnergyTerms.lean`, `PiLogIntegralExpSum.lean`, `integral_comp_eval`); (ii)
+  `… (π/2) = E log spikeWignerZ` (the site noises drop out; compare with `SpikeModel.lean`). The prior is a product
+  `ν = μ^ι` on `ι → ℝ`, the features bounded on its support: a prior on `Icc (−R) R` pushed to `ℝ` needs
+  `Measure.pi_map_pi` with the type families given explicitly (see papercuts). Result: `(1/N) E log Z_B ≥
+  Φ_den(λ m) − λ m²/4` for every `m ≥ 0`, the lower half of the theorem.
 - [ ] **L5. Upper bound (8.4, "Upper bound by fixed-magnetization models").** The source replaces the constraint by a
   `δ`-function and then says "by the Laplace method (we are a bit sloppy)": `Φ_MF = max_M Φ^fixed_MF(M)`.
   Make it rigorous without a `δ`: partition the range of `M = (1/N) ∑ x*_i x_i ∈ [−R², R²]` into `K = O(1/ε)` bins of

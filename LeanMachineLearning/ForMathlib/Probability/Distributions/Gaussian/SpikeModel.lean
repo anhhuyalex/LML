@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SignalChannel
@@ -294,6 +295,39 @@ theorem spikeScalarZ_eq_prod (μ : Measure ℝ) [IsProbabilityMeasure μ] (s : �
     (√s * x₀ i + ω i) x))
 
 omit [LinearOrder ι] in
+/-- The log of the partition function of `N` parallel scalar denoising channels splits as the sum
+over sites of the log of the scalar partition functions. -/
+theorem log_spikeScalarZ_eq_sum (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) (x₀ ω : ι → ℝ) :
+    log (spikeScalarZ μ s x₀ ω) = ∑ i : ι, log (scalarChannelZ μ s (√s * x₀ i + ω i)) := by
+  rw [spikeScalarZ_eq_prod, Real.log_prod fun i _ => (scalarChannelZ_pos hμ hs _).ne']
+
+omit [LinearOrder ι] in
+/-- Each site of the parallel scalar problem sees `(x*_i, ω_i)` with law `μ ⊗ N(0, 1)`. -/
+theorem measurePreserving_spikeScalar_coord (μ : Measure ℝ) [IsProbabilityMeasure μ] (i : ι) :
+    MeasurePreserving (fun p : (ι → ℝ) × (ι → ℝ) => (p.1 i, p.2 i))
+      ((Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1))
+      (μ.prod (gaussianReal 0 1)) :=
+  (measurePreserving_eval (fun _ : ι => μ) i).prod
+    (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i)
+
+omit [LinearOrder ι] in
+/-- The log-partition function of the parallel scalar problem is integrable. -/
+theorem integrable_log_spikeScalarZ (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) :
+    Integrable (fun p : (ι → ℝ) × (ι → ℝ) => log (spikeScalarZ μ s p.1 p.2))
+      ((Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) := by
+  have hfi : Integrable (fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2)))
+      (μ.prod (gaussianReal 0 1)) := by
+    obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
+    simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs (φ := fun _ => 1)
+      continuous_const (continuous_log_scalarChannelZ hμ hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
+  simp_rw [log_spikeScalarZ_eq_sum μ hμ hs]
+  exact integrable_finsetSum _ fun i _ =>
+    (measurePreserving_spikeScalar_coord μ i).integrable_comp_of_integrable
+      (g := fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2))) hfi
+
+omit [LinearOrder ι] in
 /-- **Dictionary with Chapter 7 (Problem A, Eq. (8.8)):** the mean log-partition function per
 site of `N` parallel scalar denoising channels at SNR `s` equals `scalarChannelFreeEntropy μ s`. -/
 theorem integral_log_spikeScalarZ_div_eq (μ : Measure ℝ) [IsProbabilityMeasure μ]
@@ -301,38 +335,25 @@ theorem integral_log_spikeScalarZ_div_eq (μ : Measure ℝ) [IsProbabilityMeasur
     (∫ p : (ι → ℝ) × (ι → ℝ), log (spikeScalarZ μ s p.1 p.2)
       ∂(Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) /
         (Fintype.card ι : ℝ) = scalarChannelFreeEntropy μ s := by
-  set P := (Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)
-  have hlog (p : (ι → ℝ) × (ι → ℝ)) :
-      log (spikeScalarZ μ s p.1 p.2) =
-        ∑ i : ι, log (scalarChannelZ μ s (√s * p.1 i + p.2 i)) := by
-    rw [spikeScalarZ_eq_prod, Real.log_prod fun i _ => (scalarChannelZ_pos hμ hs _).ne']
-  have hcoord (i : ι) :
-      MeasurePreserving (fun p : (ι → ℝ) × (ι → ℝ) => (p.1 i, p.2 i)) P
-        (μ.prod (gaussianReal 0 1)) :=
-    (measurePreserving_eval (fun _ : ι => μ) i).prod
-      (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i)
   have hfi : Integrable (fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2)))
       (μ.prod (gaussianReal 0 1)) := by
     obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
     simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs (φ := fun _ => 1)
       continuous_const (continuous_log_scalarChannelZ hμ hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
-  have hint (i : ι) :
-      Integrable (fun p : (ι → ℝ) × (ι → ℝ) =>
-        log (scalarChannelZ μ s (√s * p.1 i + p.2 i))) P :=
-    (hcoord i).integrable_comp_of_integrable hfi
   have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  simp_rw [hlog]
-  rw [integral_finsetSum Finset.univ fun i _ => hint i]
   have hterm (i : ι) :
-      ∫ p : (ι → ℝ) × (ι → ℝ), log (scalarChannelZ μ s (√s * p.1 i + p.2 i)) ∂P =
-        scalarChannelFreeEntropy μ s := by
-    rw [scalarChannelFreeEntropy_def]
-    have hmap := (hcoord i).map_eq
-    have h1 := integral_map (hcoord i).measurable.aemeasurable
-      (f := fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2)))
-      (by rw [hmap]; exact hfi.aestronglyMeasurable)
-    rw [hmap] at h1
-    exact h1.symm
+      ∫ p : (ι → ℝ) × (ι → ℝ), log (scalarChannelZ μ s (√s * p.1 i + p.2 i))
+        ∂(Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1) =
+        scalarChannelFreeEntropy μ s :=
+    (measurePreserving_spikeScalar_coord μ i).integral_comp_of_aestronglyMeasurable
+      (g := fun q : ℝ × ℝ => log (scalarChannelZ μ s (√s * q.1 + q.2)))
+      hfi.aestronglyMeasurable
+  have hint (i : ι) :
+      Integrable (fun p : (ι → ℝ) × (ι → ℝ) => log (scalarChannelZ μ s (√s * p.1 i + p.2 i)))
+        ((Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) :=
+    (measurePreserving_spikeScalar_coord μ i).integrable_comp_of_integrable hfi
+  simp_rw [log_spikeScalarZ_eq_sum μ hμ hs]
+  rw [integral_finsetSum Finset.univ fun i _ => hint i]
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   field_simp
 

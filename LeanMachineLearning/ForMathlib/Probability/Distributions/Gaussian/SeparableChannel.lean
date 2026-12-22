@@ -162,8 +162,7 @@ theorem integrable_separablePosterior {u : K → α → ℝ} (hu : ∀ k, Measur
     (a : K → ℝ) (ξ : α) (z : K → ℝ) {f : α → ℝ} (hf : Measurable f) {M : ℝ}
     (hfb : ∀ x, |f x| ≤ M) : Integrable f (separablePosterior ν a u ξ z) := by
   have := isProbabilityMeasure_separablePosterior (ν := ν) hu a ξ z
-  exact (integrable_const M).mono' hf.aestronglyMeasurable
-    (ae_of_all _ fun x => by simpa only [Real.norm_eq_abs] using hfb x)
+  exact integrable_of_measurable_bound hf hfb
 
 omit [IsProbabilityMeasure ν] in
 /-- The posterior mean of a bounded measurable observable is measurable in the noise. -/
@@ -181,11 +180,8 @@ theorem integrable_integral_separablePosterior {u : K → α → ℝ} (hu : ∀ 
     (hfb : ∀ x, |f x| ≤ M) :
     Integrable (fun z => ∫ x, f x ∂separablePosterior ν a u ξ z)
       (Measure.pi fun _ : K => gaussianReal 0 1) :=
-  (integrable_const M).mono' (measurable_integral_separablePosterior (ν := ν) hu a ξ hf
-    ).aestronglyMeasurable
-    (ae_of_all _ fun z => by
-      rw [Real.norm_eq_abs]
-      exact abs_integral_tilted_le_of_forall_abs_le hM hfb)
+  integrable_of_measurable_bound (measurable_integral_separablePosterior (ν := ν) hu a ξ hf)
+    fun _ => abs_integral_tilted_le_of_forall_abs_le hM hfb
 
 omit [IsProbabilityMeasure ν] in
 /-- The square of the posterior mean of a bounded measurable observable is integrable. -/
@@ -194,11 +190,11 @@ theorem integrable_integral_separablePosterior_sq {u : K → α → ℝ}
     (hM : 0 ≤ M) (hfb : ∀ x, |f x| ≤ M) :
     Integrable (fun z => (∫ x, f x ∂separablePosterior ν a u ξ z) ^ 2)
       (Measure.pi fun _ : K => gaussianReal 0 1) :=
-  (integrable_const (M ^ 2)).mono' ((measurable_integral_separablePosterior (ν := ν) hu a ξ
-    hf).pow_const 2).aestronglyMeasurable
-    (ae_of_all _ fun z => by
-      rw [Real.norm_eq_abs, abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (abs_integral_tilted_le_of_forall_abs_le hM hfb) 2)
+  integrable_of_measurable_bound
+    ((measurable_integral_separablePosterior (ν := ν) hu a ξ hf).pow_const 2) (M := M ^ 2)
+    fun z => by
+      rw [abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) (abs_integral_tilted_le_of_forall_abs_le hM hfb) 2
 
 omit [MeasurableSpace α] [Fintype K] in
 theorem abs_separableDet_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
@@ -488,15 +484,14 @@ theorem integral_integral_separable_term_eq [StandardBorelSpace α] [Nonempty α
   have hΦm : Measurable Φ := measurable_separableMean hu a k
   have hΦb : ∀ p, |Φ p| ≤ B := fun p => abs_separableMean_le hB hub a p.1 p.2 k
   have hi1 : Integrable (fun p : α × (K → ℝ) => u k p.1 * Φ p) (ν.prod Pz) :=
-    (integrable_const (B * B)).mono' (((hu k).comp measurable_fst).mul hΦm).aestronglyMeasurable
-      (ae_of_all _ fun p => by
-        rw [Real.norm_eq_abs, abs_mul]
-        exact mul_le_mul (hub k p.1) (hΦb p) (abs_nonneg _) hB)
+    integrable_of_measurable_bound (((hu k).comp measurable_fst).mul hΦm) (M := B * B)
+      fun p => by
+        rw [abs_mul]
+        exact mul_le_mul (hub k p.1) (hΦb p) (abs_nonneg _) hB
   have hi2 : Integrable (fun p : α × (K → ℝ) => Φ p ^ 2) (ν.prod Pz) :=
-    (integrable_const (B ^ 2)).mono' (hΦm.pow_const 2).aestronglyMeasurable
-      (ae_of_all _ fun p => by
-        rw [Real.norm_eq_abs, abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hΦb p) 2)
+    integrable_of_measurable_bound (hΦm.pow_const 2) (M := B ^ 2) fun p => by
+      rw [abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hΦb p) 2
   have hN := integral_tilted_gaussianSignal_pair_eq (ν := ν)
     (g := separableSignal a u) (measurable_separableSignal hu a)
     (f := fun x₁ x₂ => u k x₁ * u k x₂)
@@ -534,11 +529,8 @@ theorem hasDerivAt_separableFreeEntropy [StandardBorelSpace α] [Nonempty α] {u
   have hi : ∀ k, Integrable (fun ξ => ∫ z, (2 * u k ξ * separableMean ν (fun k => a k t) u ξ z k -
       separableMean ν (fun k => a k t) u ξ z k ^ 2)
       ∂Measure.pi (fun _ : K => gaussianReal 0 1)) ν :=
-    fun k => (integrable_const (3 * B ^ 2)).mono'
-      (measurable_integral_separable_term hu _ k).aestronglyMeasurable
-      (ae_of_all _ fun ξ => by
-        rw [Real.norm_eq_abs]
-        exact abs_integral_separable_term_le hB hub _ k ξ)
+    fun k => integrable_of_measurable_bound (measurable_integral_separable_term hu _ k)
+      (M := 3 * B ^ 2) fun ξ => abs_integral_separable_term_le hB hub _ k ξ
   rw [integral_finsetSum _ fun k _ => (hi k).const_mul _]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [integral_const_mul, integral_integral_separable_term_eq hu hB hub]

@@ -21,6 +21,8 @@ decomposition used when the first block is indexed by `Fin m` and the second by 
   measure preserving.
 * `MeasureTheory.measurePreserving_pi_sum_split_prod`: the same split next to a second factor,
   `(x, t) ↦ ((x ∘ φ ∘ inl, t), x ∘ φ ∘ inr)`.
+* `MeasureTheory.measurePreserving_pi_sum_inl`, `MeasureTheory.measurePreserving_pi_sum_inr`: the
+  restriction of a product measure over `κ₁ ⊕ κ₂` to one block is the product measure over it.
 -/
 
 @[expose] public section
@@ -63,5 +65,21 @@ theorem measurePreserving_pi_sum_split_prod {X T ι κ₁ κ₂ : Type*} [Measur
     (((MeasurePreserving.id (Measure.pi fun _ : κ₁ => μ)).prod Measure.measurePreserving_swap).comp
       ((measurePreserving_prodAssoc _ _ _).comp
         ((measurePreserving_pi_sum_split φ μ).prod (MeasurePreserving.id τ))))
+
+/-- **Restriction to the left block.** The marginal of a product probability measure over
+`κ₁ ⊕ κ₂` on the coordinates `inl` is the product measure over `κ₁`. -/
+theorem measurePreserving_pi_sum_inl {X κ₁ κ₂ : Type*} [MeasurableSpace X] [Fintype κ₁]
+    [Fintype κ₂] (μ : Measure X) [IsProbabilityMeasure μ] :
+    MeasurePreserving (fun z : κ₁ ⊕ κ₂ → X => fun i => z (Sum.inl i))
+      (Measure.pi fun _ : κ₁ ⊕ κ₂ => μ) (Measure.pi fun _ : κ₁ => μ) :=
+  measurePreserving_fst.comp (measurePreserving_pi_sum_split (Equiv.refl _) μ)
+
+/-- **Restriction to the right block.** The marginal of a product probability measure over
+`κ₁ ⊕ κ₂` on the coordinates `inr` is the product measure over `κ₂`. -/
+theorem measurePreserving_pi_sum_inr {X κ₁ κ₂ : Type*} [MeasurableSpace X] [Fintype κ₁]
+    [Fintype κ₂] (μ : Measure X) [IsProbabilityMeasure μ] :
+    MeasurePreserving (fun z : κ₁ ⊕ κ₂ → X => fun j => z (Sum.inr j))
+      (Measure.pi fun _ : κ₁ ⊕ κ₂ => μ) (Measure.pi fun _ : κ₂ => μ) :=
+  measurePreserving_snd.comp (measurePreserving_pi_sum_split (Equiv.refl _) μ)
 
 end MeasureTheory
