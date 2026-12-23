@@ -675,6 +675,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangularChain
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRecursion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPSecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStability
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStateEvolution
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStep
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPTruncation
