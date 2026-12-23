@@ -81,10 +81,10 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 10. (7.7) omits the factor `1/d` of the covariance `Omega/d`; in (7.10) the variance is `sigma^2/(alpha d) Tr(...)`,
     not `sigma^2 alpha/d Tr(...)` (checked in Lean: `n` times the variance trace converges).
 11. Lemma 1: the conditions are `|f'(x*)| < 1` and `|f'(x*)| > 1`.
-13. (4.57): the integrand is `Z f_* f_y`, not `Z f_y` (follows from Price's theorem; checked on paper for the
-    integral over `y`).
 12. (6.20): the integrand is `Z f^2`; (6.24)-(6.25): the square is outside the expectation and there is a factor
     `1/rho^2` (checked on paper only).
+13. (4.57): the integrand is `Z f_* f_y`, not `Z f_y` (follows from Price's theorem; checked on paper for the
+    integral over `y`).
 
 ## Generalization and de-duplication to-do list
 

@@ -16,11 +16,12 @@ evolution of approximate message passing (Section~5) is Section~\ref{sec:inferen
         Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff}
   \leanok
   \uses{thm:inference-zk:cw-ldp, thm:inference-zk:cw-pressure, prop:inference-zk:cw-saddle, prop:inference-zk:binomial-bounds, prop:inference-zk:spinodal}
-\losource{Section~2, Theorem~1, (2.12)}
+\losource{Section~2, Theorem~1, Exercise~1, (2.12)}
 The large deviation principle is Theorem~\ref{thm:inference-zk:cw-ldp}, the free entropy density is
 Theorem~\ref{thm:inference-zk:cw-pressure}, the self-consistent equation and the phase transition are
 Proposition~\ref{prop:inference-zk:cw-saddle}, the binomial bounds (2.12) are
 Proposition~\ref{prop:inference-zk:binomial-bounds}, and the spinodal field is Proposition~\ref{prop:inference-zk:spinodal}.
+These cover the three steps of Exercise~1.
 \emph{Erratum:} in (2.17) the maximum is over $m\in[-1,1]$.
 \end{remark}
 
@@ -307,9 +308,12 @@ to non-integer values; see Remark~\ref{rem:inference-lo:heuristics}.
 \end{remark}
 
 \begin{remark}[Anisotropic deterministic equivalent and random features]\label{rem:inference-lo:random-features}
-\losource{Theorem~2, Result~1}
-Not formalized. The notes cite both results without proof. The exact identities around them are
-Theorems~\ref{thm:inference-lo:co-resolvent} and~\ref{thm:inference-lo:hermite-correlation}.
+\losource{Theorem~2, Corollary~1, Result~1}
+Not formalized. The notes cite these results without proof; Corollary~1, equations (C.22)--(C.24), is obtained there
+by differentiating Theorem~2. The exact identities around them are
+Theorems~\ref{thm:inference-lo:co-resolvent} and~\ref{thm:inference-lo:hermite-correlation}. For the isotropic
+covariance the corresponding limits are Theorems~\ref{thm:inference-lo:ridge-mp-integrals}
+and~\ref{thm:inference-lo:proportional}.
 \end{remark}
 
 \begin{remark}[Heuristic derivations and simulations]\label{rem:inference-lo:heuristics}

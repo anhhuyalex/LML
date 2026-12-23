@@ -8,7 +8,7 @@ Dec 23, 2026 · @Alex Nguyen
 
 Four headline results are now formalized: the Parisi formula with ultrametricity (17 December), the Parisi formula for the Ising perceptron (M14, 22 December), replica symmetry of the SK model up to the AT line (M12, finished 23 December with the central limit theorem of the overlap), and the Gardner formula on the sphere (M17, 23 December). Also done on 23 December: Gardner’s formula on the cube at small density, sharp thresholds for hard constraints, the Hopfield free energy at small load, uniqueness of the Parisi measure, and joint state evolution for AMP (M7).
 
-Next, in order: get the new statements reviewed, close the converse of the AT line, finish the Hopfield rate, and write the results up. **The next headline target is the replica formula for generalized linear models (M10).** The to-do list below has the steps.
+Next, in order: get the new statements reviewed, close the converse of the AT line, write the results up, and start on dense associative memories. **The next headline target is the replica formula for generalized linear models (M10).** The to-do list below has the steps.
 
 The blueprint holds all of Panchenko's book, Talagrand Volume I chapters 1–7, and chapters of its own for the perceptron formula and the AT line. The research frontier starts from here: GLMs and capacity (Phase 5), the structure of the Parisi measure (Phase 3b), algorithms built on AMP (Phase 4), and the independent tracks of Phases 6–9.
 
@@ -28,11 +28,12 @@ How Panchenko’s methods apply to Talagrand’s other models, and which of thos
 
 ## To-do list
 
-In order of priority, as of 23 December 2026. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). M-numbers are the milestones under “Priorities, milestones and risks”. Two plans have their own detailed lists: [M14 and M12](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK) and [Volume II](https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23).
+Ordered by value for effort, after dependencies, as of 23 December 2026. Value means what a result teaches and what it unlocks; the ranking is a judgment, not a score. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). M-numbers are the milestones under “Priorities, milestones and risks”. Two plans have their own detailed lists: [M14 and M12](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK) and [Volume II](https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23).
 
-### 1. Do first
+### 1. Best return: days to a few weeks
 
-- [ ] **1. Review the headline theorems (S).** Most were proved in the last week, and only the main statements of M12 and M14 have a second reader. Each item needs its statement compared with the source, and a recorded `#print axioms`.
+- [ ] **1. Check axioms in CI (S).** CI runs with `--no-axioms`, a workaround since Lean 4.38. A short script over the headline theorems alone would close the gap, and it protects every later result.
+- [ ] **2. Review the headline theorems (S).** Most were proved in the last week, and only the main statements of M12 and M14 have a second reader. Each item needs its statement compared with the source, and a recorded `#print axioms`.
   - [x] M12 and M14, main statements
   - [ ] The Parisi formula and ultrametricity (M4, M8)
   - [ ] The Gardner formula on the sphere (M17) and the interpolator theorem
@@ -40,36 +41,38 @@ In order of priority, as of 23 December 2026. Sizes are estimates (S: days, M: w
   - [ ] Uniqueness of the Parisi measure
   - [ ] AMP state evolution (M7)
   - [ ] The Hopfield free energy and overlaps
-- [ ] **2. Check axioms in CI (S).** CI runs with `--no-axioms`, a workaround since Lean 4.38. A short script over the headline theorems alone would close the gap.
-- [ ] **3. The exact replica-symmetric region of SK, with M15 (S–M).** Prove the first-order condition for the Parisi measure of SK. It should give Toninelli’s converse for h ≠ 0, and at h = 0 that the Parisi measure is not δ₀ for β > 1, which M15 needs. The route is item A of the M14/M12 plan, checked in outline only.
-- [ ] **4. Hopfield free energy with error K/N (M).** In progress; step 12b of the Volume II plan.
-- [ ] **5. Write up the results (M).** After step 1. In order of interest:
+- [ ] **3. Numerical test for the half-space capacity (S).** Evaluate the one-variable test for replica symmetry up to density 0.833. A failure would end step 20, an XL project. See item E of the M14/M12 plan.
+- [ ] **4. The exact replica-symmetric region of SK, with M15 (S–M).** Two results from one lemma, the first-order condition for the Parisi measure of SK. It should give Toninelli’s converse for h ≠ 0, and at h = 0 that the Parisi measure is not δ₀ for β > 1, which M15 needs. The route is item A of the M14/M12 plan, checked in outline only.
+- [ ] **5. Write up the results (M).** After step 2. In order of interest:
   - [ ] When the replica-symmetric formula of the Ising perceptron is exact: the test for convex activations, and the counterexample to the AT condition
   - [ ] Capacity bounds checked by Lean’s kernel. The values agree with 2026 preprints, so the route and the formal proof are what is new
   - [ ] The machine-checked Parisi and Gardner formulas, with the errata: six found while formalizing, three of them in Panchenko, and eight slips in Volume II found by reading
+- [ ] **6. Dense associative memories (M5, S–M).** Start with the Lucibello–Mézard threshold, then Demircigil’s exponential capacity. The random energy model they need is done, and the results lead towards attention.
 
-### 2. The headline: the GLM replica formula (M10, L)
+### 2. The headline: the GLM replica formula (M10)
 
-- [ ] **6. State the theorem** of Barbier et al. and choose the class of output channels (S).
+The most valuable single result on the list, but large. Its first steps are useful on their own.
+
 - [ ] **7. Import Tau Ceti’s Gaussian integration by parts (M3)** (S).
-- [ ] **8. Adaptive interpolation in a general form (M).** Try it first on the spike-Wishart (bipartite) model, the smallest case where the error has no sign.
-- [ ] **9. The Shcherbina–Tirozzi model at every density (M).** A second use of step 8, following a [December preprint](https://arxiv.org/abs/2612.04291). It could remove the condition α < 1 from the interpolator theorem.
+- [ ] **8. Adaptive interpolation in a general form (M).** It unlocks steps 10 and 11. Try it first on the spike-Wishart (bipartite) model, the smallest case where the error has no sign.
+- [ ] **9. State the theorem** of Barbier et al. and choose the class of output channels (S).
 - [ ] **10. The GLM formula, then the optimal errors (L).** Rectangular AMP, already in LML, serves the algorithmic half.
+- [ ] **11. The Shcherbina–Tirozzi model at every density (M).** A second use of step 8, following a [December preprint](https://arxiv.org/abs/2612.04291). It could remove the condition α < 1 from the interpolator theorem.
 
-### 3. One parallel track at a time
+### 3. Moderate return
 
-- [ ] **11. Dense associative memories (M5, S–M).** The cheapest track. Start with the Lucibello–Mézard threshold, then Demircigil’s exponential capacity. The random energy model they need is done.
-- [ ] **12. Montanari’s algorithm (M18, L–XL).** LML has the unique Parisi measure and AMP with denoisers of the whole history. Left: the zero-temperature functional, and regularity of the Parisi PDE.
-- [ ] **13. Propagation of chaos and transformer clustering (M6, S–M).** Mostly assembly of existing modules.
-- [ ] **14. Random signs on the sphere, and the larger Hopfield region (L).** Steps 14 and 12c of the Volume II plan.
-- [ ] **15. Audit the Ising results in Atlas and contribute them to Tau Ceti (M13).** No prerequisites.
+- [ ] **12. Propagation of chaos and transformer clustering (M6, S–M).** Mostly assembly of existing modules, and the way into Phase 8.
+- [ ] **13. Audit the Ising results in Atlas and contribute them to Tau Ceti (M13, S–M).** No prerequisites.
+- [ ] **14. Hopfield free energy with error K/N (M).** Sharpens a limit already in LML. Work has started, so finish it earlier if it is close; step 12b of the Volume II plan.
 
-### 4. Later
+### 4. Large or uncertain
 
-- [ ] **16. Full replica symmetry breaking (M16, L–XL).** After step 3: the ground-state formula, the Parisi PDE, then the 2026 preprints on SK.
+- [ ] **15. Montanari’s algorithm (M18, L–XL).** LML has the unique Parisi measure and AMP with denoisers of the whole history. Left: the zero-temperature functional, and regularity of the Parisi PDE.
+- [ ] **16. Full replica symmetry breaking (M16, L–XL).** After step 4: the ground-state formula, the Parisi PDE, then the 2026 preprints on SK. It shares the Parisi PDE with step 15.
 - [ ] **17. A Phase 6 theorem (M9, L).** Paquette et al., or the deep-linear depth theorem, which waits for the 15 `DeepLinear/` sorries.
-- [ ] **18. Rigorous DMFT for SGD (M11, XL).** Built on AMP.
-- [ ] **19. The exact half-space capacity (XL, uncertain).** The first step is cheap: a numerical test, item E of the M14/M12 plan. Do not start the proof until someone has an argument for concave activations.
+- [ ] **18. Random signs on the sphere, and the larger Hopfield region (L).** Extensions of theorems already in LML; steps 14 and 12c of the Volume II plan.
+- [ ] **19. Rigorous DMFT for SGD (M11, XL).** Built on AMP.
+- [ ] **20. The exact half-space capacity (XL, uncertain).** Only if step 3 passes, and only once someone has an argument for concave activations.
 
 ### 5. Upkeep, in slack time
 
