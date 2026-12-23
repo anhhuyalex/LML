@@ -139,146 +139,150 @@ private theorem exists_abs_prod_tiltedDeriv_le {R : Type*} [Fintype R] [Decidabl
     ← Finset.mul_prod_erase _ M_ψ (Finset.mem_erase.2 ⟨hij.symm, Finset.mem_univ j⟩)]
   exact abs_mul_le_mul_of_abs_le (hψ_d i _) (abs_mul_le_mul_of_abs_le (hψ_d j _) (hprod _ x))
 
-/-- **Disorder-averaged Gaussian rotation derivative and integration by parts.** Averaging
-`hasDerivAt_integral_gaussian_tilted_rotation_ibp` over an outer measure `P₀` uses integrability of
-almost every section `f ω₀` under `pi(μ₀ ω₀)`, integrability of its first absolute moment under
-`P₀`, and almost-everywhere measurability of the quenched expectation at every angle. -/
-theorem hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp
-    {Ω₀ α L K_sh K_aux R : Type*} [MeasurableSpace Ω₀] [MeasurableSpace α]
-    [Finite L] [MeasurableSpace L] [MeasurableSingletonClass L]
-    [Fintype K_sh] [Fintype K_aux] [Fintype R] [DecidableEq R]
-    (P₀ : Measure Ω₀)
-    (μ₀ : Ω₀ → Measure α) [∀ ω₀, IsProbabilityMeasure (μ₀ ω₀)]
-    (π : α → L) (hπ : Measurable π)
-    (X_sh Y_sh : L → K_sh → ℝ) (X_aux Y_aux : L → K_aux → ℝ)
-    (horth_sh : ∀ m m', X_sh m ⬝ᵥ Y_sh m' = 0)
-    (horth_aux : ∀ m m', X_aux m ⬝ᵥ Y_aux m' = 0)
-    (hvar : ∀ m, X_sh m ⬝ᵥ X_sh m + X_aux m ⬝ᵥ X_aux m =
-      Y_sh m ⬝ᵥ Y_sh m + Y_aux m ⬝ᵥ Y_aux m)
-    {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu₂ : Differentiable ℝ (deriv u))
-    {B D₁ D₂ : ℝ} (hB : ∀ x, |u x| ≤ B) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
-    (ψ : R → ℝ → ℝ) (hψd : ∀ r, Differentiable ℝ (ψ r))
-    (hψ₂d : ∀ r, Differentiable ℝ (deriv (ψ r)))
-    {M₀ M₁ M₂ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r)
-    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r)
-    (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂ r)
-    {f : Ω₀ → (R → α) → ℝ}
-    (hf_mem : ∀ᵐ ω₀ ∂P₀, Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀))
-    (hf_int : Integrable (fun ω₀ => ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀)) P₀)
-    (hGm : ∀ s, AEStronglyMeasurable
-      (fun ω₀ => ∫ w : K_sh → ℝ, ∫ σ : R → α × (K_aux → ℝ),
-        f ω₀ (fun r => (σ r).1) * ∏ r, ψ r
-          (Real.cos s * (X_sh (π (σ r).1) ⬝ᵥ w + X_aux (π (σ r).1) ⬝ᵥ (σ r).2) +
-            Real.sin s * (Y_sh (π (σ r).1) ⬝ᵥ w + Y_aux (π (σ r).1) ⬝ᵥ (σ r).2))
-        ∂(Measure.pi fun _ : R =>
-          ((μ₀ ω₀).prod (Measure.pi fun _ : K_aux => gaussianReal 0 1)).tilted
-            (fun q => u (Real.cos s * (X_sh (π q.1) ⬝ᵥ w + X_aux (π q.1) ⬝ᵥ q.2) +
-              Real.sin s * (Y_sh (π q.1) ⬝ᵥ w + Y_aux (π q.1) ⬝ᵥ q.2))))
-        ∂(Measure.pi fun _ : K_sh => gaussianReal 0 1)) P₀)
-    (s₀ : ℝ) :
-    let γ_sh := Measure.pi fun _ : K_sh => gaussianReal 0 1
-    let γ_aux := Measure.pi fun _ : K_aux => gaussianReal 0 1
-    let S (s : ℝ) (w : K_sh → ℝ) (q : α × (K_aux → ℝ)) : ℝ :=
-      Real.cos s * (X_sh (π q.1) ⬝ᵥ w + X_aux (π q.1) ⬝ᵥ q.2) +
-        Real.sin s * (Y_sh (π q.1) ⬝ᵥ w + Y_aux (π q.1) ⬝ᵥ q.2)
-    let C_cov (m m' : L) : ℝ := Y_sh m ⬝ᵥ Y_sh m' - X_sh m ⬝ᵥ X_sh m'
-    let ψ_d (r : R) (x : ℝ) : ℝ := deriv (ψ r) x + ψ r x * deriv u x
-    let D_ω (s : ℝ) (ω₀ : Ω₀) : ℝ :=
-      (∑ i : R, ∑ j ∈ Finset.univ.erase i,
-        ∫ w, ∫ σ : R → α × (K_aux → ℝ),
-          f ω₀ (fun r => (σ r).1) * C_cov (π (σ i).1) (π (σ j).1) *
-            (ψ_d i (S s w (σ i)) * ψ_d j (S s w (σ j)) *
-              ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (S s w (σ r)))
-          ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh) -
-      (Fintype.card R : ℝ) * ∑ i : R,
-        ∫ w, ∫ σ : Option R → α × (K_aux → ℝ),
-          f ω₀ (fun r => (σ (some r)).1) * C_cov (π (σ (some i)).1) (π (σ none).1) *
-            (ψ_d i (S s w (σ (some i))) *
-              ∏ r ∈ Finset.univ.erase i, ψ r (S s w (σ (some r)))) *
-            deriv u (S s w (σ none))
-          ∂(Measure.pi fun _ : Option R =>
-            ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh -
-      (Fintype.card R : ℝ) * ∑ j : R,
-        ∫ w, ∫ σ : Option R → α × (K_aux → ℝ),
-          f ω₀ (fun r => (σ (some r)).1) * C_cov (π (σ none).1) (π (σ (some j)).1) *
-            (ψ_d j (S s w (σ (some j))) *
-              ∏ r ∈ Finset.univ.erase j, ψ r (S s w (σ (some r)))) *
-            deriv u (S s w (σ none))
-          ∂(Measure.pi fun _ : Option R =>
-            ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh +
-      (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
-        ∫ w, ∫ σ : Option (Option R) → α × (K_aux → ℝ),
-          f ω₀ (fun r => (σ (some (some r))).1) * C_cov (π (σ (some none)).1) (π (σ none).1) *
-            (∏ r : R, ψ r (S s w (σ (some (some r))))) *
-            deriv u (S s w (σ (some none))) * deriv u (S s w (σ none))
-          ∂(Measure.pi fun _ : Option (Option R) =>
-            ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh
-    HasDerivAt
-      (fun s => ∫ ω₀, ∫ w, ∫ σ : R → α × (K_aux → ℝ),
-          f ω₀ (fun r => (σ r).1) * ∏ r, ψ r (S s w (σ r))
-          ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q)))
-          ∂γ_sh ∂P₀)
-      (Real.sin s₀ * Real.cos s₀ * ∫ ω₀, D_ω s₀ ω₀ ∂P₀)
-      s₀ := by
-  intro γ_sh γ_aux S C_cov ψ_d D_ω
-  have hV s w : Measurable fun q : α × (K_aux → ℝ) => u (S s w q) :=
-    hu.continuous.measurable.comp (measurable_rotation_field hπ X_sh Y_sh X_aux Y_aux s w)
-  obtain ⟨M_cov, hM_cov, hcov⟩ : ∃ M, 0 ≤ M ∧ ∀ m m', |C_cov m m'| ≤ M := by
-    obtain ⟨M, hM⟩ := exists_abs_le_of_finite fun p : L × L => C_cov p.1 p.2
+/-- The standard Gaussian law of a vector with the index set `K`. -/
+local notation "γ[" K "]" => Measure.pi fun _ : K => gaussianReal 0 1
+
+section RandomOldSystem
+
+variable {Ω₀ α L K_sh K_aux R : Type*} [MeasurableSpace Ω₀] [MeasurableSpace α]
+  [Finite L] [MeasurableSpace L] [MeasurableSingletonClass L]
+  [Fintype K_sh] [Fintype K_aux] [Fintype R] [DecidableEq R]
+  (P₀ : Measure Ω₀) (μ₀ : Ω₀ → Measure α) [∀ ω₀, IsProbabilityMeasure (μ₀ ω₀)]
+  (π : α → L) (hπ : Measurable π) (X_sh Y_sh : L → K_sh → ℝ) (X_aux Y_aux : L → K_aux → ℝ)
+  (horth_sh : ∀ m m', X_sh m ⬝ᵥ Y_sh m' = 0) (horth_aux : ∀ m m', X_aux m ⬝ᵥ Y_aux m' = 0)
+  (hvar : ∀ m, X_sh m ⬝ᵥ X_sh m + X_aux m ⬝ᵥ X_aux m =
+    Y_sh m ⬝ᵥ Y_sh m + Y_aux m ⬝ᵥ Y_aux m)
+  {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu₂ : Differentiable ℝ (deriv u))
+  {B D₁ D₂ : ℝ} (hB : ∀ x, |u x| ≤ B) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
+  (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂)
+  (ψ : R → ℝ → ℝ) (hψd : ∀ r, Differentiable ℝ (ψ r))
+  (hψ₂d : ∀ r, Differentiable ℝ (deriv (ψ r)))
+  {M₀ M₁ M₂ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r)
+  (hM₂ : ∀ r x, |deriv (deriv (ψ r)) x| ≤ M₂ r) {f : Ω₀ → (R → α) → ℝ}
+
+/-- The rotated field at the angle `s`, for the shared Gaussian vector `w` and the state `q`. -/
+local notation "S[" s ", " w ", " q "]" =>
+  Real.cos s * (X_sh (π (Prod.fst q)) ⬝ᵥ w + X_aux (π (Prod.fst q)) ⬝ᵥ Prod.snd q) +
+    Real.sin s * (Y_sh (π (Prod.fst q)) ⬝ᵥ w + Y_aux (π (Prod.fst q)) ⬝ᵥ Prod.snd q)
+
+/-- The difference of the shared covariances of `Y` and `X`. -/
+local notation "C[" m ", " m' "]" => Y_sh m ⬝ᵥ Y_sh m' - X_sh m ⬝ᵥ X_sh m'
+
+/-- The Gibbs law of one replica for the old disorder `ω₀`, at the angle `s`. -/
+local notation "ν[" ω₀ ", " s ", " w "]" =>
+  Measure.tilted (Measure.prod (μ₀ ω₀) γ[K_aux]) fun q : α × (K_aux → ℝ) => u (S[s, w, q])
+
+/-- The derivative of `ψ r * exp u` relative to `exp u`. -/
+local notation "ψ₁[" r ", " x "]" => deriv (ψ r) x + ψ r x * deriv u x
+
+/-- The quenched average of `f ω₀ ∏ r, ψ r (S r)` for the old disorder `ω₀`. -/
+local notation "avg[" ω₀ ", " s "]" =>
+  ∫ w, ∫ σ : R → α × (K_aux → ℝ), f ω₀ (fun r => Prod.fst (σ r)) * ∏ r, ψ r (S[s, w, σ r])
+    ∂(Measure.pi fun _ : R => ν[ω₀, s, w]) ∂γ[K_sh]
+
+/-- The four groups of terms in `hasDerivAt_integral_gaussian_tilted_rotation_ibp`. -/
+local notation "covGroups[" ω₀ ", " s "]" =>
+  (∑ i : R, ∑ j ∈ Finset.erase Finset.univ i, ∫ w, ∫ σ : R → α × (K_aux → ℝ),
+      f ω₀ (fun r => Prod.fst (σ r)) * C[π (Prod.fst (σ i)), π (Prod.fst (σ j))] *
+        (ψ₁[i, S[s, w, σ i]] * ψ₁[j, S[s, w, σ j]] *
+          ∏ r ∈ Finset.erase (Finset.erase Finset.univ i) j, ψ r (S[s, w, σ r]))
+      ∂(Measure.pi fun _ : R => ν[ω₀, s, w]) ∂γ[K_sh]) -
+  (Fintype.card R : ℝ) * ∑ i : R, ∫ w, ∫ σ : Option R → α × (K_aux → ℝ),
+      f ω₀ (fun r => Prod.fst (σ (some r))) *
+        C[π (Prod.fst (σ (some i))), π (Prod.fst (σ none))] *
+        (ψ₁[i, S[s, w, σ (some i)]] *
+          ∏ r ∈ Finset.erase Finset.univ i, ψ r (S[s, w, σ (some r)])) *
+        deriv u (S[s, w, σ none])
+      ∂(Measure.pi fun _ : Option R => ν[ω₀, s, w]) ∂γ[K_sh] -
+  (Fintype.card R : ℝ) * ∑ j : R, ∫ w, ∫ σ : Option R → α × (K_aux → ℝ),
+      f ω₀ (fun r => Prod.fst (σ (some r))) *
+        C[π (Prod.fst (σ none)), π (Prod.fst (σ (some j)))] *
+        (ψ₁[j, S[s, w, σ (some j)]] *
+          ∏ r ∈ Finset.erase Finset.univ j, ψ r (S[s, w, σ (some r)])) *
+        deriv u (S[s, w, σ none])
+      ∂(Measure.pi fun _ : Option R => ν[ω₀, s, w]) ∂γ[K_sh] +
+  (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
+    ∫ w, ∫ σ : Option (Option R) → α × (K_aux → ℝ),
+      f ω₀ (fun r => Prod.fst (σ (some (some r)))) *
+        C[π (Prod.fst (σ (some none))), π (Prod.fst (σ none))] *
+        (∏ r : R, ψ r (S[s, w, σ (some (some r))])) *
+        deriv u (S[s, w, σ (some none)]) * deriv u (S[s, w, σ none])
+      ∂(Measure.pi fun _ : Option (Option R) => ν[ω₀, s, w]) ∂γ[K_sh]
+
+omit [MeasurableSpace Ω₀] in
+include hπ hu hB hM₀ hM₁ hD₁ in
+/-- The quenched average and the four groups of covariance terms are bounded by the first moment of
+the old observable, uniformly in the angle. -/
+private theorem exists_forall_abs_rotation_average_le :
+    ∃ K, ∀ ω₀, Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀) → ∀ s,
+      |avg[ω₀, s]| ≤ K * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀) ∧
+      |covGroups[ω₀, s]| ≤ K * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀) := by
+  obtain ⟨M_cov, hM_cov, hcov⟩ : ∃ M, 0 ≤ M ∧ ∀ m m', |C[m, m']| ≤ M := by
+    obtain ⟨M, hM⟩ := exists_abs_le_of_finite fun p : L × L => C[Prod.fst p, Prod.snd p]
     exact ⟨|M|, abs_nonneg M, fun m m' => (hM (m, m')).trans (le_abs_self M)⟩
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
   obtain ⟨P, hP, hprod, hprod_i, hprod_ij⟩ := exists_abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁
   set M := M_cov * P
   have hM : 0 ≤ M := mul_nonneg hM_cov hP
-  have hbase {F c m m' p} (hc : |p| ≤ P) (hC : c = C_cov m m') : |F * c * p| ≤ M * |F| :=
+  have hbase {F c m m' p} (hc : |p| ≤ P) (hC : c = C[m, m']) : |F * c * p| ≤ M * |F| :=
     (abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le le_rfl (hC ▸ hcov m m')) hc).trans_eq
       (by ring)
   have hstep {x y N F : ℝ} (hx : |x| ≤ N * F) (hy : |y| ≤ D₁) : |x * y| ≤ N * D₁ * F :=
     (abs_mul_le_mul_of_abs_le hx hy).trans_eq (by ring)
-  -- the four groups are bounded by the first moment of the old observable
-  obtain ⟨K_dom, hK⟩ : ∃ K, ∀ ω₀, Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀) →
-      ∀ s, |D_ω s ω₀| ≤ K * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀) := by
-    have hbound {ω₀} (hfi : Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀)) s :=
-      fun {ι : Type _} [Fintype ι] {e : R → ι} (he : Function.Injective e) {M : ℝ} (hM : 0 ≤ M)
-          {J : (K_sh → ℝ) → (ι → α × (K_aux → ℝ)) → ℝ} =>
-        abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst (J := J) γ_sh (μ₀ ω₀) γ_aux
-          (hV s) (fun w q => hB _) he hfi hM
-    let n : ℝ := Fintype.card R
-    refine ⟨n ^ 2 * (M * Real.exp (2 * n * B)) +
-      n ^ 2 * (M * D₁ * Real.exp (2 * (Fintype.card (Option R) : ℝ) * B)) +
-      n ^ 2 * (M * D₁ * Real.exp (2 * (Fintype.card (Option R) : ℝ) * B)) + n * (n + 1) *
-        (M * D₁ * D₁ * Real.exp (2 * (Fintype.card (Option (Option R)) : ℝ) * B)),
-      fun ω₀ hfi s => ?_⟩
-    refine (Finset.abs_replica_groups_le _ _ _ _ (by positivity)
-      (fun i j hij => hbound hfi s Function.injective_id hM fun w σ =>
-        hbase (hprod_ij i j hij fun r => S s w (σ r)) rfl)
-      (fun i => hbound hfi s (Option.some_injective R) (mul_nonneg hM hD0) fun w σ =>
-        hstep (hbase (hprod_i i fun r => S s w (σ (some r))) rfl) (hD₁ _))
-      (fun j => hbound hfi s (Option.some_injective R) (mul_nonneg hM hD0) fun w σ =>
-        hstep (hbase (hprod_i j fun r => S s w (σ (some r))) rfl) (hD₁ _))
-      (hbound hfi s ((Option.some_injective _).comp (Option.some_injective R))
-        (mul_nonneg (mul_nonneg hM hD0) hD0) fun w σ =>
-        hstep (hstep (hbase (hprod fun r => S s w (σ (some (some r)))) rfl) (hD₁ _))
-          (hD₁ _))).trans_eq ?_
-    ring
-  have hG_deriv : ∀ᵐ ω₀ ∂P₀, ∀ s, HasDerivAt (fun s' => ∫ w, ∫ σ : R → α × (K_aux → ℝ),
-      f ω₀ (fun r => (σ r).1) * ∏ r, ψ r (S s' w (σ r))
-      ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s' w q))) ∂γ_sh)
-      (Real.sin s * Real.cos s * D_ω s ω₀) s := hf_mem.mono fun ω₀ hfi s =>
+  have hbound {ω₀} (hfi : Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀)) s :=
+    fun {ι : Type _} [Fintype ι] {e : R → ι} (he : Function.Injective e) {M : ℝ} (hM : 0 ≤ M)
+        {J : (K_sh → ℝ) → (ι → α × (K_aux → ℝ)) → ℝ} =>
+      abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst (J := J) γ[K_sh] (μ₀ ω₀) γ[K_aux]
+        (V := fun w q => u (S[s, w, q])) (fun w => hu.continuous.measurable.comp
+          (measurable_rotation_field hπ X_sh Y_sh X_aux Y_aux s w)) (fun w q => hB _) he hfi hM
+  let n : ℝ := Fintype.card R
+  let K₂ := n ^ 2 * (M * Real.exp (2 * n * B)) +
+    n ^ 2 * (M * D₁ * Real.exp (2 * (Fintype.card (Option R) : ℝ) * B)) +
+    n ^ 2 * (M * D₁ * Real.exp (2 * (Fintype.card (Option R) : ℝ) * B)) + n * (n + 1) *
+      (M * D₁ * D₁ * Real.exp (2 * (Fintype.card (Option (Option R)) : ℝ) * B))
+  refine ⟨max (P * Real.exp (2 * n * B)) K₂, fun ω₀ hfi s => ⟨(hbound hfi s Function.injective_id
+    hP fun w σ => (abs_mul_le_mul_of_abs_le le_rfl (hprod fun r => S[s, w, σ r])).trans_eq
+      (mul_comm _ _)).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)),
+    le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity))⟩⟩
+  refine (Finset.abs_replica_groups_le _ _ _ _ (by positivity)
+    (fun i j hij => hbound hfi s Function.injective_id hM fun w σ =>
+      hbase (hprod_ij i j hij fun r => S[s, w, σ r]) rfl)
+    (fun i => hbound hfi s (Option.some_injective R) (mul_nonneg hM hD0) fun w σ =>
+      hstep (hbase (hprod_i i fun r => S[s, w, σ (some r)]) rfl) (hD₁ _))
+    (fun j => hbound hfi s (Option.some_injective R) (mul_nonneg hM hD0) fun w σ =>
+      hstep (hbase (hprod_i j fun r => S[s, w, σ (some r)]) rfl) (hD₁ _))
+    (hbound hfi s ((Option.some_injective _).comp (Option.some_injective R))
+      (mul_nonneg (mul_nonneg hM hD0) hD0) fun w σ =>
+      hstep (hstep (hbase (hprod fun r => S[s, w, σ (some (some r))]) rfl) (hD₁ _))
+        (hD₁ _))).trans_eq ?_
+  ring
+
+include hπ horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ hψd hψ₂d hM₀ hM₁ hM₂ in
+/-- **Disorder-averaged Gaussian rotation derivative and integration by parts.** Averaging
+`hasDerivAt_integral_gaussian_tilted_rotation_ibp` over an outer measure `P₀` uses integrability of
+almost every section `f ω₀` under `pi(μ₀ ω₀)`, integrability of its first absolute moment under
+`P₀`, and almost-everywhere measurability of the quenched expectation at every angle. -/
+theorem hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp
+    (hf_mem : ∀ᵐ ω₀ ∂P₀, Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀))
+    (hf_int : Integrable (fun ω₀ => ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀)) P₀)
+    (hGm : ∀ s, AEStronglyMeasurable (fun ω₀ => avg[ω₀, s]) P₀) (s₀ : ℝ) :
+    HasDerivAt (fun s => ∫ ω₀, avg[ω₀, s] ∂P₀)
+      (Real.sin s₀ * Real.cos s₀ * ∫ ω₀, covGroups[ω₀, s₀] ∂P₀) s₀ := by
+  obtain ⟨K, hK⟩ := exists_forall_abs_rotation_average_le μ₀ π hπ X_sh Y_sh X_aux Y_aux hu hB hD₁ ψ
+    hM₀ hM₁ (f := f)
+  have hG_deriv : ∀ᵐ ω₀ ∂P₀, ∀ s, HasDerivAt (fun s' => avg[ω₀, s'])
+      (Real.sin s * Real.cos s * (covGroups[ω₀, s])) s := hf_mem.mono fun ω₀ hfi s =>
     hasDerivAt_integral_gaussian_tilted_rotation_ibp (μ₀ ω₀) π hπ X_sh Y_sh X_aux Y_aux
       horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hfi s
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P₀) Filter.univ_mem
-    (Filter.Eventually.of_forall hGm) ((hf_int.const_mul
-      (P * Real.exp (2 * (Fintype.card R : ℝ) * B))).mono' (hGm s₀)
-      (hf_mem.mono fun ω₀ hfi => abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst γ_sh
-        (μ₀ ω₀) γ_aux (hV s₀) (fun w q => hB _) Function.injective_id hfi hP
-        fun w σ => (abs_mul_le_mul_of_abs_le le_rfl (hprod fun r => S s₀ w (σ r))).trans_eq
-          (mul_comm _ _)))
+  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P₀) Filter.univ_mem
+    (Filter.Eventually.of_forall hGm) ((hf_int.const_mul K).mono' (hGm s₀)
+      (hf_mem.mono fun ω₀ hfi => (hK ω₀ hfi s₀).1))
     (aestronglyMeasurable_of_hasDerivAt_param (hG_deriv.mono fun _ hω => hω s₀) hGm)
     (hf_mem.mono fun ω₀ hfi s _ => (abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le
-      (Real.abs_sin_le_one s) (Real.abs_cos_le_one s)) (hK ω₀ hfi s)))
-    ((hf_int.const_mul K_dom).const_mul (1 * 1))
+      (Real.abs_sin_le_one s) (Real.abs_cos_le_one s)) (hK ω₀ hfi s).2))
+    ((hf_int.const_mul K).const_mul (1 * 1))
     (hG_deriv.mono fun _ hω s _ => hω s)).2.congr_deriv (integral_const_mul _ _)
+
+end RandomOldSystem
 
 end ProbabilityTheory

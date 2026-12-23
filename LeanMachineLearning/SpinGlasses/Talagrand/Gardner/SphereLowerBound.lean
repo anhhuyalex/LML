@@ -323,17 +323,12 @@ theorem exists_measureReal_gardnerVolume_lt_exp_le {τ α₀ ε : ℝ} (hτ : 0 
     (κ₁ := κ₁ + 3) (h₀ := 0) one_half_pos hα2 hτ he0
   obtain ⟨K₂, hK₂, hup⟩ := exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le
     (κ₁ := κ₁ + 3) (h₀ := 0) one_half_pos hα2 hτ he0
-  refine ⟨max (K₁ + (K₂ + K₂)) (max (Real.exp 1) (max (4 / w) (2 / ε))), by positivity,
-    fun N M hM τ' hτ' => ?_⟩
-  set K : ℝ := max (K₁ + (K₂ + K₂)) (max (Real.exp 1) (max (4 / w) (2 / ε))) with hK
-  rcases le_or_gt (N : ℝ) K with hNK | hNK
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
-      ((le_max_left _ _).trans (le_max_right _ _)) hNK)
-  have hN0' : (0 : ℝ) < N := lt_of_le_of_lt (by positivity) hNK
-  have hwN : 4 ≤ w * N := (div_le_iff₀' hw0).1 (((le_max_left _ _).trans ((le_max_right _ _).trans
-    (le_max_right _ _))).trans hNK.le)
-  have hεN : 2 ≤ ε * N := (div_le_iff₀' hε).1 (((le_max_right _ _).trans ((le_max_right _ _).trans
-    (le_max_right _ _))).trans hNK.le)
+  obtain ⟨K, hK, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt (max (4 / w) (2 / ε))
+    (add_pos hK₁ (add_pos hK₂ hK₂))
+  refine ⟨K, hK, fun N M hM τ' hτ' => hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_⟩
+  have hN0' : (0 : ℝ) < N := lt_of_le_of_lt (by positivity) hN
+  have hwN : 4 ≤ w * N := (div_le_iff₀' hw0).1 ((le_max_left _ _).trans hN.le)
+  have hεN : 2 ≤ ε * N := (div_le_iff₀' hε).1 ((le_max_right _ _).trans hN.le)
   obtain ⟨κ, hκ, hκ', q, ρ, hρ0, hρ1, hρ3, hc⟩ := hcrit (M / N) (by positivity)
     ((div_le_iff₀ hN0').2 hM)
   have hbox (j : ℕ) (hj : (j : ℝ) ≤ 3) : 1 / 2 ≤ κ + j * s ∧ κ + j * s ≤ κ₁ + 3 :=
@@ -352,8 +347,7 @@ theorem exists_measureReal_gardnerVolume_lt_exp_le {τ α₀ ε : ℝ} (hτ : 0 
     ((add_le_add e2 (((measureReal_union_le _ _).trans
       (add_le_add (e13 1 (by norm_num)) (e13 3 (by norm_num)))).trans
       (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₂ hK₂ hN0'.le))).trans
-    ((Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₁ (add_pos hK₂ hK₂) hN0'.le).trans
-      (Real.mul_exp_neg_div_le_mul_exp_neg_div (by positivity) (le_max_left _ _) hN0'.le))))
+    (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₁ (add_pos hK₂ hK₂) hN0'.le)))
   by_contra hgood
   simp only [mem_union, mem_ofPred_eq, not_or, not_lt, not_le, setIntegral_hardConstraint_eq_real,
     Nat.cast_one, Nat.cast_ofNat, one_mul] at hgood

@@ -151,9 +151,7 @@ private theorem eventually_truncate_eq {E : Type*} [TopologicalSpace E] {f : E �
   filter_upwards [eventually_ge_atTop (⌈|f x| + 1⌉₊)] with n hn
   have hxn : |f x| + 1 ≤ (n : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hn)
   filter_upwards [hf.abs.eventually_lt continuousAt_const (lt_add_one _)] with y hy
-  have hb : |f y| ≤ (n : ℝ) := hy.le.trans hxn
-  change max (-(n : ℝ)) (min n (f y)) = f y
-  rw [min_eq_right ((le_abs_self _).trans hb), max_eq_right (neg_le_of_abs_le hb)]
+  exact max_neg_min_left_eq_self (hy.le.trans hxn)
 
 private theorem tendsto_integral_slope_sq_of_cutoff_mul
     {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] {G : Measure E} [IsFiniteMeasure G]

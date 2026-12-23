@@ -38,6 +38,7 @@ that a smaller ball has a smaller rate.
 ## Main results
 
 * `SpinGlasses.tendsto_log_uniformSphereMeasure_hardConstraint_overlap`: the limit.
+* `SpinGlasses.tendsto_log_volume_ball`: the volume of a ball of radius `√n`.
 
 ## References
 
@@ -287,8 +288,9 @@ private theorem biSup_rate_zero :
     rw [thresholdLawHardInf_zero (by norm_num)]
     simp
 
-/-- The exponential rate of the scaled volume of the unit ball. -/
-private theorem tendsto_log_volume_ball (hE : ∀ i, Module.finrank ℝ (E i) = n i + 1)
+/-- **The exponential rate of the volume of a ball of radius `√n`** in dimension `n + 1` is
+`log (2 π e) / 2`. -/
+theorem tendsto_log_volume_ball (hE : ∀ i, Module.finrank ℝ (E i) = n i + 1)
     (he : ∀ i, ‖e i‖ = 1) (hn : Tendsto n l atTop) :
     Tendsto (fun i => ENNReal.log (ENNReal.ofReal (√(n i : ℝ) ^ n i) *
       volume ((fun z : E i => ‖z‖) ⁻¹' Icc 0 1)) / n i) l (𝓝 (c₀ : EReal)) := by

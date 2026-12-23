@@ -324,13 +324,81 @@ theorem abs_integral_integral_pi_tilted_le_of_abs_le_mul_comp {β R : Type*} [Me
   rw [mul_assoc, mul_comm (∫ _, _ ∂_)]
   exact mul_le_mul_of_nonneg_left hle hM
 
-/-- **Derivative of a quenched replica average.** For the parameters `r` near `t` the energy is at
-most `A` and `exp A ≤ K ω ∫ exp (E r ω ·) dμ`. The energy has a derivative `E'` with an envelope
-`b`, and the observable `Ψ` and its derivative `Ψ'` have the envelopes `c` and `β`. If `c`, `β`,
-`c b(σ_i)` and `c ∫ b dμ` are integrable for `P ⊗ μ^ι` with the weight `K ω ^ (|ι| + 1)`, then
-`d/dt 𝔼 ⟨Ψ⟩ = 𝔼 ⟨Ψ' + Ψ ∑ i, E'(σ_i)⟩ - |ι| 𝔼 ⟨Ψ E'(σ_none)⟩`, where the replica `none` is fresh.
-Neither `Ψ` nor `E'` has to be bounded. -/
-theorem hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope [NeZero μ] [SFinite P]
+/-! ### Integrability with the weight `K ω ^ N` -/
+
+omit [IsFiniteMeasure μ] in
+/-- An observable that is dominated by one which is integrable with the weight `K ω ^ N` is
+integrable with this weight. -/
+theorem integrable_pow_mul_of_abs_le {β : Type*} [MeasurableSpace β] {ν : Measure β} {K : Ω → ℝ}
+    (hKm : Measurable K) (hK0 : ∀ ω, 0 ≤ K ω) {N : ℕ} {X Y : Ω × β → ℝ}
+    (hY : Integrable (fun p => K p.1 ^ N * Y p) (P.prod ν))
+    (hX : AEStronglyMeasurable X (P.prod ν)) (h : ∀ p, |X p| ≤ Y p) :
+    Integrable (fun p => K p.1 ^ N * X p) (P.prod ν) :=
+  hY.mono' (((hKm.comp measurable_fst).pow_const N).aestronglyMeasurable.mul hX)
+    (ae_of_all _ fun p => by
+      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg (hK0 _) _)]
+      exact mul_le_mul_of_nonneg_left (h p) (pow_nonneg (hK0 _) _))
+
+/-- An observable that is integrable with a positive measurable weight is measurable. -/
+private theorem aestronglyMeasurable_of_integrable_pow_mul {β : Type*} [MeasurableSpace β]
+    {ν : Measure β} {K : Ω → ℝ} (hKm : Measurable K) (hK0 : ∀ ω, 0 < K ω) {N : ℕ} {X : Ω × β → ℝ}
+    (hX : Integrable (fun p => K p.1 ^ N * X p) (P.prod ν)) :
+    AEStronglyMeasurable X (P.prod ν) :=
+  (((hKm.comp measurable_fst).pow_const N).inv.aestronglyMeasurable.mul hX.1).congr
+    (ae_of_all _ fun p => inv_mul_cancel_left₀ (pow_pos (hK0 p.1) N).ne' (X p))
+
+section Weighted
+
+variable {E E' : Ω → α → ℝ} {A : ℝ} {K : Ω → ℝ} (hKm : Measurable K)
+  (hK : ∀ ω, Real.exp A ≤ K ω * ∫ a, Real.exp (E ω a) ∂μ)
+  (hE' : Measurable fun p : Ω × α => E' p.1 p.2) {b : Ω → α → ℝ} (hE'b : ∀ ω a, |E' ω a| ≤ b ω a)
+  {Ψ c : Ω × (ι → α) → ℝ} (hΨ : AEStronglyMeasurable Ψ (P.prod (Measure.pi fun _ => μ)))
+  (hΨc : ∀ p, |Ψ p| ≤ c p)
+
+omit [IsFiniteMeasure μ] in
+include hKm hE' hE'b hΨ hΨc in
+/-- An observable with the envelope `c`, times the sum over the replicas of a function with the
+envelope `b`, is integrable with the weight `K ω ^ N` if every `c b(σ_i)` is. -/
+private theorem integrable_pow_mul_mul_sum (hK0 : ∀ ω, 0 ≤ K ω) {N : ℕ}
+    (hcb : ∀ i, Integrable (fun p : Ω × (ι → α) => K p.1 ^ N * (c p * b p.1 (p.2 i)))
+      (P.prod (Measure.pi fun _ => μ))) :
+    Integrable (fun p : Ω × (ι → α) => K p.1 ^ N * (Ψ p * ∑ i, E' p.1 (p.2 i)))
+      (P.prod (Measure.pi fun _ => μ)) := by
+  simp only [Finset.mul_sum]
+  exact integrable_finsetSum _ fun i _ => integrable_pow_mul_of_abs_le hKm hK0 (hcb i)
+    (hΨ.mul (hE'.comp (measurable_fst.prodMk
+      ((measurable_pi_apply i).comp measurable_snd))).aestronglyMeasurable)
+    fun p => abs_mul_le_mul_of_abs_le (hΨc p) (hE'b _ _)
+
+include hKm hK hE' hE'b hΨ hΨc in
+/-- An observable with the envelope `c`, times the Gibbs average of a function with the envelope
+`b`, is integrable with the weight `K ω ^ N` if `c ∫ b dμ` is integrable with the weight
+`K ω ^ (N + 1)`. -/
+private theorem integrable_pow_mul_mul_integral_tilted
+    (hE : Measurable fun p : Ω × α => E p.1 p.2) (hA : ∀ ω a, E ω a ≤ A)
+    (hb : ∀ ω, Integrable (b ω) μ) {N : ℕ}
+    (hcμ : Integrable (fun p : Ω × (ι → α) => K p.1 ^ (N + 1) * (c p * ∫ a, b p.1 a ∂μ))
+      (P.prod (Measure.pi fun _ => μ))) :
+    Integrable (fun p : Ω × (ι → α) => K p.1 ^ N * (Ψ p * ∫ a, E' p.1 a ∂μ.tilted (E p.1)))
+      (P.prod (Measure.pi fun _ => μ)) :=
+  integrable_pow_mul_of_abs_le hKm
+    (fun ω => (one_le_measureReal_mul_of_exp_le_mul (hA ω) (hK ω)).1.le)
+    (Y := fun p => K p.1 * (c p * ∫ a, b p.1 a ∂μ))
+    (hcμ.congr (ae_of_all _ fun p => by ring))
+    (hΨ.mul ((stronglyMeasurable_integral_tilted_dep hE hE'.stronglyMeasurable).measurable.comp
+      measurable_fst).aestronglyMeasurable)
+    fun p => (abs_mul_le_mul_of_abs_le (hΨc p) (abs_integral_tilted_le_mul_integral_of_exp_le_mul
+      (hA p.1) (hK p.1) (hb p.1) (hE'b p.1))).trans_eq (by ring)
+
+end Weighted
+
+/-- The density of the replicas `σ` for the energy `e` of one replica. -/
+local notation "ρ[" e ", " σ "]" => Real.exp (Finset.sum Finset.univ (fun i => e (σ i)) -
+  (Fintype.card ι : ℝ) * Real.log (∫ a, Real.exp (e a) ∂μ))
+
+section Derivative
+
+variable [NeZero μ] [SFinite P]
     {E E' : ℝ → Ω → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
     (hE : ∀ r ∈ s, Measurable fun p : Ω × α => E r p.1 p.2)
     (hE' : ∀ r ∈ s, Measurable fun p : Ω × α => E' r p.1 p.2)
@@ -354,111 +422,115 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope [NeZero μ
       K p.1 ^ (Fintype.card ι + 1) * (c p.1 p.2 * b p.1 (p.2 i))) (P.prod (Measure.pi fun _ => μ)))
     (hcμ : Integrable (fun p : Ω × (ι → α) =>
       K p.1 ^ (Fintype.card ι + 1) * (c p.1 p.2 * ∫ a, b p.1 a ∂μ))
+      (P.prod (Measure.pi fun _ => μ)))
+
+omit [MeasurableSpace Ω] [NeZero μ] in
+include hA hK hb hE'b hΨc hΨ'β in
+/-- The envelope of the derivative of the density times the observable. -/
+private theorem abs_density_mul_deriv_le {r : ℝ} (hr : r ∈ s) (ω : Ω) (σ : ι → α) :
+    |ρ[E r ω, σ] * (Ψ' r ω σ + Ψ r ω σ * ∑ i, E' r ω (σ i) -
+        Fintype.card ι * (Ψ r ω σ * ∫ a, E' r ω a ∂μ.tilted (E r ω)))| ≤
+      K ω ^ Fintype.card ι * (β ω σ + ∑ i, c ω σ * b ω (σ i)) +
+        Fintype.card ι * (K ω ^ (Fintype.card ι + 1) * (c ω σ * ∫ a, b ω a ∂μ)) := by
+  have hdens := (abs_of_pos (Real.exp_pos _)).trans_le
+    (exp_sum_sub_card_mul_log_le (hA r hr ω) (hK r hr ω) σ)
+  have hsum : |Ψ r ω σ * ∑ i, E' r ω (σ i)| ≤ ∑ i, c ω σ * b ω (σ i) := by
+    rw [Finset.mul_sum]
+    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ =>
+      abs_mul_le_mul_of_abs_le (hΨc r hr _ _) (hE'b r hr _ _))
+  have hmean : |(Fintype.card ι : ℝ) * (Ψ r ω σ * ∫ a, E' r ω a ∂μ.tilted (E r ω))| ≤
+      Fintype.card ι * (c ω σ * (K ω * ∫ a, b ω a ∂μ)) := by
+    rw [abs_mul, Nat.abs_cast]
+    exact mul_le_mul_of_nonneg_left (abs_mul_le_mul_of_abs_le (hΨc r hr _ _)
+      (abs_integral_tilted_le_mul_integral_of_exp_le_mul (hA r hr ω) (hK r hr ω) (hb ω)
+        (hE'b r hr ω))) (Nat.cast_nonneg _)
+  refine (abs_mul_le_mul_of_abs_le hdens ((abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans
+    (add_le_add (hΨ'β r hr ω σ) hsum)) hmean))).trans_eq (by ring)
+
+include hs hE hE' hA hKm hK hb hE'b hd hΨ hΨc hΨ'β hΨd hc hβ hcb hcμ in
+/-- The derivative of the integral of the density times the observable. -/
+private theorem hasDerivAt_integral_density_mul
+    (hF' : AEStronglyMeasurable (fun p : Ω × (ι → α) => ρ[E t p.1, p.2] *
+      (Ψ' t p.1 p.2 + Ψ t p.1 p.2 * ∑ i, E' t p.1 (p.2 i) -
+        Fintype.card ι * (Ψ t p.1 p.2 * ∫ a, E' t p.1 a ∂μ.tilted (E t p.1))))
       (P.prod (Measure.pi fun _ => μ))) :
+    HasDerivAt (fun r => ∫ p : Ω × (ι → α), ρ[E r p.1, p.2] * Ψ r p.1 p.2
+        ∂(P.prod (Measure.pi fun _ => μ)))
+      (∫ p : Ω × (ι → α), ρ[E t p.1, p.2] * (Ψ' t p.1 p.2 + Ψ t p.1 p.2 * ∑ i, E' t p.1 (p.2 i) -
+        Fintype.card ι * (Ψ t p.1 p.2 * ∫ a, E' t p.1 a ∂μ.tilted (E t p.1)))
+        ∂(P.prod (Measure.pi fun _ => μ))) t := by
+  have ht := mem_of_mem_nhds hs
+  have hK0 ω := (one_le_measureReal_mul_of_exp_le_mul (hA t ht ω) (hK t ht ω)).1
+  have hF r (hr : r ∈ s) := (integrable_and_integral_integral_pi_tilted_eq (hE r hr) (hA r hr) hKm
+    (hK r hr) (Nat.le_succ _) (integrable_pow_mul_of_abs_le hKm (fun ω => (hK0 ω).le) hc (hΨ r hr)
+      fun p => hΨc r hr p.1 p.2)).1
+  have hβb : Integrable (fun p : Ω × (ι → α) => K p.1 ^ (Fintype.card ι + 1) *
+      (β p.1 p.2 + ∑ i, c p.1 p.2 * b p.1 (p.2 i))) (P.prod (Measure.pi fun _ => μ)) := by
+    simp only [mul_add, Finset.mul_sum]
+    exact hβ.add (integrable_finsetSum _ fun i _ => hcb i)
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (interior_mem_nhds.2 hs)
+    (eventually_of_mem hs fun r hr => (hF r hr).1) (hF t ht) hF'
+    (ae_of_all _ fun p r hr => abs_density_mul_deriv_le hA hK hb hE'b hΨc hΨ'β
+      (interior_subset hr) p.1 p.2)
+    ((integrable_smul_of_abs_le_pow (hA t ht) hKm (hK t ht) (C := 1) hβb
+      ((hKm.comp measurable_fst).pow_const _) (Nat.le_succ _) fun p => by
+        rw [one_mul, Function.comp_apply, abs_of_pos (pow_pos (hK0 _) _)]).add (hcμ.const_mul _))
+    (ae_of_all _ fun p r hr => ?_)).2
+  refine (hasDerivAt_exp_sum_sub_card_mul_log_mul (μ := μ) (mem_interior_iff_mem_nhds.1 hr)
+    (e := fun q => E q p.1) (e' := fun q => E' q p.1)
+    (fun q hq => (hE q hq).comp measurable_prodMk_left)
+    ((hE' r (interior_subset hr)).comp measurable_prodMk_left) (fun q hq => hA q hq p.1) (hb p.1)
+    (fun q hq => hE'b q hq p.1) (fun a q hq => hd p.1 a q hq) (hΨd p.1 p.2 r (interior_subset hr))
+    (hasDerivAt_const (Real.log (∫ a, Real.exp (E r p.1 a) ∂μ)) (1 : ℝ)) p.2).congr_deriv ?_
+    |>.congr_of_eventuallyEq (.of_forall fun q => by simp only [mul_one, smul_eq_mul])
+  ring
+
+include hs hE hE' hA hKm hK hb hE'b hd hΨ hΨ' hΨc hΨ'β hΨd hc hβ hcb hcμ in
+/-- **Derivative of a quenched replica average.** For the parameters `r` near `t` the energy is at
+most `A` and `exp A ≤ K ω ∫ exp (E r ω ·) dμ`. The energy has a derivative `E'` with an envelope
+`b`, and the observable `Ψ` and its derivative `Ψ'` have the envelopes `c` and `β`. If `c`, `β`,
+`c b(σ_i)` and `c ∫ b dμ` are integrable for `P ⊗ μ^ι` with the weight `K ω ^ (|ι| + 1)`, then
+`d/dt 𝔼 ⟨Ψ⟩ = 𝔼 ⟨Ψ' + Ψ ∑ i, E'(σ_i)⟩ - |ι| 𝔼 ⟨Ψ E'(σ_none)⟩`, where the replica `none` is fresh.
+Neither `Ψ` nor `E'` has to be bounded. -/
+theorem hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope :
     HasDerivAt (fun r => ∫ ω, ∫ σ, Ψ r ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E r ω)) ∂P)
       (∫ ω, ∫ σ, (Ψ' t ω σ + Ψ t ω σ * ∑ i, E' t ω (σ i))
           ∂(Measure.pi fun _ : ι => μ.tilted (E t ω)) ∂P -
         Fintype.card ι * ∫ ω, ∫ σ : Option ι → α, Ψ t ω (fun i => σ (some i)) * E' t ω (σ none)
           ∂(Measure.pi fun _ : Option ι => μ.tilted (E t ω)) ∂P) t := by
   have ht := mem_of_mem_nhds hs
-  have hEm r (hr : r ∈ s) ω : Measurable (E r ω) := (hE r hr).comp measurable_prodMk_left
-  have hE'm r (hr : r ∈ s) ω : Measurable (E' r ω) := (hE' r hr).comp measurable_prodMk_left
-  have hK0 ω : 0 < K ω := (one_le_measureReal_mul_of_exp_le_mul (hA t ht ω) (hK t ht ω)).1
-  have hKn (N : ℕ) : AEStronglyMeasurable (fun p : Ω × (ι → α) => K p.1 ^ N)
-      (P.prod (Measure.pi fun _ => μ)) :=
-    ((hKm.comp measurable_fst).pow_const N).aestronglyMeasurable
-  set n : ℝ := (Fintype.card ι : ℝ) with hn
-  have hdens r (hr : r ∈ s) ω (σ : ι → α) :
-      |Real.exp (∑ i, E r ω (σ i) - n * Real.log (∫ a, Real.exp (E r ω a) ∂μ))| ≤
-        K ω ^ Fintype.card ι :=
-    (abs_of_pos (Real.exp_pos _)).trans_le (exp_sum_sub_card_mul_log_le (hA r hr ω) (hK r hr ω) σ)
-  have hmono {X Y : Ω × (ι → α) → ℝ} {N : ℕ} (hY : Integrable (fun p => K p.1 ^ N * Y p)
-      (P.prod (Measure.pi fun _ => μ)))
-      (hX : AEStronglyMeasurable X (P.prod (Measure.pi fun _ => μ))) (h : ∀ p, |X p| ≤ Y p) :
-      Integrable (fun p => K p.1 ^ N • X p) (P.prod (Measure.pi fun _ => μ)) :=
-    hY.mono' ((hKn N).smul hX) (ae_of_all _ fun p => by
-      rw [norm_smul, Real.norm_of_nonneg (pow_pos (hK0 _) _).le]
-      exact mul_le_mul_of_nonneg_left (h p) (pow_pos (hK0 _) _).le)
-  have hΨi r (hr : r ∈ s) := hmono hc (hΨ r hr) fun p => hΨc r hr p.1 p.2
-  have hΨE' r (hr : r ∈ s) ω (σ : ι → α) : |Ψ' r ω σ + Ψ r ω σ * ∑ i, E' r ω (σ i)| ≤
-      β ω σ + ∑ i, c ω σ * b ω (σ i) := by
-    refine (abs_add_le _ _).trans (add_le_add (hΨ'β r hr _ _) ?_)
-    rw [Finset.mul_sum]
-    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ =>
-      abs_mul_le_mul_of_abs_le (hΨc r hr _ _) (hE'b r hr _ _))
-  have hβb : Integrable (fun p : Ω × (ι → α) => K p.1 ^ (Fintype.card ι + 1) *
-      (β p.1 p.2 + ∑ i, c p.1 p.2 * b p.1 (p.2 i))) (P.prod (Measure.pi fun _ => μ)) := by
-    simp only [mul_add, Finset.mul_sum]
-    exact hβ.add (integrable_finsetSum _ fun i _ => hcb i)
-  have hX₁ := hmono (X := fun p => Ψ' t p.1 p.2 + Ψ t p.1 p.2 * ∑ i, E' t p.1 (p.2 i)) hβb
-    (hΨ'.add ((hΨ t ht).mul (Finset.measurable_sum _ fun i _ => (hE' t ht).comp
-      (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))).aestronglyMeasurable))
-    fun p => hΨE' t ht p.1 p.2
-  have hMb r (hr : r ∈ s) ω := abs_integral_tilted_le_mul_integral_of_exp_le_mul
-    (hA r hr ω) (hK r hr ω) (hb ω) (hE'b r hr ω)
-  have hΨm r (hr : r ∈ s) ω (σ : ι → α) :
-      |Ψ r ω σ * (∫ a, E' r ω a ∂μ.tilted (E r ω)) * (-n)| ≤ K ω * (c ω σ * ∫ a, b ω a ∂μ) * n := by
-    rw [abs_mul, abs_neg, hn, Nat.abs_cast]
-    exact mul_le_mul_of_nonneg_right ((abs_mul_le_mul_of_abs_le (hΨc r hr _ _)
-      (hMb r hr ω)).trans_eq (by ring)) (Nat.cast_nonneg _)
-  have hcμ' : Integrable (fun p : Ω × (ι → α) => K p.1 ^ Fintype.card ι *
-      (K p.1 * (c p.1 p.2 * ∫ a, b p.1 a ∂μ) * n)) (P.prod (Measure.pi fun _ => μ)) :=
-    (hcμ.mul_const n).congr (ae_of_all _ fun p => by ring)
-  have hX₂ := hmono (X := fun p => Ψ t p.1 p.2 * (∫ a, E' t p.1 a ∂μ.tilted (E t p.1)) * (-n)) hcμ'
-    (((hΨ t ht).mul ((stronglyMeasurable_integral_tilted_dep (hE t ht)
-      (hE' t ht).stronglyMeasurable).measurable.comp measurable_fst).aestronglyMeasurable).mul_const
-        _) fun p => hΨm t ht p.1 p.2
-  have hF r (hr : r ∈ s) := integrable_and_integral_integral_pi_tilted_eq (hE r hr) (hA r hr) hKm
-    (hK r hr) (Nat.le_succ _) (hΨi r hr)
+  have hK0 ω := (one_le_measureReal_mul_of_exp_le_mul (hA t ht ω) (hK t ht ω)).1.le
+  have hF r (hr : r ∈ s) := (integrable_and_integral_integral_pi_tilted_eq (hE r hr) (hA r hr) hKm
+    (hK r hr) (Nat.le_succ _) (integrable_pow_mul_of_abs_le hKm hK0 hc (hΨ r hr)
+      fun p => hΨc r hr p.1 p.2)).2
   have h₁ := integrable_and_integral_integral_pi_tilted_eq (hE t ht) (hA t ht) hKm (hK t ht)
-    (Nat.le_succ _) hX₁
+    (Nat.le_succ _) (X := fun p => Ψ' t p.1 p.2 + Ψ t p.1 p.2 * ∑ i, E' t p.1 (p.2 i))
+    (((integrable_pow_mul_of_abs_le hKm hK0 hβ hΨ' fun p => hΨ'β t ht p.1 p.2).add
+      (integrable_pow_mul_mul_sum hKm (hE' t ht) (hE'b t ht) (hΨ t ht)
+        (fun p => hΨc t ht p.1 p.2) hK0 hcb)).congr (ae_of_all _ fun p => (mul_add _ _ _).symm))
   have h₂ := integrable_and_integral_integral_pi_tilted_eq (hE t ht) (hA t ht) hKm (hK t ht) le_rfl
-    hX₂
-  simp only [smul_eq_mul] at hF h₁ h₂
-  have hder ω (σ : ι → α) r (hr : r ∈ interior s) :=
-    hasDerivAt_exp_sum_sub_card_mul_log_mul (μ := μ)
-    (mem_interior_iff_mem_nhds.1 hr) (e := fun q => E q ω) (e' := fun q => E' q ω)
-    (fun q hq => hEm q hq ω) (hE'm r (interior_subset hr) ω) (fun q hq => hA q hq ω) (hb ω)
-    (fun q hq => hE'b q hq ω) (fun a q hq => hd ω a q hq) (hΨd ω σ r (interior_subset hr))
-    (hasDerivAt_const (Real.log (∫ a, Real.exp (E r ω a) ∂μ)) (1 : ℝ)) σ
-  simp only [mul_one, zero_sub] at hder
-  have hmain := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (μ := P.prod (Measure.pi fun _ => μ))
-    (F := fun r (p : Ω × (ι → α)) => Real.exp (∑ i, E r p.1 (p.2 i) -
-      n * Real.log (∫ a, Real.exp (E r p.1 a) ∂μ)) * Ψ r p.1 p.2)
-    (F' := fun r (p : Ω × (ι → α)) => Real.exp (∑ i, E r p.1 (p.2 i) -
-      n * Real.log (∫ a, Real.exp (E r p.1 a) ∂μ)) *
-        (Ψ' r p.1 p.2 + Ψ r p.1 p.2 * ∑ i, E' r p.1 (p.2 i) +
-          Ψ r p.1 p.2 * (∫ a, E' r p.1 a ∂μ.tilted (E r p.1)) * (-n)))
-    (bound := fun p => K p.1 ^ Fintype.card ι * (β p.1 p.2 + ∑ i, c p.1 p.2 * b p.1 (p.2 i) +
-      K p.1 * (c p.1 p.2 * ∫ a, b p.1 a ∂μ) * n))
-    (interior_mem_nhds.2 hs) (eventually_of_mem hs fun r hr => (hF r hr).1.1) (hF t ht).1
-    ((h₁.1.add h₂.1).1.congr (ae_of_all _ fun p => (mul_add _ _ _).symm))
-    (ae_of_all _ fun p r hr => abs_mul_le_mul_of_abs_le (hdens r (interior_subset hr) _ _)
-      ((abs_add_le _ _).trans (add_le_add (hΨE' r (interior_subset hr) _ _)
-        (hΨm r (interior_subset hr) _ _))))
-    (((integrable_smul_of_abs_le_pow (hA t ht) hKm (hK t ht) (C := 1) hβb
-      ((hKm.comp measurable_fst).pow_const _) (Nat.le_succ _) fun p => by
-        rw [one_mul, Function.comp_apply, abs_of_pos (pow_pos (hK0 _) _)]).add hcμ').congr
-          (ae_of_all _ fun p => (mul_add _ _ _).symm))
-    (ae_of_all _ fun p r hr => hder p.1 p.2 r hr)).2
-  refine (hmain.congr_of_eventuallyEq (eventually_of_mem hs fun r hr => (hF r hr).2)).congr_deriv ?_
-  have hfresh := ae_integral_pi_tilted_mul_integral_tilted (E := E t) (hΨ t ht) (hE'm t ht)
-  refine (integral_congr_ae (ae_of_all _ fun p => mul_add _ _ _)).trans
-    ((integral_add h₁.1 h₂.1).trans ?_)
-  rw [← h₁.2, ← h₂.2, sub_eq_add_neg, ← neg_mul, mul_comm (-n)]
+    (X := fun p => Ψ t p.1 p.2 * ∫ a, E' t p.1 a ∂μ.tilted (E t p.1))
+    (integrable_pow_mul_mul_integral_tilted hKm (hK t ht) (hE' t ht) (hE'b t ht) (hΨ t ht)
+      (fun p => hΨc t ht p.1 p.2) (hE t ht) (hA t ht) hb hcμ)
+  have h₃ : ∀ p : Ω × (ι → α), ρ[E t p.1, p.2] • (Ψ' t p.1 p.2 + Ψ t p.1 p.2 *
+      ∑ i, E' t p.1 (p.2 i)) - Fintype.card ι * (ρ[E t p.1, p.2] • (Ψ t p.1 p.2 *
+        ∫ a, E' t p.1 a ∂μ.tilted (E t p.1))) = ρ[E t p.1, p.2] * (Ψ' t p.1 p.2 + Ψ t p.1 p.2 *
+      ∑ i, E' t p.1 (p.2 i) - Fintype.card ι * (Ψ t p.1 p.2 *
+        ∫ a, E' t p.1 a ∂μ.tilted (E t p.1))) := fun p => by simp only [smul_eq_mul]; ring
+  refine ((hasDerivAt_integral_density_mul hs hE hE' hA hKm hK hb hE'b hd hΨ hΨc hΨ'β hΨd hc hβ hcb
+    hcμ ((h₁.1.sub (h₂.1.const_mul _)).1.congr (ae_of_all _ h₃))).congr_of_eventuallyEq
+      (eventually_of_mem hs hF)).congr_deriv ?_
+  rw [← integral_congr_ae (ae_of_all _ h₃), integral_sub h₁.1 (h₂.1.const_mul _),
+    integral_const_mul, ← h₁.2, ← h₂.2]
   simp only [integral_mul_const]
-  rw [integral_congr_ae hfresh]
+  rw [integral_congr_ae (ae_integral_pi_tilted_mul_integral_tilted (E := E t) (e := E' t)
+    (hΨ t ht) fun ω => (hE' t ht).comp measurable_prodMk_left)]
 
-/-- **Gaussian integration by parts for a quenched replica average, in one coordinate of the
-disorder.** Let `c` be a standard Gaussian coordinate of `P`, and let `E'` and `Ψ'` be the
-derivatives of the energy and of the observable along its lines. Then
-`𝔼 [⟨c Ψ⟩ g(log Z)] = 𝔼 [⟨Ψ' + Ψ ∑ i, E'(σ_i)⟩ g(log Z)] +
-𝔼 [⟨Ψ E'(σ_none)⟩ (g' - |ι| g)(log Z)]`, where the replica `none` is fresh. The energy is at most
-`A` with `exp A ≤ K ω Z ω`, its derivative has an integrable envelope `b` on the state space, and
-`c Ψ`, `Ψ`, `Ψ'` and `|Ψ| b(σ_i)` are integrable with the weight `K ω ^ (|ι| + 1)`. -/
-theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_integral_pi_tilted_mul_comp_log
-    [NeZero μ] [SFinite P] {c : Ω → ℝ} {upd : Ω → ℝ → Ω}
+end Derivative
+
+section Stein
+
+variable [NeZero μ] [SFinite P] {c : Ω → ℝ} {upd : Ω → ℝ → Ω}
     (hP : ProbabilityTheory.IsStdGaussianCoord P c upd)
     (hupd : ∀ ω, upd ω (c ω) = ω) {E E' : Ω → α → ℝ}
     (hE : Measurable fun p : Ω × α => E p.1 p.2) (hE' : Measurable fun p : Ω × α => E' p.1 p.2)
@@ -478,7 +550,49 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_integral_pi_tilted_
     (hΨd : ∀ ω σ, HasDerivAt (fun q => Ψ (upd ω q) σ) (Ψ' ω σ) (c ω))
     {g : ℝ → ℝ} (hg : Differentiable ℝ g) {C C' : ℝ}
     (hgC : ∀ ω, |g (Real.log (∫ a, Real.exp (E ω a) ∂μ))| ≤ C)
-    (hgC' : ∀ ω, |deriv g (Real.log (∫ a, Real.exp (E ω a) ∂μ))| ≤ C') :
+    (hgC' : ∀ ω, |deriv g (Real.log (∫ a, Real.exp (E ω a) ∂μ))| ≤ C')
+
+/-- The log partition function of one replica. -/
+local notation "L[" ω "]" => Real.log (∫ a, Real.exp (E ω a) ∂μ)
+
+include hP hupd hE hE' hA hb hE'b hd hΨd hg in
+/-- Stein's identity for the density times the observable and a function of `log Z`. -/
+private theorem integral_coord_mul_density_mul
+    (h₁ : Integrable (fun p : Ω × (ι → α) => ρ[E p.1, p.2] * (c p.1 * Ψ p.1 p.2 * g L[p.1]))
+      (P.prod (Measure.pi fun _ => μ)))
+    (h₂ : Integrable (fun p : Ω × (ι → α) => ρ[E p.1, p.2] *
+        ((Ψ' p.1 p.2 + Ψ p.1 p.2 * ∑ i, E' p.1 (p.2 i)) * g L[p.1]) + ρ[E p.1, p.2] *
+        (Ψ p.1 p.2 * (∫ a, E' p.1 a ∂μ.tilted (E p.1)) *
+          (deriv g L[p.1] - Fintype.card ι * g L[p.1])))
+      (P.prod (Measure.pi fun _ => μ))) :
+    ∫ p : Ω × (ι → α), ρ[E p.1, p.2] * (c p.1 * Ψ p.1 p.2 * g L[p.1])
+        ∂(P.prod (Measure.pi fun _ => μ)) =
+      ∫ p : Ω × (ι → α), ρ[E p.1, p.2] *
+        ((Ψ' p.1 p.2 + Ψ p.1 p.2 * ∑ i, E' p.1 (p.2 i)) * g L[p.1]) + ρ[E p.1, p.2] *
+        (Ψ p.1 p.2 * (∫ a, E' p.1 a ∂μ.tilted (E p.1)) *
+          (deriv g L[p.1] - Fintype.card ι * g L[p.1])) ∂(P.prod (Measure.pi fun _ => μ)) := by
+  have hc p : ρ[E (Prod.fst p), Prod.snd p] * (c p.1 * Ψ p.1 p.2 * g L[p.1]) =
+      c p.1 * (ρ[E (Prod.fst p), Prod.snd p] * (Ψ p.1 p.2 * g L[p.1])) := by ring
+  simp only [hc] at h₁ ⊢
+  refine hP.prod_left (Q := Measure.pi fun _ : ι => μ)
+    (fun p => ρ[E (Prod.fst p), Prod.snd p] * (Ψ p.1 p.2 * g L[p.1])) _ h₁ h₂ fun p => ?_
+  have h := hasDerivAt_exp_sum_sub_card_mul_log_mul (μ := μ) (t := c p.1) univ_mem
+    (e := fun q => E (upd p.1 q)) (e' := fun q => E' (upd p.1 q))
+    (fun q _ => hE.comp measurable_prodMk_left) (hE'.comp measurable_prodMk_left)
+    (fun q _ => hA _) hb (fun q _ => hE'b _) (fun a q _ => hd p.1 a q)
+    (hΨd p.1 p.2) (hg _).hasDerivAt p.2
+  simp only [hupd] at h
+  exact h.congr_deriv (by ring)
+
+include hP hupd hE hE' hA hKm hK hb hE'b hd hcΨ hΨ hΨ' hΨb hΨd hg hgC hgC' in
+/-- **Gaussian integration by parts for a quenched replica average, in one coordinate of the
+disorder.** Let `c` be a standard Gaussian coordinate of `P`, and let `E'` and `Ψ'` be the
+derivatives of the energy and of the observable along its lines. Then
+`𝔼 [⟨c Ψ⟩ g(log Z)] = 𝔼 [⟨Ψ' + Ψ ∑ i, E'(σ_i)⟩ g(log Z)] +
+𝔼 [⟨Ψ E'(σ_none)⟩ (g' - |ι| g)(log Z)]`, where the replica `none` is fresh. The energy is at most
+`A` with `exp A ≤ K ω Z ω`, its derivative has an integrable envelope `b` on the state space, and
+`c Ψ`, `Ψ`, `Ψ'` and `|Ψ| b(σ_i)` are integrable with the weight `K ω ^ (|ι| + 1)`. -/
+theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_integral_pi_tilted_mul_comp_log :
     ∫ ω, (∫ σ, c ω * Ψ ω σ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) *
         g (Real.log (∫ a, Real.exp (E ω a) ∂μ)) ∂P =
       ∫ ω, (∫ σ, (Ψ' ω σ + Ψ ω σ * ∑ i, E' ω (σ i))
@@ -488,83 +602,41 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_integral_pi_tilted_
           ∂(Measure.pi fun _ : Option ι => μ.tilted (E ω))) *
           (deriv g (Real.log (∫ a, Real.exp (E ω a) ∂μ)) -
             Fintype.card ι * g (Real.log (∫ a, Real.exp (E ω a) ∂μ))) ∂P := by
-  have hEm ω : Measurable (E ω) := hE.comp measurable_prodMk_left
-  have hE'm ω : Measurable (E' ω) := hE'.comp measurable_prodMk_left
   have hK0 ω : 0 < K ω := (one_le_measureReal_mul_of_exp_le_mul (hA ω) (hK ω)).1
-  set n : ℝ := (Fintype.card ι : ℝ) with hn
-  set L := fun ω => Real.log (∫ a, Real.exp (E ω a) ∂μ) with hL
-  set m := fun ω => ∫ a, E' ω a ∂μ.tilted (E ω) with hm
-  have hLm : Measurable L :=
+  have hΨm := aestronglyMeasurable_of_integrable_pow_mul hKm hK0 hΨ
+  have hLm : Measurable fun ω => L[ω] :=
     (hE.exp.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable.log
-  have hmm : Measurable m :=
-    (stronglyMeasurable_integral_tilted_dep hE hE'.stronglyMeasurable).measurable
-  have hS : Integrable (fun p : Ω × (ι → α) => K p.1 ^ (Fintype.card ι + 1) *
-      (Ψ' p.1 p.2 + Ψ p.1 p.2 * ∑ i, E' p.1 (p.2 i))) (P.prod (Measure.pi fun _ => μ)) := by
-    simp only [mul_add, Finset.mul_sum]
-    refine hΨ'.add (integrable_finsetSum _ fun i _ => (hΨb i).mono' ?_
-      (ae_of_all _ fun p => ?_))
-    · simp only [← mul_assoc]
-      exact hΨ.1.mul (hE'.comp (measurable_fst.prodMk
-        ((measurable_pi_apply i).comp measurable_snd))).aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (pow_pos (hK0 _) _)]
-      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hE'b _ _) (abs_nonneg _))
-        (pow_pos (hK0 _) _).le
+  have hgm : Measurable fun ω => g L[ω] := hg.continuous.measurable.comp hLm
+  have hg'm : Measurable fun ω => deriv g L[ω] - Fintype.card ι * g L[ω] :=
+    ((measurable_deriv g).comp hLm).sub (hgm.const_mul _)
+  obtain ⟨B, hB⟩ : ∃ B, ∀ ω, |deriv g L[ω] - Fintype.card ι * g L[ω]| ≤ B :=
+    exists_abs_le_sub ⟨C', hgC'⟩ (exists_abs_le_mul (exists_abs_le_const _) ⟨C, hgC⟩)
   have hbdd {X : Ω × (ι → α) → ℝ} {N : ℕ}
       (hX : Integrable (fun p => K p.1 ^ N * X p) (P.prod (Measure.pi fun _ => μ)))
       {h : Ω → ℝ} (hh : Measurable h) {B : ℝ} (hB : ∀ ω, |h ω| ≤ B) :
       Integrable (fun p => K p.1 ^ N • (X p * h p.1)) (P.prod (Measure.pi fun _ => μ)) :=
     (hX.mul_bdd (g := fun p => h p.1) (hh.comp measurable_fst).aestronglyMeasurable
       (ae_of_all _ fun p => hB p.1)).congr (ae_of_all _ fun p => mul_assoc _ _ _)
-  have hgm : Measurable fun ω => g (L ω) := hg.continuous.measurable.comp hLm
-  have hg'm : Measurable fun ω => deriv g (L ω) - n * g (L ω) :=
-    ((measurable_deriv g).comp hLm).sub (hgm.const_mul n)
-  have hg'b ω : |deriv g (L ω) - n * g (L ω)| ≤ C' + n * C := by
-    refine (abs_sub _ _).trans (add_le_add (hgC' ω) ?_)
-    rw [abs_mul, Nat.abs_cast]
-    gcongr
-    exact hgC ω
-  have hΨm : Integrable (fun p : Ω × (ι → α) => K p.1 ^ Fintype.card ι * (Ψ p.1 p.2 * m p.1))
-      (P.prod (Measure.pi fun _ => μ)) :=
-    (integrable_smul_of_abs_le_pow hA hKm hK hΨ (C := ∫ a, b a ∂μ)
-      (((hKm.pow_const (Fintype.card ι)).mul hmm).comp measurable_fst) le_rfl fun p => by
-        rw [Function.comp_apply, Pi.mul_apply, abs_mul, abs_of_pos (pow_pos (hK0 _) _), pow_succ]
-        exact (mul_le_mul_of_nonneg_left (abs_integral_tilted_le_mul_integral_of_exp_le_mul
-          (hA _) (hK _) hb (hE'b _)) (pow_pos (hK0 _) _).le).trans_eq (by ring)).congr
-      (ae_of_all _ fun p => by
-        simp only [Function.comp_apply, Pi.mul_apply, smul_eq_mul]; ring)
   have h₁ := integrable_and_integral_integral_pi_tilted_eq hE hA hKm hK (Nat.le_succ _)
     (hbdd hcΨ hgm hgC)
   have h₂ := integrable_and_integral_integral_pi_tilted_eq hE hA hKm hK (Nat.le_succ _)
-    (hbdd hS hgm hgC)
-  have h₃ := integrable_and_integral_integral_pi_tilted_eq hE hA hKm hK le_rfl (hbdd hΨm hg'm hg'b)
-  have hstein := hP.prod_left (Q := Measure.pi fun _ : ι => μ)
-    (fun p => Real.exp (∑ i, E p.1 (p.2 i) - n * L p.1) * (Ψ p.1 p.2 * g (L p.1))) _
-    (h₁.1.congr (ae_of_all _ fun p => by simp only [smul_eq_mul]; ring))
-    (h₂.1.add h₃.1) (fun p => by
-      have h := hasDerivAt_exp_sum_sub_card_mul_log_mul (μ := μ) (t := c p.1) univ_mem
-        (e := fun q => E (upd p.1 q)) (e' := fun q => E' (upd p.1 q)) (fun q _ => hEm _) (hE'm _)
-        (fun q _ => hA _) hb (fun q _ => hE'b _) (fun a q _ => hd p.1 a q)
-        (hΨd p.1 p.2) (hg _).hasDerivAt p.2
-      simp only [hupd] at h
-      exact h.congr_deriv (by simp only [Pi.add_apply, smul_eq_mul, hm, hL, hn]; ring))
-  have hΨae : AEStronglyMeasurable (fun p : Ω × (ι → α) => Ψ p.1 p.2)
-      (P.prod (Measure.pi fun _ => μ)) := by
-    refine (integrable_smul_of_abs_le_pow hA hKm hK hΨ (C := 1) (g := fun _ => 1)
-      measurable_const (Nat.zero_le _) fun p => by simp).1.congr (ae_of_all _ fun p => ?_)
-    simp only [smul_eq_mul, one_mul]
-  have hfresh := ae_integral_pi_tilted_mul_integral_tilted (E := E) hΨae hE'm
-  calc _ = ∫ ω, ∫ σ, c ω * Ψ ω σ * g (L ω) ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P := by
-        simp only [integral_mul_const, hL]
-    _ = _ := h₁.2
-    _ = _ := (integral_congr_ae (ae_of_all _ fun p => by
-      simp only [smul_eq_mul]; ring)).trans hstein
-    _ = _ := by
-        simp only [Pi.add_apply]
-        rw [integral_add h₂.1 h₃.1, ← h₂.2, ← h₃.2]
-        simp only [integral_mul_const]
-        congr 1
-        refine integral_congr_ae (hfresh.mono fun ω hω => ?_)
-        simp only [hm] at hω ⊢
-        rw [hω]
+    (hbdd (X := fun p => Ψ' p.1 p.2 + Ψ p.1 p.2 * ∑ i, E' p.1 (p.2 i)) ((hΨ'.add
+      (integrable_pow_mul_mul_sum hKm hE' hE'b hΨm (fun _ => le_rfl) (fun ω => (hK0 ω).le)
+        hΨb)).congr (ae_of_all _ fun p => (mul_add _ _ _).symm)) hgm hgC)
+  have h₃ := integrable_and_integral_integral_pi_tilted_eq hE hA hKm hK le_rfl
+    (hbdd (X := fun p => Ψ p.1 p.2 * ∫ a, E' p.1 a ∂μ.tilted (E p.1))
+      (integrable_pow_mul_mul_integral_tilted hKm hK hE' hE'b hΨm (fun _ => le_rfl) hE hA
+        (fun _ => hb) ((hΨ.abs.mul_const (∫ a, b a ∂μ)).congr (ae_of_all _ fun p => by
+          simp only [abs_mul, abs_of_pos (pow_pos (hK0 p.1) _), mul_assoc]))) hg'm hB)
+  have h := integral_coord_mul_density_mul hP hupd hE hE' hA hb hE'b hd hΨd hg h₁.1 (h₂.1.add h₃.1)
+  simp only [← smul_eq_mul (Real.exp _)] at h
+  rw [integral_add h₂.1 h₃.1, ← h₁.2, ← h₂.2, ← h₃.2] at h
+  simp only [integral_mul_const] at h
+  refine h.trans (congrArg _ (integral_congr_ae
+    ((ae_integral_pi_tilted_mul_integral_tilted (E := E) (e := E') hΨm
+      fun ω => hE'.comp measurable_prodMk_left).mono fun ω hω => ?_)))
+  exact congrArg (· * _) hω
+
+end Stein
 
 end MeasureTheory

@@ -8383,18 +8383,76 @@ Then Theorem~\ref{thm:sg-tal:st-overlap-ldp}(1), (2) hold for the rows $g_k=y_kX
 The law of $yX$ is Lemma~\ref{lem:sg-tal:st-model-rows}. For $c<\frac12$ and a Gaussian variable $S$ of variance $1$ we have $\mathbb Ee^{cS^2}<\infty$. In the logistic model the density is at most $2$, so $\mathbb Ee^{cS^2}$ is finite too.
 \end{proof}
 
-\begin{remark}[The exponential moment is needed for exponential error bounds]\label{rem:sg-tal:st-exponential-moment-sharp}
-This remark is not formalized. Let $\alpha>0$, let $S_1,S_2,\dots$ be independent with one law, and let $G_k$ be independent standard Gaussian vectors in $\mathbb R^N$, independent of the
-$S_k$. Let $M_N/N\to\alpha$, and let $A_I$ be the set of the unit vectors $(x,y)\in\mathbb R\times\mathbb R^N$ with $x\in I$ and $xS_k+\langle G_k,y\rangle\ge\kappa$ for $k\le M_N$. Suppose that $\frac1N\log\sigma(A_I)$ tends
-to a real number $\ell$ in probability; for $\alpha<1$ and $\mathbb ES^2<\infty$ this is Theorem~\ref{thm:sg-tal:st-sphere-rate}(2). If $I\subseteq[x_0,1]$ with $x_0>0$, and $\mathbb Ee^{cS_-^2}=\infty$ for every $c>0$, then the error probabilities are not exponentially small: for no
-$\varepsilon,K>0$ is $\mathbb P(\frac1N\log\sigma(A_I)<\ell-\varepsilon)\le Ke^{-N/K}$ for all large $N$. So for a bound of this form a condition such as
-$\mathbb Ee^{cS^2}<\infty$ for some $c>0$ cannot be dropped.
+\begin{lemma}[The area of a part of a sphere]\label{lem:sg-tal:sphere-area}
+  \lean{TauCeti.Probability.euclideanHausdorffMeasure_sphere_inter,
+        SpinGlasses.tendsto_log_volume_ball,
+        SpinGlasses.tendsto_log_sqrt_pow_mul_roundSphereVolume}
+  \leanok
+Let $|A|$ be the $(d-1)$-dimensional area of a Borel subset $A$ of a sphere around the origin in a Euclidean space $E$ of dimension $d$. This is the Hausdorff measure with the usual normalization. Let $\sigma$ be the uniform
+probability measure on the unit sphere.
+\begin{enumerate}
+\item For $r>0$ and a Borel set $A\subseteq E$ we have $|A\cap\{\|\theta\|=r\}|=|\{\|\theta\|=r\}|\,\sigma\{u:ru\in A\}$.
+\item If $a_d$ is the area of the sphere of radius $\sqrt d$ in dimension $d$, then $\frac1d\log a_d\to\frac12\log(2\pi e)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-overlap-volume-rate}
+(1) The map $u\mapsto ru$ multiplies the area by $r^{d-1}$, and on the unit sphere the area is a multiple of $\sigma$. (2) Let $N=d-1$ and let $b$ be the volume of the unit ball in dimension $d$. The unit sphere has the area $db$, so
+$a_d=d^{N/2}\,d\,b$. Without constraints and with $J=[-1,1]$, Theorem~\ref{thm:sg-tal:st-overlap-volume-rate} gives $\frac1N\log(N^{N/2}b)\to\frac12\log(2\pi e)$, because $\sup_{|x|<1}\frac12\log(1-x^2)=0$. The remaining factor
+$d\,(d/N)^{N/2}$ is at most $d\sqrt e$, so it does not change the rate.
+\end{proof}
 
-\emph{Proof.} Let $A=3/x_0$ and let $N$ be large. If $S_1\le-A\sqrt N$ and $\|G_1\|\le2\sqrt N$, then for $x\ge x_0$ the first constraint needs $\langle G_1,y\rangle\ge\kappa+3\sqrt N>2\sqrt N$, which is
-impossible for $\|y\|\le1$. So $A_I$ is empty. Let $\eta>0$. If $\mathbb P(S_-\ge t)<e^{-\eta t^2/A^2}$ held for all large $t$, then $\mathbb Ee^{cS_-^2}<\infty$ for $c<\eta/A^2$. So there are
-$t_j\to\infty$ with $\mathbb P(S_-\ge t_j)\ge e^{-\eta t_j^2/A^2}$. For $N_j=\lfloor t_j^2/A^2\rfloor$ we get $\mathbb P(S_1\le-A\sqrt{N_j})\ge e^{-\eta(N_j+1)}$. The event $\|G_1\|\le2\sqrt{N_j}$ is
-independent of $S_1$ and its probability tends to $1$. Since $\eta$ is arbitrary, no bound $Ke^{-N/K}$ holds. An example is the Laplace law, where $\mathbb ES^2<\infty$. \qed
-\end{remark}
+\begin{theorem}[Chen and El Alaoui, Theorem~3.1(1), for the area]\label{thm:sg-tal:st-interpolator-area}
+  \lean{SpinGlasses.exists_measureReal_not_exp_le_area_le_exp,
+        SpinGlasses.isProbabilityMeasure_logisticOverlap, SpinGlasses.isProbabilityMeasure_logisticData,
+        SpinGlasses.gaussianMixture_area_interpolators, SpinGlasses.logistic_area_interpolators}
+  \leanok
+  \uses{thm:sg-tal:st-overlap-ldp, thm:sg-tal:st-interpolator-models}
+Let $d=N+1$ be the dimension of $E_N$, and let $Z$ be a standard Gaussian variable.
+\begin{enumerate}
+\item In the setting of Theorem~\ref{thm:sg-tal:st-overlap-ldp}(1) let $A'_I$ be the set of the points $\theta\in E_N$ with $\|\theta\|=\sqrt d$, $\langle g_k,\theta\rangle\ge\kappa\sqrt d$ for all $k$ and $\langle e,\theta\rangle/\sqrt d\in I$. For
+every $\varepsilon>0$ there is $K>0$ such that for all $N$, outside an event of probability at most $Ke^{-N/K}$,
+\[
+e^{d(L+\frac12\log(2\pi e)-\varepsilon)}\le|A'_I|\le e^{d(L+\frac12\log(2\pi e)+\varepsilon)} .
+\]
+\item Let $(X_k,y_k)$, $k\le M_N$, be independent samples of one of the two models of Theorem~\ref{thm:sg-tal:st-interpolator-models}, let $M_N/N\to\alpha<1$ and $\alpha\,\mathbb E(\kappa-Z)_+^2<1$. Let
+$S_\kappa=\{\theta:\|\theta\|=\sqrt d,\ y_k\langle X_k,\theta\rangle\ge\kappa\sqrt d\ \forall k\}$ and $\varphi=\sup_{[-1,1]}\bar\varphi$. For every $\varepsilon>0$ there is $K>0$ such that for all $N$, outside an event of probability at most $Ke^{-N/K}$,
+\[
+\Bigl|\frac1d\log|S_\kappa|-\varphi-\frac12\log(2\pi e)\Bigr|\le\varepsilon .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-overlap-ldp, thm:sg-tal:st-interpolator-models, lem:sg-tal:sphere-area}
+(1) By Lemma~\ref{lem:sg-tal:sphere-area}(1), $|A'_I|=a_d\,\sigma(A_I)$. Use Theorem~\ref{thm:sg-tal:st-overlap-ldp}(1) with $\varepsilon/2$ and Lemma~\ref{lem:sg-tal:sphere-area}(2). This proves the bounds for large $N$, and a larger $K$ makes the
+statement trivial for the other $N$. (2) Take $I=[-1,1]$ and $x_0=0$. The condition of Theorem~\ref{thm:sg-tal:st-overlap-ldp}(1) at $x_0=0$ is $\alpha\,\mathbb E(\kappa-Z)_+^2<1$.
+\end{proof}
+
+\begin{theorem}[The exponential moment is needed for exponential error bounds]\label{thm:sg-tal:st-exponential-moment-sharp}
+  \lean{MeasureTheory.integrable_exp_mul_of_eventually_measureReal_le,
+        SpinGlasses.frequently_lt_measureReal_hardConstraint_overlap_eq_empty,
+        SpinGlasses.not_exists_measureReal_not_exp_le_uniformSphereMeasure_le}
+  \leanok
+  \uses{thm:sg-tal:st-overlap-ldp}
+Let $E_N$, $e$ and the rows $g_1,\dots,g_{M_N}$ be as in Theorem~\ref{thm:sg-tal:st-overlap-ldp}, but with $\mathbb Ee^{cS_-^2}=\infty$ for every $c>0$, where $S_-=\max(-S,0)$. For the numbers $M_N$ assume only $M_N\ge1$ for all large $N$. Let
+$\kappa\in\mathbb R$ and $I\subseteq[x_0,\infty)$ with $x_0>0$. Let $A_I$ be the set of the unit vectors $u$ with $\langle g_k,u\rangle\ge\kappa$ for all $k$ and $\langle e,u\rangle\in I$.
+\begin{enumerate}
+\item For every $K>0$ there are arbitrarily large $N$ with $\mathbb P(A_I=\emptyset)>Ke^{-N/K}$.
+\item For no $L\in\mathbb R$ and $K>0$ is $\mathbb P\bigl(\sigma(A_I)<e^{NL}\bigr)\le Ke^{-N/K}$ for all large $N$.
+\end{enumerate}
+So the lower bound in Theorem~\ref{thm:sg-tal:st-overlap-ldp}(1) needs a condition on the tail of $S$ of this kind, for example for the Laplace law, where $\mathbb ES^2<\infty$ and Theorem~\ref{thm:sg-tal:st-sphere-rate}(2) still gives the limit in probability.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $A=3/x_0$, and write $g_1=S_1e+G_1$. If $S_1\le-A\sqrt N$ and $\|G_1\|\le2\sqrt N$, then every unit vector $u$ with $\langle e,u\rangle\ge x_0$ satisfies $\langle g_1,u\rangle\le-3\sqrt N+2\sqrt N=-\sqrt N$. This is less than $\kappa$ for large
+$N$, and then $A_I$ is empty. By $\mathbb E\|G_1\|^2=N$ and Markov's inequality $\mathbb P(\|G_1\|\le2\sqrt N)\ge\frac12$, and $G_1$ is independent of $S_1$.
+
+Let $\eta>0$ and $Y=S_-^2$. If $\mathbb P(Y\ge t)\le e^{-\eta t/A^2}$ held for all large $t$, then $\mathbb Ee^{cY}\le\sum_{k\ge0}e^{c(k+1)}\,\mathbb P(\lfloor Y\rfloor=k)<\infty$ for $0<c<\eta/A^2$. So there are arbitrarily large $t$ with
+$\mathbb P(Y\ge t)>e^{-\eta t/A^2}$. For $N=\lfloor t/A^2\rfloor$ we have $A\sqrt N\le\sqrt t$ and $t/A^2<N+1$, so $\mathbb P(S_1\le-A\sqrt N)>e^{-\eta(N+1)}$. Therefore $\mathbb P(A_I=\emptyset)>\frac12e^{-\eta(N+1)}$. With $\eta=\frac1{2K}$ this is
+more than $Ke^{-N/K}$ for large $N$. (2) follows, because $\sigma(\emptyset)=0<e^{NL}$.
+\end{proof}
 
 \begin{remark}[Comparison with Theorem~3.1 of the paper]\label{rem:sg-tal:st-sphere-slices}
 \begin{enumerate}
@@ -8402,7 +8460,7 @@ independent of $S_1$ and its probability tends to $1$. Since $\eta$ is arbitrary
 not random. For $\mathbb ES^2<\infty$ there is a version without a rate for the errors.
 \item The paper normalizes by the dimension $d=N+1$ and takes $\lfloor\alpha d\rfloor$ constraints. Both changes do not affect the limits. The paper's variable $q\in[0,1)$ is our $q$ divided by $1-x^2$.
 \item The size of the set is measured here with the uniform probability $\sigma$ on the unit sphere, and in the paper with the area on the sphere of radius $\sqrt d$. For the quotient in Theorem~\ref{thm:sg-tal:st-overlap-ldp}(2) this makes no
-difference. For the size itself the two rates differ by the limit $\frac12\log(2\pi e)$ of $\frac1d\log\mathrm{area}$ of the full sphere of radius $\sqrt d$. This conversion is not formalized.
+difference. For the size itself the two rates differ by the limit $\frac12\log(2\pi e)$ of $\frac1d\log\mathrm{area}$ of the full sphere of radius $\sqrt d$. Theorem~\ref{thm:sg-tal:st-interpolator-area} is the version for the area.
 \item The size of $A_I$ needs no condition: if the rate is $-\infty$ on $I$, part (3) of Theorem~\ref{thm:sg-tal:st-overlap-ldp} holds. The quotient needs a finite rate somewhere in $[-1,1]$. The interval $I$ must have more than one point, because $\sigma(A_{\{x\}})=0$.
 \item The set of the overlaps with a finite rate is an open interval by Theorem~\ref{thm:sg-tal:st-overlap-interval}.
 \item The proof uses $\alpha<1$; see Remark~\ref{rem:sg-tal:st-load-below-one}. It is not known here whether this is necessary.

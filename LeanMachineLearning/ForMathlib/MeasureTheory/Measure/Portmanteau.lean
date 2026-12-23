@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors, LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+
 public import Mathlib.Analysis.Real.Cardinality
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
@@ -94,9 +96,7 @@ theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
       exact ⟨le_max_of_le_left (neg_le_neg (le_abs_self K)), max_le (neg_le_abs K)
         ((min_le_left _ _).trans (le_abs_self K))⟩
   have hf : ∀ {m : Measure X}, (∀ᵐ x ∂m, |g x| ≤ K) → ∫ x, f x ∂m = ∫ x, g x ∂m := fun hm =>
-    integral_congr_ae <| hm.mono fun x hx => by
-      change max (-K) (min K (g x)) = g x
-      rw [min_eq_right (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
+    integral_congr_ae <| hm.mono fun _ => max_neg_min_left_eq_self
   rw [← hf hν]
   exact (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h f).congr' (hK.mono fun i => hf)
 

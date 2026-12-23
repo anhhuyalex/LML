@@ -30,8 +30,8 @@ variance of the magnetization is at most `2 / N` on average over the field.
 The derivatives of the tilted mean and of the tilted variance are the tilted variance and the third
 central moment (`hasDerivAt_integral_tilted_mul_self`, `hasDerivAt_variance_tilted_mul`). These
 formulas hold for every variable with exponential moments. For a bounded variable, they give the
-second-order expansion of the cumulant generating function with an explicit remainder
-(`abs_cgf_sub_le`).
+second-order expansion of the cumulant generating function (`abs_cgf_sub_le`) and the first-order
+expansion of the tilted mean (`abs_integral_tilted_mul_sub_le`), with explicit remainders.
 -/
 
 @[expose] public section
@@ -219,6 +219,22 @@ theorem abs_cgf_sub_le [IsProbabilityMeasure μ] (hX : AEMeasurable X μ)
   rw [h0] at this
   simp only [sub_zero, zero_mul, Real.exp_zero, integral_const, probReal_univ, smul_eq_mul,
     mul_one, Real.log_one, sub_sub, Real.norm_eq_abs] at this
+  exact this.trans_eq (by ring)
+
+/-- **The first-order expansion of the tilted mean** of a variable bounded by `C`: the remainder is
+at most `C³ t²`. -/
+theorem abs_integral_tilted_mul_sub_le [IsProbabilityMeasure μ] (hX : AEMeasurable X μ)
+    (hb : ∀ᵐ a ∂μ, |X a| ≤ C) (t : ℝ) :
+    |(∫ a, X a ∂μ.tilted (fun a => t * X a)) - ((∫ a, X a ∂μ) + t * Var[X; μ])| ≤
+      C ^ 3 * t ^ 2 := by
+  have hi : ∀ r, r ∈ interior (integrableExpSet X μ) := fun r => by
+    simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
+  have h0 : μ.tilted (fun a => 0 * X a) = μ := by simp
+  have := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := t)
+    (fun s _ => (hasDerivAt_integral_tilted_mul_self (hi s)).hasDerivWithinAt)
+    (fun s _ => abs_variance_tilted_mul_sub_le hX hb s 0)
+  rw [h0] at this
+  simp only [sub_zero, smul_eq_mul, sub_sub, Real.norm_eq_abs, sq_abs] at this
   exact this.trans_eq (by ring)
 
 end Bounded

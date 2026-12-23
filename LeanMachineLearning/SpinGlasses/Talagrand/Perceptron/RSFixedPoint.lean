@@ -372,7 +372,6 @@ theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
     (fun _ => deriv u) (fun _ => hu.differentiable_deriv) (fun _ => hu2)
     (fun _ => hD₁) (fun _ => hD₂) (fun _ => hD₃)
     (f := fun _ => 1) (integrable_const 1) s₀
-  dsimp only at hrot
   let C_cov (m m' : Unit) : ℝ := Y_sh m ⬝ᵥ Y_sh m' - X_sh m ⬝ᵥ X_sh m'
   have hC_abs (m m' : Unit) : |C_cov m m'| ≤ 1 := by
     simp [C_cov, X_sh, Y_sh, dotProduct]

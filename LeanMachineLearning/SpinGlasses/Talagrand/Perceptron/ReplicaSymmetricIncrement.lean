@@ -1602,7 +1602,6 @@ private lemma exists_hasDerivAt_secondProof_angle_abs_le
     (fun _ x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
     (fun _ x => (hb3 x).trans (le_abs_self D))
     (f := fun _ => f_ov) (ae_of_all _ fun _ => Integrable.of_finite) hf_int hGm s₀
-  dsimp only at hdRot
   refine ⟨_, hdRot, ?_⟩
   have hbound : |∫ ω, ((∑ i : Fin 2, ∑ j ∈ Finset.univ.erase i, J₀ i j ω) -
         (Fintype.card (Fin 2) : ℝ) * ∑ i : Fin 2, J₁ i ω -

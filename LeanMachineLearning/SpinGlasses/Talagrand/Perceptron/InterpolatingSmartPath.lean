@@ -1754,7 +1754,6 @@ private lemma stein_interpSP_last_constraint_split
   have hstein := stein_tilted_replica_ratio μ₀ (fun x : InterpSPState N M => x.1) measurable_fst
     α_sh W_sh (fun _ => α_aux) (fun _ => W_aux) hu.differentiable hu.abs_le hu.abs_deriv_le
     ψ hψd hM₀ hM' ψ' hψ_deriv ℓ hgi
-  dsimp only at hstein
   have hprod_J (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ) (f_σ : J → InterpSPState N M × (Fin 2 → ℝ)) :
       ∏ j : J, ψ j (X_fn w₁ (f_σ j)) = deriv u (X_fn w₁ (f_σ ℓ)) := by
     rw [← Finset.mul_prod_erase Finset.univ (fun j => ψ j (X_fn w₁ (f_σ j))) (Finset.mem_univ ℓ)]

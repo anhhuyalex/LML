@@ -31,6 +31,7 @@ whose covariance is the overlap. This file computes the limit of the mean of thi
 * `SpinGlasses.IsQuantilePath.comp`, `SpinGlasses.IsQuantilePath.tendsto_integral_abs_sub`,
   `SpinGlasses.IsQuantilePath.ae_tendsto`: monotone images of a quantile path, and the
   convergence of the quantile paths of converging laws.
+* `SpinGlasses.isGaussianProcess_cascadeField`: the Gaussian field on the leaves of a cascade.
 * `SpinGlasses.exists_continuousMap_eq_monotonePathRecursion`: for a measurable function `f` of
   linear growth, one continuous function of the law of the overlap array gives the mean free energy
   of a fresh pattern and, at the laws with the Ghirlanda–Guerra identities, the value of the pattern
@@ -192,6 +193,28 @@ theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r,
   ⟨(isStepPath_cascade hζ0 hζ1 hmono hq hq0).isMonotonePath (by simp [hqr]),
     (map_stepPath_cascade hζ0 hζ1 hmono hq hq0).trans h01.symm⟩
 
+/-- **The Gaussian field on the leaves of a cascade.** For a nondecreasing `q` with `q 0 = 0`, the
+sums `∑ p, √(q (p + 1) - q p) z_p(α)` of independent standard Gaussian labels along the path to the
+leaf `α` are a centered Gaussian field with the covariance `q (α ∧ β)`. -/
+theorem isGaussianProcess_cascadeField {r : ℕ} {q : ℕ → ℝ} (hq : MonotoneOn q (Iic r))
+    (hq0 : q 0 = 0) :
+    Measurable (uncurry fun (α : Fin r → ℕ) (ℓ : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ) =>
+        ∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ α p) ∧
+      IsGaussianProcess (fun (α : Fin r → ℕ) ℓ => ∑ p : Fin r, √(q (p + 1) - q p) *
+        leafLabel ℓ α p) labelLaw(fun _ => gaussianReal 0 1) ∧
+      (∀ α : Fin r → ℕ, ∫ ℓ, ∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ α p
+        ∂labelLaw(fun _ => gaussianReal 0 1) = 0) ∧
+      ∀ α β : Fin r → ℕ, ∫ ℓ, (∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ α p) *
+        ∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ β p ∂labelLaw(fun _ => gaussianReal 0 1) =
+          q (Fin.prefixOverlap α β) := by
+  refine ⟨measurable_from_prod_countable_right fun α => ?_,
+    isGaussianProcess_leafField fun p => √(q (p + 1) - q p),
+    integral_leafField fun p => √(q (p + 1) - q p), fun α β => ?_⟩
+  · simp only [leafLabel_def, uncurry]
+    fun_prop
+  · simpa [hq0] using integral_sqrt_mul_leafField_mul (q := q) (ψ := id) zero_le_one
+      (fun p hp => hq hp.le hp p.le_succ) α β
+
 /-- `exists_continuousMap_eq_monotonePathRecursion` for bounded Lipschitz functions. -/
 private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
     {K : ℝ≥0} (hf : LipschitzWith K f) {B : ℝ}
@@ -239,21 +262,13 @@ private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
     have hqm := (hq n).monotoneOn
     obtain ⟨G, hGp, hG, hΓeq⟩ := exists_kernel_cascade_of_map_apply_zero_one_eq
       (hζ0 n) (hζ1 n) (hmono n) hqm (hq0 n) (by simpa only [hqr n] using hΓg n) (h01 n)
-    have hinc : ∀ p < r n, q n p ≤ q n (p + 1) := fun p hp => hqm hp.le hp p.le_succ
-    have hcov : ∀ α β : Fin (r n) → ℕ, ∫ ℓ, (∑ i : Fin (r n), √(q n (i + 1) - q n i) *
-        leafLabel ℓ α i) * ∑ i : Fin (r n), √(q n (i + 1) - q n i) * leafLabel ℓ β i
-          ∂labelLaw(fun _ => gaussianReal 0 1) = q n (Fin.prefixOverlap α β) := fun α β => by
-      simpa [hq0 n] using integral_sqrt_mul_leafField_mul (q := q n) (ψ := id) zero_le_one hinc α β
+    obtain ⟨hgm, hg, hg0, hcov⟩ := isGaussianProcess_cascadeField hqm (hq0 n)
     refine ((hΦ' (Fin (r n) → ℕ) (fun α β => q n (Fin.prefixOverlap α β))
       (measurable_of_countable _) (fun α => by rw [Fin.prefixOverlap_self, Fin.val_last, hqr n]) _
-      cascadeLaw(ζ n) G G.measurable _ labelLaw(fun _ => gaussianReal 0 1) _
-      (measurable_from_prod_countable_right fun α => ?_)
-      (isGaussianProcess_leafField fun p => √(q n (p + 1) - q n p))
-      (integral_leafField fun p => √(q n (p + 1) - q n p)) hcov).2 (Γ' n) hΓeq).trans ?_
-    · simp only [leafLabel_def, uncurry]
-      fun_prop
-    · rw [integral_integral_log_integral_exp_cascade (hζ0 n) (hζ1 n) (hmono n) hqm (hq0 n) hf hG,
-        hqr n]
+      cascadeLaw(ζ n) G G.measurable _ labelLaw(fun _ => gaussianReal 0 1) _ hgm hg hg0 hcov).2
+        (Γ' n) hΓeq).trans ?_
+    rw [integral_integral_log_integral_exp_cascade (hζ0 n) (hζ1 n) (hmono n) hqm (hq0 n) hf hG,
+      hqr n]
   refine tendsto_nhds_unique ((Φ.continuous.tendsto Γ).comp hΓ') ?_
   simp only [comp_def, hval]
   refine tendsto_stepPathRecursion_monotonePathRecursion hf.continuous.measurable

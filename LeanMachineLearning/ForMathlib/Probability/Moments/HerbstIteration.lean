@@ -226,24 +226,10 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
   have hV₀ : 0 ≤ V := nonneg_of_variance_exp_truncation_le hV
   have hTm (n : ℕ) : AEMeasurable (T n) μ := aemeasurable_const.max (aemeasurable_const.min hX)
   have hTn (n : ℕ) (x : Ω) : |T n x| ≤ n := abs_max_neg_min_left_le n.cast_nonneg _
-  have hTx (n : ℕ) (x : Ω) : |T n x| ≤ |X x| := by
-    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-    apply abs_le.mpr
-    constructor
-    · by_cases h : X x ≤ n
-      · change -|X x| ≤ max (-(n : ℝ)) (min n (X x))
-        rw [min_eq_right h]
-        exact (neg_abs_le _).trans (le_max_right _ _)
-      · exact (neg_nonpos.mpr (abs_nonneg _)).trans <|
-          le_max_of_le_right (by simpa only [min_eq_left (le_of_not_ge h)] using hn)
-    · exact max_le ((neg_nonpos.mpr hn).trans (abs_nonneg _))
-        ((min_le_right _ _).trans (le_abs_self _))
-  have hTlim (x : Ω) : Tendsto (fun n => T n x) atTop (𝓝 (X x)) := by
-    apply tendsto_const_nhds.congr'
-    filter_upwards [eventually_ge_atTop (⌈|X x|⌉₊)] with n hn
-    have hh : |X x| ≤ (n : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hn)
-    dsimp [T]
-    rw [min_eq_right ((le_abs_self _).trans hh), max_eq_right (neg_le_of_abs_le hh)]
+  have hTx (n : ℕ) (x : Ω) : |T n x| ≤ |X x| := abs_max_neg_min_left_le_abs n.cast_nonneg _
+  have hTlim (x : Ω) : Tendsto (fun n => T n x) atTop (𝓝 (X x)) :=
+    tendsto_nhds_of_eventually_eq
+      (tendsto_natCast_atTop_atTop.eventually (eventually_max_neg_min_left_eq_self (X x)))
   have hcenter (n : ℕ) (t : ℝ) (ht : t ^ 2 * V < 4) :
       (∫ x, Real.exp (t * (T n x - m (T n))) ∂μ) ≤ B t :=
     integral_exp_mul_sub_integral_le_of_variance_exp_mul_le_of_ae_bounded

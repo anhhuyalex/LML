@@ -200,12 +200,18 @@ private theorem ofReal_sigmoid_mul_add (m t : ℝ) :
   rw [← ENNReal.ofReal_add (Real.sigmoid_nonneg _) (Real.sigmoid_nonneg _), mul_neg,
     Real.sigmoid_neg, add_sub_cancel, ENNReal.ofReal_one]
 
+/-- The law of `S` in the logistic model is a probability measure. -/
+theorem isProbabilityMeasure_logisticOverlap (m : ℝ) :
+    IsProbabilityMeasure (logisticOverlap[m] : Measure ℝ) :=
+  isProbabilityMeasure_withDensity_two_mul (measurable_ofReal_sigmoid_mul m)
+    (ofReal_sigmoid_mul_add m)
+
 /-- The law of the data of the logistic model is a probability measure. -/
-private theorem isProbabilityMeasure_logisticData {E : Type*} [NormedAddCommGroup E]
+theorem isProbabilityMeasure_logisticData {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {e : E}
     (he : ‖e‖ = 1) (m : ℝ) : IsProbabilityMeasure (logisticData[m, e] : Measure (E × ℝ)) := by
   have hm := measurable_ofReal_sigmoid_mul m
-  have := isProbabilityMeasure_withDensity_two_mul hm (ofReal_sigmoid_mul_add m)
+  have := isProbabilityMeasure_logisticOverlap m
   refine (Measure.isProbabilityMeasure_map_iff (f := fun p : E × ℝ => p.2 • p.1)
     (by fun_prop)).1 ?_
   rw [map_smul_linkModel_eq he hm]
@@ -287,7 +293,7 @@ theorem logistic_measure_interpolators (m : ℝ) {x₀ : ℝ} (hx₀ : x₀ ∈ 
       K * Real.exp (-N / K) := by
   have hm := measurable_ofReal_sigmoid_mul m
   have h1 := ofReal_sigmoid_mul_add m
-  have hρ := isProbabilityMeasure_withDensity_two_mul hm h1
+  have hρ := isProbabilityMeasure_logisticOverlap m
   have hQ (N : ℕ) := isProbabilityMeasure_logisticData (he N) m
   exact exists_measureReal_not_exp_le_uniformSphereMeasure_le_exp
     (Q := fun N => logisticData[m, e N]) (r := fun N p => p.2 • p.1) hE he hM hα (by norm_num)
@@ -311,7 +317,7 @@ theorem logistic_overlap_largeDeviation (m : ℝ) {x₀ : ℝ} (hx₀ : x₀ ∈
       K * Real.exp (-N / K) := by
   have hm := measurable_ofReal_sigmoid_mul m
   have h1 := ofReal_sigmoid_mul_add m
-  have hρ := isProbabilityMeasure_withDensity_two_mul hm h1
+  have hρ := isProbabilityMeasure_logisticOverlap m
   have hQ (N : ℕ) := isProbabilityMeasure_logisticData (he N) m
   exact exists_measureReal_not_exp_le_cond_uniformSphereMeasure_le_exp
     (Q := fun N => logisticData[m, e N]) (r := fun N p => p.2 • p.1) hE he hM hα (by norm_num)

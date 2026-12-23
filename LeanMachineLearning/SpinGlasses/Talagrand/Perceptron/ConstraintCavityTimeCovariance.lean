@@ -504,7 +504,6 @@ theorem stein_cavity_last_constraint_split
   have hstein := stein_tilted_replica_ratio μ₀ (fun x : SmartPathState N M => x.1) measurable_fst
     α_sh W_sh (fun _ => α_aux) (fun _ => W_aux) hu.differentiable hu.abs_le hu.abs_deriv_le
     ψ hψd hM₀ hM' ψ' hψ_deriv ℓ hgi
-  dsimp only at hstein
   have hprod_J (w : Fin N ⊕ Unit → ℝ) (f_σ : J → SmartPathState N M × (Unit → ℝ)) :
       ∏ r : J, ψ r (S w (f_σ r)) = deriv u (S w (f_σ ℓ)) := by
     rw [← Finset.mul_prod_erase Finset.univ (fun r => ψ r (S w (f_σ r))) (Finset.mem_univ ℓ)]

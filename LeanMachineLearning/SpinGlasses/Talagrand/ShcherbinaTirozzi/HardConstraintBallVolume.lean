@@ -403,16 +403,11 @@ theorem exists_measureReal_volume_ball_not_le {ρ₀ ρ₁ γ a L ε : ℝ} (B�
   obtain ⟨η, n, N₁, hη, hηe, hn, hnκ, hN₁⟩ := exists_grid_constants (add_pos hQ hR) he hκκ
   have hn0 : (0 : ℝ) < n := hn.trans_lt' (add_pos_of_nonneg_of_pos
     (div_nonneg (sub_nonneg.2 hκκ) hη.le) two_pos)
-  set K' := n * K + (Real.exp 1 + N₀ + N₁ + 1) with hK'
-  have hK'0 : 0 < K' := by positivity
-  refine ⟨K', hK'0, fun N M τ ν hM hτ hν => ?_⟩
-  -- small dimensions
-  rcases le_or_gt (N : ℝ) K' with hN | hN
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
-      (by rw [hK']; linarith only [show 0 ≤ n * K + N₀ + N₁ by positivity]) hN)
-  have hNN : (N₀ : ℝ) + N₁ + 1 < N := by
-    linarith only [hN, hK', show 0 ≤ n * K by positivity, Real.exp_pos 1]
-  have hNN' : N₀ + N₁ + 1 < N := by exact_mod_cast hNN
+  obtain ⟨K', hK', hsmall⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt ((N₀ + N₁ + 1 : ℕ) : ℝ)
+    (mul_pos hn0 hK)
+  refine ⟨K', hK', fun N M τ ν hM hτ hν =>
+    hsmall N _ N.cast_nonneg measureReal_le_one fun hN => ?_⟩
+  rw [Nat.cast_lt] at hN
   have hN0 : 0 < N := by omega
   obtain ⟨F, hF₁, hF₂, hF₃⟩ := hprob n η N M τ ν hη.le hnκ (by omega) hM hτ hν
   obtain ⟨hfin, hνa, hνi, hνT⟩ := isFiniteMeasure_and_bounds_inv_smul_sum_dirac hN0 hM hτ hν
@@ -428,8 +423,6 @@ theorem exists_measureReal_volume_ball_not_le {ρ₀ ρ₁ γ a L ε : ℝ} (B�
       (fun q => hlarge ν hνa hνi hνT 0 q r₁ le_rfl) hB
   · have hsum := Real.sum_mul_exp_neg_div_le (s := Finset.range n) (K := fun _ => K) (x := N)
       (fun _ _ => hK) N.cast_nonneg
-    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hsum
-    exact hsum.trans (Real.mul_exp_neg_div_le_mul_exp_neg_div (by positivity)
-      (le_add_of_nonneg_right (by positivity)) N.cast_nonneg)
+    simpa only [Finset.sum_const, Finset.card_range, nsmul_eq_mul] using hsum
 
 end SpinGlasses

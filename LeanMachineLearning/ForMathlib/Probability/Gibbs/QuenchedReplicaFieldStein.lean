@@ -58,6 +58,11 @@ private theorem hasDerivAt_prod_comp_of_sub_mul {R : Type*} [Fintype R] [Decidab
   simp only [Function.comp_apply, smul_eq_mul]
   ring
 
+/-- A real function that is differentiable everywhere is measurable. -/
+private theorem measurable_of_forall_hasDerivAt {f f' : ℝ → ℝ} (h : ∀ x, HasDerivAt f (f' x) x) :
+    Measurable f :=
+  (show Differentiable ℝ f from fun x => (h x).differentiableAt).continuous.measurable
+
 /-- A finite product of bounded factors is bounded. -/
 private theorem abs_prod_comp_le {R X : Type*} {ψ : R → ℝ → ℝ} {M₀ : R → ℝ}
     (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (y : R → X → ℝ) (s : Finset R) (x : X) :
@@ -120,8 +125,7 @@ private theorem integral_integral_pi_tilted_coord_mul_prod_comp_field
         ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S ω x))) *
         (deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
           Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))) ∂P := by
-  have hψm r : Measurable (ψ r) :=
-    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hψm r := measurable_of_forall_hasDerivAt (hψ r)
   have hSr (r : R) : Measurable fun p : Ω × (R → X) => S p.1 (p.2 r) :=
     hS.comp (measurable_fst.prodMk ((measurable_pi_apply r).comp measurable_snd))
   have hprm (s : Finset R) : Measurable fun p : Ω × (R → X) => ∏ r ∈ s, ψ r (S p.1 (p.2 r)) :=
@@ -181,8 +185,7 @@ private theorem integral_pi_tilted_coord_mul_prod_comp_field
         ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) =
       ∫ σ, F σ * (a (σ i) * (ψ' i (S (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S (σ r))))
         ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) := by
-  have hψm r : Measurable (ψ r) :=
-    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hψm r := measurable_of_forall_hasDerivAt (hψ r)
   have hSr (r : R) : Measurable fun σ : R → X => S (σ r) := hS.comp (measurable_pi_apply r)
   have hprm (s : Finset R) : Measurable fun σ : R → X => ∏ r ∈ s, ψ r (S (σ r)) :=
     Finset.measurable_prod _ fun r _ => (hψm r).comp (hSr r)
@@ -252,16 +255,11 @@ private theorem integral_integral_pi_tilted_sum_mul_prod_comp_field
         ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S ω x))) *
         (deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
           Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))) ∂P := by
-  have hψm r : Measurable (ψ r) :=
-    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hψm r := measurable_of_forall_hasDerivAt (hψ r)
   have hE := hu.continuous.measurable.comp hS
-  have hLm : Measurable fun ω => Real.log (∫ x, Real.exp (u (S ω x)) ∂μ) :=
-    (hE.exp.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable.log
-  have hgm : Measurable fun ω => g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) :=
-    hg.continuous.measurable.comp hLm
-  have hg'm : Measurable fun ω => deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
-      Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) :=
-    ((measurable_deriv g).comp hLm).sub (hgm.const_mul _)
+  have hLm := (hE.exp.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable.log
+  have hgm := hg.continuous.measurable.comp hLm
+  have hg'm := ((measurable_deriv g).comp hLm).sub (hgm.const_mul (Fintype.card R : ℝ))
   obtain ⟨CR, hCR⟩ : ∃ C, ∀ ω, |deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
       Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C :=
     exists_abs_le_sub ⟨C', hgC'⟩ (exists_abs_le_mul (exists_abs_le_const _) ⟨C, hgC⟩)
@@ -300,7 +298,7 @@ private theorem integral_integral_pi_tilted_sum_mul_prod_comp_field
         ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S ω x)) :=
     integral_congr_ae (ae_of_all _ fun σ => by ring)
   simp only [Finset.mul_sum, ← mul_assoc (F _ _) (a _ _), hN] at h5
-  simp only [Pi.mul_apply, Function.comp_apply, id_eq] at h1 h2 h3 h4
+  simp only [Pi.sub_apply, Pi.mul_apply, Function.comp_apply, id_eq] at h1 h2 h3 h4
   rw [Finset.sum_congr rfl fun k _ => (h5 k).trans (congrArg (· + _) (h3 k)),
     Finset.sum_add_distrib, Finset.sum_comm, ← h4, ← Finset.sum_congr rfl fun j _ => h2 j] at h1
   simp only [Finset.sum_mul, mul_assoc, mul_left_comm (c _ _)] at h1 ⊢
@@ -327,8 +325,7 @@ private theorem integral_pi_tilted_sum_mul_prod_comp_field
         ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) =
       ∫ σ, (∑ k, F k σ * a k (σ i)) * (ψ' i (S (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S (σ r)))
         ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) := by
-  have hψm r : Measurable (ψ r) :=
-    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hψm r := measurable_of_forall_hasDerivAt (hψ r)
   have hSr (r : R) : Measurable fun σ : R → X => S (σ r) := hS.comp (measurable_pi_apply r)
   have hprm (s : Finset R) : Measurable fun σ : R → X => ∏ r ∈ s, ψ r (S (σ r)) :=
     Finset.measurable_prod _ fun r _ => (hψm r).comp (hSr r)
@@ -411,8 +408,7 @@ theorem integral_integral_pi_tilted_sum_add_sum_mul_prod_comp_field
         ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S ω x))) *
         (deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
           Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))) ∂P := by
-  have hψm r : Measurable (ψ r) :=
-    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hψm r := measurable_of_forall_hasDerivAt (hψ r)
   have hE := hu.continuous.measurable.comp hS
   have hgm : Measurable fun ω => g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) :=
     hg.continuous.measurable.comp
@@ -466,80 +462,115 @@ theorem sum_mul_mul_eq_mul_dotProduct {K α : Type*} [Fintype K] [NonUnitalSemir
     (v v' : K → α) : ∑ k, c * v k * v' k = c * (v ⬝ᵥ v') := by
   simp only [dotProduct, Finset.mul_sum, mul_assoc]
 
-/-- **Derivative of a quenched average of a product of functions of a moving field.** The energy is
-`u (S r ω x)`, and for the parameters `r` near `t` the field has the velocity `S' r ω x` with an
-envelope `b ω x`. The function `u` is at most `B` and has a bounded derivative, and
-`exp B ≤ K ω Z r ω`. The functions `ψ r` are bounded with bounded derivatives. If `F`, `F b(σ_i)`
-and `F ∫ b dμ` are integrable with the weight `K ω ^ (|R| + 1)`, then
-`d/dt 𝔼 ⟨F ∏ r, ψ r (S σ_r)⟩ = ∑ i, 𝔼 ⟨F S'(σ_i) (ψ i' + ψ i u')(S σ_i) ∏ r ≠ i, ψ r (S σ_r)⟩
-- |R| 𝔼 ⟨F S'(σ_none) (∏ r, ψ r (S σ_r)) u'(S σ_none)⟩`, where the replica `none` is fresh. -/
-theorem hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field
-    {Ω X R : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [Fintype R] [DecidableEq R]
-    {P : Measure Ω} [SFinite P] {μ : Measure X} [IsFiniteMeasure μ] [NeZero μ]
-    {S S' : ℝ → Ω → X → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
-    (hS : ∀ r ∈ s, Measurable fun p : Ω × X => S r p.1 p.2)
-    (hS' : ∀ r ∈ s, Measurable fun p : Ω × X => S' r p.1 p.2)
-    (hSd : ∀ ω x, ∀ r ∈ s, HasDerivAt (fun q => S q ω x) (S' r ω x) r)
-    {b : Ω → X → ℝ} (hb : ∀ ω, Integrable (b ω) μ) (hS'b : ∀ r ∈ s, ∀ ω x, |S' r ω x| ≤ b ω x)
-    {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B D : ℝ} (hB : ∀ x, u x ≤ B)
-    (hD : ∀ x, |deriv u x| ≤ D) {K : Ω → ℝ} (hKm : Measurable K)
-    (hK : ∀ r ∈ s, ∀ ω, Real.exp B ≤ K ω * ∫ x, Real.exp (u (S r ω x)) ∂μ)
-    (hKi : Integrable (fun ω => K ω ^ (Fintype.card R + 1)) P)
-    {ψ : R → ℝ → ℝ} (hψd : ∀ r, Differentiable ℝ (ψ r))
-    {M₀ M₁ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r)
-    {F : (R → X) → ℝ} (hF : Integrable F (Measure.pi fun _ => μ))
-    (hFb : ∀ i, Integrable (fun p : Ω × (R → X) =>
-      K p.1 ^ (Fintype.card R + 1) * (|F p.2| * b p.1 (p.2 i))) (P.prod (Measure.pi fun _ => μ)))
-    (hFμ : Integrable (fun p : Ω × (R → X) =>
-      K p.1 ^ (Fintype.card R + 1) * (|F p.2| * ∫ x, b p.1 x ∂μ))
-      (P.prod (Measure.pi fun _ => μ))) :
+/-- The envelope of a function of the replicas, times the velocity of the field of the replica `i`,
+times a product in which the factor `i` is replaced by a factor with the bound `V`. -/
+private theorem abs_mul_velocity_mul_prod_le {R : Type*} [Fintype R] [DecidableEq R]
+    {ψ : R → ℝ → ℝ} {M₀ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (i : R) {v V a b : ℝ} (hv : |v| ≤ V)
+    (ha : |a| ≤ b) (F : ℝ) (y : R → ℝ) :
+    |F * a * (v * ∏ r ∈ Finset.univ.erase i, ψ r (y r))| ≤
+      |F| * b * (V * ∏ r ∈ Finset.univ.erase i, M₀ r) :=
+  abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le le_rfl ha) (abs_mul_le_mul_of_abs_le hv
+    (Finset.abs_prod_le_prod _ fun r _ => hM₀ r _))
+
+section MovingField
+
+variable {Ω X R : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [Fintype R] [DecidableEq R]
+  {P : Measure Ω} [SFinite P] {μ : Measure X} [IsFiniteMeasure μ] [NeZero μ]
+  {S S' : ℝ → Ω → X → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
+  (hS : ∀ r ∈ s, Measurable fun p : Ω × X => S r p.1 p.2)
+  (hS' : ∀ r ∈ s, Measurable fun p : Ω × X => S' r p.1 p.2)
+  (hSd : ∀ ω x, ∀ r ∈ s, HasDerivAt (fun q => S q ω x) (S' r ω x) r)
+  {b : Ω → X → ℝ} (hb : ∀ ω, Integrable (b ω) μ) (hS'b : ∀ r ∈ s, ∀ ω x, |S' r ω x| ≤ b ω x)
+  {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B D : ℝ} (hB : ∀ x, u x ≤ B)
+  (hD : ∀ x, |deriv u x| ≤ D) {K : Ω → ℝ} (hKm : Measurable K)
+  (hK : ∀ r ∈ s, ∀ ω, Real.exp B ≤ K ω * ∫ x, Real.exp (u (S r ω x)) ∂μ)
+  (hKi : Integrable (fun ω => K ω ^ (Fintype.card R + 1)) P)
+  {ψ : R → ℝ → ℝ} (hψd : ∀ r, Differentiable ℝ (ψ r))
+  {M₀ M₁ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r)
+  {F : (R → X) → ℝ} (hF : Integrable F (Measure.pi fun _ => μ))
+  (hFb : ∀ i, Integrable (fun p : Ω × (R → X) =>
+    K p.1 ^ (Fintype.card R + 1) * (|F p.2| * b p.1 (p.2 i))) (P.prod (Measure.pi fun _ => μ)))
+  (hFμ : Integrable (fun p : Ω × (R → X) =>
+    K p.1 ^ (Fintype.card R + 1) * (|F p.2| * ∫ x, b p.1 x ∂μ))
+    (P.prod (Measure.pi fun _ => μ)))
+
+omit [SFinite P] [IsFiniteMeasure μ] [NeZero μ] in
+include hS hS' hF hψd in
+/-- The term of the replica `i` in the derivative is measurable. -/
+private theorem aestronglyMeasurable_velocity_mul_prod (ht : t ∈ s) {v : ℝ → ℝ} (hv : Measurable v)
+    (i : R) :
+    AEStronglyMeasurable (fun p : Ω × (R → X) => F p.2 * S' t p.1 (p.2 i) *
+      (v (S t p.1 (p.2 i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S t p.1 (p.2 r))))
+      (P.prod (Measure.pi fun _ => μ)) :=
+  have hi : Measurable fun p : Ω × (R → X) => (p.1, p.2 i) :=
+    measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd)
+  (hF.1.comp_snd.mul ((hS' t ht).comp hi).aestronglyMeasurable).mul
+    ((hv.comp ((hS t ht).comp hi)).mul (measurable_prod_comp_field (hS t ht)
+      (fun r => (hψd r).continuous.measurable) (Finset.univ.erase i) id)).aestronglyMeasurable
+
+omit [NeZero μ] in
+include hs hS hS' hS'b hu hB hD hKm hK hψd hM₀ hM₁ hF hFb in
+/-- The quenched average of the sum over the replicas is the sum of the quenched averages. -/
+private theorem integral_integral_pi_tilted_sum_velocity_mul_prod :
+    ∑ i, ∫ ω, ∫ σ, F σ * S' t ω (σ i) *
+        ((deriv (ψ i) (S t ω (σ i)) + ψ i (S t ω (σ i)) * deriv u (S t ω (σ i))) *
+          ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r)))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S t ω x)) ∂P =
+      ∫ ω, ∫ σ, ∑ i, F σ * S' t ω (σ i) *
+        ((deriv (ψ i) (S t ω (σ i)) + ψ i (S t ω (σ i)) * deriv u (S t ω (σ i))) *
+          ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r)))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S t ω x)) ∂P := by
+  have ht := mem_of_mem_nhds hs
+  have h := integral_integral_pi_tilted_finset_sum_mul (P := P) (μ := μ) (ι := R)
+    (Finset.univ : Finset R) (hu.continuous.measurable.comp (hS t ht)) (fun _ _ => hB _) hKm
+    (hK t ht) (Nat.le_succ _) (X := fun i p => F p.2 * S' t p.1 (p.2 i) *
+      ((deriv (ψ i) (S t p.1 (p.2 i)) + ψ i (S t p.1 (p.2 i)) * deriv u (S t p.1 (p.2 i))) *
+        ∏ r ∈ Finset.univ.erase i, ψ r (S t p.1 (p.2 r))))
+    (fun i _ => integrable_pow_mul_of_abs_le hKm
+      (fun ω => (one_le_measureReal_mul_of_exp_le_mul (fun x => hB _) (hK t ht ω)).1.le)
+      (Y := fun p => |F p.2| * b p.1 (p.2 i) * ((M₁ i + M₀ i * D) *
+        ∏ r ∈ Finset.univ.erase i, M₀ r))
+      (((hFb i).mul_const _).congr (ae_of_all _ fun p => mul_assoc _ _ _))
+      (aestronglyMeasurable_velocity_mul_prod hS hS' hψd hF ht
+        (v := fun x => deriv (ψ i) x + ψ i x * deriv u x) ((measurable_deriv _).add
+          ((hψd i).continuous.measurable.mul (measurable_deriv u))) i)
+      fun p => abs_mul_velocity_mul_prod_le hM₀ i ((abs_add_le _ _).trans (add_le_add (hM₁ i _)
+        (abs_mul_le_mul_of_abs_le (hM₀ i _) (hD _)))) (hS'b t ht p.1 _) (F p.2) _)
+    (h := fun _ => 1) measurable_const (C := 1) (fun _ => by simp)
+  simpa only [mul_one] using h.symm
+
+include hs hS hS' hSd hb hS'b hu hB hD hKm hK hKi hψd hM₀ hM₁ hF hFb hFμ in
+/-- The derivative of the quenched average, before the terms of the factors and of the Boltzmann
+weights are combined. -/
+private theorem hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field_uncombined :
     HasDerivAt (fun t => ∫ ω, ∫ σ, F σ * ∏ r, ψ r (S t ω (σ r))
         ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S t ω x)) ∂P)
-      (∑ i, ∫ ω, ∫ σ, F σ * S' t ω (σ i) *
-          ((deriv (ψ i) (S t ω (σ i)) + ψ i (S t ω (σ i)) * deriv u (S t ω (σ i))) *
-            ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r)))
+      (∫ ω, ∫ σ, (∑ i, F σ * S' t ω (σ i) *
+          (deriv (ψ i) (S t ω (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r))) +
+          F σ * (∏ r, ψ r (S t ω (σ r))) * ∑ i, deriv u (S t ω (σ i)) * S' t ω (σ i))
           ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S t ω x)) ∂P -
-        Fintype.card R * ∫ ω, ∫ σ : Option R → X, F (fun r => σ (some r)) * S' t ω (σ none) *
-          (∏ r, ψ r (S t ω (σ (some r)))) * deriv u (S t ω (σ none))
+        Fintype.card R * ∫ ω, ∫ σ : Option R → X, F (fun r => σ (some r)) *
+          (∏ r, ψ r (S t ω (σ (some r)))) * (deriv u (S t ω (σ none)) * S' t ω (σ none))
           ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S t ω x)) ∂P) t := by
-  have hψm r : Measurable (ψ r) := (hψd r).continuous.measurable
-  have hdum : Measurable (deriv u) := measurable_deriv u
-  have hr (r : R) : Measurable fun p : Ω × (R → X) => (p.1, p.2 r) :=
-    measurable_fst.prodMk ((measurable_pi_apply r).comp measurable_snd)
-  have ht := mem_of_mem_nhds hs
-  have hprm r (hr : r ∈ s) (T : Finset R) := measurable_prod_comp_field (hS r hr) hψm T id
-  have hprb t (T : Finset R) :=
-    abs_prod_comp_le hM₀ (fun r (p : Ω × (R → X)) => S t p.1 (p.2 r)) T
-  have hFP : AEStronglyMeasurable (fun p : Ω × (R → X) => F p.2) (P.prod (Measure.pi fun _ => μ)) :=
-    hF.1.comp_snd
-  have hK0 ω : 0 ≤ K ω := (one_le_measureReal_mul_of_exp_le_mul (fun x => hB _) (hK t ht ω)).1.le
-  have hterm q (hq : q ∈ s) (i : R) (v : ℝ → ℝ) {V : ℝ} (hv : ∀ x, |v x| ≤ V) (ω : Ω) (σ : R → X) :
-      |F σ * S' q ω (σ i) * (v (S q ω (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S q ω (σ r)))| ≤
-        |F σ| * b ω (σ i) * (V * ∏ r ∈ Finset.univ.erase i, M₀ r) := by
-    refine abs_mul_le_mul_of_abs_le ?_ (abs_mul_le_mul_of_abs_le (hv _) (hprb q _ (ω, σ)))
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left (hS'b q hq ω _) (abs_nonneg _)
-  have h := hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope (P := P) (μ := μ)
+  refine hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope (P := P) (μ := μ)
     hs (E := fun t ω x => u (S t ω x)) (E' := fun t ω x => deriv u (S t ω x) * S' t ω x)
     (fun t ht => hu.continuous.measurable.comp (hS t ht))
-    (fun t ht => (hdum.comp (hS t ht)).mul (hS' t ht))
+    (fun t ht => ((measurable_deriv u).comp (hS t ht)).mul (hS' t ht))
     (fun t _ ω x => hB _) hKm hK (fun ω => (hb ω).const_mul D)
     (fun t ht ω x => abs_mul_le_mul_of_abs_le (hD _) (hS'b t ht ω x))
     (fun ω x t ht => (hu _).hasDerivAt.comp t (hSd ω x t ht))
     (Ψ := fun t ω σ => F σ * ∏ r, ψ r (S t ω (σ r)))
     (Ψ' := fun t ω σ => ∑ i, F σ * S' t ω (σ i) *
       (deriv (ψ i) (S t ω (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r))))
-    (fun t ht => hFP.mul (hprm t ht _).aestronglyMeasurable)
-    (Finset.aestronglyMeasurable_fun_sum _ fun i _ =>
-      (hFP.mul ((hS' t ht).comp (hr i)).aestronglyMeasurable).mul
-        (((measurable_deriv _).comp ((hS t ht).comp (hr i))).mul
-          (hprm t ht _)).aestronglyMeasurable)
+    (fun t ht => hF.1.comp_snd.mul (measurable_prod_comp_field (hS t ht)
+      (fun r => (hψd r).continuous.measurable) _ id).aestronglyMeasurable)
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ => aestronglyMeasurable_velocity_mul_prod hS hS'
+      hψd hF (mem_of_mem_nhds hs) (measurable_deriv _) i)
     (c := fun ω σ => |F σ| * ∏ r, M₀ r)
     (β := fun ω σ => ∑ i, |F σ| * b ω (σ i) * (M₁ i * ∏ r ∈ Finset.univ.erase i, M₀ r))
-    (fun t _ ω σ => (abs_mul _ _).trans_le
-      (mul_le_mul_of_nonneg_left (hprb t _ (ω, σ)) (abs_nonneg _)))
-    (fun t ht ω σ => (Finset.abs_sum_le_sum_abs _ _).trans
-      (Finset.sum_le_sum fun i _ => hterm t ht i _ (hM₁ i) ω σ))
+    (fun t _ ω σ => abs_mul_le_mul_of_abs_le le_rfl (Finset.abs_prod_le_prod _ fun r _ => hM₀ r _))
+    (fun t ht ω σ => (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ =>
+      abs_mul_velocity_mul_prod_le hM₀ i (hM₁ i _) (hS'b t ht ω _) (F σ) _))
     (fun ω σ t ht => ((HasDerivAt.fun_finsetProd fun r _ =>
       (hψd r _).hasDerivAt.comp t (hSd ω (σ r) t ht)).const_mul (F σ)).congr_deriv (by
         rw [Finset.mul_sum]
@@ -554,27 +585,29 @@ theorem hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field
     (fun i => ((hFb i).mul_const ((∏ r, M₀ r) * D)).congr (ae_of_all _ fun p => by ring))
     ((hFμ.mul_const ((∏ r, M₀ r) * D)).congr (ae_of_all _ fun p => by
       simp only [integral_const_mul]; ring))
-  have hsum := integral_integral_pi_tilted_finset_sum_mul (P := P) (μ := μ) (ι := R)
-    (Finset.univ : Finset R) (hu.continuous.measurable.comp (hS t ht)) (fun _ _ => hB _) hKm
-    (hK t ht) (Nat.le_succ _) (X := fun i p => F p.2 * S' t p.1 (p.2 i) *
-      ((deriv (ψ i) (S t p.1 (p.2 i)) + ψ i (S t p.1 (p.2 i)) * deriv u (S t p.1 (p.2 i))) *
-        ∏ r ∈ Finset.univ.erase i, ψ r (S t p.1 (p.2 r))))
-    (fun i _ => ((hFb i).mul_const _).mono'
-      (((hKm.comp measurable_fst).pow_const _).aestronglyMeasurable.mul ((hFP.mul
-        ((hS' t ht).comp (hr i)).aestronglyMeasurable).mul
-          ((((measurable_deriv _).comp ((hS t ht).comp (hr i))).add
-            (((hψm i).comp ((hS t ht).comp (hr i))).mul (hdum.comp ((hS t ht).comp (hr i))))).mul
-              (hprm t ht _)).aestronglyMeasurable))
-      (ae_of_all _ fun p => by
-        rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg (hK0 _) _)]
-        exact (mul_le_mul_of_nonneg_left (hterm t ht i (fun x => deriv (ψ i) x + ψ i x * deriv u x)
-          (fun x => (abs_add_le _ _).trans (add_le_add (hM₁ i x)
-            (abs_mul_le_mul_of_abs_le (hM₀ i x) (hD x)))) p.1 p.2)
-              (pow_nonneg (hK0 _) _)).trans_eq (mul_assoc _ _ _).symm))
-    (h := fun _ => 1) measurable_const (C := 1) (fun _ => by simp)
-  simp only [mul_one] at hsum
-  refine h.congr_deriv ?_
-  rw [← hsum]
+
+include hs hS hS' hSd hb hS'b hu hB hD hKm hK hKi hψd hM₀ hM₁ hF hFb hFμ in
+/-- **Derivative of a quenched average of a product of functions of a moving field.** The energy is
+`u (S r ω x)`, and for the parameters `r` near `t` the field has the velocity `S' r ω x` with an
+envelope `b ω x`. The function `u` is at most `B` and has a bounded derivative, and
+`exp B ≤ K ω Z r ω`. The functions `ψ r` are bounded with bounded derivatives. If `F`, `F b(σ_i)`
+and `F ∫ b dμ` are integrable with the weight `K ω ^ (|R| + 1)`, then
+`d/dt 𝔼 ⟨F ∏ r, ψ r (S σ_r)⟩ = ∑ i, 𝔼 ⟨F S'(σ_i) (ψ i' + ψ i u')(S σ_i) ∏ r ≠ i, ψ r (S σ_r)⟩
+- |R| 𝔼 ⟨F S'(σ_none) (∏ r, ψ r (S σ_r)) u'(S σ_none)⟩`, where the replica `none` is fresh. -/
+theorem hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field :
+    HasDerivAt (fun t => ∫ ω, ∫ σ, F σ * ∏ r, ψ r (S t ω (σ r))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S t ω x)) ∂P)
+      (∑ i, ∫ ω, ∫ σ, F σ * S' t ω (σ i) *
+          ((deriv (ψ i) (S t ω (σ i)) + ψ i (S t ω (σ i)) * deriv u (S t ω (σ i))) *
+            ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r)))
+          ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S t ω x)) ∂P -
+        Fintype.card R * ∫ ω, ∫ σ : Option R → X, F (fun r => σ (some r)) * S' t ω (σ none) *
+          (∏ r, ψ r (S t ω (σ (some r)))) * deriv u (S t ω (σ none))
+          ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S t ω x)) ∂P) t := by
+  refine (hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field_uncombined hs hS hS' hSd hb
+    hS'b hu hB hD hKm hK hKi hψd hM₀ hM₁ hF hFb hFμ).congr_deriv ?_
+  rw [integral_integral_pi_tilted_sum_velocity_mul_prod hs hS hS' hS'b hu hB hD hKm hK hψd hM₀ hM₁
+    hF hFb]
   congr 1
   · refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun σ => ?_))
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -584,5 +617,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field
   · refine congrArg _ (integral_congr_ae (ae_of_all _ fun ω =>
       integral_congr_ae (ae_of_all _ fun σ => ?_)))
     ring
+
+end MovingField
 
 end ProbabilityTheory

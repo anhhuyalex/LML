@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConditionalMeanTail
 import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 
@@ -131,12 +132,10 @@ theorem tendsto_integral_mul_of_conditionalMean {T' : ℝ} {q p' : ℕ → ℝ �
   -- the function `a`, cut at the levels `-C` and `C`
   let b : ℝ → ℝ := fun x => max (-C) (min C (a x))
   have hb : Measurable b := by fun_prop
-  have hbC (x) : |b x| ≤ C := abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
+  have hbC (x) : |b x| ≤ C := abs_max_neg_min_left_le hC0 (a x)
   have hab : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), a (p u) = b (p u) := by
     filter_upwards [hae, hH] with u hu hu'
-    have := abs_le.1 (le_of_tendsto' hu'.abs fun n => hC n u hu)
-    simp only [b]
-    rw [min_eq_right this.2, max_eq_right this.1]
+    exact (max_neg_min_left_eq_self (le_of_tendsto' hu'.abs fun n => hC n u hu)).symm
   refine tendsto_of_subseq_tendsto fun ns hns => ?_
   obtain ⟨φ, ρ, hφ, hρ, hφlim, hid⟩ := exists_subseq_tendsto_conditionalMean
     (fun n => hq (ns n)) (fun n => hpm (ns n)) (hlim.mono fun u hu => hu.comp hns)

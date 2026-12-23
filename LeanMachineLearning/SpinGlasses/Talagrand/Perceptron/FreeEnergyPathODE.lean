@@ -116,7 +116,6 @@ theorem stein_tilted_unit_replica_deriv_mul_comp_log
     (fun _ x => deriv (deriv u) x + deriv u x * deriv u x)
     (fun _ x => (hψ_deriv x).deriv)
     hG hGb hGd () (f := fun _ => (1 : ℝ)) (integrable_const 1)
-  dsimp only at hst
   have hlhs_eq :
       (∫ w, (∫ y : α × (K_aux → ℝ), Wt w y * deriv u (S w y)
           ∂((μ₀.prod γ_aux).tilted (fun y => u (S w y)))) * G (Real.log (Z_w w)) ∂γ_sh) =

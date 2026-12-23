@@ -275,7 +275,7 @@ private theorem integral_separableLogZ_spike_clamp_eq {ι : Type*} [Fintype ι] 
   have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
   have hv_ae : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k
-    exact spikeFeature_congr (funext fun i => clamp_eq_of_abs_le (hx i)) k
+    exact spikeFeature_congr (funext fun i => max_neg_min_left_eq_self (hx i)) k
   have hπ : spikeStrength (ι := ι) lam 0 (π / 2) =
       Sum.elim (fun _ => √(lam / Fintype.card ι)) fun _ => 0 := by
     simp [spikeStrength_def]
@@ -346,7 +346,7 @@ private theorem integral_separableLogZ_spike_clamp_le_log_sum_exp {ι : Type*} [
   set v : (ι → ℝ) → ι → ℝ := fun x i => max (-R) (min R (x i))
   have hvm : ∀ i, Measurable fun x : ι → ℝ => v x i := measurable_clamp_coord R
   have hvb : ∀ x i, |v x i| ≤ R := fun x i => abs_max_neg_min_left_le hR _
-  have hvid : ∀ x i, |x i| ≤ R → v x i = x i := fun x i => clamp_eq_of_abs_le
+  have hvid : ∀ x i, |x i| ≤ R → v x i = x i := fun x i => max_neg_min_left_eq_self
   have hae : ∀ᵐ x ∂Measure.pi (fun _ : ι => μ), ∀ i, |x i| ≤ R :=
     Measure.ae_forall_pi_of_ae μ hμ
   have hB (b : Fin K) (_ : Measure.pi (fun _ : ι => μ)

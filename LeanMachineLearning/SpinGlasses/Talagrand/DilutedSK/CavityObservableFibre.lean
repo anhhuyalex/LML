@@ -121,8 +121,8 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
           (fun I => (n I, fun k => τ (I, k))) j.1.val).2 (j.2 : ℕ) = τ (j.1, (j.2 : ℕ)) :=
             fun j => by
       rw [glueDisorder_of_not_disjoint _ _ _ _ j.1.val j.1.property]
-    have hcl : ∀ i, max (-1) (min 1 (y i)) = y i := fun i => by
-      rw [min_eq_right (abs_le.1 (hy i)).2, max_eq_right (abs_le.1 (hy i)).1]
+    have hcl : ∀ i, max (-1) (min 1 (y i)) = y i := fun i =>
+      max_neg_min_left_eq_self (hy i)
     simp only [hobs]
     rw [hform _ y]
     simp only [hg, hDm, hcl, ht]
