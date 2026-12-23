@@ -15,8 +15,8 @@ the queries do not depend on later noises.
 
 ## Main results
 
-* `ProbabilityTheory.norm_ampMemField_succ_sub_div_le`: the Onsager term cancels the component of the
-  noise along the earlier queries.
+* `ProbabilityTheory.norm_ampMemField_succ_sub_div_le`: the Onsager term cancels the component of
+  the noise along the earlier queries.
 * `ProbabilityTheory.ampQuery_eq_of_recursion`: the queries do not look ahead.
 -/
 
@@ -92,6 +92,20 @@ private theorem norm_noise_remainder_le {q g : ℕ → EuclideanSpace ℝ ι} {r
   rw [← mul_sum]
   ring
 
+/-- A linear combination of the first `k` vectors of a sequence written in their orthonormalisation.
+-/
+theorem sum_smul_eq_sum_gramSchmidtNormed {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (m : ℕ → E) {k : ℕ} (b : Fin k → ℝ) :
+    ∑ j : Fin k, b j • m j = ∑ i ∈ range k,
+      (∑ j : Fin k, b j * ⟪gramSchmidtNormed ℝ m i, m j⟫) • gramSchmidtNormed ℝ m i := by
+  have h (j : Fin k) : b j • m j = ∑ i ∈ range k,
+      (b j * ⟪gramSchmidtNormed ℝ m i, m j⟫) • gramSchmidtNormed ℝ m i := by
+    conv_lhs => rw [← sum_inner_gramSchmidtNormed_smul (f := m) (k := (j : ℕ)) (n := k) j.isLt]
+    rw [smul_sum]
+    exact sum_congr rfl fun i _ => smul_smul _ _ _
+  simp only [h, sum_smul]
+  exact sum_comm
+
 /-- The exact form of one step of the iteration written in the answers: the Onsager term cancels
 the component of the noise along the earlier queries. -/
 private theorem ampMemField_succ_sub_eq {v : EuclideanSpace ℝ ι}
@@ -121,15 +135,7 @@ private theorem ampMemField_succ_sub_eq {v : EuclideanSpace ℝ ι}
     rw [gramSchmidtNormed_congr (f' := m) fun i hi => ite_eq_left (hi.trans hj'),
       ite_eq_left le_rfl, ← hq, smul_smul, inv_mul_eq_div]
   have hons : ∑ j : Fin k, b j • m j =
-      ∑ i ∈ range k, (∑ j : Fin k, b j * ⟪q i, m j⟫) • q i := by
-    have h1 (j : Fin k) : b j • m j = ∑ i ∈ range k, (b j * ⟪q i, m j⟫) • q i := by
-      have h2 := sum_inner_gramSchmidtNormed_smul (f := m) (k := (j : ℕ)) (n := k) j.isLt
-      rw [← hq] at h2
-      conv_lhs => rw [← h2]
-      rw [smul_sum]
-      exact sum_congr rfl fun i _ => smul_smul _ _ _
-    simp only [h1, sum_smul]
-    exact sum_comm
+      ∑ i ∈ range k, (∑ j : Fin k, b j * ⟪q i, m j⟫) • q i := sum_smul_eq_sum_gramSchmidtNormed m b
   have hdec := sum_inner_smul_answers (q := q) (g := g) (w := w) (m := m k) (k := k)
     (fun i j hij => inner_ampQuery_of_ne _ hij)
     (by rw [hq]; exact sum_inner_gramSchmidtNormed_smul k.lt_succ_self) hw

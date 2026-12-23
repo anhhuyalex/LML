@@ -641,8 +641,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUni
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPAverages
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPBayes
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPBlocks
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPInduction
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPIteration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPParameters
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangular
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangularChain
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRecursion

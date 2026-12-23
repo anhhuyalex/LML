@@ -55,8 +55,8 @@ theorem lipschitzWith_of_abs_partial_le {k : ℕ} {g : (Fin k → ℝ) → ℝ}
     (hg : ∀ x, HasFDerivAt g
       (∑ a, g' x a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) x)
     {L : ℝ≥0} (hL : ∀ x a, |g' x a| ≤ L) : LipschitzWith (k * L) g := by
-  refine lipschitzWith_of_nnnorm_fderiv_le (fun x => (hg x).differentiableAt) fun x => ?_
-  rw [(hg x).fderiv, ← NNReal.coe_le_coe, coe_nnnorm]
+  refine lipschitzWith_of_nnNorm_fderiv_le (fun x => (hg x).differentiableAt) fun x => ?_
+  rw [(hg x).fderiv, ← NNReal.coe_le_coe, coe_nnNorm]
   push_cast
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y => ?_
   rw [_root_.sum_apply]
@@ -286,12 +286,14 @@ structure IsAmpTypical [MeasurableSpace S] (ν : Measure S) (lam R : ℝ)
 
 /-- The first `k` iterates are close to their Gaussian approximations, and the covariances of the
 coefficients of the noises converge. -/
-def IsAmpClose [MeasurableSpace S] (ν : Measure S) (lam : ℝ) (f : ∀ k, S → (Fin k → ℝ) → ℝ)
-    (k : ℕ) : Prop :=
-  (∀ t < k, Tendsto (fun n : ℕ => √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
+structure IsAmpClose [MeasurableSpace S] (ν : Measure S) (lam : ℝ) (f : ∀ k, S → (Fin k → ℝ) → ℝ)
+    (k : ℕ) : Prop where
+  /-- The iterates are close to their Gaussian approximations. -/
+  iterate : ∀ t < k, Tendsto (fun n : ℕ => √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
       (𝐡[n] (t + 1) i - (ampMemMean ν P.σ lam f t * P.σ (P.x n i).1 +
-        ∑ j, θ[n, t] j * (P.x n i).2 j)) ^ 2)) atTop (𝓝 0)) ∧
-    ∀ a < k, ∀ b < k, Tendsto (fun n => θ[n, a] ⬝ᵥ θ[n, b]) atTop
+        ∑ j, θ[n, t] j * (P.x n i).2 j)) ^ 2)) atTop (𝓝 0)
+  /-- The covariances of the coefficients converge. -/
+  gram : ∀ a < k, ∀ b < k, Tendsto (fun n => θ[n, a] ⬝ᵥ θ[n, b]) atTop
       (𝓝 (ampMemCov ν P.σ lam f a b))
 
 variable {P}
@@ -311,7 +313,8 @@ private theorem norm_query_le (n t : ℕ) : ‖𝐪[n] t‖ ≤ 1 :=
 /-- A query is orthogonal to the earlier denoised iterates. -/
 private theorem inner_query_drive_eq_zero {n t l : ℕ} (h : t < l) :
     ⟪𝐪[n] l, 𝐦[n, t]⟫ = 0 := by
-  rw [gramSchmidtNormed, real_inner_smul_left, gramSchmidt_inv_triangular ℝ _ h, mul_zero]
+  have h0 := gramSchmidt_inv_triangular ℝ (fun t => 𝐦[n, t]) h
+  rw [gramSchmidtNormed, real_inner_smul_left, h0, mul_zero]
 
 /-- The coefficients of the noises are bounded. -/
 private theorem abs_coeff_le {B : ℕ → ℝ≥0} (hB : ∀ n k s x, |P.F n k s x| ≤ B k) {t : ℕ}
@@ -347,21 +350,22 @@ private theorem tendsto_average_history [MeasurableSpace S] {ν : Measure S} {la
       wt (P.x n i) * Ψ (fun a => 𝐡[n] (a + 1) i, (P.x n i).1)) - E n) atTop (𝓝 0) :=
   tendsto_average_sub (A := Fin k) (h := fun a n i => 𝐡[n] (a + 1) i) hL (σ := P.σ)
     (c := fun a => ampMemMean ν P.σ lam f a) (θ := fun n a => θ[n, a])
-    (fun a => hc.1 a a.isLt) hwt hu
+    (fun a => hc.iterate a a.isLt) hwt hu
 
-omit [∀ n, Fintype (ι n)] in
 private theorem ampMemDrive_apply_eq (n t : ℕ) (i : ι n) :
     𝐦[n, t] i = P.F n t (P.x n i).1 (fun a => 𝐡[n] (a + 1) i) := (rfl)
 
 /-- The inner product of two coefficient vectors is the empirical correlation of the two denoised
 iterates, by Parseval's identity. -/
-private theorem dotProduct_coeff_eq {a b : ℕ} (ha : a < K) (hb : b < K) (n : ℕ) :
+private theorem dotProduct_coeff_eq {a : ℕ} (ha : a < K) (b n : ℕ) :
     θ[n, a] ⬝ᵥ θ[n, b] = (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, 𝐦[n, a] i * 𝐦[n, b] i := by
   have h1 (j : Fin K) : θ[n, a] j * θ[n, b] j = if (j : ℕ) < a + 1 then
       ⟪𝐪[n] j, 𝐦[n, a]⟫ * ⟪𝐪[n] j, 𝐦[n, b]⟫ / Fintype.card (ι n) else 0 := by
     split_ifs with h
     · rw [div_mul_div_comm, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-    · rw [inner_query_drive_eq_zero (P := P) (t := a) (by omega), zero_div, zero_mul]
+    · beta_reduce
+      rw [inner_query_drive_eq_zero (P := P) (n := n) (t := a) (l := j) (by omega), zero_div,
+        zero_mul]
   have hPa := sum_inner_gramSchmidtNormed_mul_inner (f := fun t => 𝐦[n, t]) a.lt_succ_self b
   have h2 : (range K).filter (· < a + 1) = range (a + 1) := by
     ext j
@@ -381,7 +385,9 @@ private theorem sum_coeff_mul {k n : ℕ} (hk : k < K) (i : ι n) :
       (⟪𝐪[n] j, 𝐦[n, k]⟫ / √(Fintype.card (ι n))) * zeroExt (fun j => 𝐳[n, j]) j i else 0 := by
     split_ifs with h
     · rw [zeroExt_apply]
-    · rw [inner_query_drive_eq_zero (P := P) (t := k) (by omega), zero_div, zero_mul]
+    · beta_reduce
+      rw [inner_query_drive_eq_zero (P := P) (n := n) (t := k) (l := j) (by omega), zero_div,
+        zero_mul]
   rw [sum_congr rfl fun j _ => h1 j, Fin.sum_univ_eq_sum_range fun j => if j < k + 1 then
     (⟪𝐪[n] j, 𝐦[n, k]⟫ / √(Fintype.card (ι n))) * zeroExt (fun j => 𝐳[n, j]) j i else 0,
     ← sum_filter, WithLp.ofLp_sum, Finset.sum_apply]
@@ -525,14 +531,15 @@ theorem tendsto_average_of_isAmpClose (hσ : Measurable P.σ)
     (hu _ fun n => coeff_mem_closedBall hFB hk n)
   have hG : Tendsto (fun n => Matrix.of fun r s : Fin k => θ[n, r] ⬝ᵥ θ[n, s]) atTop
       (𝓝 (Matrix.of fun a b : Fin k => ampMemCov ν P.σ lam f a b)) :=
-    tendsto_pi_nhds.2 fun r => tendsto_pi_nhds.2 fun s => hc.2 r r.isLt s s.isLt
+    tendsto_pi_nhds.2 fun r => tendsto_pi_nhds.2 fun s => hc.gram r r.isLt s s.isLt
   have h2 := tendsto_integral_prod_pi_gaussianReal_comp_sum_mul (μ := ν)
     (K := fun _ : ℕ => Fin K) (a := fun n (r : Fin k) => θ[n, r])
     (posSemidef_ampMemCov (lam := lam) hσ hfm hB k) hG (Ψ := fun p => a p.2 * Ψ p)
     ((ham.comp measurable_snd).mul hΨm) (C := A * C) (hA.mono fun v hv t => by
       rw [abs_mul]
       exact mul_le_mul hv (hC _) (abs_nonneg _) ((abs_nonneg _).trans hv))
-    (fun v => (hL v).continuous.const_mul _) hσ (fun a : Fin k => ampMemMean ν P.σ lam f a)
+    (fun v => (continuous_const.mul (hL v).continuous : Continuous fun t => a v * Ψ (t, v))) hσ
+    (fun a : Fin k => ampMemMean ν P.σ lam f a)
   have h3 := h.add h2
   rw [zero_add] at h3
   exact h3.congr fun n => sub_add_cancel _ _
@@ -589,9 +596,16 @@ private theorem tendsto_mean (ht : IsAmpTypical P ν lam R f f' B) (hσ : Measur
   exact congrArg (fun y => √(P.lam n) * ((Fintype.card (ι n) : ℝ)⁻¹ * y))
     (sum_congr rfl fun i _ => by rw [ampMemDrive_apply_eq]; ring)
 
+/-- Splitting the weighted average of `F` into the centred average of `f` and the average of
+`F - f`. -/
+private theorem mul_sum_mul_sub_add {A : Type*} [Fintype A] (c E : ℝ) (z f F : A → ℝ) :
+    c * (∑ i, z i * f i) - E + c * ∑ i, z i * (F i - f i) = c * (∑ i, z i * F i) - E := by
+  simp only [mul_sub, sum_sub_distrib]
+  exact sub_add_sub_cancel' _ _ _
+
 /-- The error in the Onsager coefficients along the query `j` vanishes. -/
 private theorem tendsto_onsager (ht : IsAmpTypical P ν lam R f f' B) (hσ : Measurable P.σ)
-    (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R) (hfm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1)
+    (hfm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1)
     (hf'm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f' k p.2 p.1)
     (hB : ∀ k s x, |f k s x| ≤ B k)
     (hf : ∀ k s x, HasFDerivAt (f k s)
@@ -634,48 +648,13 @@ private theorem tendsto_onsager (ht : IsAmpTypical P ν lam R f f' B) (hσ : Mea
     (fun a : Fin k => θ[n, a]) j (Ψ := fun p => f k p.2 p.1) (Ψ' := fun p => f' k p.2 p.1)
     (hfm k) (hf'm k) hσ (fun a => ampMemMean ν P.σ lam f a) (fun t s => hf k s t)
     (fun p => hB k p.2 p.1) fun p a => hL k p.2 p.1 a
-  have e (a : Fin k) : (Fintype.card (ι n) : ℝ)⁻¹ *
-        ∑ i, P.F' n k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a =
-      ((Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, 1 * f' k (P.x n i).1
-          (fun b => 𝐡[n] (b + 1) i) a) -
-        ∫ y, 1 * f' k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
-          ∑ i, θ[n, b] i * y.2 i) a ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) +
-      ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, 1 * (P.F' n k (P.x n i).1
-          (fun b => 𝐡[n] (b + 1) i) a - f' k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a)) +
-      ∫ y, f' k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
-          ∑ i, θ[n, b] i * y.2 i) a ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1) := by
-    simp only [one_mul, sum_sub_distrib]
-    ring
-  have e' : (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, (P.x n i).2 j * 𝐦[n, k] i) =
-      ((Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, (P.x n i).2 j *
-          f k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i)) -
-        ∫ y, y.2 j * f k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
-          ∑ i, θ[n, b] i * y.2 i) ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) +
-      ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, (P.x n i).2 j *
-          (P.F n k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) -
-            f k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i))) +
-      ∫ y, y.2 j * f k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
-          ∑ i, θ[n, b] i * y.2 i) ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1) := by
-    simp only [ampMemDrive_apply_eq, mul_sub, sum_sub_distrib]
-    ring
-  rw [e', h5]
-  have e'' : ∑ a : Fin k, ((Fintype.card (ι n) : ℝ)⁻¹ *
-        ∑ i, P.F' n k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a) * θ[n, a] j =
-      (∑ a : Fin k, θ[n, a] j * (((Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, 1 * f' k (P.x n i).1
-          (fun b => 𝐡[n] (b + 1) i) a) -
-        ∫ y, 1 * f' k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
-          ∑ i, θ[n, b] i * y.2 i) a ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) +
-      (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, 1 * (P.F' n k (P.x n i).1
-          (fun b => 𝐡[n] (b + 1) i) a - f' k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a))) +
-      ∑ a : Fin k, θ[n, a] j * ∫ y, f' k y.1 (fun b : Fin k =>
-          ampMemMean ν P.σ lam f b * P.σ y.1 + ∑ i, θ[n, b] i * y.2 i) a
-        ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1) := by
-    rw [← sum_add_distrib]
-    refine sum_congr rfl fun a _ => ?_
-    rw [e a]
-    ring
-  rw [e'']
-  ring
+  beta_reduce
+  dsimp only
+  refine (congrArg₂ (· - ·) (mul_sum_mul_sub_add _ _ _ _ _) (sum_congr rfl fun a _ =>
+    congrArg (_ * ·) (mul_sum_mul_sub_add _ _ _ _ _))).trans ?_
+  rw [h5]
+  simp only [one_mul, mul_sub, sum_sub_distrib, sub_sub_sub_cancel_right]
+  exact congrArg _ (sum_congr rfl fun a _ => mul_comm _ _)
 
 /-- The covariances of the coefficient vectors converge to the state evolution covariances. -/
 private theorem tendsto_coeff_dotProduct (ht : IsAmpTypical P ν lam R f f' B)
@@ -706,22 +685,7 @@ private theorem tendsto_coeff_dotProduct (ht : IsAmpTypical P ν lam R f f' B)
         (Matrix.of fun a b : Fin k => ampMemCov ν P.σ lam f a b)) =
       ampMemCov ν P.σ lam f a k := by
     simp only [one_mul]
-    set G := fun p : S × (Fin (max a k) → ℝ) =>
-      f a p.1 (fun j => ampMemMean ν P.σ lam f j * P.σ p.1 +
-          p.2 (Fin.castLE (le_max_left a k) j)) *
-        f k p.1 (fun j => ampMemMean ν P.σ lam f j * P.σ p.1 +
-          p.2 (Fin.castLE (le_max_right a k) j)) with hG
-    have hGm : Measurable G := by
-      refine Measurable.mul ?_ ?_
-      · exact (hfm a).comp (by fun_prop : Measurable fun p : S × (Fin (max a k) → ℝ) =>
-          (fun j : Fin a => ampMemMean ν P.σ lam f j * P.σ p.1 +
-            p.2 (Fin.castLE (le_max_left _ _) j), p.1))
-      · exact (hfm k).comp (by fun_prop : Measurable fun p : S × (Fin (max a k) → ℝ) =>
-          (fun j : Fin k => ampMemMean ν P.σ lam f j * P.σ p.1 +
-            p.2 (Fin.castLE (le_max_right _ _) j), p.1))
-    rw [ampMemCov_eq, ← integral_prod_multivariateGaussian_castLE (max_le hak le_rfl)
-      (posSemidef_ampMemCov hσ hfm hB k) hGm]
-    rfl
+    exact (ampMemCov_eq_integral_castLE hσ hfm hB hak le_rfl).symm
   rw [hE] at h
   have hbound (b : ℕ) (g : ∀ n, ι n → ℝ) (hg : ∀ n i, |g n i| ≤ B b) :
       ∀ᶠ n in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, g n i ^ 2 ≤ (B b : ℝ) ^ 2 :=
@@ -738,10 +702,10 @@ private theorem tendsto_coeff_dotProduct (ht : IsAmpTypical P ν lam R f f' B)
   refine h3.congr fun n => ?_
   have hdot : θ[n, a] ⬝ᵥ θ[n, k] =
       (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, 𝐦[n, a] i * 𝐦[n, k] i :=
-    dotProduct_coeff_eq (hak.trans_lt hk) hk n
+    dotProduct_coeff_eq (hak.trans_lt hk) k n
   rw [hdot, ← mul_add, ← mul_add, ← sum_add_distrib, ← sum_add_distrib]
   refine congrArg _ (sum_congr rfl fun i _ => ?_)
-  simp only [hΨ, ampMemDrive_apply_eq, Fin.val_castLE]
+  simp only [hΨ, Fin.val_castLE]
   ring
 
 /-- **State evolution along a typical realisation.** -/
@@ -765,14 +729,14 @@ theorem isAmpClose_of_isAmpTypical (ht : IsAmpTypical P ν lam R f f' B) (hσ : 
     obtain ⟨Lk, hLk⟩ := hlip k
     refine ⟨fun t htk => ?_, fun a ha b hb => ?_⟩
     · rcases Nat.lt_succ_iff_lt_or_eq.1 htk with h | rfl
-      · exact hc.1 t h
+      · exact hc.iterate t h
       exact tendsto_field_succ ht hk' (tendsto_mean ht hσ hR hfm hB hk' hc hLk)
-        fun j => tendsto_onsager ht hσ hR hfm hf'm hB hf hL hM hk' hc j
+        fun j => tendsto_onsager ht hσ hfm hf'm hB hf hL hM hk' hc j
     have hlast (a : ℕ) (ha : a ≤ k) :=
       tendsto_coeff_dotProduct ht hσ hR hfm hB hlip ha hk' hc
     rcases Nat.lt_succ_iff_lt_or_eq.1 ha with ha' | rfl
     · rcases Nat.lt_succ_iff_lt_or_eq.1 hb with hb' | rfl
-      exacts [hc.2 a ha' b hb', hlast a ha'.le]
+      exacts [hc.gram a ha' b hb', hlast a ha'.le]
     · rw [ampMemCov_comm hσ hfm hB]
       exact (hlast b (Nat.lt_succ_iff.1 hb)).congr fun n => dotProduct_comm _ _
 

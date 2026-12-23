@@ -596,7 +596,7 @@ private theorem exists_simulation {P : Type*} [MeasurableSpace P] {K : ℕ}
     fun v g k => (congrFun (hfix (v, g)) k).symm⟩
   refine Measurable.of_eval fun k => ?_
   have hm : Measurable fun q : (P × (Fin K → EuclideanSpace ℝ ι)) ×
-      (Fin K → EuclideanSpace ℝ ι) => q.1.1 := measurable_fst.comp measurable_fst
+      (Fin K → EuclideanSpace ℝ ι) => q.1.1 := by fun_prop
   have hF (k : ℕ) (i : ι) : Measurable fun q : ((P × (Fin K → EuclideanSpace ℝ ι)) ×
       (Fin K → EuclideanSpace ℝ ι)) × (Fin k → ℝ) => F q.1.1.1 k i q.2 :=
     (hf k i).comp ((hm.comp measurable_fst).prodMk measurable_snd)
@@ -607,8 +607,7 @@ private theorem exists_simulation {P : Type*} [MeasurableSpace P] {K : ℕ}
       (Fin K → EuclideanSpace ℝ ι) => Q x.1.1 x.2 j :=
     measurable_ampQuery hF hF' (hx.comp hm) measurable_snd j
   have hg : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
-      (Fin K → EuclideanSpace ℝ ι) => x.1.2 k :=
-    (measurable_pi_apply k).comp (measurable_snd.comp measurable_fst)
+      (Fin K → EuclideanSpace ℝ ι) => x.1.2 k := by fun_prop
   refine Measurable.ite (measurableSet_eq_fun (hqm k) measurable_const) measurable_const ?_
   refine ((hg.sub (Finset.measurable_sum _ fun j _ => ?_)).add ?_).add
     (Finset.measurable_sum _ fun j _ => ?_)

@@ -26,7 +26,7 @@ M12 is finished. The extensions of M14 follow, ordered by how much they give LML
 
 A cheap follow-up, now that M12 is finished:
 
-- [ ] **The converse: replica symmetry fails beyond the AT line (S–M).** Toninelli’s theorem, Volume II, Theorem 13.3.1. It needs Guerra’s one-step bound with a field h and a second derivative. With M12 it shows that, for h ≠ 0, the SK model is replica symmetric exactly when α ≤ 1. M12 also answers Talagrand’s Research Problem 13.3.5, given the same bound.
+- [ ] **The converse: replica symmetry fails beyond the AT line (S–M).** (See also item A in section 4, which adds a route.) Toninelli’s theorem, Volume II, Theorem 13.3.1. It needs Guerra’s one-step bound with a field h and a second derivative. With M12 it shows that, for h ≠ 0, the SK model is replica symmetric exactly when α ≤ 1. M12 also answers Talagrand’s Research Problem 13.3.5, given the same bound.
 
 Not needed to call M12 finished: the rate and the CLT at h = 0 for 1/4 ≤ β² < 1, the CLT for almost every disorder, the second moment inside the smart path, and Route B, which waits for Phase 3b.
 
@@ -113,9 +113,22 @@ Found by the agents while they worked. This list has priority over new theorems.
 - [ ] `SpinGlasses.integral_add_const_sq` (`WeightedSetInterpolation.lean`: E(Y + b)² = E Y² + b² for a centred Y) is not about spin glasses. Move it to `Moments/Variance.lean` and derive `integral_gaussianReal_sub_const_sq` (`IndependentCoordinates.lean`) from it.
 - [ ] The lemma on perturbed maximizers in `Topology/Order/PerturbedMaximum.lean` (upper semicontinuous slopes that are monotone in the parameter) and Danskin’s theorem in `UniqueMaximizerEnvelope.lean` (jointly continuous derivatives) are close. Check whether the right derivative for affine families follows from the first one; otherwise refer from each file to the other.
 
+### 4. Next, from 23 December
+
+- [ ] **A. The converse for SK, together with M15 (S–M).** Toninelli’s theorem (Volume II, 13.3.1): replica symmetry fails when α > 1. With M12, the SK model with h ≠ 0 is then replica symmetric exactly when α ≤ 1.
+  - Route: repeat for SK what steps 4 and 9 do for the perceptron. The Parisi functional is now proved convex, so its first-order condition decides replica symmetry ([Jagannath–Tobasco](https://arxiv.org/abs/1504.02731)).
+  - At h = 0 the same second variation, at q = 0, shows that δ₀ is not the Parisi measure for β > 1. That is the missing piece of M15.
+  - We have checked this route on paper only in outline.
+- [ ] **B. Second reading and axiom check of the new theorems (S).** The CLT has its axiom check. Steps 1 and 3–10 have neither a recorded reading nor a recorded check. Read first: the counterexample and the one-variable test in step 9, the threshold in step 10, and the uniqueness theorem.
+- [ ] **C. Write-up (M).** See “What would be worth publishing”. The results are ready once B is done.
+- [ ] **D. Shared clean-up list.** Section 3 above.
+- [ ] **E. The exact half-space capacity (XL, uncertain).** The variational formula now covers hard constraints, so the capacity is where its value reaches −log 2. The upper bound 0.8331 is within 3·10⁻⁵ of the Krauth–Mézard value. The lower bound needs replica symmetry for a concave activation up to that density.
+  - First step (S): evaluate the one-variable test for the half-space numerically up to α = 0.833. It is a necessary condition there, so a failure would end this route.
+  - Do not start the proof until someone has an argument for concave f.
+
 ## Progress, 23 December
 
-At LML commit `65d08776`, all 130 statements of the perceptron chapter and all 22 of the new AT-line chapter are formalized. We read the main statements in Lean and found no `sorry`, `axiom` or `native_decide` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them. The second reader’s axiom check of 16 main theorems, at commit 2a1b3fbd, found only propext, Classical.choice and Quot.sound; it has to be repeated since the Tau Ceti version changed.
+At LML commit `d69cc7c7`, the perceptron chapter has 232 statements and the AT-line chapter 27, all formalized. We read the main statements in Lean and found no `sorry`, `axiom` or `native_decide` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them. The axiom check covers 16 main theorems and the CLT, not yet the extensions.
 
 ### What is now proved
 
@@ -158,19 +171,19 @@ The team’s detailed progress table, reviews and design notes follow later in t
 
 ## Results to aim for after M14
 
-The first target is an upper bound on the storage capacity at the Krauth–Mézard value. It follows from theorems already in LML and needs no numerical condition. The most original target is a criterion for replica symmetry beyond small α.
+**Status, 23 December.** Items 1 and 3–7 are proved in Lean, and item 2 for convex activations. The sections below are the original notes, corrected where Lean showed something different. Items 8 and 9 are open.
 
 “Not found” below means that a literature and web search on 22 December 2026 did not turn it up. It is not a proof of novelty. Items 1–3 were worked out by hand and need a second reader. All numbers are floating-point, not certified.
 
 | # | Result | Size | Known on paper? | In Lean? |
 | --- | --- | --- | --- | --- |
-| 1 | Capacity upper bound, no numerical condition | S, plus M to certify the number | Value known under conditions; this route not found | No; all inputs are in LML |
-| 2 | Criterion for replica symmetry beyond small α | M–L | Not found for the Ising perceptron | No |
-| 3 | Limiting overlaps minimize the formula | M | Weaker analogue known for vector spin glasses | No |
-| 4 | Entropy equality | S | Yes | Half, in LML |
-| 5 | Hard constraints: entropy and capacity | L | Yes, for sets containing a half-line | No |
-| 6 | Large deviations of the pattern fields | M–L | Yes | No; Gärtner–Ellis is in LML |
-| 7 | Random activations | M | Yes | No |
+| 1 | Capacity upper bound, no numerical condition | S, plus M to certify the number | Yes, in 2026 preprints, by a different route. See “What would be worth publishing” | Yes, 23 Dec, at three margins |
+| 2 | Criterion for replica symmetry beyond small α | M–L | Known for mixed p-spin models; not found for the Ising perceptron | Yes for convex f, 23 Dec |
+| 3 | Limiting overlaps minimize the formula | M | Weaker analogue known for vector spin glasses | Yes, 23 Dec |
+| 4 | Entropy equality | S | Yes | Yes, 23 Dec |
+| 5 | Hard constraints: entropy and capacity | L | Yes, for sets containing a half-line | Yes, 23 Dec |
+| 6 | Large deviations of the pattern fields | M–L | Yes | Yes, 23 Dec |
+| 7 | Random activations | M | Yes | Yes, 23 Dec, for ±1 spins |
 | 8 | Non-convex learning with labels | L–XL | Partly | Only without labels, spherical weights |
 | 9 | Overlap gaps from two-replica bounds | XL | Not found by this route | No; the SK two-replica bound is in LML |
 
@@ -189,11 +202,12 @@ For small α, LML proves that the two limits agree and that the constant path q 
 
 ### What would be worth publishing
 
-- **Main paper: items 2 and 3 together.** A checkable condition on f and α for replica symmetry, and a proof that the overlap concentrates when it holds. This would tell people when the two-number formula can be trusted.
-- **Smaller paper, lower risk: item 1 with one certified failure of replica symmetry.** Both follow from trial paths.
-- **Groundwork, of little interest alone:** a minimizer exists and satisfies first-order equations.
+- **Main paper: when the two-number formula is exact.** It has three parts: the one-variable test for convex activations, the counterexample to the AT condition, and the exact range αβ⁴ ≤ 1 for log cosh(βx). All are proved in Lean.
+  - Cite the models for it: [Jagannath–Tobasco](https://arxiv.org/abs/1504.02731) proved the analogous test for mixed p-spin models, and [a 2026 preprint](https://arxiv.org/abs/2602.04383) studies where the AT line fails there. [Another](https://arxiv.org/abs/2606.28573) has a necessary and sufficient condition for a related Parisi problem in learning; compare it closely before claiming anything.
+- **Second paper: capacity bounds checked by Lean’s kernel.** The values themselves are not new. [Shmalo](https://arxiv.org/abs/2607.11010) verifies the numerical conditions of Ding–Sun and Huang at margin 0, and [a second preprint](https://zenodo.org/records/24147531) gives upper bounds at five margins, including 0.05 and −0.45. LML’s 0.8331, 0.7812 and 1.5578 agree with them. New are the route, which uses only the Parisi upper bound, the exponential probability, and the proof assistant.
+- **A short note: the Parisi measure is unique, with no stochastic calculus.** Auffinger–Chen’s theorem from finite recursions only. [Jagannath–Tobasco](https://arxiv.org/abs/1502.04398) already give a simpler proof by dynamic programming, so the interest is in the method and the Lean proof.
 
-For most cases physics already predicts the answer, so the value is in the proofs. A search on 23 December found no published theorem on minimizers of the perceptron formula. The criterion AT(α) itself is known, so what would be new is the proof that it decides replica symmetry.
+For most cases physics already predicts the answer, so the value is in the proofs. Two searches on 23 December found no published theorem on minimizers of the Ising perceptron formula. The criterion AT(α) itself is known, and LML now shows that it does not decide replica symmetry on its own.
 
 ### 1. Capacity upper bound
 
@@ -246,7 +260,7 @@ A one-jump path beats every constant path here, so replica symmetry should fail 
 
 AT(α) = α · E\[F″(√q z)²\] · E\[(1 − tanh²(z√r))²\].
 
-- **AT(α) > 1: the constant path q is not a minimizer (M, the first target).** Split the constant path into two nearby values and expand to second order. LML has the first variations of both recursions.
+- **AT(α) > 1: the constant path q is not a minimizer.** Proved 23 December, by splitting the constant path into two nearby values.
 - **AT(α) ≤ 1: is the constant path the minimizer?** Not in general (23 December, on paper). For f(x) = log(1 − ρ + ρ cosh(bx) e^(−b²/2)), b² = 8 log(8/√ρ) and α = 2/ρ, the solution is (q, r) = (0, 0) and AT(α) = 128 ρ log²(8/√ρ) → 0 as ρ → 0. But the path that is 0 on half of [0, 1] and 1 on the other half has value at most log 2 − 1 < 0, while the constant path has value 0. The local test fails because a distant path wins. For convex f, a global test with a function of one variable replaces it. For concave f, and so for the half-space, only the necessary half of that test is available.
 
 **Numerical test (23 December, floating point).** We used f(x) = log cosh(βx + b), which corresponds to a hidden layer of ±1 spins with a field, and compared the constant path with the best one-jump path found.
@@ -259,9 +273,9 @@ AT(α) = α · E\[F″(√q z)²\] · E\[(1 − tanh²(z√r))²\].
 
 With hard constraints, AT is 0.54 for the half-space at α = 0.833, so the criterion predicts replica symmetry there. It is 1.8 for |x| ≥ 1.5 at α = 0.33 and 2.9 for |x| ≥ 2 at α = 0.2, which agrees with the failure seen in item 1.
 
-**A route that does not work.** An earlier version of this plan fixed the field at the constant r and asked whether q minimizes α V\_f + (r/2)∫q. It does not: moving part of the path away from q lowers this quantity, and it did so in every case we tested. The field has to respond to the path. The earlier hope that convexity of f settles the question also fails, because the entropy term is not convex in the Parisi measure in any way we know.
+**A route that does not work.** An earlier version of this plan fixed the field at the constant r and asked whether q minimizes α V\_f + (r/2)∫q. It does not: moving part of the path away from q lowers this quantity, and it did so in every case we tested. The field has to respond to the path. We also wrote that convexity of f does not help. That was wrong: for convex Lipschitz f, the whole functional is convex in the law of the path, and this is what makes the one-variable test sufficient.
 
-**Possible routes to the open half.**
+**Possible routes for concave f, which is still open:**
 
 - Adapt M12 Route A: a two-replica bound for the perceptron, then coercivity and Gronwall. LML has every step for SK.
 - For the half-space, success up to capacity would give the lower half of Krauth–Mézard, together with item 5. We have no strategy specific to that case.

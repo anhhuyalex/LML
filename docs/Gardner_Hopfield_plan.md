@@ -4,7 +4,9 @@ Dec 23, 2026 · @Alex Nguyen
 
 *Synced on 23 December 2026 with the Claude Doc https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23*
 
-This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula on the sphere, the Gardner formula on the discrete cube, and the Hopfield model. The sphere comes first, because LML already proves the hardest input and a short convexity argument looks able to finish it. The Hopfield free energy is a cheap second result. The lower bound on the cube is the expensive part.
+This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula on the sphere, the Gardner formula on the discrete cube, and the Hopfield model. **Most of it was proved in Lean on 23 December** (LML commit `d69cc7c7`): the sphere formula with emptiness above the critical density, the cube formula at small density, the Hopfield free energy, and Hopfield overlaps with error K/N.
+
+Four items are open: how many good interpolators there are (step 9, nearly done), the K/N rate for the Hopfield free energy (12b), the larger Hopfield region (12c), and random signs on the sphere (14). We read the Lean statements of the main theorems. We did not compile them, and no second reader has checked them yet.
 
 **Checked against Volume II on 23 December.** The book is now in `docs/SpinGlasses_Talagrand_lowtemp_source_text.md` (chapter 8 from line 191, chapter 9 from line 2047, chapter 10 from line 5148). A second reader compared every target below with it and checked the convexity argument for G4. The full report, with the complete proof and the order of the constants, is `docs/Gardner_G4_second_reading.md`.
 
@@ -15,7 +17,7 @@ This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula
 
 ## To-do list
 
-M12 still comes first. Within this plan the order is value for effort, after dependencies. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
+Order for what is left: finish step 9, then 12b, since both are under way; get the second reading and axiom check (step 15); then random signs on the sphere (14) and the larger Hopfield region (12c). Step 16 waits for the adaptive interpolation of M10. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
 
 ### Do first
 
@@ -41,6 +43,8 @@ M12 still comes first. Within this plan the order is value for effort, after dep
   - [ ] **12b. Free energy with error K/N** (Theorem 10.8.1). Proposed route: couple all patterns other than k₀ with a parameter t, from Curie–Weiss (t = 0) to Hopfield (t = 1). In progress since 23 December. The clean-up before it is done: one transfer lemma for one and two replicas (`integral_integral_le_integral_integral_cond_add_exp_mul_sqrt`), the consequences of the load condition in one file (`LoadCondition.lean`), no `let` in statements, and `CavityInterpolation.lean` split in two. To do: 26 older proofs above 50 lines, most of them in the N^(−1/4) chain that the K/N theorems improve; one kernel lemma that is a special case of `integral_integral_sub_mean_sq_le_sub_const_sq`; the parallel proofs of the moment theorems for one and two replicas.
   - [ ] **12c. The larger region (10.1).** Only large β is new. It needs Theorem 10.3.1 (localization around a random centre) and a curvature bound on that ball.
 - [ ] **14. Sphere with random signs (L).** Section 8.5 of Volume II: the same theorems when the Gaussian entries are replaced by independent signs. It was missing from the first version of this plan. Steps 1–3 of 8 are done (23 December): the mass of a random half-space is rarely very small also when single coordinates of the vectors are large, which the sphere needs (`exists_forall_measureReal_halfspace_le_exp_of_abs_le` for bounded entries, `exists_forall_measureReal_halfspace_le_rpow` for a third moment). The theorem for the cube is a special case and no longer assumes 0 ≤ c. Steps 4 and 5 are done too: all factors can be replaced at once for rows with independent entries, and the hypotheses hold for every product reference measure with bounded densities and Gaussian tails, at every exponential rate of the truncation (`exists_forall_integral_log_max_sub_log_max_prod_pi_le_of_moments`, `ProductReferenceFactorReplacement.lean`). The weights need not be log-concave. Next is step 6, a penalty with a soft step. Two misprints of Section 8.5 are recorded in the blueprint: the factor in (8.141) and (8.143), with a counterexample in Lean, and the scale after (8.144), without a Lean proof.
+- [ ] **15. Second reading and axiom check (S).** For steps 3, 7, 8, 11 and 12a. All five were proved in one day, so an independent look at the statements is worth more than another theorem.
+- [ ] **16. Interpolators at density 1 and above (M).** Step 9 assumes α < 1, and it is not known whether that is necessary. [Camilli, Contucci and Mingione](https://arxiv.org/abs/2612.04291) (preprint) prove the max–min formula for soft concave constraints at every density, but with one penalty shared by all constraints. Their lower bound uses adaptive interpolation, the tool M10 needs. Check whether it allows one penalty per constraint.
 - [ ] **13. Hopfield: all densities and temperatures \[H5\] (XL).** Watch the literature; do not start.
 
 ## What LML already has
@@ -117,8 +121,8 @@ Theorem 3.3.2 weights σ by e^(−κ|σ|²). Let P(κ) be the limiting hard free
 | G4 Lower bound | Done 23 December. The six steps above | G3, Brascamp–Lieb, chapter 3 moments | M | Theorem 8.3.1, with h ≠ 0 included |
 | G5 Sphere | ρ₀ is continuous with the right range; shells; the formula | `exists_branch_hasDerivAt_shcherbinaTirozziHardFunctional`, Gärtner–Ellis | M | The target for α < α\_c(τ) |
 | G6 Collapse | The formula tends to −∞ as α ↑ α\_c, and V\_N decreases when constraints are added. Separately: the set is empty above α\_c, by Gordon alone (the book’s Conjecture 8.4.4) | G3, G5 | S–M | Both statements; at τ = 0, agreement with Wendel’s exact count |
-| G7 Interpolators | Theorem 3.1 of Chen–El Alaoui | G4, G5 | M–L | See below |
-| G8 Random signs | Entries ±1 instead of Gaussian, on the sphere | G5 | M | Section 8.5 |
+| G7 Interpolators | Theorem 3.1 of Chen–El Alaoui | G4, G5 | M–L | See below. The formula with varying thresholds is done; the theorem is in progress |
+| G8 Random signs | Entries ±1 instead of Gaussian, on the sphere | G5 | M | Section 8.5. Five of eight steps done |
 
 ### Why this serves current research
 
@@ -145,7 +149,7 @@ The convexity argument for the sphere does not apply, because an average of two 
 | B. [Bolthausen–Nakajima–Sun–Xu](https://arxiv.org/abs/2111.02855) | First and second moments, conditioned on an AMP iteration | Self-contained; covers half-spaces and other log-concave constraints; reuses LML’s AMP library | 85 pages; needs AMP for rectangular matrices with joint laws across iterations and unbounded denoisers, and a local CLT, all missing in LML |
 | C. Limit of M14 | Let the penalty tend to infinity in the variational formula | Shares work with item 5 of the M14 extensions | Gives a variational value; still needs replica symmetry at small α, uniformly in the penalty |
 
-**Recommendation after the second reading: A.** Chapter 9 needs about 47 pages, against 85 for B. Its section 9.3 is close to section 8.2, so prove those estimates once, in general form. A possible saving, not yet checked: for the limit alone, the soft formula for each fixed smooth u may be enough, provided the range of α does not depend on u.
+**What was done (23 December): a mix of A and C.** M14’s variational formula gives the limit for each concave penalty at α small, independently of how steep the penalty is. A convexity argument shows that the minimizers are constant paths, and the penalty then tends to the hard constraint. Only the idea of section 9.2 was needed from the book. The rest of chapter 9 is worth formalizing only if the rate or the overlap estimate is needed.
 
 ### Stages
 
@@ -250,6 +254,7 @@ The conventions are those of `docs/portkey_autoformalization_prompt.md`. For thi
 - [A. Y. Chen, A. El Alaoui, How abundant are good interpolators?](https://arxiv.org/abs/2606.06469)
 - [E. Bolthausen, S. Nakajima, N. Sun, C. Xu, Gardner formula for Ising perceptron models at small densities](https://arxiv.org/abs/2111.02855)
 - [M. Stojnic, Another look at the Gardner problem](https://arxiv.org/abs/1306.3979), for the use of Gordon’s inequality
+- [F. Camilli, P. Contucci, E. Mingione, The replica-symmetric formula for the Shcherbina–Tirozzi model](https://arxiv.org/abs/2612.04291), for step 16
 - [Free energy of the Hopfield model](https://arxiv.org/abs/2611.03306)
 - [The solution of the Hopfield model with Gaussian patterns](https://arxiv.org/abs/2610.32618)
 - [Formalization roadmap](https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u), Phase 2
