@@ -147,7 +147,7 @@ theorem integral_count_tilted_units_int_eq_tanh (y : ℝ) :
     (∫ s : ℤˣ, (s : ℝ) ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * y)) = Real.tanh y := by
   rw [integral_count_tilted_smul, sum_units_int, sum_units_int]
   simp only [Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one, one_mul, neg_one_mul,
-    mul_one, mul_neg_one]
+    mul_one]
   rw [Real.tanh_eq]
   ring
 

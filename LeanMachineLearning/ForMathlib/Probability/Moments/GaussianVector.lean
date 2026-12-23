@@ -988,9 +988,7 @@ theorem hasGaussianLaw_ofLp_multivariateGaussian {κ : Type*} [Fintype κ] [Deci
 theorem integral_eval_multivariateGaussian {κ : Type*} [Fintype κ] [DecidableEq κ]
     (S : Matrix κ κ ℝ) (x : κ) :
     ∫ z : EuclideanSpace ℝ κ, z x ∂(multivariateGaussian 0 S) = 0 := by
-  have h := (EuclideanSpace.proj (𝕜 := ℝ) x).integral_comp_comm
-    (IsGaussian.integrable_id (μ := multivariateGaussian 0 S))
-  simpa [integral_id_multivariateGaussian'] using h
+  simp [integral_id_multivariateGaussian']
 
 /-- Second moments of the coordinates of `multivariateGaussian 0 S`. -/
 theorem integral_mul_eval_multivariateGaussian {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -1074,5 +1072,28 @@ theorem variance_add_dotProduct_pi [IsProbabilityMeasure P] [∀ i, IsProbabilit
   rw [variance_add_prod hx hg, variance_dotProduct_pi hμ, add_comm]
 
 end SiteFields
+
+/-- **The sum of several values of a centered Gaussian field.** Let `X` be a centered Gaussian field
+on a finite set and let `u k r` be points of this set, `r ∈ R`. Then `k ↦ ∑ r, X (u k r)` is a
+centered Gaussian field, and its covariance is the double sum of the covariances of `X`. The energy
+of several replicas in the same disorder has this form. -/
+theorem HasGaussianLaw.sum_comp_of_centered {Ω α κ R : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [Finite α] [Finite κ] [Fintype R] {X : α → Ω → ℝ} (hX : HasGaussianLaw (fun ω a => X a ω) P)
+    (hX0 : ∀ a, ∫ ω, X a ω ∂P = 0) (u : κ → R → α) :
+    HasGaussianLaw (fun ω k => ∑ r, X (u k r) ω) P ∧ (∀ k, ∫ ω, ∑ r, X (u k r) ω ∂P = 0) ∧
+      ∀ k k', ∫ ω, (∑ r, X (u k r) ω) * ∑ r, X (u k' r) ω ∂P =
+        ∑ r, ∑ s, ∫ ω, X (u k r) ω * X (u k' s) ω ∂P := by
+  have := Fintype.ofFinite α
+  have := Fintype.ofFinite κ
+  refine ⟨?_, fun k => ?_, fun k k' => ?_⟩
+  · simpa using hX.map_fun (ContinuousLinearMap.pi fun k => ∑ r : R,
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α => ℝ) (u k r))
+  · rw [integral_finsetSum _ fun r _ => (hX.eval (u k r)).integrable]
+    exact Finset.sum_eq_zero fun r _ => hX0 _
+  · have hi (a b : α) : Integrable (fun ω => X a ω * X b ω) P :=
+      (hX.eval a).memLp_two.integrable_mul (hX.eval b).memLp_two
+    simp only [Finset.sum_mul_sum]
+    rw [integral_finsetSum _ fun r _ => integrable_finsetSum _ fun s _ => hi _ _]
+    exact Finset.sum_congr rfl fun r _ => integral_finsetSum _ fun s _ => hi _ _
 
 end ProbabilityTheory

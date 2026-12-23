@@ -28,6 +28,8 @@ Grönwall's inequality. The other cases follow by approximation and by the symme
 
 * `SpinGlasses.exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one`: the error
   bound for a finite system on the whole smart path.
+* `SpinGlasses.exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one`: the
+  free energy of two replicas with a reward for the distance of the overlap to `q`.
 * `SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one`: the exponential
   concentration of the overlap, uniformly on the smart path.
 * `SpinGlasses.exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one`: the error bound for a
@@ -252,6 +254,74 @@ theorem exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one {β h q : �
   simp only [Real.cos_zero] at h1
   linarith
 
+/-- **Two replicas with a reward for the overlap do not gain free energy on the smart path.** Let
+`h > 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition
+`β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`. There is `κ > 0` such that for every `D > 0` and all large
+`N` the additional energy `N κ (R - q)²` increases the mean free energy of two replicas by at most
+`N D`, at every angle `0 ≤ t ≤ π / 2` of the smart path. -/
+theorem exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one
+    {β h q : ℝ} (hh : 0 < h) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
+    ∃ κ > 0, ∀ D > 0, ∀ᶠ N : ℕ in atTop, ∀ t ∈ Set.Icc 0 (Real.pi / 2),
+      ∀ H : (Fin N → ℤˣ) → (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ, (∀ σ ω, H σ ω =
+        Real.cos t * ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+        Real.sin t * (β * √q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ))) →
+      ∫ ω, Real.log (∑ p : (Fin N → ℤˣ) × (Fin N → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
+          (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
+            N * (κ * ((N : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
+              fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2)))
+          ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1)) -
+        2 * ∫ ω, Real.log (∑ σ : Fin N → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)))
+          ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ N * D := by
+  obtain ⟨κ, hκ, C, hC0, hcoer⟩ := exists_forall_sk_smart_path_coercive hh hfix hAT
+  obtain ⟨L, hL, hgap⟩ :=
+    exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one hh hfix hAT
+  refine ⟨κ, hκ, fun D hD => ?_⟩
+  set M := 2 * L + 1 + 4 * C with hM
+  have hM0 : 0 < M := by positivity
+  -- the parameter of the localization, and the sizes for which its error is small
+  obtain ⟨θ, hθ, hθ1, hθD⟩ : ∃ θ : ℝ, 0 < θ ∧ θ ≤ 1 ∧ M * θ ≤ D / 2 :=
+    ⟨min 1 (D / 2 / M), by positivity, min_le_left _ _, (le_div_iff₀' hM0).1 (min_le_right _ _)⟩
+  have hlim : Tendsto (fun N : ℕ => M * (Real.log (N + 1) / (N * θ))) atTop (𝓝 0) := by
+    have h1 := ((Real.tendsto_pow_log_div_mul_add_atTop θ (-θ) 1 hθ.ne').comp
+      (tendsto_atTop_add_const_right _ 1 (tendsto_natCast_atTop_atTop (R := ℝ)))).const_mul M
+    rw [mul_zero] at h1
+    refine h1.congr fun N => ?_
+    simp only [Function.comp_apply, pow_one]
+    ring_nf
+  filter_upwards [hlim.eventually_le_const (by positivity : 0 < D / 2), eventually_gt_atTop 0]
+    with N hN₀ hN t ht H' hH'
+  have hNR : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  obtain ⟨H, hH, hHG, hH0, hHc, hHC, hK⟩ := hcoer N hN t
+  obtain rfl : H' = H := by ext σ ω; rw [hH, hH']
+  have h1 := hgap N hN t ht θ hθ hθ1
+  simp only [← hH] at h1
+  have h2 := integral_log_sum_exp_pair_add_overlap_sub_sq_le (by positivity) hHG hH0
+    (by simpa only [Fintype.card_fin] using hHc) (by simpa only [Fintype.card_fin] using hHC) h
+    hK hθ hθ1
+  simp only [Fintype.card_fin] at h2
+  have h3 : 0 ≤ Real.log ((N : ℝ) + 1) / (N * θ) :=
+    div_nonneg (Real.log_nonneg (by linarith)) (by positivity)
+  have h4 := mul_nonneg hC0 h3
+  have h5 : Real.log ((N : ℝ) + 1) / θ = N * (Real.log (N + 1) / (N * θ)) := by field_simp
+  rw [h5] at h2
+  rw [hM] at hN₀ hθD
+  refine (sub_le_sub_right h2 _).trans ?_
+  generalize (∫ ω, Real.log (∑ σ : Fin N → ℤˣ, Real.exp (H' σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)))
+    ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1))) = I at h1 ⊢
+  have h6 := mul_le_mul_of_nonneg_left (c := D) (b := 2 * (Real.log 2 +
+    ∫ z, Real.log (Real.cosh (β * √q * z + h)) ∂gaussianReal 0 1 +
+      β ^ 2 / 4 * (1 - q) ^ 2 * Real.cos t ^ 2) - 2 * ((N : ℝ)⁻¹ * I) +
+        Real.log (N + 1) / (N * θ) + 4 * C * θ) (by linarith) hNR.le
+  refine le_of_eq_of_le ?_ h6
+  field_simp
+  ring
+
 /-- **Exponential concentration of the overlap on the smart path** (Kusuoka–Nakajima, Corollary
 3.3). Let `h > 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless
 condition `β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`. For every `ε > 0` there are constants `c > 0` and
@@ -271,62 +341,29 @@ theorem exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one {β h
         ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
         C * Real.exp (-(c * N)) := by
-  obtain ⟨κ, hκ, C, hC0, hcoer⟩ := exists_forall_sk_smart_path_coercive hh hfix hAT
-  obtain ⟨L, hL, hgap⟩ :=
-    exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one hh hfix hAT
-  set M := 2 * L + 1 + 4 * C with hM
-  have hM0 : 0 < M := by positivity
-  set δ := κ * ε ^ 2 with hδ
-  have hδ0 : 0 < δ := by positivity
-  -- the parameter of the localization, and the sizes for which its error is small
-  obtain ⟨θ, hθ, hθ1, hθδ⟩ : ∃ θ : ℝ, 0 < θ ∧ θ ≤ 1 ∧ M * θ ≤ δ / 4 :=
-    ⟨min 1 (δ / 4 / M), by positivity, min_le_left _ _,
-      (le_div_iff₀' hM0).1 (min_le_right _ _)⟩
-  have hlim : Tendsto (fun N : ℕ => M * (Real.log (N + 1) / (N * θ))) atTop (𝓝 0) := by
-    have h1 := ((Real.tendsto_pow_log_div_mul_add_atTop θ (-θ) 1 hθ.ne').comp
-      (tendsto_atTop_add_const_right _ 1 (tendsto_natCast_atTop_atTop (R := ℝ)))).const_mul M
-    rw [mul_zero] at h1
-    refine h1.congr fun N => ?_
-    simp only [Function.comp_apply, pow_one]
-    ring_nf
-  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hlim.eventually_le_const (by positivity : 0 < δ / 4))
-  obtain ⟨l, hl, hl1, hlδ⟩ : ∃ l : ℝ, 0 < l ∧ l ≤ 1 ∧ (16 * C + 1) * l ≤ δ / 4 :=
-    ⟨min 1 (δ / 4 / (16 * C + 1)), by positivity, min_le_left _ _,
-      (le_div_iff₀' (by positivity)).1 (min_le_right _ _)⟩
-  refine ⟨l * δ / 4, by positivity, Real.exp (l * δ / 4 * N₀), (Real.exp_pos _).le,
-    fun N hN t ht => ?_⟩
+  obtain ⟨_, -, C, -, hcoer⟩ := exists_forall_sk_smart_path_coercive hh hfix hAT
+  obtain ⟨κ, hκ, hgap⟩ :=
+    exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one hh hfix hAT
+  obtain ⟨c, hc, htail⟩ := exists_pos_forall_integral_real_overlap_sub_abs_ge_le hκ hε C
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hgap (κ * ε ^ 2 / 2) (by positivity))
+  refine ⟨c, hc, Real.exp (c * N₀), (Real.exp_pos _).le, fun N hN t ht => ?_⟩
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  obtain ⟨H, hH, hHG, hH0, hHc, hHC, hK⟩ := hcoer N hN t
+  obtain ⟨H, hH, hHG, -, -, hHC, -⟩ := hcoer N hN t
   have hP := hHG.isProbabilityMeasure
+  simp only [← hH]
   rw [← Real.exp_add]
   rcases le_total N₀ N with hNN | hNN
-  · have h1 := hgap N hN t ht θ hθ hθ1
-    have h2 := integral_real_overlap_sub_abs_ge_le (by positivity) hHG hH0
-      (by simpa only [Fintype.card_fin] using hHc) (by simpa only [Fintype.card_fin] using hHC) h
-      hK hθ hθ1 hκ (D := δ / 2) (by
-        have h3 := hN₀ N hNN
-        have h4 : 0 ≤ Real.log ((N : ℝ) + 1) / (N * θ) :=
-          div_nonneg (Real.log_nonneg (by linarith [N.cast_nonneg (α := ℝ)])) (by positivity)
-        have h5 := mul_nonneg hC0 h4
-        simp only [Fintype.card_fin, hH]
-        rw [hM] at h3 hθδ
-        linarith) hε.le hl.le hl1
-    simp only [Fintype.card_fin, hH] at h2
-    refine h2.trans (Real.exp_le_exp.2 ?_)
-    have h3 := mul_le_mul_of_nonneg_left hlδ (by positivity : 0 ≤ N * l)
-    have h4 : 0 ≤ l * δ / 4 * N₀ := by positivity
-    have h5 : 0 ≤ (N : ℝ) * l * l := by positivity
-    rw [← hδ]
-    linarith
-  · have h1 : l * δ / 4 * N ≤ l * δ / 4 * N₀ := by gcongr
+  · have h1 := htail hHG (by simpa only [Fintype.card_fin] using hHC) h q
+      (by simpa only [Fintype.card_fin] using hN₀ N hNN t ht H hH)
+    simp only [Fintype.card_fin] at h1
+    refine h1.trans (Real.exp_le_exp.2 ?_)
+    linarith [mul_nonneg hc.le (Nat.cast_nonneg (α := ℝ) N₀)]
+  · have h1 : c * N ≤ c * N₀ := by gcongr
     refine le_trans ?_ (Real.one_le_exp (by linarith))
     refine (integral_mono_of_nonneg (ae_of_all _ fun _ => measureReal_nonneg)
       (integrable_const (1 : ℝ)) (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
     have (_ : Fin 2) := isProbabilityMeasure_tilted (μ := (Measure.count : Measure (Fin N → ℤˣ)))
-      (f := fun σ => Real.cos t * ((√N)⁻¹ * β *
-            ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-          Real.sin t * (β * √q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ)) +
-            h * ∑ i, ((σ i : ℤ) : ℝ)) .of_finite
+      (f := fun σ => H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)) .of_finite
     exact measureReal_le_one
 
 /-- **The replica symmetric formula below the de Almeida–Thouless line, for `h > 0`.** If
@@ -390,16 +427,11 @@ theorem tendsto_sk_free_energy_of_almeidaThouless_le_one {β h q : ℝ}
       atTop (𝓝 (rsFunctional β h q)) := by
   -- the free energy and the overlap are even in the field
   wlog hh : 0 ≤ h generalizing h
-  · have hneg (F : ℝ → ℝ) (hF : ∀ x, F (-x) = F x) :
-        ∫ z, F (β * √q * z + -h) ∂gaussianReal 0 1 = ∫ z, F (β * √q * z + h) ∂gaussianReal 0 1 := by
-      rw [← integral_neg_gaussianReal]
-      refine integral_congr_ae (.of_forall fun z => ?_)
-      dsimp only
-      rw [← hF]
-      ring_nf
-    have key := this (h := -h)
-      ((hneg (fun x => Real.tanh x ^ 2) fun x => by simp).trans hfix)
-      (by rwa [hneg (fun x => (1 - Real.tanh x ^ 2) ^ 2) fun x => by simp])
+  · have key := this (h := -h)
+      ((integral_comp_mul_add_neg_gaussianReal (f := fun x => Real.tanh x ^ 2) (fun x => by simp)
+        1 _ _).trans hfix)
+      (by rwa [integral_comp_mul_add_neg_gaussianReal (f := fun x => (1 - Real.tanh x ^ 2) ^ 2)
+        fun x => by simp])
       (neg_nonneg.2 (not_le.1 hh).le)
     simpa only [integral_log_sk_partition_neg_field, rsFunctional_neg_field] using key
   obtain ⟨β', q', hβ', hq', hopen⟩ := exists_tendsto_almeidaThouless_lt_one hh hfix hAT

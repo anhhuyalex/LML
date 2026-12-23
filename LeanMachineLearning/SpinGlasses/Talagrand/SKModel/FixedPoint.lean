@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ContDiffParametric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 
@@ -35,6 +38,8 @@ satisfies $|q - q_-| \le 1/N$ for all $4\beta^2 < 1$.
 * `SpinGlasses.qhat_le_of_fixedPoint`, `SpinGlasses.one_sub_two_mul_add_qhat_eq`,
   `SpinGlasses.tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint`: the fourth moment
   `q̂ = 𝔼 tanh⁴` at a fixed point, `q̂ ≤ q` and `1 - 2q + q̂ = 𝔼 ch⁻⁴ ∈ [0, 1]`.
+* `SpinGlasses.one_sub_integral_tanh_sq_le`: the overlap is close to `1` for a large field.
+* `SpinGlasses.contDiff_one_integral_tanh_sq`: `(w, h) ↦ 𝔼 tanh² (w Z + h)` is `C¹`.
 
 ## References
 
@@ -362,5 +367,40 @@ theorem tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint {β q h : ℝ}
       Set.Icc (0 : ℝ) 1 := by
   have := tanh_fourth_sub_two_add_one_mem_Icc (β * Real.sqrt q) h
   rwa [hfix, ← integral_tanh_pow_mul_z_sqrt_eq β q h 4] at this
+
+/-- `𝔼 (1 - tanh² (w Z + h)) = 1 - 𝔼 tanh² (w Z + h)`. -/
+theorem integral_one_sub_tanh_sq (w h : ℝ) :
+    ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ∂gaussianReal 0 1 =
+      1 - ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1 := by
+  rw [integral_sub (integrable_const _) (integrable_tanh_sq_affine _ _)]
+  simp
+
+/-- For a large field the overlap is close to `1`, uniformly for bounded `w`:
+`1 - 𝔼 tanh² (w Z + h) ≤ 4 exp (2 w² - 2 h)`. -/
+theorem one_sub_integral_tanh_sq_le (w h : ℝ) :
+    1 - ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1 ≤ 4 * Real.exp (2 * w ^ 2 - 2 * h) := by
+  have i1 : Integrable (fun z => Real.exp (-2 * w * z)) (gaussianReal 0 1) :=
+    integrable_exp_mul_gaussianReal _
+  have h1 := integral_mono (f := fun z => 1 - Real.tanh (w * z + h) ^ 2)
+    ((integrable_const (1 : ℝ)).sub (integrable_tanh_sq_affine w h))
+    (i1.const_mul (4 * Real.exp (-(2 * h)))) fun z => by
+      refine (Real.one_sub_tanh_sq_le_four_mul_exp_neg (w * z + h)).trans_eq ?_
+      rw [mul_assoc, ← Real.exp_add]
+      ring_nf
+  rw [integral_one_sub_tanh_sq, integral_const_mul, integral_exp_mul_gaussianReal_zero_one,
+    mul_assoc, ← Real.exp_add] at h1
+  exact h1.trans_eq (by ring_nf)
+
+/-- The overlap `𝔼 tanh² (w Z + h)` is a `C¹` function of `(w, h)`. -/
+theorem contDiff_one_integral_tanh_sq :
+    ContDiff ℝ 1 fun p : ℝ × ℝ => ∫ z, Real.tanh (p.1 * z + p.2) ^ 2 ∂gaussianReal 0 1 := by
+  have h1 := contDiff_one_integral_comp_add_smul (k := 0) (C := 2)
+    (memLp_id_gaussianReal (μ := 0) (v := 1) _) (f := fun y => Real.tanh y ^ 2)
+    (contDiff_one_iff_deriv.2 ⟨fun y => (Real.hasDerivAt_tanh_sq y).differentiableAt, by
+      rw [funext fun y => (Real.hasDerivAt_tanh_sq y).deriv]; fun_prop⟩) fun y => by
+      rw [← norm_deriv_eq_norm_fderiv, (Real.hasDerivAt_tanh_sq y).deriv]
+      simpa using Real.abs_deriv_tanh_sq_le y
+  have h2 := h1.comp (contDiff_snd.prodMk contDiff_fst : ContDiff ℝ 1 fun p : ℝ × ℝ => (p.2, p.1))
+  simpa only [Function.comp_def, id, smul_eq_mul, add_comm (Prod.snd _), mul_comm] using h2
 
 end SpinGlasses

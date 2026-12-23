@@ -24,6 +24,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumE
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
@@ -314,19 +315,12 @@ theorem hasDerivAt_log_sum_exp_beta (N : ℕ) (g : FinPairs N → ℝ) (h : ℝ)
   rw [heq] at hlog
   exact hlog
 
-/-- The disorder Hamiltonian coordinate `u_σ` is measurable. -/
-lemma measurable_disorder_u (N : ℕ) (σ : Fin N → ℤˣ) :
-    Measurable (fun g : FinPairs N → ℝ => (Real.sqrt N)⁻¹ *
-      (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))) := by
-  refine (Finset.measurable_sum Finset.univ fun p _ => ?_).const_mul _
-  exact ((measurable_pi_apply p).mul_const _).mul_const _
-
 /-- **Temperature Derivative of the Expected Free Energy (Lemma 1.3.11, Eq. (1.83) and the first
 line of (1.85)):**
 The derivative of the expected free energy with respect to inverse temperature `β` equals
 the expected Gibbs average of the normalized Hamiltonian:
 `(d/dβ) p_N(β, h) = N⁻¹ 𝔼 ⟨u_σ⟩`. -/
-theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : ℝ) :
+theorem hasDerivAt_sk_free_energy_beta (N : ℕ) (h : ℝ) (β : ℝ) :
     HasDerivAt (fun b => (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,
       Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * b *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
@@ -339,61 +333,20 @@ theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : �
           (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
           h * ∑ i, ((σ i : ℤ) : ℝ))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) β := by
-  set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
-  set u : (Fin N → ℤˣ) → (FinPairs N → ℝ) → ℝ := fun σ g => (Real.sqrt N)⁻¹ *
-    (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))
-  set C : (Fin N → ℤˣ) → ℝ := fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
-  set B : (FinPairs N → ℝ) → ℝ := fun g => (Real.sqrt N)⁻¹ * ∑ p : FinPairs N, |g p|
-  have h_meas (σ : Fin N → ℤˣ) : Measurable (u σ) := measurable_disorder_u N σ
-  have hB : Integrable B P := by
-    dsimp [B]
-    exact (integrable_finsetSum Finset.univ fun p _ =>
-      ((memLp_coord_pi_gaussianReal p 2).integrable (by norm_num)).abs).const_mul _
-  have heq_b (g : FinPairs N → ℝ) :
-      (Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * β *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-        h * ∑ i, ((σ i : ℤ) : ℝ)))) =
-      Real.log (∑ σ : Fin N → ℤˣ, Real.exp (β * u σ g + C σ)) := by
-    congr 1
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    congr 1
-    dsimp [u, C]
-    ring
-  have hint' : Integrable (fun g => Real.log (∑ σ, Real.exp (β * u σ g + C σ))) P :=
-    (integrable_log_partition_sk N ((Real.sqrt N)⁻¹ * β) h).congr (ae_of_all _ fun g => heq_b g)
-  have h_path := hasDerivAt_integral_log_sum_exp_path (μ := P) (t := β) (S := Set.univ)
-    (f := fun b g σ => b * u σ g + C σ) (f' := fun _ g σ => u σ g) (B := B)
-    Filter.univ_mem
-    (fun s σ => (((h_meas σ).const_mul s).add_const (C σ)).aemeasurable)
-    (fun σ => (h_meas σ).aemeasurable)
-    hint'
-    (fun g s _ σ => by simpa using ((hasDerivAt_id s).mul_const (u σ g)).add_const (C σ))
-    hB
-    (fun g s _ σ => by
-      dsimp [u, B]
-      have hpos : 0 ≤ (Real.sqrt N)⁻¹ := by positivity
-      calc |(Real.sqrt N)⁻¹ * ∑ p : FinPairs N,
-              g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)|
-        _ = (Real.sqrt N)⁻¹ *
-              |∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)| := by
-          rw [abs_mul, abs_of_nonneg hpos]
-        _ ≤ (Real.sqrt N)⁻¹ * ∑ p : FinPairs N, |g p| := by
-          refine mul_le_mul_of_nonneg_left ?_ hpos
-          calc |∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)|
-            _ ≤ ∑ p : FinPairs N, |g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)| :=
-              Finset.abs_sum_le_sum_abs _ _
-            _ = ∑ p : FinPairs N, |g p| := by
-              refine Finset.sum_congr rfl fun p _ => ?_
-              rw [abs_mul, abs_mul]
-              rw [abs_unit_intCast, abs_unit_intCast, mul_one, mul_one])
-  have heq_f (b : ℝ) (g : FinPairs N → ℝ) (σ : Fin N → ℤˣ) :
-      b * u σ g + C σ = (Real.sqrt N)⁻¹ * b *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-        h * ∑ i, ((σ i : ℤ) : ℝ) := by
-    dsimp [u, C]
-    ring
-  simp_rw [heq_f] at h_path
-  exact h_path.const_mul (N : ℝ)⁻¹
+  have h1 (σ : Fin N → ℤˣ) : Integrable (fun g : FinPairs N → ℝ => (Real.sqrt N)⁻¹ *
+      ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))
+      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
+    (integrable_finsetSum _ fun p _ => (((memLp_coord_pi_gaussianReal p 2).integrable
+      (by norm_num)).mul_const _).mul_const _).const_mul _
+  have key := (hasDerivAt_integral_log_sum_exp_add_mul_random
+    (X := fun _ σ => h * ∑ i, ((σ i : ℤ) : ℝ)) (fun _ => aemeasurable_const) h1
+    (integrable_const _) β).2.const_mul (N : ℝ)⁻¹
+  have e (b : ℝ) (g : FinPairs N → ℝ) (σ : Fin N → ℤˣ) :
+      h * ∑ i, ((σ i : ℤ) : ℝ) + b * ((Real.sqrt N)⁻¹ *
+        ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) =
+      (Real.sqrt N)⁻¹ * b * (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) *
+        ((σ p.val.2 : ℤ) : ℝ)) + h * ∑ i, ((σ i : ℤ) : ℝ) := by ring
+  simpa only [e] using key
 
 /-- The SK disorder sum is the linear form `c_σ ⬝ᵥ g` with `c_σ(i, j) = N^{-1/2} σᵢ σⱼ`. -/
 theorem sk_disorder_eq_dotProduct (N : ℕ) (σ : Fin N → ℤˣ) (g : FinPairs N → ℝ) :
@@ -498,7 +451,7 @@ theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : �
     rw [smul_dotProduct, smul_eq_mul, ← hxc]
     simp only [x, y]
     ring
-  have hd := hasDerivAt_sk_free_energy_beta hN h β
+  have hd := hasDerivAt_sk_free_energy_beta N h β
   refine hd.congr_deriv ?_
   -- Gaussian integration by parts for the Gibbs average of `u_σ`
   have hxy : HasGaussianLaw (fun g s => Sum.elim x y s g) P := by

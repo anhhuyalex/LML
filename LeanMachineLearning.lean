@@ -50,6 +50,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AbsDerivPowBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproxSignIBP
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproximateDerivativeLimit
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ContDiffAtDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.CutoffApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
@@ -71,6 +72,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.RotationExpansion
@@ -730,6 +732,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldSecondOrder
@@ -1087,6 +1090,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
 public import LeanMachineLearning.ForMathlib.Topology.PseudoOrbit
 public import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
 public import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
+public import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.CompactFactor
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
 public import LeanMachineLearning.ForMathlib.Topology.UniqueValueConvergence
@@ -1431,7 +1435,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproxima
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.Coercivity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoshStepOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoupledSpins
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.FreeEnergyRate
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapLocalization
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
@@ -1470,6 +1477,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATS
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
+public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKSpinProductExpansion
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.DecoupledSpinDisorderAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
@@ -1640,6 +1648,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKOl
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKTAPEquation
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKTAPUniform
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
+public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyCurve
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKGuerraBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField

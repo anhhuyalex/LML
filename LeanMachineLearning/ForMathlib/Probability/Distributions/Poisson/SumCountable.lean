@@ -57,7 +57,7 @@ theorem ae_summable_natCast_of_hasLaw_poissonMeasure [Countable ι] {X : ι → 
 /-- The Poisson law of rate zero is the point mass at zero. -/
 theorem poissonMeasure_zero : Po(0) = Measure.dirac 0 := by
   refine Measure.ext_of_singleton fun n => ?_
-  rcases n with _ | n <;> simp [poissonMeasure_singleton, zero_pow]
+  rcases n with _ | n <;> simp [poissonMeasure_singleton]
 
 /-- A Poisson random variable of rate zero is almost surely zero. -/
 theorem HasLaw.ae_eq_zero_of_poisson_zero {X : Ω → ℕ}

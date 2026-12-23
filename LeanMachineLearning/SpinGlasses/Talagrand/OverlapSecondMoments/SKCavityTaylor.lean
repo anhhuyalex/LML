@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 
 /-!
 # Second-order expansion along the cavity path (Talagrand's Proposition 1.8.1, Eq. (1.216))
@@ -337,5 +339,81 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_two (N n : ℕ) (β q h : ℝ)
     exact Even.pow_abs ⟨2, rfl⟩ x
   simp only [Real.rpow_two, sq_abs, e4, ← Real.sqrt_eq_rpow] at this
   exact this
+
+/-- **Proposition 1.8.1 for a bounded observable, with the second moment of the overlap.** For an
+observable `|f| ≤ A` of `n` replicas `|ν(f) - ν₀(f) - ν₀'(f)| ≤ K(n, β) A ν((R₁₂ - q)²)`. This is
+the case `τ₂ = 1` of Eq. (1.216), which follows from the case `τ₂ > 1` by a limit, because
+`|R₁₂ - q| ≤ 2`. -/
+theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le (N n : ℕ) (β q h : ℝ)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {A : ℝ}
+    (hA : ∀ σ, |f σ| ≤ A) :
+    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
+    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
+        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
+    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
+    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
+    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
+        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) -
+      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
+        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
+          f (fun r => τ (some (some r))) *
+            ((∑ p : Fin n × Fin n with p.1 < p.2,
+                K (τ (some (some p.1))) (τ (some (some p.2)))) -
+              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
+              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
+        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
+          (E (π / 2) g' ω))
+        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
+    4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) * A *
+      ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
+          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+            fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
+  intro B E Esk K
+  have hA0 : 0 ≤ A := (abs_nonneg _).trans (hA fun _ _ => 1)
+  refine le_mul_of_forall_holderConjugate (m := 4) (by norm_num) fun p r hpr => ?_
+  refine (sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h hq f hpr).trans ?_
+  rw [mul_assoc _ A]
+  have hr := hpr.symm.pos
+  have hT (σ : Fin 2 → Fin (N + 1) → ℤˣ) :
+      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ (2 * r) ≤
+      4 ^ r / 4 * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2 := by
+    have h1 := abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)
+      (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) (σ 0) (σ 1)
+    set y := (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q
+    have h2 : |y| ^ 2 / 4 ≤ 1 := by nlinarith [abs_nonneg y]
+    calc |y| ^ (2 * r) = 4 ^ r * (|y| ^ 2 / 4) ^ r := by
+          rw [← Real.mul_rpow (by norm_num) (by positivity), mul_div_cancel₀ _ four_ne_zero,
+            Real.rpow_mul (abs_nonneg y), Real.rpow_two]
+      _ ≤ 4 ^ r * (|y| ^ 2 / 4) := by
+          gcongr
+          exact Real.rpow_le_self_of_le_one (by positivity) h2 hpr.symm.lt.le
+      _ = _ := by rw [sq_abs]; ring
+  gcongr
+  · -- the moment of the observable
+    obtain ⟨-, -, hmono, hconst⟩ := sk_replica_avg_calculus N n β h _ fun _ => rfl
+    have h1 := (hmono (fun σ => |f σ| ^ p) (fun _ => A ^ p) fun σ =>
+      Real.rpow_le_rpow (abs_nonneg _) (hA σ) hpr.pos.le).trans_eq (hconst _)
+    refine (Real.rpow_le_rpow (integral_nonneg fun _ => integral_nonneg fun _ => by positivity)
+      h1 (by have := hpr.pos; positivity)).trans_eq ?_
+    rw [one_div, Real.rpow_rpow_inv hA0 hpr.pos.ne']
+  · -- the moment of the overlap
+    obtain ⟨-, hsmul, hmono, -⟩ := sk_replica_avg_calculus N 2 β h _ fun _ => rfl
+    have h1 := (hmono _ _ hT).trans_eq (hsmul _ _)
+    refine (Real.rpow_le_rpow (integral_nonneg fun _ => integral_nonneg fun _ => by positivity)
+      h1 (by positivity)).trans_eq ?_
+    rw [div_mul_eq_mul_div, mul_div_assoc, Real.mul_rpow (by positivity) (div_nonneg
+      (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _) (by norm_num)), one_div,
+      Real.rpow_rpow_inv (by norm_num) hr.ne']
 
 end SpinGlasses

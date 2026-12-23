@@ -23,8 +23,10 @@ finite system.
   with a reward for the distance of the overlap to `q`.
 * `SpinGlasses.mul_integral_overlap_sub_sq_le`: the mean square of `R - q` under two replicas is
   bounded by the gap of the free energy, up to `log (N + 1) / (N θ) + 4 C θ`.
-* `SpinGlasses.integral_real_overlap_sub_abs_ge_le`: the exponential bound for the probability that
-  `R` is far from `q`.
+* `SpinGlasses.integral_real_overlap_sub_abs_ge_le_of_free_energy_le`: the exponential bound for the
+  probability that `R` is far from `q`, from a bound for the free energy of two replicas.
+* `SpinGlasses.exists_pos_forall_integral_real_overlap_sub_abs_ge_le`: the same bound with a rate
+  that depends only on the constants.
 -/
 
 @[expose] public section
@@ -179,25 +181,20 @@ theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
   field_simp
   ring
 
-/-- **Exponential concentration of the overlap from coercivity.** In the setting of
-`SpinGlasses.integral_log_sum_exp_pair_add_overlap_sub_sq_le`, with `K > 0`, let `D` be a bound for
-the gap `V - 2 N⁻¹ 𝔼 log Z + log (N + 1) / (N θ) + 4 C θ`. Then for `0 ≤ l ≤ 1` and `ε ≥ 0` two
-replicas satisfy `𝔼 ⟨1{|R - q| ≥ ε}⟩ ≤ exp (- N (l (K ε² - D) - 16 C l²))`. -/
-theorem integral_real_overlap_sub_abs_ge_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {H : (ι → ℤˣ) → Ω → ℝ} {a c κ₀ : ℝ} (hc : 0 ≤ c) (hH : HasGaussianLaw (fun ω σ => H σ ω) P)
-    (hH0 : ∀ σ, ∫ ω, H σ ω ∂P = 0)
-    (hHc : ∀ σ τ : ι → ℤˣ, ∫ ω, H σ ω * H τ ω ∂P =
-      a * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) + c / (2 * Fintype.card ι) *
-        ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ^ 2 + κ₀)
-    {C : ℝ} (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ℝ) {q V K : ℝ}
-    (hK : ∀ v ∈ Set.Icc (-1 : ℝ) 1,
-      ∃ u e d s₁ s₂ lam, 0 ≤ d ∧ e ^ 2 = 1 ∧ 0 ≤ q + e * u + d ∧ s₁ ^ 2 + s₂ ^ 2 = a + c * q ∧
-        s₁ ^ 2 - s₂ ^ 2 = a + c * u ∧
-          pairGuerraBound c h q u e d s₁ s₂ lam (1 / 2) v ≤ V - K * (v - q) ^ 2)
-    {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) (hK0 : 0 < K) {D : ℝ}
-    (hD : V - 2 * ((Fintype.card ι : ℝ)⁻¹ *
-        ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P) +
-      Real.log (Fintype.card ι + 1) / (Fintype.card ι * θ) + 4 * C * θ ≤ D)
+/-- **Exponential concentration of the overlap from the free energy of two replicas.** Let `H` be a
+Gaussian field on the spin configurations with second moments at most `N C`, and let `D` be such
+that the additional energy `N K (R - q)²`, `K > 0`, increases the mean free energy of two replicas
+by at most `N D`. Then `𝔼 ⟨1{|R - q| ≥ ε}⟩ ≤ exp (- N (l (K ε² - D) - 16 C l²))` for `0 ≤ l ≤ 1` and
+`ε ≥ 0`. -/
+theorem integral_real_overlap_sub_abs_ge_le_of_free_energy_le {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {H : (ι → ℤˣ) → Ω → ℝ} (hH : HasGaussianLaw (fun ω σ => H σ ω) P) {C : ℝ}
+    (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ℝ) {q K D : ℝ} (hK0 : 0 < K)
+    (hD : ∫ ω, Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
+        (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
+          Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
+            fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))) ∂P -
+      2 * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P ≤
+        Fintype.card ι * D)
     {ε l : ℝ} (hε : 0 ≤ ε) (hl : 0 ≤ l) (hl1 : l ≤ 1) :
     ∫ ω, (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
         H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)).real {σ | ε ≤ |(Fintype.card ι : ℝ)⁻¹ *
@@ -205,20 +202,14 @@ theorem integral_real_overlap_sub_abs_ge_le {Ω : Type*} [MeasurableSpace Ω] {P
       Real.exp (-(Fintype.card ι * (l * (K * ε ^ 2 - D) - 16 * C * l ^ 2))) := by
   have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   obtain ⟨hg, hv⟩ := hasGaussianLaw_pair_and_integral_sq_le hH hC
-  have h1 := integral_log_sum_exp_pair_add_overlap_sub_sq_le hc hH hH0 hHc hC h hK hθ hθ1
   have hp (ω : Ω) := pair_tilted_eq_map_and_log_sum_exp_eq (fun σ => H σ ω)
     fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
   have h2 := integral_tilted_real_setOf_le_le_exp hg hv
     (fun p => h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ))
     (fun p => Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ *
       ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))
-    (Δ := Fintype.card ι * D) (by
-      refine (sub_le_sub_right h1 _).trans ?_
-      simp only [(hp _).2, integral_const_mul]
-      refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hD hn0.le)
-      generalize (∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P) = I
-      field_simp
-      ring) (Fintype.card ι * (K * ε ^ 2)) hl hl1
+    (Δ := Fintype.card ι * D) (by simpa only [(hp _).2, integral_const_mul] using hD)
+    (Fintype.card ι * (K * ε ^ 2)) hl hl1
   refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le (h2.trans_eq (by ring_nf))
   rw [(hp ω).1, map_measureReal_apply (measurable_of_finite _) (Set.toFinite _).measurableSet]
   congr 1
@@ -226,5 +217,36 @@ theorem integral_real_overlap_sub_abs_ge_le {Ω : Type*} [MeasurableSpace Ω] {P
   simp only [Set.mem_ofPred_eq, Set.mem_preimage]
   rw [mul_le_mul_iff_right₀ hn0, mul_le_mul_iff_right₀ hK0, ← sq_abs (_ - q),
     pow_le_pow_iff_left₀ hε (abs_nonneg _) two_ne_zero]
+
+/-- **Exponential concentration of the overlap, with a rate that depends only on the constants.**
+For `K > 0`, `ε > 0` and `C` there is `c > 0` with the following property. Let `H` be a Gaussian
+field on the configurations of `n` spins with second moments at most `n C`, and suppose that the
+additional energy `n K (R - q)²` increases the mean free energy of two replicas by at most
+`n K ε² / 2`. Then `𝔼 ⟨1{|R - q| ≥ ε}⟩ ≤ exp (- c n)`. -/
+theorem exists_pos_forall_integral_real_overlap_sub_abs_ge_le {K ε : ℝ} (hK : 0 < K) (hε : 0 < ε)
+    (C : ℝ) :
+    ∃ c > 0, ∀ {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] [MeasurableSpace Ω]
+      {P : Measure Ω} {H : (ι → ℤˣ) → Ω → ℝ} (_ : HasGaussianLaw (fun ω σ => H σ ω) P)
+      (_ : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h q : ℝ)
+      (_ : ∫ ω, Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
+          (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
+            Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
+              fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))) ∂P -
+        2 * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P ≤
+          Fintype.card ι * (K * ε ^ 2 / 2)),
+      ∫ ω, (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
+          H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)).real {σ | ε ≤ |(Fintype.card ι : ℝ)⁻¹ *
+            ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q|} ∂P ≤
+        Real.exp (-(c * Fintype.card ι)) := by
+  obtain ⟨l, hl, hl1, hlC⟩ : ∃ l : ℝ, 0 < l ∧ l ≤ 1 ∧ (64 * |C| + 1) * l ≤ K * ε ^ 2 :=
+    ⟨min 1 (K * ε ^ 2 / (64 * |C| + 1)), by positivity, min_le_left _ _,
+      (le_div_iff₀' (by positivity)).1 (min_le_right _ _)⟩
+  refine ⟨l * (K * ε ^ 2) / 4, by positivity, fun {ι Ω} _ _ _ _ P H hH hC h q hD => ?_⟩
+  refine (integral_real_overlap_sub_abs_ge_le_of_free_energy_le hH hC h hK hD hε.le hl.le
+    hl1).trans (Real.exp_le_exp.2 (neg_le_neg ?_))
+  rw [mul_comm]
+  gcongr
+  have h1 : 64 * C * l ≤ K * ε ^ 2 := le_trans (by nlinarith [le_abs_self C]) hlC
+  nlinarith [mul_le_mul_of_nonneg_left h1 hl.le]
 
 end SpinGlasses
