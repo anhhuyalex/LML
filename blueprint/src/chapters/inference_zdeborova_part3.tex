@@ -478,6 +478,43 @@ minimises the mean squared error, (12.81)--(12.82), is
 (12.85) is Theorem~\ref{thm:inference-zk:nishimori}. None of these is restated.
 \end{remark}
 
+\section{Chapter 13: Planted colouring}
+
+\begin{theorem}[Every target is hit: the recursion of Section~13.2.3]
+\label{thm:inference-zk:coverage}
+  \lean{MeasureTheory.measureReal_pi_forall_exists_mem,
+        MeasureTheory.measureReal_pi_forall_exists_mem_of_disjoint}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+\zksource{Chapter 13, Section~13.2.3}
+Let $x_1,\dots,x_n$ be independent and $A_a$, $a\in S$, a finite family of targets. Then
+\[
+ \mathbb P(\forall a\in S\,\exists i:\ x_i\in A_a)
+ =\sum_{T\subseteq S}(-1)^{|T|}\prod_{i=1}^n\Big(1-\mathbb P\big(x_i\in\textstyle
+ \bigcup_{a\in T}A_a\big)\Big).
+\]
+If the $x_i$ are identically distributed and the targets are disjoint of mass $p$, this is
+$\sum_{r=0}^{|S|}(-1)^r\binom{|S|}r(1-rp)^n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+Expand $\prod_{a\in S}(1-1[\text{no sample in }A_a])$ and integrate: the product over $a\in T$
+is the event that no sample lies in $\bigcup_{a\in T}A_a$
+(Lemma~\ref{lem:inference-zk:pi-hitting}).
+\end{proof}
+
+\begin{remark}[Comparison with the notes, Chapter~13]\label{rem:inference-zk:planted}
+In the broadcast process on a tree, a node is implied by the leaves when each of the $q-1$ other
+colours is the implied colour of one of its $d-1$ children. A child is implied to have a given
+other colour with probability $\eta/(q-1)$, so the theorem with $n=d-1$, $|S|=q-1$ and
+$p=\eta/(q-1)$ is the notes' recursion for $\eta$. The broadcast process itself and the
+asymptotics $c_{\mathrm r}=q\log q\,(1+o(1))$ are not formalized. The condition (13.9) is the
+Kesten--Stigum condition (10.36)--(10.37) after the substitution
+$c_{\mathrm{in}}=e^{-\beta}c_{\mathrm{out}}$. Contiguity and the clustering conjectures of
+Section~13.2.2 are cited by the notes without proof and are not formalized.
+\end{remark}
+
 \section{Chapter 14: The random subcube model}
 
 \begin{lemma}[Whether one of many independent samples hits a set]\label{lem:inference-zk:pi-hitting}

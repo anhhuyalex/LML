@@ -3337,11 +3337,11 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
 - R/P Section 12.8: (12.171)--(12.172).
 
 ### Chapter 13, planted colouring (lines 6613--6807)
-- P (13.1)--(13.6), planted-colouring edge fraction, (13.9) equivalent to Kesten--Stigum (and to the
-  Chapter 6 instability (6.24)).
-- P Section 13.2.3: inclusion--exclusion recursion for the probability that the root of a broadcast
-  tree is implied by the leaves (a rigorous finite statement).
-- O: contiguity, clustering, `c_r = q log q (1 + o(1))` unless the fixed-point analysis is short.
+- Done (Section 13.2.3): the recursion is the coverage probability of independent samples,
+  `MeasureTheory.measureReal_pi_forall_exists_mem` and `_of_disjoint` (`PiHitting.lean`), for any
+  finite family of targets; blueprint `thm:inference-zk:coverage`.
+- (13.9) is `BlockModel.one_lt_mul_sq_iff` after substituting `c_in`; remarked, not restated.
+- Not formalized: the broadcast tree process, contiguity, clustering, `c_r = q log q (1 + o(1))`.
 
 ### Chapter 14 (lines 6809--7016)
 - P (14.2): Legendre relations for `Psi(m) = sup (Sigma + m Phi)`; (14.3).
