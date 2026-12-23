@@ -7122,7 +7122,7 @@ None of these changes the theorems.
 
 This section replaces the potential $u$ of Section~\ref{sec:sg-tal:st-model} by arbitrary potentials $u_1,\dots,u_M$, one for each
 constraint. It gives the free energy up to an error $K/\sqrt N$ for every such family. No law of the potentials is
-assumed, and the replica-symmetric equations are not solved. The motivation is Theorem~3.1 of W.-K.~Chen and
+assumed, and the replica-symmetric equations are not solved. The motivation is Theorem~3.1 of A.~Y.~Chen and
 A.~El Alaoui, \emph{How abundant are good interpolators?} (arXiv:2606.06469): there the constraints are
 $S_k(\sigma)\ge\kappa-xs_k$ with a random number $s_k$ for each constraint.
 
@@ -7356,8 +7356,8 @@ $\kappa$, so that argument does not apply to them.
 The route differs from the paper, which works with the limit of the free energy for a random law of the thresholds.
 Here the potentials are fixed, and the estimate is uniform in them. The passage from smooth potentials to the constraints
 $S_k\ge\tau_k$ with different $\tau_k$ is Section~\ref{sec:sg-tal:st-threshold-law}, which ends with the volume in balls,
-Theorem~\ref{thm:sg-tal:st-threshold-ball-volume}. The passage from balls to the slices of the sphere, and hence Theorem~3.1 itself, are not
-formalized.
+Theorem~\ref{thm:sg-tal:st-threshold-ball-volume}, and with the passage from balls to the slices of the sphere,
+Theorem~\ref{thm:sg-tal:st-sphere-slices}. Theorem~3.1 itself is not formalized. Remark~\ref{rem:sg-tal:st-sphere-slices} lists the missing steps.
 \end{remark}
 
 \section{Hard constraints with a threshold for each constraint}\label{sec:sg-tal:st-threshold-law}
@@ -7704,4 +7704,134 @@ Lemma~\ref{lem:sg-tal:volume-in-balls}(1) and part (2) of the minimax formula gi
 \begin{remark}[The condition at a smaller radius]\label{rem:sg-tal:st-threshold-ball-volume}
 The condition on $\rho-\gamma$ keeps $\rho$ away from the radii where the infimum over $q$ is $-\infty$. It bounds the slope of the supporting lines at $\rho$, and so the
 confinements for which the minimax formula is needed. The theorem says nothing about radii where the condition fails for the chosen $\gamma$ and $B_0$.
+\end{remark}
+
+\subsection{The interval of the overlaps, and the slices of the sphere}
+
+This subsection contains two steps towards Theorem~3.1 of A.~Y.~Chen and A.~El Alaoui, arXiv:2606.06469. A point of the unit sphere is written as
+$u=xe+\sqrt{1-x^2}\,w$, where $e$ is a fixed unit vector and $w\perp e$ is a unit vector. The number $x$ is the overlap.
+
+\begin{lemma}[A convex norm and its two zeros]\label{lem:sg-tal:convex-excess-norm}
+  \lean{MeasureTheory.convexOn_const_mul_lpNorm_comp_sub, ConvexOn.exists_two_zeros}
+  \leanok
+\begin{enumerate}
+\item Let $1\le p\le\infty$. Let $U_x(\omega)$ be convex in $x$ for every $\omega$, let $t$ be concave, and let $\varphi\ge0$ be convex, nondecreasing and
+Lipschitz with constant $1$. Suppose that $\varphi(U_x-t(x)Z)$ and $Z$ are in $L^p$ and that $a\ge0$, $a\|Z\|_p\le1$. Then
+$x\mapsto a\|\varphi(U_x-t(x)Z)\|_p-t(x)$ is convex.
+\item Let $f$ be continuous and convex on $[u,v]$, positive at $u$ and at $v$, and negative at $c$. Then $f$ has exactly two zeros $x_-<x_+$ in $[u,v]$. They
+satisfy $u<x_-<c<x_+<v$, and $f<0$ exactly on $(x_-,x_+)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $x=lx_1+mx_2$ be a convex combination and $T=lt(x_1)+mt(x_2)\le t(x)$. Pointwise,
+$\varphi(U_x-t(x)Z)\le\varphi(U_x-TZ)+(t(x)-T)|Z|$, and
+$\varphi(U_x-TZ)\le l\varphi(U_{x_1}-t(x_1)Z)+m\varphi(U_{x_2}-t(x_2)Z)$ because $\varphi$ is nondecreasing and convex. Take norms, multiply by $a$ and use
+$a\|Z\|_p\le1$.
+
+(2) The intermediate value theorem gives zeros $x_-\in(u,c)$ and $x_+\in(c,v)$. A point of $(x_-,c]$ is a convex combination of $x_-$ and $c$ with positive
+weight at $c$, so $f<0$ there. If $f(x)\le0$ for some $x<x_-$, then $x_-$ is a combination of $x$ and $c$ with positive weights, and $f(x_-)<0$, a contradiction.
+The right side is the same.
+\end{proof}
+
+\begin{theorem}[The interval of the overlaps]\label{thm:sg-tal:st-overlap-interval}
+  \lean{SpinGlasses.convex_setOf_hardConstraint_overlap,
+        SpinGlasses.exists_hardConstraint_overlap_endpoints}
+  \leanok
+  \uses{lem:sg-tal:convex-excess-norm}
+Let $S,Z$ be random variables with finite second moments, $\alpha\ge0$, $\alpha\,\mathbb EZ^2\le1$ and $\kappa\in\mathbb R$. Let
+\[
+r(x)=1-x^2-\alpha\,\mathbb E\bigl(\kappa-xS-\sqrt{1-x^2}\,Z\bigr)_+^2 .
+\]
+\begin{enumerate}
+\item The set $\{r>0\}$ is an interval contained in $(-1,1)$.
+\item Suppose also that $\alpha>0$, $\mathbb P(S<\kappa)>0$, $\mathbb P(-S<\kappa)>0$ and $r(c)>0$ for some $c$. Then $r$ has exactly two zeros $x_-<x_+$ in
+$[-1,1]$. They satisfy $-1<x_-<c<x_+<1$, and in $[-1,1]$ one has $r>0$ exactly on $(x_-,x_+)$.
+\end{enumerate}
+No independence of $S$ and $Z$ is assumed, and $Z$ need not be Gaussian.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:convex-excess-norm}
+Let $f(x)=\sqrt\alpha\,\|(\kappa-xS-\sqrt{1-x^2}Z)_+\|_2-\sqrt{1-x^2}$. On $[-1,1]$ the signs of $r$ and $-f$ are equal, since $f$ is a difference of nonnegative numbers and
+$r$ is the difference of their squares in the other order. By Lemma~\ref{lem:sg-tal:convex-excess-norm}(1), $f$ is convex on $[-1,1]$. If $r(x)>0$, then
+$x^2<1$. This gives (1). The norm $\|(\kappa-xS-tZ)_+\|_2$ is a finite convex function of $(x,t)\in\mathbb R^2$, so it is continuous, and $f$ is continuous.
+Finally $f(1)=\sqrt\alpha\,\|(\kappa-S)_+\|_2>0$ and $f(-1)=\sqrt\alpha\,\|(\kappa+S)_+\|_2>0$, and Lemma~\ref{lem:sg-tal:convex-excess-norm}(2) gives (2).
+\end{proof}
+
+\begin{lemma}[Shells and slices]\label{lem:sg-tal:shells-slices}
+  \lean{ProbabilityTheory.map_sphereDirection_mul_le_of_smul_mem,
+        ProbabilityTheory.measure_inter_norm_le_of_mem_of_smul_mem,
+        ProbabilityTheory.uniformSphereMeasure_mul_volume_le,
+        ProbabilityTheory.volume_inter_norm_le,
+        ProbabilityTheory.volume_norm_preimage_Icc,
+        MeasureTheory.volume_eq_lintegral_volume_orthogonal}
+  \leanok
+Let $E$ be a Euclidean space of positive dimension $d$, and $\sigma$ the uniform probability measure on its unit sphere. Let $T$ be a Borel set of the
+sphere, $A\subset E$, and $R$ a bounded Borel set of real numbers.
+\begin{enumerate}
+\item If $su\in A$ for all $u\in T$ and $s\in R$, then $\sigma(T)\,\mathrm{vol}\{\|z\|\in R\}\le\mathrm{vol}(A\cap\{\|z\|\in R\})$.
+\item If $su\in A$ with $s\in R$ and $\|u\|=1$ implies $u\in T$, then $\mathrm{vol}(A\cap\{\|z\|\in R\})\le\sigma(T)\,\mathrm{vol}\{\|z\|\in R\}$.
+\item For $0\le r\le r'$, $\mathrm{vol}\{r\le\|z\|\le r'\}=(r'^d-r^d)\,\mathrm{vol}\{\|z\|<1\}$.
+\item For a unit vector $e$ and a Borel set $B$, $\mathrm{vol}(B)=\int_{\mathbb R}\mathrm{vol}\{y\in e^\perp:xe+y\in B\}\,dx$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For the uniform law on a ball, the direction and the norm are independent, and the direction has the law $\sigma$. This gives (1) and (2). Part (3) is the scaling
+of the volume of balls. For (4), $(x,y)\mapsto xe+y$ is an isometry from $\mathbb R\times e^\perp$ to $E$; use Fubini's theorem.
+\end{proof}
+
+\begin{theorem}[From volumes in balls to the sphere at a fixed overlap]\label{thm:sg-tal:st-sphere-slices}
+  \lean{SpinGlasses.volume_constraints_shell_eq_lintegral,
+        SpinGlasses.uniformSphereMeasure_overlap_mul_volume_le,
+        SpinGlasses.lintegral_volume_overlap_le}
+  \leanok
+  \uses{lem:sg-tal:shells-slices}
+Let $E$ and $\sigma$ be as in Lemma~\ref{lem:sg-tal:shells-slices}, $e$ a unit vector, $g_k\in E$, $c_k\in\mathbb R$ and $0\le\delta<1$. For thresholds $c$ and
+$x\in\mathbb R$ let
+\[
+v_c(x)=\mathrm{vol}\bigl\{y\in e^\perp:\ \langle g_k,y\rangle\ge c_k-x\langle g_k,e\rangle\ \forall k,\ \ (1-\delta)^2-x^2\le\|y\|^2\le1-x^2\bigr\}.
+\]
+For a Borel set $I$ let $A_I=\{u:\|u\|=1,\ \langle g_k,u\rangle\ge c_k\ \forall k,\ \langle e,u\rangle\in I\}$, and let $s_\delta=\mathrm{vol}\{1-\delta\le\|z\|\le1\}$.
+\begin{enumerate}
+\item If the Borel set $J$ contains all points at distance at most $\delta$ from $I$, then $\sigma(A_I)\,s_\delta\le\int_Jv_{c-\delta|c|}(x)\,dx$.
+\item If $I$ contains all points at distance at most $\delta$ from the Borel set $J$, then $\int_Jv_{c+\delta|c|}(x)\,dx\le\sigma(A_I)\,s_\delta$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:shells-slices}
+Let $\|u\|=1$ and $1-\delta\le s\le1$. If $\langle g_k,u\rangle\ge c_k$, then $\langle g_k,su\rangle\ge sc_k\ge c_k-\delta|c_k|$. If
+$\langle g_k,su\rangle\ge c_k+\delta|c_k|$, then $s\langle g_k,u\rangle\ge c_k+(1-s)|c_k|\ge sc_k$, so $\langle g_k,u\rangle\ge c_k$. Also
+$|\langle e,su\rangle-\langle e,u\rangle|\le1-s\le\delta$. Apply Lemma~\ref{lem:sg-tal:shells-slices}(1), (2) on the shell, and then (4) with
+$\|xe+y\|^2=x^2+\|y\|^2$ and $\langle e,xe+y\rangle=x$.
+\end{proof}
+
+\begin{lemma}[Most of the volume is close to the boundary]\label{lem:sg-tal:sublevel-growth}
+  \lean{ConvexOn.measureReal_sublevel_le_exp_mul, ConvexOn.one_sub_exp_mul_measureReal_sublevel_le}
+  \leanok
+  \uses{lem:sg-tal:logconcave-sublevel}
+Let $C$ be a convex set, $f$ a convex function on $C$, and $v(r)$ the measure of $C\cap\{f\le r\}$, as in Lemma~\ref{lem:sg-tal:logconcave-sublevel}. Let
+$r'<r<r_1$, $v(r)>0$ and $v(r_1)\ge e^mv(r)$, and put $\theta=m(r-r')/(r_1-r)$. Then $v(r')\le e^{-\theta}v(r)$, and the measure of $C\cap\{r'\le f\le r\}$ is at least
+$(1-e^{-\theta})v(r)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:logconcave-sublevel}
+If $v(r')=0$ this is clear. Otherwise compare the slopes of the concave function $\log v$ on $[r',r]$ and on $[r,r_1]$.
+\end{proof}
+
+\begin{remark}[Use, and what is missing for Theorem~3.1]\label{rem:sg-tal:st-sphere-slices}
+Lemma~\ref{lem:sg-tal:sublevel-growth} with $f(y)=\|y\|^2$ replaces the shell in $v_c(x)$ by the full ball, where
+Theorem~\ref{thm:sg-tal:st-threshold-ball-volume} can be used. The following steps of Theorem~3.1 are not formalized.
+\begin{enumerate}
+\item The thresholds $\kappa-xS_k$ are not bounded. They must be clipped.
+\item The empirical measure of the $S_k$ must be replaced by the law of $S$ in the functional.
+\item Theorem~\ref{thm:sg-tal:st-threshold-ball-volume} holds for one family of thresholds. It is needed for all $x$ at once, and the limit must be continuous in
+$\kappa$, because $\delta|c_k|$ changes the margin.
+\item The infimum over $q$ must be finite where $r(x)>0$, and Laplace's method is needed for the integral over $x$.
+\item For the two models of the paper, the data must be split into $S_k$ and a Gaussian vector in $e^\perp$. The tail of $S$ and the conditions
+$\mathbb P(\pm S<\kappa)>0$ must be checked.
+\end{enumerate}
 \end{remark}

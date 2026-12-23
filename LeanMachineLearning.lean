@@ -132,6 +132,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.SoftThreshold
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
@@ -171,7 +172,6 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumAverage
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.FiniteExponentialPenalty
@@ -336,6 +336,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityPro
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverageLocalLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConvex
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
@@ -513,6 +514,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreser
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.OrthogonalSlices
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiExtIci
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMeasureIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
@@ -1858,6 +1860,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereEmptiness
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereLowerBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereSlices
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereUpperBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.ZeroThreshold
@@ -2204,6 +2207,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardCo
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintExistence
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintMinimax
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintOverlapInterval
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintPerturbation
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintStability
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness

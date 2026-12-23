@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
+public import Mathlib.Analysis.Convex.Slope
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
@@ -24,6 +25,9 @@ example of a convex set intersected with the ball of squared radius `r`.
 * `ConvexOn.logConcave_measure_sublevel_prodMk`: the joint statement.
 * `ConvexOn.concaveOn_log_measureReal_sublevel`: the logarithm of the measure of the sublevel
   sets of a convex function is concave in the level.
+* `ConvexOn.measureReal_sublevel_le_exp_mul`: if the measure still grows by a factor `exp m` above
+  the level `r`, then lower levels have exponentially smaller measure.
+* `ConvexOn.one_sub_exp_mul_measureReal_sublevel_le`: then most of `{f ≤ r}` is close to `{f = r}`.
 -/
 
 public section
@@ -86,3 +90,51 @@ theorem ConvexOn.concaveOn_log_measureReal_sublevel
     exact and_iff_left (hfin r)
   rw [hset]
   exact h2.concaveOn_log_toReal h2.convex_support (fun _ h => h) fun r _ => hfin r
+
+/-- **Lower levels have exponentially smaller measure.** Let `r' < r < r₁`. If the measure of the
+sublevel sets of a convex function grows at least by the factor `exp m` between `r` and `r₁`, then
+it grows at least by the factor `exp (m (r - r') / (r₁ - r))` between `r'` and `r`. -/
+theorem ConvexOn.measureReal_sublevel_le_exp_mul
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {C : Set F} {f : F → ℝ}
+    (hf : ConvexOn ℝ C f) (hC : MeasurableSet C) (hfm : Measurable f)
+    (hfin : ∀ r, ν {y | y ∈ C ∧ f y ≤ r} ≠ ∞) {r' r r₁ m : ℝ} (hr : r' < r) (hr₁ : r < r₁)
+    (h0 : 0 < ν.real {y | y ∈ C ∧ f y ≤ r})
+    (hm : Real.exp m * ν.real {y | y ∈ C ∧ f y ≤ r} ≤ ν.real {y | y ∈ C ∧ f y ≤ r₁}) :
+    ν.real {y | y ∈ C ∧ f y ≤ r'} ≤
+      Real.exp (-(m * (r - r') / (r₁ - r))) * ν.real {y | y ∈ C ∧ f y ≤ r} := by
+  rcases measureReal_nonneg.eq_or_lt (a := (0 : ℝ))
+    (b := ν.real {y | y ∈ C ∧ f y ≤ r'}) with h' | h'
+  · rw [← h']
+    positivity
+  have h₁ := (mul_pos (Real.exp_pos m) h0).trans_le hm
+  have h1 := (hf.concaveOn_log_measureReal_sublevel hν hC hfm hfin).slope_anti_adjacent
+    h' h₁ hr hr₁
+  have h2 := Real.log_le_log (mul_pos (Real.exp_pos m) h0) hm
+  rw [Real.log_mul (Real.exp_pos m).ne' h0.ne', Real.log_exp] at h2
+  have h3 := (div_le_div_of_nonneg_right (le_sub_iff_add_le.2 h2) (sub_pos.2 hr₁).le).trans h1
+  rw [le_div_iff₀ (sub_pos.2 hr), div_mul_eq_mul_div] at h3
+  rw [← Real.log_le_log_iff h' (by positivity), Real.log_mul (Real.exp_pos _).ne' h0.ne',
+    Real.log_exp]
+  linarith only [h3]
+
+/-- **Most of a sublevel set is close to its boundary.** Under the assumptions of
+`ConvexOn.measureReal_sublevel_le_exp_mul`, the part of `{f ≤ r}` with `r' ≤ f` has at least the
+proportion `1 - exp (-m (r - r') / (r₁ - r))`. -/
+theorem ConvexOn.one_sub_exp_mul_measureReal_sublevel_le
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {C : Set F} {f : F → ℝ}
+    (hf : ConvexOn ℝ C f) (hC : MeasurableSet C) (hfm : Measurable f)
+    (hfin : ∀ r, ν {y | y ∈ C ∧ f y ≤ r} ≠ ∞) {r' r r₁ m : ℝ} (hr : r' < r) (hr₁ : r < r₁)
+    (h0 : 0 < ν.real {y | y ∈ C ∧ f y ≤ r})
+    (hm : Real.exp m * ν.real {y | y ∈ C ∧ f y ≤ r} ≤ ν.real {y | y ∈ C ∧ f y ≤ r₁}) :
+    (1 - Real.exp (-(m * (r - r') / (r₁ - r)))) * ν.real {y | y ∈ C ∧ f y ≤ r} ≤
+      ν.real {y | y ∈ C ∧ r' ≤ f y ∧ f y ≤ r} := by
+  have h1 := hf.measureReal_sublevel_le_exp_mul hν hC hfm hfin hr hr₁ h0 hm
+  have hsub : {y | y ∈ C ∧ f y ≤ r} ⊆
+      {y | y ∈ C ∧ f y ≤ r'} ∪ {y | y ∈ C ∧ r' ≤ f y ∧ f y ≤ r} := fun y hy =>
+    (le_total (f y) r').imp (fun h => ⟨hy.1, h⟩) fun h => ⟨hy.1, h, hy.2⟩
+  have hsub' : {y | y ∈ C ∧ r' ≤ f y ∧ f y ≤ r} ⊆ {y | y ∈ C ∧ f y ≤ r} := fun y hy =>
+    ⟨hy.1, hy.2.2⟩
+  have h2 := (measureReal_mono hsub (measure_union_ne_top (hfin r')
+    (measure_ne_top_of_subset hsub' (hfin r)))).trans
+    (measureReal_union_le _ _)
+  linarith only [h1, h2]
