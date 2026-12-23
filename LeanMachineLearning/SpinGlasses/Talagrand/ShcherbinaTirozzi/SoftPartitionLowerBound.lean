@@ -5,34 +5,28 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
-import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExternalFieldShift
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration
-import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintStability
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.SoftConstraintTypicalDisorder
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 
 /-!
-# Slightly violated constraints have the replica-symmetric volume
+# Slightly violated constraints have the volume given by the free energy
 
 Let `σ = b (x + b h g₀)` with `b = 1 / √(2 κ)` and a standard Gaussian vector `x`, as in the
-Shcherbina-Tirozzi model with the external field written as a shift. This file shows that, with
-probability at least one half over the disorder, the points `x` that violate the constraints
-`τ ≤ N^{-1/2} ⟪g k, σ⟫` by at most `η N` in the sum of the squares have at least the Gaussian
-measure `exp (N (F - ε))`, where `F` is the replica-symmetric value of the hard constraints.
+Shcherbina-Tirozzi model with the external field written as a shift. Consider the constraints
+`τ k ≤ N^{-1/2} ⟪g k, σ⟫`, with a threshold for each constraint, and steep smooth penalties `u k`
+for them. This file shows that, with probability at least one half over the disorder, the points `x`
+that violate the constraints by at most `η N` in the sum of the squares have at least the Gaussian
+measure `exp (N (F - ε))`, if the mean free energy of the penalties is at least `F`.
 
-The proof uses the free energy of a steep smooth penalty, which is close to `F`, and the bound for
-the violations under its Gibbs measure.
+The proof uses the concentration of the free energy and the bound for the violations under the Gibbs
+measure of the penalties.
 
 ## Main results
 
-* `SpinGlasses.exists_neg_le_shcherbinaTirozziHardFunctional`: the replica-symmetric value is
-  bounded below on compact sets of the parameters.
 * `SpinGlasses.exists_measurableSet_exp_le_stdGaussian_real_sum_violation_sq_le`: the lower bound.
 
 ## References
@@ -43,108 +37,9 @@ the violations under its Gibbs measure.
 public section
 
 open MeasureTheory ProbabilityTheory Set Module
-open scoped Real ContDiff RealInnerProductSpace
+open scoped Real RealInnerProductSpace SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
-
-/-- Notation for Euclidean space. -/
-local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
-
-/-- The mean of `(1 + |z|) ^ 2` for a standard Gaussian variable. -/
-private theorem integrable_and_integral_one_add_abs_sq_le :
-    Integrable (fun z : ℝ => (1 + |z|) ^ 2) (gaussianReal 0 1) ∧
-      ∫ z, (1 + |z|) ^ 2 ∂gaussianReal 0 1 ≤ 4 := by
-  have hi : Integrable (fun z : ℝ => z ^ 2) (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal 2).integrable_sq
-  have hle (z : ℝ) : (1 + |z|) ^ 2 ≤ 2 + 2 * z ^ 2 := by
-    linarith only [sq_nonneg (1 - |z|), sq_abs z]
-  have hi2 : Integrable (fun z : ℝ => 2 + 2 * z ^ 2) (gaussianReal 0 1) :=
-    (integrable_const _).add (hi.const_mul 2)
-  refine ⟨hi2.mono' (by fun_prop) (ae_of_all _ fun z => ?_), ?_⟩
-  · rw [Real.norm_of_nonneg (sq_nonneg _)]
-    exact hle z
-  · have h2 : ∫ z : ℝ, z ^ 2 ∂gaussianReal 0 1 = 1 := by
-      have := variance_id_gaussianReal (μ := 0) (v := 1)
-      rw [variance_eq_integral aemeasurable_id] at this
-      simpa using this
-    refine (integral_mono_of_nonneg (ae_of_all _ fun z => sq_nonneg _) hi2
-      (ae_of_all _ hle)).trans_eq ?_
-    rw [integral_add (integrable_const _) (hi.const_mul 2), integral_const, probReal_univ,
-      one_smul, integral_const_mul, h2]
-    norm_num
-
-/-- The mean of the logarithm of the Gaussian tail in the replica-symmetric functional is bounded
-when `q` and `(ρ - q)⁻¹` are bounded. -/
-private theorem exists_abs_integral_log_tail_le : ∃ C₂ : ℝ, 0 ≤ C₂ ∧ ∀ {τ C₁ q ρ : ℝ}, 0 ≤ τ →
-    0 < C₁ → 0 ≤ q → q < ρ → q ≤ C₁ → (ρ - q)⁻¹ ≤ C₁ →
-    |∫ z, Real.log ((gaussianReal 0 1).real (Ici ((τ - √q * z) / √(ρ - q)))) ∂gaussianReal 0 1| ≤
-      C₂ * (1 + τ * √C₁ + C₁) ^ 2 * 4 := by
-  obtain ⟨C₂, hC₂, hlog⟩ := exists_abs_log_measureReal_gaussianReal_Ici_le
-  refine ⟨C₂, hC₂, fun {τ C₁ q ρ} hτ hC₁0 hq hqρ hqC hdC => ?_⟩
-  have hd : 0 < ρ - q := sub_pos.2 hqρ
-  set L : ℝ := 1 + τ * √C₁ + C₁ with hL
-  have hv (z : ℝ) : 1 + |(τ - √q * z) / √(ρ - q)| ≤ L * (1 + |z|) := by
-    have h1 : (√(ρ - q))⁻¹ ≤ √C₁ := by
-      rw [← Real.sqrt_inv]; exact Real.sqrt_le_sqrt hdC
-    have h2 : |τ - √q * z| ≤ τ + √C₁ * |z| := by
-      refine (abs_sub _ _).trans ?_
-      rw [abs_of_nonneg hτ, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      gcongr
-    rw [abs_div, abs_of_pos (Real.sqrt_pos.2 hd), div_eq_mul_inv]
-    have h3 := mul_le_mul h2 h1 (by positivity) (by positivity)
-    have h4 : √C₁ * √C₁ = C₁ := Real.mul_self_sqrt hC₁0.le
-    have h5 : (τ + √C₁ * |z|) * √C₁ = τ * √C₁ + C₁ * |z| := by rw [add_mul, mul_right_comm, h4]
-    have h6 : 0 ≤ (1 + τ * √C₁) * |z| := by positivity
-    rw [hL]
-    linarith only [h3, h5, h6, hC₁0, abs_nonneg z]
-  obtain ⟨hi, hi4⟩ := integrable_and_integral_one_add_abs_sq_le
-  rw [← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le (hi.const_mul (C₂ * L ^ 2)) (ae_of_all _ fun z =>
-    ?_)).trans ?_
-  · refine (Real.norm_eq_abs _).trans_le ((hlog _).trans ?_)
-    rw [mul_assoc, ← mul_pow]
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (hv z) 2) hC₂
-  · rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left hi4 (by positivity)
-
-/-- **The replica-symmetric value of the hard constraints is bounded below** on compact sets of the
-parameters with load less than two. -/
-theorem exists_neg_le_shcherbinaTirozziHardFunctional (κ₀ κ₁ α₀ h₀ τ : ℝ)
-    (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (α κ h q₀ ρ₀ : ℝ), 0 ≤ α → α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ →
-      0 ≤ q₀ → q₀ < ρ₀ →
-      HasDerivWithinAt (fun q => shcherbinaTirozziHardFunctional α κ h τ q ρ₀) 0 (Ici 0) q₀ →
-      HasDerivAt (fun ρ => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ) 0 ρ₀ →
-      -C ≤ shcherbinaTirozziHardFunctional α κ h τ q₀ ρ₀ + (1 + Real.log (2 * κ)) / 2 := by
-  obtain ⟨C₁, hC₁⟩ := exists_bound_of_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ hκ₀
-    hα₀ hτ
-  obtain ⟨C₂, hC₂, hlogI⟩ := exists_abs_integral_log_tail_le
-  set L : ℝ := 1 + τ * √C₁ + C₁ with hL
-  refine ⟨|2 * (C₂ * L ^ 2 * 4) + C₁ / 2 + |κ₁| * |C₁| + |Real.log (2 * κ₀)| / 2|, abs_nonneg _,
-    fun α κ h q ρ hα hα' hκ hκ' hh hq hqρ hcq hcρ => ?_⟩
-  obtain ⟨hqC, hρC, hdC⟩ := hC₁ α κ h q ρ hα hα' hκ hκ' hh hq hqρ hcq hcρ
-  have hd : 0 < ρ - q := sub_pos.2 hqρ
-  have hC₁0 : 0 < C₁ := (inv_pos.2 hd).trans_le hdC
-  have hint := hlogI hτ hC₁0 hq hqρ hqC hdC
-  rw [shcherbinaTirozziHardFunctional_def]
-  set I := ∫ z, Real.log ((gaussianReal 0 1).real (Ici ((τ - √q * z) / √(ρ - q))))
-      ∂gaussianReal 0 1
-  have h1 : -(2 * (C₂ * L ^ 2 * 4)) ≤ α * I := by
-    have h2 := mul_le_mul (hα'.trans hα₀.le) hint (abs_nonneg I) zero_le_two
-    rw [← abs_of_nonneg hα, ← abs_mul] at h2
-    linarith only [h2, neg_abs_le (α * I)]
-  have h2 : 0 ≤ q / (2 * (ρ - q)) := by positivity
-  have h3 : -C₁ ≤ Real.log (ρ - q) := by
-    have := (Real.log_le_sub_one_of_pos (inv_pos.2 hd)).trans (sub_le_self _ zero_le_one)
-    rw [Real.log_inv] at this
-    linarith only [this, hdC]
-  have h4 : κ * ρ ≤ |κ₁| * |C₁| := mul_le_mul (hκ'.trans (le_abs_self _))
-    (hρC.trans (le_abs_self _)) (hq.trans hqρ.le) (abs_nonneg _)
-  have h5 : 0 ≤ h ^ 2 * (ρ - q) / 2 := by positivity
-  have h6 : Real.log (2 * κ₀) ≤ Real.log (2 * κ) :=
-    Real.log_le_log (by positivity) (by linarith only [hκ])
-  linarith only [h1, h2, h3, h4, h5, h6, neg_abs_le (Real.log (2 * κ₀)),
-    le_abs_self (2 * (C₂ * L ^ 2 * 4) + C₁ / 2 + |κ₁| * |C₁| + |Real.log (2 * κ₀)| / 2)]
 
 /-- The Gaussian measure of the points with `r N ≤ ‖x‖²`, for `r ≥ 4`. -/
 private theorem stdGaussian_real_le_norm_sq_le (N : ℕ) {r : ℝ} (hr : 4 ≤ r) :
@@ -158,31 +53,6 @@ private theorem stdGaussian_real_le_norm_sq_le (N : ℕ) {r : ℝ} (hr : 4 ≤ r
   refine (measureReal_mono fun x hx => ?_).trans h
   exact Real.sqrt_le_iff.2 ⟨norm_nonneg _, hx⟩
 
-/-- A concave penalty that vanishes above `τ` and is at most `log δ` at `τ - δ` grows at least
-linearly below `τ - δ`. -/
-private theorem sub_le_sub_div_neg_log_mul {u : ℝ → ℝ} (hu : ConcaveOn ℝ univ u) {τ δ : ℝ}
-    (hu0 : ∀ y, u y ≤ 0) (huτ : u τ = 0) (hδ : 0 < δ) (hδ1 : δ < 1)
-    (hcut : Real.exp (u (τ - δ)) ≤ δ) (y : ℝ) :
-    τ - y ≤ δ - δ / -Real.log δ * u y := by
-  have hlog : 0 < -Real.log δ := neg_pos.2 (Real.log_neg hδ hδ1)
-  have hcut' : u (τ - δ) ≤ Real.log δ := (Real.le_log_iff_exp_le hδ).2 hcut
-  rcases le_or_gt (τ - δ) y with hy | hy
-  · have := mul_nonneg (div_pos hδ hlog).le (neg_nonneg.2 (hu0 y))
-    linarith only [hy, this]
-  · have hd : 0 < τ - y := by linarith only [hy, hδ]
-    have h1 := hu.2 (mem_univ y) (mem_univ τ) (div_pos hδ hd).le
-      (sub_nonneg.2 ((div_le_one hd).2 (by linarith only [hy]))) (add_sub_cancel _ _)
-    have h2 : (δ / (τ - y)) • y + (1 - δ / (τ - y)) • τ = τ - δ := by
-      simp only [smul_eq_mul]; field_simp; ring
-    rw [h2, huτ, smul_zero, add_zero, smul_eq_mul] at h1
-    have h3 : δ * u y ≤ (τ - y) * Real.log δ := by
-      have := mul_le_mul_of_nonneg_left (h1.trans hcut') hd.le
-      rwa [← mul_assoc, mul_div_cancel₀ _ hd.ne'] at this
-    have h4 : τ - y ≤ δ / -Real.log δ * -u y := by
-      rw [div_mul_eq_mul_div, le_div_iff₀ hlog]
-      linarith only [h3]
-    linarith only [h4, hδ]
-
 /-- An exponentially small quantity is at most `r` as soon as `K ^ 2 ≤ r n`. -/
 private theorem mul_exp_neg_div_le_of_sq_le {K n r : ℝ} (hK : 0 < K) (hn : 0 < n)
     (h : K ^ 2 ≤ r * n) : K * Real.exp (-n / K) ≤ r := by
@@ -194,26 +64,20 @@ private theorem mul_exp_neg_div_le_of_sq_le {K n r : ℝ} (hK : 0 < K) (hn : 0 <
   rw [mul_div_assoc', div_le_iff₀ hn]
   linarith only [h]
 
-/-- The law of the disorder. -/
-local notation "law[" N ", " M "]" =>
-  Measure.prod (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-
 /-- The configuration `b (x + b h g₀)`. -/
 local notation "conf[" κ ", " h ", " g₀ ", " x "]" =>
   (Real.sqrt (2 * κ))⁻¹ • (x + ((Real.sqrt (2 * κ))⁻¹ * h) • WithLp.toLp 2 g₀)
 
-/-- The free energy of the potential in terms of the Gaussian probability measure. -/
+/-- The free energy of the potentials in terms of the Gaussian probability measure. -/
 private theorem log_integral_exp_neg_shcherbinaTirozziHamiltonian_eq {N M : ℕ} {κ h : ℝ}
-    (hκ : 0 < κ) {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ y, u y ≤ 0)
-    (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :
-    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) =
+    (hκ : 0 < κ) {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k y, u k y ≤ 0)
+    (d : Dis[N, M]) :
+    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) =
       (N : ℝ) / 2 * Real.log (π / κ) + (h ^ 2 * ‖WithLp.toLp 2 d.2‖ ^ 2 / (4 * κ) +
-        Real.log (∫ x : ℝ^N, Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (d.1 k),
+        Real.log (∫ x : ℝ^N, Real.exp (∑ k, u k ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (d.1 k),
           conf[κ, h, d.2, x]⟫)) ∂stdGaussian (ℝ^N))) := by
   have hZ := integral_exp_pos
-    (integrable_exp_neg_shcherbinaTirozziHamiltonian (h := h) hκ (fun _ => hu)
-      (fun _ => hu0) d.1 d.2)
+    (integrable_exp_neg_shcherbinaTirozziHamiltonian (h := h) hκ hu hu0 d.1 d.2)
   rw [integral_exp_neg_shcherbinaTirozziHamiltonian_eq_shift hκ] at hZ ⊢
   have h1 : 0 < (π / κ) ^ ((N : ℝ) / 2) := by positivity
   have h2 := pos_of_mul_pos_right hZ h1.le
@@ -221,99 +85,53 @@ private theorem log_integral_exp_neg_shcherbinaTirozziHamiltonian_eq {N M : ℕ}
   rw [Real.log_mul h1.ne' h2.ne', Real.log_mul (Real.exp_pos _).ne' h3.ne', Real.log_exp,
     Real.log_rpow (by positivity)]
 
-/-- **A steep smooth penalty.** For all `δ, d₀ > 0` there is a smooth concave penalty `u ≤ 0` with
-bounded derivatives that vanishes on `[τ, ∞)`, satisfies `exp (u (τ - δ)) ≤ δ`, and has
-`τ - y ≤ d - e u(y)` for all `y`, where `0 ≤ d, e ≤ d₀`. -/
-private theorem exists_steep_penalty (τ : ℝ) {δ d₀ : ℝ} (hδ : 0 < δ) (hd₀ : 0 < d₀) :
-    ∃ (u : ℝ → ℝ) (d e D : ℝ), ConcaveOn ℝ univ u ∧ Monotone u ∧ (∀ y, u y ≤ 0) ∧
-      (0 ≤ d ∧ d ≤ d₀ ∧ 0 ≤ e ∧ e ≤ d₀ ∧ ∀ y, τ - y ≤ d - e * u y) ∧ ContDiff ℝ ∞ u ∧
-      (∀ x, τ ≤ x → u x = 0) ∧ Real.exp (u (τ - δ)) ≤ δ ∧
-      ∀ j, 1 ≤ j → j ≤ 4 → ∀ x, |iteratedDeriv j u x| ≤ D := by
-  set δ' : ℝ := min δ (min d₀ (Real.exp (-1))) with hδ'
-  have hδ0 : 0 < δ' := by positivity
-  have hδe : δ' ≤ Real.exp (-1) := (min_le_right _ _).trans (min_le_right _ _)
-  have hδd : δ' ≤ d₀ := (min_le_right _ _).trans (min_le_left _ _)
-  have hδ1 : δ' < 1 := hδe.trans_lt (Real.exp_lt_one_iff.2 (by norm_num))
-  have hlogδ : 1 ≤ -Real.log δ' := by
-    have := Real.log_le_log hδ0 hδe
-    rw [Real.log_exp] at this
-    linarith only [this]
-  obtain ⟨u, D, hs, hconc, hu0, huτ, hlow, -, hD⟩ :=
-    exists_contDiff_concaveOn_nonpos_eq_zero_of_ge τ hδ0 4
-  have hum : Monotone u := hconc.monotone_of_forall_ge_eq huτ
-  have hlow' : Real.exp (u (τ - δ)) ≤ δ := (Real.exp_le_exp.2 (hum (sub_le_sub_left
-    (min_le_left _ _) τ))).trans (hlow.trans (min_le_left _ _))
-  exact ⟨u, δ', δ' / -Real.log δ', D, hconc, hum, hu0, ⟨hδ0.le, hδd, by positivity,
-    (div_le_self hδ0.le hlogδ).trans hδd,
-    sub_le_sub_div_neg_log_mul hconc hu0 (huτ τ le_rfl) hδ0 hδ1 hlow⟩, hs, huτ, hlow', hD⟩
-
 /-- The passage from the free energy for Lebesgue measure to the one for the Gaussian probability
 measure. Here `E / n` is the mean free energy. -/
-private theorem mul_le_of_abs_sub_le_of_lt {κ n F E X ε : ℝ} (hκ : 0 < κ) (hn : 0 < n)
-    (h₁ : |n⁻¹ * E - (F + Real.log (2 * Real.exp 1 * π) / 2)| ≤ ε / 2)
-    (h₂ : -(ε / 2) < n⁻¹ * (n / 2 * Real.log (π / κ) + X) - n⁻¹ * E) :
+private theorem mul_le_of_le_of_lt {κ n F E X ε : ℝ} (hκ : 0 < κ) (hn : 0 < n)
+    (h₁ : F ≤ n⁻¹ * E - Real.log (2 * π * Real.exp 1) / 2)
+    (h₂ : -ε < n⁻¹ * (n / 2 * Real.log (π / κ) + X) - n⁻¹ * E) :
     n * (F + (1 + Real.log (2 * κ)) / 2 - ε) ≤ X := by
-  have h3 := (abs_le.1 h₁).1
-  rw [Real.log_mul (by positivity) Real.pi_ne_zero, Real.log_mul two_ne_zero
-    (Real.exp_pos 1).ne', Real.log_exp] at h3
+  rw [Real.log_mul (by positivity) (Real.exp_pos 1).ne', Real.log_mul two_ne_zero Real.pi_ne_zero,
+    Real.log_exp] at h₁
   have h4 (L : ℝ) : n⁻¹ * (n / 2 * L + X) = L / 2 + n⁻¹ * X := by field_simp
   rw [h4, Real.log_div Real.pi_ne_zero hκ.ne'] at h₂
   rw [Real.log_mul two_ne_zero hκ.ne', ← le_inv_mul_iff₀ hn]
-  linarith only [h₂, h3]
+  linarith only [h₁, h₂]
 
-/-- **A steep penalty with the replica-symmetric free energy.** For every `d₀ > 0` there is a
-concave penalty with `τ - y ≤ d - e u(y)`, `d, e ≤ d₀`, whose partition function is at least
-`exp (N (F - ε))` with probability at least `7 / 8`, for all large `N`. -/
-private theorem exists_penalty_measurableSet_le_log {κ₀ κ₁ α₀ h₀ τ ε d₀ : ℝ} (hκ₀ : 0 < κ₀)
-    (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) (hd₀ : 0 < d₀) :
-    ∃ (u : ℝ → ℝ) (d e : ℝ), ConcaveOn ℝ univ u ∧ Monotone u ∧ (∀ y, u y ≤ 0) ∧ 0 ≤ d ∧ d ≤ d₀ ∧
-      0 ≤ e ∧ e ≤ d₀ ∧ (∀ y, τ - y ≤ d - e * u y) ∧
-      ∃ N₀ : ℕ, ∀ (N M : ℕ) (κ h q₀ ρ₀ : ℝ), N₀ ≤ N → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ →
-      (M : ℝ) ≤ α₀ * N → 0 ≤ q₀ → q₀ < ρ₀ →
-      HasDerivWithinAt (fun q => shcherbinaTirozziHardFunctional (M / N) κ h τ q ρ₀) 0
-        (Ici 0) q₀ →
-      HasDerivAt (fun ρ => shcherbinaTirozziHardFunctional (M / N) κ h τ q₀ ρ) 0 ρ₀ →
-      ∃ A : Set ((Fin M → Fin N → ℝ) × (Fin N → ℝ)), MeasurableSet A ∧
-        law[N, M].real Aᶜ ≤ 1 / 8 ∧ ∀ d ∈ A,
-        N * (shcherbinaTirozziHardFunctional (M / N) κ h τ q₀ ρ₀ + (1 + Real.log (2 * κ)) / 2 -
-          ε) ≤ h ^ 2 * ‖WithLp.toLp 2 d.2‖ ^ 2 / (4 * κ) + Real.log (∫ x : ℝ^N, Real.exp (∑ k,
-            u ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (d.1 k), conf[κ, h, d.2, x]⟫))
+/-- **The partition function is typically at least its mean on the exponential scale.** If the mean
+free energy is at least `F`, up to the normalization, then the partition function for the Gaussian
+probability measure is at least `exp (N (F + (1 + log (2 κ)) / 2 - ε))` with probability at least
+`7 / 8`, for all large `N`. -/
+private theorem exists_measurableSet_mul_le_log {κ₀ κ₁ α₀ h₀ ε : ℝ} (hκ₀ : 0 < κ₀)
+    (hα₀ : α₀ < 2) (hε : 0 < ε) (D : ℝ) :
+    ∃ N₀ : ℕ, ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ) (F : ℝ), N₀ ≤ N → κ₀ ≤ κ → κ ≤ κ₁ →
+      |h| ≤ h₀ → (M : ℝ) ≤ α₀ * N → (∀ k y, u k y ≤ 0) → (∀ k y, -D * (1 + |y|) ≤ u k y) →
+      (∀ k, Differentiable ℝ (u k)) → (∀ k y, |deriv (u k) y| ≤ D) →
+      F ≤ (N : ℝ)⁻¹ * ∫ d : Dis[N, M], Real.log (∫ σ, Real.exp
+        (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂law[N, M] -
+          Real.log (2 * π * Real.exp 1) / 2 →
+      ∃ A : Set Dis[N, M], MeasurableSet A ∧ law[N, M].real Aᶜ ≤ 1 / 8 ∧ ∀ d ∈ A,
+        N * (F + (1 + Real.log (2 * κ)) / 2 - ε) ≤
+          h ^ 2 * ‖WithLp.toLp 2 d.2‖ ^ 2 / (4 * κ) + Real.log (∫ x : ℝ^N, Real.exp (∑ k,
+            u k ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (d.1 k), conf[κ, h, d.2, x]⟫))
               ∂stdGaussian (ℝ^N)) := by
-  obtain ⟨δ, hδ, hlim⟩ := exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
-    (κ₁ := κ₁) (h₀ := h₀) hκ₀ hα₀ hτ (half_pos hε)
-  obtain ⟨u, d, e, D, hconc, hum, hu0, ⟨hd, hd', he, he', hpen⟩, hs, huτ, hlow', hD⟩ :=
-    exists_steep_penalty τ hδ hd₀
-  refine ⟨u, d, e, hconc, hum, hu0, hd, hd', he, he', hpen, ?_⟩
-  have hdiff (k : ℕ) (hk : k < 4) : Differentiable ℝ (iteratedDeriv k u) :=
-    (contDiff_infty.1 hs 4).differentiable_iteratedDeriv k (by exact_mod_cast hk)
-  have hud : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hdiff 0 (by norm_num)
-  have hD1 : ∀ x, |deriv u x| ≤ D := by
-    simpa only [iteratedDeriv_one] using hD 1 le_rfl (by norm_num)
-  obtain ⟨D', hDD', hgrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hud hD1
-  obtain ⟨N₀, hN₀⟩ := hlim hconc huτ hlow' hdiff hD
   obtain ⟨K, hK, hconcen⟩ :=
-    exists_measureReal_abs_shcherbinaTirozzi_freeEnergy_sub_integral_ge_le κ₀ κ₁ h₀ D' hκ₀
-      (half_pos hε)
-  refine ⟨max (N₀ + 1) ⌈8 * K ^ 2⌉₊, fun N M κ h q₀ ρ₀ hN hκ hκ' hh hM hq₀ hqρ hcq hcρ => ?_⟩
+    exists_measureReal_abs_shcherbinaTirozzi_freeEnergy_sub_integral_ge_le κ₀ κ₁ h₀ D hκ₀ hε
+  refine ⟨max 1 ⌈8 * K ^ 2⌉₊, fun N M κ h u F hN hκ hκ' hh hM hu0 hgrow hud hD hF => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hN1 := (le_max_left _ _).trans hN
-  obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
-  have hn0 : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
-  have hmean := (hN₀ n M κ h q₀ ρ₀ (by omega) (by
-    rw [div_le_iff₀ (by positivity)]
-    exact_mod_cast hM) hκ hκ' hh hq₀ hqρ (by exact_mod_cast hcq) (by exact_mod_cast hcρ)).2
-  have hbound := hconcen (n + 1) M κ h (fun _ => u) hκ hκ' hh (le_ten_mul_of_le_mul hα₀ hM)
-    (by omega) (fun _ => hu0) (fun _ => hgrow) (fun _ => hud) (fun _ x => (hD1 x).trans hDD') _ rfl
-  set m := ∫ e, (((n + 1 : ℕ) : ℝ))⁻¹ * Real.log (∫ σ, Real.exp
-    (-shcherbinaTirozziHamiltonian κ h (fun _ => u) e.1 e.2 σ)) ∂law[n + 1, M] with hm
-  have hfm : Measurable fun d : (Fin M → Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) =>
-      ((n + 1 : ℕ) : ℝ)⁻¹ * Real.log (∫ σ, Real.exp
-        (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) :=
-    ((measurable_shcherbinaTirozziHamiltonian κ h
-      (fun _ => hum.measurable)).neg.exp.stronglyMeasurable
+  have hN1 : 1 ≤ N := (le_max_left _ _).trans hN
+  have hn0 : (0 : ℝ) < N := Nat.cast_pos.2 hN1
+  have hum (k : Fin M) : Measurable (u k) := (hud k).continuous.measurable
+  have hbound := hconcen N M κ h u hκ hκ' hh (le_ten_mul_of_le_mul hα₀ hM) hN1 hu0 hgrow hud hD _
+    rfl
+  set m := ∫ e, (N : ℝ)⁻¹ * Real.log (∫ σ, Real.exp
+    (-shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ)) ∂law[N, M] with hm
+  have hfm : Measurable fun d : Dis[N, M] => (N : ℝ)⁻¹ * Real.log (∫ σ, Real.exp
+      (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) :=
+    ((measurable_shcherbinaTirozziHamiltonian κ h hum).neg.exp.stronglyMeasurable
       |>.integral_prod_right).measurable.log.const_mul _
-  refine ⟨{d | |((n + 1 : ℕ) : ℝ)⁻¹ * Real.log (∫ σ, Real.exp
-      (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) - m| < ε / 2},
+  refine ⟨{d | |(N : ℝ)⁻¹ * Real.log (∫ σ, Real.exp
+      (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) - m| < ε},
     measurableSet_lt (continuous_abs.measurable.comp (hfm.sub_const m)) measurable_const, ?_,
     fun d hd => ?_⟩
   · refine (measureReal_mono fun d hd => (by
@@ -322,10 +140,9 @@ private theorem exists_penalty_measurableSet_le_log {κ₀ κ₁ α₀ h₀ τ �
     have := (Nat.le_ceil _).trans (Nat.cast_le.2 ((le_max_right _ _).trans hN))
     linarith only [this]
   · have h1 := (abs_lt.1 hd.out).1
-    rw [log_integral_exp_neg_shcherbinaTirozziHamiltonian_eq hκ0 hum.measurable hu0,
-      hm, integral_const_mul] at h1
-    push_cast at h1 hn0 ⊢
-    exact mul_le_of_abs_sub_le_of_lt hκ0 hn0 hmean h1
+    rw [log_integral_exp_neg_shcherbinaTirozziHamiltonian_eq hκ0 hum hu0, hm,
+      integral_const_mul] at h1
+    exact mul_le_of_le_of_lt hκ0 hn0 hF h1
 
 /-- A set that carries half of a partition function `Z ≥ exp (-C N)` still carries a quarter of it
 inside the ball of squared radius `8 (C + 2) N`. -/
@@ -357,7 +174,7 @@ private theorem quarter_mul_le_real_inter_ball {N : ℕ} (hN : 0 < N) {C Z : ℝ
 
 /-- The coordinates of the disorder as vectors of Euclidean space, with a rescaled field. -/
 private theorem measurePreserving_toLp_prod_smul (N M : ℕ) (a : ℝ) :
-    MeasurePreserving (fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
+    MeasurePreserving (fun d : Dis[N, M] =>
         ((fun k => WithLp.toLp 2 (d.1 k), a • WithLp.toLp 2 d.2) : (Fin M → ℝ^N) × ℝ^N))
       law[N, M] ((Measure.pi fun _ : Fin M => stdGaussian (ℝ^N)).prod
         ((stdGaussian (ℝ^N)).map fun x => a • x)) := by
@@ -372,7 +189,7 @@ private theorem measurePreserving_toLp_prod_smul (N M : ℕ) (a : ℝ) :
 /-- The external field is rarely larger than twice its typical length. -/
 private theorem measureReal_not_norm_sq_le (N M : ℕ) (hN : 14 ≤ N) :
     law[N, M].real {d | ‖(WithLp.toLp 2 d.2 : ℝ^N)‖ ^ 2 ≤ 4 * N}ᶜ ≤ 1 / 8 := by
-  have hmp : MeasurePreserving (fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
+  have hmp : MeasurePreserving (fun d : Dis[N, M] =>
       (WithLp.toLp 2 d.2 : ℝ^N)) law[N, M] (stdGaussian (ℝ^N)) :=
     MeasurePreserving.comp ⟨WithLp.measurable_toLp 2 _, map_pi_eq_stdGaussian⟩
       measurePreserving_snd
@@ -441,78 +258,77 @@ private theorem field_bounds {N : ℕ} {κ₀ κ h h₀ : ℝ} (hκ₀ : 0 < κ�
     linarith only [h1]
 
 /-- The partition function of a penalty is positive. -/
-private theorem integral_exp_sum_inner_pos {N M : ℕ} {u : ℝ → ℝ} (hum : Monotone u)
-    (hu0 : ∀ y, u y ≤ 0) (g : Fin M → ℝ^N) (b : ℝ) (m : ℝ^N) :
-    0 < ∫ x, Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ⟪g k, b • (x + m)⟫)) ∂stdGaussian (ℝ^N) := by
+private theorem integral_exp_sum_inner_pos {N M : ℕ} {u : Fin M → ℝ → ℝ}
+    (hum : ∀ k, Monotone (u k)) (hu0 : ∀ k y, u k y ≤ 0) (g : Fin M → ℝ^N) (b : ℝ) (m : ℝ^N) :
+    0 < ∫ x, Real.exp (∑ k, u k ((Real.sqrt N)⁻¹ * ⟪g k, b • (x + m)⟫)) ∂stdGaussian (ℝ^N) := by
   refine integral_exp_pos (Integrable.of_bound (C := 1) ?_ (ae_of_all _ fun x => ?_))
   · exact (Finset.measurable_sum _ fun k _ =>
-      hum.measurable.comp (by fun_prop)).exp.aestronglyMeasurable
+      (hum k).measurable.comp (by fun_prop)).exp.aestronglyMeasurable
   · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact Real.exp_le_one_iff.2 (Finset.sum_nonpos fun k _ => hu0 _)
+    exact Real.exp_le_one_iff.2 (Finset.sum_nonpos fun k _ => hu0 k _)
 
-/-- **Slightly violated constraints have the replica-symmetric volume.** For compact sets of
-parameters with load less than two and `ε > 0` there is `ρ ≥ 0` such that, for every `η > 0` and all
-large `N`, the following holds with probability at least `1 / 2`: `‖g₀‖² ≤ 4 N`, and the points `x`
-with `‖x‖² ≤ ρ N` that violate the constraints by at most `η N` in the sum of the squares have
-partition function at least `exp (N (F - ε))`, where `F` is the replica-symmetric value. -/
+/-- **Slightly violated constraints have the volume given by the free energy.** Fix a compact set of
+the parameters with load less than two, bounds `T, C ≥ 0` and `ε > 0`. There is `ρ ≥ 0` such that,
+for every `η > 0`, there is a steepness `δ > 0` with the following property. Let the concave
+nondecreasing penalties `u k ≤ 0` satisfy `τ k - y ≤ δ (1 - u k y)` for all `y`, with thresholds
+such that `∑ k, (τ k)₊ ^ 4 ≤ T N`. Let `F + (1 + log (2 κ)) / 2 ≥ -C`, and let the mean free energy
+of the penalties, without its constant `log (2 π e) / 2`, be at least `F`. Then, for all large `N`,
+the following holds with probability at least `1 / 2`: `‖g₀‖² ≤ 4 N`, and the points `x` with
+`‖x‖² ≤ ρ N` that violate the constraints by at most `η N` in the sum of the squares have
+partition function at least `exp (N (F + (1 + log (2 κ)) / 2 - ε))`. How large `N` must be depends
+also on the bound `D` for the penalties. -/
 theorem exists_measurableSet_exp_le_stdGaussian_real_sum_violation_sq_le
-    {κ₀ κ₁ α₀ h₀ τ ε : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
-    ∃ ρ : ℝ, 0 ≤ ρ ∧ ∀ η > 0, ∃ N₀ : ℕ, ∀ (N M : ℕ) (κ h q₀ ρ₀ : ℝ), N₀ ≤ N → κ₀ ≤ κ →
-      κ ≤ κ₁ → |h| ≤ h₀ → (M : ℝ) ≤ α₀ * N → 0 ≤ q₀ → q₀ < ρ₀ →
-      HasDerivWithinAt (fun q => shcherbinaTirozziHardFunctional (M / N) κ h τ q ρ₀) 0
-        (Ici 0) q₀ →
-      HasDerivAt (fun ρ => shcherbinaTirozziHardFunctional (M / N) κ h τ q₀ ρ) 0 ρ₀ →
-      ∃ A : Set ((Fin M → Fin N → ℝ) × (Fin N → ℝ)), MeasurableSet A ∧
-        1 / 2 ≤ ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)).real A ∧
+    {κ₀ κ₁ α₀ h₀ T C ε : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hT : 0 ≤ T) (hC : 0 ≤ C) (hε : 0 < ε) :
+    ∃ ρ : ℝ, 0 ≤ ρ ∧ ∀ η > 0, ∃ δ > 0, ∀ D : ℝ, ∃ N₀ : ℕ, ∀ (N M : ℕ) (κ h : ℝ) (τ : Fin M → ℝ)
+      (u : Fin M → ℝ → ℝ) (F : ℝ), N₀ ≤ N → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → (M : ℝ) ≤ α₀ * N →
+      ∑ k, max (τ k) 0 ^ 4 ≤ T * N → (∀ k, ConcaveOn ℝ univ (u k)) → (∀ k, Monotone (u k)) →
+      (∀ k y, u k y ≤ 0) → (∀ k y, -D * (1 + |y|) ≤ u k y) → (∀ k, Differentiable ℝ (u k)) →
+      (∀ k y, |deriv (u k) y| ≤ D) → (∀ k y, τ k - y ≤ δ * (1 - u k y)) →
+      -C ≤ F + (1 + Real.log (2 * κ)) / 2 →
+      F ≤ (N : ℝ)⁻¹ * ∫ d : Dis[N, M], Real.log (∫ σ, Real.exp
+        (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂law[N, M] -
+          Real.log (2 * π * Real.exp 1) / 2 →
+      ∃ A : Set Dis[N, M], MeasurableSet A ∧ 1 / 2 ≤ law[N, M].real A ∧
         ∀ d ∈ A, ‖WithLp.toLp 2 d.2‖ ^ 2 ≤ 4 * N ∧
-          Real.exp (N * (shcherbinaTirozziHardFunctional (M / N) κ h τ q₀ ρ₀ +
-              (1 + Real.log (2 * κ)) / 2 - ε)) ≤
+          Real.exp (N * (F + (1 + Real.log (2 * κ)) / 2 - ε)) ≤
             Real.exp (h ^ 2 * ‖WithLp.toLp 2 d.2‖ ^ 2 / (4 * κ)) * (stdGaussian (ℝ^N)).real
-              {x | ∑ k, max (τ - (Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (d.1 k), (Real.sqrt (2 * κ))⁻¹ •
-                (x + ((Real.sqrt (2 * κ))⁻¹ * h) • WithLp.toLp 2 d.2)⟫) 0 ^ 2 ≤ η * N ∧
-                  ‖x‖ ^ 2 ≤ ρ * N} := by
-  obtain ⟨C, hC, hRS⟩ := exists_neg_le_shcherbinaTirozziHardFunctional κ₀ κ₁ α₀ h₀ τ hκ₀ hα₀ hτ
+              {x | ∑ k, max (τ k - (Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (d.1 k),
+                conf[κ, h, d.2, x]⟫) 0 ^ 2 ≤ η * N ∧ ‖x‖ ^ 2 ≤ ρ * N} := by
   set C₀ : ℝ := C + ε + h₀ ^ 2 / κ₀ with hC₀
   have hC₀0 : 0 ≤ C₀ := by positivity
   refine ⟨8 * (C₀ + 2), by positivity, fun η hη => ?_⟩
-  obtain ⟨d₀, hd₀, hviol⟩ := exists_measurableSet_half_mul_le_stdGaussian_real_sum_violation_sq_le
-    (α₀ := α₀) (τ := τ) (A := h₀ ^ 2 / (2 * κ₀) * 4) (B := (Real.sqrt (2 * κ₀))⁻¹) hC₀0
+  obtain ⟨δ, hδ, hviol⟩ := exists_measurableSet_half_mul_le_stdGaussian_real_sum_violation_sq_le
+    (α₀ := α₀) (T := T) (A := h₀ ^ 2 / (2 * κ₀) * 4) (B := (Real.sqrt (2 * κ₀))⁻¹) hT hC₀0
     (by positivity) (by positivity) hη
-  obtain ⟨u, d, e, hu, hum, hu0, hd, hd', he, he', hpen, N₀, hsoft⟩ :=
-    exists_penalty_measurableSet_le_log (κ₁ := κ₁) (h₀ := h₀) hκ₀ hα₀ hτ (half_pos hε) hd₀
-  refine ⟨max N₀ (max 14 ⌈4 / ε⌉₊), fun N M κ h q₀ ρ₀ hN hκ hκ' hh hM hq₀ hqρ hcq hcρ => ?_⟩
+  refine ⟨δ, hδ, fun D => ?_⟩
+  obtain ⟨N₀, hsoft⟩ := exists_measurableSet_mul_le_log (κ₁ := κ₁) (h₀ := h₀) hκ₀ hα₀
+    (half_pos hε) D
+  refine ⟨max N₀ (max 14 ⌈4 / ε⌉₊), fun N M κ h τ u F hN hκ hκ' hh hM hτ hu hum hu0 hgrow hud hD
+    hpen hCF hF => ?_⟩
   have hN14 : 14 ≤ N := (le_max_left _ _).trans ((le_max_right _ _).trans hN)
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  obtain ⟨A₁, hA₁, hA₁P, hA₁l⟩ := hsoft N M κ h q₀ ρ₀ ((le_max_left _ _).trans hN) hκ hκ' hh hM
-    hq₀ hqρ hcq hcρ
+  obtain ⟨A₁, hA₁, hA₁P, hA₁l⟩ := hsoft N M κ h u F ((le_max_left _ _).trans hN) hκ hκ' hh hM
+    hu0 hgrow hud hD hF
   set b := (Real.sqrt (2 * κ))⁻¹ with hb
   have hmp := measurePreserving_toLp_prod_smul N M (b * h)
   have : IsProbabilityMeasure ((stdGaussian (ℝ^N)).map fun x => (b * h) • x) :=
     (Measure.isProbabilityMeasure_map_iff (μ := stdGaussian (ℝ^N)) (by fun_prop)).2 inferInstance
-  obtain ⟨G, hG, hGP, hGl⟩ := hviol u d e hu hum hu0 hd hd' he he' hpen N M b
+  obtain ⟨G, hG, hGP, hGl⟩ := hviol N M τ u hu hum hu0 hpen hτ b
     ((stdGaussian (ℝ^N)).map fun x => (b * h) • x) (by omega) hM (by positivity)
     (inv_anti₀ (by positivity) (Real.sqrt_le_sqrt (by linarith only [hκ])))
   rw [← hmp.measureReal_preimage hG.compl.nullMeasurableSet] at hGP
-  have hA₂ := measureReal_not_norm_sq_le N M hN14
-  set A₂ := {d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) | ‖(WithLp.toLp 2 d.2 : ℝ^N)‖ ^ 2 ≤ 4 * N}
-  refine ⟨A₁ ∩ (A₂ ∩ (fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
-      ((fun k => WithLp.toLp 2 (d.1 k), (b * h) • WithLp.toLp 2 d.2) :
-        (Fin M → ℝ^N) × ℝ^N)) ⁻¹' G),
-    hA₁.inter ((measurableSet_le (by fun_prop) measurable_const).inter (hmp.measurable hG)), ?_,
+  refine ⟨A₁ ∩ ({d : Dis[N, M] | ‖(WithLp.toLp 2 d.2 : ℝ^N)‖ ^ 2 ≤ 4 * N} ∩ _ ⁻¹' G),
+    hA₁.inter ((measurableSet_le (by fun_prop) measurable_const).inter (hmp.measurable hG)),
+    half_le_measureReal_inter_inter hA₁P (measureReal_not_norm_sq_le N M hN14) hGP,
     fun d hd => ⟨hd.2.1, ?_⟩⟩
-  · exact half_le_measureReal_inter_inter hA₁P hA₂ hGP
-  have hd4 : ‖(WithLp.toLp 2 d.2 : ℝ^N)‖ ^ 2 ≤ 4 * N := hd.2.1
-  obtain ⟨hX, hm⟩ := field_bounds (N := N) hκ₀ hκ hh hd4
+  obtain ⟨hX, hm⟩ := field_bounds (N := N) hκ₀ hκ hh hd.2.1
   have hZ0 := integral_exp_sum_inner_pos hum hu0 (fun k => WithLp.toLp 2 (d.1 k)) b
     ((b * h) • WithLp.toLp 2 d.2)
   have hε4 : 4 ≤ ε * N := by
     have h1 := (Nat.le_ceil _).trans (Nat.cast_le.2 ((le_max_right _ _).trans
       ((le_max_right _ _).trans hN)))
     rwa [div_le_iff₀ hε, mul_comm] at h1
-  obtain ⟨hZC, hfin⟩ := exp_le_of_le_add_log hN0.le hZ0 (hRS _ κ h q₀ ρ₀ (by positivity)
-    ((div_le_iff₀ hN0).2 hM) hκ hκ' hh hq₀ hqρ hcq hcρ) hε4 hX (hA₁l d hd.1)
+  obtain ⟨hZC, hfin⟩ := exp_le_of_le_add_log hN0.le hZ0 hCF hε4 hX (hA₁l d hd.1)
   refine hfin.trans (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)
   exact quarter_mul_le_real_inter_ball (by omega) hC₀0 hZC (hGl _ _ hd.2.2 hm hZC)
 

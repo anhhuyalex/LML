@@ -4618,13 +4618,15 @@ $\partial^2G/\partial\rho^2$.
 
 \begin{lemma}[Smooth cutoff potentials]\label{lem:sg-tal:st-smooth-cutoff}
   \lean{exists_contDiff_concaveOn_nonpos_eq_zero_of_ge,
+        exists_forall_exists_contDiff_concaveOn_nonpos_steep,
         neg_mul_one_add_abs_le_of_eq_zero_of_abs_deriv_le,
         exists_norm_iteratedDeriv_le_of_hasCompactSupport_deriv}
   \leanok
 \talsource{Construction for Eqs.~(3.124)--(3.126)}
 For each $\tau\in\mathbb R$, $\eta>0$, and finite derivative order $n$, there is a smooth
 concave $u\le0$ with $u=0$ on $[\tau,\infty)$, $e^{u(\tau-\eta)}\le\eta$, and
-$|u^{(j)}|\le D$ for some $D$ and all $1\le j\le n$. Any differentiable $u$ with
+$|u^{(j)}|\le D$ for some $D$ and all $1\le j\le n$. The function can be chosen such that also
+$\tau-y\le\eta\,(1-u(y))$ for all $y$, with a $D$ that depends only on $\eta$ and $n$, not on $\tau$. Any differentiable $u$ with
 $u(\tau)=0$ and $|u'|\le D$ satisfies
 \[
  u(x)\ge-D(1+|\tau|)(1+|x|).
@@ -4650,6 +4652,11 @@ it is a derivative of positive order of $1-s$, a smooth function whose derivativ
 Then $u(\tau-\eta)=Ag(0)\le\log\eta$, and the derivative bounds follow by scaling
 and using a common bound for $1\le j\le n$. Separately, the mean value bound
 $|u(x)|\le D|x-\tau|$ proves the linear lower bound.
+
+\emph{Step 3 (steepness).} Let $\delta=\min(\eta,e^{-1})$ and take $u$ for $\delta$ in the place of $\eta$. By concavity and
+$u(\tau)=0$, $-u(\tau-a)\ge a\log(1/\delta)/\delta$ for $a\ge\delta$. So
+$\tau-y\le\delta-\frac{\delta}{\log(1/\delta)}u(y)\le\eta\,(1-u(y))$ for all $y$. The function for $\tau$ is the translate
+$y\mapsto w(y-\tau)$ of the function $w$ for the threshold $0$, so the bound $D$ does not depend on $\tau$.
 Formalized in \texttt{SmoothCutoff}.
 \end{proof}
 
@@ -6649,7 +6656,7 @@ with density proportional to $e^U$ with respect to $\gamma$.
 \begin{enumerate}
 \item Let $u\le0$ be concave and nondecreasing on $\mathbb R$, let $S(x)=\langle a,x\rangle+s$ and $\tau\in\mathbb R$. Then
 \[
-\bigl\langle(\tau-S)_+^4\bigr\rangle_{U+u(S)}\le27\bigl(\tau^4+\langle S\rangle_U^4+4096\,\|a\|^4\bigr).
+\bigl\langle(\tau-S)_+^4\bigr\rangle_{U+u(S)}\le27\bigl(\tau_+^4+\langle S\rangle_U^4+4096\,\|a\|^4\bigr).
 \]
 The bound does not depend on $u$.
 \item $\|\langle x\rangle_U\|^2\le2n-4\log\int e^Ud\gamma$ and $\langle-U\rangle_U\le-\log\int e^Ud\gamma$.
@@ -6661,7 +6668,7 @@ The bound does not depend on $u$.
 (1) The weight $e^{u(S)}$ is a nondecreasing function of $S$, so it raises the mean of $S$:
 $\langle S\rangle_{U+u(S)}\ge\langle S\rangle_U$. Hence
 \[
-(\tau-S)_+\le|\tau|+|\langle S\rangle_U|+\bigl|S-\langle S\rangle_{U+u(S)}\bigr| .
+(\tau-S)_+\le\tau_++|\langle S\rangle_U|+\bigl|S-\langle S\rangle_{U+u(S)}\bigr| .
 \]
 The measure $\langle\cdot\rangle_{U+u(S)}$ is more log-concave than $\gamma$, so by Maurey's moment
 inequality the $2k$-th centered moment of the $\|a\|$-Lipschitz function $S$ is at most $4(16k\|a\|^2)^k$, which is
@@ -6676,71 +6683,72 @@ $f=\|x\|^2/4$ with $\int e^{\|x\|^2/4}d\gamma=2^{n/2}$ and $\log2\le1$.
         SpinGlasses.exists_measurableSet_half_mul_le_stdGaussian_real_sum_violation_sq_le}
   \leanok
   \uses{lem:sg-tal:gardner-cavity-moment}
-Fix $\alpha_0,\tau\in\mathbb R$, $C_0,A\ge0$ and $B,\eta>0$. There is $d_0>0$ with the following property. Let $u\le0$ be concave
-and nondecreasing with $\tau-y\le d-e\,u(y)$ for all $y$, where $0\le d,e\le d_0$. Let $N\ge1$, $M\le\alpha_0N$, $0\le b\le B$,
+Fix $\alpha_0\in\mathbb R$, $T,C_0,A\ge0$ and $B,\eta>0$. There is $\delta>0$ with the following property. Let $N\ge1$,
+$M\le\alpha_0N$, $0\le b\le B$, and let $\tau_1,\dots,\tau_M\in\mathbb R$ satisfy $\sum_k(\tau_k)_+^4\le TN$. Let the functions
+$u_k\le0$ be concave and nondecreasing with $\tau_k-y\le\delta(1-u_k(y))$ for all $y$ and $k\le M$,
 and let $m$ be a random vector independent of $g_1,\dots,g_M$. With probability at least $\frac78$ on $(g,m)$: if
-$\|m\|^2\le AN$ and $Z:=\int e^{\sum_ku(S_k(b(x+m)))}d\gamma(x)\ge e^{-C_0N}$, then
+$\|m\|^2\le AN$ and $Z:=\int e^{\sum_ku_k(S_k(b(x+m)))}d\gamma(x)\ge e^{-C_0N}$, then
 \[
-\gamma\Bigl\{x:\ \sum_{k\le M}\bigl(\tau-S_k(b(x+m))\bigr)_+^2\le\eta N\Bigr\}\ge\tfrac12Z .
+\gamma\Bigl\{x:\ \sum_{k\le M}\bigl(\tau_k-S_k(b(x+m))\bigr)_+^2\le\eta N\Bigr\}\ge\tfrac12Z .
 \]
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:gardner-cavity-moment}
-Write $S_k$ for $S_k(b(x+m))$, $a_k=(\tau-S_k)_+$, $\langle\cdot\rangle$ for the Gibbs average of $\sum_ku(S_k)$, and
+Write $S_k$ for $S_k(b(x+m))$, $a_k=(\tau_k-S_k)_+$, $\langle\cdot\rangle$ for the Gibbs average of $\sum_ku_k(S_k)$, and
 $\langle\cdot\rangle_k$ for the average without the constraint $k$, with partition function $Z^{(k)}\ge Z$.
 
 \emph{Fourth moments.} Let $c_k=b(\langle x\rangle_k+m)$ if $Z^{(k)}\ge e^{-C_0N}$ and $\|m\|^2\le AN$, and $c_k=0$ otherwise. By
 Lemma~\ref{lem:sg-tal:gardner-cavity-moment}(2), $\|c_k\|^2\le2B^2(2+4C_0+A)N$. The vector $c_k$ does not depend on $g_k$, so
 $\langle g_k,c_k\rangle/\sqrt N$ is, given $c_k$, a centered Gaussian variable with bounded variance. With part (1) of that
 lemma, on the event in the statement $\sum_k\langle a_k^4\rangle\le W$, where
-$W=27\sum_k(\tau^4+(N^{-1/2}\langle g_k,c_k\rangle)^4+4096(bN^{-1/2}\|g_k\|)^4)$ and $\mathbb EW\le C\max(\alpha_0,1)N$ with $C$
-depending only on $\tau,B,C_0,A$. By Markov's inequality, $W\le QN$ with $Q=8C\max(\alpha_0,1)$ outside an event of
-probability $\frac18$. It is important that $Q$ does not depend on $u$.
+$W=27\sum_k((\tau_k)_+^4+(N^{-1/2}\langle g_k,c_k\rangle)^4+4096(bN^{-1/2}\|g_k\|)^4)$ and $\mathbb EW\le CN$ with $C$
+depending only on $\alpha_0,T,B,C_0,A$. By Markov's inequality, $W\le QN$ with $Q=8C$ outside an event of
+probability $\frac18$. It is important that $Q$ does not depend on the $u_k$.
 
-\emph{Squares.} For every $T>0$, $a^2\le Ta+a^4/T^2$ for $a\ge0$, and $a_k\le d-e\,u(S_k)$. So
+\emph{Squares.} For every $s>0$, $a^2\le sa+a^4/s^2$ for $a\ge0$, and $a_k\le\delta(1-u_k(S_k))$. So
 \[
-\Bigl\langle\sum_ka_k^2\Bigr\rangle\le T\Bigl(dM+e\Bigl\langle-\sum_ku(S_k)\Bigr\rangle\Bigr)+\frac{QN}{T^2}
-\le T\,(dM+eC_0N)+\frac{QN}{T^2}.
+\Bigl\langle\sum_ka_k^2\Bigr\rangle\le s\delta\Bigl(M+\Bigl\langle-\sum_ku_k(S_k)\Bigr\rangle\Bigr)+\frac{QN}{s^2}
+\le s\delta\,(M+C_0N)+\frac{QN}{s^2}.
 \]
-Choose $T$ with $Q/T^2=\eta/4$ and then $d_0$ so small that the first term is at most $\eta N/4$. By Markov's inequality the
-event $\{\sum_ka_k^2\le\eta N\}$ has Gibbs measure at least $\frac12$. Since $u\le0$, its $\gamma$-measure is at least $Z$ times its
+Choose $s$ with $Q/s^2=\eta/4$ and then $\delta$ so small that the first term is at most $\eta N/4$. By Markov's inequality the
+event $\{\sum_ka_k^2\le\eta N\}$ has Gibbs measure at least $\frac12$. Since $u_k\le0$, its $\gamma$-measure is at least $Z$ times its
 Gibbs measure.
 \end{proof}
 
 \begin{lemma}[A lower bound with probability one half]\label{lem:sg-tal:gardner-half}
-  \lean{SpinGlasses.exists_neg_le_shcherbinaTirozziHardFunctional,
-        SpinGlasses.exists_measurableSet_exp_le_stdGaussian_real_sum_violation_sq_le,
+  \lean{SpinGlasses.exists_measurableSet_exp_le_stdGaussian_real_sum_violation_sq_le,
         SpinGlasses.integral_exp_neg_shcherbinaTirozziHamiltonian_eq_shift,
         SpinGlasses.setIntegral_hardConstraint_eq_shift,
         ProbabilityTheory.integral_smul_exp_inner_map_inv_sqrt_smul_stdGaussian}
   \leanok
-  \uses{lem:sg-tal:gardner-typical, lem:sg-tal:gardner-concentration, thm:sg-tal:st-hard-free-energy,
-        lem:sg-tal:st-smooth-cutoff}
-Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\alpha_0<2$, $\tau\ge0$, $\varepsilon>0$. There is $\rho$ such that for every
-$\eta>0$ there is $N_0$ with the following property. For $N\ge N_0$, $M\le\alpha_0N$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$
-there is a set $A$ of disorders $(g,g_0)$ with $\mathbb P(A)\ge\frac12$, on which $\|g_0\|^2\le4N$ and
+  \uses{lem:sg-tal:gardner-typical, lem:sg-tal:gardner-concentration}
+Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\alpha_0<2$, $T,C\ge0$, $\varepsilon>0$. There is $\rho$ such that for every $\eta>0$
+there is $\delta>0$ with the following property. For every $D$ there is $N_0$ such that the following holds for $N\ge N_0$,
+$M\le\alpha_0N$, $\kappa\in[\kappa_0,\kappa_1]$ and $|h|\le h_0$. Let $\sum_k(\tau_k)_+^4\le TN$, and let $u_1,\dots,u_M\le0$ be
+concave, nondecreasing and differentiable functions with $|u_k'|\le D$, $u_k(y)\ge-D(1+|y|)$ and
+$\tau_k-y\le\delta(1-u_k(y))$ for all $y$. Let $F$ be a number with $F'=F+\frac12(1+\log(2\kappa))\ge-C$ and
+\begin{equation}\label{eq:sg-tal:gardner-half-free-energy}
+F\le\frac1N\,\mathbb E\log\int_{\mathbb R^N}e^{-H(\sigma)}\,d\sigma-\tfrac12\log(2\pi e),
+\end{equation}
+where $H$ is the Hamiltonian of the Shcherbina--Tirozzi model with the potentials $u_k$. Then there is a set $A$ of disorders
+$(g,g_0)$ with $\mathbb P(A)\ge\frac12$, on which $\|g_0\|^2\le4N$ and
 \[
-e^{N(P(M/N,\kappa,h)-\varepsilon)}\le e^{h^2\|g_0\|^2/(4\kappa)}\,\gamma\Bigl\{x:\ \sum_k\bigl(\tau-S_k(b(x+m))\bigr)_+^2\le\eta N,\
+e^{N(F'-\varepsilon)}\le e^{h^2\|g_0\|^2/(4\kappa)}\,\gamma\Bigl\{x:\ \sum_k\bigl(\tau_k-S_k(b(x+m))\bigr)_+^2\le\eta N,\
 \|x\|^2\le\rho N\Bigr\}.
 \]
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:gardner-typical, lem:sg-tal:gardner-concentration, thm:sg-tal:st-hard-free-energy,
-        lem:sg-tal:st-smooth-cutoff}
-The function $P$ is bounded below by some $-C$ on the parameter box, because $q_0$, $1/(\rho_0-q_0)$ are bounded there. Let
-$C_0=C+\varepsilon+h_0^2/\kappa_0$ and let $d_0$ be the number of Lemma~\ref{lem:sg-tal:gardner-typical} for $C_0$ and
-$\eta$. Choose a smooth concave $u\le0$ with $u=0$ on $[\tau,\infty)$ and $e^{u(\tau-\delta)}\le\delta$, where $\delta$ is
-small. By concavity, $|u(\tau-a)|\ge a\log(1/\delta)/\delta$ for $a\ge\delta$, so
-$\tau-y\le\delta-\frac{\delta}{\log(1/\delta)}u(y)$, and both constants are at most $d_0$ for small $\delta$. For small
-$\delta$, Theorem~\ref{thm:sg-tal:st-hard-free-energy} and Lemma~\ref{lem:sg-tal:gardner-concentration} show that, with
-probability at least $\frac78$ for large $N$,
+  \uses{lem:sg-tal:gardner-typical, lem:sg-tal:gardner-concentration}
+Let $C_0=C+\varepsilon+h_0^2/\kappa_0$ and let $\delta$ be the number of Lemma~\ref{lem:sg-tal:gardner-typical} for $C_0$ and
+$\eta$. By Lemma~\ref{lem:sg-tal:gardner-concentration} and \eqref{eq:sg-tal:gardner-half-free-energy}, with probability at
+least $\frac78$ for large $N$,
 \[
-e^{h^2\|g_0\|^2/(4\kappa)}\int e^{\sum_ku(S_k(b(x+m)))}d\gamma(x)\ge e^{N(P-\varepsilon/2)} .
+e^{h^2\|g_0\|^2/(4\kappa)}\int e^{\sum_ku_k(S_k(b(x+m)))}d\gamma(x)\ge e^{N(F'-\varepsilon/2)} .
 \]
-Here \eqref{eq:sg-tal:gardner-shift} is used for $u$. Also $\|g_0\|^2\le4N$ with probability at least $\frac78$. On the
-intersection of these two events and that of Lemma~\ref{lem:sg-tal:gardner-typical}, which has probability at least
+Here \eqref{eq:sg-tal:gardner-shift} is used for the potentials $u_k$. Also $\|g_0\|^2\le4N$ with probability at least $\frac78$.
+On the intersection of these two events and that of Lemma~\ref{lem:sg-tal:gardner-typical}, which has probability at least
 $\frac58$, the integral is at least $e^{-C_0N}$, and Lemma~\ref{lem:sg-tal:gardner-typical} applies. The points with
 $\|x\|^2>\rho N$ have $\gamma$-measure at most $e^{-\rho N/8}$, which is negligible for $\rho=8(C_0+2)$. The remaining
 constant factor is absorbed by $e^{\varepsilon N/2}$.
@@ -6787,14 +6795,53 @@ $\varepsilon'=-\log(1-l)+lW/2+\theta\log(1/\zeta)-\alpha_0\log(1-\zeta)$ (for $\
 $\zeta$ small, then $\theta$ small depending on $\zeta$, and then $\eta$.
 \end{proof}
 
-\begin{theorem}[Hard constraints under a Gaussian confinement]\label{thm:sg-tal:gardner-gaussian}
-  \lean{SpinGlasses.exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le,
-        SpinGlasses.exists_measureReal_not_shcherbinaTirozzi_hardPartition_mem_Ico_le,
+\begin{theorem}[Hard constraints and the free energy of steep penalties]\label{thm:sg-tal:gardner-soft-to-hard}
+  \lean{SpinGlasses.exists_measureReal_hardPartition_lt_exp_le_of_le_freeEnergy,
         SpinGlasses.exists_exp_neg_mul_le_hardConstraint_of_norm_sub_sq_le,
         ProbabilityTheory.measureReal_stdGaussian_le_infDist_le}
   \leanok
-  \uses{thm:sg-tal:gardner-gaussian-upper, lem:sg-tal:gardner-half, lem:sg-tal:gardner-repair,
-        thm:gaussian-system-solvable, lem:gaussian-system-radius}
+  \uses{lem:sg-tal:gardner-half, lem:sg-tal:gardner-repair, thm:gaussian-system-solvable, lem:gaussian-system-radius}
+Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\alpha_0<2$, $T,C\ge0$ and $\varepsilon>0$. There is $\delta>0$ such that for every $D$
+there is $K$ with the following property. Let $M\le\alpha_0N$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$, and let the
+thresholds $\tau_k$, the potentials $u_k$ and the number $F$ satisfy the hypotheses of Lemma~\ref{lem:sg-tal:gardner-half} for
+$\delta$ and $D$. Then, with $F'=F+\frac12(1+\log(2\kappa))$,
+\[
+\mathbb P\bigl(Z_{(\tau_1,\dots,\tau_M)}(\kappa,h)<e^{N(F'-\varepsilon)}\bigr)\le Ke^{-N/K}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:gardner-half, lem:sg-tal:gardner-repair, thm:gaussian-system-solvable, lem:gaussian-system-radius}
+\emph{Constants.} By $a^2\le1+a^4$, $\sum_k(\tau_k)_+^2\le(\max(\alpha_0,0)+T)N$. So Lemma~\ref{lem:gaussian-system-radius} and
+Theorem~\ref{thm:gaussian-system-solvable}, for the thresholds $(\tau_k)_+\ge\tau_k$, give $R,\delta_1,c,c'>0$, depending on
+$\alpha_0$ and $T$, such that \eqref{eq:sg-tal:gardner-room} holds with $t_k=\tau_k$ and $\delta_1$ in the place of $\delta$,
+outside an event of probability $4e^{-c'N}$. Let $\rho$ be the number of Lemma~\ref{lem:sg-tal:gardner-half} for $\varepsilon/2$.
+The number $\eta$ is chosen from $\varepsilon,\delta_1,c,R,\rho$, and $s>0$ small depending on $\eta$. Then
+Lemma~\ref{lem:sg-tal:gardner-half} gives $\delta$.
+
+\emph{Concentration.} Let $A$ be the set of disorders of Lemma~\ref{lem:sg-tal:gardner-half}. The distance to $A$ is a
+$1$-Lipschitz function of the Gaussian vector $(g,g_0)$ and vanishes with probability at least $\frac12$. By Gaussian
+concentration it is at least $s\sqrt N$ with probability at most $2e^{-s^2N/8}$, if $s\sqrt N\ge4$.
+
+\emph{Transfer.} Let $(g,g_0)$ have a point $(g',g_0')\in A$ at distance at most $s\sqrt N$, and let $g$ satisfy
+\eqref{eq:sg-tal:gardner-room}. For $x$ in the set $D_x$ of Lemma~\ref{lem:sg-tal:gardner-half} for $(g',g_0')$, the point
+$y=b(x+m')$ satisfies $\|y\|^2\le K'N$. Since $|S_k(y)-S_k'(y)|\le N^{-1/2}\|g_k-g_k'\|\|y\|$,
+\[
+\sum_k(\tau_k-S_k(y))_+^2\le2\sum_k(\tau_k-S'_k(y))_+^2+2N^{-1}\|y\|^2\sum_k\|g_k-g'_k\|^2\le(2\eta+2K's^2)N .
+\]
+For small $\eta$ and $s$, Lemma~\ref{lem:sg-tal:gardner-repair} with $\varepsilon/4$ gives
+$\gamma(D_x)\le e^{\varepsilon N/4}\gamma\{x:S_k(b(x+m))\ge\tau_k\ \forall k\}$. The factors $e^{h^2\|g_0\|^2/(4\kappa)}$ for $g_0$
+and $g_0'$ differ by at most $e^{\varepsilon N/4}$ for small $s$. With \eqref{eq:sg-tal:gardner-shift} this gives
+$Z_{(\tau_1,\dots,\tau_M)}(\kappa,h)\ge e^{N(F'-\varepsilon)}$, outside events of total probability $2e^{-s^2N/8}+4e^{-c'N}$.
+\end{proof}
+
+\begin{theorem}[Hard constraints under a Gaussian confinement]\label{thm:sg-tal:gardner-gaussian}
+  \lean{SpinGlasses.exists_neg_le_shcherbinaTirozziHardFunctional,
+        SpinGlasses.exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le,
+        SpinGlasses.exists_measureReal_not_shcherbinaTirozzi_hardPartition_mem_Ico_le}
+  \leanok
+  \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-soft-to-hard, thm:sg-tal:st-hard-free-energy,
+        lem:sg-tal:st-smooth-cutoff}
 \talsource{Vol.~II, Theorem~8.3.1, Eq.~(8.38)}
 Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\alpha_0<2$, $\tau\ge0$ and $\varepsilon>0$. There is $K$, depending only on these
 numbers, such that for all $N$, $M\le\alpha_0N$, $\kappa\in[\kappa_0,\kappa_1]$ and $|h|\le h_0$, the partition function
@@ -6806,30 +6853,16 @@ The lower bound holds for all thresholds $t_k\le\tau$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:gardner-gaussian-upper, lem:sg-tal:gardner-half, lem:sg-tal:gardner-repair,
-        thm:gaussian-system-solvable, lem:gaussian-system-radius}
-The upper bound is Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. The volume decreases with the thresholds, so for the lower bound
-take $t_k=\tau$.
-
-\emph{Constants.} Lemma~\ref{lem:gaussian-system-radius} and Theorem~\ref{thm:gaussian-system-solvable} give $R,\delta,c,c'>0$,
-depending on $\alpha_0$ and $\tau$, such that \eqref{eq:sg-tal:gardner-room} holds with $t_k=\tau$ outside an event of
-probability $4e^{-c'N}$. Let $\rho$ be the number of Lemma~\ref{lem:sg-tal:gardner-half} for $\varepsilon/2$. The number $\eta$ is
-chosen from $\varepsilon,\delta,c,R,\rho$, and $s>0$ small depending on $\eta$.
-
-\emph{Concentration.} Let $A$ be the set of disorders of Lemma~\ref{lem:sg-tal:gardner-half}. The distance to $A$ is a
-$1$-Lipschitz function of the Gaussian vector $(g,g_0)$ and vanishes with probability at least $\frac12$. By Gaussian
-concentration it is at least $s\sqrt N$ with probability at most $2e^{-s^2N/8}$, if $s\sqrt N\ge4$.
-
-\emph{Transfer.} Let $(g,g_0)$ have a point $(g',g_0')\in A$ at distance at most $s\sqrt N$, and let $g$ satisfy
-\eqref{eq:sg-tal:gardner-room}. For $x$ in the set $D$ of Lemma~\ref{lem:sg-tal:gardner-half} for $(g',g_0')$, the point
-$y=b(x+m')$ satisfies $\|y\|^2\le KN$. Since $|S_k(y)-S_k'(y)|\le N^{-1/2}\|g_k-g_k'\|\|y\|$,
-\[
-\sum_k(\tau-S_k(y))_+^2\le2\sum_k(\tau-S'_k(y))_+^2+2N^{-1}\|y\|^2\sum_k\|g_k-g'_k\|^2\le(2\eta+2Ks^2)N .
-\]
-For small $\eta$ and $s$, Lemma~\ref{lem:sg-tal:gardner-repair} with $\varepsilon/4$ gives
-$\gamma(D)\le e^{\varepsilon N/4}\gamma\{x:S_k(b(x+m))\ge\tau\ \forall k\}$. The factors $e^{h^2\|g_0\|^2/(4\kappa)}$ for $g_0$ and
-$g_0'$ differ by at most $e^{\varepsilon N/4}$ for small $s$. With \eqref{eq:sg-tal:gardner-shift} this gives
-$Z_{(\tau,\dots,\tau)}(\kappa,h)\ge e^{N(P-\varepsilon)}$, outside events of total probability $2e^{-s^2N/8}+4e^{-c'N}$.
+  \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-soft-to-hard, thm:sg-tal:st-hard-free-energy,
+        lem:sg-tal:st-smooth-cutoff}
+The upper bound is Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. For the lower bound let $t_k\le\tau$. The function $P$ is
+bounded below by some $-C$ on the parameter box, because $q_0$ and $1/(\rho_0-q_0)$ are bounded there. Let $\delta$ be the number
+of Theorem~\ref{thm:sg-tal:gardner-soft-to-hard} for $\varepsilon/2$, $C+\varepsilon/2$ and $T=\max(\alpha_0,0)\,\tau^4$. By
+Lemma~\ref{lem:sg-tal:st-smooth-cutoff} there is a smooth concave $u\le0$ with bounded derivatives, $u=0$ on $[\tau,\infty)$,
+$e^{u(\tau-\delta')}\le\delta'$ for a small $\delta'$ and $\tau-y\le\delta(1-u(y))$. Then also $t_k-y\le\delta(1-u(y))$, and
+$\sum_k(t_k)_+^4\le TN$. For small $\delta'$ and large $N$, Theorem~\ref{thm:sg-tal:st-hard-free-energy} gives
+\eqref{eq:sg-tal:gardner-half-free-energy} for $u_k=u$ and $F'=P(M/N,\kappa,h)-\varepsilon/2$. So
+Theorem~\ref{thm:sg-tal:gardner-soft-to-hard} applies.
 \end{proof}
 
 \subsection*{The Gardner formula}

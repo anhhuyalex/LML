@@ -78,7 +78,7 @@ private theorem add_add_pow_four_le (x y z : ℝ) :
 concave on `E` and `u ≤ 0` concave and nondecreasing on the line. Under the Gibbs measure with
 density proportional to `exp (U x + u (⟪a, x⟫ + s))` with respect to the standard Gaussian measure,
 the amount by which `⟪a, x⟫ + s` falls below `τ` has a fourth moment of at most
-`27 (τ ^ 4 + p ^ 4 + 4096 ‖a‖ ^ 4)`, where `p` is the mean of `⟪a, x⟫ + s` for the Gibbs measure of
+`27 (τ₊ ^ 4 + p ^ 4 + 4096 ‖a‖ ^ 4)`, where `p` is the mean of `⟪a, x⟫ + s` for the Gibbs measure of
 `U` alone. -/
 theorem integral_violation_pow_four_tilted_stdGaussian_le {U : E → ℝ} (hU : ConcaveOn ℝ univ U)
     (hUm : Measurable U) (hU0 : ∀ x, U x ≤ 0) {u : ℝ → ℝ} (hu : ConcaveOn ℝ univ u)
@@ -86,7 +86,8 @@ theorem integral_violation_pow_four_tilted_stdGaussian_le {U : E → ℝ} (hU : 
     Integrable (fun x => max (τ - (⟪a, x⟫ + s)) 0 ^ 4)
         ((stdGaussian E).tilted fun x => U x + u (⟪a, x⟫ + s)) ∧
       ∫ x, max (τ - (⟪a, x⟫ + s)) 0 ^ 4 ∂(stdGaussian E).tilted (fun x => U x + u (⟪a, x⟫ + s)) ≤
-        27 * (τ ^ 4 + (⟪a, ∫ x, x ∂(stdGaussian E).tilted U⟫ + s) ^ 4 + 4096 * ‖a‖ ^ 4) := by
+        27 * (max τ 0 ^ 4 + (⟪a, ∫ x, x ∂(stdGaussian E).tilted U⟫ + s) ^ 4 +
+          4096 * ‖a‖ ^ 4) := by
   set S : E → ℝ := fun x => ⟪a, x⟫ + s with hS
   set V : E → ℝ := fun x => U x + u (S x) with hV
   have hSm : Measurable S := by fun_prop
@@ -118,16 +119,16 @@ theorem integral_violation_pow_four_tilted_stdGaussian_le {U : E → ℝ} (hU : 
     · exact mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 (hum h))
   set p := ⟪a, ∫ x, x ∂(stdGaussian E).tilted U⟫ + s with hp
   set q := ∫ x, S x ∂(stdGaussian E).tilted V with hq
-  have hpt (x : E) : max (τ - S x) 0 ^ 4 ≤ 27 * (τ ^ 4 + p ^ 4) + 27 * (S x - q) ^ 4 := by
-    have h1 : max (τ - S x) 0 ≤ |τ| + |p| + |S x - q| := by
+  have hpt (x : E) : max (τ - S x) 0 ^ 4 ≤ 27 * (max τ 0 ^ 4 + p ^ 4) + 27 * (S x - q) ^ 4 := by
+    have h1 : max (τ - S x) 0 ≤ max τ 0 + |p| + |S x - q| := by
       refine max_le ?_ (by positivity)
-      linarith only [le_abs_self τ, neg_abs_le p, neg_abs_le (S x - q), hmean]
+      linarith only [le_max_left τ 0, neg_abs_le p, neg_abs_le (S x - q), hmean]
     refine (pow_le_pow_left₀ (le_max_right _ _) h1 4).trans
       ((add_add_pow_four_le _ _ _).trans_eq ?_)
     simp only [Even.pow_abs (by decide : Even 4)]
     ring
   norm_num at hi4 h4
-  have hint : Integrable (fun x => 27 * (τ ^ 4 + p ^ 4) + 27 * (S x - q) ^ 4)
+  have hint : Integrable (fun x => 27 * (max τ 0 ^ 4 + p ^ 4) + 27 * (S x - q) ^ 4)
       ((stdGaussian E).tilted V) := (integrable_const _).add (hi4.const_mul 27)
   have hi : Integrable (fun x => max (τ - S x) 0 ^ 4) ((stdGaussian E).tilted V) :=
     hint.mono' (by fun_prop) (ae_of_all _ fun x => by

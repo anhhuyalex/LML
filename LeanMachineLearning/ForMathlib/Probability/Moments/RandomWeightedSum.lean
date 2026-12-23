@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Probability.Moments.Variance
@@ -312,20 +313,6 @@ theorem ae_pos_sum_mul (hind : iIndepFun ε P) (hm : ∀ k, AEMeasurable (ε k) 
 section IID
 
 variable {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
-
-/-- **Integrating out one coordinate of a product measure.** If `g` does not depend on the
-`i`-th coordinate, then `∫ f (x i) * g x = (∫ f) * ∫ g` under `Measure.pi fun _ => μ`. -/
-theorem _root_.MeasureTheory.integral_pi_mul_of_update_eq [DecidableEq ι] {α : Type*}
-    [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ] (i : ι) (f : α → ℝ)
-    {g : (ι → α) → ℝ}
-    (hg : ∀ x t, g (Function.update x i t) = g x)
-    (hint : Integrable (fun x => f (x i) * g x) (Measure.pi fun _ : ι => μ)) :
-    ∫ x, f (x i) * g x ∂(Measure.pi fun _ : ι => μ) =
-      (∫ t, f t ∂μ) * ∫ x, g x ∂(Measure.pi fun _ : ι => μ) := by
-  rw [MeasureTheory.integral_pi_integrate_out_coordinate (fun _ => μ) i (fun x t => f t * g x)
-    (fun x s t => by simp only [hg]) hint]
-  simp_rw [integral_mul_const]
-  exact integral_const_mul _ _
 
 /-- **Integrating out one coordinate, `lintegral` form.** If `g` does not depend on coordinate
 `k`, then `∫⁻ x, f (x k) * g x = (∫⁻ y, f y ∂ν) * ∫⁻ x, g x` under `Measure.pi fun _ => ν`. -/
@@ -661,8 +648,8 @@ theorem integral_sq_sub_mul_rpow_neg_four_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0
           (sq_nonneg _)
         rw [hY]; linarith [mul_nonneg (hu0 k) (ha k).1]
     _ = (∫ t, (t - μ) ^ 2 ∂ρ) * ∫ a, (∑ j, v j * a j) ^ (-4 : ℝ) ∂(Measure.pi fun _ : ι => ρ) :=
-        integral_pi_mul_of_update_eq ρ k (fun t => (t - μ) ^ 2)
-          (fun a t => by rw [sum_mul_update_of_eq_zero (by simp [hv])]) (hSint.bdd_mul hfm hf1)
+        integral_pi_mul_of_update_eq (fun _ => ρ) k (fun t => (t - μ) ^ 2)
+          fun a t => by rw [sum_mul_update_of_eq_zero (by simp [hv])]
     _ ≤ (∫ t, t ^ 2 ∂ρ) * (2 * (exp 1 / (θ * s)) ^ (4 : ℝ)) :=
         mul_le_mul hvar hSle (integral_nonneg_of_ae (hSpos.mono fun a h => rpow_nonneg h.le _))
           (integral_nonneg fun _ => sq_nonneg _)
@@ -769,11 +756,11 @@ private theorem abs_integral_mul_sub_mul_add_rpow_neg_four_le [DecidableEq ι]
         filter_upwards [hbox, hpos, hF1] with a ha hpos hF
         exact abs_mul_second_difference_rpow_neg_four_le hF hpos hp hq (ha k).1 (ha l).1
     _ = 20 * μ ^ 2 * ∫ a, S a ^ (-6 : ℝ) ∂P := by
-        rw [integral_const_mul, integral_pi_mul_of_update_eq ρ k (fun t => t)
+        rw [integral_const_mul, integral_pi_mul_of_update_eq (fun _ => ρ) k (fun t => t)
           (g := fun a => a l * S a ^ (-6 : ℝ))
-          (fun a t => by simp only [Function.update_of_ne hkl.symm, hSk]) h6kl,
-          integral_pi_mul_of_update_eq ρ l (fun t => t) (g := fun a => S a ^ (-6 : ℝ))
-          (fun a t => by simp only [hSl]) h6l]
+          (fun a t => by simp only [Function.update_of_ne hkl.symm, hSk]),
+          integral_pi_mul_of_update_eq (fun _ => ρ) l (fun t => t) (g := fun a => S a ^ (-6 : ℝ))
+          fun a t => by simp only [hSl]]
         ring
 
 /-- **Off-diagonal terms of Proposition 7.4.5** (step 5 of the proof in the notes). For a law `ρ`

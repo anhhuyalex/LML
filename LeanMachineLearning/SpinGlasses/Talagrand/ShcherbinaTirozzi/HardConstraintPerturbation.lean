@@ -12,7 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Constr
 
 Let `S k x = N^{-1/2} ⟪g k, b (x + b h y)⟫` with `b = 1 / √(2 κ)`, the local fields of the
 Shcherbina-Tirozzi model with the external field written as a shift. Suppose that for a disorder
-`(g', y')` the points with small violations of the constraints `τ ≤ S k` have a large Gaussian
+`(g', y')` the points with small violations of the constraints `τ k ≤ S k` have a large Gaussian
 measure. If `(g, y)` is within the distance `t √N` of `(g', y')` for a small `t`, and the
 constraints of `g` can be solved with some room, then the points that satisfy the constraints of
 `(g, y)` exactly have a large Gaussian measure, up to a factor `exp (-ε N)`.
@@ -55,20 +55,21 @@ private theorem exists_pos_le_one_mul_le {p₁ p₂ p₃ q₁ q₂ q₃ : ℝ} (
   · exact (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
 
 /-- The violations of the constraints change little when the disorder changes little. -/
-private theorem sum_violation_sq_le_of_sum_norm_sub_sq_le {N M : ℕ} (hN : 0 < N) {τ s W : ℝ}
+private theorem sum_violation_sq_le_of_sum_norm_sub_sq_le {N M : ℕ} (hN : 0 < N)
+    {τ : Fin M → ℝ} {s W : ℝ}
     (g g' : Fin M → ℝ^N) (z : ℝ^N) (hg : ∑ k, ‖g k - g' k‖ ^ 2 ≤ s * N) (hz : ‖z‖ ^ 2 ≤ W) :
-    ∑ k, max (τ - (Real.sqrt N)⁻¹ * ⟪g k, z⟫) 0 ^ 2 ≤
-      2 * ∑ k, max (τ - (Real.sqrt N)⁻¹ * ⟪g' k, z⟫) 0 ^ 2 + 2 * (s * W) := by
+    ∑ k, max (τ k - (Real.sqrt N)⁻¹ * ⟪g k, z⟫) 0 ^ 2 ≤
+      2 * ∑ k, max (τ k - (Real.sqrt N)⁻¹ * ⟪g' k, z⟫) 0 ^ 2 + 2 * (s * W) := by
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hW : 0 ≤ W := (sq_nonneg _).trans hz
-  have h1 (k : Fin M) : max (τ - (Real.sqrt N)⁻¹ * ⟪g k, z⟫) 0 ^ 2 ≤
-      2 * max (τ - (Real.sqrt N)⁻¹ * ⟪g' k, z⟫) 0 ^ 2 +
+  have h1 (k : Fin M) : max (τ k - (Real.sqrt N)⁻¹ * ⟪g k, z⟫) 0 ^ 2 ≤
+      2 * max (τ k - (Real.sqrt N)⁻¹ * ⟪g' k, z⟫) 0 ^ 2 +
         2 * ((N : ℝ)⁻¹ * W * ‖g k - g' k‖ ^ 2) := by
-    set v := max (τ - (Real.sqrt N)⁻¹ * ⟪g' k, z⟫) 0 with hv
+    set v := max (τ k - (Real.sqrt N)⁻¹ * ⟪g' k, z⟫) 0 with hv
     set a := (Real.sqrt N)⁻¹ * ⟪g k - g' k, z⟫ with ha
-    have h2 : max (τ - (Real.sqrt N)⁻¹ * ⟪g k, z⟫) 0 ≤ v + |a| := by
+    have h2 : max (τ k - (Real.sqrt N)⁻¹ * ⟪g k, z⟫) 0 ≤ v + |a| := by
       refine max_le ?_ (add_nonneg (le_max_right _ _) (abs_nonneg _))
-      have h3 : τ - (Real.sqrt N)⁻¹ * ⟪g' k, z⟫ ≤ v := le_max_left _ _
+      have h3 : τ k - (Real.sqrt N)⁻¹ * ⟪g' k, z⟫ ≤ v := le_max_left _ _
       rw [inner_sub_left, mul_sub] at ha
       linarith only [h3, neg_abs_le a, ha]
     have h4 : a ^ 2 ≤ (N : ℝ)⁻¹ * W * ‖g k - g' k‖ ^ 2 := by
@@ -170,23 +171,24 @@ private theorem shift_bounds {κ₀ κ h h₀ : ℝ} (hκ₀ : 0 < κ₀) (hκ :
 /-- **Lower bounds for hard constraints survive a small change of the disorder.** Fix bounds
 `κ₀, κ₁, h₀, α₀, ρ`, a margin `(δ, c, R)` and `ε > 0`. There are `0 < t ≤ 1` and `η > 0` with the
 following property. Let `(g, y)` and `(g', y')` be within the distance `t √N`, let `‖y'‖² ≤ 4 N`,
-and let the constraints `τ ≤ N^{-1/2} ⟪g k, σ⟫` be solvable with the margin. Then the partition
+and let the constraints `τ k ≤ N^{-1/2} ⟪g k, σ⟫` be solvable with the margin. Then the partition
 function of the hard constraints for `(g, y)` is at least `exp (-ε N)` times the one of the points
 `x` with `‖x‖² ≤ ρ N` that violate the constraints for `(g', y')` by at most `η N` in the sum of the
 squares. -/
 theorem exists_exp_neg_mul_le_hardConstraint_of_norm_sub_sq_le {κ₀ κ₁ α₀ h₀ δ c R ρ ε : ℝ}
     (hκ₀ : 0 < κ₀) (hδ : 0 < δ) (hc : 0 < c) (hρ : 0 ≤ ρ) (hε : 0 < ε) :
-    ∃ t η : ℝ, 0 < t ∧ t ≤ 1 ∧ 0 < η ∧ ∀ (N M : ℕ) (τ κ h : ℝ) (g g' : Fin M → ℝ^N) (y y' : ℝ^N),
+    ∃ t η : ℝ, 0 < t ∧ t ≤ 1 ∧ 0 < η ∧ ∀ (N M : ℕ) (τ : Fin M → ℝ) (κ h : ℝ) (g g' : Fin M → ℝ^N)
+      (y y' : ℝ^N),
       0 < N → (M : ℝ) ≤ α₀ * N → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ →
       ∑ k, ‖g k - g' k‖ ^ 2 + ‖y - y'‖ ^ 2 ≤ t ^ 2 * N → ‖y'‖ ^ 2 ≤ 4 * N →
       (∀ v : Fin M → ℝ, ∑ k, v k ^ 2 ≤ c ^ 2 * N →
-        ∃ r : ℝ^N, ‖r‖ ^ 2 ≤ R ^ 2 * N ∧ ∀ k, τ + δ + v k ≤ (Real.sqrt N)⁻¹ * ⟪g k, r⟫) →
+        ∃ r : ℝ^N, ‖r‖ ^ 2 ≤ R ^ 2 * N ∧ ∀ k, τ k + δ + v k ≤ (Real.sqrt N)⁻¹ * ⟪g k, r⟫) →
       Real.exp (-(ε * N)) * (Real.exp (h ^ 2 * ‖y'‖ ^ 2 / (4 * κ)) *
-          (stdGaussian (ℝ^N)).real {x | ∑ k, max (τ - (Real.sqrt N)⁻¹ * ⟪g' k,
+          (stdGaussian (ℝ^N)).real {x | ∑ k, max (τ k - (Real.sqrt N)⁻¹ * ⟪g' k,
             (Real.sqrt (2 * κ))⁻¹ • (x + ((Real.sqrt (2 * κ))⁻¹ * h) • y')⟫) 0 ^ 2 ≤ η * N ∧
               ‖x‖ ^ 2 ≤ ρ * N}) ≤
         Real.exp (h ^ 2 * ‖y‖ ^ 2 / (4 * κ)) * (stdGaussian (ℝ^N)).real {x | ∀ k,
-          τ ≤ (Real.sqrt N)⁻¹ * ⟪g k,
+          τ k ≤ (Real.sqrt N)⁻¹ * ⟪g k,
             (Real.sqrt (2 * κ))⁻¹ • (x + ((Real.sqrt (2 * κ))⁻¹ * h) • y)⟫} := by
   set A : ℝ := h₀ ^ 2 / (2 * κ₀) * 9 with hA
   have hA0 : 0 ≤ A := by positivity
@@ -208,13 +210,14 @@ theorem exists_exp_neg_mul_le_hardConstraint_of_norm_sub_sq_le {κ₀ κ₁ α�
     (le_add_of_nonneg_left (Finset.sum_nonneg fun k _ => sq_nonneg _)).trans hd
   obtain ⟨hy9, hy4⟩ := norm_sq_bounds_of_norm_sub_sq_le ht.le ht1 hy' hyd
   have hp0 : 0 ≤ h₀ ^ 2 / (2 * κ₀) := by positivity
-  set D : Set (ℝ^N) := {x | ∑ k, max (τ - (Real.sqrt N)⁻¹ * ⟪g' k, b • (x + (b * h) • y')⟫) 0 ^ 2 ≤
-    η / 4 * N ∧ ‖x‖ ^ 2 ≤ ρ * N} with hD
+  set D : Set (ℝ^N) := {x |
+    ∑ k, max (τ k - (Real.sqrt N)⁻¹ * ⟪g' k, b • (x + (b * h) • y')⟫) 0 ^ 2 ≤ η / 4 * N ∧
+      ‖x‖ ^ 2 ≤ ρ * N} with hD
   have hDm : MeasurableSet D := by
     rw [hD, ofPred_and]
     exact (measurableSet_le (by fun_prop) measurable_const).inter
       (measurableSet_le (by fun_prop) measurable_const)
-  have key := hrep N M (fun _ => τ) g b ((b * h) • y) ((b * h) • y') D hM hb0
+  have key := hrep N M τ g b ((b * h) • y) ((b * h) • y') D hM hb0
     (by rw [hb, inv_inv]; exact Real.sqrt_le_sqrt (by linarith only [hκ']))
     ((hm y).trans (by rw [hA, mul_assoc]; exact mul_le_mul_of_nonneg_left hy9 hp0)) (by
       rw [← smul_sub]
@@ -233,10 +236,8 @@ theorem exists_exp_neg_mul_le_hardConstraint_of_norm_sub_sq_le {κ₀ κ₁ α�
     have h5 := mul_le_mul_of_nonneg_right ht2
       (show 0 ≤ 4 * ((ρ + A) / (2 * κ₀)) * N by positivity)
     have h6 := mul_le_mul_of_nonneg_right h2 hN'.le
-    refine h4.trans ?_
     have h7 : 2 * (t ^ 2 * (1 / (2 * κ₀) * (2 * (ρ + A) * N))) =
         t ^ 2 * (4 * ((ρ + A) / (2 * κ₀)) * N) := by ring
-    rw [h7]
-    linarith only [hx.1, h5, h6]
+    linarith only [h4, h7, hx.1, h5, h6]
 
 end SpinGlasses

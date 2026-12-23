@@ -10,12 +10,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCavityM
 /-!
 # Violations of the constraints in a Gibbs measure with a steep penalty
 
-Let `μ` be a probability measure and let `U = ∑ k, u (S k ·)` be an energy with a penalty `u ≤ 0`
-that is steep below the level `τ`. The sum of the violations `(τ - S k x)₊` is small under the Gibbs
-measure of `U`, because the mean energy is at most `-log Z`. For the sum of the squares this is not
-enough, since one constraint could be violated by an amount of order `√N`. This file shows that a
-bound on the fourth moments of the violations excludes it: the points with a small sum of the
-squares carry at least half of the mass of the Gibbs measure.
+Let `μ` be a probability measure and let `U = ∑ k, u k (S k ·)` be an energy with penalties
+`u k ≤ 0` that are steep below the levels `τ k`. The sum of the violations `(τ k - S k x)₊` is small
+under the Gibbs measure of `U`, because the mean energy is at most `-log Z`. For the sum of the
+squares this is not enough, since one constraint could be violated by an amount of order `√N`. This
+file shows that a bound on the fourth moments of the violations excludes it: the points with a small
+sum of the squares carry at least half of the mass of the Gibbs measure.
 
 ## Main results
 
@@ -71,25 +71,27 @@ private theorem integral_exp_mul_tilted_real_le {α : Type*} [MeasurableSpace α
       exact Real.exp_le_one_iff.2 (hU0 x)
     · simp [indicator_of_notMem hx]
 
-/-- **From fourth moments of the violations to their squares.** Let `U = ∑ k, u (S k ·)` with
-`u ≤ 0` and `τ - y ≤ d - e * u y` for all `y`, so that a violation larger than `d` costs energy. If
+/-- **From fourth moments of the violations to their squares.** Let `U = ∑ k, u k (S k ·)`
+with `u k ≤ 0` and `τ k - y ≤ d - e * u k y`, so that a violation larger than `d` costs energy. If
 the sum of the fourth powers of the violations has mean at most `Q` under the Gibbs measure of `U`,
-and `T (d M + e (-log Z)) + Q / T ^ 2 ≤ η / 2`, then the points at which the sum of the squares of
+and `T (d m + e (-log Z)) + Q / T ^ 2 ≤ η / 2` for the number
+`m` of the constraints, then the points at which the sum of the squares of
 the violations is at most `η` have measure at least `Z / 2`. -/
 theorem half_mul_le_measureReal_sum_violation_sq_le {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} [IsProbabilityMeasure μ] {M : ℕ} {S : Fin M → α → ℝ}
-    (hS : ∀ k, Measurable (S k)) {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ y, u y ≤ 0)
-    {τ d e Q T η : ℝ} (he : 0 ≤ e) (hd : 0 ≤ d) (hT : 0 < T) (hη : 0 < η)
-    (hpen : ∀ y, τ - y ≤ d - e * u y)
-    (hi4 : ∀ k, Integrable (fun x => max (τ - S k x) 0 ^ 4) (μ.tilted fun x => ∑ k, u (S k x)))
-    (h4 : ∑ k, ∫ x, max (τ - S k x) 0 ^ 4 ∂(μ.tilted fun x => ∑ k, u (S k x)) ≤ Q)
-    (hconst : T * (d * M + e * -Real.log (∫ x, Real.exp (∑ k, u (S k x)) ∂μ)) + Q / T ^ 2 ≤
-      η / 2) :
-    1 / 2 * ∫ x, Real.exp (∑ k, u (S k x)) ∂μ ≤
-      μ.real {x | ∑ k, max (τ - S k x) 0 ^ 2 ≤ η} := by
-  set U : α → ℝ := fun x => ∑ k, u (S k x) with hU
-  have hUm : Measurable U := Finset.measurable_sum _ fun k _ => hu.comp (hS k)
-  have hU0 (x : α) : U x ≤ 0 := Finset.sum_nonpos fun k _ => hu0 _
+    {μ : Measure α} [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι]
+    {S : ι → α → ℝ}
+    (hS : ∀ k, Measurable (S k)) {u : ι → ℝ → ℝ} (hu : ∀ k, Measurable (u k))
+    (hu0 : ∀ k y, u k y ≤ 0) {τ : ι → ℝ} {d e Q T η : ℝ} (he : 0 ≤ e) (hd : 0 ≤ d) (hT : 0 < T)
+    (hη : 0 < η) (hpen : ∀ k y, τ k - y ≤ d - e * u k y)
+    (hi4 : ∀ k, Integrable (fun x => max (τ k - S k x) 0 ^ 4) (μ.tilted fun x => ∑ k, u k (S k x)))
+    (h4 : ∑ k, ∫ x, max (τ k - S k x) 0 ^ 4 ∂(μ.tilted fun x => ∑ k, u k (S k x)) ≤ Q)
+    (hconst : T * (d * Fintype.card ι + e * -Real.log (∫ x, Real.exp (∑ k, u k (S k x)) ∂μ)) +
+      Q / T ^ 2 ≤ η / 2) :
+    1 / 2 * ∫ x, Real.exp (∑ k, u k (S k x)) ∂μ ≤
+      μ.real {x | ∑ k, max (τ k - S k x) 0 ^ 2 ≤ η} := by
+  set U : α → ℝ := fun x => ∑ k, u k (S k x) with hU
+  have hUm : Measurable U := Finset.measurable_sum _ fun k _ => (hu k).comp (hS k)
+  have hU0 (x : α) : U x ≤ 0 := Finset.sum_nonpos fun k _ => hu0 k _
   have hexp : Integrable (fun x => Real.exp (U x)) μ :=
     Integrable.of_bound hUm.exp.aestronglyMeasurable 1 (ae_of_all _ fun x => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -98,21 +100,21 @@ theorem half_mul_le_measureReal_sum_violation_sq_le {α : Type*} [MeasurableSpac
   obtain ⟨hiU, hmU⟩ := integral_neg_tilted_le_neg_log (μ := μ) hUm hU0
   set Z := ∫ x, Real.exp (U x) ∂μ with hZ
   have hZ0 : 0 < Z := integral_exp_pos hexp
-  set F : α → ℝ := fun x => ∑ k, max (τ - S k x) 0 ^ 2 with hF
+  set F : α → ℝ := fun x => ∑ k, max (τ k - S k x) 0 ^ 2 with hF
   have hFm : Measurable F := by fun_prop
   have hF0 (x : α) : 0 ≤ F x := by positivity
-  set F' : α → ℝ := fun x => T * (d * M + e * -U x) +
-    (∑ k, max (τ - S k x) 0 ^ 4) / T ^ 2 with hF'
-  have hi1 : Integrable (fun x => T * (d * M + e * -U x)) (μ.tilted U) :=
+  set F' : α → ℝ := fun x => T * (d * Fintype.card ι + e * -U x) +
+    (∑ k, max (τ k - S k x) 0 ^ 4) / T ^ 2 with hF'
+  have hi1 : Integrable (fun x => T * (d * Fintype.card ι + e * -U x)) (μ.tilted U) :=
     ((integrable_const _).add (hiU.const_mul e)).const_mul T
-  have hi2 : Integrable (fun x => (∑ k, max (τ - S k x) 0 ^ 4) / T ^ 2) (μ.tilted U) :=
+  have hi2 : Integrable (fun x => (∑ k, max (τ k - S k x) 0 ^ 4) / T ^ 2) (μ.tilted U) :=
     (integrable_finsetSum _ fun k _ => hi4 k).div_const _
   have hiF' : Integrable F' (μ.tilted U) := hi1.add hi2
   have hFF' (x : α) : F x ≤ F' x := by
     refine (Finset.sum_le_sum fun k _ =>
-      violation_sq_le hu0 he hd hT hpen (S k x)).trans_eq ?_
+      violation_sq_le (hu0 k) he hd hT (hpen k) (S k x)).trans_eq ?_
     simp only [hF', hU, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.sum_div]
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.sum_div]
     ring
   have hmean : ∫ x, F' x ∂μ.tilted U ≤ η / 2 := by
     refine le_trans ?_ hconst

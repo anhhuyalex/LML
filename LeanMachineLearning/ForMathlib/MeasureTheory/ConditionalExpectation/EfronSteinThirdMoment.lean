@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
 
 /-!
 # The third absolute central moment of a function of independent variables
@@ -20,8 +21,8 @@ The proof applies the Efron-Stein inequality a second time, to the power `|φ - 
 
 ## Main results
 
-* `MeasureTheory.integrable_and_integral_mul_of_update_eq`: a function of the coordinate `i` and a
-  function that does not depend on this coordinate are independent.
+* `MeasureTheory.integrable_pi_mul_of_update_eq`: a function of the coordinate `i` and a function
+  that does not depend on this coordinate have an integrable product.
 * `MeasureTheory.integral_abs_sub_integral_pow_three_le`: the third absolute central moment.
 -/
 
@@ -57,24 +58,20 @@ namespace MeasureTheory
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)]
 
-/-- **A function of the coordinate `i` and a function that does not depend on it are independent:**
-their product is integrable, and its integral is the product of the integrals. -/
-theorem integrable_and_integral_mul_of_update_eq (i : ι) {f : Ω i → ℝ} {g : (∀ i, Ω i) → ℝ}
-    (hf : Integrable f (μ i)) (hg : Integrable g (Measure.pi μ))
+/-- **A function of the coordinate `i` and a function that does not depend on it** have an
+integrable product, if both are integrable. The integral of the product is
+`MeasureTheory.integral_pi_mul_of_update_eq`. -/
+theorem integrable_pi_mul_of_update_eq {𝕜 : Type*} [RCLike 𝕜] (i : ι) {f : Ω i → 𝕜}
+    {g : (∀ i, Ω i) → 𝕜} (hf : Integrable f (μ i)) (hg : Integrable g (Measure.pi μ))
     (hgi : ∀ ω t, g (update ω i t) = g ω) :
-    Integrable (fun ω => f (ω i) * g ω) (Measure.pi μ) ∧
-      ∫ ω, f (ω i) * g ω ∂Measure.pi μ = (∫ t, f t ∂μ i) * ∫ ω, g ω ∂Measure.pi μ := by
+    Integrable (fun ω => f (ω i) * g ω) (Measure.pi μ) := by
   have hm : AEStronglyMeasurable (fun ω => f (ω i) * g ω) (Measure.pi μ) :=
     (hf.aestronglyMeasurable.comp_quasiMeasurePreserving
       (measurePreserving_eval μ i).quasiMeasurePreserving).mul hg.aestronglyMeasurable
-  have hi : Integrable (fun ω => f (ω i) * g ω) (Measure.pi μ) := by
-    refine ((measurePreserving_update_pi μ i).integrable_comp hm).1 ?_
-    refine (hg.mul_prod hf).congr (.of_forall fun p => ?_)
-    simp only [comp_apply, update_self, hgi]
-    ring
-  refine ⟨hi, ?_⟩
-  rw [integral_pi_eq_integral_update μ i hi]
-  simp only [update_self, hgi, integral_mul_const, integral_const_mul]
+  refine ((measurePreserving_update_pi μ i).integrable_comp hm).1 ?_
+  refine (hg.mul_prod hf).congr (.of_forall fun p => ?_)
+  simp only [comp_apply, update_self, hgi]
+  ring
 
 /-- The mean absolute value is at most the square root of a bound for the second moment. -/
 private theorem integral_abs_le_of_integral_sq_le {X : Type*} [MeasurableSpace X] {P : Measure X}
@@ -136,8 +133,12 @@ private theorem integral_sq_sqrt_abs_pow_three_sub_le {H : (∀ i, Ω i) → ℝ
   have hD3i : Integrable (fun t => D i t ^ 3) (μ i) :=
     ((hD3 i).integrable_norm_pow (by norm_num)).congr (.of_forall fun t => by
       simp [abs_of_nonneg (hD0 i t)])
-  obtain ⟨h2, h3⟩ := integrable_and_integral_mul_of_update_eq μ i (hD2 i).integrable_sq
-    ((hR i).integrable (by norm_num)).abs fun ω t => by simp only [update_idem]
+  have hup (ω : ∀ i, Ω i) (t : Ω i) :
+      |H (update (update ω i t) i (c i))| = |H (update ω i (c i))| := by rw [update_idem]
+  have h2 := integrable_pi_mul_of_update_eq μ i (hD2 i).integrable_sq
+    ((hR i).integrable (by norm_num)).abs hup
+  have h3 := integral_pi_mul_of_update_eq μ i (fun t => D i t ^ 2)
+    (g := fun ω => |H (update ω i (c i))|) hup
   have hD3e := (hev i).integrable_comp_of_integrable hD3i
   refine (integral_mono_of_nonneg (.of_forall fun ω => sq_nonneg _)
     ((h2.const_mul 4).add (hD3e.const_mul 2)) (.of_forall fun ω =>
