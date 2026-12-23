@@ -13,13 +13,15 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionC
 # The Parisi recursion is convex in the weights and in the starting point
 
 Let `f` be a convex Lipschitz function. The value of the Parisi recursion that starts from `f` is a
-convex function of the pair of the weights and of the starting point. The weights are any numbers in
-`[0, 1]`; they need not be monotone.
+convex function of the pair of the weights and of the starting point. The weights are any
+nonnegative numbers; they need not be monotone.
 
 The proof uses the tangent `SpinGlasses.tangent_sub_le_parisiRecursion` at the convex combination of
 the two pairs. In the convex combination of the two inequalities the linear terms cancel. What is
 left is an error of the order `∑ p, δ p ^ 4`. If every level is divided into two levels with half of
-the variance, the recursions do not change and the error is halved. So the error is `0`.
+the variance, the recursions do not change and the error is halved. So the error is `0`. This is
+done for weights in `[0, 1]`. If all weights are at most `M`, one divides them by `M` and multiplies
+`f` by `M`.
 
 For the Sherrington-Kirkpatrick model the convexity is due to Auffinger and Chen, who use a
 stochastic control problem in continuous time. Here no stochastic calculus is needed.
@@ -29,6 +31,7 @@ stochastic control problem in continuous time. Here no stochastic calculus is ne
 * `SpinGlasses.abs_parisiRecursion_sub_weight_le`: the recursion is Lipschitz in the weights.
 * `SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_convexOn`: a bound of the second derivatives in
   the recursion of a convex function.
+* `SpinGlasses.parisiRecursion_const_mul`: the recursion of a multiple of a function.
 * `SpinGlasses.convexOn_parisiRecursion_weight`: the convexity.
 
 ## References
@@ -208,11 +211,17 @@ private theorem parisiRecursion_combination_le_of_differentiable (hf : Different
   refine congrArg (parisiRecursion f r · δ _) (funext fun p => ?_)
   linear_combination -ε * hab
 
-/-- **The Parisi recursion is convex in the weights and in the starting point together,** if the
-terminal function is convex and Lipschitz. The weights are in `[0, 1]`. They need not be monotone,
-and the standard deviations `δ` of the levels are fixed. -/
-theorem convexOn_parisiRecursion_weight (hf : LipschitzWith K f) (hc : ConvexOn ℝ univ f) (r : ℕ)
-    (δ : ℕ → ℝ) : ConvexOn ℝ {z : (ℕ → ℝ) × ℝ | ∀ p < r, z.1 p ∈ Icc (0 : ℝ) 1}
+/-- **The recursion of a multiple of a function:** the factor also multiplies the weights. -/
+theorem parisiRecursion_const_mul (f : ℝ → ℝ) (a : ℝ) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ),
+    parisiRecursion (fun x => a * f x) r ζ δ x = a * parisiRecursion f r (fun p => a * ζ p) δ x
+  | 0, _, _, _ => rfl
+  | r + 1, ζ, δ, x => by
+    simp only [parisiRecursion_succ, parisiRecursion_const_mul f a r, logMeanExp_const_mul]
+
+/-- The convexity of the recursion for weights in `[0, 1]`. -/
+private theorem convexOn_parisiRecursion_weight_Icc (hf : LipschitzWith K f)
+    (hc : ConvexOn ℝ univ f) (r : ℕ) (δ : ℕ → ℝ) :
+    ConvexOn ℝ {z : (ℕ → ℝ) × ℝ | ∀ p < r, z.1 p ∈ Icc (0 : ℝ) 1}
       fun z => parisiRecursion f r z.1 δ z.2 := by
   refine ⟨fun z hz w hw a b ha hb hab p hp => convex_Icc (0 : ℝ) 1 (hz p hp) (hw p hp) ha hb hab,
     fun z hz w hw a b ha hb hab => le_of_forall_pos_le_add fun ε hε => ?_⟩
@@ -231,5 +240,40 @@ theorem convexOn_parisiRecursion_weight (hf : LipschitzWith K f) (hc : ConvexOn 
   change parisiRecursion g r (a • z + b • w).1 δ (a • z + b • w).2 ≤ _ at h1
   simp only [smul_eq_mul]
   linarith
+
+/-- **The Parisi recursion is convex in the weights and in the starting point together,** if the
+terminal function is convex and Lipschitz. The weights are nonnegative. They need not be monotone,
+and the standard deviations `δ` of the levels are fixed. -/
+theorem convexOn_parisiRecursion_weight (hf : LipschitzWith K f) (hc : ConvexOn ℝ univ f) (r : ℕ)
+    (δ : ℕ → ℝ) : ConvexOn ℝ {z : (ℕ → ℝ) × ℝ | ∀ p < r, 0 ≤ z.1 p}
+      fun z => parisiRecursion f r z.1 δ z.2 := by
+  refine ⟨fun z hz w hw a b ha hb _ p hp => add_nonneg (mul_nonneg ha (hz p hp))
+    (mul_nonneg hb (hw p hp)), fun z hz w hw a b ha hb hab => ?_⟩
+  -- divide the weights by a common bound `M`, and multiply `f` by `M`
+  obtain ⟨M, hM, hzM, hwM⟩ : ∃ M > 0, (∀ p < r, z.1 p ≤ M) ∧ ∀ p < r, w.1 p ≤ M := by
+    have h1 {v : ℕ → ℝ} (hv : ∀ p < r, 0 ≤ v p) (p : ℕ) (hp : p < r) :
+        v p ≤ ∑ q ∈ Finset.range r, v q :=
+      Finset.single_le_sum (fun q hq => hv q (Finset.mem_range.1 hq)) (Finset.mem_range.2 hp)
+    have h2 {v : ℕ → ℝ} (hv : ∀ p < r, 0 ≤ v p) : 0 ≤ ∑ q ∈ Finset.range r, v q :=
+      Finset.sum_nonneg fun q hq => hv q (Finset.mem_range.1 hq)
+    exact ⟨∑ q ∈ Finset.range r, z.1 q + ∑ q ∈ Finset.range r, w.1 q + 1,
+      by linarith [h2 hz, h2 hw], fun p hp => by linarith [h1 hz p hp, h2 hw],
+      fun p hp => by linarith [h1 hw p hp, h2 hz]⟩
+  have hscale (v : ℕ → ℝ) (x : ℝ) :
+      parisiRecursion (fun x => M * f x) r (M⁻¹ • v) δ x = M * parisiRecursion f r v δ x := by
+    rw [parisiRecursion_const_mul]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_inv_cancel_left₀ hM.ne']
+  have hmem {v : ℕ → ℝ} (hv : ∀ p < r, 0 ≤ v p) (hvM : ∀ p < r, v p ≤ M) (p : ℕ) (hp : p < r) :
+      (M⁻¹ • v) p ∈ Icc (0 : ℝ) 1 :=
+    ⟨mul_nonneg (inv_nonneg.2 hM.le) (hv p hp), inv_mul_le_one_of_le₀ (hvM p hp) hM.le⟩
+  have h := (convexOn_parisiRecursion_weight_Icc (f := fun x => M * f x)
+    ((lipschitzWith_smul M).comp hf) (hc.smul hM.le) r δ).2
+    (x := (M⁻¹ • z.1, z.2)) (hmem hz hzM) (y := (M⁻¹ • w.1, w.2)) (hmem hw hwM) ha hb hab
+  simp only [Prod.smul_mk, Prod.mk_add_mk, smul_comm _ M⁻¹, ← smul_add] at h
+  simp only [smul_eq_mul] at h
+  rw [hscale, hscale, hscale] at h
+  refine le_of_mul_le_mul_left (h.trans_eq ?_) hM
+  simp only [smul_eq_mul]
+  ring
 
 end SpinGlasses

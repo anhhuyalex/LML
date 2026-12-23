@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedCramerRao
 
 /-!
 # A tangent inequality for a Gaussian step with a changed weight
@@ -23,8 +23,13 @@ In the proof, the tilted Gaussian measure of the step for `B` at `y`, shifted by
 a test measure in the Gibbs variational principle for the step for `A` at `x`. The remaining term is
 the entropy of the tilted measure, and it has bounds from both sides.
 
+The inequality is a special case of a more general one. In it the slope of the affine functions can
+be any function `S` instead of the derivative `B'`, and the inequality between `A` and `B` is needed
+only at the points that occur in the step.
+
 ## Main results
 
+* `ProbabilityTheory.affine_le_logMeanExp_gaussianReal`
 * `ProbabilityTheory.tangent_le_logMeanExp_gaussianReal`
 -/
 
@@ -50,13 +55,9 @@ variable {A B R : ℝ → ℝ} {C D m m₀ s x y : ℝ}
 /-- The function `z ↦ m₀ B(y + s z)` in the exponent of the tilted measure and its derivative. -/
 private theorem contDiff_and_deriv_const_mul_comp_affine (hB : ContDiff ℝ 1 B) (m₀ s y : ℝ) :
     ContDiff ℝ 1 (fun z => m₀ * B (y + s * z)) ∧
-      deriv (fun z => m₀ * B (y + s * z)) = fun z => m₀ * s * deriv B (y + s * z) := by
-  refine ⟨contDiff_const.mul (hB.comp (contDiff_const.add (contDiff_const.mul contDiff_id))),
-    funext fun z => ?_⟩
-  have h := ((hB.differentiable one_ne_zero (y + s * z)).hasDerivAt.comp z
-    (((hasDerivAt_id z).const_mul s).const_add y)).const_mul m₀
-  refine (h : HasDerivAt (fun z => m₀ * B (y + s * z)) _ z).deriv.trans ?_
-  ring
+      deriv (fun z => m₀ * B (y + s * z)) = fun z => m₀ * s * deriv B (y + s * z) :=
+  ⟨contDiff_const.mul (hB.comp (contDiff_const.add (contDiff_const.mul contDiff_id))),
+    (differentiable_and_deriv_const_mul_comp_affine (hB.differentiable one_ne_zero) m₀ y s).2⟩
 
 /-- **The entropy of one step.** The difference of the tilted mean of `B` and of the
 log-mean-exponential, times the weight, is between the square of the tilted mean of `B'` and the
@@ -146,6 +147,62 @@ private theorem mul_mul_le_of_mul_mem_Icc {d p q : ℝ} (hm₀ : 0 ≤ m₀) (hm
   · linarith [mul_le_mul_of_nonneg_left h1 (sub_nonneg.2 hle), mul_nonneg hm₀.le h3]
   · linarith [mul_le_mul_of_nonneg_left h2 (sub_nonneg.2 hle), mul_nonneg hm.le h3]
 
+/-- **The lower bound of a Gaussian step with a changed weight by affine functions.** Let `m₀ ≥ 0`
+and `m > 0` be two weights, let `ν` be the tilted Gaussian measure of the step for `B` at `y`, and
+let `u` and `w` be the means of `B'` and `B'²` for `ν`. Suppose that `A` is at least
+`B + S * (x - y) + R`, where the values of `B`, of the slope `S` and of `R` are taken at the points
+`y + s z`, and `A` is taken at the points that are shifted by `x - y + (m - m₀) s² u`. Then the step
+for `A` with the weight `m` satisfies an inequality of the same form, with the means of `S` and `R`,
+the gain `(m - m₀) s² u (∫ S dν - u / 2)` and the error `m₀² s² (w - u²) / (2 m)`. -/
+theorem affine_le_logMeanExp_gaussianReal {S R : ℝ → ℝ} {u : ℝ} (hB : ContDiff ℝ 1 B)
+    (hD : ∀ x, |deriv B x| ≤ D) (hA : Measurable A) (hAO : A =O[⊤] fun x => 1 + |x|) (hm₀ : 0 ≤ m₀)
+    (hm : 0 < m)
+    (hu : ∫ z, deriv B (y + s * z) ∂(gaussianReal 0 1).tilted (fun z => m₀ * B (y + s * z)) = u)
+    (hS : Integrable (fun z => S (y + s * z))
+      ((gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)))
+    (hR : Integrable (fun z => R (y + s * z))
+      ((gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)))
+    (h : ∀ z, B (y + s * z) + S (y + s * z) * (x - y + (m - m₀) * s ^ 2 * u) + R (y + s * z) ≤
+      A (x + (m - m₀) * s ^ 2 * u + s * z)) :
+    logMeanExp (fun z => B (y + s * z)) (gaussianReal 0 1) m₀ +
+        (∫ z, S (y + s * z) ∂(gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)) * (x - y) +
+        ∫ z, R (y + s * z) ∂(gaussianReal 0 1).tilted (fun z => m₀ * B (y + s * z)) +
+        (m - m₀) * (s ^ 2 * (u * ((∫ z, S (y + s * z)
+          ∂(gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)) - u / 2))) ≤
+      logMeanExp (fun z => A (x + s * z)) (gaussianReal 0 1) m +
+        m₀ ^ 2 / (2 * m) * (s ^ 2 * ((∫ z, deriv B (y + s * z) ^ 2
+          ∂(gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)) - u ^ 2)) := by
+  obtain ⟨h1, h2⟩ := contDiff_and_deriv_const_mul_comp_affine hB m₀ s y
+  have h1' := h1.differentiable one_ne_zero
+  have h3 (z : ℝ) : |deriv (fun z => m₀ * B (y + s * z)) z| ≤ |m₀ * s| * D := by
+    rw [h2, abs_mul]
+    exact mul_le_mul_of_nonneg_left (hD _) (abs_nonneg _)
+  have := isProbabilityMeasure_tilted (integrable_exp_gaussianReal_of_abs_deriv_le h1' h3)
+  have hBd := hB.differentiable one_ne_zero
+  have hBi := integrable_tilted_gaussianReal_of_isBigO h1' h3 (G := fun z => B (y + s * z))
+    (by have := hBd.continuous.measurable; fun_prop)
+    ((hBd.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs.comp_const_add_mul y s)
+  have hent := mul_integral_tilted_sub_logMeanExp_mem_Icc hB hD m₀ s y
+  rw [hu] at hent
+  set ν := (gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z) with hν
+  have hgibbs := shifted_tilted_le_mul_logMeanExp hB hD hA hAO m m₀ s x y ((m - m₀) * s * u)
+  rw [← hν, hu, show s * ((m - m₀) * s * u) = (m - m₀) * s ^ 2 * u by ring] at hgibbs
+  have hAi := integrable_tilted_gaussianReal_of_isBigO h1' h3
+    (G := fun z => A (x + (m - m₀) * s ^ 2 * u + s * z)) (by fun_prop) (hAO.comp_const_add_mul _ s)
+  have hlow := integral_mono ((hBi.add (hS.mul_const (x - y + (m - m₀) * s ^ 2 * u))).add hR) hAi h
+  rw [integral_add' (hBi.add (hS.mul_const _)) hR, integral_add' hBi (hS.mul_const _),
+    integral_mul_const] at hlow
+  have halg := mul_mul_le_of_mul_mem_Icc
+    (d := ∫ z, B (y + s * z) ∂ν - logMeanExp (fun z => B (y + s * z)) (gaussianReal 0 1) m₀)
+    (p := s ^ 2 * u ^ 2 / 2) (q := s ^ 2 * (∫ z, deriv B (y + s * z) ^ 2 ∂ν) / 2) hm₀ hm
+    ⟨by linarith [hent.1], by linarith [hent.2]⟩ fun h0 => by
+      rw [hν, h0]
+      simp
+  refine le_of_mul_le_mul_left ?_ hm
+  rw [mul_add m (logMeanExp _ _ _), ← mul_assoc m (m₀ ^ 2 / (2 * m)),
+    show m * (m₀ ^ 2 / (2 * m)) = m₀ ^ 2 / 2 by field_simp]
+  linarith [mul_le_mul_of_nonneg_left hlow hm.le]
+
 /-- **The tangent inequality for a Gaussian step with a changed weight.** Let the tangents of `B`,
 moved down by `R`, be below `A`. Let `m₀ ≥ 0` and `m > 0` be two weights, let `u` be the mean of
 `B'` for the tilted Gaussian measure of the step for `B` at `y`, and let `w` be the mean of `B'²`.
@@ -172,39 +229,13 @@ theorem tangent_le_logMeanExp_gaussianReal (hB : ContDiff ℝ 1 B) (hD : ∀ x, 
   have h3 (z : ℝ) : |deriv (fun z => m₀ * B (y + s * z)) z| ≤ |m₀ * s| * D := by
     rw [h2, abs_mul]
     exact mul_le_mul_of_nonneg_left (hD _) (abs_nonneg _)
-  have := isProbabilityMeasure_tilted (integrable_exp_gaussianReal_of_abs_deriv_le h1' h3)
-  have hBd := hB.differentiable one_ne_zero
-  have hBi := integrable_tilted_gaussianReal_of_isBigO h1' h3 (G := fun z => B (y + s * z))
-    (by have := hBd.continuous.measurable; fun_prop)
-    ((hBd.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs.comp_const_add_mul y s)
-  have hB'i := integrable_tilted_gaussianReal_of_isBigO h1' h3
-    (G := fun z => deriv B (y + s * z)) (by have := measurable_deriv B; fun_prop)
-    (isBigO_one_add_abs_of_forall_abs_le fun z => hD _)
-  have hRi := integrable_tilted_gaussianReal_of_isBigO h1' h3 (G := fun z => R (y + s * z))
-    (by fun_prop) (isBigO_one_add_abs_of_forall_abs_le fun z => hC _)
-  have hent := mul_integral_tilted_sub_logMeanExp_mem_Icc hB hD m₀ s y
-  set ν := (gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z) with hν
-  set u := ∫ z, deriv B (y + s * z) ∂ν with hu
-  have hgibbs := shifted_tilted_le_mul_logMeanExp hB hD hA hAO m m₀ s x y ((m - m₀) * s * u)
-  rw [← hν, ← hu] at hgibbs
-  have hAi := integrable_tilted_gaussianReal_of_isBigO h1' h3
-    (G := fun z => A (x + s * ((m - m₀) * s * u) + s * z)) (by fun_prop)
-    (hAO.comp_const_add_mul _ s)
-  have hlow := integral_mono ((hBi.add (hB'i.mul_const (x + s * ((m - m₀) * s * u) - y))).add hRi)
-    hAi fun z => by
-      have := h (x + s * ((m - m₀) * s * u) + s * z) (y + s * z)
-      simpa only [Pi.add_apply, add_sub_add_right_eq_sub] using this
-  rw [integral_add' (hBi.add (hB'i.mul_const _)) hRi, integral_add' hBi (hB'i.mul_const _),
-    integral_mul_const, ← hu] at hlow
-  have halg := mul_mul_le_of_mul_mem_Icc
-    (d := ∫ z, B (y + s * z) ∂ν - logMeanExp (fun z => B (y + s * z)) (gaussianReal 0 1) m₀)
-    (p := s ^ 2 * u ^ 2 / 2) (q := s ^ 2 * (∫ z, deriv B (y + s * z) ^ 2 ∂ν) / 2) hm₀ hm
-    ⟨by linarith [hent.1], by linarith [hent.2]⟩ fun h0 => by
-      rw [hν, h0]
-      simp
-  refine le_of_mul_le_mul_left ?_ hm
-  rw [mul_add m (logMeanExp _ _ _), ← mul_assoc m (m₀ ^ 2 / (2 * m)),
-    show m * (m₀ ^ 2 / (2 * m)) = m₀ ^ 2 / 2 by field_simp]
-  linarith [mul_le_mul_of_nonneg_left hlow hm.le]
+  refine le_trans (le_of_eq ?_) (affine_le_logMeanExp_gaussianReal (x := x) hB hD hA hAO hm₀
+    hm rfl (integrable_tilted_gaussianReal_of_isBigO h1' h3
+      (by have := measurable_deriv B; fun_prop) (isBigO_one_add_abs_of_forall_abs_le fun z => hD _))
+    (integrable_tilted_gaussianReal_of_isBigO h1' h3 (by fun_prop)
+      (isBigO_one_add_abs_of_forall_abs_le fun z => hC _)) fun z => ?_)
+  · ring
+  · refine le_trans (le_of_eq ?_) (h _ (y + s * z))
+    ring
 
 end ProbabilityTheory

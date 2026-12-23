@@ -188,7 +188,6 @@ Ghirlanda–Guerra identities. -/
 theorem IsMonotonePath.exists_isGhirlandaGuerraOverlapLaw {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
     ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure _) ∧
       IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   obtain ⟨Γ, hΓ, h⟩ := SpinGlasses.exists_isGhirlandaGuerraOverlapLaw (q := 1)
     (ζ := ⟨(volume.restrict (Ioo (0 : ℝ) 1)).map p,
       (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance⟩)

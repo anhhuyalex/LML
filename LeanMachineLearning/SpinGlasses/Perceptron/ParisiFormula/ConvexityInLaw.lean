@@ -82,11 +82,8 @@ theorem monotonePathRecursion_le_sum_of_map_eq (hf : LipschitzWith K f) (hconv :
   refine le_of_tendsto_of_tendsto' (hq.tendsto_parisiRecursion_measureReal_Iic hf)
     (tendsto_finsetSum s fun i hi =>
       ((hQ i hi).tendsto_parisiRecursion_measureReal_Iic hf).const_mul (c i)) fun N => ?_
-  have hmem (i : ι) (hi : i ∈ s) (p : ℕ) (_ : p < N) : 𝓛[Q i].real (Iic (p * (T / N))) ∈
-      Icc (0 : ℝ) 1 := by
-    have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-    have := (Measure.isProbabilityMeasure_map_iff (hQ i hi).aemeasurable).2 this
-    exact ⟨measureReal_nonneg, measureReal_le_one⟩
+  have hmem (i : ι) (hi : i ∈ s) (p : ℕ) (_ : p < N) : 0 ≤ 𝓛[Q i].real (Iic (p * (T / N))) :=
+    measureReal_nonneg
   have h := (convexOn_parisiRecursion_weight hf hconv N fun _ => √(T / N)).map_sum_le hc
     (sum_eq_one_of_map_eq hq hc hQ hlaw)
     (p := fun i => (fun p : ℕ => 𝓛[Q i].real (Iic (p * (T / N))), (0 : ℝ))) hmem
@@ -115,18 +112,10 @@ theorem IsMonotonePath.exists_monotone_comp_field (hq : IsMonotonePath T q)
     (hh : IsMonotonePath T' h) : ∃ H : ℝ → ℝ, Monotone H ∧ (∀ v, H v ∈ Icc 0 T') ∧
       ∫ u in (0 : ℝ)..1, H (q u) * q u = ∫ u in (0 : ℝ)..1, h u * q u ∧
         monotoneFieldFunctional h ≤ monotoneFieldFunctional fun u => H (q u) := by
-  have hext {T : ℝ} {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
-      ∃ p' : ℝ → ℝ, Monotone p' ∧ (∀ u, p' u ∈ Icc 0 T) ∧ EqOn p p' (Ioo 0 1) := by
-    obtain ⟨g, hg, hpg⟩ := hp.monotoneOn.exists_monotone_extension
-      ⟨0, forall_mem_image.2 fun u hu => (hp.mem_Icc u hu).1⟩
-      ⟨T, forall_mem_image.2 fun u hu => (hp.mem_Icc u hu).2⟩
-    refine ⟨fun u => max 0 (min T (g u)), fun u v huv => max_le_max le_rfl (min_le_min le_rfl
-      (hg huv)), fun u => ⟨le_max_left _ _, max_le hp.nonneg_total (min_le_left _ _)⟩,
-        fun u hu => ?_⟩
-    dsimp only
-    rw [← hpg hu, min_eq_right (hp.mem_Icc u hu).2, max_eq_right (hp.mem_Icc u hu).1]
-  obtain ⟨q', hq', hqT, hqq⟩ := hext hq
-  obtain ⟨h', hh', hhT, hhh⟩ := hext hh
+  obtain ⟨q', hq', hqT, hqq⟩ :=
+    hq.monotoneOn.exists_monotone_extension_mem_Icc hq.nonneg_total hq.mem_Icc
+  obtain ⟨h', hh', hhT, hhh⟩ :=
+    hh.monotoneOn.exists_monotone_extension_mem_Icc hh.nonneg_total hh.mem_Icc
   set μ := volume.restrict (Ioo (0 : ℝ) 1)
   have hi : Integrable h' μ := .of_mem_Icc 0 T' hh'.measurable.aemeasurable (ae_of_all _ hhT)
   obtain ⟨H, hH, hHT, hHe⟩ := exists_monotone_comp_ae_eq_condExp (μ := μ) hq' hq'.measurable hh'

@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 public import Mathlib.MeasureTheory.Function.FactorsThrough
-public import Mathlib.Order.Monotone.Extension
 
 /-!
 # The conditional expectation of a monotone function given a monotone function
@@ -101,14 +101,11 @@ theorem exists_monotone_comp_ae_eq_condExp [IsFiniteMeasure μ] (hq : Monotone q
     · rw [h3]
     obtain ⟨c, hc, hc'⟩ := exists_rat_btwn h3
     exact ((hx.1 c).1 hc.le ⟨y, hc'⟩).trans ((hy.1 c).2 hc' ⟨x, hc.le⟩)
-  obtain ⟨H, hH, hHG⟩ := hmono.exists_monotone_extension
-    ⟨a, by rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact hx.2.1⟩
-    ⟨b, by rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact hx.2.2⟩
-  refine ⟨fun v => max a (min b (H v)), fun v w hvw => max_le_max le_rfl (min_le_min le_rfl
-    (hH hvw)), fun v => ⟨le_max_left _ _, max_le hab (min_le_left _ _)⟩, ?_⟩
+  obtain ⟨H, hH, hHab, hHG⟩ := hmono.exists_monotone_extension_mem_Icc hab
+    (forall_mem_image.2 fun x hx => hx.2)
+  refine ⟨H, hH, hHab, ?_⟩
   filter_upwards [ae_all_iff.2 h1, h2] with x h3 h4
-  rw [hG, Function.comp_apply, Function.comp_apply, ← hHG ⟨x, ⟨h3, h4⟩, rfl⟩, min_eq_right h4.2,
-    max_eq_right h4.1]
+  rw [hG, Function.comp_apply, Function.comp_apply, hHG ⟨x, ⟨h3, h4⟩, rfl⟩]
 
 /-- **The tail integrals of the conditional expectation** of a nondecreasing function `h` given a
 nondecreasing function `q` are at most those of `h`. -/

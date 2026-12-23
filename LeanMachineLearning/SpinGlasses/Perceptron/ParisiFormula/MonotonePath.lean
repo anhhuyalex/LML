@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
+public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
 import Mathlib.Order.Monotone.Extension
@@ -217,17 +218,11 @@ path. -/
 theorem exists_subseq_isMonotonePath_tendsto {q : ℕ → ℝ → ℝ} (hq : ∀ n, IsMonotonePath T (q n)) :
     ∃ (φ : ℕ → ℕ) (ρ : ℝ → ℝ), StrictMono φ ∧ IsMonotonePath T ρ ∧
       ∀ u ∈ Ioo (0 : ℝ) 1, Tendsto (fun n => q (φ n) u) atTop (𝓝 (ρ u)) := by
-  have hT := (hq 0).nonneg_total
-  choose g hg hgq using fun n => (hq n).monotoneOn.exists_monotone_extension
-    ⟨0, by rintro _ ⟨u, hu, rfl⟩; exact ((hq n).mem_Icc u hu).1⟩
-    ⟨T, by rintro _ ⟨u, hu, rfl⟩; exact ((hq n).mem_Icc u hu).2⟩
-  obtain ⟨φ, ρ, hφ, hρ, hρT, hlim⟩ := exists_subseq_monotone_tendsto
-    (d := fun n u => max 0 (min T (g n u))) (c := 0) (B := T)
-    (fun n _ _ huv => max_le_max le_rfl (min_le_min le_rfl (hg n huv)))
-    fun n u => ⟨le_max_left _ _, max_le hT (min_le_left _ _)⟩
-  refine ⟨φ, ρ, hφ, ⟨hρ.monotoneOn _, fun u _ => hρT u⟩, fun u hu => (hlim u).congr fun n => ?_⟩
-  have h := (hq (φ n)).mem_Icc u hu
-  rw [← hgq _ hu, min_eq_right h.2, max_eq_right h.1]
+  choose g hg hgT hgq using fun n =>
+    (hq n).monotoneOn.exists_monotone_extension_mem_Icc (hq n).nonneg_total (hq n).mem_Icc
+  obtain ⟨φ, ρ, hφ, hρ, hρT, hlim⟩ := exists_subseq_monotone_tendsto hg hgT
+  exact ⟨φ, ρ, hφ, ⟨hρ.monotoneOn _, fun u _ => hρT u⟩, fun u hu => (hlim u).congr fun n =>
+    (hgq _ hu).symm⟩
 
 /-! ### The value at a monotone path -/
 

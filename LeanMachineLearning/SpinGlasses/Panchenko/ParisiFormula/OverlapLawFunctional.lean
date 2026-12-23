@@ -19,9 +19,9 @@ model. Theorem 1.3 shows that such a difference is a continuous functional `Φ` 
 overlap array of a sample. So one functional `Φ` gives the Parisi functional on the laws of the
 cascades and the increments of the free energy on the laws of the Gibbs measures.
 
-Two consequences are proved here. The infimum of the Parisi functional is a lower bound for `Φ` on
-all laws of arrays with the Ghirlanda–Guerra identities. And the Parisi functional has exactly one
-continuous extension to all laws on `[0, 1]`.
+As a consequence, the infimum of the Parisi functional is a lower bound for `Φ` on all laws of
+arrays with the Ghirlanda–Guerra identities. The file `ParisiFunctionalOfLaw` extends the Parisi
+functional to all laws on `[0, 1]`.
 
 ## Main declarations
 
@@ -30,8 +30,6 @@ continuous extension to all laws on `[0, 1]`.
   Ghirlanda–Guerra identities is a limit of the laws of cascades.
 * `SpinGlasses.parisiInfimum`: the infimum of the Parisi functional.
 * `SpinGlasses.parisiInfimum_le`: the lower bound for `Φ`.
-* `SpinGlasses.apply_eq_of_map_apply_zero_one_eq`: the value of the continuous extension.
-* `SpinGlasses.existsUnique_continuousMap_parisiFunctional`: Lemma 3.4.
 
 ## References
 
@@ -248,6 +246,15 @@ noncomputable def parisiInfimum (ξ' θ : ℝ → ℝ) : ℝ :=
     StrictMonoOn ζ (Iio r) ∧ StrictMonoOn q (Iic r) ∧ q 0 = 0 ∧ q r = 1 ∧
     x = parisiFunctional ξ' θ r ζ q}
 
+/-- There are parameters of the Parisi functional, for instance `ζ 0 = 1/2` and `q 0 = 0, q 1 = 1`.
+-/
+theorem nonempty_parisiFunctional (ξ' θ : ℝ → ℝ) : {x | ∃ (r : ℕ) (ζ q : ℕ → ℝ),
+    (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧ StrictMonoOn ζ (Iio r) ∧ StrictMonoOn q (Iic r) ∧
+      q 0 = 0 ∧ q r = 1 ∧ x = parisiFunctional ξ' θ r ζ q}.Nonempty :=
+  ⟨_, 1, fun _ => 1 / 2, fun n => n, fun _ _ => by norm_num, fun _ _ => by norm_num,
+    fun a ha b hb hab => by simp only [mem_Iio] at ha hb; omega,
+    Nat.strictMono_cast.strictMonoOn _, by simp, by simp, rfl⟩
+
 section Extension
 
 variable {Cz Cy : ℝ → ℝ} {Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ)}
@@ -287,70 +294,5 @@ theorem parisiInfimum_le {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
     hΦ hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ hn h01⟩
 
 end Extension
-
-/-- **The value of a continuous extension of the Parisi functional** (Panchenko, Lemma 3.4). Let `Φ`
-be a continuous function on the laws of infinite arrays, and let `F` be a continuous function on the
-laws on `[0, 1]`. Suppose that both are equal to the Parisi functional for the discrete order
-parameters. If the law `Γ` satisfies the Ghirlanda–Guerra identities and has the marginal `μ`, then
-`F μ = Φ Γ`. -/
-theorem apply_eq_of_map_apply_zero_one_eq {Cz Cy : ℝ → ℝ}
-    {Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ)}
-    (hΦ : ∀ {r : ℕ} {ζ q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
-      StrictMonoOn ζ (Iio r) → MonotoneOn q (Iic r) → q 0 = 0 → q r = 1 →
-      ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
-        IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
-        ((Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) =
-          Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
-            ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
-              Measure.dirac (q p)) → Φ Γ = parisiFunctional Cz Cy r ζ q)
-    {F : C(ProbabilityMeasure (Icc (0 : ℝ) 1), ℝ)}
-    (hF : ∀ {r : ℕ} {ζ q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
-      StrictMonoOn ζ (Iio r) → MonotoneOn q (Iic r) → q 0 = 0 → q r = 1 →
-      ∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1), ((μ : Measure (Icc (0 : ℝ) 1)).map (↑)) =
-        Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
-          ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
-            Measure.dirac (q p)) → F μ = parisiFunctional Cz Cy r ζ q)
-    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
-    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
-    {μ : ProbabilityMeasure (Icc (0 : ℝ) 1)}
-    (hμ : (μ : Measure (Icc (0 : ℝ) 1)).map (↑) =
-      (Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) : F μ = Φ Γ := by
-  obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_isGhirlandaGuerraOverlapLaw 1
-  have hΨ' := fun μ => congrArg ProbabilityMeasure.toMeasure (hΨ μ)
-  have hΨΓ : Ψ μ = ⟨Γ, hΓ⟩ := Subtype.ext (ProbabilityMeasure.toMeasure_injective
-    ((Ψ μ).property.eq_of_map_apply_zero_one_eq hΓ ((hΨ' μ).trans hμ)))
-  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
-  have hlim : Tendsto (fun n => Ψ.symm ⟨Γ' n, (h n).1⟩) atTop (𝓝 μ) := by
-    rw [← Ψ.symm_apply_apply μ, hΨΓ]
-    exact (Ψ.symm.continuous.tendsto _).comp (tendsto_subtype_rng.2 hΓ')
-  refine tendsto_nhds_unique ((F.continuous.tendsto μ).comp hlim)
-    (((Φ.continuous.tendsto _).comp hΓ').congr fun n => ?_)
-  obtain ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01⟩ := (h n).2
-  exact (hΦ hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ (h n).1 h01).trans
-    (hF hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ (((hΨ' _).symm.trans (by
-    rw [Ψ.apply_symm_apply]; rfl)).trans h01)).symm
-
-/-- **Lemma 3.4 (Panchenko): the Parisi functional of a general order parameter.**  The Parisi
-functional, which is defined for laws on `[0, 1]` with finite support that contains `0` and `1`, has
-exactly one continuous extension to the space of all laws on `[0, 1]` with the weak topology. So the
-limit of `𝓟(ζⁿ)` for `ζⁿ → ζ` exists and does not depend on the sequence. -/
-theorem existsUnique_continuousMap_parisiFunctional {Cz Cy : ℝ → ℝ}
-    (hCz : ContinuousOn Cz (Icc (-1) 1)) (hCy : ContinuousOn Cy (Icc (-1) 1))
-    (hzm : MonotoneOn Cz (Icc 0 1)) (hym : MonotoneOn Cy (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
-    (hy0 : Cy 0 = 0) :
-    ∃! F : C(ProbabilityMeasure (Icc (0 : ℝ) 1), ℝ),
-      ∀ {r : ℕ} {ζ q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
-        StrictMonoOn ζ (Iio r) → MonotoneOn q (Iic r) → q 0 = 0 → q r = 1 →
-        ∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1), ((μ : Measure (Icc (0 : ℝ) 1)).map (↑)) =
-          Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
-            ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
-              Measure.dirac (q p)) → F μ = parisiFunctional Cz Cy r ζ q := by
-  obtain ⟨Φ, -, hΦ⟩ := exists_continuousMap_eq_parisiFunctional hCz hCy hzm hym hz0 hy0
-  obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_isGhirlandaGuerraOverlapLaw 1
-  have hΨ' := fun μ => congrArg ProbabilityMeasure.toMeasure (hΨ μ)
-  refine ⟨⟨fun μ => Φ (Ψ μ), by fun_prop⟩, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr μ hμ =>
-    hΦ hζ0 hζ1 hmono hq hq0 hqr _ (Ψ μ).property ((hΨ' μ).trans hμ), fun F' hF' => ?_⟩
-  ext μ
-  exact apply_eq_of_map_apply_zero_one_eq hΦ hF' (Ψ μ).property (hΨ' μ).symm
 
 end SpinGlasses

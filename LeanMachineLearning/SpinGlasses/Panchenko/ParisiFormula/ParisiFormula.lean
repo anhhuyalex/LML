@@ -165,15 +165,6 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
       exact (abs_le.1 (hN y hy)).1
     linarith
 
-/-- There are parameters of the Parisi functional, for instance `ζ 0 = 1/2` and `q 0 = 0, q 1 = 1`.
--/
-theorem nonempty_parisiFunctional (ξ' θ : ℝ → ℝ) : {x | ∃ (r : ℕ) (ζ q : ℕ → ℝ),
-    (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧ StrictMonoOn ζ (Iio r) ∧ StrictMonoOn q (Iic r) ∧
-      q 0 = 0 ∧ q r = 1 ∧ x = parisiFunctional ξ' θ r ζ q}.Nonempty :=
-  ⟨_, 1, fun _ => 1 / 2, fun n => n, fun _ _ => by norm_num, fun _ _ => by norm_num,
-    fun a ha b hb hab => by simp only [mem_Iio] at ha hb; omega,
-    Nat.strictMono_cast.strictMonoOn _, by simp, by simp, rfl⟩
-
 /-- The number `parisiInfimum` is the greatest lower bound of the values of the Parisi functional:
 the set of the values is nonempty and bounded below. -/
 theorem isGLB_parisiInfimum {Cz Cy : ℝ → ℝ}

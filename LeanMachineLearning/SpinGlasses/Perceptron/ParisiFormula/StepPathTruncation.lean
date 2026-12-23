@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 
 /-!
@@ -23,7 +24,6 @@ the levels with the weight `1` are one level.
 
 ## Main results
 
-* `SpinGlasses.parisiRecursion_const_mul`: the recursion of a multiple of a function.
 * `SpinGlasses.IsStepPath.div_weight`: the first part of a step path is a step path.
 * `SpinGlasses.IsStepPath.mul_integral_div_weight_le`: integrals over the first part.
 * `SpinGlasses.inv_mul_stepPathRecursion_div_weight_le`: the comparison of the two values.
@@ -36,25 +36,6 @@ open MeasureTheory ProbabilityTheory Asymptotics Set
 namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {T : ℝ} {k j : ℕ} {ζ q : ℕ → ℝ}
-
-/-- **The log-mean-exponential of a multiple:** the factor also multiplies the weight. -/
-theorem _root_.ProbabilityTheory.logMeanExp_const_mul {Ω : Type*} [MeasurableSpace Ω]
-    (X : Ω → ℝ) (μ : Measure Ω) [IsProbabilityMeasure μ] (a t : ℝ) :
-    logMeanExp (fun ω => a * X ω) μ t = a * logMeanExp X μ (a * t) := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp [integral_const_mul]
-  · rw [logMeanExp_of_ne_zero ht, logMeanExp_of_ne_zero (mul_ne_zero ha ht), mul_inv, ← mul_assoc,
-      mul_inv_cancel_left₀ ha]
-    simp only [← mul_assoc, mul_comm t a]
-
-/-- **The recursion of a multiple of a function:** the factor also multiplies the weights. -/
-theorem parisiRecursion_const_mul (f : ℝ → ℝ) (a : ℝ) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ),
-    parisiRecursion (fun x => a * f x) r ζ δ x = a * parisiRecursion f r (fun p => a * ζ p) δ x
-  | 0, _, _, _ => rfl
-  | r + 1, ζ, δ, x => by
-    simp only [parisiRecursion_succ, parisiRecursion_const_mul f a r, logMeanExp_const_mul]
 
 /-- **The first part of a step path,** up to the node `ζ j > 0`, rescaled to the unit interval. -/
 theorem IsStepPath.div_weight (h : IsStepPath k ζ q) (hj : j ≤ k) (h0 : 0 < ζ j) :

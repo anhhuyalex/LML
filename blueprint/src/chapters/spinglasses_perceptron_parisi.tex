@@ -4814,12 +4814,17 @@ The bounds of $f''$ and $f''+(f')^2$ pass through the recursion, so $|U''|\le K$
   \lean{MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp,
         ProbabilityTheory.integral_id_tilted_gaussianReal,
         ProbabilityTheory.mul_integral_tilted_sub_logMeanExp_mem_Icc,
+        ProbabilityTheory.affine_le_logMeanExp_gaussianReal,
         ProbabilityTheory.tangent_le_logMeanExp_gaussianReal}
   \leanok
   \uses{def:pp:log-mean-exp}
 Let $T_mA(x)=m^{-1}\log\mathbb E\,e^{mA(x+sG)}$, and $T_0A(x)=\mathbb E A(x+sG)$. Let $B$ be continuously differentiable with bounded derivative, let $A$ be measurable with linear growth and $R$ measurable and bounded, and let $B(y)+B'(y)(x-y)+R(y)\le A(x)$ for all $x,y$. Let $m_0\ge0$, $m>0$, let $\langle\cdot\rangle$ be the mean for the law $\nu$ with density proportional to $e^{m_0B(y+sG)}$, and let $u=\langle B'\rangle$ and $w=\langle(B')^2\rangle$. Then
 \[
  T_{m_0}B(y)+u\,(x-y)+\langle R\rangle+\frac{m-m_0}2s^2u^2\le T_mA(x)+\frac{m_0^2}{2m}s^2(w-u^2).
+\]
+More generally, the slope $B'$ in the hypothesis can be replaced by an integrable function $S$: if $B(y')+S(y')(x'-y')+R(y')\le A(x')$ holds for $y'=y+sz$ and $x'=y'+(x-y)+(m-m_0)s^2u$, for all $z$, then
+\[
+ T_{m_0}B(y)+\langle S\rangle(x-y)+\langle R\rangle+(m-m_0)s^2u\Big(\langle S\rangle-\frac u2\Big)\le T_mA(x)+\frac{m_0^2}{2m}s^2(w-u^2).
 \]
 \end{lemma}
 \begin{proof}
@@ -4832,7 +4837,7 @@ The hypothesis at the points $x+sa+sz$ and $y+sz$ gives $\int A(x+sz)\,d\nu_a\ge
 \[
  m\big(T_mA(x)-T_{m_0}B(y)-u(x-y)-\langle R\rangle\big)\ge(m-m_0)d+\tfrac12(m-m_0)^2s^2u^2 .
 \]
-The entropy has the bounds $\frac12m_0^2s^2u^2\le m_0d\le\frac12m_0^2s^2w$. The lower bound is the Gibbs principle with a linear function, since $\langle z\rangle=m_0su$. The upper bound is the logarithmic Sobolev inequality. If $m\ge m_0$ use the lower bound of $d$, and if $m<m_0$ use the upper bound. In both cases the right-hand side is at least $\frac12m(m-m_0)s^2u^2-\frac12m_0^2s^2(w-u^2)$.
+The entropy has the bounds $\frac12m_0^2s^2u^2\le m_0d\le\frac12m_0^2s^2w$. The lower bound is the Gibbs principle with a linear function, since $\langle z\rangle=m_0su$. The upper bound is the logarithmic Sobolev inequality. If $m\ge m_0$ use the lower bound of $d$, and if $m<m_0$ use the upper bound. In both cases the right-hand side is at least $\frac12m(m-m_0)s^2u^2-\frac12m_0^2s^2(w-u^2)$. For a general slope $S$ the term $u(x-y)+sau$ is replaced by $\langle S\rangle(x-y)+sa\langle S\rangle$, and the rest is the same.
 \end{proof}
 
 \begin{theorem}[The tangent of the recursion in the weights]\label{thm:pp:weight-tangent}
@@ -5006,14 +5011,15 @@ Let first $A$ be continuously differentiable. For $m>0$ the derivative of $T_mA(
 \end{proof}
 
 \begin{theorem}[The recursion is convex in the weights]\label{thm:pp:weight-convexity}
-  \lean{SpinGlasses.convexOn_parisiRecursion_weight}
+  \lean{SpinGlasses.parisiRecursion_const_mul,
+        SpinGlasses.convexOn_parisiRecursion_weight}
   \leanok
   \uses{thm:pp:weight-tangent, lem:pp:weight-lipschitz, lem:pp:constant-tangent, lem:pp:smooth-approximation}
-Let $f:\mathbb R\to\mathbb R$ be convex and Lipschitz, and fix the variances $\delta_0^2,\dots,\delta_{r-1}^2$. Then $(\zeta,x)\mapsto U_\zeta(x)$ is a convex function on $[0,1]^r\times\mathbb R$. The weights need not be monotone.
+Let $f:\mathbb R\to\mathbb R$ be convex and Lipschitz, and fix the variances $\delta_0^2,\dots,\delta_{r-1}^2$. Then $(\zeta,x)\mapsto U_\zeta(x)$ is a convex function on $[0,\infty)^r\times\mathbb R$. The weights need not be monotone.
 \end{theorem}
 \begin{proof}
   \leanok
-Let $a,b\ge0$, $a+b=1$, and let $(\zeta,x)$ and $(\zeta',x')$ be two points. Put $\bar\zeta=a\zeta+b\zeta'$ and $\bar x=ax+bx'$.
+Let $a,b\ge0$, $a+b=1$, and let $(\zeta,x)$ and $(\zeta',x')$ be two points. In Steps 1 to 3 the weights are in $[0,1]$. Put $\bar\zeta=a\zeta+b\zeta'$ and $\bar x=ax+bx'$.
 
 \emph{Step 1.} Let $f'$ and $f''$ be bounded and let all weights be positive. All second derivatives in the recursion are at most $L=\sup f''+\sup(f')^2$. Use Theorem~\ref{thm:pp:weight-tangent} with the base $(\bar\zeta,\bar x)$, once for $(\zeta,x)$ and once for $(\zeta',x')$, and add the two inequalities with the factors $a$ and $b$. The terms with $U_{\bar\zeta}'(\bar x)$ cancel because $a(x-\bar x)+b(x'-\bar x)=0$. The terms with the second moments cancel because $a(\zeta-\bar\zeta)+b(\zeta'-\bar\zeta)=0$. Hence
 \[
@@ -5024,6 +5030,8 @@ Divide every level into two levels with the variance $\delta_p^2/2$ and the same
 \emph{Step 2.} If some weights are $0$, replace $\zeta$ and $\zeta'$ by $(1-\varepsilon)\zeta+\varepsilon$ and $(1-\varepsilon)\zeta'+\varepsilon$. Then $\bar\zeta$ becomes $(1-\varepsilon)\bar\zeta+\varepsilon$. Let $\varepsilon\to0$ and use Lemma~\ref{lem:pp:weight-lipschitz}.
 
 \emph{Step 3.} For a general $f$ and $\varepsilon>0$ Lemma~\ref{lem:pp:smooth-approximation}(2) gives a convex smooth function $g$ with bounded $g'$ and $g''$ and $|g-f|\le\varepsilon$. The recursions of $f$ and $g$ differ by at most $\varepsilon$.
+
+\emph{Step 4.} Let all weights be at most $M>0$. The recursion of $Mf$ with the weights $\zeta/M$ is $M$ times the recursion of $f$ with the weights $\zeta$. So the claim follows from the first steps for the function $Mf$ and the weights $\zeta/M$, $\zeta'/M$.
 \end{proof}
 
 \begin{theorem}[The value at a path in terms of the distribution function]\label{thm:pp:path-weights}
@@ -5099,32 +5107,152 @@ Under the hypotheses of Theorem~\ref{thm:pp:law-convexity}(4) the functional $\m
 \end{remark}
 
 \begin{theorem}[The Parisi functional is convex]\label{thm:pp:parisi-functional-convex}
-  \lean{SpinGlasses.IsMonotonePath.comp_monotoneOn,
-        SpinGlasses.parisiFunctional_eq_monotonePathRecursion_sub,
-        SpinGlasses.exists_isMonotonePath_map_eq,
-        SpinGlasses.IsMonotonePath.integral_comp_eq_integral,
-        SpinGlasses.parisiFunctional_extension_eq_monotonePathRecursion_sub,
-        SpinGlasses.parisiFunctional_extension_le_sum}
+  \lean{SpinGlasses.parisiFunctionalOfLaw_le_sum}
   \leanok
-  \uses{thm:sg:parisi-extension, thm:pp:path-weights, thm:pp:law-convexity}
-Let $\psi,\theta$ be continuous on $[-1,1]$ and nondecreasing on $[0,1]$, with $\psi(0)\ge0$ and $\theta(0)=0$. Let $\mathscr P_{\psi,\theta}$ be the continuous extension of the Parisi functional to the laws on $[0,1]$ (Theorem~\ref{thm:sg:parisi-extension}).
+  \uses{def:sg:parisi-functional-law, thm:pp:law-convexity}
+Let $\psi,\theta$ be real functions on $[0,1]$, let $\psi$ be nondecreasing with $\psi(0)\ge0$, let $\theta$ be continuous, and let $f$ be convex and Lipschitz. If $\mu=\sum_ic_i\nu_i$ is a convex combination of laws on $[0,1]$, then $\mathscr P^f_{\psi,\theta}(\mu)\le\sum_ic_i\mathscr P^f_{\psi,\theta}(\nu_i)$ for the functional of Definition~\ref{def:sg:parisi-functional-law}. In particular this holds for the Parisi functional, where $f(x)=\log(2\cosh x)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The second term of the functional is an affine function of $\mu$. The law of $\psi\circ q_\mu$ is the image of $\mu$ under $\psi$, so Theorem~\ref{thm:pp:law-convexity}(1) gives the inequality for the first term.
+\end{proof}
+
+\section{Strict convexity and uniqueness of the minimizer}\label{sec:pp:strict-convexity}
+
+In this section the terminal function $f$ is twice differentiable with $|f'|\le D$ and $|f''|\le D_2$, and there are numbers $\kappa>0$ and $k$ with
+\begin{equation}\label{eq:pp:cosh-lower-bound}
+ f''(x)\ge\frac\kappa{\cosh(kx)}\qquad\text{for all }x .
+\end{equation}
+For $f(x)=\log(2\cosh x)$ we have $f''(x)=\cosh^{-2}x\ge1/\cosh(2x)$, because $\cosh(2x)=\cosh^2x+\sinh^2x$. So \eqref{eq:pp:cosh-lower-bound} holds with $\kappa=1$ and $k=2$. Some condition of this kind is necessary: for an affine $f$ the recursion is an affine function of the weights.
+
+\begin{lemma}[A lower bound of the variance for a tilted Gaussian law]\label{lem:pp:cramer-rao}
+  \lean{ProbabilityTheory.integral_sub_deriv_mul_tilted_gaussianReal,
+        ProbabilityTheory.sq_integral_deriv_tilted_gaussianReal_le_mul_variance,
+        ProbabilityTheory.integral_cosh_tilted_gaussianReal_le,
+        ProbabilityTheory.mul_inv_cosh_le_integral_tilted_gaussianReal}
+  \leanok
+Let $F$ be differentiable with $|F'|\le D$, and let $\nu$ be the law on $\mathbb R$ whose density with respect to the standard Gaussian law is proportional to $e^F$.
 \begin{enumerate}
-\item Let $q$ be a monotone path with the law $\mu$ on $[0,1]$. Every $\mu$ has such a path. With $F(x)=\log(2\cosh x)$,
+\item If $F'$ is differentiable with a bounded derivative, and $A$ is differentiable with a bounded derivative, then $\big(\int A'\,d\nu\big)^2\le\big(1-\int F''\,d\nu\big)\operatorname{Var}_\nu(A)$.
+\item For $a,b\in\mathbb R$, $\int\cosh(a+by)\,d\nu(y)\le e^{b^2/2+|b|D}\cosh a$ and $\int\frac{d\nu(y)}{\cosh(a+by)}\ge\frac{e^{-(b^2/2+|b|D)}}{\cosh a}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) An integration by parts gives $\int(y-F'(y))A(y)\,d\nu=\int A'\,d\nu$ for all differentiable $A$ with a bounded derivative. For $A=1$ the function $S(y)=y-F'(y)$ has mean $0$, and for $A=S$ we get $\int S^2\,d\nu=1-\int F''\,d\nu$. So $\int A'\,d\nu$ is the covariance of $S$ and $A$, and the claim is the Cauchy--Schwarz inequality. This is the inequality of Cram\'er and Rao for the shifts of $\nu$.
+
+(2) A shift of the Gaussian variable by $b$ gives $\int e^{by+F(y)}d\gamma=e^{b^2/2}\int e^{F(y+b)}d\gamma\le e^{b^2/2+|b|D}\int e^Fd\gamma$, and the same for $-b$. The second inequality follows from the first one and from $\int X^{-1}d\nu\ge(\int X\,d\nu)^{-1}$ for $X>0$.
+\end{proof}
+
+\begin{lemma}[The second moments of the derivative grow]\label{lem:pp:second-moment-growth}
+  \lean{SpinGlasses.integral_deriv_deriv_le_deriv_deriv_parisiRecursion_succ,
+        SpinGlasses.mul_inv_cosh_le_deriv_deriv_parisiRecursion,
+        SpinGlasses.mul_sq_le_parisiDerivSecondMoment_succ_sub}
+  \leanok
+  \uses{lem:pp:cramer-rao, thm:pp:recursion-derivatives, thm:pp:path-and-mean}
+Let $U$ be the first function of the recursion of $f$ with $r$ levels of the variances $\delta_p^2$ and the weights $\zeta_p\in[0,1]$. Put $T=\sum_{p<r}\delta_p^2$ and $\kappa_T=\kappa\,e^{-(k^2/2+|k|D)T}$. Let $\Phi_p(y)$ be the second moment of the derivative at the level $p$ for the starting point $y$. Then for all $x,y$ and all $p<r$
 \[
- \mathscr P_{\psi,\theta}(\mu)=\mathcal V_{F,\psi(1)}(\psi\circ q)-\frac12\Big(\theta(1)-\int\theta\,d\mu\Big).
+ U''(x)\ge\frac{\kappa_T}{\cosh(kx)},\qquad \Phi_{p+1}(y)-\Phi_p(y)\ge\delta_p^2\,\frac{\kappa_T^2}{\cosh^2(ky)} .
 \]
-\item If $\mu=\sum_ic_i\nu_i$ is a convex combination of laws on $[0,1]$, then $\mathscr P_{\psi,\theta}(\mu)\le\sum_ic_i\mathscr P_{\psi,\theta}(\nu_i)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $V$ be the function of the next level, and let $\langle\cdot\rangle$ be the mean for the law with density proportional to $e^{\zeta_0V(x+\delta_0G)}$. Then $U''(x)=\langle V''\rangle+\zeta_0\delta$ with a number $\delta\ge0$, which is the variance of $V'$. So $U''(x)\ge\langle V''\rangle$, and the first inequality follows by induction from Lemma~\ref{lem:pp:cramer-rao}(2). For $p=0$ the difference $\Phi_1-\Phi_0$ is the variance of $V'(y+\delta_0G)$ for this law. By Lemma~\ref{lem:pp:cramer-rao}(1) it is at least $\delta_0^2\langle V''\rangle^2$, since $V''\ge0$. Now use the first inequality for $V$ and Lemma~\ref{lem:pp:cramer-rao}(2). For $p>0$ the difference is the mean $\langle\cdot\rangle$ of the difference for the later levels, and $\langle X^2\rangle\ge\langle X\rangle^2$.
+\end{proof}
+
+\begin{theorem}[A gain in the convexity]\label{thm:pp:strict-weight-convexity}
+  \lean{SpinGlasses.affine_sub_mul_cosh_le_of_mul_inv_cosh_le,
+        SpinGlasses.affine_sub_le_parisiRecursion_of_level,
+        SpinGlasses.parisiRecursion_combination_add_sq_le,
+        SpinGlasses.exists_mul_le_abs_weighted_second_moments}
+  \leanok
+  \uses{lem:pp:step-tangent, thm:pp:weight-tangent, lem:pp:cramer-rao, lem:pp:second-moment-growth}
+Let $a,b\ge0$ with $a+b=1$, let $\zeta,\zeta'\in(0,1]^r$ and $\bar\zeta=a\zeta+b\zeta'$. Let $\Phi_p$ be the second moments of the derivative for the weights $\bar\zeta$ and the starting point $y$, let $L$ be a bound of the second derivatives in all recursions of $f$ with weights in $[0,1]$, and
+\[
+ J_i=\Phi_i\sum_{i\le p<r}(\zeta_p-\zeta_p')\delta_p^2+\sum_{p<i}(\zeta_p-\zeta_p')\delta_p^2\Phi_p,\qquad
+ C=\frac{D^2}{2\kappa}\,e^{|k|DT}\,e^{(k^2/2+|k|D)T}\cosh(ky).
+\]
+\begin{enumerate}
+\item For all $i\le r$ and every positive number $C'\ge C$
+\[
+ U_{\bar\zeta}(y)+\frac{(ab\,J_i)^2}{C'}\le a\,U_\zeta(y)+b\,U_{\zeta'}(y)+\sum_{p<r}\Big(\frac a{2\zeta_p}+\frac b{2\zeta_p'}\Big)\delta_p^4L^2 .
+\]
+\item Let $\Phi_{p+1}-\Phi_p\ge\eta\,\delta_p^2$ for all $p<r$, let $\zeta_p-\zeta_p'\ge d\ge0$ for all levels $p$ in an interval, and let this interval be the union of four consecutive intervals of levels, each with a total variance of at least $l$. Then $|J_i|\ge\frac12d\,\eta\,l^2$ for some $i\le r$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let first $\mu$ be discrete, with the parameters $\zeta$ and $0=q_0\le\dots\le q_r=1$. The first term of the Parisi functional is the mean over a Gaussian variable of the variance $\psi(q_0)$ of the recursion with the variances $\psi(q_{p+1})-\psi(q_p)$ and the weights $\zeta_p$. The mean is one more level with the weight $0$. So this term is the recursion for $\tau_0=0$ and $\tau_{p+1}=\psi(q_p)$, and by Theorem~\ref{thm:pp:path-weights}(1) it is $\mathcal V_{F,\psi(1)}(\psi\circ q)$. A summation by parts gives $\sum_{p<r}\zeta_p(\theta(q_{p+1})-\theta(q_p))=\theta(1)-\int\theta\,d\mu$. For a general $\mu$ take discrete laws $\mu_n\to\mu$. Their quantile paths converge almost everywhere to $q$. Both sides of the formula are continuous for this convergence.
+(1) \emph{The terminal function.} Let $|x-y|\le M$. By \eqref{eq:pp:cosh-lower-bound} and $\cosh(kt)\le e^{|k||t-y|}\cosh(ky)$, $f''\ge\rho=\kappa e^{-|k|M}/\cosh(ky)$ between $x$ and $y$. So for every $c$
+\[
+ f(x)\ge f(y)+f'(y)(x-y)+\tfrac\rho2(x-y)^2\ge f(y)+(f'(y)+c)(x-y)-\frac{c^2}{2\rho}.
+\]
+\emph{The recursion.} Let $\zeta^0$ be the weights of the base, let $g_p=(\zeta_p-\zeta_p^0)\delta_p^2$, and let $\varepsilon\in\mathbb R$. Use Lemma~\ref{lem:pp:step-tangent} at each level, as in Theorem~\ref{thm:pp:weight-tangent}, but with another slope. At the levels $p\ge i$ the slope is the derivative of the function of the level plus the constant $c=\varepsilon u_i$, where $u_i$ is the derivative at the level $i$. At the levels $p<i$ the slope is $1+\varepsilon$ times the derivative. The derivatives are a martingale. So the gain in addition to the tangent is $\varepsilon\sum_{p\ge i}g_p\Phi_i$ from the levels $p\ge i$, and $\varepsilon\sum_{p<i}g_p\Phi_p$ from the levels $p<i$. The loss is the mean of $c^2/(2\rho)$, which is at most $\varepsilon^2C$ for $x=y$ by Lemma~\ref{lem:pp:cramer-rao}(2). The displacements $x-y$ in the recursion stay bounded by $M=DT$.
 
-(2) The second term in (1) is an affine function of $\mu$. The law of $\psi\circ q$ is the image of $\mu$ under $\psi$, so Theorem~\ref{thm:pp:law-convexity}(1) for the convex function $F$ gives the inequality for the first term.
+\emph{The combination.} Apply this with the base $\bar\zeta$, once to $\zeta$ with $\varepsilon$ and once to $\zeta'$ with $-\varepsilon$. We have $\zeta-\bar\zeta=b(\zeta-\zeta')$ and $\zeta'-\bar\zeta=-a(\zeta-\zeta')$. In the convex combination the terms of the tangents cancel, and the gain is $2ab\,\varepsilon J_i-\varepsilon^2C'$. Take $\varepsilon=abJ_i/C'$.
+
+(2) Let $\varphi_i=\sum_{i\le p<r}(\zeta_p-\zeta_p')\delta_p^2$. Then $J_{i+1}-J_i=\varphi_{i+1}(\Phi_{i+1}-\Phi_i)$. On the interval $\varphi$ decreases by at least $dl$ on each of the four parts. So $\varphi\ge dl$ on the first part, or $\varphi\le-dl$ on the last part. On this part $J$ changes by at least $dl\cdot\eta l$, so $|J_i|\ge\frac12d\eta l^2$ at one of its two end points.
+\end{proof}
+
+\begin{theorem}[Strict convexity in the law of the path]\label{thm:pp:strict-law-convexity}
+  \lean{ProbabilityTheory.exists_forall_mem_Ico_le_cdf_sub,
+        SpinGlasses.monotonePathRecursion_lt_of_map_eq}
+  \leanok
+  \uses{thm:pp:strict-weight-convexity, lem:pp:second-moment-growth, thm:pp:path-weights, lem:pp:weight-lipschitz}
+Let $q,p,p'$ be monotone paths with values in $[0,T]$, and let $\mu_q=a\mu_p+b\mu_{p'}$ with $a,b>0$. If $\mu_p\ne\mu_{p'}$, then $\mathcal V_{f,T}(q)<a\,\mathcal V_{f,T}(p)+b\,\mathcal V_{f,T}(p')$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $w,w'$ be the distribution functions of $\mu_p$ and $\mu_{p'}$. They are right-continuous and different, so there are an interval $[t,t+s)$ and $d>0$ with $w-w'\ge d$ on it, after an exchange of $p$ and $p'$. This interval is in $[0,T)$, since $w=w'$ outside of $[0,T)$. Consider the recursions with $N$ levels of the variance $T/N$ and the weights $(1-e)w(jT/N)+e$ and $(1-e)w'(jT/N)+e$ with $0<e\le\frac12$. For large $N$ the levels in $[t,t+s)$ contain four consecutive intervals of the total variance at least $s/10$. By Lemma~\ref{lem:pp:second-moment-growth} and Theorem~\ref{thm:pp:strict-weight-convexity} there is $G>0$, which depends on neither $N$ nor $e$, such that for these recursions, started at $0$,
+\[
+ U_{\bar\zeta}(0)+G\le a\,U_\zeta(0)+b\,U_{\zeta'}(0)+\frac{T^2L^2}{2eN}.
+\]
+By Lemma~\ref{lem:pp:weight-lipschitz} the recursion changes by at most $\frac12D^2Te$ if the weights $w$ are replaced by $(1-e)w+e$. Choose $e$ with $D^2Te\le G/2$, and let $N\to\infty$. By Theorem~\ref{thm:pp:path-weights}(2) the inequality of the theorem holds with the gap $G/2$.
+\end{proof}
+
+\begin{theorem}[The minimizer for the perceptron is unique]\label{thm:pp:unique-minimizer}
+  \lean{SpinGlasses.IsMonotonePath.exists_map_eq_add,
+        SpinGlasses.ae_eq_of_add_isingEntropy_le,
+        SpinGlasses.IsPathContinuous.exists_isMonotonePath_eq_and_forall_ae_eq,
+        SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq}
+  \leanok
+  \uses{thm:pp:strict-law-convexity, thm:pp:law-convexity, thm:pp:monotone-formula}
+\begin{enumerate}
+\item Let $V$ be a real function of the monotone paths with values in $[0,T]$ that is continuous for the convergence almost everywhere. Suppose that $V(q)<\frac12V(p)+\frac12V(p')$ whenever $\mu_q=\frac12\mu_p+\frac12\mu_{p'}$ and $\mu_p\ne\mu_{p'}$. If $\inf_q(V(q)+S(q))$ is finite, then it is attained, and two minimizers are equal almost everywhere.
+\item Let $\alpha>0$, and let $f$ be as in this section. Then the variational formula $\mathscr P_f(\alpha)=\inf_q(\alpha\mathcal V_{f,1}(q)+S(q))$ has exactly one minimizer, up to null sets.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) A minimizer exists by compactness of the monotone paths and lower semicontinuity of $V+S$. Let $p,p'$ be minimizers with $\mu_p\ne\mu_{p'}$, and let $q$ be the quantile function of $\frac12\mu_p+\frac12\mu_{p'}$. The entropy is convex in the law (Theorem~\ref{thm:pp:law-convexity}(3)), and $S(p),S(p')$ are finite. So $V(q)+S(q)$ is smaller than the infimum, a contradiction. Hence $\mu_p=\mu_{p'}$, and monotone paths with the same law are equal almost everywhere. (2) Use (1) for $V=\alpha\mathcal V_{f,1}$ and Theorem~\ref{thm:pp:strict-law-convexity}.
+\end{proof}
+
+\begin{theorem}[The Parisi measure is unique]\label{thm:pp:parisi-measure-unique}
+  \lean{SpinGlasses.parisiFunctionalOfLaw_lt_of_eq_add,
+        SpinGlasses.existsUnique_forall_parisiFunctionalOfLaw_le,
+        SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum,
+        SpinGlasses.continuousOn_and_monotoneOn_mixed_pSpin,
+        SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum_iff}
+  \leanok
+  \uses{thm:pp:strict-law-convexity, thm:pp:parisi-functional-convex, thm:sg:parisi-extension}
+Let $\psi,\theta$ be continuous on $[0,1]$, let $\psi$ be strictly increasing on $[0,1]$, and $\psi(0)\ge0$.
+\begin{enumerate}
+\item For $f$ as in this section the functional $\mathscr P^f_{\psi,\theta}$ is strictly convex: $\mathscr P^f_{\psi,\theta}(a\nu+b\nu')<a\mathscr P^f_{\psi,\theta}(\nu)+b\mathscr P^f_{\psi,\theta}(\nu')$ for $\nu\ne\nu'$ and $a,b>0$ with $a+b=1$. It has exactly one minimizer among the laws on $[0,1]$.
+\item There is exactly one law $\mu$ on $[0,1]$ with $\mathscr P_{\psi,\theta}(\mu)=\mathscr P^*_{\psi,\theta}$.
+\item Let $\xi(x)=\sum_pc_px^p$ with $c_p\ge0$, $c_0=0$ and $\sum_ppc_p<\infty$, and let $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$. There is exactly one law $\mu$ on $[0,1]$ with $\mathscr P_{\xi',\theta}(\mu)=\mathscr P^*[c]$ if and only if $c_p>0$ for some $p\ge2$.
+\end{enumerate}
+In particular the Parisi measure of the Sherrington--Kirkpatrick model, where only $c_2>0$, is unique at every positive inverse temperature.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Since $\psi$ is injective, the paths $\psi\circ q_\nu$ and $\psi\circ q_{\nu'}$ have different laws for $\nu\ne\nu'$. So the first term of the functional is strictly convex by Theorem~\ref{thm:pp:strict-law-convexity}, and the second term is affine. The functional is continuous on a compact space (Theorem~\ref{thm:sg:parisi-extension}(2)), so a minimizer exists, and the midpoint of two different minimizers would have a smaller value. (2) The function $\log(2\cosh x)$ satisfies \eqref{eq:pp:cosh-lower-bound}, and $\mathscr P^*_{\psi,\theta}$ is the minimum by Theorem~\ref{thm:sg:parisi-extension}(4).
+
+(3) If $c_p>0$ for some $p\ge2$, then $\xi'(x)=\sum_ppc_px^{p-1}$ is strictly increasing on $[0,1]$, and (2) applies. If $c_p=0$ for all $p\ge2$, then $\xi(x)=c_1x$, so $\xi'=c_1$ is constant and $\theta=0$. Then $\mathscr P_{\xi',\theta}(\mu)=\mathcal V_{f,c_1}(c_1)$ for every $\mu$, and every law on $[0,1]$ is a minimizer.
 \end{proof}
 
 \begin{remark}[Comparison with Auffinger and Chen]\label{rem:pp:auffinger-chen}
-For $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$ Theorem~\ref{thm:pp:parisi-functional-convex} is the convexity of the Parisi functional of the Sherrington--Kirkpatrick model and of the mixed $p$-spin models. This is a theorem of A. Auffinger and W.-K. Chen, \emph{The Parisi formula has a unique minimizer} (2015). They write the solution of the Parisi equation as the value of a stochastic control problem in continuous time, and use It\^o's formula. The proof here uses only the recursion with finitely many levels: one Gaussian step has a tangent (Lemma~\ref{lem:pp:step-tangent}), and the error disappears when the levels are divided. No stochastic calculus is needed, and the terminal function can be any convex Lipschitz function. Auffinger and Chen also prove strict convexity, which gives the uniqueness of the minimizer. Strict convexity is not proved in this section.
+For $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$ Theorems~\ref{thm:pp:parisi-functional-convex} and~\ref{thm:pp:parisi-measure-unique} give the convexity of the Parisi functional of the Sherrington--Kirkpatrick model and of the mixed $p$-spin models, and the uniqueness of the Parisi measure. These are theorems of A. Auffinger and W.-K. Chen, \emph{The Parisi formula has a unique minimizer} (2015). They write the solution of the Parisi equation as the value of a stochastic control problem in continuous time, and use It\^o's formula and the optimal control process. The proof here uses only the recursion with finitely many levels. One Gaussian step has a tangent (Lemma~\ref{lem:pp:step-tangent}), and the error disappears when the levels are divided. For the strict convexity one changes the slope of the tangent at a part of the levels. This is a discrete form of one explicit control, not of the optimal one, and it gives an explicit gain. No stochastic calculus is needed, and the terminal function can be any function with \eqref{eq:pp:cosh-lower-bound}. The case in which only $c_1$ is positive must be excluded: by part (3) of Theorem~\ref{thm:pp:parisi-measure-unique} the functional is then constant.
+
+Uniqueness of the Parisi measure does not say that the law of the overlap in the Sherrington--Kirkpatrick model converges to it.
 \end{remark}
 
 \section{Large deviations of the fields}\label{sec:pp:field-ldp}

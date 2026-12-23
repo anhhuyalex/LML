@@ -22,6 +22,8 @@ Lemmas on negative quadratic upper bounds for a real function `ψ`:
 * `le_sub_mul_sq_norm_of_hasFDerivAt`: on a normed space, `ψ' x (x - m) ≤ -κ ‖x - m‖²` on the
   segment from `m` to `z` implies `ψ z ≤ ψ m - κ / 2 * ‖z - m‖²`. No sign of `κ` is assumed. The
   version on the line is `le_sub_mul_sq_of_hasDerivAt`.
+* `add_mul_sub_add_mul_sq_le_of_le_deriv_deriv`: the lower bound of `f` by the tangent plus
+  `a / 2 * (x - y)²`, if `a ≤ f''`.
 * `exists_pos_forall_abs_sub_lt_le_neg_mul_sq`: near a critical point with negative second
   derivative, `ψ z ≤ ψ a - c (z - a)²`.
 * `exists_pos_forall_exists_mem_le_neg_mul_sq`: on any proper normed space, a strict gap off a
@@ -79,6 +81,25 @@ theorem le_sub_mul_sq_of_hasDerivAt {f f' : ℝ → ℝ} {m z κ : ℝ}
     le_sub_mul_sq_norm_of_hasFDerivAt (f' := fun t => ContinuousLinearMap.toSpanSingleton ℝ (f' t))
       (fun t ht => (hf t (segment_eq_uIcc m z ▸ ht)).hasFDerivAt)
       (fun t ht => by simpa [mul_comm] using h t (segment_eq_uIcc m z ▸ ht))
+
+/-- **A lower bound by the tangent plus a quadratic function.** If `a ≤ f''` between `y` and `x`,
+then `f y + f' y (x - y) + a / 2 * (x - y)² ≤ f x`. -/
+theorem add_mul_sub_add_mul_sq_le_of_le_deriv_deriv {f f' f'' : ℝ → ℝ} {a x y : ℝ}
+    (hf : ∀ t ∈ uIcc y x, HasDerivAt f (f' t) t) (hf' : ∀ t ∈ uIcc y x, HasDerivAt f' (f'' t) t)
+    (ha : ∀ t ∈ uIcc y x, a ≤ f'' t) : f y + f' y * (x - y) + a / 2 * (x - y) ^ 2 ≤ f x := by
+  have hmv := (convex_uIcc y x).mul_sub_le_image_sub_of_le_deriv
+    (fun t ht => (hf' t ht).continuousAt.continuousWithinAt)
+    (fun t ht => (hf' t (interior_subset ht)).differentiableAt.differentiableWithinAt)
+    (C := a) fun t ht => by
+      rw [(hf' t (interior_subset ht)).deriv]
+      exact ha t (interior_subset ht)
+  have h := le_sub_mul_sq_of_hasDerivAt (f := fun t => f' y * t - f t) (f' := fun t => f' y - f' t)
+    (κ := a) (fun t ht => (((hasDerivAt_id t).const_mul (f' y)).sub (hf t ht)).congr_deriv
+      (by rw [mul_one])) fun t ht => by
+      rcases le_total y t with hyt | hyt
+      · linarith [mul_le_mul_of_nonneg_right (hmv y left_mem_uIcc t ht hyt) (sub_nonneg.2 hyt)]
+      · linarith [mul_le_mul_of_nonneg_right (hmv t ht y left_mem_uIcc hyt) (sub_nonneg.2 hyt)]
+  linarith
 
 /-- **Local quadratic upper bound.** If `ψ` has derivative `ψ'` near `a`, `ψ' a = 0`, and `ψ'`
 has negative derivative `ψ''` at `a`, then `ψ z ≤ ψ a - c (z - a)²` near `a`. -/

@@ -217,8 +217,7 @@ theorem IsMonotonePath.abs_parisiRecursion_measureReal_Iic_sub_le (hq : IsMonoto
         (fun _ => √(T / N)) 0 - monotonePathRecursion f T q| ≤ K ^ 2 / 2 * (T / N) := by
   have hd : 0 ≤ T / N := div_nonneg hq.nonneg_total N.cast_nonneg
   have hNd : N * (T / N) = T := by field_simp
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-  have := (Measure.isProbabilityMeasure_map_iff hq.aemeasurable).2 this
+  have := (Measure.isProbabilityMeasure_map_iff hq.aemeasurable).2 inferInstance
   set w : ℕ → ℝ := fun p => ((volume.restrict (Ioo (0 : ℝ) 1)).map q).real (Iic (p * (T / N)))
   have hτ : Monotone fun p : ℕ => (p : ℝ) * (T / N) := fun a b hab =>
     mul_le_mul_of_nonneg_right (Nat.cast_le.2 hab) hd

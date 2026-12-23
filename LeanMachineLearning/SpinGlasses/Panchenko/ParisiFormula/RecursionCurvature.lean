@@ -37,14 +37,38 @@ namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {D D₂ K M : ℝ}
 
-/-- One step of the recursion: the two inequalities behind the bounds of the second derivative. -/
-private theorem parisiRecursion_one_level_bounds (hf : Differentiable ℝ f)
+/-- **The second derivative after one more level** with a nonnegative weight is at least the tilted
+mean of the second derivative. The difference is the weight times the variance of the first
+derivative. -/
+theorem integral_deriv_deriv_le_deriv_deriv_parisiRecursion_succ (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (ζ δ : ℕ → ℝ) :
-    (0 ≤ ζ 0 → (∀ x, K ≤ deriv (deriv f) x) →
-        ∀ x, K ≤ deriv (deriv (parisiRecursion f 1 ζ δ)) x) ∧
-      (ζ 0 ≤ 1 → (∀ x, deriv (deriv f) x + deriv f x ^ 2 ≤ M) → ∀ x,
-        deriv (deriv (parisiRecursion f 1 ζ δ)) x + deriv (parisiRecursion f 1 ζ δ) x ^ 2 ≤ M) := by
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (r : ℕ) {ζ : ℕ → ℝ} (h0 : 0 ≤ ζ 0) (δ : ℕ → ℝ) (x : ℝ) :
+    ∫ z, deriv (deriv (parisiRecursion f r (fun p => ζ (p + 1)) fun p => δ (p + 1))) (x + δ 0 * z)
+        ∂(gaussianReal 0 1).tilted (fun z =>
+          ζ 0 * parisiRecursion f r (fun p => ζ (p + 1)) (fun p => δ (p + 1)) (x + δ 0 * z)) ≤
+      deriv (deriv (parisiRecursion f (r + 1) ζ δ)) x := by
+  obtain ⟨e1, e2, e3, e4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ r
+    (fun p => ζ (p + 1)) fun p => δ (p + 1)
+  have hm := e1.continuous.measurable
+  have hO := (e1.lipschitzWith_of_abs_deriv_le e2).isBigO_one_add_abs
+  have h1 := parisiRecursionMean_add_const_mul hm hO (measurable_deriv _) e4
+    ((measurable_deriv _).pow_const 2) (fun x => by
+      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (e2 x) 2) (ζ 0) 1 ζ δ x
+  have h2 := sq_parisiRecursionMean_le hm hO (measurable_deriv _) e2 1 ζ δ x
+  rw [← (deriv_parisiRecursion e1 e2 1 ζ δ).2.2] at h2
+  have h3 := parisiRecursion_succ_heat hf hD hf' hD₂ r ζ δ x
+  have h4 : parisiRecursion (parisiRecursion f r (fun p => ζ (p + 1)) fun p => δ (p + 1)) 1 ζ δ =
+      parisiRecursion f (r + 1) ζ δ := rfl
+  rw [h4] at h2
+  simp only [parisiRecursionMean_succ, parisiRecursionMean_zero, parisiRecursion_zero] at h1 h2 h3
+  linarith [mul_le_mul_of_nonneg_left h2 h0]
+
+/-- One step of the recursion: the inequality behind the upper bound of the second derivative. -/
+private theorem deriv_deriv_add_sq_deriv_parisiRecursion_one_le (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (ζ δ : ℕ → ℝ) (h0 : ζ 0 ≤ 1)
+    (hM : ∀ x, deriv (deriv f) x + deriv f x ^ 2 ≤ M) (x : ℝ) :
+    deriv (deriv (parisiRecursion f 1 ζ δ)) x + deriv (parisiRecursion f 1 ζ δ) x ^ 2 ≤ M := by
   have hm := hf.continuous.measurable
   have hO := (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
   have hsq (x : ℝ) : |deriv f x ^ 2| ≤ D ^ 2 := by
@@ -61,20 +85,15 @@ private theorem parisiRecursion_one_level_bounds (hf : Differentiable ℝ f)
     have := isProbabilityMeasure_tilted_parisiRecursion hm hO 0 (fun p => ζ (p + 1))
       (fun p => δ (p + 1)) (ζ 0) x (δ 0)
     simp [parisiRecursionMean_succ, parisiRecursionMean_zero]
-  refine ⟨fun h0 hK x => ?_, fun h0 hM x => ?_⟩
-  · have h3 := parisiRecursionMean_mono hm hO measurable_const (fun _ => le_rfl)
-      (measurable_deriv (deriv f)) hD₂ hK 1 ζ δ x
-    rw [hc] at h3
-    linarith [hheat x, h1 x, mul_le_mul_of_nonneg_left (h2 x) h0]
-  · have h3 := parisiRecursionMean_mono (A := fun x => deriv (deriv f) x + 1 * deriv f x ^ 2)
-      (B := fun _ => M) hm hO ((measurable_deriv (deriv f)).add (
-          ((measurable_deriv f).pow_const 2).const_mul 1))
-      (C := D₂ + D ^ 2) (fun x => by
-        rw [one_mul]; exact (abs_add_le _ _).trans (add_le_add (hD₂ x) (hsq x)))
-      measurable_const (fun _ => le_rfl) (fun x => by rw [one_mul]; exact hM x) 1 ζ δ x
-    rw [hc, parisiRecursionMean_add_const_mul hm hO (measurable_deriv (deriv f)) hD₂
-      ((measurable_deriv f).pow_const 2) hsq] at h3
-    linarith [hheat x, h1 x, mul_le_mul_of_nonneg_left (h2 x) (sub_nonneg.2 h0)]
+  have h3 := parisiRecursionMean_mono (A := fun x => deriv (deriv f) x + 1 * deriv f x ^ 2)
+    (B := fun _ => M) hm hO ((measurable_deriv (deriv f)).add (
+      ((measurable_deriv f).pow_const 2).const_mul 1))
+    (C := D₂ + D ^ 2) (fun x => by
+      rw [one_mul]; exact (abs_add_le _ _).trans (add_le_add (hD₂ x) (hsq x)))
+    measurable_const (fun _ => le_rfl) (fun x => by rw [one_mul]; exact hM x) 1 ζ δ x
+  rw [hc, parisiRecursionMean_add_const_mul hm hO (measurable_deriv (deriv f)) hD₂
+    ((measurable_deriv f).pow_const 2) hsq] at h3
+  linarith [hheat x, h1 x, mul_le_mul_of_nonneg_left (h2 x) (sub_nonneg.2 h0)]
 
 /-- **A lower bound of the second derivative passes through the recursion,** for nonnegative
 weights. -/
@@ -84,10 +103,20 @@ theorem le_deriv_deriv_parisiRecursion (hf : Differentiable ℝ f) (hD : ∀ x, 
       ∀ x, K ≤ deriv (deriv (parisiRecursion f r ζ δ)) x
   | 0, _, _, _, x => hK x
   | r + 1, ζ, δ, hζ, x => by
-    obtain ⟨h1, h2, h3, h4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ r
+    obtain ⟨-, -, -, h4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ r
       (fun p => ζ (p + 1)) fun p => δ (p + 1)
-    exact (parisiRecursion_one_level_bounds (M := 0) h1 h2 h3 h4 ζ δ).1 (hζ 0 r.succ_pos)
-      (le_deriv_deriv_parisiRecursion hf hD hf' hD₂ hK _ fun p hp => hζ _ (Nat.succ_lt_succ hp)) x
+    have := isProbabilityMeasure_tilted_parisiRecursion hf.continuous.measurable
+      (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs r (fun p => ζ (p + 1))
+      (fun p => δ (p + 1)) (ζ 0) x (δ 0)
+    have h := (integral_mono (integrable_const K) (.of_bound (Measurable.aestronglyMeasurable (by
+      have := measurable_deriv (deriv (parisiRecursion f r (fun p => ζ (p + 1))
+        fun p => δ (p + 1)))
+      fun_prop)) _ (ae_of_all _ fun z => h4 _)) fun z =>
+        le_deriv_deriv_parisiRecursion hf hD hf' hD₂ hK (fun p => δ (p + 1))
+          (fun p hp => hζ _ (Nat.succ_lt_succ hp)) _).trans
+      (integral_deriv_deriv_le_deriv_deriv_parisiRecursion_succ hf hD hf' hD₂ r (hζ 0 r.succ_pos) δ
+        x)
+    simpa using h
 
 /-- **An upper bound of `f'' + (f')²` passes through the recursion,** for weights at most `1`. -/
 theorem deriv_deriv_add_sq_deriv_parisiRecursion_le (hf : Differentiable ℝ f)
@@ -99,7 +128,7 @@ theorem deriv_deriv_add_sq_deriv_parisiRecursion_le (hf : Differentiable ℝ f)
   | r + 1, ζ, δ, hζ, x => by
     obtain ⟨h1, h2, h3, h4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ r
       (fun p => ζ (p + 1)) fun p => δ (p + 1)
-    exact (parisiRecursion_one_level_bounds (K := 0) h1 h2 h3 h4 ζ δ).2 (hζ 0 r.succ_pos)
+    exact deriv_deriv_add_sq_deriv_parisiRecursion_one_le h1 h2 h3 h4 ζ δ (hζ 0 r.succ_pos)
       (deriv_deriv_add_sq_deriv_parisiRecursion_le hf hD hf' hD₂ hM _
         fun p hp => hζ _ (Nat.succ_lt_succ hp)) x
 
