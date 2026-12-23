@@ -406,10 +406,11 @@ theorem integral_patternArray_correction_add_covariance_eq_of_tendsto {ι : Type
         |g patternArray[N i, u', u'', ω.1, σ]| ≤ K) :
       ∀ᵐ X ∂(Λ i : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), |g X| ≤ K := by
     rw [hΛ i]
-    exact Measure.ae_bind_map_of_forall
+    exact (Measure.ae_bind_map_iff
       (Measure.measurable_infinitePi_const (Measure.count.measurable_tilted
         (measurable_patternEnergy (M := M i) (hH i) huc)))
-      (measurable_patternArray hu'm hu''m) (measurableSet_le hg.abs.measurable measurable_const) hK
+      (measurable_patternArray hu'm hu''m) (measurableSet_le hg.abs.measurable
+        measurable_const)).2 (.of_forall fun ω => .of_forall (hK ω))
   refine ProbabilityMeasure.integral_eq_of_tendsto_integral_sub hlim (by fun_prop) (by fun_prop)
     ((hle hD₂₃).and (hle hD₁) |>.mono fun i hi => (hae i (by fun_prop) fun ω σ =>
       abs_patternCorrection_add_le hu'b hu''b hxu' _).mono fun X hX =>

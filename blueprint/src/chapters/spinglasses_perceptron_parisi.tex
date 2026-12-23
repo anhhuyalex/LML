@@ -1380,7 +1380,7 @@ with independent standard Gaussian variables $\xi$. Then there are parameters $y
 $(N_i^{-1}\sigma^k\cdot\sigma^{k'})_{k,k'\ge1}$ for independent samples $\sigma^1,\sigma^2,\dots$ from the Gibbs measure with the parameters $y_i$, averaged over the patterns and $\xi$. Then every weak limit of the
 $\Lambda_i$, along every finer filter, is the law of a positive semidefinite array with the diagonal $1$ that is invariant under finite permutations and satisfies the Ghirlanda--Guerra identities.
 
-\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. One sequence of good sets works for any nonempty finite family of pattern counts. Intersect the sets for the individual counts. The probability of this finite intersection tends to $1$ by the union bound. The general form behind it: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
+\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. One sequence of good sets works for any finite family of pattern counts. Intersect the sets for the individual counts. The probability of this finite intersection tends to $1$ by the union bound. The general form behind it: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1402,6 +1402,7 @@ a Gaussian field whose covariance is the overlap. This section computes the limi
   \lean{MeasureTheory.lintegral_ofReal_abs_sub_eq_of_monotoneOn,
         MeasureTheory.tendsto_integral_abs_sub_of_tendsto_map,
         MeasureTheory.ae_eq_of_monotoneOn_of_map_eq,
+        MeasureTheory.ae_tendsto_of_monotoneOn_of_tendsto_map,
         MeasureTheory.exists_monotoneOn_map_restrict_Ioo_eq}
   \leanok
 Let $\mu$ be a probability measure on $\mathbb R$ that is concentrated on a set $s$, and let $p,q,p_n$ be nondecreasing on $s$.
@@ -1410,6 +1411,7 @@ Let $\mu$ be a probability measure on $\mathbb R$ that is concentrated on a set 
 \item If $p$ and $q$ have the same law under $\mu$, then $p=q$ almost everywhere.
 \item If $p_n$ and $q$ have values in $[a,b]$ on $s$ and the laws of $p_n$ converge weakly to the law of $q$, then $\int|p_n-q|\,d\mu\to0$.
 \item Every probability measure on $[a,b]$ is the law of a nondecreasing function $(0,1)\to[a,b]$ under the uniform law on $(0,1)$.
+\item Let $p_n$ and $q$ be nondecreasing on $(0,1)$, with no bound. If the laws of $p_n$ under the uniform law on $(0,1)$ converge weakly to the law of $q$, then $p_n\to q$ almost everywhere on $(0,1)$. No subsequence is needed.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -1422,6 +1424,8 @@ $s$, so one contains the other, and the measure of their difference is $|\mu(p\l
 (3) The integrand on the right of (1) is at most $1$, vanishes outside $[a,b)$, and converges to $0$ at every $x$ with $\mu(q=x)=0$, that is, for all but countably many $x$. Use dominated convergence.
 
 (4) Let $F(x)$ be the measure of $(-\infty,x]$. Take $p(u)=\inf\{x:u\le F(x)\}$. Since $F$ is continuous from the right, $p(u)\le x$ holds exactly for $u\le F(x)$.
+
+(5) By (2), $p_n$ and $q$ agree almost everywhere with the quantile functions of their laws. The distribution functions converge at every continuity point of the limit, and these points are dense. So the quantile functions converge at every continuity point of the limiting quantile function, that is, for all but countably many $u$.
 \end{proof}
 
 \begin{lemma}[The free energy of one random field]\label{lem:pp:field-log-partition}
@@ -2530,7 +2534,7 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
         SpinGlasses.integral_patternCorrection_add_patternCovariance_eq,
         MeasureTheory.Measure.integral_bind_map_infinitePi_comp,
         MeasureTheory.Measure.measurable_map_of_measurable_of_measurable_uncurry,
-        MeasureTheory.Measure.ae_bind_map_of_forall,
+        MeasureTheory.Measure.ae_bind_map_iff,
         MeasureTheory.ProbabilityMeasure.integral_eq_of_tendsto_integral_sub,
         SpinGlasses.integral_patternArray_correction_add_covariance_eq,
         SpinGlasses.integral_patternArray_correction_add_covariance_eq_of_tendsto}
@@ -2572,7 +2576,7 @@ The overlaps lie in $[-1,1]$. By the bound on $M_i/N_i$, we have $|B_N|\le A\|u'
 \end{proof}
 
 \begin{lemma}[With one spin the empirical covariance stays random]\label{lem:pp:one-spin}
-  \lean{MeasureTheory.Measure.map_bind_map_eq_map_of_forall,
+  \lean{MeasureTheory.Measure.map_bind_map_eq_map_of_ae,
         SpinGlasses.mul_self_comp_patternField_one,
         SpinGlasses.not_ae_sum_mul_self_eq_const,
         SpinGlasses.not_ae_patternArray_one_spin_eq_const_of_tendsto,
@@ -2808,7 +2812,7 @@ Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ who
 \end{proof}
 
 \begin{theorem}[Exchangeability of the spins]\label{thm:pp:spin-exchangeability}
-  \lean{MeasureTheory.integral_eq_integral_average_of_perm_equivariant,
+  \lean{MeasureTheory.integral_eq_integral_average_of_measurePreserving,
         MeasureTheory.Measure.isProbabilityMeasure_bind_infinitePi_count_tilted,
         SpinGlasses.integral_mul_spin_mul_spin_eq_integral_mul_overlap,
         SpinGlasses.identDistrib_perturbedPerceptronEnergy_comp_perm,
@@ -2822,13 +2826,13 @@ The replicas of the perturbed perceptron have this invariance, for every measura
 \end{theorem}
 \begin{proof}
   \leanok
-The left side does not depend on $i$, because the overlaps are invariant under a permutation of the sites. Take the mean over $i$. For the perceptron, a permutation of the sites moves the i.i.d.\ coordinates of the patterns and of the tensors in the perturbation, and the law of the disorder does not change.
+The left side does not depend on $i$, because the overlaps are invariant under the transposition of two sites. Take the mean over $i$. For the perceptron, a permutation of the sites moves the i.i.d.\ coordinates of the patterns and of the tensors in the perturbation, and the law of the disorder does not change.
 \end{proof}
 
 \begin{theorem}[The free energy of one fresh spin]\label{thm:pp:fresh-spin}
   \lean{SpinGlasses.IsQuantilePath.comp,
         SpinGlasses.IsQuantilePath.tendsto_integral_abs_sub,
-        SpinGlasses.IsQuantilePath.exists_seq_tendsto_ae,
+        SpinGlasses.IsQuantilePath.ae_tendsto,
         SpinGlasses.IsStepPath.stepPath_comp,
         SpinGlasses.tendsto_integral_mul_of_isMonotonePath,
         SpinGlasses.exists_subseq_tendsto_conditionalMean,
@@ -2855,7 +2859,7 @@ Then $\mathbb E\log\langle\cosh g_n\rangle$ converges to a number $L$, and the q
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh g_n\rangle$ and the averages in (3) are continuous functions $\Phi$ and $\Psi_D$ of the law of $(R,B)$. So the limits exist, and $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ at the limit law. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of $S$ by cascades with step paths $s_m$. The step paths converge in $L^1(0,1)$ to the quantile path $s$ of $S_{12}$, and almost everywhere along a subsequence. Put $q_m=\theta_1(s_m)\to p$ and $h_m=\theta_2(s_m)\to a(p)$. At the cascade, $\Phi=\ell(h_m)+h_m(1)/2$ with $h_m(1)=a(1)$, and $\Psi_D=\int_0^1D(q_m)\rho_{h_m}$ by Theorem~\ref{thm:pp:cascade-field-overlap}. Hence $\ell(h_m)\to L-a(1)/2$ and $\int D(q_m)\rho_{h_m}\to\int D(p)p$. The last limit gives $\int h_m\rho_{h_m}\to\int a(p)p$: a subsequence of $\rho_{h_m}$ converges to a path whose conditional mean given $p$ is $p$. For a step path, $S(\rho_h)=\ell(h)+\frac12\int h\rho_h$. So $S(\rho_{h_m})$ converges, and Theorem~\ref{thm:pp:entropy-semicontinuity}(3) bounds $S(p)$ by its limit.
+By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh g_n\rangle$ and the averages in (3) are continuous functions $\Phi$ and $\Psi_D$ of the law of $(R,B)$. So the limits exist, and $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ at the limit law. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of $S$ by cascades with step paths $s_m$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_m=\theta_1(s_m)\to p$ and $h_m=\theta_2(s_m)\to a(p)$. At the cascade, $\Phi=\ell(h_m)+h_m(1)/2$ with $h_m(1)=a(1)$, and $\Psi_D=\int_0^1D(q_m)\rho_{h_m}$ by Theorem~\ref{thm:pp:cascade-field-overlap}. Hence $\ell(h_m)\to L-a(1)/2$ and $\int D(q_m)\rho_{h_m}\to\int D(p)p$. The last limit gives $\int h_m\rho_{h_m}\to\int a(p)p$: a subsequence of $\rho_{h_m}$ converges to a path whose conditional mean given $p$ is $p$. For a step path, $S(\rho_h)=\ell(h)+\frac12\int h\rho_h$. So $S(\rho_{h_m})$ converges, and Theorem~\ref{thm:pp:entropy-semicontinuity}(3) bounds $S(p)$ by its limit.
 \end{proof}
 
 \section{The planned limit theorem}\label{sec:pp:planned}

@@ -389,10 +389,10 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
     (by simp only [comp_apply, hq0, hθ₁0])
   have hstep₂ := fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hm₂ n)
     (by simp only [comp_apply, hq0, hθ₂0])
-  obtain ⟨ns, hns, hlimP⟩ := IsQuantilePath.exists_seq_tendsto_ae hΓ' hquant hP'
-  have hΓΘ : Tendsto (fun n => (Γ' (ns n)).map Θ) atTop (𝓝 Λ') := by
+  have hlimP := IsQuantilePath.ae_tendsto hΓ' hquant hP'
+  have hΓΘ : Tendsto (fun n => (Γ' n).map Θ) atTop (𝓝 Λ') := by
     rw [← hΘΓ]
-    exact (((ProbabilityMeasure.continuous_map hΘ).tendsto ΓS).comp hΓ').comp hns.tendsto_atTop
+    exact ((ProbabilityMeasure.continuous_map hΘ).tendsto ΓS).comp hΓ'
   -- the values of the two functionals
   obtain ⟨Φ, hΦ, hΦc⟩ := exists_continuousMap_integral_log_integral_cosh (max v (a 1).toNNReal)
   choose Ψ hΨ hΨc using exists_continuousMap_integral_cosh_tilt_pair (max v (a 1).toNNReal)
@@ -421,13 +421,13 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
   have hΨv' (D : ℝ →ᵇ ℝ) (n : ℕ) := hΨc' D (hζ0 n) (hζ1 n) (hmono n) (hm₂ n)
     (by simp only [comp_apply, hq0, hθ₂0]) (hv'' n) (hm₁ n) (by simp only [comp_apply, hq0, hθ₁0])
     (G' n).measurable (hG' n) _ (hlaw n)
-  have hq'P : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => stepPath (r (ns n) + 1)
-      cascadePartition[r (ns n), ζ (ns n)] (fun i => (θ₁ ∘ q' (ns n)) (i - 1)) u) atTop
+  have hq'P : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => stepPath (r n + 1)
+      cascadePartition[r n, ζ n] (fun i => (θ₁ ∘ q' n) (i - 1)) u) atTop
         (𝓝 (p u)) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioo, hlimP, hpP] with u hu h1 h2
     rw [h2]
     exact ((hθ₁c.tendsto _).comp h1).congr fun n =>
-      ((hstep (ns n)).stepPath_comp (hstep₁ (ns n)) ⟨hu.1.le, hu.2⟩).symm
+      ((hstep n).stepPath_comp (hstep₁ n) ⟨hu.1.le, hu.2⟩).symm
   have hΨΛ (D : ℝ →ᵇ ℝ) : Ψ D Λ' = ∫ u in (0 : ℝ)..1, D (p u) * p u := by
     -- a bounded continuous function `E` with `E x = D x * x` on `[-1, 1]`
     obtain ⟨E, hE⟩ : ∃ E : ℝ →ᵇ ℝ, ∀ x ∈ Icc (-1 : ℝ) 1, E x = D x * x :=
@@ -447,7 +447,7 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
           (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i))).symm
     have h2 : Ψ' E Λ' = ∫ u in Ioo (0 : ℝ) 1, E (p u) := by
       refine tendsto_nhds_unique (((Ψ' E).continuous.tendsto Λ').comp hΓΘ) (Tendsto.congr
-        (fun n => (hΨv' E (ns n)).symm) ?_)
+        (fun n => (hΨv' E n).symm) ?_)
       simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
       exact tendsto_integral_of_dominated_convergence (fun _ => ‖E‖)
         (fun n => (E.continuous.measurable.comp (measurable_stepPath _ _ _)).aestronglyMeasurable)
@@ -461,16 +461,16 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
       (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i), ?_⟩
   have hIoo := ae_restrict_mem (μ := volume) (measurableSet_Ioo (a := (0 : ℝ)) (b := 1))
   refine (isingEntropy_le_of_tendsto_isingFieldFunctional (C := a 1) (L := Φ Λ' - a 1 / 2)
-    (fun n => hstep₂ (ns n)) (fun n => (htop (ns n)).le) hp.isMonotonePath
-    (p' := fun n => stepPath (r (ns n) + 1) cascadePartition[r (ns n), ζ (ns n)]
-      (fun i => (θ₁ ∘ q' (ns n)) (i - 1)))
+    (fun n => hstep₂ n) (fun n => (htop n).le) hp.isMonotonePath
+    (p' := fun n => stepPath (r n + 1) cascadePartition[r n, ζ n]
+      (fun i => (θ₁ ∘ q' n) (i - 1)))
     (fun n => (measurable_stepPath _ _ _).aemeasurable) hq'P (fun D => ?_) ham ?_ ?_).trans_eq ?_
   · rw [← hΨΛ D]
-    exact (((Ψ D).continuous.tendsto Λ').comp hΓΘ).congr fun n => hΨv D (ns n)
+    exact (((Ψ D).continuous.tendsto Λ').comp hΓΘ).congr fun n => hΨv D n
   · filter_upwards [hIoo, hlimP, haP] with u hu h1 h2
     rw [← h2]
     exact ((hθ₂c.tendsto _).comp h1).congr fun n =>
-      ((hstep (ns n)).stepPath_comp (hstep₂ (ns n)) ⟨hu.1.le, hu.2⟩).symm
+      ((hstep n).stepPath_comp (hstep₂ n) ⟨hu.1.le, hu.2⟩).symm
   · refine (((Φ.continuous.tendsto Λ').comp hΓΘ).sub_const (a 1 / 2)).congr fun n => ?_
     simp only [comp_apply] at hΦv htop ⊢
     rw [hΦv, htop, add_sub_cancel_right]

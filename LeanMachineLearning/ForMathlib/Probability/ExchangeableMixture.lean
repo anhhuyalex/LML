@@ -52,7 +52,7 @@ annealed law `𝔼 G^{⊗∞}`.
 * `MeasureTheory.Measure.measurePreserving_comp_bind_infinitePi`: the same for the mixture, which is
   therefore exchangeable.
 * `MeasureTheory.Measure.measurable_map_of_measurable_of_measurable_uncurry`,
-  `MeasureTheory.Measure.ae_bind_map_of_forall`: measurability of a family of images, and almost
+  `MeasureTheory.Measure.ae_bind_map_iff`: measurability of a family of images, and almost
   sure properties of their mixture.
 * `MeasureTheory.Measure.integral_bind_map_infinitePi_comp`: the average of an observable of a
   sample from a random measure that also depends on the randomness and only involves finitely many
@@ -196,36 +196,36 @@ theorem measurable_map_of_measurable_of_measurable_uncurry {Z Y : Type*} [Measur
   (TauCeti.MeasureTheory.measurable_map_finiteMeasure_of_measurable_uncurry hΦ).comp
     ((hκ.subtype_mk (h := fun ω => inferInstanceAs (IsFiniteMeasure (κ ω)))).prodMk measurable_id)
 
-/-- **Almost sure properties of a mixture of images.** If every value `Φ ω z` has a measurable
-property `p`, then almost every sample from the mixture `P.bind fun ω => (κ ω).map (Φ ω)` has it. -/
-theorem ae_bind_map_of_forall {Z Y : Type*} [MeasurableSpace Z] [MeasurableSpace Y]
+/-- **Almost sure properties of a mixture of images.** A measurable property `p` holds for almost
+every sample from the mixture `P.bind fun ω => (κ ω).map (Φ ω)` if and only if, for almost every
+`ω`, it holds for `Φ ω z` for almost every sample `z` from `κ ω`. This is Mathlib's
+`MeasureTheory.Measure.ae_comp_iff` for a mixture of images. -/
+theorem ae_bind_map_iff {Z Y : Type*} [MeasurableSpace Z] [MeasurableSpace Y]
     {P : Measure Ω} {κ : Ω → Measure Z} [∀ ω, IsFiniteMeasure (κ ω)] (hκ : Measurable κ)
     {Φ : Ω → Z → Y} (hΦ : Measurable (Function.uncurry Φ)) {p : Y → Prop}
-    (hp : MeasurableSet {y | p y}) (h : ∀ ω z, p (Φ ω z)) :
-    ∀ᵐ y ∂(P.bind fun ω => (κ ω).map (Φ ω)), p y := by
-  have h0 (ω : Ω) : (κ ω).map (Φ ω) {y | p y}ᶜ = 0 := by
-    have hΦω : Measurable (Φ ω) := hΦ.comp measurable_prodMk_left
-    rw [map_apply hΦω hp.compl]
-    simp [h]
-  rw [ae_iff, ← Set.compl_ofPred, bind_apply hp.compl
-    (measurable_map_of_measurable_of_measurable_uncurry hκ hΦ).aemeasurable]
-  simp [h0]
+    (hp : MeasurableSet {y | p y}) :
+    (∀ᵐ y ∂(P.bind fun ω => (κ ω).map (Φ ω)), p y) ↔ ∀ᵐ ω ∂P, ∀ᵐ z ∂κ ω, p (Φ ω z) :=
+  (ae_comp_iff (κ := ⟨_, measurable_map_of_measurable_of_measurable_uncurry hκ hΦ⟩) hp).trans <|
+    Filter.eventually_congr <| .of_forall fun _ =>
+      ae_map_iff (hΦ.comp measurable_prodMk_left).aemeasurable hp
 
-/-- **A statistic of a mixture of images that does not depend on the sample.** If `p (Φ ω z) = g ω`
-for every sample `z`, then under the mixture `P.bind fun ω => (κ ω).map (Φ ω)` of images of
-probability measures the statistic `p` has the law of `g` under `P`, whatever the kernel `κ` is. -/
-theorem map_bind_map_eq_map_of_forall {Z Y W : Type*} [MeasurableSpace Z]
+/-- **A statistic of a mixture of images that does not depend on the sample.** If for almost every
+`ω` the statistic satisfies `p (Φ ω z) = g ω` for almost every sample `z`, then under the mixture
+`P.bind fun ω => (κ ω).map (Φ ω)` of images of probability measures the statistic `p` has the law
+of `g` under `P`, whatever the kernel `κ` is. -/
+theorem map_bind_map_eq_map_of_ae {Z Y W : Type*} [MeasurableSpace Z]
     [MeasurableSpace Y] [MeasurableSpace W]
     {P : Measure Ω} {κ : Ω → Measure Z} [∀ ω, IsProbabilityMeasure (κ ω)] (hκ : Measurable κ)
     {Φ : Ω → Z → Y} (hΦ : Measurable (Function.uncurry Φ)) {p : Y → W} (hp : Measurable p)
-    {g : Ω → W} (hg : Measurable g) (h : ∀ ω z, p (Φ ω z) = g ω) :
+    {g : Ω → W} (hg : Measurable g) (h : ∀ᵐ ω ∂P, ∀ᵐ z ∂κ ω, p (Φ ω z) = g ω) :
     (P.bind fun ω => (κ ω).map (Φ ω)).map p = P.map g := by
   rw [map_bind (measurable_map_of_measurable_of_measurable_uncurry hκ hΦ).aemeasurable
     hp.aemeasurable, ← bind_dirac_eq_map P hg]
-  refine congrArg _ (funext fun ω => ?_)
+  refine bind_congr_right (h.mono fun ω hω => ?_)
   have hΦω : Measurable (Φ ω) := hΦ.comp measurable_prodMk_left
-  rw [map_map hp hΦω, show p ∘ Φ ω = fun _ => g ω from funext (h ω),
-    map_const, measure_univ, one_smul]
+  beta_reduce
+  rw [map_map hp hΦω, map_congr (f := p ∘ Φ ω) (g := fun _ => g ω) hω, map_const, measure_univ,
+    one_smul]
 
 /-- **Averages of observables of a random sample that also depend on the randomness.** Let
 `(σ i)` be a sample from a random probability measure `G ω`, and let `Φ ω σ` be an observable of the

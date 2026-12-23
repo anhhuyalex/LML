@@ -89,9 +89,9 @@ theorem integral_eq_of_tendsto_patternArray (hH : ∀ i σ, Measurable fun q => 
   have h := ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim hg (K := C) <|
     hC.mono fun i hi => by
       rw [hΛ i]
-      exact Measure.ae_bind_map_of_forall (Measure.measurable_infinitePi_const (hm i))
-        (by fun_prop) (measurableSet_le hg.abs.measurable measurable_const)
-        fun ω σ => (congrArg _ (hgG i ω σ)).trans_le (hi _ _)
+      exact (Measure.ae_bind_map_iff (Measure.measurable_infinitePi_const (hm i))
+        (by fun_prop) (measurableSet_le hg.abs.measurable measurable_const)).2 <| .of_forall
+          fun ω => .of_forall fun σ => (congrArg _ (hgG i ω σ)).trans_le (hi _ _)
   refine ⟨h.1, tendsto_nhds_unique h.2 (hv.congr' <| hC.mono fun i hi => ?_)⟩
   dsimp only
   rw [hΛ i]

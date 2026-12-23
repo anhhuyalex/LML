@@ -93,10 +93,11 @@ theorem not_ae_patternArray_one_spin_eq_const_of_tendsto (hM : M ≠ 0) (hu : Co
       (patternLaw[M, 1]).toProbabilityMeasure.map fun x => ∑ a, u' (x a 0) * u' (x a 0) := by
     apply ProbabilityMeasure.toMeasure_injective
     rw [ProbabilityMeasure.toMeasure_map, hΛ i,
-      Measure.map_bind_map_eq_map_of_forall (Measure.measurable_infinitePi_const
+      Measure.map_bind_map_eq_map_of_ae (Measure.measurable_infinitePi_const
         (measurable_count_tilted _ fun σ => by have := hH i σ; fun_prop))
         (by fun_prop) hB.measurable (hS.comp measurable_fst)
-        fun ω σ => by simp only [mul_self_comp_patternField_one hodd]; simp,
+        (.of_forall fun ω => .of_forall fun σ => by
+          simp only [mul_self_comp_patternField_one hodd]; simp),
       ← Measure.map_map hS measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
     rfl
   have h := tendsto_nhds_unique

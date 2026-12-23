@@ -444,10 +444,10 @@ theorem exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron {ι : Ty
       Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
   exact ⟨y, fun i => (hy i).1, fun hl hlim hΛ => hGG y hyS hl hlim hΛ⟩
 
-/-- A single sequence of good parameter sets works for a nonempty finite family of pattern
+/-- A single sequence of good parameter sets works for a finite family of pattern
 counts. For Proposition 6.2 the family consists of the full and omitted counts. -/
 theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron_finset {ι J : Type*}
-    {l : Filter ι} {N : ι → ℕ} {M : J → ι → ℕ} (A : Finset J) (hA : A.Nonempty)
+    {l : Filter ι} {N : ι → ℕ} {M : J → ι → ℕ} (A : Finset J)
     (hN : ∀ᶠ i in l, N i ≠ 0) (hf : Measurable f)
     (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) {s : ι → ℝ}
     (hst : Tendsto s l atTop)
@@ -462,18 +462,22 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron_finset {ι J : 
           IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) := by
   choose S hS hbox hlim hGG using fun j hj =>
     exists_good_parameters_forall_ghirlandaGuerra_perceptron hN hf hfe hst (hM j hj)
-  let T : ι → Set (ℕ → ℝ) := fun i => ⋂ j : A, S j j.property i
-  have hT : ∀ i, MeasurableSet (T i) :=
-    fun i => MeasurableSet.iInter fun j : A => hS j j.property i
-  refine ⟨T, hT, ?_, ?_, ?_⟩
-  · obtain ⟨j, hj⟩ := hA
-    exact fun i y hy => hbox j hj i y (Set.mem_iInter.1 hy ⟨j, hj⟩)
-  · have hμ : Tendsto (fun _ : ι => uniformParameters[ℕ].real Set.univ) l (𝓝 1) := by
-      simpa using (tendsto_const_nhds (x := (1 : ℝ)))
-    simpa [T] using tendsto_measureReal_biInter_finset_of_tendsto_univ A.attach
-      (S := fun j : A => S j j.property) hμ (fun j _ => hS j j.property)
-      (fun j _ => hlim j j.property)
-  · intro y hy j hj l' _ Λ Γ hl hΛ heq
-    exact hGG j hj y (hy.mono fun _ h => Set.mem_iInter.1 h ⟨j, hj⟩) hl hΛ heq
+  have hμ : Tendsto (fun _ : ι => uniformParameters[ℕ].real Set.univ) l (𝓝 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ)))
+  have hB : MeasurableSet {y : ℕ → ℝ | ∀ p, y p ∈ Set.Icc 1 2} := by
+    simp only [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun p => measurable_pi_apply p measurableSet_Icc
+  have hB1 : uniformParameters[ℕ].real {y : ℕ → ℝ | ∀ p, y p ∈ Set.Icc 1 2} = 1 := by
+    have h : ∀ᵐ y ∂uniformParameters[ℕ], ∀ p, y p ∈ Set.Icc (1 : ℝ) 2 :=
+      Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
+    rw [measureReal_congr (eventuallyEqSet_univ.2 h), probReal_univ]
+  refine ⟨fun i => (⋂ j ∈ A.attach, S j j.property i) ∩ {y | ∀ p, y p ∈ Set.Icc 1 2},
+    fun i => (A.attach.measurableSet_biInter fun j _ => hS j j.property i).inter hB,
+    fun i y hy => hy.2, tendsto_measureReal_inter_of_tendsto_univ hμ (fun _ => hB)
+      (tendsto_measureReal_biInter_finset_of_tendsto_univ A.attach
+        (S := fun j : A => S j j.property) hμ (fun j _ => hS j j.property)
+        fun j _ => hlim j j.property) (tendsto_const_nhds.congr fun _ => hB1.symm), ?_⟩
+  intro y hy j hj l' _ Λ Γ hl hΛ heq
+  exact hGG j hj y (hy.mono fun _ h => Set.mem_iInter₂.1 h.1 ⟨j, hj⟩ (A.mem_attach _)) hl hΛ heq
 
 end SpinGlasses

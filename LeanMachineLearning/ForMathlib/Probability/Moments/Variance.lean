@@ -542,12 +542,11 @@ theorem integral_integral_sub_pow_le_of_center {Ω α : Type*} [MeasurableSpace 
   rw [mul_pow]
   exact mul_le_mul h4 (pow_add_pow_le ha hb hk) (by positivity) (by positivity)
 
-/-- **The variance of a law carried by `[-R, R]` lies in `[0, R²]`.** -/
-theorem variance_id_mem_Icc_of_ae_abs_le {R : ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hν : ∀ᵐ x ∂ν, |x| ≤ R) : variance id ν ∈ Set.Icc 0 (R ^ 2) := by
-  refine ⟨variance_nonneg _ _, (variance_le_expectation_sq aestronglyMeasurable_id).trans ?_⟩
-  have h := norm_integral_le_of_norm_le_const (μ := ν) (f := fun x => x ^ 2) (C := R ^ 2)
-    (hν.mono fun x hx => by simpa [abs_pow] using pow_le_pow_left₀ (abs_nonneg x) hx 2)
-  simpa using (le_abs_self _).trans h
+/-- **The variance of a random variable with values in `[-R, R]` lies in `[0, R²]`.** -/
+theorem variance_mem_Icc_of_ae_abs_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {X : Ω → ℝ} (hX : AEMeasurable X P) {R : ℝ}
+    (h : ∀ᵐ ω ∂P, |X ω| ≤ R) : variance X P ∈ Set.Icc 0 (R ^ 2) :=
+  ⟨variance_nonneg _ _, (variance_le_sq_of_bounded (h.mono fun _ => abs_le.1) hX).trans_eq
+    (by ring)⟩
 
 end ProbabilityTheory

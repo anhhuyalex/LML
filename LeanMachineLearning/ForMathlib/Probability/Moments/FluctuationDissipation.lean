@@ -213,8 +213,8 @@ theorem abs_cgf_sub_le [IsProbabilityMeasure μ] (hX : AEMeasurable X μ)
     simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
   have h0 : μ.tilted (fun a => 0 * X a) = μ := by simp
   have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0)
-    (x := t) (fun s _ => hasDerivAt_log_integral_exp_mul_of_ae_abs_le hX hb s)
-    (fun s _ => hasDerivAt_integral_tilted_mul_self (hi s))
+    (x := t) (fun s _ => (hasDerivAt_log_integral_exp_mul_of_ae_abs_le hX hb s).hasDerivWithinAt)
+    (fun s _ => (hasDerivAt_integral_tilted_mul_self (hi s)).hasDerivWithinAt)
     (fun s _ => abs_variance_tilted_mul_sub_le hX hb s 0)
   rw [h0] at this
   simp only [sub_zero, zero_mul, Real.exp_zero, integral_const, probReal_univ, smul_eq_mul,

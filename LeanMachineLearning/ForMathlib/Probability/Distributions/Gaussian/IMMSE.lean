@@ -581,7 +581,7 @@ theorem hasDerivAt_scalarChannelOverlap (hlam : 0 < lam) :
 theorem scalarChannelPosteriorVar_mem_Icc (hlam : 0 ≤ lam) (y : ℝ) :
     postVar[μ, lam, y] ∈ Icc 0 (R ^ 2) :=
   haveI := isProbabilityMeasure_tilted_scalarChannelEnergy hμ hlam y
-  variance_id_mem_Icc_of_ae_abs_le (ae_abs_le_tilted_scalarChannelEnergy hμ lam y)
+  variance_mem_Icc_of_ae_abs_le aemeasurable_id (ae_abs_le_tilted_scalarChannelEnergy hμ lam y)
 
 /-- **Exercise 7.3, in the form of the book:** `q'(lam) = 𝔼 [Var(x | Y)²]`. -/
 theorem hasDerivAt_scalarChannelOverlap_posteriorVar (hlam : 0 < lam) :

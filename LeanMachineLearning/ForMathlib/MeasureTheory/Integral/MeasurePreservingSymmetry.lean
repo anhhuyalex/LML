@@ -18,7 +18,7 @@ public import TauCeti.MeasureTheory.Constructions.Pi
   `integral_comp_eq_of_perm_equivariant`: if every permutation of the index set is implemented by
   a measure preserving map of the base space, `F_i ∘ φ = F_{π i}`, then `𝔼 G(F_i)` does not
   depend on `i` (the "symmetry between sites" step of Talagrand's Corollary 1.7.8).
-* `integral_eq_integral_average_of_perm_equivariant`: then the integral of one term is the integral
+* `integral_eq_integral_average_of_measurePreserving`: then the integral of one term is the integral
   of the average of all terms.
 -/
 
@@ -96,23 +96,22 @@ theorem integral_comp_eq_of_perm_equivariant {Ω ι β : Type*} [MeasurableSpace
     ∫ ω, G (F i ω) ∂P = ∫ ω, G (F j ω) ∂P :=
   integral_comp_eq_of_perm_equivariant_of_stronglyMeasurable F hF hG.stronglyMeasurable hsymm i j
 
-/-- **Averaging over an exchangeable family.** If for every permutation `π` of the finite index
-type there is a measure preserving `φ` with `F i (φ ω) = F (π i) ω`, then the integral of one term
-`F j` is the integral of the average of all terms. A factor that does not change under the maps `φ`
-can be part of `F`. -/
-theorem integral_eq_integral_average_of_perm_equivariant {Ω ι E : Type*} [MeasurableSpace Ω]
-    [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {P : Measure Ω} {F : ι → Ω → E}
-    (hF : ∀ i, Integrable (F i) P)
-    (hsymm : ∀ π : Equiv.Perm ι, ∃ φ : Ω → Ω, MeasurePreserving φ P P ∧
-      ∀ i ω, F i (φ ω) = F (π i) ω) (j : ι) :
+/-- **Averaging over an exchangeable family.** If for every index `i` there is a measure preserving
+`φ` with `F j (φ ω) = F i ω`, then the integral of the one term `F j` is the integral of the average
+of all terms. Only `F j` is assumed integrable. A factor that does not change under the maps `φ` can
+be part of `F`. -/
+theorem integral_eq_integral_average_of_measurePreserving {Ω ι E : Type*} [MeasurableSpace Ω]
+    [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {P : Measure Ω}
+    {F : ι → Ω → E} {j : ι} (hF : Integrable (F j) P)
+    (hsymm : ∀ i, ∃ φ : Ω → Ω, MeasurePreserving φ P P ∧ ∀ ω, F j (φ ω) = F i ω) :
     ∫ ω, F j ω ∂P = ∫ ω, (Fintype.card ι : ℝ)⁻¹ • ∑ i, F i ω ∂P := by
-  classical
-  have h (i : ι) : ∫ ω, F i ω ∂P = ∫ ω, F j ω ∂P := by
-    obtain ⟨φ, hφ, hφF⟩ := hsymm (Equiv.swap i j)
-    rw [← hφ.integral_comp_of_aestronglyMeasurable (hF i).aestronglyMeasurable]
-    simp only [hφF, Equiv.swap_apply_left]
+  have hi (i : ι) : Integrable (F i) P ∧ ∫ ω, F i ω ∂P = ∫ ω, F j ω ∂P := by
+    obtain ⟨φ, hφ, h⟩ := hsymm i
+    simp only [← hφ.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable, h, and_true]
+    exact (hφ.integrable_comp_of_integrable hF).congr (.of_forall h)
   have : Nonempty ι := ⟨j⟩
-  rw [integral_smul, integral_finsetSum _ fun i _ => hF i, Finset.sum_congr rfl fun i _ => h i,
+  rw [integral_smul, integral_finsetSum _ fun i _ => (hi i).1,
+    Finset.sum_congr rfl fun i _ => (hi i).2,
     Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℝ,
     inv_smul_smul₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
 
@@ -124,6 +123,7 @@ theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J E : Type*}
     (φ : α → α → E) (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
     ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
       ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
-  exact (TauCeti.measurePreserving_eval_pair (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ
+  exact (TauCeti.measurePreserving_eval_pair (fun _ : J => ν)
+    hxy).integral_comp_of_aestronglyMeasurable hφ
 
 end MeasureTheory

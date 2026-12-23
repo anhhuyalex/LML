@@ -152,8 +152,7 @@ theorem integral_conditional_replica_trig_le
     refine ⟨_, hasDerivAt_integral_conditional_replica_trig P₀ hXY hX hY h0 _ (fun _ _ => rfl) B hB
       Φ s, fun hs => ?_⟩
     have hsc : 0 ≤ Real.sin s * Real.cos s :=
-      mul_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi hs.1 (by linarith [hs.2, Real.pi_pos]))
-        (Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩)
+      (Real.sin_nonneg_and_cos_nonneg_of_mem_Icc hs).elim mul_nonneg
     set H : (Option (Option R) → α) → ℝ := fun τ =>
       Φ (fun r => τ (some (some r))) * (2 * n * (2 * n + 1) * C)
     obtain ⟨M, hM⟩ := (Set.finite_range fun τ => |H τ|).bddAbove

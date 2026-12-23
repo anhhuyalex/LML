@@ -88,12 +88,16 @@ theorem integral_rademacher (g : ℤˣ → ℝ) : ∫ u, g u ∂rademacher = (g 
   simp
   ring
 
-/-- The mean of a continuous real function under the `±1`-valued Rademacher law on `ℝ` is the
-average of its values at `±1`. -/
-theorem integral_map_rademacher {g : ℝ → ℝ} (hg : Continuous g) :
+/-- The mean of a real function under the `±1`-valued Rademacher law on `ℝ` is the average of its
+values at `±1`. The function is arbitrary, since `ℤˣ → ℝ` is a measurable embedding. -/
+theorem integral_map_rademacher (g : ℝ → ℝ) :
     ∫ x, g x ∂(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) = (g 1 + g (-1)) / 2 := by
-  rw [integral_map (by fun_prop) hg.aestronglyMeasurable,
-    integral_rademacher (fun u => g ((u : ℤ) : ℝ))]
+  have he : MeasurableEmbedding fun u : ℤˣ => ((u : ℤ) : ℝ) :=
+    .of_measurable_inverse (by fun_prop) (Set.toFinite _).measurableSet
+      (g := fun x => if x = 1 then 1 else -1)
+      (Measurable.ite (measurableSet_singleton 1) measurable_const measurable_const) fun u => by
+        rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num
+  rw [he.integral_map, integral_rademacher fun u => g ((u : ℤ) : ℝ)]
   simp
 
 /-- **Efron--Stein for the first `m + 1` signs of an infinite sequence** (Exercise 2.1, item 4,

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import TauCeti.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -172,47 +173,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- If the derivative of `f` is at most `C |t - x₀| ^ n` in norm on the segment between `x₀` and
 `x`, then the increment of `f` is at most `C |x - x₀| ^ (n + 1) / (n + 1)`. -/
 theorem norm_sub_le_of_norm_deriv_le_mul_abs_pow {f f' : ℝ → E} {x₀ x C : ℝ} {n : ℕ}
-    (hf : ∀ t ∈ uIcc x₀ x, HasDerivAt f (f' t) t)
+    (hf : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f (f' t) (uIcc x₀ x) t)
     (hC : ∀ t ∈ uIcc x₀ x, ‖f' t‖ ≤ C * |t - x₀| ^ n) :
-    ‖f x - f x₀‖ ≤ C / (n + 1) * |x - x₀| ^ (n + 1) := by
-  have key : ∀ (g g' : ℝ → E) (y : ℝ), 0 ≤ y → (∀ t ∈ Icc 0 y, HasDerivAt g (g' t) t) →
-      (∀ t ∈ Icc 0 y, ‖g' t‖ ≤ C * |t| ^ n) →
-      ‖g y - g 0‖ ≤ C / (n + 1) * y ^ (n + 1) := fun g g' y hy hg hg' => by
-    refine image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := y)
-      (f := fun t => g t - g 0) (f' := g') (B := fun t => C / (n + 1) * t ^ (n + 1))
-      (B' := fun t => C * t ^ n)
-      (fun t ht => ((hg t ht).sub_const _).continuousAt.continuousWithinAt)
-      (fun t ht => ((hg t (Ico_subset_Icc_self ht)).sub_const _).hasDerivWithinAt) (by simp)
-      (fun t => ?_) (fun t ht => by
-        simpa only [abs_of_nonneg ht.1] using hg' t (Ico_subset_Icc_self ht)) ⟨hy, le_rfl⟩
-    refine ((hasDerivAt_pow (n + 1) t).const_mul (C / (n + 1))).congr_deriv ?_
-    push_cast
-    field_simp
-  rcases le_total x₀ x with h | h
-  · rw [uIcc_of_le h] at hf hC
-    have hm : ∀ t ∈ Icc 0 (x - x₀), x₀ + t ∈ Icc x₀ x := fun t ht =>
-      ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    have := key (fun t => f (x₀ + t)) (fun t => f' (x₀ + t)) (x - x₀) (sub_nonneg.2 h)
-      (fun t ht => (hf (x₀ + t) (hm t ht)).comp_const_add x₀ t)
-      (fun t ht => by simpa using hC (x₀ + t) (hm t ht))
-    simpa [abs_of_nonneg (sub_nonneg.2 h)] using this
-  · rw [uIcc_of_ge h] at hf hC
-    have hm : ∀ t ∈ Icc 0 (x₀ - x), x₀ - t ∈ Icc x x₀ := fun t ht =>
-      ⟨by linarith [ht.2], by linarith [ht.1]⟩
-    have := key (fun t => f (x₀ - t)) (fun t => -f' (x₀ - t)) (x₀ - x) (sub_nonneg.2 h)
-      (fun t ht => (hf (x₀ - t) (hm t ht)).comp_const_sub x₀ t)
-      (fun t ht => by simpa using hC (x₀ - t) (hm t ht))
-    simpa [abs_sub_comm x x₀, abs_of_nonneg (sub_nonneg.2 h)] using this
+    ‖f x - f x₀‖ ≤ C / (n + 1) * |x - x₀| ^ (n + 1) :=
+  (TauCeti.norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow hf hC left_mem_uIcc
+    right_mem_uIcc).trans_eq (by ring)
 
 /-- **First-order Taylor bound** if `f'` is Lipschitz at the base point, along the segment. -/
 theorem norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs {f f' : ℝ → E} {x₀ x L : ℝ}
-    (hf : ∀ t ∈ uIcc x₀ x, HasDerivAt f (f' t) t)
+    (hf : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f (f' t) (uIcc x₀ x) t)
     (hL : ∀ t ∈ uIcc x₀ x, ‖f' t - f' x₀‖ ≤ L * |t - x₀|) :
     ‖f x - f x₀ - (x - x₀) • f' x₀‖ ≤ L / 2 * |x - x₀| ^ 2 := by
   have := norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 1)
     (f := fun t => f t - (t - x₀) • f' x₀) (f' := fun t => f' t - f' x₀) (x₀ := x₀) (x := x)
     (C := L) (fun t ht => ((hf t ht).sub
-      (((hasDerivAt_id t).sub_const x₀).smul_const (f' x₀))).congr_deriv (by simp))
+      (((hasDerivAt_id t).sub_const x₀).smul_const (f' x₀)).hasDerivWithinAt).congr_deriv (by simp))
     (fun t ht => by simpa using hL t ht)
   convert this using 2
   · simp only [sub_self, zero_smul, sub_zero]; abel
@@ -220,21 +195,23 @@ theorem norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs {f f' : ℝ → E} {x�
 
 /-- **Second-order Taylor bound** if `f''` is Lipschitz at the base point, along the segment. -/
 theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs {f f' f'' : ℝ → E}
-    {x₀ x L : ℝ} (hf : ∀ t ∈ uIcc x₀ x, HasDerivAt f (f' t) t)
-    (hf' : ∀ t ∈ uIcc x₀ x, HasDerivAt f' (f'' t) t)
+    {x₀ x L : ℝ} (hf : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f (f' t) (uIcc x₀ x) t)
+    (hf' : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f' (f'' t) (uIcc x₀ x) t)
     (hL : ∀ t ∈ uIcc x₀ x, ‖f'' t - f'' x₀‖ ≤ L * |t - x₀|) :
     ‖f x - f x₀ - (x - x₀) • f' x₀ - ((x - x₀) ^ 2 / 2) • f'' x₀‖ ≤ L / 6 * |x - x₀| ^ 3 := by
   have := norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 2)
     (f := fun t => f t - (t - x₀) • f' x₀ - ((t - x₀) ^ 2 / 2) • f'' x₀)
     (f' := fun t => f' t - f' x₀ - (t - x₀) • f'' x₀) (x₀ := x₀) (x := x) (C := L / 2)
     (fun t ht => by
-      refine ((hf t ht).sub (((hasDerivAt_id t).sub_const x₀).smul_const (f' x₀))).sub
-        ((((hasDerivAt_id t).sub_const x₀).pow 2 |>.div_const 2).smul_const (f'' x₀))
+      refine ((hf t ht).sub
+        (((hasDerivAt_id t).sub_const x₀).smul_const (f' x₀)).hasDerivWithinAt).sub
+        ((((hasDerivAt_id t).sub_const x₀).pow 2 |>.div_const 2).smul_const
+          (f'' x₀)).hasDerivWithinAt
           |>.congr_deriv ?_
       simp)
     (fun t ht =>
       have hsub := uIcc_subset_uIcc_left ht
-      norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (fun u hu => hf' u (hsub hu))
+      norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (fun u hu => (hf' u (hsub hu)).mono hsub)
         fun u hu => hL u (hsub hu))
   convert this using 2
   · simp only [sub_self, zero_smul, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
@@ -258,7 +235,8 @@ theorem norm_sub_sub_apply_sub_apply_apply_le {F : Type*} [NormedAddCommGroup F]
   have h2 : ∀ t : ℝ, HasDerivAt (fun t => f' (x₀ + t • h) h) (f'' (x₀ + t • h) h h) t := fun t => by
     simpa using ((hf' _).comp_hasDerivAt t (hl t)).clm_apply (hasDerivAt_const t h)
   have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0)
-    (x := 1) (L := L * ‖h‖ ^ 3) (fun t _ => h1 t) (fun t _ => h2 t) (fun t _ => by
+    (x := 1) (L := L * ‖h‖ ^ 3) (fun t _ => (h1 t).hasDerivWithinAt)
+    (fun t _ => (h2 t).hasDerivWithinAt) (fun t _ => by
       rw [zero_smul, add_zero, ← sub_apply, ← sub_apply]
       refine (ContinuousLinearMap.le_opNorm₂ _ _ _).trans ?_
       have := hL (x₀ + t • h)

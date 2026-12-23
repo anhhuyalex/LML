@@ -27,7 +27,7 @@ whose covariance is the overlap. This file computes the limit of the mean of thi
 * `SpinGlasses.IsQuantilePath`: the nondecreasing path `p` on `(0, 1)` whose law at a uniform point
   is the law of the overlap of two replicas.
 * `SpinGlasses.IsQuantilePath.comp`, `SpinGlasses.IsQuantilePath.tendsto_integral_abs_sub`,
-  `SpinGlasses.IsQuantilePath.exists_seq_tendsto_ae`: monotone images of a quantile path, and the
+  `SpinGlasses.IsQuantilePath.ae_tendsto`: monotone images of a quantile path, and the
   convergence of the quantile paths of converging laws.
 * `SpinGlasses.exists_isQuantilePath_map_fst`: the spin component of a joint law of arrays `(R, T)`
   with the joint identities, exchangeability and Gram structure has a quantile path.
@@ -170,19 +170,15 @@ theorem IsQuantilePath.tendsto_integral_abs_sub {ι : Type*} {l : Filter ι}
     (ν' := Γ'.map fun R => R 0 1) (fun i => (hp i).map_eq.symm) hp'.map_eq.symm
     (IsQuantilePath.tendsto_map hΓ)
 
-/-- If laws of arrays converge, then their quantile paths converge almost everywhere along a
-subsequence. -/
-theorem IsQuantilePath.exists_seq_tendsto_ae {Γ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)}
-    {Γ' : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΓ : Tendsto Γ atTop (𝓝 Γ')) {p : ℕ → ℝ → ℝ}
-    {p' : ℝ → ℝ} (hp : ∀ n, IsQuantilePath (Γ n : Measure (ℕ → ℕ → ℝ)) (p n))
+/-- If laws of arrays converge, then their quantile paths converge almost everywhere. -/
+theorem IsQuantilePath.ae_tendsto {ι : Type*} [Countable ι] {l : Filter ι}
+    {Γ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΓ : Tendsto Γ l (𝓝 Γ')) {p : ι → ℝ → ℝ} {p' : ℝ → ℝ}
+    (hp : ∀ i, IsQuantilePath (Γ i : Measure (ℕ → ℕ → ℝ)) (p i))
     (hp' : IsQuantilePath (Γ' : Measure (ℕ → ℕ → ℝ)) p') :
-    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
-      Tendsto (fun n => p (ns n) u) atTop (𝓝 (p' u)) :=
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-  exists_seq_tendsto_ae_of_tendsto_map (fun i => (hp i).aemeasurable) hp'.aemeasurable
-    (ae_restrict_mem measurableSet_Ioo) (fun i => (hp i).isMonotonePath.monotoneOn)
-    hp'.isMonotonePath.monotoneOn (fun i => (hp i).isMonotonePath.mem_Icc)
-    hp'.isMonotonePath.mem_Icc (ν := fun i => (Γ i).map fun R => R 0 1)
+    ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun i => p i u) l (𝓝 (p' u)) :=
+  ae_tendsto_of_monotoneOn_of_tendsto_map (fun i => (hp i).isMonotonePath.monotoneOn)
+    hp'.isMonotonePath.monotoneOn (ν := fun i => (Γ i).map fun R => R 0 1)
     (ν' := Γ'.map fun R => R 0 1) (fun i => (hp i).map_eq.symm) hp'.map_eq.symm
     (IsQuantilePath.tendsto_map hΓ)
 

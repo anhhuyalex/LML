@@ -575,10 +575,10 @@ theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
   have e2 : exp (√s * (-1) * y - s * (-1) ^ 2 / 2) = exp (-(s / 2)) * exp (-(√s * y)) := by
     rw [← exp_add]; congr 1; ring
   have hZ : Z[ℛ, s, y] = exp (-(s / 2)) * cosh (√s * y) := by
-    rw [integral_map_rademacher (by fun_prop)]
+    rw [integral_map_rademacher]
     simp only [e1, e2, cosh_eq]; ring
   have hM : Mom[1, ℛ, s, y] = exp (-(s / 2)) * sinh (√s * y) := by
-    rw [integral_map_rademacher (by fun_prop)]
+    rw [integral_map_rademacher]
     simp only [e1, e2, sinh_eq]; norm_num; ring
   rw [scalarChannelPosteriorMean_eq y, hM, hZ, tanh_eq_sinh_div_cosh]
   field_simp
@@ -586,7 +586,7 @@ theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
 /-- For `ℛ`, `q(0) = 0`. -/
 theorem scalarChannelOverlap_rademacher_zero : scalarChannelOverlap ℛ 0 = 0 := by
   simp [scalarChannelOverlap_def]
-  rw [integral_map_rademacher (g := fun x => x) continuous_id]
+  rw [integral_map_rademacher fun x => x]
   norm_num
 
 /-- Explicit posterior variance for `ℛ`: `Var(x | y) = 1 - tanh (√s * y)²`. -/
@@ -594,8 +594,7 @@ theorem scalarChannelPosteriorVar_rademacher {s : ℝ} (hs : 0 ≤ s) (y : ℝ) 
     postVar[ℛ, s, y] = 1 - tanh (√s * y) ^ 2 := by
   have hZ_ne := (scalarChannelZ_pos (R := 1) ae_abs_le_one_rademacher hs y).ne'
   have h2 : Mom[2, ℛ, s, y] = Z[ℛ, s, y] := by
-    rw [integral_map_rademacher (by fun_prop),
-      integral_map_rademacher (by fun_prop)]
+    rw [integral_map_rademacher, integral_map_rademacher]
     norm_num
   rw [scalarChannelPosteriorVar_eq (R := 1) ae_abs_le_one_rademacher hs y, h2, div_self hZ_ne,
     ← scalarChannelPosteriorMean_eq y, scalarChannelPosteriorMean_rademacher]

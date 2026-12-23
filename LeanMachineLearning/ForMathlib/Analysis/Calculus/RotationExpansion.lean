@@ -140,9 +140,9 @@ theorem exists_forall_abs_comp_rotation_sub_le {f : ℝ → ℝ} (hf : ContDiff 
   have hsub : uIcc 0 θ ⊆ Icc (0 : ℝ) 1 := by
     rw [uIcc_of_le hθ.1]; exact Icc_subset_Icc_right hθ.2
   have hT := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := θ)
-    (fun t _ => e1 t) (fun t _ => e2 t) (fun t ht => by
+    (fun t _ => (e1 t).hasDerivWithinAt) (fun t _ => (e2 t).hasDerivWithinAt) (fun t ht => by
       simpa using norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 0) (x₀ := 0) (x := t)
-        (fun r _ => e3 r) fun r hr => by
+        (fun r _ => (e3 r).hasDerivWithinAt) fun r hr => by
           simpa using hb r (hsub (uIcc_subset_uIcc_left ht hr)))
   simp only [u, v, Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero, neg_zero, zero_add,
     sub_zero, smul_eq_mul, Real.norm_eq_abs, abs_of_nonneg hθ.1] at hT

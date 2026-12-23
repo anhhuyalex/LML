@@ -385,8 +385,7 @@ theorem separableFreeEntropy_spike_zero_sub_le [Nonempty ι] (hv : ∀ i, Measur
   have hd (r : ℝ) := hasDerivAt_spikeFreeEntropy (ν := ν) hv hR0 hR hlam hm r
   have hle := neg_half_le_sub_of_le_deriv hd (K := lam * Fintype.card ι * m ^ 2 / 2)
     fun r hr => by
-      have hsc := mul_nonneg (sin_nonneg_of_nonneg_of_le_pi hr.1 (by linarith [hr.2, pi_pos]))
-        (cos_nonneg_of_mem_Icc ⟨by linarith [hr.1, pi_pos], hr.2⟩)
+      have hsc := (sin_nonneg_and_cos_nonneg_of_mem_Icc hr).elim mul_nonneg
       have h := mul_le_mul_of_nonneg_left
         (neg_le_spike_derivative_value (ν := ν) hv hR0 hR hlam (m := m) r) hsc
       simpa only [neg_mul, mul_comm (sin r * cos r)] using h

@@ -36,6 +36,12 @@ theorem abs_sin_mul_cos_le_half (s : ℝ) : |Real.sin s * Real.cos s| ≤ 1 / 2 
   rw [h, abs_div, abs_two]
   exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) zero_le_two
 
+/-- On `[0, π/2]` both `sin` and `cos` are nonnegative. -/
+theorem sin_nonneg_and_cos_nonneg_of_mem_Icc {s : ℝ} (hs : s ∈ Icc 0 (π / 2)) :
+    0 ≤ sin s ∧ 0 ≤ cos s :=
+  ⟨sin_nonneg_of_nonneg_of_le_pi hs.1 (by linarith [hs.2, pi_pos]),
+    cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, pi_pos], hs.2⟩⟩
+
 /-- The trigonometric path `s ↦ cos s x + sin s y + c` has velocity `-sin s x + cos s y`. -/
 theorem hasDerivAt_cos_mul_add_sin_mul (x y c s : ℝ) :
     HasDerivAt (fun s => cos s * x + sin s * y + c)
@@ -256,5 +262,13 @@ theorem le_exp_mul_sin_sq_of_exists_hasDerivAt {φ : ℝ → ℝ} {K : ℝ}
     _ ≤ φ 0 * exp (K * sin s ^ 2 / 2) := mul_le_mul_of_nonneg_right key h2.le
     _ = exp (K * sin s ^ 2 / 2) * φ 0 := mul_comm _ _
 
-end Real
+/-- **Comparison along a trigonometric path.** If the derivative of `φ` is nonnegative on
+`[0, π/2]`, where `sin` and `cos` are nonnegative, then `φ 0 ≤ φ (π/2)`. -/
+theorem le_of_deriv_nonneg_of_sin_cos {φ φ' : ℝ → ℝ} (hd : ∀ s, HasDerivAt φ (φ' s) s)
+    (h : ∀ s, 0 ≤ sin s → 0 ≤ cos s → 0 ≤ φ' s) : φ 0 ≤ φ (π / 2) := by
+  have := neg_half_le_sub_of_le_deriv hd (K := 0) fun s hs => by
+    simpa using h s (sin_nonneg_and_cos_nonneg_of_mem_Icc hs).1
+      (sin_nonneg_and_cos_nonneg_of_mem_Icc hs).2
+  linarith
 
+end Real

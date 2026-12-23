@@ -102,18 +102,19 @@ space, `R` a random variable with values in a space where bounded continuous fun
 finite measures, and `a` bounded measurable. If `𝔼[D(R) B] = 𝔼[D(R) a(R)]` for every bounded
 continuous `D` (so `a(R)` is the conditional mean of `B` given `R`) and `𝔼[B²] = 𝔼[a(R)²]`, then
 `B = a(R)` almost surely: `𝔼[(B - a(R))²] = 𝔼[B²] - 2 𝔼[a(R) B] + 𝔼[a(R)²] = 0`. -/
-theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : Measurable R) {B : Ω → ℝ}
-    (hB : MemLp B 2 P) {a : X → ℝ} (ha : Measurable a) {M : ℝ} (haM : ∀ x, |a x| ≤ M)
+theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : AEMeasurable R P)
+    {B : Ω → ℝ} (hB : MemLp B 2 P) {a : X → ℝ} (ha : Measurable a) {M : ℝ} (haM : ∀ x, |a x| ≤ M)
     (hmul : ∀ D : X →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ ω, D (R ω) * a (R ω) ∂P)
     (hsq : ∫ ω, B ω ^ 2 ∂P = ∫ ω, a (R ω) ^ 2 ∂P) :
     B =ᵐ[P] fun ω => a (R ω) := by
-  have haR : AEStronglyMeasurable (fun ω => a (R ω)) P := (ha.comp hR).aestronglyMeasurable
+  have haR : AEStronglyMeasurable (fun ω => a (R ω)) P := 
+    (ha.comp_aemeasurable hR).aestronglyMeasurable
   have hbd : ∀ᵐ ω ∂P, ‖a (R ω)‖ ≤ M := ae_of_all _ fun ω => haM _
   have haRi : Integrable (fun ω => a (R ω)) P := .of_bound haR M hbd
   have hBi : Integrable B P := hB.integrable one_le_two
   have haB : Integrable (fun ω => a (R ω) * B ω) P := hBi.bdd_mul haR hbd
   have ha2 : Integrable (fun ω => a (R ω) * a (R ω)) P := haRi.bdd_mul haR hbd
-  have hcross := integral_comp_mul_eq_of_forall_boundedContinuousFunction hR.aemeasurable hBi
+  have hcross := integral_comp_mul_eq_of_forall_boundedContinuousFunction hR hBi
     haRi hmul ha haM
   have hzero : ∫ ω, (B ω - a (R ω)) ^ 2 ∂P = 0 := by
     have : (fun ω => (B ω - a (R ω)) ^ 2) =
@@ -136,7 +137,7 @@ measurable; that `B_d` and `C` have the first two moments of constants `a_d` and
 `𝔼[C + B_d] = 𝔼[ρ(R) B]` for a measurable `ρ`. Then `B = a(R)`, `B_d = a_d` and `C = c` almost
 surely, and `c + a_d = ∫ ρ a dμ`. In the paper `R = R₁₂`, `B = B₁₂`, `B_d = B₁₁`, `C = C₁`,
 `ρ = id`, and the last identity is (6.14). -/
-theorem ae_eq_of_moments_and_add_eq_integral [IsProbabilityMeasure P] (hR : Measurable R)
+theorem ae_eq_of_moments_and_add_eq_integral [IsProbabilityMeasure P] (hR : AEMeasurable R P)
     {B Bd C : Ω → ℝ} (hB : MemLp B 2 P) (hBd : MemLp Bd 2 P) (hC : MemLp C 2 P)
     {a : X → ℝ} (ha : Measurable a) {M : ℝ} (haM : ∀ x, |a x| ≤ M) {ad c : ℝ}
     (hmul : ∀ D : X →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ x, D x * a x ∂P.map R)
@@ -147,14 +148,14 @@ theorem ae_eq_of_moments_and_add_eq_integral [IsProbabilityMeasure P] (hR : Meas
     (B =ᵐ[P] fun ω => a (R ω)) ∧ (Bd =ᵐ[P] fun _ => ad) ∧ (C =ᵐ[P] fun _ => c) ∧
       c + ad = ∫ x, ρ x * a x ∂P.map R := by
   have hBa : B =ᵐ[P] fun ω => a (R ω) := ae_eq_comp_of_forall_integral_mul_eq hR hB ha haM
-    (fun D => by rw [hmul, integral_map (f := fun x => D x * a x) hR.aemeasurable
+    (fun D => by rw [hmul, integral_map (f := fun x => D x * a x) hR
       (D.continuous.measurable.mul ha).aestronglyMeasurable])
-    (by rw [hsq, integral_map (f := fun x => a x ^ 2) hR.aemeasurable
+    (by rw [hsq, integral_map (f := fun x => a x ^ 2) hR
       (ha.pow_const 2).aestronglyMeasurable])
   refine ⟨hBa, ae_eq_const_of_integral_sq_eq_sq hBd hd hd2,
     ae_eq_const_of_integral_sq_eq_sq hC hc hc2, ?_⟩
   rw [← hc, ← hd, ← integral_add (hC.integrable one_le_two) (hBd.integrable one_le_two), hexact,
     integral_congr_ae (hBa.mono fun ω h => by rw [h]),
-    integral_map (f := fun x => ρ x * a x) hR.aemeasurable (hρ.mul ha).aestronglyMeasurable]
+    integral_map (f := fun x => ρ x * a x) hR (hρ.mul ha).aestronglyMeasurable]
 
 end ProbabilityTheory

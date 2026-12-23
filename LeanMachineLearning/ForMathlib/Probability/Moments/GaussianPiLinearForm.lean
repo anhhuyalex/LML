@@ -88,16 +88,27 @@ theorem integral_exp_inner_stdGaussian (a : E) :
   rw [mgf, ← map_inner_stdGaussian a, integral_map (by fun_prop) (by fun_prop)] at h
   simpa using h
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The product of two Wick exponentials is a multiple of the exponential of one linear form. -/
+theorem wickExp_mul_wickExp (a b x : E) :
+    Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) * Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2) =
+      Real.exp (inner ℝ (a + b) x) * Real.exp (-(‖a‖ ^ 2 + ‖b‖ ^ 2) / 2) := by
+  rw [← Real.exp_add, ← Real.exp_add, inner_add_left]
+  ring_nf
+
+/-- The product of two Wick exponentials is integrable. -/
+theorem integrable_wickExp_mul_wickExp_stdGaussian (a b : E) :
+    Integrable (fun x => Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) *
+      Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2)) (stdGaussian E) := by
+  simp_rw [wickExp_mul_wickExp]
+  exact (integrable_exp_inner_stdGaussian (a + b)).mul_const _
+
 /-- **Product of two Wick exponentials:**
 `𝔼 [exp (⟪a, x⟫ - ‖a‖² / 2) * exp (⟪b, x⟫ - ‖b‖² / 2)] = exp ⟪a, b⟫`. -/
 theorem integral_wickExp_mul_wickExp_stdGaussian (a b : E) :
     ∫ x, Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) * Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2)
       ∂(stdGaussian E) = Real.exp (inner ℝ a b) := by
-  have h (x : E) : Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) * Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2) =
-      Real.exp (inner ℝ (a + b) x) * Real.exp (-(‖a‖ ^ 2 + ‖b‖ ^ 2) / 2) := by
-    rw [← Real.exp_add, ← Real.exp_add, inner_add_left]
-    ring_nf
-  simp_rw [h]
+  simp_rw [wickExp_mul_wickExp]
   rw [integral_mul_const, integral_exp_inner_stdGaussian, ← Real.exp_add, norm_add_sq_real]
   ring_nf
 
@@ -108,13 +119,7 @@ theorem integral_sq_wickExp_sub_wickExp_stdGaussian (a b : E) :
     ∫ x, (Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) - Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2)) ^ 2
       ∂(stdGaussian E) =
       Real.exp (‖a‖ ^ 2) - 2 * Real.exp (inner ℝ a b) + Real.exp (‖b‖ ^ 2) := by
-  have hi (a b : E) : Integrable (fun x => Real.exp (inner ℝ a x - ‖a‖ ^ 2 / 2) *
-      Real.exp (inner ℝ b x - ‖b‖ ^ 2 / 2)) (stdGaussian E) := by
-    refine ((integrable_exp_inner_stdGaussian (a + b)).mul_const
-      (Real.exp (-(‖a‖ ^ 2 + ‖b‖ ^ 2) / 2))).congr (.of_forall fun x => ?_)
-    beta_reduce
-    rw [← Real.exp_add, ← Real.exp_add, inner_add_left]
-    ring_nf
+  have hi := integrable_wickExp_mul_wickExp_stdGaussian (E := E)
   have hsq (u v : ℝ) : (u - v) ^ 2 = u * u - 2 * (u * v) + v * v := by ring
   simp_rw [hsq]
   rw [integral_add ?_ (hi b b), integral_sub (hi a a) ((hi a b).const_mul 2), integral_const_mul,

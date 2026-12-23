@@ -76,9 +76,9 @@ theorem exists_tendsto_subseq_patternArray {N M : ℕ → ℕ} {A : ℝ}
   obtain ⟨θ, Λ', hθ, -, hlim⟩ := ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one hK Λ
     fun i => (mem_ae_iff_prob_eq_one hK.isClosed.measurableSet).1 <| by
       rw [hΛ i]
-      exact Measure.ae_bind_map_of_forall (Measure.measurable_infinitePi_const
+      exact (Measure.ae_bind_map_iff (Measure.measurable_infinitePi_const
         (measurable_count_tilted _ fun σ => by have := hH i σ; fun_prop)) (by fun_prop)
-        hK.isClosed.measurableSet (hmem i)
+        hK.isClosed.measurableSet).2 (.of_forall fun ω => .of_forall (hmem i ω))
   exact ⟨θ, Λ', hθ, hlim⟩
 
 end SpinGlasses
