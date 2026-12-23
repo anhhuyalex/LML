@@ -3306,8 +3306,11 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
   large numbers; Theorem 17 (12.10)--(12.11) is zero spike in
   `tendsto_measureReal_ampField_goeAction`; (12.81)--(12.82) is `integral_norm_sub_sq_condExp_le`;
   (12.85) is the Nishimori identity.
-- P (12.15), (12.48): joint state evolution of two iterates (not in the current theorem: needs the
-  covariance between times). Largest open item of this chapter.
+- Done (23 December) (12.15), (12.48): joint state evolution at any finite family of times,
+  `tendsto_measureReal_ampField_goeAction_joint` with covariances `ampCovariance`; the single-time
+  theorem is now its corollary. The induction is in `Gaussian/AMPInduction.lean`. Kept: the
+  denoisers are bounded with bounded Lipschitz derivative and the signal is bounded (as for one
+  time); the noise is Gaussian.
 - (12.49)--(12.55): the sufficient direction is done by the existing
   `abs_integral_comp_mul_comp_sub_le_of_variance_eq` (blueprint `lem:inference-zk:amp-covariance-map`;
   no new theorem). Open: `g` increasing and convex, hence the converse.

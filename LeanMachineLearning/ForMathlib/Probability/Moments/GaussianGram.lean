@@ -161,7 +161,8 @@ theorem tendsto_integral_dotProduct_pi_gaussianReal {A γ E : Type*} [Fintype A]
     integral_map hm.aemeasurable F.continuous.aestronglyMeasurable]
 
 /-- **Linear images of Gaussian vectors:** if `g ~ 𝒩(μ, S)` then `A g ~ 𝒩(A μ, A S Aᵀ)`. -/
-theorem map_mulVec_multivariateGaussian {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+theorem map_mulVec_multivariateGaussian {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [DecidableEq κ]
     (μ : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
     Measure.map (fun x : EuclideanSpace ℝ ι => WithLp.toLp 2 (A *ᵥ x.ofLp))
         (multivariateGaussian μ S) =
@@ -225,6 +226,20 @@ theorem map_dotProduct_pi_gaussianReal_of_dotProduct_self {a : K → ℝ} (ha : 
       gaussianReal 0 1 := by
   rw [map_dotProduct_pi_gaussianReal, ha]
   simp
+
+/-- A multivariate Gaussian with constant covariance `σ²` has all coordinates equal to `σ Z`. -/
+theorem multivariateGaussian_const_sq {A : Type*} [Fintype A] [DecidableEq A] (σ : ℝ) :
+    multivariateGaussian (0 : EuclideanSpace ℝ A) (Matrix.of fun _ _ => σ ^ 2) =
+      (gaussianReal 0 1).map fun z => WithLp.toLp 2 fun _ => σ * z := by
+  have hS : (Matrix.of fun _ _ : A => σ ^ 2) =
+      Matrix.of fun _ _ : A => (fun _ : Unit => σ) ⬝ᵥ fun _ => σ := by simp [dotProduct, sq]
+  have h := (measurePreserving_eval (fun _ : Unit => gaussianReal 0 1) ()).map_eq
+  have hm : Measurable fun z : ℝ => WithLp.toLp 2 fun _ : A => σ * z :=
+    (PiLp.continuous_toLp 2 _).measurable.comp (by fun_prop)
+  rw [hS, ← map_toLp_dotProduct_pi_gaussianReal]
+  conv_rhs => rw [← h]
+  rw [Measure.map_map hm (measurable_pi_apply ())]
+  simp [dotProduct, Function.comp_def]
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 

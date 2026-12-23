@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Probability.Independence.InfinitePi
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 
 /-!
 # Averages of a signal and independent Gaussian noises
@@ -138,32 +139,35 @@ theorem continuous_integral_mul_comp_const_mul_prod_gaussianReal {h : ℝ → �
     exact mul_le_mul_of_nonneg_left (hC _) (norm_nonneg _)
 
 /-- **The uniform law of large numbers along the iteration**: almost surely, weighted empirical
-averages of a Lipschitz function of a linear form of the noises are close to their expectations,
-along every bounded sequence of coefficients. -/
-theorem ae_tendsto_average_comp_sum_mul {wt : ℝ × (Fin K → ℝ) → ℝ} (hwtm : Measurable wt)
-    (hwt : MemLp wt 2 (μ.prod γK)) {Ψ : ℝ × ℝ → ℝ} (hΨm : Measurable Ψ) {C : ℝ} {L : ℝ≥0}
-    (hC : ∀ p, |Ψ p| ≤ C) (hL : ∀ v, LipschitzWith L fun t => Ψ (t, v)) (c R : ℝ) :
-    ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => μ.prod γK, ∀ r : ℕ → Fin K → ℝ,
+averages of a Lipschitz function of finitely many linear forms of the noises are close to their
+expectations, along every bounded sequence of coefficients. -/
+theorem ae_tendsto_average_comp_sum_mul {ι : Type*} [Fintype ι] {wt : ℝ × (Fin K → ℝ) → ℝ}
+    (hwtm : Measurable wt) (hwt : MemLp wt 2 (μ.prod γK)) {Ψ : (ι → ℝ) × ℝ → ℝ}
+    (hΨm : Measurable Ψ) {C : ℝ} {L : ℝ≥0} (hC : ∀ p, |Ψ p| ≤ C)
+    (hL : ∀ v, LipschitzWith L fun t => Ψ (t, v)) (c : ι → ℝ) (R : ℝ) :
+    ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => μ.prod γK, ∀ r : ℕ → ι → Fin K → ℝ,
       (∀ n, r n ∈ Metric.closedBall 0 R) →
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * (∑ i ∈ range n,
-            wt (ω i) * Ψ (c * (ω i).1 + ∑ j, r n j * (ω i).2 j, (ω i).1)) -
-          ∫ x, wt x * Ψ (c * x.1 + ∑ j, r n j * x.2 j, x.1) ∂μ.prod γK) atTop (𝓝 0) := by
+            wt (ω i) * Ψ (fun a => c a * (ω i).1 + ∑ j, r n a j * (ω i).2 j, (ω i).1)) -
+          ∫ x, wt x * Ψ (fun a => c a * x.1 + ∑ j, r n a j * x.2 j, x.1) ∂μ.prod γK)
+        atTop (𝓝 0) := by
   set ρ := μ.prod γK
-  set F := fun (r : Fin K → ℝ) (x : ℝ × (Fin K → ℝ)) =>
-    wt x * Ψ (c * x.1 + ∑ j, r j * x.2 j, x.1) with hF
+  set F := fun (r : ι → Fin K → ℝ) (x : ℝ × (Fin K → ℝ)) =>
+    wt x * Ψ (fun a => c a * x.1 + ∑ j, r a j * x.2 j, x.1) with hF
   have hFm (r) : Measurable (F r) := hwtm.mul (hΨm.comp (by fun_prop))
   set e := fun x : ℝ × (Fin K → ℝ) => |wt x| * ((L : ℝ) * ∑ j, |x.2 j|)
   have he : Measurable e := by fun_prop
-  have hLip (x) (r r' : Fin K → ℝ) : ‖F r x - F r' x‖ ≤ e x * dist r r' := by
+  have hLip (x) (r r' : ι → Fin K → ℝ) : ‖F r x - F r' x‖ ≤ e x * dist r r' := by
     simp only [hF, e, ← mul_sub, norm_mul, Real.norm_eq_abs (wt x), mul_assoc]
     refine mul_le_mul_of_nonneg_left (((hL x.1).dist_le_mul _ _).trans ?_) (abs_nonneg _)
-    refine mul_le_mul_of_nonneg_left ?_ L.coe_nonneg
+    refine mul_le_mul_of_nonneg_left ((dist_pi_le_iff (by positivity)).2 fun a => ?_)
+      L.coe_nonneg
     rw [Real.dist_eq, add_sub_add_left_eq_sub, ← sum_sub_distrib, sum_mul]
     refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_)
     rw [← sub_mul, abs_mul, mul_comm]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
     rw [← Real.dist_eq]
-    exact dist_le_pi_dist r r' j
+    exact (dist_le_pi_dist (r a) (r' a) j).trans (dist_le_pi_dist r r' a)
   have hei : Integrable e ρ := by
     have h1 : MemLp (fun x : ℝ × (Fin K → ℝ) => (L : ℝ) * ∑ j, |x.2 j|) 2 ρ :=
       (memLp_finsetSum _ fun j _ => (memLp_snd_apply_prod_pi_gaussianReal j).abs).const_mul _
@@ -189,6 +193,38 @@ theorem ae_tendsto_average_comp_sum_mul {wt : ℝ × (Fin K → ℝ) → ℝ} (h
     conv_rhs => rw [← (heval 0).map_eq]
     exact (integral_map (heval 0).aemeasurable (hFm _).aestronglyMeasurable).symm
   rw [hi, smul_eq_mul]
+
+/-- If the Gram matrices of the coefficients converge, then averages over the signal and the
+noises converge to averages over the signal and a Gaussian vector with the limiting covariance. -/
+theorem tendsto_integral_prod_pi_gaussianReal_comp_sum_mul {ι γ : Type*} [Fintype ι]
+    [DecidableEq ι] {K : γ → Type*} [∀ n, Fintype (K n)] {l : Filter γ} {a : ∀ n, ι → K n → ℝ}
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (h : Tendsto (fun n => Matrix.of fun r s => a n r ⬝ᵥ a n s) l (𝓝 S)) {Ψ : (ι → ℝ) × ℝ → ℝ}
+    (hΨm : Measurable Ψ) {C : ℝ} (hC : ∀ p, |Ψ p| ≤ C) (hΨc : ∀ v, Continuous fun t => Ψ (t, v))
+    (c : ι → ℝ) :
+    Tendsto (fun n => ∫ x, Ψ (fun r => c r * x.1 + ∑ j, a n r j * x.2 j, x.1)
+        ∂μ.prod (Measure.pi fun _ : K n => gaussianReal 0 1)) l
+      (𝓝 (∫ q, Ψ (fun r => c r * q.1 + q.2 r, q.1) ∂μ.prod (multivariateGaussian 0 S))) := by
+  set F := fun z : EuclideanSpace ℝ ι => ∫ v, Ψ (fun r => c r * v + z r, v) ∂μ
+  have hm (z : ι → ℝ) : Measurable fun v => Ψ (fun r => c r * v + z r, v) :=
+    hΨm.comp (by fun_prop)
+  have hFc : Continuous F := by
+    refine continuous_of_dominated (bound := fun _ => C) (fun z => (hm _).aestronglyMeasurable)
+      (fun z => ae_of_all _ fun v => hC _) (integrable_const C) (ae_of_all _ fun v => ?_)
+    exact (hΨc v).comp (continuous_pi fun r => continuous_const.add (PiLp.continuous_apply 2 _ r))
+  have hFC (z) : ‖F z‖ ≤ C :=
+    (norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun v => hC _)).trans_eq (by simp)
+  have hlim := tendsto_integral_dotProduct_pi_gaussianReal hS h
+    (BoundedContinuousFunction.ofNormedAddCommGroup F hFc C hFC)
+  simp only [BoundedContinuousFunction.coe_ofNormedAddCommGroup] at hlim
+  have hq : Integrable (fun q : ℝ × EuclideanSpace ℝ ι =>
+      Ψ (fun r => c r * q.1 + q.2 r, q.1)) (μ.prod (multivariateGaussian 0 S)) :=
+    Integrable.of_bound (hΨm.comp (by fun_prop)).aestronglyMeasurable C
+      (ae_of_all _ fun _ => hC _)
+  rw [integral_prod_symm _ hq]
+  refine hlim.congr fun n => (integral_prod_symm _ ?_).symm
+  exact Integrable.of_bound (hΨm.comp (by fun_prop)).aestronglyMeasurable C
+    (ae_of_all _ fun _ => hC _)
 
 end Average
 

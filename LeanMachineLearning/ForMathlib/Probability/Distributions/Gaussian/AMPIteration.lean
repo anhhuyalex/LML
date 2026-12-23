@@ -107,13 +107,13 @@ theorem sum_inner_gramSchmidtNormed_smul {k n : ℕ} (hk : k < n) :
   · intro c x _ hx
     simp only [real_inner_smul_right, mul_smul, ← smul_sum, hx]
 
-/-- Parseval's identity for a vector of the span of the first vectors. -/
-theorem sum_sq_inner_gramSchmidtNormed {k n : ℕ} (hk : k < n) :
-    ∑ j ∈ range n, ⟪gramSchmidtNormed ℝ f j, f k⟫ ^ 2 = ‖f k‖ ^ 2 := by
-  have h := congrArg (fun x => ⟪x, f k⟫) (sum_inner_gramSchmidtNormed_smul (f := f) hk)
-  simp only [sum_inner, real_inner_smul_left, real_inner_self_eq_norm_sq] at h
-  rw [← h]
-  exact sum_congr rfl fun j _ => sq _
+/-- Parseval's identity: the inner product of a vector of the span of the first vectors with any
+vector of the family. -/
+theorem sum_inner_gramSchmidtNormed_mul_inner {k n : ℕ} (hk : k < n) (l : ℕ) :
+    ∑ j ∈ range n, ⟪gramSchmidtNormed ℝ f j, f k⟫ * ⟪gramSchmidtNormed ℝ f j, f l⟫ =
+      ⟪f k, f l⟫ := by
+  have h := congrArg (fun x => ⟪x, f l⟫) (sum_inner_gramSchmidtNormed_smul (f := f) hk)
+  simpa only [sum_inner, real_inner_smul_left] using h
 
 /-- The normalised Gram-Schmidt vectors have norm at most one. -/
 theorem norm_gramSchmidtNormed_le (n : ℕ) : ‖gramSchmidtNormed ℝ f n‖ ≤ 1 := by

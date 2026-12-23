@@ -85,10 +85,9 @@ Chapter 13 is done (`PiHitting.lean`, coverage probability).
 Chapters 16–18 are mapped or done (`Gaussian/QuadraticReweighting.lean`).
 Chapter 14 survey propagation is done.
 Chapters 14 and 15 are done.
-Still open: in Chapter 12, the joint state evolution (12.15), (12.48) and the items listed in the plan.
-Theorem 17 should follow from `tendsto_measureReal_ampField_goeAction` at zero spike. The joint state evolution of
-two iterates (12.15), (12.48) is not in that theorem and is the largest open proof.
-
+The joint state evolution (12.15), (12.48) is done (`Gaussian/AMPInduction.lean`,
+`AMPStateEvolution.lean`).
+Still open: the Chapter 12 items listed in the plan.
 **Source errors, checked by hand; prove the corrected statement and record each in the errata section.**
 (11.26): the threshold `1 = c tanh² β` gives `β = atanh(1/√c)`. (12.62): the criterion needs a factor `β²`
 (`tanh'` must be the derivative in `x`; also (12.56) and (12.59) disagree on `h` versus `β h`). (12.163) and the

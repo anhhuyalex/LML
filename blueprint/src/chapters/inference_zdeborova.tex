@@ -7954,6 +7954,44 @@ empirical averages, Gaussian integration by parts gives $a_i-b_kr'_i\to0$, and t
 Theorem~\ref{thm:inference-zk:amp-representation} gives the next step.
 \end{proof}
 
+\begin{theorem}[Joint state evolution; equations (12.15) and (12.48)]\label{thm:inference-zk:amp-joint-state-evolution}
+  \lean{ProbabilityTheory.ampCovariance,
+        ProbabilityTheory.ampCovariance_self,
+        ProbabilityTheory.ampCoeff_dotProduct_succ,
+        ProbabilityTheory.tendsto_ampCoeff_dotProduct,
+        ProbabilityTheory.tendsto_integral_prod_pi_gaussianReal_comp_sum_mul,
+        ProbabilityTheory.tendsto_joint_average,
+        MeasureTheory.Measure.map_prodMk_prod_congr,
+        ProbabilityTheory.tendsto_measureReal_ampField_goeAction_joint}
+  \leanok
+\uses{thm:inference-zk:amp-state-evolution}
+\zksource{Chapter 12, equations (12.15) and (12.48)}
+In the setting of Theorem~\ref{thm:inference-zk:amp-state-evolution} define $\kappa_{0,t}=\kappa_{s,0}=0$ and
+\[
+\kappa_{s+1,t+1}=\mathbb E\big[f_s(\mu_sV+Z_s)f_t(\mu_tV+Z_t)\big],
+\]
+with $(Z_s,Z_t)$ centred Gaussian, independent of $V$, with variances $\tau_s^2,\tau_t^2$ and covariance $\kappa_{s,t}$;
+then $\kappa_{t,t}=\tau_t^2$. For any finite family of times $t_1,\dots,t_m$ and bounded measurable $\psi$, Lipschitz in
+its first $m$ variables uniformly in $v$,
+\[
+\frac1n\sum_i\psi(h^{t_1}_i,\dots,h^{t_m}_i,v_i)\longrightarrow
+\mathbb E\,\psi(\mu_{t_1}V+Z_1,\dots,\mu_{t_m}V+Z_m,V)\quad\text{in probability,}
+\]
+where $Z$ is centred Gaussian with $\mathbb EZ_aZ_b=\kappa_{t_a,t_b}$, independent of $V$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:amp-state-evolution}
+The induction behind Theorem~\ref{thm:inference-zk:amp-state-evolution} gives $h^t\approx\mu_tv+\sum_j\theta^t_jg_j$ at
+every time $t$, so it remains to find the Gram matrix of the coefficient vectors. Parseval's identity for the
+Gram--Schmidt basis gives, exactly,
+\[
+\langle\theta^{s+1},\theta^{t+1}\rangle=\frac1n\sum_if_s(h^s_i)f_t(h^t_i).
+\]
+By induction the right side is a joint average at the earlier times $(s,t)$, hence tends to $\kappa_{s+1,t+1}$.
+Linear forms of standard Gaussians whose Gram matrices converge converge in law.
+\end{proof}
+
 \begin{theorem}[Chapter 9: state evolution of Bayes-optimal message passing]\label{thm:inference-zk:amp-bayes}
   \lean{ProbabilityTheory.ampBayesDenoiser,
         ProbabilityTheory.ampStateEvolution_ampBayesDenoiser,
