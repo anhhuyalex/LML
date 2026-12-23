@@ -552,7 +552,7 @@ theorem deepFeatureCovariance_succ_tendstoInMeasure
       (fun j α => φ (deepPreactivation d m n φ X
         (fun k => if h : k < L then w ⟨k, h⟩ else 0) ℓ α j))
   have hmean := tendstoInMeasure_comp_of_continuousWithinAt hprev hempirical_pos
-    (continuousWithinAt_covarianceMap ψ hψ_cont C hC p hp hψ_growth m Klim hKlim)
+    (continuousWithinAt_covarianceMap ψ hψ_cont C hC p hψ_growth m Klim hKlim)
   apply tendstoInMeasure_trans ?_ hmean
   intro ε hε
   refine tendsto_matrixTail_of_tendsto_entrywise m ?_ ε hε

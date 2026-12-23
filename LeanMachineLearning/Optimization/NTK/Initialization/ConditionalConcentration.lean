@@ -87,14 +87,14 @@ theorem chebyshev_activationProduct_pi
 
 /-- Entry of the Gaussian covariance-update map is continuous on the positive-semidefinite cone. -/
 lemma continuousOn_covarianceEntry (φ : ℝ → ℝ) (hφ_cont : Continuous φ)
-    (C : ℝ) (hC : 0 ≤ C) (p : ℕ) (hp : 0 < p)
+    (C : ℝ) (hC : 0 ≤ C) (p : ℕ)
     (hφ_growth : ∀ x : ℝ, |φ x| ≤ C * (1 + |x| ^ p)) (m : ℕ) (α β : Fin m) :
     ContinuousOn (fun K : Matrix (Fin m) (Fin m) ℝ =>
       ∫ z : EuclideanSpace ℝ (Fin m), φ (z.ofLp α) * φ (z.ofLp β) ∂multivariateGaussian 0 K)
       {K | K.PosSemidef} := fun K0 hK0 =>
   continuousWithinAt_pi.1
     (continuousWithinAt_pi.1
-      (continuousWithinAt_covarianceMap φ hφ_cont C hC p hp hφ_growth m K0 hK0) α) β
+      (continuousWithinAt_covarianceMap φ hφ_cont C hC p hφ_growth m K0 hK0) α) β
 
 /-- A function continuous on the PSD cone, composed with a measurable PSD-valued map, is
 measurable. -/
@@ -108,6 +108,64 @@ lemma measurable_comp_of_continuousOn_psd {Ω : Type*} [MeasurableSpace Ω] {ι 
         (fun ω => (⟨S ω, hpsd ω⟩ : {K : Matrix ι ι ℝ | K.PosSemidef})) := rfl
   rw [h]
   exact hF.domRestrict.measurable.comp (hS.subtype_mk)
+
+/-- Chebyshev for the empirical activated covariance entry of any random vector with i.i.d.
+`𝒩(0, K0)` coordinates, with the second moment bounded by `t`. -/
+private lemma measure_preimage_activationProduct_le {Ω : Type*} [MeasurableSpace Ω]
+    (ν : Measure Ω) {n : ℕ} (hn : 0 < n) (m : ℕ) (φ : ℝ → ℝ) (hφ : Measurable φ)
+    (C : ℝ) (hC : 0 ≤ C) (p : ℕ) (hp : 0 < p)
+    (hφ_growth : ∀ x : ℝ, |φ x| ≤ C * (1 + |x| ^ p)) (α β : Fin m) {δ : ℝ} (hδ : 0 < δ)
+    (K0 : Matrix (Fin m) (Fin m) ℝ) (Z : Ω → (Fin n → EuclideanSpace ℝ (Fin m)))
+    (hZ : Measurable Z) (hlaw : ν.map Z = Measure.pi fun _ : Fin n => multivariateGaussian 0 K0)
+    {t : ℝ} (ht : ∫ z : EuclideanSpace ℝ (Fin m),
+      (φ (z.ofLp α) * φ (z.ofLp β)) ^ 2 ∂multivariateGaussian 0 K0 ≤ t) :
+    ν (Z ⁻¹' {z | δ ≤ |(n : ℝ)⁻¹ * ∑ j : Fin n, φ ((z j).ofLp α) * φ ((z j).ofLp β) -
+      ∫ w : EuclideanSpace ℝ (Fin m), φ (w.ofLp α) * φ (w.ofLp β) ∂multivariateGaussian 0 K0|}) ≤
+      ENNReal.ofReal (t / ((n : ℝ) * δ ^ 2)) := by
+  rw [← Measure.map_apply hZ (measurableSet_le measurable_const (by fun_prop)), hlaw]
+  refine (chebyshev_activationProduct_pi n m hn K0 φ hφ C hC p hp hφ_growth α β hδ).trans ?_
+  exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ht (by positivity))
+
+/-- The conditional second moment at a covariance `K n` that converges in measure to `Klim` exceeds
+its limit by more than `1` with probability tending to `0`. -/
+private lemma tendsto_measure_activationProductSq_gt {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁]
+    [MeasurableSpace Ω₂] (μ₁ : Measure Ω₁) (ν : Measure Ω₂) [IsProbabilityMeasure μ₁]
+    [IsProbabilityMeasure ν] (m : ℕ) (φ : ℝ → ℝ) (hφ_cont : Continuous φ) (C : ℝ) (p : ℕ)
+    (hφ_growth : ∀ x : ℝ, |φ x| ≤ C * (1 + |x| ^ p))
+    (K : ℕ → Ω₂ × Ω₁ → Matrix (Fin m) (Fin m) ℝ) (Klim : Matrix (Fin m) (Fin m) ℝ)
+    (hKlim : Klim.PosSemidef) (hK_psd : ∀ n q, (K n q).PosSemidef)
+    (hK_const : ∀ n a a' b, K n (a, b) = K n (a', b))
+    (hK_tendsto : TendstoInMeasure (ν.prod μ₁) K Filter.atTop (fun _ => Klim))
+    (α β : Fin m) (a0 : Ω₂) :
+    Filter.Tendsto (fun n => μ₁ {b |
+      ∫ z : EuclideanSpace ℝ (Fin m),
+          (φ (z.ofLp α) * φ (z.ofLp β)) ^ 2 ∂multivariateGaussian 0 Klim + 1 <
+        ∫ z : EuclideanSpace ℝ (Fin m),
+          (φ (z.ofLp α) * φ (z.ofLp β)) ^ 2 ∂multivariateGaussian 0 (K n (a0, b))})
+      Filter.atTop (nhds 0) := by
+  let Mmat : Matrix (Fin m) (Fin m) ℝ → Fin m → Fin m → ℝ := fun K' α' β' =>
+    ∫ z : EuclideanSpace ℝ (Fin m),
+      (φ (z.ofLp α') * φ (z.ofLp β')) ^ 2 ∂multivariateGaussian 0 K'
+  have hMmat : TendstoInMeasure (ν.prod μ₁) (fun n q => Mmat (K n q)) Filter.atTop
+      (fun _ => Mmat Klim) :=
+    tendstoInMeasure_comp_of_continuousWithinAt hK_tendsto (fun n q => hK_psd n q)
+      (continuousWithinAt_activationProductSq φ hφ_cont C p hφ_growth m Klim hKlim)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hMmat 1 one_pos)
+    (fun _ => zero_le) fun n => ?_
+  set E : Set Ω₁ := {b | Mmat Klim α β + 1 < Mmat (K n (a0, b)) α β} with hEdef
+  have h1 : μ₁ E = (ν.prod μ₁) (Set.univ ×ˢ E) := by
+    rw [Measure.prod_prod, measure_univ, one_mul]
+  refine h1.trans_le (measure_mono ?_)
+  rintro ⟨a, b⟩ ⟨-, hb⟩
+  have hb' : Mmat Klim α β + 1 < Mmat (K n (a, b)) α β := by
+    rw [hK_const n a a0 b]; exact hb
+  have hcoord : edist (Mmat (K n (a, b)) α β) (Mmat Klim α β) ≤
+      edist (Mmat (K n (a, b))) (Mmat Klim) :=
+    (edist_le_pi_edist (Mmat (K n (a, b)) α) (Mmat Klim α) β).trans
+      (edist_le_pi_edist (Mmat (K n (a, b))) (Mmat Klim) α)
+  refine le_trans ?_ hcoord
+  rw [edist_dist, Real.dist_eq]
+  exact ENNReal.one_le_ofReal.2 (by rw [le_abs]; left; linarith)
 
 /-- **Conditional Chebyshev concentration with a random conditioning covariance.**
 Let `q = (a, b) ∈ Ω₂ × Ω₁` and let `Z n q` be an `n`-vector of `ℝ^m`-valued variables which, for
@@ -148,18 +206,13 @@ theorem tendsto_measure_conditional_activationProduct
     ∫ z : EuclideanSpace ℝ (Fin m), (φ (z.ofLp α) * φ (z.ofLp β)) ^ 2 ∂multivariateGaussian 0 K'
   let Y : ∀ n : ℕ, (Fin n → EuclideanSpace ℝ (Fin m)) → ℝ := fun n Z' =>
     (n : ℝ)⁻¹ * ∑ j : Fin n, φ ((Z' j).ofLp α) * φ ((Z' j).ofLp β)
-  have hY_meas : ∀ n, Measurable (Y n) := by
-    intro n
-    refine measurable_const.mul (Finset.measurable_sum _ fun j _ => ?_)
-    exact (hφ_cont.measurable.comp
-        ((PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) α).measurable.comp
-          (measurable_pi_apply j))).mul
-      (hφ_cont.measurable.comp
-        ((PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) β).measurable.comp
-          (measurable_pi_apply j)))
+  have hY_meas : ∀ n, Measurable (Y n) := fun n => by
+    have := hφ_cont.measurable
+    dsimp only [Y]
+    fun_prop
   have hG_meas : ∀ n, Measurable (fun q => Gf (K n q)) := fun n =>
     measurable_comp_of_continuousOn_psd Gf
-      (continuousOn_covarianceEntry φ hφ_cont C hC p hp hφ_growth m α β) (hK_meas n) (hK_psd n)
+      (continuousOn_covarianceEntry φ hφ_cont C hC p hφ_growth m α β) (hK_meas n) (hK_psd n)
   let S : ℕ → Set (Ω₂ × Ω₁) := fun n => {q | δ ≤ |Y n (Z n q) - Gf (K n q)|}
   have hS_meas : ∀ n, MeasurableSet (S n) := fun n =>
     measurableSet_le measurable_const
@@ -170,80 +223,32 @@ theorem tendsto_measure_conditional_activationProduct
   have hsec : ∀ n, 0 < n → ∀ b : Ω₁,
       ν ((fun a => (a, b)) ⁻¹' S n) ≤
         (Esec n).indicator (1 : Ω₁ → ENNReal) b +
-          ENNReal.ofReal ((Mf Klim + 1) / ((n : ℝ) * δ ^ 2)) := by
-    intro n hn b
+          ENNReal.ofReal ((Mf Klim + 1) / ((n : ℝ) * δ ^ 2)) := fun n hn b => by
     by_cases hb : b ∈ Esec n
     · simp only [Set.indicator_of_mem hb]
       exact (prob_le_one).trans le_self_add
     · simp only [Set.indicator_of_notMem hb, zero_add]
       have hsec_eq : (fun a => (a, b)) ⁻¹' S n =
-          (fun a => Z n (a, b)) ⁻¹'
-            {z | δ ≤ |Y n z - Gf (K n (a0, b))|} := by
+          (fun a => Z n (a, b)) ⁻¹' {z | δ ≤ |Y n z - Gf (K n (a0, b))|} := by
         ext a
         simp only [S, Set.mem_preimage, Set.mem_ofPred_eq, hK_const n a a0 b]
-      have hT_meas : MeasurableSet {z : Fin n → EuclideanSpace ℝ (Fin m) |
-          δ ≤ |Y n z - Gf (K n (a0, b))|} :=
-        measurableSet_le measurable_const
-          (continuous_abs.measurable.comp ((hY_meas n).sub measurable_const))
-      have hZb_meas : Measurable (fun a => Z n (a, b)) :=
-        (hZ_meas n).comp measurable_prodMk_right
-      rw [hsec_eq, ← Measure.map_apply hZb_meas hT_meas, hZ_law n a0 b]
-      refine (chebyshev_activationProduct_pi n m hn (K n (a0, b)) φ hφ_cont.measurable C hC p hp
-        hφ_growth α β hδ).trans ?_
-      refine ENNReal.ofReal_le_ofReal ?_
-      have hn' : (0 : ℝ) < (n : ℝ) * δ ^ 2 := by positivity
-      exact div_le_div_of_nonneg_right (not_lt.1 hb |>.trans le_rfl) hn'.le
-  -- Fubini over the fresh coordinate
-  have hprod : ∀ n, (ν.prod μ₁) (S n) = ∫⁻ b, ν ((fun a => (a, b)) ⁻¹' S n) ∂μ₁ :=
-    fun n => Measure.prod_apply_symm (hS_meas n)
-  -- localization of the conditional second moment
-  let Mmat : Matrix (Fin m) (Fin m) ℝ → Fin m → Fin m → ℝ := fun K' α' β' =>
-    ∫ z : EuclideanSpace ℝ (Fin m),
-      (φ (z.ofLp α') * φ (z.ofLp β')) ^ 2 ∂multivariateGaussian 0 K'
-  have hMmat : TendstoInMeasure (ν.prod μ₁) (fun n q => Mmat (K n q)) Filter.atTop
-      (fun _ => Mmat Klim) :=
-    tendstoInMeasure_comp_of_continuousWithinAt hK_tendsto (fun n q => hK_psd n q)
-      (continuousWithinAt_activationProductSq φ hφ_cont C p hp hφ_growth m Klim hKlim)
-  let u : ℕ → ENNReal := fun n => (ν.prod μ₁)
-    {q | (1 : ENNReal) ≤ edist (Mmat (K n q)) (Mmat Klim)}
-  have hu : Filter.Tendsto u Filter.atTop (nhds 0) := hMmat 1 one_pos
-  have hE : ∀ n, μ₁ (Esec n) ≤ u n := by
-    intro n
-    have h1 : μ₁ (Esec n) = (ν.prod μ₁) (Set.univ ×ˢ Esec n) := by
-      rw [Measure.prod_prod, measure_univ, one_mul]
-    rw [h1]
-    refine measure_mono ?_
-    rintro ⟨a, b⟩ ⟨-, hb⟩
-    have hb' : Mf Klim + 1 < Mf (K n (a, b)) := by
-      rw [hK_const n a a0 b]; exact hb
-    have hcoord : edist (Mmat (K n (a, b)) α β) (Mmat Klim α β) ≤
-        edist (Mmat (K n (a, b))) (Mmat Klim) :=
-      (edist_le_pi_edist (Mmat (K n (a, b)) α) (Mmat Klim α) β).trans
-        (edist_le_pi_edist (Mmat (K n (a, b))) (Mmat Klim) α)
-    refine le_trans ?_ hcoord
-    rw [edist_dist, Real.dist_eq]
-    exact ENNReal.one_le_ofReal.2 (by
-      have : Mf Klim + 1 < Mf (K n (a, b)) := hb'
-      rw [le_abs]; left; linarith)
+      rw [hsec_eq]
+      exact measure_preimage_activationProduct_le ν hn m φ hφ_cont.measurable C hC p hp hφ_growth
+        α β hδ _ (fun a => Z n (a, b)) ((hZ_meas n).comp measurable_prodMk_right)
+        (hZ_law n a0 b) (not_lt.1 hb)
   -- the deterministic `O(1/n)` term
   let c : ℕ → ENNReal := fun n => ENNReal.ofReal ((Mf Klim + 1) / ((n : ℝ) * δ ^ 2))
   have hc : Filter.Tendsto c Filter.atTop (nhds 0) := by
-    have h0 : Filter.Tendsto (fun n : ℕ => ((Mf Klim + 1) / δ ^ 2) / (n : ℝ))
-        Filter.atTop (nhds 0) := tendsto_const_div_atTop_nhds_zero_nat _
-    have h1 : Filter.Tendsto (fun n : ℕ => ENNReal.ofReal (((Mf Klim + 1) / δ ^ 2) / (n : ℝ)))
-        Filter.atTop (nhds 0) := by
-      simpa using ENNReal.tendsto_ofReal h0
-    refine h1.congr fun n => ?_
-    simp only [c]
-    congr 1
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp
-    · have : (n : ℝ) ≠ 0 := by positivity
-      field_simp
+    simpa using! ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := Mf Klim + 1)).div_atTop
+      (tendsto_natCast_atTop_atTop.atTop_mul_const (by positivity : (0 : ℝ) < δ ^ 2)))
   -- assemble
   exact tendsto_of_lintegral_section_bound μ₁ (fun n => (ν.prod μ₁) (S n))
-    (fun n b => ν ((fun a => (a, b)) ⁻¹' S n)) Esec u c hprod
-    (by filter_upwards [Filter.eventually_gt_atTop 0] with n hn b using hsec n hn b) hE hu hc
+    (fun n b => ν ((fun a => (a, b)) ⁻¹' S n)) Esec (fun n => μ₁ (Esec n)) c
+    (fun n => Measure.prod_apply_symm (hS_meas n))
+    (by filter_upwards [Filter.eventually_gt_atTop 0] with n hn b using hsec n hn b)
+    (fun _ => le_rfl)
+    (tendsto_measure_activationProductSq_gt μ₁ ν m φ hφ_cont C p hφ_growth K Klim hKlim hK_psd
+      hK_const hK_tendsto α β a0) hc
 
 /-- The variance of `x ↦ x² - 1` under the standard Gaussian is nonnegative. -/
 lemma gaussianSqCenteredVariance_nonneg : 0 ≤ (ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1)

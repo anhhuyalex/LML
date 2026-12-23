@@ -254,6 +254,13 @@ private theorem tendsto_measure_sampleRisk_deviation_of_forall
   rw [hA, hB, smul_eq_mul]
   exact conditionalRisk_of_sample σ_sq (θ k) _ _ (hbr k) (hbr' k)
 
+/-- A deviation of `T` below `η` moves `σ T` by less than `ε`, if `(|σ| + 1) η ≤ ε`. -/
+private theorem abs_mul_sub_mul_lt (σ : ℝ) {T c ε η : ℝ} (hηε : (|σ| + 1) * η ≤ ε)
+    (h : |T - c| < η) : |σ * T - σ * c| < ε := by
+  rw [← mul_sub, abs_mul]
+  nlinarith [abs_nonneg σ, abs_nonneg (T - c),
+    mul_lt_mul_of_pos_left h (by positivity : 0 < |σ| + 1)]
+
 /-- **Total risk in the ambient-bottleneck regime, in probability.** Let `X_k` (`m_k × n₀_k`) and
 `S_k` (`n₀_k × n_k`) be independent Gaussian matrices with `n₀_k ≤ m_k`, `n₀_k < n_k`, `n₀_k → ∞`
 and `n₀_k / m_k → γ ∈ (0, 1)`. Then `conditionalRisk` converges in probability to the OLS variance
@@ -306,17 +313,8 @@ private theorem tendsto_measure_ambientRisk_deviation_of_forall
           absurd ((min_le_right _ _).trans' h) (not_le.2 (hn0n k))
         rw [conditionalRisk_of_ambient σ_sq (θ k) _ _ hbr (le_min (hn0m k) (hn0n k).le) hXu hx]
           at hbad
-        have e : σ_sq * ((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹.trace - σ_sq * c =
-            σ_sq * (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹.trace - c) := by ring
-        rw [e, abs_mul] at hbad
-        have hd := abs_nonneg (((Matrix.of x.1)ᵀ * Matrix.of x.1)⁻¹.trace - c)
-        have hηε : (|σ_sq| + 1) * η ≤ ε := by
-          have := min_le_left (ε / (|σ_sq| + 1)) c
-          calc (|σ_sq| + 1) * η ≤ (|σ_sq| + 1) * (ε / (|σ_sq| + 1)) :=
-                mul_le_mul_of_nonneg_left this (by positivity)
-            _ = ε := by field_simp
-        nlinarith [abs_nonneg σ_sq, mul_lt_mul_of_pos_left hnot (by positivity :
-          0 < |σ_sq| + 1)]
+        exact (abs_mul_sub_mul_lt σ_sq (((le_div_iff₀' (by positivity)).1 (min_le_left _ _)))
+          hnot).not_ge hbad
     _ = μX {a | η ≤ |((Matrix.of a)ᵀ * Matrix.of a)⁻¹.trace - c|} :=
         (measurePreserving_fst (μ := μX) (ν := μS)).measure_preimage
           (measurableSet_le measurable_const
@@ -444,6 +442,53 @@ end Eventually
 
 section Global
 
+/-- The ambient-bottleneck case `γ < 1`, `γ ≤ δ` of `double_descent_total_risk_convergence`,
+including the diagonal `γ = δ`. -/
+private theorem tendsto_measure_totalRisk_deviation_of_ambient
+    {mm nn n0 : ℕ → ℕ} {γ δ ρ : ℝ} (σ_sq : ℝ) (hγ0 : 0 < γ) (hδ0 : 0 < δ) (hγ1 : γ < 1)
+    (hγδ : γ ≤ δ)
+    (hord : γ = δ → (∀ᶠ k in atTop, nn k ≤ n0 k) ∨ (∀ᶠ k in atTop, n0 k < nn k))
+    (hmm : Tendsto mm atTop atTop)
+    (hγ' : Tendsto (fun k => (n0 k : ℝ) / (mm k : ℝ)) atTop (𝓝 γ))
+    (hδ' : Tendsto (fun k => (nn k : ℝ) / (mm k : ℝ)) atTop (𝓝 δ))
+    (θ : ∀ k, Fin (n0 k) → ℝ) (hθ : Tendsto (fun k => θ k ⬝ᵥ θ k) atTop (𝓝 ρ)) {ε : ℝ}
+    (hε : 0 < ε) :
+    Tendsto (fun k =>
+      ((Measure.pi fun _ : Fin (mm k) => Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (n0 k) => Measure.pi fun _ : Fin (nn k) => gaussianReal 0 1))
+        {x | ε ≤ |conditionalRisk σ_sq (θ k) (Matrix.of x.1) (Matrix.of x.2) -
+          asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ|}) atTop (𝓝 0) := by
+  have hmpos : ∀ᶠ k in atTop, 0 < mm k := hmm.eventually_gt_atTop 0
+  have hn0top : Tendsto n0 atTop atTop := tendsto_atTop_of_ratio hγ0 hmm hγ'
+  have hnntop : Tendsto nn atTop atTop := tendsto_atTop_of_ratio hδ0 hmm hδ'
+  have hn0pos : ∀ᶠ k in atTop, 0 < n0 k := hn0top.eventually_gt_atTop 0
+  have hnnpos : ∀ᶠ k in atTop, 0 < nn k := hnntop.eventually_gt_atTop 0
+  have e : asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ = σ_sq * (γ / (1 - γ)) := by
+    simp only [asymptoticTotalRiskOfLinearEstimator_def]
+    rw [asymptoticBias_of_ambient ρ hγ1 hγδ, asymptoticVariance_of_ambient σ_sq hγ1 hγδ,
+      zero_add]
+  have hn0m : ∀ᶠ k in atTop, n0 k ≤ mm k :=
+    (eventually_lt_of_ratio hγ1 hγ' hmpos).mono fun k hk => hk.le
+  rcases hγδ.lt_or_eq with hlt | heq
+  · have hn0n : ∀ᶠ k in atTop, n0 k < nn k :=
+      eventually_lt_of_ratio ((div_lt_one hδ0).2 hlt)
+        (tendsto_ratio_of_ratios hδ0.ne' hmpos hγ' hδ') hnnpos
+    rw [e]
+    exact tendsto_measure_ambientRisk_deviation σ_sq hγ0 hγ1 hn0pos hn0m hn0n
+      hn0top hγ' θ hε
+  · rcases hord heq with hle | hlt'
+    · -- diagonal, feature side
+      have hδ1 : δ < 1 := heq ▸ hγ1
+      have hnm : ∀ᶠ k in atTop, nn k ≤ mm k :=
+        (eventually_lt_of_ratio hδ1 hδ' hmpos).mono fun k hk => hk.le
+      have := tendsto_measure_featureRisk_deviation (r := ρ) σ_sq hδ1 hγ0
+        hnnpos hnm hle hnntop hδ' hγ' θ hθ hε
+      rw [e]
+      simpa [heq] using this
+    · rw [e]
+      exact tendsto_measure_ambientRisk_deviation σ_sq hγ0 hγ1 hn0pos hn0m hlt'
+        hn0top hγ' θ hε
+
 /-- **Theorem 3.1 (global double descent of the risk, in probability).** Let `m_k → ∞` samples,
 `n₀_k` ambient dimensions and `n_k` random features with `n₀_k / m_k → γ > 0`, `n_k / m_k → δ > 0`
 and `‖θ_k‖² → ρ`, in the non-singular domain
@@ -493,31 +538,8 @@ theorem double_descent_total_risk_convergence {mm nn n0 : ℕ → ℕ} {γ δ ρ
     exact tendsto_measure_featureRisk_deviation σ_sq hδ1 hγ0 hnnpos hnm hnn0
       hnntop hδ' hγ' θ hθ hε
   · -- ambient bottleneck
-    have e : asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ = σ_sq * (γ / (1 - γ)) := by
-      simp only [asymptoticTotalRiskOfLinearEstimator_def]
-      rw [asymptoticBias_of_ambient ρ hγ1 hγδ, asymptoticVariance_of_ambient σ_sq hγ1 hγδ,
-        zero_add]
-    have hn0m : ∀ᶠ k in atTop, n0 k ≤ mm k :=
-      (eventually_lt_of_ratio hγ1 hγ' hmpos).mono fun k hk => hk.le
-    rcases hγδ.lt_or_eq with hlt | heq
-    · have hn0n : ∀ᶠ k in atTop, n0 k < nn k :=
-        eventually_lt_of_ratio ((div_lt_one hδ0).2 hlt)
-          (tendsto_ratio_of_ratios hδ0.ne' hmpos hγ' hδ') hnnpos
-      rw [e]
-      exact tendsto_measure_ambientRisk_deviation σ_sq hγ0 hγ1 hn0pos hn0m hn0n
-        hn0top hγ' θ hε
-    · rcases hord heq hγ1 with hle | hlt'
-      · -- diagonal, feature side
-        have hδ1 : δ < 1 := heq ▸ hγ1
-        have hnm : ∀ᶠ k in atTop, nn k ≤ mm k :=
-          (eventually_lt_of_ratio hδ1 hδ' hmpos).mono fun k hk => hk.le
-        have := tendsto_measure_featureRisk_deviation (r := ρ) σ_sq hδ1 hγ0
-          hnnpos hnm hle hnntop hδ' hγ' θ hθ hε
-        rw [e]
-        simpa [heq] using this
-      · rw [e]
-        exact tendsto_measure_ambientRisk_deviation σ_sq hγ0 hγ1 hn0pos hn0m hlt'
-          hn0top hγ' θ hε
+    exact tendsto_measure_totalRisk_deviation_of_ambient σ_sq hγ0 hδ0 hγ1 hγδ (hord · hγ1) hmm hγ'
+      hδ' θ hθ hε
   · -- sample bottleneck
     have e : asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ =
         (1 - γ⁻¹) * (δ / (δ - 1)) * ρ + σ_sq * ((γ - 1)⁻¹ + (δ - 1)⁻¹) := by

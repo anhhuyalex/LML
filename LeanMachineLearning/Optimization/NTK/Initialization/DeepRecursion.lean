@@ -134,6 +134,27 @@ lemma deepPreactivation_eq_prefix (d m n D : ℕ) (φ : ℝ → ℝ) (X : Fin m 
   deepPreactivation_congr_of_eqOn d m n φ X _ _ ℓ fun r hr => by
     simp [show r < D by omega]
 
+/-- One input-weight row, evaluated at the fixed inputs and normalized by the input dimension, is
+a centered Gaussian with the base Gram covariance. -/
+private lemma map_pi_gaussianReal_input (d m : ℕ) (X : Fin m → Fin d → ℝ) :
+    Measure.map (fun r : Fin d → ℝ => WithLp.toLp 2 fun α : Fin m =>
+        (fun k => (d : ℝ)⁻¹.sqrt * X α k) ⬝ᵥ r)
+      (Measure.pi fun _ : Fin d => gaussianReal 0 1) =
+    multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
+      (fun α β => (d : ℝ)⁻¹ * (X α ⬝ᵥ X β)) := by
+  have hcov : (Matrix.of fun α β : Fin m => (fun k => (d : ℝ)⁻¹.sqrt * X α k) ⬝ᵥ
+        fun k => (d : ℝ)⁻¹.sqrt * X β k) = (fun α β => (d : ℝ)⁻¹ * (X α ⬝ᵥ X β)) := by
+    ext α β
+    change (∑ k : Fin d, (d : ℝ)⁻¹.sqrt * X α k *
+      ((d : ℝ)⁻¹.sqrt * X β k)) = (d : ℝ)⁻¹ * ∑ k : Fin d, X α k * X β k
+    have hroot : (d : ℝ)⁻¹.sqrt * (d : ℝ)⁻¹.sqrt = (d : ℝ)⁻¹ :=
+      Real.mul_self_sqrt (by positivity)
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => by
+      rw [show (d : ℝ)⁻¹.sqrt * X α k * ((d : ℝ)⁻¹.sqrt * X β k) =
+        ((d : ℝ)⁻¹.sqrt * (d : ℝ)⁻¹.sqrt) * (X α k * X β k) by ring, hroot]
+  rw [map_toLp_dotProduct_pi_gaussianReal, hcov]
+
 /-- The infinite input-weight population, evaluated at the fixed inputs and normalized by the
 input dimension, is an i.i.d. family of centered Gaussians with the base Gram covariance. This
 is the distributional bridge needed for the base case of the deep covariance induction. -/
@@ -185,23 +206,7 @@ lemma map_infinitePi_input_preactivations (d m : ℕ) (X : Fin m → Fin d → �
               (f := fun _ (r : Fin d → ℝ) => WithLp.toLp 2 fun α => u α ⬝ᵥ r)
               (fun _ => (PiLp.continuous_toLp 2 _).measurable.comp
                 (continuous_pi fun α => by fun_prop).measurable))
-      _ = Measure.infinitePi fun _ : ℕ =>
-          multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
-            (fun α β => (d : ℝ)⁻¹ * (X α ⬝ᵥ X β)) := by
-        apply congrArg Measure.infinitePi
-        funext j
-        have hcov : (Matrix.of fun α β : Fin m => u α ⬝ᵥ u β) =
-            (fun α β => (d : ℝ)⁻¹ * (X α ⬝ᵥ X β)) := by
-          ext α β
-          change (∑ k : Fin d, (d : ℝ)⁻¹.sqrt * X α k *
-            ((d : ℝ)⁻¹.sqrt * X β k)) = (d : ℝ)⁻¹ * ∑ k : Fin d, X α k * X β k
-          have hroot : (d : ℝ)⁻¹.sqrt * (d : ℝ)⁻¹.sqrt = (d : ℝ)⁻¹ :=
-            Real.mul_self_sqrt (by positivity)
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun k _ => by
-            rw [show (d : ℝ)⁻¹.sqrt * X α k * ((d : ℝ)⁻¹.sqrt * X β k) =
-              ((d : ℝ)⁻¹.sqrt * (d : ℝ)⁻¹.sqrt) * (X α k * X β k) by ring, hroot]
-        rw [map_toLp_dotProduct_pi_gaussianReal, hcov]
+      _ = _ := congrArg Measure.infinitePi (funext fun _ => map_pi_gaussianReal_input d m X)
   have hcomp : projectRows ∘ restrictRows =
       fun W : ℕ → ℕ → ℝ => fun j : ℕ => WithLp.toLp 2 fun α : Fin m =>
         (d : ℝ)⁻¹.sqrt * ∑ k : Fin d, W j k.val * X α k := by
@@ -347,6 +352,33 @@ private lemma integral_activationProduct_multivariateGaussian_eq_stdGaussian
       (hφ_cont.measurable.comp
         (PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) β).measurable) |>.aestronglyMeasurable
 
+/-- The matrix square root is continuous within the positive-semidefinite cone. -/
+private lemma continuousWithinAt_cfcSqrt_posSemidef {m : ℕ} (K0 : Matrix (Fin m) (Fin m) ℝ)
+    (hK0 : K0.PosSemidef) :
+    ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ => CFC.sqrt K)
+      {K | K.PosSemidef} K0 := by
+  let : CompleteSpace (Matrix (Fin m) (Fin m) ℝ) := FiniteDimensional.completeSpace ℝ _
+  have hsqrt' : ContinuousOn (fun K : Matrix (Fin m) (Fin m) ℝ => CFC.sqrt K)
+      {K | K.PosSemidef} := by
+    simpa only [Matrix.nonneg_iff_posSemidef] using
+      (@CFC.continuousOn_sqrt (Matrix (Fin m) (Fin m) ℝ) _ _ _ _ _ _ _ _ _ _)
+  exact hsqrt' K0 hK0
+
+/-- The dominating function of the covariance update is integrable: a standard Gaussian vector has
+moments of all orders. -/
+private lemma integrable_const_mul_one_add_mul_norm_pow_stdGaussian {m : ℕ} (a b : ℝ) (p : ℕ) :
+    Integrable (fun z : EuclideanSpace ℝ (Fin m) => a * (1 + b * ‖z‖ ^ (2 * p)))
+      (stdGaussian _) := by
+  have hmoment : Integrable (fun z : EuclideanSpace ℝ (Fin m) => ‖z‖ ^ (2 * p))
+      (stdGaussian _) := by
+    rcases Nat.eq_zero_or_pos p with rfl | hp
+    · simp
+    simpa only [id_eq] using
+      (ProbabilityTheory.IsGaussian.memLp_id (stdGaussian (EuclideanSpace ℝ (Fin m)))
+        ((2 * p : ℕ) : ℝ≥0∞) (ENNReal.natCast_ne_top (2 * p))).integrable_norm_pow
+        (by omega)
+  exact ((integrable_const (1 : ℝ)).add (hmoment.const_mul b)).const_mul a
+
 /-- **Continuity of the covariance update on the positive-semidefinite cone.**
 The claim: `K ↦ 𝒞_φ(K) := fun α β => ∫ z, φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0 K)`
 is continuous *within the positive-semidefinite cone* at every
@@ -372,7 +404,7 @@ domination supplied by `φ`'s polynomial growth exactly as in
 `abs_mul_le_of_polynomial_growth`.
 -/
 theorem continuousWithinAt_covarianceMap (φ : ℝ → ℝ) (hφ_cont : Continuous φ)
-    (C : ℝ) (hC : 0 ≤ C) (p : ℕ) (hp : 0 < p) (hφ_growth : ∀ x : ℝ, |φ x| ≤ C * (1 + |x| ^ p))
+    (C : ℝ) (hC : 0 ≤ C) (p : ℕ) (hφ_growth : ∀ x : ℝ, |φ x| ≤ C * (1 + |x| ^ p))
     (m : ℕ) (K0 : Matrix (Fin m) (Fin m) ℝ) (hK0 : K0.PosSemidef) :
     ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ => fun α β : Fin m =>
       ∫ z : EuclideanSpace ℝ (Fin m), φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0 K))
@@ -381,36 +413,14 @@ theorem continuousWithinAt_covarianceMap (φ : ℝ → ℝ) (hφ_cont : Continuo
   intro α
   rw [continuousWithinAt_pi]
   intro β
-  let : CompleteSpace (Matrix (Fin m) (Fin m) ℝ) := FiniteDimensional.completeSpace ℝ _
-  have hsqrt : ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ => CFC.sqrt K)
-      {K | K.PosSemidef} K0 := by
-    have hsqrt' : ContinuousOn (fun K : Matrix (Fin m) (Fin m) ℝ => CFC.sqrt K)
-        {K | K.PosSemidef} := by
-      simpa only [Matrix.nonneg_iff_posSemidef] using
-        (@CFC.continuousOn_sqrt (Matrix (Fin m) (Fin m) ℝ) _ _ _ _ _ _ _ _ _ _)
-    exact hsqrt' K0 hK0
+  have hsqrt := continuousWithinAt_cfcSqrt_posSemidef K0 hK0
   let R : ℝ := ‖CFC.sqrt K0‖ + 1
   have hR : 0 ≤ R := by
     dsimp [R]
     positivity
   have hnorm : ∀ᶠ K : Matrix (Fin m) (Fin m) ℝ in nhdsWithin K0 {K | K.PosSemidef},
       ‖CFC.sqrt K‖ < R := by
-    have hnorm_tendsto : Filter.Tendsto (fun K : Matrix (Fin m) (Fin m) ℝ => ‖CFC.sqrt K‖)
-        (nhdsWithin K0 {K | K.PosSemidef}) (nhds ‖CFC.sqrt K0‖) := hsqrt.norm
-    exact hnorm_tendsto.eventually (show ∀ᶠ x : ℝ in nhds ‖CFC.sqrt K0‖, x < R from by
-      apply eventually_lt_nhds
-      dsimp [R]
-      linarith)
-  have h_integrable : Integrable (fun z : EuclideanSpace ℝ (Fin m) =>
-      2 * C ^ 2 * (1 + R ^ (2 * p) * ‖z‖ ^ (2 * p))) (stdGaussian _) := by
-    have hmoment : Integrable (fun z : EuclideanSpace ℝ (Fin m) => ‖z‖ ^ (2 * p))
-        (stdGaussian _) := by
-      simpa only [id_eq] using
-        (ProbabilityTheory.IsGaussian.memLp_id (stdGaussian (EuclideanSpace ℝ (Fin m)))
-          ((2 * p : ℕ) : ℝ≥0∞) (ENNReal.natCast_ne_top (2 * p))).integrable_norm_pow
-          (by omega)
-    exact ((integrable_const (1 : ℝ)).add (hmoment.const_mul (R ^ (2 * p)))).const_mul
-      (2 * C ^ 2)
+    exact hsqrt.norm.eventually_lt_const (lt_add_one _)
   simp_rw [integral_activationProduct_multivariateGaussian_eq_stdGaussian φ hφ_cont]
   apply tendsto_integral_filter_of_dominated_convergence
     (bound := fun z : EuclideanSpace ℝ (Fin m) =>
@@ -434,30 +444,18 @@ theorem continuousWithinAt_covarianceMap (φ : ℝ → ℝ) (hφ_cont : Continuo
     simpa [mul_pow] using
       (abs_mul_le_of_polynomial_growth φ C hC p hφ_growth _ _ (R * ‖z‖)
         (mul_nonneg hR (norm_nonneg z)) hα hβ)
-  · exact h_integrable
+  · exact integrable_const_mul_one_add_mul_norm_pow_stdGaussian _ _ _
   · filter_upwards with z
     have hlinear : ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ =>
-        toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt K) z) {K | K.PosSemidef} K0 := by
-      have hpair : ContinuousWithinAt
-          (fun K : Matrix (Fin m) (Fin m) ℝ => (CFC.sqrt K, z)) {K | K.PosSemidef} K0 :=
-        hsqrt.prodMk continuousWithinAt_const
-      change ContinuousWithinAt
-        ((fun p : Matrix (Fin m) (Fin m) ℝ × EuclideanSpace ℝ (Fin m) =>
-          toEuclideanCLM (𝕜 := ℝ) p.1 p.2) ∘ fun K => (CFC.sqrt K, z))
-        {K | K.PosSemidef} K0
-      exact continuous_uncurry_toEuclideanCLM.continuousAt.continuousWithinAt.comp hpair
-        (Set.mapsTo_univ _ _)
-    have hα : ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ =>
-        φ ((toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt K) z).ofLp α)) {K | K.PosSemidef} K0 := by
-      exact hφ_cont.continuousAt.continuousWithinAt.comp
-        ((PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) α).continuousAt.continuousWithinAt.comp
-          hlinear (Set.mapsTo_univ _ _)) (Set.mapsTo_univ _ _)
-    have hβ : ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ =>
-        φ ((toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt K) z).ofLp β)) {K | K.PosSemidef} K0 := by
-      exact hφ_cont.continuousAt.continuousWithinAt.comp
-        ((PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) β).continuousAt.continuousWithinAt.comp
-          hlinear (Set.mapsTo_univ _ _)) (Set.mapsTo_univ _ _)
-    exact hα.mul hβ
+        toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt K) z) {K | K.PosSemidef} K0 :=
+      (continuous_uncurry_toEuclideanCLM.comp
+        (Continuous.prodMk_left z)).continuousAt.comp_continuousWithinAt hsqrt
+    have h (γ : Fin m) : ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ =>
+        φ ((toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt K) z).ofLp γ)) {K | K.PosSemidef} K0 :=
+      hφ_cont.continuousAt.comp_continuousWithinAt
+        ((PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) γ).continuousAt.comp_continuousWithinAt
+          hlinear)
+    exact (h α).mul (h β)
 
 /-- Polynomial growth bounds can be weakened to a larger exponent and a larger constant: if
 `|φ x| ≤ C (1 + |x|^p)` with `p ≤ p'` and `2 C ≤ C'` then `|φ x| ≤ C' (1 + |x|^p')`. (The factor `2`
@@ -503,7 +501,7 @@ positive-semidefinite cone.  This is `continuousWithinAt_covarianceMap` applied 
 entries normalized back to the form used by the conditional Chebyshev estimate. -/
 theorem continuousWithinAt_activationProductSq
     (φ : ℝ → ℝ) (hφ_cont : Continuous φ)
-    (C : ℝ) (p : ℕ) (hp : 0 < p)
+    (C : ℝ) (p : ℕ)
     (hφ_growth : ∀ x : ℝ, |φ x| ≤ C * (1 + |x| ^ p))
     (m : ℕ) (K0 : Matrix (Fin m) (Fin m) ℝ) (hK0 : K0.PosSemidef) :
     ContinuousWithinAt (fun K : Matrix (Fin m) (Fin m) ℝ => fun α β : Fin m =>
@@ -512,7 +510,7 @@ theorem continuousWithinAt_activationProductSq
       {K | K.PosSemidef} K0 := by
   have hφsq_growth := polynomial_growth_sq φ C p hφ_growth
   have hcont := continuousWithinAt_covarianceMap (fun x : ℝ => φ x ^ 2)
-    (hφ_cont.pow 2) (2 * C ^ 2) (by positivity) (2 * p) (by omega) hφsq_growth m K0 hK0
+    (hφ_cont.pow 2) (2 * C ^ 2) (by positivity) (2 * p) hφsq_growth m K0 hK0
   simpa only [pow_two, mul_mul_mul_comm] using hcont
 
 end CovarianceMapContinuity
