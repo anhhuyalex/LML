@@ -11147,3 +11147,4 @@ RidgeStateEvolution.error_eq
 RidgeStateEvolution.tendsto_root
 RidgeStateEvolution.tendsto_error
 RidgeStateEvolution.tendsto_trainingError
+LinearMap.apply_eq_inv_add_smul_of_eq_apply_smul_sub

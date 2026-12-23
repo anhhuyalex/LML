@@ -3317,8 +3317,10 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
 - P (12.101)--(12.103), (12.108)--(12.110): mutual information identity, AMP mean squared error limit.
 - O (12.111)--(12.115): the area-theorem argument is not rigorous as written; its conclusion is
   `tendsto_integral_log_spikeWignerZ` plus I-MMSE.
-- P (12.116)--(12.129): the maximiser on the sphere is a top eigenvector; AMP fixed points are
-  eigenvectors; solutions of (12.126) (transition at `lambda = 1`). The BBP eigenvalue theorem is O.
+- Done (12.116)--(12.129): AMP fixed points are eigenvectors (`LinearAlgebra/AMPFixedPoint.lean`,
+  blueprint `thm:inference-zk:amp-eigenvector`); the maximiser on the sphere is Mathlib's
+  `IsSelfAdjoint.hasEigenvector_of_isMaxOn`; (12.126)--(12.128) is `gaussianPrior_selfConsistent_iff`
+  at `m = q^2`, so no new theorem. The BBP eigenvalue theorem is not formalized.
 - (12.154) done (23 December): `Lasso.isLassoMinimizer_iff_eq_softThreshold`, an equivalence, for
   the library's existing signed lasso. Octo queries (`repo:anhhuyalex/LML`, `mathlib`, revision
   `dfb33397`): proximal fixed point as minimizer; subgradient of a proximal minimizer. Reused

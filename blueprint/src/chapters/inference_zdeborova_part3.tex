@@ -446,6 +446,29 @@ $E$. For $\alpha>1$ it gives $\Delta\alpha/(\alpha-1)$; (12.164) has $1-\alpha$ 
 denominator. The training errors (12.167)--(12.168) are as stated.
 \end{remark}
 
+\begin{theorem}[Fixed points of the normalized iteration are eigenvectors, (12.123)--(12.125)]
+\label{thm:inference-zk:amp-eigenvector}
+  \lean{LinearMap.apply_eq_inv_add_smul_of_eq_apply_smul_sub}
+  \leanok
+\zksource{Chapter 12, Section~12.5, (12.119)--(12.125)}
+Let $Y$ be linear, $c\ne0$, and $x=Y(cx)-c\cdot cx$. Then $Yx=(c+1/c)\,x$. With
+$c=\sqrt N/\|x\|$ this is (12.125).
+\end{theorem}
+\begin{proof}
+  \leanok
+The equation reads $c\,Yx=(1+c^2)\,x$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, maximum likelihood]\label{rem:inference-zk:map}
+That a maximiser of the quadratic form on the sphere (12.116)--(12.118) is a top eigenvector is
+Mathlib's \texttt{IsSelfAdjoint.hasEigenvector\_of\_isMaxOn}. For $q\ge0$, the state evolution
+equation (12.126) is the square root of $m=\lambda m/(1+\lambda m)$ at $m=q^2$, solved in
+Theorem~\ref{thm:inference-zk:spike-thresholds}: hence (12.127)--(12.128), and
+$\|x\|^2/N=1+\lambda q^2=\lambda$ gives the eigenvalue (12.129). That the top eigenvalue of the
+spiked matrix converges to this value, and that the iteration converges to the eigenvector, are
+not formalized.
+\end{remark}
+
 \section{Chapter 14: The random subcube model}
 
 \begin{lemma}[Whether one of many independent samples hits a set]\label{lem:inference-zk:pi-hitting}
