@@ -104,9 +104,8 @@ private theorem isingFieldFunctional_sub_le_sub (hx : IsStepPath k ζ x) (hx' : 
       rw [hd p hp', ← mul_sub]
       rcases eq_or_ne (x (p + 1)) (x' (p + 1)) with he | he
       · simp [he]
-      · exact mul_nonneg (mul_nonneg (sub_nonneg.2 (hx.strictMonoOn_weight.monotoneOn
-          (mem_Iic.2 hp'.le) (mem_Iic.2 hp') p.le_succ)) (sub_nonneg.2 (hle p hp')))
-            (sub_nonneg.2 (hρ s (interior_subset hs) p hp' he)))
+      · exact mul_nonneg (mul_nonneg (hx.weight_sub_nonneg hp') (sub_nonneg.2 (hle p hp')))
+          (sub_nonneg.2 (hρ s (interior_subset hs) p hp' he)))
   have := hm (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
   simp only [zero_mul, add_zero, one_mul, add_sub_cancel] at this
   linarith

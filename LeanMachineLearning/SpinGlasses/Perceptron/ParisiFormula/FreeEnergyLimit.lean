@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBound
 
 /-!
 # The Parisi formula for the Ising perceptron

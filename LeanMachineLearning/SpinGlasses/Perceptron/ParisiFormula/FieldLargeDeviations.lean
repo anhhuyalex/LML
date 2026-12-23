@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
@@ -364,9 +365,9 @@ private theorem exists_patterns_forall_tendsto_perceptronFreeEnergy (hα : 0 < �
           (𝓝 (perceptronParisiValue g α))) ∧
         ∀ᶠ N in atTop, perceptronFreeEnergy (fun y => |y|) (x N) ≤ c * M N := by
   have hM : Tendsto (fun N : ℕ => ((⌈α * N⌉₊ + 1 : ℕ) : ℝ) / N) atTop (𝓝 α) := by
-    have h := ((tendsto_nat_ceil_mul_div_atTop hα.le).comp tendsto_natCast_atTop_atTop).add
-      (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
-    simpa [add_div] using h
+    refine (tendsto_natCeil_mul_natCast_div hα.le).div_of_abs_sub_le tendsto_natCast_atTop_atTop
+      (R := 1) fun N => ?_
+    simp
   obtain ⟨Ω, _, P, X, -, hX, -, hP⟩ := exists_hasLaw_indepFun
     (fun N : ℕ => Fin (⌈α * N⌉₊ + 1) → Fin N → ℝ) fun N => patternLaw[⌈α * N⌉₊ + 1, N]
   have hmean (g : ℝ →ᵇ ℝ) := tendsto_integral_perceptronFreeEnergy g.continuous.measurable

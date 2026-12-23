@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineAverageLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
@@ -24,6 +25,8 @@ the replica-symmetric equations of mean-field spin models with an external field
   rectangle of parameters `(a, t)`.
 * `ProbabilityTheory.abs_integral_tanh_sq_mul_add_gaussianReal_sub_sq_le`: the distance from
   `𝔼 tanh² (t z + a)` to `tanh² b`.
+* `ProbabilityTheory.strictMonoOn_integral_tanh_sq_sqrt`: `𝔼 tanh² (z √r)` is strictly increasing
+  in `r`.
 * `ProbabilityTheory.integral_one_sub_tanh_sq_mul_add_gaussianReal_le`: `𝔼 cosh⁻² (t z + a)` is
   exponentially small if `a` is large and `t` is small compared with `a`.
 -/
@@ -42,6 +45,26 @@ theorem integrable_tanh_pow_mul_add_gaussianReal (n : ℕ) (t a : ℝ) :
       Continuous fun z : ℝ => t * z + a)).pow n).aestronglyMeasurable
   · rw [norm_pow]
     exact pow_le_one₀ (norm_nonneg _) (Real.abs_tanh_lt_one _).le
+
+/-- **The mean `𝔼 A (z √r)` is strictly increasing** in `r ≥ 0` if `A x` is a strictly increasing
+function of `|x|`. -/
+theorem strictMonoOn_integral_comp_mul_sqrt_gaussianReal {A : ℝ → ℝ}
+    (hA : ∀ x y, |x| < |y| → A x < A y)
+    (hi : ∀ r, Integrable (fun z => A (z * √r)) (gaussianReal 0 1)) :
+    StrictMonoOn (fun r : ℝ => ∫ z, A (z * √r) ∂gaussianReal 0 1) (Ici 0) := fun r hr s _ hrs =>
+  integral_lt_integral_of_ae_lt (hi r) (hi s) <| by
+    have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+    filter_upwards [Measure.ae_ne (gaussianReal 0 1) 0] with z hz
+    refine hA _ _ ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)]
+    exact mul_lt_mul_of_pos_left (Real.sqrt_lt_sqrt hr hrs) (abs_pos.2 hz)
+
+/-- **The mean `𝔼 tanh² (z √r)` is strictly increasing** in `r ≥ 0`. -/
+theorem strictMonoOn_integral_tanh_sq_sqrt :
+    StrictMonoOn (fun r : ℝ => ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) (Ici 0) :=
+  strictMonoOn_integral_comp_mul_sqrt_gaussianReal (A := fun x => Real.tanh x ^ 2)
+    (fun _ _ h => sq_lt_sq.2 (Real.abs_tanh_lt_abs_tanh.2 h)) fun r => by
+      simpa [mul_comm] using integrable_tanh_pow_mul_add_gaussianReal 2 (√r) 0
 
 /-- `𝔼 cosh⁻² (t z + a) = 1 - 𝔼 tanh² (t z + a)`. -/
 theorem integral_one_sub_tanh_sq_mul_add_gaussianReal (t a : ℝ) :

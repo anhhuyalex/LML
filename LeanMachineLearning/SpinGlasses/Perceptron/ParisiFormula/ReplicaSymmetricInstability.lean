@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothingOscillation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhAverage
+public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
 
@@ -48,29 +50,6 @@ local notation "halves" => fun p : ℕ => (p : ℝ) / 2
 
 /-! ### The overlap of a constant field path -/
 
-/-- **The overlap `𝔼 tanh² (z √r)` is strictly increasing** in `r ≥ 0`. -/
-theorem strictMonoOn_integral_tanh_sq_sqrt :
-    StrictMonoOn (fun r : ℝ => ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) (Ici 0) := by
-  intro r hr s hs hrs
-  have hi : ∀ r : ℝ, Integrable (fun z => Real.tanh (z * √r) ^ 2) (gaussianReal 0 1) := fun r =>
-    .of_bound (by fun_prop) 1 (ae_of_all _ fun z => by
-      rw [Real.norm_of_nonneg (sq_nonneg _)]; exact (Real.tanh_sq_lt_one _).le)
-  have hlt := Real.sqrt_lt_sqrt hr hrs
-  have habs : ∀ z : ℝ, |Real.tanh (z * √r)| ≤ |Real.tanh (z * √s)| := fun z => by
-    rw [Real.abs_tanh, Real.abs_tanh]
-    refine Real.tanh_strictMono.monotone ?_
-    rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)]
-    exact mul_le_mul_of_nonneg_left hlt.le (abs_nonneg z)
-  have h := integral_pos_of_integrable_nonneg_ne_zero (μ := gaussianReal 0 1) (x := 1)
-    (f := fun z => Real.tanh (z * √s) ^ 2 - Real.tanh (z * √r) ^ 2) (by fun_prop)
-    ((hi s).sub (hi r)) (fun z => sub_nonneg.2 (sq_le_sq.2 (habs z))) (by
-      have h0 : 0 ≤ Real.tanh √r := by
-        rw [← Real.tanh_zero]; exact Real.tanh_strictMono.monotone (Real.sqrt_nonneg r)
-      simp only [one_mul]
-      exact (sub_pos.2 (pow_lt_pow_left₀ (Real.tanh_strictMono hlt) h0 two_ne_zero)).ne')
-  rw [integral_sub (hi s) (hi r)] at h
-  exact sub_pos.1 h
-
 /-- The two values of the overlap path of a field path with two values are continuous. -/
 private theorem continuous_fieldDerivSecondMoment_two_values (i : ℕ) : Continuous fun z : ℝ × ℝ =>
     fieldDerivSecondMoment 2 halves (twoValues z.1 z.2) i := by
@@ -98,37 +77,7 @@ private theorem fieldDerivSecondMoment_two_equal_values (hr : 0 ≤ r) {i : ℕ}
   refine (ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_
   rw [stepPath_const _ hu.1.le, stepPath_two_values _ _ _ hu.1.le, ite_self]
 
-/-- **A perturbation that keeps the value of a function:** if `g(·, 0)` takes values on both sides
-of `g(r, 0)` near `r`, then there are points `(x, d)` near `(r, 0)` with `d > 0` and
-`g(x, d) = g(r, 0)`. -/
-theorem exists_pos_and_eq_of_eventually_lt {g : ℝ × ℝ → ℝ} (hg : Continuous g)
-    (hlt : ∀ᶠ κ in 𝓝[>] (0 : ℝ), g (r - κ, 0) < g (r, 0) ∧ g (r, 0) < g (r + κ, 0))
-    {E : ℝ × ℝ → Prop} (hE : ∀ᶠ z in 𝓝 (r, (0 : ℝ)), E z) :
-    ∃ x d : ℝ, 0 < d ∧ E (x, d) ∧ g (x, d) = g (r, 0) := by
-  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.1 hE
-  obtain ⟨κ, ⟨h1, h2⟩, hκ0, hκ⟩ := (hlt.and (Ioo_mem_nhdsGT hρ)).exists
-  have h3 : ∀ x, Tendsto (fun d : ℝ => g (x, d)) (𝓝[>] 0) (𝓝 (g (x, 0))) := fun x =>
-    ((hg.comp (by fun_prop : Continuous fun d : ℝ => (x, d))).tendsto 0).mono_left
-      nhdsWithin_le_nhds
-  obtain ⟨d, ⟨h4, h5⟩, hd0, hd⟩ := (((h3 _).eventually_lt_const h1).and
-    ((h3 _).eventually_const_lt h2) |>.and (Ioo_mem_nhdsGT hρ)).exists
-  obtain ⟨x, hx, hx'⟩ := intermediate_value_Icc (by linarith : r - κ ≤ r + κ)
-    (hg.comp (by fun_prop : Continuous fun x : ℝ => (x, d))).continuousOn ⟨h4.le, h5.le⟩
-  refine ⟨x, d, hd0, hball ?_, hx'⟩
-  rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq, sub_zero, abs_of_pos hd0]
-  exact ⟨abs_sub_lt_iff.2 ⟨by linarith [hx.2], by linarith [hx.1]⟩, hd⟩
-
 /-! ### Smoothing of the activation -/
-
-/-- A function of bounded oscillation has linear growth. -/
-theorem isBigO_of_oscillation (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) :
-    f =O[⊤] fun x => 1 + |x| :=
-  Asymptotics.isBigO_top.2 ⟨|f 0| + |C|, fun x => by
-    have h1 := (hC x 0).trans (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))
-    have h2 := abs_sub_abs_le_abs_sub (f x) (f 0)
-    rw [sub_zero] at h1
-    rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-    nlinarith [mul_nonneg (abs_nonneg (f 0)) (abs_nonneg x)]⟩
 
 /-- **The semigroup property for the last level.** -/
 private theorem log_integral_exp_log_integral_exp (hf : Measurable f)
@@ -229,10 +178,9 @@ private theorem perceptronParisiValue_le_two_values (hf : Measurable f)
         (a * fieldDerivSecondMoment 2 halves (twoValues a b) 1 +
           b * fieldDerivSecondMoment 2 halves (twoValues a b) 2) / 4) := by
   have h1 := fieldDerivSecondMoment_mem_Icc 2 halves (twoValues a b)
-  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hf hO hα, EReal.coe_add,
-    ← isingEntropy_two_values ha hab]
-  exact iInf_le_of_le 2 (iInf_le_of_le _ (iInf_le_of_le _ (iInf₂_le_of_le (isStepPath_two_values
-    (h1 1).1 (fieldDerivSecondMoment_le_succ _ _ one_lt_two)) (h1 2).2 le_rfl)))
+  rw [← EReal.coe_le_coe_iff, EReal.coe_add, ← isingEntropy_two_values ha hab]
+  exact perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf hO hα (isStepPath_two_values
+    (h1 1).1 (fieldDerivSecondMoment_le_succ _ _ one_lt_two)) (h1 2).2
 
 /-- The constant field path `r` is optimal for the constant path `q = 𝔼 tanh² (z √r)`. -/
 private theorem add_isingFieldFunctional_const_le (f : ℝ → ℝ) (α : ℝ) (hr : 0 ≤ r)

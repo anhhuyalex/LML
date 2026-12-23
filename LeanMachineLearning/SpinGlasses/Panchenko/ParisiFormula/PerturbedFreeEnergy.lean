@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
@@ -65,10 +66,8 @@ theorem integrable_perturbation_prod {c : ∀ p, ρ p → ℝ} (hc : ∀ p, c p 
     Integrable (fun x : (τ → ℝ) × (∀ p, ρ p → ℝ) =>
       ∑' q, ((b q * x.1 q) • c q) ⬝ᵥ x.2 q) (μ.prod gaussianField[ρ]) := by
   have hm : Measurable fun x : (τ → ℝ) × (∀ p, ρ p → ℝ) =>
-      ∑' q, ((b q * x.1 q) • c q) ⬝ᵥ x.2 q := by
-    refine Measurable.tsum fun r => ?_
-    simp only [dotProduct, Pi.smul_apply, smul_eq_mul]
-    fun_prop
+      ∑' q, ((b q * x.1 q) • c q) ⬝ᵥ x.2 q :=
+    Measurable.tsum_dotProduct (by fun_prop) (by fun_prop)
   have hs : ∀ y : τ → ℝ, (∀ q, |y q| ≤ K) → _ := fun y hy =>
     summable_sqrt_smul_dotProduct (α := Unit) (c := fun _ => c) hb hb0 (fun _ => hc) hy ()
   refine (integrable_prod_iff hm.aestronglyMeasurable).2
@@ -157,6 +156,29 @@ theorem integral_log_sum_exp_perturbation_mem_Icc [Fintype α] [Nonempty α] [Is
       rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs a) (hs a)]
       exact tsum_smul_dotProduct_self_le hb hc hy a
   exact h
+
+/-- **The perturbation hardly changes the mean free energy**, for a disorder space `Ω` with a
+measure-preserving map `Y` to the product of the disorder of `H` and the disorder of the
+perturbation. This form applies when the two independent parts are stored in another order. -/
+theorem integral_log_sum_exp_perturbation_mem_Icc_of_measurePreserving [Fintype α] [Nonempty α]
+    [IsProbabilityMeasure P₀] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {Y : Ω → Ω₀ × ∀ p, ρ p → ℝ} (hY : MeasurePreserving Y P (P₀.prod gaussianField[ρ]))
+    {H : Ω₀ → α → ℝ} (hH : ∀ a, Measurable fun ω => H ω a)
+    (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (H (Y ω).1 a))) P)
+    (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) (hc : ∀ a p, c a p ⬝ᵥ c a p = 1)
+    {y : τ → ℝ} {K : ℝ} (hy : ∀ p, |y p| ≤ K) :
+    ∫ ω, Real.log (∑ a, Real.exp
+        (H (Y ω).1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ (Y ω).2 q)) ∂P ∈
+      Set.Icc (∫ ω, Real.log (∑ a, Real.exp (H (Y ω).1 a)) ∂P)
+        ((∫ ω, Real.log (∑ a, Real.exp (H (Y ω).1 a)) ∂P) + K ^ 2 * (∑' p, b p ^ 2) / 2) := by
+  have hfst : MeasurePreserving (fun ω => (Y ω).1) P P₀ := measurePreserving_fst.comp hY
+  have hm : AEStronglyMeasurable (fun ω => Real.log (∑ a, Real.exp (H ω a))) P₀ :=
+    (by fun_prop : Measurable _).aestronglyMeasurable
+  have hZ₀ := (hfst.integrable_comp hm).1 hZ
+  obtain ⟨h1, h2⟩ := integral_log_sum_exp_perturbation_mem_Icc
+    (fun a => (hH a).aemeasurable) hZ₀ hb hb0 hc hy
+  rwa [← hY.integral_comp_of_aestronglyMeasurable h1.1,
+    ← hfst.integral_comp_of_aestronglyMeasurable hm] at h2
 
 /-- **A perturbation with random parameters hardly changes the mean free energy.**  This is
 `integral_log_sum_exp_perturbation_mem_Icc` after averaging over parameters with a law `μ` that is

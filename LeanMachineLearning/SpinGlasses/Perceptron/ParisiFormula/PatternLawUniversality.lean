@@ -236,13 +236,10 @@ theorem tendsto_integral_perceptronFreeEnergy_of_moments
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
         ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => μ)) atTop
       (𝓝 (perceptronParisiValue f α)) := by
-  have hfO : f =O[⊤] fun x => 1 + |x| := isBigO_top.2 ⟨K, fun x => by
-    rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-    exact (hK x).trans (le_mul_of_one_le_right ((abs_nonneg _).trans (hK x))
-      (le_add_of_nonneg_right (abs_nonneg x)))⟩
   simpa using (tendsto_integral_perceptronFreeEnergy_sub_gaussian h3 h1 h2 hf hK hc
     (hM.eventually_le_const (lt_add_one α))).add
-      (tendsto_integral_perceptronFreeEnergy hf hfO hα hM)
+      (tendsto_integral_perceptronFreeEnergy hf
+        (isBigO_one_add_abs_of_forall_abs_le hK) hα hM)
 
 /-- The free energy of a bounded activation function is square integrable, with a variance of at
 most `K² M`, for independent patterns of any law. -/

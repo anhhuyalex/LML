@@ -65,7 +65,7 @@ theorem tendsto_integral_integral_mul_mean_patterns (hu : Continuous u)
   have hb (q : R → R → ℝ) (y : R → ℝ) : |D q * A y| ≤ K' * K := by
     rw [abs_mul]
     exact mul_le_mul (hDb _) (hAb _) (abs_nonneg _) ((abs_nonneg _).trans (hDb q))
-  refine (hα.mul (tendsto_integral_integral_patterns_add hu.measurable hH hlim hΛ
+  refine (hα.mul (tendsto_integral_integral_patterns_add hu.measurable hH hlim (.of_forall hΛ)
     (F := fun p : (R → R → ℝ) × (R → Fin m → ℝ) => D p.1 * A fun k => p.2 k j)
     (by fun_prop) (fun p => hb _ _) hΨ)).congr fun i => ?_
   have h := integral_sum_pattern_eq_card_mul (Q := Q i) (hH i) hu (M := M i + m)
@@ -102,7 +102,7 @@ theorem tendsto_integral_integral_mean_patterns_sq (hu : Continuous u) (hN : Ten
     rw [abs_mul]
     exact mul_le_mul (hAb _) (hAb _) (abs_nonneg _) ((abs_nonneg _).trans (hAb y))
   -- the mean of the product at two distinct patterns, and at one pattern
-  have h1 := tendsto_integral_integral_patterns_add hu.measurable hH hlim hΛ
+  have h1 := tendsto_integral_integral_patterns_add hu.measurable hH hlim (.of_forall hΛ)
     (F := fun p : (R → R → ℝ) × (R → Fin m → ℝ) => A (fun k => p.2 k j) * A fun k => p.2 k j')
     (by fun_prop) (fun p => hb _ _) hΨ
   have hN' : Tendsto (fun i => (N i : ℝ)⁻¹) l (𝓝 0) :=

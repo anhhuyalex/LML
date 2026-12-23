@@ -135,8 +135,22 @@ theorem integrable_monotonePathRecursion_left {T : ℝ} {p : ℝ → ℝ} (hp : 
     (fun n => (hr n).1) (fun n => (hr n).2.1) hlr
   exact .of_bound (aestronglyMeasurable_of_tendsto_ae atTop (fun _ =>
       (measurable_stepPathRecursion_left hf _ _ _ _).aestronglyMeasurable) (ae_of_all _ hlim)) C
-    (ae_of_all _ fun θ => le_of_tendsto' (hlim θ).norm fun _ =>
-      abs_stepPathRecursion_le hf.of_uncurry_left (hC θ) _ _ _ _)
+    (ae_of_all _ fun θ => abs_monotonePathRecursion_le hf.of_uncurry_left (hC θ) hp)
+
+/-- **The infimum over step paths is the infimum over monotone paths,** for uniformly bounded
+activation functions. -/
+theorem iInf_isMonotonePath_eq_random (α : ℝ) :
+    (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν : ℝ) : EReal) + isingEntropy q) =
+    ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
+      ((α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν : ℝ) : EReal) +
+        isingEntropy (stepPath k ζ q) :=
+  iInf_isMonotonePath_eq_of_tendsto (W := fun q => α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν)
+    (fun k ζ p hp hp1 => by
+      simp only [monotonePathRecursion_stepPath hf.of_uncurry_left
+        (isBigO_one_add_abs_of_forall_abs_le (hC _)) hp hp1])
+    fun _ hq _ _ _ hp hp1 hlim =>
+      (tendsto_integral_stepPathRecursion_monotonePathRecursion hf hC hq hp hp1 hlim).const_mul α
 
 /-- **The infimum over step paths with the largest value less than `1`** for uniformly bounded
 activation functions. -/
@@ -176,13 +190,7 @@ theorem randomPerceptronParisiValue_le_add_isingEntropy [IsProbabilityMeasure ν
     (hp : IsMonotonePath 1 p) : (randomPerceptronParisiValue ν f α : EReal) ≤
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p := by
   rw [coe_randomPerceptronParisiValue (fun _ => hf.of_uncurry_left) hC hα,
-    ← iInf_isMonotonePath_eq_of_tendsto
-      (W := fun q => α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν)
-      (fun k ζ p hp hp1 => by
-        simp only [monotonePathRecursion_stepPath hf.of_uncurry_left
-          (isBigO_one_add_abs_of_forall_abs_le (hC _)) hp hp1])
-      fun q hq k ζ p hp hp1 hlim =>
-        (tendsto_integral_stepPathRecursion_monotonePathRecursion hf hC hq hp hp1 hlim).const_mul α]
+    ← iInf_isMonotonePath_eq_random hf hC α]
   exact iInf₂_le p hp
 
 end SpinGlasses

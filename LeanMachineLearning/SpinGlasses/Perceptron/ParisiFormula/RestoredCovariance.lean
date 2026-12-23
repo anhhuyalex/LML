@@ -261,10 +261,10 @@ theorem ae_restored_covariance_of_tendsto {Ω : ι → Type} [∀ i, MeasurableS
     congrArg ProbabilityMeasure.toMeasure <| eq_of_tendsto_overlapArray_patterns_add 2 huL huB hH
       (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous Λ Λ' hlim
         (f := fun X k k' => (X.1 k k').1) (by fun_prop)) hlimo hΓ
-      (fun i => by
+      (.of_forall fun i => by
         rw [ProbabilityMeasure.toMeasure_map, hΛ i]
         exact map_overlap_patternArray_eq (hH i) huc.measurable hu'c.measurable hu''c.measurable)
-      hΛo
+      (.of_forall hΛo)
   have hRk {k k' : ℕ} (hk : k ≠ k') :
       (Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))).map (fun X => (X.1 k k').1) =
         (Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1 := by

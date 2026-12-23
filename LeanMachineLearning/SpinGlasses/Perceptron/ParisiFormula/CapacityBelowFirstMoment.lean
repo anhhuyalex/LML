@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NoisyLogMean
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
@@ -248,21 +249,6 @@ theorem exists_lt_one_forall_measureReal_exists_patternField_nonneg_le :
 
 /-! ### The printed formula (9.108) -/
 
-/-- `|tanh x| < |x|` for `x ≠ 0`. -/
-theorem abs_tanh_lt_abs {x : ℝ} (hx : x ≠ 0) : |Real.tanh x| < |x| := by
-  rw [Real.abs_tanh]
-  have hy : 0 < |x| / 2 := half_pos (abs_pos.2 hx)
-  set y := |x| / 2 with hyd
-  have hc := Real.cosh_pos y
-  have hs : 0 < Real.sinh y := Real.sinh_pos_iff.2 hy
-  have h1 : Real.sinh y ≤ y * Real.cosh y := by
-    have h := (le_abs_self _).trans (Real.abs_tanh_le_abs y)
-    rwa [abs_of_pos hy, Real.tanh_eq_sinh_div_cosh, div_le_iff₀ hc] at h
-  have h2 : |x| = 2 * y := by rw [hyd]; ring
-  rw [h2, Real.tanh_eq_sinh_div_cosh, div_lt_iff₀ (Real.cosh_pos _), Real.sinh_two_mul,
-    Real.cosh_two_mul]
-  linarith [mul_le_mul_of_nonneg_right h1 hc.le, mul_pos hy (pow_pos hs 2)]
-
 /-- **The field term of the formula (9.108) must contain `r`.** The book prints `𝔼 log ch(z √q)`
 where the replica-symmetric value has `𝔼 log ch(z √r)`. At every solution of the replica-symmetric
 equations with `r > 0` the first number is strictly smaller, so the two formulas differ. -/
@@ -280,7 +266,7 @@ theorem integral_log_cosh_sqrt_overlap_lt (hr : 0 < r) :
           refine integral_lt_integral_of_ae_lt ?_ (hz.integrable_sq.mul_const _)
             (h0.mono fun y hy => ?_)
           · simpa [mul_comm] using integrable_tanh_sq_affine (√r) 0
-          · refine (sq_lt_sq.2 (abs_tanh_lt_abs
+          · refine (sq_lt_sq.2 (Real.abs_tanh_lt_abs
               (mul_ne_zero hy (Real.sqrt_pos.2 hr).ne'))).trans_eq ?_
             rw [mul_pow, Real.sq_sqrt hr.le]
       _ = r := by rw [integral_mul_const, integral_sq_gaussianReal_zero_one, one_mul]

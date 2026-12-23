@@ -26,8 +26,6 @@ activation function, and `p` is the quantile path of the limiting overlap.
   perceptron.
 * `SpinGlasses.tendsto_meanLogZ_succ_pattern_sub`: the same statement for the increment of the free
   energy.
-* `SpinGlasses.abs_meanLogZ_succ_pattern_sub_le`: one more pattern changes the free energy by at
-  most `sup |f|`.
 
 ## References
 
@@ -167,15 +165,5 @@ theorem tendsto_meanLogZ_succ_pattern_sub (hN : ∀ i, N i ≠ 0) (hf : Measurab
       tensorField[N i] (S := Fin (N i) → ℤˣ) (u := fun σ x => f patternField[N i, σ, x])
       (integrable_comp_patternField (hN i) hfi) (H := fun t σ => perturbation[N i, s i, y i, σ, t])
         (integrable_perturbation (hN i) (hs i) (hy i))).symm
-
-/-- One more pattern changes the mean of `log ∑ exp` by at most `sup |f|`. -/
-theorem abs_meanLogZ_succ_pattern_sub_le {N M : ℕ} (hN : N ≠ 0) (hf : Measurable f)
-    {B : ℝ} (hB : ∀ x, |f x| ≤ B) {s : ℝ} (hs : 0 ≤ s) {y : ℕ → ℝ} (hy : ∀ q, |y q| ≤ 2) :
-    |meanLogZ[N, M + 1, f, s, y] - meanLogZ[N, M, f, s, y]| ≤ B := by
-  exact abs_integral_log_sum_exp_succ_sub_le M (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    tensorField[N] (S := Fin N → ℤˣ) (u := fun σ x => f patternField[N, σ, x])
-    (fun σ => hf.comp (by fun_prop))
-    (fun σ x => hB _) (H := fun t σ => perturbation[N, s, y, σ, t])
-    (integrable_perturbation hN hs hy)
 
 end SpinGlasses

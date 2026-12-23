@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeVariance
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SynchronizedTreeOverlap
 
 /-!
 # The joint Ghirlanda–Guerra identities at the minimizers (Lemma 5.5)
@@ -491,9 +492,7 @@ theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p 
   · have hk' := Finset.mem_range.1 hk
     convert ((hQ' k (by omega)).sub (hQ' (k + 1) (by omega))).mono_left hl using 2
     ring
-  · exact sub_nonneg.2 (hstep.strictMonoOn_weight.monotoneOn (Set.mem_Iic.2 (by
-      have := Finset.mem_range.1 hk; omega)) (Set.mem_Iic.2 (by
-      have := Finset.mem_range.1 hk; omega)) (Nat.le_succ k))
+  · exact hstep.weight_sub_nonneg (Finset.mem_range.1 hk)
   · filter_upwards [hL] with N hne φ
     have : Nonempty (L N) := hne.to_subtype
     rw [hμ N, integral_overlapArray_treeOverlap_eq_sum (hf N)

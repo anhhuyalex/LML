@@ -1529,7 +1529,6 @@ Tietze.
   \lean{SpinGlasses.tendsto_integral_log_integral_exp_patternField_comp,
         SpinGlasses.tendsto_integral_log_integral_exp_patternField,
         SpinGlasses.tendsto_meanLogZ_succ_pattern_sub,
-        SpinGlasses.abs_meanLogZ_succ_pattern_sub_le,
         ProbabilityTheory.integral_log_sum_exp_sum_split_sub,
         ProbabilityTheory.integral_log_sum_exp_succ_sub,
         ProbabilityTheory.abs_integral_log_sum_exp_succ_sub_le}
@@ -1823,6 +1822,7 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.hierarchicalFieldVec,
         SpinGlasses.dotProduct_hierarchicalFieldVec,
         SpinGlasses.dotProduct_hierarchicalFieldVec_self,
+        SpinGlasses.dotProduct_weightedTreeVec_sqrt_sub,
         SpinGlasses.enrichedBaseEnergy,
         SpinGlasses.enrichedLogPartition,
         SpinGlasses.measurable_enrichedBaseEnergy_uncurry,
@@ -1849,9 +1849,11 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.enrichedMeanLogPartition,
         SpinGlasses.abs_enrichedMeanLogPartition_sub_t_le,
         SpinGlasses.enrichedMeanLogPartition_mem_Icc_of_perturbation,
+        SpinGlasses.abs_integral_enrichedLogPartition_sub_hu_le,
         SpinGlasses.abs_enrichedMeanLogPartition_sub_hu_le,
         SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_isingPatternFreeEnergy,
         SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le,
+        SpinGlasses.IsStepPath.setIntegral_mul_ite_le_stepPath,
         SpinGlasses.integral_spin_mul_indicator_tree_ge_eq_tail_integral}
   \leanok
   \uses{lem:pp:poisson-number, lem:pp:poisson-variance, thm:pp:enriched-ingredients, thm:pp:field-growth, thm:pp:contact-point, thm:pp:synchronization}
@@ -2942,7 +2944,7 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
         MeasureTheory.integral_log_sum_exp_prod_add,
         SpinGlasses.exists_forall_spin_rotation_sub_le,
         SpinGlasses.exists_forall_spin_increment_le,
-        SpinGlasses.exists_forall_neg_le_meanLogZ_succ_spin_sub}
+        SpinGlasses.exists_forall_neg_le_family_spin_increment}
   \leanok
   \uses{thm:pp:ising-rotation, thm:pp:finite-gg}
 \textbf{[Lemma~7.1]} Let $r\ge0$. There is a constant $C$ such that for all $N\ge1$, $M\le rN$, all scales $s,s'\ge0$ of the perturbations for $N$ and for $N+1$ spins, all parameters $|y_p|\le2$ and all $|c|\le r$ the following holds. Let $b_a=N^{-1/2}g_a\cdot\sigma$ be the fields of the smaller system, let $t_a$ be independent standard Gaussian variables, and put
@@ -2982,8 +2984,7 @@ In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives 
 \begin{theorem}[The increment for one more spin in the limit]\label{thm:pp:spin-increment-limit}
   \lean{SpinGlasses.tendsto_integral_sq_cavity_correction_sub,
         SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field,
-        SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment,
-        SpinGlasses.exists_tendsto_isingEntropy_eq_spin_increment}
+        SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment}
   \leanok
   \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:spin-increment, thm:pp:last-spin}
 \textbf{[Proposition~7.2]} Consider perturbed perceptrons with $N_i\to\infty$ spins and $M_i\le rN_i$ patterns, scales $s_i$, $s'_i$ with $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$, and parameters $|y_{i,p}|\le2$. Suppose that the laws of the sampled arrays $(R,B,C)$ converge, and that the limit has the properties in the conclusion of Proposition~\ref{prop:pp:restored-covariance}. Let $p$ be the quantile path of $R_{12}$. Then $S(p)<\infty$ and
@@ -3023,29 +3024,26 @@ Extend $F(n,\cdot)$ to the half-line by $F(n,\lfloor x\rfloor)$ and let $\Phi(n)
 
 \begin{theorem}[The lower bound]\label{thm:pp:lower-bound}
   \lean{SpinGlasses.perceptronParisiValue_le_add_isingEntropy,
-        SpinGlasses.exists_good_parameters_frequently_le_increments,
-        SpinGlasses.integrable_meanLogZ_and_integral_le,
-        SpinGlasses.abs_integral_meanLogZ_succ_pattern_sub_le,
-        SpinGlasses.eventually_le_integral_increments,
-        SpinGlasses.eventually_le_integral_perceptronFreeEnergy_of_contDiff}
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_contDiff}
   \leanok
   \uses{thm:pp:monotone-formula, thm:pp:pattern-increment, prop:pp:restored-covariance, lem:pp:array-compactness, thm:pp:spin-increment-limit, lem:pp:good-parameters-mean, lem:pp:growth-ray, thm:pp:finite-estimates}
 \textbf{[Proposition~7.3]} Let $f\in C^3(\mathbb R)$ have compact support, let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
 \[
  \liminf_{N\to\infty}\mathbb E\,p_N(f)\ge\mathscr P_f(\alpha).
 \]
+The Lean library proves this bound for finitely many functions with random types, in Theorem~\ref{thm:pp:random-lower}. The statement here is the case of one type, and it is contained in the limit theorem for $f\in C_c^3(\mathbb R)$.
 \end{theorem}
 \begin{proof}
   \leanok
 Take scales $s_N\to\infty$ with $N/s_N^4\to0$ and $s_{N+1}^2-s_N^2\to0$, for example $s_N=N^{1/3}$, so that also $s_N^2/N\to0$. Consider
 \[
- A_{N,M}(y)=U_{N+1,M+2}-U_{N,M+2}-\log2+\alpha\,(U_{N,M+3}-U_{N,M+2})
+ A_{N,M}(y)=U_{N+1,M}-U_{N,M}-\log2+\alpha\,(U_{N,M+1}-U_{N,M})
 \]
 as a function of the parameters $y$ of the perturbation. By Theorems~\ref{thm:pp:spin-increment} and~\ref{thm:pp:pattern-increment} it is bounded below, uniformly for $M\le(\alpha+1)N$.
 
-\emph{Good parameters.} Let $N\to\infty$ and $M/N\to\alpha$ along a sequence, and let the parameters lie eventually in the sets of Proposition~\ref{prop:pp:restored-covariance}. By Lemma~\ref{lem:pp:array-compactness} the laws of the sampled arrays of the systems with $M+2$ and with $M$ patterns converge along a subsequence. Proposition~\ref{prop:pp:restored-covariance} describes the limit. Let $p$ be the quantile path of the overlap. By Theorems~\ref{thm:pp:spin-increment-limit} and~\ref{thm:pp:pattern-increment}, along the subsequence $\liminf A_{N,M}\ge S(p)+\alpha V_f(p)$, and this is at least $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:monotone-formula}.
+\emph{Good parameters.} Let $N\to\infty$ and $M/N\to\alpha$ along a sequence, and let the parameters lie eventually in the sets of Proposition~\ref{prop:pp:restored-covariance}. By Lemma~\ref{lem:pp:array-compactness} the laws of the sampled arrays of the systems with $M$ and with $M-2$ patterns converge along a subsequence. (If $\alpha=0$, there may be fewer than two patterns, but then the terms with $f'$ and $f''$ tend to $0$.) Proposition~\ref{prop:pp:restored-covariance} describes the limit. Let $p$ be the quantile path of the overlap. By Theorems~\ref{thm:pp:spin-increment-limit} and~\ref{thm:pp:pattern-increment}, along the subsequence $\liminf A_{N,M}\ge S(p)+\alpha V_f(p)$, and this is at least $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:monotone-formula}.
 
-\emph{The mean over the parameters.} By Lemma~\ref{lem:pp:good-parameters-mean}, $\liminf\mathbb E_yA_{N,M}(y)\ge\mathscr P_f(\alpha)$ as $N\to\infty$, $M/N\to\alpha$. Apply Lemma~\ref{lem:pp:growth-ray} to $F(N,M)=\mathbb E_yU_{N,M+2}-N\log2$. The two additional patterns change $F$ by at most $2\|f\|_\infty$, and the perturbation increases the mean free energy by at most $s_N^2=o(N)$.
+\emph{The mean over the parameters.} By Lemma~\ref{lem:pp:good-parameters-mean}, $\liminf\mathbb E_yA_{N,M}(y)\ge\mathscr P_f(\alpha)$ as $N\to\infty$, $M/N\to\alpha$. Apply Lemma~\ref{lem:pp:growth-ray} to $F(N,M)=\mathbb E_yU_{N,M}-N\log2$. The perturbation increases the mean free energy by at most $s_N^2=o(N)$.
 \end{proof}
 
 \section{The limit theorem}\label{sec:pp:limit}
@@ -3086,13 +3084,16 @@ so that $\mathscr P_f(\alpha)=\inf_p\Phi(p)$ by Theorem~\ref{thm:pp:monotone-for
 \begin{theorem}[Lower semicontinuity and existence of a minimizer]\label{thm:pp:minimizer-exists}
   \lean{SpinGlasses.isingEntropy_le_of_ae_tendsto,
         SpinGlasses.tendsto_integral_abs_sub_of_ae_tendsto,
-        SpinGlasses.tendsto_monotonePathRecursion_of_ae_tendsto,
-        SpinGlasses.add_isingEntropy_le_of_ae_tendsto,
+        SpinGlasses.IsPathContinuous,
+        SpinGlasses.isPathContinuous_monotonePathRecursion,
+        SpinGlasses.isPathContinuous_integral_monotonePathRecursion,
+        SpinGlasses.IsPathContinuous.add_isingEntropy_le_of_ae_tendsto,
+        SpinGlasses.IsPathContinuous.exists_isMonotonePath_eq,
         SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue,
-        SpinGlasses.add_isingEntropy_le_of_tendsto_overlapLaw,
-        SpinGlasses.IsQuantilePath.add_isingEntropy_eq,
+        SpinGlasses.IsPathContinuous.add_isingEntropy_le_of_tendsto_overlapLaw,
+        SpinGlasses.IsPathContinuous.add_isingEntropy_eq_of_isQuantilePath,
         SpinGlasses.IsMonotonePath.exists_isGhirlandaGuerraOverlapLaw,
-        SpinGlasses.isClosed_setOf_overlapLaw_isMinimizer}
+        SpinGlasses.IsPathContinuous.isClosed_setOf_overlapLaw_add_isingEntropy_le}
   \leanok
   \uses{thm:pp:monotone-formula, thm:pp:entropy-semicontinuity, thm:pp:path-order, thm:pp:finite-value, def:pp:quantile-path, thm:sg:gg-law-space, thm:sg:gg-existence}
 Let $f$ be measurable with linear growth and let $\alpha\in\mathbb R$.
@@ -3102,6 +3103,7 @@ Let $f$ be measurable with linear growth and let $\alpha\in\mathbb R$.
 \item Let $\Gamma_n\to\Gamma$ weakly, where $\Gamma_n$ and $\Gamma$ are overlap laws with the quantile paths $p_n$ and $p$. Then $\Phi(p)\le\liminf\Phi(p_n)$.
 \item Every nondecreasing path with values in $[0,1]$ is the quantile path of a Ghirlanda--Guerra overlap law. The Ghirlanda--Guerra overlap laws whose quantile paths satisfy $\Phi(p)\le\mathscr P_f(\alpha)$ form a closed set $\mathcal M$ of laws. It is not empty if $\alpha\ge0$.
 \end{enumerate}
+Except for the existence in (2), the proofs use only one property of the term $\alpha V_f(p)$: it is a real function $V(p)$ with $V(p_n)\to V(p)$ whenever nondecreasing paths $p_n$ converge to $p$ almost everywhere. The Lean statements are for every such $V$. This includes $V(p)=\alpha\int V_{u_\theta}(p)\,\nu(d\theta)$ for uniformly bounded functions $u_\theta$. The existence in (2) holds for every such $V$ whose infimum is finite.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3165,18 +3167,17 @@ For large $K$ this is less than $\delta\eta/2$, and Lemma~\ref{lem:pp:density-ze
 \end{proof}
 
 \begin{theorem}[The increments and the limiting path]\label{thm:pp:good-increments}
-  \lean{SpinGlasses.isProbabilityMeasure_perturbedPerceptronOverlapLaw_and_ae_mem,
-        SpinGlasses.exists_tendsto_subseq_perturbedPerceptronOverlapLaw,
+  \lean{SpinGlasses.isProbabilityMeasure_familyOverlapLaw_and_ae_mem,
+        SpinGlasses.exists_tendsto_ultrafilter_overlapArray,
         SpinGlasses.exists_good_parameters_forall_add_isingEntropy_le,
-        SpinGlasses.integrable_cavityIncrement,
-        SpinGlasses.eventually_le_integral_min_increments,
-        SpinGlasses.exists_averaged_free_energy,
-        SpinGlasses.eventually_measureReal_le_cavityIncrement_le}
+        SpinGlasses.integrable_familyIncrement,
+        SpinGlasses.eventually_le_integral_min_familyIncrement,
+        SpinGlasses.eventually_measureReal_le_typedIncrement_le}
   \leanok
   \uses{prop:pp:restored-covariance, lem:pp:array-compactness, thm:pp:spin-increment-limit, thm:pp:pattern-increment, thm:pp:monotone-formula, lem:pp:good-parameters-mean, thm:pp:lower-bound}
 Let $f\in C^3(\mathbb R)$ have compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i$ patterns, $M_i/N_i\to\alpha$, and perturbation scales $s_i,s_i'\ge0$ with $s_i\to\infty$, $M_i/s_i^4\to0$, $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$. Let
 \[
- A_i(y)=U_{N_i+1,M_i+2}-U_{N_i,M_i+2}-\log2+\alpha\,(U_{N_i,M_i+3}-U_{N_i,M_i+2}),
+ A_i(y)=U_{N_i+1,M_i}-U_{N_i,M_i}-\log2+\alpha\,(U_{N_i,M_i+1}-U_{N_i,M_i}),
 \]
 where the system with $N_i+1$ spins has the scale $s_i'$ and all others have the scale $s_i$, at the parameters $y$.
 \begin{enumerate}
@@ -3184,6 +3185,7 @@ where the system with $N_i+1$ spins has the scale $s_i'$ and all others have the
 \item For every $c\ge\mathscr P_f(\alpha)$, $\liminf_i\mathbb E_y\min(A_i(y),c)\ge\mathscr P_f(\alpha)$.
 \item Let $t,\eta>0$ and $\mathbb E_yA_i\le\mathscr P_f(\alpha)+\eta$ for all $i$. Then for all large $i$ the set of the $y$ with $A_i(y)\ge\mathscr P_f(\alpha)+2t$ has probability at most $2\eta/t$.
 \end{enumerate}
+The Lean statements are for finitely many functions, as in Theorem~\ref{thm:pp:random-limiting-overlaps}. The case of one function is the statement here.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3195,16 +3197,20 @@ where the system with $N_i+1$ spins has the scale $s_i'$ and all others have the
 \end{proof}
 
 \begin{theorem}[The overlap laws are near the minimizers for most sizes]\label{thm:pp:overlaps-near-minimizers}
-  \lean{SpinGlasses.eq_of_tendsto_perturbedPerceptronOverlapLaw_of_le_add,
-        SpinGlasses.exists_pos_forall_lt_add_isingEntropy,
-        SpinGlasses.exists_good_parameters_exists_mem_add_isingEntropy_le,
-        SpinGlasses.exists_pos_forall_eventually_measureReal_overlapLaw_mem_lt,
-        SpinGlasses.eventually_ncard_measureReal_overlapLaw_mem_le}
+  \lean{SpinGlasses.eq_of_tendsto_familyOverlapLaw_succ,
+        SpinGlasses.eq_of_tendsto_familyOverlapLaw_of_le_add,
+        SpinGlasses.IsPathContinuous.exists_pos_forall_lt_add_isingEntropy,
+        Filter.eventually_forall_notMem_of_forall_ultrafilter,
+        SpinGlasses.tendsto_measureReal_familyOverlapLaw_mem_and_familyIncrement_le,
+        SpinGlasses.exists_pos_forall_eventually_measureReal_familyOverlapLaw_mem_lt,
+        SpinGlasses.eventually_ncard_measureReal_familyOverlapLaw_mem_le}
   \leanok
   \uses{thm:pp:minimizer-exists, lem:pp:tight-increments, thm:pp:good-increments, thm:pp:restoration-overlap-law, thm:pp:limit, thm:sg:gg-law-space}
 Let $f\in C^3(\mathbb R)$ have compact support and let $\alpha\ge0$. Let $|M_n-x_n|\le R_0$, where $x_n$ is a nondecreasing real sequence with $x_{n+1}-x_n\to\alpha$. Let $s_n\ge0$ with $s_n\to\infty$, $n/s_n^4\to0$ and $s_{n+1}^2-s_n^2\to0$. Let $L_n(y)$ be the overlap law of the perceptron with $n$ spins, $M_n$ patterns and the perturbation with the scale $s_n$ and the parameters $y$.
 
 Let $C$ be a closed set of laws that contains no Ghirlanda--Guerra overlap law with a quantile path $p$ such that $\Phi(p)=\mathscr P_f(\alpha)$. Then for every $\delta>0$ the set of the sizes $n$ at which $L_n(y)\in C$ has probability at least $\delta$ in $y$ has density zero.
+
+The Lean statements are for finitely many functions, as in Theorem~\ref{thm:pp:random-limiting-overlaps}. The case of one function is the statement here.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3212,11 +3218,11 @@ Write $P=\mathscr P_f(\alpha)$ and let $A_{n,m}(y)$ be the sum of the increments
 
 \emph{Step 1 (a gap).} There is $t>0$ such that $\Phi(p)>P+t$ for the quantile paths $p$ of all Ghirlanda--Guerra overlap laws in $C$. Otherwise there are such laws in $C$ with $\Phi(p_k)\le P+\frac1{k+1}$. The Ghirlanda--Guerra overlap laws form a compact set, so a subsequence converges to a law in $C$, and by Theorem~\ref{thm:pp:minimizer-exists}(3) its quantile path is a minimizer.
 
-\emph{Step 2 (a bounded number of patterns).} Let $|m_k-M_{n_k}|\le R$, and let the overlap laws of the systems with $n_k$ spins and with $M_{n_k}$ and $m_k$ patterns, at the same parameters, converge to Ghirlanda--Guerra overlap laws $\Gamma$ and $\Gamma'$. The difference $m_k-M_{n_k}$ takes finitely many values, so it is constant along a subsequence, and $\Gamma=\Gamma'$ by Theorem~\ref{thm:pp:restoration-overlap-law}.
+\emph{Step 2 (a bounded number of patterns).} Let $|m_k-M_{n_k}|\le R$, and let the overlap laws of the systems with $n_k$ spins and with $M_{n_k}$ and $m_k$ patterns, at the same parameters, converge to Ghirlanda--Guerra overlap laws $\Gamma$ and $\Gamma'$. The difference $m_k-M_{n_k}$ takes finitely many values, so it is constant along a subsequence. Pass to a further subsequence along which the overlap laws for all numbers of patterns between $M_{n_k}$ and $m_k$ converge. By Theorem~\ref{thm:pp:restoration-overlap-law} one more pattern does not change the limit, so $\Gamma=\Gamma'$.
 
 \emph{Step 3 (one tight increment is enough).} Let $\eta=t\delta/8$. For every $R$ and all large $n$ we claim: if $\mathbb E_yA_{n,m}\le P+\eta$ for some $m$ with $|m-M_n|\le R$, then $L_n(y)\in C$ has probability less than $\delta$. Otherwise there are such $m_k$ for a sequence $n_k\to\infty$ at which the probability is at least $\delta$. By Theorem~\ref{thm:pp:good-increments}(3) with $t/2$ in the place of $t$, $A_{n_k,m_k}\ge P+t$ has probability at most $\delta/2$. The sets of good parameters of Theorem~\ref{thm:pp:good-increments}(1), for $m_k$ and for $M_{n_k}$ patterns, have a probability that tends to $1$. So for large $k$ there are $y_k$ in both sets with $L_{n_k}(y_k)\in C$ and $A_{n_k,m_k}(y_k)<P+t$. Along a subsequence the overlap laws with $M_{n_k}$ and with $m_k$ patterns converge. By Step 2 they have the same limit $\Gamma$. It is in $C$, and $\Phi(p)\le P+t$ for its quantile path $p$. This contradicts Step 1.
 
-\emph{Step 4 (most sizes have a tight increment).} Let $F(n,m)=\mathbb E_yU_{n,m+2}-n\log2$. Then $D(n,m)=\mathbb E_yA_{n,m}$, in the notation of Lemma~\ref{lem:pp:tight-increments}, and the increments in $m$ are at most $\|f\|_\infty$ in absolute value. By Theorem~\ref{thm:pp:good-increments}(2), $\liminf D(n,m)\ge P$ along $m/n\to\alpha$. Since $s_{n+1}^2-s_n^2\to0$, also $s_n^2/n\to0$, as the mean of these increments. The perturbation increases the mean of $\log\sum\exp$ by at most $s_n^2$, and two patterns change it by at most $2\|f\|_\infty$. So Theorem~\ref{thm:pp:limit} gives $\limsup F(n,\lfloor x_n'\rfloor)/n\le P$ for $x_n'=x_n+|x_0|\ge0$. Lemma~\ref{lem:pp:tight-increments} for $x'$ gives a radius $R$ such that, outside a set of sizes of upper density at most $\delta'$, there is an $m$ with $|m-x_n'|\le R$ and $\mathbb E_yA_{n,m}\le P+\eta$. This $m$ is at a bounded distance from $M_n$, and Step 3 applies. Since $\delta'>0$ is arbitrary, the theorem follows.
+\emph{Step 4 (most sizes have a tight increment).} Let $F(n,m)=\mathbb E_yU_{n,m}-n\log2$. Then $D(n,m)=\mathbb E_yA_{n,m}$, in the notation of Lemma~\ref{lem:pp:tight-increments}, and the increments in $m$ are at most $\|f\|_\infty$ in absolute value. By Theorem~\ref{thm:pp:good-increments}(2), $\liminf D(n,m)\ge P$ along $m/n\to\alpha$. Since $s_{n+1}^2-s_n^2\to0$, also $s_n^2/n\to0$, as the mean of these increments. The perturbation increases the mean of $\log\sum\exp$ by at most $s_n^2$. So Theorem~\ref{thm:pp:limit} gives $\limsup F(n,\lfloor x_n'\rfloor)/n\le P$ for $x_n'=x_n+|x_0|\ge0$. Lemma~\ref{lem:pp:tight-increments} for $x'$ gives a radius $R$ such that, outside a set of sizes of upper density at most $\delta'$, there is an $m$ with $|m-x_n'|\le R$ and $\mathbb E_yA_{n,m}\le P+\eta$. This $m$ is at a bounded distance from $M_n$, and Step 3 applies. Since $\delta'>0$ is arbitrary, the theorem follows.
 \end{proof}
 
 \begin{theorem}[Limiting overlaps minimize the Parisi formula]\label{thm:pp:limiting-overlaps}
@@ -3541,12 +3547,11 @@ If $\alpha_t=0$, then $B^t$ and $C^t$ are at most a constant times $N^{-1}\#\{b:
 \end{proof}
 
 \begin{theorem}[The lower bound for finitely many functions]\label{thm:pp:random-lower}
-  \lean{SpinGlasses.exists_good_parameters_frequently_le_family_increments,
-        SpinGlasses.exists_forall_neg_le_family_increments,
-        SpinGlasses.eventually_le_integral_family_increments,
+  \lean{SpinGlasses.exists_forall_neg_le_familyIncrement,
+        SpinGlasses.integrable_typedIncrement,
         SpinGlasses.integral_typed_increments_eq,
-        SpinGlasses.eventually_le_integral_typed_increments,
-        SpinGlasses.exists_perturbation_eventually_le_integral_typed_increments,
+        SpinGlasses.eventually_le_integral_min_typedIncrement,
+        SpinGlasses.exists_averaged_free_energy,
         SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_of_contDiff,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_of_contDiff}
   \leanok
@@ -3558,6 +3563,27 @@ Let $\Theta$ be finite, and let every $u_t$ be three times continuously differen
 Fix a sequence of types with the proportions $\alpha\,\nu(\{t\})$. The proof of Theorem~\ref{thm:pp:lower-bound} applies to the free energy with these types, with Theorem~\ref{thm:pp:family-covariance} in the place of Proposition~\ref{prop:pp:restored-covariance}. The increment for one more spin converges to $\log2+S(p)$, where $p$ is the quantile path of the overlap (Theorem~\ref{thm:pp:spin-increment-limit} for finitely many functions; the constants in Theorem~\ref{thm:pp:spin-increment} depend only on common bounds of the functions and their derivatives). One more pattern of a random type changes the mean free energy by a number that converges to $\int V_{u_\theta}(p)\,\nu(d\theta)$. So the mean over the parameters of the combined increment has a lower limit of at least $\mathscr P_{\nu,u}(\alpha)$.
 
 This holds for almost every sequence of independent types with the law $\nu$, by Lemma~\ref{lem:pp:type-proportions}(1). The combined increment has a lower bound that does not depend on the types, so Lemma~\ref{lem:pp:type-proportions}(2) gives the same statement for the mean over the types. This mean is the combined increment of the mean free energy with random types. Lemma~\ref{lem:pp:growth-ray} finishes the proof as before. The last statement also uses Theorem~\ref{thm:pp:random-upper}.
+\end{proof}
+
+\begin{theorem}[Limiting overlaps for finitely many functions]\label{thm:pp:random-limiting-overlaps}
+  \lean{SpinGlasses.tendsto_measureReal_familyOverlapLaw_mem_and_typedIncrement_le,
+        SpinGlasses.exists_isMonotonePath_eq_randomPerceptronParisiValue,
+        SpinGlasses.exists_sizes_forall_limiting_family_overlap_isMinimizer,
+        SpinGlasses.exists_sizes_forall_tendsto_familyOverlapLaw_of_unique}
+  \leanok
+  \uses{thm:pp:random-lower, thm:pp:limiting-overlaps, cor:pp:unique-minimizer, thm:pp:overlaps-near-minimizers, thm:pp:good-increments, thm:pp:minimizer-exists, lem:pp:type-proportions, lem:pp:density-zero}
+Let $\Theta$ be finite, and let every $u_t$ be three times continuously differentiable with compact support. Let $\alpha\ge0$, and let $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:overlaps-near-minimizers}. Let $\theta_1,\theta_2,\dots$ be independent types with the law $\nu$, and let the parameters $y$ of the perturbation be independent of them. Let $L_n(\theta,y)$ be the overlap law of the perturbed perceptron with $n$ spins and $M_n$ patterns, where the pattern $b$ has the function $u_{\theta_b}$ and the types are fixed.
+\begin{enumerate}
+\item There are a set $J$ of sizes, whose complement has density zero, and measurable sets $S_n$ of pairs $(\theta,y)$, whose probability tends to $1$, with the following property. Let $(\theta^{(n)},y^{(n)})\in S_n$ for all large $n\in J$. Then every weak limit of $L_n(\theta^{(n)},y^{(n)})$ as $n\to\infty$ in $J$ is a Ghirlanda--Guerra overlap law, and its quantile path $p$ satisfies
+\[
+ \alpha\int V_{u_\theta}(p)\,\nu(d\theta)+S(p)=\mathscr P_{\nu,u}(\alpha).
+\]
+\item If all nondecreasing paths $p:(0,1)\to[0,1]$ with this property are equal almost everywhere, then $L_n(\theta^{(n)},y^{(n)})$ converges along $J$ to the Ghirlanda--Guerra overlap law with this quantile path.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The proofs of Theorems~\ref{thm:pp:good-increments}, \ref{thm:pp:overlaps-near-minimizers} and~\ref{thm:pp:limiting-overlaps} and of Corollary~\ref{cor:pp:unique-minimizer} apply, with $\alpha\int V_{u_\theta}(p)\,\nu(d\theta)$ in the place of $\alpha V_f(p)$ and with one more pattern of a random type in the place of one more pattern. The good parameters exist for a given sequence of types with the proportions $\alpha\,\nu(\{t\})$. By Lemma~\ref{lem:pp:type-proportions}(1) almost every sequence of types has these proportions. For such a sequence, the probability in $y$ of a bad event tends to $0$. By dominated convergence the joint probability of the event in $(\theta,y)$ also tends to $0$. In Step 4 of the proof of Theorem~\ref{thm:pp:overlaps-near-minimizers} the function $F(n,m)$ is the mean over the types and the parameters, and Theorem~\ref{thm:pp:random-lower} gives its growth.
 \end{proof}
 
 \begin{definition}[Integrability conditions]\label{def:pp:random-integrable}
@@ -3870,8 +3896,8 @@ Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$.
 \end{proof}
 
 \begin{theorem}[Instability of the replica-symmetric solution]\label{thm:pp:at-instability}
-  \lean{SpinGlasses.strictMonoOn_integral_tanh_sq_sqrt,
-        SpinGlasses.exists_pos_and_eq_of_eventually_lt,
+  \lean{ProbabilityTheory.strictMonoOn_integral_tanh_sq_sqrt,
+        exists_pos_and_eq_of_eventually_lt,
         SpinGlasses.perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt,
         SpinGlasses.mul_integral_mul_integral_le_one_of_const_minimizer}
   \leanok
@@ -4081,7 +4107,7 @@ The case $C=[0,\infty)$ is Corollary~9.6.2 in the second volume of Talagrand's \
 \end{remark}
 
 \begin{lemma}[The field term of (9.108)]\label{lem:pp:talagrand-9108}
-  \lean{SpinGlasses.abs_tanh_lt_abs, SpinGlasses.integral_log_cosh_sqrt_overlap_lt}
+  \lean{Real.abs_tanh_lt_abs, SpinGlasses.integral_log_cosh_sqrt_overlap_lt}
   \leanok
 Let $r>0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. Then $q<r$ and $\mathbb E\log\cosh(\sqrt qG)<\mathbb E\log\cosh(\sqrt rG)$.
 \end{lemma}

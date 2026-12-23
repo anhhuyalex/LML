@@ -21,7 +21,9 @@ parameters are fixed by such a condition, so an average over the parameters is n
 ## Main results
 
 * `ProbabilityTheory.mul_abs_gibbs_replica_defect_le_of_second_difference`: one perturbing field.
-* `ProbabilityTheory.abs_perturbation_defect_le_of_second_difference`: the countable family.
+* `ProbabilityTheory.abs_perturbation_defect_le_of_second_difference`: the countable family;
+  `ProbabilityTheory.abs_perturbation_defect_le_of_second_difference_of_measurePreserving`: the same
+  for a disorder space that stores the independent parts in another order.
 
 ## References
 
@@ -170,5 +172,54 @@ theorem abs_perturbation_defect_le_of_second_difference [DecidableEq τ]
     (fun a => hc a p) hbp.le (fun _ _ => rfl) hxp.le hy
     (fun t ht => by simpa only [h1, h2] using hv t ht) (by simpa only [h1, update_eq_self] using hκ)
     (fun _ => rfl) r₀ hΦ
+
+/-- **The Ghirlanda–Guerra identities at one point with a small second difference**, for a disorder
+space `Ω` with a measure-preserving equivalence `e` to the product of the disorder of `H` and the
+disorder of the perturbation. This form applies when the independent parts are stored in another
+order. -/
+theorem abs_perturbation_defect_le_of_second_difference_of_measurePreserving [DecidableEq τ]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} (e : Ω ≃ᵐ Ω₀ × ∀ p, ρ p → ℝ)
+    (he : MeasurePreserving e P (P₀.prod gaussianField[ρ]))
+    (hH : ∀ a, Measurable fun ω => H ω a)
+    (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (H (e ω).1 a))) P)
+    (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) (hc : ∀ a p, c a p ⬝ᵥ c a p = 1)
+    {G : (τ → ℝ) → Ω → Measure α} (hG : ∀ y ω, G y ω = Measure.count.tilted fun a =>
+      H (e ω).1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ (e ω).2 q)
+    {φ : (τ → ℝ) → Ω → ℝ} (hφ : ∀ y ω, φ y ω =
+      Real.log (∑ a, Real.exp (H (e ω).1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ (e ω).2 q)))
+    {x : τ → ℝ} {K : ℝ} (hx : ∀ q, |x q| ≤ K) {p : τ} (hbp : 0 < b p) (hxp : 0 < x p) {y κ : ℝ}
+    (hy : 0 < y)
+    (hv : ∀ t ∈ ({x p - y, x p, x p + y} : Set ℝ),
+      ∫ ω, |φ (update x p t) ω - ∫ ω', φ (update x p t) ω' ∂P| ∂P ≤ v)
+    (hκ : ∫ ω, φ (update x p (x p + y)) ω ∂P + ∫ ω, φ (update x p (x p - y)) ω ∂P -
+      2 * ∫ ω, φ x ω ∂P ≤ κ)
+    (r₀ : R) {Φ : (R → α) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1) :
+    |(∫ ω, ∫ σ, Φ (fun r => σ (some r)) *
+          (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
+            Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
+              ∂(Measure.pi fun _ : Option R => G x ω) ∂P) +
+        (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G x ω) ∂P) *
+        ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G x ω)
+          ∂P| ≤
+      (Real.log 2 + κ + 3 * v) / (y * x p * b p ^ 2) := by
+  have hI (g : Ω → ℝ) : ∫ ω, g (e.symm ω) ∂(P₀.prod gaussianField[ρ]) = ∫ ω, g ω ∂P :=
+    (he.symm e).integral_comp' g
+  have hZ₀ : Integrable (fun ω => Real.log (∑ a, Real.exp (H ω a))) P₀ :=
+    ((measurePreserving_fst.comp he).integrable_comp
+      (by fun_prop : Measurable _).aestronglyMeasurable).1 hZ
+  have h := abs_perturbation_defect_le_of_second_difference (P₀ := P₀) hH hZ₀ hb hb0 hc
+    (G := fun y ω => G y (e.symm ω)) (fun y ω => by simp only [hG, e.apply_symm_apply])
+    (φ := fun y ω => φ y (e.symm ω)) (fun y ω => by simp only [hφ, e.apply_symm_apply]) hx hbp hxp
+    hy (v := v) (κ := κ)
+    (fun t ht => by
+      rw [hI (φ _), hI fun ω => |φ (update x p t) ω - ∫ ω', φ (update x p t) ω' ∂P|]
+      exact hv t ht)
+    (by rw [hI (φ _), hI (φ _), hI (φ _)]; exact hκ) r₀ hΦ
+  rwa [hI fun ω => ∫ σ, Φ (fun r => σ (some r)) *
+      (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
+        Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
+          ∂(Measure.pi fun _ : Option R => G x ω),
+    hI fun ω => ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G x ω),
+    hI fun ω => ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G x ω)] at h
 
 end ProbabilityTheory

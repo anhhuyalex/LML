@@ -324,14 +324,6 @@ theorem convexOn_stepPathRecursion_const_add_sq_of_oscillation {T : ℝ} (hf : M
 
 /-! ### The bounds from the variational value at another density -/
 
-/-- The variational value is at most the value of the functional at any step path. -/
-theorem perceptronParisiValue_le_stepPathRecursion_add_isingEntropy (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α) (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
-    (perceptronParisiValue f α : EReal) ≤
-      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-  rw [coe_perceptronParisiValue hf hO hα]
-  exact iInf₂_le_of_le k ζ (iInf₂_le_of_le q h (iInf_le_of_le hq le_rfl))
-
 /-- **The value at the constant path `1 / 2`** is at least `-(Λ + 1 / α₁)`, if the variational value
 at the density `α₁` is at least `-α₁ Λ`. -/
 theorem neg_add_inv_le_stepPathRecursion_const_half {α₁ Λ : ℝ} (hf : Measurable f)

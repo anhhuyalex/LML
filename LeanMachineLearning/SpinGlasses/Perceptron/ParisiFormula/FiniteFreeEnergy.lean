@@ -116,16 +116,18 @@ theorem perceptronFreeEnergy_eq_log_sum_exp (f : ℝ → ℝ) (x : Fin M → Fin
       Real.exp (-Real.log (2 ^ N) + ∑ a, f patternField[N, σ, x a])) :=
   isingPatternFreeEnergy_eq_log_sum_exp (fun σ y => f patternField[N, σ, y]) x
 
+/-- The field of a pattern as a normalized sum. -/
+theorem inv_sqrt_mul_sum_eq_patternField {N : ℕ} (σ : Fin N → ℤˣ) (x : Fin N → ℝ) :
+    (√(N : ℝ))⁻¹ * ∑ i, x i * ((σ i : ℤ) : ℝ) = patternField[N, σ, x] := by
+  simp only [dotProduct, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
 /-- The pressure for the sum over the spins is the free energy for the uniform mean plus
 `N log 2`. -/
 theorem log_sum_exp_eq_perceptronFreeEnergy_add {N M : ℕ} (f : ℝ → ℝ) (x : Fin M → Fin N → ℝ) :
     Real.log (∑ σ : Fin N → ℤˣ, Real.exp (∑ a, f ((√(N : ℝ))⁻¹ * ∑ i, x a i * ((σ i : ℤ) : ℝ)))) =
       perceptronFreeEnergy f x + N * Real.log 2 := by
-  have h (σ : Fin N → ℤˣ) (a : Fin M) :
-      (√(N : ℝ))⁻¹ * ∑ i, x a i * ((σ i : ℤ) : ℝ) = patternField[N, σ, x a] := by
-    simp only [dotProduct, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  simp only [h]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   rw [perceptronFreeEnergy_def, Real.log_mul (by positivity)
     (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty).ne', Real.log_inv,
     Real.log_pow]
@@ -391,8 +393,8 @@ theorem exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le (hf : Measurable 
         ∫ x, perceptronFreeEnergy f x ∂patternLaw[M, N]| ≤ ε * M) ∧
       ∀ α, 0 ≤ α → |perceptronParisiValue g α - perceptronParisiValue f α| ≤ α * ε := by
   obtain ⟨g, C, hg, hgc, hgC, hlim⟩ := exists_seq_contDiff_tendsto_ae_of_isBigO hf hfO
-  have hgO : ∀ n, g n =O[⊤] fun x => 1 + |x| := fun n => isBigO_top.2 ⟨C, fun x => by
-    simpa only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)] using hgC n x⟩
+  have hgO : ∀ n, g n =O[⊤] fun x => 1 + |x| := fun n =>
+    isBigO_one_add_abs_of_forall_abs_le_mul (hgC n)
   have hB : ∀ t, Integrable (fun x => Real.exp (t * (C * (1 + |x|)))) (gaussianReal 0 1) :=
     fun t => by
       simpa only [zero_add, one_mul] using integrable_exp_mul_comp_gaussianReal_of_isBigO

@@ -124,8 +124,8 @@ theorem tendsto_perceptronParisiValue {ι : Type*} {l : Filter ι} [l.IsCountabl
     (hlim : ∀ᵐ x, Tendsto (fun i => g i x) l (𝓝 (f x))) :
     Tendsto (fun i => perceptronParisiValue (g i) α) l (𝓝 (perceptronParisiValue f α)) := by
   refine tendsto_of_seq_tendsto fun u hu => Metric.tendsto_nhds.2 fun ε hε => ?_
-  have hgO : ∀ i, g i =O[⊤] fun x => 1 + |x| := fun i => isBigO_top.2 ⟨C, fun x => by
-    simpa only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)] using hgC i x⟩
+  have hgO : ∀ i, g i =O[⊤] fun x => 1 + |x| := fun i =>
+    isBigO_one_add_abs_of_forall_abs_le_mul (hgC i)
   filter_upwards [eventually_forall_abs_stepPathRecursion_sub_lt (ε := ε / (α + 1)) hf.1 hf.2
     (fun n => hg (u n)) (fun n => hgC (u n)) zero_le_one
     ((gaussianReal_absolutelyContinuous 0 (by simp)).ae_le
@@ -161,10 +161,8 @@ theorem integral_perceptronParisiValue_le (hu : ∀ i, u i ∈ measurableLinearG
     (hα : 0 ≤ α) : ∫ i, perceptronParisiValue (u i) α ∂ν ≤ perceptronParisiValue F α := by
   rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hF.1 hF.2 hα]
   refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun hq => le_iInf fun hq1 => ?_
-  have hle (i : Λ) : (perceptronParisiValue (u i) α : EReal) ≤
-      ((α * stepPathRecursion (u i) 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-    rw [coe_perceptronParisiValue (hu i).1 (hu i).2 hα]
-    exact iInf_le_of_le k (iInf_le_of_le ζ (iInf_le_of_le q (iInf₂_le hq hq1)))
+  have hle (i : Λ) :=
+    perceptronParisiValue_le_stepPathRecursion_add_isingEntropy (hu i).1 (hu i).2 hα hq hq1
   rcases eq_or_ne (isingEntropy (stepPath k ζ q)) ⊤ with hS | hS
   · rw [hS, EReal.coe_add_top]
     exact le_top

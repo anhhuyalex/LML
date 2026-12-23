@@ -83,6 +83,10 @@ theorem weight_nonneg {p : ℕ} (hp : p ≤ k) : 0 ≤ ζ p :=
 theorem weight_le_one {p : ℕ} (hp : p ≤ k) : ζ p ≤ 1 :=
   h.weight_last ▸ h.strictMonoOn_weight.monotoneOn hp self_mem_Iic hp
 
+/-- The lengths of the intervals of a step path are nonnegative. -/
+theorem weight_sub_nonneg {p : ℕ} (hp : p < k) : 0 ≤ ζ (p + 1) - ζ p :=
+  sub_nonneg.2 (h.strictMonoOn_weight.monotoneOn (mem_Iic.2 hp.le) (mem_Iic.2 hp) p.le_succ)
+
 theorem value_nonneg {p : ℕ} (hp : p ≤ k) : 0 ≤ q p :=
   h.value_zero ▸ h.monotoneOn_value (mem_Iic.2 k.zero_le) hp p.zero_le
 

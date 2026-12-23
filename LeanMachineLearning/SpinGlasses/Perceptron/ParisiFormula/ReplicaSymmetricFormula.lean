@@ -87,10 +87,9 @@ theorem perceptronParisiValue_le_perceptronRSFunctional_sub_log_two (hf : Measur
     (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) :
     perceptronParisiValue f α ≤ perceptronRSFunctional f α r s - Real.log 2 := by
   have hs1 := hs ▸ integral_tanh_sq_sqrt_mem_Icc r
-  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue_of_integrable hf hi he hα,
-    coe_perceptronRSFunctional_sub_log_two f α hr hs]
-  exact iInf_le_of_le 1 (iInf_le_of_le _ (iInf_le_of_le _
-    (iInf₂_le_of_le (isStepPath_const hs1.1) (by simpa using hs1.2) le_rfl)))
+  rw [← EReal.coe_le_coe_iff, coe_perceptronRSFunctional_sub_log_two f α hr hs]
+  exact perceptronParisiValue_le_stepPathRecursion_add_isingEntropy_of_integrable hf hi he hα
+    (isStepPath_const hs1.1) (by simpa using hs1.2)
 
 /-- **The replica-symmetric formula for a small `α`** (Talagrand, Theorem 2.4.2, and the limit
 theorem). There is a number `K ≥ 0` that depends only on `D` such that the following holds for all

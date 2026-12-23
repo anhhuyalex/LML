@@ -299,6 +299,13 @@ theorem coe_isingParisiValue (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 �
   exact EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) h2)
     (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) h1)
 
+/-- The variational value is at most the value of the functional at any step path. -/
+theorem coe_isingParisiValue_le (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q)
+    (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
+    (isingParisiValue V : EReal) ≤ ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
+  rw [coe_isingParisiValue hV]
+  exact iInf₂_le_of_le k ζ (iInf₂_le_of_le q h (iInf_le_of_le hq le_rfl))
+
 /-- **The two bounds of the variational value:** a lower bound of the functional, and its value at
 the path `0`, where the entropy is `0`. -/
 theorem isingParisiValue_mem_Icc (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q) :
@@ -315,10 +322,7 @@ theorem isingParisiValue_le_add (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 
   rw [← sub_le_iff_le_add, ← EReal.coe_le_coe_iff, coe_isingParisiValue hW]
   refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun hq =>
     le_iInf fun hq1 => ?_
-  have h1 : (isingParisiValue V : EReal) ≤
-      ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-    rw [coe_isingParisiValue hV]
-    exact iInf_le_of_le k (iInf_le_of_le ζ (iInf_le_of_le q (iInf₂_le hq hq1)))
+  have h1 := coe_isingParisiValue_le hV hq hq1
   calc ((isingParisiValue V - ε : ℝ) : EReal)
       = ((-ε : ℝ) : EReal) + isingParisiValue V := by
         rw [← EReal.coe_add]
@@ -351,6 +355,15 @@ theorem coe_perceptronParisiValue_of_integrable (hf : Measurable f)
       ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
         ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
   coe_isingParisiValue (mul_integral_le_mul_stepPathRecursion hf hi he hα)
+
+/-- The variational value is at most the value of the functional at any step path, if `f(G)` and
+`exp f(G)` are integrable. -/
+theorem perceptronParisiValue_le_stepPathRecursion_add_isingEntropy_of_integrable
+    (hf : Measurable f) (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (h : IsStepPath k ζ q) (hq : q k ≤ 1) : (perceptronParisiValue f α : EReal) ≤
+      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
+  coe_isingParisiValue_le (mul_integral_le_mul_stepPathRecursion hf hi he hα) h hq
 
 /-- **The two bounds of the variational value:** `α 𝔼 f(G) ≤ 𝒫(α) ≤ α log 𝔼 exp f(G)`, if both
 means are finite. -/
@@ -392,6 +405,14 @@ theorem coe_perceptronParisiValue (hf : Measurable f) (hO : f =O[⊤] fun x => 1
         ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
   have h := integrable_and_integrable_exp_of_isBigO hf hO
   coe_perceptronParisiValue_of_integrable hf h.1 h.2 hα
+
+/-- The variational value is at most the value of the functional at any step path. -/
+theorem perceptronParisiValue_le_stepPathRecursion_add_isingEntropy (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α) (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
+    (perceptronParisiValue f α : EReal) ≤
+      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
+  have hi := integrable_and_integrable_exp_of_isBigO hf hO
+  perceptronParisiValue_le_stepPathRecursion_add_isingEntropy_of_integrable hf hi.1 hi.2 hα h hq
 
 /-- **The lower bound by the mean:** `α 𝔼 f(G) ≤ 𝒫(α)`. -/
 theorem mul_integral_le_perceptronParisiValue (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)

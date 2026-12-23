@@ -66,11 +66,7 @@ theorem ncard_patternField_mem_le (hC : ∀ y ∈ C, 0 ≤ f y) {N M : ℕ} (x :
   classical
   rw [← log_sum_exp_eq_perceptronFreeEnergy_add, Real.exp_log
     (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty), Set.ncard_eq_toFinset_card']
-  have h (σ : Fin N → ℤˣ) (a : Fin M) :
-      (√(N : ℝ))⁻¹ * ∑ i, x a i * ((σ i : ℤ) : ℝ) = patternField[N, σ, x a] := by
-    simp only [dotProduct, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  simp only [h]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   calc (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.toFinset.card : ℕ) : ℝ)
       = ∑ σ ∈ {σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.toFinset, (1 : ℝ) := by simp
     _ ≤ ∑ σ ∈ {σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.toFinset,

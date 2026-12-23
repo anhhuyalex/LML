@@ -31,10 +31,9 @@ evaluated in `FreshSpin.lean`.
   minus its limit tends to `0`.
 * `SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field`: the limit of the free energy of the
   last spin in its cavity field, for every activation with a bounded derivative.
-* `SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment`,
-  `SpinGlasses.exists_tendsto_isingEntropy_eq_spin_increment`: the limit of the increment, for a
-  finite family of activations and for one activation.
-* `SpinGlasses.exists_forall_neg_le_meanLogZ_succ_spin_sub`: a lower bound that is uniform in all
+* `SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment`: the limit of the increment,
+  for a finite family of activations.
+* `SpinGlasses.exists_forall_neg_le_family_spin_increment`: a lower bound that is uniform in all
   parameters.
 
 ## References
@@ -311,41 +310,6 @@ theorem exists_tendsto_isingEntropy_eq_family_spin_increment [Finite Θ] {ι : T
   refine h1.congr fun i => ?_
   ring
 
-/-- **The increment of the free energy in the number of spins converges to the Ising entropy**
-of the quantile path `p` of the overlap, plus `log 2`. This is the case of equal
-activations of `exists_tendsto_isingEntropy_eq_family_spin_increment`. -/
-theorem exists_tendsto_isingEntropy_eq_spin_increment {ι : Type*} {l : Filter ι} [l.NeBot]
-    {N M : ι → ℕ} (hN0 : ∀ i, N i ≠ 0) (hN : Tendsto N l atTop) {r : ℝ}
-    (hr : ∀ i, (M i : ℝ) / N i ≤ r) {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f)
-    {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i) (hs' : ∀ i, 0 ≤ s' i)
-    (hss : Tendsto (fun i => s' i ^ 2 - s i ^ 2) l (𝓝 0))
-    (hsN : Tendsto (fun i => s i ^ 2 / ((N i : ℝ) + 1)) l (𝓝 0))
-    {y : ι → ℕ → ℝ} (hy : ∀ i q, |y i q| ≤ 2)
-    {Λ : ι → ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))}
-    {Λ' : ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))}
-    (hΛ : ∀ i, (Λ i : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
-      (patternLaw[M i, N i].prod tensorField[N i]).bind fun ω =>
-        (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-          energy[N i, fun _ : Unit => f, fun _ => (), s i, y i, σ, ω]).map
-            fun σ => patternArray[N i, deriv f, deriv (deriv f), ω.1, σ])
-    (hlim : Tendsto Λ l (𝓝 Λ')) {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
-    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
-    (hΛΓ : (Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))).map (fun X k k' => (X.1 k k').1) = Γ)
-    {a : ℝ → ℝ} {c : ℝ} (ha : Monotone a) (ha0 : 0 ≤ a 0)
-    (hac : c + a 1 = ∫ x, x * a x ∂(Γ : Measure (ℕ → ℕ → ℝ)).map (fun R => R 0 1))
-    (haΛ : ∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), ∀ k,
-      (∀ k', k ≠ k' → (X.1 k k').2 = a (X.1 k k').1) ∧ (X.1 k k).2 = a 1 ∧ X.2 k = c)
-    {p : ℝ → ℝ} (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
-    ∃ S : ℝ, isingEntropy p = S ∧ Tendsto (fun i =>
-      ∫ z, Real.log (∑ σ : Fin (N i + 1) → ℤˣ,
-            Real.exp energy[N i + 1, fun _ : Unit => f, fun _ => (), s' i, y i, σ, z])
-              ∂(patternLaw[M i, N i + 1].prod tensorField[N i + 1]) -
-          ∫ z, Real.log (∑ σ : Fin (N i) → ℤˣ, Real.exp energy[N i, fun _ : Unit => f, fun _ => (),
-            s i, y i, σ, z]) ∂(patternLaw[M i, N i].prod tensorField[N i]) - Real.log 2) l (𝓝 S) :=
-  exists_tendsto_isingEntropy_eq_family_spin_increment (f := fun _ : Unit => f)
-    (τ := fun _ _ => ()) hN0 hN hr (fun _ => hf) (fun _ => hfc) hs hs' hss hsN hy hΛ hlim hΓ hΛΓ ha
-    ha0 hac haΛ hp
-
 /-- One more spin decreases the mean of `log ∑ exp` by at most a constant that does not depend on
 the activations `f (τ b)` of the patterns, for a finite family `f`. -/
 theorem exists_forall_neg_le_family_spin_increment [Finite Θ] (hf : ∀ θ, ContDiff ℝ 3 (f θ))
@@ -383,16 +347,5 @@ theorem exists_forall_neg_le_family_spin_increment [Finite Θ] (hf : ∀ θ, Con
         (fun z : disorder[M, N] => Measure.count.tilted fun σ : Fin N → ℤˣ =>
           energy[N, f, τ, s, y, σ, z]) _ hb)
     · exact inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hN))
-
-/-- One more spin decreases the mean of `log ∑ exp` by at most a constant. This is the case of
-equal activations of `exists_forall_neg_le_family_spin_increment`. -/
-theorem exists_forall_neg_le_meanLogZ_succ_spin_sub {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
-    (hfc : HasCompactSupport f) {r : ℝ} (hr : 0 ≤ r) : ∃ C, ∀ (N M : ℕ), N ≠ 0 →
-      (M : ℝ) / N ≤ r → ∀ s s' : ℝ, 0 ≤ s → 0 ≤ s' → |s' ^ 2 - s ^ 2| ≤ 1 →
-        s ^ 2 / (N + 1) ≤ 1 → ∀ y : ℕ → ℝ, (∀ q, |y q| ≤ 2) →
-          -C ≤ meanLogZ[N + 1, M, f, s', y] - meanLogZ[N, M, f, s, y] := by
-  obtain ⟨C, hC⟩ := exists_forall_neg_le_family_spin_increment (f := fun _ : Unit => f)
-    (fun _ => hf) (fun _ => hfc) hr
-  exact ⟨C, fun N M hN hMN => hC N M hN hMN fun _ => ()⟩
 
 end SpinGlasses

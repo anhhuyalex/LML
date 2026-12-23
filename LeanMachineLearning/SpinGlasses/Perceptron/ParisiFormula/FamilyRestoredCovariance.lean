@@ -131,31 +131,32 @@ theorem map_typeArrays_eq {N M m : ℕ} {Ω : Type*} [MeasurableSpace Ω] {Q : M
   simp only [comp_apply, e₂, e₃]
 
 /-- **The overlaps of a perceptron with patterns in two groups.** The patterns of the second group
-can be seen as an independent additional energy, or as patterns with their own activations. -/
-theorem map_overlap_patterns_sum_eq {N m : ℕ} {κ Ω : Type*} [Fintype κ] [MeasurableSpace Ω]
-    {Q : Measure Ω} [IsProbabilityMeasure Q] {H : Ω → (Fin N → ℤˣ) → ℝ}
-    (hH : ∀ σ, Measurable fun q => H q σ) {g : ℝ → ℝ} (hg : Measurable g) {h : κ → ℝ → ℝ}
+can be seen as an independent additional energy, or as patterns with their own activations. The
+equivalence `φ` splits the patterns into the two groups. -/
+theorem map_overlap_patterns_sum_eq {N : ℕ} {κ₁ κ₂ κ Ω : Type*} [Fintype κ₁] [Fintype κ₂]
+    [Fintype κ] (φ : κ₁ ⊕ κ₂ ≃ κ) [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {H : Ω → (Fin N → ℤˣ) → ℝ} (hH : ∀ σ, Measurable fun q => H q σ) {h : κ → ℝ → ℝ}
     (hh : ∀ b, Measurable (h b)) :
-    ((patternLaw[m, N].prod ((Measure.pi fun _ : κ => Measure.pi fun _ : Fin N =>
-      gaussianReal 0 1).prod Q)).bind fun ω =>
-        Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
-          ∑ b, g patternField[N, σ, ω.1 b] + (∑ b : κ, h b patternField[N, σ, ω.2.1 b] +
-            H ω.2.2 σ)).map (fun σ k k' => overlap[N, σ k, σ k']) =
-      (((Measure.pi fun _ : Fin m ⊕ κ => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-        Q).bind fun ω => Measure.infinitePi fun _ : ℕ => Measure.count.tilted
-          fun σ : Fin N → ℤˣ => ∑ b, Sum.elim (fun _ => g) h b patternField[N, σ, ω.1 b] +
-            H ω.2 σ).map fun σ k k' => overlap[N, σ k, σ k'] := by
-  have hΨ := measurePreserving_pi_sum_split_prodAssoc (Equiv.refl (Fin m ⊕ κ))
+    (((Measure.pi fun _ : κ₁ => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
+      ((Measure.pi fun _ : κ₂ => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod Q)).bind
+        fun ω => Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
+          ∑ b, h (φ (Sum.inl b)) patternField[N, σ, ω.1 b] +
+            (∑ b, h (φ (Sum.inr b)) patternField[N, σ, ω.2.1 b] + H ω.2.2 σ)).map
+              (fun σ k k' => overlap[N, σ k, σ k']) =
+      (((Measure.pi fun _ : κ => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod Q).bind
+        fun ω => Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
+          ∑ b, h b patternField[N, σ, ω.1 b] + H ω.2 σ).map
+            fun σ k k' => overlap[N, σ k, σ k'] := by
+  have hΨ := measurePreserving_pi_sum_split_prodAssoc φ
     (Measure.pi fun _ : Fin N => gaussianReal 0 1) Q
-  have hG : Measurable fun ω : (Fin m → Fin N → ℝ) × (κ → Fin N → ℝ) × Ω =>
+  have hG : Measurable fun ω : (κ₁ → Fin N → ℝ) × (κ₂ → Fin N → ℝ) × Ω =>
       Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
-        ∑ b, g patternField[N, σ, ω.1 b] + (∑ b : κ, h b patternField[N, σ, ω.2.1 b] +
-          H ω.2.2 σ) :=
+        ∑ b, h (φ (Sum.inl b)) patternField[N, σ, ω.1 b] +
+          (∑ b, h (φ (Sum.inr b)) patternField[N, σ, ω.2.1 b] + H ω.2.2 σ) :=
     Measure.measurable_infinitePi_const (measurable_count_tilted _ fun σ => by
       have := hH σ; fun_prop)
   rw [← hΨ.map_eq, Measure.bind_map hΨ.measurable.aemeasurable hG.aemeasurable]
-  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, add_assoc]
-  rfl
+  simp only [← φ.sum_comp fun b => h b _, Fintype.sum_sum_type, add_assoc]
 
 /-- The laws of overlap arrays converge along every ultrafilter. -/
 theorem exists_tendsto_ultrafilter_overlapArray {ι : Type*} {U : Ultrafilter ι} {N : ι → ℕ}
@@ -286,9 +287,8 @@ theorem exists_restored_covariance_of_type [Finite Θ] (hN : Tendsto N U atTop)
   let H' (i : ι) (q : ({b // ¬ τ i b = t} → Fin (N i) → ℝ) × Ω i) (σ : Fin (N i) → ℤˣ) : ℝ :=
     ∑ b : {b // ¬ τ i b = t}, f (τ i b) patternField[N i, σ, q.1 b] + H i q.2 σ
   have hH' (i : ι) (σ : Fin (N i) → ℤˣ) : Measurable fun q => H' i q σ := by
-    have := hH i σ
     simp only [H']
-    fun_prop
+    fun_prop (disch := exact hH i σ)
   have hG (m : ℕ) (i : ι) := measurable_count_tilted_patterns_add (m := m) (hf t) (hH' i)
   let Λ (i : ι) : ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ)) :=
     ⟨_, Measure.isProbabilityMeasure_bind_map_infinitePi (κ := ℕ)
@@ -301,8 +301,9 @@ theorem exists_restored_covariance_of_type [Finite Θ] (hN : Tendsto N U atTop)
           fun σ k k' => overlap[N i, σ k, σ k'],
       Measure.isProbabilityMeasure_map_bind_infinitePi (hG _ i) (by fun_prop)⟩
   obtain ⟨Γ, hΓlim⟩ := exists_tendsto_ultrafilter_overlapArray (U := U) (Λ := Λo) fun i => rfl
-  have hΓ := hGG hΓlim fun i => map_overlap_patterns_sum_eq (κ := {b // ¬ τ i b = t}) (Q := Q i)
-    (h := fun b => f (τ i b.val)) (hH i) (hf t) fun b => hf (τ i b.val)
+  have hΓ := hGG hΓlim fun i => map_overlap_patterns_sum_eq
+    (Equiv.refl (Fin (n i - 2) ⊕ {b // ¬ τ i b = t})) (Q := Q i) (hH i)
+    (h := Sum.elim (fun _ => f t) fun b => f (τ i b.val)) (Sum.rec (fun _ => hf t) fun _ => hf _)
   let π : (ℕ → ℕ → ℝ) × (Θ → (ℕ → ℕ → ℝ) × (ℕ → ℝ)) → (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) :=
     fun X => (fun k k' => (X.1 k k', (X.2 t).1 k k'), (X.2 t).2)
   have hπ : Continuous π := by fun_prop

@@ -751,8 +751,8 @@ theorem abs_cascade_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {ζ : ℕ 
   rw [update_eq_self] at hzero
   refine abs_enriched_ghirlandaGuerra_defect_le_of_random_weights hN hf (μ := cascadeLaw(ζ))
     (measurable_truncatedCascadeWeight L) hb hb0 hu hbp hup hs _
-    (fun y hy => (memLp_two_cascade_enrichedLogPartition_truncatedCascadeWeight hN hζ0 hζ1 hmono
-      hf hC h0 hm hb hb0 hy ht).integrable one_le_two) (fun y0 hy0 => ?_) ?_ r₀ hΦ
+    ((memLp_two_cascade_enrichedLogPartition_truncatedCascadeWeight (K := 0) hN hζ0 hζ1 hmono
+      hf hC h0 hm hb hb0 (fun _ => by simp) ht).integrable one_le_two) (fun y0 hy0 => ?_) ?_ r₀ hΦ
   · rw [hjoint y0 hy0]
     exact hdev y0 hy0
   · rw [hplus, hminus, hzero]

@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FamilyIncrements
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IncrementsAtGoodParameters
 
 /-!
 # The lower bound for patterns with random activations from a finite family
@@ -20,16 +20,18 @@ the mean free energy per spin is asymptotically at least the variational value
 `randomPerceptronParisiValue ν f α`.
 
 For almost every sequence of types the proportions of the types converge, so the lower bound of
-`FamilyIncrements.lean` for the increments applies to the first `M` types. It passes to the mean
-over the types, because the increments have a uniform lower bound
-(`MeasureTheory.eventually_sub_le_integral_of_forall_seq`). The mean of the increment for one fresh
-pattern is the increment of the mean free energy in `M`. So the bound passes from the increments to
-the free energy by the lemma on functions of two integers
+`IncrementsAtGoodParameters.lean` for the increments applies to the first `M` types. It passes to
+the mean over the types, because the increments have a uniform lower bound
+(`MeasureTheory.eventually_sub_le_integral_of_ae_forall_eventually`). The mean of the increment for
+one fresh pattern is the increment of the mean free energy in `M`. So the bound passes from the
+increments to the free energy by the lemma on functions of two integers
 (`Filter.Eventually.sub_le_inv_mul_of_le_add_mul`).
 
 ## Main results
 
-* `SpinGlasses.eventually_le_integral_typed_increments`: the lower bound for the mean increments.
+* `SpinGlasses.eventually_le_integral_min_typedIncrement`: the lower bound for the mean increments.
+* `SpinGlasses.exists_averaged_free_energy`: the mean free energy of the perturbed model as a
+  function of the numbers of spins and patterns.
 * `SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_of_contDiff`: the lower bound for the
   mean free energy.
 
@@ -120,18 +122,42 @@ theorem typedMeanLogZ_succ_sub_eq_integral_freshPatternMean (hf : Measurable (un
 
 variable [Finite Θ] [MeasurableSingletonClass Θ]
 
+/-- The sum of the increments of the free energy at `ω = (τ, y)`, for an infinite sequence `τ` of
+types and for the parameters `y` of the perturbation. The pattern `b < M` has the type `τ b`. -/
+scoped notation "typedIncrement[" N ", " M ", " ν ", " f ", " α ", " s ", " s' ", " ω "]" =>
+  familyIncrement[N, M, ν, f, fun b : Fin M => Prod.fst ω (Fin.val b), α, s, s', Prod.snd ω]
+
+/-- The joint law of independent types with the law `ν` and of the parameters of the perturbation.
+-/
+scoped notation "typesAndParameters[" ν "]" =>
+  Measure.prod (Measure.infinitePi fun _ : ℕ => ν) uniformParameters[ℕ]
+
+omit [Finite Θ] [MeasurableSingletonClass Θ] in
+/-- The types of the first `M` patterns and the parameters. -/
+theorem measurePreserving_prefix_prod_uniformParameters (M : ℕ) :
+    MeasurePreserving (fun ω : (ℕ → Θ) × (ℕ → ℝ) => ((fun b : Fin M => ω.1 b), ω.2))
+      typesAndParameters[ν] ((Measure.pi fun _ : Fin M => ν).prod uniformParameters[ℕ]) :=
+  (Measure.measurePreserving_prefixMap ν M).prod (.id _)
+
+/-- The sum of the increments is integrable over the types and the parameters. -/
+theorem integrable_typedIncrement (hf : ∀ θ, Measurable (f θ)) (hB : ∀ θ x, |f θ x| ≤ B)
+    {N : ℕ} (hN : N ≠ 0) (M : ℕ) {s s' : ℝ} (hs : 0 ≤ s) (hs' : 0 ≤ s') (α : ℝ) :
+    Integrable (fun ω : (ℕ → Θ) × (ℕ → ℝ) => typedIncrement[N, M, ν, f, α, s, s', ω])
+      typesAndParameters[ν] :=
+  (measurePreserving_prefix_prod_uniformParameters M).integrable_comp_of_integrable
+    (g := fun ω : (Fin M → Θ) × (ℕ → ℝ) => familyIncrement[N, M, ν, f, ω.1, α, s, s', ω.2])
+    ((integrable_prod_iff (measurable_familyIncrement hf N M α s s').aestronglyMeasurable).2
+      ⟨ae_of_all _ fun τ => integrable_familyIncrement hf hB hN τ hs hs' α, .of_finite⟩)
+
 /-- **Conditioning on the types in the increments.** The mean over the parameters of the sum of the
-increments is the mean over the types of the first `M` patterns of the mean increments for given
-types. -/
+increments for random types is the mean over the types and the parameters of the sum of the
+increments for given types. -/
 theorem integral_typed_increments_eq (hf : ∀ θ, Measurable (f θ)) (hB : ∀ θ x, |f θ x| ≤ B)
     {N : ℕ} (hN : N ≠ 0) (M : ℕ) {s s' : ℝ} (hs : 0 ≤ s) (hs' : 0 ≤ s') (α : ℝ) :
     ∫ y, (typedMeanLogZ[N + 1, M, ν, f, s', y] - typedMeanLogZ[N, M, ν, f, s, y] - Real.log 2 +
       α * (typedMeanLogZ[N, M + 1, ν, f, s, y] - typedMeanLogZ[N, M, ν, f, s, y]))
         ∂uniformParameters[ℕ] =
-      ∫ τ : Fin M → Θ, ∫ y, (familyMeanLogZ[N + 1, M, f, τ, s', y] -
-        familyMeanLogZ[N, M, f, τ, s, y] - Real.log 2 +
-          α * freshPatternMean[N, M, ν, f, τ, s, y]) ∂uniformParameters[ℕ]
-            ∂(Measure.pi fun _ => ν) := by
+      ∫ ω : (ℕ → Θ) × (ℕ → ℝ), typedIncrement[N, M, ν, f, α, s, s', ω] ∂typesAndParameters[ν] := by
   have hfm : Measurable (uncurry f) := measurable_from_prod_countable_right hf
   have hlin (a b d : (Fin M → Θ) → ℝ) : ∫ τ, (a τ - b τ - Real.log 2 + α * d τ)
       ∂(Measure.pi fun _ : Fin M => ν) = ∫ τ, a τ ∂(Measure.pi fun _ : Fin M => ν) -
@@ -140,8 +166,14 @@ theorem integral_typed_increments_eq (hf : ∀ θ, Measurable (f θ)) (hB : ∀ 
     rw [integral_add .of_finite .of_finite, integral_sub .of_finite .of_finite,
       integral_sub .of_finite .of_finite, integral_const_mul, integral_const, probReal_univ,
       one_smul]
-  rw [← integral_integral_swap_of_finite (Measure.pi fun _ : Fin M => ν) fun τ =>
-    integrable_family_increments hf hB hN τ hs hs' α]
+  have hm := measurable_familyIncrement (ν := ν) hf N M α s s'
+  rw [(measurePreserving_prefix_prod_uniformParameters M).integral_comp_of_aestronglyMeasurable
+      (g := fun ω : (Fin M → Θ) × (ℕ → ℝ) => familyIncrement[N, M, ν, f, ω.1, α, s, s', ω.2])
+      hm.aestronglyMeasurable,
+    integral_prod _ ((integrable_prod_iff hm.aestronglyMeasurable).2
+      ⟨ae_of_all _ fun τ => integrable_familyIncrement hf hB hN τ hs hs' α, .of_finite⟩),
+    ← integral_integral_swap_of_finite (Measure.pi fun _ : Fin M => ν) fun τ =>
+      integrable_familyIncrement hf hB hN τ hs hs' α]
   refine integral_congr_ae (ae_forall_abs_le_two_uniformParameters.mono fun y hy => ?_)
   have h1 : typedMeanLogZ[N + 1, M, ν, f, s', y] =
       ∫ τ : Fin M → Θ, familyMeanLogZ[N + 1, M, f, τ, s', y] ∂(Measure.pi fun _ => ν) := by
@@ -152,19 +184,20 @@ theorem integral_typed_increments_eq (hf : ∀ θ, Measurable (f θ)) (hB : ∀ 
       (typedMeanLogZ_succ_sub_eq_integral_freshPatternMean hfm hB hN M hs hy))).trans
         (hlin _ _ _).symm
 
-/-- **The lower bound for the mean increments of the free energy, for random types.** -/
-theorem eventually_le_integral_typed_increments {ι : Type*} {l : Filter ι}
+/-- **The lower bound for the mean increments of the free energy, for random types.** The increments
+may be cut off at any level that is not below the variational value. -/
+theorem eventually_le_integral_min_typedIncrement {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => (M i : ℝ) / N i) l (𝓝 α)) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hfc : ∀ θ, HasCompactSupport (f θ)) {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
     (hs' : ∀ i, 0 ≤ s' i) (hst : Tendsto s l atTop)
     (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0))
     (hss : Tendsto (fun i => s' i ^ 2 - s i ^ 2) l (𝓝 0))
-    (hsN : Tendsto (fun i => s i ^ 2 / ((N i : ℝ) + 1)) l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    (hsN : Tendsto (fun i => s i ^ 2 / ((N i : ℝ) + 1)) l (𝓝 0)) {c : ℝ}
+    (hc : randomPerceptronParisiValue ν f α ≤ c) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ i in l, randomPerceptronParisiValue ν f α - ε ≤
-      ∫ y, (typedMeanLogZ[N i + 1, M i, ν, f, s' i, y] - typedMeanLogZ[N i, M i, ν, f, s i, y] -
-        Real.log 2 + α * (typedMeanLogZ[N i, M i + 1, ν, f, s i, y] -
-          typedMeanLogZ[N i, M i, ν, f, s i, y])) ∂uniformParameters[ℕ] := by
+      ∫ ω : (ℕ → Θ) × (ℕ → ℝ), min typedIncrement[N i, M i, ν, f, α, s i, s' i, ω] c
+        ∂typesAndParameters[ν] := by
   classical
   rcases l.eq_or_neBot with rfl | _
   · exact eventually_bot
@@ -172,70 +205,120 @@ theorem eventually_le_integral_typed_increments {ι : Type*} {l : Filter ι}
   have hfm (θ : Θ) := (hf θ).continuous.measurable
   obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
     (hfc θ).exists_bound_of_continuous (hf θ).continuous
-  obtain ⟨C, hC⟩ := exists_forall_neg_le_family_increments (ν := ν) hf hfc
+  obtain ⟨C, hC⟩ := exists_forall_neg_le_familyIncrement (ν := ν) hf hfc
     (add_nonneg hα0 zero_le_one) hα0
-  have hpre (M : ℕ) := Measure.measurePreserving_prefixMap ν M
+  have hint (i : ι) (hi : N i ≠ 0) :=
+    (integrable_typedIncrement (ν := ν) hfm hB hi (M i) (hs i) (hs' i) α).inf (integrable_const c)
   have h := eventually_sub_le_integral_of_ae_forall_eventually
-    (μ := Measure.infinitePi fun _ : ℕ => ν) (l := l) (m := -C)
+    (μ := Measure.infinitePi fun _ : ℕ => ν) (l := l) (m := min (-C) c)
     (P := randomPerceptronParisiValue ν f α)
-    (A := fun i τ => ∫ y, (familyMeanLogZ[N i + 1, M i, f, fun b : Fin (M i) => τ b, s' i, y] -
-      familyMeanLogZ[N i, M i, f, fun b : Fin (M i) => τ b, s i, y] - Real.log 2 +
-        α * freshPatternMean[N i, M i, ν, f, fun b : Fin (M i) => τ b, s i, y])
-          ∂uniformParameters[ℕ])
-    (.of_forall fun i => (hpre (M i)).integrable_comp_of_integrable
-      (g := fun τ : Fin (M i) → Θ => ∫ y, (familyMeanLogZ[N i + 1, M i, f, τ, s' i, y] -
-        familyMeanLogZ[N i, M i, f, τ, s i, y] - Real.log 2 +
-          α * freshPatternMean[N i, M i, ν, f, τ, s i, y]) ∂uniformParameters[ℕ]) .of_finite) ?_
+    (A := fun i τ => ∫ y, min typedIncrement[N i, M i, ν, f, α, s i, s' i, (τ, y)] c
+      ∂uniformParameters[ℕ])
+    ((hN.eventually_ne_atTop 0).mono fun i hi => (hint i hi).integral_prod_left) ?_
     ((ae_forall_tendsto_card_filter_div ν hN hα).mono fun τ hτ δ hδ =>
-      eventually_le_integral_family_increments (ν := ν) hN hα hf hfc hτ hs hs' hst hMs hss hsN hδ)
-    hε
+      eventually_le_integral_min_familyIncrement (ν := ν) hN hα hf hfc hτ hs hs' hst hMs hss hsN hc
+        hδ) hε
   · filter_upwards [h, hN.eventually_ne_atTop 0] with i hi hNi
-    rw [integral_typed_increments_eq hfm hB hNi (M i) (hs i) (hs' i) α]
-    refine hi.trans_eq ?_
-    rw [← (hpre (M i)).map_eq, integral_map (hpre (M i)).measurable.aemeasurable
-      (measurable_of_finite _).aestronglyMeasurable]
+    exact hi.trans_eq (integral_prod _ (hint i hNi)).symm
   · filter_upwards [hN.eventually_ne_atTop 0, hα.eventually_le_const (lt_add_one α),
       hss.abs.eventually_le_const (u := 1) (by simp), hsN.eventually_le_const one_pos]
       with i h1 h2 h3 h4
     refine .of_forall fun τ => ?_
-    simpa using integral_mono_ae (integrable_const (-C))
-      (integrable_family_increments (ν := ν) hfm hB h1 (fun b : Fin (M i) => τ b) (hs i) (hs' i) α)
-      (ae_forall_abs_le_two_uniformParameters.mono fun y hy =>
-        hC _ _ h1 h2 _ _ _ (hs i) (hs' i) h3 h4 y hy)
+    simpa using integral_mono_ae (integrable_const (min (-C) c))
+      ((integrable_familyIncrement (ν := ν) hfm hB h1 (fun b : Fin (M i) => τ b) (hs i) (hs' i)
+        α).inf (integrable_const c))
+      (ae_forall_abs_le_two_uniformParameters.mono fun y hy => min_le_min_right c
+        (hC _ _ h1 h2 _ _ _ (hs i) (hs' i) h3 h4 y hy))
 
-/-- **The lower bound for the increments near the ray `M / N = α`.** For suitable strengths `s N` of
-the perturbation, the lower bound holds for all large `N` and `M` with `M / N` close to `α`. -/
-theorem exists_perturbation_eventually_le_integral_typed_increments
-    (hf : ∀ θ, ContDiff ℝ 3 (f θ)) (hfc : ∀ θ, HasCompactSupport (f θ)) (α : ℝ) :
-    ∃ s : ℕ → ℝ, (∀ N, 0 ≤ s N) ∧ Tendsto (fun N : ℕ => s N ^ 2 / N) atTop (𝓝 0) ∧
-      ∀ ε > 0, ∀ᶠ p : ℕ × ℕ in comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α),
-        randomPerceptronParisiValue ν f α - ε ≤
-          ∫ y, (typedMeanLogZ[p.1 + 1, p.2, ν, f, s (p.1 + 1), y] -
-            typedMeanLogZ[p.1, p.2, ν, f, s p.1, y] - Real.log 2 +
-              α * (typedMeanLogZ[p.1, p.2 + 1, ν, f, s p.1, y] -
-                typedMeanLogZ[p.1, p.2, ν, f, s p.1, y])) ∂uniformParameters[ℕ] := by
-  obtain ⟨s, hs0, hst, hs4, hs2⟩ := exists_tendsto_atTop_and_tendsto_sq_sub_sq
-  have hsN : Tendsto (fun N : ℕ => s N ^ 2 / N) atTop (𝓝 0) :=
-    Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2) hs2
-  refine ⟨s, hs0, hsN, fun ε hε => ?_⟩
-  set l : Filter (ℕ × ℕ) := comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α) with hl
+/-- The mean of the sum of two increments, one of which is multiplied by `α`, in terms of the means
+of the functions. The first increment is one in the number `n` of spins, for functions from which
+`n c` is subtracted. -/
+private theorem integral_sub_add_mul_integral_sub_eq {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {u v w : Ω → ℝ} (hu : Integrable u μ)
+    (hv : Integrable v μ) (hw : Integrable w μ) (α c : ℝ) (n : ℕ) :
+    (∫ y, v y ∂μ - ((n + 1 : ℕ) : ℝ) * c) - (∫ y, u y ∂μ - n * c) +
+      α * ((∫ y, w y ∂μ - n * c) - (∫ y, u y ∂μ - n * c)) =
+        ∫ y, (v y - u y - c + α * (w y - u y)) ∂μ := by
+  rw [integral_add (by fun_prop) (by fun_prop), integral_sub (by fun_prop) (by fun_prop),
+    integral_sub hv hu, integral_const_mul, integral_sub hw hu]
+  simp only [integral_const, probReal_univ, one_smul]
+  push_cast
+  ring
+
+/-- The conditions of `eventually_le_integral_min_typedIncrement` on the strength of the
+perturbation, along the pairs `(n, m)` with `n → ∞` and `m / n → α`. -/
+theorem tendsto_perturbation_strength_comap {s : ℕ → ℝ} (α : ℝ)
+    (hs4 : Tendsto (fun n : ℕ => (n : ℝ) / s n ^ 4) atTop (𝓝 0))
+    (hs2 : Tendsto (fun n => s (n + 1) ^ 2 - s n ^ 2) atTop (𝓝 0)) {l : Filter (ℕ × ℕ)}
+    (hl : l = comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α)) :
+    Tendsto (fun p : ℕ × ℕ => (p.2 : ℝ) / s p.1 ^ 4) l (𝓝 0) ∧
+      Tendsto (fun p : ℕ × ℕ => s p.1 ^ 2 / ((p.1 : ℝ) + 1)) l (𝓝 0) := by
   obtain ⟨h1, h2⟩ := tendsto_prod_iff'.1 (hl ▸ tendsto_comap : Tendsto _ l _)
-  have hM4 : Tendsto (fun p : ℕ × ℕ => (p.2 : ℝ) / s p.1 ^ 4) l (𝓝 0) := by
-    refine squeeze_zero' (.of_forall fun p => by have := hs0 p.1; positivity)
-      ((h1.eventually_ne_atTop 0).mono fun p hp => ?_) (by simpa using h2.mul (hs4.comp h1))
-    have hp0 : (0 : ℝ) < p.1 := Nat.cast_pos.2 (Nat.pos_of_ne_zero hp)
-    have h4 := pow_nonneg (hs0 p.1) 4
-    rw [← mul_div_assoc, div_mul_eq_mul_div]
-    refine div_le_div_of_nonneg_right ((le_div_iff₀ hp0).2 ?_) h4
-    nlinarith [(p.2.cast_nonneg : (0 : ℝ) ≤ p.2)]
-  refine eventually_le_integral_typed_increments h1 h2 hf hfc (fun p => hs0 p.1)
-    (fun p => hs0 (p.1 + 1)) (hst.comp h1) hM4 (hs2.comp h1)
-    (squeeze_zero' (.of_forall fun p => by positivity)
-      ((h1.eventually_ne_atTop 0).mono fun p hp => ?_) (hsN.comp h1)) hε
-  have hp0 : (0 : ℝ) < p.1 := Nat.cast_pos.2 (Nat.pos_of_ne_zero hp)
-  simp only [comp_apply]
-  gcongr
-  linarith
+  refine ⟨Tendsto.congr' ((h1.eventually_ne_atTop 0).mono fun p hp => ?_)
+    (by simpa using h2.mul (hs4.comp h1)), ?_⟩
+  · exact div_mul_div_cancel₀ (Nat.cast_ne_zero.2 hp)
+  · exact ((tendsto_add_sub_and_div_natCast_add (u := fun n => s n ^ 2) hs2 1).2.comp h1).congr
+      fun p => by simp
+
+/-- **The averaged free energy as a function of two integers.** Let `F n m` be the mean of
+`log ∑ exp`, over the parameters of the perturbation, for `n` spins and `m` patterns with random
+types, minus `n log 2`. The strength `s n` of the perturbation tends to infinity faster than
+`n ^ (1 / 4)`, and the increments of `s n ^ 2` tend to `0`. Then the increments of `F` in `m` are
+bounded, the sum of the increment in `n` and of `α` times the one in `m` is the mean of the
+increment of the free energy, it is asymptotically at least the variational value along
+`m / n → α`, and `F n m` exceeds the mean free energy of the unperturbed model by at most
+`s n ^ 2`. -/
+theorem exists_averaged_free_energy (hf : ∀ θ, ContDiff ℝ 3 (f θ))
+    (hfc : ∀ θ, HasCompactSupport (f θ)) (α : ℝ) {s : ℕ → ℝ} (hs0 : ∀ n, 0 ≤ s n)
+    (hst : Tendsto s atTop atTop) (hs4 : Tendsto (fun n : ℕ => (n : ℝ) / s n ^ 4) atTop (𝓝 0))
+    (hs2 : Tendsto (fun n => s (n + 1) ^ 2 - s n ^ 2) atTop (𝓝 0)) :
+    ∃ (F : ℕ → ℕ → ℝ) (B : ℝ), (∀ n m, |F n (m + 1) - F n m| ≤ B) ∧
+      (∀ n ≠ 0, ∀ m, F (n + 1) m - F n m + α * (F n (m + 1) - F n m) =
+        ∫ ω : (ℕ → Θ) × (ℕ → ℝ), typedIncrement[n, m, ν, f, α, s n, s (n + 1), ω]
+          ∂typesAndParameters[ν]) ∧
+      (∀ ε > 0, ∀ᶠ p in comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α),
+        randomPerceptronParisiValue ν f α - ε ≤
+          F (p.1 + 1) p.2 - F p.1 p.2 + α * (F p.1 (p.2 + 1) - F p.1 p.2)) ∧
+      ∀ n ≠ 0, ∀ m, F n m ≤ ∫ x, isingPatternFreeEnergy typedEnergy[n, f] x
+        ∂(Measure.pi fun _ : Fin m => typedPatternLaw[ν, n]) + s n ^ 2 := by
+  have hfm (θ : Θ) := (hf θ).continuous.measurable
+  have hfu : Measurable (uncurry f) := measurable_from_prod_countable_right hfm
+  obtain ⟨B, hB0, hB⟩ := Finite.exists_ge_forall_forall_le (c := (0 : ℝ))
+    (g := fun θ x => |f θ x|) fun θ => (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨U, hU⟩ : ∃ U : ℕ → ℕ → (ℕ → ℝ) → ℝ, ∀ n m y,
+      U n m y = typedMeanLogZ[n, m, ν, f, s n, y] := ⟨_, fun _ _ _ => rfl⟩
+  have hUi {n : ℕ} (hn : n ≠ 0) (m : ℕ) :=
+    integrable_typedMeanLogZ_and_integral_le (ν := ν) hfu hB hn m (hs0 n)
+  have hUp {n : ℕ} (hn : n ≠ 0) (m : ℕ) :=
+    abs_integral_typedMeanLogZ_succ_sub_le (ν := ν) hfu hB hn m (hs0 n)
+  have heq {n : ℕ} (hn : n ≠ 0) (m : ℕ) :=
+    integral_typed_increments_eq (ν := ν) hfm hB hn m (hs0 n) (hs0 (n + 1)) α
+  have hcast (n m : ℕ) (y : ℕ → ℝ) :
+      U (n + 1) m y = typedMeanLogZ[n + 1, m, ν, f, s (n + 1), y] := by
+    simpa only [Nat.cast_add, Nat.cast_one] using hU (n + 1) m y
+  simp only [← hU, ← hcast] at hUi hUp heq
+  have hΔ {n : ℕ} (hn : n ≠ 0) (m : ℕ) := (integral_sub_add_mul_integral_sub_eq (hUi hn m).1
+    (hUi n.succ_ne_zero m).1 (hUi hn (m + 1)).1 α (Real.log 2) n).trans (heq hn m)
+  refine ⟨fun n m => if n = 0 then 0 else ∫ y, U n m y ∂uniformParameters[ℕ] - n * Real.log 2, B,
+    fun n m => ?_, fun n hn m => ?_, fun ε hε => ?_, fun n hn m => ?_⟩
+  · by_cases hn : n = 0
+    · simpa [hn] using hB0
+    · simpa [hn] using hUp hn m
+  · simp only [ite_eq_right hn, ite_eq_right n.succ_ne_zero]
+    exact hΔ hn m
+  · set l : Filter (ℕ × ℕ) := comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α) with hl
+    obtain ⟨h1, h2⟩ := tendsto_prod_iff'.1 (hl ▸ tendsto_comap : Tendsto _ l _)
+    obtain ⟨h3, h4⟩ := tendsto_perturbation_strength_comap α hs4 hs2 hl
+    filter_upwards [eventually_le_integral_min_typedIncrement (ν := ν) h1 h2 hf hfc
+      (fun p => hs0 p.1) (fun p => hs0 (p.1 + 1)) (hst.comp h1) h3 (hs2.comp h1) h4 le_rfl hε,
+      h1.eventually_ne_atTop 0] with p hp hp0
+    simp only [ite_eq_right hp0, ite_eq_right p.1.succ_ne_zero]
+    have hi := integrable_typedIncrement (ν := ν) hfm hB hp0 p.2 (hs0 p.1) (hs0 (p.1 + 1)) α
+    exact (hp.trans (integral_mono (hi.inf (integrable_const _)) hi fun _ => min_le_left _ _)
+      ).trans_eq (hΔ hp0 p.2).symm
+  · simp only [ite_eq_right hn]
+    rw [integral_isingPatternFreeEnergy_eq (measurable_typedEnergy hfu) fun _ _ => hB _ _]
+    linarith [(hUi hn m).2]
 
 /-- **The lower bound for a finite family of smooth activations.** Let every pattern have an
 independent type with the law `ν` on a finite space, and the activation `f θ` if its type is `θ`. If
@@ -247,55 +330,21 @@ theorem eventually_le_integral_isingPatternFreeEnergy_of_contDiff (hf : ∀ θ, 
     ∀ᶠ N : ℕ in atTop, randomPerceptronParisiValue ν f α - ε ≤
       (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) := by
-  have hfm : Measurable (uncurry f) :=
-    measurable_from_prod_countable_right fun θ => (hf θ).continuous.measurable
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
-  obtain ⟨s, hs0, hsN, key⟩ :=
-    exists_perturbation_eventually_le_integral_typed_increments (ν := ν) hf hfc α
-  obtain ⟨U, hU⟩ : ∃ U : ℕ → ℕ → (ℕ → ℝ) → ℝ, ∀ n m y,
-      U n m y = typedMeanLogZ[n, m, ν, f, s n, y] := ⟨_, fun _ _ _ => rfl⟩
-  have hUi {n : ℕ} (hn : n ≠ 0) (m : ℕ) :=
-    integrable_typedMeanLogZ_and_integral_le (ν := ν) hfm hB hn m (hs0 n)
-  have hUp {n : ℕ} (hn : n ≠ 0) (m : ℕ) :=
-    abs_integral_typedMeanLogZ_succ_sub_le (ν := ν) hfm hB hn m (hs0 n)
-  have hcast (n m : ℕ) (y : ℕ → ℝ) :
-      U (n + 1) m y = typedMeanLogZ[n + 1, m, ν, f, s (n + 1), y] := by
-    simpa only [Nat.cast_add, Nat.cast_one] using hU (n + 1) m y
-  simp only [← hU, ← hcast] at hUi hUp key
-  have h1 : Tendsto Prod.fst (comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α))
-      atTop := (tendsto_prod_iff'.1 tendsto_comap).1
-  -- the averaged free energy
-  let F (n m : ℕ) : ℝ := if n = 0 then 0 else
-    ∫ y, U n m y ∂uniformParameters[ℕ] - n * Real.log 2
-  have hF := Eventually.sub_le_inv_mul_of_le_add_mul (F := F) (B := max B 0)
-    (P := randomPerceptronParisiValue ν f α - ε / 3) hα rfl (fun n m => ?_) ?_
-    (by positivity : 0 < ε / 3)
-  · filter_upwards [(tendsto_comap_iff.2 (tendsto_id.prodMk hM) :
-      Tendsto (fun N => (N, M N)) atTop _).eventually hF, eventually_ne_atTop 0,
-      hsN.eventually_le_const (by positivity : 0 < ε / 3)] with N hN hN0 hs
-    simp only [F, ite_eq_right hN0] at hN
-    have h3 : ∫ y, U N (M N) y ∂uniformParameters[ℕ] - N * Real.log 2 ≤
-        ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
-          ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) + s N ^ 2 := by
-      rw [integral_isingPatternFreeEnergy_eq (measurable_typedEnergy hfm) fun _ _ => hB _ _]
-      linarith [(hUi hN0 (M N)).2]
-    have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ (N : ℝ)⁻¹)
-    rw [mul_add, inv_mul_eq_div _ (s N ^ 2)] at h4
-    linarith
-  · by_cases hn : n = 0
-    · simp [F, hn]
-    · simpa [F, hn] using .inl (hUp hn m)
-  · filter_upwards [key (ε / 3) (by positivity), h1.eventually_ne_atTop 0] with p hp hp0
-    refine hp.trans_eq ?_
-    have i1 := (hUi p.1.succ_ne_zero p.2).1
-    have i2 := (hUi hp0 p.2).1
-    have i3 := (hUi hp0 (p.2 + 1)).1
-    rw [integral_add (by fun_prop) (by fun_prop), integral_sub (by fun_prop) (by fun_prop),
-      integral_sub i1 i2, integral_const_mul, integral_sub i3 i2]
-    simp only [F, ite_eq_right hp0, ite_eq_right p.1.succ_ne_zero, integral_const, probReal_univ,
-      one_smul]
-    push_cast
-    ring
+  obtain ⟨s, hs0, hst, hs4, hs2⟩ := exists_tendsto_atTop_and_tendsto_sq_sub_sq
+  obtain ⟨F, B, hFB, -, hF, hFs⟩ := exists_averaged_free_energy (ν := ν) hf hfc α hs0 hst
+    (squeeze_zero (fun n => by have := hs0 n; positivity) (fun n => by
+      have := hs0 n
+      gcongr
+      linarith) hs4) hs2
+  have hpair : Tendsto (fun N => (N, M N))
+      atTop (comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α)) :=
+    tendsto_comap_iff.2 (tendsto_id.prodMk hM)
+  filter_upwards [hpair.eventually (Eventually.sub_le_inv_mul_of_le_add_mul hα rfl hFB
+      (hF _ (by positivity : 0 < ε / 3)) (by positivity : 0 < ε / 3)), eventually_ne_atTop 0,
+    (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2) hs2).eventually_le_const
+      (by positivity : 0 < ε / 3)] with N hN hN0 hs
+  have h4 := mul_le_mul_of_nonneg_left (hFs N hN0 (M N)) (inv_nonneg.2 (Nat.cast_nonneg (α := ℝ) N))
+  rw [mul_add, inv_mul_eq_div _ (s N ^ 2)] at h4
+  linarith
 
 end SpinGlasses

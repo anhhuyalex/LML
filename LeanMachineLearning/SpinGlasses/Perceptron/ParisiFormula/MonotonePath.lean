@@ -316,6 +316,14 @@ theorem tendsto_stepPathRecursion_monotonePathRecursion (hf : Measurable f)
   have h4 := abs_lt.1 h4
   exact abs_lt.2 ⟨by linarith, by linarith⟩
 
+/-- A bound of the function is a bound of the value at every monotone path. -/
+theorem abs_monotonePathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C)
+    (h : IsMonotonePath T q) : |monotonePathRecursion f T q| ≤ C := by
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := h.exists_seq_isStepPath
+  exact le_of_tendsto' (tendsto_stepPathRecursion_monotonePathRecursion hf
+    (isBigO_one_add_abs_of_forall_abs_le hC) h (fun n => (hr n).1) (fun n => (hr n).2.1) hlr).abs
+      fun _ => abs_stepPathRecursion_le hf hC _ _ _ _
+
 /-- **The tail order** (Eq. (3.9)) for monotone paths: if `∫ q ≤ ∫ q'` over `[s, 1]` for every
 `s ∈ [0, 1]`, then the value at `q'` is at most the value at `q`. -/
 theorem monotonePathRecursion_le_of_forall_integral_le (hf : Measurable f)

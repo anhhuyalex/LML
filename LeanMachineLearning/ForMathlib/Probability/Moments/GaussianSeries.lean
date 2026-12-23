@@ -23,8 +23,8 @@ covariance `𝔼[H_a H_b] = ∑ₚ a p ⬝ᵥ b p`.  The mixed `p`-spin Hamilton
 ## Main declarations
 
 * `ProbabilityTheory.integral_tsum_dotProduct_mul_tsum_dotProduct`: the covariance formula.
-* `ProbabilityTheory.integrable_tsum_dotProduct`, `ProbabilityTheory.measurable_tsum_dotProduct`:
-  integrability and measurability of the series.
+* `ProbabilityTheory.integrable_tsum_dotProduct`, `ProbabilityTheory.measurable_tsum_dotProduct`,
+  `Measurable.tsum_dotProduct`: integrability and measurability of the series.
 -/
 
 @[expose] public section
@@ -100,10 +100,19 @@ theorem integral_tsum_dotProduct_mul_tsum_dotProduct {a b : ∀ p, κ p → ℝ}
   rw [hmain]
   exact tsum_congr fun p => integral_coord_mul p (a p) (b p)
 
+/-- **The series of the scalar products of two measurable families** of finite vectors is
+measurable. Both families may depend on the point. -/
+theorem _root_.Measurable.tsum_dotProduct {X : Type*} [MeasurableSpace X]
+    {a b : X → ∀ p, κ p → ℝ} (ha : Measurable a) (hb : Measurable b) :
+    Measurable fun x => ∑' p, a x p ⬝ᵥ b x p := by
+  refine Measurable.tsum fun p => ?_
+  simp only [dotProduct]
+  fun_prop
+
 /-- The Gaussian series is measurable. -/
 theorem measurable_tsum_dotProduct (a : ∀ p, κ p → ℝ) :
     Measurable fun g : ∀ p, κ p → ℝ => ∑' p, a p ⬝ᵥ g p :=
-  Measurable.tsum fun p => (measurable_dotProduct p (a p)).comp (measurable_pi_apply p)
+  measurable_const.tsum_dotProduct measurable_id
 
 /-- The Gaussian series is integrable when `∑ₚ ‖a p‖ < ∞`. -/
 theorem integrable_tsum_dotProduct {a : ∀ p, κ p → ℝ}

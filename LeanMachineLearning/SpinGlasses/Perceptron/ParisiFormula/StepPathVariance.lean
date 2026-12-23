@@ -40,11 +40,6 @@ namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {D D₂ L T : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
 
-/-- The lengths of the intervals of a step path are nonnegative. -/
-theorem IsStepPath.weight_sub_nonneg (h : IsStepPath k ζ q) {p : ℕ} (hp : p < k) :
-    0 ≤ ζ (p + 1) - ζ p :=
-  sub_nonneg.2 (h.strictMonoOn_weight.monotoneOn (mem_Iic.2 hp.le) (mem_Iic.2 hp) p.le_succ)
-
 /-- The sum of the lengths of the intervals of a step path is `1`. -/
 theorem IsStepPath.sum_weight_sub (h : IsStepPath k ζ q) :
     ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) = 1 := by
