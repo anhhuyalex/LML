@@ -6,20 +6,24 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStateEvolution
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import Mathlib.Probability.Independence.Integration
 
 /-!
-# Second moments of the iterates of approximate message passing
+# State evolution for test functions of quadratic growth
 
 State evolution for bounded test functions does not control the second moments of the iterates.
 They converge too, because the iterates are close in mean square to their Gaussian
 approximations, whose second moments follow from the law of large numbers for the signal and the
-noises.
+noises. With bounded test functions, this gives state evolution for every pseudo-Lipschitz test
+function of order `2`.
 
 ## Main results
 
 * `ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_sq`: the empirical second moments of
   the iterates converge in probability to their state evolution values.
+* `ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz`: state
+  evolution for pseudo-Lipschitz test functions of order `2`.
 -/
 
 @[expose] public section
@@ -254,6 +258,93 @@ theorem tendsto_measureReal_ampMemField_goeAction_sq (hσ : Measurable σ)
   refine tendsto_finsetSum univ fun a _ => ?_
   simp only [← mul_sum]
   exact tendsto_average_sq_of_close (tendsto_average_sq_linear h1 h2 h3 (hg a)) (hr a)
+
+omit [DecidableEq J] [Nonempty J] in
+/-- The second moment of a Gaussian channel: signal and noise are independent. -/
+private theorem integral_sq_mul_add_eval [IsProbabilityMeasure (ν̄)] (hσ : Measurable σ)
+    (hR : ∀ᵐ s ∂ν̄, |σ s| ≤ R) {K : ℕ} {Q : Matrix (Fin K) (Fin K) ℝ} (hQ : Q.PosSemidef)
+    (m : ℝ) (a : Fin K) :
+    ∫ q, (m * σ q.1 + q.2 a) ^ 2 ∂(ν̄).prod (multivariateGaussian 0 Q) =
+      m ^ 2 * ∫ s, σ s ^ 2 ∂ν̄ + Q a a := by
+  set γ := multivariateGaussian (0 : EuclideanSpace ℝ (Fin K)) Q with hγ
+  have h := measurePreserving_eval_multivariateGaussian (μ := 0) hQ (i := a)
+  have hz : MemLp (fun z : EuclideanSpace ℝ (Fin K) => z a) 2 γ :=
+    (memLp_id_gaussianReal 2).comp_measurePreserving h
+  have h0 : ∫ z, z a ∂γ = 0 := by
+    rw [← integral_map (φ := fun z : EuclideanSpace ℝ (Fin K) => z a) (f := fun x => x)
+      h.measurable.aemeasurable (by fun_prop), h.map_eq, integral_id_gaussianReal]
+    rfl
+  have h2 : ∫ z, z a ^ 2 ∂γ = Q a a := by
+    rw [← variance_of_integral_eq_zero h.measurable.aemeasurable h0]
+    exact variance_eval_multivariateGaussian hQ a
+  have hs : MemLp (fun q : S × EuclideanSpace ℝ (Fin K) => σ q.1) 2 ((ν̄).prod γ) :=
+    .of_bound (hσ.comp measurable_fst).aestronglyMeasurable R
+      (Measure.quasiMeasurePreserving_fst.ae hR)
+  have hz' : MemLp (fun q : S × EuclideanSpace ℝ (Fin K) => q.2 a) 2 ((ν̄).prod γ) :=
+    hz.comp_measurePreserving measurePreserving_snd
+  have i1 := hs.integrable_sq.const_mul (m ^ 2)
+  have i2 : Integrable (fun q : S × EuclideanSpace ℝ (Fin K) => 2 * m * (σ q.1 * q.2 a))
+      ((ν̄).prod γ) := (hs.integrable_mul hz').const_mul (2 * m)
+  have hexp : (fun q : S × EuclideanSpace ℝ (Fin K) => (m * σ q.1 + q.2 a) ^ 2) =
+      fun q => m ^ 2 * σ q.1 ^ 2 + 2 * m * (σ q.1 * q.2 a) + q.2 a ^ 2 := by
+    funext q
+    ring
+  have i12 : Integrable (fun q : S × EuclideanSpace ℝ (Fin K) =>
+      m ^ 2 * σ q.1 ^ 2 + 2 * m * (σ q.1 * q.2 a)) ((ν̄).prod γ) := i1.add i2
+  rw [hexp, integral_add i12 hz'.integrable_sq, integral_add i1 i2, integral_const_mul,
+    integral_const_mul, integral_prod_mul σ fun z : EuclideanSpace ℝ (Fin K) => z a, h0, mul_zero,
+    mul_zero, add_zero, integral_fun_fst (fun s => σ s ^ 2), integral_fun_snd (fun z :
+      EuclideanSpace ℝ (Fin K) => z a ^ 2), h2]
+  simp
+
+/-- **State evolution for pseudo-Lipschitz test functions**: the empirical average of a function of
+quadratic growth, pseudo-Lipschitz in the iterates, converges in probability to its state evolution
+value. -/
+theorem tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz (hσ : Measurable σ)
+    (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R)
+    (hcard : ∀ j, Tendsto (fun n => Fintype.card {i // b n i = j}) atTop atTop)
+    (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
+      atTop (𝓝 (c j)))
+    (hp : IsAmpMemParameters lam lamSeq f f' g g' B L M) {K : ℕ}
+    {ψ : (Fin K → ℝ) × S → ℝ} (hψm : Measurable ψ) {C : ℝ} (hC : 0 ≤ C)
+    (hψC : ∀ x v, |ψ (x, v)| ≤ C * (1 + ∑ a, x a ^ 2)) {Lψ : ℝ≥0}
+    (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) {ε : ℝ}
+    (hε : 0 < ε) :
+    Tendsto (fun n : ℕ => ((Measure.pi fun i => ν (b n i)).prod
+        (stdGaussian (EuclideanSpace ℝ (ι n × ι n)))).real
+          {p | ε ≤ |(Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a =>
+              ampMemField (lamSeq n) (fun k i => g n k (p.1 i)) (fun k i => g' n k (p.1 i))
+                (goeAction p.2) (WithLp.toLp 2 fun i => σ (p.1 i)) (a + 1) i, p.1 i) -
+            ∫ q, ψ (fun a => ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a, q.1)
+              ∂(ν̄).prod (multivariateGaussian 0
+                (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a'))|}) atTop (𝓝 0) := by
+  have := isProbabilityMeasure_mixture (ν := ν) hcard hc
+  have hl := hp.limit
+  have hQ := posSemidef_ampMemCov (ν := ν̄) (lam := lam) hσ (fun k => hl.measurable 0 k)
+    (hl.abs_le 0) K
+  have hRm : ∀ᵐ s ∂ν̄, |σ s| ≤ R := by
+    exact ae_finsetSum_measure_iff.2 fun j _ => Measure.ae_smul_measure (hR j) (c j)
+  set γ := multivariateGaussian (0 : EuclideanSpace ℝ (Fin K))
+    (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a') with hγ
+  set X := fun (q : S × EuclideanSpace ℝ (Fin K)) (a : Fin K) =>
+    ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a with hXdef
+  have hX (a : Fin K) : MemLp (fun q => X q a) 2 ((ν̄).prod γ) := by
+    refine MemLp.add (.const_mul (.of_bound (hσ.comp measurable_fst).aestronglyMeasurable R
+      (Measure.quasiMeasurePreserving_fst.ae hRm)) _) ?_
+    exact ((memLp_id_gaussianReal 2).comp_measurePreserving
+      (measurePreserving_eval_multivariateGaussian (μ := 0) hQ (i := a))).comp_measurePreserving
+        measurePreserving_snd
+  refine tendsto_measureReal_average_of_pseudoLipschitz (ρ := (ν̄).prod γ) (X := X) (Y := Prod.fst)
+    hX measurable_fst (fun φ hφm ⟨Cφ, hφC⟩ ⟨Lφ, hφL⟩ δ hδ =>
+      tendsto_measureReal_ampMemField_goeAction (ν := ν) (b := b) (c := c) hσ hR hcard hc hp hφm
+        hφC hφL hδ) (fun δ hδ => ?_) hψm hC hψC hψL hε
+  have hsum : ∫ q, ∑ a, X q a ^ 2 ∂(ν̄).prod γ = ∑ a : Fin K,
+      (ampMemMean (ν̄) σ lam f a ^ 2 * ∫ s, σ s ^ 2 ∂ν̄ + ampMemCov (ν̄) σ lam f a a) := by
+    rw [integral_finsetSum _ fun a _ => (hX a).integrable_sq]
+    exact sum_congr rfl fun a _ => integral_sq_mul_add_eval (ν := ν) hσ hRm hQ _ a
+  rw [hsum]
+  exact tendsto_measureReal_ampMemField_goeAction_sq (ν := ν) (b := b) (c := c) hσ hR hcard hc hp
+    hδ
 
 end Iterates
 

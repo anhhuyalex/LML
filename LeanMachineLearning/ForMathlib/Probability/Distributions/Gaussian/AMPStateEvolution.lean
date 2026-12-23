@@ -268,10 +268,8 @@ private theorem ae_isAmpClose [Nonempty J] (hσ : Measurable σ)
   have hf'm (k) (j : Fin k) : Measurable fun p : (Fin k → ℝ) × S => f' k p.2 p.1 j :=
     hl.measurable_deriv 0 k j
   have hB : ∀ k s x, |f k s x| ≤ B k := hl.abs_le 0
-  have hR' : ∀ᵐ s ∂ν̄, |σ s| ≤ R := by
-    rw [ae_iff, FunLike.coe_sum, Finset.sum_apply]
-    refine sum_eq_zero fun j _ => ?_
-    rw [_root_.smul_apply, ae_iff.1 (hR j), smul_zero]
+  have hR' : ∀ᵐ s ∂ν̄, |σ s| ≤ R :=
+    ae_finsetSum_measure_iff.2 fun j _ => Measure.ae_smul_measure (hR j) (c j)
   have hov : ∀ᵐ ω ∂𝐏, ∀ j : Fin K, ∀ l ≤ (j : ℕ), Tendsto (fun n =>
       ⟪𝐪[lamSeq n, g n, g' n, σ, 𝐲[e n, ω], Z n (𝐲[e n, ω], 𝐳[e n, ω])] l, 𝐳[e n, ω] j⟫ /
         √(Fintype.card (ι n))) atTop (𝓝 0) := by
