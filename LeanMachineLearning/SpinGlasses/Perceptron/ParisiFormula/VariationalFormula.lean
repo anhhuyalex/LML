@@ -101,13 +101,8 @@ theorem lipschitzWith_log_cosh_sub_const (c : ℝ) :
 theorem log_integral_exp_log_cosh_sub {s : ℝ} (hs : s ≤ T) (x : ℝ) :
     Real.log (∫ y, Real.exp (Real.log (Real.cosh (x + √(T - s) * y)) - T / 2) ∂gaussianReal 0 1) =
       Real.log (Real.cosh x) - s / 2 := by
-  have hL := Real.lipschitzWith_log_cosh
-  have h := logMeanExp_add_const (t := 1) (c := -(T / 2))
-    (fun _ => hL.integrable_comp_add_mul_gaussianReal x √(T - s))
-    (hL.integrable_exp_mul_gaussianReal (m := 0) (v := 1) 1 x √(T - s))
-  rw [logMeanExp_log_cosh_gaussianReal, Real.sq_sqrt (sub_nonneg.2 hs), logMeanExp_one] at h
-  simp only [sub_eq_add_neg _ (T / 2)]
-  rw [h]
+  simp only [sub_eq_add_neg _ (T / 2), log_integral_exp_log_cosh_add_const_gaussianReal,
+    Real.sq_sqrt (sub_nonneg.2 hs)]
   ring
 
 /-- **The field functional as a recursion with `k` levels** (Eq. (2.5)), and for any total variance

@@ -69,22 +69,27 @@ theorem fieldDerivSecondMoment_def (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) :
     fieldDerivSecondMoment k ζ h p = parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) k ζ
       (fun p => √(h (p + 1) - h p)) p 0 := rfl
 
-/-- The last level of the recursion with the total variance `T` has the weight `1`, so it only adds
-a constant to `log cosh` and does not change the second moments. -/
-theorem stepPathDerivSecondMoment_log_cosh_sub (hh : IsStepPath k ζ h) (hT : h k ≤ T) {p : ℕ}
-    (hp : p ≤ k) :
+/-- **A last level with the weight `1` has no effect on the second moments** of the recursion that
+starts from `log cosh`: it only adds a constant. A constant in the terminal function has no effect
+either. -/
+theorem parisiDerivSecondMoment_log_cosh_sub (a : ℝ) {ζ : ℕ → ℝ} (δ : ℕ → ℝ) (hζ : ζ k = 1) {p : ℕ}
+    (hp : p ≤ k) : parisiDerivSecondMoment (fun x => Real.log (Real.cosh x) - a) (k + 1) ζ δ p =
+      parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) k ζ δ p := by
+  have hL := Real.lipschitzWith_log_cosh
+  have e : parisiRecursion (fun x => Real.log (Real.cosh x) - a) 1 (fun q => ζ (k + q))
+      (fun q => δ (k + q)) = fun x => Real.log (Real.cosh x) + (δ k ^ 2 / 2 - a) := by
+    funext x
+    simp only [parisiRecursion_succ, parisiRecursion_zero, add_zero, hζ, logMeanExp_one,
+      sub_eq_add_neg _ a, log_integral_exp_log_cosh_add_const_gaussianReal]
+    ring
+  rw [parisiDerivSecondMoment_add_levels _ hp, e,
+    parisiDerivSecondMoment_add_const hL.continuous.measurable hL.isBigO_one_add_abs]
+
+/-- The second moments of a field path do not depend on the total variance `T`. -/
+theorem stepPathDerivSecondMoment_log_cosh_sub (hh : IsStepPath k ζ h) {p : ℕ} (hp : p ≤ k) :
     stepPathDerivSecondMoment (fun x => Real.log (Real.cosh x) - T / 2) T k ζ h p =
       fieldDerivSecondMoment k ζ h p := by
-  have hL := Real.lipschitzWith_log_cosh
-  have e : parisiRecursion (fun x => Real.log (Real.cosh x) - T / 2) 1 (fun q => ζ (k + q))
-      (fun q => √(Function.update h (k + 1) T (k + q + 1) - h (k + q))) =
-        fun x => Real.log (Real.cosh x) + -(h k / 2) := by
-    funext x
-    rw [parisiRecursion_succ, parisiRecursion_zero]
-    simp only [add_zero, hh.weight_last, Function.update_self, logMeanExp_one]
-    exact log_integral_exp_log_cosh_sub hT x
-  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_add_levels _ hp, e,
-    parisiDerivSecondMoment_add_const hL.continuous.measurable hL.isBigO_one_add_abs,
+  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_log_cosh_sub _ _ hh.weight_last hp,
     fieldDerivSecondMoment_def]
   refine congrFun (parisiDerivSecondMoment_congr _ hp (fun _ _ => rfl) fun q hq => ?_) 0
   rw [Function.update_of_ne (by omega)]
@@ -126,7 +131,7 @@ theorem hasDerivWithinAt_isingFieldFunctional_segment (hh : IsStepPath k ζ h)
   · exact isingFieldFunctional_eq_stepPathRecursion (hh.segment hh' hb) (hT hb)
   · exact isingFieldFunctional_eq_stepPathRecursion (hh.segment hh' ha) (hT ha)
   · refine congrArg (fun s => -s / 2) (Finset.sum_congr rfl fun p hp => ?_)
-    rw [stepPathDerivSecondMoment_log_cosh_sub (hh.segment hh' ha) (hT ha)
+    rw [stepPathDerivSecondMoment_log_cosh_sub (hh.segment hh' ha)
       (Finset.mem_range.1 hp)]
 
 /-- **The field functional is Lipschitz in `L¹`** with the constant `1 / 2` (Eq. (3.8)), for step

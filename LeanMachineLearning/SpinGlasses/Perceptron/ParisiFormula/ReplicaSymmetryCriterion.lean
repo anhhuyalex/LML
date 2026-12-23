@@ -82,8 +82,7 @@ theorem IsStepPath.stepPathRecursion_const_sub_le_of_lipschitzWith (hq : IsStepP
   refine Finset.sum_congr rfl fun p hp => ?_
   congr 1
   refine intervalIntegral.integral_congr fun t ht => ?_
-  have h5 : q (p + 1) ≤ q k := hq.monotoneOn_value (mem_Iic.2 (Finset.mem_range.1 hp))
-    (mem_Iic.2 le_rfl) (Finset.mem_range.1 hp)
+  have h5 : q (p + 1) ≤ q k := hq.value_le_last (Finset.mem_range.1 hp)
   exact oneJumpSecondMoment_eq_of_smoothing hm hO (le_max_right _ _)
     (ht.2.trans (sup_le (le_max_right _ _) (h5.trans (le_max_left _ _)))) hT.le
 
@@ -171,10 +170,7 @@ theorem perceptronParisiValue_eq_const_of_forall_exists_le (hf : LipschitzWith K
   rw [coe_perceptronParisiValue hm hO hα, ← iInf_isStepPath_lt_one_eq hm hO]
   refine le_iInf₂ fun k ζ => le_iInf₂ fun q hq => le_iInf fun hq1 => ?_
   refine hq.stepPathRecursion_const_add_isingEntropy_le hf hconv hα hr hc hq1
-    fun p hp => h _ ⟨?_, ?_⟩
-  · exact hq.value_zero.symm.le.trans (hq.monotoneOn_value (mem_Iic.2 k.zero_le) (mem_Iic.2 hp)
-      (p + 1).zero_le)
-  · exact (hq.monotoneOn_value (mem_Iic.2 hp) (mem_Iic.2 le_rfl) hp).trans_lt hq1
+    fun p hp => h _ ⟨hq.value_nonneg hp, (hq.value_le_last hp).trans_lt hq1⟩
 
 /-- **A condition on the activation alone.** The function `γ = fieldSecondMoment r` has the value
 `c` at `r`, and it is `1`-Lipschitz. The choice `t = r + v - c` in the criterion therefore gives the

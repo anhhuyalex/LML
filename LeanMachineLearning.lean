@@ -534,6 +534,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeM
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPrecompInvariant
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapSMulThreshold
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreservingMatching
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
@@ -1958,8 +1959,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.Inter
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.ConfinementGap
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.OneSpinOverlapVariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.RandomPatternSphere
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereEmptiness
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
+public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFromConfinement
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereLowerBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereSlices
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereUpperBound

@@ -184,8 +184,7 @@ theorem forall_integral_parisiFunctionalOfLaw_dirac_le_iff (hconv : ∀ θ, Conv
     have hq1 : (fun i => q (i - 1)) (r + 1) ≤ 1 := by simp [hqr]
     have hqm {p : ℕ} (hp : p ∈ Finset.range (r + 1)) : q p ∈ Icc (0 : ℝ) 1 :=
       ⟨hs.value_nonneg (Nat.succ_le_of_lt (Finset.mem_range.1 hp)),
-        (hs.monotoneOn_value (Nat.succ_le_of_lt (Finset.mem_range.1 hp)) self_mem_Iic
-          (Nat.succ_le_of_lt (Finset.mem_range.1 hp))).trans hq1⟩
+        (hs.value_le_last (Nat.succ_le_of_lt (Finset.mem_range.1 hp))).trans hq1⟩
     have hI {p : ℕ} (hp : p ∈ Finset.range (r + 1)) :=
       ((integrable_const (μ := ν) (Cy (q p) - Cy c)).sub (integrable_integral_oneJumpSecondMoment hm
         h0 hf hD hf' hD₂ hzm hz0 c ⟨q p, hqm hp⟩)).div_const 2

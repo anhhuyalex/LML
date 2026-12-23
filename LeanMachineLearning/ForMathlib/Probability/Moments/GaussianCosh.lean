@@ -19,7 +19,9 @@ For `g ∼ 𝒩(m, v)` and real `w, h, t`:
   natural exponents (`integral_cosh_pow_gaussianReal_pos`);
 * `ProbabilityTheory.integral_prod_two_mul_cosh_rpow_pi`: for i.i.d. coordinates indexed by a finite
   type `ι`, `𝔼 (∏ᵢ 2 cosh (w gᵢ + h))^t = (2^t 𝔼 cosh^t (w g + h))^{|ι|}`, and its normalized
-  logarithm.
+  logarithm;
+* `ProbabilityTheory.integrable_log_cosh_affine_prod`: `log cosh (a g + h)` is integrable for an
+  independent `h` with a finite first moment.
 -/
 
 @[expose] public section
@@ -99,5 +101,16 @@ theorem inv_mul_log_integral_prod_two_mul_cosh_rpow_pi {ι : Type*} [Fintype ι]
     Real.log_rpow two_pos]
   have : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   field_simp
+
+/-- `log cosh (a z + h)` is integrable for a Gaussian `z` and an independent `h` with a finite first
+moment. -/
+theorem integrable_log_cosh_affine_prod {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hμ : Integrable (fun x => x) μ) (a : ℝ) :
+    Integrable (fun p : ℝ × ℝ => Real.log (Real.cosh (a * p.2 + p.1)))
+      (μ.prod (gaussianReal m v)) := by
+  have h : Integrable (fun p : ℝ × ℝ => a * p.2 + p.1) (μ.prod (gaussianReal m v)) :=
+    ((((memLp_id_gaussianReal 1).integrable le_rfl).const_mul a).comp_snd μ).add (hμ.comp_fst _)
+  simpa only [pow_one] using integrable_pow_log_cosh_of_integrable_abs_pow (j := 1) h.1
+    (by simpa only [pow_one] using h.abs)
 
 end ProbabilityTheory

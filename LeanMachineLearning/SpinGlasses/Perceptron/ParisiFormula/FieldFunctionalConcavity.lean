@@ -323,8 +323,8 @@ private theorem isingFieldFunctional_add_le_two_mul_midpoint (hh : IsStepPath k 
     ring
   have hb : ∀ p, |h (min p k) - h' (min p k)| ≤ h k + h' k := fun p => by
     have hp := min_le_right p k
-    have h1 := hh.monotoneOn_value (mem_Iic.2 hp) (mem_Iic.2 le_rfl) hp
-    have h2 := hh'.monotoneOn_value (mem_Iic.2 hp) (mem_Iic.2 le_rfl) hp
+    have h1 := hh.value_le_last hp
+    have h2 := hh'.value_le_last hp
     have h3 := hh.value_nonneg hp
     have h4 := hh'.value_nonneg hp
     exact abs_le.2 ⟨by linarith, by linarith⟩

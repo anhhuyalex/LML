@@ -123,8 +123,8 @@ theorem fieldDerivSecondMoment_le_of_eq_off (hh : IsStepPath k ζ h) (hh' : IsSt
     rcases eq_or_ne k j with rfl | hk
     exacts [hle, (heq k hk).ge]
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (h' k / 2)
-  rw [← stepPathDerivSecondMoment_log_cosh_sub hh hT (by omega),
-    ← stepPathDerivSecondMoment_log_cosh_sub hh' le_rfl (by omega)]
+  rw [← stepPathDerivSecondMoment_log_cosh_sub hh (by omega),
+    ← stepPathDerivSecondMoment_log_cosh_sub hh' (by omega)]
   exact stepPathDerivSecondMoment_le_of_eq_off h1 h2 h3 h4 (fun x => by simp only [Real.cosh_neg])
     (Real.convexOn_log_cosh.sub (concaveOn_const _ convex_univ)) hh hh' le_rfl hjk heq hle hp
 

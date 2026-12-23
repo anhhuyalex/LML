@@ -66,7 +66,7 @@ private theorem stepPathRecursion_div_weight_eq (hf : Measurable f)
     (h0 : 0 < ζ j) : stepPathRecursion f T j (fun p => ζ p / ζ j) q =
       parisiRecursion f (k + 1) (fun p => min (ζ p / ζ j) 1)
         (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) 0 := by
-  have hjT : q j ≤ T := (h.monotoneOn_value (mem_Iic.2 hj) (mem_Iic.2 le_rfl) hj).trans hT
+  have hjT : q j ≤ T := (h.value_le_last hj).trans hT
   have hw {p : ℕ} (hp : p < j) : ζ p / ζ j ≤ 1 := (div_le_one h0).2
     (h.strictMonoOn_weight.monotoneOn (mem_Iic.2 (hp.le.trans hj)) (mem_Iic.2 hj) hp.le)
   have hw' {p : ℕ} (hp : j + p ≤ k) : 1 ≤ ζ (j + p) / ζ j := (one_le_div h0).2

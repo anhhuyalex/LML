@@ -166,8 +166,8 @@ theorem fieldOverlapPath_eq_of_ae_eq (hh : IsStepPath k ζ h) (hh' : IsStepPath 
   obtain ⟨j, hj, huj⟩ := hh'.exists_mem_Ico hu
   obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds (max (h k) (h' k') / 2)
   rw [fieldOverlapPath_of_mem_Ico hh hi hui, fieldOverlapPath_of_mem_Ico hh' hj huj,
-    ← stepPathDerivSecondMoment_log_cosh_sub hh (le_max_left _ (h' k')) hi,
-    ← stepPathDerivSecondMoment_log_cosh_sub hh' (le_max_right (h k) _) hj]
+    ← stepPathDerivSecondMoment_log_cosh_sub hh hi,
+    ← stepPathDerivSecondMoment_log_cosh_sub hh' hj]
   exact stepPathDerivSecondMoment_eq_of_ae_eq h1 h2 hh hh' (le_max_left _ _) (le_max_right _ _) hae
     hi hj hui huj
 

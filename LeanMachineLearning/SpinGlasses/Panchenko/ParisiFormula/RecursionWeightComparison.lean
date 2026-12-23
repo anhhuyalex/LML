@@ -348,19 +348,6 @@ theorem parisiDerivSecondMoment_le_parisiDerivSecondMoment (hg : Differentiable 
     (hc1'.sq_deriv_le_sq_deriv_of_sub_le he' h1' h1 hU) δ (fun q hq => h0 _ (by omega))
     (fun q hq => hζ _ (by omega)) x
 
-/-- **Splitting a level.** Two levels with the same weight and with the variance of one level in two
-parts give the same recursion. -/
-private theorem parisiRecursion_split_level (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (r : ℕ) (ζ δ : ℕ → ℝ) {a b : ℝ} (h : δ 0 ^ 2 = a ^ 2 + b ^ 2) :
-    parisiRecursion f (r + 1) ζ δ = parisiRecursion f (r + 2) (fun p => ζ (p - 1))
-      fun p => if p = 0 then a else if p = 1 then b else δ (p - 1) := funext fun x => by
-  have hm := measurable_parisiRecursion hf r (fun p => ζ (p + 1)) fun p => δ (p + 1)
-  have hO' := isBigO_parisiRecursion hf hO r (fun p => ζ (p + 1)) fun p => δ (p + 1)
-  simp only [parisiRecursion_succ]
-  exact (logMeanExp_logMeanExp_comp_gaussianReal hm h
-    (fun _ => integrable_comp_gaussianReal_of_isBigO hm hO' x _)
-    (integrable_exp_mul_comp_gaussianReal_of_isBigO hm hO' _ x _)).symm
-
 /-- **Moving variance to the earlier level.** Let the weights of two levels be `0 ≤ ζ 0 ≤ ζ 1`. If
 the variance `b` is moved from the second level to the first one, then the function that the two
 levels produce from an even convex function `f` grows more slowly in `|x|`. -/
@@ -373,17 +360,18 @@ theorem parisiRecursion_sub_le_of_move_variance (hf : Differentiable ℝ f)
       parisiRecursion f 2 ζ δ x' - parisiRecursion f 2 ζ δ' x' := by
   have hm := hf.continuous.measurable
   have hO := (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
-  have e' := parisiRecursion_split_level hm hO 1 ζ δ' h1
+  have e' : parisiRecursion f 2 ζ δ' = parisiRecursion f 3 (fun p => ζ (p - 1))
+      fun p => if p = 0 then δ 0 else if p = 1 then b else δ' (p - 1) :=
+    parisiRecursion_add_levels_congr hm hO (m := 1) (m' := 2) (n := 1) (n' := 1) (t := ζ 0)
+      (fun p hp => by interval_cases p; rfl) (fun p hp => by interval_cases p <;> rfl)
+      (by simpa [Finset.sum_range_succ] using h1)
+      (parisiRecursion_congr f (fun p hp => by interval_cases p; rfl)
+        fun p hp => by interval_cases p; rfl)
   have e : parisiRecursion f 2 ζ δ = parisiRecursion f 3 (fun p => if p = 0 then ζ 0 else ζ 1)
-      fun p => if p = 0 then δ 0 else if p = 1 then b else δ' (p - 1) := by
-    have := parisiRecursion_split_level (a := b) (b := δ' 1) hm hO 0 (fun p => ζ (p + 1))
-      (fun p => δ (p + 1)) h2
-    funext x
-    rw [parisiRecursion_succ, this, parisiRecursion_succ (r := 2)]
-    simp only [ite_true]
-    refine congrArg (fun F => logMeanExp F (gaussianReal 0 1) (ζ 0)) (funext fun y => ?_)
-    refine congrFun (parisiRecursion_congr f (fun p hp => ?_) fun p hp => ?_) _ <;>
-      interval_cases p <;> simp
+      fun p => if p = 0 then δ 0 else if p = 1 then b else δ' (p - 1) :=
+    parisiRecursion_succ_congr hm hO rfl rfl (parisiRecursion_eq_of_sum_sq_eq hm hO (r := 1)
+      (r' := 2) (t := ζ 1) (fun p hp => by interval_cases p; rfl) (fun p _ => by simp)
+        (by simpa [Finset.sum_range_succ] using h2))
   rw [e, e']
   refine parisiRecursion_sub_le_of_abs_le hm hO hf hD hf' hD₂ hfe hc (fun _ _ _ => by simp) _
     (fun p hp => ?_) (fun p hp => ?_) x x' h <;> interval_cases p
@@ -398,19 +386,17 @@ theorem parisiDerivSecondMoment_le_of_first_variance (hf : Differentiable ℝ f)
     (hδ : ∀ q, q + 1 < r → δ (q + 1) = δ' (q + 1)) {p : ℕ} (hp : p + 1 ≤ r) :
     parisiDerivSecondMoment f r ζ δ (p + 1) 0 ≤ parisiDerivSecondMoment f r ζ δ' (p + 1) 0 := by
   obtain ⟨r, rfl⟩ : ∃ n, r = n + 1 := ⟨r - 1, by omega⟩
-  have e : ∀ δ : ℕ → ℝ, parisiDerivSecondMoment f (r + 1) ζ δ (p + 1) 0 =
+  have e (δ : ℕ → ℝ) : parisiDerivSecondMoment f (r + 1) ζ δ (p + 1) 0 =
       ∫ y, parisiDerivSecondMoment f r (fun q => ζ (q + 1)) (fun q => δ (q + 1)) p (δ 0 * y)
-        ∂gaussianReal 0 1 := fun δ => by
-    simp only [parisiDerivSecondMoment_def, parisiRecursionMean_succ, h0, zero_mul, tilted_const,
-      zero_add, Nat.add_sub_add_right, show ∀ q, p + 1 + q = p + q + 1 by omega]
-  have hM : ∀ δ : ℕ → ℝ, Integrable (fun y => parisiDerivSecondMoment f r (fun q => ζ (q + 1))
-      (fun q => δ (q + 1)) p (δ 0 * y)) (gaussianReal 0 1) := fun δ => by
-    refine .of_bound (Measurable.aestronglyMeasurable ?_) (D ^ 2) (.of_forall fun y => ?_)
-    · simp only [parisiDerivSecondMoment_def]
-      exact (measurable_parisiRecursionMean (measurable_parisiRecursion hf.continuous.measurable
-        _ _ _) ((measurable_deriv _).pow_const 2) _ _ _).comp (measurable_const_mul _)
-    · rw [Real.norm_of_nonneg (parisiDerivSecondMoment_nonneg _ _ _ _ _ _)]
-      exact parisiDerivSecondMoment_le hf hD _ _ _ _ _
+        ∂gaussianReal 0 1 := by
+    simp only [parisiDerivSecondMoment_succ_eq_integral f (Nat.le_of_succ_le_succ hp), h0, zero_mul,
+      tilted_const, zero_add]
+  have hM (δ : ℕ → ℝ) : Integrable (fun y => parisiDerivSecondMoment f r (fun q => ζ (q + 1))
+      (fun q => δ (q + 1)) p (δ 0 * y)) (gaussianReal 0 1) :=
+    .of_bound ((measurable_parisiDerivSecondMoment hf.continuous.measurable _ _ _ _).comp
+      (measurable_const_mul _)).aestronglyMeasurable (D ^ 2) (.of_forall fun y => by
+        rw [Real.norm_of_nonneg (parisiDerivSecondMoment_nonneg _ _ _ _ _ _)]
+        exact parisiDerivSecondMoment_le hf hD _ _ _ _ _)
   rw [e, e, ← parisiDerivSecondMoment_congr (δ := fun q => δ (q + 1)) f (by omega)
     (fun _ _ => rfl) fun q hq => hδ q (by omega)]
   refine integral_mono (hM δ) ?_ fun y => parisiDerivSecondMoment_le_of_abs_le hf hD hfe hc

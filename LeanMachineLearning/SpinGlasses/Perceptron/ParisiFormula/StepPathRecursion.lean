@@ -83,6 +83,10 @@ theorem weight_nonneg {p : ℕ} (hp : p ≤ k) : 0 ≤ ζ p :=
 theorem weight_le_one {p : ℕ} (hp : p ≤ k) : ζ p ≤ 1 :=
   h.weight_last ▸ h.strictMonoOn_weight.monotoneOn hp self_mem_Iic hp
 
+/-- Only the first weight of a step path is `0`. -/
+theorem weight_pos {p : ℕ} (h0 : 0 < p) (hp : p ≤ k) : 0 < ζ p :=
+  h.weight_zero ▸ h.strictMonoOn_weight (mem_Iic.2 k.zero_le) hp h0
+
 /-- The lengths of the intervals of a step path are nonnegative. -/
 theorem weight_sub_nonneg {p : ℕ} (hp : p < k) : 0 ≤ ζ (p + 1) - ζ p :=
   sub_nonneg.2 (h.strictMonoOn_weight.monotoneOn (mem_Iic.2 hp.le) (mem_Iic.2 hp) p.le_succ)
@@ -92,6 +96,10 @@ theorem value_nonneg {p : ℕ} (hp : p ≤ k) : 0 ≤ q p :=
 
 theorem value_le_succ {p : ℕ} (hp : p < k) : q p ≤ q (p + 1) :=
   h.monotoneOn_value hp.le (Nat.succ_le_of_lt hp) p.le_succ
+
+/-- The last value of a step path is the largest one. -/
+theorem value_le_last {p : ℕ} (hp : p ≤ k) : q p ≤ q k :=
+  h.monotoneOn_value hp self_mem_Iic hp
 
 /-- The increments of the values are nonnegative, with the total variance `T` at the end. -/
 theorem increment_nonneg (hT : q k ≤ T) {p : ℕ} (hp : p < k + 1) :

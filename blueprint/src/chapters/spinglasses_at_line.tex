@@ -686,7 +686,7 @@ Let $\beta,h\in\mathbb R$, and let $q$ be a solution of $q=\mathbb E\tanh^2(\bet
         SpinGlasses.tendsto_sk_free_energy_zero_field_iff,
         SpinGlasses.parisiInfimum_sk_eq_iff}
   \leanok
-  \uses{thm:at:iff, thm:sg:parisi-extension}
+  \uses{thm:at:iff, thm:sg:parisi-extension, lem:pp:even-poincare}
 Let $h=0$.
 \begin{enumerate}
 \item $F_N(\beta,0)\to\log2+\beta^2/4$ if and only if $\beta^2\le1$.
@@ -696,7 +696,7 @@ Let $h=0$.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) and (2) are Theorem~\ref{thm:at:iff} for the solution $q=0$. (3) Let $X=\beta\sqrt q\,G$, and let $u(x)=\tanh x-\frac13\tanh^3x$. Then $u'=(1-\tanh^2)^2$, and an integration by parts gives $\beta^2q\,\mathbb E(1-\tanh^2X)^2=\mathbb EXu(X)$. For $x>0$ the function $x-\frac{3\tanh x}{3-\tanh^2x}$ has the derivative $\frac{4\tanh^4x}{(3-\tanh^2x)^2}>0$ and vanishes at $0$. So $xu(x)>\tanh^2x$ for $x>0$, and by symmetry for $x\ne0$. Hence $\beta^2q\,\mathbb E(1-\tanh^2X)^2>\mathbb E\tanh^2X=q$.
+(1) and (2) are Theorem~\ref{thm:at:iff} for the solution $q=0$. (3) Since $q>0$, we have $\beta\ne0$. Lemma~\ref{lem:pp:even-poincare} with $r=\beta^2q$ gives $q=\mathbb E\tanh^2(\beta\sqrt q\,G)<\beta^2q\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G))^2$. Divide by $q$.
 \end{proof}
 
 \begin{remark}[Several solutions for $h=0$]\label{rem:at:zero-field-solutions}

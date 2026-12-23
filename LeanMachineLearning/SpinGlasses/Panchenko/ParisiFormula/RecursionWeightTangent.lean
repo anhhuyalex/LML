@@ -25,7 +25,6 @@ of the Gibbs variational principle.
 
 ## Main results
 
-* `SpinGlasses.parisiDerivSecondMoment_succ_eq_integral`: the second moments for one more level.
 * `SpinGlasses.affine_sub_cosh_le_parisiRecursion_succ`: one more level in an affine lower bound.
 * `SpinGlasses.affine_sub_le_parisiRecursion`: an affine lower bound with a changed slope.
 * `SpinGlasses.tangent_sub_le_parisiRecursion`: the inequality of the tangent.
@@ -42,28 +41,6 @@ open MeasureTheory ProbabilityTheory Asymptotics Set
 namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {D D₂ L : ℝ}
-
-/-- The second moments of the derivative are measurable in the starting point. -/
-theorem measurable_parisiDerivSecondMoment (hf : Measurable f) (r : ℕ) (ζ δ : ℕ → ℝ) (p : ℕ) :
-    Measurable (parisiDerivSecondMoment f r ζ δ p) :=
-  measurable_parisiRecursionMean (measurable_parisiRecursion hf _ _ _)
-    ((measurable_deriv _).pow_const 2) _ _ _
-
-/-- The second moment at the level `0` is the square of the derivative of the recursion. -/
-theorem parisiDerivSecondMoment_zero (f : ℝ → ℝ) (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ) :
-    parisiDerivSecondMoment f r ζ δ 0 x = deriv (parisiRecursion f r ζ δ) x ^ 2 := by
-  simp only [parisiDerivSecondMoment_def, parisiRecursionMean_zero, Nat.sub_zero, zero_add]
-
-/-- **The second moments for one more level** are the tilted means of the second moments. -/
-theorem parisiDerivSecondMoment_succ_eq_integral (f : ℝ → ℝ) {r p : ℕ} (hp : p ≤ r)
-    (ζ δ : ℕ → ℝ) (x : ℝ) : parisiDerivSecondMoment f (r + 1) ζ δ (p + 1) x =
-      ∫ z, parisiDerivSecondMoment f r (fun q => ζ (q + 1)) (fun q => δ (q + 1)) p (x + δ 0 * z)
-        ∂(gaussianReal 0 1).tilted fun z =>
-          ζ 0 * parisiRecursion f r (fun q => ζ (q + 1)) (fun q => δ (q + 1)) (x + δ 0 * z) := by
-  have h := parisiRecursion_add_levels f (r - p) p (fun q => ζ (q + 1)) fun q => δ (q + 1)
-  rw [Nat.add_sub_cancel' hp] at h
-  simp only [parisiDerivSecondMoment_def, parisiRecursionMean_succ, Nat.add_sub_add_right,
-    add_right_comm p 1, h]
 
 /-- The recursion after the first level. -/
 local notation "𝓤[" f ", " r ", " ζ ", " δ "]" =>

@@ -6621,44 +6621,6 @@ In Lean the argument is a separate statement for thresholds $t_k$ and potentials
 upper bound for the mean free energy of the $u_k$ bounds $Z_t(\kappa,h)$.
 \end{proof}
 
-\begin{theorem}[The Gardner volume: upper bounds]\label{thm:sg-tal:gardner-sphere-upper}
-  \lean{SpinGlasses.gardnerVolume_mul_exp_le_stdGaussian,
-        SpinGlasses.exists_measureReal_exp_le_gardnerVolume_le,
-        SpinGlasses.exists_measureReal_exp_neg_le_gardnerVolume_le,
-        ProbabilityTheory.half_mul_exp_neg_le_measureReal_norm_sq}
-  \leanok
-  \uses{thm:sg-tal:gardner-gaussian-upper, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
-\talsource{Vol.~II, Theorem~8.4.1: Eq.~(8.76), upper half, and Eq.~(8.78)}
-Let $\tau\ge0$ and let all thresholds satisfy $t_k\ge\tau$.
-\begin{enumerate}
-\item If $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$, there is $K$ such that for all $N$ and $M\le\alpha_0N$,
-\[
-\mathbb P\bigl(V_t(g)\ge e^{N(\mathcal G(M/N,\tau)+\varepsilon)}\bigr)\le Ke^{-N/K}.
-\]
-\item For every $a\in\mathbb R$ there is $K$ such that $\mathbb P(V_t(g)\ge e^{-aN})\le Ke^{-N/K}$ for all $N$ and
-$M\ge\alpha(\tau)N$.
-\end{enumerate}
-\end{theorem}
-\begin{proof}
-  \leanok
-  \uses{thm:sg-tal:gardner-gaussian-upper, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
-(1) Let $\alpha=M/N$ and $\kappa=\kappa(\alpha)\ge\frac12$, which stays bounded. In the variable $x$ of $\gamma$, the event
-$\{S_k\ge t_k\}$ of $\gamma_\kappa$ is $\{\langle g_k,x\rangle\ge\sqrt{2\kappa N}\,t_k\}$. Lemma~\ref{lem:sg-tal:gardner-volume}(3)
-with $r=\sqrt{2\kappa N}$ and $S=[r,\infty)$ gives $V_t(g)\,\gamma\{\|x\|^2\ge2\kappa N\}\le Z_t(\kappa,0)$. For small
-$\eta>0$ and large $N$, comparison with the Gaussian law of variance $2\kappa(1+\eta)$ gives
-\[
-\gamma\{\|x\|^2\ge2\kappa N\}\ge\tfrac12\exp\bigl(-N(\kappa-\tfrac12-\tfrac12\log(2\kappa)+3\kappa\eta)\bigr).
-\]
-By Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}, outside an event of probability $Ke^{-N/K}$,
-\[
-V_t(g)\le2\exp N\bigl(v(\alpha,\kappa,0)+\kappa+3\kappa\eta+\varepsilon/2\bigr),
-\]
-and $v(\alpha,\kappa,0)+\kappa=\mathcal G(\alpha,\tau)$ by Lemma~\ref{lem:sg-tal:gardner-formula}.
-
-(2) Choose $\alpha_1<\alpha(\tau)$ with $\mathcal G(\alpha_1,\tau)\le-a-1$. Keep only the first $\lceil\alpha_1N\rceil$
-constraints; this can only increase the volume. Apply (1) with $\varepsilon=1$ and the monotonicity of $\mathcal G$.
-\end{proof}
-
 \subsection*{The lower bound under a Gaussian confinement}
 
 Let $b=(2\kappa)^{-1/2}$ and $m=bh g_0$. Completing the square,
@@ -6910,31 +6872,52 @@ $(\alpha,\kappa)\in[0,\alpha_0]\times[\frac12,\kappa_1]$ with $\rho_0(\alpha,\ka
 function $\rho_0(\alpha,\kappa+s)$ is less than $1$ by strict monotonicity, so its maximum is $1-\beta$ with $\beta>0$.
 \end{proof}
 
-\begin{theorem}[The Gardner formula on the sphere]\label{thm:sg-tal:gardner-sphere}
-  \lean{SpinGlasses.exists_measureReal_gardnerVolume_lt_exp_le,
-        SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le,
-        ProbabilityTheory.measureReal_map_inv_sqrt_smul_stdGaussian_le_mul}
+\begin{theorem}[From the Gaussian confinement to the sphere]\label{thm:sg-tal:gardner-transfer}
+  \lean{SpinGlasses.exists_forall_measureReal_gardnerVolume_le_of_confined,
+        SpinGlasses.gardnerVolume_mul_exp_le_stdGaussian,
+        ProbabilityTheory.half_mul_exp_neg_le_measureReal_norm_sq,
+        ProbabilityTheory.measureReal_map_inv_sqrt_smul_stdGaussian_le_mul,
+        MeasureTheory.measureReal_map_inv_smul_setOf_forall_le}
   \leanok
-  \uses{thm:sg-tal:gardner-gaussian, thm:sg-tal:gardner-sphere-upper, lem:sg-tal:gardner-gap,
-        lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula, lem:sg-tal:gardner-confinement}
-\talsource{Vol.~II, Theorem~8.4.1, Eq.~(8.76)}
-Let $\tau\ge0$, $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$. There is $K$, depending only on these numbers, such that for all
-$N$ and $M\le\alpha_0N$ the Gardner volume $V=V_{(\tau,\dots,\tau)}(g)$ satisfies
+  \uses{lem:sg-tal:gardner-gap, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula, lem:sg-tal:gardner-confinement,
+        lem:sg-tal:gardner-density}
+Let $\tau\ge0$, $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$. There are $\kappa_1$, $\varepsilon'>0$ and $N_0$, depending only on
+these numbers, with the following property. Let $N\ge N_0$ and $M\le\alpha_0N$, and let $x_1,\dots,x_M\in\mathbb R^N$ be random
+rows with any joint law. Let $Z(\kappa)$ be the $\gamma_\kappa$-measure of the points $\sigma$ with
+$\langle x_k,\sigma\rangle\ge\tau\sqrt N$ for all $k$. Suppose that for all $\kappa\in[\frac12,\kappa_1]$
 \[
-\mathbb P\Bigl(e^{N(\mathcal G(M/N,\tau)-\varepsilon)}\le V<e^{N(\mathcal G(M/N,\tau)+\varepsilon)}\Bigr)\ge1-Ke^{-N/K}.
+\mathbb P\bigl(Z(\kappa)<e^{N(P(M/N,\kappa,0)-\varepsilon')}\bigr)\le p,\qquad
+\mathbb P\bigl(Z(\kappa)\ge e^{N(P(M/N,\kappa,0)+\varepsilon')}\bigr)\le p'.
 \]
-The lower bound holds for all thresholds $t_k\le\tau$.
+\begin{enumerate}
+\item If $t_k\ge\tau$ for all $k$, then $\mathbb P\bigl(V_t(x)\ge e^{N(\mathcal G(M/N,\tau)+\varepsilon)}\bigr)\le p'$.
+\item If $t_k\le\tau$ for all $k$, then $\mathbb P\bigl(V_t(x)<e^{N(\mathcal G(M/N,\tau)-\varepsilon)}\bigr)\le p+2p'$.
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:gardner-gaussian, thm:sg-tal:gardner-sphere-upper, lem:sg-tal:gardner-gap,
-        lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula, lem:sg-tal:gardner-confinement}
-The upper bound is Theorem~\ref{thm:sg-tal:gardner-sphere-upper}. For the lower bound let $t_k=\tau$, $\alpha=M/N$,
-$\kappa=\kappa(\alpha)$, and write $v(\cdot)=v(\alpha,\cdot,0)$, $Z(\cdot)=Z_t(\cdot,0)$. Take a small $\eta$ and the
-numbers $s,\beta$ of Lemma~\ref{lem:sg-tal:gardner-gap}, and let $e>0$ be small compared with $\min(\beta,\eta)s$ and
-$\varepsilon$. By Theorem~\ref{thm:sg-tal:gardner-gaussian}, outside an event of probability $Ke^{-N/K}$,
+  \uses{lem:sg-tal:gardner-gap, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula, lem:sg-tal:gardner-confinement,
+        lem:sg-tal:gardner-density}
+The volume $V_t(x)$ is nonincreasing in $t$, so we may take $t_k=\tau$ for all $k$. Fix the rows, and write
+$V=V_{(\tau,\dots,\tau)}(x)$. Let $\alpha=M/N$, let $\kappa=\kappa(\alpha)\ge\frac12$, which stays bounded on $[0,\alpha_0]$, and
+let $v(\cdot)=v(\alpha,\cdot,0)$. Recall that $P(\alpha,\cdot,0)=v(\cdot)+\frac12(1+\log(2\,\cdot))$.
+
+(1) A $\gamma_\kappa$-distributed vector is $\sigma=(2\kappa)^{-1/2}y$ with $y$ standard Gaussian, and the constraints are
+$\langle x_k,y\rangle\ge\sqrt{2\kappa N}\,\tau$. Lemma~\ref{lem:sg-tal:gardner-volume}(3) with $r=\sqrt{2\kappa N}$ and
+$S=[r,\infty)$ gives $V\,\gamma\{\|y\|^2\ge2\kappa N\}\le Z(\kappa)$. For small $\eta>0$ and large $N$, comparison with the
+Gaussian law of variance $2\kappa(1+\eta)$ gives
 \[
-\Bigl|\tfrac1N\log Z(\kappa+js)-v(\kappa+js)-\tfrac12\bigl(1+\log(2(\kappa+js))\bigr)\Bigr|\le e\qquad(j=1,2,3).
+\gamma\{\|y\|^2\ge2\kappa N\}\ge\tfrac12\exp\bigl(-N(\kappa-\tfrac12-\tfrac12\log(2\kappa)+3\kappa\eta)\bigr).
+\]
+By Lemma~\ref{lem:sg-tal:gardner-formula}, $v(\kappa)+\kappa=\mathcal G(\alpha,\tau)$. So if
+$V\ge e^{N(\mathcal G(\alpha,\tau)+\varepsilon)}$ and $\eta$ is small, then
+$Z(\kappa)\ge e^{N(P(\alpha,\kappa,0)+\varepsilon/2)}$ for large $N$. For $\varepsilon'\le\varepsilon/2$ this has probability at most $p'$.
+
+(2) Take a small $\eta$ and the numbers $s,\beta$ of Lemma~\ref{lem:sg-tal:gardner-gap}, and let $e=\varepsilon'>0$ be small compared
+with $\min(\beta,\eta)s$ and $\varepsilon$. Outside an event of probability $p+2p'$ we have
+\[
+\tfrac1N\log Z(\kappa+2s)\ge P(\alpha,\kappa+2s,0)-e,\qquad
+\tfrac1N\log Z(\kappa+js)\le P(\alpha,\kappa+js,0)+e\quad(j=1,3).
 \]
 
 \emph{Points outside the sphere.} The density of $\gamma_{\kappa+2s}$ with respect to $\gamma_{\kappa+s}$ is
@@ -6960,6 +6943,57 @@ V\ge\tfrac12\exp N\bigl(v(\kappa+2s)+(\kappa+2s)-e-2\eta(\kappa+2s)\bigr).
 \]
 Finally $v(\kappa+2s)+\kappa+2s\ge v(\kappa)+\kappa=\mathcal G(\alpha,\tau)$ by Lemma~\ref{lem:sg-tal:gardner-confinement} with
 $\rho_0(\kappa)=1$ and Lemma~\ref{lem:sg-tal:gardner-formula}, and $\kappa$ is bounded on $[0,\alpha_0]$.
+\end{proof}
+
+\begin{theorem}[The Gardner volume: upper bounds]\label{thm:sg-tal:gardner-sphere-upper}
+  \lean{SpinGlasses.exists_measureReal_exp_le_gardnerVolume_le,
+        SpinGlasses.exists_forall_exp_le_gardnerVolume_comp_castLE,
+        SpinGlasses.exists_measureReal_exp_neg_le_gardnerVolume_le}
+  \leanok
+  \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-transfer, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
+\talsource{Vol.~II, Theorem~8.4.1: Eq.~(8.76), upper half, and Eq.~(8.78)}
+Let $\tau\ge0$ and let all thresholds satisfy $t_k\ge\tau$.
+\begin{enumerate}
+\item If $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$, there is $K$ such that for all $N$ and $M\le\alpha_0N$,
+\[
+\mathbb P\bigl(V_t(g)\ge e^{N(\mathcal G(M/N,\tau)+\varepsilon)}\bigr)\le Ke^{-N/K}.
+\]
+\item For every $a\in\mathbb R$ there is $K$ such that $\mathbb P(V_t(g)\ge e^{-aN})\le Ke^{-N/K}$ for all $N$ and
+$M\ge\alpha(\tau)N$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-transfer, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
+(1) For large $N$ this is Theorem~\ref{thm:sg-tal:gardner-transfer}(1) with the bound of
+Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. The finitely many small $N$ are covered by the choice of $K$.
+
+(2) Choose $0\le\alpha_1<\alpha(\tau)$ with $\mathcal G(\alpha_1,\tau)\le-a-1$, and let $m=\lceil\alpha_1N\rceil$. For large $N$ we have
+$m\le M$ and $m\le\frac12(\alpha_1+\alpha(\tau))N$. Keep only the first $m$ constraints; this can only increase the volume. As
+$\mathcal G(\cdot,\tau)$ is nonincreasing, $\mathcal G(m/N,\tau)+1\le-a$. So for any rows, if the volume of all $M$ constraints is at
+least $e^{-aN}$, then that of the first $m$ is at least $e^{N(\mathcal G(m/N,\tau)+1)}$. Apply (1) with $\varepsilon=1$ to the first
+$m$ rows.
+\end{proof}
+
+\begin{theorem}[The Gardner formula on the sphere]\label{thm:sg-tal:gardner-sphere}
+  \lean{SpinGlasses.exists_measureReal_gardnerVolume_lt_exp_le,
+        SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le}
+  \leanok
+  \uses{thm:sg-tal:gardner-gaussian, thm:sg-tal:gardner-sphere-upper, thm:sg-tal:gardner-transfer}
+\talsource{Vol.~II, Theorem~8.4.1, Eq.~(8.76)}
+Let $\tau\ge0$, $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$. There is $K$, depending only on these numbers, such that for all
+$N$ and $M\le\alpha_0N$ the Gardner volume $V=V_{(\tau,\dots,\tau)}(g)$ satisfies
+\[
+\mathbb P\Bigl(e^{N(\mathcal G(M/N,\tau)-\varepsilon)}\le V<e^{N(\mathcal G(M/N,\tau)+\varepsilon)}\Bigr)\ge1-Ke^{-N/K}.
+\]
+The lower bound holds for all thresholds $t_k\le\tau$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:gardner-gaussian, thm:sg-tal:gardner-sphere-upper, thm:sg-tal:gardner-transfer}
+The upper bound is Theorem~\ref{thm:sg-tal:gardner-sphere-upper}. For large $N$ the lower bound is
+Theorem~\ref{thm:sg-tal:gardner-transfer}(2), where $p$ and $p'$ are the bounds $Ke^{-N/K}$ of
+Theorem~\ref{thm:sg-tal:gardner-gaussian} for $\kappa_0=\frac12$. The finitely many small $N$ are covered by the choice of $K$.
 \end{proof}
 
 \begin{theorem}[Above the critical density the sphere is missed]\label{thm:sg-tal:gardner-empty}

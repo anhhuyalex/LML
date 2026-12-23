@@ -61,8 +61,7 @@ theorem IsStepPath.integral_mem_Icc (h : IsStepPath k ζ q) :
     (h.value_nonneg (Finset.mem_range.1 hp)), ?_⟩
   calc _ ≤ ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * q k :=
         Finset.sum_le_sum fun p hp => mul_le_mul_of_nonneg_left
-          (h.monotoneOn_value (mem_Iic.2 (Finset.mem_range.1 hp)) (mem_Iic.2 le_rfl)
-            (Finset.mem_range.1 hp)) (h.weight_sub_nonneg (Finset.mem_range.1 hp))
+          (h.value_le_last (Finset.mem_range.1 hp)) (h.weight_sub_nonneg (Finset.mem_range.1 hp))
     _ = q k := by rw [← Finset.sum_mul, h.sum_weight_sub, one_mul]
 
 /-- The integral of a quadratic polynomial of a step path. -/
@@ -142,7 +141,7 @@ theorem IsStepPath.comp_monotoneOn (h : IsStepPath k ζ q) {H : ℝ → ℝ}
   value_zero := ite_eq_left rfl
   monotoneOn_value := fun a ha b hb hab => by
     have hm {p : ℕ} (hp : p ∈ Iic k) : q p ∈ Icc 0 (q k) :=
-      ⟨h.value_nonneg hp, h.monotoneOn_value hp self_mem_Iic hp⟩
+      ⟨h.value_nonneg hp, h.value_le_last hp⟩
     dsimp only
     split_ifs with h1 h2 h2
     exacts [le_rfl, h0.trans (hH ⟨le_rfl, h.value_nonneg le_rfl⟩ (hm hb) (h.value_nonneg hb)),

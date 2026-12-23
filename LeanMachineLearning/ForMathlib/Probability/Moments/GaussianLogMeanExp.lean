@@ -141,6 +141,17 @@ theorem logMeanExp_log_cosh_gaussianReal (x δ : ℝ) :
     integral_cosh_mul_add_gaussianReal]
   rw [Real.log_mul (Real.exp_pos _).ne' (Real.cosh_pos _).ne', Real.log_exp, add_comm]
 
+/-- One step with the weight `1` and the variance `δ ^ 2` for `log cosh` plus a constant. -/
+theorem log_integral_exp_log_cosh_add_const_gaussianReal (x δ c : ℝ) :
+    Real.log (∫ y, Real.exp (Real.log (Real.cosh (x + δ * y)) + c) ∂gaussianReal 0 1) =
+      Real.log (Real.cosh x) + δ ^ 2 / 2 + c := by
+  have h := logMeanExp_log_cosh_gaussianReal x δ
+  have hL := Real.lipschitzWith_log_cosh.integrable_exp_mul_gaussianReal (m := 0) (v := 1) 1 x δ
+  simp only [one_mul] at hL
+  rw [logMeanExp_one] at h
+  simp only [Real.exp_add, integral_mul_const]
+  rw [Real.log_mul (integral_exp_pos hL).ne' (Real.exp_pos c).ne', h, Real.log_exp]
+
 section Derivatives
 
 variable {U A : ℝ → ℝ} {D C C' : ℝ}

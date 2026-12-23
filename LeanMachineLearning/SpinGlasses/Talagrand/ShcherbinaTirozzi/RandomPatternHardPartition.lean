@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapSMulThreshold
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiStdGaussian
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
@@ -62,22 +63,13 @@ private theorem measureReal_map_setOf_forall_le_eq {N M : ℕ} {κ : ℝ} (hκ :
         {σ : ℝ^N | ∀ k, τ k ≤ (√N)⁻¹ * ∑ i, x k i * σ i} =
       (Measure.pi fun _ : Fin N => gaussianReal 0 1).real
         {z | ∀ k, √(2 * κ) * τ k ≤ (√(Fintype.card (Fin N)))⁻¹ * (z ⬝ᵥ x k)} := by
-  have hs : 0 < √(2 * κ) := Real.sqrt_pos.2 (by positivity)
-  have hm : MeasurableSet {σ : ℝ^N | ∀ k, τ k ≤ (√N)⁻¹ * ∑ i, x k i * σ i} := by
+  have hm : MeasurableSet {σ : ℝ^N | ∀ k, √(2 * κ) * τ k ≤ (√N)⁻¹ * ∑ i, x k i * σ i} := by
     rw [ofPred_forall]
     exact .iInter fun k => measurableSet_le measurable_const (by fun_prop)
-  rw [← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop),
-    map_measureReal_apply (by fun_prop) hm, Fintype.card_fin]
-  congr 1
-  ext z
-  simp only [mem_preimage, mem_ofPred_eq, Function.comp_apply, PiLp.smul_apply, smul_eq_mul,
-    dotProduct]
-  refine forall_congr' fun k => ?_
-  have h1 : (√N)⁻¹ * ∑ i, x k i * ((√(2 * κ))⁻¹ * z i) =
-      (√(2 * κ))⁻¹ * ((√N)⁻¹ * ∑ i, z i * x k i) := by
-    simp only [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  rw [h1, le_inv_mul_iff₀ hs]
+  rw [measureReal_map_inv_smul_setOf_forall_le _ (Real.sqrt_pos.2 (by positivity)) fun k σ => by
+      simp only [PiLp.smul_apply, smul_eq_mul, mul_left_comm _ (√(2 * κ))⁻¹, ← Finset.mul_sum],
+    ← map_pi_eq_stdGaussian, map_measureReal_apply (by fun_prop) hm]
+  simp only [preimage_ofPred_eq, dotProduct, Fintype.card_fin, mul_comm]
 
 /-- The free energy of penalties `u` without external field, for a standard Gaussian vector. -/
 private theorem log_integral_exp_neg_hamiltonian_eq {N M : ℕ} {κ : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}

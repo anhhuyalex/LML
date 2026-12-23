@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBoundField
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ReplicaSymmetricOrderParameter
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
@@ -73,15 +74,9 @@ theorem log_integral_exp_log_two_mul_cosh_add (h : ℝ) {s : ℝ} (hs : 0 ≤ s)
     (fun x => Real.log (∫ y, Real.exp (Real.log (2 * Real.cosh (x + √s * y + h)))
       ∂gaussianReal 0 1)) = fun x => Real.log (2 * Real.cosh (x + h)) + s / 2 := by
   funext x
-  have h1 := logMeanExp_log_cosh_gaussianReal (x + h) √s
-  rw [logMeanExp_one, Real.sq_sqrt hs] at h1
-  simp only [Real.exp_log (mul_pos two_pos (Real.cosh_pos _)), Real.exp_log (Real.cosh_pos _),
-    integral_const_mul, add_right_comm x] at h1 ⊢
-  have h2 : 0 < ∫ y, Real.cosh (x + h + √s * y) ∂gaussianReal 0 1 := by
-    rw [show (fun y => Real.cosh (x + h + √s * y)) = fun y => Real.cosh (√s * y + (x + h)) from
-      funext fun y => by rw [add_comm], integral_cosh_mul_add_gaussianReal]
-    exact mul_pos (Real.exp_pos _) (Real.cosh_pos _)
-  rw [Real.log_mul two_ne_zero h2.ne', h1, Real.log_two_mul_cosh, add_assoc]
+  simp only [Real.log_two_mul_cosh, add_comm (Real.log 2), add_right_comm x,
+    log_integral_exp_log_cosh_add_const_gaussianReal, Real.sq_sqrt hs]
+  ring
 
 /-- **The replica-symmetric value of a mixed `p`-spin model with a random field:** it is the value
 of the mean Parisi functional at the point mass at `q`. -/
@@ -95,12 +90,7 @@ theorem integral_parisiFunctionalOfLaw_log_cosh_dirac (hν : Integrable (fun y =
   have hT : 0 ≤ ξ' 1 - ξ' q :=
     sub_nonneg.2 (hzm q.property (right_mem_Icc.2 zero_le_one) q.property.2)
   have hi : Integrable (fun p : ℝ × ℝ => Real.log (Real.cosh (√(ξ' q) * p.2 + p.1)))
-      (ν.prod (gaussianReal 0 1)) := by
-    have h : Integrable (fun p : ℝ × ℝ => √(ξ' q) * p.2 + p.1) (ν.prod (gaussianReal 0 1)) :=
-      ((((memLp_id_gaussianReal 1).integrable le_rfl).const_mul _).comp_snd ν).add
-        (hν.comp_fst (gaussianReal 0 1))
-    simpa only [pow_one] using integrable_pow_log_cosh_of_integrable_abs_pow (j := 1) h.1
-      (by simpa only [pow_one] using h.abs)
+      (ν.prod (gaussianReal 0 1)) := integrable_log_cosh_affine_prod hν _
   have h1 (y : ℝ) : parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh (x + y))) ξ'
       (fun x => x * ξ' x - ξ x) (Measure.dirac q) =
         ∫ z, Real.log (Real.cosh (√(ξ' q) * z + y)) ∂gaussianReal 0 1 +

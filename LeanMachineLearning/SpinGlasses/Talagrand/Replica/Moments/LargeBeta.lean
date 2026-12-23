@@ -147,7 +147,13 @@ theorem inv_mul_integral_log_skPartition_le_abs_mul_sqrt_log_two (hN : 0 < N) {�
 of Eq. (1.411) at the root `q = 0` of `q = 𝔼 tanh² (β z √q)` (equivalently the annealed value,
 `integral_sk_partition_function_eq`).  Any limit of `p_N` is therefore strictly below that value.
 This concerns the branch `q = 0` only; it does not decide whether (1.411) holds with another
-solution `q > 0`. -/
+solution `q > 0`.
+
+For the limit `N → ∞` this result is weaker than `tendsto_sk_free_energy_zero_field_iff`, which has
+the exact condition `β² ≤ 1` for the value `β² / 4 + log 2`, and
+`exists_lt_rsFunctional_forall_sk_free_energy_le` gives a bound for all `N` that is strictly smaller
+than this value if `β² > 1`. The proof here is elementary, and the bound `|β| √(log 2)` is
+explicit. -/
 theorem inv_mul_integral_log_skPartition_lt_annealed (hN : 0 < N) {β : ℝ}
     (hβ : 2 * Real.sqrt (Real.log 2) < |β|) :
     (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,

@@ -6645,12 +6645,36 @@ The vector $\sqrt{2\kappa}\,\sigma$ is standard Gaussian. So $Z=Z_t(x)$ in the n
 (2) The number $v$ is bounded below by some $-C$. Take $\beta\ge C+\varepsilon$ and $\beta\ge\beta_0$ for $\frac\varepsilon2$ in (1), and let $X=\log\max(e^{-\beta N},Z)$. If $Z<e^{N(v-\varepsilon)}$, then $X\le N(v-\varepsilon)$, and this differs from $\mathbb EX$ by at least $\frac{\varepsilon N}2$. If $\tau_k\ge\tau$, then $Z$ is at most its value for the thresholds $\tau$, and for these $Z\ge e^{N(v+\varepsilon)}$ implies that $X$ differs from its mean by at least $\frac{\varepsilon N}2$. Theorem~\ref{thm:pp:halfspace-universality}(4) bounds the probability of this. The proof of (3) is the same.
 \end{proof}
 
+\begin{theorem}[The Gardner formula on the sphere for rows with a general law]\label{thm:pp:general-gardner-sphere}
+  \lean{SpinGlasses.exists_forall_measureReal_gardnerVolume_le_of_moments,
+        SpinGlasses.exists_measureReal_gardnerVolume_le_exp_of_abs_le,
+        SpinGlasses.exists_forall_measureReal_exp_neg_le_gardnerVolume_le_of_moments,
+        SpinGlasses.exists_measureReal_exp_neg_le_gardnerVolume_le_exp_of_abs_le}
+  \leanok
+  \uses{thm:pp:general-hard-constraints, thm:sg-tal:gardner-transfer, thm:sg-tal:gardner-sphere-upper, def:sg-tal:gardner}
+Let $\tau\ge0$, let $\alpha(\tau)$ be the critical density and $\mathcal G$ the Gardner formula. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^N$ be independent with mean $0$ and variance $1$; their laws may differ. Let $V$ be the proportion of the points $u$ of the unit sphere with $u\cdot x_k\ge\tau_k$ for all $k\le M$.
+\begin{enumerate}
+\item Let $\alpha_0<\alpha(\tau)$ and $\varepsilon,p>0$, and let the third absolute moments of the entries be at most $m$. For all large $N$ and $M\le\alpha_0N$, $\mathbb P(V<e^{N(\mathcal G(M/N,\tau)-\varepsilon)})\le p$ if $\tau_k\le\tau$ for all $k$, and $\mathbb P(V\ge e^{N(\mathcal G(M/N,\tau)+\varepsilon)})\le p$ if $\tau_k\ge\tau$ for all $k$.
+\item If the entries are at most $B$ in absolute value, for example random signs, then (1) holds for all $N$ with $Ke^{-N/K}$ in the place of $p$.
+\item Let $a\in\mathbb R$, $M\ge\alpha(\tau)N$ and $\tau_k\ge\tau$ for all $k$. Then $\mathbb P(V\ge e^{-aN})\le p$ for all large $N$ under the hypothesis of (1), and $\mathbb P(V\ge e^{-aN})\le Ke^{-N/K}$ for all $N$ under that of (2).
+\end{enumerate}
+The number $K$ and the lower bounds for $N$ do not depend on $M$, on the thresholds $\tau_k$ or on the laws of the entries, except through $m$ or $B$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:general-hard-constraints, thm:sg-tal:gardner-transfer, thm:sg-tal:gardner-sphere-upper}
+(1) and (2): Theorem~\ref{thm:sg-tal:gardner-transfer} holds for rows with any law. Its hypotheses are Theorem~\ref{thm:pp:general-hard-constraints}(2), with $p/3$ in the place of $p$, or Theorem~\ref{thm:pp:general-hard-constraints}(3), for $\kappa_0=\frac12$ and the numbers $\kappa_1$, $\varepsilon'$ of that theorem. In (2) the finitely many small $N$ are covered by the choice of $K$.
+
+(3) By the proof of Theorem~\ref{thm:sg-tal:gardner-sphere-upper}(2) there are $\alpha_0<\alpha(\tau)$ and, for large $N$, a number $m'\le\alpha_0N$ with $m'\le M$ such that $V\ge e^{-aN}$ implies that the volume for the first $m'$ rows is at least $e^{N(\mathcal G(m'/N,\tau)+1)}$. The first $m'$ rows satisfy the hypotheses of (1) or (2), which we apply with $\varepsilon=1$.
+\end{proof}
+
 \begin{remark}[Scope]\label{rem:pp:general-hard-constraints-scope}
 \begin{enumerate}
 \item There is no external field, since the weight $e^{h\,g\cdot\sigma}$ is not bounded. The spherical model does not need it.
 \item The confinement has mean $0$ and the same variance for all coordinates. A mean that depends on the coordinate would need a version of Lemma~\ref{lem:pp:product-balls} for shifted laws.
 \item In Theorem~\ref{thm:pp:halfspace-universality}(3) the hypothesis is about the free energy of the penalties and not about $Z_t(y)$. The number $\beta_0$ depends on the bounds of the penalties. If the penalties were chosen for a given bound of $Z_t(y)$, they would depend on $\beta$.
 \item Talagrand proves the confined result for Gaussian rows in \emph{Mean Field Models for Spin Glasses}, Volume~II, Theorem~8.3.1, and treats random signs in Section~8.5.
+\item The number $K$ for bounded entries depends on $B$, and Gaussian entries are not bounded. So Theorem~\ref{thm:sg-tal:gardner-sphere} is not a special case of Theorem~\ref{thm:pp:general-gardner-sphere}. Both follow from Theorem~\ref{thm:sg-tal:gardner-transfer}.
 \end{enumerate}
 \end{remark}
 

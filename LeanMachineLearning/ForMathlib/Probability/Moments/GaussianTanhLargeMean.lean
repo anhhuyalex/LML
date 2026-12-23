@@ -92,10 +92,8 @@ theorem integral_tanh_logCosh_large_mean (t a : ℝ) :
       integral_add (hid.const_mul t) (integrable_const a), integral_const_mul,
       integral_id_gaussianReal]
     simp
-  have hlog : Integrable (fun z => Real.log (Real.cosh (t * z + a))) (gaussianReal 0 1) := by
-    have hc : Continuous fun z => Real.log (Real.cosh (t * z + a)) :=
-      Real.continuous_log_cosh.comp (by fun_prop)
-    exact hta.abs.mono' hc.aestronglyMeasurable (ae_of_all _ fun z => Real.abs_log_cosh_le_abs _)
+  have hlog : Integrable (fun z => Real.log (Real.cosh (t * z + a))) (gaussianReal 0 1) :=
+    integrable_log_cosh_affine_gaussianReal t a
   have key (c : ℝ) {f : ℝ → ℝ} (hf : Integrable f (gaussianReal 0 1))
       (hle : ∀ z, 1 - c * Real.exp (-2 * (t * z + a)) ≤ f z) :
       1 - c * Real.exp (2 * t ^ 2 - 2 * a) ≤ ∫ z, f z ∂gaussianReal 0 1 := by

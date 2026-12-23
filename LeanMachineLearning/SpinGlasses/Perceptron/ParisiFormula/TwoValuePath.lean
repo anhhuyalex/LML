@@ -207,8 +207,8 @@ theorem eventually_isingFieldFunctional_two_values {r : ℝ} (hr : 0 ≤ r) (hε
     isingFieldFunctional_eq_stepPathRecursion (isStepPath_const (by linarith)) (T := r + 1)
       (by simp only [one_ne_zero, ite_false]; linarith)]
   refine ⟨hz h8 h9 hz1.le, ?_⟩
-  rw [← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) hz1.le le_rfl,
-    ← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) hz1.le one_le_two]
+  rw [← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) le_rfl,
+    ← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) one_le_two]
   exact hz' h9
 
 /-- The integral of a function that is constant on the two halves of the unit interval. -/
