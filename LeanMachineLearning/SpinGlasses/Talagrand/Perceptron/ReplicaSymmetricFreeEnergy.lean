@@ -268,8 +268,8 @@ theorem abs_perceptron_pressure_sub_rs_free_energy_le (D : ℝ) :
       (one_mul ((r / 2) * (1 - q)))
     exact hd_p.add hd_lin
   have hinc : |φ 1 - φ 0| ≤ C / ((N : ℝ) + 1) := by
-    simpa only [sub_zero, abs_one, mul_one] using
-      abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hφ_cont hφ_deriv
+    simpa only [Real.norm_eq_abs, sub_zero, abs_one, mul_one] using
+      norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hφ_cont hφ_deriv
         (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
   have hp1 : p_path 1 = p_NM :=
     interpolating_pressure_one_eq hu.measurable hu.abs_le q r

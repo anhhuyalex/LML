@@ -140,7 +140,7 @@ theorem PairPotentialTwo.abs_pStar_sub_integral_rAQ_le {u w w₁ w₂ w₁₁ w�
     have e : d - 1 / 2 * -rAQ[u, α, x] = d + rAQ[u, α, x] / 2 := by ring
     rw [e]
     exact hd'
-  have hmv := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hGc hGd hq
+  have hmv := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hGc hGd hq
     (⟨zero_le_one, le_rfl⟩ : (1 : ℝ) ∈ Icc (0 : ℝ) 1)
   have habs : |(1 : ℝ) - q| ≤ 1 := by
     rw [abs_of_nonneg (sub_nonneg.2 hq.2)]; linarith [hq.1]

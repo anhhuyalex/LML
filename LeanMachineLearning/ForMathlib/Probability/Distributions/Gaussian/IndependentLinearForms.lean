@@ -40,7 +40,6 @@ local notation "gaussianVectors" => Measure.pi fun _ : κ => Measure.pi fun _ : 
 /-- **Linear forms of independent standard Gaussian vectors form a Gaussian process.** -/
 theorem isGaussianProcess_dotProduct_pi_pi {P : Type*} (a : P → ν → ℝ) (c : P → κ) :
     IsGaussianProcess (fun p (x : κ → ν → ℝ) => a p ⬝ᵥ x (c p)) gaussianVectors := by
-  have := isGaussian_pi_gaussianReal (κ := ν)
   have hX : IsGaussianProcess (fun (j : κ) (x : κ → ν → ℝ) => x j) gaussianVectors := by
     refine isGaussianProcess_of_iIndepFun (iIndepFun_pi fun _ => aemeasurable_id) fun j =>
       ⟨(measurable_pi_apply j).aemeasurable, ?_⟩

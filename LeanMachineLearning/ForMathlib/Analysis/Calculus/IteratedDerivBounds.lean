@@ -64,16 +64,6 @@ theorem lipschitzWith_iteratedDeriv_of_forall_norm_le {𝕜 F : Type*} [RCLike �
   rw [Real.coe_toNNReal D hD, ← iteratedDeriv_succ]
   exact hb (j + 1) (by omega) x
 
-/-- If derivatives through order `n` exist and have modulus at most `D`, then `D` is nonnegative
-and every derivative of order less than `n` is `D`-Lipschitz. The order-zero bound is included;
-the statement also covers `n = 0`, when there is no differentiability assumption. Real case of
-`lipschitzWith_iteratedDeriv_of_forall_norm_le`. -/
-theorem lipschitzWith_iteratedDeriv_of_forall_abs_le {u : ℝ → ℝ} {n : ℕ} {D : ℝ}
-    (hd : ∀ j < n, Differentiable ℝ (iteratedDeriv j u))
-    (hb : ∀ j ≤ n, ∀ x, |iteratedDeriv j u x| ≤ D) :
-    0 ≤ D ∧ ∀ j < n, LipschitzWith D.toNNReal (iteratedDeriv j u) :=
-  lipschitzWith_iteratedDeriv_of_forall_norm_le hd hb
-
 /-- Select a function or the constant one using a predicate on a separate index. -/
 theorem differentiable_and_abs_deriv_le_ite_one {R : Type*} {p : R → Prop} [DecidablePred p]
     {g : ℝ → ℝ} {B₀ B₁ B₂ : ℝ}

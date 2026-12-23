@@ -53,9 +53,10 @@ theorem sum_finPairs_eq_half_sym (g : FinPairs n → ℝ) (c : Fin n → Fin n �
     (hc : ∀ l l', c l l' = c l' l) :
     ∑ p : FinPairs n, g p * c p.val.1 p.val.2 =
       (∑ l, ∑ l', skSymmCoupling g l l' * c l l') / 2 := by
-  have := sum_fin_symm_eq_diag_add_two_sum_finPairs n (fun l l' => skSymmCoupling g l l' * c l l')
+  have := TauCeti.sum_symmetric_pairs (fun l l' => skSymmCoupling g l l' * c l l')
     (fun l l' => by rw [skSymmCoupling_comm g l l', hc l l'])
-  simp only [skSymmCoupling_diag, zero_mul, sum_const_zero, zero_add, skSymmCoupling_pair] at this
+  simp only [skSymmCoupling_diag, zero_mul, sum_const_zero, zero_add, skSymmCoupling_pair,
+    two_nsmul, ← two_mul] at this
   linarith
 
 /-- `A(g)` equals the matrix log-partition function of the symmetric extension. -/

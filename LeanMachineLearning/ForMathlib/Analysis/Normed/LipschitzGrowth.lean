@@ -37,18 +37,12 @@ theorem norm_sub_le_mul_norm_sub_of_norm_deriv_le {𝕜 G : Type*} [RCLike 𝕜]
   convex_univ.norm_image_sub_le_of_norm_deriv_le (fun z _ => hf z) (fun z _ => hD z)
     (Set.mem_univ b) (Set.mem_univ a)
 
-/-- A bounded derivative gives a Lipschitz bound in absolute value form. Real case of
-`norm_sub_le_mul_norm_sub_of_norm_deriv_le`. -/
-theorem abs_sub_le_mul_abs_sub_of_abs_deriv_le {f : ℝ → ℝ} {D : ℝ} (hf : Differentiable ℝ f)
-    (hD : ∀ x, |deriv f x| ≤ D) (a b : ℝ) : |f a - f b| ≤ D * |a - b| :=
-  norm_sub_le_mul_norm_sub_of_norm_deriv_le hf hD a b
-
 /-- A differentiable function with `|U'| ≤ D` has the Lipschitz constant `D`. -/
 theorem Differentiable.lipschitzWith_of_abs_deriv_le {U : ℝ → ℝ} (hU : Differentiable ℝ U) {D : ℝ}
     (hD : ∀ x, |deriv U x| ≤ D) : LipschitzWith D.toNNReal U :=
   .of_dist_le_mul fun x y => by
     rw [Real.coe_toNNReal D ((abs_nonneg _).trans (hD 0))]
-    exact abs_sub_le_mul_abs_sub_of_abs_deriv_le hU hD x y
+    exact norm_sub_le_mul_norm_sub_of_norm_deriv_le hU hD x y
 
 /-- A function with a bounded derivative has a linear lower bound, after enlarging the
 constant. -/
@@ -75,4 +69,4 @@ theorem neg_mul_one_add_abs_le_of_abs_deriv_le {u : ℝ → ℝ} {D : ℝ} (hu :
     (hD : ∀ x, |deriv u x| ≤ D) (h0 : -D ≤ u 0) (x : ℝ) : -D * (1 + |x|) ≤ u x :=
   neg_mul_one_add_norm_le_of_abs_sub_apply_zero_le
     (fun y => by simpa only [sub_zero, Real.norm_eq_abs] using
-      abs_sub_le_mul_abs_sub_of_abs_deriv_le hu hD y 0) h0 x
+      norm_sub_le_mul_norm_sub_of_norm_deriv_le hu hD y 0) h0 x

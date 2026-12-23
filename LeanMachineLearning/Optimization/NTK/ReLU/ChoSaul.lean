@@ -238,7 +238,7 @@ lemma map_pi_eval_two {d : ℕ} (hd : 2 ≤ d) {μ : Fin d → Measure ℝ}
     [∀ i, IsProbabilityMeasure (μ i)] :
     Measure.map (fun t : Fin d → ℝ => (t ⟨0, by linarith⟩, t ⟨1, by linarith⟩)) (Measure.pi μ) =
       (μ ⟨0, by linarith⟩).prod (μ ⟨1, by linarith⟩) :=
-  (measurePreserving_eval_pair μ (by simp)).map_eq
+  (TauCeti.measurePreserving_eval_pair μ (by simp)).map_eq
 
 /-- An integral against `𝒩(0,1) ⊗ 𝒩(0,1)` written with the explicit Gaussian densities. -/
 lemma integral_prod_stdGaussian_eq_density (f : ℝ × ℝ → ℝ) :

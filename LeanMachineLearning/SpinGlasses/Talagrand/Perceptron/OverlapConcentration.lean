@@ -687,9 +687,9 @@ theorem integral_perceptron_overlap_sub_sq_le (D : ℝ) :
           mul_le_mul_of_nonneg_left hI1_le h1N
       _ = 4 / ((N : ℝ) + 1) := by ring
   have hinc : |g_path 1 - g_path 0| ≤ B_der := by
-    have h := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hg_cont hg_deriv
+    have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hg_cont hg_deriv
       (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
-    simpa only [sub_zero, abs_one, mul_one] using h
+    simpa only [sub_zero, abs_one, mul_one, Real.norm_eq_abs] using h
   rw [hg1_eq, hg0_eq] at hinc
   have hQ_le : Q_val ≤ (1 - q ^ 2) / ((N : ℝ) + 1) + B_der := by
     linarith [(abs_le.1 hinc).2]

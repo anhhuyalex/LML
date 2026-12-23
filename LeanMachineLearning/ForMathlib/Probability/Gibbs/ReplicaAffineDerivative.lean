@@ -260,10 +260,10 @@ theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (f₀ U : α �
     continuous_iff_continuousAt.2 fun z => (hd z).1.differentiableAt.continuousAt
   have hcont2 : Continuous fun z => ∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V z σ + Ψ₁ σ ∂(ν z) :=
     continuous_iff_continuousAt.2 fun z => (hd z).2.1.differentiableAt.continuousAt
-  have h := integral_id_mul_gaussianReal_eq 1 (fun z => (hd z).1)
+  have h := integral_id_smul_gaussianReal_eq 1 (fun z => (hd z).1)
     (((hz1.const_mul C₀).add (hz2.const_mul C₁)).mono'
       (continuous_id.mul hcont1).aestronglyMeasurable (ae_of_all _ fun z => by
-        rw [Real.norm_eq_abs, abs_mul]
+        rw [Real.norm_eq_abs, smul_eq_mul, abs_mul]
         calc |z| * |∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂(ν z)| ≤ |z| * (C₀ + |z| * C₁) :=
               mul_le_mul_of_nonneg_left (hQb z) (abs_nonneg z)
           _ = C₀ * |z| + C₁ * z ^ 2 := by rw [← sq_abs z]; ring))

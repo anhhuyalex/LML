@@ -54,7 +54,8 @@ theorem integral_pi_count_tilted_units_eq [Finite α] [Nonempty α] [Fintype R] 
         (∫ a, Real.cosh (Y a) ∂(Measure.count.tilted A)) ^ Fintype.card R := by
   have := Fintype.ofFinite α
   classical
-  rw [integral_pi_count_tilted, integral_pi_count_tilted, integral_count_tilted]
+  rw [integral_pi_count_tilted, integral_pi_count_tilted, integral_count_tilted_smul]
+  simp only [smul_eq_mul]
   set ZA : ℝ := ∑ b, Real.exp (A b) with hZA
   have hZA0 : 0 < ZA := Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
   set C : ℝ := ∑ a, Real.exp (A a) / ZA * Real.cosh (Y a) with hC

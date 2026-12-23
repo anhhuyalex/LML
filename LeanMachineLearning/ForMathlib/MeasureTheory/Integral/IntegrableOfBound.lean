@@ -121,18 +121,6 @@ theorem integral_integral_finset_sum_smul {Ω α ι 𝕜 E : Type*} [MeasurableS
     (fun i hi ω => (hinner i hi ω).smul (c i)) h2
   simpa only [integral_smul] using hlin
 
-/-- A finite sum with scalar coefficients can be moved through an inner integral against a
-measure depending on the outer variable, then through the outer integral. The functions and
-coefficients take values in any `RCLike` field. -/
-theorem integral_integral_finset_sum_mul {Ω α ι 𝕜 : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace α] [RCLike 𝕜]
-    (P : Measure Ω) (κ : Ω → Measure α) (s : Finset ι) (c : ι → 𝕜) (f : ι → α → 𝕜)
-    (hinner : ∀ i ∈ s, ∀ ω, Integrable (f i) (κ ω))
-    (houter : ∀ i ∈ s, Integrable (fun ω => ∫ x, f i x ∂κ ω) P) :
-    ∫ ω, ∫ x, ∑ i ∈ s, c i * f i x ∂κ ω ∂P =
-      ∑ i ∈ s, c i * ∫ ω, ∫ x, f i x ∂κ ω ∂P :=
-  integral_integral_finset_sum_smul P κ s c f hinner houter
-
 /-- If finitely many functions have the same iterated integral, then that common value is the
 iterated integral of their average. -/
 theorem integral_integral_eq_inv_card_smul_sum_of_forall_eq {Ω α ι E : Type*}

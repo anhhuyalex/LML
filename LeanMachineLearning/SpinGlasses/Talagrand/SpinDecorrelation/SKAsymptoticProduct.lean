@@ -265,11 +265,12 @@ theorem sk_gibbs_marginal_totalVariation_le {N : ℕ} (hN : 0 < N) (β h q : ℝ
       (Measure.count.tilted (E g)).real {σ : Fin N → ℤˣ | ∀ i, σ (Fin.castLE hn i) = η i} =
       ∑ σ, Real.exp (E g σ) / (∑ b, Real.exp (E g b)) *
         (if ∀ i, ((σ (Fin.castLE hn i) : ℤ) : ℝ) = ((η i : ℤ) : ℝ) then 1 else 0) := fun g η => by
-    rw [← integral_indicator_one (Set.toFinite _).measurableSet, integral_count_tilted]
+    rw [← integral_indicator_one (Set.toFinite _).measurableSet, integral_count_tilted_smul]
+    simp only [smul_eq_mul]
     refine Finset.sum_congr rfl fun σ _ => ?_
     congr 1
     simp [Set.indicator_apply, Units.ext_iff]
-  simp only [hcyl, integral_count_tilted]
+  simp only [hcyl, integral_count_tilted_smul, smul_eq_mul]
   exact hint.trans (by
     have := mul_le_mul_of_nonneg_left hov' (mul_nonneg (by positivity : (0 : ℝ) ≤ 4 ^ n)
       (spinDecorrConst_nonneg n))

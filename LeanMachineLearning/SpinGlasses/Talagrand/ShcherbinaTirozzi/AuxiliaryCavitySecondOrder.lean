@@ -303,7 +303,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_mul_overlap_le
         dsimp only [K]
         simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, pow_two, div_eq_mul_inv]
         ring
-  exact (abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont
+  exact (norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont
     (fun v hv => ⟨deriv J v, hd v hv⟩) (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)).trans_eq (by rw [sub_zero, abs_one, mul_one])
 

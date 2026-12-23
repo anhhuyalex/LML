@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 
 /-!
 # The Gärtner–Ellis lower bound for finite sums of Gibbs weights
@@ -45,19 +46,16 @@ theorem eventually_exp_le_sum_exp_filter_of_tendsto_log_sum_exp {ι : Type*} {l 
   let _ (i : ι) : MeasurableSpace (K i) := ⊤
   set Z : ι → ℝ := fun i => ∑ k, Real.exp (E i k) with hZ
   have hZpos (i : ι) : 0 < Z i := Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hint (i : ι) : ∫ k, Real.exp (E i k) ∂Measure.count = Z i := by
-    simp [integral_fintype .of_finite, hZ]
   set ρ : ∀ i, Measure (K i) := fun i => Measure.count.tilted (E i)
   set ν : ι → Measure ℝ := fun i => (ρ i).map (X i)
   have hprob (i : ι) : IsProbabilityMeasure (ν i) := by
     have : IsProbabilityMeasure (ρ i) := isProbabilityMeasure_tilted .of_finite
     exact (Measure.isProbabilityMeasure_map_iff measurable_from_top.aemeasurable).2 this
   have hmgf (i : ι) (s : ℝ) : mgf id (ν i) s = (∑ k, Real.exp (E i k + s * X i k)) / Z i := by
-    rw [mgf_id_map measurable_from_top.aemeasurable, mgf, integral_tilted, hint,
-      integral_fintype .of_finite, Finset.sum_div]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Real.exp_add]
-    simp [div_mul_eq_mul_div]
+    rw [mgf_id_map measurable_from_top.aemeasurable, mgf]
+    rw [integral_count_tilted_smul, Finset.sum_div]
+    exact Finset.sum_congr rfl fun k _ => by
+      rw [smul_eq_mul, Real.exp_add, div_mul_eq_mul_div]
   have hcgf (t : ℝ) : Tendsto (fun i => (a i)⁻¹ * cgf id (ν i) (a i * t)) l
       (𝓝 (P t - P 0)) := by
     refine ((hP t).sub (hP 0)).congr fun i => ?_
@@ -79,11 +77,12 @@ theorem eventually_exp_le_sum_exp_filter_of_tendsto_log_sum_exp {ι : Type*} {l 
     simpa [hZ] using hP 0
   filter_upwards [hlow, hZlow, ha.eventually_gt_atTop 0] with i hi hiZ hai
   have hmass : (ν i).real G = (∑ k with X i k ∈ G, Real.exp (E i k)) / Z i := by
-    rw [map_measureReal_apply measurable_from_top hG.measurableSet,
-      ← integral_indicator_one (by trivial), integral_tilted, hint,
-      integral_fintype .of_finite, Finset.sum_div, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    by_cases hk : X i k ∈ G <;> simp [hk]
+    have hset : X i ⁻¹' G =
+        ((Finset.univ.filter fun k => X i k ∈ G : Finset (K i)) : Set (K i)) := by
+      ext k
+      simp
+    rw [map_measureReal_apply measurable_from_top hG.measurableSet, hset,
+      real_count_tilted_finset]
   have h1 : Real.exp (-(a i * (P 0 - (c + c') / 2))) ≤ (ν i).real G :=
     (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1 hi
   rw [hmass, le_div_iff₀ (hZpos i)] at h1

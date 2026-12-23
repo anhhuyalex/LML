@@ -181,7 +181,7 @@ theorem integral_theta_eq_replicas (E : κ → ℝ) (c : κ → κ → ℝ) (f :
           ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted E) := by
   have hmean : ∀ g : κ → ℝ, ∫ b, g b ∂(Measure.count.tilted E) =
       ∑ k, (Measure.count.tilted E).real {k} * g k := fun g => by
-    rw [integral_count_tilted]
+    simp only [integral_count_tilted_smul, smul_eq_mul]
     exact Finset.sum_congr rfl fun k _ => by rw [real_count_tilted_singleton]
   have hθ := fun σ : R → κ => theta_eq_pair_sum c (fun l => (Measure.count.tilted E).real {l}) σ
   simp only [hθ]

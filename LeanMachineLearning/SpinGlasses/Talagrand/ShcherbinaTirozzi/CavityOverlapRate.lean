@@ -545,7 +545,7 @@ private lemma abs_sub_one_le_div_sqrt {φ : ℝ → ℝ} {K_d K_c K t : ℝ} {N 
     (hder : ∀ s ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt φ d s ∧
       |d| ≤ K_d * Real.sqrt (K_c / ((N : ℝ) + 1)))
     (ht : t ∈ Icc (0 : ℝ) 1) : |φ t - φ 1| ≤ K / Real.sqrt ((N : ℝ) + 1) := by
-  have hmv := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
+  have hmv := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
     (x := 1) (y := t) ⟨zero_le_one, le_rfl⟩ ht
   have hle1 : |t - 1| ≤ 1 := by
     rw [abs_le]; constructor <;> linarith [ht.1, ht.2]
@@ -597,7 +597,7 @@ theorem exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le
     exact abs_sub_le_div_sqrt_of_small hN4 (hm t ht0 ht1).1 (hm 1 zero_le_one le_rfl).1
       (by dsimp only [K]; linarith [mul_nonneg hK_d.le (Real.sqrt_nonneg K_c)])
   have hD_lip : ∀ a b : ℝ, |deriv u a - deriv u b| ≤ D * |a - b| :=
-    abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD2
+    norm_sub_le_mul_norm_sub_of_norm_deriv_le hu2 hD2
   set f : (Fin 1 → ℝ^(N + 1)) → ℝ := fun σ => ((N : ℝ) + 1)⁻¹ * ‖σ 0‖ ^ 2
   have hfm : Measurable f := ((measurable_pi_apply (0 : Fin 1)).norm.pow_const 2).const_mul _
   have hfb : ∀ σ : Fin 1 → ℝ^(N + 1), |f σ| ≤ ((N : ℝ) + 1)⁻¹ * ∏ l : Fin 1, (1 + ‖σ l‖) ^ 2 := by
@@ -687,7 +687,7 @@ theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_le
     exact abs_sub_le_div_sqrt_of_small hN4 (hm t ht0 ht1).2 (hm 1 zero_le_one le_rfl).2
       (by dsimp only [K]; linarith [mul_nonneg hK_d.le (Real.sqrt_nonneg K_c)])
   have hD_lip : ∀ a b : ℝ, |deriv u a - deriv u b| ≤ D * |a - b| :=
-    abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD2
+    norm_sub_le_mul_norm_sub_of_norm_deriv_le hu2 hD2
   set f : (Fin 2 → ℝ^(N + 1)) → ℝ := fun p => ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
   have hfm : Measurable f :=
     ((measurable_pi_apply (0 : Fin 2)).inner (measurable_pi_apply (1 : Fin 2))).const_mul _
@@ -781,7 +781,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
   have hgrow := neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hD₁ huD
   have hf : Measurable f :=
     ((measurable_pi_apply a).inner (measurable_pi_apply b)).const_mul _
-  have hLip := abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD₂
+  have hLip := norm_sub_le_mul_norm_sub_of_norm_deriv_le hu2 hD₂
   have hmk : 1 ≤ (k : ℝ) := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hk
   have hstats :
       Integrable (fun d => ∫ σ, (f σ - m) ^ (2 * k) ∂(Measure.pi fun _ : J => G t d)) P ∧

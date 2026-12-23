@@ -403,7 +403,7 @@ theorem exists_good_parameters_forall_ghirlandaGuerra_perceptron {ι : Type*}
     split_ifs at hy with h
     · exact hbox _ y hy p
     · exact hy p (Set.mem_univ p)
-  · refine fun A hA => ?_
+  · refine tendsto_def.2 fun A hA => ?_
     obtain ⟨B, hB, hBA⟩ := mem_comap.1 (hS1 hA)
     filter_upwards [hB, hev] with i hi h
     have := hBA (show (⟨i, h⟩ : J) ∈ _ from hi)

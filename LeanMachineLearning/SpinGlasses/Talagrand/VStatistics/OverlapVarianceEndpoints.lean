@@ -68,7 +68,7 @@ theorem abs_sub_endpoints_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : Pa
     hfield.abs_le
     (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v f
   rw [← smartPathBase_eq] at hcont
-  have h := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo (C := C) hcont
+  have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo (C := C) hcont
     (fun t ht => by
       have hd := hasDerivAt_integral_integral_pi_pairFieldEnergy (N := N) (M := M)
           (ρ := (Measure.count : Measure (PerceptronSpin N))) (R := Fin 2) ht

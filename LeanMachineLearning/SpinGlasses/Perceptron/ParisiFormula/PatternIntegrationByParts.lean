@@ -417,6 +417,7 @@ theorem integral_patternArray_correction_add_covariance_eq_of_tendsto {ι : Type
     ((hle hD₁).mono fun i hi => (hae i (by fun_prop) fun ω σ =>
       abs_overlap_mul_patternCovariance_le hu'b _ _ _).mono fun X hX => hX.trans hi) ?_
   refine tendsto_const_nhds.congr' (hN.mono fun i hNi => ?_)
+  dsimp only
   rw [hΛ i, integral_patternArray_correction_add_covariance_eq hNi (hH i) hu hu' huB hu'b
     hu''b hxu', sub_self]
 

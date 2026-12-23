@@ -17,8 +17,7 @@ If the Stieltjes transforms of random probability measures `μ i ω` on `ℝ` co
 of a probability measure `ρ` at every point of the upper half plane, then `μ i → ρ` weakly in mean:
 `E |∫ f dμ i - ∫ f dρ| → 0` for every bounded continuous `f`
 (`tendsto_integral_norm_integral_sub_of_resolventTransform`). This is how limit spectral densities
-are read off resolvents in random matrix theory. For deterministic measures it is an equivalence
-(`ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform`).
+are read off resolvents in random matrix theory.
 
 The proof smooths the test function by the Cauchy kernel:
 
@@ -284,33 +283,5 @@ theorem tendsto_integral_norm_integral_sub_of_resolventTransform (hμ : ∀ i, M
     (fun _ hg hgc => tendsto_integral_norm_integral_sub_of_hasCompactSupport hμ h hg hgc) hf hC
 
 end Random
-
-/-- **The Stieltjes continuity theorem**: probability measures on `ℝ` converge weakly if and only if
-their Stieltjes transforms converge at every point of the upper half plane. -/
-theorem ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform {ι : Type*}
-    {l : Filter ι} [l.IsCountablyGenerated] {μs : ι → ProbabilityMeasure ℝ}
-    {μ : ProbabilityMeasure ℝ} :
-    Tendsto μs l (𝓝 μ) ↔ ∀ z : ℂ, 0 < z.im →
-      Tendsto (fun i => resolventTransform (A := ℂ) (μs i : Measure ℝ) z) l
-        (𝓝 (resolventTransform (A := ℂ) (μ : Measure ℝ) z)) := by
-  constructor
-  · intro h z hz
-    have hc : Continuous fun x : ℝ => resolvent z x := by
-      simp only [resolvent_ofReal]
-      refine Continuous.inv₀ (by fun_prop) fun x hx => hz.ne' ?_
-      simpa using congrArg Complex.im hx
-    simp only [resolventTransform_apply]
-    exact (ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 h
-      (BoundedContinuousFunction.ofNormedAddCommGroup _ hc _
-        fun x => norm_resolvent_ofReal_le hz.ne' x)
-  · intro h
-    rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
-    intro f
-    have hf := tendsto_integral_norm_integral_sub_of_resolventTransform
-      (P := fun _ : ι => Measure.dirac ()) (μ := fun i _ => (μs i : Measure ℝ))
-      (ρ := (μ : Measure ℝ)) (fun _ => measurable_const) (fun z hz => by
-        simpa only [integral_dirac] using tendsto_iff_norm_sub_tendsto_zero.1 (h z hz))
-      f.continuous f.norm_coe_le_norm
-    exact tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [integral_dirac] using hf)
 
 end MeasureTheory

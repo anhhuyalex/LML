@@ -123,7 +123,7 @@ private lemma abs_sub_linear_clt_ref_le
           exact mul_le_mul (mul_le_mul_of_nonneg_left hB (mul_nonneg hc0 (sq_nonneg ε)))
             (hind t ⟨ht.1.le, ht.2.le⟩) (abs_nonneg _) (by positivity)
       _ = K_lip := by dsimp only [K_lip]; rw [← hε_split]; ring
-  have hinc := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hΔ_cont hΔ_der
+  have hinc := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hΔ_cont hΔ_der
     (left_mem_Icc.2 zero_le_one) hs
   have hs_le1 : |s - 0| ≤ 1 := by rw [sub_zero, abs_of_nonneg hs.1]; exact hs.2
   have hK0 : 0 ≤ K_lip := by dsimp only [K_lip]; positivity

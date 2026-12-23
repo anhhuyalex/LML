@@ -638,7 +638,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_one_le_div_of_rs
         simp only [div_eq_mul_inv]
         ring
       _ = _ := by rw [Real.sq_sqrt hn0.le]
-  have hv := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
+  have hv := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
     (show (1 : ℝ) ∈ Icc 0 1 from ⟨zero_le_one, le_rfl⟩) ht
   have hzero : Ψ 1 = 0 := (hShift 1 ⟨zero_le_one, le_rfl⟩).trans (sub_self c)
   have htime : |t - 1| ≤ 1 := by rw [abs_of_nonpos (sub_nonpos.mpr ht.2)]; linarith [ht.1]

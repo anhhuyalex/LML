@@ -19,7 +19,7 @@ averages are controlled uniformly in `s`, the increment over `[0, π/2]` is cont
   `X₂ ≤ e^{8p} r`, `X₃ ≤ 2p`;
 * `Real.exists_angle_le_pi_div_two_of_cos_sin_eq`: a representative of an angle in
   `[π/2 - 2π, π/2]`;
-* `Real.abs_sub_le_of_abs_deriv_le_bracket`: the increment
+* `Real.norm_sub_le_of_norm_deriv_le_bracket`: the increment
   `|ψ(π/2) - ψ(a)| ≤ 48 π e⁶ p (...)` over `[a, π/2]`, `π/2 - a ≤ 2π`.
 -/
 
@@ -117,21 +117,5 @@ theorem norm_sub_le_of_norm_deriv_le_bracket {E : Type*} [NormedAddCommGroup E]
     _ ≤ 24 * exp 6 * p * (√a * √r + c * (2 * p)) * (2 * π) :=
         mul_le_mul_of_nonneg_left hlen hC
     _ = _ := by ring
-
-/-- **The integration of the bound on `ψ'` over `[a, π/2]`, for a real function.** The real case
-of `norm_sub_le_of_norm_deriv_le_bracket`: if `|ψ'(s)|` obeys the same bound, then
-`|ψ(π/2) - ψ(a)| ≤ 48 π e⁶ p (√a √r + c (2p))`. -/
-theorem abs_sub_le_of_abs_deriv_le_bracket {ψ : ℝ → ℝ} {a₀ : ℝ} (ha₀ : a₀ ≤ π / 2)
-    (ha₀' : π / 2 - a₀ ≤ 2 * π) (hder : ∀ s, HasDerivAt ψ (deriv ψ s) s)
-    {X₁ X₂ X₃ : ℝ → ℝ} {A B a r p c : ℝ}
-    (hb : ∀ s ∈ Set.Icc a₀ (π / 2), |deriv ψ s| ≤ 2 * 1 * (2 * 1 + 1) *
-      (1 * (A * B ^ 2 * |sin s * cos s|)) * (√(X₁ s) * √(X₂ s) + c * X₃ s))
-    (hA0 : 0 ≤ A) (hA : A ≤ 2 * p) (hB : B ^ 2 ≤ 4)
-    (h1 : ∀ s ∈ Set.Icc a₀ (π / 2), X₁ s ≤ exp (4 * p) * a)
-    (h2 : ∀ s ∈ Set.Icc a₀ (π / 2), X₂ s ≤ exp (8 * p) * r)
-    (h3 : ∀ s ∈ Set.Icc a₀ (π / 2), X₃ s ≤ 2 * p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    (hc : 0 ≤ c) (ha : 0 ≤ a) (hr : 0 ≤ r) :
-    |ψ (π / 2) - ψ a₀| ≤ 48 * π * exp 6 * p * (√a * √r + c * (2 * p)) :=
-  norm_sub_le_of_norm_deriv_le_bracket ha₀ ha₀' hder hb hA0 hA hB h1 h2 h3 hp0 hp1 hc ha hr
 
 end Real

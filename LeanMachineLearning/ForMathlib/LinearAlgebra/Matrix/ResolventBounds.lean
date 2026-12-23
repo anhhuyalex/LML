@@ -10,6 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Analysis.Matrix.Resolvent.RankBound
+public import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Elementary bounds on the resolvent of a Hermitian matrix
@@ -22,6 +24,8 @@ satisfies, without the spectral theorem,
 
 These are the bounds that make the cavity method quantitative: no smallness of the off-diagonal
 entries of `R` is assumed, only the Frobenius bound is used.
+
+Changing one column of `X` moves the resolvent trace of `c X Xᴴ` by at most `2/|η|`.
 -/
 
 @[expose] public section
@@ -233,6 +237,30 @@ theorem norm_inv_card_mul_trace_inv_le (hA : A.IsHermitian) (hz : z.im ≠ 0) :
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 end Matrix.IsHermitian
+
+namespace Matrix
+
+/-- Changing one column of `X` moves the resolvent trace of `c X Xᴴ` by at most
+`2 / |Im z|` for any real scale `c`. -/
+theorem norm_trace_inv_smul_mul_conjTranspose_sub_le {m n : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] {z : ℂ} (hz : z.im ≠ 0) (c : ℝ) {X Y : Matrix m n ℂ} (j : n)
+    (h : ∀ l ≠ j, X.col l = Y.col l) :
+    ‖(((c : ℂ) • (X * Xᴴ) - z • 1)⁻¹).trace - (((c : ℂ) • (Y * Yᴴ) - z • 1)⁻¹).trace‖ ≤
+      2 * |z.im|⁻¹ := by
+  have hX := (isHermitian_mul_conjTranspose_self X).smul (Complex.conj_ofReal c)
+  have hY := (isHermitian_mul_conjTranspose_self Y).smul (Complex.conj_ofReal c)
+  have hrank : ((c : ℂ) • (X * Xᴴ) - (c : ℂ) • (Y * Yᴴ)).rank ≤ 2 := by
+    rw [← smul_sub]
+    by_cases hc : (c : ℂ) = 0
+    · simp [hc]
+    rw [rank_smul_of_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero hc)]
+    exact (rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le X Y).trans
+      (Nat.mul_le_mul_left 2 (rank_sub_le_one_of_col_eq X Y j h))
+  refine (hX.norm_trace_inv_sub_smul_one_sub_le_rank hY hz).trans ?_
+  rw [div_eq_mul_inv]
+  exact mul_le_mul_of_nonneg_right (by exact_mod_cast hrank) (by positivity)
+
+end Matrix
 
 namespace Matrix.PosSemidef
 

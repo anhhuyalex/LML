@@ -534,9 +534,7 @@ Lean statements are model-free, for any finite index type $I$, in
 introduce no definition.
 
 \begin{lemma}[Talagrand Lemma~6.3.2]\label{lem:sg-tal:diluted-average-affine}
-  \lean{sum_prod_update_mul_eq, sum_prod_update_zero_mul_coord, prod_update_one_add_mul,
-    prod_update_sign, two_mul_sum_eq_sum_update_add, sum_prod_one_add_mul_div_two,
-    prod_one_add_mul_div_two_nonneg, abs_sum_prod_mul_le, sum_prod_mul_pos, abs_le_one_update}
+  \lean{sum_prod_update_smul_eq, sum_prod_update_zero_mul_coord, prod_update_one_add_mul, prod_update_sign, two_mul_sum_eq_sum_update_add, sum_prod_one_add_mul_div_two, prod_one_add_mul_div_two_nonneg, abs_sum_prod_mul_le, sum_prod_mul_pos, abs_le_one_update}
   \leanok
 \talsource{Section~6.3, Lemma~6.3.2, (6.53)--(6.54)}
 The weights are nonnegative and sum to $1$. The function $t\mapsto\langle f\rangle_{\mathbf x[i\mapsto t]}$

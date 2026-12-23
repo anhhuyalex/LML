@@ -17,7 +17,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMe
 # Stein's lemma (Gaussian integration by parts)
 
 For a centered Gaussian `g ~ 𝒩(0, v)` and a differentiable `F`,
-`𝔼[g F(g)] = v 𝔼[F'(g)]` (`integral_id_mul_gaussianReal_eq`, Panchenko Eq. (1.19)).  It is
+`𝔼[g F(g)] = v 𝔼[F'(g)]` (`integral_id_smul_gaussianReal_eq`, Panchenko Eq. (1.19)).  It is
 Mathlib's improper integration by parts (`integral_mul_deriv_eq_deriv_mul_of_integrable`) applied
 to `F` and the Gaussian density, whose derivative is `-(x / v) p(x)`.
 
@@ -144,15 +144,6 @@ theorem integral_id_smul_gaussianReal_eq {E : Type*} [NormedAddCommGroup E] [Nor
   congr 1
   field_simp
 
-/-- **Stein's lemma (Panchenko Eq. (1.19)):** for `g ~ 𝒩(0, v)` and `F` differentiable with
-`g F(g)` and `F'(g)` integrable, `𝔼[g F(g)] = v 𝔼[F'(g)]`. -/
-theorem integral_id_mul_gaussianReal_eq (v : ℝ≥0) {F F' : ℝ → ℝ}
-    (hF : ∀ x, HasDerivAt F (F' x) x)
-    (hxF : Integrable (fun x => x * F x) (gaussianReal 0 v))
-    (hF' : Integrable F' (gaussianReal 0 v)) :
-    ∫ x, x * F x ∂gaussianReal 0 v = v * ∫ x, F' x ∂gaussianReal 0 v :=
-  integral_id_smul_gaussianReal_eq v hF hxF hF'
-
 /-- **Gaussian integration by parts for an affine composition**, vector-valued:
 `𝔼 [z • F(S₀ + c z)] = (v c) • 𝔼 [F'(S₀ + c z)]` for `z ~ 𝒩(0, v)`. -/
 theorem integral_id_smul_comp_affine_gaussianReal {E : Type*} [NormedAddCommGroup E]
@@ -168,22 +159,12 @@ theorem integral_id_smul_comp_affine_gaussianReal {E : Type*} [NormedAddCommGrou
   have h2' : Integrable (fun z => c • F' (S₀ + c * z)) (gaussianReal 0 v) := h2.smul c
   rw [integral_id_smul_gaussianReal_eq v hd h1 h2', integral_smul, smul_smul]
 
-/-- **Gaussian integration by parts for an affine composition:**
-`𝔼 [z F(S₀ + c z)] = v c 𝔼 [F'(S₀ + c z)]` for `z ~ 𝒩(0, v)`. -/
-theorem integral_id_mul_comp_affine_gaussianReal (v : ℝ≥0) {F F' : ℝ → ℝ}
-    (hF : ∀ x, HasDerivAt F (F' x) x) (S₀ c : ℝ)
-    (h1 : Integrable (fun z => z * F (S₀ + c * z)) (gaussianReal 0 v))
-    (h2 : Integrable (fun z => F' (S₀ + c * z)) (gaussianReal 0 v)) :
-    ∫ z, z * F (S₀ + c * z) ∂gaussianReal 0 v =
-      (v : ℝ) * c * ∫ z, F' (S₀ + c * z) ∂gaussianReal 0 v :=
-  integral_id_smul_comp_affine_gaussianReal v hF S₀ c h1 h2
-
 /-- **The moment recurrence of a centered Gaussian:** `𝔼 g^{k+2} = v (k + 1) 𝔼 g^k` for
 `g ∼ 𝒩(0, v)`, from Stein's lemma with `F (x) = x^{k+1}`. -/
 theorem integral_pow_add_two_gaussianReal_zero (v : ℝ≥0) (k : ℕ) :
     ∫ x : ℝ, x ^ (k + 2) ∂(gaussianReal 0 v) =
       (v : ℝ) * (k + 1 : ℝ) * ∫ x : ℝ, x ^ k ∂(gaussianReal 0 v) := by
-  have h := integral_id_mul_gaussianReal_eq v (F := fun x : ℝ => x ^ (k + 1))
+  have h := integral_id_smul_gaussianReal_eq v (F := fun x : ℝ => x ^ (k + 1))
     (F' := fun x => (k + 1 : ℝ) * x ^ k) (fun x => by simpa using hasDerivAt_pow (k + 1) x)
     (by simpa [pow_succ'] using integrable_pow_gaussianReal 0 v (k + 2))
     ((integrable_pow_gaussianReal 0 v k).const_mul _)

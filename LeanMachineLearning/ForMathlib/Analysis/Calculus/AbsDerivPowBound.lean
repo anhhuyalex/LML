@@ -14,8 +14,8 @@ public import Mathlib.Analysis.Calculus.MeanValue
 # Bounding a function by a power bound on its derivative
 
 If `g 0 = 0` and `‖g' t‖ ≤ c * |t| ^ k` everywhere, then `‖g u‖ ≤ c * |u| ^ (k + 1) / (k + 1)`
-(`norm_le_of_norm_deriv_le_pow`, for `g` valued in any real normed space; the real case is
-`abs_le_of_abs_deriv_le_pow`). This is the elementary induction step behind Taylor remainder
+(`norm_le_of_norm_deriv_le_pow`, for `g` valued in any real normed space). This is the elementary
+induction step behind Taylor remainder
 bounds with a uniform bound on the top derivative.
 -/
 
@@ -60,18 +60,3 @@ theorem norm_le_of_norm_deriv_le_pow {g g' : ℝ → E} (hg : ∀ t, HasDerivAt 
       (by linarith)
     simpa using this
 
-/-- One-sided version of `abs_le_of_abs_deriv_le_pow`: for `u ≥ 0` only the derivative and its
-bound at `t ≥ 0` are used. Real case of `norm_le_of_norm_deriv_le_pow_of_nonneg`. -/
-theorem abs_le_of_abs_deriv_le_pow_of_nonneg {g g' : ℝ → ℝ}
-    (hg : ∀ t, 0 ≤ t → HasDerivAt g (g' t) t)
-    (h0 : g 0 = 0) {c : ℝ} {k : ℕ} (hc : ∀ t, 0 ≤ t → |g' t| ≤ c * t ^ k) {u : ℝ} (hu : 0 ≤ u) :
-    |g u| ≤ c * u ^ (k + 1) / (k + 1) :=
-  norm_le_of_norm_deriv_le_pow_of_nonneg hg h0 hc hu
-
-/-- **A derivative bound by a power gives a function bound.** If `g 0 = 0` and
-`|g' t| ≤ c * |t| ^ k` for all `t`, then `|g u| ≤ c * |u| ^ (k + 1) / (k + 1)`.
-Real case of `norm_le_of_norm_deriv_le_pow`. -/
-theorem abs_le_of_abs_deriv_le_pow {g g' : ℝ → ℝ} (hg : ∀ t, HasDerivAt g (g' t) t)
-    (h0 : g 0 = 0) {c : ℝ} {k : ℕ} (hc : ∀ t, |g' t| ≤ c * |t| ^ k) (u : ℝ) :
-    |g u| ≤ c * |u| ^ (k + 1) / (k + 1) :=
-  norm_le_of_norm_deriv_le_pow hg h0 hc u

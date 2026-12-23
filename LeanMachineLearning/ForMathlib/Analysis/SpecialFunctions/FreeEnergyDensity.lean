@@ -104,7 +104,7 @@ private lemma cgf_count_neg_and_integral [MeasurableSpace α] [MeasurableSinglet
       ∫ x, H x ∂(Measure.count.tilted fun x => -β * H x) =
         (∑ x, Real.exp (-(β * H x)) * H x) / ∑ x, Real.exp (-(β * H x)) := by
   refine ⟨by rw [cgf, mgf_count]; simp only [neg_mul], ?_⟩
-  rw [integral_count_tilted, Finset.sum_div]
+  simp only [integral_count_tilted_smul, smul_eq_mul, Finset.sum_div]
   exact Finset.sum_congr rfl fun x _ => by simp only [neg_mul]; rw [div_mul_eq_mul_div]
 
 /-- **Differential form of (1.28)** (Krzakala--Zdeborová, Appendix 1.A): the free energy density

@@ -36,7 +36,7 @@ by `ProbabilityTheory.integral_tilted_mul_self`.
 
 ## Main declarations
 
-* `MeasureTheory.integral_count_tilted`, `MeasureTheory.real_count_tilted_singleton`:
+* `MeasureTheory.integral_count_tilted_smul`, `MeasureTheory.real_count_tilted_singleton`:
   the Gibbs average `⟨g⟩ = ∑ₐ G(a) g(a)` and the Gibbs weight `G(a) = exp (β H a) / Z(β)`.
 * `MeasureTheory.hasDerivAt_log_sum_exp`: `(d/dβ) log Z(β) = ⟨H⟩`.
 * `MeasureTheory.hasDerivAt_integral_log_sum_exp`: for a random energy with integrable coordinates,
@@ -91,7 +91,8 @@ theorem log_integral_count_tilted [Nonempty α] (f F : α → ℝ) (hF : ∀ a, 
   have hZ : 0 < ∑ a, Real.exp (f a) := by
     simpa using sum_exp_mul_pos f (fun _ => 1) fun _ => one_pos
   have hZF := sum_exp_mul_pos f F hF
-  rw [integral_count_tilted, ← Real.log_div hZF.ne' hZ.ne', Finset.sum_div]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
+  rw [← Real.log_div hZF.ne' hZ.ne', Finset.sum_div]
   simp_rw [div_mul_eq_mul_div]
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
@@ -160,7 +161,7 @@ theorem integral_prod_count_tilted (f : α → ℝ) (Θ : α → α → ℝ) :
       ((Measure.count.tilted f).prod (Measure.count.tilted f)) :=
     Integrable.of_finite
   rw [integral_prod _ hi]
-  simp_rw [integral_count_tilted, Finset.mul_sum, mul_assoc]
+  simp_rw [integral_count_tilted_smul, smul_eq_mul, Finset.mul_sum, mul_assoc]
 
 /-- Double sum expansion of the product of two tilted counting measures with explicit partition
 prefactor. -/
@@ -184,7 +185,7 @@ theorem mul_integral_count_tilted [Nonempty α] (f g : α → ℝ) :
       ∑ a, Real.exp (f a) * g a := by
   have hZ : 0 < ∑ c, Real.exp (f c) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  rw [integral_count_tilted, Finset.mul_sum]
+  simp only [integral_count_tilted_smul, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [← mul_assoc, mul_div_cancel₀ _ hZ.ne']
 
@@ -503,7 +504,7 @@ theorem hasDerivAt_log_sum_exp_path {f : ℝ → α → ℝ} {f' : α → ℝ} {
   have hpos : 0 < ∑ a, Real.exp (f t a) :=
     Finset.sum_pos (fun a _ => Real.exp_pos _) univ_nonempty
   convert hS.log hpos.ne' using 1
-  rw [integral_count_tilted, Finset.sum_div]
+  rw [integral_count_tilted_smul, Finset.sum_div]
   exact Finset.sum_congr rfl fun a _ => by ring
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f f' : ℝ → Ω → α → ℝ} {t : ℝ}
@@ -523,7 +524,7 @@ theorem hasDerivAt_integral_log_sum_exp_path (hS : S ∈ 𝓝 t)
     HasDerivAt (fun s => ∫ ω, Real.log (∑ a, Real.exp (f s ω a)) ∂μ)
       (∫ ω, ∫ a, f' t ω a ∂(Measure.count.tilted fun a => f t ω a) ∂μ) t := by
   have hF' : AEMeasurable (fun ω => ∫ a, f' t ω a ∂(Measure.count.tilted fun a => f t ω a)) μ := by
-    simp_rw [integral_count_tilted]
+    simp_rw [integral_count_tilted_smul]
     exact Finset.aemeasurable_fun_sum _ fun a _ =>
       (((hmeas t a).exp).div (Finset.aemeasurable_fun_sum _ fun c _ => (hmeas t c).exp)).mul
         (hmeas' a)

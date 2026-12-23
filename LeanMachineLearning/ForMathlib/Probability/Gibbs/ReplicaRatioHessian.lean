@@ -192,7 +192,7 @@ theorem hasDerivAt_replicaRatio_param {ψ : ℝ → ℝ → ℝ} {dψ : ℝ → 
       (fun a => Real.log (w a) + Real.log (ψ t (y a)))) =
       ∑ l, dψ (y l) / ψ t (y l) * (Measure.count.tilted
         (fun a => Real.log (w a) + Real.log (ψ t (y a)))).real {l} := by
-    rw [integral_count_tilted]
+    simp only [integral_count_tilted_smul, smul_eq_mul]
     exact Finset.sum_congr rfl fun l _ => by rw [real_count_tilted_singleton]; ring
   rw [hmean]
   simp_rw [← integral_const_mul]

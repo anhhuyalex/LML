@@ -548,7 +548,9 @@ theorem integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp (m σ : ℝ) :
     · rw [show (|m| + |σ|) * B * (1 + |z|) ^ 2 =
         ((|m| + |σ|) * (1 + |z|)) * (B * (1 + |z|)) by ring]
       exact mul_le_mul (hW z) (hAb z) (abs_nonneg _) (by positivity)
-  rw [integral_id_mul_gaussianReal_eq 1 hdiff h1 h2, NNReal.coe_one, one_mul, integral_const_mul]
+  have h := integral_id_smul_gaussianReal_eq 1 hdiff h1 h2
+  simp only [smul_eq_mul, NNReal.coe_one, one_mul] at h
+  rw [h, integral_const_mul]
 
 /-- The integration by parts identity solved for `J = 𝔼 [z A (m + σ z)]`:
 `(1 + σ²) J = σ (𝔼 A² - m 𝔼 A)`. -/

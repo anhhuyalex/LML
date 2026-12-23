@@ -24,9 +24,7 @@ Talagrand's Chapter 1.
 * `SpinGlasses.FinPairs`, `SpinGlasses.cast_card_finPairs`: the pairs `i < j` in `Fin N`, of
   which there are `N.choose 2 = N (N - 1) / 2` (`TauCeti.card_finStrictUpper`: `FinPairs N` is
   Tau Ceti's `FinStrictUpper N`).
-* `SpinGlasses.sum_fin_symm_eq_diag_add_two_sum_finPairs`,
-  `SpinGlasses.sum_finPairs_mul_eq_sub_sum_sq_div_two`: symmetric double sums and squares of sums
-  in terms of sums over pairs.
+* `SpinGlasses.sum_finPairs_mul_eq_sub_sum_sq_div_two`: the quadratic sum over pairs.
 * `SpinGlasses.finPairsSuccEquiv`: a pair of sites in `Fin (N + 1)` is either a pair of old sites
   or an edge to the last site.
 * `SpinGlasses.sum_finPairs_succ_cavity`: the corresponding split of a pair interaction.
@@ -51,27 +49,14 @@ theorem cast_card_finPairs (N : ℕ) :
   rw [TauCeti.card_finStrictUpper]
   exact Nat.cast_choose_two (K := ℝ) N
 
-/-- A symmetric double sum is the diagonal plus twice the sum over pairs `ℓ < ℓ'`. -/
-theorem sum_fin_symm_eq_diag_add_two_sum_finPairs (n : ℕ) (f : Fin n → Fin n → ℝ)
-    (hf : ∀ l l', f l l' = f l' l) :
-    ∑ l, ∑ l', f l l' = ∑ l, f l l + 2 * ∑ p : FinPairs n, f p.val.1 p.val.2 := by
-  have h1 : ∑ l, ∑ l', f l l' = ∑ l, ∑ l', ((if l = l' then f l l' else 0) +
-      (if l = l' then 0 else f l l')) :=
-    Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun l' _ => by
-      by_cases h : l = l' <;> simp [h]
-  rw [h1]
-  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  rw [sum_sum_offDiag_eq_two_sum_lt f hf,
-    ← sum_filter_lt_eq_sum_subtype fun p : Fin n × Fin n => f p.1 p.2]
-
 /-- The off-diagonal part of a quadratic sum is half the difference between the square of
 the full sum and the sum of squares. -/
 theorem sum_finPairs_mul_eq_sub_sum_sq_div_two (N : ℕ) (x : Fin N → ℝ) :
     ∑ p : FinPairs N, x p.val.1 * x p.val.2 =
       ((∑ i, x i) ^ 2 - ∑ i, x i ^ 2) / 2 := by
-  have h := sum_fin_symm_eq_diag_add_two_sum_finPairs N (fun l l' => x l * x l')
+  have h := TauCeti.sum_symmetric_pairs (fun l l' => x l * x l')
     fun l l' => mul_comm _ _
-  simp only [← Finset.sum_mul_sum, ← sq] at h
+  simp only [← Finset.sum_mul_sum, ← sq, two_nsmul, ← two_mul] at h
   linarith
 
 private theorem oldPair_injective (N : ℕ) : Function.Injective (fun p : FinPairs N =>

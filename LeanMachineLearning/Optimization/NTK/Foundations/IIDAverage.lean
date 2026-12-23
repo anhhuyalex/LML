@@ -19,8 +19,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Pi
 /-!
 # Empirical averages of i.i.d. samples
 
-Generic probability facts with no neural-network content: the strong law for an i.i.d. sequence
-drawn from a probability measure `ν` (as a statement on the infinite product measure), and
+Generic probability facts with no neural-network content: entrywise almost-sure convergence of
+matrices, and
 expectation, variance and Chebyshev bounds for the empirical average of an `ℒ²` observable under
 a finite product probability measure.
 -/
@@ -30,24 +30,6 @@ open Real MeasureTheory ProbabilityTheory Filter ConvexOpt
 open scoped RealInnerProductSpace Matrix
 
 namespace NTK
-
-/-- The strong law for empirical averages of a measurable integrable observable
-over an i.i.d. sequence drawn from an arbitrary probability measure `ν`, with the average written
-over `Fin n` (`ProbabilityTheory.ae_tendsto_mean_infinitePi` is the `Finset.range` form). -/
-lemma iid_average_tendsto_integral {Ω : Type*} [MeasurableSpace Ω]
-    (ν : Measure Ω) [IsProbabilityMeasure ν]
-    (g : Ω → ℝ)
-    (hg_meas : Measurable g)
-    (hg_int : Integrable g ν) :
-    ∀ᵐ seq : ℕ → Ω ∂(Measure.infinitePi fun _ : ℕ => ν),
-      Filter.Tendsto
-        (fun n : ℕ => (n : ℝ)⁻¹ * ∑ j : Fin n, g (seq j))
-        Filter.atTop
-        (nhds (∫ ω, g ω ∂ν)) := by
-  filter_upwards [ProbabilityTheory.ae_tendsto_mean_infinitePi ν hg_meas hg_int] with seq hseq
-  convert hseq using 1
-  ext width
-  rw [Fin.sum_univ_eq_sum_range (fun i => g (seq i)) width]
 
 /-- Almost-sure convergence of a sequence of matrices follows from almost-sure convergence of
 each entry (the index types are finite, so the countably many null sets can be merged). -/

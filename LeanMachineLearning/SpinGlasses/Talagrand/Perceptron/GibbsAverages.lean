@@ -22,7 +22,7 @@ on this disorder, as does the derivative product in Talagrand's (2.10).
 The regularity hypothesis (2.7) is written directly as
 `∀ j < 3, Differentiable ℝ (iteratedDeriv j u)` and
 `∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D`.
-The shared `lipschitzWith_iteratedDeriv_of_forall_abs_le` makes `u`, `u'` and `u''` Lipschitz.
+The shared `lipschitzWith_iteratedDeriv_of_forall_norm_le` makes `u`, `u'` and `u''` Lipschitz.
 In particular they are measurable. No continuity of `u'''` is imposed. The finite-state
 integrability below needs only measurability of `u`; no uniform energy bound is necessary.
 The law `μ` of the disorder is arbitrary (finite for integrability, a probability measure for the

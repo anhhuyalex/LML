@@ -116,16 +116,13 @@ theorem sum_smul_sub_avg {R E : Type*} [Ring R] [AddCommGroup E] [Module R E] {w
     (hw1 : ∑ a, w a = 1) (f : α → E) : ∑ a, w a • (f a - ∑ b, w b • f b) = 0 := by
   simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw1, one_smul, sub_self]
 
-/-- A centred function has zero Gibbs average (in any ring). -/
-theorem sum_mul_sub_avg {R : Type*} [Ring R] {w : α → R} (hw1 : ∑ a, w a = 1) (f : α → R) :
-    ∑ a, w a * (f a - ∑ b, w b * f b) = 0 :=
-  sum_smul_sub_avg hw1 f
-
 /-- Two independent replicas of a centred function average to zero (in any commutative ring). -/
 theorem sum_sum_mul_centered {R : Type*} [CommRing R] {w : α → R} (hw1 : ∑ a, w a = 1)
     (f : α → R) :
     ∑ a, ∑ b, w a * w b * ((f a - ∑ c, w c * f c) * (f b - ∑ c, w c * f c)) = 0 := by
-  rw [← sq_sum_mul_eq, sum_mul_sub_avg hw1, zero_pow two_ne_zero]
+  have h := sum_smul_sub_avg hw1 f
+  simp only [smul_eq_mul] at h
+  rw [← sq_sum_mul_eq, h, zero_pow two_ne_zero]
 
 section LinearOrderedCommRing
 

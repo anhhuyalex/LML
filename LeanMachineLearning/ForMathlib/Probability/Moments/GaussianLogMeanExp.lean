@@ -182,9 +182,9 @@ theorem integral_id_mul_comp_tilted_gaussianReal (hU : Differentiable ℝ U)
     · refine (norm_add_le _ _).trans (add_le_add (hC' _) ?_)
       rw [norm_mul, norm_mul]
       exact mul_le_mul_of_nonneg_left (mul_le_mul (hD _) (hC _) (norm_nonneg _) hD0) (norm_nonneg _)
-  have h := integral_id_mul_comp_affine_gaussianReal 1 hd x δ
+  have h := integral_id_smul_comp_affine_gaussianReal 1 hd x δ
     (h1.congr (ae_of_all _ fun y => by simp only [smul_eq_mul]; ring)) h2
-  simp only [NNReal.coe_one, one_mul] at h
+  simp only [smul_eq_mul, NNReal.coe_one, one_mul] at h
   rw [integral_tilted_eq_div, integral_tilted_eq_div, ← mul_div_assoc, ← h]
   simp only [mul_assoc]
 

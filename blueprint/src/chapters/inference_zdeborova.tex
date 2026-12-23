@@ -47,19 +47,16 @@ replica computation.
 \item For finitely many spin states, the existence of a field with prescribed mean occupation numbers
 (Proposition~\ref{prop:inference-zk:log-sum-exp-shift}).
 \item The susceptibility identity (1.11): Proposition~\ref{prop:inference-zk:cw-susceptibility}.
+\item Almost sure spectral convergence for Exercise~3.1:
+Theorem~\ref{thm:inference-zk:mp-almost-sure}.
 \item The absence of a field derivative of the Curie--Weiss pressure at $h'=0$, $\beta>1$, and its one-sided derivatives
 $\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_one\_lt} and
 \texttt{hasDerivWithinAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_one\_lt}.
 \end{itemize}
 \emph{B. Not proved yet, and planned} (the tasks are listed in \texttt{docs/Zdeborova\_plan.md}).
 \begin{itemize}
-\item Chapter~1: the Potts model of Exercise~1.6; the one-step
-magnetization drift of the Glauber dynamics in Exercise~1.5~(b) (the passage to an ordinary differential equation needs a
-concentration argument that the notes do not give); the Landau expansion and critical slowing down of Appendix~1.B; the two
-counterexamples of the errata and the infinite-entropy example.
-\item Chapter~2: the exponential deviation bound for $\Phi_N$.
-\item Chapters~3 to~6: almost sure (not only mean) convergence in Exercise~3.1; the variational parametrization and zero
-temperature limit of Section~4.2; the equivalence of the two random graph models in Section~6.
+\item Chapters~4 to~6: the zero-temperature limit of Section~4.2
+and the equivalence of the two random graph models in Section~6.
 \item Chapters~7 to~9: the I-MMSE relation for a prior with only a finite second moment; the Wishart analogue of the spike
 limit theorem; the overlap concentration behind (9.13) and (9.28) (plan: Remark~\ref{rem:inference-zk:plan-overlap}); state evolution
 for approximate message passing (Theorem~16; plan: Remark~\ref{rem:inference-zk:plan-state-evolution}).
@@ -76,6 +73,9 @@ a theorem, it is proved by another route (group A).
 \item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 (cavity construction on random graphs,
 self-averaging of cavity magnetizations, the matching upper bound) and the identification of metastable branches in
 Chapter~6. Proving them is research beyond the notes and is not attempted.
+\item The differential equation $\frac{d}{dt}\langle m\rangle=-\langle m\rangle+\tanh\langle m\rangle$ of Exercise~1.5: the one-step
+drift is Proposition~\ref{prop:inference-zk:glauber-drift}; closing it on $\langle m\rangle$ needs a concentration that the notes
+do not prove (Remark~\ref{rem:inference-zk:glauber-drift-comparison}).
 \item Extensions that the notes do not ask for: complex Hermitian matrices, removing the fourth moment bound on matrix
 entries (the matrix of the notes is real and Gaussian), and Bethe limits for models other than those treated.
 \end{itemize}
@@ -329,9 +329,7 @@ the function written $\varphi$ in Chapter~\ref{chap:sg-talagrand-hopfield}. The 
 $m=\tanh(\beta(h+m))$, is $m=\tanh(\beta m+h')$. The notes write $\Phi_N=N^{-1}\log Z_N$ for the free entropy density.
 
 \begin{lemma}[The Boltzmann measure of a finite model]\label{lem:inference-zk:cw-boltzmann}
-  \lean{MeasureTheory.mgf_count,
-        MeasureTheory.integral_count_tilted,
-        MeasureTheory.real_count_tilted_singleton}
+  \lean{MeasureTheory.mgf_count, MeasureTheory.integral_count_tilted_smul, MeasureTheory.real_count_tilted_singleton}
   \leanok
   \uses{def:inference-zk:boltzmann, lem:sg:gibbsavg}
 \zksource{Chapter 1, (1.1), (1.2) and the Boltzmann measure $\mathbb P_{N,\beta,h}$}
@@ -1634,6 +1632,32 @@ $(M_0\pm1)^2=M_0^2+1\pm2M_0$, so the weights are $e^{a\pm x}$ with $a=\frac\beta
 $e^{x}/(e^{x}+e^{-x})=(1+\tanh x)/2$.
 \end{proof}
 
+\begin{proposition}[Exercise~1.5, Part~II: the drift of one heat-bath step]\label{prop:inference-zk:glauber-drift}
+  \lean{SpinGlasses.abs_mul_glauber_drift_sub_le}
+  \leanok
+  \uses{prop:inference-zk:glauber-conditional}
+\zksource{Chapter 1, Exercise~1.5, Part~II (b)--(c)}
+Let $N\ge1$, $\sigma\in\{\pm1\}^N$, $m=\frac1N\sum_i\sigma_i$, and let $m'$ be the magnetization after one step that picks a
+site uniformly and resamples it from Proposition~\ref{prop:inference-zk:glauber-conditional}. Then
+\[
+\Big|N\big(\mathbb E[m'\mid\sigma]-m\big)-\big(\tanh(\beta m+h)-m\big)\Big|\le\frac{|\beta|}N .
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+Choosing site $i$, the new magnetization has mean $m+\frac1N\big(\tanh x_i-\sigma_i\big)$ with $x_i=\beta(m-\sigma_i/N)+h$.
+Average over $i$ and use that $\tanh$ is $1$-Lipschitz: $|\tanh x_i-\tanh(\beta m+h)|\le|\beta|/N$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Exercise~1.5, Part~II]\label{rem:inference-zk:glauber-drift-comparison}
+\zksource{Chapter 1, Exercise~1.5}
+The notes' master equation evaluates $\tanh$ at the magnetization of all $N$ spins; the exact rule omits the resampled
+spin, which changes the drift by at most $|\beta|/N$. The notes then write
+$\frac{d}{dt}\langle m\rangle=-\langle m\rangle+\tanh\langle m\rangle$. The statement above is for one step from a given
+configuration; replacing $\mathbb E\tanh m$ by $\tanh\mathbb Em$ needs concentration of $m$, which the notes do not prove
+and which is not formalized (it fails near $m=0$ when $\beta>1$, where the two states $\pm m^*$ are both reached).
+\end{remark}
+
 \begin{proposition}[Appendix~1.B: the spinodal field]\label{prop:inference-zk:spinodal}
   \lean{Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff}
   \leanok
@@ -1649,6 +1673,22 @@ For $0<\beta<1$ there is no solution and for $\beta=1$ only $x=h=0$. For $\beta>
   \leanok
 The slope condition is $x^2=1-1/\beta$. From $x=\tanh(\beta(x+h))$ one gets $\beta(x+h)=\operatorname{artanh}x$
 (Mathlib's \texttt{Real.artanh\_tanh}); conversely $|x|<1$ and \texttt{Real.tanh\_artanh} give the root.
+\end{proof}
+
+\begin{proposition}[Appendix~1.B: the Landau expansion and critical slowing down]\label{prop:inference-zk:critical-behaviour}
+  \lean{Real.abs_binEntropy_half_add_sub_le, Real.abs_tanh_sub_self_le,
+        Real.iterate_tanh_mul_le_pow_mul, Real.log_div_div_log_le_of_le_iterate_tanh_mul}
+  \leanok
+\zksource{Chapter 1, Appendix~1.B}
+(a) For $|m|\le\frac12$, $\big|\mathrm{binEntropy}\big(\frac{1+m}2\big)-\big(\log2-\frac{m^2}2\big)\big|\le3m^4$, so
+$\phi(m)=\log2+\frac{m^2}2(\beta-1)+O(m^4)$ at $h=0$. (b) $|\tanh x-x|\le|x|^3/3$. (c) For $\beta\ge0$ and $x\ge0$, $t$
+iterations of $x\mapsto\tanh(\beta x)$ lie in $[0,\beta^tx]$. Hence for $\beta>1$ reaching a level $\delta>0$ from $x>0$ needs
+$t\ge\log(\delta/x)/\log\beta$, which diverges as $\beta\to1^+$ when $\delta>x$.
+\end{proposition}
+\begin{proof}
+  \leanok
+(a) Expand $\log(1\pm m)$ to third order. (b) $x^3/3-(x-\tanh x)$ has derivative $x^2-\tanh^2x\ge0$. (c)
+$\tanh y\le y$ for $y\ge0$, and induction on $t$.
 \end{proof}
 
 \begin{lemma}[Appendix~1.C, Lemma~5: reweighting by a concentrated weight]\label{lem:inference-zk:reweighted-mean}
@@ -1811,16 +1851,51 @@ method for the real exponent with a complex amplitude.
 \emph{Step 3 (chain rule).} $(f\circ\gamma)'=\gamma'\,f'(\gamma)$ near $t_0$; differentiate this product.
 \end{proof}
 
+\begin{theorem}[Exercise~1.6: the mean field equations of the Potts model]\label{thm:inference-zk:potts-mean-field}
+  \lean{InformationTheory.eq_tilted_of_forall_meanField_update_le,
+        TauCeti.measurePreserving_eval_pair, MeasureTheory.Measure.prod_real_diagonal,
+        SpinGlasses.integral_pi_potts_energy,
+        SpinGlasses.potts_meanField_le_log_sum_exp, SpinGlasses.potts_meanField_equations}
+  \leanok
+  \uses{thm:inference-zk:mean-field}
+\zksource{Chapter 1, Exercise~1.6}
+Spins $\sigma_i$ take values in a finite set, $\mathcal H=\frac1N\sum_{i,j}(1-\delta_{\sigma_i,\sigma_j})$, and the spins of
+the trial law are independent with laws $\rho_i$. (a)
+\[
+-\frac\beta N\sum_{i}\sum_{k\ne i}\Big(1-\sum_\tau\rho_{i\tau}\rho_{k\tau}\Big)-\sum_{i,\tau}\rho_{i\tau}\log\rho_{i\tau}\le\log Z_N.
+\]
+(b) If changing $\rho_j$ alone cannot increase the left side, then
+\[
+\rho_{j\tau}=\frac{\exp\big(\frac{2\beta}N\sum_{i\ne j}\rho_{i\tau}\big)}{\sum_{\tau'}\exp\big(\frac{2\beta}N\sum_{i\ne j}\rho_{i\tau'}\big)}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:mean-field}
+(a) Apply the mean field bound. For two distinct spins the joint law is the product, and its diagonal
+mass is the sum of the products of their singleton probabilities.
+(b) As a function of $\rho_j$ the left side is $\mathbb E_{\rho_j}g+H(\rho_j)$
+plus a constant, with $g(\tau)$ the mean energy conditional on $\sigma_j=\tau$; the finite Gibbs inequality has equality
+only at the Gibbs measure of $g$. Up to a constant, $g(\tau)=\frac{2\beta}N\sum_{i\ne j}\rho_{i\tau}$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Exercise~1.6]\label{rem:inference-zk:potts-mean-field-comparison}
+\zksource{Chapter 1, Exercise~1.6}
+The stationarity condition is derived at maximizers in one coordinate, so no differentiation on the simplex and no interior
+assumption is needed; every $\rho_j$ obtained is automatically positive. The numerical solution asked in (b) is not a
+mathematical statement, and the cavity derivation of (c) is the heuristic of Section~1.4.
+\end{remark}
+
 \begin{remark}[Comparison with the source, Section~1.6 and the appendices]\label{rem:inference-zk:exercises-comparison}
 \zksource{Chapter 1, Exercises~1.1, 1.5 and Appendices~1.B, 1.C}
 \emph{Hypotheses.} Lemma~5 and Theorem~5 are stated for a general probability measure and, for Theorem~5, any
 measurable bounded $|X|\le R$ (square integrability is derived, not assumed); the spinodal lemma holds for every $\beta>0$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
 \emph{Stronger conclusions.} Theorem~5 has an explicit constant and a second form that is linear in the variance (Remark~\ref{rem:inference-zk:cavity-tanh-rate}). Exercise~1.3 is
-Theorem~\ref{thm:inference-zk:steepest-descent}. \emph{Not formalized.} Exercises~1.4 and 1.6
-(Metropolis--Hastings, set aside by agreement; the Potts model), the
+Theorem~\ref{thm:inference-zk:steepest-descent}. \emph{Not formalized.} Exercise~1.4
+(Metropolis--Hastings, set aside by agreement), the
 mean-field dynamics of Exercise~1.5 (b), Theorem~6 as printed (the
-limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2), and the Taylor expansion and
-critical slowing down of Appendix~1.B. Appendix~1.A, (1.27)--(1.28): Proposition~\ref{prop:inference-zk:free-energy-density}. Exercise~1.2 (Laplace's
+limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2). The Landau expansion and critical
+slowing down of Appendix~1.B are Proposition~\ref{prop:inference-zk:critical-behaviour}. Appendix~1.A, (1.27)--(1.28): Proposition~\ref{prop:inference-zk:free-energy-density}. Exercise~1.2 (Laplace's
 method) is Theorem~\ref{thm:inference-zk:laplace-method}, with $\int e^{-t^2}=\sqrt\pi$ from Mathlib's \texttt{integral\_gaussian}. \emph{Differences} are listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
@@ -1879,6 +1954,23 @@ $c_\sigma=\frac\beta{2N}(\sum_i\sigma_i)^2$, $s_{\sigma,i}=\beta\sigma_i$, so $R
 $v=\Delta$; then $\operatorname{Var}[\log Z/N]=N^{-2}\operatorname{Var}[\log Z]\le\Delta\beta^2/N$.
 \end{proof}
 
+\begin{theorem}[Exponential deviation bound; Section~2.1]\label{thm:inference-zk:self-averaging-tail}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_log_sum_exp_sum_mul_pi_gaussianReal,
+        SpinGlasses.measureReal_abs_rfim_free_entropy_sub_integral_ge_le}
+  \leanok
+  \uses{thm:inference-zk:self-averaging}
+\zksource{Chapter 2, Section~2.1, the sentence after Theorem~7}
+In the setting of Theorem~\ref{thm:inference-zk:self-averaging}, for every $N\ge1$ and $t\ge0$,
+\[
+\mathbb P\big(|\Phi_N-\mathbb E\Phi_N|\ge t\big)\le2\exp\Big(-\frac{Nt^2}{4\Delta\beta^2}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+$\log Z_N$ is a log-sum-exp of the linear Gaussian forms $\beta\sum_i\sigma_ih_i$, each of variance $N\Delta\beta^2$, so it is
+sub-Gaussian with parameter $2N\Delta\beta^2$ around its mean (Panchenko, Theorem~1.2). Take the deviation $Nt$.
+\end{proof}
+
 \begin{remark}[Comparison with the source, Section~2.1]\label{rem:inference-zk:self-averaging-comparison}
 \zksource{Chapter 2, Section~2.1}
 \emph{Hypotheses.} The notes assume $\beta\ge0$ implicitly; the Lean statement holds for every real $\beta$ and
@@ -1889,7 +1981,7 @@ and any coupling vectors of norm at most $R$; the Curie--Weiss interaction is no
 \emph{Limit and tail bound.} The notes also define $\Phi(\beta,\Delta)=\lim_N\mathbb E\Phi_N$ and say that the deviation
 probability is exponentially small (``we could work a bit more''); neither is proved in the notes at this point. The limit exists for
 independent identically distributed fields with a finite first moment (Theorem~\ref{thm:inference-zk:free-entropy-limit}); the
-exponential bound is not yet formalized (see Remark~\ref{rem:inference-zk:self-averaging-gaps}). \emph{Differences} are listed in the errata.
+exponential bound is Theorem~\ref{thm:inference-zk:self-averaging-tail}. \emph{Differences} are listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
 
@@ -2421,7 +2513,8 @@ Let the fields be i.i.d.\ with $\mathbb E|h|<\infty$, and put $\Psi(m)=\mathbb E
   \lean{SpinGlasses.inv_mul_log_rfimPartition_le,
         SpinGlasses.exists_finset_Icc_net_mul_sq_div_two_lt,
         SpinGlasses.tendsto_inv_mul_log_rfimPartition_of_tendsto,
-        Real.lipschitzWith_inv_mul_sum_log_two_mul_cosh_add,
+        LipschitzWith.inv_card_smul_sum,
+        ProbabilityTheory.ae_forall_tendsto_inv_smul_sum_of_lipschitzWith,
         ProbabilityTheory.ae_forall_tendsto_inv_mul_sum_log_two_mul_cosh_add,
         SpinGlasses.ae_tendsto_inv_mul_log_rfimPartition}
   \leanok
@@ -2493,6 +2586,7 @@ Taking $N^{-1}\log$ gives the stated inequality.
   \lean{ProbabilityTheory.eventually_exp_le_sum_exp_filter_of_tendsto_log_sum_exp,
         SpinGlasses.rfimWindowPartition_def,
         SpinGlasses.abs_interaction_sub_le_of_abs_inv_mul_sub_lt,
+        SpinGlasses.sum_exp_mul_add_shift,
         SpinGlasses.rfimWindowPartition_le,
         SpinGlasses.eventually_rfimWindowPartition_le_exp,
         SpinGlasses.eventually_exp_le_rfimWindowPartition,
@@ -3141,7 +3235,7 @@ measures have mass one; this reduces $g$ to $g\varphi$.
         MeasureTheory.integral_cauchyPDFReal_smul_swap, MeasureTheory.tendstoUniformly_integral_cauchyPDFReal,
         MeasureTheory.norm_integral_sub_integral_le_of_resolventTransform,
         MeasureTheory.tendsto_integral_norm_integral_sub_of_resolventTransform,
-        MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform,
+        MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform,
         Matrix.IsHermitian.trace_aeval, measurable_apply_of_antitone_of_measurable_card,
         Matrix.IsHermitian.measurable_eigenvalues₀, Matrix.IsHermitian.measurable_eigenvalues}
   \leanok
@@ -3908,6 +4002,38 @@ $\begin{pmatrix}0&Y\\Y^{\ast}&0\end{pmatrix}$ and the errors of its first $M$ ro
 Theorem~\ref{thm:inference-zk:stieltjes-continuity} gives the spectral measures.
 \end{proof}
 
+\begin{theorem}[Almost sure Marchenko--Pastur convergence]\label{thm:inference-zk:mp-almost-sure}
+\uses{thm:inference-zk:mp-convergence, thm:inference-zk:stieltjes-continuity}
+\lean{Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le,
+ProbabilityTheory.measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le,
+ProbabilityTheory.ae_tendsto_normalizedResolventTrace_gram_sub_integral,
+ProbabilityTheory.ae_tendsto_trace_wishart_resolvent,
+ProbabilityTheory.ae_tendsto_empiricalFiniteMeasure_marchenkoPastur}
+\leanok
+\zksource{Chapter 3, Exercise~3.1}
+Put the matrices $X_k$ of size $M_k\times N_k$ on one probability space. Within each
+matrix the entries are independent, with mean zero, variance one and uniformly bounded
+fourth moments. Assume $M_k/N_k\to\alpha>0$ and $\sum_k e^{-aN_k}<\infty$ for
+every $a>0$, as holds when $N_k\ge k$. Then almost surely the empirical spectral
+measures for $X_k X_k^{\top}/N_k$ converge weakly to $\nu_\alpha$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:mp-convergence, thm:inference-zk:stieltjes-continuity}
+\emph{Step 1 (concentration).} Changing one column changes the Gram matrix by rank
+at most two. The rank bound on the resolvent trace gives a change of at most
+$2/(M_k|\operatorname{Im}z|)$ for the normalized trace. This estimate holds for complex
+data and any real scale of the Gram matrix. For each fixed nonreal $z$ and positive
+deviation threshold, McDiarmid's inequality for the independent columns bounds the tail
+probability by $4e^{-aN_k}$ for some $a>0$ and all large $k$.
+
+\emph{Step 2 (almost sure convergence).} Borel--Cantelli at thresholds $1/(r+1)$ shows
+that the trace minus its mean converges to zero almost surely. The means converge by
+Theorem~\ref{thm:inference-zk:mp-convergence}. Apply the almost sure Stieltjes continuity
+theorem, which uses a countable dense subset of the upper half plane, so the resulting
+probability-one event works for every bounded continuous test function.
+\end{proof}
+
 \begin{theorem}[The replica computation for Wishart matrices]\label{thm:inference-zk:wishart-replica}
   \uses{prop:inference-zk:rs-saddle, thm:inference-zk:mp-stieltjes}
   \lean{ProbabilityTheory.integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_pi_gaussianReal,
@@ -4089,8 +4215,12 @@ Nothing is claimed for $\lambda\ge0$. There is no analogue of (b) for the Wigner
 \end{itemize}
 Item~2 asks for $\alpha<1$; the statements here hold for every $\alpha>0$, and item~4 is answered by the atom of mass
 $1-\alpha^{-1}$ at $0$ when $\alpha>1$: the $M\times M$ matrix has rank at most $N$. The $\pm$ in item~1 is resolved as for the
-Wigner matrix: the minus sign is correct at real $\lambda<0$. \emph{Not formalized:} the numerical simulations of
-items~3 and~4, the complex Hermitian case, and almost sure (rather than mean) convergence.
+Wigner matrix: the minus sign is correct at real $\lambda<0$.
+Theorem~\ref{thm:inference-zk:mp-almost-sure} allows the real entry laws to vary within
+and between matrices. The fourth-moment bound controls the mean, and the column-count
+summability makes the concentration estimate summable on the common probability space.
+These conditions cover the Gaussian case with one matrix for each column count.
+The simulations of items~3 and~4 and the complex version remain outside this result.
 \end{remark}
 
 \subsection*{4.1 The root of all cavity arguments}\label{sec:inference-zk:cavity-root}
@@ -5064,6 +5194,45 @@ for factors of any arity, but the passage from a belief propagation fixed point 
 models only; variables with more than two states are not treated.
 \end{remark}
 
+\begin{theorem}[The variational parametrization]\label{thm:inference-zk:bethe-variational}
+  \lean{SimpleGraph.betheFunctional, SimpleGraph.betheFunctional_def,
+        SimpleGraph.hasDerivAt_betheFunctional,
+        SimpleGraph.forall_hasDerivAt_betheFunctional_iff_exists_messages,
+        SimpleGraph.message_eq_of_beliefs, Finset.exists_add_of_forall_sum_mul_eq_zero}
+  \leanok
+  \uses{thm:inference-zk:attractive-bethe}
+\zksource{Chapter 4, Section~4.2.1, the first remark}
+Take a finite alphabet, a finite graph, positive weights $\psi_i$ and positive symmetric $\Psi_{ij}$. For positive
+locally consistent beliefs $(b_i,b_{ij})$ define the Bethe functional
+\[ F(b)=\sum_i\sum_sb_i(s)\big(\log\psi_i(s)+(\deg i-1)\log b_i(s)\big)
+  +\sum_{ij}\sum_{s,t}b_{ij}(s,t)\big(\log\Psi_{ij}(s,t)-\log b_{ij}(s,t)\big). \]
+Then $b$ is stationary for $F$ along all variations preserving local consistency if and only if there are positive
+messages $\eta$ with
+\[ b_{ij}(s,t)=\eta_{i\to j}(s)\,\Psi_{ij}(s,t)\,\eta_{j\to i}(t),\qquad
+   b_i(s)\propto\psi_i(s)\prod_{k\in\partial i}\sum_t\Psi_{ik}(s,t)\,\eta_{k\to i}(t). \]
+These messages solve the belief propagation equations, and the value of $F$ there is given by the identity used in the
+proof of Theorem~\ref{thm:inference-zk:attractive-bethe}.
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of $F$ along $(\delta_i,\delta_{ij})$ is
+\[ \sum_{i,s}\delta_i(s)\big(\log\psi_i(s)+(\deg i-1)(\log b_i(s)+1)\big)
+  +\sum_{ij}\sum_{s,t}\delta_{ij}(s,t)\big(\log\Psi_{ij}(s,t)-\log b_{ij}(s,t)-1\big). \]
+Vary one edge with $\delta_{ij}$ of vanishing margins. A function orthogonal to all such matrices is a sum of a function
+of $s$ and a function of $t$, so $b_{ij}=\eta_{i\to j}\Psi_{ij}\eta_{j\to i}$. Now vary one vertex, moving the edge beliefs
+by $\delta_i\otimes b_k+b_i\otimes\delta_k$. The edge terms reduce to $-\sum_{k}\sum_s\delta_i(s)\log\eta_{i\to k}(s)$, so
+$\log\psi_i+(\deg i-1)\log b_i-\sum_k\log\eta_{i\to k}$ is constant in $s$, and marginalizing $b_{ik}$ turns this into the
+formula for $b_i$. The converse is the same two computations read backwards.
+\end{proof}
+
+\begin{remark}[The variational parametrization against the notes]\label{rem:inference-zk:variational-comparison}
+\zksource{Chapter 4, Section~4.2.1, the first remark}
+The notes parametrize a law by $\prod_{ij}b_{ij}\big/\prod_ib_i^{c_i-1}$ and say that optimizing over $b$ gives the belief
+propagation free entropy, although the product is not a normalized law on a graph with loops. We prove the statement
+about stationary points with positive beliefs. It does not say that a fixed point maximizes $F$, which is false in general,
+and stationary points on the boundary of the simplex are not covered.
+\end{remark}
+
 \begin{theorem}[Zero field on a regular tree]\label{thm:inference-zk:tree-critical}
   \lean{Real.exists_ne_zero_tanh_mul_artanh_iff, Real.one_lt_mul_tanh_iff}
   \leanok
@@ -5090,8 +5259,9 @@ $0.347,\,0.203,\,0.144,\,0.112$ for $d=2,\dots,5$, the values of the notes. The 
 $Z_{\rm Bethe}$ is a lower bound for attractive potentials. Theorem~\ref{thm:inference-zk:bethe-lower} proves it for
 fixed points whose magnetizations have one sign, and Theorem~\ref{thm:inference-zk:attractive-bethe} (Ruozzi 2012) for
 every fixed point with positive weights and messages, so for Ising ferromagnets with fields of any sign
-(Theorem~\ref{thm:inference-zk:ising-bethe}). The variational parametrization, the zero temperature limit and the comparison
-with the critical temperatures of the hypercubic lattice are not formalized.
+(Theorem~\ref{thm:inference-zk:ising-bethe}). The variational parametrization is
+Theorem~\ref{thm:inference-zk:bethe-variational}. The zero temperature limit and the comparison with the critical
+temperatures of the hypercubic lattice are not formalized.
 \end{remark}
 
 \subsection*{4.3 The cavity method on random graphs}\label{sec:inference-zk:random-graphs}
@@ -6491,6 +6661,23 @@ Theorem~\ref{thm:inference-zk:laplace-ratio} and Remark~\ref{rem:inference-zk:cw
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
 \end{remark}
 
+\begin{lemma}[The counterexamples of the errata]\label{lem:inference-zk:errata-counterexamples}
+  \lean{intervalIntegral.integral_indicator_Ioi_of_even,
+        Real.not_intervalIntegrable_inv_add_one_mul_exp_neg_mul_sq,
+        Real.summable_one_div_mul_log_pow_iff,
+        Real.not_summable_one_div_mul_log, Real.summable_weight_and_not_summable_mul_abs_log}
+  \leanok
+\zksource{Chapter 1, Theorem~2 and Theorem~4}
+(a) For an even $w$ integrable on $[-a,a]$, $\int_{-a}^a\mathbf 1_{(0,\infty)}w=\frac12\int_{-a}^aw$. (b) The function
+$x\mapsto e^{-cx^2}/(x+1)$ is not integrable on $[-1,1]$. (c) The weights $w_n=1/(n\log^2n)$, $n\ge2$, are summable, but
+$\sum_nw_n|\log w_n|=\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Split at $0$ and reflect. (b) Multiplying by the continuous $e^{cx^2}$ would make $1/(x+1)$ integrable. (c) Cauchy
+condensation turns $\sum1/(n\log^kn)$ into $\sum1/j^k$ up to a constant, and $|\log w_n|\ge\log n$ for $n\ge3$.
+\end{proof}
+
 \begin{remark}[Counterexamples to (1.13), and how the hypotheses on $g$ exclude them]
 \label{rem:inference-zk:laplace-observable-counterexample}
 \zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}
@@ -6534,7 +6721,8 @@ neither differentiability of $f$, nor $f''(x_0)<0$, nor $x_0\in(a,b)$; these are
 prefactor $\sqrt{2\pi/(n|f''(x_0)|)}$. The Lean theorem
 \texttt{tendsto\_intervalIntegral\_mul\_exp\_natCast\_div} assumes exactly these two hypotheses on $g$ and these
 hypotheses on $f$, together with $x_0\in(a,b)$, which the argument above does not need. The two counterexamples
-themselves are not formalized in Lean.
+are \texttt{intervalIntegral.integral\_indicator\_Ioi\_of\_even} (for every even weight) and
+\texttt{Real.not\_intervalIntegrable\_inv\_add\_one\_mul\_exp\_neg\_mul\_sq}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
 \end{remark}
 
@@ -6661,7 +6849,7 @@ about the free entropy in the limit is unaffected. See
 $\langle\mathcal H_N\rangle$ to be finite under the Gibbs measure. \emph{Reason:} $Z<\infty$ does not imply
 it. On $\{n\ge2\}$ with counting measure take $e^{f(n)}=1/(n\log^2n)$. Then $Z<\infty$, but
 $\sum_ne^{f(n)}|f(n)|=\infty$, so both the mean energy and the entropy of the Gibbs measure are infinite
-(this example is not formalized). The supremum formula of
+(\texttt{Real.summable\_weight\_and\_not\_summable\_mul\_abs\_log}). The supremum formula of
 Theorem~\ref{thm:inference-zk:variational-formula} holds nevertheless. Lean names:
 \texttt{integral\_tilted\_sub\_integral\_llr\_tilted}, \texttt{isLUB\_integral\_sub\_integral\_llr}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
@@ -6841,8 +7029,9 @@ have a deviation larger than the variance is exponentially low''. \emph{Correct 
 function $h\mapsto\Phi_N(h,\beta)$ is $\beta/\sqrt N$-Lipschitz (its gradient has norm at most $\beta/\sqrt N$, by the
 same Gibbs-average bound as above), so Gaussian concentration gives
 $\mathbb P(|\Phi_N-\mathbb E\Phi_N|>t)\le2e^{-Nt^2/(2\Delta\beta^2)}$. This is a statement about the
-deviation $t$, not about the variance, and it does not follow from the Poincar\'e inequality. It is not formalized
-here (see the plan). (c) \emph{Printed} (line~1298): ``$\Phi_N(\beta,\delta,\boldsymbol h)$''. \emph{Correct:}
+deviation $t$, not about the variance, and it does not follow from the Poincar\'e inequality.
+Theorem~\ref{thm:inference-zk:self-averaging-tail} proves it with $4$ in place of $2$ in the exponent; the sharp
+constant needs Gaussian Lipschitz concentration with its best constant. (c) \emph{Printed} (line~1298): ``$\Phi_N(\beta,\delta,\boldsymbol h)$''. \emph{Correct:}
 $\Phi_N(\boldsymbol h,\beta)$, as in the statement of Theorem~7.
 \emph{Lean names:} \texttt{SpinGlasses.variance\_rfim\_free\_entropy\_le},
 \texttt{norm\_fderiv\_log\_sum\_exp\_inner\_le}.

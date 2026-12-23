@@ -148,10 +148,10 @@ theorem skVectorCavityGaussianData_disorderLaw_ising (N : ℕ) (β q : ℝ) (hq 
       (fun _ ω => β * Real.sqrt q * ω.2.2) := by
   have h1 : HasGaussianLaw (fun x : FinPairs N → ℝ => x)
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-    isGaussian_pi_gaussianReal.hasGaussianLaw_id
+    IsGaussian.hasGaussianLaw_id
   have h2a : HasGaussianLaw (fun x : Fin N → ℝ => x)
       (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-    isGaussian_pi_gaussianReal.hasGaussianLaw_id
+    IsGaussian.hasGaussianLaw_id
   have h2b_real : HasGaussianLaw (fun z : ℝ => z) (gaussianReal 0 1) :=
     isGaussian_gaussianReal 0 1 |>.hasGaussianLaw_id
   let L : ℝ →L[ℝ] (Fin 1 → ℝ) := ContinuousLinearMap.pi fun _ => ContinuousLinearMap.id ℝ ℝ

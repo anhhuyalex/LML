@@ -219,7 +219,7 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_selfOverlap_sub_one
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   have hD_lip : ∀ x y : ℝ, |deriv u x - deriv u y| ≤ D * |x - y| :=
-    abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD2
+    norm_sub_le_mul_norm_sub_of_norm_deriv_le hu2 hD2
   have : ∀ d, IsProbabilityMeasure (G t d) := fun d =>
       isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
   obtain ⟨hc_i, hc_le⟩ := hconc N M 1 κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM
@@ -278,7 +278,7 @@ private theorem exists_sqrt_integral_shcherbinaTirozziCavity_overlap_sub_one_sq_
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   have hD_lip : ∀ x y : ℝ, |deriv u x - deriv u y| ≤ D * |x - y| :=
-    abs_sub_le_mul_abs_sub_of_abs_deriv_le hu2 hD2
+    norm_sub_le_mul_norm_sub_of_norm_deriv_le hu2 hD2
   have : ∀ d, IsProbabilityMeasure (G t d) := fun d =>
       isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
   obtain ⟨hc_i, hc_le⟩ := hconc N M 1 κ h t rBar r u hκ hh ht0 ht1 hrr hrR hrr_diff hM
@@ -426,7 +426,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
         |d| ≤ K' * (E / Real.sqrt ((N : ℝ) + 1))) →
       |φ 1 - φ 0| ≤ K / Real.sqrt ((N : ℝ) + 1) := by
     intro φ K' hK'0 hK' hcont hder
-    have hmv := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
+    have hmv := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hder
       (x := 0) (y := 1) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
     rw [sub_zero, abs_one, mul_one, ← mul_div_assoc] at hmv
     refine hmv.trans (div_le_div_of_nonneg_right ?_ (Real.sqrt_nonneg _))

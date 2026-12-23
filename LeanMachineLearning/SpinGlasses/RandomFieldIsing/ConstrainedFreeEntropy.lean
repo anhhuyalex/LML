@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllisFinite
 public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedMagnetization
 
 /-!
 # The free entropy at fixed magnetization
@@ -72,15 +72,6 @@ theorem abs_interaction_sub_le_of_abs_inv_mul_sub_lt {N : ℕ} (hN : N ≠ 0) {S
   have hε : 0 ≤ ε := (abs_nonneg _).trans hS.le
   rw [h1, abs_mul, Nat.abs_cast, abs_div, abs_mul, abs_mul, abs_two, mul_assoc |β|]
   gcongr
-
-/-- The sum of the field weights with the shift `y` factorises over the sites. -/
-private theorem sum_exp_mul_add_shift {N : ℕ} (h : Fin N → ℝ) (β y : ℝ) :
-    ∑ σ : Fin N → ℤˣ, Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i + y * ∑ i, ((σ i : ℤ) : ℝ)) =
-      ∏ i, 2 * Real.cosh (β * h i + y) := by
-  rw [← Real.sum_exp_sum_units_mul_eq_prod (fun i => β * h i + y)]
-  refine sum_congr rfl fun σ _ => congrArg Real.exp ?_
-  rw [mul_sum, mul_sum, ← sum_add_distrib]
-  exact sum_congr rfl fun i _ => by ring
 
 /-- **Chernoff upper bound on a magnetization window**, for every shift `y`. -/
 theorem rfimWindowPartition_le {N : ℕ} (hN : N ≠ 0) (h : Fin N → ℝ) (ε y : ℝ) :

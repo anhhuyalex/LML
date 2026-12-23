@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
 /-!
 # The Gibbs variational principle
@@ -28,7 +29,10 @@ relative to `μ`.
   for product references and product trial laws;
 * `InformationTheory.integral_add_sum_negMulLog_le_log_sum_exp` and
   `InformationTheory.integral_add_sum_sum_negMulLog_le_log_sum_exp`: the finite forms, with no
-  integrability hypotheses.
+  integrability hypotheses;
+* `InformationTheory.eq_tilted_of_forall_meanField_update_le`: the *mean field equations*: a law
+  which maximizes the mean field functional in one coordinate has there the Gibbs marginal of the
+  conditional mean energy.
 
 Gibbs' inequality itself (`0 ≤ klDiv`, with equality iff the measures agree) is
 `InformationTheory.klDiv_eq_zero_iff` in Mathlib.
@@ -248,6 +252,49 @@ theorem integral_add_sum_sum_negMulLog_le_log_sum_exp {ι : Type*} [Fintype ι] 
     (by rw [Measure.pi_count]; exact .of_finite)
   simpa only [integral_llr_count, Finset.sum_neg_distrib, sub_neg_eq_add, Measure.pi_count,
     integral_count] using h
+
+/-- **The mean field equations.** Suppose that replacing the law of the coordinate `j` alone never
+increases the mean field functional `∫ f d(⊗ Q) + ∑ i, H (Q i)`. Then `Q j` is the Gibbs measure
+of the mean energy conditional on the value of the `j`-th coordinate. -/
+theorem eq_tilted_of_forall_meanField_update_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type*} [∀ i, Fintype (α i)] [∀ i, MeasurableSpace (α i)]
+    [∀ i, MeasurableSingletonClass (α i)] (Q : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (Q i)] (f : (∀ i, α i) → ℝ) (j : ι)
+    (hmax : ∀ ν : Measure (α j), IsProbabilityMeasure ν →
+      ∫ x, f x ∂Measure.pi (Function.update Q j ν) +
+          ∑ i, ∑ a, negMulLog ((Function.update Q j ν i).real {a}) ≤
+        ∫ x, f x ∂Measure.pi Q + ∑ i, ∑ a, negMulLog ((Q i).real {a})) :
+    Q j = Measure.count.tilted fun t => ∫ x, f (Function.update x j t) ∂Measure.pi Q := by
+  set g : α j → ℝ := fun t => ∫ x, f (Function.update x j t) ∂Measure.pi Q with hg
+  set E : ℝ := ∑ i ∈ Finset.univ.erase j, ∑ a, negMulLog ((Q i).real {a}) with hE
+  -- the functional in the single coordinate `j` is the Gibbs functional of `g`
+  have hval (ν : Measure (α j)) [IsProbabilityMeasure ν] :
+      ∫ x, f x ∂Measure.pi (Function.update Q j ν) +
+          ∑ i, ∑ a, negMulLog ((Function.update Q j ν i).real {a}) =
+        ∫ t, g t ∂ν + ∑ a, negMulLog (ν.real {a}) + E := by
+    have (i : ι) : IsProbabilityMeasure (Function.update Q j ν i) := by
+      rcases eq_or_ne i j with rfl | h
+      · rwa [Function.update_self]
+      · rw [Function.update_of_ne h]
+        infer_instance
+    have h1 : ∫ x, f x ∂Measure.pi (Function.update Q j ν) = ∫ t, g t ∂ν := by
+      rw [integral_pi_update_eq_integral_update Q j ν .of_finite,
+        integral_integral_swap .of_finite]
+    have h2 : ∑ i, ∑ a, negMulLog ((Function.update Q j ν i).real {a}) =
+        ∑ a, negMulLog (ν.real {a}) + E := by
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), Function.update_self]
+      refine congrArg _ (Finset.sum_congr rfl fun i hi => ?_)
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
+    rw [h1, h2, add_assoc]
+  have : Nonempty (α j) := nonempty_of_isProbabilityMeasure (Q j)
+  have : IsProbabilityMeasure (Measure.count.tilted g) := isProbabilityMeasure_tilted .of_finite
+  refine (integral_add_sum_negMulLog_eq_log_sum_exp_iff (Q j) g).1
+    (le_antisymm (integral_add_sum_negMulLog_le_log_sum_exp (Q j) g) ?_)
+  have h := hmax _ this
+  have h0 := hval (Q j)
+  simp only [Function.update_eq_self] at h0
+  rw [hval, h0, (integral_add_sum_negMulLog_eq_log_sum_exp_iff _ g).2 rfl] at h
+  linarith
 
 end Finite
 

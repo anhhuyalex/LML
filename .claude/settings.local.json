@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 /Users/qanguyen/Documents/fuse-desktop/LML/.claude/hooks/context_reminder.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 /Users/qanguyen/Documents/fuse-desktop/LML/.claude/hooks/context_reminder.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

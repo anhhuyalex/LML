@@ -32,7 +32,7 @@ The proof follows Talagrand's Eq. (3.108)--(3.110):
 1. Each of the four types of terms in Proposition 3.2.1 is compared with its `v = 0` decoupled
    counterpart via the auxiliary cavity path `ν_{t,v}`:
    - `ν_{t,1}(B_1 f) - ν_{t,0}(B_0 f)` is bounded by `sup_{v ∈ (0,1)} |d/dv ν_{t,v}(B_v f)|`
-     via `abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`.
+     via `norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`.
    - Lemma 3.2.8 bounds the `v`-derivative by a sum of `ν_{t,v}(|g| |R^t_{a,b} - m_{ab}|)`.
    - Writing `R^t_{a,b} = R_{a,b} - (1 - t) ε_a ε_b / (N + 1)`, Cauchy-Schwarz with Eq. (3.100)
      controls both the `|R_{a,b} - m_{ab}|` part (via `√(ν_{t,v}((R_{a,b} - m_{ab})²))`) and the
@@ -660,9 +660,9 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
   set B_err : ℝ := K * A * (1 + |M₀| + |M₁| + |M₂| + |D| + |D|) ^ (n + 2) *
     (Real.sqrt I₂ + Real.sqrt I₁ + ((N : ℝ) + 1)⁻¹)
   -- Apply MVT on `[0, 1]`
-  have hmvt := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont (C := B_err)
+  have hmvt := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont (C := B_err)
     (fun s hs => ?_) (x := 0) (y := 1) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
-  · simpa only [sub_zero, abs_one, mul_one] using hmvt
+  · simpa only [sub_zero, abs_one, mul_one, Real.norm_eq_abs] using hmvt
   -- Interior derivative bound at `s ∈ (0, 1)`
   obtain ⟨D_val, hderiv, hD_le⟩ := exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le
     (R := R_rep) hκ0 r hrr ht0 ht1 hq0 hqρ hu1 hu2 hu0 hD hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hg hgb hs

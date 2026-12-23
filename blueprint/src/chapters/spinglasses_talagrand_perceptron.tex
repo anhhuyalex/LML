@@ -336,7 +336,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/BoundedPotential.lean}, w
 \end{proof}
 
 \begin{lemma}[The derivative hypothesis and its consequences]\label{lem:sg-tal:perceptron-regularity}
-  \lean{lipschitzWith_iteratedDeriv_of_forall_abs_le}
+  \lean{lipschitzWith_iteratedDeriv_of_forall_norm_le}
   \leanok
 \talsource{Eq.~(2.7)}
 Write $u^{(0)}=u$. The hypothesis used in this chapter is that $u^{(j)}$ is differentiable for
@@ -1503,27 +1503,7 @@ $-\frac1{2\sqrt{1-t}}\cdot 2\sqrt{1-t}=-1$ gives the claim.
 \end{proof}
 
 \begin{proposition}[Derivative of the perceptron smart path]\label{prop:sg-tal:perceptron-smart-path-derivative}
-  \lean{SpinGlasses.smartPath_auxiliary_prefactor_eq_neg,
-        SpinGlasses.smartPath_sqrt_scaling_prefactor_eq,
-        ProbabilityTheory.integral_id_mul_comp_affine_gaussianReal,
-        MeasureTheory.integral_id_mul_deriv_u_mul_exp_affine_gaussianReal_of_integrable,
-        MeasureTheory.replicaPairCombination,
-        MeasureTheory.replicaPairAverage,
-        MeasureTheory.replicaPairCombination_eq_half_replica_covariance_combination,
-        SpinGlasses.replicaPairCombination_lastSpinKernel,
-        SpinGlasses.lastSpinKernel_self,
-        MeasureTheory.integral_sum_eq_card_smul_of_forall_eq,
-        SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_ibp,
-        SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_exchangeable,
-        SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_gaussian_rows,
-        SpinGlasses.integral_replicaPairAverage_swap,
-        SpinGlasses.smartPathStatePerm,
-        SpinGlasses.smartPathDisorderPerm,
-        SpinGlasses.smartPathField_perm,
-        SpinGlasses.smartPathFieldEnergy_perm,
-        MeasureTheory.integral_integral_pi_tilted_comp_equiv,
-        SpinGlasses.integral_replicaPairAverage_smartPathPerm,
-        SpinGlasses.integral_replicaDiff_smartPathPerm}
+  \lean{SpinGlasses.smartPath_auxiliary_prefactor_eq_neg, SpinGlasses.smartPath_sqrt_scaling_prefactor_eq, ProbabilityTheory.integral_id_smul_comp_affine_gaussianReal, MeasureTheory.integral_id_mul_deriv_u_mul_exp_affine_gaussianReal_of_integrable, MeasureTheory.replicaPairCombination, MeasureTheory.replicaPairAverage, MeasureTheory.replicaPairCombination_eq_half_replica_covariance_combination, SpinGlasses.replicaPairCombination_lastSpinKernel, SpinGlasses.lastSpinKernel_self, MeasureTheory.integral_sum_eq_card_smul_of_forall_eq, SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_ibp, SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_exchangeable, SpinGlasses.hasDerivAt_integral_integral_pi_perceptron_smart_path_gaussian_rows, SpinGlasses.integral_replicaPairAverage_swap, SpinGlasses.smartPathStatePerm, SpinGlasses.smartPathDisorderPerm, SpinGlasses.smartPathField_perm, SpinGlasses.smartPathFieldEnergy_perm, MeasureTheory.integral_integral_pi_tilted_comp_equiv, SpinGlasses.integral_replicaPairAverage_smartPathPerm, SpinGlasses.integral_replicaDiff_smartPathPerm}
   \leanok
   \uses{thm:sg-tal:perceptron-derivative-three-terms,thm:sg-tal:perceptron-last-field-ibp}
 \talsource{Proposition~2.2.3, Eqs.~(2.23)--(2.25)}
@@ -1930,20 +1910,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityPath.lean
 \end{proof}
 
 \begin{lemma}[Lemma 2.3.1: the endpoint $v=0$]\label{lem:sg-tal:perceptron-cavity-endpoint}
-  \lean{MeasureTheory.integral_pi_prod_mul,
-        MeasureTheory.integral_pi_tilted_prod_add_mul,
-        MeasureTheory.integral_pi_mul_of_ne,
-        SpinGlasses.cavityPath_energy_pi_div_two,
-        SpinGlasses.integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul,
-        SpinGlasses.isProbabilityMeasure_tilted_comp_sqrt_mul_add_sqrt_one_sub_mul,
-        SpinGlasses.integral_pi_tilted_cavityPath_pi_div_two,
-        SpinGlasses.integral_pi_tilted_cavityPath_pi_div_two_deriv_mul,
-        SpinGlasses.integral_integral_pi_tilted_cavityPath_pi_div_two,
-        SpinGlasses.integral_integral_pi_tilted_cavityPath_pi_div_two_deriv_mul,
-        SpinGlasses.perceptronRhat,
-        SpinGlasses.perceptronRhat_eq_integral_sq_integral_tilted,
-        SpinGlasses.perceptronRhat_nonneg,
-        SpinGlasses.rhat_mem_Icc}
+  \lean{MeasureTheory.integral_pi_prod_smul, MeasureTheory.integral_pi_tilted_prod_add_mul, MeasureTheory.integral_pi_mul_of_ne, SpinGlasses.cavityPath_energy_pi_div_two, SpinGlasses.integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul, SpinGlasses.isProbabilityMeasure_tilted_comp_sqrt_mul_add_sqrt_one_sub_mul, SpinGlasses.integral_pi_tilted_cavityPath_pi_div_two, SpinGlasses.integral_pi_tilted_cavityPath_pi_div_two_deriv_mul, SpinGlasses.integral_integral_pi_tilted_cavityPath_pi_div_two, SpinGlasses.integral_integral_pi_tilted_cavityPath_pi_div_two_deriv_mul, SpinGlasses.perceptronRhat, SpinGlasses.perceptronRhat_eq_integral_sq_integral_tilted, SpinGlasses.perceptronRhat_nonneg, SpinGlasses.rhat_mem_Icc}
   \leanok
   \uses{prop:sg-tal:perceptron-cavity-path}
 \talsource{Lemma~2.3.1, Eqs.~(2.36)--(2.39)}
@@ -1972,7 +1939,7 @@ $E_\sim(x)+u(\theta(\xi))$, the sum of a function of $x$ and a function of $\xi$
 is a probability measure because $u\le D$.
 
 \emph{Step 2 (factorization (2.39)).} For an energy $E_1(a)+E_2(b)$ and $\sigma$-finite base measures, the Gibbs replica average of $F(a)G(b)$ is the product of the two Gibbs replica
-averages (\texttt{integral\_pi\_tilted\_prod\_add\_mul}, from the product formula for replica spaces \texttt{integral\_pi\_prod\_mul} and the quotient
+averages (\texttt{integral\_pi\_tilted\_prod\_add\_mul}, from the product formula for replica spaces \texttt{integral\_pi\_prod\_smul} and the quotient
 formula \texttt{integral\_pi\_tilted\_eq\_div}). With $G\equiv1$ this gives (2.37).
 
 \emph{Step 3 (two replicas).} For $G=u'(\theta^i)u'(\theta^j)$ with $i\ne j$ the replicas are independent (\texttt{integral\_pi\_mul\_of\_ne}), so the factor is
@@ -2455,10 +2422,10 @@ and, integrating against $f$ over the replicas, $\langle f\Theta\rangle_n=\sum_{
 The pointwise identity follows by expanding the products and using $\sum_lg(l)N_l=\sum_rg(\sigma_r)$. For the integrated form, an extra replica is integrated out by the factorization of a function of fresh replicas (\texttt{integral\_pi\_fresh\_replica\_mul}) after writing $c(\sigma_r,\sigma_*)=\sum_a\mathbf 1[\sigma_r=a]c(a,\sigma_*)$ (\texttt{integral\_pi\_option\_kernel}, \texttt{integral\_pi\_option\_option\_kernel}), and $\int g\,d\nu=\sum_kG_kg(k)$.
 If $|c|\le m$ pointwise, the triangle inequality gives $|\langle f\Theta\rangle_n|\le\sum_{r\ne r'}\langle|f|m(\sigma_r,\sigma_{r'})\rangle_n+n\sum_r\bigl(\langle|f|m(\sigma_r,\sigma_*)\rangle_{n+1}+\langle|f|m(\sigma_*,\sigma_r)\rangle_{n+1}\bigr)+n(n+1)\langle|f|m(\sigma_*,\sigma_{**})\rangle_{n+2}$ (\texttt{abs\_integral\_theta\_le}), and each pair average of a random Gibbs state satisfies H\"older's inequality $\mathbb E\langle|F|\,m(\sigma_i,\sigma_j)\rangle\le(\mathbb E\langle|F|^p\rangle)^{1/p}(\mathbb E\langle m(\sigma_1,\sigma_2)^r\rangle)^{1/r}$ for $i\ne j$, the pair being marginalized to two replicas (\texttt{integral\_integral\_pair\_holder}).
 For kernels with $|c|\le\alpha d+\beta$ this gives the disorder-averaged estimate $|\mathbb E\langle f\Theta\rangle|\le(4n^2+n)\bigl(\alpha\,(\mathbb E\langle|f|^p\rangle)^{1/p}(\mathbb E\langle d(\sigma_1,\sigma_2)^r\rangle)^{1/r}+\beta\,\mathbb E\langle|f|\rangle\bigr)$ (\texttt{abs\_integral\_integral\_theta\_le}); with $d=|R-q|$, $\alpha=D'^2$, $\beta=D'^2/(N+1)$ this is the bound (2.40) at fixed angle: for a spin-only $f$, with $|\psi_1/\psi|\le D'$ and $|q-C(\sigma,\tau)|\le|q-R(\sigma,\tau)|+1/(N+1)$ (\texttt{abs\_cavityCoef\_dotProduct\_sub\_overlap\_le}), $|\mathbb E_\xi\Theta_{\mathrm{int}}|\le(4n^2+n)D'^2\bigl((\mathbb E\langle|f|^p\rangle)^{1/p}(\mathbb E\langle|R_{12}-q|^r\rangle)^{1/r}+\mathbb E\langle|f|\rangle/(N+1)\bigr)$ (\texttt{abs\_cavity\_theta\_le}).
-To compare the Gibbs averages at different angles inside this bound without returning to the extended system, note that the spin-only site energies $\log w+\log\psi_{\tau(s)}(y_a)$ lie in $[\log w-B,\log w+D]$, so two angles differ by at most $B+D$; hence the disorder average of a nonnegative $n$-replica Gibbs average at one angle is at most $e^{2n(B+D)}$ times that at another (\texttt{integral\_integral\_count\_tilted\_le\_exp\_mul}).
+To compare the Gibbs averages at different angles inside this bound without returning to the extended system, note that the spin-only site energies $\log w+\log\psi_{\tau(s)}(y_a)$ lie in $[\log w-B,\log w+D]$, so two angles differ by at most $B+D$; hence the disorder average of a nonnegative $n$-replica Gibbs average at one angle is at most $e^{2n(B+D)}$ times that at another (\texttt{integral\_integral\_count\_tilted\_smul\_le\_exp\_mul}).
 Combining the pathwise derivative with this estimate, at every angle $t$ the derivative of $s\mapsto\mathbb E_\xi\langle f\rangle_{p,s}$ exists and is bounded by $\tfrac12(4n^2+n)D'^2\bigl((\mathbb E\langle|f|^p\rangle)^{1/p}(\mathbb E\langle|R_{12}-q|^r\rangle)^{1/r}+\mathbb E\langle|f|\rangle/(N+1)\bigr)$ with $D'=e^{D+B}D_1$, where $|\psi'/\psi|\le e^{D+B}D_1$ because $\psi\ge e^{-B}$ and $|\psi'|\le e^DD_1$ (\texttt{exists\_hasDerivAt\_abs\_le\_cavityRatio}, \texttt{abs\_integral\_deriv\_exp\_comp\_div\_le}).
-Finally the old disorder $\omega$ (which enters only through the positive weights $w_\omega(a)$) is averaged out. Since the spin set is finite, $|G_\omega'(s)|\le\tfrac12(4n^2+n)D'^2\bigl(\max|f|\max|q-R|+\max|f|/(N+1)\bigr)$ uniformly in $\omega$ and $s$ (every Gibbs average of a bounded observable is bounded, \texttt{integral\_integral\_rpow\_count\_tilted\_le}), and $\omega\mapsto G_\omega(s)$ and $\omega\mapsto G_\omega'(t)$ are measurable (\texttt{integrable\_integral\_integral\_count\_tilted}, \texttt{aestronglyMeasurable\_of\_hasDerivAt\_param}, the latter because the derivative is the limit of the difference quotients along $t+1/(n+1)$). Dominated differentiation under $\mathbb E_\omega$ and the H\"older inequality over $\omega$ applied to $\omega\mapsto(\mathbb E_\xi\langle|f|^p\rangle)^{1/p}$ and $\omega\mapsto(\mathbb E_\xi\langle|R_{12}-q|^r\rangle)^{1/r}$ give the bound (2.40) for the fully averaged quantity $\nu_s(f)=\mathbb E_\omega\mathbb E_\xi\langle f\rangle_{p,s}$ (\texttt{exists\_hasDerivAt\_integral\_abs\_le\_cavityRatio}), with all averages at the same angle and no comparison between angles.
-The observable may be random and depend on the old disorder $\omega$ and the old auxiliary coordinates, provided it is bounded uniformly and measurable in $\omega$ (as Lemma 2.3.2 and Proposition 2.3.5 require). Finally, the mean-value theorem in the angle (the step (2.63) of Proposition 2.3.5 for $B_v\equiv1$) bounds the increment $|\nu_{s_2}(f)-\nu_{s_1}(f)|$ by $|s_2-s_1|\cdot\tfrac12(4n^2+n)D'^2\bigl(e^{2n(B+D)/p+4(B+D)/r}(\mathbb E\langle|f|^p\rangle_{s_0})^{1/p}(\mathbb E\langle|R_{12}-q|^r\rangle_{s_0})^{1/r}+e^{2n(B+D)}\mathbb E\langle|f|\rangle_{s_0}/(N+1)\bigr)$ for any reference angle $s_0$: the derivative bound holds at each angle with averages at that angle, and two angles change the site energies $\log w+\log\psi_s$ by at most $B+D$ because $\psi_s\in[e^{-B},e^D]$ (\texttt{abs\_log\_integral\_exp\_comp\_gaussian\_sub\_le}), so the comparison (2.61) \texttt{integral\_integral\_integral\_count\_tilted\_le\_exp\_mul} moves every average to $s_0$ (\texttt{abs\_integral\_integral\_cavityRatio\_sub\_le}).
+Finally the old disorder $\omega$ (which enters only through the positive weights $w_\omega(a)$) is averaged out. Since the spin set is finite, $|G_\omega'(s)|\le\tfrac12(4n^2+n)D'^2\bigl(\max|f|\max|q-R|+\max|f|/(N+1)\bigr)$ uniformly in $\omega$ and $s$ (every Gibbs average of a bounded observable is bounded, \texttt{integral\_integral\_rpow\_count\_tilted\_le}), and $\omega\mapsto G_\omega(s)$ and $\omega\mapsto G_\omega'(t)$ are measurable (\texttt{integrable\_integral\_integral\_count\_tilted\_smul}, \texttt{aestronglyMeasurable\_of\_hasDerivAt\_param}, the latter because the derivative is the limit of the difference quotients along $t+1/(n+1)$). Dominated differentiation under $\mathbb E_\omega$ and the H\"older inequality over $\omega$ applied to $\omega\mapsto(\mathbb E_\xi\langle|f|^p\rangle)^{1/p}$ and $\omega\mapsto(\mathbb E_\xi\langle|R_{12}-q|^r\rangle)^{1/r}$ give the bound (2.40) for the fully averaged quantity $\nu_s(f)=\mathbb E_\omega\mathbb E_\xi\langle f\rangle_{p,s}$ (\texttt{exists\_hasDerivAt\_integral\_abs\_le\_cavityRatio}), with all averages at the same angle and no comparison between angles.
+The observable may be random and depend on the old disorder $\omega$ and the old auxiliary coordinates, provided it is bounded uniformly and measurable in $\omega$ (as Lemma 2.3.2 and Proposition 2.3.5 require). Finally, the mean-value theorem in the angle (the step (2.63) of Proposition 2.3.5 for $B_v\equiv1$) bounds the increment $|\nu_{s_2}(f)-\nu_{s_1}(f)|$ by $|s_2-s_1|\cdot\tfrac12(4n^2+n)D'^2\bigl(e^{2n(B+D)/p+4(B+D)/r}(\mathbb E\langle|f|^p\rangle_{s_0})^{1/p}(\mathbb E\langle|R_{12}-q|^r\rangle_{s_0})^{1/r}+e^{2n(B+D)}\mathbb E\langle|f|\rangle_{s_0}/(N+1)\bigr)$ for any reference angle $s_0$: the derivative bound holds at each angle with averages at that angle, and two angles change the site energies $\log w+\log\psi_s$ by at most $B+D$ because $\psi_s\in[e^{-B},e^D]$ (\texttt{abs\_log\_integral\_exp\_comp\_gaussian\_sub\_le}), so the comparison (2.61) \texttt{integral\_integral\_integral\_count\_tilted\_smul\_le\_exp\_mul} moves every average to $s_0$ (\texttt{abs\_integral\_integral\_cavityRatio\_sub\_le}).
 Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaKernelSum.lean}.
 \end{proof}
 
@@ -3272,18 +3239,7 @@ Sections~2.2--2.3) and $M$ constraints, with load $\alpha=M/(N+1)$.
 \label{sub:sg-tal:perceptron-rs-fixed-point}
 
 \begin{theorem}[Theorem 2.4.1]\label{thm:sg-tal:perceptron-rs-fixed-point}
-  \lean{abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo,
-        hasDerivAt_integral_tanh_sq_sqrt_and_abs_le,
-        lipschitzWith_one_integral_tanh_sq_sqrt,
-        SpinGlasses.continuous_rhat,
-        SpinGlasses.exists_hasDerivAt_rhat_abs_le,
-        SpinGlasses.exists_lipschitzOnWith_rhat,
-        SpinGlasses.exists_unique_rs_fixed_point,
-        SpinGlasses.perceptron_replica_site_perm,
-        SpinGlasses.integral_perceptron_overlap_mul_eq_last_site,
-        SpinGlasses.integral_smartPath_zero_last_spin_eq,
-        SpinGlasses.integral_perceptron_overlap_sub_sq_le,
-        SpinGlasses.exists_unique_rs_fixed_point_and_overlap_sub_sq_le}
+  \lean{norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo, hasDerivAt_integral_tanh_sq_sqrt_and_abs_le, lipschitzWith_one_integral_tanh_sq_sqrt, SpinGlasses.continuous_rhat, SpinGlasses.exists_hasDerivAt_rhat_abs_le, SpinGlasses.exists_lipschitzOnWith_rhat, SpinGlasses.exists_unique_rs_fixed_point, SpinGlasses.perceptron_replica_site_perm, SpinGlasses.integral_perceptron_overlap_mul_eq_last_site, SpinGlasses.integral_smartPath_zero_last_spin_eq, SpinGlasses.integral_perceptron_overlap_sub_sq_le, SpinGlasses.exists_unique_rs_fixed_point_and_overlap_sub_sq_le}
   \leanok
   \uses{lem:sg-tal:perceptron-cavity-lemma-237,prop:sg-tal:perceptron-cavity-prop-236}
 \talsource{Theorem~2.4.1, Eqs.~(2.68)--(2.69)}
@@ -3868,14 +3824,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/RSFixedPoint.lean} and
 \end{proof}
 
 \begin{proposition}[Discrete cavity increment, second-derivative bound, and conditional summation step in the second proof, (2.90)--(2.93)]\label{prop:sg-tal:perceptron-second-proof-increment}
-  \lean{SpinGlasses.perceptron_pressure_succ_sub_eq,
-        SpinGlasses.hasDerivAt_second_proof_interpolation,
-        abs_sub_sub_deriv_zero_le_half_of_Ioo,
-        SpinGlasses.exists_hasDerivAt_second_proof_deriv_abs_le,
-        SpinGlasses.secondProof_continuity_and_endpoints,
-        SpinGlasses.exists_abs_perceptron_pressure_succ_sub_add_le,
-        SpinGlasses.abs_perceptron_pressure_succ_sub_le_of_centered_overlap,
-        SpinGlasses.abs_perceptron_pressure_sub_rs_le_of_centered_overlap}
+  \lean{SpinGlasses.perceptron_pressure_succ_sub_eq, SpinGlasses.hasDerivAt_second_proof_interpolation, norm_sub_sub_deriv_zero_le_half_of_Ioo, SpinGlasses.exists_hasDerivAt_second_proof_deriv_abs_le, SpinGlasses.secondProof_continuity_and_endpoints, SpinGlasses.exists_abs_perceptron_pressure_succ_sub_add_le, SpinGlasses.abs_perceptron_pressure_succ_sub_le_of_centered_overlap, SpinGlasses.abs_perceptron_pressure_sub_rs_le_of_centered_overlap}
   \leanok
   \uses{thm:sg-tal:perceptron-tilted-stein, thm:sg-tal:perceptron-tilted-rotation-ibp-avg,
         thm:sg-tal:perceptron-rs-fixed-point, prop:sg-tal:perceptron-rs-envelope}

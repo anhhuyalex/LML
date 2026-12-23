@@ -20,15 +20,14 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
   continuous derivative to `[a, b]`.
 * `norm_sub_sub_deriv_zero_le_half_of_Ioo`: second-order Taylor remainder
   `‖φ 1 - φ 0 - φ' 0‖ ≤ C / 2` from continuity of `φ, φ'` on `[0, 1]` and an interior bound
-  `‖φ''‖ ≤ C` on `(0, 1)`, for `φ` valued in a real normed space; the real case is
-  `abs_sub_sub_deriv_zero_le_half_of_Ioo`.
+  `‖φ''‖ ≤ C` on `(0, 1)`, for `φ` valued in a real normed space.
 * `norm_sub_sub_smul_le_of_weighted_hasDerivAt`: Taylor remainder with a bound on
   `(b - x) * ‖f''(x)‖`, allowing a singular second derivative at the right endpoint.
 * `norm_sub_sub_le_of_tendsto_deriv_of_weighted_iteratedDeriv_two`: the same with the
   derivative at the left end given as a limit from the interior.
 * `norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`: mean-value Lipschitz bound on `[a, b]`
   from continuity on `[a, b]` and a bounded derivative on `(a, b)`, for a function valued in a
-  real normed space; the real case is `abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`.
+  real normed space.
 * `Convex.norm_sub_le_of_forall_hasDerivAt_line`: the analogue for a vector-valued function on a
   convex set, from bounds on directional derivatives.
 * `norm_le_norm_zero_add_of_norm_deriv_le`: `‖f x‖ ≤ ‖f 0‖ + D ‖x‖` when `‖f'‖ ≤ D`.
@@ -146,18 +145,6 @@ theorem norm_sub_sub_deriv_zero_le_half_of_Ioo {E : Type*} [NormedAddCommGroup E
     hlip_φ' (x := 1) ⟨zero_le_one, le_rfl⟩
   dsimp only [g] at hbound
   simpa using hbound
-/-- **Second-order Taylor remainder on `[0, 1]` from an interior second-derivative bound:**
-if `φ` and `φ'` are continuous on `[0, 1]`, `HasDerivAt φ (φ' v) v` on `(0, 1)`, and `φ'` has
-derivative bounded in modulus by `C` at every `v ∈ (0, 1)`, then
-`|φ 1 - φ 0 - φ' 0| ≤ C / 2`. Real case of `norm_sub_sub_deriv_zero_le_half_of_Ioo`. -/
-theorem abs_sub_sub_deriv_zero_le_half_of_Ioo
-    {φ φ' : ℝ → ℝ} {C : ℝ}
-    (hφ_cont : ContinuousOn φ (Icc 0 1))
-    (hφ'_cont : ContinuousOn φ' (Icc 0 1))
-    (hφ_der : ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt φ (φ' v) v)
-    (hφ'_der : ∀ v ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt φ' d v ∧ |d| ≤ C) :
-    |φ 1 - φ 0 - φ' 0| ≤ C / 2 :=
-  norm_sub_sub_deriv_zero_le_half_of_Ioo hφ_cont hφ'_cont hφ_der hφ'_der
 
 /-- If `f : ℝ → E` (valued in any real normed space) is continuous on `[a, b]` and has
 derivative of norm at most `C` on `(a, b)`, then `‖f y - f x‖ ≤ C * |y - x|` for all
@@ -185,16 +172,6 @@ theorem norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo {E : Type*} [NormedAdd
   refine le_on_closure hin ?_ ?_ hxy
   · rw [hcl]; exact hcont.norm
   · rw [hcl]; exact (continuous_const.mul (continuous_snd.sub continuous_fst).abs).continuousOn
-
-/-- If `f : ℝ → ℝ` is continuous on `[a, b]` and has derivative bounded by `C` on `(a, b)`,
-then `|f y - f x| ≤ C * |y - x|` for all `x, y ∈ [a, b]`. Real case of
-`norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo`. -/
-theorem abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo
-    {f : ℝ → ℝ} {a b C : ℝ} (hfc : ContinuousOn f (Icc a b))
-    (hfd : ∀ x ∈ Ioo a b, ∃ d, HasDerivAt f d x ∧ |d| ≤ C)
-    {x y : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc a b) :
-    |f y - f x| ≤ C * |y - x| :=
-  norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hfc hfd hx hy
 
 /-- A weighted bound on the second derivative controls the remainder based at the left end.
 The second derivative may grow as the reciprocal of the distance to the right end. -/

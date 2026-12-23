@@ -1918,24 +1918,7 @@ The book gives no formal statement in Section~1.5 (``we shall never need a forma
 \end{remark}
 
 \begin{lemma}[Replica computation for centered correlations]\label{lem:sg-tal:decorr-det}
-  \lean{Weights.sum_mul_const_of_sum_eq_one,
-        Weights.sq_sum_mul_eq,
-        Weights.sq_sum_mul_le_sum_mul_sq,
-        Weights.sum_mul_sub_avg,
-        Weights.sum_sum_mul_centered,
-        Weights.abs_sum_mul_le,
-        Weights.sq_sum_sum_mul_le,
-        sum_piFinSucc_mul_prod,
-        SpinGlasses.sum_sq_avg_tuple,
-        SpinGlasses.sum_mul_inv_mul_sum,
-        SpinGlasses.sum_mul_overlap_sub,
-        SpinGlasses.centered_overlap_eq,
-        Weights.sum_mul_mul_const,
-        Weights.sum_mul_mul_const_left,
-        SpinGlasses.sum_sum_sq_decoupled_le,
-        SpinGlasses.sum_sum_sq_centered_overlap_le,
-        SpinGlasses.abs_inv_mul_dotProduct_le_one,
-        SpinGlasses.sum_sq_avg_centered_monomial_le}
+  \lean{Weights.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_sq_avg_centered_monomial_le}
   \leanok
 \talsource{proof of Proposition~1.4.14, Eqs.~(1.129)--(1.131)}
 Let $\alpha$ be a finite set, $N\ge1$, $\xi_1,\dots,\xi_N:\alpha\to[-1,1]$, and $w$ a probability vector on $\alpha$. Write $\langle f\rangle=\sum_a w_af(a)$, $R(a,b)=N^{-1}\sum_{i\le N}\xi_i(a)\xi_i(b)$ and $\dot\xi_i=\xi_i-\langle\xi_i\rangle$. For every $q\in[-1,1]$ and $k\ge0$,
@@ -3272,7 +3255,7 @@ inserts the SK old-pair energy and combines it with the two-block Gaussian law.
 \end{lemma}
 \begin{proof}
   \leanok
-Apply the final-spin sum identity, then \texttt{log\_integral\_count\_tilted} to the strictly
+Apply the final-spin sum identity, then \texttt{log\_integral\_count\_tilted\_smul} to the strictly
 positive observable $\cosh L$.  Positivity of the finite weighted sum justifies splitting the
 logarithm of its factor $2$.
 \end{proof}
@@ -4988,7 +4971,7 @@ In particular, for $\varepsilon^2=1$ and $v^2=1-q$: $\mathbb E\,e^{\varepsilon\b
 \end{lemma}
 \begin{proof}
   \leanok
-The first identity is the moment generating function of $\mathcal N(0,1)$ (Appendix (A.6)).  For the second, Gaussian integration by parts $\mathbb E[\xi F(\xi)]=\mathbb E[F'(\xi)]$ (Stein's lemma, \texttt{integral\_id\_mul\_gaussianReal\_eq}) with $F(x)=e^{cvx}$,
+The first identity is the moment generating function of $\mathcal N(0,1)$ (Appendix (A.6)).  For the second, Gaussian integration by parts $\mathbb E[\xi F(\xi)]=\mathbb E[F'(\xi)]$ (Stein's lemma, \texttt{integral\_id\_smul\_gaussianReal\_eq}) with $F(x)=e^{cvx}$,
 $F'(x)=cv\,e^{cvx}$, followed by the first identity.  The integrability hypotheses of Stein's lemma are the domination $|x|e^{cvx}\le e^{(1+|cv|)|x|}$ and the integrability of $e^{w|x|}$ against a Gaussian.
 Formalized in \texttt{ForMathlib/Probability/Moments/GaussianPiExp.lean} (the unscaled identities) and \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianCorollaries.lean} (the rescaling by $v$).
 \end{proof}
@@ -5429,7 +5412,7 @@ For $N\ge1$ and every disorder $g$ of the $(N+1)$-spin system, $\langle\sigma_{N
 \end{lemma}
 \begin{proof}
   \leanok
-Rewrite the energy by Lemma~\ref{lem:sg-tal:energy-cavity} and apply the finite cavity identity \texttt{integral\_count\_tilted\_fin\_snoc\_cavity\_units} to $f(\sigma)=\sigma_{N+1}$: the numerator is $(e^L-e^{-L})/2=\sinh L$.
+Rewrite the energy by Lemma~\ref{lem:sg-tal:energy-cavity} and apply the finite cavity identity \texttt{integral\_count\_tilted\_smul\_fin\_snoc\_cavity\_units} to $f(\sigma)=\sigma_{N+1}$: the numerator is $(e^L-e^{-L})/2=\sinh L$.
 \end{proof}
 
 \begin{theorem}[Lemma~1.7.4, Eq.~(1.185)]
@@ -8911,11 +8894,7 @@ The generic rescaling lemma allows any positive real scale and any real degree p
 
 \begin{lemma}[Shared preparation for conditional Gibbs moment variances]
 \label{lem:sg-tal:disjoint-block-variance-preparation}
-\lean{MeasureTheory.integral_pi_sum_smul, MeasureTheory.integral_pi_sum_mul,
-ProbabilityTheory.variance_le_of_moment_errors,
-ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors,
-ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one,
-MeasureTheory.integral_pi_fin_add_mul}
+\lean{MeasureTheory.integral_pi_sum_smul, ProbabilityTheory.variance_le_of_moment_errors, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one, MeasureTheory.integral_pi_fin_add_mul}
 \leanok
 \talsource{The independent-block step preceding Eq.~(1.293)}
 For finite disjoint replica types $R,S$ and a sigma-finite measure $\mu$, let

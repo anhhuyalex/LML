@@ -25,8 +25,8 @@ Architecture-independent facts about a matrix `G : ι → κ → ℝ` with i.i.d
    (`dotProduct_mulVec_of_eq_sum`), centered (`integral_linearForm_gaussianInit`), in `L²`
    (`memLp_linearForm_gaussianInit`) with bilinear covariance
    (`integral_gaussianMatrix_bilinear_mul_bilinear`).
-3. **Joint Gaussianity** (`hasGaussianLaw_gaussianInit_id`), so every linear image of `G` is a
-   Gaussian vector; in particular any finite family of bilinear forms
+3. **Joint Gaussianity:** `G` is Gaussian (`ProbabilityTheory.isGaussian_pi`), so every linear image
+   of `G` is a Gaussian vector; in particular any finite family of bilinear forms
    (`hasGaussianLaw_bilinear_family`).
 
 They serve both the NTK initialization (`Optimization/NTK/Initialization`) and the Sherrington–
@@ -160,20 +160,6 @@ theorem integral_gaussianMatrix_bilinear_mul_bilinear (u x : ι → ℝ) (v y : 
 
 /-! ### Joint Gaussianity -/
 
-/-- The whole matrix `G ~ 𝒩(0,1)^{ι×κ}` is a jointly Gaussian vector: its rows are independent
-Gaussian vectors (`isGaussian_pi_gaussianReal`), so every linear image `G ↦ (G A, G B)` is
-jointly Gaussian. -/
-lemma hasGaussianLaw_gaussianInit_id :
-    HasGaussianLaw (fun G : ι → κ → ℝ => G)
-      (Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  have := isGaussian_pi_gaussianReal (κ := κ)
-  refine iIndepFun.hasGaussianLaw (fun i => ?_) (iIndepFun_pi fun _ => aemeasurable_id)
-  have : IsGaussian ((Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1).map
-      (fun G : ι → κ → ℝ => G i)) := by
-    rw [(measurePreserving_eval (fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1) i).map_eq]
-    infer_instance
-  exact IsGaussian.hasGaussianLaw (measurable_pi_apply i).aemeasurable
-
 /-- **Any finite family of bilinear forms `u r ⬝ᵥ (G v r)` of a standard Gaussian matrix is a
 Gaussian vector.**  This is the Hamiltonian `r ↦ (√N)⁻¹ σ_r ⬝ᵥ (G σ_r)` of the
 Sherrington–Kirkpatrick model with `u r = (√N)⁻¹ • σ_r`, `v r = σ_r`. -/
@@ -185,7 +171,8 @@ lemma hasGaussianLaw_bilinear_family {A : Type*} [Finite A] (u : A → ι → �
     ∑ i, ∑ j, (u r i * v r j) •
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) j).comp
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => κ → ℝ) i)
-  convert hasGaussianLaw_gaussianInit_id.map_fun L using 1
+  convert (IsGaussian.hasGaussianLaw_id (μ := Measure.pi fun _ : ι =>
+    Measure.pi fun _ : κ => gaussianReal 0 1)).map_fun L using 1
   ext G r
   simp [dotProduct_mulVec_of_eq_sum, L]
 

@@ -315,7 +315,7 @@ theorem exists_abs_sub_cavity_endpoint_le :
   have c3' := fun s => (le_abs_self _).trans (c3 s)
   rw [← hc] at h537
   obtain ⟨s₀, hs₀, hs₀', hcos, hsin⟩ := Real.exists_angle_le_pi_div_two_of_cos_sin_eq φ
-  have hmain := Real.abs_sub_le_of_abs_deriv_le_bracket hs₀ hs₀' hder (fun s _ => h537 s)
+  have hmain := Real.norm_sub_le_of_norm_deriv_le_bracket hs₀ hs₀' hder (fun s _ => h537 s)
     (by positivity) hAe
     (by rw [abs_of_pos hc0, ← hα]; nlinarith only [hαD, hp0]) (fun s _ => c1' s) (fun s _ => c2' s)
     (fun s _ => c3' s) hp0 (by linarith) hc0.le hm₁0 hm₂0

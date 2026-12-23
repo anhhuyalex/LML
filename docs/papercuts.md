@@ -141,3 +141,9 @@ the private proof and inspect its actual axioms.
 surrounding package marks the script as an ES module, so it enters the browser branch and reports
 `ReferenceError: window is not defined`. A test using the same source in a temporary CommonJS
 directory can check the pure functions independently of that package setting.
+
+## Waiting for a running build with `pgrep -f`
+
+`while pgrep -f "lake build"; do sleep 15; done` never ends when the shell's own command line
+contains the text `lake build`, because `pgrep -f` matches full argument lists. Wait for the
+background task's completion notice instead.

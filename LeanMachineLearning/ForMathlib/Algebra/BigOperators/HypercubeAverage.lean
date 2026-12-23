@@ -109,15 +109,6 @@ theorem sum_prod_update_smul_eq {E : Type*} [AddCommGroup E] [Module K E]
   congr 1
   ring
 
-/-- **Lemma 6.3.2, affine form.** The average `⟨f⟩_x` is affine in `x i`:
-`⟨f⟩_{x[i ↦ t]} = ⟨f⟩_{x[i ↦ 0]} + t ⟨η_i f⟩_{x[i ↦ 0]}` (over any field). -/
-theorem sum_prod_update_mul_eq (x : ι → K) (i : ι) (t : K) (f : (ι → ℤˣ) → K) :
-    ∑ η, (∏ j, (1 + Function.update x i t j * ((η j : ℤ) : K)) / 2) * f η =
-      ∑ η, (∏ j, (1 + Function.update x i 0 j * ((η j : ℤ) : K)) / 2) * f η +
-        t * ∑ η, (∏ j, (1 + Function.update x i 0 j * ((η j : ℤ) : K)) / 2) *
-          (((η i : ℤ) : K) * f η) :=
-  sum_prod_update_smul_eq x i t f
-
 /-- Summing over the hypercube, each configuration is counted once with its `i`-th sign replaced by
 `1` and once by `-1`: `2 ∑ F = ∑ η, (F η⁺ + F η⁻)`. -/
 theorem two_mul_sum_eq_sum_update_add {M : Type*} [AddCommMonoid M]
@@ -247,17 +238,22 @@ theorem abs_div_sum_prod_update_sub_le {x : ι → K} (hx : ∀ j, |x j| ≤ 1) 
     rwa [Function.update_idem] at this
   have hb := abs_sum_prod_mul_le hxs (v := fun η => c * h η) hΔg
   have hd := abs_sum_prod_mul_le hxs (v := fun η => c * h η) hΔh
+  have split (t : K) (f : (ι → ℤˣ) → K) :
+      ∑ η, (∏ j, (1 + Function.update x i t j * ((η j : ℤ) : K)) / 2) * f η =
+        ∑ η, (∏ j, (1 + Function.update x i 0 j * ((η j : ℤ) : K)) / 2) * f η +
+          t * ∑ η, (∏ j, (1 + Function.update x i 0 j * ((η j : ℤ) : K)) / 2) *
+            (((η i : ℤ) : K) * f η) := by
+    simpa only [smul_eq_mul] using sum_prod_update_smul_eq x i t f
   rw [← slope] at hb hd
   simp_rw [mul_left_comm _ c, ← Finset.mul_sum] at hb hd
-  rw [sum_prod_update_mul_eq x i s h] at hb hd
+  rw [split s h] at hb hd
   have hG := abs_sum_prod_mul_le hxt hg
   have hHt := sum_prod_mul_pos hxt hh
   have hHs := sum_prod_mul_pos hxs hh
-  rw [sum_prod_update_mul_eq x i t h] at hG hHt
-  rw [sum_prod_update_mul_eq x i s h] at hHs
-  rw [sum_prod_update_mul_eq x i t g] at hG
-  rw [sum_prod_update_mul_eq x i t g, sum_prod_update_mul_eq x i t h,
-    sum_prod_update_mul_eq x i s g, sum_prod_update_mul_eq x i s h]
+  rw [split t h] at hG hHt
+  rw [split s h] at hHs
+  rw [split t g] at hG
+  rw [split t g, split t h, split s g, split s h]
   exact abs_div_sub_div_le_of_affine hHt hHs hb hd hG
 
 /-- **Lemma 6.3.3.** Let `h > 0`, `|g| ≤ h`, and `|Δ_i g|, |Δ_i h| ≤ c_i h` for every coordinate

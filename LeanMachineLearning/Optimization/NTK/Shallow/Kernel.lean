@@ -36,8 +36,6 @@ needs the two-dimensional Gaussian computation from `NTK.ReLU.ArcCosine`.
 
 * `NTK.shallowEmpiricalNTK` : the simplified empirical NTK when `aⱼ² = 1`.
 * `NTK.shallowLimitingNTK` : the limiting NTK `k(x, x')`.
-* `NTK.gaussianRow_average_tendsto_integral` : reusable SLLN for empirical averages of
-  measurable integrable functions of iid Gaussian rows.
 * `NTK.variance_average_pi`, `NTK.chebyshev_average_pi`,
   `NTK.chebyshev_average_pi_le_second_moment` (in `NTK.Foundations.IIDAverage`) : variance and
   Chebyshev bounds for empirical averages of an `ℒ²` observable under an i.i.d. product measure.
@@ -283,20 +281,6 @@ lemma integrable_ntkSummand {σ' : ℝ → ℝ} (hσ'm : Measurable σ') {C : �
 
 /-! ### Almost sure convergence of the empirical NTK (Lemma 4.3) -/
 
-/-- The strong law for empirical averages of a measurable integrable function of
-i.i.d. Gaussian rows. Specializes `iid_average_tendsto_integral` to Gaussian row measures. -/
-lemma gaussianRow_average_tendsto_integral
-    (g : (Fin d → ℝ) → ℝ)
-    (hg_meas : Measurable g)
-    (hg_int : Integrable g (Measure.pi fun _ : Fin d => gaussianReal 0 1)) :
-    ∀ᵐ rows : ℕ → Fin d → ℝ
-      ∂(Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin d => gaussianReal 0 1)),
-      Filter.Tendsto
-        (fun width : ℕ => (width : ℝ)⁻¹ * ∑ j : Fin width, g (rows j))
-        Filter.atTop
-        (nhds (∫ w, g w ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1))) :=
-  iid_average_tendsto_integral (Measure.pi fun _ : Fin d => gaussianReal 0 1) g hg_meas hg_int
-
 /-- **Lemma 4.3** (Almost sure convergence of the empirical NTK).
 For fixed `x, x' ∈ ℝᵈ`, a measurable bounded `σ'`, and an infinite sequence of iid
 rows `w₀, w₁, ... ~ 𝒩(0,Iᵈ)`:
@@ -332,10 +316,11 @@ theorem ntk_convergence
   have hg_int : Integrable (fun w : Fin d → ℝ => σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x'))
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     integrable_ntkSummand hσ'_meas hC x x'
-  filter_upwards [gaussianRow_average_tendsto_integral
-    (fun w : Fin d → ℝ => σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x')) hg_meas hg_int]
-    with rows hrows
-  exact hrows.const_mul (x ⬝ᵥ x')
+  filter_upwards [ae_tendsto_mean_infinitePi (Measure.pi fun _ : Fin d => gaussianReal 0 1)
+    hg_meas hg_int] with rows hrows
+  refine (hrows.const_mul (x ⬝ᵥ x')).congr fun width => ?_
+  rw [← Fin.sum_univ_eq_sum_range (fun i => σ' (rows i ⬝ᵥ x) * σ' (rows i ⬝ᵥ x'))]
+  rfl
 
 /-! ### ReLU NTK closed form (Proposition 4.2) -/
 

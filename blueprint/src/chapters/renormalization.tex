@@ -546,7 +546,7 @@ Chapter ``Pretraining'', subsection ``Single-variable Gaussian integrals'' of
 \end{theorem}
 
 \begin{proof}
-Stein's identity (\texttt{integral\_id\_mul\_gaussianReal\_eq}) with $F(x)=x^{k+1}$ gives the recurrence
+Stein's identity (\texttt{integral\_id\_smul\_gaussianReal\_eq}) with $F(x)=x^{k+1}$ gives the recurrence
 $\mathbb E\,g^{k+2}=v(k+1)\,\mathbb E\,g^k$ for $g\sim\mathcal N(0,v)$
 (\texttt{integral\_pow\_add\_two\_gaussianReal\_zero}); together with $\mathbb E\,g=0$ and $\mathbb E\,1=1$ this gives by induction
 $\mathbb E\,g^{2m+1}=0$ and $\mathbb E\,g^{2m}=v^m(2m-1)!!$, and $(2m-1)!!=(2m)!/(2^m m!)$. The same formulas hold for the central moments
@@ -1340,21 +1340,7 @@ displays immediately follow \texttt{eq:softplus}.
 \begin{lemma}[Measurability and continuity of activations]
 \label{lem:renorm:activationRegularity}
 \uses{def:renorm:activations}
-\lean{NeuralNetwork.measurable_threshold, continuous_sigmoid,
-NeuralNetwork.continuous_relu,
-NeuralNetwork.measurable_relu, NeuralNetwork.continuous_linear,
-NeuralNetwork.measurable_linear, NeuralNetwork.continuous_leakyRelu,
-NeuralNetwork.measurable_leakyRelu, NeuralNetwork.continuous_softplus,
-NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish,
-NeuralNetwork.measurable_swish, NeuralNetwork.measurable_standardNormalCDF,
-NeuralNetwork.measurable_gelu, Real.continuous_tanh,
-Continuous.measurable, Real.continuous_sin,
-Continuous.measurable, NeuralNetwork.continuous_standardNormalCDF,
-NeuralNetwork.continuous_gelu, contDiff_sigmoid,
-NeuralNetwork.contDiff_tanh, Real.contDiff_sin,
-NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish,
-NeuralNetwork.contDiff_gaussianErf, NeuralNetwork.contDiff_standardNormalCDF,
-NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
+\lean{NeuralNetwork.measurable_threshold, continuous_sigmoid, NeuralNetwork.continuous_relu, NeuralNetwork.measurable_relu, NeuralNetwork.continuous_linear, NeuralNetwork.measurable_linear, NeuralNetwork.continuous_leakyRelu, NeuralNetwork.measurable_leakyRelu, NeuralNetwork.continuous_softplus, NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish, NeuralNetwork.measurable_swish, NeuralNetwork.measurable_standardNormalCDF, NeuralNetwork.measurable_gelu, Real.continuous_tanh, Continuous.measurable, Real.continuous_sin, NeuralNetwork.continuous_standardNormalCDF, NeuralNetwork.continuous_gelu, contDiff_sigmoid, NeuralNetwork.contDiff_tanh, Real.contDiff_sin, NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish, NeuralNetwork.contDiff_gaussianErf, NeuralNetwork.contDiff_standardNormalCDF, NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
 Threshold is Borel measurable and discontinuous at zero.  Logistic, ReLU, leaky ReLU, softplus,
 SWISH, and GELU are continuous.  Logistic, tanh, sine, softplus, SWISH, the error function, the
 standard normal CDF, and GELU are smooth.  Every activation used to form an induced law has a named

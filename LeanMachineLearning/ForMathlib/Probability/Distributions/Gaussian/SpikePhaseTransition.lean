@@ -266,7 +266,7 @@ theorem tendsto_integral_log_spikeWignerZ_Ici {lam : ℝ} (hlam : 0 ≤ lam) :
       rintro _ ⟨m, hm, rfl⟩
       exact spikeRSFreeEntropy_le_sSup hμ hlam hm
     exact le_antisymm (csSup_le (nonempty_Ici.image _) hb)
-      (csSup_le_csSup ⟨_, hb⟩ ((nonempty_Icc.2 (sq_nonneg R)).image _)
+      (csSup_le_csSup ⟨_, hb⟩ ((Set.nonempty_Icc.2 (sq_nonneg R)).image _)
         (image_mono Icc_subset_Ici_self))
   rw [h]
   exact tendsto_integral_log_spikeWignerZ hμ hlam

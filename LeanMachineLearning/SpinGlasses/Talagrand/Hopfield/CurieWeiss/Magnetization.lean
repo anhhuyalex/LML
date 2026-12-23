@@ -115,7 +115,7 @@ theorem _root_.MeasureTheory.hasDerivAt_integral_count_tilted_div {S : Type*} [F
     HasDerivAt (fun h => ∫ σ, M σ / N ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ)))
       (β * N * (∫ σ, (M σ / N) ^ 2 ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ)) -
         (∫ σ, M σ / N ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ))) ^ 2)) h := by
-  simp only [integral_count_tilted, div_mul_eq_mul_div, ← Finset.sum_div]
+  simp only [integral_count_tilted_smul, smul_eq_mul, div_mul_eq_mul_div, ← Finset.sum_div]
   refine (hasDerivAt_sum_exp_add_mul_mul_div d (fun σ => β * M σ)
     (fun σ => M σ / N) h).congr_deriv ?_
   have h1 (w : S → ℝ) : ∑ σ, w σ * (M σ / N * (β * M σ)) = β * N * ∑ σ, w σ * (M σ / N) ^ 2 := by

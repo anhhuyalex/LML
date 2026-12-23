@@ -107,9 +107,9 @@ theorem lipschitzWith_one_integral_tanh_sq_sqrt :
     let R : ℝ := max x y + 1
     have hxR : x ∈ Icc 0 R := ⟨hx, by linarith [le_max_left x y]⟩
     have hyR : y ∈ Icc 0 R := ⟨hy, by linarith [le_max_right x y]⟩
-    have h := abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hgc.continuousOn
+    have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hgc.continuousOn
       (fun t ht => ⟨_, hasDerivAt_integral_tanh_sq_sqrt_and_abs_le ht.1⟩) hyR hxR
-    simpa only [one_mul] using h
+    simpa only [one_mul, Real.norm_eq_abs] using h
   refine LipschitzWith.of_dist_le_mul fun x y => ?_
   change dist (g x) (g y) ≤ (1 : ℝ≥0) * dist x y
   simp only [NNReal.coe_one, one_mul, Real.dist_eq]
@@ -514,7 +514,7 @@ theorem exists_lipschitzOnWith_rhat (D : ℝ) :
       hu.abs_deriv_le).continuousOn
   refine LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_
   rw [Real.coe_toNNReal K hK0, Real.dist_eq, Real.dist_eq]
-  exact abs_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hc
+  exact norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hc
     (fun q hq => hK hd hb hq) hy hx
 
 /-- **Theorem 2.4.1 (fixed-point part): existence and uniqueness of the replica-symmetric solution

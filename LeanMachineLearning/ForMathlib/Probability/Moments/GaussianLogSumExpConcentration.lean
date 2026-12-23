@@ -18,6 +18,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+public import TauCeti.Probability.Distributions.Gaussian.Pi
 
 /-!
 # Gaussian concentration of log-partition functions
@@ -76,7 +77,7 @@ theorem hasDerivAt_exp_mul_log_sum_exp_trig (h u v : α → ℝ) (t s : ℝ) :
     (f' := fun a => -Real.sin s * u a + Real.cos s * v a) (t := s) fun a =>
     Real.hasDerivAt_cos_mul_add_sin_mul (u a) (v a) (h a) s
   have := ((hf.sub_const (Real.log (∑ a, Real.exp (v a + h a)))).const_mul t).exp
-  rwa [integral_count_tilted] at this
+  simpa only [integral_count_tilted_smul, smul_eq_mul] using this
 
 omit [Nonempty α] in
 /-- The ratio `exp (t (log Z(u_s) - log Z(v)))` is at most `exp (2 |t| (‖u‖₁ + ‖v‖₁))`. -/
@@ -723,5 +724,40 @@ theorem exists_integral_log_sum_exp_le_fiber_add {α κ Ω : Type*} [Fintype α]
   exact ⟨k, hle⟩
 
 end FiniteFamily
+
+section PiGaussian
+
+variable {α κ : Type*} [Fintype α] [Fintype κ]
+
+/-- **Gaussian concentration of a log-sum-exp of linear forms of i.i.d. Gaussians.** -/
+theorem hasSubgaussianMGF_log_sum_exp_sum_mul_pi_gaussianReal (c : α → ℝ) (s : α → κ → ℝ)
+    {R : ℝ} (hs : ∀ a, ∑ i, s a i ^ 2 ≤ R ^ 2) (v : ℝ≥0) :
+    HasSubgaussianMGF (fun y : κ → ℝ => Real.log (∑ a, Real.exp (c a + ∑ i, s a i * y i)) -
+      ∫ z, Real.log (∑ a, Real.exp (c a + ∑ i, s a i * z i))
+        ∂Measure.pi fun _ : κ => gaussianReal 0 v)
+      (2 * (v * R ^ 2).toNNReal) (Measure.pi fun _ : κ => gaussianReal 0 v) := by
+  rcases isEmpty_or_nonempty α with _ | _
+  · simp
+  have hg : HasGaussianLaw (fun (y : κ → ℝ) a => ∑ i, s a i * y i)
+      (Measure.pi fun _ : κ => gaussianReal 0 v) := by
+    convert (IsGaussian.hasGaussianLaw_id (μ := Measure.pi fun _ : κ => gaussianReal 0 v)).map
+      (ContinuousLinearMap.pi fun a =>
+        ∑ i, s a i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i) using 1
+    ext y a
+    simp
+  have hvar (a : α) : Var[fun y : κ → ℝ => ∑ i, s a i * y i;
+      Measure.pi fun _ : κ => gaussianReal 0 v] ≤ v * R ^ 2 := by
+    have h := variance_sum_pi (μ := fun _ : κ => gaussianReal 0 v) (X := fun i x => s a i * x)
+      fun i => (memLp_id_gaussianReal 2).const_mul _
+    have e (i : κ) : Var[fun x => s a i * x; gaussianReal 0 v] = s a i ^ 2 * v := by
+      rw [variance_const_mul (s a i) (fun x => x), variance_fun_id_gaussianReal]
+    simp only [e] at h
+    rw [← Finset.sum_fn]
+    rw [h, ← Finset.sum_mul, mul_comm]
+    exact mul_le_mul_of_nonneg_left (hs a) v.val_nonneg
+  have h := hasSubgaussianMGF_log_sum_exp_of_variance_le hg hvar c
+  simpa only [add_comm] using h
+
+end PiGaussian
 
 end ProbabilityTheory

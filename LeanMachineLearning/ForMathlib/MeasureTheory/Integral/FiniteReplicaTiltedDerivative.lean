@@ -69,7 +69,8 @@ theorem hasDerivAt_integral_pi_count_tilted_smul [MeasurableSpace α] [Measurabl
         ∫ σ, Ψ' σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f t))) t := by
   have := Fintype.ofFinite α
   classical
-  simp only [integral_pi_count_tilted_smul, integral_count_tilted, ← sum_add_distrib]
+  simp only [integral_pi_count_tilted_smul, integral_count_tilted_smul, smul_eq_mul,
+    ← sum_add_distrib]
   refine HasDerivAt.fun_sum fun σ _ => ?_
   convert (hasDerivAt_prod_exp_div_sum_exp hf σ).smul (hΨ σ) using 1
   rw [smul_smul, add_comm]

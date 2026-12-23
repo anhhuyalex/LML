@@ -585,6 +585,19 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
    (`SpinGlasses/Basic.lean`) in `OneAddedSpin`, `PlugInMagnetization` and
    `abs_sum_units_cast_le` in `MagnetizationConcentration`, and the two copies in
    `Talagrand/Hopfield/CurieWeiss/MeanFieldEstimate.lean` (found in a later search).
+   - DONE (2026-12-22): exponential deviation bound, `measureReal_abs_rfim_free_entropy_sub_integral_ge_le`
+     (constant 4 instead of the sharp 2; no sharp Gaussian Lipschitz concentration in the repository).
+   - DONE (2026-12-22): Exercise 1.5 (II) one-step drift, `abs_mul_glauber_drift_sub_le`. The ODE itself is
+     left out (needs concentration of the magnetization; false as stated from m = 0 when beta > 1).
+   - DONE (2026-12-22): Exercise 3.1 almost surely, using Tau Ceti's rank and McDiarmid bounds.
+     See the Chapter 3 status below.
+   - DONE (2026-12-22): errata counterexamples and the infinite-entropy example
+     (`ForMathlib/Analysis/{BertrandSeries,LaplaceObservableCounterexamples}.lean`).
+   - DONE (2026-12-22): Exercise 1.6 (a), (b) (`CurieWeiss/PottsMeanField.lean`), from the general mean field
+     equations `InformationTheory.eq_tilted_of_forall_meanField_update_le`. To do: derive the Curie--Weiss and
+     random field mean field fixed point equations from the same theorem if a caller appears.
+   - DONE (2026-12-22): Appendix 1.B Landau expansion and critical slowing down
+     (`ForMathlib/Analysis/SpecialFunctions/TanhCritical.lean`). Chapter 1 has no open planned gap.
 8. Done: `Gibbs.abs_log_integral_exp_sub_le` and `abs_log_integral_exp_sub_le_sqrt_variance` are
    stated for any probability measure, with only `Measurable (g ∘ t)` (no measurability of `g`);
    the finite-vector lemmas `abs_log_sum_mul_exp_sub_le(_sqrt)` are now corollaries through
@@ -920,6 +933,13 @@ Lean, without `sorry`; blueprint subsection 3.4 and `rem:inference-zk:wishart-co
   Wigner is the constant profile, Wishart the block profile of the linearization.
 - `ForMathlib/Probability/RandomMatrix/MarchenkoPasturConvergence.lean`: universality (independent
   entries, fourth moment `≤ 3 + κ`, no common law) and weak convergence in mean.
+- `ForMathlib/Probability/RandomMatrix/MarchenkoPasturAlmostSure.lean` (2026-12-22):
+  `ae_tendsto_empiricalFiniteMeasure_marchenkoPastur` gives weak convergence almost surely
+  as convergence of finite measures. Matrices are on a common probability space with
+  independent entries within each matrix, mean zero, variance one and a uniform fourth-moment
+  bound. The limiting aspect ratio is positive, and `∑ exp (-a N_k)` is finite for every
+  `a > 0`, for example if `N_k ≥ k`. The proof uses no independence across different sizes.
+  The blueprint node is `thm:inference-zk:mp-almost-sure`.
 - `ForMathlib/MeasureTheory/Measure/StieltjesContinuity.lean`: random probability measures on `ℝ`,
   test functions with values in a Banach space.
 - `ForMathlib/Probability/Moments/GaussianQuadraticExp.lean`: `E exp (-½ gᵀBg) = (√det (1 + B))⁻¹`,
@@ -2848,9 +2868,15 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
    Exercise 1.6 (mean-field Potts); Exercise 1.5(b) one-step drift identity; Appendix 1.B (Landau
    expansion, critical slowing down of `dm/dt = -m + tanh (beta m + h)`); errata counterexamples and
    the infinite-entropy example; exponential deviation bound for the RFIM free entropy (use
-   `hasSubgaussianMGF_log_sum_exp`); a.s. convergence in Exercise 3.1; variational parametrization
-   and zero-temperature limit of Section 4.2; equivalence of the two random graph models (Ch. 6);
+   `hasSubgaussianMGF_log_sum_exp`); zero-temperature limit of
+   Section 4.2; equivalence of the two random graph models (Ch. 6);
    I-MMSE under a finite second moment only; Wishart analogue of the spike limit.
+
+   DONE (2026-12-22): the variational parametrization of Section 4.2.1,
+   `SimpleGraph.forall_hasDerivAt_betheFunctional_iff_exists_messages`
+   (`GraphicalModel/BetheVariational.lean`). Added the definition `SimpleGraph.betheFunctional`, used
+   also by the two theorems of `AttractiveBethe.lean`. Kept: pairwise models, one alphabet for all
+   vertices (as in `betheFunctional`'s callers), strictly positive beliefs.
 
 ### Duplicates and generalizations, audit of 2026-12-22 (Octo, scope `repo:anhhuyalex/LML`)
 
@@ -2868,6 +2894,130 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
     Kept at the simplex case: no caller.
 12. `integral_add_le_integral_log_sum_exp_add` and the two shift lemmas assume a probability
     measure; a finite measure works with `mu.real univ` factors. Kept: every caller has mass one.
+
+### Second audit of 2026-12-22 (duplicates, aliases, generality)
+
+13. DONE. Strong law simultaneously over a separable parameter space for an equi-Lipschitz family,
+    Banach-valued (`ForMathlib/Probability/UniformStrongLaw.lean`), with "an average of `L`-Lipschitz
+    functions is `L`-Lipschitz". The `log (2 cosh)` statement is now a short instance, kept because it
+    discharges the measurability, Lipschitz and integrability conditions for two callers.
+14. DONE. Deleted restatements of existing results and changed the callers:
+    `isGaussian_pi_gaussianReal` (Tau Ceti `ProbabilityTheory.isGaussian_pi`), `hasGaussianLaw_pi_eval`,
+    `hasGaussianLaw_pi_coord`, `hasGaussianLaw_gaussianInit_id` (`IsGaussian.hasGaussianLaw_id`),
+    `NTK.iid_average_tendsto_integral` and its two Gaussian specialisations
+    (`ae_tendsto_mean_infinitePi`), `Real.summable_one_div_mul_log_sq`.
+15. DONE. `iterate_tanh_mul_le_pow_mul` uses Mathlib `le_geom`.
+16. DONE. Exercise 1.6 uses `TauCeti.measurePreserving_eval_pair` and
+    `Measure.prod_real_diagonal` for the agreement probability, replacing
+    `integral_pi_ite_eq`. The latter Tau Ceti theorem already works for two finite
+    measures on any space with measurable diagonal, including uncountable spaces.
+17. Open, no caller: derive the Curie--Weiss and random field mean field equations from
+    `eq_tilted_of_forall_meanField_update_le`.
+18. Open: a repo-wide pass for theorems whose whole proof is one application of another theorem
+    (this audit covered the Chapter 9 additions and what they led to).
+    One concrete candidate is `MeasureTheory.measurePreserving_eval_pair` in
+    `MeasurePreservingSymmetry.lean`. The Tau Ceti result only needs s-finiteness of each
+    factor and probability mass one for the coordinates remaining after removing the pair.
+    Migrate the six files that use the existing name and replace its blueprint references.
+    DONE (2026-12-22): that candidate was migrated to Tau Ceti. A scan of `ForMathlib` found 551
+    one-application proofs; most specialize or discharge a hypothesis. Deleted the nine real `|·|`
+    copies of normed-space theorems and moved their callers to the normed versions. Kept
+    `abs_sub_le_half_of_abs_deriv_le` and `abs_integral_sub_le_of_abs_integral_deriv_le`, which also
+    evaluate the endpoints. Open: the real `*` copies of `•` theorems (`sum_mul_sub_avg`,
+    `sum_prod_update_mul_eq`, `integral_integral_finset_sum_mul`, `integral_id_mul_gaussianReal_eq`,
+    `integral_id_mul_comp_affine_gaussianReal`, `integral_pi_sum_mul`, `integral_pi_prod_mul`,
+    `integral_count_tilted`, and the other `_mul` or `_normalized` forms of `_smul` theorems).
+19. Open (user request, 2026-12-22; do after items 17 and 18): split long theorems into documented
+    lemmas of at most 50 proof lines, starting with `SpinGlasses/Talagrand/Perceptron/OverlapHighMoments.lean`
+    (it has a command of over 200 lines, which the `longDeclaration` linter reports), then the other
+    declarations the linter reports and the proofs over 50 lines in the files touched this month.
+    Size at the start: a text scan finds 1307 proofs over 50 lines repo-wide, 85 of them over 200;
+    `OverlapHighMoments.lean` has four (162, 179, 219 and 626 lines).
+
+### Exercise 3.1 reuse and generality audit, 2026-12-22
+
+The baseline revision `7f0a55d1` failed to build because it redeclared
+`MeasureTheory.norm_resolventTransform_sub_le`. Tau Ceti already proves it off the real axis
+for any finite measure with an explicit mass factor. The general deterministic and almost
+sure Stieltjes continuity theorems from `TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence`
+replace the local dense-set argument, the duplicate deterministic equivalence, and the
+main proof's separate countable-null-set step.
+
+The column-change bound uses `Matrix.rank_sub_le_one_of_col_eq`,
+`Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`, and
+`Matrix.IsHermitian.norm_trace_inv_sub_smul_one_sub_le_rank` from
+`TauCeti.LinearAlgebra.Matrix.Rank` and `TauCeti.Analysis.Matrix.Resolvent.RankBound`.
+This deletes the unused rank-one trace and Cauchy–Schwarz declarations. Any real scale works:
+the Gram matrices remain Hermitian and scaling preserves rank when the scale is nonzero.
+The weak-convergence conclusion is stated in `FiniteMeasure ℝ` so it can be used
+directly with any test-function theorem for that topology.
+
+The proof also uses `iIndepFun_iff_hasLaw_pi_pi` from Mathlib, Tau Ceti's
+`iIndepFun.matrix_col` and summable-tail Borel–Cantelli lemma from
+`TauCeti.Probability.Independence.Matrix` and
+`TauCeti.MeasureTheory.OuterMeasure.BorelCantelli`. The Gaussian hypothesis of the
+exercise is unnecessary. The fourth-moment bound is retained for the mean convergence
+theorem. The concentration steps now take arbitrary complex data matrices with independent
+columns and real scales, including scales that vary with the matrix size. They use
+`Matrix.normalizedResolventTrace` and
+`Continuous.matrix_normalizedResolventTrace_of_isHermitian` from
+`TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace` in place of the repeated inverse-trace
+measurability argument. A positive eventual lower bound on the aspect ratio suffices for
+almost sure concentration. Its convergence is used in the Marchenko–Pastur limit itself. The
+summability hypothesis supplies the almost sure statement even when the matrices at
+different sizes are coupled arbitrarily.
+
+Octo served LML revision `f94d0a47e8203a1162922f2c7d3c1ae40122baad`.
+The query on dense-set convergence led to Mathlib equicontinuity through Lean Explore,
+while exact search of the pinned Tau Ceti sources found the directly applicable resolvent
+theorem. The query on a rank bound for the Hermitian resolvent trace found the pinned
+rank estimate through Lean Explore. The query on almost sure Marchenko–Pastur convergence
+found `TauCeti.Probability.marchenkoPastur_ae`. Its common-law infinite-array hypothesis
+allows a finite second moment and complex entries. The LML theorem retains heterogeneous
+real entry laws on arbitrarily coupled arrays of finite matrices with the stated fourth
+moment and growth conditions.
+
+Follow-up consolidation:
+
+- [ ] Consider replacing the explicit trace expression in the mean-convergence file with
+  `Matrix.normalizedResolventTrace` and using
+  `Continuous.integrable_normalizedResolventTrace` from
+  `TauCeti.Analysis.Matrix.Resolvent.Integrable` for the mean-integrability step. The
+  concentration statements already use the normalized trace. The real mean proof still
+  uses the existing bounds for its explicit trace.
+- [ ] Compare the private `binomialRandom_real_le_of_bounded_differences` against
+  `TauCeti.Probability.McDiarmid.RCLike` before adding any additional concentration API.
+
+For Exercise 1.6, the Octo queries on equality of independent countably valued variables
+and the measure of their diagonal found coordinate and singleton-fiber results. The second
+Lean Explore query found `Measure.prod_diagonal` and `Measure.hasSum_prod_real_diagonal`.
+Pinned source inspection found `Measure.prod_real_diagonal`, which handles the real-valued
+sum directly. The Potts proof imports `TauCeti.MeasureTheory.Measure.Prod` and
+`TauCeti.MeasureTheory.Constructions.Pi` to use these general results.
+
+- Q1 checked — Mathlib's product laws, finite sums, and filter limit lemmas cover the
+  elementary steps. Octo did not find a Mathlib theorem giving the Gram concentration bound.
+- Q2 changed — replaced the duplicated Stieltjes continuity and Potts diagonal proofs
+  with pinned Tau Ceti theorems and used Tau Ceti's general rank estimate for the
+  column update bound.
+- Q3 changed — the column bound permits any real scale, and the concentration statements
+  permit complex data and arbitrary independent column laws. Almost sure concentration
+  uses an eventual positive lower bound for the aspect ratio. The limit theorem itself
+  keeps the full aspect-ratio limit and the hypotheses of the existing mean theorem.
+- Q4 checked — the independent-column proof uses no row-index decidability, unlike
+  the matrix-inverse statements. The concentration theorems use no entry moments.
+- Q5 checked — the new and refactored proofs are under 50 lines. The standalone
+  Marchenko–Pastur proofs each use fewer than 5,000 heartbeats.
+
+Verification during this pass: `/tmp/lml-mp-base.log` records the baseline name collision,
+`/tmp/lml-mp-axioms.log` records the axiom audit before the final concentration
+generalization, and the final scratch elaboration and heartbeat checks use
+`/tmp/lml-MPComplexSequence.lean` and `/tmp/lml-MPFinalHeartbeats.lean`.
+At `d42b6e2c`, the full build (16,793 jobs), lint for the four touched modules,
+`mk_all --check`, `checkdecls`, and both blueprint scripts passed. The final build and
+lint logs are `/tmp/lml-mp-final-root.log` and `/tmp/lml-mp-final-lint.log`. The final
+generalized concentration and Potts declaration axiom checks are in
+`/tmp/lml-mp-axioms-scratch.log` and `/tmp/lml-potts-axioms-scratch.log`.
 
 ## Review of the commits f050071b..2c0eabd1 (2026-12-22)
 

@@ -729,7 +729,7 @@ theorem abs_integral_units_mul_integral_hopfieldCavityBracket_sub_le [DecidableE
 
 /-- **Approximate integration by parts in `η_k` under the uniform law of all signs.** For
 `e ∈ {±1}^κ` uniform and `η = e`, `|E_e e_k E_z T(u_k) - √t E_e E_z M(u_k)| ≤ E_e E_z C / 3`: the
-other signs are frozen while `e_k` is integrated out (`abs_integral_pi_sub_le_of_update`). -/
+other signs are frozen while `e_k` is integrated out (`norm_integral_pi_sub_le_of_update`). -/
 theorem abs_integral_pi_units_hopfieldCavityBracket_sub_le [Fintype κ] [DecidableEq κ]
     {R : Type*} [Fintype R] [LinearOrder R] (A : α → ℝ) (u : κ → α → ℝ) (w : α → ℝ)
     {s : Finset κ} (β h μ a t : ℝ) {k : κ} (hk : k ∈ s) (Φ Θ : (R → α × ℤˣ) → ℝ) (j : R)
@@ -747,7 +747,7 @@ theorem abs_integral_pi_units_hopfieldCavityBracket_sub_le [Fintype κ] [Decidab
       (∫ e, ∫ z, C e z ∂(gaussianReal 0 1) ∂L) / 3 := by
   intro P Ψ L
   rw [← integral_const_mul, ← integral_div]
-  refine abs_integral_pi_sub_le_of_update (fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) k
+  refine norm_integral_pi_sub_le_of_update (E := ℝ) (fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) k
     Integrable.of_finite Integrable.of_finite Integrable.of_finite fun e => ?_
   have key := abs_integral_units_mul_integral_hopfieldCavityBracket_sub_le A u w β h μ a t
     (fun k' => ((e k' : ℤ) : ℝ)) hk Φ Θ j (C e) (hCi e) (hC e)
