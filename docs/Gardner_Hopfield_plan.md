@@ -37,7 +37,7 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 
 - [ ] **9. Abundance of interpolators \[G7\] (M–L).** The link to current research on structured data.
 - [ ] **10. Hopfield: the high-temperature region \[H3\] (M).** Independent of everything else here.
-- [ ] **11. Cube: the formula at small density \[C2, C3\] (L).** Choose the route at the gate, once Volume II is available.
+- [ ] **11. Cube: the formula at small density \[C2, C3\] (L).** Route A, chapter 9 of Volume II. The general lower bounds of section 8.2 are done (23 December): `LogSumExpLowerBound.lean`, `HalfspaceMassLowerBound.lean` and `LogConcaveHalfspaceMass.lean` in `ForMathlib/Probability/Gibbs/Gaussian/`.
 - [ ] **12. Hopfield: rate 1/N and the larger region \[H4\] (L).** Volume II’s chapter 10 proper.
 - [ ] **13. Hopfield: all densities and temperatures \[H5\] (XL).** Watch the literature; do not start.
 
@@ -137,7 +137,7 @@ The convexity argument for the sphere does not apply, because an average of two 
 
 | Route | Idea | For | Against |
 | --- | --- | --- | --- |
-| A. Talagrand, chapter 9 | Cavity method with penalties that have very large derivatives | Continues chapter 2; also the source of the general CLT method | Long and delicate; text not available yet |
+| A. Talagrand, chapter 9 (chosen) | Cavity method with penalties that have very large derivatives | Continues chapter 2; also the source of the general CLT method. Section 8.2, which it needs, is proved in LML (23 December) in every finite-dimensional inner product space | Long and delicate |
 | B. [Bolthausen–Nakajima–Sun–Xu](https://arxiv.org/abs/2111.02855) | First and second moments, conditioned on an AMP iteration | Self-contained; covers half-spaces and other log-concave constraints; reuses LML’s AMP library | Needs AMP for rectangular matrices with joint laws across iterations, which LML lacks |
 | C. Limit of M14 | Let the penalty tend to infinity in the variational formula | Shares work with item 5 of the M14 extensions | Gives a variational value; still needs replica symmetry at small α, uniformly in the penalty |
 

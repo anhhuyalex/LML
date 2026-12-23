@@ -381,3 +381,204 @@ with probability at least $1-\exp(-N/K)$. Theorem~\ref{thm:gaussian-system-infea
 and with an explicit constant. The result is known: M.~Stojnic, \emph{Another look at the Gardner problem}, arXiv:1306.3979
 (2013). No limit of $M/N$ and no monotonicity in $M$ is needed, because the bound holds for all $M$ and $N$.
 \end{remark}
+
+\section{Large values of weakly correlated Gaussian families}\label{sec:gaussian-large-values}
+
+This section follows Section 8.2 of Talagrand's \emph{Mean Field Models for Spin Glasses}, Volume II. A centered Gaussian family
+whose variances are larger than its covariances takes large values at a fixed proportion of its indices, with large probability.
+Consequently, the mass that a suitable random measure gives to a half-space with a Gaussian normal vector is unlikely to be small.
+The comparison of two free energies with a constant error (Proposition 8.2.2 of the book) is the Lean theorem
+\texttt{ProbabilityTheory.integral\_log\_sum\_exp\_sub\_le\_half\_of\_covariance}; the proof below uses the more precise version of
+it in which the error is averaged over the Gibbs measure.
+
+\begin{lemma}[Mean free energy of a weakly correlated family]\label{lem:log-sum-exp-lower}
+  \lean{ProbabilityTheory.log_card_add_le_integral_log_sum_exp}
+  \leanok
+Let $(X_a)$ be a centered Gaussian family on a set of $n$ points with $b\le\mathbb E X_a^2\le d$ for all $a$ and
+$\mathbb E X_aX_{a'}\le c$ for $a\ne a'$, where $c\le b$. Then
+\[\mathbb E\log\sum_a e^{X_a}\ge\log n+\frac{b-c}2\Big(1-\frac{e^{8d}}n\Big).\]
+\end{lemma}
+
+\begin{proof}\leanok
+Let $\varphi(r)=\mathbb E\log\sum_a e^{rX_a}$ for $0\le r\le1$, and let $w_a$ be the Gibbs weights proportional to $e^{rX_a}$. Gaussian
+integration by parts gives
+\[\varphi'(r)=r\,\mathbb E\sum_{a,a'}w_aw_{a'}\big(\mathbb E X_a^2-\mathbb E X_aX_{a'}\big)\ge
+r(b-c)\Big(1-\mathbb E\sum_aw_a^2\Big).\]
+By Jensen's inequality for the function $x\mapsto x^{-2}$, $\sum_aw_a^2\le n^{-3}\sum_{a,a'}e^{2r(X_a-X_{a'})}$. The variance of
+$X_a-X_{a'}$ is at most $4d$, so $\mathbb E\sum_aw_a^2\le e^{8d}/n$. Integrate over $r\in[0,1]$ and use $\varphi(0)=\log n$.
+\end{proof}
+
+\begin{theorem}[Many large values]\label{thm:gaussian-many-large-values}
+  \lean{ProbabilityTheory.measureReal_card_filter_mul_lt_le_le_exp, ProbabilityTheory.measureReal_card_filter_le_le_rpow}
+  \leanok
+  \uses{lem:log-sum-exp-lower}
+Let $(u_a)$ be a centered Gaussian family on $n$ points with variances in $[b,d]$ and covariances at most $c$, where $0\le c$.
+\begin{enumerate}
+\item If $s>0$, $(b-c)s^2\ge12$ and $16ds^2\le\log n$, then
+\[\mathbb P\Big(\#\{a:u_a>(b-c)s/16\}\le n e^{-3ds^2}\Big)\le2\exp\Big(-\frac{(b-c)^2s^2}{256d}\Big).\]
+\item Let $c<b$, $\varepsilon>0$ and $\ell=\log(1/\varepsilon)$. If $36d\le(b-c)\ell$, $16\ell\le3\log n$ and
+$768d\tau^2\le(b-c)^2\ell$, then
+\[\mathbb P\big(\#\{a:u_a\ge\tau\}\le\varepsilon n\big)\le2\varepsilon^{(b-c)^2/(768d^2)}.\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{lem:log-sum-exp-lower}
+(1) Replacing $u$ by $X=su$ and $(b,c,d)$ by $s^2(b,c,d)$, we may assume $s=1$, so $b-c\ge12$ and $16d\le\log n$. Then
+$e^{8d}/n\le e^{-8d}\le1/2$, and Lemma~\ref{lem:log-sum-exp-lower} gives $\mathbb E\log\sum_ae^{X_a}\ge\log n+(b-c)/4$. The
+function $x\mapsto\log\sum_ae^{x_a}$ of a Gaussian vector with variances at most $d$ satisfies a sub-Gaussian bound, so
+$\sum_ae^{X_a}\le ne^{(b-c)/8}$ has probability at most $e^{-(b-c)^2/(256d)}$. By Markov's inequality,
+$\sum_ae^{2X_a}\ge ne^{3d}$ has probability at most $e^{-d}\le e^{-(b-c)^2/(256d)}$. Outside both events let
+$T=\sum_ae^{X_a}$ and let $m$ be the number of $a$ with $e^{X_a}>T/(2n)$. The Paley-Zygmund argument gives
+$T^2\le4m\sum_ae^{2X_a}$, hence $m\ge\frac14ne^{(b-c)/4-3d}>ne^{-3d}$. For these $a$ we have
+$e^{X_a}>\frac12e^{(b-c)/8}\ge e^{(b-c)/16}$.
+
+(2) Apply (1) with $s^2=\ell/(3d)$. Then $ne^{-3ds^2}=\varepsilon n$, and the condition on $\tau$ says that $\tau\le(b-c)s/16$.
+\end{proof}
+
+\begin{lemma}[From samples to the measure]\label{lem:sample-to-measure}
+  \lean{MeasureTheory.one_sub_le_measureReal_pi_forall_and_pairwise, MeasureTheory.measureReal_pi_le_card_filter_mem_le,
+        MeasureTheory.measureReal_measureReal_le_le_of_sample}
+  \leanok
+Let $G$ be a probability measure on $T$, let $A\subseteq T\times\Omega$ be measurable, and put $A_\omega=\{x:(x,\omega)\in A\}$. Let
+$Q\subseteq T^n$ be measurable with $G^{\otimes n}(Q)\ge1/2$, and let $\varepsilon>0$. Suppose that for all $t\in Q$ the event
+$\#\{a\le n:t_a\in A_\omega\}\le\varepsilon n$ has probability at most $p$. Then $G(A_\omega)\le\varepsilon/4$ has probability at
+most $4p$. Moreover, if $G(B)\ge1-\eta$ and $G^{\otimes2}(D)\ge1-\eta$, then with $G^{\otimes n}$-probability at least $1-n^2\eta$ all
+$t_a$ belong to $B$ and all pairs $(t_a,t_{a'})$, $a\ne a'$, belong to $D$.
+\end{lemma}
+
+\begin{proof}\leanok
+Let $Y(\omega)=G^{\otimes n}\{t\in Q:\#\{a:t_a\in A_\omega\}\le\varepsilon n\}$. By Fubini's theorem $\mathbb EY\le p$, so
+$\mathbb P(Y\ge1/4)\le4p$. If $G(A_\omega)\le\varepsilon/4$, the mean number of $a$ with $t_a\in A_\omega$ is at most $\varepsilon n/4$, and
+by Markov's inequality this number is at least $\varepsilon n$ with probability at most $1/4$. Hence $Y(\omega)\ge1/2-1/4$. The last
+statement is the union bound over the $n$ points and the $n(n-1)$ pairs.
+\end{proof}
+
+\begin{theorem}[Mass of a random half-space]\label{thm:halfspace-mass}
+  \lean{ProbabilityTheory.IsGaussianProcess.measureReal_measureReal_le_le_rpow,
+        ProbabilityTheory.measureReal_stdGaussian_measureReal_le_le_rpow,
+        ProbabilityTheory.measureReal_stdGaussian_measureReal_le_le_const_mul_rpow}
+  \leanok
+  \uses{thm:gaussian-many-large-values, lem:sample-to-measure}
+\begin{enumerate}
+\item Let $G$ be a probability measure on $T$ and let $(u_t)_{t\in T}$ be a centered Gaussian process that is measurable in $(t,\omega)$.
+Suppose that $b\le\mathbb Eu_t^2\le d$ with $G$-probability at least $1-\eta$ and that $\mathbb Eu_tu_{t'}\le c$ with
+$G^{\otimes2}$-probability at least $1-\eta$, where $0\le c<b\le d$. If $\varepsilon>0$, $36d\le(b-c)\log(1/\varepsilon)$,
+$768d\tau^2\le(b-c)^2\log(1/\varepsilon)$ and $8\eta\le\varepsilon^{12}$, then
+\[\mathbb P\big(G\{t:u_t\ge\tau\}\le\varepsilon/4\big)\le8\varepsilon^{(b-c)^2/(768d^2)}.\]
+\item Let $G$ be a probability measure on a Euclidean space, let $N>0$ be a real number, and let $g$ be a standard Gaussian vector.
+Suppose that $bN\le\|\sigma\|^2\le dN$ with $G$-probability at least $1-e^{-N/d}$ and that $\langle\sigma,\sigma'\rangle\le cN$ with
+$G^{\otimes2}$-probability at least $1-e^{-N/d}$, where $0\le c<b\le d$ and $d(b-c)\ge1$. Then for $K=4e^{768d^4}$ and all real $\tau$,
+\begin{equation}\label{eq:halfspace-mass}
+Ke^{-N/K}\le\varepsilon\le\frac1Ke^{-K\tau^2}\ \Longrightarrow\
+\mathbb P\Big(G\Big\{\sigma:\frac{\langle\sigma,g\rangle}{\sqrt N}\ge\tau\Big\}\le\varepsilon\Big)\le K\varepsilon^{1/K}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{thm:gaussian-many-large-values, lem:sample-to-measure}
+(1) The hypotheses imply $\varepsilon\le1$. Let $n=\lceil\varepsilon^{-6}\rceil\le2\varepsilon^{-6}$. Then
+$16\log(1/\varepsilon)\le3\log n$ and $n^2\eta\le1/2$. By Lemma~\ref{lem:sample-to-measure} the set $Q$ of all $t\in T^n$ such that every
+$u_{t_a}$ has variance in $[b,d]$ and every pair has covariance at most $c$ satisfies $G^{\otimes n}(Q)\ge1/2$. For $t\in Q$ apply part (2)
+of Theorem~\ref{thm:gaussian-many-large-values} to $(u_{t_a})_{a\le n}$, and then Lemma~\ref{lem:sample-to-measure} with
+$A=\{(t,\omega):u_t(\omega)\ge\tau\}$.
+
+(2) Apply (1) to $u_\sigma=\langle\sigma,g\rangle/\sqrt N$, for which $\mathbb Eu_\sigma u_{\sigma'}=\langle\sigma,\sigma'\rangle/N$, with
+$4\varepsilon$ in place of $\varepsilon$ and $\eta=e^{-N/d}$. The upper bound for $\varepsilon$ gives
+$\log(1/(4\varepsilon))\ge768d^4+K\tau^2$. Since $d\ge1$ and $b-c\ge1/d$, the first two conditions follow. The lower bound gives
+$(4\varepsilon)^{12}\ge(4K)^{12}e^{-12N/K}\ge8e^{-N/d}$, because $K\ge12d$. Finally $(b-c)^2/(768d^2)\ge1/K$ and
+$8(4\varepsilon)^{1/K}\le32\varepsilon^{1/K}$.
+\end{proof}
+
+\begin{lemma}[Overlaps under concentration]\label{lem:overlap-concentration}
+  \lean{MeasureTheory.one_sub_le_measureReal_norm_sq_mem, MeasureTheory.one_sub_le_measureReal_prod_inner_le}
+  \leanok
+Let $G$ be a probability measure on a Euclidean space and $\beta>0$. Suppose that $\int e^{\beta(f-\int f\,dG)^2}dG\le4$ for every $f$ with
+Lipschitz constant $1$. Put $m=\int\sigma\,dG$, $S=\int\|\sigma\|^2dG$ and let $r>0$. Then
+$S-3/\beta-2r\sqrt S\le\|\sigma\|^2\le(\sqrt S+r)^2$ with probability at least $1-4e^{-\beta r^2}$, and
+$\langle\sigma,\sigma'\rangle\le\|m\|^2+2r(\sqrt S+r)$ with $G^{\otimes2}$-probability at least $1-12e^{-\beta r^2}$.
+\end{lemma}
+
+\begin{proof}\leanok
+By Markov's inequality $|f-\int f|\ge r$ has probability at most $4e^{-\beta r^2}$, and $e^x\ge1+x$ gives $\int(f-\int f)^2\le3/\beta$. Let
+$M=\int\|\sigma\|dG$. Then $M^2\le S\le M^2+3/\beta$, and $|\|\sigma\|-M|<r$ implies the first claim. Let $R=\sqrt S+r$. For
+$\|v\|\le R$ the function $\sigma\mapsto\langle v,\sigma\rangle/R$ has Lipschitz constant $1$ and mean $\langle v,m\rangle/R$. Hence, outside
+events of total probability at most $12e^{-\beta r^2}$, we have $\|\sigma\|\le R$, $\langle\sigma,m\rangle\le\|m\|^2+rR$ (use $v=m$) and
+$\langle\sigma,\sigma'\rangle\le\langle\sigma,m\rangle+rR$ (use $v=\sigma$ for fixed $\sigma$).
+\end{proof}
+
+\begin{lemma}[Second moment and spread]\label{lem:tilted-second-moment}
+  \lean{MeasureTheory.integral_tilted_le_add_log, MeasureTheory.integral_norm_sq_tilted_restrict_le,
+        MeasureTheory.le_integral_norm_sub_sq_tilted_restrict}
+  \leanok
+Let $C$ be a Lebesgue measurable subset of a Euclidean space of dimension $N$, let $U\le0$ on $C$, $\kappa>0$ and $\|h\|^2\le a^2N$. Suppose that
+$Z=\int_Ce^{U(\sigma)-\kappa\|\sigma\|^2+\langle h,\sigma\rangle}d\sigma\ge e^{-aN}$, and let $G$ be the probability measure on $C$ with
+density $Z^{-1}e^{U(\sigma)-\kappa\|\sigma\|^2+\langle h,\sigma\rangle}$. If $\int\|\sigma\|^2dG<\infty$, then
+\[\int\|\sigma\|^2dG\le\frac2\kappa\Big(a+\frac{a^2}\kappa+\frac12\log\frac{4\pi}\kappa\Big)N,\qquad
+N\le\pi e^{2a+a^2/(2\kappa)+2}\int\|\sigma-z\|^2dG\quad\text{for every }z.\]
+\end{lemma}
+
+\begin{proof}\leanok
+Let $V(\sigma)=U(\sigma)-\kappa\|\sigma\|^2+\langle h,\sigma\rangle$. If $V+F\le A-q\|\sigma-z\|^2$ on $C$, then Jensen's inequality gives
+\[\int F\,dG\le\log\int e^F\,dG\le A+\frac N2\log\frac\pi q-\log Z\le A+\frac N2\log\frac\pi q+aN.\]
+For the first bound take $F=\frac\kappa2\|\sigma\|^2$, $z=0$, $q=\kappa/4$ and $A=\|h\|^2/\kappa$. For the second take
+$F=-q\|\sigma-z\|^2$ and $A=\|h\|^2/(4\kappa)$ with $q=\pi e^{2a+a^2/(2\kappa)+2}$; the right side is then at most $-N$.
+\end{proof}
+
+\begin{theorem}[Random half-spaces and log-concave measures]\label{thm:log-concave-halfspace-mass}
+  \lean{ProbabilityTheory.exists_forall_measureReal_stdGaussian_measureReal_le_le_of_exp_sq,
+        ProbabilityTheory.exists_forall_measureReal_stdGaussian_tilted_restrict_le_le}
+  \leanok
+  \uses{thm:halfspace-mass, lem:overlap-concentration, lem:tilted-second-moment}
+\begin{enumerate}
+\item For all $\beta,\delta>0$ and $B$ there is $K>1$ such that \eqref{eq:halfspace-mass} holds for every $N>0$ and every probability
+measure $G$ on a Euclidean space with the following properties: $\int e^{\beta(f-\int f\,dG)^2}dG\le4$ for all $f$ with Lipschitz
+constant $1$, $\int\|\sigma\|^2dG\le BN$, and $\int\|\sigma-m\|^2dG\ge\delta N$ for the mean $m$ of $G$.
+\item For all $\kappa_0>0$ and $a$ there is $K>1$ such that \eqref{eq:halfspace-mass} holds for every measure $G$ of
+Lemma~\ref{lem:tilted-second-moment} for which $C$ is convex, $U$ is concave on $C$ and $\kappa\ge\kappa_0$. Here $N$ is the dimension.
+Every convex set is Lebesgue measurable, so no measurability of $C$ is assumed.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{thm:halfspace-mass, lem:overlap-concentration, lem:tilted-second-moment}
+(1) We may assume $\delta\le1$. Let $D=\sqrt B+1$, $t=\delta/(16D)$ and $d=D^2+2/\delta+6/(\beta t^2)+12/(\beta\delta)$, and let $K=4e^{768d^4}$.
+If some $\varepsilon$ satisfies the condition in \eqref{eq:halfspace-mass}, then $K^2\le e^{N/K}$. Since $K\ge4$, this gives $N\ge K\ge d$. Apply
+Lemma~\ref{lem:overlap-concentration} with $r=t\sqrt N$, and let $bN=S-3/\beta-2r\sqrt S$ and $cN=\|m\|^2+2r(\sqrt S+r)$. Since
+$\sqrt S+r\le D\sqrt N$ and $S-\|m\|^2=\int\|\sigma-m\|^2dG\ge\delta N$,
+\[(b-c)N\ge\delta N-\frac3\beta-4tDN\ge\delta N-\frac{\delta N}4-\frac{\delta N}4=\frac{\delta N}2,\]
+so $d(b-c)\ge1$. Also $\|\sigma\|^2\le D^2N\le dN$ on the good event, $b\le B\le d$, and the exceptional probabilities are at most
+$12e^{-\beta t^2N}\le e^{-N/d}$. Theorem~\ref{thm:halfspace-mass} applies.
+
+(2) Replacing $U$ by $U-(\kappa-\kappa_0)\|\sigma\|^2$, which is concave and nonpositive on $C$, we may assume $\kappa=\kappa_0$. The
+boundary of a convex set is a null set, so $C$ can be replaced by its interior, which is a Borel set. Maurey's inequality for the
+strongly log-concave measure $G$ gives the hypothesis of (1) with $\beta=\kappa_0/8$, and
+Lemma~\ref{lem:tilted-second-moment} gives $B$ and $\delta$.
+\end{proof}
+
+\begin{remark}[Differences from Section 8.2 of the book]\label{rem:talagrand-section-82}
+\begin{itemize}
+\item Theorem 8.2.7 of the book lets $K$ depend on $a$, $\kappa_0$ and an upper bound $\kappa_1$ for $\kappa$. The dependence on $\kappa_1$ is
+not needed, by the first step in the proof of part (2).
+\item Condition (8.22) of the book bounds $|\langle\sigma,\sigma'\rangle|$. Only the upper bound for $\langle\sigma,\sigma'\rangle$ is used.
+\item Proposition 8.2.6 is stated in the book for $\tau\ge0$ and $\mathbb R^N$. The sign of $\tau$ plays no role, and $N$ may be any positive
+number, not only the dimension.
+\end{itemize}
+\end{remark}
+
+\begin{remark}[Misprints in the proof of Theorem 8.2.7 of the book]\label{rem:talagrand-827-misprints}
+None of the following slips changes the statement of the theorem. Write $R_{1,1}=\|\sigma\|^2/N$ and
+$R_{1,2}=\langle\sigma^1,\sigma^2\rangle/N$.
+\begin{itemize}
+\item Before (8.28) the factor $1/(2N)$ must be $1/N$. For the standard Gaussian measure ($C=\mathbb R^N$, $U=0$, $h=0$, $\kappa=1/2$)
+the left side $\langle R_{1,1}\rangle-\langle R_{1,2}\rangle$ is $1$, and $\frac1{2N}\langle\|\sigma-\langle\sigma\rangle\|^2\rangle=\frac12$.
+\item Before (8.33) the number $k$ must be the largest integer at most $y=x^2N/(Ke)$, not the smallest integer at least $y$, and (8.33) then
+has an additional factor $e$. With the choice in the book the bound is $(k/(ey))^k$. For $y=1.1$ this gives $k=2$ and
+$(2/(1.1e))^2>0.44$, but $e^{-1.1}<0.34$.
+\item After (8.33) the number $3/K_0$ must be $1/(3K_0)$. With $c=\langle R_{1,2}\rangle+3/K_0$ and $b=\langle R_{1,1}\rangle-3/K_0$, the
+bound (8.28) gives only $b-c\ge-5/K_0$. In the example of the standard Gaussian measure, (8.28) holds with $K_0=1$, and these choices are
+$c=3$ and $b=-2$. With $1/(3K_0)$ one obtains $1/(b-c)\le3K_0$, as stated.
+\item In the last lines (8.21) and (8.22) are interchanged: the bound for $R_{1,2}$ proves (8.22), and the one for $R_{1,1}$ proves (8.21).
+\end{itemize}
+\end{remark}
