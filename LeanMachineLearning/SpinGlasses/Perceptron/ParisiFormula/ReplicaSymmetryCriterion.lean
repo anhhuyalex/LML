@@ -53,19 +53,6 @@ namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {K : ℝ≥0} {α c r : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
 
-/-- The image of a step path under a nondecreasing nonnegative function is a step path. -/
-theorem IsStepPath.comp_monotone (hq : IsStepPath k ζ q) {H : ℝ → ℝ} (hH : Monotone H)
-    (h0 : ∀ v, 0 ≤ H v) : IsStepPath k ζ (fun p => if p = 0 then 0 else H (q p)) where
-  weight_zero := hq.weight_zero
-  weight_last := hq.weight_last
-  strictMonoOn_weight := hq.strictMonoOn_weight
-  value_zero := rfl
-  monotoneOn_value := fun a ha b hb hab => by
-    dsimp only
-    split_ifs with h1 h2
-    exacts [le_rfl, h0 _, absurd (Nat.le_zero.1 (‹b = 0› ▸ hab)) h1,
-      hH (hq.monotoneOn_value ha hb hab)]
-
 /-- **The tangent of the recursion at a constant path, for convex Lipschitz functions.** The
 function need not be differentiable. The largest value of the path and `c` are less than `1`, so the
 terminal function can be replaced by a smoothing, which has two bounded derivatives. -/
@@ -123,7 +110,7 @@ theorem IsStepPath.exists_fieldPath_forall_le (hq : IsStepPath k ζ q) (hr : 0 �
     (by rw [uIcc_of_le hR]; exact ⟨hr, hrR⟩)
   rw [uIcc_of_le hR] at hΓ
   obtain ⟨H, hH, hmax⟩ := isCompact_Icc.exists_monotone_forall_mul_sub_le ⟨0, le_rfl, hR⟩ hΓ
-  refine ⟨_, hq.comp_monotone hH fun v => (hmax v).1.1, fun p hp => ?_⟩
+  refine ⟨_, hq.comp_monotoneOn (hH.monotoneOn _) (hmax 0).1.1, fun p hp => ?_⟩
   have := (hmax (q (p + 1))).2 (t p) ⟨ht0 p hp, hsum p hp⟩
   simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false]
   linarith [ht p hp]

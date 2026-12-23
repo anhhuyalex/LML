@@ -90,11 +90,7 @@ private theorem hasDerivWithinAt_integral_oneJumpSecondMoment (hf : Measurable f
     (s := √(1 - T)) (Real.sqrt_pos.2 (sub_pos.2 hT)).ne'
   have hg : ContinuousOn (oneJumpSecondMoment f 1 c) (Icc 0 T) :=
     (continuousOn_oneJumpSecondMoment h3 hD h5 hD₂
-      (L := D₂ + D ^ 2) (fun r ζ δ hζ x => abs_deriv_deriv_parisiRecursion_le h3
-        hD h5 hD₂
-          (fun x => by linarith [(abs_le.1 (hD₂ x)).1, sq_nonneg D])
-            (fun x => add_le_add (abs_le.1 (hD₂ x)).2 (sq_le_sq' (abs_le.1 (hD x)).1
-              (abs_le.1 (hD x)).2)) δ hζ x) ⟨hc.1, hcT.le⟩).congr fun s hs =>
+      (abs_deriv_deriv_parisiRecursion_le_add_sq h3 hD h5 hD₂) ⟨hc.1, hcT.le⟩).congr fun s hs =>
       oneJumpSecondMoment_eq_of_smoothing hf hO hcT.le hs.2 hT.le
   have hmem : c ∈ Icc 0 T := ⟨hc.1, hcT.le⟩
   have : Fact (c ∈ Icc 0 T) := ⟨hmem⟩

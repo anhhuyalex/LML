@@ -26,7 +26,8 @@ and an upper bound of `V'' + (V')²` passes to `U'' + (U')²` if `t ≤ 1`.
 * `SpinGlasses.deriv_deriv_add_sq_deriv_parisiRecursion_le`: the upper bound of `U'' + (U')²`.
 * `SpinGlasses.concaveOn_parisiRecursion`: the recursion preserves concavity.
 * `SpinGlasses.abs_deriv_deriv_parisiRecursion_le`,
-  `SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_concaveOn`: two-sided bounds.
+  `SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_concaveOn`,
+  `SpinGlasses.abs_deriv_deriv_parisiRecursion_le_add_sq`: two-sided bounds.
 -/
 
 @[expose] public section
@@ -155,6 +156,17 @@ theorem abs_deriv_deriv_parisiRecursion_le (hf : Differentiable ℝ f) (hD : ∀
   abs_le.2 ⟨le_deriv_deriv_parisiRecursion hf hD hf' hD₂ hK δ (fun p hp => (hζ p hp).1) x,
     (le_add_of_nonneg_right (sq_nonneg _)).trans
       (deriv_deriv_add_sq_deriv_parisiRecursion_le hf hD hf' hD₂ hK' δ (fun p hp => (hζ p hp).2) x)⟩
+
+/-- **The second derivatives in the recursion** of a function with `|f'| ≤ D` and `|f''| ≤ D₂` are
+at most `D₂ + D²`, for all weights in `[0, 1]`. -/
+theorem abs_deriv_deriv_parisiRecursion_le_add_sq (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (r : ℕ) (ζ δ : ℕ → ℝ)
+    (hζ : ∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) (x : ℝ) :
+    |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ D₂ + D ^ 2 :=
+  abs_deriv_deriv_parisiRecursion_le hf hD hf' hD₂
+    (fun x => by linarith [(abs_le.1 (hD₂ x)).1, sq_nonneg D])
+    (fun x => (le_abs_self _).trans (abs_deriv_deriv_add_sq_deriv_le hD hD₂ x)) δ hζ x
 
 /-- **A two-sided bound of the second derivative for a concave terminal function:** if `f` is
 concave and `-K ≤ f''`, then `|U''| ≤ K` for all nonnegative weights. -/

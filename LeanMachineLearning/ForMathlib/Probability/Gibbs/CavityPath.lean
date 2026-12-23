@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
@@ -87,88 +86,6 @@ theorem abs_cavity_path_deriv_le {K Ks : Type*} [Fintype K]
           have : 0 ≤ ∑ k, |Z k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
           nlinarith
 
-/-- Gaussian integration by parts for a cavity path observable at frozen time `t`. No condition
-on the coefficients is needed: the scalings `sₗ(t)` are absorbed into the features `sₗ(t) Xₗ`,
-so the identity holds even when `sₖ(t) = 0`. -/
-theorem integral_mul_cavity_path_ibp {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
-    {Y : K → α → ℝ} {Eb B M' : ℝ}
-    (R : (α → ℝ) → (K ⊕ Ks → ℝ) → ℝ)
-    (hR : ∀ Y' z, R Y' z = (∫ a, Y' a * Real.exp (D a + ∑ k, z k * Sum.elim X Xs k a) ∂μ) /
-      ∫ a, Real.exp (D a + ∑ k, z k * Sum.elim X Xs k a) ∂μ)
-    (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
-    (hY : ∀ k, Measurable (Y k)) (hB : 0 ≤ B) (hM' : 0 ≤ M')
-    (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hXsb : ∀ j a, |Xs j a| ≤ B)
-    (hYb : ∀ k a, |Y k a| ≤ M')
-    {Z : K → Ω → ℝ} (hZ : HasGaussianLaw (fun ω k => Z k ω) P)
-    (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0)
-    {s s' : K → ℝ → ℝ} {c : Ks → ℝ → ℝ} (t : ℝ) (k : K) :
-    ∫ ω, s' k t * Z k ω * R (Y k) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) ∂P =
-      ∑ l, s' k t * s l t * (∫ ω, Z k ω * Z l ω ∂P) *
-        ∫ ω, (R (fun a => Y k a * X l a) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) -
-          R (Y k) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) *
-            R (X l) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t))) ∂P := by
-  -- absorb the deterministic part into `D` and the scalings `s l t` into the features
-  obtain ⟨Dt, hDt⟩ : ∃ Dt : α → ℝ, ∀ a, Dt a = D a + ∑ j, c j t * Xs j a := ⟨_, fun _ => rfl⟩
-  obtain ⟨Xt, hXt⟩ : ∃ Xt : K → α → ℝ, ∀ l a, Xt l a = s l t * X l a := ⟨_, fun _ _ => rfl⟩
-  have hDtm : Measurable Dt := by
-    rw [show Dt = fun a => D a + ∑ j, c j t * Xs j a from funext hDt]
-    exact hD.add (Finset.measurable_sum _ fun j _ => (hXs j).const_mul _)
-  have hXtm : ∀ l, Measurable (Xt l) := fun l => by
-    rw [show Xt l = fun a => s l t * X l a from funext (hXt l)]
-    exact (hX l).const_mul _
-  have hDtb : ∀ a, |Dt a| ≤ Eb + ∑ j, |c j t| * B := fun a => by
-    rw [hDt]; exact abs_add_sum_mul_le _ (fun j => c j t) _ (hDb a) (fun j => hXsb j a)
-  have hS0 : 0 ≤ ∑ l, |s l t| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hXtb : ∀ l a, |Xt l a| ≤ (∑ l, |s l t|) * B := fun l a => by
-    rw [hXt, abs_mul]
-    exact mul_le_mul (Finset.single_le_sum (f := fun l => |s l t|) (fun _ _ => abs_nonneg _)
-      (Finset.mem_univ l)) (hXb l a) (abs_nonneg _) hS0
-  obtain ⟨Rt, hRt⟩ : ∃ Rt : (α → ℝ) → (K → ℝ) → ℝ, ∀ Y' w, Rt Y' w =
-      (∫ a, Y' a * Real.exp (Dt a + ∑ l, w l * Xt l a) ∂μ) /
-        ∫ a, Real.exp (Dt a + ∑ l, w l * Xt l a) ∂μ := ⟨_, fun _ _ => rfl⟩
-  have hbridge : ∀ Y' ω, Rt Y' (fun l => Z l ω) =
-      R Y' (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) := by
-    intro Y' ω
-    have hexp : ∀ a, Dt a + ∑ l, Z l ω * Xt l a = D a + ∑ l,
-        Sum.elim (fun k => s k t * Z k ω) (fun j => c j t) l * Sum.elim X Xs l a := by
-      intro a
-      have hK : ∑ l, Z l ω * Xt l a = ∑ l, s l t * Z l ω * X l a :=
-        Finset.sum_congr rfl fun l _ => by rw [hXt]; ring
-      rw [hDt, hK, Fintype.sum_sum_type]
-      simp only [Sum.elim_inl, Sum.elim_inr]
-      ring
-    rw [hR, hRt]
-    simp only [hexp]
-  have hscale : ∀ (Y' : α → ℝ) (r : ℝ) w, Rt (fun a => r * Y' a) w = r * Rt Y' w := by
-    intro Y' r w
-    rw [hRt, hRt, mul_div_assoc', ← integral_const_mul]
-    simp only [mul_assoc]
-  have hYX : ∀ l, (fun a => Y k a * Xt l a) = fun a => s l t * (Y k a * X l a) :=
-    fun l => funext fun a => by rw [hXt]; ring
-  have hXX : ∀ l, Xt l = fun a => s l t * X l a := fun l => funext (hXt l)
-  have hibp := integral_mul_gibbs_ratio_eq_sum (μ := μ) (D := Dt) (X := Xt) (Y := Y k)
-    (Z := Z) (B := (∑ l, |s l t|) * B) (M := M') (Eb := Eb + ∑ j, |c j t| * B) Rt hRt hZ
-    hmean k hDtm hXtm (hY k) (mul_nonneg hS0 hB) hM' hDtb hXtb (hYb k)
-  calc ∫ ω, s' k t * Z k ω * R (Y k) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) ∂P
-      = s' k t * ∫ ω, Z k ω * Rt (Y k) (fun l => Z l ω) ∂P := by
-        rw [← integral_const_mul]
-        refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-        simp only [hbridge, mul_assoc]
-    _ = _ := by
-        rw [hibp, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun l _ => ?_
-        have hpt : ∀ ω, Rt (fun a => Y k a * Xt l a) (fun l => Z l ω) -
-            Rt (Y k) (fun l => Z l ω) * Rt (Xt l) (fun l => Z l ω) =
-            s l t * (R (fun a => Y k a * X l a)
-                (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) -
-              R (Y k) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) *
-                R (X l) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t))) := fun ω => by
-          rw [hYX, hXX, hscale, hscale, hbridge, hbridge, hbridge]
-          ring
-        simp only [hpt, integral_const_mul]
-        ring
-
 /-- **Splitting the cavity-path derivative,** for observables valued in a real normed space.
 For bounded a.e.-strongly measurable observables `g l` and integrable `Z k`, the integral of
 `∑ₗ ż ₗ(ω) • g ₗ(ω)`, where `ż = (aₖ Zₖ)ₖ ⊕ (bⱼ)ⱼ`, splits into the `K` part (carrying the
@@ -214,20 +131,59 @@ theorem integral_sum_elim_mul_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
       ∑ k, ∫ ω, a k * Z k ω * g (Sum.inl k) ω ∂P + ∑ j, ∫ ω, b j * g (Sum.inr j) ω ∂P := by
   simpa only [smul_eq_mul] using integral_sum_elim_smul_eq hint a b hgm (G := G) hgb
 
+variable {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ} {Eb B : ℝ}
+
+/-- The Gibbs law with energy `D + ∑ₗ zₗ X̃ₗ`, where `X̃ = X ⊕ Xs` collects the features. -/
+local notation "ν[" z "]" =>
+  μ.tilted fun a => D a + Finset.sum Finset.univ fun l => z l * Sum.elim X Xs l a
+
+/-- Gaussian integration by parts for a cavity path observable at frozen parameters `s`, `c`. No
+condition on the coefficients is needed: the scalings `sₗ` are absorbed into the features `sₗ Xₗ`,
+so the identity holds even when `sₖ = 0`. -/
+theorem integral_mul_cavity_path_ibp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {Y : α → ℝ} {M : ℝ}
+    (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
+    (hY : Measurable Y)
+    (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hXsb : ∀ j a, |Xs j a| ≤ B)
+    (hYb : ∀ a, |Y a| ≤ M)
+    {Z : K → Ω → ℝ} (hZ : HasGaussianLaw (fun ω k => Z k ω) P)
+    (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0) (s : K → ℝ) (c : Ks → ℝ) (k : K) :
+    ∫ ω, Z k ω * ∫ a, Y a ∂ν[Sum.elim (fun k => s k * Z k ω) c] ∂P =
+      ∑ l, s l * (∫ ω, Z k ω * Z l ω ∂P) *
+        ∫ ω, (∫ a, Y a * X l a ∂ν[Sum.elim (fun k => s k * Z k ω) c] -
+          (∫ a, Y a ∂ν[Sum.elim (fun k => s k * Z k ω) c]) *
+            ∫ a, X l a ∂ν[Sum.elim (fun k => s k * Z k ω) c]) ∂P := by
+  -- absorb the deterministic part into the external energy and the scalings into the features
+  have hE (ω : Ω) (a : α) :
+      D a + ∑ l, Sum.elim (fun k => s k * Z k ω) c l * Sum.elim X Xs l a =
+        D a + ∑ j, c j * Xs j a + ∑ l, Z l ω * (s l * X l a) := by
+    simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+    rw [add_assoc, add_comm (∑ j, c j * Xs j a)]
+    simp only [mul_left_comm, mul_assoc]
+  have hXb' (l : K) (a : α) : |s l * X l a| ≤ (∑ l, |s l|) * B :=
+    abs_mul_le_mul_of_abs_le (Finset.single_le_sum (f := fun l => |s l|)
+      (fun _ _ => abs_nonneg _) (Finset.mem_univ l)) (hXb l a)
+  simp only [hE]
+  rw [integral_mul_integral_tilted_linear_eq_sum (μ := μ) (D := fun a => D a + ∑ j, c j * Xs j a)
+    (X := fun l a => s l * X l a) hZ hmean k
+    (hD.add (Finset.measurable_sum _ fun j _ => (hXs j).const_mul (c j)))
+    (fun l => (hX l).const_mul (s l)) hY
+    (fun a => abs_add_sum_mul_le _ c _ (hDb a) fun j => hXsb j a) hXb' hYb]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  simp only [mul_left_comm _ (s l), integral_const_mul, ← mul_sub]
+  ring
+
 /-- **The abstract cavity derivative** (the shape of Proposition 1.12.4 before the replica
-bookkeeping). `R Y z` is the Gibbs average of `Y` for the parameters `z : K ⊕ Ks → ℝ`. -/
+bookkeeping). The path of parameters is `(sₖ(r) Zₖ)ₖ ⊕ (cⱼ(r))ⱼ`, and `Yₖ` is any bounded observable
+whose Gibbs average is the covariance of `f` and `Xₖ`. -/
 theorem hasDerivAt_integral_gibbs_cavity_path {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
-    {f : α → ℝ} {Y : K → α → ℝ} {Eb B M M' : ℝ}
-    (R : (α → ℝ) → (K ⊕ Ks → ℝ) → ℝ)
-    (hR : ∀ Y' z, R Y' z = (∫ a, Y' a * Real.exp (D a + ∑ k, z k * Sum.elim X Xs k a) ∂μ) /
-      ∫ a, Real.exp (D a + ∑ k, z k * Sum.elim X Xs k a) ∂μ)
+    {P : Measure Ω} {f : α → ℝ} {Y : K → α → ℝ} {M M' : ℝ}
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
     (hf : Measurable f) (hY : ∀ k, Measurable (Y k))
-    (hB : 0 ≤ B) (hM : 0 ≤ M) (hM' : 0 ≤ M')
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hXsb : ∀ j a, |Xs j a| ≤ B)
     (hfb : ∀ a, |f a| ≤ M) (hYb : ∀ k a, |Y k a| ≤ M')
-    (hYk : ∀ k z, R (Y k) z = R (fun a => f a * X k a) z - R f z * R (X k) z)
+    (hYk : ∀ k (z : K ⊕ Ks → ℝ), ∫ a, Y k a ∂ν[z] =
+      ∫ a, f a * X k a ∂ν[z] - (∫ a, f a ∂ν[z]) * ∫ a, X k a ∂ν[z])
     {Z : K → Ω → ℝ} (hZ : HasGaussianLaw (fun ω k => Z k ω) P)
     (hmean : ∀ k, ∫ ω, Z k ω ∂P = 0)
     {s s' : K → ℝ → ℝ} {c c' : Ks → ℝ → ℝ} {t δ C : ℝ} (hδ : 0 < δ)
@@ -235,79 +191,44 @@ theorem hasDerivAt_integral_gibbs_cavity_path {Ω : Type*} [MeasurableSpace Ω]
     (hc : ∀ j, ∀ r ∈ Metric.ball t δ, HasDerivAt (c j) (c' j r) r)
     (hsC : ∀ k, ∀ r ∈ Metric.ball t δ, |s' k r| ≤ C)
     (hcC : ∀ j, ∀ r ∈ Metric.ball t δ, |c' j r| ≤ C) :
-    HasDerivAt (fun r => ∫ ω, R f (Sum.elim (fun k => s k r * Z k ω) (fun j => c j r)) ∂P)
+    HasDerivAt (fun r => ∫ ω, ∫ a, f a ∂ν[Sum.elim (fun k => s k r * Z k ω) fun j => c j r] ∂P)
       (∑ k, ∑ l, s' k t * s l t * (∫ ω, Z k ω * Z l ω ∂P) *
-          ∫ ω, (R (fun a => Y k a * X l a) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) -
-            R (Y k) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) *
-              R (X l) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t))) ∂P +
-        ∑ j, c' j t * ∫ ω, (R (fun a => f a * Xs j a)
-            (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) -
-          R f (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) *
-            R (Xs j) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t))) ∂P) t := by
+          ∫ ω, (∫ a, Y k a * X l a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t] -
+            (∫ a, Y k a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t]) *
+              ∫ a, X l a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t]) ∂P +
+        ∑ j, c' j t * ∫ ω,
+          (∫ a, f a * Xs j a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t] -
+            (∫ a, f a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t]) *
+              ∫ a, Xs j a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t]) ∂P) t := by
   have := hZ.isProbabilityMeasure
-  -- notation for the path
-  set zp : ℝ → Ω → K ⊕ Ks → ℝ := fun r ω => Sum.elim (fun k => s k r * Z k ω) (fun j => c j r)
-    with hzp
-  set Xall : K ⊕ Ks → α → ℝ := Sum.elim X Xs with hXall
-  have hXallm : ∀ l, Measurable (Xall l) := by
-    exact Sum.forall.2 ⟨hX, hXs⟩
-  have hXallb : ∀ l a, |Xall l a| ≤ B := by
-    exact Sum.forall.2 ⟨hXb, hXsb⟩
-  -- Step 1: derivative of the expected Gibbs average along the path
-  have hg : Integrable (fun ω => C * (1 + ∑ k, |Z k ω|)) P :=
-    integrable_cavity_path_bound (fun k => (hZ.eval k).integrable) C
-  have hstep1 := hasDerivAt_integral_gibbs_ratio_path (μ := μ) (P := P) (K := K ⊕ Ks)
-    (X := Xall) (Y := f) (D := D) R hR hD hXallm hf hB hM hDb hXallb hfb
-    (z := zp) (z' := fun r ω => Sum.elim (fun k => s' k r * Z k ω) (fun j => c' j r))
-    (t := t) (δ := δ) hδ
-    (fun ω r hr => by simpa [hzp] using hasDerivAt_cavity_path hs hc (fun k => Z k ω) hr)
-    (fun r => aemeasurable_cavity_path hZ.aemeasurable (fun k => s k r) (fun j => c j r))
-    (aemeasurable_cavity_path hZ.aemeasurable (fun k => s' k t) (fun j => c' j t))
-    hg
-    (fun ω r hr l => abs_cavity_path_deriv_le hsC hcC hr (fun k => Z k ω) l)
-  refine hstep1.congr_deriv ?_
-  -- the path at time `t`, and its covariance terms
-  set zt : Ω → K ⊕ Ks → ℝ := fun ω => zp t ω with hzt
-  have hztm : AEMeasurable zt P :=
-    aemeasurable_cavity_path hZ.aemeasurable (fun k => s k t) (fun j => c j t)
-  have hMB : 0 ≤ M * B := mul_nonneg hM hB
-  have hXallm' : ∀ l, Measurable fun a => f a * Xall l a := fun l => hf.mul (hXallm l)
-  have hfXb : ∀ l a, |f a * Xall l a| ≤ M * B := fun l a =>
-    abs_mul_le_mul_of_abs_le (hfb a) (hXallb l a)
-  have hcont : ∀ (Y' : α → ℝ) (M'' : ℝ), 0 ≤ M'' → Measurable Y' → (∀ a, |Y' a| ≤ M'') →
-      Continuous (R Y') := fun Y' M'' hM'' hY' hY'b =>
-    continuous_gibbs_ratio_linear (μ := μ) (K := K ⊕ Ks) (X := Xall) R hR hD hXallm hY' hB hM''
-      hDb hXallb hY'b
-  have hRb : ∀ (Y' : α → ℝ) (M'' : ℝ), (∀ a, |Y' a| ≤ M'') → ∀ z, |R Y' z| ≤ M'' := by
-    intro Y' M'' hY'b z0
-    rw [hR]
-    exact abs_gibbs_ratio_le (K := K ⊕ Ks) (X := Xall) hY'b z0
-  have hmeasR : ∀ (Y' : α → ℝ) (M'' : ℝ), 0 ≤ M'' → Measurable Y' → (∀ a, |Y' a| ≤ M'') →
-      AEMeasurable (fun ω => R Y' (zt ω)) P := fun Y' M'' hM'' hY' hY'b =>
-    (hcont Y' M'' hM'' hY' hY'b).measurable.comp_aemeasurable hztm
-  set cov : K ⊕ Ks → Ω → ℝ := fun l ω => R (fun a => f a * Xall l a) (zt ω) -
-    R f (zt ω) * R (Xall l) (zt ω) with hcov
-  have hcovm : ∀ l, AEMeasurable (cov l) P := fun l =>
-    (hmeasR _ _ hMB (hXallm' l) (hfXb l)).sub
-      ((hmeasR f M hM hf hfb).mul (hmeasR (Xall l) B hB (hXallm l) (hXallb l)))
-  have hcovb : ∀ l ω, |cov l ω| ≤ 2 * M * B := fun l ω => by
-    calc |cov l ω| ≤ |R (fun a => f a * Xall l a) (zt ω)| + |R f (zt ω)| * |R (Xall l) (zt ω)| :=
-          (abs_sub _ _).trans (by rw [abs_mul])
-      _ ≤ M * B + M * B := add_le_add (hRb _ _ (hfXb l) _)
-          (mul_le_mul (hRb f M hfb _) (hRb (Xall l) B (hXallb l) _) (abs_nonneg _) hM)
-      _ = 2 * M * B := by ring
-  rw [integral_sum_elim_mul_eq (fun k => (hZ.eval k).integrable) (fun k => s' k t)
-    (fun j => c' j t) (fun l => (hcovm l).aestronglyMeasurable) hcovb]
+  obtain ⟨a₀⟩ := Measure.nonempty_of_neZero μ
+  have hXm : ∀ l, Measurable (Sum.elim X Xs l) := Sum.forall.2 ⟨hX, hXs⟩
+  have hXb' : ∀ l a, |Sum.elim X Xs l a| ≤ B := Sum.forall.2 ⟨hXb, hXsb⟩
+  have hzm (r : ℝ) := aemeasurable_cavity_path hZ.aemeasurable (fun k => s k r) fun j => c j r
+  have hm {Y' : α → ℝ} {M' : ℝ} (hY' : Measurable Y') (hb : ∀ a, |Y' a| ≤ M') :
+      AEStronglyMeasurable
+        (fun ω => ∫ a, Y' a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t]) P :=
+    ((continuous_integral_tilted_linear (μ := μ) hD hXm hY' hDb hXb'
+      hb).measurable.comp_aemeasurable (hzm t)).aestronglyMeasurable
+  refine (hasDerivAt_integral_integral_tilted_linear_path (μ := μ) hD hXm hf hDb hXb' hfb hδ
+    (fun ω r hr => hasDerivAt_cavity_path hs hc (fun k => Z k ω) hr) hzm
+    (integrable_cavity_path_bound (fun k => (hZ.eval k).integrable) C)
+    (fun ω r hr => abs_cavity_path_deriv_le hsC hcC hr fun k => Z k ω)).congr_deriv ?_
+  refine (integral_sum_elim_mul_eq (fun k => (hZ.eval k).integrable) (fun k => s' k t)
+    (fun j => c' j t)
+    (g := fun l ω =>
+      ∫ a, f a * Sum.elim X Xs l a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t] -
+        (∫ a, f a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t]) *
+          ∫ a, Sum.elim X Xs l a ∂ν[Sum.elim (fun k => s k t * Z k ω) fun j => c j t])
+    (fun l => (hm (hf.mul (hXm l)) fun a => abs_mul_le_mul_of_abs_le (hfb a) (hXb' l a)).sub
+      ((hm hf hfb).mul (hm (hXm l) (hXb' l))))
+    fun l ω => abs_integral_mul_sub_integral_mul_le_of_abs_le ((abs_nonneg _).trans (hfb a₀))
+      ((abs_nonneg _).trans (hXb' l a₀)) hfb (hXb' l)).trans ?_
+  simp only [Sum.elim_inl, Sum.elim_inr, ← hYk, mul_assoc, integral_const_mul]
   congr 1
-  · refine Finset.sum_congr rfl fun k _ => ?_
-    have hcovk : ∀ ω, cov (Sum.inl k) ω =
-        R (Y k) (Sum.elim (fun k => s k t * Z k ω) (fun j => c j t)) := fun ω =>
-      (hYk k (zt ω)).symm
-    simp_rw [hcovk]
-    exact integral_mul_cavity_path_ibp (μ := μ) R hR hD hX hXs (hY) hB hM' hDb hXb hXsb
-      hYb hZ hmean t k
-  · refine Finset.sum_congr rfl fun j _ => ?_
-    rw [integral_const_mul]
-    rfl
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [integral_mul_cavity_path_ibp hD hX hXs (hY k) hDb hXb hXsb (hYb k) hZ hmean,
+    Finset.mul_sum]
+  simp only [mul_assoc]
 
 end MeasureTheory

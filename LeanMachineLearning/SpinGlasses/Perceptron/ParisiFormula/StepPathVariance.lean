@@ -131,6 +131,23 @@ theorem IsStepPath.stepPath_add_const (h : IsStepPath k ζ q) (a : ℝ) {u : ℝ
   rw [stepPath_def, stepPath_def, Finset.sum_congr rfl fun p _ => e p, Finset.sum_add_distrib,
     Finset.sum_ite_eq_of_mem' _ _ _ (Finset.mem_range.2 h.one_le)]
 
+/-- The image of a step path under a function `H` that is nondecreasing on the range of the path,
+with `0 ≤ H 0`, is a step path. -/
+theorem IsStepPath.comp_monotoneOn (h : IsStepPath k ζ q) {H : ℝ → ℝ}
+    (hH : MonotoneOn H (Icc 0 (q k))) (h0 : 0 ≤ H 0) :
+    IsStepPath k ζ fun p => if p = 0 then 0 else H (q p) where
+  weight_zero := h.weight_zero
+  weight_last := h.weight_last
+  strictMonoOn_weight := h.strictMonoOn_weight
+  value_zero := ite_eq_left rfl
+  monotoneOn_value := fun a ha b hb hab => by
+    have hm {p : ℕ} (hp : p ∈ Iic k) : q p ∈ Icc 0 (q k) :=
+      ⟨h.value_nonneg hp, h.monotoneOn_value hp self_mem_Iic hp⟩
+    dsimp only
+    split_ifs with h1 h2 h2
+    exacts [le_rfl, h0.trans (hH ⟨le_rfl, h.value_nonneg le_rfl⟩ (hm hb) (h.value_nonneg hb)),
+      absurd (Nat.le_zero.1 (h2 ▸ hab)) h1, hH (hm ha) (hm hb) (h.monotoneOn_value ha hb hab)]
+
 /-- The constant path with the partition of another step path. -/
 theorem IsStepPath.const (h : IsStepPath k ζ q) {c : ℝ} (hc : 0 ≤ c) :
     IsStepPath k ζ fun p => if p = 0 then 0 else c where

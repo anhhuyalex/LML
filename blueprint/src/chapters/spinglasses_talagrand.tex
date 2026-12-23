@@ -11097,18 +11097,22 @@ No disorder-averaged differentiation or pressure limit is claimed here.
 \end{lemma}
 
 \begin{lemma}[Gaussian integration by parts for a Gibbs average with a linear Gaussian energy]\label{lem:sg-tal:gibbs-ibp-linear}
-\lean{MeasureTheory.hasFDerivAt_integral_mul_exp_linear, MeasureTheory.hasFDerivAt_gibbs_ratio_linear, MeasureTheory.abs_gibbs_ratio_le, MeasureTheory.integral_mul_gibbs_ratio_eq_sum, MeasureTheory.integrable_exp_linear, MeasureTheory.hasDerivAt_gibbs_ratio_path, MeasureTheory.hasDerivAt_integral_gibbs_ratio_path}
+\lean{MeasureTheory.hasFDerivAt_integral_mul_exp_linear, MeasureTheory.hasFDerivAt_integral_tilted_linear, MeasureTheory.abs_integral_tilted_le_of_forall_abs_le, MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le, MeasureTheory.integral_mul_integral_tilted_linear_eq_sum, MeasureTheory.integral_mul_integral_tilted_linear_mul_comp_log_eq_sum, MeasureTheory.integrable_exp_linear, MeasureTheory.hasDerivAt_integral_tilted_linear_path, MeasureTheory.hasDerivAt_integral_integral_tilted_linear_path}
 \leanok
 \uses{lem:sg-tal:bounded-tilt}
 \talsource{Eqs.~(1.376)--(1.377); the Gaussian integration by parts inside the proof of Proposition~1.12.4}
 Let $\mu\ne0$ be a finite measure on a measurable space $\alpha$ (the base law of the spins; it may be continuous or singular). Let $K$ be finite, and $D$, $X_k$ ($k\in K$), $Y$ bounded measurable functions on $\alpha$, with $|X_k|\le B$ and $|Y|\le M$.
-For $z\in\mathbb R^K$ put $\langle Y\rangle_z=\int Y e^{D+\sum_k z_kX_k}\,d\mu\big/\int e^{D+\sum_k z_kX_k}\,d\mu$. Then $z\mapsto\langle Y\rangle_z$ is Fr\'echet differentiable, $|\langle Y\rangle_z|\le M$ (this bound needs only $|Y|\le M$: it holds for any measure $\mu\ne0$, finite or not, with no measurability or boundedness of $D$ and $X_k$, because when $e^{D+\sum_kz_kX_k}$ is not integrable both integrals are $0$ by convention), and
+For $z\in\mathbb R^K$ let $\langle\cdot\rangle_z$ be the average for the tilted probability measure $\mu_z=\mu.\mathrm{tilted}\,(D+\sum_kz_kX_k)$, so that $\langle Y\rangle_z=\int Y\,d\mu_z=\int Y e^{D+\sum_k z_kX_k}\,d\mu\big/\int e^{D+\sum_k z_kX_k}\,d\mu$. Then $|\langle Y\rangle_z|\le M$. This bound needs only $0\le M$ and $|Y|\le M$; it holds for every measure $\mu$ and every tilting function, because the tilted measure is a probability measure or zero. The map $z\mapsto\langle Y\rangle_z$ is Fr\'echet differentiable, with derivative $\sum_l\bigl(\langle YX_l\rangle_z-\langle Y\rangle_z\langle X_l\rangle_z\bigr)\,dz_l$, that is,
 \[
 \partial_{z_l}\langle Y\rangle_z=\langle YX_l\rangle_z-\langle Y\rangle_z\langle X_l\rangle_z .
 \]
 If $Z=(Z_k)_{k\in K}$ is a centered jointly Gaussian vector (its covariance may be singular), then for every $i$
 \[
 \mathbb E\bigl[Z_i\langle Y\rangle_Z\bigr]=\sum_{l}\mathbb E[Z_iZ_l]\;\mathbb E\bigl[\langle YX_l\rangle_Z-\langle Y\rangle_Z\langle X_l\rangle_Z\bigr].
+\]
+More generally, let $G:\mathbb R\to\mathbb R$ be differentiable, let $G$ and $G'$ grow at most exponentially, and put $L(z)=\log\int e^{D+\sum_kz_kX_k}\,d\mu$. Then
+\[
+\mathbb E\bigl[Z_i\langle Y\rangle_Z\,G(L(Z))\bigr]=\sum_l\mathbb E[Z_iZ_l]\;\mathbb E\bigl[\bigl(\langle YX_l\rangle_Z-\langle Y\rangle_Z\langle X_l\rangle_Z\bigr)G(L(Z))+\langle Y\rangle_Z\langle X_l\rangle_Z\,G'(L(Z))\bigr].
 \]
 \end{lemma}
 \begin{proof}
@@ -11127,15 +11131,16 @@ Write $E(z)=D+\sum_kz_kX_k$, $\mathcal Z(z)=\int e^{E(z)}d\mu$ and $\mathcal N(z
 \[
 \mathbb E\big[Z_i\,G(Z)\big]=\sum_l\mathbb E[Z_iZ_l]\;\mathbb E\,\partial_{z_l}G(Z)=\sum_l\mathbb E[Z_iZ_l]\;\mathbb E\big[\langle YX_l\rangle_Z-\langle Y\rangle_Z\langle X_l\rangle_Z\big].
 \]
-\emph{Step 4 (random paths and several replicas).} Along a path $t\mapsto z(t)$ of parameters, $\frac d{dt}\langle Y\rangle_{z(t)}=\sum_lz_l'(t)\big(\langle YX_l\rangle-\langle Y\rangle\langle X_l\rangle\big)$, and this can be integrated against a random path (such as $z_k(t)=\sqrt t\,g_k$) when $|z_l'|$ is dominated by an integrable function near $t$; this is the step that gives Eq.~(1.377). For $n$ replicas apply the lemma to the product base law on $\alpha^n$ with the energy summed over replicas; the $(n+1)$-st replica comes from $\langle Y\rangle\langle X_l\rangle=\langle Y\,X_l(\omega_{n+1})\rangle_{n+1}$.
+For the second formula apply the same argument to $z\mapsto\langle Y\rangle_z\,G(L(z))$. Since $\partial_{z_l}L=\langle X_l\rangle_z$ and $|L(z)|\le|\log\mu(\alpha)|+\sup|D|+B\sum_k|z_k|$, this function and its partial derivatives grow at most exponentially in $\sum_k|z_k|$.
+\emph{Step 4 (random paths and several replicas).} Along a path $t\mapsto z(t)$ of parameters, $\frac d{dt}\langle Y\rangle_{z(t)}=\sum_lz_l'(t)\big(\langle YX_l\rangle-\langle Y\rangle\langle X_l\rangle\big)$ by the chain rule; the path need be differentiable only at the time $t$ considered. This can be integrated against a random path (such as $z_k(t)=\sqrt t\,g_k$) when $|z_l'|$ is dominated by an integrable function near $t$; this is the step that gives Eq.~(1.377). For $n$ replicas apply the lemma to the product base law on $\alpha^n$ with the energy summed over replicas; the $(n+1)$-st replica comes from $\langle Y\rangle\langle X_l\rangle=\langle Y\,X_l(\omega_{n+1})\rangle_{n+1}$.
 \end{proof}
 
 \begin{lemma}[Derivative of an interpolating Gibbs average along a cavity path]\label{lem:sg-tal:gibbs-cavity-path}
-\lean{MeasureTheory.hasDerivAt_integral_gibbs_cavity_path, MeasureTheory.continuous_gibbs_ratio_linear, MeasureTheory.hasDerivAt_cavity_path, MeasureTheory.integrable_cavity_path_bound, MeasureTheory.abs_cavity_path_deriv_le, MeasureTheory.integral_mul_cavity_path_ibp}
+\lean{MeasureTheory.hasDerivAt_integral_gibbs_cavity_path, MeasureTheory.continuous_integral_tilted_linear, MeasureTheory.hasDerivAt_cavity_path, MeasureTheory.integrable_cavity_path_bound, MeasureTheory.abs_cavity_path_deriv_le, MeasureTheory.integral_mul_cavity_path_ibp}
 \leanok
 \uses{lem:sg-tal:gibbs-ibp-linear}
 \talsource{Eq.~(1.376), the abstract form of the derivative formula in Proposition~1.12.4}
-Work in the setting of Lemma~\ref{lem:sg-tal:gibbs-ibp-linear}, with bounded measurable features $X_k$ ($k\in K$) and $X'_j$ ($j\in J$), a bounded observable $f$, and $Y_k=\langle fX_k\rangle-\langle f\rangle\langle X_k\rangle$ expressed through the Gibbs average.
+Work in the setting of Lemma~\ref{lem:sg-tal:gibbs-ibp-linear}, with bounded measurable features $X_k$ ($k\in K$) and $X'_j$ ($j\in J$), a bounded observable $f$, and bounded observables $Y_k$ with $\langle Y_k\rangle_z=\langle fX_k\rangle_z-\langle f\rangle_z\langle X_k\rangle_z$ for every $z$.
 Let $Z$ be a centered jointly Gaussian vector, and $s_k,c_j$ real functions differentiable near $t$ with derivatives bounded near $t$.
 No condition relating $s_k(t)$ and $s_k'(t)$ is needed (an earlier version assumed $s_k'(t)=0$ or $s_k(t)\ne0$), and measurability of $Z$ is not assumed separately: it follows from $Z$ having a Gaussian law.
 Let $\langle\cdot\rangle_r$ be the Gibbs average for the energy $\sum_k s_k(r)Z_kX_k+\sum_j c_j(r)X'_j$.
@@ -11347,7 +11352,7 @@ Summing over $k$ and inserting into Step~1 gives the stated derivative.
 \end{proof}
 
 \begin{theorem}[Eq.~(1.393): the $\beta$-derivative of the free energy]\label{thm:sg-tal:vector-free-energy-beta}
-\lean{SpinGlasses.skVectorGaussianFreeEnergy, SpinGlasses.hasDerivAt_skVectorGaussianFreeEnergy}
+\lean{SpinGlasses.skVectorGaussianFreeEnergy, SpinGlasses.hasDerivAt_integral_log_partition_spin_path, SpinGlasses.hasDerivAt_skVectorGaussianFreeEnergy}
 \leanok
 \uses{thm:sg-tal:log-partition-cavity}
 \talsource{Eq.~(1.393)}
@@ -11355,12 +11360,12 @@ Let $\mu$ be a probability measure with bounded measurable coordinates $\xi$, $X
 \end{theorem}
 \begin{proof}
 \leanok
-Apply Theorem~\ref{thm:sg-tal:log-partition-cavity} with $s_k(r)=r$ (so $s_k'(\beta)s_l(\beta)=\beta$) and the compensation $c(r)=r^2/2$ multiplying $\sum_{u,v}\xi_u\xi_v(\rho_{uv}-q_{uv})$.
+Apply Theorem~\ref{thm:sg-tal:log-partition-cavity} with $s_k(r)=r$ (so $s_k'(\beta)s_l(\beta)=\beta$) and one deterministic feature $\xi_u\xi_v$ for each pair $(u,v)$, with the coefficient $c_{uv}(r)=\frac{r^2}2(\rho_{uv}-q_{uv})$.
 \emph{Step 1 (Gaussian part).} Using $\mathbb E[X_uX_v]=q_{uv}$ and then (1.372)--(1.373),
 \[
 \beta\sum_{u,v}q_{uv}\,\mathbb E\big(\langle\xi_u\xi_v\rangle-\langle\xi_u\rangle\langle\xi_v\rangle\big)=\beta\sum_{u,v}q_{uv}(\rho_{uv}-q_{uv}).
 \]
-\emph{Step 2 (compensation).} $c'(\beta)=\beta$, and $\mathbb E\langle\xi_u\xi_v\rangle=\rho_{uv}$, so it contributes
+\emph{Step 2 (compensation).} $c_{uv}'(\beta)=\beta(\rho_{uv}-q_{uv})$, and $\mathbb E\langle\xi_u\xi_v\rangle=\rho_{uv}$, so it contributes
 \[
 \beta\sum_{u,v}(\rho_{uv}-q_{uv})\,\mathbb E\langle\xi_u\xi_v\rangle=\beta\sum_{u,v}(\rho_{uv}-q_{uv})\rho_{uv}.
 \]
@@ -11371,19 +11376,19 @@ Apply Theorem~\ref{thm:sg-tal:log-partition-cavity} with $s_k(r)=r$ (so $s_k'(\b
 \end{proof}
 
 \begin{theorem}[Lemma~1.12.6: stationarity of the replica-symmetric functional]\label{thm:sg-tal:vector-stationarity}
-\lean{SpinGlasses.gibbs_ratio_sum_sum, SpinGlasses.hasDerivAt_skVectorGaussianFreeEnergy_rho, SpinGlasses.hasDerivAt_skVectorSegment, SpinGlasses.hasDerivAt_skVectorPressure_rho, SpinGlasses.hasDerivAt_skVectorPressure_segment, SpinGlasses.hasDerivAt_skVectorPressure_segment_eq_zero}
+\lean{SpinGlasses.hasDerivAt_skVectorGaussianFreeEnergy_rho, SpinGlasses.hasDerivAt_skVectorSegment, SpinGlasses.hasDerivAt_skVectorPressure_rho, SpinGlasses.hasDerivAt_skVectorPressure_segment, SpinGlasses.hasDerivAt_skVectorPressure_segment_eq_zero}
 \leanok
 \uses{thm:sg-tal:log-partition-cavity, thm:sg-tal:vector-free-energy-beta}
 \talsource{Lemma~1.12.6, Eqs.~(1.386)--(1.391)}
-Let $\Phi=-\frac{\beta^2}4\sum_{u,v}(\rho_{uv}^2-q_{uv}^2)+\mathbb E\log\int\mathcal E\,d\mu$ (Eq.~(1.387)). In every matrix direction $E$ the derivative of $\Phi$ in $\rho$ is $\frac{\beta^2}2\sum_{u,v}E_{uv}(\mathbb E\langle\xi_u\xi_v\rangle-\rho_{uv})$, so it vanishes exactly when Eq.~(1.373) holds. Along a segment $q(s)=sq_1+(1-s)q_0$ between two covariance matrices (realized by independent centered Gaussian vectors $Z_1,Z_0$ and the field $\sqrt sZ_1+\sqrt{1-s}Z_0$), for $0<t<1$ and $\beta\ne0$ the derivative of $\Phi$ is $\frac{\beta^2}2\sum_{u,v}(q_1-q_0)_{uv}\bigl(q(t)_{uv}-\mathbb E\langle\xi_u\rangle\langle\xi_v\rangle\bigr)$, which vanishes when $q(t)$ satisfies Eq.~(1.372). Admissible directions at singular covariance matrices are thus described by segments to other covariance matrices, and no extension of $\Phi$ off the positive semidefinite cone is used.
+Let $\Phi=-\frac{\beta^2}4\sum_{u,v}(\rho_{uv}^2-q_{uv}^2)+\mathbb E\log\int\mathcal E\,d\mu$ (Eq.~(1.387)). In every matrix direction $E$ the derivative of $\Phi$ in $\rho$ is $\frac{\beta^2}2\sum_{u,v}E_{uv}(\mathbb E\langle\xi_u\xi_v\rangle-\rho_{uv})$, so it vanishes exactly when Eq.~(1.373) holds. Along a segment $q(s)=sq_1+(1-s)q_0$ between two covariance matrices (realized by independent centered Gaussian vectors $Z_1,Z_0$ and the field $\sqrt sZ_1+\sqrt{1-s}Z_0$), for $0<t<1$ the derivative of $\Phi$ is $\frac{\beta^2}2\sum_{u,v}(q_1-q_0)_{uv}\bigl(q(t)_{uv}-\mathbb E\langle\xi_u\rangle\langle\xi_v\rangle\bigr)$, which vanishes when $q(t)$ satisfies Eq.~(1.372). Admissible directions at singular covariance matrices are thus described by segments to other covariance matrices, and no extension of $\Phi$ off the positive semidefinite cone is used.
 \end{theorem}
 \begin{proof}
 \leanok
-\emph{The $\rho$ direction.} This is Theorem~\ref{thm:sg-tal:log-partition-cavity} with $s_k$ constant and $c(r)=\frac{\beta^2}2r$ added to the polynomial term: the derivative of $-\frac{\beta^2}4\sum\rho_{uv}^2$ is $-\frac{\beta^2}2\sum\rho_{uv}E_{uv}$ and the compensation contributes $\frac{\beta^2}2\sum E_{uv}\,\mathbb E\langle\xi_u\xi_v\rangle$, so
+\emph{The $\rho$ direction.} This is Theorem~\ref{thm:sg-tal:log-partition-cavity} with $s_k=\beta$ constant and the coefficients $c_{uv}(r)=\frac{\beta^2}2(\rho_{uv}+rE_{uv}-q_{uv})$ of the features $\xi_u\xi_v$: the derivative of $-\frac{\beta^2}4\sum\rho_{uv}^2$ is $-\frac{\beta^2}2\sum\rho_{uv}E_{uv}$ and the compensation contributes $\frac{\beta^2}2\sum E_{uv}\,\mathbb E\langle\xi_u\xi_v\rangle$, so
 \[
 \frac d{d\epsilon}\Phi(\rho+\epsilon E)\Big|_{\epsilon=0}=\frac{\beta^2}2\sum_{u,v}E_{uv}\big(\mathbb E\langle\xi_u\xi_v\rangle-\rho_{uv}\big).
 \]
-\emph{The segment.} Take the Gaussian family $(Z_1,Z_0)$ with $s=(\beta\sqrt r,\beta\sqrt{1-r})$ and $c(r)=-\frac{\beta^2}2r$ for the compensation term $\sum_{u,v}\xi_u\xi_v(q_1-q_0)_{uv}$. The weights $s_k'(t)s_l(t)\mathbb E[Z_kZ_l]$ equal $\pm\frac{\beta^2}2(q_1\text{ or }q_0)_{uv}$ on the two diagonal blocks and $0$ across (independence). The compensation derivative cancels the $\langle\xi_u\xi_v\rangle$ part, leaving $-\frac{\beta^2}2\sum(q_1-q_0)_{uv}\,\mathbb E\langle\xi_u\rangle\langle\xi_v\rangle$, while the derivative of $\frac{\beta^2}4\sum q(s)_{uv}^2$ is $\frac{\beta^2}2\sum q(t)_{uv}(q_1-q_0)_{uv}$. Adding,
+\emph{The segment.} Take the Gaussian family $(Z_1,Z_0)$ with $s=(\beta\sqrt r,\beta\sqrt{1-r})$ and the coefficients $c_{uv}(r)=\frac{\beta^2}2(\rho_{uv}-q(r)_{uv})$ of the features $\xi_u\xi_v$. The weights $s_k'(t)s_l(t)\mathbb E[Z_kZ_l]$ equal $\pm\frac{\beta^2}2(q_1\text{ or }q_0)_{uv}$ on the two diagonal blocks and $0$ across (independence). The compensation derivative cancels the $\langle\xi_u\xi_v\rangle$ part, leaving $-\frac{\beta^2}2\sum(q_1-q_0)_{uv}\,\mathbb E\langle\xi_u\rangle\langle\xi_v\rangle$, while the derivative of $\frac{\beta^2}4\sum q(s)_{uv}^2$ is $\frac{\beta^2}2\sum q(t)_{uv}(q_1-q_0)_{uv}$. Adding,
 \[
 \frac d{ds}\Phi\Big|_{s=t}=\frac{\beta^2}2\sum_{u,v}(q_1-q_0)_{uv}\Big(q(t)_{uv}-\mathbb E\langle\xi_u\rangle\langle\xi_v\rangle\Big).
 \]
@@ -11603,6 +11608,7 @@ The Gaussian-noise structure is obtained from the product of the two Gaussian la
 \begin{lemma}[Temperature derivative of the expected free energy]\label{lem:sg-tal:gibbs-temperature-derivative}
 \lean{MeasureTheory.hasDerivAt_integral_log_partition_temperature}
 \leanok
+\uses{thm:sg-tal:log-partition-cavity}
 \talsource{Proof of Theorem~1.12.3: $\partial p_N/\partial\beta$ by Gaussian integration by parts}
 Let $g_k$ be i.i.d. standard Gaussians and $X_k$ bounded measurable features. Then
 \[
@@ -11611,7 +11617,7 @@ Let $g_k$ be i.i.d. standard Gaussians and $X_k$ bounded measurable features. Th
 \end{lemma}
 \begin{proof}
 \leanok
-Differentiate the log-partition function along $b\mapsto bg$, which gives $\sum_k\mathbb E\,g_k\langle X_k\rangle_b$, and integrate by parts in each $g_k$ (Gaussian integration by parts for Gibbs averages with a linear energy).
+This is Theorem~\ref{thm:sg-tal:log-partition-cavity} with $s_k(b)=b$ and no deterministic features. Since $\mathbb E[g_kg_l]=\delta_{kl}$, only the terms $k=l$ remain, and $s_k'(b)s_k(b)=b$.
 \end{proof}
 
 \begin{theorem}[$\partial p_{N+1}/\partial\beta$ through the overlaps]\label{thm:sg-tal:vector-free-energy-derivative}
@@ -12014,16 +12020,6 @@ $\|R^{-}-Q\|_F^2\le4d^2$). Stating the corollary for any $q,\rho$ with these bou
 than the book's version, and the dependence on the fixed-point equations is explicit.
 The bounds are not an extra requirement in the application: they hold for every fixed point in the cone
 (Eq.~(1.382), \texttt{skVectorFixedPoint\_sum\_sq\_le}), so Theorem~1.12.1 needs no further assumption.
-\item \emph{$\beta\ne0$ in Eq.~(1.393) and in the $q$-part of Lemma~1.12.6.}
-\emph{What the book says:} the $\beta$-derivative of $\mathbb E\log\int\mathcal E\,d\mu$ is
-$\beta\sum_{u,v}(\rho_{uv}^2-q_{uv}^2)$, and the $q$-derivative vanishes, with no restriction on $\beta$.
-\emph{What Lean assumes:} $\beta\ne0$.
-\emph{Why:} this is a restriction of the proof, not of the mathematics. Both statements are obtained from one
-shared lemma on the log-partition function of a Gaussian field whose coefficient is $s(t)$. In its Gaussian
-integration by parts step the lemma divides by $s(t)$, so it asks that $s'(t)=0$ or $s(t)\ne0$; here
-$s(t)=\beta$ and $s'(t)=1$, which forces $\beta\ne0$. The case $\beta=0$ is not needed: the pressure limit
-treats $\beta=0$ separately (\texttt{FreeEnergy/Limit.lean}, case split on $\beta=0$) and uses (1.393) and
-Lemma~1.12.6 only for $\beta>0$.
 \item \emph{Uniqueness is stated inside the cone in the final theorem.}
 \emph{What the book says:} Theorem~1.12.2 gives one solution $(q,\rho)$ of (1.372)--(1.373) for
 $L\beta d\le1$, and Theorem~1.12.3 uses it.

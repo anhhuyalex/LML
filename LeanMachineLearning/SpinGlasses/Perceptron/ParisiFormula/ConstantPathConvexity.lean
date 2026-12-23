@@ -170,7 +170,7 @@ local macro "W[" f:term ", " w:term "]" : term =>
   `(parisiRecursion $f 1 (fun _ => 1) fun _ => √$w)
 
 /-- The value of the recursion at a constant path, as a Gaussian integral. -/
-private theorem stepPathRecursion_const_eq (f : ℝ → ℝ) (T c : ℝ) :
+theorem stepPathRecursion_const_eq (f : ℝ → ℝ) (T c : ℝ) :
     stepPathRecursion f T 1 (fun p => p) κ[c] = ∫ z, W[f, T - c] (√c * z) ∂gaussianReal 0 1 := by
   have h : parisiRecursion f 1 (fun q => ((q + 1 : ℕ) : ℝ)) (fun q =>
       √(Function.update κ[c] (1 + 1) T (q + 1 + 1) - κ[c] (q + 1))) = W[f, T - c] :=

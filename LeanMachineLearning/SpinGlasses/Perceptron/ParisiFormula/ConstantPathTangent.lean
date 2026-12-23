@@ -60,7 +60,7 @@ theorem IsStepPath.stepPathRecursion_const_sub_le (hq : IsStepPath k ζ q)
         (∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) *
           ∫ t in c..q (p + 1), oneJumpSecondMoment f T c t) / 2 ≤
       stepPathRecursion f T k ζ q := by
-  have hL := abs_deriv_deriv_parisiRecursion_le_of_convexOn hf hD hf' hD₂ hconv
+  have hL := abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂
   have hτ (p : ℕ) (hp : p < k + 1) : Function.update q (k + 1) T p = q p :=
     Function.update_of_ne hp.ne _ _
   have hT : Function.update q (k + 1) T (k + 1) = T := Function.update_self _ _ _
@@ -180,7 +180,7 @@ theorem continuousOn_fieldSecondMoment (hr : 0 ≤ r) :
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds 0
   have hconv : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) - 0 := by
     simpa only [sub_zero] using Real.convexOn_log_cosh
-  have hL := abs_deriv_deriv_parisiRecursion_le_of_convexOn h1 h2 h3 h4 hconv
+  have hL := abs_deriv_deriv_parisiRecursion_le_add_sq h1 h2 h3 h4
   intro t ht
   have hT : t < max r t + 1 := (le_max_right _ _).trans_lt (lt_add_one _)
   have h := continuousOn_oneJumpSecondMoment h1 h2 h3 h4 hL

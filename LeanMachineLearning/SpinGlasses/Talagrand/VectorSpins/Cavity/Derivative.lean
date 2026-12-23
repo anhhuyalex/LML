@@ -1081,7 +1081,7 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
     (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ} (hr : 0 ≤ r)
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
     (hq : ∀ u v, q u v = q v u)
-    (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ} (hM : 0 ≤ M)
+    (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M)
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : D → Ω → ℝ}
@@ -1141,8 +1141,6 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
     intro r hr
     rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hr
     constructor <;> linarith [hr.1, hr.2]
-  have hBnn : 0 ≤ skVectorCavityBound D r β ρ q := by
-    simp only [skVectorCavityBound_def]; positivity
   have hmain := hasDerivAt_integral_gibbs_replica_cavity_path
     (μ := Measure.pi fun _ : Fin (N + 1) => μ)
     (P := P) (D := fun _ => (0 : ℝ)) (X := skVectorCavityFeature ξ N β)
@@ -1150,7 +1148,7 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
     (B := skVectorCavityBound D r β ρ q) (M := M) measurable_const
     (measurable_skVectorCavityFeature hξ N β)
     (fun _ => measurable_skVectorCavityCompensation hξ N β ρ q)
-    hF hBnn hM (fun _ => by simp)
+    hF (fun _ => by simp)
     (abs_skVectorCavityFeature_le hr hbound N β ρ q)
     (fun _ => abs_skVectorCavityCompensation_le hr hbound N β ρ q) hFb
     (Z := Z) hG

@@ -33,8 +33,9 @@ The Hamiltonian enters only through its Gaussian law and its covariance `N ξ(R)
 ## Main declarations
 
 * `SpinGlasses.integral_siteField_mul`: the covariance of the external fields.
-* `SpinGlasses.integral_log_tsum_cascadeWeight_mul_sum_exp_siteField`: the end point with
-  independent spins.
+* `SpinGlasses.integral_log_tsum_cascadeWeight_mul_sum_exp_siteField_add`: the end point with
+  independent spins and a field at the sites.
+  `SpinGlasses.integral_log_tsum_cascadeWeight_mul_sum_exp_siteField` is the case without a field.
 * `SpinGlasses.exists_forall_integral_log_sum_exp_le_parisiFunctional`: the bound for a finite
   system, with explicit error terms.
 * `SpinGlasses.exists_forall_inv_card_mul_integral_log_sum_exp_le_parisiFunctional_add`: the bound
@@ -138,22 +139,73 @@ theorem integral_sqrt_mul_leafField_mul {N : ℝ} (hN : 0 ≤ N) {ψ : ℝ → �
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [mul_ite, mul_zero, Real.sq_sqrt (mul_nonneg hN (sub_nonneg.2 (hψ i i.isLt)))]
 
-/-- The sum over the spins: `∑_σ exp` of a linear form in `σ` is the exponential of a sum of
-`log 2 cosh` over the sites. -/
-theorem sum_exp_siteField {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ) (b : ℕ → ℝ)
-    (y : ι → ℝ) (ℓ : Fin r → ι → ℝ) :
+/-- The sum over the spins with a field `h` at the sites: `∑_σ exp` of a linear form in `σ` is the
+exponential of a sum of `log 2 cosh` over the sites. -/
+theorem sum_exp_siteField_add {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ) (b : ℕ → ℝ)
+    (h y : ι → ℝ) (ℓ : Fin r → ι → ℝ) :
     ∑ σ : ι → ℤˣ, Real.exp ((a • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ y +
-        ∑ i : Fin r, (b i • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ ℓ i) =
-      Real.exp (∑ k, Real.log (2 * Real.cosh (a * y k + ∑ i : Fin r, b i * ℓ i k))) := by
+        ∑ i : Fin r, (b i • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ ℓ i + ∑ k, h k * ((σ k : ℤ) : ℝ)) =
+      Real.exp (∑ k, Real.log (2 * Real.cosh (a * y k + ∑ i : Fin r, b i * ℓ i k + h k))) := by
   rw [Real.exp_sum, Finset.prod_congr rfl fun k _ =>
-    Real.exp_log (mul_pos two_pos (Real.cosh_pos (a * y k + ∑ i : Fin r, b i * ℓ i k))),
+    Real.exp_log (mul_pos two_pos (Real.cosh_pos (a * y k + ∑ i : Fin r, b i * ℓ i k + h k))),
     ← Real.sum_exp_sum_units_mul_eq_prod]
   refine Finset.sum_congr rfl fun σ _ => congrArg Real.exp ?_
   simp only [dotProduct, Pi.smul_apply, smul_eq_mul, mul_add, Finset.mul_sum,
     Finset.sum_add_distrib]
   rw [Finset.sum_comm]
-  exact congrArg₂ _ (Finset.sum_congr rfl fun _ _ => by ring)
-    (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+  exact congrArg₂ _ (congrArg₂ _ (Finset.sum_congr rfl fun _ _ => by ring)
+    (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring))
+      (Finset.sum_congr rfl fun _ _ => mul_comm _ _)
+
+/-- The sum over the spins without a field at the sites. -/
+theorem sum_exp_siteField {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ) (b : ℕ → ℝ)
+    (y : ι → ℝ) (ℓ : Fin r → ι → ℝ) :
+    ∑ σ : ι → ℤˣ, Real.exp ((a • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ y +
+        ∑ i : Fin r, (b i • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ ℓ i) =
+      Real.exp (∑ k, Real.log (2 * Real.cosh (a * y k + ∑ i : Fin r, b i * ℓ i k))) := by
+  simpa only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero] using
+    sum_exp_siteField_add a b 0 y ℓ
+
+/-- **The end point with independent spins and a field** `h` at the sites. The energy is linear in
+the spins, and the external field at every site is the sum of `h k` and of an independent copy of
+the same Gaussian field on the leaves of a Ruelle cascade. The free energy is a sum over the sites
+of values of the recursion with the terminal functions `y ↦ log (2 cosh (y + h k))`. -/
+theorem integral_log_tsum_cascadeWeight_mul_sum_exp_siteField_add {ζ : ℕ → ℝ}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ) (b : ℕ → ℝ) (h : ι → ℝ) :
+    Integrable (fun u => ∫ z, Real.log (∑' α, cascadeWeight(r, u; α) * ∑ σ : ι → ℤˣ, Real.exp
+        ((a • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
+          ∑ i : Fin r, (b i • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ leafLabel z.2 α i +
+            ∑ k, h k * ((σ k : ℤ) : ℝ)))
+            ∂(γ[ι].prod labelLaw(fun _ => γ[ι]))) cascadeLaw(ζ) ∧
+      ∫ u, ∫ z, Real.log (∑' α, cascadeWeight(r, u; α) * ∑ σ : ι → ℤˣ, Real.exp
+        ((a • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
+          ∑ i : Fin r, (b i • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ leafLabel z.2 α i +
+            ∑ k, h k * ((σ k : ℤ) : ℝ)))
+            ∂(γ[ι].prod labelLaw(fun _ => γ[ι])) ∂cascadeLaw(ζ) =
+        ∑ k, ∫ x, parisiRecursion (fun y => Real.log (2 * Real.cosh (y + h k))) r ζ b (a * x)
+          ∂gaussianReal 0 1 := by
+  have hf (k : ι) := Real.lipschitzWith_log_two_mul_cosh_add (h k)
+  have hJ (k : ι) : Integrable (fun x => parisiRecursion
+      (fun y => Real.log (2 * Real.cosh (y + h k))) r ζ b (a * x)) (gaussianReal 0 1) :=
+    (lipschitzWith_parisiRecursion (hf k) r ζ b).integrable_comp
+      (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul _)
+  have key := integral_log_tsum_cascadeWeight_mul_exp_root (π := γ[ι])
+    (Λ := labelLaw(fun _ => γ[ι])) hζ0 hζ1 hmono
+    (F := fun α ℓ y => ∑ k, Real.log (2 * Real.cosh (a * y k +
+      ∑ i : Fin r, b i * leafLabel ℓ α i k + h k)))
+    (fun α => by simp only [leafLabel_def]; fun_prop)
+    (fun α ℓ y => Finset.sum_nonneg fun k _ =>
+      (abs_nonneg _).trans (Real.abs_le_log_two_mul_cosh _))
+    (integrable_finsetSum _ fun k _ => integrable_comp_eval (hJ k))
+    fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono hf b HasLaw.id
+      fun k => a * y k
+  simp only [sum_exp_siteField_add]
+  refine ⟨key.1.integral_prod_prod_swap.1, key.1.integral_prod_prod_swap.2.symm.trans
+    (key.2.trans ?_)⟩
+  exact (integral_finsetSum _ fun k _ => integrable_comp_eval (hJ k)).trans
+    (Finset.sum_congr rfl fun k _ => integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1)
+      (i := k) (hJ k).aestronglyMeasurable)
 
 /-- **The end point with independent spins** (Panchenko, Eq. (2.60)).  If the energy is linear in
 the spins and the external field at every site is an independent copy of the same Gaussian field on
@@ -172,25 +224,9 @@ theorem integral_log_tsum_cascadeWeight_mul_sum_exp_siteField {ζ : ℕ → ℝ}
             ∂(γ[ι].prod labelLaw(fun _ => γ[ι])) ∂cascadeLaw(ζ) =
         Fintype.card ι * ∫ x, parisiRecursion (fun y => Real.log (2 * Real.cosh y)) r ζ b (a * x)
           ∂gaussianReal 0 1 := by
-  have hf := Real.lipschitzWith_log_two_mul_cosh
-  have hJ : Integrable (fun x => parisiRecursion (fun y => Real.log (2 * Real.cosh y)) r ζ b
-      (a * x)) (gaussianReal 0 1) :=
-    (lipschitzWith_parisiRecursion hf r ζ b).integrable_comp
-      (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul _)
-  have key := integral_log_tsum_cascadeWeight_mul_exp_root (π := γ[ι])
-    (Λ := labelLaw(fun _ => γ[ι])) hζ0 hζ1 hmono
-    (F := fun α ℓ y => ∑ k, Real.log (2 * Real.cosh (a * y k +
-      ∑ i : Fin r, b i * leafLabel ℓ α i k)))
-    (fun α => by simp only [leafLabel_def]; fun_prop)
-    (fun α ℓ y => Finset.sum_nonneg fun k _ =>
-      (abs_nonneg _).trans (Real.abs_le_log_two_mul_cosh _))
-    (integrable_finsetSum _ fun k _ => integrable_comp_eval hJ)
-    fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono (fun _ => hf) b HasLaw.id
-      fun k => a * y k
-  simp only [sum_exp_siteField]
-  refine ⟨key.1.integral_prod_prod_swap.1, key.1.integral_prod_prod_swap.2.symm.trans
-    (key.2.trans ?_)⟩
-  exact integral_pi_sum_eval _ _ hJ
+  simpa only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul] using
+      integral_log_tsum_cascadeWeight_mul_sum_exp_siteField_add hζ0 hζ1 hmono (ι := ι) a b 0
 
 universe z
 

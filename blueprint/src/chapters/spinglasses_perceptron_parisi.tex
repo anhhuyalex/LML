@@ -4952,7 +4952,7 @@ with the density proportional to $\cosh(\sqrt rz+\sqrt{t-r}\,\xi)$.
   \lean{SpinGlasses.oneJumpSecondMoment_sub_mem_Icc,
         SpinGlasses.parisiRecursion_eq_of_subdivision,
         SpinGlasses.oneJump_tangent_le_parisiRecursion,
-        SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_convexOn,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_le_add_sq,
         SpinGlasses.IsStepPath.stepPathRecursion_const_sub_le,
         SpinGlasses.IsStepPath.isingFieldFunctional_const_sub_le,
         SpinGlasses.fieldSecondMoment_self,
@@ -4981,7 +4981,7 @@ The first weight can be zero. Replace it by $\varepsilon>0$ and let $\varepsilon
 \begin{theorem}[A criterion with one variable]\label{thm:pp:constant-criterion}
   \lean{IsMaxOn.le_of_mul_sub,
         IsCompact.exists_monotone_forall_mul_sub_le,
-        SpinGlasses.IsStepPath.comp_monotone,
+        SpinGlasses.IsStepPath.comp_monotoneOn,
         SpinGlasses.IsStepPath.exists_fieldPath_forall_le,
         SpinGlasses.IsStepPath.stepPathRecursion_const_sub_le_of_lipschitzWith,
         SpinGlasses.IsStepPath.stepPathRecursion_const_add_isingEntropy_le,
@@ -6619,14 +6619,13 @@ By (1), the choice $a=An$ with large $A$, and then a small $p_0$, make the error
 \end{proof}
 
 \begin{theorem}[Hard constraints with a Gaussian confinement for rows with a general law]\label{thm:pp:general-hard-constraints}
-  \lean{SpinGlasses.exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le_of_le_add,
-        SpinGlasses.exists_forall_integral_log_max_hardPartition_mem_Icc,
+  \lean{SpinGlasses.exists_forall_integral_log_max_hardPartition_mem_Icc,
         SpinGlasses.exists_forall_measureReal_hardPartition_le_of_moments,
         SpinGlasses.exists_measureReal_hardPartition_le_exp_of_abs_le,
         ProbabilityTheory.measureReal_lt_exp_le_of_abs_log_max_sub_le,
         ProbabilityTheory.measureReal_exp_le_le_of_abs_log_max_sub_le}
   \leanok
-  \uses{thm:pp:halfspace-universality, thm:sg-tal:gardner-soft-to-hard, thm:sg-tal:gardner-gaussian, thm:sg-tal:st-hard-free-energy, lem:sg-tal:st-smooth-cutoff}
+  \uses{thm:pp:halfspace-universality, thm:sg-tal:gardner-gaussian, thm:sg-tal:st-hard-free-energy, lem:sg-tal:st-smooth-cutoff}
 Let $0<\kappa_0\le\kappa\le\kappa_1$, $M\le\alpha_0N$ with $\alpha_0<2$, $\tau\ge0$ and $\varepsilon>0$. Let $(q_0,\rho_0)$ be the critical point of the replica-symmetric functional $F$ of the hard constraint for the load $M/N$ and the threshold $\tau$, without external field, and let $v=F(q_0,\rho_0)+\frac12(1+\log(2\kappa))$. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^N$ be independent with mean $0$ and variance $1$, and let $Z$ be the probability, given the rows, that a centred Gaussian vector $\sigma$ with independent coordinates of variance $\frac1{2\kappa}$ satisfies $\sigma\cdot x_k/\sqrt N\ge\tau_k$ for all $k\le M$.
 \begin{enumerate}
 \item Let the third absolute moments of the entries be at most $m$. There is $\beta_0$ such that for every $\beta\ge\beta_0$ and all large $N$ the mean of $\frac1N\log\max(e^{-\beta N},Z)$ is at least $v-\varepsilon$ if $\tau_k\le\tau$ for all $k$, and at most $v+\varepsilon$ if $\tau_k\ge\tau$ for all $k$.
@@ -6639,7 +6638,7 @@ The number $K$ and the lower bounds for $N$ depend only on $\kappa_0,\kappa_1,\a
   \leanok
 The vector $\sqrt{2\kappa}\,\sigma$ is standard Gaussian. So $Z=Z_t(x)$ in the notation above, with $t_k=\sqrt{2\kappa}\,\tau_k$. We compare the rows with rows $y_k$ of standard Gaussian entries.
 
-(1) \emph{Lower bound.} The bound for Gaussian rows holds with some room: there is $\delta>0$ such that $\mathbb P(Z<e^{N(v-\varepsilon/2)})\le Ke^{-N/K}$ for all thresholds $\tau_k\le\tau+\delta$. For this, take a penalty $u\le0$ for the threshold $\tau$ with $\tau-s\le\frac{\delta'}2(1-u(s))$ in the proof of the lower bound, where $\delta'$ is the steepness that is needed there. Then $\tau+\frac{\delta'}2-s\le\delta'(1-u(s))$, so the same penalty can be used for the larger thresholds. Now apply Theorem~\ref{thm:pp:halfspace-universality}(2) with $\sqrt{2\kappa_0}\,\delta$ in the place of $\delta$, and with the upper bound $\sqrt{2\kappa_1}\,\tau$ for the thresholds.
+(1) \emph{Lower bound.} By Theorem~\ref{thm:sg-tal:gardner-gaussian} the bound for Gaussian rows holds with some room: there is $\delta>0$ such that $\mathbb P(Z<e^{N(v-\varepsilon/2)})\le Ke^{-N/K}$ for all thresholds $\tau_k\le\tau+\delta$. Now apply Theorem~\ref{thm:pp:halfspace-universality}(2) with $\sqrt{2\kappa_0}\,\delta$ in the place of $\delta$, and with the upper bound $\sqrt{2\kappa_1}\,\tau$ for the thresholds.
 
 \emph{Upper bound.} Let $u\le0$ be a smooth concave penalty that vanishes on $[\tau,\infty)$ and whose mean free energy for Gaussian rows is at most the value for the hard constraint plus $\frac\varepsilon2$. Apply Theorem~\ref{thm:pp:halfspace-universality}(3) to $u_k(s)=u(s/\sqrt{2\kappa})$. The bounds of the $u_k$ do not depend on $\kappa\ge\kappa_0$.
 

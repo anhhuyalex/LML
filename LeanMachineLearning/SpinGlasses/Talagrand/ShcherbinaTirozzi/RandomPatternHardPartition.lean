@@ -35,8 +35,6 @@ The proof uses the results for Gaussian patterns and the universality of the gen
 
 ## Main results
 
-* `SpinGlasses.exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le_of_le_add`: the lower
-  bound for Gaussian patterns, for thresholds that are a little larger than `τ`.
 * `SpinGlasses.exists_forall_integral_log_max_hardPartition_mem_Icc`: the bounds in mean.
 * `SpinGlasses.exists_forall_measureReal_hardPartition_le_of_moments`: the bounds in probability.
 * `SpinGlasses.exists_measureReal_hardPartition_le_exp_of_abs_le`: the bounds outside events of
@@ -55,80 +53,6 @@ open MeasureTheory ProbabilityTheory Set
 open scoped Real NNReal RealInnerProductSpace Matrix ContDiff SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
-
-/-- The sum of the fourth powers of thresholds `τ k ≤ T`. -/
-private theorem sum_max_pow_four_le {N M : ℕ} {α T : ℝ} (hT : 0 ≤ T) (hM : (M : ℝ) ≤ α * N)
-    {τ : Fin M → ℝ} (hτ : ∀ k, τ k ≤ T) : ∑ k, max (τ k) 0 ^ 4 ≤ max α 0 * T ^ 4 * N := by
-  refine (Finset.sum_le_card_nsmul _ _ (T ^ 4) fun k _ =>
-    pow_le_pow_left₀ (le_max_right _ _) (max_le (hτ k) hT) 4).trans ?_
-  rw [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  linarith only [mul_le_mul_of_nonneg_right (hM.trans (mul_le_mul_of_nonneg_right
-    (le_max_left α 0) N.cast_nonneg)) (show 0 ≤ T ^ 4 by positivity)]
-
-/-- **Lower bound for the hard constraints with some room.** The bound of
-`exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le` by the replica-symmetric value for
-the threshold `τ` holds for all thresholds `τ' k ≤ τ + δ`, for some `δ > 0` that depends only on the
-bounds for the parameters and on `ε`. -/
-theorem exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le_of_le_add
-    {κ₀ κ₁ α₀ h₀ τ ε : ℝ} (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
-    ∃ δ > 0, ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h q₀ ρ₀ : ℝ), κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ →
-      (M : ℝ) ≤ α₀ * N → 0 ≤ q₀ → q₀ < ρ₀ →
-      HasDerivWithinAt (fun q => shcherbinaTirozziHardFunctional (M / N) κ h τ q ρ₀) 0
-        (Ici 0) q₀ →
-      HasDerivAt (fun ρ => shcherbinaTirozziHardFunctional (M / N) κ h τ q₀ ρ) 0 ρ₀ →
-      ∀ τ' : Fin M → ℝ, (∀ k, τ' k ≤ τ + δ) →
-      law[N, M].real {d | ∫ σ in {σ : ℝ^N | ∀ k, τ' k ≤ (Real.sqrt N)⁻¹ * ∑ i, d.1 k i * σ i},
-          Real.exp (h * ∑ i, d.2 i * σ i)
-          ∂((stdGaussian (ℝ^N)).map fun x => (Real.sqrt (2 * κ))⁻¹ • x) <
-        Real.exp (N * (shcherbinaTirozziHardFunctional (M / N) κ h τ q₀ ρ₀ +
-          (1 + Real.log (2 * κ)) / 2 - ε))} ≤ K * Real.exp (-N / K) := by
-  obtain ⟨C, hC, hRS⟩ := exists_neg_le_shcherbinaTirozziHardFunctional κ₀ κ₁ α₀ h₀ τ hκ₀ hα₀ hτ
-  obtain ⟨δ', hδ', hhard⟩ := exists_measureReal_hardPartition_lt_exp_le_of_le_freeEnergy
-    (κ₁ := κ₁) (h₀ := h₀) (T := max α₀ 0 * (τ + 1) ^ 4) (C := C + ε / 2) hκ₀ hα₀ (by positivity)
-    (by positivity) (half_pos hε)
-  obtain ⟨δ₁, hδ₁, hlim⟩ := exists_abs_shcherbinaTirozzi_freeEnergy_sub_hard_le_of_large
-    (κ₁ := κ₁) (h₀ := h₀) hκ₀ hα₀ hτ (half_pos hε)
-  obtain ⟨D, hcut⟩ := exists_forall_exists_contDiff_concaveOn_nonpos_steep
-    (lt_min hδ₁ (half_pos hδ')) 4
-  obtain ⟨u, hs, hconc, hum, hu0, huτ, hlow, hpen, hD⟩ := hcut τ
-  have hdiff (k : ℕ) (hk : k < 4) : Differentiable ℝ (iteratedDeriv k u) :=
-    (contDiff_infty.1 hs 4).differentiable_iteratedDeriv k (by exact_mod_cast hk)
-  have hud : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hdiff 0 (by norm_num)
-  have hD1 : ∀ x, |deriv u x| ≤ D := by
-    simpa only [iteratedDeriv_one] using hD 1 le_rfl (by norm_num)
-  obtain ⟨D', hDD', hgrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hud hD1
-  obtain ⟨N₀, hN₀⟩ := hlim hconc huτ ((Real.exp_le_exp.2 (hum (sub_le_sub_left
-    (min_le_left _ _) τ))).trans (hlow.trans (min_le_left _ _))) hdiff hD
-  obtain ⟨K, hK, hhard⟩ := hhard D'
-  refine ⟨min 1 (δ' / 2), by positivity, max K (max (Real.exp 1) (N₀ + 1 : ℕ)), by positivity,
-    fun N M κ h q₀ ρ₀ hκ hκ' hh hM hq₀ hqρ hcq hcρ τ' hτ' => ?_⟩
-  rcases lt_or_ge N (N₀ + 1) with hN | hN
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
-      ((le_max_left _ _).trans (le_max_right _ _))
-      ((Nat.cast_le.2 hN.le).trans ((le_max_right _ _).trans (le_max_right _ _))))
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (N₀.succ_pos.trans_le hN)
-  have hT : ∑ k, max (τ' k) 0 ^ 4 ≤ max α₀ 0 * (τ + 1) ^ 4 * N := sum_max_pow_four_le
-    (by positivity) hM fun k => (hτ' k).trans (add_le_add_right (min_le_left _ _) _)
-  have hlow := hRS _ κ h q₀ ρ₀ (by positivity) ((div_le_iff₀ hN0).2 hM) hκ hκ' hh hq₀ hqρ hcq hcρ
-  have hsteep (k : Fin M) (y : ℝ) : τ' k - y ≤ δ' * (1 - u y) := by
-    have h1 := (hpen y).trans (mul_le_mul_of_nonneg_right (min_le_right δ₁ (δ' / 2))
-      (sub_nonneg.2 ((hu0 y).trans zero_le_one)))
-    have h2 := (hτ' k).trans (add_le_add_right (min_le_right 1 (δ' / 2)) τ)
-    linarith only [h1, h2, mul_nonneg hδ'.le (neg_nonneg.2 (hu0 y))]
-  have h1 := hhard N M κ h τ' (fun _ => u)
-    (shcherbinaTirozziHardFunctional (M / N) κ h τ q₀ ρ₀ - ε / 2) hκ hκ' hh hM hT (fun _ => hconc)
-    (fun _ => hum) (fun _ => hu0) (fun _ => hgrow) (fun _ => hud) (fun _ y => (hD1 y).trans hDD')
-    hsteep (by linarith only [hlow]) ?_
-  · refine le_trans (le_of_eq ?_) (h1.trans
-      (Real.mul_exp_neg_div_le_mul_exp_neg_div hK (le_max_left _ _) N.cast_nonneg))
-    congr! 5
-    ring
-  · obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
-    push_cast at hM hcq hcρ ⊢
-    have h2 := (abs_le.1 (hN₀ n M κ h q₀ ρ₀ (by omega) ((div_le_iff₀ (by positivity)).2 hM) hκ hκ'
-      hh hq₀ hqρ hcq hcρ).2).1
-    rw [show 2 * Real.exp 1 * π = 2 * π * Real.exp 1 by ring] at h2
-    linarith only [h2]
 
 /-- The Gaussian measure of variance `1 / (2 κ)` of the points that satisfy the constraints is a
 standard Gaussian measure with the thresholds `√(2 κ) τ k`. -/

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
+public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
@@ -184,6 +185,27 @@ private theorem exists_lt_one_forall_const_zero_le (hf : Measurable f)
   simp only [V, ite_self] at h4 h5 ⊢
   linarith
 
+/-- Constant paths near `0` are not better than `0`, uniformly for the densities in `[0, α₀]`, if
+`α₀ F''(0)² < 1`. -/
+private theorem eventually_const_zero_le (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (heven : ∀ x, f (-x) = f x) (hα₀ : 0 < α₀)
+    (hAT : α₀ * deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + y)) ∂gaussianReal 0 1)) 0 ^ 2
+      < 1) : ∀ᶠ c in 𝓝[≥] (0 : ℝ), ∀ α ∈ Icc 0 α₀, 𝒫[α, 0] ≤ 𝒫[α, c] := by
+  set M := deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + y)) ∂gaussianReal 0 1)) 0 ^ 2
+  have hε : 0 < (1 - α₀ * M) / (4 * α₀) := by have := sub_pos.2 hAT; positivity
+  filter_upwards [nhdsWithin_le_nhds
+    (eventually_sub_le_stepPathRecursion_const_of_oscillation hf hC heven hε),
+    self_mem_nhdsWithin] with c h1 hc α hα
+  refine le_trans ?_ (add_le_add_right (sq_div_four_le_isingEntropy_const hc) _)
+  simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero] at h1 ⊢
+  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+  have h2 := mul_le_mul_of_nonneg_left (h1 hc) hα.1
+  have h3 : α * (c ^ 2 * (M / 4 + (1 - α₀ * M) / (4 * α₀))) ≤ c ^ 2 / 4 := by
+    rw [show M / 4 + (1 - α₀ * M) / (4 * α₀) = 1 / (4 * α₀) by field_simp; ring]
+    calc _ ≤ α₀ * (c ^ 2 * (1 / (4 * α₀))) := mul_le_mul_of_nonneg_right hα.2 (by positivity)
+      _ = _ := by field_simp
+  linarith
+
 /-- **The zero path can be the best constant path without a constant minimizer.** Let `f` be even
 and measurable with `|f x - f y| ≤ C (1 + |x - y|)`, and let `F x = log 𝔼 exp f(x + ξ)`. At the
 density `α₀ > 0` let `α₀ F''(0)² < 1`, and let the variational value be smaller than the value
@@ -206,44 +228,12 @@ theorem exists_density_const_zero_le_and_lt_const_of_even (hf : Measurable f)
   by_cases hall : ∀ c ∈ Icc (0 : ℝ) 1, 𝒫[α₀, 0] ≤ 𝒫[α₀, c]
   · exact ⟨α₀, ⟨hα₀, le_rfl⟩, hall, by rw [const_zero_eq]; exact EReal.coe_lt_coe_iff.2 hlt⟩
   obtain ⟨T, hT, hT1⟩ := exists_lt_one_forall_const_zero_le hf hC α₀
-  set V := fun c : ℝ => stepPathRecursion f 1 1 (fun p => p) κ[c] with hV
-  set M := deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + y)) ∂gaussianReal 0 1)) 0 ^ 2
-  -- constant paths near `0` are not better than `0`
-  have hloc : ∀ᶠ c in 𝓝[Icc 0 T] (0 : ℝ), ∀ α ∈ Icc 0 α₀, 𝒫[α, 0] ≤ 𝒫[α, c] := by
-    have hε : 0 < (1 - α₀ * M) / (4 * α₀) := by have := sub_pos.2 hAT; positivity
-    filter_upwards [nhdsWithin_le_nhds
-      (eventually_sub_le_stepPathRecursion_const_of_oscillation hf hC heven hε),
-      self_mem_nhdsWithin] with c h1 hc α hα
-    refine le_trans ?_ (add_le_add_right (sq_div_four_le_isingEntropy_const hc.1) _)
-    simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero] at h1 ⊢
-    rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-    have h2 := mul_le_mul_of_nonneg_left (h1 hc.1) hα.1
-    have h3 : α * (c ^ 2 * (M / 4 + (1 - α₀ * M) / (4 * α₀))) ≤ c ^ 2 / 4 := by
-      rw [show M / 4 + (1 - α₀ * M) / (4 * α₀) = 1 / (4 * α₀) by field_simp; ring]
-      calc _ ≤ α₀ * (c ^ 2 * (1 / (4 * α₀))) := mul_le_mul_of_nonneg_right hα.2 (by positivity)
-        _ = _ := by field_simp
-    linarith
-  have hVc : ContinuousOn V (Icc 0 T) := continuousOn_stepPathRecursion_const hf hC hT.2
-  have hlsc : LowerSemicontinuousOn (Function.uncurry fun α c => 𝒫[α, c])
-      (Icc 0 α₀ ×ˢ Icc 0 T) := by
-    rintro ⟨α, c⟩ ⟨hα, hc⟩
-    have h1 : ContinuousWithinAt (fun p : ℝ × ℝ => ((p.1 * V p.2 : ℝ) : EReal))
-        (Icc 0 α₀ ×ˢ Icc 0 T) (α, c) :=
-      continuous_coe_real_ereal.continuousAt.comp_continuousWithinAt
-        (continuousWithinAt_fst.mul (ContinuousWithinAt.comp (f := Prod.snd) (x := (α, c))
-          (hVc c hc) continuousWithinAt_snd mapsTo_snd_prod))
-    have h2 : LowerSemicontinuousWithinAt
-        (fun p : ℝ × ℝ => isingEntropy (stepPath 1 (fun p => p) κ[p.2]))
-        (Icc 0 α₀ ×ˢ Icc 0 T) (α, c) :=
-      (lowerSemicontinuous_isingEntropy_const.comp continuous_snd).lowerSemicontinuousWithinAt _ _
-    exact h1.lowerSemicontinuousWithinAt.add' h2
-      (EReal.continuousAt_add (.inl (EReal.coe_ne_top _)) (.inl (EReal.coe_ne_bot _)))
-  have hcont : ∀ c ∈ Icc 0 T, ContinuousOn (fun α => 𝒫[α, c]) (Icc 0 α₀) := by
-    intro c hc α hα
-    exact ((EReal.continuousAt_add (.inl (EReal.coe_ne_top _)) (.inl (EReal.coe_ne_bot _))).comp
-      (f := fun α : ℝ => (((α * V c : ℝ) : EReal), isingEntropy (stepPath 1 (fun p => p) κ[c])))
-      ((continuous_coe_real_ereal.comp (continuous_mul_const _)).continuousAt.prodMk
-        continuousAt_const)).continuousWithinAt
+  have hlsc : LowerSemicontinuousOn (Function.uncurry fun α c => 𝒫[α, c]) (Icc 0 α₀ ×ˢ Icc 0 T) :=
+    (lowerSemicontinuous_isingEntropy_const.comp continuous_snd).lowerSemicontinuousOn _
+      |>.coe_real_add (continuousOn_fst.mul ((continuousOn_stepPathRecursion_const hf hC hT.2).comp
+        continuousOn_snd mapsTo_snd_prod))
+  have hcont : ∀ c ∈ Icc 0 T, ContinuousOn (fun α => 𝒫[α, c]) (Icc 0 α₀) := fun _ _ =>
+    (continuous_mul_const _).continuousOn.coe_real_add_const _
   have hzero : ∀ c ∈ Icc 0 T, 𝒫[0, 0] ≤ 𝒫[0, c] := by
     intro c hc
     simp only [zero_mul, EReal.coe_zero, zero_add, ite_self, stepPath_const_zero, isingEntropy_zero]
@@ -253,7 +243,9 @@ theorem exists_density_const_zero_le_and_lt_const_of_even (hf : Measurable f)
     obtain ⟨c, hc, h⟩ := hall
     exact ⟨c, ⟨hc.1, not_lt.1 fun h1 => (hT1 c ⟨h1, hc.2⟩ α₀ (right_mem_Icc.2 hα₀.le)).not_gt h⟩, h⟩
   obtain ⟨α, hα, hmin, c, hc, hc0, htie⟩ := isCompact_Icc.exists_first_tie
-    (left_mem_Icc.2 hT.1.le) hα₀.le hlsc hcont hzero hbetter hloc
+    (left_mem_Icc.2 hT.1.le) hα₀.le hlsc hcont hzero hbetter
+      ((eventually_const_zero_le hf hC heven hα₀ hAT).filter_mono
+        (nhdsWithin_mono _ Icc_subset_Ici_self))
   have hc01 : c ∈ Icc (0 : ℝ) 1 := ⟨hc.1, hc.2.trans hT.2.le⟩
   have hα0 : 0 < α := hα.1.lt_of_ne fun h => by
     have h1 := sq_div_four_le_isingEntropy_const hc.1

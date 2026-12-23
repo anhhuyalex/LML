@@ -76,20 +76,16 @@ theorem integral_interp_external_field_ibp_coord (N M : ℕ) {V : (Fin M → ℝ
   have hZ_cov (j l : Fin (N + 1)) :
       ∫ z' : Fin (N + 1) → ℝ, z' j * z' l ∂P = if j = l then 1 else 0 :=
     integral_pi_gaussianReal_coord_mul j l
-  let R (Y : InterpState N M → ℝ) (z' : Fin (N + 1) → ℝ) : ℝ :=
-    (∫ x, Y x * Real.exp (D x + ∑ k, z' k * X k x) ∂interpBase N M) /
-      ∫ x, Real.exp (D x + ∑ k, z' k * X k x) ∂interpBase N M
-  have hR_tilted (Y : InterpState N M → ℝ) (z' : Fin (N + 1) → ℝ) :
-      R Y z' = ∫ x, Y x ∂(interpBase N M).tilted (interpEnergy N M V q r s (gz, z')) := by
-    rw [integral_tilted_eq_div]
-    simp_rw [hE_eq z']
-    rfl
-  have hstein := integral_mul_gibbs_ratio_eq_sum (μ := interpBase N M) (P := P)
-    (D := D) (X := X) (Z := fun j z' => z' j) (Eb := B) (B := c) R (fun _ _ => rfl) hZ_gauss
-    hZ_mean i hDm hXm (Y := fun x => ((x.1 i : ℤ) : ℝ)) (by fun_prop) hc0 zero_le_one
+  have hν (z' : Fin (N + 1) → ℝ) :
+      (interpBase N M).tilted (fun x => D x + ∑ j, z' j * X j x) =
+        (interpBase N M).tilted (interpEnergy N M V q r s (gz, z')) :=
+    congrArg _ (funext fun x => (hE_eq z' x).symm)
+  have hstein := integral_mul_integral_tilted_linear_eq_sum (μ := interpBase N M) (P := P)
+    (D := D) (X := X) (Z := fun j z' => z' j) (Eb := B) (B := c) hZ_gauss
+    hZ_mean i hDm hXm (Y := fun x => ((x.1 i : ℤ) : ℝ)) (by fun_prop)
     (fun x => hB _) hXb (fun _ => (abs_unit_intCast _).le)
   simp only [hZ_cov i, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-    ↓reduceIte, hR_tilted] at hstein
+    ↓reduceIte, hν] at hstein
   rw [hstein, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun z' => ?_)
   dsimp only

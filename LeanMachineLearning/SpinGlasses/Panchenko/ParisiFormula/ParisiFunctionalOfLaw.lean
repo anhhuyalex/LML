@@ -32,7 +32,10 @@ formula of the perceptron.
   monotone path with the law `μ`.
 * `SpinGlasses.continuous_parisiFunctionalOfLaw`: the functional is continuous for the weak
   topology.
-* `SpinGlasses.parisiFunctionalOfLaw_eq_parisiFunctional`: the value at a discrete law.
+* `SpinGlasses.parisiFunctionalOfLaw_eq_integral_parisiRecursion_sub`: the value at a discrete law,
+  for a Lipschitz terminal function; `SpinGlasses.parisiFunctionalOfLaw_eq_parisiFunctional` is the
+  case of the Parisi functional.
+* `SpinGlasses.IsStepPath.parisiFunctionalOfLaw_eq`: the value at the law of a step path.
 * `SpinGlasses.isLeast_parisiInfimum`: the infimum over the discrete order parameters is the
   smallest value on all laws.
 * `SpinGlasses.existsUnique_continuousMap_parisiFunctional`: Lemma 3.4, the Parisi functional has
@@ -48,6 +51,7 @@ formula of the perceptron.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -86,43 +90,33 @@ private theorem sum_mul_sub_eq_sub_integral
   rw [(hstep.integral_comp_eq_sum Cy).trans h4, hstep.weight_last, hstep.weight_zero]
   ring
 
-/-- **The Parisi functional of a discrete order parameter as a value at a path.** The order
-parameter is the step path of the cascade with the parameters `ζ` and `q`. The root variable, with
-the variance `Cz 0`, is a level with the weight `0`. -/
-theorem parisiFunctional_eq_monotonePathRecursion_sub (Cy : ℝ → ℝ)
-    (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0) (hζ0 : ∀ p < r, 0 < ζ p)
-    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r)) (hq : MonotoneOn q (Iic r))
-    (hq0 : q 0 = 0) (hqr : q r = 1) :
-    parisiFunctional Cz Cy r ζ q =
-      monotonePathRecursion (fun x => Real.log (2 * Real.cosh x)) (Cz 1)
+/-- **The Parisi functional of a discrete order parameter as a value at a path,** for a Lipschitz
+terminal function `f`. The order parameter is the step path of the cascade with the parameters `ζ`
+and `q`. The root variable, with the variance `Cz 0`, is a level with the weight `0`. -/
+theorem integral_parisiRecursion_sub_eq_monotonePathRecursion_sub {K : ℝ≥0}
+    (hf : LipschitzWith K f) (Cy : ℝ → ℝ) (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r))
+    (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0) (hqr : q r = 1) :
+    ∫ x, parisiRecursion f r ζ (fun p => √(Cz (q (p + 1)) - Cz (q p))) (√(Cz (q 0)) * x)
+          ∂gaussianReal 0 1 -
+        (∑ p ∈ Finset.range r, ζ p * (Cy (q (p + 1)) - Cy (q p))) / 2 =
+      monotonePathRecursion f (Cz 1)
           (fun u => Cz (stepPath (r + 1) cascadePartition[r, ζ] (fun i => q (i - 1)) u)) -
         (Cy 1 - ∫ u in (0 : ℝ)..1,
           Cy (stepPath (r + 1) cascadePartition[r, ζ] (fun i => q (i - 1)) u)) / 2 := by
   have hstep := isStepPath_cascade hζ0 hζ1 hmono hq hq0
-  have hqm (p : ℕ) (hp : p ≤ r) : q p ∈ Icc (0 : ℝ) 1 :=
-    ⟨hq0 ▸ hq (Nat.zero_le r) hp p.zero_le, hqr ▸ hq hp (le_refl r) hp⟩
   set τ : ℕ → ℝ := fun p => if p = 0 then 0 else Cz (q (p - 1)) with hτd
-  have hτ : MonotoneOn τ (Iic (r + 1)) := fun a ha b hb hab => by
-    rw [mem_Iic] at ha hb
-    simp only [hτd]
-    split_ifs with h1 h2 h2
-    · exact le_rfl
-    · exact hz0.trans (hzm ⟨le_rfl, zero_le_one⟩ (hqm _ (by omega)) (hqm _ (by omega)).1)
-    · omega
-    · exact hzm (hqm _ (by omega)) (hqm _ (by omega)) (hq (by rw [mem_Iic]; omega)
-        (by rw [mem_Iic]; omega) (by omega))
   have hstep' : IsStepPath (r + 1) cascadePartition[r, ζ] τ :=
-    ⟨hstep.weight_zero, hstep.weight_last, hstep.strictMonoOn_weight, by simp [hτd], hτ⟩
+    hstep.comp_monotoneOn (by simpa [hqr] using hzm) hz0
   have h1 := parisiRecursion_eq_monotonePathRecursion (r := r + 1) (τ := τ)
-    (ζ := cascadePartition[r, ζ]) Real.lipschitzWith_log_two_mul_cosh
+    (ζ := cascadePartition[r, ζ]) hf
     (fun p hp => ⟨hstep.weight_nonneg hp.le, hstep.weight_le_one hp.le⟩)
-    (hstep.strictMonoOn_weight.monotoneOn.mono fun _ hp => mem_Iic.2 (le_of_lt hp)) hτ
-    (by simp [hτd])
+    (hstep.strictMonoOn_weight.monotoneOn.mono fun _ hp => mem_Iic.2 (le_of_lt hp))
+    hstep'.monotoneOn_value (by simp [hτd])
   have hlast : τ (r + 1) = Cz 1 := by simp [hτd, hqr]
-  have h2 : ∫ x, parisiRecursion (fun y => Real.log (2 * Real.cosh y)) r ζ
+  have h2 : ∫ x, parisiRecursion f r ζ
       (fun p => √(Cz (q (p + 1)) - Cz (q p))) (√(Cz (q 0)) * x) ∂gaussianReal 0 1 =
-        parisiRecursion (fun x => Real.log (2 * Real.cosh x)) (r + 1) cascadePartition[r, ζ]
-          (fun p => √(τ (p + 1) - τ p)) 0 := by
+        parisiRecursion f (r + 1) cascadePartition[r, ζ] (fun p => √(τ (p + 1) - τ p)) 0 := by
     rw [parisiRecursion_succ, ite_eq_left rfl, logMeanExp_zero]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
     dsimp only
@@ -130,19 +124,13 @@ theorem parisiFunctional_eq_monotonePathRecursion_sub (Cy : ℝ → ℝ)
     refine congrFun (parisiRecursion_congr _ (fun p hp => ?_) fun p _ => ?_) _
     · simp [Nat.succ_le_of_lt hp]
     · simp [hτd]
-  rw [parisiFunctional, h2, h1, hlast]
+  rw [h2, h1, hlast]
   congr 1
-  · refine monotonePathRecursion_congr_ae
-      Real.lipschitzWith_log_two_mul_cosh.continuous.measurable
-      Real.lipschitzWith_log_two_mul_cosh.isBigO_one_add_abs
-      (hlast ▸ isMonotonePath_sum_ite hτ (by simp [hτd]) _) ?_
+  · refine monotonePathRecursion_congr_ae hf.continuous.measurable hf.isBigO_one_add_abs
+      (hlast ▸ isMonotonePath_sum_ite hstep'.monotoneOn_value (by simp [hτd]) _)
+      ((hstep.isMonotonePath (by simp [hqr])).comp_monotoneOn hzm hz0)
       ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
-    · exact (hstep.isMonotonePath (by simp [hqr])).comp_monotoneOn hzm hz0
-    · obtain ⟨i, hi, hui⟩ := hstep.exists_mem_Ico ⟨hu.1.le, hu.2⟩
-      dsimp only
-      rw [hstep.stepPath_of_mem_Ico hi hui]
-      refine (hstep'.stepPath_of_mem_Ico hi hui).trans ?_
-      simp [hτd]
+    exact hstep.stepPath_eq_comp hstep' (fun i _ => ite_eq_right i.succ_ne_zero) ⟨hu.1.le, hu.2⟩
   · rw [sum_mul_sub_eq_sub_integral hstep, hqr]
 
 /-- The integral of a continuous function along a monotone path is an integral for the law of the
@@ -224,6 +212,26 @@ theorem continuous_parisiFunctionalOfLaw (hf : Measurable f) (hO : f =O[⊤] fun
   · exact ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hμ
       (BoundedContinuousFunction.mkOfCompact ⟨_, hCy.domRestrict⟩)
 
+/-- **The value at a discrete order parameter,** for a Lipschitz terminal function `f`. -/
+theorem parisiFunctionalOfLaw_eq_integral_parisiRecursion_sub {K : ℝ≥0} (hf : LipschitzWith K f)
+    (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0) (hCy : ContinuousOn Cy (Icc 0 1))
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r))
+    (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0) (hqr : q r = 1)
+    {μ : Measure (Icc (0 : ℝ) 1)} [IsProbabilityMeasure μ]
+    (hμ : μ.map (↑) = Measure.sum fun p : Fin (r + 1) => ENNReal.ofReal
+      ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+        Measure.dirac (q p)) :
+    parisiFunctionalOfLaw f Cz Cy μ =
+      ∫ x, parisiRecursion f r ζ (fun p => √(Cz (q (p + 1)) - Cz (q p))) (√(Cz (q 0)) * x)
+          ∂gaussianReal 0 1 -
+        (∑ p ∈ Finset.range r, ζ p * (Cy (q (p + 1)) - Cy (q p))) / 2 := by
+  have hpath := (isStepPath_cascade hζ0 hζ1 hmono hq hq0).isMonotonePath
+    (T := 1) (by simp [hqr])
+  have hlaw := (map_stepPath_cascade hζ0 hζ1 hmono hq hq0).trans hμ.symm
+  rw [parisiFunctionalOfLaw_eq_of_map_eq hf.continuous.measurable hf.isBigO_one_add_abs hzm hz0 Cy
+    hpath hlaw, integral_parisiRecursion_sub_eq_monotonePathRecursion_sub hf Cy hzm hz0 hζ0 hζ1
+      hmono hq hq0 hqr, hpath.integral_comp_eq_integral hCy hlaw]
+
 /-- **The value at a discrete order parameter** is the Parisi functional. -/
 theorem parisiFunctionalOfLaw_eq_parisiFunctional (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
     (hCy : ContinuousOn Cy (Icc 0 1)) (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
@@ -233,14 +241,33 @@ theorem parisiFunctionalOfLaw_eq_parisiFunctional (hzm : MonotoneOn Cz (Icc 0 1)
       ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
         Measure.dirac (q p)) :
     parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x)) Cz Cy μ =
-      parisiFunctional Cz Cy r ζ q := by
-  have hpath := (isStepPath_cascade hζ0 hζ1 hmono hq hq0).isMonotonePath
-    (T := 1) (by simp [hqr])
-  have hlaw := (map_stepPath_cascade hζ0 hζ1 hmono hq hq0).trans hμ.symm
-  rw [parisiFunctionalOfLaw_eq_of_map_eq Real.lipschitzWith_log_two_mul_cosh.continuous.measurable
-    Real.lipschitzWith_log_two_mul_cosh.isBigO_one_add_abs hzm hz0 Cy hpath hlaw,
-    parisiFunctional_eq_monotonePathRecursion_sub Cy hzm hz0 hζ0 hζ1 hmono hq hq0 hqr,
-    hpath.integral_comp_eq_integral hCy hlaw]
+      parisiFunctional Cz Cy r ζ q :=
+  parisiFunctionalOfLaw_eq_integral_parisiRecursion_sub Real.lipschitzWith_log_two_mul_cosh hzm hz0
+    hCy hζ0 hζ1 hmono hq hq0 hqr hμ
+
+/-- **The value at the law of a step path** `q`, in terms of the recursion at the image of the path
+under `Cz`. -/
+theorem IsStepPath.parisiFunctionalOfLaw_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0) (hCy : ContinuousOn Cy (Icc 0 1)) {k : ℕ}
+    (h : IsStepPath k ζ q) (hq : q k ≤ 1) {μ : Measure (Icc (0 : ℝ) 1)} [IsProbabilityMeasure μ]
+    (hμ : μ.map (↑) = ∑ p ∈ Finset.range k,
+      ENNReal.ofReal (ζ (p + 1) - ζ p) • Measure.dirac (q (p + 1))) :
+    parisiFunctionalOfLaw f Cz Cy μ =
+      stepPathRecursion f (Cz 1) k ζ (fun p => if p = 0 then 0 else Cz (q p)) -
+        (Cy 1 - ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * Cy (q (p + 1))) / 2 := by
+  have hpath := h.isMonotonePath hq
+  have hlaw := h.map_stepPath.trans hμ.symm
+  have h' := h.comp_monotoneOn (hzm.mono (Icc_subset_Icc_right hq)) hz0
+  have hk : (fun p => if p = 0 then 0 else Cz (q p)) k ≤ Cz 1 := by
+    dsimp only
+    rw [ite_eq_right (Nat.one_le_iff_ne_zero.1 h.one_le)]
+    exact hzm ⟨h.value_nonneg le_rfl, hq⟩ (right_mem_Icc.2 zero_le_one) hq
+  rw [parisiFunctionalOfLaw_eq_of_map_eq hf hO hzm hz0 Cy hpath hlaw,
+    ← hpath.integral_comp_eq_integral hCy hlaw, h.integral_comp_eq_sum,
+    ← monotonePathRecursion_stepPath hf hO h' hk,
+    monotonePathRecursion_congr_ae hf hO (hpath.comp_monotoneOn hzm hz0) (h'.isMonotonePath hk)
+      ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
+        (h.stepPath_eq_comp h' (fun i _ => ite_eq_right i.succ_ne_zero) ⟨hu.1.le, hu.2⟩).symm)]
 
 /-- Every law on `[0, 1]` is a limit of discrete order parameters. -/
 theorem exists_tendsto_discrete_order_parameter (μ : ProbabilityMeasure (Icc (0 : ℝ) 1)) :

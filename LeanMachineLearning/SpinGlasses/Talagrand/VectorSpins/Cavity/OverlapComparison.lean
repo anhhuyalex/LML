@@ -89,14 +89,14 @@ theorem skVectorCavityAverage_two_le_exp_mul_endpoint {d N : ℕ} {Ω : Type*} [
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N d β q g g' Y)
-    (F : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ} (hM : 0 ≤ M)
+    (F : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M) (hF0 : ∀ σ, 0 ≤ F σ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ : Option (Option (Fin 2)) →
         Fin (N + 1) → α => F fun c => σ (some (some c))) ≤
       Real.exp (20 * β ^ 2 * (d : ℝ) ^ 2) *
         skVectorCavityAverage μ ξ N β ρ q P g g' Y 1 (fun σ : Option (Option (Fin 2)) →
           Fin (N + 1) → α => F fun c => σ (some (some c))) := by
-  refine (skVectorCavityAverage_le_exp_mul_endpoint μ ξ hξ hbound β ρ q hq hq2 hρ2 F hF hM hFb hF0
+  refine (skVectorCavityAverage_le_exp_mul_endpoint μ ξ hξ hbound β ρ q hq hq2 hρ2 F hF hFb hF0
     hn ht0
     ht1).trans ?_
   refine mul_le_mul_of_nonneg_right ?_ ?_
@@ -151,7 +151,7 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hn : SKVectorCavityGaussianData P N d β q g g' Y)
     (F W : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) (hW : Measurable W)
-    {MF MW : ℝ} (hMF : 0 ≤ MF) (hMW : 0 ≤ MW) (hFb : ∀ σ, |F σ| ≤ MF) (hWb : ∀ σ, |W σ| ≤ MW)
+    {MF MW : ℝ} (hFb : ∀ σ, |F σ| ≤ MF) (hWb : ∀ σ, |W σ| ≤ MW)
     (hW0 : ∀ σ, 0 ≤ W σ) (hFW : ∀ σ, F σ ^ 2 ≤ 4 * (d : ℝ) ^ 2 * W σ) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y 1 (fun σ : Option (Option (Fin 2)) → Fin (N + 1) →
       α =>
@@ -177,9 +177,9 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
         (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) s)) ∂P :=
     fun F' hF' s => skVectorCavityAverage_old μ ξ hξ hbound β ρ q F' hF' s
-  have hcont : Continuous φ := continuous_skVectorCavityAverage μ ξ hξ hbound β ρ q F hF hMF hFb hn
+  have hcont : Continuous φ := continuous_skVectorCavityAverage μ ξ hξ hbound β ρ q F hF hFb hn
   have hdiffOn : DifferentiableOn ℝ φ (Set.Ioo 0 1) := fun s hs =>
-    (hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hMF hFb
+    (hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hFb
       hn.hasGaussianLaw hn.measurable_old_coupling hn.measurable_new_coupling hn.measurable_field
         hn.integral_coupling_mul_coupling hn.integral_field_mul_field
         hn.integral_coupling_mul_field hn.integral_old_coupling
@@ -189,7 +189,7 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
   have h1 : φ 1 ≤ φ 0 + |deriv φ c| := by
     linarith [le_abs_self (deriv φ c)]
   refine h1.trans ?_
-  have h378 := abs_deriv_skVectorCavityAverage_le_sqrt μ ξ hξ hbound β ρ q hq hq2 hρ2 F hF hMF hFb
+  have h378 := abs_deriv_skVectorCavityAverage_le_sqrt μ ξ hξ hbound β ρ q hq hq2 hρ2 F hF hFb
     hn.hasGaussianLaw hn.measurable_old_coupling hn.measurable_new_coupling hn.measurable_field
       hn.integral_coupling_mul_coupling hn.integral_field_mul_field hn.integral_coupling_mul_field
       hn.integral_old_coupling
@@ -202,14 +202,14 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
     hρ2
   obtain ⟨hXAm, hXA0, hXAb⟩ := measurable_nonneg_bounded_sq_overlap_sub (N := N) ξ hξ hbound 0 1 q
     hq2
-  have hcmp := fun F' (hF' : Measurable F') (M : ℝ) (hM : 0 ≤ M) (hb : ∀ σ, |F' σ| ≤ M)
+  have hcmp := fun F' (hF' : Measurable F') (M : ℝ) (hb : ∀ σ, |F' σ| ≤ M)
       (h0 : ∀ σ, 0 ≤ F' σ) => skVectorCavityAverage_two_le_exp_mul_endpoint μ ξ hξ hbound β ρ q hq
         hq2 hρ2 hn F'
-      hF' hM hb h0 hc.1.le hc.2.le
+      hF' hb h0 hc.1.le hc.2.le
   exact sqrt_mul_add_le_of_le_mul (β := β) (D := d) (by positivity) (Real.exp_pos _).le
     (skVectorCavityAverage_sq_le μ ξ hξ hbound β ρ q hgm hg'm hYm F W hW hWb hW0 hFW c)
-    (hcmp W hW MW hMW hWb hW0)
-    (hcmp _ hXBm (4 * (d : ℝ) ^ 2) (by positivity) hXBb hXB0)
-    (hcmp _ hXAm (4 * (d : ℝ) ^ 2) (by positivity) hXAb hXA0)
+    (hcmp W hW MW hWb hW0)
+    (hcmp _ hXBm (4 * (d : ℝ) ^ 2) hXBb hXB0)
+    (hcmp _ hXAm (4 * (d : ℝ) ^ 2) hXAb hXA0)
 
 end SpinGlasses

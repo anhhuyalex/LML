@@ -117,8 +117,8 @@ theorem hasDerivAt_skVectorPressure_rho_segment {d : ℕ} (μ : Measure α) [IsP
   have hX0 : ∀ u : Fin d, ∫ y : Fin d → ℝ, y u ∂P = 0 := fun u =>
     integral_skVectorGaussianLaw_coord 1
       q u
-  have h := hasDerivAt_skVectorPressure_rho μ ξ hξ hr hbound ρ q (fun u v => ρ' u v - ρ u v)
-    hX hXm hX0 b s₀
+  have h := hasDerivAt_skVectorPressure_rho μ ξ hξ hbound ρ q (fun u v => ρ' u v - ρ u v)
+    hX hX0 b s₀
   have hfun : (fun s => skVectorPressure μ ξ b
       (q, fun u v => ρ u v + s * (ρ' u v - ρ u v))) = fun s =>
       -(b ^ 2 / 4) * ∑ u, ∑ v, ((ρ u v + s * (fun u v => ρ' u v - ρ u v) u v) ^ 2 - q u v ^ 2) +
@@ -385,7 +385,8 @@ theorem continuous_skVectorSegment_logPartition {d : ℕ} {Ω : Type*} [Measurab
       simp only [hg]
       nlinarith [hc1 s, mul_nonneg (abs_nonneg b) hsum0]
   have hcont := continuous_integral_log_partition_path (μ := μ) (D := D0) (X := X') (B := B)
-    (Eb := Eb) (P := P) hD0m hX'm hB0 hD0b hX'b hzc hzm hgi hgb
+    (Eb := Eb) (P := P) hD0m hX'm hD0b hX'b hzc
+    (fun s => (hzm s).aemeasurable) hgi hgb
   convert hcont using 4 with s ω a
   simp only [skVectorFieldExponent, hD0, hX', hzf, Fintype.sum_sum_type, Sum.elim_inl,
     Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton]
@@ -553,7 +554,7 @@ theorem abs_skVectorPressure_q_sub_le {d : ℕ} (μ : Measure α) [IsProbability
           (fun u v => t * q' u v + (1 - t) * q u v)
           (fun w => b * (Real.sqrt t * Z (.inl w) ω +
             Real.sqrt (1 - t) * Z (.inr w) ω))))) ∂P)) t := fun t ht =>
-    hasDerivAt_skVectorPressure_segment μ ξ hξ hr hbound ρ' q q' hZ hZm hZ0 h11 h00 h10 hb.ne'
+    hasDerivAt_skVectorPressure_segment μ ξ hξ hbound ρ' q q' hZ hZ0 h11 h00 h10
       ht.1 ht.2
   have hdiff : DifferentiableOn ℝ φ (Set.Ioo 0 1) := fun t ht =>
     (hder t ht).differentiableAt.differentiableWithinAt
@@ -640,7 +641,7 @@ theorem hasDerivAt_skVectorPressure_beta {d : ℕ} (μ : Measure α) [IsProbabil
     (fun u => (measurable_const.mul (measurable_pi_apply u) : Measurable fun y : Fin d → ℝ =>
       β * y u))
     (fun u => by rw [integral_const_mul, hX0, mul_zero]) hYc).1 hfix
-  have hd := hasDerivAt_skVectorGaussianFreeEnergy μ ξ hξ hr hbound ρ q hX hXm hX0
+  have hd := hasDerivAt_skVectorGaussianFreeEnergy μ ξ hξ hbound ρ q hX hX0
     (fun u v => by simpa using hXc u v) hρ' hq'
   have hpoly : HasDerivAt (fun b : ℝ => -(b ^ 2 / 4) * (∑ u, ∑ v, ρ u v ^ 2 - ∑ u, ∑ v, q u v ^ 2))
       (-(β / 2) * (∑ u, ∑ v, ρ u v ^ 2 - ∑ u, ∑ v, q u v ^ 2)) β := by

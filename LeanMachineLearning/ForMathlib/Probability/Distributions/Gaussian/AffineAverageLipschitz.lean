@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
 
@@ -60,25 +61,6 @@ theorem norm_integral_comp_mul_add_gaussianReal_sub_le (hf : ∀ y, HasDerivAt f
       · rw [mul_comm (t + _), mul_smul, norm_smul, Real.norm_eq_abs, mul_comm]
         exact mul_le_mul_of_nonneg_right (hB s (Ico_subset_Icc_self hs)) (abs_nonneg _)
   simpa using h
-
-/-- Taylor's formula of order two with a bounded second derivative, at a point of the line. -/
-private theorem norm_sub_sub_smul_le_half_mul_sq (hf : ∀ y, HasDerivAt f (f' y) y)
-    (hf' : ∀ y, HasDerivAt f' (f'' y) y) {C : ℝ} (hC : ∀ y, ‖f'' y‖ ≤ C) (x b : ℝ) :
-    ‖f x - f b - (x - b) • f' b‖ ≤ C / 2 * (x - b) ^ 2 := by
-  have hlin (s : ℝ) : HasDerivAt (fun s => b + s * (x - b)) (x - b) s := by
-    simpa using ((hasDerivAt_id s).mul_const (x - b)).const_add b
-  have h1 (s : ℝ) := (hf (b + s * (x - b))).scomp s (hlin s)
-  have h2 (s : ℝ) : HasDerivAt (fun s => (x - b) • f' (b + s * (x - b)))
-      ((x - b) • (x - b) • f'' (b + s * (x - b))) s :=
-    ((hf' (b + s * (x - b))).scomp s (hlin s)).const_smul (x - b)
-  have h := norm_sub_sub_deriv_zero_le_half_of_Ioo (C := C * (x - b) ^ 2)
-    (fun s _ => (h1 s).continuousAt.continuousWithinAt)
-    (fun s _ => (h2 s).continuousAt.continuousWithinAt) (fun s _ => h1 s) fun s _ =>
-      ⟨_, h2 s, by
-        rw [smul_smul, norm_smul, ← sq, Real.norm_of_nonneg (sq_nonneg _), mul_comm]
-        exact mul_le_mul_of_nonneg_right (hC _) (sq_nonneg _)⟩
-  simp only [Function.comp_apply, one_mul, zero_mul, add_zero, add_sub_cancel] at h
-  linarith
 
 /-- The second moment of `t z + a` about `b`, for a standard Gaussian variable `z`. -/
 theorem integral_mul_add_sub_sq_gaussianReal (t a b : ℝ) :
@@ -139,7 +121,9 @@ theorem norm_integral_comp_mul_add_gaussianReal_sub_sub_smul_le [CompleteSpace F
         simp
     _ ≤ ∫ z, C / 2 * (t * z + a - b) ^ 2 ∂gaussianReal 0 1 :=
         norm_integral_le_of_norm_le hsq
-          (ae_of_all _ fun z => norm_sub_sub_smul_le_half_mul_sq hf hf' hC _ _)
+          (ae_of_all _ fun z => (norm_sub_sub_smul_le_of_norm_deriv_deriv_le
+            (fun y _ => (hf y).hasDerivWithinAt) (fun y _ => (hf' y).hasDerivWithinAt)
+            fun y _ => hC y).trans_eq (by rw [sq_abs]))
     _ = _ := by rw [integral_const_mul, integral_mul_add_sub_sq_gaussianReal]
 
 end ProbabilityTheory

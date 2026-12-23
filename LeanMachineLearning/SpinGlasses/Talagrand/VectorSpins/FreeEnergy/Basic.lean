@@ -74,14 +74,10 @@ theorem hasDerivAt_skVectorLogPartition {d : ℕ} (μ : Measure α) [IsProbabili
         Real.exp (skVectorEnergy N b g (fun i => ξ (σ i))) ∂(Measure.pi fun _ : Fin N => μ))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
       (β * ∑ p : FinPairs N, ∫ g : FinPairs N → ℝ,
-        ((∫ σ : Fin N → α, skVectorPairFeature ξ N p σ ^ 2 *
-              Real.exp (skVectorEnergy N β g (fun i => ξ (σ i))) ∂(Measure.pi fun _ : Fin N => μ)) /
-            ∫ σ : Fin N → α, Real.exp (skVectorEnergy N β g (fun i => ξ (σ i)))
-              ∂(Measure.pi fun _ : Fin N => μ) -
-          ((∫ σ : Fin N → α, skVectorPairFeature ξ N p σ *
-              Real.exp (skVectorEnergy N β g (fun i => ξ (σ i))) ∂(Measure.pi fun _ : Fin N => μ)) /
-            ∫ σ : Fin N → α, Real.exp (skVectorEnergy N β g (fun i => ξ (σ i)))
-              ∂(Measure.pi fun _ : Fin N => μ)) ^ 2)
+        (∫ σ, skVectorPairFeature ξ N p σ ^ 2 ∂(Measure.pi fun _ : Fin N => μ).tilted
+            (fun σ => skVectorEnergy N β g fun i => ξ (σ i)) -
+          (∫ σ, skVectorPairFeature ξ N p σ ∂(Measure.pi fun _ : Fin N => μ).tilted
+            fun σ => skVectorEnergy N β g fun i => ξ (σ i)) ^ 2)
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) β := by
   have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hXm : ∀ p : FinPairs N, Measurable (skVectorPairFeature ξ N p) := fun p => by
@@ -105,7 +101,7 @@ theorem hasDerivAt_skVectorLogPartition {d : ℕ} (μ : Measure α) [IsProbabili
   have := hasDerivAt_integral_log_partition_temperature (μ := Measure.pi fun _ : Fin N => μ)
     (X := skVectorPairFeature ξ N) (B := (Real.sqrt N)⁻¹ * (d * (Real.sqrt d * Real.sqrt d)))
     (P := Measure.pi fun _ : FinPairs N => gaussianReal 0 1) (g := fun p g => g p) hXm
-    (by positivity) hXb hlaw (fun p => measurable_pi_apply p)
+    hXb hlaw
     (fun p => integral_pi_gaussianReal_coord p) (fun i l => integral_pi_gaussianReal_coord_mul i l)
         β
   simp only [skVectorEnergy_eq_sum_features]
@@ -251,7 +247,6 @@ theorem hasDerivAt_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbability
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))) β := by
   have hd := (hasDerivAt_skVectorLogPartition μ ξ hξ hbound (N + 1) β).const_mul
     (((N + 1 : ℕ) : ℝ)⁻¹)
-  simp_rw [← integral_tilted_eq_div] at hd
   have hfun : skVectorFreeEnergy μ ξ (N + 1) = fun b => ((N + 1 : ℕ) : ℝ)⁻¹ * ∫ g : FinPairs (N +
       1) → ℝ,
       Real.log (∫ σ : Fin (N + 1) → α, Real.exp (skVectorEnergy (N + 1) b g (fun i => ξ (σ i)))

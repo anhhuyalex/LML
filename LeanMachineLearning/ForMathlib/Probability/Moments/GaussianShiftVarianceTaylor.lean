@@ -67,12 +67,10 @@ private theorem abs_integral_comp_add_mul_sub_le (hf : ContDiff ℝ 2 f)
   have e1 : f x = f x + 0 + 3 * 0 := by ring
   rw [e1, ← j1, ← integral_sub i3 i1, ← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le i2 (.of_forall fun g => ?_)).trans_eq (j2.trans (by ring))
-  have h := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (f := f) (L := K)
+  have h := norm_sub_sub_smul_le_of_norm_deriv_deriv_le (f := f) (C := K)
     (f' := iteratedDeriv 1 f) (x₀ := x) (x := x + a * g)
-    (fun t _ => by simpa using (hd 0 (by norm_num) t).hasDerivWithinAt) fun t _ => by
-      simpa using Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := univ)
-        (fun z _ => (hd 1 (by norm_num) z).hasDerivWithinAt) (fun z _ => hK 2 (by norm_num) z)
-        convex_univ (mem_univ x) (mem_univ t)
+    (fun t _ => by simpa using (hd 0 (by norm_num) t).hasDerivWithinAt)
+    (fun t _ => (hd 1 (by norm_num) t).hasDerivWithinAt) fun t _ => hK 2 (by norm_num) t
   simp only [add_sub_cancel_left, smul_eq_mul, sq_abs] at h
   convert h using 1 <;> ring_nf
 
@@ -193,12 +191,10 @@ theorem abs_integral_gaussianReal_comp_add_sub_sub_le (hf : ContDiff ℝ 4 f)
     fun i hi z => by
       rw [iteratedDeriv_succ]
       exact ((hf.differentiable_iteratedDeriv i (by exact_mod_cast hi)) z).hasDerivAt
-  have h := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (f := f) (L := K)
+  have h := norm_sub_sub_smul_le_of_norm_deriv_deriv_le (f := f) (C := K)
     (f' := iteratedDeriv 1 f) (x₀ := y + s * g) (x := y + s * g + u)
-    (fun t _ => by simpa using (hd 0 (by norm_num) t).hasDerivWithinAt) fun t _ => by
-      simpa using Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := univ)
-        (fun z _ => (hd 1 (by norm_num) z).hasDerivWithinAt) (fun z _ => hK 2 (by norm_num) z)
-        convex_univ (mem_univ (y + s * g)) (mem_univ t)
+    (fun t _ => by simpa using (hd 0 (by norm_num) t).hasDerivWithinAt)
+    (fun t _ => (hd 1 (by norm_num) t).hasDerivWithinAt) fun t _ => hK 2 (by norm_num) t
   simpa [add_right_comm] using h
 
 /-- **First-order expansion in the shift and in the variance**, with an error of order two. -/

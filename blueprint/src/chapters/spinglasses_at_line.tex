@@ -4,7 +4,7 @@ For the Sherrington--Kirkpatrick model at inverse temperature $\beta>0$ with fie
 \[
  q=\mathbb E\tanh^2(\beta\sqrt q\,G+h),\qquad\alpha(\beta,h)=\beta^2\,\mathbb E\big(1-\tanh^2(\beta\sqrt q\,G+h)\big)^2=\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,G+h).
 \]
-P.~Lopatto (arXiv:2604.11921) proves that the limiting free energy is the replica-symmetric value if $h>0$ and $\alpha(\beta,h)\le1$. S.~Kusuoka and S.~Nakajima (arXiv:2608.23413) prove a quantitative form of this statement on compact subsets of $\alpha<1$. This chapter proves the limit for all real $\beta$ and $h$ with $\alpha\le1$ (Theorem~\ref{thm:at:rs-formula}). The proof in the open region follows the second paper, with a different and explicit proof of coercivity. The boundary $\alpha=1$ is reached by an approximation. The rate $O(1/N)$ of the second paper is not formalized.
+P.~Lopatto (arXiv:2604.11921) proves that the limiting free energy is the replica-symmetric value if $h>0$ and $\alpha(\beta,h)\le1$. S.~Kusuoka and S.~Nakajima (arXiv:2608.23413) prove a quantitative form of this statement on compact subsets of $\alpha<1$. This chapter proves the limit for all real $\beta$ and $h$ with $\alpha\le1$ (Theorem~\ref{thm:at:rs-formula}). The proof in the open region follows the second paper, with a different and explicit proof of coercivity. The boundary $\alpha=1$ is reached by an approximation. The rate $O(1/N)$ of the second paper is Theorem~\ref{thm:at:rate}. The last section proves Toninelli's theorem: for $\alpha>1$ the limit is smaller than the replica-symmetric value (Theorem~\ref{thm:at:toninelli}). So replica symmetry holds exactly for $\alpha\le1$ (Theorem~\ref{thm:at:iff}).
 
 \section{The boundary of the region}\label{sec:at:boundary}
 
@@ -567,4 +567,152 @@ Let $(w,h)$ be in the region. If $h$ increases and $w$ is fixed, the left side o
 
 \begin{remark}
 This is the estimate (1.11) of Kusuoka and Nakajima for the SK model, for both signs of the field. They integrate the error along the interpolation path from independent spins to the SK model. Here the path runs through SK models with other parameters. So the bounds for the cavity equations are needed only for the SK model itself.
+\end{remark}
+
+\section{Beyond the line: Toninelli's theorem}\label{sec:at:beyond}
+
+Throughout this section $\xi:[-1,1]\to\mathbb R$ is the covariance function of a mixed $p$-spin model, $\eta(x)=x\xi'(x)-\xi(x)$, and $\nu$ is the law of the external field $h$. The field has a finite first moment. A real number is the case of a point mass $\nu$. For the Sherrington--Kirkpatrick model $\xi(x)=\beta^2x^2/2$. For a terminal function $f$ and a law $\mu$ on $[0,1]$ let $\mathscr P^f(\mu)=\mathscr P^f_{\xi',\eta}(\mu)$ be the Parisi functional of Definition~\ref{def:sg:parisi-functional-law}. For $f_h(x)=\log(2\cosh(x+h))$ put $\mathscr P^\nu(\mu)=\int\mathscr P^{f_h}(\mu)\,\nu(dh)$.
+
+\begin{theorem}[Guerra's bound with a field, for every $N$]\label{thm:at:guerra-field}
+  \lean{SpinGlasses.integral_log_tsum_cascadeWeight_mul_sum_exp_siteField_add,
+        SpinGlasses.integral_log_sum_exp_add_field_le_sum_parisiFunctionalOfLaw,
+        SpinGlasses.inv_mul_integral_log_sum_exp_add_random_field_le,
+        SpinGlasses.inv_mul_integral_log_sk_partition_random_field_le_parisiFunctionalOfLaw}
+  \leanok
+  \uses{def:sg:parisi-functional-law, thm:sg:parisi-extension}
+Let $\xi$ and $\xi'$ be continuous on $[0,1]$, let $\xi'(0)\ge0$, and let $\xi(b)+\xi'(b)(a-b)\le\xi(a)$ for $a\in[-1,1]$ and $b\in[0,1]$. Let $H$ be a centered Gaussian field on $\{\pm1\}^N$ with $\mathbb EH(\sigma)^2-\mathbb EH(\sigma)H(\tau)=N(\xi(1)-\xi(R(\sigma,\tau)))$. Let $h_1,\dots,h_N$ be independent of each other and of $H$, with the law $\nu$. Then for every $N\ge1$ and every law $\mu$ on $[0,1]$
+\[
+ \frac1N\,\mathbb E\log\sum_\sigma\exp\Big(H(\sigma)+\sum_{i\le N}h_i\sigma_i\Big)\le\mathscr P^\nu(\mu).
+\]
+For fixed numbers $h_i$ the left side without the factor $1/N$ is at most $\sum_i\mathscr P^{f_{h_i}}(\mu)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix the numbers $h_i$ and a discrete order parameter. Interpolate between $H$ and independent copies of the cascade field at the sites. The term $\sum_ih_i\sigma_i$ is the same along the path. The derivative has the sign of $-\big(\xi(R)-\xi(b)-\xi'(b)(R-b)\big)\le0$, where $b\in[0,1]$ is the overlap of two leaves and $R\in[-1,1]$. So there is no error term. At the end point the spins are independent, and the site $i$ contributes the recursion with the terminal function $f_{h_i}$. The functional is continuous in $\mu$, and the discrete order parameters are dense. The mean over $h_1,\dots,h_N$ gives the first claim. The function $h\mapsto\mathscr P^{f_h}(\mu)$ is integrable, because $|\mathscr P^{f_h}(\mu)|\le|f_h(0)|+B$ with a constant $B$ that does not depend on $h$ and $\mu$.
+\end{proof}
+
+\begin{theorem}[A point mass as an order parameter]\label{thm:at:point-mass}
+  \lean{SpinGlasses.parisiFunctionalOfLaw_dirac,
+        SpinGlasses.parisiFunctionalOfLaw_two_values,
+        SpinGlasses.tendsto_parisiFunctionalOfLaw_mix_sub_div,
+        SpinGlasses.abs_parisiFunctionalOfLaw_mix_sub_le,
+        SpinGlasses.IsStepPath.parisiFunctionalOfLaw_dirac_add_le,
+        SpinGlasses.exists_forall_abs_parisiFunctionalOfLaw_le,
+        SpinGlasses.integrable_parisiFunctionalOfLaw_left,
+        SpinGlasses.continuous_integral_parisiFunctionalOfLaw,
+        SpinGlasses.tendsto_integral_parisiFunctionalOfLaw_mix_sub_div,
+        SpinGlasses.forall_integral_parisiFunctionalOfLaw_dirac_le_iff,
+        SpinGlasses.forall_parisiFunctionalOfLaw_dirac_le_iff}
+  \leanok
+  \uses{def:sg:parisi-functional-law, thm:sg:parisi-extension, lem:pp:constant-tangent, lem:pp:mass-transfer}
+Let $f_\theta$ be terminal functions with $|f_\theta'|\le D$ and $|f_\theta''|\le D_2$ that depend measurably on $\theta$, let $\theta$ have the law $\nu$, and let $\int|f_\theta(0)|\,d\nu<\infty$. Let $\xi'$ be nondecreasing on $[0,1]$ with $\xi'(0)\ge0$ and let $\eta$ be continuous. For $c\in[0,1]$ let $g_\theta(t)$ be the second moment of the derivative at the time $t$ along the recursion of the constant path $\xi'(c)$.
+\begin{enumerate}
+\item For $v\in[0,1]$ the derivative of $e\mapsto\int\mathscr P^{f_\theta}((1-e)\delta_c+e\delta_v)\,d\nu$ at $e=0$ from the right is
+\[
+ \frac12\Big(\eta(v)-\eta(c)-\int\!\int_{\xi'(c)}^{\xi'(v)}g_\theta(t)\,dt\,d\nu\Big).
+\]
+\item Let the functions $f_\theta$ be convex and let $\xi'$ be continuous. The point mass $\delta_c$ minimizes $\mu\mapsto\int\mathscr P^{f_\theta}(\mu)\,d\nu$ if and only if the number in (1) is nonnegative for all $v\in[0,1]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The value at a law with two atoms is the value of the recursion at a path with two values. Its derivative in the mass is known (Lemma~\ref{lem:pp:mass-transfer}), and the second term of the functional is affine in the law. The difference quotients are at most $\frac12(D^2|\xi'(v)-\xi'(c)|+|\eta(v)-\eta(c)|)$, so the limit can be taken under the integral over $\theta$. (2) If $\delta_c$ is a minimizer, the numbers in (1) are nonnegative. For the converse, Lemma~\ref{lem:pp:constant-tangent} bounds $\mathscr P^{f_\theta}(\mu)$ for a law $\mu$ with finitely many atoms from below by $\mathscr P^{f_\theta}(\delta_c)$ plus the mean over $v\sim\mu$ of the numbers in (1) for $\theta$. Take the mean over $\theta$. General laws are limits of these laws.
+\end{proof}
+
+\begin{theorem}[The second-order term]\label{thm:at:second-order}
+  \lean{SpinGlasses.hasDerivWithinAt_oneJumpSecondMoment,
+        SpinGlasses.isLittleO_integral_oneJumpSecondMoment_sub,
+        SpinGlasses.tendsto_integral_massTransferSlope_div_sq,
+        SpinGlasses.exists_eventually_integral_parisiFunctionalOfLaw_mix_lt_dirac}
+  \leanok
+  \uses{thm:at:point-mass}
+In Theorem~\ref{thm:at:point-mass} let $f_\theta''$ be continuous, let $F_\theta(x)=\log\mathbb E\exp f_\theta(x+\sqrt{\xi'(1)-\xi'(q)}\,G)$, and let $q\in[0,1)$ solve $q=\int\mathbb EF_\theta'(\sqrt{\xi'(q)}\,G)^2\,d\nu$. Let $\xi'$ have the right derivative $a$ at $q$, and let $M=\int\mathbb EF_\theta''(\sqrt{\xi'(q)}\,G)^2\,d\nu$. Then for $v\downarrow q$
+\[
+ \eta(v)-\eta(q)-\int\!\int_{\xi'(q)}^{\xi'(v)}g_\theta(t)\,dt\,d\nu=\frac{a(1-aM)}2(v-q)^2+o\big((v-q)^2\big).
+\]
+If $a>0$ and $aM>1$, then there is $v>q$ such that $\int\mathscr P^{f_\theta}((1-e)\delta_q+e\delta_v)\,d\nu<\int\mathscr P^{f_\theta}(\delta_q)\,d\nu$ for all small $e>0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $g_\theta$ is continuous on $[\xi'(q),\xi'(1)]$. Its value at $\xi'(q)$ is $\mathbb EF_\theta'(\sqrt{\xi'(q)}\,G)^2$, and its right derivative there is $\mathbb EF_\theta''(\sqrt{\xi'(q)}\,G)^2$. Put $\Delta=\xi'(v)-\xi'(q)$. The mean of the integral of $g_\theta$ is $q\Delta+\frac12M\Delta^2+o(\Delta^2)$. The remainders are at most $(D_2+D^2)^2\Delta^2$, which allows the mean over $\theta$. On the other side $\eta(v)-\eta(q)-q\Delta=(v-q)\Delta-\int_q^v(\xi'(x)-\xi'(q))\,dx=\frac a2(v-q)^2+o((v-q)^2)$. The last claim follows from Theorem~\ref{thm:at:point-mass}(1).
+\end{proof}
+
+\begin{theorem}[Toninelli's theorem]\label{thm:at:toninelli}
+  \lean{SpinGlasses.log_integral_exp_log_two_mul_cosh_add,
+        SpinGlasses.integral_parisiFunctionalOfLaw_log_cosh_dirac,
+        SpinGlasses.exists_integral_parisiFunctionalOfLaw_log_cosh_lt,
+        SpinGlasses.exists_lt_forall_mean_free_energy_le_of_one_lt,
+        SpinGlasses.exists_lt_forall_sk_free_energy_le_of_one_lt_almeidaThouless,
+        SpinGlasses.sSup_sk_free_energy_lt_of_one_lt_almeidaThouless,
+        SpinGlasses.exists_lt_rsFunctional_forall_sk_free_energy_le}
+  \leanok
+  \uses{thm:at:guerra-field, thm:at:second-order}
+Let $\xi$ and the fields be as in Theorem~\ref{thm:at:guerra-field}, and let $\xi$ be differentiable on $[0,1]$. Let $q$ solve $q=\mathbb E\tanh^2(\sqrt{\xi'(q)}\,G+h)$, let $\xi'$ have the right derivative $a$ at $q$, and suppose that
+\[
+ a\,\mathbb E\big(1-\tanh^2(\sqrt{\xi'(q)}\,G+h)\big)^2>1 .
+\]
+Then there is a number
+\[
+ L<\log2+\mathbb E\log\cosh(\sqrt{\xi'(q)}\,G+h)+\tfrac12\big(\xi(1)-\xi(q)-(1-q)\xi'(q)\big)
+\]
+such that the mean free energy per spin is at most $L$ for every $N\ge1$. In the Sherrington--Kirkpatrick model the condition is $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2>1$. There the limit of the mean free energy exists and is smaller than $\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2}4(1-q)^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The equation implies $0\le q<1$. For $f_h(x)=\log(2\cosh(x+h))$ the smoothing only adds a constant, $F_h(x)=f_h(x)+\frac12(\xi'(1)-\xi'(q))$. So $F_h'=\tanh(x+h)$ and $F_h''=1-\tanh^2(x+h)$, and $\mathscr P^\nu(\delta_q)$ is the replica-symmetric value. Theorem~\ref{thm:at:second-order} gives a law $\mu$ with $\mathscr P^\nu(\mu)<\mathscr P^\nu(\delta_q)$. Take $L=\mathscr P^\nu(\mu)$ in Theorem~\ref{thm:at:guerra-field}.
+\end{proof}
+
+\begin{theorem}[Replica symmetry holds exactly up to the line]\label{thm:at:iff}
+  \lean{SpinGlasses.tendsto_sk_free_energy_rsFunctional_iff,
+        SpinGlasses.forall_rsFunctional_le_parisiFunctionalOfLaw_iff}
+  \leanok
+  \uses{thm:at:rs-formula, thm:at:toninelli}
+Let $\beta,h\in\mathbb R$, and let $q$ be a solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$. The following statements are equivalent.
+\begin{enumerate}
+\item $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2\le1$.
+\item The mean free energy $F_N(\beta,h)$ of the Sherrington--Kirkpatrick model converges to $\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2}4(1-q)^2$.
+\item The point mass $\delta_q$ minimizes the Parisi functional $\mathscr P^{f_h}$ with $\xi(x)=\beta^2x^2/2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) implies (2) by Theorem~\ref{thm:at:rs-formula}. If (2) holds, then Theorem~\ref{thm:at:guerra-field} bounds the limit, which is $\mathscr P^{f_h}(\delta_q)$, by $\mathscr P^{f_h}(\mu)$ for every $\mu$. So (3) holds. If (1) fails, then (2) and (3) fail by Theorem~\ref{thm:at:toninelli} and its proof.
+\end{proof}
+
+\begin{theorem}[The model without a field]\label{thm:at:zero-field}
+  \lean{Real.tanh_sq_lt_mul_tanh_sub,
+        ProbabilityTheory.integral_tanh_sq_lt_sq_mul_integral,
+        SpinGlasses.one_lt_almeidaThouless_zero_field,
+        SpinGlasses.tendsto_sk_free_energy_zero_field_iff,
+        SpinGlasses.parisiInfimum_sk_eq_iff}
+  \leanok
+  \uses{thm:at:iff, thm:sg:parisi-extension}
+Let $h=0$.
+\begin{enumerate}
+\item $F_N(\beta,0)\to\log2+\beta^2/4$ if and only if $\beta^2\le1$.
+\item The point mass $\delta_0$ is a Parisi measure if and only if $\beta^2\le1$.
+\item If $q>0$ solves $q=\mathbb E\tanh^2(\beta\sqrt q\,G)$, then $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G))^2>1$, for every $\beta$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) and (2) are Theorem~\ref{thm:at:iff} for the solution $q=0$. (3) Let $X=\beta\sqrt q\,G$, and let $u(x)=\tanh x-\frac13\tanh^3x$. Then $u'=(1-\tanh^2)^2$, and an integration by parts gives $\beta^2q\,\mathbb E(1-\tanh^2X)^2=\mathbb EXu(X)$. For $x>0$ the function $x-\frac{3\tanh x}{3-\tanh^2x}$ has the derivative $\frac{4\tanh^4x}{(3-\tanh^2x)^2}>0$ and vanishes at $0$. So $xu(x)>\tanh^2x$ for $x>0$, and by symmetry for $x\ne0$. Hence $\beta^2q\,\mathbb E(1-\tanh^2X)^2>\mathbb E\tanh^2X=q$.
+\end{proof}
+
+\begin{remark}[Several solutions for $h=0$]\label{rem:at:zero-field-solutions}
+Theorem~\ref{thm:at:iff} holds for every solution $q$. For $h=0$ the number $q=0$ is always a solution, and there may be a solution $q>0$. Part (3) of Theorem~\ref{thm:at:zero-field} shows that the condition fails at every solution $q>0$. So without a field the only replica-symmetric value that can be the limit is the value at $q=0$, and it is the limit exactly for $\beta^2\le1$. The statement (3) does not follow from the two theorems on the limit alone. If the condition held at some $q>0$ with $\beta^2>1$, then the limit would be the value at $q$, and Toninelli's theorem at $q=0$ would only say that this value is smaller than $\log2+\beta^2/4$.
+\end{remark}
+
+\begin{remark}[Differences from the book]\label{rem:at:toninelli-book}
+This is Theorem~13.3.1 in Volume~II of Talagrand's book. The book assumes a Gaussian field, which may have a mean. Here the field has any law with a finite first moment, and the covariance is that of a mixed $p$-spin model. The book uses order parameters with two atoms at $q$ and $q'$ and the derivative in the mass at $m=1$. This is the first variation of Theorem~\ref{thm:at:point-mass}(1).
+
+Research Problem~13.3.5 asks whether the best bound with two atoms is the replica-symmetric value if $\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,G+h)<1$. For a constant field the answer is yes, because Theorem~\ref{thm:at:iff} gives the lower bound for all laws $\mu$. For random fields the formula for $\alpha\le1$ is not proved here.
+\end{remark}
+
+\begin{remark}[A misprint in the proof of Lemma~13.3.6]\label{rem:at:toninelli-misprint}
+The last display of the proof of Lemma~13.3.6 in the book has the left side $W''(q)$. It is a formula for $W''(q')$. As printed it is false. For $\beta=1$, $h=0$ and $q=0$ we have $Y=0$ and $W''(0)=2(2-3)=-2$. For $q'=1$ the right side is $2e^{-1/2}\,\mathbb E(2\cosh^{-3}G-3\cosh^{-5}G)$. For $0<y\le1$ we have $2y^3-3y^5\ge-1$, so this number is at least $-2e^{-1/2}>-2$. The proof of Toninelli's theorem does not use this formula. This remark is not formalized.
+\end{remark}
+
+\begin{remark}[Other mixed $p$-spin models]\label{rem:at:mixed-models}
+Theorem~\ref{thm:at:toninelli} is one direction for all mixed $p$-spin models with a convex $\xi$. The other direction is proved here only for the Sherrington--Kirkpatrick model. J.-C.~Mourrat and E.~Schertzer (arXiv:2602.04383) show that it is false for some mixed $p$-spin models. Their theorem is only cited. It is not formalized. The exact criterion for these models is Theorem~\ref{thm:at:point-mass}(2), which has a condition for every $v\in[0,1]$.
 \end{remark}

@@ -6859,6 +6859,7 @@ $Z_{(\tau_1,\dots,\tau_M)}(\kappa,h)\ge e^{N(F'-\varepsilon)}$, outside events o
 
 \begin{theorem}[Hard constraints under a Gaussian confinement]\label{thm:sg-tal:gardner-gaussian}
   \lean{SpinGlasses.exists_neg_le_shcherbinaTirozziHardFunctional,
+        SpinGlasses.exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le_of_le_add,
         SpinGlasses.exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le,
         SpinGlasses.exists_measureReal_not_shcherbinaTirozzi_hardPartition_mem_Ico_le}
   \leanok
@@ -6871,18 +6872,19 @@ $Z=Z_{(\tau,\dots,\tau)}(\kappa,h)$ satisfies
 \[
 \mathbb P\Bigl(e^{N(P(M/N,\kappa,h)-\varepsilon)}\le Z<e^{N(P(M/N,\kappa,h)+\varepsilon)}\Bigr)\ge1-Ke^{-N/K}.
 \]
-The lower bound holds for all thresholds $t_k\le\tau$.
+The lower bound holds for all thresholds $t_k\le\tau+\delta$, for some $\delta>0$ that depends only on the same numbers.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-soft-to-hard, thm:sg-tal:st-hard-free-energy,
         lem:sg-tal:st-smooth-cutoff}
-The upper bound is Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. For the lower bound let $t_k\le\tau$. The function $P$ is
-bounded below by some $-C$ on the parameter box, because $q_0$ and $1/(\rho_0-q_0)$ are bounded there. Let $\delta$ be the number
-of Theorem~\ref{thm:sg-tal:gardner-soft-to-hard} for $\varepsilon/2$, $C+\varepsilon/2$ and $T=\max(\alpha_0,0)\,\tau^4$. By
+The upper bound is Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. For the lower bound, the function $P$ is
+bounded below by some $-C$ on the parameter box, because $q_0$ and $1/(\rho_0-q_0)$ are bounded there. Let $\delta_1$ be the
+number $\delta$ of Theorem~\ref{thm:sg-tal:gardner-soft-to-hard} for $\varepsilon/2$, $C+\varepsilon/2$ and
+$T=\max(\alpha_0,0)\,(\tau+1)^4$. Let $\delta=\min(1,\delta_1/2)$ and $t_k\le\tau+\delta$. By
 Lemma~\ref{lem:sg-tal:st-smooth-cutoff} there is a smooth concave $u\le0$ with bounded derivatives, $u=0$ on $[\tau,\infty)$,
-$e^{u(\tau-\delta')}\le\delta'$ for a small $\delta'$ and $\tau-y\le\delta(1-u(y))$. Then also $t_k-y\le\delta(1-u(y))$, and
-$\sum_k(t_k)_+^4\le TN$. For small $\delta'$ and large $N$, Theorem~\ref{thm:sg-tal:st-hard-free-energy} gives
+$e^{u(\tau-\delta')}\le\delta'$ for a small $\delta'$ and $\tau-y\le\frac{\delta_1}2(1-u(y))$. Since $u\le0$, also
+$t_k-y\le\frac{\delta_1}2+\frac{\delta_1}2(1-u(y))\le\delta_1(1-u(y))$. Moreover $\sum_k(t_k)_+^4\le TN$. For small $\delta'$ and large $N$, Theorem~\ref{thm:sg-tal:st-hard-free-energy} gives
 \eqref{eq:sg-tal:gardner-half-free-energy} for $u_k=u$ and $F'=P(M/N,\kappa,h)-\varepsilon/2$. So
 Theorem~\ref{thm:sg-tal:gardner-soft-to-hard} applies.
 \end{proof}

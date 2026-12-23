@@ -135,7 +135,7 @@ private theorem exists_pos_forall_parisiRecursion_add_le (hf : Differentiable �
             h4⟩) (sq_nonneg _)) (by rwa [hsumI _ _ h01]) (by rwa [hsumI _ _ h12])
               (by rwa [hsumI _ _ h23]) (by rwa [hsumI _ _ h34])
   have hgain := parisiRecursion_combination_add_sq_le hf hD hf' hD₂
-    (abs_deriv_deriv_parisiRecursion_le_of_convexOn hf hD hf' hD₂ hc) hκ h ha.le hb.le hab hi
+    (abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂) hκ h ha.le hb.le hab hi
     (fun _ => √(T / N)) (hpos' hζ) (hpos' hζ') 0 hC0 (by
       rw [hsum, mul_zero, Real.cosh_zero, mul_one]
       exact (le_add_of_nonneg_right zero_le_one))

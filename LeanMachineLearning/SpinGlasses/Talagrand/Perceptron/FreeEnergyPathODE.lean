@@ -540,28 +540,23 @@ private lemma interp_external_field_ibp_pow_coord
   have hZ_cov (j l : Fin (N + 1)) :
       ∫ z' : Fin (N + 1) → ℝ, z' j * z' l ∂P_z' = if j = l then 1 else 0 :=
     integral_pi_gaussianReal_coord_mul j l
-  let R_gz (Y : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) → ℝ) (z' : Fin (N + 1) → ℝ) : ℝ :=
-    (∫ x, Y x * Real.exp (D_gz x + ∑ k, z' k * X_i k x) ∂μ_s) /
-      ∫ x, Real.exp (D_gz x + ∑ k, z' k * X_i k x) ∂μ_s
-  let Z_part (z' : Fin (N + 1) → ℝ) : ℝ :=
-    ∫ x, Real.exp (D_gz x + ∑ k, z' k * X_i k x) ∂μ_s
-  have hR_tilted (Y : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) → ℝ) (z' : Fin (N + 1) → ℝ) :
-      R_gz Y z' = ∫ x, Y x ∂(μ_s.tilted (E_s z')) := by
-    rw [integral_tilted_eq_div]; simp_rw [hE_eq z']; rfl
-  have hZ_part_eq (z' : Fin (N + 1) → ℝ) :
-      ((N : ℝ) + 1)⁻¹ * Real.log (Z_part z') = A_z' z' := by
-    dsimp only [Z_part, A_z']; simp_rw [hE_eq z']
+  have hν (z' : Fin (N + 1) → ℝ) :
+      μ_s.tilted (fun x => D_gz x + ∑ k, z' k * X_i k x) = μ_s.tilted (E_s z') :=
+    congrArg _ (funext fun x => (hE_eq z' x).symm)
+  have hZ_part_eq (z' : Fin (N + 1) → ℝ) : ((N : ℝ) + 1)⁻¹ *
+      Real.log (∫ x, Real.exp (D_gz x + ∑ k, z' k * X_i k x) ∂μ_s) = A_z' z' := by
+    dsimp only [A_z']; simp_rw [hE_eq z']
   obtain ⟨hGd, hGder, hGb, hGdb⟩ :=
     differentiable_and_exp_le_shift_pow 0 a ((N : ℝ) + 1) (by positivity) m
-  have hstein := integral_mul_gibbs_ratio_mul_comp_log_eq_sum (μ := μ_s) (P := P_z')
-    R_gz (fun _ _ => rfl) Z_part (fun _ => rfl) hZ_gauss hZ_mean i hDm hXm
+  have hstein := integral_mul_integral_tilted_linear_mul_comp_log_eq_sum (μ := μ_s) (P := P_z')
+    hZ_gauss hZ_mean i hDm hXm
     (Y := fun x => ((x.1 i : ℤ) : ℝ)) (by fun_prop)
     hDb hXb (fun _ => (abs_unit_intCast _).le)
     hGd (cG := 1) (cG' := 1)
     (fun t => by simpa only [one_mul] using hGb t)
     (fun t => by simpa only [one_mul] using hGdb t)
   simp only [zero_add, hZ_cov i, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-    ↓reduceIte, hR_tilted, hZ_part_eq] at hstein
+    ↓reduceIte, hν, hZ_part_eq] at hstein
   rw [hstein, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun z' => ?_)
   dsimp only
@@ -588,7 +583,7 @@ private lemma interp_external_field_ibp_pow_coord
     rw [sq]
     exact (integral_pi_fin_two_mul_fun (μ_s.tilted (E_s z'))
       (fun x => ((x.1 i : ℤ) : ℝ)) (fun x => ((x.1 i : ℤ) : ℝ))).symm
-  have hdG := (hGder (Real.log (Z_part z'))).deriv
+  have hdG := (hGder (Real.log (∫ x, Real.exp (D_gz x + ∑ k, z' k * X_i k x) ∂μ_s))).deriv
   simp only [zero_add, hZ_part_eq] at hdG
   rw [hdG, hsq_x, hlin_x]
   generalize (∫ x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),

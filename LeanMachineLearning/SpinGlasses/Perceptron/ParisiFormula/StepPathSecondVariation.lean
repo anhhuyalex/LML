@@ -344,14 +344,14 @@ theorem eventually_stepPathRecursion_le_sub_update (hf : Differentiable ℝ f)
 
 /-- **The second moment of the second derivative at a constant path** with the value `c`: it is
 `𝔼 (F''(√c z)) ^ 2` for the function `F x = log 𝔼 exp f(x + √(T - c) ξ)`. -/
-theorem stepPathSecondDerivSecondMoment_of_two_intervals (f : ℝ → ℝ) (T : ℝ) (h : IsStepPath 2 ζ q)
-    (h0 : q 2 = q 1) : stepPathSecondDerivSecondMoment f T 2 ζ q 1 =
+theorem stepPathSecondDerivSecondMoment_of_two_intervals (f : ℝ → ℝ) (T : ℝ) (hζ0 : ζ 0 = 0)
+    (hζ2 : ζ 2 = 1) (hq0 : q 0 = 0) (h0 : q 2 = q 1) : stepPathSecondDerivSecondMoment f T 2 ζ q 1 =
       ∫ z, deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + √(T - q 1) * y))
         ∂gaussianReal 0 1)) (√(q 1) * z) ^ 2 ∂gaussianReal 0 1 := by
   rw [stepPathSecondDerivSecondMoment_def, parisiSecondDerivSecondMoment_def,
     parisiRecursion_succ_of_eq_zero f 1 _ (by simp [h0]),
-    parisiRecursion_one_of_weight_eq_one f h.weight_last]
-  simp [parisiRecursionMean_succ, parisiRecursionMean_zero, h.weight_zero, h.value_zero, h0]
+    parisiRecursion_one_of_weight_eq_one f hζ2]
+  simp [parisiRecursionMean_succ, parisiRecursionMean_zero, hζ0, hq0, h0]
 
 /-- The second moment of the second derivative at level `0` for the zero path with one interval. -/
 theorem stepPathSecondDerivSecondMoment_of_one_interval (f : ℝ → ℝ) (T : ℝ) (h : IsStepPath 1 ζ q)

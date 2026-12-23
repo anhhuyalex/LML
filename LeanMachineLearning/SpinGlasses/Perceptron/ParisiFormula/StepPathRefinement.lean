@@ -43,12 +43,20 @@ theorem IsStepPath.exists_mem_Ico (h : IsStepPath k ζ q) {u : ℝ} (hu : u ∈ 
     have := Nat.find_spec hex
     rwa [hi] at this⟩
 
-/-- A function `θ` with `θ 0 = 0` can be applied to the values of a step path. -/
+/-- If the values of a step path are the images under `θ` of the values of another step path with
+the same partition, then the same holds for the paths as functions on `[0, 1)`. Nothing is assumed
+about the values at `0`, which do not belong to the paths. -/
+theorem IsStepPath.stepPath_eq_comp {q' : ℕ → ℝ} (h : IsStepPath k ζ q)
+    (h' : IsStepPath k ζ q') {θ : ℝ → ℝ} (hθ : ∀ i < k, q' (i + 1) = θ (q (i + 1))) {u : ℝ}
+    (hu : u ∈ Ico (0 : ℝ) 1) : stepPath k ζ q' u = θ (stepPath k ζ q u) := by
+  obtain ⟨i, hi, hui⟩ := h.exists_mem_Ico hu
+  rw [h.stepPath_of_mem_Ico hi hui, h'.stepPath_of_mem_Ico hi hui, hθ i hi]
+
+/-- The image of a step path under a function, as a function on `[0, 1)`. -/
 theorem IsStepPath.stepPath_comp (h : IsStepPath k ζ q) {θ : ℝ → ℝ}
     (h' : IsStepPath k ζ fun i => θ (q i)) {u : ℝ} (hu : u ∈ Ico (0 : ℝ) 1) :
-    stepPath k ζ (fun i => θ (q i)) u = θ (stepPath k ζ q u) := by
-  obtain ⟨i, hi, hui⟩ := h.exists_mem_Ico hu
-  rw [h.stepPath_of_mem_Ico hi hui, h'.stepPath_of_mem_Ico hi hui]
+    stepPath k ζ (fun i => θ (q i)) u = θ (stepPath k ζ q u) :=
+  h.stepPath_eq_comp h' (fun _ _ => rfl) hu
 
 /-- A nondecreasing function `θ` with `θ 0 = 0` of the values of a step path gives the values of a
 step path. -/

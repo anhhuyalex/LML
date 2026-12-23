@@ -376,7 +376,7 @@ theorem abs_deriv_skVectorCavityAverage_le {d N : ℕ} {Ω R : Type*} [Measurabl
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ) (ρ q : Fin d → Fin d → ℝ)
     (hq : ∀ u v, q u v = q v u) (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2)
     (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
-    (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ} (hM : 0 ≤ M)
+    (F : (R → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M)
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
@@ -398,7 +398,7 @@ theorem abs_deriv_skVectorCavityAverage_le {d N : ℕ} {Ω R : Type*} [Measurabl
         skVectorCavityAverage μ ξ N β ρ q P g g' Y t
           (fun σ => |F fun c => σ (some (some c))|) := by
   classical
-  rw [(hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hM hFb
+  rw [(hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hFb
     hG hgm
     hg'm hYm hgg hYY hgY hg0 hg'0 hY0 ht0 ht1).deriv]
   set J := Option (Option R) with hJ
@@ -489,7 +489,7 @@ theorem abs_deriv_skVectorCavityAverage_le_sqrt {d N : ℕ} {Ω : Type*} [Measur
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ) (ρ q : Fin d → Fin d → ℝ)
     (hq : ∀ u v, q u v = q v u) (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2)
     (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
-    (F : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ} (hM : 0 ≤ M)
+    (F : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M)
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
@@ -515,7 +515,7 @@ theorem abs_deriv_skVectorCavityAverage_le_sqrt {d N : ℕ} {Ω : Type*} [Measur
           Real.sqrt (skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ => ∑ u, ∑ v,
             (skVectorCavityOverlap ξ N (σ (some (some (0 : Fin 2))))
               (σ (some (some (1 : Fin 2)))) u v - q u v) ^ 2))) := by
-  rw [(hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hM hFb
+  rw [(hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hFb
     hG hgm
     hg'm hYm hgg hYY hgY hg0 hg'0 hY0 ht0 ht1).deriv]
   have hφ : ∀ Q : Fin d → Fin d → ℝ, Measurable fun p : (Fin (N + 1) → α) × (Fin (N + 1) → α) =>

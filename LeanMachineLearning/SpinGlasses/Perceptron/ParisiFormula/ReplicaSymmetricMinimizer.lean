@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
@@ -53,15 +54,14 @@ local macro "Φ[" f:term ", " α:term ", " c:term "]" : term =>
 private theorem exists_isMinOn_const (hf : Measurable f)
     (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (α : ℝ) :
     ∃ c ∈ Icc (0 : ℝ) (1 / 4), IsMinOn (fun c => Φ[f, α, c]) (Icc 0 (1 / 4)) c := by
-  refine LowerSemicontinuousOn.exists_isMinOn ⟨0, by norm_num⟩ isCompact_Icc
+  have hS {c : ℝ} (hc : c ∈ Icc (0 : ℝ) (1 / 4)) := (coe_toReal_isingEntropy_const
+    ⟨hc.1, hc.2.trans_lt (by norm_num)⟩).symm
+  exact LowerSemicontinuousOn.exists_isMinOn ⟨0, by norm_num⟩ isCompact_Icc
     (((continuousOn_stepPathRecursion_const hf hC (by norm_num)).const_mul
-      α).lowerSemicontinuousOn.add fun c hc y hy => ?_)
-  have hS {c : ℝ} (hc : c ∈ Icc (0 : ℝ) (1 / 4)) := coe_toReal_isingEntropy_const
-    ⟨hc.1, hc.2.trans_lt (by norm_num)⟩
-  have h := (lowerSemicontinuous_isingEntropy_const.lowerSemicontinuousOn (Icc 0 (1 / 4))) c hc y
-    ((EReal.coe_lt_coe_iff.2 hy).trans_eq (hS hc))
-  filter_upwards [h, self_mem_nhdsWithin] with x hx hx'
-  exact EReal.coe_lt_coe_iff.1 (hx.trans_eq (hS hx').symm)
+      α).lowerSemicontinuousOn.add
+        ((lowerSemicontinuous_isingEntropy_const.lowerSemicontinuousOn _).ereal_toReal
+          (fun _ hc => (hS hc).trans_ne (EReal.coe_ne_top _))
+          fun _ hc => (hS hc).trans_ne (EReal.coe_ne_bot _)))
 
 /-- The functional at constant paths is strongly convex on `[0, 1 / 4]`. -/
 private theorem strongConvexOn_const (hα : 0 ≤ α) (hV : ConvexOn ℝ (Icc 0 (1 / 2))
