@@ -1,0 +1,383 @@
+\section{Chapter 10: The stochastic block model}
+
+\begin{proposition}[Independent edge law]\label{prop:inference-zk:independent-edge-law}
+  \lean{SimpleGraph.independentEdgeMeasure, SimpleGraph.independentEdgeMeasure_const,
+        SimpleGraph.independentEdgeMeasure_singleton}
+  \leanok
+A family of success probabilities $p_e$ on unordered pairs defines a probability law on
+simple graphs with independent edges. The mass of a finite graph is the product of
+$p_e$ over its edges and $1-p_e$ over its missing non-diagonal pairs. For constant $p_e=p$
+the law is the binomial random graph.
+\end{proposition}
+\begin{proof}
+  \leanok
+Take a product of Bernoulli measures, with every diagonal coordinate identically absent, and
+read the edge indicators as a simple graph. The probability of a singleton is the mass of
+the corresponding product of singleton coordinates.
+\end{proof}
+
+\begin{theorem}[Joint law and posterior of the block model]\label{thm:inference-zk:block-posterior}
+  \lean{BlockModel.graphKernel, BlockModel.compProd_graphKernel_apply_singleton,
+        ProbabilityTheory.posterior_real_singleton_eq_normalizeWeights,
+        BlockModel.posterior_graphKernel_real_singleton_eq_normalizeWeights}
+  \leanok
+  \uses{prop:inference-zk:independent-edge-law}
+\zksource{Chapter 10, Section~10.2.1, (10.5)--(10.6)}
+Given independent labels with law $\nu$, assign success probability $p_{s_i s_j}$ to
+the unordered pair $ij$. For a finite vertex set the joint atom mass is
+\[
+ W(s,G)=\prod_i\nu\{s_i\}\,
+ \prod_{ij\in E(G)}p_{s_i s_j}\!
+ \prod_{ij\notin E(G),\ i<j}(1-p_{s_i s_j}).
+\]
+For a graph of positive marginal mass the posterior mass of $s$ is
+$W(s,G)/\sum_t W(t,G)$. In particular, for $N>0$ and $p_{ab}=c_{ab}/N$, the
+present-edge terms in the normalized weights can be written as $c_{s_i s_j}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The product prior and the graph channel are both probability laws, so their composition
+product is normalized. Its singleton mass is the vertex-label atom mass times the
+conditional graph atom mass. The posterior formula is Bayes' rule at an observation atom.
+Multiplying each present-edge factor by $N$ multiplies every weight by $N^{|E(G)|}$,
+which cancels under normalization.
+\end{proof}
+
+\begin{proposition}[Expected agreement with the planted label]\label{prop:inference-zk:block-label-agreement}
+  \lean{ProbabilityTheory.compProd_apply_label_eq_estimator}
+  \leanok
+  \uses{thm:inference-zk:block-posterior}
+\zksource{Chapter 10, Section~10.2.1, finite expectation underlying (10.8)}
+For a measurable label feature $\ell$ and an estimator $\hat a(G)$, the probability
+that $\ell(s^\star)=\hat a(G)$ is the graph average of the posterior probability of
+$\{s:\ell(s)=\hat a(G)\}$. Choosing $\ell(s)=s_i$ and summing over the vertices gives
+the expected fraction of correctly labeled vertices for a fixed convention for the labels.
+\end{proposition}
+\begin{proof}
+  \leanok
+Disintegrate the joint law into the marginal graph law and the posterior at the graph.
+The section of the agreement event over a fixed graph is the preimage of the selected
+label under $\ell$.
+\end{proof}
+
+\begin{theorem}[No relabelling improves the agreement of two samples]
+\label{thm:inference-zk:label-permutation}
+  \lean{ProbabilityTheory.measureReal_prod_eq_perm_le}
+  \leanok
+\zksource{Chapter 10, Section~10.2.1, finite form of (10.9)}
+Let $x,x'$ be independent with the same law and let the label $\ell$ take finitely many values.
+Then $\mathbb P(\ell(x)=\pi(\ell(x')))\le\mathbb P(\ell(x)=\ell(x'))$ for every permutation
+$\pi$ of the labels.
+\end{theorem}
+\begin{proof}
+  \leanok
+With $p_a=\mathbb P(\ell(x)=a)$ the claim is $\sum_ap_{\pi a}p_a\le\sum_ap_a^2$, the
+rearrangement inequality.
+\end{proof}
+
+\begin{remark}[The maximum over permutations in (10.8)--(10.9)]
+\label{rem:inference-zk:label-permutation}
+By the Nishimori identity, the planted labels and a posterior sample have the joint law of two
+posterior samples. Hence for each graph and each vertex the identity is the best relabelling on
+average. The book's overlap takes the maximum over permutations outside the sum over vertices and
+inside the expectation; exchanging the two in the limit $N\to\infty$ requires concentration of
+the fraction of agreeing vertices, which the text assumes and which is not formalized.
+\end{remark}
+
+\begin{theorem}[Removing one non-edge factor]
+\label{thm:inference-zk:omit-nonedge}
+  \lean{TauCeti.sum_abs_normalizeWeights_mul_one_sub_sub_le}
+  \leanok
+\zksource{Chapter 10, Section~10.3, (10.13)}
+Let $w_a$ be nonnegative weights of positive total mass. If the non-edge factor is
+$1-p_a$ with $0\le p_a\le\delta<1$ for every label, normalizing $w_a(1-p_a)$ and
+normalizing $w_a$ give distributions at $\ell^1$ distance at most $2\delta$.
+For $p_a\le C/N$, the bound is $2C/N$ whenever $C<N$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The unnormalized difference in label $a$ is $w_a p_a\le\delta w_a$, and both total
+masses are positive. The relative density perturbation estimate bounds the difference
+after normalization.
+\end{proof}
+
+\begin{lemma}[Exponential approximation to the non-edge product]
+\label{lem:inference-zk:nonedge-product}
+  \lean{Real.abs_prod_one_sub_sub_exp_neg_sum_le,
+        Real.abs_prod_one_sub_sub_exp_neg_sum_le_of_subset}
+  \leanok
+For finite $S\subseteq T$, let $p_i\in[0,1]$ for $i\in S$ and $q_i\ge 0$ for $i\in T$. Then
+\[
+\left|\prod_{i\in S}(1-p_i)-\exp\left(-\sum_{i\in T}q_i\right)\right|
+\le \tfrac12\sum_{i\in S}p_i^2 + \sum_{i\in S}|p_i-q_i| + \sum_{i\in T\setminus S} q_i.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For $0\le p\le 1$, the factors $1-p$ and $e^{-p}$ belong to $[0,1]$ and differ by at most $p^2/2$.
+Telescoping the products adds these errors. The real exponential is $1$-Lipschitz on the
+nonpositive half-line, so changing the arguments adds at most the last two sums.
+\end{proof}
+
+\begin{theorem}[Error of the normalized external-field approximation]
+\label{thm:inference-zk:normalized-nonedge}
+  \lean{TauCeti.sum_abs_normalizeWeights_mul_prod_one_sub_sub_le}
+  \leanok
+  \uses{lem:inference-zk:nonedge-product}
+\zksource{Chapter 10, Section~10.3, (10.14)--(10.16)}
+For each label $a$, let $p_{ai}\in[0,1]$ and $q_{ai}\ge 0$ on the respective sets
+$S\subseteq T$. Suppose the error bound in Lemma~\ref{lem:inference-zk:nonedge-product}
+is at most $\varepsilon$ for every label and $\sum_{i\in T}q_{ai}\le H$.
+For nonnegative weights $w_a$, suppose one label has $w_a>0$ and $p_{ai}<1$ for
+all $i\in S$. Normalizing $w_a\prod_{i\in S}(1-p_{ai})$ and
+$w_a\exp(-\sum_{i\in T}q_{ai})$ gives label
+distributions at $\ell^1$ distance at most $2\varepsilon e^H$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The approximate non-edge factor is at least $e^{-H}$, so the pointwise error
+is at most $\varepsilon e^H$ times the approximate factor. Multiplication by
+the shared nonnegative weight preserves the relative error. Applying the
+normalization estimate doubles it.
+\end{proof}
+
+\begin{remark}[Conditions for the $N^{-1}$ error in the external field]
+\label{rem:inference-zk:nonedge-rate}
+In (10.14)--(10.16), $S$ indexes the non-edge factors, $T$ indexes the terms of
+the field, and $w_a$ contains the prior and the retained edge factors.
+If both sets have at most $N$ terms, $p_{ai},q_{ai}\le C/N$ with $C<N$,
+$|p_{ai}-q_{ai}|\le D/N^2$ on $S$, and $|T\setminus S|\le m$, the theorem gives
+$2e^C(C^2/2+D+mC)/N$. In particular, the rate depends on the change from
+cavity messages to the marginals and on the number of omitted terms.
+\end{remark}
+
+\begin{theorem}[Paramagnetic fixed point]\label{thm:inference-zk:block-paramagnet}
+  \lean{BlockModel.bpUpdate_const}
+  \leanok
+\zksource{Chapter 10, Section~10.4, (10.29)--(10.30)}
+Let the group fractions satisfy $\sum_a n_a=1$ and suppose the weighted row sums
+$\sum_b c_{ab}n_b=d$ are independent of $a$. For messages all equal to $n$, the update
+normalizes weights $n_a e\prod_{k\in T}\sum_b c_{ab}n_b$. If the field factor $e$ is independent
+of the label and $e d^{|T|}\ne 0$, the updated message is $n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every incoming factor equals $d$. The normalization cancels the common factor $e d^{|T|}$.
+\end{proof}
+
+\begin{theorem}[Paramagnetic Bethe free entropy]\label{thm:inference-zk:block-paramagnet-bethe}
+  \lean{SimpleGraph.sum_log_mul_pow_degree, BlockModel.paramagnet_betheFreeEntropy}
+  \leanok
+  \uses{thm:inference-zk:block-paramagnet}
+\zksource{Chapter 10, Section~10.4, (10.31)}
+On a nonempty finite simple graph with average degree $d>0$, the paramagnetic site factors
+$e^{-d}d^{\deg i}$ and edge factors $d$ give the Bethe expression with the global term from (10.23)
+\[
+\frac1N\sum_i\log(e^{-d}d^{\deg i})
+-\frac1N\sum_{ij\in E}\log d + \frac d2
+= -\frac d2(1-\log d).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Expand the logarithms and use $\sum_i\deg i=2|E|=Nd$.
+\end{proof}
+
+\begin{theorem}[Transfer matrix and linear stability criterion]\label{thm:inference-zk:block-transfer}
+  \lean{BlockModel.hasDerivAt_bpUpdate_const, BlockModel.transferMatrix_eq_smul_centeringMatrix,
+        Matrix.centeringMatrix_mulVec_apply,
+        BlockModel.one_lt_mul_sq_iff}
+  \leanok
+  \uses{thm:inference-zk:block-paramagnet, lem:inference-zk:normalized-product-derivative}
+\zksource{Chapter 10, Section~10.4.2, (10.33) and (10.36)--(10.37)}
+Suppose the weighted row sums are $d\ne 0$ and the weighted sum in column $b$ is also $d$,
+as for symmetric affinities. With the field held fixed and nonzero, the derivative in entry
+$b$ of one incoming message is $T_{ab}=n_a(c_{ab}/d-1)$.
+For $q$ equally sized groups with affinities $c_{\mathrm{in}}$ on the diagonal and
+$c_{\mathrm{out}}$ off it, $T v=\lambda(v-\bar v)$ where
+$\lambda=(c_{\mathrm{in}}-c_{\mathrm{out}})/(qd)$.
+For $d>0$ the inequality $d\lambda^2>1$ is equivalent to
+$|c_{\mathrm{in}}-c_{\mathrm{out}}|>q\sqrt d$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The varying factor has slope $c_{ab}$ for output label $a$, whose $n$-weighted mean is $d$.
+The derivative formula therefore gives $T_{ab}$. The identity
+$qd=c_{\mathrm{in}}+(q-1)c_{\mathrm{out}}$ makes $T$ a scalar multiple of the centering matrix.
+Its action follows from the centering matrix action. The last equivalence follows
+by comparing $|c_{\mathrm{in}}-c_{\mathrm{out}}|^2$ with $(q\sqrt d)^2$.
+\end{proof}
+
+\begin{theorem}[Linearised belief propagation]\label{thm:inference-zk:block-linearised-bp}
+  \lean{BlockModel.hasDerivAt_bpUpdate_dart}
+  \leanok
+  \uses{thm:inference-zk:block-paramagnet, lem:inference-zk:normalized-product-derivative}
+\zksource{Chapter 10, Section~10.4.3, (10.39)--(10.41)}
+Suppose all weighted row and column sums of the affinities equal $d\ne0$, and put every message
+on the darts of a finite graph at $n_t+y\,\varepsilon_{a t}$. With the field held fixed, the
+derivative at $y=0$ of the updated message on the dart $b$ in label $t$ is
+\[
+\bigl((B^{\mathsf T}\otimes T)\,\varepsilon\bigr)_{bt},
+\]
+where $B_{ab}=1$ exactly when the dart $b$ follows the dart $a$ without reversing it, and
+$T_{ts}=n_t(c_{ts}/d-1)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The factor of the incoming dart $a$ is $d+y\sum_sc_{ts}\varepsilon_{as}$, and the weighted mean
+of its slope is $d\sum_s\varepsilon_{as}$. The derivative of normalized product weights gives
+$\sum_{a:B_{ab}=1}\sum_sT_{ts}\varepsilon_{as}$.
+\end{proof}
+
+\begin{lemma}[The non-edge terms of the free entropy]\label{lem:inference-zk:nonedge-logs}
+  \lean{Real.abs_neg_sum_log_one_sub_sub_sum_le}
+  \leanok
+\zksource{Chapter 10, Section~10.3 and Exercise~10.1, (10.44)}
+Let $S$ and $E$ be finite index sets and $0\le p_i\le\delta<1$ for $i\in S$. Then
+\[
+\Bigl|-\sum_{i\in S\setminus E}\log(1-p_i)-\sum_{i\in S}p_i\Bigr|
+\le |S|\,\frac{\delta^2}{1-\delta}+|E|\,\delta .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Use $|p+\log(1-p)|\le p^2/(1-p)$ on $S\setminus E$; the indices in $S\cap E$ contribute at most
+$\delta$ each.
+\end{proof}
+
+\begin{remark}[Exercise 10.1]\label{rem:inference-zk:sbm-free-entropy}
+Take for $S$ the pairs of vertices, $|S|\le N^2$, for $E$ the edges, $|E|\le KN$, and
+$p_{ij}=x_{ij}/N$ with $0\le x_{ij}\le C<N$. The lemma, divided by $N$, gives an error at most
+$(C^2/(1-C/N)+KC)/N$. So the normalized non-edge terms are
+$N^{-2}\sum_{i<j}x_{ij}+O(1/N)$. With $x_{ij}=(\chi^i)^{\mathsf T}c\,\chi^j$ this main term is
+$\tfrac12 m^{\mathsf T}cm+O(1/N)$, where $m=N^{-1}\sum_i\chi^i$. It equals the constant $c/2$ of
+(10.23) and (10.44) when $m=n$. The form (10.42) of $Z^{ij}$ uses the symmetry of $c$.
+\end{remark}
+
+\begin{theorem}[Exercise 10.2: parameter learning with belief propagation]
+\label{thm:inference-zk:block-learning}
+  \lean{BlockModel.betheFreeEntropy, BlockModel.vertexWeight,
+        BlockModel.normalizeWeights_vertexWeight_dart,
+        BlockModel.hasDerivAt_betheFreeEntropy_fraction,
+        BlockModel.hasDerivAt_betheFreeEntropy_affinity,
+        TauCeti.hasDerivAt_log_sum_of_logDeriv}
+  \leanok
+\zksource{Chapter 10, Section~10.3 and Exercise~10.2, (10.27)--(10.28), (10.45)--(10.46)}
+Fix messages $\chi$ on the darts $b$ of a graph on $N$ vertices and a vector $m$. Let
+\[
+ w_i(t)=n_t e^{-(cm)_t}\prod_{a\to i}(c\chi_a)_t,\qquad
+ N\Phi=\sum_i\log\sum_tw_i(t)-\tfrac12\sum_b\log\chi_b^{\mathsf T}c\,\chi_{\bar b}
+   +\tfrac N2 m^{\mathsf T}cm,
+\]
+where $\bar b$ is the reversed dart and $Nm$ is the sum of the normalized vertex weights.
+\begin{enumerate}
+\item The derivative of $N\Phi$ in the direction $\delta$ of $n$ is $N\sum_tm_t\delta_t/n_t$.
+Hence at $n=m$ it vanishes on all $\delta$ with $\sum_t\delta_t=0$.
+\item If moreover $\chi$ is a fixed point of belief propagation, the derivative in a direction
+$\Delta$ of $c$ is
+$\tfrac12\bigl(\sum_b\chi_b^{\mathsf T}\Delta\chi_{\bar b}/\chi_b^{\mathsf T}c\,\chi_{\bar b}
+-N\,m^{\mathsf T}\Delta m\bigr)$.
+Its vanishing for the indicator of a pair of labels is (10.28).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of a logarithmic partition function is the average of the logarithmic derivatives
+of its weights. At a fixed point the normalized weight of the vertex at the start of the dart $b$
+is proportional to $\chi_b(t)(c\chi_{\bar b})_t$, which turns the vertex terms into edge terms.
+\end{proof}
+
+\begin{remark}[The global term in (10.23)]\label{rem:inference-zk:sbm-global-term}
+The theorem writes the global term as $m^{\mathsf T}cm/2$. With $n^{\mathsf T}cn/2$ instead, as
+(10.2) and (10.23) read, the derivative in $n$ has the extra term $N(cn)^{\mathsf T}\delta$, which
+vanishes on the simplex directions only when the degrees are balanced (10.29). The messages and
+the field average are held fixed, using stationarity of the Bethe free entropy in the messages.
+\end{remark}
+
+\begin{proposition}[Variance of the incoming perturbations]\label{prop:inference-zk:block-leaf-variance}
+  \lean{ProbabilityTheory.IndepFun.variance_sum, ProbabilityTheory.variance_const_mul}
+  \leanok
+\zksource{Chapter 10, Section~10.4.2, finite variance calculation in (10.35)}
+Take a finite set of $m$ leaves with pairwise independent square-integrable perturbations
+of common variance $\sigma^2$. If every contribution is multiplied by $\lambda^h$, the
+variance of their sum at the root is $m\lambda^{2h}\sigma^2$.
+\end{proposition}
+\begin{proof}
+  \leanok
+Variance adds over pairwise independent terms and scales by the square of the scalar.
+The formula uses the actual number of leaves. In (10.35) the text substitutes its
+branching approximation $m\approx d^h$.
+\end{proof}
+
+\section{Chapter 15: The random energy model}
+
+\begin{lemma}[Lower bound on an exponential sum]\label{lem:inference-zk:rem-finite}
+  \lean{ProbabilityTheory.measureReal_pi_log_sum_exp_lt_le,
+        ProbabilityTheory.gaussianPDFReal_div_le_measureReal_Ici,
+        ProbabilityTheory.neg_sq_div_two_sub_log_le_log_measureReal_Ici}
+  \leanok
+\zksource{Chapter 15, Section~15.1, (15.3)--(15.5)}
+Let $x_i$, $i\in I$, be independent real variables with law $\mu$, $a\ge0$, and
+$p=\mu([v,\infty))>0$. Then
+\[
+ \log\sum_{i\in I}e^{ax_i}\ge\log\frac{|I|p}4+av
+\]
+up to probability $e^{-|I|p/4}$. For a standard Gaussian and $v\ge1$,
+$\mu([v,\infty))\ge\varphi(v)/(2v)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The number of $x_i$ above $v$ is a sum of independent indicators with mean $|I|p$; it is at
+least $|I|p/4$ by the lower tail bound for sums of bounded independent variables.
+\end{proof}
+
+\begin{theorem}[Free entropy of the random energy model, (15.11)--(15.12)]
+\label{thm:inference-zk:rem-free-entropy}
+  \lean{ProbabilityTheory.tendsto_integral_log_sum_exp_gaussian_div_log_card,
+        ProbabilityTheory.tendsto_measureReal_log_sum_exp_gaussian}
+  \leanok
+  \uses{lem:inference-zk:rem-finite}
+\zksource{Chapter 15, Section~15.1, (15.11)--(15.12)}
+Let $g_i$, $i\in I$, be independent standard Gaussians, $L=\log|I|\to\infty$ and $t\ge0$. Then
+$L^{-1}\log\sum_{i\in I}e^{t\sqrt{2L}g_i}$ tends, in mean and in probability, to
+\[
+ p(t)=\begin{cases}1+t^2,&t\le1,\\2t,&t\ge1.\end{cases}
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:rem-finite}
+The upper bound is the maximal inequality for sub-Gaussian variables applied with the power
+$\theta=1$ if $t\le1$ and $\theta=1/t$ if $t\ge1$. For the lower bound apply
+Lemma~\ref{lem:inference-zk:rem-finite} at $v=s\sqrt{2L}$ with $s<1$, which gives
+$(1-s^2+2ts)L$ with probability tending to one; then take the supremum over $s$. Gaussian
+concentration of the logarithm of the sum turns this into a bound on the mean.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:rem-comparison}
+The random energy model has $|I|=2^N$ and $E_i\sim\mathcal N(0,N/2)$. Writing
+$E_i=-\sqrt{N/2}\,g_i$ gives $\beta\sqrt{N/2}=t\sqrt{2L}$ with $t=\beta/(2\sqrt{\log2})$, so
+$N^{-1}\log Z_N\to(\log2)\,p(t)$, which is (15.11)--(15.12) with the condensation transition at
+$\beta_c=2\sqrt{\log2}$. The notes prove it through the entropy density (15.6) of the energy
+levels and Laplace's method; here the two bounds are obtained directly, and the number of
+configurations need not be a power of two.
+\end{remark}
+
+\begin{theorem}[Exercise 15.3: the maximum of many Gaussians]\label{thm:inference-zk:gaussian-max}
+  \lean{ProbabilityTheory.tendsto_measureReal_exists_ge_gaussian,
+        ProbabilityTheory.tendsto_measureReal_forall_lt_gaussian,
+        ProbabilityTheory.HasSubgaussianMGF.measureReal_exists_ge_le}
+  \leanok
+  \uses{lem:inference-zk:rem-finite}
+\zksource{Chapter 15, Exercise~15.3, first part}
+With $g_i$ and $L$ as above, for $s>1$ the probability that some $g_i\ge s\sqrt{2L}$ tends to
+zero, and for $0<s<1$ the probability that all $g_i<s\sqrt{2L}$ tends to zero. Hence
+$\max_ig_i/\sqrt{2L}\to1$ in probability, and for variables of variance $\Delta$ the maximum
+divided by $\sqrt{\log|I|}$ tends to $\sqrt{2\Delta}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is the union bound. For the lower bound, the probability that all $g_i$ lie below
+$v$ is $(1-p)^{|I|}\le e^{-|I|p}$, and $|I|p\to\infty$ at $v=s\sqrt{2L}$ by the Gaussian tail
+lower bound.
+\end{proof}

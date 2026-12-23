@@ -2616,12 +2616,10 @@ bound and the integrable exponential bias, implemented below.
   `integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` in `Variance.lean` together.
   Fubini can share a proof when the measure is s-finite. The current iterated integral is
   available without s-finiteness, so replacing it outright would strengthen its hypotheses.
-- [ ] **Strict upper-triangular sums.** The pinned `TauCeti.sum_symmetric_pairs` has the
-  same strict-pair subtype as `FinPairs` and works for any finite linear order and additive
-  commutative monoid. The only conversion at the existing real-valued callers is from
-  `2 • x` to `2 * x`. Migrate `Replica/Variational/Coordinates` and
-  `Replica/Moments/Algebra` off `sum_fin_symm_eq_diag_add_two_sum_finPairs` before deleting it.
-  Check the square-of-sum identity and its blueprint reference during the same migration.
+- [x] **Strict upper-triangular sums.** The pinned `TauCeti.sum_symmetric_pairs` has the same
+  strict-pair subtype as `FinPairs` and works for any finite linear order and additive commutative
+  monoid. Commit `281e5b4e` removed the duplicate and migrated both replica callers. The real
+  square-of-sum identity stays because it isolates the off-diagonal quadratic sum and has callers.
 - [ ] **One-dimensional specialization of the separable channel.** Try a unit-index channel
   with `ProbabilityTheory.hasDerivAt_separableFreeEntropy` on an open SNR neighbourhood of a
   positive point. Compare reusing the existing scalar posterior mean formula with integrating
@@ -3133,3 +3131,281 @@ Kept hypotheses and why: bounded prior and denoisers (the uniform strong law use
 Lipschitz (the Onsager coefficient is averaged by the same law); fixed number of iterations (the book claims no
 more). Not done, no caller: pseudo-Lipschitz tests, side information, non-separable denoisers.
 
+
+## Chapters 10--18: inventory and plan (23 December 2026)
+
+Scope (user): finish up to the end of the source text. Line numbers refer to the source text.
+`P` = prove; `R` = already in the library (cite it in the blueprint); `O` = leave out, with the reason
+to be written in the blueprint gap remark.
+
+### Chapter 10, stochastic block model (lines 4913--5252)
+- Done (10.5)--(10.6): the heterogeneous independent-edge graph law, joint normalization,
+  Bayes' rule at a positive-mass observation and the rescaling of present-edge factors at fixed
+  graph. See `IndependentEdgeMeasure.lean`, `BlockModel.lean` and the part 3 blueprint.
+- Done, finite expectation in (10.8): `ProbabilityTheory.compProd_apply_label_eq_estimator`.
+  It allows any measurable label feature of the parameter and a finite observation kernel.
+- Done, finite form of (10.9): `ProbabilityTheory.measureReal_prod_eq_perm_le` (rearrangement
+  inequality for two independent samples). O: exchanging the maximum over permutations with the
+  expectation as `N -> infinity` needs the concentration the text assumes.
+- Done for (10.14)--(10.16) under explicit field and message-error bounds. The proof controls
+  the normalized update in `ℓ¹`, with error at most `2 ε exp H`, where `ε` is the sum of
+  the Taylor, message-change and omitted-vertex budgets and `H` bounds the field. The
+  blueprint gives the `N⁻¹` specialization and states its additional hypotheses.
+- Done (10.13): `BlockModel.sum_abs_normalizeWeights_mul_one_sub_sub_le` controls
+  the change from omitting one factor by twice the maximum success probability.
+- Done (10.30), (10.31), (10.33), (10.36)--(10.37): `BlockModelBP.lean` and
+  `inference_zdeborova_part3.tex`. Chapter 6's Potts and Chapter 10's block-model derivatives now
+  use one proof of `TauCeti.hasDerivAt_normalizeWeights_mul_prod`.
+- R (10.35): the finite variance calculation reuses `IndepFun.variance_sum` and
+  `variance_const_mul`. Lean Explore also found Tau Ceti's weighted-coordinate result.
+  The finite result has an arbitrary actual leaf count and needs only pairwise independence.
+- Done (10.39)--(10.41): `BlockModel.hasDerivAt_bpUpdate_dart`, the Kronecker product of the
+  transposed `SimpleGraph.hashimotoMatrix` (Tau Ceti) and the transfer matrix.
+- Done Exercise 10.1 (the finite estimate `Real.abs_neg_sum_log_one_sub_sub_sum_le`) and
+  Exercise 10.2 (`BlockModelLearning.lean`). (10.23) writes the global term as `n^T c n / 2`; the
+  stationarity identities are exact with the average marginal `m` in place of `n`, and with `n`
+  the derivative in `n` has an extra term unless the degrees are balanced.
+- O: exactness conjecture (10.24)--(10.26), phase diagram, numerics, spectral-method optimality.
+
+Chapter 10 reuse audit. Octo at LML revision `f1bc3d4562ba9398cf77944da273f3336ad38096` returned
+`Potts.hasDerivAt_bp_update_uniform` for “derivative of a normalized finite vector of weights with
+respect to a single incoming belief propagation message” and `SimpleGraph.bpProduct` for “belief
+propagation finite spin update normalized product of affinity weighted sums.” The latter uses
+`ℝ≥0∞` integrals for dependent state spaces, so keep that measurable model for the tree proofs.
+Lean Explore found `TauCeti.normalizeWeights_const_mul` for “normalized finite weights unchanged
+by multiplying every weight by the same nonzero factor.” The pinned `NormalizeWeights.lean` also
+provides the normalization operation itself. Removed `BlockModel.bpUpdate` and its unfolding lemma.
+
+The common derivative works over any nontrivially normed field and any finite label alphabet.
+Each incoming factor may have its own baseline and the remaining factors cancel. The block-model
+fixed point works over a semifield with the single condition that the common factor is nonzero,
+including the case of no incoming neighbors. The transfer-matrix statement uses a weighted sum
+of one column in place of symmetry. Keep real logarithms and square roots in the free-entropy and
+threshold statements. The coordinate derivative varies one message entry with the external field
+held fixed, as in (10.33); the derivative of the endogenous field is a separate issue.
+The equal-size transfer matrix is a scalar multiple of Tau Ceti's
+`Matrix.centeringMatrix`; its action reuses `Matrix.centeringMatrix_mulVec_apply` rather than
+recomputing the diagonal and off-diagonal sums. Octo's analogous action query returned
+`Potts.sum_stability_entry_mul`; that statement allows an independent real parameter `q`
+and stays available. The pinned centering matrix uses the actual cardinality of the alphabet.
+
+For (10.5)--(10.6), Octo's independent-edge search returned only homogeneous
+`SimpleGraph.binomialRandom` results. Lean Explore also found
+`ProbabilityTheory.posterior_apply_singleton_eq_div` in the pinned
+`TauCeti.Probability.Kernel.Posterior`, which directly supplies Bayes' rule at a positive-mass
+graph. The new edge law uses Mathlib's Bernoulli product, recovers `binomialRandom` for constant
+probabilities and takes arbitrary countable vertex types for the probability instance. The model
+kernel accepts countable discrete labels, uses unordered label pairs for symmetry and takes a
+product prior on a finite vertex type. The posterior uses a countable sum, which is a finite sum
+when the label type is finite. The finite rescaling proof uses `normalizeWeights_const_mul`
+again and only requires a nonzero scale when there is an edge. Use the existing general
+posterior identities for the remaining finite-size overlap calculations.
+
+The non-edge error bound grew out of searches for “absolute difference between two
+finite products of factors in the unit interval bounded by sum of absolute differences of the
+factors” and “quadratic bound for exp negative x minus one plus x for nonnegative real x”.
+
+- Replaced the real common-bound `Finset.abs_prod_sub_prod_le_pow_mul_sum` with
+  `TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub` at three callers and in the
+  blueprint. The distinct per-coordinate bound now works over `SeminormedCommRing`.
+- Replaced `Real.exp_neg_le_one_sub_add_sq_div_two` with
+  `Real.exp_le_one_add_add_sq_div_two_of_nonpos` at both row-sum negative-moment callers.
+- Added `Real.abs_prod_one_sub_sub_exp_neg_sum_le` and its subset version.
+  The pinned homogeneous binomial bound `Real.exp_neg_mul_sub_one_sub_pow_le` uses a common
+  step with `u < 1` and bounds the error by `m u²/(1-u)`. The heterogeneous estimate allows
+  terms in the closed unit interval and gives the sharper bound `∑ x_i²/2`.
+- Octo at revision `f1bc3d4562ba9398cf77944da273f3336ad38096` returned the duplicate LML
+  product and exponential lemmas for the two searches above. The finite product versus exponential
+  search returned `Complex.tendsto_prod_one_add_exp`, a convergence theorem. Lean Explore returned
+  the complex exponential-product bound used in the CLT, with different factors. It found
+  `TauCeti.abs_prod_sub_prod_le_sum_abs_sub` and the nonpositive quadratic bound for the component
+  errors. The L¹ normalization search returned the existing LML
+  `MeasureTheory.integral_abs_div_integral_sub_div_integral_le`, which supplies normalization
+  using counting measure on the label type.
+
+Quality pass for the non-edge batch.
+
+- changed — Q1. Used Mathlib's exponential sum formula and tangent bound. The existing
+  measure-theoretic density perturbation lemma supplies the normalization argument.
+- changed — Q2. Deleted the two overlapping declarations and migrated their callers to the
+  pinned Tau Ceti normed-product and Taylor bounds.
+- changed — Q3. Weakened the per-factor bound to seminormed rings using
+  `TauCeti.norm_prod_le_prod_norm_of_nonempty`. The raw exponential estimate includes factors
+  at the endpoints. The normalized estimate needs just one label of positive weight with
+  strictly positive original factors, which ensures both normalizers are positive.
+  The error budget is inferred to be nonnegative from the hypotheses.
+- checked — Q4. Decidable equality is required to form an erased set or set difference.
+  The underlying estimate with identical index sets needs neither an enumeration nor
+  decidable equality.
+- checked — Q5. Taylor error, subset error and normalization are separate proofs.
+  The rate remark states explicitly the small-message-change assumption used to obtain
+  the printed order. The normalized result handles the empty product.
+
+Chapter 10 quality pass.
+
+- checked — Q1. Mathlib's binomial graph is homogeneous. Its Bernoulli and product measure
+  operations are sufficient for the new heterogeneous law. The derivative uses Mathlib's
+  quotient rule.
+- changed — Q2. Reused Tau Ceti normalization, centering and Bayes at atoms, and replaced
+  a second model-specific quotient derivative by the same proof used by the Potts theorem.
+- changed — Q3. Dropped symmetry from the derivative's hypotheses in favor of the required
+  column moment. The heterogeneous law needs countability for the common probability-one
+  event that every diagonal coordinate is absent. Strictly positive observation mass is needed
+  because Bayes' rule does not determine a posterior at a null atom.
+- checked — Q4. The graph kernel does not need an enumeration of vertices or labels.
+  Enumeration remains for the finite products and for conversion of the rescaled posterior to
+  finite real weights.
+- checked — Q5. Separate proofs handle the graph law, posterior and edge rescaling. The common
+  derivative proof and each application are below 50 proof lines.
+
+Octo's finite overlap search found `integral_posterior_pair_eq_integral_prod` and
+`measureReal_overlap_eq_integral_tsum_sq`. The latter already handles countable labels
+through an infinitely exchangeable overlap array. For finite-graph marginals, the pair-product
+diagonal formula `MeasureTheory.Measure.prod_real_diagonal` avoids creating an infinite array.
+The selected-label formula follows from `compProd_posterior_eq_map_swap` and the sections of
+the measurable agreement event. The maximum over permutations in (10.9) needs its own argument
+before it can pass through posterior averaging. For each fixed permutation, the conditional mean of
+`∑ᵢ μᵢ(π(sᵢ*))` is `∑ᵢ ∑ₐ μᵢ(a) μᵢ(π(a))`. Each inner sum is bounded by
+`∑ₐ μᵢ(a)²`, since a permutation preserves the squared norm. The identity permutation
+attains equality for the conditional means. Octo found `NTK.dotProduct_sq_le_mul_self`
+and Lean Explore found `Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self`.
+This reduces the limit with maximum outside the sum to controlling the deviation from
+its conditional mean uniformly over the finitely many permutations.
+
+Verification of this batch. The six changed Lean modules built in an isolated output tree,
+passed the Batteries lint driver, and the new mathematical declarations use only `propext`,
+`Classical.choice` and `Quot.sound`. Import-list and blueprint dependency checks passed.
+The full blueprint rendered after making the perceptron chapter's alpha heading safe in
+PDF bookmarks. The final Chapter 10 excerpt rendered with the variance citation. The
+repository-wide Lake build and compiled declaration registry check are pending. The book
+suite still has the documented Node 26 navigation failure. The same navigation tests passed
+in a temporary CommonJS directory.
+
+### Chapter 11, the spin glass game (lines 5255--5568)
+- P (11.1)--(11.3): the posterior is the Ising model, `p = 1 / (1 + e^{2 beta})`.
+- P (11.9)--(11.20): the `atanh` form of the pair-factor BP update (reuse Chapter 6 Ising recursions).
+- P (11.25)--(11.30): the linear stability threshold and its dense limit.
+- P (11.31)--(11.46): the exact identity behind the Onsager term where possible; the Taylor steps
+  are O (heuristic derivation; the algorithm is analysed by the state evolution theorem).
+- R (11.59)--(11.65): state evolution (Gaussian noise: `ampStateEvolution_ampBayesDenoiser`);
+  binary noise `J = +-1` instead of Gaussian is O (universality, not proved by the notes).
+
+### Chapter 12, AMP and state evolution (lines 5570--6606)
+- P (12.3)--(12.5): `(A A)_{ii} -> 1` for a GOE matrix.
+- P Theorem 17 (12.10)--(12.11) from `tendsto_measureReal_ampField_goeAction` at zero spike.
+- P (12.15), (12.48): joint state evolution of two iterates (not in the current theorem: needs the
+  covariance between times). Largest open item of this chapter.
+- P (12.49)--(12.55): the covariance map `g` is increasing and convex on `[0, q]`, so it is a
+  contraction toward `q` iff `E f'(sqrt q Z)^2 <= 1`.
+- P (12.56)--(12.62): `b_t = beta (1 - q_t)`; AT form of the criterion (the source omits `beta^2`).
+- O (12.63)--(12.65): 1RSB state evolution, cited.
+- P (12.66)--(12.76): change of variables for the spike; (12.81)--(12.84) posterior mean minimises the
+  mean squared error and Gaussian denoiser (R where present); Theorem 18 (R).
+- P (12.87)--(12.96): symmetric embedding of the Wishart/rectangular recursions (12.130)--(12.134).
+- P (12.101)--(12.103), (12.108)--(12.110): mutual information identity, AMP mean squared error limit.
+- O (12.111)--(12.115): the area-theorem argument is not rigorous as written; its conclusion is
+  `tendsto_integral_log_spikeWignerZ` plus I-MMSE.
+- P (12.116)--(12.129): the maximiser on the sphere is a top eigenvector; AMP fixed points are
+  eigenvectors; solutions of (12.126) (transition at `lambda = 1`). The BBP eigenvalue theorem is O.
+- P Section 12.7: proximal gradient step, soft threshold (Tau Ceti), an AMP fixed point minimises
+  the LASSO (12.154); ridge formulas (12.161)--(12.168), with the sign error in (12.164).
+- R/P Section 12.8: (12.171)--(12.172).
+
+### Chapter 13, planted colouring (lines 6613--6807)
+- P (13.1)--(13.6), planted-colouring edge fraction, (13.9) equivalent to Kesten--Stigum (and to the
+  Chapter 6 instability (6.24)).
+- P Section 13.2.3: inclusion--exclusion recursion for the probability that the root of a broadcast
+  tree is implied by the leaves (a rigorous finite statement).
+- O: contiguity, clustering, `c_r = q log q (1 + o(1))` unless the fixed-point analysis is short.
+
+### Chapter 14 (lines 6809--7016)
+- P (14.2): Legendre relations for `Psi(m) = sup (Sigma + m Phi)`; (14.3).
+- P survey propagation: the inclusion--exclusion forms of `n_nu`, `n_*`, `Z`, and the symmetric
+  `d`-regular formulas. O: that SP counts clusters, the colourability conjecture.
+- P Exercise 14.1 (random subcube model): first/second moment thresholds; a clean rigorous theorem.
+
+### Chapter 15, random energy model (lines 7018--7471)
+- P (15.3)--(15.12): the free energy of the REM, almost surely and in mean (both phases). Priority.
+- P (15.17)--(15.20) moment formula and lower bound; (15.23)--(15.29) the 1RSB algebra.
+- P (15.30)--(15.39): `E Y -> max 0 (1 - beta_c / beta)`; reuse the Poisson--Dirichlet files.
+- P Exercise 15.1 (p-spin moments; decorrelation as `p -> infinity`), 15.2 (second moment of `Y`),
+  15.3 (maximum of Gaussians; the denoising rule).
+- O: Carleman remark beyond citation; replica manipulations at non-integer `n`.
+
+#### Chapter 15 status (23 December 2026)
+
+Done, in `Gaussian/IidLogSumExp.lean` for any index type with `log |I| -> infinity`:
+- (15.11)--(15.12) in mean and in probability (blueprint `thm:inference-zk:rem-free-entropy`). The
+  REM is `t = beta / (2 sqrt (log 2))`; no separate theorem, since it would only instantiate.
+- Exercise 15.3, first part: the maximum of the Gaussians.
+- (15.3)--(15.8) by another approach: we bound `Z` from both sides and do not construct the limit
+  of the entropy density of each energy window.
+
+Open: (15.17)--(15.39), Exercises 15.1, 15.2, the denoising part of 15.3, almost sure convergence.
+
+#### Duplicates and generalizations (Chapter 15 audit)
+
+Octo queries (scope `repo:anhhuyalex/LML`): union bound for a maximum of sub-Gaussian variables;
+lower tail of a number of successes; lower bound on the standard Gaussian tail; sub-Gaussianity of
+a scaled Gaussian coordinate. Served revision `dfb33397`. Tau Ceti was searched with `grep`.
+
+Done:
+- A first draft proved its own Chebyshev bound on the number of successes; it was replaced by the
+  existing and sharper `measureReal_sum_le_le_exp`.
+- The finite lower bound holds for i.i.d. samples of any law, not only Gaussians.
+- The Gaussian tail lower bounds are in `MillsRatio.lean`.
+- New `HasSubgaussianMGF.measureReal_exists_ge_le`: union bound for a maximum, no independence.
+- `NTK.hasSubgaussianMGF_id_gaussianReal_zero_one` duplicated `hasSubgaussianMGF_id_gaussianReal`;
+  deleted, caller and blueprint changed.
+
+Kept, and why:
+- `measureReal_pi_log_sum_exp_lt_le` takes one law for all coordinates; no caller needs different
+  laws.
+- `NTK.prob_max_abs_gaussianReadout_ge_le` is two-sided and is not an instance of the one-sided
+  union bound.
+- The limit theorems are stated for the product measure; another i.i.d. standard Gaussian family
+  has the same joint law.
+
+### Chapter 16, linear estimation (lines 7479--8028)
+- P (16.10) identity, (16.14), AWGN and binary and perceptron output/input functions, the
+  Gauss--Bernoulli denoiser (16.25), soft threshold (16.84)--(16.89).
+- P (16.55)--(16.63): the algebra of the r-BP to G-AMP reduction, as exact identities.
+- O: (16.70) (Barbier et al., cited), (16.73)--(16.74) unless the derivative identities are short.
+
+### Chapter 17, perceptron (lines 8030--8146)
+- P the zero-temperature limit of `Z(beta)`; the noisy teacher posterior.
+- O: replica formula and capacity `0.83` (open, as the notes say), the phase values `1.245`, `1.493`.
+
+### Chapter 18, high-dimensional regression (lines 8148--end)
+- R Section 18.1 = Section 12.7. P (18.24)--(18.28): change of variables for correlated covariates.
+- P exact finite-size mean squared error of least squares for a Gaussian design (`alpha > 1`),
+  which proves the `E = Delta / (alpha - 1)` limit; minimum-norm solution for `alpha < 1`.
+
+Source errors checked by hand (details in the runner prompt): (11.26); the missing `beta^2` in (12.62);
+(12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).
+
+### Duplicates and generalizations in the Chapter 10 code (23 December 2026)
+
+Octo queries (scopes `repo:anhhuyalex/LML`, some also `mathlib`): derivative of normalized weights;
+l1 distance of normalized weights under relative errors; Bethe free entropy of a pairwise model;
+random graph with independent heterogeneous edges; posterior atom as normalized prior times
+likelihood; sum over vertices of `log (a * b ^ degree)`. Served revision `dfb33397`. Tau Ceti was
+searched with `grep`.
+
+Done:
+- The three `sum_abs_normalizeWeights_*` bounds were model-independent; they moved from
+  `BlockModelBP` to `NormalizedProduct.lean` (namespace `TauCeti`), and the one-sided one is public.
+- The derivative of normalized product weights now perturbs all factors (needed for (10.39)).
+- New generic `posterior_real_singleton_eq_normalizeWeights` (`Bayes/FinitePosterior.lean`);
+  `BlockModel.posterior_graphKernel_apply_singleton`, a restatement of Tau Ceti's
+  `posterior_apply_singleton_eq_div`, was deleted.
+- `TauCeti.hasDerivAt_log_sum_of_logDeriv` (`LogSumExpDeriv.lean`) generalizes
+  `hasDerivAt_log_sum_exp_add_mul`, which is now proved from it.
+- New `SimpleGraph.sum_log_mul_pow_degree`, used by the Potts and block-model Bethe free entropies.
+
+Kept, and why:
+- `map_mem_edgeSet_binomialRandom` could be stated for `independentEdgeMeasure` (independent, not
+  identically distributed edges). No caller needs different probabilities; do it when one appears.
+- `Potts.hasDerivAt_bp_update_uniform` is not an instance of `BlockModel.hasDerivAt_bpUpdate_const`:
+  the two updates agree only on normalized messages. Both use the general derivative.
+- `compProd_graphKernel_apply_singleton` stays: it is (10.5) with the edge product written out.

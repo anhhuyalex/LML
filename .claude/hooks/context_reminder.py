@@ -1,6 +1,6 @@
-"""PostToolUse / Stop hook: send one session a reminder once its context is large.
+"""PostToolUse / Stop hook: send chosen sessions a reminder once their context is large.
 
-Fires once per compaction cycle for `TARGET_SESSION`. The token count is the
+Fires once per compaction cycle for each session in `TARGET_SESSIONS`. The token count is the
 usage of the latest main-chain assistant message in the session transcript.
 Any error exits 0, so the session is never blocked.
 """
@@ -11,7 +11,10 @@ import json
 import os
 import sys
 
-TARGET_SESSION = "3f74bd93-7e6e-407c-8159-c5f26ea55cf9"
+TARGET_SESSIONS = {
+    "3f74bd93-7e6e-407c-8159-c5f26ea55cf9",
+    "80bd3ff5-52f3-417f-81c4-1be305530f82",
+}
 FIRE_AT = 320_000
 REARM_BELOW = 200_000
 CHUNK = 1 << 20
@@ -66,14 +69,15 @@ def context_tokens(path):
 
 def main():
     hook = json.load(sys.stdin)
-    if hook.get("session_id") != TARGET_SESSION or hook.get("agent_id"):
+    session = hook.get("session_id")
+    if session not in TARGET_SESSIONS or hook.get("agent_id"):
         return
     event = hook.get("hook_event_name")
     if event not in ("PostToolUse", "Stop"):
         return
 
     os.makedirs(STATE_DIR, exist_ok=True)
-    base = os.path.join(STATE_DIR, TARGET_SESSION)
+    base = os.path.join(STATE_DIR, session)
     with open(base + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)  # tool calls run in parallel
         tokens = context_tokens(hook["transcript_path"])

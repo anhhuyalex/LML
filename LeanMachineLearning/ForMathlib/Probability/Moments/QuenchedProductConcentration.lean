@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductPerturbation
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Analysis.Normed.Ring.ProdSubProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 
 /-!
@@ -57,8 +57,11 @@ theorem abs_integral_prod_sub_prod_le {X : S → Ω → ℝ} {c : S → ℝ} {C 
       ≤ ∫ ω, C ^ (Fintype.card S - 1) * ∑ s, |X s ω - c s| ∂μ := by
         refine integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _)
           ((integrable_finsetSum _ fun s _ => hbd s).const_mul _) (ae_of_all _ fun ω => ?_)
-        simpa using abs_prod_sub_prod_le_pow_mul_sum (s := (univ : Finset S)) (a := fun s => X s ω)
-          (b := c) (D := C) (fun s _ => hXb s ω) (fun s _ => hc s)
+        simpa only [card_univ, Real.norm_eq_abs] using
+          TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub (univ : Finset S)
+            (a := fun s => X s ω) (b := c)
+            (fun s _ => by simpa only [Real.norm_eq_abs] using hXb s ω)
+            (fun s _ => by simpa only [Real.norm_eq_abs] using hc s)
     _ = _ := by
         rw [integral_const_mul, integral_finsetSum _ fun s _ => hbd s]
 

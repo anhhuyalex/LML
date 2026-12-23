@@ -153,6 +153,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexPr
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexSqrtBoundary
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
@@ -219,6 +220,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermod
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
@@ -553,6 +555,7 @@ public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
+public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
 public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraphConcentration
@@ -563,6 +566,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Configura
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FixedCardinalityTransfer
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.IndependentEdgeMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
@@ -602,6 +606,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IMMSEFiniteMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IidLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentFieldCombination
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentLinearForms
@@ -857,12 +862,16 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Attracti
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheFreeEntropy
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheVariational
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BlockModel
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BlockModelBP
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BlockModelLearning
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraph
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphBethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphIndependentSet
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatching
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatchingRegular
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.LogSupermodularBethe
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsAnnealed
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsBP

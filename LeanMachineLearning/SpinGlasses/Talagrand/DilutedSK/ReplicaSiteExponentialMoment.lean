@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExponentialMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteExponentialMoment
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
 
 /-!
 # One-site moments of the replica Gibbs measure tilted by the overlap
@@ -46,8 +47,11 @@ theorem abs_sum_prod_update_sub_le {f : κ → ℝ → ℝ} {D : ℝ} (hb : ∀ 
     Nat.sub_add_cancel (Fintype.card_pos_iff.2 ⟨l⟩)
   rw [← sum_sub_distrib, sum_eq_single i]
   · simp only [Function.update_self]
-    refine (Finset.abs_prod_sub_prod_le_pow_mul_sum (s := univ) (fun m _ => hb m _)
-      (fun m _ => hb m _)).trans ?_
+    simp only [← Real.norm_eq_abs]
+    refine (TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub univ
+      (fun m _ => by simpa only [Real.norm_eq_abs] using hb m _)
+      (fun m _ => by simpa only [Real.norm_eq_abs] using hb m _)).trans ?_
+    simp only [Real.norm_eq_abs]
     rw [card_univ, sum_eq_single l]
     · simp only [Function.update_self]
       calc D ^ (Fintype.card κ - 1) * |f l y - f l x| ≤ D ^ (Fintype.card κ - 1) * (D * |y - x|) :=

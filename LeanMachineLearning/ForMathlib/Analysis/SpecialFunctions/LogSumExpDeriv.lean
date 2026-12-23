@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
 
 /-!
 # Derivative of the log-partition function in a tilt parameter, as an explicit ratio of sums
@@ -20,7 +21,9 @@ the Gibbs average of `b`. With the convexity of this function in `s`
 (`convexOn_log_sum_exp_add_mul`) it is the finite-volume input of every
 "derivative of the pressure converges" argument. The measure-theoretic form with the Boltzmann
 measure written as `Measure.count.tilted` is `MeasureTheory.hasDerivAt_log_sum_exp_path`.
-The derivative of a Gibbs average is the Gibbs covariance
+Both are instances of `TauCeti.hasDerivAt_log_sum_of_logDeriv`: for any positive or signed weights
+with nonzero sum, the derivative of the log of the sum is the average of the logarithmic
+derivatives under the normalized weights. The derivative of a Gibbs average is the Gibbs covariance
 (`hasDerivAt_sum_exp_add_mul_mul_div`).
 
 In the field variable `y : α → ℝ` (section `Gradient`): `hasFDerivAt_log_sum_exp` (the gradient
@@ -31,6 +34,16 @@ is the Gibbs weight vector), `fderiv_log_sum_exp_single` and `fderiv_fderiv_log_
 @[expose] public section
 
 open Finset
+
+/-- **The derivative of a log-partition function**: if each weight `F t` has logarithmic
+derivative `g t` at `x`, then `log ∑ t, F t` has as derivative the average of `g` under the
+normalized weights. -/
+theorem TauCeti.hasDerivAt_log_sum_of_logDeriv {ι : Type*} [Fintype ι] {F : ι → ℝ → ℝ} {g : ι → ℝ}
+    {x : ℝ} (hF : ∀ t, HasDerivAt (F t) (F t x * g t) x) (h0 : ∑ t, F t x ≠ 0) :
+    HasDerivAt (fun y => Real.log (∑ t, F t y))
+      (∑ t, TauCeti.normalizeWeights (fun s => F s x) t * g t) x := by
+  refine ((HasDerivAt.fun_sum fun t _ => hF t).log h0).congr_deriv ?_
+  simp only [TauCeti.normalizeWeights_apply, sum_div, div_mul_eq_mul_div]
 
 /-- Derivative of a sum of exponentially tilted terms in the tilt parameter. -/
 theorem hasDerivAt_sum_exp_add_mul_mul {α : Type*} [Fintype α] (d b f : α → ℝ) (s : ℝ) :
@@ -45,9 +58,12 @@ theorem hasDerivAt_log_sum_exp_add_mul {α : Type*} [Fintype α] [Nonempty α] (
     (s : ℝ) :
     HasDerivAt (fun r : ℝ => Real.log (∑ x, Real.exp (d x + r * b x)))
       ((∑ x, Real.exp (d x + s * b x) * b x) / ∑ x, Real.exp (d x + s * b x)) s := by
-  have hS := hasDerivAt_sum_exp_add_mul_mul d b (fun _ => 1) s
-  simp only [mul_one, one_mul] at hS
-  exact hS.log (Finset.sum_pos (fun x _ => Real.exp_pos _) univ_nonempty).ne'
+  have h (x : α) : HasDerivAt (fun r : ℝ => Real.exp (d x + r * b x))
+      (Real.exp (d x + s * b x) * b x) s :=
+    ((hasDerivAt_mul_const (b x)).const_add (d x)).exp
+  refine (TauCeti.hasDerivAt_log_sum_of_logDeriv h
+    (sum_pos (fun x _ => Real.exp_pos _) univ_nonempty).ne').congr_deriv ?_
+  simp only [TauCeti.normalizeWeights_apply, sum_div, div_mul_eq_mul_div]
 
 /-- **Derivative of a Gibbs average in a tilt parameter** (fluctuation--dissipation for finite
 sums): the derivative of `⟨f⟩_s` for the weights `exp (d x + s b x)` is the covariance

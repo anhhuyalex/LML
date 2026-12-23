@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductPerturbation
+public import TauCeti.Analysis.Normed.Ring.ProdSubProd
 
 /-!
 # Perturbation of monomials
@@ -30,8 +30,11 @@ theorem abs_prod_pow_sub_prod_pow_le {a b : J → ℝ} {C : ℝ} (ha : ∀ j, |a
   have hprod : ∀ c : J → ℝ, ∏ j, c j ^ μ j = ∏ l : (Σ j, Fin (μ j)), c l.1 := fun c => by
     rw [Fintype.prod_sigma]
     simp [Finset.prod_const]
-  have h := abs_prod_sub_prod_le_pow_mul_sum (s := (univ : Finset (Σ j, Fin (μ j))))
-    (a := fun l => a l.1) (b := fun l => b l.1) (D := C) (fun l _ => ha _) (fun l _ => hb _)
+  have h := TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub
+    (univ : Finset (Σ j, Fin (μ j))) (a := fun l => a l.1) (b := fun l => b l.1)
+    (fun l _ => by simpa only [Real.norm_eq_abs] using ha l.1)
+    (fun l _ => by simpa only [Real.norm_eq_abs] using hb l.1)
+  simp only [Real.norm_eq_abs] at h
   rw [hprod a, hprod b]
   have hcard : (univ : Finset (Σ j, Fin (μ j))).card = ∑ j, μ j := by simp
   rw [hcard] at h
