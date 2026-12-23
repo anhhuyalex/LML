@@ -93,26 +93,21 @@ end Replicas
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-/-- The magnetization `n_k(σ)` along the pattern `k` without the site `i₀`. -/
-local notation "cavityMag[" a ", " i₀ ", " k "; " σ "]" =>
-  hopfieldMagnetization (fun i j => a (i, j)) σ k -
-    ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι
-
 omit [Fintype κ] in
 /-- Averages of the magnetization without one site, in terms of the magnetization. -/
 private theorem integral_magnetization_sub_entry_eq (ν : Measure (ι → ℤˣ)) [IsProbabilityMeasure ν]
     (a : ι × κ → ℤˣ) (i₀ : ι) (k : κ) :
-    ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ] ∂ν =
+    ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ] ∂ν =
         ∫ σ, ((σ i₀ : ℤ) : ℝ) * hopfieldMagnetization (fun i j => a (i, j)) σ k ∂ν -
           ((a (i₀, k) : ℤ) : ℝ) / Fintype.card ι ∧
-      ∫ σ, cavityMag[a, i₀, k; σ] ∂ν = ∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k ∂ν -
+      ∫ σ, cavityMag[ι; a, i₀, k; σ] ∂ν = ∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k ∂ν -
           ((a (i₀, k) : ℤ) : ℝ) / Fintype.card ι * ∫ σ, ((σ i₀ : ℤ) : ℝ) ∂ν ∧
-      ∫ σ, cavityMag[a, i₀, k; σ] ^ 2 ∂ν =
+      ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 2 ∂ν =
         ∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k ^ 2 ∂ν -
           2 * ((a (i₀, k) : ℤ) : ℝ) / Fintype.card ι *
             ∫ σ, ((σ i₀ : ℤ) : ℝ) * hopfieldMagnetization (fun i j => a (i, j)) σ k ∂ν +
           (Fintype.card ι : ℝ)⁻¹ ^ 2 ∧
-      ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ] ^ 2 ∂ν =
+      ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ] ^ 2 ∂ν =
         ∫ σ, ((σ i₀ : ℤ) : ℝ) * hopfieldMagnetization (fun i j => a (i, j)) σ k ^ 2 ∂ν -
           2 * ((a (i₀, k) : ℤ) : ℝ) / Fintype.card ι *
             ∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k ∂ν +
@@ -157,13 +152,13 @@ theorem abs_integral_entry_mul_spin_mul_magnetization_sub_le (i₀ : ι) (k : κ
           (∫ σ, ((σ i₀ : ℤ) : ℝ) * hopfieldMagnetization (fun i j => a (i, j)) σ k
             ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) ^ 2) ∂Q| ≤
       7 * 2 ^ 7 * |β| ^ 3 * Real.exp (4 * |β|) *
-        ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
+        ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
   have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.units_cast_sq _
   have hprob : ∀ a : ι × κ → ℤˣ,
       IsProbabilityMeasure hopfieldGibbs[β, h, fun i j => a (i, j)] := fun a =>
     isProbabilityMeasure_tilted .of_finite
   have H := abs_integral_entry_mul_integral_hopfieldGibbs_sub_le (R := Unit) i₀ k hQ β h
-    (Ψ := fun a τ => ((τ () i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ ()])
+    (Ψ := fun a τ => ((τ () i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ ()])
     (fun a u τ => by rw [hopfieldMagnetization_sub_entry_update]) (fun a τ => by
       rw [abs_mul, abs_unit_intCast, one_mul, Fintype.sum_unique])
   refine le_trans (le_of_eq ?_) (H.trans_eq (by norm_num))
@@ -172,14 +167,14 @@ theorem abs_integral_entry_mul_spin_mul_magnetization_sub_le (i₀ : ι) (k : κ
       ← integral_sub .of_finite .of_finite]
     refine integral_congr_ae (.of_forall fun a => ?_)
     beta_reduce
-    rw [integral_pi_eval _ () (fun σ => ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ])
+    rw [integral_pi_eval _ () (fun σ => ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ])
       (measurable_of_finite _).aestronglyMeasurable, (integral_magnetization_sub_entry_eq _ _ _
           _).1]
     linear_combination (Fintype.card ι : ℝ)⁻¹ * Int.units_cast_sq (R := ℝ) (a (i₀, k))
   · rw [← integral_const_mul]
     refine integral_congr_ae (.of_forall fun a => ?_)
     refine .trans ?_ (integral_pi_one_mul_centred_sum_eq _ hσ
-      (fun σ => cavityMag[a, i₀, k; σ]) β).symm
+      (fun σ => cavityMag[ι; a, i₀, k; σ]) β).symm
     obtain ⟨e1, -, e2, -⟩ := integral_magnetization_sub_entry_eq
       hopfieldGibbs[β, h, fun i j => a (i, j)] a i₀ k
     rw [e1, e2]
@@ -192,29 +187,29 @@ private theorem abs_integral_entry_mul_integral_hopfieldGibbs_le {R : Type*} [Fi
       ∫ a, ∫ u, G (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ) ∂Q = ∫ a, G a ∂Q)
     (β : ℝ) (h : ι → ℝ) {Ψ : (ι × κ → ℤˣ) → (R → ι → ℤˣ) → ℝ}
     (hΨu : ∀ a u τ, Ψ (update a (i₀, k) u) τ = Ψ a τ)
-    (hΨ : ∀ a τ, |Ψ a τ| ≤ ∑ r, |cavityMag[a, i₀, k; τ r]|) :
+    (hΨ : ∀ a τ, |Ψ a τ| ≤ ∑ r, |cavityMag[ι; a, i₀, k; τ r]|) :
     |∫ a, ((a (i₀, k) : ℤ) : ℝ) *
         ∫ τ, Ψ a τ ∂(Measure.pi fun _ : R => hopfieldGibbs[β, h, fun i j => a (i, j)]) ∂Q| ≤
       (7 * (Fintype.card R + 1) ^ 7 * |β| ^ 3 * Real.exp (4 * |β|) + 2 * Fintype.card R ^ 2 * |β|) *
-        ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 2 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
+        ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 2 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
   have hprob : ∀ a : ι × κ → ℤˣ,
       IsProbabilityMeasure hopfieldGibbs[β, h, fun i j => a (i, j)] := fun a =>
     isProbabilityMeasure_tilted .of_finite
   have H := abs_integral_entry_mul_integral_hopfieldGibbs_sub_le i₀ k hQ β h hΨu hΨ
-  have h4 : ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤
-      ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 2 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q :=
+  have h4 : ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤
+      ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 2 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q :=
     integral_mono .of_finite .of_finite fun a => integral_mono .of_finite .of_finite fun σ => by
       have h1 := abs_hopfieldMagnetization_sub_entry_le_one a i₀ k σ
       have h2 := (sq_le_one_iff_abs_le_one _).2 h1
-      nlinarith only [h2, sq_nonneg (cavityMag[a, i₀, k; σ])]
+      nlinarith only [h2, sq_nonneg (cavityMag[ι; a, i₀, k; σ])]
   have h5 := norm_integral_le_of_norm_le (μ := Q) (f := fun a => ∫ τ, Ψ a τ *
-      (∑ r, β * ((τ r i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ r] -
-        Fintype.card R * ∫ σ, β * ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ]
+      (∑ r, β * ((τ r i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ r] -
+        Fintype.card R * ∫ σ, β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]
           ∂hopfieldGibbs[β, h, fun i j => a (i, j)])
       ∂(Measure.pi fun _ : R => hopfieldGibbs[β, h, fun i j => a (i, j)])) .of_finite
     (.of_forall fun a => abs_integral_pi_mul_sum_sub_le hopfieldGibbs[β, h, fun i j => a (i, j)]
-      (U := fun σ => β * ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ])
-      (g := fun σ => |cavityMag[a, i₀, k; σ]|) (abs_nonneg β)
+      (U := fun σ => β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ])
+      (g := fun σ => |cavityMag[ι; a, i₀, k; σ]|) (abs_nonneg β)
       (fun σ => by rw [abs_mul, abs_mul, abs_unit_intCast, mul_one]) (hΨ a))
   simp only [sq_abs, integral_const_mul, Real.norm_eq_abs] at h5
   have h6 := mul_le_mul_of_nonneg_left h4 (by positivity :
@@ -228,7 +223,7 @@ omit [DecidableEq ι] [DecidableEq κ] in
 private theorem integral_entry_mul_spin_mul_magnetization_eq
     (i₀ : ι) (k : κ) (β : ℝ) (h : ι → ℝ) {s b : (ι × κ → ℤˣ) → ℝ}
     (hs : ∀ a, s a = ∫ σ, ((σ i₀ : ℤ) : ℝ) ∂hopfieldGibbs[β, h, fun i j => a (i, j)])
-    (hb : ∀ a, b a = ∫ σ, cavityMag[a, i₀, k; σ] ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) :
+    (hb : ∀ a, b a = ∫ σ, cavityMag[ι; a, i₀, k; σ] ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) :
     ∫ a, ((a (i₀, k) : ℤ) : ℝ) * (s a *
         ∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k
           ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) ∂Q =
@@ -250,8 +245,8 @@ omit [DecidableEq ι] [DecidableEq κ] in
 private theorem integral_cavity_terms_eq
     (i₀ : ι) (k : κ) (β : ℝ) (h : ι → ℝ) {s b A : (ι × κ → ℤˣ) → ℝ}
     (hs : ∀ a, s a = ∫ σ, ((σ i₀ : ℤ) : ℝ) ∂hopfieldGibbs[β, h, fun i j => a (i, j)])
-    (hb : ∀ a, b a = ∫ σ, cavityMag[a, i₀, k; σ] ∂hopfieldGibbs[β, h, fun i j => a (i, j)])
-    (hA : ∀ a, A a = ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ]
+    (hb : ∀ a, b a = ∫ σ, cavityMag[ι; a, i₀, k; σ] ∂hopfieldGibbs[β, h, fun i j => a (i, j)])
+    (hA : ∀ a, A a = ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]
       ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) :
     β * ∫ a, ((∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k
               ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) ^ 2 +
@@ -261,7 +256,7 @@ private theorem integral_cavity_terms_eq
                 ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) *
               ∫ σ, ((σ i₀ : ℤ) : ℝ) * hopfieldMagnetization (fun i j => a (i, j)) σ k
                 ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) ∂Q =
-      ∫ a, β * (b a ^ 2 + s a * ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ] ^ 2
+      ∫ a, β * (b a ^ 2 + s a * ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ] ^ 2
           ∂hopfieldGibbs[β, h, fun i j => a (i, j)] - 2 * s a * b a * A a) ∂Q +
         2 * β * (Fintype.card ι : ℝ)⁻¹ * (∫ a, ((a (i₀, k) : ℤ) : ℝ) * (s a * b a) ∂Q -
           ∫ a, ((a (i₀, k) : ℤ) : ℝ) * (s a * s a * A a) ∂Q) := by
@@ -319,52 +314,52 @@ theorem abs_integral_entry_mul_spin_mul_integral_magnetization_sub_le (i₀ : ι
               ∫ σ, ((σ i₀ : ℤ) : ℝ) * hopfieldMagnetization (fun i j => a (i, j)) σ k
                 ∂hopfieldGibbs[β, h, fun i j => a (i, j)]) ∂Q| ≤
       7 * 3 ^ 7 * |β| ^ 3 * Real.exp (4 * |β|) *
-          ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q +
+          ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q +
         2 * |β| * (7 * (3 ^ 7 + 4 ^ 7) * |β| ^ 3 * Real.exp (4 * |β|) + 26 * |β|) *
           (Fintype.card ι : ℝ)⁻¹ *
-          ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 2 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
+          ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 2 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
   have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.units_cast_sq _
   have hprob : ∀ a : ι × κ → ℤˣ,
       IsProbabilityMeasure hopfieldGibbs[β, h, fun i j => a (i, j)] := fun a =>
     isProbabilityMeasure_tilted .of_finite
   set s : (ι × κ → ℤˣ) → ℝ := fun a => ∫ σ, ((σ i₀ : ℤ) : ℝ) ∂hopfieldGibbs[β, h, fun i j =>
     a (i, j)]
-  set b : (ι × κ → ℤˣ) → ℝ := fun a => ∫ σ, cavityMag[a, i₀, k; σ]
+  set b : (ι × κ → ℤˣ) → ℝ := fun a => ∫ σ, cavityMag[ι; a, i₀, k; σ]
     ∂hopfieldGibbs[β, h, fun i j => a (i, j)]
-  set A : (ι × κ → ℤˣ) → ℝ := fun a => ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ]
+  set A : (ι × κ → ℤˣ) → ℝ := fun a => ∫ σ, ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]
     ∂hopfieldGibbs[β, h, fun i j => a (i, j)]
   have hu2 : ∀ (a : ι × κ → ℤˣ) (u : ℤˣ) (τ : Fin 2 → ι → ℤˣ),
-      ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[update a (i₀, k) u, i₀, k; τ 1] =
-        ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ 1] := fun a u τ => by
+      ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[ι; update a (i₀, k) u, i₀, k; τ 1] =
+        ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 1] := fun a u τ => by
     rw [hopfieldMagnetization_sub_entry_update]
   have hb2 : ∀ (a : ι × κ → ℤˣ) (τ : Fin 2 → ι → ℤˣ),
-      |((τ 0 i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ 1]| ≤ ∑ r, |cavityMag[a, i₀, k; τ r]| :=
+      |((τ 0 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 1]| ≤ ∑ r, |cavityMag[ι; a, i₀, k; τ r]| :=
     fun a τ => by
       rw [abs_mul, abs_unit_intCast, one_mul]
-      exact Finset.single_le_sum (f := fun r => |cavityMag[a, i₀, k; τ r]|)
+      exact Finset.single_le_sum (f := fun r => |cavityMag[ι; a, i₀, k; τ r]|)
         (fun _ _ => abs_nonneg _) (Finset.mem_univ 1)
   have H := abs_integral_entry_mul_integral_hopfieldGibbs_sub_le (R := Fin 2) i₀ k hQ β h
-    (Ψ := fun a τ => ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ 1]) hu2 hb2
+    (Ψ := fun a τ => ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 1]) hu2 hb2
   have H2 := abs_integral_entry_mul_integral_hopfieldGibbs_le (R := Fin 2) i₀ k hQ β h
-    (Ψ := fun a τ => ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ 1]) hu2 hb2
+    (Ψ := fun a τ => ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 1]) hu2 hb2
   have H3 := abs_integral_entry_mul_integral_hopfieldGibbs_le (R := Fin 3) i₀ k hQ β h
     (Ψ := fun a τ => ((τ 0 i₀ : ℤ) : ℝ) * ((τ 1 i₀ : ℤ) : ℝ) *
-      (((τ 2 i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ 2]))
+      (((τ 2 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 2]))
     (fun a u τ => by rw [hopfieldMagnetization_sub_entry_update]) (fun a τ => by
       rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, abs_unit_intCast, one_mul,
         one_mul, one_mul]
-      exact Finset.single_le_sum (f := fun r => |cavityMag[a, i₀, k; τ r]|)
+      exact Finset.single_le_sum (f := fun r => |cavityMag[ι; a, i₀, k; τ r]|)
         (fun _ _ => abs_nonneg _) (Finset.mem_univ 2))
-  have e2 : ∀ a : ι × κ → ℤˣ, ∫ τ : Fin 2 → ι → ℤˣ, ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ 1]
+  have e2 : ∀ a : ι × κ → ℤˣ, ∫ τ : Fin 2 → ι → ℤˣ, ((τ 0 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 1]
       ∂(Measure.pi fun _ => hopfieldGibbs[β, h, fun i j => a (i, j)]) = s a * b a := fun a =>
-    integral_pi_two_mul _ (fun σ : ι → ℤˣ => ((σ i₀ : ℤ) : ℝ)) fun σ => cavityMag[a, i₀, k; σ]
+    integral_pi_two_mul _ (fun σ : ι → ℤˣ => ((σ i₀ : ℤ) : ℝ)) fun σ => cavityMag[ι; a, i₀, k; σ]
   have e3 : ∀ a : ι × κ → ℤˣ, ∫ τ : Fin 3 → ι → ℤˣ, ((τ 0 i₀ : ℤ) : ℝ) * ((τ 1 i₀ : ℤ) : ℝ) *
-      (((τ 2 i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ 2])
+      (((τ 2 i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ 2])
       ∂(Measure.pi fun _ => hopfieldGibbs[β, h, fun i j => a (i, j)]) = s a * s a * A a := fun a =>
     integral_pi_three_mul _ (fun σ : ι → ℤˣ => ((σ i₀ : ℤ) : ℝ)) (fun σ => ((σ i₀ : ℤ) : ℝ))
-      fun σ => ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ]
+      fun σ => ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]
   have e4 := fun a : ι × κ → ℤˣ => integral_pi_two_mul_centred_sum_eq
-    hopfieldGibbs[β, h, fun i j => a (i, j)] hσ (fun σ => cavityMag[a, i₀, k; σ]) β
+    hopfieldGibbs[β, h, fun i j => a (i, j)] hσ (fun σ => cavityMag[ι; a, i₀, k; σ]) β
   simp only [e2, Fintype.card_fin, Nat.cast_ofNat] at H H2
   simp only [e3, Fintype.card_fin, Nat.cast_ofNat] at H3
   rw [integral_entry_mul_spin_mul_magnetization_eq i₀ k β h (fun _ => rfl) fun _ => rfl,

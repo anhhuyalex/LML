@@ -20,7 +20,7 @@ independent copies `S(x, y) = ∑ i, v i x * v i y` satisfies
 
 ## Main results
 
-* `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral_of_bounded`
+* `MeasureTheory.integral_prod_sq_sum_mul_eq_sum_sum_sq_integral`
 * `MeasureTheory.integral_prod_sq_sum_mul_sub_const`
 * `MeasureTheory.sum_sum_sq_integral_mul_sub_nonneg`
 * `MeasureTheory.integral_prod_sq_sum_mul_sub_const_le_add_card`
@@ -34,15 +34,6 @@ namespace MeasureTheory
 
 variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {T : Measure α} [IsProbabilityMeasure T]
   {v : ι → α → ℝ} {R : ℝ}
-
-/-- **Mean overlap of two independent replicas** of bounded measurable features:
-`∫ ∑ i, v i x * v i y = ∑ i, (∫ v i)²`. This is
-`integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` with integrability from boundedness. -/
-theorem integral_prod_sum_mul_eq_sum_sq_integral_of_bounded (hv : ∀ i, Measurable (v i))
-    (hR : ∀ i x, |v i x| ≤ R) :
-    ∫ p : α × α, ∑ i, v i p.1 * v i p.2 ∂T.prod T = ∑ i, (∫ x, v i x ∂T) ^ 2 :=
-  integral_prod_sum_mul_eq_sum_sq_integral_of_integrable T Finset.univ v
-    fun i _ => integrable_of_measurable_bound (hv i) (hR i)
 
 /-- **Second moment of the overlap of two independent replicas** of square integrable features:
 `∫ (∑ i, v i x * v i y)² = ∑ i, ∑ j, (∫ v i * v j)²`. It is the mean overlap of the products

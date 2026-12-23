@@ -98,51 +98,55 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι →
-      let G : Ω → Measure (ι → ℤˣ) := fun ω =>
-        Measure.count.tilted fun σ => -hopfieldHamiltonian β (fun _ => h) (fun i l => ζ (i, l) ω) σ
-      let mag : Ω → (ι → ℤˣ) → EuclideanSpace ℝ κ := fun ω =>
-        hopfieldMagnetization fun i l => ζ (i, l) ω
-      ∫ ω, ∫ σ, (∑ j ∈ Finset.univ.filter (· ≠ k₀), mag ω σ j ^ 2 -
-          ∫ ω', ∫ τ, ∑ j ∈ Finset.univ.filter (· ≠ k₀), mag ω' τ j ^ 2 ∂G ω' ∂P) ^ (2 * k)
-          ∂G ω ∂P ≤ √(K * k / Fintype.card ι) ^ k ∧
-      (∀ j : κ, ∫ ω, ∫ σ, (mag ω σ j - ∫ ω', ∫ τ, mag ω' τ j ∂G ω' ∂P) ^ (2 * k) ∂G ω ∂P ≤
-        √(K * k / Fintype.card ι) ^ k) ∧
-      ∫ ω, ∫ s, (∑ j ∈ Finset.univ.filter (· ≠ k₀), mag ω s.1 j * mag ω s.2 j -
-          ∫ ω', ∫ t, ∑ j ∈ Finset.univ.filter (· ≠ k₀), mag ω' t.1 j * mag ω' t.2 j
-            ∂(G ω').prod (G ω') ∂P) ^ (2 * k) ∂(G ω).prod (G ω) ∂P ≤
+      ∫ ω, ∫ σ, (∑ j ∈ Finset.univ.filter (· ≠ k₀), hopfieldMagnetization (fun i l => ζ (i, l) ω) σ
+          j ^ 2 -
+          hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀]) ^ (2 * k) ∂hopfieldGibbs[β, fun _ => h,
+              fun i l => ζ (i, l) ω] ∂P ≤
         √(K * k / Fintype.card ι) ^ k ∧
-      (∀ j : κ, j ≠ k₀ → ∫ ω, ∫ σ, mag ω σ j ^ (2 * k) ∂G ω ∂P ≤
-        √(K * k / Fintype.card ι) ^ k) := by
+      (∀ j : κ, ∫ ω, ∫ σ, (hopfieldMagnetization (fun i l => ζ (i, l) ω) σ j -
+          hopfieldMeanMagnetization[P, β, fun _ => h, ζ; j]) ^ (2 * k) ∂hopfieldGibbs[β, fun _ => h,
+              fun i l => ζ (i, l) ω] ∂P ≤
+        √(K * k / Fintype.card ι) ^ k) ∧
+      ∫ ω, ∫ s, (∑ j ∈ Finset.univ.filter (· ≠ k₀),
+            hopfieldMagnetization (fun i l => ζ (i, l) ω) s.1 j * hopfieldMagnetization (fun i l =>
+                ζ (i, l) ω) s.2 j -
+          hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀]) ^ (2 * k)
+          ∂(hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω]).prod
+            hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ≤ √(K * k / Fintype.card ι) ^ k ∧
+      (∀ j : κ, j ≠ k₀ → ∫ ω, ∫ σ, hopfieldMagnetization (fun i l => ζ (i, l) ω) σ j ^ (2 * k)
+          ∂hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ≤ √(K * k / Fintype.card ι) ^ k)
+              := by
   obtain ⟨L₁, hL₁, h1⟩ := exists_const_integral_magnetizationGibbs_overlap_sub_pow_le.{u, v, w}
   obtain ⟨L₂, hL₂, h2⟩ := exists_const_integral_magnetizationGibbs_coord_pow_le.{u, v, w}
   refine ⟨max L₁ L₂, hL₁.trans (le_max_left _ _), fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K₁, hK₁, h1'⟩ := h1 hβ hh hm hroot
   obtain ⟨K₂, hK₂, h2'⟩ := h2 hβ hh hm hroot
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN G mag
-  have hLβ : ∀ L', 1 ≤ L' → L' ≤ max L₁ L₂ →
-      (Fintype.card κ : ℝ) ≤ m ^ 4 / (L' * β) * Fintype.card ι := fun L' h1L h2L => by
-    refine hload.trans ?_
-    gcongr
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN
+  let G : Ω → Measure (ι → ℤˣ) := fun ω => hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω]
+  let mag : Ω → (ι → ℤˣ) → EuclideanSpace ℝ κ := fun ω => hopfieldMagnetization fun i l => ζ (i, l)
+      ω
+  have hLβ (L' : ℝ) (h1L : 1 ≤ L') (h2L : L' ≤ max L₁ L₂) :
+      (Fintype.card κ : ℝ) ≤ m ^ 4 / (L' * β) * Fintype.card ι :=
+    hopfield_load_mono (one_pos.trans_le h1L) h2L (one_pos.trans hβ) (Nat.cast_nonneg _) hload
   have hK : ∀ K', K' ≤ max K₁ K₂ → 0 < K' →
       √(K' * k / Fintype.card ι) ^ k ≤ √(max K₁ K₂ * k / Fintype.card ι) ^ k :=
     fun K' hle hK' => by gcongr
   -- one-replica and two-replica transfer of integrals from `G'` to the spins
   have t1 : ∀ ω {g : EuclideanSpace ℝ κ → ℝ}, Measurable g →
       ∫ z, g z ∂hopfieldMagnetizationGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) =
+        patternRows[ζ, ω] =
       ∫ σ, g (mag ω σ) ∂G ω := fun ω g hg =>
     integral_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN hg.stronglyMeasurable
   have t2 : ∀ ω {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}, Measurable g →
       ∫ p, g p ∂(hopfieldMagnetizationGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
+        patternRows[ζ, ω]).prod
         (hopfieldMagnetizationGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) =
+        patternRows[ζ, ω]) =
       ∫ s, g (mag ω s.1, mag ω s.2) ∂(G ω).prod (G ω) := fun ω g hg =>
     integral_prod_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN
       hg.stronglyMeasurable
   have hS := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
-  dsimp only at hS
   obtain ⟨hU, hZ, hV⟩ := hS
   refine ⟨?_, fun j => ?_, ?_, fun j hj => ?_⟩
   · -- (4.169)
@@ -179,16 +183,19 @@ implicitly for the square roots in (4.180); here `s` is any set of patterns (the
 theorem hopfieldGibbs_overlap_parameters_le (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1) (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P)
     (β h : ℝ) (s : Finset κ) :
-    let G : Ω → Measure (ι → ℤˣ) := fun ω => Measure.count.tilted fun σ =>
-      -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ
-    let r := ∫ ω, ∫ x, ∑ k ∈ s, hopfieldMagnetization (fun l k => ζ (l, k) ω) x.1 k *
-      hopfieldMagnetization (fun l k => ζ (l, k) ω) x.2 k ∂((G ω).prod (G ω)) ∂P
-    let ρ := ∫ ω, ∫ σ, ∑ k ∈ s, hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k ^ 2 ∂(G ω) ∂P
-    let q := ∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
-      ∂((G ω).prod (G ω)) ∂P
-    0 ≤ r ∧ r ≤ ρ ∧ |q| ≤ 1 := by
-  intro G r ρ q
-  have hb := fun ω => integral_prod_sum_mul_nonneg_and_le (G ω) s
+    0 ≤ ∫ ω, ∫ x, ∑ k ∈ s, hopfieldMagnetization (fun i l => ζ (i, l) ω) x.1 k *
+        hopfieldMagnetization (fun i l => ζ (i, l) ω) x.2 k
+        ∂(hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω]).prod
+          hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ∧
+      ∫ ω, ∫ x, ∑ k ∈ s, hopfieldMagnetization (fun i l => ζ (i, l) ω) x.1 k *
+        hopfieldMagnetization (fun i l => ζ (i, l) ω) x.2 k
+        ∂(hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω]).prod
+          hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ≤
+        ∫ ω, ∫ σ, ∑ k ∈ s, hopfieldMagnetization (fun i l => ζ (i, l) ω) σ k ^ 2
+          ∂hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ∧
+      |hopfieldMeanOverlap[P, β, fun _ => h, ζ; (Fintype.card ι : ℝ)]| ≤ 1 := by
+  have hb := fun ω => integral_prod_sum_mul_nonneg_and_le
+    hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] s
     fun k σ => hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k
   refine ⟨integral_nonneg fun ω => (hb ω).1, integral_mono
     (integrable_comp_pivot_array k₀ hpiv hm fun a => ∫ x, ∑ k ∈ s,
@@ -209,6 +216,33 @@ theorem hopfieldGibbs_overlap_parameters_le (k₀ : κ) {ζ : ι × κ → Ω �
     (ae_of_all _ fun ω => (abs_integral_le_integral_abs).trans ?_)).trans (by simp)
   exact (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const 1)
     (ae_of_all _ hpt)).trans (by simp)
+
+/-- The mean magnetization along one pattern is at most one in absolute value. -/
+theorem abs_hopfieldMeanMagnetization_le_one (ζ : ι × κ → Ω → ℤˣ) (β : ℝ) (h : ι → ℝ) (k : κ) :
+    |hopfieldMeanMagnetization[P, β, h, ζ; k]| ≤ 1 := by
+  have hprob : ∀ η : ι → κ → ℤˣ, IsProbabilityMeasure hopfieldGibbs[β, h, η] := fun η =>
+    isProbabilityMeasure_tilted .of_finite
+  rw [← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le_const (C := 1) (.of_forall fun ω => ?_)).trans_eq (by simp)
+  exact (norm_integral_le_of_norm_le_const (C := 1)
+    (.of_forall fun σ => abs_hopfieldMagnetization_apply_le_one _ σ k)).trans_eq (by simp)
+
+omit [IsProbabilityMeasure P] in
+/-- The mean of `∑_{k ≠ k₀} m_k²` is at most the mean of `max_σ ‖m(σ)‖²`. -/
+theorem hopfieldMeanNoiseSq_le_integral_iSup [DecidableEq κ] (ζ : ι × κ → Ω → ℤˣ) (β : ℝ)
+    (h : ι → ℝ) (k₀ : κ) (hi : Integrable (fun ω => ⨆ σ : ι → ℤˣ,
+      ‖hopfieldMagnetization (fun i l => ζ (i, l) ω) σ‖ ^ 2) P) :
+    hopfieldMeanNoiseSq[P, β, h, ζ; k₀] ≤
+      ∫ ω, ⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i l => ζ (i, l) ω) σ‖ ^ 2 ∂P := by
+  have hprob : ∀ η : ι → κ → ℤˣ, IsProbabilityMeasure hopfieldGibbs[β, h, η] := fun η =>
+    isProbabilityMeasure_tilted .of_finite
+  refine integral_mono_of_nonneg (.of_forall fun ω => integral_nonneg fun σ =>
+    Finset.sum_nonneg fun _ _ => sq_nonneg _) hi (.of_forall fun ω => ?_)
+  refine (integral_mono .of_finite (integrable_const _) fun σ => ?_).trans_eq
+    (by rw [integral_const, probReal_univ, one_smul])
+  exact (sum_filter_ne_sq_le_norm_sq k₀ _).trans (le_ciSup
+    (f := fun σ => ‖hopfieldMagnetization (fun i l => ζ (i, l) ω) σ‖ ^ 2)
+      (Set.finite_range _).bddAbove σ)
 
 end ParameterSigns
 

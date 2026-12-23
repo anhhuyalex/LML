@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedLocalization
 
 /-!
@@ -16,6 +19,10 @@ Talagrand, *Spin Glasses*, Section 4.5, (4.146). The smoothed Gibbs measure `Ḡ
 ball `B` of (4.125) is the restricted law `G* = (volume.restrict B).tilted ψ` used in
 Corollary 4.5.3 and Propositions 4.5.4–4.5.6 (`MeasureTheory.Measure.cond_tilted`). For `f ≥ 0`,
 `E ⟨f⟩⁻ ≤ E ⟨f⟩* + √(E Ḡ(Bᶜ)) √(E ⟨f²⟩⁻)`, and (4.125) bounds `E Ḡ(Bᶜ)` by `K e^{-N/K}`.
+
+* `exists_const_integral_smoothedGibbs_le_integral_restricted_add`: one replica.
+* `exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add`: two replicas, where
+  `(Ḡ ⊗ Ḡ)[|B × B] = G* ⊗ G*` and `(Ḡ ⊗ Ḡ)((B × B)ᶜ) ≤ 2 Ḡ(Bᶜ)`.
 -/
 
 @[expose] public section
@@ -59,57 +66,104 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
       ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ → ℝ, (∀ x z, 0 ≤ f x z) →
-      let η : Ω → ι → EuclideanSpace ℝ κ := fun ω i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)
-      let B : Set (EuclideanSpace ℝ κ) :=
-        closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))
-      (∀ ω, MemLp (f (η ω)) 2 (hopfieldSmoothedGibbs β (fun _ => h) (η ω))) →
-      ∫ ω, ∫ z, f (η ω) z ∂hopfieldSmoothedGibbs β (fun _ => h) (η ω) ∂P ≤
-        ∫ ω, ∫ z, f (η ω) z ∂(volume.restrict B).tilted (fun z =>
-          ∑ i, Real.log (Real.cosh (β * ⟪η ω i, z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2) ∂P +
-        K * Real.exp (-(Fintype.card ι / K)) *
-          √(∫ ω, ∫ z, f (η ω) z ^ 2 ∂hopfieldSmoothedGibbs β (fun _ => h) (η ω) ∂P) := by
+      (∀ ω, MemLp (f patternRows[ζ, ω]) 2 (hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω]))
+          →
+      ∫ ω, ∫ z, f patternRows[ζ, ω] z ∂hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω] ∂P ≤
+        ∫ ω, ∫ z, f patternRows[ζ, ω] z
+          ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω] ∂P +
+        K * Real.exp (-(Fintype.card ι / K)) * √(∫ ω, ∫ z, f patternRows[ζ, ω] z ^ 2
+          ∂hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω] ∂P) := by
   obtain ⟨L₀, hL₀, hloc⟩ :=
     exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le.{u, v, w}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
-  obtain ⟨K₀, hK₀, hK⟩ := hloc hL hβ hh hm hroot
-  refine ⟨2 * K₀ + 1, by linarith, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload f hf0 η B hf2
-  have hβ0 : 0 < β := zero_lt_one.trans_le hβ
-  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  set c : EuclideanSpace ℝ κ := m • EuclideanSpace.single k₀ (1 : ℝ)
-  set r : ℝ := m / (L * Real.sqrt β)
-  have hBm : MeasurableSet B := isClosed_closedBall.measurableSet
+  obtain ⟨K, hK, hloc⟩ := hloc hL hβ hh hm hroot
+  refine ⟨2 * K + 1, by linarith, ?_⟩
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload f hf0 hf
   -- every disorder function is a function of the finite sign array
-  let A : Ω → (ι × κ → ℤˣ) := fun ω p => ζ p ω
-  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ (A ω)) P :=
-    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
-  let rows : (ι × κ → ℤˣ) → ι → EuclideanSpace ℝ κ := fun a i =>
-    WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ)
-  have key := integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt
-    (P := P) (fun ω => hopfieldSmoothedGibbs β (fun _ => h) (η ω)) hBm (fun ω => hf0 (η ω)) hf2
-    (hfin fun a => ∫ z, f (rows a) z ∂(hopfieldSmoothedGibbs β (fun _ => h) (rows a))[|B])
-    (hfin fun a => (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real Bᶜ)
-    (hfin fun a => ∫ z, f (rows a) z ^ 2 ∂hopfieldSmoothedGibbs β (fun _ => h) (rows a))
-  simp only [hopfieldSmoothedGibbs_cond_eq_tilted _ hβ0 hN _ hBm] at key
-  refine key.trans (add_le_add_right (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _)) _)
-  -- the mass outside `B`, by (4.125)
-  have hout : ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) (η ω)).real Bᶜ ∂P ≤
-      K₀ * Real.exp (-(N / K₀)) := by
-    refine (integral_mono (hfin fun a => (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real Bᶜ)
-      (hfin fun a => (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real
-        {z | r ≤ dist z c}) fun ω => measureReal_mono (fun z hz => ?_)).trans
-      (hK k₀ hpiv hind hlaw hN hload)
-    simp only [B, mem_compl_iff, mem_closedBall, not_le] at hz
-    exact hz.le
-  calc √(∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) (η ω)).real Bᶜ ∂P)
-      ≤ √(K₀ * Real.exp (-(N / K₀))) := Real.sqrt_le_sqrt hout
-    _ = √K₀ * Real.exp (-(N / (2 * K₀))) := by
-        rw [Real.sqrt_mul hK₀.le, ← Real.exp_half]
-        congr 2
-        ring
-    _ ≤ (2 * K₀ + 1) * Real.exp (-(N / (2 * K₀ + 1))) := by
-        gcongr
-        · nlinarith [Real.sq_sqrt hK₀.le, Real.sqrt_nonneg K₀]
-        · linarith
+  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
+    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  let ν : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun a =>
+    hopfieldSmoothedGibbs β (fun _ => h)
+      fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)
+  have hB : MeasurableSet hopfieldBall[L, β, m; k₀] := measurableSet_closedBall
+  have key := integral_integral_le_integral_integral_cond_add_exp_mul_sqrt (P := P)
+    (fun ω => ν fun p => ζ p ω) hB (fun ω => hf0 patternRows[ζ, ω]) hf
+    (hfin fun a => ∫ z, f (fun i => WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ)) z ∂(ν a)[|_])
+    (hfin fun a => (ν a).real _)
+    (hfin fun a => ∫ z, f (fun i => WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ)) z ^ 2 ∂ν a)
+    hK (Nat.cast_nonneg (Fintype.card ι)) ?_
+  · simpa only [ν, hopfieldSmoothedGibbs_cond_eq_tilted _ (one_pos.trans_le hβ) hN _ hB] using key
+  · refine (integral_mono (hfin fun a => (ν a).real _) (hfin fun a => (ν a).real _) fun ω =>
+      measureReal_mono fun z hz => ?_).trans (hloc k₀ hpiv hind hlaw hN hload)
+    exact (not_le.1 fun h => hz (mem_closedBall.2 h)).le
+
+/-- **Talagrand (4.146) for two replicas.** With `L₀` from (4.125), for every `L ≥ 1`, `β ≥ 1`,
+`h > 0` and the positive root `m = tanh (β m + h)` there is `K ≥ 1` with the following property.
+For the pivot pattern array, `N ≥ 1` and the load `M ≤ N m⁴ / (L₀ L² β)`, let `B` be the ball of
+radius `m / (L √β)` about `m e_{k₀}`, `Ḡ` the smoothed Gibbs measure and `G* = Ḡ[|B]`. For every
+`f ≥ 0` on pairs of configurations with `f ∈ L²(Ḡ ⊗ Ḡ)`,
+`E ⟨f⟩⁻ ≤ E ⟨f⟩* + K e^{-N/K} (E ⟨f²⟩⁻)^{1/2}`, the averages being over `Ḡ ⊗ Ḡ` and `G* ⊗ G*`. -/
+theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add :
+    ∃ L₀ : ℝ, 1 ≤ L₀ ∧ ∀ {L : ℝ}, 1 ≤ L → ∀ {β h m : ℝ}, 1 ≤ β → 0 < h → 0 < m →
+      Real.tanh (β * m + h) = m → ∃ K : ℝ, 1 ≤ K ∧
+      ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
+      {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
+      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
+      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
+      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
+      ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ,
+      (∀ x z, 0 ≤ f x z) →
+      (∀ ω, MemLp (f patternRows[ζ, ω]) 2 ((hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ,
+          ω]).prod
+        (hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω]))) →
+      ∫ ω, ∫ z, f patternRows[ζ, ω] z ∂(hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω]).prod
+          (hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω]) ∂P ≤
+        ∫ ω, ∫ z, f patternRows[ζ, ω] z
+          ∂(hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω]).prod
+            hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω] ∂P +
+        K * Real.exp (-(Fintype.card ι / K)) * √(∫ ω, ∫ z, f patternRows[ζ, ω] z ^ 2
+          ∂(hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω]).prod
+            (hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω]) ∂P) := by
+  obtain ⟨L₀, hL₀, hloc⟩ :=
+    exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le.{u, v, w}
+  refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
+  obtain ⟨K, hK, hloc⟩ := hloc hL hβ hh hm hroot
+  refine ⟨2 * (2 * K) + 1, by linarith, ?_⟩
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload f hf0 hf
+  -- every disorder function is a function of the finite sign array
+  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
+    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  let ν : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun a =>
+    hopfieldSmoothedGibbs β (fun _ => h)
+      fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)
+  have hB : MeasurableSet hopfieldBall[L, β, m; k₀] := measurableSet_closedBall
+  have key := integral_integral_le_integral_integral_cond_add_exp_mul_sqrt (P := P)
+    (fun ω => (ν fun p => ζ p ω).prod (ν fun p => ζ p ω)) (hB.prod hB)
+    (fun ω => hf0 patternRows[ζ, ω]) hf
+    (hfin fun a => ∫ z, f (fun i => WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ)) z
+      ∂((ν a).prod (ν a))[|_])
+    (hfin fun a => ((ν a).prod (ν a)).real _)
+    (hfin fun a => ∫ z, f (fun i => WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ)) z ^ 2
+      ∂(ν a).prod (ν a)) (C := 2 * K) (by positivity) (Nat.cast_nonneg (Fintype.card ι)) ?_
+  · simpa only [ν, Measure.cond_prod,
+      hopfieldSmoothedGibbs_cond_eq_tilted _ (one_pos.trans_le hβ) hN _ hB] using key
+  · -- the mass outside `B × B` is at most twice the mass outside `B`
+    let far : Set (EuclideanSpace ℝ κ) :=
+      {z | m / (L * √β) ≤ dist z (m • EuclideanSpace.single k₀ 1)}
+    have hcompl (a : ι × κ → ℤˣ) :
+        ((ν a).prod (ν a)).real (hopfieldBall[L, β, m; k₀] ×ˢ hopfieldBall[L, β, m; k₀])ᶜ ≤
+          2 * (ν a).real far := by
+      have h1 : (ν a).real (hopfieldBall[L, β, m; k₀])ᶜ ≤ (ν a).real far :=
+        measureReal_mono fun z hz => (not_le.1 fun h => hz (mem_closedBall.2 h)).le
+      linarith [measureReal_prod_compl_le (ν a) (ν a) hopfieldBall[L, β, m; k₀]
+        hopfieldBall[L, β, m; k₀]]
+    refine (integral_mono (hfin fun a => ((ν a).prod (ν a)).real
+        (hopfieldBall[L, β, m; k₀] ×ˢ hopfieldBall[L, β, m; k₀])ᶜ)
+      ((hfin fun a => (ν a).real far).const_mul 2) fun ω => hcompl fun p => ζ p ω).trans ?_
+    rw [integral_const_mul, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ((hloc k₀ hpiv hind hlaw hN hload).trans ?_) zero_le_two
+    gcongr
+    linarith
 
 end SpinGlasses

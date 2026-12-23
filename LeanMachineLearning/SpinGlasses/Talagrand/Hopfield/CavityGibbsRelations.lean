@@ -65,27 +65,25 @@ under `σ ↦ (σ ∘ some, σ none)`, the replicas of `hopfieldCavityPath` at `
 row `η_{none, ·}` and the site field `h none` of the last site. -/
 theorem integral_pi_hopfieldGibbs_option_eq_hopfieldCavityPath {R : Type*} [Fintype R] (k₀ : κ)
     (β : ℝ) (h : Option ι → ℝ) (η : Option ι → κ → ℤˣ) (hη : η none k₀ = 1) (μ a z : ℝ)
-    (Ψ : (R → Option ι → ℤˣ) → ℝ) :
-    let N : ℝ := Fintype.card ι + 1
-    let n : (ι → ℤˣ) → κ → ℝ := fun ρ k =>
-      N⁻¹ * ∑ i, (((η (some i) k : ℤˣ) : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ)
-    let A : (ι → ℤˣ) → ℝ := fun ρ =>
-      β * N / 2 * ∑ k, n ρ k ^ 2 + ∑ i, h (some i) * ((ρ i : ℤ) : ℝ)
+    (Ψ : (R → Option ι → ℤˣ) → ℝ)
+    {N : ℝ} (hN : N = Fintype.card ι + 1)
+    {n : (ι → ℤˣ) → κ → ℝ} (hn : n = fun ρ k =>
+        N⁻¹ * ∑ i, (((η (some i) k : ℤˣ) : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ))
+    {A : (ι → ℤˣ) → ℝ} (hA : A = fun ρ =>
+        β * N / 2 * ∑ k, n ρ k ^ 2 + ∑ i, h (some i) * ((ρ i : ℤ) : ℝ)) :
     ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun σ =>
         -hopfieldHamiltonian β h η σ) =
       ∫ x, Ψ (fun r o => o.elim (x r).2 (x r).1) ∂(Measure.pi fun _ : R =>
         hopfieldCavityPath A (fun k ρ => n ρ k) (fun ρ => n ρ k₀)
           (Finset.univ.filter (· ≠ k₀)) β (h none) μ a 1 (fun k => ((η none k : ℤ) : ℝ)) z) := by
-  intro N n A
-  have key := integral_pi_hopfieldGibbs_option_eq (R := R) β h η Ψ
-  dsimp only at key
+  subst hA hn hN
+  have key := integral_pi_hopfieldGibbs_option_eq (R := R) β h η Ψ rfl rfl rfl rfl
   rw [key, hopfieldCavityPath_one]
   have hsplit : ∀ f : κ → ℝ, ∑ k, (((η none k : ℤˣ) : ℤ) : ℝ) * f k =
       ∑ k ∈ Finset.univ.filter (· ≠ k₀), (((η none k : ℤˣ) : ℤ) : ℝ) * f k + f k₀ := fun f => by
     rw [← Finset.sum_filter_not_add_sum_filter Finset.univ (· ≠ k₀), add_comm]
     simp [Finset.filter_eq', hη]
   simp only [hsplit]
-  rfl
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
 
@@ -100,12 +98,12 @@ theorem integral_integral_pi_hopfieldGibbs_option_eq {R : Type*} [Fintype R] (k�
     (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn Set.univ) P)
     (β : ℝ) (h : Option ι → ℝ) (μ a z : ℝ)
     (Ψ : (ι × κ → ℤˣ) → (κ → ℤˣ) → (R → Option ι → ℤˣ) → ℝ)
-    (hΨ : ∀ c e σ, Ψ c (Function.update e k₀ 1) σ = Ψ c e σ) :
-    let N : ℝ := Fintype.card ι + 1
-    let n : Ω → (ι → ℤˣ) → κ → ℝ := fun ω ρ k =>
-      N⁻¹ * ∑ i, ((ζ (some i, k) ω : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ)
-    let A : Ω → (ι → ℤˣ) → ℝ := fun ω ρ =>
-      β * N / 2 * ∑ k, n ω ρ k ^ 2 + ∑ i, h (some i) * ((ρ i : ℤ) : ℝ)
+    (hΨ : ∀ c e σ, Ψ c (Function.update e k₀ 1) σ = Ψ c e σ)
+    {N : ℝ} (hN : N = Fintype.card ι + 1)
+    {n : Ω → (ι → ℤˣ) → κ → ℝ} (hn : n = fun ω ρ k =>
+        N⁻¹ * ∑ i, ((ζ (some i, k) ω : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ))
+    {A : Ω → (ι → ℤˣ) → ℝ} (hA : A = fun ω ρ =>
+        β * N / 2 * ∑ k, n ω ρ k ^ 2 + ∑ i, h (some i) * ((ρ i : ℤ) : ℝ)) :
     ∫ ω, ∫ σ, Ψ (fun q => ζ (some q.1, q.2) ω) (fun k => ζ (none, k) ω) σ
         ∂(Measure.pi fun _ : R => Measure.count.tilted fun σ =>
           -hopfieldHamiltonian β h (fun i k => ζ (i, k) ω) σ) ∂P =
@@ -114,7 +112,8 @@ theorem integral_integral_pi_hopfieldGibbs_option_eq {R : Type*} [Fintype R] (k�
           hopfieldCavityPath (A ω) (fun k ρ => n ω ρ k) (fun ρ => n ω ρ k₀)
             (Finset.univ.filter (· ≠ k₀)) β (h none) μ a 1 (fun k => ((e k : ℤ) : ℝ)) z)
         ∂(Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) ∂P := by
-  intro N n A
+  subst hA hn hN
+  set N : ℝ := (Fintype.card ι + 1 : ℝ)
   -- the path as a function of the cavity rows `c` and the last row `e`
   let G : (ι × κ → ℤˣ) → (κ → ℤˣ) → ℝ := fun c e =>
     let n' : (ι → ℤˣ) → κ → ℝ := fun ρ k => N⁻¹ * ∑ i, ((c (i, k) : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ)
@@ -133,7 +132,7 @@ theorem integral_integral_pi_hopfieldGibbs_option_eq {R : Type*} [Fintype R] (k�
   refine Eq.trans ?_ key
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   exact integral_pi_hopfieldGibbs_option_eq_hopfieldCavityPath k₀ β h (fun i k => ζ (i, k) ω)
-    (hpiv none ω) μ a z (Ψ (fun q => ζ (some q.1, q.2) ω) (fun k => ζ (none, k) ω))
+    (hpiv none ω) μ a z (Ψ (fun q => ζ (some q.1, q.2) ω) (fun k => ζ (none, k) ω)) rfl rfl rfl
 
 /-- **The four cavity relations averaged over the disorder** (Talagrand, `ν(f₁) ≃ ν₀(f₀)` for the
 functions of Lemma 4.6.3, before (4.204)). For the pivot pattern array on `Option ι × κ` and any
@@ -147,33 +146,34 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le (k₀ : κ)
     {ζ : Option ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.val) P)
     (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn Set.univ) P)
-    (β : ℝ) (h : Option ι → ℝ) (μ a ρ₀ : ℝ) :
-    let N : ℝ := Fintype.card ι + 1
-    let G : Ω → Measure (Option ι → ℤˣ) := fun ω =>
-      Measure.count.tilted fun σ => -hopfieldHamiltonian β h (fun i k => ζ (i, k) ω) σ
-    let n : Ω → (Option ι → ℤˣ) → κ → ℝ := fun ω σ k =>
-      N⁻¹ * ∑ i, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ)
-    let s : Finset κ := Finset.univ.filter (· ≠ k₀)
-    let x : Ω → (Option ι → ℤˣ) → ℝ := fun ω σ =>
-      ∑ k ∈ s, ((ζ (none, k) ω : ℤ) : ℝ) * n ω σ k
-    let T : Ω → ℝ := fun ω =>
-      ⨆ ρ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (some i, k) ω) ρ‖ ^ 2
-    let Y : ℝ → ℝ := fun z => β * a * z + (β * μ + h none)
-    let I₂ : ℝ := ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1)
-    let D : Ω → (Option (Option (Fin 2)) → Option ι → ℤˣ) → ℝ := fun ω σ =>
-      ∑ o, ∑ o', |∑ k ∈ s, n ω (σ o) k * n ω (σ o') k - if o = o' then ρ₀ else a ^ 2| +
-        ∑ o, |n ω (σ o) k₀ - μ|
-    let n₁ : ℝ := Fintype.card (Option (Fin 2))
-    let n₂ : ℝ := Fintype.card (Option (Option (Fin 2)))
-    let C₀ : ℝ := 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h none|) +
-      (3 * β ^ 2 * n₂ ^ 2 + 1) * a ^ 2 / 2
-    let C₁ : ℝ := (3 * β ^ 2 * n₂ ^ 2 + 1) / 2
-    let K₁ : ℝ := (((|β| * 1 * n₁ + 1 + |β| * 1 * n₁) * |β| ^ 3 *
-        (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * 1 * (n₁ ^ 3 + n₁ ^ 2)) *
-      (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|))
-    let Γ : Ω → ℝ := fun ω => ∫ σ, (4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2 * D ω σ +
-      K₁ / 6 * ∑ k ∈ s, ∑ o, n ω (σ o) k ^ 4) ∂(Measure.pi fun _ => G ω)
-    let ε : ℝ := ∫ ω, Real.exp (C₀ + C₁ * T ω) * Γ ω ∂P
+    (β : ℝ) (h : Option ι → ℝ) (μ a ρ₀ : ℝ)
+    {N : ℝ} (hN : N = Fintype.card ι + 1)
+    {G : Ω → Measure (Option ι → ℤˣ)} (hG : G = fun ω =>
+        Measure.count.tilted fun σ => -hopfieldHamiltonian β h (fun i k => ζ (i, k) ω) σ)
+    {n : Ω → (Option ι → ℤˣ) → κ → ℝ} (hn : n = fun ω σ k =>
+        N⁻¹ * ∑ i, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ))
+    {s : Finset κ} (hs : s = Finset.univ.filter (· ≠ k₀))
+    {x : Ω → (Option ι → ℤˣ) → ℝ} (hx : x = fun ω σ =>
+        ∑ k ∈ s, ((ζ (none, k) ω : ℤ) : ℝ) * n ω σ k)
+    {T : Ω → ℝ} (hT : T = fun ω =>
+        ⨆ ρ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (some i, k) ω) ρ‖ ^ 2)
+    {Y : ℝ → ℝ} (hY : Y = fun z => β * a * z + (β * μ + h none))
+    {I₂ : ℝ} (hI₂ : I₂ = ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1))
+    {D : Ω → (Option (Option (Fin 2)) → Option ι → ℤˣ) → ℝ} (hD : D = fun ω σ =>
+        ∑ o, ∑ o', |∑ k ∈ s, n ω (σ o) k * n ω (σ o') k - if o = o' then ρ₀ else a ^ 2| +
+          ∑ o, |n ω (σ o) k₀ - μ|)
+    {n₁ : ℝ} (hn₁ : n₁ = Fintype.card (Option (Fin 2)))
+    {n₂ : ℝ} (hn₂ : n₂ = Fintype.card (Option (Option (Fin 2))))
+    {C₀ : ℝ} (hC₀ : C₀ = 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h none|) +
+        (3 * β ^ 2 * n₂ ^ 2 + 1) * a ^ 2 / 2)
+    {C₁ : ℝ} (hC₁ : C₁ = (3 * β ^ 2 * n₂ ^ 2 + 1) / 2)
+    {K₁ : ℝ} (hK₁ : K₁ = (((|β| * 1 * n₁ + 1 + |β| * 1 * n₁) * |β| ^ 3 *
+          (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * 1 * (n₁ ^ 3 + n₁ ^ 2)) *
+        (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|)))
+    {Γ : Ω → ℝ}
+    (hΓ : Γ = fun ω => ∫ σ, (4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2 * D ω σ +
+        K₁ / 6 * ∑ k ∈ s, ∑ o, n ω (σ o) k ^ 4) ∂(Measure.pi fun _ => G ω))
+    {ε : ℝ} (hε : ε = ∫ ω, Real.exp (C₀ + C₁ * T ω) * Γ ω ∂P) :
     |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) -
         ∫ z, Real.tanh (Y z) ∂(gaussianReal 0 1)| ≤ ε ∧
       |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) * ((σ 1 none : ℤ) : ℝ)
@@ -182,7 +182,31 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le (k₀ : κ)
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2)| ≤ ε ∧
       |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) * x ω (σ 1) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) -
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2) * I₂| ≤ (1 + |β * (ρ₀ - a ^ 2)|) * ε := by
-  intro N G n s x T Y I₂ D n₁ n₂ C₀ C₁ K₁ Γ ε
+  subst hε hΓ hK₁ hC₁ hC₀ hn₂ hn₁ hD hI₂ hY hT hx hs hn hG hN
+  set N : ℝ := (Fintype.card ι + 1 : ℝ)
+  set G : Ω → Measure (Option ι → ℤˣ) := fun ω =>
+    Measure.count.tilted fun σ => -hopfieldHamiltonian β h (fun i k => ζ (i, k) ω) σ
+  set n : Ω → (Option ι → ℤˣ) → κ → ℝ := fun ω σ k =>
+    N⁻¹ * ∑ i, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ)
+  set s : Finset κ := Finset.univ.filter (· ≠ k₀)
+  set x : Ω → (Option ι → ℤˣ) → ℝ := fun ω σ =>
+    ∑ k ∈ s, ((ζ (none, k) ω : ℤ) : ℝ) * n ω σ k
+  set T : Ω → ℝ := fun ω =>
+    ⨆ ρ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (some i, k) ω) ρ‖ ^ 2
+  set D : Ω → (Option (Option (Fin 2)) → Option ι → ℤˣ) → ℝ := fun ω σ =>
+    ∑ o, ∑ o', |∑ k ∈ s, n ω (σ o) k * n ω (σ o') k - if o = o' then ρ₀ else a ^ 2| +
+      ∑ o, |n ω (σ o) k₀ - μ|
+  set n₁ : ℝ := (Fintype.card (Option (Fin 2)) : ℝ)
+  set n₂ : ℝ := (Fintype.card (Option (Option (Fin 2))) : ℝ)
+  set C₀ : ℝ := 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h none|) +
+    (3 * β ^ 2 * n₂ ^ 2 + 1) * a ^ 2 / 2
+  set C₁ : ℝ := (3 * β ^ 2 * n₂ ^ 2 + 1) / 2
+  set K₁ : ℝ := (((|β| * 1 * n₁ + 1 + |β| * 1 * n₁) * |β| ^ 3 *
+      (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * 1 * (n₁ ^ 3 + n₁ ^ 2)) *
+    (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|))
+  set Γ : Ω → ℝ := fun ω => ∫ σ, (4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2 * D ω σ +
+    K₁ / 6 * ∑ k ∈ s, ∑ o, n ω (σ o) k ^ 4) ∂(Measure.pi fun _ => G ω)
+  set ε : ℝ := ∫ ω, Real.exp (C₀ + C₁ * T ω) * Γ ω ∂P
   have hN : (Fintype.card ι : ℝ) ≤ N := by simp only [N]; linarith
   have hZ := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   -- the four relations at fixed disorder `Z`
@@ -198,7 +222,7 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le (k₀ : κ)
       (fun k _ ρ => abs_inv_mul_units_dotProduct_le_one hN (fun i => Z (some i, k)) ρ)
       (fun ρ => abs_inv_mul_units_dotProduct_le_one hN (fun i => Z (some i, k₀)) ρ)
       (fun ρ => sum_sq_inv_mul_sum_le_iSup_norm_sq_hopfieldMagnetization
-        (fun i k => Z (some i, k)) hN s ρ)
+        (fun i k => Z (some i, k)) hN s ρ) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
   dsimp only at rel
   simp only [sub_sub] at rel
   -- the error term `ε` as the disorder average of one Gibbs average
@@ -214,14 +238,14 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le (k₀ : κ)
     simp only [ε, Γ, Ψ, ← integral_const_mul]
     rfl
   have key := integral_integral_pi_hopfieldGibbs_option_eq (R := Option (Option (Fin 2))) k₀ hpiv
-    hind hlaw β h μ a 0 Ψ fun _ _ _ => rfl
-  dsimp only at key
+    hind hlaw β h μ a 0 Ψ (fun _ _ _ => rfl) rfl rfl rfl
   have hexp : ∀ t, Real.exp (C₀ + C₁ * t) = Real.exp (2 * n₂ + 1 / 2 +
       2 * n₂ * (|β| * (1 + |μ|) + |h none|) + (3 * β ^ 2 * n₂ ^ 2 + 1) * (t + a ^ 2) / 2) :=
     fun t => by congr 1; simp only [C₀, C₁]; ring
   have hF1 := integral_integral_pi_hopfieldGibbs_option_eq (R := Fin 2) k₀ hpiv hind hlaw β h μ a 0
-  have e1 := hF1 (fun _ _ σ => ((σ 0 none : ℤ) : ℝ)) fun _ _ _ => rfl
-  have e2 := hF1 (fun _ _ σ => ((σ 0 none : ℤ) : ℝ) * ((σ 1 none : ℤ) : ℝ)) fun _ _ _ => rfl
+  have e1 := hF1 (fun _ _ σ => ((σ 0 none : ℤ) : ℝ)) (fun _ _ _ => rfl) rfl rfl rfl
+  have e2 := hF1 (fun _ _ σ => ((σ 0 none : ℤ) : ℝ) * ((σ 1 none : ℤ) : ℝ))
+    (fun _ _ _ => rfl) rfl rfl rfl
   -- `ε¹ x(σʳ)` depends on the last row only through its non-pivot entries
   have hx : ∀ (r : Fin 2) (c : ι × κ → ℤˣ) (e : κ → ℤˣ) (σ : Fin 2 → Option ι → ℤˣ),
       ((σ 0 none : ℤ) : ℝ) * ∑ k ∈ s, (((Function.update e k₀ 1 k : ℤˣ) : ℤ) : ℝ) *
@@ -232,33 +256,26 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le (k₀ : κ)
     exact Finset.sum_congr rfl fun k hk => by
       rw [Function.update_of_ne (Finset.mem_filter.1 hk).2]
   have e3 := hF1 (fun c e σ => ((σ 0 none : ℤ) : ℝ) * ∑ k ∈ s, (((e k : ℤˣ) : ℤ) : ℝ) *
-    (N⁻¹ * ∑ i, ((c (i, k) : ℤ) : ℝ) * ((σ 0 (some i) : ℤ) : ℝ))) (hx 0)
+    (N⁻¹ * ∑ i, ((c (i, k) : ℤ) : ℝ) * ((σ 0 (some i) : ℤ) : ℝ))) (hx 0) rfl rfl rfl
   have e4 := hF1 (fun c e σ => ((σ 0 none : ℤ) : ℝ) * ∑ k ∈ s, (((e k : ℤˣ) : ℤ) : ℝ) *
-    (N⁻¹ * ∑ i, ((c (i, k) : ℤ) : ℝ) * ((σ 1 (some i) : ℤ) : ℝ))) (hx 1)
+    (N⁻¹ * ∑ i, ((c (i, k) : ℤ) : ℝ) * ((σ 1 (some i) : ℤ) : ℝ))) (hx 1) rfl rfl rfl
   dsimp only at e1 e2 e3 e4
-  refine ⟨?_, ?_, ?_, ?_⟩
-  on_goal 1 =>
-    rw [e1]
-    refine (abs_integral_comp_sub_le_integral_comp hZ fun Z => (rel Z).1).trans_eq ?_
-  on_goal 2 =>
-    rw [e2]
-    refine (abs_integral_comp_sub_le_integral_comp hZ fun Z => (rel Z).2.1).trans_eq ?_
-  on_goal 3 =>
-    rw [e3, sub_sub]
-    refine (abs_integral_comp_sub_le_integral_comp hZ fun Z => (rel Z).2.2.1).trans_eq ?_
-  on_goal 4 =>
-    rw [e4, sub_sub]
-    refine (abs_integral_comp_sub_le_integral_comp hZ fun Z => (rel Z).2.2.2).trans_eq ?_
-    rw [integral_const_mul]
-    congr 1
-  all_goals
-    beta_reduce
-    rw [hεG, key]
-    refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    simp only [Ψ, hexp, Option.elim_some, K₁, n₁, n₂, integral_const_mul,
-      integral_add Integrable.of_finite Integrable.of_finite, integral_finsetSum,
-      Integrable.of_finite, implies_true]
-    rfl
+  rw [e1, e2, e3, e4]
+  simp only [sub_sub]
+  have hle {f E : (Option ι × κ → ℤˣ) → ℝ} {c : ℝ} (hf : ∀ Z, |f Z - c| ≤ E Z) :=
+    abs_integral_comp_sub_le_integral_comp hZ hf
+  -- the four errors are averages of the same function of the disorder
+  refine (fun hfin => ⟨(hle fun Z => (rel Z).1).trans_eq hfin,
+    (hle fun Z => (rel Z).2.1).trans_eq hfin, (hle fun Z => (rel Z).2.2.1).trans_eq hfin,
+    (hle fun Z => (rel Z).2.2.2).trans_eq ((integral_const_mul _ _).trans
+      (congrArg _ hfin))⟩) ?_
+  beta_reduce
+  rw [hεG, key]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  simp only [Ψ, hexp, Option.elim_some, K₁, n₁, n₂, integral_const_mul,
+    integral_add Integrable.of_finite Integrable.of_finite, integral_finsetSum,
+    Integrable.of_finite, implies_true]
+  rfl
 
 /-- **The four cavity relations with error `K ν(|S - r| + |S - ρ| + |n₁ - μ| + ∑ n_k⁴)`**
 (Talagrand, Lemma 4.6.5, Corollary 4.6.6 and (4.210) under the disorder average). Under the
@@ -274,34 +291,35 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
     {ζ : Option ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun q : {p : Option ι × κ // p.2 ≠ k₀} => ζ q.val) P)
     (hlaw : ∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn Set.univ) P)
-    (hM : Fintype.card κ ≤ Fintype.card ι) (β : ℝ) (h : Option ι → ℝ) (μ a ρ₀ : ℝ) :
-    let N : ℝ := Fintype.card ι + 1
-    let G : Ω → Measure (Option ι → ℤˣ) := fun ω =>
-      Measure.count.tilted fun σ => -hopfieldHamiltonian β h (fun i k => ζ (i, k) ω) σ
-    let n : Ω → (Option ι → ℤˣ) → κ → ℝ := fun ω σ k =>
-      N⁻¹ * ∑ i, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ)
-    let s : Finset κ := Finset.univ.filter (· ≠ k₀)
-    let x : Ω → (Option ι → ℤˣ) → ℝ := fun ω σ =>
-      ∑ k ∈ s, ((ζ (none, k) ω : ℤ) : ℝ) * n ω σ k
-    let Y : ℝ → ℝ := fun z => β * a * z + (β * μ + h none)
-    let I₂ : ℝ := ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1)
-    let A₁ : ℝ := ∫ ω, ∫ σ, |∑ k ∈ s, n ω σ k ^ 2 - ρ₀| ∂G ω ∂P
-    let A₂ : ℝ := ∫ ω, ∫ y, |∑ k ∈ s, n ω y.1 k * n ω y.2 k - a ^ 2| ∂(G ω).prod (G ω) ∂P
-    let A₃ : ℝ := ∫ ω, ∫ σ, |n ω σ k₀ - μ| ∂G ω ∂P
-    let A₄ : ℝ := ∫ ω, ∫ σ, ∑ k ∈ s, n ω σ k ^ 4 ∂G ω ∂P
-    let n₁ : ℝ := Fintype.card (Option (Fin 2))
-    let n₂ : ℝ := Fintype.card (Option (Option (Fin 2)))
-    let C₀ : ℝ := 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h none|) +
-      (3 * β ^ 2 * n₂ ^ 2 + 1) * a ^ 2 / 2
-    let C₁ : ℝ := (3 * β ^ 2 * n₂ ^ 2 + 1) / 2
-    let K₁ : ℝ := (((|β| * 1 * n₁ + 1 + |β| * 1 * n₁) * |β| ^ 3 *
-        (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * 1 * (n₁ ^ 3 + n₁ ^ 2)) *
-      (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|))
-    let c₁ : ℝ := 4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2
-    let ε : ℝ := Real.exp (C₀ + 28 * C₁) * (c₁ * (16 * (A₁ + A₂) + 4 * A₃) + K₁ / 6 * (4 * A₄)) +
-      Real.exp (C₀ + 4 * C₁ * (3 + 4 * C₁) - Fintype.card ι) *
-        (c₁ * (16 * (Fintype.card κ + |ρ₀| + a ^ 2) + 4 * (1 + |μ|)) +
-          K₁ / 6 * (4 * Fintype.card κ))
+    (hM : Fintype.card κ ≤ Fintype.card ι) (β : ℝ) (h : Option ι → ℝ) (μ a ρ₀ : ℝ)
+    {N : ℝ} (hN : N = Fintype.card ι + 1)
+    {G : Ω → Measure (Option ι → ℤˣ)} (hG : G = fun ω =>
+        Measure.count.tilted fun σ => -hopfieldHamiltonian β h (fun i k => ζ (i, k) ω) σ)
+    {n : Ω → (Option ι → ℤˣ) → κ → ℝ} (hn : n = fun ω σ k =>
+        N⁻¹ * ∑ i, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ))
+    {s : Finset κ} (hs : s = Finset.univ.filter (· ≠ k₀))
+    {x : Ω → (Option ι → ℤˣ) → ℝ} (hx : x = fun ω σ =>
+        ∑ k ∈ s, ((ζ (none, k) ω : ℤ) : ℝ) * n ω σ k)
+    {Y : ℝ → ℝ} (hY : Y = fun z => β * a * z + (β * μ + h none))
+    {I₂ : ℝ} (hI₂ : I₂ = ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1))
+    {A₁ : ℝ} (hA₁ : A₁ = ∫ ω, ∫ σ, |∑ k ∈ s, n ω σ k ^ 2 - ρ₀| ∂G ω ∂P)
+    {A₂ : ℝ} (hA₂ : A₂ = ∫ ω, ∫ y, |∑ k ∈ s, n ω y.1 k * n ω y.2 k - a ^ 2| ∂(G ω).prod (G ω) ∂P)
+    {A₃ : ℝ} (hA₃ : A₃ = ∫ ω, ∫ σ, |n ω σ k₀ - μ| ∂G ω ∂P)
+    {A₄ : ℝ} (hA₄ : A₄ = ∫ ω, ∫ σ, ∑ k ∈ s, n ω σ k ^ 4 ∂G ω ∂P)
+    {n₁ : ℝ} (hn₁ : n₁ = Fintype.card (Option (Fin 2)))
+    {n₂ : ℝ} (hn₂ : n₂ = Fintype.card (Option (Option (Fin 2))))
+    {C₀ : ℝ} (hC₀ : C₀ = 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h none|) +
+        (3 * β ^ 2 * n₂ ^ 2 + 1) * a ^ 2 / 2)
+    {C₁ : ℝ} (hC₁ : C₁ = (3 * β ^ 2 * n₂ ^ 2 + 1) / 2)
+    {K₁ : ℝ} (hK₁ : K₁ = (((|β| * 1 * n₁ + 1 + |β| * 1 * n₁) * |β| ^ 3 *
+          (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * 1 * (n₁ ^ 3 + n₁ ^ 2)) *
+        (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|)))
+    {c₁ : ℝ} (hc₁ : c₁ = 4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2)
+    {ε : ℝ}
+    (hε : ε = Real.exp (C₀ + 28 * C₁) * (c₁ * (16 * (A₁ + A₂) + 4 * A₃) + K₁ / 6 * (4 * A₄)) +
+        Real.exp (C₀ + 4 * C₁ * (3 + 4 * C₁) - Fintype.card ι) *
+          (c₁ * (16 * (Fintype.card κ + |ρ₀| + a ^ 2) + 4 * (1 + |μ|)) +
+            K₁ / 6 * (4 * Fintype.card κ))) :
     |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) -
         ∫ z, Real.tanh (Y z) ∂(gaussianReal 0 1)| ≤ ε ∧
       |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) * ((σ 1 none : ℤ) : ℝ)
@@ -310,9 +328,33 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2)| ≤ ε ∧
       |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) * x ω (σ 1) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) -
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2) * I₂| ≤ (1 + |β * (ρ₀ - a ^ 2)|) * ε := by
-  intro N G n s x Y I₂ A₁ A₂ A₃ A₄ n₁ n₂ C₀ C₁ K₁ c₁ ε
+  subst hε hc₁ hK₁ hC₁ hC₀ hn₂ hn₁ hA₄ hA₃ hA₂ hA₁ hI₂ hY hx hs hn hG hN
+  set N : ℝ := (Fintype.card ι + 1 : ℝ)
+  set G : Ω → Measure (Option ι → ℤˣ) := fun ω =>
+    Measure.count.tilted fun σ => -hopfieldHamiltonian β h (fun i k => ζ (i, k) ω) σ
+  set n : Ω → (Option ι → ℤˣ) → κ → ℝ := fun ω σ k =>
+    N⁻¹ * ∑ i, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ)
+  set s : Finset κ := Finset.univ.filter (· ≠ k₀)
+  set A₁ : ℝ := ∫ ω, ∫ σ, |∑ k ∈ s, n ω σ k ^ 2 - ρ₀| ∂G ω ∂P
+  set A₂ : ℝ := ∫ ω, ∫ y, |∑ k ∈ s, n ω y.1 k * n ω y.2 k - a ^ 2| ∂(G ω).prod (G ω) ∂P
+  set A₃ : ℝ := ∫ ω, ∫ σ, |n ω σ k₀ - μ| ∂G ω ∂P
+  set A₄ : ℝ := ∫ ω, ∫ σ, ∑ k ∈ s, n ω σ k ^ 4 ∂G ω ∂P
+  set n₁ : ℝ := (Fintype.card (Option (Fin 2)) : ℝ)
+  set n₂ : ℝ := (Fintype.card (Option (Option (Fin 2))) : ℝ)
+  set C₀ : ℝ := 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h none|) +
+    (3 * β ^ 2 * n₂ ^ 2 + 1) * a ^ 2 / 2
+  set C₁ : ℝ := (3 * β ^ 2 * n₂ ^ 2 + 1) / 2
+  set K₁ : ℝ := (((|β| * 1 * n₁ + 1 + |β| * 1 * n₁) * |β| ^ 3 *
+      (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * 1 * (n₁ ^ 3 + n₁ ^ 2)) *
+    (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|))
+  set c₁ : ℝ := 4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2
+  set ε : ℝ := Real.exp (C₀ + 28 * C₁) * (c₁ * (16 * (A₁ + A₂) + 4 * A₃) + K₁ / 6 * (4 * A₄)) +
+    Real.exp (C₀ + 4 * C₁ * (3 + 4 * C₁) - Fintype.card ι) *
+      (c₁ * (16 * (Fintype.card κ + |ρ₀| + a ^ 2) + 4 * (1 + |μ|)) +
+        K₁ / 6 * (4 * Fintype.card κ))
   obtain ⟨ha, hb, hc, hd⟩ :=
-    abs_integral_integral_pi_hopfieldGibbs_option_sub_le k₀ hpiv hind hlaw β h μ a ρ₀
+    abs_integral_integral_pi_hopfieldGibbs_option_sub_le k₀ hpiv hind hlaw β h μ a ρ₀ rfl rfl rfl
+        rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
   have hZ := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   have hN : (Fintype.card ι : ℝ) ≤ N := by simp only [N]; linarith
   -- the four-replica error weight `Γ`, and the same as a function of the pattern array

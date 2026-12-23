@@ -324,13 +324,10 @@ theorem overlap_means_eq_smoothedGibbs [DecidableEq κ] (k₀ : κ) (η : ι →
         ∂(hopfieldSmoothedGibbs β h r).prod (hopfieldSmoothedGibbs β h r) := by
   have : Nonempty κ := ⟨k₀⟩
   have hprob : IsProbabilityMeasure hopfieldGibbs[β, h, η] := isProbabilityMeasure_tilted .of_finite
-  have hfst (f : EuclideanSpace ℝ κ → ℝ) :
-      ∫ p, f p.1 ∂(hopfieldSmoothedGibbs β h r).prod (hopfieldSmoothedGibbs β h r) =
-        ∫ z, f z ∂hopfieldSmoothedGibbs β h r := by simp [integral_fun_fst]
   have hrk (i k) : r i k = ((η i k : ℤ) : ℝ) := by rw [hr]
   have hS := (integral_spin_eq_and_integral_spin_mul_spin_eq η hβ hN h hrk).1
   refine ⟨fun k => ?_, ?_, ?_, ?_⟩
-  · rw [hfst fun z => z k, hr]
+  · rw [integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun z : EuclideanSpace ℝ κ => z k, hr]
     exact (integral_clm_smoothedGibbs_eq (EuclideanSpace.proj k) η hβ hN h).symm
   · have h1 := integral_clm_smoothedGibbs_eq (offPivotProj k₀).toContinuousLinearMap η hβ hN h
     simp only [LinearMap.coe_toContinuousLinearMap'] at h1
@@ -347,7 +344,9 @@ theorem overlap_means_eq_smoothedGibbs [DecidableEq κ] (k₀ : κ) (η : ι →
       (X := fun σ => offPivotProj k₀ (hopfieldMagnetization η σ)) .of_finite
     rw [h2, ← h1, ← hr]
     exact (integral_prod_inner_eq_norm_integral_sq (𝕜 := ℝ) hT).symm
-  · rw [hfst fun z => (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪r i, z⟫ + h i)]
+  · rw [integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun z : EuclideanSpace ℝ κ =>
+      (Fintype.card ι : ℝ)⁻¹ * ∑ i,
+      Real.tanh (β * ⟪r i, z⟫ + h i)]
     simp only [hopfieldMagnetization_apply, hη, Units.val_one, Int.cast_one, one_mul,
       integral_const_mul]
     rw [integral_finsetSum _ fun i _ => .of_finite, integral_finsetSum _ fun i _ => ?_]
@@ -389,11 +388,6 @@ private theorem abs_magnetization_means_sub_localizedGibbs_le
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
       hopfieldLocalizedGibbs[ι, β, h, B, k₀; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
-  have hfst (e : ι → κ → ℤˣ) (f : EuclideanSpace ℝ κ → ℝ) :
-      ∫ p, f p.1 ∂(hopfieldLocalizedGibbs[ι, β, h, B, k₀; e]).prod
-        hopfieldLocalizedGibbs[ι, β, h, B, k₀; e] =
-      ∫ z, f z ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀; e] := by
-    simp [integral_fun_fst]
   have hη (ω) := overlap_means_eq_smoothedGibbs k₀ (fun i k => ζ (i, k) ω) (hpiv · ω) hβ0 hN
     (fun _ => h) rfl
   have hlin (k : κ) (p : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ) :
@@ -405,9 +399,10 @@ private theorem abs_magnetization_means_sub_localizedGibbs_le
       ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀; e] ∂signMatrixLaw[ι, κ]| ≤
         C := by
     have h1 := H (fun _ p => p.1 k) (fun _ => by fun_prop) fun _ p => hlin k p
-    simp only [(hη _).1, hfst _ fun z => z k] at h1 ⊢
-    rwa [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p, p.1 k
-      ∂(hopfieldSmoothedGibbs β (fun _ => h) x).prod (hopfieldSmoothedGibbs β (fun _ => h) x)]
+    simp only [(hη _).1, integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun z : EuclideanSpace ℝ
+        κ => z k] at h1 ⊢
+    rwa [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ z, z k
+      ∂hopfieldSmoothedGibbs β (fun _ => h) x]
   refine ⟨hmag k₀, ?_, fun k hk => ?_⟩
   · have h1 := H (fun _ p => ⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫)
       (fun _ => by
@@ -471,11 +466,6 @@ private theorem abs_spin_means_sub_localizedGibbs_le
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
       hopfieldLocalizedGibbs[ι, β, h, B, k₀; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
-  have hfst (e : ι → κ → ℤˣ) (f : EuclideanSpace ℝ κ → ℝ) :
-      ∫ p, f p.1 ∂(hopfieldLocalizedGibbs[ι, β, h, B, k₀; e]).prod
-        hopfieldLocalizedGibbs[ι, β, h, B, k₀; e] =
-      ∫ z, f z ∂hopfieldLocalizedGibbs[ι, β, h, B, k₀; e] := by
-    simp [integral_fun_fst]
   have hη (ω) := overlap_means_eq_smoothedGibbs k₀ (fun i k => ζ (i, k) ω) (hpiv · ω) hβ0 hN
     (fun _ => h) rfl
   have htc (x : ι → EuclideanSpace ℝ κ) (i) : Continuous fun z => Real.tanh (β * ⟪x i, z⟫ + h) :=
@@ -491,8 +481,10 @@ private theorem abs_spin_means_sub_localizedGibbs_le
         (htc x i).comp continuous_fst)) fun x p =>
           abs_average_le_growth hN _
           (fun i => (Real.abs_tanh_lt_one _).le) p
-    have h2 (e : ι → κ → ℤˣ) := (hfst e fun z => (Fintype.card ι : ℝ)⁻¹ *
-      ∑ i, Real.tanh (β * ⟪pivotRow k₀ (e i), z⟫ + h)).trans ((integral_const_mul _ _).trans
+    have h2 (e : ι → κ → ℤˣ) := (integral_prod_fun_fst_of_isProbabilityMeasure
+      hopfieldLocalizedGibbs[ι, β, h, B, k₀; e] hopfieldLocalizedGibbs[ι, β, h, B, k₀; e]
+      fun z => (Fintype.card ι : ℝ)⁻¹ * ∑ i, Real.tanh (β * ⟪pivotRow k₀ (e i), z⟫ + h)).trans
+          ((integral_const_mul _ _).trans
         (congrArg _ (integral_finsetSum _ fun i _ => hti e i)))
     simp only [h2] at h1
     rw [integral_const_mul, integral_finsetSum _ fun i _ => .of_finite] at h1

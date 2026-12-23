@@ -57,6 +57,15 @@ private theorem abs_sub_mul_div_le {α β q q' x D₁ B ε δ : ℝ} (hα : 0 �
   rw [sub_div' hDpos.ne', abs_div, abs_of_pos hDpos]
   exact div_le_div₀ ((abs_nonneg _).trans h3) h3 hD₁ hD
 
+/-- The distance to `ρ = α (1 - β (1 - q)²) / (1 - β (1 - q))²` is split into the distance of the
+noise overlap `y` to `r` and the error of the equation for `x - y`. -/
+private theorem sub_variance_eq {α β q r x y : ℝ} (hr : r = α * q / (1 - β * (1 - q)) ^ 2)
+    (hD : 1 - β * (1 - q) ≠ 0) : x - α * (1 - β * (1 - q) ^ 2) / (1 - β * (1 - q)) ^ 2 =
+      (y - r) + (x - y - α * (1 - q) / (1 - β * (1 - q))) := by
+  rw [hr]
+  field_simp
+  ring
+
 /-- **The mean of `∑_{k ≠ k₀} m_k²` is within `K / N` of its replica-symmetric value**
 `ρ = α (1 - β (1 - q)²) / (1 - β (1 - q))²`, where `α = M / N` and `q` is the overlap of the
 replica-symmetric solution. The hypotheses are those of
@@ -90,9 +99,6 @@ theorem exists_const_abs_meanNoiseSq_sub_replicaSymmetric_le :
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload μ q r hS
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hN
-  have hload' : ∀ L : ℝ, 0 < L → L ≤ L₀ + L₁ + L₂ + Λ →
-      (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι := fun L hL hle =>
-    hload.trans (by gcongr)
   obtain ⟨hα1, hreg⟩ := hopfield_load_admissible_of_le_div hΛ (by linarith) hβ hm hm1
     ((div_le_iff₀ hNr).2 hload)
   have hD₁ : 0 < D₁ := ((hC _ (by positivity) hreg).sqrt_div_lt _ (by
@@ -100,15 +106,13 @@ theorem exists_const_abs_meanNoiseSq_sub_replicaSymmetric_le :
   have hD : D₁ ≤ 1 - β * (1 - q) := by
     have := mul_le_mul_of_nonneg_left (abs_le.1 hS.abs_overlap_sub_le).1 hβ0.le
     linarith
-  obtain ⟨-, hq, hr⟩ := H₀ k₀ hpiv hind hlaw hN (hload' L₀ (by linarith) (by linarith)) hS
-  obtain ⟨e, -⟩ := H₁ k₀ hpiv hind hlaw hN (hload' L₁ (by linarith) (by linarith))
-  obtain ⟨-, f⟩ := H₂ k₀ hpiv hind hlaw hN (by
-    refine (hload' L₂ (by linarith) (by linarith)).trans ?_
-    have h1 : m ^ 4 / (L₂ * β) ≤ m ^ 4 / L₂ :=
-      div_le_div_of_nonneg_left (by positivity) (by linarith)
-        (le_mul_of_one_le_right (by linarith) hβ.le)
-    refine (mul_le_mul_of_nonneg_right h1 hNr.le).trans_eq ?_
-    ring)
+  obtain ⟨-, hq, hr⟩ := H₀ k₀ hpiv hind hlaw hN (hopfield_load_mono (by linarith) (by linarith) hβ0
+      hNr.le hload) hS
+  obtain ⟨e, -⟩ := H₁ k₀ hpiv hind hlaw hN (hopfield_load_mono (by linarith) (by linarith) hβ0
+      hNr.le hload)
+  have hload₂ := le_mul_pow_div_of_hopfield_load (by linarith) hβ.le hNr.le
+    (hopfield_load_mono (L := L₂) (by linarith) (by linarith) hβ0 hNr.le hload)
+  obtain ⟨-, f⟩ := H₂ k₀ hpiv hind hlaw hN (hload₂.trans_eq (by ring))
   obtain ⟨g1, g2, -⟩ := hopfieldGibbs_overlap_parameters_le k₀ hpiv
     (fun q => (hlaw q).aemeasurable) β h (Finset.univ.filter (· ≠ k₀))
   have hB : |hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀] -
@@ -118,16 +122,7 @@ theorem exists_const_abs_meanNoiseSq_sub_replicaSymmetric_le :
     exact abs_le.2 ⟨by linarith, by linarith⟩
   have h1 := abs_sub_mul_div_le (by positivity) hα1 hβ0.le hB hD₁ hD hq e
   have hDne : 1 - β * (1 - q) ≠ 0 := (hD₁.trans_le hD).ne'
-  have hid : hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀] -
-      Fintype.card κ / Fintype.card ι * (1 - β * (1 - q) ^ 2) / (1 - β * (1 - q)) ^ 2 =
-      (hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀] - r) +
-      (hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀] -
-        hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀] -
-        Fintype.card κ / Fintype.card ι * (1 - q) / (1 - β * (1 - q))) := by
-    rw [hS.variance_eq]
-    field_simp
-    ring
-  rw [hid]
+  rw [sub_variance_eq hS.variance_eq hDne]
   refine (abs_add_le _ _).trans ((add_le_add hr h1).trans ?_)
   rw [abs_of_pos hD₁]
   have h3 : (K₁ / Fintype.card ι + ((1 + K₂) * β + 1) * (K₀ / Fintype.card ι)) / D₁ =
@@ -199,12 +194,13 @@ theorem exists_const_overlap_sub_replicaSymmetric_sq_le :
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload μ q r hS
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hN
   have hβ0 : 0 < β := one_pos.trans hβ
-  have hload' : ∀ L : ℝ, 0 < L → L ≤ L₀ + L₁ + L₂ →
-      (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι := fun L hL hle =>
-    hload.trans (by gcongr)
-  obtain ⟨a1, a2, a3, a4⟩ := H₀ k₀ hpiv hind hlaw hN (hload' L₀ (by linarith) (by linarith))
-  obtain ⟨b1, b4, b3⟩ := H₁ k₀ hpiv hind hlaw hN (hload' L₁ (by linarith) (by linarith)) hS
-  have b2 := H₂ k₀ hpiv hind hlaw hN (hload' L₂ (by linarith) (by linarith)) hS
+  have hNr : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
+  obtain ⟨a1, a2, a3, a4⟩ := H₀ k₀ hpiv hind hlaw hN (hopfield_load_mono (by linarith) (by linarith)
+      hβ0 hNr hload)
+  obtain ⟨b1, b4, b3⟩ := H₁ k₀ hpiv hind hlaw hN (hopfield_load_mono (by linarith) (by linarith) hβ0
+      hNr hload) hS
+  have b2 := H₂ k₀ hpiv hind hlaw hN (hopfield_load_mono (by linarith) (by linarith) hβ0 hNr hload)
+      hS
   have hle₁ : K₁ / (Fintype.card ι : ℝ) ≤ (K₁ + K₂) / Fintype.card ι := by gcongr; linarith
   have hle₂ : K₂ / (Fintype.card ι : ℝ) ≤ (K₁ + K₂) / Fintype.card ι := by gcongr; linarith
   have hprob (η : ι → κ → ℤˣ) : IsProbabilityMeasure hopfieldGibbs[β, fun _ => h, η] :=

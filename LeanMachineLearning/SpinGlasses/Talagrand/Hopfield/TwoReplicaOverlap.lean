@@ -185,6 +185,16 @@ theorem volume_setOf_forall_replicaProj_mem_closedBall_ne_zero (c : EuclideanSpa
 
 end ReplicaSet
 
+/-- The set `B × B` of pairs of points of the ball `hopfieldBall[L, β, m; k₀]`. -/
+scoped macro "hopfieldBallTwo[" L:term ", " β:term ", " m:term "; " k₀:term "]" : term =>
+  `({z | ∀ r : Fin 2, replicaProj r z ∈ hopfieldBall[$L, $β, $m; $k₀]})
+
+/-- The two-replica law of Section 4.5 on `B × B`, for the disorder `ω`. -/
+scoped notation "hopfieldRestrictedGibbsTwo[" ι ", " β ", " h ", " L ", " m ", " k₀ "; " ζ ", " ω
+    "]" =>
+  Measure.tilted (Measure.restrict volume hopfieldBallTwo[L, β, m; k₀]) fun z =>
+    hopfieldReplicaEnergy[ι, β, h, replicaProj; ζ, ω, z]
+
 /-- **The curvature event on `B × B`** (Talagrand, proof of Proposition 4.5.6, (4.145)). With `L`,
 `κ'` from Theorem 4.2.2 on the ball `B` of (4.125), there is `K` such that, except with probability
 `K e^{-N/K}`, for every `0 ≤ t ≤ κ' / 2` the two-replica law on `B₂ = B × B` with density
@@ -199,15 +209,13 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
-      let B₂ : Set (EuclideanSpace ℝ (Fin 2 × κ)) := {z | ∀ r, replicaProj r z ∈
-        closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))}
       P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ κ' / 2 →
         ∀ (f : EuclideanSpace ℝ (Fin 2 × κ) → ℝ) (A : ℝ), 0 ≤ A →
-        (∀ x ∈ B₂, ∀ y ∈ B₂, |f x - f y| ≤ A * ‖x - y‖) → ∀ k : ℕ,
-        let μ : Measure (EuclideanSpace ℝ (Fin 2 × κ)) := (volume.restrict B₂).tilted fun z =>
-          ∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) :
-            EuclideanSpace ℝ κ), replicaProj r z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
-            t * Fintype.card ι * ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)
+        (∀ x ∈ hopfieldBallTwo[L, β, m; k₀], ∀ y ∈ hopfieldBallTwo[L, β, m; k₀],
+          |f x - f y| ≤ A * ‖x - y‖) → ∀ (k : ℕ) (μ : Measure (EuclideanSpace ℝ (Fin 2 × κ))),
+        μ = (volume.restrict hopfieldBallTwo[L, β, m; k₀]).tilted (fun z =>
+          hopfieldReplicaEnergy[ι, β, h, replicaProj; ζ, ω, z] +
+            t * Fintype.card ι * ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)) →
         Integrable (fun x => (f x - ∫ y, f y ∂μ) ^ (2 * k)) μ ∧
           ∫ x, (f x - ∫ y, f y ∂μ) ^ (2 * k) ∂μ ≤
             4 * (16 * k * A ^ 2 / (κ' * Fintype.card ι)) ^ k} ≤
@@ -218,13 +226,14 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   refine ⟨κ', hκ', fun h m hh hm hroot => ?_⟩
   obtain ⟨K, hK, hprob⟩ := hrest h m hh hm hroot
   refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hpiv hind hlaw hload => ?_⟩
-  intro B₂
+  set B₂ : Set (EuclideanSpace ℝ (Fin 2 × κ)) := hopfieldBallTwo[L, β, m; k₀]
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
     (hprob Ω P ι κ k₀ ζ hpiv hind hlaw hload)
   intro ω hω
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood
-  refine hω fun t ht htκ f A hA hlip k => ?_
+  refine hω fun t ht htκ f A hA hlip k _ hdef => ?_
+  subst hdef
   set c : EuclideanSpace ℝ κ := m • EuclideanSpace.single k₀ (1 : ℝ)
   set rB : ℝ := m / (L * Real.sqrt β)
   have hrpos : 0 < rB := by positivity
@@ -281,17 +290,16 @@ theorem exists_const_integral_twoReplica_overlap_sub_pow_le :
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k →
-      let B₂ : Set (EuclideanSpace ℝ (Fin 2 × κ)) := {z | ∀ r, replicaProj r z ∈
-        closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))}
-      let G : Ω → Measure (EuclideanSpace ℝ (Fin 2 × κ)) := fun ω =>
-        (volume.restrict B₂).tilted fun z => ∑ i, ∑ r, Real.log (Real.cosh (β *
-          ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), replicaProj r z⟫ +
-            h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2
-      let U : Ω → ℝ := fun ω =>
-        ∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j) ∂G ω
-      ∫ ω, (U ω - ∫ ω', U ω' ∂P) ^ (2 * k) ∂P ≤ √(K * k / Fintype.card ι) ^ k ∧
-        ∫ ω, ∫ z, (∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j) - ∫ ω', U ω' ∂P) ^
-          (2 * k) ∂G ω ∂P ≤ √(K * k / Fintype.card ι) ^ k := by
+      ∫ ω, (∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)
+          ∂hopfieldRestrictedGibbsTwo[ι, β, h, L, m, k₀; ζ, ω] -
+          ∫ ω', ∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)
+            ∂hopfieldRestrictedGibbsTwo[ι, β, h, L, m, k₀; ζ, ω'] ∂P) ^ (2 * k) ∂P ≤
+        √(K * k / Fintype.card ι) ^ k ∧
+      ∫ ω, ∫ z, (∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j) -
+          ∫ ω', ∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)
+            ∂hopfieldRestrictedGibbsTwo[ι, β, h, L, m, k₀; ζ, ω'] ∂P) ^ (2 * k)
+          ∂hopfieldRestrictedGibbsTwo[ι, β, h, L, m, k₀; ζ, ω] ∂P ≤ √(K * k / Fintype.card ι) ^ k :=
+              by
   obtain ⟨L, hL, hcurv⟩ := exists_const_measureReal_not_maurey_twoReplica_le.{u, v, w}
   refine ⟨L, hL, fun β hβ h m hh hm hroot => ?_⟩
   obtain ⟨κ', hκ', hrest⟩ := hcurv β hβ
@@ -306,7 +314,7 @@ theorem exists_const_integral_twoReplica_overlap_sub_pow_le :
       hβ0 (show 0 < √(Fintype.card (Fin 2)) * R by positivity)
       (show 0 < 64 * R ^ 2 / κ' by positivity) (show 0 < κ' / 2 by positivity) hK₀
   refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hpiv hind hlaw hload k hk => ?_⟩
-  intro B₂ G U
+  set B₂ : Set (EuclideanSpace ℝ (Fin 2 × κ)) := hopfieldBallTwo[L, β, m; k₀]
   have hBR : closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r ⊆ closedBall 0 R := by
     simpa [abs_of_pos hm] using closedBall_smul_single_subset_closedBall_zero k₀ m r
   have hπR : ∀ z ∈ B₂, ∀ r' : Fin 2, ‖replicaProj r' z‖ ≤ R := fun z hz r' =>
@@ -340,7 +348,7 @@ theorem exists_const_integral_twoReplica_overlap_sub_pow_le :
     rw [sq]
     exact mul_le_mul (hπR z hz 0) (hπR z hz 1) (norm_nonneg _) (by positivity)
   · simp only [Set.mem_ofPred_eq, not_not] at hω
-    have h1 := (hω t ht.1 ht.2 _ (2 * R) (by positivity) hlip k').2
+    have h1 := (hω t ht.1 ht.2 _ (2 * R) (by positivity) hlip k' _ rfl).2
     exact h1.trans_eq (by congr 2; ring)
 
 end SpinGlasses

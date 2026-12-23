@@ -114,6 +114,15 @@ theorem norm_integral_localizedGibbs_le {H : Type*} [NormedAddCommGroup H] [Norm
   simpa using norm_integral_le_of_norm_le_const
     ((ae_mem_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x) hB).mono hD)
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- The mean over random rows of a localized average is at most the supremum on the set. -/
+theorem norm_integral_integral_localizedGibbs_le {Ω H : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] [NormedAddCommGroup H] [NormedSpace ℝ H] (hB : IsCompact B)
+    (hB0 : volume B ≠ 0) {T : E → H} {D : ℝ} (hD : ∀ z ∈ B, ‖T z‖ ≤ D) (s : Finset ι)
+    (x : Ω → ι → E) : ‖∫ ω, ∫ z, T z ∂localizedGibbs B β a h s (x ω) ∂P‖ ≤ D := by
+  simpa using norm_integral_le_of_norm_le_const (μ := P)
+    (.of_forall fun ω => norm_integral_localizedGibbs_le hB hB0 hD s (x ω))
+
 /-- **The effect of one row on the average of a Lipschitz function.** Let `F` be `A`-Lipschitz on
 `B` with `|F| ≤ D` there. The mean square of the change of `⟨F⟩` when the row `i` is removed is at
 most `(32 A / κ)² rowMomentBound β h R` plus `(2 D)²` times the probability that the exponent plus

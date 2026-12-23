@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityInterpolation
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityPathDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedUnits
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignExpMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
@@ -246,9 +246,9 @@ theorem integral_integral_integral_pi_hopfieldCavityPath_le [Fintype κ] [Decida
     (s : Finset κ) (β h μ a : ℝ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (J : Finset κ)
     (x : κ → ℝ) (hx : ∀ k ∈ J, |x k| ≤ 1) {Cw T : ℝ} (hw : ∀ y, |w y| ≤ Cw)
     (hT : ∀ y, ∑ k ∈ s, u k y ^ 2 ≤ T) {f : (κ → ℤˣ) → ℝ → (R → α × ℤˣ) → ℝ}
-    (hf : ∀ e z σ, 0 ≤ f e z σ) (hf2 : ∀ e σ, MemLp (fun z => f e z σ) 2 (gaussianReal 0 1)) :
-    let η : (κ → ℤˣ) → κ → ℝ := fun e k => if k ∈ J then x k else ((e k : ℤ) : ℝ)
-    let L : Measure (κ → ℤˣ) := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)
+    (hf : ∀ e z σ, 0 ≤ f e z σ) (hf2 : ∀ e σ, MemLp (fun z => f e z σ) 2 (gaussianReal 0 1))
+    {η : (κ → ℤˣ) → κ → ℝ} (hη : η = fun e k => if k ∈ J then x k else ((e k : ℤ) : ℝ))
+    {L : Measure (κ → ℤˣ)} (hL : L = Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) :
     ∫ e, ∫ z, ∫ σ, f e z σ
         ∂(Measure.pi fun _ : R => hopfieldCavityPath A u w s β h μ a t (η e) z)
         ∂(gaussianReal 0 1) ∂L ≤
@@ -257,7 +257,9 @@ theorem integral_integral_integral_pi_hopfieldCavityPath_le [Fintype κ] [Decida
           2 ^ 2 * β ^ 2 * a ^ 2 * Fintype.card R ^ 2 / 2) / 4 ^ Fintype.card R) *
       ∫ ρ, √(∫ e, ∫ z, (∑ ε : R → ℤˣ, f e z fun r => (ρ r, ε r)) ^ 2 ∂(gaussianReal 0 1) ∂L)
         ∂(Measure.pi fun _ : R => Measure.count.tilted A) := by
-  intro η L
+  subst hL hη
+  set η : (κ → ℤˣ) → κ → ℝ := fun e k => if k ∈ J then x k else ((e k : ℤ) : ℝ)
+  set L : Measure (κ → ℤˣ) := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)
   have := Fintype.ofFinite α
   set K : ℝ := 2 ^ Fintype.card R * Real.exp (2 * Fintype.card R * (|β| * (Cw + |μ|) + |h|) +
     J.card / 2 + (J.card + 1) * (2 ^ 2 * β ^ 2 * Fintype.card R ^ 2 * T) / 2 +
@@ -437,9 +439,9 @@ theorem integral_integral_integral_pi_hopfieldCavityPath_le_gibbs [Fintype κ] [
     (s : Finset κ) (β h μ a : ℝ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (J : Finset κ)
     (x : κ → ℝ) (hx : ∀ k ∈ J, |x k| ≤ 1) {Cw T : ℝ} (hw : ∀ y, |w y| ≤ Cw)
     (hT : ∀ y, ∑ k ∈ s, u k y ^ 2 ≤ T) {f : (κ → ℤˣ) → ℝ → (R → α × ℤˣ) → ℝ}
-    (hf : ∀ e z σ, 0 ≤ f e z σ) (hf2 : ∀ e σ, MemLp (fun z => f e z σ) 2 (gaussianReal 0 1)) :
-    let η : (κ → ℤˣ) → κ → ℝ := fun e k => if k ∈ J then x k else ((e k : ℤ) : ℝ)
-    let L : Measure (κ → ℤˣ) := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)
+    (hf : ∀ e z σ, 0 ≤ f e z σ) (hf2 : ∀ e σ, MemLp (fun z => f e z σ) 2 (gaussianReal 0 1))
+    {η : (κ → ℤˣ) → κ → ℝ} (hη : η = fun e k => if k ∈ J then x k else ((e k : ℤ) : ℝ))
+    {L : Measure (κ → ℤˣ)} (hL : L = Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) :
     ∫ e, ∫ z, ∫ σ, f e z σ
         ∂(Measure.pi fun _ : R => hopfieldCavityPath A u w s β h μ a t (η e) z)
         ∂(gaussianReal 0 1) ∂L ≤
@@ -450,9 +452,10 @@ theorem integral_integral_integral_pi_hopfieldCavityPath_le_gibbs [Fintype κ] [
           ∂(gaussianReal 0 1) ∂L)
         ∂(Measure.pi fun _ : R =>
           hopfieldCavityPath A u w s β h μ a 1 (fun k => ((e' k : ℤ) : ℝ)) 0) ∂L := by
-  intro η L
+  subst hL hη
+  set L : Measure (κ → ℤˣ) := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)
   have hup := integral_integral_integral_pi_hopfieldCavityPath_le A u w s β h μ a ht J x hx hw hT
-    hf hf2
+    hf hf2 rfl rfl
   have hlow := integral_pi_count_tilted_le_integral_integral_pi_hopfieldCavityPath_one
     (R := R) A u w s β h μ a hw hT (F := fun ρ =>
       √(∫ e, ∫ z, (∑ ε : R → ℤˣ, f e z fun r => (ρ r, ε r)) ^ 2 ∂(gaussianReal 0 1) ∂L))

@@ -181,13 +181,13 @@ theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fint
     (hmean : ∀ x, ∫ y, g (x + y) ∂(stdGaussian (EuclideanSpace ℝ κ)).map
       (fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) = g x + C) (k : ℕ) :
     ∫ ω, ∫ x, (g x - ∫ ω', ∫ y, g y ∂hopfieldMagnetizationGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P) ^
+        patternRows[ζ, ω'] ∂P) ^
         (2 * k) ∂hopfieldMagnetizationGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P ≤
+        patternRows[ζ, ω] ∂P ≤
       ∫ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂hopfieldSmoothedGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P) ^
+        patternRows[ζ, ω'] ∂P) ^
         (2 * k) ∂hopfieldSmoothedGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P := by
+        patternRows[ζ, ω] ∂P := by
   have : Nonempty κ := ⟨k₀⟩
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
@@ -209,12 +209,12 @@ theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fint
   simp only [e]
   exact integral_integral_sub_pow_le_integral_integral_conv
     (fun ω => hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) γ hgi
+      patternRows[ζ, ω]) γ hgi
     hmean (fun ω => hg1 _) (hfin fun b => ∫ z, g z ∂(hopfieldMagnetizationGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗ γ)) k
     (fun ω => hgk _ _)
     (hfin fun b => ∫ z, (g z - ∫ ω', ∫ y, g y ∂(hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗ γ) ∂P) ^
+      patternRows[ζ, ω'] ∗ γ) ∂P) ^
       (2 * k) ∂(hopfieldMagnetizationGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗ γ))
 
@@ -237,21 +237,21 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
       ((stdGaussian (EuclideanSpace ℝ κ)).map fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) =
         g x + C) (k : ℕ) :
     ∫ ω, ∫ x, (g x - ∫ ω', ∫ y, g y ∂(hopfieldMagnetizationGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
+        patternRows[ζ, ω']).prod
         (hopfieldMagnetizationGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ))) ∂P) ^
+        patternRows[ζ, ω']) ∂P) ^
         (2 * k) ∂(hopfieldMagnetizationGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
+        patternRows[ζ, ω]).prod
         (hopfieldMagnetizationGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) ∂P ≤
+        patternRows[ζ, ω]) ∂P ≤
       ∫ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂(hopfieldSmoothedGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
+        patternRows[ζ, ω']).prod
         (hopfieldSmoothedGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ))) ∂P) ^
+        patternRows[ζ, ω']) ∂P) ^
         (2 * k) ∂(hopfieldSmoothedGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
+        patternRows[ζ, ω]).prod
         (hopfieldSmoothedGibbs β h
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))) ∂P := by
+        patternRows[ζ, ω]) ∂P := by
   have : Nonempty κ := ⟨k₀⟩
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
@@ -275,9 +275,9 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
   simp only [e]
   exact integral_integral_sub_pow_le_integral_integral_conv
     (fun ω => (hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
+      patternRows[ζ, ω]).prod
       (hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))))
+      patternRows[ζ, ω]))
     (γ.prod γ) hgi hmean (fun ω => hg1 _)
     (hfin fun b => ∫ z, g z ∂((hopfieldMagnetizationGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
@@ -286,9 +286,9 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
         (γ.prod γ))) k
     (fun ω => hgk _ _)
     (hfin fun b => ∫ z, (g z - ∫ ω', ∫ y, g y ∂((hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
+      patternRows[ζ, ω']).prod
       (hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω' : ℤ) : ℝ) : EuclideanSpace ℝ κ))) ∗
+      patternRows[ζ, ω']) ∗
         (γ.prod γ)) ∂P) ^ (2 * k) ∂((hopfieldMagnetizationGibbs β h
       (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
       (hopfieldMagnetizationGibbs β h
@@ -314,16 +314,22 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι →
-      let G : Ω → Measure (EuclideanSpace ℝ κ) := fun ω => hopfieldMagnetizationGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
       ∫ ω, ∫ z, (∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 -
-          ∫ ω', ∫ y, ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2 ∂G ω' ∂P) ^ (2 * k) ∂G ω ∂P ≤
-        √(K * k / Fintype.card ι) ^ k ∧
-      (∀ j : κ, ∫ ω, ∫ z, (z j - ∫ ω', ∫ y, y j ∂G ω' ∂P) ^ (2 * k) ∂G ω ∂P ≤
-        √(K * k / Fintype.card ι) ^ k) ∧
+          ∫ ω', ∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2
+            ∂(hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω']) ∂P) ^ (2 * k)
+          ∂(hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω]) ∂P ≤ √(K * k / Fintype.card
+              ι) ^ k ∧
+      (∀ j : κ, ∫ ω, ∫ z, (z j -
+          ∫ ω', ∫ z, z j ∂(hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω']) ∂P) ^
+              (2 * k)
+          ∂(hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω]) ∂P ≤ √(K * k / Fintype.card
+              ι) ^ k) ∧
       ∫ ω, ∫ p, (∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j -
-          ∫ ω', ∫ q, ∑ j ∈ Finset.univ.filter (· ≠ k₀), q.1 j * q.2 j ∂(G ω').prod (G ω') ∂P) ^
-          (2 * k) ∂(G ω).prod (G ω) ∂P ≤
+          ∫ ω', ∫ p, ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j
+            ∂(hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω']).prod
+              (hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω']) ∂P) ^ (2 * k)
+          ∂(hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω]).prod
+            (hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω]) ∂P ≤
         √(K * k / Fintype.card ι) ^ k := by
   obtain ⟨L₁, hL₁, h1⟩ := exists_const_integral_smoothedGibbs_overlap_sub_pow_le.{u, v, w}
   obtain ⟨L₂, hL₂, h2⟩ := exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le.{u, v, w}
@@ -331,20 +337,17 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   obtain ⟨K₁, hK₁, h1'⟩ := h1 hβ hh hm hroot
   obtain ⟨K₂, hK₂, h2'⟩ := h2 hβ hh hm hroot
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN G
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN
   have : Nonempty κ := ⟨k₀⟩
   have hβ0 : 0 < β := zero_lt_one.trans hβ
-  have hLβ : ∀ L', 1 ≤ L' → L' ≤ max L₁ L₂ →
-      (Fintype.card κ : ℝ) ≤ m ^ 4 / (L' * β) * Fintype.card ι := fun L' h1L h2L => by
-    refine hload.trans ?_
-    gcongr
+  have hLβ (L' : ℝ) (h1L : 1 ≤ L') (h2L : L' ≤ max L₁ L₂) :
+      (Fintype.card κ : ℝ) ≤ m ^ 4 / (L' * β) * Fintype.card ι :=
+    hopfield_load_mono (one_pos.trans_le h1L) h2L hβ0 (Nat.cast_nonneg _) hload
   have hK : ∀ K', K' ≤ max K₁ K₂ → 0 < K' →
       √(K' * k / Fintype.card ι) ^ k ≤ √(max K₁ K₂ * k / Fintype.card ι) ^ k := fun K' hle hK' => by
     gcongr
-  have hS := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
   have hT := h2' k₀ hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN
-  dsimp only at hS hT
-  obtain ⟨hU, hZ⟩ := hS
+  obtain ⟨hU, hZ⟩ := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
   set c : ℝ := (Real.sqrt (β * Fintype.card ι))⁻¹
   have hγ := integrable_and_integral_coord_map_smul_stdGaussian (κ := κ) c
   refine ⟨?_, fun j => ?_, ?_⟩
@@ -353,21 +356,18 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
       (c₀ := 1)
       (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
       (Continuous.measurable (by fun_prop))
-      (fun z => ?_)
+      (fun z => (abs_sum_filter_ne_sq_le_norm_sq k₀ z).trans (by linarith))
       (fun x => (integrable_and_integral_offPivotSq_add_of_centered hγ k₀ x).1)
       (fun x => (integrable_and_integral_offPivotSq_add_of_centered hγ k₀ x).2) k).trans
       (hU.trans (hK K₁ (le_max_left _ _) hK₁))
-    rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => sq_nonneg _)]
-    exact (sum_filter_ne_sq_le_norm_sq k₀ z).trans (by nlinarith [norm_nonneg z])
   · -- (4.158)
     refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
       (c₀ := 1)
-      (g := fun z => z j) (Continuous.measurable (by fun_prop)) (fun z => ?_)
+      (g := fun z => z j) (Continuous.measurable (by fun_prop))
+      (fun z => (abs_apply_le_one_add_norm_sq j z).trans_eq (one_mul _).symm)
       (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).1)
       (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).2) k).trans
       ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
-    refine (PiLp.norm_apply_le z j).trans ?_
-    nlinarith [sq_nonneg (‖z‖ - 1), norm_nonneg z]
   · -- (4.159)
     refine (integral_integral_magnetizationGibbs_prod_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
       (c₀ := 1)
@@ -407,7 +407,7 @@ theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [F
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     (β : ℝ) (h : ι → ℝ) {j : κ} (hj : j ≠ k₀) :
     ∫ ω, ∫ z, z j ∂hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P = 0 := by
+      patternRows[ζ, ω] ∂P = 0 := by
   classical
   let s : κ → ℤˣ := fun l => if l = j then -1 else 1
   have hs : s k₀ = 1 := by simp [s, Ne.symm hj]
@@ -453,7 +453,7 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι → ∀ j : κ, j ≠ k₀ →
       ∫ ω, ∫ z, z j ^ (2 * k) ∂hopfieldMagnetizationGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∂P ≤
+        patternRows[ζ, ω] ∂P ≤
         √(K * k / Fintype.card ι) ^ k := by
   obtain ⟨L, hL, hprop⟩ := exists_const_integral_magnetizationGibbs_overlap_sub_pow_le.{u, v, w}
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
@@ -461,7 +461,6 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN j hj
   have h1 := hK' k₀ hpiv hind hlaw hN hload k hk hkN
-  dsimp only at h1
   have h2 := h1.2.1 j
   rw [integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw β _ hj] at h2
   simpa only [sub_zero] using h2

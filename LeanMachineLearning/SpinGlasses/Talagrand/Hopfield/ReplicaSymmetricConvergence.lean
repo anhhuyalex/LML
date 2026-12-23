@@ -332,13 +332,6 @@ private theorem abs_integral_integral_sub_le {Ω X : Type*} [MeasurableSpace Ω]
   exact abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
     (ae_of_all _ fun _ => abs_nonneg _) hm (ae_of_all _ fun ω => abs_integral_le_integral_abs))
 
-/-- The load `M ≤ N a b / L` with `a, b ≤ 1 ≤ L` gives `M ≤ N`. -/
-private theorem card_le_of_le_mul_div {M N a b L : ℝ} (hN : 0 ≤ N) (hL : 1 ≤ L) (ha : a ≤ 1)
-    (hb0 : 0 ≤ b) (hb : b ≤ 1) (h : M ≤ N * a * b / L) : M ≤ N := by
-  refine h.trans ((div_le_iff₀ (by linarith)).2 ?_)
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left ((mul_le_of_le_one_left hb0 ha).trans (hb.trans hL)) hN
-
 /-- **First localization of the averages.** For `0 < ρ₀ ≤ m` and a load `M ≤ N ρ₀² m² / L`, the mean
 magnetization along the first pattern is within `ρ₀ + K / N` of `m`, and the mean square sum of the
 other overlaps is at most `ρ₀² + K / N`. This is Theorem 4.4.4 of Talagrand's book, averaged. -/
@@ -396,7 +389,7 @@ theorem exists_const_abs_magnetization_sub_le_and_noise_le :
     linarith [mul_le_mul_of_nonneg_right hN1 hG0]
   · refine (hmean (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
       fun ω σ => (hb ω σ).2).trans ?_
-    have hκ := card_le_of_le_mul_div (by linarith) hL (pow_le_one₀ hρ₀.le (hρm.trans hm1))
+    have hκ := le_of_le_mul_div (by linarith) hL (pow_le_one₀ hρ₀.le (hρm.trans hm1))
       (sq_nonneg m) (pow_le_one₀ hm.le hm1) hload
     linarith [mul_le_mul_of_nonneg_right hκ hG0]
 
@@ -456,6 +449,27 @@ private theorem abs_sub_le_two_add {α β h m τ μ q r μ' q' r' ρ₀ x : ℝ}
   exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, abs_le.2 ⟨by linarith [h4.2], by linarith [h4.1]⟩,
     abs_le.2 ⟨by linarith, by linarith⟩⟩
 
+/-- The variance `β² y` of the Gaussian field is written as in the replica-symmetric equations. -/
+private theorem add_sqrt_sq_mul_mul {β : ℝ} (hβ : 0 ≤ β) (h x y z : ℝ) :
+    β * x + h + √(β ^ 2 * y) * z = β * √y * z + (β * x + h) := by
+  rw [Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq hβ, add_comm]
+
+/-- One constant for the bound `a b / N` of large systems, and for the trivial bound `2 + K / N` of
+the systems with `K / N > δ`. -/
+private theorem mul_div_le_and_two_add_le {a b K δ N : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hK : 0 ≤ K)
+    (hδ : 0 < δ) (hN : 1 ≤ N) :
+    a * (b / N) ≤ (a * b + (2 + K) * (K / δ)) / N ∧
+      (δ < K / N → 2 + K / N ≤ (a * b + (2 + K) * (K / δ)) / N) := by
+  have hN0 : 0 < N := by linarith
+  rw [mul_div_assoc', add_div]
+  refine ⟨le_add_of_nonneg_right (by positivity), fun h => ?_⟩
+  have h1 : 1 ≤ K / δ / N := by
+    rw [div_right_comm, one_le_div hδ]
+    exact h.le
+  rw [mul_div_assoc (2 + K)]
+  exact ((add_le_add le_rfl (div_le_self hK hN)).trans (le_mul_of_one_le_right (by positivity)
+    h1)).trans (le_add_of_nonneg_left (by positivity))
+
 /-- **The overlaps of the Hopfield model are within `K / N` of the replica-symmetric solution.**
 There is a universal `L ≥ 1` such that, for `β > 1`, `h > 0` and the positive root
 `m = tanh (β m + h)`, the replica-symmetric equations have exactly one solution near `(m², m)` at
@@ -503,50 +517,32 @@ theorem exists_const_abs_overlap_sub_replicaSymmetric_le :
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload μ q r hS
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hN
-  have hload' : ∀ L : ℝ, 0 < L → L ≤ L₀ + L₁ + (6400 + 2 * Λ) * L₂ →
-      (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι := fun L hL hle =>
-    hload.trans (by gcongr)
   obtain ⟨hα1, hreg⟩ := hadm ((div_le_iff₀ hNr).2 hload)
   have hCα := hC _ (by positivity) hreg
-  obtain ⟨e1, e2⟩ := H₀ k₀ hpiv hind hlaw hN (hload' L₀ (by linarith) (by linarith))
-  obtain ⟨-, e4⟩ := H₁ k₀ hpiv hind hlaw hN (hload' L₁ (by linarith) (by linarith))
+  have hmono {L : ℝ} (hL : 0 < L) (hL' : L ≤ _) := hopfield_load_mono hL hL' hβ0 hNr.le hload
+  obtain ⟨e1, e2⟩ := H₀ k₀ hpiv hind hlaw hN (hmono (by positivity) (by linarith))
+  obtain ⟨-, e4⟩ := H₁ k₀ hpiv hind hlaw hN (hmono (by positivity) (by linarith))
   obtain ⟨f1, f2⟩ := H₂ k₀ hpiv hind hlaw hN (by
     rw [hρsq]
-    refine (hload' ((6400 + 2 * Λ) * L₂) (by positivity) (by linarith)).trans_eq ?_
+    refine (hmono (L := (6400 + 2 * Λ) * L₂) (by positivity) (by linarith)).trans_eq ?_
     field_simp)
   obtain ⟨g1, g2, g3⟩ := hopfieldGibbs_overlap_parameters_le k₀ hpiv
     (fun q => (hlaw q).aemeasurable) β h (Finset.univ.filter (· ≠ k₀))
+  have hfin := mul_div_le_and_two_add_le (a := C) (b := K₀ + K₁) hCpos.le (by positivity) hK₂.le hδ
+    hN1
   rcases le_or_gt (K₂ / (Fintype.card ι : ℝ)) δ with hle | hlt
   · have hmem := abs_le.1 (f1.trans (by linarith : ρ₀ + K₂ / Fintype.card ι ≤ m / 40))
-    have hfield : ∀ x z : ℝ, β * x + h + √(β ^ 2 *
-        hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀]) * z =
-        β * √hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀] * z + (β * x + h) := fun x z => by
-      rw [Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq hβ0.le, add_comm]
-    simp only [hfield] at e1 e2
-    have hK01 : ∀ x : ℝ, x ≤ K₀ / Fintype.card ι ∨ x ≤ K₁ / Fintype.card ι →
-        x ≤ (K₀ + K₁) / Fintype.card ι := fun x hx => hx.elim
-      (fun h => h.trans (div_le_div_of_nonneg_right (by linarith) hNr.le))
-      fun h => h.trans (div_le_div_of_nonneg_right (by linarith) hNr.le)
+    simp only [add_sqrt_sq_mul_mul hβ0.le] at e1 e2
+    have hK01 {a : ℝ} (ha : a ≤ K₀ + K₁) : a / Fintype.card ι ≤ (K₀ + K₁) / Fintype.card ι :=
+      div_le_div_of_nonneg_right ha hNr.le
     obtain ⟨s1, s2, s3⟩ := hstab (by positivity) hα1 hCα hS g1 g3
       ⟨⟨by linarith, by positivity⟩, by linarith, hrad _ (g2.trans (f2.trans (by linarith)))⟩
-      (hK01 _ (.inl e1)) (hK01 _ (.inl e2)) (hK01 _ (.inr e4))
-    have hfin : C * ((K₀ + K₁) / Fintype.card ι) ≤
-        (C * (K₀ + K₁) + (2 + K₂) * (K₂ / δ)) / Fintype.card ι := by
-      rw [mul_div_assoc']
-      exact div_le_div_of_nonneg_right (le_add_of_nonneg_right (by positivity)) hNr.le
-    exact ⟨s1.trans hfin, s2.trans hfin, s3.trans hfin⟩
+      (e1.trans (hK01 (by linarith))) (e2.trans (hK01 (by linarith)))
+      (e4.trans (hK01 (by linarith)))
+    exact ⟨s1.trans hfin.1, s2.trans hfin.1, s3.trans hfin.1⟩
   · obtain ⟨s1, s2, s3⟩ := abs_sub_le_two_add (by positivity) hβ0 hm1 hτβ hCα hS hρ₀.le
       (by linarith) f1 g3 g1 (g2.trans f2) (by positivity)
-    have hfin : 2 + K₂ / Fintype.card ι ≤
-        (C * (K₀ + K₁) + (2 + K₂) * (K₂ / δ)) / Fintype.card ι := by
-      have h1 : 1 ≤ K₂ / δ / Fintype.card ι := by
-        rw [div_right_comm, one_le_div hδ]; exact hlt.le
-      have h2 : K₂ / (Fintype.card ι : ℝ) ≤ K₂ := div_le_self hK₂.le hN1
-      have h3 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 + K₂)
-      have h4 : 0 ≤ C * (K₀ + K₁) / Fintype.card ι := by positivity
-      rw [add_div, mul_div_assoc (2 + K₂)]
-      linarith
-    exact ⟨s1.trans hfin, s2.trans hfin, s3.trans hfin⟩
+    exact ⟨s1.trans (hfin.2 hlt), s2.trans (hfin.2 hlt), s3.trans (hfin.2 hlt)⟩
 
 /-- If the pairs `(μ, β √r)` of solutions converge, then so do the solutions. -/
 private theorem tendsto_solution_of_tendsto_pair {β h m μ q r : ℝ} (hβ : 0 < β) {I : Type*}

@@ -95,7 +95,6 @@ theorem integral_comp_pivot_rows_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω} 
     ∫ ω, f (fun i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)) ∂P =
       ∫ e, f (fun i => pivotRow k₀ (e i)) ∂Measure.pi fun _ : ι =>
         Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ) := by
-  classical
   let g : ({p : ι × κ // p.2 ≠ k₀} → ℤˣ) → F := fun y => f fun i => WithLp.toLp 2 fun k =>
     if hk : k = k₀ then 1 else ((y ⟨(i, k), hk⟩ : ℤ) : ℝ)
   have hleft : ∀ ω, f (fun i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)) =

@@ -295,6 +295,17 @@ private theorem integral_pi_option_sign_mul_exp_eq {κ : Type*} [Fintype κ] (φ
   simp [Real.exp_add, ← add_assoc, ← sub_eq_add_neg]
   ring
 
+/-- Two approximations are combined with the weights `p / 2` and `q / 2` of total mass `c`. -/
+private theorem abs_half_add_sub_mul_le {p q w c I₁ I₂ J₁ J₂ G ε₁ ε₂ : ℝ} (hp : 0 ≤ p)
+    (hq : 0 ≤ q) (hw : 0 ≤ w) (hc : c = (p + q) / 2) (h₁ : |I₁ - w * J₁| ≤ w * ε₁)
+    (h₂ : |I₂ - w * J₂| ≤ w * ε₁) (h : |(p * J₁ + q * J₂) / 2 - c * G| ≤ c * ε₂) :
+    |(p * I₁ + q * I₂) / 2 - c * w * G| ≤ c * w * (ε₂ + ε₁) := by
+  subst hc
+  rw [abs_le] at *
+  constructor <;> linarith [mul_le_mul_of_nonneg_left h₁.1 hp, mul_le_mul_of_nonneg_left h₁.2 hp,
+    mul_le_mul_of_nonneg_left h₂.1 hq, mul_le_mul_of_nonneg_left h₂.2 hq,
+    mul_le_mul_of_nonneg_left h.1 hw, mul_le_mul_of_nonneg_left h.2 hw]
+
 /-- The step of the induction in `abs_integral_pi_sign_mul_exp_sub_le`: one more sign. -/
 private theorem abs_integral_pi_option_sign_mul_exp_sub_le {κ : Type*} [Fintype κ] {φ : ℝ → ℝ}
     (hφ : ContDiff ℝ 4 φ) {K : ℝ} (hK : ∀ i ≤ 4, ∀ y, |iteratedDeriv i φ y| ≤ K)
@@ -357,23 +368,9 @@ private theorem abs_integral_pi_option_sign_mul_exp_sub_le {κ : Type*} [Fintype
   have hw' : ∏ k, Real.cosh (v k) = Real.cosh (v none) * w := Fintype.prod_option _
   have hS : ∑ k, (a k ^ 4 + v k ^ 4) = a none ^ 4 + v none ^ 4 + S := Fintype.sum_option _
   rw [e1, hw', hS]
-  have h3 (z : ℝ) : |I z - w * J z| ≤ w * (K * (3 + R ^ 2 + R ^ 4) * S) := ih z
-  clear_value I J w S
-  have h4 := abs_le.1 (h3 (y - a none))
-  replace h3 := abs_le.1 (h3 (y + a none))
-  have h5 := abs_le.1 h2
-  have h0 := (Real.exp_pos (v none)).le
-  have h0' := (Real.exp_pos (-v none)).le
-  have f1 := mul_le_mul_of_nonneg_left h3.1 h0
-  have f2 := mul_le_mul_of_nonneg_left h3.2 h0
-  have f3 := mul_le_mul_of_nonneg_left h4.1 h0'
-  have f4 := mul_le_mul_of_nonneg_left h4.2 h0'
-  have f5 := mul_le_mul_of_nonneg_left h5.1 hw.le
-  have f6 := mul_le_mul_of_nonneg_left h5.2 hw.le
-  have hch := Real.cosh_eq (v none)
-  generalize Real.cosh (v none) = c at *
-  subst hch
-  exact abs_le.2 ⟨by linarith, by linarith⟩
+  refine (abs_half_add_sub_mul_le (Real.exp_pos _).le (Real.exp_pos _).le hw.le (Real.cosh_eq _)
+    (ih (y + a none)) (ih (y - a none)) h2).trans_eq ?_
+  rw [← mul_add]
 
 /-- **Sums of random signs with an exponential weight.** Let `φ` have derivatives bounded by `K` up
 to the order four, and let `|v k| ≤ R`. For independent uniform signs `x k` and a standard Gaussian

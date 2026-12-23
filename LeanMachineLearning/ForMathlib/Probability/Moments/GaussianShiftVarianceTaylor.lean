@@ -230,6 +230,16 @@ theorem abs_integral_comp_add_sqrt_sub_sub_le (hf : ContDiff ℝ 4 f)
   have h6 := abs_le.1 h4
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
+/-- The Gaussian mean of a continuous function is measurable in a random shift and variance. -/
+theorem aestronglyMeasurable_integral_comp_add_sqrt {f : ℝ → ℝ} (hf : Continuous f) {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {U S : Ω → ℝ} (hU : AEStronglyMeasurable U P)
+    (hS : AEStronglyMeasurable S P) :
+    AEStronglyMeasurable (fun ω => ∫ g, f (U ω + √(S ω) * g) ∂gaussianReal 0 1) P :=
+  AEStronglyMeasurable.integral_prod_right' (f := fun p : Ω × ℝ => f (U p.1 + √(S p.1) * p.2))
+    (hf.comp_aestronglyMeasurable (hU.comp_fst.add
+      ((Real.continuous_sqrt.comp_aestronglyMeasurable hS).comp_fst.mul
+        measurable_snd.aestronglyMeasurable)))
+
 /-- **Random shift and variance.** If `U` and `S ≥ 0` are square integrable, the mean of
 `𝔼 f (U + √S g)` is `𝔼 f (u₀ + √s₀ g)` up to `K` times the distances of the means `𝔼 U` and `𝔼 S` to
 `u₀` and `s₀` plus the mean square distances. So for `u₀ = 𝔼 U` and `s₀ = 𝔼 S` the error is `K`
@@ -261,12 +271,8 @@ theorem abs_integral_integral_comp_add_sqrt_sub_le (hf : ContDiff ℝ 4 f)
   have iS2 := (hS.sub (memLp_const s₀)).integrable_sq
   simp only [Pi.sub_apply] at iU2 iS2
   have iF : Integrable (fun ω => ∫ g, f (U ω + √(S ω) * g) ∂gaussianReal 0 1) P := by
-    refine .of_bound (C := K) ?_ (.of_forall fun ω => hbd hKf _ _)
-    refine AEStronglyMeasurable.integral_prod_right'
-      (f := fun p : Ω × ℝ => f (U p.1 + √(S p.1) * p.2)) ?_
-    exact hf.continuous.comp_aestronglyMeasurable (hU.aestronglyMeasurable.comp_fst.add
-      ((Real.continuous_sqrt.comp_aestronglyMeasurable hS.aestronglyMeasurable).comp_fst.mul
-        measurable_snd.aestronglyMeasurable))
+    exact .of_bound (aestronglyMeasurable_integral_comp_add_sqrt hf.continuous
+      hU.aestronglyMeasurable hS.aestronglyMeasurable) K (.of_forall fun ω => hbd hKf _ _)
   have i1 : Integrable (fun ω => (U ω - u₀) * a) P := (iU.sub (integrable_const _)).mul_const a
   have i2 : Integrable (fun ω => (S ω - s₀) / 2 * b) P :=
     ((iS.sub (integrable_const _)).div_const 2).mul_const b

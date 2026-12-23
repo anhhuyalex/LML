@@ -109,7 +109,6 @@ theorem exists_const_localizedGibbs_pow_four_sub_mean_le :
   refine ⟨8 * (32 / κ') ^ 2 + 256 * K + 264 * ((32 / κ') ^ 2 * rowMomentBound β h 2 + 16 * K) ^ 2 +
     384 * (32 / κ') ^ 4 * β ^ 2 * rowMomentBound β h 2, by positivity,
     fun ι κ _ _ _ k₀ hN hM F A D hF hA hlip hD => ?_⟩
-  classical
   have : Nonempty ι := Fintype.card_pos_iff.1 hN
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 hN
   have hNr : (0 : ℝ) < Fintype.card ι := one_pos.trans_le hN1
@@ -178,7 +177,7 @@ private theorem integral_integral_pow_four_magnetization_sub_mean_le (k₀ j : �
   have hN0 : 0 < Fintype.card ι := two_pos.trans_le hN
   have hgm : Measurable fun z : EuclideanSpace ℝ κ => z j := Continuous.measurable (by fun_prop)
   have hg : ∀ z : EuclideanSpace ℝ κ, |z j| ≤ 1 * (1 + ‖z‖ ^ 2) := fun z =>
-    (PiLp.norm_apply_le z j).trans (by nlinarith [sq_nonneg (‖z‖ - 1), norm_nonneg z])
+    (abs_apply_le_one_add_norm_sq j z).trans_eq (one_mul _).symm
   have hγ : ∀ j : κ, _ := fun j => integrable_and_integral_coord_map_smul_stdGaussian (κ := κ)
     (c := (√(β * Fintype.card ι))⁻¹) j
   have hint := fun ω => integrable_sub_pow_hopfieldSmoothedGibbs patternRows[ζ, ω] hβ0 hN0 h hgm hg
@@ -215,9 +214,8 @@ private theorem integral_integral_pow_four_magnetization_sub_mean_le_const (j : 
     isProbabilityMeasure_tilted .of_finite
   have hb : ∀ ω σ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ j‖ ≤ 1 := fun ω σ =>
     abs_hopfieldMagnetization_apply_le_one _ _ _
-  have hμ : ‖hopfieldMeanMagnetization[P, β, h, ζ; j]‖ ≤ 1 := by
-    refine (norm_integral_le_of_norm_le_const (C := 1) (.of_forall fun ω => ?_)).trans_eq (by simp)
-    exact (norm_integral_le_of_norm_le_const (C := 1) (.of_forall (hb ω))).trans_eq (by simp)
+  have hμ : ‖hopfieldMeanMagnetization[P, β, h, ζ; j]‖ ≤ 1 :=
+    abs_hopfieldMeanMagnetization_le_one ζ β h j
   refine (Real.le_norm_self _).trans ((norm_integral_le_of_norm_le_const (C := 16)
     (.of_forall fun ω => ?_)).trans_eq (by simp))
   refine (norm_integral_le_of_norm_le_const (C := 16) (.of_forall fun σ => ?_)).trans_eq (by simp)
@@ -248,15 +246,16 @@ theorem exists_const_hopfieldGibbs_magnetization_pow_four_le :
           ∂hopfieldGibbs[β, fun _ => h, fun i k => ζ (i, k) ω] ∂P ≤ K / Fintype.card ι ^ 2 := by
   obtain ⟨L₀, hL₀, ht⟩ := exists_const_smoothedGibbs_le_localizedGibbs.{u, v, w}
   obtain ⟨L₁, hL₁, hH⟩ := exists_const_localizedGibbs_pow_four_sub_mean_le.{u, v}
-  refine ⟨max L₀ 1 * L₁ ^ 2, one_le_mul_of_one_le_of_one_le (le_max_right _ _)
-    (one_le_pow₀ hL₁), fun {β h m} hβ hh hm hroot => ?_⟩
+  refine ⟨L₀ * L₁ ^ 2, one_le_mul_of_one_le_of_one_le hL₀ (one_le_pow₀ hL₁), fun {β h m} hβ hh hm
+      hroot => ?_⟩
   obtain ⟨D, hD, ht⟩ := ht hL₁ hβ.le hh hm hroot
   obtain ⟨K, hK, hH⟩ := hH L₁ le_rfl β hβ h m hh.le hm hroot
   refine ⟨16 + 16 * (K * 25 + 2 * D ^ 3 * (1536 * 3) ^ 4), by positivity, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
-  obtain ⟨hl1, hl2, -, hl4⟩ := hopfield_loads_le_of_le hL₀ hL₁ hβ hm hm1 hNr hM
+  obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ le_rfl (one_pos.trans hβ) hNr.le hM
+  have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
   have hD0 : 0 < D := one_pos.trans_le hD
   have main : ∀ j, ∫ ω, ∫ σ, (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ j -
         hopfieldMeanMagnetization[P, β, fun _ => h, ζ; j]) ^ 4
@@ -274,14 +273,10 @@ theorem exists_const_hopfieldGibbs_magnetization_pow_four_le :
       fun z hz => (PiLp.norm_apply_le z j).trans (hB2 z hz)
     obtain ⟨c, hc⟩ : ∃ c, c = ∫ e, ∫ z, z j ∂hopfieldLocalizedGibbs[ι, β, h,
       hopfieldBall[L₁, β, m; k₀], k₀; e] ∂signMatrixLaw[ι, κ] := ⟨_, rfl⟩
-    have hc2 : |c| ≤ 2 := by
-      rw [hc]
-      have h5 : ∀ e : ι → κ → ℤˣ, ‖∫ z : EuclideanSpace ℝ κ, z j ∂hopfieldLocalizedGibbs[ι, β, h,
-          hopfieldBall[L₁, β, m; k₀], k₀; e]‖ ≤ 2 := fun e =>
-        norm_integral_localizedGibbs_le (isCompact_closedBall _ _)
-          (Metric.measure_closedBall_pos _ _ (by positivity)).ne'
-          (fun z hz => (PiLp.norm_apply_le z j).trans (hB2 z hz)) _ _
-      simpa using norm_integral_le_of_norm_le_const (μ := signMatrixLaw[ι, κ]) (.of_forall h5)
+    have hc2 : |c| ≤ 2 := hc ▸ (Real.norm_eq_abs _).symm.trans_le
+      (norm_integral_integral_localizedGibbs_le (T := fun z => z j) (isCompact_closedBall _ _)
+        (Metric.measure_closedBall_pos _ _ (by positivity)).ne'
+        (fun z hz => (PiLp.norm_apply_le z j).trans (hB2 z hz)) _ _)
     rw [← hc] at h3
     refine (integral_integral_pow_four_magnetization_sub_mean_le k₀ j h2 hpiv hind hlaw
       (by exact_mod_cast hl4) hβ.le _ hD0 fun hmem => (ht k₀ hpiv hind hlaw hN hl2

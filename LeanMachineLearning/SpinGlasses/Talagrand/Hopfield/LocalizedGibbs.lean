@@ -248,10 +248,8 @@ theorem integral_sq_inner_sinh_smul_le
       rw [inner_add_right, inner_smul_right, inner_smul_right]; ring
     rw [e1, e2, Real.cosh_add, Real.cosh_sub, inner_smul_left, e0]
     have h1 : Real.sinh y ^ 2 ≤ Real.cosh (2 * y) := by
-      rw [Real.cosh_two_mul]; linarith [sq_nonneg (Real.cosh y)]
-    have h2 : q ^ 2 ≤ 2 * Real.cosh q := by
-      have := Real.one_add_sq_div_two_le_cosh q
-      linarith
+      linarith [Real.cosh_two_mul y, sq_nonneg (Real.cosh y)]
+    have h2 : q ^ 2 ≤ 2 * Real.cosh q := by linarith [Real.one_add_sq_div_two_le_cosh q]
     calc _ = β ^ 2 * ‖v‖ ^ 2 * (Real.sinh y ^ 2 * q ^ 2) := by simp; ring
       _ ≤ β ^ 2 * ‖v‖ ^ 2 * (Real.cosh (2 * y) * (2 * Real.cosh q)) := by
         gcongr

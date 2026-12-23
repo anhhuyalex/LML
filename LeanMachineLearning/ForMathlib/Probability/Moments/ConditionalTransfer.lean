@@ -22,6 +22,8 @@ on `Bᶜ` gives `∫ f dν ≤ ∫ f dν[|B] + √(ν Bᶜ) √(∫ f² dν)`.
 * `MeasureTheory.integral_le_integral_cond_add_sqrt_mul_sqrt`: the pointwise transfer.
 * `MeasureTheory.integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt`: the transfer for
   random measures, averaged with the Cauchy–Schwarz inequality in `ω`.
+* `MeasureTheory.integral_integral_le_integral_integral_cond_add_exp_mul_sqrt`: the same transfer
+  when `E ν(Bᶜ) ≤ C e^{-N/C}`; the error is then `D e^{-N/D} √(E ∫ f² dν)` with `D = 2 C + 1`.
 * `MeasureTheory.integral_integral_sub_mean_pow_le_four_pow_mul`: the centre of an even moment can
   be moved to the mean at the price of a factor `4^k`.
 * `MeasureTheory.integral_integral_sub_const_sq_le_two_mul`: the centre of a second moment can be
@@ -131,6 +133,32 @@ theorem integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt {Ω : Type
           hsp hsq (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) ?_ ?_)
         · simp only [Real.sq_sqrt (hp0 _), Real.sq_sqrt (integral_nonneg hp0)]; rfl
         · simp only [Real.sq_sqrt (hq0 _), Real.sq_sqrt (integral_nonneg hq0)]; rfl
+
+/-- **Transfer from a conditioned measure with an exponentially small error.** In the setting of
+`integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt`, let `E ν(Bᶜ) ≤ C e^{-N/C}` with
+`C > 0` and `N ≥ 0`. Then, with `D = 2 C + 1`,
+`E ∫ f dν ≤ E ∫ f dν[|B] + D e^{-N/D} √(E ∫ f² dν)`. -/
+theorem integral_integral_le_integral_integral_cond_add_exp_mul_sqrt {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} (ν : Ω → Measure α)
+    [∀ ω, IsProbabilityMeasure (ν ω)] {B : Set α} (hB : MeasurableSet B) {f : Ω → α → ℝ}
+    (hf0 : ∀ ω x, 0 ≤ f ω x) (hf : ∀ ω, MemLp (f ω) 2 (ν ω))
+    (hc : Integrable (fun ω => ∫ x, f ω x ∂(ν ω)[|B]) P)
+    (hp : Integrable (fun ω => (ν ω).real Bᶜ) P)
+    (hq : Integrable (fun ω => ∫ x, f ω x ^ 2 ∂ν ω) P) {C N : ℝ} (hC : 0 < C) (hN : 0 ≤ N)
+    (hout : ∫ ω, (ν ω).real Bᶜ ∂P ≤ C * Real.exp (-(N / C))) :
+    ∫ ω, ∫ x, f ω x ∂ν ω ∂P ≤ ∫ ω, ∫ x, f ω x ∂(ν ω)[|B] ∂P +
+      (2 * C + 1) * Real.exp (-(N / (2 * C + 1))) * √(∫ ω, ∫ x, f ω x ^ 2 ∂ν ω ∂P) := by
+  refine (integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt ν hB hf0 hf hc hp hq).trans
+    (add_le_add_right (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _)) _)
+  calc √(∫ ω, (ν ω).real Bᶜ ∂P) ≤ √(C * Real.exp (-(N / C))) := Real.sqrt_le_sqrt hout
+    _ = √C * Real.exp (-(N / (2 * C))) := by
+        rw [Real.sqrt_mul hC.le, ← Real.exp_half]
+        congr 2
+        ring
+    _ ≤ (2 * C + 1) * Real.exp (-(N / (2 * C + 1))) := by
+        gcongr
+        · nlinarith [Real.sq_sqrt hC.le, Real.sqrt_nonneg C]
+        · linarith
 
 /-- **Recentering an even moment of a two-level law.** For random probability measures `ν ω` and
 `k ≥ 1`, the moment of order `2 k` around the overall mean `E ∫ g dν` is at most `4^k` times the

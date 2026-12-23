@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedSpins
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
@@ -291,25 +292,17 @@ theorem norm_integral_localizedGibbs_prod_le {ι E : Type*} [NormedAddCommGroup 
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hmem,
     Measure.quasiMeasurePreserving_snd.ae hmem] with p h1 h2 using hf _ h1 _ h2
 
-/-- The two loads that appear in the proof follow from the load of the theorem. -/
-theorem hopfield_loads_le_of_le {L₀ L₀' L₁ β m N M : ℝ} (hL₀ : 1 ≤ L₀) (hL₁ : 1 ≤ L₁) (hβ : 1 < β)
-    (hm : 0 < m) (hm1 : m < 1) (hN : 0 < N) (hM : M ≤ m ^ 4 / (max L₀ L₀' * L₁ ^ 2 * β) * N) :
-    M ≤ m ^ 4 / (L₁ * β) * N ∧ M ≤ N * m ^ 4 / (L₀ * L₁ ^ 2 * β) ∧
-      (0 < L₀' → M ≤ N * m ^ 4 / (L₀' * L₁ ^ 2 * β)) ∧ M ≤ N := by
-  have hβ0 : 0 < β := one_pos.trans hβ
-  have hmax : 1 ≤ max L₀ L₀' := hL₀.trans (le_max_left _ _)
-  have hsq : L₁ ≤ max L₀ L₀' * L₁ ^ 2 :=
-    (le_self_pow₀ hL₁ two_ne_zero).trans (le_mul_of_one_le_left (by positivity) hmax)
-  have h1 : M ≤ m ^ 4 / (L₁ * β) * N := hM.trans (by gcongr)
-  refine ⟨h1, hM.trans ?_, fun h0 => hM.trans ?_, h1.trans ?_⟩
-  · rw [mul_comm N, mul_div_right_comm]
-    gcongr
-    exact le_max_left _ _
-  · rw [mul_comm N, mul_div_right_comm]
-    gcongr
-    exact le_max_right _ _
-  · refine mul_le_of_le_one_left hN.le (div_le_one_of_le₀ ?_ (by positivity))
-    exact (pow_le_one₀ hm.le hm1.le).trans (one_le_mul_of_one_le_of_one_le hL₁ hβ.le)
+/-- The mean over random rows of an average over two localized replicas is at most the supremum on
+the square of the set. -/
+theorem norm_integral_integral_localizedGibbs_prod_le {Ω ι E : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {B : Set E} (hB : IsCompact B)
+    (hB0 : volume B ≠ 0) (β a h : ℝ) (s : Finset ι) (x : Ω → ι → E) {f : Ω → E × E → ℝ} {C : ℝ}
+    (hf : ∀ ω, ∀ y ∈ B, ∀ z ∈ B, ‖f ω (y, z)‖ ≤ C) :
+    ‖∫ ω, ∫ p, f ω p ∂(localizedGibbs B β a h s (x ω)).prod (localizedGibbs B β a h s (x ω)) ∂P‖ ≤
+      C := by
+  simpa using norm_integral_le_of_norm_le_const (μ := P)
+    (.of_forall fun ω => norm_integral_localizedGibbs_prod_le hB hB0 β a h s (x ω) (hf ω))
 
 /-- **Transfer from the localized to the smoothed Gibbs measure, one replica.** This is Talagrand
 (4.146), with the localized average written for independent uniform rows. -/
@@ -442,8 +435,11 @@ private theorem exists_const_smoothedGibbs_sq_sub_le :
   classical
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
-  obtain ⟨hl1, hl2, hl3, hl4⟩ := hopfield_loads_le_of_le hL₀ hL₁ hβ hm hm1 hNr hM
-  have hl3 := hl3 (one_pos.trans_le hL₀')
+  obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ (le_max_left _ L₀') hL₁ le_rfl
+    (one_pos.trans hβ) hNr.le hM
+  obtain ⟨-, hl3⟩ := hopfield_load_of_sq hL₀' (le_max_right L₀ _) hL₁ le_rfl
+    (one_pos.trans hβ) hNr.le hM
+  have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
   obtain ⟨hF, hT, hR⟩ := hH ι κ k₀ hN hl1
   have hB : IsCompact hopfieldBall[L₁, β, m; k₀] := isCompact_closedBall _ _
   have hβ0 : 0 < β := one_pos.trans hβ
@@ -458,38 +454,41 @@ private theorem exists_const_smoothedGibbs_sq_sub_le :
   refine ⟨by exact_mod_cast hl4, fun F A b hFc hA hlip hb => ?_, fun T A b hTc hA hlip hb => ?_, ?_⟩
   · have h1 := hF F A b hFc hA (fun y hy z hz => hlip y z (hB2 y hy) (hB2 z hz))
       fun z hz => hb z (hB2 z hz)
-    obtain ⟨c, hc⟩ : ∃ c, c = ∫ e, ∫ z, F z ∂hopfieldLocalizedGibbs[ι, β, h,
-      hopfieldBall[L₁, β, m; k₀], k₀; e] ∂signMatrixLaw[ι, κ] := ⟨_, rfl⟩
-    refine ⟨c, ?_, fun hmem => (ht1 (fun _ z => (F z - c) ^ 2) (fun _ _ => sq_nonneg _) hmem).trans
-      (add_le_add (hc ▸ h1) (hexp _ hD₁ (le_max_left _ _) _))⟩
-    rw [hc]
-    exact norm_integral_le_of_norm_le fun e =>
-      norm_integral_localizedGibbs_le hB hB0 (fun z hz => hb z (hB2 z hz)) _ _
+    exact ⟨_, (Real.norm_eq_abs _).symm.trans_le (norm_integral_integral_localizedGibbs_le
+        (T := F) hB hB0 (fun z hz => hb z (hB2 z hz)) _ _),
+      fun hmem => (ht1 (fun _ z => (F z - _) ^ 2) (fun _ _ => sq_nonneg _) hmem).trans
+        (add_le_add h1 (hexp _ hD₁ (le_max_left _ _) _))⟩
   · have h1 := hT _ T A b hTc hA (fun y hy z hz => hlip y z (hB2 y hy) (hB2 z hz))
       fun z hz => hb z (hB2 z hz)
-    obtain ⟨c, hc⟩ : ∃ c, c = ∫ e, ∫ p, ⟪T p.1, T p.2⟫ ∂hopfieldLocalizedGibbs[ι, β, h,
-      hopfieldBall[L₁, β, m; k₀], k₀; e].prod hopfieldLocalizedGibbs[ι, β, h,
-      hopfieldBall[L₁, β, m; k₀], k₀; e] ∂signMatrixLaw[ι, κ] := ⟨_, rfl⟩
-    refine ⟨c, ?_, fun hmem => (ht2 (fun _ p => (⟪T p.1, T p.2⟫ - c) ^ 2) (fun _ _ => sq_nonneg _)
-      hmem).trans (add_le_add (hc ▸ h1) (hexp _ hD₂ (le_max_right _ _) _))⟩
-    rw [hc]
-    refine norm_integral_le_of_norm_le fun e =>
-      norm_integral_localizedGibbs_prod_le hB hB0 _ _ _ _ _ fun y hy z hz => ?_
+    refine ⟨_, (Real.norm_eq_abs _).symm.trans_le (norm_integral_integral_localizedGibbs_prod_le
+        (f := fun _ p => ⟪T p.1, T p.2⟫) hB hB0 _ _ _ _ _ fun _ y hy z hz => ?_),
+      fun hmem => (ht2 (fun _ p => (⟪T p.1, T p.2⟫ - _) ^ 2) (fun _ _ => sq_nonneg _)
+        hmem).trans (add_le_add h1 (hexp _ hD₂ (le_max_right _ _) _))⟩
     exact (norm_inner_le_norm _ _).trans ((mul_le_mul (hb y (hB2 y hy)) (hb z (hB2 z hz))
       (norm_nonneg _) ((norm_nonneg _).trans (hb y (hB2 y hy)))).trans_eq (sq b).symm)
-  · obtain ⟨c, hc⟩ : ∃ c, c = ∫ e, ∫ p, ∑ j, Real.tanh (β * ⟪pivotRow k₀ (e j), p.1⟫ + h) *
-        Real.tanh (β * ⟪pivotRow k₀ (e j), p.2⟫ + h) ∂hopfieldLocalizedGibbs[ι, β, h,
-      hopfieldBall[L₁, β, m; k₀], k₀; e].prod hopfieldLocalizedGibbs[ι, β, h,
-      hopfieldBall[L₁, β, m; k₀], k₀; e] ∂signMatrixLaw[ι, κ] := ⟨_, rfl⟩
-    refine ⟨c, ?_, fun hmem => (ht2 (fun x p => (∑ i, Real.tanh (β * ⟪x i, p.1⟫ + h) *
-      Real.tanh (β * ⟪x i, p.2⟫ + h) - c) ^ 2) (fun _ _ => sq_nonneg _)
-      hmem).trans (add_le_add (hc ▸ hR) (hexp _ hD₂ (le_max_right _ _) _))⟩
-    rw [hc]
-    exact norm_integral_le_of_norm_le fun e =>
-      norm_integral_localizedGibbs_prod_le hB hB0 _ _ _ _ _ fun y _ z _ =>
-        (Real.norm_eq_abs _).trans_le (abs_sum_tanh_mul_tanh_le _ _)
+  · refine ⟨_, ?_, fun hmem => (ht2 (fun x p => (∑ i, Real.tanh (β * ⟪x i, p.1⟫ + h) *
+      Real.tanh (β * ⟪x i, p.2⟫ + h) - _) ^ 2) (fun _ _ => sq_nonneg _)
+        hmem).trans (add_le_add hR (hexp _ hD₂ (le_max_right _ _) _))⟩
+    exact (Real.norm_eq_abs _).symm.trans_le (norm_integral_integral_localizedGibbs_prod_le
+      hB hB0 _ _ _ _ _ fun _ y _ z _ =>
+        (Real.norm_eq_abs _).trans_le (abs_sum_tanh_mul_tanh_le _ _))
 
 end Constants
+
+/-- The errors of the Gaussian smoothing are absorbed in the constant. -/
+private theorem div_add_sq_mul_div_le {u c K D N : ℝ} (hN : 0 ≤ N) (hu : u ≤ 400 * K)
+    (hc : |c| ≤ 4) : u / N + D ^ 2 * (1536 * (1 + |c|)) ^ 2 / N ≤
+      (400 * K + D ^ 2 * (1536 * 5) ^ 2 + (4 * D ^ 2 + 1)) / N := by
+  rw [← add_div]
+  gcongr ?_ / _
+  exact (add_le_add hu (by gcongr; linarith)).trans (le_add_of_nonneg_right (by positivity))
+
+/-- A bound of order `N` gives a bound of order `1 / N` after division by `N²`. -/
+private theorem inv_sq_mul_le_div {x a b K N : ℝ} (hN : 0 < N) (hx : x ≤ a * N + b * N)
+    (h : a + b ≤ K) : N⁻¹ ^ 2 * x ≤ K / N := by
+  calc N⁻¹ ^ 2 * x ≤ N⁻¹ ^ 2 * (a * N + b * N) := by gcongr
+    _ = (a + b) / N := by field_simp
+    _ ≤ K / N := by gcongr
 
 /-- **Fluctuations of order `K / N` of the overlaps.** There is `L ≥ 1` such that for `β > 1`,
 `h > 0` and the positive root `m = tanh (β m + h)` there is `K` with the following property. Let the
@@ -534,14 +533,6 @@ theorem exists_const_hopfieldGibbs_overlap_fluctuation_le :
   obtain ⟨hMN, hF, hT, hR⟩ := H k₀ hpiv hind hlaw hN hM
   have hβ0 : 0 < β := one_pos.trans hβ
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
-  have hnum : ∀ u c : ℝ, u ≤ 400 * K → |c| ≤ 4 → u / Fintype.card ι +
-      D ^ 2 * (1536 * (1 + |c|)) ^ 2 / Fintype.card ι ≤
-      (400 * K + D ^ 2 * (1536 * 5) ^ 2 + (4 * D ^ 2 + 1)) / Fintype.card ι := fun u c h1 h2 => by
-    rw [← add_div]
-    have : D ^ 2 * (1536 * (1 + |c|)) ^ 2 ≤ D ^ 2 * (1536 * 5) ^ 2 := by
-      gcongr
-      linarith
-    exact div_le_div_of_nonneg_right (by linarith [sq_nonneg D]) hNr.le
   have : Nonempty κ := ⟨k₀⟩
   have hγ : ∀ j : κ, _ := fun j => integrable_and_integral_coord_map_smul_stdGaussian (κ := κ)
     (c := (√(β * Fintype.card ι))⁻¹) j
@@ -551,25 +542,21 @@ theorem exists_const_hopfieldGibbs_overlap_fluctuation_le :
       fun z hz => (PiLp.norm_apply_le z k₀).trans hz
     exact (integral_integral_sq_sub_mean_hopfieldGibbs_le k₀ hN hpiv hind hlaw hMN hβ.le _
       (g := fun z => z k₀) (Continuous.measurable (by fun_prop)) (c₀ := 1)
-      (fun z => (PiLp.norm_apply_le z k₀).trans
-        (by nlinarith [sq_nonneg (‖z‖ - 1), norm_nonneg z]))
+      (fun z => (abs_apply_le_one_add_norm_sq k₀ z).trans_eq (one_mul _).symm)
       (fun x => (integrable_and_integral_coord_add_of_centered hγ k₀ x).1)
       (fun x => (integrable_and_integral_coord_add_of_centered hγ k₀ x).2) hD h1).trans
-      (hnum _ _ (by linarith) (hc.trans (by norm_num)))
+      (div_add_sq_mul_div_le hNr.le (by linarith) (hc.trans (by norm_num)))
   · obtain ⟨c, hc, h1⟩ := hF (fun z => ∑ k ∈ Finset.univ.filter (· ≠ k₀), z k ^ 2) (2 * 2) (2 ^ 2)
       (by fun_prop) (by norm_num) (fun y z hy hz => abs_sum_filter_ne_sq_sub_le_of_norm_le k₀ hy hz)
-      fun z hz => by
-        rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => sq_nonneg _)]
-        exact (sum_filter_ne_sq_le_norm_sq k₀ z).trans (pow_le_pow_left₀ (norm_nonneg _) hz 2)
+      fun z hz => (abs_sum_filter_ne_sq_le_norm_sq k₀ z).trans
+        (pow_le_pow_left₀ (norm_nonneg _) hz 2)
     exact (integral_integral_sq_sub_mean_hopfieldGibbs_le k₀ hN hpiv hind hlaw hMN hβ.le _
       (g := fun z => ∑ k ∈ Finset.univ.filter (· ≠ k₀), z k ^ 2)
       (Continuous.measurable (by fun_prop)) (c₀ := 1)
-      (fun z => by
-        rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => sq_nonneg _)]
-        linarith [sum_filter_ne_sq_le_norm_sq k₀ z])
+      (fun z => (abs_sum_filter_ne_sq_le_norm_sq k₀ z).trans (by linarith))
       (fun x => (integrable_and_integral_offPivotSq_add_of_centered hγ k₀ x).1)
       (fun x => (integrable_and_integral_offPivotSq_add_of_centered hγ k₀ x).2) hD h1).trans
-      (hnum _ _ (by linarith) (hc.trans (by norm_num)))
+      (div_add_sq_mul_div_le hNr.le (by linarith) (hc.trans (by norm_num)))
   · obtain ⟨c, hc, h1⟩ := hT (offPivotProj k₀) 1 2 (offPivotProj k₀).continuous_of_finiteDimensional
       zero_le_one (fun y z _ _ => by
         rw [← map_sub, one_mul]
@@ -582,15 +569,10 @@ theorem exists_const_hopfieldGibbs_overlap_fluctuation_le :
         nlinarith [norm_fst_le p, norm_snd_le p, norm_nonneg p.1, norm_nonneg p.2, norm_nonneg p]))
       (fun x => (integrable_and_integral_overlap_add_prod_of_centered hγ k₀ x).1)
       (fun x => (integrable_and_integral_overlap_add_prod_of_centered hγ k₀ x).2) hD h1).trans
-      (hnum _ _ (by linarith) (hc.trans (by norm_num)))
+      (div_add_sq_mul_div_le hNr.le (by linarith) (hc.trans (by norm_num)))
   · obtain ⟨c, hc, h1⟩ := hR
     have h2 := integral_integral_sq_sub_mean_spinOverlap_le k₀ hN hpiv hlaw hβ0 _ hD hc h1
     simp only [integral_const_mul, ← mul_sub, mul_pow]
-    calc _ ≤ ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (K * Fintype.card ι +
-          (4 * D ^ 2 + 1) * Fintype.card ι) := by gcongr
-      _ = (K + (4 * D ^ 2 + 1)) / Fintype.card ι := by field_simp
-      _ ≤ _ := by
-        gcongr
-        nlinarith [sq_nonneg D]
+    exact inv_sq_mul_le_div hNr h2 (by linarith [sq_nonneg (D * (1536 * 5))])
 
 end SpinGlasses

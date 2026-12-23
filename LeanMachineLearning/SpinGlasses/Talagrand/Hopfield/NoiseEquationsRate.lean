@@ -190,19 +190,14 @@ section OnePattern
 
 variable [DecidableEq ι] [DecidableEq κ] {Q : Measure (ι × κ → ℤˣ)} [IsProbabilityMeasure Q]
 
-/-- The magnetization `n_k(σ)` along the pattern `k` without the site `i₀`. -/
-local notation "cavityMag[" a ", " i₀ ", " k "; " σ "]" =>
-  hopfieldMagnetization (fun i j => a (i, j)) σ k -
-    ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι
-
 omit [DecidableEq ι] [DecidableEq κ] in
 /-- Second and fourth moments of the magnetization without one site. -/
 private theorem integral_magnetization_sub_entry_pow_le (i₀ : ι) (k : κ) (β : ℝ) (h : ι → ℝ)
     {D : ℝ} (h4 : ∫ a, ∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k ^ 4
       ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤ D / Fintype.card ι ^ 2) :
-    ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤
+    ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤
         8 * (D + 1) / Fintype.card ι ^ 2 ∧
-      ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 2 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤
+      ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 2 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤
         (8 * D + 9) / Fintype.card ι := by
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := by
     exact_mod_cast Fintype.card_pos_iff.2 ⟨i₀⟩
@@ -210,7 +205,7 @@ private theorem integral_magnetization_sub_entry_pow_le (i₀ : ι) (k : κ) (β
   have hN0 : 0 < n := one_pos.trans_le hN1
   have hprob : ∀ a : ι × κ → ℤˣ, IsProbabilityMeasure
       hopfieldGibbs[β, h, fun i j => a (i, j)] := fun a => isProbabilityMeasure_tilted .of_finite
-  have hpt4 : ∀ (a : ι × κ → ℤˣ) (σ : ι → ℤˣ), cavityMag[a, i₀, k; σ] ^ 4 ≤
+  have hpt4 : ∀ (a : ι × κ → ℤˣ) (σ : ι → ℤˣ), cavityMag[ι; a, i₀, k; σ] ^ 4 ≤
       8 * hopfieldMagnetization (fun i j => a (i, j)) σ k ^ 4 + 8 / n ^ 2 := fun a σ => by
     set m := hopfieldMagnetization (fun i j => a (i, j)) σ k
     set e := ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / n with he
@@ -227,7 +222,7 @@ private theorem integral_magnetization_sub_entry_pow_le (i₀ : ι) (k : κ) (β
       _ ≤ (2 * (m ^ 2 + e ^ 2)) ^ 2 := pow_le_pow_left₀ (sq_nonneg _) h2 2
       _ ≤ 8 * m ^ 4 + 8 * e ^ 4 := by linarith only [sq_nonneg (m ^ 2 - e ^ 2)]
       _ ≤ _ := by linarith only [h1, (by ring : 8 / n ^ 2 = 8 * (1 / n ^ 2))]
-  have H4 : ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤
+  have H4 : ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q ≤
       8 * (D + 1) / n ^ 2 := by
     refine (integral_mono .of_finite .of_finite fun a =>
       integral_mono .of_finite .of_finite (hpt4 a)).trans ?_
@@ -235,9 +230,9 @@ private theorem integral_magnetization_sub_entry_pow_le (i₀ : ι) (k : κ) (β
       integral_const, probReal_univ, one_smul]
     exact (add_le_add_left (mul_le_mul_of_nonneg_left h4 (by norm_num)) _).trans_eq (by ring)
   refine ⟨H4, ?_⟩
-  have hpt2 : ∀ (a : ι × κ → ℤˣ) (σ : ι → ℤˣ), cavityMag[a, i₀, k; σ] ^ 2 ≤
-      n * cavityMag[a, i₀, k; σ] ^ 4 + 1 / n := fun a σ => by
-    set e := cavityMag[a, i₀, k; σ]
+  have hpt2 : ∀ (a : ι × κ → ℤˣ) (σ : ι → ℤˣ), cavityMag[ι; a, i₀, k; σ] ^ 2 ≤
+      n * cavityMag[ι; a, i₀, k; σ] ^ 4 + 1 / n := fun a σ => by
+    set e := cavityMag[ι; a, i₀, k; σ]
     have h1 : n * e ^ 4 + 1 / n - e ^ 2 = ((n * e ^ 2 - 1) ^ 2 + n * e ^ 2) / n := by
       field_simp; ring
     have h2 : 0 ≤ ((n * e ^ 2 - 1) ^ 2 + n * e ^ 2) / n := by positivity
@@ -471,20 +466,15 @@ private theorem abs_sum_spin_mul_spin_sq_magnetization_sub_le [DecidableEq κ] (
     fun ω => isProbabilityMeasure_tilted .of_finite
   have hint : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P := fun Φ =>
     integrable_comp_pivot_array k₀ hpiv (fun p => (hlaw p).aemeasurable) Φ
-  have hsnd : ∀ ω (g : (ι → ℤˣ) → ℝ), ∫ s, g s.2
-      ∂(hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω].prod
-        hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω]) =
-      ∫ σ, g σ ∂hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω] := fun ω g =>
-    integral_prod_fun_snd_of_isProbabilityMeasure _ _ g
   refine le_trans (le_of_eq ?_) (abs_integral_spin_mul_spin_mul_sub_mul_le k₀ hpiv hind hlaw β h
     i₀ (fun η s => ∑ k ∈ Finset.univ.filter (· ≠ k₀), hopfieldMagnetization η s.2 k ^ 2)
     (y := hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀])
     (fun π η s => by simp only [hopfieldMagnetization_rowPerm])
-    (integral_congr_ae (.of_forall fun ω => hsnd ω
+    (integral_congr_ae (.of_forall fun ω => integral_prod_fun_snd_of_isProbabilityMeasure _ _
       (fun σ => ∑ k ∈ Finset.univ.filter (· ≠ k₀), hopfieldMagnetization (fun i j => ζ (i, j) ω) σ
           k ^ 2)))
     hR (le_trans (le_of_eq (integral_congr_ae (.of_forall fun ω =>
-      hsnd ω
+      integral_prod_fun_snd_of_isProbabilityMeasure _ _
         (fun σ => (∑ k ∈ Finset.univ.filter (· ≠ k₀), hopfieldMagnetization (fun i j => ζ (i, j)
             ω) σ k ^ 2 -
           hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀]) ^ 2)))) hF))
@@ -522,11 +512,6 @@ private theorem integral_sq_sum_mean_mul_magnetization_sub_le [DecidableEq κ]
     fun ω => isProbabilityMeasure_tilted .of_finite
   have hint : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P := fun Φ =>
     integrable_comp_pivot_array k₀ hpiv (fun p => (hlaw p).aemeasurable) Φ
-  have hsnd : ∀ ω (g : (ι → ℤˣ) → ℝ), ∫ s, g s.2
-      ∂(hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω].prod
-        hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω]) =
-      ∫ σ, g σ ∂hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω] := fun ω g =>
-    integral_prod_fun_snd_of_isProbabilityMeasure _ _ g
   refine le_trans (integral_mono (hint fun a => ∫ s, (∑ k ∈ Finset.univ.filter (· ≠ k₀),
       (∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k ∂hopfieldGibbs[β, fun _ => h,
           fun i j => a (i, j)]) * hopfieldMagnetization (fun i j => a (i, j)) s.2 k -
@@ -538,7 +523,7 @@ private theorem integral_sq_sum_mean_mul_magnetization_sub_le [DecidableEq κ]
             fun i j => a (i, j)].prod hopfieldGibbs[β, fun _ => h, fun i j => a (i, j)]))
     fun ω => ?_) hT
   beta_reduce
-  refine (hsnd ω fun τ =>
+  refine (integral_prod_fun_snd_of_isProbabilityMeasure _ _ fun τ =>
     (∑ k ∈ Finset.univ.filter (· ≠ k₀), (∫ σ, hopfieldMagnetization (fun i j => ζ (i, j) ω) σ k
         ∂hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω]) * hopfieldMagnetization
         (fun i j => ζ (i, j) ω) τ k -
@@ -583,17 +568,6 @@ private theorem abs_sum_spin_mul_magnetization_mul_sub_le [DecidableEq κ] (hpiv
     fun ω => isProbabilityMeasure_tilted .of_finite
   have hint : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P := fun Φ =>
     integrable_comp_pivot_array k₀ hpiv (fun p => (hlaw p).aemeasurable) Φ
-  have hprod : ∀ ω (f g : (ι → ℤˣ) → ℝ), ∫ s, f s.1 * g s.2
-      ∂(hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω].prod
-        hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω]) =
-      (∫ σ, f σ ∂hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω]) *
-        ∫ σ, g σ ∂hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω] := fun ω f g =>
-    integral_prod_mul f g
-  have hsnd : ∀ ω (g : (ι → ℤˣ) → ℝ), ∫ s, g s.2
-      ∂(hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω].prod
-        hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω]) =
-      ∫ σ, g σ ∂hopfieldGibbs[β, fun _ => h, fun i j => ζ (i, j) ω] := fun ω g =>
-    integral_prod_fun_snd_of_isProbabilityMeasure _ _ g
   refine le_trans (le_of_eq ?_) (abs_integral_spin_mul_spin_mul_sub_mul_le k₀ hpiv hind hlaw β h
     i₀ (fun η s => ∑ k ∈ Finset.univ.filter (· ≠ k₀),
       (∫ σ, hopfieldMagnetization η σ k ∂hopfieldGibbs[β, fun _ => h, η]) *
@@ -619,9 +593,9 @@ private theorem abs_sum_spin_mul_magnetization_mul_sub_le [DecidableEq κ] (hpiv
     beta_reduce
     rw [integral_finsetSum _ fun _ _ => .of_finite, integral_finsetSum _ fun _ _ => .of_finite]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [hprod ω (fun σ => hopfieldMagnetization (fun i j => ζ (i, j) ω) σ k)
+    rw [integral_prod_mul (fun σ => hopfieldMagnetization (fun i j => ζ (i, j) ω) σ k)
       fun σ => hopfieldMagnetization (fun i j => ζ (i, j) ω) σ k, integral_const_mul]
-    exact congrArg _ (hsnd ω
+    exact congrArg _ (integral_prod_fun_snd_of_isProbabilityMeasure _ _
       fun σ => hopfieldMagnetization (fun i j => ζ (i, j) ω) σ k)
   · exact integral_sq_sum_mean_mul_magnetization_sub_le k₀ hpiv hlaw β h hT
 
@@ -816,16 +790,12 @@ theorem exists_const_abs_noise_equations_le :
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  have hL : ∀ L : ℝ, 1 ≤ L → L ≤ max L₁ L₂ →
-      (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι := fun L hL hle =>
-    hM.trans (by gcongr)
+  have hM1 := hopfield_load_mono (by linarith) (le_max_left L₁ L₂) hβ0 hNr.le hM
   have hMN : Fintype.card κ ≤ Fintype.card ι := by
-    have h1 : m ^ 4 / (L₁ * β) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      exact (pow_le_one₀ hm.le hm1.le).trans (one_le_mul_of_one_le_of_one_le hL₁ hβ.le)
-    exact_mod_cast (hL L₁ hL₁ (le_max_left _ _)).trans (mul_le_of_le_one_left hNr.le h1)
-  obtain ⟨-, hF, hT, hR⟩ := H₁ k₀ hpiv hind hlaw hN (hL L₁ hL₁ (le_max_left _ _))
-  obtain ⟨-, h4⟩ := H₂ k₀ hpiv hind hlaw hN (hL L₂ hL₂ (le_max_right _ _))
+    exact_mod_cast le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hM1
+  obtain ⟨-, hF, hT, hR⟩ := H₁ k₀ hpiv hind hlaw hN hM1
+  obtain ⟨-, h4⟩ := H₂ k₀ hpiv hind hlaw hN
+    (hopfield_load_mono (by linarith) (le_max_right L₁ L₂) hβ0 hNr.le hM)
   have hle1 : K₁ / (Fintype.card ι : ℝ) ≤ D / Fintype.card ι := by gcongr; exact le_max_left _ _
   have hle2 : K₂ / (Fintype.card ι : ℝ) ^ 2 ≤ D / Fintype.card ι ^ 2 := by
     gcongr; exact le_max_right _ _

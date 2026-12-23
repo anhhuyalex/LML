@@ -113,15 +113,18 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
     {μ₀ : Measure E} [IsFiniteMeasureOnCompacts μ₀] (π : ρ → E →L[ℝ] EuclideanSpace ℝ κ)
     (hπ : ∀ r z, ‖π r z‖ ≤ ‖z‖) {β R : ℝ} (hβ : 0 < β) (hR : 0 < R) (h : ι → ℝ)
     {B : Set E} (hBm : MeasurableSet B) (hB0 : μ₀ B ≠ 0)
-    (hBR : B ⊆ Metric.closedBall 0 R) {V₀ : E → ℝ} (hV₀ : Continuous V₀) {k : ℕ} (hk : 1 ≤ k) :
-    let F : Ω → ℝ := fun ω => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
-      (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
-        EuclideanSpace ℝ κ), π r z⟫ + h i)) + V₀ z) ∂μ₀)
+    (hBR : B ⊆ Metric.closedBall 0 R) {V₀ : E → ℝ} (hV₀ : Continuous V₀) {k : ℕ} (hk : 1 ≤ k)
+    {F : Ω → ℝ} (hF : F = fun ω => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
+        (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
+          EuclideanSpace ℝ κ), π r z⟫ + h i)) + V₀ z) ∂μ₀)) :
     Integrable (fun ω => (F ω - ∫ ω', F ω' ∂P) ^ (2 * k)) P ∧
       ∫ ω, (F ω - ∫ ω', F ω' ∂P) ^ (2 * k) ∂P ≤
         (256 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 * k / Fintype.card ι) ^ k := by
+  subst hF
+  set F : Ω → ℝ := fun ω => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
+    (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
+      EuclideanSpace ℝ κ), π r z⟫ + h i)) + V₀ z) ∂μ₀)
   classical
-  intro F
   set N : ℝ := (Fintype.card ι : ℝ) with hN
   have hNpos : 0 < N := Nat.cast_pos.2 hι
   set n : ℝ := (Fintype.card ρ : ℝ) with hn

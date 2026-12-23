@@ -317,37 +317,28 @@ theorem integral_integral_pow_four_sub_mean_localizedGibbs_le [Nonempty ι]
         ∂localizedGibbs B β a h Finset.univ (fun j => r (ω j)) ∂Measure.pi (fun _ : ι => ν) ≤
       8 * (4 * (16 * A ^ 2 / κ) ^ 2 + (2 * D) ^ 4 * δ) + 8 * (33 * V ^ 2 + Fintype.card ι *
         (2 * ((32 * A / κ) ^ 4 * (24 * β ^ 2 * rowMomentBound β h R)) + (2 * D) ^ 4 * δ)) := by
-  classical
   set c := ∫ ω', ∫ y, F y ∂localizedGibbs B β a h Finset.univ (fun j => r (ω' j))
     ∂Measure.pi (fun _ : ι => ν) with hc
   let S : Set (ι → X) := {ω | ¬ ConcaveOn ℝ B fun z =>
     ∑ j, Real.log (Real.cosh (β * ⟪r (ω j), z⟫ + h)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2}
-  have hS : MeasurableSet S := (Set.toFinite _).measurableSet
   have hprob := fun ω : ι → X => isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h)
     (s := Finset.univ) (x := fun j => r (ω j)) hB hB0
-  have hbd : ∀ ω : ι → X, |∫ y, F y ∂localizedGibbs B β a h Finset.univ (fun j => r (ω j))| ≤ D :=
-    fun ω => (Real.norm_eq_abs _).symm.trans_le (norm_integral_localizedGibbs_le hB hB0 hD _ _)
-  have hcD : |c| ≤ D := by
-    simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : ι => ν)
-      (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hbd ω))
+  have hcD : |c| ≤ D := (Real.norm_eq_abs _).symm.trans_le
+    (norm_integral_integral_localizedGibbs_le (T := F) hB hB0 hD _ _)
   have hint : ∀ (ω : ι → X) (b : ℝ) (n : ℕ), Integrable (fun z => (F z - b) ^ n)
       (localizedGibbs B β a h Finset.univ (fun j => r (ω j))) := fun ω b n =>
     memLp_one_iff_integrable.1 (memLp_localizedGibbs hB hB0 (by fun_prop) 1)
-  have hFi := fun ω : ι → X => by simpa using hint ω 0 1
   have hX : ∀ ω : ι → X, ∫ z, (F z - c) ∂localizedGibbs B β a h Finset.univ (fun j => r (ω j)) =
       ∫ z, F z ∂localizedGibbs B β a h Finset.univ (fun j => r (ω j)) - c := fun ω => by
-    rw [integral_sub (hFi ω) (integrable_const _)]; simp
+    rw [integral_sub (by simpa using hint ω 0 1) (integrable_const _)]; simp
   have hin : ∀ ω : ι → X, ∫ z, (F z - ∫ y, F y ∂localizedGibbs B β a h Finset.univ
       (fun j => r (ω j))) ^ 4 ∂localizedGibbs B β a h Finset.univ (fun j => r (ω j)) ≤
       4 * (16 * A ^ 2 / κ) ^ 2 + S.indicator (fun _ => (2 * D) ^ 4) ω := fun ω => by
     by_cases hω : ω ∈ S
     · rw [Set.indicator_of_mem hω]
-      refine le_add_of_nonneg_of_le (by positivity) ((integral_mono_ae (hint ω _ 4)
-        (integrable_const ((2 * D) ^ 4)) ?_).trans_eq (by simp))
-      filter_upwards [ae_mem_localizedGibbs hB] with z hz
-      rw [← (by decide : Even 4).pow_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _)
-        ((abs_sub _ _).trans ((add_le_add (hD z hz) (hbd ω)).trans_eq (two_mul D).symm)) 4
+      exact le_add_of_nonneg_of_le (by positivity) ((integral_sub_integral_pow_le_of_ae_mem_Icc
+        hF.aestronglyMeasurable ((ae_mem_localizedGibbs hB).mono fun z hz => abs_le.1 (hD z hz))
+          2).trans_eq (by ring))
     · rw [Set.indicator_of_notMem hω, add_zero]
       exact integral_sub_integral_pow_four_localizedGibbs_le hB hB0 hκ (not_not.1 hω) hA hlip
   have hsplit : ∀ ω : ι → X, ∫ z, (F z - c) ^ 4 ∂localizedGibbs B β a h Finset.univ
@@ -362,19 +353,18 @@ theorem integral_integral_pow_four_sub_mean_localizedGibbs_le [Nonempty ι]
     linarith [hin ω]
   have hmean : ∫ ω, ∫ z, (F z - c) ∂localizedGibbs B β a h Finset.univ (fun j => r (ω j))
       ∂Measure.pi (fun _ : ι => ν) = 0 := by
-    simp only [hX]
-    rw [integral_sub .of_finite .of_finite, ← hc]; simp
+    simp only [hX, integral_sub (Integrable.of_finite (μ := Measure.pi fun _ : ι => ν)) .of_finite]
+    simp [hc]
   have key := integral_pow_four_integral_localizedGibbs_le (F := fun z => F z - c) (V := V) hr hB
-    hB0 hBR hκ (hF.sub continuous_const) hA (fun y hy z hz => by simpa using hlip y hy z hz) (D :=
-        2 * D)
-    (fun z hz => (abs_sub _ _).trans ((add_le_add (hD z hz) hcD).trans_eq (two_mul D).symm))
+    hB0 hBR hκ (hF.sub continuous_const) hA (fun y hy z hz => by simpa using hlip y hy z hz)
+    (D := 2 * D) (fun z hz => (abs_sub _ _).trans ((add_le_add (hD z hz) hcD).trans_eq
+        (two_mul D).symm))
     hmean hδ0 hδ (by rwa [← mul_assoc 2 2 D, (by norm_num : (2 : ℝ) * 2 = 4)])
   refine (integral_mono .of_finite .of_finite hsplit).trans ?_
   rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul,
-    integral_add .of_finite .of_finite, integral_indicator_const _ hS]
+    integral_add .of_finite .of_finite, integral_indicator_const _ S.toFinite.measurableSet]
   refine add_le_add (mul_le_mul_of_nonneg_left (add_le_add (by simp) ?_) (by norm_num))
     (mul_le_mul_of_nonneg_left key (by norm_num))
-  rw [smul_eq_mul, mul_comm]
-  exact mul_le_mul_of_nonneg_left hδ (by positivity)
+  exact (mul_comm _ _).trans_le (mul_le_mul_of_nonneg_left hδ (by positivity))
 
 end SpinGlasses

@@ -235,9 +235,9 @@ theorem abs_integral_pi_sign_mul_integral_exp_sub_le {φ : ℝ → ℝ} (hφ : C
   have hI {f : ℝ × (κ → ℝ) → ℝ} (hf : Continuous f) := integrable_comp_of_forall_field_le hA hV hAR
       hVR hf
   have hc0 : 0 ≤ c := integral_nonneg fun ω => by positivity
-  have hc : c ≤ R ^ 2 := by
-    simpa using integral_mono (hI (f := fun p => ∑ k, p.2 k ^ 2) (by fun_prop))
-      (integrable_const (R ^ 2)) hVR
+  have hV2 : Integrable (fun ω => ∑ k, V ω k ^ 2) γ :=
+    hI (f := fun p => ∑ k, p.2 k ^ 2) (by fun_prop)
+  have hc : c ≤ R ^ 2 := by simpa using integral_mono hV2 (integrable_const (R ^ 2)) hVR
   have hc' : ∫ ω', ∑ k, V ω' k ^ 2 ∂γ = c := rfl
   clear_value c
   have hi (x : κ → ℤˣ) : Integrable (fun ω => φ (y + ∑ k, ((x k : ℤ) : ℝ) * b k) *
@@ -253,8 +253,6 @@ theorem abs_integral_pi_sign_mul_integral_exp_sub_le {φ : ℝ → ℝ} (hφ : C
         ∂(Measure.pi fun _ : κ => uniformOn (univ : Set ℤˣ)) ∂γ := by
     simp only [← integral_const_mul]
     exact (integral_integral_swap_of_finite _ hi).symm
-  have hV2 : Integrable (fun ω => ∑ k, V ω k ^ 2) γ :=
-    hI (f := fun p => ∑ k, p.2 k ^ 2) (by fun_prop)
   have hVk (k : κ) : Integrable (fun ω => V ω k) γ := hI (f := fun p => p.2 k) (by fun_prop)
   -- the linear terms have mean zero
   set Φ := ∫ g, φ (y + √(∑ k, b k ^ 2) * g) ∂gaussianReal 0 1
@@ -264,14 +262,13 @@ theorem abs_integral_pi_sign_mul_integral_exp_sub_le {φ : ℝ → ℝ} (hφ : C
     have i1 : Integrable A γ := hI (f := fun p => p.1) (by fun_prop)
     have i2 : Integrable (fun ω => (∑ k, V ω k ^ 2 - c) / 2) γ :=
       (hV2.sub (integrable_const c)).div_const 2
+    have i3 : Integrable (fun ω => A ω + (∑ k, V ω k ^ 2 - c) / 2) γ := i1.add i2
     have h1 : ∫ ω, (1 + (A ω + (∑ k, V ω k ^ 2 - c) / 2)) ∂γ = 1 := by
-      have h := integral_add (integrable_const (μ := γ) (1 : ℝ)) (i1.add i2)
-      simp only [Pi.add_apply] at h
-      rw [h, integral_add i1 i2, integral_div, integral_sub hV2 (integrable_const c), hA0, hc']
+      rw [integral_add (integrable_const 1) i3, integral_add i1 i2, integral_div, integral_sub hV2
+          (integrable_const c), hA0, hc']
       simp
     have h2 : ∫ ω, ∑ k, b k * V ω k ∂γ = 0 := by
-      rw [integral_finsetSum _ fun k _ => (hVk k).const_mul _]
-      simp [integral_const_mul, hV0]
+      simp [integral_finsetSum _ fun k _ => (hVk k).const_mul (b k), integral_const_mul, hV0]
     rw [integral_add (hI (f := fun p => (1 + (p.1 + (∑ k, p.2 k ^ 2 - c) / 2)) * Φ) (by fun_prop))
       (hI (f := fun p => (∑ k, b k * p.2 k) * Φ') (by fun_prop)), integral_mul_const,
       integral_mul_const, h1, h2]
@@ -294,6 +291,15 @@ private theorem sq_integral_exp_eq_integral_prod (c : ℝ) (x : κ → ℤˣ) :
   refine integral_congr_ae (.of_forall fun p => ?_)
   simp only [← Real.exp_add, mul_add, Finset.sum_add_distrib]
   ring_nf
+
+/-- The sum of two vectors of length at most `R` has length at most `2 R`. -/
+private theorem sum_add_sq_le_two_mul_sq {a b : κ → ℝ} {R : ℝ} (ha : ∑ k, a k ^ 2 ≤ R ^ 2)
+    (hb : ∑ k, b k ^ 2 ≤ R ^ 2) : ∑ k, (a k + b k) ^ 2 ≤ (2 * R) ^ 2 := by
+  calc ∑ k, (a k + b k) ^ 2 ≤ ∑ k, (2 * a k ^ 2 + 2 * b k ^ 2) :=
+        Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (a k - b k)]
+    _ ≤ (2 * R) ^ 2 := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+        linarith
 
 /-- For a centred random vector, the mean squared length of the sum of two replicas. -/
 private theorem integral_prod_sum_add_sq_eq (hVk : ∀ k, Integrable (fun ω => V ω k) γ)
@@ -368,6 +374,15 @@ private theorem integral_prod_sq_add_quartic_le [IsProbabilityMeasure γ] (hA : 
     simp only [probReal_univ, one_smul]
     ring
 
+/-- The constant `exp (R + R²) (4 + R² + R⁴)` is at least one and increases if `R` is doubled. -/
+theorem one_le_exp_mul_quartic_and_le {R : ℝ} (hR : 0 ≤ R) :
+    1 ≤ Real.exp (R + R ^ 2) * (4 + R ^ 2 + R ^ 4) ∧
+      Real.exp (R + R ^ 2) * (4 + R ^ 2 + R ^ 4) ≤
+        Real.exp (2 * R + (2 * R) ^ 2) * (4 + (2 * R) ^ 2 + (2 * R) ^ 4) := by
+  have h : R ≤ 2 * R := by linarith
+  refine ⟨one_le_mul_of_one_le_of_one_le (Real.one_le_exp (by positivity)) ?_, by gcongr⟩
+  linarith [sq_nonneg R, sq_nonneg (R ^ 2), show R ^ 4 = (R ^ 2) ^ 2 by ring]
+
 /-- **The second moment over the signs of a centred exponential weight.** -/
 theorem integral_pi_sign_sq_integral_exp_sub_one_le (hA : AEMeasurable A γ)
     (hV : AEMeasurable V γ) (hAR : ∀ ω, |A ω| ≤ R) (hVR : ∀ ω, ∑ k, V ω k ^ 2 ≤ R ^ 2)
@@ -381,8 +396,7 @@ theorem integral_pi_sign_sq_integral_exp_sub_one_le (hA : AEMeasurable A γ)
   set c := ∫ ω', ∑ k, V ω' k ^ 2 ∂γ with hc
   have hI {f : ℝ × (κ → ℝ) → ℝ} (hf : Continuous f) := integrable_comp_of_forall_field_le hA hV hAR
       hVR hf
-  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure γ
-  have hR0 : 0 ≤ R := (abs_nonneg _).trans (hAR ω₀)
+  have hR0 : 0 ≤ R := (abs_nonneg _).trans (hAR (nonempty_of_isProbabilityMeasure γ).some)
   have hV2 : Integrable (fun ω => ∑ k, V ω k ^ 2) γ :=
     hI (f := fun p => ∑ k, p.2 k ^ 2) (by fun_prop)
   have hAi : Integrable A γ := hI (f := fun p => p.1) (by fun_prop)
@@ -399,12 +413,7 @@ theorem integral_pi_sign_sq_integral_exp_sub_one_le (hA : AEMeasurable A γ)
     (A := fun p => A p.1 + A p.2) (V := fun p k => V p.1 k + V p.2 k) contDiff_const hK
     (hA.comp_fst.add hA.comp_snd) (hV.comp_fst.add hV.comp_snd)
     (fun p => (abs_add_le _ _).trans (by linarith [hAR p.1, hAR p.2]))
-    (fun p => by
-      calc ∑ k, (V p.1 k + V p.2 k) ^ 2 ≤ ∑ k, (2 * V p.1 k ^ 2 + 2 * V p.2 k ^ 2) :=
-            Finset.sum_le_sum fun k _ => by linarith [sq_nonneg (V p.1 k - V p.2 k)]
-        _ ≤ (2 * R) ^ 2 := by
-            rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-            linarith [hVR p.1, hVR p.2])
+    (fun p => sum_add_sq_le_two_mul_sq (hVR p.1) (hVR p.2))
     (by rw [integral_add (hAi.comp_fst γ) (hAi.comp_snd γ), integral_fun_fst, integral_fun_snd]
         simp [hA0])
     (fun k => by
@@ -416,30 +425,17 @@ theorem integral_pi_sign_sq_integral_exp_sub_one_le (hA : AEMeasurable A γ)
     probReal_univ, smul_eq_mul, mul_one, ← sq_integral_exp_eq_integral_prod, ← hc] at h1 h2
   simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_add, add_zero] at h1 h2
   -- the errors
-  set E : 𝓧 → ℝ := fun ω => (A ω + (∑ k, V ω k ^ 2 - c) / 2) ^ 2 + ∑ k, V ω k ^ 4 with hE
-  have hEi : Integrable E γ :=
-    hI (f := fun p => (p.1 + (∑ k, p.2 k ^ 2 - c) / 2) ^ 2 + ∑ k, p.2 k ^ 4) (by fun_prop)
+  set E : 𝓧 → ℝ := fun ω => (A ω + (∑ k, V ω k ^ 2 - c) / 2) ^ 2 + ∑ k, V ω k ^ 4
   have hE0 : 0 ≤ ∫ ω, E ω ∂γ := integral_nonneg fun ω => by positivity
   set B := ∫ p, (∑ k, V p.1 k * V p.2 k) ^ 2 ∂(γ.prod γ)
   have hB0 : 0 ≤ B := integral_nonneg fun p => sq_nonneg _
   have h3 := integral_prod_sq_add_quartic_le hA hV hAR hVR c
-  have h4 : Real.exp (R + R ^ 2) * (4 + R ^ 2 + R ^ 4) ≤
-      Real.exp (2 * R + (2 * R) ^ 2) * (4 + (2 * R) ^ 2 + (2 * R) ^ 4) := by
-    have : R ≤ 2 * R := by linarith
-    gcongr
+  have h4 := (one_le_exp_mul_quartic_and_le hR0).2
   set C₁ := Real.exp (R + R ^ 2) * (4 + R ^ 2 + R ^ 4)
   set C₂ := Real.exp (2 * R + (2 * R) ^ 2) * (4 + (2 * R) ^ 2 + (2 * R) ^ 4)
   have hC₂ : 0 ≤ C₂ := by positivity
-  have h5 (X : (κ → ℤˣ) → ℝ) : ∫ x, (X x - 1) ^ 2
-      ∂(Measure.pi fun _ : κ => uniformOn (univ : Set ℤˣ)) =
-      ∫ x, X x ^ 2 ∂(Measure.pi fun _ : κ => uniformOn (univ : Set ℤˣ)) -
-        2 * ∫ x, X x ∂(Measure.pi fun _ : κ => uniformOn (univ : Set ℤˣ)) + 1 := by
-    have h (x : κ → ℤˣ) : (X x - 1) ^ 2 = X x ^ 2 - 2 * X x + 1 := by ring
-    simp_rw [h]
-    rw [integral_add .of_finite .of_finite, integral_sub .of_finite .of_finite,
-      integral_const_mul]
-    simp
-  rw [h5]
+  rw [integral_sub_sq_eq_variance_add .of_discrete, variance_eq_sub .of_discrete]
+  simp only [Pi.pow_apply]
   have h6 := mul_le_mul_of_nonneg_left h3 hC₂
   have h7 := mul_le_mul_of_nonneg_right h4 hE0
   have h8 := mul_nonneg hC₂ hB0

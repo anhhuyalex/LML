@@ -73,15 +73,16 @@ theorem exists_const_abs_mean_sub_integral_tanh_le :
   classical
   obtain ⟨L₀, hL₀, H₀⟩ := exists_const_abs_overlap_means_sub_localizedGibbs_le.{u, v, w}
   obtain ⟨L₁, hL₁, H₁⟩ := exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div.{u, v}
-  refine ⟨max L₀ 1 * L₁ ^ 2, one_le_mul_of_one_le_of_one_le (le_max_right _ _)
-    (one_le_pow₀ hL₁), fun {β h m} hβ hh hm hroot => ?_⟩
+  refine ⟨L₀ * L₁ ^ 2, one_le_mul_of_one_le_of_one_le hL₀ (one_le_pow₀ hL₁), fun {β h m} hβ hh hm
+      hroot => ?_⟩
   obtain ⟨K₀, hK₀, H₀⟩ := H₀ hL₁ hβ.le hh hm hroot
   obtain ⟨K₁, hK₁, H₁⟩ := H₁ L₁ le_rfl β hβ h m hh.le hm hroot K₀ hK₀.le
   refine ⟨K₀ + K₁, by positivity, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
-  obtain ⟨hl1, hl2, -, hl4⟩ := hopfield_loads_le_of_le hL₀ hL₁ hβ hm hm1 hNr hM
+  obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ le_rfl (one_pos.trans hβ) hNr.le hM
+  have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
   obtain ⟨a1, a2, a3, a4, a5⟩ := H₀ k₀ hpiv hind hlaw hN hl2 (by exact_mod_cast hl4)
   have H₁ := H₁ ι κ k₀ hN hl1 _ _ (hopfieldMeanNoiseOverlap_nonneg P β (fun _ => h) ζ k₀) a1 a2 a3
   have havg {x : ι → ℝ} {y t : ℝ} (hy : |y - (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i| ≤

@@ -125,6 +125,28 @@ section Pi
 variable {ι : Type*} [Fintype ι] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)]
 
+/-- On a product of probability spaces, one coordinate is independent of the other ones. -/
+theorem indep_comap_eval_iSup_ne (i : ι) :
+    Indep (MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω i) inferInstance)
+      (⨆ j, ⨆ (_ : j ≠ i), MeasurableSpace.comap (fun ω : ∀ i, Ω i => ω j) inferInstance)
+      (Measure.pi μ) := by
+  have hI : iIndepFun (fun j (ω : ∀ i, Ω i) => ω j) (Measure.pi μ) :=
+    iIndepFun_pi (X := fun j => (id : Ω j → Ω j)) fun j => aemeasurable_id
+  simpa using indep_iSup_of_disjoint (m := fun j => MeasurableSpace.comap
+    (fun ω : ∀ i, Ω i => ω j) inferInstance) (fun j => (measurable_pi_apply j).comap_le) hI
+    (S := {i}) (T := {j | j ≠ i}) (by simp [Set.disjoint_singleton_left])
+
+/-- The supremum of the first `m + 1` terms of a finite sequence. -/
+private theorem iSup_fin_lt_succ_eq_sup {α : Type*} [CompleteLattice α] {n : ℕ} (f : Fin n → α)
+    {m : ℕ} (hm : m < n) : ⨆ k : Fin n, ⨆ (_ : (k : ℕ) < m + 1), f k =
+      (⨆ k : Fin n, ⨆ (_ : (k : ℕ) < m), f k) ⊔ f ⟨m, hm⟩ := by
+  refine le_antisymm (iSup₂_le fun k hk => ?_) (sup_le (iSup₂_le fun k hk =>
+    le_iSup₂_of_le k (hk.trans m.lt_succ_self) le_rfl)
+      (le_iSup₂_of_le ⟨m, hm⟩ m.lt_succ_self le_rfl))
+  rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hlt | rfl
+  · exact le_sup_of_le_left (le_iSup₂_of_le k hlt le_rfl)
+  · exact le_sup_right
+
 /-- **Efron-Stein inequality for a product measure.** Let `φ` be square integrable on
 `∏ i, Ω i` with the product of the probability measures `μ i`, and let `ψ i` be square integrable
 functions that do not depend on the coordinate `i` (they are measurable for the σ-algebra of the
@@ -154,27 +176,12 @@ theorem integral_sq_sub_integral_le_sum_pi {φ : (∀ i, Ω i) → ℝ} (hφ : M
     refine iSup_le fun j => ?_
     refine le_iSup_of_le (e.symm j) (le_iSup_of_le (e.symm j).isLt ?_)
     simp [ev, e]
-  have hindep : ∀ i : ι, Indep (ev i) (⨆ j, ⨆ (_ : j ≠ i), ev j) P := fun i => by
-    have hI : iIndepFun (fun j (ω : ∀ i, Ω i) => ω j) P :=
-      iIndepFun_pi (X := fun j => (id : Ω j → Ω j)) fun j => aemeasurable_id
-    have := indep_iSup_of_disjoint (m := fun j => MeasurableSpace.comap
-      (fun ω : ∀ i, Ω i => ω j) inferInstance) hev hI (S := {i}) (T := {j | j ≠ i})
-      (by simp [Set.disjoint_singleton_left])
-    simpa using this
   let ψ' : ℕ → (∀ i, Ω i) → ℝ := fun m => if h : m < n then ψ (e ⟨m, h⟩) else 0
   have hψ'm : ∀ m < n, MemLp (ψ' m) 2 P := fun m hm => by
     simp only [ψ', hm, ↓reduceDIte]; exact hψ _
   have hcond : ∀ m < n, P[ψ' m | F (m + 1)] =ᵐ[P] P[ψ' m | F m] := by
     intro m hm
-    have hFs : F (m + 1) = F m ⊔ ev (e ⟨m, hm⟩) := by
-      refine le_antisymm ?_ (sup_le (hmono (Nat.le_succ m))
-        (le_iSup_of_le ⟨m, hm⟩ (le_iSup_of_le (Nat.lt_succ_self m) le_rfl)))
-      refine iSup_le fun k => iSup_le fun hk => ?_
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hlt | heq
-      · exact le_sup_of_le_left (le_iSup_of_le k (le_iSup_of_le hlt le_rfl))
-      · have : k = ⟨m, hm⟩ := Fin.ext heq
-        subst this
-        exact le_sup_right
+    have hFs : F (m + 1) = F m ⊔ ev (e ⟨m, hm⟩) := iSup_fin_lt_succ_eq_sup (fun k => ev (e k)) hm
     have hFH : F m ≤ ⨆ j, ⨆ (_ : j ≠ e ⟨m, hm⟩), ev j := by
       refine iSup_le fun k => iSup_le fun hk => ?_
       refine le_iSup_of_le (e k) (le_iSup_of_le ?_ le_rfl)
@@ -184,7 +191,8 @@ theorem integral_sq_sub_integral_le_sum_pi {φ : (∀ i, Ω i) → ℝ} (hφ : M
       omega
     simp only [ψ', hm, ↓reduceDIte]
     rw [hFs]
-    exact (hindep _).symm.condExp_sup_eq hFH (iSup_le fun j => iSup_le fun _ => hev _) (hev _)
+    exact (indep_comap_eval_iSup_ne μ _).symm.condExp_sup_eq hFH (iSup_le fun j => iSup_le fun _ =>
+        hev _) (hev _)
       (hψm _).aestronglyMeasurable
   have key := integral_sq_sub_integral_le_sum_of_condExp_eq hmono hFle h0 hφ
     (by rw [hFn]; exact hφ.aestronglyMeasurable) hψ'm hcond
@@ -330,12 +338,10 @@ theorem integral_sq_sq_sub_sq_le_of_update {φ ψ : (∀ i, Ω i) → ℝ}
     · rw [Set.indicator_of_mem hω, Set.indicator_of_notMem (Set.notMem_compl_iff.2 hω), add_zero]
       linarith [sq_nonneg ((φ ω - ψ ω) * (φ ω - 3 * ψ ω))]
     · rw [Set.indicator_of_notMem hω, Set.indicator_of_mem (Set.mem_compl hω), zero_add]
-      have h : ∀ x : ℝ, |x| ≤ D → x ^ 2 ≤ D ^ 2 := fun x hx =>
-        (sq_abs x).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) hx 2)
-      have h1 := abs_sub_le_of_nonneg_of_le (sq_nonneg _) (h _ (hφD ω)) (sq_nonneg _) (h _ (hψD ω))
-      calc _ = |φ ω ^ 2 - ψ ω ^ 2| ^ 2 := (sq_abs _).symm
-        _ ≤ (D ^ 2) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
-        _ = _ := by ring
+      have h : ∀ {x c : ℝ}, |x| ≤ c → x ^ 2 ≤ c ^ 2 := fun hx =>
+        sq_le_sq' (abs_le.1 hx).1 (abs_le.1 hx).2
+      have h1 := abs_sub_le_of_nonneg_of_le (sq_nonneg _) (h (hφD ω)) (sq_nonneg _) (h (hψD ω))
+      exact (h h1).trans_eq (by ring)
   refine (integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) ((hfi.indicator hS).add
     ((integrable_const (D ^ 4)).indicator hS.compl)) (ae_of_all _ hbound)).trans ?_
   rw [integral_add' (hfi.indicator hS) ((integrable_const (D ^ 4)).indicator hS.compl),

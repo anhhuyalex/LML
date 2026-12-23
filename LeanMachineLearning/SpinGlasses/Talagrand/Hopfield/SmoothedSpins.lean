@@ -191,7 +191,6 @@ theorem integral_prod_overlap_eq_integral_smoothedGibbs (η : ι → κ → ℤ�
           Real.tanh (β * ⟪r i, p.2⟫ + h i)
         ∂((hopfieldSmoothedGibbs β h r).prod
           (hopfieldSmoothedGibbs β h r)) := by
-  classical
   rw [integral_prod_sum_mul_eq_sum_sq_integral hopfieldGibbs[β, h, η] Finset.univ
       (fun (i : ι) (σ : ι → ℤˣ) => ((σ i : ℤ) : ℝ)),
     integral_prod_sum_mul_eq_sum_sq_integral_of_integrable _ _
@@ -212,7 +211,6 @@ theorem integral_sq_overlap_sub_le_integral_smoothedGibbs (η : ι → κ → �
         ∂((hopfieldSmoothedGibbs β h r).prod
           (hopfieldSmoothedGibbs β h r)) +
         Fintype.card ι := by
-  classical
   have hprob : IsProbabilityMeasure hopfieldGibbs[β, h, η] := isProbabilityMeasure_tilted .of_finite
   have h3 : ∀ i, ∫ σ, ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) ∂hopfieldGibbs[β, h, η] ≤ 1 := fun i => by
     have hsq : ∀ σ : ι → ℤˣ, ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = 1 := fun σ => by

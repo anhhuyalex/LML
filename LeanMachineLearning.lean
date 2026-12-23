@@ -1946,6 +1946,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMainTermB
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpin
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpinRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityOverlapBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityPathDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.EnergyEntropyDensity
@@ -1970,6 +1971,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FreeEnergyLargeField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FreeEnergyLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavityRegimes
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity

@@ -86,21 +86,21 @@ theorem integral_integral_update_comp_pivot_array {Ω : Type*} {mΩ : Measurable
     _ = _ := by simp only [hΦ]
 
 /-- The magnetization `n_k(σ)` along the pattern `k` without the site `i₀`. -/
-local notation "cavityMag[" a ", " i₀ ", " k "; " σ "]" =>
+scoped notation "cavityMag[" ι "; " a ", " i₀ ", " k "; " σ "]" =>
   hopfieldMagnetization (fun i j => a (i, j)) σ k -
     ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι
 
 /-- Without the site `i₀`, the magnetization is `N⁻¹ ∑_{i ≠ i₀} η_{i,k} σ_i`. -/
 theorem hopfieldMagnetization_sub_entry_eq [DecidableEq ι] (a : ι × κ → ℤˣ) (i₀ : ι) (k : κ)
     (σ : ι → ℤˣ) :
-    cavityMag[a, i₀, k; σ] = (Fintype.card ι : ℝ)⁻¹ *
+    cavityMag[ι; a, i₀, k; σ] = (Fintype.card ι : ℝ)⁻¹ *
       ∑ i ∈ Finset.univ.filter (· ≠ i₀), ((a (i, k) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) := by
   rw [hopfieldMagnetization_eq_add_site _ σ k i₀, add_sub_cancel_right]
 
 /-- The magnetization without the site `i₀` does not depend on the entry `(i₀, k)`. -/
 theorem hopfieldMagnetization_sub_entry_update [DecidableEq ι] [DecidableEq κ] (a : ι × κ → ℤˣ)
     (i₀ : ι) (k : κ) (u : ℤˣ) (σ : ι → ℤˣ) :
-    cavityMag[update a (i₀, k) u, i₀, k; σ] = cavityMag[a, i₀, k; σ] := by
+    cavityMag[ι; update a (i₀, k) u, i₀, k; σ] = cavityMag[ι; a, i₀, k; σ] := by
   rw [hopfieldMagnetization_sub_entry_eq, hopfieldMagnetization_sub_entry_eq]
   congr 1
   refine Finset.sum_congr rfl fun i hi => ?_
@@ -108,7 +108,7 @@ theorem hopfieldMagnetization_sub_entry_update [DecidableEq ι] [DecidableEq κ]
 
 /-- The magnetization without the site `i₀` is at most one in absolute value. -/
 theorem abs_hopfieldMagnetization_sub_entry_le_one (a : ι × κ → ℤˣ) (i₀ : ι) (k : κ)
-    (σ : ι → ℤˣ) : |cavityMag[a, i₀, k; σ]| ≤ 1 := by
+    (σ : ι → ℤˣ) : |cavityMag[ι; a, i₀, k; σ]| ≤ 1 := by
   classical
   rw [hopfieldMagnetization_sub_entry_eq, abs_mul, abs_of_nonneg (by positivity)]
   have h : |∑ i ∈ Finset.univ.filter (· ≠ i₀), ((a (i, k) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)| ≤
@@ -126,8 +126,8 @@ theorem neg_hopfieldHamiltonian_eq_add_mul_of_entry [DecidableEq ι] [DecidableE
     (h : ι → ℝ) (a : ι × κ → ℤˣ) (i₀ : ι) (k : κ) (u : ℤˣ) (σ : ι → ℤˣ) :
     -hopfieldHamiltonian β h (fun i j => update a (i₀, k) u (i, j)) σ =
       -hopfieldHamiltonian β h (fun i j => a (i, j)) σ -
-          ((a (i₀, k) : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ]) +
-        ((u : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ]) := by
+          ((a (i₀, k) : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]) +
+        ((u : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]) := by
   have hN : 0 < Fintype.card ι := Fintype.card_pos_iff.2 ⟨i₀⟩
   have hN' : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
   have hother : ∀ j ≠ k, hopfieldMagnetization (fun i j => update a (i₀, k) u (i, j)) σ j =
@@ -145,15 +145,16 @@ theorem neg_hopfieldHamiltonian_eq_add_mul_of_entry [DecidableEq ι] [DecidableE
   have hn := hopfieldMagnetization_sub_entry_update a i₀ k u σ
   rw [update_self] at hn
   have h1 : hopfieldMagnetization (fun i j => update a (i₀, k) u (i, j)) σ k =
-      cavityMag[a, i₀, k; σ] + ((u : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι := by
+      cavityMag[ι; a, i₀, k; σ] + ((u : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι := by
     rw [← hn]; ring
   have h2 : hopfieldMagnetization (fun i j => a (i, j)) σ k =
-      cavityMag[a, i₀, k; σ] + ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι := by ring
+      cavityMag[ι; a, i₀, k; σ] + ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι :=
+          by ring
   rw [neg_hopfieldHamiltonian_eq_magnetization _ _ _ _ hN,
     neg_hopfieldHamiltonian_eq_magnetization _ _ _ _ hN, ← hopfieldMagnetization_def,
     ← hopfieldMagnetization_def, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
     ← hsum, ← hsum, heq, h1, h2]
-  set n := cavityMag[a, i₀, k; σ]
+  set n := cavityMag[ι; a, i₀, k; σ]
   have e1 := Int.units_cast_sq (R := ℝ) u
   have e2 := Int.units_cast_sq (R := ℝ) (a (i₀, k))
   field_simp
@@ -175,15 +176,15 @@ theorem abs_integral_entry_mul_integral_hopfieldGibbs_sub_le (i₀ : ι) (k : κ
       ∫ a, ∫ u, G (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ) ∂Q = ∫ a, G a ∂Q)
     (β : ℝ) (h : ι → ℝ) {Ψ : (ι × κ → ℤˣ) → (R → ι → ℤˣ) → ℝ}
     (hΨu : ∀ a u τ, Ψ (update a (i₀, k) u) τ = Ψ a τ)
-    (hΨ : ∀ a τ, |Ψ a τ| ≤ ∑ r, |cavityMag[a, i₀, k; τ r]|) :
+    (hΨ : ∀ a τ, |Ψ a τ| ≤ ∑ r, |cavityMag[ι; a, i₀, k; τ r]|) :
     |∫ a, ((a (i₀, k) : ℤ) : ℝ) *
           ∫ τ, Ψ a τ ∂(Measure.pi fun _ : R => hopfieldGibbs[β, h, fun i j => a (i, j)]) ∂Q -
-        ∫ a, ∫ τ, Ψ a τ * (∑ r, β * ((τ r i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; τ r] -
-            Fintype.card R * ∫ σ, β * ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ]
+        ∫ a, ∫ τ, Ψ a τ * (∑ r, β * ((τ r i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ r] -
+            Fintype.card R * ∫ σ, β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]
               ∂hopfieldGibbs[β, h, fun i j => a (i, j)])
           ∂(Measure.pi fun _ : R => hopfieldGibbs[β, h, fun i j => a (i, j)]) ∂Q| ≤
       7 * (Fintype.card R + 1) ^ 7 * |β| ^ 3 * Real.exp (4 * |β|) *
-        ∫ a, ∫ σ, cavityMag[a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
+        ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
   have red : ∀ (A B C : (ι × κ → ℤˣ) → ℝ) (c : ℝ),
       (∀ a, |∫ u, A (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ) -
         ∫ u, B (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ)| ≤
@@ -199,9 +200,9 @@ theorem abs_integral_entry_mul_integral_hopfieldGibbs_sub_le (i₀ : ι) (k : κ
   simp only [update_self]
   have key := abs_integral_units_mul_integral_pi_count_tilted_sub_le (R := R)
     (fun σ => -hopfieldHamiltonian β h (fun i j => a (i, j)) σ -
-      ((a (i₀, k) : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ]))
-    (U := fun σ => β * ((σ i₀ : ℤ) : ℝ) * cavityMag[a, i₀, k; σ])
-    (g := fun σ => |cavityMag[a, i₀, k; σ]|) (Ψ := Ψ a) (b := |β|) (B := |β|)
+      ((a (i₀, k) : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]))
+    (U := fun σ => β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ])
+    (g := fun σ => |cavityMag[ι; a, i₀, k; σ]|) (Ψ := Ψ a) (b := |β|) (B := |β|)
     (fun _ => abs_nonneg _) (abs_nonneg _) (fun σ => ?_) (fun σ => ?_) (hΨ a)
   · simpa only [Even.pow_abs (by decide : Even 4), Real.norm_eq_abs] using key
   · rw [abs_mul, abs_mul, abs_unit_intCast, mul_one]

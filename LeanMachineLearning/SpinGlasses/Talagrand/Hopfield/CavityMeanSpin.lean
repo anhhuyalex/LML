@@ -58,8 +58,7 @@ theorem integral_prod_fluctuations_eq {κ : Type*} [Fintype κ] [DecidableEq κ]
     filter_upwards [Measure.quasiMeasurePreserving_fst.ae hγ,
       Measure.quasiMeasurePreserving_snd.ae hγ] with p h1 h2
     exact ⟨mem_closedBall_zero_iff.2 h1, mem_closedBall_zero_iff.2 h2⟩
-  have hfst (f : EuclideanSpace ℝ κ → ℝ) : ∫ p, f p.1 ∂γ.prod γ = ∫ z, f z ∂γ := by
-    simp [integral_fun_fst]
+  have hfst := integral_prod_fun_fst_of_isProbabilityMeasure (E := ℝ) γ γ
   have h1 := hi (f := fun p => (p.1 k₀ - μ) ^ 2) (by fun_prop)
   have h2 := hi (f := fun p => (‖offPivotProj k₀ p.1‖ ^ 2 - ρ) ^ 2) (by fun_prop)
   have h3 := hi (f := fun p => (⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫ - r) ^ 2) (by fun_prop)

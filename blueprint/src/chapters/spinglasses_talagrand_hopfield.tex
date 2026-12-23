@@ -2415,7 +2415,8 @@ The step from (4.150) to (4.148) uses Lemma~3.1.8, as in the book.
 \begin{lemma}[Transfer of averages from a conditioned measure]\label{lem:sg-tal:hop-cond-transfer}
   \lean{MeasureTheory.Measure.cond_tilted,
         MeasureTheory.integral_le_integral_cond_add_sqrt_mul_sqrt,
-        MeasureTheory.integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt}
+        MeasureTheory.integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt,
+        MeasureTheory.integral_integral_le_integral_integral_cond_add_exp_mul_sqrt}
   \leanok
 (1) If $e^f$ is $\mu$-integrable and $B$ is measurable, the tilted measure $\mu^f$ (density proportional to $e^f$) conditioned on $B$ is the tilt of $\mu$ restricted to $B$: $\mu^f[\,\cdot\mid B]=(\mu|_B)^f$.
 (2) For a probability measure $\nu$, a measurable set $B$ and $f\ge0$ in $L^2(\nu)$,
@@ -2424,9 +2425,13 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
 \[
 \mathbb E\int f\,d\nu_\omega\le\mathbb E\int f\,d\nu_\omega[\,\cdot\mid B]+\bigl(\mathbb E\nu_\omega(B^c)\bigr)^{1/2}\Bigl(\mathbb E\int f^2d\nu_\omega\Bigr)^{1/2}.
 \]
+(4) If moreover $\mathbb E\nu_\omega(B^c)\le Ce^{-N/C}$ with $C>0$ and $N\ge0$, then with $D=2C+1$
+\[
+\mathbb E\int f\,d\nu_\omega\le\mathbb E\int f\,d\nu_\omega[\,\cdot\mid B]+De^{-N/D}\Bigl(\mathbb E\int f^2d\nu_\omega\Bigr)^{1/2}.
+\]
 \end{lemma}
 \begin{proof}
-(1) Both sides have density proportional to $e^f\mathbf 1_B$; the normalizations agree, and both measures vanish when $\int_Be^f\,d\mu=0$. (2) $\int f\,d\nu=\int_Bf\,d\nu+\int_{B^c}f\,d\nu$; the first term is $\nu(B)\int f\,d\nu[\,\cdot\mid B]\le\int f\,d\nu[\,\cdot\mid B]$ since $f\ge0$, and the second is at most $\nu(B^c)^{1/2}(\int f^2)^{1/2}$ by Cauchy--Schwarz. (3) Integrate (2) in $\omega$ and apply Cauchy--Schwarz in $\omega$ to the product of the square roots.
+(1) Both sides have density proportional to $e^f\mathbf 1_B$; the normalizations agree, and both measures vanish when $\int_Be^f\,d\mu=0$. (2) $\int f\,d\nu=\int_Bf\,d\nu+\int_{B^c}f\,d\nu$; the first term is $\nu(B)\int f\,d\nu[\,\cdot\mid B]\le\int f\,d\nu[\,\cdot\mid B]$ since $f\ge0$, and the second is at most $\nu(B^c)^{1/2}(\int f^2)^{1/2}$ by Cauchy--Schwarz. (3) Integrate (2) in $\omega$ and apply Cauchy--Schwarz in $\omega$ to the product of the square roots. (4) Use (3) and $\sqrt{Ce^{-N/C}}=\sqrt C\,e^{-N/(2C)}\le De^{-N/D}$, since $\sqrt C\le D$ and $2C\le D$.
 \end{proof}
 
 \begin{theorem}[(4.146): transfer from $G^*$ to $\bar G$]\label{thm:sg-tal:hop-smoothed-transfer}
@@ -2442,7 +2447,7 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
 \]
 \end{theorem}
 \begin{proof}
-(1) $\bar G$ has density $e^\psi/\int e^\psi$ (Theorem~\ref{thm:sg-tal:hop-smoothed-localization} uses the same representation (4.58)), and $e^\psi$ is integrable; apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(1). (2) Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(3) with $\nu_\omega=\bar G$ and (1). Every function of the disorder is a function of the finite sign array, hence integrable. The complement of $B$ lies in $\{z:\mathrm{dist}(z,me_{k_0})\ge m/(L\sqrt\beta)\}$, whose expected $\bar G$-mass is at most $K_0e^{-N/K_0}$ by (4.125). Finally $\sqrt{K_0e^{-N/K_0}}=\sqrt{K_0}\,e^{-N/(2K_0)}\le Ke^{-N/K}$ with $K=2K_0+1$.
+(1) $\bar G$ has density $e^\psi/\int e^\psi$ (Theorem~\ref{thm:sg-tal:hop-smoothed-localization} uses the same representation (4.58)), and $e^\psi$ is integrable; apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(1). (2) Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) with $\nu_\omega=\bar G$ and (1). Every function of the disorder is a function of the finite sign array, hence integrable. The complement of $B$ lies in $\{z:\mathrm{dist}(z,me_{k_0})\ge m/(L\sqrt\beta)\}$, whose expected $\bar G$-mass is at most $K_0e^{-N/K_0}$ by (4.125), so the constant is $K=2K_0+1$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, (4.146)]\label{rem:sg-tal:hop-smoothed-transfer}
@@ -2588,7 +2593,7 @@ With $L_0$ from (4.125): for every $L\ge1$, $\beta\ge1$, $h>0$ and the positive 
 \]
 \end{theorem}
 \begin{proof}
-Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer} to $\nu_\omega=\bar G\otimes\bar G$ and the set $B\times B$. By Lemma~\ref{lem:sg-tal:hop-tilted-prod}(2) and Theorem~\ref{thm:sg-tal:hop-smoothed-transfer}(1), $(\bar G\otimes\bar G)[\,\cdot\,|\,B\times B]=G^*\otimes G^*$. Since $(B\times B)^c\subseteq(B^c\times E)\cup(E\times B^c)$, $(\bar G\otimes\bar G)((B\times B)^c)\le2\bar G(B^c)$ (the union bound for the complement of a rectangle,
+Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) to $\nu_\omega=\bar G\otimes\bar G$ and the set $B\times B$. By Lemma~\ref{lem:sg-tal:hop-tilted-prod}(2) and Theorem~\ref{thm:sg-tal:hop-smoothed-transfer}(1), $(\bar G\otimes\bar G)[\,\cdot\,|\,B\times B]=G^*\otimes G^*$. Since $(B\times B)^c\subseteq(B^c\times E)\cup(E\times B^c)$, $(\bar G\otimes\bar G)((B\times B)^c)\le2\bar G(B^c)$ (the union bound for the complement of a rectangle,
 \texttt{MeasureTheory.measureReal\_prod\_compl\_le}), and (4.125) gives $\mathbb E(\bar G\otimes\bar G)((B\times B)^c)\le2K_0e^{-N/K_0}$. Then $(2K_0e^{-N/K_0})^{1/2}=\sqrt{2K_0}\,e^{-N/(2K_0)}\le(2K_0+2)e^{-N/(2K_0+2)}$.
 \end{proof}
 
@@ -3818,7 +3823,8 @@ Its two bounds give (4.191)--(4.192) with a common constant in front of $N^{-1/4
 \emph{How the proof differs.} The cavity site is the distinguished site of the site type $\{0\}\cup I$ rather than the site $N$ of $\{1,\dots,N\}$; by Lemma~\ref{lem:sg-tal:hop-site-symmetry} the choice is immaterial. The interpolation keeps no Gaussian $\xi$ (it is integrated out), which is why the relation for $\varepsilon^1x(\sigma^2)$ carries the factor $1+|\beta(\rho-r)|$. The book replaces $(M-1)/N$ by $\alpha$ silently; here the difference $1/N\le N^{-1/4}$ is part of the error. The constant $K$ depends only on $\beta$, $h$ and $m$, as in Section~4.5.
 
 \emph{Hypotheses not in the book.} None: the pattern law, the load condition and $\beta>1$, $h>0$, $m=\tanh(\beta m+h)$ are those of Section~4.5. The uniqueness of solutions of (4.167), which the book defers to Volume~II, is not addressed here; see Section~\ref{sec:sg-tal:hop-rs-solution}.
-Theorems~\ref{thm:sg-tal:hop-rate-spins} and~\ref{thm:sg-tal:hop-rate-noise} improve the error to $K/N$.
+
+\emph{A stronger result.} Theorems~\ref{thm:sg-tal:hop-rate-spins} and~\ref{thm:sg-tal:hop-rate-noise} prove the same equations with the error $K/N$, under the same hypotheses and by another route. They imply Theorem~\ref{thm:sg-tal:hop-rs-equations}, which is kept because it is the result of Section~4.6 of the book.
 \end{remark}
 
 \subsection{The rate $K/N$ in the region $M\le m^4N/(L\beta)$}\label{sec:sg-tal:hop-rate}

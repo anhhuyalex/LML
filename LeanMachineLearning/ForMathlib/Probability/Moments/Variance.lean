@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Variance and centered moments
@@ -492,9 +493,8 @@ theorem integral_prod_inner_sub_mean_pow_le (μ : Measure E) [IsProbabilityMeasu
     {k : ℕ} (hk : k ≠ 0) {A B : ℝ} (hA : 0 ≤ A)
     (hnorm : Integrable (fun x : E => ‖x‖ ^ (2 * k)) μ)
     (hB : ∫ x : E, ‖x‖ ^ (2 * k) ∂μ ≤ B)
-    (hproj : let b : E := ∫ x, x ∂μ
-      ∀ a : E, Integrable (fun x => (s * ⟪a, x⟫ - s * ⟪a, b⟫) ^ (2 * k)) μ ∧
-        ∫ x, (s * ⟪a, x⟫ - s * ⟪a, b⟫) ^ (2 * k) ∂μ ≤ A * ‖a‖ ^ (2 * k)) :
+    (hproj : ∀ a : E, Integrable (fun x => (s * ⟪a, x⟫ - s * ⟪a, ∫ y, y ∂μ⟫) ^ (2 * k)) μ ∧
+      ∫ x, (s * ⟪a, x⟫ - s * ⟪a, ∫ y, y ∂μ⟫) ^ (2 * k) ∂μ ≤ A * ‖a‖ ^ (2 * k)) :
     Integrable (fun p : E × E =>
       (s * ⟪p.1, p.2⟫ - ∫ q : E × E, s * ⟪q.1, q.2⟫ ∂(μ.prod μ)) ^ (2 * k)) (μ.prod μ) ∧
     ∫ p : E × E, (s * ⟪p.1, p.2⟫ - ∫ q : E × E, s * ⟪q.1, q.2⟫ ∂(μ.prod μ)) ^ (2 * k)
@@ -525,21 +525,11 @@ theorem integral_prod_inner_sub_mean_pow_le (μ : Measure E) [IsProbabilityMeasu
   have hXm : Measurable X := by fun_prop
   have hYm : Measurable Y := by fun_prop
   have heven : Even (2 * k) := even_two_mul k
-  have hXsec : Integrable (fun x => ∫ y, ‖X (x, y) ^ (2 * k)‖ ∂μ) μ := by
-    refine (hnorm.const_mul A).mono'
-      (((hXm.pow_const _).norm.stronglyMeasurable.integral_prod_right').aestronglyMeasurable)
-      (ae_of_all _ fun x => ?_)
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-    simp_rw [Real.norm_of_nonneg (heven.pow_nonneg _)]
-    exact (hproj x).2
-  have hXi : Integrable (fun p => X p ^ (2 * k)) (μ.prod μ) :=
-    (integrable_prod_iff (hXm.pow_const _).aestronglyMeasurable).2
-      ⟨ae_of_all _ fun x => (hproj x).1, hXsec⟩
-  have hXI : ∫ p, X p ^ (2 * k) ∂(μ.prod μ) ≤ A * B := by
-    rw [integral_prod _ hXi]
-    refine (integral_mono hXi.integral_prod_left (hnorm.const_mul A) fun x => (hproj x).2).trans ?_
-    rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left hB hA
+  obtain ⟨hXi, hXI⟩ := TauCeti.integrable_and_integral_prod_le
+    (hXm.pow_const (2 * k)).aestronglyMeasurable (ae_of_all _ fun p => heven.pow_nonneg (X p))
+    (hnorm.const_mul A) (ae_of_all _ hproj)
+  rw [integral_const_mul] at hXI
+  replace hXI := hXI.trans (mul_le_mul_of_nonneg_left hB hA)
   have hYi : Integrable (fun p : E × E => Y p.1 ^ (2 * k)) (μ.prod μ) :=
     (hproj b).1.comp_fst μ
   have hYI : ∫ p : E × E, Y p.1 ^ (2 * k) ∂(μ.prod μ) ≤ A * B := by

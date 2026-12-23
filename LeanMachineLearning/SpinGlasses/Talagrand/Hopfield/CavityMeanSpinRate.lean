@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpin
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 
 /-!
 # The mean of one spin for the localized Gibbs measure, with error `K / N`
@@ -35,14 +36,16 @@ namespace SpinGlasses
 
 universe u v
 
-/-- The mean of `Δ` is at most `(K + 1) / N` if the mean of `Δ²` is at most `K / N²`. -/
-private theorem abs_integral_le_div_of_integral_sq_le {X : Type*} [MeasurableSpace X] [Finite X]
-    [MeasurableSingletonClass X] {P : Measure X} [IsProbabilityMeasure P] {Δ : X → ℝ} {K N : ℝ}
-    (hK : 0 ≤ K) (hN : 0 < N) (h : ∫ x, Δ x ^ 2 ∂P ≤ K / N ^ 2) :
-    |∫ x, Δ x ∂P| ≤ (K + 1) / N := by
+/-- Two means over a finite probability space are within `K / N` if the mean square of the
+difference is at most `K / N²`. -/
+private theorem abs_integral_sub_integral_le_div {X : Type*} [MeasurableSpace X] [Finite X]
+    [MeasurableSingletonClass X] {P : Measure X} [IsProbabilityMeasure P] {f g : X → ℝ}
+    {a b K N : ℝ} (hN : 0 < N) (h : ∫ x, (g x - f x) ^ 2 ∂P ≤ a / N ^ 2 + b / N ^ 2)
+    (h0 : 0 ≤ a + b) (hK : a + b + 1 ≤ K) : |∫ x, f x ∂P - ∫ x, g x ∂P| ≤ K / N := by
+  rw [abs_sub_comm, ← integral_sub .of_finite .of_finite]
   refine abs_le_of_sq_le_sq (((pow_integral_le_integral_pow_of_even even_two .of_finite).trans
-    h).trans ?_) (by positivity)
-  rw [div_pow]
+    h).trans ?_) (div_nonneg (by linarith) hN.le)
+  rw [div_pow, ← add_div]
   gcongr
   nlinarith
 
@@ -85,44 +88,31 @@ theorem exists_const_abs_localizedGibbs_erase_mean_sub_le :
   have hp1 : signMatrixLaw[ι, κ].real {e | ¬ ConcaveOn ℝ hopfieldBall[L, β, m; k₀] fun z =>
       ∑ j, Real.log (Real.cosh (β * ⟪pivotRow k₀ (e j), z⟫ + h)) -
         β * Fintype.card ι / 2 * ‖z‖ ^ 2 + κ' * Fintype.card ι * ‖z‖ ^ 2} ≤
-      K / Fintype.card ι ^ 3 := by
-    refine le_trans (measureReal_mono ?_) (H ι κ k₀ hN hM)
-    exact fun e he hc => he hc.1
-  have hK3 : K / (Fintype.card ι : ℝ) ^ 3 ≤ K / Fintype.card ι ^ 2 := by
+      K / Fintype.card ι ^ 2 := by
+    refine ((measureReal_mono ?_).trans (H ι κ k₀ hN hM)).trans ?_
+    · exact fun e he hc => he hc.1
     exact div_le_div_of_nonneg_left hK.le (by positivity) (pow_le_pow_right₀ hN1 (by norm_num))
   have hnum : (32 / (κ' * Fintype.card ι)) ^ 2 = (32 / κ') ^ 2 / Fintype.card ι ^ 2 := by
     rw [← div_div, div_pow]
   constructor
-  · rw [abs_sub_comm, ← integral_sub .of_finite .of_finite]
-    refine abs_integral_le_div_of_integral_sq_le (by positivity) hNr ?_
-    refine (integral_sq_localizedGibbs_univ_sub_erase_le (a := β * Fintype.card ι) (β := β)
+  · refine abs_integral_sub_integral_le_div (a := (32 / κ') ^ 2 * C) (b := 16 * K) hNr
+      ((integral_sq_localizedGibbs_univ_sub_erase_le (a := β * Fintype.card ι) (β := β)
       (h := h) hr hB hB0 hBR hκN (F := fun z => z k₀) (A := 1) (D := 2) (by fun_prop) zero_le_one
       (fun y _ z _ => by simpa using PiLp.norm_apply_le (y - z) k₀)
-      (fun z hz => (PiLp.norm_apply_le z k₀).trans (hBR z hz)) i).trans ?_
-    calc _ ≤ (32 / κ') ^ 2 / Fintype.card ι ^ 2 * C + (2 * 2) ^ 2 * (K / Fintype.card ι ^ 2) := by
-          rw [mul_one, hnum]
-          gcongr
-          exact hp1.trans hK3
-      _ = ((32 / κ') ^ 2 * C + 16 * K) / Fintype.card ι ^ 2 := by ring
-      _ ≤ _ := by
-          gcongr
-          nlinarith [show 0 ≤ (32 / κ') ^ 2 by positivity]
-  · rw [abs_sub_comm, ← integral_sub .of_finite .of_finite]
-    refine abs_integral_le_div_of_integral_sq_le (by positivity) hNr ?_
-    refine (integral_sq_norm_sq_localizedGibbs_univ_sub_erase_le (a := β * Fintype.card ι) (β := β)
+      (fun z hz => (PiLp.norm_apply_le z k₀).trans (hBR z hz)) i).trans ?_) (by positivity)
+      (by nlinarith [show 0 ≤ (32 / κ') ^ 2 by positivity])
+    rw [mul_one, hnum]
+    exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left hp1 (by positivity))).trans_eq (by ring)
+  · refine abs_integral_sub_integral_le_div (a := (32 / κ') ^ 2 * 34 * C) (b := 16 * K) hNr
+      ((integral_sq_norm_sq_localizedGibbs_univ_sub_erase_le (a := β * Fintype.card ι) (β := β)
       (h := h) hr hB hB0 hBR hκN (T := offPivotProj k₀) (A := 1) (D := 2)
       (offPivotProj k₀).continuous_of_finiteDimensional zero_le_one
       (fun y _ z _ => by
         rw [← map_sub, one_mul]
         exact norm_offPivotProj_le k₀ _)
-      (fun z hz => (norm_offPivotProj_le k₀ z).trans (hBR z hz)) i).trans ?_
-    calc _ ≤ (32 / κ') ^ 2 / Fintype.card ι ^ 2 * 34 * C +
-          (2 ^ 2) ^ 2 * (K / Fintype.card ι ^ 2) := by
-          rw [hnum]
-          gcongr
-          · norm_num
-          · exact hp1.trans hK3
-      _ = _ := by ring
+      (fun z hz => (norm_offPivotProj_le k₀ z).trans (hBR z hz)) i).trans ?_) (by positivity) le_rfl
+    rw [hnum]
+    exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left hp1 (by positivity))).trans_eq (by ring)
 
 /-- A fourth moment in terms of the fourth moment around a constant. -/
 private theorem integral_integral_pow_four_le {X Y : Type*} [MeasurableSpace X] [Finite X]
@@ -356,9 +346,8 @@ theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div :
   have hL1 : 1 ≤ L := hL₁.trans hl1
   have hN1 : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 hN
   have hm1 : m ≤ 1 := hroot ▸ (Real.tanh_lt_one _).le
-  have hMN : (Fintype.card κ : ℝ) ≤ Fintype.card ι := hM.trans (mul_le_of_le_one_left
-    (Nat.cast_nonneg _) (div_le_one_of_le₀ ((pow_le_one₀ hm.le hm1).trans
-      (one_le_mul_of_one_le_of_one_le hL1 hβ.le)) (by positivity)))
+  have hMN : (Fintype.card κ : ℝ) ≤ Fintype.card ι :=
+    le_of_hopfield_load hL1 hβ.le hm.le hm1 (Nat.cast_nonneg _) hM
   have hB : IsCompact hopfieldBall[L, β, m; k₀] := isCompact_closedBall _ _
   have hB0 : volume hopfieldBall[L, β, m; k₀] ≠ 0 :=
     (Metric.measure_closedBall_pos _ _ (by positivity)).ne'

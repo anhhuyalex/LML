@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotRow
@@ -50,14 +51,6 @@ sites `ι` and rows `pivotRow k₀ (e j)`. -/
 scoped notation "hopfieldLocalizedGibbs[" ι ", " β ", " h ", " B ", " k₀ "; " e "]" =>
   localizedGibbs B β (β * Fintype.card ι) h Finset.univ (fun j : ι => pivotRow k₀ (e j))
 
-/-- The rows of the pattern matrix of the disorder `ω`. -/
-scoped notation "patternRows[" ζ ", " ω "]" => fun i =>
-  (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
-
-/-- The ball of radius `m / (L √β)` around `m e_{k₀}`, Talagrand (4.125). -/
-scoped notation "hopfieldBall[" L ", " β ", " m "; " k₀ "]" =>
-  Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * √β))
-
 /-- `K exp (-x / K) ≤ 6 K⁴ / x³` for `x, K > 0`. -/
 private theorem mul_exp_neg_div_le {K x : ℝ} (hK : 0 < K) (hx : 0 < x) :
     K * Real.exp (-(x / K)) ≤ 6 * K ^ 4 / x ^ 3 := by
@@ -95,8 +88,8 @@ theorem exists_const_measureReal_pivotRow_not_concaveOn_or_gt_le :
   have hL2 : 819200 ≤ L := (le_max_right _ _).trans hL
   have hL0 : 0 < L := by linarith
   obtain ⟨ζ, hpiv, hind, hlaw⟩ := exists_pivot_array (ι := ι) k₀
-  have hM1 : (Fintype.card κ : ℝ) ≤ m ^ 4 / (L₀ * β) * Fintype.card ι := hM.trans (by
-    gcongr)
+  have hM1 : (Fintype.card κ : ℝ) ≤ m ^ 4 / (L₀ * β) * Fintype.card ι :=
+    hopfield_load_mono (by linarith) hL1 hβ0 hNr.le hM
   have hM2 : (Fintype.card κ : ℝ) ≤ 1 ^ 2 / 819200 * Fintype.card ι := hM.trans (by
     gcongr
     · exact (pow_le_one₀ hm.le hm1).trans_eq (one_pow 2).symm
@@ -124,16 +117,6 @@ theorem exists_const_measureReal_pivotRow_not_concaveOn_or_gt_le :
   by_contra hnot
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not, not_exists, not_lt] at hnot
   exact hω ⟨hnot.1.subset hball (convex_closedBall _ _), fun v => (hnot.2 v).trans_eq (by ring)⟩
-
-/-- The points of the ball have norm at most two. -/
-theorem norm_le_two_of_mem_hopfieldBall {κ : Type*} [Fintype κ] [DecidableEq κ] {L β m : ℝ}
-    (hL : 1 ≤ L) (hβ : 1 ≤ β) (hm : 0 ≤ m) (hm1 : m ≤ 1) {k₀ : κ} {z : EuclideanSpace ℝ κ}
-    (hz : z ∈ hopfieldBall[L, β, m; k₀]) : ‖z‖ ≤ 2 := by
-  have h := closedBall_smul_single_subset_closedBall_zero k₀ m (m / (L * √β)) hz
-  rw [mem_closedBall_zero_iff, abs_of_nonneg hm] at h
-  have h1 : m / (L * √β) ≤ 1 := div_le_one_of_le₀
-    (hm1.trans (one_le_mul_of_one_le_of_one_le hL (Real.one_le_sqrt.2 hβ))) (by positivity)
-  linarith
 
 /-- An event of probability at most `K / N³` contributes little even with the weight `1 + 4 N`. -/
 private theorem one_add_mul_mul_le {N K d ρ : ℝ} (hN : 1 ≤ N) (hd : 0 ≤ d)

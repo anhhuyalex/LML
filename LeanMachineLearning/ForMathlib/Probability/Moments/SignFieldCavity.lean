@@ -270,26 +270,23 @@ private theorem abs_integral_pi_sign_comp_ratio_sub_le {f F φ : ℝ → ℝ} {K
   set c := ∫ ω', ∑ k, V ω' k ^ 2 ∂γ with hc
   have hI {f : ℝ × (κ → ℝ) → ℝ} (hf : Continuous f) := integrable_comp_of_forall_field_le hA hV hAR
       hVR hf
-  have hA' : AEMeasurable (fun ω => -A ω) γ := hA.neg
-  have hV' : AEMeasurable (fun ω k => -V ω k) γ := hV.neg
   have hAR' (ω : 𝓧) : |-A ω| ≤ R := by rw [abs_neg]; exact hAR ω
   have hVR' (ω : 𝓧) : ∑ k, (-V ω k) ^ 2 ≤ R ^ 2 := by simpa using hVR ω
   have hA0' : ∫ ω, -A ω ∂γ = 0 := by rw [integral_neg, hA0, neg_zero]
   have hV0' (k : κ) : ∫ ω, -V ω k ∂γ = 0 := by rw [integral_neg, hV0, neg_zero]
   have p1 := abs_integral_pi_sign_mul_integral_exp_sub_le hφ hφK hA hV hAR hVR hA0 hV0 b y
-  have q1 := abs_integral_pi_sign_mul_integral_exp_sub_le hφ hφK hA' hV' hAR' hVR' hA0' hV0' b y
+  have q1 := abs_integral_pi_sign_mul_integral_exp_sub_le hφ hφK (A := fun ω => -A ω)
+    (V := fun ω k => -V ω k) hA.neg hV.neg hAR' hVR' hA0' hV0' b y
   have p2 := integral_pi_sign_sq_integral_exp_sub_one_le hA hV hAR hVR hA0 hV0
-  have q2 := integral_pi_sign_sq_integral_exp_sub_one_le hA' hV' hAR' hVR' hA0' hV0'
+  have q2 := integral_pi_sign_sq_integral_exp_sub_one_le (A := fun ω => -A ω)
+    (V := fun ω k => -V ω k) hA.neg hV.neg hAR' hVR' hA0' hV0'
   simp only [mul_neg, neg_sq, Finset.sum_neg_distrib, neg_mul,
     (by decide : Even 4).neg_pow, ← hc] at p1 p2 q1 q2
   -- the errors
-  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure γ
-  have hR0 : 0 ≤ R := (abs_nonneg _).trans (hAR ω₀)
+  have hR0 : 0 ≤ R := (abs_nonneg _).trans (hAR (nonempty_of_isProbabilityMeasure γ).some)
   set T : 𝓧 → ℝ := fun ω => A ω ^ 2 + (∑ k, V ω k ^ 2 - c) ^ 2 + (∑ k, b k * V ω k) ^ 2 +
     ∑ k, (b k ^ 4 + V ω k ^ 4) with hT
   set B := ∫ p, (∑ k, V p.1 k * V p.2 k) ^ 2 ∂(γ.prod γ)
-  have hT0 : 0 ≤ ∫ ω, T ω ∂γ := integral_nonneg fun ω => by positivity
-  have hB0 : 0 ≤ B := integral_nonneg fun p => sq_nonneg _
   obtain ⟨b1, b2, b3⟩ := integral_sq_add_quartic_le hA hV hAR hVR b c hT fun _ => rfl
   obtain ⟨b4, b5, -⟩ := integral_sq_add_quartic_le hA hV hAR hVR b c hT (s := fun ω => -A ω)
     fun ω => neg_sq _
@@ -317,17 +314,9 @@ private theorem abs_integral_pi_sign_comp_ratio_sub_le {f F φ : ℝ → ℝ} {K
         (ratio_mul_weight_eq (hp x) (hq x)))
     (∫ g, φ (y + √(∑ k, b k ^ 2) * g) ∂gaussianReal 0 1)
   simp only [neg_add] at key
-  have hR2 : 0 ≤ (2 * R) ^ 2 := by positivity
-  have hR4 : 0 ≤ (2 * R) ^ 4 := by positivity
-  have hC₂ : (1 : ℝ) ≤ Real.exp (2 * R + (2 * R) ^ 2) * (4 + (2 * R) ^ 2 + (2 * R) ^ 4) :=
-    one_le_mul_of_one_le_of_one_le (Real.one_le_exp (by positivity))
-      (by linarith only [hR2, hR4])
-  have hC : Real.exp (R + R ^ 2) * (4 + R ^ 2 + R ^ 4) ≤
-      Real.exp (2 * R + (2 * R) ^ 2) * (4 + (2 * R) ^ 2 + (2 * R) ^ 4) := by
-    have : R ≤ 2 * R := by linarith
-    gcongr
-  exact abs_sub_le_of_error_bounds key h0 p2 q2 p1 q1 b1 b2 b4 b5 b3 (by positivity) hC hC₂ hK1
-    hT0 hB0
+  exact abs_sub_le_of_error_bounds key h0 p2 q2 p1 q1 b1 b2 b4 b5 b3 (by positivity)
+    (one_le_exp_mul_quartic_and_le hR0).2 (one_le_exp_mul_quartic_and_le (by positivity)).1 hK1
+    (integral_nonneg fun ω => by positivity) (integral_nonneg fun p => sq_nonneg _)
 
 omit [IsProbabilityMeasure γ] in
 /-- Continuous functions of two replicas of a bounded field are integrable. -/
@@ -459,6 +448,15 @@ private theorem integral_prod_sq_sum_sub_mul_sub_le {Z : 𝓧 → κ → ℝ} (h
   linarith [sq_nonneg (a + e), sq_nonneg (a + e'), sq_nonneg (a - d), sq_nonneg (e - e'),
     sq_nonneg (e + d), sq_nonneg (e' + d)]
 
+/-- Fourth powers of a vector and of its distance to another vector. -/
+private theorem sum_pow_four_add_sub_pow_four_le (a b : κ → ℝ) :
+    ∑ k, (b k ^ 4 + (a k - b k) ^ 4) ≤ 8 * ∑ k, a k ^ 4 + 9 * ∑ k, b k ^ 4 := by
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun k _ => ?_
+  have h := (by decide : Even 4).add_pow_le (a := a k) (b := -b k)
+  norm_num [← sub_eq_add_neg, (by decide : Even 4).neg_pow] at h
+  linarith
+
 /-- The fluctuations of `Z - ∫ Z` in terms of the distances of `∑ Z k ^ 2` and of the overlap
 `∑ Z k Z' k` of two replicas to arbitrary constants. -/
 private theorem integral_centred_error_le {W : 𝓧 → ℝ} {Z : 𝓧 → κ → ℝ} (hW : AEMeasurable W γ)
@@ -499,14 +497,9 @@ private theorem integral_centred_error_le {W : 𝓧 → ℝ} {Z : 𝓧 → κ �
     have h6 : ∑ k, z k * (Z ω k - z k) = (∑ k, Z ω k * z k - r) - (∑ k, z k ^ 2 - r) := by
       rw [sub_sub_sub_cancel_right, ← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun k _ => by ring
-    have h7 : ∑ k, (z k ^ 4 + (Z ω k - z k) ^ 4) ≤ 8 * ∑ k, Z ω k ^ 4 + 9 * ∑ k, z k ^ 4 := by
-      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_le_sum fun k _ => ?_
-      have h : 0 ≤ (Z ω k + z k) ^ 2 *
-        (5 * (Z ω k - z k) ^ 2 + 2 * (Z ω k ^ 2 + z k ^ 2)) := by positivity
-      linarith
     simp only [h6]
-    linarith [sq_nonneg ((∑ k, Z ω k * z k - r) + (∑ k, z k ^ 2 - r))]
+    linarith [sum_pow_four_add_sub_pow_four_le (Z ω) z, sq_nonneg ((∑ k, Z ω k * z k - r) +
+        (∑ k, z k ^ 2 - r))]
   have h8 := integral_mul_add_mul_add_const
     (hI (f := fun p => (p.1 - ∫ ω', W ω' ∂γ) ^ 2) (by fun_prop))
     (hI (f := fun p => (∑ k, (p.2 k - z k) ^ 2 - ∫ ω', ∑ k, (Z ω' k - z k) ^ 2 ∂γ) ^ 2)
@@ -533,26 +526,30 @@ private theorem exists_const_forall_pow_tanh :
       ContDiff ℝ 4 (fun Y => Real.tanh Y ^ j) ∧ ContDiff ℝ 4 φ ∧
       (∀ i ≤ 4, ∀ y, |iteratedDeriv i (fun Y => Real.tanh Y ^ j) y| ≤ K) ∧
       ∀ i ≤ 4, ∀ y, |iteratedDeriv i φ y| ≤ K := by
-  obtain ⟨K₁, h₁, k₁⟩ := Real.exists_abs_iteratedDeriv_eval_tanh_le (Polynomial.X ^ 1) 4
-  obtain ⟨K₂, h₂, k₂⟩ := Real.exists_abs_iteratedDeriv_eval_tanh_le (Polynomial.X ^ 2) 4
+  obtain ⟨K₁, h₁, k₁⟩ := Real.exists_const_forall_iteratedDeriv_tanh_pow_le 4
   obtain ⟨K₃, h₃, k₃⟩ := Real.exists_abs_iteratedDeriv_eval_tanh_le (1 - Polynomial.X ^ 2) 4
   obtain ⟨K₄, h₄, k₄⟩ := Real.exists_abs_iteratedDeriv_eval_tanh_le
     (2 * Polynomial.X * (1 - Polynomial.X ^ 2)) 4
-  have c₁ := Real.contDiff_eval_tanh (Polynomial.X ^ 1) (n := 4)
-  have c₂ := Real.contDiff_eval_tanh (Polynomial.X ^ 2) (n := 4)
   have c₃ := Real.contDiff_eval_tanh (1 - Polynomial.X ^ 2) (n := 4)
   have c₄ := Real.contDiff_eval_tanh (2 * Polynomial.X * (1 - Polynomial.X ^ 2)) (n := 4)
   simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_one,
-    Polynomial.eval_mul, Polynomial.eval_ofNat] at k₁ k₂ k₃ k₄ c₁ c₂ c₃ c₄
-  refine ⟨1 + K₁ + K₂ + K₃ + K₄, by linarith, ?_⟩
-  rintro j (rfl | rfl)
-  · refine ⟨_, fun Y p q m hm h => ?_, c₁, c₃, fun i hi y => (k₁ i hi y).trans (by linarith),
-      fun i hi y => (k₃ i hi y).trans (by linarith)⟩
-    simp only [pow_one]
-    linarith [(abs_ratio_sub_le (Real.abs_tanh_lt_one Y).le h hm).1, sq_nonneg (p - 1),
-      sq_nonneg (q - 1)]
-  · exact ⟨_, fun Y p q m hm h => (abs_ratio_sub_le (Real.abs_tanh_lt_one Y).le h hm).2, c₂, c₄,
-      fun i hi y => (k₂ i hi y).trans (by linarith), fun i hi y => (k₄ i hi y).trans (by linarith)⟩
+    Polynomial.eval_mul, Polynomial.eval_ofNat] at k₃ k₄ c₃ c₄
+  refine ⟨1 + K₁ + K₃ + K₄, by linarith, fun j hj => ?_⟩
+  have hratio {Y p q m : ℝ} := abs_ratio_sub_le (p := p) (q := q) (m := m) (Real.abs_tanh_lt_one
+      Y).le
+  obtain ⟨φ, h1, h2, h3⟩ : ∃ φ : ℝ → ℝ, (∀ Y p q m, |m| ≤ 1 →
+      m * ((1 + Real.tanh Y) * p + (1 - Real.tanh Y) * q) =
+        (1 + Real.tanh Y) * p - (1 - Real.tanh Y) * q →
+          |m ^ j - Real.tanh Y ^ j - φ Y * (p - q) / 2| ≤ 68 * ((p - 1) ^ 2 + (q - 1) ^ 2)) ∧
+      ContDiff ℝ 4 φ ∧ ∀ i ≤ 4, ∀ y, |iteratedDeriv i φ y| ≤ K₃ + K₄ := by
+    rcases hj with rfl | rfl
+    · refine ⟨_, fun Y p q m hm h => ?_, c₃, fun i hi y => (k₃ i hi y).trans (by linarith)⟩
+      simp only [pow_one]
+      linarith [(hratio h hm).1, sq_nonneg (p - 1), sq_nonneg (q - 1)]
+    · exact ⟨_, fun Y p q m hm h => (hratio h hm).2, c₄,
+        fun i hi y => (k₄ i hi y).trans (by linarith)⟩
+  exact ⟨φ, h1, (k₁ j hj).1, h2, fun i hi y => ((k₁ j hj).2 i hi y).trans (by linarith),
+    fun i hi y => (h3 i hi y).trans (by linarith)⟩
 
 /-- The case of bounds that hold everywhere. -/
 private theorem exists_const_abs_integral_pi_sign_pow_sub_le_of_forall (R : ℝ) :
@@ -631,7 +628,6 @@ theorem exists_const_abs_integral_pi_sign_pow_sub_integral_pow_tanh_le (R : ℝ)
           ∫ g, Real.tanh (∫ ω, W ω ∂γ + √(∑ k, (∫ ω, Z ω k ∂γ) ^ 2) * g) ^ j ∂gaussianReal 0 1| ≤
         K * (∫ ω, (W ω - μ) ^ 2 ∂γ + ∫ ω, (∑ k, Z ω k ^ 2 - ρ) ^ 2 ∂γ +
           ∫ p, (∑ k, Z p.1 k * Z p.2 k - r) ^ 2 ∂(γ.prod γ) + ∫ ω, ∑ k, Z ω k ^ 4 ∂γ) := by
-  classical
   obtain ⟨K, hK, H⟩ := exists_const_abs_integral_pi_sign_pow_sub_le_of_forall R
   refine ⟨K, hK, ?_⟩
   intro κ _ 𝓧 _ γ _ W Z hW hZ hWR hZR μ ρ r j hj
