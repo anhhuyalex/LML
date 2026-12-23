@@ -426,8 +426,10 @@ In Lean the potential may depend on the row: the first term of $-H$ is $\sum_{k<
 standing hypotheses hold for every $u_k$ with the same constant $D$. The book has $u_k=u$. The results of
 Sections~\ref{sec:sg-tal:st-model} and~\ref{sec:sg-tal:st-overlaps} on the original system (convexity, moments, concentration of the
 overlaps under $G$ and in the disorder, concentration of the free energy, the shift of the external field) hold in this
-generality with the same constants and proofs. The cavity method and the
-replica-symmetric equations use the exchangeability of the rows, and are stated for one potential.
+generality with the same constants and proofs. The cavity Hamiltonian (Definition~\ref{def:sg-tal:st-cavity}) also
+has one potential for each row, and so do its two ends, its convexity and integrability, the exponential moment of the last spin
+and the change of the confinement. The derivatives along the cavity paths, the concentration of the cavity overlaps and the
+replica-symmetric equations are stated for one potential.
 \end{remark}
 
 \begin{lemma}[Convexity and the partition function]\label{lem:sg-tal:st-partition}
@@ -911,11 +913,12 @@ Complete the square in the Gaussian density and use the Gaussian moments.
 \talsource{Eqs.~(3.60), (3.61)}
 Write a configuration of $\mathbb R^{N+1}$ as $\sigma=(\rho,\varepsilon)$ with $\rho\in\mathbb R^N$, and set
 $S_{k,t}(\sigma)=(N+1)^{-1/2}\bigl(\sum_{i\le N}g_{i,k}\rho_i+\sqrt t\,g_{N+1,k}\varepsilon\bigr)$. For real $r,
-\bar r,t,y$,
+\bar r,t,y$ and functions $u_1,\dots,u_M$ on $\mathbb R$,
 \[
--H_t(\sigma)=\sum_{k\le M}u(S_{k,t}(\sigma))-\kappa\|\sigma\|^2+h\sum_{i\le N+1}g_i\sigma_i
+-H_t(\sigma)=\sum_{k\le M}u_k(S_{k,t}(\sigma))-\kappa\|\sigma\|^2+h\sum_{i\le N+1}g_i\sigma_i
 +\varepsilon\sqrt{1-t}\,y-(1-t)(r-\bar r)\frac{\varepsilon^2}2 .
 \]
+In the book $u_k=u$ for all $k$. Where a statement below names only $u$, all $u_k$ are equal to $u$.
 \end{definition}
 
 \begin{lemma}[The two ends of the cavity path]\label{lem:sg-tal:st-cavity-ends}
@@ -932,8 +935,8 @@ over its probability law leaves the average in the original disorder. At $t=0$,
 \[
 -H_0(\sigma)=B(\rho)+(hg_{N+1}+y)\,\varepsilon-(2\kappa+r-\bar r)\frac{\varepsilon^2}2,
 \]
-where $B(\rho)=\sum_ku(S_{k,0})-\kappa\|\rho\|^2+h\sum_{i\le N}g_i\rho_i$ does not involve $\varepsilon$.
-Consequently, if $\kappa>0$ and $u\le0$ is measurable, then for every function $\Phi$ the Gibbs average of
+where $B(\rho)=\sum_ku_k(S_{k,0})-\kappa\|\rho\|^2+h\sum_{i\le N}g_i\rho_i$ does not involve $\varepsilon$.
+Consequently, if $\kappa>0$ and the $u_k\le0$ are measurable, then for every function $\Phi$ the Gibbs average of
 $\Phi(\varepsilon)$ at $t=0$ is its average for the density proportional to
 $\exp\bigl((hg_{N+1}+y)x-(2\kappa+r-\bar r)x^2/2\bigr)$.
 \end{lemma}
@@ -942,7 +945,7 @@ $\exp\bigl((hg_{N+1}+y)x-(2\kappa+r-\bar r)x^2/2\bigr)$.
   \uses{def:sg-tal:st-cavity, lem:sg-tal:st-quadratic}
 The identities at the two ends are substitutions. For the last claim, split Lebesgue measure on
 $\mathbb R^{N+1}$ into the product of the measures in $\varepsilon$ and in $\rho$; the weight factorizes, and the
-positive finite integral of $e^{B}$ (finite since $u\le0$ and $\kappa>0$) cancels between numerator and
+positive finite integral of $e^{B}$ (finite since $u_k\le0$ and $\kappa>0$) cancels between numerator and
 denominator.
 \end{proof}
 
@@ -954,10 +957,10 @@ denominator.
   \leanok
   \uses{lem:sg-tal:st-partition}
 \talsource{Proposition~3.2.4, first step}
-Let $u$ be measurable. For a permutation $\pi$ of the sites, the Gibbs measure for the disorder
+Let the $k$-th constraint have a measurable potential $u_k$. For a permutation $\pi$ of the sites, the Gibbs measure for the disorder
 $(g_{\pi(i),k},g_{\pi(i)})$ is the image of the Gibbs measure for $(g_{i,k},g_i)$ under the corresponding
 permutation of the coordinates. Hence, averaging over the standard Gaussian disorder, the law of a Gibbs
-average is unchanged when the observable is composed with $\pi$. If moreover $\kappa>0$, $u\le0$ and
+average is unchanged when the observable is composed with $\pi$. If moreover $\kappa>0$, $u_k\le0$ and
 $\mathbb E\langle\|\sigma\|^2\rangle<\infty$, then with $N+1$ spins
 \[
 \rho:=\mathbb E\Bigl\langle\frac{\|\sigma\|^2}{N+1}\Bigr\rangle=\mathbb E\langle\varepsilon^2\rangle,\qquad
@@ -982,7 +985,7 @@ follows from $\sigma_i^2\le\|\sigma\|^2$.
   \leanok
   \uses{lem:sg-tal:st-cavity-ends, lem:sg-tal:st-endpoint-gaussian}
 \talsource{Proposition~3.2.4, Eq.~(3.80)}
-Let $\kappa>0$, $u\le0$ measurable, $r\ge0$, $a=2\kappa+r-\bar r>0$, and let $y\sim\mathcal N(0,r)$ be
+Let $\kappa>0$, $u_k\le0$ measurable, $r\ge0$, $a=2\kappa+r-\bar r>0$, and let $y\sim\mathcal N(0,r)$ be
 independent of the disorder. Then at $t=0$
 \[
 \mathbb E\langle\varepsilon^2\rangle_0=\frac1a+\frac{r+h^2}{a^2},\qquad
@@ -1048,38 +1051,33 @@ $\langle(x-x_0)^2\rangle\le(2\kappa)^{-1}$, hence $|m-x_0|\le(2\kappa)^{-1/2}$.
 \begin{lemma}[The cavity Gibbs measure]\label{lem:sg-tal:st-cavity-regular}
   \lean{SpinGlasses.measurable_shcherbinaTirozziCavityHamiltonian,
         SpinGlasses.measurable_shcherbinaTirozziCavityHamiltonian_apply,
-        SpinGlasses.measurable_shcherbinaTirozziCavity_indexed,
-        SpinGlasses.measurable_shcherbinaTirozziCavity_indexed_apply,
-        SpinGlasses.neg_shcherbinaTirozziCavity_indexed_split,
-        SpinGlasses.integrable_exp_neg_shcherbinaTirozziCavity_indexed,
-        SpinGlasses.shcherbinaTirozziCavity_indexed_midpoint_gap,
+        SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_split,
         SpinGlasses.integrable_exp_neg_shcherbinaTirozziCavityHamiltonian,
         SpinGlasses.shcherbinaTirozziCavityHamiltonian_midpoint_gap,
         SpinGlasses.isProbabilityMeasure_shcherbinaTirozziCavityGibbs}
   \leanok
   \uses{def:sg-tal:st-cavity, lem:sg-tal:st-quadratic}
-Let $u$ be measurable. Then $H_t$ is jointly measurable, and $-H_t$ splits as a function of $\rho$ at the given
+Let the $u_k$ be measurable. Then $H_t$ is jointly measurable, and $-H_t$ splits as a function of $\rho$ at the given
 value of $\varepsilon$ plus
-$-(\kappa+(1-t)(r-\bar r)/2)\,\varepsilon^2+(hg_{N+1}+\sqrt{1-t}\,y)\,\varepsilon$. If $\kappa>0$, $u\le0$ and
+$-(\kappa+(1-t)(r-\bar r)/2)\,\varepsilon^2+(hg_{N+1}+\sqrt{1-t}\,y)\,\varepsilon$. If $\kappa>0$, $u_k\le0$ and
 $(1-t)(r-\bar r)\ge0$, then $e^{-H_t}$ is integrable, so that the cavity Gibbs measure (Lebesgue measure tilted by $-H_t$) is a
-probability measure; if moreover $u$ is concave, $H_t$ is uniformly midpoint
+probability measure; if moreover the $u_k$ are concave, $H_t$ is uniformly midpoint
 convex:
 \[
 \kappa\Bigl\|\frac{x-z}2\Bigr\|^2\le\frac{H_t(x)+H_t(z)}2-H_t\Bigl(\frac{x+z}2\Bigr).
 \]
-All this holds when the $k$-th constraint has its own potential $u_k$ with these properties in the place of $u$.
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{def:sg-tal:st-cavity, lem:sg-tal:st-quadratic}
 Integrability follows from $-H_t\le-\kappa\|\sigma\|^2+\text{linear}$, and a tilt by an integrable
 exponent is a probability measure (\texttt{isProbabilityMeasure\_shcherbinaTirozziCavityGibbs}). Convexity follows from the parallelogram
-identity, concavity of $u$, and convexity of $\varepsilon^2$.
+identity, concavity of the $u_k$, and convexity of $\varepsilon^2$.
 \end{proof}
 
 \begin{lemma}[Fluctuations and mean of the last spin]\label{lem:sg-tal:st-last-spin}
-  \lean{SpinGlasses.integral_exp_sq_shcherbinaTirozziCavity_indexed_sub_le_four,
-        SpinGlasses.abs_integral_shcherbinaTirozziCavity_indexed_last_le}
+  \lean{SpinGlasses.integral_exp_sq_shcherbinaTirozziCavity_sub_le_four,
+        SpinGlasses.abs_integral_shcherbinaTirozziCavityGibbs_last_le}
   \leanok
   \uses{lem:sg-tal:st-cavity-regular, thm:sg-tal:st-maurey, lem:sg-tal:st-mean-mode, lem:sg-tal:st-marginal}
 \talsource{Eqs.~(3.85)--(3.87)}
@@ -1104,7 +1102,7 @@ Lemma~\ref{lem:sg-tal:st-marginal}. Apply Lemma~\ref{lem:sg-tal:st-mean-mode}.
 \end{proof}
 
 \begin{theorem}[Exponential tail of the last spin]\label{thm:sg-tal:st-last-spin-tail}
-  \lean{SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le}
+  \lean{SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_last_le}
   \leanok
   \uses{lem:sg-tal:st-last-spin, lem:sg-tal:st-exp-square}
 \talsource{Lemma~3.2.6}
@@ -2676,7 +2674,7 @@ At confinement one the gap is at least $(2+10D_2)^{-1}$.
 
 Let $\kappa>0$ and $a=\sqrt\kappa$. Push the Gibbs
 law forward by $\sigma\mapsto a\sigma$. The resulting law has confinement
-one, field $h/a$, and potential $\widetilde u(s)=u(s/a)$. Along the cavity
+one, field $h/a$, and potentials $\widetilde u_k(s)=u_k(s/a)$. Along the cavity
 path the same change sends $(y,r,\bar r)$ to $(y/a,r/\kappa,\bar r/\kappa)$.
 The two physical overlaps are multiplied by $\kappa$ for any law of the
 couplings. If $y$ is an independent centered Gaussian of variance $r\ge0$
@@ -2694,8 +2692,8 @@ by $\kappa$.
 measure, the scalar Jacobian appears in the numerator and normalizer and
 cancels. Substitution in the cavity Hamiltonian gives
 \[
-H_{\kappa,h,r,\bar r,t,y,u}(x/a)
-  = H_{1,h/a,r/\kappa,\bar r/\kappa,t,y/a,\widetilde u}(x).
+H_{\kappa,h,r,\bar r,t,y,(u_k)}(x/a)
+  = H_{1,h/a,r/\kappa,\bar r/\kappa,t,y/a,(\widetilde u_k)}(x).
 \]
 For the physical overlaps apply this change of measure to the squared
 norm and to the coordinate means. For a replica observable apply it to
@@ -2705,7 +2703,7 @@ $r/\kappa$, and the stated homogeneity gives the factor $\kappa$.
 \emph{Step 2 (Scale the derivatives and parameters).}
 Successive chain rules give
 \[
-\widetilde u^{(j)}(s)=a^{-j}u^{(j)}(s/a).
+\widetilde u_k^{(j)}(s)=a^{-j}u_k^{(j)}(s/a).
 \]
 In (3.69) the Gaussian argument is multiplied by $a$.
 The rescaled potential divides that argument by $a$.

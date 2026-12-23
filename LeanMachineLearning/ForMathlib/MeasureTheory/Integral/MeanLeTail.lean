@@ -61,53 +61,52 @@ theorem integral_comp_le_measureReal_lt_add {Ω γ : Type*} [MeasurableSpace Ω]
   integral_le_measureReal_lt_add ((measurable_of_finite G).comp_aemeasurable hζ)
     (ae_of_all _ fun ω => hG (ζ ω)) hδ
 
-/-- **Good event and bad event.** If `0 ≤ X`, `X ≤ Y + c` off a set `B`, `X ≤ M` on `B` and
-`0 ≤ Y + c` on `B`, then `∫ X ≤ ∫ Y + c + M P(B)` for a probability measure `P`. The set `B` need
-not be measurable: the proof uses its measurable hull. -/
+/-- **Good event and bad event, for an integrable variable.** If `X`, `Y` are integrable,
+`X ≤ Y + c` off a set `B`, `X ≤ M` on `B` and `Y + c ≥ 0` on `B`, then
+`∫ X ≤ ∫ Y + c + M P(B)` for a probability measure `P`. The set `B` need not be measurable: the
+two bounds on `B` hold almost everywhere on its measurable hull. -/
+theorem integral_le_integral_add_mul_measureReal_of_integrable {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X Y : Ω → ℝ} {B : Set Ω} {c M : ℝ}
+    (hX : Integrable X P) (hY : Integrable Y P) (hgood : ∀ ω ∉ B, X ω ≤ Y ω + c)
+    (hbad : ∀ ω ∈ B, X ω ≤ M) (hYc : ∀ ω ∈ B, 0 ≤ Y ω + c) :
+    ∫ ω, X ω ∂P ≤ ∫ ω, Y ω ∂P + c + M * P.real B := by
+  have i1 : Integrable (fun ω => Y ω + c) P := hY.add (integrable_const c)
+  have hT := measurableSet_toMeasurable P B
+  have i2 : Integrable (fun ω => (toMeasurable P B).indicator (fun _ => M) ω) P :=
+    (integrable_const M).indicator hT
+  have hTB : ∀ᵐ ω ∂P, ω ∈ toMeasurable P B → X ω ≤ M ∧ 0 ≤ Y ω + c := by
+    rw [← ae_restrict_iff' hT, Measure.restrict_toMeasurable (measure_ne_top P B)]
+    exact (ae_restrict_iff₀ ((nullMeasurableSet_le hX.aemeasurable aemeasurable_const).inter
+      (nullMeasurableSet_le aemeasurable_const i1.aemeasurable) |>.mono Measure.restrict_le_self)).2
+        (ae_of_all _ fun ω hω => ⟨hbad ω hω, hYc ω hω⟩)
+  refine (integral_mono_ae hX (i1.add i2) ?_).trans_eq ?_
+  · filter_upwards [hTB] with ω hω
+    by_cases h : ω ∈ toMeasurable P B
+    · simpa [h] using (hω h).1.trans (le_add_of_nonneg_left (hω h).2)
+    · simpa [h] using hgood ω fun hB => h (subset_toMeasurable P B hB)
+  · rw [integral_add' i1 i2, integral_add hY (integrable_const c), integral_indicator_const _ hT,
+      measureReal_def P (toMeasurable P B), measure_toMeasurable, ← measureReal_def]
+    simp [mul_comm]
+
+/-- **Good event and bad event, for a nonnegative variable.** The form of
+`integral_le_integral_add_mul_measureReal_of_integrable` for `X ≥ 0` without integrability or
+measurability of `X`. -/
 theorem integral_le_integral_add_mul_measureReal {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {X Y : Ω → ℝ} {B : Set Ω} {c M : ℝ}
     (hY : Integrable Y P) (hX0 : ∀ ω, 0 ≤ X ω) (hgood : ∀ ω ∉ B, X ω ≤ Y ω + c)
     (hbad : ∀ ω ∈ B, X ω ≤ M) (hYc : ∀ ω ∈ B, 0 ≤ Y ω + c) :
     ∫ ω, X ω ∂P ≤ ∫ ω, Y ω ∂P + c + M * P.real B := by
-  have i1 : Integrable (fun ω => Y ω + c) P := hY.add (integrable_const c)
-  have e1 : ∫ ω, Y ω + c ∂P = ∫ ω, Y ω ∂P + c := by
-    rw [integral_add hY (integrable_const c)]; simp
-  rcases B.eq_empty_or_nonempty with rfl | ⟨ω₀, hω₀⟩
-  · rw [measureReal_empty, mul_zero, add_zero, ← e1]
-    exact integral_mono_of_nonneg (ae_of_all _ hX0) i1
-      (ae_of_all _ fun ω => hgood ω (notMem_empty ω))
-  have hM : 0 ≤ M := (hX0 ω₀).trans (hbad ω₀ hω₀)
-  have hT := measurableSet_toMeasurable P B
-  have i2 : Integrable (fun ω => (toMeasurable P B).indicator (fun _ => M) ω) P :=
-    (integrable_const M).indicator hT
-  have hpt : ∀ ω, X ω ≤ Y ω + c + (toMeasurable P B).indicator (fun _ => M) ω := fun ω => by
+  by_cases hX : Integrable X P
+  · exact integral_le_integral_add_mul_measureReal_of_integrable hX hY hgood hbad hYc
+  rw [integral_undef hX]
+  have h1 : 0 ≤ ∫ ω, Y ω + c ∂P := integral_nonneg fun ω => by
     by_cases hω : ω ∈ B
-    · rw [indicator_of_mem (subset_toMeasurable P B hω)]
-      exact (hbad ω hω).trans (le_add_of_nonneg_left (hYc ω hω))
-    · exact (hgood ω hω).trans (le_add_of_nonneg_right (indicator_nonneg (fun _ _ => hM) ω))
-  refine (integral_mono_of_nonneg (ae_of_all _ hX0) (i1.add i2) (ae_of_all _ hpt)).trans_eq ?_
-  rw [integral_add' i1 i2, e1, integral_indicator_const _ hT, measureReal_def,
-    measure_toMeasurable, smul_eq_mul, mul_comm, measureReal_def]
-
-/-- **Good-event/bad-event split for an integrable variable.** The form of
-`integral_le_integral_add_mul_measureReal` for a variable of any sign: if `X` is integrable,
-`X ≤ Y + c` off `B`, `X ≤ M` on `B` and `Y + c ≥ 0` on `B`, then `E X ≤ E Y + c + M P(B)`. -/
-theorem integral_le_integral_add_mul_measureReal_of_integrable {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {X Y : Ω → ℝ} {B : Set Ω} (hB : NullMeasurableSet B P)
-    {c M : ℝ} (hX : Integrable X P) (hY : Integrable Y P) (hgood : ∀ ω ∉ B, X ω ≤ Y ω + c)
-    (hbad : ∀ ω ∈ B, X ω ≤ M) (hYc : ∀ ω ∈ B, 0 ≤ Y ω + c) :
-    ∫ ω, X ω ∂P ≤ ∫ ω, Y ω ∂P + c + M * P.real B := by
-  have i1 : Integrable (fun ω => Y ω + c) P := hY.add (integrable_const c)
-  have i2 : Integrable (fun ω => M * B.indicator (fun _ => (1 : ℝ)) ω) P :=
-    ((integrable_const (1 : ℝ) : Integrable (fun _ : Ω => (1 : ℝ)) P).indicator₀ hB).const_mul M
-  have hpt : ∀ ω, X ω ≤ Y ω + c + M * B.indicator (fun _ => (1 : ℝ)) ω := fun ω => by
-    by_cases hω : ω ∈ B
-    · rw [indicator_of_mem hω, mul_one]; linarith [hbad ω hω, hYc ω hω]
-    · rw [indicator_of_notMem hω, mul_zero, add_zero]; exact hgood ω hω
-  refine (integral_mono hX (i1.add i2) hpt).trans_eq ?_
-  rw [integral_add' i1 i2, integral_add hY (integrable_const c), integral_const_mul,
-    integral_indicator₀ hB, setIntegral_const]
-  simp [Measure.real]
+    exacts [hYc ω hω, (hX0 ω).trans (hgood ω hω)]
+  rw [integral_add hY (integrable_const c), integral_const, probReal_univ, one_smul] at h1
+  refine add_nonneg h1 ?_
+  rcases B.eq_empty_or_nonempty with rfl | ⟨ω, hω⟩
+  · simp
+  · exact mul_nonneg ((hX0 ω).trans (hbad ω hω)) measureReal_nonneg
 
 /-- **A bounded variable with mean at least `e` is at least `e / 2` with probability at least
 `e / 2`:** `𝔼 X ≤ e / 2 + ℙ(X ≥ e / 2)` for `0 ≤ X ≤ 1`. No measurability is needed. -/

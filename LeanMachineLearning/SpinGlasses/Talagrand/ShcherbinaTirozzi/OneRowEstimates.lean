@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintPotential
@@ -105,19 +106,6 @@ theorem exists_confinement_shcherbinaTirozziHamiltonian {N M : ℕ} (κ h : ℝ)
   rw [neg_shcherbinaTirozziHamiltonian_eq]
   linarith only [h1, h2]
 
-/-- A function which is close to a constant has an integral close to the constant. -/
-theorem abs_integral_sub_le_of_abs_sub_le {A : Type*} [MeasurableSpace A] {P : Measure A}
-    [IsProbabilityMeasure P] {Φ W : A → ℝ} {c : ℝ} (hΦ : AEStronglyMeasurable Φ P)
-    (hW : Integrable W P) (h : ∀ x, |Φ x - c| ≤ W x) : |(∫ x, Φ x ∂P) - c| ≤ ∫ x, W x ∂P := by
-  have hi : Integrable (fun x => Φ x - c) P :=
-    hW.mono' (hΦ.sub aestronglyMeasurable_const) (ae_of_all _ h)
-  have hΦi : Integrable Φ P := (hi.add (integrable_const c)).congr (ae_of_all _ fun x =>
-    sub_add_cancel (Φ x) c)
-  have e : (∫ x, Φ x ∂P) - c = ∫ x, Φ x - c ∂P := by
-    rw [integral_sub hΦi (integrable_const c), integral_const, probReal_univ, one_smul]
-  rw [e]
-  exact norm_integral_le_of_norm_le hW (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (h x))
-
 /-- Collecting the constants in the error of the row estimates. -/
 private theorem mul_mul_mul_le_of_mul_le {c I J E E' W : ℝ} (hc : 0 ≤ c) (hI : 0 ≤ I)
     (hJ : 0 ≤ J) (hE : 0 ≤ E) (hEE' : E ≤ E') (hW : I * J ≤ W) :
@@ -154,9 +142,9 @@ theorem exists_abs_log_partition_increment_sub_le (κ₀ h₀ D : ℝ) (hκ₀ :
     hκ0 (fun j => (hu j).measurable) (fun j => (hu j).nonpos) (fun j => (hu j).growth) k
   rw [hinc']
   simp only [sub_self, abs_zero, add_zero] at hWle
-  refine (abs_integral_sub_le_of_abs_sub_le hinc.aestronglyMeasurable (hWi.const_mul
+  refine (norm_integral_sub_le_of_norm_sub_le hinc.aestronglyMeasurable (hWi.const_mul
     ((D + D ^ 2) * (2 * Real.exp (2 * D)) * Real.exp ((2 * D) ^ 2 / 2 * Q)))
-      fun d => ?_).trans ?_
+      (ae_of_all _ fun d => ?_)).trans ?_
   · obtain ⟨B, c, hB, hconf, hlow⟩ := exists_confinement_shcherbinaTirozziHamiltonian κ h
       (u := fun j => u (k.succAbove j)) (fun j => (hu _).differentiable.continuous)
       (fun j => (hu _).nonpos) d
@@ -318,7 +306,7 @@ theorem exists_abs_overlap_sub_removeRow_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < �
   have hdist {A : Type} [MeasurableSpace A] {P : Measure A} [IsProbabilityMeasure P] {f : A → ℝ}
       {a : ℝ} (hf : Integrable (fun x => f x - a) P) :
       |(∫ x, f x ∂P) - a| ≤ ∫ x, |f x - a| ∂P := by
-    refine (abs_integral_sub_le_of_abs_sub_le ?_ hf.abs fun x => le_rfl)
+    refine norm_integral_sub_le_of_norm_sub_le (c := a) ?_ hf.norm (ae_of_all _ fun x => le_rfl)
     exact (hf.aestronglyMeasurable.add aestronglyMeasurable_const).congr
       (ae_of_all _ fun x => sub_add_cancel (f x) a)
   have hprob (d : Dis[N, M + 1]) : IsProbabilityMeasure gibbs[κ, h, u, d] :=
@@ -331,8 +319,10 @@ theorem exists_abs_overlap_sub_removeRow_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < �
       (e := fun (d : Dis[N, M + 1]) σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ) hE
       (F := fun _ p => (N : ℝ)⁻¹ * ⟪p.1, p.2⟫) (by fun_prop) fun d => by
         simpa only [sub_zero] using (hL d 0 0).2.integrable one_le_two
-  refine ⟨(abs_integral_sub_le_of_abs_sub_le hm₁.aestronglyMeasurable hVi fun d => ?_).trans hVle,
-    (abs_integral_sub_le_of_abs_sub_le hm₂.aestronglyMeasurable hVi fun d => ?_).trans hVle⟩
+  refine ⟨(norm_integral_sub_le_of_norm_sub_le hm₁.aestronglyMeasurable hVi
+      (ae_of_all _ fun d => ?_)).trans hVle,
+    (norm_integral_sub_le_of_norm_sub_le hm₂.aestronglyMeasurable hVi
+      (ae_of_all _ fun d => ?_)).trans hVle⟩
   · exact (hdist ((hL d _ 0).1.integrable one_le_two)).trans
       ((le_add_of_nonneg_right (integral_nonneg fun _ => abs_nonneg _)).trans (hVd d))
   · exact (hdist ((hL d 0 _).2.integrable one_le_two)).trans
@@ -417,8 +407,8 @@ theorem exists_abs_integral_replicas_row_sub_le (κ₀ h₀ D : ℝ) (hκ₀ : 0
   obtain ⟨hsp, hsp'⟩ := integral_integral_pi_shcherbinaTirozziGibbs_eq_removeRow hum k
     (F := fun g (σ : R → ℝ^N) => ∏ r, ψ r ((Real.sqrt N)⁻¹ * ∑ i, g i * σ r i)) hF hFi
   rw [hsp']
-  refine (abs_integral_sub_le_of_abs_sub_le hsp.aestronglyMeasurable (hWi.const_mul
-    (C * Real.exp (((Fintype.card R + 2 : ℕ) * D) ^ 2 / 2 * Q))) fun d => ?_).trans ?_
+  refine (norm_integral_sub_le_of_norm_sub_le hsp.aestronglyMeasurable (hWi.const_mul
+    (C * Real.exp (((Fintype.card R + 2 : ℕ) * D) ^ 2 / 2 * Q))) (ae_of_all _ fun d => ?_)).trans ?_
   · obtain ⟨B, c, hB, hconf, hlow⟩ := exists_confinement_shcherbinaTirozziHamiltonian κ h
       (u := fun j => u (k.succAbove j)) (fun j => (hu _).differentiable.continuous)
       (fun j => hu0 _) d

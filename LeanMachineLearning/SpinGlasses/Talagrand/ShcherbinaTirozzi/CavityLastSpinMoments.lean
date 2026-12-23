@@ -75,7 +75,7 @@ theorem integral_shcherbinaTirozziAuxCavity_prod_last_sq_le_of_exp_sq
     (hK_last_pos : 0 < K_last) (ha_last : K_last⁻¹ < κ)
     (a : I → R_big) :
     let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
         (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
     let S_v : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
       Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
@@ -147,7 +147,7 @@ theorem integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
     (hK_last_pos : 0 < K_last) (ha_last : K_last⁻¹ < κ)
     (i₁ i₂ i₃ i₄ : R_big) :
     let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
         (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
     let S_v : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
       Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
@@ -206,7 +206,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices
       let G_full (s : ℝ) (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
           Measure (ℝ^(N + 1)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
       ∃ D_val : ℝ, HasDerivAt
           (fun s => ∫ d, ∫ σ : R_rep → ℝ^(N + 1),
             (σ i) (Fin.last N) * (σ j) (Fin.last N)
@@ -264,7 +264,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices
           (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2
           ∂(Measure.pi fun _ : Option R_rep =>
             ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
+              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 (fun _ => u)
                   (fun k => w.1.2.1 k.castSucc) w.1.2.2 p.1 +
                 u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
                   Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2))))
@@ -273,7 +273,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices
           (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2
           ∂(Measure.pi fun _ : Option R_rep =>
             ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
+              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 (fun _ => u)
                   (fun k => w.1.2.1 k.castSucc) w.1.2.2 p.1 +
                 u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
                   Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
@@ -298,7 +298,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices
             ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
           ∂(Measure.pi fun _ : Option (Option R_rep) =>
             ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
+              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 (fun _ => u)
                   (fun k => w.1.2.1 k.castSucc) w.1.2.2 p.1 +
                 u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
                   Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2))))
@@ -308,7 +308,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices
             ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
           ∂(Measure.pi fun _ : Option (Option R_rep) =>
             ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
+              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 (fun _ => u)
                   (fun k => w.1.2.1 k.castSucc) w.1.2.2 p.1 +
                 u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
                   Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
@@ -364,7 +364,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
       let G_full (s : ℝ) (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
           Measure (ℝ^(N + 1)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
       ∃ D_val : ℝ, HasDerivAt
           (fun s => ∫ d, ∫ x : ℝ^(N + 1), x (Fin.last N) ^ 2 ∂(G_full s d) ∂P_full) D_val t ∧
         |D_val| ≤ K *
@@ -394,7 +394,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
     filter_upwards [Ioo_mem_nhds ht0 ht1] with s hs
     refine integral_congr_ae (ae_of_all _ fun d => ?_)
     have : IsProbabilityMeasure (G_full s d) :=
-        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr' hs.2.le hum hu0 d.2.1 d.2.2
+        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr' hs.2.le (fun _ => hum)
+          (fun _ => hu0) d.2.1 d.2.2
     refine .trans ?_ (integral_pi_eval (G_full s d) (0 : Fin 1)
       (fun x : ℝ^(N + 1) => x (Fin.last N) ^ 2)
       (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).pow_const
@@ -432,7 +433,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
       let G_full (s : ℝ) (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
           Measure (ℝ^(N + 1)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
       ∃ D_val : ℝ, HasDerivAt
           (fun s => ∫ d, ∫ σ : Fin 2 → ℝ^(N + 1),
             (σ 0) (Fin.last N) * (σ 1) (Fin.last N)
@@ -458,7 +459,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_mul_last_pair_sq_le
       Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
       (∀ x, |deriv (deriv u) x| ≤ D₂) → Measurable F →
       let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
           (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
       let S : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
         Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
@@ -542,7 +543,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_prod_last_sq_le
       Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
       (∀ x, |deriv (deriv u) x| ≤ D₂) →
       let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
           (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
       let S : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
         Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +

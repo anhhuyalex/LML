@@ -53,7 +53,11 @@ variable {α : Type*} [MeasurableSpace α] {η : Measure α} [IsFiniteMeasure η
 
 /-- **Second-order expansion of a log-partition function in a parameter.** Let the energy `g y a`
 have three derivatives in `y`, bounded by `D₁`, `D₂` and `D₃`. Then `y ↦ log ∫ exp (g y a) dη` is a
-quadratic polynomial up to an error of at most `(D₃ + 6 D₁ D₂ + 6 D₁ ^ 3) / 6 * |y| ^ 3`. -/
+quadratic polynomial up to an error of at most `(D₃ + 6 D₁ D₂ + 6 D₁ ^ 3) / 6 * |y| ^ 3`.
+
+This is not a case of `MeasureTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le_of_moment`:
+the error bound there does not become small when the derivatives are small, and the replacement of
+many entries needs this. -/
 theorem exists_forall_abs_log_integral_exp_sub_quadratic_le {g g₁ g₂ g₃ : ℝ → α → ℝ}
     (hm : ∀ t, Measurable (g t)) (hm₁ : ∀ t, Measurable (g₁ t)) (hm₂ : ∀ t, Measurable (g₂ t))
     (hm₃ : ∀ t, Measurable (g₃ t)) (hg : ∀ a t, HasDerivAt (fun r => g r a) (g₁ t a) t)

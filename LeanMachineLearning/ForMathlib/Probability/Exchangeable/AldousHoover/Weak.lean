@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DeFinetti
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Weakly exchangeable arrays and the Aldous–Hoover theorem (Panchenko §1.4)
@@ -359,7 +360,7 @@ section Representation
 and `x_c ∼ ρ` all independent, keeps its law when its vertices are relabelled along an injection
 `b : ι' → ι`. For a permutation `b` of `ι` this says that the array is weakly exchangeable:
 relabelling the vertices relabels the noise `(u_l)` and `(x_c)`, whose law is invariant
-(`MeasureTheory.Measure.measurePreserving_comp_infinitePi`). The vertex types and the three laws are
+(`TauCeti.measurePreserving_infinitePi_comp_of_injective`). The vertex types and the three laws are
 arbitrary (`μ` s-finite, `ν` and `ρ` probability measures), and `f` need not be symmetric;
 Panchenko's statement is the case of `ℕ` and uniform noise. -/
 theorem identDistrib_aldousHoover_comp_injective {α γ δ ι ι' : Type*} [MeasurableSpace α]
@@ -378,8 +379,10 @@ theorem identDistrib_aldousHoover_comp_injective {α γ δ ι ι' : Type*} [Meas
       ((μ.prod (Measure.infinitePi fun _ : ι' => ν)).prod
         (Measure.infinitePi fun _ : Sym2 ι' => ρ)) := by
   simp only [hb.eq_iff]
-  exact (((MeasurePreserving.id μ).prod (Measure.measurePreserving_comp_infinitePi ν hb)).prod
-    (Measure.measurePreserving_comp_infinitePi ρ (Sym2.map.injective hb))).identDistrib_comp
+  exact (((MeasurePreserving.id μ).prod
+    (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν) hb)).prod
+    (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ρ)
+      (Sym2.map.injective hb))).identDistrib_comp
     (T := fun (η : (α × (ι' → γ)) × (Sym2 ι' → δ)) (p : ι' × ι') =>
       if p.1 = p.2 then g (η.1.1, η.1.2 p.1)
       else f (η.1.1, η.1.2 p.1, η.1.2 p.2, η.2 s(p.1, p.2)))
@@ -466,7 +469,7 @@ private theorem exists_aldousHoover_representation_inl [IsProbabilityMeasure P]
     dsimp only [Φ]
     split_ifs <;> fun_prop
   have key := (hSZ.trans (((MeasurePreserving.id _).prod
-    (Measure.measurePreserving_comp_infinitePi (volume : Measure I)
+    (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => (volume : Measure I))
       (Subtype.val_injective (p := fun c : Sym2 A => ¬ c.IsDiag)))).identDistrib_comp hF).symm).comp
     hΦ
   refine ⟨fun q => X q s(none, none), f, by fun_prop, hfm, hfsymm, ?_⟩

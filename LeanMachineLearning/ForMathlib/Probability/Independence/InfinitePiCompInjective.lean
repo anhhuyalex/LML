@@ -35,7 +35,7 @@ namespace MeasureTheory.Measure
 `w` be an i.i.d. family with one-coordinate law `τ`, independent of `ω`, and let `f ω` be almost
 surely an injection of the index sets that depends on `ω` in a measurable way.  Then
 `(ω, w ∘ f ω)` has the law of `(ω, w')`, where `w'` is an i.i.d. family of law `τ`, independent of
-`ω`.  For a constant `f` this is `measurePreserving_comp_infinitePi`. -/
+`ω`.  For a constant `f` this is `TauCeti.measurePreserving_infinitePi_comp_of_injective`. -/
 theorem measurePreserving_prodMk_comp_infinitePi {Ω ι κ T : Type*} [MeasurableSpace Ω]
     [MeasurableSpace T] [Countable κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
     (μ : Measure Ω) [SFinite μ] (τ : Measure T) [IsProbabilityMeasure τ] {f : Ω → ι → κ}

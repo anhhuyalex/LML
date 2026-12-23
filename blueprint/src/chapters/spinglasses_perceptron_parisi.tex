@@ -1964,6 +1964,7 @@ Here $\bar L_{N,L}(t,h,v)$ stands for $\bar L_{N,L}$ at the perturbation equal t
   \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure,
         ProbabilityTheory.lintegral_exp_neg_tsum_ranked_pair,
         ProbabilityTheory.identDistrib_tsum_ranked_pair,
+        ProbabilityTheory.identDistrib_tsum_ranked_pair_of_rescaled,
         SpinGlasses.tsum_cascade_block_sq_succ,
         SpinGlasses.identDistrib_tsum_cascade_mul_pair_prod,
         SpinGlasses.integral_tilted_cascade_overlap_ge}
@@ -1987,7 +1988,7 @@ has the same joint law as $(Y_0\sum_\alpha w_\alpha,\,Y_0^2\sum_{x\in\mathbb N^k
  \mathbb E\exp\Bigl(-a\sum_n u_n X(Y_n)-b\sum_n u_n^2 Z(Y_n)\Bigr)
  =\exp\Bigl(-\int_T\int_0^\infty\bigl(1-e^{-a x X(t)-b x^2 Z(t)}\bigr)\zeta x^{-1-\zeta}\,dx\,d\tau(t)\Bigr).
 \]
-Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the inner integral and multiplies it by $c^\zeta$. By uniqueness of the bivariate Laplace transform on $[0,\infty]^2$, pairs with identical $\zeta$-scaled Laplace exponents have the same joint law.
+Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the inner integral and multiplies it by $c^\zeta$. By uniqueness of the bivariate Laplace transform on $[0,\infty]^2$, pairs with identical $\zeta$-scaled Laplace exponents have the same joint law. In particular, let the marks be independent pairs $(t_n,s_n)$, and let $X(t,\cdot)$ have, for almost every $t$, the law of $(c(t)V_1,c(t)^2V_2)$. Then the pair of sums for $X$ has the law of the pair of sums for $V$, multiplied by $C$ and by $C^2$, where $C^\zeta=\mathbb E\,c(t)^\zeta$.
 
 \emph{Step 2 (Induction on depth $r$).} For $r=0$ both sides are deterministic; for $k=0$ the second coordinate is the square of the first, so the claim follows from the univariate Parisi recursion in law. For $r+1$ and $k+1$, decomposing over the children of the root expresses the total mass as $\sum_n u_0(n) X_n$ and the level-$(k+1)$ block sum as $\sum_n u_0(n)^2 Z_n$, where $(X_n,Z_n)$ are the subtree quantities. By the induction hypothesis on each subtree conditioned on the root mark $\xi$, the pair $(X_n,Z_n)$ has the same law as $(Y_1(\xi)V_1,Y_1(\xi)^2 V_2)$; by Step~1, integrating $Y_1(\xi)^{\zeta_0}$ over $\tau_0$ produces $Y_0^{\zeta_0}$, matching the untilted pair scaled by $(Y_0,Y_0^2)$.
 

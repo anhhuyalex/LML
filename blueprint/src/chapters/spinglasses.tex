@@ -3087,7 +3087,7 @@ Formalized in \texttt{ForMathlib/Probability/ExchangeableMixture.lean},
 \begin{lemma}[A mixture of i.i.d.\ sequences is exchangeable]\label{lem:sg:mixture}
   \lean{MeasureTheory.Measure.measurable_pi_const, MeasureTheory.Measure.measurable_infinitePi_const,
         ProbabilityTheory.exists_kernel_infinitePi,
-        MeasureTheory.Measure.measurePreserving_comp_infinitePi,
+        TauCeti.measurePreserving_infinitePi_comp_of_injective,
         MeasureTheory.Measure.measurePreserving_restrict_infinitePi,
         MeasureTheory.Measure.map_bind_eq_self,
         MeasureTheory.Measure.measurePreserving_comp_bind_infinitePi,
@@ -7447,6 +7447,7 @@ is assumed only where it is stated. The numbers $q_p$ do not enter the weights.
 
 \begin{theorem}[A sum over the leaves has the law of a multiple of the total mass]\label{thm:sg:parisi-law}
   \lean{SpinGlasses.aemeasurable_parisi_recursion,
+        ProbabilityTheory.identDistrib_tsum_ranked_of_rescaled,
         SpinGlasses.identDistrib_tsum_cascade_mul}
   \leanok
 \pansource{towards (2.54): equality of the laws of the two sums}

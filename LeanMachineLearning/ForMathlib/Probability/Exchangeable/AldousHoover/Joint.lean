@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The Aldous–Hoover representation of jointly exchangeable arrays without symmetry
@@ -93,7 +94,9 @@ private theorem exists_aldousHoover_representation_jointly_nat [IsProbabilityMea
             (g := fun u : ℕ → I => u ∘ e) (by fun_prop)
           have e2 := Measure.map_prod_map P γ (f := R) hR (g := id) measurable_id
           rw [Measure.map_id] at e2
-          have e3 := Measure.measurePreserving_comp_infinitePi (volume : Measure I) e.injective
+          have e3 : MeasurePreserving (fun u : ℕ → I => u ∘ e) γ γ :=
+            TauCeti.measurePreserving_infinitePi_comp_of_injective
+              (fun _ => (volume : Measure I)) e.injective
           rw [(hexch e he).map_eq, e3.map_eq] at e1
           exact e1.symm.trans e2
         exact h1.comp hΦ)

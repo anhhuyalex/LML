@@ -75,22 +75,6 @@ theorem hopfieldMagnetization_rowFlip (η : ι → κ → ℤˣ) (r σ : ι → 
   simp only [Units.val_mul, Int.cast_mul]
   ring
 
-/-- Multiplying the rows of the pattern matrix by signs `r i` and the spins by the same signs
-leaves the Hamiltonian unchanged. -/
-theorem hopfieldHamiltonian_rowFlip (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ) (r σ : ι → ℤˣ) :
-    hopfieldHamiltonian β (fun i => h i * ((r i : ℤ) : ℝ)) (fun i k => r i * η i k) σ =
-      hopfieldHamiltonian β h η (fun i => r i * σ i) := by
-  rw [hopfieldHamiltonian_def, hopfieldHamiltonian_def]
-  congr 1
-  · congr 1
-    refine Finset.sum_congr rfl fun k _ => ?_
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [Units.val_mul, Int.cast_mul]
-    ring
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [Units.val_mul, Int.cast_mul, mul_assoc]
-
 /-- Multiplying the rows by signs `r i` does not change the restricted pressure. -/
 theorem hopfieldRestrictedPressure_rowFlip [DecidableEq κ] (β s t : ℝ) (η : ι → κ → ℤˣ)
     (r : ι → ℤˣ) (k : κ) (τ : ℤˣ) :
@@ -134,17 +118,6 @@ theorem hopfieldMagnetization_columnMap (e : κ ≃ κ) (s : κ → ℤˣ) (η :
   have := sum_units_mul_mul_eq_mul_sum (s k) (fun i => η i (e k)) σ
   rw [this]
   ring
-
-/-- Permuting the columns and multiplying them by signs does not change the Hamiltonian. -/
-theorem hopfieldHamiltonian_columnMap (β : ℝ) (h : ι → ℝ) (e : κ ≃ κ) (s : κ → ℤˣ)
-    (η : ι → κ → ℤˣ) (σ : ι → ℤˣ) :
-    hopfieldHamiltonian β h (fun i k => s k * η i (e k)) σ = hopfieldHamiltonian β h η σ := by
-  rw [hopfieldHamiltonian_def, hopfieldHamiltonian_def]
-  congr 2
-  rw [← Equiv.sum_comp e (fun k => (∑ i, (((η i k : ℤˣ) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ)) ^ 2)]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  have := sum_units_mul_mul_eq_mul_sum (s k) (fun i => η i (e k)) σ
-  rw [this, mul_pow, sq (((s k : ℤ) : ℝ)), Int.cast_units_mul_self, one_mul]
 
 omit [Fintype κ] in
 /-- The set `C_{j,ν}` of the transformed pattern matrix is the set `C_{e j, s j ν}`. -/

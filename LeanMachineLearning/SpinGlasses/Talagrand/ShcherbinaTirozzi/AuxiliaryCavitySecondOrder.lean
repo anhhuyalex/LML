@@ -202,7 +202,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_mul_overlap_le
   let γ := gaussianReal 0 1
   let ν := (volume : Measure (ℝ^(N + 1))).prod γ
   let E₀ (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 u ω₀.2.1 ω₀.2.2 x
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 (fun _ => u) ω₀.2.1 ω₀.2.2 x
   let S (v : ℝ) (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
     Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
       ((∑ i : Fin N, ω (Sum.inl i.castSucc) * p.1 i.castSucc) +

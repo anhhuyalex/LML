@@ -71,7 +71,7 @@ theorem hasDerivWithinAt_zero_shcherbinaTirozziAuxCavityMarked
   let γ := gaussianReal 0 1
   let ν := (volume : Measure (ℝ^(N + 1))).prod γ
   let E₀ (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 u ω₀.2.1 ω₀.2.2 x
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 (fun _ => u) ω₀.2.1 ω₀.2.2 x
   let b := Real.sqrt ((1 - A) * (ρ - q))
   let W (x : ℝ) := ∫ z, Real.exp (u (x + b * z)) ∂γ
   let s := Real.sqrt (1 - A) * Real.sqrt q
@@ -101,10 +101,12 @@ theorem hasDerivWithinAt_zero_shcherbinaTirozziAuxCavityMarked
   have hEndpoint :=
     hasDerivWithinAt_zero_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div
       (volume : Measure (ℝ^(N + 1))) P hκ (fun _ => by positivity)
-      (integrable_cavity_confinement_pow κ h r hrr u hD₀) (measurable_cavity_exponent huM t)
-      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ hu₀ d.2.1 d.2.2 σ)
-      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁ hu
-        hDu d.2.1 d.2.2 hσ)
+      (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD₀)
+      (measurable_cavity_exponent (fun _ => huM) t)
+      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ (fun _ => hu₀) d.2.1
+        d.2.2 σ)
+      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁
+        (fun _ => hu) (fun _ => hDu) d.2.1 d.2.2 hσ)
       X' Y' hXm hXb hOrth (Real.sqrt (A * (ρ - q)))
       (W := W) (fun x => (hW x).1) (fun x => (hW x).2) (fun j hj => hWd j (by omega)) hB
       (fun j hj => hQb j (by omega)) d hd hf hfb ((hWd (n + 2) (by omega)).continuous)
@@ -200,7 +202,6 @@ theorem hasDerivAt_deriv_shcherbinaTirozziAuxCavityMarked
       hud huD hq hδ hA hA₁
   have hlocal := Filter.eventuallyEq_of_mem (Ioo_mem_nhds hv₀.1 hAv) fun v hv =>
     hsplit hf hfb d (fun i => (hd i).trans (by omega)) v (Ioo_subset_Icc_self hv)
-  have huM : Measurable u := hu.continuous.measurable
   have hFirst :=
     hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_iteratedDeriv_div_sum
       (volume : Measure (ℝ^(N + 1)))
@@ -208,10 +209,12 @@ theorem hasDerivAt_deriv_shcherbinaTirozziAuxCavityMarked
         ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
       hκ (fun _ => by positivity)
-      (integrable_cavity_confinement_pow κ h r hrr u hD₀) (measurable_cavity_exponent huM t)
-      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ hu₀ d.2.1 d.2.2 σ)
-      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁ hu
-        hDu d.2.1 d.2.2 hσ)
+      (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD₀)
+      (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
+      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ (fun _ => hu₀) d.2.1
+        d.2.2 σ)
+      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁
+        (fun _ => hu) (fun _ => hDu) d.2.1 d.2.2 hσ)
       _ _ hXm hXb hOrth (Real.sqrt (A * (ρ - q))) (fun x => (hW x).1) (fun x => (hW x).2)
       (fun j hj => hWd j (by omega)) hB (fun j hj => hQb j (by omega)) d hd hf hfb hw₀
   have hSecond :=
@@ -221,10 +224,12 @@ theorem hasDerivAt_deriv_shcherbinaTirozziAuxCavityMarked
         ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
       hκ (fun _ => by positivity)
-      (integrable_cavity_confinement_pow κ h r hrr u hD₀) (measurable_cavity_exponent huM t)
-      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ hu₀ d.2.1 d.2.2 σ)
-      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁ hu
-        hDu d.2.1 d.2.2 hσ)
+      (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD₀)
+      (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
+      (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ (fun _ => hu₀) d.2.1
+        d.2.2 σ)
+      (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁
+        (fun _ => hu) (fun _ => hDu) d.2.1 d.2.2 hσ)
       _ _ hXm hXb hOrth (Real.sqrt (A * (ρ - q))) (fun x => (hW x).1) (fun x => (hW x).2)
       hWd hB hQb d hd hf hfb hw₀
   exact differentiableAt_and_differentiableAt_deriv_of_eventuallyEq_comp_mul_left hlocal
@@ -244,7 +249,7 @@ theorem abs_integral_shcherbinaTirozziAuxCavity_zero_mul_prod_le
     let γ := gaussianReal 0 1
     let ν := (volume : Measure (ℝ^(N + 1))).prod γ
     let E₀ (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 u ω₀.2.1 ω₀.2.2 x
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 (fun _ => u) ω₀.2.1 ω₀.2.2 x
     let S (v : ℝ) (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
       Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
         ((∑ i : Fin N, ω (Sum.inl i.castSucc) * p.1 i.castSucc) +

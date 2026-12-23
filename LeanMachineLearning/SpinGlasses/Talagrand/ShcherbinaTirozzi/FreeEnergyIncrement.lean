@@ -44,25 +44,6 @@ namespace SpinGlasses
 
 open scoped ConstraintOverlaps
 
-/-- A function with derivative at most `D` is bounded below at the field of a point of the unit
-ball. -/
-private theorem neg_add_mul_sum_abs_le_of_norm_le_one {N : ℕ} {D L : ℝ} {u : ℝ → ℝ}
-    (hu : Differentiable ℝ u) (hD : ∀ x, |deriv u x| ≤ D) (hL : |u 0| ≤ L) (g : Fin (N + 1) → ℝ)
-    {σ : ℝ^(N + 1)} (hσ : ‖σ‖ ≤ 1) :
-    -(L + |D| * ∑ i, |g i|) ≤ u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g i * σ i) := by
-  have h3 := norm_le_norm_zero_add_of_norm_deriv_le hu (fun x => (hD x).trans (le_abs_self D))
-    ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g i * σ i)
-  have h4 : |(Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g i * σ i| ≤ ∑ i, |g i| := by
-    rw [abs_mul, abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
-    refine (mul_le_of_le_one_left (abs_nonneg _) (inv_le_one_of_one_le₀
-      (Real.one_le_sqrt.2 (by simp)))).trans ((Finset.abs_sum_le_sum_abs _ _).trans
-        (Finset.sum_le_sum fun i _ => ?_))
-    rw [abs_mul]
-    exact mul_le_of_le_one_right (abs_nonneg _)
-      (le_trans (by simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le σ i) hσ)
-  refine le_trans (neg_le_neg ?_) (neg_le_of_abs_le h3)
-  exact add_le_add hL (mul_le_mul_of_nonneg_left h4 (abs_nonneg D))
-
 /-- The two confinement coefficients for the original model have polynomial moments.
 This supplies the domination for the quenched log normalizer and the cavity path. -/
 private theorem exists_shcherbinaTirozziHamiltonian_confinement_moments {N M : ℕ} (κ h : ℝ)
@@ -74,24 +55,16 @@ private theorem exists_shcherbinaTirozziHamiltonian_confinement_moments {N M : �
       (∀ d σ, -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ ≤
         B d * ‖σ‖ - κ * ‖σ‖ ^ 2) ∧
       ∀ d σ, ‖σ‖ ≤ 1 → -c d ≤ -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ := by
-  let L : ℝ := ∑ j, |u j 0|
   let B (d : Dis[N + 1, M]) : ℝ := |h| * ∑ i, |d.2 i|
-  let c (d : Dis[N + 1, M]) : ℝ := |κ| + B d + ∑ k, (|L| + |D| * ∑ i, |d.1 k i|)
+  let c (d : Dis[N + 1, M]) : ℝ := |κ| + B d + ∑ k, (|u k 0| + |D| * ∑ i, |d.1 k i|)
   have hB_m : Measurable B := by fun_prop
   have hc_m : Measurable c := by fun_prop
   have hB (d : Dis[N + 1, M]) : 0 ≤ B d := by dsimp [B]; positivity
   have hc (d : Dis[N + 1, M]) : 0 ≤ c d := by dsimp [c, B]; positivity
-  -- the quadratic term and the field are the case `u = 0` of the cavity bounds
-  have hsplit (d : Dis[N + 1, M]) (σ : ℝ^(N + 1)) : -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ =
-      -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 0 0 d.1 d.2 σ +
-        ∑ k, u k ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, d.1 k i * σ i) := by
-    rw [shcherbinaTirozziCavityHamiltonian_one]
-    simp only [shcherbinaTirozziHamiltonian, Pi.zero_apply, Finset.sum_const_zero]
-    ring
   refine ⟨B, c, hB_m, hc_m, hB, hc, ?_, fun d σ => ?_, fun d σ hσ => ?_⟩
   · intro k
     have h0 := integrable_cavity_confinement_pow (N := N) (M := M) κ h 0 (rBar := 0) le_rfl
-      (fun _ => L) (abs_nonneg D) k
+      u (abs_nonneg D) k
     have hp : MeasurePreserving Prod.snd ((gaussianReal 0 0).prod law[N + 1, M]) law[N + 1, M] :=
       measurePreserving_snd
     have hm : Measurable fun d : Dis[N + 1, M] => (1 + B d + c d) ^ k :=
@@ -106,24 +79,13 @@ private theorem exists_shcherbinaTirozziHamiltonian_confinement_moments {N M : �
     rw [Function.comp_apply, Real.norm_of_nonneg hpos]
     simp [B, c, hp0]
   · have h1 := neg_shcherbinaTirozziCavityHamiltonian_le κ h 0 (r := 0) (rBar := 0) (t := 1)
-      (u := 0) le_rfl zero_le_one le_rfl (fun _ => le_rfl) d.1 d.2 σ
-    have h2 := Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) =>
-      hu0 k ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, d.1 k i * σ i)
-    rw [abs_zero, add_zero] at h1
-    linarith only [hsplit d σ, h1, h2]
+      le_rfl zero_le_one le_rfl hu0 d.1 d.2 σ
+    rwa [shcherbinaTirozziCavityHamiltonian_one, abs_zero, add_zero] at h1
   · have h1 := le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h 0 (r := 0)
-      (rBar := 0) (t := 1) (u := 0) (D := 0) le_rfl zero_le_one le_rfl (differentiable_const 0)
-      (by simp) d.1 d.2 hσ
-    have h6 := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) =>
-      neg_add_mul_sum_abs_le_of_norm_le_one (hu k) (hD k) ((Finset.single_le_sum
-        (f := fun j => |u j 0|) (fun j _ => abs_nonneg _) (Finset.mem_univ k)).trans
-          (le_abs_self L)) (d.1 k) hσ
-    rw [Finset.sum_neg_distrib] at h6
-    simp only [abs_zero, add_zero, sub_self, zero_div, Pi.zero_apply, zero_mul,
-      Finset.sum_const_zero] at h1
-    rw [hsplit]
-    simp only [c, B]
-    linarith only [h1, h6]
+      (rBar := 0) (t := 1) le_rfl zero_le_one le_rfl hu
+      (fun k x => (hD k x).trans (le_abs_self D)) d.1 d.2 hσ
+    rwa [shcherbinaTirozziCavityHamiltonian_one, abs_zero, add_zero, sub_self, zero_div,
+      add_zero] at h1
 
 /-- Integrability of the quenched logarithm of the partition function in (3.131), for any
 number of spins and constraints, under the lower growth bound (3.6). -/

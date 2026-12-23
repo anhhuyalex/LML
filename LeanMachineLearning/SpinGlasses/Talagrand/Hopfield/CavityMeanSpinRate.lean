@@ -89,7 +89,8 @@ theorem exists_const_abs_localizedGibbs_erase_mean_sub_le :
       ∑ j, Real.log (Real.cosh (β * ⟪pivotRow k₀ (e j), z⟫ + h)) -
         β * Fintype.card ι / 2 * ‖z‖ ^ 2 + κ' * Fintype.card ι * ‖z‖ ^ 2} ≤
       K / Fintype.card ι ^ 2 := by
-    refine ((measureReal_mono ?_).trans (H ι κ k₀ hN hM)).trans ?_
+    refine ((measureReal_mono ?_).trans (H ι κ k₀ hN hM ContinuousLinearMap.norm_id_le rfl)).trans
+      ?_
     · exact fun e he hc => he hc.1
     exact div_le_div_of_nonneg_left hK.le (by positivity) (pow_le_pow_right₀ hN1 (by norm_num))
   have hnum : (32 / (κ' * Fintype.card ι)) ^ 2 = (32 / κ') ^ 2 / Fintype.card ι ^ 2 := by
@@ -176,7 +177,7 @@ private theorem exists_const_localizedGibbs_field_fluctuations_le :
   have hBR : ∀ z ∈ hopfieldBall[L, β, m; k₀], ‖z‖ ≤ 2 := fun z hz =>
     norm_le_two_of_mem_hopfieldBall (hL₀.trans hL) hβ.le hm.le
       (hroot ▸ (Real.tanh_lt_one _).le) hz
-  obtain ⟨F₁, F₂, -⟩ := H ι κ k₀ hN hM
+  obtain ⟨F₁, F₂, -⟩ := H ι κ k₀ hN hM ContinuousLinearMap.norm_id_le rfl
   have hT2 (z) (hz : z ∈ hopfieldBall[L, β, m; k₀]) : ‖offPivotProj k₀ z‖ ≤ 2 :=
     (norm_offPivotProj_le k₀ z).trans (hBR z hz)
   have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
@@ -357,7 +358,8 @@ theorem exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div :
   obtain ⟨b1, b2, b3⟩ := H₂ ι κ k₀ hN hM
   have hTc : Continuous (offPivotProj k₀) := (offPivotProj k₀).continuous_of_finiteDimensional
   have t4 := integral_sum_offPivotProj_pow_four_le k₀ hB hB0 hN1 hMN (K₃ := 25 * K₃)
-    (by positivity) (fun k => (H₃ ι κ k₀ hN hM (fun z => z k) 1 2 (by fun_prop) zero_le_one
+    (by positivity) (fun k => (H₃ ι κ k₀ hN hM ContinuousLinearMap.norm_id_le rfl (fun z => z k)
+      1 2 (by fun_prop) zero_le_one
       (fun y _ z _ => by simpa using PiLp.norm_apply_le (y - z) k)
       (fun z hz => (PiLp.norm_apply_le z k).trans (hBR z hz))).trans_eq (by ring)) hk
   have key := (H₄ k₀ hB hB0 hBR (β * Fintype.card ι) μ (∫ e, ∫ z, ‖offPivotProj k₀ z‖ ^ 2

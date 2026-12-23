@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesky
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The Gaussian array attached to a positive semidefinite exchangeable array
@@ -93,7 +94,8 @@ theorem identDistrib_gaussianArray_separately (hR : ∀ l l', Measurable fun ω 
   have hXm : Measurable X := by fun_prop
   set T : Ω × (ℕ → ℕ → ℝ) → Ω × (ℕ → ℕ → ℝ) := fun z => (z.1, z.2 ∘ e₂) with hT
   have hTmp : MeasurePreserving T (P.prod γ) (P.prod γ) :=
-    (MeasurePreserving.id P).prod (Measure.measurePreserving_comp_infinitePi ν e₂.injective)
+    (MeasurePreserving.id P).prod
+      (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν) e₂.injective)
   have hXT : IdentDistrib (X ∘ T) X (P.prod γ) (P.prod γ) := hTmp.identDistrib_comp hXm
   have hcomp : (fun z (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) z) = Arr ∘ (X ∘ T) := by
     funext z p

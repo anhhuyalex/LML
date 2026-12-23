@@ -183,8 +183,7 @@ theorem tendsto_measureReal_familyOverlapLaw_mem_and_familyIncrement_le [Decidab
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   have hL (θ : Θ) := ContDiff.lipschitzWith_of_hasCompactSupport (hfc θ) (hf θ) (by norm_num)
   obtain ⟨S, hS, hS1, hSg⟩ :=
     exists_good_parameters_forall_add_isingEntropy_le (ν := ν) hN hα hf hfc
@@ -283,8 +282,7 @@ theorem eventually_measureReal_le_typedIncrement_le {ι : Type*} {l : Filter ι}
     ∀ᶠ i in l, typesAndParameters[ν].real {ω : (ℕ → Θ) × (ℕ → ℝ) |
       randomPerceptronParisiValue ν f α + 2 * t ≤
         typedIncrement[N i, M i, ν, f, α, s i, s' i, ω]} ≤ 2 * η / t := by
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   filter_upwards [eventually_le_integral_min_typedIncrement (ν := ν) hN hα hf hfc hs hs' hst hMs hss
     hsN (le_add_of_nonneg_right ht.le) hη, hN.eventually_ne_atTop 0] with i hi hNi
   have h1 := integrable_typedIncrement (ν := ν) (fun θ => (hf θ).continuous.measurable) hB hNi (M i)
@@ -325,8 +323,7 @@ theorem exists_pos_forall_eventually_measureReal_familyOverlapLaw_mem_lt {M : �
       typesAndParameters[ν].real {ω | Λ n ω ∈ C} < δ := by
   have hfu : Measurable (uncurry f) :=
     measurable_from_prod_countable_right fun θ => (hf θ).continuous.measurable
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   obtain ⟨t, ht, hCt⟩ := ((isPathContinuous_integral_monotonePathRecursion (ν := ν) hfu hB
     1).const_mul α).exists_pos_forall_lt_add_isingEntropy hC hmin
   refine ⟨t * δ / 8, by positivity, fun R => ?_⟩
@@ -459,8 +456,7 @@ theorem exists_sizes_forall_limiting_family_overlap_isMinimizer (hα : 0 ≤ α)
                 randomPerceptronParisiValue ν f α := by
   have hfm (θ : Θ) := (hf θ).continuous.measurable
   have hfu : Measurable (uncurry f) := measurable_from_prod_countable_right hfm
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   have hV := (isPathContinuous_integral_monotonePathRecursion (ν := ν) hfu hB 1).const_mul α
   obtain ⟨Λ₀, hΛ₀⟩ : ∃ Λ₀ : ℕ → (ℕ → Θ) × (ℕ → ℝ) → ProbabilityMeasure (ℕ → ℕ → ℝ), ∀ n ω,
       (Λ₀ n ω).toMeasure = familyOverlapLaw[n, M n, f, fun b : Fin (M n) => ω.1 b, s n, ω.2] :=

@@ -80,6 +80,35 @@ theorem integral_integral_pivot_array_sub_pow_le_of_transfer {Ω ι κ F : Type*
     rw [← pow_mul, ← pow_mul, show 2 * (j * 2) = 4 * j by ring]
     gcongr
 
+/-- The scheme for the smoothed Gibbs measure and one function `g` of quadratic growth. -/
+private theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ : Type*} [Fintype ι]
+    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
+    {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hMN : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ℝ)
+    {G : Ω → Measure (EuclideanSpace ℝ κ)} {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g)
+    (hg : ∀ z, |g z| ≤ 1 * (1 + ‖z‖ ^ 2)) {a K D : ℝ} (ha : |a| ≤ 5) (hK : 0 ≤ K) (hD : 1 ≤ D)
+    (htrans : ∀ f : EuclideanSpace ℝ κ → ℝ, (∀ z, 0 ≤ f z) →
+      (∀ ω, MemLp f 2 (hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω])) →
+      ∫ ω, ∫ z, f z ∂hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω] ∂P ≤
+        ∫ ω, ∫ z, f z ∂G ω ∂P + D * Real.exp (-(Fintype.card ι / D)) *
+          √(∫ ω, ∫ z, f z ^ 2 ∂hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω] ∂P))
+    (hstar : ∀ j : ℕ, 1 ≤ j →
+      ∫ ω, ∫ z, (g z - a) ^ (2 * j) ∂G ω ∂P ≤ √(K * j / Fintype.card ι) ^ j)
+    {k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ Fintype.card ι) :
+    ∫ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω'] ∂P) ^
+        (2 * k) ∂hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω] ∂P ≤
+      √(64 * (K + (1536 * (1 + 5)) ^ 4 * D ^ 3) * k / Fintype.card ι) ^ k :=
+  have : Nonempty κ := ⟨k₀⟩
+  integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hN hpiv
+    (fun q => (hlaw q).aemeasurable) (fun b => hopfieldSmoothedGibbs β (fun _ => h)
+      fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) G hgm zero_le_one
+    ha (fun _ n => integrable_sub_pow_hopfieldSmoothedGibbs _ (one_pos.trans_le hβ) hN _
+      hgm hg _ n)
+    hK hD (fun _ hi => (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hMN
+      ContinuousLinearMap.norm_id_le hβ _ hgm hg _ hi).2) htrans hstar hk hkN
+
 /-- **Talagrand, Proposition 4.5.10 (4.154)–(4.155).** There is `L ≥ 1` such that for `β > 1`,
 `h > 0` and the positive root `m = tanh (β m + h)` there is `K` with the following property. Let
 the pivot column `k₀` be `1` and the other pattern entries independent uniform signs (measurable),
@@ -125,8 +154,11 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
   -- the loads needed by Propositions 4.5.4–4.5.5 and by (4.146)
   obtain ⟨hl₁, hl₁'⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ (le_max_left _ _) (one_pos.trans hβ)
     (Nat.cast_nonneg _) hload
+  have htr₁ := htr₁ k₀ hpiv hind hlaw hN hl₁' zero_le_one le_rfl
   obtain ⟨hl₂, hl₂'⟩ := hopfield_load_of_sq hL₀ le_rfl hL₂ (le_max_right _ _) (one_pos.trans hβ)
     (Nat.cast_nonneg _) hload
+  have htr₂ := htr₂ k₀ hpiv hind hlaw hN hl₂' zero_le_one le_rfl
+  simp only [axisScaling_one, ContinuousLinearMap.id_apply, localizedGibbs_def] at htr₁ htr₂
   -- the bound `1 + ‖z‖²` is at most `5` on the balls of (4.125)
   have hB (L : ℝ) (hL : 1 ≤ L) (g : EuclideanSpace ℝ κ → ℝ) (hg : ∀ z, |g z| ≤ 1 * (1 + ‖z‖ ^ 2)) :
       ∀ z ∈ hopfieldBall[L, β, m; k₀], ‖g z‖ ≤ 5 := fun z hz => by
@@ -137,37 +169,18 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
     (abs_sum_filter_ne_sq_le_norm_sq k₀ z).trans (by linarith)
   have hg2 (j : κ) (z : EuclideanSpace ℝ κ) : |z j| ≤ 1 * (1 + ‖z‖ ^ 2) :=
     (abs_apply_le_one_add_norm_sq j z).trans_eq (one_mul _).symm
-  have hg1c : Measurable fun z : EuclideanSpace ℝ κ =>
-      ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 := Continuous.measurable (by fun_prop)
-  have hg2c (j : κ) : Measurable fun z : EuclideanSpace ℝ κ => z j :=
-    Continuous.measurable (by fun_prop)
-  have : Nonempty κ := ⟨k₀⟩
-  have hint (b : ι × κ → ℤˣ) := @integrable_sub_pow_hopfieldSmoothedGibbs ι
-    (EuclideanSpace ℝ κ) _ _ _ _ _ _ _ (fun i => WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ)) β
-    (one_pos.trans hβ) hN fun _ => h
-  refine ⟨?_, fun j => ?_⟩
-  · -- (4.154), from Proposition 4.5.4
-    refine (integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hN hpiv
-      (fun q => (hlaw q).aemeasurable) (fun b => hopfieldSmoothedGibbs β (fun _ => h)
-        fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) _
-      (Continuous.measurable (by fun_prop)) zero_le_one
+  refine ⟨?_, fun j => ?_⟩ -- (4.154) and (4.155), from Propositions 4.5.4 and 4.5.5
+  · refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ.le h
+      (Continuous.measurable (by fun_prop)) hg1
       (norm_integral_integral_tilted_restrict_le measurableSet_closedBall _ (by norm_num)
-        (hB L₁ hL₁ _ hg1)) (fun b n => hint b hg1c hg1 _ n) hK₁.le hD₁
-      (fun i hi => (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hMN
-        hβ.le _ hg1c hg1 _ hi).2) (fun f hf0 => htr₁ k₀ hpiv hind hlaw hN hl₁' _ fun _ => hf0)
+        (hB L₁ hL₁ _ hg1)) hK₁.le hD₁ (fun f hf0 => htr₁ _ fun _ => hf0)
       (fun j hj => (hU Ω P ι κ k₀ ζ hN hpiv hind hlaw hl₁ j hj).2) hk hkN).trans ?_
     gcongr
     exact le_max_left _ _
-  · -- (4.155), from Proposition 4.5.5
-    refine (integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hN hpiv
-      (fun q => (hlaw q).aemeasurable) (fun b => hopfieldSmoothedGibbs β (fun _ => h)
-        fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) _
-      (Continuous.measurable (by fun_prop)) zero_le_one
+  · refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ.le h
+      (Continuous.measurable (by fun_prop)) (hg2 j)
       (norm_integral_integral_tilted_restrict_le measurableSet_closedBall _ (by norm_num)
-        (hB L₂ hL₂ _ (hg2 j))) (fun b n => hint b (hg2c j) (hg2 j) _ n) hK₂.le hD₂
-      (fun i hi => (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hMN
-        hβ.le _ (hg2c j) (hg2 j) _ hi).2) (fun f hf0 => htr₂ k₀ hpiv hind hlaw hN hl₂' _ fun _ =>
-            hf0)
+        (hB L₂ hL₂ _ (hg2 j))) hK₂.le hD₂ (fun f hf0 => htr₂ _ fun _ => hf0)
       (fun i hi => (hZ Ω P ι κ k₀ ζ hN hpiv hind hlaw hl₂ j i hi).2) hk hkN).trans ?_
     gcongr
     exact le_max_right _ _

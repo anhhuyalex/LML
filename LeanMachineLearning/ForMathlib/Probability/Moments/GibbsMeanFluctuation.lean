@@ -54,6 +54,34 @@ theorem measurable_cgf_tilted_disorder {E : Ω → α → ℝ} (hE : Measurable 
   Real.measurable_log.comp (measurable_integral_tilted_disorder hE
     (Real.measurable_exp.comp (hX.const_mul t)))
 
+omit [IsProbabilityMeasure P] [NeZero μ₀] in
+/-- The mean of `X` for the Gibbs measure tilted by `t X` is a measurable function of the
+disorder. -/
+private theorem aestronglyMeasurable_integral_tilted_tilted {E : Ω → α → ℝ}
+    (hE : Measurable (Function.uncurry E)) (hint : ∀ ω, Integrable (fun a => Real.exp (E ω a)) μ₀)
+    {X : α → ℝ} (hX : Measurable X) (t : ℝ) :
+    AEStronglyMeasurable (fun ω => ∫ a, X a ∂((μ₀.tilted (E ω)).tilted fun a => t * X a)) P := by
+  have h := measurable_integral_tilted_disorder (μ₀ := μ₀) (E := fun ω a => E ω a + t * X a)
+    (hE.add ((hX.comp measurable_snd).const_mul t)) hX
+  refine h.aestronglyMeasurable.congr (ae_of_all _ fun ω => ?_)
+  simp only [tilted_tilted (hint ω)]
+  rfl
+
+/-- A bound of `X` is a bound of its mean for the measure tilted by `t X`. -/
+private theorem abs_integral_tilted_mul_le {ν : Measure α} [IsProbabilityMeasure ν] {X : α → ℝ}
+    (hX : Measurable X) {C : ℝ} (hC : ∀ a, |X a| ≤ C) (t : ℝ) :
+    |∫ a, X a ∂(ν.tilted fun a => t * X a)| ≤ C := by
+  have htX (a : α) : t * X a ≤ |t| * C := (le_abs_self _).trans
+    ((abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left (hC a) (abs_nonneg t)))
+  simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_ae_norm_le (Y := X) (M := C)
+    (integrable_exp_of_ae_le (hX.aemeasurable.const_mul t) (ae_of_all _ htX)) (ae_of_all _ hC)
+
+/-- A bounded random variable minus its mean is square integrable. -/
+private theorem integrable_sq_sub_integral_of_abs_le {f : Ω → ℝ} (hf : AEStronglyMeasurable f P)
+    {B : ℝ} (hB : ∀ ω, |f ω| ≤ B) : Integrable (fun ω => (f ω - ∫ ω', f ω' ∂P) ^ 2) P := by
+  have h : MemLp f 2 P := MemLp.of_bound hf B (ae_of_all _ hB)
+  exact (h.sub (memLp_const _)).integrable_sq
+
 /-- **Bovier-Gayrard for a tilted Gibbs family (Talagrand, proof of Lemma 6.7.7).** Let
 `ν ω = μ₀.tilted (E ω)` be Gibbs probability measures with a jointly measurable energy bounded
 above, `X` a bounded observable, and suppose that the variance of `X` under `ν ω` tilted by `t X`
@@ -79,42 +107,25 @@ theorem integral_sq_sub_integral_gibbs_mean_le {E : Ω → α → ℝ}
   have hC' : ∀ ω, ∀ᵐ a ∂(μ₀.tilted (E ω)), |X a| ≤ C := fun ω => ae_of_all _ hC
   have hint : ∀ ω, Integrable (fun a => Real.exp (E ω a)) μ₀ := fun ω =>
     integrable_exp_of_ae_le (hEm ω).aemeasurable (ae_of_all _ (hEB ω))
-  have hmeas' : ∀ t, AEStronglyMeasurable (fun ω => ∫ a, X a ∂((μ₀.tilted (E ω)).tilted
-      fun a => t * X a)) P := fun t => by
-    have h := measurable_integral_tilted_disorder (μ₀ := μ₀)
-      (E := fun ω a => E ω a + t * X a) (by
-        have : Measurable fun z : Ω × α => E z.1 z.2 + t * X z.2 :=
-          hE.add ((hX.comp measurable_snd).const_mul t)
-        exact this) hX
-    refine h.aestronglyMeasurable.congr (ae_of_all _ fun ω => ?_)
-    simp only [tilted_tilted (hint ω)]
-    rfl
+  have hmeas' := aestronglyMeasurable_integral_tilted_tilted (P := P) hE hint hX
   have hmeas : ∀ t, AEStronglyMeasurable (fun ω => cgf X (μ₀.tilted (E ω)) t) P := fun t =>
     (measurable_cgf_tilted_disorder hE hX t).aestronglyMeasurable
   have hz : ∀ ω, (μ₀.tilted (E ω)).tilted (fun a => 0 * X a) = μ₀.tilted (E ω) := fun ω => by
-    have : (fun a => 0 * X a) = (0 : α → ℝ) := by funext a; simp
-    rw [this, tilted_zero]
-  have hbd : ∀ ω t, |∫ a, X a ∂((μ₀.tilted (E ω)).tilted fun a => t * X a)| ≤ C := fun ω t => by
-    have htX : ∀ᵐ a ∂(μ₀.tilted (E ω)), |t * X a| ≤ |t| * C := (hC' ω).mono fun a ha => by
-      rw [abs_mul]; exact mul_le_mul_of_nonneg_left ha (abs_nonneg t)
-    simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_ae_norm_le (Y := X) (M := C)
-      (integrable_exp_of_ae_le (hX.aemeasurable.const_mul t)
-        (htX.mono fun a ha => (le_abs_self _).trans ha))
-      ((hC' ω).mono fun a ha => by simpa only [Real.norm_eq_abs] using ha)
+    simp only [zero_mul, tilted_const]
   have hI : ∀ t, Integrable (fun ω => w * ∫ a, X a ∂((μ₀.tilted (E ω)).tilted
       fun a => t * X a)) P := fun t =>
     Integrable.of_bound ((hmeas' t).const_mul w) (w * C) (ae_of_all _ fun ω => by
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hw]
-      exact mul_le_mul_of_nonneg_left (hbd ω t) hw)
+      exact mul_le_mul_of_nonneg_left (abs_integral_tilted_mul_le hX hC t) hw)
   have hpt : ∀ ω, ∀ x ∈ Icc 0 lam₀, ∀ y ∈ Icc 0 lam₀, x ≤ y →
       w * ∫ a, X a ∂((μ₀.tilted (E ω)).tilted fun a => y * X a) -
         w * ∫ a, X a ∂((μ₀.tilted (E ω)).tilted fun a => x * X a) ≤ w * V * (y - x) :=
     fun ω x hx y hy hxy => by
       have := integral_tilted_mul_sub_le_of_integral_sq_le (μ := μ₀.tilted (E ω)) (X := X)
         hX.aemeasurable (hC' ω) hxy (fun t ht => hV ω t ⟨hx.1.trans ht.1, ht.2.trans hy.2⟩)
-      nlinarith [mul_le_mul_of_nonneg_left this hw]
+      linarith [mul_le_mul_of_nonneg_left this hw]
   have hdata := DerivativeFluctuationData.of_cgf (P := P) (ν := fun ω => μ₀.tilted (E ω))
-    hX hw hlam hC' hmeas hmeas' (G := Set.univ) MeasurableSet.univ (C₁ := w * V)
+    hX hw hlam hC' hmeas hmeas' (G := Set.univ) (C₁ := w * V)
     (fun x hx y hy hxy => by
       rw [← integral_sub (hI y) (hI x)]
       calc ∫ ω, (w * ∫ a, X a ∂((μ₀.tilted (E ω)).tilted fun a => y * X a) -
@@ -124,33 +135,14 @@ theorem integral_sq_sub_integral_gibbs_mean_le {E : Ω → α → ℝ}
               fun ω => hpt ω x hx y hy hxy
         _ = w * V * (y - x) := by simp)
     (fun ω _ x hx y hy hxy => hpt ω x hx y hy hxy)
-  have hφ : ∀ x, Integrable (fun ω => w * cgf X (μ₀.tilted (E ω)) x) P := fun x =>
-    Integrable.of_bound ((hmeas x).const_mul w) (|w| * (|x| * C)) (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_mul]
-      refine mul_le_mul_of_nonneg_left (abs_log_integral_exp_le_of_ae_abs_le
-        (hX.aemeasurable.const_mul x) ((hC' ω).mono fun a ha => ?_)) (abs_nonneg w)
-      rw [abs_mul]; exact mul_le_mul_of_nonneg_left ha (abs_nonneg x))
   have hφb : ∀ x, ∀ ω, |w * cgf X (μ₀.tilted (E ω)) x| ≤ |w| * (|x| * C) := fun x ω => by
     rw [abs_mul]
     refine mul_le_mul_of_nonneg_left (abs_log_integral_exp_le_of_ae_abs_le
       (hX.aemeasurable.const_mul x) ((hC' ω).mono fun a ha => ?_)) (abs_nonneg w)
     rw [abs_mul]; exact mul_le_mul_of_nonneg_left ha (abs_nonneg x)
-  have hmem : ∀ x, MemLp (fun ω => w * cgf X (μ₀.tilted (E ω)) x -
-      ∫ ω', w * cgf X (μ₀.tilted (E ω')) x ∂P) 2 P := fun x => by
-    refine MemLp.of_bound (((hφ x).sub (integrable_const _)).aestronglyMeasurable)
-      (2 * (|w| * (|x| * C))) (ae_of_all _ fun ω => ?_)
-    have h1 := hφb x ω
-    have h2 : |∫ ω', w * cgf X (μ₀.tilted (E ω')) x ∂P| ≤ |w| * (|x| * C) :=
-      abs_integral_le_of_forall_abs_le P (hφb x)
-    rw [Real.norm_eq_abs]
-    calc _ ≤ |w * cgf X (μ₀.tilted (E ω)) x| +
-          |∫ ω', w * cgf X (μ₀.tilted (E ω')) x ∂P| := abs_sub _ _
-      _ ≤ 2 * (|w| * (|x| * C)) := by linarith
-  have hint : ∀ x ∈ Icc 0 lam₀, Integrable (fun ω => (w * cgf X (μ₀.tilted (E ω)) x -
-      ∫ ω', w * cgf X (μ₀.tilted (E ω')) x ∂P) ^ (2 * 1)) P := fun x _ => by
-    simpa using (hmem x).integrable_sq
-  have hC₁ : 0 ≤ w * V := mul_nonneg hw hV0
-  have key := hdata.integral_pow_sub_le hlam hC₁ hC₂0 (k := 1) le_rfl (δ := 0) (by simp) hint
+  have key := hdata.integral_pow_sub_le hlam (mul_nonneg hw hV0) hC₂0 (k := 1) le_rfl (δ := 0)
+    (by simp) (fun x _ => by
+      simpa using integrable_sq_sub_integral_of_abs_le ((hmeas x).const_mul w) (hφb x))
     (fun x hx => by simpa using hmom x hx) hC₂
   have hdw0 : ∀ ω, derivWithin (fun s => w * cgf X (μ₀.tilted (E ω)) s) (Icc 0 lam₀) 0 =
       w * ∫ a, X a ∂(μ₀.tilted (E ω)) := fun ω => by

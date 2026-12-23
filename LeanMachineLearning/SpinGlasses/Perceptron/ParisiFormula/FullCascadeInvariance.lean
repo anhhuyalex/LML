@@ -23,7 +23,7 @@ into a root Gaussian mark `η₀ : VertexMark N` and an independent tree of non-
 Conditioning on the root data `(n, η₀, g)` (pattern count, root mark, and patterns), the leaf
 spin partition function `Z_spin(α) = ∑_σ exp(fullLeafEnergy ... (σ, α))` depends only on the
 path marks `leafLabel η α` along the branch to `α`. Applying the Parisi recursion invariance of
-the Ruelle cascade (`ParisiRecursion.lean`) yields:
+the Ruelle cascade (`TiltedCascadeOverlap.lean`) yields:
 
 * `SpinGlasses.fullCascade_treeOverlap_ge_eq` (OpenAI 2026, Eq. (5.5)): for every `k ≤ r`,
   the expected full-cascade Gibbs probability that two independent leaves share at least `k`
@@ -381,14 +381,17 @@ private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ →
   have hR_int : Integrable (fun q : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
       (VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N)) => R q.2.1 (q.1, q.2.2))
       (cascadeLaw(ζ).prod (vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N]))) := by
-    refine .of_bound (measurable_block_sq_div (fun α => ?_) k
-      hk).ennreal_toReal.aestronglyMeasurable 1 (ae_of_all _ fun q => ?_)
-    · exact (by fun_prop : Measurable fun q : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
+    have hw (α : Fin r → ℕ) : Measurable fun q : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
+        (VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N)) =>
+          (∏ i, leafLabel q.1 α i) * leafSpinPartition f h b u n q.2.1 g (leafLabel q.2.2 α) :=
+      (by fun_prop : Measurable fun q : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
         (VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N)) =>
           ∏ i, leafLabel q.1 α i).mul
         ((measurable_leafSpinPartition_leafLabel f h b u n g α).comp measurable_snd)
-    · rw [Real.norm_eq_abs, abs_of_nonneg ENNReal.toReal_nonneg]
-      exact ennreal_block_sq_div_le_one _ k hk
+    have hm := Measurable.tsum_sq_tsum_ite_fiber_div hw fun α => Fin.take k hk α
+    refine .of_bound hm.ennreal_toReal.aestronglyMeasurable 1 (ae_of_all _ fun q => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg ENNReal.toReal_nonneg]
+    exact ennreal_block_sq_div_le_one _ k hk
   -- summing out the spins, and passing to the marks of the vertices
   refine (integral_congr_ae ((ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono
     (HasLaw.id (μ := cascadeLaw(ζ)))).mono fun u_c hu_c =>

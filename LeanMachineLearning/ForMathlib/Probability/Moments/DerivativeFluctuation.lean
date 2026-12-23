@@ -189,7 +189,7 @@ section Convex
 /-- The hypotheses (4.135)–(4.137) of Talagrand's Lemma 4.5.2, in the form used by its proof.
 The random function `φ ω` is convex and differentiable on `[0, lam₀]`, with derivative bounded by
 `C₀`; the derivative `φb'` of the deterministic function `φb` is the mean of the derivatives of `φ`
-and increases by at most `C₁ (y - x)` between `x ≤ y`; and on the measurable event `G`, the
+and increases by at most `C₁ (y - x)` between `x ≤ y`; and on the event `G`, the
 derivative of `φ ω` also increases by at most `C₁ (y - x)`. -/
 structure DerivativeFluctuationData (μ : Measure Ω) (φ : Ω → ℝ → ℝ) (φb φb' : ℝ → ℝ)
     (lam₀ C₀ C₁ : ℝ) (G : Set Ω) : Prop where
@@ -201,7 +201,6 @@ structure DerivativeFluctuationData (μ : Measure Ω) (φ : Ω → ℝ → ℝ) 
   hasDerivWithinAt : ∀ x ∈ Icc 0 lam₀, HasDerivWithinAt φb (φb' x) (Icc 0 lam₀) x
   deriv_eq_integral : ∀ x ∈ Icc 0 lam₀, φb' x = ∫ ω, derivWithin (φ ω) (Icc 0 lam₀) x ∂μ
   sub_le_mean : ∀ x ∈ Icc 0 lam₀, ∀ y ∈ Icc 0 lam₀, x ≤ y → φb' y - φb' x ≤ C₁ * (y - x)
-  measurableSet : MeasurableSet G
   sub_le_on : ∀ ω ∈ G, ∀ x ∈ Icc 0 lam₀, ∀ y ∈ Icc 0 lam₀, x ≤ y →
     derivWithin (φ ω) (Icc 0 lam₀) y - derivWithin (φ ω) (Icc 0 lam₀) x ≤ C₁ * (y - x)
 
@@ -269,6 +268,73 @@ theorem integral_abs_pow_sub_le [IsProbabilityMeasure μ]
       _ ≤ C₀ + C₀ := add_le_add (h.abs_deriv_le ω 0 h0) (h.abs_mean_deriv_le h0)
       _ = 2 * C₀ := by ring
 
+/-- Lemma 4.5.2 if the moments of `φ - φb` vanish: the step tends to zero. -/
+private theorem integral_abs_pow_sub_le_of_moment_eq_zero [IsProbabilityMeasure μ]
+    (h : DerivativeFluctuationData μ φ φb φb' lam₀ C₀ C₁ G) (hlam : 0 < lam₀) (hC₁ : 0 ≤ C₁)
+    {k : ℕ} (hk : 1 ≤ k) (hint : ∀ x ∈ Icc 0 lam₀, Integrable (fun ω => |φ ω x - φb x| ^ (2 * k)) μ)
+    (hmom : ∀ x ∈ Icc 0 lam₀, ∫ ω, |φ ω x - φb x| ^ (2 * k) ∂μ ≤ 0) :
+    ∫ ω, |derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0| ^ (2 * k) ∂μ ≤
+      (2 * C₀) ^ (2 * k) * μ.real Gᶜ := by
+  have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
+  have hbound : ∀ t ∈ Ioo (0 : ℝ) lam₀, ∫ ω, |derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0| ^
+      (2 * k) ∂μ ≤ 3 ^ (2 * k - 1) * (C₁ * t) ^ (2 * k) + (2 * C₀) ^ (2 * k) * μ.real Gᶜ := by
+    intro t ht
+    have hb := h.integral_abs_pow_sub_le ht.1 ht.2.le hC₁ (by omega : 1 ≤ 2 * k)
+      (hint 0 h0) (hint t ⟨ht.1.le, ht.2.le⟩)
+    have e0 := hmom 0 h0
+    have et := hmom t ⟨ht.1.le, ht.2.le⟩
+    have : ((∫ ω, |φ ω 0 - φb 0| ^ (2 * k) ∂μ) + ∫ ω, |φ ω t - φb t| ^ (2 * k) ∂μ) /
+        t ^ (2 * k) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (pow_nonneg ht.1.le _)
+    have h3 : (0 : ℝ) ≤ 3 ^ (2 * k - 1) := by positivity
+    nlinarith
+  have hlim : Filter.Tendsto (fun t : ℝ => 3 ^ (2 * k - 1) * (C₁ * t) ^ (2 * k) +
+      (2 * C₀) ^ (2 * k) * μ.real Gᶜ) (nhdsWithin 0 (Ioi 0))
+      (nhds ((2 * C₀) ^ (2 * k) * μ.real Gᶜ)) := by
+    have hc : Continuous fun t : ℝ => 3 ^ (2 * k - 1) * (C₁ * t) ^ (2 * k) +
+        (2 * C₀) ^ (2 * k) * μ.real Gᶜ := by fun_prop
+    have := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+    simpa [zero_pow (by omega : 2 * k ≠ 0)] using this
+  exact ge_of_tendsto hlim (Filter.mem_of_superset (Ioo_mem_nhdsGT hlam) hbound)
+
+/-- Lemma 4.5.2 with a positive bound `C₂` of the moments: the optimal step is
+`t = (σ / C₁)^(1/2)` with `σ = C₂^(1/2)`. -/
+private theorem integral_abs_pow_sub_le_of_moment_pos [IsProbabilityMeasure μ]
+    (h : DerivativeFluctuationData μ φ φb φb' lam₀ C₀ C₁ G) (hlam : 0 < lam₀) (hC₁ : 0 ≤ C₁)
+    {C₂ : ℝ} (hpos : 0 < C₂) {k : ℕ} (hk : 1 ≤ k)
+    (hint : ∀ x ∈ Icc 0 lam₀, Integrable (fun ω => |φ ω x - φb x| ^ (2 * k)) μ)
+    (hmom : ∀ x ∈ Icc 0 lam₀, ∫ ω, |φ ω x - φb x| ^ (2 * k) ∂μ ≤ C₂ ^ k)
+    (hC₂ : C₂ ≤ lam₀ ^ 4 * C₁ ^ 2) :
+    ∫ ω, |derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0| ^ (2 * k) ∂μ ≤
+      3 ^ (2 * k) * (C₁ * √C₂) ^ k + (2 * C₀) ^ (2 * k) * μ.real Gᶜ := by
+  have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
+  have hC₁pos : 0 < C₁ := by
+    rcases hC₁.eq_or_lt with h1 | h1
+    · subst h1; simp at hC₂; linarith
+    · exact h1
+  have hσ : 0 < √C₂ := Real.sqrt_pos.2 hpos
+  set σ := √C₂ with hσdef
+  set t := √(σ / C₁) with htdef
+  have ht : 0 < t := Real.sqrt_pos.2 (div_pos hσ hC₁pos)
+  have hσt : C₁ * t ^ 2 = σ := by
+    rw [htdef, Real.sq_sqrt (div_pos hσ hC₁pos).le]; field_simp
+  have htl : t ≤ lam₀ := by
+    rw [htdef, Real.sqrt_le_iff]
+    refine ⟨hlam.le, ?_⟩
+    rw [div_le_iff₀ hC₁pos]
+    have : σ ≤ lam₀ ^ 2 * C₁ := by
+      calc σ = √C₂ := rfl
+        _ ≤ √((lam₀ ^ 2 * C₁) ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
+        _ = lam₀ ^ 2 * C₁ := Real.sqrt_sq (by positivity)
+    nlinarith
+  have hσ2 : σ ^ (2 * k) = C₂ ^ k := by
+    rw [pow_mul, hσdef, Real.sq_sqrt hpos.le]
+  have hb := h.integral_abs_pow_sub_le ht htl hC₁ (by omega : 1 ≤ 2 * k)
+    (hint 0 h0) (hint t ⟨ht.le, htl⟩)
+  have := three_pow_mul_le_of_optimal_step (E₀ := ∫ ω, |φ ω 0 - φb 0| ^ (2 * k) ∂μ)
+    (Et := ∫ ω, |φ ω t - φb t| ^ (2 * k) ∂μ) ht hk hσt (by rw [hσ2]; exact hmom 0 h0)
+    (by rw [hσ2]; exact hmom t ⟨ht.le, htl⟩)
+  linarith
+
 /-- **Talagrand's Lemma 4.5.2.** Let `φ` be a random convex function on `[0, lam₀]` satisfying the
 conditions (4.135)–(4.137) (`DerivativeFluctuationData`, with `P(Gᶜ) ≤ δ`) and, for every
 `x ∈ [0, lam₀]`, `E (φ x - φb x)^(2k) ≤ C₂^k` (4.138). If `C₂ ≤ lam₀⁴ C₁²`, then
@@ -283,7 +349,6 @@ theorem integral_pow_sub_le [IsProbabilityMeasure μ]
     ∫ ω, (derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0) ^ (2 * k) ∂μ ≤
       3 ^ (2 * k) * (C₁ * √C₂) ^ k + (2 * C₀) ^ (2 * k) * δ := by
   have heven : Even (2 * k) := ⟨k, two_mul k⟩
-  have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
   have hint' : ∀ x ∈ Icc 0 lam₀,
       Integrable (fun ω => |φ ω x - φb x| ^ (2 * k)) μ := fun x hx => by
     simpa [heven.pow_abs] using hint x hx
@@ -296,59 +361,28 @@ theorem integral_pow_sub_le [IsProbabilityMeasure μ]
     congr 1; funext ω; exact (heven.pow_abs _).symm
   rw [hL]
   rcases hC₂₀.eq_or_lt with hz | hpos
-  · -- `C₂ = 0`: let the step tend to `0`.
-    subst hz
-    have hbound : ∀ t ∈ Ioo (0 : ℝ) lam₀, ∫ ω, |derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0| ^
-        (2 * k) ∂μ ≤ 3 ^ (2 * k - 1) * (C₁ * t) ^ (2 * k) + (2 * C₀) ^ (2 * k) * μ.real Gᶜ := by
-      intro t ht
-      have hb := h.integral_abs_pow_sub_le ht.1 ht.2.le hC₁ (by omega : 1 ≤ 2 * k)
-        (hint' 0 h0) (hint' t ⟨ht.1.le, ht.2.le⟩)
-      have e0 := hmom' 0 h0
-      have et := hmom' t ⟨ht.1.le, ht.2.le⟩
-      rw [zero_pow (by omega)] at e0 et
-      have : ((∫ ω, |φ ω 0 - φb 0| ^ (2 * k) ∂μ) + ∫ ω, |φ ω t - φb t| ^ (2 * k) ∂μ) /
-          t ^ (2 * k) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (pow_nonneg ht.1.le _)
-      have h3 : (0 : ℝ) ≤ 3 ^ (2 * k - 1) := by positivity
-      nlinarith
-    have hlim : Filter.Tendsto (fun t : ℝ => 3 ^ (2 * k - 1) * (C₁ * t) ^ (2 * k) +
-        (2 * C₀) ^ (2 * k) * μ.real Gᶜ) (nhdsWithin 0 (Ioi 0))
-        (nhds ((2 * C₀) ^ (2 * k) * μ.real Gᶜ)) := by
-      have hc : Continuous fun t : ℝ => 3 ^ (2 * k - 1) * (C₁ * t) ^ (2 * k) +
-          (2 * C₀) ^ (2 * k) * μ.real Gᶜ := by fun_prop
-      have := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-      simpa [zero_pow (by omega : 2 * k ≠ 0)] using this
-    have := ge_of_tendsto hlim (Filter.mem_of_superset (Ioo_mem_nhdsGT hlam) hbound)
-    simp only [Real.sqrt_zero, mul_zero]
-    rw [zero_pow (by omega), mul_zero, zero_add]
-    linarith
-  · -- `C₂ > 0`: the optimal step `t = (σ / C₁)^(1/2)` with `σ = C₂^(1/2)`.
-    have hC₁pos : 0 < C₁ := by
-      rcases hC₁.eq_or_lt with h1 | h1
-      · subst h1; simp at hC₂; linarith
-      · exact h1
-    have hσ : 0 < √C₂ := Real.sqrt_pos.2 hpos
-    set σ := √C₂ with hσdef
-    set t := √(σ / C₁) with htdef
-    have ht : 0 < t := Real.sqrt_pos.2 (div_pos hσ hC₁pos)
-    have hσt : C₁ * t ^ 2 = σ := by
-      rw [htdef, Real.sq_sqrt (div_pos hσ hC₁pos).le]; field_simp
-    have htl : t ≤ lam₀ := by
-      rw [htdef, Real.sqrt_le_iff]
-      refine ⟨hlam.le, ?_⟩
-      rw [div_le_iff₀ hC₁pos]
-      have : σ ≤ lam₀ ^ 2 * C₁ := by
-        calc σ = √C₂ := rfl
-          _ ≤ √((lam₀ ^ 2 * C₁) ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
-          _ = lam₀ ^ 2 * C₁ := Real.sqrt_sq (by positivity)
-      nlinarith
-    have hσ2 : σ ^ (2 * k) = C₂ ^ k := by
-      rw [pow_mul, hσdef, Real.sq_sqrt hpos.le]
-    have hb := h.integral_abs_pow_sub_le ht htl hC₁ (by omega : 1 ≤ 2 * k)
-      (hint' 0 h0) (hint' t ⟨ht.le, htl⟩)
-    have := three_pow_mul_le_of_optimal_step (E₀ := ∫ ω, |φ ω 0 - φb 0| ^ (2 * k) ∂μ)
-      (Et := ∫ ω, |φ ω t - φb t| ^ (2 * k) ∂μ) ht hk hσt (by rw [hσ2]; exact hmom' 0 h0)
-      (by rw [hσ2]; exact hmom' t ⟨ht.le, htl⟩)
-    linarith
+  · subst hz
+    refine (h.integral_abs_pow_sub_le_of_moment_eq_zero hlam hC₁ hk hint' fun x hx =>
+      (hmom' x hx).trans_eq (zero_pow (by omega))).trans (hGδ.trans (le_add_of_nonneg_left ?_))
+    positivity
+  · exact (h.integral_abs_pow_sub_le_of_moment_pos hlam hC₁ hpos hk hint' hmom' hC₂).trans
+      (add_le_add le_rfl hGδ)
+
+/-- The bound `|φ' 0 - φb' 0| ≤ 2 C₀` for the moments of the derivative. -/
+theorem integral_pow_sub_le_four_mul_sq [IsProbabilityMeasure μ]
+    (h : DerivativeFluctuationData μ φ φb φb' lam₀ C₀ C₁ G) (hlam : 0 < lam₀) (k : ℕ) :
+    ∫ ω, (derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0) ^ (2 * k) ∂μ ≤ (4 * C₀ ^ 2) ^ k := by
+  have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
+  have hpt : ∀ ω, ‖(derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0) ^ (2 * k)‖ ≤ (4 * C₀ ^ 2) ^ k :=
+    fun ω => by
+      rw [Real.norm_eq_abs, abs_pow, pow_mul]
+      refine pow_le_pow_left₀ (sq_nonneg _) ?_ k
+      have := (abs_sub _ _).trans (add_le_add (h.abs_deriv_le ω 0 h0) (h.abs_mean_deriv_le h0))
+      calc _ ≤ (C₀ + C₀) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
+        _ = 4 * C₀ ^ 2 := by ring
+  have hI := norm_integral_le_of_norm_le_const (μ := μ) (Filter.Eventually.of_forall hpt)
+  rw [probReal_univ, mul_one, Real.norm_eq_abs] at hI
+  exact (le_abs_self _).trans hI
 
 /-- **Lemma 4.5.2 in the form `(K k / N) ^ (k / 2)`, for every `k ≥ 1`** (the argument of
 Talagrand's Corollary 4.5.3). If the moments of `φ - φb` are at most `(c k / N) ^ k` and the
@@ -365,7 +399,6 @@ theorem integral_pow_sub_le_sqrt_pow [IsProbabilityMeasure μ]
     ∫ ω, (derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0) ^ (2 * k) ∂μ ≤
       √((2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) + 16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2)) *
         k / N) ^ k := by
-  have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
   set K := 2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) + 16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2)
     with hK
   rcases le_or_gt (c * k / N) (lam₀ ^ 4 * C₁ ^ 2) with hC₂ | hC₂
@@ -398,16 +431,7 @@ theorem integral_pow_sub_le_sqrt_pow [IsProbabilityMeasure μ]
       2 * (81 * C₁ ^ 2 * c * k / N + 16 * C₀ ^ 4 * D ^ 3 * k / N) by ring]
     nlinarith [sq_nonneg (√(81 * C₁ ^ 2 * c * k / N) - √(16 * C₀ ^ 4 * D ^ 3 * k / N))]
   · -- large `k`: the deterministic bound `|φ' 0 - φb' 0| ≤ 2 C₀`
-    have hpt : ∀ ω, ‖(derivWithin (φ ω) (Icc 0 lam₀) 0 - φb' 0) ^ (2 * k)‖ ≤ (4 * C₀ ^ 2) ^ k :=
-      fun ω => by
-        rw [Real.norm_eq_abs, abs_pow, pow_mul]
-        refine pow_le_pow_left₀ (sq_nonneg _) ?_ k
-        have := (abs_sub _ _).trans (add_le_add (h.abs_deriv_le ω 0 h0) (h.abs_mean_deriv_le h0))
-        calc _ ≤ (C₀ + C₀) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
-          _ = 4 * C₀ ^ 2 := by ring
-    have hI := norm_integral_le_of_norm_le_const (μ := μ) (Filter.Eventually.of_forall hpt)
-    rw [probReal_univ, mul_one, Real.norm_eq_abs] at hI
-    refine (le_abs_self _).trans (hI.trans ?_)
+    refine (h.integral_pow_sub_le_four_mul_sq hlam k).trans ?_
     have hr : 1 ≤ c * k / N / (lam₀ ^ 4 * C₁ ^ 2) := by
       rw [le_div_iff₀ (by positivity)]; linarith
     calc (4 * C₀ ^ 2) ^ k = √(16 * C₀ ^ 4 * 1) ^ k := by

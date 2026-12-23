@@ -117,6 +117,8 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
     (Nat.cast_nonneg _) hload
   have hMN : Fintype.card κ ≤ Fintype.card ι := Nat.cast_le.1
     (le_of_hopfield_load hL hβ.le hm.le hm1.le (Nat.cast_nonneg _) hl)
+  have htr := htr k₀ hpiv hind hlaw hN hl' zero_le_one le_rfl
+  simp only [axisScaling_one, ContinuousLinearMap.id_apply, localizedGibbs_def] at htr
   -- the overlap is at most `4` on `B × B` and at most `1 + ‖p‖²` everywhere
   have hB2 (z : EuclideanSpace ℝ (Fin 2 × κ)) (hz : z ∈ hopfieldBallTwo[L, β, m; k₀]) :
       ‖∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)‖ ≤ 4 := by
@@ -143,8 +145,8 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
     (fun b n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ (one_pos.trans hβ) hN _ hgm hgrow
       _ n) hK.le hD
     (fun i hi => (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hMN
-      hβ.le _ hgm hgrow _ hi).2)
-    (fun f hf0 => htr k₀ hpiv hind hlaw hN hl' _ fun _ => hf0) (fun j hj => ?_) hk hkN
+      ContinuousLinearMap.norm_id_le hβ.le _ hgm hgrow _ hi).2)
+    (fun f hf0 => htr _ fun _ => hf0) (fun j hj => ?_) hk hkN
   refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => ?_)))
     (hP Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j hj).2
   exact (integral_hopfieldRestrictedGibbsTwo_eq_integral_prod β h L m k₀ ζ ω fun p =>

@@ -149,8 +149,6 @@ theorem integral_prod_spins_eq_integral_smoothedGibbs (η : ι → E) {β : ℝ}
   have h2 : (0 : ℝ) < 2 ^ Fintype.card ι := by positivity
   rw [← mul_div_mul_left _ _ hI.ne', h1, h0, mul_div_mul_left _ _ h2.ne']
 
-variable {κ : Type*} [Fintype κ]
-
 omit [Fintype ι] [FiniteDimensional ℝ E] in
 /-- The mean spin `tanh (β ⟪η i, z⟫ + h i)` is a bounded continuous function of `z`. -/
 private theorem memLp_tanh (η : ι → E) (β : ℝ) (h : ι → ℝ) {μ : Measure E} [IsFiniteMeasure μ]
@@ -159,22 +157,17 @@ private theorem memLp_tanh (η : ι → E) (β : ℝ) (h : ι → ℝ) {μ : Mea
     (.of_forall fun _ => (Real.norm_eq_abs _).trans_le (Real.abs_tanh_lt_one _).le)
 
 /-- **Means and mixed second moments of the spins** as averages for the smoothed Gibbs measure. -/
-theorem integral_spin_eq_and_integral_spin_mul_spin_eq (η : ι → κ → ℤˣ) {β : ℝ} (hβ : 0 < β)
-    (hN : 0 < Fintype.card ι) (h : ι → ℝ) {r : ι → EuclideanSpace ℝ κ}
-    (hr : ∀ i k, r i k = ((η i k : ℤ) : ℝ)) :
-    (∀ i, ∫ σ, ((σ i : ℤ) : ℝ) ∂hopfieldGibbs[β, h, η] =
-      ∫ z, Real.tanh (β * ⟪r i, z⟫ + h i)
-        ∂hopfieldSmoothedGibbs β h r) ∧
-    ∀ i j, i ≠ j → ∫ σ, ((σ i : ℤ) : ℝ) * ((σ j : ℤ) : ℝ) ∂hopfieldGibbs[β, h, η] =
-      ∫ z, Real.tanh (β * ⟪r i, z⟫ + h i) *
-          Real.tanh (β * ⟪r j, z⟫ + h j)
-        ∂hopfieldSmoothedGibbs β h r := by
+theorem integral_spin_eq_and_integral_spin_mul_spin_eq (x : ι → E) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
+    (∀ i, ∫ σ, ((σ i : ℤ) : ℝ) ∂hopfieldRowGibbs[ι, β, h, x] =
+      ∫ z, Real.tanh (β * ⟪x i, z⟫ + h i)
+        ∂hopfieldSmoothedGibbs β h x) ∧
+    ∀ i j, i ≠ j → ∫ σ, ((σ i : ℤ) : ℝ) * ((σ j : ℤ) : ℝ) ∂hopfieldRowGibbs[ι, β, h, x] =
+      ∫ z, Real.tanh (β * ⟪x i, z⟫ + h i) *
+          Real.tanh (β * ⟪x j, z⟫ + h j)
+        ∂hopfieldSmoothedGibbs β h x := by
   classical
-  obtain rfl : r = fun i => WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ) :=
-    funext fun i => PiLp.ext fun k => hr i k
-  have hG := fun S : Finset ι => integral_prod_spins_eq_integral_smoothedGibbs
-    (fun i => (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hβ hN h S
-  simp only [← neg_hopfieldHamiltonian_eq_magnetization β h η _ hN] at hG
+  have hG := fun S : Finset ι => integral_prod_spins_eq_integral_smoothedGibbs x hβ hN h S
   refine ⟨fun i => ?_, fun i j hij => ?_⟩
   · have := hG {i}
     simpa only [Finset.prod_singleton] using this
@@ -182,45 +175,45 @@ theorem integral_spin_eq_and_integral_spin_mul_spin_eq (η : ι → κ → ℤˣ
     simpa only [Finset.prod_pair hij] using this
 
 /-- **The mean overlap of two replicas** as an average for the smoothed Gibbs measure. -/
-theorem integral_prod_overlap_eq_integral_smoothedGibbs (η : ι → κ → ℤˣ) {β : ℝ} (hβ : 0 < β)
-    (hN : 0 < Fintype.card ι) (h : ι → ℝ) {r : ι → EuclideanSpace ℝ κ}
-    (hr : ∀ i k, r i k = ((η i k : ℤ) : ℝ)) :
-    ∫ x, ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
-        ∂(hopfieldGibbs[β, h, η].prod hopfieldGibbs[β, h, η]) =
-      ∫ p, ∑ i, Real.tanh (β * ⟪r i, p.1⟫ + h i) *
-          Real.tanh (β * ⟪r i, p.2⟫ + h i)
-        ∂((hopfieldSmoothedGibbs β h r).prod
-          (hopfieldSmoothedGibbs β h r)) := by
-  rw [integral_prod_sum_mul_eq_sum_sq_integral hopfieldGibbs[β, h, η] Finset.univ
+theorem integral_prod_overlap_eq_integral_smoothedGibbs (x : ι → E) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
+    ∫ y, ∑ i, ((y.1 i : ℤ) : ℝ) * ((y.2 i : ℤ) : ℝ)
+        ∂(hopfieldRowGibbs[ι, β, h, x].prod hopfieldRowGibbs[ι, β, h, x]) =
+      ∫ p, ∑ i, Real.tanh (β * ⟪x i, p.1⟫ + h i) *
+          Real.tanh (β * ⟪x i, p.2⟫ + h i)
+        ∂((hopfieldSmoothedGibbs β h x).prod
+          (hopfieldSmoothedGibbs β h x)) := by
+  rw [integral_prod_sum_mul_eq_sum_sq_integral hopfieldRowGibbs[ι, β, h, x] Finset.univ
       (fun (i : ι) (σ : ι → ℤˣ) => ((σ i : ℤ) : ℝ)),
     integral_prod_sum_mul_eq_sum_sq_integral_of_integrable _ _
-      (fun i z => Real.tanh (β * ⟪r i, z⟫ + h i))
+      (fun i z => Real.tanh (β * ⟪x i, z⟫ + h i))
       fun i _ => memLp_one_iff_integrable.1 (memLp_tanh _ β h i 1)]
   exact Finset.sum_congr rfl fun i _ => congrArg (· ^ 2)
-      ((integral_spin_eq_and_integral_spin_mul_spin_eq η hβ hN h hr).1 i)
+      ((integral_spin_eq_and_integral_spin_mul_spin_eq x hβ hN h).1 i)
 
 /-- **The fluctuations of the overlap of two replicas**: the distance of `∑ i, σ¹ i σ² i` to a
 constant `c` in mean square is at most the one of the overlap of the mean spins, plus `N`. -/
-theorem integral_sq_overlap_sub_le_integral_smoothedGibbs (η : ι → κ → ℤˣ) {β : ℝ} (hβ : 0 < β)
-    (hN : 0 < Fintype.card ι) (h : ι → ℝ) {r : ι → EuclideanSpace ℝ κ}
-    (hr : ∀ i k, r i k = ((η i k : ℤ) : ℝ)) (c : ℝ) :
-    ∫ x, (∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ) - c) ^ 2
-        ∂(hopfieldGibbs[β, h, η].prod hopfieldGibbs[β, h, η]) ≤
-      ∫ p, (∑ i, Real.tanh (β * ⟪r i, p.1⟫ + h i) *
-          Real.tanh (β * ⟪r i, p.2⟫ + h i) - c) ^ 2
-        ∂((hopfieldSmoothedGibbs β h r).prod
-          (hopfieldSmoothedGibbs β h r)) +
+theorem integral_sq_overlap_sub_le_integral_smoothedGibbs (x : ι → E) {β : ℝ} (hβ : 0 < β)
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) (c : ℝ) :
+    ∫ y, (∑ i, ((y.1 i : ℤ) : ℝ) * ((y.2 i : ℤ) : ℝ) - c) ^ 2
+        ∂(hopfieldRowGibbs[ι, β, h, x].prod hopfieldRowGibbs[ι, β, h, x]) ≤
+      ∫ p, (∑ i, Real.tanh (β * ⟪x i, p.1⟫ + h i) *
+          Real.tanh (β * ⟪x i, p.2⟫ + h i) - c) ^ 2
+        ∂((hopfieldSmoothedGibbs β h x).prod
+          (hopfieldSmoothedGibbs β h x)) +
         Fintype.card ι := by
-  have hprob : IsProbabilityMeasure hopfieldGibbs[β, h, η] := isProbabilityMeasure_tilted .of_finite
-  have h3 : ∀ i, ∫ σ, ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) ∂hopfieldGibbs[β, h, η] ≤ 1 := fun i => by
+  have hprob : IsProbabilityMeasure hopfieldRowGibbs[ι, β, h, x] :=
+    isProbabilityMeasure_tilted .of_finite
+  have h3 : ∀ i, ∫ σ, ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) ∂hopfieldRowGibbs[ι, β, h, x] ≤ 1 :=
+      fun i => by
     have hsq : ∀ σ : ι → ℤˣ, ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = 1 := fun σ => by
       rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
     simp only [hsq, integral_const, probReal_univ, one_smul, le_refl]
-  exact integral_prod_sq_sum_mul_sub_const_le_add_card (T := hopfieldGibbs[β, h, η])
-    (U := hopfieldSmoothedGibbs β h r) (v := fun i σ => ((σ i : ℤ) : ℝ))
-    (w := fun i z => Real.tanh (β * ⟪r i, z⟫ + h i))
+  exact integral_prod_sq_sum_mul_sub_const_le_add_card (T := hopfieldRowGibbs[ι, β, h, x])
+    (U := hopfieldSmoothedGibbs β h x) (v := fun i σ => ((σ i : ℤ) : ℝ))
+    (w := fun i z => Real.tanh (β * ⟪x i, z⟫ + h i))
     (fun i => .of_discrete) (fun i => memLp_tanh _ β h i 2)
-        (integral_spin_eq_and_integral_spin_mul_spin_eq η hβ hN h hr).1
-    (integral_spin_eq_and_integral_spin_mul_spin_eq η hβ hN h hr).2 h3 c
+        (integral_spin_eq_and_integral_spin_mul_spin_eq x hβ hN h).1
+    (integral_spin_eq_and_integral_spin_mul_spin_eq x hβ hN h).2 h3 c
 
 end SpinGlasses

@@ -193,47 +193,51 @@ theorem integral_integral_pivot_array_sub_pow_le_of_eq_conv {Ω ι κ F : Type*}
     (fun ω => hint _ _ _) (hfin fun b => ∫ z, (g z - _) ^ (2 * k) ∂(μ b ∗ γ))
 
 /-- **Proposition 4.5.11, one replica: the comparison of `G'` with `Ḡ`.** For the pivot pattern
-array, `β > 0`, a measurable `g` with `|g z| ≤ c₀ (1 + ‖z‖²)` whose mean the noise `γ` moves by a
+array and the images `A (η i)` of its rows under a linear map `A`, `β > 0`, a measurable
+`g` with `|g z| ≤ c₀ (1 + ‖z‖²)` whose mean the noise `γ` moves by a
 constant `C` (`∫ g (x + y) dγ(y) = g x + C`), and every `k`,
 `E ⟨(g - E ⟨g⟩')^(2k)⟩' ≤ E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻`. -/
 theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fintype ι] [Fintype κ]
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
-    {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
+    (A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ) {β : ℝ} (hβ : 0 < β) (h : ι → ℝ)
+    {g : EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y))
       ((stdGaussian (EuclideanSpace ℝ κ)).map fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y))
     (hmean : ∀ x, ∫ y, g (x + y) ∂(stdGaussian (EuclideanSpace ℝ κ)).map
       (fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) = g x + C) (k : ℕ) :
     ∫ ω, ∫ x, (g x - ∫ ω', ∫ y, g y ∂hopfieldMagnetizationGibbs β h
-        patternRows[ζ, ω'] ∂P) ^
+        mappedPatternRows[A; ζ, ω'] ∂P) ^
         (2 * k) ∂hopfieldMagnetizationGibbs β h
-        patternRows[ζ, ω] ∂P ≤
+        mappedPatternRows[A; ζ, ω] ∂P ≤
       ∫ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω'] ∂P) ^
+        mappedPatternRows[A; ζ, ω'] ∂P) ^
         (2 * k) ∂hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω] ∂P := by
+        mappedPatternRows[A; ζ, ω] ∂P := by
   have : Nonempty κ := ⟨k₀⟩
   exact integral_integral_pivot_array_sub_pow_le_of_eq_conv k₀ hpiv
     (fun q => (hlaw q).aemeasurable)
     (μ := fun b => hopfieldMagnetizationGibbs β h fun i =>
-      (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
+      A (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
     (ν := fun b => hopfieldSmoothedGibbs β h fun i =>
-      (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
+      A (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
     (fun b => hopfieldSmoothedGibbs_def β h _) hgi hmean
     (fun b a n => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ hN h hgm hg a n) k
 
 /-- **Proposition 4.5.11, two replicas: the comparison of `G' ⊗ G'` with `Ḡ ⊗ Ḡ`.** For the pivot
-pattern array, `β > 0`, a measurable `g` on pairs with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) whose
+pattern array and the images `A (η i)` of its rows under a linear map `A`, `β > 0`, a
+measurable `g` on pairs with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) whose
 mean the noise `γ ⊗ γ` moves by a constant `C`, and every `k`,
 `E ⟨(g - E ⟨g⟩')^(2k)⟩' ≤ E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻`, the averages being over two replicas. -/
 theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} [Fintype ι]
     [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
-    {β : ℝ} (hβ : 0 < β) (h : ι → ℝ) {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}
-    (hgm : Measurable g) {c₀ : ℝ} (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {C : ℝ}
+    (A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ) {β : ℝ} (hβ : 0 < β) (h : ι → ℝ)
+    {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g) {c₀ : ℝ}
+    (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {C : ℝ}
     (hgi : ∀ x, Integrable (fun y => g (x + y))
       (((stdGaussian (EuclideanSpace ℝ κ)).map
         fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y).prod
@@ -243,24 +247,24 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
       ((stdGaussian (EuclideanSpace ℝ κ)).map fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) =
         g x + C) (k : ℕ) :
     ∫ ω, ∫ x, (g x - ∫ ω', ∫ y, g y ∂(hopfieldMagnetizationGibbs β h
-        patternRows[ζ, ω']).prod
+        mappedPatternRows[A; ζ, ω']).prod
         (hopfieldMagnetizationGibbs β h
-        patternRows[ζ, ω']) ∂P) ^
+        mappedPatternRows[A; ζ, ω']) ∂P) ^
         (2 * k) ∂(hopfieldMagnetizationGibbs β h
-        patternRows[ζ, ω]).prod
+        mappedPatternRows[A; ζ, ω]).prod
         (hopfieldMagnetizationGibbs β h
-        patternRows[ζ, ω]) ∂P ≤
+        mappedPatternRows[A; ζ, ω]) ∂P ≤
       ∫ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂(hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω']).prod
+        mappedPatternRows[A; ζ, ω']).prod
         (hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω']) ∂P) ^
+        mappedPatternRows[A; ζ, ω']) ∂P) ^
         (2 * k) ∂(hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω]).prod
+        mappedPatternRows[A; ζ, ω]).prod
         (hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω]) ∂P := by
+        mappedPatternRows[A; ζ, ω]) ∂P := by
   have : Nonempty κ := ⟨k₀⟩
   let η (b : ι × κ → ℤˣ) (i : ι) : EuclideanSpace ℝ κ :=
-    WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ)
+    A (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ))
   exact integral_integral_pivot_array_sub_pow_le_of_eq_conv k₀ hpiv
     (fun q => (hlaw q).aemeasurable)
     (μ := fun b => (hopfieldMagnetizationGibbs β h (η b)).prod (hopfieldMagnetizationGibbs β h
@@ -326,8 +330,8 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   have hγ := integrable_and_integral_coord_map_smul_stdGaussian (κ := κ) c
   refine ⟨?_, fun j => ?_, ?_⟩
   · -- (4.157)
-    refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
-      (c₀ := 1)
+    refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw (.id ℝ _) hβ0
+      (fun _ => h) (c₀ := 1)
       (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
       (Continuous.measurable (by fun_prop))
       (fun z => (abs_sum_filter_ne_sq_le_norm_sq k₀ z).trans (by linarith))
@@ -335,16 +339,16 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
       (fun x => (integrable_and_integral_offPivotSq_add_of_centered hγ k₀ x).2) k).trans
       (hU.trans (hK K₁ (le_max_left _ _) hK₁))
   · -- (4.158)
-    refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
-      (c₀ := 1)
+    refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw (.id ℝ _) hβ0
+      (fun _ => h) (c₀ := 1)
       (g := fun z => z j) (Continuous.measurable (by fun_prop))
       (fun z => (abs_apply_le_one_add_norm_sq j z).trans_eq (one_mul _).symm)
       (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).1)
       (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).2) k).trans
       ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
   · -- (4.159)
-    refine (integral_integral_magnetizationGibbs_prod_sub_pow_le k₀ hN hpiv hlaw hβ0 (fun _ => h)
-      (c₀ := 1)
+    refine (integral_integral_magnetizationGibbs_prod_sub_pow_le k₀ hN hpiv hlaw (.id ℝ _) hβ0
+      (fun _ => h) (c₀ := 1)
       (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j)
       (Continuous.measurable (by fun_prop))
       (fun p => ?_)
@@ -371,43 +375,48 @@ theorem hopfieldMagnetizationGibbs_map_linearIsometryEquiv {ι E : Type*} [Finty
   rw [Measure.map_map L.continuous.measurable (measurable_of_finite _)]
   rfl
 
-/-- **Sign symmetry: `E ⟨z_j⟩' = 0` off the pivot.** For the pivot pattern array,
-any `β` and field `h`, and a column `j ≠ k₀`, flipping the signs of column `j` preserves
-the law of the array and reflects `G'` in the coordinate `z_j`, so `E ⟨z_j⟩' = 0`. -/
+/-- **Sign symmetry: `E ⟨z_j⟩' = 0` off the pivot.** For the pivot pattern array, the
+rows with all coordinates except `k₀` multiplied by `s`, any `β` and field `h`, and a column
+`j ≠ k₀`, flipping the signs of column `j` preserves the law of the array and reflects `G'` in the
+coordinate `z_j`, so `E ⟨z_j⟩' = 0`. -/
 theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [Fintype ι]
     [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
-    (β : ℝ) (h : ι → ℝ) {j : κ} (hj : j ≠ k₀) :
+    [DecidableEq κ] (s : ℝ) (β : ℝ) (h : ι → ℝ) {j : κ} (hj : j ≠ k₀) :
     ∫ ω, ∫ z, z j ∂hopfieldMagnetizationGibbs β h
-      patternRows[ζ, ω] ∂P = 0 := by
+      scaledPatternRows[k₀, s; ζ, ω] ∂P = 0 := by
   classical
-  let s : κ → ℤˣ := fun l => if l = j then -1 else 1
-  have hs : s k₀ = 1 := by simp [s, Ne.symm hj]
+  let ε : κ → ℤˣ := fun l => if l = j then -1 else 1
+  have hε : ε k₀ = 1 := by simp [ε, Ne.symm hj]
   let R : EuclideanSpace ℝ κ ≃ₗᵢ[ℝ] EuclideanSpace ℝ κ := LinearIsometryEquiv.piLpCongrRight 2
     fun l => if l = j then LinearIsometryEquiv.neg ℝ else LinearIsometryEquiv.refl ℝ ℝ
   have hRj : ∀ z : EuclideanSpace ℝ κ, R z j = -z j := fun z => by
     simp [R, LinearIsometryEquiv.piLpCongrRight_apply]
-  have hrows : ∀ a : ι × κ → ℤˣ, (fun i => (WithLp.toLp 2 fun l =>
-      ((arrayColumnEquiv (Equiv.refl κ) s a (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) =
-      fun i => R (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := fun a => by
+  have hrows : ∀ a : ι × κ → ℤˣ, (fun i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+      (WithLp.toLp 2 fun l => ((arrayColumnEquiv (Equiv.refl κ) ε a (i, l) : ℤ) : ℝ))) =
+      fun i => R (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+        (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ))) := fun a => by
     funext i
     apply WithLp.ofLp_injective
     funext l
     by_cases hl : l = j
     · subst hl
-      simp [R, s, arrayColumnEquiv_apply, LinearIsometryEquiv.piLpCongrRight_apply]
-    · simp [R, s, hl, arrayColumnEquiv_apply, LinearIsometryEquiv.piLpCongrRight_apply]
+      simp [R, ε, arrayColumnEquiv_apply, LinearIsometryEquiv.piLpCongrRight_apply,
+        axisScaling_single_apply, hj]
+    · simp [R, ε, hl, arrayColumnEquiv_apply, LinearIsometryEquiv.piLpCongrRight_apply,
+        axisScaling_single_apply]
   let Φ : (ι × κ → ℤˣ) → ℝ := fun a => ∫ z, z j ∂hopfieldMagnetizationGibbs β h
-    (fun i => (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
-  have hflip : ∀ a, Φ (arrayColumnEquiv (Equiv.refl κ) s a) = -Φ a := fun a => by
+    (fun i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+      (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ)))
+  have hflip : ∀ a, Φ (arrayColumnEquiv (Equiv.refl κ) ε a) = -Φ a := fun a => by
     simp only [Φ]
     rw [hrows, hopfieldMagnetizationGibbs_map_linearIsometryEquiv,
       integral_map R.continuous.measurable.aemeasurable (by fun_prop)]
     simp only [hRj, integral_neg]
-  have key := integral_comp_arrayColumnEquiv_eq_of_pivot k₀ hpiv hind hlaw (Equiv.refl κ) s
-    rfl hs Φ
+  have key := integral_comp_arrayColumnEquiv_eq_of_pivot k₀ hpiv hind hlaw (Equiv.refl κ) ε
+    rfl hε Φ
   simp only [hflip, integral_neg] at key
   change ∫ ω, Φ (fun p => ζ p ω) ∂P = 0
   linarith
@@ -436,7 +445,9 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN j hj
   have h1 := hK' k₀ hpiv hind hlaw hN hload k hk hkN
   have h2 := h1.2.1 j
-  rw [integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw β _ hj] at h2
-  simpa only [sub_zero] using h2
+  have h3 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw 1 β
+    (fun _ => h) hj
+  simp only [axisScaling_one, ContinuousLinearMap.id_apply] at h3
+  simpa only [h3, sub_zero] using h2
 
 end SpinGlasses

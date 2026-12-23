@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PolynomialApproximation
@@ -340,6 +341,15 @@ theorem exists_continuousMap_integral_pow_mul_integral_pi_gaussian {R : Type*} [
   rw [Fintype.card_fin] at hpow
   exact hpow
 
+/-- A continuous function of the values of a jointly measurable field at the points `(s, i)`, for
+all `i` in a countable set, is jointly measurable. -/
+private theorem measurable_comp_curry_left {κ S Ω : Type*} [Countable κ] [MeasurableSpace S]
+    [MeasurableSpace κ] [MeasurableSpace Ω] {A : (κ → ℝ) → ℝ} (hA : Continuous A)
+    {g : S × κ → Ω → ℝ} (hgm : Measurable (uncurry g)) :
+    Measurable fun x : S × Ω => A (fun i => g (x.1, i) x.2) :=
+  hA.measurable.comp (measurable_pi_iff.2 fun _ =>
+    hgm.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd))
+
 omit [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X]
   [TopologicalSpace.MetrizableSpace O] in
 /-- The normalizer `(d, ω) ↦ ∫ A(g(s, ·)(ω)) dG_d(s)` and the weighted replica average
@@ -355,9 +365,7 @@ theorem stronglyMeasurable_normalizer_replicaAverage {R S D Ω : Type*} [Fintype
         ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) p.2) *
           ∏ r : R, A (fun i => g (σ r, i) p.2) ∂(Measure.pi fun _ => G p.1)) := by
   have := Fintype.ofFinite κ
-  have hAg : Measurable fun x : S × Ω => A (fun i => g (x.1, i) x.2) :=
-    hA.measurable.comp (measurable_pi_iff.2 fun i =>
-      hgm.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd))
+  have hAg := measurable_comp_curry_left hA hgm
   have : ∀ p : D × Ω, IsZeroOrProbabilityMeasure (G p.1) := fun _ => inferInstance
   have : ∀ p : D × Ω, IsZeroOrProbabilityMeasure (Measure.pi fun _ : R => G p.1) :=
     fun _ => inferInstance
@@ -428,23 +436,18 @@ theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fint
   let W : D × Ω → ℝ := fun p =>
     ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) p.2) *
       ∏ r : R, A (fun i => g (σ r, i) p.2) ∂(Measure.pi fun _ => G p.1)
-  have hAg : Measurable fun x : S × Ω => A (fun i => g (x.1, i) x.2) :=
-    hA.measurable.comp (measurable_pi_iff.2 fun i =>
-      hgm.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd))
+  have hAg := measurable_comp_curry_left hA hgm
   obtain ⟨hZ_m, hW_m⟩ := stronglyMeasurable_normalizer_replicaAverage hobs hA hF hq hG hgm
-  have hZ_mem : ∀ p, Z p ∈ Icc c C := fun p => by
-    have hint_A : Integrable (fun s => A (fun i => g (s, i) p.2)) (G p.1) :=
-      .of_bound (hAg.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable C
-        (ae_of_all _ fun s => by rw [Real.norm_eq_abs]; exact hA_bd _)
-    exact ⟨by simpa using integral_mono (integrable_const c) hint_A fun s => hAc _,
-      by simpa using integral_mono hint_A (integrable_const C) fun s => hAC _⟩
+  have hZ_mem (p) : Z p ∈ Icc c C := integral_mem_Icc_of_ae_mem_Icc
+    (hAg.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable
+      (ae_of_all _ fun s => ⟨hAc _, hAC _⟩)
   have hW_bd : ∀ p, |W p| ≤ M * C ^ Fintype.card R := fun p =>
     abs_integral_le_of_forall_abs_le _ fun σ => (abs_mul _ _).trans_le <|
       mul_le_mul (hM _) ((Finset.univ.abs_prod_le_pow_card fun r _ => hA_bd _).trans_eq
         (by simp)) (abs_nonneg _) hM0
   have hint := fun {ψ : ℝ → ℝ} (hψ : ContinuousOn ψ (Icc c C)) =>
     integrable_comp_smul_of_continuousOn (ν := μ.prod P) hcC hZ_m.aestronglyMeasurable
-      hW_m.aestronglyMeasurable hZ_mem (fun p => (Real.norm_eq_abs _).trans_le (hW_bd p)) hψ
+      hW_m.aestronglyMeasurable hZ_mem hW_bd hψ
   have hval : Ψn n Λ = ∑ k ∈ Finset.range ((poly n).natDegree + 1),
       (poly n).coeff k • ∫ p, Z p ^ k • W p ∂(μ.prod P) := by
     dsimp only [Ψn, ContinuousMap.coe_mk]
@@ -456,8 +459,7 @@ theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fint
     integral_prod _ (hint hφ)
   rw [dist_eq_norm, hval, ← htarget]
   refine (norm_integral_comp_smul_sub_sum_coeff_smul_le hcC hZ_m.aestronglyMeasurable
-    hW_m.aestronglyMeasurable hZ_mem (fun p => (Real.norm_eq_abs _).trans_le (hW_bd p)) hφ
-    fun z hz => (hpoly_err n z hz).le).trans ?_
+    hW_m.aestronglyMeasurable hZ_mem hW_bd hφ fun z hz => (hpoly_err n z hz).le).trans ?_
   rw [probReal_univ, mul_one, div_mul_eq_mul_div, div_le_iff₀ hscale]
   nlinarith [hε_pos n]
 

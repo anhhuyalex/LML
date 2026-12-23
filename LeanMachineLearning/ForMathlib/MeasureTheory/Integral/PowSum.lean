@@ -17,7 +17,8 @@ public import Mathlib.Probability.Moments.Variance
 * `ProbabilityTheory.integral_norm_add_pow_le`: `E ‖X + Y‖^p ≤ 2^{p-1} (E ‖X‖^p + E ‖Y‖^p)` in
   any normed group;
 * `ProbabilityTheory.integral_add_pow_two_mul_le`: even moments of a sum
-  (`integral_add_pow_two_mul_le_four_pow_mul`: `E (X + Y)^{2k} ≤ 4^k C` from a common bound `C`).
+  (`integral_add_pow_two_mul_le_four_pow_mul`: `E (X + Y)^{2k} ≤ 4^k C` from a common bound `C`;
+  `integral_sub_sub_integral_pow_two_mul_le`: the same for centred moments of `X - Y`).
 -/
 
 @[expose] public section
@@ -159,5 +160,23 @@ theorem integral_add_pow_two_mul_le_four_pow_mul {Ω : Type*} [MeasurableSpace �
     (by positivity)).trans_eq ?_)⟩
   rw [← two_mul, ← mul_assoc, ← pow_succ, show 2 * k - 1 + 1 = 2 * k by omega, pow_mul]
   norm_num
+
+/-- Centred even moments of a difference: if the `2 k`-th centred moments of `X` and `Y` are at most
+`C`, then that of `X - Y` is at most `4 ^ k C`. -/
+theorem integral_sub_sub_integral_pow_two_mul_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X Y : Ω → ℝ} (hX : Integrable X μ) (hY : Integrable Y μ) {k : ℕ} (hk : k ≠ 0)
+    (hXi : Integrable (fun ω => (X ω - ∫ ω', X ω' ∂μ) ^ (2 * k)) μ)
+    (hYi : Integrable (fun ω => (Y ω - ∫ ω', Y ω' ∂μ) ^ (2 * k)) μ) {C : ℝ}
+    (hXC : ∫ ω, (X ω - ∫ ω', X ω' ∂μ) ^ (2 * k) ∂μ ≤ C)
+    (hYC : ∫ ω, (Y ω - ∫ ω', Y ω' ∂μ) ^ (2 * k) ∂μ ≤ C) :
+    ∫ ω, (X ω - Y ω - ∫ ω', (X ω' - Y ω') ∂μ) ^ (2 * k) ∂μ ≤ 4 ^ k * C := by
+  have h := (integral_add_pow_two_mul_le_four_pow_mul (X := fun ω => X ω - ∫ ω', X ω' ∂μ)
+    (Y := fun ω => -(Y ω - ∫ ω', Y ω' ∂μ)) (hX.1.sub aestronglyMeasurable_const)
+    (hY.1.sub aestronglyMeasurable_const).neg hk hXi
+    (by simpa only [(even_two_mul k).neg_pow] using hYi) hXC
+    (by simpa only [(even_two_mul k).neg_pow] using hYC)).2
+  rw [integral_sub hX hY]
+  refine (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => ?_))).trans h
+  ring
 
 end ProbabilityTheory

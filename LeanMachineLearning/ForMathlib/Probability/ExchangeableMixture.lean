@@ -15,6 +15,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.ProductKernel
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Mixtures of i.i.d. sequences are exchangeable
@@ -23,7 +24,8 @@ If `ν ω` is a probability measure on `X` depending measurably on a parameter `
 `ω ↦ infinitePi (fun _ => ν ω)` is a measurable family of probability measures on `ι → X`
 (`measurable_infinitePi_const`).  Relabelling the coordinates along an injection `f : ι → κ`, for
 example a permutation, maps the product over `κ` to the product over `ι`
-(`measurePreserving_comp_infinitePi`), hence also the mixture `P.bind (fun ω => infinitePi ...)`
+(`TauCeti.measurePreserving_infinitePi_comp_of_injective`), hence also the mixture
+`P.bind (fun ω => infinitePi ...)`
 (`measurePreserving_comp_bind_infinitePi`): a mixture of i.i.d. sequences is exchangeable.
 
 This is the easy half of de Finetti's theorem.  In spin glasses `ν ω` is the Gibbs measure of the
@@ -39,8 +41,6 @@ annealed law `𝔼 G^{⊗∞}`.
   a measurable family of probability measures, or of its mixture, with a fixed measure.
 * `ProbabilityTheory.exists_kernel_infinitePi`: the product of a measurable family of
   probability measures, as a Markov kernel.
-* `MeasureTheory.Measure.measurePreserving_comp_infinitePi`: relabelling an i.i.d. family along an
-  injection gives an i.i.d. family.
 * `MeasureTheory.Measure.map_infinitePi_pair_of_disjoint`: the joint law of two restrictions of an
   independent family to disjoint index sets is the product law.
 * `MeasureTheory.Measure.map_compProd_eq_bind`: the joint law of a random variable and a point
@@ -130,26 +130,15 @@ theorem _root_.ProbabilityTheory.exists_kernel_infinitePi {ν : ι → Ω → Me
     ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi fun i => ν i ω))⟩,
     fun _ => rfl⟩
 
-/-- Relabelling the coordinates of an i.i.d. family along an injective map, for example a
-permutation of the indices, gives an i.i.d. family with the same one-coordinate law. -/
-theorem measurePreserving_comp_infinitePi {κ : Type*} (ν : Measure X) [IsProbabilityMeasure ν]
-    {f : ι → κ} (hf : Function.Injective f) :
-    MeasurePreserving (fun σ : κ → X => σ ∘ f) (Measure.infinitePi fun _ : κ => ν)
-      (Measure.infinitePi fun _ : ι => ν) :=
-  ⟨measurable_pi_iff.2 fun i => measurable_pi_apply (f i),
-    map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hf⟩
-
 /-- **Finite marginals of an i.i.d. family:** restricting `infinitePi (fun _ : κ => ν)` along an
 injective map `f : ι → κ` from a finite type gives `Measure.pi (fun _ : ι => ν)`.  For `f = Fin.val`
 this is the law of the first `n` coordinates of an i.i.d. sequence. -/
 theorem measurePreserving_restrict_infinitePi {κ : Type*} [Fintype ι] (ν : Measure X)
     [IsProbabilityMeasure ν] {f : ι → κ} (hf : Function.Injective f) :
     MeasurePreserving (fun (σ : κ → X) (i : ι) => σ (f i))
-      (Measure.infinitePi fun _ : κ => ν) (Measure.pi fun _ : ι => ν) where
-  measurable := measurable_pi_iff.2 fun i => measurable_pi_apply (f i)
-  map_eq := by
-    rw [Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : κ => ν) hf,
-      Measure.infinitePi_eq_pi]
+      (Measure.infinitePi fun _ : κ => ν) (Measure.pi fun _ : ι => ν) := by
+  simpa only [Measure.infinitePi_eq_pi] using
+    TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ : κ => ν) hf
 
 /-- Restricting an i.i.d. sequence to its first `n` elements, indexed by `Fin n`, gives
 `Measure.pi fun _ : Fin n => ν`: the case `f = Fin.val` of
@@ -179,7 +168,8 @@ theorem measurePreserving_comp_bind_infinitePi {κ : Type*} {P : Measure Ω} {ν
   map_eq := by
     rw [map_bind (measurable_infinitePi_const hν).aemeasurable
       (Measurable.aemeasurable (by fun_prop))]
-    exact congrArg _ (funext fun ω => (measurePreserving_comp_infinitePi (ν ω) hf).map_eq)
+    exact congrArg _ (funext fun ω =>
+      (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν ω) hf).map_eq)
 
 /-- **A family of images of finite measures is measurable** when the measures are measurable in
 the parameter and the maps are jointly measurable in the parameter and the point. This is

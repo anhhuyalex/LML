@@ -22,16 +22,15 @@ For the cavity path (3.61) the last spin `ε` satisfies `ν_t (exp (ε² / K)) �
 `f' (0)`, where `f` is the logarithm of the partition function of the other spins; and `f' (0)`
 is a Gaussian linear form in the couplings of the last spin.
 
-All statements are for one potential `u_k` per constraint. Lemma 3.2.6 is the case `u_k = u`, and
-Eq. (3.100), for the auxiliary Hamiltonian (3.99) in which one constraint is smoothed, is another
-case. For `u_k = u` the Hamiltonian is `shcherbinaTirozziCavityHamiltonian`; its measurability,
-integrability and convexity are restated because many files use them in that form.
+All statements are for one potential `u k` per constraint. Lemma 3.2.6 is the case in which the
+`u k` are equal, and Eq. (3.100), for the auxiliary Hamiltonian (3.99) in which one constraint is
+smoothed, is another case.
 
 ## Main results
 
-* `SpinGlasses.integral_exp_sq_shcherbinaTirozziCavity_indexed_sub_le_four`: Eq. (3.87).
-* `SpinGlasses.abs_integral_shcherbinaTirozziCavity_indexed_last_le`: Eq. (3.86).
-* `SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le`: Lemma 3.2.6.
+* `SpinGlasses.integral_exp_sq_shcherbinaTirozziCavity_sub_le_four`: Eq. (3.87).
+* `SpinGlasses.abs_integral_shcherbinaTirozziCavityGibbs_last_le`: Eq. (3.86).
+* `SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_last_le`: Lemma 3.2.6.
 
 ## References
 
@@ -49,15 +48,12 @@ local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 
-/-- Joint measurability of a cavity Hamiltonian with constraint-indexed potentials `u_k`. -/
-theorem measurable_shcherbinaTirozziCavity_indexed (κ h r rBar t : ℝ) {u_k : Fin M → ℝ → ℝ}
-    (hu : ∀ k, Measurable (u_k k)) :
+/-- The cavity Hamiltonian is jointly measurable in the field `y`, the disorder and the
+configuration. -/
+theorem measurable_shcherbinaTirozziCavityHamiltonian (κ h r rBar t : ℝ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, Measurable (u k)) :
     Measurable fun p : (ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ^(N + 1) =>
-      κ * ‖p.2‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, p.1.2.1 k i.castSucc * p.2 i.castSucc) +
-          Real.sqrt t * (p.1.2.1 k (Fin.last N) * p.2 (Fin.last N))))) -
-        h * (∑ i, p.1.2.2 i * p.2 i) - p.2 (Fin.last N) * (Real.sqrt (1 - t) * p.1.1) +
-        (1 - t) * (r - rBar) * p.2 (Fin.last N) ^ 2 / 2 := by
+      shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 := by
   have hσ : ∀ i : Fin (N + 1), Measurable fun p :
       (ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ^(N + 1) => p.2 i := fun i =>
     ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable).comp measurable_snd
@@ -71,7 +67,7 @@ theorem measurable_shcherbinaTirozziCavity_indexed (κ h r rBar t : ℝ) {u_k : 
       (measurable_snd.comp (measurable_snd.comp measurable_fst))
   have hfield : ∀ k : Fin M, Measurable fun p :
       (ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ^(N + 1) =>
-      u_k k ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, p.1.2.1 k i.castSucc * p.2 i.castSucc) +
+      u k ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, p.1.2.1 k i.castSucc * p.2 i.castSucc) +
         Real.sqrt t * (p.1.2.1 k (Fin.last N) * p.2 (Fin.last N)))) := fun k =>
     (hu k).comp (((Finset.measurable_sum _ fun i _ => (hg k _).mul (hσ _)).add
       (((hg k _).mul (hσ _)).const_mul _)).const_mul _)
@@ -90,24 +86,12 @@ theorem measurable_shcherbinaTirozziCavity_indexed (κ h r rBar t : ℝ) {u_k : 
     (((hσ _).pow_const 2).const_mul _).div_const _
   exact (((hq.sub hsum).sub hlin).sub hy).add hlast
 
-/-- The cavity Hamiltonian is jointly measurable in the field `y`, the disorder and the
-configuration. -/
-theorem measurable_shcherbinaTirozziCavityHamiltonian (κ h r rBar t : ℝ) {u : ℝ → ℝ}
-    (hu : Measurable u) :
-    Measurable fun p : (ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ^(N + 1) =>
-      shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 :=
-  measurable_shcherbinaTirozziCavity_indexed κ h r rBar t (fun _ => hu)
-
-/-- The cavity Hamiltonian with one potential per constraint, split into the energy of the first `N`
-spins, at the value `ε` of the last one, and a one-dimensional quadratic energy. -/
-theorem neg_shcherbinaTirozziCavity_indexed_split (κ h r rBar t y : ℝ) (u_k : Fin M → ℝ → ℝ)
+/-- The cavity Hamiltonian, split into the energy of the first `N` spins, at the value `ε` of the
+last one, and a one-dimensional quadratic energy. -/
+theorem neg_shcherbinaTirozziCavityHamiltonian_split (κ h r rBar t y : ℝ) (u : Fin M → ℝ → ℝ)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
-    -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-          Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-        h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-        (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2) =
-      ((∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ * (∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ =
+      ((∑ k, u k ((Real.sqrt (N + 1))⁻¹ * (∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
             (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) * σ (Fin.last N))) +
           (h * (∑ i : Fin N, g₀ i.castSucc * σ i.castSucc) -
             κ * ∑ i : Fin N, σ i.castSucc ^ 2)) +
@@ -121,42 +105,29 @@ theorem neg_shcherbinaTirozziCavity_indexed_split (κ h r rBar t y : ℝ) (u_k :
         (Real.sqrt (N + 1))⁻¹ * (∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
           (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) * σ (Fin.last N) :=
     fun k => by ring
-  simp only [hfield, hnorm, Fin.sum_univ_castSucc (fun i => g₀ i * σ i)]
+  simp only [shcherbinaTirozziCavityHamiltonian_def, hfield, hnorm,
+    Fin.sum_univ_castSucc (fun i => g₀ i * σ i)]
   ring
 
-/-- The cavity Hamiltonian with one potential per constraint is measurable in the configuration. -/
-theorem measurable_shcherbinaTirozziCavity_indexed_apply (κ h r rBar t y : ℝ) {u_k : Fin M → ℝ → ℝ}
-    (hu : ∀ k, Measurable (u_k k)) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
+/-- The cavity Hamiltonian is measurable in the configuration. -/
+theorem measurable_shcherbinaTirozziCavityHamiltonian_apply (κ h r rBar t y : ℝ)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (g : Fin M → Fin (N + 1) → ℝ)
+    (g₀ : Fin (N + 1) → ℝ) :
     Measurable fun σ : ℝ^(N + 1) =>
-      κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-          Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-        h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-        (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2 := by
+      shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ := by
   have hm : Measurable fun σ : ℝ^(N + 1) => ((y, (g, g₀)), σ) := measurable_prodMk_left
-  have h1 := (measurable_shcherbinaTirozziCavity_indexed κ h r rBar t hu).comp hm
+  have h1 := (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hu).comp hm
   simpa only [Function.comp_def] using h1
 
-/-- The cavity Hamiltonian is measurable in the configuration. -/
-theorem measurable_shcherbinaTirozziCavityHamiltonian_apply (κ h r rBar t y : ℝ) {u : ℝ → ℝ}
-    (hu : Measurable u) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
-    Measurable fun σ : ℝ^(N + 1) =>
-      shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ :=
-  measurable_shcherbinaTirozziCavity_indexed_apply κ h r rBar t y (fun _ => hu) g g₀
-
-/-- For `κ > 0`, `u_k ≤ 0` and `(1 - t) (r - r̄) ≥ 0` the cavity Boltzmann weight with one potential
-per constraint is integrable. -/
-theorem integrable_exp_neg_shcherbinaTirozziCavity_indexed {κ h r rBar t y : ℝ} (hκ : 0 < κ)
-    (hq : 0 ≤ (1 - t) * (r - rBar)) {u_k : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u_k k))
-    (hu0 : ∀ k x, u_k k x ≤ 0) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
-    Integrable fun σ : ℝ^(N + 1) => Real.exp
-      (-(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-          ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-            Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-          h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-          (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2)) := by
+/-- For `κ > 0`, `u k ≤ 0` and `(1 - t) (r - r̄) ≥ 0` the cavity Boltzmann weight is
+integrable. -/
+theorem integrable_exp_neg_shcherbinaTirozziCavityHamiltonian {κ h r rBar t y : ℝ} (hκ : 0 < κ)
+    (hq : 0 ≤ (1 - t) * (r - rBar)) {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k))
+    (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
+    Integrable fun σ : ℝ^(N + 1) =>
+      Real.exp (-shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) := by
   obtain ⟨U, hU⟩ : ∃ U : ℝ^(N + 1) → ℝ, ∀ σ, U σ =
-      (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+      (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
           Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
         (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2 := ⟨_, fun _ => rfl⟩
   have hσ : ∀ i : Fin (N + 1), Measurable fun σ : ℝ^(N + 1) => σ i := fun i =>
@@ -175,40 +146,29 @@ theorem integrable_exp_neg_shcherbinaTirozziCavity_indexed {κ h r rBar t y : �
   refine (integrable_exp_add_neg_mul_sq_norm_add_inner hUm hU0 hκ
     (WithLp.toLp 2 fun i => h * g₀ i + if i = Fin.last N then Real.sqrt (1 - t) * y else 0)).congr
     (ae_of_all _ fun σ => congrArg Real.exp ?_)
-  rw [hU, EuclideanSpace.inner_toLp_mul_add_ite]
+  rw [hU, EuclideanSpace.inner_toLp_mul_add_ite, shcherbinaTirozziCavityHamiltonian_def]
   ring
 
-/-- For `κ > 0`, `u ≤ 0` and `(1 - t) (r - r̄) ≥ 0` the cavity Boltzmann weight is
-integrable. -/
-theorem integrable_exp_neg_shcherbinaTirozziCavityHamiltonian {κ h r rBar t y : ℝ} (hκ : 0 < κ)
-    (hq : 0 ≤ (1 - t) * (r - rBar)) {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0)
-    (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
-    Integrable fun σ : ℝ^(N + 1) =>
-      Real.exp (-shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) :=
-  integrable_exp_neg_shcherbinaTirozziCavity_indexed hκ hq (fun _ => hu) (fun _ => hu0) g g₀
-
 /-- The cavity Gibbs measure is a probability measure whenever `κ > 0`, `r̄ ≤ r`, `t ≤ 1`,
-`u` is measurable and `u ≤ 0`. -/
+the `u k` are measurable and `u k ≤ 0`. -/
 theorem isProbabilityMeasure_shcherbinaTirozziCavityGibbs {κ h r rBar t y : ℝ} (hκ : 0 < κ)
-    (hrr : rBar ≤ r) (ht1 : t ≤ 1) {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0)
+    (hrr : rBar ≤ r) (ht1 : t ≤ 1) {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k))
+    (hu0 : ∀ k x, u k x ≤ 0)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
     IsProbabilityMeasure ((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) :=
   isProbabilityMeasure_tilted (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ
     (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) hu hu0 g g₀)
 
-/-- The cavity Hamiltonian with one concave potential per constraint is uniformly midpoint convex
-when `(1 - t) (r - r̄) ≥ 0`. -/
-theorem shcherbinaTirozziCavity_indexed_midpoint_gap (κ h : ℝ) {r rBar t : ℝ} (y : ℝ)
-    (hq : 0 ≤ (1 - t) * (r - rBar)) {u_k : Fin M → ℝ → ℝ}
-    (hu : ∀ k, ConcaveOn ℝ Set.univ (u_k k)) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)
-    {H : ℝ^(N + 1) → ℝ} (hH' : ∀ σ, H σ =
-      κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-          Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-        h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-        (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2) (x z : ℝ^(N + 1)) :
-    κ * ‖(1 / 2 : ℝ) • (x - z)‖ ^ 2 ≤ (H x + H z) / 2 - H ((1 / 2 : ℝ) • (x + z)) := by
+/-- The cavity Hamiltonian is uniformly midpoint convex when the `u k` are concave and
+`(1 - t) (r - r̄) ≥ 0`. -/
+theorem shcherbinaTirozziCavityHamiltonian_midpoint_gap (κ h : ℝ) {r rBar t : ℝ} (y : ℝ)
+    (hq : 0 ≤ (1 - t) * (r - rBar)) {u : Fin M → ℝ → ℝ} (hu : ∀ k, ConcaveOn ℝ Set.univ (u k))
+    (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (x z : ℝ^(N + 1)) :
+    κ * ‖(1 / 2 : ℝ) • (x - z)‖ ^ 2 ≤
+      (shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ x +
+          shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ z) / 2 -
+        shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ ((1 / 2 : ℝ) • (x + z)) := by
   obtain ⟨m, hm⟩ : ∃ m : ℝ^(N + 1), m = (1 / 2 : ℝ) • (x + z) := ⟨_, rfl⟩
   rw [← hm]
   have hmi : ∀ i, m i = (x i + z i) / 2 := fun i => by
@@ -216,9 +176,11 @@ theorem shcherbinaTirozziCavity_indexed_midpoint_gap (κ h : ℝ) {r rBar t : �
   obtain ⟨S, hS⟩ : ∃ S : ℝ^(N + 1) → Fin M → ℝ, ∀ σ k, S σ k =
       (Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
         Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))) := ⟨_, fun _ _ => rfl⟩
-  have hH : ∀ σ : ℝ^(N + 1), H σ = κ * ‖σ‖ ^ 2 - (∑ k, u_k k (S σ k)) -
+  have hH : ∀ σ : ℝ^(N + 1), shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ =
+      κ * ‖σ‖ ^ 2 - (∑ k, u k (S σ k)) -
       h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-      (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2 := fun σ => by simp only [hH', hS]
+      (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2 := fun σ => by
+    simp only [shcherbinaTirozziCavityHamiltonian_def, hS]
   have hsum : ∑ i, g₀ i * m i = ((∑ i, g₀ i * x i) + ∑ i, g₀ i * z i) / 2 := by
     rw [← Finset.sum_add_distrib, Finset.sum_div]
     exact Finset.sum_congr rfl fun i _ => by rw [hmi]; ring
@@ -229,7 +191,7 @@ theorem shcherbinaTirozziCavity_indexed_midpoint_gap (κ h : ℝ) {r rBar t : �
       rw [← Finset.sum_add_distrib, Finset.sum_div]
       exact Finset.sum_congr rfl fun i _ => by rw [hmi]; ring
     rw [hS, hS, hS, h1, hmi]; ring
-  have hconc : ∑ k, (u_k k (S x k) + u_k k (S z k)) / 2 ≤ ∑ k, u_k k (S m k) :=
+  have hconc : ∑ k, (u k (S x k) + u k (S z k)) / 2 ≤ ∑ k, u k (S m k) :=
     Finset.sum_le_sum fun k _ => by
       rw [hSm]
       have := (hu k).2 (Set.mem_univ (S x k)) (Set.mem_univ (S z k))
@@ -247,47 +209,27 @@ theorem shcherbinaTirozziCavity_indexed_midpoint_gap (κ h : ℝ) {r rBar t : �
   rw [hmi (Fin.last N)] at hquad
   linear_combination hconc + hquad / 2
 
-/-- The cavity Hamiltonian is uniformly midpoint convex when `u` is concave and
-`(1 - t) (r - r̄) ≥ 0`. -/
-theorem shcherbinaTirozziCavityHamiltonian_midpoint_gap (κ h : ℝ) {r rBar t : ℝ} (y : ℝ)
-    (hq : 0 ≤ (1 - t) * (r - rBar)) {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u)
-    (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (x z : ℝ^(N + 1)) :
-    κ * ‖(1 / 2 : ℝ) • (x - z)‖ ^ 2 ≤
-      (shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ x +
-          shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ z) / 2 -
-        shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ ((1 / 2 : ℝ) • (x + z)) :=
-  shcherbinaTirozziCavity_indexed_midpoint_gap κ h y hq (fun _ => hu) g g₀ (fun _ => rfl) x z
-
 /-- **Eq. (3.87), with one potential per constraint:** Maurey's inequality for the last spin of the
 cavity system, `⟨exp (κ (ε - ⟨ε⟩)² / 8)⟩ ≤ 4`. -/
-theorem integral_exp_sq_shcherbinaTirozziCavity_indexed_sub_le_four {κ h r rBar t y : ℝ}
+theorem integral_exp_sq_shcherbinaTirozziCavity_sub_le_four {κ h r rBar t y : ℝ}
     (hκ : 0 < κ)
-    (hq : 0 ≤ (1 - t) * (r - rBar)) {u_k : Fin M → ℝ → ℝ}
-    (hu : ∀ k, ConcaveOn ℝ Set.univ (u_k k)) (hu0 : ∀ k x, u_k k x ≤ 0)
+    (hq : 0 ≤ (1 - t) * (r - rBar)) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
     ∀ G : Measure (ℝ^(N + 1)),
-      G = volume.tilted (fun σ => -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-        ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-          Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-        h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-        (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2)) →
+      G = volume.tilted (fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) →
       Integrable (fun σ => Real.exp (κ / 8 * (σ (Fin.last N) -
           ∫ τ, τ (Fin.last N) ∂G) ^ 2)) G ∧
         ∫ σ, Real.exp (κ / 8 * (σ (Fin.last N) - ∫ τ, τ (Fin.last N) ∂G) ^ 2) ∂G ≤ 4 := by
   intro G hG
-  have hum : ∀ k, Measurable (u_k k) := fun k => (hu k).measurable_of_univ
+  have hum : ∀ k, Measurable (u k) := fun k => (hu k).measurable_of_univ
   have hlip : ∀ x z : ℝ^(N + 1), |x (Fin.last N) - z (Fin.last N)| ≤ 1 * ‖x - z‖ :=
     fun x z => by rw [one_mul, ← Real.norm_eq_abs]; exact PiLp.norm_apply_le (x - z) (Fin.last N)
   have key := integral_exp_sq_sub_integral_le_four (μ₀ := volume) (C := Set.univ)
-    (H := fun σ : ℝ^(N + 1) => κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-      ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-        Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-      h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-      (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2)
+    (H := fun σ : ℝ^(N + 1) => shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)
     convex_univ MeasurableSet.univ (NeZero.ne _)
-    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavity_indexed hκ hq hum hu0 g g₀))
-    (fun x _ z _ => shcherbinaTirozziCavity_indexed_midpoint_gap κ h y hq hu g g₀
-      (fun _ => rfl) x z)
+    (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq hum hu0 g g₀))
+    (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq hu g g₀ x z)
     hκ
     (f := fun σ => σ (Fin.last N)) one_pos (fun x _ z _ => hlip x z)
   simp only [Measure.restrict_univ, one_pow, mul_one] at key
@@ -297,27 +239,23 @@ theorem integral_exp_sq_shcherbinaTirozziCavity_indexed_sub_le_four {κ h r rBar
 /-- **Eq. (3.86), with one potential per constraint:** the mean of the last spin is controlled by
 its external field and by the derivative at `0` of the logarithm of the partition function of the
 other spins: `|⟨ε⟩| ≤ (2 κ)^{-1/2} + |f' (0) + h g_N + √(1 - t) y| / (2 κ)`, where
-`f' (0) = ∑ k, (N + 1)^{-1/2} √t g_{N k} ⟨u_k' (S_{k, 0})⟩`. The average in `f' (0)` is for the
+`f' (0) = ∑ k, (N + 1)^{-1/2} √t g_{N k} ⟨u' (S_{k, 0})⟩`. The average in `f' (0)` is for the
 Gibbs measure `ν` of the first `N` spins. -/
-theorem abs_integral_shcherbinaTirozziCavity_indexed_last_le {κ h r rBar t y D : ℝ} (hκ : 0 < κ)
-    (hq : 0 ≤ (1 - t) * (r - rBar)) {u_k : Fin M → ℝ → ℝ}
-    (hu : ∀ k, ConcaveOn ℝ Set.univ (u_k k)) (hu0 : ∀ k x, u_k k x ≤ 0)
-    (hud : ∀ k, Differentiable ℝ (u_k k)) (hD : ∀ k x, |deriv (u_k k) x| ≤ D)
+theorem abs_integral_shcherbinaTirozziCavityGibbs_last_le {κ h r rBar t y D : ℝ} (hκ : 0 < κ)
+    (hq : 0 ≤ (1 - t) * (r - rBar)) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (hud : ∀ k, Differentiable ℝ (u k)) (hD : ∀ k x, |deriv (u k) x| ≤ D)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) {ν : Measure (Fin N → ℝ)}
     (hν : ν = volume.tilted fun ρ =>
-      (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
+      (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
         (h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)) :
     |∫ σ, σ (Fin.last N) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-            ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-              Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-            h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-            (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2))| ≤
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)| ≤
         Real.sqrt (2 * κ)⁻¹ +
           |(∑ k, (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) *
-              ∫ ρ, deriv (u_k k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂ν) +
+              ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂ν) +
             (h * g₀ (Fin.last N) + Real.sqrt (1 - t) * y)| / (2 * κ) := by
-  have hum : ∀ k, Measurable (u_k k) := fun k => (hu k).measurable_of_univ
+  have hum : ∀ k, Measurable (u k) := fun k => (hu k).measurable_of_univ
   set a : Fin M → (Fin N → ℝ) → ℝ := fun k ρ =>
     (Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i with ha
   set c : Fin M → ℝ := fun k =>
@@ -342,18 +280,18 @@ theorem abs_integral_shcherbinaTirozziCavity_indexed_last_le {κ h r rBar t y D 
     simp only [hV, EuclideanSpace.inner_toLp_const_mul_eq, EuclideanSpace.real_norm_sq_eq]
     ring
   set f : ℝ → ℝ := fun x =>
-    Real.log (∫ ρ, Real.exp ((∑ k, u_k k (a k ρ + c k * x)) + V ρ)) with hf
-  have hslice : ∀ x, Integrable fun ρ => Real.exp ((∑ k, u_k k (a k ρ + c k * x)) + V ρ) :=
+    Real.log (∫ ρ, Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ)) with hf
+  have hslice : ∀ x, Integrable fun ρ => Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ) :=
     fun x => hVi.mono' ((Finset.measurable_sum _ fun k _ =>
       (hum k).comp ((ham k).add_const _)).add hVm).exp.aestronglyMeasurable (ae_of_all _ fun ρ => by
         rw [Real.norm_of_nonneg (Real.exp_pos _).le]
         exact Real.exp_le_exp.2 (add_le_of_nonpos_left (Finset.sum_nonpos fun k _ => hu0 k _)))
-  have hfd : ∀ x, HasDerivAt f (∑ k, c k * ∫ ρ, deriv (u_k k) (a k ρ + c k * x)
-      ∂(volume.tilted fun ρ => (∑ k, u_k k (a k ρ + c k * x)) + V ρ)) x := fun x =>
+  have hfd : ∀ x, HasDerivAt f (∑ k, c k * ∫ ρ, deriv (u k) (a k ρ + c k * x)
+      ∂(volume.tilted fun ρ => (∑ k, u k (a k ρ + c k * x)) + V ρ)) x := fun x =>
     hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed hud hu0 hD ham c hVi x
   have hfc : ConcaveOn ℝ Set.univ f := by
     refine concaveOn_log_integral_exp volume
-      (F := fun p : (Fin N → ℝ) × ℝ => (∑ k, u_k k (a k p.1 + c k * p.2)) + V p.1) ?_ hslice
+      (F := fun p : (Fin N → ℝ) × ℝ => (∑ k, u k (a k p.1 + c k * p.2)) + V p.1) ?_ hslice
     obtain ⟨π, hπ⟩ : ∃ π : Fin N → (Fin N → ℝ) × ℝ →ₗ[ℝ] ℝ, ∀ i p, π i p = p.1 i :=
       ⟨fun i => LinearMap.proj i ∘ₗ LinearMap.fst ℝ (Fin N → ℝ) ℝ, fun _ _ => rfl⟩
     set ℓ : Fin M → (Fin N → ℝ) × ℝ →ₗ[ℝ] ℝ := fun k =>
@@ -361,7 +299,7 @@ theorem abs_integral_shcherbinaTirozziCavity_indexed_last_le {κ h r rBar t y D 
         c k • LinearMap.snd ℝ (Fin N → ℝ) ℝ with hℓdef
     have hℓ : ∀ k p, ℓ k p = a k p.1 + c k * p.2 := fun k p => by
       simp [hℓdef, ha, hπ, LinearMap.sum_apply]
-    have hfields : ConcaveOn ℝ Set.univ (∑ k, u_k k ∘ ℓ k) :=
+    have hfields : ConcaveOn ℝ Set.univ (∑ k, u k ∘ ℓ k) :=
       Finset.sum_induction _ (ConcaveOn ℝ Set.univ) (fun _ _ => ConcaveOn.add)
         (concaveOn_const 0 convex_univ) fun k _ => (hu k).comp_linearMap (ℓ k)
     have hsq : ConvexOn ℝ Set.univ (∑ i, (fun x : ℝ => x ^ 2) ∘ π i) :=
@@ -375,16 +313,13 @@ theorem abs_integral_shcherbinaTirozziCavity_indexed_last_le {κ h r rBar t y D 
   obtain ⟨e, hmp, he1, he2'⟩ := EuclideanSpace.exists_measurableEquiv_last N
   have he2 : ∀ σ i, (e σ).2 i = σ i.castSucc := fun σ i => congrFun (he2' σ) i
   set E : ℝ × (Fin N → ℝ) → ℝ := fun p =>
-    ((∑ k, u_k k (a k p.2 + c k * p.1)) + V p.2) + (-(κt * p.1 ^ 2) + d * p.1) with hE
-  have hHE : ∀ σ : ℝ^(N + 1), -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-      ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-        Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-      h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-      (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2) = E (e σ) := fun σ => by
-    rw [neg_shcherbinaTirozziCavity_indexed_split]
+    ((∑ k, u k (a k p.2 + c k * p.1)) + V p.2) + (-(κt * p.1 ^ 2) + d * p.1) with hE
+  have hHE : ∀ σ : ℝ^(N + 1), -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ =
+      E (e σ) := fun σ => by
+    rw [neg_shcherbinaTirozziCavityHamiltonian_split]
     simp only [hE, ha, hc, hV, hκt, hd, he1, he2]
   have hEi : Integrable (fun p => Real.exp (E p)) (volume.prod volume) := by
-    have h1 := integrable_exp_neg_shcherbinaTirozziCavity_indexed (h := h) (y := y) hκ hq hum
+    have h1 := integrable_exp_neg_shcherbinaTirozziCavityHamiltonian (h := h) (y := y) hκ hq hum
       hu0 g g₀
     refine (hmp.integrable_comp_emb e.measurableEmbedding).1
       (h1.congr (ae_of_all _ fun σ => ?_))
@@ -403,7 +338,7 @@ theorem abs_integral_shcherbinaTirozziCavity_indexed_last_le {κ h r rBar t y D 
     have h4 : (fun x => Real.log (∫ ρ, Real.exp (E (x, ρ)))) =
         fun x => f x - κt * x ^ 2 + d * x := funext fun x => by
       have h5 : (fun ρ => Real.exp (E (x, ρ))) = fun ρ =>
-          Real.exp ((∑ k, u_k k (a k ρ + c k * x)) + V ρ) * Real.exp (-(κt * x ^ 2) + d * x) :=
+          Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ) * Real.exp (-(κt * x ^ 2) + d * x) :=
         funext fun ρ => Real.exp_add _ _
       rw [h5, integral_mul_const, Real.log_mul (integral_exp_pos (hslice x)).ne'
         (Real.exp_pos _).ne', Real.log_exp]
@@ -414,9 +349,9 @@ theorem abs_integral_shcherbinaTirozziCavity_indexed_last_le {κ h r rBar t y D 
   simp only [hHE]
   rw [hmean]
   refine (abs_integral_volume_tilted_concave_sub_mul_sq_le hfc hfd hκt0 d).trans ?_
-  have h0 : (∑ k, c k * ∫ ρ, deriv (u_k k) (a k ρ + c k * 0)
-        ∂(volume.tilted fun ρ => (∑ k, u_k k (a k ρ + c k * 0)) + V ρ)) =
-      ∑ k, c k * ∫ ρ, deriv (u_k k) (a k ρ) ∂ν := by
+  have h0 : (∑ k, c k * ∫ ρ, deriv (u k) (a k ρ + c k * 0)
+        ∂(volume.tilted fun ρ => (∑ k, u k (a k ρ + c k * 0)) + V ρ)) =
+      ∑ k, c k * ∫ ρ, deriv (u k) (a k ρ) ∂ν := by
     simp only [mul_zero, add_zero, hν, ha, hV]
   rw [h0]
   have h2κ : 2 * κ ≤ 2 * κt := by linarith
@@ -473,36 +408,28 @@ private theorem integral_exp_sq_lastColumn_le_two
     (hmp.integral_comp_of_aestronglyMeasurable hFi.aestronglyMeasurable).trans_le hFle⟩
 
 /-- The Gibbs average of `exp (ε² / K)` is bounded through `f' (0)` and the external field:
-Eqs. (3.86) and (3.87) combined, for indexed potentials `u_k`. -/
-private theorem integral_exp_sq_indexed_last_le_of_coeff {κ₀ κ h r rBar t y D K W : ℝ}
+Eqs. (3.86) and (3.87) combined. -/
+private theorem integral_exp_sq_last_le_of_coeff {κ₀ κ h r rBar t y D K W : ℝ}
     (hκ₀ : 0 < κ₀) (hκ : κ₀ ≤ κ) (hK0 : 0 < K) (hK : 16 ≤ κ₀ * K)
-    (hq : 0 ≤ (1 - t) * (r - rBar)) {u_k : Fin M → ℝ → ℝ}
-    (hu : ∀ k, ConcaveOn ℝ Set.univ (u_k k)) (hu0 : ∀ k x, u_k k x ≤ 0)
-    (hud : ∀ k, Differentiable ℝ (u_k k)) (hD : ∀ k x, |deriv (u_k k) x| ≤ D)
+    (hq : 0 ≤ (1 - t) * (r - rBar)) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (hud : ∀ k, Differentiable ℝ (u k)) (hD : ∀ k x, |deriv (u k) x| ≤ D)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)
     (hW : ∀ ν : Measure (Fin N → ℝ),
       ν = volume.tilted (fun ρ =>
-        (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
+        (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
           (h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)) →
       ∑ k, (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) *
-        ∫ ρ, deriv (u_k k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂ν = W) :
+        ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂ν = W) :
     ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K) ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-          ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-            Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-          h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-          (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2)) ≤
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) ≤
       4 * Real.exp (3 / (κ₀ * K)) * Real.exp (3 / (2 * κ₀ ^ 2 * K) *
         (W ^ 2 + (h * g₀ (Fin.last N) + Real.sqrt (1 - t) * y) ^ 2)) := by
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   set G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-    -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-      ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
-        Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N))))) -
-      h * (∑ i, g₀ i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-      (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2) with hG
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ with hG
   set m : ℝ := ∫ τ, τ (Fin.last N) ∂G with hm
-  have hmau := integral_exp_sq_shcherbinaTirozziCavity_indexed_sub_le_four (h := h) (y := y) hκ0 hq
+  have hmau := integral_exp_sq_shcherbinaTirozziCavity_sub_le_four (h := h) (y := y) hκ0 hq
     hu hu0 g g₀ G hG
   rw [← hm] at hmau
   have hsq : ∀ σ : ℝ^(N + 1), Real.exp (σ (Fin.last N) ^ 2 / K) ≤
@@ -523,7 +450,7 @@ private theorem integral_exp_sq_indexed_last_le_of_coeff {κ₀ κ h r rBar t y 
       (hmau.1.const_mul _) (ae_of_all _ hsq)).trans ?_
     rw [integral_const_mul, mul_comm 4]
     exact mul_le_mul_of_nonneg_left hmau.2 (Real.exp_pos _).le
-  have h386 := abs_integral_shcherbinaTirozziCavity_indexed_last_le (h := h) (y := y) hκ0 hq
+  have h386 := abs_integral_shcherbinaTirozziCavityGibbs_last_le (h := h) (y := y) hκ0 hq
     hu hu0 hud hD g g₀ rfl
   rw [hW _ rfl, ← hG, ← hm] at h386
   set b : ℝ := h * g₀ (Fin.last N) + Real.sqrt (1 - t) * y with hb
@@ -616,14 +543,14 @@ private theorem integrable_and_integral_cavity_majorant_le {α β : Type*} [Meas
   linarith
 
 /-- **Lemma 3.2.6, with one potential per constraint:** for concave potentials
-`u_k : Fin M → ℝ → ℝ` with `u_k ≤ 0`, `|(u_k)'| ≤ D` and `M ≤ 11 * (N + 1)`,
+`u k` with `u k ≤ 0`, `|(u k)'| ≤ D` and `M ≤ 11 * (N + 1)`,
 `𝔼 ⟨exp (ε² / K)⟩ ≤ K` uniformly in `t ∈ [0, 1]`. -/
-theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h₀ D R : ℝ)
+theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R : ℝ)
     (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 < K ∧ 16 / κ₀ ≤ K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u_k : Fin M → ℝ → ℝ),
+    ∃ K : ℝ, 0 < K ∧ 16 / κ₀ ≤ K ∧ ∀ (N M : ℕ) (κ h t rBar : ℝ) (r : ℝ≥0) (u : Fin M → ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R → M ≤ 11 * (N + 1) →
-      (∀ k, ConcaveOn ℝ Set.univ (u_k k)) → (∀ k x, u_k k x ≤ 0) →
-      (∀ k, Differentiable ℝ (u_k k)) → (∀ k x, |deriv (u_k k) x| ≤ D) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) →
+      (∀ k, Differentiable ℝ (u k)) → (∀ k x, |deriv (u k) x| ≤ D) →
       let P : Measure (ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :=
         (gaussianReal 0 r).prod
           ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
@@ -631,11 +558,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
       let F : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ := fun p =>
         ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K)
           ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-            -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ *
-              ((∑ i : Fin N, p.2.1 k i.castSucc * σ i.castSucc) +
-                Real.sqrt t * (p.2.1 k (Fin.last N) * σ (Fin.last N))))) -
-              h * (∑ i, p.2.2 i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * p.1) +
-              (1 - t) * ((r : ℝ) - rBar) * σ (Fin.last N) ^ 2 / 2))
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ)
       Integrable F P ∧ ∫ p, F p ∂P ≤ K := by
   set S : ℝ := 1 + h₀ ^ 2 + max R 0 + D ^ 2 with hS
   have hS1 : 1 ≤ S := by linarith [le_max_right R 0, sq_nonneg h₀, sq_nonneg D]
@@ -656,7 +579,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
     have : 16 / κ₀ ≤ K := by linarith
     rwa [div_le_iff₀' hκ₀] at this
   refine ⟨K, hK0, by linarith,
-    fun N M κ h t rBar r u_k hκ hh ht0 ht1 hrr hrR hM huc hu0 hud hD => ?_⟩
+    fun N M κ h t rBar r u hκ hh ht0 ht1 hrr hrR hM huc hu0 hud hD => ?_⟩
   intro law F
   obtain ⟨P, hP⟩ : ∃ P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
       P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
@@ -664,16 +587,16 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
   have hlaw : law = (gaussianReal 0 r).prod P := by rw [hP]
   rw [hlaw]
   have hq : 0 ≤ (1 - t) * ((r : ℝ) - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
-  have hum : ∀ k, Measurable (u_k k) := fun k => (huc k).measurable_of_univ
+  have hum : ∀ k, Measurable (u k) := fun k => (huc k).measurable_of_univ
   have hD0 : 0 ≤ |D| := abs_nonneg D
-  have hD' : ∀ k x, |deriv (u_k k) x| ≤ |D| := fun k x => (hD k x).trans (le_abs_self D)
+  have hD' : ∀ k x, |deriv (u k) x| ≤ |D| := fun k x => (hD k x).trans (le_abs_self D)
   have hPprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
   set ν_q : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ) → Measure (Fin N → ℝ) := fun q =>
-    volume.tilted fun ρ => (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i)) +
+    volume.tilted fun ρ => (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i)) +
       (h * (∑ i : Fin N, q.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)
   set w : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ := fun q k =>
     (Real.sqrt (N + 1))⁻¹ * Real.sqrt t *
-      ∫ ρ, deriv (u_k k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i) ∂(ν_q q)
+      ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i) ∂(ν_q q)
   have hwm : ∀ k, Measurable fun q => w q k := fun k => by
     have hρ : ∀ i : Fin N, Measurable fun p :
         ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) => p.2 i := fun i =>
@@ -691,23 +614,23 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
       (Finset.measurable_sum _ fun i _ => (hgq j i).mul (hρ i)).const_mul _
     have hE : Measurable fun p :
         ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) =>
-        (∑ j, u_k j ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, p.1.1 j i * p.2 i)) +
+        (∑ j, u j ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, p.1.1 j i * p.2 i)) +
           (h * (∑ i : Fin N, p.1.2 i.castSucc * p.2 i) - κ * ∑ i, p.2 i ^ 2) :=
       (Finset.measurable_sum _ fun j _ => (hum j).comp (hfield j)).add
         (((Finset.measurable_sum _ fun i _ => (hg0 _).mul (hρ i)).const_mul _).sub
           ((Finset.measurable_sum _ fun i _ => (hρ i).pow_const 2).const_mul _))
     exact (measurable_integral_tilted_dep
       (e := fun (q : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) (ρ : Fin N → ℝ) =>
-        (∑ j, u_k j ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 j i * ρ i)) +
+        (∑ j, u j ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 j i * ρ i)) +
           (h * (∑ i : Fin N, q.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2))
-      (Y := fun q ρ => deriv (u_k k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i))
-      hE ((measurable_deriv (u_k k)).comp (hfield k))).const_mul _
+      (Y := fun q ρ => deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i))
+      hE ((measurable_deriv (u k)).comp (hfield k))).const_mul _
   have hwsq : ∀ q, ∑ k, w q k ^ 2 ≤ 11 * D ^ 2 := fun q => by
     have hk : ∀ k, w q k ^ 2 ≤ D ^ 2 / (N + 1) := fun k => by
-      have hI : |∫ ρ, deriv (u_k k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i) ∂(ν_q q)|
+      have hI : |∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i) ∂(ν_q q)|
           ≤ |D| := by
         have h1 : ∀ᵐ ρ ∂(ν_q q),
-            ‖deriv (u_k k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i)‖ ≤ |D| :=
+            ‖deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i)‖ ≤ |D| :=
           ae_of_all _ fun ρ => (Real.norm_eq_abs _).trans_le (hD' k _)
         refine (Real.norm_eq_abs _).symm.trans_le ((norm_integral_le_of_norm_le_const h1).trans ?_)
         exact mul_le_of_le_one_right hD0 measureReal_le_one
@@ -728,10 +651,10 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
   have hwf : ∀ (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
       ∀ μ : Measure (Fin N → ℝ),
         μ = volume.tilted (fun ρ =>
-          (∑ k, u_k k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
+          (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
             (h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)) →
         ∑ k, (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) *
-            ∫ ρ, deriv (u_k k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂μ =
+            ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂μ =
           W (g, g₀) := fun g g₀ μ hμ => by
     refine Finset.sum_congr rfl fun k _ => ?_
     have e : ν_q (fun k i => g k i.castSucc, g₀) = μ := hμ ▸ rfl
@@ -776,7 +699,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
     (ν := P) hA1 hA2 hB hC0
   have hpt : ∀ p : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)), F p ≤ H p := by
     rintro ⟨y, d⟩
-    have h1 := integral_exp_sq_indexed_last_le_of_coeff (h := h) (y := y) (W := W d) hκ₀ hκ hK0
+    have h1 := integral_exp_sq_last_le_of_coeff (h := h) (y := y) (W := W d) hκ₀ hκ hK0
       hκK hq huc hu0 hud hD d.1 d.2 (fun μ hμ => hwf d.1 d.2 μ hμ)
     rw [← hL, ← hC] at h1
     refine h1.trans ((mul_le_mul_of_nonneg_left (exp_mul_sq_add_sq_le (g := d.2 (Fin.last N))
@@ -786,7 +709,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
       simp only [hH]; ring
     exact e.ge
   have hmeas : Measurable F :=
-    measurable_integral_tilted (measurable_shcherbinaTirozziCavity_indexed κ h r rBar t hum).neg
+    measurable_integral_tilted (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
       ((((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.pow_const
         2).div_const K).exp)
   have hFi := hHi.mono' hmeas.aestronglyMeasurable (ae_of_all _ fun p => by

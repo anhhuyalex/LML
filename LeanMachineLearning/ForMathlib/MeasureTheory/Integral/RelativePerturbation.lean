@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 
 /-!
 # Integrals of a weight under a relative perturbation
@@ -40,9 +39,9 @@ theorem abs_integral_mul_sub_integral_mul_le_of_abs_sub_le {s A A' : X → ℝ}
     hA.bdd_mul hs (ae_of_all _ fun x => by simpa using hs1 x)
   have h2 : Integrable (fun x => s x * A' x) η :=
     hA'.bdd_mul hs (ae_of_all _ fun x => by simpa using hs1 x)
-  rw [← integral_sub h1 h2, ← integral_const_mul]
-  refine (Real.norm_eq_abs _ ▸ norm_integral_le_of_norm_le (hA.const_mul q)
-    (ae_of_all _ fun x => ?_))
+  rw [← integral_const_mul]
+  refine norm_integral_sub_integral_le_of_norm_sub_le h1 h2 (hA.const_mul q)
+    (ae_of_all _ fun x => ?_)
   rw [Real.norm_eq_abs, ← mul_sub, abs_mul]
   exact (mul_le_mul_of_nonneg_right (hs1 x) (abs_nonneg _)).trans
     (by rw [one_mul]; exact hq x)
@@ -51,8 +50,7 @@ theorem abs_integral_mul_sub_integral_mul_le_of_abs_sub_le {s A A' : X → ℝ}
 theorem abs_integral_sub_integral_le_of_abs_sub_le {A A' : X → ℝ} (hA : Integrable A η)
     (hA' : Integrable A' η) {q : ℝ} (hq : ∀ x, |A x - A' x| ≤ q * A x) :
     |∫ x, A x ∂η - ∫ x, A' x ∂η| ≤ q * ∫ x, A x ∂η := by
-  rw [← integral_sub hA hA', ← integral_const_mul]
-  exact Real.norm_eq_abs _ ▸ norm_integral_le_of_norm_le (hA.const_mul q)
-    (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hq x)
+  rw [← integral_const_mul]
+  exact norm_integral_sub_integral_le_of_norm_sub_le hA hA' (hA.const_mul q) (ae_of_all _ hq)
 
 end MeasureTheory

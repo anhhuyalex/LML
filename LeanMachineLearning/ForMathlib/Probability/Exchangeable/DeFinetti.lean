@@ -14,6 +14,7 @@ public import Mathlib.Data.Nat.Nth
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Kernel.Representation
 public import Mathlib.Probability.Process.FiniteDimensionalLaws
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Exchangeable sequences and de Finetti's theorem (Panchenko §1.4)
@@ -132,7 +133,8 @@ theorem identDistrib_deFinetti_comp_injective {α γ ι ι' : Type*} [Measurable
     IdentDistrib (fun (p : α × (ι → γ)) l => g (p.1, p.2 (b l)))
       (fun (p : α × (ι' → γ)) l => g (p.1, p.2 l)) (μ.prod (Measure.infinitePi fun _ : ι => ν))
       (μ.prod (Measure.infinitePi fun _ : ι' => ν)) :=
-  ((MeasurePreserving.id μ).prod (Measure.measurePreserving_comp_infinitePi ν hb)).identDistrib_comp
+  ((MeasurePreserving.id μ).prod
+    (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν) hb)).identDistrib_comp
     (T := fun (p : α × (ι' → γ)) l => g (p.1, p.2 l)) (by fun_prop)
 
 /-- De Finetti's theorem for sequences indexed by `ℕ`; `exists_de_finetti_representation` is the

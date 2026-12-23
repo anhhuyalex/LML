@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TiltedCascadeOverlap
 
 /-!
 # The overlap of two leaves of the Ruelle cascade
@@ -93,17 +93,6 @@ theorem integral_cascade_block_sq_div_eq {ζ : ℕ → ℝ}
   rw [ENNReal.toReal_tsum_sq_tsum_ite_fiber_div]
   simp only [Fin.take_eq_take_iff_le_prefixOverlap hk]
 
-/-- The normalized sum of the squared subtree masses is a measurable function of the weights. -/
-theorem measurable_block_sq_div {Ω : Type*} [MeasurableSpace Ω] {a : Ω → (Fin r → ℕ) → ℝ≥0∞}
-    (ha : ∀ α, Measurable fun ω => a ω α) (k : ℕ) (hk : k ≤ r) :
-    Measurable fun ω =>
-      (∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a ω α else 0) ^ 2) /
-        (∑' α : Fin r → ℕ, a ω α) ^ 2 := by
-  refine Measurable.div ?_ ((Measurable.tsum ha).pow_const 2)
-  refine Measurable.tsum fun x => (Measurable.tsum fun α => ?_).pow_const 2
-  split_ifs
-  exacts [ha α, measurable_const]
-
 /-- **The overlap of two leaves does not see a tilt by the labels** (Panchenko, Section 2.3): if the
 cascade weights are multiplied by a positive function `Φ` of the labels on the path to the leaf,
 with a finite mean, then two independent leaves still share at least `k` ancestors with the
@@ -132,8 +121,8 @@ theorem integral_tilted_cascade_block_sq_div_eq {Ω T : Type*} [MeasurableSpace 
   rw [hself] at htilt
   have hu := (measurePreserving_fst (μ := cascadeLaw(ζ)) (ν := labelLaw(τ))).hasLaw.comp h
   rw [htilt, ← integral_cascade_block_sq_div_eq hζ0 hζ1 hmono k hk]
-  exact hu.integral_comp (measurable_block_sq_div
+  exact hu.integral_comp (Measurable.tsum_sq_tsum_ite_fiber_div
     (a := fun (v : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) α => ∏ i, leafLabel v α i)
-    (fun α => by fun_prop) k hk).ennreal_toReal.aestronglyMeasurable
+    (fun α => by fun_prop) (Fin.take k hk)).ennreal_toReal.aestronglyMeasurable
 
 end SpinGlasses

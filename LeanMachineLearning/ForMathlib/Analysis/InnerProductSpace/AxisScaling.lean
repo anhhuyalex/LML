@@ -97,15 +97,6 @@ theorem opNorm_axisScaling_le_one (he : ‖e‖ = 1) {s : ℝ} (hs : |s| ≤ 1) 
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z =>
     (norm_axisScaling_le he hs z).trans_eq (one_mul _).symm
 
-/-- For `|s| ≤ 1` the map sends every closed ball with centre on the axis into itself. -/
-theorem mapsTo_axisScaling_closedBall (he : ‖e‖ = 1) {s : ℝ} (hs : |s| ≤ 1) (t r : ℝ) :
-    Set.MapsTo (axisScaling e s) (Metric.closedBall (t • e) r) (Metric.closedBall (t • e) r) :=
-  fun z hz => by
-    rw [Metric.mem_closedBall, dist_eq_norm] at hz ⊢
-    have h : axisScaling e s z - t • e = axisScaling e s (z - t • e) := by
-      rw [map_sub, map_smul, axisScaling_self he]
-    exact h ▸ (norm_axisScaling_le he hs _).trans hz
-
 /-- Subtracting a multiple of the axis does not change the squared distance to the axis. -/
 theorem norm_sq_sub_smul_sub_sq_inner (he : ‖e‖ = 1) (t : ℝ) (z : E) :
     ‖z - t • e‖ ^ 2 - ⟪e, z - t • e⟫ ^ 2 = ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2 := by
@@ -156,5 +147,16 @@ theorem norm_sq_axisScaling_single (k₀ : κ) (s : ℝ) (v : EuclideanSpace ℝ
     ‖axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s v‖ ^ 2 =
       s ^ 2 * ‖v‖ ^ 2 + (1 - s ^ 2) * v k₀ ^ 2 := by
   rw [norm_sq_axisScaling (by simp), EuclideanSpace.inner_single_left, map_one, one_mul]
+
+/-- For a coordinate axis, the inner product of the parts off the axis is multiplied by `s²`. -/
+theorem sum_filter_ne_axisScaling_single_mul (k₀ : κ) (s : ℝ) (v w : EuclideanSpace ℝ κ) :
+    ∑ k ∈ Finset.univ.filter (· ≠ k₀), axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s v k *
+        axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s w k =
+      s ^ 2 * ∑ k ∈ Finset.univ.filter (· ≠ k₀), v k * w k := by
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [axisScaling_single_apply, axisScaling_single_apply, ite_eq_right (Finset.mem_filter.1 hk).2,
+    ite_eq_right (Finset.mem_filter.1 hk).2]
+  ring
 
 end Coordinates

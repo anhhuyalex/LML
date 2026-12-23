@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuationCGF
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedMeanFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
 
@@ -20,23 +19,23 @@ with `|g| ≤ M` on `B`. Suppose that, off an event of probability `≤ K₀ e^{
 `ψ + λ N g` with `0 ≤ λ ≤ λ₀` satisfies Maurey's moment bound (4.129) for `g`. Then
 `E (⟨g⟩* - E ⟨g⟩*)^(2k) ≤ √(K k / N)^k` and `E ⟨(g - E ⟨g⟩*)^(2k)⟩* ≤ √(K k / N)^k`.
 
-The proof is Lemma 4.5.2 for the random convex function
-`φ(λ) = N⁻¹ log ∫ exp (λ N g) dG*` on `[0, λ₀]`:
-* its derivative is the tilted mean of `g` (`DerivativeFluctuationData.of_cgf`);
-* the curvature (4.132) is the tilted variance, bounded on the event by (4.129) and everywhere by
-  `4 N M²` (`integral_sub_integral_pow_le_of_ae_mem_Icc`), which gives (4.133);
-* the values have the fluctuations (4.134) of Lemma 4.5.1, because `φ(λ)` is the difference of
-  two pressures of that lemma (`cgf_tilted`);
-* `DerivativeFluctuationData.integral_pow_sub_le_sqrt_pow` gives the mean bound for every `k ≥ 1`.
-
-The Gibbs moment around `E ⟨g⟩*` splits into the Gibbs fluctuation and the disorder fluctuation
-(`integral_sub_pow_le_two_pow_mul_add`). The Gibbs fluctuation is (4.129) at `λ = 0` on the event
-and at most `(4 M²)^k` off it (`Real.le_sqrt_pow_of_le_pow_add_sq_pow_mul_exp`).
+The proof has two parts.
+* The pressure `φ(λ) = N⁻¹ log ∫ exp (λ N g) dG*` has the fluctuations (4.134) of Lemma 4.5.1,
+  because it is the difference of two pressures of that lemma
+  (`integral_cgf_restricted_sub_pow_le`).
+* The rest holds for any random measure
+  (`ForMathlib/Probability/Moments/TiltedMeanFluctuation.lean`). The curvature of `φ` is the tilted
+  variance, bounded on the event by (4.129) and everywhere by `4 N M²`, which gives (4.133), and
+  Lemma 4.5.2 bounds the fluctuations of `φ'(0) = ⟨g⟩*`
+  (`ProbabilityTheory.integral_mean_sub_pow_le_sqrt_pow`). The moment of `g` around `E ⟨g⟩*` splits
+  into the Gibbs fluctuation, which is (4.129) at `λ = 0` on the event, and the disorder fluctuation
+  (`ProbabilityTheory.integral_integral_sub_pow_le_sqrt_pow`).
 
 The curvature event comes from Theorem 4.2.2 on the ball (4.125)
 (`exists_const_measureReal_not_maurey_closedBall_sqrt_le`), which covers the tilts
 `t N U_{1,1} + ⟪u, z⟫`, hence both `g = U_{1,1}` and `g = z_j`.
 
+* `SpinGlasses.integral_cgf_restricted_sub_pow_le`: (4.134) for the pressure of a tilt.
 * `SpinGlasses.exists_const_integral_tiltedMean_sub_pow_le_of_maurey`: the generic statement.
 * `SpinGlasses.exists_const_integral_tiltedMean_offPivotSq_sub_pow_le`: Corollary 4.5.3 and
   Proposition 4.5.4 (`g = U_{1,1} = ∑_{k ≠ k₀} z_k²`).
@@ -58,6 +57,53 @@ scoped notation "hopfieldReplicaEnergy[" ι ", " β ", " h ", " π "; " ζ ", " 
   ∑ i : ι, ∑ r, Real.log (Real.cosh (β * inner ℝ
     (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _) (π r z) + h)) -
     β * Fintype.card ι / 2 * ‖z‖ ^ 2
+
+/-- **Fluctuations of the pressure of a tilt, Talagrand (4.134).** Let the pivot column be `1` and
+the other entries be independent uniform signs, `B` a compact set of positive measure
+in the ball of radius `R`, `π r` contractions and `X` continuous. For the restricted law `ν ω` with
+the energy
+`∑ i, ∑ r, log cosh (β ⟪η i, π r z⟫ + h) - β N ‖z‖² / 2`, the `2 k`-th centred moment of
+`N⁻¹ log ∫ exp (t X) d(ν ω)` is at most `(1024 β² |ρ|² R² k / N) ^ k`: it is the difference of two
+pressures of Lemma 4.5.1. -/
+theorem integral_cgf_restricted_sub_pow_le {Ω ι κ ρ E : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [Fintype ρ] [Nonempty ρ]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ₀ : Measure E} [IsFiniteMeasureOnCompacts μ₀] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
+    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hN : 0 < Fintype.card ι) (π : ρ → E →L[ℝ] EuclideanSpace ℝ κ) (hπ : ∀ r z, ‖π r z‖ ≤ ‖z‖)
+    {β R : ℝ} (hβ : 0 < β) (hR : 0 < R) (h : ℝ) {B : Set E} (hB : IsCompact B) (hB0 : μ₀ B ≠ 0)
+    (hBR : B ⊆ closedBall 0 R) {X : E → ℝ} (hX : Continuous X) {k : ℕ} (hk : 1 ≤ k) (t : ℝ) :
+    ∫ ω, ((Fintype.card ι : ℝ)⁻¹ * cgf X ((μ₀.restrict B).tilted
+        fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z]) t -
+      ∫ ω', (Fintype.card ι : ℝ)⁻¹ * cgf X ((μ₀.restrict B).tilted
+        fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω', z]) t ∂P) ^ (2 * k) ∂P ≤
+      (1024 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 * k / Fintype.card ι) ^ k := by
+  have : NeZero (μ₀.restrict B) := ⟨by rwa [Ne, Measure.restrict_eq_zero]⟩
+  let F : ℝ → (ι × κ → ℤˣ) → ℝ := fun t a => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
+    (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j => ((a (i, j) : ℤ) : ℝ) :
+      EuclideanSpace ℝ κ), π r z⟫ + h)) + (-(β * Fintype.card ι / 2 * ‖z‖ ^ 2) + t * X z)) ∂μ₀)
+  have hF := fun t => integral_restrictedPressure_sub_integral_pow_le k₀ hpiv hind hlaw hN π hπ
+    hβ hR (fun _ => h) hB.isClosed.measurableSet hB0 hBR
+    (V₀ := fun z => -(β * Fintype.card ι / 2 * ‖z‖ ^ 2) + t * X z) (by fun_prop) hk
+    (F := fun ω => F t fun p => ζ p ω) rfl
+  have hint : ∀ ω (t : ℝ), Integrable (fun z => Real.exp
+      (hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z] + t * X z)) (μ₀.restrict B) := fun ω t =>
+    (Continuous.continuousOn (by fun_prop)).integrableOn_compact hB
+  have hφ : ∀ ω, (Fintype.card ι : ℝ)⁻¹ * cgf X ((μ₀.restrict B).tilted
+      fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z]) t =
+        F t (fun p => ζ p ω) - F 0 (fun p => ζ p ω) := fun ω => by
+    rw [cgf_tilted (by simpa using hint ω 0) X t (hint ω t), mul_sub]
+    simp only [F, zero_mul, add_zero, ← sub_eq_add_neg, ← add_assoc]
+  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
+    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  simp only [hφ]
+  refine (integral_sub_sub_integral_pow_two_mul_le (hfin (F t)) (hfin (F 0)) (by omega) (hF t).1
+    (hF 0).1 (hF t).2 (hF 0).2).trans_eq ?_
+  rw [← mul_pow]
+  congr 1
+  ring
 
 /-- **Overlap fluctuations under `G*` from Maurey's bound (4.129)** (the common proof of
 Talagrand's Corollary 4.5.3 and Propositions 4.5.4–4.5.5; the replicas are for Proposition 4.5.6).
@@ -101,294 +147,56 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
             (2 * k) ∂(μ₀.restrict B).tilted (fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z]) ∂P
                 ≤
           √(K * k / Fintype.card ι) ^ k := by
-  -- constants of Lemma 4.5.2 (with `C₀ = M`) and of the Gibbs moments
-  set C₁ : ℝ := 4 * c₀ + 4 * M ^ 2 * K₀ ^ 2 with hC₁
-  set c : ℝ := 1024 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 with hc
-  set D : ℝ := max 1 K₀ with hD
-  set K₁ : ℝ := 2 * (81 * C₁ ^ 2 * c + 16 * M ^ 4 * D ^ 3) + 16 * M ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2)
-    with hK₁
-  set a : ℝ := 4 * c₀ with ha
-  set K₂ : ℝ := 2 * (a * (2 * M) ^ 2 + (2 * M) ^ 4 * D ^ 3) + a * (2 * M) ^ 2 with hK₂
-  have hC₁pos : 0 < C₁ := by positivity
+  obtain ⟨C₁, hC₁⟩ : ∃ C₁, C₁ = 4 * c₀ + 4 * M ^ 2 * K₀ ^ 2 := ⟨_, rfl⟩
+  have hC₁pos : 0 < C₁ := by rw [hC₁]; positivity
+  set c : ℝ := 1024 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2
+  set K₁ : ℝ := 2 * (81 * C₁ ^ 2 * c + 16 * M ^ 4 * max 1 K₀ ^ 3) +
+    16 * M ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2)
+  have hK₁0 : 0 < K₁ := by positivity
+  obtain ⟨K₂, hK₂⟩ : ∃ K₂, K₂ = 2 * (4 * c₀ * (2 * M) ^ 2 + (2 * M) ^ 4 * max 1 K₀ ^ 3) +
+    4 * c₀ * (2 * M) ^ 2 := ⟨_, rfl⟩
   refine ⟨16 * max K₁ K₂, by positivity, fun Ω _ P _ ι κ _ _ k₀ ζ E _ _ _ _ _ μ₀ _ π B g S hN hpiv
     hind hlaw hπ hBc hB0 hBR hgc hgM hS hgood k hk => ?_⟩
-  let Gs : Ω → Measure E := fun ω =>
-    (μ₀.restrict B).tilted fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z]
-  let U : Ω → ℝ := fun ω => ∫ z, g z ∂Gs ω
-  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  have hNpos : 0 < N := Nat.cast_pos.2 hN
-  have hBm : MeasurableSet B := hBc.isClosed.measurableSet
+  have hNpos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have : NeZero (μ₀.restrict B) := ⟨by rwa [Ne, Measure.restrict_eq_zero]⟩
-  -- the energy of an array, the observable and the restricted laws
-  let η : (ι × κ → ℤˣ) → ι → EuclideanSpace ℝ κ := fun a i =>
-    WithLp.toLp 2 fun j => ((a (i, j) : ℤ) : ℝ)
+  -- the energy of an array, and the restricted laws
   let ψ : (ι × κ → ℤˣ) → E → ℝ := fun a z =>
-    ∑ i, ∑ r, Real.log (Real.cosh (β * ⟪η a i, π r z⟫ + h)) - β * N / 2 * ‖z‖ ^ 2
-  let X : E → ℝ := fun z => N * g z
+    ∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j => ((a (i, j) : ℤ) : ℝ) :
+      EuclideanSpace ℝ κ), π r z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2
   let ν : (ι × κ → ℤˣ) → Measure E := fun a => (μ₀.restrict B).tilted (ψ a)
-  have hψc : ∀ a, Continuous (ψ a) := fun a => by
-    fun_prop
-  have hint : ∀ a (t : ℝ), Integrable (fun z => Real.exp (ψ a z + t * X z))
-      (μ₀.restrict B) := fun a t =>
-    ((hψc a).add (continuous_const.mul (continuous_const.mul hgc))).rexp.continuousOn
-      |>.integrableOn_compact hBc
-  have hint0 : ∀ a, Integrable (fun z => Real.exp (ψ a z)) (μ₀.restrict B) := fun a => by
-    simpa using hint a 0
-  have hprobν : ∀ a, IsProbabilityMeasure (ν a) := fun a => isProbabilityMeasure_tilted (hint0 a)
-  have hgB : ∀ᵐ z ∂(μ₀.restrict B), g z ∈ Icc (-M) M :=
-    (ae_restrict_iff' hBm).2 (ae_of_all _ fun z hz => abs_le.1 (hgM z hz))
-  have hXB : ∀ᵐ z ∂(μ₀.restrict B), X z ∈ Icc (-(N * M)) (N * M) :=
-    hgB.mono fun z hz => ⟨by rw [← mul_neg]; exact mul_le_mul_of_nonneg_left hz.1 hNpos.le,
-      mul_le_mul_of_nonneg_left hz.2 hNpos.le⟩
-  have hXabs : ∀ a, ∀ᵐ z ∂ν a, |X z| ≤ N * M := fun a =>
-    tilted_absolutelyContinuous _ _ (hXB.mono fun z hz => abs_le.2 hz)
-  -- the disorder enters through the finite sign array
+  have hint0 : ∀ a, Integrable (fun z => Real.exp (ψ a z)) (μ₀.restrict B) := fun a =>
+    (by fun_prop : Continuous fun z => Real.exp (ψ a z)).continuousOn.integrableOn_compact hBc
+  have hprob : ∀ a, IsProbabilityMeasure (ν a) := fun a => isProbabilityMeasure_tilted (hint0 a)
+  have hgB : ∀ a, ∀ᵐ z ∂ν a, |g z| ≤ M := fun a => tilted_absolutelyContinuous _ _
+    ((ae_restrict_iff' hBc.isClosed.measurableSet).2 (ae_of_all _ hgM))
   let A : Ω → (ι × κ → ℤˣ) := fun ω p => ζ p ω
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ (A ω)) P :=
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
-  -- the curvature event of (4.129), for the tilts `ψ + t X`
+  -- (4.129) for the tilts of `ν (A ω)`
   have hgood' : ∀ ω ∉ S, ∀ t ∈ Icc 0 lam₀, ∀ k' : ℕ,
-      ∫ z, (g z - ∫ y, g y ∂(μ₀.restrict B).tilted
-      fun z => ψ (A ω) z + t * X z) ^ (2 * k') ∂(μ₀.restrict B).tilted
-      (fun z => ψ (A ω) z + t * X z) ≤ 4 * (c₀ * k' / N) ^ k' := fun ω hω t ht k' => by
-    have hfun : (fun z => ψ (A ω) z + t * X z) = fun z =>
-        ∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) :
-          EuclideanSpace ℝ κ), π r z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
-          t * Fintype.card ι * g z :=
-      funext fun z => by simp only [ψ, X, η, A]; ring
-    rw [hfun]
+      ∫ z, (g z - ∫ y, g y ∂(ν (A ω)).tilted fun z => t * (Fintype.card ι * g z)) ^ (2 * k')
+        ∂(ν (A ω)).tilted (fun z => t * (Fintype.card ι * g z)) ≤
+          4 * (c₀ * k' / Fintype.card ι) ^ k' := fun ω hω t ht k' => by
+    rw [show (ν (A ω)).tilted (fun z => t * (Fintype.card ι * g z)) = (μ₀.restrict B).tilted
+      fun z => ψ (A ω) z + t * Fintype.card ι * g z by
+        simp only [mul_assoc]; exact tilted_tilted (hint0 (A ω)) _]
     exact hgood ω hω t ht k'
-  have hXm : Measurable X := (continuous_const.mul hgc).measurable
-  have htt : ∀ a (t : ℝ), (ν a).tilted (fun z => t * X z) =
-      (μ₀.restrict B).tilted (fun z => ψ a z + t * X z) := fun a t =>
-    tilted_tilted (hint0 a) _
-  -- (4.132): the tilted variance of `X = N g` on the curvature event
-  have hvar_on : ∀ ω ∉ S, ∀ t ∈ Icc 0 lam₀, ∫ z, (X z - ∫ y, X y ∂(ν (A ω)).tilted
-      fun z => t * X z) ^ 2 ∂(ν (A ω)).tilted (fun z => t * X z) ≤ 4 * c₀ * N := by
-    intro ω hω t ht
-    rw [htt]
-    set μ := (μ₀.restrict B).tilted (fun z => ψ (A ω) z + t * X z)
-    have e : ∀ z, (X z - ∫ y, X y ∂μ) ^ 2 = N ^ 2 * (g z - ∫ y, g y ∂μ) ^ 2 := fun z => by
-      simp only [X, integral_const_mul]; ring
-    simp only [e, integral_const_mul]
-    have h1 := hgood' ω hω t ht 1
-    simp only [mul_one, pow_one, Nat.cast_one] at h1
-    calc N ^ 2 * ∫ z, (g z - ∫ y, g y ∂μ) ^ 2 ∂μ ≤ N ^ 2 * (4 * (c₀ / N)) :=
-          mul_le_mul_of_nonneg_left h1 (sq_nonneg _)
-      _ = 4 * c₀ * N := by field_simp
-  -- the tilted variance everywhere, from `|X| ≤ N M` on `B`
-  have hvar_all : ∀ a (t : ℝ), ∫ z, (X z - ∫ y, X y ∂(ν a).tilted fun z => t * X z) ^ 2
-      ∂(ν a).tilted (fun z => t * X z) ≤ 4 * (N * M) ^ 2 := by
-    intro a t
-    rw [htt]
-    have : IsProbabilityMeasure ((μ₀.restrict B).tilted fun z => ψ a z + t * X z) :=
-      isProbabilityMeasure_tilted (hint a t)
-    have h1 := integral_sub_integral_pow_le_of_ae_mem_Icc
-      (ν := (μ₀.restrict B).tilted fun z => ψ a z + t * X z) hXm.aestronglyMeasurable
-      (tilted_absolutelyContinuous _ _ hXB) 1
-    simp only [mul_one, pow_one] at h1
-    exact h1.trans_eq (by ring)
-  -- increments of `w` times the tilted mean, from a variance bound
-  set w : ℝ := N⁻¹ with hw
-  have hw0 : 0 ≤ w := inv_nonneg.2 hNpos.le
-  have hinc : ∀ a {x y V : ℝ}, x ≤ y → (∀ t ∈ Icc x y, ∫ z, (X z - ∫ y, X y ∂(ν a).tilted
-      fun z => t * X z) ^ 2 ∂(ν a).tilted (fun z => t * X z) ≤ V) →
-      w * ∫ z, X z ∂(ν a).tilted (fun z => y * X z) -
-        w * ∫ z, X z ∂(ν a).tilted (fun z => x * X z) ≤ w * V * (y - x) := by
-    intro a x y V hxy hV
-    rw [← mul_sub, mul_assoc]
-    exact mul_le_mul_of_nonneg_left
-      (integral_tilted_mul_sub_le_of_integral_sq_le hXm.aemeasurable (hXabs a) hxy hV) hw0
-  -- the good event, made measurable
-  set G : Set Ω := (toMeasurable P S)ᶜ with hGdef
-  have hGm : MeasurableSet G := (measurableSet_toMeasurable P S).compl
-  have hGS : ∀ ω ∈ G, ω ∉ S := fun ω hω hS' => hω (subset_toMeasurable P S hS')
-  have hGc : P.real Gᶜ ≤ K₀ * Real.exp (-(N / K₀)) := by
-    rw [hGdef, compl_compl, measureReal_def, measure_toMeasurable]; exact hS
-  have hIcc : ∀ {x y : ℝ}, x ∈ Icc 0 lam₀ → y ∈ Icc 0 lam₀ → Icc x y ⊆ Icc 0 lam₀ :=
-    fun hx hy => Icc_subset_Icc hx.1 hy.2
-  have hon : ∀ ω ∈ G, ∀ x ∈ Icc 0 lam₀, ∀ y ∈ Icc 0 lam₀, x ≤ y →
-      w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => y * X z) -
-        w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => x * X z) ≤ 4 * c₀ * (y - x) := by
-    intro ω hω x hx y hy hxy
-    refine (hinc (A ω) hxy fun t ht => hvar_on ω (hGS ω hω) t (hIcc hx hy ht)).trans_eq ?_
-    rw [hw]; field_simp
-  have hoff : ∀ ω, ∀ x y : ℝ, x ≤ y →
-      w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => y * X z) -
-        w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => x * X z) ≤ 4 * N * M ^ 2 * (y - x) := by
-    intro ω x y hxy
-    refine (hinc (A ω) hxy fun t _ => hvar_all (A ω) t).trans_eq ?_
-    rw [hw]; field_simp
-  -- (4.133): the mean increments
-  have hexpK : N * Real.exp (-(N / K₀)) ≤ K₀ := by
-    have := Real.exp_neg_le_natCast_div_pow (div_pos hNpos hK₀) 1
-    rw [Nat.cast_one, pow_one, one_div_div] at this
-    calc N * Real.exp (-(N / K₀)) ≤ N * (K₀ / N) := mul_le_mul_of_nonneg_left this hNpos.le
-      _ = K₀ := by field_simp
-  have hmean : ∀ x ∈ Icc 0 lam₀, ∀ y ∈ Icc 0 lam₀, x ≤ y →
-      ∫ ω, w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => y * X z) ∂P -
-        ∫ ω, w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => x * X z) ∂P ≤ C₁ * (y - x) := by
-    intro x hx y hy hxy
-    rw [← integral_sub (hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => y * X z))
-      (hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => x * X z))]
-    -- good event `G` and bad event `Gᶜ`
-    have hE := integral_le_integral_add_mul_measureReal_of_integrable (P := P)
-      (Y := fun _ => (0 : ℝ)) hGm.compl.nullMeasurableSet (c := 4 * c₀ * (y - x))
-      (M := 4 * N * M ^ 2 * (y - x))
-      (hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => y * X z) -
-        w * ∫ z, X z ∂(ν a).tilted (fun z => x * X z)) (integrable_const _)
-      (fun ω hω => by rw [zero_add]; exact hon ω (by simpa using hω) x hx y hy hxy)
-      (fun ω _ => hoff ω x y hxy) (fun ω _ => by positivity)
-    simp only [integral_zero, zero_add] at hE
-    refine hE.trans ?_
-    have h2 : 4 * N * M ^ 2 * (y - x) * P.real Gᶜ ≤ 4 * M ^ 2 * K₀ ^ 2 * (y - x) := by
-      calc 4 * N * M ^ 2 * (y - x) * P.real Gᶜ
-          ≤ 4 * N * M ^ 2 * (y - x) * (K₀ * Real.exp (-(N / K₀))) :=
-            mul_le_mul_of_nonneg_left hGc (by positivity)
-        _ = 4 * M ^ 2 * K₀ * (y - x) * (N * Real.exp (-(N / K₀))) := by ring
-        _ ≤ 4 * M ^ 2 * K₀ * (y - x) * K₀ := mul_le_mul_of_nonneg_left hexpK (by positivity)
-        _ = 4 * M ^ 2 * K₀ ^ 2 * (y - x) := by ring
-    rw [hC₁]; linarith only [h2]
-  -- the data of Lemma 4.5.2 for `φ ω λ = N⁻¹ cgf X (ν ω) λ`
-  have hd := DerivativeFluctuationData.of_cgf (P := P) (ν := fun ω => ν (A ω)) hXm hw0 hlam
-    (fun ω => hXabs (A ω)) (fun t => (hfin fun a => cgf X (ν a) t).1)
-    (fun t => (hfin fun a => ∫ z, X z ∂(ν a).tilted fun z => t * X z).1) hGm hmean
-    fun ω hω x hx y hy hxy => (hon ω hω x hx y hy hxy).trans
-      (mul_le_mul_of_nonneg_right
-        (by rw [hC₁]; exact le_add_of_nonneg_right (by positivity)) (sub_nonneg.2 hxy))
-  have eC₀ : w * (N * M) = M := by rw [hw]; field_simp
-  rw [eC₀] at hd
-  -- (4.134) for `φ`: it is the difference of two pressures of Lemma 4.5.1
-  let F : ℝ → Ω → ℝ := fun t ω => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
-    (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) :
-      EuclideanSpace ℝ κ), π r z⟫ + h)) + (-(β * N / 2 * ‖z‖ ^ 2) + t * X z)) ∂μ₀)
-  have hF : ∀ t, Integrable (fun ω => (F t ω - ∫ ω', F t ω' ∂P) ^ (2 * k)) P ∧
-      ∫ ω, (F t ω - ∫ ω', F t ω' ∂P) ^ (2 * k) ∂P ≤
-        (256 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 * k / Fintype.card ι) ^ k := fun t =>
-    integral_restrictedPressure_sub_integral_pow_le k₀ hpiv hind hlaw hN π hπ hβ0 hRpos
-      (fun _ => h) hBm hB0 hBR (V₀ := fun z => -(β * N / 2 * ‖z‖ ^ 2) + t * X z)
-      ((continuous_const.mul (continuous_norm.pow 2)).neg.add
-        (continuous_const.mul (continuous_const.mul hgc))) hk rfl
-  have hφF : ∀ ω t, w * cgf X (ν (A ω)) t = F t ω - F 0 ω := fun ω t => by
-    rw [cgf_tilted (hint0 (A ω)) X t (hint (A ω) t), mul_sub]
-    congr 2
-    · congr 1; refine integral_congr_ae (ae_of_all _ fun z => ?_); simp only [ψ, η, A]; ring_nf
-    · congr 1; refine integral_congr_ae (ae_of_all _ fun z => ?_); simp only [ψ, η, A]; ring_nf
-  have hFi : ∀ t, Integrable (F t) P := fun t =>
-    hfin fun a => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
-      (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪η a i, π r z⟫ + h)) +
-        (-(β * N / 2 * ‖z‖ ^ 2) + t * X z)) ∂μ₀)
-  have hmom : ∀ x ∈ Icc 0 lam₀, ∫ ω, (w * cgf X (ν (A ω)) x -
-      ∫ ω', w * cgf X (ν (A ω')) x ∂P) ^ (2 * k) ∂P ≤ (c * k / N) ^ k := by
-    intro x _
-    simp only [hφF]
-    rw [integral_sub (hFi x) (hFi 0)]
-    set a : Ω → ℝ := fun ω => F x ω - ∫ ω', F x ω' ∂P
-    set b : Ω → ℝ := fun ω => -(F 0 ω - ∫ ω', F 0 ω' ∂P)
-    have e : ∀ ω, F x ω - F 0 ω - (∫ ω', F x ω' ∂P - ∫ ω', F 0 ω' ∂P) = a ω + b ω := fun ω => by
-      simp only [a, b]; ring
-    have hb : Integrable (fun ω => b ω ^ (2 * k)) P := by
-      simpa only [b, (even_two_mul k).neg_pow] using (hF 0).1
-    have hb2 : ∫ ω, b ω ^ (2 * k) ∂P ≤
-        (256 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 * k / N) ^ k := by
-      rw [show (∫ ω, b ω ^ (2 * k) ∂P) = ∫ ω, (F 0 ω - ∫ ω', F 0 ω' ∂P) ^ (2 * k) ∂P from
-        integral_congr_ae (ae_of_all _ fun ω => (even_two_mul k).neg_pow _)]
-      exact (hF 0).2
-    have hsplit := integral_add_pow_two_mul_le_four_pow_mul (X := a) (Y := b)
-      ((hFi x).1.sub aestronglyMeasurable_const) ((hFi 0).1.sub aestronglyMeasurable_const).neg
-      (by omega) (hF x).1 hb (hF x).2 hb2
-    simp only [e]
-    refine hsplit.2.trans_eq ?_
-    rw [← mul_pow, hc]
-    congr 1
-    ring
-  -- Lemma 4.5.2 in the form `√(K k / N) ^ k`
-  have hKD : K₀ ≤ D := le_max_right _ _
-  have hδ : P.real Gᶜ ≤ D * Real.exp (-(N / D)) := by
-    refine hGc.trans (mul_le_mul hKD (Real.exp_le_exp.2 (neg_le_neg ?_)) (by positivity)
-      (by positivity))
-    exact div_le_div_of_nonneg_left hNpos.le hK₀ hKD
-  have hint' : ∀ x ∈ Icc 0 lam₀, Integrable (fun ω => (w * cgf X (ν (A ω)) x -
-      ∫ ω', w * cgf X (ν (A ω')) x ∂P) ^ (2 * k)) P := fun x _ =>
-    hfin fun a => (w * cgf X (ν a) x - ∫ ω', w * cgf X (ν (A ω')) x ∂P) ^ (2 * k)
-  have hcor := hd.integral_pow_sub_le_sqrt_pow hlam hC₁pos (by positivity) (le_max_left _ _)
-    hNpos hδ hk hint' hmom
-  -- the derivative at `0` is the mean of `g`
-  have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
-  have hder : ∀ ω, derivWithin (fun t => w * cgf X (ν (A ω)) t) (Icc 0 lam₀) 0 = U ω := by
-    intro ω
-    rw [(hasDerivAt_mul_cgf hXm.aemeasurable (hXabs (A ω)) w 0).hasDerivWithinAt.derivWithin
-      (uniqueDiffOn_Icc hlam 0 h0)]
-    simp only [zero_mul]
-    rw [show (fun _ : E => (0 : ℝ)) = 0 from rfl, tilted_zero]
-    simp only [X, integral_const_mul, hw, ← mul_assoc, inv_mul_cancel₀ hNpos.ne', one_mul]
-    rfl
-  have hK₁0 : 0 ≤ K₁ := by positivity
-  have part1 : ∫ ω, (U ω - ∫ ω', U ω' ∂P) ^ (2 * k) ∂P ≤ √(K₁ * k / N) ^ k := by
-    calc ∫ ω, (U ω - ∫ ω', U ω' ∂P) ^ (2 * k) ∂P
-      = ∫ ω, (derivWithin (fun t => w * cgf X (ν (A ω)) t) (Icc 0 lam₀) 0 -
-          ∫ ω', w * ∫ z, X z ∂(ν (A ω')).tilted (fun z => 0 * X z) ∂P) ^ (2 * k) ∂P := by
-          congr 1
-          funext ω
-          rw [hder ω]
-          congr 2
-          refine integral_congr_ae (ae_of_all _ fun ω' => ?_)
-          rw [← hder ω', (hasDerivAt_mul_cgf hXm.aemeasurable (hXabs (A ω')) w 0).hasDerivWithinAt
-            |>.derivWithin (uniqueDiffOn_Icc hlam 0 h0)]
-      _ ≤ _ := hcor
+  have hpress := fun x => integral_cgf_restricted_sub_pow_le k₀ hpiv hind hlaw hN π hπ hβ0 hRpos h
+    hBc hB0 hBR (hgc.const_mul (Fintype.card ι : ℝ)) hk x
+  have part1 := integral_mean_sub_pow_le_sqrt_pow (P := P) (ν := fun ω => ν (A ω)) hNpos hc₀ hlam
+    hK₀ hgc.measurable (fun ω => hgB (A ω))
+    (fun t => (hfin fun a => cgf (fun z => Fintype.card ι * g z) (ν a) t).1)
+    (fun t => (hfin fun a => ∫ z, g z ∂(ν a).tilted fun z => t * (Fintype.card ι * g z)).1) hS
+    (fun ω hω t ht => by simpa [mul_div_assoc] using hgood' ω hω t ht 1) (c := c) (by positivity)
+    hC₁ hk (fun x _ => hfin fun a => ((Fintype.card ι : ℝ)⁻¹ *
+      cgf (fun z => Fintype.card ι * g z) (ν a) x - ∫ ω', (Fintype.card ι : ℝ)⁻¹ *
+        cgf (fun z => Fintype.card ι * g z) (ν (A ω')) x ∂P) ^ (2 * k)) (fun x _ => hpress x)
   refine ⟨part1.trans (by gcongr; linarith only [le_max_left K₁ K₂, hK₁0]), ?_⟩
-  -- Proposition 4.5.4: the Gibbs moments around the Gibbs mean, from (4.129) at `λ = 0`
-  have hgb : ∀ b, ∀ᵐ z ∂ν b, g z ∈ Icc (-M) M := fun b => tilted_absolutelyContinuous _ _ hgB
-  set Y : (ι × κ → ℤˣ) → ℝ := fun b => ∫ z, (g z - ∫ y, g y ∂ν b) ^ (2 * k) ∂ν b with hY
-  have hYle : ∀ b, Y b ≤ ((2 * M) ^ 2) ^ k := fun b =>
-    (integral_sub_integral_pow_le_of_ae_mem_Icc hgc.aestronglyMeasurable (hgb b) k).trans_eq
-      (by ring)
-  have hY0 : ∀ b, 0 ≤ Y b := fun b =>
-    integral_nonneg fun z => (even_two_mul k).pow_nonneg _
-  have hYgood : ∀ ω ∉ S, Y (A ω) ≤ (a * k / N) ^ k := fun ω hω => by
-    have h1 := hgood' ω hω 0 h0 k
-    simp only [zero_mul, add_zero] at h1
-    refine h1.trans ?_
-    have h4 : (4 : ℝ) ≤ 4 ^ k := le_self_pow₀ (by norm_num) (by omega)
-    calc 4 * (c₀ * k / N) ^ k ≤ 4 ^ k * (c₀ * k / N) ^ k :=
-        mul_le_mul_of_nonneg_right h4 (by positivity)
-      _ = (a * k / N) ^ k := by rw [← mul_pow, ha]; congr 1; ring
-  -- the expected Gibbs moment: good event, bad event, and the deterministic bound
-  have hEY : ∫ ω, Y (A ω) ∂P ≤ √(K₂ * k / N) ^ k := by
-    have hE1 := integral_le_integral_add_mul_measureReal (P := P) (X := fun ω => Y (A ω))
-      (B := Gᶜ) (c := (a * k / N) ^ k) (integrable_const (0 : ℝ))
-      (fun ω => hY0 (A ω))
-      (fun ω hω => by simpa using hYgood ω (hGS ω (not_not.1 hω))) (fun ω _ => hYle (A ω))
-      (fun ω _ => by positivity)
-    have hE2 : ∫ ω, Y (A ω) ∂P ≤ ((2 * M) ^ 2) ^ k :=
-      (integral_mono (hfin Y) (integrable_const _) fun ω => hYle (A ω)).trans_eq (by simp)
-    have h := Real.le_sqrt_pow_of_le_pow_add_sq_pow_mul_exp (a := a) (b := 2 * M)
-      (by positivity) (le_max_left 1 K₀) hNpos hk (hE1.trans (by
-        simp only [integral_const, probReal_univ, one_smul, zero_add]
-        exact add_le_add le_rfl (mul_le_mul_of_nonneg_left hδ (by positivity)))) hE2
-    exact h.trans_eq (by rw [hK₂, hD])
-  -- combine the Gibbs and the disorder fluctuations
-  set cst : ℝ := ∫ ω', U ω' ∂P
-  calc ∫ ω, ∫ z, (g z - cst) ^ (2 * k) ∂Gs ω ∂P
-      ≤ ∫ ω, 2 ^ (2 * k - 1) * (Y (A ω) + (U ω - cst) ^ (2 * k)) ∂P :=
-        integral_mono (hfin fun b => ∫ z, (g z - cst) ^ (2 * k) ∂ν b)
-          (hfin fun b => 2 ^ (2 * k - 1) * (Y b + (∫ y, g y ∂ν b - cst) ^ (2 * k)))
-          fun ω => integral_sub_pow_le_two_pow_mul_add hgc.aestronglyMeasurable (hgb (A ω)) cst k
-    _ = 2 ^ (2 * k - 1) * (∫ ω, Y (A ω) ∂P + ∫ ω, (U ω - cst) ^ (2 * k) ∂P) := by
-        rw [integral_const_mul, integral_add (hfin Y)
-          (hfin fun b => (∫ y, g y ∂ν b - cst) ^ (2 * k))]
-    _ ≤ 2 ^ (2 * k - 1) * (√(max K₁ K₂ * k / N) ^ k + √(max K₁ K₂ * k / N) ^ k) := by
-        have hmono : ∀ {K' : ℝ}, K' ≤ max K₁ K₂ →
-            √(K' * k / N) ^ k ≤ √(max K₁ K₂ * k / N) ^ k := fun hK' => by gcongr
-        exact mul_le_mul_of_nonneg_left (add_le_add (hEY.trans (hmono (le_max_right K₁ K₂)))
-          (part1.trans (hmono (le_max_left K₁ K₂)))) (by positivity)
-    _ = √(16 * max K₁ K₂ * k / N) ^ k := by
-        rw [← two_mul, ← mul_assoc, ← pow_succ, show 2 * k - 1 + 1 = 2 * k by omega, pow_mul,
-          ← mul_pow]
-        congr 1
-        rw [show 16 * max K₁ K₂ * k / N = 4 ^ 2 * (max K₁ K₂ * k / N) by ring,
-          Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
-        norm_num
+  exact integral_integral_sub_pow_le_sqrt_pow (P := P) (ν := fun ω => ν (A ω)) hNpos hc₀.le hK₀
+    hgc.measurable (fun ω => hgB (A ω)) hk
+    (hfin fun a => ∫ z, (g z - ∫ y, g y ∂ν a) ^ (2 * k) ∂ν a)
+    (hfin fun a => (∫ z, g z ∂ν a - ∫ ω', ∫ z, g z ∂ν (A ω') ∂P) ^ (2 * k)) hS
+    (fun ω hω => by simpa using hgood' ω hω 0 ⟨le_rfl, hlam.le⟩ k) hK₂ part1
 
 /-- **Corollary 4.5.3 (Talagrand (4.141)).** There is `L > 0` such that for `β > 1`, `h ≥ 0` and the
 positive root `m = tanh (β m + h)` there is `K` with the following property. Let the pivot column

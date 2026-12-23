@@ -57,13 +57,14 @@ private lemma integrable_last_pow_four_shcherbinaTirozziCavityGibbs {N M : ℕ}
     (ht1 : t ≤ 1) (hum : Measurable u) (hu0 : ∀ x, u x ≤ 0) (d : Dis[N, M]) :
     Integrable (fun x : ℝ^(N + 1) => x (Fin.last N) ^ 4)
       (volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ) := by
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ) := by
   refine (memLp_of_poly_bound_of_confining hκ
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hum d.2.1
+    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 (fun _ => hum) d.2.1
       d.2.2).neg.aestronglyMeasurable
     (fun σ => by
       rw [zero_add]
-      exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 hu0 d.2.1 d.2.2 σ)
+      exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0) d.2.1 d.2.2
+        σ)
     ((((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).pow_const
       4).aestronglyMeasurable) (C := 1) (m := 4) (fun σ => ?_) 1).integrable le_rfl
   rw [one_mul, Real.norm_of_nonneg (by positivity)]
@@ -81,7 +82,7 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
     (hum : Measurable u) (hu0 : ∀ x, u x ≤ 0) (hK0 : 0 < K) (hKκ : 16 / κ₀ ≤ K)
     (G : Dis[N, M] → Measure (ℝ^(N + 1)))
     (hG : ∀ d, G d = volume.tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ)
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ)
     (hexp_i : Integrable (fun d => ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K) ∂(G d))
       cavLaw[N, M, r])
     (hexp_le : ∫ d, ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K) ∂(G d) ∂cavLaw[N, M, r] ≤ K) :
@@ -91,8 +92,8 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
   have ha : K⁻¹ < κ :=
     inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hKκ
   have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 :=
-    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
+    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hum)).neg
   have hmeas : Measurable fun d : Dis[N, M] => ∫ σ, σ (Fin.last N) ^ 4 ∂(G d) := by
     simp_rw [hG]
     exact measurable_integral_tilted hE
@@ -101,19 +102,21 @@ private lemma integrable_and_integral_cavity_last_pow_four_le
       ∫ σ, σ (Fin.last N) ^ 4 ∂(G d) ≤
         2 * K ^ 2 * ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K) ∂(G d) := fun d => by
     have hconf : ∀ σ : ℝ^(N + 1),
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ ≤
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ ≤
           0 + (|h| * ∑ i, |d.2.2 i| + |d.1|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
       rw [zero_add]
-      exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 hu0 d.2.1 d.2.2 σ
+      exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0 ht1 (fun _ => hu0) d.2.1 d.2.2
+        σ
     have hem : Measurable fun σ : ℝ^(N + 1) =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ :=
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hum d.2.1 d.2.2).neg
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ :=
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 (fun _ => hum) d.2.1
+        d.2.2).neg
     have he_i : Integrable (fun σ : ℝ^(N + 1) => Real.exp (σ (Fin.last N) ^ 2 / K)) (G d) := by
       rw [hG d]
       have hsub_pos : 0 < κ - K⁻¹ := sub_pos.2 ha
       have hprod_i : Integrable (fun σ : ℝ^(N + 1) =>
           Real.exp (σ (Fin.last N) ^ 2 / K +
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ))
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ))
           (volume : Measure (ℝ^(N + 1))) := by
         refine integrable_exp_of_confining (μ := volume) hsub_pos
           (((((PiLp.continuous_apply (β := fun _ : Fin (N + 1) => ℝ) 2
@@ -154,11 +157,11 @@ private lemma hasDerivAt_shcherbinaTirozziCavity_of_sub_const {N M : ℕ}
     (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m)
     (hd : HasDerivAt (fun s => ∫ d, ∫ σ : R_rep → ℝ^(N + 1), (f σ - c)
       ∂(Measure.pi fun _ : R_rep => volume.tilted fun x =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 x)
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 x)
       ∂cavLaw[N, M, r]) d' t) :
     HasDerivAt (fun s => ∫ d, ∫ σ : R_rep → ℝ^(N + 1), f σ
       ∂(Measure.pi fun _ : R_rep => volume.tilted fun x =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 x)
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 x)
       ∂cavLaw[N, M, r]) d' t := by
   have hum : Measurable u := hu1.continuous.measurable
   have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hfb 0))
@@ -166,16 +169,17 @@ private lemma hasDerivAt_shcherbinaTirozziCavity_of_sub_const {N M : ℕ}
   refine (hd.add_const c).congr_of_eventuallyEq ?_
   filter_upwards [Ioo_mem_nhds ht0 ht1] with s hs
   set G : Dis[N, M] → Measure (ℝ^(N + 1)) := fun d => volume.tilted fun x =>
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 x with hG
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 x with hG
   have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d =>
-    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2.le hum hu0 d.2.1 d.2.2
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2.le (fun _ => hum) (fun _ => hu0)
+      d.2.1 d.2.2
   have hf_int : ∀ d, Integrable f (Measure.pi fun _ : R_rep => G d) := fun d =>
     integrable_pi_tilted_of_confining hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar s d.1 hum d.2.1
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar s d.1 (fun _ => hum) d.2.1
         d.2.2).neg.aestronglyMeasurable
       (fun σ => by
         rw [zero_add]
-        exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr hs.1.le hs.2.le hu0
+        exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr hs.1.le hs.2.le (fun _ => hu0)
           d.2.1 d.2.2 σ)
       hf.aestronglyMeasurable hfb
   have hpt : ∀ d : Dis[N, M],
@@ -189,15 +193,16 @@ private lemma hasDerivAt_shcherbinaTirozziCavity_of_sub_const {N M : ℕ}
     have hm : Measurable fun d : Dis[N, M] =>
         ∫ σ : R_rep → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R_rep => G d) :=
       measurable_integral_pi_tilted
-        (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum s)
+        (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) (fun _ => hum) s)
         (hf.comp measurable_snd)
     refine integrable_of_abs_le_cavity_disorder_pow r hm
       (K := C * A0 ^ Fintype.card R_rep) (d := m * Fintype.card R_rep) fun d => ?_
     have h1 := abs_integral_pi_tilted_le_of_confining (μ := volume) hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar s d.1 hum d.2.1 d.2.2).neg
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar s d.1 (fun _ => hum) d.2.1
+        d.2.2).neg
       (fun σ => by
         rw [zero_add]
-        exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr hs.1.le hs.2.le hu0
+        exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr hs.1.le hs.2.le (fun _ => hu0)
           d.2.1 d.2.2 σ)
       hfb
     refine h1.trans ?_
@@ -226,7 +231,7 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
       Measurable f → (∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) → 0 ≤ A →
       let G (s : ℝ) (d : Dis[N, M]) : Measure (ℝ^(N + 1)) :=
         volume.tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
       Integrable (fun d => ∫ σ : R_rep → ℝ^(N + 1), (f σ - c) ^ 2
           ∂(Measure.pi fun _ : R_rep => G t d)) cavLaw[N, M, r] →
       (∫ d, ∫ σ : R_rep → ℝ^(N + 1), (f σ - c) ^ 2
@@ -236,7 +241,7 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
             ∂(Measure.pi fun _ : R_rep => G s d) ∂cavLaw[N, M, r]) D_val t ∧
         |D_val| ≤ K * A := by
   obtain ⟨K_last, hK_last_pos, hK_last_ge, h385⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le κ₀ h₀ D R hκ₀
+    exists_integral_exp_sq_shcherbinaTirozziCavity_last_le κ₀ h₀ D R hκ₀
   set n : ℝ := (Fintype.card R_rep : ℝ)
   set S_eps : ℝ := Real.sqrt (2 * K_last ^ 3)
   set B_tot : ℝ := 10 * (n * (|D| + |D| ^ 2) + 3 * (n + 1) ^ 2 * |D| ^ 2) +
@@ -251,7 +256,8 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
   have hprob : ∀ s ∈ Icc (0 : ℝ) 1, ∀ d : Dis[N, M], IsProbabilityMeasure (G s d) := fun s hs d =>
-    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2 hum hu0 d.2.1 d.2.2
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2 (fun _ => hum) (fun _ => hu0)
+      d.2.1 d.2.2
   have hfc_m : Measurable fun σ : R_rep → ℝ^(N + 1) => f σ - c := hf.sub_const c
   have hfc_b : ∀ σ : R_rep → ℝ^(N + 1), |f σ - c| ≤ (C + |c|) * ∏ l, (1 + ‖σ l‖) ^ m := fun σ => by
     have hprod1 : (1 : ℝ) ≤ ∏ l : R_rep, (1 + ‖σ l‖) ^ m :=
@@ -299,11 +305,11 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
   have hfc2_d : ∀ d : Dis[N, M], Integrable (fun σ : R_rep → ℝ^(N + 1) => (f σ - c) ^ 2)
       (Measure.pi fun _ : R_rep => G t d) := fun d =>
     integrable_pi_tilted_of_confining hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 hum d.2.1
+      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1 (fun _ => hum) d.2.1
         d.2.2).neg.aestronglyMeasurable
       (fun σ => by
         rw [zero_add]
-        exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0.le ht1.le hu0
+        exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht0.le ht1.le (fun _ => hu0)
           d.2.1 d.2.2 σ)
       (hfc_m.pow_const 2).aestronglyMeasurable (C := (C + |c|) ^ 2) (m := 2 * m) fun σ => by
         rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
@@ -474,7 +480,7 @@ private lemma exists_abs_shcherbinaTirozziCavity_overlap_means_le
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → Measurable u → (∀ x, u x ≤ 0) →
       (∀ x, -D * (1 + |x|) ≤ u x) →
       let G (d : Dis[N, M]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       |∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G d) ∂cavLaw[N, M, r]| ≤ K ∧
         |∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
           ∂(Measure.pi fun _ : Fin 2 => G d) ∂cavLaw[N, M, r]| ≤ K := by
@@ -500,7 +506,8 @@ private lemma exists_abs_shcherbinaTirozziCavity_overlap_means_le
       ‖∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
         ∂(Measure.pi fun _ : Fin 2 => G d)‖ ≤ ((N : ℝ) + 1)⁻¹ * ∫ σ, ‖σ‖ ^ 2 ∂(G d) := by
     have : IsProbabilityMeasure (G d) :=
-      isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
+      isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0)
+        d.2.1 d.2.2
     have h2 : Integrable (fun σ : ℝ^(N + 1) => ‖σ‖ ^ 2) (G d) := by
       simpa only [mul_one] using (h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2 hκ hh ht0 ht1 hrr
         hrr_diff hM (by omega) hum hu0 hD).1
@@ -572,7 +579,7 @@ theorem exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
       let G (s : ℝ) (d : Dis[N, M]) : Measure (ℝ^(N + 1)) :=
         volume.tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
       |(∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G t d) ∂cavLaw[N, M, r]) -
           ∫ d, ∫ x : ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G 1 d) ∂cavLaw[N, M, r]| ≤
         K / Real.sqrt ((N : ℝ) + 1) := by
@@ -614,7 +621,8 @@ theorem exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le
     intro s hs
     refine integral_congr_ae (ae_of_all _ fun d => ?_)
     have : IsProbabilityMeasure (G s d) :=
-        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2 hum hu0 d.2.1 d.2.2
+        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2 (fun _ => hum) (fun _ => hu0)
+          d.2.1 d.2.2
     exact integral_pi_eval (G s d) (0 : Fin 1) (fun x : ℝ^(N + 1) => ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2)
       ((measurable_norm.pow_const 2).const_mul _).aestronglyMeasurable
   have hcont : ContinuousOn φ (Icc 0 1) :=
@@ -631,7 +639,8 @@ theorem exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le
         ∫ σ : Fin 1 → ℝ^(N + 1), (f σ - c_s) ^ 2 ∂(Measure.pi fun _ : Fin 1 => G s d) =
           ∫ x : ℝ^(N + 1), (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - c_s) ^ 2 ∂(G s d) := fun d => by
       have : IsProbabilityMeasure (G s d) :=
-          isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2.le hum hu0 d.2.1 d.2.2
+          isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2.le (fun _ => hum)
+            (fun _ => hu0) d.2.1 d.2.2
       exact integral_pi_eval (G s d) (0 : Fin 1)
         (fun x : ℝ^(N + 1) => (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - c_s) ^ 2)
         ((((measurable_norm.pow_const 2).const_mul _).sub_const c_s).pow_const
@@ -660,7 +669,7 @@ theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_le
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
       let G (s : ℝ) (d : Dis[N, M]) : Measure (ℝ^(N + 1)) :=
         volume.tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
       |(∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
             ∂(Measure.pi fun _ : Fin 2 => G t d) ∂cavLaw[N, M, r]) -
           ∫ d, ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
@@ -718,7 +727,8 @@ theorem exists_abs_shcherbinaTirozziCavity_overlap_sub_le
           ∫ q : ℝ^(N + 1) × ℝ^(N + 1), (((N : ℝ) + 1)⁻¹ * ⟪q.1, q.2⟫ - c_s) ^ 2
             ∂((G s d).prod (G s d)) := fun d => by
       have : IsProbabilityMeasure (G s d) :=
-        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2.le hum hu0 d.2.1 d.2.2
+        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2.le (fun _ => hum)
+          (fun _ => hu0) d.2.1 d.2.2
       exact integral_pi_pair_eq_prod (G s d) (show (0 : Fin 2) ≠ 1 by decide)
         (fun x y => (((N : ℝ) + 1)⁻¹ * ⟪x, y⟫ - c_s) ^ 2) (by fun_prop)
     have hsq_eq : (Real.sqrt (K_c / ((N : ℝ) + 1))) ^ 2 = K_c / ((N : ℝ) + 1) :=
@@ -745,7 +755,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
       (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
       let G (s : ℝ) (d : Dis[N, M]) : Measure (ℝ^(N + 1)) :=
         volume.tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
       let f (σ : J → ℝ^(N + 1)) := ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
       let c := ∫ d, ∫ σ, f σ ∂(Measure.pi fun _ : J => G 1 d) ∂cavLaw[N, M, r]
       Integrable (fun d => ∫ σ, (f σ - c) ^ (2 * k) ∂(Measure.pi fun _ : J => G t d))
@@ -768,7 +778,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
     hconc hu0 huD hu1 hu2 hD₁ hD₂ G f c
   have hp (s : ℝ) (hs : s ≤ 1) (d : Dis[N, M]) : IsProbabilityMeasure (G s d) :=
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs (hκ₀.trans_le hκ) hrr hs
-      hu1.continuous.measurable hu0 d.2.1 d.2.2
+      (fun _ => hu1.continuous.measurable) (fun _ => hu0) d.2.1 d.2.2
   have (d : Dis[N, M]) : IsProbabilityMeasure (G t d) := hp t ht.2 d
   rcases eq_or_ne k 0 with rfl | hk
   · simp
@@ -867,9 +877,11 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
     have hlp := memLp_pi_tilted_of_confining (μ := (volume : Measure (ℝ^(N + 1))))
       (hκ₀.trans_le hκ)
       (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1
-        hu1.continuous.measurable d.2.1 d.2.2).neg.aestronglyMeasurable
-      (fun σ => by rw [zero_add]; exact
-        neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht.1 ht.2 hu0 d.2.1 d.2.2 σ)
+        (fun _ => hu1.continuous.measurable) d.2.1 d.2.2).neg.aestronglyMeasurable
+      (fun σ => by
+        rw [zero_add]
+        exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht.1 ht.2 (fun _ => hu0)
+          d.2.1 d.2.2 σ)
       (hf.sub_const m).aestronglyMeasurable hpoly (2 * k)
     have hn : MemLp (fun σ => f σ - m) (↑(2 * k) : ℝ≥0∞) (Measure.pi fun _ : J => G t d) := by
       exact_mod_cast hlp
@@ -880,7 +892,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
       ∫ σ, (f σ - c) ^ (2 * k) ∂(Measure.pi fun _ : J => G t d) :=
     measurable_integral_pi_tilted
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar)
-        hu1.continuous.measurable t) (((hf.sub_const c).pow_const _).comp measurable_snd)
+        (fun _ => hu1.continuous.measurable) t) (((hf.sub_const c).pow_const _).comp measurable_snd)
   have hshift : (m - c) ^ (2 * k) ≤ (L ^ 2 * k / n) ^ k := by
     rw [← (even_two_mul k).pow_abs, pow_mul]
     refine pow_le_pow_left₀ (sq_nonneg _) ?_ _

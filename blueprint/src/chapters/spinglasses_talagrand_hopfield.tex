@@ -1208,7 +1208,7 @@ Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/
         concaveOn_mul_norm_sq_linear_sub_mul_norm_sq,
         ConcaveOn.add_mul_norm_sq_linear_contractive,
         ConcaveOn.comp_linear_contractive_sub_mul_norm_sq,
-        SpinGlasses.concaveOn_sum_log_cosh_axisScaling,
+        SpinGlasses.concaveOn_sum_log_cosh_map,
         MeasureTheory.ConcaveOn.integral_sub_integral_pow_le_of_lipschitz,
         SpinGlasses.abs_norm_sq_linear_sub_le,
         SpinGlasses.integrable_exp_sum_log_cosh_add_linear_norm_sq,
@@ -1224,7 +1224,7 @@ Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/
   \leanok
   \uses{thm:sg-tal:hop-local-concave, thm:sg-tal:hop-concave-beta-lt-one, lem:sg-tal:hop-scaled-rows}
 \talsource{Section~4.5, (4.125), (4.128)--(4.129), and Exercise~4.1.3}
-In any real inner product space $E$, if $z\mapsto g(z)+\kappa\|z\|^2$ is concave on a convex measurable set $C$, then $-g$ satisfies the midpoint gap $\kappa\|(x-y)/2\|^2\le(-g(x)-g(y))/2+g((x+y)/2)$ and the measure $(\mu_0|_C).\mathrm{tilted}(g)$ satisfies Maurey's $2k$-moment bound for Lipschitz observables. Adding $t\|Tz\|^2+\langle u,z\rangle$ for a linear contraction $T$ and $0\le t\le\delta$ preserves concavity with margin $\kappa-\delta$ (in Lean, for the deterministic step, any $t\le\delta$ with $\delta\ge0$, so $t$ may be negative). If $g-t\|\cdot\|^2$ is concave on $C$ with $t\ge0$, and the linear contraction $T$ maps the convex set $D$ into $C$, then $z\mapsto g(Tz)-t\|z\|^2$ is concave on $D$. In particular, if $\psi+\kappa\|\cdot\|^2$ is concave on a ball with centre on the pivot axis and $\kappa\le\beta N/2$, the same holds for the log-weight of the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows}, for every $s\in[0,1]$. Consequently:
+In any real inner product space $E$, if $z\mapsto g(z)+\kappa\|z\|^2$ is concave on a convex measurable set $C$, then $-g$ satisfies the midpoint gap $\kappa\|(x-y)/2\|^2\le(-g(x)-g(y))/2+g((x+y)/2)$ and the measure $(\mu_0|_C).\mathrm{tilted}(g)$ satisfies Maurey's $2k$-moment bound for Lipschitz observables. Adding $t\|Tz\|^2+\langle u,z\rangle$ for a linear contraction $T$ and $0\le t\le\delta$ preserves concavity with margin $\kappa-\delta$ (in Lean, for the deterministic step, any $t\le\delta$ with $\delta\ge0$, so $t$ may be negative). If $g-t\|\cdot\|^2$ is concave on $C$ with $t\ge0$, and the linear contraction $T$ maps the convex set $D$ into $C$, then $z\mapsto g(Tz)-t\|z\|^2$ is concave on $D$. In particular, let $A$ be a linear contraction whose adjoint $A^*$ maps the convex set $D$ into $C$. If $\psi+\kappa\|\cdot\|^2$ is concave on $C$ and $\kappa\le\beta N/2$, then the log-weight of the rows $A\eta_i$, plus $\kappa\|\cdot\|^2$, is concave on $D$. If $Ae=e$ for a unit vector $e$, then $A^*e=e$, so one can take for $C=D$ a ball with centre on the axis of $e$. This includes the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows}, for every $s\in[0,1]$. Consequently:
 \begin{enumerate}
 \item For $\beta>1$, Theorem~\ref{thm:sg-tal:hop-local-concave} restricts via $1+\log\beta\le2\sqrt\beta$ to the Section~4.5 ball $B=\bar B(me_{k_0},m/(L\sqrt\beta))$ of (4.125). Outside probability $K\exp(-N/K)$ ($N>0$), for every $0\le t\le\kappa'/2$, every $u\in\mathbb R^M$ and every $A$-Lipschitz $f$ on $B$, the tilted law $(\mathrm{vol}|_B).\mathrm{tilted}(\psi+tNU_{1,1}+\langle u,\cdot\rangle)$ satisfies $\int(f-\int f)^{2k}\le4(16kA^2/(\kappa' N))^k$. The ball $\bar B(me_{k_0},r)$ lies in $\bar B(0,|m|+r)$, and on it (when $|m|,r\le1$) $U_{1,1}(z)=\sum_{k\ne k_0}z_k^2$ is $4$-Lipschitz.
 \item For $0<\beta<1$ (Exercise~4.1.3) and $M\le(1-\beta)^2N/819200$ ($N>0$), outside probability $K\exp(-N/K)$, for every $0\le t\le\beta(1-\beta)^2/4$, $u\in\mathbb R^M$, and $A$-Lipschitz $f$ on $\mathbb R^M$, $\exp(\psi+tNU_{1,1}+\langle u,\cdot\rangle)$ is integrable and $\mathrm{vol}.\mathrm{tilted}(\psi+tNU_{1,1}+\langle u,\cdot\rangle)$ satisfies $\int(f-\int f)^{2k}\le4(8kA^2/(\frac14\beta(1-\beta)^2 N))^k$.
@@ -1232,7 +1232,7 @@ In any real inner product space $E$, if $z\mapsto g(z)+\kappa\|z\|^2$ is concave
 \end{theorem}
 \begin{proof}
   \leanok
-Strong concavity gives the midpoint gap of $-g$ via \texttt{strongConcaveOn\_iff\_convex}. For a linear contraction $T$ and $0\le t\le\delta$, $\delta\|z\|^2-t\|Tz\|^2\ge0$ is a nonnegative quadratic form, hence convex by the parallelogram identity, so $t\|Tz\|^2-\delta\|z\|^2$ is concave on the whole space; adding it and the affine functional $\langle u,\cdot\rangle$ gives margin $\kappa-\delta$. For the composition, $g(Tz)-t\|z\|^2=(g(Tz)-t\|Tz\|^2)+(t\|Tz\|^2-t\|z\|^2)$ is a sum of two concave functions; for the rows take $g=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,\cdot\rangle+h_i)$, $t=\beta N/2-\kappa$ and $T=S_s$, which is symmetric and maps the ball into itself. Applying Maurey's inequality on $C$ with $\delta=\kappa/2$ bounds the $2k$-moment. For $\beta>1$, $\log\beta=2\log\sqrt\beta\le2(\sqrt\beta-1)$ shrinks the ball of Theorem~\ref{thm:sg-tal:hop-local-concave} to (4.125), where continuity yields integrability on compact balls and $|U_{1,1}(x)-U_{1,1}(y)|\le(\|x\|+\|y\|)\|x-y\|\le4\|x-y\|$. For $0<\beta<1$, $t<\beta/2$ ensures whole-space integrability against a confining Gaussian polynomial bound, and Theorem~\ref{thm:sg-tal:hop-concave-beta-lt-one} supplies concavity on $\mathbb R^M$.
+Strong concavity gives the midpoint gap of $-g$ via \texttt{strongConcaveOn\_iff\_convex}. For a linear contraction $T$ and $0\le t\le\delta$, $\delta\|z\|^2-t\|Tz\|^2\ge0$ is a nonnegative quadratic form, hence convex by the parallelogram identity, so $t\|Tz\|^2-\delta\|z\|^2$ is concave on the whole space; adding it and the affine functional $\langle u,\cdot\rangle$ gives margin $\kappa-\delta$. For the composition, $g(Tz)-t\|z\|^2=(g(Tz)-t\|Tz\|^2)+(t\|Tz\|^2-t\|z\|^2)$ is a sum of two concave functions; for the rows take $g=\sum_i\log\operatorname{ch}(\beta\langle\eta_i,\cdot\rangle+h_i)$, $t=\beta N/2-\kappa$ and $T=A^*$, since $\langle A\eta_i,z\rangle=\langle\eta_i,A^*z\rangle$. If $\|A\|\le1$, $\|e\|=1$ and $Ae=e$, then $\|A^*e-e\|^2=\|A^*e\|^2-2\langle e,Ae\rangle+1\le0$, so $A^*e=e$ and $\|A^*z-ce\|=\|A^*(z-ce)\|\le\|z-ce\|$. Applying Maurey's inequality on $C$ with $\delta=\kappa/2$ bounds the $2k$-moment. For $\beta>1$, $\log\beta=2\log\sqrt\beta\le2(\sqrt\beta-1)$ shrinks the ball of Theorem~\ref{thm:sg-tal:hop-local-concave} to (4.125), where continuity yields integrability on compact balls and $|U_{1,1}(x)-U_{1,1}(y)|\le(\|x\|+\|y\|)\|x-y\|\le4\|x-y\|$. For $0<\beta<1$, $t<\beta/2$ ensures whole-space integrability against a confining Gaussian polynomial bound, and Theorem~\ref{thm:sg-tal:hop-concave-beta-lt-one} supplies concavity on $\mathbb R^M$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, (4.125), (4.128)--(4.129) and Exercise~4.1.3]\label{rem:sg-tal:hop-curvature-concentration}
@@ -1447,7 +1447,7 @@ The book proves (4.59) by averaging over the rotation group, a Gaussian-ball low
 
 \begin{lemma}[Rows scaled off the pivot axis]\label{lem:sg-tal:hop-scaled-rows}
   \lean{axisScaling, inner_axisScaling_left, norm_sq_axisScaling, norm_axisScaling_le,
-        opNorm_axisScaling_le_one, mapsTo_axisScaling_closedBall, norm_sq_sub_smul_sub_sq_inner,
+        opNorm_axisScaling_le_one, norm_sq_sub_smul_sub_sq_inner,
         le_dist_axisScaling_or,
         setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_linearMap_sub,
         mul_sq_norm_transvection_sub_le,
@@ -1460,7 +1460,7 @@ The book proves (4.59) by averaging over the rotation group, a Gaussian-ball low
   \uses{thm:sg-tal:hop-partition-average, thm:sg-tal:hop-hs-density-prob, lem:sg-tal:hop-root-bounds}
 Let $e$ be a unit vector of a real inner product space and let $S_s$ be the linear map that fixes $e$ and multiplies the orthogonal complement of $e$ by $s$, that is $S_sz=sz+(1-s)\langle e,z\rangle e$. Write $r^2(z)=\|z\|^2-\langle e,z\rangle^2$ for the squared distance from $z$ to the axis.
 \begin{enumerate}
-\item $S_s$ is symmetric, $\langle e,S_sz\rangle=\langle e,z\rangle$ and $\|S_sz\|^2=s^2\|z\|^2+(1-s^2)\langle e,z\rangle^2$. If $|s|\le1$, then $S_s$ is a contraction and maps every closed ball with centre on the axis into itself. If $\|z-te\|\ge2r\ge0$, then $\|S_sz-te\|\ge r$, or $s^2\le\frac12$, $\|S_sz-te\|\le r$ and $r^2(z)\ge r^2$.
+\item $S_s$ is symmetric, $\langle e,S_sz\rangle=\langle e,z\rangle$ and $\|S_sz\|^2=s^2\|z\|^2+(1-s^2)\langle e,z\rangle^2$. If $|s|\le1$, then $S_s$ is a contraction. If $\|z-te\|\ge2r\ge0$, then $\|S_sz-te\|\ge r$, or $s^2\le\frac12$, $\|S_sz-te\|\le r$ and $r^2(z)\ge r^2$.
 \item Let $\dim E=d<\infty$, $p>0$, $q\ge0$ and $P=ps^2+q>0$. If $f(z)\le C\exp(-p\|S_sz-c\|^2-q\,r^2(z))$ on a measurable set $A$, with $C\ge0$, then $\int_Af\le C\sqrt{P/p}\,(\pi/P)^{d/2}$.
 \item Let $\eta_i$ be rows with $\langle\eta_i,e\rangle=1$ and let $\psi$ be the log-weight of these rows. The log-weight of the rows $S_s\eta_i$ is $\psi(S_sz)-\frac{\beta N}2(1-s^2)\,r^2(z)$.
 \item There is a universal $L>0$ such that the following holds for $0\le s\le1$. In the model setting of Theorem~\ref{thm:sg-tal:hop-partition-average}, let $D>0$, $c\in E$, $X\in\mathbb R$ and let $A$ be a measurable set with
@@ -2265,7 +2265,7 @@ The derivative of $\log\int\exp(\lambda X)\,d\nu$ is the tilted mean of $X$, bec
 \end{proof}
 
 \begin{remark}[Comparison with the book, Lemma~4.5.2]\label{rem:sg-tal:hop-derivative-fluctuation}
-The book assumes convexity of $\varphi$ and $\bar\varphi''\le C_1$, $\varphi''\le C_1$ with probability $\ge1-\delta$, and writes $\bar\varphi'=\mathbb E\varphi'$ and $\bar\varphi''\ge0$ silently. Lean states the curvature bounds as increments of the derivative between $x\le y$ (equivalent to $\varphi''\le C_1$ for a differentiable convex function) and derives the two-sided bound $|\varphi'(x)-\varphi'(0)|\le C_1x$ from monotonicity, as the book does; monotonicity of $\bar\varphi'$ and $|\bar\varphi'|\le C_0$ are derived from $\bar\varphi'=\mathbb E\varphi'$ rather than assumed. The relation $\bar\varphi'=\mathbb E\varphi'$ (differentiation under the expectation) is an explicit hypothesis \texttt{deriv\_eq\_integral}; the book uses it without comment. For the pressures of Section~4.5 it is derived (Lemma~\ref{lem:sg-tal:hop-pressure-derivative-data}), since they are differentiable on all of $\mathbb R$. The relation $\bar\varphi=\mathbb E\varphi$ for the values is not needed: the moment hypothesis is about $\varphi-\bar\varphi$ for any comparison function. The book's $L^k$ is replaced by $3^{2k}$ for the main term and the bad-event term is $(2C_0)^{2k}\delta$ (the book writes $C_0^{2k}\delta$ up to $L^k$, since $|\varphi'(0)-\bar\varphi'(0)|\le2C_0$); the book's (4.140) coefficient $3^k$ for a $2k$-th power of a sum of three terms is replaced by $3^{2k-1}$. Hypotheses added by Lean: $\lambda_0>0$, $C_1\ge0$, $C_2\ge0$, measurability of the good event and of $\omega\mapsto\varphi'_\omega(x)$, and integrability of the moments (all implicit in the book). The case $C_2=0$ (where $\lambda=C_2^{1/4}C_1^{-1/2}=0$ divides by zero in the book) is a separate limit argument.
+The book assumes convexity of $\varphi$ and $\bar\varphi''\le C_1$, $\varphi''\le C_1$ with probability $\ge1-\delta$, and writes $\bar\varphi'=\mathbb E\varphi'$ and $\bar\varphi''\ge0$ silently. Lean states the curvature bounds as increments of the derivative between $x\le y$ (equivalent to $\varphi''\le C_1$ for a differentiable convex function) and derives the two-sided bound $|\varphi'(x)-\varphi'(0)|\le C_1x$ from monotonicity, as the book does; monotonicity of $\bar\varphi'$ and $|\bar\varphi'|\le C_0$ are derived from $\bar\varphi'=\mathbb E\varphi'$ rather than assumed. The relation $\bar\varphi'=\mathbb E\varphi'$ (differentiation under the expectation) is an explicit hypothesis \texttt{deriv\_eq\_integral}; the book uses it without comment. For the pressures of Section~4.5 it is derived (Lemma~\ref{lem:sg-tal:hop-pressure-derivative-data}), since they are differentiable on all of $\mathbb R$. The relation $\bar\varphi=\mathbb E\varphi$ for the values is not needed: the moment hypothesis is about $\varphi-\bar\varphi$ for any comparison function. The book's $L^k$ is replaced by $3^{2k}$ for the main term and the bad-event term is $(2C_0)^{2k}\delta$ (the book writes $C_0^{2k}\delta$ up to $L^k$, since $|\varphi'(0)-\bar\varphi'(0)|\le2C_0$); the book's (4.140) coefficient $3^k$ for a $2k$-th power of a sum of three terms is replaced by $3^{2k-1}$. Hypotheses added by Lean: $\lambda_0>0$, $C_1\ge0$, $C_2\ge0$, measurability of $\omega\mapsto\varphi'_\omega(x)$, and integrability of the moments (all implicit in the book). The case $C_2=0$ (where $\lambda=C_2^{1/4}C_1^{-1/2}=0$ divides by zero in the book) is a separate limit argument.
 \end{remark}
 
 \begin{theorem}[Corollary~4.5.3 and Propositions~4.5.4--4.5.5: fluctuations of $U_{1,1}$ and $z_j$]\label{thm:sg-tal:hop-overlap-mean-fluctuation}
@@ -2279,7 +2279,13 @@ The book assumes convexity of $\varphi$ and $\bar\varphi''\le C_1$, $\varphi''\l
         ProbabilityTheory.DerivativeFluctuationData.integral_pow_sub_le_sqrt_pow,
         SpinGlasses.sum_filter_ne_sq_le_norm_sq,
         SpinGlasses.abs_sum_filter_ne_sq_sub_le_of_norm_le,
+        SpinGlasses.integral_cgf_restricted_sub_pow_le,
         SpinGlasses.exists_const_integral_tiltedMean_sub_pow_le_of_maurey,
+        ProbabilityTheory.integral_tilted_sub_le_of_integral_sq_le,
+        ProbabilityTheory.integral_integral_tilted_sub_le,
+        ProbabilityTheory.integral_mean_sub_pow_le_sqrt_pow,
+        ProbabilityTheory.integral_integral_sub_pow_le_sqrt_pow,
+        ProbabilityTheory.integral_sub_sub_integral_pow_two_mul_le,
         SpinGlasses.exists_const_integral_tiltedMean_offPivotSq_sub_pow_le,
         SpinGlasses.exists_const_integral_tiltedMean_coord_sub_pow_le,
         ProbabilityTheory.integral_add_pow_two_mul_le_four_pow_mul,
@@ -2311,8 +2317,8 @@ and (Proposition~4.5.5) the same two bounds hold with $U_{1,1}$ replaced by any 
 
 (3) Apply (2) to $\varphi_\omega(\lambda)=N^{-1}\log\int e^{\lambda Ng}\,dG^*$ on $[0,\lambda_0]$, using the data of Lemma~\ref{lem:sg-tal:hop-pressure-derivative-data} with $X=Ng$, $w=N^{-1}$. On $B$ we have $|X|\le NM$, so $C_0=M$. \emph{Curvature (4.132).} Off $S$, the hypothesis with $k'=1$ bounds the tilted variance of $g$ by $4c_0/N$ for every $\lambda\in[0,\lambda_0]$. By (b) of Lemma~\ref{lem:sg-tal:hop-pressure-derivative-data}, the tilted means of $wX$ increase by at most $4c_0(y-x)$. \emph{Mean curvature (4.133).} Everywhere, $X$ takes values in $[-NM,NM]$, so by (5) its tilted variance is at most $4(NM)^2$ and the increments are at most $4NM^2(y-x)$. Averaging over the event and its complement (for an integrable $X$ with $X\le Y+c$ off an event $B$, $X\le K$ on $B$ and
 $Y+c\ge0$ on $B$ one has $\mathbb EX\le\mathbb EY+c+K\,\mathbb P(B)$: \texttt{MeasureTheory.integral\_le\_integral\_add\_mul\_measureReal\_of\_integrable}, here with
-$Y=0$) and using $Ne^{-N/K_0}\le K_0$ gives $C_1=4c_0+4M^2K_0^2$. The event is replaced by the complement of a measurable hull of $S$, which has the same probability. \emph{Values (4.134).} By (a), $\varphi(\lambda)=F_\lambda-F_0$, where $F_\lambda$ is the pressure of Lemma~\ref{lem:sg-tal:hop-pressure-fluctuation} with $V_0(z)=-\beta N\|z\|^2/2+\lambda Ng(z)$. Hence, by the even-moment bound of (5) (in the form $\mathbb E(X+Y)^{2k}\le4^kC$ when $\mathbb EX^{2k},\mathbb EY^{2k}\le C$,
-\texttt{ProbabilityTheory.integral\_add\_pow\_two\_mul\_le\_four\_pow\_mul}, applied to $F_x-\mathbb EF_x$ and $-(F_0-\mathbb EF_0)$),
+$Y=0$) and using $Ne^{-N/K_0}\le K_0$ gives $C_1=4c_0+4M^2K_0^2$. The event need not be measurable: the bounds on it hold almost everywhere on its measurable hull, which has the same probability. Apart from the values (4.134), this argument and the one below use only that $G^*$ is a random probability measure and $|g|\le M$, and Lean states them in this generality. \emph{Values (4.134).} By (a), $\varphi(\lambda)=F_\lambda-F_0$, where $F_\lambda$ is the pressure of Lemma~\ref{lem:sg-tal:hop-pressure-fluctuation} with $V_0(z)=-\beta N\|z\|^2/2+\lambda Ng(z)$. Hence, by the even-moment bound of (5) (in the form $\mathbb E(X+Y)^{2k}\le4^kC$ when $\mathbb EX^{2k},\mathbb EY^{2k}\le C$,
+\texttt{ProbabilityTheory.integral\_sub\_sub\_integral\_pow\_two\_mul\_le}, applied to $F_x-\mathbb EF_x$ and $-(F_0-\mathbb EF_0)$),
 $\mathbb E(\varphi-\mathbb E\varphi)^{2k}\le2^{2k-1}\cdot2(256\beta^2R^2k/N)^k=(1024\beta^2R^2k/N)^k$. Every function of the disorder here is a function of the finite sign array, so it is measurable and integrable. Finally, $\varphi'(0)$ is $w$ times the tilted mean of $X$ at $\lambda=0$, which is $\langle g\rangle^*$. This proves the first bound.
 
 For the second, write $c=\mathbb E\langle g\rangle^*$ and $Y=\langle(g-\langle g\rangle^*)^{2k}\rangle^*$, the Gibbs fluctuation. Since $-M\le g\le M$ on $B$, (5) gives $\langle(g-c)^{2k}\rangle^*\le2^{2k-1}(Y+(\langle g\rangle^*-c)^{2k})$; the second term is the first bound. Off $S$, the hypothesis at $\lambda=0$ gives $Y\le4(c_0k/N)^k\le(4c_0k/N)^k$, and everywhere (5) gives $Y\le((2M)^2)^k$. Since $S$ has probability at most $De^{-N/D}$ ($D=\max(1,K_0)$), $\mathbb EY\le(4c_0k/N)^k+((2M)^2)^kDe^{-N/D}$, and (6) with $b=2M$ gives $\mathbb EY\le\sqrt{K_2k/N}^{\,k}$. Adding the two terms gives $2^{2k}\sqrt{Kk/N}^{\,k}=\sqrt{16Kk/N}^{\,k}$.
@@ -2523,9 +2529,10 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
 \[
 \mathbb E\langle f\rangle^-\le\mathbb E\langle f\rangle^*+Ke^{-N/K}\bigl(\mathbb E\langle f^2\rangle^-\bigr)^{1/2}.
 \]
+(3) The statement (2) holds, with the same $L_0$ and $K$, for the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows} in the place of $\eta_i$, for every $s\in[0,1]$. Here $\bar G$ and $G^*$ are the measures of the rows $S_s\eta_i$, and $f$ may depend on these rows.
 \end{theorem}
 \begin{proof}
-(1) $\bar G$ has density $e^\psi/\int e^\psi$ (Theorem~\ref{thm:sg-tal:hop-smoothed-localization} uses the same representation (4.58)), and $e^\psi$ is integrable; apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(1). (2) Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) with $\nu_\omega=\bar G$ and (1). Every function of the disorder is a function of the finite sign array, hence integrable. The complement of $B$ lies in $\{z:\mathrm{dist}(z,me_{k_0})\ge m/(L\sqrt\beta)\}$, whose expected $\bar G$-mass is at most $K_0e^{-N/K_0}$ by (4.125), so the constant is $K=2K_0+1$.
+(1) $\bar G$ has density $e^\psi/\int e^\psi$ (Theorem~\ref{thm:sg-tal:hop-smoothed-localization} uses the same representation (4.58)), and $e^\psi$ is integrable; apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(1). (2) Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) with $\nu_\omega=\bar G$ and (1). Every function of the disorder is a function of the finite sign array, hence integrable. The complement of $B$ lies in $\{z:\mathrm{dist}(z,me_{k_0})\ge m/(L\sqrt\beta)\}$, whose expected $\bar G$-mass is at most $K_0e^{-N/K_0}$ by (4.125), so the constant is $K=2K_0+1$. (3) Theorem~\ref{thm:sg-tal:hop-smoothed-localization} holds for the rows $S_s\eta_i$ with a constant $K_0$ that does not depend on $s$, and the rest of the proof does not change.
 \end{proof}
 
 \begin{remark}[Comparison with the book, (4.146)]\label{rem:sg-tal:hop-smoothed-transfer}
@@ -2567,13 +2574,13 @@ Let $\bar G=G'*\gamma$ be the smoothed Gibbs measure, where $G'$ is the image of
 \[
 \langle\|z\|^{2k}\rangle^-\le2^{2k-1}\Bigl(T^k+\Bigl(\frac{d+2k}{\beta N}\Bigr)^k\Bigr).
 \]
-(2) (4.151) For the pivot pattern array with $M\le N$ and $\beta\ge1$, $\omega\mapsto\langle\|z\|^{2k}\rangle^-$ is integrable, $\mathbb E\langle\|z\|^{2k}\rangle^-\le96^k(1+(k/N)^k)$ for every $k$, and $\mathbb E\langle\|z\|^{2k}\rangle^-\le128^k$ for $k\le N$.
+(2) (4.151) For the images $A\eta_i$ of the rows of the pivot pattern array under a linear map with $\|A\|\le1$ (the book has $A=1$), $M\le N$ and $\beta\ge1$, $\omega\mapsto\langle\|z\|^{2k}\rangle^-$ is integrable, $\mathbb E\langle\|z\|^{2k}\rangle^-\le96^k(1+(k/N)^k)$ for every $k$, and $\mathbb E\langle\|z\|^{2k}\rangle^-\le128^k$ for $k\le N$.
 (3) In the setting of (1), every measurable $f$ with $|f(z)|\le C(1+\|z\|^{2n})$ is $\bar G$-integrable. If $g$ is measurable with $|g(z)|\le c_0(1+\|z\|^2)$, then $|(g(z)-a)^n|\le(2(c_0+|a|))^n(1+\|z\|^{2n})$, so all powers of $g-a$ are $\bar G$-integrable; and in the setting of (2), for $j\le N$, $\mathbb E\langle(g-a)^{4j}\rangle^-\le(1536(c_0+|a|))^{4j}$. More generally, for any random probability measures $\nu_\omega$ on a normed space and $j\ge1$, $\mathbb E\int\|z\|^{8j}d\nu\le2\cdot96^{4j}(1+4^{4j})$ implies $\mathbb E\int(g-a)^{4j}d\nu\le(1536(c_0+|a|))^{4j}$.
 (4) (Two replicas.) Give $E\times E$ the sup norm. In the setting of (1), $\langle\|p\|^{2k}\rangle_{\bar G\otimes\bar G}\le2\langle\|z\|^{2k}\rangle^-$; every measurable $g$ on $E\times E$ with $|g(p)|\le c_0(1+\|p\|^2)$ has all powers of $g-a$ integrable under $\bar G\otimes\bar G$; and in the setting of (2), for $j\le N$, $\mathbb E\langle(g-a)^{4j}\rangle_{\bar G\otimes\bar G}\le(1536(c_0+|a|))^{4j}$.
 \end{lemma}
 \begin{proof}
 (1) $G'$ is carried by the finitely many points $m(\sigma)$, all with $\|m(\sigma)\|\le\sqrt T$ (4.153). Apply Lemma~\ref{lem:sg-tal:hop-conv-gaussian-moments}(1) with $R=\sqrt T$ and $n=2k$, then (2) with $c=(\beta N)^{-1/2}$.
-(2) For $k=0$ the bounds hold since the left side is $1$. Let $k\ge1$. By (1), $\mathbb E\langle\|z\|^{2k}\rangle^-\le2^{2k-1}(\mathbb ET^k+c^k)$ with $c=(M+2k)/(\beta N)\le1+2k/N$. Then $c^k\le2^{k-1}(1+(2k/N)^k)\le4^k(1+(k/N)^k)$, and Lemma~\ref{lem:sg-tal:hop-max-magnetization-moments}(4) gives $\mathbb ET^k\le24^k(1+(k/N)^k)$; hence the bound $2^{2k-1}\cdot2\cdot24^k(1+(k/N)^k)=96^k(1+(k/N)^k)$. For $k\le N$, $c\le3N/N=3$ and $\mathbb ET^k\le32^k$ give $2^{2k-1}\cdot2\cdot32^k=128^k$. The function of the disorder is a function of the finite sign array, hence integrable.
+(2) For $k=0$ the bounds hold since the left side is $1$. Let $k\ge1$. The magnetization of the rows $A\eta_i$ is $Am(\sigma)$, so its norm is at most $\|m(\sigma)\|$ and we can use the maximum $T$ of the rows $\eta_i$. By (1), $\mathbb E\langle\|z\|^{2k}\rangle^-\le2^{2k-1}(\mathbb ET^k+c^k)$ with $c=(M+2k)/(\beta N)\le1+2k/N$. Then $c^k\le2^{k-1}(1+(2k/N)^k)\le4^k(1+(k/N)^k)$, and Lemma~\ref{lem:sg-tal:hop-max-magnetization-moments}(4) gives $\mathbb ET^k\le24^k(1+(k/N)^k)$; hence the bound $2^{2k-1}\cdot2\cdot24^k(1+(k/N)^k)=96^k(1+(k/N)^k)$. For $k\le N$, $c\le3N/N=3$ and $\mathbb ET^k\le32^k$ give $2^{2k-1}\cdot2\cdot32^k=128^k$. The function of the disorder is a function of the finite sign array, hence integrable.
 (3) The first claim is domination by the integrable $C(1+\|z\|^{2n})$ from (1). To obtain integrability of $(g-a)^n$, the Lean proof first obtains the integrable $n$-th power of $1+\|z\|^2$ by changing the center of the integrable norm moment. It then applies the bound for a norm dominated by a function with an integrable power, valid for any finite measure. For the quantitative statement, $|g(z)-a|\le(c_0+|a|)(1+\|z\|^2)$ and $(1+x)^n\le2^n(1+x^n)$ give the following estimate. With $n=4j$, $\int(g-a)^n\,d\nu\le(2(c_0+|a|))^n(1+\int\|z\|^{2n}d\nu)$ pointwise in $\omega$, so $\mathbb E\int(g-a)^n\,d\nu\le(2(c_0+|a|))^n(1+2\cdot96^n(1+4^n))\le(2(c_0+|a|))^n\,2^n\,384^n$, using $1\le384^n$, $96^n\le384^n$ and $5\le2^n$. For $\bar G$ and $n=4j\le4N$, (2) gives $\mathbb E\langle\|z\|^{8j}\rangle^-\le96^n(1+4^n)$, which is below the required bound.
 (4) The first claim is Lemma~\ref{lem:sg-tal:hop-conv-gaussian-moments}(3) with (1). The second is domination by $C(1+\|p\|^{2n})$, as in (3). For the third, the first claim and (2) give $\mathbb E\langle\|p\|^{8j}\rangle_{\bar G\otimes\bar G}\le2\cdot96^n(1+4^n)$, and the general statement of (3) applies.
 \end{proof}
@@ -2669,6 +2676,7 @@ With $L_0$ from (4.125): for every $L\ge1$, $\beta\ge1$, $h>0$ and the positive 
 \[
 \mathbb E\langle f\rangle_{\bar G\otimes\bar G}\le\mathbb E\langle f\rangle_{G^*\otimes G^*}+Ke^{-N/K}\bigl(\mathbb E\langle f^2\rangle_{\bar G\otimes\bar G}\bigr)^{1/2}.
 \]
+The same holds, with the same constants, for the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows} for every $s\in[0,1]$, as in Theorem~\ref{thm:sg-tal:hop-smoothed-transfer}(3).
 \end{theorem}
 \begin{proof}
 Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) to $\nu_\omega=\bar G\otimes\bar G$ and the set $B\times B$. By Lemma~\ref{lem:sg-tal:hop-tilted-prod}(2) and Theorem~\ref{thm:sg-tal:hop-smoothed-transfer}(1), $(\bar G\otimes\bar G)[\,\cdot\,|\,B\times B]=G^*\otimes G^*$. Since $(B\times B)^c\subseteq(B^c\times E)\cup(E\times B^c)$, $(\bar G\otimes\bar G)((B\times B)^c)\le2\bar G(B^c)$ (the union bound for the complement of a rectangle,
@@ -2735,7 +2743,7 @@ $\mathbb E\int(g-\mathbb E\int g\,d\mu)^{2k}d\mu\le\mathbb E\int(g-\mathbb E\int
   \leanok
   \uses{lem:sg-tal:hop-conv-jensen, thm:sg-tal:hop-smoothed-overlap, thm:sg-tal:hop-smoothed-two-replica, lem:sg-tal:hop-norm-moments}
 \talsource{Section~4.5, Proposition~4.5.11, (4.157)--(4.159)}
-(1) For the pivot pattern array, $\beta>0$, a measurable $g$ with $|g(z)|\le c_0(1+\|z\|^2)$ whose mean the noise moves by a constant ($\int g(x+y)\,d\gamma(y)=g(x)+C$), and every $k$, $\mathbb E\langle(g-\mathbb E\langle g\rangle')^{2k}\rangle'\le\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-$; and the same for two replicas, with $G'\otimes G'$, $\bar G\otimes\bar G$, $\gamma\otimes\gamma$ and $g$ on pairs.
+(1) For the pivot pattern array, $\beta>0$, a measurable $g$ with $|g(z)|\le c_0(1+\|z\|^2)$ whose mean the noise moves by a constant ($\int g(x+y)\,d\gamma(y)=g(x)+C$), and every $k$, $\mathbb E\langle(g-\mathbb E\langle g\rangle')^{2k}\rangle'\le\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-$; and the same for two replicas, with $G'\otimes G'$, $\bar G\otimes\bar G$, $\gamma\otimes\gamma$ and $g$ on pairs. This holds also for the images $A\eta_i$ of the rows under any linear map $A$.
 (2) There is $L\ge1$ such that for $\beta>1$, $h>0$ and the positive root $m=\tanh(\beta m+h)$ there is $K$ with the following property. For the pivot pattern array with $N\ge1$ and $M\le m^4N/(L\beta)$, and $1\le k\le N$,
 \begin{align*}
 \mathbb E\bigl\langle(U_{1,1}-\mathbb E\langle U_{1,1}\rangle')^{2k}\bigr\rangle'
@@ -2778,12 +2786,12 @@ Let $\zeta$ be the pivot pattern array (column $k_0$ equal to $1$, other entries
 (1) Permuting the columns of a sign array by $e$ and multiplying column $j$ by a sign $s_j$ is a bijection, so it preserves the uniform law on arrays (every bijection between finite sets preserves the uniform law,
 \texttt{measurePreserving\_uniformOn\_univ\_equiv}). If $e$ and $s$ fix the pivot column ($e(k_0)=k_0$, $s_{k_0}=1$), the transformed pivot array has the law of $\zeta$; if they move it, the same holds for events invariant under multiplying rows by signs.
 (2) For a linear isometry $L$, the magnetization Gibbs measure of the rows $L\eta_i$ is the image of $G'(\eta)$ under $L$.
-(3) For any $\beta$, field $h$ and column $j\ne k_0$, $\mathbb E\langle z_j\rangle'=0$.
+(3) For any $\beta$, field $h$ and column $j\ne k_0$, $\mathbb E\langle z_j\rangle'=0$, also for the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows} for every real $s$.
 \end{lemma}
 \begin{proof}
 (1) The bijection permutes the uniform atoms. For the pivot array, $\mathbb P(\zeta\in E)=\mathbb P(\tilde a\in E)$, where $a$ is a fully uniform array and $\tilde a$ is $a$ with each row multiplied by its entry in column $k_0$. A column map fixing the pivot column commutes with $a\mapsto\tilde a$, and preserves the law of $a$.
 (2) The magnetization of the rows $L\eta_i$ is $L\,m(\sigma)$, and the Gibbs weight depends on $\|m(\sigma)\|=\|L\,m(\sigma)\|$.
-(3) Flip the signs of column $j$. By (1) this preserves the law of $\zeta$, and by (2), with $L$ the reflection $z_j\mapsto-z_j$, it maps $\langle z_j\rangle'$ to $-\langle z_j\rangle'$. Hence $\mathbb E\langle z_j\rangle'=-\mathbb E\langle z_j\rangle'$.
+(3) Flip the signs of column $j$. By (1) this preserves the law of $\zeta$, and by (2), with $L$ the reflection $z_j\mapsto-z_j$, it maps $\langle z_j\rangle'$ to $-\langle z_j\rangle'$. Hence $\mathbb E\langle z_j\rangle'=-\mathbb E\langle z_j\rangle'$. The reflection commutes with $S_s$, so the rows $S_s\eta_i$ need no change.
 \end{proof}
 
 \begin{theorem}[Proposition~4.5.12]\label{thm:sg-tal:hop-magnetization-coord}
@@ -2816,6 +2824,10 @@ The main result of the section, that the quantities (4.163)--(4.166) satisfy the
 
 \begin{theorem}[Proposition~4.6.1]\label{thm:sg-tal:hop-spin-overlap}
   \lean{SpinGlasses.hopfieldMagnetizationGibbs_eq_map_spin,
+        SpinGlasses.map_hopfieldMagnetization,
+        SpinGlasses.hopfieldMagnetizationGibbs_map_eq_map_spin,
+        SpinGlasses.integral_hopfieldMagnetizationGibbs_map_eq_spin,
+        SpinGlasses.integral_prod_hopfieldMagnetizationGibbs_map_eq_spin,
         SpinGlasses.integral_hopfieldMagnetizationGibbs_eq_spin,
         SpinGlasses.integral_prod_hopfieldMagnetizationGibbs_eq_spin,
         SpinGlasses.exists_const_integral_spinGibbs_overlap_sub_pow_le,
@@ -2823,7 +2835,7 @@ The main result of the section, that the quantities (4.163)--(4.166) satisfy the
   \leanok
   \uses{thm:sg-tal:hop-magnetization-overlap, thm:sg-tal:hop-magnetization-coord}
 \talsource{Section~4.6, Proposition~4.6.1, (4.169)--(4.171)}
-(1) For sign patterns and $N\ge1$, $G'$ is the image of the Gibbs measure on $\{-1,1\}^N$ under $\sigma\mapsto m(\sigma)$; hence $\int g\,dG'=\langle g(m(\sigma))\rangle$ for measurable $g$, and similarly for two replicas.
+(1) For sign patterns and $N\ge1$, $G'$ is the image of the Gibbs measure on $\{-1,1\}^N$ under $\sigma\mapsto m(\sigma)$; hence $\int g\,dG'=\langle g(m(\sigma))\rangle$ for measurable $g$, and similarly for two replicas. For a linear map $A$ and the rows $A\eta_i$, $G'$ is the image of the measure on $\{-1,1\}^N$ with density proportional to $\exp(\beta N\|Am(\sigma)\|^2/2+\sum_ih_i\sigma_i)$ under $\sigma\mapsto Am(\sigma)$.
 
 (2) With $L$ and $K$ from Proposition~4.5.11: for $\beta>1$, $h>0$, the positive root $m=\tanh(\beta m+h)$, $N\ge1$, $M\le m^4N/(L\beta)$ and $1\le k\le N$, writing $\rho=\nu(\sum_{j\ne k_0}m_j^2)$ and $r=\nu(\sum_{j\ne k_0}m_j(\sigma^1)m_j(\sigma^2))$,
 \begin{align*}
@@ -2834,7 +2846,7 @@ The main result of the section, that the quantities (4.163)--(4.166) satisfy the
 \end{align*}
 \end{theorem}
 \begin{proof}
-(1) By (4.31), $-H(\sigma)=\beta N\|m(\sigma)\|^2/2+h\sum_i\sigma_i$, which is the exponent defining $G'$; then change variables. (2) Rewrite (4.157)--(4.159) and (4.162) by (1): the iterated centered moments transfer along an identity
+(1) By (4.31), $-H(\sigma)=\beta N\|m(\sigma)\|^2/2+h\sum_i\sigma_i$, which is the exponent defining $G'$; then change variables. For $A$ use that the magnetization of the rows $A\eta_i$ is $Am(\sigma)$. (2) Rewrite (4.157)--(4.159) and (4.162) by (1): the iterated centered moments transfer along an identity
 $\int g\,dG'_\omega=\int g(f_\omega x)\,dG_\omega(x)$ valid for every measurable $g$ and every $\omega$
 (\texttt{MeasureTheory.integral\_integral\_sub\_pow\_eq\_of\_forall\_integral\_eq}).
 \end{proof}
@@ -4071,6 +4083,60 @@ $\Delta_i^2$ and $\Delta_i^4$ are at most $K/N^2$ and $K/N^4$ outside the except
 sum is at most $K/N^2$. The transfer to $\bar G$ and to the spins is as before; there $\nu((X-c)^4)$ only increases when
 the centred noise is added.
 \end{proof}
+
+\begin{theorem}[The moments for a weaker coupling of the other patterns]\label{thm:sg-tal:hop-moments-coupling}
+  \lean{SpinGlasses.tilted_neg_hopfieldHamiltonian_eq_rowGibbs, sum_filter_ne_axisScaling_single_mul, ContinuousLinearMap.adjoint_apply_eq_self_of_opNorm_le_one, SpinGlasses.exists_const_scaledHopfieldGibbs_overlap_fluctuation_le, SpinGlasses.exists_const_scaledHopfieldGibbs_magnetization_pow_four_le}
+  \leanok
+  \uses{thm:sg-tal:hop-second-moments, thm:sg-tal:hop-fourth-moments, lem:sg-tal:hop-scaled-rows, thm:sg-tal:hop-smoothed-transfer, thm:sg-tal:hop-smoothed-transfer-two, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-magnetization-overlap, thm:sg-tal:hop-spin-overlap, lem:sg-tal:hop-column-symmetry}
+\talsource{compare Volume II, Theorems~10.4.1 and~10.7.1}
+Let $L$, $\beta>1$, $h>0$, $m=\tanh(\beta m+h)>0$, $N\ge1$ and $M\le m^4N/(L\beta)$ be as in
+Theorem~\ref{thm:sg-tal:hop-second-moments}. For $s\in[0,1]$ let $\nu_s$ be the mean over the patterns and over the Gibbs measure
+with weight
+\[
+\exp\Bigl(\frac{\beta N}2\Bigl(m_{k_0}(\sigma)^2+s^2\sum_{k\ne k_0}m_k(\sigma)^2\Bigr)+h\sum_i\sigma_i\Bigr).
+\]
+There is $K$, which depends on $\beta$, $h$ and $m$ but not on $N$, $M$ and $s$, such that, for the four quantities $X$ of
+Theorem~\ref{thm:sg-tal:hop-second-moments},
+\begin{align*}
+\nu_s\bigl((X-\nu_s(X))^2\bigr)&\le\frac KN&&\text{for }X=m_{k_0}\text{ and }X=R_{1,2},\\
+s^4\,\nu_s\bigl((X-\nu_s(X))^2\bigr)&\le\frac KN&&\text{for }X=\sum_{k\ne k_0}m_k^2\text{ and }X=\sum_{k\ne k_0}m_k(\sigma^1)m_k(\sigma^2),\\
+\nu_s\bigl((m_{k_0}-\nu_s(m_{k_0}))^4\bigr)&\le\frac K{N^2},\qquad s^4\,\nu_s(m_k^4)\le\frac K{N^2}&&\text{for }k\ne k_0 .
+\end{align*}
+For $s=1$ these are Theorems~\ref{thm:sg-tal:hop-second-moments} and~\ref{thm:sg-tal:hop-fourth-moments}; in Lean those two theorems
+are deduced from this one.
+\end{theorem}
+\begin{proof}
+  \leanok
+The magnetization of the rows $S_s\eta_i$ is $S_sm(\sigma)$, and $\|S_sm(\sigma)\|^2=m_{k_0}^2+s^2\sum_{k\ne k_0}m_k^2$. So the Gibbs measure
+of the statement is the one of the rows $S_s\eta_i$, and $G'$ for these rows is the image of it under $\sigma\mapsto S_sm(\sigma)$. We
+repeat the proofs of the two theorems for the rows $A\eta_i$, where $A$ is a linear contraction with $Ae_{k_0}=e_{k_0}$. Only the
+following facts about the rows are used there.
+
+\emph{Concavity.} By Theorem~\ref{thm:sg-tal:hop-curvature-concentration} the concavity on $B$ with the margin $\kappa'N$ passes from the
+rows $\eta_i$ to the rows $A\eta_i$, on the same event. Also
+$\sum_i\langle A\eta_i,v\rangle^2=\sum_i\langle\eta_i,A^*v\rangle^2\le2N\|A^*v\|^2\le2N\|v\|^2$ on this event. So the event and its probability
+do not depend on $A$.
+
+\emph{One row.} In Lemma~\ref{lem:sg-tal:hop-one-row} the one-row moments hold for $A\eta_i$, since
+$\langle A\eta_i,v\rangle=\langle\eta_i,A^*v\rangle$ and $\|A^*v\|\le\|v\|$. Hence Step 1 of
+Theorem~\ref{thm:sg-tal:hop-second-moments}, and the bound of the fourth moments for the localized measure, hold for $A\eta_i$ with
+constants that do not depend on $A$.
+
+\emph{Smoothed measure and spins.} Now let $A=S_s$. The transfer from the localized measure to $\bar G$ is
+Theorem~\ref{thm:sg-tal:hop-smoothed-transfer}(3) and Theorem~\ref{thm:sg-tal:hop-smoothed-transfer-two}. The moments of $\bar G$ are bounded by
+Lemma~\ref{lem:sg-tal:hop-norm-moments}(2), and Step 3 holds for all rows. This gives the bounds $K/N$ and $K/N^2$ for the quantities
+\[
+z_{k_0},\qquad\sum_{k\ne k_0}z_k^2,\qquad\sum_{k\ne k_0}z^1_kz^2_k,\qquad R_{1,2},\qquad z_k
+\]
+at $z=S_sm(\sigma)$ and $z^\ell=S_sm(\sigma^\ell)$. These are $m_{k_0}$, $s^2\sum_{k\ne k_0}m_k^2$, $s^2\sum_{k\ne k_0}m_k(\sigma^1)m_k(\sigma^2)$, $R_{1,2}$ and $sm_k$ for
+$k\ne k_0$, which gives the powers of $s$. Finally $\nu_s(m_k)=0$ for $k\ne k_0$ and $s\ne0$ by
+Lemma~\ref{lem:sg-tal:hop-column-symmetry}(3); for $s=0$ the last bound is trivial.
+\end{proof}
+\begin{remark}[Comparison with the book]\label{rem:sg-tal:hop-moments-coupling}
+The book does not introduce the coupling $s$. It is used here for the free energy: the derivative in $s^2$ of the logarithm of the
+partition function, divided by $N$, is $\frac\beta2\sum_{k\ne k_0}m_k^2$ in the mean. The factors $s^4$ are not removed: for small $s$ the
+statement gives no bound of $\sum_{k\ne k_0}m_k^2$ itself, and the applications use only the products with powers of $s$.
+\end{remark}
 
 \begin{lemma}[A spin in a random sign field]\label{lem:sg-tal:hop-sign-field}
   \lean{ProbabilityTheory.abs_integral_pi_sign_mul_exp_sub_le, ProbabilityTheory.abs_integral_pi_sign_mul_integral_exp_sub_le, ProbabilityTheory.integral_pi_sign_sq_integral_exp_sub_one_le, ProbabilityTheory.exists_const_abs_integral_pi_sign_pow_sub_integral_pow_tanh_le, Real.exists_const_forall_iteratedDeriv_tanh_pow_le}

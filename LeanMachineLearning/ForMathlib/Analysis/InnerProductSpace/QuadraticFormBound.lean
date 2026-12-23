@@ -17,6 +17,8 @@ For a continuous linear map `T` on a real inner product space with `‖T‖ ≤ 
 * `real_inner_apply_self_le_of_opNorm_le`: the upper bound.
 * `sum_sq_inner_sub_le_of_opNorm_le`: the case `T = ∑ i, (rankOne (X i) - id)`, where the quadratic
   form is `∑ i, ⟪X i, z⟫² - |ι| ‖z‖²`.
+* `ContinuousLinearMap.adjoint_apply_eq_self_of_opNorm_le_one`: a fixed vector of a contraction is
+  fixed by the adjoint.
 * `sum_sq_inner_map_le`: a bound `∑ i, ⟪X i, v⟫² ≤ Λ ‖v‖²` passes to the vectors `A (X i)` for
   `‖A‖ ≤ 1`.
 -/
@@ -73,3 +75,14 @@ theorem sum_sq_inner_map_le {ι F : Type*} [NormedAddCommGroup F] [InnerProductS
   refine (hX _).trans ?_
   gcongr
   exact (A.adjoint.le_of_opNorm_le (by rwa [LinearIsometryEquiv.norm_map]) v).trans_eq (one_mul _)
+
+/-- **A fixed vector of a contraction is fixed by the adjoint.** -/
+theorem ContinuousLinearMap.adjoint_apply_eq_self_of_opNorm_le_one [CompleteSpace E]
+    {A : E →L[ℝ] E} (hA : ‖A‖ ≤ 1) {e : E} (he : A e = e) : A.adjoint e = e := by
+  have h : ‖A.adjoint e‖ ≤ ‖e‖ :=
+    (A.adjoint.le_of_opNorm_le (by rwa [LinearIsometryEquiv.norm_map]) e).trans_eq (one_mul _)
+  have h1 : ‖A.adjoint e - e‖ ^ 2 ≤ 0 := by
+    rw [norm_sub_sq_real, A.adjoint_inner_left, he, real_inner_self_eq_norm_sq]
+    linarith [pow_le_pow_left₀ (norm_nonneg _) h 2]
+  exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+    (h1.antisymm (sq_nonneg _))))

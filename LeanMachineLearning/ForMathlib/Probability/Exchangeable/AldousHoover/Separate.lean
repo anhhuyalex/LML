@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Weak
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Separately exchangeable arrays and the Aldous–Hoover theorem (Panchenko §1.4, Theorem 1.4)
@@ -326,7 +327,7 @@ theorem map_rowColData_eq_coded {F₁ F₂ A α γ : Type*} [MeasurableSpace F�
 relabelled along injections `b₁` and `b₂`. For permutations `b₁` and `b₂` this says that the array
 is separately exchangeable: relabelling the rows and columns relabels the noise `(u_l)`, `(v_{l'})`
 and `(x_{l, l'})`, whose law is invariant
-(`MeasureTheory.Measure.measurePreserving_comp_infinitePi`). The row and column index types and the
+(`TauCeti.measurePreserving_infinitePi_comp_of_injective`). The row and column index types and the
 four laws are arbitrary (`μ` s-finite, the others probability measures); Panchenko's statement is
 the case of `ℕ` and uniform noise. -/
 theorem identDistrib_aldousHoover_separately_comp_injective {α γ₁ γ₂ δ ι₁ ι₁' ι₂ ι₂' : Type*}
@@ -344,9 +345,11 @@ theorem identDistrib_aldousHoover_separately_comp_injective {α γ₁ γ₂ δ �
       ((μ.prod ((Measure.infinitePi fun _ : ι₁' => ν₁).prod
         (Measure.infinitePi fun _ : ι₂' => ν₂))).prod
         (Measure.infinitePi fun _ : ι₁' × ι₂' => ρ)) :=
-  (((MeasurePreserving.id μ).prod ((Measure.measurePreserving_comp_infinitePi ν₁ hb₁).prod
-    (Measure.measurePreserving_comp_infinitePi ν₂ hb₂))).prod
-    (Measure.measurePreserving_comp_infinitePi ρ (hb₁.prodMap hb₂))).identDistrib_comp
+  (((MeasurePreserving.id μ).prod
+    ((TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν₁) hb₁).prod
+    (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν₂) hb₂))).prod
+    (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ρ)
+      (hb₁.prodMap hb₂))).identDistrib_comp
     (T := fun (η : (α × ((ι₁' → γ₁) × (ι₂' → γ₂))) × (ι₁' × ι₂' → δ)) (p : ι₁' × ι₂') =>
       τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p)) (by fun_prop)
 

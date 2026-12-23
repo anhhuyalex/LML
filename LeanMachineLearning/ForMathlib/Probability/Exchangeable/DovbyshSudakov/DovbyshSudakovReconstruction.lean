@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfini
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Measurable reconstruction of the Dovbysh–Sudakov measure (Panchenko §1.5, Lemma 1.7)
@@ -246,7 +247,7 @@ theorem exists_measurable_gram_recovery :
   · by_cases h : l = l' <;> simp only [h, ite_true, ite_false] <;> fun_prop
   · have hall : ∀ l : ℕ, ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => η),
         a' l GramArray[x] = (x l).2 := fun l => by
-      filter_upwards [(Measure.measurePreserving_comp_infinitePi η
+      filter_upwards [(TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => η)
         (Equiv.swap 0 l).injective).quasiMeasurePreserving.ae (hAe η hη)] with x hx
       simpa [ha'] using hx
     filter_upwards [ae_all_iff.2 hall] with x hx l l'

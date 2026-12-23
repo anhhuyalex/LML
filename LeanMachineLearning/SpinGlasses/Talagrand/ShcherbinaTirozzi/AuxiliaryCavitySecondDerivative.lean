@@ -95,7 +95,7 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_le
   let γ := gaussianReal 0 1
   let ν := (volume : Measure (ℝ^(N + 1))).prod γ
   let E₀ (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 u ω₀.2.1 ω₀.2.2 x
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 (fun _ => u) ω₀.2.1 ω₀.2.2 x
   let b := Real.sqrt ((1 - A) * (ρ - q))
   let W (x : ℝ) := ∫ z, Real.exp (u (x + b * z)) ∂γ
   let s := Real.sqrt (1 - A) * Real.sqrt q
@@ -183,10 +183,13 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_le
     simp only [Fintype.card_option]
   have hWeighted := mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_sqrt_le
     (volume : Measure (ℝ^(N + 1))) P hκ (fun _ => by positivity)
-    (integrable_cavity_confinement_pow κ h r hrr u hD₀) (measurable_cavity_exponent huM t)
-    (fun d σ => neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ hu₀ d.2.1 d.2.2 σ)
-    (fun d _ hσ => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁ hu
-      hDu d.2.1 d.2.2 hσ)
+    (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) hD₀)
+    (measurable_cavity_exponent (fun _ => huM) t)
+    (fun d σ =>
+      neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht₀ ht₁ (fun _ => hu₀) d.2.1 d.2.2 σ)
+    (fun d _ hσ =>
+      le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁ (fun _ => hu)
+      (fun _ => hDu) d.2.1 d.2.2 hσ)
     X' Y' hXm hXb hOrth (Real.sqrt (A * (ρ - q)))
     (W := W) (fun x => (hW x).1) (fun x => (hW x).2)
     hWd hB hQb d hd hf hfb hw₀
@@ -247,7 +250,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap
     let γ := gaussianReal 0 1
     let ν := (volume : Measure (ℝ^(N + 1))).prod γ
     let E₀ (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 u ω₀.2.1 ω₀.2.2 x
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 (fun _ => u) ω₀.2.1 ω₀.2.2 x
     let S (v : ℝ) (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
       Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
         ((∑ i : Fin N, ω (Sum.inl i.castSucc) * p.1 i.castSucc) +
@@ -310,7 +313,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap
     hκ hh ht hv hrr hr (Nat.le_succ M |>.trans hM) hconc hu₀ hu1 hu2 hDu hD₂
   have hc (i j : R) := integral_integral_pi_overlap_shcherbinaTirozziCavity_one
     (N := N) (M := M + 1) (h := h) (r := (r : ℝ)) (rBar := rBar)
-    hκpos hu1.continuous.measurable hu₀ i j P_full (gaussianReal 0 r)
+    hκpos (fun _ => hu1.continuous.measurable) (fun _ => hu₀) i j P_full (gaussianReal 0 r)
   have hcb (i j : R) : |(if i = j then ρ else q)| ≤ Q := by
     split
     · rw [abs_of_nonneg (hq.trans hqρ)]
