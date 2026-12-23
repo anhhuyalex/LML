@@ -9,15 +9,15 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 /-!
-# Small Calculus for Convergence in Measure of Real Sequences
+# Calculus for convergence in measure
 
-Elementary closure properties of `TendstoInMeasure` for real-valued sequences, used throughout the
-deep backward-concentration argument (`Deep/`):
+Closure properties of `TendstoInMeasure` along an arbitrary filter (bounded convergence needs it to
+be countably generated):
 
 * `tendstoInMeasure_const`, `tendstoInMeasure_add`, `tendstoInMeasure_sub`;
 * `tendstoInMeasure_zero_of_abs_le`: domination by a sequence tending to `0` in measure;
 * `tendstoInMeasure_congr_of_measure_ne_tendsto`: changing a sequence on events whose measure tends
-  to `0` does not change the limit (used for the "`Φᵀ Φ` is invertible" good event);
+  to `0` does not change the limit;
 * `tendstoInMeasure_comp_of_continuousAt`, `tendstoInMeasure_comp_of_continuousWithinAt`,
   `tendstoInMeasure_comp_measurePreserving`: continuous mapping and transport along measure
   preserving maps;
@@ -27,7 +27,7 @@ deep backward-concentration argument (`Deep/`):
 * `tendsto_integral_of_tendstoInMeasure_of_bounded`: bounded convergence for convergence in measure;
 * `tendsto_lintegral_min_one_ofReal`, `tendsto_measure_of_le_lintegral_min_one`: if
   `P(Eₙ) ≤ ∫ min 1 (bₙ)` with `bₙ → 0` in measure, then `P(Eₙ) → 0` (the shape of the conditional
-  Chebyshev bounds of `Initialization/GaussianConditioning.lean`).
+  Chebyshev bounds).
 -/
 
 @[expose]
@@ -36,22 +36,24 @@ public section
 open MeasureTheory Filter
 open scoped ENNReal
 
-namespace NTK
+namespace MeasureTheory
 
-section real
+section metric
 
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+variable {Ω ι E E₁ E₂ : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {l : Filter ι}
+  [PseudoMetricSpace E] [PseudoMetricSpace E₁] [PseudoMetricSpace E₂]
 
 /-- A constant sequence converges in measure to its constant. -/
-theorem tendstoInMeasure_const (c : ℝ) :
-    TendstoInMeasure μ (fun (_ : ℕ) (_ : Ω) => c) atTop (fun _ => c) :=
-  fun ε hε => by simp [edist_self, hε.ne']
+theorem tendstoInMeasure_const (c : E) :
+    TendstoInMeasure μ (fun (_ : ι) (_ : Ω) => c) l (fun _ => c) :=
+  fun ε hε => by simp [edist_self, hε.ne', tendsto_const_nhds]
 
 /-- Convergence in measure from a pointwise bound by a sum of two distances. -/
-theorem tendstoInMeasure_of_dist_le_add {f g h : ℕ → Ω → ℝ} {a b c : ℝ}
-    (hf : TendstoInMeasure μ f atTop (fun _ => a)) (hg : TendstoInMeasure μ g atTop (fun _ => b))
+theorem tendstoInMeasure_of_dist_le_add {f : ι → Ω → E₁} {g : ι → Ω → E₂} {h : ι → Ω → E}
+    {a : E₁} {b : E₂} {c : E}
+    (hf : TendstoInMeasure μ f l (fun _ => a)) (hg : TendstoInMeasure μ g l (fun _ => b))
     (hle : ∀ n ω, dist (h n ω) c ≤ dist (f n ω) a + dist (g n ω) b) :
-    TendstoInMeasure μ h atTop (fun _ => c) := by
+    TendstoInMeasure μ h l (fun _ => c) := by
   rw [tendstoInMeasure_iff_dist] at hf hg ⊢
   intro ε hε
   have h2 : 0 < ε / 2 := by linarith
@@ -64,21 +66,21 @@ theorem tendstoInMeasure_of_dist_le_add {f g h : ℕ → Ω → ℝ} {a b c : �
   linarith [hle n ω, hne.1, hne.2]
 
 /-- Sums of sequences converging in measure. -/
-theorem tendstoInMeasure_add {f g : ℕ → Ω → ℝ} {a b : ℝ}
-    (hf : TendstoInMeasure μ f atTop (fun _ => a)) (hg : TendstoInMeasure μ g atTop (fun _ => b)) :
-    TendstoInMeasure μ (fun n ω => f n ω + g n ω) atTop (fun _ => a + b) :=
+theorem tendstoInMeasure_add {F : Type*} [SeminormedAddCommGroup F] {f g : ι → Ω → F} {a b : F}
+    (hf : TendstoInMeasure μ f l (fun _ => a)) (hg : TendstoInMeasure μ g l (fun _ => b)) :
+    TendstoInMeasure μ (fun n ω => f n ω + g n ω) l (fun _ => a + b) :=
   tendstoInMeasure_of_dist_le_add hf hg fun _ _ => dist_add_add_le _ _ _ _
 
 /-- Differences of sequences converging in measure. -/
-theorem tendstoInMeasure_sub {f g : ℕ → Ω → ℝ} {a b : ℝ}
-    (hf : TendstoInMeasure μ f atTop (fun _ => a)) (hg : TendstoInMeasure μ g atTop (fun _ => b)) :
-    TendstoInMeasure μ (fun n ω => f n ω - g n ω) atTop (fun _ => a - b) :=
+theorem tendstoInMeasure_sub {F : Type*} [SeminormedAddCommGroup F] {f g : ι → Ω → F} {a b : F}
+    (hf : TendstoInMeasure μ f l (fun _ => a)) (hg : TendstoInMeasure μ g l (fun _ => b)) :
+    TendstoInMeasure μ (fun n ω => f n ω - g n ω) l (fun _ => a - b) :=
   tendstoInMeasure_of_dist_le_add hf hg fun _ _ => dist_sub_sub_le _ _ _ _
 
 /-- **Domination.** If `|f n ω| ≤ g n ω` and `g n → 0` in measure then `f n → 0` in measure. -/
-theorem tendstoInMeasure_zero_of_abs_le {f g : ℕ → Ω → ℝ}
-    (hfg : ∀ n ω, |f n ω| ≤ g n ω) (hg : TendstoInMeasure μ g atTop (fun _ => 0)) :
-    TendstoInMeasure μ f atTop (fun _ => 0) := by
+theorem tendstoInMeasure_zero_of_abs_le {f g : ι → Ω → ℝ}
+    (hfg : ∀ n ω, |f n ω| ≤ g n ω) (hg : TendstoInMeasure μ g l (fun _ => 0)) :
+    TendstoInMeasure μ f l (fun _ => 0) := by
   rw [tendstoInMeasure_iff_dist] at hg ⊢
   intro ε hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hg ε hε)
@@ -88,9 +90,9 @@ theorem tendstoInMeasure_zero_of_abs_le {f g : ℕ → Ω → ℝ}
 
 /-- **Domination of the square.** If `(f n ω)² ≤ g n ω` and `g n → 0` in measure then `f n → 0`
 in measure. -/
-theorem tendstoInMeasure_zero_of_sq_le {f g : ℕ → Ω → ℝ}
-    (hfg : ∀ n ω, f n ω ^ 2 ≤ g n ω) (hg : TendstoInMeasure μ g atTop (fun _ => 0)) :
-    TendstoInMeasure μ f atTop (fun _ => 0) := by
+theorem tendstoInMeasure_zero_of_sq_le {f g : ι → Ω → ℝ}
+    (hfg : ∀ n ω, f n ω ^ 2 ≤ g n ω) (hg : TendstoInMeasure μ g l (fun _ => 0)) :
+    TendstoInMeasure μ f l (fun _ => 0) := by
   rw [tendstoInMeasure_iff_dist] at hg ⊢
   intro ε hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hg (ε ^ 2) (by positivity))
@@ -101,11 +103,11 @@ theorem tendstoInMeasure_zero_of_sq_le {f g : ℕ → Ω → ℝ}
   exact h1.trans ((hfg n ω).trans (le_abs_self _))
 
 /-- A deterministic real sequence converging to `a` converges in measure to `a`. -/
-theorem tendstoInMeasure_of_tendsto {c : ℕ → ℝ} {a : ℝ} (h : Tendsto c atTop (nhds a)) :
-    TendstoInMeasure μ (fun n (_ : Ω) => c n) atTop (fun _ => a) := by
+theorem tendstoInMeasure_of_tendsto {c : ι → E} {a : E} (h : Tendsto c l (nhds a)) :
+    TendstoInMeasure μ (fun n (_ : Ω) => c n) l (fun _ => a) := by
   rw [tendstoInMeasure_iff_dist]
   intro ε hε
-  have hev : ∀ᶠ n in atTop, dist (c n) a < ε := (Metric.tendsto_nhds.1 h) ε hε
+  have hev : ∀ᶠ n in l, dist (c n) a < ε := (Metric.tendsto_nhds.1 h) ε hε
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [hev] with n hn
   have : {ω : Ω | ε ≤ dist (c n) a} = ∅ := by
@@ -114,11 +116,11 @@ theorem tendstoInMeasure_of_tendsto {c : ℕ → ℝ} {a : ℝ} (h : Tendsto c a
 
 /-- **Domination of the square on a good event.** If `(f n ω)² ≤ g n ω` whenever `ω ∈ good n`,
 `g n → 0` in measure and `μ (good n)ᶜ → 0`, then `f n → 0` in measure. -/
-theorem tendstoInMeasure_zero_of_sq_le_on_good {f g : ℕ → Ω → ℝ} {good : ℕ → Set Ω}
+theorem tendstoInMeasure_zero_of_sq_le_on_good {f g : ι → Ω → ℝ} {good : ι → Set Ω}
     (hfg : ∀ n ω, ω ∈ good n → f n ω ^ 2 ≤ g n ω)
-    (hg : TendstoInMeasure μ g atTop (fun _ => 0))
-    (hbad : Tendsto (fun n => μ (good n)ᶜ) atTop (nhds 0)) :
-    TendstoInMeasure μ f atTop (fun _ => 0) := by
+    (hg : TendstoInMeasure μ g l (fun _ => 0))
+    (hbad : Tendsto (fun n => μ (good n)ᶜ) l (nhds 0)) :
+    TendstoInMeasure μ f l (fun _ => 0) := by
   rw [tendstoInMeasure_iff_dist] at hg ⊢
   intro ε hε
   have hsum := (hg (ε ^ 2) (by positivity)).add hbad
@@ -135,10 +137,10 @@ theorem tendstoInMeasure_zero_of_sq_le_on_good {f g : ℕ → Ω → ℝ} {good 
 
 /-- **Changing a sequence on a vanishing event.** If `μ {f n ≠ g n} → 0` and `f n → c` in measure
 then `g n → c` in measure. -/
-theorem tendstoInMeasure_congr_of_measure_ne_tendsto {f g : ℕ → Ω → ℝ} {c : ℝ}
-    (hne : Tendsto (fun n => μ {ω | f n ω ≠ g n ω}) atTop (nhds 0))
-    (hf : TendstoInMeasure μ f atTop (fun _ => c)) :
-    TendstoInMeasure μ g atTop (fun _ => c) := by
+theorem tendstoInMeasure_congr_of_measure_ne_tendsto {f g : ι → Ω → E} {c : E}
+    (hne : Tendsto (fun n => μ {ω | f n ω ≠ g n ω}) l (nhds 0))
+    (hf : TendstoInMeasure μ f l (fun _ => c)) :
+    TendstoInMeasure μ g l (fun _ => c) := by
   rw [tendstoInMeasure_iff_dist] at hf ⊢
   intro ε hε
   have hsum := (hf ε hε).add hne
@@ -151,11 +153,11 @@ theorem tendstoInMeasure_congr_of_measure_ne_tendsto {f g : ℕ → Ω → ℝ} 
 
 /-- **Changing a sequence on a vanishing event (set form).** If `f n = g n` on `good n`,
 `μ (good n)ᶜ → 0` and `f n → c` in measure then `g n → c` in measure. -/
-theorem tendstoInMeasure_congr_on_good {f g : ℕ → Ω → ℝ} {c : ℝ} {good : ℕ → Set Ω}
+theorem tendstoInMeasure_congr_on_good {f g : ι → Ω → E} {c : E} {good : ι → Set Ω}
     (hfg : ∀ n ω, ω ∈ good n → f n ω = g n ω)
-    (hbad : Tendsto (fun n => μ (good n)ᶜ) atTop (nhds 0))
-    (hf : TendstoInMeasure μ f atTop (fun _ => c)) :
-    TendstoInMeasure μ g atTop (fun _ => c) :=
+    (hbad : Tendsto (fun n => μ (good n)ᶜ) l (nhds 0))
+    (hf : TendstoInMeasure μ f l (fun _ => c)) :
+    TendstoInMeasure μ g l (fun _ => c) :=
   tendstoInMeasure_congr_of_measure_ne_tendsto
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbad (fun _ => zero_le)
       fun n => measure_mono fun ω hω => by
@@ -166,9 +168,9 @@ theorem tendstoInMeasure_congr_on_good {f g : ℕ → Ω → ℝ} {c : ℝ} {goo
 measure, then `F n → c` in measure on the first factor. No measurability of `F n` is needed
 (`Measure.prod_prod` holds for arbitrary rectangles). -/
 theorem tendstoInMeasure_of_comp_fst {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure ν] {F : ℕ → α → ℝ} {c : ℝ}
-    (h : TendstoInMeasure (μ.prod ν) (fun n (q : α × β) => F n q.1) atTop (fun _ => c)) :
-    TendstoInMeasure μ F atTop (fun _ => c) := by
+    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure ν] {F : ι → α → E} {c : E}
+    (h : TendstoInMeasure (μ.prod ν) (fun n (q : α × β) => F n q.1) l (fun _ => c)) :
+    TendstoInMeasure μ F l (fun _ => c) := by
   rw [tendstoInMeasure_iff_dist] at h ⊢
   intro ε hε
   refine (h ε hε).congr fun n => ?_
@@ -177,16 +179,16 @@ theorem tendstoInMeasure_of_comp_fst {α β : Type*} [MeasurableSpace α] [Measu
   rw [this, Measure.prod_prod, measure_univ, mul_one]
 
 
-end real
+end metric
 
 section squeeze
 
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {l : Filter ι}
 
 /-- If `b n → 0` in measure then `∫ min 1 (b n) → 0` (bounded convergence for the truncation). -/
-theorem tendsto_lintegral_min_one_ofReal [IsFiniteMeasure μ] {b : ℕ → Ω → ℝ}
-    (hb : TendstoInMeasure μ b atTop (fun _ => 0)) :
-    Tendsto (fun n => ∫⁻ ω, min 1 (ENNReal.ofReal (b n ω)) ∂μ) atTop (nhds 0) := by
+theorem tendsto_lintegral_min_one_ofReal [IsFiniteMeasure μ] {b : ι → Ω → ℝ}
+    (hb : TendstoInMeasure μ b l (fun _ => 0)) :
+    Tendsto (fun n => ∫⁻ ω, min 1 (ENNReal.ofReal (b n ω)) ∂μ) l (nhds 0) := by
   rw [tendstoInMeasure_iff_dist] at hb
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
   obtain ⟨δ, hδ0, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧
@@ -203,7 +205,7 @@ theorem tendsto_lintegral_min_one_ofReal [IsFiniteMeasure μ] {b : ℕ → Ω �
       have : ε.toReal / (2 * (M + 1)) + ε.toReal / (2 * (M + 1)) * M = ε.toReal / 2 := by
         field_simp; ring
       linarith
-  have hev : ∀ᶠ n in atTop, μ {ω | δ ≤ dist (b n ω) 0} ≤ ENNReal.ofReal δ := by
+  have hev : ∀ᶠ n in l, μ {ω | δ ≤ dist (b n ω) 0} ≤ ENNReal.ofReal δ := by
     have := (hb δ hδ0)
     exact (this.eventually (ge_mem_nhds (ENNReal.ofReal_pos.2 hδ0)))
   filter_upwards [hev] with n hn
@@ -230,10 +232,10 @@ theorem tendsto_lintegral_min_one_ofReal [IsFiniteMeasure μ] {b : ℕ → Ω �
 
 /-- **Chebyshev squeeze.** If `μ (E n) ≤ ∫ min 1 (b n)` and `b n → 0` in measure then
 `μ (E n) → 0`. -/
-theorem tendsto_measure_of_le_lintegral_min_one [IsFiniteMeasure μ] {E : ℕ → Set Ω}
-    {b : ℕ → Ω → ℝ} (hE : ∀ᶠ n in atTop, μ (E n) ≤ ∫⁻ ω, min 1 (ENNReal.ofReal (b n ω)) ∂μ)
-    (hb : TendstoInMeasure μ b atTop (fun _ => 0)) :
-    Tendsto (fun n => μ (E n)) atTop (nhds 0) :=
+theorem tendsto_measure_of_le_lintegral_min_one [IsFiniteMeasure μ] {E : ι → Set Ω}
+    {b : ι → Ω → ℝ} (hE : ∀ᶠ n in l, μ (E n) ≤ ∫⁻ ω, min 1 (ENNReal.ofReal (b n ω)) ∂μ)
+    (hb : TendstoInMeasure μ b l (fun _ => 0)) :
+    Tendsto (fun n => μ (E n)) l (nhds 0) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (tendsto_lintegral_min_one_ofReal hb) (Eventually.of_forall fun _ => zero_le) hE
 
@@ -246,57 +248,17 @@ not register this instance directly for `Matrix` (to avoid a diamond with other 
 operator or Frobenius norm — `Matrix` is a `def`, not `abbrev`, over `m → n → α`, so instance
 search does not unfold it automatically), so it is registered here for all finite index types.
 Needed so `tendstoInMeasure_comp_of_continuousAt` applies to `Matrix`-valued sequences. -/
-instance instPseudoEMetricSpaceMatrix (ι κ : Type*) [Fintype ι] [Fintype κ] :
-    PseudoEMetricSpace (Matrix ι κ ℝ) :=
-  inferInstanceAs (PseudoEMetricSpace (ι → κ → ℝ))
+instance instPseudoEMetricSpaceMatrix (ι κ R : Type*) [Fintype ι] [Fintype κ]
+    [PseudoEMetricSpace R] : PseudoEMetricSpace (Matrix ι κ R) :=
+  inferInstanceAs (PseudoEMetricSpace (ι → κ → R))
 
 /-- The matching pseudo-metric instance is needed for the real-valued `dist` tail events used in
 convergence-in-measure statements.  As above, it is inherited from the underlying finite Pi type. -/
-instance instPseudoMetricSpaceMatrix (ι κ : Type*) [Fintype ι] [Fintype κ] :
-    PseudoMetricSpace (Matrix ι κ ℝ) :=
-  inferInstanceAs (PseudoMetricSpace (ι → κ → ℝ))
+instance instPseudoMetricSpaceMatrix (ι κ R : Type*) [Fintype ι] [Fintype κ]
+    [PseudoMetricSpace R] : PseudoMetricSpace (Matrix ι κ R) :=
+  inferInstanceAs (PseudoMetricSpace (ι → κ → R))
 
-/-- **Continuous mapping theorem for convergence in probability to a constant.** If `f n → y` in
-probability and `g` is continuous at `y`, then `g ∘ f n → g y` in probability. Used in the deep NNGP
-recursion to turn the inductive hypothesis `Φ_ℓ^{(n)} → Φ_ℓ` into
-`𝒞_φ(Φ_ℓ^{(n)}) → 𝒞_φ(Φ_ℓ)`. -/
-theorem tendstoInMeasure_comp_of_continuousAt
-    {α E F : Type*} {mα : MeasurableSpace α} {μ : Measure α}
-    [PseudoEMetricSpace E] [PseudoEMetricSpace F] {f : ℕ → α → E} {y : E} {g : E → F}
-    (hfg : TendstoInMeasure μ f Filter.atTop (fun _ => y)) (hg : ContinuousAt g y) :
-    TendstoInMeasure μ (fun n a => g (f n a)) Filter.atTop (fun _ => g y) := by
-  intro ε hε
-  obtain ⟨δ, hδ, hδg⟩ := EMetric.continuousAt_iff.mp hg ε hε
-  have hmono : ∀ n, μ {a | ε ≤ edist (g (f n a)) (g y)} ≤ μ {a | δ ≤ edist (f n a) y} := by
-    intro n
-    refine measure_mono fun a ha => ?_
-    simp only [Set.mem_ofPred_eq] at ha ⊢
-    by_contra hlt
-    push Not at hlt
-    exact absurd (hδg hlt) (not_lt.mpr ha)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hfg δ hδ)
-    (fun _ => zero_le) hmono
-
-/-- **Inverse of a convergent matrix sequence.** If `f n → M` in probability and `M` is invertible,
-then `(f n)⁻¹ → M⁻¹` in probability: inversion is `det⁻¹ • adjugate`, continuous where `det ≠ 0`.
-With the positive-definite limiting kernels of the deep NTK this yields
-`‖Σ̂ₙ⁻¹‖ = O_ℙ(1)` for the empirical activation Gram. -/
-theorem tendstoInMeasure_matrix_inv {α ι : Type*} {mα : MeasurableSpace α} {μ : Measure α}
-    [Fintype ι] [DecidableEq ι] {f : ℕ → α → Matrix ι ι ℝ} {M : Matrix ι ι ℝ}
-    (hf : TendstoInMeasure μ f Filter.atTop (fun _ => M)) (hM : IsUnit M.det) :
-    TendstoInMeasure μ (fun n a => (f n a)⁻¹) Filter.atTop (fun _ => M⁻¹) := by
-  refine tendstoInMeasure_comp_of_continuousAt
-    (g := fun A : Matrix ι ι ℝ => A⁻¹) hf ?_
-  refine continuousAt_matrix_inv M ?_
-  simp only [Ring.inverse_eq_inv']
-  exact continuousAt_inv₀ hM.ne_zero
-
-/-- Positive-definite version of `tendstoInMeasure_matrix_inv`. -/
-theorem tendstoInMeasure_matrix_inv_of_posDef {α ι : Type*} {mα : MeasurableSpace α}
-    {μ : Measure α} [Fintype ι] [DecidableEq ι] {f : ℕ → α → Matrix ι ι ℝ} {M : Matrix ι ι ℝ}
-    (hf : TendstoInMeasure μ f Filter.atTop (fun _ => M)) (hM : M.PosDef) :
-    TendstoInMeasure μ (fun n a => (f n a)⁻¹) Filter.atTop (fun _ => M⁻¹) :=
-  tendstoInMeasure_matrix_inv hf (isUnit_iff_ne_zero.mpr hM.det_pos.ne')
+variable {J : Type*} {l : Filter J}
 
 /-- **Continuous mapping on an invariant set.** If `f n → y` in probability, all values of `f`
 lie in `s`, and `g` is continuous at `y` relative to `s`, then `g ∘ f n → g y` in probability.
@@ -304,10 +266,10 @@ This is the form needed for covariance matrices: `multivariateGaussian` is natur
 its covariance only on the positive-semidefinite cone. -/
 theorem tendstoInMeasure_comp_of_continuousWithinAt
     {α E F : Type*} {mα : MeasurableSpace α} {μ : Measure α}
-    [PseudoEMetricSpace E] [PseudoEMetricSpace F] {f : ℕ → α → E} {y : E} {g : E → F}
-    {s : Set E} (hfg : TendstoInMeasure μ f Filter.atTop (fun _ => y))
+    [PseudoEMetricSpace E] [PseudoEMetricSpace F] {f : J → α → E} {y : E} {g : E → F}
+    {s : Set E} (hfg : TendstoInMeasure μ f l (fun _ => y))
     (hf : ∀ n a, f n a ∈ s) (hg : ContinuousWithinAt g s y) :
-    TendstoInMeasure μ (fun n a => g (f n a)) Filter.atTop (fun _ => g y) := by
+    TendstoInMeasure μ (fun n a => g (f n a)) l (fun _ => g y) := by
   intro ε hε
   obtain ⟨δ, hδ, hδg⟩ := EMetric.continuousWithinAt_iff.mp hg ε hε
   have hmono : ∀ n, μ {a | ε ≤ edist (g (f n a)) (g y)} ≤ μ {a | δ ≤ edist (f n a) y} := by
@@ -320,17 +282,49 @@ theorem tendstoInMeasure_comp_of_continuousWithinAt
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hfg δ hδ)
     (fun _ => zero_le) hmono
 
+/-- **Continuous mapping theorem for convergence in probability to a constant.** If `f n → y` in
+probability and `g` is continuous at `y`, then `g ∘ f n → g y` in probability. For example it turns
+the inductive hypothesis `Φ_ℓ^{(n)} → Φ_ℓ` into `𝒞_φ(Φ_ℓ^{(n)}) → 𝒞_φ(Φ_ℓ)`. -/
+theorem tendstoInMeasure_comp_of_continuousAt
+    {α E F : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+    [PseudoEMetricSpace E] [PseudoEMetricSpace F] {f : J → α → E} {y : E} {g : E → F}
+    (hfg : TendstoInMeasure μ f l (fun _ => y)) (hg : ContinuousAt g y) :
+    TendstoInMeasure μ (fun n a => g (f n a)) l (fun _ => g y) :=
+  tendstoInMeasure_comp_of_continuousWithinAt (s := Set.univ) hfg (fun _ _ => Set.mem_univ _)
+    hg.continuousWithinAt
+
+/-- **Inverse of a convergent matrix sequence.** If `f n → M` in probability and `M` is invertible,
+then `(f n)⁻¹ → M⁻¹` in probability: inversion is `det⁻¹ • adjugate`, continuous where `det ≠ 0`.
+With positive-definite limits this yields
+`‖Σ̂ₙ⁻¹‖ = O_ℙ(1)` for the empirical activation Gram. -/
+theorem tendstoInMeasure_matrix_inv {α ι K : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+    [NormedField K] [Fintype ι] [DecidableEq ι] {f : J → α → Matrix ι ι K} {M : Matrix ι ι K}
+    (hf : TendstoInMeasure μ f l (fun _ => M)) (hM : IsUnit M.det) :
+    TendstoInMeasure μ (fun n a => (f n a)⁻¹) l (fun _ => M⁻¹) := by
+  refine tendstoInMeasure_comp_of_continuousAt
+    (g := fun A : Matrix ι ι K => A⁻¹) hf ?_
+  refine continuousAt_matrix_inv M ?_
+  simp only [Ring.inverse_eq_inv']
+  exact continuousAt_inv₀ hM.ne_zero
+
+/-- Positive-definite version of `tendstoInMeasure_matrix_inv`. -/
+theorem tendstoInMeasure_matrix_inv_of_posDef {α ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [Fintype ι] [DecidableEq ι] {f : J → α → Matrix ι ι ℝ} {M : Matrix ι ι ℝ}
+    (hf : TendstoInMeasure μ f l (fun _ => M)) (hM : M.PosDef) :
+    TendstoInMeasure μ (fun n a => (f n a)⁻¹) l (fun _ => M⁻¹) :=
+  tendstoInMeasure_matrix_inv hf (isUnit_iff_ne_zero.mpr hM.det_pos.ne')
+
 /-- A two-stage convergence-in-probability argument.  If `f n` is close in probability to a
 possibly `n`-dependent intermediate approximation `g n`, and `g n` converges in probability to
 `h`, then `f n` converges in probability to `h`.  The deep covariance induction uses this after
 separating the fresh-layer empirical fluctuation from the deterministic covariance update. -/
 theorem tendstoInMeasure_trans
     {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α}
-    [PseudoMetricSpace E] {f g : ℕ → α → E} {h : α → E}
+    [PseudoMetricSpace E] {f g : J → α → E} {h : α → E}
     (hfg : ∀ ε : ℝ, 0 < ε →
-      Filter.Tendsto (fun n => μ {a | ε ≤ dist (f n a) (g n a)}) Filter.atTop (nhds 0))
-    (hgh : TendstoInMeasure μ g Filter.atTop h) :
-    TendstoInMeasure μ f Filter.atTop h := by
+      Filter.Tendsto (fun n => μ {a | ε ≤ dist (f n a) (g n a)}) l (nhds 0))
+    (hgh : TendstoInMeasure μ g l h) :
+    TendstoInMeasure μ f l h := by
   rw [tendstoInMeasure_iff_dist] at hgh ⊢
   intro ε hε
   have hhalf : 0 < ε / 2 := by linarith
@@ -366,13 +360,13 @@ theorem tendstoInMeasure_trans
 
 /-- **Coordinatewise convergence in measure implies joint convergence** for a finite family. -/
 theorem tendstoInMeasure_pi {Ω ι : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {E : ι → Type*} [∀ i, PseudoMetricSpace (E i)] {f : ℕ → Ω → ∀ i, E i} {c : ∀ i, E i}
-    (h : ∀ i, TendstoInMeasure μ (fun n a => f n a i) Filter.atTop (fun _ => c i)) :
-    TendstoInMeasure μ f Filter.atTop (fun _ => c) := by
+    {E : ι → Type*} [∀ i, PseudoMetricSpace (E i)] {f : J → Ω → ∀ i, E i} {c : ∀ i, E i}
+    (h : ∀ i, TendstoInMeasure μ (fun n a => f n a i) l (fun _ => c i)) :
+    TendstoInMeasure μ f l (fun _ => c) := by
   simp_rw [tendstoInMeasure_iff_dist] at h
   rw [tendstoInMeasure_iff_dist]
   intro ε hε
-  have hsum : Filter.Tendsto (fun n => ∑ i, μ {a | ε ≤ dist (f n a i) (c i)}) Filter.atTop
+  have hsum : Filter.Tendsto (fun n => ∑ i, μ {a | ε ≤ dist (f n a i) (c i)}) l
       (nhds 0) := by
     simpa using tendsto_finsetSum (s := Finset.univ)
       (f := fun i n => μ {a | ε ≤ dist (f n a i) (c i)}) (a := fun _ => 0) fun i _ => h i ε hε
@@ -391,29 +385,29 @@ theorem tendstoInMeasure_pi {Ω ι : Type*} [Fintype ι] {mΩ : MeasurableSpace 
 
 /-- **Sums of products of convergent families.** If `a i n → a∞ i` and `b i n → b∞ i` in measure
 for each index `i` of a finite set, then `∑ i, a i n * b i n → ∑ i, a∞ i * b∞ i` in measure. -/
-theorem tendstoInMeasure_sum_mul {Ω ι : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} {a b : ι → ℕ → Ω → ℝ} {a' b' : ι → ℝ}
-    (ha : ∀ i, TendstoInMeasure μ (a i) Filter.atTop (fun _ => a' i))
-    (hb : ∀ i, TendstoInMeasure μ (b i) Filter.atTop (fun _ => b' i)) :
-    TendstoInMeasure μ (fun n ω => ∑ i, a i n ω * b i n ω) Filter.atTop
+theorem tendstoInMeasure_sum_mul {Ω ι R : Type*} [Fintype ι] [SeminormedRing R]
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {a b : ι → J → Ω → R} {a' b' : ι → R}
+    (ha : ∀ i, TendstoInMeasure μ (a i) l (fun _ => a' i))
+    (hb : ∀ i, TendstoInMeasure μ (b i) l (fun _ => b' i)) :
+    TendstoInMeasure μ (fun n ω => ∑ i, a i n ω * b i n ω) l
       (fun _ => ∑ i, a' i * b' i) := by
   have hpair : TendstoInMeasure μ (fun n ω => (Sum.elim (fun i => a i n ω) (fun i => b i n ω) :
-      ι ⊕ ι → ℝ)) Filter.atTop (fun _ => Sum.elim a' b') := by
+      ι ⊕ ι → R)) l (fun _ => Sum.elim a' b') := by
     refine tendstoInMeasure_pi fun i => ?_
     cases i with
     | inl i => exact ha i
     | inr i => exact hb i
-  have hcont : Continuous (fun v : ι ⊕ ι → ℝ => ∑ i, v (Sum.inl i) * v (Sum.inr i)) := by
+  have hcont : Continuous (fun v : ι ⊕ ι → R => ∑ i, v (Sum.inl i) * v (Sum.inr i)) := by
     fun_prop
   simpa using tendstoInMeasure_comp_of_continuousAt hpair hcont.continuousAt
 
 /-- **Products of convergent sequences.** If `a n → a'` and `b n → b'` in measure then
 `a n * b n → a' * b'` in measure (the one-term case of `tendstoInMeasure_sum_mul`). -/
-theorem tendstoInMeasure_mul {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {a b : ℕ → Ω → ℝ} {a' b' : ℝ}
-    (ha : TendstoInMeasure μ a Filter.atTop (fun _ => a'))
-    (hb : TendstoInMeasure μ b Filter.atTop (fun _ => b')) :
-    TendstoInMeasure μ (fun n ω => a n ω * b n ω) Filter.atTop (fun _ => a' * b') := by
+theorem tendstoInMeasure_mul {Ω R : Type*} [SeminormedRing R] {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} {a b : J → Ω → R} {a' b' : R}
+    (ha : TendstoInMeasure μ a l (fun _ => a'))
+    (hb : TendstoInMeasure μ b l (fun _ => b')) :
+    TendstoInMeasure μ (fun n ω => a n ω * b n ω) l (fun _ => a' * b') := by
   simpa using tendstoInMeasure_sum_mul (ι := Unit) (a := fun _ => a) (b := fun _ => b)
     (a' := fun _ => a') (b' := fun _ => b') (fun _ => ha) (fun _ => hb)
 
@@ -423,10 +417,10 @@ covariance maps used later without relying on an implicit completion of the sour
 theorem tendstoInMeasure_comp_measurePreserving
     {α β E : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
     {μ : Measure α} {ν : Measure β} [PseudoEMetricSpace E] [MeasurableSpace E]
-    [BorelSpace E] [SecondCountableTopology E] {T : α → β} {f : ℕ → β → E} {g : β → E}
-    (hfg : TendstoInMeasure ν f Filter.atTop g) (hT : MeasurePreserving T μ ν)
+    [BorelSpace E] [SecondCountableTopology E] {T : α → β} {f : J → β → E} {g : β → E}
+    (hfg : TendstoInMeasure ν f l g) (hT : MeasurePreserving T μ ν)
     (hf : ∀ n, Measurable (f n)) (hg : Measurable g) :
-    TendstoInMeasure μ (fun n a => f n (T a)) Filter.atTop (fun a => g (T a)) := by
+    TendstoInMeasure μ (fun n a => f n (T a)) l (fun a => g (T a)) := by
   intro ε hε
   have hset : ∀ n, MeasurableSet {b | ε ≤ edist (f n b) (g b)} := fun n =>
     ((hf n).edist hg) measurableSet_Ici
@@ -443,17 +437,17 @@ theorem tendstoInMeasure_comp_measurePreserving
 subsequence, `TendstoInMeasure.exists_seq_tendsto_ae` extracts a further a.e.-convergent
 subsequence, along which the ordinary dominated convergence theorem gives convergence of the
 integrals; since every subsequence has such a further convergent subsequence,
-`tendsto_of_subseq_tendsto` closes the full sequence. Used in the deep NNGP recursion in place of
+`tendsto_of_subseq_tendsto` closes the full sequence. Useful in place of
 Theorem 3's dominated convergence step (`tendsto_charFun_outputMeasure_eq_multivariateGaussian`),
 since Part 1 only supplies convergence in probability, not the almost-sure convergence Theorem 3
 had from Kolmogorov's SLLN. -/
 theorem tendsto_integral_of_tendstoInMeasure_of_bounded
     {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℕ → α → E} {g : α → E}
-    (hfg : TendstoInMeasure μ f Filter.atTop g)
+    [NormedSpace ℝ E] {f : J → α → E} {g : α → E}
+    (hfg : TendstoInMeasure μ f l g)
     (hf_meas : ∀ n, AEStronglyMeasurable (f n) μ) (C : ℝ)
-    (hf_bound : ∀ n, ∀ᵐ a ∂μ, ‖f n a‖ ≤ C) [IsFiniteMeasure μ] :
-    Filter.Tendsto (fun n => ∫ a, f n a ∂μ) Filter.atTop (nhds (∫ a, g a ∂μ)) := by
+    (hf_bound : ∀ n, ∀ᵐ a ∂μ, ‖f n a‖ ≤ C) [IsFiniteMeasure μ] [l.IsCountablyGenerated] :
+    Filter.Tendsto (fun n => ∫ a, f n a ∂μ) l (nhds (∫ a, g a ∂μ)) := by
   apply Filter.tendsto_of_subseq_tendsto
   intro ns hns
   obtain ⟨ms, -, hms_ae⟩ := (hfg.comp hns).exists_seq_tendsto_ae
@@ -464,6 +458,6 @@ theorem tendsto_integral_of_tendstoInMeasure_of_bounded
 
 end general
 
-end NTK
+end MeasureTheory
 
 end

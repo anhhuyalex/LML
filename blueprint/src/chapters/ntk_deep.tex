@@ -490,10 +490,10 @@ An earlier version of the deep-network definition and of this lemma also contain
 
 
 \begin{lemma}[Convergence in probability: general tools]\label{lem:ntkdeep:probTools}
-  \lean{NTK.instPseudoEMetricSpaceMatrix, NTK.instPseudoMetricSpaceMatrix, NTK.tendstoInMeasure_comp_of_continuousAt,
-        NTK.tendstoInMeasure_comp_of_continuousWithinAt, NTK.tendstoInMeasure_trans,
-        NTK.tendsto_matrixTail_of_tendsto_entrywise, NTK.tendstoInMeasure_comp_measurePreserving,
-        NTK.tendsto_integral_of_tendstoInMeasure_of_bounded}
+  \lean{MeasureTheory.instPseudoEMetricSpaceMatrix, MeasureTheory.instPseudoMetricSpaceMatrix, MeasureTheory.tendstoInMeasure_comp_of_continuousAt,
+        MeasureTheory.tendstoInMeasure_comp_of_continuousWithinAt, MeasureTheory.tendstoInMeasure_trans,
+        NTK.tendsto_matrixTail_of_tendsto_entrywise, MeasureTheory.tendstoInMeasure_comp_measurePreserving,
+        MeasureTheory.tendsto_integral_of_tendstoInMeasure_of_bounded}
   \leanok
 (1) (Continuous mapping to a constant) If $f_n\to y$ in probability and $g$ is continuous at $y$ (or continuous at $y$ relative to a set containing all the values of $f_n$), then $g\circ f_n\to g(y)$ in probability.
 (2) (Two-stage convergence) If $f_n$ is close in probability to $g_n$ ($\Pr[\mathrm{dist}(f_n,g_n)\ge\varepsilon]\to0$) and $g_n\to h$ in probability, then $f_n\to h$ in probability.

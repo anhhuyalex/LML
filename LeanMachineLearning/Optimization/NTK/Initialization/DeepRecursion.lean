@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Foundations.TendstoInMeasureUtil
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 public import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
 
 /-!
@@ -20,14 +20,14 @@ continuity of the covariance-update map.
   MLP, built from a single infinite population of i.i.d. standard Gaussian weights.
 * `NTK.indepFun_deepLayer_history` : Independence Across Depth for this population (the
   infinite-population analogue of `NTK.indepFun_layer_history`).
-* `NTK.instPseudoEMetricSpaceMatrix` : the missing `PseudoEMetricSpace (Matrix ι κ ℝ)`
+* `MeasureTheory.instPseudoEMetricSpaceMatrix` : the missing `PseudoEMetricSpace (Matrix ι κ ℝ)`
   glue instance (Mathlib deliberately does not register one directly, to avoid a diamond with
   other matrix norms), needed for the lemma below.
-* `NTK.tendstoInMeasure_comp_of_continuousAt`,
-  `NTK.tendsto_integral_of_tendstoInMeasure_of_bounded` : general-purpose
+* `MeasureTheory.tendstoInMeasure_comp_of_continuousAt`,
+  `MeasureTheory.tendsto_integral_of_tendstoInMeasure_of_bounded` : general-purpose
   convergence-in-probability lemmas (continuous mapping to a constant limit; bounded convergence;
-  matrix inverse; now in `Foundations/TendstoInMeasureUtil.lean`) missing from Mathlib's
-  `ConvergenceInMeasure` API, needed by the theorems below.
+  matrix inverse; now in `ForMathlib/MeasureTheory/Function/ConvergenceInMeasureCalculus.lean`)
+  missing from Mathlib's `ConvergenceInMeasure` API, needed by the theorems below.
 * `NTK.continuousWithinAt_covarianceMap` : continuity of the covariance-update map
   $\mathcal{C}_\varphi$ on the positive-semidefinite cone, including its singular boundary.
 
@@ -228,7 +228,8 @@ theorem indepFun_deepLayer_history (L : ℕ) (ℓ : Fin L) :
 /-! ### Matrix Convergence Reduction
 
 The general convergence-in-probability calculus (continuous mapping, products, matrix inverse,
-bounded convergence) lives in `Foundations/TendstoInMeasureUtil.lean`. -/
+bounded convergence) lives in `ForMathlib/MeasureTheory/Function/ConvergenceInMeasureCalculus.lean`.
+-/
 
 /-- To prove convergence in measure of a finite matrix-valued family, it suffices to prove the
 corresponding tail estimate for every entry.  The proof uses the sup metric on Pi types and finite

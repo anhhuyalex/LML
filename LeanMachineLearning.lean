@@ -304,6 +304,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.WeakLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AllMoments
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ExpLipschitzDensityCompact
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2SectionInner
@@ -1204,7 +1205,6 @@ public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurabili
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 public import LeanMachineLearning.Optimization.NTK.Foundations.ODE
 public import LeanMachineLearning.Optimization.NTK.Foundations.SlutskyTightness
-public import LeanMachineLearning.Optimization.NTK.Foundations.TendstoInMeasureUtil
 public import LeanMachineLearning.Optimization.NTK.Initialization
 public import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalConcentration
 public import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalNormality

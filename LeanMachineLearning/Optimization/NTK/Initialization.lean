@@ -503,12 +503,12 @@ re-exported by this module.
     MLP, built from a single infinite population of i.i.d. standard Gaussian weights.
   * `NTK.indepFun_deepLayer_history` : Independence Across Depth for this population (the
     infinite-population analogue of `NTK.indepFun_layer_history`).
-  * `NTK.tendstoInMeasure_comp_of_continuousAt`,
-    `NTK.tendsto_integral_of_tendstoInMeasure_of_bounded` : general-purpose
+  * `MeasureTheory.tendstoInMeasure_comp_of_continuousAt`,
+    `MeasureTheory.tendsto_integral_of_tendstoInMeasure_of_bounded` : general-purpose
     convergence-in-probability lemmas (continuous mapping to a constant limit; bounded convergence)
-    in `Foundations/TendstoInMeasureUtil.lean`, which also registers the instances
-    `NTK.instPseudoEMetricSpaceMatrix` and `NTK.instPseudoMetricSpaceMatrix` (on `Matrix ι κ ℝ`)
-    that they need.
+    in `ForMathlib/MeasureTheory/Function/ConvergenceInMeasureCalculus.lean`, which also registers
+    the instances `MeasureTheory.instPseudoEMetricSpaceMatrix` and
+    `MeasureTheory.instPseudoMetricSpaceMatrix` (on `Matrix ι κ ℝ`) that they need.
   * `NTK.continuousWithinAt_covarianceMap` : continuity of the covariance-update map
     $\mathcal{C}_\varphi$ on the positive-semidefinite cone, including its singular boundary.
   * `NTK.deepEmpiricalCovariance_tendstoInMeasure` : Part 1, layerwise covariance convergence in

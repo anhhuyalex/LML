@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExpNoise
@@ -63,16 +64,13 @@ is a centered Gaussian variable with the variance `a ^ 2 + b ^ 2`. -/
 theorem map_mul_add_mul_prod_gaussianReal {a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^ 2) :
     ((gaussianReal 0 1).prod (gaussianReal 0 1)).map (fun z => a * z.1 + b * z.2) =
       (gaussianReal 0 1).map (c * ·) := by
-  have e : ∀ a : ℝ, (gaussianReal 0 1).map (a * ·) = gaussianReal 0 (.mk (a ^ 2) (sq_nonneg a)) :=
-    fun a => by rw [gaussianReal_map_const_mul, mul_zero, mul_one]
-  calc _ = ((gaussianReal 0 1).map (a * ·)) ∗ ((gaussianReal 0 1).map (b * ·)) := by
-        rw [Measure.conv, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
-          Measure.map_map (by fun_prop) (by fun_prop)]
-        rfl
-    _ = _ := by
-        rw [e, e, e, gaussianReal_conv_gaussianReal, add_zero]
-        congr 1
-        exact NNReal.eq h.symm
+  have hlaw (d : ℝ) : HasLaw (d * ·) (gaussianReal 0 (.mk (d ^ 2) (sq_nonneg d)))
+      (gaussianReal 0 1) := by
+    have h1 := gaussianReal_const_mul (HasLaw.id (μ := gaussianReal 0 1)) d
+    rwa [mul_zero, mul_one] at h1
+  rw [map_prod_add_gaussianReal (hlaw a) (hlaw b), (hlaw c).map_eq, add_zero]
+  congr 1
+  exact NNReal.eq h.symm
 
 /-- **The splitting of a Gaussian step.** If `F(x + c y)` is integrable for a standard Gaussian `y`
 and `c ^ 2 = a ^ 2 + b ^ 2`, then `F(x + a y + b z)` is integrable for two independent standard

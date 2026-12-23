@@ -3540,10 +3540,13 @@ state evolution is a corollary of the joint one; `GaussianCovarianceMap.lean` re
 its own copies.
 
 To do:
-- D1: move the model-independent lemmas of `Optimization/NTK/Foundations/TendstoInMeasureUtil.lean`
-  (continuous mapping, transitivity, measure-preserving composition) to `ForMathlib`.
-- D2: derive `map_mul_add_mul_prod_gaussianReal` (`GaussianLogMeanExp.lean`) from
-  `map_prod_add_gaussianReal` (`GaussianGram.lean`).
+- D1 (done): the whole of `TendstoInMeasureUtil.lean` is model-independent and is now
+  `ForMathlib/MeasureTheory/Function/ConvergenceInMeasureCalculus.lean`, namespace `MeasureTheory`.
+  Generalized on the way: any filter instead of `ℕ` with `atTop` (bounded convergence needs it to be
+  countably generated); values in pseudo-metric spaces, seminormed groups or seminormed rings
+  instead of `ℝ`; matrix inversion over a normed field; continuity at a point is the `s = univ` case
+  of continuity within a set.
+- D2 (done): `map_mul_add_mul_prod_gaussianReal` is derived from `map_prod_add_gaussianReal`.
 - G1: AMP with side information (denoisers `f_k (h_i, s_i)` with i.i.d. `s_i` in a measurable
   space). This is what the symmetric embedding (12.87)--(12.100) of the rectangular recursion needs;
   it changes the signal type in all five `AMP*.lean` files.
