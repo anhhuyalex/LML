@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanAbsoluteDeviation
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation

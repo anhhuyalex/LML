@@ -141,17 +141,6 @@ theorem tendsto_integral_sq_sub_of_tendsto_variance {D : ∀ i, Ω i → ℝ} {c
   beta_reduce
   rw [ProbabilityTheory.integral_sub_sq_eq_variance_add hi c]
 
-/-- The mean distance of a function to a point changes by at most the distance of the points. -/
-theorem integral_norm_sub_le_add_norm_sub {A E : Type*} [MeasurableSpace A]
-    [NormedAddCommGroup E] {ρ : Measure A} [IsProbabilityMeasure ρ] {X : A → E}
-    {p : E} (hX : Integrable (fun ω => X ω - p) ρ) (q : E) :
-    ∫ ω, ‖X ω - q‖ ∂ρ ≤ ∫ ω, ‖X ω - p‖ ∂ρ + ‖p - q‖ := by
-  refine (integral_mono_of_nonneg (.of_forall fun ω => norm_nonneg _)
-    (hX.norm.add (integrable_const ‖p - q‖)) (.of_forall fun ω =>
-      norm_sub_le_norm_sub_add_norm_sub _ _ _)).trans_eq
-        ((integral_add hX.norm (integrable_const _)).trans ?_)
-  simp
-
 /-- **Limits in mean are unique,** also if the probability spaces vary: if the mean distances of
 `X i` to `p` and to `q` tend to `0`, then `p = q`. -/
 theorem eq_of_tendsto_integral_norm_sub {E : Type*} [NormedAddCommGroup E] [l.NeBot]

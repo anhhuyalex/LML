@@ -22,6 +22,8 @@ nor the almost sure summability.)
 * `MeasureTheory.ae_summable_and_integrable_tsum_of_summable_integral_norm`: the statement above,
   for values in a Banach space.
 * `MeasureTheory.ae_summable_and_integrable_tsum_of_nonneg`: the case of nonnegative functions.
+* `MeasureTheory.summable_integral_norm_smul_of_integral_norm_le`: the hypothesis holds for
+  `cᵢ • fᵢ` when the scalars `cᵢ` are absolutely summable and the `fᵢ` are bounded in `L¹`.
 -/
 
 @[expose] public section
@@ -71,5 +73,16 @@ theorem ae_summable_and_integrable_tsum_of_nonneg {α ι : Type*} {m : Measurabl
     (hsum : Summable fun i => ∫ a, f i a ∂μ) :
     (∀ᵐ a ∂μ, Summable fun i => f i a) ∧ Integrable (fun a => ∑' i, f i a) μ :=
   ae_summable_and_integrable_tsum_of_ae_nonneg (fun i => ae_of_all _ (h0 i)) hint hsum
+
+/-- **A weighted series of functions that are bounded in `L¹`**: if `∑ᵢ ‖cᵢ‖ < ∞` and
+`∫ ‖fᵢ‖ ≤ B` for every `i`, then `∑ᵢ ∫ ‖cᵢ • fᵢ‖ < ∞`. -/
+theorem summable_integral_norm_smul_of_integral_norm_le {α ι 𝕜 E : Type*} {m : MeasurableSpace α}
+    {μ : Measure α} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {c : ι → 𝕜}
+    (hc : Summable fun i => ‖c i‖) {f : ι → α → E} {B : ℝ} (hB : ∀ i, ∫ a, ‖f i a‖ ∂μ ≤ B) :
+    Summable fun i => ∫ a, ‖c i • f i a‖ ∂μ := by
+  simp only [norm_smul, integral_const_mul]
+  exact .of_nonneg_of_le
+    (fun i => mul_nonneg (norm_nonneg _) (integral_nonneg fun _ => norm_nonneg _))
+    (fun i => mul_le_mul_of_nonneg_left (hB i) (norm_nonneg _)) (hc.mul_right B)
 
 end MeasureTheory

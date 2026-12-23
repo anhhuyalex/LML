@@ -24,6 +24,7 @@ the random field `g`. It is the `|S|`-state analogue of
 `y s = s y` one has `log ∑ₛ exp (s (x + y)) = log (2 cosh (x + y))`).
 Its derivative in a direction `v` is the mean of the Gibbs weights paired with `v`.
 
+* `Finset.log_sum_exp_add_const`: a constant can be taken out of `log ∑ₛ exp`.
 * `log_sum_exp_add_tangent_le`: the tangent plane of `y ↦ log ∑ₛ exp (u s + y s)` lies below it.
 * `MeasureTheory.log_sum_exp_integral_le`: Jensen's inequality for `log ∑ₛ exp`.
 * `MeasureTheory.integrable_log_sum_exp_add`, `integrable_softmax`: the integrands are integrable.
@@ -39,6 +40,14 @@ Its derivative in a direction `v` is the mean of the Gibbs weights paired with `
 @[expose] public section
 
 open MeasureTheory Filter Topology Finset
+
+/-- **Adding a constant to every exponent adds it to the log-partition function.** Tau Ceti has the
+form with a subtracted constant, `Finset.log_sum_exp_eq_add_log_sum_exp_sub`. -/
+theorem Finset.log_sum_exp_add_const {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ)
+    (c : ℝ) : Real.log (∑ i ∈ s, Real.exp (f i + c)) = Real.log (∑ i ∈ s, Real.exp (f i)) + c := by
+  simp only [Real.exp_add, ← Finset.sum_mul]
+  rw [Real.log_mul (Finset.sum_pos (fun _ _ => Real.exp_pos _) hs).ne' (Real.exp_pos _).ne',
+    Real.log_exp]
 
 /-- **Tangent plane of the log-partition function** at `y₀`: its gradient is the Gibbs weight
 vector. -/
@@ -178,11 +187,8 @@ theorem integral_log_sum_exp_add_add_const [IsProbabilityMeasure μ] (hg : Integ
     (y : S → ℝ) (c : ℝ) :
     ∫ a, Real.log (∑ s, Real.exp (g a s + (y s + c))) ∂μ =
       ∫ a, Real.log (∑ s, Real.exp (g a s + y s)) ∂μ + c := by
-  have h1 : ∀ a, Real.log (∑ s, Real.exp (g a s + (y s + c))) =
-      Real.log (∑ s, Real.exp (g a s + y s)) + c := fun a => by
-    simp only [← add_assoc, Real.exp_add _ c, ← Finset.sum_mul]
-    rw [Real.log_mul (sum_exp_add_pos y (g a)).ne' (Real.exp_pos _).ne', Real.log_exp]
-  simp only [h1, integral_add (integrable_log_sum_exp_add hg y) (integrable_const c),
+  simp only [← add_assoc, Finset.log_sum_exp_add_const _ Finset.univ_nonempty,
+    integral_add (integrable_log_sum_exp_add hg y) (integrable_const c),
     integral_const, probReal_univ, one_smul]
 
 /-- The mean log-partition function is `1`-Lipschitz in the shift, for the supremum distance. -/

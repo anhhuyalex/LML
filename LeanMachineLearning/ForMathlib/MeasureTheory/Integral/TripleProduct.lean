@@ -59,6 +59,17 @@ theorem measurePreserving_prod_right_comm (μ₁ : Measure α₁) (μ₂ : Measu
     (((MeasurePreserving.id μ₁).prod Measure.measurePreserving_swap).comp
       (measurePreserving_prodAssoc μ₁ μ₂ μ₃))
 
+/-- Moving the second of four independent variables, in the grouping `α₁ × ((α₂ × α₃) × α₄)`, to the
+last place preserves the product measure. -/
+theorem measurePreserving_prod_prod_right_comm {α₄ : Type*} [MeasurableSpace α₄]
+    (μ₁ : Measure α₁) (μ₂ : Measure α₂) (μ₃ : Measure α₃) (μ₄ : Measure α₄) [SFinite μ₁]
+    [SFinite μ₂] [SFinite μ₃] [SFinite μ₄] :
+    MeasurePreserving (fun p : α₁ × (α₂ × α₃) × α₄ => ((p.1, p.2.1.2, p.2.2), p.2.1.1))
+      (μ₁.prod ((μ₂.prod μ₃).prod μ₄)) ((μ₁.prod (μ₃.prod μ₄)).prod μ₂) :=
+  (measurePreserving_prodAssoc μ₁ (μ₃.prod μ₄) μ₂).symm.comp
+    ((MeasurePreserving.id μ₁).prod ((measurePreserving_prod_right_comm μ₃ μ₂ μ₄).comp
+      (Measure.measurePreserving_swap.prod (MeasurePreserving.id μ₄))))
+
 /-- **Fubini's theorem for three variables, with the first one integrated last.**  If `f` is
 integrable on `(α₁ × α₂) × α₃`, then the partial integral over the last two variables, taken in the
 order `(α₃, α₂)`, is integrable, and its integral is the integral of `f`. -/

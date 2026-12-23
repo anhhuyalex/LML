@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanAbsoluteDeviation
 
 /-!
 # The free energy of the Ising perceptron for a weight with zeros

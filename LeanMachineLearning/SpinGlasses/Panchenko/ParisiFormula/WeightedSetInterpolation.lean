@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogTsum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityComparison
 public import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -65,21 +65,12 @@ theorem integrable_log_tsum_mul_sum_exp {A S Ω : Type*} [Countable A] [Fintype 
       Tendsto (fun F : Finset A => ∫ ω, Real.log (∑ a ∈ F, w a * ∑ s, Real.exp (X a s ω)) ∂P)
         atTop (𝓝 (∫ ω, Real.log (∑' a, w a * ∑ s, Real.exp (X a s ω)) ∂P)) := by
   have hP := (hX a₀ (Classical.arbitrary S)).isProbabilityMeasure
-  have hpos : ∀ a ω, 0 < ∑ s, Real.exp (X a s ω) := fun a ω => by positivity
-  have hi : ∀ a s, Integrable (fun ω => Real.exp (X a s ω)) P := fun a s => by
-    simpa using integrable_exp_mul_of_hasGaussianLaw (hX a s) 1
-  have hI : ∀ a, Integrable (fun ω => w a * ∑ s, Real.exp (X a s ω)) P := fun a =>
-    (integrable_finsetSum _ fun s _ => hi a s).const_mul _
-  refine integrable_log_tsum_and_tendsto_integral_log_sum (a₀ := a₀)
-    (fun a => ae_of_all _ fun ω => mul_nonneg (hw0 a) (hpos a ω).le) hI ?_
-    (ae_of_all _ fun ω => mul_pos ha₀ (hpos a₀ ω)) ?_
-  · refine .of_nonneg_of_le (fun a => integral_nonneg fun ω => mul_nonneg (hw0 a) (hpos a ω).le)
-      (fun a => ?_) (hw.mul_right (∑ _s : S, Real.exp (√v + v / 2)))
-    rw [integral_const_mul, integral_finsetSum _ fun s _ => hi a s]
-    exact mul_le_mul_of_nonneg_left (sum_le_sum fun s _ => (hX a s).integral_exp_le (hv a s))
-      (hw0 a)
-  · simp_rw [Real.log_mul ha₀.ne' (hpos a₀ _).ne']
-    exact (integrable_const _).add (integrable_log_sum_exp fun s => (hX a₀ s).integrable)
+  obtain ⟨hI, hs, hlog⟩ := integrable_and_summable_integral_mul_sum_exp (P := P) (H := X)
+    (fun a s => by simpa using integrable_exp_mul_of_hasGaussianLaw (hX a s) 1)
+    (fun a s => (hX a s).integral_exp_le (hv a s)) hw0 hw ha₀ fun s => (hX a₀ s).integrable
+  exact integrable_log_tsum_and_tendsto_integral_log_sum
+    (fun a => ae_of_all _ fun ω => mul_nonneg (hw0 a) (by positivity)) hI hs
+    (ae_of_all _ fun ω => mul_pos ha₀ (by positivity)) hlog
 
 /-- **Restricting the finite sums to a subset decreases the free energy** of a countable weighted
 family of finite Gaussian systems. -/

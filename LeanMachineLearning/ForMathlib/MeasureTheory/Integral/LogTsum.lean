@@ -88,6 +88,34 @@ theorem integrable_log_tsum_and_tendsto_integral_log_sum {A Ω : Type*} [Countab
   filter_upwards [hle, hlim] with ω h1 h2
   exact le_of_tendsto h2.norm (hmem.mono fun F hF => h1 F hF)
 
+/-- **The logarithm of a finite sum of nonnegative integrable functions is integrable** if one of
+the terms is positive and has an integrable logarithm. -/
+theorem integrable_log_sum_of_mem {A Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {f : A → Ω → ℝ} {F : Finset A} (h0 : ∀ a ∈ F, 0 ≤ᵐ[P] f a)
+    (hf : ∀ a ∈ F, Integrable (f a) P) {a₀ : A} (ha₀ : a₀ ∈ F) (hpos : ∀ᵐ ω ∂P, 0 < f a₀ ω)
+    (hlog : Integrable (fun ω => Real.log (f a₀ ω)) P) :
+    Integrable (fun ω => Real.log (∑ a ∈ F, f a ω)) P := by
+  have h := (integrable_log_tsum_and_tendsto_integral_log_sum (A := F) (f := fun a => f a)
+    (fun a => h0 a a.property) (fun a => hf a a.property) (hasSum_fintype _).summable
+    (a₀ := ⟨a₀, ha₀⟩) hpos hlog).1
+  exact h.congr (.of_forall fun ω => by
+    dsimp only
+    rw [tsum_fintype, Finset.sum_coe_sort F fun a => f a ω])
+
+/-- **The mean logarithm of a partial sum is at most the mean logarithm of the series**, for
+nonnegative integrable functions with a convergent series of integrals. -/
+theorem integral_log_sum_le_integral_log_tsum {A Ω : Type*} [Countable A] [MeasurableSpace Ω]
+    {P : Measure Ω} {f : A → Ω → ℝ} (h0 : ∀ a, 0 ≤ᵐ[P] f a) (hf : ∀ a, Integrable (f a) P)
+    (hs : Summable fun a => ∫ ω, f a ω ∂P) {F : Finset A} {a₀ : A}
+    (ha₀ : a₀ ∈ F) (hpos : ∀ᵐ ω ∂P, 0 < f a₀ ω)
+    (hlog : Integrable (fun ω => Real.log (f a₀ ω)) P) :
+    ∫ ω, Real.log (∑ a ∈ F, f a ω) ∂P ≤ ∫ ω, Real.log (∑' a, f a ω) ∂P := by
+  refine integral_mono_ae (integrable_log_sum_of_mem (fun a _ => h0 a) (fun a _ => hf a) ha₀ hpos
+    hlog) (integrable_log_tsum_and_tendsto_integral_log_sum h0 hf hs hpos hlog).1 ?_
+  filter_upwards [ae_all_iff.2 h0, hpos, (ae_summable_and_integrable_tsum_of_ae_nonneg h0 hf hs).1]
+    with ω hω hω₀ hs
+  exact Real.log_le_log (Finset.sum_pos' (fun a _ => hω a) ⟨a₀, ha₀, hω₀⟩)
+    (hs.sum_le_tsum F fun a _ => hω a)
 /-- **`L¹` convergence of `log ∑_{a ∈ F} f a` to `log ∑' a, f a`.** Under the same hypotheses as
 `integrable_log_tsum_and_tendsto_integral_log_sum`, the finite partial-sum log-partitions converge
 to the full log-partition function in `L¹(P)`. -/

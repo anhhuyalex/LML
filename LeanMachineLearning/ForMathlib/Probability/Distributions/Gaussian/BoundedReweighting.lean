@@ -118,20 +118,6 @@ theorem exists_boundedContinuousFunction_gaussianExpectation {O : Type*}
     fun Q K hK => ?_⟩
   exact congrArg (fun f : S_closed →ᵇ ℝ => f ⟨(Q, K), hK⟩) hΦ_eq
 
-private theorem hasGaussianLaw_comp_of_isGaussianProcess {T ι Ω : Type*} [MeasurableSpace Ω]
-    [Finite ι] {P : Measure Ω} {g : T → Ω → ℝ} (hg : IsGaussianProcess g P)
-    (f : ι → T) : HasGaussianLaw (fun ω i => g (f i) ω) P := by
-  have := Fintype.ofFinite ι
-  classical
-  let I : Finset T := Finset.univ.image f
-  have hI : HasGaussianLaw (fun ω => I.restrict fun t => g t ω) P := hg.hasGaussianLaw I
-  let L : (I → ℝ) →L[ℝ] (ι → ℝ) :=
-    LinearMap.toContinuousLinearMap
-      { toFun := fun x i => x ⟨f i, Finset.mem_image_of_mem f (Finset.mem_univ i)⟩
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl }
-  exact hI.map L
-
 /-- Express the joint Gaussian integral over `R` replicas using `multivariateGaussian`. -/
 theorem integral_pi_gaussian_eq_integral_multivariateGaussian {S Ω X O : Type*}
     [MeasurableSpace S] [MeasurableSpace Ω] [MeasurableSpace κ]
@@ -165,7 +151,7 @@ theorem integral_pi_gaussian_eq_integral_multivariateGaussian {S Ω X O : Type*}
   refine integral_congr_ae (ae_of_all _ fun σ => ?_)
   classical
   have hgl : HasGaussianLaw (fun ω (p : R × κ) => g (σ p.1, p.2) ω) P :=
-    hasGaussianLaw_comp_of_isGaussianProcess hg fun (p : R × κ) => (σ p.1, p.2)
+    (hg.comp_right fun p : R × κ => (σ p.1, p.2)).hasGaussianLaw_pi
   have hcov : (Matrix.of fun p p' : R × κ =>
       cov[fun ω => g (σ p.1, p.2) ω, fun ω => g (σ p'.1, p'.2) ω; P]) =
       Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2 := by
@@ -197,7 +183,7 @@ theorem posSemidef_blockMatrix_of_isGaussianProcess {S Ω X : Type*} [Finite R] 
   have := Fintype.ofFinite κ
   have hP := hg.isProbabilityMeasure
   have hgl : HasGaussianLaw (fun ω (p : R × κ) => g (σ p.1, p.2) ω) P :=
-    hasGaussianLaw_comp_of_isGaussianProcess hg fun (p : R × κ) => (σ p.1, p.2)
+    (hg.comp_right fun p : R × κ => (σ p.1, p.2)).hasGaussianLaw_pi
   have hcov : (Matrix.of fun p p' : R × κ =>
       cov[fun ω => g (σ p.1, p.2) ω, fun ω => g (σ p'.1, p'.2) ω; P]) =
       Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2 := by

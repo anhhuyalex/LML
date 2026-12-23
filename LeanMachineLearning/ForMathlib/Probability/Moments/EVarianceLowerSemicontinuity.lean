@@ -120,6 +120,25 @@ theorem evariance_le_liminf_of_ae_tendsto
   exact (ENNReal.mul_le_mul_iff_right (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num)).mp
     (h.trans_eq (by rw [ENNReal.liminf_const_mul_of_ne_top (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)]))
 
+/-- **A variance bound passes to an almost everywhere limit.** If `X i → Y` almost everywhere along
+a countably generated filter and eventually `X i ∈ L²` with `Var (X i) ≤ V`, then `Y ∈ L²` and
+`Var Y ≤ V`. -/
+theorem memLp_two_and_variance_le_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
+    {Y : Ω → ℝ} {V : ℝ} (hX : ∀ᶠ i in l, MemLp (X i) 2 μ ∧ Var[X i; μ] ≤ V)
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun i => X i ω) l (𝓝 (Y ω))) : MemLp Y 2 μ ∧ Var[Y; μ] ≤ V := by
+  obtain ⟨x, hx, hx'⟩ := exists_seq_forall_of_frequently hX.frequently
+  have hV : 0 ≤ V := (variance_nonneg _ _).trans (hx' 0).2
+  have hlim' : ∀ᵐ ω ∂μ, Tendsto (fun n => X (x n) ω) atTop (𝓝 (Y ω)) :=
+    hlim.mono fun ω hω => hω.comp hx
+  have hev : evariance Y μ ≤ ENNReal.ofReal V := by
+    refine (evariance_le_liminf_of_ae_tendsto (fun n => (hx' n).1.aemeasurable) hlim').trans
+      (liminf_le_of_frequently_le' (Frequently.of_forall fun n => ?_))
+    rw [← (hx' n).1.ofReal_variance_eq]
+    exact ENNReal.ofReal_le_ofReal (hx' n).2
+  exact ⟨(evariance_lt_top_iff_memLp (aestronglyMeasurable_of_tendsto_ae atTop
+    (fun n => (hx' n).1.aestronglyMeasurable) hlim')).1 (hev.trans_lt ENNReal.ofReal_lt_top),
+    ENNReal.toReal_le_of_le_ofReal hV hev⟩
 /-- A double-integral bound gives a bound on the extended variance of a density. Let
 `μ = ν.withDensity (c⁻¹ Q)` be a probability measure. If
 `∫∫ (f x - f y)² Q x Q y dν dν ≤ 2 c ∫ G Q dν`, then `eVar[f; μ] ≤ ∫ G dμ`. -/

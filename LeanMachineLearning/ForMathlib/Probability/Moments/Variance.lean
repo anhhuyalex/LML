@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -31,6 +32,8 @@ public import TauCeti.Probability.Moments.Variance
 * `ProbabilityTheory.variance_integral_prod_right_le`,
   `ProbabilityTheory.variance_integral_prod_right_le_variance`: averaging out a variable does not
   increase the variance;
+* `ProbabilityTheory.variance_integral_le_integral_variance_of_measurePreserving`: moving an
+  independent part of the averaged variable from the mean to the variance;
 * `ProbabilityTheory.variance_prod_le_add_integral_variance`: subadditivity of variance on a
   product space;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
@@ -275,6 +278,37 @@ theorem variance_integral_prod_right_le_variance {α β : Type*} [MeasurableSpac
     Var[fun a => ∫ b, F (a, b) ∂ν; μ] ≤ Var[F; μ.prod ν] := by
   rw [variance_prod_eq hF]
   exact le_add_of_nonneg_left (integral_nonneg fun _ => variance_nonneg _ _)
+
+/-- **The variance of a partial mean when the averaged variable has an independent part**: let `Q`
+be the image of `ν ⊗ κ` under `Ψ`. For `F ∈ L²(μ ⊗ Q)`, the variance over `a` of `∫ d, F (a, d) ∂Q`
+is at most the mean over `c` of the variances of `(a, b) ↦ F (a, Ψ (b, c))` on `μ ⊗ ν`. A variable
+`b` can therefore be moved from the inner mean to the variance. -/
+theorem variance_integral_le_integral_variance_of_measurePreserving {α β γ δ : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ]
+    {μ : Measure α} {ν : Measure β} {κ : Measure γ} {Q : Measure δ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] [IsProbabilityMeasure κ] {Ψ : β × γ → δ}
+    (hΨ : MeasurePreserving Ψ (ν.prod κ) Q) {F : α × δ → ℝ} (hF : MemLp F 2 (μ.prod Q)) :
+    Var[fun a => ∫ d, F (a, d) ∂Q; μ] ≤
+      ∫ c, Var[fun q : α × β => F (q.1, Ψ (q.2, c)); μ.prod ν] ∂κ := by
+  have : IsProbabilityMeasure Q := by
+    rw [← hΨ.map_eq]
+    exact Measure.isProbabilityMeasure_map_iff hΨ.aemeasurable |>.2 inferInstance
+  have hΦ : MeasurePreserving (fun x : (α × β) × γ => (x.1.1, Ψ (x.1.2, x.2)))
+      ((μ.prod ν).prod κ) (μ.prod Q) :=
+    ((MeasurePreserving.id μ).prod hΨ).comp (measurePreserving_prodAssoc μ ν κ)
+  have hF' : MemLp (fun x : (α × β) × γ => F (x.1.1, Ψ (x.1.2, x.2))) 2 ((μ.prod ν).prod κ) :=
+    hF.comp_measurePreserving hΦ
+  have hmean : (fun a => ∫ d, F (a, d) ∂Q) =ᵐ[μ] fun a => ∫ b, ∫ c, F (a, Ψ (b, c)) ∂κ ∂ν := by
+    filter_upwards [(ae_memLp_two_and_memLp_two_integral_prod_right hF).1] with a ha
+    have hi : Integrable (fun p : β × γ => F (a, Ψ p)) (ν.prod κ) :=
+      (ha.comp_measurePreserving hΨ).integrable one_le_two
+    rw [← hΨ.integral_comp_of_aestronglyMeasurable ha.aestronglyMeasurable]
+    exact integral_prod _ hi
+  have h1 := variance_integral_prod_right_le_variance
+    (ae_memLp_two_and_memLp_two_integral_prod_right hF').2
+  have h2 := variance_integral_prod_right_le hF'
+  rw [variance_congr hmean]
+  exact h1.trans h2
 
 /-- **Subadditivity of variance on a product space**: for `F ∈ L²(μ ⊗ ν)`,
 `Var_{μ ⊗ ν} F ≤ ∫ a, Var_ν (F (a, ·)) ∂μ + ∫ b, Var_μ (F (·, b)) ∂ν`.

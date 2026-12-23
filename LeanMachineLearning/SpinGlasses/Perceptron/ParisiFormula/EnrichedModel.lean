@@ -253,6 +253,31 @@ theorem measurable_enrichedLogPartition_uncurry {L : Finset (Fin r → V)} {f : 
   Real.measurable_log.comp (Finset.measurable_sum _ fun x _ => Real.measurable_exp.comp
     (measurable_enrichedEnergy_uncurry hf hw h b u x))
 
+/-- The mean enriched log-partition function is jointly measurable in the pattern count and in a
+parameter `ω_c` on which the leaf weights depend measurably. -/
+theorem stronglyMeasurable_integral_enrichedLogPartition_uncurry {L : Finset (Fin r → V)}
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω]
+    {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ)
+    (b u : ℕ × ℕ → ℝ) :
+    StronglyMeasurable fun q : Ω × ℕ =>
+      ∫ ω, enrichedLogPartition f (w q.1) h b u q.2 ω ∂enrichedLaw[N, L, ρ] :=
+  ((measurable_enrichedLogPartition_uncurry (N := N) hf hw h b u).stronglyMeasurable.comp_measurable
+    (MeasurableEquiv.prodAssoc (α := Ω) (β := ℕ)).measurable).integral_prod_right'
+
+/-- The disorder average of a Gibbs average of finitely many replicas is jointly measurable in the
+pattern count and in a parameter `ω_c` on which the leaf weights depend measurably. -/
+theorem stronglyMeasurable_integral_pi_enrichedGibbs_uncurry {L : Finset (Fin r → V)}
+    [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)]
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω]
+    {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ)
+    (b u : ℕ × ℕ → ℝ) {J : Type*} [Fintype J] (Φ : (J → (Fin N → ℤˣ) × L) → ℝ) :
+    StronglyMeasurable fun q : Ω × ℕ => ∫ ω, ∫ τ, Φ τ
+      ∂(Measure.pi fun _ : J => enrichedGibbs[N, f, w q.1, h, b, u, q.2, ω])
+      ∂enrichedLaw[N, L, ρ] :=
+  ((measurable_integral_pi_count_tilted (measurable_enrichedEnergy_uncurry (N := N) hf hw h b u)
+    (Θ := fun _ => Φ) fun _ => measurable_const).stronglyMeasurable.comp_measurable
+      (MeasurableEquiv.prodAssoc (α := Ω) (β := ℕ)).measurable).integral_prod_right'
+
 /-- The Gibbs measure of the enriched model depends measurably on the pattern count, the disorder
 and weights `w ω_c` that depend measurably on a parameter `ω_c`. -/
 theorem measurable_enrichedGibbs_uncurry {L : Finset (Fin r → V)} {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
@@ -471,6 +496,33 @@ theorem integral_abs_enrichedLogPartition_sub_le_poisson (hN : N ≠ 0) {L : Fin
     (memLp_two_enrichedLogPartition_poisson hN hf hC w
     h0 hm hb hb0 hu rPo)).trans
     (Real.sqrt_le_sqrt (variance_enrichedLogPartition_poisson_le hN hf hC w h0 hm hb hb0 hu rPo))
+
+/-- **Mean absolute deviation of the finite-leaf enriched log-partition function** with `n`
+patterns:
+`𝔼 |L_N - 𝔼 L_N| ≤ √(N h_r + K² ∑ b²) + 2 C n`. The square root is the contribution of the Gaussian
+disorder, and each pattern changes `L_N` by at most `C`. -/
+theorem integral_abs_enrichedLogPartition_sub_integral_le (hN : N ≠ 0) {L : Finset (Fin r → V)}
+    [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
+    (n : ℕ) :
+    ∫ ω, |enrichedLogPartition f w h b u n ω -
+        ∫ ω', enrichedLogPartition f w h b u n ω' ∂enrichedLaw[N, L, ρ]| ∂enrichedLaw[N, L, ρ] ≤
+      √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) + 2 * (C * n) := by
+  have hzero := integral_abs_enrichedLogPartition_sub_le_poisson (ρ := ρ) hN hf hC w h0 hm hb hb0
+    hu 0
+  simp only [TauCeti.Probability.poissonMeasure_zero, Measure.dirac_prod,
+    (measurableEmbedding_prodMk_left (0 : ℕ)).integral_map, NNReal.coe_zero, mul_zero,
+    add_zero] at hzero
+  have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC w h0 hm hb hb0 hu
+  have hdiff := integral_abs_sub_integral_le_of_ae_abs_sub_le (hi n) (hi 0) (c := C * n)
+    (ae_of_all _ fun ω => by
+      have h1 := abs_log_sum_exp_add_sum_range_sub_zero_le
+        (B := fun ω' x => enrichedBaseEnergy w h b u ω'.1 x) (ε := fun j ω' x => f x.1 (ω'.2 j))
+        (C := (C : ℝ)) (fun _ _ _ => hC _ _) n ω
+      simpa only [enrichedLogPartition, Finset.range_zero, Finset.sum_empty, add_zero,
+        mul_comm (n : ℝ)] using h1)
+  linarith only [hzero, hdiff]
 
 /-- **Time derivative of the finite-leaf enriched free energy** (OpenAI, Lemma 5.3, Eq. (5.8)):
 for `t > 0`, the derivative in `t` of the expected enriched log-partition function with

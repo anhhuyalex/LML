@@ -54,6 +54,27 @@ namespace ProbabilityTheory
 
 variable {α J R : Type*}
 
+/-- **A replica average on a finite space as a series over the replicas of a larger space.** Let
+`e : β → α` be injective with range `A`, and let `c exp (f b) = g (e b)` with `c ≠ 0`. Then the
+`J`-fold product of the Gibbs measure of `f` integrates `Ψ ∘ e` to the series
+`∑' σ, (∏ j, 1_A(σ j) g(σ j) / ∑_{a ∈ A} g a) Ψ σ` over `J → α`. -/
+theorem integral_pi_count_tilted_comp_eq_tsum {β : Type*} [Fintype J] [Finite β]
+    [DecidableEq α] [MeasurableSpace β] [MeasurableSingletonClass β] {e : β → α}
+    (he : Function.Injective e) {A : Finset α} (hA : ∀ a, a ∈ A ↔ ∃ b, e b = a) {g : α → ℝ}
+    {f : β → ℝ} {c : ℝ} (hc : c ≠ 0) (hf : ∀ b, c * Real.exp (f b) = g (e b)) (Ψ : (J → α) → ℝ) :
+    ∫ σ : J → β, Ψ (fun j => e (σ j)) ∂(Measure.pi fun _ : J => Measure.count.tilted f) =
+      ∑' σ : J → α, (∏ j, if σ j ∈ A then g (σ j) / ∑ a ∈ A, g a else 0) * Ψ σ := by
+  classical
+  have := Fintype.ofFinite β
+  have hZ : ∑ a ∈ A, g a = c * ∑ b, Real.exp (f b) := by
+    have hAe : A = Finset.univ.map ⟨e, he⟩ := by ext a; simp [hA a]
+    rw [hAe, Finset.sum_map, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun b _ => (hf b).symm
+  rw [integral_pi_count_tilted,
+    ← sum_prod_pi_comp_eq_tsum_ite_mem he A hA fun a => g a / ∑ a ∈ A, g a]
+  refine Finset.sum_congr rfl fun σ _ => congrArg (· * _) (Finset.prod_congr rfl fun j _ => ?_)
+  rw [hZ, ← hf, mul_div_mul_left _ _ hc]
+
 /-- **Finite truncation of a series over replicas.**  The `J`-fold product of the Gibbs measure
 of a finite `A ⊆ α` (a measure on `J → ↥A`) integrates `Ψ ∘ val` to the series
 `∑' σ, (∏ j, 1_A(σ j) g(σ j) / ∑_{b ∈ A} g b) Ψ σ` over `J → α`. -/
@@ -63,13 +84,8 @@ theorem integral_pi_count_tilted_subtype [Fintype J] [DecidableEq α]
     (hf : ∀ b : A, Real.exp (f b) = g b) (Ψ : (J → α) → ℝ) :
     ∫ σ : J → A, Ψ (fun j => (σ j).val) ∂(Measure.pi fun _ : J => Measure.count.tilted f) =
       ∑' σ : J → α, (∏ j, if σ j ∈ A then g (σ j) / ∑ b ∈ A, g b else 0) * Ψ σ := by
-  classical
-  rw [integral_pi_count_tilted]
-  have hZ : ∑ b : A, Real.exp (f b) = ∑ b ∈ A, g b := by
-    simp_rw [hf]; exact Finset.sum_coe_sort A g
-  simp_rw [hZ, hf]
-  exact sum_prod_pi_comp_eq_tsum_ite_mem Subtype.val_injective A
-    (fun a => by simp) (fun a => g a / ∑ b ∈ A, g b) Ψ
+  exact integral_pi_count_tilted_comp_eq_tsum Subtype.val_injective (fun a => by simp) one_ne_zero
+    (fun b => by rw [one_mul, hf b]) Ψ
 
 /-- **Truncated Gibbs weights:** for positive summable `g`, the normalized weights
 `g a / ∑_{b ∈ A} g b` of a finite set `A` (zero off `A`) are dominated by `g a / g a₀` if `a₀ ∈ A`,

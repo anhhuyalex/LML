@@ -9,12 +9,12 @@ public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TwoLeafOverlap
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationLimit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationReplicas
 
 /-!
 # Full-cascade invariance for the enriched model (Eq. (5.5))
 
-For the full-tree enriched model introduced in `CascadeTruncationLimit.lean`, the hierarchical
+For the full-tree enriched model introduced in `FullTreeDisorder.lean`, the hierarchical
 magnetic field `z(γ)` and the vertex-indexed joint-monomial perturbations `Y_p(σ, γ)` factor
 into a root Gaussian mark `η₀ : VertexMark N` and an independent tree of non-root vertex marks
 `η : (Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N` with law `labelLaw(fun _ => vertexMarkLaw[N])`.
@@ -597,69 +597,6 @@ private theorem fullCascade_gibbs_overlap_ge_eq_ennreal_ratio
   exact tsum_congr fun p => by dsimp only [v]; rw [hZ_eq]
 
 omit [MeasurableSpace 𝒳] in
-/-- Almost-sure summability of `x ↦ cascadeWeight(u_c; x.2) * exp(fullLeafEnergy ... x)` for
-fixed `u_c`, `n`, `g`. -/
-private theorem ae_summable_cascadeWeight_mul_exp_fullLeafEnergy (hN : N ≠ 0)
-    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
-    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    {u_c : (Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞}
-    (hcw_pos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
-    (hcw_sum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1)
-    (n : ℕ) (g : ℕ → 𝒳) :
-    ∀ᵐ ω₁ ∂fullDisorderLaw[r, N],
-      Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) =>
-        cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n (ω₁, g) x) := by
-  let P1 := fullDisorderLaw[r, N]
-  have hpat_le : ∀ σ : Fin N → ℤˣ,
-      ∑ j ∈ Finset.range n,
-        f σ (g j) ≤ n * (C : ℝ) :=
-    fun σ => (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (hC _ _)).trans (by simp)
-  set V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2
-  let shift : ℝ := -Real.log (2 ^ N) - N * h (Fin.last r) / 2
-  have hG := fun x => hasGaussianLaw_fullRandomField (r := r) hN h0 hm hb hb0 hu x
-  have hint_exp : ∀ x, Integrable (fun ω₁ => Real.exp (fullRandomField h b u ω₁ x)) P1 :=
-    fun x => by simpa using integrable_exp_mul_of_hasGaussianLaw (hG x).1 1
-  have hE_le : ∀ x ω₁, fullLeafEnergy f h b u n (ω₁, g) x ≤
-      shift + n * (C : ℝ) + fullRandomField h b u ω₁ x := fun x ω₁ => by
-    simp only [fullLeafEnergy, shift]; linarith [hpat_le x.1]
-  have hint_x : ∀ x : (Fin N → ℤˣ) × (Fin r → ℕ),
-      Integrable (fun ω₁ => cascadeWeight(r, u_c; x.2) *
-        Real.exp (fullLeafEnergy f h b u n (ω₁, g) x)) P1 := fun x => by
-    have hmeas_E := measurable_fullLeafEnergy_of_patterns f h b u n g x
-    refine ((hint_exp x).const_mul
-      (cascadeWeight(r, u_c; x.2) * Real.exp (shift + n * (C : ℝ)))).mono'
-      (measurable_const.mul (Real.measurable_exp.comp hmeas_E)).aestronglyMeasurable
-      (ae_of_all _ fun ω₁ => ?_)
-    rw [Real.norm_of_nonneg (mul_nonneg (hcw_pos _).le (Real.exp_pos _).le), mul_assoc,
-      ← Real.exp_add]
-    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hE_le x ω₁)) (hcw_pos _).le
-  have hsumm_int : Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) =>
-      ∫ ω₁, cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n (ω₁, g) x) ∂P1 := by
-    let B : ℝ := Real.exp (shift + n * (C : ℝ)) * Real.exp (√V + V / 2)
-    have hsumm_prod : Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) =>
-        cascadeWeight(r, u_c; x.2) * B := by
-      rw [summable_prod_of_nonneg (fun _ => mul_nonneg (hcw_pos _).le (by positivity))]
-      exact ⟨fun _ => hcw_sum.summable.mul_right B, hasSum_fintype _ |>.summable⟩
-    refine .of_nonneg_of_le
-      (fun _ => integral_nonneg fun _ => mul_nonneg (hcw_pos _).le (Real.exp_pos _).le)
-      (fun x => ?_) hsumm_prod
-    calc ∫ ω₁, cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n (ω₁, g) x) ∂P1
-        ≤ ∫ ω₁, cascadeWeight(r, u_c; x.2) * Real.exp (shift + n * (C : ℝ)) *
-            Real.exp (fullRandomField h b u ω₁ x) ∂P1 := by
-          refine integral_mono (hint_x x) ((hint_exp x).const_mul _) fun ω₁ => ?_
-          rw [mul_assoc, ← Real.exp_add]
-          exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hE_le x ω₁)) (hcw_pos _).le
-      _ = cascadeWeight(r, u_c; x.2) * Real.exp (shift + n * (C : ℝ)) *
-            ∫ ω₁, Real.exp (fullRandomField h b u ω₁ x) ∂P1 := integral_const_mul _ _
-      _ ≤ cascadeWeight(r, u_c; x.2) * B := by
-          rw [mul_assoc]
-          exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-            ((hG x).1.integral_exp_le (hG x).2.2) (Real.exp_pos _).le) (hcw_pos _).le
-  exact (ae_summable_and_integrable_tsum_of_nonneg
-    (fun _ _ => mul_nonneg (hcw_pos _).le (Real.exp_pos _).le) hint_x hsumm_int).1
-
-omit [MeasurableSpace 𝒳] in
 /-- For every fixed `n : ℕ` and `g : ℕ → 𝒳`, the cascade-and-disorder average of the
 full-cascade tree-overlap indicator `1{k ≤ prefixOverlap}` equals `1` if `k = 0` and
 `1 - ζ (k - 1)` if `k ≥ 1`. -/
@@ -722,8 +659,9 @@ private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ →
       ae_cascadeLaw_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono]
       with u_c ⟨hpos_u, hlt_u⟩ ⟨hcw_pos, hcw_sum⟩
     dsimp only [id_eq] at hpos_u hlt_u hcw_pos hcw_sum
-    have hsum_ae := ae_summable_cascadeWeight_mul_exp_fullLeafEnergy hN hC h0 hm hb hb0 hu
-      hcw_pos hcw_sum n g
+    have hsum_ae := (ae_forall_summable_mul_exp_fullLeafEnergy hN
+      (fun σ y => (le_abs_self _).trans (hC σ y)) h0 hm hb hb0 hu (fun α => (hcw_pos α).le)
+      hcw_sum.summable).mono fun _ hω => hω n g
     have hpt_ae : ∀ᵐ p ∂(vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N])),
         (∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
           (∏ j : Fin 2,

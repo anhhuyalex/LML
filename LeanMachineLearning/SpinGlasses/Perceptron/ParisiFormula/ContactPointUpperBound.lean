@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedDerivatives
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
@@ -447,46 +448,6 @@ end FaceAndDerivativeBounds
 
 section UpperBound
 
-private theorem tail_sum_eq_integral_stepPath {r : ℕ} {ζ : ℕ → ℝ}
-    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
-    {q : Fin (r + 1) → ℝ} (q0 : 0 ≤ q 0) (hqm : Monotone q) (j : Fin (r + 1)) :
-    ∑ i : Fin (r + 1), (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
-        q i * (if j ≤ i then 1 else 0) =
-      ∫ u in cascadePartition[r, ζ] j.val..1,
-        stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q) u := by
-  have hstep := isStepPath_extendFieldPath hζ0 hζ1 hmono q0 hqm
-  have hlast : cascadePartition[r, ζ] (r + 1) = 1 := by simp
-  have heq' : ∫ u in cascadePartition[r, ζ] j.val..1,
-      stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q) u =
-      ∑ i ∈ Ico j.val (r + 1), (cascadePartition[r, ζ] (i + 1) - cascadePartition[r, ζ] i) *
-        extendFieldPath q (i + 1) := by
-    have h1 := hstep.integral_eq_sum
-      (c := fun i => extendFieldPath q (i + 1))
-      (fun i hi u hu => hstep.stepPath_of_mem_Ico hi hu) (Nat.le_of_lt j.isLt)
-    simpa only [hlast] using h1
-  rw [heq']
-  symm
-  calc ∑ i ∈ Ico j.val (r + 1), (cascadePartition[r, ζ] (i + 1) - cascadePartition[r, ζ] i) *
-        extendFieldPath q (i + 1)
-      = ∑ i ∈ range (r + 1),
-          if j.val ≤ i then
-            (cascadePartition[r, ζ] (i + 1) - cascadePartition[r, ζ] i) *
-              extendFieldPath q (i + 1)
-          else 0 := by
-        rw [← Finset.sum_filter]
-        exact Finset.sum_congr (by ext i; simp [Finset.mem_Ico, Finset.mem_range, and_comm])
-          fun _ _ => rfl
-    _ = ∑ i : Fin (r + 1), (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
-          q i * (if j ≤ i then 1 else 0) := by
-        rw [← Fin.sum_univ_eq_sum_range]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [extendFieldPath_succ]
-        by_cases h : j.val ≤ i.val
-        · have h' : j ≤ i := h
-          rw [ite_eq_left h, ite_eq_left h', mul_one]
-        · have h' : ¬ j ≤ i := h
-          rw [ite_eq_right h, ite_eq_right h', mul_zero]
-
 /-- Under the image of any law of samples, every entry of the overlap array of the enriched model
 has a spin overlap in `[-1, 1]` and a leaf overlap on the grid `{(k + 1) / (r + 1) : k ≤ r}`. -/
 theorem ae_map_enrichedOverlapArray_mem {r N : ℕ} {V : Type*} [DecidableEq V]
@@ -600,7 +561,7 @@ theorem integral_stepPath_le_of_isMinOn_tendsto (q0 : 0 ≤ q 0) (hqm : Monotone
   have hle_lim := ge_of_tendsto hconv (hH.mono fun i hi =>
     sum_tail_le_integral_overlap_of_isMinOn (hN i) hζ0 hζ1 hmono (hf i) (hC i) (hb i) (hb0 i) q S_q
       V_q δ (enum i) (pen i) (hx i) (hmin i) hi jf (hμ i))
-  rw [tail_sum_eq_integral_stepPath hζ0 hζ1 hmono q0 hqm jf] at hle_lim
+  rw [← integral_stepPath_extendFieldPath_eq_sum hζ0 hζ1 hmono q0 hqm jf] at hle_lim
   exact hle_lim.trans_eq (htail j hj)
 
 omit hμ hlim in

@@ -1896,6 +1896,8 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.extendFieldPath,
         SpinGlasses.isStepPath_extendFieldPath,
         SpinGlasses.integral_stepPath_extendFieldPath_mul,
+        SpinGlasses.IsStepPath.integral_eq_sum_fin,
+        SpinGlasses.integral_stepPath_extendFieldPath_eq_sum,
         Real.abs_log_sum_le_abs_log_of_tsum_le_one,
         Real.abs_log_sum_le_abs_log_add_tsum,
         SpinGlasses.enrichedMeanLogPartition_zero_t_zero_u_le_siteField,
@@ -1909,9 +1911,12 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.hasDerivAt_cascadeTruncatedMeanLogPartition_t,
         SpinGlasses.hasDerivWithinAt_Ici_enrichedMeanLogPartition_h,
         SpinGlasses.hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h,
+        hasDerivWithinAt_integral_of_dominated_loc_of_lip,
         SpinGlasses.cascadeComparisonFunctional,
         SpinGlasses.abs_cascadeTruncatedMeanLogPartition_sub_le_mul_dist,
         SpinGlasses.continuousOn_cascadeComparisonFunctional,
+        SpinGlasses.inv_mul_cascadeTruncatedMeanLogPartition_le,
+        SpinGlasses.isingFieldFunctional_extendFieldPath_add_le,
         SpinGlasses.cascadeComparisonFunctional_zero_t_ge,
         SpinGlasses.cascadeComparisonFunctional_isingEntropy_zero_t_ge,
         SpinGlasses.cascadeComparisonFunctional_top_face_ge,
@@ -2016,6 +2021,9 @@ Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the
         SpinGlasses.enrichedLogPartition_restrict,
         SpinGlasses.enrichedLogPartition_restrict_truncatedCascadeWeight,
         SpinGlasses.hasGaussianLaw_fullRandomField,
+        MeasureTheory.integrable_and_summable_integral_mul_sum_exp,
+        SpinGlasses.ae_forall_summable_mul_exp_fullLeafEnergy,
+        MeasureTheory.tendsto_integral_integral_of_dominated_convergence,
         SpinGlasses.tendsto_enrichedMeanLogPartition_truncatedCascadeWeight,
         SpinGlasses.tendsto_cascadeTruncatedMeanLogPartition,
         SpinGlasses.tendsto_integral_gibbs_replica_truncatedCascadeWeight,
@@ -2080,11 +2088,16 @@ where $\gamma^1\wedge\gamma^2$ is the number of common ancestors of the leaves o
 \begin{theorem}[Lemma 5.2 for the enriched model with the whole cascade]\label{thm:pp:full-cascade-variance}
   \lean{MeasureTheory.Measure.ae_prod_of_forall_ae,
         SpinGlasses.integrable_fullCascade_leafWeights,
+        ProbabilityTheory.memLp_two_and_variance_le_of_ae_tendsto,
+        SpinGlasses.memLp_two_and_variance_log_sum_mul_sum_exp_fullLeafEnergy_le,
+        SpinGlasses.memLp_two_and_variance_log_tsum_mul_sum_exp_fullLeafEnergy_le,
         SpinGlasses.memLp_two_and_variance_log_tsum_fullLeafEnergy_le,
         SpinGlasses.abs_integral_log_tsum_fullLeafEnergy_le,
         SpinGlasses.memLp_two_cascade_log_tsum_fullLeafEnergy,
         SpinGlasses.ae_lintegral_leafSpinPartition_lt_top_prod,
         SpinGlasses.memLp_two_and_variance_log_tsum_fullLeafEnergy_assemble_le,
+        ProbabilityTheory.variance_integral_le_integral_variance_of_measurePreserving,
+        SpinGlasses.measurePreserving_assembleFullDisorder_prod,
         SpinGlasses.variance_integral_log_tsum_fullLeafEnergy_le,
         SpinGlasses.memLp_two_and_variance_cascade_log_tsum_fullLeafEnergy_le}
   \leanok
@@ -2097,7 +2110,7 @@ be the log-partition function of the enriched model with the whole cascade and $
 \[
  \operatorname{Var}(L_N)\le N h_r+K^2\sum_p b_p^2+2C^2Nt+4\operatorname{Var}(\log W).
 \]
-More precisely, at a fixed cascade realization with positive weights summing to $1$, the conditional variance of $L_N$ is at most $N h_r+K^2\sum_p b_p^2+2C^2Nt$ and the absolute value of its conditional mean is at most $CNt+\frac32Nh_r+2K^2\sum_pb_p^2$; the variance over the cascade of the conditional mean is at most $4\operatorname{Var}(\log W)$.
+More precisely, for any positive summable leaf weights $v$ in place of the cascade weights, and in particular at a fixed cascade realization with positive weights summing to $1$, the conditional variance of $L_N$ is at most $N h_r+K^2\sum_p b_p^2+2C^2Nt$ and the absolute value of its conditional mean is at most $CNt+\frac32Nh_r+2K^2\sum_pb_p^2$; the variance over the cascade of the conditional mean is at most $4\operatorname{Var}(\log W)$.
 \end{theorem}
 \begin{proof}
   \leanok
