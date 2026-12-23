@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Sqrt
 import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConvex
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
@@ -52,34 +54,18 @@ local notation "excess[" κ ", " S ", " Z ", " P ", " x "]" =>
 private theorem one_sub_sq_nonneg {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) : 0 ≤ 1 - x ^ 2 :=
   sub_nonneg.2 ((sq_le_one_iff_abs_le_one x).2 (abs_le.2 hx))
 
-/-- The half circle is concave. -/
-private theorem concaveOn_sqrt_one_sub_sq : ConcaveOn ℝ (Icc (-1) 1) fun x : ℝ => √(1 - x ^ 2) := by
-  refine ⟨convex_Icc _ _, fun x hx y hy l m hl hm hlm => Real.le_sqrt_of_sq_le ?_⟩
-  have hx2 := Real.sq_sqrt (one_sub_sq_nonneg hx)
-  have hy2 := Real.sq_sqrt (one_sub_sq_nonneg hy)
-  obtain rfl : m = 1 - l := by linarith only [hlm]
-  simp only [smul_eq_mul]
-  have h := mul_nonneg (mul_nonneg hl hm)
-    (add_nonneg (sq_nonneg (x - y)) (sq_nonneg (√(1 - x ^ 2) - √(1 - y ^ 2))))
-  linear_combination h + l * hx2 + (1 - l) * hy2
-
 /-- Comparison of an `L²` norm with `t` in terms of the mean square. -/
 private theorem sqrt_mul_lpNorm_sub_iff {A : Ω → ℝ} (hA : MemLp A 2 P) (hα : 0 ≤ α) {t : ℝ}
     (ht : 0 ≤ t) : (√α * lpNorm A 2 P - t < 0 ↔ α * ∫ ω, A ω ^ 2 ∂P < t ^ 2) ∧
       (√α * lpNorm A 2 P - t = 0 ↔ α * ∫ ω, A ω ^ 2 ∂P = t ^ 2) := by
   have h : lpNorm A 2 P ^ 2 = ∫ ω, A ω ^ 2 ∂P := by
-    rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top
-      hA.aestronglyMeasurable]
-    simp only [ENNReal.toReal_ofNat, Real.rpow_ofNat, Real.norm_eq_abs, sq_abs]
-    rw [← one_div, ← Real.sqrt_eq_rpow, Real.sq_sqrt (integral_nonneg fun ω => sq_nonneg _)]
+    have h := lpNorm_natCast_pow_eq_integral_norm_pow hA.aestronglyMeasurable two_ne_zero
+    simpa only [Nat.cast_ofNat, Real.norm_eq_abs, sq_abs] using h
   have h1 : α * ∫ ω, A ω ^ 2 ∂P = (√α * lpNorm A 2 P) ^ 2 := by
     rw [mul_pow, Real.sq_sqrt hα, h]
   have h0 : 0 ≤ √α * lpNorm A 2 P := mul_nonneg (Real.sqrt_nonneg _) lpNorm_nonneg
   rw [h1, sub_neg, sub_eq_zero, sq_lt_sq₀ h0 ht, sq_eq_sq₀ h0 ht]
   exact ⟨Iff.rfl, Iff.rfl⟩
-
-private theorem convexOn_max_zero : ConvexOn ℝ univ fun y : ℝ => max y 0 :=
-  (convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)
 
 variable [IsFiniteMeasure P]
 
@@ -98,10 +84,15 @@ private theorem convexOn_overlap (hS : MemLp S 2 P) (hZ : MemLp Z 2 P) (hα : 0 
     rcases hαZ.lt_or_eq with h2 | h2
     · linarith only [h, h1.1.2 h2]
     · linarith only [h, h1.2.2 h2]
+  have hc : ConcaveOn ℝ (Icc (-1) 1) fun x : ℝ => 1 - x ^ 2 :=
+    (concaveOn_const 1 (convex_Icc _ _)).sub
+      ((even_two.convexOn_pow (𝕜 := ℝ)).subset (subset_univ _) (convex_Icc _ _))
   refine convexOn_const_mul_lpNorm_comp_sub (s := Icc (-1 : ℝ) 1) (U := fun x ω => κ - x * S ω)
     (t := fun x => √(1 - x ^ 2)) (φ := fun y => max y 0) one_le_two (fun ω => ?_)
-    concaveOn_sqrt_one_sub_sq convexOn_max_zero (fun _ _ h => max_le_max_right 0 h)
-    (fun y => le_max_right y 0) (LipschitzWith.id.max_const 0) hZ
+    (hc.sqrt fun x hx => one_sub_sq_nonneg hx)
+    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ))
+    (fun _ _ h => max_le_max_right 0 h) (fun y => le_max_right y 0)
+    (LipschitzWith.id.max_const 0) hZ
     (fun x _ => memLp_excess hS hZ x _) (Real.sqrt_nonneg _) hZ1
   refine ⟨convex_Icc _ _, fun x _ y _ l m _ _ hlm => le_of_eq ?_⟩
   simp only [smul_eq_mul]
@@ -116,8 +107,10 @@ private theorem continuous_overlap (hS : MemLp S 2 P) (hZ : MemLp Z 2 P) : Conti
     (fun ω => ⟨convex_univ, fun x _ y _ l m _ _ hlm => le_of_eq (by
       simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
       linear_combination -κ * hlm)⟩)
-    (concaveOn_const 0 convex_univ) convexOn_max_zero (fun _ _ h => max_le_max_right 0 h)
-    (fun y => le_max_right y 0) (LipschitzWith.id.max_const 0) MemLp.zero
+    (concaveOn_const 0 convex_univ)
+    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ))
+    (fun _ _ h => max_le_max_right 0 h) (fun y => le_max_right y 0)
+    (LipschitzWith.id.max_const 0) MemLp.zero
     (fun p _ => by simpa using memLp_excess hS hZ p.1 p.2) zero_le_one (by simp)
   have h1 := h.locallyLipschitz.continuous.comp
     (by fun_prop : Continuous fun x : ℝ => (x, √(1 - x ^ 2)))

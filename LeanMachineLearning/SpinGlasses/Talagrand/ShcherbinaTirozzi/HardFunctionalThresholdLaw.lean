@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositivePartSquare
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomHalfspaces
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
@@ -114,27 +115,50 @@ theorem integrable_log_gaussianTail (t q v : ℝ) :
 theorem integral_log_gaussianTail_nonpos (t q v : ℝ) : rowHard[t, q, v] ≤ 0 :=
   integral_nonpos fun _ => Real.log_nonpos measureReal_nonneg measureReal_le_one
 
+/-- The squared positive part of the argument of the Gaussian tail, for a variance `v`. -/
+private theorem max_div_sqrt_sq (t q : ℝ) {v : ℝ} (hv : 0 < v) (z : ℝ) :
+    max ((t - √q * z) / √v) 0 ^ 2 = v⁻¹ * max (t + -√q * z) 0 ^ 2 := by
+  rw [← zero_div √v, max_div_div_right (Real.sqrt_nonneg v), div_pow, Real.sq_sqrt hv.le,
+    zero_div, neg_mul, ← sub_eq_add_neg, div_eq_inv_mul]
+
+/-- **An upper bound for the mean logarithm of the Gaussian tail** at threshold `t`, by the mean
+squared positive part of a Gaussian variable with mean `t` and variance `q`. -/
+theorem integral_log_gaussianTail_le (t q : ℝ) {v : ℝ} (hv : 0 < v) :
+    rowHard[t, q, v] ≤ -(1 / (2 * v)) * ∫ z, max (t + √q * z) 0 ^ 2 ∂γ := by
+  rw [← integral_max_add_neg_mul_sq_gaussianReal, ← integral_const_mul]
+  refine integral_mono (integrable_log_gaussianTail t q v)
+    ((integrable_max_add_mul_sq_gaussianReal t (-√q)).const_mul _) fun z => ?_
+  refine (log_measureReal_gaussianReal_Ici_le _).trans_eq ?_
+  rw [max_div_sqrt_sq t q hv]
+  field_simp
+
+/-- **A lower bound for the mean logarithm of the Gaussian tail** at threshold `t`, by the mean
+squared positive part of a Gaussian variable with mean `t` and variance `q`. The constant differs
+from the one in the upper bound by a factor `1 + s`. -/
+theorem neg_mul_integral_max_sq_sub_le_integral_log_gaussianTail {s : ℝ} (hs : 0 < s) (t q : ℝ)
+    {v : ℝ} (hv : 0 < v) :
+    -((1 + s) / (2 * v)) * ∫ z, max (t + √q * z) 0 ^ 2 ∂γ -
+      ((1 + s⁻¹) / 2 + Real.log (2 * Real.pi) / 2) ≤ rowHard[t, q, v] := by
+  set C := (1 + s⁻¹) / 2 + Real.log (2 * Real.pi) / 2
+  have hi : Integrable (fun z : ℝ => max (t + -√q * z) 0 ^ 2) γ :=
+    integrable_max_add_mul_sq_gaussianReal t (-√q)
+  have h1 := integral_mono ((hi.const_mul (-((1 + s) / (2 * v)))).sub (integrable_const C))
+    (integrable_log_gaussianTail t q v) fun z => by
+      have h := neg_mul_max_sq_sub_le_log_measureReal_Ici hs ((t - √q * z) / √v)
+      rw [max_div_sqrt_sq t q hv] at h
+      refine le_of_eq_of_le ?_ h
+      simp only [Pi.sub_apply, C]
+      field_simp
+  rwa [integral_sub' (hi.const_mul _) (integrable_const C), integral_const_mul, integral_const,
+    probReal_univ, one_smul, integral_max_add_neg_mul_sq_gaussianReal] at h1
+
 /-- **A lower bound for the mean logarithm of the Gaussian tail** at threshold `t`. Only the
 positive part of `t` occurs, so very negative thresholds cost nothing. -/
 theorem neg_le_integral_log_gaussianTail {s : ℝ} (hs : 0 < s) (t : ℝ) {q v : ℝ} (hq : 0 ≤ q)
     (hv : 0 < v) :
     -((1 + s) ^ 2 * q / (4 * v)) - (1 + s) ^ 2 / (2 * s * v) * max t 0 ^ 2 -
       ((1 + s⁻¹) / 2 + Real.log (2 * Real.pi) / 2) ≤ rowHard[t, q, v] := by
-  set C := (1 + s⁻¹) / 2 + Real.log (2 * Real.pi) / 2
-  have hi : Integrable (fun z : ℝ => max (t + -√q * z) 0 ^ 2) γ :=
-    integrable_max_add_mul_sq_gaussianReal t (-√q)
-  have hmax (z : ℝ) : max ((t - √q * z) / √v) 0 ^ 2 = v⁻¹ * max (t + -√q * z) 0 ^ 2 := by
-    rw [← zero_div √v, max_div_div_right (Real.sqrt_nonneg v), div_pow, Real.sq_sqrt hv.le,
-      zero_div, neg_mul, ← sub_eq_add_neg, div_eq_inv_mul]
-  have h1 := integral_mono ((hi.const_mul (-((1 + s) / (2 * v)))).sub (integrable_const C))
-    (integrable_log_gaussianTail t q v) fun z => by
-      have h := neg_mul_max_sq_sub_le_log_measureReal_Ici hs ((t - √q * z) / √v)
-      rw [hmax] at h
-      refine le_of_eq_of_le ?_ h
-      simp only [Pi.sub_apply, C]
-      field_simp
-  rw [integral_sub' (hi.const_mul _) (integrable_const C), integral_const_mul, integral_const,
-    probReal_univ, one_smul, integral_max_add_neg_mul_sq_gaussianReal] at h1
+  have h1 := neg_mul_integral_max_sq_sub_le_integral_log_gaussianTail hs t q hv
   have h2 := integral_max_add_mul_sq_gaussianReal_le t (Real.sqrt_nonneg q) hs
   rw [Real.sq_sqrt hq] at h2
   have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ (1 + s) / (2 * v))
@@ -144,6 +168,14 @@ theorem neg_le_integral_log_gaussianTail {s : ℝ} (hs : 0 < s) (t : ℝ) {q v :
     ring
   linarith only [h1, h3, e]
 
+/-- The mean logarithm of the Gaussian tail is continuous in the threshold. -/
+theorem continuous_integral_log_gaussianTail (q : ℝ) {v : ℝ} (hv : 0 < v) :
+    Continuous fun t => rowHard[t, q, v] := by
+  have := (continuousOn_id (X := ℝ) (s := univ)).integral_log_gaussianTail_overlap
+    (continuousOn_const (c := q)) (continuousOn_const (c := q + v))
+    fun _ _ => lt_add_of_pos_right q hv
+  simpa only [continuousOn_univ, id_eq, add_sub_cancel_left] using this
+
 /-! ### Lower bounds for the functional -/
 
 variable {ν : Measure ℝ} [IsFiniteMeasure ν]
@@ -152,14 +184,10 @@ variable {ν : Measure ℝ} [IsFiniteMeasure ν]
 part of the threshold is. -/
 theorem integrable_integral_log_gaussianTail (hν : Integrable (fun t => max t 0 ^ 2) ν) {q v : ℝ}
     (hq : 0 ≤ q) (hv : 0 < v) : Integrable (fun t => rowHard[t, q, v]) ν := by
-  have hc : Continuous fun t => rowHard[t, q, v] := by
-    have := (continuousOn_id (X := ℝ) (s := univ)).integral_log_gaussianTail_overlap
-      (continuousOn_const (c := q)) (continuousOn_const (c := q + v))
-      fun _ _ => lt_add_of_pos_right q hv
-    simpa only [continuousOn_univ, id_eq, add_sub_cancel_left] using this
   refine (((integrable_const ((1 + 1) ^ 2 * q / (4 * v))).add
     (hν.const_mul ((1 + 1) ^ 2 / (2 * 1 * v)))).add (integrable_const
-      ((1 + 1⁻¹) / 2 + Real.log (2 * Real.pi) / 2))).mono' hc.aestronglyMeasurable
+      ((1 + 1⁻¹) / 2 + Real.log (2 * Real.pi) / 2))).mono'
+      (continuous_integral_log_gaussianTail q hv).aestronglyMeasurable
       (ae_of_all _ fun t => ?_)
   rw [Real.norm_of_nonpos (integral_log_gaussianTail_nonpos t q v)]
   simp only [Pi.add_apply]
@@ -216,7 +244,7 @@ theorem exists_forall_le_thresholdLawHardFunctional {a T : ℝ} (ha : a < 2) (hT
 
 /-- For `A > 0`, the function `A / v + log v / 2` of `v > 0` is at least
 `1 / 2 + log (2 A) / 2`. -/
-private theorem half_add_log_le_div_add_log {A v : ℝ} (hA : 0 < A) (hv : 0 < v) :
+theorem half_add_log_le_div_add_log {A v : ℝ} (hA : 0 < A) (hv : 0 < v) :
     1 / 2 + Real.log (2 * A) / 2 ≤ A / v + Real.log v / 2 := by
   have h := Real.log_le_sub_one_of_pos (by positivity : 0 < 2 * A / v)
   rw [Real.log_div (by positivity) hv.ne', mul_div_assoc] at h

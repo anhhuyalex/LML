@@ -7822,15 +7822,239 @@ $(1-e^{-\theta})v(r)$.
 If $v(r')=0$ this is clear. Otherwise compare the slopes of the concave function $\log v$ on $[r',r]$ and on $[r,r_1]$.
 \end{proof}
 
+\begin{lemma}[Uniform convergence, and exponential error probabilities]\label{lem:sg-tal:convex-uniform-exponential-lln}
+  \lean{ConvexOn.tendstoUniformlyOn_Icc, ConcaveOn.tendstoUniformlyOn_Icc,
+        ProbabilityTheory.exists_hasSubexponentialMGF_sub_integral,
+        ProbabilityTheory.exists_measureReal_le_abs_sum_sub_le_exp}
+  \leanok
+\begin{enumerate}
+\item Let $F_i$ be convex functions on $[u,v]$ that converge pointwise, along a filter, to a function $f$ that is continuous on $[u,v]$. Then the convergence
+is uniform on $[u,v]$. The same holds for concave functions.
+\item Let $X_1,X_2,\dots$ be independent with one law and $\mathbb Ee^{\theta|X_1|}<\infty$ for some $\theta>0$. For $A\in\mathbb R$ and $\eta>0$ there is $c>0$ with
+$\mathbb P\bigl(|\sum_{k\le M}X_k-M\,\mathbb EX_1|\ge\eta N\bigr)\le2e^{-cN}$ for all $N$ and all $M\le AN$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $x\in[u,v]$ and let $[a,b]$ be the intersection of $[u,v]$ with a small closed interval around $x$, so that $f$ is almost constant on $[a,b]$. For large $i$ the values of
+$F_i$ at $a$, $b$ and $m=\frac{a+b}2$ are within $e$ of $f(x)$. By convexity $F_i\le f(x)+e$ on $[a,b]$. If $a\le y\le m$, then $m=(1-t)y+tb$ with $t\le\frac12$, and
+convexity gives $F_i(y)\ge f(x)-3e$. The case $y\ge m$ is the same with $a$ in place of $b$. Now use that $[u,v]$ is compact.
+
+(2) Let $Y=X_1-\mathbb EX_1$. From $e^y\le1+y+\frac{y^2}2e^{|y|}$ and $\frac{y^2}2\le e^{|y|}$ one gets
+$\mathbb Ee^{tY}\le\exp(4t^2\theta^{-2}\,\mathbb Ee^{\theta|Y|})$ for $|t|\le\theta/2$. Use Bernstein's inequality for the sum.
+\end{proof}
+
+\begin{definition}[Exponentially likely events]\label{def:sg-tal:exponentially-likely}
+  \lean{ProbabilityTheory.exponentiallyLikely, ProbabilityTheory.asymptoticallyLikely,
+        ProbabilityTheory.mem_exponentiallyLikely_iff, ProbabilityTheory.mem_asymptoticallyLikely_iff}
+  \leanok
+Let $i$ range over an index set with a filter $l$, let $n_i\in\mathbb N$, and let $P_i$ be a measure on a space $\Omega_i$. A set $A$ of pairs $(i,\omega)$ with
+$\omega\in\Omega_i$ is \emph{exponentially likely} if for some $K>0$
+\[
+P_i\{\omega:(i,\omega)\notin A\}\le Ke^{-n_i/K}\qquad\text{for all $i$ in a set of $l$.}
+\]
+It is \emph{asymptotically likely} if $P_i\{\omega:(i,\omega)\notin A\}\to0$ along $l$. Both families of sets are filters.
+\end{definition}
+
+\begin{lemma}[Rules for exponentially likely events]\label{lem:sg-tal:exponentially-likely}
+  \lean{ProbabilityTheory.exponentiallyLikely_mono, ProbabilityTheory.tendsto_fst_exponentiallyLikely,
+        ProbabilityTheory.asymptoticallyLikely_le_exponentiallyLikely,
+        ProbabilityTheory.mem_exponentiallyLikely_atTop_iff,
+        ProbabilityTheory.tendsto_exponentiallyLikely_atTop_iff,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_iff_tendstoInMeasure,
+        ProbabilityTheory.eventually_exponentiallyLikely_prod,
+        ProbabilityTheory.eventually_asymptoticallyLikely_prod}
+  \leanok
+  \uses{def:sg-tal:exponentially-likely}
+\begin{enumerate}
+\item If $n_i\to\infty$, every exponentially likely event is asymptotically likely.
+\item Let the index be $N\in\mathbb N$ with $N\to\infty$, and let all $P_N$ be finite. Then the bound can be required for all $N$. So $X_N\to c$ along the filter of
+exponentially likely events means: for every $\varepsilon>0$ there is $K>0$ with $P_N(d(X_N,c)\ge\varepsilon)\le Ke^{-n_N/K}$ for all $N$.
+\item On one space, convergence along the asymptotically likely events is convergence in measure.
+\item (Conditioning.) Let $P_i$, $Q_i$ be probability measures, and let $A_i$ be measurable sets of pairs $(x,y)$. Use the pairs $(i,x)$ as new indices, with the
+filter of the exponentially likely events of the $P_i$. If $(x,y)\in A_i$ is exponentially likely in $y$ for these indices, then it is exponentially likely for the
+products $P_i\otimes Q_i$. The same holds for asymptotically likely events of $(i,x)$ and of the products, if $n_i\to\infty$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{def:sg-tal:exponentially-likely}
+(1) is clear, and (3) is the definition. (2) For the finitely many remaining $N$ use $P_N(\Omega_N)\le Le^{-n_N/L}$ for $L\ge n_N+eP_N(\Omega_N)$; the bound
+$Ke^{-n/K}$ increases with $K$. (4) Let $B_i$ be the set of the $x$ for which the conditional probability is larger than $Ke^{-n_i/K}$. By Fubini
+$P_i\otimes Q_i(A_i^c)\le P_i(B_i)+Ke^{-n_i/K}$.
+\end{proof}
+
+\begin{lemma}[The mean squared positive part of a Gaussian variable]\label{lem:sg-tal:gaussian-positive-part}
+  \lean{ProbabilityTheory.log_measureReal_gaussianReal_Ici_le,
+        ProbabilityTheory.continuous_integral_max_add_mul_sq,
+        ProbabilityTheory.max_sq_le_integral_max_add_mul_sq,
+        ProbabilityTheory.integral_max_add_sqrt_mul_sq_le_of_le,
+        ProbabilityTheory.integral_max_add_sqrt_mul_sq_le_add,
+        ProbabilityTheory.integral_max_add_sqrt_mul_sq_le}
+  \leanok
+Let $Z$ be a standard Gaussian variable and $\psi(t,\rho)=\mathbb E(t+\sqrt\rho Z)_+^2$. Then $\psi(t,q)\le\psi(t,\rho)\le\psi(t,q)+\rho-q$ for $0\le q\le\rho$.
+Moreover $\log\mathbb P(Z\ge x)\le-x_+^2/2$ for all $x\in\mathbb R$.
+\end{lemma}
+\begin{proof}
+  \leanok
+In law $\sqrt\rho Z=\sqrt qZ_1+\sqrt{\rho-q}Z_2$ with independent standard Gaussian variables. For all $y$, $w$ we have
+$y_+^2+2y_+w\le(y+w)_+^2\le y_+^2+2y_+w+w^2$. Take $y=t+\sqrt qZ_1$, $w=\sqrt{\rho-q}Z_2$ and the mean, first over $Z_2$.
+\end{proof}
+
+\begin{definition}[The infimum over the overlap]\label{def:sg-tal:st-hard-infimum}
+  \lean{SpinGlasses.thresholdLawHardInf, SpinGlasses.thresholdLawHardInf_of_pos,
+        SpinGlasses.thresholdLawHardInf_of_nonpos}
+  \leanok
+  \uses{def:sg-tal:st-threshold-law}
+For a finite measure $\nu$ on $\mathbb R$ let $\Phi_\nu(q,\rho)$ be the functional of Definition~\ref{def:sg-tal:st-threshold-law} without confinement and field, and
+\[
+V_\nu(\rho)=\inf_{0\le q<\rho}\Phi_\nu(q,\rho)\in[-\infty,\infty)\quad(\rho>0),\qquad V_\nu(\rho)=-\infty\quad(\rho\le0).
+\]
+\end{definition}
+
+\begin{lemma}[When the infimum is finite]\label{lem:sg-tal:st-hard-infimum}
+  \lean{SpinGlasses.integral_log_gaussianTail_le,
+        SpinGlasses.neg_mul_integral_max_sq_sub_le_integral_log_gaussianTail,
+        SpinGlasses.integral_integral_max_sq_le_and_le_add,
+        SpinGlasses.lipschitzWith_integral_integral_max_sq,
+        SpinGlasses.thresholdLawHardFunctional_le, SpinGlasses.le_thresholdLawHardFunctional,
+        SpinGlasses.thresholdLawHardInf_le_log_add, SpinGlasses.log_sub_le_thresholdLawHardInf,
+        SpinGlasses.thresholdLawHardInf_ne_bot_iff,
+        SpinGlasses.isOpen_setOf_thresholdLawHardInf_ne_bot}
+  \leanok
+  \uses{def:sg-tal:st-hard-infimum, lem:sg-tal:gaussian-positive-part}
+Let $\nu$ have mass $a$ and $\int t_+^2\,d\nu<\infty$. Let $e(\rho)=\int\mathbb E(t+\sqrt\rho Z)_+^2\,d\nu(t)$ and $C_s=\frac12(1+\frac1s)+\frac12\log(2\pi)$ for $s>0$.
+\begin{enumerate}
+\item $e(q)\le e(\rho)\le e(q)+a(\rho-q)$ for $q\le\rho$.
+\item If $r>0$ and $\rho-e(\rho)\le r$, then $V_\nu(\rho)\le\frac12(\log r+a)$.
+\item If $r_s=\rho-(1+s)e(\rho)>0$, then $V_\nu(\rho)\ge\frac12\log r_s-aC_s$.
+\item $V_\nu(\rho)>-\infty$ if and only if $e(\rho)<\rho$. The set of these $\rho$ is open.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:gaussian-positive-part, lem:sg-tal:st-threshold-law-lower}
+(1) is Lemma~\ref{lem:sg-tal:gaussian-positive-part}. (2) Let $v=\rho-q$. The upper bound for the Gaussian tail gives $\Phi_\nu(q,\rho)\le\frac{q-e(q)}{2v}+\frac12\log v$, and by (1)
+this is at most $\frac{\rho-e(\rho)}{2v}-\frac{1-a}2+\frac12\log v$. Take $v=r$ if $r\le\rho$. If $r>\rho>0$, use $\Phi_\nu(0,\rho)\le\frac12\log\rho$.
+(3) From $\log\mathbb P(Z\ge x)\ge-\frac{1+s}2x_+^2-C_s$ and (1) we get $\Phi_\nu(q,\rho)\ge\frac{r_s}{2v}+\frac12\log v-\frac12-aC_s$, and the minimum over $v$ is at $v=r_s$.
+(4) If $e(\rho)\ge\rho$, then (2) holds for every $r>0$. If $e(\rho)<\rho$, then $r_s>0$ for small $s$.
+\end{proof}
+
+\begin{lemma}[The infimum as a function of the radius]\label{lem:sg-tal:st-hard-infimum-radius}
+  \lean{SpinGlasses.monotone_thresholdLawHardInf, SpinGlasses.concaveOn_toReal_thresholdLawHardInf,
+        SpinGlasses.continuousAt_thresholdLawHardInf_of_ne_bot,
+        SpinGlasses.tendsto_thresholdLawHardInf_atTop, SpinGlasses.thresholdLawHardInf_lt_of_lt}
+  \leanok
+  \uses{def:sg-tal:st-hard-infimum}
+Let $\nu$ have mass at most $1$ and $\int t_+^2\,d\nu<\infty$. Then $V_\nu$ is nondecreasing on $\mathbb R$, and
+$V_\nu(\rho)\to\infty$ as $\rho\to\infty$. Where it is finite, it is concave, continuous and strictly increasing.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-hard-infimum, lem:sg-tal:st-threshold-radius, lem:sg-tal:st-threshold-law-lower}
+By Lemma~\ref{lem:sg-tal:st-threshold-radius}, for every $(q_1,\rho_1)$ there is $m\ge0$ with $V_\nu(\rho)\le\Phi_\nu(q_1,\rho_1)+m(\rho-\rho_1)$ for all $\rho>0$. The infimum over $q_1$ gives
+monotonicity and concavity. The limit is Lemma~\ref{lem:sg-tal:st-threshold-law-lower}. A concave, nondecreasing and unbounded function is strictly increasing, and a
+concave function is continuous on an open interval.
+\end{proof}
+
+\begin{lemma}[Continuity in the law of the thresholds]\label{lem:sg-tal:st-hard-infimum-limit}
+  \lean{SpinGlasses.exists_forall_abs_integral_log_gaussianTail_le,
+        SpinGlasses.continuousOn_thresholdLawHardFunctional_line,
+        SpinGlasses.tendsto_integral_integral_max_sq, SpinGlasses.tendsto_thresholdLawHardFunctional,
+        SpinGlasses.exists_forall_le_thresholdLawHardFunctional_of_sub_le,
+        SpinGlasses.eventually_lt_thresholdLawHardInf, SpinGlasses.tendsto_thresholdLawHardInf,
+        SpinGlasses.continuous_thresholdLawHardInf}
+  \leanok
+  \uses{def:sg-tal:st-hard-infimum}
+Let $\nu_i$ and $\nu$ have masses at most $1$, and let the integrals of $t_+^2$ be finite. Suppose that $\int f\,d\nu_i\to\int f\,d\nu$ for every continuous $f$ with
+$|f(t)|\le C(1+t_+^2)$, and that $\rho_i\to\rho$ in $\mathbb R$. Then $V_{\nu_i}(\rho_i)\to V_\nu(\rho)$ in $[-\infty,\infty)$. In particular
+$V_\nu$ is continuous on $\mathbb R$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-hard-infimum, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:st-threshold-convexity, lem:sg-tal:convex-uniform-exponential-lln}
+Let $e_i$, $e$ be the functions of Lemma~\ref{lem:sg-tal:st-hard-infimum} for $\nu_i$, $\nu$. Then $e_i(\rho_i)\to e(\rho)$, since $e_i$ is Lipschitz with constant $1$. If $V_\nu(\rho)=-\infty$, then
+$e(\rho)\ge\rho$, so for every $r>0$ eventually $\rho_i-e_i(\rho_i)\le r$ and $V_{\nu_i}(\rho_i)\le\frac12(\log r+1)$.
+
+Let $V_\nu(\rho)>-\infty$. Then $V_\nu$ is finite and concave near $\rho$, so it is continuous there. By monotonicity it is enough to bound $V_{\nu_i}(\rho')$ at fixed radii $\rho'$
+near $\rho$. For the upper bound, $\Phi_{\nu_i}(q,\rho')\to\Phi_\nu(q,\rho')$ for each $q$. For the lower bound let $b<V_\nu(\rho')$. By
+Lemma~\ref{lem:sg-tal:st-hard-infimum}(3) there is $v_0>0$ with $\Phi_{\nu_i}(q,\rho')\ge b$ for $\rho'-q\le v_0$, eventually. On the other $q$, the functions
+$w\mapsto\Phi_{\nu_i}(\rho'-\frac1w,\rho')$ are convex on $[\frac1{\rho'},\frac1{v_0}]$ by Lemma~\ref{lem:sg-tal:st-threshold-convexity}. So the convergence is uniform there by
+Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(1).
+\end{proof}
+
+\begin{lemma}[Joint log-concavity in the thresholds and the radius]\label{lem:sg-tal:halfspaces-logconcave}
+  \lean{MeasureTheory.logConcave_volume_halfspaces_ball,
+        MeasureTheory.volume_halfspaces_ball_rpow_mul_rpow_le}
+  \leanok
+  \uses{lem:sg-tal:logconcave-sublevel}
+Let $A_1,\dots,A_M$ be linear forms on a Euclidean space, and let $v(\tau,r)$ be the volume of $\{x:A_kx\ge\tau_k\ \forall k,\ \|x\|^2\le r\}$. Then $v$ is log-concave on
+$\mathbb R^M\times\mathbb R$. In particular, for $0<s\le1$,
+\[
+v(\tau',r')^{1-s}\,v\bigl(\tau'+\tfrac{\tau-\tau'}s,r\bigr)^s\le v\bigl(\tau,(1-s)r'+sr\bigr).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:logconcave-sublevel}
+The set of the $(\tau,x)$ with $A_kx\ge\tau_k$ for all $k$ is convex, and $\|x\|^2$ is a convex function. Use Lemma~\ref{lem:sg-tal:logconcave-sublevel}.
+\end{proof}
+
+\begin{theorem}[Stability of the volume in the thresholds]\label{thm:sg-tal:st-threshold-stability}
+  \lean{SpinGlasses.exists_measureReal_volume_ball_lt_exp_le,
+        SpinGlasses.exists_measureReal_not_volume_ball_rpow_mul_exp_le}
+  \leanok
+  \uses{thm:sg-tal:st-threshold-ball-volume}
+Let $g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$. For $\tau\in\mathbb R^M$ let
+$v(\tau,\rho)=\mathrm{vol}\{\sigma:\langle g_k,\sigma\rangle/\sqrt N\ge\tau_k\ \forall k,\ \|\sigma\|^2\le\rho N\}$. Let $a<1$ and $T\ge0$. There are $R,K>0$ and $C\ge0$, which depend only on
+$a$ and $T$, such that the following holds for all $N$ and all $M\le aN$.
+\begin{enumerate}
+\item If $\sum_k(\tau_k)_+^2\le TN$, then $\mathbb P\bigl(v(\tau,R)<e^{-CN}\bigr)\le Ke^{-N/K}$.
+\item Let $0<s\le1$, $\sum_k(\tau'_k)_+^2\le TN$ and $\sum_k(\tau_k-\tau'_k)_+^2\le s^2N$. Outside an event of probability at most $Ke^{-N/K}$, for all $\rho$ at once,
+\[
+v(\tau',\rho)^{1-s}\,e^{-sCN}\le v\bigl(\tau,(1-s)\rho+sR\bigr).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-threshold-ball-volume, lem:sg-tal:halfspaces-logconcave, lem:sg-tal:st-hard-infimum}
+(1) We have $\sum_k(\tau_k+1)_+^2\le(2T+2a)N$. By the solvability of random linear inequalities below density $2$, outside an exponentially small event there is $\sigma_0$ with
+$\|\sigma_0\|^2\le R_0^2N$ and $\langle g_k,\sigma_0\rangle/\sqrt N\ge\tau_k+1$ for all $k$. If $\sigma$ satisfies the constraints with the thresholds $-1$ and $\|\sigma\|^2\le N$, then $\sigma_0+\sigma$
+satisfies those with the thresholds $\tau$, and $\|\sigma_0+\sigma\|^2\le(R_0+1)^2N$. So $v(\tau,(R_0+1)^2)\ge v(-1,1)$.
+Theorem~\ref{thm:sg-tal:st-threshold-ball-volume} with $\rho=1$ and $\gamma=\frac12$ bounds $v(-1,1)$ from below. Its condition at $\rho-\gamma$ holds by the bound for
+$\Phi_\nu(q,\rho)$ in the proof of Lemma~\ref{lem:sg-tal:st-hard-infimum}(3) with $s=1$, since $e(\rho)\le a\rho/2$ for the threshold $-1$.
+
+(2) The thresholds $\tau''=\tau'+(\tau-\tau')/s$ satisfy $\sum_k(\tau''_k)_+^2\le(2T+2)N$. Use (1) for $\tau''$ and Lemma~\ref{lem:sg-tal:halfspaces-logconcave}.
+\end{proof}
+
+\begin{remark}[The assumption on the load]\label{rem:sg-tal:st-load-below-one}
+The assumption $a<1$ is used in Theorem~\ref{thm:sg-tal:st-threshold-ball-volume}, and with $a\le1$ in the convexity and concavity of the functional. It is not known here whether it
+is necessary. No counterexample for $a\ge1$ is claimed.
+\end{remark}
+
+\begin{remark}[The exponential moment is needed for exponential error bounds]\label{rem:sg-tal:st-exponential-moment-sharp}
+This remark is not formalized. Let $\alpha>0$, let $S_1,S_2,\dots$ be independent with one law, and let $G_k$ be independent standard Gaussian vectors in $\mathbb R^N$, independent of the
+$S_k$. Let $M_N/N\to\alpha$, and let $A_I$ be the set of the unit vectors $(x,y)\in\mathbb R\times\mathbb R^N$ with $x\in I$ and $xS_k+\langle G_k,y\rangle\ge\kappa$ for $k\le M_N$. Suppose that $\frac1N\log\sigma(A_I)$ tends
+to a real number $\ell$ in probability. If $I\subseteq[x_0,1]$ with $x_0>0$, and $\mathbb Ee^{cS_-^2}=\infty$ for every $c>0$, then the error probabilities are not exponentially small: for no
+$\varepsilon,K>0$ is $\mathbb P(\frac1N\log\sigma(A_I)<\ell-\varepsilon)\le Ke^{-N/K}$ for all large $N$. So for a bound of this form a condition such as
+$\mathbb Ee^{cS^2}<\infty$ for some $c>0$ cannot be dropped.
+
+\emph{Proof.} Let $A=3/x_0$ and let $N$ be large. If $S_1\le-A\sqrt N$ and $\|G_1\|\le2\sqrt N$, then for $x\ge x_0$ the first constraint needs $\langle G_1,y\rangle\ge\kappa+3\sqrt N>2\sqrt N$, which is
+impossible for $\|y\|\le1$. So $A_I$ is empty. Let $\eta>0$. If $\mathbb P(S_-\ge t)<e^{-\eta t^2/A^2}$ held for all large $t$, then $\mathbb Ee^{cS_-^2}<\infty$ for $c<\eta/A^2$. So there are
+$t_j\to\infty$ with $\mathbb P(S_-\ge t_j)\ge e^{-\eta t_j^2/A^2}$. For $N_j=\lfloor t_j^2/A^2\rfloor$ we get $\mathbb P(S_1\le-A\sqrt{N_j})\ge e^{-\eta(N_j+1)}$. The event $\|G_1\|\le2\sqrt{N_j}$ is
+independent of $S_1$ and its probability tends to $1$. Since $\eta$ is arbitrary, no bound $Ke^{-N/K}$ holds. An example is the Laplace law, where $\mathbb ES^2<\infty$. \qed
+\end{remark}
+
 \begin{remark}[Use, and what is missing for Theorem~3.1]\label{rem:sg-tal:st-sphere-slices}
 Lemma~\ref{lem:sg-tal:sublevel-growth} with $f(y)=\|y\|^2$ replaces the shell in $v_c(x)$ by the full ball, where
 Theorem~\ref{thm:sg-tal:st-threshold-ball-volume} can be used. The following steps of Theorem~3.1 are not formalized.
 \begin{enumerate}
-\item The thresholds $\kappa-xS_k$ are not bounded. They must be clipped.
-\item The empirical measure of the $S_k$ must be replaced by the law of $S$ in the functional.
-\item Theorem~\ref{thm:sg-tal:st-threshold-ball-volume} holds for one family of thresholds. It is needed for all $x$ at once, and the limit must be continuous in
-$\kappa$, because $\delta|c_k|$ changes the margin.
-\item The infimum over $q$ must be finite where $r(x)>0$, and Laplace's method is needed for the integral over $x$.
+\item For fixed $x$ and $\kappa$, the limit of the volume in a ball for the thresholds $\kappa-xS_k$. They are not bounded and must be clipped. The tools are
+Theorem~\ref{thm:sg-tal:st-threshold-stability} and Lemma~\ref{lem:sg-tal:st-hard-infimum-limit}.
+\item All $x$ at once, with Laplace's method for the integral over $x$. The tools are Lemma~\ref{lem:sg-tal:halfspaces-logconcave} and
+Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(1).
+\item The passage from balls to the sphere, with the margins $\kappa\pm\delta|\kappa|$, and conditioning on the $S_k$ with Lemma~\ref{lem:sg-tal:exponentially-likely}(4).
 \item For the two models of the paper, the data must be split into $S_k$ and a Gaussian vector in $e^\perp$. The tail of $S$ and the conditions
 $\mathbb P(\pm S<\kappa)>0$ must be checked.
 \end{enumerate}
