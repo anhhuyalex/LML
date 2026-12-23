@@ -468,7 +468,8 @@ theorem strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv {α τ x : ℝ} 
   linarith
 
 /-- The derivative of `F (q, ·)` at `ρ`, expressed in `x = q / (ρ - q)`. -/
-private theorem hasDerivAt_snd (α κ h τ : ℝ) {x ρ : ℝ} (hx : 0 ≤ x) (hρ : 0 < ρ) :
+theorem hasDerivAt_shcherbinaTirozziHardFunctional_radius (α κ h τ : ℝ) {x ρ : ℝ} (hx : 0 ≤ x)
+    (hρ : 0 < ρ) :
     HasDerivAt (fun r => shcherbinaTirozziHardFunctional α κ h τ (x * ρ / (1 + x)) r)
       ((α * (τ * Real.sqrt (1 + x) / Real.sqrt ρ *
             (∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ + -Real.sqrt x * z)
@@ -743,7 +744,8 @@ theorem shcherbinaTirozziHardFunctional_ratio_critical (α κ h τ : ℝ) {q ρ 
   refine ⟨hx, hqx.symm, hGx, ?_⟩
   have hK := (hasDerivAt_shcherbinaTirozziHardFunctional_ratio α κ h τ hx hρ).unique hGx
   replace hK := (mul_eq_zero.1 hK).resolve_left (div_pos hx (by linarith)).ne'
-  have hF := (hasDerivAt_snd α κ h τ hx.le hρ).unique (by rwa [hqx])
+  have hF := (hasDerivAt_shcherbinaTirozziHardFunctional_radius α κ h τ hx.le hρ).unique
+    (by rwa [hqx])
   refine (hasDerivAt_shcherbinaTirozziHardFunctional_self α κ h τ hx.le hρ).congr_deriv ?_
   obtain ⟨I1, hI1⟩ : ∃ I1, I1 = ∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ +
       -Real.sqrt x * z) ∂(gaussianReal 0 1) := ⟨_, rfl⟩
