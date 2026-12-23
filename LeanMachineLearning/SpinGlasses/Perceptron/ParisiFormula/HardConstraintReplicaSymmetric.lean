@@ -389,7 +389,7 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
     tendsto_measureReal_notMem_Icc_exp (κ := 1 / 112)
       ((eventually_gt_atTop 0).mono fun N hN => Nat.cast_pos.2 hN) hℓ hε (.of_forall fun N =>
         integrable_log_max_ncard_patternField_mem (C := Ici τ) (neg_nonpos.2 (by positivity))
-          measurableSet_Ici N (M N)) (by simpa only [one_div_mul_eq_div] using hlim M hM)⟩⟩
+          measurableSet_Ici _) (by simpa only [one_div_mul_eq_div] using hlim M hM)⟩⟩
   have h := tendsto_integral_abs_log_ncard_sub_toReal (C := Ici τ) measurableSet_Ici Subset.rfl hα
     hατ' hM
   rwa [hV, EReal.toReal_coe] at h

@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwar
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
 
 /-!
 # Products of functions of independent Gaussian processes: replacing the factors
@@ -142,20 +143,6 @@ theorem measurable_integral_mul_prod_comp [SFinite ν]
   exact (hW.comp measurable_snd).mul (Finset.measurable_fun_prod _ fun a _ =>
     hw.comp (hum.comp (by fun_prop : Measurable fun z : (Fin M → Ω) × T => (z.2, z.1 a))))
 
-/-- The integral of a weight with values in `[0, 1]` lies in `[0, 1]`. -/
-theorem integral_mem_Icc_of_forall_mem_Icc {f : T → ℝ} (h0 : ∀ t, 0 ≤ f t) (h1 : ∀ t, f t ≤ 1) :
-    ∫ t, f t ∂ν ∈ Icc (0 : ℝ) 1 := by
-  refine ⟨integral_nonneg h0, ?_⟩
-  simpa using integral_mono_of_nonneg (μ := ν) (.of_forall h0) (integrable_const 1) (.of_forall h1)
-
-/-- A truncated logarithm of a number in `[0, 1]` is bounded by the level of the truncation. -/
-theorem abs_log_max_le {b x : ℝ} (hb : 0 < b) (hb1 : b ≤ 1) (hx : x ≤ 1) :
-    |Real.log (max b x)| ≤ -Real.log b := by
-  have h1 := Real.log_le_log hb (le_max_left b x)
-  have h2 := Real.log_nonpos (hb.le.trans (le_max_left b x)) (max_le hb1 hx)
-  rw [abs_of_nonpos h2]
-  exact neg_le_neg h1
-
 /-- The exponent `m = (1 - c)² / 3072` is positive and at most `1 / 2`. -/
 private theorem pos_and_two_mul_le_one (hc0 : 0 ≤ c) (hc1 : c < 1)
     (hm : (1 - c) ^ 2 = 3072 * m) : 0 < m ∧ 2 * m ≤ 1 := by
@@ -287,7 +274,7 @@ theorem integral_log_max_sub_log_max_le_of_forall_isProbabilityMeasure
 /-- The integrals of two functions `0 ≤ w' ≤ w ≤ 1` of the process with respect to a probability
 measure: `0 ≤ ∫ w' (u t) ≤ ∫ w (u t) ≤ 1`, and the difference of the integrals is the integral of
 the difference. -/
-private theorem integral_comp_bounds {G : Measure T} [IsProbabilityMeasure G]
+theorem integral_comp_bounds {G : Measure T} [IsProbabilityMeasure G]
     (hum : Measurable fun z : T × Ω => u z.1 z.2) (hw : Measurable w) (hw' : Measurable w')
     (hw0 : ∀ x, 0 ≤ w' x) (hww : ∀ x, w' x ≤ w x) (hw1 : ∀ x, w x ≤ 1) (ω : Ω) :
     0 ≤ ∫ t, w' (u t ω) ∂G ∧ ∫ t, w' (u t ω) ∂G ≤ ∫ t, w (u t ω) ∂G ∧ ∫ t, w (u t ω) ∂G ≤ 1 ∧
@@ -511,78 +498,6 @@ theorem IsGaussianProcess.neg_mul_le_integral_log_max_integral_prod (hu : IsGaus
   rw [mul_assoc, ← mul_neg, inv_mul_le_iff₀ hp0]
   linarith
 
-/-- The truncated logarithm of a partition function with one separate factor is integrable. -/
-theorem integrable_log_max_integral_mul_prod [IsProbabilityMeasure P]
-    (hum : Measurable fun z : T × Ω => u z.1 z.2) (hb : 0 < b) (hb1 : b ≤ 1)
-    (hW : Measurable W) (hW0 : ∀ t, 0 ≤ W t) (hW1 : ∀ t, W t ≤ 1) (hw : Measurable w)
-    (hw0 : ∀ x, 0 ≤ w x) (hw1 : ∀ x, w x ≤ 1) (hw' : Measurable w') (hw0' : ∀ x, 0 ≤ w' x)
-    (hw1' : ∀ x, w' x ≤ 1) (M : ℕ) :
-    Integrable (fun p : Ω × (Fin M → Ω) =>
-      Real.log (max b (∫ t, W t * w (u t p.1) * ∏ i, w' (u t (p.2 i)) ∂ν)))
-      (P.prod (Measure.pi fun _ => P)) := by
-  have hm : Measurable fun p : Ω × (Fin M → Ω) =>
-      ∫ t, W t * w (u t p.1) * ∏ i, w' (u t (p.2 i)) ∂ν := by
-    refine (Measurable.stronglyMeasurable (f := fun z : (Ω × (Fin M → Ω)) × T =>
-      W z.2 * w (u z.2 z.1.1) * ∏ i, w' (u z.2 (z.1.2 i))) ?_).integral_prod_right'.measurable
-    refine ((hW.comp measurable_snd).mul (hw.comp (hum.comp (by fun_prop :
-      Measurable fun z : (Ω × (Fin M → Ω)) × T => (z.2, z.1.1))))).mul
-      (Finset.measurable_fun_prod _ fun i _ => hw'.comp (hum.comp (by fun_prop :
-        Measurable fun z : (Ω × (Fin M → Ω)) × T => (z.2, z.1.2 i))))
-  refine .of_bound (Real.measurable_log.comp (measurable_const.max hm)).aestronglyMeasurable
-    (-Real.log b) (.of_forall fun p => abs_log_max_le hb hb1 (integral_mem_Icc_of_forall_mem_Icc
-      (fun t => ?_) fun t => ?_).2)
-  · exact mul_nonneg (mul_nonneg (hW0 t) (hw0 _)) (Finset.prod_nonneg fun i _ => hw0' _)
-  · exact (mul_le_of_le_one_right (mul_nonneg (hW0 t) (hw0 _))
-      (Finset.prod_le_one₀ (fun i _ => hw0' _) fun i _ => hw1' _)).trans
-        ((mul_le_of_le_one_right (hW0 t) (hw1 _)).trans (hW1 t))
-
-/-- **The replacement of all factors, from the replacement of one factor.** Suppose that the
-replacement of `w` by `w' ≤ w` in one factor changes the mean of the truncated logarithm by at most
-`K`, for every weight `W` with values in `[0, 1]`. Then the replacement in `M` independent factors
-changes it by at most `M K`. -/
-theorem integral_log_max_sub_log_max_prod_le_of_forall [IsProbabilityMeasure P]
-    (hum : Measurable fun z : T × Ω => u z.1 z.2) (hb : 0 < b) (hb1 : b ≤ 1) (hw : Measurable w)
-    (hw' : Measurable w') (hw0 : ∀ x, 0 ≤ w' x) (hww : ∀ x, w' x ≤ w x) (hw1 : ∀ x, w x ≤ 1)
-    {K : ℝ} (hK : ∀ {W : T → ℝ}, Measurable W → (∀ t, 0 ≤ W t) → (∀ t, W t ≤ 1) →
-      ∫ ω, (Real.log (max b (∫ t, W t * w (u t ω) ∂ν)) -
-        Real.log (max b (∫ t, W t * w' (u t ω) ∂ν))) ∂P ≤ K) (M : ℕ) (hW : Measurable W)
-    (hW0 : ∀ t, 0 ≤ W t) (hW1 : ∀ t, W t ≤ 1) :
-    ∫ x : Fin M → Ω, (Real.log (max b (∫ t, W t * ∏ a, w (u t (x a)) ∂ν)) -
-        Real.log (max b (∫ t, W t * ∏ a, w' (u t (x a)) ∂ν))) ∂(Measure.pi fun _ => P) ≤
-      M * K := by
-  have hw0' (x : ℝ) : 0 ≤ w x := (hw0 x).trans (hww x)
-  have hw1' (x : ℝ) : w' x ≤ 1 := (hww x).trans (hw1 x)
-  induction M generalizing W with
-  | zero => simp
-  | succ M ih =>
-    have hi {v v' : ℝ → ℝ} (hv : Measurable v) (hv0 : ∀ x, 0 ≤ v x) (hv1 : ∀ x, v x ≤ 1)
-        (hv' : Measurable v') (hv0' : ∀ x, 0 ≤ v' x) (hv1' : ∀ x, v' x ≤ 1) :=
-      integrable_log_max_integral_mul_prod (P := P) (ν := ν) (b := b) hum hb hb1 hW hW0 hW1
-        hv hv0 hv1 hv' hv0' hv1' M
-    have h1 := (hi hw hw0' hw1 hw hw0' hw1).sub (hi hw hw0' hw1 hw' hw0 hw1')
-    have h2 := (hi hw hw0' hw1 hw' hw0 hw1').sub (hi hw' hw0 hw1' hw' hw0 hw1')
-    have hcomp (v : ℝ → ℝ) (hv : Measurable v) (c : Ω) : Measurable fun t => v (u t c) :=
-      hv.comp (hum.comp measurable_prodMk_right)
-    rw [integral_pi_snoc]
-    simp only [integral_mul_prod_snoc_comp]
-    calc _ = ∫ c, ∫ a : Fin M → Ω, _ ∂(Measure.pi fun _ => P) ∂P +
-          ∫ a : Fin M → Ω, ∫ c, _ ∂P ∂(Measure.pi fun _ => P) := by
-          rw [← integral_prod _ h1, ← integral_prod_symm _ h2, ← integral_add h1 h2]
-          exact integral_congr_ae (.of_forall fun p => (sub_add_sub_cancel _ _ _).symm)
-      _ ≤ M * K + K := by
-          refine add_le_add ((integral_mono h1.integral_prod_left (integrable_const (M * K))
-            fun c => ih (hW.mul (hcomp w hw c)) (fun t => mul_nonneg (hW0 t) (hw0' _))
-              fun t => (mul_le_of_le_one_right (hW0 t) (hw1 _)).trans (hW1 t)).trans_eq (by simp))
-            ((integral_mono h2.integral_prod_right (integrable_const K) fun a => ?_).trans_eq
-              (by simp))
-          have hp0 (t : T) : 0 ≤ ∏ i, w' (u t (a i)) := Finset.prod_nonneg fun i _ => hw0 _
-          have h := hK
-            (hW.mul (Finset.measurable_fun_prod _ fun i _ => hcomp w' hw' (a i)))
-            (fun t => mul_nonneg (hW0 t) (hp0 t)) (fun t => (mul_le_of_le_one_right (hW0 t)
-              (Finset.prod_le_one₀ (fun i _ => hw0 _) fun i _ => hw1' _)).trans (hW1 t))
-          simpa only [Pi.sub_apply, Pi.mul_apply, mul_right_comm] using h
-      _ = _ := by push_cast; ring
-
 /-- **The replacement of all Gaussian factors.** Let `1_[τ, ∞) ≤ w' ≤ w ≤ 1`. For `M` independent
 copies of the Gaussian process, the mean of the logarithm of the partition function, truncated from
 below at `b`, changes by at most `M` times a constant which depends on `τ` and `c` only, times a
@@ -600,9 +515,14 @@ theorem IsGaussianProcess.integral_log_max_sub_log_max_prod_le (hu : IsGaussianP
       M * (m⁻¹ * √(2 * Real.exp (2 + τ ^ 2 / 2)) *
         (∫ x, (w x - w' x) ∂gaussianReal 0 1) ^ m) := by
   have := hu.isProbabilityMeasure
-  exact integral_log_max_sub_log_max_prod_le_of_forall hum hb hb1 hw hw' hw0 hww hw1
-    (fun hW hW0 hW1 => hu.integral_log_max_sub_log_max_le hum hu0 hu1 hb hc0 hc1 hm hcov hW hW0 hW1
-      hw hw' hw0 hww hw1 hwτ) M hW hW0 hW1
+  exact (integral_log_max_sub_log_max_prod_le_sum (ι := Fin M) (g := fun _ t y => w (u t y))
+    (g' := fun _ t y => w' (u t y)) hb hb1 (fun _ => hw.comp hum)
+    (fun _ _ _ => (hw0 _).trans (hww _)) (fun _ _ _ => hw1 _) (fun _ => hw'.comp hum)
+    (fun _ _ _ => hw0 _)
+    (fun _ _ _ => (hww _).trans (hw1 _))
+    (fun _ _ hW hW0 hW1 => hu.integral_log_max_sub_log_max_le hum hu0 hu1 hb hc0 hc1 hm hcov hW hW0
+      hW1 hw hw' hw0 hww hw1 hwτ) hW hW0 hW1).trans_eq
+      (by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul])
 
 /-- **The replacement of all Gaussian factors, with two levels of truncation.** As
 `IsGaussianProcess.integral_log_max_sub_log_max_prod_le`, under the condition of
@@ -621,8 +541,13 @@ theorem IsGaussianProcess.integral_log_max_sub_log_max_prod_le_add (hu : IsGauss
       M * (m⁻¹ * √(2 * Real.exp (2 + τ ^ 2 / 2)) * (∫ x, (w x - w' x) ∂gaussianReal 0 1) ^ m +
         -Real.log b * (β ^ (2 * m) * (2 * Real.exp (2 + τ ^ 2 / 2)))) := by
   have := hu.isProbabilityMeasure
-  exact integral_log_max_sub_log_max_prod_le_of_forall hum hb hb1 hw hw' hw0 hww hw1
-    (fun hW hW0 hW1 => hu.integral_log_max_sub_log_max_le_add hum hu0 hu1 hb hb1 hβ hc0 hc1 hm hcov
-      hW hW0 hW1 hw hw' hw0 hww hw1 hwτ) M hW hW0 hW1
+  exact (integral_log_max_sub_log_max_prod_le_sum (ι := Fin M) (g := fun _ t y => w (u t y))
+    (g' := fun _ t y => w' (u t y)) hb hb1 (fun _ => hw.comp hum)
+    (fun _ _ _ => (hw0 _).trans (hww _)) (fun _ _ _ => hw1 _) (fun _ => hw'.comp hum)
+    (fun _ _ _ => hw0 _)
+    (fun _ _ _ => (hww _).trans (hw1 _))
+    (fun _ _ hW hW0 hW1 => hu.integral_log_max_sub_log_max_le_add hum hu0 hu1 hb hb1 hβ hc0 hc1 hm
+      hcov hW hW0 hW1 hw hw' hw0 hww hw1 hwτ) hW hW0 hW1).trans_eq
+      (by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul])
 
 end ProbabilityTheory

@@ -77,10 +77,11 @@ theorem integral_prod_weight_mem_Icc (hw0 : 0 ≤ w) (hw1 : w ≤ 1) {M : ℕ} (
   integral_mem_Icc_of_forall_mem_Icc (fun _ => Finset.prod_nonneg fun _ _ => hw0 _)
     fun _ => Finset.prod_le_one₀ (fun _ _ => hw0 _) fun _ _ => hw1 _
 
-/-- The truncated logarithm of the partition function is integrable. -/
+/-- The truncated logarithm of the partition function is integrable, for any law `Q` of the
+patterns. -/
 theorem integrable_log_max_weight {b : ℝ} (hb : b ≤ 0) (hw : Measurable w) (hw0 : 0 ≤ w)
-    (hw1 : w ≤ 1) (N M : ℕ) :
-    Integrable (fun x => Real.log (max (Real.exp b) Z[w, N, x])) patternLaw[M, N] := by
+    (hw1 : w ≤ 1) {M : ℕ} (Q : Measure (Fin M → Fin N → ℝ)) [IsProbabilityMeasure Q] :
+    Integrable (fun x => Real.log (max (Real.exp b) Z[w, N, x])) Q := by
   have h := measurable_integral_mul_prod_comp (ν := uniformOn (univ : Set (Fin N → ℤˣ)))
     (u := fun σ x => patternField[N, σ, x]) (W := fun _ => 1) (measurable_patternField_uncurry N)
     measurable_const hw M
@@ -142,6 +143,34 @@ theorem log_max_weight_le_max_perceptronFreeEnergy (b : ℝ) (hv0 : 0 ≤ v)
     (integral_mono .of_finite .of_finite fun σ => Finset.prod_le_prod₀ (fun _ _ => hv0 _)
       fun _ _ => hvf _))
 
+/-- **The free energy of a weight against a number `ℓ`, for any law `Q` of the patterns.** Let
+`0 ≤ v ≤ exp f ≤ 1`. The mean distance to `ℓ` for the weight `v` is at most the one for the
+activation `f`, plus the mean difference of the two truncated logarithms, divided by `N`. -/
+theorem integral_abs_log_max_weight_sub_le {M : ℕ} (Q : Measure (Fin M → Fin N → ℝ))
+    [IsProbabilityMeasure Q] (hκ0 : 0 ≤ κ) (hv : Measurable v) (hv0 : 0 ≤ v) (hf : Measurable f)
+    (hvf : ∀ y, v y ≤ Real.exp (f y)) (hf0 : ∀ y, f y ≤ 0) (ℓ : ℝ) :
+    ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) - ℓ| ∂Q ≤
+      (N : ℝ)⁻¹ * ∫ x, (Real.log (max (Real.exp (-(κ * N))) Z[fun y => Real.exp (f y), N, x]) -
+          Real.log (max (Real.exp (-(κ * N))) Z[v, N, x])) ∂Q +
+        ∫ x, |(N : ℝ)⁻¹ * max (-(κ * N)) (perceptronFreeEnergy f x) - ℓ| ∂Q := by
+  have hb : -(κ * N) ≤ 0 := neg_nonpos.2 (by positivity)
+  have hFi := (integrable_max_perceptronFreeEnergy hb hf hf0 Q).const_mul (N : ℝ)⁻¹
+  have hSi := (integrable_log_max_weight hb hv hv0
+    (fun y => (hvf y).trans (Real.exp_le_one_iff.2 (hf0 y))) Q).const_mul (N : ℝ)⁻¹
+  have hAi := (hFi.sub (integrable_const ℓ)).abs
+  simp only [← exp_perceptronFreeEnergy_eq_integral, log_max_exp_perceptronFreeEnergy]
+  rw [← integral_const_mul]
+  simp only [mul_sub]
+  refine (integral_mono (hSi.sub (integrable_const _)).abs ((hFi.sub hSi).add hAi)
+    fun x => ?_).trans_eq (integral_add (hFi.sub hSi) hAi)
+  have h5 := mul_le_mul_of_nonneg_left
+    (log_max_weight_le_max_perceptronFreeEnergy (-(κ * N)) hv0 hvf x)
+      (by positivity : 0 ≤ (N : ℝ)⁻¹)
+  refine (abs_sub_le _ ((N : ℝ)⁻¹ * max (-(κ * N)) (perceptronFreeEnergy f x)) _).trans
+    (add_le_add_left ?_ _)
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h5)]
+  exact le_rfl
+
 /-- **The free energy of a weight against the variational value of an activation.** Let
 `1_[τ, ∞) ≤ v ≤ exp f ≤ 1`, and let the overlap condition hold for all `N`. If `M N / N → α`, then
 for all large `N` the logarithm of the partition function for `v`, truncated at `-κ N` and divided
@@ -163,7 +192,6 @@ theorem eventually_integral_abs_log_max_weight_sub_le {M : ℕ → ℕ} (hv : Me
   have hm0 : 0 < m := by nlinarith [pow_pos (sub_pos.2 hc1) 2]
   set K := m⁻¹ * √(2 * Real.exp (2 + τ ^ 2 / 2)) *
     (∫ y, (Real.exp (f y) - v y) ∂gaussianReal 0 1) ^ m
-  have hb (N : ℕ) : -(κ * N) ≤ 0 := neg_nonpos.2 (by positivity)
   have h1 := tendsto_integral_abs_max_perceptronFreeEnergy_sub (b := fun N => -(κ * N)) (κ := -κ)
     (fun N hN => by field_simp) hf hfO hα hM
   have hexp := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 ((κ' - κ) * m / 6)
@@ -175,32 +203,15 @@ theorem eventually_integral_abs_log_max_weight_sub_le {M : ℕ → ℕ} (hv : Me
   filter_upwards [h2.eventually_le_const (lt_add_of_pos_right (α * K) hδ), eventually_ne_atTop 0]
     with N hN hN0
   refine le_trans ?_ hN
-  have hN1 : (0 : ℝ) ≤ (N : ℝ)⁻¹ := by positivity
-  have hFi := (integrable_max_perceptronFreeEnergy (hb N) hf hf0 N (M N)).const_mul (N : ℝ)⁻¹
-  have hSi := (integrable_log_max_weight (hb N) hv hv0
-    (fun y => (hvf y).trans (hf1 y)) N (M N)).const_mul (N : ℝ)⁻¹
-  have h3 := mul_le_mul_of_nonneg_left (integral_log_max_weight_sub_le hN0 hv hvτ hf.exp hvf hf1
-    hκ0 hc0 hc1 hm (hcov N hN0) (M N)) hN1
-  simp only [← exp_perceptronFreeEnergy_eq_integral, log_max_exp_perceptronFreeEnergy] at h3
-  rw [← integral_const_mul] at h3
-  have h4 := add_le_add_left h3 (∫ x, |(N : ℝ)⁻¹ * max (-(κ * N)) (perceptronFreeEnergy f x) -
-    max (-κ) (perceptronParisiValue f α)| ∂patternLaw[M N, N])
-  simp only [mul_sub] at h4
-  have hAi := (hFi.sub (integrable_const (max (-κ) (perceptronParisiValue f α)))).abs
-  refine le_trans ?_ (h4.trans_eq (by ring))
-  refine (integral_mono (hSi.sub (integrable_const _)).abs ((hFi.sub hSi).add hAi)
-    fun x => ?_).trans_eq (integral_add (hFi.sub hSi) hAi)
-  have h5 := mul_le_mul_of_nonneg_left
-    (log_max_weight_le_max_perceptronFreeEnergy (-(κ * N)) hv0 hvf x) hN1
-  refine (abs_sub_le _ ((N : ℝ)⁻¹ * max (-(κ * N)) (perceptronFreeEnergy f x)) _).trans
-    (add_le_add_left ?_ _)
-  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h5)]
-  exact le_rfl
+  refine ((integral_abs_log_max_weight_sub_le patternLaw[M N, N] hκ0 hv hv0 hf hvf hf0 _).trans
+    (add_le_add_left (mul_le_mul_of_nonneg_left (integral_log_max_weight_sub_le hN0 hv hvτ hf.exp
+      hvf hf1 hκ0 hc0 hc1 hm (hcov N hN0) (M N)) (by positivity : 0 ≤ (N : ℝ)⁻¹)) _)).trans_eq
+        (by ring)
 
 /-! ### The limit -/
 
 /-- The bounded activations `log (v ∨ exp (-n))` for a weight `0 ≤ v ≤ 1`. -/
-private theorem log_max_exp_neg_properties (hv : Measurable v) (hv1 : v ≤ 1) (n : ℕ) :
+theorem log_max_exp_neg_properties (hv : Measurable v) (hv1 : v ≤ 1) (n : ℕ) :
     Measurable (fun y => Real.log (max (v y) (Real.exp (-n)))) ∧
       (∀ y, |Real.log (max (v y) (Real.exp (-n)))| ≤ n) ∧
       (∀ y, Real.log (max (v y) (Real.exp (-n))) ≤ 0) ∧
@@ -250,6 +261,29 @@ private theorem tendsto_max_perceptronParisiValue_log_max (κ : ℝ) (hv : Measu
   · exact ((EReal.bot_lt_coe _).trans_le (le_max_left _ _)).ne'
   · simp only [Function.comp_apply, ← EReal.coe_strictMono.monotone.map_max, EReal.toReal_coe]
 
+/-- **The limit for a weight with zeros, from the bounded activations.** Let `1_[τ, ∞) ≤ v ≤ 1`, and
+let the patterns have any laws `Q N`. Suppose that for every `a > 0` and all large `n` the truncated
+free energy for `v` is, for all large `N`, `a`-close in mean to the truncated Gaussian variational
+value of the activation `log (v ∨ exp (-n))`. Then it converges in mean to `max (-κ) 𝒫_v(α)`. -/
+theorem tendsto_integral_abs_log_max_weight_sub_of_eventually {M : ℕ → ℕ}
+    {Q : ∀ N, Measure (Fin (M N) → Fin N → ℝ)} [∀ N, IsProbabilityMeasure (Q N)]
+    (hv : Measurable v) (hvτ : (Ici τ).indicator 1 ≤ v) (hv1 : v ≤ 1) (hκ0 : 0 ≤ κ) (hα : 0 ≤ α)
+    (h : ∀ a > 0, ∀ᶠ n : ℕ in atTop, ∀ᶠ N : ℕ in atTop,
+      ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) - max (-κ)
+        (perceptronParisiValue (fun y => Real.log (max (v y) (Real.exp (-n)))) α)| ∂Q N ≤ a) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
+        (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal| ∂Q N) atTop (𝓝 0) := by
+  have hv0 : 0 ≤ v := fun y => (indicator_nonneg (fun _ _ => zero_le_one) y).trans (hvτ y)
+  refine tendsto_order.2 ⟨fun a ha => .of_forall fun N =>
+    ha.trans_le (integral_nonneg fun x => abs_nonneg _), fun a ha => ?_⟩
+  obtain ⟨n, hn1, hn2⟩ := ((h _ (half_pos ha)).and (Metric.tendsto_nhds.1
+    (tendsto_max_perceptronParisiValue_log_max κ hv hvτ hv1 hα) _ (half_pos ha))).exists
+  filter_upwards [hn1] with N hN
+  rw [Real.dist_eq] at hn2
+  exact (integral_abs_sub_le_add_abs ((integrable_log_max_weight (neg_nonpos.2 (by positivity)) hv
+    hv0 hv1 (Q N)).const_mul (N : ℝ)⁻¹) _ _).trans_lt
+      ((add_lt_add_of_le_of_lt hN hn2).trans_eq (add_halves a))
+
 /-- **The free energy for a weight with zeros, under an overlap condition.** Let
 `1_[τ, ∞) ≤ v ≤ 1`, and let the mass of the configurations with an overlap larger than `c < 1` be at
 most `exp (-κ' N)`, where `κ' > κ ≥ 0`. If `M N / N → α`, then the logarithm of the partition
@@ -280,19 +314,13 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_overlap {M : ℕ → ℕ} (hv
   have hK := ((hε.rpow_const (p := m) (.inr hm0.le)).const_mul
     (m⁻¹ * √(2 * Real.exp (2 + τ ^ 2 / 2)))).const_mul α
   rw [Real.zero_rpow hm0.ne', mul_zero, mul_zero] at hK
-  refine tendsto_order.2 ⟨fun a ha => .of_forall fun N =>
-    ha.trans_le (integral_nonneg fun x => abs_nonneg _), fun a ha => ?_⟩
-  have ha4 : 0 < a / 4 := by linarith [mem_Ioi.1 ha]
-  obtain ⟨n, hn1, hn2⟩ := ((hK.eventually_lt_const ha4).and (Metric.tendsto_nhds.1
-    (tendsto_max_perceptronParisiValue_log_max κ hv hvτ hv1 hα) (a / 4) ha4)).exists
+  refine tendsto_integral_abs_log_max_weight_sub_of_eventually hv hvτ hv1 hκ0 hα fun a ha => ?_
+  filter_upwards [hK.eventually_le_const (half_pos ha)] with n hn
   filter_upwards [eventually_integral_abs_log_max_weight_sub_le hv hvτ (hF n).1
     (isBigO_one_add_abs_of_forall_abs_le (hF n).2.1)
     (fun y => (le_max_left _ _).trans_eq ((hF n).2.2.2 y).symm) (hF n).2.2.1 hκ0 hκ hc0 hc1 hm hcov
-    hα hM ha4] with N hN
-  rw [Real.dist_eq] at hn2
-  exact (integral_abs_sub_le_add_abs ((integrable_log_max_weight (neg_nonpos.2 (by positivity)) hv
-    hv0 hv1 N (M N)).const_mul (N : ℝ)⁻¹) _ _).trans_lt
-      ((add_lt_add_of_le_of_lt (hN.trans (add_le_add_left hn1.le _)) hn2).trans (by linarith))
+    hα hM (half_pos ha)] with N hN
+  exact hN.trans ((add_le_add_left hn _).trans_eq (add_halves a))
 
 /-- **The free energy of the Ising perceptron for a weight with zeros, at every density.** Let
 `1_[τ, ∞) ≤ v ≤ 1` be measurable, `α ≥ 0` and `0 ≤ κ < log 2`. If `M N / N → α`, then the logarithm

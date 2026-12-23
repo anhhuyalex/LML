@@ -110,10 +110,16 @@ private theorem shifted_tilted_le_mul_logMeanExp (hB : ContDiff ℝ 1 B)
       (gaussianReal 0 1) := .of_integral_ne_zero (by
     rw [hshift]
     exact (integral_exp_pos (integrable_exp_mul_comp_gaussianReal_of_isBigO hA hAO m x s)).ne')
-  have h := integral_tilted_sub_integral_tilted_add_log_le he hG
-    (integrable_tilted_gaussianReal_of_isBigO h1' h3 h1'.continuous.measurable
-      (h1'.lipschitzWith_of_abs_deriv_le h3).isBigO_one_add_abs)
-    (((hAi.const_mul m).sub (hid.const_mul a)).sub (integrable_const (a ^ 2 / 2)))
+  have hFi := integrable_tilted_gaussianReal_of_isBigO h1' h3 h1'.continuous.measurable
+    (h1'.lipschitzWith_of_abs_deriv_le h3).isBigO_one_add_abs
+  have hGi : Integrable (fun z => m * A (x + s * a + s * z) - a * z - a ^ 2 / 2)
+      ((gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)) :=
+    ((hAi.const_mul m).sub (hid.const_mul a)).sub (integrable_const (a ^ 2 / 2))
+  have h := integral_tilted_le_log_integral_exp_add_sub_log_integral_exp he
+    (a := fun z => m * A (x + s * a + s * z) - a * z - a ^ 2 / 2 - m₀ * B (y + s * z))
+    (by simpa only [add_sub_cancel] using hG) (hGi.sub hFi)
+  simp only [add_sub_cancel] at h
+  rw [integral_sub hGi hFi] at h
   have hmean := integral_id_tilted_gaussianReal h1' h3
   have e2 := (integral_sub ((hAi.const_mul m).sub (hid.const_mul a))
     (integrable_const (a ^ 2 / 2))).trans

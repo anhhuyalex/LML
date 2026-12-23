@@ -5,14 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothStep
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronSteinThirdMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentLinearForms
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SmoothEnergyUniversality
-public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # The lower tail of the mass of a random half-space
@@ -54,33 +54,6 @@ namespace ProbabilityTheory
 
 /-! ### The smooth step -/
 
-/-- A smooth step from `0` on `(-∞, 1 / 2]` to `1` on `[1, ∞)` with three bounded derivatives. -/
-theorem exists_step_hasDerivAt_abs_le : ∃ (B : ℝ) (χ χ₁ χ₂ χ₃ : ℝ → ℝ), 1 ≤ B ∧
-    (∀ t, HasDerivAt χ (χ₁ t) t) ∧ (∀ t, HasDerivAt χ₁ (χ₂ t) t) ∧ (∀ t, HasDerivAt χ₂ (χ₃ t) t) ∧
-    (∀ t, |χ₁ t| ≤ B) ∧ (∀ t, |χ₂ t| ≤ B) ∧ (∀ t, |χ₃ t| ≤ B) ∧ (∀ t, χ t ∈ Icc (0 : ℝ) 1) ∧
-    (∀ t ≤ 1 / 2, χ t = 0) ∧ ∀ t, 1 ≤ t → χ t = 1 := by
-  set χ : ℝ → ℝ := fun t => Real.smoothTransition (2 * t - 1) with hχ
-  have h4 : ContDiff ℝ 4 χ := Real.smoothTransition.contDiff.comp (by fun_prop)
-  have h3 : ContDiff ℝ 3 (deriv χ) := (contDiff_succ_iff_deriv (n := 3).1 h4).2.2
-  have h0 (t : ℝ) (ht : t ≤ 1 / 2) : χ t = 0 := Real.smoothTransition.zero_of_nonpos (by linarith)
-  have h1 (t : ℝ) (ht : 1 ≤ t) : χ t = 1 := Real.smoothTransition.one_of_one_le (by linarith)
-  have hc : HasCompactSupport (deriv χ) := by
-    refine .intro (isCompact_Icc (a := (1 / 2 : ℝ)) (b := 1)) fun t ht => ?_
-    rcases not_and_or.1 ht with h | h
-    · have e : χ =ᶠ[nhds t] fun _ => 0 :=
-        Filter.Eventually.mono (Iio_mem_nhds (not_le.1 h)) fun y hy => h0 y (mem_Iio.1 hy).le
-      rw [e.deriv_eq, deriv_const]
-    · have e : χ =ᶠ[nhds t] fun _ => 1 :=
-        Filter.Eventually.mono (Ioi_mem_nhds (not_le.1 h)) fun y hy => h1 y (mem_Ioi.1 hy).le
-      rw [e.deriv_eq, deriv_const]
-  obtain ⟨D, hD⟩ := hc.exists_forall_hasDerivAt_abs_le h3
-  obtain ⟨A, hA⟩ := hc.exists_bound_of_continuous h3.continuous
-  refine ⟨max 1 (max A D), χ, deriv χ, deriv (deriv χ), deriv (deriv (deriv χ)), le_max_left _ _,
-    fun t => (h4.differentiable (by norm_num) t).hasDerivAt, fun t => (hD t).1.1,
-    fun t => (hD t).1.2.1, fun t => (hA t).trans ?_, fun t => (hD t).2.1.trans ?_,
-    fun t => (hD t).2.2.1.trans ?_, fun t => ⟨Real.smoothTransition.nonneg _,
-      Real.smoothTransition.le_one _⟩, h0, h1⟩ <;> simp
-
 /-- The step scaled to the height `s ^ 2 / p` and the width `s ≥ 1`, with the size of its
 derivatives. The products of the derivatives of a total order `3` are at most of order `s ^ 3`. -/
 theorem exists_forall_scaled_step_hasDerivAt {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) :
@@ -90,7 +63,7 @@ theorem exists_forall_scaled_step_hasDerivAt {p : ℝ} (hp : 0 < p) (hp1 : p ≤
       (∀ t, |h₃ t| ≤ B * s) ∧ (∀ t, h t ∈ Icc 0 (s ^ 2 / p)) ∧ (∀ t ≤ s / 2, h t = 0) ∧
       ∀ t, s ≤ t → h t = s ^ 2 / p := by
   obtain ⟨B, χ, χ₁, χ₂, χ₃, hB, d1, d2, d3, b1, b2, b3, h01, h0, h1⟩ :=
-    exists_step_hasDerivAt_abs_le
+    Real.exists_step_hasDerivAt_abs_le one_half_lt_one
   refine ⟨B / p, (one_le_div hp).2 (hp1.trans hB), fun s hs => ?_⟩
   have hs0 : 0 < s := one_pos.trans_le hs
   have hd {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t) (A : ℝ) (t : ℝ) :
@@ -244,8 +217,7 @@ variable {ι : Type*} [Fintype ι] {a : T → ι → ℝ} {D m δ : ℝ} {μ : �
 private theorem measurable_log_integral_exp_dotProduct (ha : Measurable a) (hh : Measurable h) :
     Measurable fun x : ι → ℝ => Real.log (∫ t, Real.exp (h (a t ⬝ᵥ x)) ∂G) := by
   have h1 : Measurable fun z : (ι → ℝ) × T => a z.2 ⬝ᵥ z.1 :=
-    Finset.measurable_sum _ fun i _ => ((measurable_pi_apply i).comp (ha.comp measurable_snd)).mul
-      ((measurable_pi_apply i).comp measurable_fst)
+    (ha.comp measurable_snd).dotProduct measurable_fst
   exact (hh.comp h1).exp.stronglyMeasurable.integral_prod_right'.measurable.log
 
 /-- **Universality for one row.** The mean of `log ∫ exp (h (a t ⬝ᵥ x)) dG` for a row `x` with
@@ -301,7 +273,7 @@ theorem integral_abs_log_integral_exp_dotProduct_sub_pow_three_le (ha : Measurab
   have hh : Measurable h :=
     (continuous_iff_continuousAt.2 fun t => (d1 t).continuousAt).measurable
   have hv (x : ι → ℝ) : Measurable fun t => a t ⬝ᵥ x :=
-    Finset.measurable_sum _ fun i _ => ((measurable_pi_apply i).comp ha).mul_const _
+    ha.dotProduct measurable_const
   have hF := measurable_log_integral_exp_dotProduct (G := G) ha hh
   have hL (y z : ℝ) : |h y - h z| ≤ D * |y - z| := by
     simpa [Real.norm_eq_abs] using Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
@@ -367,8 +339,7 @@ private theorem measureReal_halfspace_le_exp_neg_sq_div (ha : Measurable a)
   have hh : Measurable h :=
     (continuous_iff_continuousAt.2 fun t => (d1 t).continuousAt).measurable
   have hum : Measurable fun z : T × (ι → ℝ) => a z.1 ⬝ᵥ z.2 :=
-    Finset.measurable_sum _ fun i _ => ((measurable_pi_apply i).comp (ha.comp measurable_fst)).mul
-      ((measurable_pi_apply i).comp measurable_snd)
+    (ha.comp measurable_fst).dotProduct measurable_snd
   have hmean := (isGaussianProcess_dotProduct_pi_gaussianReal a).le_integral_log_integral_exp
     (G := G) hum (fun t => integral_dotProduct_pi_gaussianReal _)
     (fun t => by simp only [sq, integral_dotProduct_mul_dotProduct_pi_gaussianReal, ha1]) hc0 hc1 hp

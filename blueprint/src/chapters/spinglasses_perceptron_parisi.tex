@@ -4544,7 +4544,7 @@ For a function $w$ let $\check w(y)=w(-y)$.
 \begin{enumerate}
 \item Theorems~\ref{thm:pp:hard-count} and~\ref{thm:pp:hard-threshold} correspond to the Ising case of Theorems~1.7 and~1.8 in the preprint of D. Fu and Y. Sohn, \emph{Parisi formula for Ising and spherical perceptrons} (2026). The use of two truncation levels, and of the condition on the overlap for each configuration, is the idea of their Proposition~8.6. They assume that $C$ is closed and approximate $\mathbf 1_C$ by penalties of the distance to $C$. With the penalty $n\mathbf 1_{C^c}$ this assumption is not needed.
 \item If $\gamma(C)=1$, then $\mathscr P_C=0$ by Theorem~\ref{thm:pp:weight-value}(4), and solutions exist with a probability that tends to one at every density. So there is a finite threshold if and only if $\gamma(C)<1$.
-\item At $\alpha=\alpha_c$ there is no statement about the existence of solutions. Sets $C$ that contain a half-line $(-\infty,\tau]$ are in Theorem~\ref{thm:pp:weight-reflection}. Sets without a half-line are not covered, and the patterns are Gaussian.
+\item At $\alpha=\alpha_c$ there is no statement about the existence of solutions. Sets $C$ that contain a half-line $(-\infty,\tau]$ are in Theorem~\ref{thm:pp:weight-reflection}. Sets without a half-line are not covered. The patterns are Gaussian here. The limit in Theorem~\ref{thm:pp:weight-limit} for other laws of the entries, for example random signs, is Theorem~\ref{thm:pp:weight-limit-general}.
 \item Nothing is stated about the minimizing paths, and no number is computed, except at low density.
 \end{enumerate}
 \end{remark}
@@ -4809,7 +4809,7 @@ The bounds of $f''$ and $f''+(f')^2$ pass through the recursion, so $|U''|\le K$
 \end{proof}
 
 \begin{lemma}[A Gaussian step with a changed weight]\label{lem:pp:step-tangent}
-  \lean{MeasureTheory.integral_tilted_sub_integral_tilted_add_log_le,
+  \lean{MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp,
         ProbabilityTheory.integral_id_tilted_gaussianReal,
         ProbabilityTheory.entropy_exp_gaussianReal_le,
         ProbabilityTheory.mul_integral_tilted_sub_logMeanExp_mem_Icc,
@@ -5213,7 +5213,7 @@ Finally $\mathbb E|H|^3=\operatorname{Var}|H|^{3/2}+(\mathbb E|H|^{3/2})^2$, and
 \end{proof}
 
 \begin{theorem}[The lower tail of the mass of a half-space]\label{thm:pp:halfspace-lower-tail}
-  \lean{ProbabilityTheory.exists_step_hasDerivAt_abs_le,
+  \lean{Real.exists_step_hasDerivAt_abs_le,
         ProbabilityTheory.exists_forall_scaled_step_hasDerivAt,
         ProbabilityTheory.log_integral_exp_le_log_two,
         ProbabilityTheory.add_log_max_le_log_integral_exp,
@@ -5281,6 +5281,102 @@ On $V\ge L$ we have $\min(\kappa,V)\le\min(T,V)+\kappa\mathbf 1\{V\ge T\}$. The 
  \int_0^T\mathbb P(V\ge\max(t,L))\,dt\le L\cdot CL^{-r}+\int_L^TCt^{-r}\,dt\le CL^{1-r}\Big(1+\frac1{r-1}\Big).
 \]
 \end{proof}
+
+\begin{lemma}[Replacement of independent factors]\label{lem:pp:factor-replacement}
+  \lean{ProbabilityTheory.integrable_log_max_integral_mul_prod,
+        ProbabilityTheory.integral_log_max_sub_log_max_prod_le_sum}
+  \leanok
+Let $\nu$ be a probability measure on $T$, let $y_1,\dots,y_M$ be independent random elements of any spaces, with any laws, and let $0<b\le1$. Let $g_a(t,y)$ and $g'_a(t,y)$ be measurable with values in $[0,1]$. Suppose that for every $a$ and every measurable $W:T\to[0,1]$
+\[
+ \mathbb E\Big[\log\max\Big(b,\int Wg_a(\cdot,y_a)\,d\nu\Big)-\log\max\Big(b,\int Wg'_a(\cdot,y_a)\,d\nu\Big)\Big]\le K_a .
+\]
+Then for every measurable $W:T\to[0,1]$
+\[
+ \mathbb E\Big[\log\max\Big(b,\int W\prod_ag_a(\cdot,y_a)\,d\nu\Big)-\log\max\Big(b,\int W\prod_ag'_a(\cdot,y_a)\,d\nu\Big)\Big]\le\sum_aK_a .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Replace $g_a$ by $g'_a$ for one index $a$ after the other. In each step fix the variables $y_{a'}$ with $a'\ne a$. The product of $W$ and the other factors is a measurable function with values in $[0,1]$ that does not depend on $y_a$, so the hypothesis bounds the mean over $y_a$ by $K_a$. All logarithms lie in $[\log b,0]$, so they are integrable, and Fubini's theorem gives the same bound for the mean over all variables. The sum of the differences telescopes.
+\end{proof}
+
+\begin{lemma}[Replacement of one factor from a tail bound]\label{lem:pp:factor-tail}
+  \lean{Real.log_max_mul_sub_log_max_mul_le_indicator,
+        ProbabilityTheory.integral_log_max_sub_log_max_le_of_tail_le}
+  \leanok
+  \uses{lem:pp:truncated-tail-mean}
+Let $\nu$ be a probability measure on $T$ and let $u(t)$, $t\in T$, be a jointly measurable random field. Let $\mathbf 1_{[\tau,\infty)}\le w'\le w\le1$ and $w\le w'+\varepsilon$ be measurable. Let $0<b\le1$, $0<L\le A$, $r>1$ and $C\ge0$. Suppose that every probability measure $\mathsf G\le\nu/b$ satisfies
+\[
+ \mathbb P\big(\mathsf G\{t:u(t)\ge\tau\}\le e^{-l}\big)\le Cl^{-r}\qquad\text{for }L\le l\le A .
+\]
+Then for every measurable $W:T\to[0,1]$
+\[
+ \mathbb E\Big[\log\max\Big(b,\int Ww(u)\,d\nu\Big)-\log\max\Big(b,\int Ww'(u)\,d\nu\Big)\Big]
+ \le\varepsilon e^L+C\frac r{r-1}L^{1-r}+C\log\tfrac1b\,A^{-r}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $Z=\int W\,d\nu\le1$. If $Z<b$, both logarithms are $\log b$. Otherwise let $\mathsf G$ have the density $W/Z$ with respect to $\nu$, so $\mathsf G\le\nu/Z\le\nu/b$. Put $Y=\int w(u)\,d\mathsf G$, $X=\int w'(u)\,d\mathsf G$, $U=\mathsf G\{u\ge\tau\}$ and $V=-\log\max(b,U)$. Then $U\le X\le Y\le1$ and $Y\le X+\varepsilon$. The claim for the values is
+\[
+ \log\max(b,ZY)-\log\max(b,ZX)\le\varepsilon e^L+V\mathbf 1\{V\ge L\}.
+\]
+If $V<L$, then $\max(b,X)\ge\max(b,U)>e^{-L}$, and the left-hand side is at most $(Y-X)/\max(b,X)\le\varepsilon e^L$. In any case it is at most $V$, because $\max(b,U)\max(b,ZY)\le\max(b,ZX)$. To see this, let first $U\le b$. Then the left-hand side is at most $b$. If $U>b$, then $Ub\le b$ and $U\cdot ZY\le ZU\le ZX$. Now $V\le\log\frac1b$, and $V\ge l$ implies $U\le e^{-l}$. So Lemma~\ref{lem:pp:truncated-tail-mean} with the bound $\log\frac1b$ gives the mean of $V\mathbf 1\{V\ge L\}$.
+\end{proof}
+
+\begin{theorem}[Comparison of two weights for general patterns]\label{thm:pp:weight-comparison-general}
+  \lean{ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_le_of_moments,
+        ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_moments,
+        SpinGlasses.exists_forall_integral_log_max_weight_sub_le_of_moments}
+  \leanok
+  \uses{lem:pp:factor-replacement, lem:pp:factor-tail, thm:pp:halfspace-lower-tail, lem:pp:large-overlaps}
+Let $\tau,m\in\mathbb R$, $0\le\kappa<\log2$ and $\eta>0$. There are $\varepsilon>0$ and $N_0$ such that the following holds for all $N\ge N_0$ and all $M$. Let the entries of the $M$ patterns be independent with mean $0$, variance $1$ and third absolute moments at most $m$. The laws of the entries may be different. If $\mathbf 1_{[\tau,\infty)}\le v\le w\le1$ and $w\le v+\varepsilon$ are measurable, then
+\[
+ \mathbb E\log\max(e^{-\kappa N},Z_N(w))-\mathbb E\log\max(e^{-\kappa N},Z_N(v))\le M\eta .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Choose $\kappa'\in(\kappa,\log2)$ and $c<1$ from Lemma~\ref{lem:pp:large-overlaps} for $\kappa'$. Let $\nu$ be the uniform law of the configurations, $b=e^{-\kappa N}$, and let $\mathsf G\le\nu/b$ be a probability measure. For every $\sigma$
+\[
+ \mathsf G(R(\sigma,\cdot)>c)\le e^{\kappa N}e^{-\kappa'N}=e^{-(\kappa'-\kappa)N},
+\]
+so $\mathsf G\otimes\mathsf G(R>c)$ has the same bound. Only one factor $1/b$ is lost, since the bound of $\nu(R(\sigma,\cdot)>c)$ is uniform in $\sigma$. The field of a pattern is $a(\sigma)\cdot x$ with $a_i(\sigma)=\sigma_i/\sqrt N$. By Theorem~\ref{thm:pp:halfspace-lower-tail} with $R=1$ the hypothesis of Lemma~\ref{lem:pp:factor-tail} holds with $r=\frac32$, $C=K$ and $A=N/K$ for all $L\in[K,N/K]$. So the change for one factor is at most
+\[
+ \varepsilon e^L+3KL^{-1/2}+\kappa N\cdot K(N/K)^{-3/2}.
+\]
+Choose first $L\ge K$ so large that the second term is at most $\eta/3$, then $\varepsilon=\frac\eta3e^{-L}$, and then $N_0$ so large that $N_0/K\ge L$ and that the last term, which is $\kappa K^2(N/K)^{-1/2}$, is at most $\eta/3$. Lemma~\ref{lem:pp:factor-replacement} gives the bound for $M$ factors.
+\end{proof}
+
+\begin{theorem}[The free energy of a weight with zeros for general patterns]\label{thm:pp:weight-limit-general}
+  \lean{SpinGlasses.integral_abs_log_max_weight_sub_le,
+        SpinGlasses.tendsto_integral_abs_max_perceptronFreeEnergy_sub_of_sq,
+        SpinGlasses.tendsto_integral_abs_log_max_weight_sub_of_eventually,
+        SpinGlasses.tendsto_integral_abs_log_max_weight_sub_of_moments,
+        SpinGlasses.tendsto_integral_abs_log_max_weight_sub_rademacher}
+  \leanok
+  \uses{thm:pp:weight-comparison-general, thm:pp:pattern-universality, thm:pp:weight-value}
+Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
+\[
+ \frac1N\log\max\big(e^{-\kappa N},Z_N(w)\big)\to\max\big(-\kappa,\mathscr P_w(\alpha)\big)\quad\text{in }L^1,
+\]
+as for Gaussian patterns. In particular this holds for independent uniform signs.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $w_n=\max(w,e^{-n})=e^{f_n}$. The function $f_n$ is bounded, and it is continuous wherever $w$ is. By Theorem~\ref{thm:pp:pattern-universality}, $\frac1N\log Z_N(w_n)\to\mathscr P_{f_n}(\alpha)$ in mean square, and therefore $\frac1N\max(-\kappa N,\log Z_N(w_n))\to\max(-\kappa,\mathscr P_{f_n}(\alpha))$ in $L^1$, for every $n$. Let $\eta>0$, and take $\varepsilon$ from Theorem~\ref{thm:pp:weight-comparison-general} with $m=\int|x|^3\,d\mu$. If $e^{-n}\le\varepsilon$, then $w\le w_n\le w+\varepsilon$. Since $Z_N(w)\le Z_N(w_n)$, for all large $N$
+\[
+ \mathbb E\Big|\frac1N\log\max(e^{-\kappa N},Z_N(w))-\max(-\kappa,\mathscr P_{f_n}(\alpha))\Big|\le\frac{M_N}N\eta+\eta\le(\alpha+2)\eta .
+\]
+Let $n\to\infty$ and use $\mathscr P_{f_n}(\alpha)\to\mathscr P_w(\alpha)$ from Theorem~\ref{thm:pp:weight-value}(2). Then let $\eta\to0$.
+\end{proof}
+
+\begin{remark}[The hypotheses for general patterns]\label{rem:pp:weight-general-scope}
+\begin{enumerate}
+\item The continuity of $w$ at almost every point is used only for the bounded functions $f_n$, in Theorem~\ref{thm:pp:pattern-universality}. Theorem~\ref{thm:pp:weight-comparison-general} does not need it. For $w=\mathbf 1_C$ the condition is $\gamma(\partial C)=0$. For Gaussian patterns it is not needed, see Theorem~\ref{thm:pp:weight-limit}.
+\item Theorem~\ref{thm:pp:weight-limit-general} gives no rate. Theorem~\ref{thm:pp:weight-limit} has an explicit bound for the comparison of $w$ and $w_n$, because the lower tail in the Gaussian case is exponential.
+\end{enumerate}
+\end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 

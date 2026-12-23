@@ -84,6 +84,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SlopeNat
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothStep
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SphericalEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniqueMaximizer
@@ -825,10 +826,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDeco
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GriffithsInequalities
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceFactorReplacementTail
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceMassLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentSignsInRandomFields
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingBethe
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
@@ -1589,6 +1592,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TreeOverl
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightPatternLawUniversality
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightReflection
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedFreeEntropy

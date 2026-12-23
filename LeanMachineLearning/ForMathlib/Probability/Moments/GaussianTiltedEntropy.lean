@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExpGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Basic
@@ -22,8 +23,6 @@ principle with a linear function, because `∫ y dν = ∫ F' dν`.
 
 ## Main results
 
-* `MeasureTheory.integral_tilted_sub_integral_tilted_add_log_le`: the Gibbs variational principle
-  for two exponential tilts.
 * `ProbabilityTheory.integral_id_tilted_gaussianReal`: the mean of a tilted Gaussian measure.
 * `ProbabilityTheory.sq_integral_deriv_tilted_le`,
   `ProbabilityTheory.integral_tilted_sub_log_integral_exp_le`: the two bounds.
@@ -32,19 +31,6 @@ principle with a linear function, because `∫ y dν = ∫ F' dν`.
 @[expose] public section
 
 open MeasureTheory Filter Topology InformationTheory
-
-/-- **The Gibbs variational principle for two tilts:** the measure `μ.tilted F` is a test measure
-for the log partition function of `G`. -/
-theorem MeasureTheory.integral_tilted_sub_integral_tilted_add_log_le {α : Type*}
-    [MeasurableSpace α] {μ : Measure α} [SigmaFinite μ] [NeZero μ] {F G : α → ℝ}
-    (hF : Integrable (fun x => Real.exp (F x)) μ) (hG : Integrable (fun x => Real.exp (G x)) μ)
-    (hFF : Integrable F (μ.tilted F)) (hGF : Integrable G (μ.tilted F)) :
-    ∫ x, G x ∂μ.tilted F - ∫ x, F x ∂μ.tilted F + Real.log (∫ x, Real.exp (F x) ∂μ) ≤
-      Real.log (∫ x, Real.exp (G x) ∂μ) := by
-  have := isProbabilityMeasure_tilted hF
-  have h := integral_sub_integral_llr_le_log_integral_exp (tilted_absolutelyContinuous μ F) hGF
-    (integrable_llr_tilted_self hF hFF) hG
-  linarith [integral_tilted_sub_integral_llr_tilted hF hFF]
 
 namespace ProbabilityTheory
 
@@ -100,12 +86,16 @@ theorem sq_integral_deriv_tilted_le (hF : Differentiable ℝ F) (hD : ∀ x, |de
       ∫ y, F y ∂(gaussianReal 0 1).tilted F -
         Real.log (∫ y, Real.exp (F y) ∂gaussianReal 0 1) := by
   set b := ∫ y, deriv F y ∂(gaussianReal 0 1).tilted F with hb
-  have h := integral_tilted_sub_integral_tilted_add_log_le (G := fun y => b * y)
-    (integrable_exp_gaussianReal_of_abs_deriv_le hF hD) (integrable_exp_mul_gaussianReal b)
-    (integrable_tilted_gaussianReal_of_isBigO hF hD hF.continuous.measurable
-      (hF.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs)
-    ((integrable_tilted_gaussianReal_of_isBigO hF hD measurable_id
-      LipschitzWith.id.isBigO_one_add_abs).const_mul b)
+  have hFi := integrable_tilted_gaussianReal_of_isBigO hF hD hF.continuous.measurable
+    (hF.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
+  have hbi : Integrable (fun y => b * y) ((gaussianReal 0 1).tilted F) :=
+    (integrable_tilted_gaussianReal_of_isBigO hF hD measurable_id
+      LipschitzWith.id.isBigO_one_add_abs).const_mul b
+  have h := integral_tilted_le_log_integral_exp_add_sub_log_integral_exp
+    (integrable_exp_gaussianReal_of_abs_deriv_le hF hD) (a := fun y => b * y - F y)
+    (by simpa only [add_sub_cancel] using integrable_exp_mul_gaussianReal b) (hbi.sub hFi)
+  simp only [add_sub_cancel] at h
+  rw [integral_sub hbi hFi] at h
   have h2 : Real.log (∫ y, Real.exp (b * y) ∂gaussianReal 0 1) = b ^ 2 / 2 := by
     have := mgf_gaussianReal (μ := 0) (v := 1) (X := id) (p := gaussianReal 0 1) (by simp) b
     simp only [mgf, id] at this

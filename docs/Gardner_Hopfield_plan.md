@@ -35,10 +35,13 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 
 ### Then
 
-- [ ] **9. Abundance of interpolators \[G7\] (M–L).** The link to current research on structured data. First part done 23 December: the Shcherbina–Tirozzi model has one potential for each constraint, and for soft constraints the free energy converges to a max–min formula at density below 1 (`ShcherbinaTirozzi/ReplicaSymmetricMinMax.lean`). Still to do: hard constraints with different thresholds, the sphere, and Theorem 3.1 of Chen and El Alaoui.
+- [ ] **9. Abundance of interpolators \[G7\] (M–L).** The link to current research on structured data. First part done 23 December: the Shcherbina–Tirozzi model has one potential for each constraint, and for soft constraints the free energy converges to a max–min formula at density below 1 (`ShcherbinaTirozzi/ReplicaSymmetricMinMax.lean`). The lower bound for hard constraints with a different threshold for each constraint is also proved: the hard partition function is at least the exponential of the free energy of steep penalties (`exists_measureReal_hardPartition_lt_exp_le_of_le_freeEnergy`). Still to do: the value of the hard constraints, the sphere, and Theorem 3.1 of Chen and El Alaoui.
 - [x] **10. Hopfield: the high-temperature region \[H3\] (M).** Done on 23 December: `AnnealedFreeEnergy.lean`. Open: the boundary β(1 + √α) = 1. Independent of everything else here.
 - [x] **11. Cube: the formula at small density \[C2, C3\] (L).** Done 23 December (`HardConstraintReplicaSymmetric.lean`): if 2·10⁹(1 + τ²)α ≤ 1, the logarithm of the share of solutions, cut off at e^(−N/112) and divided by N, converges in mean to Gardner’s formula with its two fixed-point equations. The share itself lies between e^(N(ℓ−ε)) and e^(N(ℓ+ε)) with probability tending to one. For bounded penalties and for concave ones, the minimizer is a constant path and is unique (`ReplicaSymmetricMinimizer.lean`). Only the idea of Section 9.2 is used; M14’s formula and a convexity argument replace Sections 9.3–9.5. Not proved: the rate L/N in (9.103), the exponential inequality (9.107), the overlap estimate (9.66), and that the equations (9.106) have only one solution.
-- [ ] **12. Hopfield: rate 1/N and the larger region \[H4\] (L).** Volume II’s chapter 10 proper.
+- [ ] **12. Hopfield: rate 1/N and the larger region \[H4\] (L).** Volume II’s chapter 10 proper. Three parts:
+  - [x] **12a. Rate K/N for the overlaps** (23 December). For β > 1, h > 0 and M ≤ m⁴N/(Lβ), the magnetization, the noise and the overlap of two replicas have mean square distance at most K/N to their replica-symmetric values (`exists_const_overlap_sub_replicaSymmetric_sq_le`, Theorem 10.7.1), and the mean overlaps are within K/N of the solution. The proof uses strong concavity and the Efron–Stein inequality instead of the book’s interpolation.
+  - [ ] **12b. Free energy with error K/N** (Theorem 10.8.1). Proposed route: couple all patterns other than k₀ with a parameter t, from Curie–Weiss (t = 0) to Hopfield (t = 1).
+  - [ ] **12c. The larger region (10.1).** Only large β is new. It needs Theorem 10.3.1 (localization around a random centre) and a curvature bound on that ball.
 - [ ] **14. Sphere with random signs (L).** Section 8.5 of Volume II: the same theorems when the Gaussian entries are replaced by independent signs. It was missing from the first version of this plan.
 - [ ] **13. Hopfield: all densities and temperatures \[H5\] (XL).** Watch the literature; do not start.
 
@@ -152,7 +155,7 @@ The convexity argument for the sphere does not apply, because an average of two 
 | C1 Upper bound | Done 23 December. For every α: the count is at most the replica-symmetric value for each penalty. Corollary: S\_N is empty with high probability for some α < 1 | S | Both proved; shared with the M14 plan |
 | C2 Bounded penalties (done) | Replica-symmetric formula for bounded measurable u, with α₀ depending only on the bound on \|u\| | M, after the AMP extension | Removes the derivative bounds in LML’s small-α theorem |
 | C3 Half-spaces (done, without a rate) | The target: concentration of log \|S\_N\| when the penalty is infinite, then the second-moment bound | L | The target |
-| C4 Random signs | In progress. Same limit and same threshold as for Gaussian entries, at every density, for every law with mean 0, variance 1 and a finite third moment, if the boundary of the constraint set has Gaussian measure 0. Proof on paper checked 23 December; the main estimate is in Lean (`HalfspaceMassLowerTail.lean`) | M | The same limit |
+| C4 Random signs | The limit is proved (23 December): the truncated free energy per spin has the same limit as for Gaussian entries, at every density, for every law with mean 0, variance 1 and a finite third moment, and every weight that is continuous almost everywhere and at least the indicator of a half-line (`WeightPatternLawUniversality.lean`). Still to do: the same capacity threshold, and in Lean the counterexample without continuity | M | The same limit |
 
 ## The Hopfield model
 
@@ -210,7 +213,7 @@ These do not replace H1, H2 and H4, which describe the overlaps and give explici
 | H1 Limits of the overlaps | `exists_const_replicaSymmetric_equations`, Theorem 4.4.4 | S–M | μ\_N, q\_N, r\_N converge to the solution near (m, m²) |
 | H2 Free energy | H1, convexity in h | S | The formula above for β > 1, h ≥ 0, α < m⁴/(Lβ) |
 | H3 High temperature | `ForMathlib` annealed tools | M | Annealed value for β(1 + √α) < 1 |
-| H4 Rates and region | Cavity files of chapters 3 and 4 | L | Rate K/N, then Volume II’s region |
+| H4 Rates and region | Cavity files of chapters 3 and 4 | L | Rate K/N for the overlaps done; free energy and Volume II’s region open |
 | H5 All parameters | Panchenko chapter, M14 | XL | Not scheduled |
 
 ## Risks

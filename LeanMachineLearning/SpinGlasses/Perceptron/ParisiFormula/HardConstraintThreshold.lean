@@ -140,7 +140,7 @@ theorem integrable_log_ncard_patternField_mem (hC : MeasurableSet C) (N M : ℕ)
       ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ)) patternLaw[M, N] := by
   simp only [log_natCast_eq_add_log_max _ N]
   exact (integrable_const _).add (integrable_log_max_ncard_patternField_mem
-    (neg_nonpos.2 (mul_nonneg (Real.log_nonneg one_le_two) N.cast_nonneg)) hC N M)
+    (neg_nonpos.2 (mul_nonneg (Real.log_nonneg one_le_two) N.cast_nonneg)) hC _)
 
 /-- **The number of solutions of the Ising perceptron at every density.** Let `C` be a measurable
 set that contains a half-line `[τ, ∞)`, and let `M N / N → α ≥ 0`. Then `N⁻¹ log |solutions|`
@@ -165,7 +165,7 @@ theorem tendsto_integral_abs_log_ncard_sub (hC : MeasurableSet C) (hCτ : Ici τ
   filter_upwards [(tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ0.le hκ2 hα hM
     ).eventually_lt_const (half_pos ha), eventually_ne_atTop 0] with N hN hN0
   have hi := (((integrable_log_max_ncard_patternField_mem
-    (neg_nonpos.2 (mul_nonneg hκ0.le N.cast_nonneg)) hC N (M N)).const_mul (N : ℝ)⁻¹).sub
+    (neg_nonpos.2 (mul_nonneg hκ0.le N.cast_nonneg)) hC patternLaw[M N, N]).const_mul (N : ℝ)⁻¹).sub
       (integrable_const (max ((-κ : ℝ) : EReal) P).toReal)).abs
   refine (integral_mono_of_nonneg (.of_forall fun x => abs_nonneg _)
     (hi.add (integrable_const (2 * (Real.log 2 - κ)))) (.of_forall fun x =>

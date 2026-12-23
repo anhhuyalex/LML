@@ -115,7 +115,7 @@ theorem perceptronParisiValue_sub_toReal_mem_Icc (hf : Measurable f)
     simp only [← ncard_patternField_mem_div_eq_integral, one_div_mul_eq_div] at h3
     rw [max_eq_right (by linarith), show (1 / 12288 : ℝ)⁻¹ = 12288 by norm_num] at h3
     have hi := (integrable_log_max_ncard_patternField_mem (b := -(N / 112 : ℝ))
-      (neg_nonpos.2 (by positivity)) hC N ⌈α * N⌉₊).const_mul (N : ℝ)⁻¹
+      (neg_nonpos.2 (by positivity)) hC patternLaw[⌈α * N⌉₊, N]).const_mul (N : ℝ)⁻¹
     have hif := (hi.sub (integrable_const (perceptronParisiValue f α))).abs
     have hig := (hi.sub (integrable_const
       (perceptronWeightParisiValue (C.indicator 1) α).toReal)).abs

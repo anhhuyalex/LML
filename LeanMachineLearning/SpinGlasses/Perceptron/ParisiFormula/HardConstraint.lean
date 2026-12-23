@@ -205,6 +205,32 @@ theorem measurable_ncard_patternField_mem_div (hC : MeasurableSet C) (N M : ℕ)
     (measurable_one.indicator hC : Measurable (C.indicator (1 : ℝ → ℝ))) M
   simpa only [one_mul, ← ncard_patternField_mem_div_eq_integral] using h
 
+/-- **Mean-square convergence of the free energy per spin gives convergence in mean of the truncated
+free energy.** The patterns may have any laws `Q N`. The truncation levels `b N` satisfy
+`b N / N = κ`. -/
+theorem tendsto_integral_abs_max_perceptronFreeEnergy_sub_of_sq {M : ℕ → ℕ}
+    {Q : ∀ N, Measure (Fin (M N) → Fin N → ℝ)} [∀ N, IsProbabilityMeasure (Q N)] {b : ℕ → ℝ}
+    {κ p : ℝ} (hb : ∀ N : ℕ, N ≠ 0 → (N : ℝ)⁻¹ * b N = κ)
+    (hf : ∀ N : ℕ, N ≠ 0 → MemLp (fun x => perceptronFreeEnergy f x) 2 (Q N))
+    (h : Tendsto (fun N : ℕ => ∫ x, ((N : ℝ)⁻¹ * perceptronFreeEnergy f x - p) ^ 2 ∂Q N) atTop
+      (𝓝 0)) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * max (b N) (perceptronFreeEnergy f x) - max κ p| ∂Q N)
+      atTop (𝓝 0) := by
+  have hL (N : ℕ) (hN : N ≠ 0) :
+      MemLp (fun x => (N : ℝ)⁻¹ * perceptronFreeEnergy f x - p) 2 (Q N) :=
+    ((hf N hN).const_mul (N : ℝ)⁻¹).sub (memLp_const _)
+  refine squeeze_zero' (.of_forall fun N => integral_nonneg fun x => abs_nonneg _) ?_
+    (tendsto_integral_abs_of_tendsto_integral_sq
+      ((eventually_ne_atTop 0).mono fun N hN => hL N hN) h)
+  filter_upwards [eventually_ne_atTop 0] with N hN
+  refine integral_mono_of_nonneg (.of_forall fun x => abs_nonneg _)
+    ((hL N hN).integrable one_le_two).abs (.of_forall fun x => ?_)
+  have h1 : (N : ℝ)⁻¹ * max (b N) (perceptronFreeEnergy f x) =
+      max κ ((N : ℝ)⁻¹ * perceptronFreeEnergy f x) := by
+    rw [mul_max_of_nonneg _ _ (by positivity), hb N hN]
+  simp only [h1]
+  exact (abs_max_sub_max_le_max _ _ _ _).trans (by simp)
+
 /-- **The truncated free energy per spin converges in mean** to the truncated variational value. The
 truncation levels `b N` satisfy `b N / N = κ`. -/
 theorem tendsto_integral_abs_max_perceptronFreeEnergy_sub {M : ℕ → ℕ} {b : ℕ → ℝ} {κ : ℝ}
@@ -212,29 +238,15 @@ theorem tendsto_integral_abs_max_perceptronFreeEnergy_sub {M : ℕ → ℕ} {b :
     (hfO : f =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * max (b N) (perceptronFreeEnergy f x) -
-      max κ (perceptronParisiValue f α)| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
-  have hL (N : ℕ) (hN : N ≠ 0) : MemLp (fun x => (N : ℝ)⁻¹ * perceptronFreeEnergy f x -
-      perceptronParisiValue f α) 2 patternLaw[M N, N] :=
-    ((variance_perceptronFreeEnergy_le hN hf (integrable_exp_abs_of_isBigO hf hfO)
-      (M N)).1.const_mul (N : ℝ)⁻¹).sub (memLp_const _)
-  refine squeeze_zero' (.of_forall fun N => integral_nonneg fun x => abs_nonneg _) ?_
-    (tendsto_integral_abs_of_tendsto_integral_sq
-      ((eventually_ne_atTop 0).mono fun N hN => hL N hN)
-      (tendsto_integral_sq_perceptronFreeEnergy_sub hf hfO hα hM))
-  filter_upwards [eventually_ne_atTop 0] with N hN
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  refine integral_mono_of_nonneg (.of_forall fun x => abs_nonneg _)
-    ((hL N hN).integrable one_le_two).abs (.of_forall fun x => ?_)
-  have h1 : (N : ℝ)⁻¹ * max (b N) (perceptronFreeEnergy f x) =
-      max κ ((N : ℝ)⁻¹ * perceptronFreeEnergy f x) := by
-    rw [mul_max_of_nonneg _ _ (inv_nonneg.2 hN0.le), hb N hN]
-  simp only [h1]
-  exact (abs_max_sub_max_le_max _ _ _ _).trans (by simp)
+      max κ (perceptronParisiValue f α)| ∂patternLaw[M N, N]) atTop (𝓝 0) :=
+  tendsto_integral_abs_max_perceptronFreeEnergy_sub_of_sq hb
+    (fun N hN => (variance_perceptronFreeEnergy_le hN hf (integrable_exp_abs_of_isBigO hf hfO)
+      (M N)).1) (tendsto_integral_sq_perceptronFreeEnergy_sub hf hfO hα hM)
 
-/-- The truncated free energy is integrable. -/
+/-- The truncated free energy is integrable, for any law `Q` of the patterns. -/
 theorem integrable_max_perceptronFreeEnergy {b : ℝ} (hb : b ≤ 0) (hf : Measurable f)
-    (hf0 : ∀ y, f y ≤ 0) (N M : ℕ) :
-    Integrable (fun x => max b (perceptronFreeEnergy f x)) patternLaw[M, N] := by
+    (hf0 : ∀ y, f y ≤ 0) (Q : Measure (Fin M → Fin N → ℝ)) [IsProbabilityMeasure Q] :
+    Integrable (fun x => max b (perceptronFreeEnergy f x)) Q := by
   refine .of_bound (measurable_const.max
     (measurable_perceptronFreeEnergy hf)).aestronglyMeasurable (-b) (.of_forall fun x => ?_)
   have h : perceptronFreeEnergy f x ≤ 0 := by
@@ -270,8 +282,8 @@ theorem neg_mul_le_perceptronParisiValue_of_nonpos (hf : Measurable f)
       (h.const_add (max (-(1 / 112)) (perceptronParisiValue f α))) ?_).trans_eq (add_zero _)
     filter_upwards [eventually_ne_atTop 0] with N hN
     have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-    have hi := (integrable_max_perceptronFreeEnergy (neg_natCast_div_nonpos N) hf hf0 N
-      ⌈α * N⌉₊).const_mul (N : ℝ)⁻¹
+    have hi := (integrable_max_perceptronFreeEnergy (neg_natCast_div_nonpos N) hf hf0
+      patternLaw[⌈α * N⌉₊, N]).const_mul (N : ℝ)⁻¹
     have h1 := mul_le_mul_of_nonneg_left
       (neg_mul_le_integral_max_perceptronFreeEnergy hN hf hf0 hfτ ⌈α * N⌉₊) (inv_nonneg.2 hN0.le)
     have h2 := (le_abs_self _).trans (abs_integral_le_integral_abs (μ := patternLaw[⌈α * N⌉₊, N])
@@ -285,11 +297,12 @@ theorem neg_mul_le_perceptronParisiValue_of_nonpos (hf : Measurable f)
   · linarith
   · exact h1
 
-/-- The logarithm of the truncated fraction of the solutions is integrable. -/
+/-- The logarithm of the truncated fraction of the solutions is integrable, for any law `Q` of the
+patterns. -/
 theorem integrable_log_max_ncard_patternField_mem {b : ℝ} (hb : b ≤ 0) (hC : MeasurableSet C)
-    (N M : ℕ) : Integrable (fun x => Real.log (max (Real.exp b)
-      (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)))
-      patternLaw[M, N] := by
+    (Q : Measure (Fin M → Fin N → ℝ)) [IsProbabilityMeasure Q] :
+    Integrable (fun x => Real.log (max (Real.exp b)
+      (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N))) Q := by
   refine .of_bound (Real.measurable_log.comp (measurable_const.max
     (measurable_ncard_patternField_mem_div hC N M))).aestronglyMeasurable _
     (.of_forall fun x => abs_log_max_le (Real.exp_pos _)
