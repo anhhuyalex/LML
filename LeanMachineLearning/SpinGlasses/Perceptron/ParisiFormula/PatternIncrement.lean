@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 
@@ -56,14 +57,9 @@ scoped notation "meanLogZ[" N ", " M ", " f ", " s ", " y "]" =>
 variable {f F : ℝ → ℝ} {ι : Type*} {l : Filter ι} {N M : ι → ℕ} {s : ι → ℝ} {y : ι → ℕ → ℝ}
   {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
 
-/-- **The mean free energy of a fresh pattern for spins with extra coordinates** (OpenAI,
-Lemma 4.8). Let `G i a` be random probability measures on a finite type `S i` whose points carry
-the Ising spins `spin i s : Fin (N i) → ℤˣ` (for example spins with a label, with
-`spin i = Prod.fst`). If the laws `Λ i` of the spin-overlap arrays of i.i.d. samples converge to a
-Ghirlanda–Guerra law `Γ` with quantile path `p`, then the mean of
-`log ⟨exp F(N^{-1/2} spin(s) · x)⟩` for an independent standard Gaussian pattern `x` converges to
-the value of the recursion with the terminal function `F` at `p`. -/
-theorem tendsto_integral_log_integral_exp_patternField_comp (hN : ∀ i, N i ≠ 0)
+/-- `tendsto_integral_log_integral_exp_patternField_comp` for a disorder space in the lowest
+universe. -/
+private theorem tendsto_integral_log_integral_exp_patternField_comp_of_type (hN : ∀ i, N i ≠ 0)
     (hF : Measurable F) (hFO : F =O[⊤] fun x => 1 + |x|) {S A : ι → Type} [∀ i, Finite (S i)]
     [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSingletonClass (S i)]
     [∀ i, MeasurableSpace (A i)] {μ : ∀ i, Measure (A i)} [∀ i, IsProbabilityMeasure (μ i)]
@@ -93,6 +89,47 @@ theorem tendsto_integral_log_integral_exp_patternField_comp (hN : ∀ i, N i ≠
       rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)])
     hΛ hlim hΓ hp
 
+/-- **The mean free energy of a fresh pattern for spins with extra coordinates** (OpenAI,
+Lemma 4.8). Let `G i a` be random probability measures on a finite type `S i` whose points carry
+the Ising spins `spin i s : Fin (N i) → ℤˣ` (for example spins with a label, with
+`spin i = Prod.fst`). If the laws `Λ i` of the spin-overlap arrays of i.i.d. samples converge to a
+Ghirlanda–Guerra law `Γ` with quantile path `p`, then the mean of
+`log ⟨exp F(N^{-1/2} spin(s) · x)⟩` for an independent standard Gaussian pattern `x` converges to
+the value of the recursion with the terminal function `F` at `p`. -/
+theorem tendsto_integral_log_integral_exp_patternField_comp (hN : ∀ i, N i ≠ 0)
+    (hF : Measurable F) (hFO : F =O[⊤] fun x => 1 + |x|) {S : ι → Type} {A : ι → Type*}
+      [∀ i, Finite (S i)]
+    [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSingletonClass (S i)]
+    [∀ i, MeasurableSpace (A i)] {μ : ∀ i, Measure (A i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {G : ∀ i, A i → Measure (S i)} [∀ i a, IsProbabilityMeasure (G i a)]
+    (hG : ∀ i, Measurable (G i)) (spin : ∀ i, S i → Fin (N i) → ℤˣ)
+    (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+      ((μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a).map
+        fun σ k k' => overlap[N i, spin i (σ k), spin i (σ k')])
+    (hlim : Tendsto Λ l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
+    (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
+    Tendsto (fun i => ∫ a, ∫ x, Real.log (∫ s, Real.exp (F patternField[N i, spin i s, x])
+        ∂G i a) ∂(Measure.pi fun _ : Fin (N i) => gaussianReal 0 1) ∂μ i) l
+      (𝓝 (monotonePathRecursion F 1 p)) := by
+  let G' (i : ι) (a : A i) : ProbabilityMeasure (S i) := ⟨G i a, inferInstance⟩
+  have hG' (i : ι) : Measurable (G' i) := (hG i).subtype_mk
+  have hinf (i : ι) : Measurable fun m : ProbabilityMeasure (S i) =>
+      Measure.infinitePi fun _ : ℕ => (m : Measure (S i)) :=
+    Measure.measurable_infinitePi_const measurable_subtypeVal
+  have (i : ι) : IsProbabilityMeasure ((μ i).map (G' i)) :=
+    (Measure.isProbabilityMeasure_map_iff (hG' i).aemeasurable).2 inferInstance
+  refine (tendsto_integral_log_integral_exp_patternField_comp_of_type hN hF hFO
+    (A := fun i => ProbabilityMeasure (S i)) (μ := fun i => (μ i).map (G' i))
+    (G := fun _ m => m.toMeasure) (fun _ => measurable_subtypeVal) spin (fun i => ?_)
+    hlim hΓ hp).congr fun i => ?_
+  · rw [hΛ i, Measure.bind_map (hG' i).aemeasurable (hinf i).aemeasurable]
+    rfl
+  · exact integral_map (hG' i).aemeasurable (measurable_integral_log_integral_exp
+      (S := S i) (Ω := ProbabilityMeasure (S i)) (Y := Fin (N i) → ℝ) (G := fun m => m.toMeasure)
+      (u := fun s x => F patternField[N i, spin i s, x])
+      measurable_subtypeVal (measurable_from_prod_countable_right fun s => by
+        simp only [Function.uncurry]; fun_prop) _).aestronglyMeasurable
+
 /-- **The mean free energy of a fresh pattern in the perturbed perceptron.** Let the laws of the
 overlap arrays of perceptrons with `N i` spins and `M i` patterns converge weakly to a law with the
 Ghirlanda–Guerra identities, and let `p` be the quantile path of the limiting overlap. Then
@@ -110,7 +147,7 @@ theorem tendsto_integral_log_integral_exp_patternField (hN : ∀ i, N i ≠ 0) (
       (𝓝 (monotonePathRecursion F 1 p)) :=
   tendsto_integral_log_integral_exp_patternField_comp hN hF hFO
     (fun i => measurable_count_tilted _
-      (measurable_perturbedPerceptron_energy hf (M i) (s i) (y i))) (fun _ => id) hΛ hlim hΓ hp
+      (measurable_perturbedPerceptron_energy (fun _ => hf) (s i) (y i))) (fun _ => id) hΛ hlim hΓ hp
 
 /-- **The increment of the free energy in the number of patterns.** In the situation of
 `tendsto_integral_log_integral_exp_patternField`, the increment of the mean of `log ∑ exp` for one

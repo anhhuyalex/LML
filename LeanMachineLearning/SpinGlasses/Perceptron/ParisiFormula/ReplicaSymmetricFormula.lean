@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricVariational
 
 /-!

@@ -21,6 +21,8 @@ decomposition used when the first block is indexed by `Fin m` and the second by 
   measure preserving.
 * `MeasureTheory.measurePreserving_pi_sum_split_prod`: the same split next to a second factor,
   `(x, t) ↦ ((x ∘ φ ∘ inl, t), x ∘ φ ∘ inr)`.
+* `MeasureTheory.measurePreserving_pi_sum_split_prodAssoc`: the split
+  `(x, t) ↦ (x ∘ φ ∘ inl, (x ∘ φ ∘ inr, t))`.
 * `MeasureTheory.measurePreserving_pi_sum_inl`, `MeasureTheory.measurePreserving_pi_sum_inr`: the
   restriction of a product measure over `κ₁ ⊕ κ₂` to one block is the product measure over it.
 -/
@@ -65,6 +67,20 @@ theorem measurePreserving_pi_sum_split_prod {X T ι κ₁ κ₂ : Type*} [Measur
     (((MeasurePreserving.id (Measure.pi fun _ : κ₁ => μ)).prod Measure.measurePreserving_swap).comp
       ((measurePreserving_prodAssoc _ _ _).comp
         ((measurePreserving_pi_sum_split φ μ).prod (MeasurePreserving.id τ))))
+
+/-- **Splitting a block of coordinates off, with the rest next to a second factor.** For
+`φ : κ₁ ⊕ κ₂ ≃ ι`, the map `(x, t) ↦ (x ∘ φ ∘ inl, (x ∘ φ ∘ inr, t))` carries `μ^ι ⊗ τ` to
+`μ^κ₁ ⊗ (μ^κ₂ ⊗ τ)`. -/
+theorem measurePreserving_pi_sum_split_prodAssoc {X T ι κ₁ κ₂ : Type*} [MeasurableSpace X]
+    [MeasurableSpace T] [Fintype ι] [Fintype κ₁] [Fintype κ₂] (φ : κ₁ ⊕ κ₂ ≃ ι) (μ : Measure X)
+    [SigmaFinite μ] (τ : Measure T) [SigmaFinite τ] :
+    MeasurePreserving
+      (fun b : (ι → X) × T => ((fun i => b.1 (φ (Sum.inl i)), fun j => b.1 (φ (Sum.inr j)), b.2) :
+        (κ₁ → X) × (κ₂ → X) × T))
+      ((Measure.pi fun _ : ι => μ).prod τ)
+      ((Measure.pi fun _ : κ₁ => μ).prod ((Measure.pi fun _ : κ₂ => μ).prod τ)) :=
+  (measurePreserving_prodAssoc _ _ _).comp
+    ((measurePreserving_pi_sum_split φ μ).prod (MeasurePreserving.id τ))
 
 /-- **Restriction to the left block.** The marginal of a product probability measure over
 `κ₁ ⊕ κ₂` on the coordinates `inl` is the product measure over `κ₁`. -/

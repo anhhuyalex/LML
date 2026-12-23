@@ -83,8 +83,8 @@ scoped notation "fullDisorderLaw[" r ", " N "]" =>
   (Measure.prod fullFieldLaw[r, N] fullPerturbLaw[r, N])
 
 /-- The law of the full-tree Gaussian disorder and of the pattern sequence. -/
-scoped notation "fullEnrichedLaw[" r ", " N "]" =>
-  (Measure.prod fullDisorderLaw[r, N] patternSeqLaw[N])
+scoped notation "fullEnrichedLaw[" r ", " N ", " ρ "]" =>
+  (Measure.prod fullDisorderLaw[r, N] patternSeqLaw[ρ])
 
 /-- Inclusion of `TreeGramIndex L` into `FullTreeIndex r`. -/
 def embedTreeGramIndex {L : Finset (Fin r → ℕ)} : TreeGramIndex L → FullTreeIndex r
@@ -214,11 +214,12 @@ noncomputable def fullRandomField (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ �
   fullHierarchicalField h ω.1 x + ∑' p : ℕ × ℕ, (b p * u p) * fullPerturbTerm p ω.2 x
 
 /-- Full-tree base energy at `(σ, α)` with `n` patterns (without cascade weight `log w_α`). -/
-noncomputable def fullLeafEnergy (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
-    (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ))
+noncomputable def fullLeafEnergy {𝒳 : Type*} (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
+    (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳))
     (x : (Fin N → ℤˣ) × (Fin r → ℕ)) : ℝ :=
   -Real.log (2 ^ N) - N * h (Fin.last r) / 2 + fullRandomField h b u ω.1 x +
-    ∑ j ∈ Finset.range n, f patternField[N, x.1, ω.2 j]
+    ∑ j ∈ Finset.range n, f x.1 (ω.2 j)
 
 /-- Measurability of `fullRandomField` in `ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N`. -/
 theorem measurable_fullRandomField (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
@@ -229,18 +230,21 @@ theorem measurable_fullRandomField (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ �
   refine Measurable.add (by fun_prop) (Measurable.tsum fun m => ?_)
   fun_prop
 
+variable {𝒳 : Type*}
+
 /-- With the patterns `g` fixed, `fullLeafEnergy` is measurable in the disorder for any `f`. -/
-theorem measurable_fullLeafEnergy_of_patterns (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ)
-    (b u : ℕ × ℕ → ℝ) (n : ℕ) (g : ℕ → Fin N → ℝ) (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
+theorem measurable_fullLeafEnergy_of_patterns (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (h : Fin (r + 1) → ℝ)
+    (b u : ℕ × ℕ → ℝ) (n : ℕ) (g : ℕ → 𝒳) (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
     Measurable fun ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N =>
       fullLeafEnergy f h b u n (ω₁, g) x := by
   simp only [fullLeafEnergy]
   exact (measurable_const.add (measurable_fullRandomField h b u x)).add measurable_const
 
 /-- Measurability of `fullLeafEnergy` in `(ω₁, g)`. -/
-theorem measurable_fullLeafEnergy {f : ℝ → ℝ} (hf : Measurable f)
-    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ) (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
-    Measurable fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) =>
+theorem measurable_fullLeafEnergy [MeasurableSpace 𝒳] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
+    (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
+    Measurable fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳) =>
       fullLeafEnergy f h b u n ω x := by
   simp only [fullLeafEnergy]
   exact (measurable_const.add ((measurable_fullRandomField h b u x).comp measurable_fst)).add
@@ -267,9 +271,9 @@ theorem enrichedBaseEnergy_restrict {L : Finset (Fin r → ℕ)} (w : L → ℝ)
 
 /-- For fixed `L`, `enrichedLogPartition` pulled back to the full-tree disorder space equals
 `log (∑ α ∈ L, w α * ∑ σ, exp (fullLeafEnergy ... (σ, α)))` whenever `w > 0`. -/
-theorem enrichedLogPartition_restrict {L : Finset (Fin r → ℕ)} (f : ℝ → ℝ)
+theorem enrichedLogPartition_restrict {L : Finset (Fin r → ℕ)} (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
     {w : L → ℝ} (hw : ∀ α : L, 0 < w α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
-    (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ)) :
+    (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) :
     enrichedLogPartition f w h b u n
         ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2) =
       Real.log (∑ α : L, w α * ∑ σ : Fin N → ℤˣ,
@@ -283,10 +287,10 @@ theorem enrichedLogPartition_restrict {L : Finset (Fin r → ℕ)} (f : ℝ → 
   rw [enrichedBaseEnergy_restrict, fullLeafEnergy]
   have hrew : -Real.log (2 ^ N) + Real.log (w α) - N * h (Fin.last r) / 2 +
       fullRandomField h b u ω.1 (σ, α.val) +
-      ∑ j ∈ Finset.range n, f patternField[N, σ, ω.2 j] =
+      ∑ j ∈ Finset.range n, f σ (ω.2 j) =
       Real.log (w α) + (-Real.log (2 ^ N) - N * h (Fin.last r) / 2 +
         fullRandomField h b u ω.1 (σ, α.val) +
-        ∑ j ∈ Finset.range n, f patternField[N, σ, ω.2 j]) :=
+        ∑ j ∈ Finset.range n, f σ (ω.2 j)) :=
     by ring
   rw [hrew, Real.exp_add, Real.exp_log (hw α)]
 
@@ -352,15 +356,17 @@ end FullTreeDisorder
 section Convergence
 
 variable {r N : ℕ}
+  {𝒳 : Type*} [MeasurableSpace 𝒳] {ρ : Measure 𝒳} [IsProbabilityMeasure ρ]
 
+omit [MeasurableSpace 𝒳] in
 /-- **The enriched log-partition function with truncated cascade weights**, on the restriction
 of the full-tree disorder to the leaves `L`: it is the log-partition function of the cascade
 weights on `L` minus `log ∑_{β ∈ L} cascadeWeight(r, u_c; β)`. -/
-theorem enrichedLogPartition_restrict_truncatedCascadeWeight (f : ℝ → ℝ)
+theorem enrichedLogPartition_restrict_truncatedCascadeWeight (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
     (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     {L : Finset (Fin r → ℕ)} (hL : L.Nonempty) (n : ℕ)
-    (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ)) :
+    (ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) :
     enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n
       ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2) =
       Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
@@ -381,24 +387,24 @@ theorem enrichedLogPartition_restrict_truncatedCascadeWeight (f : ℝ → ℝ)
 /-- Helper: pullback of `enrichedLogPartition` integral to the full-tree disorder space,
 splitting off `-log ∑_{β ∈ L} cascadeWeight(r, u_c; β)`. -/
 private theorem integral_enrichedLogPartition_eq_full_sub (hN : N ≠ 0)
-    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
     (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     {L : Finset (Fin r → ℕ)} (hL : L.Nonempty) (n : ℕ) :
     ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω
-      ∂enrichedLaw[N, L] =
+      ∂enrichedLaw[N, L, ρ] =
     (∫ ω, Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
-        ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) ∂fullEnrichedLaw[r, N]) -
+        ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) ∂fullEnrichedLaw[r, N, ρ]) -
       Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) := by
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := fullDisorderLaw[r, N].prod PX
   have : Nonempty L := Finset.nonempty_coe_sort.2 hL
   have hS : 0 < ∑ β ∈ L, cascadeWeight(r, u_c; β) := Finset.sum_pos (fun β _ => hpos β) hL
   have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
   have hmeas : Measurable fun ω' : (FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ) => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' := by
+      (ℕ → 𝒳) => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' := by
     simp only [enrichedLogPartition]
     refine Real.measurable_log.comp (Finset.measurable_sum _ fun x _ => Real.measurable_exp.comp ?_)
     exact ((measurable_enrichedBaseEnergy _ h b u x).comp measurable_fst).add
@@ -412,7 +418,7 @@ private theorem integral_enrichedLogPartition_eq_full_sub (hN : N ≠ 0)
   have hint_sub : Integrable (fun ω => Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
       ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) -
       Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β))) P := by
-    have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+    have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC (truncatedCascadeWeight L u_c)
       h0 hm hb hb0 hu n
     exact (hmp.integrable_comp_of_integrable hi).congr (ae_of_all _ hpt)
   have hint_num : Integrable (fun ω => Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
@@ -423,32 +429,32 @@ private theorem integral_enrichedLogPartition_eq_full_sub (hN : N ≠ 0)
 
 /-- Helper: integrability and exponential moment bound for `exp (fullLeafEnergy ... (σ, α))`. -/
 private theorem integrable_and_integral_exp_fullLeafEnergy_le (hN : N ≠ 0)
-    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (n : ℕ) (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
-    Integrable (fun ω => Real.exp (fullLeafEnergy f h b u n ω x)) fullEnrichedLaw[r, N] ∧
-    ∫ ω, Real.exp (fullLeafEnergy f h b u n ω x) ∂fullEnrichedLaw[r, N] ≤
+    Integrable (fun ω => Real.exp (fullLeafEnergy f h b u n ω x)) fullEnrichedLaw[r, N, ρ] ∧
+    ∫ ω, Real.exp (fullLeafEnergy f h b u n ω x) ∂fullEnrichedLaw[r, N, ρ] ≤
       Real.exp (-Real.log (2 ^ N) - N * h (Fin.last r) / 2 + n * (C : ℝ)) *
         Real.exp (√(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) +
           (N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) / 2) := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   set V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2
   let shift : ℝ := -Real.log (2 ^ N) - N * h (Fin.last r) / 2
   have hG := (hasGaussianLaw_fullRandomField hN h0 hm hb hb0 hu x).1
   have hV := (hasGaussianLaw_fullRandomField hN h0 hm hb hb0 hu x).2.2
-  have hpat_le : ∀ y : ℕ → Fin N → ℝ,
+  have hpat_le : ∀ y : ℕ → 𝒳,
       |∑ j ∈ Finset.range n,
-        f patternField[N, x.1, y j]| ≤ n * (C : ℝ) :=
+        f x.1 (y j)| ≤ n * (C : ℝ) :=
     fun y => (Finset.abs_sum_le_sum_abs _ _).trans <|
-      (Finset.sum_le_sum fun j _ => hC _).trans <| by simp
+      (Finset.sum_le_sum fun j _ => hC _ _).trans <| by simp
   have h1 : Integrable (fun ω => Real.exp (fullRandomField h b u ω x)) (PF.prod PJ) := by
     simpa using integrable_exp_mul_of_hasGaussianLaw hG 1
   have hdom : Integrable (fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) ×
-      (ℕ → Fin N → ℝ) =>
+      (ℕ → 𝒳) =>
       Real.exp (shift + n * (C : ℝ)) * Real.exp (fullRandomField h b u ω.1 x)) P :=
     (h1.comp_fst PX).const_mul _
   have hint : Integrable (fun ω => Real.exp (fullLeafEnergy f h b u n ω x)) P := by
@@ -480,52 +486,51 @@ private theorem integrable_and_integral_exp_fullLeafEnergy_le (hN : N ≠ 0)
 /-- **The mean of the finite-leaf log-partition function with `n` patterns grows at most linearly
 in `n`:** its absolute value is at most the bound at `n = 0` plus `C n`. -/
 private theorem abs_integral_enrichedLogPartition_truncated_le
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     {L : Finset (Fin r → ℕ)} [Nonempty L] {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
     (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α)) (n : ℕ) :
-    |∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω ∂enrichedLaw[N, L]| ≤
+    |∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω ∂enrichedLaw[N, L, ρ]| ≤
       ((3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2) + (C : ℝ) * n := by
-  have h0b := abs_enrichedMeanLogPartition_le_of_prob (L := L) hN hf hC
+  have h0b := abs_enrichedMeanLogPartition_le_of_prob (ρ := ρ) (L := L) hN hf hC
     (truncatedCascadeWeight_pos hpos) (sum_truncatedCascadeWeight u_c) h0 hm hb hb0 hu le_rfl
   simp only [enrichedMeanLogPartition, mul_zero, Real.toNNReal_zero,
     TauCeti.Probability.poissonMeasure_zero, integral_dirac, zero_add] at h0b
   have hdiff := abs_sub_zero_le_of_abs_succ_sub_le (g := fun m =>
-    ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u m ω ∂enrichedLaw[N, L])
+    ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u m ω ∂enrichedLaw[N, L, ρ])
     (fun k => norm_integral_enrichedLogPartition_succ_sub_le hN hf hC _ h0 hm hb hb0 hu k) n
   have htri := abs_sub_abs_le_abs_sub
-    (∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω ∂enrichedLaw[N, L])
-    (∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω ∂enrichedLaw[N, L])
+    (∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω ∂enrichedLaw[N, L, ρ])
+    (∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω ∂enrichedLaw[N, L, ρ])
   linarith
 
 /-- **Integrability of the full-cascade leaf weights** `v_α ∑_σ exp (fullLeafEnergy … (σ, α))` with
 `n` patterns: each weight is integrable, their means are summable, and the logarithm of the weight
 of the leaf `0` is integrable. -/
 theorem integrable_fullCascade_leafWeights
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
-    (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1) (n : ℕ) :
     (∀ α : Fin r → ℕ, Integrable (fun ω => cascadeWeight(r, u_c; α) *
-      ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) fullEnrichedLaw[r, N]) ∧
+      ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) fullEnrichedLaw[r, N, ρ]) ∧
     Summable (fun α : Fin r → ℕ => ∫ ω, cascadeWeight(r, u_c; α) *
-      ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)) ∂fullEnrichedLaw[r, N]) ∧
+      ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)) ∂fullEnrichedLaw[r, N, ρ]) ∧
     Integrable (fun ω => Real.log (cascadeWeight(r, u_c; fun _ => 0) *
       ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, fun _ => 0))))
-      fullEnrichedLaw[r, N] := by
+      fullEnrichedLaw[r, N, ρ] := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   set V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2
   let shift : ℝ := -Real.log (2 ^ N) - N * h (Fin.last r) / 2
   have hG : ∀ x, HasGaussianLaw (fun ω => fullRandomField h b u ω x) (PF.prod PJ) := fun x =>
     (hasGaussianLaw_fullRandomField hN h0 hm hb hb0 hu x).1
   have hexp := fun α σ =>
-    integrable_and_integral_exp_fullLeafEnergy_le hN hf hC h0 hm hb hb0 hu n (σ, α)
+    integrable_and_integral_exp_fullLeafEnergy_le (ρ := ρ) hN hf hC h0 hm hb hb0 hu n (σ, α)
   have hint_f : ∀ α : Fin r → ℕ, Integrable (fun ω => cascadeWeight(r, u_c; α) *
       ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) P := fun α =>
     (integrable_finsetSum _ fun σ _ => (hexp α σ).1).const_mul _
@@ -549,27 +554,26 @@ theorem integrable_fullCascade_leafWeights
         (n * (C : ℝ)) (ae_of_all _ fun ω => by
           rw [Real.norm_eq_abs]
           exact (Finset.abs_sum_le_sum_abs _ _).trans <|
-            (Finset.sum_le_sum fun j _ => hC _).trans <| by simp))
+            (Finset.sum_le_sum fun j _ => hC _ _).trans <| by simp))
   exact ⟨hint_f, hsumm, hlog0⟩
 
 /-- **Helper: convergence of the expected `enrichedLogPartition` at fixed `u_c` and `n`.** -/
 private theorem tendsto_integral_enrichedLogPartition_n
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
-    (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1) (n : ℕ) :
     Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
-        ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))) fullEnrichedLaw[r, N] ∧
+        ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))) fullEnrichedLaw[r, N, ρ] ∧
     Tendsto (fun L : Finset (Fin r → ℕ) =>
         ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω
-          ∂enrichedLaw[N, L])
+          ∂enrichedLaw[N, L, ρ])
       atTop (𝓝 (∫ ω, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
         ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))
-        ∂fullEnrichedLaw[r, N])) := by
+        ∂fullEnrichedLaw[r, N, ρ])) := by
   obtain ⟨hint_f, hsumm, hlog0⟩ :=
-    integrable_fullCascade_leafWeights hN hf hC h0 hm hb hb0 hu hpos hsum n
+    integrable_fullCascade_leafWeights (ρ := ρ) hN hf hC h0 hm hb hb0 hu hpos hsum n
   have hmain := integrable_log_tsum_and_tendsto_integral_log_sum (a₀ := fun _ : Fin r => 0)
     (fun α => ae_of_all _ fun ω => mul_nonneg (hpos α).le
       (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le))
@@ -592,24 +596,22 @@ private theorem tendsto_integral_enrichedLogPartition_n
 /-- **Convergence of `enrichedMeanLogPartition` to the full-cascade mean log-partition function**
 for a fixed cascade realization `u_c` with positive summable weights `∑_α v_α = 1`:
 as `L → atTop` in `Finset (Fin r → ℕ)`,
-`enrichedMeanLogPartition f (truncatedCascadeWeight L u_c) b t h u` converges to the full-cascade
+`enrichedMeanLogPartition ρ f (truncatedCascadeWeight L u_c) b t h u` converges to the full-cascade
 mean log-partition function `∫ n, ∫ ω, log (∑' α, v_α ∑_σ exp (fullLeafEnergy ...)) ∂P ∂Po(N t)`. -/
 theorem tendsto_enrichedMeanLogPartition_truncatedCascadeWeight
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
-    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    (t : ℝ)
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
-    (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (t : ℝ)
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
-        enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u)
+        enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u)
       atTop (𝓝 (∫ n : ℕ, ∫ ω, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
           ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))
-        ∂fullEnrichedLaw[r, N] ∂poissonMeasure (N * t).toNNReal)) := by
+        ∂fullEnrichedLaw[r, N, ρ] ∂poissonMeasure (N * t).toNNReal)) := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   have hlim_n : ∀ n : ℕ,
       Tendsto (fun L : Finset (Fin r → ℕ) =>
@@ -640,22 +642,22 @@ function** as `L → atTop` in `Finset (Fin r → ℕ)`. -/
 theorem tendsto_cascadeTruncatedMeanLogPartition
     (hN : N ≠ 0) {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r))
-    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     {t : ℝ} (ht : 0 ≤ t) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
-        cascadeTruncatedMeanLogPartition (N := N) ζ L f b t h u)
+        cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h u)
       atTop (𝓝 (∫ u_c, ∫ n : ℕ, ∫ ω, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
           ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))
-        ∂fullEnrichedLaw[r, N] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))) := by
+        ∂fullEnrichedLaw[r, N, ρ] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))) := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   set M := (C : ℝ) * N * t + (3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2
   have hbound : ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ᵐ u_c ∂cascadeLaw(ζ),
-      ‖enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u‖ ≤ M := by
+      ‖enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u‖ ≤ M := by
     filter_upwards [eventually_finset_mem_atTop (fun _ : Fin r => (0 : ℕ))]
       with L hL
     have : Nonempty L := ⟨⟨fun _ => 0, hL⟩⟩
@@ -666,7 +668,7 @@ theorem tendsto_cascadeTruncatedMeanLogPartition
       (sum_truncatedCascadeWeight u_c) h0 hm hb hb0 hu ht
   have hlim : ∀ᵐ u_c ∂cascadeLaw(ζ),
       Tendsto (fun L : Finset (Fin r → ℕ) =>
-          enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u)
+          enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u)
         atTop (𝓝 (∫ n : ℕ, ∫ ω, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
           ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))
         ∂P ∂poissonMeasure (N * t).toNNReal)) := by
@@ -683,7 +685,7 @@ theorem tendsto_cascadeTruncatedMeanLogPartition
 /-- Helper: pullback of a finite-`L` Gibbs replica average to the full-tree disorder space. -/
 private theorem integral_gibbs_replica_eq_full_truncated
     {J : Type*} [Fintype J]
-    {f : ℝ → ℝ} (hf : Measurable f)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ)
     {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
     (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
@@ -691,39 +693,39 @@ private theorem integral_gibbs_replica_eq_full_truncated
     {L : Finset (Fin r → ℕ)} (hL : L.Nonempty) :
     ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
         ∂(Measure.pi fun _ : J => enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
-        ∂enrichedLaw[N, L] =
+        ∂enrichedLaw[N, L, ρ] =
     ∫ ω, ∑' τ : J → (Fin N → ℤˣ) × (Fin r → ℕ),
         (∏ j : J, if τ j ∈ (Finset.univ ×ˢ L) then
             cascadeWeight(r, u_c; (τ j).2) * Real.exp (fullLeafEnergy f h b u n ω (τ j)) /
               ∑ x ∈ Finset.univ ×ˢ L,
                 cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x)
-            else 0) * Φ τ ∂fullEnrichedLaw[r, N] := by
+            else 0) * Φ τ ∂fullEnrichedLaw[r, N, ρ] := by
   classical
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := fullDisorderLaw[r, N].prod PX
-  set g : ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ)) →
+  set g : ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) →
       (Fin N → ℤˣ) × (Fin r → ℕ) → ℝ :=
     fun ω x => cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x)
   have : Nonempty L := Finset.nonempty_coe_sort.2 hL
   have hS : 0 < ∑ β ∈ L, cascadeWeight(r, u_c; β) := Finset.sum_pos (fun β _ => hpos β) hL
   have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
   have hmeas : Measurable fun ω' : (FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ) =>
+      (ℕ → 𝒳) =>
       ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
         ∂(Measure.pi fun _ : J =>
             enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω']) := by
-    have hrew_m : ∀ ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ),
+    have hrew_m : ∀ ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳),
         (∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω'])) =
         ∑ τ : J → (Fin N → ℤˣ) × L,
           (∏ j : J, Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω'.1 (τ j) +
               ∑ k ∈ Finset.range n,
-                f patternField[N, (τ j).1, ω'.2 k]) /
+                f (τ j).1 (ω'.2 k)) /
             ∑ x : (Fin N → ℤˣ) × L,
               Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω'.1 x +
                 ∑ k ∈ Finset.range n,
-                  f patternField[N, x.1, ω'.2 k])) *
+                  f x.1 (ω'.2 k))) *
             Φ (fun j => ((τ j).1, (τ j).2.val)) := fun ω' => integral_pi_count_tilted _ _
     simp_rw [hrew_m]
     refine Finset.measurable_sum _ fun τ _ => (Finset.measurable_prod _ fun j _ => ?_).mul
@@ -743,13 +745,13 @@ private theorem integral_gibbs_replica_eq_full_truncated
       Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u
         (restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2) x +
           ∑ j ∈ Finset.range n,
-            f patternField[N, x.1, ω.2 j]) =
+            f x.1 (ω.2 j)) =
       g ω (x.1, x.2.val) / ∑ β ∈ L, cascadeWeight(r, u_c; β) := fun x => by
     rw [enrichedBaseEnergy_restrict]
     have hrew : -Real.log (2 ^ N) + Real.log (truncatedCascadeWeight L u_c x.2) -
         N * h (Fin.last r) / 2 + fullRandomField h b u ω.1 (x.1, x.2.val) +
         ∑ j ∈ Finset.range n,
-          f patternField[N, x.1, ω.2 j] =
+          f x.1 (ω.2 j) =
         Real.log (truncatedCascadeWeight L u_c x.2) +
           fullLeafEnergy f h b u n ω (x.1, x.2.val) := by
       simp only [fullLeafEnergy]; ring
@@ -760,7 +762,7 @@ private theorem integral_gibbs_replica_eq_full_truncated
       Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u
         (restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2) x +
           ∑ j ∈ Finset.range n,
-            f patternField[N, x.1, ω.2 j]) =
+            f x.1 (ω.2 j)) =
       (∑ x ∈ (Finset.univ ×ˢ L), g ω x) / ∑ β ∈ L, cascadeWeight(r, u_c; β) := by
     simp_rw [htilted_eq, ← Finset.sum_div]
     congr 1
@@ -772,11 +774,11 @@ private theorem integral_gibbs_replica_eq_full_truncated
       Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u
         (restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2) x +
           ∑ j ∈ Finset.range n,
-            f patternField[N, x.1, ω.2 j]) /
+            f x.1 (ω.2 j)) /
       ∑ y : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u
         (restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2) y +
           ∑ j ∈ Finset.range n,
-            f patternField[N, y.1, ω.2 j]) =
+            f y.1 (ω.2 j)) =
       g ω (x.1, x.2.val) / ∑ y ∈ Finset.univ ×ˢ L, g ω y := fun x => by
     rw [htilted_eq x, hZ_eq, div_div_div_cancel_right₀ hS.ne']
   simp_rw [hfrac]
@@ -791,37 +793,35 @@ for fixed cascade weights `u_c` and fixed pattern count `n`, as `L → atTop` in
 -/
 theorem tendsto_integral_gibbs_replica_truncatedCascadeWeight
     {J : Type*} [Fintype J]
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
-    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    (n : ℕ)
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
-    (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (n : ℕ)
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1)
     {Φ : (J → (Fin N → ℤˣ) × (Fin r → ℕ)) → ℝ} {M : ℝ} (hΦ : ∀ τ, |Φ τ| ≤ M) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
         ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
-          ∂enrichedLaw[N, L])
+          ∂enrichedLaw[N, L, ρ])
       atTop (𝓝 (∫ ω, ∑' τ : J → (Fin N → ℤˣ) × (Fin r → ℕ),
           (∏ j : J, cascadeWeight(r, u_c; (τ j).2) *
               Real.exp (fullLeafEnergy f h b u n ω (τ j)) /
             ∑' x, cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x)) *
-            Φ τ ∂fullEnrichedLaw[r, N])) := by
+            Φ τ ∂fullEnrichedLaw[r, N, ρ])) := by
   classical
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
-  set g : ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ)) →
+  set g : ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) →
       (Fin N → ℤˣ) × (Fin r → ℕ) → ℝ :=
     fun ω x => cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x)
   have hsumm_g : ∀ᵐ ω ∂P, Summable (g ω) := by
     set V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2
     let shift : ℝ := -Real.log (2 ^ N) - N * h (Fin.last r) / 2
     have hexp := fun x =>
-      integrable_and_integral_exp_fullLeafEnergy_le hN hf hC h0 hm hb hb0 hu n x
+      integrable_and_integral_exp_fullLeafEnergy_le (ρ := ρ) hN hf hC h0 hm hb hb0 hu n x
     have hint_g : ∀ x, Integrable (fun ω => g ω x) P := fun x => (hexp x).1.const_mul _
     have hsumm_int : Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) => ∫ ω, g ω x ∂P := by
       have hprod_s : Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) =>
@@ -902,7 +902,7 @@ theorem tendsto_cascade_integral_gibbs_replica
     {J : Type*} [Fintype J]
     (hN : N ≠ 0) {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r))
-    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (t : ℝ)
@@ -911,17 +911,17 @@ theorem tendsto_cascade_integral_gibbs_replica
         ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
-          ∂enrichedLaw[N, L]
+          ∂enrichedLaw[N, L, ρ]
           ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))
       atTop (𝓝 (∫ u_c, ∫ n : ℕ, ∫ ω, ∑' τ : J → (Fin N → ℤˣ) × (Fin r → ℕ),
           (∏ j : J, (cascadeWeight(r, u_c; (τ j).2) * Real.exp (fullLeafEnergy f h b u n ω (τ j))) /
             ∑' x, cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x)) * Φ τ
-        ∂fullEnrichedLaw[r, N] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))) := by
+        ∂fullEnrichedLaw[r, N, ρ] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))) := by
   classical
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hΦ fun _ => (fun _ => 1, fun _ => 0))
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   have hlim_uc : ∀ᵐ u_c ∂cascadeLaw(ζ),
       Tendsto (fun L : Finset (Fin r → ℕ) =>
@@ -954,12 +954,12 @@ theorem tendsto_cascade_integral_gibbs_replica
           ∂(disorderLaw[N, L].prod PX)
           ∂poissonMeasure (N * t).toNNReal) cascadeLaw(ζ) := fun L => by
     have hinner_m : ∀ n : ℕ, Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-        ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
+        ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) =>
         ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
           ∂(Measure.pi fun _ : J =>
               enrichedGibbs[N, f, truncatedCascadeWeight L p.1, h, b, u, n, p.2]) := fun n => by
       have hrew : ∀ p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-          ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)),
+          ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)),
           (∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.val))
             ∂(Measure.pi fun _ : J =>
                 enrichedGibbs[N, f, truncatedCascadeWeight L p.1, h, b, u, n, p.2])) =
@@ -967,19 +967,19 @@ theorem tendsto_cascade_integral_gibbs_replica
             (∏ j : J, Real.exp
                 (enrichedBaseEnergy (truncatedCascadeWeight L p.1) h b u p.2.1 (τ j) +
                   ∑ k ∈ Finset.range n,
-                    f patternField[N, (τ j).1, p.2.2 k]) /
+                    f (τ j).1 (p.2.2 k)) /
               ∑ x : (Fin N → ℤˣ) × L,
                 Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L p.1) h b u p.2.1 x +
                   ∑ k ∈ Finset.range n,
-                    f patternField[N, x.1, p.2.2 k])) *
+                    f x.1 (p.2.2 k))) *
               Φ (fun j => ((τ j).1, (τ j).2.val)) := fun p => integral_pi_count_tilted _ _
       simp_rw [hrew]
       have hE_m : ∀ x : (Fin N → ℤˣ) × L,
           Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-            ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
+            ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) =>
             enrichedBaseEnergy (truncatedCascadeWeight L p.1) h b u p.2.1 x +
               ∑ k ∈ Finset.range n,
-                f patternField[N, x.1, p.2.2 k] := fun x => by
+                f x.1 (p.2.2 k) := fun x => by
         simp only [enrichedBaseEnergy]
         refine ((((measurable_const.add (Real.measurable_log.comp
             ((measurable_truncatedCascadeWeight L x.2).comp measurable_fst))).sub
@@ -1026,24 +1026,24 @@ theorem tendsto_cascade_integral_gibbs_replica
 /-- **Helper: `L¹` convergence of `enrichedLogPartition` at fixed `u_c` and `n`**
 when pulled back to the full-tree disorder space. -/
 private theorem tendsto_integral_abs_enrichedLogPartition_sub_full_n
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
-    (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1) (n : ℕ) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
         ∫ ω, |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n
             ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2) -
           Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
-            ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))| ∂fullEnrichedLaw[r, N])
+            ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))|
+          ∂fullEnrichedLaw[r, N, ρ])
       atTop (𝓝 0) := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   obtain ⟨hint_f, hsumm, hlog0⟩ :=
-    integrable_fullCascade_leafWeights hN hf hC h0 hm hb hb0 hu hpos hsum n
+    integrable_fullCascade_leafWeights (ρ := ρ) hN hf hC h0 hm hb hb0 hu hpos hsum n
   have hL1 := tendsto_integral_abs_log_sum_sub_log_tsum (a₀ := fun _ : Fin r => 0)
     (fun α => ae_of_all _ fun ω => mul_nonneg (hpos α).le
       (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le))
@@ -1080,7 +1080,7 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_full_n
   have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
   have hint_L : Integrable (fun ω => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n
       ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2)) P := by
-    have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+    have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC (truncatedCascadeWeight L u_c)
       h0 hm hb hb0 hu n
     exact hmp.integrable_comp_of_integrable hi
   have hint_num : Integrable (fun ω => Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
@@ -1126,33 +1126,33 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_full_n
 
 /-- **Helper: convergence of the expected one-pattern increment at fixed `u_c` and `n`.** -/
 private theorem tendsto_integral_enrichedLogPartition_succ_sub_n
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
-    (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1) (n : ℕ) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
         ∫ ω, (enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u (n + 1) ω -
           enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω)
-          ∂enrichedLaw[N, L])
+          ∂enrichedLaw[N, L, ρ])
       atTop (𝓝 (∫ ω, (Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
             ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u (n + 1) ω (σ, α))) -
           Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
             ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))))
-          ∂fullEnrichedLaw[r, N])) := by
+          ∂fullEnrichedLaw[r, N, ρ])) := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
-  have h1 := tendsto_integral_enrichedLogPartition_n hN hf hC h0 hm hb hb0 hu hpos hsum (n + 1)
-  have h2 := tendsto_integral_enrichedLogPartition_n hN hf hC h0 hm hb hb0 hu hpos hsum n
+  have h1 := tendsto_integral_enrichedLogPartition_n (ρ := ρ) hN hf hC h0 hm hb hb0 hu hpos hsum
+      (n + 1)
+  have h2 := tendsto_integral_enrichedLogPartition_n (ρ := ρ) hN hf hC h0 hm hb hb0 hu hpos hsum n
   rw [integral_sub h1.1 h2.1]
   refine (h1.2.sub h2.2).congr' ?_
   filter_upwards [eventually_finset_mem_atTop (fun _ : Fin r => (0 : ℕ))]
     with L hL
   have : Nonempty L := ⟨⟨fun _ => 0, hL⟩⟩
-  have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+  have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC (truncatedCascadeWeight L u_c)
     h0 hm hb hb0 hu
   exact (integral_sub (hi (n + 1)) (hi n)).symm
 
@@ -1162,7 +1162,7 @@ converges to its full-cascade value. -/
 theorem tendsto_cascade_time_derivative
     (hN : N ≠ 0) {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r))
-    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (t : ℝ) :
@@ -1170,17 +1170,17 @@ theorem tendsto_cascade_time_derivative
         ∫ u_c, ∫ n : ℕ, ∫ ω,
           (enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u (n + 1) ω -
             enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω)
-          ∂enrichedLaw[N, L]
+          ∂enrichedLaw[N, L, ρ]
           ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))
       atTop (𝓝 (∫ u_c, ∫ n : ℕ, ∫ ω,
           (Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
               ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u (n + 1) ω (σ, α))) -
             Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
               ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))))
-        ∂fullEnrichedLaw[r, N] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))) := by
+        ∂fullEnrichedLaw[r, N, ρ] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))) := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   have hlim_uc : ∀ᵐ u_c ∂cascadeLaw(ζ),
       Tendsto (fun L : Finset (Fin r → ℕ) =>
@@ -1205,7 +1205,7 @@ theorem tendsto_cascade_time_derivative
       with L hL
     have : Nonempty L := ⟨⟨fun _ => 0, hL⟩⟩
     refine ae_of_all _ fun n => ?_
-    have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+    have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC (truncatedCascadeWeight L u_c)
       h0 hm hb hb0 hu
     rw [integral_sub (hi (n + 1)) (hi n)]
     exact norm_integral_enrichedLogPartition_succ_sub_le hN hf hC _ h0 hm hb hb0 hu n
@@ -1217,15 +1217,15 @@ theorem tendsto_cascade_time_derivative
           ∂(disorderLaw[N, L].prod PX)
           ∂poissonMeasure (N * t).toNNReal) cascadeLaw(ζ) := fun L => by
     have hinner_m : ∀ n : ℕ, Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-        ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
+        ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) =>
         enrichedLogPartition f (truncatedCascadeWeight L p.1) h b u (n + 1) p.2 -
           enrichedLogPartition f (truncatedCascadeWeight L p.1) h b u n p.2 := fun n => by
       have hE_m : ∀ (m : ℕ) (x : (Fin N → ℤˣ) × L),
           Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-            ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
+            ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) =>
             enrichedBaseEnergy (truncatedCascadeWeight L p.1) h b u p.2.1 x +
               ∑ k ∈ Finset.range m,
-                f patternField[N, x.1, p.2.2 k] :=
+                f x.1 (p.2.2 k) :=
         fun m x => by
           simp only [enrichedBaseEnergy]
           refine ((((measurable_const.add (Real.measurable_log.comp
@@ -1263,7 +1263,7 @@ theorem tendsto_cascade_time_derivative
       with L hL
     have : Nonempty L := ⟨⟨fun _ => 0, hL⟩⟩
     refine ae_of_all _ fun u_c => norm_integral_le_of_forall_norm_le C.val_nonneg fun n => ?_
-    have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+    have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC (truncatedCascadeWeight L u_c)
       h0 hm hb hb0 hu
     rw [integral_sub (hi (n + 1)) (hi n)]
     exact norm_integral_enrichedLogPartition_succ_sub_le hN hf hC _ h0 hm hb hb0 hu n
@@ -1272,37 +1272,36 @@ theorem tendsto_cascade_time_derivative
 
 /-- **Helper: `L¹` deviation convergence at fixed `u_c` and `n`.** -/
 private theorem tendsto_integral_abs_enrichedLogPartition_sub_mean_n
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
-    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    (t : ℝ)
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
-    (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (t : ℝ)
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1) (n : ℕ) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
         ∫ ω, |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω -
-          enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u|
-        ∂enrichedLaw[N, L])
+          enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u|
+        ∂enrichedLaw[N, L, ρ])
       atTop (𝓝 (∫ ω, |Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
         ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) -
         (∫ m : ℕ, ∫ ω, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
           ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u m ω (σ, α)))
-          ∂fullEnrichedLaw[r, N] ∂poissonMeasure (N * t).toNNReal)| ∂fullEnrichedLaw[r, N])) := by
+          ∂fullEnrichedLaw[r, N, ρ] ∂poissonMeasure (N * t).toNNReal)|
+        ∂fullEnrichedLaw[r, N, ρ])) := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   set rPo := (N * t).toNNReal
   set μ_full := ∫ m : ℕ, ∫ ω, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
     ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u m ω (σ, α))) ∂P ∂poissonMeasure rPo
-  have hmean_lim := tendsto_enrichedMeanLogPartition_truncatedCascadeWeight
+  have hmean_lim := tendsto_enrichedMeanLogPartition_truncatedCascadeWeight (ρ := ρ)
     hN hf hC h0 hm hb hb0 hu t hpos hsum
-  have hL1 := tendsto_integral_abs_enrichedLogPartition_sub_full_n
+  have hL1 := tendsto_integral_abs_enrichedLogPartition_sub_full_n (ρ := ρ)
     hN hf hC h0 hm hb hb0 hu hpos hsum n
-  have hint_full := (tendsto_integral_enrichedLogPartition_n
+  have hint_full := (tendsto_integral_enrichedLogPartition_n (ρ := ρ)
     hN hf hC h0 hm hb hb0 hu hpos hsum n).1
   have hmean_abs : Tendsto (fun L : Finset (Fin r → ℕ) =>
-      |enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u - μ_full|)
+      |enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u - μ_full|)
       atTop (𝓝 0) := by
     simpa only [μ_full, rPo, P, PF, PJ, PX, sub_self, abs_zero] using
       (hmean_lim.sub_const μ_full).abs
@@ -1311,7 +1310,7 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_mean_n
           ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2) -
         Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
           ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))| ∂P) +
-      |enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u - μ_full|)
+      |enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u - μ_full|)
       atTop (𝓝 0) := by simpa using hL1.add hmean_abs
   rw [Metric.tendsto_nhds] at hsum0 ⊢
   intro ε hε
@@ -1322,21 +1321,21 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_mean_n
     (integral_nonneg fun _ => abs_nonneg _) (abs_nonneg _))] at hLε
   rw [Real.dist_eq]
   have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
-  have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+  have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC (truncatedCascadeWeight L u_c)
     h0 hm hb hb0 hu n
-  set F_L : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) → ℝ :=
+  set F_L : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳) → ℝ :=
     fun ω => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n
       ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2)
-  set F_full : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) → ℝ :=
+  set F_full : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳) → ℝ :=
     fun ω => Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
       ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))
-  set m_L : ℝ := enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u
+  set m_L : ℝ := enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u
   have hi_pull : Integrable F_L P := hmp.integrable_comp_of_integrable hi
   have hpull : ∫ ω', |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' - m_L|
         ∂(disorderLaw[N, L].prod PX) =
       ∫ ω, |F_L ω - m_L| ∂P := by
     have hsub_asm : AEStronglyMeasurable
-        (fun ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
+        (fun ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳) =>
           |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' - m_L|)
         (disorderLaw[N, L].prod PX) :=
       (hi.sub (integrable_const m_L)).abs.aestronglyMeasurable
@@ -1366,18 +1365,17 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_mean_n
 
 /-- **Helper: uniform `L¹` bound for `enrichedLogPartition` at fixed `u_c`, `L`, `n`.** -/
 private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
-    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    (t : ℝ) {L : Finset (Fin r → ℕ)} [Nonempty L]
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (t : ℝ)
+    {L : Finset (Fin r → ℕ)} [Nonempty L] {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
     (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α)) (n : ℕ) :
     ∫ ω, |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω -
-        enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u|
-        ∂enrichedLaw[N, L] ≤
+        enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u|
+        ∂enrichedLaw[N, L, ρ] ≤
       (√(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) + 2 * ((C : ℝ) * ((N * t).toNNReal : ℝ) +
         (3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2)) + 3 * (C : ℝ) * n := by
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set Q := disorderLaw[N, L].prod PX
   set rPo := (N * t).toNNReal
   set B_var : ℝ := √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2)
@@ -1396,8 +1394,8 @@ private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
     have hC0 : 0 ≤ (C : ℝ) * (rPo : ℝ) := by positivity
     simp only [B_mean]
     linarith [hlin n]
-  have hmean_Po_le : |enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u| ≤
-      B_mean := by
+  have hmean_Po_le :
+      |enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u| ≤ B_mean := by
     have hPo := norm_integral_poissonMeasure_le_of_norm_le
       (g := fun m => ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u m ω ∂Q)
       (fun m => (Real.norm_eq_abs _).trans_le (hlin m)) rPo
@@ -1445,19 +1443,19 @@ private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
       rw [hfst_eq]
       simpa only [enrichedLogPartition, Finset.range_zero, Finset.sum_empty, add_zero] using
         hfst_abs.trans_le hL1_base
-    have hpt_n : ∀ ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ),
+    have hpt_n : ∀ ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳),
         |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω -
           enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω| ≤ n * (C : ℝ) := by
       intro ω
       have h1 := abs_log_sum_exp_add_sum_range_sub_zero_le
-        (B := fun (ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))
+        (B := fun (ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳))
           (x : (Fin N → ℤˣ) × L) =>
           enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω'.1 x)
         (ε := fun (j : ℕ)
-          (ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))
+          (ω' : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳))
           (x : (Fin N → ℤˣ) × L) =>
-          f patternField[N, x.1, ω'.2 j])
-        (C := (C : ℝ)) (fun _ _ _ => hC _) n ω
+          f x.1 (ω'.2 j))
+        (C := (C : ℝ)) (fun _ _ _ => hC _ _) n ω
       simpa only [enrichedLogPartition, Finset.range_zero, Finset.sum_empty, add_zero] using h1
     have h0_int' : Integrable (fun ω =>
         enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω) Q :=
@@ -1470,22 +1468,22 @@ private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
         ∫ ω', enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' ∂Q|) Q :=
     (hi_n.sub (integrable_const _)).abs
   calc ∫ ω, |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω -
-          enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u| ∂Q
+          enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u| ∂Q
       ≤ ∫ ω, (|enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω -
           ∫ ω', enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' ∂Q| +
           |∫ ω', enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' ∂Q -
-            enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u|) ∂Q := by
+            enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u|) ∂Q := by
         refine integral_mono (hi_n.sub (integrable_const _)).abs
           (hi_dev.add (integrable_const _)) fun ω => abs_sub_le _ _ _
     _ = (∫ ω, |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω -
           ∫ ω', enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' ∂Q| ∂Q) +
         |∫ ω', enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' ∂Q -
-          enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u| := by
+          enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u| := by
         rw [integral_add hi_dev (integrable_const _), integral_const, probReal_univ, one_smul]
     _ ≤ (B_var + 2 * ((C : ℝ) * n)) + (B_mean + (C : ℝ) * n + B_mean) := by
         have htri := abs_sub
           (∫ ω', enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' ∂Q)
-          (enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u)
+          (enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u)
         linarith [hdev_n, hmean_n_le, hmean_Po_le, htri]
     _ = (B_var + 2 * B_mean) + 3 * (C : ℝ) * n := by ring
 
@@ -1493,28 +1491,26 @@ private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
 `L → atTop` in `Finset (Fin r → ℕ)`:
 `𝔼_{n, ω} |L_{N, L}(n, ω) - 𝔼_{n, ω} L_{N, L}| → 𝔼_{n, ω} |L_N(n, ω) - 𝔼_{n, ω} L_N|`. -/
 theorem tendsto_integral_abs_enrichedLogPartition_sub_mean
-    (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
-    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    (t : ℝ)
-    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
-    (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
+    (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
+    (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (t : ℝ)
+    {u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1) :
     Tendsto (fun L : Finset (Fin r → ℕ) =>
         ∫ n : ℕ, ∫ ω,
           |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω -
-            enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u|
-          ∂enrichedLaw[N, L] ∂poissonMeasure ((N * t).toNNReal))
+            enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u|
+          ∂enrichedLaw[N, L, ρ] ∂poissonMeasure ((N * t).toNNReal))
       atTop (𝓝 (∫ n : ℕ, ∫ ω,
           |Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
             ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) -
           (∫ n : ℕ, ∫ ω, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
             ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))
-            ∂fullEnrichedLaw[r, N] ∂poissonMeasure (N * t).toNNReal)|
-        ∂fullEnrichedLaw[r, N] ∂poissonMeasure ((N * t).toNNReal))) := by
+            ∂fullEnrichedLaw[r, N, ρ] ∂poissonMeasure (N * t).toNNReal)|
+        ∂fullEnrichedLaw[r, N, ρ] ∂poissonMeasure ((N * t).toNNReal))) := by
   set PF := fullFieldLaw[r, N]
   set PJ := fullPerturbLaw[r, N]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   set P := (PF.prod PJ).prod PX
   set rPo := (N * t).toNNReal
   set μ_full := ∫ n : ℕ, ∫ ω, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
@@ -1524,7 +1520,7 @@ theorem tendsto_integral_abs_enrichedLogPartition_sub_mean
     (3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2
   have hbound : ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ᵐ n ∂poissonMeasure rPo,
       ‖∫ ω, |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω -
-          enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u|
+          enrichedMeanLogPartition (N := N) ρ f (truncatedCascadeWeight L u_c) b t h u|
         ∂(disorderLaw[N, L].prod PX)‖ ≤
       (B_var + 2 * B_mean) + 3 * (C : ℝ) * n := by
     filter_upwards [eventually_finset_mem_atTop (fun _ : Fin r => (0 : ℕ))]

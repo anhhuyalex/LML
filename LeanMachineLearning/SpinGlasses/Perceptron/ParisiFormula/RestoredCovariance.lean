@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
+public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternMeanMoments
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredPairMoment
@@ -80,24 +81,10 @@ theorem tendsto_integral_of_tendsto_patternArray (hH : ∀ i σ, Measurable fun 
     (∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), |g X| ≤ C) ∧
       Tendsto (fun i => ∫ ω, ∫ τ, G i ω τ ∂Measure.pi (fun _ => Measure.count.tilted fun σ =>
         ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ) ∂(patternLaw[M i, N i].prod (Q i))) l
-          (𝓝 (∫ X, g X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))))) := by
-  have hm (i : ι) : Measurable fun ω : (Fin (M i) → Fin (N i) → ℝ) × Ω i =>
-      Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-        ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ :=
-    measurable_count_tilted _ fun σ => by have := hH i σ; fun_prop
-  have h := ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim hg (K := C) <|
-    hC.mono fun i hi => by
-      rw [hΛ i]
-      exact (Measure.ae_bind_map_iff (Measure.measurable_infinitePi_const (hm i))
-        (by fun_prop) (measurableSet_le hg.abs.measurable measurable_const)).2 <| .of_forall
-          fun ω => .of_forall fun σ => (congrArg _ (hgG i ω σ)).trans_le (hi _ _)
-  refine ⟨h.1, h.2.congr' <| hC.mono fun i hi => ?_⟩
-  dsimp only
-  rw [hΛ i]
-  exact Measure.integral_bind_map_infinitePi_comp (hm i) he (by fun_prop)
-    hg.measurable.stronglyMeasurable
-    (measurable_from_prod_countable_left (f := uncurry (G i)) (hG i)).stronglyMeasurable
-    (hgG i) hi
+          (𝓝 (∫ X, g X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))))) :=
+  Measure.tendsto_integral_of_tendsto_bind_map_infinitePi
+    (fun i => measurable_count_tilted _ fun σ => by have := hH i σ; fun_prop) (fun i => by fun_prop)
+    hΛ hlim he hg (fun i => measurable_from_prod_countable_left (f := uncurry (G i)) (hG i)) hgG hC
 
 /-- **The overlaps in the sampled arrays.** The law of the overlaps in the array `patternArray` is
 the law of the overlap array of the replicas. -/
@@ -110,17 +97,10 @@ theorem map_overlap_patternArray_eq {N M : ℕ} {Ω : Type*} [MeasurableSpace Ω
           patternArray[N, u', u'', ω.1, σ]).map (fun X k k' => (X.1 k k').1) =
       ((patternLaw[M, N].prod Q).bind fun ω =>
         Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
-          ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ).map fun σ k k' => overlap[N, σ k, σ k'] := by
-  have hm : Measurable fun ω : (Fin M → Fin N → ℝ) × Ω =>
-      Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
-        ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ :=
-    Measure.measurable_infinitePi_const <|
-      measurable_count_tilted _ fun σ => by have := hH σ; fun_prop
-  rw [Measure.map_bind (Measure.measurable_map_of_measurable_of_measurable_uncurry hm
-    (by fun_prop)).aemeasurable (by fun_prop), Measure.map_bind hm.aemeasurable (by fun_prop)]
-  refine congrArg _ (funext fun ω => ?_)
-  rw [Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+          ∑ b, u patternField[N, σ, ω.1 b] + H ω.2 σ).map fun σ k k' => overlap[N, σ k, σ k'] :=
+  Measure.map_bind_map_eq_map_bind (Measure.measurable_infinitePi_const <|
+    measurable_count_tilted _ fun σ => by have := hH σ; fun_prop) (by fun_prop) (by fun_prop)
+      (by fun_prop) fun _ _ => rfl
 
 /-- **The first two moments of an empirical mean in the array limit.** Consider perceptrons with
 `N i → ∞` spins and `M i + m` patterns, `(M i + m) / N i → α`. Let the laws of the sampled arrays
@@ -339,6 +319,43 @@ theorem ae_restored_covariance_of_tendsto {Ω : ι → Type} [∀ i, MeasurableS
     have h1 := ae_all_iff.2 fun k' => ae_all_iff.2 fun hk : k ≠ k' => hB hk
     filter_upwards [h1, hBd k, hC k] with X h1 h2 h3 using ⟨h1, h2, h3⟩
 
+/-- **The restored covariances for a smooth activation with compact support.** This is
+`ae_restored_covariance_of_tendsto` for an activation `f` that is twice continuously differentiable
+with compact support. -/
+theorem ae_restored_covariance_of_contDiff {Ω : ι → Type} [∀ i, MeasurableSpace (Ω i)]
+    {Q : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (Q i)]
+    {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} (hN : Tendsto N l atTop) {α : ℝ}
+    (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) l (𝓝 α))
+    (hH : ∀ i σ, Measurable fun q => H i q σ) {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
+    (hfc : HasCompactSupport f) {D : ℝ} (hD : ∀ x, |deriv f x| ≤ D)
+    {Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΛ : ∀ i, (Λ i : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
+      (patternLaw[M i + 2, N i].prod (Q i)).bind fun ω =>
+        (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ b, f patternField[N i, σ, ω.1 b] + H i ω.2 σ).map fun σ =>
+            patternArray[N i, deriv f, deriv (deriv f), ω.1, σ])
+    (hΛo : ∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
+      ((patternLaw[M i, N i].prod (Q i)).bind fun ω =>
+        Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ b, f patternField[N i, σ, ω.1 b] + H i ω.2 σ).map
+            fun σ k k' => overlap[N i, σ k, σ k'])
+    (hlim : Tendsto Λ l (𝓝 Λ')) (hlimo : Tendsto Λo l (𝓝 Γ))
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) :
+    (Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))).map (fun X k k' => (X.1 k k').1) = Γ ∧
+      ∃ (a : ℝ → ℝ) (c : ℝ), Monotone a ∧ (∀ x, 0 ≤ a x ∧ a x ≤ α * D ^ 2) ∧
+        c + a 1 = ∫ x, x * a x ∂(Γ : Measure (ℕ → ℕ → ℝ)).map (fun R => R 0 1) ∧
+        ∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), ∀ k,
+          (∀ k', k ≠ k' → (X.1 k k').2 = a (X.1 k k').1) ∧ (X.1 k k).2 = a 1 ∧ X.2 k = c := by
+  have hf' : ContDiff ℝ 1 (deriv f) := (contDiff_succ_iff_deriv.1 hf).2.2
+  have hf'' : Continuous (deriv (deriv f)) := hf'.continuous_deriv le_rfl
+  obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
+  obtain ⟨D₂, hD₂⟩ := hfc.deriv.deriv.exists_bound_of_continuous hf''
+  obtain ⟨D₃, hD₃⟩ := (hfc.deriv.mul_left (f := fun x => x)).exists_bound_of_continuous
+    (continuous_id.mul hf'.continuous)
+  exact ae_restored_covariance_of_tendsto hN hα hH
+    (fun x => (hf.differentiable two_ne_zero x).hasDerivAt)
+    (fun x => (hf'.differentiable one_ne_zero x).hasDerivAt) hf'' hB hD hD₂ hD₃ hΛ hΛo hlim hlimo hΓ
+
 /-- **Deterministic covariance and cavity correction** (OpenAI, Proposition 6.2). Let `f` be twice
 continuously differentiable with compact support, and consider perceptrons with `N i → ∞` spins and
 `M i + 2` patterns, where `(M i + 2) / N i → α`, with the perturbation of scale `s i → ∞` and
@@ -377,12 +394,7 @@ theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filt
           c + a 1 = ∫ x, x * a x ∂(Γ : Measure (ℕ → ℕ → ℝ)).map (fun R => R 0 1) ∧
           ∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), ∀ k,
             (∀ k', k ≠ k' → (X.1 k k').2 = a (X.1 k k').1) ∧ (X.1 k k).2 = a 1 ∧ X.2 k = c := by
-  have hf' : ContDiff ℝ 1 (deriv f) := (contDiff_succ_iff_deriv.1 hf).2.2
-  have hf'' : Continuous (deriv (deriv f)) := hf'.continuous_deriv le_rfl
   obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
-  obtain ⟨D₂, hD₂⟩ := hfc.deriv.deriv.exists_bound_of_continuous hf''
-  obtain ⟨D₃, hD₃⟩ := (hfc.deriv.mul_left (f := fun x => x)).exists_bound_of_continuous
-    (continuous_id.mul hf'.continuous)
   have hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1) :=
     .of_bound (by have := hf.continuous; fun_prop) (Real.exp B) <| .of_forall fun y => by
       rw [Real.norm_eq_abs, Real.abs_exp]
@@ -391,11 +403,8 @@ theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filt
     (hN.eventually_ne_atTop 0) hf.continuous.measurable hfe hst hMs
   refine ⟨S, hS, hbox, hS1, fun y hy {l' _ Λ Λ' Λo Γ} hl hlim hlimo hΛ hΛo => ?_⟩
   have hΓ := hGG y hy hl hlimo hΛo
-  exact ⟨hΓ, ae_restored_covariance_of_tendsto (hN.mono_left hl) (hα.mono_left hl)
+  exact ⟨hΓ, ae_restored_covariance_of_contDiff (hN.mono_left hl) (hα.mono_left hl)
     (Q := fun i => tensorField[N i]) (H := fun i q σ => perturbation[N i, s i, y i, σ, q])
-    (fun i => measurable_perturbation (s i) (y i))
-    (fun x => (hf.differentiable two_ne_zero x).hasDerivAt)
-    (fun x => (hf'.differentiable one_ne_zero x).hasDerivAt) hf'' hB hD hD₂ hD₃ hΛ hΛo hlim hlimo
-    hΓ⟩
+    (fun i => measurable_perturbation (s i) (y i)) hf hfc hD hΛ hΛo hlim hlimo hΓ⟩
 
 end SpinGlasses

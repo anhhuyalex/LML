@@ -62,6 +62,7 @@ open scoped Matrix NNReal ENNReal
 namespace SpinGlasses
 
 variable {r : ℕ}
+  {𝒳 : Type*} [MeasurableSpace 𝒳] {ρ : Measure 𝒳} [IsProbabilityMeasure ρ]
 
 /-- **The overlap arrays of the enriched model are exchangeable Gram arrays.** For `N ≠ 0`, let
 `G ω` be a measurable family of probability measures on the configurations `(σ, γ)`, with disorder
@@ -98,14 +99,16 @@ nonempty leaf sets and `x N` any parameters. Every weak limit `ν`, along a filt
 the laws of the overlap arrays `(R, T)` of the enriched model averaged over the cascade and the
 rest of the disorder, is invariant under the permutations of finitely many replicas and is carried
 by the arrays whose two components are positive semidefinite with unit diagonal. -/
-theorem exchangeable_and_ae_posSemidef_of_tendsto_overlapArray {ζ : ℕ → ℝ} {f : ℝ → ℝ}
-    (hf : Measurable f) (b : ℕ → ℕ × ℕ → ℝ) {m : ℕ → ℕ} (enum : ∀ N, Fin (m N) ↪ ℕ × ℕ)
+theorem exchangeable_and_ae_posSemidef_of_tendsto_overlapArray {ζ : ℕ → ℝ}
+    {𝒳 : ℕ → Type*} [∀ N, MeasurableSpace (𝒳 N)] {ρ : ∀ N, Measure (𝒳 N)}
+    [∀ N, IsProbabilityMeasure (ρ N)] {f : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ}
+    (hf : ∀ N σ, Measurable (f N σ)) (b : ℕ → ℕ × ℕ → ℝ) {m : ℕ → ℕ} (enum : ∀ N, Fin (m N) ↪ ℕ × ℕ)
     {L : ℕ → Finset (Fin r → ℕ)} (hL : ∀ᶠ N in atTop, (L N).Nonempty)
     (x : ∀ N, ℝ × (Fin (r + 1) → ℝ) × (Fin (m N) → ℝ))
     {μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)} (hμ : ∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
       (((cascadeLaw(ζ).prod ((poissonMeasure (N * (x N).1).toNNReal).prod
-        enrichedLaw[N, L N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
-          enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
+        enrichedLaw[N, L N, ρ N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
+          enrichedGibbs[N, f N, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
             extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
         enrichedOverlapArray[N, r]))
     {l : Filter ℕ} [l.NeBot] (hl : l ≤ atTop) {ν : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)}
@@ -122,7 +125,7 @@ theorem exchangeable_and_ae_posSemidef_of_tendsto_overlapArray {ζ : ℕ → ℝ
   · exact ⟨fun e _ => h.2 e e.injective, h.1⟩
   have : Nonempty (L N) := hne.to_subtype
   obtain ⟨-, hae, hex⟩ := overlapArray_ae_mem_and_exchangeable hN
-    (measurable_enrichedGibbs_uncurry hf (measurable_truncatedCascadeWeight (L N)) (x N).2.1
+    (measurable_enrichedGibbs_uncurry (hf N) (measurable_truncatedCascadeWeight (L N)) (x N).2.1
       (b N) (extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ))) (hμ N)
   exact ⟨hae, fun e _ => hex e e.injective⟩
 
@@ -132,20 +135,19 @@ Gibbs average of an observable `|Φ| ≤ M` of `n` replicas by at most
 `n (2 n + 1) M (N δh + 2 K δu ∑ b²)`. The constant does not depend on the leaf set. -/
 theorem abs_integral_gibbs_replica_sub_hu_le {N : ℕ} (hN : N ≠ 0) {V : Type*} [DecidableEq V]
     {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f) (w : L → ℝ)
-    {h₁ h₂ : Fin (r + 1) → ℝ} (h₁0 : 0 ≤ h₁ 0) (hm₁ : Monotone h₁) (h₂0 : 0 ≤ h₂ 0)
-    (hm₂ : Monotone h₂) {b u₁ u₂ : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ}
-    (hu₁ : ∀ p, |u₁ p| ≤ K) (hu₂ : ∀ p, |u₂ p| ≤ K) {δh δu : ℝ}
-    (hδh : ∀ i : Fin (r + 1), |h₁ i - h₂ i| ≤ δh) (hδu : ∀ p : ℕ × ℕ, |u₁ p - u₂ p| ≤ δu)
-    (n : ℕ) {R : Type*} [Fintype R] {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} {M : ℝ}
-    (hΦ : ∀ σ, |Φ σ| ≤ M) :
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) (w : L → ℝ) {h₁ h₂ : Fin (r + 1) → ℝ} (h₁0 : 0 ≤ h₁ 0)
+    (hm₁ : Monotone h₁) (h₂0 : 0 ≤ h₂ 0) (hm₂ : Monotone h₂) {b u₁ u₂ : ℕ × ℕ → ℝ} (hb : Summable b)
+    (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu₁ : ∀ p, |u₁ p| ≤ K) (hu₂ : ∀ p, |u₂ p| ≤ K) {δh δu : ℝ}
+    (hδh : ∀ i : Fin (r + 1), |h₁ i - h₂ i| ≤ δh) (hδu : ∀ p : ℕ × ℕ, |u₁ p - u₂ p| ≤ δu) (n : ℕ)
+    {R : Type*} [Fintype R] {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
     |∫ ω, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w, h₁, b, u₁, n, ω])
-        ∂enrichedLaw[N, L] -
+        ∂enrichedLaw[N, L, ρ] -
       ∫ ω, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w, h₂, b, u₂, n, ω])
-        ∂enrichedLaw[N, L]| ≤
+        ∂enrichedLaw[N, L, ρ]| ≤
       Fintype.card R * (2 * Fintype.card R + 1) * M * (N * δh + 2 * K * δu * ∑' p, b p ^ 2) := by
   set PB := disorderLaw[N, L]
-  set PX := patternSeqLaw[N]
+  set PX := patternSeqLaw[ρ]
   let X : (Fin (r + 1) → ℝ) → (ℕ × ℕ → ℝ) →
       (FieldDisorder N L × JointPerturbDisorder N L) → ((Fin N → ℤˣ) × L) → ℝ :=
     fun h u ω x => hierarchicalFieldVec h x ⬝ᵥ ω.1 +
@@ -160,22 +162,22 @@ theorem abs_integral_gibbs_replica_sub_hu_le {N : ℕ} (hN : N ≠ 0) {V : Type*
     rw [hcov₁ x y, hcov₂ x y]
     exact abs_enrichedCovariance_sub_le hb hu₁ hu₂ hδh hδu x y
   -- the Gibbs measure at a pattern realization `y`, with the constant shift removed
-  have hshift : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) (ω : _) (y : ℕ → Fin N → ℝ),
+  have hshift : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) (ω : _) (y : ℕ → 𝒳),
       enrichedGibbs[N, f, w, h, b, u, n, (ω, y)] = Measure.count.tilted fun x =>
         X h u ω x + (-Real.log (2 ^ N) + Real.log (w x.2) +
-          ∑ j ∈ Finset.range n, f patternField[N, x.1, y j]) := fun h u ω y => by
+          ∑ j ∈ Finset.range n, f x.1 (y j)) := fun h u ω y => by
     conv_rhs => rw [← Measure.tilted_add_const _ _ (-(N * h (Fin.last r) / 2))]
     congr 1
     funext x
     simp only [enrichedBaseEnergy, X]
     ring
   have hm : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) (x : (Fin N → ℤˣ) × L),
-      Measurable fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-        enrichedBaseEnergy w h b u ω.1 x + ∑ j ∈ range n, f patternField[N, x.1, ω.2 j] :=
+      Measurable fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳) =>
+        enrichedBaseEnergy w h b u ω.1 x + ∑ j ∈ range n, f x.1 (ω.2 j) :=
     fun h u x => (measurable_enrichedEnergy_uncurry hf (Ω := Unit) (w := fun _ => w)
         (fun _ => measurable_const) h b u x).comp (f := fun ω => ((), (n, ω))) (by fun_prop)
   have hF : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ), Integrable
-      (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
+      (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳) =>
         ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w, h, b, u, n, ω])) (PB.prod PX) :=
     fun h u => .of_bound ((measurable_integral_pi_count_tilted (R := R) (hm h u)
       (Θ := fun _ => Φ) fun _ => measurable_const).aestronglyMeasurable) M
@@ -202,33 +204,34 @@ average by at most `n (2 n + 1) M (N δh + 2 K δu ∑ b²) + 2 M N |t₁ - t₂
 of replicas. The constant does not depend on the leaf set nor on the weights. -/
 theorem abs_integral_poisson_gibbs_replica_sub_le {N : ℕ} (hN : N ≠ 0) {V : Type*}
     [DecidableEq V] {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) {h₁ h₂ : Fin (r + 1) → ℝ} (h₁0 : 0 ≤ h₁ 0)
-    (hm₁ : Monotone h₁) (h₂0 : 0 ≤ h₂ 0) (hm₂ : Monotone h₂) {b u₁ u₂ : ℕ × ℕ → ℝ}
-    (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu₁ : ∀ p, |u₁ p| ≤ K)
-    (hu₂ : ∀ p, |u₂ p| ≤ K) {δh δu : ℝ} (hδh : ∀ i : Fin (r + 1), |h₁ i - h₂ i| ≤ δh)
-    (hδu : ∀ p : ℕ × ℕ, |u₁ p - u₂ p| ≤ δu) (t₁ t₂ : ℝ) {R : Type*} [Fintype R]
-    {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α)
+    {h₁ h₂ : Fin (r + 1) → ℝ} (h₁0 : 0 ≤ h₁ 0) (hm₁ : Monotone h₁) (h₂0 : 0 ≤ h₂ 0)
+    (hm₂ : Monotone h₂) {b u₁ u₂ : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ}
+    (hu₁ : ∀ p, |u₁ p| ≤ K) (hu₂ : ∀ p, |u₂ p| ≤ K) {δh δu : ℝ}
+    (hδh : ∀ i : Fin (r + 1), |h₁ i - h₂ i| ≤ δh) (hδu : ∀ p : ℕ × ℕ, |u₁ p - u₂ p| ≤ δu)
+    (t₁ t₂ : ℝ) {R : Type*} [Fintype R] {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} {M : ℝ}
+    (hΦ : ∀ σ, |Φ σ| ≤ M) :
     |∫ c, ∫ n : ℕ, ∫ ω, ∫ τ, Φ τ
           ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, h₁, b, u₁, n, ω])
-        ∂enrichedLaw[N, L] ∂poissonMeasure (N * t₁).toNNReal ∂P -
+        ∂enrichedLaw[N, L, ρ] ∂poissonMeasure (N * t₁).toNNReal ∂P -
       ∫ c, ∫ n : ℕ, ∫ ω, ∫ τ, Φ τ
           ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, h₂, b, u₂, n, ω])
-        ∂enrichedLaw[N, L] ∂poissonMeasure (N * t₂).toNNReal ∂P| ≤
+        ∂enrichedLaw[N, L, ρ] ∂poissonMeasure (N * t₂).toNNReal ∂P| ≤
       Fintype.card R * (2 * Fintype.card R + 1) * M * (N * δh + 2 * K * δu * ∑' p, b p ^ 2) +
         2 * M * (N * |t₁ - t₂|) := by
   have hM : 0 ≤ M := (abs_nonneg _).trans (hΦ fun _ => Classical.arbitrary _)
   have hg : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) (n : ℕ), Measurable fun c =>
       ∫ ω, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, h, b, u, n, ω])
-        ∂enrichedLaw[N, L] := fun h u n =>
+        ∂enrichedLaw[N, L, ρ] := fun h u n =>
     (measurable_integral_pi_count_tilted (R := R) (Θ := fun _ => Φ)
       (fun x => (measurable_enrichedEnergy_uncurry hf hw h b u x).comp
         (f := fun p : Ω × _ => (p.1, (n, p.2))) (by fun_prop))
       fun _ => measurable_const).stronglyMeasurable.integral_prod_right'.measurable
   have hC : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) (c : Ω) (n : ℕ),
       ‖∫ ω, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, h, b, u, n, ω])
-        ∂enrichedLaw[N, L]‖ ≤ M := fun h u c n =>
+        ∂enrichedLaw[N, L, ρ]‖ ≤ M := fun h u c n =>
     (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le
       (abs_integral_pi_count_tilted_le _ hΦ))).trans_eq (by rw [probReal_univ, mul_one])
   have h := norm_integral_integral_poissonMeasure_sub_le (P := P) (hg h₁ u₁) (hg h₂ u₂)
@@ -248,23 +251,23 @@ coordinates `enum j` and the others at `3/2`, the Lipschitz constant (for the su
 `n (2 n + 1) M (N + 4 ∑ b²) + 2 M N`, for `n` replicas and an observable `|Φ| ≤ M`. -/
 theorem abs_integral_poisson_gibbs_replica_sub_le_mul_dist {N : ℕ} (hN : N ≠ 0) {V : Type*}
     [DecidableEq V] {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) {b : ℕ × ℕ → ℝ} (hb : Summable b)
-    (hb0 : ∀ p, 0 ≤ b p) {m : ℕ} (enum : Fin m ↪ ℕ × ℕ) {α H : ℝ}
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α) {b : ℕ × ℕ → ℝ}
+    (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {m : ℕ} (enum : Fin m ↪ ℕ × ℕ) {α H : ℝ}
     {x y : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (hx : x ∈ comparisonBox[r, m, α, H])
-    (hy : y ∈ comparisonBox[r, m, α, H]) {R : Type*} [Fintype R]
-    {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
+    (hy : y ∈ comparisonBox[r, m, α, H]) {R : Type*} [Fintype R] {Φ : (R → (Fin N → ℤˣ) × L) → ℝ}
+    {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
     |∫ c, ∫ n : ℕ, ∫ ω, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, x.2.1, b,
           extend enum x.2.2 fun _ => (3 / 2 : ℝ), n, ω])
-        ∂enrichedLaw[N, L] ∂poissonMeasure (N * x.1).toNNReal ∂P -
+        ∂enrichedLaw[N, L, ρ] ∂poissonMeasure (N * x.1).toNNReal ∂P -
       ∫ c, ∫ n : ℕ, ∫ ω, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, y.2.1, b,
           extend enum y.2.2 fun _ => (3 / 2 : ℝ), n, ω])
-        ∂enrichedLaw[N, L] ∂poissonMeasure (N * y.1).toNNReal ∂P| ≤
+        ∂enrichedLaw[N, L, ρ] ∂poissonMeasure (N * y.1).toNNReal ∂P| ≤
       (Fintype.card R * (2 * Fintype.card R + 1) * M * (N + 4 * ∑' p, b p ^ 2) + 2 * M * N) *
         dist x y := by
   have hM : 0 ≤ M := (abs_nonneg _).trans (hΦ fun _ => Classical.arbitrary _)
-  have h := abs_integral_poisson_gibbs_replica_sub_le (P := P) hN hf hw hx.2.1.1 hx.2.1.2.1
+  have h := abs_integral_poisson_gibbs_replica_sub_le (ρ := ρ) (P := P) hN hf hw hx.2.1.1 hx.2.1.2.1
     hy.2.1.1 hy.2.1.2.1 hb hb0
     (abs_extend_perturbation_le_two enum fun j => hx.2.2 j (Set.mem_univ j))
     (abs_extend_perturbation_le_two enum fun j => hy.2.2 j (Set.mem_univ j))
@@ -294,15 +297,15 @@ because these probabilities are Lipschitz on the compact box with a constant ind
 (`abs_integral_poisson_gibbs_replica_sub_le_mul_dist`). -/
 theorem eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le {N : ℕ} (hN : N ≠ 0)
     {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
-    (hmono : StrictMonoOn ζ (Set.Iio r)) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
-    (hC : ∀ y, |f y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {m : ℕ}
-    (enum : Fin m ↪ ℕ × ℕ) {α H ε : ℝ} (hε : 0 < ε) (k : ℕ) (hk : k ≤ r) :
+    (hmono : StrictMonoOn ζ (Set.Iio r)) {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ))
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {m : ℕ} (enum : Fin m ↪ ℕ × ℕ) {α H ε : ℝ} (hε : 0 < ε) (k : ℕ) (hk : k ≤ r) :
     ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ x ∈ comparisonBox[r, m, α, H],
       |∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
           (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val).val then (1 : ℝ) else 0)
           ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1,
             b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), n, ω])
-          ∂enrichedLaw[N, L] ∂poissonMeasure (N * x.1).toNNReal ∂cascadeLaw(ζ) -
+          ∂enrichedLaw[N, L, ρ] ∂poissonMeasure (N * x.1).toNNReal ∂cascadeLaw(ζ) -
         (if k = 0 then 1 else 1 - ζ (k - 1))| ≤ ε := by
   set c : ℝ := if k = 0 then 1 else 1 - ζ (k - 1)
   set Q := fun (L : Finset (Fin r → ℕ)) (x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) =>
@@ -310,7 +313,7 @@ theorem eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le {N : �
       (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val).val then (1 : ℝ) else 0)
       ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1,
         b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), n, ω])
-      ∂enrichedLaw[N, L] ∂poissonMeasure (N * x.1).toNNReal ∂cascadeLaw(ζ) with hQ
+      ∂enrichedLaw[N, L, ρ] ∂poissonMeasure (N * x.1).toNNReal ∂cascadeLaw(ζ) with hQ
   have hunif := isCompact_comparisonBox.eventually_forall_le_add (half_pos hε) (l := atTop)
     (M := Fintype.card (Fin 2) * (2 * Fintype.card (Fin 2) + 1) * 1 * (N + 4 * ∑' p, b p ^ 2) +
       2 * 1 * N) (c := ε / 2) (F := fun L x => |Q L x - c|) (S := comparisonBox[r, m, α, H]) ?_
@@ -322,7 +325,7 @@ theorem eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le {N : �
     linarith [hL x hx]
   · filter_upwards [eventually_finset_mem_atTop (fun _ => 0)] with L hL x hx y hy
     have : Nonempty L := ⟨⟨fun _ => 0, hL⟩⟩
-    have h := abs_integral_poisson_gibbs_replica_sub_le_mul_dist (P := cascadeLaw(ζ)) hN hf
+    have h := abs_integral_poisson_gibbs_replica_sub_le_mul_dist (ρ := ρ) (P := cascadeLaw(ζ)) hN hf
       (measurable_truncatedCascadeWeight L) hb hb0 enum hx hy (M := 1)
       (Φ := fun τ : Fin 2 → (Fin N → ℤˣ) × L =>
         if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val).val then (1 : ℝ) else 0)
@@ -336,14 +339,15 @@ leaf weights and the joint law of the pattern count and the disorder, are iterat
 `P` and that joint law. -/
 theorem integral_prod_enrichedGibbs_replica_eq_integral_integral {N : ℕ} {V : Type*}
     [DecidableEq V] {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0)
-    {R : Type*} [Fintype R] (Φ : (R → (Fin N → ℤˣ) × L) → ℝ) :
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0) {R : Type*} [Fintype R]
+    (Φ : (R → (Fin N → ℤˣ) × L) → ℝ) :
     ∫ q, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])
-        ∂(P.prod ((poissonMeasure a).prod enrichedLaw[N, L])) =
+        ∂(P.prod ((poissonMeasure a).prod enrichedLaw[N, L, ρ])) =
       ∫ c, ∫ d, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, h, b, u, d.1, d.2])
-        ∂((poissonMeasure a).prod enrichedLaw[N, L]) ∂P := by
+        ∂((poissonMeasure a).prod enrichedLaw[N, L, ρ]) ∂P := by
   have hm := measurable_integral_pi_count_tilted (R := R) (Θ := fun _ => Φ)
     (fun x => measurable_enrichedEnergy_uncurry hf hw h b u x) fun _ => measurable_const
   obtain ⟨M, hM⟩ := Finite.exists_le fun σ => |Φ σ|
@@ -355,15 +359,16 @@ leaf weights, the Poisson law of the pattern count and the law of the disorder, 
 averages. -/
 theorem integral_prod_enrichedGibbs_replica_eq {N : ℕ} {V : Type*} [DecidableEq V]
     {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0)
-    {R : Type*} [Fintype R] (Φ : (R → (Fin N → ℤˣ) × L) → ℝ) :
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0) {R : Type*} [Fintype R]
+    (Φ : (R → (Fin N → ℤˣ) × L) → ℝ) :
     ∫ q, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])
-        ∂(P.prod ((poissonMeasure a).prod enrichedLaw[N, L])) =
+        ∂(P.prod ((poissonMeasure a).prod enrichedLaw[N, L, ρ])) =
       ∫ c, ∫ n : ℕ, ∫ ω, ∫ τ, Φ τ
           ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, h, b, u, n, ω])
-        ∂enrichedLaw[N, L] ∂poissonMeasure a ∂P := by
+        ∂enrichedLaw[N, L, ρ] ∂poissonMeasure a ∂P := by
   have hm := measurable_integral_pi_count_tilted (R := R) (Θ := fun _ => Φ)
     (fun x => measurable_enrichedEnergy_uncurry hf hw h b u x) fun _ => measurable_const
   obtain ⟨M, hM⟩ := Finite.exists_le fun σ => |Φ σ|
@@ -377,18 +382,19 @@ overlap arrays of the enriched model, the mean of any measurable function `g` of
 `B 0 1` is the annealed Gibbs average of `g` at the overlaps of two replicas. -/
 theorem integral_overlapArray_eq_integral_replica_pair {N : ℕ} {V : Type*} [DecidableEq V]
     {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0)
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0)
     {Λ : Measure (ℕ → ℕ → ℝ × ℝ)} (hΛ : Λ = ((P.prod ((poissonMeasure a).prod
-      enrichedLaw[N, L])).bind fun q => Measure.infinitePi fun _ : ℕ =>
+      enrichedLaw[N, L, ρ])).bind fun q => Measure.infinitePi fun _ : ℕ =>
         enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2]).map
       enrichedOverlapArray[N, r])
     {g : ℝ × ℝ → ℝ} (hg : Measurable g) :
     ∫ B, g (B 0 1) ∂Λ = ∫ q, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
         g (enrichedOverlap[N, r] (τ 0) (τ 1))
         ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])
-        ∂(P.prod ((poissonMeasure a).prod enrichedLaw[N, L])) := by
+        ∂(P.prod ((poissonMeasure a).prod enrichedLaw[N, L, ρ])) := by
   subst hΛ
   rw [integral_map (f := fun B : ℕ → ℕ → ℝ × ℝ => g (B 0 1))
     measurable_enrichedOverlapArray.aemeasurable (hg.comp (by fun_prop)).aestronglyMeasurable]
@@ -403,11 +409,12 @@ count `n ~ Po(a)`, the entry `T 0 1` takes the value `(k + 1) / (r + 1)` with th
 ancestors. -/
 theorem integral_overlapArray_treeOverlap_eq_sum {N : ℕ} {V : Type*} [DecidableEq V]
     {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → L → ℝ}
-    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0)
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0)
     {Λ : Measure (ℕ → ℕ → ℝ × ℝ)} (hΛ : Λ = ((P.prod ((poissonMeasure a).prod
-      enrichedLaw[N, L])).bind fun q => Measure.infinitePi fun _ : ℕ =>
+      enrichedLaw[N, L, ρ])).bind fun q => Measure.infinitePi fun _ : ℕ =>
         enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2]).map
       enrichedOverlapArray[N, r])
     {φ : ℝ → ℝ} (hφ : Measurable φ) :
@@ -415,11 +422,11 @@ theorem integral_overlapArray_treeOverlap_eq_sum {N : ℕ} {V : Type*} [Decidabl
       (∫ c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
           (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
           ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w c, h, b, u, n, ω])
-          ∂enrichedLaw[N, L] ∂poissonMeasure a ∂P -
+          ∂enrichedLaw[N, L, ρ] ∂poissonMeasure a ∂P -
         ∫ c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
           (if k + 1 ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
           ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w c, h, b, u, n, ω])
-          ∂enrichedLaw[N, L] ∂poissonMeasure a ∂P) * φ (((k : ℝ) + 1) / (r + 1)) := by
+          ∂enrichedLaw[N, L, ρ] ∂poissonMeasure a ∂P) * φ (((k : ℝ) + 1) / (r + 1)) := by
   subst hΛ
   rw [integral_map (f := fun B : ℕ → ℕ → ℝ × ℝ => φ (B 0 1).2)
     measurable_enrichedOverlapArray.aemeasurable
@@ -439,19 +446,20 @@ overlap arrays, the entry `T 0 1` has the law of the step path with the partitio
 `0, ζ 0, …, ζ (r - 1), 1` and the values `(i + 1) / (r + 1)`: the hypothesis `hT` of
 `integral_spin_mul_indicator_tree_ge_eq_tail_integral`. -/
 theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
-    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r)) {f : ℝ → ℝ}
-    (hf : Measurable f) {L : ℕ → Finset (Fin r → ℕ)} (hL : ∀ᶠ N in atTop, (L N).Nonempty)
-    (t : ℕ → ℝ) (h : ℕ → Fin (r + 1) → ℝ) (b u : ℕ → ℕ × ℕ → ℝ)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r)) {𝒳 : ℕ → Type*}
+    [∀ N, MeasurableSpace (𝒳 N)] {ρ : ∀ N, Measure (𝒳 N)} [∀ N, IsProbabilityMeasure (ρ N)]
+    {f : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ} (hf : ∀ N σ, Measurable (f N σ)) {L : ℕ → Finset (Fin r → ℕ)}
+    (hL : ∀ᶠ N in atTop, (L N).Nonempty) (t : ℕ → ℝ) (h : ℕ → Fin (r + 1) → ℝ) (b u : ℕ → ℕ × ℕ → ℝ)
     {μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)} (hμ : ∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
       (((cascadeLaw(ζ).prod ((poissonMeasure (N * t N).toNNReal).prod
-        enrichedLaw[N, L N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
-          enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, h N, b N, u N, q.2.1, q.2.2]).map
+        enrichedLaw[N, L N, ρ N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
+          enrichedGibbs[N, f N, truncatedCascadeWeight (L N) q.1, h N, b N, u N, q.2.1, q.2.2]).map
         enrichedOverlapArray[N, r]))
     (hQ : ∀ k ≤ r, Tendsto (fun N => ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L N,
         (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
         ∂(Measure.pi fun _ : Fin 2 =>
-          enrichedGibbs[N, f, truncatedCascadeWeight (L N) u_c, h N, b N, u N, n, ω])
-        ∂enrichedLaw[N, L N] ∂poissonMeasure (N * t N).toNNReal ∂cascadeLaw(ζ))
+          enrichedGibbs[N, f N, truncatedCascadeWeight (L N) u_c, h N, b N, u N, n, ω])
+        ∂enrichedLaw[N, L N, ρ N] ∂poissonMeasure (N * t N).toNNReal ∂cascadeLaw(ζ))
       atTop (𝓝 (if k = 0 then 1 else 1 - ζ (k - 1))))
     {l : Filter ℕ} [l.NeBot] (hl : l ≤ atTop) {ν : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)}
     (hν : Tendsto μ l (𝓝 ν)) :
@@ -464,8 +472,8 @@ theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p 
   set Q := fun (N k : ℕ) => ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L N,
     (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
     ∂(Measure.pi fun _ : Fin 2 =>
-      enrichedGibbs[N, f, truncatedCascadeWeight (L N) u_c, h N, b N, u N, n, ω])
-    ∂enrichedLaw[N, L N] ∂poissonMeasure (N * t N).toNNReal ∂cascadeLaw(ζ) with hQdef
+      enrichedGibbs[N, f N, truncatedCascadeWeight (L N) u_c, h N, b N, u N, n, ω])
+    ∂enrichedLaw[N, L N, ρ N] ∂poissonMeasure (N * t N).toNNReal ∂cascadeLaw(ζ) with hQdef
   have hQ' : ∀ k ≤ r + 1, Tendsto (fun N => Q N k) atTop
       (𝓝 (1 - cascadePartition[r, ζ] k)) := fun k hk => by
     rcases Nat.lt_or_eq_of_le hk with hk | rfl
@@ -488,8 +496,8 @@ theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p 
       have := Finset.mem_range.1 hk; omega)) (Nat.le_succ k))
   · filter_upwards [hL] with N hne φ
     have : Nonempty (L N) := hne.to_subtype
-    rw [hμ N, integral_overlapArray_treeOverlap_eq_sum hf (measurable_truncatedCascadeWeight (L N))
-      (h N) (b N) (u N) _ rfl φ.continuous.measurable]
+    rw [hμ N, integral_overlapArray_treeOverlap_eq_sum (hf N)
+      (measurable_truncatedCascadeWeight (L N)) (h N) (b N) (u N) _ rfl φ.continuous.measurable]
     push_cast
     rfl
 
@@ -512,11 +520,12 @@ choice of the paper, `b_j = √N N^{-1/16} 2^{-j}`, `pen_j = 2^{-j}` and `s = N^
 defect of order `N^{-1/8}`. -/
 theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
     {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
-    (hmono : StrictMonoOn ζ (Set.Iio r)) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
-    (hC : ∀ y, |f y| ≤ C) {b : ℕ → ℕ × ℕ → ℝ} (hb : ∀ N, Summable (b N))
-    (hb0 : ∀ N p, 0 ≤ b N p) (q : ℕ → Fin (r + 1) → ℝ) (S_q V_q δ : ℕ → ℝ) {m : ℕ → ℕ}
-    (enum : ∀ N, Fin (m N) ↪ ℕ × ℕ) {pen : ℕ → ℕ × ℕ → ℝ} (hpen : ∀ N p, 0 ≤ pen N p)
-    {α H : ℝ} {s ε : ℕ → ℝ} (hε : ∀ N, 0 < ε N)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) {𝒳 : ℕ → Type*} [∀ N, MeasurableSpace (𝒳 N)]
+    {ρ : ∀ N, Measure (𝒳 N)} [∀ N, IsProbabilityMeasure (ρ N)] {f : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ}
+    (hf : ∀ N σ, Measurable (f N σ)) {C : ℝ≥0} (hC : ∀ N σ y, |f N σ y| ≤ C) {b : ℕ → ℕ × ℕ → ℝ}
+    (hb : ∀ N, Summable (b N)) (hb0 : ∀ N p, 0 ≤ b N p) (q : ℕ → Fin (r + 1) → ℝ)
+    (S_q V_q δ : ℕ → ℝ) {m : ℕ → ℕ} (enum : ∀ N, Fin (m N) ↪ ℕ × ℕ) {pen : ℕ → ℕ × ℕ → ℝ}
+    (hpen : ∀ N p, 0 ≤ pen N p) {α H : ℝ} {s ε : ℕ → ℝ} (hε : ∀ N, 0 < ε N)
     (hpair : ∀ p : ℕ × ℕ, 0 < p.1 + p.2 → ∀ᶠ N in atTop, p ∈ Set.range (enum N) ∧
       0 < b N p ∧ 0 < pen N p ∧ 0 < s N ∧ s N ≤ 1 / 2 ∧
       2 * (∑' p, b N p ^ 2) / N ≤ pen N p * (1 / 2 - s N) ^ 2)
@@ -530,12 +539,12 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
         (N ≠ 0 → ∫ u_c, -Real.log (∑ β ∈ L N, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1)) ∧
       ∀ x : ∀ N, ℝ × (Fin (r + 1) → ℝ) × (Fin (m N) → ℝ),
       (∀ N, x N ∈ comparisonBox[r, m N, α, H]) →
-      (∀ N, IsMinOn (cascadeComparisonFunctional (N := N) ζ (L N) f (b N) (q N) (S_q N) (V_q N)
+      (∀ N, IsMinOn (cascadeComparisonFunctional (ρ N) ζ (L N) (f N) (b N) (q N) (S_q N) (V_q N)
         (δ N) (enum N) (pen N ∘ enum N)) comparisonBox[r, m N, α, H] (x N)) →
       ∀ μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), (∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
         (((cascadeLaw(ζ).prod ((poissonMeasure (N * (x N).1).toNNReal).prod
-          enrichedLaw[N, L N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
-            enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
+          enrichedLaw[N, L N, ρ N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
+            enrichedGibbs[N, f N, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
               extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
           enrichedOverlapArray[N, r])) →
       ∀ (l : Filter ℕ) [l.NeBot], l ≤ atTop → ∀ ν, Tendsto μ l (𝓝 ν) →
@@ -559,12 +568,13 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
       (tendsto_integral_neg_log_sum_cascadeWeight hζ0 hζ1 hmono).eventually
         (eventually_le_nhds one_pos)
     obtain ⟨L₀, hL₀⟩ := ((eventually_finset_mem_atTop (fun _ => 0)).and (hpen_ev.and
-      ((eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le (N := N) hN hζ0
-        hζ1 hmono hf hC (hb N) (hb0 N) (q N) (S_q N) (V_q N) (δ N) (enum N)
+      ((eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le (ρ := ρ N) hN hζ0
+        hζ1 hmono (hf N) (hC N) (hb N) (hb0 N) (q N) (S_q N) (V_q N) (δ N) (enum N)
         (pen := pen N ∘ enum N) (fun _ => hpen N _) (hε N) (α := α) (H := H)).and
       ((eventually_all_finite (Set.finite_Iic r)).2 fun k hk =>
-        eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le hN hζ0 hζ1 hmono hf
-          hC (hb N) (hb0 N) (enum N) (α := α) (H := H) (ε := 1 / ((N : ℝ) + 1)) (by positivity)
+        eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le (ρ := ρ N) hN hζ0 hζ1
+          hmono (hf N) (hC N) (hb N) (hb0 N) (enum N) (α := α) (H := H) (ε := 1 / ((N : ℝ) + 1))
+            (by positivity)
           k hk)))).exists
     exact ⟨L₀, hL₀.1, fun _ => hL₀.2⟩
   choose L hL using hex
@@ -713,8 +723,10 @@ carried by the Gram arrays with unit diagonal. `tendsto_rpow_perturbation_scalin
 limits for the paper's `a_N = √N N^{-1/16}` and `s_N = N^{-1/4}`. -/
 theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn_dyadic
     {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
-    (hmono : StrictMonoOn ζ (Set.Iio r)) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
-    (hC : ∀ y, |f y| ≤ C) {a s : ℕ → ℝ} {b : ℕ → ℕ × ℕ → ℝ}
+    (hmono : StrictMonoOn ζ (Set.Iio r)) {𝒳 : ℕ → Type*} [∀ N, MeasurableSpace (𝒳 N)]
+    {ρ : ∀ N, Measure (𝒳 N)} [∀ N, IsProbabilityMeasure (ρ N)] {f : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ}
+    (hf : ∀ N σ, Measurable (f N σ)) {C : ℝ≥0} (hC : ∀ N σ y, |f N σ y| ≤ C) {a s : ℕ → ℝ}
+    {b : ℕ → ℕ × ℕ → ℝ}
     (hb : ∀ N p, b N p =
       if Nat.pair p.1 p.2 ∈ Icc 1 N then a N * (1 / 2) ^ Nat.pair p.1 p.2 else 0)
     {pen : ℕ → ℕ × ℕ → ℝ} (hpen : ∀ N p, pen N p = (1 / 2) ^ Nat.pair p.1 p.2)
@@ -729,12 +741,12 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn_dyadic
         (N ≠ 0 → ∫ u_c, -Real.log (∑ β ∈ L N, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1)) ∧
       ∀ x : ∀ N, ℝ × (Fin (r + 1) → ℝ) × (Fin N → ℝ),
       (∀ N, x N ∈ comparisonBox[r, N, α, H]) →
-      (∀ N, IsMinOn (cascadeComparisonFunctional (N := N) ζ (L N) f (b N) (q N) (S_q N) (V_q N)
+      (∀ N, IsMinOn (cascadeComparisonFunctional (ρ N) ζ (L N) (f N) (b N) (q N) (S_q N) (V_q N)
         (δ N) (enum N) (pen N ∘ enum N)) comparisonBox[r, N, α, H] (x N)) →
       ∀ μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), (∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
         (((cascadeLaw(ζ).prod ((poissonMeasure (N * (x N).1).toNNReal).prod
-          enrichedLaw[N, L N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
-            enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
+          enrichedLaw[N, L N, ρ N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
+            enrichedGibbs[N, f N, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
               extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
           enrichedOverlapArray[N, r])) →
       ∀ (l : Filter ℕ) [l.NeBot], l ≤ atTop → ∀ ν, Tendsto μ l (𝓝 ν) →

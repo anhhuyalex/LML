@@ -270,12 +270,15 @@ theorem fullRandomField_assembleFullDisorder (h : Fin (r + 1) → ℝ) (b u : �
 
 /-- The leaf spin partition function as a function of the path marks `θ : Fin r → VertexMark N`,
 given fixed root data `(n, η₀, g)` (pattern count, root Gaussian mark, pattern vectors). -/
-noncomputable def leafSpinPartition (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
-    (n : ℕ) (η₀ : VertexMark N) (g : ℕ → Fin N → ℝ) (θ : Fin r → VertexMark N) : ℝ≥0∞ :=
+noncomputable def leafSpinPartition {𝒳 : Type*} (f : (Fin N → ℤˣ) → 𝒳 → ℝ)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    (n : ℕ) (η₀ : VertexMark N) (g : ℕ → 𝒳) (θ : Fin r → VertexMark N) : ℝ≥0∞ :=
   ENNReal.ofReal (∑ σ : Fin N → ℤˣ,
     Real.exp (-Real.log (2 ^ N) - N * h (Fin.last r) / 2 +
       pathRandomField h b u η₀ θ σ +
-      ∑ j ∈ Finset.range n, f patternField[N, σ, g j]))
+      ∑ j ∈ Finset.range n, f σ (g j)))
+
+variable {𝒳 : Type*}
 
 /-- The random field at spin `σ` is jointly measurable in the root mark and the path marks. -/
 theorem measurable_pathRandomField_uncurry (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
@@ -292,8 +295,8 @@ theorem measurable_pathRandomField (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ �
   (measurable_pathRandomField_uncurry h b u σ).comp (f := Prod.mk η₀) measurable_prodMk_left
 
 /-- The leaf spin partition function is jointly measurable in the root mark and the path marks. -/
-theorem measurable_leafSpinPartition_uncurry (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ)
-    (b u : ℕ × ℕ → ℝ) (n : ℕ) (g : ℕ → Fin N → ℝ) :
+theorem measurable_leafSpinPartition_uncurry (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (h : Fin (r + 1) → ℝ)
+    (b u : ℕ × ℕ → ℝ) (n : ℕ) (g : ℕ → 𝒳) :
     Measurable fun p : VertexMark N × (Fin r → VertexMark N) =>
       leafSpinPartition f h b u n p.1 g p.2 := by
   simp only [leafSpinPartition]
@@ -301,15 +304,15 @@ theorem measurable_leafSpinPartition_uncurry (f : ℝ → ℝ) (h : Fin (r + 1) 
     (Finset.measurable_sum _ fun σ _ => Real.measurable_exp.comp ?_)
   exact (measurable_const.add (measurable_pathRandomField_uncurry h b u σ)).add measurable_const
 
-theorem measurable_leafSpinPartition (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
-    (n : ℕ) (η₀ : VertexMark N) (g : ℕ → Fin N → ℝ) :
+theorem measurable_leafSpinPartition (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (h : Fin (r + 1) → ℝ)
+    (b u : ℕ × ℕ → ℝ) (n : ℕ) (η₀ : VertexMark N) (g : ℕ → 𝒳) :
     Measurable (leafSpinPartition f h b u n η₀ g) :=
   (measurable_leafSpinPartition_uncurry f h b u n g).comp (f := Prod.mk η₀) measurable_prodMk_left
 
 /-- The leaf spin partition function along the branch `α` of a tree of vertex marks is measurable
 in the root mark and the tree. -/
-theorem measurable_leafSpinPartition_leafLabel (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ)
-    (b u : ℕ × ℕ → ℝ) (n : ℕ) (g : ℕ → Fin N → ℝ) (α : Fin r → ℕ) :
+theorem measurable_leafSpinPartition_leafLabel (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (h : Fin (r + 1) → ℝ)
+    (b u : ℕ × ℕ → ℝ) (n : ℕ) (g : ℕ → 𝒳) (α : Fin r → ℕ) :
     Measurable fun p : VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N) =>
       leafSpinPartition f h b u n p.1 g (leafLabel p.2 α) :=
   (measurable_leafSpinPartition_uncurry f h b u n g).comp
@@ -317,17 +320,17 @@ theorem measurable_leafSpinPartition_leafLabel (f : ℝ → ℝ) (h : Fin (r + 1
       (p.1, leafLabel p.2 α))
     (measurable_fst.prodMk (measurable_leafLabel measurable_snd α))
 
-theorem leafSpinPartition_pos (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
-    (n : ℕ) (η₀ : VertexMark N) (g : ℕ → Fin N → ℝ) (θ : Fin r → VertexMark N) :
+theorem leafSpinPartition_pos (f : (Fin N → ℤˣ) → 𝒳 → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    (n : ℕ) (η₀ : VertexMark N) (g : ℕ → 𝒳) (θ : Fin r → VertexMark N) :
     0 < leafSpinPartition f h b u n η₀ g θ :=
   ENNReal.ofReal_pos.2 (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)
 
 /-- For almost every root mark `η₀` (under `vertexMarkLaw[N]`), the leaf spin partition function
 has finite `L¹`-integral over the path marks `θ ~ vertexMarkLaw[N]^r`. -/
-theorem ae_lintegral_leafSpinPartition_lt_top (hN : N ≠ 0) {f : ℝ → ℝ}
-    {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+theorem ae_lintegral_leafSpinPartition_lt_top (hN : N ≠ 0) {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    (n : ℕ) (g : ℕ → Fin N → ℝ) :
+    (n : ℕ) (g : ℕ → 𝒳) :
     ∀ᵐ η₀ ∂vertexMarkLaw[N],
       ∫⁻ θ, leafSpinPartition f h b u n η₀ g θ
         ∂(Measure.pi fun _ : Fin r => vertexMarkLaw[N]) < ∞ := by
@@ -365,8 +368,8 @@ theorem ae_lintegral_leafSpinPartition_lt_top (hN : N ≠ 0) {f : ℝ → ℝ}
       lintegral_map hmeas_prod hmp_path.measurable]
     have hpat_le : ∀ σ : Fin N → ℤˣ,
         ∑ j ∈ Finset.range n,
-          f patternField[N, σ, g j] ≤ n * (C : ℝ) :=
-      fun σ => (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (hC _)).trans (by simp)
+          f σ (g j) ≤ n * (C : ℝ) :=
+      fun σ => (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (hC _ _)).trans (by simp)
     let c₀ : ℝ := -Real.log (2 ^ N) - N * h (Fin.last r) / 2 + n * (C : ℝ)
     have hpt : ∀ p : VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N),
         leafSpinPartition f h b u n p.1 g (leafLabel p.2 α₀) ≤
@@ -402,6 +405,7 @@ end VertexMarkDecomposition
 section FullCascadeOverlapInvariance
 
 variable {r N : ℕ}
+  {𝒳 : Type*} [MeasurableSpace 𝒳] {ρ : Measure 𝒳} [IsProbabilityMeasure ρ]
 
 /-- Summing out a finite coordinate `s : S` in a nonnegative two-replica `tsum` over
 `Fin 2 → S × A` when the test `φ : A → A → ℝ` depends only on `A`. -/
@@ -592,24 +596,25 @@ private theorem fullCascade_gibbs_overlap_ge_eq_ennreal_ratio
     (fun _ => Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty) hsum_α rfl k hk]
   exact tsum_congr fun p => by dsimp only [v]; rw [hZ_eq]
 
+omit [MeasurableSpace 𝒳] in
 /-- Almost-sure summability of `x ↦ cascadeWeight(u_c; x.2) * exp(fullLeafEnergy ... x)` for
 fixed `u_c`, `n`, `g`. -/
 private theorem ae_summable_cascadeWeight_mul_exp_fullLeafEnergy (hN : N ≠ 0)
-    {f : ℝ → ℝ} {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     {u_c : (Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞}
     (hcw_pos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u_c; α))
     (hcw_sum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u_c; α)) 1)
-    (n : ℕ) (g : ℕ → Fin N → ℝ) :
+    (n : ℕ) (g : ℕ → 𝒳) :
     ∀ᵐ ω₁ ∂fullDisorderLaw[r, N],
       Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) =>
         cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n (ω₁, g) x) := by
   let P1 := fullDisorderLaw[r, N]
   have hpat_le : ∀ σ : Fin N → ℤˣ,
       ∑ j ∈ Finset.range n,
-        f patternField[N, σ, g j] ≤ n * (C : ℝ) :=
-    fun σ => (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (hC _)).trans (by simp)
+        f σ (g j) ≤ n * (C : ℝ) :=
+    fun σ => (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (hC _ _)).trans (by simp)
   set V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2
   let shift : ℝ := -Real.log (2 ^ N) - N * h (Fin.last r) / 2
   have hG := fun x => hasGaussianLaw_fullRandomField (r := r) hN h0 hm hb hb0 hu x
@@ -654,15 +659,16 @@ private theorem ae_summable_cascadeWeight_mul_exp_fullLeafEnergy (hN : N ≠ 0)
   exact (ae_summable_and_integrable_tsum_of_nonneg
     (fun _ _ => mul_nonneg (hcw_pos _).le (Real.exp_pos _).le) hint_x hsumm_int).1
 
-/-- For every fixed `n : ℕ` and `g : ℕ → Fin N → ℝ`, the cascade-and-disorder average of the
+omit [MeasurableSpace 𝒳] in
+/-- For every fixed `n : ℕ` and `g : ℕ → 𝒳`, the cascade-and-disorder average of the
 full-cascade tree-overlap indicator `1{k ≤ prefixOverlap}` equals `1` if `k = 0` and
 `1 - ζ (k - 1)` if `k ≥ 1`. -/
 private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
-    {f : ℝ → ℝ} {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
-    (n : ℕ) (g : ℕ → Fin N → ℝ) (k : ℕ) (hk : k ≤ r) :
+    (n : ℕ) (g : ℕ → 𝒳) (k : ℕ) (hk : k ≤ r) :
     (∫ u_c, ∫ ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N,
         ∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
           (∏ j : Fin 2,
@@ -799,7 +805,7 @@ and `k ≤ r`, the expected full-cascade Gibbs probability that two independent 
 overlap at least `k` equals `1` if `k = 0` and `1 - ζ (k - 1)` if `k ≥ 1`. -/
 theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
-    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (t : ℝ) (k : ℕ) (hk : k ≤ r) :
@@ -808,12 +814,12 @@ theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
           (cascadeWeight(r, u_c; (τ j).2) * Real.exp (fullLeafEnergy f h b u n ω (τ j))) /
             ∑' x, cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x)) *
         (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0)
-      ∂fullEnrichedLaw[r, N]
+      ∂fullEnrichedLaw[r, N, ρ]
       ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ)) =
       if k = 0 then 1 else 1 - ζ (k - 1) := by
-  set P := fullDisorderLaw[r, N].prod patternSeqLaw[N]
+  set P := fullDisorderLaw[r, N].prod patternSeqLaw[ρ]
   let F : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) → ℕ →
-      (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) → ℝ :=
+      (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳) → ℝ :=
     fun u_c n ω =>
       ∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
         (∏ j : Fin 2,
@@ -821,7 +827,7 @@ theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
             ∑' x, cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x)) *
         (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0)
   have hmeas_F : ∀ n : ℕ, Measurable fun p : (((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
-      ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ))) =>
+      ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳))) =>
       F p.1 n p.2 := fun n => by
     refine Measurable.tsum fun τ => (Finset.measurable_prod _ fun j _ => ?_).mul measurable_const
     have hcw : ∀ α : Fin r → ℕ,
@@ -865,7 +871,7 @@ of the model with the truncated cascade weights share at least `k` ancestors ten
 `k = 0` and to `1 - ζ (k - 1)` if `k ≥ 1`. -/
 theorem tendsto_cascade_treeOverlap_ge (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
-    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (t : ℝ) (k : ℕ) (hk : k ≤ r) :
@@ -874,10 +880,10 @@ theorem tendsto_cascade_treeOverlap_ge (hN : N ≠ 0) {ζ : ℕ → ℝ}
             (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val).val then (1 : ℝ) else 0)
           ∂(Measure.pi fun _ : Fin 2 =>
               enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
-          ∂enrichedLaw[N, L] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))
+          ∂enrichedLaw[N, L, ρ] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))
       atTop (𝓝 (if k = 0 then 1 else 1 - ζ (k - 1))) := by
-  have hlim := tendsto_cascade_integral_gibbs_replica (J := Fin 2) hN hζ0 hζ1 hmono hf hC h0 hm
-    hb hb0 hu t (Φ := fun τ => if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then 1 else 0)
+  have hlim := tendsto_cascade_integral_gibbs_replica (ρ := ρ) (J := Fin 2) hN hζ0 hζ1 hmono hf hC
+    h0 hm hb hb0 hu t (Φ := fun τ => if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then 1 else 0)
     (M := 1) fun _ => by split_ifs <;> norm_num
   rw [fullCascade_treeOverlap_ge_eq hN hζ0 hζ1 hmono hf hC h0 hm hb hb0 hu t k hk] at hlim
   exact hlim

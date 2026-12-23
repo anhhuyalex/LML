@@ -29,6 +29,8 @@ The asymptotic version treats countably many functions at once, along any filter
   given function is near its mean.
 * `MeasureTheory.eventually_sub_le_integral_of_forall_seq`: a lower bound for means from lower
   bounds at good parameters along sequences.
+* `MeasureTheory.eventually_sub_le_integral_of_ae_forall_eventually`: a lower bound for means from
+  the same lower bound at almost every point.
 * `MeasureTheory.exists_forall_tendsto_of_tendsto_integral_abs`: a family of probability spaces
   and countably many functions whose absolute means tend to zero.
 
@@ -310,5 +312,32 @@ theorem eventually_sub_le_integral_of_forall_seq {ι : Type*} {l : Filter ι}
   obtain ⟨j, hj, hδj⟩ := ((hfreq x (fun j => (hx j).1) hxS (ε / 2) (half_pos hε)).and_eventually
     (hδ.eventually_lt_const (half_pos hε))).exists
   linarith [(hx j).2, not_le.1 (hev j).1]
+
+/-- **A lower bound for means from a lower bound at almost every point.** On a probability space let
+`A i` be integrable functions with a common lower bound `m`. Suppose that for almost every `x` and
+every `ε > 0`, `P - ε ≤ A i x` eventually. Then the mean of `A i` is eventually at least `P - ε`.
+This is Fatou's lemma for a filter with a countable basis. -/
+theorem eventually_sub_le_integral_of_ae_forall_eventually {ι X : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
+    {A : ι → X → ℝ} {m P : ℝ} (hA : ∀ᶠ i in l, Integrable (A i) μ)
+    (hm : ∀ᶠ i in l, ∀ᵐ x ∂μ, m ≤ A i x)
+    (h : ∀ᵐ x ∂μ, ∀ ε > 0, ∀ᶠ i in l, P - ε ≤ A i x) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ i in l, P - ε ≤ ∫ x, A i x ∂μ := by
+  have hlim : Tendsto (fun i => ∫ x, min (A i x) P ∂μ) l (𝓝 (∫ _, P ∂μ)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun _ => max |m| |P|)
+      (hA.mono fun i hi => (hi.inf (integrable_const P)).aestronglyMeasurable)
+      (hm.mono fun i hi => hi.mono fun x hx => ?_) (integrable_const _)
+      (h.mono fun x hx => Metric.tendsto_nhds.2 fun δ hδ => (hx _ (half_pos hδ)).mono fun i hi =>
+        ?_)
+    · refine abs_le.2 ⟨?_, (min_le_right _ _).trans ((le_abs_self P).trans (le_max_right _ _))⟩
+      exact le_min ((neg_le_neg (le_max_left _ _)).trans ((neg_abs_le m).trans hx))
+        ((neg_le_neg (le_max_right _ _)).trans (neg_abs_le P))
+    · rw [Real.dist_eq, abs_sub_lt_iff]
+      constructor
+      · linarith [min_le_right (A i x) P]
+      · linarith [le_min hi (by linarith : P - δ / 2 ≤ P)]
+  rw [integral_const, probReal_univ, one_smul] at hlim
+  filter_upwards [hlim.eventually_const_le (sub_lt_self P hε), hA] with i hi hAi
+  exact hi.trans (integral_mono (hAi.inf (integrable_const P)) hAi fun x => min_le_left _ _)
 
 end MeasureTheory

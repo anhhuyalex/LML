@@ -60,7 +60,7 @@ theorem isProbabilityMeasure_perturbedPerceptronOverlapLaw_and_ae_mem (N M : ℕ
   have hG : Measurable fun z : disorder[M, N] => Measure.infinitePi fun _ : ℕ =>
       Measure.count.tilted fun σ : Fin N → ℤˣ => energy[N, f, s, y, σ, z] :=
     Measure.measurable_infinitePi_const
-      (measurable_count_tilted _ (measurable_perturbedPerceptron_energy hf M s y))
+      (measurable_count_tilted _ (measurable_perturbedPerceptron_energy (fun _ => hf) s y))
   have : IsProbabilityMeasure ((patternLaw[M, N].prod tensorField[N]).bind fun z =>
       Measure.infinitePi fun _ : ℕ =>
         Measure.count.tilted fun σ : Fin N → ℤˣ => energy[N, f, s, y, σ, z]) :=
@@ -98,7 +98,7 @@ private theorem isProbabilityMeasure_bind_map_patternArray (N M : ℕ) {f : ℝ 
   have hf2m := (hf1.continuous_deriv (by norm_num)).measurable
   exact isProbabilityMeasure_bind (Measure.measurable_map_of_measurable_of_measurable_uncurry
     (Measure.measurable_infinitePi_const (measurable_count_tilted _
-      (measurable_perturbedPerceptron_energy hf.continuous.measurable _ s y)))
+      (measurable_perturbedPerceptron_energy (fun _ => hf.continuous.measurable) s y)))
         (by fun_prop)).aemeasurable
     (ae_of_all _ fun ω => (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance)
 

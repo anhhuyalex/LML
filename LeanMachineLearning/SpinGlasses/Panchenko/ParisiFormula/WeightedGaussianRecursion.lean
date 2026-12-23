@@ -27,6 +27,7 @@ contains the bounded measurable functions and the Lipschitz functions.
 ## Main declarations
 
 * `SpinGlasses.parisiRecursion`: the recursion.
+* `SpinGlasses.measurable_uncurry_parisiRecursion`: it is measurable in a parameter of `f`.
 * `SpinGlasses.parisiRecursion_le_parisiRecursion`: it is nondecreasing in `f` and in the weights.
 * `SpinGlasses.parisiRecursion_add_const`, `SpinGlasses.abs_parisiRecursion_sub_le`: constants, and
   the contraction in the supremum norm.
@@ -88,12 +89,23 @@ theorem parisiRecursion_add_levels (f : ℝ → ℝ) (n : ℕ) : ∀ (m : ℕ) (
       parisiRecursion_add_levels f n m]
     simp only [show ∀ p, m + p + 1 = m + 1 + p by omega]
 
-/-- The recursion of a measurable function is measurable. -/
-theorem measurable_parisiRecursion (hf : Measurable f) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ),
-    Measurable (parisiRecursion f r ζ δ)
+/-- **The recursion of a jointly measurable family of functions** is jointly measurable in the
+parameter of the family and the starting point. -/
+theorem measurable_uncurry_parisiRecursion {Θ : Type*} [MeasurableSpace Θ] {f : Θ → ℝ → ℝ}
+    (hf : Measurable (Function.uncurry f)) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ),
+    Measurable (Function.uncurry fun θ => parisiRecursion (f θ) r ζ δ)
   | 0, _, _ => hf
-  | r + 1, ζ, δ => measurable_logMeanExp_comp_gaussianReal
-      (measurable_parisiRecursion hf r (fun p => ζ (p + 1)) fun p => δ (p + 1)) (ζ 0) (δ 0)
+  | r + 1, ζ, δ => measurable_logMeanExp_prod_right (μ := gaussianReal 0 1)
+      (F := fun (p : Θ × ℝ) y => parisiRecursion (f p.1) r (fun p => ζ (p + 1))
+        (fun p => δ (p + 1)) (p.2 + δ 0 * y))
+      ((measurable_uncurry_parisiRecursion hf r (fun p => ζ (p + 1)) fun p => δ (p + 1)).comp
+        (by fun_prop : Measurable fun p : (Θ × ℝ) × ℝ => (p.1.1, p.1.2 + δ 0 * p.2))) (ζ 0)
+
+/-- The recursion of a measurable function is measurable. -/
+theorem measurable_parisiRecursion (hf : Measurable f) (r : ℕ) (ζ δ : ℕ → ℝ) :
+    Measurable (parisiRecursion f r ζ δ) :=
+  (measurable_uncurry_parisiRecursion (f := fun _ : Unit => f) (hf.comp measurable_snd) r ζ δ).comp
+    (measurable_prodMk_left (x := ()))
 
 /-- The recursion preserves linear growth. -/
 theorem isBigO_parisiRecursion (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) :

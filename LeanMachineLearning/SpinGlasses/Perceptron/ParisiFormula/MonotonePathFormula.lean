@@ -218,17 +218,23 @@ theorem isingEntropy_eq_iSup_isMonotonePath (hq : IntervalIntegrable q volume 0 
 
 /-! ### The variational value -/
 
-/-- **The infimum over monotone paths is the infimum over step paths** (Theorem 2.3, the right side
-of Eq. (2.9)), in `[-∞, ∞]`, for every measurable function of linear growth and every `α`. -/
-theorem iInf_isMonotonePath_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (α : ℝ) :
+/-- **The infimum over monotone paths is the infimum over step paths** in
+`[-∞, ∞]`, for any energy functional `W` on monotone paths that is the continuous extension, for the
+`L¹` distance, of its values `V` at step paths. -/
+theorem iInf_isMonotonePath_eq_of_tendsto {V : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ} {W : (ℝ → ℝ) → ℝ}
+    (hVW : ∀ k ζ p, IsStepPath k ζ p → p k ≤ 1 → W (stepPath k ζ p) = V k ζ p)
+    (hW : ∀ q, IsMonotonePath 1 q → ∀ (k : ℕ → ℕ) (ζ p : ℕ → ℕ → ℝ),
+      (∀ n, IsStepPath (k n) (ζ n) (p n)) → (∀ n, p n (k n) ≤ 1) →
+      Tendsto (fun n => ∫ u in (0 : ℝ)..1, |stepPath (k n) (ζ n) (p n) u - q u|) atTop (𝓝 0) →
+      Tendsto (fun n => V (k n) (ζ n) (p n)) atTop (𝓝 (W q))) :
     (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
-      ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q) =
+      ((W q : ℝ) : EReal) + isingEntropy q) =
     ⨅ (k : ℕ) (ζ : ℕ → ℝ) (p : ℕ → ℝ) (_ : IsStepPath k ζ p) (_ : p k ≤ 1),
-      ((α * stepPathRecursion f 1 k ζ p : ℝ) : EReal) + isingEntropy (stepPath k ζ p) := by
+      ((V k ζ p : ℝ) : EReal) + isingEntropy (stepPath k ζ p) := by
   refine le_antisymm (le_iInf₂ fun k ζ => le_iInf₂ fun p hp => le_iInf fun hp1 => ?_)
     (le_iInf₂ fun q hq => ?_)
   · refine iInf₂_le_of_le (stepPath k ζ p) (hp.isMonotonePath hp1) ?_
-    rw [monotonePathRecursion_stepPath hf hO hp hp1]
+    rw [hVW k ζ p hp hp1]
   rcases eq_top_or_lt_top (isingEntropy q) with ht | ht
   · rw [ht, EReal.coe_add_top]
     exact le_top
@@ -237,12 +243,24 @@ theorem iInf_isMonotonePath_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + 
   obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
   rw [← EReal.coe_add]
   refine ge_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp
-    (((tendsto_stepPathRecursion_monotonePathRecursion hf hO hq (fun n => (hr n).1)
-      (fun n => (hr n).2.1) hlr).const_mul α).add_const s)) fun n => ?_
+    ((hW q hq _ _ _ (fun n => (hr n).1)
+      (fun n => (hr n).2.1) hlr).add_const s)) fun n => ?_
   refine (iInf₂_le_of_le _ _ (iInf₂_le_of_le _ (hr n).1 (iInf_le_of_le (hr n).2.1 le_rfl))).trans ?_
   rw [Function.comp_apply, EReal.coe_add, hs]
   exact add_le_add_right (isingEntropy_mono (hr n).1.monotone_stepPath.intervalIntegrable
     hq.intervalIntegrable (hr n).2.2) _
+
+/-- **The infimum over monotone paths is the infimum over step paths** (Theorem 2.3, the right side
+of Eq. (2.9)), in `[-∞, ∞]`, for every measurable function of linear growth and every `α`. -/
+theorem iInf_isMonotonePath_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (α : ℝ) :
+    (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+      ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q) =
+    ⨅ (k : ℕ) (ζ : ℕ → ℝ) (p : ℕ → ℝ) (_ : IsStepPath k ζ p) (_ : p k ≤ 1),
+      ((α * stepPathRecursion f 1 k ζ p : ℝ) : EReal) + isingEntropy (stepPath k ζ p) :=
+  iInf_isMonotonePath_eq_of_tendsto
+    (fun _ _ _ hp hp1 => by rw [monotonePathRecursion_stepPath hf hO hp hp1])
+    fun _ hq _ _ _ hp hp1 hlim =>
+      (tendsto_stepPathRecursion_monotonePathRecursion hf hO hq hp hp1 hlim).const_mul α
 
 /-- **The variational value is the infimum over monotone paths** `q : (0, 1) → [0, 1]`, as in
 Theorem 2.3, Eq. (2.9). -/

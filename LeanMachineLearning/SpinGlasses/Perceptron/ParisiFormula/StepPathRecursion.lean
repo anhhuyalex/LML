@@ -398,4 +398,12 @@ theorem abs_stepPathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x
     (ζ q : ℕ → ℝ) : |stepPathRecursion f T k ζ q| ≤ C :=
   abs_parisiRecursion_le hf hC _ _ _ _
 
+/-- The value of a path is a measurable function of a parameter of the terminal function. -/
+theorem measurable_stepPathRecursion_left {Θ : Type*} [MeasurableSpace Θ] {f : Θ → ℝ → ℝ}
+    (hf : Measurable (Function.uncurry f)) (T : ℝ) (k : ℕ) (ζ q : ℕ → ℝ) :
+    Measurable fun θ => stepPathRecursion (f θ) T k ζ q :=
+  (measurable_uncurry_parisiRecursion hf (k + 1) ζ
+    fun p => √(Function.update q (k + 1) T (p + 1) - q p)).comp
+      (measurable_prodMk_right (y := (0 : ℝ)))
+
 end SpinGlasses

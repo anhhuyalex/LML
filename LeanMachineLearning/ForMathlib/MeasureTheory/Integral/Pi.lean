@@ -22,6 +22,8 @@ public import Statlib.ForMathlib.MeasureTheory.Integral.Pi
 * `MeasureTheory.measurePreserving_comp_equiv_symm`, `MeasureTheory.integral_pi_comp_equiv`:
   relabelling the coordinates of an i.i.d. configuration along an equivalence `ι ≃ ι'` of index
   types preserves its law and does not change the integral.
+* `MeasureTheory.integral_pi_prod_prod`: for independent pairs `(a i, b i)`, the integral over the
+  `b i` can be calculated first.
 
 These hold for σ-finite base measures and functions valued in any real normed space.
 
@@ -138,5 +140,23 @@ theorem integral_pi_map {ι V : Type*} [Fintype ι] {α β : ι → Type*} [∀ 
   rw [← Measure.pi_map_pi fun i => (hψ i).aemeasurable] at hG ⊢
   exact integral_map (measurable_pi_iff.2 fun i =>
     (hψ i).comp (measurable_pi_apply i)).aemeasurable hG
+
+/-- **Independent pairs, and an independent variable.** For independent pairs `(a i, b i)` with the
+law `ν ⊗ ρ`, the integral can be calculated with fixed `a i` first. -/
+theorem integral_pi_prod_prod {ι α β T V : Type*} [Fintype ι] [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace T] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (ν : Measure α) [SigmaFinite ν] (ρ : Measure β) [SigmaFinite ρ] (τ : Measure T) [SFinite τ]
+    {F : (ι → α × β) × T → V}
+    (hF : Integrable F ((Measure.pi fun _ : ι => ν.prod ρ).prod τ)) :
+    ∫ w, F w ∂((Measure.pi fun _ : ι => ν.prod ρ).prod τ) =
+      ∫ a, ∫ z, F (fun i => (a i, z.1 i), z.2) ∂((Measure.pi fun _ : ι => ρ).prod τ)
+        ∂(Measure.pi fun _ : ι => ν) := by
+  have h := (((measurePreserving_arrowProdEquivProdArrow α β ι (fun _ => ν) fun _ => ρ).symm
+    (MeasurableEquiv.arrowProdEquivProdArrow α β ι)).prod (MeasurePreserving.id τ)).comp
+      ((measurePreserving_prodAssoc (Measure.pi fun _ : ι => ν) (Measure.pi fun _ : ι => ρ)
+        τ).symm MeasurableEquiv.prodAssoc)
+  rw [← h.map_eq, integral_map h.measurable.aemeasurable
+    (h.map_eq.symm ▸ hF.aestronglyMeasurable)]
+  exact integral_prod _ (h.integrable_comp_of_integrable hF)
 
 end MeasureTheory
