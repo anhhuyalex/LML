@@ -382,6 +382,125 @@ theorem spikeNishiFreeEntropy_eq_spikeRSFreeEntropy (μ : Measure ℝ) (lam m : 
   rw [spikeNishiFreeEntropy_def, spikeRSFreeEntropy_def]
   ring
 
+/-- The integrand of the `n`-replica representation of `Z_B ^ n`, with `s² = lam / N`. -/
+private def replicaWeight {n : ℕ} (s : ℝ) (x₀ : ι → ℝ) (xs : Fin n → ι → ℝ)
+    (ξ : SymPairs ι → ℝ) : ℝ :=
+  exp (∑ p : SymPairs ι,
+    (s * ξ p * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) -
+      s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
+      s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) * x₀ p.val.1 * x₀ p.val.2))
+
+private theorem spikeWignerZ_pow_eq_integral_replicaWeight (μ : Measure ℝ) [SigmaFinite μ]
+    (lam : ℝ) (n : ℕ) (x₀ : ι → ℝ) (ξ : SymPairs ι → ℝ) :
+    spikeWignerZ μ lam x₀ ξ ^ n =
+      ∫ xs : Fin n → ι → ℝ, replicaWeight (√(lam / (Fintype.card ι : ℝ))) x₀ xs ξ
+        ∂Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ := by
+  set s := √(lam / (Fintype.card ι : ℝ)) with hs
+  rw [spikeWignerZ_def]
+  have h1 := integral_fintype_prod_eq_pow (μ := Measure.pi fun _ : ι => μ) (ι := Fin n)
+    (f := fun x => exp (∑ k, ((spikeWignerSignal lam x₀ k + ξ k) * spikeWignerSignal lam x k -
+        spikeWignerSignal lam x k ^ 2 / 2)))
+  simp only [Fintype.card_fin] at h1
+  rw [← h1]
+  refine integral_congr_ae (.of_forall fun xs => ?_)
+  dsimp only [replicaWeight]
+  rw [← Real.exp_sum]
+  simp only [spikeWignerSignal_def, ← hs]
+  congr 1; rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  calc ∑ α : Fin n,
+          ((s * x₀ p.val.1 * x₀ p.val.2 + ξ p) * (s * xs α p.val.1 * xs α p.val.2) -
+            (s * xs α p.val.1 * xs α p.val.2) ^ 2 / 2)
+      = ∑ α : Fin n, (s * ξ p * (xs α p.val.1 * xs α p.val.2) -
+          s ^ 2 / 2 * (xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
+          s ^ 2 * (xs α p.val.1 * xs α p.val.2) * (x₀ p.val.1 * x₀ p.val.2)) :=
+        Finset.sum_congr rfl fun α _ => by ring
+    _ = _ := by
+        simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+        rw [← Finset.mul_sum, ← Finset.mul_sum, ← Finset.sum_mul, ← Finset.mul_sum]
+        ring
+
+/-- For replicas bounded by `R`, the replica weight grows at most exponentially in the noise. -/
+private theorem replicaWeight_le {n : ℕ} {s R : ℝ} (hs : 0 ≤ s) (hR : 0 ≤ R) (x₀ : ι → ℝ)
+    {xs : Fin n → ι → ℝ} (hxs : ∀ α i, |xs α i| ≤ R) (ξ : SymPairs ι → ℝ) :
+    replicaWeight s x₀ xs ξ ≤
+      exp (∑ p : SymPairs ι, s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2|) *
+        ∏ p : SymPairs ι, exp (s * (n : ℝ) * R ^ 2 * |ξ p|) := by
+  rw [replicaWeight, ← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
+  refine exp_le_exp.2 (Finset.sum_le_sum fun p _ => ?_)
+  set c := ∑ α : Fin n, xs α p.val.1 * xs α p.val.2 with hc
+  have hsum_bd : |c| ≤ (n : ℝ) * R ^ 2 := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    have hb (α : Fin n) : |xs α p.val.1 * xs α p.val.2| ≤ R ^ 2 := by
+      rw [abs_mul, sq]
+      exact mul_le_mul (hxs α p.val.1) (hxs α p.val.2) (abs_nonneg _) hR
+    exact (Finset.sum_le_sum fun α _ => hb α).trans_eq (by simp)
+  have hsq_nn : 0 ≤ s ^ 2 / 2 * ∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2 :=
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => by positivity)
+  have h1 : s * ξ p * c ≤ s * (n : ℝ) * R ^ 2 * |ξ p| := by
+    calc s * ξ p * c ≤ |s * ξ p * c| := le_abs_self _
+      _ = s * |ξ p| * |c| := by rw [abs_mul, abs_mul, abs_of_nonneg hs]
+      _ ≤ s * |ξ p| * ((n : ℝ) * R ^ 2) := by gcongr
+      _ = _ := by ring
+  have h2 : s ^ 2 * c * x₀ p.val.1 * x₀ p.val.2 ≤
+      s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2| := by
+    calc _ = s ^ 2 * c * (x₀ p.val.1 * x₀ p.val.2) := by ring
+      _ ≤ |s ^ 2 * c * (x₀ p.val.1 * x₀ p.val.2)| := le_abs_self _
+      _ = s ^ 2 * |c| * |x₀ p.val.1 * x₀ p.val.2| := by
+          rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg s)]
+      _ ≤ s ^ 2 * ((n : ℝ) * R ^ 2) * |x₀ p.val.1 * x₀ p.val.2| := by gcongr
+      _ = _ := by ring
+  linarith
+
+private theorem integrable_replicaWeight_prod (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {n : ℕ} {s R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) (x₀ : ι → ℝ) :
+    Integrable (fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) => replicaWeight s x₀ q.2 q.1)
+      ((Measure.pi fun _ : SymPairs ι => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ)) := by
+  have hR : 0 ≤ R := nonneg_of_ae_abs_le hμ
+  have hae : ∀ᵐ xs ∂Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ,
+      ∀ α : Fin n, ∀ i : ι, |xs α i| ≤ R :=
+    Measure.ae_forall_pi_of_ae _ (Measure.ae_forall_pi_of_ae μ hμ)
+  have hxi : Integrable (fun ξ : SymPairs ι → ℝ =>
+      ∏ p : SymPairs ι, exp (s * (n : ℝ) * R ^ 2 * |ξ p|))
+      (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1) :=
+    Integrable.fintype_prod (μ := fun _ : SymPairs ι => gaussianReal 0 1)
+      (f := fun _ z => exp (s * (n : ℝ) * R ^ 2 * |z|)) fun _ =>
+      integrable_exp_mul_abs (X := fun z : ℝ => z) (integrable_exp_mul_gaussianReal _)
+        (integrable_exp_mul_gaussianReal _)
+  refine ((hxi.const_mul (exp (∑ p : SymPairs ι,
+      s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2|))).comp_fst _).mono'
+    (Measurable.aestronglyMeasurable (by unfold replicaWeight; fun_prop)) ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae hae] with q hq
+  rw [replicaWeight, Real.norm_of_nonneg (exp_pos _).le]
+  exact replicaWeight_le hs hR x₀ hq q.1
+
+/-- The Gaussian integral of the replica weight over the noise. -/
+private theorem integral_replicaWeight {n : ℕ} (s : ℝ) (x₀ : ι → ℝ) (xs : Fin n → ι → ℝ) :
+    ∫ ξ, replicaWeight s x₀ xs ξ ∂Measure.pi (fun _ : SymPairs ι => gaussianReal 0 1) =
+      exp (∑ p : SymPairs ι,
+        (s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) ^ 2 -
+          s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
+          s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) * x₀ p.val.1 * x₀ p.val.2)) := by
+  set c : SymPairs ι → ℝ := fun p => ∑ α : Fin n, xs α p.val.1 * xs α p.val.2 with hc
+  set d : SymPairs ι → ℝ := fun p =>
+    -(s ^ 2 / 2) * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
+      s ^ 2 * c p * x₀ p.val.1 * x₀ p.val.2 with hd
+  have hfac (ξ : SymPairs ι → ℝ) : replicaWeight s x₀ xs ξ =
+      exp (∑ p : SymPairs ι, d p) * ∏ p : SymPairs ι, exp (s * c p * ξ p) := by
+    rw [replicaWeight, ← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
+    exact congrArg Real.exp (Finset.sum_congr rfl fun p _ => by simp only [hd, hc]; ring)
+  have hmgf (p : SymPairs ι) :
+      ∫ z, exp (s * c p * z) ∂gaussianReal 0 1 = exp (s ^ 2 / 2 * c p ^ 2) := by
+    refine (congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) (s * c p)).trans ?_
+    rw [NNReal.coe_one]; ring_nf
+  simp_rw [hfac, integral_const_mul]
+  rw [integral_fintype_prod_eq_prod (μ := fun _ : SymPairs ι => gaussianReal 0 1)
+    (f := fun p z => Real.exp (s * c p * z))]
+  simp_rw [hmgf]
+  rw [← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
+  exact congrArg Real.exp (Finset.sum_congr rfl fun p _ => by simp only [hd, hc]; ring)
+
 /-- **Exact integer-`n` moment identity (Section 8.3, step (a)):** for a bounded prior `μ`,
 any `n : ℕ`, and fixed ground truth `x₀`, the Gaussian expectation of `Z_B(lam, x₀, ξ)^n` equals
 `∫ ∏_{α < n} μ^ι(dx^α) exp (∑_{i ≤ j} [(lam / (2 N)) (∑_α x^α_i x^α_j)²
@@ -398,158 +517,14 @@ theorem integral_pow_spikeWignerZ (μ : Measure ℝ) [IsProbabilityMeasure μ]
             lam / (Fintype.card ι : ℝ) *
               (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) * x₀ p.val.1 * x₀ p.val.2))
         ∂Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ := by
-  set ν := Measure.pi fun _ : ι => μ
-  set νn := Measure.pi fun _ : Fin n => ν
-  set Pξ := Measure.pi fun _ : SymPairs ι => gaussianReal 0 1
-  set s := √(lam / (Fintype.card ι : ℝ))
-  have hs_sq : s ^ 2 = lam / (Fintype.card ι : ℝ) := sq_sqrt (by positivity)
-  have hR : 0 ≤ R := nonneg_of_ae_abs_le hμ
-  -- Rewrite Z^n as an n-replica integral.
-  let F : (Fin n → ι → ℝ) → (SymPairs ι → ℝ) → ℝ := fun xs ξ =>
-    exp (∑ p : SymPairs ι,
-      (s * ξ p * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) -
-        s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
-        s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) * x₀ p.val.1 * x₀ p.val.2))
-  have hpow (ξ : SymPairs ι → ℝ) : spikeWignerZ μ lam x₀ ξ ^ n = ∫ xs, F xs ξ ∂νn := by
-    rw [spikeWignerZ_def]
-    have h1 := integral_fintype_prod_eq_pow (μ := ν) (ι := Fin n)
-      (f := fun x => exp (∑ k, ((spikeWignerSignal lam x₀ k + ξ k) * spikeWignerSignal lam x k -
-          spikeWignerSignal lam x k ^ 2 / 2)))
-    simp only [Fintype.card_fin] at h1
-    rw [← h1]
-    refine integral_congr_ae (.of_forall fun xs => ?_)
-    dsimp only
-    rw [← Real.exp_sum]
-    simp only [F, spikeWignerSignal_def]
-    congr 1; rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    calc ∑ α : Fin n,
-            ((s * x₀ p.val.1 * x₀ p.val.2 + ξ p) * (s * xs α p.val.1 * xs α p.val.2) -
-              (s * xs α p.val.1 * xs α p.val.2) ^ 2 / 2)
-        = ∑ α : Fin n, (s * ξ p * (xs α p.val.1 * xs α p.val.2) -
-            s ^ 2 / 2 * (xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
-            s ^ 2 * (xs α p.val.1 * xs α p.val.2) * (x₀ p.val.1 * x₀ p.val.2)) :=
-          Finset.sum_congr rfl fun α _ => by ring
-      _ = s * ξ p * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) -
-            s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
-            s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) * x₀ p.val.1 * x₀ p.val.2 := by
-          simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
-          rw [← Finset.mul_sum, ← Finset.mul_sum, ← Finset.sum_mul, ← Finset.mul_sum]
-          ring
-  simp_rw [hpow]
-  -- Swap integrals via Tonelli/Fubini (bounded in xs, exponential-linear in ξ).
-  have hα : ∀ᵐ x ∂ν, ∀ i : ι, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
-  have hνn_ae : ∀ᵐ xs ∂νn, ∀ α : Fin n, ∀ i : ι, |xs α i| ≤ R := Measure.ae_forall_pi_of_ae ν hα
-  set C₀ : ℝ := ∑ p : SymPairs ι, s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2|
-  set A : ℝ := s * (n : ℝ) * R ^ 2
-  have hF_le (xs : Fin n → ι → ℝ) (hxs : ∀ α i, |xs α i| ≤ R) (ξ : SymPairs ι → ℝ) :
-      F xs ξ ≤ exp C₀ * ∏ p : SymPairs ι, exp (A * |ξ p|) := by
-    rw [← Real.exp_sum, ← Real.exp_add]
-    refine exp_le_exp.2 ?_
-    calc ∑ p : SymPairs ι,
-          (s * ξ p * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) -
-            s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
-            s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) * x₀ p.val.1 * x₀ p.val.2)
-        ≤ ∑ p : SymPairs ι,
-            (s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2| + A * |ξ p|) := by
-          refine Finset.sum_le_sum fun p _ => ?_
-          have hsum_bd : |∑ α : Fin n, xs α p.val.1 * xs α p.val.2| ≤ (n : ℝ) * R ^ 2 := by
-            refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-            have hb (α : Fin n) : |xs α p.val.1 * xs α p.val.2| ≤ R ^ 2 := by
-              rw [abs_mul, sq]
-              exact mul_le_mul (hxs α p.val.1) (hxs α p.val.2) (abs_nonneg _) hR
-            exact (Finset.sum_le_sum fun α _ => hb α).trans_eq (by simp)
-          have hsq_nn : 0 ≤ s ^ 2 / 2 * ∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2 :=
-            mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => by positivity)
-          have h1 : s * ξ p * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) ≤ A * |ξ p| := by
-            calc s * ξ p * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2)
-                ≤ |s * ξ p * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2)| := le_abs_self _
-              _ = s * |ξ p| * |∑ α : Fin n, xs α p.val.1 * xs α p.val.2| := by
-                  rw [abs_mul, abs_mul, abs_of_nonneg (sqrt_nonneg _)]
-              _ ≤ s * |ξ p| * ((n : ℝ) * R ^ 2) := by gcongr
-              _ = A * |ξ p| := by ring
-          have h2 : s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) *
-                x₀ p.val.1 * x₀ p.val.2 ≤
-              s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2| := by
-            calc _ = s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) *
-                    (x₀ p.val.1 * x₀ p.val.2) := by ring
-              _ ≤ |s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) *
-                    (x₀ p.val.1 * x₀ p.val.2)| := le_abs_self _
-              _ = s ^ 2 * |∑ α : Fin n, xs α p.val.1 * xs α p.val.2| *
-                    |x₀ p.val.1 * x₀ p.val.2| := by
-                      rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg s)]
-              _ ≤ s ^ 2 * ((n : ℝ) * R ^ 2) * |x₀ p.val.1 * x₀ p.val.2| := by gcongr
-              _ = _ := by ring
-          linarith
-      _ = C₀ + ∑ p : SymPairs ι, A * |ξ p| := Finset.sum_add_distrib
-  have hint_prod : Integrable (fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) => F q.2 q.1)
-      (Pξ.prod νn) := by
-    have hgauss_exp (c : ℝ) : Integrable (fun z : ℝ => exp (c * z)) (gaussianReal 0 1) := by
-      have h := TauCeti.Probability.integral_exp_mul_sub_gaussianReal 0 c 1
-      have h1 : Integrable (fun z => exp (c * z - (0 * c + (1 : ℝ≥0) * c ^ 2 / 2)))
-          (gaussianReal 0 1) :=
-        integrable_of_integral_eq_one h
-      refine (h1.const_mul (exp (0 * c + (1 : ℝ≥0) * c ^ 2 / 2))).congr (.of_forall fun z => ?_)
-      dsimp only
-      rw [← exp_add]; congr 1; ring
-    have hxi_int : Integrable (fun ξ : SymPairs ι → ℝ => ∏ p : SymPairs ι, exp (A * |ξ p|)) Pξ :=
-      Integrable.fintype_prod (μ := fun _ : SymPairs ι => gaussianReal 0 1)
-        (f := fun _ z => exp (A * |z|)) fun _ =>
-        ((hgauss_exp A).add (hgauss_exp (-A))).mono' (by fun_prop) (.of_forall fun z => by
-          rw [Real.norm_of_nonneg (exp_pos _).le]
-          dsimp only [Pi.add_apply]
-          rcases le_or_gt 0 z with hz | hz
-          · rw [abs_of_nonneg hz]; linarith [exp_pos (-A * z)]
-          · rw [abs_of_neg hz, show A * -z = -A * z by ring]; linarith [exp_pos (A * z)])
-    have hFm : Measurable fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) => F q.2 q.1 := by
-      refine Measurable.exp (Finset.measurable_sum Finset.univ fun p _ => ?_)
-      have hcoord (α : Fin n) (i : ι) :
-          Measurable fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) => q.2 α i :=
-        (measurable_pi_apply i).comp ((measurable_pi_apply α).comp measurable_snd)
-      have hsum : Measurable fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) =>
-          ∑ α : Fin n, q.2 α p.val.1 * q.2 α p.val.2 :=
-        Finset.measurable_sum Finset.univ fun α _ =>
-          (hcoord α p.val.1).mul (hcoord α p.val.2)
-      have hsq : Measurable fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) =>
-          ∑ α : Fin n, q.2 α p.val.1 ^ 2 * q.2 α p.val.2 ^ 2 :=
-        Finset.measurable_sum Finset.univ fun α _ =>
-          ((hcoord α p.val.1).pow_const 2).mul ((hcoord α p.val.2).pow_const 2)
-      have hξp : Measurable fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) => q.1 p :=
-        (measurable_pi_apply p).comp measurable_fst
-      exact (((measurable_const.mul hξp).mul hsum).sub (measurable_const.mul hsq)).add
-        (((measurable_const.mul hsum).mul measurable_const).mul measurable_const)
-    refine ((hxi_int.const_mul (exp C₀)).comp_fst νn).mono' hFm.aestronglyMeasurable ?_
-    filter_upwards [Measure.quasiMeasurePreserving_snd.ae hνn_ae] with q hq
-    rw [Real.norm_of_nonneg (exp_pos _).le]
-    exact hF_le q.2 hq q.1
-  rw [integral_integral_swap hint_prod]
+  have hs_sq : √(lam / (Fintype.card ι : ℝ)) ^ 2 = lam / (Fintype.card ι : ℝ) :=
+    sq_sqrt (by positivity)
+  simp_rw [spikeWignerZ_pow_eq_integral_replicaWeight]
+  rw [integral_integral_swap (integrable_replicaWeight_prod μ hμ (sqrt_nonneg _) x₀)]
   refine integral_congr_ae (.of_forall fun xs => ?_)
-  set c_xs : SymPairs ι → ℝ := fun p => ∑ α : Fin n, xs α p.val.1 * xs α p.val.2
-  set d_xs : SymPairs ι → ℝ := fun p =>
-    -(s ^ 2 / 2) * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
-      s ^ 2 * c_xs p * x₀ p.val.1 * x₀ p.val.2
-  have hfac (ξ : SymPairs ι → ℝ) :
-      F xs ξ = exp (∑ p : SymPairs ι, d_xs p) *
-        ∏ p : SymPairs ι, exp (s * c_xs p * ξ p) := by
-    rw [← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
-    exact congrArg Real.exp (Finset.sum_congr rfl fun p _ => by simp only [d_xs, c_xs]; ring)
-  simp_rw [hfac, integral_const_mul]
-  rw [integral_fintype_prod_eq_prod (μ := fun _ : SymPairs ι => gaussianReal 0 1)
-    (f := fun p z => Real.exp (s * c_xs p * z))]
-  have hmgf (p : SymPairs ι) :
-      ∫ z, exp (s * c_xs p * z) ∂gaussianReal 0 1 = exp (s ^ 2 / 2 * c_xs p ^ 2) := by
-    have h := TauCeti.Probability.integral_exp_mul_sub_gaussianReal 0 (s * c_xs p) 1
-    simp only [NNReal.coe_one, zero_mul, one_mul, zero_add, mul_pow] at h
-    calc ∫ z, exp (s * c_xs p * z) ∂gaussianReal 0 1
-        = ∫ z, exp (s ^ 2 * c_xs p ^ 2 / 2) *
-            exp (s * c_xs p * z - s ^ 2 * c_xs p ^ 2 / 2) ∂gaussianReal 0 1 :=
-          integral_congr_ae (.of_forall fun z => by dsimp only; rw [← exp_add]; congr 1; ring)
-      _ = exp (s ^ 2 * c_xs p ^ 2 / 2) * 1 := by rw [integral_const_mul, h]
-      _ = exp (s ^ 2 / 2 * c_xs p ^ 2) := by rw [mul_one]; congr 1; ring
-  simp_rw [hmgf]
-  rw [← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
-  exact congrArg Real.exp (Finset.sum_congr rfl fun p _ => by
-    simp only [d_xs, c_xs, hs_sq]; ring)
+  dsimp only
+  rw [integral_replicaWeight, hs_sq]
+  exact congrArg Real.exp (Finset.sum_congr rfl fun p _ => by ring)
 
 end Models
 

@@ -577,9 +577,10 @@ theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
 
 /-- For `ℛ`, `q(0) = 0`. -/
 theorem scalarChannelOverlap_rademacher_zero : scalarChannelOverlap ℛ 0 = 0 := by
-  simp [scalarChannelOverlap_def]
-  rw [integral_map_rademacher fun x => x]
-  norm_num
+  have h : ∫ x, x ∂(ℛ : Measure ℝ) = 0 := by
+    rw [integral_map_rademacher fun x => x]
+    norm_num
+  simp [scalarChannelOverlap_def, h]
 
 /-- Explicit posterior variance for `ℛ`: `Var(x | y) = 1 - tanh (√s * y)²`. -/
 theorem scalarChannelPosteriorVar_rademacher {s : ℝ} (hs : 0 ≤ s) (y : ℝ) :
@@ -699,10 +700,10 @@ private theorem continuousOn_integral_one_sub_tanh_sq_sq :
     (.of_forall fun p => (by fun_prop : Continuous fun t =>
       (1 - tanh (√t * (√t * p.1 + p.2)) ^ 2) ^ 2).continuousOn)
 
-/-- **Exercise 8.2 (model 1), supercritical existence:** for `1 < lam`, there exists
-`m ∈ Ioo 0 1` solving `m = q(lam * m)` for the Rademacher prior. -/
-theorem exists_pos_rademacher_selfConsistent_of_one_lt {lam : ℝ} (hlam : 1 < lam) :
-    ∃ m ∈ Set.Ioo 0 1, m = scalarChannelOverlap ℛ (lam * m) := by
+/-- Above the threshold `lam = 1`, the Rademacher overlap map lies strictly above the diagonal
+at some point of `(0, 1)`. -/
+private theorem exists_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hlam : 1 < lam) :
+    ∃ m₁, 0 < m₁ ∧ m₁ < 1 ∧ m₁ < scalarChannelOverlap ℛ (lam * m₁) := by
   have hlam0 : 0 < lam := by linarith
   -- q'(t) → 1 as t → 0⁺ by dominated convergence.
   set q' : ℝ → ℝ := fun t =>
@@ -744,6 +745,15 @@ theorem exists_pos_rademacher_selfConsistent_of_one_lt {lam : ℝ} (hlam : 1 < l
       rwa [inv_mul_cancel₀ hlam0.ne'] at this
     have := mul_lt_mul_of_pos_left this hm₁_pos
     linarith
+  exact ⟨m₁, hm₁_pos, hm₁_lt, sub_pos.1 hg1_pos⟩
+
+/-- **Exercise 8.2 (model 1), supercritical existence:** for `1 < lam`, there exists
+`m ∈ Ioo 0 1` solving `m = q(lam * m)` for the Rademacher prior. -/
+theorem exists_pos_rademacher_selfConsistent_of_one_lt {lam : ℝ} (hlam : 1 < lam) :
+    ∃ m ∈ Set.Ioo 0 1, m = scalarChannelOverlap ℛ (lam * m) := by
+  have hlam0 : 0 < lam := by linarith
+  obtain ⟨m₁, hm₁_pos, hm₁_lt, hgt⟩ := exists_lt_scalarChannelOverlap_rademacher hlam
+  have hg1_pos : 0 < scalarChannelOverlap ℛ (lam * m₁) - m₁ := sub_pos.2 hgt
   have hg2_nonpos : scalarChannelOverlap ℛ (lam * 1) - 1 ≤ 0 := by
     linarith [scalarChannelOverlap_rademacher_lt_one (lam * 1)]
   set g : ℝ → ℝ := fun m => scalarChannelOverlap ℛ (lam * m) - m

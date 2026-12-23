@@ -191,7 +191,8 @@ private theorem tendsto_measure_featureRisk_deviation_of_forall
   obtain ⟨B, hB⟩ : ∃ B : ∀ k, (Fin (mm k) → Fin (n0 k) → ℝ) × (Fin (n0 k) → Fin (nn k) → ℝ) → ℝ,
       ∀ k x, B k x = (((Matrix.of x.1 * Matrix.of x.2)ᵀ * (Matrix.of x.1 * Matrix.of x.2))⁻¹ *
           ((Matrix.of x.2)ᵀ * Matrix.of x.2)).trace := ⟨fun k x => _, fun _ _ => rfl⟩
-  refine tendsto_measure_add_mul_deviation
+  simp only [← Real.norm_eq_abs, ← smul_eq_mul σ_sq]
+  refine tendsto_measure_add_smul_deviation
     (fun k => (Measure.pi fun _ : Fin (mm k) =>
       Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin (n0 k) => Measure.pi fun _ : Fin (nn k) => gaussianReal 0 1))
@@ -199,9 +200,10 @@ private theorem tendsto_measure_featureRisk_deviation_of_forall
     ((γ - δ) / (γ * (1 - δ)) * r) (δ / (1 - δ))
     (fun k x => ?_) (fun ε hε => tendsto_measure_featureBias_deviation hδ1 hγ0 hn hnm hnn0 hnn hδ
       hγ θ hθ A hA hε) (fun ε hε => ?_) hε
-  · rw [hA, hB]
+  · rw [hA, hB, smul_eq_mul]
     exact conditionalRisk_of_feature σ_sq (θ k) _ _ (hfe k)
-  · simpa only [hB] using tendsto_measure_featureVariance_deviation hδ1 hn hnm hnn0 hmm hδ hε
+  · simpa only [hB, Real.norm_eq_abs] using
+      tendsto_measure_featureVariance_deviation hδ1 hn hnm hnn0 hmm hδ hε
 
 /-- **Total risk in the sample-bottleneck regime, in probability.** Let `X_k` (`m_k × n₀_k`) and
 `S_k` (`n₀_k × n_k`) be independent Gaussian matrices with `m_k < min {n₀_k, n_k}`, `m_k → ∞`,
@@ -238,7 +240,8 @@ private theorem tendsto_measure_sampleRisk_deviation_of_forall
           (Matrix.of x.1 * Matrix.of x.2)ᵀ) *
         ((Matrix.of x.1 * Matrix.of x.2) * (Matrix.of x.1 * Matrix.of x.2)ᵀ)⁻¹) :=
     ⟨fun k x => _, fun _ _ => rfl⟩
-  refine tendsto_measure_add_mul_deviation
+  simp only [← Real.norm_eq_abs, ← smul_eq_mul σ_sq]
+  refine tendsto_measure_add_smul_deviation
     (fun k => (Measure.pi fun _ : Fin (mm k) =>
       Measure.pi fun _ : Fin (n0 k) => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin (n0 k) => Measure.pi fun _ : Fin (nn k) => gaussianReal 0 1))
@@ -248,7 +251,7 @@ private theorem tendsto_measure_sampleRisk_deviation_of_forall
       (fun k => (hmn0 k).le) hmm hγ' hδ' θ hθ A hA hε) (fun ε hε =>
       tendsto_measure_sampleVariance_deviation hγ hδ hm (fun k => (hmn k).le)
         (fun k => (hmn0 k).le) hmm hγ' hδ' B hB hε) hε
-  rw [hA, hB]
+  rw [hA, hB, smul_eq_mul]
   exact conditionalRisk_of_sample σ_sq (θ k) _ _ (hbr k) (hbr' k)
 
 /-- **Total risk in the ambient-bottleneck regime, in probability.** Let `X_k` (`m_k × n₀_k`) and

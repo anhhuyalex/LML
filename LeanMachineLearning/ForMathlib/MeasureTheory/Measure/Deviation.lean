@@ -18,9 +18,9 @@ If `A` is within `ε/2` of `a₀` and `B` within `ε / (2 (|σ| + 1))` of `b₀`
 two individual deviation events. This is how bias and variance convergence in probability combine
 into convergence of the risk.
 
-The statements hold for statistics valued in a real normed space (`measureReal_norm_sub_ge_le`,
-`measure_add_smul_deviation_le`, `tendsto_measure_add_smul_deviation`); the real versions with
-`|·|` and `*` are corollaries.
+The statements hold for statistics valued in a seminormed module over a seminormed ring with
+bounded scalar action (`measureReal_norm_sub_ge_le`, `measure_add_smul_deviation_le`,
+`tendsto_measure_add_smul_deviation`). Real statistics use `Real.norm_eq_abs` and `smul_eq_mul`.
 -/
 
 @[expose] public section
@@ -45,83 +45,48 @@ theorem measureReal_norm_sub_ge_le {α E : Type*} [MeasurableSpace α] [Seminorm
   have htri := norm_sub_le (X x) (Y x)
   linarith [not_le.mp hX, not_le.mp hY]
 
-/-- A large deviation of a difference forces a deviation of at least one term. The real case of
-`measureReal_norm_sub_ge_le`. -/
-theorem measureReal_abs_sub_ge_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    [IsFiniteMeasure μ] (X Y : α → ℝ) (t : ℝ) :
-    μ.real {x | t ≤ |X x - Y x|} ≤
-      μ.real {x | t / 2 ≤ |X x|} + μ.real {x | t / 2 ≤ |Y x|} := by
-  simpa only [Real.norm_eq_abs] using measureReal_norm_sub_ge_le μ X Y t
-
 /-- **A deviation of `A + σ • B` is a deviation of `A` or of `B`**, for statistics valued in a
-real normed space. No sign condition on `ε` is needed: for `ε ≤ 0` the first event on the right is
-the whole space. -/
-theorem measure_add_smul_deviation_le {α E : Type*} [MeasurableSpace α]
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure α)
-    (A B : α → E) (σ : ℝ) (a₀ b₀ : E) (ε : ℝ) :
+seminormed module with bounded scalar action. No sign condition on `ε` is needed: for `ε ≤ 0` the
+first event on the right is the whole space. -/
+theorem measure_add_smul_deviation_le {α 𝕜 E : Type*} [MeasurableSpace α] [SeminormedRing 𝕜]
+    [SeminormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (μ : Measure α)
+    (A B : α → E) (σ : 𝕜) (a₀ b₀ : E) (ε : ℝ) :
     μ {x | ε ≤ ‖A x + σ • B x - (a₀ + σ • b₀)‖} ≤
-      μ {x | ε / 2 ≤ ‖A x - a₀‖} + μ {x | ε / (2 * (|σ| + 1)) ≤ ‖B x - b₀‖} := by
+      μ {x | ε / 2 ≤ ‖A x - a₀‖} + μ {x | ε / (2 * (‖σ‖ + 1)) ≤ ‖B x - b₀‖} := by
   refine le_trans (measure_mono ?_) (measure_union_le _ _)
   intro x hx
   simp only [Set.mem_ofPred_eq, Set.mem_union] at hx ⊢
   by_contra hnot
   simp only [not_or, not_le] at hnot
   obtain ⟨h1, h2⟩ := hnot
-  have hσ : 0 < |σ| + 1 := by positivity
-  have h3 : |σ| * ‖B x - b₀‖ < ε / 2 := by
-    have : |σ| * ‖B x - b₀‖ ≤ (|σ| + 1) * ‖B x - b₀‖ := by
-      nlinarith [norm_nonneg (B x - b₀), abs_nonneg σ]
-    have h4 : (|σ| + 1) * ‖B x - b₀‖ < ε / 2 := by
-      rw [lt_div_iff₀ (by norm_num : (0 : ℝ) < 2)]
-      have := mul_lt_mul_of_pos_left h2 hσ
-      have e : (|σ| + 1) * (ε / (2 * (|σ| + 1))) = ε / 2 := by field_simp
-      linarith
-    linarith
-  have : ‖A x + σ • B x - (a₀ + σ • b₀)‖ ≤ ‖A x - a₀‖ + |σ| * ‖B x - b₀‖ := by
+  have h3 : ‖σ‖ * ‖B x - b₀‖ ≤ ε / 2 := by
+    calc ‖σ‖ * ‖B x - b₀‖ ≤ (‖σ‖ + 1) * (ε / (2 * (‖σ‖ + 1))) :=
+          mul_le_mul (by linarith) h2.le (norm_nonneg _) (by positivity)
+      _ = ε / 2 := by field_simp
+  have : ‖A x + σ • B x - (a₀ + σ • b₀)‖ ≤ ‖A x - a₀‖ + ‖σ‖ * ‖B x - b₀‖ := by
     calc _ = ‖(A x - a₀) + σ • (B x - b₀)‖ := by rw [smul_sub]; abel_nf
       _ ≤ ‖A x - a₀‖ + ‖σ • (B x - b₀)‖ := norm_add_le _ _
-      _ = _ := by rw [norm_smul, Real.norm_eq_abs]
+      _ ≤ _ := by gcongr; exact norm_smul_le _ _
   linarith
 
-/-- **A deviation of `A + σ B` is a deviation of `A` or of `B`.** The real case of
-`measure_add_smul_deviation_le`. -/
-theorem measure_add_mul_deviation_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    (A B : α → ℝ) (σ a₀ b₀ : ℝ) (ε : ℝ) :
-    μ {x | ε ≤ |A x + σ * B x - (a₀ + σ * b₀)|} ≤
-      μ {x | ε / 2 ≤ |A x - a₀|} + μ {x | ε / (2 * (|σ| + 1)) ≤ |B x - b₀|} := by
-  simpa only [Real.norm_eq_abs, smul_eq_mul] using measure_add_smul_deviation_le μ A B σ a₀ b₀ ε
-
 /-- **Convergence in probability of `A + σ • B`.** If `A_k → a₀` and `B_k → b₀` in probability
-(statistics valued in a real normed space), the sum `R_k = A_k + σ • B_k` converges to
-`a₀ + σ • b₀` in probability. -/
-theorem tendsto_measure_add_smul_deviation {α : ℕ → Type*} [∀ k, MeasurableSpace (α k)]
-    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    (μ : ∀ k, Measure (α k)) (R A B : ∀ k, α k → E) (σ : ℝ) (a₀ b₀ : E)
+(statistics on spaces that may change with `k`, along any filter), the sum `R_k = A_k + σ • B_k`
+converges to `a₀ + σ • b₀` in probability. -/
+theorem tendsto_measure_add_smul_deviation {ι : Type*} {l : Filter ι} {α : ι → Type*}
+    [∀ k, MeasurableSpace (α k)] {𝕜 E : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup E]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    (μ : ∀ k, Measure (α k)) (R A B : ∀ k, α k → E) (σ : 𝕜) (a₀ b₀ : E)
     (hR : ∀ k x, R k x = A k x + σ • B k x)
-    (hA : ∀ ε : ℝ, 0 < ε → Tendsto (fun k => μ k {x | ε ≤ ‖A k x - a₀‖}) atTop (𝓝 0))
-    (hB : ∀ ε : ℝ, 0 < ε → Tendsto (fun k => μ k {x | ε ≤ ‖B k x - b₀‖}) atTop (𝓝 0))
+    (hA : ∀ ε : ℝ, 0 < ε → Tendsto (fun k => μ k {x | ε ≤ ‖A k x - a₀‖}) l (𝓝 0))
+    (hB : ∀ ε : ℝ, 0 < ε → Tendsto (fun k => μ k {x | ε ≤ ‖B k x - b₀‖}) l (𝓝 0))
     {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun k => μ k {x | ε ≤ ‖R k x - (a₀ + σ • b₀)‖}) atTop (𝓝 0) := by
-  have hsum := (hA (ε / 2) (half_pos hε)).add (hB (ε / (2 * (|σ| + 1))) (by positivity))
+    Tendsto (fun k => μ k {x | ε ≤ ‖R k x - (a₀ + σ • b₀)‖}) l (𝓝 0) := by
+  have hsum := (hA (ε / 2) (half_pos hε)).add (hB (ε / (2 * (‖σ‖ + 1))) (by positivity))
   rw [add_zero] at hsum
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
     (Eventually.of_forall fun _ => zero_le) (Eventually.of_forall fun k => ?_)
   have h := measure_add_smul_deviation_le (μ k) (A k) (B k) σ a₀ b₀ ε
   simpa only [hR] using h
-
-/-- **Convergence in probability of `A + σ B`.** If `A_k → a₀` and `B_k → b₀` in probability, the
-sum `R_k = A_k + σ B_k` converges to `a₀ + σ b₀` in probability. The real case of
-`tendsto_measure_add_smul_deviation`. -/
-theorem tendsto_measure_add_mul_deviation {α : ℕ → Type*} [∀ k, MeasurableSpace (α k)]
-    (μ : ∀ k, Measure (α k)) (R A B : ∀ k, α k → ℝ) (σ a₀ b₀ : ℝ)
-    (hR : ∀ k x, R k x = A k x + σ * B k x)
-    (hA : ∀ ε : ℝ, 0 < ε → Tendsto (fun k => μ k {x | ε ≤ |A k x - a₀|}) atTop (𝓝 0))
-    (hB : ∀ ε : ℝ, 0 < ε → Tendsto (fun k => μ k {x | ε ≤ |B k x - b₀|}) atTop (𝓝 0))
-    {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun k => μ k {x | ε ≤ |R k x - (a₀ + σ * b₀)|}) atTop (𝓝 0) := by
-  simpa only [Real.norm_eq_abs, smul_eq_mul] using
-    tendsto_measure_add_smul_deviation μ R A B σ a₀ b₀ (by simpa only [smul_eq_mul] using hR)
-      (by simpa only [Real.norm_eq_abs] using hA) (by simpa only [Real.norm_eq_abs] using hB) hε
 
 section SymmDiffTails
 

@@ -1750,10 +1750,10 @@ so $M=(X^\top X)^{-1}X^\top$, then $MX=I$ and $\operatorname{Tr}(M^\top M)=\oper
 \end{proof}
 
 \begin{lemma}[Deviation of a sum]\label{lem:dd:deviationSum}
-  \lean{MeasureTheory.measure_add_mul_deviation_le,
-        MeasureTheory.tendsto_measure_add_mul_deviation}
+  \lean{MeasureTheory.measure_add_smul_deviation_le,
+        MeasureTheory.tendsto_measure_add_smul_deviation}
   \leanok
-Let $\mu$ be a measure and $R:=A+\sigma B$ with real-valued $A,B$. Then for $\varepsilon>0$,
+Let $\mu$ be a measure and $R:=A+\sigma B$ with real-valued $A,B$ (the Lean statements allow values in a seminormed module). Then for $\varepsilon>0$,
 \[
   \mu\{|R-(a_0+\sigma b_0)|\ge\varepsilon\}\le\mu\{|A-a_0|\ge\tfrac\varepsilon2\}+\mu\Bigl\{|B-b_0|\ge\tfrac\varepsilon{2(|\sigma|+1)}\Bigr\}.
 \]

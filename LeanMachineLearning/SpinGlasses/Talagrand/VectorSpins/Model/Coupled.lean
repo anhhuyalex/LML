@@ -153,8 +153,9 @@ theorem measureReal_abs_log_skCoupledPartition_ratio_sub_freeEnergy_ge_le (N : �
     have heq : (A g - B g) - (a - b) = (A g - a) - (B g - b) := by ring
     rw [heq, inv_mul_eq_div, le_div_iff₀ hNpos]
     simp only [mul_comm]
-  have htail := measureReal_abs_sub_ge_le P (fun g => A g - a) (fun g => B g - b)
+  have htail := measureReal_norm_sub_ge_le P (fun g => A g - a) (fun g => B g - b)
     ((N : ℝ) * y)
+  simp only [Real.norm_eq_abs] at htail
   calc
     _ = P.real {g | (N : ℝ) * y ≤ |(A g - a) - (B g - b)|} := by
       change P.real {g | y ≤ |(N : ℝ)⁻¹ * (A g - B g) -

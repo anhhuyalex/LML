@@ -3573,3 +3573,26 @@ Kept: `gaussianCovMap` is for one real function `f` (monotonicity needs the two 
 same function; no caller for vector values); `f` is bounded with bounded derivative (no caller for
 polynomial growth). `ampStateEvolution` keeps scalar iterates (matrix-valued AMP has no caller).
 
+
+### Duplicates and generalizations, Chapters 12 and 18 (second pass, 23 December)
+
+Octo queries (`repo:anhhuyalex/LML`, served revision `4303d567`): convergence in probability to a
+constant on different probability spaces; expected squared norm of a rank-one spike signal; trace
+and bias of the minimum-norm interpolator.
+
+Done:
+- D3: `Measure/Deviation.lean` had three real-valued copies of its normed-space lemmas
+  (`measureReal_abs_sub_ge_le`, `measure_add_mul_deviation_le`,
+  `tendsto_measure_add_mul_deviation`). They are deleted and the callers use the general ones.
+  The general ones now allow any filter and any seminormed module with bounded scalar action.
+- Proofs over 50 lines split in `SpikeModel.lean`, `SpikeUpperBoundLimit.lean` and
+  `SpikePhaseTransition.lean`.
+
+To do:
+- D4: `TendstoInDistribution.prodMk_of_tendsto_measure_norm_sub_const`
+  (`NTK/Foundations/SlutskyTightness.lean`) is model-independent and belongs in `ForMathlib`.
+
+Kept: `tendsto_measure_add_smul_deviation` is a case of `tendsto_measure_le_edist_prodMk` and
+continuous mapping, but it is stated with norms, as its callers are, and follows from the
+finite-sample bound in one step. The spike mutual information is stated for the Wigner spike only
+(no caller for the Wishart spike).
