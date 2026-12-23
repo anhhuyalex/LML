@@ -196,3 +196,188 @@ The same upper bound holds for the upper tail:
   \uses{thm:hoeffding}
 
 \end{proof}
+
+
+\section{Gordon's inequality and random systems of linear inequalities}\label{sec:gordon}
+
+Write $x_+=\max(x,0)$. For a vector, $x_+$ is taken in each coordinate and $\|\cdot\|$ is the Euclidean
+norm. The letter $z$ denotes a standard Gaussian variable. No model is involved in this section; it is used for
+the spherical perceptron. Gordon's inequality for finite families with one threshold is
+\texttt{TauCeti.Probability.gordon}, in the library Tau Ceti.
+
+\begin{theorem}[Gordon's inequality for a compact index set]\label{thm:gordon-compact}
+  \lean{ProbabilityTheory.measureReal_multivariateGaussian_forall_exists_le_of_covariance,
+        ProbabilityTheory.IsGaussianProcess.measureReal_exists_forall_mem_lt_le,
+        ProbabilityTheory.IsGaussianProcess.measureReal_exists_forall_le_le}
+  \leanok
+Let $I$ be a compact separable space, $J$ a separable space, and let $X$ and $Y$ be centered Gaussian processes on
+$I\times J$, possibly on different probability spaces, such that for all $i\ne i'$ and all $j,j'$
+\[\mathbb E X_{ij}^2=\mathbb E Y_{ij}^2,\qquad \mathbb E X_{ij}X_{ij'}\le\mathbb E Y_{ij}Y_{ij'},\qquad
+\mathbb E X_{ij}X_{i'j'}\ge\mathbb E Y_{ij}Y_{i'j'}.\]
+Assume that $X$ is continuous in $i$, that $Y$ is continuous in $i$ and in $j$ separately, and that the function
+$b:I\times J\to\mathbb R$ is continuous in each variable. Then
+\[\mathbb P\big(\exists i\,\forall j:\ X_{ij}\le b_{ij}\big)\le\mathbb P\big(\exists i\,\forall j:\ Y_{ij}\le b_{ij}\big).\]
+\end{theorem}
+
+\begin{proof}\leanok
+\emph{Finite index sets.} It is equivalent to compare $\mathbb P(\forall i\,\exists j:\ X_{ij}\ge b_{ij})$ for the two
+families. For $n\ge1$ let $\theta_n$ be a smooth nondecreasing function with values in $[0,1]$ that is $0$ on
+$(-\infty,0]$ and $1$ on $[1/n,\infty)$, and let
+\[F(x)=\prod_i\Big(1-\prod_j\theta_n(b_{ij}-x_{ij})\Big).\]
+As $n\to\infty$, $F$ converges to the indicator of $\{\forall i\,\exists j:\ x_{ij}\ge b_{ij}\}$. For
+$(i,j)\neq(i',j')$ the derivative $\partial_{ij}\partial_{i'j'}F$ is at most $0$ if $i=i'$ and at least $0$ if
+$i\ne i'$, whatever the numbers $b_{ij}$ are. So the sum of
+$(\mathbb E X_pX_q-\mathbb E Y_pY_q)\,\partial_p\partial_qF$ over all pairs $p,q$ is nonnegative, and the Gaussian
+comparison principle gives $\mathbb E F(Y)\le\mathbb E F(X)$. Let $n\to\infty$.
+
+\emph{Finitely many columns.} Let $J_0\subset J$ be finite and let $D\subset I$ be countable and dense. The set of
+$i$ with $X_{ij}<b_{ij}$ for all $j\in J_0$ is open, so it is nonempty if and only if it meets $D$. The event is the
+increasing union, over the finite sets $I_0\subset D$, of the events with $i\in I_0$. The finite case applies to each.
+
+\emph{Compactness.} Let $J_0$ run over the finite subsets of a countable dense subset of $J$, and let $n\ge1$. The
+left side is at most $\mathbb P(\exists i\,\forall j\in J_0:\ X_{ij}<b_{ij}+1/n)$, hence at most
+$\mathbb P(B_{J_0,n})$ with $B_{J_0,n}=\{\exists i\,\forall j\in J_0:\ Y_{ij}<b_{ij}+1/n\}$. These events decrease. On
+their intersection the closed sets $\{i:\ Y_{ij}\le b_{ij}+1/n\ \forall j\in J_0\}$ are nonempty and directed, so by
+compactness they have a common point $i$. It satisfies $Y_{ij}\le b_{ij}$ on a dense set of $j$, hence for all $j$.
+\end{proof}
+
+\begin{definition}[Standard Gaussian operator]\label{def:std-gaussian-operator}
+  \lean{ProbabilityTheory.IsStandardGaussianOperator}
+  \leanok
+Let $E$ and $F$ be Euclidean spaces. A random linear map $A:E\to F$ is a standard Gaussian operator if
+$(\langle u,Av\rangle)_{u,v}$ is a centered Gaussian process with covariance
+$\langle u,u'\rangle\langle v,v'\rangle$. In orthonormal bases, the entries of $A$ are independent standard Gaussian
+variables. The operators $-A$ and $A^{\mathsf T}$ are then standard Gaussian operators too.
+\end{definition}
+
+\begin{theorem}[Min-max comparison for a Gaussian matrix]\label{thm:gordon-matrix}
+  \lean{ProbabilityTheory.isStandardGaussianOperator_of_iIndepFun,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_forall_inner_le_le}
+  \leanok
+  \uses{thm:gordon-compact, def:std-gaussian-operator}
+Let $A:E\to F$ be a standard Gaussian operator, $S\subset F$ compact, $T\subset E$ any set, and $\psi:F\times E\to\mathbb R$
+continuous. Let $g$ and $h$ be independent standard Gaussian vectors of $E$ and $F$. Then
+\[\mathbb P\big(\exists u\in S\ \forall v\in T:\ \langle u,Av\rangle\le\psi(u,v)\big)\le
+2\,\mathbb P\big(\exists u\in S\ \forall v\in T:\ \|u\|\langle v,g\rangle+\|v\|\langle u,h\rangle\le\psi(u,v)\big).\]
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{thm:gordon-compact}
+Let $z$ be independent of $A$, and put $X_{uv}=\langle u,Av\rangle+\|u\|\|v\|z$ and
+$Y_{uv}=\|u\|\langle v,g\rangle+\|v\|\langle u,h\rangle$. Then
+\[\mathbb E X_{uv}X_{u'v'}-\mathbb E Y_{uv}Y_{u'v'}=
+\big(\|u\|\|u'\|-\langle u,u'\rangle\big)\big(\|v\|\|v'\|-\langle v,v'\rangle\big)\ge0,\]
+with equality for $u=u'$. So Theorem~\ref{thm:gordon-compact} applies. If the event on the left occurs and $z\le0$, then
+$X_{uv}\le\psi(u,v)$ for the same $u$ and all $v\in T$. Since $z$ is independent of $A$ and $\mathbb P(z\le0)=1/2$, the
+factor $2$ follows.
+\end{proof}
+
+\begin{lemma}[Unit certificate of infeasibility]\label{lem:unit-certificate}
+  \lean{ProperCone.exists_norm_eq_one_forall_inner_neg, EuclideanSpace.exists_nonneg_norm_eq_one_forall_inner_lt}
+  \leanok
+Let $K\subset\mathbb R^M$ be nonempty, compact and convex, and let $b\in\mathbb R^M$. If no $x\in K$ satisfies $b_k\le x_k$
+for all $k$, then there is $u\in\mathbb R^M$ with $u_k\ge0$ for all $k$, $\|u\|=1$, and
+$\langle u,x\rangle<\langle u,b\rangle$ for all $x\in K$.
+\end{lemma}
+
+\begin{proof}\leanok
+The compact convex set $K-b$ does not meet the closed convex cone $C=[0,\infty)^M$. The separation theorem gives $w$ with
+$\langle w,\cdot\rangle\ge0$ on $C$ and $\langle w,\cdot\rangle<0$ on $K-b$. The first property says that $w_k\ge0$, and
+$w\ne0$ because $K$ is not empty. Take $u=w/\|w\|$.
+\end{proof}
+
+\begin{lemma}[Lipschitz functions of independent Gaussian vectors]\label{lem:lipschitz-gap}
+  \lean{LipschitzWith.integral_sq_stdGaussian_le, LipschitzWith.measureReal_prod_stdGaussian_le}
+  \leanok
+Let $f$ and $f'$ be $L$-Lipschitz functions on two Euclidean spaces, and let $g,g'$ be independent standard Gaussian vectors.
+Then $\mathbb E f(g)^2-3L^2\le(\mathbb E f(g))^2\le\mathbb E f(g)^2$. If $\mathbb E f'(g')+\Delta\le\mathbb E f(g)$ with
+$\Delta\ge0$, then $\mathbb P(f(g)\le f'(g'))\le2\exp(-\Delta^2/(2\pi^2L^2))$.
+\end{lemma}
+
+\begin{proof}\leanok
+By Gaussian concentration, $f(g)-\mathbb E f(g)$ is sub-Gaussian with variance proxy $\pi^2L^2/4\le3L^2$, and the variance is
+at most the proxy. If $f(g)\le f'(g')$, then $f(g)\le\mathbb E f(g)-\Delta/2$ or $f'(g')\ge\mathbb E f'(g')+\Delta/2$. Each
+event has probability at most $\exp(-(\Delta/2)^2/(2\cdot\pi^2L^2/4))$.
+\end{proof}
+
+\begin{theorem}[Solvability, uniformly in the right-hand side]\label{thm:gaussian-system-solvable}
+  \lean{ProbabilityTheory.IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le_exp,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le_exp_finrank,
+        ProbabilityTheory.measureReal_pi_not_forall_exists_le_exp,
+        ProbabilityTheory.exists_forall_measureReal_pi_not_forall_exists_le_exp}
+  \leanok
+  \uses{thm:gordon-matrix, lem:unit-certificate, lem:lipschitz-gap}
+Let $R>0$, $m<R^2$ and $\alpha\in\mathbb R$. There are $\delta,c,c'>0$ such that for all $N$ and $M\le\alpha N$, all
+$\tau\in\mathbb R^M$ with $\sum_{k\le M}\mathbb E(\tau_k+Rz)_+^2\le mN$, and independent standard Gaussian vectors
+$g_1,\dots,g_M$ of $\mathbb R^N$, the following holds with probability at least $1-4e^{-c'N}$: for every $v\in\mathbb R^M$
+with $\|v\|\le c\sqrt N$ there is $\rho\in\mathbb R^N$ with $\|\rho\|\le R\sqrt N$ and
+\[N^{-1/2}\langle g_k,\rho\rangle\ge\tau_k+\delta+v_k\qquad\text{for all }k\le M.\]
+If $\sum_k\mathbb E(\tau_k+Rz)_+^2\le((1-\eta)R)^2N$ with $0\le\eta\le1$, one can take $c'=\eta^2/(18\pi^2)$ and any
+$\delta,c\ge0$ with $\delta\sqrt M+c\sqrt N\le\eta R\sqrt N/3$.
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{thm:gordon-matrix, lem:unit-certificate, lem:lipschitz-gap}
+Put $\rho=\sqrt N\,y$ and let $A$ be the matrix with rows $g_k$. The vector $w=(\delta+v_k)_k$ satisfies
+$\|w\|\le s:=\eta R\sqrt N/3$, so it is enough to solve $Ay\ge\tau+w$, $\|y\|\le R$, for all $w$ with $\|w\|\le s$.
+If this fails for some $w$, Lemma~\ref{lem:unit-certificate} for $K=\{Ay:\|y\|\le R\}$ gives $u\ge0$ with $\|u\|=1$ and
+$\langle u,Ay\rangle\le\langle u,\tau\rangle+\langle u,w\rangle\le\langle u,\tau\rangle+s$ for all $\|y\|\le R$. The last
+bound no longer contains $w$, so one event covers all $w$. By Theorem~\ref{thm:gordon-matrix} its probability is at most
+twice the probability that some such $u$ satisfies $\langle y,g\rangle+\|y\|\langle u,h\rangle\le\langle u,\tau\rangle+s$
+for all $\|y\|\le R$. With $y=Rg/\|g\|$ this gives
+\[R\|g\|\le s+\langle u,\tau-Rh\rangle\le s+\|(\tau-Rh)_+\|.\]
+Both sides are $R$-Lipschitz functions of independent Gaussian vectors. By Lemma~\ref{lem:lipschitz-gap},
+$\mathbb E\|g\|\ge\sqrt{N-3}$, and by Jensen's inequality
+$\mathbb E\|(\tau-Rh)_+\|\le(\sum_k\mathbb E(\tau_k+Rz)_+^2)^{1/2}\le(1-\eta)R\sqrt N$. If $\eta\sqrt N>6$, then
+$\sqrt{N-3}\ge\sqrt N-2$ and the means differ by at least $\Delta=\eta R\sqrt N/3$, so the probability is at most
+$4\exp(-\Delta^2/(2\pi^2R^2))=4\exp(-\eta^2N/(18\pi^2))$. If $\eta\sqrt N\le6$, this number is larger than $1$. For the first
+statement take $\eta=1-\sqrt{\max(m,0)}/R$.
+\end{proof}
+
+\begin{lemma}[A radius exists below density two]\label{lem:gaussian-system-radius}
+  \lean{ProbabilityTheory.exists_radius_forall_sum_integral_le}
+  \leanok
+Let $0\le\alpha<2$ and $C\ge0$. There are $R\ge1$ and $m<R^2$ such that $\sum_{k\le M}\mathbb E(\tau_k+Rz)_+^2\le mN$
+whenever $M\le\alpha N$ and $\sum_{k\le M}\tau_k^2\le CN$.
+\end{lemma}
+
+\begin{proof}\leanok
+For $d>0$, $(a+Rz)_+^2\le(|a|+Rz_+)^2\le(1+1/d)a^2+(1+d)R^2z_+^2$, and $\mathbb E z_+^2=1/2$. Write $\alpha=2(1-d)$. Then the
+sum is at most $\big((1+1/d)C+(1-d^2)R^2\big)N$, and the bracket is less than $R^2$ for large $R$.
+\end{proof}
+
+\begin{theorem}[The sphere is missed above the capacity]\label{thm:gaussian-system-infeasible}
+  \lean{ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_norm_eq_one_le,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_norm_eq_one_le_exp,
+        ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_norm_eq_one_le_exp_finrank,
+        ProbabilityTheory.measureReal_pi_exists_sum_sq_eq_le_exp,
+        ProbabilityTheory.measureReal_pi_exists_sum_sq_eq_le_exp_of_capacity}
+  \leanok
+  \uses{thm:gordon-matrix, lem:lipschitz-gap}
+Let $g_1,\dots,g_M$ be independent standard Gaussian vectors of $\mathbb R^N$ and let $m\ge1$. If
+$\sum_{k\le M}\mathbb E(\tau_k+z)_+^2\ge mN$, then
+\[\mathbb P\Big(\exists\rho:\ \|\rho\|^2=N,\ N^{-1/2}\langle g_k,\rho\rangle\ge\tau_k\ \forall k\le M\Big)\le
+4\exp\Big(-\frac{(\sqrt m-1)^2N}{8\pi^2}\Big).\]
+In particular, for one threshold $\tau\in\mathbb R$ and $\alpha(\tau)=1/\mathbb E(\tau+z)_+^2$, the bound holds with
+$m=\alpha_0/\alpha(\tau)$ whenever $M/N\ge\alpha_0\ge\alpha(\tau)$.
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{thm:gordon-matrix, lem:lipschitz-gap}
+Put $\rho=\sqrt N\,y$ with $\|y\|=1$. If $Ay\ge\tau$, then $\langle y,-A^{\mathsf T}u\rangle\le-\langle u,\tau\rangle$ for all
+$u\ge0$. Apply Theorem~\ref{thm:gordon-matrix} to $-A^{\mathsf T}$, to the unit sphere, and to the set of all $u\ge0$. The
+probability is at most twice the probability that some unit vector $y$ satisfies
+$\langle u,g\rangle+\|u\|\langle y,h\rangle\le-\langle u,\tau\rangle$ for all $u\ge0$. For $u=(\tau+g)_+$ this reads
+$\|u\|^2\le-\|u\|\langle y,h\rangle\le\|u\|\|h\|$, so $\|(\tau+g)_+\|\le\|h\|$. By Lemma~\ref{lem:lipschitz-gap},
+$\mathbb E\|(\tau+g)_+\|\ge\sqrt{mN-3}$, while $\mathbb E\|h\|\le\sqrt N$. Put $\eta=\sqrt m-1$. If $\eta\sqrt N>4$, then
+$\sqrt{mN-3}\ge\sqrt{mN}-2$ and the means differ by at least $\Delta=\eta\sqrt N/2$, which gives the bound. If
+$\eta\sqrt N\le4$, the right side is larger than $1$.
+\end{proof}
+
+\begin{remark}[Conjecture 8.4.4 of Talagrand's Volume II]\label{rem:talagrand-conjecture-844}
+Talagrand states as Conjecture 8.4.4 that for $M/N\ge\alpha_0>\alpha(\tau)$ and large $N$ the sphere misses the half-spaces
+with probability at least $1-\exp(-N/K)$. Theorem~\ref{thm:gaussian-system-infeasible} proves this, for every real $\tau$
+and with an explicit constant. The result is known: M.~Stojnic, \emph{Another look at the Gardner problem}, arXiv:1306.3979
+(2013). No limit of $M/N$ and no monotonicity in $M$ is needed, because the bound holds for all $M$ and $N$.
+\end{remark}

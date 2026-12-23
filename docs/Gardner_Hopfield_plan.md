@@ -12,7 +12,7 @@ This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula
 
 - **G4 uses the convexity argument.** It is correct on paper once one step is added (step 6 below). It gives the full strength of the book’s Theorem 8.3.1: exponential probability, uniformly in κ, h and M/N ≤ α₀ < 2. It also covers h ≠ 0, for which the book does not prove its Proposition 8.3.6. The book’s own proof (sections 8.2 and 8.3) avoids Gordon but looks longer in Lean.
 - **Section 8.2 is kept for the cube**, whose proof in chapter 9 needs it.
-- **Emptiness above α\_c** is Conjecture 8.4.4 in the book, not a theorem. It follows from Gordon’s inequality.
+- **Emptiness above α\_c** is Conjecture 8.4.4 in the book, not a theorem. It is proved in LML (23 December) with Gordon’s inequality, with an explicit exponential rate. The result is due to Stojnic (2013).
 - **Statements to aim for:** Theorems 8.3.1 and 8.4.1 for the sphere, Theorem 9.6.1 and Corollary 9.6.2 for the cube, Theorems 10.2.1, 10.7.1 and 10.8.1 for Hopfield. The constant K of Theorem 8.3.1 must also depend on τ, which the book omits.
 
 ## To-do list
@@ -28,7 +28,7 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 
 ### The main result
 
-- [ ] **5. Gordon’s comparison inequality \[G3\] (S–M).** The finite version is in Tau Ceti, at the version LML uses: `TauCeti.Probability.gordon` and `gordon_integral`, with Slepian, Sudakov–Fernique and the interpolation formula. Left to do: thresholds that vary, compact index sets, and the consequence for a Gaussian matrix. The Gaussian matrix comes first, because G4 needs it.
+- [x] **5. Gordon’s comparison inequality \[G3\].** Done 23 December, starting from the finite version in Tau Ceti: thresholds that vary, compact index sets, standard Gaussian operators, and both consequences for a Gaussian matrix. G4 uses `exists_forall_measureReal_pi_not_forall_exists_le_exp` in `Gaussian/RandomHalfspaces.lean`. The probability bound is 4e^(−c′N).
 - [ ] **6. Sphere: lower bound for hard constraints \[G4\] (M).** The main step. The second reader confirmed the argument on 23 December.
 - [ ] **7. Sphere: the Gardner formula \[G5\] (M).** Passes from Gaussian confinement to the sphere.
 - [ ] **8. Sphere: collapse at the critical density \[G6\] (S–M).**
@@ -90,7 +90,7 @@ Theorem 3.3.2 replaces the constraint x ≥ τ by a smooth penalty e^(u(x)), let
 
 1. Take a typical point σ of the soft Gibbs measure and let a\_k = (τ − x\_k(σ))₊ be its violations. Since the soft partition function is at least e^(−CN) with C independent of u, the sum of the a\_k is at most ηN, where η → 0 as u sharpens.
 2. The fourth moments of the a\_k are bounded uniformly in u. The variance of x\_k is bounded by Brascamp–Lieb, and the penalty can only raise the mean of x\_k above its value with constraint k removed, which is Gaussian given the rest. So the sum of the a\_k² is also at most η′N, with η′ → 0.
-3. By Gordon’s inequality, with probability 1 − e^(−cN) the following holds for all v ≥ 0 with |v| ≤ c√N at once: some point ρ of norm at most R√N has x\_k(ρ) ≥ τ + δ + v\_k for every k. The condition is α E(τ + Rz)₊² < R², which holds for large R because α < 2.
+3. (Proved in Lean.) By Gordon’s inequality, with probability 1 − 4e^(−c′N) the following holds for all v ≥ 0 with |v| ≤ c√N at once: some point ρ of norm at most R√N has x\_k(ρ) ≥ τ + δ + v\_k for every k. The condition is α E(τ + Rz)₊² < R², which holds for large R because α < 2.
 4. Choose v\_k ≥ a\_k/λ where a\_k is not small, and v\_k = 0 elsewhere. Then (1 − λ)σ + λρ satisfies every hard constraint.
 5. Rounding v to a grid leaves only e^(o(N)) choices of ρ. So the typical soft set is covered by e^(o(N)) affine copies of the hard set, each scaled by 1/(1 − λ). The hard volume is therefore at least the soft volume times e^(−εN).
 6. Steps 1 to 5 hold for a set of disorders of probability at least 1/2. By Gaussian concentration of the distance to that set, all but an e^(−cN) fraction of disorders are within t√N of it, and the hard set of the nearby disorder can replace the soft typical set in steps 3 to 5.
@@ -111,7 +111,7 @@ Theorem 3.3.2 weights σ by e^(−κ|σ|²). Let P(κ) be the limiting hard free
 | --- | --- | --- | --- | --- |
 | G1 Statement | `gardnerVolume`, link to surface measure, the formula and α\_c(τ) | `shcherbinaTirozziHardFunctional` | S | Compared with Volume II and Shcherbina–Tirozzi |
 | G2 Upper bound | Hard ≤ soft; the soft free energy concentrates | Theorem 3.3.2, disorder concentration in chapter 3 | S | lim sup proved for α < 2, κ > 0 |
-| G3 Gordon | Gaussian min–max comparison for finite sets, then for compact sets; general, in `ForMathlib` | Gaussian interpolation, `LogSumExpMax` | M | The lower bound for min over λ of R\|Gᵀλ\| − b·λ that step 3 uses |
+| G3 Gordon | Done 23 December: `GordonProcess.lean`, `StandardGaussianOperator.lean`, `LinearInequalities.lean`, `RandomHalfspaces.lean` in `ForMathlib/Probability/Distributions/Gaussian/` | Tau Ceti’s finite Gordon inequality | M | Emptiness above α\_c, which needs the opposite inequality |
 | G4 Lower bound | The five steps above | G3, Brascamp–Lieb, chapter 3 moments | M | The two limits in Volume I’s (3.128) can be exchanged |
 | G5 Sphere | ρ₀ is continuous with the right range; shells; the formula | `exists_branch_hasDerivAt_shcherbinaTirozziHardFunctional`, Gärtner–Ellis | M | The target for α < α\_c(τ) |
 | G6 Collapse | The formula tends to −∞ as α ↑ α\_c, and V\_N decreases when constraints are added. Separately: the set is empty above α\_c, by convex duality and Gordon | G3, G5 | S–M | Both statements; at τ = 0, agreement with Wendel’s exact count |
@@ -217,7 +217,7 @@ These do not replace H1, H2 and H4, which describe the overlaps and give explici
 | --- | --- | --- |
 | The convexity argument has a gap | G4 | Second reader first. Fallback: Shcherbina–Tirozzi’s Lemma 4, or Appendix B of Chen–El Alaoui |
 | Our statements differ from Volume II | all | Settle every \[check\] in step 1 |
-| Gordon takes longer than planned | G3 | G1, G2, H1, H2 and C1 do not need it |
+| Gordon takes longer than planned (did not happen; G3 is done) | G3 | — |
 | Constants in chapter 3 depend on the penalty u | G4 | Only the soft limit itself is used for fixed u. The bounds in steps 1 and 2 must not depend on u; prove them separately |
 | Two groups of files for one perceptron | C1–C3 | Use M14’s definitions, not chapter 2’s |
 
