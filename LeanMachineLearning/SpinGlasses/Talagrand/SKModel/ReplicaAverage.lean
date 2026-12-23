@@ -22,6 +22,8 @@ throughout Chapter 1 without comment.
 * `SpinGlasses.integrable_integral_sk_replica`: the Gibbs average is integrable in the disorder.
 * `SpinGlasses.sk_replica_avg_calculus`: `ν` is additive, homogeneous, monotone and normalized;
   `SpinGlasses.sk_replica_avg_finset_sum` for finite combinations.
+* `SpinGlasses.sk_avg_nonneg`, `SpinGlasses.abs_sk_avg_sub_avg_le`: `ν(f) ≥ 0` for `f ≥ 0`, and
+  `|ν(f) - ν(g)| ≤ ν(G)` if `|f - g| ≤ G`.
 * `SpinGlasses.sk_nu_sq_le`, `SpinGlasses.sk_nu_abs_le`: `ν(f)² ≤ ν(f²)` and `|ν(f)| ≤ ν(|f|)`.
 * `SpinGlasses.sk_nu_marginal_inj`, `SpinGlasses.sk_nu_pair_marginal`: an observable of some of the
   replicas has the same average under any number of replicas.
@@ -167,6 +169,24 @@ theorem sk_replica_avg_calculus (N n : ℕ) (β h : ℝ)
    sk_replica_avg_mono N n β h ν hν,
    sk_replica_avg_const N n β h ν hν⟩
 
+/-- An `n`-replica SK average of a nonnegative observable is nonnegative. -/
+theorem sk_avg_nonneg (N : ℕ) (β h : ℝ) (n : ℕ)
+    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
+    (hν : skReplicaAverage% N β h ν n)
+    (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (hΦ : ∀ σ, 0 ≤ Φ σ) : 0 ≤ ν Φ := by
+  obtain ⟨-, -, hmono, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
+  have := hmono (fun _ => 0) Φ hΦ
+  rwa [hconst] at this
+
+/-- Two observables of `n` replicas that differ by at most `G` have averages that differ by at most
+the average of `G`. -/
+theorem abs_sk_avg_sub_avg_le (N n : ℕ) (β h : ℝ)
+    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (hν : skReplicaAverage% N β h ν n)
+    {f g G : (Fin n → Fin (N + 1) → ℤˣ) → ℝ} (hfg : ∀ σ, |f σ - g σ| ≤ G σ) :
+    |ν f - ν g| ≤ ν G := by
+  obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
+  exact LinearMap.abs_sub_apply_le ⟨⟨ν, hadd⟩, hsmul⟩ hmono hfg
+
 /-- **Cauchy-Schwarz for an `n`-replica SK average:** `ν(f)² ≤ ν(f²)`. -/
 theorem sk_nu_sq_le (N n : ℕ) (β h : ℝ)
     (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
@@ -211,13 +231,8 @@ theorem sk_nu_abs_le (m : ℕ)
     (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
     (hν : skReplicaAverage% N β h ν m)
     (Z : (Fin m → Fin (N + 1) → ℤˣ) → ℝ) : |ν Z| ≤ ν (fun σ => |Z σ|) := by
-  obtain ⟨-, hsmul, hmono, -⟩ := sk_replica_avg_calculus N m β h ν hν
-  rw [abs_le]
-  refine ⟨?_, hmono Z _ fun σ => le_abs_self _⟩
-  have h1 := hmono (fun σ => (-1 : ℝ) * Z σ) (fun σ => |Z σ|) fun σ => by
-    rw [neg_one_mul]; exact neg_le_abs _
-  rw [hsmul] at h1
-  linarith
+  obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N m β h ν hν
+  exact LinearMap.abs_apply_le_apply_abs ⟨⟨ν, hadd⟩, hsmul⟩ hmono Z
 
 end Marginals
 

@@ -1438,6 +1438,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoupledSpins
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.FreeEnergyRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapLocalization
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapMomentBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetricFormula
@@ -1477,6 +1478,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATS
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
+public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKOverlapPowerRows
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKSpinProductExpansion
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.DecoupledSpinDisorderAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds

@@ -77,7 +77,8 @@ theorem sk_rect_nu_eq (N : ℕ) (β h q : ℝ)
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q)) :=
-    fun p₁ p₂ r₁ r₂ hp hr => sk_nu_overlap_class N β h q ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ ν₄ hν₄
+    fun p₁ p₂ r₁ r₂ hp hr => sk_nu_overlap_class N β h (fun t => t - q) (fun t => t - q)
+      ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ ν₄ hν₄
       (fun r : Fin 4 => r) (fun _ _ h' => h') hp hr
   have hrect : ∀ σ : Fin 4 → Fin (N + 1) → ℤˣ,
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
@@ -164,32 +165,16 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := ⟨_, fun _ => rfl⟩
   obtain ⟨e⟩ : Nonempty (Option (Option (Fin 4)) ≃ Fin (4 + 2)) :=
     ⟨(Fintype.equivFin (Option (Option (Fin 4)))).trans (finCongr (by simp))⟩
-  obtain ⟨R, hv, hR⟩ := sk_cov_system_of_row N β q h qhat e ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ ν₆ hν₆ E
+  obtain ⟨hR₀, hR₁, hR₂⟩ := abs_sk_weighted_system_sub_le N β q h qhat (fun t => t - q)
+    (fun c => (N + 1 : ℝ)⁻¹ * skCavityBUnscaled q qhat c) e ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ ν₆ hν₆ rfl rfl rfl
     fun {a c} hac => sk_cov_row_bound_three N β q h hfix qhat hqhat hqhat01 e ν₂ hν₂ ν₄ hν₄
       ν₆ hν₆ hac E hE
   have bu2 : skCavityBUnscaled q qhat 2 = 1 - q ^ 2 := by simp [skCavityBUnscaled]
   have bu1 : skCavityBUnscaled q qhat 1 = q - q ^ 2 := by simp [skCavityBUnscaled]
   have bu0 : skCavityBUnscaled q qhat 0 = qhat - q ^ 2 := by simp [skCavityBUnscaled]
-  have hiff := (sk_at_covariance_equations_iff (skCavityBCoef β q qhat 2)
-    (skCavityBCoef β q qhat 1) (skCavityBCoef β q qhat 0) q qhat ((N : ℝ) + 1) _ R).1 hv
-  obtain ⟨e0, e1, e2⟩ := hiff
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-    Matrix.tail_cons, atRowZero, atRowOne, atRowTwo, skCavityBCoef, bu2, bu1, bu0] at e0 e1 e2
-  have key := sk_at_scalar_solution_of_abs β q qhat ((N : ℝ) + 1)
-    (ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)))
-    (ν₃ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q)))
-    (ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q)))
-    (R 0) (R 1) (R 2) E δ hM0 hδ hD₁ hD₂ hq.1 hq.2 hqh_ge hqh_le (hR 0) (hR 1) (hR 2)
-    (by linear_combination e0) (by linear_combination e1) (by linear_combination e2)
+  simp only [atRowZero, atRowOne, atRowTwo, skCavityBCoef, bu2, bu1, bu0] at hR₀ hR₁ hR₂
+  have key := sk_at_scalar_solution_of_abs β q qhat ((N : ℝ) + 1) _ _ _ _ _ _ E δ hM0 hδ hD₁ hD₂
+    hq.1 hq.2 hqh_ge hqh_le hR₀ hR₁ hR₂ (by ring) (by ring) (by ring)
   have hA := abs_at_leading_le β q qhat ((N : ℝ) + 1) δ hM0 hδ hD₁ hD₂ hq.1 hq.2 hqh_ge hqh_le
   have hrect := sk_rect_nu_eq N β h q ν₂ hν₂ ν₃ hν₃ ν₄ hν₄
   refine ⟨?_, key.2, hA⟩

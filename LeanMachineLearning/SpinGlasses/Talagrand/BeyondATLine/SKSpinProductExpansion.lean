@@ -188,9 +188,9 @@ private theorem abs_sk_avg_overlap_sub_old_le (N : ℕ) (β q h : ℝ)
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) + 1 / (N + 1)) := by
   obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N 2 β h ν hν
   have hM : (0 : ℝ) < N + 1 := by positivity
-  have h1 := sk_old_spin_compare N 2 β q h hfix (fun ρ => (N + 1 : ℝ)⁻¹ *
-    ((fun i : Fin N => (ρ 0 i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ 1 i : ℝ)) - q) ν hν _ rfl
-  rw [← hν] at h1
+  have h1 := sk_old_spin_compare N 2 β q h (fixedPoint_mem_Icc hfix) (fun ρ => (N + 1 : ℝ)⁻¹ *
+    ((fun i : Fin N => (ρ 0 i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ 1 i : ℝ)) - q) ν hν ν hν .two_two
+  simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at h1
   set U := ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) with hU
   set W := ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ

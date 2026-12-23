@@ -31,6 +31,10 @@ Most of the polynomial estimates hold in any linearly ordered commutative ring o
 * `rpow_mul_rpow_le_of_le`, `mul_sq_le_cube_third`, `add_pow_three_le`,
   `mul_rpow_three_halves_le`: weighted AM-GM and the cubic Young-type inequalities with exponents
   `3` and `3/2`; `abs_sub_pow_three_le`: `|x - δ|³ ≤ 4 (|x|³ + c³)` for `|δ| ≤ c`.
+* `abs_pow_le_of_abs_sub_le`, `abs_pow_succ_sub_pow_succ_le_of_abs_sub_le`,
+  `abs_pow_succ_mul_sub_pow_succ_mul_le`: powers of two numbers at distance at most `c`.
+* `abs_pow_succ_le_add_indicator`: `|x|^(n+1) ≤ t |x|^n + A^(n+1) 1{t ≤ |x|}` for `|x| ≤ A`.
+* `Real.pow_mul_pow_rpow_div_le_add`: `(a^k b^l)^{n/(k+l)} ≤ a^n + b^n` for `a, b ≥ 0`.
 * `pow_succ_sub_pow_sub_mul_le`: the second order Taylor remainder of a power,
   `0 ≤ (u+1)^{p+2} - u^{p+2} - (p+2) u^{p+1} ≤ (p+2)(p+1)(u+1)^p` for `u ≥ 0`.
 * `Real.pow_le_factorial_mul_exp`: `y^r ≤ r! exp y` for `y ≥ 0` (a one-line form of
@@ -444,6 +448,79 @@ theorem abs_pow_even_sub_pow_even_le (k : ℕ) (x y : R) :
     |x ^ (2 * k + 2) - y ^ (2 * k + 2)| ≤
       (2 * (k : R) + 2) * |x - y| * (|x| ^ (2 * k + 1) + |y| ^ (2 * k + 1)) :=
   (abs_pow_sub_pow_le_mul_add (2 * k + 1) x y).trans_eq (by push_cast; ring)
+
+/-- **The moments of a perturbed variable.** If `|y - x| ≤ c`, then
+`|y|^n ≤ 2^(n-1) (|x|^n + c^n)`, in any linearly ordered commutative ring. -/
+theorem abs_pow_le_of_abs_sub_le {x y c : R} (h : |y - x| ≤ c) (n : ℕ) :
+    |y| ^ n ≤ 2 ^ (n - 1) * (|x| ^ n + c ^ n) := by
+  calc |y| ^ n = |x + (y - x)| ^ n := by rw [add_sub_cancel]
+    _ ≤ 2 ^ (n - 1) * (|x| ^ n + |y - x| ^ n) := abs_add_pow_le _ _ n
+    _ ≤ _ := by gcongr
+
+/-- **The difference of the powers of two close numbers.** If `|y - x| ≤ c`, then
+`|y^(n+1) - x^(n+1)| ≤ (n + 1) 2^(n+1) c (|x|^n + c^n)`, in any linearly ordered commutative
+ring. -/
+theorem abs_pow_succ_sub_pow_succ_le_of_abs_sub_le {x y c : R} (h : |y - x| ≤ c) (n : ℕ) :
+    |y ^ (n + 1) - x ^ (n + 1)| ≤ (n + 1) * 2 ^ (n + 1) * (c * (|x| ^ n + c ^ n)) := by
+  have hc : 0 ≤ c := (abs_nonneg _).trans h
+  have h1 : (2 : R) ^ (n - 1) ≤ 2 ^ n := pow_le_pow_right₀ one_le_two (Nat.sub_le n 1)
+  have h2 : (1 : R) ≤ 2 ^ n := one_le_pow₀ one_le_two
+  calc |y ^ (n + 1) - x ^ (n + 1)| ≤ (n + 1) * |y - x| * (|y| ^ n + |x| ^ n) :=
+        abs_pow_sub_pow_le_mul_add n y x
+    _ ≤ (n + 1) * c * (2 ^ n * (|x| ^ n + c ^ n) + 2 ^ n * (|x| ^ n + c ^ n)) := by
+        gcongr
+        · exact (abs_pow_le_of_abs_sub_le h n).trans (by gcongr)
+        · exact (le_add_of_nonneg_right (by positivity)).trans
+            (le_mul_of_one_le_left (by positivity) h2)
+    _ = _ := by ring
+
+/-- **Two perturbed factors in a product with a power.** If `|x' - x| ≤ c`, `|y' - y| ≤ c`,
+`|x| ≤ 2`, `|y| ≤ 2` and `c ≤ 1`, then `|x'^(n+1) y' - x^(n+1) y|` is at most a constant times
+`c (|x|^n + c^n)`. -/
+theorem abs_pow_succ_mul_sub_pow_succ_mul_le {x x' y y' c : R} (hc : c ≤ 1)
+    (hx : |x' - x| ≤ c) (hy : |y' - y| ≤ c) (hx2 : |x| ≤ 2) (hy2 : |y| ≤ 2) (n : ℕ) :
+    |x' ^ (n + 1) * y' - x ^ (n + 1) * y| ≤
+      (3 * ((n + 1) * 2 ^ (n + 1)) + 2) * (c * (|x| ^ n + c ^ n)) := by
+  have hc0 : 0 ≤ c := (abs_nonneg _).trans hx
+  have h1 : |y'| ≤ 3 := by
+    linarith [(abs_add_le (y' - y) y).trans' (by rw [sub_add_cancel] : |y'| ≤ |y' - y + y|)]
+  calc |x' ^ (n + 1) * y' - x ^ (n + 1) * y|
+      = |(x' ^ (n + 1) - x ^ (n + 1)) * y' + x ^ (n + 1) * (y' - y)| := by ring_nf
+    _ ≤ |x' ^ (n + 1) - x ^ (n + 1)| * |y'| + |x| ^ n * |x| * |y' - y| := by
+        rw [← pow_succ, ← abs_pow, ← abs_mul, ← abs_mul]
+        exact abs_add_le _ _
+    _ ≤ (n + 1) * 2 ^ (n + 1) * (c * (|x| ^ n + c ^ n)) * 3 + (|x| ^ n + c ^ n) * 2 * c := by
+        gcongr
+        · exact abs_pow_succ_sub_pow_succ_le_of_abs_sub_le hx n
+        · exact le_add_of_nonneg_right (by positivity)
+    _ = _ := by ring
+
+/-- **A power of a bounded variable against the previous power and a tail.** If `|x| ≤ A` and
+`0 ≤ t`, then `|x|^(n+1) ≤ t |x|^n + A^(n+1) 1{t ≤ |x|}`, in any linearly ordered commutative
+ring. -/
+theorem abs_pow_succ_le_add_indicator {x t A : R} (ht : 0 ≤ t) (hx : |x| ≤ A) (n : ℕ) :
+    |x| ^ (n + 1) ≤ t * |x| ^ n + A ^ (n + 1) * (if t ≤ |x| then 1 else 0) := by
+  split_ifs with h
+  · rw [mul_one]
+    exact (pow_le_pow_left₀ (abs_nonneg x) hx _).trans (le_add_of_nonneg_left (by positivity))
+  · rw [mul_zero, add_zero, pow_succ']
+    exact mul_le_mul_of_nonneg_right (not_le.1 h).le (by positivity)
+
+/-- **A real power of a product of two powers.** For `a, b ≥ 0`,
+`(a^k b^l)^{n/(k+l)} ≤ a^n + b^n`. -/
+theorem Real.pow_mul_pow_rpow_div_le_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) {k l : ℕ}
+    (hkl : k + l ≠ 0) (n : ℕ) :
+    (a ^ k * b ^ l) ^ ((n : ℝ) / ((k + l : ℕ) : ℝ)) ≤ a ^ n + b ^ n := by
+  have h1 : a ^ k * b ^ l ≤ max a b ^ (k + l) := by
+    rw [pow_add]
+    gcongr
+    exacts [le_max_left _ _, le_max_right _ _]
+  refine (Real.rpow_le_rpow (by positivity) h1 (by positivity)).trans ?_
+  rw [← Real.rpow_natCast (max a b), ← Real.rpow_mul (le_max_of_le_left ha),
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hkl), Real.rpow_natCast]
+  rcases max_choice a b with h | h <;> rw [h]
+  · exact le_add_of_nonneg_right (by positivity)
+  · exact le_add_of_nonneg_left (by positivity)
 
 /-- **Young's inequality without denominators:** for conjugate exponents `(p, q)` and `x, y ≥ 0`,
 `x^{1/p} y^{1/q} ≤ x + y`. -/

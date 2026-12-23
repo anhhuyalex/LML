@@ -24,6 +24,7 @@ depend on `δ` and `β` (Talagrand, proof of Lemma 1.9.4: "we are permitted to d
 @[expose] public section
 
 open scoped BigOperators
+open Matrix (atRowZero atRowOne atRowTwo)
 
 namespace SpinGlasses
 
@@ -62,6 +63,41 @@ theorem at_error_bound_of_abs {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E δ B G :
   rw [hw]
   refine (abs_div_le_div_of_le_abs hδ hD₂ hnumW).trans (le_of_eq ?_)
   ring
+
+/-- **The error of a linear system with the de Almeida–Thouless matrix.** Suppose that `(U, V, W)`
+solves `v = A v` up to an error `E` in each row, where `A = atMatrix b₂ b₁ b₀`, and that `1` is at
+distance at least `δ` from the eigenvalues `b₂ - 2 b₁ + b₀` and `b₂ - 4 b₁ + 3 b₀` of `A`. Then
+`|U|` is at most a constant times `E`. -/
+theorem abs_le_of_atMatrix_rows {b₂ b₁ b₀ U V W E δ B G : ℝ} (hδ : 0 < δ)
+    (hD₁ : δ ≤ |1 - (b₂ - 2 * b₁ + b₀)|) (hD₂ : δ ≤ |1 - (b₂ - 4 * b₁ + 3 * b₀)|)
+    (hB : |b₀| ≤ B) (hG : |4 * b₁ - 6 * b₀| ≤ G)
+    (h₀ : |U - atRowZero b₂ b₁ b₀ U V W| ≤ E) (h₁ : |V - atRowOne b₂ b₁ b₀ U V W| ≤ E)
+    (h₂ : |W - atRowTwo b₂ b₁ b₀ U V W| ≤ E) :
+    |U| ≤ (16 / δ + (4 * B / δ + 6 * G / δ + 1) / δ) * E := by
+  have hD₁0 : 1 - (b₂ - 2 * b₁ + b₀) ≠ 0 := abs_pos.1 (hδ.trans_le hD₁)
+  have hD₂0 : 1 - (b₂ - 4 * b₁ + 3 * b₀) ≠ 0 := abs_pos.1 (hδ.trans_le hD₂)
+  have e1 : U - 2 * V + W = (U - atRowZero b₂ b₁ b₀ U V W - 2 * (V - atRowOne b₂ b₁ b₀ U V W) +
+      (W - atRowTwo b₂ b₁ b₀ U V W)) / (1 - (b₂ - 2 * b₁ + b₀)) := by
+    rw [eq_div_iff hD₁0]
+    simp only [atRowZero, atRowOne, atRowTwo]
+    ring
+  have e2 : U - 4 * V + 3 * W = (U - atRowZero b₂ b₁ b₀ U V W -
+      4 * (V - atRowOne b₂ b₁ b₀ U V W) + 3 * (W - atRowTwo b₂ b₁ b₀ U V W)) /
+        (1 - (b₂ - 4 * b₁ + 3 * b₀)) := by
+    rw [eq_div_iff hD₂0]
+    simp only [atRowZero, atRowOne, atRowTwo]
+    ring
+  obtain ⟨k1, k2, k3⟩ := at_error_bound_of_abs (a := U - 2 * V + W) (b' := V - W) (w := W) hδ hD₁
+    hD₂ h₀ h₁ h₂ hB hG e1 (by rw [← e1, ← e2]; ring) (by
+      rw [eq_div_iff hD₂0]
+      simp only [atRowTwo]
+      ring)
+  calc |U| = |(U - 2 * V + W) + 2 * (V - W) + W| := by ring_nf
+    _ ≤ |U - 2 * V + W| + 2 * |V - W| + |W| := by
+        refine (abs_add_three _ _ _).trans_eq ?_
+        rw [abs_mul, abs_two]
+    _ ≤ 4 * E / δ + 2 * (6 * E / δ) + (4 * B / δ + 6 * G / δ + 1) * E / δ := by gcongr
+    _ = _ := by ring
 
 /-- **Solving the covariance system beyond the AT line (the algebra of Lemma 1.9.4).**  With the
 hypotheses of `sk_at_scalar_solution`, except that `4 β² < 1` is replaced by `δ ≤ |D₁|`,
