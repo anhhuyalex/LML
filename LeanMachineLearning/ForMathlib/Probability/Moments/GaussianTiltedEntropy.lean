@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDiffere
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExpGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Basic
+public import TauCeti.Probability.Concentration.Poincare.RelativeEntropy
 
 /-!
 # The entropy of a tilted Gaussian measure
@@ -104,122 +105,6 @@ theorem sq_integral_deriv_tilted_le (hF : Differentiable ℝ F) (hD : ∀ x, |de
   rw [integral_const_mul, integral_id_tilted_gaussianReal hF hD, ← hb, h2] at h
   linarith [sq b]
 
-/-- The truncation `t ↦ t / (1 + ε t²)` of the exponent in the proof of the logarithmic Sobolev
-bound, and its derivative. -/
-private theorem hasDerivAt_div_one_add_mul_sq {ε : ℝ} (hε : 0 ≤ ε) (t : ℝ) :
-    HasDerivAt (fun t => t / (1 + ε * t ^ 2)) ((1 - ε * t ^ 2) / (1 + ε * t ^ 2) ^ 2) t := by
-  have h0 : 1 + ε * t ^ 2 ≠ 0 := by positivity
-  refine ((hasDerivAt_id t).fun_div (((hasDerivAt_pow 2 t).const_mul ε).const_add 1)
-    h0).congr_deriv ?_
-  simp only [id]
-  congr 1
-  push_cast
-  ring
-
-private theorem abs_div_one_add_mul_sq_le {ε : ℝ} (hε : 0 ≤ ε) (t : ℝ) :
-    |t / (1 + ε * t ^ 2)| ≤ |t| ∧ |(1 - ε * t ^ 2) / (1 + ε * t ^ 2) ^ 2| ≤ 1 := by
-  have h0 : 0 ≤ ε * t ^ 2 := by positivity
-  have h1 : 0 < 1 + ε * t ^ 2 := by positivity
-  refine ⟨?_, ?_⟩
-  · rw [abs_div, abs_of_pos h1]
-    exact div_le_self (abs_nonneg _) (by linarith)
-  · rw [abs_div, abs_of_pos (pow_pos h1 2), div_le_one (pow_pos h1 2), abs_le]
-    constructor <;> nlinarith
-
-/-- The logarithmic Sobolev inequality for the exponential of the truncated exponent. -/
-private theorem entropy_exp_truncation_le (hF : ContDiff ℝ 1 F) (hD : ∀ x, |deriv F x| ≤ D)
-    {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
-    (gaussianReal 0 1).entropy (fun y => Real.exp (F y / (1 + ε * F y ^ 2))) ≤
-      (∫ y, Real.exp (F y / (1 + ε * F y ^ 2)) *
-        ((1 - ε * F y ^ 2) / (1 + ε * F y ^ 2) ^ 2 * deriv F y) ^ 2 ∂gaussianReal 0 1) / 2 := by
-  have hd := hF.differentiable one_ne_zero
-  have hpos (y : ℝ) : 0 < 1 + ε * F y ^ 2 := by positivity
-  have hb (y : ℝ) : F y / (1 + ε * F y ^ 2) ≤ 1 / ε := by
-    rw [div_le_div_iff₀ (hpos y) hε]
-    nlinarith [sq_nonneg (ε * F y - 1), mul_nonneg hε.le (sub_nonneg.2 hε1), sq_nonneg (F y)]
-  have hderiv (y : ℝ) : HasDerivAt (fun y => Real.exp (F y / (1 + ε * F y ^ 2) / 2))
-      (Real.exp (F y / (1 + ε * F y ^ 2) / 2) *
-        ((1 - ε * F y ^ 2) / (1 + ε * F y ^ 2) ^ 2 * deriv F y / 2)) y :=
-    (((hasDerivAt_div_one_add_mul_sq hε.le (F y)).comp y (hd y).hasDerivAt).div_const 2).exp
-  have hE (y : ℝ) : Real.exp (F y / (1 + ε * F y ^ 2) / 2) ≤ Real.exp (1 / ε) := by
-    have := one_div_pos.2 hε
-    exact Real.exp_le_exp.2 (by linarith [hb y])
-  have h := TauCeti.Probability.entropy_sq_le_two_mul_integral_deriv_sq_gaussianReal
-    (f := fun y => Real.exp (F y / (1 + ε * F y ^ 2) / 2))
-    (((hF.div (contDiff_const.add (contDiff_const.mul (hF.pow 2))) fun y =>
-      (hpos y).ne').div_const 2).exp)
-    ⟨Real.exp (1 / ε), fun y => by rw [Real.abs_exp]; exact hE y⟩
-    ⟨Real.exp (1 / ε) * D, fun y => by
-      have h1 := mul_le_mul (abs_div_one_add_mul_sq_le hε.le (F y)).2 (hD y) (abs_nonneg _)
-        zero_le_one
-      rw [(hderiv y).deriv, abs_mul, Real.abs_exp, abs_div, abs_mul, abs_two]
-      refine mul_le_mul (hE y) ?_ (by positivity) (Real.exp_pos _).le
-      linarith [abs_nonneg (deriv F y), hD y]⟩
-  have e (t : ℝ) : Real.exp (t / 2) ^ 2 = Real.exp t := by
-    rw [← Real.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  simp only [fun y => (hderiv y).deriv, mul_pow, div_pow, e] at h ⊢
-  refine h.trans_eq ?_
-  rw [← integral_const_mul, ← integral_div]
-  refine integral_congr_ae (ae_of_all _ fun y => ?_)
-  ring
-
-/-- **The logarithmic Sobolev inequality for the exponential** of a `C¹` function with a bounded
-derivative. -/
-theorem entropy_exp_gaussianReal_le (hF : ContDiff ℝ 1 F) (hD : ∀ x, |deriv F x| ≤ D) :
-    (gaussianReal 0 1).entropy (fun y => Real.exp (F y)) ≤
-      (∫ y, Real.exp (F y) * deriv F y ^ 2 ∂gaussianReal 0 1) / 2 := by
-  have hd := hF.differentiable one_ne_zero
-  have hm := hd.continuous.measurable
-  have hO := (hd.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
-  have hi (t : ℝ) : Integrable (fun y => Real.exp (t * |F y|)) (gaussianReal 0 1) := by
-    simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO
-      (by fun_prop : Measurable fun y => |F y|) hO.norm_left t 0 1
-  have hε : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-    tendsto_one_div_add_atTop_nhds_zero_nat
-  have hε0 (n : ℕ) : 0 < 1 / ((n : ℝ) + 1) := by positivity
-  have hden (y : ℝ) : Tendsto (fun n : ℕ => 1 + 1 / ((n : ℝ) + 1) * F y ^ 2) atTop (𝓝 1) := by
-    simpa using (hε.mul_const (F y ^ 2)).const_add 1
-  have hlim (y : ℝ) : Tendsto (fun n : ℕ => Real.exp (F y / (1 + 1 / ((n : ℝ) + 1) * F y ^ 2)))
-      atTop (𝓝 (Real.exp (F y))) := by
-    have h := (tendsto_const_nhds (x := F y)).div (hden y) one_ne_zero
-    rw [div_one] at h
-    exact (Real.continuous_exp.tendsto _).comp h
-  have hlim' (y : ℝ) : Tendsto (fun n : ℕ => (1 - 1 / ((n : ℝ) + 1) * F y ^ 2) /
-      (1 + 1 / ((n : ℝ) + 1) * F y ^ 2) ^ 2) atTop (𝓝 1) := by
-    exact (((hε.mul_const (F y ^ 2)).const_sub 1).div ((hden y).pow 2) (by norm_num)).trans_eq
-      (by simp)
-  have hle (n : ℕ) (y : ℝ) : Real.exp (F y / (1 + 1 / ((n : ℝ) + 1) * F y ^ 2)) ≤
-      Real.exp |F y| :=
-    Real.exp_le_exp.2 ((le_abs_self _).trans (abs_div_one_add_mul_sq_le (hε0 n).le _).1)
-  refine le_of_tendsto_of_tendsto' (Measure.tendsto_entropy_of_dominated
-    (fun y => Real.exp |F y|)
-    (.of_forall fun n => (by fun_prop : Measurable _).aestronglyMeasurable)
-    (.of_forall fun n => ae_of_all _ fun y => (Real.exp_pos _).le)
-    (.of_forall fun n => ae_of_all _ (hle n)) (by simpa using hi 1) ?_ (ae_of_all _ hlim))
-    (Tendsto.div_const (tendsto_integral_of_dominated_convergence
-      (fun y => Real.exp |F y| * D ^ 2) (fun n => ?_) ((by simpa using hi 1 : Integrable
-        (fun y => Real.exp |F y|) (gaussianReal 0 1)).mul_const _)
-      (fun n => ae_of_all _ fun y => ?_)
-      (ae_of_all _ fun y => ?_)) 2)
-    fun n => entropy_exp_truncation_le hF hD (hε0 n)
-      ((div_le_one (by positivity)).2 (by linarith [n.cast_nonneg (α := ℝ)]))
-  · simp only [Real.log_exp]
-    refine (hi 2).mono' (by fun_prop) (ae_of_all _ fun y => ?_)
-    rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp, abs_abs, two_mul,
-      Real.exp_add]
-    exact mul_le_mul_of_nonneg_left (by linarith [Real.add_one_le_exp |F y|]) (Real.exp_pos _).le
-  · have := measurable_deriv F
-    exact (by fun_prop : Measurable _).aestronglyMeasurable
-  · rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp, abs_pow, abs_mul]
-    refine mul_le_mul (hle n y) (pow_le_pow_left₀ (by positivity) ?_ 2) (by positivity)
-      (Real.exp_pos _).le
-    simpa using mul_le_mul (abs_div_one_add_mul_sq_le (hε0 n).le (F y)).2 (hD y) (abs_nonneg _)
-      zero_le_one
-  · simpa using (hlim y).mul (((hlim' y).mul_const (deriv F y)).pow 2)
-
 /-- **The upper bound of the entropy:** the entropy of `γ.tilted F` is at most half of the mean of
 `F'²`. This is the logarithmic Sobolev inequality. -/
 theorem integral_tilted_sub_log_integral_exp_le (hF : ContDiff ℝ 1 F)
@@ -227,12 +112,26 @@ theorem integral_tilted_sub_log_integral_exp_le (hF : ContDiff ℝ 1 F)
     ∫ y, F y ∂(gaussianReal 0 1).tilted F -
         Real.log (∫ y, Real.exp (F y) ∂gaussianReal 0 1) ≤
       (∫ y, deriv F y ^ 2 ∂(gaussianReal 0 1).tilted F) / 2 := by
-  have h0 := integral_exp_pos (integrable_exp_gaussianReal_of_abs_deriv_le
-    (hF.differentiable one_ne_zero) hD)
-  have h := entropy_exp_gaussianReal_le hF hD
-  simp only [Measure.entropy_def, Real.log_exp] at h
-  simp only [integral_tilted, smul_eq_mul, div_mul_eq_mul_div, integral_div]
-  rw [div_sub' h0.ne', div_div, div_le_div_iff₀ h0 (by positivity)]
-  nlinarith
+  have hd := hF.differentiable one_ne_zero
+  have he := integrable_exp_gaussianReal_of_abs_deriv_le hd hD
+  have := isProbabilityMeasure_tilted he
+  have hFi := integrable_tilted_gaussianReal_of_isBigO hd hD hd.continuous.measurable
+    (hd.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
+  have h2 : Integrable (fun y => deriv F y ^ 2) ((gaussianReal 0 1).tilted F) :=
+    .of_bound ((measurable_deriv F).pow_const 2).aestronglyMeasurable (D ^ 2)
+      (ae_of_all _ fun y => by
+        rw [Real.norm_eq_abs, abs_pow]
+        exact pow_le_pow_left₀ (abs_nonneg _) (hD y) 2)
+  have h := TauCeti.Probability.logSobolevInequality_gaussianReal_zero_one.klDiv_tilted_le hF he
+  have e : ∫⁻ y, ‖gradient F y‖ₑ ^ 2 ∂(gaussianReal 0 1).tilted F =
+      ENNReal.ofReal (∫ y, deriv F y ^ 2 ∂(gaussianReal 0 1).tilted F) := by
+    rw [ofReal_integral_eq_lintegral_ofReal h2 (ae_of_all _ fun y => sq_nonneg _)]
+    refine lintegral_congr fun y => ?_
+    rw [gradient_eq_deriv', Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+  rw [e, ← ENNReal.ofReal_mul (by norm_num)] at h
+  have h3 := ENNReal.toReal_le_of_le_ofReal (mul_nonneg (by norm_num)
+    (integral_nonneg fun y => sq_nonneg _)) h
+  rw [toReal_klDiv_of_measure_eq (tilted_absolutelyContinuous _ F) (by simp)] at h3
+  linarith [integral_tilted_sub_integral_llr_tilted he hFi]
 
 end ProbabilityTheory

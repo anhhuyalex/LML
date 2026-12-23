@@ -21,6 +21,9 @@ functions keep the bounds of the given function.
 * `LipschitzWith.convolution_lsmul`: the Lipschitz constant of a convolution.
 * `LipschitzWith.exists_contDiff_abs_sub_le`: a `K`-Lipschitz function on the line is within `ε` of
   a `C^∞` function that is `K`-Lipschitz and has a Lipschitz derivative.
+* `ConvexOn.convolution_lsmul`: convolution with a nonnegative function preserves convexity.
+* `LipschitzWith.exists_contDiff_convexOn_abs_sub_le`: the approximation of a convex Lipschitz
+  function by convex functions.
 * `MeasureTheory.LocallyIntegrable.exists_seq_contDiff_tendsto_ae`: a locally integrable function is
   the limit almost everywhere of `C^∞` functions with compact support, each of which is bounded at a
   point by every bound of the function on the unit ball around the point. Mathlib has the density of
@@ -61,20 +64,32 @@ theorem LipschitzWith.convolution_lsmul {f : E → F} {K : ℝ≥0} (hf : Lipsch
 
 end Lipschitz
 
-/-- **Smoothing of a Lipschitz function on the line.** For every `ε > 0` there is a `C^∞` function
-with the same Lipschitz constant, within `ε` of `f`, whose derivative is also Lipschitz. -/
-theorem LipschitzWith.exists_contDiff_abs_sub_le {f : ℝ → ℝ} {K : ℝ≥0} (hf : LipschitzWith K f)
-    {ε : ℝ} (hε : 0 < ε) :
+/-- **Convolution with a nonnegative function of compact support preserves convexity.** -/
+theorem ConvexOn.convolution_lsmul {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [PartialOrder F] [IsOrderedAddMonoid F]
+    [IsOrderedModule ℝ F] [OrderClosedTopology F] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {f : E → F} (h : ConvexOn ℝ univ f) {φ : E → ℝ} (h0 : ∀ y, 0 ≤ φ y) (hc : HasCompactSupport φ)
+    (hφ : Continuous φ) (hf : Continuous f) : ConvexOn ℝ univ (φ ⋆[lsmul ℝ ℝ, μ] f) :=
+  integral_convexOn_of_integrand_ae convex_univ
+    (ae_of_all _ fun y => ((h.translate_left (-y)).smul (h0 y)).congr fun x _ => by
+      simp [sub_eq_add_neg])
+    fun x _ => hc.convolutionExists_left (lsmul ℝ ℝ) hφ hf.locallyIntegrable x
+
+/-- The smoothing of a Lipschitz function on the line, with the statement about convexity. -/
+private theorem LipschitzWith.exists_contDiff_abs_sub_le_and_convexOn {f : ℝ → ℝ} {K : ℝ≥0}
+    (hf : LipschitzWith K f) {ε : ℝ} (hε : 0 < ε) :
     ∃ g : ℝ → ℝ, ContDiff ℝ ∞ g ∧ LipschitzWith K g ∧ (∀ x, |g x - f x| ≤ ε) ∧
-      ∃ K' : ℝ≥0, LipschitzWith K' (deriv g) := by
+      (∃ K' : ℝ≥0, LipschitzWith K' (deriv g)) ∧ (ConvexOn ℝ univ f → ConvexOn ℝ univ g) := by
   have hδ : 0 < ε / (K + 1) := by positivity
   let φ : ContDiffBump (0 : ℝ) := ⟨ε / (K + 1) / 2, ε / (K + 1), half_pos hδ, half_lt_self hδ⟩
   have hfl := hf.continuous.locallyIntegrable (μ := volume)
   have hc := φ.hasCompactSupport_normed (μ := volume)
   have hd := fun x => hc.hasDerivAt_convolution_left (lsmul ℝ ℝ) φ.contDiff_normed hfl x
   refine ⟨φ.normed volume ⋆[lsmul ℝ ℝ, volume] f, hc.contDiff_convolution_left _ φ.contDiff_normed
-    hfl, ?_, fun x => ?_, _, (funext fun x => (hd x).deriv) ▸
-      hf.convolution_lsmul hc.deriv (φ.contDiff_normed.continuous_deriv (n := 1) le_rfl)⟩
+    hfl, ?_, fun x => ?_, ⟨_, (funext fun x => (hd x).deriv) ▸ hf.convolution_lsmul hc.deriv
+      (φ.contDiff_normed.continuous_deriv (n := 1) le_rfl)⟩, fun h =>
+        h.convolution_lsmul (φ.nonneg_normed) hc φ.continuous_normed hf.continuous⟩
   · convert hf.convolution_lsmul (μ := volume) hc φ.continuous_normed
     simp_rw [abs_of_nonneg (φ.nonneg_normed _), φ.integral_normed]
     simp
@@ -83,6 +98,25 @@ theorem LipschitzWith.exists_contDiff_abs_sub_le {f : ℝ → ℝ} {K : ℝ≥0}
     calc dist (f y) (f x) ≤ K * dist y x := hf.dist_le_mul y x
       _ ≤ (K + 1) * (ε / (K + 1)) := by gcongr; linarith
       _ = ε := by field_simp
+
+/-- **Smoothing of a Lipschitz function on the line.** For every `ε > 0` there is a `C^∞` function
+with the same Lipschitz constant, within `ε` of `f`, whose derivative is also Lipschitz. -/
+theorem LipschitzWith.exists_contDiff_abs_sub_le {f : ℝ → ℝ} {K : ℝ≥0} (hf : LipschitzWith K f)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ g : ℝ → ℝ, ContDiff ℝ ∞ g ∧ LipschitzWith K g ∧ (∀ x, |g x - f x| ≤ ε) ∧
+      ∃ K' : ℝ≥0, LipschitzWith K' (deriv g) := by
+  obtain ⟨g, h1, h2, h3, h4, -⟩ := hf.exists_contDiff_abs_sub_le_and_convexOn hε
+  exact ⟨g, h1, h2, h3, h4⟩
+
+/-- **Smoothing of a convex Lipschitz function on the line.** For every `ε > 0` there is a convex
+`C^∞` function with the same Lipschitz constant, within `ε` of `f`, whose derivative is also
+Lipschitz. -/
+theorem LipschitzWith.exists_contDiff_convexOn_abs_sub_le {f : ℝ → ℝ} {K : ℝ≥0}
+    (hf : LipschitzWith K f) (hc : ConvexOn ℝ univ f) {ε : ℝ} (hε : 0 < ε) :
+    ∃ g : ℝ → ℝ, ContDiff ℝ ∞ g ∧ LipschitzWith K g ∧ (∀ x, |g x - f x| ≤ ε) ∧
+      (∃ K' : ℝ≥0, LipschitzWith K' (deriv g)) ∧ ConvexOn ℝ univ g := by
+  obtain ⟨g, h1, h2, h3, h4, h5⟩ := hf.exists_contDiff_abs_sub_le_and_convexOn hε
+  exact ⟨g, h1, h2, h3, h4, h5 hc⟩
 
 /-- **Smooth functions with compact support that approximate a locally bounded function almost
 everywhere.** Let `f` be locally integrable on a finite-dimensional space. There are `C^∞`

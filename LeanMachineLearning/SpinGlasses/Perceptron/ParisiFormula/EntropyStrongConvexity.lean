@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
@@ -55,7 +56,7 @@ theorem abs_deriv_deriv_parisiRecursion_log_cosh_sub_le (a : ℝ) (r : ℕ) (ζ 
 the mean of the field path `h`. -/
 theorem isingFieldFunctional_integral_sub_le (hh : IsStepPath k ζ h)
     (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ h u) :
-    isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else c) -
+    isingFieldFunctional 1 (fun p => p) κ[c] -
       (∫ u in (0 : ℝ)..1, (stepPath k ζ h u - c) ^ 2) / 4 ≤ isingFieldFunctional k ζ h := by
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (h k / 2)
   have hcm : c ∈ Icc 0 (h k) := hc ▸ hh.integral_mem_Icc
@@ -92,7 +93,7 @@ theorem exists_integral_tanh_sq_sqrt_eq (hc : c ∈ Ico (0 : ℝ) 1) :
 mean of the step path `q`. -/
 theorem isingEntropy_const_add_variance_le (hq : IsStepPath k ζ q)
     (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) (hc1 : c < 1) :
-    isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else c) +
+    isingEntropy (stepPath 1 (fun p => p) κ[c]) +
         (((∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2) / 4 : ℝ) : EReal) ≤
       isingEntropy (stepPath k ζ q) := by
   have hc0 : 0 ≤ c := hc ▸ hq.integral_mem_Icc.1
@@ -128,7 +129,7 @@ theorem sq_integral_div_four_le_isingEntropy (hq : IsStepPath k ζ q)
   have hc0 : 0 ≤ c := hc ▸ hq.integral_mem_Icc.1
   have hh := isStepPath_const hc0
   refine le_trans ?_ (le_isingEntropy _ hh)
-  have h1 : ∫ u in (0 : ℝ)..1, stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else c) u *
+  have h1 : ∫ u in (0 : ℝ)..1, stepPath 1 (fun p => p) κ[c] u *
       stepPath k ζ q u = c * c := by
     rw [integral_congr_of_eqOn_Ico (g' := fun u => c * stepPath k ζ q u)
       (fun u hu => by rw [stepPath_const c hu.1]) (left_mem_Icc.2 zero_le_one),

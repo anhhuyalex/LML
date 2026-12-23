@@ -669,20 +669,22 @@ $[\xi_j,\xi_{j+1})$ is in one interval of each old partition, because all old pa
 
 \begin{lemma}[Smooth functions that approximate a given function]\label{lem:pp:smooth-approximation}
   \lean{LipschitzWith.convolution_lsmul,
+        ConvexOn.convolution_lsmul,
         LipschitzWith.exists_contDiff_abs_sub_le,
+        LipschitzWith.exists_contDiff_convexOn_abs_sub_le,
         MeasureTheory.LocallyIntegrable.exists_seq_contDiff_tendsto_ae}
   \leanok
 \begin{enumerate}
-\item Let $\varphi$ be continuous with compact support on a finite-dimensional space, and let $f$ have the Lipschitz constant $K$. Then $\varphi*f$ has the Lipschitz constant $K\int|\varphi|$.
+\item Let $\varphi$ be continuous with compact support on a finite-dimensional space, and let $f$ have the Lipschitz constant $K$. Then $\varphi*f$ has the Lipschitz constant $K\int|\varphi|$. If $\varphi\ge0$ and $f$ is continuous and convex, then $\varphi*f$ is convex.
 \item Let $f:\mathbb R\to\mathbb R$ have the Lipschitz constant $K$, and let $\varepsilon>0$. There is a $C^\infty$ function $g$ with the Lipschitz constant $K$ and with $|g-f|\le\varepsilon$, such that $g'$ is
-Lipschitz.
+Lipschitz. If $f$ is convex, $g$ can be chosen convex.
 \item Let $f$ be locally integrable on a finite-dimensional space. There are $C^\infty$ functions $g_n$ with compact support such that $g_n\to f$ almost everywhere, and $|g_n(x)|\le C$ whenever
 $|f|\le C$ on the ball with the center $x$ and the radius $1$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) $|\varphi*f(x)-\varphi*f(x')|\le\int|\varphi(y)|\,|f(x-y)-f(x'-y)|\,dy$. (2) Let $\varphi$ be a nonnegative smooth function with $\int\varphi=1$ that is $0$ outside the ball with the radius
+(1) $|\varphi*f(x)-\varphi*f(x')|\le\int|\varphi(y)|\,|f(x-y)-f(x'-y)|\,dy$, and a mean of convex functions with nonnegative weights is convex. (2) Let $\varphi$ be a nonnegative smooth function with $\int\varphi=1$ that is $0$ outside the ball with the radius
 $\varepsilon/(K+1)$, and put $g=\varphi*f$. Then $g'=\varphi'*f$; use (1) for $\varphi$ and for $\varphi'$. (3) Let $\varphi_n$ be such functions for the radii $1/(n+1)$, and put
 $g_n=\varphi_n*(f\mathbf 1_{B(0,n)})$. The bound holds because $g_n(x)$ is a mean of values of $f\mathbf 1_{B(0,n)}$ on the unit ball around $x$. For $n\ge|x|+1$ we have
 $g_n(x)=\varphi_n*f(x)$, and this converges to $f(x)$ at every Lebesgue point of $f$.
@@ -4811,7 +4813,6 @@ The bounds of $f''$ and $f''+(f')^2$ pass through the recursion, so $|U''|\le K$
 \begin{lemma}[A Gaussian step with a changed weight]\label{lem:pp:step-tangent}
   \lean{MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp,
         ProbabilityTheory.integral_id_tilted_gaussianReal,
-        ProbabilityTheory.entropy_exp_gaussianReal_le,
         ProbabilityTheory.mul_integral_tilted_sub_logMeanExp_mem_Icc,
         ProbabilityTheory.tangent_le_logMeanExp_gaussianReal}
   \leanok
@@ -4850,7 +4851,7 @@ Induction over the levels. For $r=0$ this is the tangent of the convex function 
 \end{proof}
 
 \begin{remark}[Convexity in the order parameter]\label{rem:pp:weight-convexity}
-The error in Theorem~\ref{thm:pp:weight-tangent} tends to zero if the levels are subdivided. So for convex $f$ the recursion has a supporting affine function at every order parameter. For the Sherrington--Kirkpatrick model the convexity of the Parisi functional is a theorem of Auffinger and Chen. Their proof uses a variational formula in continuous time.
+The error in Theorem~\ref{thm:pp:weight-tangent} tends to zero if the levels are subdivided. So for convex $f$ the recursion is a convex function of the weights. This is Theorem~\ref{thm:pp:weight-convexity}, and Section~\ref{sec:pp:convexity} has the consequences for the order parameter.
 \end{remark}
 
 \begin{definition}[Second moments at a constant path]\label{def:pp:one-jump-second-moment}
@@ -4983,6 +4984,147 @@ Let $0<\rho<1$ and $f(x)=\log\big(1-\rho+\rho e^{-\beta^2/2}\cosh(\beta x)\big)$
 Let $\beta^2=8\log(8/\sqrt\rho)$. The last term is $\rho/4$, so $\mathscr P_f(\alpha)\le\log2-\frac{\alpha\rho}2$. For $\alpha=2/\rho$ this is $\log2-1<0=\mathcal P(0)$, while $\mathrm{AT}=2\rho\beta^4=128\,\rho\log^2(8/\sqrt\rho)\to0$ as $\rho\to0$. No constant path $c>0$ is a minimizer, by Theorem~\ref{thm:pp:even-instability}.
 
 So a sufficient condition must contain more than the second order at $c$, as in Theorem~\ref{thm:pp:constant-criterion}. The transition is discontinuous here: a path far from $0$ becomes better while $0$ is still a local minimum.
+\end{remark}
+
+\section{Convexity in the order parameter}\label{sec:pp:convexity}
+
+A monotone path $q$ is the quantile function of a law $\mu$ on $[0,T]$. This section shows that the values $\mathcal V_{f,T}(q)$ for convex $f$, the entropy $S(q)$, and the Parisi functional of the Sherrington--Kirkpatrick model are convex functions of $\mu$. The right variable is the distribution function $w(t)=\mu[0,t]$, which is the weight of the recursion at the time $t$.
+
+\begin{lemma}[The recursion is Lipschitz in the weights]\label{lem:pp:weight-lipschitz}
+  \lean{LipschitzWith.abs_logMeanExp_sub_weight_le,
+        SpinGlasses.abs_parisiRecursion_sub_weight_le}
+  \leanok
+  \uses{def:pp:log-mean-exp, def:sg:parisi-functional}
+Let $A$ have the Lipschitz constant $K$ and let $T_mA(x)=m^{-1}\log\mathbb E\,e^{mA(x+sG)}$, $T_0A(x)=\mathbb EA(x+sG)$. Then $|T_mA(x)-T_{m'}A(x)|\le\frac12K^2s^2|m-m'|$ for $m,m'\ge0$. Let $U_\zeta$ be the first function of the recursion of $f$ with $r$ levels of the variances $\delta_p^2$ and the weights $\zeta_p$. If $f$ has the Lipschitz constant $K$ and $\zeta_p,\zeta_p'\ge0$, then
+\[
+ |U_\zeta(x)-U_{\zeta'}(x)|\le\frac{K^2}2\sum_{p<r}\delta_p^2\,|\zeta_p-\zeta_p'| .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let first $A$ be continuously differentiable. For $m>0$ the derivative of $T_mA(x)$ in $m$ is $m^{-2}\,\mathrm{KL}(\nu_m\,|\,\gamma)$, where $\gamma$ is the law of $G$ and $\nu_m$ has the density proportional to $e^{mA(x+sz)}$. By the logarithmic Sobolev inequality this is between $0$ and $\frac12s^2K^2$. The function $m\mapsto T_mA(x)$ is continuous at $0$. A general $A$ is a uniform limit of continuously differentiable functions with the same Lipschitz constant (Lemma~\ref{lem:pp:smooth-approximation}). For the recursion use induction over the levels: a level is $1$-Lipschitz for the uniform norm, and it preserves the Lipschitz constant $K$.
+\end{proof}
+
+\begin{theorem}[The recursion is convex in the weights]\label{thm:pp:weight-convexity}
+  \lean{SpinGlasses.convexOn_parisiRecursion_weight}
+  \leanok
+  \uses{thm:pp:weight-tangent, lem:pp:weight-lipschitz, lem:pp:constant-tangent, lem:pp:smooth-approximation}
+Let $f:\mathbb R\to\mathbb R$ be convex and Lipschitz, and fix the variances $\delta_0^2,\dots,\delta_{r-1}^2$. Then $(\zeta,x)\mapsto U_\zeta(x)$ is a convex function on $[0,1]^r\times\mathbb R$. The weights need not be monotone.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $a,b\ge0$, $a+b=1$, and let $(\zeta,x)$ and $(\zeta',x')$ be two points. Put $\bar\zeta=a\zeta+b\zeta'$ and $\bar x=ax+bx'$.
+
+\emph{Step 1.} Let $f'$ and $f''$ be bounded and let all weights be positive. All second derivatives in the recursion are at most $L=\sup f''+\sup(f')^2$. Use Theorem~\ref{thm:pp:weight-tangent} with the base $(\bar\zeta,\bar x)$, once for $(\zeta,x)$ and once for $(\zeta',x')$, and add the two inequalities with the factors $a$ and $b$. The terms with $U_{\bar\zeta}'(\bar x)$ cancel because $a(x-\bar x)+b(x'-\bar x)=0$. The terms with the second moments cancel because $a(\zeta-\bar\zeta)+b(\zeta'-\bar\zeta)=0$. Hence
+\[
+ U_{\bar\zeta}(\bar x)\le a\,U_\zeta(x)+b\,U_{\zeta'}(x')+\sum_{p<r}\Big(\frac a{2\zeta_p}+\frac b{2\zeta_p'}\Big)\delta_p^4L^2 .
+\]
+Divide every level into two levels with the variance $\delta_p^2/2$ and the same weight. The recursions do not change, and the error is halved. After $n$ divisions the error is divided by $2^n$, so it can be omitted.
+
+\emph{Step 2.} If some weights are $0$, replace $\zeta$ and $\zeta'$ by $(1-\varepsilon)\zeta+\varepsilon$ and $(1-\varepsilon)\zeta'+\varepsilon$. Then $\bar\zeta$ becomes $(1-\varepsilon)\bar\zeta+\varepsilon$. Let $\varepsilon\to0$ and use Lemma~\ref{lem:pp:weight-lipschitz}.
+
+\emph{Step 3.} For a general $f$ and $\varepsilon>0$ Lemma~\ref{lem:pp:smooth-approximation}(2) gives a convex smooth function $g$ with bounded $g'$ and $g''$ and $|g-f|\le\varepsilon$. The recursions of $f$ and $g$ differ by at most $\varepsilon$.
+\end{proof}
+
+\begin{theorem}[The value at a path in terms of the distribution function]\label{thm:pp:path-weights}
+  \lean{SpinGlasses.isMonotonePath_sum_ite,
+        SpinGlasses.parisiRecursion_eq_monotonePathRecursion,
+        SpinGlasses.IsMonotonePath.ae_measureReal_Iic_le_iff,
+        SpinGlasses.IsMonotonePath.abs_parisiRecursion_measureReal_Iic_sub_le,
+        SpinGlasses.IsMonotonePath.tendsto_parisiRecursion_measureReal_Iic}
+  \leanok
+  \uses{thm:pp:monotone-recursion, lem:pp:weight-lipschitz, thm:pp:partition}
+Let $f$ have the Lipschitz constant $K$.
+\begin{enumerate}
+\item Let $0=\tau_0\le\dots\le\tau_r$ and $0\le\zeta_0\le\dots\le\zeta_{r-1}\le1$. The recursion with the variances $\tau_{p+1}-\tau_p$ and the weights $\zeta_p$, started at $0$, has the value $\mathcal V_{f,\tau_r}(q)$ for the path $q(u)=\sum_{p<r}(\tau_{p+1}-\tau_p)\mathbf 1\{\zeta_p\le u\}$.
+\item Let $q$ be a monotone path with values in $[0,T]$, let $U$ be uniform on $(0,1)$, and $w(t)=\mathbb P(q(U)\le t)$. For $N\ge1$ let $V_N$ be the value at $0$ of the recursion with $N$ levels of the variance $T/N$ and the weights $w(pT/N)$, $p<N$. Then $|V_N-\mathcal V_{f,T}(q)|\le\frac12K^2T/N$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) If $0<\zeta_0<\dots<\zeta_{r-1}<1$, this is the definition of the value at a step path. In general replace $\zeta_p$ by $(1-\varepsilon)\zeta_p+\varepsilon\frac{p+1}{r+1}$ and let $\varepsilon\to0$. The recursion converges by Lemma~\ref{lem:pp:weight-lipschitz}. The paths converge in $L^1$, because $\int_0^1|\mathbf 1\{a\le u\}-\mathbf 1\{b\le u\}|\,du\le|a-b|$, so the values converge by Theorem~\ref{thm:pp:monotone-recursion}(4).
+
+(2) For fixed $t$ and almost every $u$, $w(t)\le u$ if and only if $t<q(u)$, because $q$ is nondecreasing. So by (1) $V_N$ is the value at the path $q_N(u)=\frac TN\,\#\{p<N:pT/N<q(u)\}$, almost everywhere. We have $|q_N-q|\le T/N$, and Theorem~\ref{thm:pp:monotone-recursion}(4) gives the bound.
+\end{proof}
+
+\begin{lemma}[Conditional means of monotone functions]\label{lem:pp:monotone-conditional}
+  \lean{MeasureTheory.ae_condExp_le_of_forall_mem_le,
+        MeasureTheory.ae_le_condExp_of_forall_mem_le,
+        MeasureTheory.exists_monotone_comp_ae_eq_condExp,
+        MeasureTheory.setIntegral_Ioi_le_of_ae_eq_condExp,
+        SpinGlasses.IsMonotonePath.exists_monotone_comp_field}
+  \leanok
+  \uses{def:pp:monotone-path, thm:pp:monotone-field}
+\begin{enumerate}
+\item Let $\mu$ be a finite measure on a linear order, and let $q$ and $h$ be nondecreasing measurable functions with $a\le h\le b$. There is a nondecreasing $H:\mathbb R\to[a,b]$ with $\mathbb E[h\mid q]=H(q)$ almost everywhere, and $\int_{x>s}H(q)\,d\mu\le\int_{x>s}h\,d\mu$ for all $s$ for which $\{x>s\}$ is measurable.
+\item Let $q$ and $h$ be bounded monotone paths, with $h\le T'$. There is a nondecreasing $H:\mathbb R\to[0,T']$ with $\int_0^1H(q)\,q=\int_0^1h\,q$ and $\ell(H(q))\ge\ell(h)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Write $\mathbb E[h\mid q]=G(q)$ with a measurable $G$. Let $c$ be rational. If $q(x)\le c<q(y)$ then $x\le y$ and $h(x)\le h(y)$. So there is a number $B_c$ with $h\le B_c$ on $\{q\le c\}$ and $h\ge B_c$ on $\{q>c\}$, if both sets are nonempty. These bounds pass to the conditional expectation. Outside a null set they hold for all rational $c$, so $G$ is nondecreasing on the values of $q$ there, and it has a nondecreasing extension with values in $[a,b]$.
+
+For the inequality split $\{x>s\}$ into $\{q>q(s)\}$, where the two integrals are equal, and the part $J=\{x>s,\ q(x)=q(s)\}$. On the set $\{q=q(s)\}$ the function $H(q)$ is a constant $C$, and it has the same integral as $h$. If $C\le h(s)$, then $C\le h$ on $J$. If $C\ge h(s)$, then $C\ge h$ on the rest of the set $\{q=q(s)\}$, so the integral of $C$ over $J$ is at most that of $h$.
+
+(2) Use (1) on $(0,1)$. The tail integrals of $H(q)$ are at most those of $h$, so $\ell(H(q))\ge\ell(h)$ by Theorem~\ref{thm:pp:monotone-field}(2). The function $q$ is measurable for its own $\sigma$-algebra, so $\int H(q)q=\int hq$.
+\end{proof}
+
+\begin{theorem}[Convexity in the law of the path]\label{thm:pp:law-convexity}
+  \lean{SpinGlasses.monotonePathRecursion_le_sum_of_map_eq,
+        SpinGlasses.monotoneFieldFunctional_le_sum_of_map_eq,
+        SpinGlasses.isingEntropy_le_sum_of_map_eq,
+        SpinGlasses.monotonePathRecursion_add_isingEntropy_le_sum_of_map_eq}
+  \leanok
+  \uses{thm:pp:weight-convexity, thm:pp:path-weights, lem:pp:monotone-conditional, thm:pp:monotone-field, thm:pp:monotone-formula}
+For a monotone path $q$ let $\mu_q$ be the law of $q(U)$, with $U$ uniform on $(0,1)$. Let $q,q_1,\dots,q_n$ be monotone paths with values in $[0,T]$, and let $\mu_q=\sum_ic_i\mu_{q_i}$ with $c_i\ge0$.
+\begin{enumerate}
+\item If $f$ is convex and Lipschitz, then $\mathcal V_{f,T}(q)\le\sum_ic_i\mathcal V_{f,T}(q_i)$.
+\item $\ell(q)\le\sum_ic_i\,\ell(q_i)$.
+\item $S(q)\le\sum_ic_iS(q_i)$.
+\item If $f$ is convex and Lipschitz and $\alpha\ge0$, then $\alpha\mathcal V_{f,T}+S$ satisfies the same inequality. For $T=1$ this is the functional of the variational formula of the perceptron.
+\end{enumerate}
+The entropy can be infinite. The formal statements of (3) and (4) are for real upper bounds: if $S(q_i)\le b_i$ for all $i$, then $S(q)\le\sum_ic_ib_i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The distribution function of $\mu_q$ is the convex combination of the distribution functions of the $\mu_{q_i}$. So the weights of the recursion $V_N$ in Theorem~\ref{thm:pp:path-weights}(2) are the convex combination of the weights for the $q_i$. Theorem~\ref{thm:pp:weight-convexity} gives the inequality for $V_N$. Let $N\to\infty$.
+
+(2) By Theorem~\ref{thm:pp:monotone-field}(1), $\ell=\mathcal V_{\lambda_T,T}$ with the convex function $\lambda_T(x)=\log\cosh x-T/2$.
+
+(3) By Theorem~\ref{thm:pp:monotone-formula}(1) and Lemma~\ref{lem:pp:monotone-conditional}(2), $S(q)$ is the supremum of $\ell(H(q))+\frac12\int_0^1H(q)q$ over all bounded nondecreasing $H\ge0$. Fix $H$. The law of $H(q)$ is the image of $\mu_q$ under $H$, so it is the same convex combination of the laws of the $H(q_i)$, and (2) applies to $\ell(H(q))$. The second term is $\frac12\int vH(v)\,d\mu_q(v)$, which is linear in $\mu_q$. So the value at $q$ is at most the convex combination of the values at the $q_i$, and each of these is at most $S(q_i)$. (4) is the sum of (1) and (3).
+\end{proof}
+
+\begin{remark}[The functional is not convex in the path]\label{rem:pp:not-convex-in-path}
+Under the hypotheses of Theorem~\ref{thm:pp:law-convexity}(4) the functional $\mathcal P=\alpha V_f+S$ is in general not a convex function of the path $q$ itself. Let $f$ and $\alpha$ be as in Remark~\ref{rem:pp:almeida-thouless-counterexample}. Then $f$ is even and convex, $\mathcal P(0)=0$, and $\mathcal P(q)<0$ for some $q$. Convexity in the path would give $\mathcal P(\lambda q)\le\lambda\mathcal P(q)$ for $0<\lambda<1$. But $S\ge0$, and for even $f$ the second moment of the derivative at the path $0$ vanishes at the time $0$, so $V_f(\lambda q)\ge V_f(0)-C\lambda^2$ by Lemma~\ref{lem:pp:constant-tangent}. This is a contradiction for small $\lambda$. This remark is not formalized.
+\end{remark}
+
+\begin{theorem}[The Parisi functional is convex]\label{thm:pp:parisi-functional-convex}
+  \lean{SpinGlasses.IsMonotonePath.comp_monotoneOn,
+        SpinGlasses.parisiFunctional_eq_monotonePathRecursion_sub,
+        SpinGlasses.exists_isMonotonePath_map_eq,
+        SpinGlasses.IsMonotonePath.integral_comp_eq_integral,
+        SpinGlasses.parisiFunctional_extension_eq_monotonePathRecursion_sub,
+        SpinGlasses.parisiFunctional_extension_le_sum}
+  \leanok
+  \uses{thm:sg:parisi-extension, thm:pp:path-weights, thm:pp:law-convexity}
+Let $\psi,\theta$ be continuous on $[-1,1]$ and nondecreasing on $[0,1]$, with $\psi(0)\ge0$ and $\theta(0)=0$. Let $\mathscr P_{\psi,\theta}$ be the continuous extension of the Parisi functional to the laws on $[0,1]$ (Theorem~\ref{thm:sg:parisi-extension}).
+\begin{enumerate}
+\item Let $q$ be a monotone path with the law $\mu$ on $[0,1]$. Every $\mu$ has such a path. With $F(x)=\log(2\cosh x)$,
+\[
+ \mathscr P_{\psi,\theta}(\mu)=\mathcal V_{F,\psi(1)}(\psi\circ q)-\frac12\Big(\theta(1)-\int\theta\,d\mu\Big).
+\]
+\item If $\mu=\sum_ic_i\nu_i$ is a convex combination of laws on $[0,1]$, then $\mathscr P_{\psi,\theta}(\mu)\le\sum_ic_i\mathscr P_{\psi,\theta}(\nu_i)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let first $\mu$ be discrete, with the parameters $\zeta$ and $0=q_0\le\dots\le q_r=1$. The first term of the Parisi functional is the mean over a Gaussian variable of the variance $\psi(q_0)$ of the recursion with the variances $\psi(q_{p+1})-\psi(q_p)$ and the weights $\zeta_p$. The mean is one more level with the weight $0$. So this term is the recursion for $\tau_0=0$ and $\tau_{p+1}=\psi(q_p)$, and by Theorem~\ref{thm:pp:path-weights}(1) it is $\mathcal V_{F,\psi(1)}(\psi\circ q)$. A summation by parts gives $\sum_{p<r}\zeta_p(\theta(q_{p+1})-\theta(q_p))=\theta(1)-\int\theta\,d\mu$. For a general $\mu$ take discrete laws $\mu_n\to\mu$. Their quantile paths converge almost everywhere to $q$. Both sides of the formula are continuous for this convergence.
+
+(2) The second term in (1) is an affine function of $\mu$. The law of $\psi\circ q$ is the image of $\mu$ under $\psi$, so Theorem~\ref{thm:pp:law-convexity}(1) for the convex function $F$ gives the inequality for the first term.
+\end{proof}
+
+\begin{remark}[Comparison with Auffinger and Chen]\label{rem:pp:auffinger-chen}
+For $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$ Theorem~\ref{thm:pp:parisi-functional-convex} is the convexity of the Parisi functional of the Sherrington--Kirkpatrick model and of the mixed $p$-spin models. This is a theorem of A. Auffinger and W.-K. Chen, \emph{The Parisi formula has a unique minimizer} (2015). They write the solution of the Parisi equation as the value of a stochastic control problem in continuous time, and use It\^o's formula. The proof here uses only the recursion with finitely many levels: one Gaussian step has a tangent (Lemma~\ref{lem:pp:step-tangent}), and the error disappears when the levels are divided. No stochastic calculus is needed, and the terminal function can be any convex Lipschitz function. Auffinger and Chen also prove strict convexity, which gives the uniqueness of the minimizer. Strict convexity is not proved in this section.
 \end{remark}
 
 \section{Large deviations of the fields}\label{sec:pp:field-ldp}

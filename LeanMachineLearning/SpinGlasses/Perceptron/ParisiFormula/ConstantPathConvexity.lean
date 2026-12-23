@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TiltedDerivativeSquare
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 
 /-!
@@ -51,8 +52,8 @@ variable {f : ℝ → ℝ} {D D₂ E L M T c r m : ℝ}
 /-- The value at constant paths is nonincreasing. -/
 theorem stepPathRecursion_const_le_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     {T a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ T) :
-    stepPathRecursion f T 1 (fun p => p) (fun p => if p = 0 then 0 else b) ≤
-      stepPathRecursion f T 1 (fun p => p) (fun p => if p = 0 then 0 else a) := by
+    stepPathRecursion f T 1 (fun p => p) κ[b] ≤
+      stepPathRecursion f T 1 (fun p => p) κ[a] := by
   refine stepPathRecursion_le_of_forall_integral_le hf hO (isStepPath_const ha)
     (isStepPath_const (ha.trans hab)) (by simpa using hab.trans hb) (by simpa using hb)
       fun s hs => ?_
@@ -60,9 +61,6 @@ theorem stepPathRecursion_const_le_const (hf : Measurable f) (hO : f =O[⊤] fun
     integral_congr_of_eqOn_Ico (g' := fun _ => b) (fun u hu => stepPath_const b hu.1) hs,
     intervalIntegral.integral_const, intervalIntegral.integral_const]
   exact mul_le_mul_of_nonneg_left hab (sub_nonneg.2 hs.2)
-
-/-- The data of the constant path `c`, with one interval. -/
-local macro "κ[" c:term "]" : term => `(fun p : ℕ => if p = 0 then (0 : ℝ) else $c)
 
 /-- **The derivative of the recursion at constant paths:** `V'(c) = -ρ(c) / 2`. -/
 theorem hasDerivAt_stepPathRecursion_const (hf : Differentiable ℝ f)
@@ -160,17 +158,6 @@ theorem sub_sq_le_isingFieldFunctional_const (hr : 0 < r)
 local macro "W[" f:term ", " w:term "]" : term =>
   `(parisiRecursion $f 1 (fun _ => 1) fun _ => √$w)
 
-/-- The second moment of the derivative at a constant path, as a Gaussian integral. -/
-private theorem stepPathDerivSecondMoment_const_eq (f : ℝ → ℝ) (T c : ℝ) :
-    stepPathDerivSecondMoment f T 1 (fun p => p) κ[c] 1 =
-      ∫ z, deriv W[f, T - c] (√c * z) ^ 2 ∂gaussianReal 0 1 := by
-  have h : parisiRecursion f (2 - 1) (fun q => ((1 + q : ℕ) : ℝ)) (fun q =>
-      √(Function.update κ[c] (1 + 1) T (1 + q + 1) - κ[c] (1 + q))) = W[f, T - c] :=
-    parisiRecursion_congr f (fun q hq => by simp [Nat.lt_one_iff.1 hq])
-      (fun q hq => by simp [Nat.lt_one_iff.1 hq])
-  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_def, h, parisiRecursionMean_succ]
-  simp [parisiRecursionMean_zero]
-
 /-- The value of the recursion at a constant path, as a Gaussian integral. -/
 private theorem stepPathRecursion_const_eq (f : ℝ → ℝ) (T c : ℝ) :
     stepPathRecursion f T 1 (fun p => p) κ[c] = ∫ z, W[f, T - c] (√c * z) ∂gaussianReal 0 1 := by
@@ -210,7 +197,8 @@ theorem stepPathDerivSecondMoment_const_le (hf : Differentiable ℝ f)
     simp [parisiRecursion_succ, parisiRecursion_zero, logMeanExp_const]
   have hi : Integrable (fun z => W[f, T - c] (√c * z)) (gaussianReal 0 1) := by
     simpa using (h1.lipschitzWith_of_abs_deriv_le h2).integrable_comp_add_mul_gaussianReal 0 √c
-  rw [stepPathDerivSecondMoment_const_eq, stepPathRecursion_const_eq, ← integral_const_mul,
+  rw [stepPathDerivSecondMoment_const, ← parisiRecursion_one_weight_one,
+    stepPathRecursion_const_eq, ← integral_const_mul,
     ← integral_neg]
   exact integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) (hi.const_mul _).neg
     (ae_of_all _ fun z => sq_deriv_le_of_nonpos_of_neg_le_deriv_deriv h1 h3 hW0
@@ -277,7 +265,8 @@ private theorem exists_stepPathDerivSecondMoment_const_sub_le (hf : Differentiab
     .of_bound (((g3.continuous.pow 2).comp (by fun_prop)).aestronglyMeasurable) (D ^ 2)
       (ae_of_all _ fun y => hbd g2 _)
   simp only [zero_add] at h8 i1
-  rw [stepPathDerivSecondMoment_const_eq, stepPathDerivSecondMoment_const_eq, ← h8,
+  rw [stepPathDerivSecondMoment_const, stepPathDerivSecondMoment_const,
+    ← parisiRecursion_one_weight_one, ← parisiRecursion_one_weight_one, ← h8,
     ← integral_sub i1 i2]
   have i3 := i1.const_mul (4 * L * (b - a))
   have i4 : Integrable (fun z => L ^ 2 * (b - a) + 4 * L * (b - a) *
@@ -286,9 +275,8 @@ private theorem exists_stepPathDerivSecondMoment_const_sub_le (hf : Differentiab
   refine (integral_mono (g := fun z => L ^ 2 * (b - a) + 4 * L * (b - a) *
     (∫ y, deriv V (√a * z + √(b - a) * y) ^ 2 ∂gaussianReal 0 1) + K * √(b - a) ^ 3) (i1.sub i2)
       (i4.add (integrable_const _)) fun z => hz (√a * z)).trans_eq ?_
-  rw [integral_add i4 (integrable_const _), integral_add (integrable_const _) i3,
-    integral_const_mul (4 * L * (b - a))]
-  simp only [integral_const, probReal_univ, one_smul]
+  rw [integral_add i4 (integrable_const _), integral_add (integrable_const _) i3]
+  simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
   ring
 
 /-- **Convexity at constant paths, up to an explicit quadratic function.** Let `f ≤ 0`, let `L`

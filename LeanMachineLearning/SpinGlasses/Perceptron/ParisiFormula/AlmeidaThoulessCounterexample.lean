@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
 
@@ -240,8 +241,8 @@ theorem exists_convex_almeidaThouless_le_and_lt_const {ε : ℝ} (hε : 0 < ε) 
         ∂gaussianReal 0 1)) (√0 * z) ^ 2 ∂gaussianReal 0 1) *
           (∫ z, (1 - Real.tanh (z * √0) ^ 2) ^ 2 ∂gaussianReal 0 1) ≤ ε ∧
       ∀ c ∈ Icc (0 : ℝ) 1, (perceptronParisiValue f α : EReal) <
-        ((α * stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else c) : ℝ) :
-          EReal) + isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else c) := by
+        ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) :
+          EReal) + isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
   obtain ⟨ρ, β, p, hρ, hp0, e1, e2, hε'⟩ := exists_parameters hε
   have hρ0 := hρ.1
   obtain ⟨h1, h2, h3⟩ := values_log_add_mul_cosh hρ hp0 e1 e2

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.InfimumBelowOne
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
@@ -42,9 +43,6 @@ open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
 namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {D D₂ L α β b c : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
-
-/-- The data of the constant path `c`, with one interval. -/
-local macro "κ[" c:term "]" : term => `(fun p : ℕ => if p = 0 then (0 : ℝ) else $c)
 
 /-- **The variational functional at a path and at its mean.** Let `L` bound the second derivatives
 in the recursion that starts from `f`. If the mean `c` of the path `q` is less than `1`, then
@@ -168,46 +166,6 @@ private theorem coe_add_variance_le_of_curvature (hf : Differentiable ℝ f)
       (perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hm hO hα h hq)
     linarith [mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ (1 - α * L ^ 2) / 4 by linarith) h1]
 
-/-- The second moments of the distances to numbers `m n → m` in `[0, 1]` converge along step paths
-that converge in mean. -/
-private theorem tendsto_integral_sq_sub {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) {k : ℕ → ℕ}
-    {ζ p : ℕ → ℕ → ℝ} (hp : ∀ n, IsStepPath (k n) (ζ n) (p n)) (hp1 : ∀ n, p n (k n) ≤ 1)
-    {m : ℕ → ℝ} {c : ℝ} (hm : ∀ n, m n ∈ Icc (0 : ℝ) 1) (hc : c ∈ Icc (0 : ℝ) 1)
-    (hmc : Tendsto m atTop (𝓝 c))
-    (h : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |stepPath (k n) (ζ n) (p n) u - q u|) atTop (𝓝 0)) :
-    Tendsto (fun n => ∫ u in (0 : ℝ)..1, (stepPath (k n) (ζ n) (p n) u - m n) ^ 2) atTop
-      (𝓝 (∫ u in (0 : ℝ)..1, (q u - c) ^ 2)) := by
-  have hi {r : ℝ → ℝ} (hr : IsMonotonePath 1 r) {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) :
-      IntervalIntegrable (fun u => (r u - a) ^ 2) volume 0 1 := by
-    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
-    refine .of_bound (by simp) ((hr.aemeasurable.sub_const a).pow_const 2).aestronglyMeasurable 1
-      (ae_restrict_of_forall_mem measurableSet_Ioo fun u hu => ?_)
-    have h := hr.mem_Icc u hu
-    rw [Real.norm_eq_abs, abs_pow]
-    exact pow_le_one₀ (abs_nonneg _) (abs_le.2 ⟨by linarith [h.1, ha.2], by linarith [h.2, ha.1]⟩)
-  rw [tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero (fun _ => dist_nonneg) (fun n => ?_)
-    (by simpa using (h.const_mul 2).add ((hmc.sub_const c).abs.const_mul 2))
-  have hpm := (hp n).isMonotonePath (hp1 n)
-  have i3 := (hpm.intervalIntegrable.sub hq.intervalIntegrable).abs.const_mul 2
-  have e : 2 * (∫ u in (0 : ℝ)..1, |stepPath (k n) (ζ n) (p n) u - q u|) + 2 * |m n - c| =
-      ∫ u in (0 : ℝ)..1, (2 * |stepPath (k n) (ζ n) (p n) u - q u| + 2 * |m n - c|) := by
-    rw [intervalIntegral.integral_add i3 intervalIntegrable_const,
-      intervalIntegral.integral_const_mul]
-    simp
-  rw [Real.dist_eq, ← intervalIntegral.integral_sub (hi hpm (hm n)) (hi hq hc), e]
-  refine (intervalIntegral.abs_integral_le_integral_abs zero_le_one).trans
-    (intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one ((hi hpm (hm n)).sub (hi hq hc)).abs
-      (i3.add intervalIntegrable_const) fun u hu => ?_)
-  have h1 := hpm.mem_Icc u hu
-  have h2 := hq.mem_Icc u hu
-  have h3 := hm n
-  generalize stepPath (k n) (ζ n) (p n) u = a at h1 ⊢
-  rw [show (a - m n) ^ 2 - (q u - c) ^ 2 = (a - m n + (q u - c)) * (a - q u - (m n - c)) by ring,
-    abs_mul, ← mul_add]
-  exact mul_le_mul (abs_le.2 ⟨by linarith [h1.1, h2.1, h3.2, hc.2], by
-    linarith [h1.2, h2.2, h3.1, hc.1]⟩) (abs_sub _ _) (abs_nonneg _) two_pos.le
-
 /-- **Growth of the variational functional.** Let `L` bound the second derivatives in the recursion
 that starts from `f`, and let `α L² ≤ 1`. The variational functional at a monotone path `q` exceeds
 the variational value by at least `(1 - α L²) / 4` times the variance of `q`. -/
@@ -228,17 +186,13 @@ theorem IsMonotonePath.coe_add_variance_le_of_curvature (hf : Differentiable ℝ
   lift isingEntropy q to ℝ using
     ⟨ht.ne, (EReal.bot_lt_zero.trans_le (isingEntropy_nonneg _)).ne'⟩ with s hs
   obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
-  have hmn (n : ℕ) := (hr n).1.integral_mem_Icc
   have hmc : Tendsto (fun n => ∫ u in (0 : ℝ)..1, stepPath (n + 1) (ξ n) (r n) u) atTop
       (𝓝 (∫ v in (0 : ℝ)..1, q v)) := by
     refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) hlr)
     rw [Real.dist_eq, ← intervalIntegral.integral_sub
       (hr n).1.monotone_stepPath.intervalIntegrable hq.intervalIntegrable]
     exact intervalIntegral.abs_integral_le_integral_abs zero_le_one
-  have hsq := tendsto_integral_sq_sub hq (fun n => (hr n).1) (fun n => (hr n).2.1)
-    (fun n => ⟨(hmn n).1, (hmn n).2.trans (hr n).2.1⟩)
-    (isClosed_Icc.mem_of_tendsto hmc (.of_forall fun n =>
-      ⟨(hmn n).1, (hmn n).2.trans (hr n).2.1⟩)) hmc hlr
+  have hsq := hq.tendsto_integral_sq_sub (fun n => (hr n).1.isMonotonePath (hr n).2.1) hmc hlr
   rw [← EReal.coe_add, EReal.coe_le_coe_iff]
   refine le_of_tendsto_of_tendsto' ((hsq.const_mul _).const_add _)
     (((tendsto_stepPathRecursion_monotonePathRecursion hm hO hq (fun n => (hr n).1)

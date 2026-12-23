@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
@@ -42,9 +43,6 @@ open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
 namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {C E L M α α₁ Λ c : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
-
-/-- The data of the constant path `c`, with one interval. -/
-local macro "κ[" c:term "]" : term => `(fun p : ℕ => if p = 0 then (0 : ℝ) else $c)
 
 /-- The functional at the constant path `c`, as a real number. -/
 local macro "Φ[" f:term ", " α:term ", " c:term "]" : term =>
@@ -195,41 +193,52 @@ private theorem exists_forall_stepPath_add_mul_integral_sq_sub_le (hf : Measurab
       rwa [mul_div_cancel_left₀ _ two_ne_zero, Real.norm_eq_abs, sq_abs] at h) h hq
 
 /-- The square of the distance of a monotone path to a constant is integrable. -/
-private theorem intervalIntegrable_sq_sub {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) (c : ℝ) :
-    IntervalIntegrable (fun u => (q u - c) ^ 2) volume 0 1 := by
+theorem IsMonotonePath.intervalIntegrable_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)
+    (c : ℝ) : IntervalIntegrable (fun u => (q u - c) ^ 2) volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
   refine .of_bound (by simp) ((hq.aemeasurable.sub_const c).pow_const 2).aestronglyMeasurable
-    ((1 + |c|) ^ 2) (ae_restrict_of_forall_mem measurableSet_Ioo fun u hu => ?_)
+    ((T + |c|) ^ 2) (ae_restrict_of_forall_mem measurableSet_Ioo fun u hu => ?_)
   have h := hq.mem_Icc u hu
   rw [Real.norm_eq_abs, abs_pow]
   exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left
-    (abs_le.2 ⟨by linarith [h.1], h.2⟩) _)) 2
+    (abs_le.2 ⟨by linarith [h.1, h.2], h.2⟩) _)) 2
 
-/-- The second moments of the distance to a constant converge along step paths that converge in
-mean. -/
-private theorem tendsto_integral_sq_sub_of_tendsto_integral_abs_sub {q : ℝ → ℝ}
-    (hc : c ∈ Icc (0 : ℝ) (1 / 4)) (hq : IsMonotonePath 1 q) {k : ℕ → ℕ} {ζ p : ℕ → ℕ → ℝ}
-    (hp : ∀ n, IsStepPath (k n) (ζ n) (p n)) (hp1 : ∀ n, p n (k n) ≤ 1)
-    (h : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |stepPath (k n) (ζ n) (p n) u - q u|) atTop (𝓝 0)) :
-    Tendsto (fun n => ∫ u in (0 : ℝ)..1, (stepPath (k n) (ζ n) (p n) u - c) ^ 2) atTop
+/-- **Convergence of the second moments:** if monotone paths `p n` converge in mean to `q`, and
+numbers `m n` converge to `c`, then `∫ (p n - m n)²` converges to `∫ (q - c)²`. -/
+theorem IsMonotonePath.tendsto_integral_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)
+    {p : ℕ → ℝ → ℝ} (hp : ∀ n, IsMonotonePath T (p n)) {m : ℕ → ℝ} (hmc : Tendsto m atTop (𝓝 c))
+    (h : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |p n u - q u|) atTop (𝓝 0)) :
+    Tendsto (fun n => ∫ u in (0 : ℝ)..1, (p n u - m n) ^ 2) atTop
       (𝓝 (∫ u in (0 : ℝ)..1, (q u - c) ^ 2)) := by
   rw [tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) (by simpa using h.const_mul 2)
-  have hpm := (hp n).isMonotonePath (hp1 n)
-  have i1 := intervalIntegrable_sq_sub hpm c
-  have i2 := intervalIntegrable_sq_sub hq c
-  have i3 := (hpm.intervalIntegrable.sub hq.intervalIntegrable).abs
-  rw [Real.dist_eq, ← intervalIntegral.integral_sub i1 i2, ← intervalIntegral.integral_const_mul]
+  have hlim : Tendsto (fun n => (T + |m n| + (T + |c|)) *
+      (∫ u in (0 : ℝ)..1, |p n u - q u|) + (T + |m n| + (T + |c|)) * |m n - c|) atTop (𝓝 0) := by
+    have h1 := (hmc.abs.const_add T).add_const (T + |c|)
+    simpa using (h1.mul h).add (h1.mul (hmc.sub_const c).abs)
+  refine squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) hlim
+  have i1 := (hp n).intervalIntegrable_sq_sub (m n)
+  have i2 := hq.intervalIntegrable_sq_sub c
+  have i3 := (((hp n).intervalIntegrable.sub hq.intervalIntegrable).abs).const_mul
+    (T + |m n| + (T + |c|))
+  have e : (T + |m n| + (T + |c|)) * (∫ u in (0 : ℝ)..1, |p n u - q u|) +
+      (T + |m n| + (T + |c|)) * |m n - c| = ∫ u in (0 : ℝ)..1,
+        ((T + |m n| + (T + |c|)) * |p n u - q u| + (T + |m n| + (T + |c|)) * |m n - c|) := by
+    rw [intervalIntegral.integral_add i3 intervalIntegrable_const,
+      intervalIntegral.integral_const_mul]
+    simp
+  rw [Real.dist_eq, ← intervalIntegral.integral_sub i1 i2, e]
   refine (intervalIntegral.abs_integral_le_integral_abs zero_le_one).trans
-    (intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one (i1.sub i2).abs (i3.const_mul 2)
-      fun u hu => ?_)
-  have h1 := hpm.mem_Icc u hu
+    (intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one (i1.sub i2).abs
+      (i3.add intervalIntegrable_const) fun u hu => ?_)
+  have h1 := (hp n).mem_Icc u hu
   have h2 := hq.mem_Icc u hu
-  rw [show (stepPath (k n) (ζ n) (p n) u - c) ^ 2 - (q u - c) ^ 2 =
-    (stepPath (k n) (ζ n) (p n) u + q u - 2 * c) * (stepPath (k n) (ζ n) (p n) u - q u) by ring,
-    abs_mul]
-  exact mul_le_mul_of_nonneg_right (abs_le.2 ⟨by linarith [h1.1, h2.1, hc.2],
-    by linarith [h1.2, h2.2, hc.1]⟩) (abs_nonneg _)
+  rw [show (p n u - m n) ^ 2 - (q u - c) ^ 2 =
+    (p n u - m n + (q u - c)) * (p n u - q u - (m n - c)) by ring, abs_mul, ← mul_add]
+  have h3 := abs_le.1 (le_refl |m n|)
+  have h4 := abs_le.1 (le_refl |c|)
+  exact mul_le_mul (abs_le.2 ⟨by linarith [h1.1, h2.1, h1.2, h2.2],
+    by linarith [h1.2, h2.2]⟩) (abs_sub _ _) (abs_nonneg _)
+      (by linarith [h1.1, h2.1, h1.2, h2.2, abs_nonneg (m n), abs_nonneg c])
 
 /-- A monotone path with vanishing second moment of the distance to `c` is almost everywhere equal
 to `c`. -/
@@ -238,7 +247,7 @@ private theorem ae_eq_of_integral_sq_sub_nonpos {q : ℝ → ℝ} (hq : IsMonoto
   have h0 : 0 ≤ᵐ[volume.restrict (Ioo 0 1)] fun u => (q u - c) ^ 2 :=
       ae_of_all _ fun u => sq_nonneg _
   have hi := (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
-    (intervalIntegrable_sq_sub hq c)
+    (hq.intervalIntegrable_sq_sub c)
   rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] at h
   filter_upwards [(integral_eq_zero_iff_of_nonneg_ae h0 hi).1
     (h.antisymm (integral_nonneg_of_ae h0))] with u hu
@@ -275,8 +284,8 @@ theorem exists_const_forall_add_mul_integral_sq_sub_le (hf : Measurable f)
   lift isingEntropy q to ℝ using
     ⟨ht.ne, (EReal.bot_lt_zero.trans_le (isingEntropy_nonneg _)).ne'⟩ with s hs
   obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
-  have hsq := tendsto_integral_sq_sub_of_tendsto_integral_abs_sub hc hq (fun n => (hr n).1)
-    (fun n => (hr n).2.1) hlr
+  have hsq := hq.tendsto_integral_sq_sub (fun n => (hr n).1.isMonotonePath (hr n).2.1)
+    (tendsto_const_nhds (x := c)) hlr
   rw [← EReal.coe_add, EReal.coe_le_coe_iff]
   refine le_of_tendsto_of_tendsto' ((hsq.const_mul _).const_add _)
     (((tendsto_stepPathRecursion_monotonePathRecursion hf hO hq (fun n => (hr n).1)

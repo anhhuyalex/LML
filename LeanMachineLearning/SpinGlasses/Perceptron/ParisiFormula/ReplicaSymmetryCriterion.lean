@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.InfimumBelowOne
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
@@ -45,9 +46,6 @@ open MeasureTheory ProbabilityTheory Asymptotics Set
 namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {D D₂ α c r : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
-
-/-- The data of the constant path `c`, with one interval. -/
-local macro "κ[" c:term "]" : term => `(fun p : ℕ => if p = 0 then (0 : ℝ) else $c)
 
 /-- The image of a step path under a nondecreasing nonnegative function is a step path. -/
 theorem IsStepPath.comp_monotone (hq : IsStepPath k ζ q) {H : ℝ → ℝ} (hH : Monotone H)

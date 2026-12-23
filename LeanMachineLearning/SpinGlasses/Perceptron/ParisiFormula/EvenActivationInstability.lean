@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TanhSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExp
@@ -51,21 +52,6 @@ variable {f : ℝ → ℝ} {C α β q r : ℝ}
 
 /-! ### The derivative of the recursion along constant paths -/
 
-/-- The second moment of the first derivative at a constant path `s`: it is `𝔼 F'(√s z)²` for
-`F x = log 𝔼 exp f(x + √(T - s) ξ)`. -/
-theorem stepPathDerivSecondMoment_const (f : ℝ → ℝ) (T s : ℝ) :
-    stepPathDerivSecondMoment f T 1 (fun p => p) (fun p => if p = 0 then 0 else s) 1 =
-      ∫ z, deriv (fun x => Real.log (∫ y, Real.exp (f (x + √(T - s) * y)) ∂gaussianReal 0 1))
-        (√s * z) ^ 2 ∂gaussianReal 0 1 := by
-  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_def, parisiRecursionMean_succ]
-  have e : parisiRecursion f 1 (fun p => ((0 + 1 + p : ℕ) : ℝ)) (fun p => √(Function.update
-      (fun p => if p = 0 then 0 else s) (1 + 1) T (0 + 1 + p + 1) -
-        if 0 + 1 + p = 0 then 0 else s)) = fun x =>
-          Real.log (∫ y, Real.exp (f (x + √(T - s) * y)) ∂gaussianReal 0 1) := funext fun x => by
-    simp [parisiRecursion_succ, parisiRecursion_zero, logMeanExp_one]
-  rw [e]
-  simp [parisiRecursionMean_zero]
-
 /-- **The derivative of the recursion along the constant paths** `a q` at `a = 1`, for an activation
 of bounded oscillation, which may be discontinuous. -/
 theorem hasDerivWithinAt_stepPathRecursion_const (hf : Measurable f)
@@ -103,8 +89,8 @@ theorem hasDerivWithinAt_stepPathRecursion_const (hf : Measurable f)
 theorem le_mul_integral_deriv_sq_of_const_minimizer (hf : Measurable f)
     (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hα : 0 ≤ α) (hr : 0 < r)
     (hq : q = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
-    (hmin : ((α * stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else q) : ℝ) :
-      EReal) + isingEntropy (stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else q)) ≤
+    (hmin : ((α * stepPathRecursion f 1 1 (fun p => p) κ[q] : ℝ) :
+      EReal) + isingEntropy (stepPath 1 (fun p => p) κ[q]) ≤
         perceptronParisiValue f α) :
     r ≤ α * ∫ z, deriv (fun x => Real.log (∫ y, Real.exp (f (x + √(1 - q) * y))
       ∂gaussianReal 0 1)) (√q * z) ^ 2 ∂gaussianReal 0 1 := by
@@ -136,7 +122,7 @@ theorem le_mul_integral_deriv_sq_of_const_minimizer (hf : Measurable f)
     have h6 := h5.trans h4
     rw [perceptronRSFunctional_eq_stepPathRecursion_add f α ht0 hq01.1.le,
       perceptronRSFunctional_eq_stepPathRecursion_add f α ht0 (mul_nonneg h3.1.1 hq01.1.le)] at h6
-    have h7 : V 1 = stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else q) := by
+    have h7 : V 1 = stepPathRecursion f 1 1 (fun p => p) κ[q] := by
       simp [hV]
     have h8 : α * (V a - V 1) ≥ t * q * (1 - a) / 2 := by
       rw [h7]
@@ -240,7 +226,7 @@ theorem exists_pos_integral_tanh_sq_sqrt_eq (hq : q ∈ Ioo (0 : ℝ) 1) :
 
 /-- **The entropy of the constant path** `1` is infinite. -/
 theorem isingEntropy_const_one :
-    isingEntropy (stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else 1)) = ⊤ := by
+    isingEntropy (stepPath 1 (fun p => p) κ[1]) = ⊤ := by
   have hi : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal' 1 (by simp)).integrable le_rfl).abs
   have hpos : 0 < ∫ z, |z| ∂gaussianReal 0 1 :=
@@ -249,10 +235,10 @@ theorem isingEntropy_const_one :
   refine (EReal.eq_top_iff_forall_lt _).2 fun y => ?_
   obtain ⟨r, hy, hr⟩ := (((Real.tendsto_sqrt_atTop.atTop_mul_const hpos).eventually_gt_atTop
     (y + Real.log 2)).and (eventually_ge_atTop 0)).exists
-  have h := le_isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else 1)
+  have h := le_isingEntropy (stepPath 1 (fun p => p) κ[1])
     (isStepPath_const hr)
-  have hint : ∫ u in (0 : ℝ)..1, stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else r) u *
-      stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else 1) u = r := by
+  have hint : ∫ u in (0 : ℝ)..1, stepPath 1 (fun p => p) κ[r] u *
+      stepPath 1 (fun p => p) κ[1] u = r := by
     rw [intervalIntegral.integral_congr (g := fun _ => r) fun u hu => by
       rw [uIcc_of_le zero_le_one] at hu
       simp only [stepPath_const _ hu.1, mul_one]]
@@ -279,8 +265,8 @@ theorem perceptronParisiValue_lt_const_of_even (hf : Measurable f)
     (hq : q ∈ Icc (0 : ℝ) 1) (h0 : q = 0 → 1 < α * deriv (deriv fun x =>
       Real.log (∫ y, Real.exp (f (x + y)) ∂gaussianReal 0 1)) 0 ^ 2) :
     (perceptronParisiValue f α : EReal) <
-      ((α * stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else q) : ℝ) : EReal) +
-        isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else q) := by
+      ((α * stepPathRecursion f 1 1 (fun p => p) κ[q] : ℝ) : EReal) +
+        isingEntropy (stepPath 1 (fun p => p) κ[q]) := by
   rcases hq.1.eq_or_lt with rfl | hq0
   · have h := perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt (α := α) (r := 0) (q := 0)
       hf hC le_rfl (by simp) (by simpa using h0 rfl)
@@ -301,8 +287,8 @@ theorem perceptronParisiValue_lt_const_of_even (hf : Measurable f)
 theorem perceptronParisiValue_lt_const_log_cosh (hα : 1 < α * β ^ 4) (hq : q ∈ Icc (0 : ℝ) 1) :
     (perceptronParisiValue (fun x => Real.log (Real.cosh (β * x))) α : EReal) <
       ((α * stepPathRecursion (fun x => Real.log (Real.cosh (β * x))) 1 1 (fun p => p)
-        (fun p => if p = 0 then 0 else q) : ℝ) : EReal) +
-          isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else q) := by
+        κ[q] : ℝ) : EReal) +
+          isingEntropy (stepPath 1 (fun p => p) κ[q]) := by
   have hα0 : 0 ≤ α := by
     by_contra h
     linarith [mul_nonpos_of_nonpos_of_nonneg (not_le.1 h).le (by positivity : 0 ≤ β ^ 4)]

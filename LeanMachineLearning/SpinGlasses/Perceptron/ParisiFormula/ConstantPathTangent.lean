@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
@@ -27,8 +27,6 @@ function `log cosh` is convex, so the field functional `ℓ` satisfies the same 
 
 ## Main results
 
-* `SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_convexOn`: a bound of the second derivatives in
-  the recursion of a convex function.
 * `SpinGlasses.IsStepPath.stepPathRecursion_const_sub_le`: the tangent of `V` at a constant path.
 * `SpinGlasses.IsStepPath.isingFieldFunctional_const_sub_le`: the tangent of `ℓ`.
 -/
@@ -40,23 +38,6 @@ open MeasureTheory ProbabilityTheory Asymptotics Set
 namespace SpinGlasses
 
 variable {f : ℝ → ℝ} {D D₂ L T c r t : ℝ} {k : ℕ} {ζ q h : ℕ → ℝ}
-
-/-- The data of the constant path `c`, with one interval. -/
-local macro "κ[" c:term "]" : term => `(fun p : ℕ => if p = 0 then (0 : ℝ) else $c)
-
-/-- **The second derivatives in the recursion of a convex function** with `|f'| ≤ D` and
-`|f''| ≤ D₂` are at most `D₂ + D²`, for all weights in `[0, 1]`. -/
-theorem abs_deriv_deriv_parisiRecursion_le_of_convexOn (hf : Differentiable ℝ f)
-    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hc : ConvexOn ℝ univ f) (r : ℕ) (ζ δ : ℕ → ℝ)
-    (hζ : ∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) (x : ℝ) :
-    |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ D₂ + D ^ 2 := by
-  have h0 (x : ℝ) : 0 ≤ deriv (deriv f) x :=
-    (monotoneOn_univ.1 (hc.monotoneOn_deriv fun y _ => hf y)).deriv_nonneg
-  have h1 (x : ℝ) : deriv (deriv f) x + deriv f x ^ 2 ≤ D₂ + D ^ 2 :=
-    (le_abs_self _).trans (abs_deriv_deriv_add_sq_deriv_le hD hD₂ x)
-  have hK : 0 ≤ D₂ + D ^ 2 := (add_nonneg (h0 0) (sq_nonneg _)).trans (h1 0)
-  exact abs_deriv_deriv_parisiRecursion_le hf hD hf' hD₂ (fun x => by linarith [h0 x]) h1 δ hζ x
 
 /-- Summation by parts for weights from `ζ 0 = 0` to `ζ k = 1`. -/
 private theorem sum_mul_sub_eq (ζ G : ℕ → ℝ) (k : ℕ) :
