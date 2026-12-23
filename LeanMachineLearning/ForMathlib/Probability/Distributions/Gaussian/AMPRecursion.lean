@@ -334,16 +334,16 @@ private theorem measurable_ampLast (hgm : ∀ k, Measurable fun p : ℝ × S => 
 omit [IsProbabilityMeasure ν] in
 /-- Selected coordinates of the Gaussian parts, the part of the initial iterate being zero, have
 the scalar state evolution covariances. -/
-private theorem map_cons_multivariateGaussian {A : Type*} [Fintype A] [DecidableEq A]
-    (idx : A → Fin (n + 1))
+private theorem map_cons_multivariateGaussian {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (idx : κ → Fin (n + 1))
     (hC : (Matrix.of fun a b : Fin n => C[g] a b).PosSemidef)
     (h : ∀ a < n, ∀ b < n, C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1)) :
     (γ[C[g], n]).map (fun z => (WithLp.toLp 2 fun r =>
         (Fin.cons (α := fun _ => ℝ) 0 z.ofLp : Fin (n + 1) → ℝ) (idx r) :
-          EuclideanSpace ℝ A)) =
+          EuclideanSpace ℝ κ)) =
       multivariateGaussian 0 (Matrix.of fun r r' => ampCovariance ν σ lam g (idx r) (idx r')) := by
-  set A : Matrix A (Fin n) ℝ := Matrix.of fun r j => if j.succ = idx r then 1 else 0 with hA
-  have hrow (r : A) (z : Fin n → ℝ) :
+  set A : Matrix κ (Fin n) ℝ := Matrix.of fun r j => if j.succ = idx r then 1 else 0 with hA
+  have hrow (r : κ) (z : Fin n → ℝ) :
       ∑ j, A r j * z j = (Fin.cons (α := fun _ => ℝ) 0 z : Fin (n + 1) → ℝ) (idx r) := by
     simp only [hA, Matrix.of_apply, ite_mul, one_mul, zero_mul]
     induction idx r using Fin.cases with
@@ -351,12 +351,12 @@ private theorem map_cons_multivariateGaussian {A : Type*} [Fintype A] [Decidable
     | succ i => simp [Fin.succ_inj]
   have hAm : (fun z : EuclideanSpace ℝ (Fin n) => (WithLp.toLp 2 fun r =>
       (Fin.cons (α := fun _ => ℝ) 0 z.ofLp : Fin (n + 1) → ℝ) (idx r) :
-        EuclideanSpace ℝ A)) = fun z => WithLp.toLp 2 (A *ᵥ z.ofLp) := by
+        EuclideanSpace ℝ κ)) = fun z => WithLp.toLp 2 (A *ᵥ z.ofLp) := by
     funext z
     exact congrArg _ (funext fun r => (hrow r _).symm)
   rw [hAm, map_mulVec_multivariateGaussian _ _ hC]
   have h0 : WithLp.toLp 2 (A *ᵥ (0 : EuclideanSpace ℝ (Fin n)).ofLp) =
-      (0 : EuclideanSpace ℝ A) := by
+      (0 : EuclideanSpace ℝ κ) := by
     rw [WithLp.ofLp_zero, Matrix.mulVec_zero, WithLp.toLp_zero]
   rw [h0]
   congr 1
