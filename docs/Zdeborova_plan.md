@@ -3329,7 +3329,12 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
   corollary) and `Finset.sum_sum_sq_mul_sub_mul`. Octo (`repo:anhhuyalex/LML`, `mathlib`):
   continuous mapping in probability on varying spaces; only the Slutsky pair lemma existed.
   (12.110) is the MMSE inequality and is not restated.
-- P (12.101)--(12.103): mutual information identity.
+- Done (23 December) (12.101)--(12.103): `SpikeMutualInfo.lean`. The spiked model is the Gaussian
+  channel for `(x_i x_j / sqrt N)_{i<=j}`, so the existing `klDiv` identity and free entropy limit
+  give `I/N -> lam rho^2/4 - sup f_RS`, for bounded priors and `lam > 0`. Octo
+  (`repo:anhhuyalex/LML`, `mathlib`): spiked Wigner mutual information; scaled standard Gaussian
+  (reused Tau Ceti `map_add_smul_multivariateGaussian`). `measurable_gaussianChannelZ` is now
+  public.
 - O (12.111)--(12.115): the area-theorem argument is not rigorous as written; its conclusion is
   `tendsto_integral_log_spikeWignerZ` plus I-MMSE.
 - Done (12.116)--(12.129): AMP fixed points are eigenvectors (`LinearAlgebra/AMPFixedPoint.lean`,

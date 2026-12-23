@@ -660,6 +660,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeEndpoints
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeGuerra
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeModel
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeMutualInfo
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeOverlapConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeOverlapLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikePhaseTransition

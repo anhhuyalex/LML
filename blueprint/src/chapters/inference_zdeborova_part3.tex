@@ -518,6 +518,28 @@ expectation; we prove convergence in probability. The inequality (12.110) agains
 error is not restated.
 \end{remark}
 
+\begin{theorem}[Mutual information of the spiked Wigner model, (12.101)--(12.103)]
+\label{thm:inference-zk:spike-mutual-info}
+  \lean{ProbabilityTheory.gaussianChannelFreeEntropy_spikeWigner,
+        ProbabilityTheory.integral_norm_sq_map_spikeWignerSignal,
+        ProbabilityTheory.tendsto_gaussianChannelMutualInfo_spikeWigner}
+  \leanok
+  \uses{thm:inference-zk:gaussian-channel,thm:inference-zk:spike-limit}
+\zksource{Chapter 12, Section~12.4, (12.101)--(12.103)}
+Let the prior be bounded, $\lambda>0$, $\rho=\mathbb E x^2$, and let $I_N$ be the mutual information
+between the rank-one signal $(x^*_ix^*_j/\sqrt N)_{i\le j}$ and its observation through the
+Gaussian channel at signal-to-noise ratio $\lambda$. Then the channel free entropy is
+$\mathbb E\log Z_B$ and
+\[
+ \frac{I_N}N\;\longrightarrow\;\frac{\lambda\rho^2}4-\sup_{m\in[0,R^2]}f_{\mathrm{RS}}(m).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The model is a Gaussian channel, so $I_N=\lambda\,\mathbb E\|s\|^2/2-F_N$, with
+$\mathbb E\|s\|^2=N\rho^2/2+\mathbb Ex^4-\rho^2/2$; then use the limit of $F_N/N$.
+\end{proof}
+
 \begin{remark}[Items of Chapter~12 covered by earlier theorems]\label{rem:inference-zk:amp-covered}
 Theorem~17, (12.10)--(12.11), is the case of zero spike of
 Theorem~\ref{thm:inference-zk:amp-state-evolution}. The identity $(AA)_{ii}\to1$ behind

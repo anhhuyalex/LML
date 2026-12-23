@@ -161,7 +161,7 @@ theorem gaussianChannelZ_pos (μ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMea
 
 omit [DecidableEq ι] in
 /-- `y ↦ gaussianChannelZ μ Δ⁻¹ y` is measurable for any `SFinite` prior `μ` and `Δ > 0`. -/
-private theorem measurable_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι)) [SFinite μ]
+theorem measurable_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι)) [SFinite μ]
     {Δ : ℝ} (hΔ : 0 < Δ) :
     Measurable (gaussianChannelZ μ Δ⁻¹) := by
   classical
