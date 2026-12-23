@@ -214,7 +214,7 @@ theorem ampMemCov_eq (a b : ℕ) : ampMemCov ν σ lam f a b =
 
 /-- Integrals against the law of the first `m` Gaussian parts may be computed with the first
 `n ≥ m` of them. -/
-theorem integral_prod_multivariateGaussian_castLE [SFinite ν] {C : ℕ → ℕ → ℝ} {m n : ℕ}
+theorem integral_prod_multivariateGaussian_castLE {C : ℕ → ℕ → ℝ} {m n : ℕ}
     (hmn : m ≤ n) (hC : (Matrix.of fun a b : Fin n => C a b).PosSemidef)
     {F : S × (Fin m → ℝ) → ℝ} (hF : Measurable F) :
     ∫ p, F (p.1, fun j => p.2 (Fin.castLE hmn j)) ∂ν.prod γ[C, n] =

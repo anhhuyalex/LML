@@ -91,7 +91,6 @@ local notation "M" => EuclideanSpace ℝ (ι × ι)
 scoped macro:max "goeMul " G:term:max ppSpace q:term:max : term =>
   `(WithLp.toLp 2 fun i => (∑ j, ($G (i, j) + $G (j, i)) * ($q : EuclideanSpace ℝ _) j) / √2)
 
-@[simp]
 theorem goeMul_zero (G : M) : goeMul G 0 = 0 := by
   ext i
   simp

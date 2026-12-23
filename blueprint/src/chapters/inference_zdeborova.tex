@@ -7907,9 +7907,9 @@ Theorem~\ref{thm:inference-zk:spike-limit}.
 
 \begin{theorem}[Chapter 9: the message passing iteration through the answers of the matrix]
 \label{thm:inference-zk:amp-representation}
-  \lean{ProbabilityTheory.exists_ampField_representation,
+  \lean{ProbabilityTheory.exists_ampMemField_representation,
         ProbabilityTheory.sum_inner_smul_answers,
-        ProbabilityTheory.norm_ampField_succ_sub_div_le,
+        ProbabilityTheory.norm_ampMemField_succ_sub_div_le,
         ProbabilityTheory.ampQuery_eq_of_recursion}
   \leanok
 \uses{thm:inference-zk:goe-adaptive}
@@ -7969,10 +7969,9 @@ Theorem~\ref{thm:inference-zk:amp-representation} gives the next step.
 \begin{theorem}[Joint state evolution; equations (12.15) and (12.48)]\label{thm:inference-zk:amp-joint-state-evolution}
   \lean{ProbabilityTheory.ampCovariance,
         ProbabilityTheory.ampCovariance_self,
-        ProbabilityTheory.ampCoeff_dotProduct_succ,
-        ProbabilityTheory.tendsto_ampCoeff_dotProduct,
+        ProbabilityTheory.isAmpClose_of_isAmpTypical,
+        ProbabilityTheory.tendsto_average_of_isAmpClose,
         ProbabilityTheory.tendsto_integral_prod_pi_gaussianReal_comp_sum_mul,
-        ProbabilityTheory.tendsto_joint_average,
         MeasureTheory.Measure.map_prodMk_prod_congr,
         ProbabilityTheory.tendsto_measureReal_ampField_goeAction_joint}
   \leanok
