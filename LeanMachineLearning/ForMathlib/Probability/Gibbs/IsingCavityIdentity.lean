@@ -80,6 +80,7 @@ theorem integral_count_tilted_cavity_units (A L : α → ℝ) (f : α → ℤˣ 
         intro a ha
         ring
       _ = _ := by rw [← Finset.sum_div]
+  simp only [smul_eq_mul]
   rw [show (∑ b, Real.exp (A b)) = Z by rfl, hnum, hden]
   have hZ : Z ≠ 0 := by
     dsimp [Z]

@@ -253,8 +253,7 @@ theorem abs_div_sum_prod_update_sub_le {x : ι → K} (hx : ∀ j, |x j| ≤ 1) 
   rw [split t h] at hG hHt
   rw [split s h] at hHs
   rw [split t g] at hG
-  rw [split t g, split t h,
-    sum_prod_update_smul_eq x i s g, sum_prod_update_smul_eq x i s h]
+  rw [split t g, split t h, split s g, split s h]
   exact abs_div_sub_div_le_of_affine hHt hHs hb hd hG
 
 /-- **Lemma 6.3.3.** Let `h > 0`, `|g| ≤ h`, and `|Δ_i g|, |Δ_i h| ≤ c_i h` for every coordinate
