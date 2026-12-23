@@ -88,9 +88,8 @@ Chapters 14 and 15 are done.
 The joint state evolution (12.15), (12.48) is done (`Gaussian/AMPInduction.lean`,
 `AMPStateEvolution.lean`).
 Done on 23 December: (12.101)--(12.103), (12.107)--(12.109), and the minimum-norm risk of Section 18.1.
-Still open: only the rectangular recursion (12.87)--(12.100). It needs denoisers that depend on a coordinate's side
-information, which changes the signal type in all five `AMP*.lean` files (plan item G1). The other unformalized claims
-of Chapters 11--18 are listed with reasons in `rem:inference-zk:gap-status`.
+The rectangular recursion (12.87)--(12.100) is done (`Gaussian/AMPRectangular.lean`). The unformalized
+claims of Chapters 11--18 are listed with reasons in `rem:inference-zk:gap-status`.
 **Source errors, checked by hand; prove the corrected statement and record each in the errata section.**
 (11.26): the threshold `1 = c tanh² β` gives `β = atanh(1/√c)`. (12.62): the criterion needs a factor `β²`
 (`tanh'` must be the derivative in `x`; also (12.56) and (12.59) disagree on `h` versus `β h`). (12.163) and the

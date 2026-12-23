@@ -402,6 +402,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurableOfContinuousParam
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MixtureProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MomentHolder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
@@ -589,6 +590,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPBayes
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPInduction
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPIteration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangular
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangularChain
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStateEvolution
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStep
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AlmostSureLimit
@@ -631,6 +634,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentsUniformInVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OverlapSideChannel
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiMulVec
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PredictableFrame

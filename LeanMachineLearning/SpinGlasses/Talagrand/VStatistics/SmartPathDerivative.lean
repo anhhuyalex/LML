@@ -187,15 +187,11 @@ theorem measurable_uncurry (hu : PairPotential u w w₁ D) : Measurable (uncurry
 theorem measurable_partial (hu : PairPotential u w w₁ D) : Measurable (uncurry w) :=
   (measurable_of_hasFDerivAt_fst_snd (b := fun x y => w y x) hu.hasFDerivAt).1
 
-/-- The second partial `w₁` is measurable: `w₁ (x, y)` is the derivative at `0` of
-`s ↦ w (x + s) y`, a limit of difference quotients of measurable functions. -/
+/-- The second partial `w₁` is measurable: it is the derivative of `w` in its first argument. -/
 theorem measurable_partial₂ (hu : PairPotential u w w₁ D) : Measurable (uncurry w₁) :=
-  (MeasureTheory.stronglyMeasurable_of_hasDerivAt_param
-    (G := fun (p : ℝ × ℝ) (s : ℝ) => w (p.1 + s) p.2) (x := 0)
-    (fun p => HasDerivAt.comp_const_add p.1 0
-      (by simpa using hu.hasDerivAt_partial p.1 p.2))
-    fun s => (hu.measurable_partial.comp
-      (f := fun p : ℝ × ℝ => (p.1 + s, p.2)) (by fun_prop)).stronglyMeasurable).measurable
+  (measurable_uncurry_of_hasDerivAt (G := fun y x => w x y) (G' := fun y x => w₁ x y)
+    (hu.measurable_partial.comp measurable_swap) fun y x => hu.hasDerivAt_partial x y).comp
+    measurable_swap
 
 /-- For fixed `x`, `t ↦ u(t, x)` is measurable. -/
 theorem measurable_fst (hu : PairPotential u w w₁ D) (x : ℝ) : Measurable fun t => u t x :=

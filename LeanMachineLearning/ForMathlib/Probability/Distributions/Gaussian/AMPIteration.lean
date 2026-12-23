@@ -208,19 +208,20 @@ theorem sum_inner_smul_answers {q g w : ℕ → E} {m : E} {k : ℕ}
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The vector `m k = f k (h)`, the denoiser applied coordinatewise. -/
-def ampDrive (f : ℕ → ℝ → ℝ) (k : ℕ) (h : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
-  WithLp.toLp 2 fun i => f k (h i)
+/-- The vector `m k = f k (h)`, the denoiser applied coordinatewise; each coordinate `i` has its
+own denoiser `f k i`. -/
+def ampDrive (f : ℕ → ι → ℝ → ℝ) (k : ℕ) (h : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
+  WithLp.toLp 2 fun i => f k i (h i)
 
 omit [Fintype ι] in
 /-- Unfolding lemma for `ampDrive`. -/
-theorem ampDrive_apply (f : ℕ → ℝ → ℝ) (k : ℕ) (h : EuclideanSpace ℝ ι) (i : ι) :
-    ampDrive f k h i = f k (h i) := (rfl)
+theorem ampDrive_apply (f : ℕ → ι → ℝ → ℝ) (k : ℕ) (h : EuclideanSpace ℝ ι) (i : ι) :
+    ampDrive f k h i = f k i (h i) := (rfl)
 
 /-- The message passing iteration: `h 0 = v` and
 `h (k+1) = A k m + (√lam / N) ⟪v, m k⟫ v - b k • m (k-1)`, where `m k = f k (h k)`,
-`b k = N⁻¹ ∑ i, f' k (h k i)`, and `A k m` is the noise part of the matrix applied to `m k`. -/
-def ampField (lam : ℝ) (f f' : ℕ → ℝ → ℝ)
+`b k = N⁻¹ ∑ i, f' k i (h k i)`, and `A k m` is the noise part of the matrix applied to `m k`. -/
+def ampField (lam : ℝ) (f f' : ℕ → ι → ℝ → ℝ)
     (A : ℕ → (ℕ → EuclideanSpace ℝ ι) → EuclideanSpace ℝ ι) (v : EuclideanSpace ℝ ι) :
     ℕ → EuclideanSpace ℝ ι
   | 0 => v
@@ -229,18 +230,18 @@ def ampField (lam : ℝ) (f f' : ℕ → ℝ → ℝ)
       if _h : j ≤ k then ampDrive f j (ampField lam f f' A v j) else 0
     A k m + (√lam / Fintype.card ι * ⟪v, m k⟫) • v -
       if k = 0 then 0
-      else ((Fintype.card ι : ℝ)⁻¹ * ∑ i, f' k (ampField lam f f' A v k i)) • m (k - 1)
+      else ((Fintype.card ι : ℝ)⁻¹ * ∑ i, f' k i (ampField lam f f' A v k i)) • m (k - 1)
   termination_by k => k
   decreasing_by all_goals omega
 
-variable {lam : ℝ} {f f' : ℕ → ℝ → ℝ}
+variable {lam : ℝ} {f f' : ℕ → ι → ℝ → ℝ}
   {A A' : ℕ → (ℕ → EuclideanSpace ℝ ι) → EuclideanSpace ℝ ι} {v : EuclideanSpace ℝ ι}
 
 theorem ampField_zero : ampField lam f f' A v 0 = v := by
   rw [ampField]
 
 /-- The history of the iteration passed to `A k`. -/
-def ampHistory (lam : ℝ) (f f' : ℕ → ℝ → ℝ)
+def ampHistory (lam : ℝ) (f f' : ℕ → ι → ℝ → ℝ)
     (A : ℕ → (ℕ → EuclideanSpace ℝ ι) → EuclideanSpace ℝ ι) (v : EuclideanSpace ℝ ι) (k : ℕ) :
     ℕ → EuclideanSpace ℝ ι :=
   fun j => if j ≤ k then ampDrive f j (ampField lam f f' A v j) else 0
@@ -257,7 +258,7 @@ theorem ampField_succ (k : ℕ) : ampField lam f f' A v (k + 1) =
     A k (ampHistory lam f f' A v k) +
       (√lam / Fintype.card ι * ⟪v, ampDrive f k (ampField lam f f' A v k)⟫) • v -
       if k = 0 then 0
-      else ((Fintype.card ι : ℝ)⁻¹ * ∑ i, f' k (ampField lam f f' A v k i)) •
+      else ((Fintype.card ι : ℝ)⁻¹ * ∑ i, f' k i (ampField lam f f' A v k i)) •
         ampDrive f (k - 1) (ampField lam f f' A v (k - 1)) := by
   have h : (fun j => if _h : j ≤ k then ampDrive f j (ampField lam f f' A v j) else 0) =
       ampHistory lam f f' A v k := by
@@ -344,38 +345,42 @@ theorem zeroExt_apply {K : ℕ} (w : Fin K → EuclideanSpace ℝ ι) (j : Fin K
 
 /-! ### Measurability -/
 
-/-- The iteration is measurable in any parameter on which the matrix part depends measurably. -/
-theorem measurable_ampField {P : Type*} [MeasurableSpace P] (hf : ∀ k, Measurable (f k))
-    (hf' : ∀ k, Measurable (f' k))
+/-- The iteration is measurable in any parameter on which the denoisers, the signal and the
+matrix part depend measurably. -/
+theorem measurable_ampField {P : Type*} [MeasurableSpace P] {F F' : P → ℕ → ι → ℝ → ℝ}
+    (hf : ∀ k i, Measurable fun q : P × ℝ => F q.1 k i q.2)
+    (hf' : ∀ k i, Measurable fun q : P × ℝ => F' q.1 k i q.2)
     {B : P → ℕ → (ℕ → EuclideanSpace ℝ ι) → EuclideanSpace ℝ ι}
     {x : P → EuclideanSpace ℝ ι} (hx : Measurable x)
     (hB : ∀ (M : P → ℕ → EuclideanSpace ℝ ι), (∀ j, Measurable fun p => M p j) →
       ∀ k, Measurable fun p => B p k (M p)) (k : ℕ) :
-    Measurable fun p => ampField lam f f' (B p) (x p) k := by
-  have hd (j : ℕ) : Measurable (ampDrive f j : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) :=
+    Measurable fun p => ampField lam (F p) (F' p) (B p) (x p) k := by
+  have hd (j : ℕ) {h : P → EuclideanSpace ℝ ι} (hh : Measurable h) :
+      Measurable fun p => ampDrive (F p) j (h p) :=
     (PiLp.continuous_toLp 2 _).measurable.comp (Measurable.of_eval fun i =>
-      (hf j).comp (PiLp.continuous_apply 2 _ i).measurable)
+      (hf j i).comp (measurable_id.prodMk ((PiLp.continuous_apply 2 _ i).measurable.comp hh)))
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     cases k with
     | zero => simpa only [ampField_zero] using hx
     | succ k =>
-      have hm (j : ℕ) : Measurable fun p => ampHistory lam f f' (B p) (x p) k j := by
+      have hm (j : ℕ) : Measurable fun p => ampHistory lam (F p) (F' p) (B p) (x p) k j := by
         simp only [ampHistory_apply]
         split_ifs with h
-        · exact (hd j).comp (ih j (Nat.lt_succ_of_le h))
+        · exact hd j (ih j (Nat.lt_succ_of_le h))
         · exact measurable_const
-      have h1 : Measurable fun p => B p k (ampHistory lam f f' (B p) (x p) k) :=
-        hB (fun p => ampHistory lam f f' (B p) (x p) k) hm k
-      have h2 := (hd k).comp (ih k (Nat.lt_succ_self k))
-      have h3 := (hd (k - 1)).comp (ih (k - 1) (by omega))
-      have h4 : Measurable fun p => ∑ i, f' k (ampField lam f f' (B p) (x p) k i) :=
-        Finset.measurable_sum _ fun i _ => (hf' k).comp
-          ((PiLp.continuous_apply 2 _ i).measurable.comp (ih k (Nat.lt_succ_self k)))
+      have h1 : Measurable fun p => B p k (ampHistory lam (F p) (F' p) (B p) (x p) k) :=
+        hB (fun p => ampHistory lam (F p) (F' p) (B p) (x p) k) hm k
+      have h2 := hd k (ih k (Nat.lt_succ_self k))
+      have h3 := hd (k - 1) (ih (k - 1) (by omega))
+      have h4 : Measurable fun p => ∑ i, F' p k i (ampField lam (F p) (F' p) (B p) (x p) k i) :=
+        Finset.measurable_sum _ fun i _ => (hf' k i).comp (measurable_id.prodMk
+          ((PiLp.continuous_apply 2 _ i).measurable.comp (ih k (Nat.lt_succ_self k))))
       simp only [ampField_succ]
       have h5 : Measurable fun p => (√lam / Fintype.card ι *
-          ⟪x p, ampDrive f k (ampField lam f f' (B p) (x p) k)⟫) • x p := by
-        have h6 : Measurable fun p => ⟪x p, ampDrive f k (ampField lam f f' (B p) (x p) k)⟫ :=
+          ⟪x p, ampDrive (F p) k (ampField lam (F p) (F' p) (B p) (x p) k)⟫) • x p := by
+        have h6 : Measurable fun p =>
+            ⟪x p, ampDrive (F p) k (ampField lam (F p) (F' p) (B p) (x p) k)⟫ :=
           Measurable.inner hx h2
         exact (h6.const_mul _).smul hx
       refine Measurable.sub (Measurable.add h1 h5) ?_
@@ -385,7 +390,7 @@ theorem measurable_ampField {P : Type*} [MeasurableSpace P] (hf : ∀ k, Measura
 /-! ### The law of the iterates -/
 
 /-- The orthonormalised history of the iteration written in the answers `w`. -/
-def ampQuery (lam : ℝ) (f f' : ℕ → ℝ → ℝ) (v : EuclideanSpace ℝ ι)
+def ampQuery (lam : ℝ) (f f' : ℕ → ι → ℝ → ℝ) (v : EuclideanSpace ℝ ι)
     (w : ℕ → EuclideanSpace ℝ ι) : ℕ → EuclideanSpace ℝ ι :=
   gramSchmidtNormed ℝ fun i => ampDrive f i (ampField lam f f' (answerAction w) v i)
 
@@ -428,12 +433,13 @@ private theorem measurable_zeroExt {P : Type*} [MeasurableSpace P] {K : ℕ}
   split_ifs
   exacts [(measurable_pi_apply _).comp hw, measurable_const]
 
-/-- The iteration written in the answers is measurable in the signal and the answers. -/
+/-- The iteration written in the answers is measurable in the parameter. -/
 theorem measurable_ampField_answerAction {P : Type*} [MeasurableSpace P] {K : ℕ}
-    (hf : ∀ k, Measurable (f k)) (hf' : ∀ k, Measurable (f' k))
+    {F F' : P → ℕ → ι → ℝ → ℝ} (hf : ∀ k i, Measurable fun q : P × ℝ => F q.1 k i q.2)
+    (hf' : ∀ k i, Measurable fun q : P × ℝ => F' q.1 k i q.2)
     {x : P → EuclideanSpace ℝ ι} {w : P → Fin K → EuclideanSpace ℝ ι} (hx : Measurable x)
     (hw : Measurable w) (k : ℕ) :
-    Measurable fun p => ampField lam f f' (answerAction (zeroExt (w p))) (x p) k := by
+    Measurable fun p => ampField lam (F p) (F' p) (answerAction (zeroExt (w p))) (x p) k := by
   refine measurable_ampField hf hf' hx (fun M hM k => ?_) k
   simp only [answerAction_apply]
   refine Finset.measurable_sum _ fun j _ => ?_
@@ -442,35 +448,40 @@ theorem measurable_ampField_answerAction {P : Type*} [MeasurableSpace P] {K : �
   have h3 := hM k
   fun_prop
 
-/-- The queries are measurable in the signal and the answers. -/
+/-- The queries are measurable in the parameter. -/
 theorem measurable_ampQuery {P : Type*} [MeasurableSpace P] {K : ℕ}
-    (hf : ∀ k, Measurable (f k)) (hf' : ∀ k, Measurable (f' k))
+    {F F' : P → ℕ → ι → ℝ → ℝ} (hf : ∀ k i, Measurable fun q : P × ℝ => F q.1 k i q.2)
+    (hf' : ∀ k i, Measurable fun q : P × ℝ => F' q.1 k i q.2)
     {x : P → EuclideanSpace ℝ ι} {w : P → Fin K → EuclideanSpace ℝ ι} (hx : Measurable x)
     (hw : Measurable w) (k : ℕ) :
-    Measurable fun p => ampQuery lam f f' (x p) (zeroExt (w p)) k := by
+    Measurable fun p => ampQuery lam (F p) (F' p) (x p) (zeroExt (w p)) k := by
   simp only [ampQuery_def]
   refine measurable_gramSchmidtNormed fun i _ => ?_
   exact (PiLp.continuous_toLp 2 _).measurable.comp (Measurable.of_eval fun j =>
-    (hf i).comp ((PiLp.continuous_apply 2 _ j).measurable.comp
-      (measurable_ampField_answerAction hf hf' hx hw i)))
+    (hf i j).comp (measurable_id.prodMk ((PiLp.continuous_apply 2 _ j).measurable.comp
+      (measurable_ampField_answerAction hf hf' hx hw i))))
 
 /-- The recursion driven by independent noises has a measurable solution. -/
-private theorem exists_simulation {K : ℕ} (hf : ∀ k, Measurable (f k))
-    (hf' : ∀ k, Measurable (f' k))
-    (hQpred : ∀ v (k : Fin K) (w w' : Fin K → EuclideanSpace ℝ ι), (∀ j < k, w j = w' j) →
-      ampQuery lam f f' v (zeroExt w) k = ampQuery lam f f' v (zeroExt w') k) :
-    ∃ Z : EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι) → Fin K → EuclideanSpace ℝ ι,
-      Measurable Z ∧ ∀ v g k, Z (v, g) k =
-        if ampQuery lam f f' v (zeroExt (Z (v, g))) k = 0 then 0 else
-          g k - ∑ j ∈ Finset.Iio k, ⟪ampQuery lam f f' v (zeroExt (Z (v, g))) j, g k⟫ •
-              ampQuery lam f f' v (zeroExt (Z (v, g))) j +
-            (√2 - 1) • ⟪ampQuery lam f f' v (zeroExt (Z (v, g))) k, g k⟫ •
-              ampQuery lam f f' v (zeroExt (Z (v, g))) k +
-            ∑ j ∈ Finset.Iio k, ⟪Z (v, g) j, ampQuery lam f f' v (zeroExt (Z (v, g))) k⟫ •
-              ampQuery lam f f' v (zeroExt (Z (v, g))) j := by
-  set Q := fun (v : EuclideanSpace ℝ ι) (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) =>
-    ampQuery lam f f' v (zeroExt w) k with hQ
-  set Φ := fun (p : EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι))
+private theorem exists_simulation {P : Type*} [MeasurableSpace P] {K : ℕ}
+    {F F' : P → ℕ → ι → ℝ → ℝ} (hf : ∀ k i, Measurable fun q : P × ℝ => F q.1 k i q.2)
+    (hf' : ∀ k i, Measurable fun q : P × ℝ => F' q.1 k i q.2)
+    {x : P → EuclideanSpace ℝ ι} (hx : Measurable x)
+    (hQpred : ∀ s (k : Fin K) (w w' : Fin K → EuclideanSpace ℝ ι), (∀ j < k, w j = w' j) →
+      ampQuery lam (F s) (F' s) (x s) (zeroExt w) k =
+        ampQuery lam (F s) (F' s) (x s) (zeroExt w') k) :
+    ∃ Z : P × (Fin K → EuclideanSpace ℝ ι) → Fin K → EuclideanSpace ℝ ι,
+      Measurable Z ∧ ∀ s g k, Z (s, g) k =
+        if ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k = 0 then 0 else
+          g k - ∑ j ∈ Finset.Iio k,
+              ⟪ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) j, g k⟫ •
+                ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) j +
+            (√2 - 1) • ⟪ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k, g k⟫ •
+              ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k +
+            ∑ j ∈ Finset.Iio k,
+              ⟪Z (s, g) j, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
+                ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) j := by
+  set Q := fun s w (k : Fin K) => ampQuery lam (F s) (F' s) (x s) (zeroExt w) k with hQ
+  set Φ := fun (p : P × (Fin K → EuclideanSpace ℝ ι))
       (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) =>
     if Q p.1 w k = 0 then 0 else
       p.2 k - ∑ j ∈ Finset.Iio k, ⟪Q p.1 w j, p.2 k⟫ • Q p.1 w j +
@@ -492,31 +503,37 @@ private theorem exists_simulation {K : ℕ} (hf : ∀ k, Measurable (f k))
   refine ⟨fun p => (Φ p)^[K] 0, Function.measurable_iterate_param ?_ 0 K,
     fun v g k => (congrFun (hfix (v, g)) k).symm⟩
   refine Measurable.of_eval fun k => ?_
-  have hqm (j : Fin K) : Measurable fun x : (EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι)) ×
+  have hm : Measurable fun q : (P × (Fin K → EuclideanSpace ℝ ι)) ×
+      (Fin K → EuclideanSpace ℝ ι) => q.1.1 := measurable_fst.comp measurable_fst
+  have hF {G : P → ℕ → ι → ℝ → ℝ} (hG : ∀ k i, Measurable fun q : P × ℝ => G q.1 k i q.2)
+      (k : ℕ) (i : ι) : Measurable fun q : ((P × (Fin K → EuclideanSpace ℝ ι)) ×
+      (Fin K → EuclideanSpace ℝ ι)) × ℝ => G q.1.1.1 k i q.2 :=
+    (hG k i).comp ((hm.comp measurable_fst).prodMk measurable_snd)
+  have hqm (j : Fin K) : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
       (Fin K → EuclideanSpace ℝ ι) => Q x.1.1 x.2 j :=
-    measurable_ampQuery hf hf' (measurable_fst.comp measurable_fst) measurable_snd j
-  have hg : Measurable fun x : (EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι)) ×
+    measurable_ampQuery (hF hf) (hF hf') (hx.comp hm) measurable_snd j
+  have hg : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
       (Fin K → EuclideanSpace ℝ ι) => x.1.2 k :=
     (measurable_pi_apply k).comp (measurable_snd.comp measurable_fst)
   refine Measurable.ite (measurableSet_eq_fun (hqm k) measurable_const) measurable_const ?_
   refine ((hg.sub (Finset.measurable_sum _ fun j _ => ?_)).add ?_).add
     (Finset.measurable_sum _ fun j _ => ?_)
-  · have h : Measurable fun x : (EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι)) ×
+  · have h : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
         (Fin K → EuclideanSpace ℝ ι) => ⟪Q x.1.1 x.2 j, x.1.2 k⟫ := Measurable.inner (hqm j) hg
     exact h.smul (hqm j)
-  · have h : Measurable fun x : (EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι)) ×
+  · have h : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
         (Fin K → EuclideanSpace ℝ ι) => ⟪Q x.1.1 x.2 k, x.1.2 k⟫ := Measurable.inner (hqm k) hg
-    have h' : Measurable fun x : (EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι)) ×
+    have h' : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
         (Fin K → EuclideanSpace ℝ ι) => ⟪Q x.1.1 x.2 k, x.1.2 k⟫ • Q x.1.1 x.2 k := h.smul (hqm k)
     exact h'.const_smul (√2 - 1)
-  · have h : Measurable fun x : (EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι)) ×
+  · have h : Measurable fun x : (P × (Fin K → EuclideanSpace ℝ ι)) ×
         (Fin K → EuclideanSpace ℝ ι) => ⟪x.2 j, Q x.1.1 x.2 k⟫ :=
       Measurable.inner ((measurable_pi_apply j).comp measurable_snd) (hqm k)
     exact h.smul (hqm j)
 
 /-- For a fixed signal, the law of the matrix iteration is that of the simulated one. -/
-private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k, Measurable (f k))
-    (hf' : ∀ k, Measurable (f' k)) (v : EuclideanSpace ℝ ι)
+private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k i, Measurable (f k i))
+    (hf' : ∀ k i, Measurable (f' k i)) (v : EuclideanSpace ℝ ι)
     (hQpred : ∀ (k : Fin K) (w w' : Fin K → EuclideanSpace ℝ ι), (∀ j < k, w j = w' j) →
       ampQuery lam f f' v (zeroExt w) k = ampQuery lam f f' v (zeroExt w') k)
     (hQon : ∀ w : Fin K → EuclideanSpace ℝ ι,
@@ -535,8 +552,12 @@ private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k, Measurable (f k))
         fun g (k : Fin (K + 1)) => ampField lam f f' (answerAction (zeroExt (Z g))) v k := by
   set Q := fun (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) =>
     ampQuery lam f f' v (zeroExt w) k with hQ
+  have hF {g : ℕ → ι → ℝ → ℝ} (hg : ∀ k i, Measurable (g k i)) (k : ℕ) (i : ι) :
+      Measurable fun q : (Fin K → EuclideanSpace ℝ ι) × ℝ => g k i q.2 :=
+    (hg k i).comp measurable_snd
   have hQm : Measurable Q := Measurable.of_eval fun k =>
-    measurable_ampQuery hf hf' measurable_const measurable_id k
+    measurable_ampQuery (F := fun _ => f) (F' := fun _ => f') (hF hf) (hF hf') measurable_const
+      measurable_id k
   set R := fun G : EuclideanSpace ℝ (ι × ι) =>
     (fun (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) => goeMul G (Q w k))^[K] 0 with hR
   have hRG (G : EuclideanSpace ℝ (ι × ι)) (k : Fin K) : R G k = goeMul G (Q (R G) k) :=
@@ -551,7 +572,8 @@ private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k, Measurable (f k))
   set H := fun (w : Fin K → EuclideanSpace ℝ ι) (k : Fin (K + 1)) =>
     ampField lam f f' (answerAction (zeroExt w)) v k with hH
   have hHm : Measurable H := Measurable.of_eval fun k =>
-    measurable_ampField_answerAction hf hf' measurable_const measurable_id k
+    measurable_ampField_answerAction (F := fun _ => f) (F' := fun _ => f') (hF hf) (hF hf')
+      measurable_const measurable_id k
   have hRH : (fun G (k : Fin (K + 1)) => ampField lam f f' (goeAction G) v k) = H ∘ R := by
     funext G k
     refine (ampField_answerAction_eq_goeAction (K := K) (fun j hj => ?_) k
@@ -561,50 +583,58 @@ private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k, Measurable (f k))
   rw [hRH, ← Measure.map_map hHm hRm, hlaw, Measure.map_map hHm hZm]
   rfl
 
-/-- **The law of the message passing iterates.** There are answers `Z (v, g)`, built from
-independent standard Gaussian vectors `g k`, such that the iteration written in these answers has
-the law of the iteration with a Gaussian matrix. -/
-theorem exists_ampField_representation (hf : ∀ k, Measurable (f k))
-    (hf' : ∀ k, Measurable (f' k)) (K : ℕ) :
-    ∃ Z : EuclideanSpace ℝ ι × (Fin K → EuclideanSpace ℝ ι) → Fin K → EuclideanSpace ℝ ι,
+/-- **The law of the message passing iterates.** The signal and the denoisers may depend
+measurably on a parameter `s`. There are answers `Z (s, g)`, built from independent standard
+Gaussian vectors `g k`, such that the iteration written in these answers has the law of the
+iteration with a Gaussian matrix. -/
+theorem exists_ampField_representation {P : Type*} [MeasurableSpace P]
+    {F F' : P → ℕ → ι → ℝ → ℝ} (hf : ∀ k i, Measurable fun q : P × ℝ => F q.1 k i q.2)
+    (hf' : ∀ k i, Measurable fun q : P × ℝ => F' q.1 k i q.2)
+    {x : P → EuclideanSpace ℝ ι} (hx : Measurable x) (K : ℕ) :
+    ∃ Z : P × (Fin K → EuclideanSpace ℝ ι) → Fin K → EuclideanSpace ℝ ι,
       Measurable Z ∧
-      (∀ v g (k : Fin K), ampQuery lam f f' v (zeroExt (Z (v, g))) k ≠ 0 →
-        Z (v, g) k = g k -
-          ∑ l ∈ range k, ⟪ampQuery lam f f' v (zeroExt (Z (v, g))) l, g k⟫ •
-            ampQuery lam f f' v (zeroExt (Z (v, g))) l +
-          (√2 - 1) • ⟪ampQuery lam f f' v (zeroExt (Z (v, g))) k, g k⟫ •
-            ampQuery lam f f' v (zeroExt (Z (v, g))) k +
-          ∑ l ∈ range k, ⟪zeroExt (Z (v, g)) l, ampQuery lam f f' v (zeroExt (Z (v, g))) k⟫ •
-            ampQuery lam f f' v (zeroExt (Z (v, g))) l) ∧
-      ∀ v, (stdGaussian (EuclideanSpace ℝ (ι × ι))).map
-          (fun G (k : Fin (K + 1)) => ampField lam f f' (goeAction G) v k) =
+      (∀ s g (k : Fin K), ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k ≠ 0 →
+        Z (s, g) k = g k -
+          ∑ l ∈ range k, ⟪ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l, g k⟫ •
+            ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l +
+          (√2 - 1) • ⟪ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k, g k⟫ •
+            ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k +
+          ∑ l ∈ range k,
+            ⟪zeroExt (Z (s, g)) l, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
+              ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l) ∧
+      ∀ s, (stdGaussian (EuclideanSpace ℝ (ι × ι))).map
+          (fun G (k : Fin (K + 1)) => ampField lam (F s) (F' s) (goeAction G) (x s) k) =
         (Measure.pi fun _ : Fin K => stdGaussian (EuclideanSpace ℝ ι)).map
-          fun g (k : Fin (K + 1)) => ampField lam f f' (answerAction (zeroExt (Z (v, g)))) v k := by
-  set Q := fun (v : EuclideanSpace ℝ ι) (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) =>
-    ampQuery lam f f' v (zeroExt w) k with hQ
-  have hQpred (v) (k : Fin K) (w w' : Fin K → EuclideanSpace ℝ ι) (h : ∀ j < k, w j = w' j) :
-      Q v w k = Q v w' k := by
+          fun g (k : Fin (K + 1)) =>
+            ampField lam (F s) (F' s) (answerAction (zeroExt (Z (s, g)))) (x s) k := by
+  have hQpred (s) (k : Fin K) (w w' : Fin K → EuclideanSpace ℝ ι) (h : ∀ j < k, w j = w' j) :
+      ampQuery lam (F s) (F' s) (x s) (zeroExt w) k =
+        ampQuery lam (F s) (F' s) (x s) (zeroExt w') k := by
     refine ampQuery_congr fun j hj => ?_
     have hjK : j < K := hj.trans k.isLt
     rw [zeroExt_apply w ⟨j, hjK⟩ , zeroExt_apply w' ⟨j, hjK⟩]
     exact h _ hj
-  have hQon (v w) : IsOrthonormalOrZero (Q v w) := by
+  have hQon (s) (w : Fin K → EuclideanSpace ℝ ι) : IsOrthonormalOrZero fun k : Fin K =>
+      ampQuery lam (F s) (F' s) (x s) (zeroExt w) k := by
     refine (isOrthonormalOrZero_def _).2 ⟨fun j k h => inner_ampQuery_of_ne _
       (Fin.val_injective.ne h), fun k => or_iff_not_imp_left.2 norm_ampQuery_of_ne_zero⟩
-  obtain ⟨Z, hZm, hZ⟩ := exists_simulation hf hf' hQpred
-  refine ⟨Z, hZm, fun v g k h0 => ?_, fun v => ?_⟩
+  obtain ⟨Z, hZm, hZ⟩ := exists_simulation hf hf' hx hQpred
+  refine ⟨Z, hZm, fun s g k h0 => ?_, fun s => ?_⟩
   · have hsum (a : ℕ → EuclideanSpace ℝ ι) : ∑ j ∈ Finset.Iio k, a j = ∑ l ∈ range k, a l := by
       rw [← Nat.Iio_eq_range, ← Fin.map_valEmbedding_Iio, sum_map]
       rfl
-    have h := hZ v g k
+    have h := hZ s g k
     rw [ite_eq_right h0] at h
-    simp only [← zeroExt_apply (Z (v, g))] at h
-    rw [hsum fun l => ⟪ampQuery lam f f' v (zeroExt (Z (v, g))) l, g k⟫ •
-        ampQuery lam f f' v (zeroExt (Z (v, g))) l,
-      hsum fun l => ⟪zeroExt (Z (v, g)) l, ampQuery lam f f' v (zeroExt (Z (v, g))) k⟫ •
-        ampQuery lam f f' v (zeroExt (Z (v, g))) l, zeroExt_apply] at h
+    simp only [← zeroExt_apply (Z (s, g))] at h
+    rw [hsum fun l => ⟪ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l, g k⟫ •
+        ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l,
+      hsum fun l =>
+        ⟪zeroExt (Z (s, g)) l, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
+          ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l, zeroExt_apply] at h
     exact h
-  · exact map_goeAction_eq hf hf' v (hQpred v) (hQon v) (hZm.comp measurable_prodMk_left)
-      (hZ v)
+  · have h (G : P → ℕ → ι → ℝ → ℝ) (hG : ∀ k i, Measurable fun q : P × ℝ => G q.1 k i q.2)
+        (k : ℕ) (i : ι) : Measurable (G s k i) := (hG k i).comp measurable_prodMk_left
+    exact map_goeAction_eq (h F hf) (h F' hf') (x s) (hQpred s) (hQon s)
+      (hZm.comp measurable_prodMk_left) (hZ s)
 
 end ProbabilityTheory

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiMulVec
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianChiSqTails
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
@@ -52,24 +53,6 @@ namespace LinearRegression.DoubleDescent
 open MeasureTheory ProbabilityTheory Matrix NTK
 
 universe u
-
-/-- **Row-orthonormal maps preserve the product Gaussian.** If `A Aᵀ = 1`, then `A x` is a
-standard Gaussian vector for `x` with i.i.d. standard normal coordinates. -/
-theorem map_pi_gaussianReal_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
-    (A : Matrix κ ι ℝ) (hA : A * Aᵀ = 1) :
-    (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x => A *ᵥ x) =
-      Measure.pi fun _ : κ => gaussianReal 0 1 := by
-  classical
-  have h := ProbabilityTheory.map_mulVec_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 Matrix.PosSemidef.one A
-  rw [multivariateGaussian_zero_one] at h
-  have hm : (fun x : EuclideanSpace ℝ ι => A *ᵥ x.ofLp) =
-      (fun y : EuclideanSpace ℝ κ => y.ofLp) ∘ (fun x : EuclideanSpace ℝ ι =>
-        (WithLp.toLp 2 (A *ᵥ x.ofLp) : EuclideanSpace ℝ κ)) := rfl
-  rw [pi_gaussianReal_eq_map_stdGaussian (κ := ι), pi_gaussianReal_eq_map_stdGaussian (κ := κ),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  change Measure.map (fun x : EuclideanSpace ℝ ι => A *ᵥ x.ofLp) _ = _
-  rw [hm, ← Measure.map_map (by fun_prop) (by fun_prop), h]
-  simp [hA, multivariateGaussian_zero_one]
 
 /-- **Orthogonal invariance of a Gaussian matrix.** If `X` has i.i.d. standard normal entries and
 `Q` has orthonormal columns (`Qᵀ Q = 1`), then `X Q` again has i.i.d. standard normal entries. -/
@@ -277,6 +260,37 @@ private theorem measurable_consColumns {p q : ℕ} :
   · simp only [Matrix.of_apply, Fin.cons_succ]
     exact (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_snd)
 
+/-- The set where a matrix assembled from a first column and the other columns has singular Gram
+matrix is null when the other columns have invertible Gram matrix almost surely. -/
+private theorem prod_pi_gaussianReal_not_isUnit_consColumns {p q : ℕ} (hqp : q + 1 ≤ p)
+    (ih : ∀ᵐ W' ∂(Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin q => gaussianReal 0 1),
+      IsUnit ((Matrix.of W')ᵀ * Matrix.of W').det)
+    (hN : MeasurableSet {y : (Fin p → ℝ) × (Fin p → Fin q → ℝ) |
+      ¬ IsUnit (((Matrix.of fun i => (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))ᵀ *
+        (Matrix.of fun i => (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))).det)}) :
+    ((Measure.pi fun _ : Fin p => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin q => gaussianReal 0 1))
+      {y : (Fin p → ℝ) × (Fin p → Fin q → ℝ) |
+        ¬ IsUnit (((Matrix.of fun i => (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))ᵀ *
+          (Matrix.of fun i => (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))).det)} = 0 := by
+  rw [Measure.prod_apply_symm hN]
+  refine (lintegral_congr_ae ?_).trans lintegral_zero
+  filter_upwards [ih] with W' hW'
+  have hinj := (isUnit_det_gram_iff_injective (Matrix.of W')).1 hW'
+  have hne : LinearMap.range (Matrix.mulVecLin (Matrix.of W')) ≠ ⊤ := by
+    intro h
+    have h1 := LinearMap.finrank_range_le (Matrix.mulVecLin (Matrix.of W'))
+    rw [h, finrank_top] at h1
+    simp at h1
+    omega
+  refine measure_mono_null (t := (LinearMap.range (Matrix.mulVecLin (Matrix.of W')) :
+    Set (Fin p → ℝ))) ?_ (pi_gaussianReal_submodule_eq_zero _ hne)
+  intro g hg
+  by_contra hgr
+  refine hg ?_
+  rw [isUnit_det_gram_iff_injective]
+  exact injective_mulVec_cons (Matrix.of W') g hinj fun v hv => hgr ⟨v, by simpa using hv⟩
+
 /-- **A Gaussian matrix with at least as many rows as columns has full column rank almost
 surely.** Proved by induction on the number of columns: a new Gaussian column avoids the proper
 subspace spanned by the previous ones (`pi_gaussianReal_submodule_eq_zero`). -/
@@ -289,9 +303,6 @@ theorem ae_isUnit_det_gram_gaussianMatrix :
   | zero => intro p _; exact Filter.Eventually.of_forall fun W => by simp
   | succ q ih =>
     intro p hqp
-    set A : Measure (Fin p → ℝ) := Measure.pi fun _ : Fin p => gaussianReal 0 1 with hA
-    set B : Measure (Fin p → Fin q → ℝ) :=
-      Measure.pi fun _ : Fin p => Measure.pi fun _ : Fin q => gaussianReal 0 1 with hB
     have hmp := measurePreserving_columnSplit (p := p) (q := q) 0
     have hN : MeasurableSet {y : (Fin p → ℝ) × (Fin p → Fin q → ℝ) |
         ¬ IsUnit (((Matrix.of fun i => (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))ᵀ *
@@ -306,34 +317,8 @@ theorem ae_isUnit_det_gram_gaussianMatrix :
             Matrix.of fun i => (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ)) ⁻¹' {0} := by
         ext y; simp [isUnit_iff_ne_zero]
       rw [e]; exact this
-    have hB' : ∀ᵐ W' ∂B, IsUnit ((Matrix.of W')ᵀ * Matrix.of W').det :=
-      ih p (Nat.le_of_succ_le hqp)
-    have hnull : (A.prod B) {y : (Fin p → ℝ) × (Fin p → Fin q → ℝ) |
-        ¬ IsUnit (((Matrix.of fun i => (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))ᵀ *
-          (Matrix.of fun i => (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))).det)} = 0 := by
-      rw [Measure.prod_apply_symm hN]
-      have hin : ∀ᵐ W' ∂B, A ((fun g : Fin p → ℝ => (g, W')) ⁻¹' {y : (Fin p → ℝ) ×
-          (Fin p → Fin q → ℝ) | ¬ IsUnit (((Matrix.of fun i =>
-            (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))ᵀ * (Matrix.of fun i =>
-            (Fin.cons (y.1 i) (y.2 i) : Fin (q + 1) → ℝ))).det)}) = 0 := by
-        filter_upwards [hB'] with W' hW'
-        have hinj := (isUnit_det_gram_iff_injective (Matrix.of W')).1 hW'
-        have hne : LinearMap.range (Matrix.mulVecLin (Matrix.of W')) ≠ ⊤ := by
-          intro h
-          have h1 := LinearMap.finrank_range_le (Matrix.mulVecLin (Matrix.of W'))
-          rw [h, finrank_top] at h1
-          simp at h1
-          omega
-        refine measure_mono_null (t := (LinearMap.range (Matrix.mulVecLin (Matrix.of W')) :
-          Set (Fin p → ℝ))) ?_ (pi_gaussianReal_submodule_eq_zero _ hne)
-        intro g hg
-        by_contra hgr
-        refine hg ?_
-        rw [isUnit_det_gram_iff_injective]
-        exact injective_mulVec_cons (Matrix.of W') g hinj fun v hv =>
-          hgr ⟨v, by simpa using hv⟩
-      rw [lintegral_congr_ae hin]
-      simp
+    have hnull := prod_pi_gaussianReal_not_isUnit_consColumns hqp
+      (ih p (Nat.le_of_succ_le hqp)) hN
     have hae := hmp.quasiMeasurePreserving.ae (measure_eq_zero_iff_ae_notMem.mp hnull)
     filter_upwards [hae] with W hW
     have e : (fun i => (Fin.cons (W i 0) (fun k : Fin q => W i (Fin.succAbove 0 k)) :

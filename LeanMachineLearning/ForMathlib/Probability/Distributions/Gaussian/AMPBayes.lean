@@ -117,7 +117,7 @@ private theorem ampBayesDenoiser_succ_apply (hlam : 0 ≤ lam) {k : ℕ}
 
 /-- With the Bayes-optimal denoisers, state evolution is `(μ, τ) = (√lam m, √m)`. -/
 theorem ampStateEvolution_ampBayesDenoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hlam : 0 ≤ lam) (k : ℕ) :
-    ampStateEvolution μ lam (ampBayesDenoiser μ lam) (k + 1) =
+    ampStateEvolution μ id lam (fun j _ => ampBayesDenoiser μ lam j) (k + 1) =
       (√lam * (fun m => scalarChannelOverlap μ (lam * m))^[k + 1] 0,
         √((fun m => scalarChannelOverlap μ (lam * m))^[k + 1] 0)) := by
   induction k with
@@ -142,7 +142,7 @@ theorem ampStateEvolution_ampBayesDenoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hl
     have hf (p : ℝ × ℝ) : ampBayesDenoiser μ lam (k + 1) (√lam * m * p.1 + √m * p.2) =
         postMean[μ, s, (√s * p.1 + p.2)] := ampBayesDenoiser_succ_apply hlam hm0 p
     rw [ampStateEvolution_succ, ih, hnext]
-    simp only [hf]
+    simp only [id_eq, hf]
     rw [integral_mul_scalarChannelPosteriorMean_eq_overlap hμ hs0, ← scalarChannelOverlap_def]
 
 /-- **State evolution of Bayes-optimal approximate message passing** (Zdeborová, (9.45)): the
@@ -156,10 +156,11 @@ theorem tendsto_measureReal_ampField_denoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) 
     let f' := fun j x => (if j = 0 then 0 else √lam) * variance id (μ.tilted fun a =>
       (if j = 0 then 0 else √lam * x) * a -
         lam * (fun m => scalarChannelOverlap μ (lam * m))^[j] 0 * a ^ 2 / 2)
-    Tendsto (fun n : ℕ => (((Measure.pi fun _ : Fin n => μ).map (WithLp.toLp 2)).prod
+    Tendsto (fun n : ℕ => ((Measure.pi fun _ : Fin n => μ).prod
         (stdGaussian (EuclideanSpace ℝ (Fin n × Fin n)))).real
-          {p | ε ≤ |(n : ℝ)⁻¹ * ∑ i, ψ (ampField lam (ampBayesDenoiser μ lam) f'
-              (goeAction p.2) p.1 (k + 1) i, p.1 i) -
+          {p | ε ≤ |(n : ℝ)⁻¹ * ∑ i, ψ (ampField lam
+              (fun j _ => ampBayesDenoiser μ lam j) (fun j _ => f' j) (goeAction p.2)
+              (WithLp.toLp 2 p.1) (k + 1) i, p.1 i) -
             ∫ q, ψ (√lam * m * q.1 + √m * q.2, q.1) ∂μ.prod (gaussianReal 0 1)|})
       atTop (𝓝 0) := by
   intro m f'
@@ -181,11 +182,26 @@ theorem tendsto_measureReal_ampField_denoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) 
       (Real.sqrt_nonneg _)).trans_eq ?_
     rw [← mul_sub √lam, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
     linear_combination 2 * R ^ 3 * |x - y| * Real.mul_self_sqrt hlam
-  have h := tendsto_measureReal_ampField_goeAction (lam := lam) (f := ampBayesDenoiser μ lam)
-    (f' := f') (B := fun _ => ⟨R, hR⟩) (L := fun _ => ⟨√lam * R ^ 2, by positivity⟩)
-    (M := fun _ => Real.toNNReal (lam * (2 * R ^ 3))) hμ
-    (fun j x => abs_denoiser_le hμ _ _) hf hL hM (k + 1) hψm hψC hψL hε
-  rwa [ampStateEvolution_ampBayesDenoiser hμ hlam] at h
+  have hfm (j : ℕ) : Measurable fun p : ℝ × ℝ => ampBayesDenoiser μ lam j p.1 :=
+    (lipschitzWith_ampBayesDenoiser hμ j).continuous.measurable.comp measurable_fst
+  have hp : IsAmpParameters lam (fun _ => lam) (fun j (_ : ℝ) => ampBayesDenoiser μ lam j)
+      (fun j _ => f' j) (fun _ j _ => ampBayesDenoiser μ lam j) (fun _ j _ => f' j)
+      (fun _ => ⟨R, hR⟩) (fun _ => ⟨√lam * R ^ 2, by positivity⟩)
+      (fun _ => Real.toNNReal (lam * (2 * R ^ 3))) :=
+    .const hfm (fun j _ x => abs_denoiser_le hμ _ _) (fun j _ => hf j) (fun j _ => hL j)
+      fun j _ => hM j
+  have hcard (n : ℕ) : Fintype.card {_i : Fin n // () = ()} = n :=
+    (Fintype.card_congr (Equiv.subtypeUnivEquiv fun _ => rfl)).trans (Fintype.card_fin n)
+  have h := tendsto_measureReal_ampField_goeAction (ν := fun _ : Unit => μ) (σ := id)
+    (b := fun n (_ : Fin n) => ()) (c := fun _ => 1) (R := R) measurable_id (fun _ => hμ)
+    (fun _ => tendsto_id.congr fun n => (hcard n).symm)
+    (fun _ => tendsto_const_nhds.congr' (by
+      filter_upwards [eventually_gt_atTop 0] with n hn
+      rw [hcard, Fintype.card_fin, NNReal.coe_one, div_self (Nat.cast_ne_zero.2 hn.ne')]))
+    hp (k + 1) hψm hψC hψL hε
+  simp only [Finset.univ_unique, Finset.sum_singleton, one_smul, Fintype.card_fin, id_eq,
+    ampStateEvolution_ampBayesDenoiser hμ hlam] at h
+  exact h
 
 /-- The test functions of the matrix error: with `η` the denoiser of step `k + 1`, the limits of the
 empirical averages of `η (xᵢ)²`, `η (xᵢ) x*ᵢ` and `x*ᵢ²`. -/
@@ -224,17 +240,15 @@ private theorem tendsto_ampBayes_triple (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hlam 
     let f' := fun j x => (if j = 0 then 0 else √lam) * variance id (μ.tilted fun a =>
       (if j = 0 then 0 else √lam * x) * a -
         lam * (fun m => scalarChannelOverlap μ (lam * m))^[j] 0 * a ^ 2 / 2)
-    let est := fun (n : ℕ) (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n × Fin n)) i =>
-      ampBayesDenoiser μ lam (k + 1)
-        (ampField lam (ampBayesDenoiser μ lam) f' (goeAction p.2) p.1 (k + 1) i)
-    ∀ δ : ℝ, 0 < δ → Tendsto (fun n : ℕ => (((Measure.pi fun _ : Fin n => μ).map
-        (WithLp.toLp 2)).prod (stdGaussian (EuclideanSpace ℝ (Fin n × Fin n)))).real
+    let est := fun (n : ℕ) (p : (Fin n → ℝ) × EuclideanSpace ℝ (Fin n × Fin n)) i =>
+      ampBayesDenoiser μ lam (k + 1) (ampField lam (fun j _ => ampBayesDenoiser μ lam j)
+        (fun j _ => f' j) (goeAction p.2) (WithLp.toLp 2 p.1) (k + 1) i)
+    ∀ δ : ℝ, 0 < δ → Tendsto (fun n : ℕ => ((Measure.pi fun _ : Fin n => μ).prod
+        (stdGaussian (EuclideanSpace ℝ (Fin n × Fin n)))).real
           {p | δ ≤ dist ((n : ℝ)⁻¹ * ∑ i, est n p i ^ 2,
             (n : ℝ)⁻¹ * ∑ i, est n p i * c (p.1 i), (n : ℝ)⁻¹ * ∑ i, c (p.1 i) ^ 2)
             (q, q, ∫ x, x ^ 2 ∂μ)}) atTop (𝓝 0) := by
   intro q c f' est
-  have (n : ℕ) : IsProbabilityMeasure ((Measure.pi fun _ : Fin n => μ).map (WithLp.toLp 2)) :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
   obtain ⟨h1, h2, h3⟩ := tendsto_ampBayes_averages hμ hlam k
   have hR : 0 ≤ R := hμ.exists.elim fun x hx => (abs_nonneg x).trans hx
   have hcR (v : ℝ) : |c v| ≤ R := abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
@@ -249,12 +263,11 @@ private theorem tendsto_ampBayes_triple (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hlam 
         √((fun m => scalarChannelOverlap μ (lam * m))^[k + 1] 0) * p.2, p.1)
           ∂μ.prod (gaussianReal 0 1) = a) :=
     (forall_tendsto_measureReal_le_dist_iff (y := a)
-      (μ := fun n : ℕ => ((Measure.pi fun _ : Fin n => μ).map (WithLp.toLp 2)).prod
+      (μ := fun n : ℕ => (Measure.pi fun _ : Fin n => μ).prod
         (stdGaussian (EuclideanSpace ℝ (Fin n × Fin n))))
-      (X := fun (n : ℕ)
-        (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n × Fin n)) =>
-        (n : ℝ)⁻¹ * ∑ i, ψ (ampField lam (ampBayesDenoiser μ lam) f'
-          (goeAction p.2) p.1 (k + 1) i, p.1 i))).1 fun δ hδ => by
+      (X := fun (n : ℕ) (p : (Fin n → ℝ) × EuclideanSpace ℝ (Fin n × Fin n)) =>
+        (n : ℝ)⁻¹ * ∑ i, ψ (ampField lam (fun j _ => ampBayesDenoiser μ lam j) (fun j _ => f' j)
+          (goeAction p.2) (WithLp.toLp 2 p.1) (k + 1) i, p.1 i))).1 fun δ hδ => by
       subst ha
       exact tendsto_measureReal_ampField_denoiser hμ hlam k hψm hψC hψL hδ
   have hsq (x y : ℝ) (hx : |x| ≤ R) (hy : |y| ≤ R) : |x ^ 2 - y ^ 2| ≤ 2 * R * |x - y| := by
@@ -294,19 +307,17 @@ theorem tendsto_measureReal_ampField_matrix_sq_error (hμ : ∀ᵐ x ∂μ, |x| 
     let f' := fun j x => (if j = 0 then 0 else √lam) * variance id (μ.tilted fun a =>
       (if j = 0 then 0 else √lam * x) * a -
         lam * (fun m => scalarChannelOverlap μ (lam * m))^[j] 0 * a ^ 2 / 2)
-    let est := fun (n : ℕ) (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n × Fin n)) i =>
-      ampBayesDenoiser μ lam (k + 1)
-        (ampField lam (ampBayesDenoiser μ lam) f' (goeAction p.2) p.1 (k + 1) i)
-    Tendsto (fun n : ℕ => (((Measure.pi fun _ : Fin n => μ).map (WithLp.toLp 2)).prod
+    let est := fun (n : ℕ) (p : (Fin n → ℝ) × EuclideanSpace ℝ (Fin n × Fin n)) i =>
+      ampBayesDenoiser μ lam (k + 1) (ampField lam (fun j _ => ampBayesDenoiser μ lam j)
+        (fun j _ => f' j) (goeAction p.2) (WithLp.toLp 2 p.1) (k + 1) i)
+    Tendsto (fun n : ℕ => ((Measure.pi fun _ : Fin n => μ).prod
         (stdGaussian (EuclideanSpace ℝ (Fin n × Fin n)))).real
           {p | ε ≤ |((n : ℝ)⁻¹) ^ 2 * ∑ i, ∑ j, (est n p i * est n p j - p.1 i * p.1 j) ^ 2 -
             ((∫ x, x ^ 2 ∂μ) ^ 2 - q ^ 2)|})
       atTop (𝓝 0) := by
   intro q f' est
-  set P := fun n : ℕ => ((Measure.pi fun _ : Fin n => μ).map (WithLp.toLp 2)).prod
+  set P := fun n : ℕ => (Measure.pi fun _ : Fin n => μ).prod
     (stdGaussian (EuclideanSpace ℝ (Fin n × Fin n))) with hP
-  have (n : ℕ) : IsProbabilityMeasure ((Measure.pi fun _ : Fin n => μ).map (WithLp.toLp 2)) :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
   set c := fun v : ℝ => max (-R) (min R v) with hc
   set G := fun t : ℝ × ℝ × ℝ => t.1 ^ 2 - 2 * t.2.1 ^ 2 + t.2.2 ^ 2 with hG
   set X := fun (n : ℕ) p => ((n : ℝ)⁻¹ * ∑ i : Fin n, est n p i ^ 2,
@@ -323,14 +334,11 @@ theorem tendsto_measureReal_ampField_matrix_sq_error (hμ : ∀ᵐ x ∂μ, |x| 
   refine (hXlim ε hε).congr fun n => measureReal_congr ?_
   have hae : ∀ᵐ p ∂P n, ∀ i, c (p.1 i) = p.1 i := by
     refine Measure.quasiMeasurePreserving_fst.ae
-      (p := fun v : EuclideanSpace ℝ (Fin n) => ∀ i, c (v i) = v i) ?_
-    refine (ae_map_iff (by fun_prop) ?_).2 ?_
-    · exact (show Measurable fun v : EuclideanSpace ℝ (Fin n) => fun i => c (v i) - v i by
-        fun_prop) (measurableSet_singleton 0) |>.congr (by ext v; simp [funext_iff, sub_eq_zero])
-    · filter_upwards [ae_all_iff.2 fun i => (measurePreserving_eval (fun _ : Fin n => μ)
-        i).quasiMeasurePreserving.ae hμ] with x hx i
-      obtain ⟨h1, h2⟩ := abs_le.1 (hx i)
-      simp [hc, h1, h2]
+      (p := fun v : Fin n → ℝ => ∀ i, c (v i) = v i) ?_
+    filter_upwards [ae_all_iff.2 fun i => (measurePreserving_eval (fun _ : Fin n => μ)
+      i).quasiMeasurePreserving.ae hμ] with x hx i
+    obtain ⟨h1, h2⟩ := abs_le.1 (hx i)
+    simp [hc, h1, h2]
   refine hae.mono fun p hp => ?_
   change ε ≤ dist (G (X n p)) _ ↔ ε ≤ |_|
   rw [Real.dist_eq, hGq]

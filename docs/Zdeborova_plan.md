@@ -3322,8 +3322,9 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
 - O (12.63)--(12.65): 1RSB state evolution, cited.
 - Covered (blueprint `rem:inference-zk:amp-covered`) (12.66)--(12.80): `ampField` is already the
   spiked iteration; (12.83)--(12.84): `ampBayesDenoiser`; (12.171)--(12.172): definitions.
-- Not formalized (12.87)--(12.100) (blueprint `rem:inference-zk:amp-rectangular`): needs item G1
-  below, coordinate-dependent denoisers, and block-wise signal laws.
+- Done (23 December) (12.87)--(12.100): `tendsto_measureReal_rectAmpField_fst`, `_snd`
+  (`AMPRectangular.lean`, chain construction in `AMPRectangularChain.lean`), blueprint
+  `thm:inference-zk:amp-rectangular`. It uses item G1 below (side information and blocks).
 - Done (23 December) (12.107)--(12.109): `tendsto_measureReal_ampField_matrix_sq_error`
   (`AMPBayes.lean`), the matrix error tends to `rho^2 - q^2` in probability; (12.108) omits the
   square and a sum. New on the way: convergence to a constant on spaces that change with the index
@@ -3565,9 +3566,7 @@ To do:
   instead of `ℝ`; matrix inversion over a normed field; continuity at a point is the `s = univ` case
   of continuity within a set.
 - D2 (done): `map_mul_add_mul_prod_gaussianReal` is derived from `map_prod_add_gaussianReal`.
-- G1: AMP with side information (denoisers `f_k (h_i, s_i)` with i.i.d. `s_i` in a measurable
-  space). This is what the symmetric embedding (12.87)--(12.100) of the rectangular recursion needs;
-  it changes the signal type in all five `AMP*.lean` files.
+- G1 (done, see the third pass below): AMP with side information.
 
 Kept: `gaussianCovMap` is for one real function `f` (monotonicity needs the two arguments to use the
 same function; no caller for vector values); `f` is bounded with bounded derivative (no caller for
@@ -3596,3 +3595,29 @@ Kept: `tendsto_measure_add_smul_deviation` is a case of `tendsto_measure_le_edis
 continuous mapping, but it is stated with norms, as its callers are, and follows from the
 finite-sample bound in one step. The spike mutual information is stated for the Wigner spike only
 (no caller for the Wishart spike).
+
+
+### Duplicates and generalizations, AMP with side information (third pass, 23 December)
+
+Octo queries (`repo:anhhuyalex/LML` served revision `4303d567`, and `mathlib` `v4.37.0-rc1`):
+uniform law of large numbers over finitely many blocks with different laws; subsequences along
+which finitely many sequences increase; marginals of an infinite product along an injection;
+integral against the product of a finite mixture; measurability of a derivative in a parameter;
+pushforward of a standard Gaussian under a row-orthonormal map.
+
+Done:
+- G1: AMP takes side information in any measurable space, per-coordinate denoisers, finitely many
+  blocks with their own laws, and signal strength and denoisers that depend on the size.
+- D5: `map_pi_gaussianReal_mulVec` is model-independent and is now in
+  `ForMathlib/Probability/Distributions/Gaussian/PiMulVec.lean`.
+- D6: `PairPotential.measurable_partial₂` uses `measurable_uncurry_of_hasDerivAt`, which follows
+  from `stronglyMeasurable_of_hasDerivAt_param`.
+- D7: the two block steps of the rectangular embedding share `chain_step`.
+- The statements for `u^k` and `v^k` share one private block theorem; `IsAmpDenoiser` bundles the
+  denoiser hypotheses of one side, and `IsAmpParameters.of_mul` scales denoisers by a convergent
+  factor.
+
+To do (no caller yet, recorded):
+- AMP with matrix-valued iterates, or with infinitely many blocks.
+- AMP denoisers with polynomial growth instead of bounded ones.
+- Joint state evolution of `u^k` and `v^l` across the two chains of the rectangular iteration.

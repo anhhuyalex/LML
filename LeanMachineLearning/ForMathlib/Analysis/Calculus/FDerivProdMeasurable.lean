@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
 /-!
@@ -36,3 +37,16 @@ theorem measurable_of_hasFDerivAt_fst_snd {F a b : ℝ → ℝ → ℝ}
   · have e : uncurry b = fun p => fderiv ℝ (uncurry F) p (0, 1) := by
       funext p; rw [hd]; simp [uncurry]
     rw [e]; exact measurable_fderiv_apply_const ℝ _ _
+
+/-- The derivative in the second variable of a jointly measurable family, differentiable
+everywhere in that variable, is jointly measurable. -/
+theorem measurable_uncurry_of_hasDerivAt {α : Type*} [MeasurableSpace α] {G G' : α → ℝ → ℝ}
+    (hG : Measurable (Function.uncurry G)) (h : ∀ a x, HasDerivAt (G a) (G' a x) x) :
+    Measurable (Function.uncurry G') :=
+  (MeasureTheory.stronglyMeasurable_of_hasDerivAt_param
+    (G := fun (p : α × ℝ) (s : ℝ) => G p.1 (p.2 + s)) (x := 0)
+    (fun p => HasDerivAt.comp_const_add p.2 0
+      (show HasDerivAt (G p.1) (Function.uncurry G' p) (p.2 + 0) by
+        rw [add_zero]; exact h p.1 p.2))
+    fun s => (hG.comp (f := fun p : α × ℝ => (p.1, p.2 + s))
+      (by fun_prop)).stronglyMeasurable).measurable

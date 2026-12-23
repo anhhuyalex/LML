@@ -554,15 +554,92 @@ mean used in Theorem~\ref{thm:inference-zk:amp-bayes}. The G-AMP denoisers (12.1
 are definitions. None of these is restated.
 \end{remark}
 
-\begin{remark}[The rectangular recursion, (12.87)--(12.100), is not formalized]
-\label{rem:inference-zk:amp-rectangular}
-The notes embed the recursion for $W=\sqrt{\lambda/n}\,u_*v_*^T+\xi$ into the symmetric one of
-size $n+m$ and read off (12.97)--(12.100). The embedding needs a denoiser that depends on the
-block of the coordinate, and signals whose law is that of $u_*$ on the first $n$ coordinates and
-of $v_*$ on the last $m$. Theorem~\ref{thm:inference-zk:amp-state-evolution} has one denoiser for
-all coordinates and identically distributed signals, so it does not apply. It would first have to
-be generalized to coordinate-dependent denoisers with block-wise laws of large numbers, which
-changes every statement in its proof. Until then (12.97)--(12.100) rest on the notes' argument.
+\begin{theorem}[State evolution with side information and blocks]\label{thm:inference-zk:amp-blocks}
+  \lean{ProbabilityTheory.IsAmpParameters}
+  \leanok
+\uses{thm:inference-zk:amp-representation}
+\zksource{Chapter 12, Section~12.3}
+Let each of the $N_n$ coordinates lie in a block $b(i)$ of a finite set, carry independent side
+information $s_i$ of law $\nu_{b(i)}$, and have the signal $\sigma(s_i)$ with $|\sigma|\le R$. Let the
+size of each block $j$ tend to infinity and its proportion tend to $c_j$, and put
+$\bar\nu=\sum_jc_j\nu_j$. Let the signal strengths satisfy $\lambda_n\to\lambda$, and let the
+denoisers $f^n_k(s,x)$ be bounded by $B_k$, with $x$-derivatives bounded by $L_k$ and Lipschitz with
+constant $M_k$, both converging uniformly in $(x,s)$ to $f_k$ and its derivative. In the iteration
+of Theorem~\ref{thm:inference-zk:amp-representation} started at $\sigma(s)$, the empirical averages of
+$\psi(h^k_i,s_i)$, for bounded $\psi$ Lipschitz in its first variable, converge in probability to
+$\mathbb E\,\psi(\mu_k\sigma(s)+\tau_kZ,s)$, where $s\sim\bar\nu$ and $Z\sim N(0,1)$ are independent,
+$(\mu_0,\tau_0)=(1,0)$ and
+\[
+\mu_{k+1}=\sqrt\lambda\,\mathbb E\big[\sigma(s)f_k(s,\mu_k\sigma(s)+\tau_kZ)\big],\qquad
+\tau_{k+1}^2=\mathbb E\,f_k(s,\mu_k\sigma(s)+\tau_kZ)^2 .
+\]
+The joint version of several times holds as in
+Theorem~\ref{thm:inference-zk:amp-joint-state-evolution}. Theorem~\ref{thm:inference-zk:amp-state-evolution}
+is the case of one block and no dependence on $n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\uses{thm:inference-zk:amp-representation}
+Condition on the side information. The induction on the representation of the iterates is the one
+of Theorem~\ref{thm:inference-zk:amp-state-evolution}; the laws of large numbers over the
+coordinates hold block by block, and the blocks are added with the weights $c_j$. Uniform
+convergence of the denoisers lets $f^n_k$ be replaced by $f_k$ in every average.
+\end{proof}
+
+\begin{theorem}[State evolution for a spiked rectangular matrix, (12.87)--(12.100)]
+\label{thm:inference-zk:amp-rectangular}
+  \lean{ProbabilityTheory.rectAmpField,
+        ProbabilityTheory.rectAmpStateEvolution,
+        ProbabilityTheory.IsAmpDenoiser,
+        ProbabilityTheory.rectAmpChainField_eq,
+        ProbabilityTheory.measurePreserving_rectAmpData,
+        ProbabilityTheory.tendsto_measureReal_rectAmpField_fst,
+        ProbabilityTheory.tendsto_measureReal_rectAmpField_snd}
+  \leanok
+\uses{thm:inference-zk:amp-blocks}
+\zksource{Chapter 12, equations (12.87)--(12.100)}
+Let $W=\sqrt{\lambda/n}\,u_*v_*^T+\xi$ be $n\times m$, the entries of $u_*$ and $v_*$ independent with
+laws $\mu_u,\mu_v$ supported in $[-R,R]$, independent of the standard Gaussian noise $\xi$. Start at
+$u^0=u_*$, $v^0=v_*$ and iterate
+\[
+u^{k+1}=\frac{Wg^v_k(v^k)}{\sqrt n}-\Big(\frac1n\sum_jg^{v\prime}_k(v^k_j)\Big)g^u_{k-1}(u^{k-1}),
+\qquad
+v^{k+1}=\frac{W^Tg^u_k(u^k)}{\sqrt n}-\Big(\frac1n\sum_ig^{u\prime}_k(u^k_i)\Big)g^v_{k-1}(v^{k-1}),
+\]
+with no second term for $k=0$, where the denoisers are bounded with bounded Lipschitz derivatives.
+If $n\to\infty$ and $m/n\to\alpha>0$, then for bounded $\psi$ Lipschitz in its first variable,
+\[
+\frac1n\sum_i\psi(u^k_i,u_{*i})\to\mathbb E\,\psi(\mu^u_kU+\tau^u_kZ,U),\qquad
+\frac1m\sum_j\psi(v^k_j,v_{*j})\to\mathbb E\,\psi(\mu^v_kV+\tau^v_kZ,V)
+\]
+in probability, where $\mu_0=1$, $\tau_0=0$ on both sides and
+\[
+\mu^u_{k+1}=\sqrt\lambda\,\alpha\,\mathbb E\big[Vg^v_k(\mu^v_kV+\tau^v_kZ)\big],\quad
+(\tau^u_{k+1})^2=\alpha\,\mathbb E\,g^v_k(\mu^v_kV+\tau^v_kZ)^2,
+\]
+\[
+\mu^v_{k+1}=\sqrt\lambda\,\mathbb E\big[Ug^u_k(\mu^u_kU+\tau^u_kZ)\big],\quad
+(\tau^v_{k+1})^2=\mathbb E\,g^u_k(\mu^u_kU+\tau^u_kZ)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\uses{thm:inference-zk:amp-blocks}
+The iteration splits into the chains $u^0,v^1,u^2,\dots$ and $v^0,u^1,v^2,\dots$. Take $N=n+m$
+coordinates in two blocks, of sizes $n$ and $m$, and the symmetric iteration with
+$A=(G+G^T)/\sqrt{2N}$, signal strength $\lambda N/n$, and at step $k$ the denoiser $\sqrt{N/n}\,g^u_k$
+on the first block or $\sqrt{N/n}\,g^v_k$ on the second, according to the chain and the parity of
+$k$, and zero on the other block. Its iterate on the active block is exactly $u^k$ or $v^k$ for the
+noise $\xi_{ij}=(G_{i,n+j}+G_{n+j,i})/\sqrt2$, which is standard Gaussian. Apply
+Theorem~\ref{thm:inference-zk:amp-blocks} with $c=(1,\alpha)/(1+\alpha)$ and test functions supported
+on the active block, and divide by the proportion of that block.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, rectangular recursion]\label{rem:inference-zk:amp-rectangular}
+The notes leave the initialisation arbitrary; here the iteration starts at the signals, and an
+uninformative start is obtained with constant denoisers at step $0$. Signals are bounded and
+denoisers are bounded with Lipschitz derivatives. The joint law of $u^k$ and $v^l$ from different
+chains is not stated.
 \end{remark}
 
 \begin{theorem}[Risk of the minimum-norm interpolator, Section~18.1]

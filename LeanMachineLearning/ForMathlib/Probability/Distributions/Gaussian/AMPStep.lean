@@ -33,17 +33,19 @@ namespace ProbabilityTheory
 
 section Step
 
-variable {ι : Type*} [Fintype ι] {lam B : ℝ} {f f' : ℕ → ℝ → ℝ}
+variable {ι : Type*} [Fintype ι] {lam B : ℝ} {f f' : ℕ → ι → ℝ → ℝ}
 
 /-- A bounded denoiser gives a drive of norm at most `√N B`. -/
-theorem norm_ampDrive_le {k : ℕ} (hB : ∀ x, |f k x| ≤ B) (h : EuclideanSpace ℝ ι) :
+theorem norm_ampDrive_le {k : ℕ} (hB : ∀ i x, |f k i x| ≤ B) (h : EuclideanSpace ℝ ι) :
     ‖ampDrive f k h‖ ≤ √(Fintype.card ι) * B := by
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
+  · simp [Subsingleton.elim (ampDrive f k h) 0]
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB i₀ 0)
   rw [EuclideanSpace.norm_eq, Real.sqrt_le_left (by positivity), mul_pow,
     Real.sq_sqrt (by positivity), ← nsmul_eq_mul]
   refine sum_le_card_nsmul _ _ _ fun i _ => ?_
   rw [ampDrive_apply, Real.norm_eq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg _) (hB _) 2
+  exact pow_le_pow_left₀ (abs_nonneg _) (hB _ _) 2
 
 /-- The remainder of the decomposition of the noise is small when the fresh noises are almost
 orthogonal to the queries. -/
@@ -101,7 +103,7 @@ private theorem ampField_succ_sub_eq {v : EuclideanSpace ℝ ι} {w g : ℕ → 
     let m := fun j => ampDrive f j (h j)
     let N : ℝ := Fintype.card ι
     let r := fun j => ⟪q j, m k⟫ / √N
-    let b := N⁻¹ * ∑ i, f' k (h k i)
+    let b := N⁻¹ * ∑ i, f' k i (h k i)
     h (k + 1) - ((√lam / N * ⟪v, m k⟫) • v + ∑ j ∈ range (k + 1), r j • g j) =
       (∑ i ∈ range k, (⟪g i, m k⟫ / N - b * (⟪q i, m (k - 1)⟫ / √N)) • (√N • q i)) +
       (√N)⁻¹ • (∑ j ∈ range (k + 1), ⟪q j, m k⟫ • ((√2 - 1) • ⟪q j, g j⟫ • q j -
@@ -160,7 +162,7 @@ private theorem ampField_succ_sub_eq {v : EuclideanSpace ℝ ι} {w g : ℕ → 
 iterate to `c v + ∑ r j g j` is controlled by the error in the Onsager coefficient and by the
 overlaps of the queries with the fresh noises. -/
 theorem norm_ampField_succ_sub_div_le [Nonempty ι]
-    {v : EuclideanSpace ℝ ι} {w g : ℕ → EuclideanSpace ℝ ι} {k : ℕ} (hBk : ∀ x, |f k x| ≤ B)
+    {v : EuclideanSpace ℝ ι} {w g : ℕ → EuclideanSpace ℝ ι} {k : ℕ} (hBk : ∀ i x, |f k i x| ≤ B)
     (hw : ∀ j ≤ k, ampQuery lam f f' v w j ≠ 0 → w j = g j -
         ∑ l ∈ range j, ⟪ampQuery lam f f' v w l, g j⟫ • ampQuery lam f f' v w l +
       (√2 - 1) • ⟪ampQuery lam f f' v w j, g j⟫ • ampQuery lam f f' v w j +
@@ -172,7 +174,7 @@ theorem norm_ampField_succ_sub_div_le [Nonempty ι]
     ‖h (k + 1) - ((√lam / N * ⟪v, m k⟫) • v +
         ∑ j ∈ range (k + 1), (⟪q j, m k⟫ / √N) • g j)‖ / √N ≤
       (∑ i ∈ range k, |⟪g i, m k⟫ / N -
-          (N⁻¹ * ∑ i, f' k (h k i)) * (⟪q i, m (k - 1)⟫ / √N)|) +
+          (N⁻¹ * ∑ i, f' k i (h k i)) * (⟪q i, m (k - 1)⟫ / √N)|) +
       2 * B * ∑ j ∈ range (k + 1), ∑ l ∈ range (j + 1), |⟪q l, g j⟫ / √N| := by
   intro q h m N
   have hN : 0 < √N := by
@@ -221,7 +223,7 @@ end Step
 
 section Causality
 
-variable {ι : Type*} [Fintype ι] {lam : ℝ} {f f' : ℕ → ℝ → ℝ} {v : EuclideanSpace ℝ ι}
+variable {ι : Type*} [Fintype ι] {lam : ℝ} {f f' : ℕ → ι → ℝ → ℝ} {v : EuclideanSpace ℝ ι}
   {w w' g g' : ℕ → EuclideanSpace ℝ ι}
 
 /-- The query number `l` only depends on the noises of index smaller than `l`. -/
@@ -281,7 +283,7 @@ theorem ampQuery_eq_of_recursion {j : ℕ}
     exact gramSchmidtNormed_congr fun i hi => by rw [hfield i hi]
 
 /-- The recursion satisfied by finitely many answers, for their extension by zero. -/
-theorem zeroExt_recursion {ι : Type*} [Fintype ι] {K : ℕ} {lam : ℝ} {f f' : ℕ → ℝ → ℝ}
+theorem zeroExt_recursion {ι : Type*} [Fintype ι] {K : ℕ} {lam : ℝ} {f f' : ℕ → ι → ℝ → ℝ}
     {v : EuclideanSpace ℝ ι} {z g : Fin K → EuclideanSpace ℝ ι}
     (h : ∀ k : Fin K, ampQuery lam f f' v (zeroExt z) k ≠ 0 → z k = g k -
       ∑ l ∈ range k, ⟪ampQuery lam f f' v (zeroExt z) l, g k⟫ • ampQuery lam f f' v (zeroExt z) l +
