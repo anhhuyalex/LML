@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectComparison
@@ -179,15 +180,6 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
     simp only [ite_true]
     rfl
 
-/-- A family of statements indexed by a finite type, each holding for some constant and monotone
-in the constant, holds for one common positive constant. -/
-theorem exists_pos_forall_of_finite {X : Type*} [Finite X] (Q : X → ℝ → Prop)
-    (hmono : ∀ x C C', C ≤ C' → Q x C → Q x C') (hex : ∀ x, ∃ C : ℝ, Q x C) :
-    ∃ K : ℝ, 0 < K ∧ ∀ x, Q x K := by
-  have h (x : X) : ∀ᶠ K in Filter.atTop, Q x K :=
-    (hex x).elim fun C hC => (Filter.eventually_ge_atTop C).mono fun K hK => hmono x C K hK hC
-  exact ((Filter.eventually_gt_atTop 0).and (Filter.eventually_all.2 h)).exists
-
 /-- The coupled cavity-path mean of a constant is the constant. -/
 theorem skCavityPathMean_one_const (N n : ℕ) (β q h c : ℝ) :
     skCavityPathMean N n β q h 1 (fun _ => c) = c := by
@@ -289,8 +281,8 @@ theorem sk_hanen_full_pairings_gaussian {Θ : Set (ℝ × ℝ × ℝ)}
           hg.1 hg.2 hn
         exact ⟨C, fun _ _ => hCb⟩
       · exact ⟨1, fun hxy hdisj => absurd ⟨hxy, hdisj⟩ hg⟩
-    obtain ⟨K, hK, hKb⟩ := exists_pos_forall_of_finite Q hmono hex
-    refine ⟨K, hK, ?_⟩
+    obtain ⟨K, hK, hKb⟩ := Finite.exists_ge_forall_of_monotone hmono hex 1
+    refine ⟨K, one_pos.trans_le hK, ?_⟩
     intro β h q hx N P₀ P pairMap hxy hdisj
     exact hKb (P₀, P, pairMap) hxy hdisj β h q hx N
   · refine ⟨1, one_pos, ?_⟩

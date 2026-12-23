@@ -20,6 +20,8 @@ of polynomial growth along `v ∈ (0, 1)`, using the Stein formula of
 
 * `MeasureTheory.hasDerivAt_integral_pi_tilted_prod_gaussianReal_sqrt`: the derivative in `v` of
   the `w`-averaged `R`-replica expectation.
+* `MeasureTheory.exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le`: one integrable
+  function of `w` bounds the replica expectations at all `v ∈ [0, 1]`.
 * `MeasureTheory.hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt`: differentiation
   in `v ∈ (0, 1)` and Gaussian integration by parts of the disorder-averaged `R`-replica
   expectation along `S_v`, producing the continuous-spin four-group covariance formula (the
@@ -971,11 +973,105 @@ theorem hasDerivAt_integral_pi_tilted_prod_gaussianReal_sqrt [Fintype K] [Fintyp
       simp only [hdot_off, hC, Fintype.prod_option, Option.elim_none, Option.elim_some, ← hS_eq']
       ring
 
+/-- The coefficients of the square-root path are bounded on the unit ball, uniformly in
+`v ∈ [0, 1]`. -/
+theorem abs_sqrt_path_coeff_le_of_norm_le_one {E K : Type*} [SeminormedAddCommGroup E]
+    [Fintype K] {X : E → K → ℝ} {L_X : ℝ} {n_X : ℕ} (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X)
+    (Y : K → ℝ) {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (k : K) (x : E) (hx : ‖x‖ ≤ 1) :
+    |Real.sqrt v * X x k + Real.sqrt (1 - v) * Y k| ≤ |L_X| * 2 ^ n_X + ∑ j, |Y j| := by
+  have hs1 : Real.sqrt v ≤ 1 := Real.sqrt_le_one.2 hv1
+  have hs2 : Real.sqrt (1 - v) ≤ 1 := Real.sqrt_le_one.2 (by linarith)
+  have hX1 : |X x k| ≤ |L_X| * 2 ^ n_X :=
+    (hXb k x).trans (mul_le_mul (le_abs_self _)
+      (pow_le_pow_left₀ (by positivity) (by linarith : 1 + ‖x‖ ≤ 2) _)
+      (by positivity) (abs_nonneg _))
+  have hY1 : |Y k| ≤ ∑ j, |Y j| :=
+    Finset.single_le_sum (f := fun j => |Y j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)]
+  exact (add_le_add (mul_le_mul hs1 hX1 (abs_nonneg _) zero_le_one)
+    (mul_le_mul hs2 hY1 (abs_nonneg _) zero_le_one)).trans_eq (by rw [one_mul, one_mul])
+
+/-- **Uniform bound along the square-root path.** There is one integrable function `W` of the
+Gaussian vector `w` such that, for every `v ∈ [0, 1]` and every observable `|G w σ| ≤ C_G ∏ᵢ
+(1 + ‖σᵢ‖)^m`, the Gibbs average of `G w` is jointly measurable in the old disorder `ω` and in `w`,
+and is at most `C_G (1 + B₀ ω + c₀ ω)^{m |ι|} W w`. -/
+theorem exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le
+    {Ω ι : Type*} [MeasurableSpace Ω] [Fintype K] [Fintype ι]
+    {κ : ℝ} (hκ : 0 < κ) {B₀ c₀ : Ω → ℝ} (hB₀ : ∀ ω, 0 ≤ B₀ ω)
+    {E₀ : Ω → E → ℝ} (hE₀m : Measurable fun p : Ω × E => E₀ p.1 p.2)
+    (hE₀_conf : ∀ ω x, E₀ ω x ≤ B₀ ω * ‖x‖ - κ * ‖x‖ ^ 2)
+    (hE₀_low : ∀ ω x, ‖x‖ ≤ 1 → -c₀ ω ≤ E₀ ω x)
+    (X : E → K → ℝ) (Y : K → ℝ) (hXm : ∀ k, Measurable fun x => X x k)
+    {L_X : ℝ} {n_X : ℕ} (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X)
+    (c_ξ : ℝ) {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0)
+    {D₁ : ℝ} (hD₁ : ∀ x, |deriv u x| ≤ D₁) (m : ℕ) :
+    ∃ W : (K → ℝ) → ℝ, (∀ w, 0 ≤ W w) ∧ Integrable W (Measure.pi fun _ : K => gaussianReal 0 1) ∧
+      ∀ {v : ℝ}, 0 ≤ v → v ≤ 1 → ∀ {G : (K → ℝ) → (ι → E × ℝ) → ℝ},
+      Measurable (fun p : (K → ℝ) × (ι → E × ℝ) => G p.1 p.2) →
+      ∀ {C_G : ℝ}, 0 ≤ C_G → (∀ w σ, |G w σ| ≤ C_G * ∏ o, (1 + ‖σ o‖) ^ m) →
+      Measurable (fun p : Ω × (K → ℝ) => ∫ σ : ι → E × ℝ, G p.2 σ ∂(Measure.pi fun _ : ι =>
+        (μ.prod (gaussianReal 0 1)).tilted fun q => E₀ p.1 q.1 +
+          u (Real.sqrt v * (X q.1 ⬝ᵥ p.2) + Real.sqrt (1 - v) * (Y ⬝ᵥ p.2 + c_ξ * q.2)))) ∧
+      ∀ ω w, |∫ σ : ι → E × ℝ, G w σ ∂(Measure.pi fun _ : ι =>
+        (μ.prod (gaussianReal 0 1)).tilted fun q => E₀ ω q.1 +
+          u (Real.sqrt v * (X q.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + c_ξ * q.2)))| ≤
+        C_G * (1 + B₀ ω + c₀ ω) ^ (m * Fintype.card ι) * W w := by
+  have hum : Measurable u := hu.continuous.measurable
+  have hc₀ (ω : Ω) : 0 ≤ c₀ ω := nonneg_of_confining_of_neg_le (hE₀_conf ω) (hE₀_low ω)
+  set s_A : ℝ := |L_X| * 2 ^ n_X + ∑ k : K, |Y k|
+  have hs_A : 0 ≤ s_A := by positivity
+  obtain ⟨A_m, hAm0, hIm⟩ :=
+    exists_integrable_and_abs_le_integral_pi_tilted_prod_gaussianReal (K := K) (ι := ι) μ hκ m
+  let W₀ (w : K → ℝ) : ℝ := 1 + |u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_ξ|) + 1 / 2
+  refine ⟨fun w => A_m ^ Fintype.card ι * W₀ w ^ (m * Fintype.card ι),
+    fun w => by dsimp only [W₀]; positivity,
+    ((integrable_const_add_mul_sum_abs_pow_pi_gaussianReal (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2)
+      (|D₁| * s_A) (m * Fintype.card ι)).congr (ae_of_all _ fun w => by
+        dsimp only [W₀]; ring)).const_mul _,
+    fun {v} hv0 hv1 {G} hGm {C_G} hCG0 hGb => ⟨?_, fun ω w => ?_⟩⟩
+  · simp only [tilted_prod_gaussianReal_zero_one]
+    exact measurable_integral_pi_tilted (μ := μ.prod (volume : Measure ℝ))
+      (E := fun (p : Ω × (K → ℝ)) (q : E × ℝ) => E₀ p.1 q.1 +
+        u (Real.sqrt v * (X q.1 ⬝ᵥ p.2) + Real.sqrt (1 - v) * (Y ⬝ᵥ p.2 + c_ξ * q.2)) - q.2 ^ 2 / 2)
+      (G := fun p : Ω × (K → ℝ) => G p.2)
+      (((hE₀m.comp (by fun_prop : Measurable fun q : (Ω × (K → ℝ)) × (E × ℝ) => (q.1.1, q.2.1))).add
+        (hum.comp (by fun_prop [dotProduct]))).sub (by fun_prop))
+      (hGm.comp ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
+  -- the path is a linear form in `(w, ξ)` with coefficients bounded uniformly in `v`
+  have hS (p : E × ℝ) : Real.sqrt v * (X p.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + c_ξ * p.2) =
+      (fun k => Real.sqrt v * X p.1 k + Real.sqrt (1 - v) * Y k) ⬝ᵥ w +
+        Real.sqrt (1 - v) * c_ξ * p.2 := by
+    simp only [dotProduct, add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
+    ring
+  have hc : |Real.sqrt (1 - v) * c_ξ| ≤ |c_ξ| := by
+    rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+    exact mul_le_of_le_one_left (abs_nonneg _) (Real.sqrt_le_one.2 (by linarith))
+  have h := (hIm (hB₀ ω) (hc₀ ω) hE₀m.of_uncurry_left (hE₀_conf ω) (hE₀_low ω)
+    (fun x k => Real.sqrt v * X x k + Real.sqrt (1 - v) * Y k)
+    (fun k => ((hXm k).const_mul _).add_const _) hs_A
+    (abs_sqrt_path_coeff_le_of_norm_le_one hXb Y hv0 hv1) (Real.sqrt (1 - v) * c_ξ) hu hu0 hD₁ hGm
+    hCG0 le_rfl fun w σ => by simpa only [zero_mul, add_zero] using hGb w σ).1 w
+  simp only [zero_mul, add_zero, ← hS] at h
+  refine h.trans ?_
+  have hbase : 1 + B₀ ω + (c₀ ω + (|u 0| + |D₁| * (s_A * (∑ k, |w k|) +
+      |Real.sqrt (1 - v) * c_ξ|)) + 1 / 2) ≤ (1 + B₀ ω + c₀ ω) * W₀ w := by
+    have hU : 0 ≤ |u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_ξ|) + 1 / 2 := by positivity
+    dsimp only [W₀]
+    nlinarith [mul_nonneg (add_nonneg (hB₀ ω) (hc₀ ω)) hU,
+      mul_le_mul_of_nonneg_left hc (abs_nonneg D₁)]
+  have hB := hB₀ ω
+  have hc₀ω := hc₀ ω
+  refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hbase _)
+    (by positivity)).trans_eq ?_
+  rw [mul_pow]
+  ring
+
 /-- Along the square-root path, the `w`- and replica-average of an observable of polynomial growth
 is measurable, polynomially bounded and integrable in the old disorder. -/
 theorem measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal
     {Ω ι : Type*} [MeasurableSpace Ω] (P₀ : Measure Ω) [Fintype K] [Fintype ι]
-    {κ : ℝ} (hκ : 0 < κ) {B₀ c₀ : Ω → ℝ} (hB₀ : ∀ ω, 0 ≤ B₀ ω) (hc₀ : ∀ ω, 0 ≤ c₀ ω)
+    {κ : ℝ} (hκ : 0 < κ) {B₀ c₀ : Ω → ℝ} (hB₀ : ∀ ω, 0 ≤ B₀ ω)
     (hmom : ∀ deg : ℕ, Integrable (fun ω => (1 + B₀ ω + c₀ ω) ^ deg) P₀)
     {E₀ : Ω → E → ℝ} (hE₀m : Measurable fun p : Ω × E => E₀ p.1 p.2)
     (hE₀_conf : ∀ ω x, E₀ ω x ≤ B₀ ω * ‖x‖ - κ * ‖x‖ ^ 2)
@@ -1000,129 +1096,19 @@ theorem measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal
       Measurable J ∧
         (∀ ω, |J ω| ≤ C_G * C_dom * (1 + B₀ ω + c₀ ω) ^ (m * Fintype.card ι)) ∧
         Integrable J P₀ := by
-  have hum : Measurable u := hu.continuous.measurable
-  set s_Y : ℝ := ∑ k : K, |Y k|
-  set s_A : ℝ := |L_X| * 2 ^ n_X + s_Y
-  have hs_A : 0 ≤ s_A := by positivity
-  obtain ⟨A_m, hAm0, hIm⟩ :=
-    exists_integrable_and_abs_le_integral_pi_tilted_prod_gaussianReal (K := K) (ι := ι) μ hκ m
-  set γ_sh := Measure.pi fun _ : K => gaussianReal 0 1
-  set deg : ℕ := m * Fintype.card ι
-  set W_fac : (K → ℝ) → ℝ := fun w =>
-    1 + |u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_ξ|) + 1 / 2
-  have hWfac_int : Integrable (fun w => W_fac w ^ deg) γ_sh :=
-    (integrable_const_add_mul_sum_abs_pow_pi_gaussianReal
-      (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2) (|D₁| * s_A) deg).congr
-      (ae_of_all _ fun w => by dsimp only [W_fac]; ring)
-  set I_W : ℝ := ∫ w, W_fac w ^ deg ∂γ_sh
-  refine ⟨A_m ^ Fintype.card ι * I_W, by positivity,
+  obtain ⟨W, hW0, hWi, hW⟩ := exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le
+    (ι := ι) μ hκ hB₀ hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ m
+  refine ⟨∫ w, W w ∂(Measure.pi fun _ : K => gaussianReal 0 1), integral_nonneg hW0,
     fun {v} hv0 hv1 {G} hGm {C_G} hCG0 hGb => ?_⟩
-  intro γ_sh' S ν J
-  set A_v : E → K → ℝ := fun x k => Real.sqrt v * X x k + Real.sqrt (1 - v) * Y k
-  set c_v : ℝ := Real.sqrt (1 - v) * c_ξ
-  have hS_Av : ∀ w p, S w p = A_v p.1 ⬝ᵥ w + c_v * p.2 := fun w p => by
-    dsimp only [S, A_v, c_v, dotProduct]
-    simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
+  intro γ_sh S ν J
+  obtain ⟨hm, hb⟩ := hW hv0 hv1 hGm hCG0 hGb
+  have hJm : Measurable J := (hm.stronglyMeasurable.integral_prod_right' (ν := γ_sh)).measurable
+  have hJb (ω : Ω) : |J ω| ≤ C_G * (∫ w, W w ∂γ_sh) * (1 + B₀ ω + c₀ ω) ^ (m * Fintype.card ι) := by
+    refine (norm_integral_le_of_norm_le (hWi.const_mul _) (ae_of_all _ fun w =>
+      (Real.norm_eq_abs _).trans_le (hb ω w))).trans_eq ?_
+    rw [integral_const_mul]
     ring
-  have hAvm : ∀ k, Measurable fun x => A_v x k := fun k =>
-    ((hXm k).const_mul _).add measurable_const
-  have hAv_low : ∀ k x, ‖x‖ ≤ 1 → |A_v x k| ≤ s_A := fun k x hx => by
-    have hs1 : Real.sqrt v ≤ 1 := Real.sqrt_le_one.2 hv1
-    have hs2 : Real.sqrt (1 - v) ≤ 1 := Real.sqrt_le_one.2 (by linarith)
-    have hX1 : |X x k| ≤ |L_X| * 2 ^ n_X :=
-      (hXb k x).trans (mul_le_mul (le_abs_self _)
-        (pow_le_pow_left₀ (by positivity) (by linarith : 1 + ‖x‖ ≤ 2) _)
-        (by positivity) (abs_nonneg _))
-    have hY1 : |Y k| ≤ s_Y :=
-      Finset.single_le_sum (f := fun j => |Y j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
-    dsimp only [A_v]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)]
-    calc Real.sqrt v * |X x k| + Real.sqrt (1 - v) * |Y k|
-        ≤ 1 * (|L_X| * 2 ^ n_X) + 1 * s_Y :=
-          add_le_add (mul_le_mul hs1 hX1 (abs_nonneg _) zero_le_one)
-            (mul_le_mul hs2 hY1 (abs_nonneg _) zero_le_one)
-      _ = s_A := by dsimp only [s_A]; ring
-  have hcv_le : |c_v| ≤ |c_ξ| := by
-    dsimp only [c_v]
-    rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-    exact mul_le_of_le_one_left (abs_nonneg _) (Real.sqrt_le_one.2 (by linarith))
-  have hJm : Measurable J := by
-    have hν_eq : ∀ ω w, ν ω w = (μ.prod (volume : Measure ℝ)).tilted
-        (fun p => E₀ ω p.1 + u (S w p) - p.2 ^ 2 / 2) :=
-      fun ω w => tilted_prod_gaussianReal_zero_one μ _
-    have he_joint : Measurable fun q : (Ω × (K → ℝ)) × (E × ℝ) =>
-        E₀ q.1.1 q.2.1 + u (S q.1.2 q.2) - q.2.2 ^ 2 / 2 := by
-      have hE1 : Measurable fun q : (Ω × (K → ℝ)) × (E × ℝ) => E₀ q.1.1 q.2.1 :=
-        hE₀m.comp ((measurable_fst.comp measurable_fst).prodMk
-          (measurable_fst.comp measurable_snd))
-      have hS1 : Measurable fun q : (Ω × (K → ℝ)) × (E × ℝ) => S q.1.2 q.2 := by
-        simp_rw [hS_Av]
-        have hdot : Measurable fun q : (Ω × (K → ℝ)) × (E × ℝ) => A_v q.2.1 ⬝ᵥ q.1.2 :=
-          Finset.measurable_sum _ fun k _ =>
-            ((hAvm k).comp (measurable_fst.comp measurable_snd)).mul
-              ((measurable_pi_apply k).comp (measurable_snd.comp measurable_fst))
-        exact hdot.add ((measurable_snd.comp measurable_snd).const_mul c_v)
-      exact (hE1.add (hum.comp hS1)).sub
-        (((measurable_snd.comp measurable_snd).pow_const 2).div_const 2)
-    have hG_joint : Measurable fun q : (Ω × (K → ℝ)) × (ι → E × ℝ) =>
-        (fun p : Ω × (K → ℝ) => G p.2) q.1 q.2 :=
-      hGm.comp ((measurable_snd.comp measurable_fst).prodMk measurable_snd)
-    have h_inner_m := measurable_integral_pi_tilted
-      (μ := μ.prod (volume : Measure ℝ))
-      (E := fun (p : Ω × (K → ℝ)) (x : E × ℝ) => E₀ p.1 x.1 + u (S p.2 x) - x.2 ^ 2 / 2)
-      (G := fun p : Ω × (K → ℝ) => G p.2) he_joint hG_joint
-    have hJ_eq : J = fun ω => ∫ w,
-        (∫ σ : ι → E × ℝ, G w σ ∂(Measure.pi fun _ : ι =>
-          (μ.prod (volume : Measure ℝ)).tilted
-            (fun p => E₀ ω p.1 + u (S w p) - p.2 ^ 2 / 2))) ∂γ_sh' := by
-      funext ω; dsimp only [J]; simp_rw [hν_eq ω]
-    rw [hJ_eq]
-    exact (h_inner_m.stronglyMeasurable.integral_prod_right' (ν := γ_sh')).measurable
-  have hJ_pt : ∀ ω, |J ω| ≤ C_G * (A_m ^ Fintype.card ι * I_W) *
-      (1 + B₀ ω + c₀ ω) ^ deg := fun ω => by
-    have hEω_m : Measurable (E₀ ω) := hE₀m.comp (measurable_const.prodMk measurable_id)
-    have hres := hIm (hB₀ ω) (hc₀ ω) hEω_m (hE₀_conf ω) (hE₀_low ω) A_v hAvm hs_A hAv_low c_v
-      hu hu0 hD₁ hGm hCG0 le_rfl (fun w σ => by simpa only [zero_mul, add_zero] using hGb w σ)
-    have hν_Av : ∀ w, ν ω w = (μ.prod (gaussianReal 0 1)).tilted
-        (fun p => E₀ ω p.1 + u (A_v p.1 ⬝ᵥ w + c_v * p.2)) := by
-      intro w; dsimp only [ν]; simp_rw [hS_Av]
-    have h_int_w : Integrable (fun w => ∫ σ : ι → E × ℝ, G w σ
-        ∂(Measure.pi fun _ : ι => ν ω w)) γ_sh := by
-      simp_rw [hν_Av]; exact hres.2
-    have h_pt_w : ∀ w, |∫ σ : ι → E × ℝ, G w σ ∂(Measure.pi fun _ : ι => ν ω w)| ≤
-        (C_G * A_m ^ Fintype.card ι * (1 + B₀ ω + c₀ ω) ^ deg) * W_fac w ^ deg := fun w => by
-      have hw1 := hres.1 w
-      simp only [zero_mul, add_zero, ← hν_Av w] at hw1
-      refine hw1.trans ?_
-      have hbase_prod :
-          1 + B₀ ω + (c₀ ω + (|u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_v|)) + 1 / 2) ≤
-          (1 + B₀ ω + c₀ ω) * W_fac w := by
-        dsimp only [W_fac]
-        have hBc : 0 ≤ B₀ ω + c₀ ω := add_nonneg (hB₀ ω) (hc₀ ω)
-        have hU_nn : 0 ≤ |u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_ξ|) + 1 / 2 := by positivity
-        have hcv_d := mul_le_mul_of_nonneg_left hcv_le (abs_nonneg D₁)
-        nlinarith [mul_nonneg hBc hU_nn]
-      have hpow_le := pow_le_pow_left₀ (by
-        have : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-        have := hB₀ ω; have := hc₀ ω; positivity) hbase_prod deg
-      rw [mul_pow] at hpow_le
-      calc C_G * A_m ^ Fintype.card ι *
-              (1 + B₀ ω + (c₀ ω + (|u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_v|)) + 1 / 2)) ^ deg
-          ≤ C_G * A_m ^ Fintype.card ι * ((1 + B₀ ω + c₀ ω) ^ deg * W_fac w ^ deg) :=
-            mul_le_mul_of_nonneg_left hpow_le (by positivity)
-        _ = (C_G * A_m ^ Fintype.card ι * (1 + B₀ ω + c₀ ω) ^ deg) * W_fac w ^ deg := by ring
-    calc |J ω| ≤ ∫ w, |∫ σ : ι → E × ℝ, G w σ ∂(Measure.pi fun _ : ι => ν ω w)| ∂γ_sh :=
-          abs_integral_le_integral_abs
-      _ ≤ ∫ w, (C_G * A_m ^ Fintype.card ι * (1 + B₀ ω + c₀ ω) ^ deg) * W_fac w ^ deg ∂γ_sh :=
-          integral_mono h_int_w.abs (hWfac_int.const_mul _) h_pt_w
-      _ = C_G * (A_m ^ Fintype.card ι * I_W) * (1 + B₀ ω + c₀ ω) ^ deg := by
-          rw [integral_const_mul]; dsimp only [I_W]; ring
-  have hJ_int : Integrable J P₀ :=
-    ((hmom deg).const_mul (C_G * (A_m ^ Fintype.card ι * I_W))).mono'
-      hJm.aestronglyMeasurable (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs]; exact hJ_pt ω)
-  exact ⟨hJm, hJ_pt, hJ_int⟩
+  exact ⟨hJm, hJb, ((hmom _).const_mul _).mono' hJm.aestronglyMeasurable (ae_of_all _ hJb)⟩
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Centered linear forms with polynomially bounded coefficients have a polynomially bounded
@@ -1359,14 +1345,14 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt
   have hψm' (r) : Measurable (deriv (ψ r)) := measurable_deriv _
   have hψm'' (r) : Measurable (deriv (deriv (ψ r))) := measurable_deriv _
   obtain ⟨C_R, hC_R, hctrlR⟩ :=
-    measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (ι := R) μ P₀ hκ hB₀ hc₀ hmom
+    measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (ι := R) μ P₀ hκ hB₀ hmom
       hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ (m_f + 2 * n_X)
   obtain ⟨C_O, hC_O, hctrlO⟩ :=
-    measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (ι := Option R) μ P₀ hκ hB₀ hc₀
+    measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (ι := Option R) μ P₀ hκ hB₀
       hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ (m_f + 2 * n_X)
   obtain ⟨C_OO, hC_OO, hctrlOO⟩ :=
     measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (ι := Option (Option R)) μ P₀ hκ
-      hB₀ hc₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ (m_f + 2 * n_X)
+      hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ (m_f + 2 * n_X)
   have hf2 (σ : Option R → E × ℝ) := abs_comp_some_le_prod hf1 σ
   have hf3 (σ : Option (Option R) → E × ℝ) := abs_comp_some_le_prod hf2 σ
   have g1 (i : R) {v : ℝ} (hv : v ∈ Icc (0 : ℝ) 1) := hctrlR hv.1 hv.2
@@ -1445,7 +1431,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt
       (b6.const_mul_left ((Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1)))).const_mul_left
       (1 / 2 : ℝ))
   obtain ⟨_, -, hctrlF⟩ :=
-    measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (ι := R) μ P₀ hκ hB₀ hc₀ hmom
+    measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (ι := R) μ P₀ hκ hB₀ hmom
       hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ m_f
   have hFi {v : ℝ} (hv : v ∈ Icc (0 : ℝ) 1) := (hctrlF hv.1 hv.2
     (G := fun w σ => f (fun r => (σ r).1) * ∏ r, ψ r (S v w (σ r)))

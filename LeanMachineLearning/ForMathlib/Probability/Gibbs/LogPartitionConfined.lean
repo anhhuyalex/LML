@@ -610,7 +610,7 @@ private lemma integrable_stein_sqrt_log_terms
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] [Fintype K]
     {P₀ : Measure Ω}
-    {κ : ℝ} (hκ : 0 < κ) {B₀ c₀ : Ω → ℝ} (hB₀ : ∀ ω, 0 ≤ B₀ ω) (hc₀ : ∀ ω, 0 ≤ c₀ ω)
+    {κ : ℝ} (hκ : 0 < κ) {B₀ c₀ : Ω → ℝ} (hB₀ : ∀ ω, 0 ≤ B₀ ω)
     (hmom : ∀ deg : ℕ, Integrable (fun ω => (1 + B₀ ω + c₀ ω) ^ deg) P₀)
     {E₀ : Ω → E → ℝ} (hE₀m : Measurable fun p : Ω × E => E₀ p.1 p.2)
     (hE₀_conf : ∀ ω x, E₀ ω x ≤ B₀ ω * ‖x‖ - κ * ‖x‖ ^ 2)
@@ -637,7 +637,7 @@ private lemma integrable_stein_sqrt_log_terms
   have hSm := measurable_sqrt_field X Y hXm c_ξ v₀
   constructor
   · obtain ⟨_, _, hJ⟩ := measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (E := E)
-      (K := K) (ι := Unit) μ P₀ hκ hB₀ hc₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ
+      (K := K) (ι := Unit) μ P₀ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ
       hu hu0 hD₁ (2 * n_X)
     let G₁ (w : K → ℝ) (σ : Unit → E × ℝ) : ℝ :=
       (X (σ ()).1 ⬝ᵥ X (σ ()).1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
@@ -679,7 +679,7 @@ private lemma integrable_stein_sqrt_log_terms
       (fun p : E × ℝ => (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
         (deriv (deriv u) (S w p) + deriv u (S w p) ^ 2))
   · obtain ⟨_, _, hJ⟩ := measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal (E := E)
-      (K := K) (ι := Fin 2) μ P₀ hκ hB₀ hc₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ
+      (K := K) (ι := Fin 2) μ P₀ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ
       hu hu0 hD₁ n_X
     let G₂ (w : K → ℝ) (σ : Fin 2 → E × ℝ) : ℝ :=
       (X (σ 0).1 ⬝ᵥ X (σ 1).1 - Y ⬝ᵥ Y) * deriv u (S w (σ 0)) * deriv u (S w (σ 1))
@@ -994,7 +994,7 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sq
   refine hd_φ.congr_deriv ?_
   rw [integral_prod _ hDPhi_int]
   dsimp only [DPhi]
-  obtain ⟨hJ1, hJ2⟩ := integrable_stein_sqrt_log_terms μ hκ hB₀ hc₀ hmom hE₀m hE₀_conf hE₀_low
+  obtain ⟨hJ1, hJ2⟩ := integrable_stein_sqrt_log_terms μ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low
     X Y hXm hXb c_ξ hu hu0 hD₁ hD₂ hv₀
   refine (integral_congr_ae (ae_of_all _ fun ω =>
     stein_single_replica_sqrt_log_deriv μ hκ (hB₀ ω) (hEω_m ω) (hE₀_conf ω)

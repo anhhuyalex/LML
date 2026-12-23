@@ -315,7 +315,8 @@ $e^{-\kappa\|\sigma\|^2/2}$.
         abs_mul_le_mul_prod_one_add_norm_pow,
         abs_mul_exp_sum_le_of_confining,
         MeasureTheory.memLp_of_poly_bound_of_confining,
-        MeasureTheory.memLp_pi_tilted_of_confining}
+        MeasureTheory.memLp_pi_tilted_of_confining,
+        MeasureTheory.continuousOn_integral_pi_tilted_of_confining}
   \leanok
   \uses{lem:sg-tal:gibbs-replica-product}
 \talsource{the derivative in Proposition~3.2.1}
@@ -339,6 +340,8 @@ Then $\Psi_r$ is integrable for $\mu_r^{\otimes R}$, and with $X(\sigma)=\sum_\e
 The covariance on the right equals
 $\sum_{\ell\in R}\langle\Psi_t\,\partial_te_t(\sigma^\ell)\rangle-|R|\,\langle\Psi_t\,\partial_te_t(\sigma^{*})\rangle$
 with one further replica $\sigma^{*}$.
+If $e_r(x)$ and $\Psi_r(\sigma)$ are only continuous in $r$ at every $x$ and $\sigma$, with the bounds on $e_r$ and
+$\Psi_r$ above, then $r\mapsto\int\Psi_r\,d\mu_r^{\otimes R}$ is continuous.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -346,7 +349,9 @@ Since $(1+\|x\|)^k\le e^{k\|x\|}$, the product $(1+\|x\|)^{n+d}e^{B\|x\|-\kappa\
 and $(1+\|x\|)^{-d}$ is integrable. Consequently every product of a polynomial weight with $e^{e_r}$ is dominated,
 replica by replica, by an integrable function. Differentiate the numerator and the normalizer of the
 quotient $\int\Psi_re^{\sum_\ell e_r(\sigma^\ell)}\big/\int e^{\sum_\ell e_r(\sigma^\ell)}$ under the integral
-sign with this domination. The last identity is the independence of the further replica from the others.
+sign with this domination. The covariance identity is the independence of the further replica from the others.
+With the same domination, the numerator and the normalizer are continuous in $r$ by dominated convergence, and
+the normalizer is positive.
 \end{proof}
 
 \begin{lemma}[Second derivative and moment bounds of replica differences]\label{lem:sg-tal:st-replica-second}
@@ -1431,7 +1436,7 @@ and taking expectations over $z$ and the independent old disorder gives (3.92)--
 By Lemma~\ref{lem:sg-tal:st-smoothing}(3) and Lemma~\ref{lem:sg-tal:st-rbar-le-r}, $u_v''=W-V^2\le0$, so $u_v$ is
 concave; Jensen's inequality gives the linear lower bound.
 Formalized in \texttt{SpinGlasses/Talagrand/ShcherbinaTirozzi/AuxiliaryCavity.lean} and
-\texttt{ForMathlib/Probability/Distributions/Gaussian/LogSmoothing.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/LogSmoothingCurvature.lean}.
 \end{proof}
 
 \begin{remark}[Differences in Lemma~3.2.7 and Research Problem~3.2.13]\label{rem:sg-tal:st-problem-3213}
@@ -1448,7 +1453,9 @@ unique solution; it has no Lean statement.
 
 \begin{lemma}[A covariance bound along the square-root path]\label{lem:sg-tal:st-sqrt-path}
   \lean{MeasureTheory.hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt,
-        MeasureTheory.exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs_le}
+        MeasureTheory.exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs_le,
+        MeasureTheory.exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le,
+        MeasureTheory.continuousOn_integral_integral_pi_tilted_prod_gaussianReal_sqrt}
   \leanok
 \talsource{the argument behind Lemma~3.2.8, for a general confined model}
 Let $E$ be a finite-dimensional normed space with Haar measure $dx$, let $(\Omega,P_0)$ be a measure space,
@@ -1471,9 +1478,12 @@ Then $\varphi(v)=\nu_v\bigl(f(x)\prod_{l\in R}\psi_l(S_v^l)\bigr)$ is differenti
 \]
 where $a,b$ run over $R$ and two further replicas and $B$ is $1$ plus the sum of the bounds on
 $\psi$, $\psi'$, $\psi''$, $u'$ and $u''$.
+If only $u$ is differentiable with $u'$ bounded and the $\psi_l$ are continuous and bounded, then $\varphi$ is still
+continuous on $[0,1]$.
 \end{lemma}
 \begin{proof}
   \leanok
+  \uses{lem:sg-tal:st-confined}
 \emph{Step 1 (derivative).} Differentiate under the disorder integral; the confinement gives Gaussian-type
 domination of every polynomial moment.
 
@@ -1487,6 +1497,12 @@ product of the functions $\psi_l,\psi_l',\psi_l'',u',u''$ evaluated at the repli
 
 \emph{Step 3 (bound).} Each product is at most $B^{n+2}$; view every average inside the system of $n+2$
 replicas and count the terms.
+
+\emph{Step 4 (continuity).} If $|F(\sigma)|\le C\prod_{i}(1+\|\sigma^i\|)^m$ on a system of $p$ replicas, then
+$|\langle F\rangle_v|\le C(1+B_0+c_0)^{mp}W(w)$ for all $v\in[0,1]$, where $W$ is integrable for the Gaussian law
+and does not depend on $v$. For fixed $(\omega,w)$ the average is continuous in $v$ by
+Lemma~\ref{lem:sg-tal:st-confined}, so dominated convergence applies.
+
 The derivative is formalized in \texttt{Gibbs/ReplicaConfinedStein}, and the bound in the file of the same
 name with suffix \texttt{Bound}.
 \end{proof}

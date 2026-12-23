@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinea
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # Exponential and hyperbolic moments of linear forms in independent standard Gaussians
@@ -77,10 +78,7 @@ end ProbabilityTheory
 /-- Moment generating function of a standard Gaussian `𝒩(0, 1)`. -/
 theorem integral_exp_mul_gaussianReal_zero_one (t : ℝ) :
     ∫ x, Real.exp (t * x) ∂(gaussianReal 0 1) = Real.exp (t ^ 2 / 2) := by
-  have h := congr_fun (ProbabilityTheory.mgf_fun_id_gaussianReal (μ := 0) (v := 1)) t
-  dsimp [ProbabilityTheory.mgf] at h
-  rw [h]
-  ring_nf
+  simpa using TauCeti.Probability.integral_exp_mul_gaussianReal 0 1 t
 
 /-- A linear combination of coordinates is an inner product with the Euclidean coefficient
 vector. -/

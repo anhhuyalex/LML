@@ -11,6 +11,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineD
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp
 public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
+import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
 
 /-!
 # The second derivative of the logarithm of a Gaussian smoothing
@@ -31,6 +33,8 @@ for every `f`. If `|f| ≤ B`, then `v'' + (v')² ≤ (exp (2 B) - 1) / s²`.
 * `ProbabilityTheory.concaveOn_log_integral_exp_gaussianReal`,
   `ProbabilityTheory.concaveOn_logMeanExp_comp_add_gaussianReal`: the smoothing preserves concavity,
   by the Prékopa–Leindler inequality.
+* `ProbabilityTheory.concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal`: concavity,
+  Lipschitz constant and linear lower bound for a concave function `u ≤ 0`.
 -/
 
 @[expose] public section
@@ -199,5 +203,50 @@ theorem concaveOn_logMeanExp_comp_add_gaussianReal {t : ℝ} (ht : 0 ≤ t)
     have hF : ConcaveOn ℝ Set.univ fun z : ℝ × ℝ => t * f (z.2 + s * z.1) :=
       (hf.comp_linearMap (LinearMap.snd ℝ ℝ ℝ + s • LinearMap.fst ℝ ℝ ℝ)).smul ht
     exact (concaveOn_log_integral_exp_gaussianReal hF hi).smul (inv_nonneg.2 ht)
+
+/-- **Concavity and bounds of the Gaussian smoothing** (`u_v` in Talagrand, Eq. (3.99)). Let `u ≤ 0`
+be concave and twice differentiable with `|u'| ≤ D` and `|u''| ≤ D₂`. For every scale `c`, the
+function `v y = log 𝔼 exp (u (y + c ξ))` is concave, nonpositive and differentiable, `|v'| ≤ D`, and
+`v` decreases at most linearly. -/
+theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ → ℝ}
+    (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
+    (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (c : ℝ) :
+    ConcaveOn ℝ Set.univ (fun y => Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)) ∧
+      (∀ y, Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1) ≤ 0) ∧
+      Differentiable ℝ (fun y => Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)) ∧
+      (∀ y, |deriv (fun y => Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1)) y| ≤ D) ∧
+      ∀ y, -(|u 0| + D * (1 + |c|)) * (1 + |y|) ≤
+        Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂gaussianReal 0 1) := by
+  have hum : Measurable u := hu1.continuous.measurable
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  have hexp := integrable_exp_comp_add_gaussianReal hum hu0
+  have hub (y ξ : ℝ) : |u (y + c * ξ)| ≤ |u 0| + D * |y| + D * |c| * |ξ| := by
+    have h1 : |u (y + c * ξ)| ≤ |u 0| + D * |y + c * ξ| :=
+      norm_le_norm_zero_add_of_norm_deriv_le hu1 hD _
+    have h2 := mul_le_mul_of_nonneg_left ((abs_add_le y (c * ξ)).trans_eq (by rw [abs_mul])) hD0
+    linarith
+  have hbi (y : ℝ) : Integrable (fun ξ => |u 0| + D * |y| + D * |c| * |ξ|) (gaussianReal 0 1) :=
+    (integrable_const _).add (integrable_abs_id_gaussianReal.const_mul _)
+  have hui (y : ℝ) : Integrable (fun ξ => u (y + c * ξ)) (gaussianReal 0 1) :=
+    (hbi y).mono' (hum.comp (by fun_prop)).aestronglyMeasurable (.of_forall (hub y))
+  obtain ⟨hv, -, hv0, hvD, -⟩ :=
+    differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussianReal
+      hu1 hu2 hu0 hD hD₂ c
+  refine ⟨?_, hv0, hv, hvD, fun y => ?_⟩
+  · simpa [logMeanExp_of_ne_zero] using concaveOn_logMeanExp_comp_add_gaussianReal zero_le_one huc c
+      hui fun x => by simpa using hexp x c
+  · have hjensen := integral_log_le_log_integral (fun ξ => Real.exp_pos (u (y + c * ξ)))
+      (hexp y c) (by simpa using hui y)
+    simp only [Real.log_exp] at hjensen
+    refine le_trans ?_ hjensen
+    have h := (neg_le_neg (abs_integral_le_integral_abs.trans
+      (integral_mono (hui y).abs (hbi y) (hub y)))).trans (neg_abs_le _)
+    rw [integral_add (integrable_const _) (integrable_abs_id_gaussianReal.const_mul _),
+      integral_const, probReal_univ, one_smul, integral_const_mul] at h
+    have h1 := mul_le_mul_of_nonneg_left integral_abs_gaussianReal_le_one
+      (mul_nonneg hD0 (abs_nonneg c))
+    have h2 : 0 ≤ D + |u 0| * |y| + D * |c| * |y| := by positivity
+    linarith
 
 end ProbabilityTheory
