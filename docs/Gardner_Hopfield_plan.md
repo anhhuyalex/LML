@@ -23,7 +23,7 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 
 ### The main result
 
-- [ ] **5. Gordon’s comparison inequality \[G3\] (M).** Not in LML. Useful well beyond this plan.
+- [ ] **5. Gordon’s comparison inequality \[G3\] (S–M).** The finite version is in Tau Ceti, at the version LML uses: `TauCeti.Probability.gordon` and `gordon_integral`, with Slepian, Sudakov–Fernique and the interpolation formula. Left to do: thresholds that vary, compact index sets, and the consequence for a Gaussian matrix. The estimates of section 8.2 of Volume II come first, because G4 now needs them.
 - [ ] **6. Sphere: lower bound for hard constraints \[G4\] (M).** The main step. Have a second reader check the argument on paper before coding.
 - [ ] **7. Sphere: the Gardner formula \[G5\] (M).** Passes from Gaussian confinement to the sphere.
 - [ ] **8. Sphere: collapse at the critical density \[G6\] (S–M).**
@@ -47,7 +47,7 @@ Chapters 2, 3 and 4 of Volume I are formalized, so the condition “if chapter 4
 | 3. Shcherbina–Tirozzi | `Talagrand/ShcherbinaTirozzi/`, about 25,500 lines | Theorems 3.3.1 and 3.3.2: the soft-constraint free energy tends to the hard value, for α < 2 and τ ≥ 0, `exists_hard_point_and_abs_shcherbinaTirozzi_freeEnergy_sub_le_of_large` | Takes N → ∞ before the constraint becomes hard; Gaussian confinement, not the sphere |
 | 4. Hopfield | `Talagrand/Hopfield/`, about 14,300 lines | Replica-symmetric equations with error K N^(−1/4), `exists_const_replicaSymmetric_equations`, for β > 1, h > 0, α ≤ m⁴/(Lβ) | Does not solve the equations; no free energy; not the expected rate |
 
-General tools in `ForMathlib` that help: Prékopa–Leindler, Brascamp–Lieb and concentration for log-concave measures, Gärtner–Ellis, Gaussian interpolation, and AMP state evolution. Text searches found no Gordon inequality.
+General tools in `ForMathlib` that help: Prékopa–Leindler, Brascamp–Lieb and concentration for log-concave measures, Gärtner–Ellis, Gaussian interpolation, and AMP state evolution. Tau Ceti has Gordon’s inequality for finite families, which the first version of this plan missed.
 
 ## The Gardner formula on the sphere
 

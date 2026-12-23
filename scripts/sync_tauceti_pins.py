@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Keep LML's Lean toolchain and Mathlib commit equal to those of the Tau Ceti tag it requires.
 
-LML requires Tau Ceti at one of its toolchain tags (`lakefile.toml`). Tau Ceti and LML must then
+LML requires Tau Ceti at one of its tags (`lakefile.toml`): a toolchain tag such as `v4.38.0-rc2`,
+or a daily tag `main-YYYY-MM-DD`. Tau Ceti publishes compiled files for both kinds, so neither has
+to be compiled here. List them with
+`git ls-remote --tags https://github.com/TauCetiProject/TauCeti`. Tau Ceti and LML must then
 build against the same Lean toolchain and the same Mathlib commit, and Mathlib's own dependencies
 (Batteries, Aesop, ...) follow from that commit.
 

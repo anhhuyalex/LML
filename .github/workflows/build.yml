@@ -88,13 +88,14 @@ jobs:
             | sh -s -- -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      # Tau Ceti publishes the compiled files of each toolchain tag, such as the one LML pins, in its
-      # trusted Lake cache (the `downloadCacheService` of its lakefile; docs/cache-infrastructure.md
-      # in Tau Ceti). With its index fetched here, and the artifact cache enabled for the build
-      # below, Lake downloads each Tau Ceti module it needs instead of compiling it: the modules
-      # that the restored build does not have yet (new imports), or all of them after a Tau Ceti
-      # bump. If the fetch fails, those modules are compiled as before. The cache also receives a
-      # copy of every Mathlib and LML output, several GB, so it lives on the runner's scratch disk.
+      # Tau Ceti publishes the compiled files of each of its toolchain tags and daily tags
+      # (`main-YYYY-MM-DD`), such as the one LML pins, in its trusted Lake cache (the
+      # `downloadCacheService` of its lakefile; docs/cache-infrastructure.md in Tau Ceti). With its
+      # index fetched here, and the artifact cache enabled for the build below, Lake downloads each
+      # Tau Ceti module it needs instead of compiling it: the modules that the restored build does
+      # not have yet (new imports), or all of them after a Tau Ceti bump. If the fetch fails, those
+      # modules are compiled as before. The cache also receives a copy of every Mathlib and LML
+      # output, several GB, so it lives on the runner's scratch disk.
       - name: Fetch the index of Tau Ceti's compiled files
         env:
           LAKE_CACHE_DIR: /mnt/lake-cache
