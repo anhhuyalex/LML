@@ -4499,6 +4499,202 @@ Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second vo
 \end{enumerate}
 \end{remark}
 
+\section{Large deviations of the fields}\label{sec:pp:field-ldp}
+
+Let $x_1,\dots,x_M$ be patterns, let $\sigma$ be uniform on $\{-1,1\}^N$ and independent of the patterns, and let
+\[
+ L_N=\frac1M\sum_{b\le M}\delta_{x_b\cdot\sigma/\sqrt N}
+\]
+be the empirical distribution of the fields. For fixed patterns it is a random probability measure on $\mathbb R$. Its exponential moments are partition functions:
+\begin{equation}\label{eq:pp:field-moment}
+ \mathbb E_\sigma\exp\Big(M\int g\,dL_N\Big)=e^{Np_N(g)} .
+\end{equation}
+So the large deviations of $L_N$ follow from the limits of the free energies, if the limit is differentiable in $g$. This section proves Theorem~1.5 of the preprint of D. Fu and Y. Sohn, \emph{Parisi formula for Ising and Spherical Perceptrons} (2026), for the Ising case.
+
+\begin{lemma}[Mixtures in the recursion]\label{lem:pp:recursion-mixture}
+  \lean{ProbabilityTheory.logMeanExp_comm,
+        ProbabilityTheory.logMeanExp_comm_of_finite,
+        SpinGlasses.logMeanExp_parisiRecursion_le,
+        SpinGlasses.integral_stepPathRecursion_le,
+        SpinGlasses.integral_perceptronParisiValue_le}
+  \leanok
+  \uses{def:pp:functionals, thm:pp:recursion, lem:pp:log-mean-exp-weight, thm:pp:limit}
+Let $\nu$ be a probability measure on a finite set $I$, let $u_i$ ($i\in I$) and $F$ be measurable functions of linear growth, and let $\log\int e^{u_i(x)}\,d\nu(i)\le F(x)$ for all $x$. Then
+\[
+ \int V_{u_i}(q)\,d\nu(i)\le V_F(q)\quad\text{for every step path }q\text{ with }q_k\le1,\qquad
+ \int\mathscr P_{u_i}(\alpha)\,d\nu(i)\le\mathscr P_F(\alpha)\quad(\alpha\ge0).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For $t>0$ and a function $X$ on $I$ let $\Lambda^\nu_t(X)=t^{-1}\log\int e^{tX}d\nu$, and let $\Lambda^\nu_0(X)=\int X\,d\nu$. This is nondecreasing in $t$. Let $u^{(p)}_i$ and $F^{(p)}$ be the functions after the levels $k,\dots,p$ of the recursion, started from $u_i$ and $F$. We claim $\Lambda^\nu_{\zeta_p}(u^{(p)}_i(x))\le F^{(p)}(x)$ for all $x$. Before the first level the claim is the hypothesis, with the weight $1$. A level with the weight $\zeta\le1$ is the log-mean-exponential with the parameter $\zeta$ for a Gaussian law. By Fubini's theorem two log-mean-exponentials with the same parameter commute. Since the weights decrease from the last level to the first one, and $\Lambda^\nu_t$ is nondecreasing in $t$, we may lower the weight of $\Lambda^\nu$ to $\zeta$ before each level. The level is a nondecreasing operation, so the claim is preserved. After all levels lower the weight to $0$. This is the first inequality. For the second one, $\int\mathscr P_{u_i}(\alpha)\,d\nu(i)\le\alpha\int V_{u_i}(q)\,d\nu(i)+S(q)\le\alpha V_F(q)+S(q)$ for every $q$.
+\end{proof}
+
+\begin{lemma}[Convexity and second differences]\label{lem:pp:second-difference}
+  \lean{ConvexOn.two_mul_le_add_sub,
+        ConvexOn.differentiableAt_of_isLittleO,
+        ConvexOn.add_sub_two_mul_le_sum,
+        ConvexOn.differentiableAt_of_forall_line}
+  \leanok
+Let $\varphi$ be a convex function on a neighbourhood of a point $x$ of a real normed space.
+\begin{enumerate}
+\item If $\varphi$ is continuous at $x$ and $\varphi(x+v)+\varphi(x-v)-2\varphi(x)=o(\|v\|)$ as $v\to0$, then $\varphi$ is Fr\'echet differentiable at $x$.
+\item If the space has finite dimension and $t\mapsto\varphi(x+tv)$ is differentiable at $0$ for every $v$, then $\varphi$ is Fr\'echet differentiable at $x$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) There is a continuous linear $\ell$ with $\varphi(x+v)-\varphi(x)\ge\ell(v)$ near $0$. Add this inequality at $-v$: then $0\le\varphi(x+v)-\varphi(x)-\ell(v)\le\varphi(x+v)+\varphi(x-v)-2\varphi(x)$.
+(2) Let $e_1,\dots,e_n$ be a basis and $v=\sum_jv_je_j$. The point $x\pm v$ is the mean of the $n$ points $x\pm nv_je_j$. By convexity the second difference in the direction $v$ is at most $\frac1n\sum_j$ of the second differences in the directions $nv_je_j$, and each of these is $o(|v_j|)$. A convex function on a finite-dimensional space is continuous in the interior of its domain, so (1) applies.
+\end{proof}
+
+\begin{theorem}[The variational value is differentiable in the activation]\label{thm:pp:pressure-differentiable}
+  \lean{SpinGlasses.convexOn_perceptronParisiValue,
+        SpinGlasses.perceptronParisiValue_mono,
+        SpinGlasses.tendsto_perceptronParisiValue,
+        SpinGlasses.perceptronParisiValue_add_add_sub_le,
+        SpinGlasses.perceptronParisiValue_add_add_sub_sub_le,
+        SpinGlasses.differentiable_perceptronParisiValue_add_smul,
+        SpinGlasses.differentiable_perceptronParisiValue_boundedContinuousFunction}
+  \leanok
+  \uses{lem:pp:recursion-mixture, lem:pp:second-difference, thm:pp:limit, thm:pp:function-approximation}
+Let $\alpha\ge0$.
+\begin{enumerate}
+\item The map $f\mapsto\mathscr P_f(\alpha)$ is convex and nondecreasing on the measurable functions of linear growth. If $|f_n(x)|\le C(1+|x|)$ for all $n$ and $f_n\to f$ almost everywhere, then $\mathscr P_{f_n}(\alpha)\to\mathscr P_f(\alpha)$.
+\item $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)\le2\,\mathscr P_{f+\log\cosh g}(\alpha)$ for measurable $f,g$ of linear growth. If $|g|\le C$, then $\mathscr P_{f+g}(\alpha)+\mathscr P_{f-g}(\alpha)-2\mathscr P_f(\alpha)\le\alpha C^2$.
+\item For measurable $f,g$ of linear growth $t\mapsto\mathscr P_{f+tg}(\alpha)$ is differentiable on $\mathbb R$.
+\item On the Banach space of the bounded continuous functions $g\mapsto\mathscr P_g(\alpha)$ is Fr\'echet differentiable.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) $\mathbb E\,p_N(f)$ is convex and nondecreasing in $f$, so convexity follows from Theorem~\ref{thm:pp:limit}. The recursion is nondecreasing in $f$, so $\mathscr P_f$ is as well. The convergence follows from Theorem~\ref{thm:pp:function-approximation}, since the recursion converges uniformly in the path.
+
+(2) Apply Lemma~\ref{lem:pp:recursion-mixture} to a fair coin and the functions $f\pm g$, with $\frac12(e^{f+g}+e^{f-g})=e^{f+\log\cosh g}$. If $|g|\le C$, then $\log\cosh g\le C^2/2$, and $\mathscr P_{f+c}(\alpha)=\mathscr P_f(\alpha)+\alpha c$ for constants $c$.
+
+(3) For $0<|t|\le1$ let $w_t=|t|^{-1}\log\cosh(tg)$. Then $0\le w_t\le|g|$, and $w_t\to0$ pointwise as $t\to0$. By (2) and convexity,
+\[
+ \mathscr P_{f+tg}+\mathscr P_{f-tg}-2\mathscr P_f\le2\big(\mathscr P_{f+|t|w_t}-\mathscr P_f\big)\le2|t|\big(\mathscr P_{f+w_t}-\mathscr P_f\big)=o(t)
+\]
+by (1). Lemma~\ref{lem:pp:second-difference}(1) gives the claim. (4) By (2) the second difference is at most $\alpha\|g\|_\infty^2$. The map is Lipschitz with the constant $\alpha$, so Lemma~\ref{lem:pp:second-difference}(1) applies.
+\end{proof}
+
+\begin{theorem}[Convergence for all activations on one event]\label{thm:pp:free-energy-almost-sure}
+  \lean{Dense.exists_forall_dist_lt_of_isCompact,
+        BoundedContinuousFunction.exists_countable_forall_exists_tendsto_of_le,
+        BoundedContinuousFunction.exists_countable_forall_tendsto_of_monotone,
+        SpinGlasses.hasSubgaussianMGF_perceptronFreeEnergy_sub_integral,
+        SpinGlasses.ae_tendsto_perceptronFreeEnergy,
+        SpinGlasses.ae_forall_tendsto_perceptronFreeEnergy,
+        SpinGlasses.lintegral_exp_perceptronFreeEnergy_le,
+        SpinGlasses.ae_eventually_perceptronFreeEnergy_le}
+  \leanok
+  \uses{thm:pp:pressure-differentiable, thm:pp:finite-estimates}
+For every $N$ let $x_1,\dots,x_{M_N}$ be independent with a law $\nu_N$ on $\mathbb R^N$, all on one probability space, with any dependence between different $N$. Let $M_N/N\to\alpha$.
+\begin{enumerate}
+\item If $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ for every bounded continuous $g$, then almost surely $p_N(g)\to\mathscr P_g(\alpha)$ for all bounded continuous $g$. The exceptional event does not depend on $g$.
+\item Let $\alpha>0$ and let $f$ be measurable with $\mathbb E\exp f(x_1\cdot\sigma/\sqrt N)\le e^c$ for all $\sigma$ and all large $N$. Then almost surely $Np_N(f)\le(c+1)M_N$ for all large $N$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For one $g$, one pattern changes $Np_N(g)$ by at most $2\|g\|_\infty$. By the bounded difference inequality the probability of $|p_N(g)-\mathbb E\,p_N(g)|\ge\delta$ is at most $2\exp(-N^2\delta^2/(2M_N\|g\|_\infty^2))$, which is summable. The Borel--Cantelli lemma uses only the law of the patterns for each $N$.
+
+There is a countable set $D$ of bounded continuous functions such that every bounded continuous $g$ is the pointwise limit of functions $v_n\ge g$ in $D$ with $\sup_n\|v_n\|_\infty<\infty$. To see this, let $D_0$ be countable and dense in $C(\mathbb R)$ for uniform convergence on compact sets, and take for $d\in D_0$ and $n,k\in\mathbb N$ the function
+\[
+ \min\big(k,\ \max(-k,d(x))+\tfrac1{n+1}+2k(|x|-n)_+\big),
+\]
+cut off below at $-k$. For $k\ge\|g\|_\infty$ and $|d-g|<\frac1{n+1}$ on $[-n-1,n+1]$ it is at least $g$, and it is at most $g+\frac2{n+1}$ on $[-n,n]$. Almost surely $p_N(v)\to\mathscr P_v(\alpha)$ and $p_N(-v)\to\mathscr P_{-v}(\alpha)$ for all $v\in D$. For any $g$ choose $v_n\to g$ and $u_n\to-g$ in $D$ as above. Then $p_N(-u_n)\le p_N(g)\le p_N(v_n)$, and $\mathscr P_{-u_n}(\alpha)$ and $\mathscr P_{v_n}(\alpha)$ converge to $\mathscr P_g(\alpha)$ by Theorem~\ref{thm:pp:pressure-differentiable}(1).
+
+(2) By Tonelli's theorem $\mathbb E\,e^{Np_N(f)}\le e^{cM_N}$. By Markov's inequality $\mathbb P(Np_N(f)\ge(c+1)M_N)\le e^{-M_N}$, which is summable.
+\end{proof}
+
+\begin{theorem}[G\"artner--Ellis for a vector space of test functions]\label{thm:pp:gartner-ellis-test-functions}
+  \lean{ProbabilityTheory.log_lintegral_ofReal_exp,
+        ProbabilityTheory.eventually_integrable_exp_and_ne_zero_of_tendsto,
+        ProbabilityTheory.tendsto_mul_log_integral_exp_of_tendsto,
+        ProbabilityTheory.convexOn_of_tendsto_log_lintegral_exp,
+        ProbabilityTheory.eventually_exp_le_measure_setOf_mem_of_tendsto_log_lintegral_exp,
+        ProbabilityTheory.eventually_exp_le_measure_isOpen_of_tendsto_log_lintegral_exp,
+        ProbabilityTheory.lowerSemicontinuous_iSup_ofReal_sub,
+        ProbabilityTheory.coe_iSup_ofReal_sub,
+        ProbabilityTheory.hasWeakLDP_iSup_ofReal_sub,
+        ProbabilityTheory.hasLDP_iSup_ofReal_sub,
+        ProbabilityTheory.isGoodRateFunction_iSup_ofReal_sub,
+        ProbabilityTheory.hasLDP_map_iSup_ofReal_sub,
+        MeasureTheory.ProbabilityMeasure.integralLinearMap,
+        MeasureTheory.ProbabilityMeasure.integralLinearMap_apply,
+        MeasureTheory.ProbabilityMeasure.isInducing_integral,
+        ProbabilityTheory.isExponentiallyTight_of_lintegral,
+        ProbabilityTheory.hasLDP_probabilityMeasure,
+        ProbabilityTheory.isGoodRateFunction_probabilityMeasure}
+  \leanok
+  \uses{lem:pp:second-difference}
+Let $X$ be a topological space with measurable open sets, let $V$ be a real vector space, and let $\varphi_v:X\to\mathbb R$ ($v\in V$) be linear in $v$ and induce the topology of $X$. Let $\mu_i$ be measures on $X$ and $\varepsilon_i\to0$, such that $(\mu_i)$ is exponentially tight at the speed $1/\varepsilon_i$, and let
+\[
+ \varepsilon_i\log\int e^{\varphi_v/\varepsilon_i}\,d\mu_i\longrightarrow\Lambda(v)\in\mathbb R\qquad(v\in V),\qquad \Lambda(0)\le0 .
+\]
+If $\Lambda$ is differentiable along every line of $V$, then $(\mu_i)$ satisfies the large deviation principle at the speed $1/\varepsilon_i$ with the good rate function $I(x)=\sup_v(\varphi_v(x)-\Lambda(v))$.
+
+For $v_1,\dots,v_n\in V$ the laws of $(\varphi_{v_1},\dots,\varphi_{v_n})$ satisfy the principle in $\mathbb R^n$ with the rate function $z\mapsto\sup_t\big(t\cdot z-\Lambda(\sum_jt_jv_j)\big)$. In particular the theorem applies to laws on the space of the probability measures on a topological space with the weak topology, where $V$ is the space of the bounded continuous functions and $\varphi_g(\nu)=\int g\,d\nu$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Upper bound.} For a compact set the exponential Chebyshev inequality with the functions $\varphi_v$ and a finite cover give the bound. Exponential tightness extends it to closed sets.
+
+\emph{Lower bound.} Let $G$ be open, $x\in G$ and $b>I(x)$. There are $v_1,\dots,v_n\in V$ and an open box $U\subseteq\mathbb R^n$ such that $T=(\varphi_{v_1},\dots,\varphi_{v_n})$ satisfies $T(x)\in U$ and $T^{-1}(U)\subseteq G$. The function $\Lambda_n(t)=\Lambda(\sum_jt_jv_j)$ is a limit of convex functions by H\"older's inequality, so it is convex. It is differentiable along lines, so it is differentiable by Lemma~\ref{lem:pp:second-difference}(2). By the G\"artner--Ellis theorem in $\mathbb R^n$ (Dembo and Zeitouni, Theorem~2.3.6), $\mu_i(T\in U)\ge e^{-b/\varepsilon_i}$ for all large $i$, because $\sup_t(t\cdot T(x)-\Lambda_n(t))\le I(x)<b$. This last inequality is the reason why no theorem on projective limits is needed. The rate function is good because the measures are exponentially tight and satisfy the lower bound.
+
+For finitely many functions apply the theorem in $X=\mathbb R^n$ with the linear functionals. Exponential tightness passes to continuous images.
+\end{proof}
+
+\begin{theorem}[Large deviations of the fields]\label{thm:pp:field-ldp}
+  \lean{SpinGlasses.patternFieldEmpiricalLaw,
+        SpinGlasses.patternFieldEmpiricalLaw_def,
+        SpinGlasses.patternFieldRate,
+        SpinGlasses.patternFieldRate_def,
+        SpinGlasses.lintegral_exp_patternFieldEmpiricalLaw,
+        SpinGlasses.patternFieldEmpiricalLaw_lt_lintegral_le,
+        SpinGlasses.isExponentiallyTight_patternFieldEmpiricalLaw,
+        SpinGlasses.tendsto_log_lintegral_exp_patternFieldEmpiricalLaw,
+        SpinGlasses.hasLDP_patternFieldEmpiricalLaw,
+        SpinGlasses.hasLDP_map_integral_patternFieldEmpiricalLaw,
+        SpinGlasses.ae_hasLDP_patternFieldEmpiricalLaw,
+        SpinGlasses.lintegral_exp_abs_patternField_le,
+        SpinGlasses.ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF,
+        SpinGlasses.ae_hasLDP_patternFieldEmpiricalLaw_gaussian,
+        SpinGlasses.ae_hasLDP_patternFieldEmpiricalLaw_rademacher,
+        SpinGlasses.isGoodRateFunction_patternFieldRate,
+        SpinGlasses.coe_perceptronParisiValue_div_eq_iSup}
+  \leanok
+  \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality}
+Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries with a law of variance $1$ and $\int e^{tx}\,d\mu(x)\le e^{ct^2/2}$ for all $t$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
+\[
+ I(\nu)=\sup_{g\in C_b(\mathbb R)}\Big(\int g\,d\nu-\frac{\mathscr P_g(\alpha)}\alpha\Big)\in[0,\infty].
+\]
+\begin{enumerate}
+\item For almost every sequence of patterns, the laws of $L_N$ satisfy the large deviation principle in the weak topology with the speed $M_N$ and the rate function $I$.
+\item $I$ is a good rate function, and $\mathscr P_g(\alpha)/\alpha=\sup_\nu(\int g\,d\nu-I(\nu))$ for every bounded continuous $g$.
+\item On the same event, for bounded continuous $g_1,\dots,g_n$ the vector of the means $\int g_j\,dL_N$ satisfies the principle in $\mathbb R^n$ with the speed $M_N$ and the rate function $z\mapsto\sup_t\big(t\cdot z-\mathscr P_{\sum_jt_jg_j}(\alpha)/\alpha\big)$.
+\end{enumerate}
+The first statement holds for all laws of the patterns with independent rows for which $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ for bounded continuous $g$ and $\mathbb E\exp|x_1\cdot\sigma/\sqrt N|$ is bounded in $N$ and $\sigma$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A linear combination $\sum_i\sigma_iy_i/\sqrt N$ of the entries satisfies the same bound for the exponential moments, so $\mathbb E\exp|x_1\cdot\sigma/\sqrt N|\le2e^{c/2}$. The mean of $\mu$ is $0$, so $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ by Theorem~\ref{thm:pp:pattern-universality}. Fix patterns in the event of Theorem~\ref{thm:pp:free-energy-almost-sure}, with $f(y)=|y|$ in part (2). By \eqref{eq:pp:field-moment},
+\[
+ \frac1{M_N}\log\mathbb E_\sigma e^{M_N\int g\,dL_N}=\frac N{M_N}\,p_N(g)\longrightarrow\frac{\mathscr P_g(\alpha)}\alpha .
+\]
+The limit is differentiable by Theorem~\ref{thm:pp:pressure-differentiable}(4). The set of the $\nu$ with $\int|y|\,d\nu\le r$ is tight, so its closure is compact by Prokhorov's theorem, and
+\[
+ \mathbb P_\sigma\Big(\int|y|\,dL_N>r\Big)\le e^{-M_Nr}\,\mathbb E_\sigma e^{\sum_b|x_b\cdot\sigma/\sqrt N|}=e^{Np_N(|\cdot|)-M_Nr}\le e^{-M_N(r-c')}
+\]
+for large $N$. So the laws are exponentially tight, and Theorem~\ref{thm:pp:gartner-ellis-test-functions} gives (1), (3) and the first claim of (2). The formula in (2) is Varadhan's lemma for the bounded continuous function $\nu\mapsto\int g\,d\nu$.
+\end{proof}
+
+\begin{remark}[Comparison with the source]\label{rem:pp:field-ldp-source}
+Fu and Sohn take the supremum over the bounded Lipschitz functions $g$. The rate function is the same: every bounded continuous $g$ is a pointwise limit of uniformly bounded Lipschitz functions, and both $\int g\,d\nu$ and $\mathscr P_g(\alpha)$ are continuous along such sequences. This remark is not formalized. Their theorem also covers the spherical perceptron, which is not treated here. Their proof bounds the operator norm of the matrix of the patterns and passes to projective limits; the proof here needs neither. The theorem assumes $\alpha>0$, because the rate function divides by $\alpha$. At the speed $N$ the rate function is $\alpha I$.
+\end{remark}
+
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 
 We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6, 6.1, 7.1 and 8.1, Propositions 5.1, 6.2, 7.2 and 7.3, Theorems 2.3, 8.3 and 8.5, and Remark 8.6. The differences between this chapter and the paper are as follows.

@@ -92,16 +92,15 @@ theorem measureReal_le_ncard_patternField_mem_anti {N m M : ℕ} (hm : m ≤ M)
     (Set.toFinite _)))
   exact hσ (Fin.castLE hm b)
 
-/-- **Exponential concentration of the free energy** for a bounded activation function and
-independent patterns with any law: the free energy is a function of `M` independent patterns, and
-one pattern changes it by at most `2 K`. The bound holds for every number `v ≥ M K ^ 2`, so that `v`
-may be chosen positive. -/
-theorem measureReal_le_perceptronFreeEnergy_sub_integral_le {N : ℕ} (M : ℕ)
+/-- **The free energy of a bounded activation function is sub-Gaussian** for independent patterns
+with any law: it is a function of `M` independent patterns, and one pattern changes it by at most
+`2 K`. The statement holds for every number `v ≥ M K ^ 2`, so that `v` may be chosen positive. -/
+theorem hasSubgaussianMGF_perceptronFreeEnergy_sub_integral {N : ℕ} (M : ℕ)
     (ν : Measure (Fin N → ℝ)) [IsProbabilityMeasure ν] (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
-    {ε v : ℝ} (hε : 0 ≤ ε) (hv : M * K ^ 2 ≤ v) :
-    (Measure.pi fun _ : Fin M => ν).real {x | ε ≤ perceptronFreeEnergy f x -
-        ∫ y, perceptronFreeEnergy f y ∂Measure.pi fun _ : Fin M => ν} ≤
-      Real.exp (-ε ^ 2 / (2 * v)) := by
+    {v : ℝ≥0} (hv : M * K ^ 2 ≤ v) :
+    HasSubgaussianMGF (fun x => perceptronFreeEnergy f x -
+      ∫ y, perceptronFreeEnergy f y ∂Measure.pi fun _ : Fin M => ν) v
+      (Measure.pi fun _ : Fin M => ν) := by
   have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK 0)
   have h := TauCeti.Probability.hasSubgaussianMGF_of_bounded_differences (fun _ : Fin M => ν)
     (fun x => perceptronFreeEnergy f x) (measurable_perceptronFreeEnergy hf) (fun _ => 2 * K)
@@ -111,15 +110,24 @@ theorem measureReal_le_perceptronFreeEnergy_sub_integral_le {N : ℕ} (M : ℕ)
       rw [← Finset.sum_sub_distrib, Finset.sum_eq_single i (fun j _ hj => by rw [hx j hj, sub_self])
         (by simp), two_mul]
       exact (abs_sub _ _).trans (add_le_add (hK _) (hK _))
-  have hv0 : 0 ≤ v := le_trans (by positivity) hv
-  have h' := (h.mono (c₂ := v.toNNReal) (by
-    rw [← NNReal.coe_le_coe, Real.coe_toNNReal v hv0]
-    refine le_of_eq_of_le ?_ hv
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
-    rw [Real.coe_toNNReal _ (by positivity : 0 ≤ 2 * K)]
-    ring)).measure_ge_le hε
-  rwa [Real.coe_toNNReal v hv0] at h'
+  refine h.mono ?_
+  rw [← NNReal.coe_le_coe]
+  refine le_of_eq_of_le ?_ hv
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  rw [Real.coe_toNNReal _ (by positivity : 0 ≤ 2 * K)]
+  ring
+
+/-- **Exponential concentration of the free energy** for a bounded activation function and
+independent patterns with any law. -/
+theorem measureReal_le_perceptronFreeEnergy_sub_integral_le {N : ℕ} (M : ℕ)
+    (ν : Measure (Fin N → ℝ)) [IsProbabilityMeasure ν] (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
+    {ε v : ℝ} (hε : 0 ≤ ε) (hv : M * K ^ 2 ≤ v) :
+    (Measure.pi fun _ : Fin M => ν).real {x | ε ≤ perceptronFreeEnergy f x -
+        ∫ y, perceptronFreeEnergy f y ∂Measure.pi fun _ : Fin M => ν} ≤
+      Real.exp (-ε ^ 2 / (2 * v)) := by
+  lift v to ℝ≥0 using le_trans (by positivity) hv
+  exact (hasSubgaussianMGF_perceptronFreeEnergy_sub_integral M ν hf hK hv).measure_ge_le hε
 
 /-- **The number of solutions, from the limit of the mean free energy.** Let the patterns be
 independent with the law `P N` in dimension `N`, and let the mean free energy per spin with
