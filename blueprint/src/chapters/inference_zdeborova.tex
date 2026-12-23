@@ -373,7 +373,7 @@ statements are written for $H=-E$.
 \end{proof}
 
 \begin{lemma}[Entropy bounds for the number of configurations]\label{lem:inference-zk:cw-binomial}
-  \lean{Nat.cast_choose_le_exp_mul_binEntropy,
+  \lean{TauCeti.choose_le_exp_mul_binEntropy,
         Nat.exp_mul_binEntropy_le_mul_sqrt_mul_choose}
   \leanok
   \uses{def:inference-zk:bin-entropy, lem:sg-tal:hop-binomial-entropy}
@@ -1664,7 +1664,7 @@ statement is proved in the generality its proof allows (a probability measure in
 measure, a dominating function instead of a Lipschitz one), and the Curie--Weiss version is a corollary.
 
 \begin{proposition}[Exercise~1.1: bounds on the binomial coefficient]\label{prop:inference-zk:binomial-bounds}
-  \lean{Nat.cast_choose_le_exp_mul_binEntropy, Nat.exp_mul_binEntropy_lt_succ_mul_choose}
+  \lean{TauCeti.choose_le_exp_mul_binEntropy, Nat.exp_mul_binEntropy_lt_succ_mul_choose}
   \leanok
   \uses{lem:inference-zk:cw-binomial}
 \zksource{Chapter 1, Exercise~1.1, source text lines~812--831}
@@ -8001,6 +8001,52 @@ Gram--Schmidt basis gives, exactly,
 \]
 By induction the right side is a joint average at the earlier times $(s,t)$, hence tends to $\kappa_{s+1,t+1}$.
 Linear forms of standard Gaussians whose Gram matrices converge converge in law.
+\end{proof}
+
+\begin{theorem}[State evolution with memory, and linear combinations of the past]
+\label{thm:inference-zk:amp-linear}
+  \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction,
+        ProbabilityTheory.ampMemField_succ_mulVec,
+        ProbabilityTheory.IsAmpMemParameters.of_mulVec}
+  \leanok
+\uses{thm:inference-zk:amp-joint-state-evolution}
+\zksource{Chapter 9, Theorem 16}
+Let the denoiser at time $\tau$ read all the earlier iterates, $m^\tau=f_\tau(h^1,\dots,h^\tau)$ coordinatewise, with
+bounded $C^1$ denoisers whose derivatives are bounded and Lipschitz, and let the Onsager term be
+$\sum_{j<\tau}b_{\tau j}m^j$ with $b_{\tau j}$ the average derivative of $f_\tau$ in the argument $h^{j+1}$. Then
+state evolution holds: $(h^1,\dots,h^K)$ behaves empirically like $(\mu_av+Z_a)_{a\le K}$. In particular, if
+$f_\tau(x)=g_\tau(Q_\tau x)$ for a matrix $Q_\tau\in\mathbb R^{d_\tau\times\tau}$, then the Onsager term is
+\[
+\sum_{b\le d_\tau}\Big(\frac1n\sum_i\partial_bg_{\tau,i}(Q_\tau x_i)\Big)\sum_{j<\tau}(Q_\tau)_{bj}m^j,
+\]
+and the hypotheses on $g_\tau$ imply those on $f_\tau$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:amp-joint-state-evolution}
+The first claim is the induction of Theorem~\ref{thm:inference-zk:amp-joint-state-evolution} with several earlier
+iterates in each denoiser. The second is the chain rule
+$\partial_j(g\circ Q)(x)=\sum_b\partial_bg(Qx)\,Q_{bj}$ and an exchange of the two sums.
+\end{proof}
+
+\begin{theorem}[Matrix-valued approximate message passing]\label{thm:inference-zk:amp-matrix}
+  \lean{ProbabilityTheory.ampMemField_matrix_succ,
+        ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction}
+  \leanok
+\uses{thm:inference-zk:amp-linear}
+Let each coordinate carry a row of $q$ numbers and consider
+\[
+H^{k+1}=WX^k+\frac{\sqrt\lambda}{n}\,v\,(v^\top X^k)-X^{k-1}B_k^\top,\qquad X^k_{ia}=g_{k,a,i}(H^k_{i\cdot}),
+\]
+with $(B_k)_{ab}=n^{-1}\sum_i\partial_bg_{k,a,i}(H^k_{i\cdot})$. Under the hypotheses of state evolution on the
+$g_{k,a}$, the first $K$ blocks of iterates behave empirically like a Gaussian process in the sense above.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:amp-linear}
+Run the columns one after the other, the column $a$ of the block $k$ at time $qk+a$. Its denoiser reads the block
+before, so $f_\tau=g\circ Q_\tau$ with $Q_\tau$ the matrix selecting that block, and
+Theorem~\ref{thm:inference-zk:amp-linear} applies.
 \end{proof}
 
 \begin{theorem}[Chapter 9: state evolution of Bayes-optimal message passing]\label{thm:inference-zk:amp-bayes}

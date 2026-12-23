@@ -44,12 +44,6 @@ theorem exp_mul_binEntropy_eq_pow_div {N j : ℕ} (hj : j ≤ N) :
   rw [exp_mul_binEntropy_eq_inv hj, one_sub_div hNr, ← Nat.cast_sub hj, div_pow, div_pow,
     _root_.div_mul_div_comm, inv_div, ← _root_.pow_add, Nat.add_sub_cancel' hj]
 
-/-- **Entropy upper bound for binomial coefficients**: `C(N, j) ≤ exp (N * binEntropy (j / N))`,
-for `j ≤ N`; see `TauCeti.choose_le_exp_mul_binEntropy`. -/
-theorem cast_choose_le_exp_mul_binEntropy {N j : ℕ} :
-    j ≤ N → (N.choose j : ℝ) ≤ Real.exp (N * Real.binEntropy (j / N)) := fun _ =>
-  TauCeti.choose_le_exp_mul_binEntropy N j
-
 /-- The Stirling sequence is at most its value `e / √2` at `1`. -/
 theorem stirlingSeq_le_exp_one_div_sqrt_two (n : ℕ) :
     Stirling.stirlingSeq n ≤ Real.exp 1 / √2 := by
@@ -218,7 +212,7 @@ theorem tendsto_log_choose_div {κ : Type*} {l : Filter κ} {N j : κ → ℕ}
     rw [Real.log_exp, Real.log_mul (by positivity) hC.ne'] at h
     rw [Function.comp_apply, le_div_iff₀ hNr, sub_mul, div_mul_cancel₀ _ hNr.ne']
     linarith
-  · have h := Real.log_le_log hC (cast_choose_le_exp_mul_binEntropy (hj n))
+  · have h := Real.log_le_log hC (TauCeti.choose_le_exp_mul_binEntropy _ (j n))
     rw [Real.log_exp] at h
     rwa [div_le_iff₀' hNr]
 

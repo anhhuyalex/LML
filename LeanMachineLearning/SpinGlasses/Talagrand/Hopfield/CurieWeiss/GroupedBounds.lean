@@ -56,7 +56,7 @@ theorem sum_ite_exp_sq_add_le_card_add_one_mul_exp {c h b : ℝ} (P : ℤ → Pr
                 Real.exp (c * (2 * (j : ℝ) - Fintype.card ι) ^ 2 +
                   h * (2 * (j : ℝ) - Fintype.card ι)) := by
                 gcongr
-                exact Nat.cast_choose_le_exp_mul_binEntropy hj'
+                exact TauCeti.choose_le_exp_mul_binEntropy _ _
             _ = Real.exp (c * (2 * (j : ℝ) - Fintype.card ι) ^ 2 +
                 h * (2 * (j : ℝ) - Fintype.card ι) +
                 Fintype.card ι * Real.binEntropy (j / Fintype.card ι)) := by

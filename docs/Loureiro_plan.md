@@ -1,0 +1,96 @@
+# Plan: formalizing the Loureiro lecture notes
+
+Source: [SpinGlasses_Loureiro_source_text.md](SpinGlasses_Loureiro_source_text.md) (3346 lines). Conventions:
+[portkey_autoformalization_prompt.md](portkey_autoformalization_prompt.md). Blueprint chapter:
+`blueprint/src/chapters/inference_loureiro.tex` (to be written; input after the two Zdeborova chapters).
+
+Every statement of the notes gets one of three outcomes in the blueprint: a link to existing Lean code, a new proof, or
+a remark saying why it is not formalized (heuristic derivation, simulation, or cited result with no proof in the notes).
+
+## What already exists (link, do not reprove)
+
+| Notes | Lean |
+|---|---|
+| Curie-Weiss large deviations (Theorem 1), free entropy, variational formula | `ForMathlib` and `SpinGlasses/Talagrand/Hopfield/CurieWeiss`; `curieWeiss_ldp_upper`, `curieWeiss_ldp_lower` |
+| Binomial bounds `e^{dH}/(d+1) <= C(d,k) <= e^{dH}` (2.12) | `TauCeti.choose_le_exp_mul_binEntropy`, `Nat.exp_mul_binEntropy_lt_succ_mul_choose` |
+| Spinodal field, stability | blueprint `prop:inference-zk:spinodal` |
+| Nishimori identity (Gaussian channels) | `SpikeNishimori.lean` |
+| Bias-variance decomposition of a linear estimator (7.6-7.8) | `LinearRegression.DoubleDescent.linearEstimator_bias_variance_isotropic` |
+| Hermite basis of `L^2(gamma)`, Parseval, expansion, product basis, rotation average (Appendix A) | Tau Ceti `gaussianHermiteHilbertBasis`, `gaussianHermitePiBasis`, `gaussianVectorHermite`, `integral_aeval_hermite_mul_add_mul_gaussianReal`; Mathlib `Polynomial.derivative_hermite` |
+| Proximal map (used by the Moreau envelope) | Tau Ceti `TauCeti.prox`, `eq_prox_iff`, `lipschitzWith_prox` |
+| Marchenko-Pastur law and Stieltjes transform (Corollary 2) | `ForMathlib/Probability/Distributions/MarchenkoPastur.lean`, `RandomMatrix/MarchenkoPastur*` |
+| Block matrix inverse (B.4) | Mathlib `Matrix.invOf_fromBlocks₁₁_eq`, `invOf_fromBlocks₂₂_eq` |
+| State evolution of AMP | `AMPStateEvolution.lean`, `AMPRectangular.lean` (bounded denoisers) |
+
+## Work packages, in order
+
+- **A. Leftover AMP items (first, as requested).**
+  A1: denoisers with linear growth (Lipschitz) and pseudo-Lipschitz tests of order 2, by truncation and the
+  Gaussian operator-norm bound (`GaussianMatrixNorm.lean`). Lecture 3 needs this: ridge regression uses linear
+  denoisers. A2: matrix-valued AMP by interleaving the columns in time, and the joint limit of the two rectangular
+  chains.
+  Status: matrix-valued AMP is done (`AMPMatrix.lean`, an instance of the denoisers of linear combinations of the
+  past in `AMPLinear.lean`). Open: A1, and the joint limit of the two rectangular chains.
+- **L1. Ridge self-consistent equation (7.14-7.27, C.9-C.11, E.22-E.37).** For a finite family of eigenvalues
+  `s_i >= 0`: the degrees of freedom `sum (s_i/(s_i+nu))^a`, existence and uniqueness of `nu` with
+  `alpha nu - lambda = nu/p * sum s_i/(s_i+nu)`, monotonicity, the ridgeless limit, the explicit isotropic solution.
+- **L2. Matrix identities and ridge algebra (8.4, 8.8, B.1-B.3, E.18, E.30, E.41-E.45).** Push-through, the two forms
+  of the ridge estimator, the resolvent identities that turn (E.19) into (E.32) and (E.46).
+- **L3. Exercise 2 (4.35-4.37).** Inverse and determinant of the replica-symmetric bordered matrix, over any finite
+  replica index type.
+- **L4. Exercise 5 (4.89).** Gradient of the Moreau envelope in `x` and derivative in the step, on a Hilbert space,
+  on top of `TauCeti.prox`. Model independent: `ForMathlib`.
+- **L5. Gaussian expansions (A.6, 8.11-8.14).** `E f(Z) g(Z') = sum_n mu_n(f) mu_n(g) rho^n` for `rho`-correlated
+  standard Gaussians, its special cases for Hermite polynomials, and the feature moments of (8.11-8.14).
+- **L6. Exercise 6 limits (7.9-7.10).** `n -> infinity` at fixed `d`, by the strong law for `X^T X`.
+- **L7. Isotropic proportional asymptotics of ridge regression (7.23-7.27, E.35).** From the Marchenko-Pastur
+  convergence already in the library.
+- **L8. Denoiser identities (D.14-D.15, D.20-D.21, 6.14-6.15, 6.23-6.25).** Derivatives of Gaussian smoothings and
+  the weak recovery threshold from the derivative at the uninformative fixed point.
+- **L9. Anisotropic deterministic equivalent (Theorem 2) and random-features risk (Result 1).** Largest package; the
+  notes only cite both results. Decide after L1-L8 whether the Gaussian case is proved here or recorded.
+- **L10. Blueprint chapter, errata remarks, full checks, report.** Nodes are added with each package, not at the end.
+
+## Recorded as not formalized (with the reason)
+
+- Replica method (Section 4): analytic continuation in the number of replicas and exchange of limits are not
+  justified in the notes. Only its exact algebraic steps are formalized (L3, L4).
+- Belief propagation to GAMP and the heuristic state evolution (Appendix D): approximations without error bounds.
+  The rigorous statement is the AMP state evolution theorem.
+- Gaussian equivalence principle (Definition 1): the notes state it as a principle, not a theorem.
+- Figures and finite-size simulations.
+
+## Errata found so far (each to be rechecked in Lean before it goes in the blueprint)
+
+1. (7.27) and (E.37): the isotropic ridgeless bias for `alpha < 1` is `rho (1 - alpha)`, not `alpha^2 rho/(1-alpha)`
+   or `(1-alpha)/alpha^2`. Derivation: `nu = 1/alpha - 1` in (E.35).
+2. (7.26)-(7.27): the range is `alpha < 1`, not `alpha > 1`.
+3. After (7.19): `nu >= lambda/alpha`, not `nu >= lambda`.
+4. (4.83), (4.91): the Moreau envelope is `min_z f(z) + |z - x|^2/(2 tau)`.
+5. (3.8): the posterior weights are `exp(-beta loss)` and `exp(-beta penalty)`.
+6. (2.17): the maximum is over `m` in `[-1, 1]`.
+
+## Generalization and de-duplication to-do list
+
+Done:
+- `cast_choose_le_exp_mul_binEntropy` deleted; callers use `TauCeti.choose_le_exp_mul_binEntropy`.
+- Denoisers of linear combinations of the past (`AMPLinear.lean`): one theorem for every choice of matrices `Q`;
+  matrix-valued AMP is one choice.
+
+To do:
+- G1. Re-express the block iteration of `AMPRectangular.lean` through `AMPLinear.lean` (a selection matrix `Q`), and
+  remove the parts of its proof that this makes redundant. This should also give the joint limit of the two chains.
+- G2. State `AMPLinear` for matrices with a finite column type (`Matrix (κ τ) (Fin τ) ℝ`) instead of `Fin (d τ)`, if a
+  caller needs it: matrix-valued AMP over an arbitrary finite column type then avoids the `finProdFinEquiv` reindexing.
+- G3. The block-selection lemmas of `AMPMatrix.lean` (`sum_block_smul`) select one entry per row; if G1 needs the same
+  shape, state one lemma for the selection matrix of any partial function and share it.
+- G4. For each new Loureiro theorem (L1-L8): finite index types instead of `Fin p`, inner product spaces instead of
+  `R^N` (L4), arbitrary finite measures for spectra instead of finite eigenvalue families (L1, if the proofs allow).
+
+## Findings from the duplicate search
+
+Queries (scope `repo:anhhuyalex/LML`, some with `mathlib`): ridge bias-variance; Moreau envelope; Hermite basis;
+Curie-Weiss; phase retrieval state evolution; random features; deterministic equivalent; Gaussian correlation
+expansion. No existing ridge self-consistent equation, Moreau envelope gradient, or Hermite correlation expansion was
+found.
+`cast_choose_le_exp_mul_binEntropy` restated `TauCeti.choose_le_exp_mul_binEntropy`; it has been deleted.
