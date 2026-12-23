@@ -16,8 +16,8 @@ import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.C
 
 Add one spin `z = ±1` to a perceptron with `N` spins. The new spin meets a Gaussian cavity field `g`
 on the old configurations, and the free energy changes by `log ⟨cosh g⟩` and by terms which depend
-only on the variance of the field. This file bounds the limit of the mean of this number from below
-by the Ising entropy of the overlap.
+only on the variance of the field. This file computes the limit of the mean of this number: it is
+the Ising entropy of the overlap, up to the terms of the variance.
 
 ## Main results
 
@@ -31,10 +31,10 @@ by the Ising entropy of the overlap.
   function of the overlap. A fresh spin does not change its value at a cascade.
 * `SpinGlasses.exists_tendsto_cascade_pair_overlapLaw`: Ruelle cascades approximate the law of the
   pair of an overlap `R` and a nondecreasing function `a(R)`.
-* `SpinGlasses.exists_tendsto_isingEntropy_le_of_fresh_spin`: if the covariance of `g` is in the
+* `SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin`: if the covariance of `g` is in the
   limit a nondecreasing function `a` of the overlap `R`, and the new spin is in the limit
   exchangeable with the old ones, then `𝔼 log ⟨cosh g⟩` converges to a number `L` with
-  `S(p) ≤ L + (𝔼 R₁₂ a(R₁₂) - a(1)) / 2`, where `p` is the quantile path of `R₁₂`.
+  `S(p) = L + (𝔼 R₁₂ a(R₁₂) - a(1)) / 2`, where `p` is the quantile path of `R₁₂`.
 
 ## References
 
@@ -426,8 +426,8 @@ Let `Λ i` be the law of the array of the pairs (overlap, covariance of `g i`) o
   spin with the old ones.
 
 Then `𝔼 log ∫ cosh(g i s) dG i(s)` converges to a number `L`, and the Ising entropy of the quantile
-path of the overlap is at most `L + (𝔼 R₁₂ a(R₁₂) - a 1) / 2`. -/
-theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι} [l.NeBot]
+path of the overlap is `L + (𝔼 R₁₂ a(R₁₂) - a 1) / 2`. -/
+theorem exists_tendsto_isingEntropy_eq_of_fresh_spin {ι : Type*} {l : Filter ι} [l.NeBot]
     {S A Ω : ι → Type} [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSpace (A i)]
     [∀ i, MeasurableSpace (Ω i)] {q : ∀ i, S i → S i → ℝ × ℝ}
     (hqm : ∀ i, Measurable (uncurry (q i))) {v : ℝ≥0} (hv : ∀ i s, (q i s s).2 ≤ v)
@@ -457,7 +457,7 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
     {p : ℝ → ℝ} (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
     ∃ L : ℝ, Tendsto (fun i => ∫ a, ∫ ω, Real.log (∫ s, Real.cosh (g i s ω) ∂G i a) ∂P i ∂μ i) l
         (𝓝 L) ∧
-      isingEntropy p ≤ ((L + (∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) - a 1) / 2 : ℝ) :
+      isingEntropy p = ((L + (∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) - a 1) / 2 : ℝ) :
         EReal) := by
   have ham := ha.measurable
   have hpsd2 : ∀ᵐ X ∂(Λ' : Measure (ℕ → ℕ → ℝ × ℝ)),
@@ -512,12 +512,12 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
   refine ⟨Φ Λ', ((Φ.continuous.tendsto Λ').comp hlim).congr fun i =>
     hΦ (S i) (q i) (hqm i) (hv' i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i)
       (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i), ?_⟩
-  refine (isingEntropy_le_of_tendsto_isingFieldFunctional (C := a 1) (L := Φ Λ' - a 1 / 2)
+  refine (isingEntropy_eq_of_tendsto_isingFieldFunctional (C := a 1) (L := Φ Λ' - a 1 / 2)
     (fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hm₂ n) (hq₂0 n))
     (fun n => (htop n).le) hp.isMonotonePath
     (p' := fun n => stepPath (r n + 1) cascadePartition[r n, ζ n]
       (fun i => q₁ n (i - 1)))
-    (fun n => (measurable_stepPath _ _ _).aemeasurable) hq₁P (fun D => ?_) ham ?_ ?_).trans_eq ?_
+    (fun n => (measurable_stepPath _ _ _).aemeasurable) hq₁P (fun D => ?_) ham ?_ ?_).trans ?_
   · rw [← hΨΛ D]
     exact (((Ψ D).continuous.tendsto Λ').comp hΛn).congr fun n => hΨv D n
   · exact hq₂P

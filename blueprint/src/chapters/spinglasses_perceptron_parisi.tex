@@ -2853,12 +2853,12 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.tendsto_integral_mul_of_isMonotonePath,
         SpinGlasses.exists_subseq_tendsto_conditionalMean,
         SpinGlasses.tendsto_integral_mul_of_conditionalMean,
-        SpinGlasses.isingEntropy_le_of_tendsto_isingFieldFunctional,
+        SpinGlasses.isingEntropy_eq_of_tendsto_isingFieldFunctional,
         SpinGlasses.exists_continuousMap_integral_log_integral_cosh,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap,
         SpinGlasses.exists_tendsto_cascade_pair_overlapLaw,
-        SpinGlasses.exists_tendsto_isingEntropy_le_of_fresh_spin}
+        SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin}
   \leanok
   \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:fresh-pattern}
 \textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
@@ -2872,12 +2872,13 @@ The left side does not depend on $i$, because the overlaps are invariant under t
 \end{enumerate}
 Then $\mathbb E\log\langle\cosh g_n\rangle$ converges to a number $L$, and the quantile path $p$ of $R_{12}$ satisfies
 \[
- S(p)\le L+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big).
+ S(p)=L+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big).
 \]
+In particular $S(p)$ is finite.
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh g_n\rangle$ and the averages in (3) are continuous functions $\Phi$ and $\Psi_D$ of the law of $(R,B)$. So the limits exist, and $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ at the limit law. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of $S$ by cascades with step paths $s_m$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_m=\theta_1(s_m)\to p$ and $h_m=\theta_2(s_m)\to a(p)$. At the cascade, $\Phi=\ell(h_m)+h_m(1)/2$ with $h_m(1)=a(1)$, and $\Psi_D=\int_0^1D(q_m)\rho_{h_m}$ by Theorem~\ref{thm:pp:cascade-field-overlap}. Hence $\ell(h_m)\to L-a(1)/2$ and $\int D(q_m)\rho_{h_m}\to\int D(p)p$. The last limit gives $\int h_m\rho_{h_m}\to\int a(p)p$: a subsequence of $\rho_{h_m}$ converges to a path whose conditional mean given $p$ is $p$. For a step path, $S(\rho_h)=\ell(h)+\frac12\int h\rho_h$. So $S(\rho_{h_m})$ converges, and Theorem~\ref{thm:pp:entropy-semicontinuity}(3) bounds $S(p)$ by its limit.
+By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh g_n\rangle$ and the averages in (3) are continuous functions $\Phi$ and $\Psi_D$ of the law of $(R,B)$. So the limits exist, and $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ at the limit law. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of $S$ by cascades with step paths $s_m$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_m=\theta_1(s_m)\to p$ and $h_m=\theta_2(s_m)\to a(p)$. At the cascade, $\Phi=\ell(h_m)+h_m(1)/2$ with $h_m(1)=a(1)$, and $\Psi_D=\int_0^1D(q_m)\rho_{h_m}$ by Theorem~\ref{thm:pp:cascade-field-overlap}. Hence $\ell(h_m)\to L-a(1)/2$ and $\int D(q_m)\rho_{h_m}\to\int D(p)p$. The last limit gives $\int h_m\rho_{h_m}\to\int a(p)p$: a subsequence of $\rho_{h_m}$ converges to a path whose conditional mean given $p$ is $p$. For a step path, $S(\rho_h)=\ell(h)+\frac12\int h\rho_h$. So $S(\rho_{h_m})$ converges, and Theorem~\ref{thm:pp:entropy-semicontinuity}(3) bounds $S(p)$ by its limit $L+\frac12(\int a(p)p-a(1))$. Conversely, $S(p)$ is a supremum over step paths, so $S(p)\ge\ell(h_m)+\frac12\int h_mp$ for every $m$. The fields $h_m$ are bounded and converge to $a(p)$ almost everywhere, so the right-hand side has the same limit.
 \end{proof}
 
 \section{The lower bound}\label{sec:pp:lower-bound}
@@ -2888,7 +2889,9 @@ Write $E_{N,M}(\sigma)$ for the energy of the perceptron with $N$ spins and $M$ 
   \lean{Real.abs_exp_sub_exp_le_abs_sub_mul_add,
         MeasureTheory.integrable_and_integral_abs_sub_mul_exp_le,
         MeasureTheory.integral_integral_abs_exp_sub_exp_le,
+        MeasureTheory.integrable_log_integral_exp_of_ae_le,
         MeasureTheory.integral_log_integral_exp_sub_le_of_integral_sq_le,
+        MeasureTheory.abs_integral_log_integral_exp_sub_le_of_integral_sq_le,
         MeasureTheory.abs_integral_integral_pi_tilted_sub_le_of_integral_sq_le}
   \leanok
   \uses{lem:pp:normalized-averages}
@@ -2896,11 +2899,11 @@ Let $G$ be a probability measure on a set of states, and let $A_t(x)$, $B_t(x)$ 
 \[
  \mathbb E\log\int e^{B_t}\,dG-\mathbb E\log\int e^{A_t}\,dG\le\frac{K\varepsilon}{\kappa},
 \]
-and the mean averages of an observable $|F|\le C$ of $n$ replicas under the two Gibbs measures differ by at most $4nCK\varepsilon/\kappa$. The first inequality does not use the bound of $\|e^A\|$, only its finiteness.
+the absolute value of the left-hand side is at most $2K\varepsilon/\kappa$, and the mean averages of an observable $|F|\le C$ of $n$ replicas under the two Gibbs measures differ by at most $4nCK\varepsilon/\kappa$. The first inequality does not use the bound of $\|e^A\|$, only its finiteness.
 \end{lemma}
 \begin{proof}
   \leanok
-Since $|e^a-e^b|\le|a-b|(e^a+e^b)$, the Cauchy--Schwarz inequality gives $\mathbb E\int|e^A-e^B|\,dG\le2K\varepsilon$. For the observable use Lemma~\ref{lem:pp:normalized-averages}. For the logarithm use $\log u\le u-1$ with $u=\int e^B/\int e^A$, after writing $e^{B}-e^{A}\le(B-A)e^{B}$, and Cauchy--Schwarz again.
+Since $|e^a-e^b|\le|a-b|(e^a+e^b)$, the Cauchy--Schwarz inequality gives $\mathbb E\int|e^A-e^B|\,dG\le2K\varepsilon$. For the observable use Lemma~\ref{lem:pp:normalized-averages}. For the logarithm use $\log u\le u-1$ with $u=\int e^B/\int e^A$, after writing $e^{B}-e^{A}\le(B-A)e^{B}$, and Cauchy--Schwarz again. In the other direction use $\log u\le u-1$ with $u=\int e^A/\int e^B$ and $\int e^B\ge\kappa$: the difference is at most $\kappa^{-1}\mathbb E\int|e^A-e^B|\,dG$.
 \end{proof}
 
 \begin{theorem}[An Ising spin coupled to a small rotation]\label{thm:pp:ising-rotation}
@@ -2921,7 +2924,7 @@ For every $r$ there is a constant $C$, depending on $f$ and $r$ only, with the f
 \[
  C\big(|I|\theta^4+|I|^2\theta^6+|I|(\theta-w)^2\big)+\Big\langle\Big(\theta^2\sum_a(f''-xf')(b_a(\sigma))-c\Big)^2\Big\rangle_H\le\varepsilon^2 .
 \]
-Then the mean of $\log\langle e^A\rangle$ is at least $\frac c2+\mathbb E\log\big\langle\cosh\big(w\sum_af'(b_a)t_a\big)\big\rangle_H-C\varepsilon$, where the first average is over $\sigma$ and a uniform $z$. The mean averages of an observable $|F|\le K$ of $n$ replicas of $(\sigma,z)$ for the energies $H+A$ and $H+zw\sum_af'(b_a)t_a$ differ by at most $4nKC\varepsilon$.
+Then the mean of $\log\langle e^A\rangle$ differs from $\frac c2+\mathbb E\log\big\langle\cosh\big(w\sum_af'(b_a)t_a\big)\big\rangle_H$ by at most $C\varepsilon$, where the first average is over $\sigma$ and a uniform $z$. The mean averages of an observable $|F|\le K$ of $n$ replicas of $(\sigma,z)$ for the energies $H+A$ and $H+zw\sum_af'(b_a)t_a$ differ by at most $4nKC\varepsilon$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2948,7 +2951,7 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
  \varepsilon=\Big(\mathbb E\Big\langle\Big(\frac1N\sum_a(f''-xf')(b_a)-c\Big)^2\Big\rangle+\frac1N\Big)^{1/2}+|s'^2-s^2|+\frac{s^2}{N+1}.
 \]
 \begin{enumerate}
-\item $U_{N+1,M}-U_{N,M}\ge\log2+\frac c2+\mathbb E\log\langle\cosh g(\sigma)\rangle-C\varepsilon$.
+\item $\big|U_{N+1,M}-U_{N,M}-\log2-\frac c2-\mathbb E\log\langle\cosh g(\sigma)\rangle\big|\le C\varepsilon$.
 \item For an observable $|F|\le A$ of two replicas, its mean average in the larger system and its mean average for the energy $E_{N,M}(\sigma)+zg(\sigma)$, where $z$ is the last spin, differ by at most $AC\varepsilon$.
 \end{enumerate}
 If $|s'^2-s^2|\le1$ and $s^2\le N+1$, then $U_{N+1,M}-U_{N,M}\ge-C'$ with a constant $C'$ that depends on $f$ and $r$ only.
@@ -2978,18 +2981,18 @@ In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives 
 
 \begin{theorem}[The increment for one more spin in the limit]\label{thm:pp:spin-increment-limit}
   \lean{SpinGlasses.tendsto_integral_sq_cavity_correction_sub,
-        SpinGlasses.exists_tendsto_isingEntropy_le_cavity_field,
-        SpinGlasses.eventually_isingEntropy_le_spin_increment}
+        SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field,
+        SpinGlasses.exists_tendsto_isingEntropy_eq_spin_increment}
   \leanok
   \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:spin-increment, thm:pp:last-spin}
-\textbf{[Proposition~7.2]} Consider perturbed perceptrons with $N_i\to\infty$ spins and $M_i\le rN_i$ patterns, scales $s_i$, $s'_i$ with $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$, and parameters $|y_{i,p}|\le2$. Suppose that the laws of the sampled arrays $(R,B,C)$ converge, and that the limit has the properties in the conclusion of Proposition~\ref{prop:pp:restored-covariance}. Let $p$ be the quantile path of $R_{12}$. Then for every $\varepsilon>0$, eventually
+\textbf{[Proposition~7.2]} Consider perturbed perceptrons with $N_i\to\infty$ spins and $M_i\le rN_i$ patterns, scales $s_i$, $s'_i$ with $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$, and parameters $|y_{i,p}|\le2$. Suppose that the laws of the sampled arrays $(R,B,C)$ converge, and that the limit has the properties in the conclusion of Proposition~\ref{prop:pp:restored-covariance}. Let $p$ be the quantile path of $R_{12}$. Then $S(p)<\infty$ and
 \[
- U_{N_i+1,M_i}-U_{N_i,M_i}-\log2\ge S(p)-\varepsilon .
+ U_{N_i+1,M_i}-U_{N_i,M_i}-\log2\longrightarrow S(p).
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$, and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds, so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)\le L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
+The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$, and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds, so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)=L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
 \end{proof}
 
 \begin{lemma}[Means over parameters and good parameters]\label{lem:pp:good-parameters-mean}
@@ -3311,11 +3314,316 @@ So the constant path $q$ is a minimizer in the variational formula.
 Let $M_N=\lfloor\alpha N\rfloor$ and $\alpha_N=M_N/N$. By Theorem~\ref{thm:sg-tal:perceptron-rs-convergence}, $\log2+\mathbb E\,p_N(u)$ differs from $F(\alpha_N,r_N,q_N)$ by at most $C/N$, where $(q_N,r_N)$ is the solution for $\alpha_N$. The value $F$ at the solution is a differentiable function of $\alpha$, so $F(\alpha_N,r_N,q_N)\to F(\alpha,r,q)$. By Theorem~\ref{thm:pp:limit}, $\mathbb E\,p_N(u)\to\mathscr P_u(\alpha)$. The second equality is Theorem~\ref{thm:pp:rs-upper}.
 \end{proof}
 
+\section{Instability of constant paths}\label{sec:pp:instability}
+
+Let $q=\mathbb E\tanh^2(\sqrt rG)$, let $F_q(x)=\log\mathbb E\,e^{f(x+\sqrt{1-q}\,G)}$, and put
+\[
+ \operatorname{AT}(\alpha)=\alpha\,\mathbb E\big[F_q''(\sqrt qG)^2\big]\;\mathbb E\big[(1-\tanh^2(\sqrt rG))^2\big].
+\]
+We show that the constant path $q$ is not a minimizer if $\operatorname{AT}(\alpha)>1$. For this we compute the second variation of the recursion when one value of a path is split into two values. The statements for general paths do not use the perceptron.
+
+\begin{lemma}[The variance of a function of small noise]\label{lem:pp:small-noise-variance}
+  \lean{ProbabilityTheory.continuous_integral_tilted_gaussianReal_of_abs_le_exp,
+        ProbabilityTheory.abs_integral_tilted_gaussianReal_le,
+        ProbabilityTheory.integrable_tilted_gaussianReal_of_abs_le_exp,
+        ProbabilityTheory.exists_continuous_variance_tilted_gaussianReal_eq}
+  \leanok
+  \uses{lem:pp:continuity}
+Let $a$ be a parameter in a first-countable space. Let $U_a$ have a common Lipschitz constant and be jointly continuous in $(a,x)$, let $g_a$ have the derivative $g_a'$, bounded uniformly in $a$ and jointly continuous, and let $\delta_a$ be bounded and continuous. Let $G$ have the standard Gaussian law tilted by $e^{tU_a(x+\delta_aG)}$. Then
+\[
+ \operatorname{Var}\,g_a(x+\delta_aG)=\delta_a^2\,Q(a,x),
+\]
+where $Q$ is bounded and continuous, and $Q(a,x)=g_a'(x)^2$ whenever $\delta_a=0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Write $g_a(x+\delta_ay)=g_a(x)+\delta_aW(a,x,y)$ with $W(a,x,y)=y\int_0^1g_a'(x+s\delta_ay)\,ds$. This function is jointly continuous and $|W|\le D|y|$. So the variance is $\delta_a^2Q$, where $Q$ is the variance of $W$ under the tilted law. As in Lemma~\ref{lem:pp:continuity}, dominated convergence shows that the tilted means of $W$ and $W^2$ are continuous. They are bounded, because the density of the tilted law is at most $Me^{w|y|}$ times the Gaussian density, with $M$ and $w$ independent of $(a,x)$. If $\delta_a=0$ then the law is not tilted and $W=g_a'(x)y$ has the variance $g_a'(x)^2$.
+\end{proof}
+
+\begin{theorem}[Two consecutive second moments]\label{thm:pp:second-moment-difference}
+  \lean{SpinGlasses.continuous_deriv_parisiRecursion,
+        SpinGlasses.continuous_deriv_deriv_parisiRecursion,
+        SpinGlasses.parisiSecondDerivSecondMoment,
+        SpinGlasses.parisiSecondDerivSecondMoment_def,
+        SpinGlasses.parisiDerivSecondMoment_succ_sub_eq,
+        SpinGlasses.exists_continuous_parisiDerivSecondMoment_succ_sub_eq,
+        SpinGlasses.parisiDerivSecondMoment_succ_sub_isLittleO,
+        SpinGlasses.stepPathSecondDerivSecondMoment,
+        SpinGlasses.stepPathSecondDerivSecondMoment_def,
+        SpinGlasses.stepPathDerivSecondMoment_succ_sub_isLittleO}
+  \leanok
+  \uses{lem:pp:small-noise-variance, thm:pp:recursion-derivatives, lem:pp:continuity, lem:pp:chain-mean}
+Let $f$ be twice differentiable with bounded $f'$ and $f''$, and let $f''$ be continuous. Put $M_p(x)=\mathbf E_x\,U_p''(Z_p)^2$. Let $\delta^0$ satisfy $\delta^0_p=0$. As $\delta\to\delta^0$,
+\[
+ \rho_{p+1}(x)-\rho_p(x)=\delta_p^2\,\big(M_p(x)+o(1)\big),
+\]
+where $M_p$ is taken at $\delta^0$. So for step paths $q\to q^0$ with $q^0_p=q^0_{p+1}$ the difference is $(q_{p+1}-q_p)(M_p+o(1))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:recursion-derivatives}(1), $U_p'(z)=\mathbf E[U_{p+1}'(Z_{p+1})\mid Z_p=z]$. Hence $\rho_{p+1}-\rho_p$ is the mean over $Z_p$ of the variance of $U_{p+1}'(z+\delta_pG)$ under the tilted law of one step. Apply Lemma~\ref{lem:pp:small-noise-variance} with the parameter $\delta$, the function $U=U_{p+1}$ and $g=U_{p+1}'$. The variance is $\delta_p^2Q(\delta,z)$. The function $U_{p+1}''$ is jointly continuous in $(\delta,z)$, by differentiating the formula for $U'$ once more, and it is bounded for $\delta$ near $\delta^0$. At $\delta^0$ we have $U_p=U_{p+1}$ and $Q=(U_p'')^2$. The mean of $Q$ over $Z_p$ is continuous in $\delta$ by Lemma~\ref{lem:pp:continuity}, and its value at $\delta^0$ is $M_p$. For paths, $\delta_p^2=q_{p+1}-q_p$.
+\end{proof}
+
+\begin{theorem}[The second variation of the value of a path]\label{thm:pp:path-second-variation}
+  \lean{SpinGlasses.mergeValues,
+        SpinGlasses.mergeValues_def,
+        SpinGlasses.continuous_mergeValues,
+        SpinGlasses.mergeValues_of_eq,
+        SpinGlasses.mergeValues_mem_Icc,
+        SpinGlasses.IsStepPath.mergeValues,
+        SpinGlasses.IsStepPath.mergeValues_last_le,
+        SpinGlasses.eventually_abs_stepPathRecursion_sub_mergeValues_le,
+        SpinGlasses.IsStepPath.update_one_zero,
+        SpinGlasses.eventually_stepPathRecursion_le_sub_update}
+  \leanok
+  \uses{thm:pp:second-moment-difference, thm:pp:path-variation}
+Let $f$ be as in Theorem~\ref{thm:pp:second-moment-difference}, and let $q^0$ be a sequence of values. Let $\varepsilon>0$. The following hold for all step paths $q$ near $q^0$ with the partition $\zeta$ and $q_k\le T$.
+\begin{enumerate}
+\item Let $q^0_{j+1}=q^0_{j+2}$, let $w_1=\zeta_{j+1}-\zeta_j$, $w_2=\zeta_{j+2}-\zeta_{j+1}$, $w=w_1w_2/(w_1+w_2)$ and $d=q_{j+2}-q_{j+1}$. Let $\bar q$ be the path $q$ with both values $q_{j+1},q_{j+2}$ replaced by their mean with the weights $w_1,w_2$. Then
+\[
+ \Big|\mathcal V_{f,T}(q)-\mathcal V_{f,T}(\bar q)+\tfrac14w\,d^2M_{j+1}(q^0)\Big|\le\varepsilon w\,d^2 .
+\]
+\item Let $q^0_0=q^0_1=0$, and let $q^-$ be the path $q$ with $q_1$ replaced by $0$. Then
+\[
+ \mathcal V_{f,T}(q)\le\mathcal V_{f,T}(q^-)-(\zeta_1-\zeta_0)\,q_1^2\big(\tfrac14M_0(q^0)-\varepsilon\big).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $q^a=\bar q+a(q-\bar q)$. The two directions satisfy $w_1(q_{j+1}-\bar q_{j+1})=-wd$ and $w_2(q_{j+2}-\bar q_{j+2})=wd$. By Theorem~\ref{thm:pp:path-variation},
+\[
+ \frac{d}{da}\mathcal V_{f,T}(q^a)=-\tfrac12wd\,\big(\rho_{j+2}(q^a)-\rho_{j+1}(q^a)\big).
+\]
+The two values of $q^a$ differ by $ad$. All $q^a$ are near $q^0$ if $q$ is, because $[0,1]$ is compact. So Theorem~\ref{thm:pp:second-moment-difference} gives that the derivative is $-\frac12wd\cdot ad\,(M_{j+1}(q^0)+o(1))$. Integrate over $a\in[0,1]$.
+
+(2) Now $q^a=q^-+a(q-q^-)$ has the first value $aq_1$, and the derivative is $-\frac12(\zeta_1-\zeta_0)q_1\,\rho_1(q^a)$. By Theorem~\ref{thm:pp:second-moment-difference} and $\rho_0\ge0$, $\rho_1(q^a)\ge aq_1(M_0(q^0)-o(1))$. Integrate over $a$.
+\end{proof}
+
+\begin{lemma}[Paths with two values]\label{lem:pp:two-values}
+  \lean{SpinGlasses.stepPathSecondDerivSecondMoment_of_two_intervals,
+        SpinGlasses.stepPathSecondDerivSecondMoment_of_one_interval,
+        SpinGlasses.twoValues,
+        SpinGlasses.isStepPath_two_values,
+        SpinGlasses.stepPath_two_values,
+        SpinGlasses.eventually_stepPathRecursion_two_values_le,
+        SpinGlasses.eventually_abs_stepPathDerivSecondMoment_two_values_sub_le,
+        SpinGlasses.continuous_deriv_deriv_log_cosh_sub_const,
+        SpinGlasses.deriv_deriv_log_integral_exp_log_cosh_sub,
+        SpinGlasses.eventually_isingFieldFunctional_two_values,
+        SpinGlasses.fieldOverlapPath_two_values,
+        SpinGlasses.isingEntropy_two_values}
+  \leanok
+  \uses{thm:pp:path-second-variation, thm:pp:field-variation, thm:pp:overlap-entropy}
+For $0\le a\le b$ let $(a,b)$ be the path with the value $a$ on $[0,\frac12)$ and $b$ on $[\frac12,1)$. Let $r\ge0$, $B=\mathbb E(1-\tanh^2(\sqrt rG))^2$ and $\varepsilon>0$. For all $0\le a\le b$ near $r$, the field functional and the overlap path $(\rho_1,\rho_2)$ of the field path $(a,b)$ satisfy
+\[
+ \ell(a,b)\le\ell\big(\tfrac{a+b}2\big)-\tfrac14(b-a)^2\big(\tfrac14B-\varepsilon\big),\qquad
+ \big|\rho_2-\rho_1-(b-a)B\big|\le\varepsilon(b-a),
+\]
+and $S(\rho_1,\rho_2)=\ell(a,b)+\frac14(a\rho_1+b\rho_2)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:field-variation}, $\ell=\mathcal V_{\lambda_T,T}$ with $\lambda_T=\log\cosh-T/2$. For a constant path $c$ of $\mathcal V_{f,T}$ the function $U_1$ is $x\mapsto\log\mathbb Ee^{f(x+\sqrt{T-c}\,G)}$ and $Z_1=\sqrt cG$, so $M_1(c)=\mathbb E\big[U_1''(\sqrt cG)^2\big]$. For $\lambda_T$ this function is $\log\cosh$ plus a constant, with the second derivative $1-\tanh^2$. Thus $M_1(r)=B$. Now use Theorem~\ref{thm:pp:path-second-variation}(1) with $w=\frac14$ and Theorem~\ref{thm:pp:second-moment-difference}. The last equation is Theorem~\ref{thm:pp:overlap-entropy}, because $\frac12\int_0^1h\rho=\frac14(a\rho_1+b\rho_2)$.
+\end{proof}
+
+\begin{lemma}[Smoothing of a rough activation function]\label{lem:pp:rough-smoothing}
+  \lean{ProbabilityTheory.log_integral_exp_comp_add_gaussianReal_eq_cgf,
+        ProbabilityTheory.exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal,
+        SpinGlasses.stepPathRecursion_eq_of_smoothing,
+        SpinGlasses.eventually_stepPathRecursion_two_values_le_of_oscillation,
+        SpinGlasses.eventually_stepPathRecursion_const_le,
+        SpinGlasses.eventually_stepPathRecursion_const_le_of_oscillation}
+  \leanok
+  \uses{lem:pp:two-values, thm:pp:recursion}
+Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$.
+\begin{enumerate}
+\item For $s\ne0$ the function $x\mapsto\log\mathbb Ee^{f(x+sG)}$ is twice continuously differentiable, and its first two derivatives are bounded.
+\item Let $0\le q<1$ and $A=\mathbb E\,F_q''(\sqrt qG)^2$. For every $\varepsilon>0$ and all $0\le a\le b$ near $q$,
+\[
+ V_f(a,b)\le V_f\big(\tfrac{a+b}2\big)-\tfrac14(b-a)^2\big(\tfrac14A-\varepsilon\big).
+\]
+\item For every $\varepsilon>0$ and all small $s\ge0$, $V_f(s)\le V_f(0)-s^2\big(\frac14F_0''(0)^2-\varepsilon\big)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Substitute $y=x+sG$. Then $\mathbb Ee^{f(x+sG)}$ is $e^{-x^2/2s^2}$ times the moment generating function of a finite measure at $x/s$. So the logarithm is smooth, with the first derivative $\langle G\rangle/s$ and the second derivative $(\langle G^2\rangle-\langle G\rangle^2-1)/s^2$, where $\langle\cdot\rangle$ is the Gaussian law tilted by $e^{f(x+sG)}$. This law is also tilted by $e^{f(x+sG)-f(x)}$, and $|f(x+sG)-f(x)|\le C(1+|sG|)$. So the two moments are bounded uniformly in $x$.
+
+(2) and (3) Let $T\in(q,1)$ and $f_T(x)=\log\mathbb Ee^{f(x+\sqrt{1-T}\,G)}$. By Theorem~\ref{thm:pp:recursion} the last level can be split, so $V_f=\mathcal V_{f_T,T}$ for paths with values at most $T$, and $\log\mathbb Ee^{f_T(x+\sqrt{T-q}\,G)}=F_q(x)$. By (1) the function $f_T$ satisfies the hypotheses of Theorem~\ref{thm:pp:path-second-variation}. Use its two parts, and the formula for $M_1$ in the proof of Lemma~\ref{lem:pp:two-values}. For (3) we have $q=0$, $\zeta_1-\zeta_0=1$ and $M_0=F_0''(0)^2$.
+\end{proof}
+
+\begin{theorem}[Instability of the replica-symmetric solution]\label{thm:pp:at-instability}
+  \lean{SpinGlasses.strictMonoOn_integral_tanh_sq_sqrt,
+        SpinGlasses.exists_pos_and_eq_of_eventually_lt,
+        SpinGlasses.perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt,
+        SpinGlasses.mul_integral_mul_integral_le_one_of_const_minimizer}
+  \leanok
+  \uses{lem:pp:two-values, lem:pp:rough-smoothing, thm:pp:rs-upper, thm:pp:rs-link, thm:pp:finite-value}
+Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$; for example, $f$ is bounded or Lipschitz. Let $r\ge0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. If $\operatorname{AT}(\alpha)>1$, then
+\[
+ \mathscr P_f(\alpha)<F(\alpha,r,q)-\log2=\alpha V_f(q)+S(q).
+\]
+So if the constant path $q$ is a minimizer in the variational formula, then $\operatorname{AT}(\alpha)\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $A=\mathbb E\,F_q''(\sqrt qG)^2$ and $B=\mathbb E(1-\tanh^2(\sqrt rG))^2$. Then $A,B\ge0$ and $\alpha AB>1$, so $\alpha>0$ and $B>0$.
+
+\emph{Case $r>0$.} The mean $\frac12(\rho_1+\rho_2)$ of the overlap path of the field path $(x-d,x+d)$ is a continuous function $g(x,d)$, and $g(x,0)=\mathbb E\tanh^2(\sqrt xG)$ is strictly increasing in $x$. By the intermediate value theorem there are points $(x,d)$ with $d>0$, as near to $(r,0)$ as we like, such that $g(x,d)=q$. Let $a=x-d$, $b=x+d$, $e=b-a$, $m=x$ and $\eta=\rho_2-\rho_1$. Then $a\rho_1+b\rho_2=2mq+\frac12e\eta$. The path $(\rho_1,\rho_2)$ is allowed in the variational formula. By Lemmas~\ref{lem:pp:two-values} and~\ref{lem:pp:rough-smoothing}(2),
+\[
+ \mathscr P_f(\alpha)\le\alpha V_f(q)+\ell(m)+\tfrac12mq+\tfrac18e\eta-\tfrac{\alpha}{4}\eta^2\big(\tfrac14A-\varepsilon\big)-\tfrac14e^2\big(\tfrac14B-\varepsilon\big).
+\]
+By Theorem~\ref{thm:pp:rs-link}, $\ell(m)+\frac12mq\le S(q)$. Since $|\eta-eB|\le\varepsilon e$, the last three terms are
+\[
+ \tfrac1{16}e^2B\,(1-\alpha AB)+O(\varepsilon)e^2 ,
+\]
+and this is negative if $\varepsilon$ is small.
+
+\emph{Case $r=0$.} Then $q=0$, $B=1$ and $A=F_0''(0)^2$. For small $s>0$ let $\varphi(s)=\mathbb E\tanh^2(\sqrt sG)$. Theorem~\ref{thm:pp:second-moment-difference} for the field recursion gives $s(1-\varepsilon)\le\varphi(s)\le s$, and Theorem~\ref{thm:pp:path-second-variation}(2) gives $\ell(s)\le\ell(0)-s^2(\frac14-\varepsilon)$. By Theorems~\ref{thm:pp:rs-upper} and~\ref{thm:pp:rs-link} and Lemma~\ref{lem:pp:rough-smoothing}(3),
+\[
+ \mathscr P_f(\alpha)\le\alpha V_f(\varphi(s))+\ell(s)+\tfrac12s\varphi(s)\le\alpha V_f(0)+\ell(0)+\tfrac14s^2(1-\alpha A)+O(\varepsilon)s^2 .
+\]
+The right-hand side is smaller than $\alpha V_f(0)+\ell(0)=F(\alpha,0,0)-\log2$ if $\varepsilon$ is small.
+\end{proof}
+
+\begin{remark}[The condition in the literature]\label{rem:pp:at-literature}
+For the half-space, where $e^f$ is the indicator function of $[\kappa,\infty)$, the condition $\operatorname{AT}(\alpha)\le1$ is (3.18) in E. Bolthausen, S. Nakajima, N. Sun and C. Xu, arXiv:2111.02855, and (34) with $n=0$ in T. Obuchi and Y. Kabashima, arXiv:0910.2281. This $f$ takes the value $-\infty$ and is not covered by Theorem~\ref{thm:pp:at-instability}, which applies to $f=-\beta\mathbf 1_{(-\infty,\kappa)}$ for every finite $\beta$. The theorem does not use the second replica-symmetric equation $r=\alpha\widehat r(q)$. The converse, that $\operatorname{AT}(\alpha)\le1$ implies that a constant path is a minimizer, is not proved here.
+\end{remark}
+
+\section{The capacity}\label{sec:pp:capacity}
+
+Let $C\subseteq\mathbb R$. For patterns $x_1,\dots,x_M\in\mathbb R^N$ let
+\[
+ \Sigma_N(x)=\Big\{\sigma\in\{-1,1\}^N:\ \frac{x_a\cdot\sigma}{\sqrt N}\in C\ \text{ for all }a\le M\Big\}
+\]
+be the set of solutions. For $C=[\tau,\infty)$ it is the part of the cube in an intersection of $M$ random half-spaces. As in Section~\ref{sec:pp:small-load}, $F(\alpha,r,q)$ is the replica-symmetric value, which contains the term $\log2$.
+
+\begin{theorem}[The number of solutions]\label{thm:pp:solution-count}
+  \lean{SpinGlasses.ncard_patternField_mem_le,
+        SpinGlasses.measureReal_le_ncard_patternField_mem_anti,
+        SpinGlasses.measureReal_le_perceptronFreeEnergy_sub_integral_le,
+        SpinGlasses.exists_forall_measureReal_exp_le_ncard_le_of_tendsto,
+        SpinGlasses.exists_forall_measureReal_exp_le_ncard_patternField_mem_le,
+        SpinGlasses.exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments,
+        SpinGlasses.tendsto_measureReal_exp_le_ncard_patternField_mem}
+  \leanok
+  \uses{thm:pp:limit, thm:pp:pattern-universality}
+Let $f$ be measurable with $f\ge0$ on $C$, let $\alpha\ge0$ and $a>\mathscr P_f(\alpha)+\log2$.
+\begin{enumerate}
+\item If $f$ is bounded, then there is $A>0$ such that for all $N$ and all $M\ge\alpha N$ standard Gaussian patterns satisfy
+\[
+ \mathbb P\big(|\Sigma_N|\ge e^{aN}\big)\le A\,e^{-N/A}.
+\]
+\item The same holds for patterns with independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, if $f$ is also continuous at almost every point.
+\item If $|f(x)|\le K(1+|x|)$, the patterns are Gaussian and $M_N\ge\alpha N$ for large $N$, then $\mathbb P(|\Sigma_N|\ge e^{aN})\to0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Every solution contributes at least $1$ to $\sum_\sigma\exp\sum_af(x_a\cdot\sigma/\sqrt N)$, so $|\Sigma_N|\le2^Ne^{Np_N(f)}$. The probability of at least $c$ solutions is nonincreasing in $M$, because the first $m$ of $M$ patterns have at least as many solutions. So we may take $M=\lceil\alpha N\rceil$. By Theorem~\ref{thm:pp:limit}, or Theorem~\ref{thm:pp:pattern-universality} for general patterns, $\mathbb E\,p_N(f)\to\mathscr P_f(\alpha)$. Let $2\delta=a-\log2-\mathscr P_f(\alpha)$. For large $N$ the event requires $Np_N(f)-\mathbb E\,Np_N(f)\ge\delta N$. The number $Np_N(f)$ is a function of $M$ independent patterns, and one pattern changes it by at most $2\|f\|_\infty$. By the bounded difference inequality this event has probability at most $\exp(-\delta^2N^2/(2M\|f\|_\infty^2))$. For small $N$ enlarge $A$. In (3) use the convergence in probability in Theorem~\ref{thm:pp:limit} instead.
+\end{proof}
+
+\begin{corollary}[An upper bound of the capacity]\label{cor:pp:no-solution}
+  \lean{SpinGlasses.exists_patternField_mem_iff,
+        SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le,
+        SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_moments}
+  \leanok
+  \uses{thm:pp:solution-count, thm:pp:rs-upper}
+Let $f$ be bounded and measurable with $f\ge0$ on $C$, let $\alpha,r\ge0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. If $F(\alpha,r,q)<0$, then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$. This holds for Gaussian patterns, and for the patterns in Theorem~\ref{thm:pp:solution-count}(2) if $f$ is continuous at almost every point.
+\end{corollary}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:rs-upper}, $\mathscr P_f(\alpha)+\log2\le F(\alpha,r,q)<0$. Apply Theorem~\ref{thm:pp:solution-count} with $a=0$.
+\end{proof}
+
+For $f=0$ on $C$ and $f=-\beta$ on the complement, the corollary is a bound for every penalty $\beta$. The second replica-symmetric equation is not needed.
+
+\begin{lemma}[The mean logarithm of a partial Gaussian mean]\label{lem:pp:noisy-log-mean}
+  \lean{Real.log_le_log_add_div_sub_sq,
+        MeasureTheory.integral_log_le_log_integral_sub_variance,
+        ProbabilityTheory.integral_mul_integral_comp_add,
+        ProbabilityTheory.integrable_log_integral_comp_add,
+        ProbabilityTheory.integral_log_integral_comp_add_le}
+  \leanok
+Let $0<X\le K$ be a random variable with $\log X$ integrable. Then $\mathbb E\log X\le\log\mathbb EX-\operatorname{Var}X/(2K^2)$.
+Let $g:\mathbb R\to(0,K]$ be measurable with $\log g(G)$ integrable, and let $a^2+b^2=1$. Then
+\[
+ \mathbb E\log\mathbb E_{G'}g(aG+bG')\le\log\mathbb Eg(G)-\frac{(a\,\mathbb E\,G\,g(G))^2}{2K^2}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The function $\log x+x^2/(2K^2)$ is concave on $(0,K]$, so for $0<u,m\le K$
+\[
+ \log u\le\log m+\frac{u-m}m-\frac{(u-m)^2}{2K^2}.
+\]
+Insert $u=X$, $m=\mathbb EX$ and take the mean. For the second statement let $X=\mathbb E_{G'}g(aG+bG')$, which has the mean $\mathbb Eg(G)$. The rotation $(G,G')\mapsto(aG+bG',\,bG-aG')$ preserves the Gaussian law, so $\mathbb E\,GX=a\,\mathbb E\,G\,g(G)$. By the Cauchy--Schwarz inequality $(\mathbb E\,GX)^2\le\operatorname{Var}X$.
+\end{proof}
+
+\begin{theorem}[The capacity is below the first moment threshold]\label{thm:pp:capacity-below-first-moment}
+  \lean{SpinGlasses.perceptronRSFunctional_le_of_nonpos,
+        SpinGlasses.integral_exp_indicator_compl_neg,
+        SpinGlasses.measureReal_gaussianReal_mem_Ioo_of_setIntegral_ne_zero,
+        SpinGlasses.exists_lt_perceptronRSFunctional_neg,
+        SpinGlasses.ae_continuousAt_indicator_compl,
+        SpinGlasses.exists_lt_forall_measureReal_exists_patternField_mem_le,
+        SpinGlasses.exists_lt_forall_measureReal_exists_patternField_mem_le_of_moments,
+        SpinGlasses.exists_lt_forall_measureReal_exists_le_patternField_le,
+        SpinGlasses.exists_lt_one_forall_measureReal_exists_patternField_nonneg_le}
+  \leanok
+  \uses{cor:pp:no-solution, lem:pp:noisy-log-mean}
+Let $C$ be a Borel set with $m=\mathbb E\,G\mathbf 1_C(G)\ne0$, and let $\gamma=\mathbb P(G\in C)$. Then $0<\gamma<1$, and there are $0\le\alpha<\log2/(-\log\gamma)$ and $A>0$ such that for all $N$ and all $M\ge\alpha N$ Gaussian patterns satisfy
+\[
+ \mathbb P(\Sigma_N\ne\emptyset)\le A\,e^{-N/A}.
+\]
+If the boundary of $C$ is a null set, then the same $\alpha$ is possible for all patterns with independent entries of mean $0$, variance $1$ and a finite third absolute moment, with $A$ depending on their law; for example for random signs.
+
+In particular this holds for $C=[\tau,\infty)$ with any $\tau$, and for $\tau=0$ there is such an $\alpha<1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $\gamma\in\{0,1\}$ then $m=0$. Let $f=0$ on $C$ and $f=-\beta$ elsewhere, $b=e^{-\beta}$. Then $\mathbb Ee^{f(G)}=b+(1-b)\gamma$ and $\mathbb EGe^{f(G)}=(1-b)m$. Let $r>0$ and $q=\mathbb E\tanh^2(\sqrt rG)>0$. Since $\log\cosh x\le x^2/2$,
+\[
+ -\tfrac12r(1-q)+\mathbb E\log\cosh(\sqrt rG)\le\tfrac12rq.
+\]
+With Lemma~\ref{lem:pp:noisy-log-mean} for $g=e^f\le1$ and $a^2=q$,
+\[
+ F(\alpha,r,q)\le\log2+\frac{rq}2+\alpha\Big(\log(b+(1-b)\gamma)-\frac{q(1-b)^2m^2}2\Big).
+\]
+At $\alpha_1=\log2/(-\log\gamma)$, $b=0$ and $r=\alpha_1m^2/2$ the right-hand side is $-\alpha_1m^2q/4<0$. By continuity it is negative for some $\alpha<\alpha_1$ and $b>0$. Apply Corollary~\ref{cor:pp:no-solution}. For $C=[\tau,\infty)$ the number $m$ is the Gaussian density at $\tau$, and for $\tau=0$ we have $\gamma=\frac12$ and $\alpha_1=1$. If the boundary of $C$ is a null set, then $f$ is continuous at almost every point.
+\end{proof}
+
+The mean number of solutions is $2^N\gamma^M$, so $\log2/(-\log\gamma)$ is the threshold of the first moment. For $C=[-\kappa,\kappa]$ we have $m=0$, and the theorem does not apply.
+
+\begin{remark}[Comparison with Talagrand's Section 9.6]\label{rem:pp:talagrand-capacity}
+The case $C=[0,\infty)$ is Corollary~9.6.2 in the second volume of Talagrand's \emph{Mean Field Models for Spin Glasses}. The proof there uses the replica-symmetric formula, Theorem~9.6.1, at a small density, and the first moment for the remaining patterns. The proof here uses only the upper bound of Theorem~\ref{thm:pp:rs-upper}, which holds at every density. Theorem~9.6.1, which also has the matching lower bound at small densities, is not formalized here. Talagrand divides the number of solutions by $2^N$. So his $\operatorname{RS}(\alpha)$ corresponds to $F(\alpha,r,q)-\log2$ with $e^f=\mathbf 1_{[\tau,\infty)}$.
+\end{remark}
+
+\begin{lemma}[The field term of (9.108)]\label{lem:pp:talagrand-9108}
+  \lean{SpinGlasses.abs_tanh_lt_abs, SpinGlasses.integral_log_cosh_sqrt_overlap_lt}
+  \leanok
+Let $r>0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. Then $q<r$ and $\mathbb E\log\cosh(\sqrt qG)<\mathbb E\log\cosh(\sqrt rG)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+$|\tanh x|<|x|$ for $x\ne0$, so $q<\mathbb E\,rG^2=r$. The function $\log\cosh$ is increasing in $|x|$.
+\end{proof}
+
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 
 We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6, 6.1, 7.1 and 8.1, Propositions 5.1, 6.2, 7.2 and 7.3, Theorems 2.3, 8.3 and 8.5, and Remark 8.6. The differences between this chapter and the paper are as follows.
 
 Proposition~6.2 is a statement about dimensions $N\to\infty$, as the paper assumes. This hypothesis cannot be dropped, even when $M/N$ converges and the perturbation scale tends to infinity: Remark~\ref{rem:pp:spins-to-infinity} gives a counterexample with one spin, which is proved in Lemma~\ref{lem:pp:one-spin}.
+
+\begin{remark}[Misprints in Talagrand's Section 9.6]\label{rem:pp:talagrand-misprints}
+These are about the second volume of \emph{Mean Field Models for Spin Glasses}, which Section~\ref{sec:pp:capacity} uses for comparison.
+\begin{enumerate}
+\item The formula (9.108) has the field term $\mathbb E\log\operatorname{ch}(z\sqrt q)$. It must be $\mathbb E\log\operatorname{ch}(z\sqrt r)$, as in the replica-symmetric value of the first volume. The two are different at every solution of (9.106), because $r>0$ there for $\alpha>0$, and then Lemma~\ref{lem:pp:talagrand-9108} applies. The proof of Corollary~9.6.2 uses that the derivative of the formula in $r$ is $0$ at a solution. For the printed formula this derivative is $-\frac12(1-q)\ne0$.
+\item Exercise~9.6.3 has $\operatorname{RS}'(0)=\mathcal N(\tau)$. It must be $\log\mathcal N(\tau)$: at $\alpha=0$ we have $q=r=0$, and the derivative in $\alpha$ is $\mathbb E\log\mathcal N(\tau)$. The printed value is impossible, because it is positive, while $\operatorname{RS}(\alpha)\le0=\operatorname{RS}(0)$ for small $\alpha$: the number of solutions is at most $2^N$.
+\item In the last displayed bound in the proof of Corollary~9.6.2 the exponent $M-M'-(2\delta+\alpha_1)N$ must be $N+M-M'-(2\delta+\alpha_1)N$, which is the product of (9.114) and the bound before it. The printed bound is false for $M'=M+1$: it says that about $\alpha_1N$ patterns have no solution, but by Theorem~9.6.1 they have exponentially many if $\alpha_1$ is small.
+\end{enumerate}
+\end{remark}
 
 \begin{remark}[Indices and the weight zero]\label{rem:pp:indices}
 The paper numbers the values of a path by $q_0,\dots,q_{k-1}$ and puts $q_{-1}=0$, $q_k=1$. We shift the index by one, so $q_0=0$ and the value on $[\zeta_i,\zeta_{i+1})$ is
@@ -3379,8 +3687,8 @@ sequence and no classes of functions modulo null sets. Theorem~\ref{thm:pp:monot
 replaces the $L^1$ density argument of the paper, and it gives the rate $T/n$.
 \end{remark}
 
-\begin{remark}[The entropy inequality]\label{rem:pp:entropy-inequality}
-Proposition~7.2 of the paper is the identity $S(p)=\ell(h)+\frac12\int ph$. The lower bound for the free energy only needs the inequality $S(p)\le\ell(h)+\frac12\int ph$. Theorem~\ref{thm:pp:entropy-semicontinuity} gives this inequality from the convergence of the paths $\rho_{h_m}$ tested by functions of $p$. The paper shows in addition that $\rho_{h_m}\to p$, and for this it chooses the approximating paths as functions of $p$. That choice is not needed for the inequality.
+\begin{remark}[The proof of the entropy identity]\label{rem:pp:entropy-inequality}
+Proposition~7.2 of the paper is the identity $S(p)=\ell(h)+\frac12\int ph$. Theorem~\ref{thm:pp:fresh-spin} has this identity with $\ell(h)$ replaced by the limit of $\ell(h_m)$ along the approximating step paths, so the continuous extension of $\ell$ to all fields is not needed. The inequality $\ge$ is the definition of $S$. For $\le$ the paper shows that $\rho_{h_m}\to p$, and for this it chooses the approximating paths as functions of $p$. Here Theorem~\ref{thm:pp:entropy-semicontinuity} gives $\le$ from the convergence of the paths $\rho_{h_m}$ tested by functions of $p$, without that choice.
 \end{remark}
 
 \begin{remark}[The proof of $\ell\le0$ and of the bounds]\label{rem:pp:bounds}

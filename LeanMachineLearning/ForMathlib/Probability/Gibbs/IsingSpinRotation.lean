@@ -37,8 +37,8 @@ the paper removes one after the other.
   exponential of a Gaussian linear form is `exp (2 ‖u‖²)`.
 * `ProbabilityTheory.exists_forall_rotation_energy_sub_linear_le`: the comparison of the rotated and
   the linear energy, for any probability measure on a finite set and any signs.
-* `ProbabilityTheory.exists_forall_ising_spin_rotation_le`: the lower bound for the mean free energy
-  and the comparison of the replica averages.
+* `ProbabilityTheory.exists_forall_ising_spin_rotation_le`: the comparison of the mean free energies
+  and of the replica averages.
 
 ## References
 
@@ -178,8 +178,8 @@ theorem exists_forall_rotation_energy_sub_linear_le {f : ℝ → ℝ} (hf : Cont
     linarith
 
 /-- **An added Ising spin that rotates the fields by a small angle** has, up to an error `C ε`, the
-effect of the linear energy `z * w * ∑ a, f' (b σ a) * t a + c / 2`. The first part bounds the mean
-free energy from below. The second part compares the mean averages of an observable `|F| ≤ A` of
+effect of the linear energy `z * w * ∑ a, f' (b σ a) * t a + c / 2`. The first part compares the
+mean free energies. The second part compares the mean averages of an observable `|F| ≤ A` of
 finitely many replicas. The constant `C` depends only on `f` and on the bound `r` for
 `card ι * θ ^ 2`, `card ι * w ^ 2` and `|c|`. -/
 theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
@@ -190,12 +190,12 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
       C * (Fintype.card ι * θ ^ 4 + Fintype.card ι ^ 2 * θ ^ 6 + Fintype.card ι * (θ - w) ^ 2) +
         ∫ σ, (θ ^ 2 * ∑ a, (deriv (deriv f) (b σ a) - b σ a * deriv f (b σ a)) - c) ^ 2
           ∂(Measure.count.tilted H) ≤ ε ^ 2 →
-      c / 2 + ∫ t, Real.log (∫ σ, Real.cosh (w * ((fun a => deriv f (b σ a)) ⬝ᵥ t))
+      |c / 2 + ∫ t, Real.log (∫ σ, Real.cosh (w * ((fun a => deriv f (b σ a)) ⬝ᵥ t))
             ∂(Measure.count.tilted H)) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) -
           ∫ t, Real.log (∫ x : S × ℤˣ, Real.exp (∑ a, (f (Real.cos θ * b x.1 a +
             Real.sin θ * (((x.2 : ℤ) : ℝ) * t a)) - f (b x.1 a)))
               ∂(Measure.count.tilted fun x : S × ℤˣ => H x.1))
-              ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤ C * ε ∧
+              ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤ C * ε ∧
       ∀ (R : Type*) [Fintype R] (F : (R → S × ℤˣ) → ℝ) (A : ℝ), (∀ σ, |F σ| ≤ A) →
         |∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x : S × ℤˣ => H x.1 +
             ∑ a, (f (Real.cos θ * b x.1 a + Real.sin θ * (((x.2 : ℤ) : ℝ) * t a)) - f (b x.1 a)))
@@ -208,7 +208,7 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
   obtain ⟨C, K, hC, hK0, h₀⟩ := exists_forall_rotation_energy_sub_linear_le hf hfc r
   obtain ⟨M, hM⟩ := hfc.exists_bound_of_continuous hf.continuous
   simp only [Real.norm_eq_abs] at hM
-  refine ⟨C + K, by positivity, fun S ι _ _ _ _ _ H b θ hθ w c hθr hwr hcr ε hε h => ?_⟩
+  refine ⟨C + 2 * K, by positivity, fun S ι _ _ _ _ _ H b θ hθ w c hθr hwr hcr ε hε h => ?_⟩
   set γ := Measure.pi fun _ : ι => gaussianReal 0 1 with hγ
   set G := Measure.count.tilted fun x : S × ℤˣ => H x.1 with hG
   have hGp : IsProbabilityMeasure G := isProbabilityMeasure_tilted .of_finite
@@ -240,10 +240,10 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
       ∫ σ, Real.cosh (w * (v σ ⬝ᵥ t)) ∂Measure.count.tilted H := by
     rw [hG, integral_count_tilted_prod_units]
     simp [B, Real.cosh_eq]
-  have hKC : K ≤ C + K := by linarith
-  have hKε : 1⁻¹ * (K * ε) ≤ (C + K) * ε := by
+  have hKC : K ≤ C + 2 * K := by linarith
+  have hKε : 1⁻¹ * (2 * K * ε) ≤ (C + 2 * K) * ε := by
     rw [inv_one, one_mul]
-    exact mul_le_mul_of_nonneg_right hKC hε
+    exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hC) hε
   have hP : IsProbabilityMeasure (Measure.count.tilted H) := isProbabilityMeasure_tilted .of_finite
   have hB1 (t : ι → ℝ) : 1 ≤ ∫ x, Real.exp (B x t) ∂G := by
     rw [hcosh]
@@ -258,9 +258,9 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
     integrable_log_integral_exp_of_abs_le (E := fun t x => A₀ x t)
       (measurable_from_prod_countable_left fun x => (hA₀c x).measurable) fun t x => hA₀b x t
   constructor
-  · have key := integral_log_integral_exp_sub_le_of_integral_sq_le hK0 hε one_pos
-      hd hA hB hdε hBK (ae_of_all _ hB1) ?_
-    · refine le_trans (le_of_eq ?_) (key.trans hKε)
+  · have key := abs_integral_log_integral_exp_sub_le_of_integral_sq_le hK0 hε one_pos
+      hd hA hB hdε hAK hBK (ae_of_all _ hB1) ?_
+    · refine le_trans (le_of_eq (congrArg _ ?_)) (key.trans hKε)
       simp only [hZA, hcosh]
       rw [integral_sub hiA₀ (integrable_const _), integral_const, probReal_univ, one_smul]
       ring
@@ -279,7 +279,7 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
       hK0 hε one_pos hd hA hB hdε hAK hBK (ae_of_all _ hB1)
       (Measurable.of_discrete.aestronglyMeasurable) hF ?_ ?_
     · have ha : 0 ≤ a := (abs_nonneg _).trans (hF fun _ => Classical.arbitrary _)
-      simp only [e1, e2] at key
+      simp only [e1, e2, inv_one, one_mul] at key
       refine key.trans ?_
       gcongr
     · simp only [e1]

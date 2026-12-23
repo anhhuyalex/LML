@@ -29,8 +29,8 @@ difference `|s'² - s²| + s² / (N + 1)` between the covariances of the two per
 * `SpinGlasses.patternField_snoc`: the last spin rotates the pattern fields.
 * `SpinGlasses.abs_integral_energy_snoc_sub_le`: transfer of a functional of the energies.
 * `SpinGlasses.exists_forall_spin_rotation_sub_le`: the expansion for one value of the disorder.
-* `SpinGlasses.exists_forall_spin_increment_le`: the lower bound for the increment of the free
-  energy and the comparison of the two-replica averages.
+* `SpinGlasses.exists_forall_spin_increment_le`: the expansion of the increment of the free energy
+  and the comparison of the two-replica averages.
 
 ## References
 
@@ -265,12 +265,12 @@ theorem exists_forall_spin_rotation_sub_le {f : ℝ → ℝ} (hf : ContDiff ℝ 
         [MeasurableSpace S] [MeasurableSingletonClass S] (H : S → ℝ) (b : S → Fin M → ℝ),
           ∀ c, |c| ≤ r → ∀ e, e = √(∫ σ, ((N : ℝ)⁻¹ * ∑ a, (deriv (deriv f) (b σ a) -
             b σ a * deriv f (b σ a)) - c) ^ 2 ∂(Measure.count.tilted H) + (N : ℝ)⁻¹) →
-      c / 2 + ∫ t, Real.log (∫ σ, Real.cosh ((√(N : ℝ))⁻¹ * ((fun a => deriv f (b σ a)) ⬝ᵥ t))
+      |c / 2 + ∫ t, Real.log (∫ σ, Real.cosh ((√(N : ℝ))⁻¹ * ((fun a => deriv f (b σ a)) ⬝ᵥ t))
             ∂(Measure.count.tilted H)) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) -
           ∫ t, Real.log (∫ x : S × ℤˣ, Real.exp (∑ a, (f (Real.cos (Real.arctan (√(N : ℝ))⁻¹) *
             b x.1 a + Real.sin (Real.arctan (√(N : ℝ))⁻¹) * (((x.2 : ℤ) : ℝ) * t a)) -
               f (b x.1 a))) ∂(Measure.count.tilted fun x : S × ℤˣ => H x.1))
-              ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ≤ C * e ∧
+              ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)| ≤ C * e ∧
       ∀ (R : Type*) [Fintype R] (F : (R → S × ℤˣ) → ℝ) (A : ℝ), (∀ σ, |F σ| ≤ A) →
         |∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun x : S × ℤˣ => H x.1 +
             ∑ a, (f (Real.cos (Real.arctan (√(N : ℝ))⁻¹) * b x.1 a +
@@ -359,15 +359,15 @@ theorem exists_forall_spin_increment_le {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f
             ∂(Measure.count.tilted fun σ : Fin N → ℤˣ => energy[N, f, s, y, σ, z])
               ∂(patternLaw[M, N].prod tensorField[N]) + (N : ℝ)⁻¹) +
         (|s' ^ 2 - s ^ 2| + s ^ 2 / (N + 1)) ≤ ε →
-      Real.log 2 + c / 2 + ∫ z, ∫ t, Real.log (∫ σ : Fin N → ℤˣ, Real.cosh ((√(N : ℝ))⁻¹ *
+      |∫ z, Real.log (∑ σ : Fin (N + 1) → ℤˣ, Real.exp energy[N + 1, f, s', y, σ, z])
+            ∂(patternLaw[M, N + 1].prod tensorField[N + 1]) -
+          ∫ z, Real.log (∑ σ : Fin N → ℤˣ, Real.exp energy[N, f, s, y, σ, z])
+            ∂(patternLaw[M, N].prod tensorField[N]) -
+        (Real.log 2 + c / 2 + ∫ z, ∫ t, Real.log (∫ σ : Fin N → ℤˣ, Real.cosh ((√(N : ℝ))⁻¹ *
           ((fun a => deriv f patternField[N, σ, z.1 a]) ⬝ᵥ t))
             ∂(Measure.count.tilted fun σ : Fin N → ℤˣ => energy[N, f, s, y, σ, z]))
               ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)
-                ∂(patternLaw[M, N].prod tensorField[N]) - C * ε ≤
-        ∫ z, Real.log (∑ σ : Fin (N + 1) → ℤˣ, Real.exp energy[N + 1, f, s', y, σ, z])
-            ∂(patternLaw[M, N + 1].prod tensorField[N + 1]) -
-          ∫ z, Real.log (∑ σ : Fin N → ℤˣ, Real.exp energy[N, f, s, y, σ, z])
-            ∂(patternLaw[M, N].prod tensorField[N]) ∧
+                ∂(patternLaw[M, N].prod tensorField[N]))| ≤ C * ε ∧
       ∀ (F : (Fin 2 → (Fin N → ℤˣ) × ℤˣ) → ℝ) (A : ℝ), (∀ σ, |F σ| ≤ A) →
         |∫ z, ∫ σ, F σ ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted
             fun a : (Fin N → ℤˣ) × ℤˣ => energy[N + 1, f, s', y, snoc[a], z])
@@ -497,24 +497,27 @@ theorem exists_forall_spin_increment_le {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f
         Real.log 2 + ∫ z, Real.log (∑ σ, Real.exp (H z σ)) ∂P + ∫ z, ∫ t, IA z t ∂γ ∂P := by
       have := integral_log_sum_exp_prod_add hHi hEAi
       rwa [Fintype.card_units_int, Nat.cast_ofNat] at this
-    have h4 : c / 2 + ∫ z, ∫ t, IB z t ∂γ ∂P - ∫ z, ∫ t, IA z t ∂γ ∂P ≤ C₁ * ∫ z, e z ∂P := by
-      have h5 := integral_mono (((integrable_const (c / 2)).add hIB.integral_prod_left).sub
-        hIA.integral_prod_left) (hei.const_mul C₁) fun z => (key z).1
+    have h4 : |c / 2 + ∫ z, ∫ t, IB z t ∂γ ∂P - ∫ z, ∫ t, IA z t ∂γ ∂P| ≤ C₁ * ∫ z, e z ∂P := by
+      have h5 := abs_integral_le_integral_abs.trans (integral_mono (((integrable_const
+        (c / 2)).add hIB.integral_prod_left).sub hIA.integral_prod_left).abs (hei.const_mul C₁)
+          fun z => (key z).1)
       rw [integral_const_mul] at h5
-      refine le_of_eq_of_le ?_ h5
+      refine le_of_eq_of_le (congrArg _ ?_) h5
       rw [integral_sub' ((integrable_const _).add hIB.integral_prod_left) hIA.integral_prod_left,
         integral_add' (integrable_const _) hIB.integral_prod_left]
       simp
-    have h5 := (abs_le.1 h2).1
-    change _ ≤ _ - ∫ z, ∫ t, Real.log (∑ a, Real.exp (EA (z, t) a)) ∂γ ∂P at h5
+    have h5 := h2
+    change |_ - ∫ z, ∫ t, Real.log (∑ a, Real.exp (EA (z, t) a)) ∂γ ∂P| ≤ _ at h5
     rw [h3] at h5
+    replace h5 := abs_le.1 h5
+    replace h4 := abs_le.1 h4
     have h8 : 0 ≤ C₁ * ∫ z, e z ∂P :=
       mul_nonneg hC₁ (integral_nonneg fun z => Real.sqrt_nonneg _)
     have h9 : 0 ≤ L * η := by positivity
     simp only [sum_snoc (X := ℤˣ)]
-    change Real.log 2 + c / 2 + ∫ z, ∫ t, IB z t ∂γ ∂P - _ ≤
-      _ - ∫ z, Real.log (∑ σ, Real.exp (H z σ)) ∂P
-    linarith
+    change |_ - ∫ z, Real.log (∑ σ, Real.exp (H z σ)) ∂P -
+      (Real.log 2 + c / 2 + ∫ z, ∫ t, IB z t ∂γ ∂P)| ≤ _
+    exact abs_le.2 ⟨by linarith [h4.2, h5.1], by linarith [h4.1, h5.2]⟩
   · intro F A hF
     have hA : 0 ≤ A := (abs_nonneg _).trans (hF fun _ => (1, 1))
     have h2 := abs_integral_energy_snoc_sub_le (M := M) hN hf0.measurable hB hs hs' hy

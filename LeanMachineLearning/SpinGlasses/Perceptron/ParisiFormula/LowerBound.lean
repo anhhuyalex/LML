@@ -116,21 +116,21 @@ theorem exists_good_parameters_frequently_le_increments {N M : ℕ → ℕ} (hN0
     (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _
       (tendsto_map'_iff.2 hlim₂) hov) (fun i => rfl) (hmap M)
   obtain ⟨p, hp⟩ := exists_isQuantilePath hΓ
-  have h1 := eventually_isingEntropy_le_spin_increment hN0 (hN.mono_left hl) hr hf hfc hs hs'
-    (hss.mono_left hl) (hsN.mono_left hl) hy (fun i => rfl) hlim hΓ hΛΓ ha (ha0 0).1 hac haΛ hp
-    (half_pos hε)
+  obtain ⟨S₀, hS₀, h1⟩ := exists_tendsto_isingEntropy_eq_spin_increment hN0 (hN.mono_left hl) hr hf
+    hfc hs hs' (hss.mono_left hl) (hsN.mono_left hl) hy (fun i => rfl) hlim hΓ hΛΓ ha
+    (ha0 0).1 hac haΛ hp
   have h2 := tendsto_meanLogZ_succ_pattern_sub (M := fun i => M i + 2) hN0 hfm
     (isBigO_one_add_abs_of_forall_abs_le hB) hs hy
     (hmap fun i => M i + 2) (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hlim hov)
     (by rwa [ProbabilityMeasure.toMeasure_map, hΛΓ])
     (p := p) (by rwa [ProbabilityMeasure.toMeasure_map, hΛΓ])
   refine Frequently.filter_mono (Eventually.frequently ?_) hl
-  filter_upwards [h1, (h2.const_mul α).eventually_const_lt (sub_lt_self _ (half_pos hε))]
+  filter_upwards [h1.eventually_const_lt (sub_lt_self _ (half_pos hε)),
+    (h2.const_mul α).eventually_const_lt (sub_lt_self _ (half_pos hε))]
     with i hi1 hi2
-  have h3 := (perceptronParisiValue_le_add_isingEntropy hfm
-    (isBigO_one_add_abs_of_forall_abs_le hB) hα0 hp.isMonotonePath).trans
-      (add_le_add_right hi1 _)
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h3
+  have h3 := perceptronParisiValue_le_add_isingEntropy hfm
+    (isBigO_one_add_abs_of_forall_abs_le hB) hα0 hp.isMonotonePath
+  rw [hS₀, ← EReal.coe_add, EReal.coe_le_coe_iff] at h3
   linarith
 
 /-- The mean of `log ∑ exp` is an integrable function of the parameters of the perturbation, and the

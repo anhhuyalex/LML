@@ -15,15 +15,17 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 Let `G` be a probability measure on a set of states, and let `A x t` and `B x t` be two energies of
 the state `x` that depend on a random parameter `t` with the law `γ`. Suppose that `A - B` is small
 in `L²(G ⊗ γ)`, that `exp A` and `exp B` are bounded in `L²(G ⊗ γ)`, and that the partition function
-`∫ exp B dG` is at least `κ > 0`. Then the mean free energy of `A` is not much smaller than that of
-`B`, and the mean replica averages of bounded observables are close. The energies need not be
+`∫ exp B dG` is at least `κ > 0`. Then the mean free energies of `A` and `B` are close, and so are
+the mean replica averages of bounded observables. The energies need not be
 bounded, and no lower bound for the partition function of `A` is needed.
 
 ## Main results
 
 * `MeasureTheory.integral_integral_abs_exp_sub_exp_le`: `𝔼 ∫ |exp A - exp B| dG ≤ 2 K ε`.
 * `MeasureTheory.integral_log_integral_exp_sub_le_of_integral_sq_le`:
-  `𝔼 log ∫ exp B dG - 𝔼 log ∫ exp A dG ≤ κ⁻¹ K ε`.
+  `𝔼 log ∫ exp B dG - 𝔼 log ∫ exp A dG ≤ κ⁻¹ K ε`, without a bound of `exp A`.
+* `MeasureTheory.abs_integral_log_integral_exp_sub_le_of_integral_sq_le`:
+  `|𝔼 log ∫ exp B dG - 𝔼 log ∫ exp A dG| ≤ 2 κ⁻¹ K ε`.
 * `MeasureTheory.abs_integral_integral_pi_tilted_sub_le_of_integral_sq_le`: the mean averages of an
   observable `|F| ≤ C` of `n` replicas differ by at most `4 n C κ⁻¹ K ε`.
 -/
@@ -95,6 +97,23 @@ theorem integral_integral_abs_exp_sub_exp_le (hK : 0 ≤ K) (hε : 0 ≤ ε)
   · rw [integral_add' h2 h1]
     linarith
 
+/-- The logarithm of a random partition function is integrable if the partition function is
+integrable and is bounded below by a positive constant, by `log κ ≤ log z ≤ z`. -/
+theorem integrable_log_integral_exp_of_ae_le (hκ : 0 < κ)
+    (hB : Integrable (fun p : X × T => Real.exp (B p.1 p.2)) (G.prod γ))
+    (hBκ : ∀ᵐ t ∂γ, κ ≤ ∫ x, Real.exp (B x t) ∂G) :
+    Integrable (fun t => Real.log (∫ x, Real.exp (B x t) ∂G)) γ := by
+  have hZ := hB.integral_prod_right
+  refine ((integrable_const |Real.log κ|).add hZ).mono'
+    hZ.aestronglyMeasurable.aemeasurable.log.aestronglyMeasurable ?_
+  filter_upwards [hBκ] with t ht
+  have h1 := Real.log_le_log hκ ht
+  have h2 := Real.log_le_self (hκ.le.trans ht)
+  have h3 := neg_abs_le (Real.log κ)
+  have h4 := abs_nonneg (Real.log κ)
+  simp only [Pi.add_apply, Real.norm_eq_abs, abs_le]
+  exact ⟨by linarith, by linarith⟩
+
 /-- **The mean free energy of `A` is not much smaller than that of `B`** if the energies are close
 in mean square. Only the partition function of `B` has to be bounded below. -/
 theorem integral_log_integral_exp_sub_le_of_integral_sq_le (hK : 0 ≤ K) (hε : 0 ≤ ε) (hκ : 0 < κ)
@@ -107,18 +126,7 @@ theorem integral_log_integral_exp_sub_le_of_integral_sq_le (hK : 0 ≤ K) (hε :
     (hAi : Integrable (fun t => Real.log (∫ x, Real.exp (A x t) ∂G)) γ) :
     ∫ t, Real.log (∫ x, Real.exp (B x t) ∂G) ∂γ - ∫ t, Real.log (∫ x, Real.exp (A x t) ∂G) ∂γ ≤
       κ⁻¹ * (K * ε) := by
-  have hZ := (hB.integrable (by norm_num)).integral_prod_right
-  -- the free energy of `B` is integrable, by `log κ ≤ log z ≤ z`
-  have hBi : Integrable (fun t => Real.log (∫ x, Real.exp (B x t) ∂G)) γ := by
-    refine ((integrable_const |Real.log κ|).add hZ).mono'
-      hZ.aestronglyMeasurable.aemeasurable.log.aestronglyMeasurable ?_
-    filter_upwards [hBκ] with t ht
-    have h1 := Real.log_le_log hκ ht
-    have h2 := Real.log_le_self (hκ.le.trans ht)
-    have h3 := neg_abs_le (Real.log κ)
-    have h4 := abs_nonneg (Real.log κ)
-    simp only [Pi.add_apply, Real.norm_eq_abs, abs_le]
-    exact ⟨by linarith, by linarith⟩
+  have hBi := integrable_log_integral_exp_of_ae_le hκ (hB.integrable (by norm_num)) hBκ
   obtain ⟨h1, h1'⟩ := integrable_and_integral_abs_sub_mul_exp_le hK hε hd hB hdε hBK
   have h2 := h1.integral_prod_right
   rw [← integral_sub hBi hAi]
@@ -150,6 +158,51 @@ theorem integral_log_integral_exp_sub_le_of_integral_sq_le (hK : 0 ≤ K) (hε :
     linarith
   · rw [integral_const_mul]
     exact mul_le_mul_of_nonneg_left h1' (inv_pos.2 hκ).le
+
+/-- **The mean free energies of `A` and `B` are close** if the energies are close in mean square.
+Only the partition function of `B` has to be bounded below. -/
+theorem abs_integral_log_integral_exp_sub_le_of_integral_sq_le (hK : 0 ≤ K) (hε : 0 ≤ ε)
+    (hκ : 0 < κ) (hd : MemLp (fun p : X × T => A p.1 p.2 - B p.1 p.2) 2 (G.prod γ))
+    (hA : MemLp (fun p : X × T => Real.exp (A p.1 p.2)) 2 (G.prod γ))
+    (hB : MemLp (fun p : X × T => Real.exp (B p.1 p.2)) 2 (G.prod γ))
+    (hdε : ∫ p : X × T, (A p.1 p.2 - B p.1 p.2) ^ 2 ∂G.prod γ ≤ ε ^ 2)
+    (hAK : ∫ p : X × T, Real.exp (A p.1 p.2) ^ 2 ∂G.prod γ ≤ K ^ 2)
+    (hBK : ∫ p : X × T, Real.exp (B p.1 p.2) ^ 2 ∂G.prod γ ≤ K ^ 2)
+    (hBκ : ∀ᵐ t ∂γ, κ ≤ ∫ x, Real.exp (B x t) ∂G)
+    (hAi : Integrable (fun t => Real.log (∫ x, Real.exp (A x t) ∂G)) γ) :
+    |∫ t, Real.log (∫ x, Real.exp (B x t) ∂G) ∂γ - ∫ t, Real.log (∫ x, Real.exp (A x t) ∂G) ∂γ| ≤
+      κ⁻¹ * (2 * K * ε) := by
+  have hκ' := (inv_pos.2 hκ).le
+  refine abs_le.2 ⟨?_, (integral_log_integral_exp_sub_le_of_integral_sq_le hK hε hκ hd hA hB hdε hBK
+    hBκ hAi).trans (mul_le_mul_of_nonneg_left (by nlinarith [mul_nonneg hK hε]) hκ')⟩
+  have hBi := integrable_log_integral_exp_of_ae_le hκ (hB.integrable (by norm_num)) hBκ
+  have hi := ((hA.integrable (by norm_num)).sub (hB.integrable (by norm_num))).abs
+  have h2 : Integrable (fun t => ∫ x, |Real.exp (A x t) - Real.exp (B x t)| ∂G) γ :=
+    hi.integral_prod_right
+  rw [neg_le, neg_sub, ← integral_sub hAi hBi]
+  refine (integral_mono_ae (hAi.sub hBi) (h2.const_mul κ⁻¹) ?_).trans ?_
+  · -- `log a - log b ≤ (a - b) / b`
+    filter_upwards [hBκ, (hA.integrable (by norm_num)).prod_left_ae,
+      (hB.integrable (by norm_num)).prod_left_ae] with t ht hiA hiB
+    have hZ : 0 < ∫ x, Real.exp (B x t) ∂G := hκ.trans_le ht
+    have hZA : 0 < ∫ x, Real.exp (A x t) ∂G := integral_exp_pos hiA
+    have h3 : 0 ≤ ∫ x, |Real.exp (A x t) - Real.exp (B x t)| ∂G :=
+      integral_nonneg fun _ => abs_nonneg _
+    simp only [Pi.sub_apply]
+    calc _ = Real.log ((∫ x, Real.exp (A x t) ∂G) / ∫ x, Real.exp (B x t) ∂G) :=
+          (Real.log_div hZA.ne' hZ.ne').symm
+      _ ≤ (∫ x, Real.exp (A x t) ∂G) / (∫ x, Real.exp (B x t) ∂G) - 1 :=
+          Real.log_le_sub_one_of_pos (div_pos hZA hZ)
+      _ = (∫ x, Real.exp (B x t) ∂G)⁻¹ * ∫ x, (Real.exp (A x t) - Real.exp (B x t)) ∂G := by
+          rw [integral_sub hiA hiB]
+          field_simp
+      _ ≤ (∫ x, Real.exp (B x t) ∂G)⁻¹ * ∫ x, |Real.exp (A x t) - Real.exp (B x t)| ∂G :=
+          mul_le_mul_of_nonneg_left ((le_abs_self _).trans abs_integral_le_integral_abs)
+            (inv_pos.2 hZ).le
+      _ ≤ _ := mul_le_mul_of_nonneg_right (inv_anti₀ hκ ht) h3
+  · rw [integral_const_mul]
+    exact mul_le_mul_of_nonneg_left (integral_integral_abs_exp_sub_exp_le hK hε hd hA hB hdε hAK
+      hBK) hκ'
 
 /-- **The mean replica averages for `A` and `B` are close** if the energies are close in mean
 square. Only the partition function of `B` has to be bounded below. -/

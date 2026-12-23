@@ -17,21 +17,21 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredC
 Let the number `N` of spins of perturbed perceptrons tend to infinity, and let the joint arrays of
 the overlaps, of the empirical covariances and of the cavity corrections converge to a law for which
 the last two are deterministic functions of the overlaps. This is the conclusion of
-`RestoredCovariance.lean`. Then the increment of the mean free energy for one more spin is at least
-the Ising entropy of the quantile path of the overlap, up to `o(1)`.
+`RestoredCovariance.lean`. Then the increment of the mean free energy for one more spin converges to
+`log 2` plus the Ising entropy of the quantile path of the overlap.
 
-The increment is at least the free energy of a fresh spin in a Gaussian cavity field, up to an error
-that is controlled by the mean square of the cavity correction minus its limit
-(`SpinIncrement.lean`). This mean square tends to `0`, because the correction converges to a
-constant. The fresh spin is evaluated in `FreshSpin.lean`.
+The increment is the free energy of a fresh spin in a Gaussian cavity field, up to an error that is
+controlled by the mean square of the cavity correction minus its limit (`SpinIncrement.lean`). This
+mean square tends to `0`, because the correction converges to a constant. The fresh spin is
+evaluated in `FreshSpin.lean`.
 
 ## Main results
 
 * `SpinGlasses.tendsto_integral_sq_cavity_correction_sub`: the mean square of the cavity correction
   minus its limit tends to `0`.
-* `SpinGlasses.exists_tendsto_isingEntropy_le_cavity_field`: the limit of the free energy of the
+* `SpinGlasses.exists_tendsto_isingEntropy_eq_cavity_field`: the limit of the free energy of the
   last spin in its cavity field, for every activation with a bounded derivative.
-* `SpinGlasses.eventually_isingEntropy_le_spin_increment`: the lower bound for the increment.
+* `SpinGlasses.exists_tendsto_isingEntropy_eq_spin_increment`: the limit of the increment.
 * `SpinGlasses.exists_forall_neg_le_meanLogZ_succ_spin_sub`: a lower bound that is uniform in all
   parameters.
 
@@ -111,9 +111,9 @@ theorem tendsto_integral_sq_cavity_correction_sub {ι : Type*} {l : Filter ι} {
 derivative. If the arrays of the overlaps and of the empirical covariances converge, if the
 covariance is in the limit a nondecreasing function `a` of the overlap `R`, and if the last spin is
 in the limit exchangeable with the old ones, then the mean of `log ⟨cosh⟩` of the cavity field
-converges to a number `L`, and the Ising entropy of the quantile path of the overlap is at most
+converges to a number `L`, and the Ising entropy of the quantile path of the overlap is
 `L + (𝔼 R a(R) - a 1) / 2`. -/
-theorem exists_tendsto_isingEntropy_le_cavity_field {ι : Type*} {l : Filter ι} [l.NeBot]
+theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι} [l.NeBot]
     {N M : ι → ℕ} (hN : Tendsto N l atTop) {r : ℝ} (hr : ∀ i, (M i : ℝ) / N i ≤ r) {f : ℝ → ℝ}
     (hfm : Measurable f) {D₁ : ℝ} (hD₁ : ∀ x, |deriv f x| ≤ D₁) {s s' : ι → ℝ} {y : ι → ℕ → ℝ}
     {Λ : ι → ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))}
@@ -145,7 +145,7 @@ theorem exists_tendsto_isingEntropy_le_cavity_field {ι : Type*} {l : Filter ι}
           ∂(Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, s i, y i, σ, z]))
         ∂(Measure.pi fun _ : Fin (M i) => gaussianReal 0 1)
           ∂(patternLaw[M i, N i].prod tensorField[N i])) l (𝓝 L) ∧
-      isingEntropy p ≤ ((L + (∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) - a 1) / 2 : ℝ) :
+      isingEntropy p = ((L + (∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) - a 1) / 2 : ℝ) :
         EReal) := by
   have hGm (i : ι) := measurable_count_tilted
     (fun (z : disorder[M i, N i]) (σ : Fin (N i) → ℤˣ) => energy[N i, f, s i, y i, σ, z])
@@ -167,7 +167,7 @@ theorem exists_tendsto_isingEntropy_le_cavity_field {ι : Type*} {l : Filter ι}
       cavity[N i, f, x.2, x.1, t] =
         ((√(N i : ℝ))⁻¹ • fun b => deriv f patternField[N i, x.2, x.1.1 b]) ⬝ᵥ t := by
     rw [smul_dotProduct, smul_eq_mul]
-  have fresh := exists_tendsto_isingEntropy_le_of_fresh_spin (l := l) hqm
+  have fresh := exists_tendsto_isingEntropy_eq_of_fresh_spin (l := l) hqm
     (v := (r * (D₁ * D₁)).toNNReal) (fun i x => ?_)
     (μ := fun i => patternLaw[M i, N i].prod tensorField[N i]) hG'
     (P := fun i => Measure.pi fun _ : Fin (M i) => gaussianReal 0 1) hgm (fun i => ?_)
@@ -226,8 +226,10 @@ theorem exists_tendsto_isingEntropy_le_cavity_field {ι : Type*} {l : Filter ι}
       · simp only [dotProduct]; fun_prop
       · simp only [dotProduct]; fun_prop
 
-/-- **The increment of the free energy in the number of spins is at least the Ising entropy.** -/
-theorem eventually_isingEntropy_le_spin_increment {ι : Type*} {l : Filter ι} [l.NeBot]
+/-- **The increment of the free energy in the number of spins converges to the Ising entropy**
+of the quantile path `p` of the overlap, plus `log 2`. In particular the entropy of `p` is finite.
+-/
+theorem exists_tendsto_isingEntropy_eq_spin_increment {ι : Type*} {l : Filter ι} [l.NeBot]
     {N M : ι → ℕ} (hN0 : ∀ i, N i ≠ 0) (hN : Tendsto N l atTop) {r : ℝ}
     (hr : ∀ i, (M i : ℝ) / N i ≤ r) {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f)
     {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i) (hs' : ∀ i, 0 ≤ s' i)
@@ -248,13 +250,13 @@ theorem eventually_isingEntropy_le_spin_increment {ι : Type*} {l : Filter ι} [
     (hac : c + a 1 = ∫ x, x * a x ∂(Γ : Measure (ℕ → ℕ → ℝ)).map (fun R => R 0 1))
     (haΛ : ∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), ∀ k,
       (∀ k', k ≠ k' → (X.1 k k').2 = a (X.1 k k').1) ∧ (X.1 k k).2 = a 1 ∧ X.2 k = c)
-    {p : ℝ → ℝ} (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ i in l, isingEntropy p ≤
-      ((∫ z, Real.log (∑ σ : Fin (N i + 1) → ℤˣ,
+    {p : ℝ → ℝ} (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
+    ∃ S : ℝ, isingEntropy p = S ∧ Tendsto (fun i =>
+      ∫ z, Real.log (∑ σ : Fin (N i + 1) → ℤˣ,
             Real.exp energy[N i + 1, f, s' i, y i, σ, z])
               ∂(patternLaw[M i, N i + 1].prod tensorField[N i + 1]) -
           ∫ z, Real.log (∑ σ : Fin (N i) → ℤˣ, Real.exp energy[N i, f, s i, y i, σ, z])
-            ∂(patternLaw[M i, N i].prod tensorField[N i]) - Real.log 2 + ε : ℝ) : EReal) := by
+            ∂(patternLaw[M i, N i].prod tensorField[N i]) - Real.log 2) l (𝓝 S) := by
   have hf1 : ContDiff ℝ 2 (deriv f) := (contDiff_succ_iff_deriv (n := 2).1 hf).2.2
   obtain ⟨D₁, hD₁⟩ := hfc.deriv.exists_bound_of_continuous hf1.continuous
   simp only [Real.norm_eq_abs] at hD₁
@@ -272,7 +274,7 @@ theorem eventually_isingEntropy_le_spin_increment {ι : Type*} {l : Filter ι} [
   have hδ := ((hms.add (tendsto_inv_atTop_nhds_zero_nat.comp hN)).sqrt.add
     (hss.abs.add hsN)).const_mul C
   simp only [comp_apply, abs_zero, add_zero, Real.sqrt_zero, mul_zero] at hδ
-  obtain ⟨L, hL, hS⟩ := exists_tendsto_isingEntropy_le_cavity_field hN hr hf.continuous.measurable
+  obtain ⟨L, hL, hS⟩ := exists_tendsto_isingEntropy_eq_cavity_field hN hr hf.continuous.measurable
     hD₁ hΛ hlim hΓ hΛΓ ha ha0 (haΛ.mono fun X hX k => ⟨(hX k).1, (hX k).2.1⟩) hp hδ
       fun i F A hF => (key i).2 F A hF
   have hint : ∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) - a 1 = c := by
@@ -280,11 +282,11 @@ theorem eventually_isingEntropy_le_spin_increment {ι : Type*} {l : Filter ι} [
     rw [integral_map (Measurable.aemeasurable (by fun_prop)) (by fun_prop)] at hac
     linarith
   rw [hint] at hS
-  filter_upwards [hL.eventually_const_lt (sub_lt_self L (half_pos hε)),
-    hδ.eventually_lt_const (half_pos hε)] with i hi hδi
-  refine hS.trans (EReal.coe_le_coe_iff.2 ?_)
-  have h1 := (key i).1
-  linarith
+  refine ⟨_, hS, ?_⟩
+  have h1 := (squeeze_zero_norm (fun i => (key i).1) hδ).add ((hL.const_add (c / 2)))
+  rw [show 0 + (c / 2 + L) = L + c / 2 by ring] at h1
+  refine h1.congr fun i => ?_
+  ring
 
 /-- One more spin decreases the mean of `log ∑ exp` by at most a constant. -/
 theorem exists_forall_neg_le_meanLogZ_succ_spin_sub {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
@@ -295,10 +297,9 @@ theorem exists_forall_neg_le_meanLogZ_succ_spin_sub {f : ℝ → ℝ} (hf : Cont
   obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hfc hr
   obtain ⟨D, hD⟩ := hfc.exists_forall_abs_deriv_deriv_sub_mul_deriv_le (hf.of_le (by norm_num))
   refine ⟨C * (√((r * D) ^ 2 + 1) + (1 + 1)), fun N M hN hMN s s' hs hs' hss hsN y hy => ?_⟩
-  have h := (hC N M hN hMN s s' hs hs' y hy 0 (by simpa using hr)
-    (√((r * D) ^ 2 + 1) + (1 + 1)) ?_).1
-  · refine le_trans ?_ h
-    have hcosh : 0 ≤ ∫ z, ∫ t, Real.log (∫ σ : Fin N → ℤˣ, Real.cosh ((√(N : ℝ))⁻¹ *
+  have h := (abs_le.1 (hC N M hN hMN s s' hs hs' y hy 0 (by simpa using hr)
+    (√((r * D) ^ 2 + 1) + (1 + 1)) ?_).1).1
+  · have hcosh : 0 ≤ ∫ z, ∫ t, Real.log (∫ σ : Fin N → ℤˣ, Real.cosh ((√(N : ℝ))⁻¹ *
         ((fun a => deriv f patternField[N, σ, Prod.fst z a]) ⬝ᵥ t))
           ∂(Measure.count.tilted fun σ : Fin N → ℤˣ => energy[N, f, s, y, σ, z]))
             ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)

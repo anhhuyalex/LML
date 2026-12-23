@@ -29,11 +29,11 @@ Not needed to call M12 finished: the rate and the CLT at h = 0 for 1/4 ≤ β² 
 
 The number in brackets is the item under “Results to aim for after M14”.
 
-- [ ] **1. Capacity upper bound, general statement \[1\] (S).** The best return: it follows from three existing lemmas, and we found no earlier statement of it.
+- [x] **1. Capacity upper bound, general statement \[1\].** Done 23 December (`CapacityUpperBound.lean`, `CapacityBelowFirstMoment.lean`). If the replica-symmetric value at some r ≥ 0 is negative, a solution exists with probability at most A e^(−N/A), for all M ≥ αN. For every measurable C with ∫\_C x dγ ≠ 0 this holds at some density strictly below the first-moment threshold; for the half-space at margin 0, at some α < 1. Random-sign patterns are covered when the boundary of C is null. The proof gives no numerical value (step 6).
 - [x] **2. Literature check (S).** Done 23 December. AT(α) agrees term by term with Bolthausen–Nakajima–Sun–Xu ([arXiv:2111.02855](https://arxiv.org/abs/2111.02855), Eq. (3.18)) and, for the half-space at margin 0, with Obuchi–Kabashima ([arXiv:0910.2281](https://arxiv.org/abs/0910.2281), Eq. (34) at n = 0). A limited search found no proof of steps 4, 5 or 9. Read [arXiv:2610.39141](https://arxiv.org/abs/2610.39141) before claiming that they are new.
-- [ ] **3. Entropy equality \[4\] (S).** A short proof that completes OpenAI’s Proposition 7.2.
-- [ ] **4. AT(α) > 1 rules out a constant minimizer \[2\] (M).** Adds second variations of the recursions, which the Parisi-measure work of Phase 3b can reuse.
-- [ ] **5. Limiting overlaps minimize the formula \[3\] (M).** Turns the free-energy formula into a statement about typical configurations.
+- [x] **3. Entropy equality \[4\].** Done 23 December: the spin increments converge to S(p). The theorems with `_le_` in their names became equalities: `isingEntropy_eq_of_tendsto_isingFieldFunctional`, `exists_tendsto_isingEntropy_eq_of_fresh_spin`, `exists_tendsto_isingEntropy_eq_spin_increment`. Older notes below use the old names.
+- [x] **4. AT(α) > 1 rules out a constant minimizer \[2\].** Done 23 December (`ReplicaSymmetricInstability.lean`): `perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt`, for measurable f of bounded oscillation and every r ≥ 0; the second replica-symmetric equation is not needed. The second variations hold for paths with any number of steps (`RecursionSecondVariation.lean`, `StepPathSecondVariation.lean`), so Phase 3b can reuse them. Not covered: the hard half-space, where f = −∞ on a half-line.
+- [ ] **5. Limiting overlaps minimize the formula \[3\] (M).** In progress. Turns the free-energy formula into a statement about typical configurations. The paper proof is written: it holds for the perturbed model, along system sizes of density one, for smooth f with compact support.
 - [ ] **6. Certified numbers \[1\] (M).** The capacity bound 0.8331, and one case where replica symmetry fails. This starts the interval-arithmetic library that other parts of the roadmap need.
 - [ ] **7. Random activations \[7\] (M).** Known on paper, but the first step towards learning with labels.
 - [ ] **8. Large deviations of the pattern fields \[6\] (M–L).** Known on paper. Reuses Gärtner–Ellis and adds differentiability of the limit in f.
@@ -208,15 +208,15 @@ Notes:
 
 - **Known?** Not found for the perceptron. Fu–Sohn say that they do not identify optimizers.
 - **Closest result.** [Chen–Mourrat](https://arxiv.org/abs/2311.08980): for vector spin glasses, limiting overlap laws are critical points of the functional, up to a small perturbation. Here they would be minimizers. When the interaction is convex, [the Parisi measure is unique](https://arxiv.org/abs/2504.15818).
-- **Lean.** None found. LML has the inputs (`exists_tendsto_isingEntropy_le_of_fresh_spin`, the limit theorem), and for generic mixed p-spin models it has convergence of the overlap law (Panchenko §3.7).
+- **Lean.** None found. LML has the inputs (`exists_tendsto_isingEntropy_eq_of_fresh_spin`, the limit theorem), and for generic mixed p-spin models it has convergence of the overlap law (Panchenko §3.7).
 
 ### 4. Entropy equality
 
-**Statement.** S(p) equals the limit of the spin increments. Only S(p) ≤ lim is proved now. The missing half is the easy one: S(p) is a supremum over step fields, and the approximating fields are step fields.
+**Statement.** S(p) equals the limit of the spin increments. Both halves are proved (23 December). The half that was missing is the easy one: S(p) is a supremum over step fields, and the approximating fields are step fields.
 
 - **Known?** Yes: OpenAI, Proposition 7.2.
 - **Closest results.** OpenAI presents it as the analogue of relations in Chen–Mourrat (2025, Propositions 7.2–7.3) and [Chen–Issa–Mourrat](https://arxiv.org/abs/2606.16636) (Theorem 6.1) for Gaussian spin glasses.
-- **Lean.** The hard half is in LML (`isingEntropy_le_of_tendsto_isingFieldFunctional`). The equality would be the first complete version we know of.
+- **Lean.** In LML: `isingEntropy_eq_of_tendsto_isingFieldFunctional` and `exists_tendsto_isingEntropy_eq_spin_increment`.
 
 ### 5. Hard constraints
 

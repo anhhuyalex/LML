@@ -24,7 +24,7 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 - [x] **1. Freeze the statements (S).** Done 23 December: `docs/Gardner_G4_second_reading.md`, section B1.
 - [ ] **2. Sphere: statement and upper bound \[G1, G2\] (S).** Both follow quickly from Theorem 3.3.2 of Volume I, which is in LML.
 - [ ] **3. Hopfield: limits of the overlaps and the free energy \[H1, H2\] (S–M).** Turns the finished chapter 4, which stops at approximate equations, into a formula.
-- [ ] **4. Cube: upper bound at every density, and emptiness at some density below 1 \[C1\] (S).** The same work as step 1 of the extensions in the M14 plan. Do it once.
+- [x] **4. Cube: upper bound at every density, and emptiness at some density below 1 \[C1\].** Done 23 December, with exponential probability bounds, together with step 1 of the extensions in the M14 plan (`CapacityUpperBound.lean`, `CapacityBelowFirstMoment.lean`).
 
 ### The main result
 
@@ -147,7 +147,7 @@ The convexity argument for the sphere does not apply, because an average of two 
 
 | Stage | Work | Size | Done when |
 | --- | --- | --- | --- |
-| C1 Upper bound | For every α: the count is at most the replica-symmetric value for each penalty. Corollary: S\_N is empty with high probability for some α < 1 | S | Both proved; shared with the M14 plan |
+| C1 Upper bound | Done 23 December. For every α: the count is at most the replica-symmetric value for each penalty. Corollary: S\_N is empty with high probability for some α < 1 | S | Both proved; shared with the M14 plan |
 | C2 Bounded penalties | Replica-symmetric formula for bounded measurable u, with α₀ depending only on the bound on \|u\| | M, after the AMP extension | Removes the derivative bounds in LML’s small-α theorem |
 | C3 Half-spaces | The target: concentration of log \|S\_N\| when the penalty is infinite, then the second-moment bound | L | The target |
 | C4 Random signs | Entries ±1 instead of Gaussian. Volume II also treats this **\[check\]** | M | The same limit |
