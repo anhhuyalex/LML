@@ -3302,8 +3302,10 @@ the Taylor expansion (11.31)--(11.46) (heuristic), binary noise in state evoluti
 Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
 
 ### Chapter 12, AMP and state evolution (lines 5570--6606)
-- P (12.3)--(12.5): `(A A)_{ii} -> 1` for a GOE matrix.
-- P Theorem 17 (12.10)--(12.11) from `tendsto_measureReal_ampField_goeAction` at zero spike.
+- Covered, no new theorem (blueprint `rem:inference-zk:amp-covered`): (12.3)--(12.5) is the law of
+  large numbers; Theorem 17 (12.10)--(12.11) is zero spike in
+  `tendsto_measureReal_ampField_goeAction`; (12.81)--(12.82) is `integral_norm_sub_sq_condExp_le`;
+  (12.85) is the Nishimori identity.
 - P (12.15), (12.48): joint state evolution of two iterates (not in the current theorem: needs the
   covariance between times). Largest open item of this chapter.
 - (12.49)--(12.55): the sufficient direction is done by the existing
@@ -3311,8 +3313,7 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
   no new theorem). Open: `g` increasing and convex, hence the converse.
 - P (12.56)--(12.62): `b_t = beta (1 - q_t)`; AT form of the criterion (the source omits `beta^2`).
 - O (12.63)--(12.65): 1RSB state evolution, cited.
-- P (12.66)--(12.76): change of variables for the spike; (12.81)--(12.84) posterior mean minimises the
-  mean squared error and Gaussian denoiser (R where present); Theorem 18 (R).
+- P (12.66)--(12.76): change of variables for the spike; (12.83)--(12.84) Gaussian denoiser.
 - P (12.87)--(12.96): symmetric embedding of the Wishart/rectangular recursions (12.130)--(12.134).
 - P (12.101)--(12.103), (12.108)--(12.110): mutual information identity, AMP mean squared error limit.
 - O (12.111)--(12.115): the area-theorem argument is not rigorous as written; its conclusion is

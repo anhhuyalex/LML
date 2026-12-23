@@ -469,6 +469,15 @@ spiked matrix converges to this value, and that the iteration converges to the e
 not formalized.
 \end{remark}
 
+\begin{remark}[Items of Chapter~12 covered by earlier theorems]\label{rem:inference-zk:amp-covered}
+Theorem~17, (12.10)--(12.11), is the case of zero spike of
+Theorem~\ref{thm:inference-zk:amp-state-evolution}. The identity $(AA)_{ii}\to1$ behind
+(12.3)--(12.5) is the law of large numbers for the squares of a row. That the posterior mean
+minimises the mean squared error, (12.81)--(12.82), is
+\texttt{ProbabilityTheory.integral\_norm\_sub\_sq\_condExp\_le}, and the Nishimori identity
+(12.85) is Theorem~\ref{thm:inference-zk:nishimori}. None of these is restated.
+\end{remark}
+
 \section{Chapter 14: The random subcube model}
 
 \begin{lemma}[Whether one of many independent samples hits a set]\label{lem:inference-zk:pi-hitting}
