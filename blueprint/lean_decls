@@ -12410,3 +12410,11 @@ Matrix.trace_inv_mul_sub_smul_one_sq
 Matrix.mul_inv_mul_sub_smul_one_mul
 Matrix.mul_inv_mul_sub_smul_one_sq_mul
 Matrix.inv_transpose_mul_self_add_mul_transpose_of_svd
+TauCeti.gaussianHermiteHilbertBasis
+Polynomial.derivative_hermite
+TauCeti.integral_aeval_hermite_mul_add_mul_gaussianReal
+TauCeti.prox
+TauCeti.eq_prox_iff
+TauCeti.lipschitzWith_prox
+Matrix.invOf_fromBlocks₁₁_eq
+Matrix.invOf_fromBlocks₂₂_eq

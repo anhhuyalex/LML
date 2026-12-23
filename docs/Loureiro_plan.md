@@ -4,7 +4,7 @@ Source: [SpinGlasses_Loureiro_source_text.md](SpinGlasses_Loureiro_source_text.m
 [portkey_autoformalization_prompt.md](portkey_autoformalization_prompt.md). Blueprint chapter:
 `blueprint/src/chapters/inference_loureiro.tex` (to be written; input after the two Zdeborova chapters).
 
-Every statement of the notes gets one of three outcomes in the blueprint: a link to existing Lean code, a new proof, or
+Every item of this plan appears in the blueprint chapter, with links to existing declarations. Every statement of the notes gets one of three outcomes in the blueprint: a link to existing Lean code, a new proof, or
 a remark saying why it is not formalized (heuristic derivation, simulation, or cited result with no proof in the notes).
 
 ## What already exists (link, do not reprove)
