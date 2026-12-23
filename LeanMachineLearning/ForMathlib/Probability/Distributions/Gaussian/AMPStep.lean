@@ -15,7 +15,7 @@ the queries do not depend on later noises.
 
 ## Main results
 
-* `ProbabilityTheory.norm_ampField_succ_sub_div_le`: the Onsager term cancels the component of the
+* `ProbabilityTheory.norm_ampMemField_succ_sub_div_le`: the Onsager term cancels the component of the
   noise along the earlier queries.
 * `ProbabilityTheory.ampQuery_eq_of_recursion`: the queries do not look ahead.
 -/
@@ -33,18 +33,19 @@ namespace ProbabilityTheory
 
 section Step
 
-variable {ι : Type*} [Fintype ι] {lam B : ℝ} {f f' : ℕ → ι → ℝ → ℝ}
+variable {ι : Type*} [Fintype ι] {lam B : ℝ} {f : ∀ k, ι → (Fin k → ℝ) → ℝ}
+  {f' : ∀ k, ι → (Fin k → ℝ) → Fin k → ℝ}
 
 /-- A bounded denoiser gives a drive of norm at most `√N B`. -/
-theorem norm_ampDrive_le {k : ℕ} (hB : ∀ i x, |f k i x| ≤ B) (h : EuclideanSpace ℝ ι) :
-    ‖ampDrive f k h‖ ≤ √(Fintype.card ι) * B := by
+theorem norm_ampMemDrive_le {k : ℕ} (hB : ∀ i x, |f k i x| ≤ B)
+    (h : ℕ → EuclideanSpace ℝ ι) : ‖ampMemDrive f h k‖ ≤ √(Fintype.card ι) * B := by
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
-  · simp [Subsingleton.elim (ampDrive f k h) 0]
+  · simp [Subsingleton.elim (ampMemDrive f h k) 0]
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB i₀ 0)
   rw [EuclideanSpace.norm_eq, Real.sqrt_le_left (by positivity), mul_pow,
     Real.sq_sqrt (by positivity), ← nsmul_eq_mul]
   refine sum_le_card_nsmul _ _ _ fun i _ => ?_
-  rw [ampDrive_apply, Real.norm_eq_abs]
+  rw [Real.norm_eq_abs]
   exact pow_le_pow_left₀ (abs_nonneg _) (hB _ _) 2
 
 /-- The remainder of the decomposition of the noise is small when the fresh noises are almost
@@ -93,52 +94,54 @@ private theorem norm_noise_remainder_le {q g : ℕ → EuclideanSpace ℝ ι} {r
 
 /-- The exact form of one step of the iteration written in the answers: the Onsager term cancels
 the component of the noise along the earlier queries. -/
-private theorem ampField_succ_sub_eq {v : EuclideanSpace ℝ ι} {w g : ℕ → EuclideanSpace ℝ ι}
-    {k : ℕ} (hw : ∀ j ≤ k, ampQuery lam f f' v w j ≠ 0 → w j = g j -
+private theorem ampMemField_succ_sub_eq {v : EuclideanSpace ℝ ι}
+    {w g : ℕ → EuclideanSpace ℝ ι} {k : ℕ}
+    (hw : ∀ j ≤ k, ampQuery lam f f' v w j ≠ 0 → w j = g j -
         ∑ l ∈ range j, ⟪ampQuery lam f f' v w l, g j⟫ • ampQuery lam f f' v w l +
       (√2 - 1) • ⟪ampQuery lam f f' v w j, g j⟫ • ampQuery lam f f' v w j +
       ∑ l ∈ range j, ⟪w l, ampQuery lam f f' v w j⟫ • ampQuery lam f f' v w l) :
     let q := ampQuery lam f f' v w
-    let h := ampField lam f f' (answerAction w) v
-    let m := fun j => ampDrive f j (h j)
+    let h := ampMemField lam f f' (answerAction w) v
+    let m := fun j => ampMemDrive f h j
     let N : ℝ := Fintype.card ι
     let r := fun j => ⟪q j, m k⟫ / √N
-    let b := N⁻¹ * ∑ i, f' k i (h k i)
+    let b := fun j : Fin k => N⁻¹ * ∑ i, f' k i (fun a => h (a + 1) i) j
     h (k + 1) - ((√lam / N * ⟪v, m k⟫) • v + ∑ j ∈ range (k + 1), r j • g j) =
-      (∑ i ∈ range k, (⟪g i, m k⟫ / N - b * (⟪q i, m (k - 1)⟫ / √N)) • (√N • q i)) +
+      (∑ i ∈ range k, (⟪g i, m k⟫ / N - ∑ j, b j * (⟪q i, m j⟫ / √N)) • (√N • q i)) +
       (√N)⁻¹ • (∑ j ∈ range (k + 1), ⟪q j, m k⟫ • ((√2 - 1) • ⟪q j, g j⟫ • q j -
           ∑ l ∈ range j, ⟪q l, g j⟫ • q l) -
         ∑ i ∈ range k, (∑ l ∈ range (i + 1), ⟪q l, g i⟫ * ⟪q l, m k⟫) • q i) := by
   intro q h m N r b
-  have hq : q = gramSchmidtNormed ℝ m := ampQuery_def w
-  have hA : answerAction w k (ampHistory lam f f' (answerAction w) v k) =
+  have hq : q = gramSchmidtNormed ℝ m := rfl
+  have hA : answerAction w k (ampMemHistory lam f f' (answerAction w) v k) =
       (√N)⁻¹ • ∑ j ∈ range (k + 1), ⟪q j, m k⟫ • w j := by
     rw [answerAction_apply, smul_sum]
     refine sum_congr rfl fun j hj => ?_
     have hj' : j ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hj)
-    rw [gramSchmidtNormed_congr (f' := m) fun i hi => ampHistory_of_le (hi.trans hj'),
-      ampHistory_of_le le_rfl, ← hq, smul_smul, inv_mul_eq_div]
-  have hons : (if k = 0 then 0 else b • m (k - 1)) =
-      ∑ i ∈ range k, (b * ⟪q i, m (k - 1)⟫) • q i := by
-    split_ifs with hk
-    · simp [hk]
-    · have h1 := sum_inner_gramSchmidtNormed_smul (f := m) (k := k - 1) (n := k) (by omega)
-      rw [← hq] at h1
-      conv_lhs => rw [← h1]
+    rw [gramSchmidtNormed_congr (f' := m) fun i hi => ite_eq_left (hi.trans hj'),
+      ite_eq_left le_rfl, ← hq, smul_smul, inv_mul_eq_div]
+  have hons : ∑ j : Fin k, b j • m j =
+      ∑ i ∈ range k, (∑ j : Fin k, b j * ⟪q i, m j⟫) • q i := by
+    have h1 (j : Fin k) : b j • m j = ∑ i ∈ range k, (b j * ⟪q i, m j⟫) • q i := by
+      have h2 := sum_inner_gramSchmidtNormed_smul (f := m) (k := (j : ℕ)) (n := k) j.isLt
+      rw [← hq] at h2
+      conv_lhs => rw [← h2]
       rw [smul_sum]
       exact sum_congr rfl fun i _ => smul_smul _ _ _
+    simp only [h1, sum_smul]
+    exact sum_comm
   have hdec := sum_inner_smul_answers (q := q) (g := g) (w := w) (m := m k) (k := k)
     (fun i j hij => inner_ampQuery_of_ne _ hij)
     (by rw [hq]; exact sum_inner_gramSchmidtNormed_smul k.lt_succ_self) hw
-  have hstep : h (k + 1) = answerAction w k (ampHistory lam f f' (answerAction w) v k) +
-      (√lam / N * ⟪v, m k⟫) • v - if k = 0 then 0 else b • m (k - 1) := ampField_succ k
+  have hstep : h (k + 1) = answerAction w k (ampMemHistory lam f f' (answerAction w) v k) +
+      (√lam / N * ⟪v, m k⟫) • v - ∑ j : Fin k, b j • m j := ampMemField_succ k
   have hr : ∑ j ∈ range (k + 1), r j • g j =
       (√N)⁻¹ • ∑ j ∈ range (k + 1), ⟪q j, m k⟫ • g j := by
     rw [smul_sum]
     exact sum_congr rfl fun j _ => by rw [smul_smul, inv_mul_eq_div]
-  have hs : ∑ i ∈ range k, (⟪g i, m k⟫ / N - b * (⟪q i, m (k - 1)⟫ / √N)) • (√N • q i) =
+  have hs : ∑ i ∈ range k, (⟪g i, m k⟫ / N - ∑ j, b j * (⟪q i, m j⟫ / √N)) • (√N • q i) =
       (√N)⁻¹ • ∑ i ∈ range k, ⟪g i, m k⟫ • q i -
-        ∑ i ∈ range k, (b * ⟪q i, m (k - 1)⟫) • q i := by
+        ∑ i ∈ range k, (∑ j : Fin k, b j * ⟪q i, m j⟫) • q i := by
     rw [smul_sum, ← sum_sub_distrib]
     refine sum_congr rfl fun i _ => ?_
     have hN : √N ≠ 0 ∨ q i = 0 := by
@@ -150,7 +153,10 @@ private theorem ampField_succ_sub_eq {v : EuclideanSpace ℝ ι} {w g : ℕ → 
         exact Subsingleton.elim _ _
     rcases hN with hN | h0
     · have hsq : N = √N * √N := (Real.mul_self_sqrt (Nat.cast_nonneg _)).symm
-      rw [smul_smul, smul_smul, ← sub_smul]
+      have hb : ∑ j, b j * (⟪q i, m j⟫ / √N) = (∑ j, b j * ⟪q i, m j⟫) / √N := by
+        rw [sum_div]
+        exact sum_congr rfl fun j _ => (mul_div_assoc _ _ _).symm
+      rw [hb, smul_smul, smul_smul, ← sub_smul]
       congr 1
       nth_rewrite 1 [hsq]
       field_simp
@@ -159,36 +165,35 @@ private theorem ampField_succ_sub_eq {v : EuclideanSpace ℝ ι} {w g : ℕ → 
   module
 
 /-- **One step of state evolution, deterministic form.** The normalised distance of the next
-iterate to `c v + ∑ r j g j` is controlled by the error in the Onsager coefficient and by the
+iterate to `c v + ∑ r j g j` is controlled by the error in the Onsager coefficients and by the
 overlaps of the queries with the fresh noises. -/
-theorem norm_ampField_succ_sub_div_le [Nonempty ι]
+theorem norm_ampMemField_succ_sub_div_le [Nonempty ι]
     {v : EuclideanSpace ℝ ι} {w g : ℕ → EuclideanSpace ℝ ι} {k : ℕ} (hBk : ∀ i x, |f k i x| ≤ B)
     (hw : ∀ j ≤ k, ampQuery lam f f' v w j ≠ 0 → w j = g j -
         ∑ l ∈ range j, ⟪ampQuery lam f f' v w l, g j⟫ • ampQuery lam f f' v w l +
       (√2 - 1) • ⟪ampQuery lam f f' v w j, g j⟫ • ampQuery lam f f' v w j +
       ∑ l ∈ range j, ⟪w l, ampQuery lam f f' v w j⟫ • ampQuery lam f f' v w l) :
     let q := ampQuery lam f f' v w
-    let h := ampField lam f f' (answerAction w) v
-    let m := fun j => ampDrive f j (h j)
+    let h := ampMemField lam f f' (answerAction w) v
+    let m := fun j => ampMemDrive f h j
     let N : ℝ := Fintype.card ι
     ‖h (k + 1) - ((√lam / N * ⟪v, m k⟫) • v +
         ∑ j ∈ range (k + 1), (⟪q j, m k⟫ / √N) • g j)‖ / √N ≤
-      (∑ i ∈ range k, |⟪g i, m k⟫ / N -
-          (N⁻¹ * ∑ i, f' k i (h k i)) * (⟪q i, m (k - 1)⟫ / √N)|) +
+      (∑ i ∈ range k, |⟪g i, m k⟫ / N - ∑ j : Fin k,
+          (N⁻¹ * ∑ i, f' k i (fun a => h (a + 1) i) j) * (⟪q i, m j⟫ / √N)|) +
       2 * B * ∑ j ∈ range (k + 1), ∑ l ∈ range (j + 1), |⟪q l, g j⟫ / √N| := by
   intro q h m N
   have hN : 0 < √N := by
     have : (0 : ℝ) < N := by simpa [N] using Fintype.card_pos
     positivity
   have hq (j : ℕ) : ‖q j‖ ≤ 1 := by
-    simp only [q, ampQuery_def]
     exact norm_gramSchmidtNormed_le j
-  have hmk : ‖m k‖ ≤ √N * B := norm_ampDrive_le hBk _
+  have hmk : ‖m k‖ ≤ √N * B := norm_ampMemDrive_le hBk _
   have hr (j : ℕ) (_ : j ≤ k) : |⟪q j, m k⟫ / √N| ≤ B := by
     rw [abs_div, abs_of_pos hN, div_le_iff₀ hN, mul_comm B]
     exact (abs_real_inner_le_norm _ _).trans
       ((mul_le_of_le_one_left (norm_nonneg _) (hq j)).trans hmk)
-  rw [ampField_succ_sub_eq hw, div_le_iff₀ hN]
+  rw [ampMemField_succ_sub_eq hw, div_le_iff₀ hN]
   refine (norm_add_le _ _).trans ?_
   rw [add_mul, sum_mul]
   refine add_le_add (norm_sum_le_of_le _ fun i _ => ?_) ?_
@@ -223,7 +228,8 @@ end Step
 
 section Causality
 
-variable {ι : Type*} [Fintype ι] {lam : ℝ} {f f' : ℕ → ι → ℝ → ℝ} {v : EuclideanSpace ℝ ι}
+variable {ι : Type*} [Fintype ι] {lam : ℝ} {f : ∀ k, ι → (Fin k → ℝ) → ℝ}
+  {f' : ∀ k, ι → (Fin k → ℝ) → Fin k → ℝ} {v : EuclideanSpace ℝ ι}
   {w w' g g' : ℕ → EuclideanSpace ℝ ι}
 
 /-- The query number `l` only depends on the noises of index smaller than `l`. -/
@@ -259,31 +265,25 @@ theorem ampQuery_eq_of_recursion {j : ℕ}
           rcases eq_or_ne (ampQuery lam f f' v w m) 0 with h | h
           · simp [h]
           · rw [ih' m hmi hml h]
-    have hfield : ∀ i ≤ l, ampField lam f f' (answerAction w) v i =
-        ampField lam f f' (answerAction w') v i := by
-      refine ampField_congr fun n hn hih => ?_
-      have hm : ampHistory lam f f' (answerAction w) v n =
-          ampHistory lam f f' (answerAction w') v n := by
-        funext i
-        by_cases hi : i ≤ n
-        · rw [ampHistory_of_le hi, ampHistory_of_le hi, hih i hi]
-        · rw [ampHistory_apply, ampHistory_apply, ite_eq_right hi, ite_eq_right hi]
-      rw [← hm, answerAction_apply, answerAction_apply]
+    have hfield : ∀ i ≤ l, ampMemField lam f f' (answerAction w) v i =
+        ampMemField lam f f' (answerAction w') v i := by
+      refine ampMemField_congr fun n hn hih => ?_
+      rw [← ampMemHistory_congr hih, answerAction_apply, answerAction_apply]
       refine sum_congr rfl fun i hi => ?_
       have hin : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
-      have hqi : gramSchmidtNormed ℝ (ampHistory lam f f' (answerAction w) v n) i =
+      have hqi : gramSchmidtNormed ℝ (ampMemHistory lam f f' (answerAction w) v n) i =
           ampQuery lam f f' v w i := by
-        rw [ampQuery_def]
-        exact gramSchmidtNormed_congr fun a ha => ampHistory_of_le (ha.trans hin)
+        exact gramSchmidtNormed_congr fun a ha => ite_eq_left (ha.trans hin)
       rw [hqi]
       rcases eq_or_ne (ampQuery lam f f' v w i) 0 with h | h
       · simp [h]
       · rw [hwi i (hin.trans_lt hn) h]
-    rw [ampQuery_def, ampQuery_def]
-    exact gramSchmidtNormed_congr fun i hi => by rw [hfield i hi]
+    exact gramSchmidtNormed_congr fun i hi =>
+      ampMemDrive_congr fun a ha => hfield a (ha.trans hi)
 
 /-- The recursion satisfied by finitely many answers, for their extension by zero. -/
-theorem zeroExt_recursion {ι : Type*} [Fintype ι] {K : ℕ} {lam : ℝ} {f f' : ℕ → ι → ℝ → ℝ}
+theorem zeroExt_recursion {ι : Type*} [Fintype ι] {K : ℕ} {lam : ℝ}
+    {f : ∀ k, ι → (Fin k → ℝ) → ℝ} {f' : ∀ k, ι → (Fin k → ℝ) → Fin k → ℝ}
     {v : EuclideanSpace ℝ ι} {z g : Fin K → EuclideanSpace ℝ ι}
     (h : ∀ k : Fin K, ampQuery lam f f' v (zeroExt z) k ≠ 0 → z k = g k -
       ∑ l ∈ range k, ⟪ampQuery lam f f' v (zeroExt z) l, g k⟫ • ampQuery lam f f' v (zeroExt z) l +

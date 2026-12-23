@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 public import Mathlib.Analysis.PSeries
@@ -30,7 +31,7 @@ side information.
 noncomputable section
 
 open MeasureTheory ProbabilityTheory InnerProductSpace Finset Filter Topology
-open scoped RealInnerProductSpace NNReal
+open scoped RealInnerProductSpace NNReal Matrix
 
 namespace ProbabilityTheory
 
@@ -84,62 +85,83 @@ theorem integral_prod_pi_gaussianReal_comp_sum_mul (r : Fin K → ℝ) {F : S ×
       (f := F) (by fun_prop) hF.aestronglyMeasurable, map_prod_pi_gaussianReal_sum_mul,
     integral_map (by fun_prop) hF.aestronglyMeasurable]
 
-/-- Gaussian integration by parts in one of the noises. -/
-theorem integral_prod_pi_gaussianReal_mul_comp_sum_mul (r : Fin K → ℝ) (j : Fin K) {Ψ Ψ' : ℝ × S
-    → ℝ}
-    (hΨm : Measurable Ψ) (hΨ'm : Measurable Ψ') (hσ : Measurable σ) (c : ℝ) {C D : ℝ}
-    (hΨ : ∀ t v, HasDerivAt (fun t => Ψ (t, v)) (Ψ' (t, v)) t) (hC : ∀ p, |Ψ p| ≤ C)
-    (hD : ∀ p, |Ψ' p| ≤ D) :
-    ∫ x, x.2 j * Ψ (c * σ x.1 + ∑ i, r i * x.2 i, x.1) ∂μ.prod γK =
-      r j * ∫ p, Ψ' (c * σ p.1 + √(∑ i, r i ^ 2) * p.2, p.1)
-        ∂μ.prod (gaussianReal 0 1) := by
+/-- Gaussian integration by parts in one of the noises, for a function of several linear forms of
+the noises: the derivative in each form is weighted by the coefficient of that noise in it. -/
+theorem integral_prod_pi_gaussianReal_mul_comp_sum_mul {k : ℕ} [SFinite μ]
+    (θ : Fin k → Fin K → ℝ) (j : Fin K) {Ψ : (Fin k → ℝ) × S → ℝ}
+    {Ψ' : (Fin k → ℝ) × S → Fin k → ℝ} (hΨm : Measurable Ψ) (hΨ'm : Measurable Ψ')
+    (hσ : Measurable σ) (c : Fin k → ℝ) {C D : ℝ}
+    (hΨ : ∀ t v, HasFDerivAt (fun t => Ψ (t, v))
+      (∑ a, Ψ' (t, v) a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) t)
+    (hC : ∀ p, |Ψ p| ≤ C) (hD : ∀ p a, |Ψ' p a| ≤ D) :
+    ∫ x, x.2 j * Ψ (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1) ∂μ.prod γK =
+      ∑ a, θ a j * ∫ x, Ψ' (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1) a ∂μ.prod γK := by
+  have harg : Measurable fun x : S × (Fin K → ℝ) =>
+      (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1) := by fun_prop
   have hint : Integrable (fun x : S × (Fin K → ℝ) =>
-      x.2 j * Ψ (c * σ x.1 + ∑ i, r i * x.2 i, x.1)) (μ.prod γK) :=
+      x.2 j * Ψ (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1)) (μ.prod γK) :=
     ((memLp_snd_apply_prod_pi_gaussianReal j).integrable one_le_two).mul_bdd (c := C)
-      (hΨm.comp (by fun_prop)).aestronglyMeasurable (ae_of_all _ fun x => hC _)
-  have hint' : Integrable (fun p : S × ℝ => Ψ' (c * σ p.1 + √(∑ i, r i ^ 2) * p.2, p.1))
-      (μ.prod (gaussianReal 0 1)) :=
-    Integrable.of_bound (hΨ'm.comp (by fun_prop)).aestronglyMeasurable D
-      (ae_of_all _ fun p => hD _)
-  rw [integral_prod _ hint, integral_prod _ hint', ← integral_const_mul]
+      (hΨm.comp harg).aestronglyMeasurable (ae_of_all _ fun x => hC _)
+  have hint' (a : Fin k) : Integrable (fun x : S × (Fin K → ℝ) =>
+      Ψ' (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1) a) (μ.prod γK) :=
+    Integrable.of_bound ((measurable_pi_apply a).comp (hΨ'm.comp harg)).aestronglyMeasurable D
+      (ae_of_all _ fun x => hD _ a)
+  simp only [← integral_const_mul]
+  rw [← integral_finsetSum _ fun a _ => (hint' a).const_mul _, integral_prod _ hint,
+    integral_prod _ (integrable_finsetSum _ fun a _ => (hint' a).const_mul _)]
   refine integral_congr_ae (ae_of_all _ fun v => ?_)
   beta_reduce
-  set a : EuclideanSpace ℝ (Fin K) := WithLp.toLp 2 r with ha
-  have hin (g : Fin K → ℝ) : ⟪a, WithLp.toLp 2 g⟫ = ∑ i, r i * g i := by
-    simp [ha, PiLp.inner_apply, mul_comm]
-  have hnorm : ‖a‖ = √(∑ i, r i ^ 2) := by
-    simp [ha, EuclideanSpace.norm_eq]
-  have h1 := integral_inner_mul_comp_inner_stdGaussian (EuclideanSpace.single j (1 : ℝ)) a
-    (F := fun t => Ψ (c * σ v + t, v)) (F' := fun t => Ψ' (c * σ v + t, v))
-    (fun t => (hΨ _ v).comp_const_add (c * σ v) t) (fun t => hC _) fun t => hD _
-  have h2 := integral_comp_inner_stdGaussian a (f := fun t => Ψ' (c * σ v + t, v))
-    (hΨ'm.comp (by fun_prop)).aestronglyMeasurable
-  rw [h2, hnorm, EuclideanSpace.inner_single_left] at h1
-  have haj : a j = r j := by simp [ha]
-  simp only [map_one, one_mul, haj] at h1
-  rw [← h1, ← map_pi_eq_stdGaussian, integral_map (by fun_prop)]
-  · exact integral_congr_ae (ae_of_all _ fun g => by
-      simp [hin, EuclideanSpace.inner_single_left])
-  · have h3 : Measurable fun t => Ψ (c * σ v + t, v) := hΨm.comp (by fun_prop)
-    have h4 : Measurable fun y : EuclideanSpace ℝ (Fin K) =>
-        ⟪EuclideanSpace.single j (1 : ℝ), y⟫ * Ψ (c * σ v + ⟪a, y⟫, v) := by
-      exact (by fun_prop : Measurable fun y : EuclideanSpace ℝ (Fin K) =>
-        ⟪EuclideanSpace.single j (1 : ℝ), y⟫).mul (h3.comp (by fun_prop))
-    exact h4.aestronglyMeasurable
-
-omit [IsProbabilityMeasure μ] in
-/-- The limiting average is continuous in the size of the Gaussian part. -/
-theorem continuous_integral_mul_comp_const_mul_prod_gaussianReal {h : S → ℝ} (hh : Integrable h
-    μ) (hhm : Measurable h) (hσ : Measurable σ)
-    {Ψ : ℝ × S → ℝ} (hΨm : Measurable Ψ) (hΨc : ∀ v, Continuous fun t => Ψ (t, v)) {C : ℝ}
-    (hC : ∀ p, |Ψ p| ≤ C) (c : ℝ) :
-    Continuous fun s => ∫ p, h p.1 * Ψ (c * σ p.1 + s * p.2, p.1) ∂μ.prod (gaussianReal 0 1) := by
-  refine continuous_of_dominated (bound := fun p => ‖h p.1‖ * C) (fun s => ?_)
-    (fun s => ae_of_all _ fun p => ?_) ((hh.comp_fst _).norm.mul_const C)
-    (ae_of_all _ fun p => (hΨc p.1).comp (by fun_prop) |>.const_mul _)
-  · exact ((hhm.comp measurable_fst).mul (hΨm.comp (by fun_prop))).aestronglyMeasurable
-  · rw [norm_mul, Real.norm_eq_abs (Ψ _)]
-    exact mul_le_mul_of_nonneg_left (hC _) (norm_nonneg _)
+  set A : Matrix (Option (Fin k)) (Fin K) ℝ :=
+    Matrix.of fun o i => o.elim (if i = j then 1 else 0) fun a => θ a i with hA
+  set T := ContinuousLinearMap.pi fun a : Fin k =>
+    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Option (Fin k) => ℝ) (some a) with hT
+  set F := fun y : Option (Fin k) → ℝ => Ψ ((fun a => c a * σ v) + T y, v) with hF
+  have hAT (g : Fin K → ℝ) : (fun a => c a * σ v) + T (A *ᵥ g) =
+      fun a => c a * σ v + ∑ i, θ a i * g i := rfl
+  have hAj (g : Fin K → ℝ) : (A *ᵥ g) none = g j := by
+    simp [hA, Matrix.mulVec, dotProduct]
+  have hFd (y) : HasFDerivAt F ((∑ a, Ψ' ((fun a => c a * σ v) + T y, v) a •
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a).comp T) y :=
+    (hΨ _ v).comp y (T.hasFDerivAt.const_add _)
+  have hpart (y) (l : Option (Fin k)) : (fderiv ℝ F y) (Pi.single l 1) =
+      ∑ a, Ψ' ((fun a => c a * σ v) + T y, v) a * (Pi.single l 1 : Option (Fin k) → ℝ) (some a) := by
+    rw [(hFd y).fderiv]
+    simp [hT]
+  have h := integral_mulVec_mul_comp_mulVec_eq_sum_of_exp_l1_growth A none (F := F)
+    (fun y => (hFd y).differentiableAt) (C := C) (c := 0)
+    (fun y => by simpa using (hC _))
+    (D := fun _ => ∑ _a : Fin k, D) (d := 0) (fun l y => by
+      rw [hpart, Pi.zero_apply, zero_mul, Real.exp_zero, mul_one]
+      refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun a _ => ?_)
+      rw [abs_mul]
+      refine (mul_le_of_le_one_right (abs_nonneg _) ?_).trans (hD _ a)
+      rw [Pi.single_apply]
+      split_ifs <;> simp)
+  simp only [hF, hAT, hAj] at h
+  rw [h, Fintype.sum_option, integral_finsetSum]
+  swap
+  · intro a _
+    refine (Integrable.of_bound ((measurable_pi_apply a).comp
+      (hΨ'm.comp ?_)).aestronglyMeasurable D (ae_of_all _ fun x => hD _ a)).const_mul _
+    fun_prop
+  have h0 (g : Fin K → ℝ) : (fderiv ℝ F (A *ᵥ g)) (Pi.single none 1) = 0 := by
+    rw [hpart]
+    simp
+  have h1 (b : Fin k) (g : Fin K → ℝ) : (fderiv ℝ F (A *ᵥ g)) (Pi.single (some b) 1) =
+      Ψ' (fun a => c a * σ v + ∑ i, θ a i * g i, v) b := by
+    rw [hpart, hAT]
+    simp [Pi.single_apply]
+  have h2 (b : Fin k) : (A * A.transpose) none (some b) = θ b j := by
+    simp [hA, Matrix.mul_apply, Matrix.transpose_apply]
+    rfl
+  have h3 : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single none 1) ∂γK) = 0 := by
+    simp only [h0, integral_zero]
+  have h4 (b : Fin k) : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single (some b) 1) ∂γK) =
+      ∫ g, Ψ' (fun a => c a * σ v + ∑ i, θ a i * g i, v) b ∂γK := by
+    simp only [h1]
+  refine (congrArg₂ (· + ·) (congrArg (_ * ·) h3)
+    (sum_congr rfl fun b _ => congrArg₂ (· * ·) (h2 b) (h4 b))).trans ?_
+  simp only [mul_zero, zero_add, integral_const_mul]
 
 /-- **The uniform law of large numbers along the iteration**: almost surely, weighted empirical
 averages of a Lipschitz function of finitely many linear forms of the noises are close to their
@@ -203,7 +225,7 @@ theorem tendsto_integral_prod_pi_gaussianReal_comp_sum_mul {ι γ : Type*} [Fint
     [DecidableEq ι] {K : γ → Type*} [∀ n, Fintype (K n)] {l : Filter γ} {a : ∀ n, ι → K n → ℝ}
     {G : Matrix ι ι ℝ} (hG : G.PosSemidef)
     (h : Tendsto (fun n => Matrix.of fun r s => a n r ⬝ᵥ a n s) l (𝓝 G)) {Ψ : (ι → ℝ) × S → ℝ}
-    (hΨm : Measurable Ψ) {C : ℝ} (hC : ∀ p, |Ψ p| ≤ C) (hΨc : ∀ v, Continuous fun t => Ψ (t, v))
+    (hΨm : Measurable Ψ) {C : ℝ} (hC : ∀ᵐ v ∂μ, ∀ t, |Ψ (t, v)| ≤ C) (hΨc : ∀ v, Continuous fun t => Ψ (t, v))
     (hσ : Measurable σ) (c : ι → ℝ) :
     Tendsto (fun n => ∫ x, Ψ (fun r => c r * σ x.1 + ∑ j, a n r j * x.2 j, x.1)
         ∂μ.prod (Measure.pi fun _ : K n => gaussianReal 0 1)) l
@@ -213,21 +235,21 @@ theorem tendsto_integral_prod_pi_gaussianReal_comp_sum_mul {ι γ : Type*} [Fint
     hΨm.comp (by fun_prop)
   have hFc : Continuous F := by
     refine continuous_of_dominated (bound := fun _ => C) (fun z => (hm _).aestronglyMeasurable)
-      (fun z => ae_of_all _ fun v => hC _) (integrable_const C) (ae_of_all _ fun v => ?_)
+      (fun z => hC.mono fun v hv => hv _) (integrable_const C) (ae_of_all _ fun v => ?_)
     exact (hΨc v).comp (continuous_pi fun r => continuous_const.add (PiLp.continuous_apply 2 _ r))
   have hFC (z) : ‖F z‖ ≤ C :=
-    (norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun v => hC _)).trans_eq (by simp)
+    (norm_integral_le_of_norm_le_const (μ := μ) (hC.mono fun v hv => hv _)).trans_eq (by simp)
   have hlim := tendsto_integral_dotProduct_pi_gaussianReal hG h
     (BoundedContinuousFunction.ofNormedAddCommGroup F hFc C hFC)
   simp only [BoundedContinuousFunction.coe_ofNormedAddCommGroup] at hlim
   have hq : Integrable (fun q : S × EuclideanSpace ℝ ι =>
       Ψ (fun r => c r * σ q.1 + q.2 r, q.1)) (μ.prod (multivariateGaussian 0 G)) :=
     Integrable.of_bound (hΨm.comp (by fun_prop)).aestronglyMeasurable C
-      (ae_of_all _ fun _ => hC _)
+      (Measure.quasiMeasurePreserving_fst.ae (hC.mono fun v hv t => hv t) |>.mono fun _ h => h _)
   rw [integral_prod_symm _ hq]
   refine hlim.congr fun n => (integral_prod_symm _ ?_).symm
   exact Integrable.of_bound (hΨm.comp (by fun_prop)).aestronglyMeasurable C
-    (ae_of_all _ fun _ => hC _)
+    (Measure.quasiMeasurePreserving_fst.ae (hC.mono fun v hv t => hv t) |>.mono fun _ h => h _)
 
 end Average
 

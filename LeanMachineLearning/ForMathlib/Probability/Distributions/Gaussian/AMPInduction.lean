@@ -7,26 +7,27 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPAverages
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRecursion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStep
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 
 /-!
 # The state evolution induction along one realisation
 
-The state evolution recursion of approximate message passing for the spiked Gaussian matrix with
-side information: each coordinate carries `s : S`, its signal entry is `σ s` and its denoiser is
-`f k s`. The signal strength and the denoisers may depend on the size `n`, as long as they converge
-(uniformly in `s` and the argument). The deterministic induction shows that along a typical
-realisation of the Gaussian representation each iterate is close to its Gaussian approximation
-`μ_k σ(s) + τ_k Z`, and that the coefficient vectors have the state evolution covariances.
+The state evolution of approximate message passing for the spiked Gaussian matrix with side
+information and memory: each coordinate carries `s : S`, its signal entry is `σ s` and its denoiser
+at time `k` is `f k s`, a function of the iterates `h 1, …, h k`. The signal strength and the
+denoisers may depend on the size `n`, as long as they converge (uniformly in `s` and the
+arguments). The deterministic induction shows that along a typical realisation of the Gaussian
+representation the history of the iterates is close to its Gaussian approximation `μ σ(s) + Z`,
+and that the coefficient vectors of `Z` have the state evolution covariances.
 
 ## Main results
 
-* `ProbabilityTheory.ampStateEvolution`, `ProbabilityTheory.ampCovariance`: the means, standard
-  deviations and covariances of state evolution.
-* `ProbabilityTheory.isAmpClose_of_isAmpTypical`: closeness at every time.
-* `ProbabilityTheory.tendsto_joint_average`, `ProbabilityTheory.tendsto_ampCoeff_dotProduct`: the
-  joint limit at several times.
+* `ProbabilityTheory.isAmpClose_of_isAmpTypical`: closeness and convergence of the covariances at
+  every time.
+* `ProbabilityTheory.tendsto_average_of_isAmpClose`: the empirical averages of a function of the
+  history converge to their state evolution values.
 
 ## References
 
@@ -45,109 +46,45 @@ open scoped RealInnerProductSpace NNReal Matrix
 
 namespace ProbabilityTheory
 
-section StateEvolution
+/-! ### Lipschitz bounds for the denoisers -/
 
-variable {S : Type*} [MeasurableSpace S] (ν : Measure S) (σ : S → ℝ) (lam : ℝ)
-  (f : ℕ → S → ℝ → ℝ)
-
-/-- The state evolution recursion: the pair `(μ_k, τ_k)` such that the `k`-th iterate behaves like
-`μ_k σ(s) + τ_k Z`, where `s ~ ν` is the side information of a coordinate, `σ s` its signal entry
-and `Z` a standard Gaussian. -/
-def ampStateEvolution : ℕ → ℝ × ℝ
-  | 0 => (1, 0)
-  | k + 1 =>
-    let c := ampStateEvolution k
-    (√lam * ∫ p, σ p.1 * f k p.1 (c.1 * σ p.1 + c.2 * p.2) ∂(ν.prod (gaussianReal 0 1)),
-      √(∫ p, f k p.1 (c.1 * σ p.1 + c.2 * p.2) ^ 2 ∂(ν.prod (gaussianReal 0 1))))
-
-@[simp]
-theorem ampStateEvolution_zero : ampStateEvolution ν σ lam f 0 = (1, 0) := (rfl)
-
-/-- The recursion for the state evolution. -/
-theorem ampStateEvolution_succ (k : ℕ) :
-    ampStateEvolution ν σ lam f (k + 1) =
-      (√lam * ∫ p, σ p.1 * f k p.1 ((ampStateEvolution ν σ lam f k).1 * σ p.1 +
-          (ampStateEvolution ν σ lam f k).2 * p.2) ∂(ν.prod (gaussianReal 0 1)),
-        √(∫ p, f k p.1 ((ampStateEvolution ν σ lam f k).1 * σ p.1 +
-          (ampStateEvolution ν σ lam f k).2 * p.2) ^ 2 ∂(ν.prod (gaussianReal 0 1)))) := (rfl)
-
-/-- The covariance of the Gaussian parts of the iterates at two times: the iterates at the times
-`s` and `t` behave jointly like `μ_s σ + Z_s` and `μ_t σ + Z_t` with `E Z_s Z_t` equal to this
-number. -/
-def ampCovariance : ℕ → ℕ → ℝ
-  | s + 1, t + 1 =>
-    ∫ q, f s q.1 ((ampStateEvolution ν σ lam f s).1 * σ q.1 + q.2 0) *
-        f t q.1 ((ampStateEvolution ν σ lam f t).1 * σ q.1 + q.2 1)
-      ∂ν.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
-        !![(ampStateEvolution ν σ lam f s).2 ^ 2, ampCovariance s t;
-          ampCovariance s t, (ampStateEvolution ν σ lam f t).2 ^ 2])
-  | _, _ => 0
-
-@[simp]
-theorem ampCovariance_zero_left (t : ℕ) : ampCovariance ν σ lam f 0 t = 0 := by
-  cases t <;> rfl
-
-@[simp]
-theorem ampCovariance_zero_right (s : ℕ) : ampCovariance ν σ lam f s 0 = 0 := by
-  cases s <;> rfl
-
-/-- The recursion for the state evolution covariances. -/
-theorem ampCovariance_succ_succ (s t : ℕ) :
-    ampCovariance ν σ lam f (s + 1) (t + 1) =
-      ∫ q, f s q.1 ((ampStateEvolution ν σ lam f s).1 * σ q.1 + q.2 0) *
-          f t q.1 ((ampStateEvolution ν σ lam f t).1 * σ q.1 + q.2 1)
-        ∂ν.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
-          !![(ampStateEvolution ν σ lam f s).2 ^ 2, ampCovariance ν σ lam f s t;
-            ampCovariance ν σ lam f s t, (ampStateEvolution ν σ lam f t).2 ^ 2]) := (rfl)
-
-/-- The variance of state evolution is the covariance of a time with itself. -/
-theorem ampCovariance_self {σ : S → ℝ} (hσ : Measurable σ) {f : ℕ → S → ℝ → ℝ}
-    (hf : ∀ k, Measurable (Function.uncurry (f k))) (k : ℕ) :
-    ampCovariance ν σ lam f k k = (ampStateEvolution ν σ lam f k).2 ^ 2 := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    set τ := (ampStateEvolution ν σ lam f k).2 with hτ
-    have hS : !![τ ^ 2, τ ^ 2; τ ^ 2, τ ^ 2] = Matrix.of fun _ _ : Fin 2 => τ ^ 2 := by
-      ext a b
-      fin_cases a <;> fin_cases b <;> rfl
-    have hm : Measurable fun z : ℝ => (WithLp.toLp 2 fun _ : Fin 2 => τ * z) :=
-      (PiLp.continuous_toLp 2 _).measurable.comp (by fun_prop)
-    have h := (Measure.map_prod_map ν (gaussianReal 0 1) measurable_id hm)
-    rw [Measure.map_id] at h
-    have hF : Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
-        f k q.1 ((ampStateEvolution ν σ lam f k).1 * σ q.1 + q.2 0) *
-          f k q.1 ((ampStateEvolution ν σ lam f k).1 * σ q.1 + q.2 1) := by
-      have h (a : Fin 2) : Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
-          f k q.1 ((ampStateEvolution ν σ lam f k).1 * σ q.1 + q.2 a) :=
-        (hf k).comp (measurable_fst.prodMk (by fun_prop :
-          Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
-            (ampStateEvolution ν σ lam f k).1 * σ q.1 + q.2 a))
-      exact (h 0).mul (h 1)
-    rw [ampCovariance_succ_succ, ih, ← hτ, hS, multivariateGaussian_const_sq, h,
-      integral_map (measurable_id.prodMap hm).aemeasurable hF.aestronglyMeasurable,
-      ampStateEvolution_succ, Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]
-    simp [sq, ← hτ]
-
-end StateEvolution
-
-/-- A bounded-derivative denoiser is Lipschitz, and so is its square. -/
-theorem lipschitzWith_denoiser {B L : ℕ → ℝ≥0} {f f' : ℕ → ℝ → ℝ} (hB : ∀ k x, |f k x| ≤ B k)
-    (hf : ∀ k x, HasDerivAt (f k) (f' k x) x) (hL : ∀ k x, |f' k x| ≤ L k) (k : ℕ) :
-    LipschitzWith (L k) (f k) ∧ LipschitzWith (2 * B k * L k) fun t => f k t ^ 2 := by
-  have h : LipschitzWith (L k) (f k) :=
-    lipschitzWith_of_nnNorm_deriv_le (fun x => (hf k x).differentiableAt) fun x => by
-      rw [(hf k x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
-      exact hL k x
-  refine ⟨h, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
-  have h1 := h.dist_le_mul x y
-  rw [Real.dist_eq, Real.dist_eq] at h1
-  rw [Real.dist_eq, Real.dist_eq, sq_sub_sq, abs_mul]
+/-- A function of finitely many real variables with partial derivatives bounded by `L` is
+Lipschitz for the sup norm. -/
+theorem lipschitzWith_of_abs_partial_le {k : ℕ} {g : (Fin k → ℝ) → ℝ}
+    {g' : (Fin k → ℝ) → Fin k → ℝ}
+    (hg : ∀ x, HasFDerivAt g
+      (∑ a, g' x a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) x)
+    {L : ℝ≥0} (hL : ∀ x a, |g' x a| ≤ L) : LipschitzWith (k * L) g := by
+  refine lipschitzWith_of_nnnorm_fderiv_le (fun x => (hg x).differentiableAt) fun x => ?_
+  rw [(hg x).fderiv, ← NNReal.coe_le_coe, coe_nnnorm]
   push_cast
-  have h2 : |f k x + f k y| ≤ 2 * (B k : ℝ) := by
-    rw [two_mul]
-    exact (abs_add_le _ _).trans (add_le_add (hB k x) (hB k y))
-  exact (mul_le_mul h2 h1 (abs_nonneg _) (by positivity)).trans_eq (by ring)
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y => ?_
+  rw [_root_.sum_apply]
+  refine (norm_sum_le _ _).trans ?_
+  have h (a : Fin k) : ‖(g' x a • ContinuousLinearMap.proj (R := ℝ)
+      (φ := fun _ : Fin k => ℝ) a) y‖ ≤ L * ‖y‖ := by
+    rw [_root_.smul_apply, norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul (hL x a) (norm_le_pi_norm y a) (norm_nonneg _) L.coe_nonneg
+  refine (sum_le_sum fun a _ => h a).trans_eq ?_
+  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_assoc]
+
+/-- The product of two bounded Lipschitz real functions is Lipschitz. -/
+theorem LipschitzWith.mul_of_abs_le {α : Type*} [PseudoMetricSpace α] {g h : α → ℝ}
+    {Lg Lh Bg Bh : ℝ≥0} (hg : LipschitzWith Lg g) (hh : LipschitzWith Lh h)
+    (hBg : ∀ x, |g x| ≤ Bg) (hBh : ∀ x, |h x| ≤ Bh) :
+    LipschitzWith (Bg * Lh + Bh * Lg) fun x => g x * h x := by
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  rw [Real.dist_eq, show g x * h x - g y * h y = g x * (h x - h y) + h y * (g x - g y) by ring]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  push_cast
+  rw [add_mul, mul_assoc, mul_assoc]
+  refine add_le_add (mul_le_mul (hBg x) ?_ (abs_nonneg _) Bg.coe_nonneg)
+    (mul_le_mul (hBh y) ?_ (abs_nonneg _) Bh.coe_nonneg)
+  · rw [← Real.dist_eq]
+    exact hh.dist_le_mul x y
+  · rw [← Real.dist_eq]
+    exact hg.dist_le_mul x y
 
 /-! ### Averages that only move by a uniformly small amount -/
 
@@ -199,82 +136,22 @@ theorem tendsto_average_mul_sub_of_tendstoUniformly {α : Type*} {ι : ℕ → T
 /-! ### The limit along one realisation -/
 
 /-- One realisation of approximate message passing at all sizes: the signal map `σ`, the signal
-strengths `lam n`, the denoisers `F n k` and `F' n k` of size `n` and step `k`, the side
-information and noises `x n i` of the coordinates, and the answers `w n` of the matrix. -/
+strengths `lam n`, the denoisers `F n k` and their partial derivatives `F' n k` of size `n` and
+step `k`, the side information and noises `x n i` of the coordinates, and the answers `w n` of the
+matrix. -/
 structure AmpPath (S : Type*) (ι : ℕ → Type*) (K : ℕ) where
   /-- The signal of a coordinate as a function of its side information. -/
   σ : S → ℝ
   /-- The signal strength at each size. -/
   lam : ℕ → ℝ
   /-- The denoisers. -/
-  F : ℕ → ℕ → S → ℝ → ℝ
-  /-- The derivatives of the denoisers. -/
-  F' : ℕ → ℕ → S → ℝ → ℝ
+  F : ℕ → ∀ k, S → (Fin k → ℝ) → ℝ
+  /-- The partial derivatives of the denoisers. -/
+  F' : ℕ → ∀ k, S → (Fin k → ℝ) → Fin k → ℝ
   /-- The side information and noises of the coordinates. -/
   x : ∀ n, ι n → S × (Fin K → ℝ)
   /-- The answers of the matrix. -/
   w : ∀ n, ℕ → EuclideanSpace ℝ (ι n)
-
-namespace AmpPath
-
-variable {S : Type*} {ι : ℕ → Type*} {K : ℕ} (P : AmpPath S ι K) (n : ℕ)
-
-/-- The signal of size `n`. -/
-def signal : EuclideanSpace ℝ (ι n) := WithLp.toLp 2 fun i => P.σ (P.x n i).1
-
-@[simp]
-theorem signal_apply (i : ι n) : P.signal n i = P.σ (P.x n i).1 := (rfl)
-
-/-- The noise vector `j` of size `n`. -/
-def noise (j : Fin K) : EuclideanSpace ℝ (ι n) := WithLp.toLp 2 fun i => (P.x n i).2 j
-
-@[simp]
-theorem noise_apply (j : Fin K) (i : ι n) : P.noise n j i = (P.x n i).2 j := (rfl)
-
-/-- The denoisers of the coordinates at size `n`. -/
-def denoiser : ℕ → ι n → ℝ → ℝ := fun k i => P.F n k (P.x n i).1
-
-/-- The derivative terms of the coordinates at size `n`. -/
-def denoiser' : ℕ → ι n → ℝ → ℝ := fun k i => P.F' n k (P.x n i).1
-
-theorem denoiser_apply (k : ℕ) (i : ι n) (h : ℝ) : P.denoiser n k i h = P.F n k (P.x n i).1 h :=
-  (rfl)
-
-theorem denoiser'_apply (k : ℕ) (i : ι n) (h : ℝ) :
-    P.denoiser' n k i h = P.F' n k (P.x n i).1 h := (rfl)
-
-variable [∀ n, Fintype (ι n)]
-
-/-- The iteration of size `n`, written in the answers. -/
-def field : ℕ → EuclideanSpace ℝ (ι n) :=
-  ampField (P.lam n) (P.denoiser n) (P.denoiser' n) (answerAction (P.w n)) (P.signal n)
-
-theorem field_def : P.field n = ampField (P.lam n) (P.denoiser n) (P.denoiser' n)
-    (answerAction (P.w n)) (P.signal n) := (rfl)
-
-/-- The orthonormalised history of the iteration of size `n`. -/
-def query : ℕ → EuclideanSpace ℝ (ι n) :=
-  ampQuery (P.lam n) (P.denoiser n) (P.denoiser' n) (P.signal n) (P.w n)
-
-theorem query_def : P.query n = ampQuery (P.lam n) (P.denoiser n) (P.denoiser' n) (P.signal n)
-    (P.w n) := (rfl)
-
-/-- The coefficients of the noises in the Gaussian approximation of the `k`-th iterate. -/
-def coeff (k : ℕ) : Fin K → ℝ := fun j =>
-  if (j : ℕ) < k then
-    ⟪P.query n j, ampDrive (P.denoiser n) (k - 1) (P.field n (k - 1))⟫ / √(Fintype.card (ι n))
-  else 0
-
-theorem coeff_def (k : ℕ) (j : Fin K) : P.coeff n k j = if (j : ℕ) < k then
-    ⟪P.query n j, ampDrive (P.denoiser n) (k - 1) (P.field n (k - 1))⟫ / √(Fintype.card (ι n))
-    else 0 := (rfl)
-
-@[simp]
-theorem coeff_zero : P.coeff n 0 = 0 := by
-  funext j
-  simp [coeff_def]
-
-end AmpPath
 
 variable {S : Type*} {ι : ℕ → Type*} [∀ n, Fintype (ι n)] {K : ℕ}
 
@@ -338,377 +215,236 @@ theorem tendsto_average_sub {A : Type*} [Fintype A] {x : ∀ n, ι n → S × (F
   exact congrArg (fun y => (Fintype.card (ι n) : ℝ)⁻¹ * y - E n)
     (sum_congr rfl fun i _ => by simp only [hh']; ring)
 
-variable [MeasurableSpace S]
+section Path
+
+variable (P : AmpPath S ι K)
+
+/-- The signal of size `n`. -/
+local notation "𝐯[" n "]" =>
+  (WithLp.toLp 2 fun i => AmpPath.σ P (Prod.fst (AmpPath.x P n i)))
+
+/-- The noise vector `j` of size `n`. -/
+local notation "𝐳[" n ", " j "]" =>
+  (WithLp.toLp 2 fun i => Prod.snd (AmpPath.x P n i) j)
+
+/-- The denoisers of the coordinates at size `n`. -/
+local notation "𝐅[" n "]" => fun k i => AmpPath.F P n k (Prod.fst (AmpPath.x P n i))
+
+/-- The partial derivatives of the denoisers of the coordinates at size `n`. -/
+local notation "𝐅'[" n "]" => fun k i => AmpPath.F' P n k (Prod.fst (AmpPath.x P n i))
+
+/-- The iteration of size `n`, written in the answers. -/
+local notation "𝐡[" n "]" =>
+  ampMemField (AmpPath.lam P n) 𝐅[n] 𝐅'[n] (answerAction (AmpPath.w P n)) 𝐯[n]
+
+/-- The denoised iterate at time `t` of size `n`. -/
+local notation "𝐦[" n ", " t "]" => ampMemDrive 𝐅[n] 𝐡[n] t
+
+/-- The orthonormalised history of the iteration of size `n`. -/
+local notation "𝐪[" n "]" =>
+  ampQuery (AmpPath.lam P n) 𝐅[n] 𝐅'[n] 𝐯[n] (AmpPath.w P n)
+
+/-- The coefficients of the noises in the Gaussian approximation of the iterate at time
+`t + 1`. -/
+local notation "θ[" n ", " t "]" =>
+  (fun j : Fin K => ⟪𝐪[n] (Fin.val j), 𝐦[n, t]⟫ / √(Fintype.card (ι n)))
 
 /-- The properties of a realisation used in the induction: the signal is bounded, the sizes grow,
 the noises are typical, the answers satisfy the recursion, the parameters converge to their limits
 `lam`, `f`, `f'`, and the empirical averages converge. -/
-structure IsAmpTypical (ν : Measure S) (lam R : ℝ) (f f' : ℕ → S → ℝ → ℝ) (B : ℕ → ℝ≥0)
-    (P : AmpPath S ι K) : Prop where
+structure IsAmpTypical [MeasurableSpace S] (ν : Measure S) (lam R : ℝ)
+    (f : ∀ k, S → (Fin k → ℝ) → ℝ) (f' : ∀ k, S → (Fin k → ℝ) → Fin k → ℝ) (B : ℕ → ℝ≥0) :
+    Prop where
   signal : ∀ n i, |P.σ (P.x n i).1| ≤ R
   card : Tendsto (fun n => Fintype.card (ι n)) atTop atTop
   noise : ∀ j : Fin K, ∃ C, ∀ᶠ n : ℕ in atTop,
     (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, (P.x n i).2 j ^ 2 ≤ C
   overlap : ∀ j : Fin K, ∀ l ≤ (j : ℕ), Tendsto (fun n =>
-    ⟪P.query n l, P.noise n j⟫ / √(Fintype.card (ι n))) atTop (𝓝 0)
-  recursion : ∀ n, ∀ j : Fin K, P.query n j ≠ 0 → P.w n j = P.noise n j -
-    ∑ l ∈ range j, ⟪P.query n l, P.noise n j⟫ • P.query n l +
-    (√2 - 1) • ⟪P.query n j, P.noise n j⟫ • P.query n j +
-    ∑ l ∈ range j, ⟪P.w n l, P.query n j⟫ • P.query n l
+    ⟪𝐪[n] l, 𝐳[n, j]⟫ / √(Fintype.card (ι n))) atTop (𝓝 0)
+  recursion : ∀ n, ∀ j : Fin K, 𝐪[n] j ≠ 0 → P.w n j = 𝐳[n, j] -
+    ∑ l ∈ range j, ⟪𝐪[n] l, 𝐳[n, j]⟫ • 𝐪[n] l +
+    (√2 - 1) • ⟪𝐪[n] j, 𝐳[n, j]⟫ • 𝐪[n] j +
+    ∑ l ∈ range j, ⟪P.w n l, 𝐪[n] j⟫ • 𝐪[n] l
   lam_tendsto : Tendsto P.lam atTop (𝓝 lam)
-  denoiser_tendsto : ∀ k, TendstoUniformly (fun n (p : ℝ × S) => P.F n k p.2 p.1)
+  denoiser_tendsto : ∀ k, TendstoUniformly (fun n (p : (Fin k → ℝ) × S) => P.F n k p.2 p.1)
     (fun p => f k p.2 p.1) atTop
-  denoiser'_tendsto : ∀ k, TendstoUniformly (fun n (p : ℝ × S) => P.F' n k p.2 p.1)
-    (fun p => f' k p.2 p.1) atTop
-  abs_denoiser_le : ∀ n k s h, |P.F n k s h| ≤ B k
-  average : ∀ k ≤ K, ∀ (wt : S × (Fin K → ℝ) → ℝ) (Ψ : ℝ × S → ℝ),
+  denoiser'_tendsto : ∀ k j, TendstoUniformly (fun n (p : (Fin k → ℝ) × S) => P.F' n k p.2 p.1 j)
+    (fun p => f' k p.2 p.1 j) atTop
+  abs_denoiser_le : ∀ n k s x, |P.F n k s x| ≤ B k
+  average : ∀ k < K, ∀ (wt : S × (Fin K → ℝ) → ℝ) (Ψ : (Fin k → ℝ) × S → ℝ),
     (wt = (fun _ => 1) ∨ wt = (fun y => P.σ y.1) ∨ ∃ j, wt = fun y => y.2 j) →
-    (Ψ = (fun p => f k p.2 p.1) ∨ Ψ = (fun p => f k p.2 p.1 ^ 2) ∨ Ψ = fun p => f' k p.2 p.1) →
-    k < K →
-    ∀ r : ℕ → Fin K → ℝ, (∀ n, r n ∈ Metric.closedBall 0 (∑ i ∈ range K, (B i : ℝ))) →
+    (Ψ = (fun p => f k p.2 p.1) ∨ (∃ j, Ψ = fun p => f' k p.2 p.1 j) ∨
+      ∃ (a : ℕ) (h : a ≤ k),
+        Ψ = fun p => f a p.2 (fun j => p.1 (Fin.castLE h j)) * f k p.2 p.1) →
+    ∀ r : ℕ → Fin k → Fin K → ℝ,
+      (∀ n, r n ∈ Metric.closedBall 0 (∑ i ∈ range K, (B i : ℝ))) →
     Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n,
-        wt (P.x n i) * Ψ ((ampStateEvolution ν P.σ lam f k).1 * P.σ (P.x n i).1 +
-          ∑ j, r n j * (P.x n i).2 j, (P.x n i).1)) -
-      ∫ y, wt y * Ψ ((ampStateEvolution ν P.σ lam f k).1 * P.σ y.1 + ∑ j, r n j * y.2 j, y.1)
+        wt (P.x n i) * Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ (P.x n i).1 +
+          ∑ j, r n a j * (P.x n i).2 j, (P.x n i).1)) -
+      ∫ y, wt y * Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ y.1 + ∑ j, r n a j * y.2 j, y.1)
         ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) atTop (𝓝 0)
 
-/-- The `k`-th iterate is close to its Gaussian approximation. -/
-def IsAmpClose (ν : Measure S) (lam : ℝ) (f : ℕ → S → ℝ → ℝ) (P : AmpPath S ι K) (k : ℕ) :
-    Prop :=
-  Tendsto (fun n : ℕ => √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
-      (P.field n k i - ((ampStateEvolution ν P.σ lam f k).1 * P.σ (P.x n i).1 +
-          ∑ j, P.coeff n k j * (P.x n i).2 j)) ^ 2)) atTop (𝓝 0) ∧
-    Tendsto (fun n => √(∑ j, P.coeff n k j ^ 2)) atTop (𝓝 (ampStateEvolution ν P.σ lam f k).2)
+/-- The first `k` iterates are close to their Gaussian approximations, and the covariances of the
+coefficients of the noises converge. -/
+def IsAmpClose [MeasurableSpace S] (ν : Measure S) (lam : ℝ) (f : ∀ k, S → (Fin k → ℝ) → ℝ)
+    (k : ℕ) : Prop :=
+  (∀ t < k, Tendsto (fun n : ℕ => √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
+      (𝐡[n] (t + 1) i - (ampMemMean ν P.σ lam f t * P.σ (P.x n i).1 +
+        ∑ j, θ[n, t] j * (P.x n i).2 j)) ^ 2)) atTop (𝓝 0)) ∧
+    ∀ a < k, ∀ b < k, Tendsto (fun n => θ[n, a] ⬝ᵥ θ[n, b]) atTop
+      (𝓝 (ampMemCov ν P.σ lam f a b))
 
-theorem isAmpClose_iff {ν : Measure S} {lam : ℝ} {f : ℕ → S → ℝ → ℝ} {P : AmpPath S ι K}
-    {k : ℕ} : IsAmpClose ν lam f P k ↔
-      Tendsto (fun n : ℕ => √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
-          (P.field n k i - ((ampStateEvolution ν P.σ lam f k).1 * P.σ (P.x n i).1 +
-              ∑ j, P.coeff n k j * (P.x n i).2 j)) ^ 2)) atTop (𝓝 0) ∧
-        Tendsto (fun n => √(∑ j, P.coeff n k j ^ 2)) atTop
-          (𝓝 (ampStateEvolution ν P.σ lam f k).2) := Iff.rfl
+variable {P}
 
-omit [MeasurableSpace S] in
-/-- The normalised norm of a bounded signal is bounded. -/
-theorem norm_ampSignal_div_le {P : AmpPath S ι K} {R : ℝ} {n : ℕ}
-    (hx : ∀ i, |P.σ (P.x n i).1| ≤ R) (hn : 0 < Fintype.card (ι n)) :
-    ‖P.signal n‖ / √(Fintype.card (ι n)) ≤ R := by
+theorem isAmpClose_zero [MeasurableSpace S] {ν : Measure S} {lam : ℝ}
+    {f : ∀ k, S → (Fin k → ℝ) → ℝ} : IsAmpClose P ν lam f 0 :=
+  ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
+
+/-- The norm of a denoised iterate. -/
+private theorem norm_drive_le {B : ℕ → ℝ≥0} (hB : ∀ n k s x, |P.F n k s x| ≤ B k) (n t : ℕ) :
+    ‖𝐦[n, t]‖ ≤ √(Fintype.card (ι n)) * B t :=
+  norm_ampMemDrive_le (f := 𝐅[n]) (fun i x => hB n t (P.x n i).1 x) _
+
+private theorem norm_query_le (n t : ℕ) : ‖𝐪[n] t‖ ≤ 1 :=
+  norm_gramSchmidtNormed_le _
+
+/-- A query is orthogonal to the earlier denoised iterates. -/
+private theorem inner_query_drive_eq_zero {n t l : ℕ} (h : t < l) :
+    ⟪𝐪[n] l, 𝐦[n, t]⟫ = 0 := by
+  rw [gramSchmidtNormed, real_inner_smul_left, gramSchmidt_inv_triangular ℝ _ h, mul_zero]
+
+/-- The coefficients of the noises are bounded. -/
+private theorem abs_coeff_le {B : ℕ → ℝ≥0} (hB : ∀ n k s x, |P.F n k s x| ≤ B k) {t : ℕ}
+    (ht : t < K) (n : ℕ) (j : Fin K) : |θ[n, t] j| ≤ ∑ i ∈ range K, (B i : ℝ) := by
+  have hle : (B t : ℝ) ≤ ∑ i ∈ range K, (B i : ℝ) :=
+    single_le_sum (f := fun i => (B i : ℝ)) (fun _ _ => NNReal.coe_nonneg _) (mem_range.2 ht)
+  refine le_trans ?_ hle
+  rw [abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
+  refine div_le_of_le_mul₀ (Real.sqrt_nonneg _) (NNReal.coe_nonneg _) ?_
+  refine (abs_real_inner_le_norm _ _).trans ((mul_le_of_le_one_left (norm_nonneg _)
+    (norm_query_le n j)).trans ((norm_drive_le hB n t).trans_eq (mul_comm _ _)))
+
+private theorem coeff_mem_closedBall {B : ℕ → ℝ≥0} (hB : ∀ n k s x, |P.F n k s x| ≤ B k) {k : ℕ}
+    (hk : k ≤ K) (n : ℕ) :
+    (fun a : Fin k => θ[n, a]) ∈ Metric.closedBall 0 (∑ i ∈ range K, (B i : ℝ)) := by
+  have h0 : (0 : ℝ) ≤ ∑ i ∈ range K, (B i : ℝ) := sum_nonneg fun _ _ => NNReal.coe_nonneg _
+  rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg h0]
+  refine fun a => (pi_norm_le_iff_of_nonneg h0).2 fun j => ?_
+  exact abs_coeff_le hB (a.isLt.trans_le hk) n j
+
+/-- Averages of a function of the history may be computed with the Gaussian approximations of the
+iterates. -/
+private theorem tendsto_average_history [MeasurableSpace S] {ν : Measure S} {lam : ℝ}
+    {f : ∀ k, S → (Fin k → ℝ) → ℝ} {k : ℕ} (hc : IsAmpClose P ν lam f k)
+    {wt : S × (Fin K → ℝ) → ℝ} {Ψ : (Fin k → ℝ) × S → ℝ} {L : ℝ≥0}
+    (hL : ∀ v, LipschitzWith L fun t => Ψ (t, v)) {C : ℝ}
+    (hwt : ∀ᶠ n : ℕ in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, wt (P.x n i) ^ 2 ≤ C)
+    {E : ℕ → ℝ}
+    (hu : Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n,
+        wt (P.x n i) * Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ (P.x n i).1 +
+          ∑ j, θ[n, a] j * (P.x n i).2 j, (P.x n i).1)) - E n) atTop (𝓝 0)) :
+    Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n,
+      wt (P.x n i) * Ψ (fun a => 𝐡[n] (a + 1) i, (P.x n i).1)) - E n) atTop (𝓝 0) :=
+  tendsto_average_sub (A := Fin k) (h := fun a n i => 𝐡[n] (a + 1) i) hL (σ := P.σ)
+    (c := fun a => ampMemMean ν P.σ lam f a) (θ := fun n a => θ[n, a])
+    (fun a => hc.1 a a.isLt) hwt hu
+
+omit [∀ n, Fintype (ι n)] in
+private theorem ampMemDrive_apply_eq (n t : ℕ) (i : ι n) :
+    𝐦[n, t] i = P.F n t (P.x n i).1 (fun a => 𝐡[n] (a + 1) i) := (rfl)
+
+/-- The inner product of two coefficient vectors is the empirical correlation of the two denoised
+iterates, by Parseval's identity. -/
+private theorem dotProduct_coeff_eq {a b : ℕ} (ha : a < K) (hb : b < K) (n : ℕ) :
+    θ[n, a] ⬝ᵥ θ[n, b] = (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, 𝐦[n, a] i * 𝐦[n, b] i := by
+  have h1 (j : Fin K) : θ[n, a] j * θ[n, b] j = if (j : ℕ) < a + 1 then
+      ⟪𝐪[n] j, 𝐦[n, a]⟫ * ⟪𝐪[n] j, 𝐦[n, b]⟫ / Fintype.card (ι n) else 0 := by
+    split_ifs with h
+    · rw [div_mul_div_comm, Real.mul_self_sqrt (Nat.cast_nonneg _)]
+    · rw [inner_query_drive_eq_zero (P := P) (t := a) (by omega), zero_div, zero_mul]
+  have hPa := sum_inner_gramSchmidtNormed_mul_inner (f := fun t => 𝐦[n, t]) a.lt_succ_self b
+  have h2 : (range K).filter (· < a + 1) = range (a + 1) := by
+    ext j
+    simp only [mem_filter, mem_range]
+    omega
+  rw [dotProduct, sum_congr rfl fun j _ => h1 j, Fin.sum_univ_eq_sum_range fun j =>
+    if j < a + 1 then ⟪𝐪[n] j, 𝐦[n, a]⟫ * ⟪𝐪[n] j, 𝐦[n, b]⟫ / Fintype.card (ι n) else 0,
+    ← sum_filter, h2, ← sum_div, hPa, inv_mul_eq_div]
+  exact congrArg (· / (Fintype.card (ι n) : ℝ))
+    ((PiLp.inner_apply _ _).trans (sum_congr rfl fun i _ => mul_comm _ _))
+
+/-- The noise part of the Gaussian approximation as a vector. -/
+private theorem sum_coeff_mul {k n : ℕ} (hk : k < K) (i : ι n) :
+    ∑ j, θ[n, k] j * (P.x n i).2 j = (∑ j ∈ range (k + 1),
+      (⟪𝐪[n] j, 𝐦[n, k]⟫ / √(Fintype.card (ι n))) • zeroExt (fun j => 𝐳[n, j]) j) i := by
+  have h1 (j : Fin K) : θ[n, k] j * (P.x n i).2 j = if (j : ℕ) < k + 1 then
+      (⟪𝐪[n] j, 𝐦[n, k]⟫ / √(Fintype.card (ι n))) * zeroExt (fun j => 𝐳[n, j]) j i else 0 := by
+    split_ifs with h
+    · rw [zeroExt_apply]
+    · rw [inner_query_drive_eq_zero (P := P) (t := k) (by omega), zero_div, zero_mul]
+  rw [sum_congr rfl fun j _ => h1 j, Fin.sum_univ_eq_sum_range fun j => if j < k + 1 then
+    (⟪𝐪[n] j, 𝐦[n, k]⟫ / √(Fintype.card (ι n))) * zeroExt (fun j => 𝐳[n, j]) j i else 0,
+    ← sum_filter, WithLp.ofLp_sum, Finset.sum_apply]
+  refine sum_congr ?_ fun _ _ => rfl
+  ext j
+  simp only [mem_filter, mem_range]
+  omega
+
+/-- The normalised norm of the bounded signal is bounded. -/
+private theorem norm_signal_div_le {R : ℝ} {n : ℕ} (hx : ∀ i, |P.σ (P.x n i).1| ≤ R)
+    (hn : 0 < Fintype.card (ι n)) : ‖𝐯[n]‖ / √(Fintype.card (ι n)) ≤ R := by
   have : Nonempty (ι n) := Fintype.card_pos_iff.1 hn
   have hR : 0 ≤ R := (abs_nonneg _).trans (hx (Classical.arbitrary _))
   rw [← sqrt_inv_mul_sum_sq_eq_norm_div, Real.sqrt_le_left hR]
   exact inv_card_mul_sum_le (sq_nonneg R) fun i =>
     sq_le_sq' (abs_le.1 (hx i)).1 (abs_le.1 (hx i)).2
 
-omit [MeasurableSpace S] in
-/-- The noise part of the Gaussian approximation as a vector. -/
-theorem sum_ampCoeff_succ_mul {P : AmpPath S ι K} {k n : ℕ} (hk : k < K) (i : ι n) :
-    ∑ j, P.coeff n (k + 1) j * (P.x n i).2 j =
-      (∑ j ∈ range (k + 1), (⟪P.query n j, ampDrive (P.denoiser n) k (P.field n k)⟫ /
-        √(Fintype.card (ι n))) • zeroExt (P.noise n) j) i := by
-  set m := ampDrive (P.denoiser n) k (P.field n k) with hm
-  set N := √(Fintype.card (ι n)) with hN
-  have h1 (j : Fin K) : P.coeff n (k + 1) j * (P.x n i).2 j =
-      if (j : ℕ) < k + 1 then (⟪P.query n j, m⟫ / N) * zeroExt (P.noise n) j i else 0 := by
-    have hz : zeroExt (P.noise n) j = P.noise n j := zeroExt_apply (P.noise n) j
-    rw [AmpPath.coeff_def, hz]
-    split_ifs
-    · rfl
-    · rw [zero_mul]
-  rw [sum_congr rfl fun j _ => h1 j, Fin.sum_univ_eq_sum_range fun j =>
-    if j < k + 1 then (⟪P.query n j, m⟫ / N) * zeroExt (P.noise n) j i else 0, ← sum_filter,
-    WithLp.ofLp_sum, Finset.sum_apply]
-  refine sum_congr ?_ fun _ _ => rfl
-  ext j
-  simp only [mem_filter, mem_range]
-  omega
-
-section Induction
-
-variable {ν : Measure S} [IsProbabilityMeasure ν] {lam R : ℝ} {f f' : ℕ → S → ℝ → ℝ}
-  {B L M : ℕ → ℝ≥0} {P : AmpPath S ι K}
-
-omit [IsProbabilityMeasure ν] in
-theorem isAmpClose_zero : IsAmpClose ν lam f P 0 := by
-  refine ⟨tendsto_const_nhds.congr fun n => ?_, tendsto_const_nhds.congr fun n => by simp⟩
-  simp [AmpPath.field_def, ampField_zero]
-
-omit [IsProbabilityMeasure ν] [MeasurableSpace S] in
-theorem abs_ampCoeff_le (hB : ∀ n k s h, |P.F n k s h| ≤ B k) {k : ℕ} (hk : k ≤ K) (n : ℕ) :
-    P.coeff n k ∈ Metric.closedBall 0 (∑ i ∈ range K, (B i : ℝ)) := by
-  have h0 : (0 : ℝ) ≤ ∑ i ∈ range K, (B i : ℝ) := sum_nonneg fun _ _ => NNReal.coe_nonneg _
-  rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg h0]
-  intro j
-  rw [Real.norm_eq_abs, AmpPath.coeff_def]
-  split_ifs with hj
-  · have hle : (B (k - 1) : ℝ) ≤ ∑ i ∈ range K, (B i : ℝ) :=
-      single_le_sum (f := fun i => (B i : ℝ)) (fun _ _ => NNReal.coe_nonneg _)
-        (mem_range.2 (by omega))
-    refine le_trans ?_ hle
-    rw [abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
-    refine div_le_of_le_mul₀ (Real.sqrt_nonneg _) (NNReal.coe_nonneg _) ?_
-    have hd := norm_ampDrive_le (f := P.denoiser n) (B := B (k - 1)) (k := k - 1)
-      (fun i h => hB n (k - 1) (P.x n i).1 h) (P.field n (k - 1))
-    refine (abs_real_inner_le_norm _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) ?_).trans
-      (hd.trans_eq (mul_comm _ _)))
-    rw [AmpPath.query_def, ampQuery_def]
-    exact norm_gramSchmidtNormed_le _
-  · simpa using h0
-
-omit [IsProbabilityMeasure ν] in
-/-- The averages needed in one step, computed from closeness at the current step. -/
-theorem tendsto_of_isAmpClose (ht : IsAmpTypical ν lam R f f' B P) {k : ℕ} (hk : k < K)
-    (hc : IsAmpClose ν lam f P k) {wt : S × (Fin K → ℝ) → ℝ} {Ψ : ℝ × S → ℝ}
-    (hwt : wt = (fun _ => 1) ∨ wt = (fun y => P.σ y.1) ∨ ∃ j, wt = fun y => y.2 j)
-    (hΨ : Ψ = (fun p => f k p.2 p.1) ∨ Ψ = (fun p => f k p.2 p.1 ^ 2) ∨
-      Ψ = fun p => f' k p.2 p.1)
-    {Lc : ℝ≥0} (hLc : ∀ v, LipschitzWith Lc fun t => Ψ (t, v)) :
-    (∃ C, ∀ᶠ n : ℕ in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, wt (P.x n i) ^ 2 ≤ C) ∧
-    Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, wt (P.x n i) *
-        Ψ (P.field n k i, (P.x n i).1)) -
-      ∫ y, wt y * Ψ ((ampStateEvolution ν P.σ lam f k).1 * P.σ y.1 +
-          ∑ j, P.coeff n k j * y.2 j, y.1)
-        ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) atTop (𝓝 0) := by
-  have hbound : ∃ C, ∀ᶠ n : ℕ in atTop,
-      (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, wt (P.x n i) ^ 2 ≤ C := by
-    rcases hwt with rfl | rfl | ⟨j, rfl⟩
-    · exact ⟨1, .of_forall fun n => inv_card_mul_sum_le zero_le_one fun i => by simp⟩
-    · exact ⟨R ^ 2, .of_forall fun n => inv_card_mul_sum_le (sq_nonneg R) fun i =>
-        sq_le_sq' (abs_le.1 (ht.signal n i)).1 (abs_le.1 (ht.signal n i)).2⟩
-    · exact ht.noise j
-  refine ⟨hbound, ?_⟩
-  obtain ⟨C, hC⟩ := hbound
-  exact tendsto_average_sub (A := Unit) (h := fun _ n i => P.field n k i)
-    (Ψ := fun p => Ψ (p.1 (), p.2))
-    (fun v => LipschitzWith.of_dist_le_mul fun t t' => ((hLc v).dist_le_mul _ _).trans
-      (mul_le_mul_of_nonneg_left (dist_le_pi_dist t t' ()) Lc.coe_nonneg))
-    (σ := P.σ) (c := fun _ => (ampStateEvolution ν P.σ lam f k).1)
-    (θ := fun n _ => P.coeff n k) (fun _ => hc.1) hC
-    (ht.average k hk.le wt Ψ hwt hΨ hk _ fun n => abs_ampCoeff_le ht.abs_denoiser_le hk.le n)
-
-omit [IsProbabilityMeasure ν] in
-/-- Weighted averages with a weight depending on the side information converge to their state
-evolution values. -/
-theorem tendsto_signal_average (ht : IsAmpTypical ν lam R f f' B P) (hσ : Measurable P.σ)
-    {k : ℕ} (hk : k < K) (hc : IsAmpClose ν lam f P k)
-    {a : S → ℝ} (ha : a = (fun _ => 1) ∨ a = P.σ) (hai : Integrable a ν)
-    {Ψ : ℝ × S → ℝ}
-    (hΨ : Ψ = (fun p => f k p.2 p.1) ∨ Ψ = (fun p => f k p.2 p.1 ^ 2) ∨
-      Ψ = fun p => f' k p.2 p.1)
-    (hΨm : Measurable Ψ) {Lc : ℝ≥0} (hLc : ∀ v, LipschitzWith Lc fun t => Ψ (t, v))
-    {C : ℝ} (hC : ∀ p, |Ψ p| ≤ C) :
-    Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, a (P.x n i).1 *
-        Ψ (P.field n k i, (P.x n i).1)) atTop
-      (𝓝 (∫ p, a p.1 * Ψ ((ampStateEvolution ν P.σ lam f k).1 * P.σ p.1 +
-        (ampStateEvolution ν P.σ lam f k).2 * p.2, p.1) ∂ν.prod (gaussianReal 0 1))) := by
-  set c := (ampStateEvolution ν P.σ lam f k).1
-  have ham : Measurable a := by
-    rcases ha with rfl | rfl
-    exacts [measurable_const, hσ]
-  have hwt : (fun y : S × (Fin K → ℝ) => a y.1) = (fun _ => 1) ∨
-      (fun y : S × (Fin K → ℝ) => a y.1) = (fun y => P.σ y.1) ∨
-      ∃ j : Fin K, (fun y : S × (Fin K → ℝ) => a y.1) = fun y => y.2 j := by
-    rcases ha with rfl | rfl
-    · exact Or.inl rfl
-    · exact Or.inr (Or.inl rfl)
-  have h := (tendsto_of_isAmpClose ht hk hc hwt hΨ hLc).2
-  have hcont := continuous_integral_mul_comp_const_mul_prod_gaussianReal (μ := ν) hai ham hσ hΨm
-    (fun v => (hLc v).continuous) hC c
-  have h2 := (hcont.tendsto _).comp hc.2
-  have h3 := h.add h2
-  rw [zero_add] at h3
-  refine h3.congr fun n => ?_
-  have h4 := integral_prod_pi_gaussianReal_comp_sum_mul (μ := ν) (P.coeff n k)
-    (F := fun p => a p.1 * Ψ (c * P.σ p.1 + p.2, p.1))
-    ((ham.comp measurable_fst).mul (hΨm.comp (by fun_prop)))
-  simp only [Function.comp_apply]
-  rw [← h4]
-  exact sub_add_cancel _ _
-
-omit [IsProbabilityMeasure ν] in
-/-- The error in the Onsager coefficient along the query `j` vanishes. -/
-theorem tendsto_onsager [IsProbabilityMeasure ν] (ht : IsAmpTypical ν lam R f f' B P)
-    (hσ : Measurable P.σ) (hfm : ∀ k, Measurable fun p : ℝ × S => f k p.2 p.1)
-    (hf'm : ∀ k, Measurable fun p : ℝ × S => f' k p.2 p.1)
-    (hB : ∀ k s x, |f k s x| ≤ B k) (hf : ∀ k s x, HasDerivAt (f k s) (f' k s x) x)
-    (hL : ∀ k s x, |f' k s x| ≤ L k) (hM : ∀ k s, LipschitzWith (M k) (f' k s)) {k : ℕ}
-    (hk : k < K) (hc : IsAmpClose ν lam f P k) (j : Fin K) :
-    Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, (P.x n i).2 j *
-          P.F n k (P.x n i).1 (P.field n k i)) -
-        ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, P.F' n k (P.x n i).1 (P.field n k i)) *
-          P.coeff n k j) atTop (𝓝 0) := by
-  set c := (ampStateEvolution ν P.σ lam f k).1
-  have hLip (s : S) : LipschitzWith (L k) (f k s) :=
-    (lipschitzWith_denoiser (f := fun k => f k s) (f' := fun k => f' k s) (fun k => hB k s)
-      (fun k => hf k s) (fun k => hL k s) k).1
-  have h1 := tendsto_of_isAmpClose ht hk hc (wt := fun y => y.2 j) (Ψ := fun p => f k p.2 p.1)
-    (Or.inr (Or.inr ⟨j, rfl⟩)) (Or.inl rfl) hLip
-  obtain ⟨C, hC⟩ := h1.1
-  have h1' := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
-    (a := fun n i => (P.x n i).2 j) (z := fun n i => (P.field n k i, (P.x n i).1)) hC
-  have h2 := tendsto_signal_average ht hσ hk hc (a := fun _ => 1) (Or.inl rfl)
-    (integrable_const 1) (Ψ := fun p => f' k p.2 p.1) (Or.inr (Or.inr rfl))
-    (hf'm k) (hM k) fun p => hL k p.2 p.1
-  have h2' := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser'_tendsto k)
-    (a := fun n (_ : ι n) => (1 : ℝ)) (z := fun n i => (P.field n k i, (P.x n i).1))
-    (.of_forall fun n => inv_card_mul_sum_le (c := 1) zero_le_one fun _ => by norm_num)
-  have h3 := ((continuous_integral_mul_comp_const_mul_prod_gaussianReal (μ := ν)
-    (h := fun _ => 1) (integrable_const 1) measurable_const hσ (hf'm k)
-    (fun s => (hM k s).continuous) (fun p => hL k p.2 p.1) c).tendsto _).comp hc.2
-  have h4 := h3.sub (h2.add h2')
-  rw [add_zero, sub_self] at h4
-  have h5 := isBoundedUnder_le_mul_tendsto_zero (f := fun n => P.coeff n k j)
-    (isBoundedUnder_of ⟨∑ i ∈ range K, (B i : ℝ), fun n => (norm_le_pi_norm _ j).trans
-      (mem_closedBall_zero_iff.1 (abs_ampCoeff_le ht.abs_denoiser_le hk.le n))⟩) h4
-  have h6 := (h1.2.add h1').add h5
-  rw [add_zero, add_zero] at h6
-  refine h6.congr fun n => ?_
-  have h7 := integral_prod_pi_gaussianReal_mul_comp_sum_mul (μ := ν) (σ := P.σ) (P.coeff n k) j
-    (Ψ := fun p => f k p.2 p.1) (Ψ' := fun p => f' k p.2 p.1) (hfm k) (hf'm k) hσ c
-    (fun t s => hf k s t) (fun p => hB k p.2 p.1) fun p => hL k p.2 p.1
-  have e1 : ∑ i : ι n, 1 * (P.F' n k (P.x n i).1 (P.field n k i) -
-      f' k (P.x n i).1 (P.field n k i)) =
-      ∑ i, P.F' n k (P.x n i).1 (P.field n k i) - ∑ i, f' k (P.x n i).1 (P.field n k i) := by
-    simp only [one_mul, sum_sub_distrib]
-  have e2 : ∑ i : ι n, (P.x n i).2 j * (P.F n k (P.x n i).1 (P.field n k i) -
-      f k (P.x n i).1 (P.field n k i)) =
-      ∑ i, (P.x n i).2 j * P.F n k (P.x n i).1 (P.field n k i) -
-        ∑ i, (P.x n i).2 j * f k (P.x n i).1 (P.field n k i) := by
-    simp only [mul_sub, sum_sub_distrib]
-  dsimp only
-  rw [h7, e1, e2]
-  simp only [one_mul, Function.comp_apply]
-  ring
-
-omit [IsProbabilityMeasure ν] [MeasurableSpace S] in
-/-- The inner product of two coefficient vectors is the empirical correlation of the two
-denoised iterates, by Parseval's identity. -/
-theorem ampCoeff_dotProduct_succ {s t : ℕ} (hs : s < K) (ht : t < K) (n : ℕ) :
-    P.coeff n (s + 1) ⬝ᵥ P.coeff n (t + 1) =
-      (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, P.F n s (P.x n i).1 (P.field n s i) *
-        P.F n t (P.x n i).1 (P.field n t i) := by
-  wlog hst : s ≤ t generalizing s t
-  · rw [dotProduct_comm, this ht hs (le_of_not_ge hst)]
-    exact congrArg _ (sum_congr rfl fun i _ => mul_comm _ _)
-  set m := fun j => ampDrive (P.denoiser n) j (P.field n j) with hm
-  have h1 (j : Fin K) : P.coeff n (s + 1) j * P.coeff n (t + 1) j =
-      if (j : ℕ) < s + 1 then ⟪P.query n j, m s⟫ * ⟪P.query n j, m t⟫ / Fintype.card (ι n)
-      else 0 := by
-    simp only [AmpPath.coeff_def, Nat.add_sub_cancel, hm]
-    split_ifs with h h'
-    · rw [div_mul_div_comm, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-    · omega
-    all_goals simp
-  have hq : P.query n = gramSchmidtNormed ℝ m := by
-    rw [AmpPath.query_def, ampQuery_def]
-    rfl
-  have hPa := sum_inner_gramSchmidtNormed_mul_inner (f := m) s.lt_succ_self t
-  rw [← hq] at hPa
-  have h2 : (range K).filter (· < s + 1) = range (s + 1) := by
-    ext j
-    simp only [mem_filter, mem_range]
-    omega
-  rw [dotProduct, sum_congr rfl fun j _ => h1 j, Fin.sum_univ_eq_sum_range fun j =>
-    if j < s + 1 then ⟪P.query n j, m s⟫ * ⟪P.query n j, m t⟫ / Fintype.card (ι n) else 0,
-    ← sum_filter, h2, ← sum_div, hPa, inv_mul_eq_div]
-  simp [PiLp.inner_apply, hm, ampDrive_apply, AmpPath.denoiser_apply, mul_comm]
-
-omit [IsProbabilityMeasure ν] in
-/-- The empirical correlation of the denoised iterates may be computed with the limit denoisers. -/
-theorem tendsto_ampCoeff_dotProduct_sub (ht : IsAmpTypical ν lam R f f' B P)
-    (hB : ∀ k s x, |f k s x| ≤ B k) {s t : ℕ} (hs : s < K) (ht' : t < K) :
-    Tendsto (fun n => P.coeff n (s + 1) ⬝ᵥ P.coeff n (t + 1) -
-      (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, f s (P.x n i).1 (P.field n s i) *
-        f t (P.x n i).1 (P.field n t i)) atTop (𝓝 0) := by
-  have hbound (a : ∀ n, ι n → ℝ) (k : ℕ) (ha : ∀ n i, |a n i| ≤ B k) :
-      ∀ᶠ n in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, a n i ^ 2 ≤ (B k : ℝ) ^ 2 :=
-    .of_forall fun n => inv_card_mul_sum_le (sq_nonneg _) fun i =>
-      sq_le_sq' (abs_le.1 (ha n i)).1 (abs_le.1 (ha n i)).2
-  have h1 := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto t)
-    (z := fun n i => (P.field n t i, (P.x n i).1))
-    (hbound (fun n i => P.F n s (P.x n i).1 (P.field n s i)) s
-      fun n i => ht.abs_denoiser_le _ _ _ _)
-  have h2 := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto s)
-    (z := fun n i => (P.field n s i, (P.x n i).1))
-    (hbound (fun n i => f t (P.x n i).1 (P.field n t i)) t fun n i => hB _ _ _)
-  have h := h1.add h2
-  rw [add_zero] at h
-  refine h.congr fun n => ?_
-  rw [ampCoeff_dotProduct_succ hs ht', ← mul_add, ← mul_sub, ← sum_add_distrib,
-    ← sum_sub_distrib]
-  exact congrArg _ (sum_congr rfl fun i _ => by ring)
-
-/-- One step of the induction: the squared size of the noise coefficients converges. -/
-theorem tendsto_ampCoeff_norm (ht : IsAmpTypical ν lam R f f' B P) (hσ : Measurable P.σ)
-    (hfm : ∀ k, Measurable fun p : ℝ × S => f k p.2 p.1)
-    (hB : ∀ k s x, |f k s x| ≤ B k) (hf : ∀ k s x, HasDerivAt (f k s) (f' k s x) x)
-    (hL : ∀ k s x, |f' k s x| ≤ L k) {k : ℕ} (hk : k < K) (hc : IsAmpClose ν lam f P k) :
-    Tendsto (fun n => √(∑ j, P.coeff n (k + 1) j ^ 2)) atTop
-      (𝓝 (ampStateEvolution ν P.σ lam f (k + 1)).2) := by
-  have h := tendsto_signal_average ht hσ hk hc (a := fun _ => 1) (Or.inl rfl)
-    (integrable_const 1) (Ψ := fun p => f k p.2 p.1 ^ 2) (Or.inr (Or.inl rfl))
-    ((hfm k).pow_const 2) (fun s => (lipschitzWith_denoiser (f := fun k => f k s)
-      (f' := fun k => f' k s) (fun k => hB k s) (fun k => hf k s) (fun k => hL k s) k).2)
-    (C := (B k : ℝ) ^ 2) fun p => by
-      rw [abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hB k _ _) 2
-  have h' := (tendsto_ampCoeff_dotProduct_sub ht hB hk hk).add h
-  simp only [one_mul, sq (f k _ _), sub_add_cancel, zero_add] at h'
-  rw [ampStateEvolution_succ]
-  simp only [sq (f k _ _)]
-  refine h'.sqrt.congr fun n => congrArg _ ?_
-  simp only [dotProduct, sq]
-
-omit [IsProbabilityMeasure ν] [MeasurableSpace S] in
 /-- The distance of the next iterate to its Gaussian approximation, at a fixed size. -/
-theorem sqrt_mean_sq_ampField_succ_le {n k : ℕ} (hk : k < K)
+private theorem sqrt_mean_sq_field_succ_le {n k : ℕ} {R B : ℝ} (hk : k < K)
     (hsig : ∀ i, |P.σ (P.x n i).1| ≤ R) (hn : 0 < Fintype.card (ι n))
-    (hB : ∀ s h, |P.F n k s h| ≤ B k)
-    (hrec : ∀ j : Fin K, P.query n j ≠ 0 → P.w n j = P.noise n j -
-      ∑ l ∈ range j, ⟪P.query n l, P.noise n j⟫ • P.query n l +
-      (√2 - 1) • ⟪P.query n j, P.noise n j⟫ • P.query n j +
-      ∑ l ∈ range j, ⟪P.w n l, P.query n j⟫ • P.query n l) (a : ℝ) :
-    √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, (P.field n (k + 1) i -
-        (a * P.σ (P.x n i).1 + ∑ j, P.coeff n (k + 1) j * (P.x n i).2 j)) ^ 2) ≤
+    (hB : ∀ s x, |P.F n k s x| ≤ B)
+    (hrec : ∀ j : Fin K, 𝐪[n] j ≠ 0 → P.w n j = 𝐳[n, j] -
+      ∑ l ∈ range j, ⟪𝐪[n] l, 𝐳[n, j]⟫ • 𝐪[n] l +
+      (√2 - 1) • ⟪𝐪[n] j, 𝐳[n, j]⟫ • 𝐪[n] j +
+      ∑ l ∈ range j, ⟪P.w n l, 𝐪[n] j⟫ • 𝐪[n] l) (a : ℝ) :
+    √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, (𝐡[n] (k + 1) i -
+        (a * P.σ (P.x n i).1 + ∑ j, θ[n, k] j * (P.x n i).2 j)) ^ 2) ≤
       |√(P.lam n) * ((Fintype.card (ι n) : ℝ)⁻¹ *
-          ∑ i : ι n, P.σ (P.x n i).1 * P.F n k (P.x n i).1 (P.field n k i)) - a| * R +
-      ((∑ i ∈ range k, |⟪zeroExt (P.noise n) i, ampDrive (P.denoiser n) k (P.field n k)⟫ /
-            Fintype.card (ι n) -
-          ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ a, P.F' n k (P.x n a).1 (P.field n k a)) *
-            (⟪P.query n i, ampDrive (P.denoiser n) (k - 1) (P.field n (k - 1))⟫ /
-              √(Fintype.card (ι n)))|) +
-        2 * B k * ∑ j ∈ range (k + 1), ∑ l ∈ range (j + 1),
-          |⟪P.query n l, zeroExt (P.noise n) j⟫ / √(Fintype.card (ι n))|) := by
+          ∑ i : ι n, P.σ (P.x n i).1 * 𝐦[n, k] i) - a| * R +
+      ((∑ i ∈ range k, |⟪zeroExt (fun j => 𝐳[n, j]) i, 𝐦[n, k]⟫ / Fintype.card (ι n) -
+          ∑ b : Fin k, ((Fintype.card (ι n) : ℝ)⁻¹ *
+              ∑ c, P.F' n k (P.x n c).1 (fun d => 𝐡[n] (d + 1) c) b) *
+            (⟪𝐪[n] i, 𝐦[n, b]⟫ / √(Fintype.card (ι n)))|) +
+        2 * B * ∑ j ∈ range (k + 1), ∑ l ∈ range (j + 1),
+          |⟪𝐪[n] l, zeroExt (fun j => 𝐳[n, j]) j⟫ / √(Fintype.card (ι n))|) := by
   have : Nonempty (ι n) := Fintype.card_pos_iff.1 hn
-  have hzg (j : ℕ) (hj : j < K) : zeroExt (P.noise n) j = P.noise n ⟨j, hj⟩ :=
-    zeroExt_apply (P.noise n) ⟨j, hj⟩
-  have hdet := norm_ampField_succ_sub_div_le (lam := P.lam n) (f := P.denoiser n)
-    (f' := P.denoiser' n) (w := P.w n) (g := zeroExt (P.noise n)) (v := P.signal n) (k := k)
-    (B := B k) (fun i h => hB _ h) (fun j hj h0 => by
+  have hzg (j : ℕ) (hj : j < K) : zeroExt (fun j => 𝐳[n, j]) j = 𝐳[n, ⟨j, hj⟩] :=
+    zeroExt_apply (fun j => 𝐳[n, j]) ⟨j, hj⟩
+  have hdet := norm_ampMemField_succ_sub_div_le (lam := P.lam n) (f := 𝐅[n]) (f' := 𝐅'[n])
+    (w := P.w n) (g := zeroExt fun j => 𝐳[n, j]) (v := 𝐯[n]) (k := k) (B := B)
+    (fun i x => hB _ x) (fun j hj h0 => by
       have hjK : j < K := hj.trans_lt hk
       rw [hzg j hjK]
       exact hrec ⟨j, hjK⟩ h0)
-  simp only [← AmpPath.field_def, ← AmpPath.query_def, AmpPath.denoiser'_apply] at hdet
-  set m := ampDrive (P.denoiser n) k (P.field n k) with hm
-  set c := √(P.lam n) / Fintype.card (ι n) * ⟪P.signal n, m⟫ with hc
-  set T := ∑ j ∈ range (k + 1), (⟪P.query n j, m⟫ / √(Fintype.card (ι n))) •
-    zeroExt (P.noise n) j with hT
+  set m := 𝐦[n, k] with hm
+  set c := √(P.lam n) / Fintype.card (ι n) * ⟪𝐯[n], m⟫ with hc
+  set T := ∑ j ∈ range (k + 1), (⟪𝐪[n] j, m⟫ / √(Fintype.card (ι n))) •
+    zeroExt (fun j => 𝐳[n, j]) j with hT
   have hc' : √(P.lam n) * ((Fintype.card (ι n) : ℝ)⁻¹ *
-      ∑ i : ι n, P.σ (P.x n i).1 * P.F n k (P.x n i).1 (P.field n k i)) = c := by
-    have hin : ⟪P.signal n, m⟫ =
-        ∑ i : ι n, P.σ (P.x n i).1 * P.F n k (P.x n i).1 (P.field n k i) := by
-      simp [PiLp.inner_apply, hm, ampDrive_apply, AmpPath.denoiser_apply, mul_comm]
+      ∑ i : ι n, P.σ (P.x n i).1 * m i) = c := by
+    have hin : ⟪𝐯[n], m⟫ = ∑ i : ι n, P.σ (P.x n i).1 * m i :=
+      (PiLp.inner_apply _ _).trans (sum_congr rfl fun i _ => mul_comm _ _)
     rw [hc, hin]
     ring
-  have hTi (i : ι n) : ∑ j, P.coeff n (k + 1) j * (P.x n i).2 j = T i :=
-    sum_ampCoeff_succ_mul hk i
-  have hv := norm_ampSignal_div_le hsig hn
-  have heq : ∑ i : ι n, (P.field n (k + 1) i -
-      (a * P.σ (P.x n i).1 + ∑ j, P.coeff n (k + 1) j * (P.x n i).2 j)) ^ 2 =
-      ∑ i, (P.field n (k + 1) - (a • P.signal n + T)) i ^ 2 :=
+  have hTi (i : ι n) : ∑ j, θ[n, k] j * (P.x n i).2 j = T i := sum_coeff_mul hk i
+  have hv := norm_signal_div_le hsig hn
+  have heq : ∑ i : ι n, (𝐡[n] (k + 1) i -
+      (a * P.σ (P.x n i).1 + ∑ j, θ[n, k] j * (P.x n i).2 j)) ^ 2 =
+      ∑ i, (𝐡[n] (k + 1) - (a • 𝐯[n] + T)) i ^ 2 :=
     sum_congr rfl fun i _ => by rw [hTi]; rfl
   rw [heq, sqrt_inv_mul_sum_sq_eq_norm_div, hc']
-  have htri : ‖P.field n (k + 1) - (a • P.signal n + T)‖ ≤
-      ‖P.field n (k + 1) - (c • P.signal n + T)‖ + |c - a| * ‖P.signal n‖ := by
+  have htri : ‖𝐡[n] (k + 1) - (a • 𝐯[n] + T)‖ ≤
+      ‖𝐡[n] (k + 1) - (c • 𝐯[n] + T)‖ + |c - a| * ‖𝐯[n]‖ := by
     rw [← Real.norm_eq_abs, ← norm_smul]
     refine le_trans (le_of_eq (congrArg _ ?_)) (norm_add_le _ _)
     module
@@ -716,84 +452,309 @@ theorem sqrt_mean_sq_ampField_succ_le {n k : ℕ} (hk : k < K)
   rw [add_div, add_comm, mul_div_assoc]
   exact add_le_add (mul_le_mul_of_nonneg_left hv (abs_nonneg _)) hdet
 
-/-- The signal strength times the correlation of the signal with the denoised iterate converges to
-the mean of state evolution. -/
-theorem tendsto_ampField_succ_mean (ht : IsAmpTypical ν lam R f f' B P) (hσ : Measurable P.σ)
-    (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R) (hfm : ∀ k, Measurable fun p : ℝ × S => f k p.2 p.1)
-    (hB : ∀ k s x, |f k s x| ≤ B k) (hf : ∀ k s x, HasDerivAt (f k s) (f' k s x) x)
-    (hL : ∀ k s x, |f' k s x| ≤ L k) {k : ℕ} (hk : k < K) (hc : IsAmpClose ν lam f P k) :
-    Tendsto (fun n => √(P.lam n) * ((Fintype.card (ι n) : ℝ)⁻¹ *
-        ∑ i : ι n, P.σ (P.x n i).1 * P.F n k (P.x n i).1 (P.field n k i))) atTop
-      (𝓝 (ampStateEvolution ν P.σ lam f (k + 1)).1) := by
-  have hid : Integrable P.σ ν := Integrable.of_bound hσ.aestronglyMeasurable R
-    (hR.mono fun s hs => by simpa using hs)
-  have hsig := tendsto_signal_average ht hσ hk hc (a := P.σ) (Or.inr rfl) hid
-    (Ψ := fun p => f k p.2 p.1) (Or.inl rfl) (hfm k)
-    (fun s => (lipschitzWith_denoiser (f := fun k => f k s) (f' := fun k => f' k s)
-      (fun k => hB k s) (fun k => hf k s) (fun k => hL k s) k).1) fun p => hB k p.2 p.1
-  have hdiff := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
-    (a := fun n i => P.σ (P.x n i).1) (z := fun n i => (P.field n k i, (P.x n i).1))
-    (C := R ^ 2) (.of_forall fun n => inv_card_mul_sum_le (sq_nonneg R) fun i =>
-      sq_le_sq' (abs_le.1 (ht.signal n i)).1 (abs_le.1 (ht.signal n i)).2)
-  have h := ht.lam_tendsto.sqrt.mul (hdiff.add hsig)
-  rw [zero_add] at h
-  rw [ampStateEvolution_succ]
-  refine h.congr fun n => ?_
-  rw [← mul_add, ← sum_add_distrib]
-  exact congrArg (fun y => √(P.lam n) * ((Fintype.card (ι n) : ℝ)⁻¹ * y))
-    (sum_congr rfl fun i _ => by ring)
-
-/-- One step of the induction: the next iterate is close to its Gaussian approximation. -/
-theorem tendsto_ampField_succ (ht : IsAmpTypical ν lam R f f' B P) (hσ : Measurable P.σ)
-    (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R) (hfm : ∀ k, Measurable fun p : ℝ × S => f k p.2 p.1)
-    (hf'm : ∀ k, Measurable fun p : ℝ × S => f' k p.2 p.1)
-    (hB : ∀ k s x, |f k s x| ≤ B k) (hf : ∀ k s x, HasDerivAt (f k s) (f' k s x) x)
-    (hL : ∀ k s x, |f' k s x| ≤ L k) (hM : ∀ k s, LipschitzWith (M k) (f' k s)) {k : ℕ}
-    (hk : k < K) (hc : IsAmpClose ν lam f P k) :
-    Tendsto (fun n : ℕ => √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
-      (P.field n (k + 1) i - ((ampStateEvolution ν P.σ lam f (k + 1)).1 * P.σ (P.x n i).1 +
-          ∑ j, P.coeff n (k + 1) j * (P.x n i).2 j)) ^ 2)) atTop (𝓝 0) := by
-  have h1 := ((tendsto_ampField_succ_mean ht hσ hR hfm hB hf hL hk hc).sub_const
-    (ampStateEvolution ν P.σ lam f (k + 1)).1).abs.mul_const R
+/-- One step of the induction: the next iterate is close to its Gaussian approximation, once the
+mean and the Onsager coefficients converge. -/
+private theorem tendsto_field_succ [MeasurableSpace S] {ν : Measure S} {lam R : ℝ}
+    {f : ∀ k, S → (Fin k → ℝ) → ℝ} {f' : ∀ k, S → (Fin k → ℝ) → Fin k → ℝ} {B : ℕ → ℝ≥0}
+    (ht : IsAmpTypical P ν lam R f f' B) {k : ℕ} (hk : k < K) {a : ℝ}
+    (hmean : Tendsto (fun n => √(P.lam n) * ((Fintype.card (ι n) : ℝ)⁻¹ *
+      ∑ i : ι n, P.σ (P.x n i).1 * 𝐦[n, k] i)) atTop (𝓝 a))
+    (hons : ∀ j : Fin K, Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ *
+        (∑ i : ι n, (P.x n i).2 j * 𝐦[n, k] i) - ∑ b : Fin k, ((Fintype.card (ι n) : ℝ)⁻¹ *
+          ∑ i, P.F' n k (P.x n i).1 (fun d => 𝐡[n] (d + 1) i) b) * θ[n, b] j) atTop (𝓝 0)) :
+    Tendsto (fun n : ℕ => √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, (𝐡[n] (k + 1) i -
+      (a * P.σ (P.x n i).1 + ∑ j, θ[n, k] j * (P.x n i).2 j)) ^ 2)) atTop (𝓝 0) := by
+  have h1 := (hmean.sub_const a).abs.mul_const R
   rw [sub_self, abs_zero, zero_mul] at h1
   have h2 := tendsto_finsetSum (range k) fun i (hi : i ∈ range k) => by
     have hiK : i < K := (mem_range.1 hi).trans hk
-    refine (tendsto_onsager ht hσ hfm hf'm hB hf hL hM hk hc ⟨i, hiK⟩).abs.congr'
-      (f₂ := fun n : ℕ => |⟪zeroExt (P.noise n) i,
-          ampDrive (P.denoiser n) k (P.field n k)⟫ / Fintype.card (ι n) -
-        ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ a, P.F' n k (P.x n a).1 (P.field n k a)) *
-          (⟪P.query n i, ampDrive (P.denoiser n) (k - 1) (P.field n (k - 1))⟫ /
-            √(Fintype.card (ι n)))|)
-      (Eventually.of_forall fun n => ?_)
+    refine (hons ⟨i, hiK⟩).abs.congr' (f₂ := fun n : ℕ =>
+      |⟪zeroExt (fun j => 𝐳[n, j]) i, 𝐦[n, k]⟫ / Fintype.card (ι n) -
+        ∑ b : Fin k, ((Fintype.card (ι n) : ℝ)⁻¹ *
+            ∑ c, P.F' n k (P.x n c).1 (fun d => 𝐡[n] (d + 1) c) b) *
+          (⟪𝐪[n] i, 𝐦[n, b]⟫ / √(Fintype.card (ι n)))|) (Eventually.of_forall fun n => ?_)
     beta_reduce
-    rw [show zeroExt (P.noise n) i = P.noise n ⟨i, hiK⟩ from zeroExt_apply (P.noise n) ⟨i, hiK⟩,
-      AmpPath.coeff_def, ite_eq_left (mem_range.1 hi)]
-    have hin : ⟪P.noise n ⟨i, hiK⟩, ampDrive (P.denoiser n) k (P.field n k)⟫ =
-        ∑ a : ι n, (P.x n a).2 ⟨i, hiK⟩ * P.F n k (P.x n a).1 (P.field n k a) := by
-      simp [PiLp.inner_apply, ampDrive_apply, AmpPath.denoiser_apply, mul_comm]
-    rw [hin, inv_mul_eq_div]
+    have hz : zeroExt (fun j => 𝐳[n, j]) i = 𝐳[n, ⟨i, hiK⟩] :=
+      zeroExt_apply (fun j => 𝐳[n, j]) ⟨i, hiK⟩
+    have hin : ⟪𝐳[n, ⟨i, hiK⟩], 𝐦[n, k]⟫ = ∑ c : ι n, (P.x n c).2 ⟨i, hiK⟩ * 𝐦[n, k] c :=
+      (PiLp.inner_apply _ _).trans (sum_congr rfl fun c _ => mul_comm _ _)
+    rw [hz, hin, inv_mul_eq_div]
   have h3 := tendsto_finsetSum (range (k + 1)) fun j (hj : j ∈ range (k + 1)) =>
     tendsto_finsetSum (range (j + 1)) fun l (hl : l ∈ range (j + 1)) => by
       have hjK : j < K := by have := mem_range.1 hj; omega
       refine ((ht.overlap ⟨j, hjK⟩ l (Nat.lt_succ_iff.1 (mem_range.1 hl))).abs).congr
-        (f₂ := fun n : ℕ => |⟪P.query n l, zeroExt (P.noise n) j⟫ / √(Fintype.card (ι n))|)
+        (f₂ := fun n : ℕ => |⟪𝐪[n] l, zeroExt (fun j => 𝐳[n, j]) j⟫ / √(Fintype.card (ι n))|)
         fun n => ?_
-      rw [show zeroExt (P.noise n) j = P.noise n ⟨j, hjK⟩ from
-        zeroExt_apply (P.noise n) ⟨j, hjK⟩]
+      rw [show zeroExt (fun j => 𝐳[n, j]) j = 𝐳[n, ⟨j, hjK⟩] from
+        zeroExt_apply (fun j => 𝐳[n, j]) ⟨j, hjK⟩]
   have h4 := h1.add (h2.add (h3.const_mul (2 * (B k : ℝ))))
   simp only [abs_zero, sum_const_zero, mul_zero, add_zero] at h4
   refine squeeze_zero' (Eventually.of_forall fun n => Real.sqrt_nonneg _) ?_ h4
   filter_upwards [ht.card.eventually_gt_atTop 0] with n hn
-  exact sqrt_mean_sq_ampField_succ_le hk (ht.signal n) hn (ht.abs_denoiser_le n k)
+  exact sqrt_mean_sq_field_succ_le hk (ht.signal n) hn (ht.abs_denoiser_le n k)
     (ht.recursion n) _
 
-/-- State evolution along a typical realisation. -/
-theorem isAmpClose_of_isAmpTypical (ht : IsAmpTypical ν lam R f f' B P) (hσ : Measurable P.σ)
-    (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R) (hfm : ∀ k, Measurable fun p : ℝ × S => f k p.2 p.1)
-    (hf'm : ∀ k, Measurable fun p : ℝ × S => f' k p.2 p.1)
-    (hB : ∀ k s x, |f k s x| ≤ B k) (hf : ∀ k s x, HasDerivAt (f k s) (f' k s x) x)
-    (hL : ∀ k s x, |f' k s x| ≤ L k) (hM : ∀ k s, LipschitzWith (M k) (f' k s)) :
-    ∀ k ≤ K, IsAmpClose ν lam f P k := by
+section Induction
+
+variable [MeasurableSpace S] {ν : Measure S} [IsProbabilityMeasure ν] {lam R : ℝ}
+  {f : ∀ k, S → (Fin k → ℝ) → ℝ} {f' : ∀ k, S → (Fin k → ℝ) → Fin k → ℝ} {B L M : ℕ → ℝ≥0}
+
+/-- **The empirical averages of a function of the history converge** to their state evolution
+values, given closeness and the uniform law of large numbers for that function. -/
+theorem tendsto_average_of_isAmpClose (hσ : Measurable P.σ)
+    (hfm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1)
+    (hB : ∀ k s x, |f k s x| ≤ B k) (hFB : ∀ n k s x, |P.F n k s x| ≤ B k) {k : ℕ} (hk : k ≤ K)
+    (hc : IsAmpClose P ν lam f k) {a : S → ℝ} (ham : Measurable a) {A : ℝ}
+    (hA : ∀ᵐ v ∂ν, |a v| ≤ A)
+    (haA : ∀ᶠ n : ℕ in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, a (P.x n i).1 ^ 2 ≤ A ^ 2)
+    {Ψ : (Fin k → ℝ) × S → ℝ} (hΨm : Measurable Ψ) {C : ℝ} (hC : ∀ p, |Ψ p| ≤ C) {LΨ : ℝ≥0}
+    (hL : ∀ v, LipschitzWith LΨ fun t => Ψ (t, v))
+    (hu : ∀ r : ℕ → Fin k → Fin K → ℝ,
+      (∀ n, r n ∈ Metric.closedBall 0 (∑ i ∈ range K, (B i : ℝ))) →
+      Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, a (P.x n i).1 *
+          Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ (P.x n i).1 + ∑ j, r n a j * (P.x n i).2 j,
+            (P.x n i).1)) -
+        ∫ y, a y.1 * Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ y.1 + ∑ j, r n a j * y.2 j, y.1)
+          ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) atTop (𝓝 0)) :
+    Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, a (P.x n i).1 *
+        Ψ (fun a => 𝐡[n] (a + 1) i, (P.x n i).1)) atTop
+      (𝓝 (∫ q, a q.1 * Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ q.1 + q.2 a, q.1)
+        ∂ν.prod (multivariateGaussian 0
+          (Matrix.of fun a b : Fin k => ampMemCov ν P.σ lam f a b)))) := by
+  have h := tendsto_average_history hc (wt := fun y => a y.1) (Ψ := Ψ) hL haA
+    (hu _ fun n => coeff_mem_closedBall hFB hk n)
+  have hG : Tendsto (fun n => Matrix.of fun r s : Fin k => θ[n, r] ⬝ᵥ θ[n, s]) atTop
+      (𝓝 (Matrix.of fun a b : Fin k => ampMemCov ν P.σ lam f a b)) :=
+    tendsto_pi_nhds.2 fun r => tendsto_pi_nhds.2 fun s => hc.2 r r.isLt s s.isLt
+  have h2 := tendsto_integral_prod_pi_gaussianReal_comp_sum_mul (μ := ν)
+    (K := fun _ : ℕ => Fin K) (a := fun n (r : Fin k) => θ[n, r])
+    (posSemidef_ampMemCov (lam := lam) hσ hfm hB k) hG (Ψ := fun p => a p.2 * Ψ p)
+    ((ham.comp measurable_snd).mul hΨm) (C := A * C) (hA.mono fun v hv t => by
+      rw [abs_mul]
+      exact mul_le_mul hv (hC _) (abs_nonneg _) ((abs_nonneg _).trans hv))
+    (fun v => (hL v).continuous.const_mul _) hσ (fun a : Fin k => ampMemMean ν P.σ lam f a)
+  have h3 := h.add h2
+  rw [zero_add] at h3
+  exact h3.congr fun n => sub_add_cancel _ _
+
+/-- The average of a function of the history appearing in the induction. -/
+private theorem tendsto_average_typical (ht : IsAmpTypical P ν lam R f f' B)
+    (hσ : Measurable P.σ) (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R)
+    (hfm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1)
+    (hB : ∀ k s x, |f k s x| ≤ B k) {k : ℕ} (hk : k < K) (hc : IsAmpClose P ν lam f k)
+    {a : S → ℝ} (ha : a = (fun _ => 1) ∨ a = P.σ)
+    {Ψ : (Fin k → ℝ) × S → ℝ}
+    (hΨ : Ψ = (fun p => f k p.2 p.1) ∨ (∃ j, Ψ = fun p => f' k p.2 p.1 j) ∨
+      ∃ (b : ℕ) (h : b ≤ k), Ψ = fun p => f b p.2 (fun j => p.1 (Fin.castLE h j)) * f k p.2 p.1)
+    (hΨm : Measurable Ψ) {C : ℝ} (hC : ∀ p, |Ψ p| ≤ C) {LΨ : ℝ≥0}
+    (hL : ∀ v, LipschitzWith LΨ fun t => Ψ (t, v)) :
+    Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, a (P.x n i).1 *
+        Ψ (fun a => 𝐡[n] (a + 1) i, (P.x n i).1)) atTop
+      (𝓝 (∫ q, a q.1 * Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ q.1 + q.2 a, q.1)
+        ∂ν.prod (multivariateGaussian 0
+          (Matrix.of fun a b : Fin k => ampMemCov ν P.σ lam f a b)))) := by
+  obtain ⟨A, ham, hA, haA, hwt⟩ : ∃ A : ℝ, Measurable a ∧ (∀ᵐ v ∂ν, |a v| ≤ A) ∧
+      (∀ᶠ n : ℕ in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, a (P.x n i).1 ^ 2 ≤ A ^ 2) ∧
+      ((fun y : S × (Fin K → ℝ) => a y.1) = (fun _ => 1) ∨
+        (fun y : S × (Fin K → ℝ) => a y.1) = (fun y => P.σ y.1) ∨
+        ∃ j : Fin K, (fun y : S × (Fin K → ℝ) => a y.1) = fun y => y.2 j) := by
+    rcases ha with rfl | rfl
+    · exact ⟨1, measurable_const, ae_of_all _ fun _ => by simp,
+        .of_forall fun n => inv_card_mul_sum_le (sq_nonneg _) fun i => le_rfl, Or.inl rfl⟩
+    · exact ⟨R, hσ, hR, .of_forall fun n => inv_card_mul_sum_le (sq_nonneg R) fun i =>
+        sq_le_sq' (abs_le.1 (ht.signal n i)).1 (abs_le.1 (ht.signal n i)).2, Or.inr (Or.inl rfl)⟩
+  exact tendsto_average_of_isAmpClose hσ hfm hB ht.abs_denoiser_le hk.le hc ham hA haA hΨm hC hL
+    (ht.average k hk _ Ψ hwt hΨ)
+
+/-- The signal strength times the correlation of the signal with the denoised iterate converges to
+the mean of state evolution. -/
+private theorem tendsto_mean (ht : IsAmpTypical P ν lam R f f' B) (hσ : Measurable P.σ)
+    (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R) (hfm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1)
+    (hB : ∀ k s x, |f k s x| ≤ B k) {k : ℕ} (hk : k < K) (hc : IsAmpClose P ν lam f k)
+    {LΨ : ℝ≥0} (hL : ∀ v, LipschitzWith LΨ (f k v)) :
+    Tendsto (fun n => √(P.lam n) * ((Fintype.card (ι n) : ℝ)⁻¹ *
+        ∑ i : ι n, P.σ (P.x n i).1 * 𝐦[n, k] i)) atTop (𝓝 (ampMemMean ν P.σ lam f k)) := by
+  have hsig := tendsto_average_typical ht hσ hR hfm hB hk hc (a := P.σ) (Or.inr rfl)
+    (Ψ := fun p => f k p.2 p.1) (Or.inl rfl) (hfm k) (fun p => hB k p.2 p.1) hL
+  have hdiff := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
+    (a := fun n i => P.σ (P.x n i).1)
+    (z := fun n i => (fun a : Fin k => 𝐡[n] (a + 1) i, (P.x n i).1))
+    (C := R ^ 2) (.of_forall fun n => inv_card_mul_sum_le (sq_nonneg R) fun i =>
+      sq_le_sq' (abs_le.1 (ht.signal n i)).1 (abs_le.1 (ht.signal n i)).2)
+  have h := ht.lam_tendsto.sqrt.mul (hdiff.add hsig)
+  rw [zero_add] at h
+  rw [ampMemMean_eq]
+  refine h.congr fun n => ?_
+  rw [← mul_add, ← sum_add_distrib]
+  exact congrArg (fun y => √(P.lam n) * ((Fintype.card (ι n) : ℝ)⁻¹ * y))
+    (sum_congr rfl fun i _ => by rw [ampMemDrive_apply_eq]; ring)
+
+/-- The error in the Onsager coefficients along the query `j` vanishes. -/
+private theorem tendsto_onsager (ht : IsAmpTypical P ν lam R f f' B) (hσ : Measurable P.σ)
+    (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R) (hfm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1)
+    (hf'm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f' k p.2 p.1)
+    (hB : ∀ k s x, |f k s x| ≤ B k)
+    (hf : ∀ k s x, HasFDerivAt (f k s)
+      (∑ a, f' k s x a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) x)
+    (hL : ∀ k s x a, |f' k s x a| ≤ L k) (hM : ∀ k s, LipschitzWith (M k) (f' k s)) {k : ℕ}
+    (hk : k < K) (hc : IsAmpClose P ν lam f k) (j : Fin K) :
+    Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, (P.x n i).2 j * 𝐦[n, k] i) -
+      ∑ a : Fin k, ((Fintype.card (ι n) : ℝ)⁻¹ *
+          ∑ i, P.F' n k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a) * θ[n, a] j) atTop (𝓝 0) := by
+  obtain ⟨C, hC⟩ := ht.noise j
+  have hlip (s : S) : LipschitzWith (k * L k) (f k s) :=
+    lipschitzWith_of_abs_partial_le (hf k s) (hL k s)
+  have hlip' (a : Fin k) (s : S) : LipschitzWith (M k) fun x => f' k s x a :=
+    LipschitzWith.of_dist_le_mul fun x y =>
+      (dist_le_pi_dist _ _ a).trans ((hM k s).dist_le_mul x y)
+  have h1 := tendsto_average_history hc (wt := fun y => y.2 j) (Ψ := fun p => f k p.2 p.1) hlip hC
+    (ht.average k hk _ _ (Or.inr (Or.inr ⟨j, rfl⟩)) (Or.inl rfl) _
+      fun n => coeff_mem_closedBall ht.abs_denoiser_le hk.le n)
+  have h1' := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
+    (a := fun n i => (P.x n i).2 j)
+    (z := fun n i => (fun a : Fin k => 𝐡[n] (a + 1) i, (P.x n i).1)) hC
+  have h2 (a : Fin k) := tendsto_average_history hc (wt := fun _ => 1)
+    (Ψ := fun p => f' k p.2 p.1 a) (hlip' a) (C := 1)
+    (.of_forall fun n => inv_card_mul_sum_le zero_le_one fun _ => by norm_num)
+    (ht.average k hk _ _ (Or.inl rfl) (Or.inr (Or.inl ⟨a, rfl⟩)) _
+      fun n => coeff_mem_closedBall ht.abs_denoiser_le hk.le n)
+  have h2' (a : Fin k) := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser'_tendsto k a)
+    (a := fun n (_ : ι n) => (1 : ℝ))
+    (z := fun n i => (fun a : Fin k => 𝐡[n] (a + 1) i, (P.x n i).1))
+    (.of_forall fun n => inv_card_mul_sum_le (c := 1) zero_le_one fun _ => by norm_num)
+  have h3 := tendsto_finsetSum univ fun (a : Fin k) _ =>
+    isBoundedUnder_le_mul_tendsto_zero (f := fun n => θ[n, a] j)
+      (isBoundedUnder_of ⟨∑ i ∈ range K, (B i : ℝ), fun n =>
+        abs_coeff_le ht.abs_denoiser_le (a.isLt.trans hk) n j⟩)
+      (by simpa only [add_zero] using (h2 a).add (h2' a))
+  have h4 := (h1.add h1').sub h3
+  rw [add_zero, sum_const_zero, sub_zero] at h4
+  refine h4.congr fun n => ?_
+  have h5 := integral_prod_pi_gaussianReal_mul_comp_sum_mul (μ := ν) (σ := P.σ)
+    (fun a : Fin k => θ[n, a]) j (Ψ := fun p => f k p.2 p.1) (Ψ' := fun p => f' k p.2 p.1)
+    (hfm k) (hf'm k) hσ (fun a => ampMemMean ν P.σ lam f a) (fun t s => hf k s t)
+    (fun p => hB k p.2 p.1) fun p a => hL k p.2 p.1 a
+  have e (a : Fin k) : (Fintype.card (ι n) : ℝ)⁻¹ *
+        ∑ i, P.F' n k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a =
+      ((Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, 1 * f' k (P.x n i).1
+          (fun b => 𝐡[n] (b + 1) i) a) -
+        ∫ y, 1 * f' k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
+          ∑ i, θ[n, b] i * y.2 i) a ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) +
+      ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, 1 * (P.F' n k (P.x n i).1
+          (fun b => 𝐡[n] (b + 1) i) a - f' k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a)) +
+      ∫ y, f' k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
+          ∑ i, θ[n, b] i * y.2 i) a ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1) := by
+    simp only [one_mul, sum_sub_distrib]
+    ring
+  have e' : (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, (P.x n i).2 j * 𝐦[n, k] i) =
+      ((Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, (P.x n i).2 j *
+          f k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i)) -
+        ∫ y, y.2 j * f k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
+          ∑ i, θ[n, b] i * y.2 i) ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) +
+      ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, (P.x n i).2 j *
+          (P.F n k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) -
+            f k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i))) +
+      ∫ y, y.2 j * f k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
+          ∑ i, θ[n, b] i * y.2 i) ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1) := by
+    simp only [ampMemDrive_apply_eq, mul_sub, sum_sub_distrib]
+    ring
+  rw [e', h5]
+  have e'' : ∑ a : Fin k, ((Fintype.card (ι n) : ℝ)⁻¹ *
+        ∑ i, P.F' n k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a) * θ[n, a] j =
+      (∑ a : Fin k, θ[n, a] j * (((Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, 1 * f' k (P.x n i).1
+          (fun b => 𝐡[n] (b + 1) i) a) -
+        ∫ y, 1 * f' k y.1 (fun b : Fin k => ampMemMean ν P.σ lam f b * P.σ y.1 +
+          ∑ i, θ[n, b] i * y.2 i) a ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) +
+      (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, 1 * (P.F' n k (P.x n i).1
+          (fun b => 𝐡[n] (b + 1) i) a - f' k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a))) +
+      ∑ a : Fin k, θ[n, a] j * ∫ y, f' k y.1 (fun b : Fin k =>
+          ampMemMean ν P.σ lam f b * P.σ y.1 + ∑ i, θ[n, b] i * y.2 i) a
+        ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1) := by
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun a _ => ?_
+    rw [e a]
+    ring
+  rw [e'']
+  ring
+
+/-- The covariances of the coefficient vectors converge to the state evolution covariances. -/
+private theorem tendsto_coeff_dotProduct (ht : IsAmpTypical P ν lam R f f' B)
+    (hσ : Measurable P.σ) (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R)
+    (hfm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1)
+    (hB : ∀ k s x, |f k s x| ≤ B k) (hlip : ∀ k, ∃ Lf : ℝ≥0, ∀ s, LipschitzWith Lf (f k s))
+    {a k : ℕ} (hak : a ≤ k) (hk : k < K) (hc : IsAmpClose P ν lam f k) :
+    Tendsto (fun n => θ[n, a] ⬝ᵥ θ[n, k]) atTop (𝓝 (ampMemCov ν P.σ lam f a k)) := by
+  obtain ⟨La, hLa⟩ := hlip a
+  obtain ⟨Lk, hLk⟩ := hlip k
+  set Ψ := fun p : (Fin k → ℝ) × S =>
+    f a p.2 (fun j => p.1 (Fin.castLE hak j)) * f k p.2 p.1 with hΨ
+  have hΨm : Measurable Ψ :=
+    ((hfm a).comp (by fun_prop : Measurable fun p : (Fin k → ℝ) × S =>
+      (fun j : Fin a => p.1 (Fin.castLE hak j), p.2))).mul (hfm k)
+  have hcast : LipschitzWith 1 fun (t : Fin k → ℝ) (j : Fin a) => t (Fin.castLE hak j) :=
+    LipschitzWith.of_dist_le_mul fun t t' => by
+      rw [NNReal.coe_one, one_mul]
+      exact (dist_pi_le_iff dist_nonneg).2 fun j => dist_le_pi_dist t t' _
+  have h := tendsto_average_typical ht hσ hR hfm hB hk hc (a := fun _ => 1) (Or.inl rfl)
+    (Ψ := Ψ) (Or.inr (Or.inr ⟨a, hak, rfl⟩)) hΨm (C := B a * B k) (fun p => by
+      rw [abs_mul]
+      exact mul_le_mul (hB a _ _) (hB k _ _) (abs_nonneg _) (B a).coe_nonneg)
+    (fun v => LipschitzWith.mul_of_abs_le ((hLa v).comp hcast) (hLk v)
+      (fun _ => hB a _ _) fun _ => hB k _ _)
+  have hE : ∫ q, 1 * Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ q.1 + q.2 a, q.1)
+      ∂ν.prod (multivariateGaussian 0
+        (Matrix.of fun a b : Fin k => ampMemCov ν P.σ lam f a b)) =
+      ampMemCov ν P.σ lam f a k := by
+    simp only [one_mul]
+    set G := fun p : S × (Fin (max a k) → ℝ) =>
+      f a p.1 (fun j => ampMemMean ν P.σ lam f j * P.σ p.1 +
+          p.2 (Fin.castLE (le_max_left a k) j)) *
+        f k p.1 (fun j => ampMemMean ν P.σ lam f j * P.σ p.1 +
+          p.2 (Fin.castLE (le_max_right a k) j)) with hG
+    have hGm : Measurable G := by
+      refine Measurable.mul ?_ ?_
+      · exact (hfm a).comp (by fun_prop : Measurable fun p : S × (Fin (max a k) → ℝ) =>
+          (fun j : Fin a => ampMemMean ν P.σ lam f j * P.σ p.1 +
+            p.2 (Fin.castLE (le_max_left _ _) j), p.1))
+      · exact (hfm k).comp (by fun_prop : Measurable fun p : S × (Fin (max a k) → ℝ) =>
+          (fun j : Fin k => ampMemMean ν P.σ lam f j * P.σ p.1 +
+            p.2 (Fin.castLE (le_max_right _ _) j), p.1))
+    rw [ampMemCov_eq, ← integral_prod_multivariateGaussian_castLE (max_le hak le_rfl)
+      (posSemidef_ampMemCov hσ hfm hB k) hGm]
+    rfl
+  rw [hE] at h
+  have hbound (b : ℕ) (g : ∀ n, ι n → ℝ) (hg : ∀ n i, |g n i| ≤ B b) :
+      ∀ᶠ n in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, g n i ^ 2 ≤ (B b : ℝ) ^ 2 :=
+    .of_forall fun n => inv_card_mul_sum_le (sq_nonneg _) fun i =>
+      sq_le_sq' (abs_le.1 (hg n i)).1 (abs_le.1 (hg n i)).2
+  have h1 := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
+    (z := fun n i => (fun b : Fin k => 𝐡[n] (b + 1) i, (P.x n i).1))
+    (hbound a (fun n i => 𝐦[n, a] i) fun n i => ht.abs_denoiser_le _ _ _ _)
+  have h2 := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto a)
+    (z := fun n i => (fun b : Fin a => 𝐡[n] (b + 1) i, (P.x n i).1))
+    (hbound k (fun n i => f k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i)) fun n i => hB _ _ _)
+  have h3 := (h1.add h2).add h
+  rw [add_zero, zero_add] at h3
+  refine h3.congr fun n => ?_
+  have hdot : θ[n, a] ⬝ᵥ θ[n, k] =
+      (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, 𝐦[n, a] i * 𝐦[n, k] i :=
+    dotProduct_coeff_eq (hak.trans_lt hk) hk n
+  rw [hdot, ← mul_add, ← mul_add, ← sum_add_distrib, ← sum_add_distrib]
+  refine congrArg _ (sum_congr rfl fun i _ => ?_)
+  simp only [hΨ, ampMemDrive_apply_eq, Fin.val_castLE]
+  ring
+
+/-- **State evolution along a typical realisation.** -/
+theorem isAmpClose_of_isAmpTypical (ht : IsAmpTypical P ν lam R f f' B) (hσ : Measurable P.σ)
+    (hR : ∀ᵐ s ∂ν, |P.σ s| ≤ R) (hfm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1)
+    (hf'm : ∀ k, Measurable fun p : (Fin k → ℝ) × S => f' k p.2 p.1)
+    (hB : ∀ k s x, |f k s x| ≤ B k)
+    (hf : ∀ k s x, HasFDerivAt (f k s)
+      (∑ a, f' k s x a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) x)
+    (hL : ∀ k s x a, |f' k s x a| ≤ L k) (hM : ∀ k s, LipschitzWith (M k) (f' k s)) :
+    ∀ k ≤ K, IsAmpClose P ν lam f k := by
+  have hlip (k : ℕ) : ∃ Lf : ℝ≥0, ∀ s, LipschitzWith Lf (f k s) :=
+    ⟨k * L k, fun s => lipschitzWith_of_abs_partial_le (hf k s) (hL k s)⟩
   intro k
   induction k with
   | zero => exact fun _ => isAmpClose_zero
@@ -801,130 +762,22 @@ theorem isAmpClose_of_isAmpTypical (ht : IsAmpTypical ν lam R f f' B P) (hσ : 
     intro hk
     have hk' : k < K := hk
     have hc := ih hk'.le
-    exact ⟨tendsto_ampField_succ ht hσ hR hfm hf'm hB hf hL hM hk' hc,
-      tendsto_ampCoeff_norm ht hσ hfm hB hf hL hk' hc⟩
-
-/-- The product of two denoisers is a Lipschitz function of the pair of their arguments. -/
-theorem lipschitzWith_denoiser_mul {f f' : ℕ → ℝ → ℝ} (hB : ∀ k x, |f k x| ≤ B k)
-    (hf : ∀ k x, HasDerivAt (f k) (f' k x) x) (hL : ∀ k x, |f' k x| ≤ L k) (s t : ℕ) :
-    LipschitzWith (B t * L s + B s * L t) fun p : Fin 2 → ℝ => f s (p 0) * f t (p 1) := by
-  refine LipschitzWith.of_dist_le_mul fun p p' => ?_
-  have h (k : ℕ) (a : Fin 2) : |f k (p a) - f k (p' a)| ≤ L k * dist p p' := by
-    rw [← Real.dist_eq]
-    exact (((lipschitzWith_denoiser hB hf hL k).1.dist_le_mul _ _).trans
-      (mul_le_mul_of_nonneg_left (dist_le_pi_dist p p' a) (L k).coe_nonneg))
-  rw [Real.dist_eq, show f s (p 0) * f t (p 1) - f s (p' 0) * f t (p' 1) =
-    (f s (p 0) - f s (p' 0)) * f t (p 1) + f s (p' 0) * (f t (p 1) - f t (p' 1)) by ring]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul]
-  refine (add_le_add (mul_le_mul (h s 0) (hB t _) (abs_nonneg _) (by positivity))
-    (mul_le_mul (hB s _) (h t 1) (abs_nonneg _) (B s).coe_nonneg)).trans_eq ?_
-  push_cast
-  ring
-
-/-- **The joint limit at several times**: if the iterates at the times `τ a` are close to their
-Gaussian approximations and the Gram matrix of the coefficients tends to `G`, then the empirical
-average of a function of these iterates and the side information tends to its expectation under
-`μ_{τ a} σ(s) + Z_a` with `Z ~ 𝒩(0, G)`. -/
-theorem tendsto_joint_average {A : Type*} [Fintype A] [DecidableEq A] (τ : A → ℕ)
-    (hτ : ∀ a, τ a ≤ K) (hσ : Measurable P.σ) (hB : ∀ n k s h, |P.F n k s h| ≤ B k)
-    (hc : ∀ a, IsAmpClose ν lam f P (τ a)) {G : Matrix A A ℝ}
-    (hG : Tendsto (fun n => Matrix.of fun a b =>
-      P.coeff n (τ a) ⬝ᵥ P.coeff n (τ b)) atTop (𝓝 G))
-    {ψ : (A → ℝ) × S → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0}
-    (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v))
-    (hu : ∀ r : ℕ → A → Fin K → ℝ, (∀ n, r n ∈ Metric.closedBall 0 (∑ i ∈ range K, (B i : ℝ))) →
-      Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, 1 * ψ (fun a =>
-          (ampStateEvolution ν P.σ lam f (τ a)).1 * P.σ (P.x n i).1 + ∑ j, r n a j * (P.x n i).2 j,
-          (P.x n i).1)) -
-        ∫ y, 1 * ψ (fun a => (ampStateEvolution ν P.σ lam f (τ a)).1 * P.σ y.1 +
-          ∑ j, r n a j * y.2 j, y.1) ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1))
-        atTop (𝓝 0)) :
-    Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
-        ψ (fun a => P.field n (τ a) i, (P.x n i).1))
-      atTop (𝓝 (∫ q, ψ (fun a => (ampStateEvolution ν P.σ lam f (τ a)).1 * P.σ q.1 + q.2 a, q.1)
-        ∂ν.prod (multivariateGaussian 0 G))) := by
-  set c := fun a => (ampStateEvolution ν P.σ lam f (τ a)).1 with hcdef
-  set θ := fun (n : ℕ) (a : A) => P.coeff n (τ a) with hθdef
-  have hθ (n) : θ n ∈ Metric.closedBall 0 (∑ i ∈ range K, (B i : ℝ)) := by
-    have h0 : (0 : ℝ) ≤ ∑ i ∈ range K, (B i : ℝ) := sum_nonneg fun _ _ => NNReal.coe_nonneg _
-    rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg h0]
-    exact fun a => mem_closedBall_zero_iff.1 (abs_ampCoeff_le hB (hτ a) n)
-  have hbound : ∀ᶠ n : ℕ in atTop,
-      (Fintype.card (ι n) : ℝ)⁻¹ * ∑ _i : ι n, (1 : ℝ) ^ 2 ≤ 1 :=
-    Eventually.of_forall fun n => inv_card_mul_sum_le zero_le_one fun _ => by norm_num
-  have h1 := tendsto_average_sub (wt := fun _ => 1) (h := fun a n i => P.field n (τ a) i) hψL
-    (σ := P.σ) (c := c) (θ := θ) (fun a => (hc a).1) hbound (hu θ hθ)
-  have h2 := tendsto_integral_prod_pi_gaussianReal_comp_sum_mul (μ := ν) (K := fun _ : ℕ => Fin K)
-    (a := θ) (isClosed_setOfPred_posSemidef.mem_of_tendsto hG
-      (Eventually.of_forall fun n => by
-        have h := Matrix.posSemidef_self_mul_conjTranspose (Matrix.of (θ n))
-        rw [Matrix.conjTranspose_eq_transpose_of_trivial] at h
-        exact h)) hG hψm hψC (fun v => (hψL v).continuous) hσ c
-  have h3 := h1.add h2
-  rw [zero_add] at h3
-  simp only [one_mul] at h3
-  exact h3.congr fun n => sub_add_cancel _ _
-
-/-- **The covariances of the coefficient vectors converge** to the state evolution covariances,
-given the uniform law of large numbers for the products of two denoisers. -/
-theorem tendsto_ampCoeff_dotProduct (ht : IsAmpTypical ν lam R f f' B P) (hσ : Measurable P.σ)
-    (hfm : ∀ k, Measurable fun p : ℝ × S => f k p.2 p.1)
-    (hB : ∀ k s x, |f k s x| ≤ B k) (hf : ∀ k s x, HasDerivAt (f k s) (f' k s x) x)
-    (hL : ∀ k s x, |f' k s x| ≤ L k) (hc : ∀ k ≤ K, IsAmpClose ν lam f P k)
-    (hu : ∀ s < K, ∀ t < K, ∀ r : ℕ → Fin 2 → Fin K → ℝ,
-      (∀ n, r n ∈ Metric.closedBall 0 (∑ i ∈ range K, (B i : ℝ))) →
-      Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * (∑ i : ι n, 1 *
-          (f s (P.x n i).1 ((ampStateEvolution ν P.σ lam f (![s, t] 0)).1 * P.σ (P.x n i).1 +
-              ∑ j, r n 0 j * (P.x n i).2 j) *
-            f t (P.x n i).1 ((ampStateEvolution ν P.σ lam f (![s, t] 1)).1 * P.σ (P.x n i).1 +
-              ∑ j, r n 1 j * (P.x n i).2 j))) -
-        ∫ y, 1 * (f s y.1 ((ampStateEvolution ν P.σ lam f (![s, t] 0)).1 * P.σ y.1 +
-              ∑ j, r n 0 j * y.2 j) *
-            f t y.1 ((ampStateEvolution ν P.σ lam f (![s, t] 1)).1 * P.σ y.1 +
-              ∑ j, r n 1 j * y.2 j))
-          ∂ν.prod (Measure.pi fun _ : Fin K => gaussianReal 0 1)) atTop (𝓝 0))
-    (s t : ℕ) (hs : s ≤ K) (ht' : t ≤ K) :
-    Tendsto (fun n => P.coeff n s ⬝ᵥ P.coeff n t) atTop
-      (𝓝 (ampCovariance ν P.σ lam f s t)) := by
-  have hself (k : ℕ) (hk : k ≤ K) : Tendsto (fun n => P.coeff n k ⬝ᵥ P.coeff n k) atTop
-      (𝓝 ((ampStateEvolution ν P.σ lam f k).2 ^ 2)) :=
-    ((hc k hk).2.pow 2).congr fun n => by
-      rw [Real.sq_sqrt (sum_nonneg fun _ _ => sq_nonneg _)]
-      simp only [dotProduct, sq]
-  induction s generalizing t with
-  | zero => simp
-  | succ s ih =>
-    cases t with
-    | zero => simp
-    | succ t =>
-      have hsK : s < K := hs
-      have htK : t < K := ht'
-      have hst := ih t hsK.le htK.le
-      have hG : Tendsto (fun n => Matrix.of fun a b : Fin 2 =>
-          P.coeff n (![s, t] a) ⬝ᵥ P.coeff n (![s, t] b)) atTop
-          (𝓝 !![(ampStateEvolution ν P.σ lam f s).2 ^ 2, ampCovariance ν P.σ lam f s t;
-            ampCovariance ν P.σ lam f s t, (ampStateEvolution ν P.σ lam f t).2 ^ 2]) := by
-        refine tendsto_pi_nhds.2 fun a => tendsto_pi_nhds.2 fun b => ?_
-        fin_cases a <;> fin_cases b
-        exacts [hself s hsK.le, hst, hst.congr fun n => dotProduct_comm _ _, hself t htK.le]
-      have h := tendsto_joint_average (ν := ν) (lam := lam) (f := f) ![s, t]
-        (fun a => by fin_cases a; exacts [hsK.le, htK.le]) hσ ht.abs_denoiser_le
-        (fun a => by fin_cases a; exacts [hc s hsK.le, hc t htK.le]) hG
-        (ψ := fun p => f s p.2 (p.1 0) * f t p.2 (p.1 1))
-        (((hfm s).comp (by fun_prop : Measurable fun p : (Fin 2 → ℝ) × S => (p.1 0, p.2))).mul
-          ((hfm t).comp (by fun_prop : Measurable fun p : (Fin 2 → ℝ) × S => (p.1 1, p.2))))
-        (C := B s * B t)
-        (fun p => by
-          rw [abs_mul]
-          exact mul_le_mul (hB s _ _) (hB t _ _) (abs_nonneg _) (B s).coe_nonneg)
-        (fun v => lipschitzWith_denoiser_mul (f := fun k => f k v) (f' := fun k => f' k v)
-          (fun k => hB k v) (fun k => hf k v) (fun k => hL k v) s t) (hu s hsK t htK)
-      rw [ampCovariance_succ_succ]
-      have h' := (tendsto_ampCoeff_dotProduct_sub ht hB hsK htK).add h
-      rw [zero_add] at h'
-      exact h'.congr fun n => sub_add_cancel _ _
+    obtain ⟨Lk, hLk⟩ := hlip k
+    refine ⟨fun t htk => ?_, fun a ha b hb => ?_⟩
+    · rcases Nat.lt_succ_iff_lt_or_eq.1 htk with h | rfl
+      · exact hc.1 t h
+      exact tendsto_field_succ ht hk' (tendsto_mean ht hσ hR hfm hB hk' hc hLk)
+        fun j => tendsto_onsager ht hσ hR hfm hf'm hB hf hL hM hk' hc j
+    have hlast (a : ℕ) (ha : a ≤ k) :=
+      tendsto_coeff_dotProduct ht hσ hR hfm hB hlip ha hk' hc
+    rcases Nat.lt_succ_iff_lt_or_eq.1 ha with ha' | rfl
+    · rcases Nat.lt_succ_iff_lt_or_eq.1 hb with hb' | rfl
+      exacts [hc.2 a ha' b hb', hlast a ha'.le]
+    · rw [ampMemCov_comm hσ hfm hB]
+      exact (hlast b (Nat.lt_succ_iff.1 hb)).congr fun n => dotProduct_comm _ _
 
 end Induction
+
+end Path
 
 end ProbabilityTheory
