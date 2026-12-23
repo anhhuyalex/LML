@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Analysis.Normed.Field.Basic
-import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Perturbation of a finite product of bounded elements of a normed ring
@@ -50,7 +49,7 @@ theorem norm_prod_sub_prod_le_sum_prod_erase_mul {R : Type*} [SeminormedCommRing
     have e : a j * ∏ i ∈ s, a i - b j * ∏ i ∈ s, b i =
         (∏ i ∈ s, a i) * (a j - b j) + b j * (∏ i ∈ s, a i - ∏ i ∈ s, b i) := by ring
     have hPa : ‖∏ i ∈ s, a i‖ ≤ ∏ i ∈ s, B i :=
-      (TauCeti.norm_prod_le_prod_norm_of_nonempty hne a).trans
+      (Finset.norm_prod_le' s hne a).trans
         (prod_le_prod₀ (fun _ _ => norm_nonneg _) fun i hi => ha i (mem_insert_of_mem hi))
     rw [e]
     refine (norm_add_le _ _).trans (add_le_add ?_ ?_)

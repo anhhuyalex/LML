@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.Independence.InfinitePi
 public import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Measure.Prod
 
 /-! # Measure-preserving bijections; regrouping products and triples of coordinates
@@ -22,8 +23,8 @@ public import TauCeti.MeasureTheory.Measure.Prod
   `Measure.pi_map_comp_of_injective`, re-exported here).
 * `measurePreserving_pi_comp_prod_compl`: the coordinates along an injection and the remaining
   coordinates are independent, with the product laws.
-* `Measure.pi_dirac`, `integral_dirac_prod`, `integrable_dirac_prod_iff`: products with Dirac
-  masses, used to specialize results for random parameters to deterministic ones.
+* `integral_dirac_prod`, `integrable_dirac_prod_iff`: products with a Dirac mass, used with Tau
+  Ceti's `Measure.pi_dirac` to specialize results for random parameters to deterministic ones.
 * `integral_pi_comp_prod_compl_le`: a bound for the integral, from a bound for the integral over
   some of the coordinates.
 -/
@@ -63,11 +64,6 @@ theorem Measure.pi_count {ι : Type*} [Fintype ι] {X : ι → Type*}
   apply Measure.ext_of_singleton
   intro x
   simp [Measure.pi_singleton]
-
-/-- A product of Dirac masses is the Dirac mass at the family of their points. -/
-theorem Measure.pi_dirac {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
-    (x : ∀ i, X i) : Measure.pi (fun i => dirac (x i)) = dirac x := by
-  rw [← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]
 
 /-- Integrating against `δ_x ⊗ ν` fixes the first coordinate at `x`. -/
 theorem integral_dirac_prod {α β E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]

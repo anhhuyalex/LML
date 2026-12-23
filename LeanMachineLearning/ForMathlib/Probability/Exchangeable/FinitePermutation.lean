@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import Mathlib.Data.Sym.Sym2.Finsupp
 public import Mathlib.Probability.Process.FiniteDimensionalLaws
+public import TauCeti.Algebra.GroupAction.FiniteSupportPerm
 
 /-!
 # Invariance in law under permutations of finitely many indices
@@ -15,12 +16,11 @@ public import Mathlib.Probability.Process.FiniteDimensionalLaws
 Exchangeability of a sequence or of an array is usually defined by permutations of *finitely many*
 indices. This file shows that the law is then invariant under every injection of the index set
 (Mathlib's finite-dimensional laws determine the law of a family), so the definition by all
-bijections is equivalent.
+bijections is equivalent. Two injections of a finite type are related by a permutation moving
+finitely many elements by Tau Ceti's `Equiv.Perm.exists_finite_compl_fixedBy_apply_eq`.
 
 ## Main statements
 
-* `Equiv.Perm.exists_extending_pair_of_finite`: two injections of a finite type are related by a
-  permutation moving finitely many elements.
 * `Function.Injective.exists_perm_finite_eqOn`: an injection agrees on a finite set with a
   permutation moving finitely many elements.
 * `Function.Injective.exists_perm_comp_eq`: a permutation of `S` extends along an injection `S → T`
@@ -57,30 +57,12 @@ bijections is equivalent.
 
 open MeasureTheory Set Function
 
-/-- For two injections `a, b` of a finite type into `T` there is a permutation of `T` which maps
-`a i` to `b i` and moves only finitely many elements. This refines
-`Equiv.Perm.exists_extending_pair`, which does not control the set of moved elements. -/
-theorem Equiv.Perm.exists_extending_pair_of_finite {ι T : Type*} [Finite ι] {a b : ι → T}
-    (ha : Injective a) (hb : Injective b) :
-    ∃ σ : Equiv.Perm T, {t | σ t ≠ t}.Finite ∧ ∀ i, σ (a i) = b i := by
-  classical
-  have hK : (range a ∪ range b).Finite := (finite_range a).union (finite_range b)
-  have : Finite ↥(range a ∪ range b) := hK
-  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair
-    (fun i => (⟨a i, .inl ⟨i, rfl⟩⟩ : ↥(range a ∪ range b))) (fun i => ⟨b i, .inr ⟨i, rfl⟩⟩)
-    (fun i j h => ha (congrArg Subtype.val h)) fun i j h => hb (congrArg Subtype.val h)
-  refine ⟨Equiv.Perm.ofSubtype σ, hK.subset fun t ht => ?_, fun i => ?_⟩
-  · by_contra h
-    exact ht (Equiv.Perm.ofSubtype_apply_of_not_mem _ h)
-  · rw [Equiv.Perm.ofSubtype_apply_of_mem _ (show a i ∈ range a ∪ range b from .inl ⟨i, rfl⟩)]
-    exact congrArg Subtype.val (hσ i)
-
 /-- An injection `ι : T → T` agrees on any finite set with a permutation of `T` which moves only
 finitely many elements. -/
 theorem Function.Injective.exists_perm_finite_eqOn {T : Type*} {ι : T → T} (hι : Injective ι)
     (J : Finset T) : ∃ σ : Equiv.Perm T, {t | σ t ≠ t}.Finite ∧ ∀ t ∈ J, σ t = ι t := by
-  obtain ⟨σ, hσ, h⟩ := Equiv.Perm.exists_extending_pair_of_finite (ι := J) (a := Subtype.val)
-    Subtype.val_injective (hι.comp Subtype.val_injective)
+  obtain ⟨σ, hσ, h⟩ := Equiv.Perm.exists_finite_compl_fixedBy_apply_eq
+    (.subtype (· ∈ J)) ⟨fun t => ι t, hι.comp Subtype.val_injective⟩
   exact ⟨σ, hσ, fun t ht => h ⟨t, ht⟩⟩
 
 /-- A permutation of `S` extends along an injection `a : S → T` to a permutation of `T`. -/
@@ -95,8 +77,9 @@ moves only finitely many elements. -/
 theorem Set.Infinite.exists_perm_finite_mapsTo {T : Type*} {V : Set T} (hV : V.Infinite)
     (J : Finset T) : ∃ σ : Equiv.Perm T, {t | σ t ≠ t}.Finite ∧ ∀ t ∈ J, σ t ∈ V := by
   obtain ⟨b, hb⟩ := Countable.exists_injective_nat J
-  obtain ⟨σ, hσ, h⟩ := Equiv.Perm.exists_extending_pair_of_finite (ι := J) (a := Subtype.val)
-    Subtype.val_injective (Subtype.val_injective.comp ((hV.natEmbedding V).injective.comp hb))
+  obtain ⟨σ, hσ, h⟩ := Equiv.Perm.exists_finite_compl_fixedBy_apply_eq
+    (.subtype (· ∈ J)) ((Function.Embedding.mk b hb).trans
+      ((hV.natEmbedding V).trans (.subtype (· ∈ V))))
   exact ⟨σ, hσ, fun t ht => h ⟨t, ht⟩ ▸ (hV.natEmbedding V (b ⟨t, ht⟩)).property⟩
 
 /-- An infinite subset `V` of a countable type is the range of an injection which fixes a given
@@ -259,7 +242,8 @@ theorem identDistrib_comp_of_finite_perm {Ω E ι T : Type*} {mΩ : MeasurableSp
       IdentDistrib (fun ω t => s (e t) ω) (fun ω t => s t ω) P P)
     {a b : ι → T} (ha : Injective a) (hb : Injective b) :
     IdentDistrib (fun ω i => s (a i) ω) (fun ω i => s (b i) ω) P P := by
-  obtain ⟨e, hfin, he⟩ := Equiv.Perm.exists_extending_pair_of_finite ha hb
+  obtain ⟨e, hfin, he : ∀ i, e (a i) = b i⟩ :=
+    Equiv.Perm.exists_finite_compl_fixedBy_apply_eq ⟨a, ha⟩ ⟨b, hb⟩
   have h := (hexch e hfin).comp (u := fun (ξ : T → E) (i : ι) => ξ (a i)) (by fun_prop)
   simp only [Function.comp_def, he] at h
   exact h.symm

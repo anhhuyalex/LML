@@ -3230,7 +3230,7 @@ Quality pass for the non-edge batch.
 - changed — Q2. Deleted the two overlapping declarations and migrated their callers to the
   pinned Tau Ceti normed-product and Taylor bounds.
 - changed — Q3. Weakened the per-factor bound to seminormed rings using
-  `TauCeti.norm_prod_le_prod_norm_of_nonempty`. The raw exponential estimate includes factors
+  `Finset.norm_prod_le'`. The raw exponential estimate includes factors
   at the endpoints. The normalized estimate needs just one label of positive weight with
   strictly positive original factors, which ensures both normalizers are positive.
   The error budget is inferred to be nonnegative from the hypotheses.
