@@ -6,9 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrementLimit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IncrementsAtGoodParameters
 
 /-!
 # The lower bound for the free energy of the Ising perceptron
@@ -32,7 +30,10 @@ lemma on functions of two integers replaces this limit, so one spin and one patt
 ## Main results
 
 * `SpinGlasses.exists_good_parameters_frequently_le_increments`: the increments at good parameters.
-* `SpinGlasses.eventually_le_integral_increments`: the increments averaged over the parameters.
+* `SpinGlasses.eventually_le_integral_min_increments`,
+  `SpinGlasses.eventually_le_integral_increments`: the increments averaged over the parameters.
+* `SpinGlasses.exists_averaged_free_energy`: the averaged free energy of the perturbed model as a
+  function of the numbers of spins and patterns.
 * `SpinGlasses.eventually_le_integral_perceptronFreeEnergy_of_contDiff`: the lower bound.
 
 ## References
@@ -49,13 +50,9 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-/-- The energy of `σ` in the perceptron with the patterns `z.1` and the perturbation `z.2`. -/
-local notation "energy[" N ", " f ", " s ", " y ", " σ ", " z "]" =>
-  ∑ a, f patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]
-
 /-- **The increments of the free energy at good parameters.** -/
-theorem exists_good_parameters_frequently_le_increments {N M : ℕ → ℕ} (hN0 : ∀ i, N i ≠ 0)
-    (hN : Tendsto N atTop atTop) {α : ℝ}
+theorem exists_good_parameters_frequently_le_increments {N M : ℕ → ℕ} (hN : Tendsto N atTop atTop)
+    {α : ℝ}
     (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) atTop (𝓝 α)) {f : ℝ → ℝ}
     (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f) {s s' : ℕ → ℝ} (hs : ∀ i, 0 ≤ s i)
     (hs' : ∀ i, 0 ≤ s' i) (hst : Tendsto s atTop atTop)
@@ -64,74 +61,30 @@ theorem exists_good_parameters_frequently_le_increments {N M : ℕ → ℕ} (hN0
     (hsN : Tendsto (fun i => s i ^ 2 / ((N i : ℝ) + 1)) atTop (𝓝 0)) :
     ∃ S : ℕ → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
       Tendsto (fun i => uniformParameters[ℕ].real (S i)) atTop (𝓝 1) ∧
-      ∀ y : ℕ → ℕ → ℝ, (∀ i q, |y i q| ≤ 2) → (∀ᶠ i in atTop, y i ∈ S i) → ∀ ε > 0,
+      ∀ y : ℕ → ℕ → ℝ, (∀ᶠ i in atTop, y i ∈ S i) → ∀ ε > 0,
         ∃ᶠ i in atTop, perceptronParisiValue f α - ε ≤
           meanLogZ[N i + 1, M i + 2, f, s' i, y i] - meanLogZ[N i, M i + 2, f, s i, y i] -
             Real.log 2 + α * (meanLogZ[N i, M i + 2 + 1, f, s i, y i] -
               meanLogZ[N i, M i + 2, f, s i, y i]) := by
-  have hf1 : ContDiff ℝ 2 (deriv f) := (contDiff_succ_iff_deriv (n := 2).1 hf).2.2
-  have hf2 : ContDiff ℝ 1 (deriv (deriv f)) := (contDiff_succ_iff_deriv (n := 1).1 hf1).2.2
   have hfm := hf.continuous.measurable
-  have hf1m := hf1.continuous.measurable
-  have hf2m := hf2.continuous.measurable
   have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
   obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
-  obtain ⟨D₁, hD₁⟩ := hfc.deriv.exists_bound_of_continuous hf1.continuous
-  obtain ⟨D, hD⟩ := hfc.exists_forall_abs_deriv_deriv_sub_mul_deriv_le (hf.of_le (by norm_num))
-  simp only [Real.norm_eq_abs] at hB hD₁
-  obtain ⟨r, hr⟩ := hα.bddAbove_range
-  have hr (i : ℕ) : ((M i + 2 : ℕ) : ℝ) / N i ≤ r := hr ⟨i, rfl⟩
-  have hr' (i : ℕ) : (M i : ℝ) / N i ≤ r := le_trans (by gcongr; omega) (hr i)
-  obtain ⟨S, hS, -, hS1, hgood⟩ := exists_good_parameters_forall_restored_covariance hN hα
-    (hf.of_le (by norm_num)) hfc hD₁ hst hMs
-  refine ⟨S, hS, hS1, fun y hy hyS ε hε => ?_⟩
-  have hHm (i : ℕ) := measurable_perturbation (N := N i) (s i) (y i)
-  -- the laws of the arrays for `K i` patterns, and the convergence along a subsequence
-  have hprob (K : ℕ → ℕ) (i : ℕ) : IsProbabilityMeasure
-      ((patternLaw[K i, N i].prod tensorField[N i]).bind fun ω =>
-        (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-          energy[N i, f, s i, y i, σ, ω]).map
-            fun σ => patternArray[N i, deriv f, deriv (deriv f), ω.1, σ]) :=
-    isProbabilityMeasure_bind (Measure.measurable_map_of_measurable_of_measurable_uncurry
-      (Measure.measurable_infinitePi_const (measurable_count_tilted _ fun σ =>
-        (Finset.measurable_fun_sum _ fun a _ => hfm.comp (by fun_prop)).add
-          ((hHm i σ).comp measurable_snd))) (by fun_prop)).aemeasurable
-      (ae_of_all _ fun ω => (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance)
-  let Λ (K : ℕ → ℕ) (i : ℕ) : ProbabilityMeasure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ)) := ⟨_, hprob K i⟩
-  obtain ⟨θ₁, Λ', hθ₁, hlim₁⟩ := exists_tendsto_subseq_patternArray (M := fun i => M i + 2) hr
-    hHm hfm hf1m hf2m hD₁ hD (Λ := Λ fun i => M i + 2) fun i => rfl
-  obtain ⟨θ₂, Λ'', hθ₂, hlim₂⟩ := exists_tendsto_subseq_patternArray (N := N ∘ θ₁) (M := M ∘ θ₁)
-    (fun i => hr' _) (fun i => hHm (θ₁ i)) hfm hf1m hf2m hD₁ hD (Λ := Λ M ∘ θ₁) fun i => rfl
-  have hl : map (θ₁ ∘ θ₂) atTop ≤ atTop := (hθ₁.comp hθ₂).tendsto_atTop
-  have hlim : Tendsto (Λ fun i => M i + 2) (map (θ₁ ∘ θ₂) atTop) (𝓝 Λ') :=
-    tendsto_map'_iff.2 (hlim₁.comp hθ₂.tendsto_atTop)
-  have hov : Continuous fun (X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ)) (k k' : ℕ) => (X.1 k k').1 := by
-    fun_prop
-  have hmap (K : ℕ → ℕ) (i : ℕ) : ((Λ K i).map fun X k k' => (X.1 k k').1).toMeasure =
-      perturbedPerceptronOverlapLaw[N i, K i, f, s i, y i] := by
-    rw [ProbabilityMeasure.toMeasure_map]
-    exact map_overlap_patternArray_eq (hHm i) hfm hf1m hf2m
-  obtain ⟨hΓ, hΛΓ, a, c, ha, ha0, hac, haΛ⟩ := hgood y hyS hl hlim
-    (Λo := fun i => (Λ M i).map fun X k k' => (X.1 k k').1)
-    (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _
-      (tendsto_map'_iff.2 hlim₂) hov) (fun i => rfl) (hmap M)
+  obtain ⟨S, hS, hS1, hgood⟩ := exists_good_parameters_forall_add_isingEntropy_le hN hα hf hfc hs
+    hs' hst hMs hss hsN
+  refine ⟨S, hS, hS1, fun y hyS ε hε hcon => ?_⟩
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ),
+      ∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i] :=
+    ⟨fun i => ⟨_, (isProbabilityMeasure_perturbedPerceptronOverlapLaw_and_ae_mem (N i) (M i) hfm
+      (s i) (y i)).1⟩, fun i => rfl⟩
+  obtain ⟨θ, Γ, hθ, hlim⟩ := exists_tendsto_subseq_perturbedPerceptronOverlapLaw hfm hΛ
+  have hl : map θ atTop ≤ atTop := hθ.tendsto_atTop
+  obtain ⟨hΓ, h⟩ := hgood y hyS hl (tendsto_map'_iff.2 hlim) hΛ
   obtain ⟨p, hp⟩ := exists_isQuantilePath hΓ
-  obtain ⟨S₀, hS₀, h1⟩ := exists_tendsto_isingEntropy_eq_spin_increment hN0 (hN.mono_left hl) hr hf
-    hfc hs hs' (hss.mono_left hl) (hsN.mono_left hl) hy (fun i => rfl) hlim hΓ hΛΓ ha
-    (ha0 0).1 hac haΛ hp
-  have h2 := tendsto_meanLogZ_succ_pattern_sub (M := fun i => M i + 2) hN0 hfm
-    (isBigO_one_add_abs_of_forall_abs_le hB) hs hy
-    (hmap fun i => M i + 2) (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hlim hov)
-    (by rwa [ProbabilityMeasure.toMeasure_map, hΛΓ])
-    (p := p) (by rwa [ProbabilityMeasure.toMeasure_map, hΛΓ])
-  refine Frequently.filter_mono (Eventually.frequently ?_) hl
-  filter_upwards [h1.eventually_const_lt (sub_lt_self _ (half_pos hε)),
-    (h2.const_mul α).eventually_const_lt (sub_lt_self _ (half_pos hε))]
-    with i hi1 hi2
-  have h3 := perceptronParisiValue_le_add_isingEntropy hfm
-    (isBigO_one_add_abs_of_forall_abs_le hB) hα0 hp.isMonotonePath
-  rw [hS₀, ← EReal.coe_add, EReal.coe_le_coe_iff] at h3
-  linarith
+  have h1 := (perceptronParisiValue_le_add_isingEntropy hfm
+    (isBigO_one_add_abs_of_forall_abs_le hB) hα0 hp.isMonotonePath).trans
+      (h p hp (perceptronParisiValue f α - ε)
+        ((Eventually.filter_mono hl hcon).mono fun i hi => (not_le.1 hi).le).frequently)
+  linarith [EReal.coe_le_coe_iff.1 h1]
 
 /-- The mean of `log ∑ exp` is an integrable function of the parameters of the perturbation, and the
 perturbation increases its mean over the parameters by at most `s²`. -/
@@ -141,8 +94,58 @@ theorem integrable_meanLogZ_and_integral_le {N : ℕ} (hN : N ≠ 0) (M : ℕ) {
       ∫ y, meanLogZ[N, M, f, s, y] ∂uniformParameters[ℕ] ≤
         ∫ x, Real.log (∑ σ : Fin N → ℤˣ, Real.exp (∑ a, f patternField[N, σ, x a]))
           ∂patternLaw[M, N] + s ^ 2 := by
-  exact integrable_and_integral_perturbed_free_energy_le (Nat.pos_of_ne_zero hN) hs
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have h := integrable_and_integral_perturbed_free_energy_le (Nat.pos_of_ne_zero hN) hs
     (integrable_sum_comp_patternField M hf hB)
+  exact h
+
+/-- The sum of the increments is an integrable function of the parameters of the perturbation. -/
+theorem integrable_cavityIncrement {N : ℕ} (hN : N ≠ 0) (M : ℕ) {f : ℝ → ℝ} (hf : Measurable f)
+    {B : ℝ} (hB : ∀ x, |f x| ≤ B) (α : ℝ) {s s' : ℝ} (hs : 0 ≤ s) (hs' : 0 ≤ s') :
+    Integrable (fun y => cavityIncrement[N, M, f, α, s, s', y]) uniformParameters[ℕ] := by
+  have h1 : Integrable (fun y => meanLogZ[N + 1, M + 2, f, s', y]) uniformParameters[ℕ] := by
+    simpa only [Nat.cast_add, Nat.cast_one] using
+      (integrable_meanLogZ_and_integral_le (N := N + 1) N.succ_ne_zero (M + 2) hf hB hs').1
+  have h2 (m : ℕ) := (integrable_meanLogZ_and_integral_le hN m hf hB hs).1
+  exact ((h1.sub (h2 _)).sub (integrable_const _)).add (((h2 _).sub (h2 _)).const_mul α)
+
+/-- **The lower bound for the truncated increments of the free energy.** The mean over the
+parameters is still asymptotically at least the variational value if the increments are cut off at
+any level that is not below this value. -/
+theorem eventually_le_integral_min_increments {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
+    (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) l (𝓝 α)) {f : ℝ → ℝ}
+    (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f) {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i)
+    (hs' : ∀ i, 0 ≤ s' i) (hst : Tendsto s l atTop)
+    (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0))
+    (hss : Tendsto (fun i => s' i ^ 2 - s i ^ 2) l (𝓝 0))
+    (hsN : Tendsto (fun i => s i ^ 2 / ((N i : ℝ) + 1)) l (𝓝 0)) {c : ℝ}
+    (hc : perceptronParisiValue f α ≤ c) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ i in l, perceptronParisiValue f α - ε ≤
+      ∫ y, min cavityIncrement[N i, M i, f, α, s i, s' i, y] c ∂uniformParameters[ℕ] := by
+  have hfm := hf.continuous.measurable
+  obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
+  simp only [Real.norm_eq_abs] at hB
+  rcases l.eq_or_neBot with rfl | _
+  · exact eventually_bot
+  have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
+  obtain ⟨C, hC⟩ := exists_forall_neg_le_meanLogZ_succ_spin_sub hf hfc
+    (add_nonneg hα0 zero_le_one)
+  refine eventually_sub_le_integral_of_forall_seq (m := min (-C - Real.log 2 + α * -B) c)
+    ((hN.eventually_ne_atTop 0).and ((hα.eventually_le_const (lt_add_one α)).and
+      ((hss.abs.eventually_le_const (abs_zero (α := ℝ) ▸ one_pos)).and
+        (hsN.eventually_le_const one_pos))))
+    (fun i hi => (integrable_cavityIncrement hi.1 (M i) hfm hB α (hs i) (hs' i)).inf
+      (integrable_const c))
+    (fun _ => ae_forall_abs_le_two_uniformParameters) (fun i hi y hy => ?_) (fun n hn hq => ?_) hε
+  · exact min_le_min_right c (add_le_add (sub_le_sub_right (hC _ _ hi.1 hi.2.1 _ _ (hs _) (hs' _)
+      hi.2.2.1 hi.2.2.2 y hy) _) (mul_le_mul_of_nonneg_left
+        (neg_le_of_abs_le (abs_meanLogZ_succ_pattern_sub_le hi.1 hfm hB (hs _) hy)) hα0))
+  · obtain ⟨S, hS, hS1, h⟩ := exists_good_parameters_frequently_le_increments
+      (hN.comp hn) (hα.comp hn) hf hfc (fun j => hs (n j)) (fun j => hs' (n j))
+      (hst.comp hn) (hMs.comp hn) (hss.comp hn) (hsN.comp hn)
+    exact ⟨S, hS, hS1, fun y _ hyS ε hε => (h y hyS ε hε).mono fun j hj =>
+      le_min hj ((sub_le_self _ hε.le).trans hc)⟩
 
 /-- **The lower bound for the mean increments of the free energy.** -/
 theorem eventually_le_integral_increments {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
@@ -157,34 +160,11 @@ theorem eventually_le_integral_increments {ι : Type*} {l : Filter ι} [l.IsCoun
       ∫ y, (meanLogZ[N i + 1, M i + 2, f, s' i, y] - meanLogZ[N i, M i + 2, f, s i, y] -
         Real.log 2 + α * (meanLogZ[N i, M i + 2 + 1, f, s i, y] -
           meanLogZ[N i, M i + 2, f, s i, y])) ∂uniformParameters[ℕ] := by
-  have hfm := hf.continuous.measurable
   obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
-  simp only [Real.norm_eq_abs] at hB
-  rcases l.eq_or_neBot with rfl | _
-  · exact eventually_bot
-  have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
-  obtain ⟨C, hC⟩ := exists_forall_neg_le_meanLogZ_succ_spin_sub hf hfc
-    (add_nonneg hα0 zero_le_one)
-  have hint (N M : ℕ) (hN : N ≠ 0) (s : ℝ) (hs : 0 ≤ s) :=
-    (integrable_meanLogZ_and_integral_le hN M hfm hB hs).1
-  have hint' (N M : ℕ) (s : ℝ) (hs : 0 ≤ s) :
-      Integrable (fun y => meanLogZ[N + 1, M, f, s, y]) uniformParameters[ℕ] := by
-    simpa only [Nat.cast_add, Nat.cast_one] using hint (N + 1) M N.succ_ne_zero s hs
-  refine eventually_sub_le_integral_of_forall_seq (m := -C - Real.log 2 + α * -B)
-    ((hN.eventually_ne_atTop 0).and ((hα.eventually_le_const (lt_add_one α)).and
-      ((hss.abs.eventually_le_const (abs_zero (α := ℝ) ▸ one_pos)).and
-        (hsN.eventually_le_const one_pos))))
-    (fun i hi => ?_) (fun _ => ae_forall_abs_le_two_uniformParameters) (fun i hi y hy => ?_)
-    (fun n hn hq => ?_) hε
-  · exact (((hint' _ _ _ (hs' _)).sub (hint _ _ hi.1 _ (hs _))).sub
-      (integrable_const _)).add
-        (((hint _ _ hi.1 _ (hs _)).sub (hint _ _ hi.1 _ (hs _))).const_mul α)
-  · exact add_le_add (sub_le_sub_right (hC _ _ hi.1 hi.2.1 _ _ (hs _) (hs' _) hi.2.2.1 hi.2.2.2 y
-      hy) _) (mul_le_mul_of_nonneg_left
-        (neg_le_of_abs_le (abs_meanLogZ_succ_pattern_sub_le hi.1 hfm hB (hs _) hy)) hα0)
-  · exact exists_good_parameters_frequently_le_increments (fun j => (hq j).1) (hN.comp hn)
-      (hα.comp hn) hf hfc (fun j => hs (n j)) (fun j => hs' (n j)) (hst.comp hn) (hMs.comp hn)
-      (hss.comp hn) (hsN.comp hn)
+  filter_upwards [eventually_le_integral_min_increments hN hα hf hfc hs hs' hst hMs hss hsN le_rfl
+    hε, hN.eventually_ne_atTop 0] with i hi hNi
+  have h := integrable_cavityIncrement hNi (M i) hf.continuous.measurable hB α (hs i) (hs' i)
+  exact hi.trans (integral_mono (h.inf (integrable_const _)) h fun y => min_le_left _ _)
 
 /-- One more pattern changes the mean of `log ∑ exp`, averaged over the parameters of the
 perturbation, by at most `sup |f|`. -/
@@ -197,16 +177,42 @@ theorem abs_integral_meanLogZ_succ_pattern_sub_le {N : ℕ} (hN : N ≠ 0) (M : 
   exact (norm_integral_le_of_norm_le_const (ae_forall_abs_le_two_uniformParameters.mono
     fun y hy => abs_meanLogZ_succ_pattern_sub_le hN hf hB hs hy)).trans_eq (by simp)
 
-/-- **The lower bound for smooth activations** (OpenAI, Proposition 7.3). -/
-theorem eventually_le_integral_perceptronFreeEnergy_of_contDiff {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
-    (hfc : HasCompactSupport f) {α : ℝ} (hα : 0 ≤ α) {M : ℕ → ℕ}
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ N : ℕ in atTop, perceptronParisiValue f α - ε ≤
-      (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N] := by
+/-- The mean of the sum of two increments, one of which is multiplied by `α`, in terms of the means
+of the functions. The first increment is one in the number `n` of spins, for functions from which
+`n c` is subtracted. -/
+private theorem integral_sub_add_mul_integral_sub_eq {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {u v w : Ω → ℝ} (hu : Integrable u μ)
+    (hv : Integrable v μ) (hw : Integrable w μ) (α c : ℝ) (n : ℕ) :
+    (∫ y, v y ∂μ - ((n + 1 : ℕ) : ℝ) * c) - (∫ y, u y ∂μ - n * c) +
+      α * ((∫ y, w y ∂μ - n * c) - (∫ y, u y ∂μ - n * c)) =
+        ∫ y, (v y - u y - c + α * (w y - u y)) ∂μ := by
+  rw [integral_add (by fun_prop) (by fun_prop), integral_sub (by fun_prop) (by fun_prop),
+    integral_sub hv hu, integral_const_mul, integral_sub hw hu]
+  simp only [integral_const, probReal_univ, one_smul]
+  push_cast
+  ring
+
+/-- **The averaged free energy as a function of two integers.** Let `F n m` be the mean of
+`log ∑ exp`, over the parameters of the perturbation, for `n` spins and `m + 2` patterns, minus
+`n log 2`. The strength `s n` of the perturbation tends to infinity faster than `n ^ (1 / 4)`, and
+the increments of `s n ^ 2` tend to `0`. Then the increments of `F` in `m` are bounded, the sum of
+the increment in `n` and of `α` times the one in `m` is the mean of the increment of the free
+energy, it is asymptotically at least the variational value along `m / n → α`, and `F n m` exceeds
+the mean free energy of the unperturbed model by at most `s n ^ 2` and a constant. -/
+theorem exists_averaged_free_energy {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
+    (hfc : HasCompactSupport f) (α : ℝ) {s : ℕ → ℝ} (hs0 : ∀ n, 0 ≤ s n)
+    (hst : Tendsto s atTop atTop) (hs4 : Tendsto (fun n : ℕ => (n : ℝ) / s n ^ 4) atTop (𝓝 0))
+    (hs2 : Tendsto (fun n => s (n + 1) ^ 2 - s n ^ 2) atTop (𝓝 0)) :
+    ∃ (F : ℕ → ℕ → ℝ) (B : ℝ), (∀ n m, |F n (m + 1) - F n m| ≤ B) ∧
+      (∀ n ≠ 0, ∀ m, F (n + 1) m - F n m + α * (F n (m + 1) - F n m) =
+        ∫ y, cavityIncrement[n, m, f, α, s n, s (n + 1), y] ∂uniformParameters[ℕ]) ∧
+      (∀ ε > 0, ∀ᶠ p in comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α),
+        perceptronParisiValue f α - ε ≤
+          F (p.1 + 1) p.2 - F p.1 p.2 + α * (F p.1 (p.2 + 1) - F p.1 p.2)) ∧
+      ∀ n ≠ 0, ∀ m, F n m ≤ ∫ x, perceptronFreeEnergy f x ∂patternLaw[m, n] + s n ^ 2 + 2 * B := by
   have hfm := hf.continuous.measurable
   obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
   simp only [Real.norm_eq_abs] at hB
-  obtain ⟨s, hs0, hst, hs4, hs2⟩ := exists_tendsto_atTop_and_tendsto_sq_sub_sq
   have hsN : Tendsto (fun N : ℕ => s N ^ 2 / N) atTop (𝓝 0) :=
     Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2) hs2
   obtain ⟨U, hU⟩ : ∃ U : ℕ → ℕ → (ℕ → ℝ) → ℝ, ∀ n m y, U n m y = meanLogZ[n, m, f, s n, y] :=
@@ -219,14 +225,9 @@ theorem eventually_le_integral_perceptronFreeEnergy_of_contDiff {f : ℝ → ℝ
   have h2' : Tendsto (fun p : ℕ × ℕ => ((p.2 + 2 : ℕ) : ℝ) / p.1) l (𝓝 α) := by
     simpa [add_div] using h2.add ((tendsto_const_div_atTop_nhds_zero_nat (2 : ℝ)).comp h1)
   have hM4 : Tendsto (fun p : ℕ × ℕ => (p.2 : ℝ) / s p.1 ^ 4) l (𝓝 0) := by
-    refine squeeze_zero' (.of_forall fun p => by have := hs0 p.1; positivity)
-      ((h1.eventually_ne_atTop 0).mono fun p hp => ?_)
+    refine Tendsto.congr' ((h1.eventually_ne_atTop 0).mono fun p hp => ?_)
       (by simpa using h2.mul (hs4.comp h1))
-    have hp0 : (0 : ℝ) < p.1 := Nat.cast_pos.2 (Nat.pos_of_ne_zero hp)
-    have h4 := pow_nonneg (hs0 p.1) 4
-    rw [← mul_div_assoc, div_mul_eq_mul_div]
-    refine div_le_div_of_nonneg_right ((le_div_iff₀ hp0).2 ?_) h4
-    nlinarith [(p.2.cast_nonneg : (0 : ℝ) ≤ p.2)]
+    exact div_mul_div_cancel₀ (Nat.cast_ne_zero.2 hp)
   have key {ε : ℝ} (hε : 0 < ε) := eventually_le_integral_increments h1 h2' hf hfc
     (fun p => hs0 p.1) (fun p => hs0 (p.1 + 1)) (hst.comp h1) hM4 (hs2.comp h1)
     (squeeze_zero' (.of_forall fun p => by positivity)
@@ -237,42 +238,47 @@ theorem eventually_le_integral_perceptronFreeEnergy_of_contDiff {f : ℝ → ℝ
       linarith) (hsN.comp h1)) hε
   have hcast (n m : ℕ) (y : ℕ → ℝ) : U (n + 1) m y = meanLogZ[n + 1, m, f, s (n + 1), y] := by
     simpa only [Nat.cast_add, Nat.cast_one] using hU (n + 1) m y
-  simp only [← hU, ← hcast] at hUi hUp key
-  -- the two increments of the averaged free energy with two additional patterns
-  let F (n m : ℕ) : ℝ := if n = 0 then 0 else
-    ∫ y, U n (m + 2) y ∂uniformParameters[ℕ] - n * Real.log 2
-  have hF := Eventually.sub_le_inv_mul_of_le_add_mul (F := F) (B := B)
-    (P := perceptronParisiValue f α - ε / 4) hα hl (fun n m => ?_) ?_
-    (by positivity : 0 < ε / 4)
-  · have hpair : Tendsto (fun N => (N, M N)) atTop l := tendsto_comap_iff.2 (tendsto_id.prodMk hM)
-    filter_upwards [hpair.eventually hF, eventually_ne_atTop 0,
-      hsN.eventually_le_const (by positivity : 0 < ε / 4),
-      (tendsto_const_div_atTop_nhds_zero_nat (2 * B)).eventually_le_const
-        (by positivity : 0 < ε / 4)] with N hN hN0 hs hB2
-    have hN' : (0 : ℝ) < (N : ℝ)⁻¹ := by positivity
-    simp only [F, ite_eq_right hN0] at hN
-    have h3 : ∫ y, U N (M N + 2) y ∂uniformParameters[ℕ] - N * Real.log 2 ≤
-        ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N] + s N ^ 2 + 2 * B := by
-      rw [integral_perceptronFreeEnergy_eq _ hfm hB]
-      linarith [(hUi hN0 (M N)).2, (abs_le.1 (hUp hN0 (M N))).2,
-        (abs_le.1 (hUp hN0 (M N + 1))).2]
-    have h4 := mul_le_mul_of_nonneg_left h3 hN'.le
-    rw [mul_add, mul_add, inv_mul_eq_div _ (s N ^ 2), inv_mul_eq_div _ (2 * B)] at h4
-    linarith
+  simp only [← hU, ← hcast] at hUi hUp key ⊢
+  have hΔ (n : ℕ) (hn : n ≠ 0) (m : ℕ) := integral_sub_add_mul_integral_sub_eq (hUi hn (m + 2)).1
+    (hUi n.succ_ne_zero (m + 2)).1 (hUi hn (m + 2 + 1)).1 α (Real.log 2) n
+  refine ⟨fun n m => if n = 0 then 0 else
+    ∫ y, U n (m + 2) y ∂uniformParameters[ℕ] - n * Real.log 2, B, fun n m => ?_,
+      fun n hn m => ?_, fun ε hε => ?_, fun n hn m => ?_⟩
   · by_cases hn : n = 0
-    · simpa [F, hn] using (abs_nonneg _).trans (hB 0)
-    · simpa [F, hn] using hUp hn (m + 2)
-  · filter_upwards [key (by positivity : 0 < ε / 4), h1.eventually_ne_atTop 0] with p hp hp0
-    refine hp.trans_eq ?_
-    have i1 := (hUi p.1.succ_ne_zero (p.2 + 2)).1
-    have i2 := (hUi hp0 (p.2 + 2)).1
-    have i3 := (hUi hp0 (p.2 + 2 + 1)).1
-    rw [integral_add (by fun_prop) (by fun_prop), integral_sub (by fun_prop) (by fun_prop),
-      integral_sub i1 i2, integral_const_mul, integral_sub i3 i2]
-    simp only [F, ite_eq_right hp0, ite_eq_right p.1.succ_ne_zero, integral_const, probReal_univ,
-      one_smul]
-    rw [show p.2 + 1 + 2 = p.2 + 2 + 1 from rfl]
-    push_cast
-    ring
+    · simpa [hn] using (abs_nonneg _).trans (hB 0)
+    · simpa [hn] using hUp hn (m + 2)
+  · simp only [ite_eq_right hn, ite_eq_right n.succ_ne_zero]
+    exact hΔ n hn m
+  · filter_upwards [key hε, h1.eventually_ne_atTop 0] with p hp hp0
+    simp only [ite_eq_right hp0, ite_eq_right p.1.succ_ne_zero]
+    exact hp.trans_eq (hΔ p.1 hp0 p.2).symm
+  · simp only [ite_eq_right hn]
+    rw [integral_perceptronFreeEnergy_eq _ hfm hB]
+    linarith [(hUi hn m).2, (abs_le.1 (hUp hn m)).2, (abs_le.1 (hUp hn (m + 1))).2]
+
+/-- **The lower bound for smooth activations** (OpenAI, Proposition 7.3). -/
+theorem eventually_le_integral_perceptronFreeEnergy_of_contDiff {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
+    (hfc : HasCompactSupport f) {α : ℝ} (hα : 0 ≤ α) {M : ℕ → ℕ}
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ N : ℕ in atTop, perceptronParisiValue f α - ε ≤
+      (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N] := by
+  obtain ⟨s, hs0, hst, hs4, hs2⟩ := exists_tendsto_atTop_and_tendsto_sq_sub_sq
+  obtain ⟨F, B, hFB, -, hF, hFs⟩ := exists_averaged_free_energy hf hfc α hs0 hst
+    (squeeze_zero (fun n => by have := hs0 n; positivity) (fun n => by
+      have := hs0 n
+      gcongr
+      linarith) hs4) hs2
+  have hpair : Tendsto (fun N => (N, M N))
+      atTop (comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α)) :=
+    tendsto_comap_iff.2 (tendsto_id.prodMk hM)
+  filter_upwards [hpair.eventually (Eventually.sub_le_inv_mul_of_le_add_mul hα rfl hFB
+      (hF _ (by positivity : 0 < ε / 4)) (by positivity : 0 < ε / 4)), eventually_ne_atTop 0,
+    (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2) hs2).eventually_le_const
+      (by positivity : 0 < ε / 4),
+    (tendsto_const_div_atTop_nhds_zero_nat (2 * B)).eventually_le_const
+      (by positivity : 0 < ε / 4)] with N hN hN0 hs hB2
+  have h4 := mul_le_mul_of_nonneg_left (hFs N hN0 (M N)) (inv_nonneg.2 (Nat.cast_nonneg (α := ℝ) N))
+  rw [mul_add, mul_add, inv_mul_eq_div _ (s N ^ 2), inv_mul_eq_div _ (2 * B)] at h4
+  linarith
 
 end SpinGlasses

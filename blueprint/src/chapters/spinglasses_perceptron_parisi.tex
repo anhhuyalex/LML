@@ -3072,6 +3072,203 @@ For $f\in C_c^3(\mathbb R)$ combine Proposition~\ref{prop:pp:upper-bound} and Th
 The perceptron chapter on Talagrand's results uses $N+1$ spins, and it sums over the spins where the paper takes the uniform mean. The two free energies differ by $\log2$, as in Theorem~\ref{thm:pp:rs-link}. The value $\mathscr P_f(\alpha)$ is defined here as an infimum over step paths. By Theorem~\ref{thm:pp:monotone-formula} this is the infimum over all nondecreasing paths.
 \end{remark}
 
+\section{Limiting overlaps minimize the formula}\label{sec:pp:overlap-minimizers}
+
+The limit theorem gives the value of the infimum over the paths $p$. This section shows that the overlaps of the perturbed model select minimizers: for most sizes and most parameters of the perturbation, every weak limit of the overlap laws has a quantile path that attains the infimum. We write
+\[
+ \Phi(p)=\alpha V_f(p)+S(p),\qquad p:(0,1)\to[0,1]\ \text{nondecreasing},
+\]
+so that $\mathscr P_f(\alpha)=\inf_p\Phi(p)$ by Theorem~\ref{thm:pp:monotone-formula}. For a set $A$ of natural numbers let $\#_N(A)$ be the number of its elements below $N$. The set $A$ has \emph{density zero} if $\#_N(A)/N\to0$.
+
+\begin{theorem}[Lower semicontinuity and existence of a minimizer]\label{thm:pp:minimizer-exists}
+  \lean{SpinGlasses.isingEntropy_le_of_ae_tendsto,
+        SpinGlasses.tendsto_integral_abs_sub_of_ae_tendsto,
+        SpinGlasses.tendsto_monotonePathRecursion_of_ae_tendsto,
+        SpinGlasses.add_isingEntropy_le_of_ae_tendsto,
+        SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue,
+        SpinGlasses.add_isingEntropy_le_of_tendsto_overlapLaw,
+        SpinGlasses.IsQuantilePath.add_isingEntropy_eq,
+        SpinGlasses.IsMonotonePath.exists_isGhirlandaGuerraOverlapLaw,
+        SpinGlasses.isClosed_setOf_overlapLaw_isMinimizer}
+  \leanok
+  \uses{thm:pp:monotone-formula, thm:pp:entropy-semicontinuity, thm:pp:path-order, thm:pp:finite-value, def:pp:quantile-path, thm:sg:gg-law-space, thm:sg:gg-existence}
+Let $f$ be measurable with linear growth and let $\alpha\in\mathbb R$.
+\begin{enumerate}
+\item Let $p_n$ and $p$ be nondecreasing paths with values in $[0,1]$ and $p_n\to p$ almost everywhere on $(0,1)$. Then $V_f(p_n)\to V_f(p)$ and $S(p)\le\liminf S(p_n)$, so $\Phi(p)\le\liminf\Phi(p_n)$.
+\item If $\alpha\ge0$, there is a nondecreasing path $p$ with $\Phi(p)=\mathscr P_f(\alpha)$.
+\item Let $\Gamma_n\to\Gamma$ weakly, where $\Gamma_n$ and $\Gamma$ are overlap laws with the quantile paths $p_n$ and $p$. Then $\Phi(p)\le\liminf\Phi(p_n)$.
+\item Every nondecreasing path with values in $[0,1]$ is the quantile path of a Ghirlanda--Guerra overlap law. The Ghirlanda--Guerra overlap laws whose quantile paths satisfy $\Phi(p)\le\mathscr P_f(\alpha)$ form a closed set $\mathcal M$ of laws. It is not empty if $\alpha\ge0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The paths are bounded by $1$, so they converge in $L^1$, and $V_f$ is continuous in $L^1$ by Theorem~\ref{thm:pp:path-order}. The entropy $S(p)$ is the supremum over the step paths $h$ of the numbers $\ell(h)+\frac12\int hp$. For fixed $h$ this number is continuous along $p_n\to p$ by dominated convergence, and a supremum of such functions is lower semicontinuous.
+
+(2) Take paths $p_n$ with $\Phi(p_n)<\mathscr P_f(\alpha)+\frac1{n+1}$. By Helly's theorem a subsequence converges almost everywhere to a nondecreasing path $p$. By (1), $\Phi(p)\le\mathscr P_f(\alpha)$, and the other inequality holds for every path.
+
+(3) Weak convergence of the laws of $R_{12}$ gives the convergence of the quantile functions at every point of continuity of the limit, hence almost everywhere. Use (1).
+
+(4) The law of $p(U)$, for a uniform $U$, is a probability measure on $[0,1]$, and by Theorem~\ref{thm:sg:gg-existence} it is the law of $R_{12}$ for a Ghirlanda--Guerra overlap law. All quantile paths of one law agree almost everywhere, so they have the same $\Phi$. The Ghirlanda--Guerra overlap laws form a closed set by Theorem~\ref{thm:sg:gg-law-space}, so $\mathcal M$ is closed by (3). It is not empty by (2).
+\end{proof}
+
+\begin{lemma}[Sets of density zero]\label{lem:pp:density-zero}
+  \lean{Filter.sum_range_indicator_one_eq_ncard,
+        Filter.eventually_ncard_le_mul_of_cesaro_le,
+        Filter.eventually_ncard_le_mul_of_eventually_imp,
+        Filter.exists_compl_density_zero_of_forall_ncard_le,
+        Filter.exists_compl_density_zero_tendsto_of_le_of_cesaro,
+        MeasureTheory.exists_compl_density_zero_and_measurableSet}
+  \leanok
+\begin{enumerate}
+\item Let $u$ be a real sequence with $\liminf u_n\ge0$ and $\frac1N\sum_{n<N}u_n\le c$ for all large $N$. Let $\eta>0$ and let $A$ be a set with $u_n\ge\eta$ for all large $n\in A$. Then $\#_N(A)\le\delta N$ for all large $N$, for every $\delta>c/\eta$.
+\item Let $a$ be a real sequence such that $\{n:a_n\ge\varepsilon\}$ has density zero for every $\varepsilon>0$. There is a set $J$, whose complement has density zero, with $\limsup_{n\in J}a_n\le0$. In particular, if $\liminf u_n\ge c$ and $\frac1N\sum_{n<N}u_n\to c$, then $u_n\to c$ along such a set.
+\item Let $g_n$ be real functions on a probability space $(\Omega,\mu)$ such that $\{n:\mu(g_n\ge\varepsilon)\ge\delta\}$ has density zero for all $\varepsilon,\delta>0$. There are a set $J$, whose complement has density zero, and measurable sets $S_n$ with $\mu(S_n)\to1$, such that $\limsup_{n\in J}g_n(\omega_n)\le0$ for every choice of points $\omega_n\in S_n$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) For $\varepsilon>0$ we have $u_n\ge\eta\mathbf 1_A(n)-\varepsilon$ for all large $n$. Take the mean over $n<N$: $\eta\,\#_N(A)/N\le c+2\varepsilon$ for large $N$.
+
+(2) Choose $K_0<K_1<\dots$ such that $\#_N\{n:a_n\ge\frac1{k+1}\}\le\frac N{k+1}$ for $N\ge K_k$. Let $J$ be the set of the $n$ with $a_n<\frac1{k+1}$ for all $k$ with $K_k\le n$. Then $\limsup_{n\in J}a_n\le0$. If $K_k\le N<K_{k+1}$ and $n<N$ is not in $J$, then $a_n\ge\frac1{j+1}\ge\frac1{k+1}$ for some $j\le k$. So $\#_N(J^c)\le\frac N{k+1}$. For the last statement, (1) with $u_n-c$ shows that $\{n:u_n-c\ge\varepsilon\}$ has density zero.
+
+(3) Let $a_n$ be the infimum of the $\varepsilon\ge0$ with $\mu(g_n\ge\varepsilon)\le\varepsilon$. If $a_n\ge\varepsilon$, then $\mu(g_n\ge\varepsilon/2)>\varepsilon/2$, so (2) applies to $a_n$ and gives $J$. For $n\in J$ let $S_n$ be the complement of a measurable set that contains $\{g_n\ge a_n+\frac1{n+1}\}$ and has the same measure, which is at most $a_n+\frac1{n+1}$. For $n\notin J$ let $S_n=\Omega$.
+\end{proof}
+
+\begin{lemma}[The lower bound along a ray is tight for most $n$]\label{lem:pp:tight-increments}
+  \lean{Filter.exists_radius_eventually_ncard_le_mul,
+        Filter.Tendsto.div_of_abs_sub_le}
+  \leanok
+  \uses{lem:pp:growth-ray, lem:pp:density-zero}
+Let $F:\mathbb N\times\mathbb N\to\mathbb R$ satisfy $|F(n,m+1)-F(n,m)|\le B$, and put
+\[
+ D(n,m)=F(n+1,m)-F(n,m)+\alpha\big(F(n,m+1)-F(n,m)\big).
+\]
+Let $x_n\ge0$ be a nondecreasing real sequence with $x_{n+1}-x_n\to\alpha$. Suppose that $\liminf D(n,m)\ge P$ as $n\to\infty$ and $m/n\to\alpha$, and that $\limsup F(n,\lfloor x_n\rfloor)/n\le P$. Then for all $\eta,\delta>0$ there is a radius $R$ such that
+\[
+ \#_N\{n:\ D(n,m)\ge P+\eta\ \text{ for all } m \text{ with } |m-x_n|\le R\}\le\delta N\qquad\text{for all large }N .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $\Phi_n=K^{-1}\int_{x_n}^{x_n+K}F(n,\lfloor z\rfloor)\,dz$. The window moves by $\beta_n=x_{n+1}-x_n$. As in Lemma~\ref{lem:pp:growth-ray}, if $D(n,m)\ge P'$ for all integers $m$ at a distance of at most $\alpha+K+2$ from $x_n$, then for large $n$
+\[
+ \Phi_{n+1}-\Phi_n\ge P'-E_n,\qquad E_n=\frac{4\beta_nB(\beta_n+2)}K+B|\beta_n-\alpha| .
+\]
+The second term of $E_n$ comes from the exchange of $\beta_n$ and $\alpha$ in front of the increments in $m$. Put $u_n=\Phi_{n+1}-\Phi_n-P+E_n$. The hypothesis on $D$ gives $\liminf u_n\ge0$, and $u_n\ge\eta$ for the large $n$ in the set of the statement, with $R=\alpha+K+2$. The sum of the increments telescopes, and $\Phi_N\le F(N,\lfloor x_N\rfloor)+B(K+2)$. So
+\[
+ \limsup_{N\to\infty}\frac1N\sum_{n<N}u_n\le\lim_{n\to\infty}E_n=\frac{4\alpha B(\alpha+2)}K .
+\]
+For large $K$ this is less than $\delta\eta/2$, and Lemma~\ref{lem:pp:density-zero}(1) gives the bound.
+\end{proof}
+
+\begin{theorem}[The increments and the limiting path]\label{thm:pp:good-increments}
+  \lean{SpinGlasses.isProbabilityMeasure_perturbedPerceptronOverlapLaw_and_ae_mem,
+        SpinGlasses.exists_tendsto_subseq_perturbedPerceptronOverlapLaw,
+        SpinGlasses.exists_good_parameters_forall_add_isingEntropy_le,
+        SpinGlasses.integrable_cavityIncrement,
+        SpinGlasses.eventually_le_integral_min_increments,
+        SpinGlasses.exists_averaged_free_energy,
+        SpinGlasses.eventually_measureReal_le_cavityIncrement_le}
+  \leanok
+  \uses{prop:pp:restored-covariance, lem:pp:array-compactness, thm:pp:spin-increment-limit, thm:pp:pattern-increment, thm:pp:monotone-formula, lem:pp:good-parameters-mean, thm:pp:lower-bound}
+Let $f\in C^3(\mathbb R)$ have compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i$ patterns, $M_i/N_i\to\alpha$, and perturbation scales $s_i,s_i'\ge0$ with $s_i\to\infty$, $M_i/s_i^4\to0$, $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$. Let
+\[
+ A_i(y)=U_{N_i+1,M_i+2}-U_{N_i,M_i+2}-\log2+\alpha\,(U_{N_i,M_i+3}-U_{N_i,M_i+2}),
+\]
+where the system with $N_i+1$ spins has the scale $s_i'$ and all others have the scale $s_i$, at the parameters $y$.
+\begin{enumerate}
+\item There are measurable sets $S_i$ of parameters, whose probability tends to $1$, such that the following holds if $y_i\in S_i$ eventually. If the overlap laws of the perturbed systems with $M_i$ patterns, at the parameters $y_i$, converge to $\Gamma$ along a subsequence, then $\Gamma$ is a Ghirlanda--Guerra overlap law, and its quantile path $p$ satisfies $\Phi(p)\le\liminf A_i(y_i)$ along the subsequence.
+\item For every $c\ge\mathscr P_f(\alpha)$, $\liminf_i\mathbb E_y\min(A_i(y),c)\ge\mathscr P_f(\alpha)$.
+\item Let $t,\eta>0$ and $\mathbb E_yA_i\le\mathscr P_f(\alpha)+\eta$ for all $i$. Then for all large $i$ the set of the $y$ with $A_i(y)\ge\mathscr P_f(\alpha)+2t$ has probability at most $2\eta/t$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Take the sets of Proposition~\ref{prop:pp:restored-covariance}. By Lemma~\ref{lem:pp:array-compactness} the sampled arrays converge along a further subsequence, and the proposition describes the limit. On this subsequence, Theorem~\ref{thm:pp:spin-increment-limit} bounds the spin increment from below by $S(p)-o(1)$, and by Theorem~\ref{thm:pp:pattern-increment} the pattern increment tends to $V_f(p)$. This argument can be started with any subsequence, so $\Phi(p)\le\liminf A_i(y_i)$. Only the lower bound for the spin increment is used.
+
+(2) By (1) and $\Phi\ge\mathscr P_f(\alpha)$, the minimum satisfies the hypothesis of Lemma~\ref{lem:pp:good-parameters-mean}. It is bounded below as in Theorem~\ref{thm:pp:lower-bound}.
+
+(3) Write $P=\mathscr P_f(\alpha)$. By (2), $\mathbb E_y\min(A_i,P+t)\ge P-\eta$ for large $i$. So the nonnegative function $A_i-\min(A_i,P+t)$ has a mean of at most $2\eta$. It is at least $t$ where $A_i\ge P+2t$. Use Markov's inequality.
+\end{proof}
+
+\begin{theorem}[The overlap laws are near the minimizers for most sizes]\label{thm:pp:overlaps-near-minimizers}
+  \lean{SpinGlasses.eq_of_tendsto_perturbedPerceptronOverlapLaw_of_le_add,
+        SpinGlasses.exists_pos_forall_lt_add_isingEntropy,
+        SpinGlasses.exists_good_parameters_exists_mem_add_isingEntropy_le,
+        SpinGlasses.exists_pos_forall_eventually_measureReal_overlapLaw_mem_lt,
+        SpinGlasses.eventually_ncard_measureReal_overlapLaw_mem_le}
+  \leanok
+  \uses{thm:pp:minimizer-exists, lem:pp:tight-increments, thm:pp:good-increments, thm:pp:restoration-overlap-law, thm:pp:limit, thm:sg:gg-law-space}
+Let $f\in C^3(\mathbb R)$ have compact support and let $\alpha\ge0$. Let $|M_n-x_n|\le R_0$, where $x_n$ is a nondecreasing real sequence with $x_{n+1}-x_n\to\alpha$. Let $s_n\ge0$ with $s_n\to\infty$, $n/s_n^4\to0$ and $s_{n+1}^2-s_n^2\to0$. Let $L_n(y)$ be the overlap law of the perceptron with $n$ spins, $M_n$ patterns and the perturbation with the scale $s_n$ and the parameters $y$.
+
+Let $C$ be a closed set of laws that contains no Ghirlanda--Guerra overlap law with a quantile path $p$ such that $\Phi(p)=\mathscr P_f(\alpha)$. Then for every $\delta>0$ the set of the sizes $n$ at which $L_n(y)\in C$ has probability at least $\delta$ in $y$ has density zero.
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $P=\mathscr P_f(\alpha)$ and let $A_{n,m}(y)$ be the sum of the increments in Theorem~\ref{thm:pp:good-increments} for $n$ spins, $m$ patterns and the scales $s_n$, $s_{n+1}$.
+
+\emph{Step 1 (a gap).} There is $t>0$ such that $\Phi(p)>P+t$ for the quantile paths $p$ of all Ghirlanda--Guerra overlap laws in $C$. Otherwise there are such laws in $C$ with $\Phi(p_k)\le P+\frac1{k+1}$. The Ghirlanda--Guerra overlap laws form a compact set, so a subsequence converges to a law in $C$, and by Theorem~\ref{thm:pp:minimizer-exists}(3) its quantile path is a minimizer.
+
+\emph{Step 2 (a bounded number of patterns).} Let $|m_k-M_{n_k}|\le R$, and let the overlap laws of the systems with $n_k$ spins and with $M_{n_k}$ and $m_k$ patterns, at the same parameters, converge to Ghirlanda--Guerra overlap laws $\Gamma$ and $\Gamma'$. The difference $m_k-M_{n_k}$ takes finitely many values, so it is constant along a subsequence, and $\Gamma=\Gamma'$ by Theorem~\ref{thm:pp:restoration-overlap-law}.
+
+\emph{Step 3 (one tight increment is enough).} Let $\eta=t\delta/8$. For every $R$ and all large $n$ we claim: if $\mathbb E_yA_{n,m}\le P+\eta$ for some $m$ with $|m-M_n|\le R$, then $L_n(y)\in C$ has probability less than $\delta$. Otherwise there are such $m_k$ for a sequence $n_k\to\infty$ at which the probability is at least $\delta$. By Theorem~\ref{thm:pp:good-increments}(3) with $t/2$ in the place of $t$, $A_{n_k,m_k}\ge P+t$ has probability at most $\delta/2$. The sets of good parameters of Theorem~\ref{thm:pp:good-increments}(1), for $m_k$ and for $M_{n_k}$ patterns, have a probability that tends to $1$. So for large $k$ there are $y_k$ in both sets with $L_{n_k}(y_k)\in C$ and $A_{n_k,m_k}(y_k)<P+t$. Along a subsequence the overlap laws with $M_{n_k}$ and with $m_k$ patterns converge. By Step 2 they have the same limit $\Gamma$. It is in $C$, and $\Phi(p)\le P+t$ for its quantile path $p$. This contradicts Step 1.
+
+\emph{Step 4 (most sizes have a tight increment).} Let $F(n,m)=\mathbb E_yU_{n,m+2}-n\log2$. Then $D(n,m)=\mathbb E_yA_{n,m}$, in the notation of Lemma~\ref{lem:pp:tight-increments}, and the increments in $m$ are at most $\|f\|_\infty$ in absolute value. By Theorem~\ref{thm:pp:good-increments}(2), $\liminf D(n,m)\ge P$ along $m/n\to\alpha$. Since $s_{n+1}^2-s_n^2\to0$, also $s_n^2/n\to0$, as the mean of these increments. The perturbation increases the mean of $\log\sum\exp$ by at most $s_n^2$, and two patterns change it by at most $2\|f\|_\infty$. So Theorem~\ref{thm:pp:limit} gives $\limsup F(n,\lfloor x_n'\rfloor)/n\le P$ for $x_n'=x_n+|x_0|\ge0$. Lemma~\ref{lem:pp:tight-increments} for $x'$ gives a radius $R$ such that, outside a set of sizes of upper density at most $\delta'$, there is an $m$ with $|m-x_n'|\le R$ and $\mathbb E_yA_{n,m}\le P+\eta$. This $m$ is at a bounded distance from $M_n$, and Step 3 applies. Since $\delta'>0$ is arbitrary, the theorem follows.
+\end{proof}
+
+\begin{theorem}[Limiting overlaps minimize the Parisi formula]\label{thm:pp:limiting-overlaps}
+  \lean{SpinGlasses.exists_sizes_forall_limiting_overlap_isMinimizer}
+  \leanok
+  \uses{thm:pp:overlaps-near-minimizers, thm:pp:minimizer-exists, lem:pp:density-zero}
+Let $f$, $\alpha$, $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:overlaps-near-minimizers}, for example $M_n=\lfloor\alpha n\rfloor$ and $s_n=n^{1/3}$. There are a set $J$ of sizes, whose complement has density zero, and measurable sets $S_n$ of parameters of the perturbation, whose probability tends to $1$, with the following property. Let $y_n\in S_n$ for all large $n\in J$. Then every weak limit of the overlap laws $L_n(y_n)$ as $n\to\infty$ in $J$ is a Ghirlanda--Guerra overlap law, and its quantile path $p$ satisfies
+\[
+ \alpha V_f(p)+S(p)=\mathscr P_f(\alpha).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The set $\mathcal M$ of Theorem~\ref{thm:pp:minimizer-exists}(4) is closed and not empty. The space of laws of arrays is metrizable. Let $d$ be a metric and let $g_n(y)=d(L_n(y),\mathcal M)$. For $\varepsilon>0$ the closed set $C=\{\Gamma:d(\Gamma,\mathcal M)\ge\varepsilon\}$ contains no element of $\mathcal M$, so by Theorem~\ref{thm:pp:overlaps-near-minimizers} the functions $g_n$ satisfy the hypothesis of Lemma~\ref{lem:pp:density-zero}(3). This gives $J$ and $S_n$ with $d(L_n(y_n),\mathcal M)\to0$ along $J$ if $y_n\in S_n$. So every weak limit is in $\mathcal M$. For its quantile path $\Phi(p)\le\mathscr P_f(\alpha)$, and the other inequality holds for every path.
+\end{proof}
+
+\begin{corollary}[A unique minimizer]\label{cor:pp:unique-minimizer}
+  \lean{SpinGlasses.exists_sizes_forall_tendsto_overlapLaw_of_unique,
+        SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_sub}
+  \leanok
+  \uses{thm:pp:limiting-overlaps, thm:pp:minimizer-exists, thm:pp:good-increments, thm:sg:gg-uniqueness}
+In the situation of Theorem~\ref{thm:pp:limiting-overlaps}, assume that all nondecreasing paths $p:(0,1)\to[0,1]$ with $\Phi(p)=\mathscr P_f(\alpha)$ are equal to one path $p_0$ almost everywhere.
+\begin{enumerate}
+\item The overlap laws $L_n(y_n)$ converge weakly along $J$, for all $y_n\in S_n$, to the Ghirlanda--Guerra overlap law with the quantile path $p_0$.
+\item If $p_0$ is constant with the value $q$, then $\mathbb E\langle(R_{12}-q)^2\rangle\to0$ along $J$, for all $y_n\in S_n$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+  \leanok
+(1) The laws of the overlap arrays are in a compact set, so every subsequence has a convergent subsequence. By the theorem its limit is a Ghirlanda--Guerra overlap law with a quantile path that is equal to $p_0$ almost everywhere. By Theorem~\ref{thm:sg:gg-uniqueness} the law of $R_{12}$ determines this overlap law, so all limits are equal. (2) The function $(R_{12}-q)^2$ is continuous and bounded on the arrays with entries in $[-1,1]$, and its mean under the limit is $0$, since $R_{12}=q$ almost surely.
+\end{proof}
+
+\begin{remark}[What the theorem does not state]\label{rem:pp:limiting-overlaps-scope}
+\begin{enumerate}
+\item The theorem is about the perturbed model. The strength of the perturbation satisfies $s_n^2=o(n)$, so it does not change the limit of the free energy, but it can change the Gibbs measure. There is no claim about the overlap without the perturbation.
+\item The set $J$ depends on $f$, $\alpha$, $M$ and $s$. There is no claim for the sizes outside $J$.
+\item The uniqueness in Corollary~\ref{cor:pp:unique-minimizer} is a hypothesis. It is not proved here for any $f$ and $\alpha$. For small $\alpha$, Theorem~\ref{thm:pp:small-load} states that the replica-symmetric equations have one solution $(q,r)$ and that the constant path $q$ is a minimizer. It does not exclude other minimizers.
+\item The approximation of a general $f$ by smooth functions, which gives the limit of the free energy, changes the energy by $o(n)$. This does not control the Gibbs measure, so the theorem is stated only for $f\in C^3(\mathbb R)$ with compact support. The existence of a minimizer holds for all measurable $f$ of linear growth.
+\end{enumerate}
+\end{remark}
+
+\begin{remark}[The condition on the number of patterns]\label{rem:pp:regular-pattern-numbers}
+The theorem assumes that $M_n$ is at a bounded distance from a nondecreasing sequence $x_n$ with $x_{n+1}-x_n\to\alpha$, and not only $M_n/n\to\alpha$. Under the weaker condition the conclusion of Lemma~\ref{lem:pp:tight-increments}, with $M_n$ in the place of $x_n$, is false. Here is an example with $\alpha=0$ and $P=0$.
+
+Divide $\mathbb N$ into consecutive blocks, where the block $j=1,2,\dots$ has $j^2+1$ elements. On the block $j$ let $K_n=j$, and let $M_n$ run through $j^2,j^2+1,\dots,2j^2$ in this order. Define
+\[
+ F(n,m)=\#\{k<n:\ |M_k-m|\le K_k\}.
+\]
+Every $n$ in the block $j$ is at least $\sum_{i<j}(i^2+1)\ge(j-1)^3/3$, while $M_n\le2j^2$, so $M_n/n\to0$. Within one block the values $M_k$ are distinct, so the block $i$ contributes at most $2i+1$ to $F(n,m)$. Hence $\sup_mF(n,m)\le\sum_{i\le j}(2i+1)=j(j+2)$ for $n$ in the block $j$, and $\sup_mF(n,m)/n\to0$. The increments in $m$ are bounded: the block $i$ contributes the number of integers in $[m-i,m+i]\cap[i^2,b]$, where $b$ is the last value of $M_k$ with $k<n$ in the block. This number changes by at most $1$ when $m$ increases by $1$, and it changes only if $m-i<i^2\le m+i+1$ or $m-i\le b<m+i+1$. The first condition holds for at most two $i$. The second holds for at most one $i$ among the complete blocks, where $b=2i^2$, and possibly for the current block. So $|F(n,m+1)-F(n,m)|\le4$.
+
+Since $\alpha=0$, $D(n,m)=F(n+1,m)-F(n,m)$ is the indicator function of $|m-M_n|\le K_n$. So $D\ge0=P$ everywhere and $\limsup F(n,M_n)/n\le P$. But for every $R$ and all large $n$, $D(n,m)=1$ for all $m$ with $|m-M_n|\le R$.
+
+The example shows a limit of the method. It does not come from a perceptron, and it does not decide whether the conclusion of Theorem~\ref{thm:pp:limiting-overlaps} holds for all sequences with $M_n/n\to\alpha$.
+\end{remark}
+
 \section{Patterns with a general law}\label{sec:pp:universality}
 
 The entries of the patterns need not be Gaussian. In this section $\mu$ is a probability measure on $\mathbb R$ with mean $0$, variance $1$ and a finite third absolute moment, and $p_N^\mu(f)$ is the free energy per spin when all entries of the patterns are independent with law $\mu$.

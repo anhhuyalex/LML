@@ -124,6 +124,7 @@ Theorem 3.3.2 weights σ by e^(−κ|σ|²). Let P(κ) be the limiting hard free
 
 - **What carries over.** For margin κ ≥ 0, fixing the alignment leaves a Gardner problem with random thresholds. G4 has to be stated for thresholds τ\_k that vary with k, so build that in from the start.
 - **What does not.** Negative margins (κ < 0) lose the “moving outward” property and Volume I’s uniqueness proof. The paper assumes a small density there, and we should too.
+- **Update, 23 December (reported by the agent that works on G7).** Version 2 of the paper states Theorem 3.1 for every margin κ and 0 < α < 1 with α·E(κ − Z)₊² < 1. The next item describes the older version. After fixing the alignment, the thresholds have both signs even for κ ≥ 0, so Theorem 3.3.1 (τ ≥ 0) does not apply; the condition α < 1 takes its place. The route is a soft limit for one concave potential per row, checked on paper only.
 - **Range.** The paper’s Theorem 3.1 needs α below c₀(λ)/(1 + κ²) when κ ≥ 0. Whether the convexity argument extends that range is worth a look.
 
 ## The Gardner formula on the discrete cube
