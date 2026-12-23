@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdFiber
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPInduction
 
 /-!
@@ -338,7 +338,7 @@ private theorem prod_stdGaussian_ampField_eq {lam : ℝ} {f f' : ℕ → ℝ →
       (Fin k → EuclideanSpace ℝ (Fin n)) => fun j : Fin (k + 1) =>
       ampField lam f f' (answerAction (zeroExt (Z p))) p.1 j :=
     Measurable.of_eval fun j => measurable_ampField_answerAction hf hf' measurable_fst hZm j
-  have h := Measure.map_prodMk_prod_congr ν hgoe hans hmap
+  have h := Measure.map_prodMk_prod_congr ν hgoe hans (ae_of_all _ hmap)
   have h' := congrArg (fun m : Measure (EuclideanSpace ℝ (Fin n) ×
     (Fin (k + 1) → EuclideanSpace ℝ (Fin n))) => m S) h
   rw [Measure.map_apply (measurable_fst.prodMk hgoe) hS,
