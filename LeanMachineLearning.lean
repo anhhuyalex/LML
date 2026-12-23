@@ -117,6 +117,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.SoftThreshold
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
@@ -884,6 +885,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsPar
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsRegular
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsStability
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsTransition
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.RandomSubcube
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
@@ -1033,6 +1035,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TwoPointHoeffding
 public import LeanMachineLearning.ForMathlib.Probability.Moments.UniformTruncatedSumLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.PiHitting
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
@@ -1143,6 +1146,7 @@ public import LeanMachineLearning.Optimization.Lasso.Definitions
 public import LeanMachineLearning.Optimization.Lasso.Dynamic
 public import LeanMachineLearning.Optimization.Lasso.LCP
 public import LeanMachineLearning.Optimization.Lasso.MirrorFlow
+public import LeanMachineLearning.Optimization.Lasso.ProximalFixedPoint
 public import LeanMachineLearning.Optimization.Lasso.Theorems
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AmbientBottleneck
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Basic

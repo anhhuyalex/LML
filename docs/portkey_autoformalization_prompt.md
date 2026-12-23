@@ -72,9 +72,12 @@ is in the plan). Generic tools from it: `TauCeti.hasDerivAt_normalizeWeights_mul
 `ProbabilityTheory.posterior_real_singleton_eq_normalizeWeights`, `SimpleGraph.sum_log_mul_pow_degree`.
 Use `TauCeti.normalizeWeights` directly for finite weights.
 
-**Next steps.** Chapters 11–18 as listed in the plan. The strongest targets: the random energy model
-free energy (15.3)–(15.12; nothing in LML, Mathlib or Tau Ceti), Exercises 15.3 and 14.1, and "an AMP fixed point
-minimises the LASSO" (12.154; soft threshold is in Tau Ceti's `Statistics/Nonparametric/GaussianSequence`).
+**Next steps.** Chapters 11–18 as listed in the plan. Done: the REM free energy (15.11)–(15.12) and
+the maximum of Gaussians (`Gaussian/IidLogSumExp.lean`), and the sufficient direction of (12.54)–(12.55)
+(blueprint only). (12.154) is done (`Optimization/Lasso/ProximalFixedPoint.lean`).
+Exercise 14.1(b) is done (`GraphicalModel/RandomSubcube.lean`;
+for i.i.d. sampling thresholds reuse `ForMathlib/Probability/PiHitting.lean`).
+The strongest targets: Exercise 14.1(c) and (15.17)–(15.39).
 Theorem 17 should follow from `tendsto_measureReal_ampField_goeAction` at zero spike. The joint state evolution of
 two iterates (12.15), (12.48) is not in that theorem and is the largest open proof.
 

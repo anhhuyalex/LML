@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LowerTailBoundedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+public import LeanMachineLearning.ForMathlib.Probability.PiHitting
 
 /-!
 # Exponential sums and maxima of many independent Gaussians
@@ -379,18 +380,9 @@ theorem tendsto_measureReal_forall_lt_gaussian
     (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
     Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
       {g | ∀ i, g i < s * √(2 * log (Fintype.card (κ n)))}) l (𝓝 0) := by
-  refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_)
-    (tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_card_mul_tail hκ hs0 hs1))
-  set v := s * √(2 * log (Fintype.card (κ n)))
-  have hset : {g : κ n → ℝ | ∀ i, g i < v} = Set.univ.pi fun _ => Iio v := by
-    ext g
-    simp
-  have hIio : (gaussianReal 0 1).real (Iio v) = 1 - (gaussianReal 0 1).real (Ici v) := by
-    rw [← compl_Ici, probReal_compl_eq_one_sub measurableSet_Ici]
-  rw [hset, measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
-  simp only [← measureReal_def, prod_const, card_univ, hIio, Function.comp_apply]
-  rw [← mul_neg, exp_natCast_mul]
-  exact pow_le_pow_left₀ (sub_nonneg.2 measureReal_le_one) (one_sub_le_exp_neg _) _
+  simpa only [Set.mem_Ici, not_le] using
+    tendsto_measureReal_pi_forall_notMem (μ := fun _ => gaussianReal 0 1)
+      (fun _ => measurableSet_Ici) (tendsto_card_mul_tail hκ hs0 hs1)
 
 end Limit
 
