@@ -555,8 +555,72 @@ subcubes is of exponential order $(2^{1-\alpha}q)^N$.
 \begin{remark}[Comparison with the notes]\label{rem:inference-zk:random-subcube}
 In the notes a variable is frozen to each value with probability $p/2$, so $q=1-p/2$ and
 $\alpha_{\mathrm d}=\log_2(2-p)$. Averaging over configurations, the expected fraction of
-solutions tends to one below $\alpha_{\mathrm d}$. Parts (a) and (c), the number of clusters of
-each internal entropy and the condensation threshold, are not formalized.
+solutions tends to one below $\alpha_{\mathrm d}$. Part (a) needs no theorem: the solution set is
+empty exactly when there are no clusters, that is $\lfloor2^{(1-\alpha)N}\rfloor=0$, so
+$\alpha_{\mathrm s}=1$. Part (c) is Theorems~\ref{thm:inference-zk:complexity}
+and~\ref{thm:inference-zk:condensation}; that the total entropy of the solution set equals
+$\max\{\Sigma(s)+s:\Sigma(s)\ge0\}$ needs a bound on the overlaps between clusters and is not
+formalized.
+\end{remark}
+
+\begin{lemma}[Concentration of the number of hits]\label{lem:inference-zk:hit-count}
+  \lean{MeasureTheory.measureReal_pi_le_abs_ncard_sub_le,
+        MeasureTheory.tendsto_measureReal_pi_log_ncard_div,
+        MeasureTheory.measureReal_pi_ncard_mem_eq,
+        MeasureTheory.measurableSet_ncard_mem_eq}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+Let $x_i\sim\mu_i$ be independent, $C=\#\{i:x_i\in A_i\}$ and $M=\sum_i\mu_i(A_i)$. Then
+$\mathbb P(|C-M|\ge t)\le M/t^2$. Along a sequence of families, if $L\to\infty$ and
+$(\log M)/L\to\sigma>0$, then $(\log C)/L\to\sigma$ in probability. For i.i.d.\ samples the number
+in a set $F$ is binomial.
+\end{lemma}
+\begin{proof}
+  \leanok
+The variance of $C$ is at most $M$; apply Chebyshev's inequality with $t=M/2$.
+\end{proof}
+
+\begin{theorem}[The complexity of the random subcube model; Exercise~14.1(c)]
+\label{thm:inference-zk:complexity}
+  \lean{RandomSubcube.tendsto_measureReal_log_cluster_count,
+        RandomSubcube.tendsto_measureReal_exists_cluster}
+  \leanok
+  \uses{lem:inference-zk:hit-count}
+\zksource{Chapter 14, Exercise~14.1(c)}
+Let a variable be free in a cluster with probability $r\in(0,1)$, let $k_N/N\to s\in[0,1]$, and
+\[\sigma(s)=(1-\alpha)\log2+H(s)+s\log r+(1-s)\log(1-r),\]
+with $H$ the binary entropy in natural units. If $\sigma(s)>0$, the number of clusters with
+$k_N$ free variables is $e^{N(\sigma(s)+o(1))}$ in probability. If $\sigma(s)<0$, with probability
+tending to one there is none.
+\end{theorem}
+\begin{proof}
+  \uses{lem:inference-zk:hit-count}
+  \leanok
+The expected number is $\lfloor2^{(1-\alpha)N}\rfloor\binom N{k_N}r^{k_N}(1-r)^{N-k_N}
+=e^{N(\sigma(s)+o(1))}$.
+\end{proof}
+
+\begin{theorem}[Total entropy and condensation; Exercise~14.1(c)]
+\label{thm:inference-zk:condensation}
+  \lean{RandomSubcube.complexity_add_le, RandomSubcube.complexity_add_eq,
+        RandomSubcube.zero_le_complexity_iff,
+        Real.binEntropy_add_mul_log_add_le_log_add, Real.binEntropy_div_add_add_mul_log}
+  \leanok
+  \uses{thm:inference-zk:complexity}
+\zksource{Chapter 14, Exercise~14.1(c)}
+On $[0,1]$, $\sigma(s)+s\log2\le(1-\alpha)\log2+\log(1+r)$, with equality at
+$\tilde s=2r/(1+r)$; and $\sigma(\tilde s)\ge0$ if and only if
+$\alpha\le\alpha_{\mathrm c}=\frac{1-r}{1+r}+\log_2(1+r)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The two-point Gibbs variational inequality
+$H(s)+s\log a+(1-s)\log b\le\log(a+b)$ with $a=2r$, $b=1-r$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:condensation}
+With $r=1-p$ and $\Sigma=\sigma/\log2$ one gets $\tilde s=2(1-p)/(2-p)$ and
+$\alpha_{\mathrm c}=p/(2-p)+\log_2(2-p)$.
 \end{remark}
 
 \begin{theorem}[At least two targets are missed: the joker message of Chapter~14]
@@ -717,6 +781,65 @@ otherwise, as in (15.42). The notes obtain it from the one-step replica symmetry
 ansatz; here it follows from differentiating the free entropy. Only the mean is treated. The
 second moment (15.66) of Exercise~15.2 needs the limit law of the Gibbs weights
 (Poisson--Dirichlet) and is not formalized.
+\end{remark}
+
+\begin{lemma}[Almost sure convergence from summable tails]
+\label{lem:inference-zk:borel-cantelli-tails}
+  \lean{MeasureTheory.ae_tendsto_zero_of_summable_measureReal}
+  \leanok
+Let $\mu$ be a finite measure and $X_n$ functions with values in a normed group. If for every
+$\varepsilon>0$ the measures $\mu(\|X_n\|\ge\varepsilon)$ are eventually bounded by a summable
+sequence, then $X_n\to0$ almost everywhere.
+\end{lemma}
+\begin{proof}
+  \leanok
+Borel--Cantelli for each $\varepsilon=1/(r+1)$.
+\end{proof}
+
+\begin{theorem}[Free entropy of the random energy model, almost surely; (15.11)--(15.12)]
+\label{thm:inference-zk:rem-free-entropy-as}
+  \lean{ProbabilityTheory.ae_tendsto_log_sum_exp_gaussian_div_log_card}
+  \leanok
+  \uses{thm:inference-zk:rem-free-entropy, lem:inference-zk:borel-cantelli-tails}
+\zksource{Chapter 15, Section~15.2}
+Let $(\iota_n)$ be finite sets with $\sum_n|\iota_n|^{-c}<\infty$ for every $c>0$, for instance
+$|\iota_n|=2^n$, and $L_n=\log|\iota_n|$. Realize independent standard Gaussians
+$(g_{n,i})_{i\in\iota_n}$, for all $n$, on one probability space, with any dependence between
+different $n$. For $t\ge0$, almost surely,
+\[\frac1{L_n}\log\sum_{i\in\iota_n}e^{t\sqrt{2L_n}\,g_{n,i}}\to
+\begin{cases}1+t^2,&t\le1,\\2t,&t\ge1.\end{cases}\]
+\end{theorem}
+\begin{proof}
+  \uses{thm:inference-zk:rem-free-entropy, lem:inference-zk:borel-cantelli-tails}
+  \leanok
+The deviation from the mean exceeds $\varepsilon L_n$ with probability at most
+$2|\iota_n|^{-\varepsilon^2/(8(t^2+1))}$ by Gaussian concentration, and the means converge.
+\end{proof}
+
+\begin{theorem}[Denoising one spike by the maximum; Exercise~15.3]
+\label{thm:inference-zk:spike-max}
+  \lean{ProbabilityTheory.tendsto_measureReal_forall_lt_spike_gaussian,
+        ProbabilityTheory.tendsto_measureReal_forall_lt_spike_gaussian_zero}
+  \leanok
+  \uses{thm:inference-zk:rem-free-entropy}
+\zksource{Chapter 15, Exercise~15.3, second part}
+Let $|\iota_n|\to\infty$, $g$ standard Gaussian noise on $\iota_n$, $i_0\in\iota_n$, and
+$y_i=g_i+t\sqrt{2\log|\iota_n|}\,\mathbf 1_{i=i_0}$. The probability that $i_0$ is the strict
+maximizer of $y$ tends to $1$ if $t>1$ and to $0$ if $0<t<1$.
+\end{theorem}
+\begin{proof}
+  \uses{thm:inference-zk:rem-free-entropy}
+  \leanok
+The largest noise is $\sqrt{2\log|\iota_n|}(1+o(1))$ and the noise at $i_0$ is
+$o(\sqrt{\log|\iota_n|})$, both with probability tending to one.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:spike-max}
+The notes keep the noise variance fixed, and then the largest noise $\sqrt{2\Delta\log\Omega}$
+hides any signal of order one. The statement above is the meaningful scaling: variance
+$\Delta/\log\Omega$ and spike height $1$ give $t=1/\sqrt{2\Delta}$, so the threshold is
+$\Delta=1/2$. It agrees with the sparse vector denoising of Chapter~7, whose union bound gives the
+success half without the noise on $i_0$.
 \end{remark}
 
 \begin{lemma}[Convergence in law of Gaussian linear forms]

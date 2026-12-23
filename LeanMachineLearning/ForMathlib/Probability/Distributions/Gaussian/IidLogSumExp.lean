@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
@@ -29,8 +30,13 @@ The same count of the Gaussians above a level gives `max g / √(2 L) → 1` (Ex
   samples of any law on `ℝ`.
 * `ProbabilityTheory.tendsto_integral_log_sum_exp_gaussian_div_log_card`: the limit in mean.
 * `ProbabilityTheory.tendsto_measureReal_log_sum_exp_gaussian`: the limit in probability.
+* `ProbabilityTheory.ae_tendsto_log_sum_exp_gaussian_div_log_card`: the almost sure limit, for
+  any coupling of the disorders.
 * `ProbabilityTheory.tendsto_measureReal_forall_lt_gaussian`,
   `ProbabilityTheory.tendsto_measureReal_exists_ge_gaussian`: the maximum is `√(2 L)`.
+* `ProbabilityTheory.tendsto_measureReal_forall_lt_spike_gaussian`,
+  `ProbabilityTheory.tendsto_measureReal_forall_lt_spike_gaussian_zero`: a spike of height
+  `t √(2 L)` is recovered by the maximum if `t > 1` and not if `t < 1`.
 -/
 
 @[expose] public section
@@ -223,7 +229,30 @@ private theorem integral_log_sum_exp_gaussian_le {t θ : ℝ} (hθ0 : 0 < θ) (h
   rw [coe_toNNReal _ (sq_nonneg a), ha, mul_pow, sq_sqrt (by positivity)]
   ring
 
-/-- The deviation of `log ∑ exp (t √(2 L) g)` from its mean is at most of order `√L`. -/
+/-- Concentration of `log ∑ exp (t √(2 L) g)` around its mean at scale `L`. -/
+private theorem measureReal_log_sum_exp_sub_integral_le (t : ℝ) {ε : ℝ} (hε : 0 < ε)
+    (hL : 0 < log (Fintype.card ι)) :
+    (Measure.pi fun _ : ι => gaussianReal 0 1).real
+      {g | ε * log (Fintype.card ι) ≤
+        |log (∑ i, exp (t * √(2 * log (Fintype.card ι)) * g i)) -
+          ∫ g', log (∑ i, exp (t * √(2 * log (Fintype.card ι)) * g' i))
+            ∂(Measure.pi fun _ : ι => gaussianReal 0 1)|} ≤
+      2 * exp (-(ε ^ 2 / (8 * (t ^ 2 + 1))) * log (Fintype.card ι)) := by
+  set L := log (Fintype.card ι)
+  obtain ⟨hg, hv⟩ := hasGaussianLaw_const_mul (ι := ι) (t * √(2 * L))
+  have hv' (i : ι) : ∫ g, (t * √(2 * L) * g i) ^ 2 ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
+      2 * (t ^ 2 + 1) * L := by
+    refine (hv i).trans ?_
+    rw [mul_pow, sq_sqrt (by positivity)]
+    nlinarith
+  have h := measureReal_abs_sub_integral_ge_le_of_log_sum_exp hg hv' 0 (mul_pos hε hL).le
+  simp only [Pi.zero_apply, add_zero] at h
+  refine h.trans_eq ?_
+  congr 2
+  field_simp
+  ring
+
+/-- The deviation of `log ∑ exp (t √(2 L) g)` from its mean is negligible compared to `L`. -/
 private theorem tendsto_measureReal_log_sum_exp_sub_integral
     (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) (t : ℝ) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
@@ -233,28 +262,13 @@ private theorem tendsto_measureReal_log_sum_exp_sub_integral
             ∂(Measure.pi fun _ : κ n => gaussianReal 0 1)|}) l (𝓝 0) := by
   have hL : Tendsto (fun n => log (Fintype.card (κ n))) l atTop :=
     tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hκ)
-  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_
-    (hL.const_div_atTop (2 * t ^ 2 / ε ^ 2))
+  have hc : 0 < ε ^ 2 / (8 * (t ^ 2 + 1)) := by positivity
+  have h := (tendsto_exp_neg_atTop_nhds_zero.comp (hL.const_mul_atTop hc)).const_mul 2
+  rw [mul_zero] at h
+  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ h
   filter_upwards [hL.eventually_gt_atTop 0] with n hn
-  set L := log (Fintype.card (κ n))
-  set a := t * √(2 * L) with ha
-  obtain ⟨hg, hv⟩ := hasGaussianLaw_const_mul (ι := κ n) a
-  have hvar := variance_log_sum_exp_le_of_hasGaussianLaw hg hv 0
-  have hmem : MemLp (fun g : κ n → ℝ => log (∑ i, exp (a * g i))) 2
-      (Measure.pi fun _ : κ n => gaussianReal 0 1) := by
-    have h := (hasSubgaussianMGF_log_sum_exp hg hv 0).memLp 2
-    simp only [Pi.zero_apply, add_zero] at h
-    convert h.add (memLp_const (∫ g', log (∑ i, exp (a * g' i))
-      ∂(Measure.pi fun _ : κ n => gaussianReal 0 1))) using 1
-    · ext g
-      simp
-    · norm_num
-  simp only [Pi.zero_apply, add_zero] at hvar
-  refine (ENNReal.toReal_le_of_le_ofReal (div_nonneg (variance_nonneg _ _) (sq_nonneg _))
-    (meas_ge_le_variance_div_sq hmem (mul_pos hε hn))).trans ?_
-  refine (div_le_div_of_nonneg_right hvar (sq_nonneg _)).trans_eq ?_
-  rw [ha, mul_pow, sq_sqrt (by positivity)]
-  field_simp
+  simpa only [Function.comp_apply, neg_mul] using
+    measureReal_log_sum_exp_sub_integral_le t hε hn
 
 /-- The free entropy `p t` of the random energy model is the supremum of
 `1 - s² + 2 t s` over `s ∈ (0, 1)`. -/
@@ -347,6 +361,57 @@ theorem tendsto_measureReal_log_sum_exp_gaussian
     linarith
   rwa [← sub_div, abs_div, abs_of_pos hn, le_div_iff₀ hn] at h
 
+/-- **The free entropy of the random energy model, almost surely**: if `∑ₙ |κ n| ^ (-c) < ∞` for
+every `c > 0` (as for `|κ n| = 2 ^ n`), then for any coupling `G` of the disorders the free entropy
+converges almost surely. -/
+theorem ae_tendsto_log_sum_exp_gaussian_div_log_card {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {κ : ℕ → Type*} [∀ n, Fintype (κ n)] [∀ n, Nonempty (κ n)]
+    {G : ∀ n, Ω → κ n → ℝ} (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ : κ n => gaussianReal 0 1) P)
+    (hκ : ∀ c : ℝ, 0 < c → Summable fun n => exp (-c * log (Fintype.card (κ n))))
+    {t : ℝ} (ht : 0 ≤ t) :
+    ∀ᵐ ω ∂P, Tendsto (fun n =>
+      log (∑ i, exp (t * √(2 * log (Fintype.card (κ n))) * G n ω i)) / log (Fintype.card (κ n)))
+      atTop (𝓝 (if t ≤ 1 then 1 + t ^ 2 else 2 * t)) := by
+  have : IsProbabilityMeasure P := (hG 0).isProbabilityMeasure_iff.2 inferInstance
+  have hL : Tendsto (fun n => log (Fintype.card (κ n))) atTop atTop := by
+    have h := (hκ 1 one_pos).tendsto_atTop_zero
+    simp only [neg_one_mul] at h
+    exact tendsto_neg_atBot_iff.1 (tendsto_exp_comp_nhds_zero.1 h)
+  have hcard : Tendsto (fun n => Fintype.card (κ n)) atTop atTop := by
+    refine tendsto_natCast_atTop_iff.1 (tendsto_atTop_mono' atTop ?_ hL)
+    exact Eventually.of_forall fun n => (log_le_self (Nat.cast_nonneg _))
+  set F : ∀ n, (κ n → ℝ) → ℝ :=
+    fun n g => log (∑ i, exp (t * √(2 * log (Fintype.card (κ n))) * g i))
+  set E : ℕ → ℝ := fun n => ∫ g, F n g ∂(Measure.pi fun _ : κ n => gaussianReal 0 1)
+  have hdev : ∀ᵐ ω ∂P, Tendsto (fun n => (F n (G n ω) - E n) / log (Fintype.card (κ n)))
+      atTop (𝓝 0) := by
+    refine ae_tendsto_zero_of_summable_measureReal fun ε hε =>
+      ⟨fun n => 2 * exp (-(ε ^ 2 / (8 * (t ^ 2 + 1))) * log (Fintype.card (κ n))),
+        (hκ _ (by positivity)).mul_left 2, ?_⟩
+    filter_upwards [hL.eventually_gt_atTop 0] with n hn
+    have hmeas : MeasurableSet {g : κ n → ℝ | ε * log (Fintype.card (κ n)) ≤ |F n g - E n|} :=
+      measurableSet_le measurable_const (by fun_prop)
+    have hset : {ω | ε ≤ ‖(F n (G n ω) - E n) / log (Fintype.card (κ n))‖} =
+        G n ⁻¹' {g | ε * log (Fintype.card (κ n)) ≤ |F n g - E n|} := by
+      ext ω
+      simp only [Set.mem_ofPred_eq, Set.mem_preimage, norm_eq_abs, abs_div, abs_of_pos hn,
+        le_div_iff₀ hn]
+    rw [hset, ← map_measureReal_apply_of_aemeasurable (hG n).aemeasurable hmeas, (hG n).map_eq]
+    exact measureReal_log_sum_exp_sub_integral_le t hε hn
+  filter_upwards [hdev] with ω hω
+  have h := hω.add (tendsto_integral_log_sum_exp_gaussian_div_log_card hcard ht)
+  rw [zero_add] at h
+  refine h.congr fun n => ?_
+  rw [← add_div, sub_add_cancel]
+
+omit [Nonempty ι] in
+private theorem hasSubgaussianMGF_eval_pi_gaussianReal (i : ι) :
+    HasSubgaussianMGF (fun g : ι → ℝ => g i) 1 (Measure.pi fun _ : ι => gaussianReal 0 1) := by
+  refine (hasSubgaussianMGF_id_gaussianReal 1).congr_identDistrib
+    ⟨aemeasurable_id, (measurable_pi_apply i).aemeasurable, ?_⟩
+  rw [Measure.map_id]
+  exact ((measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i).map_eq).symm
+
 /-- **No Gaussian is much larger than `√(2 log |ι|)`** (Exercise 15.3, upper half). -/
 theorem tendsto_measureReal_exists_ge_gaussian
     (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) {s : ℝ} (hs : 1 < s) :
@@ -361,13 +426,8 @@ theorem tendsto_measureReal_exists_ge_gaussian
   set L := log (Fintype.card (κ n)) with hLdef
   set v := s * √(2 * L)
   have hv : 0 ≤ v := mul_nonneg (by linarith) (sqrt_nonneg _)
-  have hsub (i : κ n) : HasSubgaussianMGF (fun g : κ n → ℝ => g i) 1
-      (Measure.pi fun _ : κ n => gaussianReal 0 1) := by
-    refine (hasSubgaussianMGF_id_gaussianReal 1).congr_identDistrib
-      ⟨aemeasurable_id, (measurable_pi_apply i).aemeasurable, ?_⟩
-    rw [Measure.map_id]
-    exact ((measurePreserving_eval (fun _ : κ n => gaussianReal 0 1) i).map_eq).symm
-  refine (HasSubgaussianMGF.measureReal_exists_ge_le hsub hv).trans_eq ?_
+  refine (HasSubgaussianMGF.measureReal_exists_ge_le
+    (hasSubgaussianMGF_eval_pi_gaussianReal (ι := κ n)) hv).trans_eq ?_
   have hcard : (Fintype.card (κ n) : ℝ) = exp L :=
     (exp_log (Nat.cast_pos.2 Fintype.card_pos)).symm
   rw [hcard, ← exp_add]
@@ -384,6 +444,79 @@ theorem tendsto_measureReal_forall_lt_gaussian
     tendsto_measureReal_pi_forall_notMem (μ := fun _ _ => gaussianReal 0 1)
       (fun _ _ => measurableSet_Ici)
       (by simpa only [sum_const, card_univ, nsmul_eq_mul] using tendsto_card_mul_tail hκ hs0 hs1)
+
+omit [∀ n, Nonempty (κ n)] in
+/-- A single Gaussian is negligible at the scale `√(2 log |ι|)`. -/
+private theorem tendsto_measureReal_abs_eval_ge
+    (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) (i : ∀ n, κ n) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
+      {g | c * √(2 * log (Fintype.card (κ n))) ≤ |g (i n)|}) l (𝓝 0) := by
+  have hL : Tendsto (fun n => log (Fintype.card (κ n))) l atTop :=
+    tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hκ)
+  have h := (tendsto_exp_neg_atTop_nhds_zero.comp
+    (hL.const_mul_atTop (pow_pos hc 2))).const_mul 2
+  rw [mul_zero] at h
+  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ h
+  filter_upwards [hL.eventually_ge_atTop 0] with n hn
+  refine ((hasSubgaussianMGF_eval_pi_gaussianReal (i n)).measureReal_abs_ge_le
+    (mul_nonneg hc.le (sqrt_nonneg _))).trans_eq ?_
+  rw [Function.comp_apply, NNReal.coe_one, mul_pow, sq_sqrt (by positivity)]
+  ring_nf
+
+/-- **Denoising a spike by taking the maximum, success** (Exercise 15.3): a spike of height
+`t √(2 log |ι|)`, `t > 1`, in standard Gaussian noise is the strict maximum with probability
+tending to one. In the notes' normalisation the noise variance is `Δ / log |ι|` and the spike has
+height `1`, so `t = 1 / √(2 Δ)`. -/
+theorem tendsto_measureReal_forall_lt_spike_gaussian
+    (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) (i₀ : ∀ n, κ n) {t : ℝ} (ht : 1 < t) :
+    Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
+      {g | ∀ j, j ≠ i₀ n → g j < g (i₀ n) + t * √(2 * log (Fintype.card (κ n)))}) l (𝓝 1) := by
+  have h := ((tendsto_measureReal_exists_ge_gaussian hκ (s := (1 + t) / 2) (by linarith)).add
+    (tendsto_measureReal_abs_eval_ge hκ i₀ (c := (t - 1) / 2) (by linarith))).const_sub 1
+  rw [add_zero, sub_zero] at h
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le h tendsto_const_nhds (fun n => ?_)
+    fun _ => measureReal_le_one
+  set S := {g : κ n → ℝ | ∀ j, j ≠ i₀ n →
+    g j < g (i₀ n) + t * √(2 * log (Fintype.card (κ n)))}
+  have hsub : Sᶜ ⊆ {g | ∃ j, (1 + t) / 2 * √(2 * log (Fintype.card (κ n))) ≤ g j} ∪
+      {g | (t - 1) / 2 * √(2 * log (Fintype.card (κ n))) ≤ |g (i₀ n)|} := by
+    intro g hg
+    by_contra h
+    rw [Set.mem_union, not_or] at h
+    simp only [Set.mem_ofPred_eq, not_exists, not_le] at h
+    refine hg fun j _ => (h.1 j).trans_le ?_
+    linear_combination (neg_lt_of_abs_lt h.2).le
+  have hS : MeasurableSet S := by
+    simp only [S, Set.ofPred_forall]
+    exact MeasurableSet.iInter fun j => MeasurableSet.iInter fun _ =>
+      measurableSet_lt (measurable_pi_apply j) ((measurable_pi_apply _).add_const _)
+  have := (measureReal_mono hsub).trans (measureReal_union_le
+    (μ := Measure.pi fun _ : κ n => gaussianReal 0 1) _ _)
+  rw [probReal_compl_eq_one_sub hS] at this
+  linarith
+
+/-- **Denoising a spike by taking the maximum, failure** (Exercise 15.3): a spike of height
+`t √(2 log |ι|)`, `0 < t < 1`, is the maximum only with probability tending to zero. -/
+theorem tendsto_measureReal_forall_lt_spike_gaussian_zero
+    (hκ : Tendsto (fun n => Fintype.card (κ n)) l atTop) (i₀ : ∀ n, κ n) {t : ℝ} (ht0 : 0 < t)
+    (ht : t < 1) :
+    Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
+      {g | ∀ j, j ≠ i₀ n → g j < g (i₀ n) + t * √(2 * log (Fintype.card (κ n)))}) l (𝓝 0) := by
+  have h := (tendsto_measureReal_forall_lt_gaussian hκ (s := (1 + t) / 2) (by linarith)
+    (by linarith)).add (tendsto_measureReal_abs_eval_ge hκ i₀ (c := (1 - t) / 2) (by linarith))
+  rw [add_zero] at h
+  refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_) h
+  refine (measureReal_mono fun g hg => ?_).trans (measureReal_union_le _ _)
+  by_contra h
+  rw [Set.mem_union, not_or] at h
+  simp only [Set.mem_ofPred_eq, not_forall, not_lt, not_le] at h
+  obtain ⟨⟨j, hj⟩, h0⟩ := h
+  have h0' := lt_of_abs_lt h0
+  have hr : 0 ≤ t * √(2 * log (Fintype.card (κ n))) := mul_nonneg ht0.le (sqrt_nonneg _)
+  rcases eq_or_ne j (i₀ n) with rfl | hne
+  · linarith
+  · have := hg j hne
+    linarith
 
 end Limit
 

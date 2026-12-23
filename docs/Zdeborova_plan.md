@@ -3352,8 +3352,12 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
   theorem.
 - Exercise 14.1(b) done (23 December): `RandomSubcube.tendsto_measureReal_exists_mem` and
   `_forall_notMem`, for any symbol law. The sampling step is `MeasureTheory.tendsto_measureReal_pi_*`
-  (`PiHitting.lean`), which the maximum of Gaussians now uses too. Open: 14.1(a), (c) (counting the
-  clusters of each internal entropy).
+  (`PiHitting.lean`), which the maximum of Gaussians now uses too. Exercise 14.1(c) is done: `RandomSubcube.tendsto_measureReal_log_cluster_count`,
+  `_exists_cluster`, `complexity_add_le`, `_eq`, `zero_le_complexity_iff`, from the general hit
+  count `tendsto_measureReal_pi_log_ncard_div` (`PiHitting.lean`) and the two-point Gibbs
+  inequality `Real.binEntropy_add_mul_log_add_le_log_add`. 14.1(a) is immediate (alpha_s = 1).
+  Not formalized: that the total entropy is `max (Sigma + s)` over `Sigma >= 0` (overlaps between
+  clusters).
 
 ### Chapter 15, random energy model (lines 7018--7471)
 - P (15.3)--(15.12): the free energy of the REM, almost surely and in mean (both phases). Priority.
@@ -3391,7 +3395,15 @@ Exercise 15.1 part 4 is done: `SpinGlasses.tendsto_integral_purePSpin`, from the
 `tendsto_integral_dotProduct_pi_gaussianReal`. **Erratum:** antipodal configurations do not
 decorrelate, since `H(-sigma) = (-1)^p H(sigma)`.
 
-Open: the denoising part of 15.3, almost sure convergence.
+Almost sure convergence is done (`ae_tendsto_log_sum_exp_gaussian_div_log_card`), from the new
+criterion `MeasureTheory.ae_tendsto_zero_of_summable_measureReal`, which the Marchenko--Pastur
+almost sure theorem now uses too. The denoising part of 15.3 is done
+(`tendsto_measureReal_forall_lt_spike_gaussian`, `_zero`); **source note:** with fixed noise
+variance no O(1) signal is recoverable, so the statement uses variance `Delta / log Omega`, with
+threshold `Delta = 1/2`. The limit in probability now uses the sub-Gaussian tail instead of the
+variance bound.
+
+Chapter 15 has no open provable item.
 
 Refactor (23 December): `NTK/Initialization/GaussianAlgebra.lean` removed. Its model-independent
 facts are in `GaussianGram.lean`; `stdGaussian_inner_family`, `stdGaussian_inner_pair` and

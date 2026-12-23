@@ -132,6 +132,40 @@ theorem binEntropy_le_mul_add_log_two_mul_cosh {t : ℝ} (ht : |t| ≤ 1) (y : �
   rw [Real.log_two_mul_cosh]
   linarith
 
+/-- **The two-point Gibbs variational inequality:** for `a, b > 0` and `s ∈ [0, 1]`,
+`binEntropy s + s log a + (1 - s) log b ≤ log (a + b)`. It is the weak duality above, with
+`y = (log b - log a) / 2`. -/
+theorem binEntropy_add_mul_log_add_le_log_add {a b s : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    Real.binEntropy s + s * Real.log a + (1 - s) * Real.log b ≤ Real.log (a + b) := by
+  have ht : |2 * s - 1| ≤ 1 := abs_le.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have h := binEntropy_le_mul_add_log_two_mul_cosh ht ((Real.log b - Real.log a) / 2)
+  have hcosh : Real.log (2 * Real.cosh ((Real.log b - Real.log a) / 2)) =
+      Real.log (a + b) - (Real.log a + Real.log b) / 2 := by
+    have he : 2 * Real.cosh ((Real.log b - Real.log a) / 2) *
+        Real.exp ((Real.log a + Real.log b) / 2) = a + b := by
+      rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, add_mul, ← Real.exp_add, ← Real.exp_add,
+        show (Real.log b - Real.log a) / 2 + (Real.log a + Real.log b) / 2 = Real.log b by ring,
+        show -((Real.log b - Real.log a) / 2) + (Real.log a + Real.log b) / 2 = Real.log a by
+          ring, Real.exp_log ha, Real.exp_log hb, add_comm]
+    rw [← he, Real.log_mul (mul_ne_zero two_ne_zero (Real.cosh_pos _).ne') (Real.exp_pos _).ne',
+      Real.log_exp]
+    ring
+  rw [hcosh, show (1 + (2 * s - 1)) / 2 = s by ring] at h
+  linear_combination h
+
+/-- **Equality in the two-point Gibbs variational inequality** at `s = a / (a + b)`. -/
+theorem binEntropy_div_add_add_mul_log {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    Real.binEntropy (a / (a + b)) + a / (a + b) * Real.log a +
+      (1 - a / (a + b)) * Real.log b = Real.log (a + b) := by
+  have hab : a + b ≠ 0 := (add_pos ha hb).ne'
+  have h1 : 1 - a / (a + b) = b / (a + b) := by field_simp; ring
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, h1]
+  simp only [Real.negMulLog]
+  rw [Real.log_div ha.ne' hab, Real.log_div hb.ne' hab]
+  field_simp
+  ring
+
 /-- **Dual representation of the entropy** (Krzakala--Zdeborová, Section 1.5, after the saddle
 point in `m̂`): for `t ∈ [-1, 1]`,
 `binEntropy ((1 + t) / 2) = inf_y (y t + log (2 cosh y))`.

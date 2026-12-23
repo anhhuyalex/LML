@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
-public import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 public import TauCeti.Probability.Independence.Matrix
 public import TauCeti.Probability.McDiarmid.RCLike
 
@@ -98,37 +98,27 @@ theorem ae_tendsto_normalizedResolventTrace_gram_sub_integral
       atTop (𝓝 0) := by
   set S : ℕ → Ω → ℂ := fun k ω =>
     ((c k : ℂ) • (Y k ω * (Y k ω)ᴴ)).normalizedResolventTrace z
-  have htail (t : ℝ) (ht : 0 < t) :
-      ∀ᵐ ω ∂P, ∀ᶠ k in atTop, ‖S k ω - ∫ ω', S k ω' ∂P‖ < t := by
+  refine ae_tendsto_zero_of_summable_measureReal fun t ht =>
+    ⟨fun k => 4 * Real.exp (-(t ^ 2 * δ ^ 2 * |z.im| ^ 2 / 8) * Fintype.card (n k)), ?_, ?_⟩
+  · exact (hsum _ (by have := abs_pos.2 hz; positivity)).mul_left 4
+  · have hz' : 0 < |z.im| := abs_pos.2 hz
     set a : ℝ := t ^ 2 * δ ^ 2 * |z.im| ^ 2 / 8 with ha
-    have hz' : 0 < |z.im| := abs_pos.2 hz
-    have ha0 : 0 < a := by positivity
-    have hbound : ∀ᶠ k in atTop, P.real {ω | t ≤ ‖S k ω - ∫ ω', S k ω' ∂P‖} ≤
-        4 * Real.exp (-a * Fintype.card (n k)) := by
-      filter_upwards [hdim] with k hr
-      have h := measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le
-        (hY k) (hind k) (c k) hz ht.le
-      refine h.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by norm_num))
-      have hNr : (0 : ℝ) < Fintype.card (n k) := Nat.cast_pos.2 <|
-        Nat.pos_of_ne_zero fun hzero => hδ.not_ge (by simpa [hzero] using hr)
-      rw [le_div_iff₀ hNr] at hr
-      have hMr : (0 : ℝ) < Fintype.card (m k) := lt_of_lt_of_le (by positivity) hr
-      have e : -t ^ 2 / (2 * (Fintype.card (n k) * (2 / (Fintype.card (m k) * |z.im|)) ^ 2)) =
-          -(t ^ 2 * |z.im| ^ 2 * (Fintype.card (m k) : ℝ) ^ 2 / (8 * Fintype.card (n k))) := by
-        field_simp
-        ring
-      rw [e, neg_mul, neg_le_neg_iff, le_div_iff₀ (by positivity), ha]
-      have h2 := pow_le_pow_left₀ (by positivity) hr 2
-      have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ t ^ 2 * |z.im| ^ 2)
-      linear_combination h3
-    filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
-      ((hsum a ha0).mul_left 4) hbound] with ω hω
-    exact hω.mono fun k hk => not_le.1 hk
-  have h := ae_all_iff.2 fun r : ℕ => htail (1 / (r + 1)) (by positivity)
-  filter_upwards [h] with ω hω
-  refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε => ?_
-  obtain ⟨r, hr⟩ := exists_nat_one_div_lt hε
-  exact (hω r).mono fun k hk => hk.trans hr
+    filter_upwards [hdim] with k hr
+    have h := measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le
+      (hY k) (hind k) (c k) hz ht.le
+    refine h.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by norm_num))
+    have hNr : (0 : ℝ) < Fintype.card (n k) := Nat.cast_pos.2 <|
+      Nat.pos_of_ne_zero fun hzero => hδ.not_ge (by simpa [hzero] using hr)
+    rw [le_div_iff₀ hNr] at hr
+    have hMr : (0 : ℝ) < Fintype.card (m k) := lt_of_lt_of_le (by positivity) hr
+    have e : -t ^ 2 / (2 * (Fintype.card (n k) * (2 / (Fintype.card (m k) * |z.im|)) ^ 2)) =
+        -(t ^ 2 * |z.im| ^ 2 * (Fintype.card (m k) : ℝ) ^ 2 / (8 * Fintype.card (n k))) := by
+      field_simp
+      ring
+    rw [e, neg_mul, neg_le_neg_iff, le_div_iff₀ (by positivity), ha]
+    have h2 := pow_le_pow_left₀ (by positivity) hr 2
+    have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ t ^ 2 * |z.im| ^ 2)
+    linear_combination h3
 
 variable {ν : (k : ℕ) → m k × n k → Measure ℝ} [∀ k q, IsProbabilityMeasure (ν k q)]
 

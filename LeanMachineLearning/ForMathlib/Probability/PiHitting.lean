@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-!
@@ -24,6 +26,10 @@ distributed.
 * `MeasureTheory.measureReal_pi_forall_notMem`: the probability that no sample hits.
 * `MeasureTheory.tendsto_measureReal_pi_forall_notMem`,
   `MeasureTheory.tendsto_measureReal_pi_exists_mem`: the two limits.
+* `MeasureTheory.measureReal_pi_le_abs_ncard_sub_le`: the number of hits concentrates about its
+  mean `M`, and `MeasureTheory.tendsto_measureReal_pi_log_ncard_div`: if `log M` grows like
+  `σ L` with `σ > 0`, so does the logarithm of the number of hits.
+* `MeasureTheory.measureReal_pi_ncard_mem_eq`: the number of i.i.d. samples in a set is binomial.
 * `MeasureTheory.measureReal_pi_forall_exists_mem`: the probability that every one of several
   targets is hit and a forbidden set is not, by inclusion–exclusion,
   `MeasureTheory.measureReal_pi_two_le_card_missed`: that at least two targets are missed, and
@@ -76,6 +82,144 @@ theorem tendsto_measureReal_pi_exists_mem
   refine (measureReal_iUnion_fintype_le _).trans (sum_le_sum fun i _ => ?_)
   exact ENNReal.toReal_mono (measure_ne_top _ _)
     ((measurePreserving_eval (μ n) i).measure_preimage_le _)
+
+/-- **The number of hits concentrates**: Chebyshev's inequality, since the variance of the number
+of hits is at most its mean. -/
+theorem measureReal_pi_le_abs_ncard_sub_le {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {A : ∀ i, Set (X i)} (hA : ∀ i, MeasurableSet (A i)) {t : ℝ} (ht : 0 < t) :
+    (Measure.pi μ).real {x | t ≤ |({i | x i ∈ A i}.ncard : ℝ) - ∑ i, (μ i).real (A i)|} ≤
+      (∑ i, (μ i).real (A i)) / t ^ 2 := by
+  classical
+  set f : ∀ i, X i → ℝ := fun i => (A i).indicator 1
+  have hf (i : ι) : MemLp (f i) 2 (μ i) := (memLp_const 1).indicator (hA i).nullMeasurableSet
+  have hint (i : ι) : ∫ y, f i y ∂(μ i) = (μ i).real (A i) := integral_indicator_one (hA i)
+  have hcount (x : ∀ i, X i) : ({i | x i ∈ A i}.ncard : ℝ) = (∑ i, fun x => f i (x i)) x := by
+    rw [Finset.sum_apply, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred,
+      Finset.card_filter]
+    push_cast
+    exact Finset.sum_congr rfl fun i _ => by simp [f, Set.indicator_apply]
+  have hmem : MemLp (∑ i, fun x : ∀ i, X i => f i (x i)) 2 (Measure.pi μ) :=
+    memLp_finsetSum' _ fun i _ => (hf i).comp_measurePreserving (measurePreserving_eval μ i)
+  have hmean : ∫ x, (∑ i, fun x : ∀ i, X i => f i (x i)) x ∂(Measure.pi μ) =
+      ∑ i, (μ i).real (A i) := by
+    simp only [Finset.sum_apply]
+    rw [integral_finsetSum (f := fun i (x : ∀ i, X i) => f i (x i)) _ fun i _ =>
+      ((hf i).comp_measurePreserving (measurePreserving_eval μ i)).integrable one_le_two]
+    exact Finset.sum_congr rfl fun i _ => by
+      rw [integral_comp_eval (μ := μ) (i := i) (hf i).aestronglyMeasurable, hint]
+  have hvar : ProbabilityTheory.variance (∑ i, fun x : ∀ i, X i => f i (x i)) (Measure.pi μ) ≤
+      ∑ i, (μ i).real (A i) := by
+    rw [ProbabilityTheory.variance_sum_pi hf]
+    refine Finset.sum_le_sum fun i _ => ?_
+    refine (ProbabilityTheory.variance_le_expectation_sq
+      (hf i).aestronglyMeasurable).trans_eq ?_
+    rw [← hint]
+    congr 1 with y
+    by_cases hy : y ∈ A i <;> simp [f, hy]
+  simp only [hcount]
+  refine ENNReal.toReal_le_of_le_ofReal
+    (div_nonneg (sum_nonneg fun _ _ => measureReal_nonneg) (sq_nonneg _)) ?_
+  have h := ProbabilityTheory.meas_ge_le_variance_div_sq hmem ht
+  rw [hmean] at h
+  exact h.trans (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right hvar (sq_nonneg _)))
+
+/-- **Exponential growth of the number of hits**: if the expected number `M n` of hits satisfies
+`log (M n) / L n → σ > 0` with `L n → ∞`, then `log (number of hits) / L n → σ` in probability. -/
+theorem tendsto_measureReal_pi_log_ncard_div (hA : ∀ n i, MeasurableSet (A n i)) {L : α → ℝ}
+    (hL : Tendsto L l atTop) {σ : ℝ} (hσ : 0 < σ)
+    (h : Tendsto (fun n => log (∑ i, (μ n i).real (A n i)) / L n) l (𝓝 σ)) {ε : ℝ}
+    (hε : 0 < ε) :
+    Tendsto (fun n => (Measure.pi (μ n)).real
+      {x | ε ≤ |log ({i | x i ∈ A n i}.ncard) / L n - σ|}) l (𝓝 0) := by
+  set M : α → ℝ := fun n => ∑ i, (μ n i).real (A n i)
+  have hM0 (n : α) : 0 ≤ M n := sum_nonneg fun _ _ => measureReal_nonneg
+  have hlogM : Tendsto (fun n => log (M n)) l atTop := by
+    refine (h.pos_mul_atTop hσ hL).congr' ?_
+    filter_upwards [hL.eventually_ne_atTop 0] with n hn
+    rw [div_mul_cancel₀ _ hn]
+  have hM : Tendsto M l atTop :=
+    tendsto_atTop_mono (fun n => log_le_self (hM0 n)) hlogM
+  have hsmall : Tendsto (fun n => 4 / M n) l (𝓝 0) := hM.const_div_atTop 4
+  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ hsmall
+  filter_upwards [hM.eventually_gt_atTop 0, hL.eventually_gt_atTop 0,
+    (Metric.tendsto_nhds.1 h) _ (half_pos hε),
+    (hL.const_div_atTop (log 2)).eventually_lt_const (half_pos hε)] with n hMn hLn hmean h2
+  refine (measureReal_mono fun x hx => ?_).trans
+    ((measureReal_pi_le_abs_ncard_sub_le (μ n) (hA n) (half_pos hMn)).trans_eq
+      (by change M n / (M n / 2) ^ 2 = 4 / M n; field_simp; ring))
+  change M n / 2 ≤ |({i | x i ∈ A n i}.ncard : ℝ) - M n|
+  by_contra hc
+  rw [not_le, abs_lt] at hc
+  set C : ℝ := ({i | x i ∈ A n i}.ncard : ℝ)
+  have hC : 0 < C := by linarith
+  have hlo : log (M n) - log 2 ≤ log C := by
+    rw [← log_div hMn.ne' two_ne_zero]
+    exact log_le_log (half_pos hMn) (by linarith)
+  have hhi : log C ≤ log (M n) + log 2 := by
+    rw [← log_mul hMn.ne' two_ne_zero]
+    exact log_le_log hC (by linarith)
+  have hdev : |log C / L n - log (M n) / L n| < ε / 2 := by
+    refine lt_of_le_of_lt ?_ h2
+    rw [← sub_div, abs_div, abs_of_pos hLn]
+    exact div_le_div_of_nonneg_right (abs_le.2 ⟨by linarith, by linarith⟩) hLn.le
+  rw [Real.dist_eq] at hmean
+  have := abs_sub_le (log C / L n) (log (M n) / L n) σ
+  change ε ≤ |log C / L n - σ| at hx
+  linarith
+
+/-- The configurations with exactly `k` coordinates in `F`, as a union of boxes. -/
+private theorem setOf_ncard_mem_eq {ι S : Type*} [Fintype ι] [DecidableEq ι] (F : Set S) (k : ℕ) :
+    {x : ι → S | {i | x i ∈ F}.ncard = k} =
+      ⋃ T ∈ (univ : Finset ι).powersetCard k,
+        Set.univ.pi fun i => if i ∈ T then F else Fᶜ := by
+  classical
+  ext x
+  have hbox (T : Finset ι) : (x ∈ Set.univ.pi fun i => if i ∈ T then F else Fᶜ) ↔
+      T = {i | x i ∈ F}.toFinset := by
+    rw [Set.mem_univ_pi, Finset.ext_iff]
+    refine forall_congr' fun i => ?_
+    by_cases hi : i ∈ T <;> simp [hi]
+  simp only [Set.mem_iUnion, hbox, mem_powersetCard_univ, exists_prop,
+    exists_eq_right, Set.mem_ofPred_eq, Set.ncard_eq_toFinset_card']
+
+/-- The number of coordinates in a measurable set is measurable. -/
+theorem measurableSet_ncard_mem_eq {ι S : Type*} [Finite ι] [MeasurableSpace S] {F : Set S}
+    (hF : MeasurableSet F) (k : ℕ) : MeasurableSet {x : ι → S | {i | x i ∈ F}.ncard = k} := by
+  classical
+  have := Fintype.ofFinite ι
+  rw [setOf_ncard_mem_eq]
+  refine Finset.measurableSet_biUnion _ fun T _ => MeasurableSet.univ_pi fun i => ?_
+  split_ifs
+  exacts [hF, hF.compl]
+
+/-- **The number of i.i.d. samples in a set is binomial.** -/
+theorem measureReal_pi_ncard_mem_eq {ι S : Type*} [Fintype ι] [MeasurableSpace S]
+    (ν : Measure S) [IsProbabilityMeasure ν] {F : Set S} (hF : MeasurableSet F) (k : ℕ) :
+    (Measure.pi fun _ : ι => ν).real {x | {i | x i ∈ F}.ncard = k} =
+      (Fintype.card ι).choose k * ν.real F ^ k * (1 - ν.real F) ^ (Fintype.card ι - k) := by
+  classical
+  have hbox (T : Finset ι) (hT : T.card = k) :
+      (Measure.pi fun _ : ι => ν).real (Set.univ.pi fun i => if i ∈ T then F else Fᶜ) =
+        ν.real F ^ k * (1 - ν.real F) ^ (Fintype.card ι - k) := by
+    rw [measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
+    have (i : ι) : (ν (if i ∈ T then F else Fᶜ)).toReal =
+        if i ∈ T then ν.real F else 1 - ν.real F := by
+      split_ifs
+      exacts [rfl, probReal_compl_eq_one_sub hF]
+    simp only [this, prod_ite, prod_const, filter_univ_mem, filter_notMem_eq_sdiff,
+      card_univ_sdiff, hT]
+  rw [setOf_ncard_mem_eq, measureReal_biUnion_finset]
+  · rw [sum_congr rfl fun T hT => hbox T (mem_powersetCard.1 hT).2, sum_const,
+      card_powersetCard, card_univ, nsmul_eq_mul, mul_assoc]
+  · intro T _ T' _ hne
+    refine Set.disjoint_left.2 fun x hx hx' => hne (Finset.ext fun i => ?_)
+    have h := hx i (Set.mem_univ i)
+    have h' := hx' i (Set.mem_univ i)
+    by_cases hi : i ∈ T <;> by_cases hi' : i ∈ T' <;> simp_all
+  · refine fun T _ => MeasurableSet.univ_pi fun i => ?_
+    split_ifs
+    exacts [hF, hF.compl]
 
 /-- `∑_{T ⊆ U, #T ≥ 2} (-1)^#T (#T - 1)` is one if `U` has at least two elements, else zero. -/
 theorem _root_.Finset.sum_powerset_two_le_card {κ : Type*} (U : Finset κ) :
