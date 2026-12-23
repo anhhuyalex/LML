@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.Coercivity
 
 /-!
@@ -16,10 +17,14 @@ configurations with a fixed overlap `v`. If it is smaller than twice the free en
 q)²`, then two replicas have an overlap near `q`. This file proves the quantitative form, for a
 finite system.
 
-## Main declaration
+## Main declarations
 
+* `SpinGlasses.integral_log_sum_exp_pair_add_overlap_sub_sq_le`: the free energy of two replicas
+  with a reward for the distance of the overlap to `q`.
 * `SpinGlasses.mul_integral_overlap_sub_sq_le`: the mean square of `R - q` under two replicas is
   bounded by the gap of the free energy, up to `log (N + 1) / (N θ) + 4 C θ`.
+* `SpinGlasses.integral_real_overlap_sub_abs_ge_le`: the exponential bound for the probability that
+  `R` is far from `q`.
 -/
 
 @[expose] public section
@@ -31,16 +36,54 @@ namespace SpinGlasses
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
 
-/-- **Localization of the overlap from coercivity.** Let `H` be a centered Gaussian field on the
-spin configurations with the covariance `a σ⬝τ + c (σ⬝τ)² / (2 N) + κ₀` and variances at most `N C`,
-and let `h` be an external field. Suppose that for every overlap `v ∈ [-1, 1]` some choice of the
-parameters makes the two-replica bound `SpinGlasses.pairGuerraBound` at most `V - K (v - q)²`. Then,
-for `0 < θ ≤ 1`, the overlap `R` of two replicas satisfies
-`K 𝔼 ⟨(R - q)²⟩ ≤ V - 2 N⁻¹ 𝔼 log Z + log (N + 1) / (N θ) + 4 C θ`.
+/-- The sum of two copies of a centered Gaussian field, as a field on the pairs of configurations.
+Its second moments are at most four times those of the field. -/
+private theorem hasGaussianLaw_pair_and_integral_sq_le {S Ω : Type*} [Finite S] [MeasurableSpace Ω]
+    {P : Measure Ω} {H : S → Ω → ℝ} (hH : HasGaussianLaw (fun ω σ => H σ ω) P) {v : ℝ}
+    (hv : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ v) :
+    HasGaussianLaw (fun ω (p : S × S) => H p.1 ω + H p.2 ω) P ∧
+      ∀ p : S × S, ∫ ω, (H p.1 ω + H p.2 ω) ^ 2 ∂P ≤ 4 * v := by
+  have := Fintype.ofFinite S
+  refine ⟨hH.map_fun (ContinuousLinearMap.pi fun p : S × S =>
+    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : S => ℝ) p.1 +
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : S => ℝ) p.2), fun p => ?_⟩
+  have i1 := (hH.eval p.1).memLp_two
+  have i2 := (hH.eval p.2).memLp_two
+  calc ∫ ω, (H p.1 ω + H p.2 ω) ^ 2 ∂P ≤ ∫ ω, (2 * H p.1 ω ^ 2 + 2 * H p.2 ω ^ 2) ∂P :=
+        integral_mono (i1.add i2).integrable_sq
+          ((i1.integrable_sq.const_mul 2).add (i2.integrable_sq.const_mul 2)) fun ω => by
+            dsimp only; nlinarith [sq_nonneg (H p.1 ω - H p.2 ω)]
+    _ ≤ _ := by
+        rw [integral_add (i1.integrable_sq.const_mul 2) (i2.integrable_sq.const_mul 2),
+          integral_const_mul, integral_const_mul]
+        linarith [hv p.1, hv p.2]
+
+/-- The Gibbs measure on pairs of configurations and its free energy, for an energy that is a sum of
+two terms. -/
+private theorem pair_tilted_eq_map_and_log_sum_exp_eq {S : Type*} [Fintype S]
+    [MeasurableSpace S] [MeasurableSingletonClass S] (A B : S → ℝ) :
+    (Measure.count.tilted fun p : S × S => A p.1 + A p.2 + (B p.1 + B p.2)) =
+        (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ => A σ + B σ).map
+          (fun σ => (σ 0, σ 1)) ∧
+      Real.log (∑ p : S × S, Real.exp (A p.1 + A p.2 + (B p.1 + B p.2))) =
+        2 * Real.log (∑ σ, Real.exp (A σ + B σ)) := by
+  refine ⟨by simp only [add_add_add_comm (A _) (A _), map_pi_fin_two_tilted,
+    Measure.count_prod_count], ?_⟩
+  simp only [add_add_add_comm (A _) (A _), Real.exp_add (A _ + B _), Fintype.sum_prod_type]
+  rw [← Finset.sum_mul_sum, ← sq, Real.log_pow]
+  norm_num
+
+/-- **The free energy of two replicas with a reward for the overlap.** Let `H` be a centered
+Gaussian field on the spin configurations with the covariance `a σ⬝τ + c (σ⬝τ)² / (2 N) + κ₀` and
+variances at most `N C`, and let `h` be an external field. Suppose that for every overlap
+`v ∈ [-1, 1]` some choice of the parameters makes the two-replica bound `SpinGlasses.pairGuerraBound` at most
+`V - K (v - q)²`. Then, for `0 < θ ≤ 1`, the mean free energy of two replicas with the additional
+energy `N K (R - q)²` is at most `N V + log (N + 1) / θ + 4 N C θ`.
 
 The overlap has `N + 1` values. This is the reason for the logarithmic term. -/
-theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {H : (ι → ℤˣ) → Ω → ℝ} {a c κ₀ : ℝ} (hc : 0 ≤ c) (hH : HasGaussianLaw (fun ω σ => H σ ω) P)
+theorem integral_log_sum_exp_pair_add_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {H : (ι → ℤˣ) → Ω → ℝ} {a c κ₀ : ℝ} (hc : 0 ≤ c)
+    (hH : HasGaussianLaw (fun ω σ => H σ ω) P)
     (hH0 : ∀ σ, ∫ ω, H σ ω ∂P = 0)
     (hHc : ∀ σ τ : ι → ℤˣ, ∫ ω, H σ ω * H τ ω ∂P =
       a * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) + c / (2 * Fintype.card ι) *
@@ -51,13 +94,11 @@ theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω] {P : Me
         s₁ ^ 2 - s₂ ^ 2 = a + c * u ∧
           pairGuerraBound c h q u e d s₁ s₂ lam (1 / 2) v ≤ V - K * (v - q) ^ 2)
     {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) :
-    K * ∫ ω, ∫ σ : Fin 2 → (ι → ℤˣ), ((Fintype.card ι : ℝ)⁻¹ *
-        ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q) ^ 2
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
-            H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)) ∂P ≤
-      V - 2 * ((Fintype.card ι : ℝ)⁻¹ *
-          ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P) +
-        Real.log (Fintype.card ι + 1) / (Fintype.card ι * θ) + 4 * C * θ := by
+    ∫ ω, Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
+        (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
+          Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
+            fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))) ∂P ≤
+      Fintype.card ι * V + Real.log (Fintype.card ι + 1) / θ + 4 * (Fintype.card ι * C) * θ := by
   have hP := hH.isProbabilityMeasure
   set n : ℝ := (Fintype.card ι : ℝ) with hn
   have hn0 : 0 < n := Nat.cast_pos.2 Fintype.card_pos
@@ -76,22 +117,8 @@ theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω] {P : Me
     have h2 : 2 * ((k : ℕ) : ℝ) / n ≤ 2 := by rw [div_le_iff₀ hn0]; linarith
     have h3 : 0 ≤ 2 * ((k : ℕ) : ℝ) / n := by positivity
     exact ⟨by simp only [r]; linarith, by simp only [r]; linarith⟩
-  have hg : HasGaussianLaw (fun ω (p : (ι → ℤˣ) × (ι → ℤˣ)) => H p.1 ω + H p.2 ω) P :=
-    hH.map_fun (ContinuousLinearMap.pi fun p : (ι → ℤˣ) × (ι → ℤˣ) =>
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι → ℤˣ => ℝ) p.1 +
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι → ℤˣ => ℝ) p.2)
-  have hv (p : (ι → ℤˣ) × (ι → ℤˣ)) : ∫ ω, (H p.1 ω + H p.2 ω) ^ 2 ∂P ≤ 4 * (n * C) := by
-    have i1 := (hH.eval p.1).memLp_two
-    have i2 := (hH.eval p.2).memLp_two
-    calc ∫ ω, (H p.1 ω + H p.2 ω) ^ 2 ∂P ≤ ∫ ω, (2 * H p.1 ω ^ 2 + 2 * H p.2 ω ^ 2) ∂P :=
-          integral_mono (i1.add i2).integrable_sq
-            ((i1.integrable_sq.const_mul 2).add (i2.integrable_sq.const_mul 2)) fun ω => by
-              dsimp only; nlinarith [sq_nonneg (H p.1 ω - H p.2 ω)]
-      _ ≤ _ := by
-          rw [integral_add (i1.integrable_sq.const_mul 2) (i2.integrable_sq.const_mul 2),
-            integral_const_mul, integral_const_mul]
-          linarith [hC p.1, hC p.2]
-  have key := integral_integral_tilted_comp_le_of_forall_level hg hv (fun p => E p.1 + E p.2) f
+  obtain ⟨hg, hv⟩ := hasGaussianLaw_pair_and_integral_sq_le hH hC
+  have key := integral_log_sum_exp_add_comp_le_of_forall_level hg hv (fun p => E p.1 + E p.2) f
     (fun k => n * (K * (r k - q) ^ 2)) (B := n * V) (fun k hk => by
       obtain ⟨u, e, d, s₁, s₂, lam, hd, he, hu, hs, hs', hB⟩ := hK (r k) (hr1 k)
       have h1 := integral_log_sum_exp_pair_le hc hH hH0 hHc hd he hu hs hs' (v := r k)
@@ -103,36 +130,100 @@ theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω] {P : Me
       simp only [Finset.sum_add_distrib, mul_add] at h1
       simp only [E]
       linarith) hθ hθ1
-  -- the two replicas are independent
-  have hsq (ω : Ω) : ∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω + (E p.1 + E p.2)) =
-      (∑ σ, Real.exp (H σ ω + E σ)) * ∑ σ, Real.exp (H σ ω + E σ) := by
-    rw [Fintype.sum_prod_type, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => ?_
-    rw [← Real.exp_add, add_add_add_comm]
-  have hrep (ω : Ω) : ∫ p, n * (K * (r (f p) - q) ^ 2)
-      ∂Measure.count.tilted (fun p : (ι → ℤˣ) × (ι → ℤˣ) => H p.1 ω + H p.2 ω + (E p.1 + E p.2)) =
-      n * (K * ∫ σ : Fin 2 → (ι → ℤˣ), (n⁻¹ *
-        ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q) ^ 2
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ => H σ ω + E σ)) := by
-    rw [integral_const_mul, integral_const_mul, integral_pi_fin_two_count_tilted
-      (fun σ => H σ ω + E σ) (fun σ τ => (n⁻¹ *
-        ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) - q) ^ 2),
-      integral_count_tilted_smul, hsq, Fintype.sum_prod_type]
-    refine congrArg _ (congrArg _ (Finset.sum_congr rfl fun σ _ =>
-      Finset.sum_congr rfl fun τ _ => ?_))
-    rw [hr (σ, τ), inv_mul_cancel_left₀ hn0.ne', smul_eq_mul, add_add_add_comm (H _ ω),
-      Real.exp_add (H _ ω + E _), mul_div_mul_comm]
-  have hlog (ω : Ω) : Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ),
-      Real.exp (H p.1 ω + H p.2 ω + (E p.1 + E p.2))) =
-      2 * Real.log (∑ σ, Real.exp (H σ ω + E σ)) := by
-    rw [hsq, ← sq, Real.log_pow]
-    norm_num
-  simp only [hrep, hlog] at key
-  rw [integral_const_mul, integral_const_mul, integral_const_mul, Fintype.card_fin] at key
+  have hr' (p : (ι → ℤˣ) × (ι → ℤˣ)) : r (f p) =
+      n⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((p.2 i : ℤ) : ℝ)) := by
+    rw [hr, inv_mul_cancel_left₀ hn0.ne']
+  simp only [hr', Fintype.card_fin] at key
   push_cast at key
-  rw [← hn] at key
-  refine le_of_mul_le_mul_left (key.trans_eq ?_) hn0
-  simp only [E]
+  exact key
+
+/-- **Localization of the overlap from coercivity.** In the setting of
+`SpinGlasses.integral_log_sum_exp_pair_add_overlap_sub_sq_le`, the overlap `R` of two replicas
+satisfies `K 𝔼 ⟨(R - q)²⟩ ≤ V - 2 N⁻¹ 𝔼 log Z + log (N + 1) / (N θ) + 4 C θ`. -/
+theorem mul_integral_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {H : (ι → ℤˣ) → Ω → ℝ} {a c κ₀ : ℝ} (hc : 0 ≤ c)
+    (hH : HasGaussianLaw (fun ω σ => H σ ω) P)
+    (hH0 : ∀ σ, ∫ ω, H σ ω ∂P = 0)
+    (hHc : ∀ σ τ : ι → ℤˣ, ∫ ω, H σ ω * H τ ω ∂P =
+      a * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) + c / (2 * Fintype.card ι) *
+        ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ^ 2 + κ₀)
+    {C : ℝ} (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ℝ) {q V K : ℝ}
+    (hK : ∀ v ∈ Set.Icc (-1 : ℝ) 1,
+      ∃ u e d s₁ s₂ lam, 0 ≤ d ∧ e ^ 2 = 1 ∧ 0 ≤ q + e * u + d ∧ s₁ ^ 2 + s₂ ^ 2 = a + c * q ∧
+        s₁ ^ 2 - s₂ ^ 2 = a + c * u ∧
+          pairGuerraBound c h q u e d s₁ s₂ lam (1 / 2) v ≤ V - K * (v - q) ^ 2)
+    {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) :
+    K * ∫ ω, ∫ σ : Fin 2 → (ι → ℤˣ), ((Fintype.card ι : ℝ)⁻¹ *
+        ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q) ^ 2
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
+            H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)) ∂P ≤
+      V - 2 * ((Fintype.card ι : ℝ)⁻¹ *
+          ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P) +
+        Real.log (Fintype.card ι + 1) / (Fintype.card ι * θ) + 4 * C * θ := by
+  have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  have h1 := integral_log_sum_exp_pair_add_overlap_sub_sq_le hc hH hH0 hHc hC h hK hθ hθ1
+  have h2 := integral_integral_tilted_le_integral_log_sum_exp_sub
+    (hasGaussianLaw_pair_and_integral_sq_le hH hC).1
+    (fun p => h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ))
+    fun p => Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ *
+      ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2)
+  have h3 := h2.trans (sub_le_sub_right h1 _)
+  have hp (ω : Ω) := pair_tilted_eq_map_and_log_sum_exp_eq (fun σ => H σ ω)
+    fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
+  have hi (Θ : (ι → ℤˣ) × (ι → ℤˣ) → ℝ) (μ : Measure (Fin 2 → ι → ℤˣ)) :
+      ∫ p, Θ p ∂(μ.map fun σ => (σ 0, σ 1)) = ∫ σ, Θ (σ 0, σ 1) ∂μ :=
+    integral_map (measurable_of_finite _).aemeasurable (measurable_of_finite _).aestronglyMeasurable
+  simp only [(hp _).1, (hp _).2, hi, integral_const_mul] at h3
+  refine le_of_mul_le_mul_left (h3.trans_eq ?_) hn0
   field_simp
+  ring
+
+/-- **Exponential concentration of the overlap from coercivity.** In the setting of
+`SpinGlasses.integral_log_sum_exp_pair_add_overlap_sub_sq_le`, with `K > 0`, let `D` be a bound for
+the gap `V - 2 N⁻¹ 𝔼 log Z + log (N + 1) / (N θ) + 4 C θ`. Then for `0 ≤ l ≤ 1` and `ε ≥ 0` two
+replicas satisfy `𝔼 ⟨1{|R - q| ≥ ε}⟩ ≤ exp (- N (l (K ε² - D) - 16 C l²))`. -/
+theorem integral_real_overlap_sub_abs_ge_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {H : (ι → ℤˣ) → Ω → ℝ} {a c κ₀ : ℝ} (hc : 0 ≤ c) (hH : HasGaussianLaw (fun ω σ => H σ ω) P)
+    (hH0 : ∀ σ, ∫ ω, H σ ω ∂P = 0)
+    (hHc : ∀ σ τ : ι → ℤˣ, ∫ ω, H σ ω * H τ ω ∂P =
+      a * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) + c / (2 * Fintype.card ι) *
+        ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ^ 2 + κ₀)
+    {C : ℝ} (hC : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h : ℝ) {q V K : ℝ}
+    (hK : ∀ v ∈ Set.Icc (-1 : ℝ) 1,
+      ∃ u e d s₁ s₂ lam, 0 ≤ d ∧ e ^ 2 = 1 ∧ 0 ≤ q + e * u + d ∧ s₁ ^ 2 + s₂ ^ 2 = a + c * q ∧
+        s₁ ^ 2 - s₂ ^ 2 = a + c * u ∧
+          pairGuerraBound c h q u e d s₁ s₂ lam (1 / 2) v ≤ V - K * (v - q) ^ 2)
+    {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) (hK0 : 0 < K) {D : ℝ}
+    (hD : V - 2 * ((Fintype.card ι : ℝ)⁻¹ *
+        ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P) +
+      Real.log (Fintype.card ι + 1) / (Fintype.card ι * θ) + 4 * C * θ ≤ D)
+    {ε l : ℝ} (hε : 0 ≤ ε) (hl : 0 ≤ l) (hl1 : l ≤ 1) :
+    ∫ ω, (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
+        H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)).real {σ | ε ≤ |(Fintype.card ι : ℝ)⁻¹ *
+          ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q|} ∂P ≤
+      Real.exp (-(Fintype.card ι * (l * (K * ε ^ 2 - D) - 16 * C * l ^ 2))) := by
+  have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  obtain ⟨hg, hv⟩ := hasGaussianLaw_pair_and_integral_sq_le hH hC
+  have h1 := integral_log_sum_exp_pair_add_overlap_sub_sq_le hc hH hH0 hHc hC h hK hθ hθ1
+  have hp (ω : Ω) := pair_tilted_eq_map_and_log_sum_exp_eq (fun σ => H σ ω)
+    fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
+  have h2 := integral_tilted_real_setOf_le_le_exp hg hv
+    (fun p => h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ))
+    (fun p => Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ *
+      ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))
+    (Δ := Fintype.card ι * D) (by
+      refine (sub_le_sub_right h1 _).trans ?_
+      simp only [(hp _).2, integral_const_mul]
+      refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hD hn0.le)
+      generalize (∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P) = I
+      field_simp
+      ring) (Fintype.card ι * (K * ε ^ 2)) hl hl1
+  refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le (h2.trans_eq (by ring_nf))
+  rw [(hp ω).1, map_measureReal_apply (measurable_of_finite _) (Set.toFinite _).measurableSet]
+  congr 1
+  ext σ
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage]
+  rw [mul_le_mul_iff_right₀ hn0, mul_le_mul_iff_right₀ hK0, ← sq_abs (_ - q),
+    pow_le_pow_iff_left₀ hε (abs_nonneg _) two_ne_zero]
 
 end SpinGlasses

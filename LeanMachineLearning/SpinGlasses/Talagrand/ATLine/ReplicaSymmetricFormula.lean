@@ -26,6 +26,10 @@ Grönwall's inequality. The other cases follow by approximation and by the symme
 
 ## Main declarations
 
+* `SpinGlasses.exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one`: the error
+  bound for a finite system on the whole smart path.
+* `SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one`: the exponential
+  concentration of the overlap, uniformly on the smart path.
 * `SpinGlasses.exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one`: the error bound for a
   finite system.
 * `SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_lt_one`: the limit for `h > 0` and a strict
@@ -92,32 +96,87 @@ theorem sk_smart_path_energy_covariance {N : ℕ} (hN : 0 < N) (β q : ℝ) (hq 
     field_simp
     ring
 
-/-- **The replica symmetric formula with an error bound.** Let `h > 0`, let
-`q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition
-`β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`. Then there is a constant `L` such
-that the mean free energy `F_N` of the SK model satisfies
-`RS(β, h, q) - F_N ≤ L (log (N + 1) / (N θ) + θ)` for all `N ≥ 1` and `0 < θ ≤ 1`.
-
-On the smart path, the derivative of the distance `D` to the replica symmetric value is controlled
-by the mean square of `R - q`. The localization of the overlap bounds that mean square by `D`
-itself, so Grönwall's inequality applies. -/
-theorem exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one {β h q : ℝ} (hh : 0 < h)
+/-- The energy on the smart path satisfies the hypotheses of the localization of the overlap below
+the de Almeida–Thouless line, with constants that do not depend on the size `N` or the angle `t`. -/
+private theorem exists_forall_sk_smart_path_coercive {β h q : ℝ} (hh : 0 < h)
     (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
     (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
-    ∃ L ≥ 0, ∀ N : ℕ, 0 < N → ∀ θ, 0 < θ → θ ≤ 1 →
-      rsFunctional β h q - (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ, Real.log (∑ σ : Fin N → ℤˣ,
-          Real.exp ((√N)⁻¹ * β *
-            (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-              h * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
-        L * (Real.log (N + 1) / (N * θ) + θ) := by
+    ∃ κ > 0, ∃ C ≥ 0, ∀ N : ℕ, 0 < N → ∀ t : ℝ,
+      ∃ H : (Fin N → ℤˣ) → (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ,
+        (∀ σ ω, H σ ω = Real.cos t * ((√N)⁻¹ * β *
+              ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+            Real.sin t * (β * √q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ))) ∧
+        HasGaussianLaw (fun ω σ => H σ ω) ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ∧
+        (∀ σ, ∫ ω, H σ ω ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) = 0) ∧
+        (∀ σ τ, ∫ ω, H σ ω * H τ ω ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) =
+          β ^ 2 * q * Real.sin t ^ 2 * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) +
+            β ^ 2 * Real.cos t ^ 2 / (2 * N) *
+              ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ^ 2 +
+                -(β ^ 2 * Real.cos t ^ 2 / 2)) ∧
+        (∀ σ, ∫ ω, H σ ω ^ 2 ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ N * C) ∧
+        ∀ v ∈ Set.Icc (-1 : ℝ) 1, ∃ u e d s₁ s₂ lam, 0 ≤ d ∧ e ^ 2 = 1 ∧ 0 ≤ q + e * u + d ∧
+          s₁ ^ 2 + s₂ ^ 2 = β ^ 2 * q * Real.sin t ^ 2 + β ^ 2 * Real.cos t ^ 2 * q ∧
+          s₁ ^ 2 - s₂ ^ 2 = β ^ 2 * q * Real.sin t ^ 2 + β ^ 2 * Real.cos t ^ 2 * u ∧
+            pairGuerraBound (β ^ 2 * Real.cos t ^ 2) h q u e d s₁ s₂ lam (1 / 2) v ≤
+              2 * (Real.log 2 + ∫ z, Real.log (Real.cosh (β * √q * z + h)) ∂gaussianReal 0 1 +
+                β ^ 2 / 4 * (1 - q) ^ 2 * Real.cos t ^ 2) -
+                κ * (v - q) ^ 2 := by
   have hq : 0 ≤ q := hfix ▸ integral_nonneg fun _ => sq_nonneg _
   have hw2 : (β * √q) ^ 2 = β ^ 2 * q := by rw [mul_pow, Real.sq_sqrt hq]
-  simp only [add_comm _ h] at hfix hAT
+  simp only [add_comm _ h] at hfix hAT ⊢
   obtain ⟨κ, hκ, hcoer⟩ := exists_pos_forall_pairGuerraBound_le hh hw2 hfix hAT
-  set C := β ^ 2 * (1 / 2 + q) with hC
+  refine ⟨κ, hκ, β ^ 2 * (1 / 2 + q), by positivity, fun N hN t => ?_⟩
+  have hNR : (0 : ℝ) < N := by positivity
+  have hsc := Real.sin_sq_add_cos_sq t
+  obtain ⟨H, hH, hHG, hH0, hHc⟩ := sk_smart_path_energy_covariance hN β q hq t rfl
+  refine ⟨H, hH, hHG, hH0, hHc, fun σ => ?_, fun v hv => ?_⟩
+  · simp only [sq (H σ _), hHc, dotProduct_units_cast_self, Fintype.card_fin]
+    have e : β ^ 2 * q * Real.sin t ^ 2 * N + β ^ 2 * Real.cos t ^ 2 / (2 * N) * (N : ℝ) ^ 2 =
+        N * (β ^ 2 * (Real.cos t ^ 2 / 2 + q * Real.sin t ^ 2)) := by field_simp; ring
+    rw [e]
+    have h2 : Real.cos t ^ 2 / 2 + q * Real.sin t ^ 2 ≤ 1 / 2 + q := by
+      have := mul_le_mul_of_nonneg_left (Real.sin_sq_le_one t) hq
+      linarith [Real.cos_sq_le_one t]
+    have h3 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h2 (sq_nonneg β)) hNR.le
+    have h4 : 0 ≤ β ^ 2 * Real.cos t ^ 2 / 2 := by positivity
+    linarith
+  · obtain ⟨u, e, d, s₁, s₂, lam, h1, h2, h3, h4, h5, h6⟩ := hcoer (β ^ 2 * q * Real.sin t ^ 2)
+      (β ^ 2 * Real.cos t ^ 2) (by positivity) (by positivity)
+      (by rw [hw2]; linear_combination β ^ 2 * q * hsc) v hv
+    exact ⟨u, e, d, s₁, s₂, lam, h1, h2, h3, h4, h5, h6.trans_eq (by ring)⟩
+
+/-- **The replica symmetric formula on the smart path, with an error bound.** Let `h > 0`, let
+`q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition
+`β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`. Then there is a constant `L` such that the mean free energy
+`φ_N(t)` on the smart path satisfies
+`log 2 + 𝔼 log cosh (β √q Z + h) + β² (1 - q)² cos² t / 4 - φ_N(t) ≤ L (log (N + 1) / (N θ) + θ)`
+for all `N ≥ 1`, `0 ≤ t ≤ π / 2` and `0 < θ ≤ 1`.
+
+The derivative of the distance `D` to the replica symmetric value is controlled by the mean square
+of `R - q`. The localization of the overlap bounds that mean square by `D` itself, so Grönwall's
+inequality applies. -/
+theorem exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one {β h q : ℝ}
+    (hh : 0 < h) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
+    ∃ L ≥ 0, ∀ N : ℕ, 0 < N → ∀ t ∈ Set.Icc 0 (Real.pi / 2), ∀ θ, 0 < θ → θ ≤ 1 →
+      Real.log 2 + ∫ z, Real.log (Real.cosh (β * √q * z + h)) ∂gaussianReal 0 1 +
+          β ^ 2 / 4 * (1 - q) ^ 2 * Real.cos t ^ 2 -
+        (N : ℝ)⁻¹ * ∫ ω : (FinPairs N → ℝ) × (Fin N → ℝ), Real.log (∑ σ : Fin N → ℤˣ,
+          Real.exp (Real.cos t * ((√N)⁻¹ * β *
+              ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+            Real.sin t * (β * √q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ)) +
+            h * ∑ i, ((σ i : ℤ) : ℝ))) ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
+        L * (Real.log (N + 1) / (N * θ) + θ) := by
+  have hq : 0 ≤ q := hfix ▸ integral_nonneg fun _ => sq_nonneg _
+  obtain ⟨κ, hκ, C, hC0, hcoer⟩ := exists_forall_sk_smart_path_coercive hh hfix hAT
   set M := β ^ 2 / κ with hM
-  have hC0 : 0 ≤ C := by positivity
-  refine ⟨(1 + 4 * C) / 2 * Real.exp (M * (Real.pi / 2)), by positivity, fun N hN θ hθ hθ1 => ?_⟩
+  refine ⟨(1 + 4 * C) / 2 * Real.exp (M * (Real.pi / 2)), by positivity,
+    fun N hN t₀ ht₀ θ hθ hθ1 => ?_⟩
   have hNR : (0 : ℝ) < N := by positivity
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   obtain ⟨φ, A, h0, hpi, hd, hA0, hA, hφ⟩ := exists_sk_smart_path_profile hN β h q hq
@@ -127,34 +186,15 @@ theorem exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one {β h q : �
     div_nonneg (Real.log_nonneg (by linarith)) (by positivity)
   have hε0 : 0 ≤ ε := add_nonneg hlog (by positivity)
   let D : ℝ → ℝ := fun t => R + β ^ 2 / 4 * (1 - q) ^ 2 * Real.cos t ^ 2 - φ t
-  have hself (σ : Fin N → ℤˣ) :
-      (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) = N := by
-    rw [dotProduct_units_cast_self, Fintype.card_fin]
   -- the overlap is localized, up to the error of the free energy
   have hloc (t : ℝ) : κ * A t ≤ 2 * D t + ε := by
-    obtain ⟨H, hH, hHG, hH0, hHc⟩ := sk_smart_path_energy_covariance hN β q hq t rfl
-    have hsc := Real.sin_sq_add_cos_sq t
-    have h1 := mul_integral_overlap_sub_sq_le (a := β ^ 2 * q * Real.sin t ^ 2)
-      (c := β ^ 2 * Real.cos t ^ 2) (by positivity) hHG hH0
-      (by simpa only [Fintype.card_fin] using hHc) (C := C) (fun σ => by
-        simp only [sq (H σ _), hHc, hself, Fintype.card_fin]
-        have e : β ^ 2 * q * Real.sin t ^ 2 * N + β ^ 2 * Real.cos t ^ 2 / (2 * N) * (N : ℝ) ^ 2 =
-          N * (β ^ 2 * (Real.cos t ^ 2 / 2 + q * Real.sin t ^ 2)) := by field_simp; ring
-        rw [e]
-        have h2 : Real.cos t ^ 2 / 2 + q * Real.sin t ^ 2 ≤ 1 / 2 + q := by
-          have := mul_le_mul_of_nonneg_left (Real.sin_sq_le_one t) hq
-          linarith [Real.cos_sq_le_one t]
-        have h3 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h2 (sq_nonneg β)) hNR.le
-        have h4 : 0 ≤ β ^ 2 * Real.cos t ^ 2 / 2 := by positivity
-        rw [hC]
-        linarith) h (q := q) (K := κ)
-      (V := 2 * Real.log 2 + 2 * ∫ z, Real.log (Real.cosh (h + β * √q * z)) ∂gaussianReal 0 1 +
-        β ^ 2 * Real.cos t ^ 2 / 2 * (1 - q) ^ 2)
-      (hcoer _ _ (by positivity) (by positivity) (by rw [hw2]; linear_combination β ^ 2 * q * hsc))
-      hθ hθ1
+    obtain ⟨H, hH, hHG, hH0, hHc, hHC, hK⟩ := hcoer N hN t
+    have h1 := mul_integral_overlap_sub_sq_le (by positivity) hHG hH0
+      (by simpa only [Fintype.card_fin] using hHc) (by simpa only [Fintype.card_fin] using hHC) h
+      hK hθ hθ1
     simp only [Fintype.card_fin, hH] at h1
     rw [← hA t, ← hφ t] at h1
-    simp only [D, hR, add_comm _ h] at h1 ⊢
+    simp only [D, hR] at h1 ⊢
     linarith
   -- the Grönwall inequality
   have hD (t : ℝ) : HasDerivAt (fun t => D t + ε / 2)
@@ -171,18 +211,123 @@ theorem exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one {β h q : �
       have h3 : Real.sin t * Real.cos t ≤ 1 := by
         nlinarith [Real.sin_sq_add_cos_sq t, sq_nonneg (Real.sin t - Real.cos t)]
       have h4 := mul_le_mul_of_nonneg_left h3 (mul_nonneg (by positivity : 0 ≤ β ^ 2 / 2) (hA0 t))
-      linarith) (Set.left_mem_Icc.2 (by positivity))
+      linarith) ht₀
   have hDpi : D (Real.pi / 2) = 0 := by simp only [D, hpi, Real.cos_pi_div_two, hR]; ring
-  have hD0 : D 0 = rsFunctional β h q - φ 0 := by
-    simp only [D, Real.cos_zero, rsFunctional_def, hR]; ring
-  simp only [hDpi, sub_zero, zero_add, hD0] at hend
-  rw [← h0]
+  simp only [hDpi, zero_add] at hend
+  rw [← hφ t₀]
   have h5 : ε ≤ (1 + 4 * C) * (Real.log (N + 1) / (N * θ) + θ) := by
     rw [hε]
     have := mul_nonneg (by positivity : 0 ≤ 4 * C) hlog
     linarith
   have h6 := mul_le_mul_of_nonneg_right h5 (Real.exp_pos (M * (Real.pi / 2))).le
+  have h7 : Real.exp (M * (Real.pi / 2 - t₀)) ≤ Real.exp (M * (Real.pi / 2)) :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (by linarith [ht₀.1]) (by positivity))
+  have h8 := mul_le_mul_of_nonneg_right h7 (by positivity : 0 ≤ ε / 2)
+  simp only [D] at hend
   linarith
+
+/-- **The replica symmetric formula with an error bound.** Let `h > 0`, let
+`q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition
+`β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`. Then there is a constant `L` such
+that the mean free energy `F_N` of the SK model satisfies
+`RS(β, h, q) - F_N ≤ L (log (N + 1) / (N θ) + θ)` for all `N ≥ 1` and `0 < θ ≤ 1`. This is the case
+`t = 0` of the bound on the smart path. -/
+theorem exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one {β h q : ℝ} (hh : 0 < h)
+    (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
+    ∃ L ≥ 0, ∀ N : ℕ, 0 < N → ∀ θ, 0 < θ → θ ≤ 1 →
+      rsFunctional β h q - (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ, Real.log (∑ σ : Fin N → ℤˣ,
+          Real.exp ((√N)⁻¹ * β *
+            (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+              h * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
+        L * (Real.log (N + 1) / (N * θ) + θ) := by
+  have hq : 0 ≤ q := hfix ▸ integral_nonneg fun _ => sq_nonneg _
+  obtain ⟨L, hL, hgap⟩ :=
+    exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one hh hfix hAT
+  refine ⟨L, hL, fun N hN θ hθ hθ1 => ?_⟩
+  obtain ⟨φ, -, h0, -, -, -, -, hφ⟩ := exists_sk_smart_path_profile hN β h q hq
+  have h1 := hgap N hN 0 (Set.left_mem_Icc.2 (by positivity)) θ hθ hθ1
+  rw [← hφ 0, h0] at h1
+  rw [rsFunctional_def]
+  simp only [Real.cos_zero] at h1
+  linarith
+
+/-- **Exponential concentration of the overlap on the smart path** (Kusuoka–Nakajima, Corollary
+3.3). Let `h > 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless
+condition `β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`. For every `ε > 0` there are constants `c > 0` and
+`C` such that `𝔼 ⟨1{|R - q| ≥ ε}⟩_t ≤ C exp (- c N)` for all `N ≥ 1` and `0 ≤ t ≤ π / 2`. -/
+theorem exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one {β h q : ℝ} (hh : 0 < h)
+    (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ c > 0, ∃ C ≥ 0, ∀ N : ℕ, 0 < N → ∀ t ∈ Set.Icc 0 (Real.pi / 2),
+      ∫ ω : (FinPairs N → ℝ) × (Fin N → ℝ),
+        (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : Fin N → ℤˣ =>
+          Real.cos t * ((√N)⁻¹ * β *
+            ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin t * (β * √q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ)) +
+            h * ∑ i, ((σ i : ℤ) : ℝ)).real {σ | ε ≤ |(N : ℝ)⁻¹ *
+              ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q|}
+        ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
+        C * Real.exp (-(c * N)) := by
+  obtain ⟨κ, hκ, C, hC0, hcoer⟩ := exists_forall_sk_smart_path_coercive hh hfix hAT
+  obtain ⟨L, hL, hgap⟩ :=
+    exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one hh hfix hAT
+  set M := 2 * L + 1 + 4 * C with hM
+  have hM0 : 0 < M := by positivity
+  set δ := κ * ε ^ 2 with hδ
+  have hδ0 : 0 < δ := by positivity
+  -- the parameter of the localization, and the sizes for which its error is small
+  obtain ⟨θ, hθ, hθ1, hθδ⟩ : ∃ θ : ℝ, 0 < θ ∧ θ ≤ 1 ∧ M * θ ≤ δ / 4 :=
+    ⟨min 1 (δ / 4 / M), by positivity, min_le_left _ _,
+      (le_div_iff₀' hM0).1 (min_le_right _ _)⟩
+  have hlim : Tendsto (fun N : ℕ => M * (Real.log (N + 1) / (N * θ))) atTop (𝓝 0) := by
+    have h1 := ((Real.tendsto_pow_log_div_mul_add_atTop θ (-θ) 1 hθ.ne').comp
+      (tendsto_atTop_add_const_right _ 1 (tendsto_natCast_atTop_atTop (R := ℝ)))).const_mul M
+    rw [mul_zero] at h1
+    refine h1.congr fun N => ?_
+    simp only [Function.comp_apply, pow_one]
+    ring_nf
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hlim.eventually_le_const (by positivity : 0 < δ / 4))
+  obtain ⟨l, hl, hl1, hlδ⟩ : ∃ l : ℝ, 0 < l ∧ l ≤ 1 ∧ (16 * C + 1) * l ≤ δ / 4 :=
+    ⟨min 1 (δ / 4 / (16 * C + 1)), by positivity, min_le_left _ _,
+      (le_div_iff₀' (by positivity)).1 (min_le_right _ _)⟩
+  refine ⟨l * δ / 4, by positivity, Real.exp (l * δ / 4 * N₀), (Real.exp_pos _).le,
+    fun N hN t ht => ?_⟩
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  obtain ⟨H, hH, hHG, hH0, hHc, hHC, hK⟩ := hcoer N hN t
+  have hP := hHG.isProbabilityMeasure
+  rw [← Real.exp_add]
+  rcases le_total N₀ N with hNN | hNN
+  · have h1 := hgap N hN t ht θ hθ hθ1
+    have h2 := integral_real_overlap_sub_abs_ge_le (by positivity) hHG hH0
+      (by simpa only [Fintype.card_fin] using hHc) (by simpa only [Fintype.card_fin] using hHC) h
+      hK hθ hθ1 hκ (D := δ / 2) (by
+        have h3 := hN₀ N hNN
+        have h4 : 0 ≤ Real.log ((N : ℝ) + 1) / (N * θ) :=
+          div_nonneg (Real.log_nonneg (by linarith [N.cast_nonneg (α := ℝ)])) (by positivity)
+        have h5 := mul_nonneg hC0 h4
+        simp only [Fintype.card_fin, hH]
+        rw [hM] at h3 hθδ
+        linarith) hε.le hl.le hl1
+    simp only [Fintype.card_fin, hH] at h2
+    refine h2.trans (Real.exp_le_exp.2 ?_)
+    have h3 := mul_le_mul_of_nonneg_left hlδ (by positivity : 0 ≤ N * l)
+    have h4 : 0 ≤ l * δ / 4 * N₀ := by positivity
+    have h5 : 0 ≤ (N : ℝ) * l * l := by positivity
+    rw [← hδ]
+    linarith
+  · have h1 : l * δ / 4 * N ≤ l * δ / 4 * N₀ := by gcongr
+    refine le_trans ?_ (Real.one_le_exp (by linarith))
+    refine (integral_mono_of_nonneg (ae_of_all _ fun _ => measureReal_nonneg)
+      (integrable_const (1 : ℝ)) (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
+    have (_ : Fin 2) := isProbabilityMeasure_tilted (μ := (Measure.count : Measure (Fin N → ℤˣ)))
+      (f := fun σ => Real.cos t * ((√N)⁻¹ * β *
+            ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin t * (β * √q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ)) +
+            h * ∑ i, ((σ i : ℤ) : ℝ)) .of_finite
+    exact measureReal_le_one
 
 /-- **The replica symmetric formula below the de Almeida–Thouless line, for `h > 0`.** If
 `q = 𝔼 tanh² (β √q Z + h)` and `β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`, then the mean free energy of

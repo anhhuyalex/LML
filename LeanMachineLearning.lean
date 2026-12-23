@@ -1064,6 +1064,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat
+public import LeanMachineLearning.ForMathlib.Topology.Order.RemainderAbsorption
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
 public import LeanMachineLearning.ForMathlib.Topology.PseudoOrbit
 public import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
@@ -1413,6 +1414,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.Coercivity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoshStepOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoupledSpins
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapLocalization
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison

@@ -22,6 +22,10 @@ every level set, with a gain `b k` on the level `k`, controls the Gibbs average 
 
 * `ProbabilityTheory.integral_log_sum_exp_add_comp_le_of_forall_level`: the mean free energy with
   the reward `b ∘ f`.
+* `ProbabilityTheory.integral_integral_tilted_le_integral_log_sum_exp_sub`: the mean Gibbs average
+  of a reward is at most the increase of the mean free energy.
+* `ProbabilityTheory.integral_tilted_real_setOf_le_le_exp`: an exponential bound for the mean Gibbs
+  probability that a reward is large.
 * `ProbabilityTheory.integral_integral_tilted_comp_le_of_forall_level`: the mean Gibbs average of
   `b ∘ f`.
 -/
@@ -93,6 +97,103 @@ theorem integral_log_sum_exp_add_comp_le_of_forall_level [DecidableEq κ]
   push_cast [Real.coe_toNNReal v hv0]
   linarith
 
+/-- **Gibbs averages and a reward in the free energy.** For a Gaussian field `g` on a finite set, a
+deterministic energy `d` and any function `b`, the mean Gibbs average of `b` is at most the increase
+of the mean free energy when `b` is added to the energy. This is Jensen's inequality. -/
+theorem integral_integral_tilted_le_integral_log_sum_exp_sub [MeasurableSpace S]
+    [MeasurableSingletonClass S] (hg : HasGaussianLaw (fun ω s => g s ω) P) (d b : S → ℝ) :
+    ∫ ω, ∫ s, b s ∂Measure.count.tilted (fun s => g s ω + d s) ∂P ≤
+      ∫ ω, Real.log (∑ s, Real.exp (g s ω + d s + b s)) ∂P -
+        ∫ ω, Real.log (∑ s, Real.exp (g s ω + d s)) ∂P := by
+  have hP := hg.isProbabilityMeasure
+  have i1 : Integrable (fun ω => Real.log (∑ s, Real.exp (g s ω + d s + b s))) P :=
+    integrable_log_sum_exp fun s => ((hg.eval s).integrable.add (integrable_const _)).add
+      (integrable_const _)
+  have i2 : Integrable (fun ω => Real.log (∑ s, Real.exp (g s ω + d s))) P :=
+    integrable_log_sum_exp fun s => (hg.eval s).integrable.add (integrable_const _)
+  rw [← integral_sub i1 i2]
+  refine integral_mono_ae ?_ (i1.sub i2) (.of_forall fun ω => ?_)
+  · have hm (s : S) : AEMeasurable (fun ω => Real.exp (g s ω + d s)) P :=
+      ((hg.eval s).aemeasurable.add_const _).exp
+    refine .of_bound (C := ∑ s, |b s|) ?_ (.of_forall fun ω => ?_)
+    · simp only [integral_count_tilted_smul, smul_eq_mul]
+      exact (Finset.aemeasurable_fun_sum _ fun s _ => ((hm s).div
+        (Finset.aemeasurable_fun_sum _ fun s _ => hm s)).mul_const _).aestronglyMeasurable
+    · have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure S))
+        (f := fun s => g s ω + d s) .of_finite
+      simpa using norm_integral_le_of_norm_le_const
+        (μ := (Measure.count : Measure S).tilted fun s => g s ω + d s)
+        (f := fun s => b s) (C := ∑ s, |b s|) (.of_forall fun s =>
+          Finset.single_le_sum (f := fun s => |b s|) (fun _ _ => abs_nonneg _)
+            (Finset.mem_univ s))
+  · simpa only [integral_count] using
+      integral_tilted_le_log_integral_exp_add_sub_log_integral_exp (μ := Measure.count)
+        (e := fun s => g s ω + d s) (a := fun s => b s) .of_finite .of_finite .of_finite
+
+/-- **Exponential bounds for Gibbs probabilities.** Let `g` be a Gaussian field on a finite set with
+second moments at most `v`, let `d` be a deterministic energy, and let `b` be any function. If the
+reward `b` increases the mean free energy by at most `Δ`, then for `0 ≤ l ≤ 1`
+`𝔼 ⟨1{b ≥ x}⟩ ≤ exp (- l (x - Δ) + 4 v l²)`.
+
+A probability is at most every power `l ≤ 1` of the bound of Markov's inequality. This bound is the
+exponential of a difference of two free energies, and both are sub-Gaussian with the parameter
+`2 v`. So no bound for the number of values of `b` is needed. -/
+theorem integral_tilted_real_setOf_le_le_exp [MeasurableSpace S] [MeasurableSingletonClass S]
+    (hg : HasGaussianLaw (fun ω s => g s ω) P) (hv : ∀ s, ∫ ω, g s ω ^ 2 ∂P ≤ v) (d b : S → ℝ)
+    {Δ : ℝ} (hΔ : ∫ ω, Real.log (∑ s, Real.exp (g s ω + d s + b s)) ∂P -
+      ∫ ω, Real.log (∑ s, Real.exp (g s ω + d s)) ∂P ≤ Δ) (x : ℝ) {l : ℝ} (hl : 0 ≤ l)
+    (hl1 : l ≤ 1) :
+    ∫ ω, (Measure.count.tilted fun s => g s ω + d s).real {s | x ≤ b s} ∂P ≤
+      Real.exp (-(l * (x - Δ)) + 4 * v * l ^ 2) := by
+  have hP := hg.isProbabilityMeasure
+  have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv (Classical.arbitrary S))
+  set F : Ω → ℝ := fun ω => Real.log (∑ s, Real.exp (g s ω + (d s + b s))) with hF
+  set G : Ω → ℝ := fun ω => Real.log (∑ s, Real.exp (g s ω + d s)) with hG
+  have hsub := (hasSubgaussianMGF_log_sum_exp hg hv fun s => d s + b s).add
+    (hasSubgaussianMGF_log_sum_exp hg hv d).neg
+  have hc : (((NNReal.sqrt (2 * v.toNNReal) + NNReal.sqrt (2 * v.toNNReal)) ^ 2 : NNReal) : ℝ) =
+      8 * v := by
+    rw [← two_mul, mul_pow, NNReal.sq_sqrt]
+    push_cast [Real.coe_toNNReal v hv0]
+    ring
+  have hmgf := hsub.mgf_le l
+  rw [hc, mgf] at hmgf
+  set m := ∫ ω, F ω ∂P - ∫ ω, G ω ∂P with hm
+  have hΔ' : m ≤ Δ := by simpa only [hm, hF, hG, add_assoc] using hΔ
+  have hpt (ω : Ω) : (Measure.count.tilted fun s => g s ω + d s).real {s | x ≤ b s} ≤
+      Real.exp (-(l * (x - m))) * Real.exp (l * ((F ω - ∫ ω, F ω ∂P) + -(G ω - ∫ ω, G ω ∂P))) := by
+    have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure S))
+      (f := fun s => g s ω + d s) .of_finite
+    have h1 : (Measure.count.tilted fun s => g s ω + d s).real {s | x ≤ b s} ≤
+        Real.exp (F ω - G ω - x) := by
+      have h2 := mul_meas_ge_le_integral_of_nonneg (μ := Measure.count.tilted fun s => g s ω + d s)
+        (f := fun s => Real.exp (b s)) (ae_of_all _ fun _ => (Real.exp_pos _).le) .of_finite
+        (Real.exp x)
+      simp only [Real.exp_le_exp] at h2
+      have h3 : ∫ s, Real.exp (b s) ∂Measure.count.tilted (fun s => g s ω + d s) =
+          Real.exp (F ω - G ω) := by
+        rw [integral_exp_tilted, integral_count, integral_count, Real.exp_sub,
+          Real.exp_log (by positivity), Real.exp_log (by positivity)]
+        simp only [Pi.add_apply, add_assoc]
+      rw [h3] at h2
+      rw [Real.exp_sub _ x, le_div_iff₀' (Real.exp_pos _)]
+      exact h2
+    rw [← Real.exp_add]
+    have e : -(l * (x - m)) + l * ((F ω - ∫ ω, F ω ∂P) + -(G ω - ∫ ω, G ω ∂P)) =
+        l * (F ω - G ω - x) := by rw [hm]; ring
+    rw [e]
+    rcases le_total 0 (F ω - G ω - x) with h | h
+    · exact measureReal_le_one.trans (Real.one_le_exp (mul_nonneg hl h))
+    · exact h1.trans (Real.exp_le_exp.2 (by nlinarith))
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => measureReal_nonneg)
+    ((hsub.integrable_exp_mul l).const_mul _) (ae_of_all _ hpt)).trans ?_
+  rw [integral_const_mul]
+  refine (mul_le_mul_of_nonneg_left hmgf (Real.exp_pos _).le).trans ?_
+  rw [← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  have := mul_le_mul_of_nonneg_left hΔ' hl
+  linarith
+
 /-- **Gibbs averages from the free energies of level sets.** In the setting of
 `ProbabilityTheory.integral_log_sum_exp_add_comp_le_of_forall_level`, the mean Gibbs average of the
 reward is at most the gap between `B` and the mean free energy, up to the same error:
@@ -109,34 +210,8 @@ theorem integral_integral_tilted_comp_le_of_forall_level [DecidableEq κ] [Measu
     ∫ ω, ∫ s, b (f s) ∂Measure.count.tilted (fun s => g s ω + d s) ∂P ≤
       B - ∫ ω, Real.log (∑ s, Real.exp (g s ω + d s)) ∂P +
         Real.log (Fintype.card κ) / θ + v * θ := by
-  have hP := hg.isProbabilityMeasure
   have h1 := integral_log_sum_exp_add_comp_le_of_forall_level hg hv d f b hB hθ hθ1
-  have i1 : Integrable (fun ω => Real.log (∑ s, Real.exp (g s ω + d s + b (f s)))) P :=
-    integrable_log_sum_exp fun s => ((hg.eval s).integrable.add (integrable_const _)).add
-      (integrable_const _)
-  have i2 : Integrable (fun ω => Real.log (∑ s, Real.exp (g s ω + d s))) P :=
-    integrable_log_sum_exp fun s => (hg.eval s).integrable.add (integrable_const _)
-  have h2 : ∫ ω, ∫ s, b (f s) ∂Measure.count.tilted (fun s => g s ω + d s) ∂P ≤
-      ∫ ω, (Real.log (∑ s, Real.exp (g s ω + d s + b (f s))) -
-        Real.log (∑ s, Real.exp (g s ω + d s))) ∂P := by
-    refine integral_mono_ae ?_ (i1.sub i2) (.of_forall fun ω => ?_)
-    · have hm (s : S) : AEMeasurable (fun ω => Real.exp (g s ω + d s)) P :=
-        ((hg.eval s).aemeasurable.add_const _).exp
-      refine .of_bound (C := ∑ s, |b (f s)|) ?_ (.of_forall fun ω => ?_)
-      · simp only [integral_count_tilted_smul, smul_eq_mul]
-        exact (Finset.aemeasurable_fun_sum _ fun s _ => ((hm s).div
-          (Finset.aemeasurable_fun_sum _ fun s _ => hm s)).mul_const _).aestronglyMeasurable
-      · have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure S))
-          (f := fun s => g s ω + d s) .of_finite
-        simpa using norm_integral_le_of_norm_le_const
-          (μ := (Measure.count : Measure S).tilted fun s => g s ω + d s)
-          (f := fun s => b (f s)) (C := ∑ s, |b (f s)|) (.of_forall fun s =>
-            Finset.single_le_sum (f := fun s => |b (f s)|) (fun _ _ => abs_nonneg _)
-              (Finset.mem_univ s))
-    · simpa only [integral_count] using
-        integral_tilted_le_log_integral_exp_add_sub_log_integral_exp (μ := Measure.count)
-          (e := fun s => g s ω + d s) (a := fun s => b (f s)) .of_finite .of_finite .of_finite
-  rw [integral_sub i1 i2] at h2
+  have h2 := integral_integral_tilted_le_integral_log_sum_exp_sub hg d fun s => b (f s)
   linarith
 
 end ProbabilityTheory

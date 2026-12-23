@@ -28,8 +28,8 @@ In the proof of the Parisi formula, `A` is the functional of the Aizenman–Sims
   energies with a concentrated free energy.
 * `ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra`: sets of good parameters whose
   probability tends to `1`.
-* `ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw`: these sets for
-  a Gaussian field plus a deterministic function.
+* `ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw`: these sets
+  for a Gaussian field plus a deterministic function.
 
 ## References
 
@@ -233,11 +233,11 @@ theorem exists_parameters_forall_ghirlandaGuerra
   exact ⟨x, δ, hδ, hx, fun {l' _ Λ Λ'} hl hΛ' hΛ => hGG x hxS hl hΛ' hΛ⟩
 
 /-- **Good parameters for Gaussian Hamiltonians.** This is
-`exists_good_parameters_forall_ghirlandaGuerra` with the coefficients `b i p = 2^{-(p + 1)} s i` of the
-book (Panchenko, Eq. (3.18)), for the sum of a Gaussian field `X i` with second moments at most `V
-i` and a deterministic function `h i`. It is enough that `s i → ∞` and `V i / (s i)⁴ → 0`. For a
-mixed `p`-spin model `V i` is proportional to `N`, and `s = N^γ` with `γ > 1/4` is allowed; for `X i
-= 0` only `s i → ∞` is needed. -/
+`exists_good_parameters_forall_ghirlandaGuerra` with the coefficients `b i p = 2^{-(p + 1)} s i` of
+the book (Panchenko, Eq. (3.18)), for the sum of a Gaussian field `X i` with second moments at most
+`V i` and a deterministic function `h i`. It is enough that `s i → ∞` and `V i / (s i)⁴ → 0`. For a
+mixed `p`-spin model `V i` is proportional to `N`, and `s = N^γ` with `γ > 1/4` is allowed; for
+`X i = 0` only `s i → ∞` is needed. -/
 theorem exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι → Type*}
     [∀ i, Finite (α i)] [∀ i, Nonempty (α i)] [∀ i, MeasurableSpace (α i)]
     [∀ i, MeasurableSingletonClass (α i)] {c : ∀ i, α i → ∀ p, ρ i p → ℝ} {K : ∀ i, α i → α i → ℝ}

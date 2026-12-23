@@ -184,6 +184,7 @@ Kusuoka and Nakajima differentiate the bound in $\lambda$ and use compactness. H
 
 \begin{theorem}[Level sets of a statistic]\label{thm:at:level-sets}
   \lean{ProbabilityTheory.integral_log_sum_exp_add_comp_le_of_forall_level,
+        ProbabilityTheory.integral_integral_tilted_le_integral_log_sum_exp_sub,
         ProbabilityTheory.integral_integral_tilted_comp_le_of_forall_level}
   \leanok
 Let $g$ be a Gaussian field on a finite set $S$ with $\mathbb Eg(s)^2\le V$, let $\eta:S\to\mathbb R$, let $f:S\to K$ have values in a finite set, and let $b:K\to\mathbb R$. Suppose that $\mathbb E\log\sum_{f(s)=k}e^{g(s)+\eta(s)}+b(k)\le B$ for every value $k$ of $f$. Then for $0<\theta\le1$ the Gibbs average of $b\circ f$ satisfies
@@ -194,6 +195,20 @@ Let $g$ be a Gaussian field on a finite set $S$ with $\mathbb Eg(s)^2\le V$, let
 \begin{proof}
   \leanok
 By Jensen's inequality $\langle b\circ f\rangle\le\log\sum_se^{g+\eta+b\circ f}-\log\sum_se^{g+\eta}$. The first sum is a sum over $k\in K$ of the partition functions of the level sets. The logarithm of each one is sub-Gaussian with the variance proxy $V$, and its mean is at most $B$. The maximal inequality for $|K|$ sub-Gaussian variables gives the error.
+\end{proof}
+
+\begin{theorem}[Exponential bounds for Gibbs probabilities]\label{thm:at:gibbs-tail}
+  \lean{ProbabilityTheory.integral_tilted_real_setOf_le_le_exp}
+  \leanok
+Let $g$ be a Gaussian field on a finite set $S$ with $\mathbb Eg(s)^2\le V$, and let $\eta,b:S\to\mathbb R$. Suppose that
+\[
+ \mathbb E\log\sum_se^{g(s)+\eta(s)+b(s)}-\mathbb E\log\sum_se^{g(s)+\eta(s)}\le\Delta .
+\]
+Then $\mathbb E\langle\mathbf 1\{b\ge x\}\rangle\le\exp\big(-\ell(x-\Delta)+4V\ell^2\big)$ for all $x\in\mathbb R$ and $0\le\ell\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Markov's inequality $\langle\mathbf 1\{b\ge x\}\rangle\le e^{-x}\langle e^b\rangle=e^{-x+F-G}$, where $F$ and $G$ are the logarithms of the partition functions with and without $b$. The left side is at most $1$, and $\min(1,a)\le a^\ell$ for $0\le\ell\le1$. So it is at most $e^{-\ell x+\ell(F-G)}$. Both $F-\mathbb EF$ and $G-\mathbb EG$ are sub-Gaussian with the variance proxy $2V$, so $F-G-\mathbb E(F-G)$ is sub-Gaussian with the variance proxy $8V$. This gives the bound.
 \end{proof}
 
 \begin{theorem}[Localization of the overlap]\label{thm:at:localization}
@@ -211,8 +226,25 @@ Let $H$ satisfy \eqref{eq:at:cov} with variances at most $NC$, and suppose that 
 Apply Theorem~\ref{thm:at:level-sets} to the pairs $(\sigma,\tau)$ and the number of sites at which they differ. It has $N+1$ values and determines the overlap. Theorem~\ref{thm:at:two-replica} bounds the free energy of each level set.
 \end{proof}
 
+\begin{theorem}[Exponential localization of the overlap]\label{thm:at:localization-exp}
+  \lean{MeasureTheory.map_pi_fin_two_tilted,
+        SpinGlasses.integral_log_sum_exp_pair_add_overlap_sub_sq_le,
+        SpinGlasses.integral_real_overlap_sub_abs_ge_le}
+  \leanok
+  \uses{thm:at:two-replica, thm:at:level-sets, thm:at:gibbs-tail}
+In the setting of Theorem~\ref{thm:at:localization} let $\kappa>0$, and let $D$ be at least the right side of its conclusion. Then for $0\le\ell\le1$ and $\varepsilon\ge0$
+\[
+ \mathbb E\big\langle\mathbf 1\{|R(\sigma,\tau)-q|\ge\varepsilon\}\big\rangle\le\exp\Big(-N\big(\ell(\kappa\varepsilon^2-D)-16C\ell^2\big)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The bound for the level sets in Theorem~\ref{thm:at:localization} also bounds the mean free energy of two replicas with the reward $b=N\kappa(R-q)^2$. It exceeds $2\,\mathbb E\log Z$ by at most $ND$. Apply Theorem~\ref{thm:at:gibbs-tail} to the pairs $(\sigma,\tau)$, whose energies have variances at most $4NC$, with $x=N\kappa\varepsilon^2$.
+\end{proof}
+
 \begin{theorem}[The formula with an error bound]\label{thm:at:rs-open}
   \lean{SpinGlasses.sk_smart_path_energy_covariance,
+        SpinGlasses.exists_forall_smart_path_free_energy_gap_le_of_almeidaThouless_lt_one,
         SpinGlasses.exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one,
         SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_lt_one}
   \leanok
@@ -231,6 +263,51 @@ The lower bound $0\le\operatorname{RS}(q)-F_N$ is Guerra's bound. On the path $\
 \]
 Then $D(\pi/2)=0$, $D(0)=\operatorname{RS}(q)-F_N$ and $D'(t)=-\frac{\beta^2}2\sin t\cos t\,A(t)$, where $A(t)$ is the mean of $(R(\sigma,\tau)-q)^2$. Theorems~\ref{thm:at:coercivity} and~\ref{thm:at:localization} give $\kappa A(t)\le2D(t)+\varepsilon$ with $\varepsilon=\frac{\log(N+1)}{N\theta}+4C\theta$. So $D+\varepsilon/2$ satisfies the hypothesis of the backward Gr\"onwall inequality, and its value at $\pi/2$ is $\varepsilon/2$. For the limit take $\theta=(N+1)^{-1/2}$.
 \end{proof}
+
+\begin{theorem}[Exponential concentration of the overlap]\label{thm:at:overlap-tail}
+  \lean{SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one}
+  \leanok
+  \uses{thm:at:coercivity, thm:at:localization-exp, thm:at:rs-open}
+Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. For every $\varepsilon>0$ there are $c>0$ and $C\ge0$ such that for all $N\ge1$ and all $t\in[0,\pi/2]$ two replicas of the system with the energy $\cos t\,H_{\mathrm{SK}}+\sin t\,\beta\sqrt q\sum_iz_i\sigma_i+h\sum_i\sigma_i$ satisfy
+\[
+ \mathbb E\big\langle\mathbf 1\{|R(\sigma,\tau)-q|\ge\varepsilon\}\big\rangle\le Ce^{-cN}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The proof of Theorem~\ref{thm:at:rs-open} gives $D(t)\le L\big(\frac{\log(N+1)}{N\theta}+\theta\big)$ on the whole path. So the gap $D$ in Theorem~\ref{thm:at:localization-exp} is at most $\kappa\varepsilon^2/2$ if $\theta$ is a small constant and $N$ is large, and a small constant $\ell$ gives the exponential bound. The constant $C$ takes care of the finitely many other $N$.
+\end{proof}
+
+\begin{remark}
+This is Corollary 3.3 of Kusuoka and Nakajima. They bound separately the probability that the free energies deviate from their means. Here $\min(1,a)\le a^\ell$ and the sub-Gaussian bound for the free energies give the estimate for the mean in one step (Theorem~\ref{thm:at:gibbs-tail}).
+\end{remark}
+
+\begin{theorem}[Second moments of the overlap]\label{thm:at:second-moments}
+  \lean{Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul,
+        SpinGlasses.integral_one_sub_tanh_sq_sq_eq,
+        SpinGlasses.exists_forall_sk_overlap_tail_le_of_almeidaThouless_lt_one,
+        SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one}
+  \leanok
+  \uses{thm:at:overlap-tail, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound}
+Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$ and $c_2=1-2q+\hat q$, so that $\alpha=\beta^2c_2$, and suppose $\alpha<1$. Put $D_1=1-\alpha$ and $D_2=1-\beta^2(1-4q+3\hat q)$. For the SK model with $N$ spins, as $N\to\infty$,
+\[
+ N\,\mathbb E\big\langle(R_{12}-q)^2\big\rangle\to V,\qquad
+ N\,\mathbb E\Big\langle\Big(\frac{(\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)}N\Big)^2\Big\rangle\to\frac{4c_2}{1-\alpha},\qquad
+ N\,\mathbb E\big\langle|R_{12}-q|^3\big\rangle\to0,
+\]
+where
+\[
+ V=\frac{c_2}{D_1}+\frac{2(q-\hat q)}{D_1D_2}+\frac1{D_2}\Big(\hat q-q^2+\beta^2(\hat q-q^2)\frac{c_2}{D_1}+2\beta^2(2q+q^2-3\hat q)\frac{q-\hat q}{D_1D_2}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Since $\hat q\le q$, $D_2\ge D_1>0$. Let $u=N\,\mathbb E\langle(R_{12}-q)^2\rangle$ and $d=N\,\mathbb E\langle|R_{12}-q|^3\rangle$. Theorem~\ref{thm:sg-tal:lemma-194} gives $|u-V|\le K(N^{-1/2}+d)$ and the same bound for the second quantity. For $\varepsilon>0$, Lemma~\ref{lem:sg-tal:indicator-lower-bound} and Theorem~\ref{thm:at:overlap-tail} give $d\le\varepsilon u+8NCe^{-cN}\le\varepsilon(u+1)$ for large $N$. If $K\varepsilon\le1/2$, the two bounds show that $u$ is bounded. Then the second one, with $\varepsilon\to0$, shows $d\to0$, and the first one gives the limits.
+\end{proof}
+
+\begin{remark}
+These are the estimates (1.10) and (1.12) of Kusuoka and Nakajima for the SK model itself. They prove them uniformly on the interpolation path of Theorem~\ref{thm:at:rs-open}. The uniform version gives the rate $0\le\operatorname{RS}(q)-F_N\le C/N$, which is not formalized here. For $4\beta^2<1$ the limits are contained in Talagrand's Theorem~1.8.12 (Theorem~\ref{thm:sg-tal:thm-1812}).
+\end{remark}
 
 \begin{lemma}[Dependence on the parameters]\label{lem:at:parameters}
   \lean{ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance_of_bias,

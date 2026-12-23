@@ -181,8 +181,8 @@ Route A delivers Lopatto’s statement. Route B, Lopatto’s own proof, waits fo
 | 12.1 RS region facts | Lopatto App. (Prop. 1.2); KN §2.1 | `FixedPoint*.lean` | Uniqueness of q for h > 0 (RSAT has it: `replicaSymmetricFixedPointClaim_of_pos_field`); α(β, ·) strictly decreasing in h near the AT line | S | Every point with α = 1 is a limit of points with α < 1 (done, with β′ → β) |
 | 12.2 Two-replica Guerra–Talagrand bound | KN (1.15), App. A | `GuerraBound.lean`, `SKCoupledFreeEnergy.lean` | Finite-volume bound p⁽²⁾\_{N,s}(u) ≤ 𝔓\_s(u) + o(1) for the coupled pressure, with a 1RSB functional 𝔓\_s; Price’s theorem (App. B) | M | **Done (22 Dec):** `integral_log_sum_exp_pair_le`, an explicit bound without an o(1) term |
 | 12.3 Flatness and coercivity | KN §2 (“adapting Lopatto”) | `ForMathlib` Gaussian Poincaré, `ReplicaSymmetricVariational`-style calculus | 𝔓\_s(u) = 𝔓\_s(0) for small u > 0: explicit 1RSB Gaussian estimates. This is Lopatto’s analysis in finite-step form | M | **Done (22 Dec):** `exists_pos_forall_pairGuerraBound_le`, at each fixed (β, h), uniform on the path |
-| 12.4 Gronwall and weak concentration | KN §1.3, §3 | `SKLatala*`, Gaussian Lipschitz concentration | D\_N(s) = 𝔓\_s(0) − φ\_N(s); differential inequality; tail bound ν\_s(\|Q₁₂\| ≥ δ) ≤ Ce^{−cN} | S–M | **Done (22 Dec)** for the mean of (R₁₂ − q)²; the exponential tail bound is not needed for the limit and is not proved |
-| 12.5 Cavity bootstrap | KN §4, Talagrand ch. 1 | `CavityMethod/`, `OverlapConcentration/` | ν\_s(Q₁₂²) ≤ C(ν\_s(\|Q₁₂\|³) + 1/N), uniformly in s and on K | M | N·ν\_s(Q₁₂²) ≤ C\_K and \|φ\_N − φ\_RS\| ≤ C\_K/N |
+| 12.4 Gronwall and weak concentration | KN §1.3, §3 | `SKLatala*`, Gaussian Lipschitz concentration | D\_N(s) = 𝔓\_s(0) − φ\_N(s); differential inequality; tail bound ν\_s(\|Q₁₂\| ≥ δ) ≤ Ce^{−cN} | S–M | **Done.** The mean of (R₁₂ − q)² on 22 Dec; the exponential tail bound (KN Corollary 3.3), uniform in N and on the path, on 23 Dec: `exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one` |
+| 12.5 Cavity bootstrap | KN §4, Talagrand ch. 1 | `CavityMethod/`, `OverlapConcentration/` | ν\_s(Q₁₂²) ≤ C(ν\_s(\|Q₁₂\|³) + 1/N), uniformly in s and on K | M | **Done for the SK model itself, s = 1 (23 Dec):** N·ν(Q₁₂²) converges to an explicit constant, and KN (1.12) holds. **Open:** the estimate for all s, which gives \|φ\_N − φ\_RS\| ≤ C\_K/N |
 | 12.6 Boundary | — (new, three lines on paper) | 12.1, 12.5 | 1-Lipschitz dependence of φ\_N on h; continuity of φ\_RS | S | **Done (22 Dec):** Lopatto’s Theorem 1.1 for α ≤ 1, for all real h |
 | 12.7 Optional extras | KN (1.12), Thm 1.2 | `OverlapCLT/`, `FreeEnergyCLT/` | Replicon formula and overlap CLT in the strict region | M | KN Thm 1.2 |
 
@@ -791,7 +791,7 @@ Updated 17 December 2026; the rows for 14.4, the file table and "Open: the limit
 | 14.6 Lower bound | **Done (22 Dec);** see "Stage 14.6: design and status" below. |
 | 14.7 Assembly | **Theorems 2.3, 8.3 and 8.5 proved (22 Dec),** `FreeEnergyLimit.lean`, `IntegrableStepPath.lean`, `IntegrableActivation.lean`, `PatternLawUniversality.lean`, `SignPatternCounterexample.lean`. |
 | 14.8 | **Done (22 Dec),** `ReplicaSymmetricFormula.lean`. |
-| M12 | 12.1–12.4 and 12.6 done (22 December). 12.5, 12.7 and Route B not started. Route B (12.B2) can use the recursion lemmas below. |
+| M12 | 12.1–12.4 and 12.6 done (22 December), with the exponential tail bound (23 December). Of 12.5 the second moments of the SK model are done (23 December); the estimate on the whole path and the rate 1/N are open. 12.7 and Route B are not started. Route B (12.B2) can use the recursion lemmas below. |
 
 The whole library builds and passes `lake lint` with this code. The main theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`. The blueprint chapter is `spinglasses_perceptron_parisi.tex`. It has full proofs, the planned limit theorem as a remark, and a last section on the differences from the paper.
 
@@ -987,10 +987,21 @@ This follows Kusuoka–Nakajima, with a shorter coercivity argument. All constan
 
 **III. Gronwall (12.4).** Done in `LevelSetFreeEnergy.lean` (general), `ATLine/OverlapLocalization.lean` and `ATLine/ReplicaSymmetricFormula.lean`. Sum over the N + 1 values of v (Gaussian concentration), then Jensen. This gives A(t) ≤ C (P\* − φ\_N(t) + error), where A(t) is the mean of (R₁₂ − q)², and `exists_sk_smart_path_profile` gives the derivative of φ\_N.
 
+**Exponential tail (KN Corollary 3.3).** Done on 23 December. For every ε > 0 there are c > 0 and C with 𝔼⟨1{|R₁₂ − q| ≥ ε}⟩ ≤ C e^{−cN} for all N ≥ 1 and all t on the path. KN bound the deviation of the free energies separately. Here min(1, a) ≤ a^ℓ, together with the sub-Gaussian bound for the difference of two free energies, gives the estimate in one step. The general statement is `integral_tilted_real_setOf_le_le_exp` in `LevelSetFreeEnergy.lean`: any Gaussian field on a finite set, any reward b.
+
+**V. Second moments (12.5, endpoint).** Done on 23 December in `ATLine/OverlapSecondMomentLimit.lean`. For h > 0 and α < 1, N 𝔼⟨(R₁₂ − q)²⟩ converges to an explicit constant, N 𝔼⟨((σ¹ − σ²)·(σ³ − σ⁴)/N)²⟩ converges to 4 c₂ / (1 − α), and N 𝔼⟨|R₁₂ − q|³⟩ → 0. The cavity equations with a cubic remainder were already proved for every β for Talagrand’s Section 1.9. Only the absorption of the third moment was new.
+
+*What the rate 1/N still needs.* The rate is an integral of N 𝔼⟨(R₁₂ − q)²⟩\_t over the path. At the time t the system has the inverse temperature β cos t and independent Gaussian site fields. The cavity files (`SKCovarianceRows.lean`, `SKBeyondATRows.lean` and the files below them) are stated for a constant field h. They must be generalized to i.i.d. random fields (about 2500 lines), and the constants must be uniform in t.
+
 **IV. Boundary (12.6).** Done. `exists_tendsto_almeidaThouless_lt_one` now holds for every solution q, including q = 0, where β' = β / (1 + h'). |F\_N(β, h) − F\_N(β', h')| ≤ |β² − β'²| / 2 + |h − h'| for every N (`abs_sk_free_energy_sub_le`). Negative fields follow from σ ↦ −σ.
 
 **Generalizations and duplicates (Octo, 22 December).**
 
+- **Done (23 December).** `sk_overlap_second_moments_remainders` replaces `sk_beyond_at_remainders`. The hypothesis α > 1 is replaced by α ≠ 1 and β²(1 − 4q + 3q̂) ≠ 1, and the leading constant is explicit. So one theorem serves both sides of the line.
+- **Done (23 December).** `cubic_average_le_add_indicator`: the splitting ν(|X|³) ≤ (δ/2) ν(X²) + 8 ν(1{|X| ≥ δ/2}), extracted from `indicator_lower_bound_of_cubic`. Both sides of the line use it.
+- **Done (23 December).** `Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul`: absorption of a small remainder along any filter, in any ordered field with the order topology.
+- **Done (23 December).** `map_pi_fin_two_tilted` (`TiltedProd.lean`): two replicas of a Gibbs measure as a pair, for any s-finite reference measure. It uses the existing `Measure.count_prod_count` and `Measure.tilted_prod_tilted` instead of a computation with finite sums.
+- **Done (23 December).** `integral_integral_tilted_le_integral_log_sum_exp_sub`: Jensen’s inequality for the Gibbs average of any reward. The level-set theorem is now a corollary.
 - **Done.** `integral_integral_tilted_comp_le_of_forall_level`: a free energy bound for each level set of any statistic gives a bound for its Gibbs average. It is stated for Gaussian fields on a finite set, not for spins.
 - **Done.** `continuous_integral_comp_mul_add`: joint continuity of ∫ f (r z + h) dμ for Lipschitz f with values in a normed space and any finite measure with a first moment. Two older continuity proofs are now corollaries.
 - **Done.** The backward Grönwall lemma holds on every interval [a, b], not only on [0, 1].

@@ -6750,12 +6750,14 @@ w\,\mathbb E\big[2\varphi\varphi'(Y)z\big]=2w^2\,\mathbb E\big[1-4\varphi^2+3\va
 \begin{lemma}[Eqs.~(1.270) and (1.271)]
 \label{lem:sg-tal:indicator-lower-bound}
   \lean{SpinGlasses.cubic_le_add_indicator,
+        SpinGlasses.cubic_average_le_add_indicator,
         SpinGlasses.indicator_lower_bound_of_cubic,
         SpinGlasses.sk_indicator_lower_bound_of_cubic}
   \leanok
 \talsource{Section~1.9, Eqs.~(1.270) and (1.271)}
 (a) For $|x|\le2$ and $\delta>0$: $|x|^3\le\frac\delta2x^2+8\cdot\mathbf 1_{\{|x|\ge\delta/2\}}$.
 (b) Let $\nu$ be an average (additive, homogeneous, monotone) on functions on a set $\Omega$ and $|X|\le2$.
+Then $\nu(|X|^3)\le\frac\delta2\nu(X^2)+8\,\nu(\mathbf 1_{\{|X|\ge\delta/2\}})$.
 If $\delta\,\nu(X^2)\le\nu(|X|^3)$ then $\nu(\mathbf 1_{\{|X|\ge\delta/2\}})\ge\frac\delta{16}\nu(X^2)$.
 (c) For the two-replica SK average on $N+1$ spins, $|q|\le1$, $X=R_{1,2}-q$, this is the statement
 $\delta\,\nu((R_{1,2}-q)^2)\le\nu(|R_{1,2}-q|^3)\Rightarrow\nu(\mathbf 1_{\{|R_{1,2}-q|\ge\delta/2\}})\ge\frac\delta{16}\nu((R_{1,2}-q)^2)$.
@@ -6841,7 +6843,7 @@ The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})
 \label{thm:sg-tal:lemma-194}
   \uses{thm:sg-tal:row-three, thm:sg-tal:lemma-193}
   \lean{SpinGlasses.sk_overlap_second_moments_approx_of_denominators,
-        SpinGlasses.sk_beyond_at_remainders,
+        SpinGlasses.sk_overlap_second_moments_remainders,
         SpinGlasses.sk_rect_nu_eq,
         SpinGlasses.sk_at_scalar_solution_of_abs,
         SpinGlasses.at_error_bound_of_abs,
@@ -6851,8 +6853,8 @@ The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})
         SpinGlasses.sk_cov_row_bound_three}
   \leanok
 \talsource{Section~1.9, Lemma~1.9.4, Eqs.~(1.275)--(1.277)}
-Let $q>0$ be a fixed point of $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, $c_2=1-2q+\hat q$ and assume
-$\beta^2c_2>1$ (Eq.~(1.266)).  There is $K$, depending only on $\beta$ and $\delta=\min(\beta^2c_2-1,\,1-\beta^2(1-4q+3\hat q))>0$, such that for every $N$, with $M=N+1$ and $\Delta=\nu(|R_{1,2}-q|^3)$:
+Let $q$ be a fixed point of $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, $c_2=1-2q+\hat q$ and assume
+$\beta^2c_2\ne1$ and $\beta^2(1-4q+3\hat q)\ne1$. The second condition holds if $q>0$ (Lemma~1.9.3), so both hold beyond the line, where $\beta^2c_2>1$ (Eq.~(1.266)); they also hold if $\beta^2c_2<1$.  There is $K$, depending only on $\beta$ and $\delta=\min(|1-\beta^2c_2|,\,|1-\beta^2(1-4q+3\hat q)|)>0$, such that for every $N$, with $M=N+1$ and $\Delta=\nu(|R_{1,2}-q|^3)$:
 $\nu\bigl(((\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)/M)^2\bigr)=\frac4M\frac{c_2}{1-\beta^2c_2}+\mathcal R_1$,
 $\nu((R_{1,2}-q)^2)=A+\mathcal R_2$ with $A=A^2+2B^2+C^2$ of Eqs.~(1.248), (1.256), (1.262), $|A|\le K/M$,
 and $|\mathcal R_i|\le K(M^{-3/2}+\Delta)$.  No condition $4\beta^2<1$ and no moment bound on $R_{1,2}-q$ is used.
@@ -6861,8 +6863,7 @@ and $|\mathcal R_i|\le K(M^{-3/2}+\Delta)$.  No condition $4\beta^2<1$ and no mo
   \leanok
 Theorem~\ref{thm:sg-tal:row-three} gives the system (1.231)--(1.233) with $|R_i|\le E$.  The rectangular second moment is exactly
 $4(U-2V+W)$ since $(\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)/M=(R_{13}-q)-(R_{14}-q)-(R_{23}-q)+(R_{24}-q)$, and
-$D_1(U-2V+W)=c_2/M+(R_0-2R_1+R_2)$ with $D_1=1-\beta^2c_2$.  The denominators $D_1<0$ and $D_2=1-\beta^2(1-4q+3\hat q)>0$ (Lemma~1.9.3,
-Theorem~\ref{thm:sg-tal:lemma-193}) satisfy $|D_i|\ge\delta$, so one divides;
+$D_1(U-2V+W)=c_2/M+(R_0-2R_1+R_2)$ with $D_1=1-\beta^2c_2$.  The denominators $D_1$ and $D_2=1-\beta^2(1-4q+3\hat q)$ satisfy $|D_i|\ge\delta$, so one divides;
 the errors are multiplied by constants depending on $\beta,\delta$ only (the analogue of Theorem~\ref{thm:sg-tal:thm-1812} with $|D_i|\ge\delta$ instead of $D_i\ge3/4$).
 \end{proof}
 

@@ -89,6 +89,21 @@ theorem integral_one_sub_tanh_sq_sq_le_one (w h : ℝ) :
   rw [probReal_univ, mul_one] at h1
   exact (le_abs_self _).trans h1
 
+/-- The variance factor `𝔼 (1 - tanh² Y)²` of the de Almeida–Thouless condition in terms of the
+second and fourth moments of `tanh Y`. -/
+theorem integral_one_sub_tanh_sq_sq_eq (w h : ℝ) :
+    ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 =
+      1 - 2 * ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1 +
+        ∫ z, Real.tanh (w * z + h) ^ 4 ∂gaussianReal 0 1 := by
+  have hi (k : ℕ) : Integrable (fun z => Real.tanh (w * z + h) ^ k) (gaussianReal 0 1) :=
+    .of_bound (by fun_prop) 1 (.of_forall fun z => by
+      simpa using pow_le_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one (w * z + h)).le)
+  simp_rw [show ∀ x : ℝ, (1 - x ^ 2) ^ 2 = 1 - 2 * x ^ 2 + x ^ 4 from fun x => by ring]
+  rw [integral_add (f := fun z => 1 - 2 * Real.tanh (w * z + h) ^ 2)
+      ((integrable_const _).sub ((hi 2).const_mul 2)) (hi 4),
+    integral_sub (integrable_const _) ((hi 2).const_mul 2), integral_const_mul]
+  simp
+
 /-- **The overlap is small for a small field and `|β| < 1`:** a solution `q` of the fixed-point
 equation satisfies `q (1 - β²) ≤ h²`, since `tanh² x ≤ x²`. -/
 theorem fixedPoint_mul_one_sub_sq_le

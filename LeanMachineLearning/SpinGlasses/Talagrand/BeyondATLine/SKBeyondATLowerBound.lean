@@ -50,6 +50,19 @@ theorem cubic_le_add_indicator {δ x : ℝ} (hδ : 0 < δ) (hx : |x| ≤ 2) :
     have : |x| ^ 3 = |x| * |x| ^ 2 := by ring
     nlinarith [sq_nonneg |x|, abs_nonneg x]
 
+/-- **The third moment is small compared with the second moment, up to a tail.** Let `ν` be an
+average (additive, homogeneous and monotone) and `|X| ≤ 2`. Then
+`ν(|X|³) ≤ (δ/2) ν(X²) + 8 ν(1{|X| ≥ δ/2})` for `δ > 0`. -/
+theorem cubic_average_le_add_indicator {Ω : Type*} (ν : (Ω → ℝ) → ℝ)
+    (hadd : ∀ f g : Ω → ℝ, ν (fun ω => f ω + g ω) = ν f + ν g)
+    (hsmul : ∀ (c : ℝ) (f : Ω → ℝ), ν (fun ω => c * f ω) = c * ν f)
+    (hmono : ∀ f g : Ω → ℝ, (∀ ω, f ω ≤ g ω) → ν f ≤ ν g) (X : Ω → ℝ) (hX : ∀ ω, |X ω| ≤ 2) {δ : ℝ}
+    (hδ : 0 < δ) :
+    ν (fun ω => |X ω| ^ 3) ≤
+      δ / 2 * ν (fun ω => X ω ^ 2) + 8 * ν (fun ω => if δ / 2 ≤ |X ω| then 1 else 0) := by
+  rw [← hsmul, ← hsmul, ← hadd]
+  exact hmono _ _ fun ω => cubic_le_add_indicator hδ (hX ω)
+
 /-- **From (1.269) to (1.271).**  Let `ν` be an average (additive, homogeneous, monotone,
 and `ν 1 = 1` on bounded observables) and `X` a function with `|X| ≤ 2`.  If
 `δ ν(X²) ≤ ν(|X|³)`, then `ν(1{|X| ≥ δ/2}) ≥ (δ/16) ν(X²)`. -/
@@ -59,16 +72,7 @@ theorem indicator_lower_bound_of_cubic {Ω : Type*} (ν : (Ω → ℝ) → ℝ)
     (hmono : ∀ f g : Ω → ℝ, (∀ ω, f ω ≤ g ω) → ν f ≤ ν g) (X : Ω → ℝ) (hX : ∀ ω, |X ω| ≤ 2) {δ : ℝ}
     (hδ : 0 < δ) (h : δ * ν (fun ω => X ω ^ 2) ≤ ν (fun ω => |X ω| ^ 3)) :
     δ / 16 * ν (fun ω => X ω ^ 2) ≤ ν (fun ω => if δ / 2 ≤ |X ω| then 1 else 0) := by
-  have h1 : ν (fun ω => |X ω| ^ 3) ≤
-      δ / 2 * ν (fun ω => X ω ^ 2) + 8 * ν (fun ω => if δ / 2 ≤ |X ω| then 1 else 0) := by
-    calc ν (fun ω => |X ω| ^ 3)
-        ≤ ν (fun ω => δ / 2 * X ω ^ 2 + 8 * (if δ / 2 ≤ |X ω| then (1 : ℝ) else 0)) :=
-          hmono _ _ fun ω => cubic_le_add_indicator hδ (hX ω)
-      _ = _ := by
-          rw [hadd (fun ω => δ / 2 * X ω ^ 2) (fun ω => 8 * (if δ / 2 ≤ |X ω| then (1 : ℝ) else 0)),
-            hsmul (δ / 2) (fun ω => X ω ^ 2),
-            hsmul 8 (fun ω => if δ / 2 ≤ |X ω| then (1 : ℝ) else 0)]
-  linarith
+  linarith [cubic_average_le_add_indicator ν hadd hsmul hmono X hX hδ]
 
 
 /-- **Eq. (1.271) for the SK model.**  On the `N + 1`-spin system with two replicas, if

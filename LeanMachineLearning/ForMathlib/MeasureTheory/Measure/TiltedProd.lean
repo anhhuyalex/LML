@@ -18,6 +18,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 
 * `MeasureTheory.Measure.tilted_prod_tilted`: `μ^f ⊗ ν^g = (μ ⊗ ν)^{f ∘ fst + g ∘ snd}`, for
   s-finite `μ, ν` and any `f, g` (no measurability needed).
+* `MeasureTheory.map_pi_fin_two_tilted`: two replicas of a Gibbs measure as a pair.
 * `MeasureTheory.count_tilted_prod_uniformOn_tilted`: a Gibbs measure on a finite set with uniform
   marks, tilted by a function of the point and the mark.
 * `MeasureTheory.Measure.cond_prod`: `(μ ⊗ ν)[|s × t] = μ[|s] ⊗ ν[|t]`.
@@ -105,6 +106,14 @@ theorem Measure.cond_prod {μ : Measure α} {ν : Measure β} [IsFiniteMeasure �
     Measure.prod_restrict, smul_smul]
   rw [Measure.prod_prod, ENNReal.mul_inv (Or.inr (measure_ne_top _ _))
     (Or.inl (measure_ne_top _ _)), mul_comm]
+
+/-- **Two replicas as a pair.** The two coordinates of a sample of two replicas of the Gibbs measure
+`μ.tilted E` have the law `μ ⊗ μ`, tilted by the sum of the two energies. -/
+theorem map_pi_fin_two_tilted {S : Type*} [MeasurableSpace S] {μ : Measure S} [SFinite μ]
+    (E : S → ℝ) :
+    (Measure.pi fun _ : Fin 2 => μ.tilted E).map (fun σ => (σ 0, σ 1)) =
+      (μ.prod μ).tilted fun p => E p.1 + E p.2 :=
+  (measurePreserving_finTwoArrow (μ.tilted E)).map_eq.trans Measure.tilted_prod_tilted
 
 end MeasureTheory
 
