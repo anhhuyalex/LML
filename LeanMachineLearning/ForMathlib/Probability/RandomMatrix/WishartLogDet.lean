@@ -118,8 +118,8 @@ theorem tendsto_integral_abs_log_det_wishart_sub
     (h1 : ∀ k p, ∫ y, y ∂ν k p = 0) (h2 : ∀ k p, ∫ y, y ^ 2 ∂ν k p = 1)
     (h4 : ∀ k p, MemLp (fun y => y) 4 (ν k p))
     {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ k p, ∫ y, y ^ 4 ∂ν k p ≤ 3 + κ)
-    {α : ℝ} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
-    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 α))
+    {α : ℝ≥0} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
+    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 (α : ℝ)))
     {c : ℝ} (hc : 0 < c) :
     (∀ k, Integrable (fun y : m k × n k → ℝ => (Fintype.card (m k) : ℝ)⁻¹ *
         Real.log (c • (1 : Matrix (m k) (m k) ℝ) + (Fintype.card (n k) : ℝ)⁻¹ •
@@ -129,7 +129,6 @@ theorem tendsto_integral_abs_log_det_wishart_sub
         Real.log (c • (1 : Matrix (m k) (m k) ℝ) + (Fintype.card (n k) : ℝ)⁻¹ •
           (Matrix.of (fun i j => y (i, j)) * (Matrix.of (fun i j => y (i, j)))ᵀ)).det -
         ∫ x, Real.log (x + c) ∂marchenkoPastur α| ∂Measure.pi (ν k)) l (𝓝 0) := by
-  have := isProbabilityMeasure_marchenkoPastur hα
   let μ : ∀ k, (m k × n k → ℝ) → m k → ℝ := fun k y =>
     (isHermitian_smul_mul_transpose_ofReal (Fintype.card (n k) : ℝ)⁻¹ y).eigenvalues
   have hμ0 : ∀ k y i, 0 ≤ μ k y i := fun k y i => (posSemidef_wishart_ofReal y).eigenvalues_nonneg i
@@ -167,9 +166,10 @@ theorem tendsto_integral_abs_log_det_wishart_sub
       exact (mul_le_mul inv_mul_le_one inv_mul_le_one (by positivity) zero_le_one).trans_eq
         (one_mul 1)
   have hρ : ∀ᵐ x ∂marchenkoPastur α, |x| = x :=
-    (ae_mem_Icc_marchenkoPastur α).mono fun x hx => abs_of_nonneg hx.1
+    (ae_mem_Icc_zero_marchenkoPastur α).mono fun x hx => abs_of_nonneg hx.1
   have hρi : Integrable (fun x : ℝ => |x|) (marchenkoPastur α) :=
-    .of_bound (by fun_prop) ((1 + √α) ^ 2) ((ae_mem_Icc_marchenkoPastur α).mono fun x hx => by
+    .of_bound (by fun_prop) ((1 + √α) ^ 2)
+      ((ae_mem_Icc_zero_marchenkoPastur α).mono fun x hx => by
       rw [Real.norm_eq_abs, abs_abs, abs_of_nonneg hx.1]; exact hx.2)
   have hlog : Continuous fun x : ℝ => Real.log (|x| + c) :=
     Continuous.log (by fun_prop) fun x => (add_pos_of_nonneg_of_pos (abs_nonneg x) hc).ne'
@@ -215,9 +215,11 @@ theorem tendsto_integral_log_det_wishart
           (Matrix.of (fun i j => y (i, j)) * (Matrix.of (fun i j => y (i, j)))ᵀ)).det
         ∂Measure.pi (ν k)) l
       (𝓝 (-(1 + Real.log q + lam * q - α⁻¹ * Real.log (1 + α * q)))) := by
+  lift α to ℝ≥0 using hα.le
+  rw [NNReal.coe_pos] at hα
   obtain ⟨hi, h⟩ := tendsto_integral_abs_log_det_wishart_sub h1 h2 h4 hκ hmom hα hN hratio
     (neg_pos.2 hlam)
-  rw [show -(1 + Real.log q + lam * q - α⁻¹ * Real.log (1 + α * q))
+  rw [show -(1 + Real.log q + lam * q - (α : ℝ)⁻¹ * Real.log (1 + α * q))
       = ∫ x, Real.log (x + -lam) ∂marchenkoPastur α by
     rw [integral_log_add_marchenkoPastur hα (neg_pos.2 hlam) hq (by linear_combination -heq)]
     ring]

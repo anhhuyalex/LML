@@ -205,4 +205,31 @@ theorem binEntropy_eq_iInf_mul_add_log_two_mul_cosh {t : ℝ} (ht : |t| ≤ 1) :
           have := Real.log_le_sub_one_of_pos (show 0 < ε + 1 by linarith)
           linarith
 
+/-- Every number below the rate `log 2 - H ((1 + t) / 2)` of independent signs is below the bound
+`θ t - log cosh θ` of Chernoff for some slope `θ`, which is nonnegative for `t ≥ 0`. -/
+theorem exists_nonneg_lt_mul_sub_log_cosh {t a : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ 1)
+    (h : a < Real.log 2 - Real.binEntropy ((1 + t) / 2)) :
+    ∃ θ, 0 ≤ θ ∧ a < θ * t - Real.log (Real.cosh θ) := by
+  rw [binEntropy_eq_iInf_mul_add_log_two_mul_cosh (abs_le.2 ⟨by linarith, ht⟩), lt_sub_comm] at h
+  obtain ⟨y, hy⟩ := exists_lt_of_ciInf_lt h
+  rw [Real.log_mul two_ne_zero (Real.cosh_pos y).ne'] at hy
+  refine ⟨|y|, abs_nonneg y, ?_⟩
+  rw [Real.cosh_abs]
+  linarith [mul_le_mul_of_nonneg_right (neg_abs_le y) ht0]
+
+/-- The rate `log 2 - H ((1 + t) / 2)` of independent signs is at most `t ^ 2`: a relative entropy
+is at most the corresponding `χ²`-distance. -/
+theorem log_two_sub_binEntropy_le_sq {t : ℝ} (ht : |t| ≤ 1) :
+    Real.log 2 - Real.binEntropy ((1 + t) / 2) ≤ t ^ 2 := by
+  have h (p : ℝ) (hp : 0 ≤ p) : p * (Real.log 2 + Real.log p) ≤ p * (2 * p - 1) := by
+    rcases hp.eq_or_lt with rfl | hp
+    · simp
+    · rw [← Real.log_mul two_ne_zero hp.ne']
+      exact mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos (by positivity)) hp.le
+  obtain ⟨h1, h2⟩ := abs_le.1 ht
+  have h3 := h ((1 + t) / 2) (by linarith)
+  have h4 := h (1 - (1 + t) / 2) (by linarith)
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog, Real.negMulLog]
+  linarith
+
 end Real

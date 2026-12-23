@@ -4975,6 +4975,270 @@ $\mathbb Ee^{z^2/2}=\infty$. So $\mathbb EZ^2$ grows faster than every exponenti
 not. The theorem gives the limit only; it gives no rate and no fluctuation.
 \end{remark}
 
+\section{Dense associative memories: exponential and polynomial capacity}\label{sec:sg-tal:dense-memory}
+
+This section is not from Talagrand's book. The sources are Demircigil, Heusel, L\"owe, Upgang and Vermet
+(\emph{On a model of associative memory with huge storage capacity}, J. Stat. Phys. 168 (2017), arXiv 1702.01929) and
+Lucibello and M\'ezard (\emph{Exponential capacity of dense associative memories}, Phys. Rev. Lett. 132 (2024), arXiv
+2304.14964). Let $\xi^\mu\in\{-1,1\}^N$, $\mu\in\mathcal M$, be patterns with independent uniform signs, and let $F$ be a function on
+the line. The field of a configuration $\sigma$ at the site $i$ is
+\[
+\phi_i(\sigma)=\sum_\mu\Bigl(F\Bigl(\sum_{j\ne i}\xi^\mu_j\sigma_j+\xi^\mu_i\Bigr)-F\Bigl(\sum_{j\ne i}\xi^\mu_j\sigma_j-\xi^\mu_i\Bigr)\Bigr),
+\]
+and one update replaces $\sigma_i$ by the sign of $\phi_i(\sigma)$. For $F(x)=x^2$ this is the Hopfield model without
+self-interaction, up to a factor. The start for the pattern $\nu$ is $d^\nu_j\xi^\nu_j$, where the signs $d$ are random or fixed and
+independent of the patterns. An error is a pair $(\nu,i)$ for which the updated neuron is not $\xi^\nu_i$. We write
+$I(m)=\log2-H(\frac{1+m}2)$, where $H$ is the binary entropy.
+
+\begin{lemma}[Symmetric variables with a truncation]\label{lem:sg-tal:dam-bernstein}
+  \lean{ProbabilityTheory.integral_indicator_abs_le_eq_zero_of_identDistrib_neg, ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_of_symmetric}
+  \leanok
+\talsource{not in the book}
+Let $X_1,\dots,X_n$ be independent and let every $X_i$ have the law of $-X_i$. For $B,\varepsilon\ge0$
+\[
+\mathbb P\Bigl(\sum_iX_i\ge\varepsilon\Bigr)\le\sum_i\mathbb P(|X_i|>B)
++\exp\Bigl(-\frac{\varepsilon^2}{2\bigl(\sum_i\mathbb E X_i^2\mathbf 1_{|X_i|\le B}+B\varepsilon/3\bigr)}\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+Outside the event that some $|X_i|>B$, the sum is $\sum_iX_i\mathbf 1_{|X_i|\le B}$. These variables are independent, they are bounded by
+$B$, and they have mean zero by symmetry. Bernstein's inequality gives the second term.
+\end{proof}
+
+\begin{theorem}[Errors of one update, for every interaction function]\label{thm:sg-tal:dam-general}
+  \lean{SpinGlasses.interactionField, SpinGlasses.interactionField_def, SpinGlasses.interactionField_sq, SpinGlasses.measureReal_pi_sum_interaction_ge_le, SpinGlasses.measureReal_mul_interactionField_nonpos_le, SpinGlasses.measureReal_exists_mul_interactionField_nonpos_le, SpinGlasses.measureReal_exists_sign_interactionField_ne_le}
+  \leanok
+  \uses{lem:sg-tal:dam-bernstein}
+\talsource{not in the book}
+Let $F$ be measurable, let $G(x)=F(x+1)-F(x-1)$, and let $S_i=\sum_{j\ne i}\varepsilon_j$ with independent uniform signs $\varepsilon_j$. Let
+$A$ be a finite set of pairs $(\nu,i)$. Suppose that $G(\sum_{j\ne i}d^\nu_j)\ge s>0$ for all pairs in $A$, almost surely, and that
+$\mathbb P(|G(S_i)|>B)\le\tau$ and $\mathbb E\,G(S_i)^2\mathbf 1_{|G(S_i)|\le B}\le v$ for all $i$, with $B>0$. Then the probability of an
+error in $A$ is at most
+\[
+|A|\Bigl(|\mathcal M|\tau+\exp\Bigl(-\frac{s^2}{2(|\mathcal M|v+Bs/3)}\Bigr)\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+Fix $(\nu,i)\in A$, the signs $d$ and the pattern $\xi^\nu$, and let $\sigma_j=d^\nu_j\xi^\nu_j$. Since
+$F(h+a)-F(h-a)=aG(h)$ for a sign $a$, the term $\mu=\nu$ of $\xi^\nu_i\phi_i(\sigma)$ is $G(\sum_{j\ne i}d^\nu_j)\ge s$. An error needs
+$-\xi^\nu_i\sum_{\mu\ne\nu}\xi^\mu_iG(\sum_{j\ne i}\xi^\mu_j\sigma_j)\ge s$. The terms are independent. Each one is odd in $\xi^\mu_i$, so it is
+symmetric. The absolute value of a term has the law of $|G(S_i)|$, because $(\xi^\mu_j\sigma_j)_j$ has the law of $\xi^\mu$.
+Lemma~\ref{lem:sg-tal:dam-bernstein} gives the bound for one pair. The sum over $A$ is the union bound.
+\end{proof}
+
+\begin{theorem}[Exponential interaction]\label{thm:sg-tal:dam-exponential}
+  \lean{SpinGlasses.measureReal_exists_interactionField_exp_le, SpinGlasses.tendsto_measureReal_exists_sign_interactionField_exp, SpinGlasses.tendsto_measureReal_exists_mem_sign_interactionField_exp_of_card_flips_le, SpinGlasses.tendsto_measureReal_exists_sign_interactionField_exp_of_card_flips_le, SpinGlasses.tendsto_measureReal_exists_sign_interactionField_exp_self, Real.exists_nonneg_lt_mul_sub_log_cosh, Real.log_two_sub_binEntropy_le_sq}
+  \leanok
+  \uses{thm:sg-tal:dam-general}
+\talsource{not in the book}
+Let $F(x)=e^{\lambda x}$ and $N\to\infty$.
+\begin{enumerate}
+\item Let $\lambda>0$, $|\mathcal M|\le e^{aN}$, $|A|\le e^{gN}$ and $\sum_jd^\nu_j\ge mN$ for the patterns in $A$. If
+$a+g<\theta_1m-\log\cosh\theta_1$ for some $\theta_1\ge0$, and $a<\theta_2m-\log\cosh\theta_2$ for some $\theta_2\in[0,2\lambda]$, then the
+probability of an error in $A$ tends to zero.
+\item Let $\lambda\ge\frac12$, $\rho\in[0,\frac12]$, let at most $\rho N$ signs $d^\nu_j$ be $-1$ for every $\nu$, and let
+$|\mathcal M|\le e^{aN}$. If $2a<\log2-H(\rho)=I(1-2\rho)$, then all patterns are restored by one update, with probability tending to one.
+\item Let $\lambda\ge\frac12$ and $|\mathcal M|\le e^{aN}$ with $a<\frac12\log2$. Then all patterns are fixed points, with probability tending to
+one.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) Here $G(x)=ce^{\lambda x}$ with $c=2\sinh\lambda$. Take $x<m$ such that both inequalities hold with $x$ in the place of $m$, and
+$B=ce^{\lambda xN}$. Then $|G(S_i)|>B$ means $S_i>xN$, and $\tau=e^{-N(\theta_1x-\log\cosh\theta_1)}$ by Chernoff's bound. On $S_i\le xN$ we have
+$e^{2\lambda(S_i-xN)}\le e^{\theta_2(S_i-xN)}$, because $\theta_2\le2\lambda$. So $v=B^2e^{-N(\theta_2x-\log\cosh\theta_2)}$. The signal is at least
+$s=rB$ with $r=e^{\lambda((m-x)N-1)}$. For large $N$ we have $|\mathcal M|v\le rB^2$, and the exponent in
+Theorem~\ref{thm:sg-tal:dam-general} is at least $\frac{r^2B^2}{2(rB^2+rB^2/3)}=\frac38r$. The probability is at most
+$e^{(a+g)N}e^{-N(\theta_1x-\log\cosh\theta_1)}+e^{gN-\frac38r}\to0$, since $r$ grows exponentially.
+
+(2) Let $m=1-2\rho$. We have $\sum_jd^\nu_j=N-2\#\{j:d^\nu_j=-1\}\ge mN$ and $\sup_{\theta\ge0}(\theta m-\log\cosh\theta)=I(m)=\log2-H(\rho)$. Choose
+$g>a$ with $a+g<I(m)$. For large $N$ all pairs are at most $Ne^{aN}\le e^{gN}$. This gives $\theta_1$. For the other condition take
+$\theta_2=m\le1\le2\lambda$. Since $\cosh m\le e^{m^2/2}$, we have $\theta_2m-\log\cosh\theta_2\ge\frac{m^2}2\ge\frac12I(m)>a$. The bound
+$I(m)\le m^2$ is Jensen's inequality for the logarithm: $I(m)=\sum_\pm\frac{1\pm m}2\log(1\pm m)\le\log(1+m^2)$.
+
+(3) is (2) with $\rho=0$ and $d=1$.
+\end{proof}
+
+\begin{remark}[A gap in the published proof]\label{rem:sg-tal:dam-gap}
+  \lean{SpinGlasses.log_two_sub_binEntropy_lt_and_lt_log_two_div_two}
+  \leanok
+\talsource{not in the book}
+Theorem~1.3 of Demircigil et al.\ is (2) for $\lambda=1$. Their proof takes $\beta_o$ with $I(\beta_o)=\alpha$ and $\beta<\beta_o$ close to
+$\beta_o$, and it needs $\alpha+\beta<1-2\rho$. The printed argument is $\alpha+\beta_o=\alpha+I(\alpha)\le2\alpha\le I(1-2\rho)\le1-2\rho$. It
+replaces $\beta_o=I^{-1}(\alpha)$ by $I(\alpha)$. The inequality is false near the threshold. For $\rho=0$ and $\alpha=\frac13<\frac12\log2$ we have
+$I(\frac23)=\frac16\log\frac{5^5}{3^6}<\frac13$. So $\beta_o>\frac23$ and $\alpha+\beta_o>1$. The statement of the theorem is correct. The proof above
+does not need the inequality, because it uses the second moment of the bounded terms and not only their maximum.
+\end{remark}
+
+\begin{theorem}[Polynomial interaction]\label{thm:sg-tal:dam-polynomial}
+  \lean{SpinGlasses.mul_pow_le_pow_sub_pow, SpinGlasses.abs_pow_sub_pow_le_mul_pow, SpinGlasses.measureReal_exists_sign_interactionField_polynomial_le, SpinGlasses.tendsto_measureReal_exists_sign_interactionField_of_polynomial, SpinGlasses.tendsto_measureReal_exists_sign_interactionField_pow, SpinGlasses.tendsto_measureReal_exists_sign_interactionField_max_pow}
+  \leanok
+  \uses{thm:sg-tal:dam-general}
+\talsource{not in the book}
+Let $k\ge1$, $K>0$, and let $F$ be measurable with $F(x+1)-F(x-1)\ge Kx^k$ for $x\ge1$ and $|F(x+1)-F(x-1)|\le K(|x|+1)^k$ for all $x$. The
+functions $x^{k+1}$ and $\max(x,0)^{k+1}$ satisfy this with $K=2(k+1)$. Let $m>0$, $c>0$, and let $\sum_jd^\nu_j\ge mN$ for the
+patterns in $A$. If
+\[
+|\mathcal M|\le\frac{N^k}{c\log N},\qquad|A|\le N^b,\qquad c\,m^{2k}>2b\,(2k-1)!!,
+\]
+then the probability of an error in $A$ tends to zero as $N\to\infty$.
+\end{theorem}
+\begin{proof}
+Let $u=N^{-1/4}$, so $u^4N=1$, and $B=K(uN+1)^k$. If $|G(S_i)|>B$, then $|S_i|>uN$, and $\tau=2e^{-Nu^2/2}=2e^{-\sqrt N/2}$. Either $|S_i|\ge1/u$, and
+then $|S_i|+1\le(1+u)|S_i|$, or $|S_i|+1\le1+1/u$. With Khintchine's inequality $\mathbb E S_i^{2k}\le(2k-1)!!N^k$ this gives
+\[
+v=K^2\bigl((1+u)^{2k}(2k-1)!!\,N^k+(1+1/u)^{2k}\bigr)=K^2N^k\bigl((1+u)^{2k}(2k-1)!!+(u+u^2)^{2k}\bigr).
+\]
+The signal is at least $s=K(mN-1)^k=KN^k(m-u^4)^k$, and $B=KN^k(u+u^4)^k$. Divide the numerator and the denominator of the exponent
+$\frac{s^2}{2(|\mathcal M|v+Bs/3)}$ by $K^2N^{2k}$ and use $|\mathcal M|N^{-k}\le\frac1{c\log N}$. The exponent is at least $q_N\log N$ with
+\[
+q_N=\frac{(m-u^4)^{2k}}{2\bigl(c^{-1}((1+u)^{2k}(2k-1)!!+(u+u^2)^{2k})+\frac{\log N}3(u+u^4)^k(m-u^4)^k\bigr)}
+\longrightarrow\frac{c\,m^{2k}}{2(2k-1)!!}>b,
+\]
+because $u\log N\to0$ and $k\ge1$. So the bound of Theorem~\ref{thm:sg-tal:dam-general} is at most
+$2N^{b+k}e^{-\sqrt N/2}+N^{b-q_N}\to0$ for large $N$.
+
+For $F(x)=x^{k+1}$ the lower bound $(x+1)^{k+1}-(x-1)^{k+1}\ge2(k+1)x^k$, $x\ge1$, follows by induction together with
+$(x+1)^{k+1}+(x-1)^{k+1}\ge2x^{k+1}$. The upper bound is $|a^{k+1}-b^{k+1}|\le(k+1)|a-b|\max(|a|,|b|)^k$. The function $\max(x,0)^{k+1}$ has the same bounds.
+\end{proof}
+
+\begin{remark}[The constants]\label{rem:sg-tal:dam-polynomial-constants}
+\talsource{not in the book}
+For $n=k+1$, $m=1$ and $b=1$ the condition is $c>2(2n-3)!!$, the constant of Theorems~1.1(2) and~1.2(2) of Demircigil et al.\ for one
+pattern. For $b=n$ it is $c>2n(2n-3)!!$, for all patterns. Demircigil et al.\ state the first result for the dynamics of this section as
+Theorem~1.1, without a proof. They prove it for a dynamics in which the sums over the indices include equal indices.
+\end{remark}
+
+\subsection{The random energy model with a general large deviation function}\label{sec:sg-tal:dam-rem}
+
+\begin{theorem}[Free entropy]\label{thm:sg-tal:dam-rem}
+  \lean{ProbabilityTheory.measureReal_pi_le_log_sum_exp_le, ProbabilityTheory.tendsto_measureReal_le_log_sum_exp, ProbabilityTheory.tendsto_measureReal_log_sum_exp_lt, ProbabilityTheory.convexOn_of_tendsto_inv_mul_cgf, ProbabilityTheory.exists_isMinOn_div_mul_add, ProbabilityTheory.tendsto_measureReal_log_sum_exp_of_isMinOn}
+  \leanok
+\talsource{not in the book}
+Let $a_n\to\infty$, let $\mathcal K_n$ be nonempty finite sets with $\frac1{a_n}\log|\mathcal K_n|\to\alpha>0$, and let $x_i$, $i\in\mathcal K_n$, be
+independent with a law $\nu_n$ on the line. Let $D$ be an open interval that contains $[0,\lambda]$, $\lambda>0$. Suppose that for all $t\in D$ the
+integral $\int e^{a_ntx}\,d\nu_n$ is finite for large $n$ and $\frac1{a_n}\log\int e^{a_ntx}\,d\nu_n\to\Lambda(t)$, and that $\Lambda$ is
+differentiable on $D$. Then $h(\theta)=\frac\lambda\theta(\alpha+\Lambda(\theta))$ has a minimum on $(0,\lambda]$, and
+\[
+\frac1{a_n}\log\sum_ie^{a_n\lambda x_i}\longrightarrow\min_{0<\theta\le\lambda}\frac\lambda\theta\bigl(\alpha+\Lambda(\theta)\bigr)
+\]
+in probability.
+\end{theorem}
+\begin{proof}
+\emph{The minimum.} $\Lambda(0)=0$, and $\Lambda$ is continuous. So $h$ is continuous on $(0,\lambda]$ and tends to $\infty$ at zero.
+
+\emph{Upper bound.} For $\theta\in(0,\lambda]$ we have $(\sum_ie^{a_n\lambda x_i})^{\theta/\lambda}\le\sum_ie^{a_n\theta x_i}$. By Markov's inequality the
+probability that the free entropy is at least $h(\theta)+\varepsilon$ is at most
+$|\mathcal K_n|\int e^{a_n\theta x}\,d\nu_n\,e^{-a_n\frac\theta\lambda(h(\theta)+\varepsilon)}=e^{-a_n(\frac{\theta\varepsilon}\lambda+o(1))}$.
+
+\emph{Lower bound.} Let $\theta\in D$ and $J(\theta)=\theta\Lambda'(\theta)-\Lambda(\theta)<\alpha$. Let $J(\theta)<r<\alpha$ and $v<\Lambda'(\theta)$. The lower
+bound of the G\"artner--Ellis theorem gives $\nu_n(v,\infty)\ge e^{-a_nr}$ for large $n$. The number of $i$ with $x_i\ge v$ is at least a
+quarter of its mean, except with probability $\exp(-\frac14|\mathcal K_n|\nu_n[v,\infty))\to0$. So the free entropy is at least $\alpha-r+\lambda v-o(1)$, with
+probability tending to one. It is at least $L(\theta)-\varepsilon$ with $L(\theta)=\alpha-J(\theta)+\lambda\Lambda'(\theta)$.
+
+\emph{The bounds agree.} Let $\theta_0$ be a minimum of $h$. We have $h'(\theta)=\frac\lambda{\theta^2}(J(\theta)-\alpha)$ and
+$L(\theta)-h(\theta)=(1-\frac\lambda\theta)(\alpha-J(\theta))$. So $J(\theta_0)\le\alpha$, with equality if $\theta_0<\lambda$. If $J(\theta_0)<\alpha$, then
+$\theta_0=\lambda$ and $L(\theta_0)=h(\theta_0)$. Let $J(\theta_0)=\alpha$. The function $\Lambda$ is a limit of convex functions, so it is convex, and its
+derivative is continuous. So $J$ is continuous, and $J(0)=0<\alpha$. Let $t\le\theta_0$ be the first point with $J(t)=\alpha$. Then
+$L(\theta)\to L(t)=h(t)\ge h(\theta_0)$ for $\theta\uparrow t$, and $J(\theta)<\alpha$ for these $\theta$.
+\end{proof}
+
+\begin{remark}[The source]\label{rem:sg-tal:dam-rem-source}
+\talsource{not in the book}
+Lucibello and M\'ezard, Appendix~A, find this limit with the methods of statistical physics, for energies with a density that has the rate
+function $s$. For $J(\lambda)<\alpha$ the minimum is at $\theta=\lambda$ and the limit is $\alpha+\Lambda(\lambda)$. Otherwise it is $\lambda\Lambda'(\theta)$ with
+$J(\theta)=\alpha$: the largest energy dominates. Their (A1) is printed as $\int_a^bp_N(\varepsilon)\,d\varepsilon\approx e^{-N\max_{[a,b]}s}$. It must be the
+minimum of $s$. For $p_N=N(0,1/N)$, $s(\varepsilon)=\varepsilon^2/2$ and $[a,b]=[0,1]$ the integral tends to $\frac12$, and the printed right side is
+$e^{-N/2}$.
+\end{remark}
+
+\begin{theorem}[The softmax weight of one more term]\label{thm:sg-tal:dam-rem-weight}
+  \lean{ProbabilityTheory.tendsto_measureReal_exp_div_add_sum_exp_le, ProbabilityTheory.exists_pos_forall_mul_add_lt, ProbabilityTheory.tendsto_measureReal_le_exp_div_add_sum_exp}
+  \leanok
+  \uses{thm:sg-tal:dam-rem}
+\talsource{not in the book}
+In the setting of Theorem~\ref{thm:sg-tal:dam-rem} let $s_n\to m$ and $w_n=\frac{e^{a_n\lambda s_n}}{e^{a_n\lambda s_n}+\sum_ie^{a_n\lambda x_i}}$.
+\begin{enumerate}
+\item If $\alpha<\theta m-\Lambda(\theta)$ for some $\theta\in(0,\lambda]$, then $\mathbb P(w_n\le1-e^{-ca_n})\to0$ for every $c<\lambda m-h(\theta)$. This needs the
+limit $\Lambda$ at the point $\theta$ only.
+\item If $\theta m-\Lambda(\theta)<\alpha$ for all $\theta\in(0,\lambda]$, then there is $c>0$ with $\mathbb P(w_n\ge e^{-ca_n})\to0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The condition $\alpha<\theta m-\Lambda(\theta)$ is $h(\theta)<\lambda m$. Let $Z=\sum_ie^{a_n\lambda x_i}$. (1) If $w_n\le1-e^{-ca_n}$, then
+$Z\ge e^{a_n\lambda s_n-ca_n}$, and the free entropy is at least $\lambda s_n-c$. The limit $\lambda m-c$ is larger than $h(\theta)$, and the upper bound of
+Theorem~\ref{thm:sg-tal:dam-rem} applies. (2) The minimum of $h$ is larger than $\lambda m$. If $w_n\ge e^{-ca_n}$, then $Z\le e^{a_n\lambda s_n+ca_n}$, and the free
+entropy is at most $\lambda s_n+c$. For $\lambda m+c<\min h$ this has probability tending to zero.
+\end{proof}
+
+\begin{theorem}[The retrieval threshold]\label{thm:sg-tal:dam-retrieval}
+  \lean{SpinGlasses.integrable_exp_mul_map_overlap, SpinGlasses.cgf_map_overlap, SpinGlasses.tendsto_measureReal_softmaxWeight_le, SpinGlasses.tendsto_measureReal_le_softmaxWeight, SpinGlasses.tendsto_measureReal_softmaxWeight_le_rademacher, SpinGlasses.exists_tendsto_measureReal_le_softmaxWeight_rademacher, SpinGlasses.tendsto_measureReal_softmaxWeight_le_of_iid, SpinGlasses.exists_tendsto_measureReal_le_softmaxWeight_of_iid, SpinGlasses.tendsto_measureReal_softmaxWeight_le_gaussian, SpinGlasses.exists_tendsto_measureReal_le_softmaxWeight_gaussian, ConvexOn.tendsto_of_forall_mem_dense, MeasureTheory.tendsto_measureReal_pi_prod_of_ae_infinitePi}
+  \leanok
+  \uses{thm:sg-tal:dam-rem-weight}
+\talsource{not in the book}
+Let $\xi^\mu$, $\mu\in\mathcal K$, have independent coordinates with a law $\eta$ on the line all of whose exponential moments are finite, and let
+$\frac1N\log|\mathcal K|\to\alpha>0$. Let $x$ be one more pattern, $\sigma$ a query, and
+$w=\frac{e^{\lambda\langle x,\sigma\rangle}}{e^{\lambda\langle x,\sigma\rangle}+\sum_\mu e^{\lambda\langle\xi^\mu,\sigma\rangle}}$. In each case below $w\to1$ in probability if
+$\alpha<\theta m-\Lambda(\theta)$ for some $\theta\in(0,\lambda]$, and $w\to0$ if $\alpha>\theta m-\Lambda(\theta)$ for all $\theta\in(0,\lambda]$, both with an
+exponential rate.
+\begin{enumerate}
+\item $x$ and $\sigma$ are fixed for every $N$, $\frac1N\langle x,\sigma\rangle\to m$ and $\frac1N\sum_j\log\int e^{\theta y\sigma_j}\,d\eta(y)\to\Lambda(\theta)$ on an open
+interval that contains $[0,\lambda]$, and $\Lambda$ is differentiable there.
+\item $\eta$ is the law of a uniform sign, $\sigma$ has signs, and $\frac1N\langle x,\sigma\rangle\to m$. Here $\Lambda=\log\cosh$.
+\item The pairs $(x_j,\sigma_j)$ are independent with a law $\varrho$ and independent of the other patterns, $m=\mathbb E x_1\sigma_1$ and
+$\Lambda(\theta)=\mathbb E\log\int e^{\theta y\sigma_1}\,d\eta(y)$, these means exist, and $\Lambda$ is differentiable.
+\item As in (3) with a standard Gaussian law $\eta$, and $\Lambda(\theta)=\frac{\theta^2}2\mathbb E\sigma_1^2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) For a fixed query the overlaps $\frac1N\langle\xi^\mu,\sigma\rangle$ are independent with the same law, and
+$\frac1N\log\mathbb Ee^{\theta\langle\xi^\mu,\sigma\rangle}=\frac1N\sum_j\log\int e^{\theta y\sigma_j}\,d\eta(y)$. Theorem~\ref{thm:sg-tal:dam-rem-weight} with $a_N=N$ applies.
+(2) $\log\cosh(\theta\sigma_j)=\log\cosh\theta$.
+(3) Let the pairs be the first $N$ terms of an infinite sequence. By the strong law of large numbers, for almost every sequence the
+overlap converges to $m$ and the averages converge to $\Lambda(\theta)$ for all $\theta$ in a countable dense set. The averages are convex in
+$\theta$ and $\Lambda$ is continuous, so they converge for all $\theta$. By (1) the conditional probability of the event tends to zero for almost every
+sequence. By dominated convergence its mean tends to zero.
+(4) $\log\int e^{ty}\,d\eta(y)=\frac{t^2}2$.
+\end{proof}
+
+\begin{remark}[Thresholds]\label{rem:sg-tal:dam-thresholds}
+\talsource{not in the book}
+The threshold is $\sup_{0<\theta\le\lambda}(\theta m-\Lambda(\theta))$. For Gaussian patterns and the query $\sigma=x$ we have $m=\mathbb E\sigma_1^2=1$, and it is
+$\lambda-\frac{\lambda^2}2$ for $\lambda\le1$ and $\frac12$ for $\lambda\ge1$. This is $\alpha_1(\lambda)$ in (D7) of Lucibello and M\'ezard. For patterns with signs and
+$\tanh\lambda\ge m$ it is $I(m)$. For the query $\sigma=x$ it is $\lambda-\log\cosh\lambda$. The threshold concerns one pattern, and it is the
+threshold for the softmax weight. The paper reads retrieval from the energy. The lower bound of the paper for the simultaneous retrieval
+of all patterns and its results on the size of the basins of attraction are not formalized.
+\end{remark}
+
+\subsection{The energy and the attention map}\label{sec:sg-tal:dam-attention}
+
+\begin{theorem}[Energy decrease]\label{thm:sg-tal:dam-attention}
+  \lean{SpinGlasses.attentionEnergy, SpinGlasses.attentionEnergy_def, SpinGlasses.attentionUpdate, SpinGlasses.attentionUpdate_def, SpinGlasses.hasFDerivAt_attentionEnergy, SpinGlasses.attentionUpdate_eq_self_iff, SpinGlasses.attentionEnergy_le_add, SpinGlasses.attentionEnergy_attentionUpdate_le, SpinGlasses.neg_le_attentionEnergy, SpinGlasses.summable_norm_sq_attentionUpdate_sub, SpinGlasses.tendsto_norm_attentionUpdate_sub, SpinGlasses.norm_attentionUpdate_sub_le, SpinGlasses.attention_eq_attentionUpdate}
+  \leanok
+\talsource{not in the book}
+Let $\xi^\mu$ be finitely many (at least one) points of a real inner product space and $\lambda>0$. Let
+$E(x)=\frac12\|x\|^2-\frac1\lambda\log\sum_\mu e^{\lambda\langle\xi^\mu,x\rangle}$, let $p_\mu(x)$ be the softmax weights of $\lambda\langle\xi^\mu,x\rangle$, and
+$T(x)=\sum_\mu p_\mu(x)\xi^\mu$.
+\begin{enumerate}
+\item The gradient of $E$ at $x$ is $x-T(x)$. So the fixed points of $T$ are the critical points of $E$.
+\item $E(T(x))\le E(x)-\frac12\|T(x)-x\|^2$.
+\item $\sum_k\|T^{k+1}(x)-T^k(x)\|^2<\infty$, so the lengths of the steps tend to zero.
+\item If $\|\xi^\mu\|\le C$ for all $\mu$, then $\|T(x)-\xi^\nu\|\le2C(1-p_\nu(x))$.
+\item In $\mathbb R^d$, $T(x)$ is the row of the attention map with the query $\lambda\sqrt d\,x$ and with the patterns as keys and values.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) is the derivative of the logarithm of the sum. (2) By Jensen's inequality
+\[
+\log\frac{\sum_\mu e^{\lambda\langle\xi^\mu,y\rangle}}{\sum_\mu e^{\lambda\langle\xi^\mu,x\rangle}}=\log\sum_\mu p_\mu(x)e^{\lambda\langle\xi^\mu,y-x\rangle}
+\ge\lambda\langle T(x),y-x\rangle.
+\]
+So $E(y)\le E(x)+\frac12(\|y\|^2-\|x\|^2)-\langle T(x),y-x\rangle$. For $y=T(x)$ the right side is $E(x)-\frac12\|y-x\|^2$.
+(3) With $C=\max_\mu\|\xi^\mu\|$ and the number $M$ of patterns, $E(x)\ge\frac12\|x\|^2-C\|x\|-\frac1\lambda\log M\ge-\frac12C^2-\frac1\lambda\log M$.
+Sum (2) over the steps.
+(4) $T(x)-\xi^\nu=\sum_{\mu\ne\nu}p_\mu(x)(\xi^\mu-\xi^\nu)$, and $\sum_{\mu\ne\nu}p_\mu(x)=1-p_\nu(x)$.
+(5) The scores of the attention map are $\langle\lambda\sqrt d\,x,\xi^\mu\rangle/\sqrt d$.
+\end{proof}
+
 \section{Errata and differences from the book: Volume~II, Chapter~10}\label{sec:sg-tal:hop-errata}
 
 The line numbers refer to \texttt{docs/SpinGlasses\_Talagrand\_lowtemp\_source\_text.md}. The statements of

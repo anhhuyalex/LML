@@ -118,6 +118,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.MinimaxLaplaceDuali
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneConcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.OrthantSeparation
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseDense
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseUniform
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PowerSeries
@@ -165,6 +166,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.TruncatedNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
+public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
@@ -178,6 +180,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexPr
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexSqrtBoundary
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
@@ -240,6 +243,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
+public import LeanMachineLearning.ForMathlib.Analysis.SumIntegralHalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
@@ -273,8 +277,13 @@ public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseLowerBound
 public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 public import LeanMachineLearning.ForMathlib.Data.Option.ElimAddIte
 public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
+public import LeanMachineLearning.ForMathlib.Dynamics.Consensus
 public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.Limit
+public import LeanMachineLearning.ForMathlib.Dynamics.MaximumPrinciple
+public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.Flow
+public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.PropagationOfChaos
+public import LeanMachineLearning.ForMathlib.Dynamics.SphereConsensus
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
@@ -351,6 +360,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityCli
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverageLocalLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConvex
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
@@ -361,6 +371,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMea
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpZero
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneCoupling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.UnitVectorField
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.Arithmetic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvNormMoment
@@ -551,6 +562,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateSection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PointCloudSignedIntegral
@@ -564,6 +576,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdCountableFactor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdSequenceSection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
@@ -804,6 +817,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.R
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
@@ -843,6 +857,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaG
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.WeakLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.KacChaos
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
@@ -1056,6 +1071,7 @@ public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribLimit
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
 public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
+public import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
@@ -1228,6 +1244,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Par
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricTruncatedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
@@ -1266,6 +1283,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityReso
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturAlmostSure
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceConcentration
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SymmetrizedGaussianMatrix
@@ -1529,6 +1547,11 @@ public import LeanMachineLearning.SequentialLearning.Means
 public import LeanMachineLearning.SequentialLearning.StationaryEnv
 public import LeanMachineLearning.SequentialLearning.StoppedHistory
 public import LeanMachineLearning.SequentialLearning.SumRewards
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.AttentionEnergy
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.ExponentialInteraction
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.InteractionFunction
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.PolynomialInteraction
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SoftmaxRetrieval
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.MeanField
 public import LeanMachineLearning.SpinGlasses.OverlapNotation
@@ -1997,6 +2020,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGa
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinApprox
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLocalMagnetizations
+public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKMagnetizationChaos
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKOldSpinCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKTAPEquation
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKTAPUniform

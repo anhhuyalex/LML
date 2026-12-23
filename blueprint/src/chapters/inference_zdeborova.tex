@@ -3991,19 +3991,28 @@ counting measure of its $M$ eigenvalues has Stieltjes transform $S(z)=\frac1M\op
 separate name is introduced for $\hat\Sigma$.
 
 \begin{definition}[The Marchenko--Pastur law]\label{def:inference-zk:marchenko-pastur}
-  \lean{ProbabilityTheory.marchenkoPastur, ProbabilityTheory.isProbabilityMeasure_marchenkoPastur}
+  \lean{TauCeti.Probability.marchenkoPastur, TauCeti.Probability.marchenkoPastur_eq_withDensity,
+        TauCeti.Probability.marchenkoPastur_zero, TauCeti.Probability.isProbabilityMeasure_marchenkoPastur}
   \leanok
 \zksource{Chapter 3, Exercise~3.1, items~2 and~4}
 For $\alpha>0$ and $\lambda_\pm=(1\pm\sqrt\alpha)^2$,
 \[\nu_\alpha(dx)=\max(1-\alpha^{-1},0)\,\delta_0(dx)+\frac{\sqrt{(\lambda_+-x)(x-\lambda_-)}}{2\pi\alpha x}\,
-\mathbf 1_{[\lambda_-,\lambda_+]}(x)\,dx .\]
-It is a probability measure.
+\mathbf 1_{[\lambda_-,\lambda_+]}(x)\,dx ,\]
+and $\nu_0=\delta_1$. It is a probability measure.
 \end{definition}
+
+\begin{remark}[The definition in Tau Ceti]\label{rem:inference-zk:marchenko-pastur-tauceti}
+The definition is the one of the Lean library Tau Ceti. There $\nu_\alpha$ is the atom at $0$ plus $x^{-1}$ times the
+semicircle law of centre $1+\alpha$ and variance $\alpha$, and the density above is a theorem. This form also covers
+$\alpha=0$, the limit of matrices with far fewer rows than columns, where the law is the point mass at $1$. The notes
+assume $\alpha>0$.
+\end{remark}
 
 \begin{theorem}[The Stieltjes transform of the Marchenko--Pastur law]\label{thm:inference-zk:mp-stieltjes}
   \uses{def:inference-zk:marchenko-pastur, thm:inference-zk:semicircle-stieltjes}
-  \lean{ProbabilityTheory.resolventTransform_marchenkoPastur,
-        ProbabilityTheory.sq_add_mul_add_one_eq_zero_marchenkoPastur,
+  \lean{ProbabilityTheory.resolventTransform_semicircleReal,
+        ProbabilityTheory.resolventTransform_marchenkoPastur,
+        TauCeti.Probability.resolventTransform_marchenkoPastur_quadratic_eq_zero,
         ProbabilityTheory.resolventTransform_marchenkoPastur_of_neg,
         ProbabilityTheory.tendsto_inv_pi_mul_im_resolventTransform_marchenkoPastur}
   \leanok
@@ -4017,16 +4026,14 @@ $0$ outside $[\lambda_-,\lambda_+]$) as $\varepsilon\to0$.
 \begin{proof}
   \leanok
   \uses{thm:inference-zk:semicircle-stieltjes, thm:inference-zk:stieltjes-pointwise}
-\emph{Step 1 (affine substitution).} With $x=1+\alpha+\sqrt\alpha\,t$ the continuous part is the semicircle density in $t$ divided
-by $x$.
-\emph{Step 2 (mass).} $\int\frac{\rho(t)\,dt}{1+\alpha+\sqrt\alpha t}=\min(1,\alpha^{-1})$ by
-Theorem~\ref{thm:inference-zk:semicircle-stieltjes} at $z=-(1+\alpha)/\sqrt\alpha$ (at the edge value when $\alpha=1$), so
-the total mass is one.
-\emph{Step 3 (transform).} Partial fractions,
-\[\frac1{x(x-z)}=\frac1z\Big(\frac1{x-z}-\frac1x\Big),\]
-reduce the continuous part to the semicircle transform at $w$; the atom contributes $-\max(1-\alpha^{-1},0)/z$.
-\emph{Step 4 (equation and real axis).} Substitute $p=\sqrt\alpha(zS+1)$ in the quadratic. For $\lambda<0$ the root with
-$|p|<1$ is $p=(-w-\sqrt{w^2-4})/2$.
+\emph{Step 1 (semicircle).} Let $\rho_{a,v}$ be the semicircle law of centre $a$ and variance $v>0$. By
+Theorem~\ref{thm:inference-zk:semicircle-stieltjes} and the substitution $x=a+\sqrt v\,t$, its Stieltjes transform at $z$ is
+$p/\sqrt v$, where $p$ is the root of $p^2+\frac{z-a}{\sqrt v}p+1=0$ with $|p|<1$.
+\emph{Step 2 (size bias).} By the definition of $\nu_\alpha$, $x\,\nu_\alpha(dx)=\rho_{1+\alpha,\alpha}(dx)$. The point $z$ is
+outside the support of $\nu_\alpha$: it is not $0$, and for $z\in[\lambda_-,\lambda_+]$ both roots $p$ have modulus one.
+Integrate $\frac x{x-z}=1+\frac z{x-z}$ against $\nu_\alpha$. This gives $p/\sqrt\alpha=1+zS(z)$ by Step~1.
+\emph{Step 3 (equation).} Substitute $p=\sqrt\alpha(zS+1)$ in the quadratic for $p$ and divide by $z$.
+\emph{Step 4 (negative real axis).} For $\lambda<0$ the root with $|p|<1$ is $p=(-w-\sqrt{w^2-4})/2$.
 \emph{Step 5 (inversion).} The atom contributes $\varepsilon/(x^2+\varepsilon^2)\to0$, and the density is continuous at $x\ne0$.
 \end{proof}
 
@@ -4082,16 +4089,46 @@ $\begin{pmatrix}0&Y\\Y^{\ast}&0\end{pmatrix}$ and the errors of its first $M$ ro
 Theorem~\ref{thm:inference-zk:stieltjes-continuity} gives the spectral measures.
 \end{proof}
 
-\begin{theorem}[Almost sure Marchenko--Pastur convergence]\label{thm:inference-zk:mp-almost-sure}
-\uses{thm:inference-zk:mp-convergence, thm:inference-zk:stieltjes-continuity}
+\begin{theorem}[Concentration of the resolvent trace for independent columns]\label{thm:inference-zk:resolvent-trace-concentration}
 \lean{Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le,
 ProbabilityTheory.measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le,
-ProbabilityTheory.ae_tendsto_normalizedResolventTrace_gram_sub_integral,
-ProbabilityTheory.ae_tendsto_trace_wishart_resolvent,
+ProbabilityTheory.ae_tendsto_normalizedResolventTrace_gram_sub_integral}
+\leanok
+\zksource{Chapter 3, Exercise~3.1}
+Let $X$ be a random complex $M\times N$ matrix with independent columns, $M\ge1$ and $N\ge1$. The columns may have any
+laws, the entries of one column may depend on each other, and no moments are assumed. For $c\in\mathbb R$ and
+$z\notin\mathbb R$ put $S(z)=\frac1M\operatorname{Tr}(c\,XX^{\ast}-z)^{-1}$. Then for every $t\ge0$
+\[\mathbb P\big(|S(z)-\mathbb ES(z)|\ge t\big)\le4\exp\Big(-\frac{t^2M^2(\operatorname{Im}z)^2}{8N}\Big).\]
+Now let $X_k$ be such matrices of size $M_k\times N_k$ on one probability space, with real scales $c_k$, and let $S_k(z)$
+be their traces. If $M_k/N_k\ge\delta>0$ for all large $k$ and $\sum_ke^{-aN_k}<\infty$ for every $a>0$, then for each
+$z\notin\mathbb R$ almost surely $S_k(z)-\mathbb ES_k(z)\to0$.
+\end{theorem}
+\begin{proof}
+\leanok
+\emph{Step 1 (one column).} Changing one column changes $c\,XX^{\ast}$ by a matrix of rank at most two. For Hermitian
+$A,B$, $|\operatorname{Tr}(A-z)^{-1}-\operatorname{Tr}(B-z)^{-1}|\le\operatorname{rank}(A-B)/|\operatorname{Im}z|$. So
+$S(z)$ changes by at most $2/(M|\operatorname{Im}z|)$.
+\emph{Step 2 (tail).} Apply McDiarmid's inequality for independent columns to the real and the imaginary part.
+\emph{Step 3 (almost sure).} For large $k$ the bound for $X_k$ is at most
+$4e^{-aN_k}$ with $a=t^2\delta^2(\operatorname{Im}z)^2/8$, which is summable. Apply the Borel--Cantelli lemma for a sequence
+of $t$ that tends to $0$.
+\end{proof}
+
+\begin{theorem}[Almost sure Marchenko--Pastur convergence]\label{thm:inference-zk:mp-almost-sure}
+\uses{def:inference-zk:marchenko-pastur, thm:inference-zk:mp-convergence}
+\lean{TauCeti.Probability.marchenkoPastur_ae,
+TauCeti.Probability.ae_tendsto_spectralMeasure_sampleCovariance_iff_tendsto_expected,
+ProbabilityTheory.tendsto_expectedCovarianceSpectralMeasure_of_tendsto_integral_norm,
+ProbabilityTheory.toFiniteMeasure_spectralMeasure_sampleCovariance_ofReal,
 ProbabilityTheory.ae_tendsto_empiricalFiniteMeasure_marchenkoPastur}
 \leanok
 \zksource{Chapter 3, Exercise~3.1}
-Put the matrices $X_k$ of size $M_k\times N_k$ on one probability space. Within each
+(a) \emph{One common law.} Let $(x_{ij})_{i,j\ge0}$ be independent real or complex variables with one common law,
+$\mathbb Ex_{ij}=0$ and $\mathbb E|x_{ij}|^2=1$. Let $M_N\ge1$ with $M_N/N\to\alpha>0$, and let $X_N$ be the
+$M_N\times N$ corner of the array. Then almost surely the empirical spectral measures of $X_NX_N^{\ast}/N$ converge
+weakly to $\nu_\alpha$.
+
+(b) \emph{Different laws.} Put real matrices $X_k$ of size $M_k\times N_k$ on one probability space. Within each
 matrix the entries are independent, with mean zero, variance one and uniformly bounded
 fourth moments. Assume $M_k/N_k\to\alpha>0$ and $\sum_k e^{-aN_k}<\infty$ for
 every $a>0$, as holds when $N_k\ge k$. Then almost surely the empirical spectral
@@ -4099,20 +4136,33 @@ measures for $X_k X_k^{\top}/N_k$ converge weakly to $\nu_\alpha$.
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:inference-zk:mp-convergence, thm:inference-zk:stieltjes-continuity}
-\emph{Step 1 (concentration).} Changing one column changes the Gram matrix by rank
-at most two. The rank bound on the resolvent trace gives a change of at most
-$2/(M_k|\operatorname{Im}z|)$ for the normalized trace. This estimate holds for complex
-data and any real scale of the Gram matrix. For each fixed nonreal $z$ and positive
-deviation threshold, McDiarmid's inequality for the independent columns bounds the tail
-probability by $4e^{-aN_k}$ for some $a>0$ and all large $k$.
+\uses{thm:inference-zk:mp-convergence}
+\emph{Part (a)} is proved in the library Tau Ceti: truncating the entries reduces the claim to bounded entries, for which
+the Stieltjes transform satisfies the Marchenko--Pastur equation up to an error that tends to zero almost surely.
 
-\emph{Step 2 (almost sure convergence).} Borel--Cantelli at thresholds $1/(r+1)$ shows
-that the trace minus its mean converges to zero almost surely. The means converge by
-Theorem~\ref{thm:inference-zk:mp-convergence}. Apply the almost sure Stieltjes continuity
-theorem, which uses a countable dense subset of the upper half plane, so the resulting
-probability-one event works for every bounded continuous test function.
+\emph{Part (b), Step 1 (concentration).} Let $F_k$ be the distribution function of the empirical spectral measure of
+$X_kX_k^{\top}/N_k$. Changing one row of $X_k$ changes this matrix by rank at most two, hence $F_k(x)$ by at most
+$2/M_k$. The rows are independent, so McDiarmid's inequality gives
+\[\mathbb P\big(|F_k(x)-\mathbb EF_k(x)|\ge t\big)\le2e^{-t^2M_k/2}.\]
+Since $M_k\ge\alpha N_k/2$ for large $k$, these bounds are summable. By Borel--Cantelli $F_k(x)-\mathbb EF_k(x)\to0$
+almost surely for each $x$, hence at all points of a countable dense set at once. Therefore the
+empirical spectral measures converge weakly to $\nu_\alpha$ almost surely if their expectations do.
+
+\emph{Step 2 (expectations).} For every bounded continuous $f$, Theorem~\ref{thm:inference-zk:mp-convergence} gives
+$\mathbb E\,|\int f\,d\mu_k-\int f\,d\nu_\alpha|\to0$, where $\mu_k$ is the empirical spectral measure. So
+$\mathbb E\int f\,d\mu_k\to\int f\,d\nu_\alpha$. The finitely many $k$ with $M_k=0$ do not matter.
 \end{proof}
+
+\begin{remark}[The two almost sure theorems]\label{rem:inference-zk:mp-almost-sure-tauceti}
+Part~(a) is a theorem of the Lean library Tau Ceti, and Exercise~3.1 with i.i.d.\ entries is a special case. Neither part
+contains the other. Part~(a) allows complex entries and needs only two moments, but the entries must have one common law
+and the matrices must be corners of one infinite array. Part~(b) is for real entries with bounded fourth moments. It
+allows a different law for each entry, and the matrices of different sizes may depend on each other in any way. The
+fourth moment enters part~(b) only through Theorem~\ref{thm:inference-zk:mp-convergence}. Step~1 of its proof, also from
+Tau Ceti, needs independent rows and no moments.
+Theorem~\ref{thm:inference-zk:resolvent-trace-concentration} is the corresponding statement for independent columns, for the
+Stieltjes transform in place of the distribution function.
+\end{remark}
 
 \begin{theorem}[The replica computation for Wishart matrices]\label{thm:inference-zk:wishart-replica}
   \uses{prop:inference-zk:rs-saddle, thm:inference-zk:mp-stieltjes}
@@ -4185,7 +4235,7 @@ Jensen's inequality, and the upper bound is the logarithm of the first claim.
 
 \begin{theorem}[The logarithmic potential of the Marchenko--Pastur law]\label{thm:inference-zk:mp-log-potential}
   \uses{def:inference-zk:marchenko-pastur, thm:inference-zk:mp-stieltjes}
-  \lean{ProbabilityTheory.ae_mem_Icc_marchenkoPastur, ProbabilityTheory.integral_log_add_marchenkoPastur}
+  \lean{TauCeti.Probability.ae_mem_Icc_zero_marchenkoPastur, ProbabilityTheory.integral_log_add_marchenkoPastur}
   \leanok
 \zksource{Chapter 3, Exercise~3.1}
 $\nu_\alpha$ is supported in $[0,(1+\sqrt\alpha)^2]$. For $c>0$ and $q>0$ the root of $\alpha cq^2+(c+1-\alpha)q=1$,
@@ -4296,11 +4346,12 @@ Nothing is claimed for $\lambda\ge0$. There is no analogue of (b) for the Wigner
 Item~2 asks for $\alpha<1$; the statements here hold for every $\alpha>0$, and item~4 is answered by the atom of mass
 $1-\alpha^{-1}$ at $0$ when $\alpha>1$: the $M\times M$ matrix has rank at most $N$. The $\pm$ in item~1 is resolved as for the
 Wigner matrix: the minus sign is correct at real $\lambda<0$.
-Theorem~\ref{thm:inference-zk:mp-almost-sure} allows the real entry laws to vary within
+Theorem~\ref{thm:inference-zk:mp-almost-sure}(b) allows the real entry laws to vary within
 and between matrices. The fourth-moment bound controls the mean, and the column-count
-summability makes the concentration estimate summable on the common probability space.
+summability, with the limit of $M_k/N_k$, makes the concentration estimate summable on the common probability space.
 These conditions cover the Gaussian case with one matrix for each column count.
-The simulations of items~3 and~4 and the complex version remain outside this result.
+Part~(a) covers i.i.d.\ entries with two moments, real or complex.
+The simulations of items~3 and~4 remain outside these results.
 \end{remark}
 
 \subsection*{4.1 The root of all cavity arguments}\label{sec:inference-zk:cavity-root}

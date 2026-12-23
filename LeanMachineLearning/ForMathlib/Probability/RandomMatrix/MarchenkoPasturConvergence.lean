@@ -32,7 +32,7 @@ the two traces differ by the explicit contribution `(M - N) / w` of the null spa
 open TauCeti.Probability
 
 open MeasureTheory Matrix Complex Filter Topology
-open scoped ComplexOrder
+open scoped ComplexOrder NNReal
 
 namespace ProbabilityTheory
 
@@ -304,20 +304,21 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filte
     (h1 : ∀ k q, ∫ y, y ∂ν k q = 0) (h2 : ∀ k q, ∫ y, y ^ 2 ∂ν k q = 1)
     (h4 : ∀ k q, MemLp (fun y => y) 4 (ν k q))
     {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ k q, ∫ y, y ^ 4 ∂ν k q ≤ 3 + κ)
-    {α : ℝ} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
-    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 α))
+    {α : ℝ≥0} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
+    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 (α : ℝ)))
     {z : ℂ} (hz : 0 < z.im) :
     Tendsto (fun k => ∫ y : m k × n k → ℝ, ‖(Fintype.card (m k) : ℂ)⁻¹ *
         (((Fintype.card (n k) : ℂ)⁻¹ • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
           (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace -
         resolventTransform (marchenkoPastur α) z‖ ∂(Measure.pi (ν k))) l (𝓝 0) := by
+  have hα0 : (0 : ℝ) < α := hα
   -- the square root of `z` in the upper half plane
   obtain ⟨w, hw, hwim⟩ := Complex.exists_sq_eq_and_im_pos hz.ne'
   have hz0 : z ≠ 0 := fun h => by simp [h] at hz
   set a : K → ℝ := fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k) with ha
   -- eventually both sides of the matrices are nonempty
   have hev : ∀ᶠ k in l, 0 < a k ∧ Nonempty (m k) ∧ Nonempty (n k) := by
-    filter_upwards [hratio.eventually (lt_mem_nhds hα)] with k hk
+    filter_upwards [hratio.eventually (lt_mem_nhds (NNReal.coe_pos.2 hα))] with k hk
     refine ⟨hk, Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_),
       Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_)⟩ <;> simp [ha, h] at hk
   set ζ : ℝ → ℂ := fun β => (z - 1 - β) / (√β : ℝ) with hζ
@@ -331,20 +332,18 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filte
     · obtain ⟨p, hp⟩ := hroot (a k) h
       exact ⟨p, fun _ => hp⟩
     · exact ⟨0, fun h' => absurd h' h⟩
-  obtain ⟨q, hq, hqim⟩ := hroot α hα
+  obtain ⟨q, hq, hqim⟩ := hroot α hα0
   have hqim' : 0 < (ζ α).im := by
     rw [hζim]
-    exact div_pos hz (Real.sqrt_pos.2 hα)
-  have hMP : ∀ β, 0 < β → ∀ r : ℂ, r ^ 2 + ζ β * r + 1 = 0 → 0 < r.im →
-      resolventTransform (marchenkoPastur β) z = (r / (√β : ℝ) - 1) / z := fun β hβ r hr hrim =>
-    resolventTransform_marchenkoPastur hβ hz0 hr
-      (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hr
-        (by rw [hζim]; exact div_pos hz (Real.sqrt_pos.2 hβ)) hrim)
+    exact div_pos hz (Real.sqrt_pos.2 hα0)
+  have hMP : resolventTransform (marchenkoPastur α) z = (q / (√α : ℝ) - 1) / z :=
+    resolventTransform_marchenkoPastur hα hz0 hq
+      (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hq hqim' hqim)
   -- the roots converge
   have hsqrt : Tendsto (fun k => √(a k)) l (𝓝 √α) := hratio.sqrt
   have hsqrtC : Tendsto (fun k => ((√(a k) : ℝ) : ℂ)) l (𝓝 (√α : ℝ)) :=
     (continuous_ofReal.tendsto _).comp hsqrt
-  have hαC : ((√α : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hα).ne'
+  have hαC : ((√α : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hα0).ne'
   have hζt : Tendsto (fun k => ζ (a k)) l (𝓝 (ζ α)) :=
     ((tendsto_const_nhds.sub ((continuous_ofReal.tendsto _).comp hratio)).div hsqrtC hαC)
   have hpt : Tendsto p l (𝓝 q) :=
@@ -374,7 +373,7 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filte
   filter_upwards [hev] with k ⟨hak, _, _⟩
   have hfl := integral_norm_trace_wishart_resolvent_sub_le (ν := ν k) (h1 k) (h2 k) (h4 k) hκ
     (hmom k) (α := a k) rfl hz hw hwim (hp k hak).1 (hp k hak).2
-  rw [hMP α hα q hq hqim]
+  rw [hMP]
   have hint := (integrable_trace_wishart_resolvent (m := m k) (n := n k) hz.ne'
     (Measure.pi (ν k))).sub (integrable_const (S k))
   refine (integral_mono_of_nonneg (Eventually.of_forall fun y => norm_nonneg _)
@@ -394,19 +393,18 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur {K : Type
     (h1 : ∀ k q, ∫ y, y ∂ν k q = 0) (h2 : ∀ k q, ∫ y, y ^ 2 ∂ν k q = 1)
     (h4 : ∀ k q, MemLp (fun y => y) 4 (ν k q))
     {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ k q, ∫ y, y ^ 4 ∂ν k q ≤ 3 + κ)
-    {α : ℝ} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
-    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 α))
+    {α : ℝ≥0} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
+    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 (α : ℝ)))
     {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
     Tendsto (fun k => ∫ y : m k × n k → ℝ,
         ‖∫ t, f t ∂(empiricalFiniteMeasure (isHermitian_smul_mul_transpose_ofReal
             ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues : Measure ℝ) - ∫ t, f t ∂marchenkoPastur α‖
       ∂(Measure.pi (ν k))) l (𝓝 0) := by
-  have := isProbabilityMeasure_marchenkoPastur hα
   refine tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv
     (P := fun k => Measure.pi (ν k)) _ (fun k i j => ?_) ?_ (fun z hz => ?_) hf hC
   · simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
     fun_prop
-  · filter_upwards [hratio.eventually (lt_mem_nhds hα)] with k hk
+  · filter_upwards [hratio.eventually (lt_mem_nhds (NNReal.coe_pos.2 hα))] with k hk
     exact Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => by simp [h] at hk)
   · simpa only [ofReal_inv, ofReal_natCast] using
       tendsto_integral_norm_trace_wishart_resolvent_sub h1 h2 h4 hκ hmom hα hN hratio hz

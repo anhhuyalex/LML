@@ -1,0 +1,239 @@
+\chapter{Ridge regression: power-law sums and deterministic equivalents}\label{chap:ridge}
+
+This chapter builds the deterministic tools behind the dimension-free theory of ridge regression and
+random-feature regression \cite{cheng2022dimension,misiakiewicz2024nonasymptotic,defilippis2024dimension}.
+In that theory the test error is close to an explicit function of the eigenvalues
+$\xi_1\ge\xi_2\ge\dots$ of the feature covariance. When $\xi_k=k^{-\alpha}$, every term of this
+function is a sum of the form
+\[
+  S(\kappa)=\sum_{k\ge1}\frac{k^{-a}}{(1+\kappa k^\alpha)^b},\qquad \kappa\downarrow0,
+\]
+and the learning rates are read off from the order of $S(\kappa)$.
+
+\medskip\noindent\textbf{What is and is not formalized.}
+Formalized: the order of $S(\kappa)$, with two-sided bounds, for all real exponents for which the
+series converges (Section~\ref{sec:ridge:powerlaw}). Every numbered statement below with a Lean name
+is proved in Lean. Not formalized: the effective regularization (the solution of the fixed-point
+equation for the ridge parameter), the deterministic equivalents of the resolvent, the test-error
+formulas, and the consequence for the published rate theorem in
+Remark~\ref{rmk:ridge:rate-theorem}, for which only a proof on paper is given.
+
+\section{Power-law sums}\label{sec:ridge:powerlaw}
+
+\subsection{Series and integrals without monotonicity}
+
+The usual integral test needs a monotone function. The function $x\mapsto x^{-a}$ decreases for
+$a>0$ and increases for $a<0$, and we want one argument for both. What matters is that the function
+changes by at most a constant factor between consecutive integers.
+
+\begin{proposition}[Comparison on cells]\label{prop:ridge:cells}
+\lean{summable_iff_integrableOn_Ioi_of_cell_ratio_le, integral_Ioi_le_mul_tsum_of_cell_ratio_le, tsum_le_mul_integral_Ioi_of_cell_ratio_le}
+\leanok
+Let $a\in\mathbb N$, $D\in\mathbb R$, and let $g$ be a measurable function that is nonnegative on
+$[a,\infty)$. Suppose that $g(x)\le D\,g(i)$ and $g(i)\le D\,g(x)$ for all integers $i\ge a$ and all
+$x\in[i,i+1)$. Then $\sum_{i\ge a}g(i)$ converges if and only if $g$ is integrable on $(a,\infty)$,
+and in that case
+\[
+  \int_a^\infty g\le D\sum_{i\ge a}g(i),\qquad \sum_{i\ge a}g(i)\le D\int_a^\infty g .
+\]
+\end{proposition}
+\begin{proof}\leanok
+Integrate $g\le D\,g(i)$ and $g(i)\le D\,g$ over $[i,i+1)$ and sum over $a\le i<a+n$. This gives both
+inequalities for the integral over $[a,a+n)$ and the partial sum of $n$ terms. All terms are
+nonnegative, so a bound on one side that is uniform in $n$ gives convergence on the other side; then
+let $n\to\infty$.
+\end{proof}
+
+\subsection{The kernel only fixes the cut-off}
+
+\begin{lemma}[The truncated integral]\label{lem:ridge:truncated-integral}
+\lean{Real.rpow_one_sub_le_mul_integral_rpow_neg, Real.one_le_mul_integral_rpow_neg, Real.integral_rpow_neg_le_of_lt_one, Real.integral_rpow_neg_le_of_one_lt, Real.integral_rpow_neg_one_mem_Icc}
+\leanok
+Let $a\in\mathbb R$, $X\ge1$ and $I_a(X)=\int_1^{1+X}x^{-a}\,dx$. Then
+\begin{enumerate}
+  \item $X^{1-a}\le2^{|a|+1}I_a(X)$ and $1\le2^{|a|+1}I_a(X)$;
+  \item $I_a(X)\le\frac{2^{1-a}}{1-a}X^{1-a}$ if $a<1$, and $I_a(X)\le\frac1{a-1}$ if $a>1$;
+  \item $\frac12(1+\log X)\le I_1(X)\le1+\log X$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}\leanok
+On $J=[\frac{1+X}2,1+X]$ we have $X\le2x$ and $x\le2X$, so $x^{-a}\ge2^{-|a|}X^{-a}$. Since $X\ge1$,
+$J\subset[1,1+X]$, and $J$ has length at least $X/2$. This gives the first inequality of (1). The
+second is the first at $X=1$, because $I_a$ is increasing. For (2) compute the integral:
+$I_a(X)=\frac{(1+X)^{1-a}-1}{1-a}$ for $a\neq1$, and use $1+X\le2X$ when $a<1$. For (3),
+$I_1(X)=\log(1+X)$. The upper bound is $1+X\le eX$. The lower bound is $eX\le(1+X)^2$, which holds
+because $(1+X)^2\ge4X$.
+\end{proof}
+
+\begin{theorem}[Power sums against a rescaled kernel]\label{thm:ridge:kernel}
+\lean{Real.mul_integral_le_sum_range_rpow_mul_kernel, Real.summable_rpow_mul_kernel, Real.tsum_rpow_mul_kernel_le_mul_integral}
+\leanok
+\uses{prop:ridge:cells, lem:ridge:truncated-integral}
+Let $a\in\mathbb R$, $0<\varepsilon\le1$, and let $h\ge0$ be a function on $(0,\infty)$.
+\begin{enumerate}
+  \item If $h\ge m$ on $(0,2]$, then for every integer $N\ge1/\varepsilon$
+  \[
+    \sum_{k=1}^Nk^{-a}h(\varepsilon k)\ \ge\ \frac m{2^{|a|}}\int_1^{1+1/\varepsilon}x^{-a}\,dx .
+  \]
+  \item If $h\le M$ on $(0,1]$ and $h(u)\le M u^{-q}$ for $u\ge1$, where $a+q>1$, then the series
+  converges and
+  \[
+    \sum_{k\ge1}k^{-a}h(\varepsilon k)\ \le\
+    M\Bigl(2^{|a|}+\frac{2^{a+q}\,2^{|a|+1}}{a+q-1}\Bigr)\int_1^{1+1/\varepsilon}x^{-a}\,dx .
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}\leanok
+Let $X=1/\varepsilon$. For $x\in[k,k+1)$, $k\ge1$, we have $k\le x\le2k$, so $x^{-a}$ and $k^{-a}$
+differ by at most the factor $2^{|a|}$, and Proposition~\ref{prop:ridge:cells} and its finite version
+apply to $x^{-a}$.
+
+(1) If $m<0$ the right-hand side is not positive. Otherwise keep only the terms $k\le\lceil X\rceil$.
+For them $\varepsilon k\le\varepsilon(X+1)\le2$, so $h(\varepsilon k)\ge m$, and
+$\sum_{k\le\lceil X\rceil}k^{-a}\ge2^{-|a|}\int_1^{1+\lceil X\rceil}x^{-a}dx$.
+
+(2) Split at $n=\lfloor X\rfloor$. For $k\le n$ we have $h(\varepsilon k)\le M$, and
+$\sum_{k\le n}k^{-a}\le2^{|a|}\int_1^{1+X}x^{-a}dx$. For $k>n$ we have $\varepsilon k\ge1$, so these
+terms add up to at most
+\[
+  M\varepsilon^{-q}\sum_{k>n}k^{-(a+q)}\le M\varepsilon^{-q}\,2^{a+q}\,\frac{X^{1-a-q}}{a+q-1}
+  =M\,\frac{2^{a+q}}{a+q-1}\,X^{1-a}.
+\]
+By Lemma~\ref{lem:ridge:truncated-integral}(1), $X^{1-a}\le2^{|a|+1}\int_1^{1+X}x^{-a}dx$.
+\end{proof}
+
+No monotonicity, continuity or measurability of $h$ is needed. The theorem therefore also covers
+kernels such as $h(u)=e^{-u^\alpha}$, which appear for gradient flow in place of ridge regression.
+
+\subsection{The three regimes}
+
+\begin{proposition}[Convergence, and $\kappa$ bounded below]\label{prop:ridge:summable}
+\lean{Real.summable_rpow_neg_div_one_add_mul_rpow_iff, Real.tsum_rpow_div_mem_Icc_mul_rpow_neg}
+\leanok
+Let $\alpha\ge0$, $\kappa>0$ and $a,b\in\mathbb R$. The series $S(\kappa)$ converges if and only if
+$a+\alpha b>1$. In that case, with $Z=\sum_{k\ge1}k^{-(a+\alpha b)}$,
+\[
+  (1+\kappa^{-1})^{-|b|}\,\kappa^{-b}Z\ \le\ S(\kappa)\ \le\ (1+\kappa^{-1})^{|b|}\,\kappa^{-b}Z .
+\]
+\end{proposition}
+\begin{proof}\leanok
+Since $k^\alpha\ge1$, we have $\kappa k^\alpha\le1+\kappa k^\alpha\le(1+\kappa^{-1})\kappa k^\alpha$.
+Raise this to the power $-b$, multiply by $k^{-a}$ and sum.
+\end{proof}
+
+\begin{theorem}[Order of power-law sums]\label{thm:ridge:regimes}
+\lean{Real.mul_integral_le_tsum_rpow_div, Real.tsum_rpow_div_le_mul_integral, Real.exists_tsum_rpow_div_mem_Icc_of_lt_one, Real.exists_tsum_inv_div_mem_Icc, Real.exists_tsum_rpow_div_mem_Icc_of_one_lt}
+\leanok
+\uses{thm:ridge:kernel, lem:ridge:truncated-integral, prop:ridge:summable}
+Let $\alpha>0$ and $a,b\in\mathbb R$ with $a+\alpha b>1$. There are constants $0<c\le C$, which
+depend only on $a,b,\alpha$, such that for all $0<\kappa\le1$
+\[
+  c\,R(\kappa)\le\sum_{k\ge1}\frac{k^{-a}}{(1+\kappa k^\alpha)^b}\le C\,R(\kappa),\qquad
+  R(\kappa)=\begin{cases}\kappa^{(a-1)/\alpha},&a<1,\\ 1+\log(1/\kappa),&a=1,\\ 1,&a>1.\end{cases}
+\]
+\end{theorem}
+\begin{proof}\leanok
+Apply Theorem~\ref{thm:ridge:kernel} with $h(u)=(1+u^\alpha)^{-b}$, $\varepsilon=\kappa^{1/\alpha}$
+and $q=\alpha b$. The hypotheses hold with $m=(1+2^\alpha)^{-|b|}$ and $M=2^{|b|}$: on $(0,2]$ the
+number $1+u^\alpha$ lies in $[1,1+2^\alpha]$, on $(0,1]$ it lies in $[1,2]$, and for $u\ge1$ it lies
+in $[u^\alpha,2u^\alpha]$. So $S(\kappa)$ has the order of $I_a(\kappa^{-1/\alpha})$, and
+Lemma~\ref{lem:ridge:truncated-integral} evaluates it.
+\end{proof}
+
+The condition $a+\alpha b>1$ is necessary by Proposition~\ref{prop:ridge:summable}. If $a\le1$ it
+forces $b>0$. The exponent $b$ may be negative when $a>1$.
+
+\begin{proposition}[Truncated sums]\label{prop:ridge:truncated}
+\lean{Real.mul_integral_le_sum_range_rpow_div, Real.sum_range_rpow_div_mem_Icc}
+\leanok
+\uses{thm:ridge:kernel}
+Let $\alpha>0$, $a,b\in\mathbb R$, $0<\kappa\le1$ and $N\in\mathbb N$.
+\begin{enumerate}
+  \item If $\kappa N^\alpha\ge1$, then
+  $\sum_{k=1}^N\frac{k^{-a}}{(1+\kappa k^\alpha)^b}\ge
+  \frac{1}{2^{|a|}(1+2^\alpha)^{|b|}}\int_1^{1+\kappa^{-1/\alpha}}x^{-a}\,dx$.
+  \item If $\kappa N^\alpha\le1$, then $\sum_{k=1}^N\frac{k^{-a}}{(1+\kappa k^\alpha)^b}$ and
+  $\sum_{k=1}^Nk^{-a}$ agree up to the factor $2^{|b|}$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}\leanok
+(1) is Theorem~\ref{thm:ridge:kernel}(1). In (2) all denominators lie between $1$ and $2$ before they
+are raised to the power $b$.
+\end{proof}
+
+The constants do not depend on $N$. In dimension $N$ the sum therefore has the order of the infinite
+sum as soon as $a+\alpha b>1$ and $\kappa N^\alpha\ge1$: the lower bound is (1), and the upper bound
+is that of the series, because the terms are nonnegative.
+
+\subsection{Sums over the spectrum, and the critical case in the literature}
+
+\begin{lemma}\label{lem:ridge:spectrum}
+\lean{Real.rpow_neg_div_rpow_neg_add_rpow}
+\leanok
+For $x>0$, $\nu\ge0$ and $p,\alpha,\gamma\in\mathbb R$,
+$\displaystyle\frac{x^{-p}}{(x^{-\alpha}+\nu)^\gamma}=\frac{x^{-(p-\alpha\gamma)}}{(1+\nu x^\alpha)^\gamma}$.
+\end{lemma}
+\begin{proof}\leanok
+Factor $x^{-\alpha}$ out of $x^{-\alpha}+\nu$.
+\end{proof}
+
+By the lemma, $\sum_kk^{-p}(k^{-\alpha}+\nu)^{-\gamma}$ converges for $\nu>0$ exactly when $p>1$, and
+for $0<\nu\le1$ it has the order $\nu^{(p-1)/\alpha-\gamma}$ if $p-\alpha\gamma<1$, the order
+$1+\log(1/\nu)$ if $p-\alpha\gamma=1$, and the order $1$ if $p-\alpha\gamma>1$.
+
+\begin{proposition}[The logarithm is present]\label{prop:ridge:critical}
+\lean{Real.not_isBigO_one_tsum_rpow_div_rpow_add_rpow}
+\leanok
+\uses{thm:ridge:regimes, lem:ridge:spectrum}
+Let $\alpha,\gamma>0$. Then
+$\sum_{k\ge1}k^{-(1+\alpha\gamma)}(k^{-\alpha}+\nu)^{-\gamma}$ is not $O(1)$ as $\nu\downarrow0$.
+\end{proposition}
+\begin{proof}\leanok
+By Lemma~\ref{lem:ridge:spectrum} the sum is $\sum_kk^{-1}(1+\nu k^\alpha)^{-\gamma}$, which is at
+least $c(1+\log(1/\nu))$ by Theorem~\ref{thm:ridge:regimes}.
+\end{proof}
+
+\begin{remark}[A missing logarithm in the source]\label{rmk:ridge:source-T}
+\uses{prop:ridge:critical}
+Appendix ``Derivation of the rates'' of \cite{defilippis2024dimension} uses
+$T^s_{\delta\gamma}(\nu)=\sum_{k\ge1}k^{-s-\delta\alpha}(k^{-\alpha}+\nu)^{-\gamma}$ for
+$s\in\{0,1\}$ and $0\le\delta\le\gamma$. It treats $s+\alpha(\delta-\gamma)<1$ and
+$s+\alpha(\delta-\gamma)>1$, and then states for all parameters that
+\[
+  T^s_{\delta\gamma}(\nu)=O\bigl(\nu^{\frac1\alpha[s-1+\alpha(\delta-\gamma)]\wedge0}\bigr).
+\]
+In the case of equality this is false. For $s=1$ and $\delta=\gamma$ the right-hand side is $O(1)$,
+and Proposition~\ref{prop:ridge:critical} says that the left-hand side is unbounded; the correct
+order is $1+\log(1/\nu)$. The strict cases agree with Theorem~\ref{thm:ridge:regimes}. Two smaller
+points: the series also needs $s+\delta\alpha>1$, which excludes $\delta=0$, and the sum should be
+split at $\nu^{-1/\alpha}$, not at $\nu^{1/\alpha}$.
+\end{remark}
+
+\begin{remark}[Consequence for the rate theorem; proof on paper only]\label{rmk:ridge:rate-theorem}
+\uses{thm:ridge:regimes}
+The critical case occurs in the application. With $\beta_{*,k}=k^{-(1+2\alpha r)/2}$ the bias in
+\cite{defilippis2024dimension} is
+\[
+  \mathsf B=\frac{\nu_2^2}{1-\Upsilon}\bigl(T^1_{2r,2}(\nu_2)+\chi(\nu_2)\,T^1_{2r+1,2}(\nu_2)\bigr),
+\]
+and $T^1_{2r,2}$ is critical at $r=1$, while $T^1_{2r+1,2}$ is critical at $r=\frac12$. The theorem
+on the excess risk rates states $\mathsf B=\Theta(n^{-\gamma_{\mathsf B}})$ for all $r>0$, in the
+case of zero noise. At $r=1$ this fails by a logarithm. Take $\lambda=n^{-(\ell-1)}$, $p=n^q$ with
+$0<\ell<\alpha$ and $q\ge\ell(\alpha+1)/\alpha$. Then
+$\frac\ell\alpha\wedge q\wedge1=\frac\ell\alpha$ and $\gamma_{\mathsf B}=2\ell$. The fixed-point
+equations can be written as
+\[
+  \nu_1=\tfrac{\nu_1}nT^0_{11}(\nu_2)+\tfrac\lambda n,\qquad
+  \nu_2=\tfrac{\nu_2}pT^0_{11}(\nu_2)+\nu_1 ,
+\]
+so $\nu_2\ge\nu_1\ge\lambda/n=n^{-\ell}$. They also give $T^0_{11}(\nu_2)<n$ and
+$T^0_{22}(\nu_2)\le T^0_{11}(\nu_2)=p(1-\nu_1/\nu_2)<p$. Hence $\chi\ge0$, and
+\[
+  0\le\Upsilon\le\tfrac pn\bigl(1-\tfrac{\nu_1}{\nu_2}\bigr)=\tfrac1nT^0_{11}(\nu_2)<1 .
+\]
+Therefore $\mathsf B\ge\nu_2^2T^1_{22}(\nu_2)$. If $\nu_2\ge1$, the first term of the series gives
+$\nu_2^2T^1_{22}(\nu_2)\ge\frac14$. If $\nu_2\le1$, Theorem~\ref{thm:ridge:regimes} gives
+$\nu_2^2T^1_{22}(\nu_2)\ge c\,\nu_2^2(1+\log(1/\nu_2))$, and $x\mapsto x^2(1+\log(1/x))$ increases on
+$(0,1]$. So $\mathsf B\ge c'n^{-2\ell}\log n$ for large $n$, which is not $O(n^{-2\ell})$. The
+exponent $\gamma_{\mathsf B}$ itself is not affected: the rate is correct up to a logarithm.
+\end{remark}
