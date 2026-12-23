@@ -128,6 +128,44 @@ theorem measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load {Ω ι κ : Type*}
     _ = 4 * Real.exp (-(6 * (N * a ^ 2))) := by
         rw [mul_assoc, ← Real.exp_add]; congr 2; ring
 
+/-- **The operator bound over all rows at load `M ≤ B N`, `B ≥ 1` (A.55)--(A.56).** With the
+patterns of `measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load`,
+`‖∑ i, (η i ⊗ η i - id)‖ ≤ 1280 B N` fails with probability at most `4 exp (-6 B N)`. -/
+theorem measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load_of_one_le {Ω ι κ : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {B : ℝ} (hB : 1 ≤ B) (hload : (Fintype.card κ : ℝ) ≤ B * Fintype.card ι) :
+    P.real {ω | 1280 * (B * Fintype.card ι) < ‖∑ i,
+        ((innerSL ℝ (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight
+          (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) -
+          ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖} ≤
+      4 * Real.exp (-(6 * (B * Fintype.card ι))) := by
+  have h := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
+    Finset.univ (160 * (B * Fintype.card ι))
+  rw [Finset.card_univ, ← mul_assoc, show (8 : ℝ) * 160 = 1280 by norm_num] at h
+  refine h.trans ?_
+  set N : ℝ := (Fintype.card ι : ℝ)
+  have hN0 : 0 ≤ N := Nat.cast_nonneg _
+  have hmin : 10 * (B * N) ≤ min ((160 * (B * N)) ^ 2 / (1600 * N)) ((160 * (B * N)) / 16) := by
+    refine le_min ?_ (by linarith [mul_nonneg (zero_le_one.trans hB) hN0])
+    rcases hN0.eq_or_lt with h0 | hpos
+    · rw [← h0]
+      simp
+    · rw [le_div_iff₀ (by positivity)]
+      have h1 : 0 ≤ N * N * (B * (B - 1)) :=
+        mul_nonneg (by positivity) (mul_nonneg (by linarith) (by linarith))
+      nlinarith [mul_nonneg (mul_nonneg hN0 hN0) (by linarith : (0 : ℝ) ≤ B)]
+  have h25 := Real.twentyFive_pow_le_exp (Fintype.card κ)
+  calc _ ≤ 4 * Real.exp (4 * (B * N)) * Real.exp (-(10 * (B * N))) := by
+        gcongr
+        exact h25.trans (Real.exp_le_exp.2 (by linarith))
+    _ = 4 * Real.exp (-(6 * (B * N))) := by
+        rw [mul_assoc, ← Real.exp_add]
+        congr 2
+        ring
+
 /-- **The full-array bound (A.56).** Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀`
 identically one and the other entries independent uniform signs, with rows `η i ω = (ζ (i, k))ₖ`.
 If `0 < ρ ≤ 1` and `M ≤ ρ ^ 2 N / 819200` (`N = |ι|`, `M = |κ|`), then
@@ -157,25 +195,21 @@ theorem measureReal_exists_sum_sq_inner_gt_le {Ω ι κ : Type*} {mΩ : Measurab
   rw [Finset.card_univ] at this
   linarith
 
-/-- **Uniform bound on the magnetization norm (used for Proposition 4.5.12).** With
-`M ≤ N` (`a = 1` in `measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load`),
-`‖N⁻¹ ∑ i, σ i • η i‖² ≤ 1281` for every spin configuration `σ` except on an event of
-probability at most `4 exp (-6 N)`. -/
-theorem measureReal_exists_norm_sq_magnetization_gt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+/-- **Uniform bound on the magnetization norm at load `M ≤ B N`, `B ≥ 1`.**
+`‖N⁻¹ ∑ i, σ i • η i‖² ≤ 1281 B` for every spin configuration `σ` except on an event of
+probability at most `4 exp (-6 B N)`. -/
+theorem measureReal_exists_norm_sq_magnetization_gt_le_of_load {Ω ι κ : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
-    (hload : Fintype.card κ ≤ Fintype.card ι) :
-    P.real {ω | ∃ σ : ι → ℤˣ, 1281 <
+    {B : ℝ} (hB : 1 ≤ B) (hload : (Fintype.card κ : ℝ) ≤ B * Fintype.card ι) :
+    P.real {ω | ∃ σ : ι → ℤˣ, 1281 * B <
         ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
           (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2} ≤
-      4 * Real.exp (-(6 * Fintype.card ι)) := by
-  have hM : (Fintype.card κ : ℝ) ≤ Fintype.card ι * (1 : ℝ) ^ 2 := by
-    simpa using (Nat.cast_le (α := ℝ)).2 hload
-  have hbound := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv hind hlaw
-    zero_lt_one le_rfl hM
-  simp only [mul_one, one_pow] at hbound
+      4 * Real.exp (-(6 * (B * Fintype.card ι))) := by
+  have hbound := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load_of_one_le k₀ hpiv hind hlaw
+    hB hload
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) hbound
   intro ω ⟨σ, hσ⟩
   by_contra hnot
@@ -183,16 +217,17 @@ theorem measureReal_exists_norm_sq_magnetization_gt_le {Ω ι κ : Type*} {mΩ :
   rcases Nat.eq_zero_or_pos (Fintype.card ι) with hN0 | hNpos
   · have : IsEmpty ι := Fintype.card_eq_zero_iff.1 hN0
     simp at hσ
-    norm_num at hσ
+    linarith
   · have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hNpos
     have hrow : ∀ v : EuclideanSpace ℝ κ,
         ∑ i, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), v⟫ ^ 2 ≤
-          (1281 * Fintype.card ι) * ‖v‖ ^ 2 := fun v => by
+          (1281 * B * Fintype.card ι) * ‖v‖ ^ 2 := fun v => by
       have h1 := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le
         (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))
         Finset.univ hnot v
       rw [Finset.card_univ] at h1
-      linarith
+      refine h1.trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
+      nlinarith
     have hc : ∑ i : ι, ((Fintype.card ι : ℝ)⁻¹ * ((σ i : ℤ) : ℝ)) ^ 2 ≤
         (Fintype.card ι : ℝ)⁻¹ := by
       have h1 : ∀ i : ι, ((Fintype.card ι : ℝ)⁻¹ * ((σ i : ℤ) : ℝ)) ^ 2 =
@@ -209,9 +244,26 @@ theorem measureReal_exists_norm_sq_magnetization_gt_le {Ω ι κ : Type*} {mΩ :
           (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
       rw [Finset.smul_sum]
       refine Finset.sum_congr rfl fun i _ => smul_smul _ _ _
-    have hBA : (Fintype.card ι : ℝ)⁻¹ * (1281 * Fintype.card ι) = 1281 := by field_simp
+    have hBA : (Fintype.card ι : ℝ)⁻¹ * (1281 * B * Fintype.card ι) = 1281 * B := by field_simp
     rw [← hvec, hBA] at key
     exact hσ.not_ge key
+
+/-- **Uniform bound on the magnetization norm (used for Proposition 4.5.12).** For
+`M ≤ N`,
+`‖N⁻¹ ∑ i, σ i • η i‖² ≤ 1281` for every spin configuration `σ` except on an event of
+probability at most `4 exp (-6 N)`. -/
+theorem measureReal_exists_norm_sq_magnetization_gt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
+    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
+    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hload : Fintype.card κ ≤ Fintype.card ι) :
+    P.real {ω | ∃ σ : ι → ℤˣ, 1281 <
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+          (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2} ≤
+      4 * Real.exp (-(6 * Fintype.card ι)) := by
+  simpa using measureReal_exists_norm_sq_magnetization_gt_le_of_load k₀ hpiv hind hlaw le_rfl
+    (by simpa using (Nat.cast_le (α := ℝ)).2 hload)
 
 /-- **Theorem 4.2.4 (probability).** Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀`
 identically one and the other entries independent uniform signs, with rows

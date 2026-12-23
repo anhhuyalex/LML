@@ -62,6 +62,8 @@ Found by the agents while they worked. This list has priority over new theorems.
 - [ ] `JensenLogVariance.lean` belongs with `JensenLog.lean`; merge them if the imports allow it.
 - [ ] Hanen’s theorems (Section 1.11) assume 4β₀² < 1. Extend them to uniformly replica symmetric sets, as was done for Section 1.10.
 - [ ] Proofs longer than 100 lines in `ReplicaSymmetricVariational`, `CascadeEnrichedModel`, `ContactPointUpperBound`, `TwoReplicaBound`, `EnrichedModel`, `ReplicaProduct`, `Coercivity`, `SmoothEnergyUniversality`, `GaussianVector`, `SKCavityTaylor`, `FreeEnergyRate`, `SKSpinProductExpansion`, and the older proofs of `OverlapCLT/` and `Hanen/`.
+- [ ] Eleven older Hopfield files repeat `let G := …` and `let mag := …` in their statements. Use the notations of `Hopfield/AveragedOverlaps.lean`, starting with `exists_const_replicaSymmetric_equations`.
+- [ ] `integrable_exp_sq_sum_mul_div_and_integral_le` (`SubGaussian/WeightedSum.lean`) has no caller any more. Compare it with `integral_exp_mul_sq_sum_units_le` and with Tau Ceti’s `HasSubgaussianMGF.integral_exp_mul_sq_le`, and keep one general statement.
 - [ ] Unused simp arguments: `SumCountable.lean:60`, `FiniteTilted.lean:150`, `GaussianVector.lean:991`, `HamiltonianBridge.lean:51`, `CovarianceDependence.lean:173`.
 
 ## Progress, 23 December

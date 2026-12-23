@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Affine pointwise bounds pass through an integral
@@ -17,7 +17,9 @@ then `∫ F ≤ a ∫ G + μ(univ) c`; for a probability measure this is `∫ F 
 
 * `MeasureTheory.integral_le_mul_integral_add_mul_measureReal`: the finite-measure, almost
   everywhere statement;
-* `MeasureTheory.integral_le_mul_integral_add`: the probability-measure case.
+* `MeasureTheory.integral_le_mul_integral_add`: the probability-measure case;
+* `MeasureTheory.integral_integral_le_add_mul_measureReal`: for random probability measures `κ ω`
+  and `0 ≤ f ω ≤ a + b 1_{A ω}`, `𝔼 ∫ f ω ∂(κ ω) ≤ a + b 𝔼 κ ω (A ω)`.
 -/
 
 @[expose] public section
@@ -45,5 +47,28 @@ theorem integral_le_mul_integral_add {α : Type*} [MeasurableSpace α] {μ : Mea
     (h : ∀ x, F x ≤ a * G x + c) : ∫ x, F x ∂μ ≤ a * ∫ x, G x ∂μ + c := by
   simpa only [probReal_univ, one_mul] using
     integral_le_mul_integral_add_mul_measureReal hF hG (ae_of_all _ h)
+
+/-- **An iterated mean from an exceptional event.** Let `κ ω` be random probability measures and
+`A ω` random events. If `0 ≤ f ω x ≤ a + b 1_{A ω}(x)` for all `ω`, `x`, then
+`𝔼 ∫ f ω ∂(κ ω) ≤ a + b 𝔼 κ ω (A ω)`. No measurability of `f` is needed. -/
+theorem integral_integral_le_add_mul_measureReal {Ω X : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace X] {P : Measure Ω} [IsProbabilityMeasure P] {κ : Ω → Measure X}
+    [∀ ω, IsProbabilityMeasure (κ ω)] {A : Ω → Set X}
+    (hAm : ∀ ω, NullMeasurableSet (A ω) (κ ω))
+    (hA : Integrable (fun ω => (κ ω).real (A ω)) P) {f : Ω → X → ℝ} {a b : ℝ}
+    (hf0 : ∀ ω x, 0 ≤ f ω x) (hf : ∀ ω x, f ω x ≤ a + b * (A ω).indicator 1 x) :
+    ∫ ω, ∫ x, f ω x ∂κ ω ∂P ≤ a + b * ∫ ω, (κ ω).real (A ω) ∂P := by
+  have hin (ω : Ω) : ∫ x, f ω x ∂κ ω ≤ a + b * (κ ω).real (A ω) := by
+    have hi : Integrable (fun x => b * (A ω).indicator (1 : X → ℝ) x) (κ ω) :=
+      ((integrable_const (1 : ℝ)).indicator₀ (hAm ω)).const_mul b
+    refine (integral_mono_of_nonneg (ae_of_all _ (hf0 ω)) ((integrable_const a).add hi)
+      (ae_of_all _ (hf ω))).trans_eq ?_
+    rw [integral_add' (integrable_const _) hi, integral_const_mul, Pi.one_def,
+      integral_indicator₀ (hAm ω)]
+    simp
+  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg (hf0 ω))
+    ((integrable_const a).add (hA.const_mul b)) (ae_of_all _ hin)).trans_eq ?_
+  rw [integral_add' (integrable_const _) (hA.const_mul b), integral_const_mul]
+  simp
 
 end MeasureTheory

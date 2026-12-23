@@ -23,7 +23,7 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 
 - [x] **1. Freeze the statements (S).** Done 23 December: `docs/Gardner_G4_second_reading.md`, section B1.
 - [ ] **2. Sphere: statement and upper bound \[G1, G2\] (S).** Both follow quickly from Theorem 3.3.2 of Volume I, which is in LML.
-- [ ] **3. Hopfield: limits of the overlaps and the free energy \[H1, H2\] (S–M).** Turns the finished chapter 4, which stops at approximate equations, into a formula.
+- [x] **3. Hopfield: limits of the overlaps and the free energy \[H1, H2\] (S–M).** Done on 23 December: `ReplicaSymmetricSolution.lean`, `ReplicaSymmetricConvergence.lean` (error K·N^(−1/8), h > 0) and `FreeEnergyLimit.lean` (h ≥ 0). Open: the limits of the overlaps at h = 0. Turns the finished chapter 4, which stops at approximate equations, into a formula.
 - [x] **4. Cube: upper bound at every density, and emptiness at some density below 1 \[C1\].** Done 23 December, with exponential probability bounds, together with step 1 of the extensions in the M14 plan (`CapacityUpperBound.lean`, `CapacityBelowFirstMoment.lean`).
 
 ### The main result
@@ -36,7 +36,7 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 ### Then
 
 - [ ] **9. Abundance of interpolators \[G7\] (M–L).** The link to current research on structured data.
-- [ ] **10. Hopfield: the high-temperature region \[H3\] (M).** Independent of everything else here.
+- [x] **10. Hopfield: the high-temperature region \[H3\] (M).** Done on 23 December: `AnnealedFreeEnergy.lean`. Open: the boundary β(1 + √α) = 1. Independent of everything else here.
 - [ ] **11. Cube: the formula at small density \[C2, C3\] (L).** Route A, chapter 9 of Volume II. **Changed on 23 December:** only Section 9.2 of that chapter is needed. Sections 9.3–9.5 are replaced by two steps. First, the constraints are exchanged one at a time for a soft penalty, with an error uniform in N. Second, M14’s formula holds for each soft penalty, and a second-variation argument shows that constant paths are optimal when L·α·(1 + τ²) ≤ 1. The region is larger than the book’s, but the rate L/N in (9.103) and the overlap bound (9.66) are not obtained. The general lower bounds of section 8.2 are done (23 December): `LogSumExpLowerBound.lean`, `HalfspaceMassLowerBound.lean` and `LogConcaveHalfspaceMass.lean` in `ForMathlib/Probability/Gibbs/Gaussian/`.
 - [ ] **12. Hopfield: rate 1/N and the larger region \[H4\] (L).** Volume II’s chapter 10 proper.
 - [ ] **13. Hopfield: all densities and temperatures \[H5\] (XL).** Watch the literature; do not start.

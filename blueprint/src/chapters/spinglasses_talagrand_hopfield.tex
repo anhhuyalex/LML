@@ -1471,15 +1471,16 @@ The cases $a=0$ (forcing $M=0$) and $N_0=0$ (forcing $J=\emptyset$) give empty f
 
 \begin{theorem}[Uniform bound on the magnetization norm at load $M\le N$]\label{thm:sg-tal:hop-magnetization-norm}
   \lean{norm_sum_smul_sq_le_of_sum_sq_inner_le,
-        SpinGlasses.measureReal_exists_norm_sq_magnetization_gt_le}
+        SpinGlasses.measureReal_exists_norm_sq_magnetization_gt_le,
+        SpinGlasses.measureReal_exists_norm_sq_magnetization_gt_le_of_load}
   \leanok
   \uses{thm:sg-tal:hop-sign-gram-load}
 \talsource{Section~4.5, proof of Proposition~4.5.12}
-If $\sum_i c_i^2\le B$ and $\sum_i\langle X_i,x\rangle^2\le A\|x\|^2$ for all $x$ ($A\ge0$) in a real inner product space, then $\|\sum_ic_iX_i\|^2\le BA$. Consequently, in the first-pattern model with $M\le N$, outside probability at most $4\exp(-6N)$, every spin configuration $\sigma\in\Sigma_N$ satisfies $\|m(\sigma)\|^2=\sum_km_k(\sigma)^2\le1281$.
+If $\sum_i c_i^2\le B$ and $\sum_i\langle X_i,x\rangle^2\le A\|x\|^2$ for all $x$ ($A\ge0$) in a real inner product space, then $\|\sum_ic_iX_i\|^2\le BA$. Consequently, in the first-pattern model with $M\le N$, outside probability at most $4\exp(-6N)$, every spin configuration $\sigma\in\Sigma_N$ satisfies $\|m(\sigma)\|^2=\sum_km_k(\sigma)^2\le1281$. More generally, if $M\le BN$ with $B\ge1$, then $\|m(\sigma)\|^2\le1281B$ for all $\sigma$, outside probability at most $4\exp(-6BN)$.
 \end{theorem}
 \begin{proof}
   \leanok
-Let $w=\sum_ic_iX_i$. By Cauchy--Schwarz, $\|w\|^4=(\sum_ic_i\langle X_i,w\rangle)^2\le(\sum_ic_i^2)(\sum_i\langle X_i,w\rangle^2)\le BA\|w\|^2$, giving $\|w\|^2\le BA$. Apply this with $c_i=\sigma_i/N$ ($\sum_ic_i^2=1/N$ for $N>0$, and the $N=0$ case is vacuous) and Theorem~\ref{thm:sg-tal:hop-sign-gram-load} at $a=1$, where $A=1281\,N$.
+Let $w=\sum_ic_iX_i$. By Cauchy--Schwarz, $\|w\|^4=(\sum_ic_i\langle X_i,w\rangle)^2\le(\sum_ic_i^2)(\sum_i\langle X_i,w\rangle^2)\le BA\|w\|^2$, giving $\|w\|^2\le BA$. Apply this with $c_i=\sigma_i/N$ ($\sum_ic_i^2=1/N$ for $N>0$, and the $N=0$ case is vacuous) and Theorem~\ref{thm:sg-tal:hop-sign-gram-load} at $a=1$, where $A=1281\,N$. For $M\le BN$ use $a=\sqrt B$.
 \end{proof}
 
 \begin{remark}[Scope of Appendix~A.9 and Proposition~4.5.12 bounds]\label{rem:sg-tal:hop-appendix-scope}
@@ -1936,8 +1937,9 @@ Since $\eta_{ik_0}=1$, $-H(\sigma)=-H^0(\sigma)+Nhm_{k_0}(\sigma)$. On $C_{k_0,1
 \end{proof}
 
 \begin{lemma}[Lemma~4.4.5: concentration of the restricted pressure]\label{lem:sg-tal:hop-restricted-pressure}
-  \lean{SpinGlasses.exists_median_measureReal_abs_pressure_sub_ge_le,
+  \lean{SpinGlasses.exists_median_measureReal_abs_pressure_sub_ge_le_of_load,
         SpinGlasses.exists_const_measureReal_abs_pressure_sub_ge_le,
+        SpinGlasses.exists_const_measureReal_abs_pressure_sub_ge_le_of_load,
         SpinGlasses.measureReal_hopfieldRestrictedPressure_mem_eq,
         SpinGlasses.exists_const_measureReal_abs_hopfieldRestrictedPressure_sub_ge_le,
         convexOn_log_sum_exp_norm_sq,
@@ -1946,11 +1948,11 @@ Since $\eta_{ik_0}=1$, $-H(\sigma)=-H^0(\sigma)+Nhm_{k_0}(\sigma)$. On $C_{k_0,1
   \leanok
   \uses{thm:sg-tal:hop-median-tail, lem:sg-tal:hop-restricted-partition, thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-log-integral-exp}
 \talsource{Section~4.4, Lemma~4.4.5, (4.121)--(4.122)}
-For $\beta>0$ there is $K$ depending only on $\beta$ such that the following holds for the pattern matrix $\zeta$ with the first column identically $1$, the other entries independent uniform signs, $M\le N$ and every $t$. There is a number $a$ with $\mathbb P(|N^{-1}\log S_t(k,\tau)-a|\ge u)\le K\exp(-Nu^2/K)$ for every column $k$, every sign $\tau$ and $0\le u\le1$, where $S_t(k,\tau)=\sum_{\sigma:\tau m_k(\sigma)\ge t}\exp(-H^0(\sigma))$.
+For $\beta>0$ there is $K$ depending only on $\beta$ such that the following holds for the pattern matrix $\zeta$ with the first column identically $1$, the other entries independent uniform signs, $M\le N$ and every $t$. There is a number $a$ with $\mathbb P(|N^{-1}\log S_t(k,\tau)-a|\ge u)\le K\exp(-Nu^2/K)$ for every column $k$, every sign $\tau$ and $0\le u\le1$, where $S_t(k,\tau)=\sum_{\sigma:\tau m_k(\sigma)\ge t}\exp(-H^0(\sigma))$. For a fixed set $A$ of configurations and the sum $\sum_{\sigma\in A}\exp(-H^0(\sigma))$, the same holds for $M\le BN$, with $K$ depending only on $\beta$ and $B\ge1$.
 \end{lemma}
 \begin{proof}
   \leanok
-For a fixed set $A$ of spin configurations, $-H^0=(\beta N/2)\|\mathbf m\|^2$ and $\mathbf m(\sigma)$ is an affine function of the off-pivot entries $X$, with $\|\mathbf m_X(\sigma)-\mathbf m_Y(\sigma)\|\le\|X-Y\|/\sqrt N$ by Cauchy--Schwarz. The function $F(X)=N^{-1}\log\sum_{\sigma\in A}\exp(\beta N\|\mathbf m_X(\sigma)\|^2/2)$ is convex, hence has convex sublevel sets (each exponent is convex in $X$, and $\log\sum\exp$ of convex functions is convex by H\"older's inequality, the counting-measure case of Lemma~\ref{lem:sg-tal:hop-log-integral-exp}(2)) and is $\beta R/\sqrt N$-Lipschitz on the convex set where $\|\mathbf m_X(\sigma)\|\le R$ for all $\sigma\in A$, because $|\|a\|^2-\|b\|^2|\le2R\|a-b\|$ there and $\log\sum\exp$ is $1$-Lipschitz for the sup norm. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} (with $M\le N$) the set has probability at least $1-4e^{-6N}$ for $R=\sqrt{1281}$, which is positive for $N\ge1$. Theorem~\ref{thm:sg-tal:hop-median-tail} with $D=2$ gives a center with the tail $4e^{-6N}+\frac4{1-4e^{-6N}}e^{-Nu^2/(16\cdot1281\beta^2)}$, and for $0\le u\le1$ and $N\ge1$ this is at most $K\exp(-Nu^2/K)$ (the empty set $A$ has pressure $0$ and the tail is $0$ for $u>0$). The sets $C_{k,\tau}$ for the array $\zeta$ are mapped to $C_{k_0,1}$ by a column permutation with sign changes, which preserves the uniform array law, and the pivot array has the law of the uniform array with each row multiplied by its first entry (Lean: \texttt{measureReal\_array\_mem\_eq\_of\_pivot}); a row flip with the same spin flip leaves $\mathbf m$ and $H^0$ unchanged. So all $S_t(k,\tau)$ have the law of $S_t(k_0,1)$, and the set of $C_{k_0,1}$ for the pivot is the fixed set $\{\sigma:N^{-1}\sum\sigma_i\ge t\}$.
+For a fixed set $A$ of spin configurations, $-H^0=(\beta N/2)\|\mathbf m\|^2$ and $\mathbf m(\sigma)$ is an affine function of the off-pivot entries $X$, with $\|\mathbf m_X(\sigma)-\mathbf m_Y(\sigma)\|\le\|X-Y\|/\sqrt N$ by Cauchy--Schwarz. The function $F(X)=N^{-1}\log\sum_{\sigma\in A}\exp(\beta N\|\mathbf m_X(\sigma)\|^2/2)$ is convex, hence has convex sublevel sets (each exponent is convex in $X$, and $\log\sum\exp$ of convex functions is convex by H\"older's inequality, the counting-measure case of Lemma~\ref{lem:sg-tal:hop-log-integral-exp}(2)) and is $\beta R/\sqrt N$-Lipschitz on the convex set where $\|\mathbf m_X(\sigma)\|\le R$ for all $\sigma\in A$, because $|\|a\|^2-\|b\|^2|\le2R\|a-b\|$ there and $\log\sum\exp$ is $1$-Lipschitz for the sup norm. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} (with $M\le N$) the set has probability at least $1-4e^{-6N}$ for $R=\sqrt{1281}$, which is positive for $N\ge1$. Theorem~\ref{thm:sg-tal:hop-median-tail} with $D=2$ gives a center with the tail $4e^{-6N}+\frac4{1-4e^{-6N}}e^{-Nu^2/(16\cdot1281\beta^2)}$, and for $0\le u\le1$ and $N\ge1$ this is at most $K\exp(-Nu^2/K)$ (the empty set $A$ has pressure $0$ and the tail is $0$ for $u>0$). For $M\le BN$ the constant $1281$ is replaced by $1281B$. The sets $C_{k,\tau}$ for the array $\zeta$ are mapped to $C_{k_0,1}$ by a column permutation with sign changes, which preserves the uniform array law, and the pivot array has the law of the uniform array with each row multiplied by its first entry (Lean: \texttt{measureReal\_array\_mem\_eq\_of\_pivot}); a row flip with the same spin flip leaves $\mathbf m$ and $H^0$ unchanged. So all $S_t(k,\tau)$ have the law of $S_t(k_0,1)$, and the set of $C_{k_0,1}$ for the pivot is the fixed set $\{\sigma:N^{-1}\sum\sigma_i\ge t\}$.
 \end{proof}
 
 \begin{theorem}[Theorems~4.4.3 and 4.4.4: selecting the state of the first pattern]\label{thm:sg-tal:hop-pattern-selection}
@@ -3816,4 +3818,552 @@ Its two bounds give (4.191)--(4.192) with a common constant in front of $N^{-1/4
 \emph{How the proof differs.} The cavity site is the distinguished site of the site type $\{0\}\cup I$ rather than the site $N$ of $\{1,\dots,N\}$; by Lemma~\ref{lem:sg-tal:hop-site-symmetry} the choice is immaterial. The interpolation keeps no Gaussian $\xi$ (it is integrated out), which is why the relation for $\varepsilon^1x(\sigma^2)$ carries the factor $1+|\beta(\rho-r)|$. The book replaces $(M-1)/N$ by $\alpha$ silently; here the difference $1/N\le N^{-1/4}$ is part of the error. The constant $K$ depends only on $\beta$, $h$ and $m$, as in Section~4.5.
 
 \emph{Hypotheses not in the book.} None: the pattern law, the load condition and $\beta>1$, $h>0$, $m=\tanh(\beta m+h)$ are those of Section~4.5. The uniqueness of solutions of (4.167), which the book defers to Volume~II, is not addressed.
+\end{remark}
+
+\subsection{The solution of the replica-symmetric equations}\label{sec:sg-tal:hop-rs-solution}
+
+Throughout this subsection $z$ is a standard Gaussian variable, $\beta>1$, $h\ge0$, and $m>0$ is the
+positive root of $m=\tanh(\beta m+h)$. The replica-symmetric equations at load $\alpha\ge0$ are
+\begin{equation}\label{eq:sg-tal:hop-rs}
+\mu=\mathbb E\tanh Y,\qquad q=\mathbb E\tanh^2Y,\qquad r=\frac{\alpha q}{(1-\beta(1-q))^2},
+\qquad Y=\beta z\sqrt r+\beta\mu+h .
+\end{equation}
+
+\begin{lemma}[Gaussian averages of $\tanh$ and $\tanh^2$]\label{lem:sg-tal:gaussian-tanh-averages}
+  \lean{ProbabilityTheory.norm_integral_comp_mul_add_gaussianReal_sub_le, ProbabilityTheory.norm_integral_comp_mul_add_gaussianReal_sub_sub_smul_le, ProbabilityTheory.abs_integral_tanh_mul_add_gaussianReal_sub_le, ProbabilityTheory.abs_integral_tanh_sq_mul_add_gaussianReal_sub_le, ProbabilityTheory.abs_integral_tanh_sq_mul_add_gaussianReal_sub_sq_le, ProbabilityTheory.integral_one_sub_tanh_sq_mul_add_gaussianReal_le, ProbabilityTheory.sq_integral_tanh_lt_integral_tanh_sq_gaussianReal}
+  \leanok
+\talsource{Volume II, Section~10.12, the estimates used in the proof of Theorem~10.2.1}
+Let $a,a'\in[l,u]$ and $t,t'\in[0,\tau]$, and suppose that for all $(b,s)\in[l,u]\times[0,\tau]$
+\[
+\mathbb E\cosh^{-2}(sz+b)\le K_0,\qquad \mathbb E|\tanh|\cosh^{-2}(sz+b)\le K_1,\qquad
+|\mathbb E(\tanh^2)''(sz+b)|\le K_2 .
+\]
+\begin{enumerate}
+\item $|\mathbb E\tanh(t'z+a')-\mathbb E\tanh(tz+a)|\le K_0|a'-a|+2\tau K_1|t'-t|$.
+\item $|\mathbb E\tanh^2(t'z+a')-\mathbb E\tanh^2(tz+a)|\le 2K_1|a'-a|+\tau K_2|t'-t|$.
+\item $|\mathbb E\tanh^2(tz+a)-\tanh^2b|\le2|\tanh b||a-b|+t^2+(a-b)^2$ for all real $t,a,b$.
+\item If $x\ge0$ and $tx\le a-c$, then $\mathbb E\cosh^{-2}(tz+a)\le4e^{-2c}+e^{-x^2/2}$.
+\item If $t\ne0$, then $(\mathbb E\tanh(tz+a))^2<\mathbb E\tanh^2(tz+a)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Let $f$ have bounded first and second derivatives, and move along the segment from $(a,t)$ to
+$(a',t')$. By Gaussian integration by parts,
+\[
+\frac{d}{ds}\mathbb Ef(t_sz+a_s)=(a'-a)\,\mathbb Ef'(t_sz+a_s)+(t'-t)\,t_s\,\mathbb Ef''(t_sz+a_s).
+\]
+For $f=\tanh$ we have $f'=\cosh^{-2}$ and $f''=-2\tanh\cosh^{-2}$. For $f=\tanh^2$ we have
+$f'=2\tanh\cosh^{-2}$. Since $t_s\le\tau$, the mean value inequality gives (1) and (2).
+
+(3) Taylor's formula at $b$ with $|(\tanh^2)''|\le2$ gives
+$|f(tz+a)-f(b)-f'(b)(tz+a-b)|\le(tz+a-b)^2$. Take expectations: $\mathbb E(tz+a-b)=a-b$ and
+$\mathbb E(tz+a-b)^2=t^2+(a-b)^2$.
+
+(4) If $z\ge-x$ then $tz+a\ge c$ and $\cosh^{-2}(tz+a)\le4e^{-2c}$. If $z<-x$ then
+$\cosh^{-2}\le1\le e^{-x^2}e^{-xz}$, and $\mathbb Ee^{-xz}=e^{x^2/2}$.
+
+(5) The difference is the variance of $\tanh(tz+a)$. If it were not positive, the continuous function
+$x\mapsto\tanh(tx+a)$ would be constant, because the Gaussian measure charges every nonempty open set.
+\end{proof}
+
+\begin{definition}[The map of the replica-symmetric equations]\label{def:sg-tal:hop-rs-map}
+  \lean{SpinGlasses.hopfieldRSMap, SpinGlasses.hopfieldRSMap_def, SpinGlasses.IsHopfieldRSContraction, SpinGlasses.IsHopfieldRSSolution}
+  \leanok
+\talsource{Volume II, (10.3)--(10.9)}
+With $t=\beta\sqrt r$, a solution of \eqref{eq:sg-tal:hop-rs} is a fixed point $(\mu,t)$ of
+\[
+T_\alpha(\mu,t)=\Bigl(\mathbb E\tanh(tz+\beta\mu+h),\ \frac{\beta\sqrt{\alpha Q}}{1-\beta(1-Q)}\Bigr),
+\qquad Q=\mathbb E\tanh^2(tz+\beta\mu+h).
+\]
+We say that $(\mu,q,r)$ is a \emph{solution near $(m^2,m)$} if it solves \eqref{eq:sg-tal:hop-rs} and
+\[
+|q-m^2|\le\frac{m^2}{2\beta^2},\qquad|\mu-m|\le\frac m{40}.
+\]
+\end{definition}
+
+\begin{lemma}[$T_\alpha$ is a contraction]\label{lem:sg-tal:hop-rs-contraction}
+  \lean{SpinGlasses.isHopfieldRSContraction_of_le_two, SpinGlasses.isHopfieldRSContraction_of_two_le, SpinGlasses.exists_const_hopfieldRSMap_contraction}
+  \leanok
+  \uses{def:sg-tal:hop-rs-map, lem:sg-tal:gaussian-tanh-averages}
+\talsource{Volume II, (10.10) and Section~10.12}
+There is a universal constant $\Lambda\ge1$ such that for all $\beta>1$, $h\ge0$ and $m$ as above there
+is $\tau$ with $\sqrt{\beta/\Lambda}\,m\le\tau\le\beta$ and the following property. Suppose
+\begin{equation}\label{eq:sg-tal:hop-admissible}
+\alpha\le\frac{m^4}\Lambda\ \text{ if }\beta\le2,\qquad
+\alpha\le\frac1{\Lambda\log\beta}\ \text{ if }\beta\ge2 .
+\end{equation}
+Then $T_\alpha$ maps $R=[m-\frac m{40},m+\frac m{40}]\times[0,\tau]$ into itself and contracts the
+maximum distance on $R$ with ratio $1-m^2/4$. On $R$ we have $|Q-m^2|\le m^2/(2\beta^2)$. Conversely,
+$|q-m^2|\le m^2/(2\beta^2)$ implies $1-\beta(1-q)>0$ and $\beta\sqrt{\alpha q}/(1-\beta(1-q))\le\tau$.
+\end{lemma}
+\begin{proof}
+Suppose that $K_0,K_1,K_2$ bound the averages of Lemma~\ref{lem:sg-tal:gaussian-tanh-averages} on $R$,
+that $s_0^2\le Q\le s_1^2$ on $R$, and that $\beta K_0\le1-D_0$ with $D_0>0$. Then
+$1-\beta(1-Q)\ge D_0$, and on $R$
+\[
+\left|\frac{\sqrt Q}{1-\beta(1-Q)}-\frac{\sqrt{Q'}}{1-\beta(1-Q')}\right|
+\le\Bigl(\frac1{2s_0D_0}+\frac{s_1\beta}{D_0^2}\Bigr)|Q-Q'| .
+\]
+By (1) and (2) of Lemma~\ref{lem:sg-tal:gaussian-tanh-averages}, $T_\alpha$ is Lipschitz with constant the
+larger of
+\[
+\beta K_0+2\tau K_1\quad\text{and}\quad
+\beta\sqrt\alpha\Bigl(\frac1{2s_0D_0}+\frac{s_1\beta}{D_0^2}\Bigr)(2\beta K_1+\tau K_2).
+\]
+Since $T_0(m,0)=(m,0)$, the first coordinate stays in $[m-\frac m{40},m+\frac m{40}]$ as soon as
+$\beta K_0\frac m{40}+2\tau^2K_1\le\frac m{40}$. We take $\Lambda=10^6$.
+
+\emph{Case $\beta\le2$.} Put $\tau=m/25$. We have $1-\beta(1-m^2)\ge\frac23m^2$ at the root. On $R$,
+$|\beta\mu-\beta m|\le m/20$, so (3) gives $|Q-m^2|\le\frac{21}{200}m^2$, which is at most
+$m^2/(2\beta^2)$. Hence $K_0=1-m^2+\frac{21}{200}m^2$, and $K_1=\frac{11}{10}m$ because
+$|\tanh|\le\tanh^2/(2m)+m/2$, and $K_2=2$, $D_0=\frac9{20}m^2$, $s_0=\frac{47}{50}m$,
+$s_1=\frac{53}{50}m$ are admissible. With $\sqrt\alpha\le m^2/1000$ the two Lipschitz constants are at
+most $1-m^2/4$: the first is $\le1-\frac9{20}m^2+\frac{22}{250}m^2$ and the second is
+$\le\frac{108}{1000}$.
+
+\emph{Case $\beta\ge2$.} Then $m\ge\frac9{10}$, because $\tanh(9/5)>\frac9{10}$. Put
+$\tau=\beta/\sqrt{32000\log\beta}$, so $\tau\le\beta/148$. In (4) take $c=\frac{17}{20}\beta$ and
+$x=\frac{11}{400}\sqrt{32000\log\beta}$, so that $\tau x=\frac{11}{400}\beta$ and
+$x^2/2\ge12\log\beta$. This gives on $R$
+\[
+\mathbb E\cosh^{-2}\le w:=4e^{-17\beta/10}+\beta^{-12},\qquad
+\beta w\le\frac7{25},\qquad\beta^4w\le12 .
+\]
+Take $K_0=K_1=w$, $K_2=4w$, $s_0=\frac9{10}$, $s_1=1$ and $D_0=\frac{18}{25}$. Since
+$\beta\sqrt\alpha\le\frac9{50}\tau$ and $\beta^3w\le6$, both Lipschitz constants are at most
+$\frac34\le1-m^2/4$. For the overlap, compare with $(m,0)$, where $Q=m^2$: by (2),
+\[
+|Q-m^2|\le2w\frac\beta{40}+4w\tau^2 ,
+\]
+and multiplication by $2\beta^2$ gives at most $\frac{81}{100}\le m^2$.
+
+The converse statement follows from $1-\beta(1-q)\ge m^2/6$ in the first case and from
+$1-\beta(1-q)\ge\frac{47}{100}$ in the second.
+\end{proof}
+
+\begin{theorem}[Theorem 10.2.1, Volume II: the solution near $(m^2,m)$]\label{thm:sg-tal:hop-rs-solution}
+  \lean{SpinGlasses.exists_const_existsUnique_isHopfieldRSSolution, SpinGlasses.IsHopfieldRSContraction.existsUnique_isHopfieldRSSolution, SpinGlasses.IsHopfieldRSContraction.isFixedPt_of_isHopfieldRSSolution, SpinGlasses.IsHopfieldRSContraction.isHopfieldRSSolution_of_isFixedPt}
+  \leanok
+  \uses{lem:sg-tal:hop-rs-contraction}
+\talsource{Volume II, Theorem~10.2.1}
+There is a universal $\Lambda\ge1$ such that for $\beta>1$, $h\ge0$, $m=\tanh(\beta m+h)>0$ and every
+$\alpha\ge0$ in the region \eqref{eq:sg-tal:hop-admissible}, the equations \eqref{eq:sg-tal:hop-rs}
+have exactly one solution $(\mu,q,r)$ near $(m^2,m)$.
+\end{theorem}
+\begin{proof}
+If $(\mu,q,r)$ is a solution near $(m^2,m)$, the last statement of
+Lemma~\ref{lem:sg-tal:hop-rs-contraction} gives $1-\beta(1-q)>0$ and
+$\beta\sqrt r=\beta\sqrt{\alpha q}/(1-\beta(1-q))\le\tau$. So $(\mu,\beta\sqrt r)\in R$, and it is a
+fixed point of $T_\alpha$. Conversely, let $(\mu,t)\in R$ be a fixed point, put
+$q=\mathbb E\tanh^2(tz+\beta\mu+h)$ and $r=\alpha q/(1-\beta(1-q))^2$. Then $\beta\sqrt r=t$ and
+$(\mu,q,r)$ is a solution near $(m^2,m)$. The set $R$ is compact, so by Banach's fixed point theorem
+$T_\alpha$ has exactly one fixed point in $R$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem 10.2.1]\label{rem:sg-tal:hop-rs-solution}
+  \lean{SpinGlasses.IsHopfieldRSSolution.not_eq_of_sqrt_overlap}
+  \leanok
+\emph{What the book states.} The same theorem for $h>0$, with unspecified constants $L_1,L_2$ in the
+neighbourhood of $(m^2,m)$; here $L_1=2$ and $L_2=40$. The case $h=0$, where $m$ is the positive root, is
+included here. The theorem gives uniqueness only in that neighbourhood. The book says after (10.6)
+that it is not known whether other solutions exist.
+
+\emph{How the proof differs.} The book works with $(q,\mu)$; the coordinates $(\mu,\beta\sqrt r)$ keep the
+map smooth at $\alpha=0$ and make the maximum distance sufficient.
+
+\emph{Misprint after (10.6).} The book writes $Y=\beta(z\sqrt q+\mu)+h$ after (10.6), and again in the
+proof of Lemma~10.8.3. By (10.3) and (10.4) it must be $Y=\beta(z\sqrt r+\mu)+h$. With $\sqrt q$ the
+statement is false: at $\alpha=0$ a solution has $r=0$ and $q=\mu^2$, so $\mathbb E\tanh Y=\mu$ and
+$\mathbb E\tanh^2Y=q$ would give $\tanh Y$ variance zero, against
+Lemma~\ref{lem:sg-tal:gaussian-tanh-averages}(5) when $q\ne0$.
+\end{remark}
+
+\begin{lemma}[Stability and continuity in the load]\label{lem:sg-tal:hop-rs-stability}
+  \lean{SpinGlasses.IsHopfieldRSContraction.dist_le_of_isFixedPt, SpinGlasses.IsHopfieldRSContraction.exists_const_abs_sub_le, SpinGlasses.IsHopfieldRSContraction.tendsto_of_tendsto_load}
+  \leanok
+  \uses{lem:sg-tal:hop-rs-contraction, thm:sg-tal:hop-rs-solution}
+\talsource{not in the book}
+Let $\alpha\in[0,1]$ satisfy \eqref{eq:sg-tal:hop-admissible} and let $(\mu,q,r)$ be the solution.
+There is $C$, which depends only on $\beta$ and $m$, with the following property. If
+$(\mu',\beta\sqrt{r'})\in R$, $|q'|\le1$, and $(\mu',q',r')$ satisfies
+\[
+|\mu'-\mathbb E\tanh Y'|\le\varepsilon,\qquad|q'-\mathbb E\tanh^2Y'|\le\varepsilon,\qquad
+|r'(1-\beta(1-q'))^2-\alpha q'|\le\varepsilon,
+\]
+where $Y'=\beta z\sqrt{r'}+\beta\mu'+h$, then $|\mu'-\mu|$, $|q'-q|$ and $|r'-r|$ are at most
+$C(\varepsilon+\sqrt\varepsilon)$. Moreover the solution is a continuous function of $\alpha$ in the
+region \eqref{eq:sg-tal:hop-admissible}.
+\end{lemma}
+\begin{proof}
+Let $p\in R$ and let $p^*$ be the fixed point. From
+$d(p,p^*)\le d(p,T_\alpha p)+(1-\frac{m^2}4)d(p,p^*)$ we get $d(p,p^*)\le\frac4{m^2}d(p,T_\alpha p)$.
+Take $p=(\mu',\beta\sqrt{r'})$ and $Q'=\mathbb E\tanh^2Y'$. The first coordinate moves by at most
+$\varepsilon$. For the second, $r'\le1$ and $|q'-Q'|\le\varepsilon$ give
+\[
+|r'(1-\beta(1-Q'))^2-\alpha Q'|\le(2+2\beta+4\beta^2)\varepsilon ,
+\]
+and $|\sqrt a-\sqrt b|\le\sqrt{|a-b|}$ gives
+$|\sqrt{r'}(1-\beta(1-Q'))-\sqrt{\alpha Q'}|\le\sqrt{(2+2\beta+4\beta^2)\varepsilon}$. The denominator
+$1-\beta(1-Q')$ is bounded below by $1-\beta(1-m^2+\frac{m^2}{2\beta^2})>0$. This bounds
+$d(p,T_\alpha p)$, hence $|\mu'-\mu|$ and $|\sqrt{r'}-\sqrt r|$. The estimate for $q$ follows from
+Lemma~\ref{lem:sg-tal:gaussian-tanh-averages}(2).
+
+For the continuity, let $\alpha_i\to\alpha$ and apply the first inequality to $T_{\alpha_i}$ at the
+fixed point $p^*$ of $T_\alpha$: the distance of the two fixed points is at most
+$\frac4{m^2}d(p^*,T_{\alpha_i}p^*)$, which tends to $0$ since $\alpha\mapsto T_\alpha p^*$ is continuous.
+\end{proof}
+
+\begin{lemma}[First localization of the averages]\label{lem:sg-tal:hop-first-localization}
+  \lean{SpinGlasses.exists_const_abs_magnetization_sub_le_and_noise_le}
+  \leanok
+  \uses{thm:sg-tal:hop-pattern-selection}
+\talsource{Section~4.4, Theorem~4.4.4}
+There is a universal $L\ge1$ such that for $\beta\ge1$, $h>0$, $m=\tanh(\beta m+h)>0$ and
+$0<\rho_0\le m$ there is $K$ with the following property. If the first pattern is identically one, the
+others are independent uniform signs, and $M\le N\rho_0^2m^2/L$, then
+\[
+|\nu(m_1)-m|\le\rho_0+\frac KN,\qquad\nu\Bigl(\sum_{2\le k\le M}m_k^2\Bigr)\le\rho_0^2+\frac KN .
+\]
+\end{lemma}
+\begin{proof}
+By Theorem~\ref{thm:sg-tal:hop-pattern-selection} the set $A=\{\sigma:\|m(\sigma)-me_1\|\ge\rho_0\}$ satisfies
+$\mathbb EG(A)\le K'e^{-N/K'}$. Outside $A$ we have $|m_1(\sigma)-m|\le\rho_0$ and
+$\sum_{k\ge2}m_k(\sigma)^2\le\rho_0^2$. On $A$ these quantities are at most $2$ and $M\le N$. Finally
+$Ne^{-N/K'}\le2K'^2/N$.
+\end{proof}
+
+\begin{theorem}[The overlaps converge to the replica-symmetric solution]\label{thm:sg-tal:hop-overlap-limit}
+  \lean{SpinGlasses.exists_const_abs_overlap_sub_replicaSymmetric_le, SpinGlasses.exists_const_tendsto_overlap_replicaSymmetric}
+  \leanok
+  \uses{thm:sg-tal:hop-rs-equations, thm:sg-tal:hop-rs-solution, lem:sg-tal:hop-rs-stability, lem:sg-tal:hop-first-localization}
+\talsource{Section~4.6 and Volume II, Section~10.2}
+There is a universal $L\ge1$ such that for $\beta>1$, $h>0$ and $m=\tanh(\beta m+h)>0$ there is $K$ with
+the following property. For $M\le m^4N/(L\beta)$ and $N\ge1$, let $\mu_N=\nu(m_1)$,
+$q_N=\nu(R_{1,2})$ and $r_N=\nu(\sum_{2\le k\le M}m_k(\sigma^1)m_k(\sigma^2))$, and let $(\mu,q,r)$ be
+the solution of \eqref{eq:sg-tal:hop-rs} near $(m^2,m)$ at $\alpha=M/N$. Then
+\[
+|\mu_N-\mu|,\quad|q_N-q|,\quad|r_N-r|\ \le\ KN^{-1/8}.
+\]
+Consequently, if $N\to\infty$ and $M/N\to\alpha<m^4/(L\beta)$, then $(\mu_N,q_N,r_N)$ converges to the
+solution at $\alpha$.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:sg-tal:hop-rs-equations} the triple $(\mu_N,q_N,r_N)$ satisfies
+\eqref{eq:sg-tal:hop-rs} with error $\varepsilon=K_1N^{-1/4}$. Take
+$\rho_0=m/\sqrt{(6400+2\Lambda)\beta}$ in Lemma~\ref{lem:sg-tal:hop-first-localization}; its load condition
+is $M\le m^4N/(L\beta)$ for $L$ large. If $K_2/N\le\delta:=\min(\frac m{80},\frac{m^2}{2\Lambda\beta})$,
+then $|\mu_N-m|\le\frac m{40}$. Also $0\le r_N\le\nu(\sum_{k\ge2}m_k^2)\le\frac{m^2}{\Lambda\beta}$, so
+$\beta\sqrt{r_N}\le\sqrt{\beta/\Lambda}\,m\le\tau$. So $(\mu_N,\beta\sqrt{r_N})\in R$, and
+Lemma~\ref{lem:sg-tal:hop-rs-stability} gives the error $C(\varepsilon+\sqrt\varepsilon)\le K N^{-1/8}$.
+If $K_2/N>\delta$, then $1<\frac{K_2}\delta N^{-1/8}$, and the three differences are at most $2+K_2$.
+The limit follows from the continuity in Lemma~\ref{lem:sg-tal:hop-rs-stability}.
+\end{proof}
+
+\begin{remark}[Comparison with the book, the overlaps]\label{rem:sg-tal:hop-overlap-limit}
+The load condition is the one of Chapter~4, $M\le m^4N/(L\beta)$. It is smaller than the region
+\eqref{eq:sg-tal:hop-admissible} of Volume~II when $\beta$ is large. Volume~II treats the whole region;
+its proof uses the localization of Theorem~10.3.1, which is not formalized. The rate $N^{-1/8}$
+comes from the square root in $\sqrt r$ at small loads.
+\end{remark}
+
+\subsection{The free energy at small load}\label{sec:sg-tal:hop-free-energy}
+
+Let $p_N(h)=\frac1N\mathbb E\log\sum_\sigma\exp(-H_h(\sigma))$ be the mean free energy per site of the
+Hopfield model with uniform field $h$, first pattern identically one and the other patterns
+independent uniform signs.
+
+\begin{definition}[The replica-symmetric free energy (10.174)]\label{def:sg-tal:hop-rs-free-energy}
+  \lean{SpinGlasses.hopfieldRSFreeEnergy, SpinGlasses.hopfieldRSFreeEnergy_def}
+  \leanok
+\talsource{Volume II, (10.174)}
+For real $\alpha,\beta,h,\mu,q,r$ with $1-\beta(1-q)>0$ and $r\ge0$ put
+\[
+F(\alpha,\beta,h,\mu,q,r)=\log2-\frac{\beta\mu^2}2
++\frac\alpha2\Bigl(\frac{\beta q}{1-\beta(1-q)}-\log(1-\beta(1-q))\Bigr)-\frac{\beta^2r}2(1-q)
++\mathbb E\log\cosh(\beta z\sqrt r+\beta\mu+h),
+\]
+where $z$ is a standard Gaussian variable. This is the value found by Amit, Gutfreund and
+Sompolinsky.
+\end{definition}
+
+\begin{lemma}[Derivative along the solutions]\label{lem:sg-tal:hop-rs-free-energy-deriv}
+  \lean{SpinGlasses.hasFDerivAt_hopfieldRSFreeEnergy, SpinGlasses.isBigO_solution_sub_of_field, SpinGlasses.hasDerivAt_hopfieldRSFreeEnergy, SpinGlasses.tendsto_hopfieldRSFreeEnergy_sub_atTop, SpinGlasses.exists_const_hopfieldRS_field_curve, Real.root_le_root_of_field_le, Real.root_lt_root_of_field_lt, Real.tendsto_root_field}
+  \leanok
+  \uses{def:sg-tal:hop-rs-free-energy, lem:sg-tal:hop-rs-contraction, thm:sg-tal:hop-rs-solution, lem:sg-tal:gaussian-tanh-averages}
+\talsource{Volume II, Lemma~10.8.3}
+Let $\beta>1$, $h_1\ge0$, let $m_1$ be the positive root of $m_1=\tanh(\beta m_1+h_1)$ and let
+$\alpha\ge0$ be in the region \eqref{eq:sg-tal:hop-admissible} at $m_1$. For $h\ge h_1$ let $m(h)$ be the
+positive root at the field $h$. Then $m(h)$ increases with $h$, the load $\alpha$ is in the region at
+$m(h)$, and there is exactly one solution $(\mu(h),q(h),r(h))$ of the replica-symmetric equations near
+it. Let $J(h)=F(\alpha,\beta,h,\mu(h),q(h),r(h))$. Then $J$ is continuous at $h_1$ from the right,
+$J'(h)=\mu(h)$ for $h>h_1$, and $J(h)-h\to\frac{\beta(1+\alpha)}2$ as $h\to\infty$.
+\end{lemma}
+\begin{proof}
+If $h<h'$ have roots $m,m'$ and $m>m'$, then $x\mapsto\tanh(\beta x+h')-x$ is negative at $m$, since
+$m'$ is its only positive root and it is negative beyond it. But
+$\tanh(\beta m+h')\ge\tanh(\beta m+h)=m$. So $m\le m'$, and $m=m'$ is impossible because $\tanh$ is
+injective. The same function depends continuously on $h$, so its sign change at $m(h)$ moves
+continuously. Both conditions of \eqref{eq:sg-tal:hop-admissible} are weaker for a larger root.
+
+Use the coordinates $(\mu,t,q)$ with $t=\beta\sqrt r$. With $Y=tz+\beta\mu+h$ and $D=1-\beta(1-q)$,
+Gaussian integration by parts gives
+\[
+\partial_\mu F=\beta(\mathbb E\tanh Y-\mu),\qquad \partial_tF=t(q-\mathbb E\tanh^2Y),\qquad
+\partial_qF=\frac12\Bigl(t^2-\frac{\alpha\beta^2q}{D^2}\Bigr),\qquad\partial_hF=\mathbb E\tanh Y .
+\]
+At a solution the first three vanish and the last is $\mu$. So the differential of $F$ there is
+$\mu\,dh$.
+
+Let $p(h)=(\mu(h),\beta\sqrt{r(h)})$ be the fixed point of the map $T^{(h)}$ of
+Lemma~\ref{lem:sg-tal:hop-rs-contraction} in its rectangle $R(h)$. The image of $R(h_0)$ is in the part
+of $R(h_0)$ away from the sides $|\mu-m|=m/40$ and $t=\tau$, and $R(h)$ moves continuously. So
+$p(h_0)\in R(h)$ for $h$ near $h_0$, and the contraction gives
+$|p(h)-p(h_0)|\le\frac4{m(h)^2}|T^{(h)}p(h_0)-T^{(h_0)}p(h_0)|=O(|h-h_0|)$. The same holds for $q(h)$. The
+differential of $F$ at $h_0$ applied to an increment of size $O(|h-h_0|)$ gives
+$J(h)-J(h_0)=\mu(h_0)(h-h_0)+o(|h-h_0|)$.
+
+Finally $t\le\beta$ along the solutions. From $1-\tanh y\le2e^{-2y}$ and
+$0\le\log\cosh y-y+\log2\le e^{-2y}$ we get, with $e(h)=e^{2\beta^2+2\beta-2h}$, that
+$1-\mu\le2e(h)$, $1-q\le4e(h)$ and $|\mathbb E\log\cosh Y-(\beta\mu+h-\log2)|\le e(h)$. Insert these in
+$F$: $J(h)-h\to-\frac\beta2+\frac{\alpha\beta}2+\beta$.
+\end{proof}
+
+\begin{remark}[Misprint in the proof of Lemma 10.8.3]\label{rem:sg-tal:hop-rs-free-energy-misprint}
+The book prints $\partial F/\partial r=-\frac\beta2(1-q)+\frac{\beta^2}2\mathbb E\frac1{\cosh^2Y}$. The first
+term must be $-\frac{\beta^2}2(1-q)$, because $r$ enters (10.174) outside of $Y$ only through
+$-\frac{\beta^2r}2(1-q)$. With the printed term the lemma is false for $\beta\ne1$: at a solution
+$\mathbb E\cosh^{-2}Y=1-q>0$, and the printed expression is $\frac{\beta(\beta-1)}2(1-q)\ne0$. The proof also
+writes $Y$ with $\sqrt q$ for $\sqrt r$; see Remark~\ref{rem:sg-tal:hop-rs-solution}.
+\end{remark}
+
+\begin{theorem}[The free energy as an integral over the field]\label{thm:sg-tal:hop-rs-free-energy-integral}
+  \lean{SpinGlasses.exists_const_hopfieldRSFreeEnergy_eq_integral}
+  \leanok
+  \uses{lem:sg-tal:hop-rs-free-energy-deriv}
+\talsource{not in the book}
+In the situation of Lemma~\ref{lem:sg-tal:hop-rs-free-energy-deriv},
+\[
+F(\alpha,\beta,h_1,\mu(h_1),q(h_1),r(h_1))=h_1+\frac{\beta(1+\alpha)}2+\int_{h_1}^\infty(1-\mu(h))\,dh .
+\]
+\end{theorem}
+\begin{proof}
+The function $g(h)=h-J(h)$ is continuous at $h_1$, has derivative $1-\mu(h)\ge0$ for $h>h_1$, and tends
+to $-\frac{\beta(1+\alpha)}2$. So the integral converges and equals $-\frac{\beta(1+\alpha)}2-h_1+J(h_1)$.
+\end{proof}
+
+\begin{lemma}[The free energy at finite $N$]\label{lem:sg-tal:hop-free-energy-field}
+  \lean{SpinGlasses.hasDerivAt_log_sum_exp_neg_hopfieldHamiltonian, SpinGlasses.hasDerivAt_hopfield_freeEnergy, SpinGlasses.abs_integral_hopfieldMagnetization_le_one, SpinGlasses.norm_sq_hopfieldMagnetization_le_add, SpinGlasses.inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le, SpinGlasses.le_inv_mul_log_sum_exp_neg_hopfieldHamiltonian, SpinGlasses.inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le_card, SpinGlasses.inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le_add_indicator, SpinGlasses.integral_norm_sq_hopfieldMagnetization_one, SpinGlasses.le_hopfield_freeEnergy, SpinGlasses.hopfield_freeEnergy_le, SpinGlasses.eventually_abs_hopfield_freeEnergy_sub_le_atTop}
+  \leanok
+\talsource{not in the book}
+\begin{enumerate}
+\item $p_N'(h)=\nu_h(m_1)\in[-1,1]$.
+\item Let $1\le M\le N$, $\beta\ge0$, $h\ge0$, $\varepsilon>0$ and $c_\varepsilon=1281\beta(1+\varepsilon^{-1})$. Then
+\begin{multline*}
+\frac\beta2\Bigl(1+\frac{M-1}N\Bigr)\le p_N(h)-h\\
+\le(1+\varepsilon)\frac\beta2\Bigl(1+\frac{M-1}N\Bigr)+e^{-2(h-c_\varepsilon)}
++4\Bigl(\log2+\frac{\beta M}2\Bigr)e^{-6N}.
+\end{multline*}
+\item If $N\to\infty$ and $M/N\to\alpha<1$, then for every $\varepsilon>0$ and every large $h$,
+$|p_N(h)-h-\frac{\beta(1+\alpha)}2|\le\varepsilon$ for all large $N$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) The derivative of $\frac1N\log Z$ in $h$ is $\langle\frac1N\sum_i\sigma_i\rangle=\langle m_1\rangle$,
+since the first pattern is identically one. The derivative is bounded by one, so it may be taken
+under the expectation.
+
+(2) Let $m(\sigma)=\frac1N\sum_i\sigma_i\eta_i\in\mathbb R^M$, where $\eta_i$ is the row $i$ of the patterns. Then
+$-H_h(\sigma)=\frac{\beta N}2\|m(\sigma)\|^2+h\sum_i\sigma_i$. The configuration $\sigma=\mathbf 1$ gives
+$\frac1N\log Z\ge\frac\beta2\|m(\mathbf 1)\|^2+h$. The first coordinate of $m(\mathbf 1)$ is $1$ and each of the
+others is a mean of $N$ independent uniform signs, so $\mathbb E\|m(\mathbf 1)\|^2=1+\frac{M-1}N$. This is the
+lower bound.
+
+For the upper bound, there is an event of probability at least $1-4e^{-6N}$ on which
+$\sum_i\langle\eta_i,v\rangle^2\le1281N\|v\|^2$ for all $v$, by the bound of the operator norm of
+$\sum_i(\eta_i\otimes\eta_i-I)$ used in Section~4.4. By duality
+$\|\sum_ic_i\eta_i\|^2\le1281N\sum_ic_i^2$. Take $c_i=\frac{\sigma_i-1}N$, and use
+$(\sigma_i-1)^2=2(1-\sigma_i)$:
+\[
+\|m(\sigma)-m(\mathbf 1)\|^2\le\frac{2562}N\sum_i(1-\sigma_i).
+\]
+With $\|a+b\|^2\le(1+\varepsilon)\|a\|^2+(1+\varepsilon^{-1})\|b\|^2$ this gives
+\[
+-H_h(\sigma)\le N(1+\varepsilon)\frac\beta2\|m(\mathbf 1)\|^2+c_\varepsilon N+(h-c_\varepsilon)\sum_i\sigma_i .
+\]
+Sum over $\sigma$ and use $\log(2\cosh y)\le y+e^{-2y}$ at $y=h-c_\varepsilon$:
+\[
+\frac1N\log Z\le(1+\varepsilon)\frac\beta2\|m(\mathbf 1)\|^2+h+e^{-2(h-c_\varepsilon)}.
+\]
+Outside the event, $\|m(\sigma)\|^2\le M$ gives $\frac1N\log Z\le\log2+\frac{\beta M}2+h$. Take expectations.
+
+(3) Choose $\varepsilon'$ with $\varepsilon'\frac\beta2(1+\alpha)<\frac\varepsilon2$, then $h$ with
+$e^{-2(h-c_{\varepsilon'})}<\frac\varepsilon2$, and let $N\to\infty$ in (2). The last term of (2) tends to $0$.
+\end{proof}
+
+\begin{theorem}[The limit of the free energy at small load]\label{thm:sg-tal:hop-free-energy-limit}
+  \lean{SpinGlasses.exists_const_tendsto_hopfield_freeEnergy, tendsto_of_tendsto_hasDerivAt_of_eventually_atTop}
+  \leanok
+  \uses{def:sg-tal:hop-rs-free-energy, lem:sg-tal:hop-rs-free-energy-deriv, lem:sg-tal:hop-free-energy-field, thm:sg-tal:hop-overlap-limit}
+\talsource{compare Volume II, Theorem~10.8.1}
+There is a universal $L\ge1$ with the following property. Let $\beta>1$, $h\ge0$, let $m$ be the
+positive root of $m=\tanh(\beta m+h)$, let $0\le\alpha\le m^4/(L\beta)$ and let $(\mu,q,r)$ be the solution
+of \eqref{eq:sg-tal:hop-rs} near $(m^2,m)$. If $N\to\infty$ and $M/N\to\alpha$, then
+\[
+p_N(h)\longrightarrow F(\alpha,\beta,h,\mu,q,r).
+\]
+\end{theorem}
+\begin{proof}
+Let $h'>h$. The root $m(h')$ is strictly larger than $m$, so $\alpha<m(h')^4/(L\beta)$, and
+Theorem~\ref{thm:sg-tal:hop-overlap-limit} gives $p_N'(h')=\nu_{h'}(m_1)\to\mu(h')=J'(h')$. By dominated
+convergence $p_N(H)-p_N(h')\to J(H)-J(h')$ for $h<h'\le H$. By
+Lemma~\ref{lem:sg-tal:hop-free-energy-field}(3) and Lemma~\ref{lem:sg-tal:hop-rs-free-energy-deriv},
+$|p_N(H)-J(H)|$ is small when $H$ is large and then $N$ is large. So $p_N(h')\to J(h')$ for every
+$h'>h$. Since $|p_N(h)-p_N(h')|\le h'-h$ and $J$ is continuous at $h$ from the right, $p_N(h)\to J(h)$.
+\end{proof}
+
+\begin{remark}[Comparison with the literature]\label{rem:sg-tal:hop-free-energy-limit}
+Theorem~10.8.1 of Volume~II gives $|p_N(h)-F|\le K/N$ for $h>0$ in the whole region
+\eqref{eq:sg-tal:hop-admissible}. The theorem above gives only the limit, in the smaller region
+$\alpha\le m^4/(L\beta)$, and it includes $h=0$. So it is not a proof of Theorem~10.8.1. The book computes the
+increment in $M$; here the derivative in the field replaces this computation. The limit is not new:
+see Theorem~10.8.1, and E.~Agliari, A.~Barra, P.~Bianco, A.~Fachechi and D.~Pallara, Annales Henri
+Poincar\'e (2026), for the infinite-volume limit by a different route, under the assumption that the order parameters
+concentrate.
+\end{remark}
+
+\subsection{High temperature and zero field}\label{sec:sg-tal:hop-high-temperature}
+
+In this subsection $h=0$, $N\to\infty$ and $M/N\to\alpha$ with $\beta(1+\sqrt\alpha)<1$. Then the free energy
+is the annealed one. This part is not in the book. It uses the concentration of
+Lemma~\ref{lem:sg-tal:hop-restricted-pressure} and no result of the previous two subsections.
+
+Let $c_k=(\eta_{ik})_{i\le N}$ be the patterns and
+$Q(\sigma)=\frac1N\sum_{k\le M}\bigl(\sum_i\eta_{ik}\sigma_i\bigr)^2$, so that $-H_0(\sigma)=\frac\beta2Q(\sigma)$ and
+$Z=\sum_\sigma e^{\beta Q(\sigma)/2}$. Put $y=\frac\beta{1-\beta}$. For $\alpha\ge0$, the condition
+$\beta(1+\sqrt\alpha)<1$ is equivalent to $\beta<1$ and $\alpha y^2<1$.
+
+\begin{lemma}[The zero-field law for uniform patterns]\label{lem:sg-tal:hop-uniform-array}
+  \lean{SpinGlasses.patternEnergy, SpinGlasses.patternEnergy_def, SpinGlasses.neg_hopfieldHamiltonian_zero_eq_patternEnergy, SpinGlasses.sum_exp_patternEnergy_rowFlip, SpinGlasses.integral_comp_pivot_array_eq_integral_pi, SpinGlasses.integral_comp_uniform_array_eq_integral_pi, SpinGlasses.exists_const_measureReal_abs_log_sum_patternEnergy_sub_ge_le}
+  \leanok
+  \uses{lem:sg-tal:hop-restricted-pressure}
+\talsource{not in the book}
+Let $f$ be a function of the pattern matrix which does not change when the rows are multiplied by
+signs. Then $\mathbb Ef$ is the same when the first pattern is identically one and when all entries are
+independent uniform signs. In particular this holds for $f=\log Z$ at $h=0$. For $\beta>0$ and $B\ge1$ there
+is $K$ such that for $M\le BN$ and $N\ge1$ there is a number $a$ with
+$\mathbb P(|\frac1N\log Z-a|\ge u)\le Ke^{-Nu^2/K}$ for $0\le u\le1$, for uniform patterns.
+\end{lemma}
+\begin{proof}
+Multiply each row of a uniform matrix by its first entry. The result has the law of the matrix with
+first pattern one, and $f$ does not change. For $Z$, replacing $\eta_{ik}$ by $r_i\eta_{ik}$ is the same as
+replacing $\sigma_i$ by $r_i\sigma_i$, which permutes the terms of the sum. The concentration is
+Lemma~\ref{lem:sg-tal:hop-restricted-pressure} with $A$ the set of all configurations. For $M=0$ the
+function $\log Z$ is constant.
+\end{proof}
+
+\begin{lemma}[The weight of one pattern]\label{lem:sg-tal:hop-pattern-weight}
+  \lean{SpinGlasses.integral_exp_sq_sum_units_eq_integral_cosh_pow, SpinGlasses.tendsto_integral_cosh_pow_atTop, SpinGlasses.integral_exp_patternEnergy, SpinGlasses.integral_exp_patternEnergy_le, SpinGlasses.integral_exp_patternEnergy_pair_le, ProbabilityTheory.integral_exp_mul_sq_sum_units_le, ProbabilityTheory.integral_exp_mul_add_sq_sum_units_le}
+  \leanok
+\talsource{not in the book}
+Let the patterns be uniform and let $0\le b<1$.
+\begin{enumerate}
+\item $\mathbb Ee^{bQ(\sigma)/2}=u_N(b)^M$ with $u_N(b)=\mathbb E\cosh(\sqrt{b/N}\,z)^N$, where $z$ is a standard Gaussian
+variable. Moreover $1\le u_N(b)\le(1-b)^{-1/2}$ for $N\ge1$, and $u_N(b)\to(1-b)^{-1/2}$.
+\item Let $r=\frac1N\sum_i\sigma_i\tau_i$ and $b(1+|r|)<1$. Then
+$\mathbb Ee^{b(Q(\sigma)+Q(\tau))/2}\le\bigl((1-b)^2-b^2r^2\bigr)^{-M/2}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) The patterns are independent. For one pattern, $S=\sum_i\eta_i\sigma_i$ is a sum of $N$ independent uniform
+signs. By $e^{x^2/2}=\mathbb E_ze^{xz}$ we get $\mathbb Ee^{bS^2/(2N)}=\mathbb E_z\cosh(\sqrt{b/N}z)^N$. The bounds
+$1\le\cosh x\le e^{x^2/2}$ give $1\le u_N(b)\le\mathbb Ee^{bz^2/2}=(1-b)^{-1/2}$. The limit is dominated convergence.
+
+(2) For one pattern let $S=\sum_i\eta_i\sigma_i$ and $T=\sum_i\eta_i\tau_i$. Then
+$S^2+T^2=\frac12(S+T)^2+\frac12(S-T)^2$. The variable $\frac12(S+T)$ is up to signs the sum of the $\eta_i$ over the
+$\frac{N(1+r)}2$ sites with $\sigma_i=\tau_i$, and $\frac12(S-T)$ is the sum over the other $\frac{N(1-r)}2$ sites. They are
+independent, and each factor is bounded as in (1). The product is
+$\bigl((1-b(1+r))(1-b(1-r))\bigr)^{-1/2}=\bigl((1-b)^2-b^2r^2\bigr)^{-1/2}$.
+\end{proof}
+
+\begin{lemma}[The truncated moments]\label{lem:sg-tal:hop-truncated-moments}
+  \lean{SpinGlasses.exists_inverse_temperature_pair_weight_le, SpinGlasses.integral_truncated_patternEnergy_ge, SpinGlasses.integral_truncated_patternEnergy_pair_le, SpinGlasses.integral_truncated_hopfield_ge, SpinGlasses.integral_sq_truncated_hopfield_le}
+  \leanok
+  \uses{lem:sg-tal:hop-pattern-weight}
+\talsource{not in the book}
+Let the patterns be uniform, $0\le\beta<1$, $\varepsilon\ge0$, and
+$Z'=\sum_\sigma e^{\beta Q(\sigma)/2}\mathbf 1\{Q(\sigma)\le t\}$.
+\begin{enumerate}
+\item For $\lambda\ge0$ with $\beta+\lambda<1$,
+$\mathbb EZ'\ge2^N\bigl(u_N(\beta)^M-e^{-\lambda t/2}(1-\beta-\lambda)^{-M/2}\bigr)$.
+\item Let $t=\frac M{1-\beta}+\varepsilon N$ and $\frac MNy^2<1$. Then
+\[
+\mathbb EZ'^2\le e^{\beta\varepsilon N}(1-\beta)^{-M}\,4^N\Bigl(1-\frac MNy^2\Bigr)^{-1/2}.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) On $\{Q>t\}$ we have $e^{\beta Q/2}\le e^{-\lambda t/2}e^{(\beta+\lambda)Q/2}$. Use
+Lemma~\ref{lem:sg-tal:hop-pattern-weight}(1).
+
+(2) Fix $\sigma$, $\tau$ with overlap $r$. For $0\le b\le\beta$, on $\{Q(\sigma)\le t,Q(\tau)\le t\}$ we have
+$\frac\beta2(Q(\sigma)+Q(\tau))\le(\beta-b)t+\frac b2(Q(\sigma)+Q(\tau))$. So
+Lemma~\ref{lem:sg-tal:hop-pattern-weight}(2) gives the bound
+$e^{(\beta-b)t}\bigl((1-b)^2-b^2r^2\bigr)^{-M/2}$. Choose $b=1-(1-\beta)V$, where $V\ge1$ is the root of
+$V(V-1)=y^2r^2$. Since $r^2\le1$ and $(1+y)y\ge y^2$, we have $V\le1+y=\frac1{1-\beta}$, so $0\le b\le\beta$. Let
+$W=1+y-V=\frac b{1-\beta}\le y$. Then
+$(1-b)^2-b^2r^2=(1-\beta)^2(V^2-W^2r^2)\ge(1-\beta)^2(V^2-y^2r^2)=(1-\beta)^2V$. Also
+$\frac{\beta-b}{1-\beta}=V-1$. From $\log V\ge1-\frac1V$ and
+$V^2-3V+3-\frac1V=\frac{(V-1)^3}V\ge0$ we get $e^{V-1}\le\sqrt V\,e^{V(V-1)/2}$. Together,
+\[
+e^{(\beta-b)/(1-\beta)}\bigl((1-b)^2-b^2r^2\bigr)^{-1/2}\le\frac1{1-\beta}\,e^{y^2r^2/2}.
+\]
+Take the $M$-th power, and use $(\beta-b)\varepsilon N\le\beta\varepsilon N$. Finally sum over $\sigma$ and $\tau$. For fixed
+$\tau$ the variable $Nr$ is a sum of $N$ independent uniform signs when $\sigma$ is uniform, so
+$2^{-N}\sum_\sigma e^{My^2r^2/2}\le(1-\frac MNy^2)^{-1/2}$.
+\end{proof}
+
+\begin{theorem}[The free energy at high temperature and zero field]\label{thm:sg-tal:hop-high-temperature}
+  \lean{SpinGlasses.integral_log_sum_patternEnergy_le, SpinGlasses.measureReal_log_sum_patternEnergy_ge, ProbabilityTheory.le_integral_of_measureReal_abs_sub_center_ge_lt, SpinGlasses.lt_one_and_mul_sq_div_lt_one_of_mul_one_add_sqrt_lt_one, SpinGlasses.tendsto_integral_log_sum_patternEnergy, SpinGlasses.tendsto_hopfield_freeEnergy_zero_field, SpinGlasses.tendsto_hopfield_freeEnergy_zero_field_of_uniform}
+  \leanok
+  \uses{lem:sg-tal:hop-uniform-array, lem:sg-tal:hop-pattern-weight, lem:sg-tal:hop-truncated-moments}
+\talsource{not in the book}
+Let $\beta\ge0$, $h=0$, $N\to\infty$, $M/N\to\alpha$ and $\beta(1+\sqrt\alpha)<1$. Then
+\[
+\frac1N\mathbb E\log Z\longrightarrow\log2-\frac\alpha2\log(1-\beta),
+\]
+both when the first pattern is identically one and the other entries are independent uniform signs, and
+when all entries are independent uniform signs.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:sg-tal:hop-uniform-array} the patterns may be taken uniform. For $\beta=0$ the free energy is
+$\log2$. Let $\beta>0$.
+
+\emph{Upper bound.} By Jensen's inequality and Lemma~\ref{lem:sg-tal:hop-pattern-weight}(1),
+$\mathbb E\log Z\le\log\mathbb EZ\le N\log2-\frac M2\log(1-\beta)$.
+
+\emph{Lower bound.} Let $0<\delta\le1$ and let $K$ be the constant of the concentration for $B=\alpha+1$. Let
+$\varepsilon=\frac{\delta^2}{2\beta K}$, so $\beta\varepsilon<\delta^2/K$, and $t=\frac M{1-\beta}+\varepsilon N$. Take
+$\lambda=x(1-\beta)$ with a small $x\in(0,1)$ such that $\frac\alpha{1-x}<\alpha+\varepsilon(1-\beta)$. Since
+$-\log(1-x)\le\frac x{1-x}$, the limit of
+$\frac1N\log\bigl(e^{-\lambda t/2}(1-\beta-\lambda)^{-M/2}u_N(\beta)^{-M}\bigr)$ is at most
+$\frac x2\bigl(\frac\alpha{1-x}-\alpha-\varepsilon(1-\beta)\bigr)<0$. So $\mathbb EZ'\ge\frac12\,2^Nu_N(\beta)^M$ for large $N$. By the
+Paley--Zygmund inequality $(\mathbb EZ')^2\le4\,\mathbb EZ'^2\,\mathbb P(Z'\ge\frac12\mathbb EZ')$ and
+Lemma~\ref{lem:sg-tal:hop-truncated-moments}(2),
+\[
+\mathbb P\bigl(Z\ge\tfrac14\,2^Nu_N(\beta)^M\bigr)\ge\frac1{16}u_N(\beta)^{2M}(1-\beta)^Me^{-\beta\varepsilon N}
+\Bigl(1-\frac MNy^2\Bigr)^{1/2}=e^{-N(\beta\varepsilon+o(1))}.
+\]
+For large $N$ this is larger than $Ke^{-N\delta^2/K}$. So the event intersects
+$\{|\frac1N\log Z-a|<\delta\}$, and $a\ge T_N-\delta$ with
+$T_N=\log2+\frac MN\log u_N(\beta)-\frac{\log4}N$. Hence $\frac1N\log Z\ge T_N-2\delta$ outside probability $Ke^{-N\delta^2/K}$.
+Since $\log Z\ge0$, this gives
+$\frac1N\mathbb E\log Z\ge T_N-2\delta-|T_N-2\delta|Ke^{-N\delta^2/K}$. The right side tends to
+$\log2-\frac\alpha2\log(1-\beta)-2\delta$, and $\delta$ is arbitrary.
+\end{proof}
+
+\begin{remark}[Why the second moment is truncated]\label{rem:sg-tal:hop-high-temperature-truncation}
+The second moment of $Z$ itself is not enough when $\alpha>0$ and $\frac12\le\beta<1$. The terms $\sigma=\tau$ give
+$\mathbb EZ^2\ge2^Nu_N(2\beta)^M$. For $2\beta\ge1$ we have $u_N(2\beta)\ge u_N(1)$, and $u_N(1)\to\infty$ by Fatou's lemma, since
+$\mathbb Ee^{z^2/2}=\infty$. So $\mathbb EZ^2$ grows faster than every exponential in $N$, while $(\mathbb EZ)^2$ does
+not. The theorem gives the limit only; it gives no rate and no fluctuation.
 \end{remark}
