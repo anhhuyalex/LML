@@ -60,6 +60,23 @@ The section of the agreement event over a fixed graph is the preimage of the sel
 label under $\ell$.
 \end{proof}
 
+\begin{theorem}[Removing one non-edge factor]
+\label{thm:inference-zk:omit-nonedge}
+  \lean{BlockModel.sum_abs_normalizeWeights_mul_one_sub_sub_le}
+  \leanok
+\zksource{Chapter 10, Section~10.3, (10.13)}
+Let $w_a$ be nonnegative weights of positive total mass. If the non-edge factor is
+$1-p_a$ with $0\le p_a\le\delta<1$ for every label, normalizing $w_a(1-p_a)$ and
+normalizing $w_a$ give distributions at $\ell^1$ distance at most $2\delta$.
+For $p_a\le C/N$, the bound is $2C/N$ whenever $C<N$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The unnormalized difference in label $a$ is $w_a p_a\le\delta w_a$, and both total
+masses are positive. The relative density perturbation estimate bounds the difference
+after normalization.
+\end{proof}
+
 \begin{lemma}[Exponential approximation to the non-edge product]
 \label{lem:inference-zk:nonedge-product}
   \lean{Real.abs_prod_one_sub_sub_exp_neg_sum_le,
@@ -84,11 +101,12 @@ nonpositive half-line, so changing the arguments adds at most the last two sums.
   \leanok
   \uses{lem:inference-zk:nonedge-product}
 \zksource{Chapter 10, Section~10.3, (10.14)--(10.16)}
-For each label $a$, let $p_{ai}\in[0,1)$ and $q_{ai}\ge 0$ on the respective sets
+For each label $a$, let $p_{ai}\in[0,1]$ and $q_{ai}\ge 0$ on the respective sets
 $S\subseteq T$. Suppose the error bound in Lemma~\ref{lem:inference-zk:nonedge-product}
 is at most $\varepsilon$ for every label and $\sum_{i\in T}q_{ai}\le H$.
-For nonnegative weights $w_a$ of positive total mass, normalizing
-$w_a\prod_{i\in S}(1-p_{ai})$ and $w_a\exp(-\sum_{i\in T}q_{ai})$ gives label
+For nonnegative weights $w_a$, suppose one label has $w_a>0$ and $p_{ai}<1$ for
+all $i\in S$. Normalizing $w_a\prod_{i\in S}(1-p_{ai})$ and
+$w_a\exp(-\sum_{i\in T}q_{ai})$ gives label
 distributions at $\ell^1$ distance at most $2\varepsilon e^H$.
 \end{theorem}
 \begin{proof}

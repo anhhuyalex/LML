@@ -33,6 +33,7 @@ Jacobian below is also (6.19).
 
 ## Main results
 
+* `BlockModel.sum_abs_normalizeWeights_mul_one_sub_sub_le`: the effect of omitting a non-edge.
 * `BlockModel.sum_abs_normalizeWeights_nonedge_sub_le`: the error of replacing non-edge products
   by an external field, as in (10.14)–(10.16).
 * `BlockModel.bpUpdate_const`: the paramagnetic fixed point (10.30).
@@ -44,48 +45,58 @@ Jacobian below is also (6.19).
 
 @[expose] public section
 
-open Finset Real TauCeti
+open Finset MeasureTheory Real TauCeti
 
 namespace BlockModel
 
 variable {Λ κ : Type*} [Fintype Λ]
 
-open MeasureTheory in
+/-- Apply the general density perturbation bound with counting measure on the labels. -/
+private theorem sum_abs_normalizeWeights_sub_le_of_relative_bound
+    {Z Z' : Λ → ℝ} {δ : ℝ} (hZ0 : ∀ a, 0 ≤ Z a)
+    (hZpos : 0 < ∑ a, Z a) (hZ'pos : 0 < ∑ a, Z' a)
+    (hrel : ∀ a, |Z a - Z' a| ≤ δ * Z' a) :
+    ∑ a, |normalizeWeights Z a - normalizeWeights Z' a| ≤ 2 * δ := by
+  let : MeasurableSpace Λ := ⊤
+  let : DiscreteMeasurableSpace Λ := ⟨fun _ => trivial⟩
+  have h := integral_abs_div_integral_sub_div_integral_le (μ := Measure.count)
+    Integrable.of_finite Integrable.of_finite hZ0
+    (by simpa only [integral_count] using hZpos) (by simpa only [integral_count] using hZ'pos) hrel
+  simpa only [normalizeWeights_apply, integral_count] using h
+
 /-- The normalized update changes by at most `2 ε exp H` in the sum of absolute differences
-when the non-edge product is replaced by an exponential field. The error budget `ε` accounts
-for quadratic Taylor errors, changes in incoming messages and the terms included only in the
-field. The common weight `w` contains the prior and all unchanged factors. -/
+when the non-edge product is replaced by an exponential field. The budget `ε` accounts for
+quadratic Taylor errors, changes in incoming messages and terms included only in the field.
+At least one original weight must be positive. -/
 theorem sum_abs_normalizeWeights_nonedge_sub_le {ι : Type*} [DecidableEq ι]
-    {s t : Finset ι} (hst : s ⊆ t) {w : Λ → ℝ} (hw : ∀ a, 0 ≤ w a) (hwpos : 0 < ∑ a, w a)
-    {p q : Λ → ι → ℝ} (hp : ∀ a i, i ∈ s → p a i ∈ Set.Ico 0 1)
+    {s t : Finset ι} (hst : s ⊆ t) {w : Λ → ℝ} (hw : ∀ a, 0 ≤ w a)
+    {p q : Λ → ι → ℝ} (hp : ∀ a i, i ∈ s → p a i ∈ Set.Icc 0 1)
+    (hpos : ∃ a, 0 < w a ∧ ∀ i ∈ s, p a i < 1)
     (hq : ∀ a i, i ∈ t → 0 ≤ q a i) {ε H : ℝ}
     (herror : ∀ a, (∑ i ∈ s, (p a i) ^ 2 / 2) + (∑ i ∈ s, |p a i - q a i|) +
       ∑ i ∈ t \ s, q a i ≤ ε)
     (hH : ∀ a, ∑ i ∈ t, q a i ≤ H) :
     ∑ a, |normalizeWeights (fun b => w b * ∏ i ∈ s, (1 - p b i)) a -
       normalizeWeights (fun b => w b * exp (-(∑ i ∈ t, q b i))) a| ≤ 2 * (ε * exp H) := by
-  classical
-  let : MeasurableSpace Λ := ⊤
-  let : DiscreteMeasurableSpace Λ := ⟨fun _ => trivial⟩
   let Z : Λ → ℝ := fun a => w a * ∏ i ∈ s, (1 - p a i)
   let Z' : Λ → ℝ := fun a => w a * exp (-(∑ i ∈ t, q a i))
-  have hP (a : Λ) : 0 < ∏ i ∈ s, (1 - p a i) :=
-    prod_pos fun i hi => sub_pos.2 (hp a i hi).2
-  have hZ0 (a : Λ) : 0 ≤ Z a := mul_nonneg (hw a) (hP a).le
-  obtain ⟨a, ha, hwa⟩ := (Finset.sum_pos_iff_of_nonneg (fun b _ => hw b)).mp hwpos
+  have hZ0 (a : Λ) : 0 ≤ Z a :=
+    mul_nonneg (hw a) (prod_nonneg fun i hi => sub_nonneg.2 (hp a i hi).2)
+  obtain ⟨a, hwa, hpa⟩ := hpos
+  have hε₀ : 0 ≤ (∑ i ∈ s, (p a i) ^ 2 / 2) + ∑ i ∈ s, |p a i - q a i| := by
+    exact add_nonneg (sum_nonneg fun i _ => div_nonneg (sq_nonneg (p a i)) (by norm_num))
+      (sum_nonneg fun i _ => abs_nonneg (p a i - q a i))
   have hε : 0 ≤ ε :=
-    (add_nonneg (by positivity) (sum_nonneg fun i hi => hq a i (mem_sdiff.mp hi).1)).trans
-      (herror a)
-  have hZpos : 0 < ∫ b, Z b ∂Measure.count := by
-    rw [integral_count]
-    exact sum_pos' (fun b _ => hZ0 b) ⟨a, ha, mul_pos hwa (hP a)⟩
-  have hZ'pos : 0 < ∫ b, Z' b ∂Measure.count := by
-    rw [integral_count]
+    (add_nonneg hε₀ (sum_nonneg fun i hi => hq a i (mem_sdiff.mp hi).1)).trans (herror a)
+  have hZpos : 0 < ∑ b, Z b := by
+    exact sum_pos' (fun b _ => hZ0 b)
+      ⟨a, mem_univ a, mul_pos hwa (prod_pos fun i hi => sub_pos.2 (hpa i hi))⟩
+  have hZ'pos : 0 < ∑ b, Z' b := by
     exact sum_pos' (fun b _ => mul_nonneg (hw b) (exp_pos _).le)
-      ⟨a, ha, mul_pos hwa (exp_pos _)⟩
+      ⟨a, mem_univ a, mul_pos hwa (exp_pos _)⟩
   have hrel (b : Λ) : |Z b - Z' b| ≤ ε * exp H * Z' b := by
     have herr := (abs_prod_one_sub_sub_exp_neg_sum_le_of_subset hst
-      (fun i hi => ⟨(hp b i hi).1, (hp b i hi).2.le⟩) (hq b)).trans (herror b)
+      (hp b) (hq b)).trans (herror b)
     have hfield : 1 ≤ exp (H - ∑ i ∈ t, q b i) := one_le_exp_iff.2 (sub_nonneg.2 (hH b))
     calc
       |Z b - Z' b| ≤ w b * ε := by
@@ -95,9 +106,25 @@ theorem sum_abs_normalizeWeights_nonedge_sub_le {ι : Type*} [DecidableEq ι]
       _ ≤ (w b * ε) * exp (H - ∑ i ∈ t, q b i) := by
         exact le_mul_of_one_le_right (mul_nonneg (hw b) hε) hfield
       _ = ε * exp H * Z' b := by rw [exp_sub, div_eq_mul_inv, ← exp_neg]; dsimp [Z']; ring
-  have h := integral_abs_div_integral_sub_div_integral_le
-    (μ := Measure.count) Integrable.of_finite Integrable.of_finite hZ0 hZpos hZ'pos hrel
-  simpa only [normalizeWeights_apply, integral_count, Z, Z'] using h
+  exact sum_abs_normalizeWeights_sub_le_of_relative_bound hZ0 hZpos hZ'pos hrel
+
+/-- Removing one non-edge factor changes the normalized message by at most twice the
+maximum probability in the removed factor, as in (10.13). -/
+theorem sum_abs_normalizeWeights_mul_one_sub_sub_le {w p : Λ → ℝ}
+    (hw : ∀ a, 0 ≤ w a) (hwpos : 0 < ∑ a, w a) {δ : ℝ} (hδ : δ < 1)
+    (hp : ∀ a, p a ∈ Set.Icc 0 δ) :
+    ∑ a, |normalizeWeights (fun b => w b * (1 - p b)) a - normalizeWeights w a| ≤ 2 * δ := by
+  let Z : Λ → ℝ := fun a => w a * (1 - p a)
+  have hP (a : Λ) : 0 < 1 - p a := sub_pos.2 ((hp a).2.trans_lt hδ)
+  have hZ0 (a : Λ) : 0 ≤ Z a := mul_nonneg (hw a) (hP a).le
+  obtain ⟨a, ha, hwa⟩ := (Finset.sum_pos_iff_of_nonneg (fun b _ => hw b)).mp hwpos
+  have hZpos : 0 < ∑ b, Z b := by
+    exact sum_pos' (fun b _ => hZ0 b) ⟨a, ha, mul_pos hwa (hP a)⟩
+  have hrel (b : Λ) : |Z b - w b| ≤ δ * w b := by
+    have he : Z b - w b = -(w b * p b) := by dsimp [Z]; ring
+    rw [he, abs_neg, abs_of_nonneg (mul_nonneg (hw b) (hp b).1), mul_comm (w b)]
+    exact mul_le_mul_of_nonneg_right (hp b).2 (hw b)
+  exact sum_abs_normalizeWeights_sub_le_of_relative_bound hZ0 hZpos hwpos hrel
 
 /-- **The paramagnetic fixed point** (10.30). When each label has the same weighted row sum
 `d` (10.29), a label-independent field and constant incoming messages `n` give back `n`

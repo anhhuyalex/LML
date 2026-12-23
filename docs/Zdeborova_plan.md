@@ -3151,7 +3151,8 @@ to be written in the blueprint gap remark.
   the normalized update in `ℓ¹`, with error at most `2 ε exp H`, where `ε` is the sum of
   the Taylor, message-change and omitted-vertex budgets and `H` bounds the field. The
   blueprint gives the `N⁻¹` specialization and states its additional hypotheses.
-- P (10.13): the effect of omitting one non-edge factor before introducing the external field.
+- Done (10.13): `BlockModel.sum_abs_normalizeWeights_mul_one_sub_sub_le` controls
+  the change from omitting one factor by twice the maximum success probability.
 - Done (10.30), (10.31), (10.33), (10.36)--(10.37): `BlockModelBP.lean` and
   `inference_zdeborova_part3.tex`. Chapter 6's Potts and Chapter 10's block-model derivatives now
   use one proof of `TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite`.
@@ -3231,7 +3232,8 @@ Quality pass for the non-edge batch.
   pinned Tau Ceti normed-product and Taylor bounds.
 - changed — Q3. Weakened the per-factor bound to seminormed rings using
   `TauCeti.norm_prod_le_prod_norm_of_nonempty`. The raw exponential estimate includes factors
-  at the endpoints, while the normalized estimate assumes strictly positive original factors.
+  at the endpoints. The normalized estimate needs just one label of positive weight with
+  strictly positive original factors, which ensures both normalizers are positive.
   The error budget is inferred to be nonnegative from the hypotheses.
 - checked — Q4. Decidable equality is required to form an erased set or set difference.
   The underlying estimate with identical index sets needs neither an enumeration nor

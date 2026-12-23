@@ -78,9 +78,8 @@ directly for finite weights. There is no separate block-model update definition.
 1. The expected agreement in (10.8) is in `ProbabilityTheory.compProd_apply_label_eq_estimator`.
    Use `integral_posterior_pair_eq_integral_prod` in the same file for the finite-size
    replica identity underlying (10.9).
-2. The normalized field approximation in (10.14)–(10.16) has an explicit error bound in
-   `BlockModel.sum_abs_normalizeWeights_nonedge_sub_le`. Prove the effect of omitting one
-   factor in (10.13). The finite variance in (10.35) cites Mathlib.
+2. The finite bounds for (10.13)–(10.16) are in `BlockModelBP.lean`. The blueprint states the
+   additional hypotheses for the printed rate. The finite variance in (10.35) cites Mathlib.
 3. Handle (10.39)–(10.41) with the transpose of `SimpleGraph.hashimotoMatrix` from
    `TauCeti.Combinatorics.SimpleGraph.Hashimoto`, then Exercises 10.1 and 10.2.
 
