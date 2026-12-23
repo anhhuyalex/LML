@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Tactic.LinearCombination
@@ -13,7 +15,9 @@ public import Mathlib.Tactic.LinearCombination
 # Exponential tails are dominated by one
 
 Bounds of the form `K exp (-N / K)`, valid for one `K > 0` and every `N ≥ 0`, are the rare-event
-rates of Talagrand's Chapter 4. They absorb linear prefactors and finite sums:
+rates of Talagrand's Chapter 4. They absorb linear prefactors and finite sums. The
+statements here give some constant `K`; bounds with an explicit constant are in
+`LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate`.
 
 * `Real.exists_add_le_mul_exp_neg_div`: the sum of two such bounds is again one (take
   `K = K₁ + K₂`).
@@ -35,14 +39,8 @@ theorem exists_add_le_mul_exp_neg_div {f g : ℝ → ℝ}
     ∃ K, 0 < K ∧ ∀ N, 0 ≤ N → f N + g N ≤ K * exp (-(N / K)) := by
   obtain ⟨K₁, hK₁, hf⟩ := hf
   obtain ⟨K₂, hK₂, hg⟩ := hg
-  refine ⟨K₁ + K₂, add_pos hK₁ hK₂, fun N hN => ?_⟩
-  have e : ∀ K, 0 < K → K ≤ K₁ + K₂ → exp (-(N / K)) ≤ exp (-(N / (K₁ + K₂))) := fun K hK hle =>
-    exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left hN hK hle))
-  have e₁ := e K₁ hK₁ (le_add_of_nonneg_right hK₂.le)
-  have e₂ := e K₂ hK₂ (le_add_of_nonneg_left hK₁.le)
-  calc f N + g N ≤ K₁ * exp (-(N / K₁)) + K₂ * exp (-(N / K₂)) := add_le_add (hf N hN) (hg N hN)
-    _ ≤ K₁ * exp (-(N / (K₁ + K₂))) + K₂ * exp (-(N / (K₁ + K₂))) := by gcongr
-    _ = (K₁ + K₂) * exp (-(N / (K₁ + K₂))) := by ring
+  refine ⟨K₁ + K₂, add_pos hK₁ hK₂, fun N hN => (add_le_add (hf N hN) (hg N hN)).trans ?_⟩
+  simpa only [neg_div] using mul_exp_neg_div_add_mul_exp_neg_div_le hK₁ hK₂ hN
 
 /-- **A linear prefactor is absorbed by an exponential.** For `θ > 0` and `A, B ≥ 0` there is
 `K > 0` with `(A + B N) exp (-(θ N)) ≤ K exp (-(N / K))` for every `N ≥ 0`. -/

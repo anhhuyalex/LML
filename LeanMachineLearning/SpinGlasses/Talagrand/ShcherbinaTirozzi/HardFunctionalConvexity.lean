@@ -39,7 +39,7 @@ of the radius.
 ## References
 
 * M. Talagrand, *Mean Field Models for Spin Glasses*, Volume I, Springer, 2011, Section 3.3.
-* W.-K. Chen, A. El Alaoui, *How abundant are good interpolators?*, arXiv:2606.06469.
+* A. Y. Chen, A. El Alaoui, *How abundant are good interpolators?*, arXiv:2606.06469.
 -/
 
 public section

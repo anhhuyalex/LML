@@ -74,26 +74,23 @@ theorem setIntegral_exp_gaussian_le_shcherbinaTirozzi_partition {κ h : ℝ} (h�
   have hCm : MeasurableSet C := by
     simp only [hC, ofPred_forall]
     exact MeasurableSet.iInter fun k => measurableSet_le measurable_const (by fun_prop)
-  have hZ : ∫ σ : ℝ^N, Real.exp (-(2 * κ * ‖σ‖ ^ 2 / 2)) = (π / κ) ^ ((N : ℝ) / 2) := by
-    have h1 := integral_exp_neg_mul_sq_norm_add_inner hκ (0 : ℝ^N)
-    simp only [inner_zero_left, add_zero, norm_zero, finrank_euclideanSpace_fin] at h1
-    rw [show (0 : ℝ) ^ 2 / (4 * κ) = 0 by simp, Real.exp_zero, mul_one] at h1
-    rw [← h1]
-    exact integral_congr_ae (ae_of_all _ fun σ => by simp only; congr 1; ring)
-  have hint := integrable_exp_neg_shcherbinaTirozziHamiltonian (h := h) hκ hu hu0 g g₀
-  rw [ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume (by positivity),
-    setIntegral_tilted' _ _ hCm, hZ, ← integral_const_mul]
-  have heq (σ : ℝ^N) (hσ : σ ∈ C) : (Real.exp (-(2 * κ * ‖σ‖ ^ 2 / 2)) / (π / κ) ^ ((N : ℝ) / 2)) •
-      Real.exp (h * ∑ i, g₀ i * σ i) = (κ / π) ^ ((N : ℝ) / 2) *
+  have heq (σ : ℝ^N) : Real.exp (-(2 * κ * ‖σ‖ ^ 2 / 2)) *
+      C.indicator (fun σ => Real.exp (h * ∑ i, g₀ i * σ i)) σ ≤
         Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ) := by
-    have h1 : ∑ k, u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) = 0 :=
-      Finset.sum_eq_zero fun k _ => huτ k _ (hσ k)
-    rw [shcherbinaTirozziHamiltonian, h1, ← inv_div κ π, Real.inv_rpow (by positivity),
-      div_inv_eq_mul, smul_eq_mul, mul_right_comm, ← Real.exp_add, mul_comm]
-    congr 2
-    ring
-  rw [setIntegral_congr_fun hCm heq]
-  exact setIntegral_le_integral (hint.const_mul _) (ae_of_all _ fun σ => by positivity)
+    by_cases hσ : σ ∈ C
+    · have h1 : ∑ k, u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) = 0 :=
+        Finset.sum_eq_zero fun k _ => huτ k _ (hσ k)
+      rw [indicator_of_mem hσ, shcherbinaTirozziHamiltonian, h1, ← Real.exp_add]
+      exact (congrArg Real.exp (by ring)).le
+    · rw [indicator_of_notMem hσ, mul_zero]
+      exact (Real.exp_pos _).le
+  rw [← integral_indicator hCm, integral_map_inv_sqrt_smul_stdGaussian (by positivity),
+    finrank_euclideanSpace_fin, mul_div_mul_left _ _ two_ne_zero]
+  exact mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
+    (ae_of_all _ fun σ => mul_nonneg (Real.exp_pos _).le
+      (indicator_nonneg (fun _ _ => (Real.exp_pos _).le) σ))
+    (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ hu hu0 g g₀) (ae_of_all _ heq))
+    (by positivity)
 
 /-- **A free energy of penalties bounds the hard constraints from above.** Let the penalties
 `u k ≤ 0` vanish on `[τ k, ∞)`, and let their mean free energy, without its constant

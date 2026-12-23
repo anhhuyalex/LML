@@ -7355,8 +7355,9 @@ $\kappa$, so that argument does not apply to them.
 
 The route differs from the paper, which works with the limit of the free energy for a random law of the thresholds.
 Here the potentials are fixed, and the estimate is uniform in them. The passage from smooth potentials to the constraints
-$S_k\ge\tau_k$ with different $\tau_k$ is Section~\ref{sec:sg-tal:st-threshold-law}. The integration over the slices of the
-sphere, and hence Theorem~3.1 itself, are not formalized.
+$S_k\ge\tau_k$ with different $\tau_k$ is Section~\ref{sec:sg-tal:st-threshold-law}, which ends with the volume in balls,
+Theorem~\ref{thm:sg-tal:st-threshold-ball-volume}. The passage from balls to the slices of the sphere, and hence Theorem~3.1 itself, are not
+formalized.
 \end{remark}
 
 \section{Hard constraints with a threshold for each constraint}\label{sec:sg-tal:st-threshold-law}
@@ -7594,3 +7595,113 @@ $\int e^{-kf}\,d\mu\le\frac k{k-k'}\,C$.
   \leanok
 (1) is Chebyshev's inequality. (2) By Tonelli's theorem $\int e^{-kf}d\mu=\int_0^\infty ke^{-kr}\mu\{f\le r\}\,dr\le C\int_0^\infty ke^{-(k-k')r}\,dr$.
 \end{proof}
+
+\begin{lemma}[Log-concavity of sublevel sets]\label{lem:sg-tal:logconcave-sublevel}
+  \lean{TauCeti.LogConcave.concaveOn_log_toReal,
+        ConvexOn.logConcave_measure_sublevel_prodMk,
+        ConvexOn.concaveOn_log_measureReal_sublevel}
+  \leanok
+Let $\nu$ be a measure on $F$ with the Pr\'ekopa--Leindler property, for example Lebesgue measure or a Gaussian measure. Let $C\subset E\times F$ be
+convex and measurable, and let $f$ be measurable, and convex on $C$. Then $(x,r)\mapsto\nu\{y:(x,y)\in C,\ f(x,y)\le r\}$ is log-concave on
+$E\times\mathbb R$. In particular, for convex $C\subset F$ and $f$ convex on $C$ such that all the sets $C\cap\{f\le r\}$ have finite measure, $r\mapsto\log\nu(C\cap\{f\le r\})$ is concave on the set of the
+levels $r$ at which the measure is positive.
+\end{lemma}
+\begin{proof}
+  \leanok
+The set $\{(x,r,y):(x,y)\in C,\ f(x,y)\le r\}$ is convex, since it is the epigraph of $f$ with the coordinates in another order. The measure of
+the slices of a convex set is log-concave by the Pr\'ekopa--Leindler inequality.
+\end{proof}
+
+\begin{lemma}[The volume in balls and Gaussian measures]\label{lem:sg-tal:volume-in-balls}
+  \lean{ProbabilityTheory.setLIntegral_exp_neg_mul_sq_norm,
+        ProbabilityTheory.rpow_mul_exp_mul_add_log,
+        ProbabilityTheory.volume_inter_sq_norm_le_ne_top,
+        ProbabilityTheory.volume_real_inter_sq_norm_le_le_exp,
+        ProbabilityTheory.exists_exp_lt_volume_real_inter_sq_norm_le,
+        ProbabilityTheory.volume_real_sq_norm_le_le_exp}
+  \leanok
+  \uses{lem:sg-tal:laplace-sublevel}
+Let $C$ be a measurable subset of a Euclidean space of dimension $d$, and write $|C|_r$ for the volume of $C\cap\{\|x\|^2\le rd\}$. For $\kappa>0$ let
+$\gamma_\kappa$ be the centered Gaussian probability measure with variance $1/(2\kappa)$ in each coordinate. Let $c=\frac12\log(2\pi e)$.
+\begin{enumerate}
+\item If $\gamma_\kappa(C)\le e^{d(p+\frac12(1+\log2\kappa))}$, then $|C|_r\le e^{d(p+\kappa r+c)}$ for every $r$.
+\item Let $d\ge1$, $\kappa'<\kappa$ and $\frac\kappa{\kappa-\kappa'}<e^{de}$. If $\gamma_\kappa(C)\ge e^{d(p+\frac12(1+\log2\kappa))}$, then
+$|C|_r>e^{d(p-e+\kappa'r+c)}$ for some $r>0$.
+\item $|C|_r\le e^{d(\frac12\log r+c)}$ for every $r>0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:laplace-sublevel}
+The Gaussian density gives $\int_Ce^{-\kappa\|x\|^2}dx=(\pi/\kappa)^{d/2}\gamma_\kappa(C)$. So (1) and (2) are the two parts of
+Lemma~\ref{lem:sg-tal:laplace-sublevel} for Lebesgue measure on $C$ and the function $\|x\|^2$. (3) is (1) for the whole space, with $\kappa=1/(2r)$ and
+$\gamma_\kappa(\mathbb R^d)=1$.
+\end{proof}
+
+\begin{lemma}[From a minimax formula for the conjugate to one level]\label{lem:sg-tal:minimax-laplace-duality}
+  \lean{exists_sub_le_of_forall_exists_sub_mul, le_add_of_forall_exists_le_add_mul}
+  \leanok
+  \uses{lem:sg-tal:half-line}
+Let $\Phi(q,r)$ be real numbers for $0\le q<r$, let $V(r)=\inf_{0\le q<r}\Phi(q,r)$, and let $0<\gamma<\rho\le R$, $0\le\kappa_0\le\kappa_1$, $0<r_1\le R$,
+$\kappa_0r_1\le1$ and $b+B_0+1\le\kappa_1\gamma$. Let $V(r_1)\ge b+2$ and $V(\rho-\gamma)\ge-B_0$.
+\begin{enumerate}
+\item Let $W$ be concave and nondecreasing on an upper set $I\subset[0,\infty)$, and let $W(r)-\kappa_1r\le b-\kappa_1\rho$ for $r\in I$, $r\ge\rho$. Suppose
+that $\sup_{r'\in I}(W(r')-\kappa r')>V(r)-\kappa r-e$ for all $\kappa\in[\kappa_0,\kappa_1]$ and $0<r\le R$, where $e\le1$ and $e<\varepsilon$. Then $\rho\in I$ and
+$W(\rho)\ge\Phi(q,\rho)-\varepsilon$ for some $q\in[0,\rho)$.
+\item Let $V$ be concave and nondecreasing, in the form of Lemma~\ref{lem:sg-tal:st-threshold-radius}, and let $\Phi(0,\rho)\le b$. Let $w$ be a number such that for every
+$m\in[\kappa_0,\kappa_1]$ there are $\kappa$, $F$ and $r>0$ with $|\kappa-m|\le\eta$, $|r-\rho|\le Q$, $w\le F+\kappa\rho+e$ and $F\le V(r)-\kappa r+e$. If
+$\eta Q+2e<\varepsilon$, then $w\le\Phi(q,\rho)+\varepsilon$ for every $q\in[0,\rho)$.
+\end{enumerate}
+In the Lean statements every inequality for $V$ is written as an inequality for $\Phi(q,\cdot)$ and all $q$, since $V$ can be $-\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:half-line}
+(1) The levels $r_1$ and $\rho-\gamma$ give the two strict inequalities of Lemma~\ref{lem:sg-tal:half-line}(3), at the slopes $\kappa_0$ and $\kappa_1$. The level
+$r=\rho$ gives the last hypothesis there.
+(2) Let $m\ge0$ be the slope of a supporting line of $V$ at $\rho$, up to a small error. The line at $\rho-\gamma$ gives $m\le\kappa_1$, and the line at $r_1$
+gives $m\ge\kappa_0$. With $\kappa,F,r$ for this $m$,
+$w\le V(r)-\kappa(r-\rho)+2e\le V(\rho)+(m-\kappa)(r-\rho)+2e$ up to the small error.
+\end{proof}
+
+\begin{theorem}[The volume of the solutions in balls]\label{thm:sg-tal:st-threshold-ball-volume}
+  \lean{SpinGlasses.exists_measureReal_volume_ball_not_le, Real.sum_mul_exp_neg_div_le}
+  \leanok
+  \uses{thm:sg-tal:st-threshold-minimax, lem:sg-tal:st-threshold-radius, lem:sg-tal:st-threshold-law-lower,
+        lem:sg-tal:logconcave-sublevel, lem:sg-tal:volume-in-balls, lem:sg-tal:minimax-laplace-duality}
+Let $a<1$, $L\ge0$, $0<\gamma<\rho_0\le\rho_1$, $B_0\in\mathbb R$ and $\varepsilon>0$. There is $K>0$, depending on these numbers only, with the following
+property. Let $M\le aN$ and $|\tau_k|\le L$, let $\nu=N^{-1}\sum_k\delta_{\tau_k}$, and let $\Psi_\nu$ be the functional for $\kappa=0$ and $h=0$. Let
+$g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$, and let
+\[
+\mathcal V(\rho)=\mathrm{vol}\bigl\{\sigma\in\mathbb R^N:\ \|\sigma\|^2\le\rho N,\ \ N^{-1/2}\langle g_k,\sigma\rangle\ge\tau_k\text{ for all }k\bigr\}.
+\]
+Outside an event of probability at most $Ke^{-N/K}$ the following holds for all $\rho\in[\rho_0,\rho_1]$ at the same time. If
+$\inf_{0\le q<\rho-\gamma}\Psi_\nu(\rho-\gamma,q)\ge-B_0$, then
+\[
+\Bigl|\frac1N\log\mathcal V(\rho)-\inf_{0\le q<\rho}\Psi_\nu(\rho,q)-\frac12\log(2\pi e)\Bigr|\le\varepsilon.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-threshold-minimax, lem:sg-tal:st-threshold-radius, lem:sg-tal:st-threshold-law-lower,
+        lem:sg-tal:logconcave-sublevel, lem:sg-tal:volume-in-balls, lem:sg-tal:minimax-laplace-duality}
+\emph{Constants.} Let $V(\rho)=\inf_q\Psi_\nu(\rho,q)$. By Lemma~\ref{lem:sg-tal:st-threshold-law-lower} there is $r_1$ with $V(r_1)\ge\frac12\log\rho_1+2$ for all these $\nu$.
+Let $\kappa_0=1/r_1$, and let $\kappa_1\ge\kappa_0$ satisfy $2\kappa_1\rho_0\ge1$ and $\kappa_1\gamma\ge\frac12\log\rho_1+B_0+1$. Apply
+Theorem~\ref{thm:sg-tal:st-threshold-minimax} on $[\kappa_0,\kappa_1+3]$ with $h=0$ and a small error $e$. This gives $Q_1$. Then choose the step
+$\eta\le1$ of a finite grid $\kappa_0+i\eta$ with $2\eta(Q_1+\max(\rho_1,r_1))\le e$. By the union bound the estimates hold for all grid points at once, outside one
+event of probability at most $Ke^{-N/K}$. The rest of the proof is for one $g$ outside this event.
+
+\emph{Lower bound.} Let $W(r)=\frac1N\log\mathcal V(r)-\frac12\log(2\pi e)$. It is nondecreasing, and concave where it is finite, by
+Lemma~\ref{lem:sg-tal:logconcave-sublevel}. By Lemma~\ref{lem:sg-tal:volume-in-balls}(3), $W(r)\le\frac12\log r$, and
+$\frac12\log r-\kappa_1r\le\frac12\log\rho-\kappa_1\rho$ for $r\ge\rho$. For $\kappa\in[\kappa_0,\kappa_1]$ there is a grid point
+$\kappa_i\in[\kappa+\eta,\kappa+2\eta]$. Lemma~\ref{lem:sg-tal:volume-in-balls}(2) for $\kappa<\kappa_i$ and part (1) of the minimax formula give the hypothesis of
+Lemma~\ref{lem:sg-tal:minimax-laplace-duality}(1), with $b=\frac12\log\rho$ and the error $4e$.
+
+\emph{Upper bound.} The function $V$ is concave and nondecreasing by Lemma~\ref{lem:sg-tal:st-threshold-radius}, and $\Psi_\nu(\rho,0)\le\frac12\log\rho$.
+Lemma~\ref{lem:sg-tal:volume-in-balls}(1) and part (2) of the minimax formula give the hypothesis of Lemma~\ref{lem:sg-tal:minimax-laplace-duality}(2).
+\end{proof}
+
+\begin{remark}[The condition at a smaller radius]\label{rem:sg-tal:st-threshold-ball-volume}
+The condition on $\rho-\gamma$ keeps $\rho$ away from the radii where the infimum over $q$ is $-\infty$. It bounds the slope of the supporting lines at $\rho$, and so the
+confinements for which the minimax formula is needed. The theorem says nothing about radii where the condition fails for the chosen $\gamma$ and $B_0$.
+\end{remark}

@@ -30,7 +30,7 @@ minimum on their line and almost a maximum on their ray.
 ## References
 
 * M. Talagrand, *Mean Field Models for Spin Glasses, Volume I*, Section 3.3.
-* W.-K. Chen, A. El Alaoui, *How abundant are good interpolators?*, arXiv:2606.06469.
+* A. Y. Chen, A. El Alaoui, *How abundant are good interpolators?*, arXiv:2606.06469.
 -/
 
 public section

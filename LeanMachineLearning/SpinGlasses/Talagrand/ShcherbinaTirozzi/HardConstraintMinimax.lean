@@ -43,7 +43,7 @@ functional is larger than at `s`.
 ## References
 
 * M. Talagrand, *Mean Field Models for Spin Glasses*, Volume II, Springer, 2011, Theorem 8.3.1.
-* W.-K. Chen, A. El Alaoui, *How abundant are good interpolators?*, arXiv:2606.06469.
+* A. Y. Chen, A. El Alaoui, *How abundant are good interpolators?*, arXiv:2606.06469.
 -/
 
 public section

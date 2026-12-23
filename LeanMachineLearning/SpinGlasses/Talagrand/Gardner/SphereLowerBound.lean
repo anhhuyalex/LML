@@ -277,20 +277,6 @@ private theorem exp_le_gardnerVolume_of_partitions (hN : 0 < N) {α τ κ s g η
     linarith only [p0, heε, hηε, hη]
   linarith only [mul_le_mul_of_nonneg_left i1 hN'.le, hεN, Real.log_two_lt_d9]
 
-/-- Three exponentially small quantities as one. -/
-private theorem add_add_mul_exp_neg_div_le {K₁ K₂ K n : ℝ} (hK₁ : 0 < K₁) (hK₂ : 0 < K₂)
-    (hK : K₁ + 2 * K₂ ≤ K) (hn : 0 ≤ n) :
-    K₁ * Real.exp (-n / K₁) + (K₂ * Real.exp (-n / K₂) + K₂ * Real.exp (-n / K₂)) ≤
-      K * Real.exp (-n / K) := by
-  have key {L : ℝ} (hL : 0 < L) (hLK : L ≤ K) : L * Real.exp (-n / L) ≤ L * Real.exp (-n / K) := by
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hL.le
-    rw [neg_div, neg_div, neg_le_neg_iff]
-    exact div_le_div_of_nonneg_left hn hL hLK
-  have h1 := key hK₁ (by linarith only [hK, hK₂])
-  have h2 := key hK₂ (by linarith only [hK, hK₁, hK₂])
-  have h3 := mul_le_mul_of_nonneg_right hK (Real.exp_pos (-n / K)).le
-  linarith only [h1, h2, h3]
-
 /-- The constants of the comparison at the confinements `κ + s`, `κ + 2 s`, `κ + 3 s`. -/
 private theorem exists_shell_constants {τ α₀ ε : ℝ} (hτ : 0 ≤ τ)
     (hα₀ : α₀ < gardnerCriticalDensity τ) (hε : 0 < ε) :
@@ -337,9 +323,9 @@ theorem exists_measureReal_gardnerVolume_lt_exp_le {τ α₀ ε : ℝ} (hτ : 0 
     (κ₁ := κ₁ + 3) (h₀ := 0) one_half_pos hα2 hτ he0
   obtain ⟨K₂, hK₂, hup⟩ := exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le
     (κ₁ := κ₁ + 3) (h₀ := 0) one_half_pos hα2 hτ he0
-  refine ⟨max (K₁ + 2 * K₂) (max (Real.exp 1) (max (4 / w) (2 / ε))), by positivity,
+  refine ⟨max (K₁ + (K₂ + K₂)) (max (Real.exp 1) (max (4 / w) (2 / ε))), by positivity,
     fun N M hM τ' hτ' => ?_⟩
-  set K : ℝ := max (K₁ + 2 * K₂) (max (Real.exp 1) (max (4 / w) (2 / ε))) with hK
+  set K : ℝ := max (K₁ + (K₂ + K₂)) (max (Real.exp 1) (max (4 / w) (2 / ε))) with hK
   rcases le_or_gt (N : ℝ) K with hNK | hNK
   · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
       ((le_max_left _ _).trans (le_max_right _ _)) hNK)
@@ -353,21 +339,21 @@ theorem exists_measureReal_gardnerVolume_lt_exp_le {τ α₀ ε : ℝ} (hτ : 0 
   have hbox (j : ℕ) (hj : (j : ℝ) ≤ 3) : 1 / 2 ≤ κ + j * s ∧ κ + j * s ≤ κ₁ + 3 :=
     ⟨le_add_of_le_of_nonneg hκ (by positivity), add_le_add hκ'
       ((mul_le_of_le_one_right j.cast_nonneg hs1).trans hj)⟩
-  have e1 := hup N M (κ + (1 : ℕ) * s) 0 _ _ (hbox 1 (by norm_num)).1 (hbox 1 (by norm_num)).2
-    abs_zero.le hM (hc 1).1 (hc 1).2.1 (hc 1).2.2.1 (hc 1).2.2.2 (fun _ => τ)
+  have e13 (j : ℕ) (hj : (j : ℝ) ≤ 3) := hup N M (κ + j * s) 0 _ _ (hbox j hj).1 (hbox j hj).2
+    abs_zero.le hM (hc j).1 (hc j).2.1 (hc j).2.2.1 (hc j).2.2.2 (fun _ => τ)
     (fun _ => le_rfl) _ rfl
   have e2 := hlow N M (κ + (2 : ℕ) * s) 0 _ _ (hbox 2 (by norm_num)).1 (hbox 2 (by norm_num)).2
     abs_zero.le hM (hc 2).1 (hc 2).2.1 (hc 2).2.2.1 (hc 2).2.2.2 (fun _ => τ)
-    (fun _ => le_rfl) _ rfl
-  have e3 := hup N M (κ + (3 : ℕ) * s) 0 _ _ (hbox 3 (by norm_num)).1 (hbox 3 (by norm_num)).2
-    abs_zero.le hM (hc 3).1 (hc 3).2.1 (hc 3).2.2.1 (hc 3).2.2.2 (fun _ => τ)
     (fun _ => le_rfl) _ rfl
   rw [← (measurePreserving_toLp_fst N M).measureReal_preimage
     (measurableSet_lt (measurable_gardnerVolume τ') measurable_const).nullMeasurableSet]
   refine (measureReal_mono (s₂ := _ ∪ (_ ∪ _)) fun d hd => ?_).trans
     ((measureReal_union_le _ _).trans
-    ((add_le_add e2 ((measureReal_union_le _ _).trans (add_le_add e1 e3))).trans
-      (add_add_mul_exp_neg_div_le hK₁ hK₂ (le_max_left _ _) hN0'.le)))
+    ((add_le_add e2 (((measureReal_union_le _ _).trans
+      (add_le_add (e13 1 (by norm_num)) (e13 3 (by norm_num)))).trans
+      (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₂ hK₂ hN0'.le))).trans
+    ((Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₁ (add_pos hK₂ hK₂) hN0'.le).trans
+      (Real.mul_exp_neg_div_le_mul_exp_neg_div (by positivity) (le_max_left _ _) hN0'.le))))
   by_contra hgood
   simp only [mem_union, mem_ofPred_eq, not_or, not_lt, not_le, setIntegral_hardConstraint_eq_real,
     Nat.cast_one, Nat.cast_ofNat, one_mul] at hgood
@@ -397,13 +383,11 @@ theorem exists_measureReal_gardnerVolume_notMem_Ico_le {τ α₀ ε : ℝ} (hτ 
         K * Real.exp (-N / K) := by
   obtain ⟨K₁, hK₁, h₁⟩ := exists_measureReal_gardnerVolume_lt_exp_le hτ hα₀ hε
   obtain ⟨K₂, hK₂, h₂⟩ := exists_measureReal_exp_le_gardnerVolume_le hτ hα₀ hε
-  refine ⟨K₁ + 2 * K₂, by positivity, fun N M hM => ?_⟩
+  refine ⟨K₁ + K₂, by positivity, fun N M hM => ?_⟩
   refine (measureReal_mono (s₂ := _ ∪ _) fun g hg => ?_).trans ((measureReal_union_le _ _).trans
     ((add_le_add (h₁ N M hM (fun _ => τ) fun _ => le_rfl)
-      (h₂ N M hM (fun _ => τ) fun _ => le_rfl)).trans ?_))
-  · simpa only [mem_union, mem_ofPred_eq, mem_Ico, not_and_or, not_le, not_lt] using hg
-  · refine le_trans (add_le_add le_rfl ?_)
-      (add_add_mul_exp_neg_div_le hK₁ hK₂ le_rfl N.cast_nonneg)
-    exact le_add_of_nonneg_right (by positivity)
+      (h₂ N M hM (fun _ => τ) fun _ => le_rfl)).trans
+        (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₁ hK₂ N.cast_nonneg)))
+  simpa only [mem_union, mem_ofPred_eq, mem_Ico, not_and_or, not_le, not_lt] using hg
 
 end SpinGlasses
