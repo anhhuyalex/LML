@@ -61,8 +61,9 @@ theorem tendsto_measureReal_exists_mem (hν : ∀ N i, ν.real (B N i) = q) (hq 
         {C | ∃ a, C a ∈ Set.univ.pi (B N)}) atTop (𝓝 0) := by
   have hc : log (2 * q) - α * log 2 < 0 :=
     sub_neg.2 ((div_lt_iff₀ (log_pos one_lt_two)).1 hα)
-  refine tendsto_measureReal_pi_exists_mem (μ := fun N => Measure.pi fun _ : Fin N => ν) ?_
-  simp only [Fintype.card_fin, measureReal_univ_pi (hν _)]
+  refine tendsto_measureReal_pi_exists_mem (μ := fun N _ => Measure.pi fun _ : Fin N => ν) ?_
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    measureReal_univ_pi (hν _)]
   refine squeeze_zero (fun N => mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hq.le N)) (fun N => ?_)
     (tendsto_exp_atBot.comp (tendsto_natCast_atTop_atTop.const_mul_atTop_of_neg hc))
   rw [Function.comp_apply, ← two_rpow_mul_pow hq]
@@ -77,9 +78,10 @@ theorem tendsto_measureReal_forall_notMem (hB : ∀ N i, MeasurableSet (B N i))
         {C | ∀ a, C a ∉ Set.univ.pi (B N)}) atTop (𝓝 0) := by
   have hc : 0 < log (2 * q) - α * log 2 :=
     sub_pos.2 ((lt_div_iff₀ (log_pos one_lt_two)).1 hα)
-  refine tendsto_measureReal_pi_forall_notMem (μ := fun N => Measure.pi fun _ : Fin N => ν)
-    (fun N => MeasurableSet.univ_pi (hB N)) ?_
-  simp only [Fintype.card_fin, measureReal_univ_pi (hν _)]
+  refine tendsto_measureReal_pi_forall_notMem (μ := fun N _ => Measure.pi fun _ : Fin N => ν)
+    (fun N _ => MeasurableSet.univ_pi (hB N)) ?_
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    measureReal_univ_pi (hν _)]
   refine tendsto_atTop_mono (fun N => ?_) (tendsto_atTop_add_const_right atTop (-1)
     (tendsto_exp_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop hc)))
   rw [Function.comp_apply, ← two_rpow_mul_pow hq]

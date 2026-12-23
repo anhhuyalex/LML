@@ -191,7 +191,7 @@ private theorem tendsto_measureReal_log_sum_exp_lt
 
 omit [Nonempty ι] in
 /-- The centred Gaussian field `(a g i)` has a Gaussian law with second moments `a²`. -/
-private theorem hasGaussianLaw_const_mul (a : ℝ) :
+theorem hasGaussianLaw_const_mul (a : ℝ) :
     HasGaussianLaw (fun (g : ι → ℝ) (i : ι) => a * g i)
         (Measure.pi fun _ : ι => gaussianReal 0 1) ∧
       ∀ i : ι, ∫ g, (a * g i) ^ 2 ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤ a ^ 2 := by
@@ -381,8 +381,9 @@ theorem tendsto_measureReal_forall_lt_gaussian
     Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
       {g | ∀ i, g i < s * √(2 * log (Fintype.card (κ n)))}) l (𝓝 0) := by
   simpa only [Set.mem_Ici, not_le] using
-    tendsto_measureReal_pi_forall_notMem (μ := fun _ => gaussianReal 0 1)
-      (fun _ => measurableSet_Ici) (tendsto_card_mul_tail hκ hs0 hs1)
+    tendsto_measureReal_pi_forall_notMem (μ := fun _ _ => gaussianReal 0 1)
+      (fun _ _ => measurableSet_Ici)
+      (by simpa only [sum_const, card_univ, nsmul_eq_mul] using tendsto_card_mul_tail hκ hs0 hs1)
 
 end Limit
 

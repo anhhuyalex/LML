@@ -480,3 +480,60 @@ divided by $\sqrt{\log|I|}$ tends to $\sqrt{2\Delta}$.
 The upper bound is the union bound. The lower bound is Lemma~\ref{lem:inference-zk:pi-hitting},
 since $|I|\,\mathbb P(g\ge s\sqrt{2L})\to\infty$ by the Gaussian tail lower bound.
 \end{proof}
+
+\begin{theorem}[The replica formula for the moments, (15.14)--(15.19) and (15.62)]
+\label{thm:inference-zk:rem-moments}
+  \lean{ProbabilityTheory.integral_sum_exp_pow_of_hasGaussianLaw}
+  \leanok
+\zksource{Chapter 15, Section~15.2, (15.13)--(15.19), and Exercise~15.1, (15.62)}
+Let $(X_a)_{a\in A}$ be a centred Gaussian vector on a finite set $A$, let $h:A\to\mathbb R$, and
+let $Z=\sum_{a\in A}e^{X_a+h_a}$. For every integer $n\ge0$,
+\[
+ \mathbb E\,Z^n=\sum_{\sigma\in A^n}\exp\Big(\sum_{r=1}^nh_{\sigma_r}
+ +\frac12\sum_{r,r'=1}^n\mathbb E\,X_{\sigma_r}X_{\sigma_{r'}}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Expand the power as a sum over $\sigma\in A^n$. Each term is the exponential of the Gaussian
+variable $\sum_rX_{\sigma_r}$, whose variance is the double sum, plus a constant.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:rem-moments}
+For the random energy model the covariance is $N/2$ times the identity and the formula is
+(15.18). For the $p$-spin model, inserting the covariance of the Hamiltonian gives (15.62). The
+bound (15.20) is the contribution of the $2^N$ constant $\sigma$; it is not stated separately.
+The notes then let $n\to0$ with a replica symmetric or one-step symmetry breaking ansatz. That
+continuation is not formalized: it is not a proof, and (15.11)--(15.12) are proved above without
+it.
+\end{remark}
+
+\begin{theorem}[The participation ratio, (15.30)--(15.42)]
+\label{thm:inference-zk:rem-participation}
+  \lean{ProbabilityTheory.tendsto_integral_sum_sq_gibbs_gaussian}
+  \leanok
+  \uses{thm:inference-zk:rem-free-entropy, thm:sg:covariance-derivative-limit}
+\zksource{Chapter 15, Sections~15.2.4--15.2.5, (15.39)--(15.42)}
+In the setting of Theorem~\ref{thm:inference-zk:rem-free-entropy} let $t>0$ and
+$p_i\propto e^{t\sqrt{2L}g_i}$. Then
+\[
+ \mathbb E\sum_{i\in I}p_i^2\longrightarrow\max\Big(0,1-\frac1t\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:rem-free-entropy, thm:sg:covariance-derivative-limit}
+The covariance of the field is $2t^2L$ times the identity. The limit free entropy is
+differentiable in $t$, also at $t=1$, so by
+Theorem~\ref{thm:sg:covariance-derivative-limit} the mean Gibbs average of the difference of the
+covariances of one and of two replicas, which is $1-\mathbb E\sum_ip_i^2$, converges to
+$p'(t)/(2t)=\min(t,1)/t$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:rem-participation}
+With $t=\beta/\beta_c$ the limit is $1-m$ for $m=\beta_c/\beta$ when $\beta>\beta_c$, and zero
+otherwise, as in (15.42). The notes obtain it from the one-step replica symmetry breaking
+ansatz; here it follows from differentiating the free entropy. Only the mean is treated. The
+second moment (15.66) of Exercise~15.2 needs the limit law of the Gibbs weights
+(Poisson--Dirichlet) and is not formalized.
+\end{remark}

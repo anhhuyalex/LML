@@ -3351,7 +3351,29 @@ Done, in `Gaussian/IidLogSumExp.lean` for any index type with `log |I| -> infini
 - (15.3)--(15.8) by another approach: we bound `Z` from both sides and do not construct the limit
   of the entropy density of each energy window.
 
-Open: (15.17)--(15.39), Exercises 15.1, 15.2, the denoising part of 15.3, almost sure convergence.
+- (15.13)--(15.19), (15.62): the integer moments of any Gaussian partition function,
+  `integral_sum_exp_pow_of_hasGaussianLaw` (`Gibbs/Gaussian/PartitionMoment.lean`). (15.20) is its
+  diagonal terms and is only remarked.
+- (15.39)--(15.42): the mean participation ratio tends to `max 0 (1 - 1/t)`,
+  `tendsto_integral_sum_sq_gibbs_gaussian` (`Gaussian/IidParticipation.lean`), by another
+  approach: the derivative of the free energy, not the replica method.
+
+Not formalized, and why: the continuation `n -> 0` and the RS/1RSB ansatz (15.21)--(15.38),
+(15.63)--(15.65) are not proofs, and their conclusions for the REM are (15.11)--(15.12) and the
+participation ratio above. (15.66) needs the Poisson--Dirichlet limit of the Gibbs weights.
+
+Open: the complexity and Legendre transform relations (15.43)--(15.59), Exercise 15.1 part 4,
+the denoising part of 15.3, almost sure convergence.
+
+Second Chapter 15 audit (Octo, scope `repo:anhhuyalex/LML`, revision `a9ec7771`): derivative of
+limits of convex functions; integer moments of a Gaussian partition function; participation ratio
+from the derivative of the free energy; no sample in a set; derivative of a piecewise function.
+- A first draft of the participation ratio re-proved convexity and derivative convergence; it now
+  applies the existing `tendsto_mul_integral_covariance_sub_deriv`.
+- `PiHitting.lean` is stated for independent samples with different laws and sets; callers changed.
+- Kept: `integral_sk_partition_pow_eq` (SK) could be derived from the general moment formula, but
+  still needs the covariance computation, so nothing is saved. The moment formula is for finite
+  index sets; a measure space version needs Fubini and has no caller.
 
 #### Duplicates and generalizations (Chapter 15 audit)
 
