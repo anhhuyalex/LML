@@ -129,11 +129,13 @@ private theorem ampMemField_succ_sub_eq {v : EuclideanSpace ℝ ι}
   have hq : q = gramSchmidtNormed ℝ m := rfl
   have hA : answerAction w k (ampMemHistory lam f f' (answerAction w) v k) =
       (√N)⁻¹ • ∑ j ∈ range (k + 1), ⟪q j, m k⟫ • w j := by
-    rw [finrank_euclideanSpace, smul_sum]
+    refine Eq.trans ?_ smul_sum.symm
     refine sum_congr rfl fun j hj => ?_
     have hj' : j ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hj)
-    rw [gramSchmidtNormed_congr (f' := m) fun i hi => ite_eq_left (hi.trans hj'),
-      ite_eq_left le_rfl, ← hq, smul_smul, inv_mul_eq_div]
+    rw [gramSchmidtNormed_congr (f' := m) fun i hi => ite_eq_left (hi.trans hj')]
+    beta_reduce
+    rw [ite_eq_left le_rfl, ← hq, smul_smul, inv_mul_eq_div]
+    simp only [N, m, h, finrank_euclideanSpace]
   have hons : ∑ j : Fin k, b j • m j =
       ∑ i ∈ range k, (∑ j : Fin k, b j * ⟪q i, m j⟫) • q i := sum_smul_eq_sum_gramSchmidtNormed m b
   have hdec := sum_inner_smul_answers (q := q) (g := g) (w := w) (m := m k) (k := k)
@@ -269,12 +271,12 @@ theorem ampQuery_eq_of_recursion {j : ℕ}
           have hml := hmi.trans hi
           rw [← hq m hml]
           rcases eq_or_ne (ampQuery lam f f' v w m) 0 with h | h
-          · simp [h]
+          · rw [h, smul_zero, smul_zero]
           · rw [ih' m hmi hml h]
     have hfield : ∀ i ≤ l, ampMemField lam f f' (answerAction w) v i =
         ampMemField lam f f' (answerAction w') v i := by
       refine ampMemField_congr fun n hn hih => ?_
-      rw [← ampMemHistory_congr hih, finrank_euclideanSpace, finrank_euclideanSpace]
+      rw [← ampMemHistory_congr hih]
       refine sum_congr rfl fun i hi => ?_
       have hin : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
       have hqi : gramSchmidtNormed ℝ (ampMemHistory lam f f' (answerAction w) v n) i =
@@ -282,7 +284,7 @@ theorem ampQuery_eq_of_recursion {j : ℕ}
         exact gramSchmidtNormed_congr fun a ha => ite_eq_left (ha.trans hin)
       rw [hqi]
       rcases eq_or_ne (ampQuery lam f f' v w i) 0 with h | h
-      · simp [h]
+      · simp only [h, inner_zero_left, zero_div, zero_smul]
       · rw [hwi i (hin.trans_lt hn) h]
     exact gramSchmidtNormed_congr fun i hi =>
       ampMemDrive_congr fun a ha => hfield a (ha.trans hi)

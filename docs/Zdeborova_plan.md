@@ -3621,3 +3621,33 @@ To do (no caller yet, recorded):
 - AMP with matrix-valued iterates, or with infinitely many blocks.
 - AMP denoisers with polynomial growth instead of bounded ones.
 - Joint state evolution of `u^k` and `v^l` across the two chains of the rectangular iteration.
+
+### Duplicates and generalizations, AMP with full memory (fourth pass, 23 December)
+
+Octo queries (`repo:anhhuyalex/LML` served revision `4303d567`, and `mathlib` `v4.37.0-rc1`):
+bounded partial derivatives give a Lipschitz function; product of bounded Lipschitz functions;
+average bounded by a bound on the terms; law of large numbers over blocks with limiting
+proportions; expansion along normalised Gram-Schmidt vectors; `Fin.cons` at the last index;
+Gaussian integration by parts for an affine image; numbering a finite type block by block.
+
+Done:
+- `Fin.cons_apply_last` duplicated Mathlib's `Fin.cons_last` and is deleted.
+- `lipschitzWith_of_abs_partial_le` (any finite index type) and `LipschitzWith.mul_of_norm_le`
+  (any non-unital seminormed ring) are in `ForMathlib/Analysis/Normed/LipschitzGrowth.lean`.
+- `inv_card_mul_sum_le` (any linearly ordered field) is in `ForMathlib/Data/Finset/SumBound.lean`.
+- The stability of weighted averages (any filter, values in a seminormed space) is in
+  `ForMathlib/Topology/Algebra/AverageStability.lean`.
+- `Fintype.exists_blockIndex` (sums with values in any commutative monoid) and
+  `Fintype.card_subtype_isRight` are in `ForMathlib/Data/Fintype/BlockIndex.lean`.
+- `integral_pi_gaussianReal_mul_comp_add_sum_mul` allows any finite index types.
+- One-expression definitions of the AMP code are scoped notations; the block map of the
+  rectangular embedding is Mathlib's `Sum.isRight`.
+
+To do:
+- G2: `integral_prod_pi_gaussianReal_mul_comp_sum_mul` and the other averaging lemmas of
+  `AMPAverages.lean` are stated for `Fin k`, `Fin K`; allow any finite index types.
+- G3: `lipschitzWith_of_abs_partial_le` for values in a normed space.
+- G4: the stability of averages for a sequence of probability measures in place of the counting
+  averages over finite types (no caller yet).
+- D8: `sum_inner_gramSchmidtNormed_smul` and `sum_smul_eq_sum_gramSchmidtNormed` are
+  model-independent; move them to `ForMathlib/Analysis/InnerProductSpace/`.
