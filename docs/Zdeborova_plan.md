@@ -3290,6 +3290,17 @@ in a temporary CommonJS directory.
 - R (11.59)--(11.65): state evolution (Gaussian noise: `ampStateEvolution_ampBayesDenoiser`);
   binary noise `J = +-1` instead of Gaussian is O (universality, not proved by the notes).
 
+#### Chapter 11 status (23 December 2026)
+
+Done, in `GraphicalModel/NoisyParity.lean` (blueprint `thm:inference-zk:noisy-parity`,
+`thm:inference-zk:noisy-parity-threshold`): (11.1)--(11.3) for any finite set of configurations and
+observed signs; `1 - 2p = tanh beta`; the corrected (11.26); (11.30).
+Already covered: (11.9)--(11.20) by `SimpleGraph.IsTree.integral_tilted_ising_eq_tanh`;
+(11.59)--(11.65) for Gaussian noise by `ampStateEvolution_ampBayesDenoiser`.
+Not formalized: the linear stability argument (11.23)--(11.25) as a statement about the transition,
+the Taylor expansion (11.31)--(11.46) (heuristic), binary noise in state evolution (universality).
+Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
+
 ### Chapter 12, AMP and state evolution (lines 5570--6606)
 - P (12.3)--(12.5): `(A A)_{ii} -> 1` for a GOE matrix.
 - P Theorem 17 (12.10)--(12.11) from `tendsto_measureReal_ampField_goeAction` at zero spike.

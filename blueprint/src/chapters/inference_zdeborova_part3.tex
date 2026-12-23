@@ -309,6 +309,49 @@ The formula uses the actual number of leaves. In (10.35) the text substitutes it
 branching approximation $m\approx d^h$.
 \end{proof}
 
+\section{Chapter 11: The spin glass game}
+
+\begin{theorem}[The posterior of the spin glass game, (11.1)--(11.3)]
+\label{thm:inference-zk:noisy-parity}
+  \lean{BinarySymmetric.ite_eq_exp_div_two_cosh, BinarySymmetric.posterior_eq_gibbs}
+  \leanok
+\zksource{Chapter 11, Section~11.1, (11.1)--(11.3)}
+Let $x_e(a)\in\{\pm1\}$, for $e$ in a finite set $E$ and $a$ in a finite set of configurations,
+and let each observation $J_e$ equal $x_e(a^*)$ with probability $1-p$ and $-x_e(a^*)$ with
+probability $p=1/(1+e^{2\beta})$. Under the uniform prior the posterior probability of $a$ is
+proportional to $\exp\big(\beta\sum_{e\in E}J_ex_e(a)\big)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The probability of the observation $u$ of the sign $v$ is $e^{\beta uv}/(2\cosh\beta)$. The
+product over $e$ gives the claim, the factor $(2\cosh\beta)^{-|E|}$ not depending on $a$.
+\end{proof}
+
+\begin{theorem}[The reconstruction threshold, (11.25), (11.26), (11.30)]
+\label{thm:inference-zk:noisy-parity-threshold}
+  \lean{BinarySymmetric.one_sub_two_mul_inv_one_add_exp, BinarySymmetric.mul_tanh_sq_eq_one_iff,
+        BinarySymmetric.tendsto_mul_tanh_div_sqrt_sq}
+  \leanok
+\zksource{Chapter 11, Sections~11.2.3 and 11.3, (11.25)--(11.30)}
+One has $1-2p=\tanh\beta$. For $c>1$ and $\beta\ge0$, $c\tanh^2\beta=1$ holds exactly when
+$\beta=\operatorname{atanh}(1/\sqrt c)$. Moreover $N\tanh^2(\beta/\sqrt N)\to\beta^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first identity is a computation with exponentials. The equation says
+$\tanh\beta=1/\sqrt c$, both sides being nonnegative. The limit is $\tanh'(0)=1$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, Chapter~11]\label{rem:inference-zk:noisy-parity}
+The notes' (11.26) reads $\beta=\sqrt{1/\operatorname{atanh}c}$, which does not solve their
+(11.25); the statement above is the correction. The belief propagation recursion (11.20) is
+the Ising recursion of Theorem~\ref{thm:inference-zk:ising-tree} with zero field, and is not
+restated. That the linearised recursion detects the transition is not proved here. The
+expansion (11.31)--(11.46) leading to the Onsager term is heuristic; the resulting iteration
+is covered by the state evolution of Theorem~\ref{thm:inference-zk:amp-bayes} for Gaussian
+noise, while the notes' binary noise would need universality, which is not formalized.
+\end{remark}
+
 \section{Chapter 12: Approximate message passing}
 
 \begin{lemma}[The covariance map is Lipschitz, (12.54)--(12.55)]
@@ -540,12 +583,14 @@ second moment (15.66) of Exercise~15.2 needs the limit law of the Gibbs weights
 
 \begin{remark}[The potential and the complexity, (15.43)--(15.59)]
 \label{rem:inference-zk:rem-complexity}
-  \lean{HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul, hasDerivAt_sSup_image_add_mul}
-  \leanok
+  \uses{thm:inference-zk:cw-pressure-kink}
 \zksource{Chapter 15, Section~15.3, (15.47)--(15.59)}
 Let $\Psi(m)=\sup_{f\in K}\big(\Sigma(f)+mf\big)$. If $\Psi$ is differentiable at $m$ and $f^*$
-attains the supremum, then $\Psi'(m)=f^*$, which is (15.49). If $K$ is compact, $\Sigma$ is
-continuous and the maximizer is unique, then $\Psi$ is differentiable. Consequently
+attains the supremum, then $\Psi'(m)=f^*$, which is (15.49)
+(\texttt{HasDerivAt.eq\_of\_isMaxOn\_sSup\_image\_add\_mul}, used in
+Theorem~\ref{thm:inference-zk:cw-pressure-kink}). If $K$ is compact, $\Sigma$ is
+continuous and the maximizer is unique, then $\Psi$ is differentiable
+(\texttt{hasDerivAt\_sSup\_image\_add\_mul}). Consequently
 $(\Psi(m)/m)'=(mf^*-\Psi(m))/m^2=-\Sigma(f^*)/m^2$, which vanishes exactly when
 $\Sigma(f^*)=0$, as in (15.56)--(15.59). The notes' decomposition of $Z$ into Gibbs states
 (15.43)--(15.46) and the identification of $\Psi$ with a replica computation (15.50)--(15.54)

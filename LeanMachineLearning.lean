@@ -874,6 +874,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGr
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatching
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatchingRegular
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.LogSupermodularBethe
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NoisyParity
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsAnnealed
