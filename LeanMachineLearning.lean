@@ -688,6 +688,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.ProbabilityMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HermiteCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IMMSEFiniteMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IidLogSumExp

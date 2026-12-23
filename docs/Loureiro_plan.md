@@ -40,7 +40,7 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   replica index type.
 - **L4 (done, `MoreauEnvelope.lean`). Exercise 5 (4.89).** Gradient of the Moreau envelope in `x` and derivative in the step, on a Hilbert space,
   on top of `TauCeti.prox`. Model independent: `ForMathlib`.
-- **L5. Gaussian expansions (A.6, 8.11-8.14).** `E f(Z) g(Z') = sum_n mu_n(f) mu_n(g) rho^n` for `rho`-correlated
+- **L5 (done, `HermiteCorrelation.lean`; one dimension, as used by the notes). Gaussian expansions (A.6, 8.11-8.14).** `E f(Z) g(Z') = sum_n mu_n(f) mu_n(g) rho^n` for `rho`-correlated
   standard Gaussians, its special cases for Hermite polynomials, and the feature moments of (8.11-8.14).
 - **L6. Exercise 6 limits (7.9-7.10).** `n -> infinity` at fixed `d`, by the strong law for `X^T X`.
 - **L7. Isotropic proportional asymptotics of ridge regression (7.23-7.27, E.35).** From the Marchenko-Pastur
@@ -69,6 +69,7 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 4. (4.83), (4.91): the Moreau envelope is `min_z f(z) + |z - x|^2/(2 tau)`.
 5. (3.8): the posterior weights are `exp(-beta loss)` and `exp(-beta penalty)`.
 6. (2.17): the maximum is over `m` in `[-1, 1]`.
+7. (A.10): the sum is over all `j >= 0`, and the term is `f_j g_j / j!` for the unnormalised coefficients.
 
 ## Generalization and de-duplication to-do list
 

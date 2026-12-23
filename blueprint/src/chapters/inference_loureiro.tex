@@ -145,3 +145,38 @@ shows that $p$ is continuous in $\tau$, and the derivative in $\tau$ is that of 
 \emph{Same statement:} equation (4.89). \emph{More general:} a Hilbert space and an extended-real closed proper convex
 function. \emph{Erratum:} in (4.83) and (4.91) the Moreau envelope is $\min_zf(z)+\|z-x\|^2/(2\tau)$, as in (4.90).
 \end{remark}
+
+\section{Hermite expansions of correlated Gaussians}\label{sec:inference-lo:hermite}
+
+The Hermite basis of $L^2(\gamma)$ of Appendix~A, its completeness and Parseval's identity
+$\langle f,g\rangle_\gamma=\sum_{j\ge0}\langle f,h_j\rangle\langle g,h_j\rangle$ with $h_j=\mathrm{He}_j/\sqrt{j!}$ are
+in the Tau Ceti library (\texttt{TauCeti.gaussianHermiteHilbertBasis}, and the product basis in $\mathbb R^d$).
+
+\begin{theorem}[Correlated Gaussian expectations; (A.10) and (8.11)]\label{thm:inference-lo:hermite-correlation}
+  \lean{ProbabilityTheory.hasSum_integral_mul_gaussianReal_correlated,
+        ProbabilityTheory.integral_hermite_mul_hermite_correlated,
+        ProbabilityTheory.map_inner_prod_stdGaussian,
+        ProbabilityTheory.hasSum_integral_mul_inner_stdGaussian}
+  \leanok
+\losource{Appendix~A and Section~8.3}
+Let $f,g\in L^2(\gamma)$ and let $Z,Z'$ be standard Gaussians with correlation $\rho\in[-1,1]$. Then
+\[
+\mathbb E f(Z)g(Z')=\sum_{n\ge0}\frac{\rho^n}{n!}\,\mathbb E[\mathrm{He}_n(Z)f(Z)]\,\mathbb E[\mathrm{He}_n(Z)g(Z)],
+\qquad\mathbb E\,\mathrm{He}_m(Z)\mathrm{He}_n(Z')=\delta_{mn}\,n!\,\rho^n.
+\]
+In particular, for unit vectors $a,b$ and a standard Gaussian vector $x$, this applies to
+$\mathbb E f(\langle a,x\rangle)g(\langle b,x\rangle)$ with $\rho=\langle a,b\rangle$.
+\end{theorem}
+\begin{proof}
+\leanok
+Write $Z'=\rho Z+\sqrt{1-\rho^2}W$. The map $g\mapsto\mathbb E f(Z)g(Z')$ is a bounded linear form on $L^2(\gamma)$, so it
+commutes with the Hermite expansion of $g$, and $\mathbb E_W\mathrm{He}_n(Z')=\rho^n\mathrm{He}_n(Z)$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:hermite-comparison}
+  \uses{thm:inference-lo:hermite-correlation}
+\losource{Appendix~A}
+\emph{Same content:} the second moments of the features (8.11) are the case $f=g=\sigma$ with unit weights.
+\emph{Erratum:} in (A.10) the sum runs over all $j\ge0$, not $j\le d$, and with $\hat f_j=\langle f,\mathrm{He}_j\rangle_\gamma$
+each term is $\hat f_j\hat g_j/j!$.
+\end{remark}
