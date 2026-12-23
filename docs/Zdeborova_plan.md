@@ -3525,3 +3525,30 @@ Kept, and why:
 - `Potts.hasDerivAt_bp_update_uniform` is not an instance of `BlockModel.hasDerivAt_bpUpdate_const`:
   the two updates agree only on normalized messages. Both use the general derivative.
 - `compProd_graphKernel_apply_singleton` stays: it is (10.5) with the edge product written out.
+
+### Duplicates and generalizations, Chapter 12 code (23 December)
+
+Octo queries (`repo:anhhuyalex/LML`, `mathlib`, revision `39fb66e4`): pairs with equal fibre laws;
+multivariate Gaussian with constant covariance; Gaussian smoothing semigroup; two independent
+Gaussian increments; Price/Mehler derivative; continuous mapping in probability.
+
+Done: `map_prodMk_prod_congr` is in `MapProdFiberLaw.lean` and gives `map_prod_fst_eq_prod`;
+`sum_inner_gramSchmidtNormed_mul_inner` replaced the one-vector Parseval lemma; the single-time
+state evolution is a corollary of the joint one; `GaussianCovarianceMap.lean` reuses
+`integrable_and_integral_comp_add_mul_prod_gaussianReal`,
+`hasDerivAt_integral_comp_add_mul_gaussianReal` and `abs_integral_le_of_forall_abs_le` instead of
+its own copies.
+
+To do:
+- D1: move the model-independent lemmas of `Optimization/NTK/Foundations/TendstoInMeasureUtil.lean`
+  (continuous mapping, transitivity, measure-preserving composition) to `ForMathlib`.
+- D2: derive `map_mul_add_mul_prod_gaussianReal` (`GaussianLogMeanExp.lean`) from
+  `map_prod_add_gaussianReal` (`GaussianGram.lean`).
+- G1: AMP with side information (denoisers `f_k (h_i, s_i)` with i.i.d. `s_i` in a measurable
+  space). This is what the symmetric embedding (12.87)--(12.100) of the rectangular recursion needs;
+  it changes the signal type in all five `AMP*.lean` files.
+
+Kept: `gaussianCovMap` is for one real function `f` (monotonicity needs the two arguments to use the
+same function; no caller for vector values); `f` is bounded with bounded derivative (no caller for
+polynomial growth). `ampStateEvolution` keeps scalar iterates (matrix-valued AMP has no caller).
+

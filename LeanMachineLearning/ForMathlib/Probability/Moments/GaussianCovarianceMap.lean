@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExp
 
 /-!
 # The covariance map of a function of a Gaussian pair
@@ -55,26 +57,6 @@ theorem gaussianCovMap_self (f : ℝ → ℝ) (q : ℝ) :
     gaussianCovMap f q q = ∫ z, f (√q * z) ^ 2 ∂γ := by
   simp [gaussianCovMap_def]
 
-/-- Two independent Gaussian increments add up to one. -/
-theorem integral_integral_comp_add_mul_gaussianReal {g : ℝ → ℝ} (hg : Measurable g) {M : ℝ}
-    (hM : ∀ x, |g x| ≤ M) {a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^ 2) (x : ℝ) :
-    ∫ y, ∫ z, g (x + a * y + b * z) ∂γ ∂γ = ∫ w, g (x + c * w) ∂γ := by
-  have hlaw (d : ℝ) : HasLaw (fun y => d * y) (gaussianReal 0 (.mk (d ^ 2) (sq_nonneg d))) γ := by
-    have h1 := gaussianReal_const_mul (HasLaw.id (μ := γ)) d
-    rwa [mul_zero, mul_one] at h1
-  have hmap : (Measure.prod γ γ).map (fun p => a * p.1 + b * p.2) =
-      Measure.map (fun w => c * w) γ := by
-    rw [map_prod_add_gaussianReal (hlaw a) (hlaw b), (hlaw c).map_eq, add_zero]
-    congr 1
-    exact NNReal.eq h.symm
-  have hgx : Measurable fun s => g (x + s) := hg.comp (measurable_const_add x)
-  have hint : Integrable (fun p : ℝ × ℝ => g (x + a * p.1 + b * p.2)) (Measure.prod γ γ) :=
-    .of_bound (hg.comp (by fun_prop)).aestronglyMeasurable M (ae_of_all _ fun _ => hM _)
-  rw [← integral_prod _ hint]
-  simp only [add_assoc]
-  rw [← integral_map (φ := fun p : ℝ × ℝ => a * p.1 + b * p.2) (by fun_prop)
-      hgx.aestronglyMeasurable, hmap, integral_map (by fun_prop) hgx.aestronglyMeasurable]
-
 section
 
 variable {f : ℝ → ℝ} {M q : ℝ}
@@ -86,9 +68,15 @@ private theorem measurable_smooth (hf : Measurable f) (s : ℝ) :
     |>.integral_prod_right'.measurable
 
 private theorem abs_smooth_le (hM : ∀ x, |f x| ≤ M) (s x : ℝ) :
-    |∫ a, f (x + s * a) ∂γ| ≤ M := by
-  simpa using norm_integral_le_of_norm_le_const (μ := γ) (f := fun a => f (x + s * a))
-    (C := M) (ae_of_all _ fun a => hM _)
+    |∫ a, f (x + s * a) ∂γ| ≤ M :=
+  abs_integral_le_of_forall_abs_le γ fun _ => hM _
+
+/-- Two independent Gaussian increments of a bounded function add up to one. -/
+private theorem integral_integral_comp_add_mul (hf : Measurable f) (hM : ∀ x, |f x| ≤ M)
+    {a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^ 2) (x : ℝ) :
+    ∫ y, ∫ z, f (x + a * y + b * z) ∂γ ∂γ = ∫ w, f (x + c * w) ∂γ :=
+  (integrable_and_integral_comp_add_mul_prod_gaussianReal hf h
+    (.of_bound (hf.comp (by fun_prop)).aestronglyMeasurable M (ae_of_all _ fun _ => hM _))).2
 
 /-- Smoothing the common part: the covariance map at total variance `q` is the one at total
 variance `d` of the function smoothed by the variance `q - d`. -/
@@ -99,7 +87,7 @@ theorem gaussianCovMap_eq_smooth (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) {
     rw [Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith)]
     ring
   simp only [gaussianCovMap_def]
-  simp only [← integral_integral_comp_add_mul_gaussianReal hf hM h]
+  simp only [← integral_integral_comp_add_mul hf hM h]
 
 /-- **The covariance map is increasing.** -/
 theorem monotoneOn_gaussianCovMap (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) :
@@ -117,7 +105,7 @@ theorem monotoneOn_gaussianCovMap (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) 
     exact pow_le_pow_left₀ (abs_nonneg _) (hφM x) 2
   have hR : gaussianCovMap f q d = ∫ z, ∫ b, φ (√c * z + √(d - c) * b) ^ 2 ∂γ ∂γ := by
     rw [gaussianCovMap_eq_smooth hf hM le_rfl hd.2, gaussianCovMap_self]
-    have h2 := integral_integral_comp_add_mul_gaussianReal hsq hsqM h 0
+    have h2 := integral_integral_comp_add_mul hsq hsqM h 0
     simp only [zero_add] at h2
     exact h2.symm
   rw [hR, gaussianCovMap_eq_smooth hf hM hcd hd.2, ← hφ, gaussianCovMap_def]
@@ -127,8 +115,7 @@ theorem monotoneOn_gaussianCovMap (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) 
   · refine .of_bound ?_ (M ^ 2) (ae_of_all _ fun z => ?_)
     · exact ((hsq.comp (by fun_prop : Measurable fun p : ℝ × ℝ =>
         √c * p.1 + √(d - c) * p.2)).stronglyMeasurable.integral_prod_right').aestronglyMeasurable
-    · simpa using norm_integral_le_of_norm_le_const (μ := γ)
-        (f := fun b => φ (√c * z + √(d - c) * b) ^ 2) (C := M ^ 2) (ae_of_all _ fun b => hsqM _)
+    · exact abs_integral_le_of_forall_abs_le γ fun _ => hsqM _
   · have h3 := variance_nonneg (fun b => φ (√c * z + √(d - c) * b)) γ
     rw [variance_eq_sub (hin z)] at h3
     exact sub_nonneg.1 h3
@@ -145,7 +132,7 @@ theorem gaussianCovMap_self_sub (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) {c
   have hsqM (x : ℝ) : |f x ^ 2| ≤ M ^ 2 := by
     rw [abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) (hM x) 2
-  have h2 := integral_integral_comp_add_mul_gaussianReal (hf.pow_const 2) hsqM h 0
+  have h2 := integral_integral_comp_add_mul (hf.pow_const 2) hsqM h 0
   simp only [zero_add] at h2
   have hin (z : ℝ) : MemLp (fun a => f (√c * z + √(q - c) * a)) 2 γ :=
     .of_bound (hf.comp (by fun_prop)).aestronglyMeasurable M (ae_of_all _ fun _ => hM _)
@@ -172,8 +159,7 @@ theorem gaussianCovMap_self_sub (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) {c
     refine .of_bound ?_ (M ^ 2) (ae_of_all _ fun z => ?_)
     · exact (((hf.pow_const 2).comp (by fun_prop : Measurable fun p : ℝ × ℝ =>
         √c * p.1 + √(q - c) * p.2)).stronglyMeasurable.integral_prod_right').aestronglyMeasurable
-    · simpa using norm_integral_le_of_norm_le_const (μ := γ)
-        (f := fun a => f (√c * z + √(q - c) * a) ^ 2) (C := M ^ 2) (ae_of_all _ fun a => hsqM _)
+    · exact abs_integral_le_of_forall_abs_le γ fun _ => hsqM _
   have i2 : Integrable (fun z => (∫ a, f (√c * z + √(q - c) * a) ∂γ) ^ 2) γ := by
     refine .of_bound ?_ (M ^ 2) (ae_of_all _ fun z => ?_)
     · exact (((hf.comp (by fun_prop : Measurable fun p : ℝ × ℝ =>
@@ -181,8 +167,7 @@ theorem gaussianCovMap_self_sub (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) {c
           2).aestronglyMeasurable
     · rw [Real.norm_eq_abs, abs_pow]
       refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
-      simpa using norm_integral_le_of_norm_le_const (μ := γ)
-        (f := fun a => f (√c * z + √(q - c) * a)) (C := M) (ae_of_all _ fun a => hM _)
+      exact abs_integral_le_of_forall_abs_le γ fun _ => hM _
   simp only [hvar]
   rw [integral_sub i1 i2, h2, gaussianCovMap_self, gaussianCovMap_def]
 
@@ -309,18 +294,15 @@ private theorem tendsto_slope_gaussianCovMap_self (hf : ContDiff ℝ 1 f) (hM : 
   ring
 
 /-- The derivative of the smoothed function is the smoothed derivative. -/
-private theorem hasDerivAt_smooth (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f x| ≤ M) {L : ℝ}
-    (hL : ∀ x, |deriv f x| ≤ L) (s x : ℝ) :
+private theorem hasDerivAt_smooth (hf : ContDiff ℝ 1 f) {L : ℝ} (hL : ∀ x, |deriv f x| ≤ L)
+    (s x : ℝ) :
     HasDerivAt (fun x => ∫ a, f (x + s * a) ∂γ) (∫ a, deriv f (x + s * a) ∂γ) x := by
-  have hfm : Measurable f := hf.continuous.measurable
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ => L) (s := univ)
-    (F := fun x a => f (x + s * a)) (F' := fun x a => deriv f (x + s * a)) univ_mem
-    (Eventually.of_forall fun y => (hfm.comp (by fun_prop)).aestronglyMeasurable)
-    (.of_bound (hfm.comp (by fun_prop)).aestronglyMeasurable M (ae_of_all _ fun a => hM _))
-    ((measurable_deriv f).comp (by fun_prop)).aestronglyMeasurable
-    (ae_of_all _ fun a y _ => hL _) (integrable_const L)
-    (ae_of_all _ fun a y _ => ?_)).2
-  exact ((hf.differentiable one_ne_zero) _).hasDerivAt.comp_add_const y (s * a)
+  have h := hasDerivAt_integral_comp_add_mul_gaussianReal (m₀ := 0) (v₀ := 1) (f := f)
+    (f' := deriv f) (m := id) (σ := fun _ => s) (m' := fun _ => 1) (σ' := fun _ => 0) (t := x)
+    (C := L) (k := 0) (fun y => ((hf.differentiable one_ne_zero) y).hasDerivAt)
+    (fun y => by simpa using hL y) (.of_forall fun y => hasDerivAt_id y)
+    (.of_forall fun y => hasDerivAt_const y s) continuousAt_const continuousAt_const
+  simpa using h
 
 /-- **The derivative of the covariance map is the covariance map of the derivative.** -/
 theorem hasDerivWithinAt_gaussianCovMap (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f x| ≤ M) {L : ℝ≥0}
@@ -328,7 +310,7 @@ theorem hasDerivWithinAt_gaussianCovMap (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f 
     HasDerivWithinAt (gaussianCovMap f q) (gaussianCovMap (deriv f) q d) (Iic d) d := by
   have hfm : Measurable f := hf.continuous.measurable
   set φ := fun x => ∫ a, f (x + √(q - d) * a) ∂γ with hφ
-  have hφd := hasDerivAt_smooth hf hM hL (√(q - d))
+  have hφd := hasDerivAt_smooth hf hL (√(q - d))
   have hderiv : deriv φ = fun x => ∫ a, deriv f (x + √(q - d) * a) ∂γ :=
     funext fun x => (hφd x).deriv
   have hφc : ContDiff ℝ 1 φ := by
@@ -363,8 +345,7 @@ theorem continuous_gaussianCovMap (hf : Continuous f) (hM : ∀ x, |f x| ≤ M) 
     (ae_of_all _ fun z => (hin.comp (Continuous.prodMk_left z)).pow 2)
   rw [Real.norm_eq_abs, abs_pow]
   refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
-  simpa using norm_integral_le_of_norm_le_const (μ := γ)
-    (f := fun a => f (√c * z + √(q - c) * a)) (C := M) (ae_of_all _ fun a => hM _)
+  exact abs_integral_le_of_forall_abs_le γ fun _ => hM _
 
 /-- The increments of the covariance map are integrals of the covariance map of the derivative. -/
 theorem gaussianCovMap_sub_eq_integral (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f x| ≤ M) {L : ℝ≥0}
