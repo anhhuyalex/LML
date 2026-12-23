@@ -1,0 +1,317 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Topology.UniformSpace.HeineCantor
+
+/-!
+# Adaptive interpolation paths
+
+In the adaptive interpolation method a free energy `φ (t, Q, r)` is followed along a path whose
+slopes `Q'` and `r'` may depend on the current point. Along the path the derivative is a function of
+the slopes plus a product `(S - r') * (R - Q')`. If one factor vanishes, the difference of the two
+end values is known. This file has the part of the method that does not depend on a model.
+
+The path is a polygon with steps of length `1 / n`. The rule for the slopes can be any function; it
+need not be continuous, and no differential equation is solved. The value `φ θ` may be a minimum
+`Φ θ (m θ)` over a further parameter, and the derivative of the minimum is not needed: the
+hypothesis is `Φ θ θ ≤ Φ θ θ'`, where the second argument names the minimizer.
+
+## Main results
+
+* `exists_forall_abs_diag_sub_sub_le`: an expansion of `θ ↦ Φ θ θ` to first order, uniform in the
+  point and in the direction.
+* `exists_forall_abs_diag_polygon_sub_sum_le`: the sum rule along polygons.
+* `exists_abs_sub_le_of_product_error_left`, `exists_abs_sub_le_of_product_error_right`: if the
+  derivative is `c * r' * (ρ - q') + c * (S - r') * (R - q')` up to `η`, then for every constant
+  slope `q` there is an `r`, and for every constant slope `r` there is a `q`, such that the
+  difference of the end values is `c * r * (ρ - q)` up to `η + ε`.
+* `abs_sub_saddle_le`: these two facts determine the value at a saddle point.
+-/
+
+@[expose] public section
+
+open Set
+
+section Polygon
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Uniform expansion of a minimum to first order.** Let `K` be compact and convex, and `V` a
+compact set of directions. For `θ' ∈ K` let `θ ↦ Φ θ θ'` be continuous on `K`, with the directional
+derivative `g θ v θ'` inside every segment in `K` of direction `v ∈ V`, where `g` is continuous. If
+`Φ θ θ ≤ Φ θ θ'`, then `Φ (θ + h v) (θ + h v) - Φ θ θ = h * g θ v θ + o(h)`, uniformly in `θ` and
+`v`. -/
+theorem exists_forall_abs_diag_sub_sub_le {K V : Set E} (hK : IsCompact K) (hKc : Convex ℝ K)
+    (hV : IsCompact V) {Φ : E → E → ℝ} {g : E → E → E → ℝ}
+    (hmin : ∀ θ ∈ K, ∀ θ' ∈ K, Φ θ θ ≤ Φ θ θ')
+    (hg : ContinuousOn (fun p : E × E × E => g p.1 p.2.1 p.2.2) (K ×ˢ V ×ˢ K))
+    (hc : ∀ θ' ∈ K, ContinuousOn (fun θ => Φ θ θ') K)
+    (hd : ∀ θ ∈ K, ∀ v ∈ V, ∀ θ' ∈ K, ∀ h > 0, θ + h • v ∈ K → ∀ r ∈ Ioo 0 h,
+      HasDerivAt (fun q : ℝ => Φ (θ + q • v) θ') (g (θ + r • v) v θ') r) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ θ ∈ K, ∀ v ∈ V, ∀ h ∈ Ioc 0 δ, θ + h • v ∈ K →
+      |Φ (θ + h • v) (θ + h • v) - Φ θ θ - h * g θ v θ| ≤ ε * h := by
+  obtain ⟨δ, hδ, hu⟩ := Metric.uniformContinuousOn_iff.1
+    ((hK.prod (hV.prod hK)).uniformContinuousOn_of_continuous hg) ε hε
+  obtain ⟨C, hC⟩ := hV.isBounded.exists_norm_le
+  have hC1 : 0 < |C| + 1 := by positivity
+  refine ⟨δ / 2 / (|C| + 1), by positivity, fun θ hθ v hv h hh hθh => ?_⟩
+  have hseg (r : ℝ) (hr : r ∈ Icc 0 h) : θ + r • v ∈ K := by
+    have h1 := hKc.add_smul_mem hθ hθh (t := r / h)
+      ⟨div_nonneg hr.1 hh.1.le, (div_le_one hh.1).2 hr.2⟩
+    rwa [smul_smul, div_mul_cancel₀ _ hh.1.ne'] at h1
+  have hdist (r : ℝ) (hr : r ∈ Icc 0 h) : dist (θ + r • v) θ < δ := by
+    rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr.1]
+    have h1 : ‖v‖ ≤ |C| + 1 := (hC v hv).trans ((le_abs_self C).trans (by linarith))
+    have h2 := (le_div_iff₀ hC1).1 (hr.2.trans hh.2)
+    linarith [mul_le_mul_of_nonneg_left h1 hr.1]
+  -- the mean value theorem, with the minimizer of the point `θ + s v`
+  have key (s : ℝ) (hs : s ∈ Icc 0 h) :
+      |Φ (θ + h • v) (θ + s • v) - Φ θ (θ + s • v) - h * g θ v θ| ≤ ε * h := by
+    have hcont : ContinuousOn (fun q : ℝ => Φ (θ + q • v) (θ + s • v)) (Icc 0 h) :=
+      (hc _ (hseg s hs)).comp (by fun_prop) hseg
+    obtain ⟨r, hr, hr'⟩ := exists_hasDerivAt_eq_slope _ _ hh.1 hcont
+      fun r hr => hd θ hθ v hv _ (hseg s hs) h hh.1 hθh r hr
+    have hrI := Ioo_subset_Icc_self hr
+    have h1 := hu (θ + r • v, v, θ + s • v) ⟨hseg r hrI, hv, hseg s hs⟩ (θ, v, θ) ⟨hθ, hv, hθ⟩ (by
+      simpa only [Prod.dist_eq, dist_self, sup_lt_iff] using ⟨hdist r hrI, hδ, hdist s hs⟩)
+    rw [Real.dist_eq] at h1
+    rw [sub_zero, zero_smul, add_zero, eq_div_iff hh.1.ne'] at hr'
+    rw [← hr', mul_comm h, ← sub_mul, abs_mul, abs_of_pos hh.1]
+    exact mul_le_mul_of_nonneg_right h1.le hh.1.le
+  have h0 := abs_le.1 (key 0 ⟨le_rfl, hh.1.le⟩)
+  have h1 := abs_le.1 (key h ⟨hh.1.le, le_rfl⟩)
+  rw [zero_smul, add_zero] at h0
+  exact abs_le.2 ⟨by linarith [hmin θ hθ _ hθh], by linarith [hmin _ hθh θ hθ]⟩
+
+/-- **Sum rule along polygons.** Under the hypotheses of `exists_forall_abs_diag_sub_sub_le`, the
+difference of the values of `θ ↦ Φ θ θ` at the ends of a polygon in `K` with `n` steps
+`n⁻¹ • v i`, `v i ∈ V`, is the mean of the directional derivatives at the vertices, up to an error
+that vanishes for `n → ∞` uniformly in the polygon. -/
+theorem exists_forall_abs_diag_polygon_sub_sum_le {K V : Set E} (hK : IsCompact K)
+    (hKc : Convex ℝ K) (hV : IsCompact V) {Φ : E → E → ℝ} {g : E → E → E → ℝ}
+    (hmin : ∀ θ ∈ K, ∀ θ' ∈ K, Φ θ θ ≤ Φ θ θ')
+    (hg : ContinuousOn (fun p : E × E × E => g p.1 p.2.1 p.2.2) (K ×ˢ V ×ˢ K))
+    (hc : ∀ θ' ∈ K, ContinuousOn (fun θ => Φ θ θ') K)
+    (hd : ∀ θ ∈ K, ∀ v ∈ V, ∀ θ' ∈ K, ∀ h > 0, θ + h • v ∈ K → ∀ r ∈ Ioo 0 h,
+      HasDerivAt (fun q : ℝ => Φ (θ + q • v) θ') (g (θ + r • v) v θ') r) {ε : ℝ} (hε : 0 < ε) :
+    ∃ n₀ : ℕ, 0 < n₀ ∧ ∀ n ≥ n₀, ∀ θ v : ℕ → E, (∀ i ≤ n, θ i ∈ K) → (∀ i < n, v i ∈ V) →
+      (∀ i < n, θ (i + 1) = θ i + (n : ℝ)⁻¹ • v i) →
+      |Φ (θ n) (θ n) - Φ (θ 0) (θ 0) - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, g (θ i) (v i) (θ i)| ≤
+        ε := by
+  obtain ⟨δ, hδ, h⟩ := exists_forall_abs_diag_sub_sub_le hK hKc hV hmin hg hc hd hε
+  obtain ⟨n₀, hn₀⟩ := exists_nat_gt δ⁻¹
+  have hpos : (0 : ℝ) < n₀ := (inv_pos.2 hδ).trans hn₀
+  refine ⟨n₀, Nat.cast_pos.1 hpos, fun n hn θ v hθ hv hstep => ?_⟩
+  have hn' : (n₀ : ℝ) ≤ n := Nat.cast_le.2 hn
+  have hnp := hpos.trans_le hn'
+  rw [← Finset.sum_range_sub (fun i => Φ (θ i) (θ i)), Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _ (ε * (n : ℝ)⁻¹)
+    fun i hi => ?_).trans_eq ?_)
+  · have hi := Finset.mem_range.1 hi
+    have h1 := h (θ i) (hθ i hi.le) (v i) (hv i hi) (n : ℝ)⁻¹
+      ⟨inv_pos.2 hnp, inv_le_of_inv_le₀ hδ (hn₀.le.trans hn')⟩ (hstep i hi ▸ hθ _ hi)
+    rwa [← hstep i hi] at h1
+  · rw [Finset.card_range, nsmul_eq_mul, mul_left_comm, mul_inv_cancel₀ hnp.ne', mul_one]
+
+end Polygon
+
+section ProductError
+
+/-- The region of the points `(t, Q, r)` with `0 ≤ t ≤ 1`, `0 ≤ Q ≤ t q₁` and `0 ≤ r ≤ t r₁`. A path
+that starts at the origin with slopes in `{1} × [0, q₁] × [0, r₁]` stays in this region. -/
+def adaptivePathRegion (q₁ r₁ : ℝ) : Set (ℝ × ℝ × ℝ) :=
+  {θ | θ.1 ∈ Icc 0 1 ∧ θ.2.1 ∈ Icc 0 (θ.1 * q₁) ∧ θ.2.2 ∈ Icc 0 (θ.1 * r₁)}
+
+variable {q₁ r₁ : ℝ}
+
+theorem convex_adaptivePathRegion : Convex ℝ (adaptivePathRegion q₁ r₁) := by
+  rintro x ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6⟩ y ⟨⟨k1, k2⟩, ⟨k3, k4⟩, k5, k6⟩ a b ha hb hab
+  simp only [adaptivePathRegion, mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
+    Prod.smul_snd, smul_eq_mul, mem_Icc]
+  have m (u w : ℝ) {c : ℝ} (hc : 0 ≤ c) (h : u ≤ w) := mul_le_mul_of_nonneg_left h hc
+  refine ⟨⟨by positivity, ?_⟩, ⟨by positivity, ?_⟩, by positivity, ?_⟩
+  · linarith [m _ _ ha h2, m _ _ hb k2]
+  · linarith [m _ _ ha h4, m _ _ hb k4]
+  · linarith [m _ _ ha h6, m _ _ hb k6]
+
+theorem isCompact_adaptivePathRegion (hq₁ : 0 ≤ q₁) (hr₁ : 0 ≤ r₁) :
+    IsCompact (adaptivePathRegion q₁ r₁) := by
+  refine (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc) :
+    IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁)).of_isClosed_subset ?_ ?_
+  · simp only [adaptivePathRegion, mem_Icc]
+    exact ((isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop)
+      (by fun_prop))).inter (((isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le
+      (by fun_prop) (by fun_prop))).inter ((isClosed_le (by fun_prop) (by fun_prop)).inter
+      (isClosed_le (by fun_prop) (by fun_prop))))
+  · rintro θ ⟨h1, h2, h3⟩
+    exact ⟨h1, ⟨h2.1, h2.2.trans (mul_le_of_le_one_left hq₁ h1.2)⟩,
+      h3.1, h3.2.trans (mul_le_of_le_one_left hr₁ h1.2)⟩
+
+/-- For every rule with slopes in `[0, q₁] × [0, r₁]` the polygon with step `n⁻¹` from the origin
+stays in the region up to time one, where its last two coordinates are the means of the slopes. -/
+theorem exists_polygon_mem_adaptivePathRegion {n : ℕ} (hn : 0 < n) (v : ℝ × ℝ × ℝ → ℝ × ℝ)
+    (hv : ∀ θ ∈ adaptivePathRegion q₁ r₁, (v θ).1 ∈ Icc 0 q₁ ∧ (v θ).2 ∈ Icc 0 r₁) :
+    ∃ θ : ℕ → ℝ × ℝ × ℝ, θ 0 = 0 ∧ (∀ i, θ (i + 1) = θ i + (n : ℝ)⁻¹ • (1, v (θ i))) ∧
+      (∀ i ≤ n, θ i ∈ adaptivePathRegion q₁ r₁) ∧
+      θ n = (1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (v (θ i)).1,
+        (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (v (θ i)).2) := by
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  let θ : ℕ → ℝ × ℝ × ℝ := fun i => Nat.rec 0 (fun _ θ => θ + (n : ℝ)⁻¹ • (1, v θ)) i
+  have hstep (i : ℕ) : θ (i + 1) = θ i + (n : ℝ)⁻¹ • (1, v (θ i)) := rfl
+  have hsum (m : ℕ) : θ m = ((n : ℝ)⁻¹ * m, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range m, (v (θ i)).1,
+      (n : ℝ)⁻¹ * ∑ i ∈ Finset.range m, (v (θ i)).2) := by
+    induction m with
+    | zero => simp [θ]; rfl
+    | succ m ih =>
+      rw [hstep, Finset.sum_range_succ, Finset.sum_range_succ]
+      refine Prod.ext ?_ (Prod.ext ?_ ?_)
+      · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul, Nat.cast_succ, congrArg Prod.fst ih]
+        ring
+      · simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_add]
+        rw [congrArg (fun p : ℝ × ℝ × ℝ => p.2.1) ih]
+      · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul, mul_add]
+        rw [congrArg (fun p : ℝ × ℝ × ℝ => p.2.2) ih]
+  refine ⟨θ, rfl, hstep, fun i hi => ?_, by rw [hsum n, inv_mul_cancel₀ hn'.ne']⟩
+  induction i with
+  | zero => simp [θ, adaptivePathRegion]
+  | succ i ih =>
+    obtain ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6⟩ := ih (Nat.le_of_succ_le hi)
+    obtain ⟨⟨k1, k2⟩, k3, k4⟩ := hv _ (ih (Nat.le_of_succ_le hi))
+    have hi0 : (0 : ℝ) ≤ (n : ℝ)⁻¹ := (inv_pos.2 hn').le
+    have ht : (θ (i + 1)).1 ≤ 1 := by
+      rw [hsum (i + 1)]
+      exact (inv_mul_le_one₀ hn').2 (Nat.cast_le.2 hi)
+    rw [hstep] at ht ⊢
+    simp only [adaptivePathRegion, mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
+      Prod.smul_snd, smul_eq_mul, mem_Icc, mul_one, add_mul] at ht ⊢
+    exact ⟨⟨by positivity, ht⟩,
+      ⟨by positivity, add_le_add h4 (mul_le_mul_of_nonneg_left k2 hi0)⟩,
+      by positivity, add_le_add h6 (mul_le_mul_of_nonneg_left k4 hi0)⟩
+
+variable {φ : ℝ × ℝ × ℝ → ℝ} {d : ℝ × ℝ × ℝ → ℝ × ℝ × ℝ → ℝ} {R S : ℝ × ℝ × ℝ → ℝ} {c ρ η : ℝ}
+
+/-- The sum rule for the polygon of a rule for which the product error vanishes. -/
+private theorem exists_abs_sub_sum_le_of_rule
+    (hsum : ∀ ε > 0, ∃ n : ℕ, 0 < n ∧ ∀ θ v : ℕ → ℝ × ℝ × ℝ,
+      (∀ i ≤ n, θ i ∈ adaptivePathRegion q₁ r₁) → (∀ i < n, v i ∈ {1} ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁) →
+      (∀ i < n, θ (i + 1) = θ i + (n : ℝ)⁻¹ • v i) →
+      |φ (θ n) - φ (θ 0) - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, d (θ i) (v i)| ≤ ε)
+    (herr : ∀ θ ∈ adaptivePathRegion q₁ r₁, ∀ q ∈ Icc 0 q₁, ∀ r ∈ Icc 0 r₁,
+      |d θ (1, q, r) - (c * r * (ρ - q) + c * (S θ - r) * (R θ - q))| ≤ η)
+    (v : ℝ × ℝ × ℝ → ℝ × ℝ)
+    (hv : ∀ θ ∈ adaptivePathRegion q₁ r₁, (v θ).1 ∈ Icc 0 q₁ ∧ (v θ).2 ∈ Icc 0 r₁)
+    (hv0 : ∀ θ, (S θ - (v θ).2) * (R θ - (v θ).1) = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ n : ℕ, 0 < n ∧ ∃ w : ℕ → ℝ × ℝ, (∀ i < n, ∃ θ ∈ adaptivePathRegion q₁ r₁, w i = v θ) ∧
+      |φ (1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (w i).1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (w i).2)
+        - φ 0 - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * (w i).2 * (ρ - (w i).1)| ≤ η + ε := by
+  obtain ⟨n, hn, h⟩ := hsum ε hε
+  obtain ⟨θ, h0, hstep, hmem, hend⟩ := exists_polygon_mem_adaptivePathRegion hn v hv
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  refine ⟨n, hn, fun i => v (θ i), fun i hi => ⟨θ i, hmem i hi.le, rfl⟩, ?_⟩
+  have h1 := h θ (fun i => (1, v (θ i))) hmem
+    (fun i hi => ⟨rfl, hv _ (hmem i hi.le)⟩) fun i _ => hstep i
+  rw [hend, h0] at h1
+  have h2 : |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, d (θ i) (1, v (θ i)) -
+      (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * (v (θ i)).2 * (ρ - (v (θ i)).1)| ≤ η := by
+    rw [← mul_sub, ← Finset.sum_sub_distrib, abs_mul, abs_of_pos (inv_pos.2 hn'),
+      inv_mul_le_iff₀ hn', ← nsmul_eq_mul]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _ η
+      fun i hi => ?_).trans_eq (by rw [Finset.card_range]))
+    have hi := hmem i (Finset.mem_range.1 hi).le
+    have h3 := herr _ hi _ (hv _ hi).1 _ (hv _ hi).2
+    rwa [mul_assoc c (S _ - _), hv0, mul_zero, add_zero] at h3
+  have h3 := abs_le.1 h1
+  have h4 := abs_le.1 h2
+  exact abs_le.2 ⟨by linarith [h3.1, h4.1], by linarith [h3.2, h4.2]⟩
+
+private theorem inv_mul_sum_mem_Icc {n : ℕ} (hn : 0 < n) {x : ℕ → ℝ} {b : ℝ}
+    (hx : ∀ i < n, x i ∈ Icc 0 b) : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, x i ∈ Icc 0 b := by
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  refine ⟨mul_nonneg (inv_pos.2 hn').le (Finset.sum_nonneg fun i hi =>
+    (hx i (Finset.mem_range.1 hi)).1), (inv_mul_le_iff₀ hn').2 ?_⟩
+  refine (Finset.sum_le_card_nsmul _ _ b fun i hi => (hx i (Finset.mem_range.1 hi)).2).trans_eq ?_
+  rw [Finset.card_range, nsmul_eq_mul]
+
+/-- **Sum rule with a constant slope `q`.** Let `d θ (1, q', r')` be the directional derivative of
+the free energy `φ`, so that `hsum` holds for the polygons in the region, for instance by
+`exists_forall_abs_diag_polygon_sub_sum_le`. Suppose that it equals
+`c * r' * (ρ - q') + c * (S - r') * (R - q')` up to `η`, where `S θ ∈ [0, r₁]`. Then for every
+`q ∈ [0, q₁]` there is an `r ∈ [0, r₁]` with `φ (1, q, r) - φ 0 = c * r * (ρ - q)` up to `η + ε`.
+The path has the slopes `q' = q` and `r' = S`. -/
+theorem exists_abs_sub_le_of_product_error_left
+    (hsum : ∀ ε > 0, ∃ n : ℕ, 0 < n ∧ ∀ θ v : ℕ → ℝ × ℝ × ℝ,
+      (∀ i ≤ n, θ i ∈ adaptivePathRegion q₁ r₁) → (∀ i < n, v i ∈ {1} ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁) →
+      (∀ i < n, θ (i + 1) = θ i + (n : ℝ)⁻¹ • v i) →
+      |φ (θ n) - φ (θ 0) - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, d (θ i) (v i)| ≤ ε)
+    (herr : ∀ θ ∈ adaptivePathRegion q₁ r₁, ∀ q ∈ Icc 0 q₁, ∀ r ∈ Icc 0 r₁,
+      |d θ (1, q, r) - (c * r * (ρ - q) + c * (S θ - r) * (R θ - q))| ≤ η)
+    (hS : ∀ θ ∈ adaptivePathRegion q₁ r₁, S θ ∈ Icc 0 r₁) {q : ℝ} (hq : q ∈ Icc 0 q₁) {ε : ℝ}
+    (hε : 0 < ε) : ∃ r ∈ Icc 0 r₁, |φ (1, q, r) - φ 0 - c * r * (ρ - q)| ≤ η + ε := by
+  obtain ⟨n, hn, w, hw, h⟩ := exists_abs_sub_sum_le_of_rule hsum herr
+    (fun θ => (q, S θ)) (fun θ hθ => ⟨hq, hS θ hθ⟩) (fun θ => by simp) hε
+  have hn' : (n : ℝ) ≠ 0 := (Nat.cast_pos.2 hn).ne'
+  have hw1 (i) (hi : i ∈ Finset.range n) : (w i).1 = q := by
+    obtain ⟨θ, -, h⟩ := hw i (Finset.mem_range.1 hi)
+    rw [h]
+  have h1 : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (w i).1 = q := by
+    rw [Finset.sum_congr rfl hw1, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+      inv_mul_cancel_left₀ hn']
+  have h2 : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * (w i).2 * (ρ - (w i).1) =
+      c * ((n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (w i).2) * (ρ - q) := by
+    rw [Finset.sum_congr rfl fun i hi => congrArg (fun x => c * (w i).2 * (ρ - x)) (hw1 i hi),
+      ← Finset.sum_mul, ← Finset.mul_sum]
+    ring
+  rw [h1, h2] at h
+  refine ⟨_, inv_mul_sum_mem_Icc hn (x := fun i => (w i).2) fun i hi => ?_, h⟩
+  obtain ⟨θ, hθ, h⟩ := hw i hi
+  simpa only [h] using hS θ hθ
+
+/-- **Sum rule with a constant slope `r`.** The companion of
+`exists_abs_sub_le_of_product_error_left` for the slopes `q' = R` and `r' = r`, where
+`R θ ∈ [0, q₁]`. -/
+theorem exists_abs_sub_le_of_product_error_right
+    (hsum : ∀ ε > 0, ∃ n : ℕ, 0 < n ∧ ∀ θ v : ℕ → ℝ × ℝ × ℝ,
+      (∀ i ≤ n, θ i ∈ adaptivePathRegion q₁ r₁) → (∀ i < n, v i ∈ {1} ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁) →
+      (∀ i < n, θ (i + 1) = θ i + (n : ℝ)⁻¹ • v i) →
+      |φ (θ n) - φ (θ 0) - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, d (θ i) (v i)| ≤ ε)
+    (herr : ∀ θ ∈ adaptivePathRegion q₁ r₁, ∀ q ∈ Icc 0 q₁, ∀ r ∈ Icc 0 r₁,
+      |d θ (1, q, r) - (c * r * (ρ - q) + c * (S θ - r) * (R θ - q))| ≤ η)
+    (hR : ∀ θ ∈ adaptivePathRegion q₁ r₁, R θ ∈ Icc 0 q₁) {r : ℝ} (hr : r ∈ Icc 0 r₁) {ε : ℝ}
+    (hε : 0 < ε) : ∃ q ∈ Icc 0 q₁, |φ (1, q, r) - φ 0 - c * r * (ρ - q)| ≤ η + ε := by
+  obtain ⟨n, hn, w, hw, h⟩ := exists_abs_sub_sum_le_of_rule hsum herr
+    (fun θ => (R θ, r)) (fun θ hθ => ⟨hR θ hθ, hr⟩) (fun θ => by simp) hε
+  have hn' : (n : ℝ) ≠ 0 := (Nat.cast_pos.2 hn).ne'
+  have hw2 (i) (hi : i ∈ Finset.range n) : (w i).2 = r := by
+    obtain ⟨θ, -, h⟩ := hw i (Finset.mem_range.1 hi)
+    rw [h]
+  have h1 : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (w i).2 = r := by
+    rw [Finset.sum_congr rfl hw2, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+      inv_mul_cancel_left₀ hn']
+  have h2 : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * (w i).2 * (ρ - (w i).1) =
+      c * r * (ρ - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (w i).1) := by
+    rw [Finset.sum_congr rfl fun i hi => congrArg (fun x => c * x * (ρ - (w i).1)) (hw2 i hi),
+      ← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    field_simp
+  rw [h1, h2] at h
+  refine ⟨_, inv_mul_sum_mem_Icc hn (x := fun i => (w i).1) fun i hi => ?_, h⟩
+  obtain ⟨θ, hθ, h⟩ := hw i hi
+  simpa only [h] using hR θ hθ
+
+end ProductError
+
+/-- **From the two sum rules to the value at a saddle point.** Suppose that for every `x ∈ A` there
+is a `y ∈ B` with `|F - Ψ x y| ≤ η`, and for every `y ∈ B` there is an `x ∈ A` with
+`|F - Ψ x y| ≤ η`. If `(x₀, y₀)` is a saddle point of `Ψ` on `A × B`, a minimum in `x` and a maximum
+in `y`, then `|F - Ψ x₀ y₀| ≤ η`. -/
+theorem abs_sub_saddle_le {α β : Type*} {A : Set α} {B : Set β} {Ψ : α → β → ℝ} {F η : ℝ}
+    (h₁ : ∀ x ∈ A, ∃ y ∈ B, |F - Ψ x y| ≤ η) (h₂ : ∀ y ∈ B, ∃ x ∈ A, |F - Ψ x y| ≤ η)
+    {x₀ : α} {y₀ : β} (hx₀ : x₀ ∈ A) (hy₀ : y₀ ∈ B) (hmin : ∀ x ∈ A, Ψ x₀ y₀ ≤ Ψ x y₀)
+    (hmax : ∀ y ∈ B, Ψ x₀ y ≤ Ψ x₀ y₀) : |F - Ψ x₀ y₀| ≤ η := by
+  obtain ⟨y, hy, h⟩ := h₁ x₀ hx₀
+  obtain ⟨x, hx, h'⟩ := h₂ y₀ hy₀
+  exact abs_le.2 ⟨by linarith [(abs_le.1 h').1, hmin x hx], by linarith [(abs_le.1 h).2, hmax y hy]⟩

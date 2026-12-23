@@ -48,6 +48,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Analytic.PowerSeriesZero
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 public import LeanMachineLearning.ForMathlib.Analysis.BertrandSeries
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AbsDerivPowBound
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePath
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproxSignIBP
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproximateDerivativeLimit
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
@@ -920,6 +921,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LowTemperature
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanSquareEnergyComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
@@ -938,6 +941,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPert
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathVariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomFieldCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomLogConcave
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
@@ -1070,6 +1075,7 @@ public import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasur
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.CodingLemma
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Lemmas
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MapComap
@@ -2109,6 +2115,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternNoiseEqu
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotRow
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RandomMeasureNoiseEquations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricAlgebra
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricEquations
@@ -2353,6 +2360,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRow
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapIncrement
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathFreeEnergyDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathOverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSAccuracy
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations

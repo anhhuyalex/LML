@@ -2939,7 +2939,14 @@ Differentiating a replica average along a path of energies produces the covarian
         SpinGlasses.integral_integral_hopfieldGibbs_site_eq,
         SpinGlasses.integral_integral_hopfieldGibbs_prod_site_eq,
         SpinGlasses.integral_integral_hopfieldGibbs_sum_site_eq,
-        SpinGlasses.integral_integral_hopfieldGibbs_prod_sum_site_eq}
+        SpinGlasses.integral_integral_hopfieldGibbs_prod_sum_site_eq,
+        MeasureTheory.map_count_tilted_equiv,
+        MeasureTheory.integral_integral_average_eq_of_measurePreserving,
+        SpinGlasses.count_tilted_eq_map_comp_perm,
+        SpinGlasses.hopfieldRowGibbs_rowPerm,
+        SpinGlasses.measurePreserving_rowPerm_map_pivot_array,
+        SpinGlasses.integral_integral_sum_site_eq,
+        SpinGlasses.integral_integral_prod_sum_site_eq}
   \leanok
   \uses{lem:sg-tal:hop-column-symmetry}
 (1) If a bijection $T$ of sign arrays preserves the uniform law and commutes with multiplying each row by its pivot entry, then $T\zeta$ has the law of the pivot array $\zeta$. Column maps fixing the pivot column and permutations of the rows are such bijections.
@@ -2947,11 +2954,14 @@ Differentiating a replica average along a path of energies produces the covarian
 (2) For a permutation $\pi$ of the sites, the Gibbs measure of the field $h\circ\pi$ and the patterns $\eta_{\pi(\cdot)}$ is the image of the Gibbs measure of $(h,\eta)$ under $\sigma\mapsto\sigma\circ\pi$.
 
 (3) Let $\Theta_i(\eta,\sigma)$ be equivariant: $\Theta_i(\eta_{\pi(\cdot)},\sigma\circ\pi)=\Theta_{\pi(i)}(\eta,\sigma)$ for every permutation $\pi$. For the pivot array and a constant field, $\nu(\Theta_i)$ does not depend on $i$, and $\nu(N^{-1}\sum_i\Theta_i)=\nu(\Theta_{i_0})$ for every site $i_0$. The same holds for observables of two replicas.
+
+(4) The last statement of (3) holds for every random measure $G_a$ on the configurations and every law of the sign matrix $a$, if the law of $a$ is invariant under permutations of the sites and if $G_{a_{\pi(\cdot)}}$ is the image of $G_a$ under $\sigma\mapsto\sigma\circ\pi$. The Gibbs measure for the rows $A\eta_i$, with a linear map $A$, has this property.
 \end{lemma}
 \begin{proof}
 (1) As in Lemma~\ref{lem:sg-tal:hop-column-symmetry}(1): $\mathbb P(\zeta\in E)$ is the uniform probability that the array with rows multiplied by their pivot entries lies in $E$, and $T$ commutes with this map and preserves the uniform law. For expectations, push $\mathbb P$ forward along $\omega\mapsto\zeta(\omega)$. This map is almost-everywhere measurable without any extra hypothesis, since the pivot column is constant and every other entry has a law.
 (2) $\sum_i\eta_{\pi(i),k}\sigma_i=\sum_j\eta_{j,k}\sigma_{\pi^{-1}(j)}$, so the Hamiltonian of the permuted data at $\sigma$ is the original one at $\sigma\circ\pi^{-1}$.
 (3) With $\pi$ the transposition of $i$ and $j$, (1) gives $\nu(\Theta_i)=\mathbb E\langle\Theta_i(\zeta_{\pi(\cdot)},\cdot)\rangle_{\zeta_{\pi(\cdot)}}$, and (2) together with equivariance turns this into $\nu(\Theta_j)$. Sum over $i$.
+(4) The proof of (3) uses only the two properties in the statement. For the rows $A\eta_i$ the energy is a function of $\sum_i\sigma_iA\eta_i$ and of $\sum_i\sigma_i$, and both sums do not change if the sites of $\eta$ and of $\sigma$ are permuted together.
 \end{proof}
 
 \begin{lemma}[Lemma~4.6.2]\label{lem:sg-tal:hop-cavity-parameters}
@@ -4233,17 +4243,21 @@ row $i$ differ by at most $K/N$: the mean square of the difference is at most $K
 \end{proof}
 
 \begin{lemma}[Integration by parts in one entry of the patterns]\label{lem:sg-tal:hop-entry-ibp}
-  \lean{MeasureTheory.abs_integral_pi_mul_sum_sub_le, MeasureTheory.abs_integral_units_mul_integral_pi_count_tilted_sub_le, SpinGlasses.integral_integral_update_comp_pivot_array, SpinGlasses.hopfieldMagnetization_sub_entry_eq, SpinGlasses.neg_hopfieldHamiltonian_eq_add_mul_of_entry, SpinGlasses.abs_integral_entry_mul_integral_hopfieldGibbs_sub_le, SpinGlasses.abs_integral_entry_mul_spin_mul_magnetization_sub_le, SpinGlasses.abs_integral_entry_mul_spin_mul_integral_magnetization_sub_le}
+  \lean{MeasureTheory.abs_integral_pi_mul_sum_sub_le, MeasureTheory.abs_integral_units_mul_integral_pi_count_tilted_sub_le, SpinGlasses.integral_integral_update_comp_pivot_array, SpinGlasses.hopfieldMagnetization_sub_entry_eq, SpinGlasses.hopfieldMagnetization_update_sq, SpinGlasses.hopfieldMagnetization_update_of_ne, SpinGlasses.exists_hopfieldRowGibbs_update_eq_tilted, SpinGlasses.abs_integral_entry_mul_integral_pi_sub_le, SpinGlasses.abs_integral_entry_mul_spin_mul_magnetization_sub_le, SpinGlasses.abs_integral_entry_mul_spin_mul_integral_magnetization_sub_le}
   \leanok
 \talsource{compare Section~4.6}
-Let $k\ne k_0$, let $i_0$ be a site, $\eta=\eta_{i_0k}$ and $n_k(\sigma)=m_k(\sigma)-\frac1N\eta\sigma_{i_0}$. For every $\beta$ there is $C$ such
-that for all $h$, $N$ and $M$
+Let $\eta$ be a random matrix of signs and let $\langle\cdot\rangle$ be the average for a random probability measure $G_\eta$ on
+$\{-1,1\}^N$. Fix a site $i_0$ and a pattern $k$, and let $n_k(\sigma)=m_k(\sigma)-\frac1N\eta_{i_0k}\sigma_{i_0}$. Suppose that the law of
+$\eta$ does not change if the entry $\eta_{i_0k}$ is replaced by an independent uniform sign, and that the energy of $G_\eta$ is
+affine in this entry with the slope $b\,\sigma_{i_0}n_k(\sigma)$. Write $\eta$ also for the entry $\eta_{i_0k}$. With a universal constant $C$
 \begin{align*}
-\Bigl|\mathbb E\,\eta\langle\sigma_{i_0}m_k\rangle-\frac1N-\beta\,\mathbb E\bigl(\langle m_k^2\rangle-\langle\sigma_{i_0}m_k\rangle^2\bigr)\Bigr|&\le C\nu(n_k^4),\\
+\Bigl|\mathbb E\,\eta\langle\sigma_{i_0}m_k\rangle-\frac1N-b\,\mathbb E\bigl(\langle m_k^2\rangle-\langle\sigma_{i_0}m_k\rangle^2\bigr)\Bigr|&\le C|b|^3e^{4|b|}\,\mathbb E\langle n_k^4\rangle,\\
 \Bigl|\mathbb E\,\eta\langle\sigma_{i_0}\rangle\langle m_k\rangle-\frac1N\mathbb E\langle\sigma_{i_0}\rangle^2
--\beta\,\mathbb E\bigl(\langle m_k\rangle^2+\langle\sigma_{i_0}\rangle\langle\sigma_{i_0}m_k^2\rangle-2\langle\sigma_{i_0}\rangle\langle m_k\rangle\langle\sigma_{i_0}m_k\rangle\bigr)\Bigr|
-&\le C\Bigl(\nu(n_k^4)+\frac{\nu(n_k^2)}N\Bigr).
+-b\,\mathbb E\bigl(\langle m_k\rangle^2+\langle\sigma_{i_0}\rangle\langle\sigma_{i_0}m_k^2\rangle-2\langle\sigma_{i_0}\rangle\langle m_k\rangle\langle\sigma_{i_0}m_k\rangle\bigr)\Bigr|
+&\le C|b|^3e^{4|b|}\,\mathbb E\langle n_k^4\rangle+C b^2(1+b^2e^{4|b|})\frac{\mathbb E\langle n_k^2\rangle}N.
 \end{align*}
+The Gibbs measure $\nu_s$ of Theorem~\ref{thm:sg-tal:hop-moments-coupling} has these properties for $k\ne k_0$ and every real $\beta$, $h$ and $s$,
+with $b=\beta s^2$.
 \end{lemma}
 \begin{proof}
 \emph{Step 1 (a general formula).} Let $\langle\cdot\rangle_u$ be the average of $n$ replicas on a finite set for the energy
@@ -4258,53 +4272,106 @@ since the trapezoidal rule has an error bounded by the third derivative. Here
 $\frac d{du}\langle\Psi\rangle_u=\langle\Psi(\sum_\ell U(\sigma^\ell)-n\langle U\rangle_u)\rangle_u$, and the measures at different $u$ have densities at most
 $e^{4B}$ with respect to each other.
 
-\emph{Step 2 (the Hopfield energy).} The function $n_k$ does not depend on $\eta$, and
-$m_k^2=n_k^2+\frac2N\eta\sigma_{i_0}n_k+\frac1{N^2}$. So the energy is affine in $\eta$ with slope $U=\beta\sigma_{i_0}n_k$, and $|n_k|\le1$. Take
-$g=|n_k|$. For $\Psi=\sigma_{i_0}n_k$ the main term is $\beta(\langle n_k^2\rangle-\langle\sigma_{i_0}n_k\rangle^2)$. The difference
+\emph{Step 2 (one replica).} The function $n_k$ does not depend on $\eta$, and
+$m_k^2=n_k^2+\frac2N\eta\sigma_{i_0}n_k+\frac1{N^2}$. So the energy $\frac{\beta N}2(m_{k_0}^2+s^2\sum_{j\ne k_0}m_j^2)+h\sum_i\sigma_i$ of $\nu_s$ is
+affine in $\eta$ with slope $\beta s^2\sigma_{i_0}n_k$. In general let $U=b\sigma_{i_0}n_k$. Since $|n_k|\le1$, Step~1 applies with
+$g=|n_k|$ and $B=|b|$. For $\Psi=\sigma_{i_0}n_k$ the main term is $b(\langle n_k^2\rangle-\langle\sigma_{i_0}n_k\rangle^2)$. The difference
 $\langle m_k^2\rangle-\langle\sigma_{i_0}m_k\rangle^2$ is a variance of $\sigma_{i_0}m_k=\sigma_{i_0}n_k+\eta/N$, so it is equal to
 $\langle n_k^2\rangle-\langle\sigma_{i_0}n_k\rangle^2$. Also $\eta\sigma_{i_0}m_k=\eta\sigma_{i_0}n_k+\frac1N$. This is the first bound.
 
 \emph{Step 3 (two replicas).} For $\Psi=\sigma^1_{i_0}n_k(\sigma^2)$ the main term is
-$\beta(\langle n_k\rangle^2+\langle\sigma_{i_0}\rangle\langle\sigma_{i_0}n_k^2\rangle-2\langle\sigma_{i_0}\rangle\langle n_k\rangle\langle\sigma_{i_0}n_k\rangle)$. Now replace $n_k$ by
+$b(\langle n_k\rangle^2+\langle\sigma_{i_0}\rangle\langle\sigma_{i_0}n_k^2\rangle-2\langle\sigma_{i_0}\rangle\langle n_k\rangle\langle\sigma_{i_0}n_k\rangle)$. Now replace $n_k$ by
 $m_k-\frac1N\eta\sigma_{i_0}$. The new terms are $\frac1N$ times $\eta$ times an average that contains one factor $n_k$, and
 $\frac1{N^2}$ times a bounded factor which cancels. For the terms with the factor $\eta$, integrate by parts once more. This gives a second
-factor $n_k$ and the bound $C\nu(n_k^2)/N$.
+factor $n_k$ and the bound with $\mathbb E\langle n_k^2\rangle/N$. The factor $b^2$ is the product of the factor $b$ of the main term and the factor $b$ of
+the second integration by parts.
+\end{proof}
+
+\begin{theorem}[The noise overlaps of a random measure]\label{thm:sg-tal:hop-noise-random-measure}
+  \lean{ProbabilityTheory.abs_integral_integral_mul_sub_mul_le_sqrt_mul_sqrt, ProbabilityTheory.abs_integral_integral_mul_sub_mul_le_of_finite, SpinGlasses.abs_integral_integral_overlap_le_one, SpinGlasses.abs_mul_integral_spin_mul_spin_mul_sub_le, SpinGlasses.abs_randomMeasure_noise_overlap_sub_le}
+  \leanok
+  \uses{lem:sg-tal:hop-entry-ibp, lem:sg-tal:hop-site-symmetry}
+\talsource{compare Volume II, (10.5) and (10.98)}
+Let $\eta$ be a random $N\times M$ matrix of signs with $N\ge1$ and $M\le N$, and let $\langle\cdot\rangle$ be the average for a random
+probability measure $G_\eta$ on $\{-1,1\}^N$. Fix a pattern $k_0$ and a real number $b$. Suppose the following.
+\begin{enumerate}
+\item The law of $\eta$ is invariant under permutations of the sites, and it does not change if an entry $\eta_{ik}$ with $k\ne k_0$ is
+replaced by an independent uniform sign.
+\item For a permutation $\pi$ of the sites, $G_{\eta_{\pi(\cdot)}}$ is the image of $G_\eta$ under $\sigma\mapsto\sigma\circ\pi$. The energy of
+$G_\eta$ is affine in $\eta_{ik}$, $k\ne k_0$, with the slope $b\,\sigma_i\bigl(m_k(\sigma)-\frac1N\eta_{ik}\sigma_i\bigr)$.
+\item Let $\nu=\mathbb E\langle\cdot\rangle$, $F=\sum_{k\ne k_0}m_k^2$, $T=\sum_{k\ne k_0}m_k(\sigma^1)m_k(\sigma^2)$ and $q=\nu(R_{1,2})$, $\rho=\nu(F)$,
+$r=\nu(T)$. There is $D$ with
+\[
+\nu((R_{1,2}-q)^2)\le\frac DN,\qquad b^2\nu((F-\rho)^2)\le\frac DN,\qquad b^2\nu((T-r)^2)\le\frac DN,\qquad
+b^2\nu(m_k^4)\le\frac D{N^2}\ \ (k\ne k_0).
+\]
+\end{enumerate}
+Then, with $\alpha=M/N$ and a number $K$ that depends only on $D$ and $|b|$ and is increasing in both,
+\[
+\bigl|\rho-\alpha-b(\rho-qr)\bigr|\le\frac KN,\qquad \bigl|r-\alpha q-b(r+q\rho-2qr)\bigr|\le\frac KN .
+\]
+\end{theorem}
+\begin{proof}
+\emph{Step 1 (one pattern).} Let $k\ne k_0$ and let $i_0$ be a site. By Lemma~\ref{lem:sg-tal:hop-site-symmetry}(4),
+$\nu(m_k^2)=\mathbb E\,\eta_{i_0k}\langle\sigma_{i_0}m_k\rangle$ and
+$\mathbb E\langle m_k\rangle^2=\mathbb E\,\eta_{i_0k}\langle\sigma_{i_0}\rangle\langle m_k\rangle$. Apply Lemma~\ref{lem:sg-tal:hop-entry-ibp}. As
+$|n_k-m_k|\le1/N$, we have $b^2\nu(n_k^4)\le8(D+b^2)/N^2$. For the second moment, $2N^{-1}n_k^2\le n_k^4+N^{-2}$, so also
+$b^2\nu(n_k^2)/N\le C(D+b^2)/N^2$. Hence both formulas of the lemma hold with an error of at most $K/N^2$: the factor $|b|^3$ of the
+fourth moment is $|b|\,b^2$.
+
+\emph{Step 2 (the sum).} Sum over the $M-1\le N$ patterns $k\ne k_0$. The errors add up to at most $K/N$. The sum of the first terms is
+$\frac{M-1}N$, or $\frac{M-1}Nq$ since $\mathbb E\langle\sigma_{i_0}\rangle^2=q$. The remaining averages have the form
+$b\,\nu(\sigma^1_{i_0}\sigma^2_{i_0}Y)$, where $Y$ is one of
+\[
+T,\qquad\sum_{k\ne k_0}m_k(\sigma^2)^2,\qquad\sum_{k\ne k_0}\langle m_k\rangle m_k(\sigma^2).
+\]
+
+\emph{Step 3 (the covariances).} These functions are invariant under permutations of the sites. So
+$\nu(\sigma^1_{i_0}\sigma^2_{i_0}Y)=\nu(R_{1,2}Y)$, and by the Cauchy--Schwarz inequality for the law of $(\eta,\sigma^1,\sigma^2)$
+\[
+|b|\,|\nu(R_{1,2}Y)-q\,\nu(Y)|\le\nu((R_{1,2}-q)^2)^{1/2}\bigl(b^2\nu((Y-\nu(Y))^2)\bigr)^{1/2}\le\frac DN .
+\]
+The means $\nu(Y)$ are $r$, $\rho$ and $r$. For the third function, $b^2\nu((Y-r)^2)\le b^2\nu((T-r)^2)$ by Jensen's inequality for the average
+over one of the replicas.
 \end{proof}
 
 \begin{theorem}[The equations for the noise overlaps with error $K/N$]\label{thm:sg-tal:hop-rate-noise}
-  \lean{SpinGlasses.integral_hopfieldMagnetization_rowPerm, SpinGlasses.abs_hopfieldMeanOverlap_le_one, SpinGlasses.abs_integral_spin_mul_spin_mul_sub_mul_le, SpinGlasses.abs_noise_overlap_sub_le, SpinGlasses.exists_const_abs_noise_equations_le}
+  \lean{SpinGlasses.abs_noise_overlap_sub_le, SpinGlasses.exists_const_abs_scaled_noise_equations_le, SpinGlasses.exists_const_abs_noise_equations_le}
   \leanok
-  \uses{thm:sg-tal:hop-second-moments, thm:sg-tal:hop-fourth-moments, lem:sg-tal:hop-entry-ibp, lem:sg-tal:hop-rs-algebra, lem:sg-tal:hop-site-symmetry}
+  \uses{thm:sg-tal:hop-moments-coupling, thm:sg-tal:hop-noise-random-measure, lem:sg-tal:hop-entry-ibp, lem:sg-tal:hop-rs-algebra, lem:sg-tal:hop-site-symmetry}
 \talsource{Volume II, (10.5) and (10.98)}
-In the situation of Theorem~\ref{thm:sg-tal:hop-rate-spins} let $\rho_N=\nu(\sum_{k\ne k_0}m_k^2)$ and $\alpha=M/N$. Then
+In the situation of Theorem~\ref{thm:sg-tal:hop-moments-coupling} let $s\in[0,1]$, $b=\beta s^2$, $\alpha=M/N$ and
 \[
-\bigl|\rho_N-\alpha-\beta(\rho_N-q_Nr_N)\bigr|\le\frac KN,\qquad
-\bigl|r_N-\alpha q_N-\beta(r_N+q_N\rho_N-2q_Nr_N)\bigr|\le\frac KN,
+q=\nu_s(R_{1,2}),\qquad \rho=\nu_s\Bigl(\sum_{k\ne k_0}m_k^2\Bigr),\qquad r=\nu_s\Bigl(\sum_{k\ne k_0}m_k(\sigma^1)m_k(\sigma^2)\Bigr).
+\]
+Then there is $K$, which depends on $\beta$, $h$ and $m$ but not on $N$, $M$ and $s$, such that
+\[
+\bigl|\rho-\alpha-b(\rho-qr)\bigr|\le\frac KN,\qquad
+\bigl|r-\alpha q-b(r+q\rho-2qr)\bigr|\le\frac KN,
 \]
 and consequently
 \[
-\bigl|(\rho_N-r_N)(1-\beta(1-q_N))-\alpha(1-q_N)\bigr|\le\frac KN,\qquad
-\bigl|r_N(1-\beta(1-q_N))^2-\alpha q_N\bigr|\le\frac KN .
+\bigl|(\rho-r)(1-b(1-q))-\alpha(1-q)\bigr|\le\frac KN,\qquad
+\bigl|r(1-b(1-q))^2-\alpha q\bigr|\le\frac KN .
 \]
-The first two bounds hold for every real $\beta$ and $h$, with explicit constants, if $M\le N$, if the conclusion of
-Theorem~\ref{thm:sg-tal:hop-second-moments} holds, and if $\nu(m_k^4)\le K/N^2$ for $k\ne k_0$.
+For $s=1$ these are the equations of the Hopfield model, with $b=\beta$ and the means $q_N$, $\rho_N$ and $r_N$ of
+Theorem~\ref{thm:sg-tal:hop-rate-spins}.
 \end{theorem}
 \begin{proof}
-By the symmetry between the sites, $\nu(m_k^2)=\mathbb E\,\eta_{i_0k}\langle\sigma_{i_0}m_k\rangle$ and
-$\mathbb E\langle m_k\rangle^2=\mathbb E\,\eta_{i_0k}\langle\sigma_{i_0}\rangle\langle m_k\rangle$ for every $k\ne k_0$. Sum the two formulas of
-Lemma~\ref{lem:sg-tal:hop-entry-ibp} over the $M-1$ patterns $k\ne k_0$. Since $\nu(n_k^4)\le K/N^2$ and $\nu(n_k^2)\le K/N$, the errors add up
-to at most $K/N$. The sum of the first terms is $\frac{M-1}N$, or $\frac{M-1}Nq_N$. The remaining averages have
-the form $\nu(\sigma^1_{i_0}\sigma^2_{i_0}Y)$, where $Y$ is one of
-\[
-\sum_{k\ne k_0}m_k(\sigma^1)m_k(\sigma^2),\qquad\sum_{k\ne k_0}m_k(\sigma^2)^2,\qquad\sum_{k\ne k_0}\langle m_k\rangle m_k(\sigma^2).
-\]
-These functions are invariant under permutations of the sites. So $\nu(\sigma^1_{i_0}\sigma^2_{i_0}Y)=\nu(R_{1,2}Y)$, and
-\[
-|\nu(R_{1,2}Y)-q_N\nu(Y)|\le\tfrac12\nu((R_{1,2}-q_N)^2)+\tfrac12\nu((Y-\nu(Y))^2)\le\frac KN .
-\]
-The means $\nu(Y)$ are $r_N$, $\rho_N$ and $r_N$. For the third function use Jensen's inequality for the average over one of the
-replicas. This proves the first two bounds. The last two follow from Lemma~\ref{lem:sg-tal:hop-rs-algebra}.
+The law of the patterns is invariant under permutations of the sites and under resampling an entry $\eta_{ik}$ with $k\ne k_0$. The
+other hypotheses (1) and (2) of Theorem~\ref{thm:sg-tal:hop-noise-random-measure} hold by Lemma~\ref{lem:sg-tal:hop-site-symmetry}(4) and
+Lemma~\ref{lem:sg-tal:hop-entry-ibp}. By Theorem~\ref{thm:sg-tal:hop-moments-coupling} the variances of the two noise overlaps are at most
+$K/N$ after multiplication by $s^4$, and the same holds for $\nu_s(m_k^4)$ with $K/N^2$. Since $b^2=\beta^2s^4$, hypothesis (3) holds with
+$D=\beta^2K$. This number does not depend on $s$, and $b\le\beta$. This proves the first two bounds with a constant that does not depend
+on $s$. The last two follow from Lemma~\ref{lem:sg-tal:hop-rs-algebra} with $b$ in the place of $\beta$.
 \end{proof}
+
+\begin{remark}[The power of $s$ in the noise equations]\label{rem:sg-tal:hop-noise-power}
+For $s\to0$ the bound for the variances of the noise overlaps in Theorem~\ref{thm:sg-tal:hop-moments-coupling} is $K/(s^4N)$. In the
+covariance with $R_{1,2}$ it enters with the exponent $\frac12$, which gives $K/(s^2N)$, and the factor $b=\beta s^2$ cancels this exactly.
+The inequality $|\nu(XY)-\nu(X)\nu(Y)|\le\max(\operatorname{Var}X,\operatorname{Var}Y)$ with one common bound would give only $K/(s^2N)$ after the
+multiplication by $b$. So the two variances have to be kept apart.
+\end{remark}
 
 \begin{remark}[Comparison with Volume~II, the route]\label{rem:sg-tal:hop-rate-route}
 \emph{What the book states.} Theorems~10.4.1 and~10.7.1 for $h>0$ in the larger region (10.1). Theorem~10.4.1 bounds

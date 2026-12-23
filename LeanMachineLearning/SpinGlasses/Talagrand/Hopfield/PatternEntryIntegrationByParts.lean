@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SiteSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
 public import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -16,16 +16,19 @@ public import TauCeti.MeasureTheory.Integral.Pi
 Fix a site `i₀` and a pattern `k`. As a function of the entry `u = η_{i₀,k}`, the energy of the
 Hopfield model is affine, with slope `β σ_{i₀} n_k(σ)`, where
 `n_k(σ) = m_k(σ) - η_{i₀,k} σ_{i₀} / N` is the magnetization along the pattern `k` without the site
-`i₀`. If the entry `u` is a uniform sign, independent of the other entries, integration by parts in
-`u` holds with an error of the order of `𝔼 ⟨n_k⁴⟩`.
+`i₀`. If the pattern `k` is multiplied by `s`, then the slope is `β s² σ_{i₀} n_k(σ)`. If the entry
+`u` is a uniform sign, independent of the other entries, integration by parts in `u` holds with an
+error of the order of `𝔼 ⟨n_k⁴⟩`. This is stated for every random measure whose energy is affine in
+the entry with such a slope.
 
 ## Main results
 
 * `SpinGlasses.integral_integral_update_comp_pivot_array`: resampling one free entry of the pattern
   matrix does not change the expectation.
-* `SpinGlasses.neg_hopfieldHamiltonian_eq_add_mul_of_entry`: the energy is affine in the entry.
-* `SpinGlasses.abs_integral_entry_mul_integral_hopfieldGibbs_sub_le`: integration by parts for any
-  number of replicas.
+* `SpinGlasses.exists_hopfieldRowGibbs_update_eq_tilted`: the energy of the Hopfield model is affine
+  in the entry.
+* `SpinGlasses.abs_integral_entry_mul_integral_pi_sub_le`: integration by parts for any number of
+  replicas.
 
 ## References
 
@@ -118,73 +121,90 @@ theorem abs_hopfieldMagnetization_sub_entry_le_one (a : ι × κ → ℤˣ) (i�
     exact_mod_cast Finset.card_le_univ _
   exact (mul_le_mul_of_nonneg_left h (by positivity)).trans inv_mul_le_one
 
-variable [Fintype κ]
-
-/-- **The Hopfield energy is affine in an entry of the pattern matrix.** Changing the entry
-`(i₀, k)` of `a` to the sign `u` adds `(u - a (i₀, k)) β σ_{i₀} n_k(σ)` to the energy. -/
-theorem neg_hopfieldHamiltonian_eq_add_mul_of_entry [DecidableEq ι] [DecidableEq κ] (β : ℝ)
-    (h : ι → ℝ) (a : ι × κ → ℤˣ) (i₀ : ι) (k : κ) (u : ℤˣ) (σ : ι → ℤˣ) :
-    -hopfieldHamiltonian β h (fun i j => update a (i₀, k) u (i, j)) σ =
-      -hopfieldHamiltonian β h (fun i j => a (i, j)) σ -
-          ((a (i₀, k) : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]) +
-        ((u : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]) := by
-  have hN : 0 < Fintype.card ι := Fintype.card_pos_iff.2 ⟨i₀⟩
-  have hN' : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
-  have hother : ∀ j ≠ k, hopfieldMagnetization (fun i j => update a (i₀, k) u (i, j)) σ j =
-      hopfieldMagnetization (fun i j => a (i, j)) σ j := fun j hj => by
-    simp only [hopfieldMagnetization_apply]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [update_of_ne fun h => hj (Prod.ext_iff.1 h).2]
-  have hsum := fun b : ι × κ → ℤˣ => Finset.add_sum_erase Finset.univ
-    (fun j => hopfieldMagnetization (fun i j => b (i, j)) σ j ^ 2) (Finset.mem_univ k)
-  have heq : ∑ j ∈ Finset.univ.erase k,
-      hopfieldMagnetization (fun i j => update a (i₀, k) u (i, j)) σ j ^ 2 =
-      ∑ j ∈ Finset.univ.erase k, hopfieldMagnetization (fun i j => a (i, j)) σ j ^ 2 :=
-    Finset.sum_congr rfl fun j hj => by rw [hother j (Finset.ne_of_mem_erase hj)]
+/-- **The square of a magnetization is affine in an entry of the pattern.** After the entry
+`(i₀, k)` is changed to the sign `u`, the square of `m_k` is `n_k² + N⁻² + 2 u σ_{i₀} n_k / N`. -/
+theorem hopfieldMagnetization_update_sq [DecidableEq ι] [DecidableEq κ] (a : ι × κ → ℤˣ) (i₀ : ι)
+    (k : κ) (u : ℤˣ) (σ : ι → ℤˣ) :
+    hopfieldMagnetization (fun i j => update a (i₀, k) u (i, j)) σ k ^ 2 =
+      cavityMag[ι; a, i₀, k; σ] ^ 2 + (Fintype.card ι : ℝ)⁻¹ ^ 2 +
+        ((u : ℤ) : ℝ) * (2 * (Fintype.card ι : ℝ)⁻¹ * ((σ i₀ : ℤ) : ℝ) *
+          cavityMag[ι; a, i₀, k; σ]) := by
   have hn := hopfieldMagnetization_sub_entry_update a i₀ k u σ
   rw [update_self] at hn
   have h1 : hopfieldMagnetization (fun i j => update a (i₀, k) u (i, j)) σ k =
-      cavityMag[ι; a, i₀, k; σ] + ((u : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι := by
+      cavityMag[ι; a, i₀, k; σ] + ((u : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) * (Fintype.card ι : ℝ)⁻¹ := by
     rw [← hn]; ring
-  have h2 : hopfieldMagnetization (fun i j => a (i, j)) σ k =
-      cavityMag[ι; a, i₀, k; σ] + ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / Fintype.card ι :=
-          by ring
-  rw [neg_hopfieldHamiltonian_eq_magnetization _ _ _ _ hN,
-    neg_hopfieldHamiltonian_eq_magnetization _ _ _ _ hN, ← hopfieldMagnetization_def,
-    ← hopfieldMagnetization_def, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
-    ← hsum, ← hsum, heq, h1, h2]
-  set n := cavityMag[ι; a, i₀, k; σ]
-  have e1 := Int.units_cast_sq (R := ℝ) u
-  have e2 := Int.units_cast_sq (R := ℝ) (a (i₀, k))
+  rw [h1]
+  linear_combination (Fintype.card ι : ℝ)⁻¹ ^ 2 * (((σ i₀ : ℤ) : ℝ) ^ 2 *
+    Int.units_cast_sq (R := ℝ) u + Int.units_cast_sq (R := ℝ) (σ i₀))
+
+/-- Changing an entry of the pattern `k` does not change the magnetization along the pattern
+`j ≠ k`. -/
+theorem hopfieldMagnetization_update_of_ne [DecidableEq ι] [DecidableEq κ] (a : ι × κ → ℤˣ)
+    (i₀ : ι) {j k : κ} (hj : j ≠ k) (u : ℤˣ) (σ : ι → ℤˣ) :
+    hopfieldMagnetization (fun i l => update a (i₀, k) u (i, l)) σ j =
+      hopfieldMagnetization (fun i l => a (i, l)) σ j := by
+  simp only [hopfieldMagnetization_apply]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [update_of_ne fun h => hj (Prod.ext_iff.1 h).2]
+
+variable [Fintype κ]
+
+/-- **The Gibbs measure as a function of one entry of the pattern matrix.** Let the coordinates of
+the rows other than `k₀` be multiplied by `s`, and let `k ≠ k₀`. As a function of the entry
+`u = a (i₀, k)`, the energy is affine with the slope `β s² σ_{i₀} n_k(σ)`. -/
+theorem exists_hopfieldRowGibbs_update_eq_tilted [DecidableEq ι] [DecidableEq κ] (β : ℝ)
+    (h : ι → ℝ) (s : ℝ) {k₀ k : κ} (hk : k ≠ k₀) (i₀ : ι) (a : ι × κ → ℤˣ) :
+    ∃ V : (ι → ℤˣ) → ℝ, ∀ u : ℤˣ,
+      hopfieldRowGibbs[ι, β, h, fun i => patternScaling[k₀, s]
+        (WithLp.toLp 2 fun l => ((update a (i₀, k) u (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)] =
+      Measure.count.tilted fun σ => V σ + ((u : ℤ) : ℝ) *
+        (β * s ^ 2 * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]) := by
+  have hN : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast (Fintype.card_pos_iff.2 ⟨i₀⟩).ne'
+  refine ⟨fun σ => β * Fintype.card ι / 2 * (s ^ 2 * (cavityMag[ι; a, i₀, k; σ] ^ 2 +
+      (Fintype.card ι : ℝ)⁻¹ ^ 2 + ∑ j ∈ Finset.univ.erase k,
+        hopfieldMagnetization (fun i j => a (i, j)) σ j ^ 2) +
+      (1 - s ^ 2) * hopfieldMagnetization (fun i j => a (i, j)) σ k₀ ^ 2) +
+    ∑ i, h i * ((σ i : ℤ) : ℝ), fun u => congrArg _ (funext fun σ => ?_)⟩
+  rw [← map_hopfieldMagnetization patternScaling[k₀, s] (fun i l => update a (i₀, k) u (i, l)) σ,
+    norm_sq_smul_id_add_smul_starProjection_single, hopfieldMagnetization_update_of_ne a i₀ hk.symm,
+    EuclideanSpace.real_norm_sq_eq, ← Finset.add_sum_erase _ _ (Finset.mem_univ k),
+    hopfieldMagnetization_update_sq, Finset.sum_congr rfl fun j hj => by
+      rw [hopfieldMagnetization_update_of_ne a i₀ (Finset.ne_of_mem_erase hj)]]
   field_simp
-  linear_combination β * ((σ i₀ : ℤ) : ℝ) ^ 2 * (e1 - e2)
+  ring
 
 section IntegrationByParts
 
 variable [DecidableEq ι] [DecidableEq κ] {R : Type*} [Fintype R] {Q : Measure (ι × κ → ℤˣ)}
-  [IsProbabilityMeasure Q]
+  [IsFiniteMeasure Q] {G : (ι × κ → ℤˣ) → Measure (ι → ℤˣ)}
 
+omit [Fintype κ] in
 /-- **Integration by parts in one entry of the pattern matrix.** Let `Q` be a law of the pattern
-matrix which is invariant under resampling the entry `(i₀, k)` as a uniform sign. Let
-`Ψ_a(σ¹, …, σⁿ)` be a function of `n = |R|` replicas which does not depend on this entry of `a` and
-satisfies `|Ψ_a| ≤ ∑_r |n_k(σ^r)|`. Then `𝔼 η_{i₀,k} ⟨Ψ⟩` differs from
-`𝔼 ⟨Ψ (∑_r β σ^r_{i₀} n_k(σ^r) - n ⟨β σ_{i₀} n_k⟩)⟩` by at most
-`7 (n + 1)⁷ |β|³ exp (4 |β|) 𝔼 ⟨n_k⁴⟩`. -/
-theorem abs_integral_entry_mul_integral_hopfieldGibbs_sub_le (i₀ : ι) (k : κ)
+matrix `a` which is invariant under resampling the entry `(i₀, k)` as a uniform sign `u`. Let `G a`
+be a random measure on the configurations, such that the energy of `G a` is affine in this entry
+with the slope `β σ_{i₀} n_k(σ)`. Let `Ψ_a(σ¹, …, σⁿ)` be a function of `n = |R|` replicas which
+does not depend on this entry of `a` and satisfies `|Ψ_a| ≤ ∑_r |n_k(σ^r)|`. Then
+`𝔼 η_{i₀,k} ⟨Ψ⟩` differs from `𝔼 ⟨Ψ (∑_r β σ^r_{i₀} n_k(σ^r) - n ⟨β σ_{i₀} n_k⟩)⟩` by at most
+`7 (n + 1)⁷ |β|³ exp (4 |β|) 𝔼 ⟨n_k⁴⟩`. The Hopfield Hamiltonian does not occur. The hypothesis
+`hG` holds for it by `exists_hopfieldRowGibbs_update_eq_tilted`. -/
+theorem abs_integral_entry_mul_integral_pi_sub_le [Finite κ] (i₀ : ι) (k : κ)
     (hQ : ∀ G : (ι × κ → ℤˣ) → ℝ,
       ∫ a, ∫ u, G (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ) ∂Q = ∫ a, G a ∂Q)
-    (β : ℝ) (h : ι → ℝ) {Ψ : (ι × κ → ℤˣ) → (R → ι → ℤˣ) → ℝ}
+    {β : ℝ} (hG : ∀ a, ∃ V : (ι → ℤˣ) → ℝ, ∀ u : ℤˣ, G (update a (i₀, k) u) =
+      Measure.count.tilted fun σ => V σ + ((u : ℤ) : ℝ) *
+        (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ])) {Ψ : (ι × κ → ℤˣ) → (R → ι → ℤˣ) → ℝ}
     (hΨu : ∀ a u τ, Ψ (update a (i₀, k) u) τ = Ψ a τ)
     (hΨ : ∀ a τ, |Ψ a τ| ≤ ∑ r, |cavityMag[ι; a, i₀, k; τ r]|) :
     |∫ a, ((a (i₀, k) : ℤ) : ℝ) *
-          ∫ τ, Ψ a τ ∂(Measure.pi fun _ : R => hopfieldGibbs[β, h, fun i j => a (i, j)]) ∂Q -
+          ∫ τ, Ψ a τ ∂(Measure.pi fun _ : R => G a) ∂Q -
         ∫ a, ∫ τ, Ψ a τ * (∑ r, β * ((τ r i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ r] -
             Fintype.card R * ∫ σ, β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]
-              ∂hopfieldGibbs[β, h, fun i j => a (i, j)])
-          ∂(Measure.pi fun _ : R => hopfieldGibbs[β, h, fun i j => a (i, j)]) ∂Q| ≤
+              ∂G a)
+          ∂(Measure.pi fun _ : R => G a) ∂Q| ≤
       7 * (Fintype.card R + 1) ^ 7 * |β| ^ 3 * Real.exp (4 * |β|) *
-        ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂hopfieldGibbs[β, h, fun i j => a (i, j)] ∂Q := by
+        ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂G a ∂Q := by
   have red : ∀ (A B C : (ι × κ → ℤˣ) → ℝ) (c : ℝ),
       (∀ a, |∫ u, A (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ) -
         ∫ u, B (update a (i₀, k) u) ∂uniformOn (Set.univ : Set ℤˣ)| ≤
@@ -193,15 +213,11 @@ theorem abs_integral_entry_mul_integral_hopfieldGibbs_sub_le (i₀ : ι) (k : κ
     rw [← hQ A, ← hQ B, ← hQ C, ← integral_sub .of_finite .of_finite, ← integral_const_mul]
     exact abs_integral_le_integral_abs.trans (integral_mono .of_finite .of_finite hc)
   refine red _ _ _ _ fun a => ?_
-  have hE : ∀ u : ℤˣ, (fun σ => -hopfieldHamiltonian β h
-      (fun i j => update a (i₀, k) u (i, j)) σ) = _ := fun u =>
-    funext fun σ => neg_hopfieldHamiltonian_eq_add_mul_of_entry β h a i₀ k u σ
-  simp only [hE, hopfieldMagnetization_sub_entry_update, hΨu]
+  obtain ⟨V, hV⟩ := hG a
+  simp only [hV, hopfieldMagnetization_sub_entry_update, hΨu]
   simp only [update_self]
   have key := abs_integral_units_mul_integral_pi_count_tilted_sub_le (R := R)
-    (fun σ => -hopfieldHamiltonian β h (fun i j => a (i, j)) σ -
-      ((a (i₀, k) : ℤ) : ℝ) * (β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ]))
-    (U := fun σ => β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ])
+    V (U := fun σ => β * ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ])
     (g := fun σ => |cavityMag[ι; a, i₀, k; σ]|) (Ψ := Ψ a) (b := |β|) (B := |β|)
     (fun _ => abs_nonneg _) (abs_nonneg _) (fun σ => ?_) (fun σ => ?_) (hΨ a)
   · simpa only [Even.pow_abs (by decide : Even 4), Real.norm_eq_abs] using key

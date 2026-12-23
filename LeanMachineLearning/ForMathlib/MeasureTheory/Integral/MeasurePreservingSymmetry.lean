@@ -20,6 +20,7 @@ public import TauCeti.MeasureTheory.Constructions.Pi
   depend on `i` (the "symmetry between sites" step of Talagrand's Corollary 1.7.8).
 * `integral_eq_integral_average_of_measurePreserving`: then the integral of one term is the integral
   of the average of all terms.
+* `integral_integral_average_eq_of_measurePreserving`: the same for the mean of a random measure.
 -/
 
 @[expose] public section
@@ -125,5 +126,27 @@ theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J E : Type*}
       ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
   exact (TauCeti.measurePreserving_eval_pair (fun _ : J => ν)
     hxy).integral_comp_of_aestronglyMeasurable hφ
+
+/-- **Averaging over an exchangeable family, for a random measure.** Let `ν` be a random measure on
+`X`. If for every index `i` there are a measure preserving map `S` of the randomness and a map `T`
+of `X` such that `ν (S a)` is the image of `ν a` under `T` and `Θ j (S a) (T x) = Θ i a x`, then the
+mean of the average of all `Θ i` is the mean of the one term `Θ j`. -/
+theorem integral_integral_average_eq_of_measurePreserving {A X ι E : Type*} [MeasurableSpace A]
+    [MeasurableSpace X] [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {Q : Measure A}
+    {ν : A → Measure X} {Θ : ι → A → X → E} {j : ι} (hi : ∀ i a, Integrable (Θ i a) (ν a))
+    (ho : Integrable (fun a => ∫ x, Θ j a x ∂ν a) Q)
+    (hsymm : ∀ i, ∃ (S : A → A) (T : X → X), MeasurePreserving S Q Q ∧ Measurable T ∧
+      (∀ a, ν (S a) = (ν a).map T) ∧ ∀ a x, Θ j (S a) (T x) = Θ i a x) :
+    ∫ a, ∫ x, (Fintype.card ι : ℝ)⁻¹ • ∑ i, Θ i a x ∂ν a ∂Q = ∫ a, ∫ x, Θ j a x ∂ν a ∂Q := by
+  simp only [integral_smul, integral_finsetSum _ fun i _ => hi i _]
+  rw [← integral_smul]
+  refine (integral_eq_integral_average_of_measurePreserving
+    (F := fun i a => ∫ x, Θ i a x ∂ν a) ho fun i => ?_).symm
+  obtain ⟨S, T, hS, hT, hν, hΘ⟩ := hsymm i
+  refine ⟨S, hS, fun a => ?_⟩
+  have h := hi j (S a)
+  rw [hν] at h
+  rw [hν, integral_map hT.aemeasurable h.aestronglyMeasurable]
+  simp only [hΘ]
 
 end MeasureTheory

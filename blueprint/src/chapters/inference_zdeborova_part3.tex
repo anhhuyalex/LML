@@ -555,7 +555,11 @@ are definitions. None of these is restated.
 \end{remark}
 
 \begin{theorem}[State evolution with side information and blocks]\label{thm:inference-zk:amp-blocks}
-  \lean{ProbabilityTheory.IsAmpParameters}
+  \lean{ProbabilityTheory.IsAmpParameters,
+        ProbabilityTheory.tendsto_measureReal_ampField_goeAction,
+        ProbabilityTheory.tendsto_measureReal_ampField_goeAction_joint,
+        ProbabilityTheory.IsAmpMemParameters,
+        ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction}
   \leanok
 \uses{thm:inference-zk:amp-representation}
 \zksource{Chapter 12, Section~12.3}
@@ -576,6 +580,13 @@ $(\mu_0,\tau_0)=(1,0)$ and
 The joint version of several times holds as in
 Theorem~\ref{thm:inference-zk:amp-joint-state-evolution}. Theorem~\ref{thm:inference-zk:amp-state-evolution}
 is the case of one block and no dependence on $n$.
+
+The denoisers may also depend on all earlier iterates, $f^n_k(s,h^1,\dots,h^k)$ with the same bounds for the partial
+derivatives $\partial_jf^n_k$. The correction in the step $k$ is then
+$\sum_{j=1}^k\big(\frac1n\sum_i\partial_jf^n_k(s_i,h^1_i,\dots,h^k_i)\big)m^{j-1}$, where $m^j$ is the vector of the values of
+$f^n_j$, and the joint law of $h^1,\dots,h^K$ has the limit $(\mu_a\sigma(s)+Z_a)_{a\le K}$ with a centred Gaussian vector $Z$
+that is independent of $s$. Its covariance and the numbers $\mu_a$ satisfy the recursions above, with $f_k$ at the vector
+$(\mu_a\sigma(s)+Z_a)_{a\le k}$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1129,7 +1140,9 @@ by the notes from the literature.
 The limit of $Z(\beta)$ as $\beta\to\infty$, the number of weight vectors with zero cost, is
 \texttt{tendsto\_sum\_exp\_neg\_mul\_atTop\_card\_filter\_eq\_zero}. The replica computation of
 the capacity of the binary perceptron is not rigorous (the notes state the value $0.83$ as a
-prediction) and is not formalized.
+prediction) and is not formalized. By another method Chapter~\ref{chap:perceptron-parisi} proves that at densities
+of at least $0.8331$ a solution exists only with exponentially small probability, and that a
+sharp threshold exists. That the threshold is the predicted value is not proved.
 \end{remark}
 
 \begin{remark}[Chapter~18]\label{rem:inference-zk:regression}

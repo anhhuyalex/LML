@@ -9,9 +9,9 @@ formalizes.
 
 \begin{remark}[Status of this chapter]\label{rem:inference-zk:status}
 \zksource{Introduction}
-This chapter follows the notes from the introduction to Section~4.1. A node has a Lean declaration list and a
-\texttt{leanok} mark only after the declaration compiles. Each part ends with a comparison remark that lists what
-is not formalized, and the misprints and gaps of the notes are collected in Section~\ref{sec:inference-zk:errata}.
+This chapter covers the notes from the introduction to Chapter~18. A node has a Lean declaration list and a
+\texttt{leanok} mark only after the declaration compiles. Comparison remarks after the theorems list the differences from
+the notes, and the misprints and gaps of the notes are collected in Section~\ref{sec:inference-zk:errata}.
 \begin{itemize}
 \item \emph{Introduction} (Section~\ref{sec:inference-zk:boltzmann}). The mean energy of a Boltzmann measure on an
 arbitrary measure space, its limit at zero temperature, and the counting of minimizers. The identity
@@ -28,8 +28,27 @@ computation, and the proof by interpolation that the replica symmetric formula i
 replica computation, Wigner's semicircle law by the cavity method
 (Theorem~\ref{thm:inference-zk:wigner-semicircle}), and the Marchenko--Pastur law for Wishart matrices
 (Theorem~\ref{thm:inference-zk:mp-convergence}).
-\item \emph{Section~4.1.} The cavity recursion (4.1) for one spin joined to independent spins
-(Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}).
+\item \emph{Chapters~4 and~5, belief propagation.} The cavity recursion (4.1)
+(Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}), belief propagation and the Bethe formula on trees and tree factor
+graphs, and the ferromagnet on sparse random graphs, where the free entropy converges to the Bethe free entropy
+(Theorem~\ref{thm:inference-zk:bethe-limit}).
+\item \emph{Chapter~6, the Potts model and colouring.} The fixed points of belief propagation, their stability and the
+annealed free entropies (from Theorem~\ref{thm:inference-zk:potts-bethe} on).
+\item \emph{Chapter~7, denoising.} The Nishimori identity, the optimal estimators, the relation between mutual information and
+error for the scalar channel (Theorem~\ref{thm:inference-zk:immse}), and sparse vector denoising.
+\item \emph{Chapter~8, the spiked Wigner model.} The limit of the free entropy for priors of bounded support
+(Theorem~\ref{thm:inference-zk:spike-limit}).
+\item \emph{Chapters~9 and~12, message passing.} Overlap concentration, and state evolution for approximate message passing
+(Theorems~\ref{thm:inference-zk:amp-state-evolution}, \ref{thm:inference-zk:amp-joint-state-evolution},
+\ref{thm:inference-zk:amp-blocks} and~\ref{thm:inference-zk:amp-rectangular}).
+\item \emph{Chapters~10, 11, 13, 14 and~16.} The exact identities, fixed points and linear stability criteria for the
+stochastic block model, the spin glass game, planted colouring, the random subcube model and linear estimation. The
+thresholds that the notes predict for message passing on these models are not proved.
+\item \emph{Chapter~15, the random energy model.} The limit of the free entropy in mean, in probability and almost surely,
+and the participation ratio (Theorems~\ref{thm:inference-zk:rem-free-entropy}, \ref{thm:inference-zk:rem-free-entropy-as}
+and~\ref{thm:inference-zk:rem-participation}).
+\item \emph{Chapters~17 and~18.} Mostly links to other chapters, with the risk of the minimum-norm interpolator
+(Theorem~\ref{thm:inference-zk:min-norm-risk}).
 \end{itemize}
 \emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists every gap and says for each whether it is
 proved elsewhere in this chapter or left out on purpose.
@@ -71,18 +90,14 @@ spike-Wigner proof: the lower bound there uses $\mathbb E\langle(Q-Nm)^2\rangle\
 overlaps $(Q_u-a)(Q_v-b)$, which has no sign, and the limit is a sup--inf formula (Miolane, \emph{Fundamental limits of low-rank matrix
 estimation: the non-symmetric case}, 2017).
 \item Exercise~1.4 (Metropolis--Hastings): set aside by agreement with the person directing this formalization.
-\item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 (cavity construction on random graphs,
-self-averaging of cavity magnetizations, the matching upper bound) and the identification of metastable branches in
+\item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 for models other than the ferromagnet
+(for the ferromagnet see Theorems~\ref{thm:inference-zk:bp-correct} and~\ref{thm:inference-zk:bethe-limit}), and the identification of metastable branches in
 Chapter~6. Proving them is research beyond the notes and is not attempted.
 \item The differential equation $\frac{d}{dt}\langle m\rangle=-\langle m\rangle+\tanh\langle m\rangle$ of Exercise~1.5: the one-step
 drift is Proposition~\ref{prop:inference-zk:glauber-drift}; closing it on $\langle m\rangle$ needs a concentration that the notes
 do not prove (Remark~\ref{rem:inference-zk:glauber-drift-comparison}).
 \item Extensions that the notes do not ask for: complex Hermitian matrices, removing the fourth moment bound on matrix
 entries (the matrix of the notes is real and Gaussian), and Bethe limits for models other than those treated.
-\item Chapter~10: the thermodynamic overlap equalities (10.8)--(10.9) require control of the
-finite-graph overlap beyond a posterior sampling identity. The asymptotic exactness claims
-(10.24)--(10.26) are conjectures in the notes. The numerical phase diagram and claims of
-spectral-method optimality are outside the finite-model and linearization results proved here.
 \item Chapter~10: the conjecture that belief propagation is asymptotically exact, (10.24)--(10.26), the phase diagram with
 its numerics and the optimality of spectral methods, which the notes state without proof; and the passage from the finite
 form of (10.9) (Theorem~\ref{thm:inference-zk:label-permutation}) to the overlap with the maximum over permutations outside
@@ -102,8 +117,8 @@ of the overlaps between clusters that the notes assume.
 Poisson--Dirichlet limit of the Gibbs weights.
 \item Chapter~16: the derivation of the relaxed and generalized message passing equations (16.4)--(16.63) rests on
 uncontrolled expansions; (16.70) is cited.
-\item Chapter~17: the replica formula for the perceptron capacity and its numerical values are open or numerical, as the
-notes say.
+\item Chapter~17: the value of the perceptron capacity that the replica method predicts. An upper bound near this value and
+the existence of a threshold are proved in Chapter~\ref{chap:perceptron-parisi}; see Remark~\ref{rem:inference-zk:perceptron}.
 \item Chapter~18: message passing for correlated covariates (18.26)--(18.31) is a heuristic derivation.
 \end{itemize}
 \end{remark}
@@ -7896,6 +7911,15 @@ the envelope theorem; hence their derivatives converge. By the Nishimori identit
 $\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$.
 \end{proof}
 
+\begin{remark}[When the maximizer is unique]\label{rem:inference-zk:spike-unique-maximizer}
+Theorem~\ref{thm:inference-zk:spike-overlap-limit} assumes a unique maximizer. For signs $\pm1$ with equal probability and
+$0<\lambda\le1$ this holds with $m^*=0$, because every maximizer solves $m=q(\lambda m)$ and
+Theorem~\ref{thm:inference-zk:spike-thresholds} leaves only $m=0$. For $\lambda>1$ uniqueness is not proved here, so the theorem
+has no formalized instance with $m^*>0$. The supremum is a convex function of $\lambda$, and where it is differentiable its
+derivative is $m^2/4$ for every maximizer $m$. So the maximizer is unique for all but countably many $\lambda$. This remark
+is not formalized.
+\end{remark}
+
 \begin{remark}[The overlap concentration behind (9.13) and (9.28)]\label{rem:inference-zk:plan-overlap}
   \uses{thm:inference-zk:spike-overlap-concentration}
 \zksource{Chapter 9, the cavity computation}
@@ -8028,3 +8052,31 @@ $\mathbb E\,\psi(\sqrt\lambda m_kV+\sqrt{m_k}Z,V)$.
 $\mathbb E[V\eta]=\mathbb E[\eta^2]=q$ by the Nishimori identity. The denoisers are bounded by $R$, their derivatives are
 posterior variances, and these are Lipschitz.
 \end{proof}
+
+\begin{remark}[A centred prior gives nothing]\label{rem:inference-zk:amp-bayes-centred}
+The iteration of Theorem~\ref{thm:inference-zk:amp-bayes} starts without any information on the signal, so
+$m_1=q(0)=(\mathbb EV)^2$. If $\mathbb EV=0$, for example for a signal of random signs, then $m_k=0$ for every $k$ and every
+$\lambda$. All iterates are then zero, and the theorem says nothing about recovery, although the equation $m=q(\lambda m)$ has
+a positive solution for $\lambda>1$ (Theorem~\ref{thm:inference-zk:spike-thresholds}). The same holds for
+Theorem~\ref{thm:inference-zk:amp-matrix-error}, whose limit is then $\rho^2$, the error of the estimator $0$. A start that is
+correlated with the signal is possible in Theorem~\ref{thm:inference-zk:amp-blocks}: make it a part of the side information
+$s_i$ and let $f_0(s,\cdot)$ return it. The Bayes-optimal version of this is not stated here. This remark is not formalized.
+\end{remark}
+
+\begin{remark}[Comparison with Bayati and Montanari]\label{rem:inference-zk:amp-bayati-montanari}
+M.~Bayati and A.~Montanari, \emph{The dynamics of message passing on dense graphs, with applications to compressed sensing},
+\href{https://arxiv.org/abs/1001.3448}{arXiv:1001.3448}, prove state evolution for matrices without a spike. Their Theorem~4
+is the symmetric case, and Theorems~1 and~2 are the rectangular case. The theorems of this chapter differ as follows.
+\begin{itemize}
+\item \emph{More general here.} The matrix may have a spike of rank one, the laws of several iterates are joint, and the
+denoisers may depend on the size, on side information and on all earlier iterates.
+\item \emph{Weaker here.} The signals and denoisers are bounded, and the denoisers have bounded Lipschitz derivatives. Bayati
+and Montanari assume moments of the signal and Lipschitz denoisers. The test functions here are bounded and Lipschitz in the
+iterate. Theirs are pseudo-Lipschitz of order $k\ge2$, which includes the mean square error. The convergence here is in
+probability and theirs is almost sure.
+\item \emph{Not covered.} Their Theorem~1, on compressed sensing, is not an instance of
+Theorem~\ref{thm:inference-zk:amp-rectangular}: its denoisers depend on the signal and on the noise of the measurements, and
+the denoisers of Theorem~\ref{thm:inference-zk:amp-rectangular} depend only on the iterate. Under the boundedness assumptions
+above it should follow from Theorem~\ref{thm:inference-zk:amp-blocks} with two blocks, but this is not done here.
+\end{itemize}
+\end{remark}

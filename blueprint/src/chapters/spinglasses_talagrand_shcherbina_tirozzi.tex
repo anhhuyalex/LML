@@ -812,6 +812,107 @@ $q(x)=\kappa\|\sigma\|^2+\frac12\|\xi\|^2$. The constant of the confinement is $
 used, so there is no singularity at $t=1$, $Q=0$ or $Q=t\rho$. The variance of the sum of the external field and an independent field of variance $r$ is $h^2+r$.
 \end{proof}
 
+\begin{theorem}[The derivative of a mean log-partition function in the variances]\label{thm:sg-tal:variance-derivative}
+  \lean{MeasureTheory.hasDerivAt_integral_tilted_moving_of_ae_envelope,
+        ProbabilityTheory.isProbabilityMeasure_and_integrable_tilted_of_envelope,
+        ProbabilityTheory.hasDerivAt_log_integral_exp_of_envelope,
+        ProbabilityTheory.IsStdGaussianCoord.integral_mul_integral_tilted_of_envelope,
+        ProbabilityTheory.hasDerivAt_integral_log_integral_exp_of_gaussianCoord,
+        ProbabilityTheory.hasDerivAt_integral_log_integral_exp_of_gaussianCoord_of_confining}
+  \leanok
+Let $c_1,\dots,c_J$ be independent standard Gaussian coordinates of the disorder. Let the energy $e_t(\omega,x)$ have the derivative $v_t+\sum_jb_j'(t)c_ja_j$ in $t$. Along the line of $c_j$ let it have the derivative $b_j(t)a_j$, and let $a_j$ have the derivative
+$b_j(t)a_j'$. This is the case if $c_j$ enters with the coefficient $b_j(t)$. Let $H\ge1$ be a function of the state that bounds $|v_t|$, $|a_j|$, $a_j^2$ and $|a_j'|$, such that $He^{e_t}$ has an integrable bound near $t$ and along the lines. Let $\langle H\rangle\le K(\omega)$, with
+$K$ and $c_jK$ integrable, and let $\log\int e^{e_t}d\mu$ be integrable. Then
+\[
+\frac d{dt}\,\mathbb E\log\int e^{e_t}d\mu=\mathbb E\Bigl[\langle v_t\rangle+\sum_{j\le J}b_j'(t)\,b_j(t)\bigl(\langle a_j'+a_j^2\rangle-\langle a_j\rangle^2\bigr)\Bigr].
+\]
+If $b_j=\sqrt{\tau_j}$ for a variance $\tau_j$, then $b_j'b_j=\tau_j'/2$. The hypotheses hold on a finite-dimensional space if $a_j$ grows at most linearly, $v_t$ and $a_j'$ grow at most quadratically, and $e_t\le CS\|x\|-\kappa\|x\|^2$ and $e_t\ge-CS$ on the unit ball, where $\kappa>0$ and
+$S=1+\sum_j|c_j|$ has a third moment.
+\end{theorem}
+\begin{proof}
+  \leanok
+Differentiate under the integral. The derivative contains $\sum_jb_j'\,\mathbb E[c_j\langle a_j\rangle]$. The derivative of $\langle a_j\rangle$ along the line of $c_j$ is $b_j(\langle a_j'\rangle+\langle a_j^2\rangle-\langle a_j\rangle^2)$, so Gaussian integration by parts gives the
+formula. For a confined energy take $H=(1+C)^2(1+\|x\|)^2$. Its Gibbs average is at most a constant times $S^2$.
+\end{proof}
+
+\begin{theorem}[Random constraints with moving variances]\label{thm:sg-tal:constraint-variance-derivative}
+  \lean{ProbabilityTheory.hasDerivAt_integral_log_integral_exp_random_constraints,
+        ProbabilityTheory.exists_hasDerivAt_sqrt_mul_eq,
+        ProbabilityTheory.hasDerivAt_integral_log_integral_exp_variances,
+        ProbabilityTheory.hasDerivAt_integral_log_integral_exp_sum_rule}
+  \leanok
+  \uses{thm:sg-tal:variance-derivative}
+Let $E$ be a finite-dimensional normed space with a Haar measure, let $X_1,\dots,X_n$ be measurable functions on $E$ with $|X_i(x)|\le\|x\|$, and let $q(x)\ge\kappa\|x\|^2$ with $\kappa>0$ be bounded above on the unit ball. Let $u_k$ be twice differentiable with
+$-D(1+|y|)\le u_k(y)\le0$ and $|u_k'|,|u_k''|\le D$. Put $U_k(w,y)=\log\mathbb E_\xi e^{u_k(y+\sqrt w\,\xi)}$, and consider the energy
+\[
+\sum_kU_k\Bigl(w,\sqrt a\sum_ig_{k,i}X_i(x)+\sqrt b\,v_k\Bigr)+\sqrt s\sum_ig_{0,i}X_i(x)-q(x).
+\]
+The variances $a,b,w,s$ are continuously differentiable functions of $t$, and each is positive at $t$ or vanishes near $t$. Let $U_k'$ and $U_k''$ be the derivatives in $y$, and put
+$S_{11}=\sum_k(U_k''+U_k'^2)$, $S_{12}=\sum_kU_k'(x^1)U_k'(x^2)$, $R_{11}=\sum_iX_i^2$ and $R_{12}=\sum_iX_i(x^1)X_i(x^2)$. Then the derivative of the mean log-partition function is
+\[
+\mathbb E\Bigl[\tfrac{b'+w'}2\langle S_{11}\rangle+\tfrac{a'}2\bigl(\langle S_{11}R_{11}\rangle-\langle S_{12}R_{12}\rangle\bigr)-\tfrac{b'}2\langle S_{12}\rangle+\tfrac{s'}2\bigl(\langle R_{11}\rangle-\langle R_{12}\rangle\bigr)\Bigr].
+\]
+If $a'=-1/n$ and $b'+w'=\rho$, then the derivative of the mean log-partition function divided by $n$ is
+\[
+\tfrac{s'(\rho-b')}2+\tfrac12\mathbb E\bigl\langle(\tfrac{S_{12}}n-s')(\tfrac{R_{12}}n-b')\bigr\rangle-\tfrac12\mathbb E\bigl\langle\tfrac{S_{11}}n(\tfrac{R_{11}}n-\rho)\bigr\rangle+\tfrac{s'}2\,\mathbb E\bigl(\langle\tfrac{R_{11}}n\rangle-\rho\bigr).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:variance-derivative}
+Use Theorem~\ref{thm:sg-tal:variance-derivative} for the coordinates $g_{k,i}$, $v_k$, $g_{0,i}$. Here $a_{k,i}=U_k'X_i$ with $a_{k,i}'=U_k''X_i^2$, and similarly for the others. The function $U_k$ satisfies $\partial_wU_k=\frac12(U_k''+U_k'^2)$, because
+$\partial_we^{U_k}=\frac12\partial_{yy}e^{U_k}$. This is the term with $w'$, and it has no part with two replicas. If a variance vanishes near $t$, its square root has the derivative $0$. For the second formula insert $a'$ and $w'$: the terms with $b'S_{11}$ cancel, and the
+product is completed.
+\end{proof}
+
+\begin{corollary}[The derivative on the interpolation path]\label{cor:sg-tal:st-path-derivative}
+  \lean{SpinGlasses.hasDerivAt_path_freeEnergy}
+  \leanok
+  \uses{thm:sg-tal:constraint-variance-derivative}
+Let $F(t)$ be $1/N$ times the mean log-partition function on the path of Corollary~\ref{cor:sg-tal:st-path-overlaps}, where $Q$ and $r$ are functions of $t<1$. The potentials are as in Theorem~\ref{thm:sg-tal:constraint-variance-derivative}, and need not be concave. Let
+$S_{11}$ and $S_{12}$ be the sums of that theorem divided by $N$. Then
+\[
+F'=\tfrac{r'(\rho-Q')}2+\tfrac12\mathbb E\langle(S_{12}-r')(R_{12}-Q')\rangle-\tfrac12\mathbb E\langle S_{11}(R_{11}-\rho)\rangle+\tfrac{r'}2\,\mathbb E(\langle R_{11}\rangle-\rho).
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:constraint-variance-derivative}
+Take $X_i(\sigma)=\sigma_i$, $a=(1-t)/N$, $b=Q$, $w=t\rho-Q$ and $s=h^2+r$.
+\end{proof}
+
+\begin{lemma}[Adaptive paths]\label{lem:sg-tal:adaptive-path}
+  \lean{exists_forall_abs_diag_sub_sub_le, exists_forall_abs_diag_polygon_sub_sum_le,
+        adaptivePathRegion, convex_adaptivePathRegion, isCompact_adaptivePathRegion,
+        exists_polygon_mem_adaptivePathRegion, exists_abs_sub_le_of_product_error_left,
+        exists_abs_sub_le_of_product_error_right, abs_sub_saddle_le}
+  \leanok
+\begin{enumerate}
+\item Let $K$ be compact and convex, and $V$ a compact set of directions. For $\theta'\in K$ let $\theta\mapsto\Phi(\theta,\theta')$ be continuous on $K$ with the derivative $g(\theta,v,\theta')$ in the directions $v\in V$, inside every segment, with $g$ continuous. Let
+$\Phi(\theta,\theta)\le\Phi(\theta,\theta')$, and put $\varphi(\theta)=\Phi(\theta,\theta)$. For every $\varepsilon>0$ there is an $n_0$ such that for all $n\ge n_0$ and all polygons $\theta_{i+1}=\theta_i+v_i/n$ in $K$ with $v_i\in V$,
+\[
+\Bigl|\varphi(\theta_n)-\varphi(\theta_0)-\frac1n\sum_{i<n}g(\theta_i,v_i,\theta_i)\Bigr|\le\varepsilon .
+\]
+\item Let $K$ be the set of the $(t,Q,r)$ with $0\le t\le1$, $0\le Q\le tq_1$ and $0\le r\le tr_1$. Suppose that (1) holds for the directions $(1,q,r)$ with $q\in[0,q_1]$ and $r\in[0,r_1]$, and that
+\[
+\bigl|g(\theta,(1,q,r),\theta)-c\,r(\rho-q)-c\,(S(\theta)-r)(R(\theta)-q)\bigr|\le\eta .
+\]
+If $S\in[0,r_1]$ on $K$, then for all $q\in[0,q_1]$ and $\varepsilon>0$ there is an $r\in[0,r_1]$ with $|\varphi(1,q,r)-\varphi(0)-c\,r(\rho-q)|\le\eta+\varepsilon$. If $R\in[0,q_1]$ on $K$, then for all $r\in[0,r_1]$ and $\varepsilon>0$ there is such a $q\in[0,q_1]$.
+\item Let $F$ and $\Psi$ be such that for every $x\in A$ there is a $y\in B$ with $|F-\Psi(x,y)|\le\eta$, and for every $y\in B$ there is such an $x\in A$. If $\Psi(x_0,\cdot)$ has its maximum at $y_0$ and $\Psi(\cdot,y_0)$ has its minimum at $x_0$, then $|F-\Psi(x_0,y_0)|\le\eta$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) By the assumption on $\Phi$, for $\theta'=\theta+hv$,
+\[
+\Phi(\theta',\theta')-\Phi(\theta,\theta')\le\varphi(\theta')-\varphi(\theta)\le\Phi(\theta',\theta)-\Phi(\theta,\theta).
+\]
+By the mean value theorem both bounds are $h\,g(\theta,v,\theta)$ up to $\varepsilon h$, because $g$ is uniformly continuous on the compact set $K\times V\times K$. Sum over the steps. The directions $v_i$ can depend on $\theta_i$ in any way.
+(2) For the first claim take the slopes $q$ and $r_i=S(\theta_i)$. The product vanishes at every vertex, and the mean of $c\,r_i(\rho-q)$ is $c\,\bar r(\rho-q)$, where $\bar r$ is the mean of the $r_i$ and the last coordinate of the end point. For the second claim take the slopes
+$q_i=R(\theta_i)$ and $r$.
+(3) Take $x=x_0$ for the upper bound and $y=y_0$ for the lower bound.
+\end{proof}
+
 \begin{lemma}[Centered overlap second moments at every positive size]
 \label{lem:sg-tal:st-overlap-second-moments}
   \lean{SpinGlasses.exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le}
