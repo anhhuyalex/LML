@@ -3326,7 +3326,11 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
   conditions (`LCP.lean`). Kept: coordinatewise proof for the lasso; the general
   `IsMinOn (f + h) <-> -grad f in subdifferential h` is
   `HasFDerivWithinAt.hasSubgradientWithinAt_add_iff`, which would need the derivative of the loss.
-- P Section 12.7: ridge formulas (12.161)--(12.168), with the sign error in (12.164).
+- Done (23 December): ridge formulas (12.161)--(12.168),
+  `LinearRegression/RidgeStateEvolution.lean`, correcting (12.163) and (12.164). The limits hold
+  along any shrinkage tending to `min alpha 1`. Octo (`repo:anhhuyalex/LML`, revision `a9ec7771`):
+  the double descent files have the same curve for finite designs, not the state evolution fixed
+  point; nothing to merge.
 - R/P Section 12.8: (12.171)--(12.172).
 
 ### Chapter 13, planted colouring (lines 6613--6807)

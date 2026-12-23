@@ -409,6 +409,43 @@ constant, and (12.154) is the displayed fixed-point equation with $\eta=1/(\alph
 notes state one direction. Convergence of the recursion is not claimed here.
 \end{remark}
 
+\begin{theorem}[Ridge regression at the state evolution fixed point, (12.161)--(12.168)]
+\label{thm:inference-zk:ridge-state-evolution}
+  \lean{RidgeStateEvolution.root_eq, RidgeStateEvolution.error_eq,
+        RidgeStateEvolution.tendsto_root, RidgeStateEvolution.tendsto_error,
+        RidgeStateEvolution.tendsto_trainingError}
+  \leanok
+\zksource{Chapter 12, Section~12.7.5, (12.161)--(12.168)}
+Let $\alpha>0$ be the sampling ratio, $\Delta$ the noise variance and $l>0$ the penalty. The
+root $b=\frac12\big(\alpha+1+l-\sqrt{(\alpha+1+l)^2-4\alpha}\big)$ satisfies $b<\alpha$ and
+$b=1/(1+l/(\alpha-b))$, and $b\to\min(\alpha,1)$ as $l\to0$. If
+$q=b^2\big(1+(1+q-2b+\Delta)/\alpha\big)$ and $b^2\ne\alpha$, the error $E=1+q-2b$ is
+\[
+ E=\frac{\alpha(1-b)^2+b^2\Delta}{\alpha-b^2}.
+\]
+For $\alpha\ne1$, along $b\to\min(\alpha,1)$,
+\[
+ E\to\begin{cases}1-\alpha+\dfrac{\alpha\Delta}{1-\alpha},&\alpha<1,\\[1ex]
+ \dfrac{\Delta}{\alpha-1},&\alpha>1,\end{cases}
+ \qquad
+ (E+\Delta)\Big(1-\frac b\alpha\Big)^2\to\begin{cases}0,&\alpha<1,\\
+ \dfrac{\Delta(\alpha-1)}{\alpha},&\alpha>1.\end{cases}
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The self-consistent equation is $b^2-(\alpha+1+l)b+\alpha=0$, and the equation for $q$ is
+linear. The limits follow by continuity, the denominator $\alpha-\min(\alpha,1)^2$ being
+nonzero.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, ridge]\label{rem:inference-zk:ridge}
+The generalization error is $E+\Delta$. For $\alpha<1$ this gives $1-\alpha+\Delta/(1-\alpha)$,
+whereas the notes have $(1+\alpha^2+\Delta)/(1-\alpha)$ in (12.163), from an arithmetic slip in
+$E$. For $\alpha>1$ it gives $\Delta\alpha/(\alpha-1)$; (12.164) has $1-\alpha$ in the
+denominator. The training errors (12.167)--(12.168) are as stated.
+\end{remark}
+
 \section{Chapter 14: The random subcube model}
 
 \begin{lemma}[Whether one of many independent samples hits a set]\label{lem:inference-zk:pi-hitting}

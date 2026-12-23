@@ -80,7 +80,8 @@ for i.i.d. sampling thresholds reuse `ForMathlib/Probability/PiHitting.lean`).
 Done too: the replica moment formula (`Gibbs/Gaussian/PartitionMoment.lean`) and the REM
 participation ratio (`Gaussian/IidParticipation.lean`).
 Chapter 11 is done (`GraphicalModel/NoisyParity.lean`).
-The strongest targets: Exercise 14.1(c) and Chapter 12.
+(12.161)–(12.168) are done (`LinearRegression/RidgeStateEvolution.lean`).
+The strongest targets: Exercise 14.1(c) and the rest of Chapter 12.
 Theorem 17 should follow from `tendsto_measureReal_ampField_goeAction` at zero spike. The joint state evolution of
 two iterates (12.15), (12.48) is not in that theorem and is the largest open proof.
 

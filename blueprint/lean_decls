@@ -11142,3 +11142,8 @@ BinarySymmetric.posterior_eq_gibbs
 BinarySymmetric.one_sub_two_mul_inv_one_add_exp
 BinarySymmetric.mul_tanh_sq_eq_one_iff
 BinarySymmetric.tendsto_mul_tanh_div_sqrt_sq
+RidgeStateEvolution.root_eq
+RidgeStateEvolution.error_eq
+RidgeStateEvolution.tendsto_root
+RidgeStateEvolution.tendsto_error
+RidgeStateEvolution.tendsto_trainingError
