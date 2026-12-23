@@ -57,6 +57,16 @@ theorem exists_nat_log_le_and_sq_mul_le {ε η : ℝ} (hε : 0 < ε) (hε1 : ε 
             (by positivity)
       _ = 1 / 2 := by field_simp; norm_num
 
+/-- The covariance of a jointly measurable process is a measurable function of the two points. -/
+theorem measurable_integral_mul_process {T Ω : Type*} [MeasurableSpace T] [MeasurableSpace Ω]
+    {P : Measure Ω} [SFinite P] {u : T → Ω → ℝ}
+    (hum : Measurable fun z : T × Ω => u z.1 z.2) :
+    Measurable fun q : T × T => ∫ ω, u q.1 ω * u q.2 ω ∂P := by
+  refine (StronglyMeasurable.integral_prod_right (f := fun (q : T × T) ω => u q.1 ω * u q.2 ω)
+    (Measurable.stronglyMeasurable ?_)).measurable
+  exact (hum.comp (by fun_prop : Measurable fun z : (T × T) × Ω => (z.1.1, z.2))).mul
+    (hum.comp (by fun_prop : Measurable fun z : (T × T) × Ω => (z.1.2, z.2)))
+
 /-- **Talagrand's Proposition 8.2.6 for a Gaussian process, with explicit constants.** Let `G` be a
 probability measure on `T` and `u` a jointly measurable centered Gaussian process on `T`. Suppose
 that the variance of `u t` is in `[b, d]` with `G`-probability at least `1 - η`, and that the
@@ -83,11 +93,7 @@ theorem IsGaussianProcess.measureReal_measureReal_le_le_rpow {T Ω : Type*} [Mea
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have hvar : Measurable fun t => ∫ ω, u t ω ^ 2 ∂P :=
     ((hum.pow_const 2).stronglyMeasurable.integral_prod_right (ν := P)).measurable
-  have hcov : Measurable fun q : T × T => ∫ ω, u q.1 ω * u q.2 ω ∂P := by
-    have h1 : Measurable fun z : (T × T) × Ω => u z.1.1 z.2 * u z.1.2 z.2 :=
-      (hum.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd)).mul
-        (hum.comp ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
-    exact (h1.stronglyMeasurable.integral_prod_right (ν := P)).measurable
+  have hcov := measurable_integral_mul_process (P := P) hum
   have hB : MeasurableSet {t | b ≤ ∫ ω, u t ω ^ 2 ∂P ∧ ∫ ω, u t ω ^ 2 ∂P ≤ d} :=
     (measurableSet_le measurable_const hvar).inter (measurableSet_le hvar measurable_const)
   have hD : MeasurableSet {q : T × T | ∫ ω, u q.1 ω * u q.2 ω ∂P ≤ c} :=

@@ -3253,7 +3253,7 @@ In the situation of Theorem~\ref{thm:pp:limiting-overlaps}, assume that all nond
 \begin{enumerate}
 \item The theorem is about the perturbed model. The strength of the perturbation satisfies $s_n^2=o(n)$, so it does not change the limit of the free energy, but it can change the Gibbs measure. There is no claim about the overlap without the perturbation.
 \item The set $J$ depends on $f$, $\alpha$, $M$ and $s$. There is no claim for the sizes outside $J$.
-\item The uniqueness in Corollary~\ref{cor:pp:unique-minimizer} is a hypothesis. It is not proved here for any $f$ and $\alpha$. For small $\alpha$, Theorem~\ref{thm:pp:small-load} states that the replica-symmetric equations have one solution $(q,r)$ and that the constant path $q$ is a minimizer. It does not exclude other minimizers.
+\item The uniqueness in Corollary~\ref{cor:pp:unique-minimizer} is a hypothesis. It holds for small $\alpha$ by Theorem~\ref{thm:pp:low-density-minimizer}, and Corollary~\ref{cor:pp:low-density-overlap} gives the concentration of the overlap without this hypothesis. For larger $\alpha$ the uniqueness is not proved here.
 \item The approximation of a general $f$ by smooth functions, which gives the limit of the free energy, changes the energy by $o(n)$. This does not control the Gibbs measure, so the theorem is stated only for $f\in C^3(\mathbb R)$ with compact support. The existence of a minimizer holds for all measurable $f$ of linear growth.
 \end{enumerate}
 \end{remark}
@@ -4260,9 +4260,9 @@ In the last two rows $c$ is rational, namely $2105/1376$ and $26897/19328$. For 
 For $\kappa=0$ the conjectured capacity is $0.833078599\ldots$, from W. Krauth and M. M\'ezard (1989). J. Ding and N. Sun, arXiv:1809.07742, prove the matching lower bound under a numerical condition. B. Huang, arXiv:2404.18902, proves the upper bound at the conjectured value under the condition that an explicit function of two variables has its maximum at $(1,0)$. A preprint of Y. Shmalo, arXiv:2607.11010, reports a computer-assisted check of this condition. The infimum over constant paths in Lemma~\ref{lem:pp:hard-constraint} gives the same number in our numerical evaluation, without this condition, and Theorem~1.8 of the preprint of D. Fu and Y. Sohn contains a bound of this kind as an infimum over paths. The densities $0.8331$, $0.7812$ and $1.5578$ exceed the conjectured values, which are about $0.8330786$, $0.7810743$ and $1.5576524$, by less than $0.0002$. The formal proof does not use or prove the conjectured values. It gives only the upper bounds with the rounded numbers, and no lower bound. More cells give smaller rational numbers at a higher cost.
 \end{remark}
 
-\section{The number of solutions at low density}\label{sec:pp:low-density}
+\section{The number of solutions}\label{sec:pp:low-density}
 
-This section proves Gardner's formula for the number of solutions of the half-space constraints on the cube, at a small density $\alpha$. It uses the variational formula for the free energy, Theorem~\ref{thm:pp:limit}, and not the cavity method. Throughout, a configuration $\sigma$ is uniform on $\{-1,1\}^N$, and $\mathbf P_\sigma$ denotes its law. The function $f\le0$ is measurable with bounded oscillation: $|f(x)-f(y)|\le C(1+|x-y|)$. For $0\le v\le1$ let
+This section computes the exponential rate of the number of solutions of a hard constraint, at every density, as a variational value. It then proves Gardner's formula for the number of solutions of the half-space constraints on the cube, at a small density $\alpha$. It uses the variational formula for the free energy, Theorem~\ref{thm:pp:limit}, and not the cavity method. Throughout, a configuration $\sigma$ is uniform on $\{-1,1\}^N$, and $\mathbf P_\sigma$ denotes its law. The function $f\le0$ is measurable with bounded oscillation: $|f(x)-f(y)|\le C(1+|x-y|)$. For $0\le v\le1$ let
 \[
  W_v(x)=\log\mathbb E\exp f(x+\sqrt v\,\xi).
 \]
@@ -4275,27 +4275,35 @@ For a constant path $c$ we write $V_f(c)$ and $S(c)$, so $V_f(c)=\mathbb E\,W_{1
         ProbabilityTheory.IsGaussianProcess.integral_max_integral_mul_rpow_neg_le}
   \leanok
   \uses{thm:halfspace-mass}
-Let $(u_t)_{t\in T}$ be a jointly measurable centered Gaussian process with unit variances, $\nu$ a probability measure on $T$ and $0<b$, with
+Let $(u_t)_{t\in T}$ be a jointly measurable centered Gaussian process with unit variances, $\nu$ a probability measure on $T$, $b>0$, $0\le c<1$ and $p=(1-c)^2/1536$.
+\begin{enumerate}
+\item Let $\mathsf G$ be a probability measure on $T$ with $\mathsf G\otimes\mathsf G\{(s,t):\mathbb E\,u_su_t>c\}\le b^{12}$. Then $\mathbb E\max(b,\mathsf G(u\ge\tau))^{-p}\le2e^{2+\tau^2/2}$.
+\item Suppose that $\nu\otimes\nu\{(s,t):\mathbb E\,u_su_t>c\}\le b^{14}$. Let $W:T\to[0,1]$ and $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable. Then
 \[
- \nu\otimes\nu\big(\{(s,t):\mathbb E\,u_su_t>\tfrac12\}\big)\le b^{14}.
+ \mathbb E\max\Big(b,\int W\,w(u_t)\,d\nu\Big)^{-p}\le2e^{2+\tau^2/2}\max\Big(b,\int W\,d\nu\Big)^{-p}.
 \]
-Let $W:T\to[0,1]$ and $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and $\kappa=1/6144$. Then
-\[
- \mathbb E\max\Big(b,\int W\,w(u_t)\,d\nu\Big)^{-\kappa}\le2e^{2+\tau^2/2}\max\Big(b,\int W\,d\nu\Big)^{-\kappa}.
-\]
+\end{enumerate}
+The constant does not depend on $c$.
 \end{lemma}
 \begin{proof}
   \leanok
-Let $Z=\int W\,d\nu$. If $Z\le b$, both maxima are $b$. Otherwise let $\mathsf G$ have the density $W/Z$ with respect to $\nu$. Since $W/Z\le1/b$, a pair of $\mathsf G$-points has a covariance above $\frac12$ with probability at most $b^{12}$. By Theorem~\ref{thm:halfspace-mass}, $\mathbb P(\max(b,\mathsf G(u\ge\tau))\le x)\le(x/x_0)^{1/3072}$ for $x\le x_0=\exp(-(74+3072\log8+3072\tau^2))$. The integral of the tail gives $\mathbb E\max(b,\mathsf G(u\ge\tau))^{-\kappa}\le2x_0^{-\kappa}\le2e^{2+\tau^2/2}$. Finally $\int W\,w(u_t)\,d\nu\ge Z\,\mathsf G(u\ge\tau)$ and $\max(b,Zy)\ge Z\max(b,y)$, because $Z\le1$.
+(1) Put $a=(1-c)^2/768=2p$ and
+\[
+ x_0=\exp\Big(-\Big(2+\frac{36}{1-c}+\frac{\log8+\tau^2}a\Big)\Big).
+\]
+By Theorem~\ref{thm:halfspace-mass}, $\mathbb P(\max(b,\mathsf G(u\ge\tau))\le x)\le(x/x_0)^{a}$ for $x\le x_0$. For $x<b$ the probability is zero, and for $x\ge b$ the condition on the covariances holds with $b^{12}\le x^{12}$. The integral of the tail gives the bound $2x_0^{-p}$. Moreover
+\[
+ \log x_0^{-p}=2p+\frac{36(1-c)}{1536}+\frac{\log8+\tau^2}2\le2+\frac{\tau^2}2 .
+\]
+
+(2) Let $Z=\int W\,d\nu$. If $Z\le b$, both maxima are at least $b$ and the right-hand one is $b$. Otherwise let $\mathsf G$ have the density $W/Z$ with respect to $\nu$. Since $W/Z\le1/b$, a pair of $\mathsf G$-points has a covariance above $c$ with probability at most $b^{12}$, so (1) applies to $\mathsf G$. Finally $\int W\,w(u_t)\,d\nu\ge Z\,\mathsf G(u\ge\tau)$ and $\max(b,Zy)\ge Z\max(b,y)$, because $Z\le1$.
 \end{proof}
 
 \begin{theorem}[Soft and hard constraints, uniformly in $N$]\label{thm:pp:soft-hard}
   \lean{ProbabilityTheory.IsGaussianProcess.integral_log_max_sub_log_max_prod_le,
         ProbabilityTheory.IsGaussianProcess.neg_mul_le_integral_log_max_integral_prod,
         SpinGlasses.integral_max_perceptronFreeEnergy_sub_log_max_le,
-        SpinGlasses.neg_mul_le_perceptronParisiValue_of_nonpos,
-        SpinGlasses.exists_tendsto_integral_abs_log_max_ncard_sub,
-        SpinGlasses.tendsto_measureReal_ncard_div_notMem_Icc}
+        SpinGlasses.neg_mul_le_perceptronParisiValue_of_nonpos}
   \leanok
   \uses{lem:pp:halfspace-negative-moment, thm:pp:limit}
 Let $C\supseteq[\tau,\infty)$ be a Borel set, and let $\Sigma_N$ be the set of solutions for $M$ standard Gaussian patterns. Let $f\le0$ be measurable of linear growth with $f=0$ on $C$. Put $K_\tau=12288\,(2e^{2+\tau^2/2})^{1/2}$, $\theta=1/12288$ and $\varepsilon_f=\mathbb E\,(e^{f(G)}-\mathbf 1_C(G))$.
@@ -4305,16 +4313,11 @@ Let $C\supseteq[\tau,\infty)$ be a Borel set, and let $\Sigma_N$ be the set of s
  0\le\mathbb E\Big[\max\big(-\tfrac N{112},Np_N(f)\big)-\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\Big]\le M\,K_\tau\,\varepsilon_f^{\,\theta}.
 \]
 \item If $\alpha\ge0$ and $6144(3+\tau^2/2)\alpha<\frac1{112}$, then $\mathscr P_f(\alpha)\ge-6144(3+\tau^2/2)\alpha$. This bound depends on $f$ through $\tau$ only.
-\item Under the same condition there is $\ell_C\le0$ with $0\le\mathscr P_f(\alpha)-\ell_C\le\alpha K_\tau\varepsilon_f^{\,\theta}$ for every such $f$, and for every sequence with $M_N/N\to\alpha$
-\[
- \frac1N\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\to\ell_C\quad\text{in }L^1.
-\]
-For every $\varepsilon>0$ the probability that $e^{N(\ell_C-\varepsilon)}\le2^{-N}|\Sigma_N|\le e^{N(\ell_C+\varepsilon)}$ tends to one.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The fields $u_\sigma=N^{-1/2}\sigma\cdot x_a$ of one pattern are a Gaussian process with the covariances $R(\sigma,\sigma')$. Two independent uniform configurations have $R\ge\frac12$ with probability at most $e^{-N/8}=b^{14}$, where $b=e^{-N/112}$.
+The fields $u_\sigma=N^{-1/2}\sigma\cdot x_a$ of one pattern are a Gaussian process with the covariances $R(\sigma,\sigma')$. We use Lemma~\ref{lem:pp:halfspace-negative-moment} with $c=\frac12$. Two independent uniform configurations have $R\ge\frac12$ with probability at most $e^{-N/8}=b^{14}$, where $b=e^{-N/112}$.
 
 Let $w'\le w$ be two functions as in Lemma~\ref{lem:pp:halfspace-negative-moment}. Replace $w$ by $w'$ in one factor of the partition function, and let $W$ be the product of the other factors, with $Z=\int W\,d\mathbf P_\sigma$ and the normalized law $\mathsf G$. If $Z\le b$, the truncated logarithm does not change. Otherwise put $X=\int w(u)\,d\mathsf G$ and $X'=\int w'(u)\,d\mathsf G$. Since $\log(1+y)\le y^\theta/\theta$ and $Z\le1$,
 \[
@@ -4322,9 +4325,191 @@ Let $w'\le w$ be two functions as in Lemma~\ref{lem:pp:halfspace-negative-moment
 \]
 The disorder of this pattern is independent of $\mathsf G$. By the Cauchy--Schwarz inequality and Jensen's inequality the mean is at most $\theta^{-1}(\mathbb E(X-X'))^{\theta}\,(\mathbb E\max(b,X')^{-2\theta})^{1/2}$, and $\mathbb E(X-X')=\mathbb E(w-w')(G)$. With Lemma~\ref{lem:pp:halfspace-negative-moment} this is at most $K_\tau(\mathbb E(w-w')(G))^\theta$. Sum over the $M$ factors and take $w=e^f$, $w'=\mathbf 1_C$. This is (1).
 
-For (2), iterate Lemma~\ref{lem:pp:halfspace-negative-moment}: the partition function $Z_f=e^{Np_N(f)}$ has $\mathbb E\max(b,Z_f)^{-\kappa}\le(2e^{2+\tau^2/2})^M$. Jensen's inequality for the logarithm gives $\mathbb E\log\max(b,Z_f)\ge-6144(3+\tau^2/2)M$. By Theorem~\ref{thm:pp:limit}, $p_N(f)\to\mathscr P_f(\alpha)$ in $L^1$, so $\max(-\frac1{112},\mathscr P_f(\alpha))\ge-6144(3+\tau^2/2)\alpha>-\frac1{112}$, and the maximum is $\mathscr P_f(\alpha)$.
+For (2), iterate Lemma~\ref{lem:pp:halfspace-negative-moment}: the partition function $Z_f=e^{Np_N(f)}$ has $\mathbb E\max(b,Z_f)^{-p}\le(2e^{2+\tau^2/2})^M$ with $p=1/6144$. Jensen's inequality for the logarithm gives $\mathbb E\log\max(b,Z_f)\ge-6144(3+\tau^2/2)M$. By Theorem~\ref{thm:pp:limit}, $p_N(f)\to\mathscr P_f(\alpha)$ in $L^1$, so $\max(-\frac1{112},\mathscr P_f(\alpha))\ge-6144(3+\tau^2/2)\alpha>-\frac1{112}$, and the maximum is $\mathscr P_f(\alpha)$.
+\end{proof}
 
-For (3), let $f_n=-n$ on the complement of $C$ and $f_n=0$ on $C$. Then $\varepsilon_{f_n}\to0$. By (1) and (2) the truncated logarithm of $2^{-N}|\Sigma_N|$, divided by $N$, has for large $N$ a distance in $L^1$ to $\mathscr P_f(\alpha)$ of at most $\alpha K_\tau\varepsilon_f^{\,\theta}+\delta$, for every $\delta>0$ and every $f$ in the statement. So $\mathscr P_{f_n}(\alpha)$ is a Cauchy sequence, and its limit $\ell_C$ has the stated properties. Since $\ell_C>-\frac1{112}$, the truncation is not active with a probability that tends to one, and Markov's inequality gives the last statement.
+\subsection*{Hard constraints at every density}
+
+The limit of the number of solutions exists at every density. The variational formula for a hard constraint needs a value for the activation $f=0$ on $C$ and $f=-\infty$ elsewhere. More generally, let $w:\mathbb R\to[0,1]$ be measurable with $\mathbf 1_{[\tau,\infty)}\le w$. The weight $w=\mathbf 1_C$ is the hard constraint, and $w=e^f$ is an activation. The partition function is
+\[
+ Z_N(w)=\int\prod_{a\le M}w(N^{-1/2}\sigma\cdot x_a)\,d\mathbf P_\sigma ,
+\]
+so $Z_N(\mathbf 1_C)=2^{-N}|\Sigma_N|$, and it may be zero.
+
+\begin{definition}[The variational value of a weight]\label{def:pp:weight-value}
+  \lean{SpinGlasses.stepPathWeightRecursion, SpinGlasses.perceptronWeightParisiValue}
+  \leanok
+  \uses{def:pp:step-path, def:pp:functionals}
+For a step path $q$ with largest value $q_k<1$ let $V_w(q)$ be the value at $0$ of the recursion with the $k$ levels of $q$ that starts from $x\mapsto\log\mathbb E\,w(x+\sqrt{1-q_k}\,G)$, and
+\[
+ \mathscr P_w(\alpha)=\inf_{q_k<1}\big(\alpha V_w(q)+S(q)\big)\in[-\infty,\infty].
+\]
+We write $\mathscr P_C$ for $w=\mathbf 1_C$.
+\end{definition}
+
+The number $\mathbb E\,w(x+\sqrt{1-q_k}\,G)$ is positive, so the recursion starts from a real function. Paths with $q_k=1$ are left out, because $\log w$ is $-\infty$ at the zeros of $w$. The infimum may be $-\infty$ a priori, so it is taken in $[-\infty,\infty]$.
+
+\begin{lemma}[Dominated convergence for the recursion]\label{lem:pp:recursion-dominated}
+  \lean{SpinGlasses.tendsto_parisiRecursion_of_dominated}
+  \leanok
+  \uses{def:pp:step-path}
+Let $F_i\to F$ pointwise and $h\le F_i\le g$ for measurable functions, and let the weights be in $[0,1]$. Let $s^2$ be the sum of the variances. If $h(x+sG)$, $g(x+sG)$ and $e^{g(x+sG)}$ are integrable, then the values of the recursion at $x$ for $F_i$ converge to the value for $F$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Induction on the number of levels. By Fubini's theorem the integrability holds for the remaining levels at almost every value of the first step. There the values for $F_i$ converge by the induction hypothesis, and by monotonicity they lie between the values $h_1\le g_1$ for $h$ and $g$. The functions $h_1$, $g_1$ and $e^{\zeta g_1}$ are integrable for the first step, where $\zeta\in[0,1]$ is its weight, because the recursion lies between the mean and the logarithm of the exponential mean. So dominated convergence applies to the first step, for $\zeta=0$ and for $\zeta>0$.
+\end{proof}
+
+\begin{theorem}[Properties of the value of a weight]\label{thm:pp:weight-value}
+  \lean{SpinGlasses.perceptronWeightParisiValue_exp,
+        SpinGlasses.tendsto_stepPathWeightRecursion,
+        SpinGlasses.perceptronWeightParisiValue_mono,
+        SpinGlasses.tendsto_perceptronWeightParisiValue,
+        SpinGlasses.perceptronWeightParisiValue_le,
+        SpinGlasses.perceptronWeightParisiValue_zero,
+        SpinGlasses.mul_perceptronWeightParisiValue_le,
+        SpinGlasses.perceptronWeightParisiValue_anti,
+        SpinGlasses.tendsto_perceptronParisiValue_log_max,
+        SpinGlasses.perceptronWeightParisiValue_indicator_eq_zero}
+  \leanok
+  \uses{def:pp:weight-value, lem:pp:recursion-dominated, thm:pp:limit}
+Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ and $\alpha\ge0$.
+\begin{enumerate}
+\item If $f$ is measurable of linear growth, then $\mathscr P_{e^f}(\alpha)=\mathscr P_f(\alpha)$.
+\item If $w\le w_i\le1$ and $w_i\to w$ pointwise, then $\mathscr P_{w_i}(\alpha)\to\mathscr P_w(\alpha)$ in $[-\infty,\infty]$. In particular $\mathscr P_{f_n}(\alpha)\to\mathscr P_w(\alpha)$ for the bounded activations $f_n=\log\max(w,e^{-n})$.
+\item $\mathscr P_w(0)=0$, $\mathscr P_w$ is nonincreasing, $\mathscr P_w(\alpha)\le\alpha\log\mathbb E\,w(G)$, and $\theta\mathscr P_w(\alpha)\le\mathscr P_w(\theta\alpha)$ for $0<\theta\le1$.
+\item If $C$ has full Gaussian measure, then $\mathscr P_C(\alpha)=0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The last level of the recursion for $f$ has the weight $1$ and takes $f$ to $\log\mathbb E\,e^{f(x+\sqrt{1-q_k}G)}$. For $f$ of linear growth the infimum over all paths is the infimum over the paths with $q_k<1$.
+
+(2) Let $q$ be a path with $q_k<1$ and $s=\sqrt{1-q_k}$. All starting functions lie between $\log\mathbb P(x+sG\ge\tau)$ and $0$. The lower bound is at least $-A(1+x^2)$, so it is integrable for every Gaussian law, and Lemma~\ref{lem:pp:recursion-dominated} gives $V_{w_i}(q)\to V_w(q)$. So $\limsup\mathscr P_{w_i}(\alpha)\le\alpha V_w(q)+S(q)$ for every $q$. The recursion is nondecreasing in its starting function, so $\mathscr P_{w_i}(\alpha)\ge\mathscr P_w(\alpha)$.
+
+(3) The path $q=0$ has $S(0)=0$ and $V_w(0)=\log\mathbb E\,w(G)$. This gives the upper bound. The other statements follow from $S\ge0$ and $V_w\le0$: for example $\theta(\alpha V_w(q)+S(q))\le\theta\alpha V_w(q)+S(q)$.
+
+(4) The law of $x+sG$ is equivalent to that of $G$, so the recursion starts from $\log1=0$. So $V_{\mathbf 1_C}=0$ and $\mathscr P_C(\alpha)=\mathscr P_C(0)$.
+\end{proof}
+
+\begin{lemma}[Large overlaps]\label{lem:pp:large-overlaps}
+  \lean{ProbabilityTheory.measureReal_uniformOn_le_sum_units_mul_le_exp,
+        ProbabilityTheory.exists_lt_one_forall_measureReal_uniformOn_le_sum_units_mul_le,
+        SpinGlasses.exists_lt_one_forall_measureReal_lt_overlap_le}
+  \leanok
+For $0\le\kappa<\log2$ there is $c\in[0,1)$ with $\mathbf P_{\sigma'}(R(\sigma,\sigma')>c)\le e^{-\kappa N}$ for all $N$ and all $\sigma\in\{-1,1\}^N$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Markov's inequality the probability is at most $(e^{-lc}\cosh l)^N$ for every $l\ge0$. Since $e^{-l}\cosh l=\frac12(1+e^{-2l})\to\frac12<e^{-\kappa}$, there is $l>0$ with $\kappa+\log\cosh l<l$. Take $c=(\kappa+\log\cosh l)/l$.
+\end{proof}
+
+\begin{lemma}[Two truncation levels]\label{lem:pp:two-levels}
+  \lean{Real.log_max_mul_sub_log_max_mul_le_add,
+        ProbabilityTheory.IsGaussianProcess.integral_log_max_sub_log_max_le_add,
+        ProbabilityTheory.IsGaussianProcess.integral_log_max_sub_log_max_prod_le_add,
+        SpinGlasses.integral_log_max_weight_sub_le}
+  \leanok
+  \uses{lem:pp:halfspace-negative-moment}
+Let $0\le c<1$, $m=(1-c)^2/3072$ and $\kappa'>\kappa\ge0$. Suppose that $\mathbf P_{\sigma'}(R(\sigma,\sigma')>c)\le e^{-\kappa'N}$ for every $\sigma$. Let $\mathbf 1_{[\tau,\infty)}\le v\le w\le1$, $\varepsilon=\mathbb E(w-v)(G)$ and $K=2e^{2+\tau^2/2}$. Then for $N\ge1$ and all $M$
+\[
+ 0\le\mathbb E\log\max(e^{-\kappa N},Z_N(w))-\mathbb E\log\max(e^{-\kappa N},Z_N(v))
+ \le M\Big(\frac{\sqrt K}m\,\varepsilon^m+\kappa KN\,e^{-(\kappa'-\kappa)mN/6}\Big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Put $b=e^{-\kappa N}$ and $\beta=e^{-(\kappa'-\kappa)N/12}$, so $b\beta^{12}=e^{-\kappa'N}$. Replace $w$ by $v$ in one factor after the other. Let $W$ be the product of the other factors and $Z=\int W\,d\mathbf P_\sigma$. If $Z<b$, both truncated logarithms are $\log b$. Otherwise let $\mathsf G$ have the density $W/Z$. For every $\sigma$ we have $\mathsf G(R(\sigma,\cdot)>c)\le b\beta^{12}/Z\le\beta^{12}$, so Lemma~\ref{lem:pp:halfspace-negative-moment}(1) applies to $\mathsf G$ with $\beta$ in the place of $b$. Note that only one factor $1/Z$ is lost. Let $X=\int v(u)\,d\mathsf G$ and $Y=\int w(u)\,d\mathsf G$ for the field $u$ of the pattern of this factor, which is independent of $\mathsf G$. If $X\ge\beta$, then
+\[
+ \log\max(b,ZY)-\log\max(b,ZX)\le\log\frac YX\le m^{-1}(Y-X)^m\max(\beta,X)^{-m}.
+\]
+If $X<\beta$, the difference is at most $\log\frac1b\le\log\frac1b\,\beta^{2m}\max(\beta,X)^{-2m}$. Take the mean of the sum of the two bounds. The first is treated with the inequalities of Cauchy--Schwarz and Jensen, where $\mathbb E(Y-X)=\varepsilon$, and $\mathbb E\max(\beta,X)^{-2m}\le K$. Sum over the $M$ factors.
+\end{proof}
+
+\begin{theorem}[The free energy of a weight with zeros]\label{thm:pp:weight-limit}
+  \lean{SpinGlasses.eventually_integral_abs_log_max_weight_sub_le,
+        SpinGlasses.tendsto_integral_abs_log_max_weight_sub}
+  \leanok
+  \uses{thm:pp:weight-value, lem:pp:large-overlaps, lem:pp:two-levels, thm:pp:limit}
+Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
+\[
+ \frac1N\log\max\big(e^{-\kappa N},Z_N(w)\big)\to\max\big(-\kappa,\mathscr P_w(\alpha)\big)\quad\text{in }L^1.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Choose $\kappa'\in(\kappa,\log2)$ and $c$ from Lemma~\ref{lem:pp:large-overlaps} for $\kappa'$. Let $w_n=\max(w,e^{-n})=e^{f_n}$ with $f_n$ bounded. Then $0\le\mathbb E(w_n-w)(G)\le e^{-n}$. By Theorem~\ref{thm:pp:limit}, $\frac1N\max(-\kappa N,\log Z_N(w_n))\to\max(-\kappa,\mathscr P_{f_n}(\alpha))$ in $L^1$ for every $n$. Lemma~\ref{lem:pp:two-levels}, divided by $N$, shows that for every $\delta>0$ and all large $N$
+\[
+ \mathbb E\Big|\frac1N\log\max(e^{-\kappa N},Z_N(w))-\max(-\kappa,\mathscr P_{f_n}(\alpha))\Big|\le\alpha\frac{\sqrt K}m\,e^{-nm}+\delta .
+\]
+Let $n\to\infty$ and use Theorem~\ref{thm:pp:weight-value}(2).
+\end{proof}
+
+\begin{theorem}[The number of solutions at every density]\label{thm:pp:hard-count}
+  \lean{SpinGlasses.tendsto_integral_abs_log_max_ncard_sub,
+        SpinGlasses.tendsto_integral_abs_log_ncard_sub,
+        SpinGlasses.tendsto_measureReal_le_abs_log_ncard_sub}
+  \leanok
+  \uses{thm:pp:weight-limit}
+Let $C\supseteq[\tau,\infty)$ be a Borel set, $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
+\[
+ \frac1N\log|\Sigma_N|\to\max\big(0,\log2+\mathscr P_C(\alpha)\big)\quad\text{in }L^1\text{ and in probability}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The number $|\Sigma_N|$ is $0$ or at least $1$, so in both cases $\log|\Sigma_N|=N\log2+\log\max(2^{-N},2^{-N}|\Sigma_N|)$. If the level $2^{-N}$ is replaced by $e^{-\kappa N}$ with $\kappa<\log2$, the right-hand side, divided by $N$, changes by at most $\log2-\kappa$. The number $\log2+\max(-\kappa,\mathscr P_C(\alpha))$ differs from the claimed limit by at most $\log2-\kappa$. Use Theorem~\ref{thm:pp:weight-limit} and let $\kappa\uparrow\log2$.
+\end{proof}
+
+\begin{theorem}[The threshold]\label{thm:pp:hard-threshold}
+  \lean{SpinGlasses.tendsto_measureReal_exists_patternField_mem_one,
+        SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_lt_neg_log_two,
+        SpinGlasses.exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_weight,
+        SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_weight,
+        SpinGlasses.neg_mul_le_perceptronWeightParisiValue,
+        SpinGlasses.exists_threshold_perceptronWeightParisiValue,
+        SpinGlasses.exists_threshold_patternField_mem}
+  \leanok
+  \uses{thm:pp:hard-count, thm:pp:weight-value, thm:pp:soft-hard}
+Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(C)<1$, where $\gamma$ is the standard Gaussian law. There is a number $\alpha_c$ with $0<\alpha_c\le\log2/(-\log\gamma(C))$ such that $\mathscr P_C>-\log2$ on $[0,\alpha_c)$ and $\mathscr P_C<-\log2$ on $(\alpha_c,\infty)$. Moreover:
+\begin{enumerate}
+\item If $M_N/N\to\alpha<\alpha_c$, then $\mathbb P(\Sigma_N\ne\emptyset)\to1$.
+\item If $\alpha>\alpha_c$, there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\alpha_c$ be the supremum of the $\alpha\ge0$ with $\mathscr P_C(\alpha)>-\log2$. The upper bound of $\alpha_c$ is Theorem~\ref{thm:pp:weight-value}(3). For small $\alpha$, Theorem~\ref{thm:pp:soft-hard}(2) for $f_n=-n\mathbf 1_{C^c}$ and Theorem~\ref{thm:pp:weight-value}(2) give $\mathscr P_C(\alpha)\ge-6144(3+\tau^2/2)\alpha$, so $\alpha_c>0$. Since $\mathscr P_C$ is nonincreasing, it is larger than $-\log2$ below $\alpha_c$. Let $\alpha>\alpha_c$ and $\alpha_c<\alpha'<\alpha$. Then $\frac{\alpha'}\alpha\mathscr P_C(\alpha)\le\mathscr P_C(\alpha')\le-\log2$, so $\mathscr P_C(\alpha)<-\log2$.
+
+(1) The limit $L$ in Theorem~\ref{thm:pp:hard-count} is positive. If there is no solution, then $\frac1N\log|\Sigma_N|=0$ has the distance $L$ to the limit, and the probability of this tends to $0$. (2) There is $n$ with $\mathscr P_{f_n}(\alpha)<-\log2$. The function $f_n$ is bounded and zero on $C$, so $|\Sigma_N|\le2^NZ_N(e^{f_n})$, and the concentration of the free energy of $f_n$ gives the bound, as in Section~\ref{sec:pp:capacity}.
+\end{proof}
+
+\begin{remark}[Source and scope]\label{rem:pp:hard-scope}
+\begin{enumerate}
+\item Theorems~\ref{thm:pp:hard-count} and~\ref{thm:pp:hard-threshold} correspond to the Ising case of Theorems~1.7 and~1.8 in the preprint of D. Fu and Y. Sohn, \emph{Parisi formula for Ising and spherical perceptrons} (2026). The use of two truncation levels, and of the condition on the overlap for each configuration, is the idea of their Proposition~8.6. They assume that $C$ is closed and approximate $\mathbf 1_C$ by penalties of the distance to $C$. With the penalty $n\mathbf 1_{C^c}$ this assumption is not needed.
+\item If $\gamma(C)=1$, then $\mathscr P_C=0$ by Theorem~\ref{thm:pp:weight-value}(4), and solutions exist with a probability that tends to one at every density. So there is a finite threshold if and only if $\gamma(C)<1$.
+\item At $\alpha=\alpha_c$ there is no statement about the existence of solutions. Sets $C$ without a half-line are not covered, and the patterns are Gaussian.
+\item Nothing is stated about the minimizing paths, and no number is computed, except at low density.
+\end{enumerate}
+\end{remark}
+
+\begin{corollary}[The number of solutions at low density]\label{cor:pp:hard-small-density}
+  \lean{SpinGlasses.coe_toReal_perceptronWeightParisiValue,
+        SpinGlasses.tendsto_integral_abs_log_max_ncard_sub_toReal,
+        SpinGlasses.tendsto_integral_abs_log_ncard_sub_toReal,
+        SpinGlasses.perceptronParisiValue_sub_toReal_mem_Icc,
+        SpinGlasses.tendsto_measureReal_ncard_div_notMem_Icc}
+  \leanok
+  \uses{thm:pp:hard-count, thm:pp:soft-hard, thm:pp:weight-limit}
+Let $C\supseteq[\tau,\infty)$ be a Borel set, $\alpha\ge0$ and $6144(3+\tau^2/2)\alpha<\frac1{112}$. Then $\ell_C=\mathscr P_C(\alpha)$ is a real number in $[-6144(3+\tau^2/2)\alpha,0]$. For $M_N/N\to\alpha$
+\[
+ \frac1N\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\to\ell_C,\qquad \frac1N\log|\Sigma_N|\to\log2+\ell_C\qquad\text{in }L^1,
+\]
+and for every $\varepsilon>0$ the probability that $e^{N(\ell_C-\varepsilon)}\le2^{-N}|\Sigma_N|\le e^{N(\ell_C+\varepsilon)}$ tends to one. For every $f\le0$ of linear growth with $f=0$ on $C$, in the notation of Theorem~\ref{thm:pp:soft-hard}, $0\le\mathscr P_f(\alpha)-\ell_C\le\alpha K_\tau\varepsilon_f^{\,\theta}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+The lower bound of $\mathscr P_C(\alpha)$ is in the proof of Theorem~\ref{thm:pp:hard-threshold}. It is larger than $-\frac1{112}$, so the maximum in Theorem~\ref{thm:pp:weight-limit} with $\kappa=\frac1{112}$ is $\mathscr P_C(\alpha)$. The truncation is not active with a probability that tends to one, and Markov's inequality gives the statement in probability. For the last bound use Lemma~\ref{lem:pp:two-levels} with $c=\frac12$, $\kappa=\frac1{112}$ and $\kappa'=\frac18$, where the condition on the overlap is Hoeffding's inequality. Then $m=1/12288$.
 \end{proof}
 
 \begin{lemma}[Curvature of the recursion]\label{lem:pp:curvature}
@@ -4439,6 +4624,17 @@ Let $f\le0$ have bounded oscillation, let $L$ bound $|U''|$ for the recursion th
 In case (1), $L=2$ by Lemma~\ref{lem:pp:curvature}, and Theorem~\ref{thm:pp:soft-hard}(2) gives $\Lambda=6144(3+\tau^2/2)$ at a density $\alpha_1$ of the order $1/(1+\tau^2)$. In case (2) subtract the constant $B$ from $f$, which changes both sides by the same number. Then $L=2e^{4B}$, $\alpha_1=1$ and $\Lambda=2B$.
 \end{proof}
 
+\begin{corollary}[The overlap concentrates at low density]\label{cor:pp:low-density-overlap}
+  \lean{SpinGlasses.exists_const_sizes_forall_tendsto_integral_sq_overlap_sub_of_abs_le}
+  \leanok
+  \uses{thm:pp:low-density-minimizer, cor:pp:unique-minimizer}
+Let $f\in C^3(\mathbb R)$ have compact support, $|f|\le B$ and $500e^{10B}\alpha\le1$. Let $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:limiting-overlaps}, and let $c\in[0,\frac14]$ be the constant of Theorem~\ref{thm:pp:low-density-minimizer}. There are a set $J$ of sizes, whose complement has density zero, and measurable sets $S_n$ of parameters of the perturbation, whose probability tends to $1$, such that $\mathbb E\langle(R_{12}-c)^2\rangle\to0$ along $J$ for the perturbed model, for all $y_n\in S_n$.
+\end{corollary}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:low-density-minimizer} every minimizer is equal to $c$ almost everywhere. Corollary~\ref{cor:pp:unique-minimizer}(2) applies.
+\end{proof}
+
 \begin{theorem}[Gardner's formula for the cube at low density]\label{thm:pp:cube-gardner}
   \lean{ProbabilityTheory.hasDerivAt_integral_log_gaussianTail_overlap,
         ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap,
@@ -4447,13 +4643,13 @@ In case (1), $L=2$ by Lemma~\ref{lem:pp:curvature}, and Theorem~\ref{thm:pp:soft
         SpinGlasses.eq_mul_of_forall_mul_add_isingEntropy_const_le,
         SpinGlasses.exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub}
   \leanok
-  \uses{thm:pp:low-density-minimizer, thm:pp:soft-hard, thm:pp:rs-upper}
+  \uses{thm:pp:low-density-minimizer, cor:pp:hard-small-density, thm:pp:weight-value, thm:pp:rs-upper}
 Let $2\cdot10^9(1+\tau^2)\alpha\le1$ and $M_N/N\to\alpha\ge0$. Let $\mathcal N(v)=\mathbb P(\xi\ge v)$, let $\mathcal A=\varphi/\mathcal N$ with the standard Gaussian density $\varphi$, and
 \[
  \Phi(d)=\alpha\,\mathbb E\log\mathcal N\Big(\frac{\tau-\sqrt d\,G}{\sqrt{1-d}}\Big)+S(d)\qquad(0\le d<1).
 \]
 \begin{enumerate}
-\item There is $c\in[0,\frac14]$ with $\Phi(d)\ge\Phi(c)+\frac1{1000}(d-c)^2$ for all $d\in[0,1)$, and $\Phi(c)>-\frac1{112}$.
+\item There is $c\in[0,\frac14]$ with $\Phi(d)\ge\Phi(c)+\frac1{1000}(d-c)^2$ for all $d\in[0,1)$, and $\Phi(c)>-\frac1{112}$. Moreover $\Phi(c)=\mathscr P_{[\tau,\infty)}(\alpha)$.
 \item There is $r\ge0$ such that
 \[
  c=\mathbb E\tanh^2(\sqrt rG),\qquad r=\frac\alpha{1-c}\,\mathbb E\,\mathcal A\Big(\frac{\tau-\sqrt cG}{\sqrt{1-c}}\Big)^2,
@@ -4464,7 +4660,7 @@ and then
 \]
 \item For the set $\Sigma_N$ of the solutions of $N^{-1/2}\sigma\cdot x_a\ge\tau$, $a\le M_N$, with standard Gaussian patterns,
 \[
- \frac1N\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\to\Phi(c)\quad\text{in }L^1,
+ \frac1N\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\to\Phi(c)\quad\text{and}\quad\frac1N\log|\Sigma_N|\to\log2+\Phi(c)\quad\text{in }L^1,
 \]
 and for every $\varepsilon>0$ the probability that $e^{N(\Phi(c)-\varepsilon)}\le2^{-N}|\Sigma_N|\le e^{N(\Phi(c)+\varepsilon)}$ tends to one.
 \end{enumerate}
@@ -4479,7 +4675,7 @@ and the difference tends to zero uniformly for $d\in[0,T]$, for every $T<1$. So 
 \[
  \Phi(c)\le\Phi(c_n)\le\Phi_n(c_n)=\mathscr P_{f_n}(\alpha)\le\Phi_n(c)-\tfrac1{1000}(c-c_n)^2 .
 \]
-The right-hand side is at most $\Phi_n(c)\to\Phi(c)$. So $\mathscr P_{f_n}(\alpha)\to\Phi(c)$ and $c_n\to c$. The limit $n\to\infty$ in $\mathscr P_{f_n}(\alpha)+\frac1{1000}(d-c_n)^2\le\Phi_n(d)$ gives (1). Since $\mathbb E(e^{f_n(G)}-\mathbf 1_{[\tau,\infty)}(G))\to0$, the number $\ell_C$ in Theorem~\ref{thm:pp:soft-hard}(3) is $\Phi(c)$. This gives (3).
+The right-hand side is at most $\Phi_n(c)\to\Phi(c)$. So $\mathscr P_{f_n}(\alpha)\to\Phi(c)$ and $c_n\to c$. The limit $n\to\infty$ in $\mathscr P_{f_n}(\alpha)+\frac1{1000}(d-c_n)^2\le\Phi_n(d)$ gives (1). Since $e^{f_n}\to\mathbf 1_{[\tau,\infty)}$ pointwise from above, $\mathscr P_{f_n}(\alpha)\to\mathscr P_{[\tau,\infty)}(\alpha)$ by Theorem~\ref{thm:pp:weight-value}(2). So $\mathscr P_{[\tau,\infty)}(\alpha)=\Phi(c)$, and Corollary~\ref{cor:pp:hard-small-density} gives (3).
 
 For (2), let $c(t)=\mathbb E\tanh^2(\sqrt tG)$, which is continuous and strictly increasing, and let $c=c(r)$. By Theorem~\ref{thm:pp:rs-upper}, $S(c(t))=\ell(t)+\frac12tc(t)$ and $S(c)\ge\ell(t)+\frac12tc$, so $S(c(t))-S(c)\le\frac t2(c(t)-c)$. Let $V(d)$ be the factor of $\alpha$ in $\Phi(d)$. An integration by parts gives $V'(d)=-\frac12\rho(d)$ for $0<d<1$, with
 \[

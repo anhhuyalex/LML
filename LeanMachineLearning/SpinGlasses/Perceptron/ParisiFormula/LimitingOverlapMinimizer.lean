@@ -431,8 +431,8 @@ theorem exists_sizes_forall_limiting_overlap_isMinimizer (hα : 0 ≤ α) {x : �
 `exists_sizes_forall_limiting_overlap_isMinimizer`, assume that every minimizer in the Parisi
 formula is almost everywhere equal to the path `p₀`. Then the laws of the overlap array of the
 perturbed model converge along `J`, at all good parameters, to the Ghirlanda–Guerra law with the
-quantile path `p₀`. The uniqueness is a hypothesis: this file does not prove it for any `f` and
-`α`. -/
+quantile path `p₀`. The uniqueness is a hypothesis. For small `α` it is proved in
+`ReplicaSymmetricMinimizer.lean`. -/
 theorem exists_sizes_forall_tendsto_overlapLaw_of_unique (hα : 0 ≤ α) {x : ℕ → ℝ} (hx : Monotone x)
     (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f)
@@ -472,9 +472,8 @@ theorem exists_sizes_forall_tendsto_overlapLaw_of_unique (hα : 0 ≤ α) {x : �
 `exists_sizes_forall_limiting_overlap_isMinimizer`, assume that every minimizer in the Parisi
 formula is almost everywhere equal to the constant `q`. Then the mean of `(R₁₂ - q)²` for two
 replicas of the perturbed model tends to `0` along `J`, at all good parameters. The uniqueness among
-all monotone paths is a hypothesis. For a small `α`,
-`exists_unique_rs_fixed_point_and_perceptronParisiValue_eq` gives one constant minimizer and a
-unique solution of the replica-symmetric equations, which is not the uniqueness required here. -/
+all monotone paths is a hypothesis. It holds for small `α`, see
+`exists_const_sizes_forall_tendsto_integral_sq_overlap_sub_of_abs_le`. -/
 theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub (hα : 0 ≤ α) {x : ℕ → ℝ}
     (hx : Monotone x) (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f)

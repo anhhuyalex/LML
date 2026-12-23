@@ -38,6 +38,8 @@ relative to the number `2^N` of all configurations, so it is the replica-symmetr
   continuous at almost every point.
 * `SpinGlasses.tendsto_measureReal_exp_le_ncard_patternField_mem`: for Gaussian patterns and `f` of
   linear growth the probability tends to `0`.
+* `SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_lt_neg_log_two`: no solution
+  if the variational value is less than `-log 2`.
 * `SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le`: no solution if the
   replica-symmetric value is negative.
 
@@ -255,6 +257,17 @@ theorem exists_patternField_mem_iff {N M : ℕ} (x : Fin M → Fin N → ℝ) (C
     Set.ncard_eq_zero (Set.toFinite _), ← Ne, Set.ne_empty_iff_nonempty]
   rfl
 
+/-- **No solution if the variational value is less than `-log 2`.** Let `f` be bounded, measurable
+and nonnegative on `C`. If `𝒫_f(α) < -log 2`, then the probability that `M ≥ α N` Gaussian patterns
+have a solution is exponentially small in `N`, uniformly in `M`. -/
+theorem exists_forall_measureReal_exists_patternField_mem_le_of_lt_neg_log_two (hf : Measurable f)
+    (hK : ∀ y, |f y| ≤ K) (hC : ∀ y ∈ C, 0 ≤ f y) (hα : 0 ≤ α)
+    (hlt : perceptronParisiValue f α < -Real.log 2) :
+    ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → patternLaw[M, N].real
+      {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
+  simp only [exists_patternField_mem_iff]
+  exact exists_forall_measureReal_exp_le_ncard_patternField_mem_le hf hK hC hα (by linarith)
+
 /-- **An upper bound of the capacity.** Let `f` be bounded, measurable and nonnegative on `C`, for
 example `f = 0` on `C` and `f = -β` elsewhere. If the replica-symmetric value of `f` at the density
 `α` is negative for some `r ≥ 0` and `s = 𝔼 tanh² (z √r)`, then the probability that `M ≥ α N`
@@ -268,8 +281,7 @@ theorem exists_forall_measureReal_exists_patternField_mem_le (hf : Measurable f)
       {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨hi, he⟩ := integrable_and_integrable_exp_of_isBigO hf
     (isBigO_one_add_abs_of_forall_abs_le hK)
-  simp only [exists_patternField_mem_iff]
-  exact exists_forall_measureReal_exp_le_ncard_patternField_mem_le hf hK hC hα (by
+  exact exists_forall_measureReal_exists_patternField_mem_le_of_lt_neg_log_two hf hK hC hα (by
     linarith [perceptronParisiValue_le_perceptronRSFunctional_sub_log_two hf hi he hα hr hs])
 
 /-- **An upper bound of the capacity for general patterns,** for example with random signs: as in

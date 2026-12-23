@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailOverlapDerivative
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintSmallDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
 
 /-!
@@ -28,7 +29,8 @@ Hence the values and the minimizers converge.
 * `SpinGlasses.eq_mul_of_forall_mul_add_isingEntropy_const_le`: the equation for a constant
   minimizer, for any differentiable function in place of the energy term.
 * `SpinGlasses.exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub`: the explicit
-  formula with the two fixed-point equations, in mean and in probability.
+  formula with the two fixed-point equations, in mean, with and without truncation, and in
+  probability.
 
 ## References
 
@@ -99,31 +101,17 @@ theorem eventually_stepPathRecursion_const_sub_mem_Icc (τ : ℝ) {T ε : ℝ} (
   · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg c)]
     exact mul_le_of_le_one_left (abs_nonneg z) (Real.sqrt_le_one.2 (hc.2.trans hT.le))
 
-/-- The Gaussian means of the penalties `exp (-n (τ - x)₊)` converge to the probability of the
-half-space. -/
-theorem tendsto_integral_exp_neg_mul_max_sub_indicator (τ : ℝ) (μ : Measure ℝ)
-    [IsFiniteMeasure μ] :
-    Tendsto (fun n : ℕ => ∫ x, (Real.exp (-(n * max (τ - x) 0)) - (Ici τ).indicator 1 x) ∂μ) atTop
-      (𝓝 0) := by
-  have hm (n : ℕ) : Measurable fun x => Real.exp (-(n * max (τ - x) 0)) - (Ici τ).indicator 1 x :=
-    (by fun_prop : Measurable fun x => Real.exp (-(n * max (τ - x) 0))).sub
-      (measurable_one.indicator measurableSet_Ici)
-  have h0 := tendsto_integral_of_dominated_convergence (μ := μ) (f := fun _ => (0 : ℝ))
-    (fun _ => 1) (fun n => (hm n).aestronglyMeasurable) (integrable_const _)
-    (fun n => .of_forall fun x => ?_) (.of_forall fun x => ?_)
-  · simpa only [integral_zero] using h0
-  · have h := Real.exp_le_one_iff.2 ((neg_mul_max_sub_zero_properties n.cast_nonneg τ).1 x)
-    have h' := Real.exp_pos (-(n * max (τ - x) 0))
-    by_cases hx : x ∈ Ici τ
-    · rw [indicator_of_mem hx, Pi.one_apply, Real.norm_eq_abs, abs_le]
-      constructor <;> linarith
-    · rwa [indicator_of_notMem hx, sub_zero, Real.norm_of_nonneg h'.le]
-  · by_cases hx : x ∈ Ici τ
-    · simp only [indicator_of_mem hx, max_eq_right (sub_nonpos.2 (mem_Ici.1 hx)), mul_zero,
-        neg_zero, Real.exp_zero, Pi.one_apply, sub_self, tendsto_const_nhds]
-    · simp only [indicator_of_notMem hx, sub_zero]
-      exact Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_natCast_atTop_atTop.atTop_mul_const
-        (lt_max_of_lt_left (sub_pos.2 (not_le.1 hx))))
+/-- The weights `exp (-n (τ - x)₊)` converge pointwise to the indicator function of the
+half-line. -/
+theorem tendsto_exp_neg_mul_max_sub (τ x : ℝ) :
+    Tendsto (fun n : ℕ => Real.exp (-(n * max (τ - x) 0))) atTop
+      (𝓝 ((Ici τ).indicator 1 x)) := by
+  by_cases hx : x ∈ Ici τ
+  · simp only [indicator_of_mem hx, max_eq_right (sub_nonpos.2 (mem_Ici.1 hx)), mul_zero,
+      neg_zero, Real.exp_zero, Pi.one_apply, tendsto_const_nhds]
+  · rw [indicator_of_notMem hx]
+    exact Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_natCast_atTop_atTop.atTop_mul_const
+      (lt_max_of_lt_left (sub_pos.2 (not_le.1 hx))))
 
 /-- The functional at constant paths attains its minimum on `[0, 1 / 4]`. -/
 private theorem exists_isMinOn_const_halfspace (α τ : ℝ) :
@@ -213,29 +201,39 @@ minimizer of the functional
 where `S(d)` is the entropy of the constant path `d`, with quadratic growth. For every sequence with
 `M N / N → α`, the logarithm of the fraction of the configurations `σ ∈ {-1, 1}^N` that satisfy the
 `M N` constraints `N^(-1/2) ∑ i, σ i x a i ≥ τ`, truncated at `-N / 112` and divided by `N`,
-converges to `Φ(c)` in mean. The limit is above the level of the truncation. -/
+converges to `Φ(c)` in mean. The limit is above the level of the truncation, and it is the
+variational value of the half-line. -/
 theorem exists_const_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα : 0 ≤ α)
     (hατ : 2 * 10 ^ 9 * (1 + τ ^ 2) * α ≤ 1) :
     ∃ c ∈ Icc (0 : ℝ) (1 / 4),
       (∀ d ∈ Ico (0 : ℝ) 1, Φ[τ, α, c] + (d - c) ^ 2 / 1000 ≤ Φ[τ, α, d]) ∧
-      -(1 / 112) < Φ[τ, α, c] ∧ ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
+      -(1 / 112) < Φ[τ, α, c] ∧
+      perceptronWeightParisiValue ((Ici τ).indicator 1) α = (Φ[τ, α, c] : ℝ) ∧
+      ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
         Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(N / 112 : ℝ)))
           (({σ : Fin N → ℤˣ | ∀ a, τ ≤ patternField[N, σ, x a]}.ncard : ℝ) / 2 ^ N)) - Φ[τ, α, c]|
             ∂patternLaw[M N, N]) atTop (𝓝 0) := by
   obtain ⟨c, hc, hP, H⟩ := exists_const_tendsto_perceptronParisiValue_penalty hα hατ
   have hp (n : ℕ) := neg_mul_max_sub_zero_properties n.cast_nonneg τ
   have hατ' : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112 := by linarith [mul_nonneg hα (sq_nonneg τ)]
+  have hexp (x : ℝ) : (Ici τ).indicator (1 : ℝ → ℝ) x ≤ 1 := indicator_le_self' (by simp) x
+  have hV : perceptronWeightParisiValue ((Ici τ).indicator 1) α = (Φ[τ, α, c] : ℝ) := by
+    refine tendsto_nhds_unique ((tendsto_perceptronWeightParisiValue (l := atTop)
+      (w := fun (n : ℕ) x => Real.exp (-(n * max (τ - x) 0))) (fun n => by fun_prop)
+      (fun n x => ?_) (fun n x => Real.exp_le_one_iff.2 ((hp n).1 x))
+      (measurable_one.indicator measurableSet_Ici) le_rfl hexp
+      (tendsto_exp_neg_mul_max_sub τ) hα).congr fun n => perceptronWeightParisiValue_exp
+        (by fun_prop) (isBigO_of_oscillation (hp n).2.2.2) hα)
+      ((continuous_coe_real_ereal.tendsto _).comp hP)
+    by_cases hx : x ∈ Ici τ
+    · simp only [indicator_of_mem hx, (hp n).2.1 x hx, Real.exp_zero, Pi.one_apply, le_refl]
+    · simp only [indicator_of_notMem hx, (Real.exp_pos _).le]
   refine ⟨c, hc, H, (neg_lt_neg hατ').trans_le (ge_of_tendsto' hP fun n =>
     neg_mul_le_perceptronParisiValue_of_nonpos (by fun_prop) (isBigO_of_oscillation (hp n).2.2.2)
-      (hp n).1 (hp n).2.1 hα hατ'), fun M hM => ?_⟩
-  have he := ((((tendsto_integral_exp_neg_mul_max_sub_indicator τ (gaussianReal 0 1)).rpow_const
-    (p := 1 / 12288) (.inr (by norm_num))).const_mul (12288 * √(2 * Real.exp (2 + τ ^ 2 / 2)))
-    ).const_mul α)
-  rw [Real.zero_rpow (by norm_num), mul_zero, mul_zero] at he
-  have h := tendsto_integral_abs_log_max_ncard_sub_of_tendsto (C := Ici τ)
-    (F := fun n x => -(n * max (τ - x) 0)) measurableSet_Ici Subset.rfl hα
-    hατ' (fun n => by fun_prop)
-    (fun n => isBigO_of_oscillation (hp n).2.2.2) (fun n => (hp n).1) (fun n => (hp n).2.1) he hP hM
+      (hp n).1 (hp n).2.1 hα hατ'), hV, fun M hM => ?_⟩
+  have h := tendsto_integral_abs_log_max_ncard_sub_toReal (C := Ici τ) measurableSet_Ici
+    Subset.rfl hα hατ' hM
+  rw [hV, EReal.toReal_coe] at h
   simpa only [mem_Ici] using h
 
 /-! ### The equation for the minimizer -/
@@ -340,8 +338,10 @@ of the fraction of the solutions, truncated at `-N / 112` and divided by `N`, co
 
 `ℓ = α 𝔼 log ℙ(ξ ≥ (τ - √c z) / √(1 - c)) + 𝔼 log cosh (√r z) - r (1 - c) / 2`.
 
-Moreover, for every `ε > 0` the number of the solutions is between `2 ^ N exp (N (ℓ - ε))` and
-`2 ^ N exp (N (ℓ + ε))` with a probability that tends to one. -/
+The logarithm of the number of the solutions, with `log 0 = 0` and without truncation, divided by
+`N`, converges in mean to `log 2 + ℓ`. Moreover, for every `ε > 0` the number of the
+solutions is between `2 ^ N exp (N (ℓ - ε))` and `2 ^ N exp (N (ℓ + ε))` with a probability that
+tends to one. -/
 theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα : 0 ≤ α)
     (hατ : 2 * 10 ^ 9 * (1 + τ ^ 2) * α ≤ 1) :
     ∃ c ∈ Icc (0 : ℝ) (1 / 4), ∃ r, 0 ≤ r ∧ c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 ∧
@@ -351,10 +351,13 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
         Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(N / 112 : ℝ)))
           (({σ : Fin N → ℤˣ | ∀ a, τ ≤ patternField[N, σ, x a]}.ncard : ℝ) / 2 ^ N)) - ℓ|
             ∂patternLaw[M N, N]) atTop (𝓝 0) ∧
+        Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log
+          ({σ : Fin N → ℤˣ | ∀ a, τ ≤ patternField[N, σ, x a]}.ncard : ℝ) - (Real.log 2 + ℓ)|
+            ∂patternLaw[M N, N]) atTop (𝓝 0) ∧
         ∀ ε > 0, Tendsto (fun N : ℕ => patternLaw[M N, N].real {x |
           ({σ : Fin N → ℤˣ | ∀ a, τ ≤ patternField[N, σ, x a]}.ncard : ℝ) / 2 ^ N ∉
             Icc (Real.exp (N * (ℓ - ε))) (Real.exp (N * (ℓ + ε)))}) atTop (𝓝 0) := by
-  obtain ⟨c, hc, H, hℓ, hlim⟩ :=
+  obtain ⟨c, hc, H, hℓ, hV, hlim⟩ :=
     exists_const_tendsto_integral_abs_log_max_ncard_halfspace_sub hα hατ
   have hc1 : c ∈ Ico (0 : ℝ) 1 := ⟨hc.1, hc.2.trans_lt (by norm_num)⟩
   obtain ⟨r, hcr, hr⟩ := exists_integral_tanh_sq_sqrt_eq hc1
@@ -379,8 +382,12 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
       isingFieldFunctional_of_one_interval (isStepPath_const hr0)]
     simp only [one_ne_zero, ite_false]
     ring
-  rw [hS, ← add_sub_assoc] at hℓ hlim
-  exact ⟨c, hc, r, hr0, hr.symm, hfix, _, rfl, fun M hM => ⟨hlim M hM, fun ε hε =>
+  rw [hS, ← add_sub_assoc] at hℓ hlim hV
+  have hατ' : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112 := by linarith [mul_nonneg hα (sq_nonneg τ)]
+  refine ⟨c, hc, r, hr0, hr.symm, hfix, _, rfl, fun M hM => ⟨hlim M hM, ?_, fun ε hε =>
     tendsto_measureReal_ncard_div_notMem_Icc (C := Ici τ) measurableSet_Ici hℓ hε (hlim M hM)⟩⟩
+  have h := tendsto_integral_abs_log_ncard_sub_toReal (C := Ici τ) measurableSet_Ici Subset.rfl hα
+    hατ' hM
+  rwa [hV, EReal.toReal_coe] at h
 
 end SpinGlasses

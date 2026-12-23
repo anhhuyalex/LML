@@ -15,21 +15,22 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnerg
 
 Let `C` be a measurable set that contains a half-line `[τ, ∞)`. A solution is a configuration
 `σ ∈ {-1, 1}^N` with `N^(-1/2) ∑ i, σ i x a i ∈ C` for all Gaussian patterns `x a`, `a < M`. This
-file shows that the logarithm of the fraction of the solutions, truncated at `-N / 112` and divided
-by `N`, converges in mean if `M / N → α` and `6144 (3 + τ² / 2) α < 1 / 112`. The limit is the limit
-of the variational values for the soft constraints `f ≤ 0` that are zero on `C`. The comparison of
-hard and soft constraints is uniform in `N`; it uses the bound of the negative moments of the
-partition function in `HalfspaceMassNegativeMoment.lean`. The truncation is needed because there are
-no solutions with a positive probability.
+file compares the hard constraint `C` with soft constraints `f ≤ 0` that are zero on `C`, uniformly
+in `N`. It uses the bound of the negative moments of the partition function in
+`HalfspaceMassNegativeMoment.lean`. The logarithms are truncated, because there are no solutions
+with a positive probability. The limit of the number of solutions is in
+`HardConstraintThreshold.lean`, and for small densities in `HardConstraintSmallDensity.lean`.
 
 ## Main results
 
 * `SpinGlasses.integral_max_perceptronFreeEnergy_sub_log_max_le`: soft and hard constraints, for
   every `N`.
+* `SpinGlasses.tendsto_integral_abs_max_perceptronFreeEnergy_sub`: the limit of the truncated free
+  energy.
 * `SpinGlasses.neg_mul_le_perceptronParisiValue_of_nonpos`: a lower bound of the variational value
   that depends on `f` through `τ` only.
-* `SpinGlasses.exists_tendsto_integral_abs_log_max_ncard_sub`: existence of the limit.
-* `SpinGlasses.tendsto_measureReal_ncard_div_notMem_Icc`: the number of solutions, in probability.
+* `SpinGlasses.tendsto_measureReal_ncard_div_notMem_Icc`: from the truncated logarithm to the number
+  of solutions, in probability.
 
 ## References
 
@@ -65,18 +66,12 @@ theorem integral_patternField_mul_patternField (σ σ' : Fin N → ℤˣ) :
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [mul_mul_mul_comm, Real.mul_self_sqrt (inv_nonneg.2 (Nat.cast_nonneg _))]
 
-/-- **Two independent uniform configurations rarely have a large overlap:** the overlap is at least
+/-- **A uniform configuration rarely has a large overlap with a given one:** the overlap is at least
 `t` with probability at most `exp (-N t² / 2)`. -/
-theorem measureReal_prod_uniformOn_le_overlap_le (hN : N ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
-    ((uniformOn (Set.univ : Set (Fin N → ℤˣ))).prod (uniformOn Set.univ)).real
-        {q : (Fin N → ℤˣ) × (Fin N → ℤˣ) | t ≤ overlap[N, q.1, q.2]}
-            ≤ Real.exp (-(N * t ^ 2 / 2)) := by
+theorem measureReal_uniformOn_le_overlap_le (hN : N ≠ 0) {t : ℝ} (ht : 0 ≤ t) (σ : Fin N → ℤˣ) :
+    (uniformOn (Set.univ : Set (Fin N → ℤˣ))).real {σ' | t ≤ overlap[N, σ, σ']} ≤
+      Real.exp (-(N * t ^ 2 / 2)) := by
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  rw [← integral_indicator_one .of_discrete, integral_prod _ .of_finite]
-  refine (integral_mono .of_finite (integrable_const (Real.exp (-(N * t ^ 2 / 2)))) fun σ =>
-    ?_).trans_eq (by simp)
-  refine (integral_indicator_one (.of_discrete : MeasurableSet
-    {σ' : Fin N → ℤˣ | t ≤ overlap[N, σ, σ']})).trans_le ?_
   have h := measureReal_uniformOn_le_sum_units_mul_le (fun i => ((σ i : ℤ) : ℝ))
     (s := N * t) (v := N) (by positivity) hN0 (by simp)
   refine (measureReal_mono fun σ' hσ' => ?_).trans (h.trans_eq ?_)
@@ -85,6 +80,19 @@ theorem measureReal_prod_uniformOn_le_overlap_le (hN : N ≠ 0) {t : ℝ} (ht : 
     simpa only [mul_comm] using hσ'
   · congr 1
     field_simp
+
+/-- **Two independent uniform configurations rarely have a large overlap:** the overlap is at least
+`t` with probability at most `exp (-N t² / 2)`. -/
+theorem measureReal_prod_uniformOn_le_overlap_le (hN : N ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
+    ((uniformOn (Set.univ : Set (Fin N → ℤˣ))).prod (uniformOn Set.univ)).real
+        {q : (Fin N → ℤˣ) × (Fin N → ℤˣ) | t ≤ overlap[N, q.1, q.2]}
+            ≤ Real.exp (-(N * t ^ 2 / 2)) := by
+  rw [← integral_indicator_one .of_discrete, integral_prod _ .of_finite]
+  refine (integral_mono .of_finite (integrable_const (Real.exp (-(N * t ^ 2 / 2)))) fun σ =>
+    ?_).trans_eq (by simp)
+  exact (integral_indicator_one (.of_discrete : MeasurableSet
+    {σ' : Fin N → ℤˣ | t ≤ overlap[N, σ, σ']})).trans_le
+      (measureReal_uniformOn_le_overlap_le hN ht σ)
 
 /-- The condition on the covariances for the discrete cube, with the level `exp (-N / 112)`. -/
 theorem measureReal_prod_uniformOn_lt_integral_patternField_le (hN : N ≠ 0) :
@@ -134,11 +142,11 @@ theorem ncard_patternField_mem_div_eq_integral (C : Set ℝ) (x : Fin M → Fin 
   simp only [Set.indicator_apply, Pi.one_apply, Finset.prod_boole]
   simp [Set.toFinset_ofPred]
 
-/-- The logarithm of the truncated partition function is the maximum of the free energy and
-`-N / 112`. -/
-theorem log_max_exp_perceptronFreeEnergy (f : ℝ → ℝ) (x : Fin M → Fin N → ℝ) :
-    Real.log (max (Real.exp (-(N / 112 : ℝ))) (Real.exp (perceptronFreeEnergy f x))) =
-      max (-(N / 112 : ℝ)) (perceptronFreeEnergy f x) := by
+/-- The logarithm of the partition function, truncated at `exp b`, is the maximum of the free energy
+and `b`. -/
+theorem log_max_exp_perceptronFreeEnergy (b : ℝ) (f : ℝ → ℝ) (x : Fin M → Fin N → ℝ) :
+    Real.log (max (Real.exp b) (Real.exp (perceptronFreeEnergy f x))) =
+      max b (perceptronFreeEnergy f x) := by
   rw [← Real.exp_monotone.map_max, Real.log_exp]
 
 /-- **A lower bound for the mean of the truncated free energy,** uniform in the size of the system
@@ -152,9 +160,11 @@ theorem neg_mul_le_integral_max_perceptronFreeEnergy (hN : N ≠ 0) (hf : Measur
     (measurable_patternField_uncurry N) (fun σ => integral_dotProduct_pi_gaussianReal _)
     (integral_patternField_sq hN) (Real.exp_pos _)
     (Real.exp_le_one_iff.2 (by simp only [Left.neg_nonpos_iff]; positivity))
+    (c := 1 / 2) (by norm_num) (by norm_num) (p := 1 / 6144) (by norm_num)
     (measureReal_prod_uniformOn_lt_integral_patternField_le hN) hf.exp
     (fun y => (Real.exp_pos _).le) (fun y => Real.exp_le_one_iff.2 (hf0 y))
     (fun y hy => by rw [hfτ y hy, Real.exp_zero]) M
+  rw [show (1 / 6144 : ℝ)⁻¹ = 6144 by norm_num] at h
   simpa only [← exp_perceptronFreeEnergy_eq_integral, log_max_exp_perceptronFreeEnergy] using h
 
 /-- **Soft and hard constraints, uniformly in the size of the system.** Let `f ≤ 0` be zero on a
@@ -176,12 +186,14 @@ theorem integral_max_perceptronFreeEnergy_sub_log_max_le (hN : N ≠ 0) (hf : Me
     (measurable_patternField_uncurry N) (fun σ => integral_dotProduct_pi_gaussianReal _)
     (integral_patternField_sq hN) (Real.exp_pos (-(N / 112 : ℝ)))
     (Real.exp_le_one_iff.2 (by simp only [Left.neg_nonpos_iff]; positivity))
+    (c := 1 / 2) (by norm_num) (by norm_num) (m := 1 / 12288) (by norm_num)
     (measureReal_prod_uniformOn_lt_integral_patternField_le hN) hf.exp
     (measurable_one.indicator hC) (Set.indicator_nonneg fun _ _ => zero_le_one)
     (fun y => ?_) (fun y => Real.exp_le_one_iff.2 (hf0 y))
     (fun y hy => Set.indicator_of_mem (hCτ hy) _) M measurable_const (fun _ => zero_le_one)
     (fun _ => le_rfl)
-  · simpa only [one_mul, ← exp_perceptronFreeEnergy_eq_integral, log_max_exp_perceptronFreeEnergy,
+  · rw [show (1 / 12288 : ℝ)⁻¹ = 12288 by norm_num] at h
+    simpa only [one_mul, ← exp_perceptronFreeEnergy_eq_integral, log_max_exp_perceptronFreeEnergy,
       ← ncard_patternField_mem_div_eq_integral] using h
   · by_cases hy : y ∈ C
     · simp [hy, hfC y hy]
@@ -197,13 +209,14 @@ theorem measurable_ncard_patternField_mem_div (hC : MeasurableSet C) (N M : ℕ)
     (measurable_one.indicator hC : Measurable (C.indicator (1 : ℝ → ℝ))) M
   simpa only [one_mul, ← ncard_patternField_mem_div_eq_integral] using h
 
-/-- **The truncated free energy per spin converges in mean** to the variational value, if the
-variational value is at least `-1 / 112`. -/
-theorem tendsto_integral_abs_max_perceptronFreeEnergy_sub {M : ℕ → ℕ} (hf : Measurable f)
+/-- **The truncated free energy per spin converges in mean** to the truncated variational value. The
+truncation levels `b N` satisfy `b N / N = κ`. -/
+theorem tendsto_integral_abs_max_perceptronFreeEnergy_sub {M : ℕ → ℕ} {b : ℕ → ℝ} {κ : ℝ}
+    (hb : ∀ N : ℕ, N ≠ 0 → (N : ℝ)⁻¹ * b N = κ) (hf : Measurable f)
     (hfO : f =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * max (-(N / 112 : ℝ)) (perceptronFreeEnergy f x) -
-      max (-(1 / 112)) (perceptronParisiValue f α)| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * max (b N) (perceptronFreeEnergy f x) -
+      max κ (perceptronParisiValue f α)| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
   have hL (N : ℕ) (hN : N ≠ 0) : MemLp (fun x => (N : ℝ)⁻¹ * perceptronFreeEnergy f x -
       perceptronParisiValue f α) 2 patternLaw[M N, N] :=
     ((variance_perceptronFreeEnergy_le hN hf (integrable_exp_abs_of_isBigO hf hfO)
@@ -216,28 +229,35 @@ theorem tendsto_integral_abs_max_perceptronFreeEnergy_sub {M : ℕ → ℕ} (hf 
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   refine integral_mono_of_nonneg (.of_forall fun x => abs_nonneg _)
     ((hL N hN).integrable one_le_two).abs (.of_forall fun x => ?_)
-  have h1 : (N : ℝ)⁻¹ * max (-(N / 112 : ℝ)) (perceptronFreeEnergy f x) =
-      max (-(1 / 112)) ((N : ℝ)⁻¹ * perceptronFreeEnergy f x) := by
-    rw [mul_max_of_nonneg _ _ (inv_nonneg.2 hN0.le)]
-    congr 1
-    field_simp
+  have h1 : (N : ℝ)⁻¹ * max (b N) (perceptronFreeEnergy f x) =
+      max κ ((N : ℝ)⁻¹ * perceptronFreeEnergy f x) := by
+    rw [mul_max_of_nonneg _ _ (inv_nonneg.2 hN0.le), hb N hN]
   simp only [h1]
   exact (abs_max_sub_max_le_max _ _ _ _).trans (by simp)
 
 /-- The truncated free energy is integrable. -/
-theorem integrable_max_perceptronFreeEnergy (hf : Measurable f) (hf0 : ∀ y, f y ≤ 0) (N M : ℕ) :
-    Integrable (fun x => max (-(N / 112 : ℝ)) (perceptronFreeEnergy f x)) patternLaw[M, N] := by
+theorem integrable_max_perceptronFreeEnergy {b : ℝ} (hb : b ≤ 0) (hf : Measurable f)
+    (hf0 : ∀ y, f y ≤ 0) (N M : ℕ) :
+    Integrable (fun x => max b (perceptronFreeEnergy f x)) patternLaw[M, N] := by
   refine .of_bound (measurable_const.max
-    (measurable_perceptronFreeEnergy hf)).aestronglyMeasurable (N / 112) (.of_forall fun x => ?_)
+    (measurable_perceptronFreeEnergy hf)).aestronglyMeasurable (-b) (.of_forall fun x => ?_)
   have h : perceptronFreeEnergy f x ≤ 0 := by
     rw [← Real.exp_le_one_iff, exp_perceptronFreeEnergy_eq_integral]
     exact (integral_mem_Icc_of_forall_mem_Icc
       (fun σ => Finset.prod_nonneg fun a _ => (Real.exp_pos _).le) fun σ =>
         Finset.prod_le_one₀ (fun a _ => (Real.exp_pos _).le)
           fun a _ => Real.exp_le_one_iff.2 (hf0 _)).2
-  have hN : (0 : ℝ) ≤ N / 112 := by positivity
-  rw [Real.norm_eq_abs, abs_of_nonpos (max_le (neg_nonpos.2 hN) h)]
-  exact neg_le.1 (le_max_left _ _)
+  rw [Real.norm_eq_abs, abs_of_nonpos (max_le hb h)]
+  exact neg_le_neg (le_max_left _ _)
+
+/-- The truncation level `-N / 112` is not positive. -/
+private theorem neg_natCast_div_nonpos (N : ℕ) : -(N / 112 : ℝ) ≤ 0 :=
+  neg_nonpos.2 (by positivity)
+
+/-- The truncation level `-N / 112`, divided by `N`. -/
+private theorem inv_mul_neg_div_eq (N : ℕ) (hN : N ≠ 0) :
+    (N : ℝ)⁻¹ * -(N / 112) = -(1 / 112) := by
+  field_simp
 
 /-- **A lower bound for the variational value at a small density.** Let `f ≤ 0` have linear growth
 and be zero on `[τ, ∞)`. If `6144 (3 + τ² / 2) α < 1 / 112`, then the variational value is at least
@@ -249,13 +269,14 @@ theorem neg_mul_le_perceptronParisiValue_of_nonpos (hf : Measurable f)
     -(6144 * (3 + τ ^ 2 / 2) * α) ≤ perceptronParisiValue f α := by
   have hM : Tendsto (fun N : ℕ => (⌈α * N⌉₊ : ℝ) / N) atTop (𝓝 α) :=
     (tendsto_nat_ceil_mul_div_atTop hα).comp tendsto_natCast_atTop_atTop
-  have h := tendsto_integral_abs_max_perceptronFreeEnergy_sub hf hfO hα hM
+  have h := tendsto_integral_abs_max_perceptronFreeEnergy_sub inv_mul_neg_div_eq hf hfO hα hM
   have hle : -(6144 * (3 + τ ^ 2 / 2) * α) ≤ max (-(1 / 112)) (perceptronParisiValue f α) := by
     refine (le_of_tendsto_of_tendsto (hM.const_mul (6144 * (3 + τ ^ 2 / 2))).neg
       (h.const_add (max (-(1 / 112)) (perceptronParisiValue f α))) ?_).trans_eq (add_zero _)
     filter_upwards [eventually_ne_atTop 0] with N hN
     have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-    have hi := (integrable_max_perceptronFreeEnergy hf hf0 N ⌈α * N⌉₊).const_mul (N : ℝ)⁻¹
+    have hi := (integrable_max_perceptronFreeEnergy (neg_natCast_div_nonpos N) hf hf0 N
+      ⌈α * N⌉₊).const_mul (N : ℝ)⁻¹
     have h1 := mul_le_mul_of_nonneg_left
       (neg_mul_le_integral_max_perceptronFreeEnergy hN hf hf0 hfτ ⌈α * N⌉₊) (inv_nonneg.2 hN0.le)
     have h2 := (le_abs_self _).trans (abs_integral_le_integral_abs (μ := patternLaw[⌈α * N⌉₊, N])
@@ -270,14 +291,14 @@ theorem neg_mul_le_perceptronParisiValue_of_nonpos (hf : Measurable f)
   · exact h1
 
 /-- The logarithm of the truncated fraction of the solutions is integrable. -/
-theorem integrable_log_max_ncard_patternField_mem (hC : MeasurableSet C) (N M : ℕ) :
-    Integrable (fun x => Real.log (max (Real.exp (-(N / 112 : ℝ)))
+theorem integrable_log_max_ncard_patternField_mem {b : ℝ} (hb : b ≤ 0) (hC : MeasurableSet C)
+    (N M : ℕ) : Integrable (fun x => Real.log (max (Real.exp b)
       (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)))
       patternLaw[M, N] := by
   refine .of_bound (Real.measurable_log.comp (measurable_const.max
     (measurable_ncard_patternField_mem_div hC N M))).aestronglyMeasurable _
     (.of_forall fun x => abs_log_max_le (Real.exp_pos _)
-      (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity))) ?_)
+      (Real.exp_le_one_iff.2 hb) ?_)
   rw [ncard_patternField_mem_div_eq_integral]
   exact (integral_mem_Icc_of_forall_mem_Icc
     (fun σ => Finset.prod_nonneg fun a _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _)
@@ -286,115 +307,16 @@ theorem integrable_log_max_ncard_patternField_mem (hC : MeasurableSet C) (N M : 
 
 /-- The logarithm of the truncated fraction of the solutions for `C` is at most the truncated free
 energy of a function which is nonnegative on `C`. -/
-theorem log_max_ncard_le_max_perceptronFreeEnergy (hfC : ∀ y ∈ C, 0 ≤ f y)
+theorem log_max_ncard_le_max_perceptronFreeEnergy (b : ℝ) (hfC : ∀ y ∈ C, 0 ≤ f y)
     (x : Fin M → Fin N → ℝ) :
-    Real.log (max (Real.exp (-(N / 112 : ℝ)))
+    Real.log (max (Real.exp b)
         (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) ≤
-      max (-(N / 112 : ℝ)) (perceptronFreeEnergy f x) := by
+      max b (perceptronFreeEnergy f x) := by
   rw [← log_max_exp_perceptronFreeEnergy]
   refine Real.log_le_log (lt_max_of_lt_left (Real.exp_pos _)) (max_le_max le_rfl ?_)
   rw [div_le_iff₀ (by positivity)]
   refine (ncard_patternField_mem_le hfC x).trans_eq ?_
   rw [Real.exp_add, Real.exp_natCast_mul, Real.exp_log two_pos]
-
-/-- **The variational value of a soft constraint against the number of solutions.** Let `f ≤ 0` have
-linear growth and be zero on a measurable set `C ⊇ [τ, ∞)`, and let `α` be small. If `M N / N`
-converges to `α`, then for all large `N` the logarithm of the fraction of the solutions, truncated
-at `-N / 112` and divided by `N`, is close in mean to the variational value of `f`. The bound is a
-small power of the Gaussian mean of `exp f - 1_C`. -/
-theorem eventually_integral_abs_log_max_ncard_sub_perceptronParisiValue_le {M : ℕ → ℕ}
-    (hf : Measurable f) (hfO : f =O[⊤] fun x => 1 + |x|) (hf0 : ∀ y, f y ≤ 0)
-    (hfC : ∀ y ∈ C, f y = 0) (hC : MeasurableSet C) (hCτ : Set.Ici τ ⊆ C) (hα : 0 ≤ α)
-    (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ N : ℕ in atTop, ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(N / 112 : ℝ)))
-        (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) -
-          perceptronParisiValue f α| ∂patternLaw[M N, N] ≤
-      α * (12288 * √(2 * Real.exp (2 + τ ^ 2 / 2)) *
-        (∫ y, (Real.exp (f y) - C.indicator 1 y) ∂gaussianReal 0 1) ^ (1 / 12288 : ℝ)) + δ := by
-  set K := 12288 * √(2 * Real.exp (2 + τ ^ 2 / 2)) *
-    (∫ y, (Real.exp (f y) - C.indicator 1 y) ∂gaussianReal 0 1) ^ (1 / 12288 : ℝ)
-  have hP := neg_mul_le_perceptronParisiValue_of_nonpos hf hfO hf0
-    (fun y hy => hfC y (hCτ hy)) hα hατ
-  have h1 := tendsto_integral_abs_max_perceptronFreeEnergy_sub hf hfO hα hM
-  rw [max_eq_right (by linarith)] at h1
-  have h2 := (hM.mul_const K).add h1
-  rw [add_zero] at h2
-  filter_upwards [h2.eventually_le_const (lt_add_of_pos_right (α * K) hδ), eventually_ne_atTop 0]
-    with N hN hN0
-  refine le_trans ?_ hN
-  have hN1 : (0 : ℝ) ≤ (N : ℝ)⁻¹ := by positivity
-  have hFi := (integrable_max_perceptronFreeEnergy hf hf0 N (M N)).const_mul (N : ℝ)⁻¹
-  have hSi := (integrable_log_max_ncard_patternField_mem hC N (M N)).const_mul (N : ℝ)⁻¹
-  have h3 := mul_le_mul_of_nonneg_left (integral_max_perceptronFreeEnergy_sub_log_max_le (τ := τ)
-    hN0 hf hf0 hfC hC hCτ (M N)) hN1
-  rw [← integral_const_mul] at h3
-  have h4 := add_le_add_left h3 (∫ x, |(N : ℝ)⁻¹ * max (-(N / 112 : ℝ)) (perceptronFreeEnergy f x) -
-    perceptronParisiValue f α| ∂patternLaw[M N, N])
-  simp only [mul_sub] at h4
-  have hAi := (hFi.sub (integrable_const (perceptronParisiValue f α))).abs
-  refine le_trans ?_ (h4.trans_eq (by ring))
-  refine (integral_mono (hSi.sub (integrable_const _)).abs ((hFi.sub hSi).add hAi)
-    fun x => ?_).trans_eq (integral_add (hFi.sub hSi) hAi)
-  have h5 := mul_le_mul_of_nonneg_left
-    (log_max_ncard_le_max_perceptronFreeEnergy (fun y hy => (hfC y hy).ge) x) hN1
-  refine (abs_sub_le _ ((N : ℝ)⁻¹ * max (-(N / 112 : ℝ)) (perceptronFreeEnergy f x)) _).trans
-    (add_le_add_left ?_ _)
-  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h5)]
-  exact le_rfl
-
-/-- The variational values of two soft versions of the same hard constraint are close, if both are
-close to the hard constraint in the Gaussian mean. -/
-theorem abs_perceptronParisiValue_sub_le_of_soft_constraints {g : ℝ → ℝ}
-    (hC : MeasurableSet C) (hCτ : Set.Ici τ ⊆ C) (hα : 0 ≤ α)
-    (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112) (hf : Measurable f)
-    (hfO : f =O[⊤] fun x => 1 + |x|) (hf0 : ∀ y, f y ≤ 0) (hfC : ∀ y ∈ C, f y = 0)
-    (hg : Measurable g) (hgO : g =O[⊤] fun x => 1 + |x|) (hg0 : ∀ y, g y ≤ 0)
-    (hgC : ∀ y ∈ C, g y = 0) :
-    |perceptronParisiValue f α - perceptronParisiValue g α| ≤
-      α * (12288 * √(2 * Real.exp (2 + τ ^ 2 / 2)) *
-        (∫ y, (Real.exp (f y) - C.indicator 1 y) ∂gaussianReal 0 1) ^ (1 / 12288 : ℝ)) +
-      α * (12288 * √(2 * Real.exp (2 + τ ^ 2 / 2)) *
-        (∫ y, (Real.exp (g y) - C.indicator 1 y) ∂gaussianReal 0 1) ^ (1 / 12288 : ℝ)) := by
-  refine le_of_forall_pos_le_add fun δ hδ => ?_
-  have hM : Tendsto (fun N : ℕ => (⌈α * N⌉₊ : ℝ) / N) atTop (𝓝 α) :=
-    (tendsto_nat_ceil_mul_div_atTop hα).comp tendsto_natCast_atTop_atTop
-  obtain ⟨N, h1, h2⟩ := ((eventually_integral_abs_log_max_ncard_sub_perceptronParisiValue_le
-    hf hfO hf0 hfC hC hCτ hα hατ hM (half_pos hδ)).and
-      (eventually_integral_abs_log_max_ncard_sub_perceptronParisiValue_le
-        hg hgO hg0 hgC hC hCτ hα hατ hM (half_pos hδ))).exists
-  have hi := (integrable_log_max_ncard_patternField_mem hC N ⌈α * N⌉₊).const_mul (N : ℝ)⁻¹
-  have hif := (hi.sub (integrable_const (perceptronParisiValue f α))).abs
-  have hig := (hi.sub (integrable_const (perceptronParisiValue g α))).abs
-  have h3 := (integral_mono (integrable_const
-    |perceptronParisiValue f α - perceptronParisiValue g α|) (hif.add hig) fun x => by
-      rw [Pi.add_apply, Pi.sub_apply, Pi.sub_apply, abs_sub_comm (_ * _)]
-      exact abs_sub_le _ _ _).trans_eq (integral_add hif hig)
-  rw [integral_const, probReal_univ, one_smul] at h3
-  refine h3.trans ((add_le_add h1 h2).trans_eq ?_)
-  ring
-
-/-- **Soft versions of a hard constraint.** For a measurable set `C` there are bounded functions
-`F n ≤ 0`, which are zero on `C`, such that the Gaussian mean of `exp (F n) - 1_C` tends to zero:
-the penalty is `n` on the complement of `C`. The same holds for a positive power of the mean. -/
-theorem exists_soft_constraints_tendsto (hC : MeasurableSet C) {p : ℝ} (hp : 0 < p) :
-    ∃ F : ℕ → ℝ → ℝ, (∀ n, Measurable (F n)) ∧ (∀ n, F n =O[⊤] fun x => 1 + |x|) ∧
-      (∀ n y, F n y ≤ 0) ∧ (∀ n, ∀ y ∈ C, F n y = 0) ∧
-      Tendsto (fun n => (∫ y, (Real.exp (F n y) - C.indicator 1 y) ∂gaussianReal 0 1) ^ p) atTop
-        (𝓝 0) := by
-  have h (n : ℕ) (y : ℝ) : Real.exp (Cᶜ.indicator (fun _ => -(n : ℝ)) y) - C.indicator 1 y =
-      Cᶜ.indicator (fun _ => Real.exp (-(n : ℝ))) y := by
-    by_cases hy : y ∈ C <;> simp [hy]
-  refine ⟨fun n => Cᶜ.indicator fun _ => -(n : ℝ), fun n => measurable_const.indicator hC.compl,
-    fun n => isBigO_one_add_abs_of_forall_abs_le (C := n) fun y => ?_,
-    fun n => Set.indicator_nonpos fun _ _ => neg_nonpos.2 (Nat.cast_nonneg n),
-    fun n y hy => Set.indicator_of_notMem (Set.notMem_compl_iff.2 hy) _, ?_⟩
-  · by_cases hy : y ∈ C <;> simp [hy]
-  · simp only [h, integral_indicator_const _ hC.compl, smul_eq_mul]
-    have h1 := (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      tendsto_natCast_atTop_atTop).const_mul ((gaussianReal 0 1).real Cᶜ)
-    rw [mul_zero] at h1
-    simpa only [Function.comp_def, Real.zero_rpow hp.ne'] using h1.rpow_const (p := p) (.inr hp.le)
 
 /-- The variational value of a function `f ≤ 0` is at most zero. -/
 theorem perceptronParisiValue_nonpos (hf : Measurable f) (hfO : f =O[⊤] fun x => 1 + |x|)
@@ -403,103 +325,6 @@ theorem perceptronParisiValue_nonpos (hf : Measurable f) (hfO : f =O[⊤] fun x 
     (Real.log_nonpos (integral_nonneg fun y => (Real.exp_pos _).le) ?_))
   exact (integral_mem_Icc_of_forall_mem_Icc (fun y => (Real.exp_pos _).le)
     fun y => Real.exp_le_one_iff.2 (hf0 y)).2
-
-/-- If the mean distance of random variables and a number tends to zero, then the means converge
-to the number. -/
-private theorem tendsto_integral_of_tendsto_integral_abs_sub {Ω : ℕ → Type*}
-    [∀ N, MeasurableSpace (Ω N)] {P : ∀ N, Measure (Ω N)} [∀ N, IsProbabilityMeasure (P N)]
-    {X : ∀ N, Ω N → ℝ} (hX : ∀ N, Integrable (X N) (P N)) {c : ℝ}
-    (h : Tendsto (fun N => ∫ ω, |X N ω - c| ∂P N) atTop (𝓝 0)) :
-    Tendsto (fun N => ∫ ω, X N ω ∂P N) atTop (𝓝 c) := by
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun N => norm_nonneg _)
-    (fun N => ?_) h)
-  have h1 := abs_integral_le_integral_abs (μ := P N) (f := fun ω => X N ω - c)
-  rwa [integral_sub (hX N) (integrable_const c), integral_const, probReal_univ, one_smul] at h1
-
-/-- If the variational values of soft versions of a hard constraint converge to `ℓ`, then the
-logarithm of the truncated fraction of the solutions, divided by `N`, converges to `ℓ` in mean. -/
-theorem tendsto_integral_abs_log_max_ncard_sub_of_tendsto {F : ℕ → ℝ → ℝ} {ℓ : ℝ} {M : ℕ → ℕ}
-    (hC : MeasurableSet C) (hCτ : Set.Ici τ ⊆ C) (hα : 0 ≤ α)
-    (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112) (hFm : ∀ n, Measurable (F n))
-    (hFO : ∀ n, F n =O[⊤] fun x => 1 + |x|) (hF0 : ∀ n y, F n y ≤ 0)
-    (hFC : ∀ n, ∀ y ∈ C, F n y = 0)
-    (hFe : Tendsto (fun n => α * (12288 * √(2 * Real.exp (2 + τ ^ 2 / 2)) *
-      (∫ y, (Real.exp (F n y) - C.indicator 1 y) ∂gaussianReal 0 1) ^ (1 / 12288 : ℝ))) atTop (𝓝 0))
-    (hℓ : Tendsto (fun n => perceptronParisiValue (F n) α) atTop (𝓝 ℓ))
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(N / 112 : ℝ)))
-      (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) - ℓ|
-        ∂patternLaw[M N, N]) atTop (𝓝 0) := by
-  refine tendsto_order.2 ⟨fun a ha => .of_forall fun N =>
-    ha.trans_le (integral_nonneg fun x => abs_nonneg _), fun a ha => ?_⟩
-  have ha4 : 0 < a / 4 := by linarith [Set.mem_Ioi.1 ha]
-  obtain ⟨n, hn1, hn2⟩ := ((hFe.eventually_lt_const ha4).and
-    (Metric.tendsto_nhds.1 hℓ (a / 4) ha4)).exists
-  filter_upwards [eventually_integral_abs_log_max_ncard_sub_perceptronParisiValue_le (hFm n)
-    (hFO n) (hF0 n) (hFC n) hC hCτ hα hατ hM ha4] with N hN
-  have hi := (integrable_log_max_ncard_patternField_mem hC N (M N)).const_mul (N : ℝ)⁻¹
-  have hin := (hi.sub (integrable_const (perceptronParisiValue (F n) α))).abs
-  have h3 := (integral_mono (hi.sub (integrable_const ℓ)).abs (hin.add (integrable_const
-    |perceptronParisiValue (F n) α - ℓ|)) fun x => abs_sub_le _ _ _).trans_eq
-      (integral_add hin (integrable_const _))
-  rw [integral_const, probReal_univ, one_smul] at h3
-  rw [Real.dist_eq] at hn2
-  exact h3.trans_lt ((add_lt_add_of_le_of_lt (hN.trans (add_le_add_left hn1.le _)) hn2).trans
-    (by linarith))
-
-/-- **The number of solutions at a small density has an exponential rate.** Let `C` be a measurable
-set which contains a half-line `[τ, ∞)`, and let `6144 (3 + τ² / 2) α < 1 / 112`. There is a number
-`ℓ ≤ 0` such that `N⁻¹ log (max (exp (-N / 112)) (|solutions| / 2 ^ N))` converges to `ℓ` in mean
-for every sequence with `M N / N → α`. The number `ℓ` is the limit of the variational values for
-soft constraints, with an explicit rate: if `f ≤ 0` has linear growth and is zero on `C`, then
-`0 ≤ 𝒫_f(α) - ℓ ≤ α K (𝔼 (exp f(g) - 1_C(g))) ^ (1 / 12288)`, and `K` depends on `τ` only. -/
-theorem exists_tendsto_integral_abs_log_max_ncard_sub (hC : MeasurableSet C)
-    (hCτ : Set.Ici τ ⊆ C) (hα : 0 ≤ α) (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112) :
-    ∃ ℓ ∈ Set.Icc (-(6144 * (3 + τ ^ 2 / 2) * α)) 0,
-      (∀ f : ℝ → ℝ, Measurable f → (f =O[⊤] fun x => 1 + |x|) → (∀ y, f y ≤ 0) →
-        (∀ y ∈ C, f y = 0) → perceptronParisiValue f α - ℓ ∈ Set.Icc 0
-          (α * (12288 * √(2 * Real.exp (2 + τ ^ 2 / 2)) * (∫ y, (Real.exp (f y) - C.indicator 1 y)
-            ∂gaussianReal 0 1) ^ (1 / 12288 : ℝ)))) ∧
-      ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
-        Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(N / 112 : ℝ)))
-          (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) - ℓ|
-            ∂patternLaw[M N, N]) atTop (𝓝 0) := by
-  obtain ⟨F, hFm, hFO, hF0, hFC, hFe⟩ := exists_soft_constraints_tendsto hC (p := 1 / 12288)
-    (by norm_num)
-  have hFe := (hFe.const_mul (12288 * √(2 * Real.exp (2 + τ ^ 2 / 2)))).const_mul α
-  rw [mul_zero, mul_zero] at hFe
-  have hd (f : ℝ → ℝ) (hf : Measurable f) (hfO : f =O[⊤] fun x => 1 + |x|) (hf0 : ∀ y, f y ≤ 0)
-      (hfC : ∀ y ∈ C, f y = 0) (n : ℕ) := abs_perceptronParisiValue_sub_le_of_soft_constraints hC
-    hCτ hα hατ hf hfO hf0 hfC (hFm n) (hFO n) (hF0 n) (hFC n)
-  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ, Tendsto (fun n => perceptronParisiValue (F n) α) atTop (𝓝 ℓ) := by
-    refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff'.2 fun ε hε => ?_)
-    obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 (hFe.eventually_lt_const (half_pos hε))
-    refine ⟨n₀, fun n hn => (hd (F n) (hFm n) (hFO n) (hF0 n) (hFC n) n₀).trans_lt ?_⟩
-    linarith [hn₀ n hn, hn₀ n₀ le_rfl]
-  have hdist (f : ℝ → ℝ) (hf : Measurable f) (hfO : f =O[⊤] fun x => 1 + |x|)
-      (hf0 : ∀ y, f y ≤ 0) (hfC : ∀ y ∈ C, f y = 0) :=
-    le_of_tendsto_of_tendsto' (hℓ.const_sub (perceptronParisiValue f α)).abs
-      (hFe.const_add _) (hd f hf hfO hf0 hfC)
-  simp only [add_zero] at hdist
-  have hconv (M : ℕ → ℕ) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :=
-    tendsto_integral_abs_log_max_ncard_sub_of_tendsto hC hCτ hα hατ hFm hFO hF0 hFC hFe hℓ hM
-  refine ⟨ℓ, ⟨ge_of_tendsto' hℓ fun n => neg_mul_le_perceptronParisiValue_of_nonpos (hFm n) (hFO n)
-    (hF0 n) (fun y hy => hFC n y (hCτ hy)) hα hατ, le_of_tendsto' hℓ fun n =>
-      perceptronParisiValue_nonpos (hFm n) (hFO n) (hF0 n) hα⟩, fun f hf hfO hf0 hfC =>
-        ⟨sub_nonneg.2 ?_, (le_abs_self _).trans (hdist f hf hfO hf0 hfC)⟩, hconv⟩
-  have hM : Tendsto (fun N : ℕ => (⌈α * N⌉₊ : ℝ) / N) atTop (𝓝 α) :=
-    (tendsto_nat_ceil_mul_div_atTop hα).comp tendsto_natCast_atTop_atTop
-  have h1 := tendsto_integral_abs_max_perceptronFreeEnergy_sub hf hfO hα hM
-  rw [max_eq_right ((neg_le_neg hατ.le).trans (neg_mul_le_perceptronParisiValue_of_nonpos hf hfO
-    hf0 (fun y hy => hfC y (hCτ hy)) hα hατ))] at h1
-  refine le_of_tendsto_of_tendsto' (tendsto_integral_of_tendsto_integral_abs_sub
-    (fun N => (integrable_log_max_ncard_patternField_mem hC N _).const_mul _) (hconv _ hM))
-    (tendsto_integral_of_tendsto_integral_abs_sub
-      (fun N => (integrable_max_perceptronFreeEnergy hf hf0 N _).const_mul _) h1) fun N => ?_
-  exact integral_mono ((integrable_log_max_ncard_patternField_mem hC N _).const_mul _)
-    ((integrable_max_perceptronFreeEnergy hf hf0 N _).const_mul _) fun x =>
-      mul_le_mul_of_nonneg_left (log_max_ncard_le_max_perceptronFreeEnergy
-        (fun y hy => (hfC y hy).ge) x) (by positivity)
 
 /-- **From the truncated logarithm to the number of solutions.** If the truncated logarithm of the
 fraction of the solutions, divided by `N`, converges in mean to a number `ℓ > -1 / 112`, then with a
@@ -519,8 +344,8 @@ theorem tendsto_measureReal_ncard_div_notMem_Icc {ℓ ε : ℝ} {M : ℕ → ℕ
     (by simpa only [mul_zero] using h.const_mul δ⁻¹)
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hi := (((integrable_log_max_ncard_patternField_mem hC N (M N)).const_mul
-    (N : ℝ)⁻¹).sub (integrable_const ℓ)).abs
+  have hi := (((integrable_log_max_ncard_patternField_mem (neg_natCast_div_nonpos N) hC N
+    (M N)).const_mul (N : ℝ)⁻¹).sub (integrable_const ℓ)).abs
   have hM := mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => abs_nonneg _) hi δ
   rw [← div_eq_inv_mul, le_div_iff₀' hδ]
   refine (mul_le_mul_of_nonneg_left (measureReal_mono fun x hx => ?_) hδ.le).trans hM
