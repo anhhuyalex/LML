@@ -1369,6 +1369,8 @@ This follows Kusuoka–Nakajima, with a shorter coercivity argument. All constan
 
 Items from the proof of the even moments (23 December):
 
+- **To do.** `HasSubgaussianMGF.sum_const_mul_of_iIndepFun` (`ForMathlib/Probability/Moments/SubGaussian.lean`) is close to Tau Ceti’s `iIndepFun.hasSubgaussianMGF_dotProduct`. Its only caller is in the same file.
+- **To do.** The rate of the volume of the unit ball is proved twice: `tendsto_log_volume_ball` (`HardConstraintSphereLimit.lean`, dimension n + 1) and the private `tendsto_log_ball` (`SphereThresholdLaw.lean`, dimension n). The private `ofReal_mul_volume_ball_le` in the first file is now `ofReal_mul_volume_closedBall_le_volume_shell` in `RadialShell.lean`.
 - **Done.** The cavity estimates `sk_pair_taylor`, `sk_old_spin_compare` and `sk_row_equation` hold for arbitrary conjugate exponents. The copies for the exponents (3, 3/2) of Section 1.9 are deleted, and `sk_cov_row_bound`, `sk_cov_row_bound_three` and `sk_cov_system` follow from the general theorems. `SKCovarianceRows.lean` is 400 lines shorter.
 - **Done.** `abs_sk_weighted_row_sub_le` and `abs_sk_weighted_system_sub_le`: the row and the system for any weight φ : ℝ → ℝ.
 - **Done.** `sk_nu_overlap_class` holds for a product of any two functions of the overlaps.

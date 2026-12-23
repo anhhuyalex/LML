@@ -521,6 +521,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsS
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteSupportApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergenceCompact
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.HalfspaceVolumeLogConcave
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
@@ -1214,6 +1215,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
@@ -1971,6 +1973,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFromConfinement
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereLowerBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereSlices
+public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereThresholdLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereUpperBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.ZeroThreshold

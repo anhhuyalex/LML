@@ -27,8 +27,8 @@ product measure, which are exponentially small with any given rate.
 
 * `ProbabilityTheory.exists_forall_measureReal_halfspace_pi_le_rpow`: a polynomial tail, for third
   absolute moments at most `m` and variance `1`.
-* `ProbabilityTheory.exists_forall_measureReal_halfspace_pi_le_exp_of_abs_le`: an exponential tail,
-  for bounded coordinates.
+* `ProbabilityTheory.exists_forall_measureReal_halfspace_pi_le_exp_of_hasSubgaussianMGF`: an
+  exponential tail, for sub-Gaussian coordinates.
 -/
 
 public section
@@ -150,34 +150,33 @@ theorem exists_forall_measureReal_halfspace_pi_le_rpow {s : ℝ} (C : ℝ) (D : 
   obtain ⟨h1, h2, h3⟩ := h (card_pos_of_mem_Icc hK1 hl) hD hi hC hb hbκ hG
   simpa only [smul_dotProduct, smul_eq_mul] using
     hK (a := fun σ => (√(Fintype.card ι : ℝ))⁻¹ • σ) (measurable_const_smul _) h1
-      (fun _ => (LipschitzWith.id.const_min _).const_max _) (fun _ => h2) h3 hμ hμ1 hμ2 hμ3 l hl
+      (fun _ => (LipschitzWith.id.const_min _).const_max _) (fun _ => h2) h3 hμ hμ1
+      (fun i => (hμ2 i).ge) hμ3 l hl
 
 /-- **An exponential bound of the lower tail of the mass of a random half-space**, for all
 probability measures `G ≤ (∏ i, π i) / b` with `b ≥ exp (-κ n)`. The `π i` have densities of at most
-`D`, and `E exp (s σ_i ^ 2) ≤ C`. The coordinates of the normal vector are independent and at most
-`B` in absolute value, with mean `0` and second moment at least `1 / 2`, for example random signs.
--/
-theorem exists_forall_measureReal_halfspace_pi_le_exp_of_abs_le {s B : ℝ} (C : ℝ) (D : ℝ≥0)
-    (τ κ : ℝ) (hs : 0 < s) (hB : 0 < B) : ∃ K : ℝ, 1 ≤ K ∧ ∀ {ι : Type*} [Fintype ι]
+`D`, and `E exp (s σ_i ^ 2) ≤ C`. The coordinates of the normal vector are independent and
+sub-Gaussian with variance proxy `V`, and their second moments are at least `v > 0`. By Hoeffding's
+lemma, bounded coordinates with mean `0` and `|x| ≤ B` satisfy this with `V = B ^ 2`. -/
+theorem exists_forall_measureReal_halfspace_pi_le_exp_of_hasSubgaussianMGF {s v : ℝ} (C : ℝ)
+    (D V : ℝ≥0) (τ κ : ℝ) (hs : 0 < s) (hv : 0 < v) : ∃ K : ℝ, 1 ≤ K ∧ ∀ {ι : Type*} [Fintype ι]
       {π μ : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (π i)] [∀ i, IsProbabilityMeasure (μ i)]
       {b : ℝ} {G : Measure (ι → ℝ)} [IsProbabilityMeasure G], (∀ i, π i ≤ D • volume) →
       (∀ i, Integrable (fun x => Real.exp (s * x ^ 2)) (π i)) →
       (∀ i, ∫ x, Real.exp (s * x ^ 2) ∂π i ≤ C) → 0 < b → -Real.log b ≤ κ * Fintype.card ι →
       (∀ S, G.real S ≤ (Measure.pi π).real S / b) →
-      (∀ i, ∀ᵐ x ∂μ i, |x| ≤ B) → (∀ i, ∫ x, x ∂μ i = 0) → (∀ i, 1 / 2 ≤ ∫ x, x ^ 2 ∂μ i) →
+      (∀ i, HasSubgaussianMGF id V (μ i)) → (∀ i, v ≤ ∫ x, x ^ 2 ∂μ i) →
       ∀ l ∈ Icc K (Fintype.card ι / K),
         (Measure.pi μ).real {x | G.real {σ | τ ≤ (√(Fintype.card ι))⁻¹ * (σ ⬝ᵥ x)} ≤
           Real.exp (-l)} ≤ K * Real.exp (-(l / K)) := by
   obtain ⟨d, θ, R, hd, hθ, h⟩ := exists_forall_norm_and_small_ball_le C D κ hs
-  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le_exp_of_abs_le (δ := 1) τ R hd hB
-    hθ one_pos
+  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le_exp_of_hasSubgaussianMGF (δ := 1)
+    (ρ := 1 / 2) τ R V hd hθ one_pos (by norm_num) hv
   refine ⟨K, hK1, ?_⟩
-  intro ι _ π μ _ _ b G _ hD hi hC hb hbκ hG hμB hμ1 hμ2 l hl
+  intro ι _ π μ _ _ b G _ hD hi hC hb hbκ hG hμ hμ2 l hl
   obtain ⟨h1, h2, h3⟩ := h (card_pos_of_mem_Icc hK1 hl) hD hi hC hb hbκ hG
   simpa only [smul_dotProduct, smul_eq_mul] using
     hK (a := fun σ => (√(Fintype.card ι : ℝ))⁻¹ • σ) (measurable_const_smul _) h1
-      (fun _ => (LipschitzWith.id.const_min _).const_max _) (fun _ => h2)
-      (h3 Finset.univ (by rw [Finset.card_univ]; linarith [(Fintype.card ι).cast_nonneg (α := ℝ)]))
-      hμB hμ1 hμ2 l hl
+      (fun _ => (LipschitzWith.id.const_min _).const_max _) (fun _ => h2) h3 hμ hμ2 l hl
 
 end ProbabilityTheory

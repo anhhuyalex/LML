@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ConcaveEnergyUniversality
+public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
@@ -48,8 +49,8 @@ to the lower order `n ^ (1/2)`.
 * `ProbabilityTheory.exists_forall_integral_log_max_halfspaces_le_of_integral_log_le`: the transfer
   of an upper bound of the free energy of the penalties.
 * `ProbabilityTheory.exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_of_moments`
-  and `..._le_exp_of_abs_le`: the truncated logarithm is close to its mean, with a small error
-  probability for three moments, and with an exponentially small one for bounded entries.
+  and `..._le_exp_of_hasSubgaussianMGF`: the truncated logarithm is close to its mean, with a small
+  error probability for three moments, and with an exponentially small one for sub-Gaussian entries.
 -/
 
 public section
@@ -733,31 +734,32 @@ theorem exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_of_mome
     measurable_const (fun _ => zero_le_one) (fun _ => le_rfl) hX
 
 /-- **Exponential concentration of the Gaussian measure of an intersection of random half-spaces.**
-For at most `α n` rows with independent entries that are at most `B` in absolute value, with mean
-`0` and second moment at least `1 / 2`, and for thresholds `t j ≤ τ`, the logarithm of the measure,
-truncated at `exp (-β n)`, differs from its mean by at least `η n` with a probability of at most
-`2 exp (-c n)`. -/
-theorem exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_exp_of_abs_le
-    {B β η : ℝ} (τ α : ℝ) (hB : 0 < B) (hβ : 0 ≤ β) (hη : 0 < η) : ∃ c : ℝ, 0 < c ∧
+For at most `α n` rows with independent sub-Gaussian entries of variance proxy `V`, with second
+moments at least `v > 0`, and for thresholds `t j ≤ τ`, the logarithm of the measure, truncated at
+`exp (-β n)`, differs from its mean by at least `η n` with a probability of at most `2 exp (-c n)`.
+-/
+theorem exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_exp_of_hasSubgaussianMGF
+    {v β η : ℝ} (V : ℝ≥0) (τ α : ℝ) (hv : 0 < v) (hβ : 0 ≤ β) (hη : 0 < η) : ∃ c : ℝ, 0 < c ∧
       ∀ {ι : Type*} [Fintype ι] {J : Type*} [Fintype J] {μ : J → ι → Measure ℝ}
       [∀ j i, IsProbabilityMeasure (μ j i)] {t : J → ℝ} {X : (J → ι → ℝ) → ℝ},
-      (Fintype.card J : ℝ) ≤ α * Fintype.card ι → (∀ j i, ∀ᵐ x ∂μ j i, |x| ≤ B) →
-      (∀ j i, ∫ x, x ∂μ j i = 0) → (∀ j i, 1 / 2 ≤ ∫ x, x ^ 2 ∂μ j i) → (∀ j, t j ≤ τ) →
+      (Fintype.card J : ℝ) ≤ α * Fintype.card ι → (∀ j i, HasSubgaussianMGF id V (μ j i)) →
+      (∀ j i, v ≤ ∫ x, x ^ 2 ∂μ j i) → (∀ j, t j ≤ τ) →
       (∀ x, X x = Real.log (max (Real.exp (-(β * Fintype.card ι)))
         ((γ[ι]).real {σ | ∀ j, t j ≤ (√(Fintype.card ι))⁻¹ * (σ ⬝ᵥ x j)}))) →
       (Measure.pi fun j => Measure.pi (μ j)).real {x | η * Fintype.card ι ≤
         |X x - ∫ y, X y ∂Measure.pi fun j => Measure.pi (μ j)|} ≤
           2 * Real.exp (-(c * Fintype.card ι)) := by
-  obtain ⟨c, hc, h⟩ := exists_forall_measureReal_abs_log_max_prod_pi_sub_integral_le_exp_of_abs_le
-    (s := 1 / 4) 2 (√(2 * Real.pi * (1 : ℝ≥0)))⁻¹.toNNReal τ α (by norm_num) hB hβ hη
+  obtain ⟨c, hc, h⟩ :=
+    exists_forall_measureReal_abs_log_max_prod_pi_sub_integral_le_exp_of_hasSubgaussianMGF
+      (s := 1 / 4) 2 (√(2 * Real.pi * (1 : ℝ≥0)))⁻¹.toNNReal V τ α (by norm_num) hv hβ hη
   refine ⟨c, hc, ?_⟩
-  intro ι _ J _ μ _ t X hJ hμB hμ1 hμ2 ht hX
+  intro ι _ J _ μ _ t X hJ hμ hμ2 ht hX
   have hgauss := integral_exp_mul_sq_gaussianReal_le_two (l := 1 / 4) (v := 1) (by norm_num)
   simp only [measureReal_setOf_forall_le_eq] at hX
   exact h (W := fun _ => 1) (w := fun j => (Ici (t j)).indicator 1) hJ
     (fun _ => gaussianReal_le_smul_volume 0 one_ne_zero) (fun _ => hgauss.1) (fun _ => hgauss.2)
     (Real.exp_pos _) (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
-    (by rw [Real.log_exp, neg_neg]) hμB hμ1 hμ2
+    (by rw [Real.log_exp, neg_neg]) hμ hμ2
     (fun _ => measurable_one.indicator measurableSet_Ici)
     (fun _ _ => indicator_nonneg (fun _ _ => zero_le_one) _)
     (fun _ _ => indicator_le_self' (fun _ _ => zero_le_one) _)

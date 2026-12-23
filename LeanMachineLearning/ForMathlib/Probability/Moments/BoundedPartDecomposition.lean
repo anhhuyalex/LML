@@ -112,14 +112,14 @@ private theorem compl_moments_le (hμ : Integrable (fun x => |x| ^ 3) μ)
     (measurableSet_le (by fun_prop) measurable_const : MeasurableSet {x : ℝ | |x| ≤ B})
   exact ⟨by linarith, abs_integral_le_integral_abs.trans a1, a2, a3⟩
 
-/-- **The bounded part of a centered random variable.** Let `μ` have mean `0`, variance `1` and
-third absolute moment at most `m`, and let `B ≥ max 1 (8 m)`. Let `ν` be `μ` conditioned on
+/-- **The bounded part of a centered random variable.** Let `μ` have mean `0`, variance at least
+`1` and third absolute moment at most `m`, and let `B ≥ max 1 (8 m)`. Let `ν` be `μ` conditioned on
 `[-B, B]`, with mean `c`. If the values of `μ` in `[-B, B]` are resampled with `ν`, the law is again
 `μ`. The law `ν` has variance at least `1 / 2`. The variable with value `c` for `|w| ≤ B` and
 `w` otherwise has mean `0`, second moment at most `1` and third absolute moment at most
 `m + 1`. -/
 theorem exists_boundedPart (hμ : Integrable (fun x => |x| ^ 3) μ) (hμ1 : ∫ x, x ∂μ = 0)
-    (hμ2 : ∫ x, x ^ 2 ∂μ = 1) (hμ3 : ∫ x, |x| ^ 3 ∂μ ≤ m) (hB1 : 1 ≤ B) (hB : 8 * m ≤ B) :
+    (hμ2 : 1 ≤ ∫ x, x ^ 2 ∂μ) (hμ3 : ∫ x, |x| ^ 3 ∂μ ≤ m) (hB1 : 1 ≤ B) (hB : 8 * m ≤ B) :
     ∃ (ν : Measure ℝ) (c : ℝ), IsProbabilityMeasure ν ∧
       MeasurePreserving (fun p : ℝ × ℝ => if |p.1| ≤ B then p.2 else p.1) (μ.prod ν) μ ∧
       (∀ᵐ v ∂ν, |v| ≤ B) ∧ |c| ≤ 1 / 4 ∧ ∫ v, v ∂ν = c ∧ 1 / 2 ≤ ∫ v, (v - c) ^ 2 ∂ν ∧
@@ -169,7 +169,7 @@ theorem exists_boundedPart (hμ : Integrable (fun x => |x| ^ 3) μ) (hμ1 : ∫ 
   · rw [hite i1, hpc, neg_add_cancel]
   · simp only [ite_pow]
     rw [hite i2]
-    nlinarith [sq_nonneg c]
+    linarith [mul_le_of_le_one_left (sq_nonneg c) hp1]
   · simp only [apply_ite abs, ite_pow]
     rw [hite hμ]
     have h : |c| ^ 3 ≤ 1 := pow_le_one₀ (abs_nonneg c) (by linarith)

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFormLogPartitionGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Concentration.QuasiconvexLipschitz
+import TauCeti.Probability.Moments.SubGaussian.LinearForms
 
 /-!
 # The lower tail of the mass of a half-space for a bounded random direction
@@ -82,18 +83,17 @@ theorem integral_exp_mul_dotProduct_pi_le {x : ι → ℝ} (hx : x ⬝ᵥ x ≤ 
         ((hκB i).mono fun x hx => abs_le.1 hx))
       ((integral_comp_eval (μ := κ) (i := i) (f := fun x : ℝ => x) aestronglyMeasurable_id).trans
         (hκ0 i))
-  have h2 := (HasSubgaussianMGF.sum_const_mul_of_iIndepFun
-    (iIndepFun_pi (μ := κ) (X := fun _ x => x) fun _ => aemeasurable_id) (s := Finset.univ) x
-    fun i _ => h1 i).mgf_le s
-  refine h2.trans (Real.exp_le_exp.2 ?_)
+  have h2 := ((iIndepFun_pi (μ := κ) (X := fun _ x => x)
+    fun _ => aemeasurable_id).integral_exp_mul_dotProduct_le h1 x s).2
   have h3 : (‖B - -B‖ / 2) ^ 2 = B ^ 2 := by
     rw [Real.norm_eq_abs, div_pow, sq_abs]
     ring
+  have h4 : ∑ i, x i ^ 2 ≤ d := le_of_eq_of_le (by simp only [dotProduct, sq]) hx
+  simp only [dotProduct_comm x]
+  refine h2.trans (Real.exp_le_exp.2 ?_)
   push_cast
-  rw [← Finset.sum_mul, h3]
-  gcongr
-  refine le_of_eq_of_le (Finset.sum_congr rfl fun i _ => ?_) hx
-  rw [Real.coe_toNNReal _ (sq_nonneg _), sq]
+  rw [h3]
+  linarith [mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ B ^ 2 * s ^ 2 / 2)]
 
 /-- **The exponential integral is rarely large.** Its mean is at most `exp (d B ^ 2 s ^ 2 / 2)`. -/
 private theorem mul_measureReal_le_integral_exp_le (ha : Measurable a)

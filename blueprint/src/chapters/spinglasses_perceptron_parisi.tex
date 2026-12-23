@@ -6100,47 +6100,75 @@ Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so 
         ProbabilityTheory.exists_boundedPart,
         ProbabilityTheory.measureReal_mul_card_lt_card_filter_le,
         MeasureTheory.integral_abs_dotProduct_pow_three_le,
-        ProbabilityTheory.measureReal_half_le_measureReal_dotProduct_lt_le}
+        MeasureTheory.measureReal_setOf_le_measureReal_section_le,
+        ProbabilityTheory.measureReal_le_measureReal_dotProduct_lt_le}
   \leanok
   \uses{thm:pp:third-moment, lem:pp:product-balls}
 \begin{enumerate}
-\item Let $x$ have mean $0$, variance $1$ and $\mathbb E|x|^3\le m$, and let $B\ge\max(1,8m)$. Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
+\item Let $x$ have mean $0$, variance at least $1$ and $\mathbb E|x|^3\le m$, and let $B\ge\max(1,8m)$. Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
 \item Let $\rho>0$. If each of $n$ independent events has probability at most $e^{-2/\rho}$, then more than $\rho n$ of them happen with probability at most $e^{-n}$.
-\item Let $z_1,\dots,z_n$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^3\le m$, and let $|a|^2\le d$. Then $\mathbb E|a\cdot z|^3\le(9+2m)d^{3/2}$. If $|a(t)|^2\le d$ for all $t\in T$, then for $b>0$
+\item Let $z_1,\dots,z_n$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^3\le m$, and let $|a|^2\le d$. Then $\mathbb E|a\cdot z|^3\le(9+2m)d^{3/2}$. If $|a(t)|^2\le d$ for all $t\in T$, then for $b,r>0$
 \[
- \mathbb P\Big(\mathsf G\{t:a(t)\cdot z<-b\}\ge\frac12\Big)\le\frac{2(9+2m)d^{3/2}}{b^3}.
+ \mathbb P\big(\mathsf G\{t:a(t)\cdot z<-b\}\ge r\big)\le\frac{(9+2m)d^{3/2}}{r\,b^3}.
 \]
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) The first claim is the decomposition of the law of $x$ over the event $|x|\le B$. The mean of $x\mathbf 1\{|x|>B\}$ and of $x^2\mathbf 1\{|x|>B\}$ is at most $m/B\le\frac18$ in absolute value, and $\mathbb P(|x|\le B)\ge\frac78$. Since $\mathbb Ex=0$, this gives $|c|\le\frac17$ and $\operatorname{Var}v\ge\frac78-\frac1{49}\ge\frac12$. The mean of $z$ is $\mathbb Ex$, and $\mathbb Ez^2\le\mathbb Ex^2$ by Jensen's inequality.
+(1) The first claim is the decomposition of the law of $x$ over the event $|x|\le B$. The mean of $x\mathbf 1\{|x|>B\}$ and of $x^2\mathbf 1\{|x|>B\}$ is at most $m/B\le\frac18$ in absolute value, and $\mathbb P(|x|\le B)\ge\frac78$. Since $\mathbb Ex=0$, this gives $|c|\le\frac17$ and $\operatorname{Var}v\ge\frac78-\frac1{49}\ge\frac12$. The mean of $z$ is $\mathbb Ex=0$, and $\mathbb Ez^2\le c^2+\mathbb E x^2\mathbf 1\{|x|>B\}\le1$.
 
 (2) Let $S$ be the number of the events and $\lambda=2/\rho$. The mean of $e^{\lambda\mathbf 1_{A_i}}$ is at most $1+e^{-2/\rho}e^\lambda=2\le e$ for every event $A_i$. So $\mathbb P(S>\rho n)\le e^{n-\lambda\rho n}=e^{-n}$ by Lemma~\ref{lem:pp:product-balls}(1).
 
 (3) If $z_i$ is changed to $0$, then $a\cdot z$ changes by $|a_iz_i|$. So Theorem~\ref{thm:pp:third-moment}(2) gives the first bound, since $\sum_i|a_i|^3\le d^{3/2}$. By Fubini's theorem and Markov's inequality $\mathbb E\,\mathsf G\{a\cdot z<-b\}\le(9+2m)d^{3/2}b^{-3}$. Apply Markov's inequality again.
 \end{proof}
 
+\begin{lemma}[Sub-Gaussian coefficients]\label{lem:pp:subgaussian-fixed-part}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.integral_prod_right,
+        ProbabilityTheory.measureReal_le_measureReal_dotProduct_lt_le_exp}
+  \leanok
+  \uses{lem:pp:bounded-part}
+We say that a random variable $x$ is sub-Gaussian with the variance proxy $V$ if $\mathbb Ee^{sx}\le e^{Vs^2/2}$ for all $s\in\mathbb R$. This implies $\mathbb Ex=0$.
+\begin{enumerate}
+\item Let $x,y$ be independent and let $F(x,y)$ be sub-Gaussian with the variance proxy $V$. Then so is $\mathbb E[F(x,y)\mid x]$.
+\item Let $z_1,\dots,z_n$ be independent and sub-Gaussian with the variance proxy $V$, and let $|a(t)|^2\le d$ for all $t\in T$. Then for $b\ge0$ and $r>0$
+\[
+ \mathbb P\big(\mathsf G\{t:a(t)\cdot z<-b\}\ge r\big)\le\frac1r\,e^{-b^2/(2dV)}.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) By Jensen's inequality $e^{s\,\mathbb E[F\mid x]}\le\mathbb E[e^{sF}\mid x]$. Take the mean.
+
+(2) For fixed $t$ the variable $a(t)\cdot z$ is sub-Gaussian with the variance proxy $V|a(t)|^2\le Vd$. So $\mathbb P(a(t)\cdot z<-b)\le e^{-b^2/(2dV)}$ by Chernoff's bound. By Fubini's theorem the mean of $\mathsf G\{a\cdot z<-b\}$ has the same bound. Apply Markov's inequality.
+\end{proof}
+
 \begin{theorem}[The lower tail of the mass of a half-space]\label{thm:pp:halfspace-lower-tail}
   \lean{MeasureTheory.measureReal_prod_le_add,
         MeasureTheory.measurePreserving_prod_pi_map,
         ProbabilityTheory.exists_forall_measureReal_halfspace_le_rpow,
-        ProbabilityTheory.exists_forall_measureReal_halfspace_le}
+        ProbabilityTheory.exists_forall_measureReal_halfspace_le,
+        ProbabilityTheory.exists_forall_measureReal_halfspace_le_exp_of_hasSubgaussianMGF}
   \leanok
-  \uses{thm:pp:halfspace-tail-bounded, lem:pp:bounded-part}
+  \uses{thm:pp:halfspace-tail-bounded, lem:pp:bounded-part, lem:pp:subgaussian-fixed-part}
 \begin{enumerate}
 \item Let $\tau,R,m\in\mathbb R$ and $d,\theta,\delta,\rho>0$. There is $K\ge1$ with the following property. Let $\mathsf G$ be a probability measure on $T$, $a:T\to\mathbb R^n$ measurable, and let $g_1,\dots,g_n$ be $1$-Lipschitz functions with $|g_i(x)-g_i(y)|\le2R/\sqrt n$. Suppose that $\mathsf G\{|a|^2>d\}\le e^{-\delta n}$, and that for every set $I$ of at least $(1-\rho)n$ coordinates
 \[
  \mathsf G\otimes\mathsf G\Big\{\sum_{i\in I}\big(g_i(a_i(t))-g_i(a_i(t'))\big)^2\le\theta\Big\}\le e^{-\delta n}.
 \]
-Let $x_1,\dots,x_n$ be independent with mean $0$, variance $1$ and $\mathbb E|x_i|^3\le m$. The laws may be different. Then for $K\le l\le n/K$
+Let $x_1,\dots,x_n$ be independent with mean $0$, variance at least $1$ and $\mathbb E|x_i|^3\le m$. The laws may be different. Then for $K\le l\le n/K$
 \[
  \mathbb P\big(\mathsf G\{t:a(t)\cdot x\ge\tau\}\le e^{-l}\big)\le K\,l^{-3/2}.
 \]
-\item Let $\tau,R,m\in\mathbb R$, $c<1$ and $\varepsilon>0$. The same conclusion holds, with a constant $K$ that depends on these numbers, if $|a(t)|=1$ and $|a_i(t)|\le R/\sqrt n$ for all $t$ and $i$, and
+\item Let $\tau,R,m\in\mathbb R$, $c<1$ and $\varepsilon>0$. For variance $1$ the same conclusion holds, with a constant $K$ that depends on these numbers, if $|a(t)|=1$ and $|a_i(t)|\le R/\sqrt n$ for all $t$ and $i$, and
 \[
  \mathsf G\otimes\mathsf G\{(t,t'):a(t)\cdot a(t')>c\}\le e^{-\varepsilon n}.
 \]
+\item Let $v>0$ and $V\ge0$. Let $\mathsf G$, $a$ and $g_i$ be as in (1), and let $x_1,\dots,x_n$ be independent and sub-Gaussian with the variance proxy $V$ and with $\mathbb Ex_i^2\ge v$. Then for $K\le l\le n/K$
+\[
+ \mathbb P\big(\mathsf G\{t:a(t)\cdot x\ge\tau\}\le e^{-l}\big)\le K\,e^{-l/K},
+\]
+where $K$ depends on $\tau,R,d,\theta,\delta,\rho,v,V$. By Hoeffding's lemma, variables with $|x_i|\le B$ and mean $0$ have the variance proxy $B^2$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -6154,6 +6182,12 @@ By Lemma~\ref{lem:pp:bounded-part}(2) and $\mathbb P(|x_i|>B)\le|m|B^{-3}$, the 
 For large $l$ we have $\tau\le b$, so $b+\tau\le\sqrt{l/2}/K_1$. The coordinates $y_i$ are independent, bounded by $2B$ and of mean $0$, and their variance is at least $\frac12$ for $i\in I$. So the first part of the proof of Theorem~\ref{thm:pp:halfspace-tail-bounded}, with $l/2$, bounds the probability of this event by $K_1e^{-l/(2K_1)}$. The sum of the three probabilities is at most $K\,l^{-3/2}$, since $l\le n$ and $b^{-3}$ is of the order $l^{-3/2}$.
 
 (2) Let $r=|R|/\sqrt n$, $g_i(x)=\max(-r,\min(r,x))$, $d=1$, $\theta=1-c$ and $\rho=\frac{1-c}{4(R^2+1)}$. Then $g_i(a_i)=a_i$. If $a(t)\cdot a(t')\le c$, then $|a(t)-a(t')|^2\ge2-2c$. At most $\rho n$ coordinates contribute at most $\rho n\cdot4R^2/n<1-c$ to this sum, so the sum over $I$ is larger than $\theta$.
+
+(3) Divide the row and $\tau$ by $\sqrt v$, and replace $V$ by $V/v$. So let $v=1$. We may also increase $V$, so let $V>0$. Since $e^{|x|}\le e^x+e^{-x}$ and $|x|^3\le6e^{|x|}$, we have $\mathbb E|x_i|^3\le m:=12e^{V/2}$. So the proof of (1) applies, and only the bound for the event $\mathsf G\{a\cdot z<-b\}\ge\frac12$ changes. By Lemma~\ref{lem:pp:bounded-part}(1) $z_i=\mathbb E[x_i'\mid x_i]$, where $x_i'$ has the law of $x_i$. By Lemma~\ref{lem:pp:subgaussian-fixed-part}(1) $z_i$ is sub-Gaussian with the variance proxy $V$, and by part (2) of that lemma the event has probability at most $2e^{-b^2/(2dV)}=2e^{-l/(16K_1^2dV)}$. The sum of the three probabilities is at most
+\[
+ e^{-l}+2e^{-l/(16K_1^2dV)}+K_1e^{-l/(2K_1)}\le K\,e^{-l/K}
+\]
+for $K\ge\max(3+K_1,\,16K_1^2dV,\,2K_1)$.
 \end{proof}
 
 \begin{lemma}[The mean for a Gaussian process]\label{lem:pp:gaussian-step-partition}
@@ -6174,8 +6208,8 @@ Let $A=s^2/p$ and $Y=\mathsf G\{t:u(t)\ge s\}$. Then $\log\int e^{h(u)}\,d\maths
 
 \begin{remark}[Comparison with the Gaussian bound and with the book]\label{rem:pp:halfspace-tail-scope}
 \begin{enumerate}
-\item For Gaussian rows Theorem~\ref{thm:halfspace-mass} gives a bound that is exponential in $l$, for every Gaussian process. It does not follow from Theorem~\ref{thm:pp:halfspace-lower-tail}, and the proof of the latter does not use it.
-\item The power $l^{-3/2}$ comes from the third moment. A power larger than $1$ is needed for hard constraints, because the logarithm of the mass is integrated, see Lemma~\ref{lem:pp:truncated-tail-mean}. A second moment gives only the power $1$.
+\item For Gaussian rows Theorem~\ref{thm:halfspace-mass} gives a bound that is exponential in $l$, for every Gaussian process. It does not follow from Theorem~\ref{thm:pp:halfspace-lower-tail}(3), which is about linear forms with independent coefficients, and the proof of the latter does not use it.
+\item The power $l^{-3/2}$ in Theorem~\ref{thm:pp:halfspace-lower-tail}(1) comes from the third moment. A power larger than $1$ is needed for hard constraints, because the logarithm of the mass is integrated, see Lemma~\ref{lem:pp:truncated-tail-mean}. A second moment gives only the power $1$.
 \item For random signs, Talagrand has another proof of an exponential bound, \emph{Mean Field Models for Spin Glasses}, Volume~II, Proposition~9.9.6.
 \item A vector $a(t)$ may have large coordinates in Theorem~\ref{thm:pp:halfspace-tail-bounded} and in Theorem~\ref{thm:pp:halfspace-lower-tail}(1). This is needed for the spherical model. In Section~8.5 of the same volume the hypothesis on two points is proved for a measure with a log-concave density. Lemma~\ref{lem:pp:tilted-mean-variance} needs no property of the density.
 \end{enumerate}
@@ -6538,11 +6572,11 @@ The last claim is the exponential Markov inequality for both signs.
         ProbabilityTheory.exists_forall_measureReal_abs_log_max_sub_integral_le_of_tail,
         ProbabilityTheory.exists_forall_measureReal_abs_log_max_sub_integral_le_exp_of_tail,
         ProbabilityTheory.exists_forall_measureReal_halfspace_pi_le_rpow,
-        ProbabilityTheory.exists_forall_measureReal_halfspace_pi_le_exp_of_abs_le,
+        ProbabilityTheory.exists_forall_measureReal_halfspace_pi_le_exp_of_hasSubgaussianMGF,
         ProbabilityTheory.exists_forall_measureReal_abs_log_max_prod_pi_sub_integral_le_of_moments,
-        ProbabilityTheory.exists_forall_measureReal_abs_log_max_prod_pi_sub_integral_le_exp_of_abs_le}
+        ProbabilityTheory.exists_forall_measureReal_abs_log_max_prod_pi_sub_integral_le_exp_of_hasSubgaussianMGF}
   \leanok
-  \uses{lem:pp:independent-subexponential, thm:sg-tal:convex-efron-stein, thm:pp:halfspace-tail-bounded, thm:pp:halfspace-lower-tail, lem:pp:product-balls}
+  \uses{lem:pp:independent-subexponential, thm:sg-tal:convex-efron-stein, thm:pp:halfspace-lower-tail, lem:pp:product-balls}
 Let $\nu$ be a probability measure on $T$, let $y_1,\dots,y_M$ be independent, let $u_j(t)=u_j(t,y_j)$ be measurable fields, $W:T\to[0,1]$, and let $w_j:\mathbb R\to[0,1]$ be measurable with $w_j=1$ on $[\tau,\infty)$. Let $e^{-\kappa n}\le b\le1$ and
 \[
  X=\log\max\Big(b,\int W\prod_{j\le M}w_j(u_j)\,d\nu\Big).
@@ -6550,7 +6584,7 @@ Let $\nu$ be a probability measure on $T$, let $y_1,\dots,y_M$ be independent, l
 \begin{enumerate}
 \item Let $K>0$, $r>1$, $\eta>0$, and let $\mathbb P(\mathsf G\{u_j\ge\tau\}\le e^{-l})\le Kl^{-r}$ for $K\le l\le n/K$, for every $j$ and every probability measure $\mathsf G\le\nu/b$. Then $\operatorname{Var}X\le M\eta n$ for $n\ge n_0(K,r,\kappa,\eta)$. In particular, for $M\le\alpha n$ and $p>0$, $\mathbb P(|X-\mathbb EX|\ge\eta n)\le p$ for all large $n$.
 \item If the bound in (1) is $Ke^{-l/K}$ with $K\ge1$, and $M\le\alpha n$, then $\mathbb P(|X-\mathbb EX|\ge\eta n)\le2e^{-cn}$ for all $n$, where $c>0$ depends on $K,\kappa,\alpha,\eta$.
-\item Let $\nu$ be a product measure on $\mathbb R^n$ as in Theorem~\ref{thm:pp:factor-replacement-product} and $u_j(\sigma)=\sigma\cdot x_j/\sqrt n$. The hypothesis of (1) holds with $r=\frac32$, if the entries of the rows are independent with mean $0$, variance $1$ and bounded third absolute moments. The hypothesis of (2) holds, if the entries are independent and bounded with mean $0$ and second moment at least $\frac12$. So the conclusions hold, with numbers that do not depend on the laws of the entries.
+\item Let $\nu$ be a product measure on $\mathbb R^n$ as in Theorem~\ref{thm:pp:factor-replacement-product} and $u_j(\sigma)=\sigma\cdot x_j/\sqrt n$. The hypothesis of (1) holds with $r=\frac32$, if the entries of the rows are independent with mean $0$, variance $1$ and bounded third absolute moments. The hypothesis of (2) holds, if the entries are independent and sub-Gaussian with one variance proxy $V$, and their second moments are at least some $v>0$. So the conclusions hold, with numbers that do not depend on the laws of the entries.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -6569,7 +6603,7 @@ Choose $L$ so large that the second term is at most $\eta n/3$. For large $n$ th
 
 (2) Here $0\le V_j\le\kappa n$. For $l>n/K$ the probability of $V_j\ge l$ is at most $Ke^{-n/K^2}$, and it is $0$ for $l>\kappa n$. So $\mathbb P(V_j\ge l)\le3Ke^{-l/K'}$ for all $l\ge0$, where $K'=K+\kappa K^2$. By Lemma~\ref{lem:pp:independent-subexponential}(3) $\mathbb Ee^{\theta V_j}\le9K$ for $\theta=\frac1{2K'}$. Apply Lemma~\ref{lem:pp:independent-subexponential}(2) with $\psi_j=X^{(j)}$.
 
-(3) Let $\mathsf G\le\nu/b$. As in the proof of Theorem~\ref{thm:pp:factor-replacement-product}, Lemma~\ref{lem:pp:product-balls} gives the hypotheses of Theorem~\ref{thm:pp:halfspace-lower-tail}(1) and of Theorem~\ref{thm:pp:halfspace-tail-bounded}, with constants that do not depend on $\mathsf G$.
+(3) Let $\mathsf G\le\nu/b$. As in the proof of Theorem~\ref{thm:pp:factor-replacement-product}, Lemma~\ref{lem:pp:product-balls} gives the hypotheses of Theorem~\ref{thm:pp:halfspace-lower-tail}(1) and (3), with constants that do not depend on $\mathsf G$.
 \end{proof}
 
 \begin{theorem}[Comparison of two families of laws for half-spaces]\label{thm:pp:halfspace-universality}
@@ -6578,7 +6612,7 @@ Choose $L$ so large that the second term is at most $\eta n/3$. For large $n$ th
         ProbabilityTheory.exists_forall_le_integral_log_max_halfspaces_of_measureReal_le,
         ProbabilityTheory.exists_forall_integral_log_max_halfspaces_le_of_integral_log_le,
         ProbabilityTheory.exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_of_moments,
-        ProbabilityTheory.exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_exp_of_abs_le}
+        ProbabilityTheory.exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_exp_of_hasSubgaussianMGF}
   \leanok
   \uses{thm:pp:concave-energy-universality, thm:pp:factor-replacement-product, thm:pp:truncated-concentration, lem:sg-tal:st-smooth-cutoff}
 Let $m,\alpha\in\mathbb R$ and $\eta>0$, and let $M\le\alpha n$. Let the entries of $x$ and of $y$ be independent with mean $0$, variance $1$ and third absolute moments at most $m$. For functions $u_j$ let $V_u(x)=\log\int\exp\big(\sum_ju_j(\sigma\cdot x_j/\sqrt n)\big)\,d\gamma$.
@@ -6592,7 +6626,7 @@ Let $m,\alpha\in\mathbb R$ and $\eta>0$, and let $M\le\alpha n$. Let the entries
 \[
  \mathbb EV_u(y)\le nf\quad\Longrightarrow\quad\mathbb E\log\max\big(e^{-\beta n},Z_t(x)\big)\le n(f+\eta).
 \]
-\item The bounds of Theorem~\ref{thm:pp:truncated-concentration} for the deviation from the mean hold for $X=\log\max(e^{-\beta n},Z_t(x))$ with $t_j\le\tau$ and $\beta\ge0$: a small probability for large $n$, and $2e^{-cn}$ for bounded entries.
+\item The bounds of Theorem~\ref{thm:pp:truncated-concentration} for the deviation from the mean hold for $X=\log\max(e^{-\beta n},Z_t(x))$ with $t_j\le\tau$ and $\beta\ge0$: a small probability for large $n$, and $2e^{-cn}$ for sub-Gaussian entries.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -6621,7 +6655,7 @@ By (1), the choice $a=An$ with large $A$, and then a small $p_0$, make the error
 \begin{theorem}[Hard constraints with a Gaussian confinement for rows with a general law]\label{thm:pp:general-hard-constraints}
   \lean{SpinGlasses.exists_forall_integral_log_max_hardPartition_mem_Icc,
         SpinGlasses.exists_forall_measureReal_hardPartition_le_of_moments,
-        SpinGlasses.exists_measureReal_hardPartition_le_exp_of_abs_le,
+        SpinGlasses.exists_measureReal_hardPartition_le_exp_of_hasSubgaussianMGF,
         ProbabilityTheory.measureReal_lt_exp_le_of_abs_log_max_sub_le,
         ProbabilityTheory.measureReal_exp_le_le_of_abs_log_max_sub_le}
   \leanok
@@ -6630,9 +6664,9 @@ Let $0<\kappa_0\le\kappa\le\kappa_1$, $M\le\alpha_0N$ with $\alpha_0<2$, $\tau\g
 \begin{enumerate}
 \item Let the third absolute moments of the entries be at most $m$. There is $\beta_0$ such that for every $\beta\ge\beta_0$ and all large $N$ the mean of $\frac1N\log\max(e^{-\beta N},Z)$ is at least $v-\varepsilon$ if $\tau_k\le\tau$ for all $k$, and at most $v+\varepsilon$ if $\tau_k\ge\tau$ for all $k$.
 \item Under the same hypotheses let $p>0$. For all large $N$, $\mathbb P(Z<e^{N(v-\varepsilon)})\le p$ if $\tau_k\le\tau$ for all $k$, and $\mathbb P(Z\ge e^{N(v+\varepsilon)})\le p$ if $\tau_k\ge\tau$ for all $k$.
-\item If the entries are at most $B$ in absolute value, then (2) holds for all $N$ with $Ke^{-N/K}$ in the place of $p$.
+\item If the entries are sub-Gaussian with the variance proxy $V$, then (2) holds for all $N$ with $Ke^{-N/K}$ in the place of $p$.
 \end{enumerate}
-The number $K$ and the lower bounds for $N$ depend only on $\kappa_0,\kappa_1,\alpha_0,\tau,\varepsilon$ and on $m$, $\beta$, $p$ or $B$.
+The number $K$ and the lower bounds for $N$ depend only on $\kappa_0,\kappa_1,\alpha_0,\tau,\varepsilon$ and on $m$, $\beta$, $p$ or $V$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -6642,30 +6676,30 @@ The vector $\sqrt{2\kappa}\,\sigma$ is standard Gaussian. So $Z=Z_t(x)$ in the n
 
 \emph{Upper bound.} Let $u\le0$ be a smooth concave penalty that vanishes on $[\tau,\infty)$ and whose mean free energy for Gaussian rows is at most the value for the hard constraint plus $\frac\varepsilon2$. Apply Theorem~\ref{thm:pp:halfspace-universality}(3) to $u_k(s)=u(s/\sqrt{2\kappa})$. The bounds of the $u_k$ do not depend on $\kappa\ge\kappa_0$.
 
-(2) The number $v$ is bounded below by some $-C$. Take $\beta\ge C+\varepsilon$ and $\beta\ge\beta_0$ for $\frac\varepsilon2$ in (1), and let $X=\log\max(e^{-\beta N},Z)$. If $Z<e^{N(v-\varepsilon)}$, then $X\le N(v-\varepsilon)$, and this differs from $\mathbb EX$ by at least $\frac{\varepsilon N}2$. If $\tau_k\ge\tau$, then $Z$ is at most its value for the thresholds $\tau$, and for these $Z\ge e^{N(v+\varepsilon)}$ implies that $X$ differs from its mean by at least $\frac{\varepsilon N}2$. Theorem~\ref{thm:pp:halfspace-universality}(4) bounds the probability of this. The proof of (3) is the same.
+(2) The number $v$ is bounded below by some $-C$. Take $\beta\ge C+\varepsilon$ and $\beta\ge\beta_0$ for $\frac\varepsilon2$ in (1), and let $X=\log\max(e^{-\beta N},Z)$. If $Z<e^{N(v-\varepsilon)}$, then $X\le N(v-\varepsilon)$, and this differs from $\mathbb EX$ by at least $\frac{\varepsilon N}2$. If $\tau_k\ge\tau$, then $Z$ is at most its value for the thresholds $\tau$, and for these $Z\ge e^{N(v+\varepsilon)}$ implies that $X$ differs from its mean by at least $\frac{\varepsilon N}2$. Theorem~\ref{thm:pp:halfspace-universality}(4) bounds the probability of this. The proof of (3) is the same, with $m=12e^{V/2}$. The finitely many small $N$ are covered by the choice of $K$.
 \end{proof}
 
 \begin{theorem}[The Gardner formula on the sphere for rows with a general law]\label{thm:pp:general-gardner-sphere}
   \lean{SpinGlasses.exists_forall_measureReal_gardnerVolume_le_of_moments,
-        SpinGlasses.exists_measureReal_gardnerVolume_le_exp_of_abs_le,
+        SpinGlasses.exists_measureReal_gardnerVolume_le_exp_of_hasSubgaussianMGF,
         SpinGlasses.exists_forall_measureReal_exp_neg_le_gardnerVolume_le_of_moments,
-        SpinGlasses.exists_measureReal_exp_neg_le_gardnerVolume_le_exp_of_abs_le}
+        SpinGlasses.exists_measureReal_exp_neg_le_gardnerVolume_le_exp_of_hasSubgaussianMGF}
   \leanok
-  \uses{thm:pp:general-hard-constraints, thm:sg-tal:gardner-transfer, thm:sg-tal:gardner-sphere-upper, def:sg-tal:gardner}
-Let $\tau\ge0$, let $\alpha(\tau)$ be the critical density and $\mathcal G$ the Gardner formula. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^N$ be independent with mean $0$ and variance $1$; their laws may differ. Let $V$ be the proportion of the points $u$ of the unit sphere with $u\cdot x_k\ge\tau_k$ for all $k\le M$.
+  \uses{thm:pp:general-hard-constraints, thm:sg-tal:gardner-transfer, lem:sg-tal:gardner-fewer-rows, def:sg-tal:gardner}
+Let $\tau\ge0$, let $\alpha(\tau)$ be the critical density and $\mathcal G$ the Gardner formula. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^N$ be independent with mean $0$ and variance $1$; their laws may differ. Let $\mathcal V$ be the proportion of the points $u$ of the unit sphere with $u\cdot x_k\ge\tau_k$ for all $k\le M$.
 \begin{enumerate}
-\item Let $\alpha_0<\alpha(\tau)$ and $\varepsilon,p>0$, and let the third absolute moments of the entries be at most $m$. For all large $N$ and $M\le\alpha_0N$, $\mathbb P(V<e^{N(\mathcal G(M/N,\tau)-\varepsilon)})\le p$ if $\tau_k\le\tau$ for all $k$, and $\mathbb P(V\ge e^{N(\mathcal G(M/N,\tau)+\varepsilon)})\le p$ if $\tau_k\ge\tau$ for all $k$.
-\item If the entries are at most $B$ in absolute value, for example random signs, then (1) holds for all $N$ with $Ke^{-N/K}$ in the place of $p$.
-\item Let $a\in\mathbb R$, $M\ge\alpha(\tau)N$ and $\tau_k\ge\tau$ for all $k$. Then $\mathbb P(V\ge e^{-aN})\le p$ for all large $N$ under the hypothesis of (1), and $\mathbb P(V\ge e^{-aN})\le Ke^{-N/K}$ for all $N$ under that of (2).
+\item Let $\alpha_0<\alpha(\tau)$ and $\varepsilon,p>0$, and let the third absolute moments of the entries be at most $m$. For all large $N$ and $M\le\alpha_0N$, $\mathbb P(\mathcal V<e^{N(\mathcal G(M/N,\tau)-\varepsilon)})\le p$ if $\tau_k\le\tau$ for all $k$, and $\mathbb P(\mathcal V\ge e^{N(\mathcal G(M/N,\tau)+\varepsilon)})\le p$ if $\tau_k\ge\tau$ for all $k$.
+\item If the entries are sub-Gaussian with the variance proxy $V$, then (1) holds for all $N$ with $Ke^{-N/K}$ in the place of $p$. For standard Gaussian entries and for random signs $V=1$, and for entries with $|x|\le B$ one can take $V=B^2$.
+\item Let $a\in\mathbb R$, $M\ge\alpha(\tau)N$ and $\tau_k\ge\tau$ for all $k$. Then $\mathbb P(\mathcal V\ge e^{-aN})\le p$ for all large $N$ under the hypothesis of (1), and $\mathbb P(\mathcal V\ge e^{-aN})\le Ke^{-N/K}$ for all $N$ under that of (2).
 \end{enumerate}
-The number $K$ and the lower bounds for $N$ do not depend on $M$, on the thresholds $\tau_k$ or on the laws of the entries, except through $m$ or $B$.
+The number $K$ and the lower bounds for $N$ do not depend on $M$, on the thresholds $\tau_k$ or on the laws of the entries, except through $m$ or $V$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:pp:general-hard-constraints, thm:sg-tal:gardner-transfer, thm:sg-tal:gardner-sphere-upper}
+  \uses{thm:pp:general-hard-constraints, thm:sg-tal:gardner-transfer, lem:sg-tal:gardner-fewer-rows}
 (1) and (2): Theorem~\ref{thm:sg-tal:gardner-transfer} holds for rows with any law. Its hypotheses are Theorem~\ref{thm:pp:general-hard-constraints}(2), with $p/3$ in the place of $p$, or Theorem~\ref{thm:pp:general-hard-constraints}(3), for $\kappa_0=\frac12$ and the numbers $\kappa_1$, $\varepsilon'$ of that theorem. In (2) the finitely many small $N$ are covered by the choice of $K$.
 
-(3) By the proof of Theorem~\ref{thm:sg-tal:gardner-sphere-upper}(2) there are $\alpha_0<\alpha(\tau)$ and, for large $N$, a number $m'\le\alpha_0N$ with $m'\le M$ such that $V\ge e^{-aN}$ implies that the volume for the first $m'$ rows is at least $e^{N(\mathcal G(m'/N,\tau)+1)}$. The first $m'$ rows satisfy the hypotheses of (1) or (2), which we apply with $\varepsilon=1$.
+(3) By Lemma~\ref{lem:sg-tal:gardner-fewer-rows} there are $\alpha_0<\alpha(\tau)$ and, for large $N$, a number $m'\le\alpha_0N$ with $m'\le M$ such that $\mathcal V\ge e^{-aN}$ implies that the volume for the first $m'$ rows is at least $e^{N(\mathcal G(m'/N,\tau)+1)}$. The first $m'$ rows satisfy the hypotheses of (1) or (2), which we apply with $\varepsilon=1$.
 \end{proof}
 
 \begin{remark}[Scope]\label{rem:pp:general-hard-constraints-scope}
@@ -6674,7 +6708,8 @@ The number $K$ and the lower bounds for $N$ do not depend on $M$, on the thresho
 \item The confinement has mean $0$ and the same variance for all coordinates. A mean that depends on the coordinate would need a version of Lemma~\ref{lem:pp:product-balls} for shifted laws.
 \item In Theorem~\ref{thm:pp:halfspace-universality}(3) the hypothesis is about the free energy of the penalties and not about $Z_t(y)$. The number $\beta_0$ depends on the bounds of the penalties. If the penalties were chosen for a given bound of $Z_t(y)$, they would depend on $\beta$.
 \item Talagrand proves the confined result for Gaussian rows in \emph{Mean Field Models for Spin Glasses}, Volume~II, Theorem~8.3.1, and treats random signs in Section~8.5.
-\item The number $K$ for bounded entries depends on $B$, and Gaussian entries are not bounded. So Theorem~\ref{thm:sg-tal:gardner-sphere} is not a special case of Theorem~\ref{thm:pp:general-gardner-sphere}. Both follow from Theorem~\ref{thm:sg-tal:gardner-transfer}.
+\item Standard Gaussian entries are sub-Gaussian with the variance proxy $1$. So Theorems~\ref{thm:sg-tal:gardner-sphere-upper} and~\ref{thm:sg-tal:gardner-sphere}, about Gaussian rows on the sphere, are special cases of Theorem~\ref{thm:pp:general-gardner-sphere}. The confined Theorem~\ref{thm:sg-tal:gardner-gaussian} is not a special case of Theorem~\ref{thm:pp:general-hard-constraints}, because it has an external field, and the proof of the latter uses it.
+\item The exponential bound needs a Gaussian tail of the fixed part $a\cdot z$ of a row at the distance $b$ of the order $\sqrt l$. For entries with $\mathbb P(|x|>b)$ of the order $e^{-b}$ our proof gives only a bound of the order $e^{-c\sqrt l}$. We do not claim that the exponential bound fails for such entries.
 \end{enumerate}
 \end{remark}
 

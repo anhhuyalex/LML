@@ -275,7 +275,7 @@ theorem exists_forall_integral_log_max_sub_log_max_prod_le_of_truncated {d θ δ
   refine h (u := fun _ t y => a t ⬝ᵥ y) hn
     (fun _ => (ha.comp measurable_fst).dotProduct measurable_snd) hb hb1 hbκ
     fun j G _ hG => hK ha ((hG _).trans ((div_le_iff₀' hb).2 hH1)) hg hgr (fun I hI => ?_) (hμ j)
-      (hμ1 j) (hμ2 j) (hμ3 j)
+      (hμ1 j) (fun i => (hμ2 j i).ge) (hμ3 j)
   have hgm (i : ι) : Measurable fun t => g i (a t i) :=
     (hg i).continuous.measurable.comp ((measurable_pi_apply i).comp ha)
   exact measureReal_prod_le_of_forall_measureReal_le (measurableSet_le

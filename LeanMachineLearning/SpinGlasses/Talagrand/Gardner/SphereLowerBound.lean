@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
-import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.RandomPatternSphere
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereUpperBound
 
@@ -19,9 +20,8 @@ volume, the proportion of the unit sphere with `τ k ≤ ⟪g k, u⟫` for all `
 `exp (N (gardnerFormula (M / N) τ - ε))`, outside an event of probability `K exp (-N / K)`. With
 the upper bound this proves Theorem 8.4.1 of Talagrand's book, the Gardner formula on the sphere.
 
-The proof combines the lower and upper bounds for the hard constraints under a Gaussian confinement
-(Theorem 8.3.1) with the comparison
-`exists_forall_measureReal_gardnerVolume_le_of_confined` of `SphereFromConfinement`.
+The lower bound is a special case of the theorem for independent sub-Gaussian entries in
+`RandomPatternSphere`.
 
 ## Main results
 
@@ -57,27 +57,12 @@ theorem exists_measureReal_gardnerVolume_lt_exp_le {τ α₀ ε : ℝ} (hτ : 0 
       (Measure.pi fun _ : Fin M => stdGaussian (ℝ^N)).real
           {g | gardnerVolume τ' g < Real.exp (N * (gardnerFormula (M / N) τ - ε))} ≤
         K * Real.exp (-N / K) := by
-  have hα2 : α₀ < 2 := hα₀.trans_le (gardnerCriticalDensity_le_two hτ)
-  obtain ⟨κ₁, ε', N₀, hε', hS⟩ := exists_forall_measureReal_gardnerVolume_le_of_confined hτ hα₀ hε
-  obtain ⟨K₁, hK₁, hlow⟩ := exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le
-    (κ₁ := κ₁) (h₀ := 0) one_half_pos hα2 hτ hε'
-  obtain ⟨K₂, hK₂, hup⟩ := exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le
-    (κ₁ := κ₁) (h₀ := 0) one_half_pos hα2 hτ hε'
-  obtain ⟨K, hK, hlarge⟩ :=
-    Real.exists_forall_le_mul_exp_neg_div_of_lt N₀ (add_pos hK₁ (add_pos hK₂ hK₂))
-  refine ⟨K, hK, fun N M hM τ' hτ' => hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_⟩
-  rw [← (measurePreserving_toLp_fst N M).measureReal_preimage
+  obtain ⟨K, hK, h⟩ := exists_measureReal_gardnerVolume_le_exp_of_hasSubgaussianMGF 1 hτ hα₀ hε
+  refine ⟨K, hK, fun N M hM τ' hτ' => ?_⟩
+  rw [← (measurePreserving_toLp_pi_gaussianReal N M).measureReal_preimage
     (measurableSet_lt (measurable_gardnerVolume τ') measurable_const).nullMeasurableSet]
-  refine ((hS N M (Nat.cast_lt.1 hN).le hM (X := Prod.fst) (fun κ q₀ ρ₀ hκ hκ' hq hqρ hcq hcρ =>
-    ⟨?_, ?_⟩) τ').1 hτ').trans (b := K₁ * Real.exp (-N / K₁) + 2 * (K₂ * Real.exp (-N / K₂))) ?_
-  · simpa only [zero_mul, Real.exp_zero, setIntegral_const, smul_eq_mul, mul_one] using
-      hlow N M κ 0 q₀ ρ₀ hκ hκ' abs_zero.le hM hq hqρ hcq hcρ (fun _ => τ) (fun _ => le_rfl) _ rfl
-  · simpa only [zero_mul, Real.exp_zero, setIntegral_const, smul_eq_mul, mul_one] using
-      hup N M κ 0 q₀ ρ₀ hκ hκ' abs_zero.le hM hq hqρ hcq hcρ (fun _ => τ) (fun _ => le_rfl) _ rfl
-  · rw [two_mul]
-    exact (add_le_add le_rfl (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₂ hK₂
-      N.cast_nonneg)).trans
-        (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₁ (add_pos hK₂ hK₂) N.cast_nonneg)
+  exact (h N M hM (fun _ _ => gaussianReal 0 1) (fun _ _ => hasSubgaussianMGF_id_gaussianReal 1)
+    (fun _ _ => integral_sq_gaussianReal_zero_one) τ').1 hτ'
 
 /-- **The Gardner formula on the sphere** (Shcherbina and Tirozzi, Theorem 3; Talagrand, Theorem
 8.4.1, (8.76)). Let `0 ≤ τ`, let `α₀` be less than the critical density of `τ`, and let `ε > 0`.

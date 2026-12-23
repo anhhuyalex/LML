@@ -18,6 +18,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyLim
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalLowerBound
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # Hard constraints with random patterns that are not Gaussian
@@ -38,8 +39,8 @@ The proof uses the results for Gaussian patterns and the universality of the gen
 
 * `SpinGlasses.exists_forall_integral_log_max_hardPartition_mem_Icc`: the bounds in mean.
 * `SpinGlasses.exists_forall_measureReal_hardPartition_le_of_moments`: the bounds in probability.
-* `SpinGlasses.exists_measureReal_hardPartition_le_exp_of_abs_le`: the bounds outside events of
-  exponentially small probability, for bounded entries.
+* `SpinGlasses.exists_measureReal_hardPartition_le_exp_of_hasSubgaussianMGF`: the bounds outside
+  events of exponentially small probability, for sub-Gaussian entries.
 
 ## References
 
@@ -439,22 +440,23 @@ theorem exists_forall_measureReal_hardPartition_le_of_moments {κ₀ κ₁ α₀
     fun t X ht hX => hdev (by rw [Fintype.card_fin]; exact (le_max_right _ _).trans hN)
       (by simpa only [Fintype.card_fin] using hM) hμ hμ1 hμ2 hμ3 ht hX
 
-/-- **The hard constraints with random bounded patterns, with exponentially small errors.** Let the
-entries of the patterns `x k` be independent with mean `0` and variance `1`, and at most `B` in
-absolute value, for example random signs. Then the two bounds of
-`exists_forall_measureReal_hardPartition_le_of_moments` hold for all `N`, with probabilities of at
-most `K exp (-N / K)` for the exceptional events. The constant `K` depends only on `κ₀`, `κ₁`, `α₀`,
-`τ`, `ε` and `B`. This is Theorem 8.3.1 of Talagrand's book for patterns that are not Gaussian. -/
-theorem exists_measureReal_hardPartition_le_exp_of_abs_le {κ₀ κ₁ α₀ τ ε B : ℝ} (hκ₀ : 0 < κ₀)
-    (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) (hB : 0 < B) :
+/-- **The hard constraints with random sub-Gaussian patterns, with exponentially small errors.** Let
+the entries of the patterns `x k` be independent and sub-Gaussian with variance proxy `V`, so that
+their mean is `0`, and let their variance be `1`. By Hoeffding's lemma this holds with `V = B ^ 2`
+for entries in `[-B, B]` of mean `0` and variance `1`, for example random signs. Then the two bounds
+of `exists_forall_measureReal_hardPartition_le_of_moments` hold for all `N`, with probabilities of
+at most `K exp (-N / K)` for the exceptional events. The constant `K` depends only on `κ₀`, `κ₁`,
+`α₀`, `τ`, `ε` and `V`. This is Theorem 8.3.1 of Talagrand's book for patterns that are not
+Gaussian. -/
+theorem exists_measureReal_hardPartition_le_exp_of_hasSubgaussianMGF {κ₀ κ₁ α₀ τ ε : ℝ}
+    (V : ℝ≥0) (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) (hε : 0 < ε) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ q₀ ρ₀ : ℝ), κ₀ ≤ κ → κ ≤ κ₁ → (M : ℝ) ≤ α₀ * N → 0 ≤ q₀ →
       q₀ < ρ₀ →
       HasDerivWithinAt (fun q => shcherbinaTirozziHardFunctional (M / N) κ 0 τ q ρ₀) 0
         (Ici 0) q₀ →
       HasDerivAt (fun ρ => shcherbinaTirozziHardFunctional (M / N) κ 0 τ q₀ ρ) 0 ρ₀ →
       ∀ (μ : Fin M → Fin N → Measure ℝ) [∀ k i, IsProbabilityMeasure (μ k i)],
-      (∀ k i, ∀ᵐ x ∂μ k i, |x| ≤ B) → (∀ k i, ∫ x, x ∂μ k i = 0) →
-      (∀ k i, ∫ x, x ^ 2 ∂μ k i = 1) →
+      (∀ k i, HasSubgaussianMGF id V (μ k i)) → (∀ k i, ∫ x, x ^ 2 ∂μ k i = 1) →
       ∀ τ' : Fin M → ℝ,
       ((∀ k, τ' k ≤ τ) → (Measure.pi fun k => Measure.pi (μ k)).real
         {x | ((stdGaussian (ℝ^N)).map fun y => (√(2 * κ))⁻¹ • y).real
@@ -467,31 +469,29 @@ theorem exists_measureReal_hardPartition_le_exp_of_abs_le {κ₀ κ₁ α₀ τ 
           ((stdGaussian (ℝ^N)).map fun y => (√(2 * κ))⁻¹ • y).real
             {σ : ℝ^N | ∀ k, τ' k ≤ (√N)⁻¹ * ∑ i, x k i * σ i}} ≤ K * Real.exp (-N / K)) := by
   obtain ⟨β, hβ, N₀, h⟩ := exists_forall_measureReal_hardPartition_le_of_deviation (κ₁ := κ₁)
-    (B ^ 3) hκ₀ hα₀ hτ hε
+    (12 * Real.exp (V / 2)) hκ₀ hα₀ hτ hε
   obtain ⟨c, hc, hdev⟩ :=
-    exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_exp_of_abs_le
-      (√(2 * κ₁) * τ) α₀ hB hβ (half_pos hε)
-  refine ⟨max (max 2 c⁻¹) (max (Real.exp 1) N₀), by positivity, ?_⟩
-  intro N M κ q₀ ρ₀ hκ hκ' hM hq₀ hqρ hcq hcρ μ _ hμB hμ1 hμ2 τ'
-  rcases le_or_gt N N₀ with hN | hN
-  · have h1 := Real.one_le_mul_exp_neg_div ((le_max_left (Real.exp 1) (N₀ : ℝ)).trans
-      (le_max_right (max 2 c⁻¹) _)) ((Nat.cast_le (α := ℝ).2 hN).trans
-        ((le_max_right (Real.exp 1) (N₀ : ℝ)).trans (le_max_right (max 2 c⁻¹) _)))
-    exact ⟨fun _ => measureReal_le_one.trans h1, fun _ => measureReal_le_one.trans h1⟩
-  have hB3 (k : Fin M) (i : Fin N) : ∀ᵐ x ∂μ k i, |x| ^ 3 ≤ B ^ 3 := (hμB k i).mono fun x hx =>
-    pow_le_pow_left₀ (abs_nonneg _) hx 3
-  have hi (k : Fin M) (i : Fin N) : Integrable (fun x => |x| ^ 3) (μ k i) :=
-    .of_bound (by fun_prop) (B ^ 3) ((hB3 k i).mono fun x hx => by
-      rwa [Real.norm_of_nonneg (by positivity)])
-  refine h N M κ q₀ ρ₀ hN.le hκ hκ' hM hq₀ hqρ hcq hcρ μ hi hμ1 hμ2 (fun k i =>
-    (integral_mono_ae (hi k i) (integrable_const _) (hB3 k i)).trans_eq (by simp)) _
-    (fun t X ht hX => (hdev (by simpa only [Fintype.card_fin] using hM) hμB hμ1
-      (fun k i => by rw [hμ2]; norm_num) ht hX).trans ?_) τ'
-  rw [Fintype.card_fin]
-  refine le_trans (mul_le_mul (le_max_left 2 c⁻¹) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
-    (by positivity)) (Real.mul_exp_neg_div_le_mul_exp_neg_div (by positivity) (le_max_left _ _)
-      N.cast_nonneg)
-  rw [neg_div, neg_le_neg_iff, div_eq_inv_mul]
-  exact mul_le_mul_of_nonneg_right (inv_le_of_inv_le₀ hc (le_max_right _ _)) N.cast_nonneg
+    exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_exp_of_hasSubgaussianMGF V
+      (√(2 * κ₁) * τ) α₀ one_pos hβ (half_pos hε)
+  obtain ⟨K, hK, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt N₀
+    (by positivity : 0 < max 2 c⁻¹)
+  refine ⟨K, hK, ?_⟩
+  intro N M κ q₀ ρ₀ hκ hκ' hM hq₀ hqρ hcq hcρ μ _ hμ hμ2 τ'
+  have hμ3 (k : Fin M) (i : Fin N) := (hμ k i).integral_pow_abs_le 3 1
+  have key (hN : (N₀ : ℝ) < N) := h N M κ q₀ ρ₀ (Nat.cast_lt.1 hN).le hκ hκ' hM hq₀ hqρ hcq hcρ μ
+    (fun k i => (hμ3 k i).1) (fun k i => (hμ k i).integral_eq_zero) hμ2 (fun k i => by
+      have h := (hμ3 k i).2
+      norm_num [Nat.factorial] at h
+      exact h) (max 2 c⁻¹ * Real.exp (-N / max 2 c⁻¹))
+    (fun t X ht hX => (hdev (by simpa only [Fintype.card_fin] using hM) hμ
+      (fun k i => (hμ2 k i).ge) ht hX).trans (by
+        rw [Fintype.card_fin]
+        refine mul_le_mul (le_max_left 2 c⁻¹) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
+          (by positivity)
+        rw [neg_div, neg_le_neg_iff, div_eq_inv_mul]
+        exact mul_le_mul_of_nonneg_right (inv_le_of_inv_le₀ hc (le_max_right _ _))
+          N.cast_nonneg)) τ'
+  exact ⟨fun hτ' => hlarge N _ N.cast_nonneg measureReal_le_one fun hN => (key hN).1 hτ',
+    fun hτ' => hlarge N _ N.cast_nonneg measureReal_le_one fun hN => (key hN).2 hτ'⟩
 
 end SpinGlasses

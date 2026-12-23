@@ -7029,12 +7029,28 @@ Finally $v(\kappa+2s)+\kappa+2s\ge v(\kappa)+\kappa=\mathcal G(\alpha,\tau)$ by 
 $\rho_0(\kappa)=1$ and Lemma~\ref{lem:sg-tal:gardner-formula}, and $\kappa$ is bounded on $[0,\alpha_0]$.
 \end{proof}
 
+\begin{lemma}[From the critical density to fewer rows]\label{lem:sg-tal:gardner-fewer-rows}
+  \lean{SpinGlasses.exists_forall_exp_le_gardnerVolume_comp_castLE}
+  \leanok
+  \uses{lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
+Let $\tau\ge0$ and $a\in\mathbb R$. There are $\alpha_0<\alpha(\tau)$ and $N_0$ such that for $N\ge N_0$ and $M\ge\alpha(\tau)N$
+there is a number $m\le\min(M,\alpha_0N)$ with the following property, for all rows $x_1,\dots,x_M$ and all thresholds. If
+$V_t(x)\ge e^{-aN}$, then the volume for the first $m$ rows is at least $e^{N(\mathcal G(m/N,\tau)+1)}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
+Choose $0\le\alpha_1<\alpha(\tau)$ with $\mathcal G(\alpha_1,\tau)\le-a-1$, and let $m=\lceil\alpha_1N\rceil$. For large $N$ we have
+$m\le M$ and $m\le\alpha_0N$ with $\alpha_0=\frac12(\alpha_1+\alpha(\tau))$. Fewer constraints can only increase the volume. As
+$\mathcal G(\cdot,\tau)$ is nonincreasing, $\mathcal G(m/N,\tau)+1\le-a$. So the volume for the first $m$ rows is at least
+$e^{-aN}\ge e^{N(\mathcal G(m/N,\tau)+1)}$.
+\end{proof}
+
 \begin{theorem}[The Gardner volume: upper bounds]\label{thm:sg-tal:gardner-sphere-upper}
   \lean{SpinGlasses.exists_measureReal_exp_le_gardnerVolume_le,
-        SpinGlasses.exists_forall_exp_le_gardnerVolume_comp_castLE,
         SpinGlasses.exists_measureReal_exp_neg_le_gardnerVolume_le}
   \leanok
-  \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-transfer, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
+  \uses{thm:pp:general-gardner-sphere}
 \talsource{Vol.~II, Theorem~8.4.1: Eq.~(8.76), upper half, and Eq.~(8.78)}
 Let $\tau\ge0$ and let all thresholds satisfy $t_k\ge\tau$.
 \begin{enumerate}
@@ -7048,22 +7064,16 @@ $M\ge\alpha(\tau)N$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-transfer, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
-(1) For large $N$ this is Theorem~\ref{thm:sg-tal:gardner-transfer}(1) with the bound of
-Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. The finitely many small $N$ are covered by the choice of $K$.
-
-(2) Choose $0\le\alpha_1<\alpha(\tau)$ with $\mathcal G(\alpha_1,\tau)\le-a-1$, and let $m=\lceil\alpha_1N\rceil$. For large $N$ we have
-$m\le M$ and $m\le\frac12(\alpha_1+\alpha(\tau))N$. Keep only the first $m$ constraints; this can only increase the volume. As
-$\mathcal G(\cdot,\tau)$ is nonincreasing, $\mathcal G(m/N,\tau)+1\le-a$. So for any rows, if the volume of all $M$ constraints is at
-least $e^{-aN}$, then that of the first $m$ is at least $e^{N(\mathcal G(m/N,\tau)+1)}$. Apply (1) with $\varepsilon=1$ to the first
-$m$ rows.
+  \uses{thm:pp:general-gardner-sphere}
+A standard Gaussian variable is sub-Gaussian with the variance proxy $1$ and has variance $1$. So (1) is
+Theorem~\ref{thm:pp:general-gardner-sphere}(2) for standard Gaussian entries, and (2) is part (3) of the same theorem.
 \end{proof}
 
 \begin{theorem}[The Gardner formula on the sphere]\label{thm:sg-tal:gardner-sphere}
   \lean{SpinGlasses.exists_measureReal_gardnerVolume_lt_exp_le,
         SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le}
   \leanok
-  \uses{thm:sg-tal:gardner-gaussian, thm:sg-tal:gardner-sphere-upper, thm:sg-tal:gardner-transfer}
+  \uses{thm:pp:general-gardner-sphere, thm:sg-tal:gardner-sphere-upper}
 \talsource{Vol.~II, Theorem~8.4.1, Eq.~(8.76)}
 Let $\tau\ge0$, $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$. There is $K$, depending only on these numbers, such that for all
 $N$ and $M\le\alpha_0N$ the Gardner volume $V=V_{(\tau,\dots,\tau)}(g)$ satisfies
@@ -7074,10 +7084,9 @@ The lower bound holds for all thresholds $t_k\le\tau$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:gardner-gaussian, thm:sg-tal:gardner-sphere-upper, thm:sg-tal:gardner-transfer}
-The upper bound is Theorem~\ref{thm:sg-tal:gardner-sphere-upper}. For large $N$ the lower bound is
-Theorem~\ref{thm:sg-tal:gardner-transfer}(2), where $p$ and $p'$ are the bounds $Ke^{-N/K}$ of
-Theorem~\ref{thm:sg-tal:gardner-gaussian} for $\kappa_0=\frac12$. The finitely many small $N$ are covered by the choice of $K$.
+  \uses{thm:pp:general-gardner-sphere, thm:sg-tal:gardner-sphere-upper}
+The upper bound is Theorem~\ref{thm:sg-tal:gardner-sphere-upper}(1). The lower bound is
+Theorem~\ref{thm:pp:general-gardner-sphere}(2) for standard Gaussian entries, which are sub-Gaussian with the variance proxy $1$.
 \end{proof}
 
 \begin{theorem}[Above the critical density the sphere is missed]\label{thm:sg-tal:gardner-empty}
@@ -7189,7 +7198,7 @@ $g_k\mapsto-g_k$ of the constraints, which is lost for $\tau\ne0$.
   $Ke^{-N/K}$.
 \item \emph{External field.} The book states Theorem~8.3.1 with $h$, and proves it for $h=0$. The proof here covers $|h|\le h_0$. The
   book writes $h\le h_0$; it means $|h|\le h_0$, as in Theorem~3.3.2.
-\item \emph{Thresholds.} They may depend on $k$ in the one-sided bounds.
+\item \emph{Thresholds.} They may depend on $k$ in the one-sided bounds. For $\alpha_0<1$ they can also have any sign (Theorem~\ref{thm:sg-tal:gardner-sphere-any-sign}).
 \item \emph{Route.} For the lower half of (8.38), the book compares soft and hard constraints one at a time, with
   Theorem~8.2.7 on random half-spaces. Here Gordon's inequality gives solutions with room, and convexity repairs small
   violations. The passage from (8.38) to the sphere follows the book: the confinement $\kappa(\alpha)$ for the upper bound, and three
@@ -7967,6 +7976,7 @@ Finally $f(1)=\sqrt\alpha\,\|(\kappa-S)_+\|_2>0$ and $f(-1)=\sqrt\alpha\,\|(\kap
         ProbabilityTheory.uniformSphereMeasure_mul_volume_le,
         ProbabilityTheory.volume_inter_norm_le,
         ProbabilityTheory.volume_norm_preimage_Icc,
+        ProbabilityTheory.ofReal_mul_volume_closedBall_le_volume_shell,
         MeasureTheory.volume_eq_lintegral_volume_orthogonal}
   \leanok
 Let $E$ be a Euclidean space of positive dimension $d$, and $\sigma$ the uniform probability measure on its unit sphere. Let $T$ be a Borel set of the
@@ -7974,14 +7984,15 @@ sphere, $A\subset E$, and $R$ a bounded Borel set of real numbers.
 \begin{enumerate}
 \item If $su\in A$ for all $u\in T$ and $s\in R$, then $\sigma(T)\,\mathrm{vol}\{\|z\|\in R\}\le\mathrm{vol}(A\cap\{\|z\|\in R\})$.
 \item If $su\in A$ with $s\in R$ and $\|u\|=1$ implies $u\in T$, then $\mathrm{vol}(A\cap\{\|z\|\in R\})\le\sigma(T)\,\mathrm{vol}\{\|z\|\in R\}$.
-\item For $0\le r\le r'$, $\mathrm{vol}\{r\le\|z\|\le r'\}=(r'^d-r^d)\,\mathrm{vol}\{\|z\|<1\}$.
+\item For $0\le r\le r'$, $\mathrm{vol}\{r\le\|z\|\le r'\}=(r'^d-r^d)\,\mathrm{vol}\{\|z\|<1\}$. In particular
+$\mathrm{vol}\{1-\delta\le\|z\|\le1\}\ge\delta\,\mathrm{vol}\{\|z\|\le1\}$ for $0\le\delta\le1$.
 \item For a unit vector $e$ and a Borel set $B$, $\mathrm{vol}(B)=\int_{\mathbb R}\mathrm{vol}\{y\in e^\perp:xe+y\in B\}\,dx$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
 For the uniform law on a ball, the direction and the norm are independent, and the direction has the law $\sigma$. This gives (1) and (2). Part (3) is the scaling
-of the volume of balls. For (4), $(x,y)\mapsto xe+y$ is an isometry from $\mathbb R\times e^\perp$ to $E$; use Fubini's theorem.
+of the volume of balls, and $(1-\delta)^d\le1-\delta$. For (4), $(x,y)\mapsto xe+y$ is an isometry from $\mathbb R\times e^\perp$ to $E$; use Fubini's theorem.
 \end{proof}
 
 \begin{theorem}[From volumes in balls to the sphere at a fixed overlap]\label{thm:sg-tal:st-sphere-slices}
@@ -8074,7 +8085,8 @@ It is \emph{asymptotically likely} if $P_i\{\omega:(i,\omega)\notin A\}\to0$ alo
         ProbabilityTheory.tendsto_exponentiallyLikely_map,
         ProbabilityTheory.tendsto_asymptoticallyLikely_map,
         ProbabilityTheory.neBot_asymptoticallyLikely, ProbabilityTheory.neBot_exponentiallyLikely,
-        ProbabilityTheory.eventually_fst_exponentiallyLikely_iff}
+        ProbabilityTheory.eventually_fst_exponentiallyLikely_iff,
+        ProbabilityTheory.mem_exponentiallyLikely_of_forall_ultrafilter}
   \leanok
   \uses{def:sg-tal:exponentially-likely}
 \begin{enumerate}
@@ -8090,6 +8102,8 @@ So limits of measurable functions $X_i(x,y)$ can be proved by conditioning on $x
 then $X_i$ has the same limit along those of the image measures $(\varphi_i)_*P_i$, and conversely. The same holds for asymptotically likely events.
 \item Let all $P_i$ be probability measures, let $n_i\to\infty$, and let $l$ be nontrivial. Then exponentially likely sets are not empty. An event that depends only
 on $i$ is exponentially likely if and only if it holds for all $i$ in a set of $l$.
+\item An event is exponentially likely along $l$ if it is exponentially likely along every ultrafilter finer than $l$. The constants for the ultrafilters
+can be different.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -8101,6 +8115,9 @@ $P_i\otimes Q_i(A_i^c)\le P_i(B_i)+Ke^{-n_i/K}$.
 (5) The probability of a measurable set under $(\varphi_i)_*P_i$ is the probability of its preimage. (6) The empty set is not asymptotically likely, because
 $P_i(\Omega_i)=1$ does not tend to $0$. If $p(i)$ fails for the $i$ in a set that meets every set of $l$, restrict $l$ to these $i$. Then $\{p\}$ and its complement are both
 exponentially likely for the restricted filter, so the empty set is, which was excluded.
+
+The last part: if the event is not exponentially likely along $l$, then for every $K\in\mathbb N$ the set $B_K$ of the indices for which the bound with $K$ fails meets
+every set of $l$. The sets $B_K$ decrease in $K$. So some ultrafilter finer than $l$ contains all $B_K$, and the event is not exponentially likely along it.
 \end{proof}
 
 \begin{lemma}[The mean squared positive part of a Gaussian variable]\label{lem:sg-tal:gaussian-positive-part}
@@ -8190,7 +8207,8 @@ every continuous $f:X\to\mathbb R$ with $|f|\le C(1+w)$ for some $C$.
         MeasureTheory.tendstoWithGrowth_const, MeasureTheory.tendstoWithGrowth_map,
         MeasureTheory.TendstoWithGrowth.max_sq,
         MeasureTheory.tendstoWithGrowth_map_truncation,
-        MeasureTheory.tendsto_integral_sq_sub_truncation}
+        MeasureTheory.tendsto_integral_sq_sub_truncation,
+        MeasureTheory.exists_tendstoWithGrowth_of_isCompact}
   \leanok
   \uses{def:sg-tal:tendsto-with-growth}
 \begin{enumerate}
@@ -8200,13 +8218,16 @@ every continuous $f:X\to\mathbb R$ with $|f|\le C(1+w)$ for some $C$.
 $1+w'(\varphi_i(x))\le K(1+w(x))$ for all $i$ in a set of the filter, then $(\varphi_i)_*\nu\to\varphi_*\nu$ with the growth $w'$.
 \item Let $\nu$ be a finite measure on $\mathbb R$ with $\int t^2\,d\nu<\infty$, and let $[t]_L=\max(-L,\min(L,t))$. As $L\to\infty$, the images of $\nu$ under $t\mapsto[t]_L$ converge to $\nu$ with
 the growth $t^2$, and $\int(t-[t]_L)^2\,d\nu\to0$.
+\item Let $X$ be Hausdorff, let $S\subset X$ be compact, and let the measures $\nu_i$ be zero outside $S$ and have masses at most $C$. Then they converge along every ultrafilter,
+with every growth, to a measure with the same two properties.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{def:sg-tal:tendsto-with-growth}
 (1) Use the function $1$, and $|f|\le C(1+w_1)\le CK(1+w)$. (2) The function $f\circ\varphi$ is continuous and has growth $w$. (3) and (4) are dominated convergence; in (4),
-$[t]_L^2\le t^2$ and $(t-[t]_L)^2\le t^2$.
+$[t]_L^2\le t^2$ and $(t-[t]_L)^2\le t^2$. (5) The measures of mass at most $C$ on a compact space are a compact set for the weak convergence, and continuous functions are
+bounded on $S$.
 \end{proof}
 
 \begin{lemma}[Continuity in the law of the thresholds]\label{lem:sg-tal:st-hard-infimum-limit}
@@ -8398,6 +8419,100 @@ $V_\nu(\rho)+c_0$, and they are finite for large $L$.
 \emph{Step 3: $V_\nu(\rho)=-\infty$.} Let $c\in\mathbb R$. The function $V_\nu$ is continuous and monotone with values in $[-\infty,\infty)$ and tends to $\infty$. So there is $\rho^*\ge\rho$ with
 $-\infty<V_\nu(\rho^*)<c$. By Step 2 the rate of $v(\tau,\rho)\le v(\tau,\rho^*)$ is at most $c+c_0$.
 \end{proof}
+
+\subsection*{The Gardner formula for thresholds of any sign}
+
+Theorem~\ref{thm:sg-tal:gardner-sphere} gives the volume of the solutions on the sphere for one threshold $\tau\ge0$. Its proof moves solutions outward, which is not possible for $\tau<0$.
+At a density below one there is another argument, and it does not depend on the signs of the thresholds. In this part the sphere is in a space of dimension $n_i$.
+
+\begin{theorem}[The rate on the sphere for a law of thresholds]\label{thm:sg-tal:gardner-sphere-law}
+  \lean{SpinGlasses.tendsto_log_uniformSphereMeasure_forall_le_inner}
+  \leanok
+  \uses{def:sg-tal:st-hard-infimum, def:sg-tal:tendsto-with-growth, def:sg-tal:exponentially-likely}
+Let $n_i\to\infty$, and let $\tau_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{\tau_{i,k}}\to\nu$ with the growth $t^2$, where $\nu$ has mass less than $1$ and
+$\int t^2\,d\nu<\infty$. Let $F_i$ be a Euclidean space of dimension $n_i$ with the uniform probability measure $\sigma$ on its unit sphere, and let $G_{i,k}$ be independent standard Gaussian
+vectors in $F_i$. Then
+\[
+\frac1{n_i}\log\sigma\bigl\{u\in F_i:\ \|u\|=1,\ \langle G_{i,k},u\rangle\ge\tau_{i,k}\ \forall k\le M_i\bigr\}\ \to\ V_\nu(1)
+\]
+with exponentially small errors. The limit can be $-\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-ball-rate, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:st-hard-infimum-limit, lem:sg-tal:tendsto-with-growth, lem:sg-tal:exponential-rates, lem:sg-tal:shells-slices, lem:sg-tal:exponentially-likely}
+Let $n=n_i$, let $A$ be the set in the theorem, let $b$ be the volume of the unit ball, and let $v(\tau,\rho)$ be the volume of the points $y$ with $\langle G_{i,k},y\rangle\ge\tau_k$ for all $k$ and
+$\|y\|^2\le\rho$. For real $\delta$ let $\tau^\delta_k=\tau_k+\delta|\tau_k|$, and let $\nu^\delta$ be the image of $\nu$ under $t\mapsto t+\delta|t|$. The empirical measures of $\tau^\delta$ converge
+to $\nu^\delta$. By Theorem~\ref{thm:sg-tal:st-ball-rate} the rate of $n^{n/2}v(\tau^\delta,\rho)$ is $V_{\nu^\delta}(\rho)+c_0$, and without constraints it gives the rate $c_0$ for $n^{n/2}b$. By
+Lemma~\ref{lem:sg-tal:st-hard-infimum-limit}, $V_{\nu^\delta}(1)\to V_\nu(1)$ as $\delta\to0$.
+
+\emph{Upper bound.} Let $0<\delta<1$. If $1-\delta\le s\le1$ and $x\ge t$, then $sx\ge t-\delta|t|$. So Lemma~\ref{lem:sg-tal:shells-slices}(1) and (3) give $\delta\,\sigma(A)\,b\le v(\tau^{-\delta},1)$, and
+the rate of $\sigma(A)$ is at most $V_{\nu^{-\delta}}(1)$.
+
+\emph{Lower bound.} If $1-\delta\le s\le1$ and $sx\ge t+\delta|t|$, then $x\ge t$. So Lemma~\ref{lem:sg-tal:shells-slices}(2) gives
+\[
+v(\tau^\delta,1)\le\sigma(A)\,b+v\bigl(\tau^\delta,(1-\delta)^2\bigr).
+\]
+If $V_{\nu^\delta}(1)>-\infty$, then $V_{\nu^\delta}((1-\delta)^2)<V_{\nu^\delta}(1)$ by Lemma~\ref{lem:sg-tal:st-hard-infimum-radius}. So the last term can be dropped by
+Lemma~\ref{lem:sg-tal:exponential-rates}(3), and the rate of $\sigma(A)$ is at least $V_{\nu^\delta}(1)$. Let $\delta\to0$.
+\end{proof}
+
+\begin{theorem}[The Gardner volume for bounded thresholds, with one constant]\label{thm:sg-tal:gardner-sphere-bounded}
+  \lean{SpinGlasses.exists_measureReal_not_exp_le_gardnerVolume_le_exp}
+  \leanok
+  \uses{def:sg-tal:gardner, def:sg-tal:st-hard-infimum}
+Let $\alpha_0<1$, $b<1$, $L\in\mathbb R$ and $\varepsilon>0$. There is $K>0$ such that the following holds for all $N$, all $M\le\alpha_0N$ and all $t\in\mathbb R^M$ with $|t_k|\le L$ and
+$\frac1N\sum_k\mathbb E(t_k+z)_+^2\le b$. Let $\nu=\frac1N\sum_k\delta_{t_k}$. Then
+\[
+\mathbb P\Bigl(e^{N(V_\nu(1)-\varepsilon)}\le V_t(g)\le e^{N(V_\nu(1)+\varepsilon)}\Bigr)\ge1-Ke^{-N/K}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:gardner-sphere-law, lem:sg-tal:exponentially-likely, lem:sg-tal:tendsto-with-growth, lem:sg-tal:st-hard-infimum, lem:sg-tal:st-hard-infimum-limit}
+Use the triples $(N,M,t)$ as indices, with $N\to\infty$. By Lemma~\ref{lem:sg-tal:exponentially-likely} it is enough to prove that the event is exponentially likely along every ultrafilter. Along an
+ultrafilter the measures $\nu$ converge to a measure $\nu_\infty$ on $[-L,L]$ of mass at most $\max(\alpha_0,0)$, by Lemma~\ref{lem:sg-tal:tendsto-with-growth}(5). The function $e$ of
+Lemma~\ref{lem:sg-tal:st-hard-infimum} for $\nu_\infty$ satisfies $e(1)\le b<1$, so $V_{\nu_\infty}(1)>-\infty$. By Theorem~\ref{thm:sg-tal:gardner-sphere-law} the rate of $V_t(g)$ is $V_{\nu_\infty}(1)$,
+and $V_\nu(1)\to V_{\nu_\infty}(1)$ by Lemma~\ref{lem:sg-tal:st-hard-infimum-limit}.
+\end{proof}
+
+\begin{theorem}[The Gardner formula for a threshold of any sign]\label{thm:sg-tal:gardner-sphere-any-sign}
+  \lean{SpinGlasses.coe_gardnerFormula_eq_thresholdLawHardInf,
+        SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_one}
+  \leanok
+  \uses{def:sg-tal:gardner, def:sg-tal:st-hard-infimum}
+Let $\tau\in\mathbb R$.
+\begin{enumerate}
+\item If $0\le\alpha<\alpha(\tau)$, then $\mathcal G(\alpha,\tau)=V_{\alpha\delta_\tau}(1)$, and this number is finite.
+\item Let $\alpha_0<1$, $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$. There is $K$, depending only on $\tau,\alpha_0,\varepsilon$, such that for all $N$ and $M\le\alpha_0N$ the Gardner volume
+$V=V_{(\tau,\dots,\tau)}(g)$ satisfies
+\[
+\mathbb P\Bigl(e^{N(\mathcal G(M/N,\tau)-\varepsilon)}\le V<e^{N(\mathcal G(M/N,\tau)+\varepsilon)}\Bigr)\ge1-Ke^{-N/K}.
+\]
+\end{enumerate}
+For $\tau\le0$ we have $\alpha(\tau)\ge2$, so $\alpha_0<1$ is the only condition.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:gardner-sphere-bounded, lem:sg-tal:st-hard-infimum}
+(1) The functions of $q$ in the two infima are equal. For $\nu=\alpha\delta_\tau$ the function $e$ of Lemma~\ref{lem:sg-tal:st-hard-infimum} satisfies $e(1)=\alpha/\alpha(\tau)<1$, so the infimum is finite.
+(2) Use Theorem~\ref{thm:sg-tal:gardner-sphere-bounded} with $L=|\tau|$, $b=\alpha_0/\alpha(\tau)$ and $\varepsilon/2$, and then (1) for $\alpha=M/N$.
+\end{proof}
+
+\begin{remark}[Research Problems~8.4.2 and~8.4.3 of the book]\label{rem:sg-tal:gardner-negative-threshold}
+\talsource{Vol.~II, Research Problems~8.4.2 and~8.4.3}
+Problem~8.4.3 asks to understand what happens for any $\tau<0$ and $\alpha>0$. Theorem~\ref{thm:sg-tal:gardner-sphere-any-sign} answers it for $\alpha<1$: the formula (8.77) of the case $\tau\ge0$ holds, with an
+exponentially small error probability. For $\alpha>\alpha(\tau)$ there are no solutions, by Theorem~\ref{thm:sg-tal:gardner-empty}. The case $1\le\alpha\le\alpha(\tau)$ is not treated here. The proof needs
+$\alpha<1$ in two places: for the volume in balls (Remark~\ref{rem:sg-tal:st-load-below-one}), and for the monotonicity of $V_\nu$.
+
+Problem~8.4.2 asks to extend (8.78) to $\tau<0$ and small $\alpha$. But (8.78) is about $\alpha\ge\alpha(\tau)$, and $\alpha(\tau)>2$ for $\tau<0$. We think that (8.76) is meant. Then
+Theorem~\ref{thm:sg-tal:gardner-sphere-any-sign} answers the question.
+
+The result is not new. Theorem~3.1 of Chen and El Alaoui (arXiv:2606.06469, version of 15 December) gives the volume at a given overlap with a signal, for every margin and $\alpha<1$. Without a signal the
+rate at the overlap $x$ is largest at $x=0$, where it is $\mathcal G(\alpha,\tau)$. The proof here does not use overlaps.
+
+For $\tau\ge0$ and $\alpha_0<\min(1,\alpha(\tau))$ the theorem contains Theorem~\ref{thm:sg-tal:gardner-sphere}. That theorem is still needed if $1\le\alpha_0<\alpha(\tau)$. This interval is not empty if
+$\alpha(\tau)>1$, for example for $\tau=0$, where $\alpha(0)=2$.
+\end{remark}
 
 \begin{lemma}[The rate as a function of the overlap]\label{lem:sg-tal:st-overlap-rate}
   \lean{SpinGlasses.integrable_sq_map_sub_mul, SpinGlasses.measureReal_univ_map_sub_mul,

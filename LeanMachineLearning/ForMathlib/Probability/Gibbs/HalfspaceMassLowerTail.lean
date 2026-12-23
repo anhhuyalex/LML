@@ -12,6 +12,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareE
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BoundedHalfspaceMassTail
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
+import TauCeti.Probability.Moments.SubGaussian.LinearForms
 
 /-!
 # The lower tail of the mass of a random half-space
@@ -20,7 +22,7 @@ Let `G` be a probability measure on a set of vectors `a t` of `ℝ^n`, and let `
 with independent coordinates of mean `0`, variance `1` and a bounded third absolute moment. If two
 independent vectors of `G` are rarely close to each other, then the mass `Y = G {t | τ ≤ a t ⬝ᵥ x}`
 of a half-space is rarely very small: `P (Y ≤ exp (-l)) ≤ K l ^ (-3 / 2)` for `K ≤ l ≤ n / K`.
-For bounded coordinates the bound is `K exp (-l / K)`.
+For sub-Gaussian coordinates, for example bounded ones, the bound is `K exp (-l / K)`.
 
 Two assumptions on `G` are used. A vector is longer than `√d` with an exponentially small
 probability. The distance of two independent vectors, measured with truncated coordinates and
@@ -33,7 +35,9 @@ coordinates of `x` in `[-B, B]` are resampled with their conditional laws. The n
 a vector `z` of mean `0`, which is fixed, and of a vector with bounded independent coordinates of
 mean `0`. With high probability most coordinates of the second vector have a variance of at least
 `1 / 2`. The form `a t ⬝ᵥ z` is less than `-b` for half of the vectors with a probability of order
-`b ^ (-3)`. This gives the power `-3 / 2`, because `b` is of the order of `√l`.
+`b ^ (-3)`. This gives the power `-3 / 2`, because `b` is of the order of `√l`. If the coordinates
+are sub-Gaussian, then so are those of `z`, because `z` is a conditional expectation of `x`. Then
+the probability is of order `exp (-c b ^ 2)`, which is exponentially small in `l`.
 
 For Gaussian coordinates a negative moment of `Y` is bounded, see
 `HalfspaceMassNegativeMoment.lean`.
@@ -42,6 +46,10 @@ For Gaussian coordinates a negative moment of `Y` is bounded, see
 
 * `ProbabilityTheory.exists_forall_measureReal_halfspace_le_exp_of_abs_le`: bounded coordinates.
 * `ProbabilityTheory.exists_forall_measureReal_halfspace_le_rpow`: coordinates with a third moment.
+* `ProbabilityTheory.exists_forall_measureReal_halfspace_le_exp_of_hasSubgaussianMGF`:
+  sub-Gaussian coordinates.
+* `ProbabilityTheory.measureReal_le_measureReal_dotProduct_lt_le_exp`: a random linear form with
+  sub-Gaussian coefficients is rarely large for many vectors.
 * `ProbabilityTheory.exists_forall_measureReal_halfspace_le`: unit vectors with coordinates of order
   `1 / √n`.
 
@@ -54,7 +62,7 @@ For Gaussian coordinates a negative moment of `Y` is bounded, see
 public section
 
 open MeasureTheory Set
-open scoped Matrix
+open scoped Matrix NNReal
 
 namespace ProbabilityTheory
 
@@ -65,54 +73,56 @@ variable {T : Type*} [MeasurableSpace T] {G : Measure T} [IsProbabilityMeasure G
 
 /-- **A linear form with random coefficients is rarely large for many vectors.** If the coordinates
 of `z` are independent with mean `0`, second moment at most `1` and third absolute moment at most
-`m`, then `a t ⬝ᵥ z < -b` for half of the vectors with probability of order `b ^ (-3)`. -/
-theorem measureReal_half_le_measureReal_dotProduct_lt_le (ha : Measurable a)
+`m`, then `a t ⬝ᵥ z < -b` for a proportion of at least `r` of the vectors with probability of order
+`b ^ (-3)`. -/
+theorem measureReal_le_measureReal_dotProduct_lt_le (ha : Measurable a)
     (had : ∀ t, a t ⬝ᵥ a t ≤ d) (hm : 0 ≤ m) (hμ : ∀ i, MemLp (fun z => z) 3 (μ i))
     (hμ1 : ∀ i, ∫ z, z ∂μ i = 0) (hμ2 : ∀ i, ∫ z, z ^ 2 ∂μ i ≤ 1)
-    (hμ3 : ∀ i, ∫ z, |z| ^ 3 ∂μ i ≤ m) {b : ℝ} (hb : 0 < b) :
-    (Measure.pi μ).real {z | 1 / 2 ≤ G.real {t | a t ⬝ᵥ z < -b}} ≤
-      2 * ((9 + 2 * m) * √d ^ 3) / b ^ 3 := by
-  have hm' : Measurable fun p : (ι → ℝ) × T => a p.2 ⬝ᵥ p.1 :=
-    (ha.comp measurable_snd).dotProduct measurable_fst
-  have hf : Measurable fun p : (ι → ℝ) × T => |a p.2 ⬝ᵥ p.1| ^ 3 :=
-    (continuous_abs.measurable.comp hm').pow_const 3
-  have h3 (t : T) := integral_abs_dotProduct_pow_three_le (had t) hm hμ hμ1 hμ2 hμ3
-  have hfi : Integrable (fun p : (ι → ℝ) × T => |a p.2 ⬝ᵥ p.1| ^ 3) ((Measure.pi μ).prod G) := by
-    refine (integrable_prod_iff' hf.aestronglyMeasurable).2 ⟨.of_forall fun t => ?_, ?_⟩
-    · have h : MemLp (fun z : ι → ℝ => a t ⬝ᵥ z) 3 (Measure.pi μ) :=
-        memLp_finsetSum _ fun i _ =>
-          ((hμ i).comp_measurePreserving (measurePreserving_eval μ i)).const_mul (a t i)
-      simpa using h.integrable_norm_pow (by norm_num)
-    · refine .of_bound hf.norm.stronglyMeasurable.integral_prod_left'.aestronglyMeasurable
-        ((9 + 2 * m) * √d ^ 3) (.of_forall fun t => ?_)
-      rw [Real.norm_of_nonneg (integral_nonneg fun z => norm_nonneg _)]
-      simpa using h3 t
-  set S : Set ((ι → ℝ) × T) := {p | a p.2 ⬝ᵥ p.1 < -b} with hS
-  have hSm : MeasurableSet S := measurableSet_lt hm' measurable_const
-  have h4 : b ^ 3 * ((Measure.pi μ).prod G).real S ≤ (9 + 2 * m) * √d ^ 3 := by
-    refine le_trans (mul_le_mul_of_nonneg_left (measureReal_mono fun p hp => ?_) (by positivity))
-      ((mul_meas_ge_le_integral_of_nonneg (.of_forall fun p => by positivity) hfi (b ^ 3)).trans ?_)
-    · have hp' : a p.2 ⬝ᵥ p.1 < -b := hp
-      exact pow_le_pow_left₀ hb.le (by linarith [neg_le_abs (a p.2 ⬝ᵥ p.1)]) 3
-    · rw [integral_prod_symm _ hfi]
-      simpa using integral_mono hfi.integral_prod_right (integrable_const _) h3
-  have h5 := mul_meas_ge_le_integral_of_nonneg (μ := Measure.pi μ)
-    (f := fun z => G.real {t | a t ⬝ᵥ z < -b}) (.of_forall fun z => measureReal_nonneg)
-    (Measure.integrable_measure_prodMk_left hSm (measure_ne_top ((Measure.pi μ).prod G) S)) (1 / 2)
-  have h6 : ∫ z, G.real {t | a t ⬝ᵥ z < -b} ∂Measure.pi μ = ((Measure.pi μ).prod G).real S := by
-    have hi : Integrable (S.indicator fun _ => (1 : ℝ)) ((Measure.pi μ).prod G) :=
-      (integrable_const 1).indicator hSm
-    have h := integral_prod _ hi
-    rw [integral_indicator_const _ hSm, smul_eq_mul, mul_one] at h
-    rw [h]
-    refine integral_congr_ae (.of_forall fun z => ?_)
-    have hz : MeasurableSet (Prod.mk z ⁻¹' S) := measurable_prodMk_left hSm
-    have e := integral_indicator_const (μ := G) (1 : ℝ) hz
-    rw [smul_eq_mul, mul_one] at e
-    exact e.symm
-  rw [h6] at h5
-  rw [le_div_iff₀ (by positivity)]
-  nlinarith [mul_le_mul_of_nonneg_left h5 (by positivity : 0 ≤ b ^ 3)]
+    (hμ3 : ∀ i, ∫ z, |z| ^ 3 ∂μ i ≤ m) {b r : ℝ} (hb : 0 < b) (hr : 0 < r) :
+    (Measure.pi μ).real {z | r ≤ G.real {t | a t ⬝ᵥ z < -b}} ≤
+      (9 + 2 * m) * √d ^ 3 / b ^ 3 / r := by
+  refine measureReal_setOf_le_measureReal_section_le (S := {p | a p.2 ⬝ᵥ p.1 < -b})
+    (measurableSet_lt ((ha.comp measurable_snd).dotProduct measurable_fst) measurable_const) hr
+    fun t => ?_
+  have hi : Integrable (fun z : ι → ℝ => |a t ⬝ᵥ z| ^ 3) (Measure.pi μ) := by
+    have h : MemLp (fun z : ι → ℝ => a t ⬝ᵥ z) 3 (Measure.pi μ) :=
+      memLp_finsetSum _ fun i _ =>
+        ((hμ i).comp_measurePreserving (measurePreserving_eval μ i)).const_mul (a t i)
+    simpa using h.integrable_norm_pow (by norm_num)
+  rw [le_div_iff₀' (pow_pos hb 3)]
+  refine (mul_le_mul_of_nonneg_left (measureReal_mono fun z hz => ?_) (by positivity)).trans
+    ((mul_meas_ge_le_integral_of_nonneg (.of_forall fun z => by positivity) hi (b ^ 3)).trans
+      (integral_abs_dotProduct_pow_three_le (had t) hm hμ hμ1 hμ2 hμ3))
+  have hz' : a t ⬝ᵥ z < -b := hz
+  exact pow_le_pow_left₀ hb.le (by linarith [neg_le_abs (a t ⬝ᵥ z)]) 3
+
+/-- **A linear form with random sub-Gaussian coefficients is rarely large for many vectors.** If the
+coordinates of `z` are independent and sub-Gaussian with variance proxy `V`, and `|a t| ^ 2 ≤ d`,
+then `a t ⬝ᵥ z < -b` for a proportion of at least `r` of the vectors with probability at most
+`exp (-b ^ 2 / (2 d V)) / r`. -/
+theorem measureReal_le_measureReal_dotProduct_lt_le_exp {V : ℝ≥0} (ha : Measurable a)
+    (had : ∀ t, a t ⬝ᵥ a t ≤ d) (hμ : ∀ i, HasSubgaussianMGF id V (μ i)) {b r : ℝ} (hb : 0 ≤ b)
+    (hr : 0 < r) :
+    (Measure.pi μ).real {z | r ≤ G.real {t | a t ⬝ᵥ z < -b}} ≤
+      Real.exp (-(b ^ 2 / (2 * d * V))) / r := by
+  refine measureReal_setOf_le_measureReal_section_le (S := {p | a p.2 ⬝ᵥ p.1 < -b})
+    (measurableSet_lt ((ha.comp measurable_snd).dotProduct measurable_fst) measurable_const) hr
+    fun t => ?_
+  have hd : 0 ≤ d := (Finset.sum_nonneg fun i _ => mul_self_nonneg (a t i)).trans (had t)
+  have h1 (i : ι) : HasSubgaussianMGF (fun z : ι → ℝ => z i) V (Measure.pi μ) :=
+    (HasSubgaussianMGF.id_map_iff (measurable_pi_apply i).aemeasurable).1
+      ((measurePreserving_eval μ i).map_eq.symm ▸ hμ i)
+  have h2 := ((iIndepFun_pi (μ := μ) (X := fun _ x => x)
+    fun _ => aemeasurable_id).hasSubgaussianMGF_dotProduct h1 (a t)).mono
+      (c₂ := d.toNNReal * V) (by
+        rw [← Finset.sum_mul]
+        refine mul_le_mul_left ?_ V
+        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ hd]
+        refine le_of_eq_of_le ?_ (had t)
+        simp [dotProduct, sq])
+  refine (measureReal_mono fun z hz => ?_).trans ((h2.measure_le_le hb).trans_eq ?_)
+  · exact (dotProduct_comm _ _).trans_le (le_of_lt hz)
+  · rw [NNReal.coe_mul, Real.coe_toNNReal _ hd, neg_div, mul_assoc]
 
 /-- An event of small probability has a small probability for a pair of independent points of a
 set of probability at least `1 / 2`. -/
@@ -149,6 +159,11 @@ private theorem measureReal_cond_le {v v' : T → ℝ} (hv : Measurable v) {b τ
     linarith
   rw [measureReal_def, cond_apply hm, ENNReal.toReal_mul, ENNReal.toReal_inv]
   exact mul_le_mul h2 h1 measureReal_nonneg zero_le_two
+
+/-- The function that is constant on `[-B, B]` and the identity outside is measurable. -/
+private theorem measurable_ite_abs_le (B c : ℝ) :
+    Measurable fun w : ℝ => if |w| ≤ B then c else w :=
+  Measurable.ite (measurableSet_le (by fun_prop) measurable_const) measurable_const measurable_id
 
 /-- The centred law of one resampled coordinate, and the Dirac measure at `0` for a coordinate that
 is not resampled: the bound, the mean and the variance. -/
@@ -242,31 +257,43 @@ private theorem measureReal_section_le (ha : Measurable a) {ν : ι → Measure 
     by_cases h : |w i| ≤ B <;> simp [hz, hη, h]
   rw [e]
 
-/-- **Few coordinates are large.** By the third moment, a row has more than `ρ n` coordinates
-outside `[-B, B]` with probability at most `exp (-n)`, if `m / B ^ 3 ≤ exp (-2 / ρ)`. -/
-private theorem measureReal_mul_card_lt_card_filter_abs_le
-    (hμ : ∀ i, Integrable (fun x => |x| ^ 3) (μ i)) (hμ3 : ∀ i, ∫ x, |x| ^ 3 ∂μ i ≤ m) {B ρ : ℝ}
-    (hB : 0 < B) (hρ : 0 < ρ) (hBρ : m / B ^ 3 ≤ Real.exp (-(2 / ρ))) :
-    (Measure.pi μ).real {w | ρ * Fintype.card ι <
-      (Finset.univ.filter fun i => B < |w i|).card} ≤ Real.exp (-Fintype.card ι) := by
-  refine measureReal_mul_card_lt_card_filter_le (μ := μ) (A := fun _ => {x : ℝ | B < |x|})
-    (fun _ => measurableSet_lt measurable_const (by fun_prop)) hρ fun i => le_trans ?_ hBρ
-  rw [le_div_iff₀' (pow_pos hB 3)]
-  refine le_trans (mul_le_mul_of_nonneg_left (measureReal_mono fun x hx => ?_) (by positivity))
-    ((mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => by positivity) (hμ i) (B ^ 3)).trans
-      (hμ3 i))
-  exact pow_le_pow_left₀ hB.le (le_of_lt hx) 3
+/-- For a third absolute moment at most `m`, there is a bound `B` that is exceeded with a given
+small probability. -/
+private theorem exists_forall_measureReal_lt_abs_le (m ρ : ℝ) : ∃ B : ℝ, 1 ≤ B ∧ 8 * m ≤ B ∧
+    ∀ ν : Measure ℝ, Integrable (fun x => |x| ^ 3) ν → ∫ x, |x| ^ 3 ∂ν ≤ m →
+      ν.real {x | B < |x|} ≤ Real.exp (-(2 / ρ)) := by
+  have h0 : 0 ≤ |m| * Real.exp (2 / ρ) := by positivity
+  have hB1 : 1 ≤ 1 + 8 * |m| + |m| * Real.exp (2 / ρ) := by linarith [abs_nonneg m]
+  refine ⟨1 + 8 * |m| + |m| * Real.exp (2 / ρ), hB1, by linarith [le_abs_self m], ?_⟩
+  intro ν hν hν3
+  set B : ℝ := 1 + 8 * |m| + |m| * Real.exp (2 / ρ) with hB
+  have hB0 : 0 < B := one_pos.trans_le hB1
+  have h1 : B ^ 3 * ν.real {x | B < |x|} ≤ m := by
+    have hfin : ν {x | B ^ 3 ≤ |x| ^ 3} ≠ ⊤ :=
+      ne_top_of_le_ne_top (hν.measure_norm_ge_lt_top (pow_pos hB0 3)).ne
+        (measure_mono fun x hx => by simpa using hx)
+    refine (mul_le_mul_of_nonneg_left (measureReal_mono (fun x hx => ?_) hfin)
+      (by positivity)).trans ((mul_meas_ge_le_integral_of_nonneg
+        (.of_forall fun x => by positivity) hν (B ^ 3)).trans hν3)
+    exact pow_le_pow_left₀ hB0.le (le_of_lt hx) 3
+  have h2 : m ≤ B ^ 3 * Real.exp (-(2 / ρ)) := by
+    rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
+    exact ((mul_le_mul_of_nonneg_right (le_abs_self m) (Real.exp_pos _).le).trans
+      (by linarith [abs_nonneg m])).trans (le_self_pow₀ hB1 (by norm_num : 3 ≠ 0))
+  exact le_of_mul_le_mul_left (h1.trans h2) (pow_pos hB0 3)
 
-/-- **The tail for coordinates with a third moment, at one scale.** The row has more than `ρ n`
-coordinates outside `[-B, B]` with probability at most `exp (-n)`. The part `z` of the row which is
-fixed in `measureReal_section_le` has mean `0`, so `a t ⬝ᵥ z < -b` for half of the vectors with
-probability of order `b ^ (-3)`. -/
-private theorem measureReal_halfspace_le_add_add (ha : Measurable a)
-    (had : ∀ t, a t ⬝ᵥ a t ≤ d) (hm : 0 ≤ m) (hμ : ∀ i, Integrable (fun x => |x| ^ 3) (μ i))
-    (hμ1 : ∀ i, ∫ x, x ∂μ i = 0) (hμ2 : ∀ i, ∫ x, x ^ 2 ∂μ i = 1)
-    (hμ3 : ∀ i, ∫ x, |x| ^ 3 ∂μ i ≤ m) {B ρ θ b τ τ' β β' q p : ℝ} (hB1 : 1 ≤ B)
-    (hB : 8 * m ≤ B) (hρ : 0 < ρ) (hBρ : m / B ^ 3 ≤ Real.exp (-(2 / ρ))) (hb : 0 < b)
-    (hp : 0 ≤ p) {g : ι → ℝ → ℝ}
+/-- **The tail for resampled coordinates, at one scale.** The coordinates of the row in `[-B, B]`
+are resampled with the laws `ν i` of mean `c i`. The row has more than `ρ n` coordinates outside
+`[-B, B]` with probability at most `exp (-n)`. The part `z` of the row which is fixed in
+`measureReal_section_le` satisfies `a t ⬝ᵥ z < -b` for half of the vectors with probability at most
+`p₀`. -/
+private theorem measureReal_halfspace_le_add_add (ha : Measurable a) {ν : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (ν i)] {c : ι → ℝ} {B ρ θ b τ τ' β β' q p p₀ : ℝ} (hB1 : 1 ≤ B)
+    (hmp : ∀ i, MeasurePreserving (fun p : ℝ × ℝ => if |p.1| ≤ B then p.2 else p.1)
+      ((μ i).prod (ν i)) (μ i))
+    (hνB : ∀ i, ∀ᵐ v ∂ν i, |v| ≤ B) (hc : ∀ i, |c i| ≤ 1 / 4) (hν1 : ∀ i, ∫ v, v ∂ν i = c i)
+    (hν2 : ∀ i, 1 / 2 ≤ ∫ v, (v - c i) ^ 2 ∂ν i) (hρ : 0 < ρ)
+    (hBρ : ∀ i, (μ i).real {x | B < |x|} ≤ Real.exp (-(2 / ρ))) (hp : 0 ≤ p) {g : ι → ℝ → ℝ}
     (hG : ∀ I : Finset ι, (1 - ρ) * Fintype.card ι ≤ I.card →
       (G.prod G).real {q | ∑ i ∈ I, (g i (a q.1 i) - g i (a q.2 i)) ^ 2 ≤ θ} ≤ β)
     (hβ : 4 * β ≤ β')
@@ -274,57 +301,41 @@ private theorem measureReal_halfspace_le_add_add (ha : Measurable a)
       [∀ i, IsProbabilityMeasure (κ i)] (I : Finset ι), (∀ i, ∀ᵐ x ∂κ i, |x| ≤ 2 * B) →
       (∀ i, ∫ x, x ∂κ i = 0) → (∀ i ∈ I, 1 / 2 ≤ ∫ x, x ^ 2 ∂κ i) →
       (G'.prod G').real {q | ∑ i ∈ I, (g i (a q.1 i) - g i (a q.2 i)) ^ 2 ≤ θ} ≤ β' →
-      (Measure.pi κ).real {y | G'.real {t | τ' ≤ a t ⬝ᵥ y} ≤ 2 * q} ≤ p) (hτ : b + τ ≤ τ') :
+      (Measure.pi κ).real {y | G'.real {t | τ' ≤ a t ⬝ᵥ y} ≤ 2 * q} ≤ p) (hτ : b + τ ≤ τ')
+    (hfix : (Measure.pi fun i => (μ i).map fun w => if |w| ≤ B then c i else w).real
+      {z | 1 / 2 ≤ G.real {t | a t ⬝ᵥ z < -b}} ≤ p₀) :
     (Measure.pi μ).real {x | G.real {t | τ ≤ a t ⬝ᵥ x} ≤ q} ≤
-      Real.exp (-Fintype.card ι) + 2 * ((9 + 2 * (m + 1)) * √d ^ 3) / b ^ 3 + p := by
-  choose ν c hν hmp hνB hc hν1 hν2 hz1 hz2 hz3 using fun i =>
-    exists_boundedPart (hμ i) (hμ1 i) (hμ2 i) (hμ3 i) hB1 hB
-  have hφm (i : ι) : Measurable fun w : ℝ => if |w| ≤ B then c i else w :=
-    Measurable.ite (measurableSet_le (by fun_prop) measurable_const) measurable_const measurable_id
-  have h1 := measureReal_mul_card_lt_card_filter_abs_le hμ hμ3 (one_pos.trans_le hB1) hρ hBρ
+      Real.exp (-Fintype.card ι) + p₀ + p := by
+  have hφm (i : ι) := measurable_ite_abs_le B (c i)
+  have h1 := measureReal_mul_card_lt_card_filter_le (μ := μ) (A := fun _ => {x : ℝ | B < |x|})
+    (fun _ => measurableSet_lt measurable_const (by fun_prop)) hρ hBρ
   -- the fixed part of the row
   have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun w => if |w| ≤ B then c i else w) :=
     (Measure.isProbabilityMeasure_map_iff (hφm i).aemeasurable).2 inferInstance
   have hmz : MeasurePreserving (fun (w : ι → ℝ) i => if |w i| ≤ B then c i else w i)
       (Measure.pi μ) (Measure.pi fun i => (μ i).map fun w => if |w| ≤ B then c i else w) :=
     measurePreserving_pi _ _ fun i => ⟨hφm i, rfl⟩
-  have h2 := measureReal_half_le_measureReal_dotProduct_lt_le (G := G)
-    (μ := fun i => (μ i).map fun w => if |w| ≤ B then c i else w) ha had (m := m + 1)
-    (by linarith) (fun i => ?_) (fun i => ?_) (fun i => ?_) (fun i => ?_) hb
-  · have hm2 : Measurable fun z : ι → ℝ => G.real {t | a t ⬝ᵥ z < -b} :=
-      (measurable_measure_prodMk_right (measurableSet_lt ((ha.comp measurable_fst).dotProduct
-        measurable_snd) measurable_const)).ennreal_toReal
-    rw [← hmz.measureReal_preimage (measurableSet_le measurable_const hm2).nullMeasurableSet] at h2
-    have hΦ := measurePreserving_prod_pi_map hmp
-    have hm3 : Measurable fun x : ι → ℝ => G.real {t | τ ≤ a t ⬝ᵥ x} :=
-      measurable_measureReal_setOf_le (u := fun t (y : ι → ℝ) => a t ⬝ᵥ y)
-        ((ha.comp measurable_fst).dotProduct measurable_snd) τ
-    have hS := measurableSet_le hm3 (measurable_const (a := q))
-    rw [← hΦ.measureReal_preimage hS.nullMeasurableSet]
-    refine (measureReal_prod_le_add (hΦ.measurable hS) _ hp fun w hw => ?_).trans
-      (add_le_add_left ((measureReal_union_le _ _).trans (add_le_add h1 h2)) p)
-    simp only [mem_union, mem_ofPred_eq, mem_preimage, not_or, not_lt, not_le] at hw
-    refine measureReal_section_le ha hB1 hνB hc hν1 hν2 hG hβ hP hw.1 ?_ hτ
-    have h3 := probReal_compl_eq_one_sub (μ := G) (measurableSet_lt
-      (ha.dotProduct (measurable_const (a := fun i => if |w i| ≤ B then c i else w i)))
-      (measurable_const (a := -b)))
-    have h4 : {t | a t ⬝ᵥ (fun i => if |w i| ≤ B then c i else w i) < -b}ᶜ =
-        {t | -b ≤ a t ⬝ᵥ fun i => if |w i| ≤ B then c i else w i} := by ext; simp
-    rw [h4] at h3
-    linarith [hw.2]
-  · refine (memLp_map_measure_iff aestronglyMeasurable_id (hφm i).aemeasurable).2 ?_
-    refine ((memLp_three_of_integrable_abs_pow_three (hμ i)).abs.add (memLp_const (1 : ℝ))).mono'
-      (hφm i).aestronglyMeasurable (.of_forall fun x => ?_)
-    by_cases h : |x| ≤ B
-    · simp only [Function.comp_apply, h, ite_true, Real.norm_eq_abs]
-      exact ((hc i).trans (by norm_num)).trans (le_add_of_nonneg_left (abs_nonneg x))
-    · simp [h]
-  · rw [integral_map (f := fun x : ℝ => x) (hφm i).aemeasurable aestronglyMeasurable_id]
-    exact hz1 i
-  · rw [integral_map (hφm i).aemeasurable (by fun_prop)]
-    exact hz2 i
-  · rw [integral_map (hφm i).aemeasurable (by fun_prop)]
-    exact hz3 i
+  have hm2 : Measurable fun z : ι → ℝ => G.real {t | a t ⬝ᵥ z < -b} :=
+    (measurable_measure_prodMk_right (measurableSet_lt ((ha.comp measurable_fst).dotProduct
+      measurable_snd) measurable_const)).ennreal_toReal
+  rw [← hmz.measureReal_preimage (measurableSet_le measurable_const hm2).nullMeasurableSet] at hfix
+  have hΦ := measurePreserving_prod_pi_map hmp
+  have hm3 : Measurable fun x : ι → ℝ => G.real {t | τ ≤ a t ⬝ᵥ x} :=
+    measurable_measureReal_setOf_le (u := fun t (y : ι → ℝ) => a t ⬝ᵥ y)
+      ((ha.comp measurable_fst).dotProduct measurable_snd) τ
+  have hS := measurableSet_le hm3 (measurable_const (a := q))
+  rw [← hΦ.measureReal_preimage hS.nullMeasurableSet]
+  refine (measureReal_prod_le_add (hΦ.measurable hS) _ hp fun w hw => ?_).trans
+    (add_le_add_left ((measureReal_union_le _ _).trans (add_le_add h1 hfix)) p)
+  simp only [mem_union, mem_ofPred_eq, mem_preimage, not_or, not_lt, not_le] at hw
+  refine measureReal_section_le ha hB1 hνB hc hν1 hν2 hG hβ hP hw.1 ?_ hτ
+  have h3 := probReal_compl_eq_one_sub (μ := G) (measurableSet_lt
+    (ha.dotProduct (measurable_const (a := fun i => if |w i| ≤ B then c i else w i)))
+    (measurable_const (a := -b)))
+  have h4 : {t | a t ⬝ᵥ (fun i => if |w i| ≤ B then c i else w i) < -b}ᶜ =
+      {t | -b ≤ a t ⬝ᵥ fun i => if |w i| ≤ B then c i else w i} := by ext; simp
+  rw [h4] at h3
+  linarith [hw.2]
 
 /-- **Long vectors do not matter.** If the vectors with `|a t| ^ 2 > d` are replaced by `0`, then
 the half-spaces with a positive threshold lose mass, and the event that two independent vectors are
@@ -472,14 +483,71 @@ theorem exists_forall_measureReal_halfspace_le_exp_of_abs_le {d B θ δ : ℝ} (
   · have h1 : K₁ ≤ K := by linarith
     gcongr
 
+/-- **The tail for resampled coordinates.** The coordinates of the row in `[-B, B]` are resampled
+with the laws `ν i` of mean `c i`. The bound contains the probability `p₀` that `a t ⬝ᵥ z < -b` for
+half of the vectors, where `z` is the fixed part of the row and `b` is of the order `√l`. -/
+private theorem exists_forall_measureReal_halfspace_le_add {d B θ δ ρ : ℝ} (τ R : ℝ) (hd : 0 < d)
+    (hB1 : 1 ≤ B) (hθ : 0 < θ) (hδ : 0 < δ) (hρ : 0 < ρ) : ∃ K₁ K₀ : ℝ, 0 < K₁ ∧ 1 ≤ K₀ ∧
+      ∀ {T : Type*} [MeasurableSpace T]
+      {G : Measure T} [IsProbabilityMeasure G] {ι : Type*} [Fintype ι] {a : T → ι → ℝ}
+      {μ ν : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)]
+      {c : ι → ℝ} {g : ι → ℝ → ℝ}, Measurable a →
+      G.real {t | d < a t ⬝ᵥ a t} ≤ Real.exp (-(δ * Fintype.card ι)) →
+      (∀ i, LipschitzWith 1 (g i)) → (∀ i x y, |g i x - g i y| ≤ 2 * (R / √(Fintype.card ι))) →
+      (∀ I : Finset ι, (1 - ρ) * Fintype.card ι ≤ I.card →
+        (G.prod G).real {q | ∑ i ∈ I, (g i (a q.1 i) - g i (a q.2 i)) ^ 2 ≤ θ} ≤
+          Real.exp (-(δ * Fintype.card ι))) →
+      (∀ i, MeasurePreserving (fun p : ℝ × ℝ => if |p.1| ≤ B then p.2 else p.1)
+        ((μ i).prod (ν i)) (μ i)) →
+      (∀ i, ∀ᵐ v ∂ν i, |v| ≤ B) → (∀ i, |c i| ≤ 1 / 4) → (∀ i, ∫ v, v ∂ν i = c i) →
+      (∀ i, 1 / 2 ≤ ∫ v, (v - c i) ^ 2 ∂ν i) →
+      (∀ i, (μ i).real {x | B < |x|} ≤ Real.exp (-(2 / ρ))) →
+      ∀ l, K₀ ≤ l → K₀ * l ≤ Fintype.card ι → ∀ p₀ : ℝ,
+      (∀ a' : T → ι → ℝ, Measurable a' → (∀ t, a' t ⬝ᵥ a' t ≤ d) →
+        (Measure.pi fun i => (μ i).map fun w => if |w| ≤ B then c i else w).real
+          {z | 1 / 2 ≤ G.real {t | a' t ⬝ᵥ z < -(√(l / 2) / (2 * K₁))}} ≤ p₀) →
+        (Measure.pi μ).real {x | G.real {t | τ ≤ a t ⬝ᵥ x} ≤ Real.exp (-l)} ≤
+          Real.exp (-Fintype.card ι) + p₀ + K₁ * Real.exp (-(l / 2 / K₁)) := by
+  -- the bound for the bounded coordinates
+  obtain ⟨K₁, hK₁1, hK₁⟩ := exists_forall_measureReal_halfspace_le_exp R hd
+    (by positivity : 0 < 2 * B) hθ (half_pos hδ)
+  have hK₁0 : 0 < K₁ := one_pos.trans_le hK₁1
+  obtain ⟨q1, q2⟩ : 0 ≤ 8 * K₁ ^ 2 * max τ 1 ^ 2 ∧ 0 ≤ 6 / δ := ⟨by positivity, by positivity⟩
+  refine ⟨K₁, 2 + 2 * K₁ + 8 * K₁ ^ 2 * max τ 1 ^ 2 + 6 / δ, hK₁0, by linarith, ?_⟩
+  intro T _ G _ ι _ a μ ν _ _ c g ha hH1 hg hgr hH2 hmp hνB hc hν1 hν2 hBρ l hl hln p₀ hfix
+  obtain ⟨a', ha', had, hY, hG⟩ := exists_dotProduct_self_le (G := G) ha hd.le g θ
+  have hl1 : 1 ≤ l := by linarith
+  have h12 := twelve_mul_exp_neg_le hδ (by nlinarith : 6 / δ ≤ Fintype.card ι)
+  have hb0 : 0 < √(l / 2) / (2 * K₁) := by positivity
+  have hτ : max τ 1 ≤ √(l / 2) / (2 * K₁) := by
+    rw [le_div_iff₀ (by positivity)]
+    refine Real.le_sqrt_of_sq_le ?_
+    linarith [mul_pow (max τ 1) (2 * K₁) 2]
+  refine (measureReal_mono fun x hx => ?_).trans (measureReal_halfspace_le_add_add (G := G) (ρ := ρ)
+    (θ := θ) (b := √(l / 2) / (2 * K₁)) (τ := max τ 1) (τ' := √(l / 2) / K₁)
+    (β := 3 * Real.exp (-(δ * Fintype.card ι))) (β' := Real.exp (-(δ / 2 * Fintype.card ι)))
+    (q := Real.exp (-l)) (p := K₁ * Real.exp (-(l / 2 / K₁))) ha' hB1 hmp hνB hc hν1 hν2 hρ hBρ
+    (by positivity) (g := g) (fun I hI => (hG I).trans (by linarith [hH2 I hI])) (by linarith)
+    (fun G' _ κ _ I h1 h2 h3 h4 => ?_) ?_ (hfix a' ha' had))
+  · exact ((hY _ (by positivity) x).trans
+      (measureReal_mono fun t ht => (le_max_left τ 1).trans ht)).trans hx
+  · refine (measureReal_mono fun y hy => le_trans (b := 2 * Real.exp (-l)) hy ?_).trans
+      (hK₁ (G := G') (I := I) ha' had hg hgr h1 h2 h3 h4 (l / 2)
+        ⟨by linarith, (le_div_iff₀' hK₁0).2 (by nlinarith)⟩)
+    have e4 : (2 : ℝ) ≤ Real.exp (l / 2) := by linarith [Real.add_one_le_exp (l / 2)]
+    calc 2 * Real.exp (-l) ≤ Real.exp (l / 2) * Real.exp (-l) := by gcongr
+      _ = Real.exp (-(l / 2)) := by rw [← Real.exp_add]; ring_nf
+  · calc √(l / 2) / (2 * K₁) + max τ 1 ≤ √(l / 2) / (2 * K₁) + √(l / 2) / (2 * K₁) := by gcongr
+      _ = √(l / 2) / K₁ := by field_simp; norm_num
+
 /-- **The lower tail of the mass of a random half-space.** Let `τ`, `d`, `R`, `m`, `θ`, `δ`, `ρ` be
 given. There is a constant `K` with the following property. Let `G` be a probability measure and
 `a t` vectors of `ℝ^n` such that `|a t| ^ 2 > d` with probability at most `exp (-δ n)`. Let `g i` be
 `1`-Lipschitz functions of oscillation at most `2 R / √n`, for example truncations, such that for
 every set `I` of at least `(1 - ρ) n` coordinates
 `∑ i ∈ I, (g i (a t i) - g i (a t' i)) ^ 2 ≤ θ` with probability at most `exp (-δ n)` for `G × G`.
-Let the row `x` have independent coordinates of mean `0`, variance `1` and third absolute moment at
-most `m`. Then `P (G {t | τ ≤ a t ⬝ᵥ x} ≤ exp (-l)) ≤ K l ^ (-3 / 2)` for `K ≤ l ≤ n / K`.
+Let the row `x` have independent coordinates of mean `0`, variance at least `1` and third absolute
+moment at most `m`. Then `P (G {t | τ ≤ a t ⬝ᵥ x} ≤ exp (-l)) ≤ K l ^ (-3 / 2)` for `K ≤ l ≤ n / K`.
 
 A single coordinate of `a t` may be large. Only the truncated coordinates are used to measure the
 distance of two vectors. -/
@@ -493,59 +561,173 @@ theorem exists_forall_measureReal_halfspace_le_rpow {d θ δ ρ : ℝ} (τ R m :
         (G.prod G).real {q | ∑ i ∈ I, (g i (a q.1 i) - g i (a q.2 i)) ^ 2 ≤ θ} ≤
           Real.exp (-(δ * Fintype.card ι))) →
       (∀ i, Integrable (fun x => |x| ^ 3) (μ i)) → (∀ i, ∫ x, x ∂μ i = 0) →
-      (∀ i, ∫ x, x ^ 2 ∂μ i = 1) → (∀ i, ∫ x, |x| ^ 3 ∂μ i ≤ m) →
+      (∀ i, 1 ≤ ∫ x, x ^ 2 ∂μ i) → (∀ i, ∫ x, |x| ^ 3 ∂μ i ≤ m) →
       ∀ l ∈ Icc K (Fintype.card ι / K),
         (Measure.pi μ).real {x | G.real {t | τ ≤ a t ⬝ᵥ x} ≤ Real.exp (-l)} ≤
           K * l ^ (-(3 / 2) : ℝ) := by
-  -- the bound for the bounded coordinates
-  set B : ℝ := 1 + 8 * |m| + |m| * Real.exp (2 / ρ) with hBdef
-  have hB1 : 1 ≤ B := by
-    have : 0 ≤ 8 * |m| + |m| * Real.exp (2 / ρ) := by positivity
-    linarith
-  have hB0 : 0 < B := one_pos.trans_le hB1
-  have hBρ : |m| / B ^ 3 ≤ Real.exp (-(2 / ρ)) := by
-    rw [div_le_iff₀ (pow_pos hB0 3), Real.exp_neg, ← div_eq_inv_mul, le_div_iff₀ (Real.exp_pos _)]
-    exact le_trans (by linarith [abs_nonneg m]) (le_self_pow₀ hB1 (by norm_num : 3 ≠ 0))
-  obtain ⟨K₁, hK₁1, hK₁⟩ := exists_forall_measureReal_halfspace_le_exp R hd
-    (by positivity : 0 < 2 * B) hθ (half_pos hδ)
-  have hK₁0 : 0 < K₁ := one_pos.trans_le hK₁1
+  obtain ⟨B, hB1, hB, hBρ⟩ := exists_forall_measureReal_lt_abs_le |m| ρ
+  obtain ⟨K₁, K₀, hK₁, hK₀, key⟩ := exists_forall_measureReal_halfspace_le_add τ R hd hB1 hθ hδ hρ
   set C : ℝ := 2 * ((9 + 2 * (|m| + 1)) * √d ^ 3) with hC
-  obtain ⟨q1, q2, q3, q4⟩ : 0 ≤ 8 * K₁ ^ 2 * max τ 1 ^ 2 ∧ 0 ≤ 6 / δ ∧ 0 ≤ 8 * K₁ ^ 3 ∧
-    0 ≤ 32 * C * K₁ ^ 3 := ⟨by positivity, by positivity, by positivity, by positivity⟩
-  refine ⟨2 + 2 * K₁ + 8 * K₁ ^ 2 * max τ 1 ^ 2 + 6 / δ + 8 * K₁ ^ 3 + 32 * C * K₁ ^ 3,
-    by linarith, ?_⟩
+  obtain ⟨q1, q2⟩ : 0 ≤ 8 * K₁ ^ 3 ∧ 0 ≤ 32 * C * K₁ ^ 3 := ⟨by positivity, by positivity⟩
+  refine ⟨K₀ + (2 + 8 * K₁ ^ 3 + 32 * C * K₁ ^ 3), by linarith, ?_⟩
   intro T _ G _ ι _ a μ _ g ha hH1 hg hgr hH2 hμ hμ1 hμ2 hμ3 l hl
-  set K : ℝ := 2 + 2 * K₁ + 8 * K₁ ^ 2 * max τ 1 ^ 2 + 6 / δ + 8 * K₁ ^ 3 + 32 * C * K₁ ^ 3 with hK
-  obtain ⟨hl0, hln, hKn, hln'⟩ := scale_bounds (by linarith) hl
-  obtain ⟨a', ha', had, hY, hG⟩ := exists_dotProduct_self_le (G := G) ha hd.le g θ
-  have h12 := twelve_mul_exp_neg_le hδ (by linarith : 6 / δ ≤ Fintype.card ι)
-  set b : ℝ := √(l / 2) / (2 * K₁) with hb
-  have hb0 : 0 < b := by positivity
-  have hτ : max τ 1 ≤ b := by
-    rw [hb, le_div_iff₀ (by positivity)]
-    refine Real.le_sqrt_of_sq_le ?_
-    linarith [hl.1, mul_pow (max τ 1) (2 * K₁) 2]
-  have key := measureReal_halfspace_le_add_add (G := G) (B := B) (ρ := ρ) (θ := θ) (b := b)
-    (τ := max τ 1) (τ' := √(l / 2) / K₁) (β := 3 * Real.exp (-(δ * Fintype.card ι)))
-    (β' := Real.exp (-(δ / 2 * Fintype.card ι))) (q := Real.exp (-l))
-    (p := K₁ * Real.exp (-(l / 2 / K₁))) ha' had (abs_nonneg m) hμ hμ1 hμ2
-    (fun i => (hμ3 i).trans (le_abs_self m)) hB1 ?_ hρ hBρ hb0 (by positivity) (g := g)
-    (fun I hI => (hG I).trans (by linarith [hH2 I hI])) (by linarith)
-    (fun G' _ κ _ I h1 h2 h3 h4 => ?_) ?_
-  · refine (measureReal_mono fun x hx => ?_).trans (key.trans ?_)
-    · exact ((hY _ (by positivity) x).trans
-        (measureReal_mono fun t ht => (le_max_left τ 1).trans ht)).trans hx
-    · exact error_le_mul_rpow hK₁0 (by positivity) (by linarith [hl.1]) hln' (by linarith)
-  · linarith [mul_nonneg (abs_nonneg m) (Real.exp_pos (2 / ρ)).le, abs_nonneg m]
-  · refine (measureReal_mono fun y hy => le_trans (b := 2 * Real.exp (-l)) hy ?_).trans
-      (hK₁ (G := G') (I := I) ha' had hg hgr h1 h2 h3 h4 (l / 2)
-        ⟨by linarith [hl.1], (le_div_iff₀' hK₁0).2 (by nlinarith [hl.1])⟩)
-    have e4 : (2 : ℝ) ≤ Real.exp (l / 2) := by
-      linarith [Real.add_one_le_exp (l / 2), hl.1]
-    calc 2 * Real.exp (-l) ≤ Real.exp (l / 2) * Real.exp (-l) := by gcongr
-      _ = Real.exp (-(l / 2)) := by rw [← Real.exp_add]; ring_nf
-  · calc b + max τ 1 ≤ b + b := by gcongr
-      _ = √(l / 2) / K₁ := by rw [hb]; field_simp; norm_num
+  obtain ⟨hl0, hln, -, hln'⟩ := scale_bounds (by linarith) hl
+  have hμ3' (i : ι) := (hμ3 i).trans (le_abs_self m)
+  choose ν c hν hmp hνB hc hν1 hν2 hz1 hz2 hz3 using fun i =>
+    exists_boundedPart (hμ i) (hμ1 i) (hμ2 i) (hμ3' i) hB1 hB
+  have hφm (i : ι) := measurable_ite_abs_le B (c i)
+  have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun w => if |w| ≤ B then c i else w) :=
+    (Measure.isProbabilityMeasure_map_iff (hφm i).aemeasurable).2 inferInstance
+  refine (key ha hH1 hg hgr hH2 hmp hνB hc hν1 hν2 (fun i => hBρ _ (hμ i) (hμ3' i)) l
+    (by linarith [hl.1]) (by nlinarith) (C / (√(l / 2) / (2 * K₁)) ^ 3) fun a' ha' had => ?_).trans
+      (error_le_mul_rpow hK₁ (by positivity) (by linarith [hl.1]) hln' (by linarith))
+  refine (measureReal_le_measureReal_dotProduct_lt_le (m := |m| + 1) ha' had (by positivity)
+    (fun i => ?_) (fun i => ?_) (fun i => ?_) (fun i => ?_) (by positivity) one_half_pos).trans_eq
+      (by rw [hC]; ring)
+  · refine (memLp_map_measure_iff aestronglyMeasurable_id (hφm i).aemeasurable).2 ?_
+    refine ((memLp_three_of_integrable_abs_pow_three (hμ i)).abs.add (memLp_const (1 : ℝ))).mono'
+      (hφm i).aestronglyMeasurable (.of_forall fun x => ?_)
+    by_cases h : |x| ≤ B
+    · simp only [Function.comp_apply, h, ite_true, Real.norm_eq_abs]
+      exact ((hc i).trans (by norm_num)).trans (le_add_of_nonneg_left (abs_nonneg x))
+    · simp [h]
+  · rw [integral_map (f := fun x : ℝ => x) (hφm i).aemeasurable aestronglyMeasurable_id]
+    exact hz1 i
+  · rw [integral_map (hφm i).aemeasurable (by fun_prop)]
+    exact hz2 i
+  · rw [integral_map (hφm i).aemeasurable (by fun_prop)]
+    exact hz3 i
+
+/-- **The fixed part of a sub-Gaussian coordinate is sub-Gaussian,** with the same variance proxy.
+It is the mean over the resampled value, given the original one. -/
+private theorem hasSubgaussianMGF_map_ite {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {B c : ℝ} {V : ℝ≥0} (hμ : HasSubgaussianMGF id V μ)
+    (hmp : MeasurePreserving (fun p : ℝ × ℝ => if |p.1| ≤ B then p.2 else p.1) (μ.prod ν) μ)
+    (hν : ∫ v, v ∂ν = c) :
+    HasSubgaussianMGF id V (μ.map fun w => if |w| ≤ B then c else w) := by
+  have h1 : HasSubgaussianMGF (fun p : ℝ × ℝ => if |p.1| ≤ B then p.2 else p.1) V (μ.prod ν) :=
+    (HasSubgaussianMGF.id_map_iff hmp.aemeasurable).1 (hmp.map_eq.symm ▸ hμ)
+  refine (HasSubgaussianMGF.id_map_iff (measurable_ite_abs_le B c).aemeasurable).2
+    (h1.integral_prod_right.congr (.of_forall fun w => ?_))
+  by_cases h : |w| ≤ B <;> simp [h, hν]
+
+/-- The sum of the three error terms is exponentially small. -/
+private theorem error_le_mul_exp {K₁ K D l n : ℝ} (hK₁ : 0 < K₁) (hD : 0 < D) (hl : 0 ≤ l)
+    (hln : l ≤ n) (hK : 3 + 2 * K₁ + 16 * K₁ ^ 2 * D ≤ K) :
+    Real.exp (-n) + Real.exp (-((√(l / 2) / (2 * K₁)) ^ 2 / (2 * D))) / (1 / 2) +
+      K₁ * Real.exp (-(l / 2 / K₁)) ≤ K * Real.exp (-(l / K)) := by
+  have hD' : 0 < 16 * K₁ ^ 2 * D := by positivity
+  have hK1 : 1 ≤ K := by linarith
+  have e1 : Real.exp (-n) ≤ Real.exp (-(l / K)) :=
+    Real.exp_le_exp.2 (by linarith [div_le_self hl hK1])
+  have e2 : Real.exp (-((√(l / 2) / (2 * K₁)) ^ 2 / (2 * D))) ≤ Real.exp (-(l / K)) := by
+    have h : (√(l / 2) / (2 * K₁)) ^ 2 / (2 * D) = l / (16 * K₁ ^ 2 * D) := by
+      rw [div_pow, Real.sq_sqrt (by positivity)]
+      field_simp
+      norm_num
+    rw [h]
+    exact Real.exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left hl hD' (by linarith)))
+  have e3 : Real.exp (-(l / 2 / K₁)) ≤ Real.exp (-(l / K)) := by
+    rw [div_div]
+    exact Real.exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left hl (by positivity)
+      (by linarith)))
+  calc _ ≤ Real.exp (-(l / K)) + Real.exp (-(l / K)) / (1 / 2) + K₁ * Real.exp (-(l / K)) := by
+        gcongr
+    _ = (3 + K₁) * Real.exp (-(l / K)) := by ring
+    _ ≤ K * Real.exp (-(l / K)) := by gcongr; linarith
+
+/-- The lower tail for sub-Gaussian coordinates with a second moment of at least `1`. -/
+private theorem exists_forall_measureReal_halfspace_le_exp_of_one_le {d θ δ ρ : ℝ} (τ R : ℝ)
+    (V : ℝ≥0) (hd : 0 < d) (hθ : 0 < θ) (hδ : 0 < δ) (hρ : 0 < ρ) : ∃ K : ℝ, 1 ≤ K ∧
+      ∀ {T : Type*} [MeasurableSpace T]
+      {G : Measure T} [IsProbabilityMeasure G] {ι : Type*} [Fintype ι] {a : T → ι → ℝ}
+      {μ : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (μ i)] {g : ι → ℝ → ℝ}, Measurable a →
+      G.real {t | d < a t ⬝ᵥ a t} ≤ Real.exp (-(δ * Fintype.card ι)) →
+      (∀ i, LipschitzWith 1 (g i)) → (∀ i x y, |g i x - g i y| ≤ 2 * (R / √(Fintype.card ι))) →
+      (∀ I : Finset ι, (1 - ρ) * Fintype.card ι ≤ I.card →
+        (G.prod G).real {q | ∑ i ∈ I, (g i (a q.1 i) - g i (a q.2 i)) ^ 2 ≤ θ} ≤
+          Real.exp (-(δ * Fintype.card ι))) →
+      (∀ i, HasSubgaussianMGF id V (μ i)) → (∀ i, 1 ≤ ∫ x, x ^ 2 ∂μ i) →
+      ∀ l ∈ Icc K (Fintype.card ι / K),
+        (Measure.pi μ).real {x | G.real {t | τ ≤ a t ⬝ᵥ x} ≤ Real.exp (-l)} ≤
+          K * Real.exp (-(l / K)) := by
+  obtain ⟨B, hB1, hB, hBρ⟩ := exists_forall_measureReal_lt_abs_le (12 * Real.exp (V / 2)) ρ
+  obtain ⟨K₁, K₀, hK₁, hK₀, key⟩ := exists_forall_measureReal_halfspace_le_add τ R hd hB1 hθ hδ hρ
+  have hD : 0 < d * (V + 1 : ℝ≥0) := by positivity
+  have q1 : 0 ≤ 16 * K₁ ^ 2 * (d * (V + 1 : ℝ≥0)) := by positivity
+  refine ⟨K₀ + (3 + 2 * K₁ + 16 * K₁ ^ 2 * (d * (V + 1 : ℝ≥0))), by linarith, ?_⟩
+  intro T _ G _ ι _ a μ _ g ha hH1 hg hgr hH2 hμ hμ2 l hl
+  obtain ⟨hl0, hln, -, hln'⟩ := scale_bounds (by linarith) hl
+  have hμ3 (i : ι) := (hμ i).integral_pow_abs_le 3 1
+  have hμ3' (i : ι) : ∫ x, |x| ^ 3 ∂μ i ≤ 12 * Real.exp (V / 2) := by
+    have h := (hμ3 i).2
+    norm_num [Nat.factorial] at h
+    exact h
+  choose ν c hν hmp hνB hc hν1 hν2 hz1 hz2 hz3 using fun i =>
+    exists_boundedPart (hμ3 i).1 (hμ i).integral_eq_zero (hμ2 i) (hμ3' i) hB1 hB
+  have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun w => if |w| ≤ B then c i else w) :=
+    (Measure.isProbabilityMeasure_map_iff (measurable_ite_abs_le B (c i)).aemeasurable).2
+      inferInstance
+  refine (key ha hH1 hg hgr hH2 hmp hνB hc hν1 hν2 (fun i => hBρ _ (hμ3 i).1 (hμ3' i)) l
+    (by linarith [hl.1]) (by nlinarith) _ fun a' ha' had =>
+      measureReal_le_measureReal_dotProduct_lt_le_exp (V := V + 1) ha' had
+        (fun i => (hasSubgaussianMGF_map_ite (hμ i) (hmp i) (hν1 i)).mono le_self_add)
+        (by positivity) one_half_pos).trans ?_
+  rw [mul_assoc 2 d]
+  exact error_le_mul_exp hK₁ hD hl0.le hln' (by linarith)
+
+/-- **The lower tail of the mass of a random half-space for sub-Gaussian coordinates.** The setting
+is that of `exists_forall_measureReal_halfspace_le_rpow`. Let the row `x` have independent
+sub-Gaussian coordinates with variance proxy `V`, so that their mean is `0`, and with second moment
+at least `v > 0`. Then `P (G {t | τ ≤ a t ⬝ᵥ x} ≤ exp (-l)) ≤ K exp (-l / K)` for `K ≤ l ≤ n / K`.
+The constant `K` depends only on `τ`, `d`, `R`, `θ`, `δ`, `ρ`, `v` and `V`.
+
+By Hoeffding's lemma, coordinates in `[-B, B]` with mean `0` satisfy the hypothesis with
+`V = B ^ 2`. For them `exists_forall_measureReal_halfspace_le_exp_of_abs_le` needs the hypothesis on
+two points only for the set of all coordinates. -/
+theorem exists_forall_measureReal_halfspace_le_exp_of_hasSubgaussianMGF {d θ δ ρ v : ℝ} (τ R : ℝ)
+    (V : ℝ≥0) (hd : 0 < d) (hθ : 0 < θ) (hδ : 0 < δ) (hρ : 0 < ρ) (hv : 0 < v) : ∃ K : ℝ, 1 ≤ K ∧
+      ∀ {T : Type*} [MeasurableSpace T]
+      {G : Measure T} [IsProbabilityMeasure G] {ι : Type*} [Fintype ι] {a : T → ι → ℝ}
+      {μ : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (μ i)] {g : ι → ℝ → ℝ}, Measurable a →
+      G.real {t | d < a t ⬝ᵥ a t} ≤ Real.exp (-(δ * Fintype.card ι)) →
+      (∀ i, LipschitzWith 1 (g i)) → (∀ i x y, |g i x - g i y| ≤ 2 * (R / √(Fintype.card ι))) →
+      (∀ I : Finset ι, (1 - ρ) * Fintype.card ι ≤ I.card →
+        (G.prod G).real {q | ∑ i ∈ I, (g i (a q.1 i) - g i (a q.2 i)) ^ 2 ≤ θ} ≤
+          Real.exp (-(δ * Fintype.card ι))) →
+      (∀ i, HasSubgaussianMGF id V (μ i)) → (∀ i, v ≤ ∫ x, x ^ 2 ∂μ i) →
+      ∀ l ∈ Icc K (Fintype.card ι / K),
+        (Measure.pi μ).real {x | G.real {t | τ ≤ a t ⬝ᵥ x} ≤ Real.exp (-l)} ≤
+          K * Real.exp (-(l / K)) := by
+  -- the row is divided by `√v`
+  set r : ℝ := (√v)⁻¹ with hrdef
+  have hr : 0 < r := by positivity
+  have hr2 : r ^ 2 * v = 1 := by
+    rw [hrdef, inv_pow, Real.sq_sqrt hv.le, inv_mul_cancel₀ hv.ne']
+  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le_exp_of_one_le (r * τ) R
+    (⟨r ^ 2, sq_nonneg r⟩ * V) hd hθ hδ hρ
+  refine ⟨K, hK1, ?_⟩
+  intro T _ G _ ι _ a μ _ g ha hH1 hg hgr hH2 hμ hμ2 l hl
+  have hm : Measurable fun x : ℝ => r * x := measurable_const_mul r
+  have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun x => r * x) :=
+    (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
+  have hmp : MeasurePreserving (fun (x : ι → ℝ) i => r * x i) (Measure.pi μ)
+      (Measure.pi fun i => (μ i).map fun x => r * x) :=
+    measurePreserving_pi _ _ fun i => ⟨hm, rfl⟩
+  have key := hK ha hH1 hg hgr hH2
+    (fun i => (HasSubgaussianMGF.id_map_iff hm.aemeasurable).2 ((hμ i).const_mul r))
+    (fun i => by
+      rw [integral_map hm.aemeasurable (by fun_prop)]
+      simp only [mul_pow]
+      rw [integral_const_mul, ← hr2]
+      exact mul_le_mul_of_nonneg_left (hμ2 i) (sq_nonneg r)) l hl
+  have hmG : Measurable fun x : ι → ℝ => G.real {t | r * τ ≤ a t ⬝ᵥ x} :=
+    measurable_measureReal_setOf_le (u := fun t (y : ι → ℝ) => a t ⬝ᵥ y)
+      ((ha.comp measurable_fst).dotProduct measurable_snd) _
+  rw [← hmp.measureReal_preimage (measurableSet_le hmG measurable_const).nullMeasurableSet] at key
+  refine le_of_eq_of_le (congrArg _ (Set.ext fun x => ?_)) key
+  have e (t : T) : (a t ⬝ᵥ fun i => r * x i) = r * (a t ⬝ᵥ x) := dotProduct_smul r (a t) x
+  simp only [mem_preimage, mem_ofPred_eq, e, mul_le_mul_iff_right₀ hr]
 
 /-- For unit vectors with coordinates of order `1 / √n`, two vectors that are close in most of the
 coordinates have a large inner product. -/
@@ -611,7 +793,7 @@ theorem exists_forall_measureReal_halfspace_le {c ε : ℝ} (τ R m : ℝ) (hc1 
     rw [hr, abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
   refine hK (g := fun _ x => max (-|r|) (min |r| x)) ha ?_
     (fun _ => (LipschitzWith.id.const_min |r|).const_max (-|r|)) (fun _ x y => ?_)
-    (fun I hI => ?_) hμ hμ1 hμ2 hμ3
+    (fun I hI => ?_) hμ hμ1 (fun i => (hμ2 i).ge) hμ3
   · simp [ha1, (Real.exp_pos _).le]
   · rw [hr', abs_sub_le_iff]
     have h (z : ℝ) : -|r| ≤ max (-|r|) (min |r| z) ∧ max (-|r|) (min |r| z) ≤ |r| :=
