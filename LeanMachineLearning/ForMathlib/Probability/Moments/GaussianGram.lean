@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import Mathlib.MeasureTheory.Constructions.Pi
@@ -21,7 +22,11 @@ A centered Gaussian vector is determined in law by its covariance matrix
 `𝔼 X r X s = a r ⬝ᵥ a s` has the law of `r ↦ a r ⬝ᵥ ξ`:
 
 * `ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal`: the law of `r ↦ a r ⬝ᵥ ξ` is
-  `multivariateGaussian 0 (a r ⬝ᵥ a s)` (used by `NTK.stdGaussian_inner_family`);
+  `multivariateGaussian 0 (a r ⬝ᵥ a s)` and
+  `map_toLp_dotProduct_pi_pi_gaussianReal` for the rows of a Gaussian matrix;
+* `ProbabilityTheory.map_mulVec_multivariateGaussian`: `A g ~ 𝒩(A μ, A S Aᵀ)`;
+* `ProbabilityTheory.tendsto_integral_dotProduct_pi_gaussianReal`: if the Gram matrices of the
+  linear forms converge, then the laws of the linear forms converge weakly;
 * `ProbabilityTheory.integral_comp_comp_eq_integral_multivariateGaussian`: for a subfamily
   `(X (j l))_l` of a centered Gaussian family, expectations are Gaussian integrals against
   `multivariateGaussian 0 (𝔼 X (j l) X (j l'))`;
@@ -42,7 +47,8 @@ without any change of variables on the disorder
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory Filter Topology
+open scoped BoundedContinuousFunction Matrix RealInnerProductSpace
 open scoped Matrix
 
 namespace ProbabilityTheory
@@ -130,6 +136,81 @@ theorem map_toLp_dotProduct_pi_gaussianReal [Fintype A] [DecidableEq A] (a : A �
     ((hasGaussianLaw_dotProduct_family a).eval s).memLp_two]
   simp only [Pi.mul_apply, integral_dotProduct_mul_dotProduct_pi_gaussianReal,
     integral_dotProduct_pi_gaussianReal, mul_zero, sub_zero]
+
+/-- **Convergence in law of linear forms of standard Gaussians:** if the Gram matrices
+`a n r ⬝ᵥ a n s` tend to `S`, then the laws of `r ↦ a n r ⬝ᵥ ξ` tend weakly to
+`multivariateGaussian 0 S`. The number of Gaussians may depend on `n`. -/
+theorem tendsto_integral_dotProduct_pi_gaussianReal {A γ E : Type*} [Fintype A] [DecidableEq A]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {K : γ → Type*} [∀ n, Fintype (K n)] {l : Filter γ}
+    {a : ∀ n, A → K n → ℝ} {S : Matrix A A ℝ} (hS : S.PosSemidef)
+    (h : Tendsto (fun n => Matrix.of fun r s => a n r ⬝ᵥ a n s) l (𝓝 S))
+    (F : EuclideanSpace ℝ A →ᵇ E) :
+    Tendsto (fun n => ∫ ξ, F (WithLp.toLp 2 fun r => a n r ⬝ᵥ ξ)
+        ∂(Measure.pi fun _ : K n => gaussianReal 0 1)) l
+      (𝓝 (∫ x, F x ∂(multivariateGaussian 0 S))) := by
+  have hpsd (n : γ) : (Matrix.of fun r s => a n r ⬝ᵥ a n s).PosSemidef := by
+    have := Matrix.posSemidef_self_mul_conjTranspose (Matrix.of (a n))
+    rwa [Matrix.conjTranspose_eq_transpose_of_trivial] at this
+  have hlim := (continuousOn_integral_multivariateGaussian_of_bcf F S hS).tendsto.comp
+    (tendsto_nhdsWithin_iff.2 ⟨h, Eventually.of_forall hpsd⟩)
+  refine hlim.congr fun n => ?_
+  have hm : Measurable fun ξ : K n → ℝ => WithLp.toLp 2 fun r => a n r ⬝ᵥ ξ :=
+    ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun r => by
+      unfold dotProduct; fun_prop)).measurable
+  rw [Function.comp_apply, ← map_toLp_dotProduct_pi_gaussianReal,
+    integral_map hm.aemeasurable F.continuous.aestronglyMeasurable]
+
+/-- **Linear images of Gaussian vectors:** if `g ~ 𝒩(μ, S)` then `A g ~ 𝒩(A μ, A S Aᵀ)`. -/
+theorem map_mulVec_multivariateGaussian {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    (μ : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
+    Measure.map (fun x : EuclideanSpace ℝ ι => WithLp.toLp 2 (A *ᵥ x.ofLp))
+        (multivariateGaussian μ S) =
+      multivariateGaussian (WithLp.toLp 2 (A *ᵥ μ.ofLp)) (A * S * Aᵀ) := by
+  have hAST : (A * S * Aᵀ).PosSemidef := by simpa using hS.mul_mul_conjTranspose_same A
+  set F := fun x : EuclideanSpace ℝ ι => WithLp.toLp 2 (A *ᵥ x.ofLp) with hF_def
+  have hF_cont : Continuous F :=
+    (PiLp.continuous_toLp 2 _).comp (continuous_pi fun k => continuous_finsetSum _ fun j _ =>
+      continuous_const.mul (PiLp.continuous_apply 2 _ j))
+  apply Measure.ext_of_charFun
+  ext t
+  rw [charFun_apply, integral_map hF_cont.measurable.aemeasurable (by fun_prop)]
+  have h_inner : ∀ x : EuclideanSpace ℝ ι, ⟪F x, t⟫ = x.ofLp ⬝ᵥ (Aᵀ *ᵥ t.ofLp) := by
+    intro x
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.dotProduct_mulVec,
+      ← Matrix.mulVec_transpose, dotProduct_comm]
+  simp_rw [h_inner]
+  have h_as_charFun : (∫ x : EuclideanSpace ℝ ι,
+      Complex.exp ((x.ofLp ⬝ᵥ (Aᵀ *ᵥ t.ofLp) : ℝ) * Complex.I) ∂(multivariateGaussian μ S)) =
+      charFun (multivariateGaussian μ S) (WithLp.toLp 2 (Aᵀ *ᵥ t.ofLp)) := by
+    rw [charFun_apply]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  rw [h_as_charFun, charFun_multivariateGaussian hS, charFun_multivariateGaussian hAST]
+  have h_mean : ⟪(WithLp.toLp 2 (Aᵀ *ᵥ t.ofLp) : EuclideanSpace ℝ ι), μ⟫ =
+      ⟪t, (WithLp.toLp 2 (A *ᵥ μ.ofLp) : EuclideanSpace ℝ κ)⟫ := by
+    simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
+    rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+  have h_quad : (Aᵀ *ᵥ t.ofLp) ⬝ᵥ S *ᵥ (Aᵀ *ᵥ t.ofLp) = t.ofLp ⬝ᵥ (A * S * Aᵀ) *ᵥ t.ofLp := by
+    conv_rhs => rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
+      ← Matrix.mulVec_transpose]
+  rw [h_mean, h_quad]
+
+/-- **A matrix with i.i.d. standard Gaussian entries applied to a family of vectors:** the rows
+`i ↦ (r ↦ a r ⬝ᵥ W i)` are i.i.d. Gaussian vectors with the Gram matrix of `a`. -/
+theorem map_toLp_dotProduct_pi_pi_gaussianReal {ρ A K : Type*} [Fintype ρ] [Fintype A]
+    [DecidableEq A] [Fintype K] (a : A → K → ℝ) :
+    (Measure.pi fun _ : ρ => Measure.pi fun _ : K => gaussianReal 0 1).map
+        (fun W i => WithLp.toLp 2 (fun r => a r ⬝ᵥ W i)) =
+      Measure.pi fun _ : ρ =>
+        multivariateGaussian (0 : EuclideanSpace ℝ A) (Matrix.of fun r s => a r ⬝ᵥ a s) := by
+  have hm : Measurable fun ξ : K → ℝ => WithLp.toLp 2 fun r => a r ⬝ᵥ ξ :=
+    ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun r => by
+      unfold dotProduct; fun_prop)).measurable
+  have : IsProbabilityMeasure ((Measure.pi fun _ : K => gaussianReal 0 1).map
+      fun ξ => WithLp.toLp 2 fun r => a r ⬝ᵥ ξ) :=
+    ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  rw [← map_toLp_dotProduct_pi_gaussianReal a]
+  exact Measure.pi_map_pi fun _ => hm.aemeasurable
 
 /-- **The law of one linear form:** `a ⬝ᵥ ξ ∼ 𝒩(0, a ⬝ᵥ a)` for `ξ` a vector of i.i.d. standard
 Gaussians. -/

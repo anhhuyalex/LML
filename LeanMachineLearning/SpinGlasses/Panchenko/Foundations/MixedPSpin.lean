@@ -107,6 +107,45 @@ theorem integral_purePSpin_mul_purePSpin [Nonempty ι] {p : ℕ} (hp : 1 ≤ p) 
   beta_reduce
   rw [mul_sum_mul_prod_eq_dotProduct, mul_sum_mul_prod_eq_dotProduct]
 
+/-- **The `p`-spin model becomes the random energy model as `p → ∞`** (Krzakala--Zdeborová,
+Exercise 15.1): for finitely many configurations with `σ ⬝ᵥ σ = N` and `|σ ⬝ᵥ τ| < N` for
+distinct `σ`, `τ`, the energies converge in law to independent centered Gaussians of variance
+`N`. On the hypercube the condition excludes `τ = -σ`, for which
+`H_{N,p}(τ) = (-1)^p H_{N,p}(σ)`. -/
+theorem tendsto_integral_purePSpin [Nonempty ι] {A E : Type*} [Fintype A] [DecidableEq A]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {σ : A → ι → ℝ}
+    (hself : ∀ a, σ a ⬝ᵥ σ a = Fintype.card ι)
+    (hne : Pairwise fun a b => |σ a ⬝ᵥ σ b| < Fintype.card ι)
+    (F : BoundedContinuousFunction (EuclideanSpace ℝ A) E) :
+    Filter.Tendsto (fun p : ℕ => ∫ g : (Fin p → ι) → ℝ,
+        F (WithLp.toLp 2 fun a =>
+          (Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) * ∑ idx, g idx * ∏ k, σ a (idx k))
+        ∂(Measure.pi fun _ : Fin p → ι => gaussianReal 0 1)) Filter.atTop
+      (nhds (∫ x, F x ∂(multivariateGaussian 0
+        (Matrix.diagonal fun _ : A => (Fintype.card ι : ℝ))))) := by
+  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  have h := tendsto_integral_dotProduct_pi_gaussianReal (l := Filter.atTop)
+    (K := fun p => Fin p → ι)
+    (a := fun p a idx => (Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) * ∏ k, σ a (idx k))
+    (S := Matrix.diagonal fun _ : A => (Fintype.card ι : ℝ))
+    (Matrix.PosSemidef.diagonal fun _ => hN.le) ?_ F
+  · simpa only [mul_sum_mul_prod_eq_dotProduct] using h
+  refine tendsto_pi_nhds.2 fun a => tendsto_pi_nhds.2 fun b => ?_
+  have hcov : (fun p : ℕ => Fintype.card ι * ((Fintype.card ι : ℝ)⁻¹ * (σ a ⬝ᵥ σ b)) ^ p)
+      =ᶠ[Filter.atTop] fun p => Matrix.of (fun r s =>
+        (fun idx : Fin p → ι => (Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) * ∏ k, σ r (idx k)) ⬝ᵥ
+          fun idx => (Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) * ∏ k, σ s (idx k)) a b := by
+    filter_upwards [Filter.eventually_ge_atTop 1] with p hp
+    exact (pureCoeff_dotProduct_pureCoeff hp _ _).symm
+  refine Filter.Tendsto.congr' hcov ?_
+  rcases eq_or_ne a b with rfl | hab
+  · simp [hself, hN.ne']
+  have hlt : |(Fintype.card ι : ℝ)⁻¹ * (σ a ⬝ᵥ σ b)| < 1 := by
+    rw [abs_mul, abs_inv, abs_of_pos hN, inv_mul_lt_one₀ hN]
+    exact hne hab
+  simpa [hab] using
+    (tendsto_pow_atTop_nhds_zero_of_abs_lt_one hlt).const_mul (Fintype.card ι : ℝ)
+
 end Pure
 
 section Summability

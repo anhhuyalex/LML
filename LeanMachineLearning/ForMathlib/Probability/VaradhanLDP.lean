@@ -16,9 +16,9 @@ Let `(X, μₙ)` be a sequence (or filter) of finite measures concentrated on a 
 subset `K` of a regular Hausdorff space with `[OpensMeasurableSpace X]`, satisfying a large
 deviation principle at speed `aₙ → ∞` with lower semicontinuous rate function `I : X → ℝ`:
 
-* **Upper bound on closed sets:** for every closed `F` and every `b < inf_{F ∩ K} I`
+* `ProbabilityTheory.LDPUpperBound`: for every closed `F` and every `b < inf_{F ∩ K} I`
   (`∀ x ∈ F ∩ K, b < I x`), eventually `μₙ F ≤ exp (-aₙ b)`.
-* **Lower bound on open sets:** for every open `G`, every `x ∈ G ∩ K`, and every `ε > 0`,
+* `ProbabilityTheory.LDPLowerBound`: for every open `G`, every `x ∈ G ∩ K`, and every `ε > 0`,
   eventually `exp (-aₙ (I x + ε)) ≤ μₙ G`.
 
 Then for every function `ψ : X → ℝ` continuous on `K`,
@@ -32,6 +32,39 @@ generating function as the Legendre--Fenchel transform of `I` on `K`.
 open MeasureTheory Filter Topology Set
 
 namespace ProbabilityTheory
+
+section Bounds
+
+variable {κ X : Type*} [MeasurableSpace X] [TopologicalSpace X]
+
+/-- **Large deviation upper bound on `K`** with rate function `I` at speed `a`: a closed set `F`
+with `b < I` on `F ∩ K` eventually has measure at most `exp (-(a n * b))`. For the principle on the
+whole space, stated with `limsup` of logarithms, see `TauCeti.Probability.HasLDP`. -/
+def LDPUpperBound (l : Filter κ) (μ : κ → Measure X) (a : κ → ℝ) (K : Set X) (I : X → ℝ) : Prop :=
+  ∀ F : Set X, IsClosed F → ∀ b : ℝ, (∀ x ∈ F ∩ K, b < I x) →
+    ∀ᶠ n in l, μ n F ≤ ENNReal.ofReal (Real.exp (-(a n * b)))
+
+/-- **Large deviation lower bound on `K`** with rate function `I` at speed `a`: an open set `G`
+eventually has measure at least `exp (-(a n * (I x + ε)))`, for every `x ∈ G ∩ K` and `ε > 0`. -/
+def LDPLowerBound (l : Filter κ) (μ : κ → Measure X) (a : κ → ℝ) (K : Set X) (I : X → ℝ) : Prop :=
+  ∀ G : Set X, IsOpen G → ∀ x ∈ G ∩ K, ∀ ε > 0,
+    ∀ᶠ n in l, ENNReal.ofReal (Real.exp (-(a n * (I x + ε)))) ≤ μ n G
+
+variable {l : Filter κ} {μ : κ → Measure X} {a : κ → ℝ} {K : Set X} {I : X → ℝ}
+
+/-- Unfolding of `LDPUpperBound`. -/
+theorem ldpUpperBound_iff : LDPUpperBound l μ a K I ↔
+    ∀ F : Set X, IsClosed F → ∀ b : ℝ, (∀ x ∈ F ∩ K, b < I x) →
+      ∀ᶠ n in l, μ n F ≤ ENNReal.ofReal (Real.exp (-(a n * b))) :=
+  Iff.rfl
+
+/-- Unfolding of `LDPLowerBound`. -/
+theorem ldpLowerBound_iff : LDPLowerBound l μ a K I ↔
+    ∀ G : Set X, IsOpen G → ∀ x ∈ G ∩ K, ∀ ε > 0,
+      ∀ᶠ n in l, ENNReal.ofReal (Real.exp (-(a n * (I x + ε)))) ≤ μ n G :=
+  Iff.rfl
+
+end Bounds
 
 section Varadhan
 
@@ -56,10 +89,7 @@ theorem tendsto_inv_mul_log_integral_exp_of_ldp
     (ha : Tendsto a l atTop) (hK : IsCompact K) (hKne : K.Nonempty)
     (hμ_fin : ∀ᶠ n in l, IsFiniteMeasure (μ n)) (hμK : ∀ᶠ n in l, μ n Kᶜ = 0)
     (hI : LowerSemicontinuousOn I K) (hψ : ContinuousOn ψ K)
-    (hupper : ∀ F : Set X, IsClosed F → ∀ b : ℝ, (∀ x ∈ F ∩ K, b < I x) →
-      ∀ᶠ n in l, μ n F ≤ ENNReal.ofReal (Real.exp (-(a n * b))))
-    (hlower : ∀ G : Set X, IsOpen G → ∀ x ∈ G ∩ K, ∀ ε > 0,
-      ∀ᶠ n in l, ENNReal.ofReal (Real.exp (-(a n * (I x + ε)))) ≤ μ n G) :
+    (hupper : LDPUpperBound l μ a K I) (hlower : LDPLowerBound l μ a K I) :
     Tendsto (fun n => (a n)⁻¹ * Real.log (∫ x, Real.exp (a n * ψ x) ∂(μ n))) l
       (𝓝 (sSup ((fun x => ψ x - I x) '' K))) := by
   set S : ℝ := sSup ((fun x => ψ x - I x) '' K) with hS

@@ -147,15 +147,13 @@ theorem cwMagLaw_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (β h₀ : ℝ
 the infimum of the rate function `I*(t) = Φ(β, h₀) - φ_{β, h₀}(t)` on `F ∩ [-1, 1]`, eventually
 the law of the magnetization charges `F` by at most `exp (-card (ι n) * b)`. -/
 theorem curieWeiss_ldp_upper
-    (hcard : Tendsto (fun n => Fintype.card (ι n)) l atTop) (β h₀ : ℝ)
-    {F : Set ℝ} (hF : IsClosed F) {b : ℝ}
-    (hb : ∀ t ∈ F ∩ Icc (-1 : ℝ) 1, b <
-      sSup ((fun u : ℝ => β * u ^ 2 / 2 + h₀ * u + Real.binEntropy ((1 + u) / 2)) ''
-          Icc (-1 : ℝ) 1) -
-        (β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2))) :
-    ∀ᶠ n in l,
-      cwMagLaw (ι n) β h₀ F ≤
-        ENNReal.ofReal (Real.exp (-((Fintype.card (ι n) : ℝ) * b))) := by
+    (hcard : Tendsto (fun n => Fintype.card (ι n)) l atTop) (β h₀ : ℝ) :
+    LDPUpperBound l (fun n => cwMagLaw (ι n) β h₀) (fun n => (Fintype.card (ι n) : ℝ))
+      (Icc (-1 : ℝ) 1) (fun t =>
+        sSup ((fun u : ℝ => β * u ^ 2 / 2 + h₀ * u + Real.binEntropy ((1 + u) / 2)) ''
+            Icc (-1 : ℝ) 1) -
+          (β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2))) := by
+  intro F hF b hb
   classical
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2)
   set Φ : ℝ := sSup (φ '' Icc (-1 : ℝ) 1)
@@ -219,13 +217,13 @@ theorem curieWeiss_ldp_upper
 any `ε > 0`, eventually the law of the magnetization charges `G` by at least
 `exp (-card (ι n) * (I*(m) + ε))`. -/
 theorem curieWeiss_ldp_lower
-    (hcard : Tendsto (fun n => Fintype.card (ι n)) l atTop) (β h₀ : ℝ)
-    {G : Set ℝ} (hG : IsOpen G) {m : ℝ} (hm : m ∈ G ∩ Icc (-1 : ℝ) 1) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ n in l, ENNReal.ofReal (Real.exp (-((Fintype.card (ι n) : ℝ) *
-      (sSup ((fun u : ℝ => β * u ^ 2 / 2 + h₀ * u + Real.binEntropy ((1 + u) / 2)) ''
-          Icc (-1 : ℝ) 1) -
-        (β * m ^ 2 / 2 + h₀ * m + Real.binEntropy ((1 + m) / 2)) + ε)))) ≤
-      cwMagLaw (ι n) β h₀ G := by
+    (hcard : Tendsto (fun n => Fintype.card (ι n)) l atTop) (β h₀ : ℝ) :
+    LDPLowerBound l (fun n => cwMagLaw (ι n) β h₀) (fun n => (Fintype.card (ι n) : ℝ))
+      (Icc (-1 : ℝ) 1) (fun t =>
+        sSup ((fun u : ℝ => β * u ^ 2 / 2 + h₀ * u + Real.binEntropy ((1 + u) / 2)) ''
+            Icc (-1 : ℝ) 1) -
+          (β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2))) := by
+  intro G hG m hm ε hε
   classical
   set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2)
   set Φ : ℝ := sSup (φ '' Icc (-1 : ℝ) 1)
@@ -322,17 +320,12 @@ theorem tendsto_inv_mul_log_integral_exp_mul_cwMagLaw (β h' : ℝ) :
     (continuous_const.sub
       (Real.continuous_sq_add_binEntropy β 0)).continuousOn.lowerSemicontinuousOn
     (continuous_const.mul continuous_id).continuousOn
-    (fun F hF b hb => by
-      have hup := curieWeiss_ldp_upper (l := atTop) (ι := fun N => Fin N)
-        ((tendsto_congr fun n => Fintype.card_fin n).2 tendsto_id) β 0 hF hb
-      refine hup.mono fun N hN => hN.trans_eq ?_
-      rw [Fintype.card_fin])
-    (fun G hG m hm ε hε => by
-      have hlo := curieWeiss_ldp_lower (l := atTop) (ι := fun N => Fin N)
-        ((tendsto_congr fun n => Fintype.card_fin n).2 tendsto_id) β 0 hG hm hε
-      refine hlo.mono fun N hN => le_trans (le_of_eq ?_) hN
-      dsimp only [I₀, Φ₀, φ₀, Pi.sub_apply]
-      rw [Fintype.card_fin])
+    (by
+      simpa only [Fintype.card_fin] using curieWeiss_ldp_upper (l := atTop) (ι := fun N => Fin N)
+        ((tendsto_congr fun n => Fintype.card_fin n).2 tendsto_id) β 0)
+    (by
+      simpa only [Fintype.card_fin] using curieWeiss_ldp_lower (l := atTop) (ι := fun N => Fin N)
+        ((tendsto_congr fun n => Fintype.card_fin n).2 tendsto_id) β 0)
 
 /-- **Equation (1.14):** `Φ(β, h') - Φ(β, 0) = sup_{m ∈ [-1, 1]} (h' m - I₀*(m))`, obtained by
 identifying the Varadhan limit `tendsto_inv_mul_log_integral_exp_mul_cwMagLaw` with the limit of

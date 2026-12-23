@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
-public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianAlgebra
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianConditioning
@@ -52,7 +52,6 @@ The files in `Initialization/` form a dependency graph (not a linear chain); eve
 re-exported by this module.
 
 * `Setup` : network evaluation, the initialization probability space, readout-weight concentration.
-* `GaussianAlgebra` : Gaussian vector algebra (Propositions 2.8-2.10).
 * `GaussianMatrixAlgebra`, `GaussianQuadraticVariance`, `GaussianConditioning` : moments and
   quadratic/linear forms of an i.i.d. Gaussian matrix, and their behaviour conditionally on a
   projection of the matrix.
@@ -326,7 +325,8 @@ re-exported by this module.
     formalized by `NTK.exact_conditional_normality_layer`, via two Gaussian-vector-algebra
     ingredients:
     * The `Fin m`-family generalizations of Propositions 2.9-2.10 from a fixed pair of vectors to
-      a fixed family (`NTK.stdGaussian_inner_family`, `NTK.gaussianMatrix_mulVec_family`), giving
+      a fixed family (`ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal` and
+      `ProbabilityTheory.map_toLp_dotProduct_pi_pi_gaussianReal`), giving
       the row-indexed (neuron-indexed) family of $n'$ i.i.d. copies of the single-neuron
       $m$-variate Gaussian $\mathcal{N}(\mathbf{0}, \boldsymbol{\Phi}_\ell^{(n)})$.
     * The Kronecker concatenation of $n'$ i.i.d. Gaussian vectors into one Gaussian vector with
@@ -404,13 +404,12 @@ re-exported by this module.
 * **Gaussian Vector Algebra (Propositions 2.8-2.10)**:
   * `NTK.real_inner_eq_dotProduct` : the real `EuclideanSpace` inner product is the `dotProduct`
     of the underlying coordinate functions.
-  * `NTK.gaussian_map_mulVec` : Proposition 2.8, `A g ~ 𝒩(A μ, A S Aᵀ)` for a linear image of a
-    Gaussian vector.
-  * `NTK.stdGaussian_inner_family`, `NTK.gaussianMatrix_mulVec_family` : Propositions 2.9'-2.10',
-    the joint law of `α ↦ ⟪g, u α⟫` for `g ~ 𝒩(0, I_n)` and a fixed family `u : Fin m → Fin n → ℝ`,
-    and the row-indexed version for an i.i.d. Gaussian matrix (via `NTK.map_pi_rows_eq_pi`).
-  * `NTK.stdGaussian_inner_pair`, `NTK.gaussianMatrix_mulVec_pair` : Propositions 2.9-2.10, the
-    `m = 2` special cases for a pair `(u, v)`.
+  * `ProbabilityTheory.map_mulVec_multivariateGaussian` : Proposition 2.8,
+    `A g ~ 𝒩(A μ, A S Aᵀ)` for a linear image of a Gaussian vector.
+  * `ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal`,
+    `ProbabilityTheory.map_toLp_dotProduct_pi_pi_gaussianReal` : Propositions 2.9-2.10, the joint
+    law of `α ↦ ⟪g, u α⟫` for a standard Gaussian `g` and a finite family `u`, and the row-indexed
+    version for an i.i.d. Gaussian matrix.
 
 * **Theorem 1: Exact Finite-Width Conditional Normality**:
   * `NTK.projectionCoeff` : projection coefficients

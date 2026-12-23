@@ -158,14 +158,15 @@ lemma map_infinitePi_input_preactivations (d m : ℕ) (X : Fin m → Fin d → �
     map_prefixMap_infinitePi (gaussianReal 0 1) d
   let u : Fin m → Fin d → ℝ := fun α k => (d : ℝ)⁻¹.sqrt * X α k
   let projectRows : (ℕ → Fin d → ℝ) → (ℕ → EuclideanSpace ℝ (Fin m)) :=
-    fun W j => WithLp.toLp 2 fun α => W j ⬝ᵥ u α
+    fun W j => WithLp.toLp 2 fun α => u α ⬝ᵥ W j
   have hprojectRows_meas : Measurable projectRows := by
     refine measurable_pi_iff.2 fun j => ?_
     apply (PiLp.continuous_toLp 2 _).measurable.comp
     refine measurable_pi_iff.2 fun α => ?_
     simp only [dotProduct]
     exact Finset.measurable_sum _ fun k _ =>
-      ((measurable_pi_apply k).comp (measurable_pi_apply j)).mul_const _
+      ((measurable_pi_apply k).comp (measurable_pi_apply j) :
+        Measurable fun W : ℕ → Fin d → ℝ => W j k).const_mul _
   have hprojectRows :
       Measure.map projectRows (Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin d =>
           gaussianReal 0 1)) =
@@ -176,12 +177,12 @@ lemma map_infinitePi_input_preactivations (d m : ℕ) (X : Fin m → Fin d → �
       Measure.map projectRows (Measure.infinitePi fun _ : ℕ => (Measure.pi fun _ : Fin d =>
           gaussianReal 0 1)) =
         Measure.infinitePi fun _ : ℕ => Measure.map
-          (fun r : Fin d → ℝ => WithLp.toLp 2 fun α => r ⬝ᵥ u α)
+          (fun r : Fin d → ℝ => WithLp.toLp 2 fun α => u α ⬝ᵥ r)
           (Measure.pi fun _ : Fin d => gaussianReal 0 1) := by
           simpa [projectRows] using
             (Measure.infinitePi_map_pi
               (μ := fun _ : ℕ => (Measure.pi fun _ : Fin d => gaussianReal 0 1))
-              (f := fun _ (r : Fin d → ℝ) => WithLp.toLp 2 fun α => r ⬝ᵥ u α)
+              (f := fun _ (r : Fin d → ℝ) => WithLp.toLp 2 fun α => u α ⬝ᵥ r)
               (fun _ => (PiLp.continuous_toLp 2 _).measurable.comp
                 (continuous_pi fun α => by fun_prop).measurable))
       _ = Measure.infinitePi fun _ : ℕ =>
@@ -200,7 +201,7 @@ lemma map_infinitePi_input_preactivations (d m : ℕ) (X : Fin m → Fin d → �
           exact Finset.sum_congr rfl fun k _ => by
             rw [show (d : ℝ)⁻¹.sqrt * X α k * ((d : ℝ)⁻¹.sqrt * X β k) =
               ((d : ℝ)⁻¹.sqrt * (d : ℝ)⁻¹.sqrt) * (X α k * X β k) by ring, hroot]
-        rw [stdGaussian_inner_family, hcov]
+        rw [map_toLp_dotProduct_pi_gaussianReal, hcov]
   have hcomp : projectRows ∘ restrictRows =
       fun W : ℕ → ℕ → ℝ => fun j : ℕ => WithLp.toLp 2 fun α : Fin m =>
         (d : ℝ)⁻¹.sqrt * ∑ k : Fin d, W j k.val * X α k := by

@@ -194,7 +194,7 @@ next-layer preactivation vector `H_{ℓ+1} ∈ ℝ^{m n'}` — stacked `(α, i)`
 covariance of `H` (the `σw = 1, σb = 0` case of
 `empirical_layer_covariance_posSemidef_multivariate`).
 This is the depth generalization of Theorem 1 (`exact_conditional_normality`) combining the
-`Fin m`-family Gaussian vector algebra (`gaussianMatrix_mulVec_family`) with the Kronecker
+`Fin m`-family Gaussian vector algebra (`map_toLp_dotProduct_pi_pi_gaussianReal`) with the Kronecker
 concatenation of the resulting `n'` i.i.d. neuron preactivations
 (`multivariateGaussian_pi_eq_kronecker`). -/
 theorem exact_conditional_normality_layer (n n' m : ℕ) (H : Fin n → Fin m → ℝ) :
@@ -218,7 +218,7 @@ theorem exact_conditional_normality_layer (n n' m : ℕ) (H : Fin n → Fin m �
     rw [hΦ_eq]
     simpa using empirical_layer_covariance_posSemidef_multivariate 1 0 n m H
   set F1 : (Fin n' → Fin n → ℝ) → (Fin n' → EuclideanSpace ℝ (Fin m)) :=
-    fun W i => WithLp.toLp 2 (fun α : Fin m => W i ⬝ᵥ u α) with hF1_def
+    fun W i => WithLp.toLp 2 (fun α : Fin m => u α ⬝ᵥ W i) with hF1_def
   set F2 : (Fin n' → EuclideanSpace ℝ (Fin m)) → EuclideanSpace ℝ (Fin m × Fin n') :=
     fun Y => WithLp.toLp 2 (fun p : Fin m × Fin n' => (Y p.2).ofLp p.1) with hF2_def
   have hF1_meas : Measurable F1 := by
@@ -230,7 +230,7 @@ theorem exact_conditional_normality_layer (n n' m : ℕ) (H : Fin n → Fin m �
     refine Finset.measurable_sum _ fun k _ => ?_
     have hik : Measurable (fun W : Fin n' → Fin n → ℝ => W i k) :=
       (measurable_pi_apply k).comp (measurable_pi_apply i)
-    exact hik.mul_const (u α k)
+    exact hik.const_mul (u α k)
   have hF2_meas : Measurable F2 := by
     rw [hF2_def]
     apply (PiLp.continuous_toLp 2 (fun _ : Fin m × Fin n' => ℝ)).measurable.comp
@@ -246,7 +246,7 @@ theorem exact_conditional_normality_layer (n n' m : ℕ) (H : Fin n → Fin m �
     funext p
     simp only [dotProduct, hu_def, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k _ => by ring
-  rw [hmap_eq, ← Measure.map_map hF2_meas hF1_meas, hF1_def, gaussianMatrix_mulVec_family,
+  rw [hmap_eq, ← Measure.map_map hF2_meas hF1_meas, hF1_def, map_toLp_dotProduct_pi_pi_gaussianReal,
     multivariateGaussian_pi_eq_kronecker n' m _ hΦ_pos, hΦ_eq]
 
 end LayerByLayerConditionalGaussian
@@ -273,7 +273,7 @@ centered Gaussians.  Their common covariance is the activated empirical covarian
 
 This is the product-law form of the Kronecker statement in
 `exact_conditional_normality_layer`; it is obtained directly from
-`gaussianMatrix_mulVec_family`. -/
+`map_toLp_dotProduct_pi_pi_gaussianReal`. -/
 theorem conditional_preactivations_eq_pi (n n' m : ℕ) (φ : ℝ → ℝ)
     (H : Fin n → EuclideanSpace ℝ (Fin m)) :
     Measure.map
@@ -293,13 +293,13 @@ theorem conditional_preactivations_eq_pi (n n' m : ℕ) (φ : ℝ → ℝ)
         fun j : Fin n' => WithLp.toLp 2 fun α : Fin m =>
           (n : ℝ)⁻¹.sqrt * ∑ k : Fin n, W j k * φ ((H k).ofLp α)) =
       (fun W : Fin n' → Fin n → ℝ =>
-        fun j : Fin n' => WithLp.toLp 2 fun α : Fin m => W j ⬝ᵥ u α) := by
+        fun j : Fin n' => WithLp.toLp 2 fun α : Fin m => u α ⬝ᵥ W j) := by
     funext W j
     congr 1
     funext α
     simp only [dotProduct, u, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k _ => by ring
-  rw [h_map, gaussianMatrix_mulVec_family]
+  rw [h_map, map_toLp_dotProduct_pi_pi_gaussianReal]
   congr 1
   funext j
   congr 1

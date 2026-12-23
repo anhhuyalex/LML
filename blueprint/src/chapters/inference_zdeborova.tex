@@ -773,14 +773,35 @@ bounding the complementary tail outside $B(x_0,\delta)$ by $e^{-(\beta-\beta_1)\
 via compactness separation yields upper and lower bounds converging to $\sqrt{c/(c\mp\varepsilon_0)}\to 1$.
 \end{proof}
 
+\begin{definition}[Large deviation upper and lower bounds on a set]\label{def:inference-zk:ldp-bounds}
+  \lean{ProbabilityTheory.LDPUpperBound, ProbabilityTheory.LDPLowerBound}
+  \leanok
+\zksource{Chapter 1, Section~1.2.2, large deviation principle}
+Let $\mu_n$ be measures on a topological space $X$, indexed along a filter, let $a_n$ be real
+numbers (the \emph{speed}), $K\subseteq X$, and $I:X\to\mathbb R$ (the \emph{rate function}).
+\begin{itemize}
+\item The family satisfies the \emph{LDP upper bound} on $K$ if for every closed set $F$ and every
+  real $b$ with $b<I(x)$ for all $x\in F\cap K$, eventually
+  \[\mu_n(F)\le e^{-a_n b}.\]
+\item It satisfies the \emph{LDP lower bound} on $K$ if for every open set $G$, every
+  $x\in G\cap K$, and every $\varepsilon>0$, eventually
+  \[\mu_n(G)\ge e^{-a_n(I(x)+\varepsilon)}.\]
+\end{itemize}
+When $a_n\to\infty$, $K$ is compact and $I$ is lower semicontinuous, these are the usual bounds
+$\limsup a_n^{-1}\log\mu_n(F)\le-\inf_{F\cap K}I$ and
+$\liminf a_n^{-1}\log\mu_n(G)\ge-\inf_{G\cap K}I$, written without logarithms of measures.
+\end{definition}
+
 \begin{theorem}[Varadhan's lemma on a compact set]\label{thm:inference-zk:varadhan-ldp}
   \lean{ProbabilityTheory.tendsto_inv_mul_log_integral_exp_of_ldp}
   \leanok
+  \uses{def:inference-zk:ldp-bounds}
 \zksource{Chapter 1, Section~1.2.2, (1.14) via the large deviation principle}
 Let $X$ be a regular Hausdorff space with $\sigma$-algebra containing open sets, $K\subseteq X$
 nonempty and compact, $I:X\to\mathbb R$ lower semicontinuous on $K$, and $\psi:X\to\mathbb R$
-continuous on $K$. Suppose finite measures $\mu_n$ supported on $K$ satisfy the LDP upper bound on
-closed sets and lower bound on open sets with rate $I$ at speed $a_n\to\infty$. Then
+continuous on $K$. Suppose finite measures $\mu_n$ supported on $K$ satisfy the LDP upper and lower
+bounds on $K$ (Definition~\ref{def:inference-zk:ldp-bounds}) with rate $I$ at speed
+$a_n\to\infty$. Then
 \[
 \lim_n \frac{1}{a_n}\log \int e^{a_n \psi(x)}\,\mathrm{d}\mu_n(x) = \sup_{x\in K}\bigl(\psi(x)-I(x)\bigr).
 \]
@@ -799,11 +820,14 @@ apply the LDP upper bound to each $F_i$, and take the maximum over the finite co
 \begin{theorem}[Large deviation principle for Curie--Weiss magnetization]\label{thm:inference-zk:cw-ldp}
   \lean{SpinGlasses.curieWeiss_ldp_upper, SpinGlasses.curieWeiss_ldp_lower}
   \leanok
-  \uses{thm:inference-zk:cw-fibre, lem:inference-zk:cw-binomial, thm:inference-zk:cw-pressure}
+  \uses{def:inference-zk:ldp-bounds, thm:inference-zk:cw-fibre, lem:inference-zk:cw-binomial,
+    thm:inference-zk:cw-pressure}
 \zksource{Chapter 1, Section~1.2.2, zero-field LDP for $\bar S$}
 Let $(\iota_n)$ be any family of finite spin types with $|\iota_n|\to\infty$ along a filter $l$,
 and let $\mu_n$ be the law of the magnetization $\bar S=|\iota_n|^{-1}\sum_{i\in\iota_n}S_i$ under
-the Curie--Weiss Boltzmann measure at $(\beta,h_0)$. With $I^*(m)=\Phi(\beta,h_0)-\varphi_{\beta,h_0}(m)$:
+the Curie--Weiss Boltzmann measure at $(\beta,h_0)$. With $I^*(m)=\Phi(\beta,h_0)-\varphi_{\beta,h_0}(m)$,
+the laws $\mu_n$ satisfy the LDP upper and lower bounds on $[-1,1]$ with rate $I^*$ at speed
+$|\iota_n|$ (Definition~\ref{def:inference-zk:ldp-bounds}), that is:
 \begin{enumerate}
 \item for every closed set $F\subseteq\mathbb R$ and every $b<\inf_{t\in F\cap[-1,1]}I^*(t)$,
   eventually $\mu_n(F)\le \exp(-|\iota_n| b)$;
