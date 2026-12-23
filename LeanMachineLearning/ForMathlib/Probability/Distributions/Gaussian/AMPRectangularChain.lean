@@ -288,20 +288,20 @@ private theorem chain_step {α : Type*} [Fintype α] {N : ℝ} (hN : 0 < N) (hn 
 /-- The noise applied to a vector supported on the block `false`, read on the block
 `true`. -/
 private theorem goeMul_elim_left (y : ι → ℝ) (j : κ) :
-    goeMul G (WithLp.toLp 2 (Sum.elim y 0)) (Sum.inr j) = ∑ i, rectAmpCrossNoise G (i, j) * y i
-        := by
-  rw [PiLp.toLp_apply, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero, sum_const_zero, add_zero]
+    (∑ i, (G (Sum.inr j, Sum.inl i) + G (Sum.inl i, Sum.inr j)) * y i +
+        ∑ l : κ, (G (Sum.inr j, Sum.inr l) + G (Sum.inr l, Sum.inr j)) * 0) / √2 =
+      ∑ i, rectAmpCrossNoise G (i, j) * y i := by
+  simp only [mul_zero, sum_const_zero, add_zero]
   rw [sum_div]
   exact sum_congr rfl fun i _ => by ring
 
 /-- The noise applied to a vector supported on the block `true`, read on the block
 `false`. -/
 private theorem goeMul_elim_right (y : κ → ℝ) (i : ι) :
-    goeMul G (WithLp.toLp 2 (Sum.elim 0 y)) (Sum.inl i) = ∑ j, rectAmpCrossNoise G (i, j) * y j
-        := by
-  rw [PiLp.toLp_apply, Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero, sum_const_zero, zero_add]
+    (∑ l : ι, (G (Sum.inl i, Sum.inl l) + G (Sum.inl l, Sum.inl i)) * 0 +
+        ∑ j, (G (Sum.inl i, Sum.inr j) + G (Sum.inr j, Sum.inl i)) * y j) / √2 =
+      ∑ j, rectAmpCrossNoise G (i, j) * y j := by
+  simp only [mul_zero, sum_const_zero, zero_add]
   rw [sum_div]
   exact sum_congr rfl fun j _ => by ring
 
@@ -365,7 +365,9 @@ private theorem chainField_one_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
     rw [Fintype.card_sum]
     exact_mod_cast Nat.add_pos_left hn _
   rw [chainField_succ 0]
-  rw [ite_eq_left rfl, sub_zero, finrank_euclideanSpace, ite_eq_left le_rfl, chain_drive hy]
+  rw [ite_eq_left rfl, sub_zero, finrank_euclideanSpace]
+  beta_reduce
+  rw [ite_eq_left le_rfl, chain_drive hy]
   simp only [ampMemField_zero, PiLp.inner_apply, h0, ↓reduceIte,
     Bool.true_eq_false, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, RCLike.inner_apply,
     conj_trivial, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul,
@@ -386,7 +388,9 @@ private theorem chainField_one_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
     rw [Fintype.card_sum]
     exact_mod_cast Nat.add_pos_left hn _
   rw [chainField_succ 0]
-  rw [ite_eq_left rfl, sub_zero, finrank_euclideanSpace, ite_eq_left le_rfl, chain_drive hy]
+  rw [ite_eq_left rfl, sub_zero, finrank_euclideanSpace]
+  beta_reduce
+  rw [ite_eq_left le_rfl, chain_drive hy]
   simp only [ampMemField_zero, PiLp.inner_apply, h0, ↓reduceIte, PiLp.add_apply,
     PiLp.smul_apply, smul_eq_mul, RCLike.inner_apply, conj_trivial, Fintype.sum_sum_type,
     Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, sum_const_zero, add_zero]
@@ -409,8 +413,13 @@ private theorem chainField_add_two_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ
     exact_mod_cast Nat.add_pos_left hn _
   rw [chainField_succ (k + 1)]
   rw [ite_eq_right k.succ_ne_zero, Nat.add_sub_cancel, chain_onsager hy,
-    ite_eq_right (by rw [h1]; decide), finrank_euclideanSpace, ite_eq_left le_rfl, chain_drive hy,
-    chain_drive hy, ite_eq_right (by rw [h1]; decide), ite_eq_left h0]
+    ite_eq_right (by rw [h1]; decide)]
+  beta_reduce at ih0 ih1 ⊢
+  rw [ite_eq_left le_rfl, chain_drive hy, chain_drive hy, ite_eq_right (by rw [h1]; decide),
+    ite_eq_left h0]
+  generalize rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 1) = H₁ at ih1 ⊢
+  generalize rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k = H₀ at ih0 ⊢
+  rw [finrank_euclideanSpace]
   simp only [PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, PiLp.inner_apply,
     RCLike.inner_apply, conj_trivial, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
     Pi.zero_apply, zero_mul, sum_const_zero, zero_add, ih0, ih1]
@@ -436,8 +445,13 @@ private theorem chainField_add_two_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ
     exact_mod_cast Nat.add_pos_left hn _
   rw [chainField_succ (k + 1)]
   rw [ite_eq_right k.succ_ne_zero, Nat.add_sub_cancel, chain_onsager hy,
-    ite_eq_left h1, finrank_euclideanSpace, ite_eq_left le_rfl, chain_drive hy, chain_drive hy,
+    ite_eq_left h1]
+  beta_reduce at ih0 ih1 ⊢
+  rw [ite_eq_left le_rfl, chain_drive hy, chain_drive hy,
     ite_eq_left h1, ite_eq_right (by rw [h0]; decide)]
+  generalize rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 1) = H₁ at ih1 ⊢
+  generalize rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k = H₀ at ih0 ⊢
+  rw [finrank_euclideanSpace]
   simp only [PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, PiLp.inner_apply,
     RCLike.inner_apply, conj_trivial, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
     Pi.zero_apply, zero_mul, sum_const_zero, add_zero, ih0, ih1]

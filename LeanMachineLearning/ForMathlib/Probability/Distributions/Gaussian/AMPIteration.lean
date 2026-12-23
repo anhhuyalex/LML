@@ -19,7 +19,7 @@ Gaussian vectors, together with an exact decomposition of each iterate.
 ## Main results
 
 * `ProbabilityTheory.sum_inner_smul_answers`: the exact decomposition of `A m` in the answers.
-* `ProbabilityTheory.exists_ampField_representation`: the law of the iterates.
+* `ProbabilityTheory.exists_ampMemField_representation`: the law of the iterates.
 
 ## References
 
@@ -401,7 +401,7 @@ theorem ampMemField_answerAction_eq_goeAction {K : ℕ} {G : EuclideanSpace ℝ 
     rw [hw j (by omega)]
     refine congrArg (fun q => goeMul G q) (gramSchmidtNormed_congr fun i hi => ?_)
     exact (ite_eq_left (by omega)).symm
-  rw [← hm, finrank_euclideanSpace, finrank_euclideanSpace]
+  rw [← hm, finrank_euclideanSpace]
   conv_rhs => rw [← sum_inner_gramSchmidtNormed_smul (f := m) (Nat.lt_succ_self k)]
   rw [goeMul_sum_smul, smul_sum]
   refine sum_congr rfl fun j hj => ?_
@@ -486,7 +486,7 @@ theorem ampQuery_congr {w w' : ℕ → EuclideanSpace ℝ ι} {k : ℕ} (h : ∀
   have hk : ∀ i ≤ k, ampMemField lam f f' (answerAction w) v i =
       ampMemField lam f f' (answerAction w') v i := by
     refine ampMemField_congr fun n hn hih => ?_
-    rw [ampMemHistory_congr hih, finrank_euclideanSpace, finrank_euclideanSpace]
+    rw [ampMemHistory_congr hih, finrank_euclideanSpace]
     exact sum_congr rfl fun j hj => by rw [h j (by have := mem_range.1 hj; omega)]
   exact gramSchmidtNormed_congr fun i hi =>
     ampMemDrive_congr fun l hl => hk l (hl.trans hi)
@@ -495,6 +495,7 @@ omit [Fintype ι] in
 private theorem measurable_zeroExt {P : Type*} [MeasurableSpace P] {K : ℕ}
     {w : P → Fin K → EuclideanSpace ℝ ι} (hw : Measurable w) (j : ℕ) :
     Measurable fun p => zeroExt (w p) j := by
+  beta_reduce
   split_ifs
   exacts [(measurable_pi_apply _).comp hw, measurable_const]
 
@@ -551,7 +552,8 @@ private theorem exists_simulation {P : Type*} [MeasurableSpace P] {K : ℕ}
             ∑ j ∈ Finset.Iio k,
               ⟪Z (s, g) j, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
                 ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) j := by
-  set Q := fun s w (k : Fin K) => ampQuery lam (F s) (F' s) (x s) (zeroExt w) k with hQ
+  set Q := fun s (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) =>
+    ampQuery lam (F s) (F' s) (x s) (zeroExt w) k with hQ
   set Φ := fun (p : P × (Fin K → EuclideanSpace ℝ ι))
       (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) =>
     if Q p.1 w k = 0 then 0 else
@@ -653,7 +655,7 @@ private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k i, Measurable (f k i))
     funext G k
     refine (ampMemField_answerAction_eq_goeAction (K := K) (fun j hj => ?_) k
       (Nat.lt_succ_iff.1 k.isLt)).symm
-    rw [zeroExt_apply (R G) ⟨j, hj⟩, hRG]
+    exact (zeroExt_apply (R G) ⟨j, hj⟩).trans (hRG G ⟨j, hj⟩)
   rw [hRH, ← Measure.map_map hHm hRm, hlaw, Measure.map_map hHm hZm]
   rfl
 
@@ -688,8 +690,8 @@ theorem exists_ampMemField_representation {P : Type*} [MeasurableSpace P]
         ampQuery lam (F s) (F' s) (x s) (zeroExt w') k := by
     refine ampQuery_congr fun j hj => ?_
     have hjK : j < K := hj.trans k.isLt
-    rw [zeroExt_apply w ⟨j, hjK⟩ , zeroExt_apply w' ⟨j, hjK⟩]
-    exact h _ hj
+    exact (zeroExt_apply w ⟨j, hjK⟩).trans
+      ((h _ hj).trans (zeroExt_apply w' ⟨j, hjK⟩).symm)
   have hQon (s) (w : Fin K → EuclideanSpace ℝ ι) : IsOrthonormalOrZero fun k : Fin K =>
       ampQuery lam (F s) (F' s) (x s) (zeroExt w) k := by
     refine (isOrthonormalOrZero_def _).2 ⟨fun j k h => inner_ampQuery_of_ne _
@@ -701,13 +703,14 @@ theorem exists_ampMemField_representation {P : Type*} [MeasurableSpace P]
       rfl
     have h := hZ s g k
     rw [ite_eq_right h0] at h
-    simp only [← zeroExt_apply (Z (s, g))] at h
-    rw [hsum fun l => ⟪ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l, g k⟫ •
-        ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l,
-      hsum fun l =>
+    refine h.trans (congrArg₂ (· + ·) (congrArg (· + _) (congrArg (g k - ·)
+      (hsum fun l => ⟪ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l, g k⟫ •
+        ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l)))
+      ((sum_congr rfl fun j _ => ?_).trans (hsum fun l =>
         ⟪zeroExt (Z (s, g)) l, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
-          ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l, zeroExt_apply] at h
-    exact h
+          ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l)))
+    exact congrArg (fun z => ⟪z, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
+      ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) j) (zeroExt_apply (Z (s, g)) j).symm
   · exact map_goeAction_eq (fun k i => (hf k i).comp measurable_prodMk_left)
       (fun k i => (hf' k i).comp measurable_prodMk_left) (x s) (hQpred s) (hQon s)
       (hZm.comp measurable_prodMk_left) (hZ s)
