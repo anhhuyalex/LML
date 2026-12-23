@@ -270,6 +270,7 @@ public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 public import LeanMachineLearning.ForMathlib.Data.Option.ElimAddIte
 public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
 public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
+public import LeanMachineLearning.ForMathlib.Dynamics.FixedPointStability
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.Limit
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
@@ -1131,6 +1132,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianQuadrat
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeries
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeriesLaw
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianShiftVarianceTaylor
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSmoothingLogDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSmoothingPath
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRatio

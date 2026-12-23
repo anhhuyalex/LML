@@ -46,8 +46,10 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 - **L7 (done, `MarchenkoPasturRidge.lean`, `RidgeProportional.lean`). Isotropic proportional asymptotics of ridge
   regression (7.15-7.16, E.35).** From the Marchenko-Pastur convergence already in the library. Kept: the bias is
   averaged over the signal (a fixed signal needs rotation invariance of a Gaussian design; no caller).
-- **L8. Denoiser identities (D.14-D.15, D.20-D.21, 6.14-6.15, 6.23-6.25).** Derivatives of Gaussian smoothings and
-  the weak recovery threshold from the derivative at the uninformative fixed point.
+- **L8 (done, `GaussianSmoothingLogDeriv.lean`, `FixedPointStability.lean`). Denoiser identities (D.14-D.15) and
+  Lemma 1 (on any normed space).** D.20-D.21 are Mathlib's `integral_tilted_mul_self` and `variance_tilted_mul`.
+  Not formalized: (6.23)-(6.25), which need regularity of the likelihood that the notes do not state (phase
+  retrieval has a Dirac likelihood).
 - **L9. Anisotropic deterministic equivalent (Theorem 2) and random-features risk (Result 1).** Largest package; the
   notes only cite both results. Decide after L1-L8 whether the Gaussian case is proved here or recorded.
 - **L10. Blueprint chapter, errata remarks, full checks, report.** Nodes are added with each package, not at the end.
@@ -75,6 +77,9 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 9. (E.45), first line: the last term is `- nu nu~`.
 10. (7.7) omits the factor `1/d` of the covariance `Omega/d`; in (7.10) the variance is `sigma^2/(alpha d) Tr(...)`,
     not `sigma^2 alpha/d Tr(...)` (checked in Lean: `n` times the variance trace converges).
+11. Lemma 1: the conditions are `|f'(x*)| < 1` and `|f'(x*)| > 1`.
+12. (6.20): the integrand is `Z f^2`; (6.24)-(6.25): the square is outside the expectation and there is a factor
+    `1/rho^2` (checked on paper only).
 
 ## Generalization and de-duplication to-do list
 

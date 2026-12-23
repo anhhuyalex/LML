@@ -203,12 +203,69 @@ invariance of the Gaussian design, and an anisotropic $\Omega$, which needs the 
 Remark~\ref{rem:inference-lo:random-features}. The notes obtain these formulas from the replica computation.
 \end{remark}
 
-\begin{remark}[Denoiser identities and weak recovery]\label{rem:inference-lo:denoisers}
-  \uses{rem:inference-lo:amp}
-\losource{equations (6.14)--(6.15), (6.23)--(6.25), (D.14)--(D.21)}
-Not yet formalized for a general likelihood: the derivatives of the Gaussian smoothing of a likelihood and the weak
-recovery threshold of generalised linear estimation. The corresponding statements for the prior denoiser of the Gaussian
-channel are in Theorem~\ref{thm:inference-zk:amp-denoiser}.
+\begin{theorem}[Equations (D.14)--(D.15): derivatives of a smoothed likelihood]\label{thm:inference-lo:smoothing}
+  \lean{ProbabilityTheory.hasDerivAt_log_integral_gaussianReal,
+        ProbabilityTheory.hasDerivAt_posteriorMean_sub_div}
+  \leanok
+\losource{equations (D.14)--(D.15)}
+Let $\psi:\mathbb R\to[0,C]$ be measurable and not almost everywhere zero, $v>0$,
+$Z(\omega)=\int\psi\,d\mathcal N(\omega,v)$, and let $Q_\omega$ be the probability measure with density proportional
+to $\psi$ with respect to $\mathcal N(\omega,v)$. Then
+\begin{align*}
+  \partial_\omega\log Z(\omega) &= \frac{\mathbb E_{Q_\omega}[z]-\omega}{v}, &
+  \partial_\omega^2\log Z(\omega) &= \frac{\mathrm{Var}_{Q_\omega}[z]}{v^2}-\frac1v .
+\end{align*}
+\end{theorem}
+\begin{proof}
+\leanok
+Shifting the mean of a Gaussian is an exponential tilt, so
+$\log Z(\omega)=-\omega^2/(2v)+K(\omega/v)$, where $K$ is the cumulant generating function of $z$ under the finite
+measure $\psi\,d\mathcal N(0,v)$. The derivatives of $K$ are the mean and the variance of the tilted measure.
+\end{proof}
+
+\begin{remark}[Equations (D.20)--(D.21): the prior denoiser]\label{rem:inference-lo:denoisers}
+  \uses{thm:inference-lo:smoothing}
+\losource{equations (D.20)--(D.21)}
+The denoiser $f_\theta(b,A)$ is the mean of the measure with density proportional to
+$\varphi(\theta)e^{-A\theta^2/2}$ tilted by $b\theta$, and $\partial_bf_\theta$ is its variance. These are the general
+facts on cumulant generating functions in Mathlib, \texttt{integral\_tilted\_mul\_self} and
+\texttt{variance\_tilted\_mul}. For the Gaussian channel see also Theorem~\ref{thm:inference-zk:amp-denoiser}.
+\end{remark}
+
+\begin{theorem}[Lemma~1: linear stability of a fixed point]\label{thm:inference-lo:stability}
+  \lean{HasFDerivAt.eventually_tendsto_iterate,
+        HasFDerivAt.exists_nhds_forall_exists_iterate_notMem}
+  \leanok
+\losource{Lemma~1}
+Let $E$ be a normed space and $f:E\to E$ differentiable at a fixed point $x_\star$. If $\|Df(x_\star)\|<1$, the
+iterates of every point near $x_\star$ converge to $x_\star$. If $\|Df(x_\star)v\|\ge c\|v\|$ for all $v$ with
+$c>1$, then every orbit starting near $x_\star$, other than $x_\star$ itself, leaves a neighbourhood of $x_\star$.
+\end{theorem}
+\begin{proof}
+\leanok
+Near $x_\star$ the map satisfies $\|f(y)-x_\star\|\le c'\|y-x_\star\|$ with $c'<1$ in the first case, and
+$\ge c'\|y-x_\star\|$ with $c'>1$ in the second. Iterate.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:stability-comparison}
+  \uses{thm:inference-lo:stability}
+On the line the conditions are $|f'(x_\star)|<1$ and $|f'(x_\star)|>1$. The notes state them without absolute values;
+$f(x)=-2x$ has $f'(0)<1$ and an unstable fixed point.
+\end{remark}
+
+\begin{remark}[Weak recovery for a general likelihood]\label{rem:inference-lo:weak-recovery}
+  \uses{thm:inference-lo:stability, rem:inference-lo:amp}
+\losource{equations (6.14)--(6.15), (6.20)--(6.25)}
+\emph{Not formalized:} the derivative $\Lambda_y'(0)$ and the threshold $\alpha_c$. The notes assume no regularity of
+the likelihood (for phase retrieval it is a Dirac mass), and the differentiation under the two integrals needs such
+assumptions. Two formulas need a correction. In (6.20) the integrand is $Z_\star f_\star^2$, not $Z_\star f_\star$,
+and (6.24) should read
+\begin{align*}
+  \Lambda_y'(0)=\frac1{\rho^2}\int dy\,\frac{\big(\mathbb E[(z^2-1)P_\star(y\mid\sqrt\rho z)]\big)^2}
+  {\mathbb E[P_\star(y\mid\sqrt\rho z)]},
+\end{align*}
+with the square outside the expectation and the factor $\rho^{-2}$; for noiseless phase retrieval with $\rho=1$
+this gives $2$, hence $\alpha_c=1/2$ as stated after (6.19).
 \end{remark}
 
 \begin{remark}[Anisotropic deterministic equivalent and random features]\label{rem:inference-lo:random-features}
