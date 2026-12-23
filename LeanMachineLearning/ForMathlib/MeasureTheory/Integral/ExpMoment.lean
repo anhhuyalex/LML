@@ -10,11 +10,15 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpZero
 
 /-!
 # Moments from exponential moments
+
+Conversely, bounds on all power moments give an exponential moment
+(`MeasureTheory.integral_integral_exp_le_of_forall_moment_le`).
 
 On a probability space, `1 + c x ≤ exp (c x)` turns an exponential moment bound
 `∫ exp (c X) ≤ C` into the first moment bound `c ∫ X ≤ C - 1`.  The pointwise inequality is
@@ -389,6 +393,40 @@ theorem integrable_one_add_abs_pow_of_integrable_exp_sq {Ω : Type*} [Measurable
     Integrable (fun x => (1 + |X x|) ^ (2 * m)) μ := by
   simpa only [Real.norm_eq_abs] using integrable_one_add_norm_pow_of_integrable_exp_sq hX hK
     (by simpa only [Real.norm_eq_abs, sq_abs] using h) m
+
+/-- **Exponential moment from power moments, two-level form.**  Let `Y ≥ 0` on a finite space and
+let `μ ω` be probability measures.  If `𝔼 ∫ Y ^ k / k! dμ ≤ m k` and the partial sums of `m` are at
+most `S`, then `𝔼 ∫ exp Y dμ ≤ S`. -/
+theorem integral_integral_exp_le_of_forall_moment_le {Ω X : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace X] [Finite X] [MeasurableSingletonClass X] {P : Measure Ω}
+    {μ : Ω → Measure X} [∀ ω, IsProbabilityMeasure (μ ω)]
+    (hμ : ∀ Φ : X → ℝ, Integrable (fun ω => ∫ x, Φ x ∂μ ω) P) {Y : X → ℝ} (hY : ∀ x, 0 ≤ Y x)
+    {m : ℕ → ℝ} {S : ℝ} (hm : ∀ n, ∑ k ∈ Finset.range n, m k ≤ S)
+    (h : ∀ k, ∫ ω, ∫ x, Y x ^ k / k.factorial ∂μ ω ∂P ≤ m k) :
+    ∫ ω, ∫ x, Real.exp (Y x) ∂μ ω ∂P ≤ S := by
+  have := Fintype.ofFinite X
+  set F : ℕ → X → ℝ := fun n x => ∑ k ∈ Finset.range n, Y x ^ k / k.factorial with hF
+  have hF0 (n : ℕ) (x : X) : 0 ≤ F n x :=
+    Finset.sum_nonneg fun k _ => div_nonneg (pow_nonneg (hY x) _) (Nat.cast_nonneg _)
+  have hlim (x : X) : Filter.Tendsto (fun n => F n x) Filter.atTop (nhds (Real.exp (Y x))) := by
+    simpa [Real.exp_eq_exp_ℝ] using
+      (NormedSpace.expSeries_div_hasSum_exp (Y x)).tendsto_sum_nat
+  have htendsto : Filter.Tendsto (fun n => ∫ ω, ∫ x, F n x ∂μ ω ∂P) Filter.atTop
+      (nhds (∫ ω, ∫ x, Real.exp (Y x) ∂μ ω ∂P)) := by
+    refine tendsto_integral_of_dominated_convergence _
+      (fun n => (hμ (F n)).aestronglyMeasurable) (hμ fun x => Real.exp (Y x))
+      (fun n => ae_of_all _ fun ω => ?_) (ae_of_all _ fun ω => ?_)
+    · rw [Real.norm_of_nonneg (integral_nonneg (hF0 n))]
+      exact integral_mono .of_finite .of_finite fun x => Real.sum_le_exp_of_nonneg (hY x) n
+    · simp only [integral_fintype Integrable.of_finite]
+      exact tendsto_finsetSum _ fun x _ => (hlim x).const_smul _
+  refine le_of_tendsto' htendsto fun n => ?_
+  have hsum (ω : Ω) : ∫ x, F n x ∂μ ω =
+      ∑ k ∈ Finset.range n, ∫ x, Y x ^ k / k.factorial ∂μ ω :=
+    integral_finsetSum _ fun _ _ => .of_finite
+  simp only [hsum]
+  rw [integral_finsetSum _ fun k _ => hμ _]
+  exact (Finset.sum_le_sum fun k _ => h k).trans (hm n)
 
 end MeasureTheory
 

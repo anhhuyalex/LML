@@ -23,7 +23,7 @@ to `F` and the Gaussian density, whose derivative is `-(x / v) p(x)`.
 
 The coordinatewise version for a vector of independent centered Gaussians follows by resampling
 one coordinate (`MeasureTheory.integral_pi_eq_integral_update`) and applying the one-dimensional
-identity to the slices (`integral_eval_mul_pi_gaussianReal_eq_of_coord`).
+identity to the slices (`integral_eval_smul_pi_gaussianReal_eq_of_coord`).
 
 The identities are proved for functions with values in a real normed space
 (`integral_id_smul_gaussianReal_eq`, `integral_eval_smul_pi_gaussianReal_eq_of_coord`,
@@ -325,13 +325,6 @@ theorem integral_id_smul_gaussianReal_eq_of_norm_deriv_le {E : Type*} [NormedAdd
   · exact Integrable.of_bound (stronglyMeasurable_of_forall_hasDerivAt hF).aestronglyMeasurable C'
       (ae_of_all _ hF'b)
 
-/-- **Stein's lemma for a function with a bounded derivative:** for `z ~ 𝒩(0, v)` and `F`
-differentiable with `|F'| ≤ C'`, `𝔼[z F(z)] = v 𝔼[F'(z)]`. -/
-theorem integral_id_mul_gaussianReal_eq_of_abs_deriv_le (v : ℝ≥0) {F F' : ℝ → ℝ}
-    (hF : ∀ x, HasDerivAt F (F' x) x) {C' : ℝ} (hF'b : ∀ x, |F' x| ≤ C') :
-    ∫ x, x * F x ∂gaussianReal 0 v = v * ∫ x, F' x ∂gaussianReal 0 v :=
-  integral_id_smul_gaussianReal_eq_of_norm_deriv_le v hF hF'b
-
 
 section Pi
 
@@ -359,18 +352,6 @@ theorem integral_eval_smul_pi_gaussianReal_eq_of_coord {E : Type*} [NormedAddCom
   refine integral_id_smul_gaussianReal_eq (v j) (F := fun t => G (update x j t))
     (F' := fun t => G' (update x j t)) (fun t => ?_) hx1 hx2
   simpa using hG (update x j t)
-
-/-- **Coordinatewise Stein identity, derivative in the coordinate only.** If `ξ` has independent
-coordinates `ξ i ~ 𝒩(0, v i)` and `G` is differentiable along coordinate `j` with derivative
-`G' x`, then `𝔼[ξ j G(ξ)] = v j 𝔼[G'(ξ)]`. -/
-theorem integral_eval_mul_pi_gaussianReal_eq_of_coord (v : ι → ℝ≥0) (j : ι)
-    {G G' : (ι → ℝ) → ℝ}
-    (hG : ∀ x, HasDerivAt (fun t => G (update x j t)) (G' x) (x j))
-    (hxG : Integrable (fun x => x j * G x) (Measure.pi fun i => gaussianReal 0 (v i)))
-    (hG' : Integrable G' (Measure.pi fun i => gaussianReal 0 (v i))) :
-    ∫ x, x j * G x ∂(Measure.pi fun i => gaussianReal 0 (v i)) =
-      v j * ∫ x, G' x ∂(Measure.pi fun i => gaussianReal 0 (v i)) :=
-  integral_eval_smul_pi_gaussianReal_eq_of_coord v j hG hxG hG'
 
 
 /-- **Stein in one Gaussian coordinate with a spectator**, vector-valued. On `A × (K → ℝ)` with
@@ -743,19 +724,5 @@ theorem integral_apply_apply_smul_pi_pi_gaussianReal_eq {E ι κ : Type*} [Norme
     (G := fun y => G (update x i y)) (G' := fun y => G' (update x i y)) (fun y => by
       have := hG (update x i y)
       simpa only [update_self, update_idem] using this) hx1 hx2
-
-/-- **Stein identity for one entry of a Gaussian matrix**: if the entries `x i j ~ 𝒩(0, v i j)`
-are independent and `G` is differentiable along the entry `(i, j)`, then
-`𝔼 [x i j G x] = v i j 𝔼 [∂ G x]`. -/
-theorem integral_apply_apply_mul_pi_pi_gaussianReal_eq {ι κ : Type*} [Fintype ι]
-    [DecidableEq ι] [Fintype κ] [DecidableEq κ] (v : ι → κ → ℝ≥0) (i : ι) (j : κ)
-    {G G' : (ι → κ → ℝ) → ℝ}
-    (hG : ∀ x, HasDerivAt (fun t => G (update x i (update (x i) j t))) (G' x) (x i j))
-    (hxG : Integrable (fun x => x i j * G x)
-      (Measure.pi fun i => Measure.pi fun j => gaussianReal 0 (v i j)))
-    (hG' : Integrable G' (Measure.pi fun i => Measure.pi fun j => gaussianReal 0 (v i j))) :
-    ∫ x, x i j * G x ∂(Measure.pi fun i => Measure.pi fun j => gaussianReal 0 (v i j)) =
-      v i j * ∫ x, G' x ∂(Measure.pi fun i => Measure.pi fun j => gaussianReal 0 (v i j)) :=
-  integral_apply_apply_smul_pi_pi_gaussianReal_eq v i j hG hxG hG'
 
 end ProbabilityTheory

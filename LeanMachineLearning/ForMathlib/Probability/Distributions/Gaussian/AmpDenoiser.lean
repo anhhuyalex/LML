@@ -147,4 +147,24 @@ theorem abs_denoiser_add_sub_le (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B δ : ℝ)
   simp only [add_sub_cancel_left, smul_eq_mul, Real.norm_eq_abs, sq_abs] at h
   exact h.trans_eq (by ring)
 
+/-- The derivative of the denoiser, its posterior variance, is `2 R³`-Lipschitz in the field. -/
+theorem abs_variance_denoiser_sub_le (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B B' : ℝ) :
+    |variance id (μ.tilted fun x => B' * x - A * x ^ 2 / 2) -
+      variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)| ≤ 2 * R ^ 3 * |B' - B| := by
+  rcases eq_or_ne B' B with rfl | h
+  · simp
+  have h1 := abs_denoiser_add_sub_le hμ A B (B' - B)
+  have h2 := abs_denoiser_add_sub_le hμ A B' (B - B')
+  rw [add_sub_cancel] at h1 h2
+  have h3 := abs_add_le
+    (η[μ, A, B'] - η[μ, A, B] -
+      (B' - B) * variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2))
+    (η[μ, A, B] - η[μ, A, B'] -
+      (B - B') * variance id (μ.tilted fun x => B' * x - A * x ^ 2 / 2))
+  refine le_of_mul_le_mul_left ?_ (abs_pos.2 (sub_ne_zero.2 h))
+  rw [← abs_mul]
+  refine le_trans (le_of_eq (congrArg _ (by ring))) (h3.trans ((add_le_add h1 h2).trans_eq ?_))
+  rw [← sq_abs (B' - B), ← sq_abs (B - B'), abs_sub_comm B B']
+  ring
+
 end ProbabilityTheory

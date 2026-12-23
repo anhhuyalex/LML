@@ -191,30 +191,6 @@ theorem exists_finset_moment_error_of_two_factor_recurrence_normalized_smul
       rw [hbase s hnone θ hθ N, sub_self, norm_zero]
       exact div_nonneg zero_le_one (Real.rpow_nonneg (hν θ hθ N).le _)
 
-/-- An approximate two-factor recurrence, with an arbitrary positive normalization `ν θ N`, has
-the same leading term as an exact reference recurrence, with error `K / ν ^ ((card + 1) / 2)`. The
-reference agrees on the unselected base family. All constants precede the parameter and system
-size; the coefficient may vary with the parameter but is bounded. A zero recurrence weight needs
-no lower-degree hypothesis, covering odd singleton classes. The real case of
-`exists_finset_moment_error_of_two_factor_recurrence_normalized_smul`. -/
-theorem exists_finset_moment_error_of_two_factor_recurrence_normalized
-    {J Θ : Type*} (P : J → Prop)
-    (valid : Θ → Prop) (F G : Θ → ℕ → Finset J → ℝ)
-    (c : Θ → ℝ) (B : ℝ) (hc : ∀ θ, valid θ → |c θ| ≤ B)
-    (D : Finset J → J → Finset J) (w : Finset J → J → ℝ)
-    (ν : Θ → ℕ → ℝ) (hν : ∀ θ, valid θ → ∀ N, 0 < ν θ N)
-    (hD : ∀ s p, p ∈ s → P p → w s p = 0 ∨ (D s p).card + 2 = s.card)
-    (hbase : ∀ s, (∀ p ∈ s, ¬P p) → ∀ θ, valid θ → ∀ N, F θ N s = G θ N s)
-    (hG : ∀ s p, p ∈ s → P p → ∀ θ, valid θ → ∀ N,
-      G θ N s = (w s p * c θ / ν θ N) * G θ N (D s p))
-    (hF : ∀ s p, p ∈ s → P p → ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N,
-      |F θ N s - (w s p * c θ / ν θ N) * F θ N (D s p)| ≤
-        K / ν θ N ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s, ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N,
-      |F θ N s - G θ N s| ≤ K / ν θ N ^ (((s.card + 1 : ℕ) : ℝ) / 2) :=
-  exists_finset_moment_error_of_two_factor_recurrence_normalized_smul P valid F G c B hc D w ν hν
-    hD hbase hG hF
-
 /-- An approximate two-factor recurrence, for moments valued in any real normed space, has the
 same leading term as an exact reference recurrence, with normalization `N + 1`
 (`exists_finset_moment_error_of_two_factor_recurrence_normalized_smul`). -/
@@ -253,7 +229,7 @@ theorem exists_finset_moment_error_of_two_factor_recurrence
         K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
     ∀ s, ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N,
       |F θ N s - G θ N s| ≤ K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2) :=
-  exists_finset_moment_error_of_two_factor_recurrence_normalized P valid F G c B hc D w
+  exists_finset_moment_error_of_two_factor_recurrence_normalized_smul P valid F G c B hc D w
     (fun _ N => N + 1) (fun _ _ N => by positivity) hD hbase hG hF
 
 end ProbabilityTheory

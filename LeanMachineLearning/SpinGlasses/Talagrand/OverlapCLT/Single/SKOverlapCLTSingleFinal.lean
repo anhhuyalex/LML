@@ -14,7 +14,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOver
 
 The recurrence with the term II explicit and the evaluation (1.319) give Talagrand's Eq. (1.320).
 Converted to `T`-moments by (1.305), it is the input of the generic Gaussian class reference
-`exists_gaussian_class_moment_error`, which then proves Proposition 1.10.5.
+`exists_gaussian_class_moment_error_smul`, which then proves Proposition 1.10.5.
 -/
 
 @[expose] public section
@@ -419,7 +419,7 @@ theorem sk_T_single_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     rintro ⟨β, h, q⟩ ⟨hfix, hb⟩
     obtain ⟨-, -, h0, h2⟩ := sk_single_variance_coefficient_bounds (by linarith) h q hfix
     exact ⟨h0, by rw [abs_of_nonneg h0]; exact h2⟩
-  obtain ⟨K, hK0, hK⟩ := exists_gaussian_class_moment_error (J := J) (ι := R) P a valid F cf 2
+  obtain ⟨K, hK0, hK⟩ := exists_gaussian_class_moment_error_smul (J := J) (ι := R) P a valid F cf 2
     (fun θ hθ => (hcf θ hθ).1) (fun θ hθ => (hcf θ hθ).2) hF s
   exact ⟨K, hK0, fun β h q hfix hb N => hK (β, h, q) ⟨hfix, hb⟩ N⟩
 

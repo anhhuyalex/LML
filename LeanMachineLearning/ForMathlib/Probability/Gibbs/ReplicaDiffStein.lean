@@ -100,7 +100,7 @@ theorem integral_mul_replicaDiff_tilted_gaussianReal {α R : Type*} [MeasurableS
     isProbabilityMeasure_tilted_of_ae_le (hE z).aemeasurable (ae_of_all _ (hEb z))
   have hI (z : ℝ) : Integrable (E' z) (μ.tilted (E z)) :=
     integrable_of_measurable_bound (hE' z) (hE'b z)
-  refine integral_id_mul_gaussianReal_eq_of_abs_deriv_le v (fun z =>
+  refine integral_id_smul_gaussianReal_eq_of_norm_deriv_le v (fun z =>
     hasDerivAt_replicaDiff_tilted_moving_replicaDiff (s := Set.univ) Filter.univ_mem
       (fun r _ => hE r) (hE' z) (fun r _ => hEb r) (integrable_const D)
       (fun r _ => hE'b r) (fun a r _ => hd a r) hF hFb (fun r _ => hh r) (hh' z)

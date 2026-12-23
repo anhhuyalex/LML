@@ -63,17 +63,32 @@ generalizations first (Octo, scope `["repo:anhhuyalex/LML"]`); this takes priori
 concrete types by Mathlib ones and weaken hypotheses when the proof allows; otherwise record in the plan what was
 kept and why. No thin wrapper definitions (scoped notations instead); model-independent lemmas go to `ForMathlib`.
 No thin wrapper theorems either: delete a theorem that only restates or instantiates another one and change its
-callers, however many there are (keep it only if it discharges real hypotheses). Open audit items: plan items 16–18.
+callers, however many there are (keep it only if it discharges real hypotheses). Open audit item: plan item 19
+(split proofs over 50 lines; `OverlapHighMoments.lean` is done). For the perceptron use the named averages
+`SpinGlasses.interpFieldAvg` (`ν_s`) and `interpSPAvg` (`ν_{s,t}`) instead of writing the integrals out.
 
 **Where things stand (22 December 2026).** Chapters 1–9 are formalized except the items below; the blueprint remark
 `rem:inference-zk:gap-status` lists every unformalized item (A proved elsewhere, B planned, C left out, with reasons).
 Keep it in step with the plan. Full build, lint, `checkdecls`, `mk_all --check`, blueprint scripts and `xelatex` pass.
 
-**Open (planned gaps), smallest first:**
-1. Section 4.2 zero temperature, and Section 6 equivalence of the two random graph models (the variational parametrization is done: `GraphicalModel/BetheVariational.lean`).
-2. I-MMSE with a finite second moment and the Wishart analogue of the spike limit.
-3. Research-size, plans only in the blueprint: `rem:inference-zk:plan-overlap` (overlap concentration behind (9.13),
-   (9.28)) and `rem:inference-zk:plan-state-evolution` (Theorem 16). Papers: `docs/literature/Zdeborova_ch9/`.
+**Open (planned gaps).** None in Chapters 1-9. Theorem 16 (AMP state evolution) is proved:
+`AMPStateEvolution.lean` (`tendsto_measureReal_ampField_goeAction`), `AMPBayes.lean`, on `GOEAdaptiveQueries.lean`,
+`AMPIteration.lean`, `AMPStep.lean`, `AMPAverages.lean` in `ForMathlib/Probability/Distributions/Gaussian/`.
+Reuse `map_goeMul_adaptive` (adaptive queries of a GOE matrix), `ae_tendsto_average_comp_sum_mul` (uniform strong
+law with Gaussian linear forms) and `integral_inner_mul_comp_inner_stdGaussian` (Stein for two linear forms).
+Hypotheses kept: bounded prior, bounded denoisers with bounded Lipschitz derivative, bounded Lipschitz test
+functions, fixed number of iterations, convergence in probability. Possible generalisations (no caller yet):
+pseudo-Lipschitz tests and a finite-second-moment prior (needs uniform integrability in the strong law), a fixed
+side-information array, denoisers depending on several earlier iterates, non-separable denoisers.
+
+The limit `E<(x.x*/N)^2> -> m*^2` at a unique maximiser is proved (`SpikeOverlapLimit.lean`, on
+`SeparableMMSE.lean`: the posterior mean is the best estimator, degradation monotonicity, convexity of the free
+entropy in the signal-to-noise ratio). Reuse these for any separable channel.
+Overlap concentration is proved (`SideChannelConcentration.lean`, `SideChannelVariance.lean`,
+`SpikeOverlapConcentration.lean`, on `ConvexDerivativeVariance.lean`). The cavity increments are not needed:
+(9.28) is `tendsto_integral_log_spikeWignerZ`. I-MMSE under a finite second moment is in
+`IMMSEFiniteMoment.lean`. A Wishart-spike limit theorem is not a claim of the notes (group C of
+`rem:inference-zk:gap-status`).
 
 Exercise 3.1 almost surely is done in `MarchenkoPasturAlmostSure.lean` and
 `thm:inference-zk:mp-almost-sure`. See the Chapter 3 status for the hypotheses and the

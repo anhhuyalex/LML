@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetProd
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import Mathlib.Analysis.SpecialFunctions.Bernstein
@@ -42,30 +43,7 @@ variable {α : Type*} [DecidableEq α] {E : Finset α} {F : Finset α → ℝ} {
 private theorem sum_powersetCard_succ_sum_erase (E : Finset α) (F : Finset α → ℝ) (m : ℕ) :
     ∑ T ∈ E.powersetCard (m + 1), ∑ x ∈ T, F (T.erase x) =
       (#E - m : ℕ) * ∑ S ∈ E.powersetCard m, F S := by
-  have h : ∑ T ∈ E.powersetCard (m + 1), ∑ x ∈ T, F (T.erase x) =
-      ∑ S ∈ E.powersetCard m, ∑ _x ∈ E \ S, F S := by
-    rw [sum_sigma', sum_sigma']
-    refine sum_bij' (fun a _ => ⟨a.1.erase a.2, a.2⟩) (fun b _ => ⟨insert b.2 b.1, b.2⟩)
-      ?_ ?_ ?_ ?_ fun _ _ => rfl
-    · rintro ⟨T, x⟩ ha
-      rw [mem_sigma, mem_powersetCard] at ha
-      obtain ⟨⟨hTE, hTc⟩, hx⟩ := ha
-      rw [mem_sigma, mem_powersetCard, mem_sdiff]
-      exact ⟨⟨(erase_subset _ _).trans hTE, by rw [card_erase_of_mem hx, hTc, Nat.add_sub_cancel]⟩,
-        hTE hx, notMem_erase _ _⟩
-    · rintro ⟨S, x⟩ hb
-      rw [mem_sigma, mem_powersetCard, mem_sdiff] at hb
-      obtain ⟨⟨hSE, hSc⟩, hxE, hxS⟩ := hb
-      rw [mem_sigma, mem_powersetCard]
-      exact ⟨⟨insert_subset hxE hSE, by rw [card_insert_of_notMem hxS, hSc]⟩,
-        mem_insert_self _ _⟩
-    · rintro ⟨T, x⟩ ha
-      rw [mem_sigma] at ha
-      simp [insert_erase ha.2]
-    · rintro ⟨S, x⟩ hb
-      rw [mem_sigma, mem_sdiff] at hb
-      simp [erase_insert hb.2.2]
-  rw [h, mul_sum]
+  rw [sum_powersetCard_succ_sum_erase_eq_sum_sdiff E (fun S _ => F S), mul_sum]
   refine sum_congr rfl fun S hS => ?_
   rw [mem_powersetCard] at hS
   rw [sum_const, nsmul_eq_mul, card_sdiff_of_subset hS.1, hS.2]

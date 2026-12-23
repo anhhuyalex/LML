@@ -2868,15 +2868,68 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
    Exercise 1.6 (mean-field Potts); Exercise 1.5(b) one-step drift identity; Appendix 1.B (Landau
    expansion, critical slowing down of `dm/dt = -m + tanh (beta m + h)`); errata counterexamples and
    the infinite-entropy example; exponential deviation bound for the RFIM free entropy (use
-   `hasSubgaussianMGF_log_sum_exp`); zero-temperature limit of
-   Section 4.2; equivalence of the two random graph models (Ch. 6);
-   I-MMSE under a finite second moment only; Wishart analogue of the spike limit.
+   `hasSubgaussianMGF_log_sum_exp`).
+
+   DONE (2026-12-22): I-MMSE under a finite second moment (`IMMSEFiniteMoment.lean`). Route: continuity of
+   `F` and of `E[phi(x0, <x>)]` jointly in (prior pushed forward by `a_i`, SNR), with Pratt's lemma
+   (`ForMathlib/MeasureTheory/Integral/Pratt.lean`) and `E<x^2> = E x^2`; truncation transfers the
+   bounded-support theorems. Kept: `q' = E Var^2` needs the bounded prior (fourth moments); the bounded theorems
+   stay public because they are the base case of the limit.
+
+   DONE (2026-12-22): step 5 of the overlap concentration plan,
+   `quenchedPosterior_sq_sideOverlap_sub_le` (`OverlapSideChannel.lean`, any separable channel). Still open:
+   steps 1-4 (fluctuations of `L` averaged over `t`) and 6 (cavity increments).
+
+   Overlap concentration behind (9.13)/(9.28): reuse map (Octo, 2026-12-22), replacing new proofs in the
+   blueprint plan's steps: step 3 (Var Phi <= C/N) from `variance_pi_le_sum_sq_of_abs_sub_le` (`EfronStein.lean`)
+   and Gaussian concentration; step 4 (values to derivatives) from `integral_abs_pow_sub_deriv_le`
+   (`Probability/Moments/DerivativeFluctuation.lean`); step 2 from `hasDerivAt_integral_separableLogZ`. New:
+   step 5, `E<(R - E<R>)^2> <= 4 E<(L - E<L>)^2>` (Barbier), for any separable Gaussian channel plus a site
+   side channel (state it model-independently), and step 6.
+
+   DONE (2026-12-22): overlap concentration (steps 1-5). `ConvexDerivativeVariance.lean` (fluctuations of the
+   derivative of a random convex function, averaged over the parameter; no second-derivative bound, so
+   `DerivativeFluctuationData` did not apply), `SideChannelConcentration.lean` (any separable channel),
+   `SideChannelVariance.lean` (Gaussian concentration + Efron-Stein), `SpikeOverlapConcentration.lean`.
+   Kept: fixed side-channel strength `s` (the cavity step would need `s_N -> 0`; no caller); bounded features
+   (the convexification `-B sqrt t sum |z|` needs the bound); product prior only in the variance bound.
+   Step 6 (cavity increments) is not formalized: its conclusion (9.28) is already proved by interpolation.
+   DONE (2026-12-22): `lim E<(x.x*/N)^2> = m*^2` at a unique maximiser (`SpikeOverlapLimit.lean`), through
+   `SeparableMMSE.lean` (any separable channel: monotone MMSE by degradation, convex free entropy in the SNR),
+   `tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo` and `hasDerivAt_sSup_image`. Kept: bounded prior (the limit of
+   the free entropy needs it); unique maximiser (otherwise the limit need not exist); `lam > 0`.
+   DONE (2026-12-22): the adaptive Gaussian conditioning step of Theorem 16 (`PredictableFrame.lean`, any
+   finite-dimensional inner product space).
+   Open: the rest of Theorem 16 (frame of the observed symmetric matrices, induction on the iterates, pseudo-Lipschitz
+   law of large numbers, non-degeneracy of the Gram matrices).
+   To do: `SideChannelConcentration.lean` is near the 1000-line limit; split off the energy and its
+   derivatives before adding to it.
+
+   The Wishart analogue of the spike limit is not a claim of the notes (Section 8.1 only defines the model);
+   moved to group C of the gap remark.
+
+   To do (duplicate): `tendsto_tsum_smul_of_tendsto_of_hasSum` (`Analysis/SpecificLimits/Scheffe.lean`) is the
+   counting-measure case of Pratt's lemma; deriving it needs a countable-support step.
 
    DONE (2026-12-22): the variational parametrization of Section 4.2.1,
    `SimpleGraph.forall_hasDerivAt_betheFunctional_iff_exists_messages`
    (`GraphicalModel/BetheVariational.lean`). Added the definition `SimpleGraph.betheFunctional`, used
    also by the two theorems of `AttractiveBethe.lean`. Kept: pairwise models, one alphabet for all
    vertices (as in `betheFunctional`'s callers), strictly positive beliefs.
+
+   DONE (2026-12-22): the two random graph models in Chapter 6. The general transfer was already
+   `thm:inference-zk:fixed-edges`; what was missing is the book's annealed average over `G(N, M)`,
+   now `Potts.annealed_fixedEdges_mem_Icc` and `Potts.tendsto_log_annealed_fixedEdges_div`. New
+   generic bounds for sampling without replacement in
+   `ForMathlib/Algebra/BigOperators/PowersetProd.lean`; the double counting that was private in
+   `FixedCardinalityTransfer.lean` is now `Finset.sum_powersetCard_succ_sum_erase_eq_sum_sdiff`.
+
+   DONE (2026-12-22): the zero-temperature limit of Section 4.2,
+   `SimpleGraph.tendsto_sSup_betheValues_div` (`GraphicalModel/AttractiveGroundState.lean`), from
+   the threshold rounding `exists_energy_le_localCost` (any finite set of pair factors, submodular
+   binary costs). Kept: binary states; for a larger ordered alphabet one needs that the monotone
+   coupling minimizes a submodular cost (a summation by parts, no caller). Not proved, and not
+   claimed by the notes: convergence of the belief propagation iteration.
 
 ### Duplicates and generalizations, audit of 2026-12-22 (Octo, scope `repo:anhhuyalex/LML`)
 
@@ -2911,8 +2964,10 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
     `Measure.prod_real_diagonal` for the agreement probability, replacing
     `integral_pi_ite_eq`. The latter Tau Ceti theorem already works for two finite
     measures on any space with measurable diagonal, including uncountable spaces.
-17. Open, no caller: derive the Curie--Weiss and random field mean field equations from
-    `eq_tilted_of_forall_meanField_update_le`.
+17. DECLINED (2026-12-22): deriving the Curie--Weiss and random field mean field equations from
+    `eq_tilted_of_forall_meanField_update_le` would add instances with no caller. The notes'
+    Curie--Weiss equations are already `thm:inference-zk:cw-mean-field` and
+    `thm:inference-zk:cavity-mean-field`.
 18. Open: a repo-wide pass for theorems whose whole proof is one application of another theorem
     (this audit covered the Chapter 9 additions and what they led to).
     One concrete candidate is `MeasureTheory.measurePreserving_eval_pair` in
@@ -2923,16 +2978,28 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
     one-application proofs; most specialize or discharge a hypothesis. Deleted the nine real `|·|`
     copies of normed-space theorems and moved their callers to the normed versions. Kept
     `abs_sub_le_half_of_abs_deriv_le` and `abs_integral_sub_le_of_abs_integral_deriv_le`, which also
-    evaluate the endpoints. Open: the real `*` copies of `•` theorems (`sum_mul_sub_avg`,
-    `sum_prod_update_mul_eq`, `integral_integral_finset_sum_mul`, `integral_id_mul_gaussianReal_eq`,
-    `integral_id_mul_comp_affine_gaussianReal`, `integral_pi_sum_mul`, `integral_pi_prod_mul`,
-    `integral_count_tilted`, and the other `_mul` or `_normalized` forms of `_smul` theorems).
+    evaluate the endpoints. Also deleted (2026-12-22) sixteen real or `RCLike` `*` copies of `•` theorems, among them
+    `integral_count_tilted` and `integral_id_mul_gaussianReal_eq`; callers add `smul_eq_mul`.
+    Kept the finite-type forms such as `integral_pi_fin_two` and `integral_pi_mul_pair_of_invariant`,
+    which discharge integrability. Not done: the same pass outside `ForMathlib`.
 19. Open (user request, 2026-12-22; do after items 17 and 18): split long theorems into documented
     lemmas of at most 50 proof lines, starting with `SpinGlasses/Talagrand/Perceptron/OverlapHighMoments.lean`
     (it has a command of over 200 lines, which the `longDeclaration` linter reports), then the other
     declarations the linter reports and the proofs over 50 lines in the files touched this month.
     Size at the start: a text scan finds 1307 proofs over 50 lines repo-wide, 85 of them over 200;
     `OverlapHighMoments.lean` has four (162, 179, 219 and 626 lines).
+    Done for `OverlapHighMoments.lean` (2026-12-22). The two Gibbs averages of its statements are now
+    named: `SpinGlasses.interpFieldAvg` (`ν_s`, in `InterpolatingOverlap.lean`, with linearity, site
+    symmetry and `interpFieldAvg_exp_le`) and `interpSPAvg` (`ν_{s,t}`, in
+    `InterpolatingAverages.lean`). The 626-line induction step is split into short lemmas in
+    `InterpolatingOverlapStep.lean`, ending in `interpFieldAvg_partialOverlap_pow_le`;
+    `integral_interpolating_two_replica_site_swap` is replaced by `interpFieldAvg_site_swap`. Every
+    proof in these four files is at most 50 lines. Kept specific to `±1` spins: the step uses the
+    bound `|σ¹σ² - q| ≤ 2` and the last-spin decoupling.
+    Still open: the other declarations the `longDeclaration` linter reports (among them
+    `InterpolatingCavityBound.lean` and `ForMathlib/Probability/Gibbs/IBPLinear.lean`), the proofs
+    over 50 lines in the files touched this month, and restating the other perceptron theorems that
+    still write `ν_s` out with `let E_s` in terms of `interpFieldAvg`.
 
 ### Exercise 3.1 reuse and generality audit, 2026-12-22
 
@@ -3049,3 +3116,20 @@ This review covers the Chapter 1, 2, 8 and 9 parts of the last 50 commits. The m
 - `RoundTwo.lean`: `integral_map_rademacher` without continuity; the variance bound for any almost everywhere measurable bounded variable; the log-partition function of a separable channel is monotone for every nonzero `ν' ≤ ν`, not only for restrictions. The callers of the last two were not compiled.
 
 **Kept as they are.** The scalar and spike channels keep a prior on `ℝ` with bounded support, because the free entropy, the bins `[-R², R²]` and the thresholds use it. The integral bounds for `separableLogZ` keep probability measures, because every caller has one. `GartnerEllisFinite.lean` is stated for finite Gibbs sums, which is its only use.
+
+## Status (22 December 2026): Theorem 16 proved
+
+This replaces the earlier "open" entries on AMP state evolution (the Chapter 9 task list, the DONE note on adaptive conditioning
+and the audit verdict above). Route (simpler than the plan from the literature: no non-degeneracy assumption and no
+covariance between iterations):
+
+1. `map_goeMul_adaptive`: a GOE matrix queried adaptively along orthonormal-or-zero vectors, in law.
+2. Gram-Schmidt queries of the iterates, exact decomposition (`AMPIteration.lean`, `AMPStep.lean`); the Onsager
+   term cancels exactly up to the error of its coefficient.
+3. Induction with a strong law uniform over bounded coefficients and Stein's identity (`AMPStateEvolution.lean`).
+4. Posterior-mean denoisers give `(mu, tau) = (sqrt lam m, sqrt m)`, `m' = q(lam m)` (`AMPBayes.lean`).
+
+Kept hypotheses and why: bounded prior and denoisers (the uniform strong law uses a bounded `Psi`); derivative
+Lipschitz (the Onsager coefficient is averaged by the same law); fixed number of iterations (the book claims no
+more). Not done, no caller: pseudo-Lipschitz tests, side information, non-separable denoisers.
+

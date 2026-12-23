@@ -22,7 +22,7 @@ integrability): they follow from `Measure.tilted_prod_tilted`, which needs none 
 * `MeasureTheory.integral_tilted_pi_succ_last`: the iterated-integral form, for an observable
   valued in any real normed space and integrable for the product law.
 * `MeasureTheory.integral_pi_tilted_split_smul`: replicas, for `Ψ₁ • Ψ₂` with `Ψ₁` scalar
-  (`RCLike`) and `Ψ₂` vector-valued; `MeasureTheory.integral_pi_tilted_split` is its product
+  (`RCLike`) and `Ψ₂` vector-valued; `MeasureTheory.integral_pi_tilted_split_smul` is its product
   form.
 -/
 
@@ -136,16 +136,5 @@ theorem integral_pi_tilted_split_smul {ι : Type*} [Fintype ι] (μ : Measure α
     funext fun i => congrArg Prod.fst (piFinSuccAbove_last_apply (x i))
   change _ = Ψ₁ (G x).1 • Ψ₂ (G x).2
   rw [h1, h2]
-
-/-- The product form of `integral_pi_tilted_split_smul`, for observables valued in `ℝ` or `ℂ`. -/
-theorem integral_pi_tilted_split {ι : Type*} [Fintype ι] (μ : Measure α) [SigmaFinite μ]
-    (E₁ : (Fin N → α) → ℝ) (E₂ : α → ℝ) {𝕜 : Type*} [RCLike 𝕜]
-    (Ψ₁ : (ι → Fin N → α) → 𝕜) (Ψ₂ : (ι → α) → 𝕜) :
-    ∫ σ : ι → Fin (N + 1) → α, Ψ₁ (fun i j => σ i j.castSucc) * Ψ₂ (fun i => σ i (Fin.last N))
-        ∂(Measure.pi fun _ : ι => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
-          (fun σ => E₁ (fun j => σ j.castSucc) + E₂ (σ (Fin.last N)))) =
-      (∫ τ, Ψ₁ τ ∂(Measure.pi fun _ : ι => (Measure.pi fun _ : Fin N => μ).tilted E₁)) *
-        ∫ a, Ψ₂ a ∂(Measure.pi fun _ : ι => μ.tilted E₂) :=
-  integral_pi_tilted_split_smul μ E₁ E₂ Ψ₁ Ψ₂
 
 end MeasureTheory

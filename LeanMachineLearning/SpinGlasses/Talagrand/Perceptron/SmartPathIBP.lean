@@ -162,7 +162,8 @@ theorem integral_replicaDiff_smartPathEnergyDerivY {N M : ℕ}
     rw [abs_mul, abs_of_nonneg (by positivity)]
     exact mul_le_mul_of_nonneg_left (abs_replicaPairAverage_le _ F hFb hK₀) (by positivity)
   obtain ⟨K, hK⟩ := hPAb
-  have hStein := integral_id_mul_gaussianReal_eq_of_abs_deriv_le v hderiv hK
+  have hStein := integral_id_smul_gaussianReal_eq_of_norm_deriv_le v hderiv hK
+  simp only [smul_eq_mul] at hStein
   have hpt (y : ℝ) : replicaDiff (μ.tilted (smartPathFieldEnergy V t (ω₀, y))) F
       (smartPathEnergyDerivY t (ω₀, y)) = (-(1 / (2 * q)) * y) * Gf y := by
     have hfun : smartPathEnergyDerivY t (ω₀, y) =
@@ -388,8 +389,8 @@ theorem integral_mul_replicaDiff_update {N M : ℕ}
     · rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * Real.sqrt (t / (N + 1)))]
       exact mul_le_mul_of_nonneg_left (abs_replicaPairAverage_le _ F hFb
         (abs_replicaPairCombination_le (hKb r))) (by positivity)
-  have hStein := integral_id_mul_gaussianReal_eq_of_abs_deriv_le 1 hderiv hG'b
-  simp only [NNReal.coe_one, one_mul] at hStein
+  have hStein := integral_id_smul_gaussianReal_eq_of_norm_deriv_le 1 hderiv hG'b
+  simp only [smul_eq_mul, NNReal.coe_one, one_mul] at hStein
   rw [hStein, ← integral_const_mul]
   exact integral_congr_ae (ae_of_all _ fun r => by ring)
 

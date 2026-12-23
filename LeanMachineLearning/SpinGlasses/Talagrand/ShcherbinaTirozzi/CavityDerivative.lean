@@ -830,14 +830,14 @@ private theorem integral_cavity_coupling_ibp [LinearOrder R] (hκ : 0 < κ) (hrr
     rw [integral_prod_symm _ hy1, integral_prod_symm _ hy2]
     refine integral_congr_ae ?_
     filter_upwards [hy1.prod_left_ae, hy2.prod_left_ae] with g₀ hg1 hg2
-    have h := integral_apply_apply_mul_pi_pi_gaussianReal_eq
+    have h := integral_apply_apply_smul_pi_pi_gaussianReal_eq
       (fun _ : Fin M => fun _ : Fin (N + 1) => (1 : ℝ≥0)) k (Fin.last N)
       (G := fun g => replicaDiff (gibbs⟨t, (y, (g, g₀))⟩) f (U (y, (g, g₀))))
       (G' := fun g => c * (replicaDiff (gibbs⟨t, (y, (g, g₀))⟩) f (V (y, (g, g₀))) +
         2 * replicaPairAverage (gibbs⟨t, (y, (g, g₀))⟩) f
           (fun a b => U (y, (g, g₀)) a * U (y, (g, g₀)) b)))
       (fun g => by rw [← hRHS_eq (y, (g, g₀))]; exact hder y g₀ g) hg1 hg2
-    simpa only [NNReal.coe_one, one_mul] using h
+    simpa only [NNReal.coe_one, smul_eq_mul, one_mul] using h
   rw [hstein, integral_const_mul, integral_add hIDV (hIPU.const_mul 2), integral_const_mul]
 
 /-- **Integration by parts in the field `y`** of variance `r`:

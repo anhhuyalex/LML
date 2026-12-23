@@ -251,7 +251,7 @@ theorem sk_T_global_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     rw [hn] at this
     calc _ ≤ _ := this
       _ = 4 / 3 * C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by ring
-  obtain ⟨K, hK0, hK⟩ := ProbabilityTheory.exists_gaussian_class_moment_error (J := ℕ)
+  obtain ⟨K, hK0, hK⟩ := ProbabilityTheory.exists_gaussian_class_moment_error_smul (J := ℕ)
     (ι := Unit) (Θ := ℝ × ℝ × ℝ) (fun _ => True) (fun _ => ()) valid Fq cf 12 hc0 hcoef hF
     (Finset.range k)
   refine ⟨K, hK0, fun β h q hfix hb N => ?_⟩
@@ -265,7 +265,7 @@ theorem sk_T_global_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
       ∫ g, Tg g ^ k ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
     simp only [Fq, Finset.card_range]
     rfl
-  rw [hFk] at h1
+  rw [hFk, smul_eq_mul, mul_one, Real.norm_eq_abs] at h1
   exact h1
 
 end SpinGlasses

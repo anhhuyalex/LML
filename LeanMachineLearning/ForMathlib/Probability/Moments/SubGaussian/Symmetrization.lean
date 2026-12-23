@@ -16,10 +16,8 @@ public import TauCeti.Probability.Moments.SubGaussian.Basic
 /-!
 # Sub-Gaussian bounds by symmetrization
 
-Two general facts about the sub-Gaussian moment-generating function `HasSubgaussianMGF`.
+General facts about the sub-Gaussian moment-generating function `HasSubgaussianMGF`.
 
-* `HasSubgaussianMGF.integral_sq_le`: a sub-Gaussian variable with parameter `c` has second moment
-  at most `c` (`𝔼 cosh (t X) ≤ exp (c t² / 2)` and `cosh u - 1 ≥ u² / 2`, then `t → 0`).
 * `hasSubgaussianMGF_sub_integral_of_integral_exp_sub_le`: **symmetrization.**  To prove that
   `F - 𝔼 F` is sub-Gaussian it suffices to bound the exponential moments of `F(ω) - F(ω')` for
   independent copies `ω, ω'`: by Jensen, `𝔼 exp (t (F - 𝔼 F)) ≤ 𝔼 exp (t F) 𝔼 exp (-t F)`.

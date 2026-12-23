@@ -39,11 +39,12 @@ theorem ae_forall_tendsto_inv_mul_sum_log_two_mul_cosh_add {Ω : Type*} [Measura
         (𝓝 (∫ ω, Real.log (2 * Real.cosh (G 0 ω + y)) ∂P)) := by
   have hφ (y : ℝ) : Measurable fun x : ℝ => Real.log (2 * Real.cosh (x + y)) :=
     (Real.continuous_log_two_mul_cosh.comp (by fun_prop)).measurable
-  have hL (x : ℝ) : LipschitzWith 1 fun y : ℝ => Real.log (2 * Real.cosh (x + y)) :=
-    LipschitzWith.of_dist_le_mul fun y y' => by
-      rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
-      exact (Real.abs_log_two_mul_cosh_sub_le _ _).trans_eq (by rw [add_sub_add_left_eq_sub])
-  filter_upwards [ae_forall_tendsto_inv_smul_sum_of_lipschitzWith hindep hident hφ hL
+  have hL (x y y' : ℝ) : ‖Real.log (2 * Real.cosh (x + y)) - Real.log (2 * Real.cosh (x + y'))‖ ≤
+      1 * dist y y' := by
+    rw [one_mul, Real.norm_eq_abs, Real.dist_eq]
+    exact (Real.abs_log_two_mul_cosh_sub_le _ _).trans_eq (by rw [add_sub_add_left_eq_sub])
+  filter_upwards [ae_forall_tendsto_inv_smul_sum_of_dist_le hindep hident hφ
+    (e := fun _ => (1 : ℝ)) (fun x y y' => hL x y y') measurable_const (integrable_const _)
     fun y => integrable_log_two_mul_cosh_add hint y] with ω hω y
   simpa only [smul_eq_mul, ← Fin.sum_univ_eq_sum_range
     (fun i => Real.log (2 * Real.cosh (G i ω + y)))] using hω y
