@@ -23,6 +23,9 @@ be countably generated):
   preserving maps;
 * `tendstoInMeasure_trans`, `tendstoInMeasure_pi`, `tendstoInMeasure_sum_mul`,
   `tendstoInMeasure_mul`: two-stage approximation, finite families, sums of products;
+* `tendsto_measure_le_edist_comp_of_continuousWithinAt`, `tendsto_measure_le_edist_prodMk`,
+  `forall_tendsto_measureReal_le_dist_iff`: continuous mapping and pairs for convergence to a
+  constant when the space changes with the index;
 * `tendstoInMeasure_matrix_inv`: inversion of convergent matrices over any finite index type;
 * `tendsto_integral_of_tendstoInMeasure_of_bounded`: bounded convergence for convergence in measure;
 * `tendsto_lintegral_min_one_ofReal`, `tendsto_measure_of_le_lintegral_min_one`: if
@@ -241,6 +244,67 @@ theorem tendsto_measure_of_le_lintegral_min_one [IsFiniteMeasure μ] {E : ι →
 
 end squeeze
 
+section varying
+
+/-! ### Convergence to a constant on varying spaces -/
+
+variable {J E F : Type*} {l : Filter J} {α : J → Type*} {mα : ∀ j, MeasurableSpace (α j)}
+  {μ : ∀ j, Measure (α j)}
+
+/-- **Continuous mapping theorem on varying spaces.** If the probability that `X j` is `ε`-far from
+the constant `y` under `μ j` tends to `0` for every `ε`, the same holds for `g ∘ X j` and `g y`,
+when `g` is continuous at `y` within a set containing the values of the `X j`. -/
+theorem tendsto_measure_le_edist_comp_of_continuousWithinAt [PseudoEMetricSpace E]
+    [PseudoEMetricSpace F] {X : ∀ j, α j → E} {y : E} {g : E → F} {s : Set E}
+    (hX : ∀ ε, 0 < ε → Tendsto (fun j => μ j {a | ε ≤ edist (X j a) y}) l (nhds 0))
+    (hs : ∀ j a, X j a ∈ s) (hg : ContinuousWithinAt g s y) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun j => μ j {a | ε ≤ edist (g (X j a)) (g y)}) l (nhds 0) := by
+  obtain ⟨δ, hδ, hδg⟩ := EMetric.continuousWithinAt_iff.mp hg ε hε
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hX δ hδ)
+    (fun _ => zero_le) fun j => measure_mono fun a ha => ?_
+  simp only [Set.mem_ofPred_eq] at ha ⊢
+  by_contra hlt
+  exact absurd (hδg (hs j a) (not_le.1 hlt)) (not_lt.mpr ha)
+
+/-- Two convergences to constants on varying spaces give convergence of the pair. -/
+theorem tendsto_measure_le_edist_prodMk [PseudoEMetricSpace E] [PseudoEMetricSpace F]
+    {X : ∀ j, α j → E} {Y : ∀ j, α j → F} {x : E} {y : F}
+    (hX : ∀ ε, 0 < ε → Tendsto (fun j => μ j {a | ε ≤ edist (X j a) x}) l (nhds 0))
+    (hY : ∀ ε, 0 < ε → Tendsto (fun j => μ j {a | ε ≤ edist (Y j a) y}) l (nhds 0))
+    {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun j => μ j {a | ε ≤ edist (X j a, Y j a) (x, y)}) l (nhds 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using (hX ε hε).add (hY ε hε)) (fun _ => zero_le) fun j => ?_
+  refine (measure_mono fun a ha => ?_).trans (measure_union_le _ _)
+  simpa [Prod.edist_eq] using ha
+
+/-- For finite measures, convergence to a constant on varying spaces can be tested with the real
+measure and the real distance. -/
+theorem forall_tendsto_measureReal_le_dist_iff [PseudoMetricSpace E] [∀ j, IsFiniteMeasure (μ j)]
+    {X : ∀ j, α j → E} {y : E} :
+    (∀ ε : ℝ, 0 < ε → Tendsto (fun j => (μ j).real {a | ε ≤ dist (X j a) y}) l (nhds 0)) ↔
+      ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun j => μ j {a | ε ≤ edist (X j a) y}) l (nhds 0) := by
+  have hset (j : J) {ε : ℝ} (hε : 0 < ε) :
+      {a | ENNReal.ofReal ε ≤ edist (X j a) y} = {a | ε ≤ dist (X j a) y} := by
+    ext a
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, edist_dist,
+      ENNReal.ofReal_le_ofReal_iff dist_nonneg]
+  have hreal (s : ∀ j, Set (α j)) : Tendsto (fun j => (μ j).real (s j)) l (nhds 0) ↔
+      Tendsto (fun j => μ j (s j)) l (nhds 0) :=
+    ENNReal.tendsto_toReal_zero_iff fun _ => measure_ne_top _ _
+  refine ⟨fun h ε hε => ?_, fun h ε hε => ?_⟩
+  · obtain ⟨δ, hδ, hδε⟩ : ∃ δ : ℝ, 0 < δ ∧ ENNReal.ofReal δ ≤ ε := by
+      rcases eq_or_ne ε ⊤ with rfl | htop
+      · exact ⟨1, one_pos, le_top⟩
+      · exact ⟨ε.toReal, ENNReal.toReal_pos hε.ne' htop, ENNReal.ofReal_toReal_le⟩
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      ((hreal _).1 (h δ hδ)) (fun _ => zero_le) fun j => measure_mono fun a ha => ?_
+    rw [← hset j hδ]
+    exact hδε.trans ha
+  · simpa only [hreal, hset _ hε] using h (ENNReal.ofReal ε) (ENNReal.ofReal_pos.2 hε)
+
+end varying
+
 section general
 
 /-- `Matrix` inherits its `PseudoEMetricSpace` structure from the underlying Pi type. Mathlib does
@@ -269,18 +333,8 @@ theorem tendstoInMeasure_comp_of_continuousWithinAt
     [PseudoEMetricSpace E] [PseudoEMetricSpace F] {f : J → α → E} {y : E} {g : E → F}
     {s : Set E} (hfg : TendstoInMeasure μ f l (fun _ => y))
     (hf : ∀ n a, f n a ∈ s) (hg : ContinuousWithinAt g s y) :
-    TendstoInMeasure μ (fun n a => g (f n a)) l (fun _ => g y) := by
-  intro ε hε
-  obtain ⟨δ, hδ, hδg⟩ := EMetric.continuousWithinAt_iff.mp hg ε hε
-  have hmono : ∀ n, μ {a | ε ≤ edist (g (f n a)) (g y)} ≤ μ {a | δ ≤ edist (f n a) y} := by
-    intro n
-    refine measure_mono fun a ha => ?_
-    simp only [Set.mem_ofPred_eq] at ha ⊢
-    by_contra hlt
-    push Not at hlt
-    exact absurd (hδg (hf n a) hlt) (not_lt.mpr ha)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hfg δ hδ)
-    (fun _ => zero_le) hmono
+    TendstoInMeasure μ (fun n a => g (f n a)) l (fun _ => g y) := fun _ hε =>
+  tendsto_measure_le_edist_comp_of_continuousWithinAt hfg hf hg hε
 
 /-- **Continuous mapping theorem for convergence in probability to a constant.** If `f n → y` in
 probability and `g` is continuous at `y`, then `g ∘ f n → g y` in probability. For example it turns

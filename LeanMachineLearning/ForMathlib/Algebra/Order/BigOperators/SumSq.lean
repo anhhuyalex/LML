@@ -15,6 +15,9 @@ Over a linearly ordered ring, a bound `∑ᵢ xᵢ² ≤ c²` with `0 ≤ c` bou
 
 * `Finset.abs_apply_le_of_sum_sq_le`
 * `Finset.abs_apply_apply_le_of_sum_sum_sq_le`
+
+Over a commutative ring, `Finset.sum_sum_sq_mul_sub_mul` expands the squared Frobenius distance of
+the rank-one matrices `a aᵀ` and `b bᵀ`.
 -/
 
 @[expose] public section
@@ -36,5 +39,14 @@ theorem abs_apply_apply_le_of_sum_sum_sq_le {T : ι → κ → R} {c : R} (hc : 
     (h : ∑ i, ∑ j, T i j ^ 2 ≤ c ^ 2) (i : ι) (j : κ) : |T i j| ≤ c :=
   abs_apply_le_of_sum_sq_le hc ((single_le_sum (f := fun i' => ∑ j, T i' j ^ 2)
     (fun _ _ => sum_nonneg fun _ _ => sq_nonneg _) (mem_univ i)).trans h) j
+
+omit [Fintype ι] in
+/-- The squared Frobenius distance between the rank-one matrices `a aᵀ` and `b bᵀ`. -/
+theorem sum_sum_sq_mul_sub_mul {S : Type*} [CommRing S] (s : Finset ι) (a b : ι → S) :
+    ∑ i ∈ s, ∑ j ∈ s, (a i * a j - b i * b j) ^ 2 =
+      (∑ i ∈ s, a i ^ 2) ^ 2 - 2 * (∑ i ∈ s, a i * b i) ^ 2 + (∑ i ∈ s, b i ^ 2) ^ 2 := by
+  have e (i j : ι) : (a i * a j - b i * b j) ^ 2 =
+      a i ^ 2 * a j ^ 2 - 2 * (a i * b i * (a j * b j)) + b i ^ 2 * b j ^ 2 := by ring
+  simp_rw [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, ← sum_mul, sq (∑ i ∈ s, _)]
 
 end Finset

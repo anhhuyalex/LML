@@ -492,6 +492,32 @@ spiked matrix converges to this value, and that the iteration converges to the e
 not formalized.
 \end{remark}
 
+\begin{theorem}[Error of the AMP estimator of the rank-one matrix, (12.107)--(12.109)]
+\label{thm:inference-zk:amp-matrix-error}
+  \lean{ProbabilityTheory.tendsto_measureReal_ampField_matrix_sq_error}
+  \leanok
+  \uses{thm:inference-zk:amp-bayes}
+\zksource{Chapter 12, Section~12.4, (12.107)--(12.110)}
+Let the signal have i.i.d.\ bounded coordinates with second moment $\rho$, let $\hat x_i$ be the
+posterior means of the Bayes-optimal iterate $k+1$ and $q=m_{k+2}$ their overlap. Then
+\[
+ \frac1{N^2}\sum_{i,j}\big(\hat x_i\hat x_j-x^*_ix^*_j\big)^2\;\longrightarrow\;\rho^2-q^2
+ \qquad\text{in probability.}
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The left side is $(\frac1N\sum\hat x_i^2)^2-2(\frac1N\sum\hat x_ix^*_i)^2
++(\frac1N\sum x_i^{*2})^2$. State evolution gives the limits $q$, $q$ (Nishimori) and $\rho$, and
+the continuous mapping theorem concludes.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, AMP error]\label{rem:inference-zk:amp-matrix-error}
+The notes' (12.108) omits the square and the sum over $j$, and (12.109) states the limit in
+expectation; we prove convergence in probability. The inequality (12.110) against the minimal
+error is not restated.
+\end{remark}
+
 \begin{remark}[Items of Chapter~12 covered by earlier theorems]\label{rem:inference-zk:amp-covered}
 Theorem~17, (12.10)--(12.11), is the case of zero spike of
 Theorem~\ref{thm:inference-zk:amp-state-evolution}. The identity $(AA)_{ii}\to1$ behind

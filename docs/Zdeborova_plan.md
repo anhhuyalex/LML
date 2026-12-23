@@ -3321,7 +3321,15 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
 - O (12.63)--(12.65): 1RSB state evolution, cited.
 - P (12.66)--(12.76): change of variables for the spike; (12.83)--(12.84) Gaussian denoiser.
 - P (12.87)--(12.96): symmetric embedding of the Wishart/rectangular recursions (12.130)--(12.134).
-- P (12.101)--(12.103), (12.108)--(12.110): mutual information identity, AMP mean squared error limit.
+- Done (23 December) (12.107)--(12.109): `tendsto_measureReal_ampField_matrix_sq_error`
+  (`AMPBayes.lean`), the matrix error tends to `rho^2 - q^2` in probability; (12.108) omits the
+  square and a sum. New on the way: convergence to a constant on spaces that change with the index
+  (`tendsto_measure_le_edist_comp_of_continuousWithinAt`, `_prodMk`,
+  `forall_tendsto_measureReal_le_dist_iff`; the fixed-space continuous mapping theorem is now a
+  corollary) and `Finset.sum_sum_sq_mul_sub_mul`. Octo (`repo:anhhuyalex/LML`, `mathlib`):
+  continuous mapping in probability on varying spaces; only the Slutsky pair lemma existed.
+  (12.110) is the MMSE inequality and is not restated.
+- P (12.101)--(12.103): mutual information identity.
 - O (12.111)--(12.115): the area-theorem argument is not rigorous as written; its conclusion is
   `tendsto_integral_log_spikeWignerZ` plus I-MMSE.
 - Done (12.116)--(12.129): AMP fixed points are eigenvectors (`LinearAlgebra/AMPFixedPoint.lean`,
