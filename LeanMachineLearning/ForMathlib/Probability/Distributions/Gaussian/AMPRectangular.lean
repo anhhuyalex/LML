@@ -360,6 +360,28 @@ private theorem ae_block_label {ι κ : Type*} [Fintype ι] [Fintype κ] :
         (ae_fst_rectAmpBlockLaw μu μv _)
   exact Measure.quasiMeasurePreserving_fst.ae hpi
 
+/-- When the proportion `ρ` tends to `c > 0`, the margin `ρ ε - |ρ - c| |I|` is eventually at
+least `c ε / 2`. -/
+private theorem eventually_le_sub_abs_mul {ρ : ℕ → ℝ} {c ε : ℝ} (hρ : Tendsto ρ atTop (𝓝 c))
+    (hc : 0 < c) (hε : 0 < ε) (I : ℝ) :
+    ∀ᶠ N in atTop, c * ε / 2 ≤ ρ N * ε - |ρ N - c| * I := by
+  refine ((hρ.mul_const ε).sub ((hρ.sub_const c).abs.mul_const I)).eventually_const_le ?_
+  rw [sub_self, abs_zero, zero_mul, sub_zero]
+  exact half_lt_self (by positivity)
+
+/-- A deviation of an empirical average of a test function from a number is a measurable
+event. -/
+private theorem measurableSet_le_abs_average {Ω A δ : Type*} [MeasurableSpace Ω] [Fintype δ]
+    {w : Ω → A → δ → ℝ} {s : Ω → δ → ℝ} (hw : Measurable w) (hs : Measurable s)
+    {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) (I ε : ℝ) :
+    MeasurableSet
+      {p | ε ≤ |(Fintype.card δ : ℝ)⁻¹ * ∑ i, ψ (fun j => w p j i, s p i) - I|} := by
+  have hF : Measurable fun p => (Fintype.card δ : ℝ)⁻¹ * ∑ i, ψ (fun j => w p j i, s p i) - I :=
+    ((Finset.measurable_sum _ fun i _ => hψm.comp ((Measurable.of_eval fun j =>
+      (measurable_pi_apply i).comp ((measurable_pi_apply j).comp hw)).prodMk
+        ((measurable_pi_apply i).comp hs))).const_mul _).sub_const _
+  exact measurableSet_le measurable_const (continuous_abs.measurable.comp hF)
+
 /-- State evolution for the symmetric iteration of the chains that are active on the block `a` at
 the steps `k j`, for test functions supported on that block. -/
 private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α)
@@ -480,23 +502,9 @@ private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α)
     hmn hμu hμv hu hv k a hψm hψC hψL (ε := ca * ε / 2) (by positivity)
   refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ hsym
   have hρ := tendsto_block_ratio hα (hn.eventually_gt_atTop 0) hmn a
-  have hgap : ∀ᶠ N in atTop, ca * ε / 2 ≤
-      ((Fintype.card (δ N) : ℝ) / (Fintype.card (ι N) + Fintype.card (κ N) : ℕ)) * ε -
-        |(Fintype.card (δ N) : ℝ) / (Fintype.card (ι N) + Fintype.card (κ N) : ℕ) - ca| * |I| := by
-    simp only [hd]
-    refine ((hρ.mul_const ε).sub ((hρ.sub_const ca).abs.mul_const |I|)).eventually_const_le ?_
-    rw [← hca, sub_self, abs_zero, zero_mul, sub_zero]
-    exact half_lt_self (by positivity)
+  have hgap := eventually_le_sub_abs_mul (by simpa only [← hd, ← hca] using hρ) hca0 hε |I|
   filter_upwards [hgap, hws] with N hN hwsN
-  have hF : Measurable fun p =>
-      (Fintype.card (δ N) : ℝ)⁻¹ * ∑ i, ψ (fun j => w N p j i, s N p i) - I :=
-    ((Finset.measurable_sum _ fun i _ => hψm.comp ((Measurable.of_eval fun j =>
-      (measurable_pi_apply i).comp ((measurable_pi_apply j).comp (hw N))).prodMk
-        ((measurable_pi_apply i).comp (hs N)))).const_mul _).sub_const _
-  have hmeas : MeasurableSet
-      {p | ε ≤
-        |(Fintype.card (δ N) : ℝ)⁻¹ * ∑ i, ψ (fun j => w N p j i, s N p i) - I|} :=
-    measurableSet_le measurable_const (continuous_abs.measurable.comp hF)
+  have hmeas := measurableSet_le_abs_average (hw N) (hs N) hψm I ε
   rw [← (measurePreserving_rectAmpData μu μv).measureReal_preimage hmeas.nullMeasurableSet]
   have := isProbabilityMeasure_rectAmpBlockLaw μu μv
   refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
