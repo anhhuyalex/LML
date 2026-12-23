@@ -32,7 +32,8 @@ the increment, and the errors of higher order are removed by a subdivision.
 ## Main results
 
 * `SpinGlasses.stepPathRecursion_const_le_const`: `V` is nonincreasing at constant paths.
-* `SpinGlasses.hasDerivAt_stepPathRecursion_const`,
+* `SpinGlasses.hasDerivWithinAt_stepPathRecursion_const`,
+  `SpinGlasses.hasDerivAt_stepPathRecursion_const`,
   `SpinGlasses.hasDerivAt_isingFieldFunctional_const`: the derivatives of `V(c)` and `ℓ(r)`.
 * `SpinGlasses.convexOn_stepPathRecursion_const_add_sq_of_sub_le`: a criterion in terms of the
   increments of the second moments of the derivative.
@@ -62,25 +63,35 @@ theorem stepPathRecursion_const_le_const (hf : Measurable f) (hO : f =O[⊤] fun
     intervalIntegral.integral_const, intervalIntegral.integral_const]
   exact mul_le_mul_of_nonneg_left hab (sub_nonneg.2 hs.2)
 
-/-- **The derivative of the recursion at constant paths:** `V'(c) = -ρ(c) / 2`. -/
+/-- **The derivative of the recursion at constant paths:** `V'(c) = -ρ(c) / 2`, also one-sided at
+the end points of `[0, T]`. -/
+theorem hasDerivWithinAt_stepPathRecursion_const (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hT : 0 < T) (hc : c ∈ Icc 0 T) :
+    HasDerivWithinAt (fun c => stepPathRecursion f T 1 (fun p => p) κ[c])
+      (-(stepPathDerivSecondMoment f T 1 (fun p => p) κ[c] 1) / 2) (Icc 0 T) c := by
+  have e' (a : ℝ) : (fun p : ℕ => κ[(0 : ℝ)] p + a * (κ[T] p - κ[(0 : ℝ)] p)) = κ[a * T] :=
+    funext fun p => by by_cases hp : p = 0 <;> simp [hp]
+  have hmem {x : ℝ} (hx : x ∈ Icc 0 T) : x / T ∈ Icc (0 : ℝ) 1 :=
+    ⟨div_nonneg hx.1 hT.le, (div_le_one hT).2 hx.2⟩
+  have h := hasDerivWithinAt_stepPathRecursion_segment hf hD hf' hD₂ (isStepPath_const le_rfl)
+    (isStepPath_const hT.le) (by simpa using hT.le) (by simp) (hmem hc)
+  simp only [e'] at h
+  have h1 := h.comp c ((hasDerivWithinAt_id c (Icc 0 T)).div_const T) fun x hx => hmem hx
+  refine (h1.congr_of_eventuallyEq (.of_forall fun x => ?_) ?_).congr_deriv ?_
+  · simp [div_mul_cancel₀ _ hT.ne']
+  · simp [div_mul_cancel₀ _ hT.ne']
+  · simp [div_mul_cancel₀ _ hT.ne']
+    field_simp
+
+/-- The derivative of the recursion at constant paths, in the interior of `[0, T]`. -/
 theorem hasDerivAt_stepPathRecursion_const (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hc : c ∈ Ioo 0 T) :
     HasDerivAt (fun c => stepPathRecursion f T 1 (fun p => p) κ[c])
-      (-(stepPathDerivSecondMoment f T 1 (fun p => p) κ[c] 1) / 2) c := by
-  have e' (a : ℝ) : (fun p : ℕ => κ[(0 : ℝ)] p + a * (κ[T] p - κ[(0 : ℝ)] p)) = κ[a * T] :=
-    funext fun p => by by_cases hp : p = 0 <;> simp [hp]
-  have hT := hc.1.trans hc.2
-  have h := hasDerivWithinAt_stepPathRecursion_segment hf hD hf' hD₂ (isStepPath_const le_rfl)
-    (isStepPath_const hT.le) (by simpa using hT.le) (by simp) (a := c / T)
-    ⟨by have := hc.1; positivity, (div_le_one hT).2 hc.2.le⟩
-  simp only [e'] at h
-  have h1 := (h.hasDerivAt (Icc_mem_nhds (div_pos hc.1 hT) ((div_lt_one hT).2 hc.2))).comp c
-    ((hasDerivAt_id c).div_const T)
-  refine (h1.congr_of_eventuallyEq (.of_forall fun x => ?_)).congr_deriv ?_
-  · simp [div_mul_cancel₀ _ hT.ne']
-  · simp [div_mul_cancel₀ _ hT.ne']
-    field_simp
+      (-(stepPathDerivSecondMoment f T 1 (fun p => p) κ[c] 1) / 2) c :=
+  (hasDerivWithinAt_stepPathRecursion_const hf hD hf' hD₂ (hc.1.trans hc.2)
+    (Ioo_subset_Icc_self hc)).hasDerivAt (Icc_mem_nhds hc.1 hc.2)
 
 /-- **Convexity at constant paths, up to a quadratic function.** If the second moments of the
 derivative at the constant paths increase at most with the slope `M`, then `V(c) + M c² / 4` is a

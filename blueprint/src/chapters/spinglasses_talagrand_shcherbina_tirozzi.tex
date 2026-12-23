@@ -7349,7 +7349,7 @@ derivative on the ray at $v_*$, concavity gives
 if $|m|v_*\le\frac{1-a}4$. This holds for large $N$, because $|m|\le K/\sqrt N$.
 \end{proof}
 
-\begin{remark}[Range, and what is missing for Theorem~3.1 of Chen and El Alaoui]\label{rem:sg-tal:st-family-range}
+\begin{remark}[Range, and Theorem~3.1 of Chen and El Alaoui]\label{rem:sg-tal:st-family-range}
 The condition $M\le aN$ with $a<1$ is used only in Lemma~\ref{lem:sg-tal:st-lines-rays} and Theorem~\ref{thm:sg-tal:st-family-minimax}, and is the range of Theorem~3.1 of the paper. The
 earlier statements need $M\le10N$. For one threshold $\tau\ge0$, Section~\ref{sec:sg-tal:gardner-sphere} covers all densities below the
 critical one, up to $2$. The proof there uses the sign of $\tau$. The thresholds $\kappa-xs_k$ take both signs for every
@@ -7359,7 +7359,8 @@ The route differs from the paper, which works with the limit of the free energy 
 Here the potentials are fixed, and the estimate is uniform in them. The passage from smooth potentials to the constraints
 $S_k\ge\tau_k$ with different $\tau_k$ is Section~\ref{sec:sg-tal:st-threshold-law}, which ends with the volume in balls,
 Theorem~\ref{thm:sg-tal:st-threshold-ball-volume}, and with the passage from balls to the slices of the sphere,
-Theorem~\ref{thm:sg-tal:st-sphere-slices}. Theorem~3.1 itself is not formalized. Remark~\ref{rem:sg-tal:st-sphere-slices} lists the missing steps.
+Theorem~\ref{thm:sg-tal:st-sphere-slices}. Theorem~3.1 is Theorem~\ref{thm:sg-tal:st-overlap-ldp}, and for the two models of the paper
+Theorem~\ref{thm:sg-tal:st-interpolator-models}. Remark~\ref{rem:sg-tal:st-sphere-slices} compares the statements.
 \end{remark}
 
 \section{Hard constraints with a threshold for each constraint}\label{sec:sg-tal:st-threshold-law}
@@ -7865,7 +7866,16 @@ It is \emph{asymptotically likely} if $P_i\{\omega:(i,\omega)\notin A\}\to0$ alo
         ProbabilityTheory.tendsto_exponentiallyLikely_atTop_iff,
         ProbabilityTheory.tendsto_asymptoticallyLikely_iff_tendstoInMeasure,
         ProbabilityTheory.eventually_exponentiallyLikely_prod,
-        ProbabilityTheory.eventually_asymptoticallyLikely_prod}
+        ProbabilityTheory.eventually_asymptoticallyLikely_prod,
+        ProbabilityTheory.tendsto_exponentiallyLikely_prod,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_prod,
+        ProbabilityTheory.eventually_exponentiallyLikely_of_measureReal_le,
+        ProbabilityTheory.tendsto_map_exponentiallyLikely,
+        ProbabilityTheory.tendsto_map_asymptoticallyLikely,
+        ProbabilityTheory.tendsto_exponentiallyLikely_map,
+        ProbabilityTheory.tendsto_asymptoticallyLikely_map,
+        ProbabilityTheory.neBot_asymptoticallyLikely, ProbabilityTheory.neBot_exponentiallyLikely,
+        ProbabilityTheory.eventually_fst_exponentiallyLikely_iff}
   \leanok
   \uses{def:sg-tal:exponentially-likely}
 \begin{enumerate}
@@ -7876,6 +7886,11 @@ exponentially likely events means: for every $\varepsilon>0$ there is $K>0$ with
 \item (Conditioning.) Let $P_i$, $Q_i$ be probability measures, and let $A_i$ be measurable sets of pairs $(x,y)$. Use the pairs $(i,x)$ as new indices, with the
 filter of the exponentially likely events of the $P_i$. If $(x,y)\in A_i$ is exponentially likely in $y$ for these indices, then it is exponentially likely for the
 products $P_i\otimes Q_i$. The same holds for asymptotically likely events of $(i,x)$ and of the products, if $n_i\to\infty$.
+So limits of measurable functions $X_i(x,y)$ can be proved by conditioning on $x$.
+\item (Images.) Let $X_i$ be measurable functions and $\varphi_i$ measurable maps. If $X_i\circ\varphi_i$ has a limit along the exponentially likely events of the $P_i$,
+then $X_i$ has the same limit along those of the image measures $(\varphi_i)_*P_i$, and conversely. The same holds for asymptotically likely events.
+\item Let all $P_i$ be probability measures, let $n_i\to\infty$, and let $l$ be nontrivial. Then exponentially likely sets are not empty. An event that depends only
+on $i$ is exponentially likely if and only if it holds for all $i$ in a set of $l$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -7884,6 +7899,9 @@ products $P_i\otimes Q_i$. The same holds for asymptotically likely events of $(
 (1) is clear, and (3) is the definition. (2) For the finitely many remaining $N$ use $P_N(\Omega_N)\le Le^{-n_N/L}$ for $L\ge n_N+eP_N(\Omega_N)$; the bound
 $Ke^{-n/K}$ increases with $K$. (4) Let $B_i$ be the set of the $x$ for which the conditional probability is larger than $Ke^{-n_i/K}$. By Fubini
 $P_i\otimes Q_i(A_i^c)\le P_i(B_i)+Ke^{-n_i/K}$.
+(5) The probability of a measurable set under $(\varphi_i)_*P_i$ is the probability of its preimage. (6) The empty set is not asymptotically likely, because
+$P_i(\Omega_i)=1$ does not tend to $0$. If $p(i)$ fails for the $i$ in a set that meets every set of $l$, restrict $l$ to these $i$. Then $\{p\}$ and its complement are both
+exponentially likely for the restricted filter, so the empty set is, which was excluded.
 \end{proof}
 
 \begin{lemma}[The mean squared positive part of a Gaussian variable]\label{lem:sg-tal:gaussian-positive-part}
@@ -7959,6 +7977,39 @@ monotonicity and concavity. The limit is Lemma~\ref{lem:sg-tal:st-threshold-law-
 concave function is continuous on an open interval.
 \end{proof}
 
+\begin{definition}[Convergence of measures with a growth function]\label{def:sg-tal:tendsto-with-growth}
+  \lean{MeasureTheory.TendstoWithGrowth, MeasureTheory.tendstoWithGrowth_iff}
+  \leanok
+Let $w\ge0$ be a function on a topological space $X$. Measures $\nu_i$ on $X$ converge to $\nu$ \emph{with the growth $w$}, along a filter, if $\int f\,d\nu_i\to\int f\,d\nu$ for
+every continuous $f:X\to\mathbb R$ with $|f|\le C(1+w)$ for some $C$.
+\end{definition}
+
+\begin{lemma}[Rules for convergence with a growth function]\label{lem:sg-tal:tendsto-with-growth}
+  \lean{MeasureTheory.TendstoWithGrowth.tendsto_integral, MeasureTheory.TendstoWithGrowth.tendsto_measureReal_univ,
+        MeasureTheory.TendstoWithGrowth.comp, MeasureTheory.TendstoWithGrowth.congr,
+        MeasureTheory.TendstoWithGrowth.mono, MeasureTheory.TendstoWithGrowth.map,
+        MeasureTheory.tendstoWithGrowth_const, MeasureTheory.tendstoWithGrowth_map,
+        MeasureTheory.TendstoWithGrowth.max_sq,
+        MeasureTheory.tendstoWithGrowth_map_truncation,
+        MeasureTheory.tendsto_integral_sq_sub_truncation}
+  \leanok
+  \uses{def:sg-tal:tendsto-with-growth}
+\begin{enumerate}
+\item If $\nu_i\to\nu$ with the growth $w$, then the masses converge, and $\nu_i\to\nu$ with every growth $w_1\ge0$ such that $1+w_1\le K(1+w)$.
+\item If $\nu_i\to\nu$ with the growth $w$, $\varphi:X\to Y$ is continuous and $1+w'(\varphi(x))\le K(1+w(x))$, then $\varphi_*\nu_i\to\varphi_*\nu$ with the growth $w'$.
+\item Let $\nu$ be finite, $\int w\,d\nu<\infty$, and let the filter have a countable basis. If continuous maps $\varphi_i$ converge pointwise to a continuous map $\varphi$, and
+$1+w'(\varphi_i(x))\le K(1+w(x))$ for all $i$ in a set of the filter, then $(\varphi_i)_*\nu\to\varphi_*\nu$ with the growth $w'$.
+\item Let $\nu$ be a finite measure on $\mathbb R$ with $\int t^2\,d\nu<\infty$, and let $[t]_L=\max(-L,\min(L,t))$. As $L\to\infty$, the images of $\nu$ under $t\mapsto[t]_L$ converge to $\nu$ with
+the growth $t^2$, and $\int(t-[t]_L)^2\,d\nu\to0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{def:sg-tal:tendsto-with-growth}
+(1) Use the function $1$, and $|f|\le C(1+w_1)\le CK(1+w)$. (2) The function $f\circ\varphi$ is continuous and has growth $w$. (3) and (4) are dominated convergence; in (4),
+$[t]_L^2\le t^2$ and $(t-[t]_L)^2\le t^2$.
+\end{proof}
+
 \begin{lemma}[Continuity in the law of the thresholds]\label{lem:sg-tal:st-hard-infimum-limit}
   \lean{SpinGlasses.exists_forall_abs_integral_log_gaussianTail_le,
         SpinGlasses.continuousOn_thresholdLawHardFunctional_line,
@@ -7967,9 +8018,9 @@ concave function is continuous on an open interval.
         SpinGlasses.eventually_lt_thresholdLawHardInf, SpinGlasses.tendsto_thresholdLawHardInf,
         SpinGlasses.continuous_thresholdLawHardInf}
   \leanok
-  \uses{def:sg-tal:st-hard-infimum}
-Let $\nu_i$ and $\nu$ have masses at most $1$, and let the integrals of $t_+^2$ be finite. Suppose that $\int f\,d\nu_i\to\int f\,d\nu$ for every continuous $f$ with
-$|f(t)|\le C(1+t_+^2)$, and that $\rho_i\to\rho$ in $\mathbb R$. Then $V_{\nu_i}(\rho_i)\to V_\nu(\rho)$ in $[-\infty,\infty)$. In particular
+  \uses{def:sg-tal:st-hard-infimum, def:sg-tal:tendsto-with-growth}
+Let $\nu_i$ and $\nu$ have masses at most $1$, and let the integrals of $t_+^2$ be finite. Suppose that $\nu_i\to\nu$ with the growth $t_+^2$, and that
+$\rho_i\to\rho$ in $\mathbb R$. Then $V_{\nu_i}(\rho_i)\to V_\nu(\rho)$ in $[-\infty,\infty)$. In particular
 $V_\nu$ is continuous on $\mathbb R$.
 \end{lemma}
 \begin{proof}
@@ -8035,10 +8086,304 @@ The assumption $a<1$ is used in Theorem~\ref{thm:sg-tal:st-threshold-ball-volume
 is necessary. No counterexample for $a\ge1$ is claimed.
 \end{remark}
 
+\subsection*{The rate of the solutions on the sphere}
+
+This part proves Theorem~3.1 of A.~Y.~Chen and A.~El Alaoui, \emph{How abundant are good interpolators?} (arXiv:2606.06469). The number $N$ is the dimension of $e^\perp$, so
+the sphere is in a space of dimension $N+1$. We use the infimum $V_\nu(\rho)\in[-\infty,\infty)$ of Definition~\ref{def:sg-tal:st-hard-infimum}, with $V_\nu(\rho)=-\infty$ for $\rho\le0$, and
+$c_0=\frac12\log(2\pi e)$. Logarithms have values in $[-\infty,\infty]$, with $\log0=-\infty$. ``In probability with exponentially small errors'' means: along the filter of the exponentially likely
+events of Definition~\ref{def:sg-tal:exponentially-likely}, for the sizes $n_i\to\infty$.
+
+\begin{lemma}[Exponential rates]\label{lem:sg-tal:exponential-rates}
+  \lean{ENNReal.le_log_div_natCast_iff, ENNReal.log_div_natCast_le_iff,
+        ENNReal.tendsto_log_div_natCast_iff, ENNReal.tendsto_log_mul_div_natCast,
+        ENNReal.tendsto_log_div_div_natCast, ENNReal.eventually_mul_exp_le,
+        ENNReal.eventually_exp_le_of_le_add,
+        ProbabilityTheory.exists_forall_measureReal_not_exp_le_toReal_le_exp,
+        ProbabilityTheory.exists_forall_measureReal_exp_neg_lt_toReal}
+  \leanok
+  \uses{def:sg-tal:exponentially-likely}
+Let $n_z\to\infty$ along a filter, and let $v_z,u_z,w_z\in[0,\infty]$.
+\begin{enumerate}
+\item $\frac1{n_z}\log v_z\to A\in[-\infty,\infty]$ if and only if, eventually, $v_z\ge e^{n_zc}$ for every real $c<A$, and $v_z\le e^{n_zc}$ for every real $c>A$.
+\item If the rate of $v$ is $A$ and the rate of $u$ is the real number $B$, then the rates of $vu$ and $v/u$ are $A+B$ and $A-B$.
+\item If $u_z\le v_z+w_z$ and the rate of $w$ is smaller than the rate $A$ of $u$, then eventually $v_z\ge e^{n_zc}$ for every real $c<A$.
+\item Let $n_N\to\infty$ as $N\to\infty$, let $P_N$ be finite measures, and let $v_N(\omega)$ be finite. Let $\frac1{n_N}\log v_N\to A$ with exponentially small errors.
+If $A$ is real, then for every $\varepsilon>0$ there is $K>0$ with $e^{n_N(A-\varepsilon)}\le v_N\le e^{n_N(A+\varepsilon)}$ outside an event of measure at most $Ke^{-n_N/K}$, for all $N$. If $A=-\infty$, then for
+every $B$ there is $K>0$ with $v_N\le e^{-n_NB}$ outside such an event, for all $N$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:exponentially-likely}
+(1) and (2) are elementary. (3) Let $c<c_1<c_2<A$, where $c_1$ is larger than the rate of $w$. Eventually $v_z\ge e^{n_zc_2}-e^{n_zc_1}\ge e^{n_zc}$. (4) is (1) and
+Lemma~\ref{lem:sg-tal:exponentially-likely}(2).
+\end{proof}
+
+\begin{lemma}[The rate of the integral of log-concave functions]\label{lem:sg-tal:logconcave-integral-rate}
+  \lean{TauCeti.LogConcave.min_le_of_tendsto_log_div, TauCeti.LogConcave.eventually_forall_le_exp,
+        TauCeti.LogConcave.eventually_exp_le_lintegral, TauCeti.LogConcave.eventually_lintegral_le_exp,
+        TauCeti.LogConcave.tendsto_log_lintegral_div_natCast}
+  \leanok
+Let $n_z\to\infty$ along a filter, let $W_z:\mathbb R\to[0,\infty)$ be log-concave, and let $\varphi:\mathbb R\to[-\infty,\infty)$ be continuous with $\frac1{n_z}\log W_z(x)\to\varphi(x)$ for every
+$x$. Let $\varphi(x_0)>-\infty$, and let $\varphi(p)=\varphi(q)=-\infty$ for some $p\le x_0\le q$. Then for every bounded interval $J$ with more than one point
+\[
+\frac1{n_z}\log\int_JW_z(x)\,dx\ \to\ \sup_{x\in J}\varphi(x).
+\]
+The point $x_0$ need not be in $J$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:exponential-rates, lem:sg-tal:convex-uniform-exponential-lln}
+\emph{Lower bound.} Let $x\in J$ and $c<\varphi(x)$. By continuity there is $y\ne x$ in $J$ with $\varphi(y)>c$. Let $c<c_1<\min(\varphi(x),\varphi(y))$. Eventually $W_z\ge e^{n_zc_1}$ at $x$ and $y$, so
+by log-concavity on the segment between them, and the integral is at least $|x-y|e^{n_zc_1}\ge e^{n_zc}$.
+
+\emph{Upper bound.} Let $c<c'$ be real. We show that eventually $W_z(x)\le e^{n_zc'}$ at all points $x$ with $\varphi(x)\le c$. This implies the upper bound, since $J$ has finite length. Choose a real
+$m<\min(\varphi(x_0),c')$. By the intermediate value theorem there are $a\in[p,x_0]$ and $b\in[x_0,q]$ with $\varphi(a)=\varphi(b)=m$. The limit of log-concave functions satisfies
+$\varphi\ge\min(\varphi(a),\varphi(b))=m$ on $[a,b]$, so $\varphi$ is finite there. The functions $\frac1{n_z}\log W_z$ are concave on $[a,b]$, so they converge uniformly on $[a,b]$ by
+Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(1). This proves the claim for $x\in[a,b]$. Let $x<a$. Eventually $W_z(a)<W_z(x_0)$, and
+$W_z(a)\ge\min(W_z(x),W_z(x_0))$, so $W_z(x)\le W_z(a)\le e^{n_zc'}$. The case $x>b$ is the same.
+\end{proof}
+
+\begin{lemma}[Law of large numbers for empirical measures]\label{lem:sg-tal:empirical-growth-lln}
+  \lean{ProbabilityTheory.tendstoWithGrowth_empirical_exponentiallyLikely,
+        ProbabilityTheory.tendstoWithGrowth_empirical_asymptoticallyLikely}
+  \leanok
+  \uses{def:sg-tal:tendsto-with-growth, def:sg-tal:exponentially-likely}
+Let $X_1,X_2,\dots$ be independent with the law $\varrho$, let $w\ge0$, $n_i\to\infty$ and $M_i/n_i\to\alpha$. Consider the random measures $\frac1{n_i}\sum_{k\le M_i}\delta_{X_k}$.
+\begin{enumerate}
+\item If $\int e^{\theta w}\,d\varrho<\infty$ for some $\theta>0$, they converge to $\alpha\varrho$ with the growth $w$, with exponentially small errors.
+\item If $\int w\,d\varrho<\infty$, they converge to $\alpha\varrho$ with the growth $w$, with error probabilities that tend to zero.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:convex-uniform-exponential-lln}
+Let $f$ be continuous with $|f|\le C(1+w)$. Then $\frac1{n_i}\sum_{k\le M_i}f(X_k)$ converges to $\alpha\int f\,d\varrho$: in (1) by
+Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(2), because $e^{\theta'|f|}$ is integrable for small $\theta'>0$; in (2) by the weak law of large numbers.
+\end{proof}
+
+\begin{theorem}[Volume in a ball for unbounded thresholds]\label{thm:sg-tal:st-ball-rate}
+  \lean{SpinGlasses.tendsto_log_volume_hardConstraint_ball,
+        SpinGlasses.tendsto_log_volume_hardConstraint_ball_of_finrank_eq}
+  \leanok
+  \uses{def:sg-tal:st-hard-infimum, def:sg-tal:tendsto-with-growth, def:sg-tal:exponentially-likely}
+Let $n_i\to\infty$, and let $\tau_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{\tau_{i,k}}\to\nu$ with the growth $t^2$, where $\nu$ has mass less than $1$ and
+$\int t^2\,d\nu<\infty$. Let $F_i$ be a Euclidean space of dimension $n_i$, and let $G_{i,k}$ be independent standard Gaussian vectors in $F_i$. Then for every $\rho\in\mathbb R$
+\[
+\frac1{n_i}\log\Bigl(n_i^{n_i/2}\,\mathrm{vol}\bigl\{y\in F_i:\ \langle G_{i,k},y\rangle\ge\tau_{i,k}\ \forall k,\ \|y\|^2\le\rho\bigr\}\Bigr)\ \to\ V_\nu(\rho)+c_0
+\]
+with exponentially small errors. The limit can be $-\infty$. The numbers $\tau_{i,k}$ are not random.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-threshold-ball-volume, thm:sg-tal:st-threshold-stability, lem:sg-tal:st-hard-infimum, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:st-hard-infimum-limit, lem:sg-tal:tendsto-with-growth, lem:sg-tal:exponential-rates}
+Put $y=\sigma/\sqrt{n_i}$ and use orthonormal coordinates. Then the volume times $n_i^{n_i/2}$ is $v(\tau_i,\rho)$, in the notation of Theorem~\ref{thm:sg-tal:st-threshold-stability}. The masses
+converge, so $M_i\le an_i$ for a fixed $a<1$ and all large $i$.
+
+\emph{Step 1: bounded thresholds, $V_\nu(\rho)>-\infty$.} Let $|\tau_{i,k}|\le L$, and let $\nu_i$ be the empirical measures. The set where $V_\nu$ is finite is open, so $V_\nu(\rho')>-\infty$ for
+some $\rho'<\rho$. By Lemma~\ref{lem:sg-tal:st-hard-infimum-limit}, $V_{\nu_i}(\rho')\to V_\nu(\rho')$. So the infimum at the radius $\rho'$ is bounded below by a constant, which is the hypothesis of
+Theorem~\ref{thm:sg-tal:st-threshold-ball-volume}. That theorem gives $\frac1{n_i}\log v(\tau_i,\rho)=V_{\nu_i}(\rho)+c_0+o(1)$ with exponentially small errors, and
+$V_{\nu_i}(\rho)\to V_\nu(\rho)$.
+
+\emph{Step 2: $V_\nu(\rho)>-\infty$.} Let $\tau^L_{i,k}=[\tau_{i,k}]_L$ be the truncated thresholds, and $\nu^L$ the image of $\nu$ under the truncation. Let $T=1+\int t^2\,d\nu$, and
+let $R$ and $C$ be the constants of Theorem~\ref{thm:sg-tal:st-threshold-stability} for $a$ and $T$. For $0<s<1$ let $\int(t-[t]_L)^2\,d\nu<s^2$. Then for large $i$ the mean squares of the thresholds
+$\tau_i$ and $\tau^L_i$ are at most $T$, and $\sum_k(\tau_{i,k}-\tau^L_{i,k})^2\le s^2n_i$. We apply part (2) of the theorem to $(\tau,\tau^L)$ and to $(\tau^L,\tau)$. With
+$r(s)=\frac{\rho-sR}{1-s}$ and $r'(s)=(1-s)\rho+sR$ this gives
+\[
+v(\tau^L,r(s))^{1-s}e^{-sCn_i}\le v(\tau,\rho),\qquad v(\tau,\rho)^{1-s}e^{-sCn_i}\le v(\tau^L,r'(s)) .
+\]
+By Step 1 the rates of $v(\tau^L,r(s))$ and $v(\tau^L,r'(s))$ are $V_{\nu^L}(r(s))+c_0$ and $V_{\nu^L}(r'(s))+c_0$, if these are finite. Now choose $s=s(L)\to0$ as $L\to\infty$, for
+instance $s^2=\int(t-[t]_L)^2\,d\nu+\frac1L$. Then $\nu^L\to\nu$ with the growth $t^2$, and $r(s),r'(s)\to\rho$. By Lemma~\ref{lem:sg-tal:st-hard-infimum-limit} both rates converge to
+$V_\nu(\rho)+c_0$, and they are finite for large $L$.
+
+\emph{Step 3: $V_\nu(\rho)=-\infty$.} Let $c\in\mathbb R$. The function $V_\nu$ is continuous and monotone with values in $[-\infty,\infty)$ and tends to $\infty$. So there is $\rho^*\ge\rho$ with
+$-\infty<V_\nu(\rho^*)<c$. By Step 2 the rate of $v(\tau,\rho)\le v(\tau,\rho^*)$ is at most $c+c_0$.
+\end{proof}
+
+\begin{lemma}[The rate as a function of the overlap]\label{lem:sg-tal:st-overlap-rate}
+  \lean{SpinGlasses.integrable_sq_map_sub_mul, SpinGlasses.measureReal_univ_map_sub_mul,
+        SpinGlasses.continuous_thresholdLawHardInf_overlap, SpinGlasses.thresholdLawHardInf_overlap_of_abs_le,
+        SpinGlasses.logConcave_volume_hardConstraint_overlap, SpinGlasses.thresholdLawHardInf_overlap_ne_bot_iff}
+  \leanok
+  \uses{def:sg-tal:st-hard-infimum}
+Let $\mu$ be a measure on $\mathbb R$ of mass at most $1$ with $\int s^2\,d\mu<\infty$. For $\kappa,x,t\in\mathbb R$ let $\mu_{\kappa,x}$ be the image of $\mu$ under $s\mapsto\kappa-xs$, and let
+$\Lambda(\kappa,x,t)=V_{\mu_{\kappa,x}}(t^2-x^2)$.
+\begin{enumerate}
+\item $\Lambda$ is continuous on $\mathbb R^3$ with values in $[-\infty,\infty)$, and $\Lambda(\kappa,x,t)=-\infty$ if $|x|\ge|t|$.
+\item If $\mu=\alpha\varrho$ with a probability measure $\varrho$, $S$ has the law $\varrho$ and $Z$ is an independent standard Gaussian variable, then
+\[
+\Lambda(\kappa,x,1)>-\infty\iff\alpha\,\mathbb E\bigl(\kappa-xS-\sqrt{1-x^2}\,Z\bigr)_+^2<1-x^2 .
+\]
+\item For fixed vectors $G_k$ in a Euclidean space and $S_k\in\mathbb R$, the function $x\mapsto\mathrm{vol}\{y:\langle G_k,y\rangle\ge\kappa-xS_k\ \forall k,\ \|y\|^2\le t^2-x^2\}$ is log-concave on $\mathbb R$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-hard-infimum, lem:sg-tal:st-hard-infimum-limit, lem:sg-tal:tendsto-with-growth, lem:sg-tal:halfspaces-logconcave}
+(1) If $(\kappa_j,x_j)\to(\kappa,x)$, then $\mu_{\kappa_j,x_j}\to\mu_{\kappa,x}$ with the growth $t^2$ by Lemma~\ref{lem:sg-tal:tendsto-with-growth}(3). Use
+Lemma~\ref{lem:sg-tal:st-hard-infimum-limit}. (2) is Lemma~\ref{lem:sg-tal:st-hard-infimum}(4). (3) In Lemma~\ref{lem:sg-tal:halfspaces-logconcave} the thresholds are affine in
+$x$, the function $t^2-x^2$ is concave, and the volume increases with the radius.
+\end{proof}
+
+\begin{theorem}[Volume for the overlaps in an interval]\label{thm:sg-tal:st-overlap-volume-rate}
+  \lean{SpinGlasses.tendsto_log_lintegral_volume_hardConstraint}
+  \leanok
+  \uses{lem:sg-tal:st-overlap-rate, def:sg-tal:exponentially-likely}
+Let $n_i$, $F_i$, $G_{i,k}$ be as in Theorem~\ref{thm:sg-tal:st-ball-rate}. Let $S_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{S_{i,k}}\to\mu$ with the growth $s^2$, where $\mu$ has mass less than $1$ and
+$\int s^2\,d\mu<\infty$. Let $\kappa,t\in\mathbb R$, and let $J$ be a bounded interval with more than one point. Then
+\[
+\frac1{n_i}\log\Bigl(n_i^{n_i/2}\int_J\mathrm{vol}\bigl\{y\in F_i:\langle G_{i,k},y\rangle\ge\kappa-xS_{i,k}\ \forall k,\ \|y\|^2\le t^2-x^2\bigr\}\,dx\Bigr)\ \to\ \sup_{x\in J}\Lambda(\kappa,x,t)+c_0
+\]
+with exponentially small errors.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-ball-rate, lem:sg-tal:st-overlap-rate, lem:sg-tal:logconcave-integral-rate, lem:sg-tal:tendsto-with-growth, lem:sg-tal:st-hard-infimum-radius}
+Let $W(x)$ be the integrand times $n_i^{n_i/2}$. It is log-concave. By Lemma~\ref{lem:sg-tal:tendsto-with-growth}(2) the empirical measures of the thresholds $\kappa-xS_{i,k}$ converge to $\mu_{\kappa,x}$, so
+by Theorem~\ref{thm:sg-tal:st-ball-rate} $\frac1{n_i}\log W(x)\to\Lambda(\kappa,x,t)+c_0$ for every $x$. The limit is continuous, and it is $-\infty$ for $|x|\ge|t|$. If it is finite
+for some $x_0$, use Lemma~\ref{lem:sg-tal:logconcave-integral-rate}.
+
+Let $\Lambda(\kappa,x,t)=-\infty$ for all $x$, let $J\subseteq[-B,B]$ and $c\in\mathbb R$. The function $m(t')=\max_{|x|\le B}\Lambda(\kappa,x,t')$ is continuous, it is $-\infty$ at $t$ and tends to $\infty$ as
+$t'\to\infty$. So $m(t')=c$ for some $t'$, and $|t'|>|t|$ by monotonicity. By the first case the rate of the integral for the radius $t'$ is at most $c+c_0$, and this integral is at least the one for
+$t$. Since $c$ is arbitrary, the limit is $-\infty$.
+\end{proof}
+
+\begin{theorem}[The rate on the sphere for given numbers $S_k$]\label{thm:sg-tal:st-sphere-rate-deterministic}
+  \lean{SpinGlasses.tendsto_log_uniformSphereMeasure_hardConstraint_overlap}
+  \leanok
+  \uses{lem:sg-tal:st-overlap-rate, def:sg-tal:exponentially-likely}
+Let $S_{i,k}$ and $\mu$ be as in Theorem~\ref{thm:sg-tal:st-overlap-volume-rate}. Let $E_i$ be a Euclidean space of dimension $n_i+1$ with the uniform probability measure $\sigma$ on its unit sphere, let
+$e_i\in E_i$ be a unit vector, and let $G_{i,k}$ be independent standard Gaussian vectors in $e_i^\perp$. For a bounded interval $I$ with more than one point let
+\[
+A_I=\bigl\{u\in E_i:\ \|u\|=1,\ \langle S_{i,k}e_i+G_{i,k},u\rangle\ge\kappa\ \forall k\le M_i,\ \langle e_i,u\rangle\in I\bigr\} .
+\]
+Then $\frac1{n_i}\log\sigma(A_I)\to\sup_{x\in I}V_{\mu_{\kappa,x}}(1-x^2)$ with exponentially small errors. The limit can be $-\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-sphere-slices, thm:sg-tal:st-overlap-volume-rate, lem:sg-tal:st-overlap-rate, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:exponential-rates, lem:sg-tal:shells-slices}
+Let $n=n_i$, let $b$ be the volume of the unit ball of $E_i$, and for an interval $J$ let $U(\kappa,J,t)$ be $n^{n/2}$ times the integral over $J$ in Theorem~\ref{thm:sg-tal:st-overlap-volume-rate}. Write
+$\Lambda(\kappa,J,t)=\sup_{x\in J}\Lambda(\kappa,x,t)$.
+
+\emph{The ball.} Without constraints $V_0(\rho)=\frac12\log\rho$, and $\sup_{|x|\le1}\frac12\log(1-x^2)=0$. So by Theorem~\ref{thm:sg-tal:st-overlap-volume-rate} the rate of $n^{n/2}b$ is $c_0$.
+
+\emph{Upper bound.} Let $0<\delta<1$, and let $I^\delta$ be the set of the points at distance at most $\delta$ from $I$. The shell $\{1-\delta\le\|z\|\le1\}$ has at least the volume $\delta b$. By
+Theorem~\ref{thm:sg-tal:st-sphere-slices}(1), $\delta\,\sigma(A_I)\,n^{n/2}b\le U(\kappa-\delta|\kappa|,I^\delta,1)$. So the rate of $\sigma(A_I)$ is at most $\Lambda(\kappa-\delta|\kappa|,I^\delta,1)$. Let
+$\Lambda(\kappa,I,1)<c$. By continuity $\Lambda(\kappa,\cdot,1)\le\Lambda(\kappa,I,1)$ on the compact set $\overline I$, so for small $\delta$ we have $\Lambda(\kappa-\delta|\kappa|,x,1)<c$ for all $x\in I^\delta$.
+
+\emph{Lower bound.} Let $c<\Lambda(\kappa,I,1)$. The interior of $I$ is dense in $I$, so by continuity there are $x_1$ in the interior of $I$ and $\delta\in(0,1)$ such that all points at distance at most $\delta$
+from $J=[x_1-\delta,x_1+\delta]$ are in $I$, and $\Lambda(\kappa',x_1,1)>c$ for $\kappa'=\kappa+\delta|\kappa|$. By Theorem~\ref{thm:sg-tal:st-sphere-slices}(2)
+\[
+U(\kappa',J,1)\le\sigma(A_I)\,n^{n/2}b+U(\kappa',J,1-\delta) .
+\]
+We claim $\Lambda(\kappa',J,1-\delta)<\Lambda(\kappa',J,1)$. The supremum on the left is attained at some $x_2\in J$. If it is $-\infty$ the claim is clear. Otherwise $V_{\mu_{\kappa',x_2}}$ is strictly increasing where it is
+finite, by Lemma~\ref{lem:sg-tal:st-hard-infimum-radius}. So the last term has a smaller rate and can be dropped by Lemma~\ref{lem:sg-tal:exponential-rates}(3). The rate of
+$\sigma(A_I)$ is at least $\Lambda(\kappa',J,1)>c$.
+\end{proof}
+
+\begin{theorem}[The rate on the sphere for random rows]\label{thm:sg-tal:st-sphere-rate}
+  \lean{SpinGlasses.measurable_log_uniformSphereMeasure_hardConstraint,
+        SpinGlasses.tendsto_log_uniformSphereMeasure_exponentiallyLikely,
+        SpinGlasses.tendsto_log_uniformSphereMeasure_asymptoticallyLikely,
+        SpinGlasses.tendsto_log_cond_uniformSphereMeasure}
+  \leanok
+  \uses{lem:sg-tal:st-overlap-rate, def:sg-tal:exponentially-likely}
+Let $n_i\to\infty$ and $M_i/n_i\to\alpha<1$. Let $S$ be a random variable. Let $g_1,\dots,g_{M_i}$ be independent vectors in $E_i$ with the law of $Se_i+G$, where $G$ is a standard Gaussian vector in $e_i^\perp$ that is
+independent of $S$. Let $\kappa\in\mathbb R$, and let $I$ be a bounded interval with more than one point. Let $A_I$ be the set of the unit vectors $u$ with $\langle g_k,u\rangle\ge\kappa$ for all $k$ and $\langle e_i,u\rangle\in I$. Put
+\[
+\bar\varphi(x)=V_{\nu_x}(1-x^2),\qquad \nu_x=\alpha\cdot\mathrm{law}(\kappa-xS).
+\]
+\begin{enumerate}
+\item If $\mathbb Ee^{cS^2}<\infty$ for some $c>0$, then $\frac1{n_i}\log\sigma(A_I)\to\sup_I\bar\varphi$ with exponentially small errors.
+\item If only $\mathbb ES^2<\infty$, then the same limit holds in probability.
+\item If $\sup_{[-1,1]}\bar\varphi>-\infty$, then in both cases, and with the same type of errors,
+\[
+\frac1{n_i}\log\frac{\sigma(A_I)}{\sigma(A_{[-1,1]})}\ \to\ \sup_I\bar\varphi-\sup_{[-1,1]}\bar\varphi .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-sphere-rate-deterministic, lem:sg-tal:empirical-growth-lln, lem:sg-tal:exponentially-likely, lem:sg-tal:exponential-rates}
+By Lemma~\ref{lem:sg-tal:empirical-growth-lln} with $w(s)=s^2$, the empirical measures $\frac1{n_i}\sum_k\delta_{S_k}$ converge to $\alpha\,\mathrm{law}(S)$ along the filter of the exponentially likely events of
+$(S_k)_k$ in (1), and of the asymptotically likely ones in (2). Theorem~\ref{thm:sg-tal:st-sphere-rate-deterministic} holds for every index filter, in particular for this one, where the indices are the pairs of $i$ and a value
+of $(S_k)_k$. By Fubini's theorem, Lemma~\ref{lem:sg-tal:exponentially-likely}(4), the limit holds for the joint law of the $S_k$ and $G_k$; the limit does not depend on the values $S_k$. (3) is
+Lemma~\ref{lem:sg-tal:exponential-rates}(2), because $\sup_{[-1,1]}\bar\varphi<\infty$ by continuity.
+\end{proof}
+
+\begin{theorem}[Chen and El Alaoui, Theorem~3.1, with explicit constants]\label{thm:sg-tal:st-overlap-ldp}
+  \lean{SpinGlasses.exists_measureReal_not_exp_le_uniformSphereMeasure_le_exp,
+        SpinGlasses.exists_measureReal_exp_lt_uniformSphereMeasure,
+        SpinGlasses.exists_measureReal_not_exp_le_cond_uniformSphereMeasure_le_exp}
+  \leanok
+  \uses{lem:sg-tal:st-overlap-rate}
+For $N\in\mathbb N$ let $E_N$ be a Euclidean space of dimension $N+1$, $e\in E_N$ a unit vector, and $M_N/N\to\alpha<1$. Let the data points $\omega_1,\dots,\omega_{M_N}$ be independent with one law, and let the rows $g_k=r_N(\omega_k)\in E_N$ have
+the law of $Se+G$, where $G$ is a standard Gaussian vector in $e^\perp$, $S$ is independent of $G$, and $\mathbb Ee^{cS^2}<\infty$ for some $c>0$. The law of $S$ does not depend on $N$. Let $\kappa\in\mathbb R$, let
+$I\subseteq[-1,1]$ be an interval with more than one point, and let $A_I$ and $\bar\varphi$ be as in Theorem~\ref{thm:sg-tal:st-sphere-rate}. Let $Z$ be a standard Gaussian variable, independent of $S$.
+\begin{enumerate}
+\item Suppose that $\alpha\,\mathbb E(\kappa-x_0S-\sqrt{1-x_0^2}\,Z)_+^2<1-x_0^2$ for some $x_0\in I$. Then $L=\sup_I\bar\varphi$ and $\varphi=\sup_{[-1,1]}\bar\varphi$ are finite. For every $\varepsilon>0$ there is $K>0$ such that for all $N$, outside an
+event of probability at most $Ke^{-N/K}$,
+\[
+e^{N(L-\varepsilon)}\le\sigma(A_I)\le e^{N(L+\varepsilon)} .
+\]
+\item Under the same condition, for every $\varepsilon>0$ there is $K>0$ such that for all $N$, outside an event of probability at most $Ke^{-N/K}$,
+\[
+e^{N(L-\varphi-\varepsilon)}\le\frac{\sigma(A_I)}{\sigma(A_{[-1,1]})}\le e^{N(L-\varphi+\varepsilon)} .
+\]
+The quotient is the probability that $\langle e,u\rangle\in I$ for a uniform random point $u$ of the set of the solutions $\{u:\langle g_k,u\rangle\ge\kappa\ \forall k\}$.
+\item If $\alpha\,\mathbb E(\kappa-xS-\sqrt{1-x^2}\,Z)_+^2\ge1-x^2$ for all $x\in I$, then for every $B$ there is $K>0$ such that for all $N$ we have $\sigma(A_I)\le e^{-NB}$ outside an event of probability at most $Ke^{-N/K}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-sphere-rate, lem:sg-tal:st-overlap-rate, lem:sg-tal:exponential-rates, lem:sg-tal:exponentially-likely}
+By Lemma~\ref{lem:sg-tal:st-overlap-rate}(2) the condition in (1) says that $\bar\varphi(x_0)>-\infty$, and the condition in (3) that $\bar\varphi=-\infty$ on $I$. Apply Theorem~\ref{thm:sg-tal:st-sphere-rate} with $n_N=N$. The rows are images
+of the data, so Lemma~\ref{lem:sg-tal:exponentially-likely}(5) gives the limits for the law of the data. Lemma~\ref{lem:sg-tal:exponential-rates}(4) gives the explicit form.
+\end{proof}
+
+\begin{lemma}[The rows of the two models]\label{lem:sg-tal:st-model-rows}
+  \lean{ProbabilityTheory.stdGaussian_map_neg, ProbabilityTheory.stdGaussian_eq_map_prod_orthogonal,
+        SpinGlasses.map_smul_gaussianMixture_eq, SpinGlasses.isProbabilityMeasure_withDensity_two_mul,
+        SpinGlasses.map_smul_linkModel_eq}
+  \leanok
+Let $E$ be a Euclidean space, $e\in E$ a unit vector, and let $Z$ be a standard Gaussian vector in $E$.
+\begin{enumerate}
+\item $\langle e,Z\rangle$ is a standard Gaussian variable, the projection of $Z$ to $e^\perp$ is a standard Gaussian vector in $e^\perp$, and the two are independent.
+\item (Gaussian mixture.) Let $y$ have any law on $\{-1,1\}$, independent of $Z$, let $m\in\mathbb R$ and $X=yme+Z$. Then $yX$ has the law of $Se+G$, where $S$ has the law $\mathcal N(m,1)$ and $G$ is an independent standard Gaussian vector in
+$e^\perp$.
+\item (Label with a link function.) Let $h\ge0$ be measurable with $h(t)+h(-t)=1$. Let $X$ be a standard Gaussian vector in $E$, and $\mathbb P(y=\pm1\mid X)=h(\pm\langle e,X\rangle)$. Then $yX$ has the law of $Se+G$, where $S$ has the density $2h$ with respect to
+the standard Gaussian measure on $\mathbb R$, and $G$ is an independent standard Gaussian vector in $e^\perp$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The linear map $(s,g)\mapsto se+g$ is an isometry from $\mathbb R\times e^\perp$ to $E$. (2) $yX=me+yZ$, and $yZ$ is a standard Gaussian vector for both values of $y$. Use (1). (3) For $y=1$ and for $y=-1$ the measure of
+$\{yX\in B\}$ is $\mathbb E\bigl[h(\langle e,X\rangle)\mathbf 1_{X\in B}\bigr]$, because $-X$ has the law of $X$. The sum is $\mathbb E\bigl[2h(\langle e,X\rangle)\mathbf 1_{X\in B}\bigr]$. Use (1). The total mass is one:
+$2\mathbb Eh(Z_1)=\mathbb E(h(Z_1)+h(-Z_1))=1$ for a standard Gaussian variable $Z_1$.
+\end{proof}
+
+\begin{theorem}[Random interpolators of the two models]\label{thm:sg-tal:st-interpolator-models}
+  \lean{SpinGlasses.gaussianMixture_measure_interpolators, SpinGlasses.gaussianMixture_overlap_largeDeviation,
+        SpinGlasses.logistic_measure_interpolators, SpinGlasses.logistic_overlap_largeDeviation}
+  \leanok
+  \uses{thm:sg-tal:st-overlap-ldp}
+Let $E_N$, $e$, $M_N$, $\alpha<1$, $\kappa$ and $I$ be as in Theorem~\ref{thm:sg-tal:st-overlap-ldp}, and let $m\in\mathbb R$. Let $(X_k,y_k)$, $k\le M_N$, be independent samples of one of the following models.
+\begin{enumerate}
+\item Gaussian mixture: $X=yme+Z$ with $y$ and $Z$ as in Lemma~\ref{lem:sg-tal:st-model-rows}(2). Here $S$ has the law $\mathcal N(m,1)$.
+\item Logistic model: $X$ is a standard Gaussian vector and $\mathbb P(y=\pm1\mid X)=(1+e^{\mp m\langle e,X\rangle})^{-1}$. Here $S$ has the density $2(1+e^{-ms})^{-1}$ with respect to the standard Gaussian measure.
+\end{enumerate}
+Then Theorem~\ref{thm:sg-tal:st-overlap-ldp}(1), (2) hold for the rows $g_k=y_kX_k$, with this $S$. So they hold for the set of the interpolators with margin $\kappa$, $\{u:\|u\|=1,\ y_k\langle X_k,u\rangle\ge\kappa\ \forall k\}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-overlap-ldp, lem:sg-tal:st-model-rows}
+The law of $yX$ is Lemma~\ref{lem:sg-tal:st-model-rows}. For $c<\frac12$ and a Gaussian variable $S$ of variance $1$ we have $\mathbb Ee^{cS^2}<\infty$. In the logistic model the density is at most $2$, so $\mathbb Ee^{cS^2}$ is finite too.
+\end{proof}
+
 \begin{remark}[The exponential moment is needed for exponential error bounds]\label{rem:sg-tal:st-exponential-moment-sharp}
 This remark is not formalized. Let $\alpha>0$, let $S_1,S_2,\dots$ be independent with one law, and let $G_k$ be independent standard Gaussian vectors in $\mathbb R^N$, independent of the
 $S_k$. Let $M_N/N\to\alpha$, and let $A_I$ be the set of the unit vectors $(x,y)\in\mathbb R\times\mathbb R^N$ with $x\in I$ and $xS_k+\langle G_k,y\rangle\ge\kappa$ for $k\le M_N$. Suppose that $\frac1N\log\sigma(A_I)$ tends
-to a real number $\ell$ in probability. If $I\subseteq[x_0,1]$ with $x_0>0$, and $\mathbb Ee^{cS_-^2}=\infty$ for every $c>0$, then the error probabilities are not exponentially small: for no
+to a real number $\ell$ in probability; for $\alpha<1$ and $\mathbb ES^2<\infty$ this is Theorem~\ref{thm:sg-tal:st-sphere-rate}(2). If $I\subseteq[x_0,1]$ with $x_0>0$, and $\mathbb Ee^{cS_-^2}=\infty$ for every $c>0$, then the error probabilities are not exponentially small: for no
 $\varepsilon,K>0$ is $\mathbb P(\frac1N\log\sigma(A_I)<\ell-\varepsilon)\le Ke^{-N/K}$ for all large $N$. So for a bound of this form a condition such as
 $\mathbb Ee^{cS^2}<\infty$ for some $c>0$ cannot be dropped.
 
@@ -8048,16 +8393,15 @@ $t_j\to\infty$ with $\mathbb P(S_-\ge t_j)\ge e^{-\eta t_j^2/A^2}$. For $N_j=\lf
 independent of $S_1$ and its probability tends to $1$. Since $\eta$ is arbitrary, no bound $Ke^{-N/K}$ holds. An example is the Laplace law, where $\mathbb ES^2<\infty$. \qed
 \end{remark}
 
-\begin{remark}[Use, and what is missing for Theorem~3.1]\label{rem:sg-tal:st-sphere-slices}
-Lemma~\ref{lem:sg-tal:sublevel-growth} with $f(y)=\|y\|^2$ replaces the shell in $v_c(x)$ by the full ball, where
-Theorem~\ref{thm:sg-tal:st-threshold-ball-volume} can be used. The following steps of Theorem~3.1 are not formalized.
+\begin{remark}[Comparison with Theorem~3.1 of the paper]\label{rem:sg-tal:st-sphere-slices}
 \begin{enumerate}
-\item For fixed $x$ and $\kappa$, the limit of the volume in a ball for the thresholds $\kappa-xS_k$. They are not bounded and must be clipped. The tools are
-Theorem~\ref{thm:sg-tal:st-threshold-stability} and Lemma~\ref{lem:sg-tal:st-hard-infimum-limit}.
-\item All $x$ at once, with Laplace's method for the integral over $x$. The tools are Lemma~\ref{lem:sg-tal:halfspaces-logconcave} and
-Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(1).
-\item The passage from balls to the sphere, with the margins $\kappa\pm\delta|\kappa|$, and conditioning on the $S_k$ with Lemma~\ref{lem:sg-tal:exponentially-likely}(4).
-\item For the two models of the paper, the data must be split into $S_k$ and a Gaussian vector in $e^\perp$. The tail of $S$ and the conditions
-$\mathbb P(\pm S<\kappa)>0$ must be checked.
+\item The paper has two laws of $S$, which come from the two models, with $m=\sqrt\lambda$ and $\lambda>0$. Here $S$ can have every law with $\mathbb Ee^{cS^2}<\infty$, and $m$ is any real number. In Theorem~\ref{thm:sg-tal:st-sphere-rate-deterministic} the $S_k$ are
+not random. For $\mathbb ES^2<\infty$ there is a version without a rate for the errors.
+\item The paper normalizes by the dimension $d=N+1$ and takes $\lfloor\alpha d\rfloor$ constraints. Both changes do not affect the limits. The paper's variable $q\in[0,1)$ is our $q$ divided by $1-x^2$.
+\item The size of the set is measured here with the uniform probability $\sigma$ on the unit sphere, and in the paper with the area on the sphere of radius $\sqrt d$. For the quotient in Theorem~\ref{thm:sg-tal:st-overlap-ldp}(2) this makes no
+difference. For the size itself the two rates differ by the limit $\frac12\log(2\pi e)$ of $\frac1d\log\mathrm{area}$ of the full sphere of radius $\sqrt d$. This conversion is not formalized.
+\item The size of $A_I$ needs no condition: if the rate is $-\infty$ on $I$, part (3) of Theorem~\ref{thm:sg-tal:st-overlap-ldp} holds. The quotient needs a finite rate somewhere in $[-1,1]$. The interval $I$ must have more than one point, because $\sigma(A_{\{x\}})=0$.
+\item The set of the overlaps with a finite rate is an open interval by Theorem~\ref{thm:sg-tal:st-overlap-interval}.
+\item The proof uses $\alpha<1$; see Remark~\ref{rem:sg-tal:st-load-below-one}. It is not known here whether this is necessary.
 \end{enumerate}
 \end{remark}

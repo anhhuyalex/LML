@@ -19,6 +19,7 @@ asymptotically at most zero along `J` for all choices of the points `ω n ∈ S 
 ## Main results
 
 * `MeasureTheory.exists_compl_density_zero_and_measurableSet`: the sets `J` and `S n`.
+* `MeasureTheory.exists_eventually_mem_and_mem`: common points of two sequences of good sets.
 -/
 
 @[expose] public section
@@ -88,5 +89,27 @@ theorem exists_compl_density_zero_and_measurableSet {Ω : Type*} [MeasurableSpac
       with n h1 h2 hnJ
     rw [ite_eq_left hnJ] at h1
     exact (not_le.1 fun h3 => h1 (subset_toMeasurable _ _ h3)).trans (h2 hnJ)
+
+/-- **Common points of good sets.** For large `n ∈ A` the probability of `S n` is at least `ε > 0`,
+and the probability of `S' n` tends to `1`. Then there is a sequence `ω` with `ω n ∈ S n` for all
+large `n ∈ A` and `ω n ∈ S' n` for all large `n ∈ J`, for every `J`. The sets `S n` need not be
+measurable. -/
+theorem exists_eventually_mem_and_mem {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {A : Set ℕ} {S S' : ℕ → Set Ω} {ε : ℝ} (hε : 0 < ε)
+    (hS : ∀ᶠ n in atTop ⊓ 𝓟 A, ε ≤ μ.real (S n)) (hS' : ∀ n, MeasurableSet (S' n))
+    (hS1 : Tendsto (fun n => μ.real (S' n)) atTop (𝓝 1)) (J : Set ℕ) :
+    ∃ ω : ℕ → Ω, ∀ᶠ n in atTop, (n ∈ A → ω n ∈ S n) ∧ (n ∈ J → ω n ∈ S' n) := by
+  have : Nonempty Ω := μ.nonempty_of_neZero
+  refine Eventually.choice (r := fun n z => (n ∈ A → z ∈ S n) ∧ (n ∈ J → z ∈ S' n)) (l := atTop) ?_
+  filter_upwards [eventually_inf_principal.1 hS, hS1.eventually_const_lt
+    (sub_lt_self 1 (lt_min hε one_pos))] with n h1 h2
+  by_cases hn : n ∈ A
+  · obtain ⟨z, hz⟩ := nonempty_inter_of_measureReal_lt_add (μ := μ) (hS' n)
+      (Set.subset_univ (S n)) (Set.subset_univ _)
+      (by rw [probReal_univ]; linarith [h1 hn, min_le_left ε 1])
+    exact ⟨z, fun _ => hz.1, fun _ => hz.2⟩
+  · obtain ⟨z, hz⟩ := nonempty_of_measureReal_ne_zero
+      (((sub_nonneg.2 (min_le_right ε 1)).trans_lt h2).ne')
+    exact ⟨z, fun h => absurd h hn, fun _ => hz⟩
 
 end MeasureTheory

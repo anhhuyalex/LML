@@ -33,7 +33,7 @@ open scoped NNReal
 
 namespace SpinGlasses
 
-variable {f : ℝ → ℝ} {T D D₂ a b c ε : ℝ}
+variable {f : ℝ → ℝ} {T D D₂ a b c x ε : ℝ}
 
 /-- **The data of a path with two values:** the initial value `0`, the value `a` on the first
 interval of a partition, and the value `b` after it. -/
@@ -51,13 +51,18 @@ noncomputable def twoValues (a b : ℝ) : ℕ → ℝ
 @[simp] theorem twoValues_two (a b : ℝ) : twoValues a b 2 = b := rfl
 
 /-- The partition of the unit interval into two halves. -/
-local notation "halves" => fun p : ℕ => (p : ℝ) / 2
+local notation "halves" => twoValues (1 / 2) 1
 
-/-- The path with the values `0 ≤ a ≤ b` on the two halves of the unit interval. -/
-theorem isStepPath_two_values (ha : 0 ≤ a) (hab : a ≤ b) : IsStepPath 2 halves (twoValues a b) where
-  weight_zero := by simp
-  weight_last := by simp
-  strictMonoOn_weight := fun p _ p' _ h => div_lt_div_of_pos_right (Nat.cast_lt.2 h) two_pos
+/-- A path with the value `a` on `[0, x)` and the value `b` on `[x, 1)` is a step path. -/
+theorem isStepPath_twoValues_weight (hx : x ∈ Ioo (0 : ℝ) 1) (ha : 0 ≤ a) (hab : a ≤ b) :
+    IsStepPath 2 (twoValues x 1) (twoValues a b) where
+  weight_zero := rfl
+  weight_last := rfl
+  strictMonoOn_weight := strictMonoOn_of_lt_add_one ordConnected_Iic fun p _ _ hp => by
+    rcases p with _ | _ | p
+    · simpa using hx.1
+    · simpa using hx.2
+    · exact absurd (mem_Iic.1 hp) (by omega)
   value_zero := rfl
   monotoneOn_value := monotoneOn_of_le_add_one ordConnected_Iic fun p _ _ hp => by
     rcases p with _ | _ | p
@@ -65,14 +70,15 @@ theorem isStepPath_two_values (ha : 0 ≤ a) (hab : a ≤ b) : IsStepPath 2 halv
     · simpa using hab
     · exact le_rfl
 
-/-- The value of the path on the two halves of the unit interval. -/
-theorem stepPath_two_values (a b u : ℝ) (hu : 0 ≤ u) :
-    stepPath 2 halves (twoValues a b) u = if 1 / 2 ≤ u then b else a := by
-  simp only [stepPath_def, Finset.sum_range_succ, Finset.sum_range_zero, Nat.cast_zero, zero_div,
-    ite_eq_left hu, twoValues_zero, twoValues_one, zero_add, Nat.cast_one]
-  split_ifs
-  · rw [twoValues_two]; ring
-  · ring
+/-- A path with the values `0 ≤ a ≤ b` on the two halves of the unit interval is a step path. -/
+theorem isStepPath_twoValues_one_half (ha : 0 ≤ a) (hab : a ≤ b) :
+    IsStepPath 2 halves (twoValues a b) :=
+  isStepPath_twoValues_weight ⟨one_half_pos, one_half_lt_one⟩ ha hab
+
+/-- The value of the path on the two intervals. -/
+theorem stepPath_twoValues_weight (x a b : ℝ) {u : ℝ} (hu : 0 ≤ u) :
+    stepPath 2 (twoValues x 1) (twoValues a b) u = if x ≤ u then b else a := by
+  by_cases h : x ≤ u <;> simp [stepPath_def, Finset.sum_range_succ, hu, h]
 
 /-- The path depends continuously on its two values. -/
 private theorem continuous_two_values : Continuous fun z : ℝ × ℝ => (twoValues z.1 z.2) :=
@@ -91,7 +97,7 @@ private theorem stepPathRecursion_mergeValues_two_values (hf : Measurable f)
     (hO : f =O[⊤] fun x => 1 + |x|) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ T) :
     stepPathRecursion f T 2 halves (mergeValues halves 0 (twoValues a b)) =
       stepPathRecursion f T 1 (fun p => p) (fun p => if p = 0 then 0 else (a + b) / 2) := by
-  have h := (isStepPath_two_values ha hab).mergeValues (j := 0) le_rfl
+  have h := (isStepPath_twoValues_one_half ha hab).mergeValues (j := 0) le_rfl
   have h0 : 0 ≤ (a + b) / 2 := by linarith
   refine stepPathRecursion_eq_of_ae_eq hf hO h (isStepPath_const h0) ?_ ?_
     ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
@@ -101,7 +107,7 @@ private theorem stepPathRecursion_mergeValues_two_values (hf : Measurable f)
   · simp only [one_ne_zero, ite_false]
     linarith
   · rw [stepPath_const _ hu.1.le, stepPath_def]
-    refine Eq.trans ?_ ((stepPath_two_values ((a + b) / 2) ((a + b) / 2) u hu.1.le).trans
+    refine Eq.trans ?_ ((stepPath_twoValues_weight (1 / 2) _ _ hu.1.le).trans
       (ite_self _))
     rw [stepPath_def]
     refine Finset.sum_congr rfl fun p hp => ?_
@@ -126,12 +132,12 @@ theorem eventually_stepPathRecursion_two_values_le (hf : Differentiable ℝ f)
   have hL := hf.lipschitzWith_of_abs_deriv_le hD
   have h := eventually_abs_stepPathRecursion_sub_mergeValues_le hf hD hf' hD₂ hf'' T (k := 2)
     (j := 0) (ζ := halves) (q₀ := (twoValues c c)) le_rfl
-    (isStepPath_two_values hc le_rfl).strictMonoOn_weight (by simp) hε
+    (isStepPath_twoValues_one_half hc le_rfl).strictMonoOn_weight (by simp) hε
   filter_upwards [(continuous_two_values.tendsto (c, c)).eventually h] with z hz h1 h2 h3
-  have h4 := (abs_le.1 (hz (isStepPath_two_values h1 h2) (by simpa using h3))).2
+  have h4 := (abs_le.1 (hz (isStepPath_twoValues_one_half h1 h2) (by simpa using h3))).2
   rw [stepPathRecursion_mergeValues_two_values hL.continuous.measurable hL.isBigO_one_add_abs h1 h2
-    h3, stepPathSecondDerivSecondMoment_of_two_intervals f T (isStepPath_two_values hc le_rfl)
-      (by simp)] at h4
+    h3, stepPathSecondDerivSecondMoment_of_two_intervals f T
+      (isStepPath_twoValues_one_half hc le_rfl) (by simp)] at h4
   norm_num at h4 ⊢
   linarith
 
@@ -151,8 +157,8 @@ theorem eventually_abs_stepPathDerivSecondMoment_two_values_sub_le (hf : Differe
     hf'' T (k := 2) (p := 1) one_lt_two halves (q₀ := twoValues c c) rfl).def hε)
   filter_upwards [(continuous_two_values.tendsto (c, c)).eventually h] with z hz h1
   have h2 := hz h1
-  rw [stepPathSecondDerivSecondMoment_of_two_intervals f T (isStepPath_two_values hc le_rfl) rfl]
-    at h2
+  rw [stepPathSecondDerivSecondMoment_of_two_intervals f T
+    (isStepPath_twoValues_one_half hc le_rfl) rfl] at h2
   simpa only [Nat.reduceAdd, twoValues_one, twoValues_two, Real.norm_eq_abs,
     abs_of_nonneg (sub_nonneg.2 h1)] using h2
 
@@ -198,7 +204,7 @@ theorem eventually_isingFieldFunctional_two_values {r : ℝ} (hr : 0 ≤ r) (hε
     mul_comm √r] at h6 h7
   filter_upwards [h6, h7, (continuous_snd.tendsto (r, r)).eventually_lt_const (lt_add_one r)]
     with z hz hz' hz1 h8 h9
-  have hs := isStepPath_two_values h8 h9
+  have hs := isStepPath_twoValues_one_half h8 h9
   rw [isingFieldFunctional_eq_stepPathRecursion hs (T := r + 1) hz1.le,
     isingFieldFunctional_eq_stepPathRecursion (isStepPath_const (by linarith)) (T := r + 1)
       (by simp only [one_ne_zero, ite_false]; linarith)]
@@ -231,10 +237,10 @@ private theorem integral_eq_of_two_values {g : ℝ → ℝ}
   ring
 
 /-- The overlap path of a field path with two values has two values. -/
-theorem fieldOverlapPath_two_values (a b : ℝ) :
-    fieldOverlapPath 2 halves (twoValues a b) = stepPath 2 halves
-      (twoValues (fieldDerivSecondMoment 2 halves (twoValues a b) 1)
-        (fieldDerivSecondMoment 2 halves (twoValues a b) 2)) := by
+theorem fieldOverlapPath_two_values (ζ : ℕ → ℝ) (a b : ℝ) :
+    fieldOverlapPath 2 ζ (twoValues a b) = stepPath 2 ζ
+      (twoValues (fieldDerivSecondMoment 2 ζ (twoValues a b) 1)
+        (fieldDerivSecondMoment 2 ζ (twoValues a b) 2)) := by
   funext u
   simp [fieldOverlapPath_def, stepPath_def, Finset.sum_range_succ]
 
@@ -247,11 +253,12 @@ theorem isingEntropy_two_values (ha : 0 ≤ a) (hab : a ≤ b) :
       ((isingFieldFunctional 2 halves (twoValues a b) +
         (a * fieldDerivSecondMoment 2 halves (twoValues a b) 1 +
           b * fieldDerivSecondMoment 2 halves (twoValues a b) 2) / 4 : ℝ) : EReal) := by
-  have h := isingEntropy_fieldOverlapPath (isStepPath_two_values ha hab)
-  rw [fieldOverlapPath_two_values a b] at h
+  have h := isingEntropy_fieldOverlapPath (isStepPath_twoValues_one_half ha hab)
+  rw [fieldOverlapPath_two_values _ a b] at h
   rw [h, integral_eq_of_two_values (a := a * fieldDerivSecondMoment 2 halves (twoValues a b) 1)
     (b := b * fieldDerivSecondMoment 2 halves (twoValues a b) 2) fun u hu => by
-      rw [stepPath_two_values _ _ _ hu.1, stepPath_two_values _ _ _ hu.1]; split_ifs <;> rfl]
+      rw [stepPath_twoValues_weight _ _ _ hu.1, stepPath_twoValues_weight _ _ _ hu.1]
+      split_ifs <;> rfl]
   congr 2
   ring
 

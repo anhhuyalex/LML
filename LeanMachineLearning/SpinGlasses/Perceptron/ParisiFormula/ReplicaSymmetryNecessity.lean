@@ -28,6 +28,8 @@ by at most `(e / 2) max over t ≥ 0 of (t v - r c - ∫ γ over [r, t])` (`Entr
 ## Main results
 
 * `SpinGlasses.exists_forall_le_of_forall_two_values_le`: the criterion is necessary.
+* `SpinGlasses.forall_exists_le_of_perceptronParisiValue_eq_const`: the same statement for a
+  constant path that attains the infimum in the variational formula.
 * `SpinGlasses.tfae_perceptronParisiValue_eq_const`: for a convex Lipschitz activation function, the
   constant path is a minimizer, if and only if it is one among the paths with two values, if and
   only if the criterion holds.
@@ -69,10 +71,9 @@ theorem tendsto_stepPathRecursion_two_values_sub_div_of_oscillation (hf : Measur
         stepPathRecursion f 1 1 (fun p => p) κ[b]) / e) (𝓝[>] 0)
       (𝓝 ((∫ s in a..b, oneJumpSecondMoment f 1 b s) / 2)) := by
   have hO := isBigO_of_oscillation hC
-  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hf hC
+  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - b)) (Real.sqrt_pos.2 (sub_pos.2 hb)).ne'
-  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
-  have h5 := h4.differentiable one_ne_zero
   rw [integral_oneJumpSecondMoment_eq_of_smoothing hf hC hab hb.le hab,
     integral_oneJumpSecondMoment_eq_of_smoothing hf hC hab hb.le le_rfl,
     stepPathRecursion_eq_of_smoothing hf hO (isStepPath_const ha) (T := b) (by simpa) hb.le,
@@ -81,12 +82,12 @@ theorem tendsto_stepPathRecursion_two_values_sub_div_of_oscillation (hf : Measur
   have h6 {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) := stepPathRecursion_eq_of_smoothing hf hO
     (isStepPath_twoValues_weight hx ha hab) (T := b) (by simp) hb.le
   constructor
-  · refine (tendsto_stepPathRecursion_two_values_sub_div_one_sub h3 (fun x => (h2 x).1) h5
-      (fun x => (h2 x).2) ha hab le_rfl).congr' ?_
+  · refine (tendsto_stepPathRecursion_two_values_sub_div_one_sub h3 hD h5 hD₂ ha
+      hab le_rfl).congr' ?_
     filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with e he
     rw [h6 ⟨by linarith [he.2], by linarith [he.1]⟩]
-  · refine (tendsto_stepPathRecursion_two_values_sub_div h3 (fun x => (h2 x).1) h5
-      (fun x => (h2 x).2) ha hab le_rfl).congr' ?_
+  · refine (tendsto_stepPathRecursion_two_values_sub_div h3 hD h5 hD₂ ha hab
+      le_rfl).congr' ?_
     filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with e he
     rw [h6 he]
 
@@ -135,6 +136,21 @@ theorem exists_forall_le_of_forall_two_values_le (hf : Measurable f)
       rw [intervalIntegral.integral_symm v c]
       linarith⟩
 
+/-- **The criterion is necessary for replica symmetry.** Let `f` be measurable with bounded
+oscillation, let `α ≥ 0`, and let `c = 𝔼 tanh² (√r Z)`. If the constant path `c` attains the infimum
+in the variational formula, then the criterion holds at `c`. -/
+theorem forall_exists_le_of_perceptronParisiValue_eq_const (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hα : 0 ≤ α) (hr : 0 ≤ r)
+    (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
+    (h : (perceptronParisiValue f α : EReal) =
+      ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
+        isingEntropy (stepPath 1 (fun p => p) κ[c])) :
+    ∀ v ∈ Ico (0 : ℝ) 1, ∃ t, 0 ≤ t ∧ α * (∫ s in c..v, oneJumpSecondMoment f 1 c s) + r * c +
+      (∫ s in r..t, fieldSecondMoment r s) ≤ t * v := fun _ hv =>
+  exists_forall_le_of_forall_two_values_le hf hC hr hc (fun _ hx _ _ ha hab hb => h ▸
+    perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf (isBigO_of_oscillation hC) hα
+      (isStepPath_twoValues_weight hx ha hab) hb.le) hv
+
 /-! ### The equivalence -/
 
 /-- **The criterion characterizes replica symmetry.** Let `f` be convex and Lipschitz, let `α ≥ 0`,
@@ -160,8 +176,7 @@ theorem tfae_perceptronParisiValue_eq_const (hf : LipschitzWith K f) (hconv : Co
     perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf.continuous.measurable
       hf.isBigO_one_add_abs hα (isStepPath_twoValues_weight hx ha hab) hb.le
   tfae_have 2 → 3 := fun h v hv => exists_forall_le_of_forall_two_values_le
-    hf.continuous.measurable (C := K) (fun x y => by
-      simpa only [Real.dist_eq] using hf.dist_le_mul_one_add_dist x y) hr hc h hv
+    hf.continuous.measurable (C := K) hf.abs_sub_le_mul_one_add_abs_sub hr hc h hv
   tfae_have 3 → 1 := perceptronParisiValue_eq_const_of_forall_exists_le hf hconv hα hr hc
   tfae_finish
 

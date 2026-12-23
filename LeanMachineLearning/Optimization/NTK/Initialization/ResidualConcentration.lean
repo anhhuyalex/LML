@@ -133,7 +133,8 @@ theorem tendsto_residualQuadForm (μ : Measure Ω) [IsProbabilityMeasure μ] (ρ
   have hscaled := tendstoInMeasure_inv_nat_mul hprod
   have hb0 : TendstoInMeasure μ (fun (n : ℕ) (ω : Ω) =>
       (2 * (ε ^ 2)⁻¹) * ((n : ℝ)⁻¹ * (Bu n ω * Bv n ω * BA n ω))) atTop (fun _ => 0) := by
-    have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) (2 * (ε ^ 2)⁻¹)) hscaled
+    have h := tendstoInMeasure_mul
+      (tendstoInMeasure_const (μ := μ) (fun _ => 2 * (ε ^ 2)⁻¹)) hscaled
     rw [mul_zero] at h
     exact h
   have hle : ∀ (n : ℕ) (ω : Ω), bq n (Ψ n ω) ≤
@@ -231,7 +232,7 @@ theorem tendsto_residualLinearForm (μ : Measure Ω) [IsProbabilityMeasure μ] (
   have hscaled := tendstoInMeasure_inv_nat_mul hprod
   have hb0 : TendstoInMeasure μ (fun (n : ℕ) (ω : Ω) =>
       ((ε ^ 2)⁻¹) * ((n : ℝ)⁻¹ * (Bu n ω * Bb n ω))) atTop (fun _ => 0) := by
-    have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) ((ε ^ 2)⁻¹)) hscaled
+    have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) (fun _ => (ε ^ 2)⁻¹)) hscaled
     rw [mul_zero] at h
     exact h
   have hle : ∀ (n : ℕ) (ω : Ω), bq n (Ψ n ω) ≤ ((ε ^ 2)⁻¹) * ((n : ℝ)⁻¹ * (Bu n ω * Bb n ω)) := by

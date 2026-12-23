@@ -640,6 +640,34 @@ theorem exists_sizes_forall_tendsto_overlapLaw_of_unique (hα : 0 ≤ α) {x : �
   obtain ⟨hΓ, hmin⟩ := h y hy hU hlim hΛ
   exact ⟨hΓ, fun p hp => huniq p hp.isMonotonePath (hmin p hp)⟩
 
+omit [MeasurableSpace Θ] [Finite Θ] [MeasurableSingletonClass Θ] in
+/-- The mean of `(R₁₂ - q)²` in terms of the quantile path. -/
+theorem IsQuantilePath.integral_sq_sub_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
+    (hp : IsQuantilePath Γ p) (q : ℝ) :
+    ∫ R, (R 0 1 - q) ^ 2 ∂Γ = ∫ u in (0 : ℝ)..1, (p u - q) ^ 2 := by
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
+    ← integral_map (φ := fun R : ℕ → ℕ → ℝ => R 0 1) (f := fun x => (x - q) ^ 2)
+      (Measurable.aemeasurable (by fun_prop)) (by fun_prop), ← hp.map_eq,
+    integral_map hp.aemeasurable (by fun_prop)]
+
+/-- The mean of `(R₁₂ - q)²` for two replicas of the perturbed model converges along each filter
+along which the laws of the overlap array converge. -/
+theorem tendsto_integral_sq_overlap_sub (hg : Measurable g) {l : Filter ℕ} [l.NeBot]
+    {y : ℕ → ℕ → ℝ} {Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hlim : Tendsto Λ l (𝓝 Γ))
+    (hΛ : ∀ n, (Λ n).toMeasure = perturbedPerceptronOverlapLaw[n, M n, g, s n, y n]) (q : ℝ) :
+    Tendsto (fun n => ∫ R, (R 0 1 - q) ^ 2 ∂perturbedPerceptronOverlapLaw[n, M n, g, s n, y n]) l
+      (𝓝 (∫ R, (R 0 1 - q) ^ 2 ∂(Γ : Measure (ℕ → ℕ → ℝ)))) := by
+  refine (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim (g := fun R => (R 0 1 - q) ^ 2)
+    (K := (1 + |q|) ^ 2) (by fun_prop) (.of_forall fun n => ?_)).2.congr fun n => by rw [hΛ n]
+  rw [hΛ n]
+  filter_upwards [(isProbabilityMeasure_familyOverlapLaw_and_ae_mem (f := fun _ : Unit => g)
+    (fun _ => hg) n (fun _ : Fin (M n) => ()) (s n) (y n)).2] with R hR
+  have h := hR 0 trivial 1 trivial
+  rw [abs_pow]
+  exact pow_le_pow_left₀ (abs_nonneg _) (abs_le.2 ⟨by linarith [le_abs_self q, h.1],
+    by linarith [neg_abs_le q, h.2]⟩) 2
+
 /-- **If the minimizer is unique and constant, the overlap concentrates.** In the situation of
 `exists_sizes_forall_limiting_overlap_isMinimizer`, assume that every minimizer in the Parisi
 formula is almost everywhere equal to the constant `q`. Then the mean of `(R₁₂ - q)²` for two
@@ -667,19 +695,8 @@ theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub (hα : 0 ≤ α) {x 
   have hpm (n : ℕ) := isProbabilityMeasure_familyOverlapLaw_and_ae_mem (f := fun _ : Unit => g)
     (fun _ => hfm) n (fun _ : Fin (M n) => ()) (s n) (y n)
   have hlim := h y hy (Λ := fun n => ⟨_, (hpm n).1⟩) fun n => rfl
-  have h0 : ∫ R, (R 0 1 - q) ^ 2 ∂(Γ₀ : Measure (ℕ → ℕ → ℝ)) = 0 := by
-    rw [← integral_map (φ := fun R : ℕ → ℕ → ℝ => R 0 1) (f := fun x => (x - q) ^ 2)
-      (Measurable.aemeasurable (by fun_prop)) (by fun_prop), ← hq₀.map_eq,
-      integral_map aemeasurable_const (by fun_prop)]
-    simp
   rcases (atTop ⊓ 𝓟 J).eq_or_neBot with hbot | _
   · rw [hbot]; exact tendsto_bot
-  have h1 := (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim
-    (g := fun R => (R 0 1 - q) ^ 2) (K := 4) (by fun_prop) (.of_forall fun n => ?_)).2
-  · rwa [h0] at h1
-  · filter_upwards [(hpm n).2] with R hR
-    have h2 := hR 0 trivial 1 trivial
-    rw [abs_of_nonneg (sq_nonneg _)]
-    nlinarith [h2.1, h2.2, hq.1, hq.2]
+  · simpa [hq₀.integral_sq_sub_eq q] using tendsto_integral_sq_overlap_sub hfm hlim (fun _ => rfl) q
 
 end SpinGlasses

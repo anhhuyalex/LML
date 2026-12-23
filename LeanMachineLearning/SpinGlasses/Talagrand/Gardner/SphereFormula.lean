@@ -7,7 +7,8 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatioAsymptotics
-import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositivePartSquare
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomHalfspaces
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintConfinement
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
 
@@ -166,22 +167,18 @@ private theorem log_gaussianTail_le {τ q : ℝ} (hτ : 0 ≤ τ) (hq : 0 ≤ q)
     Real.log ((gaussianReal 0 1).real (Ici ((τ - Real.sqrt q * z) / Real.sqrt (1 - q)))) ≤
       -(q / (2 * (1 - q)) * max (τ - z) 0 ^ 2) := by
   have h1q : 0 < 1 - q := sub_pos.2 hq1
-  have hs : 0 < Real.sqrt (1 - q) := Real.sqrt_pos.2 h1q
-  rcases le_total τ z with hz | hz
-  · rw [max_eq_right (sub_nonpos.2 hz)]
-    simpa using Real.log_nonpos measureReal_nonneg measureReal_le_one
-  · have hsq : Real.sqrt q ≤ 1 := Real.sqrt_le_one.2 hq1.le
-    have hv : Real.sqrt q * (τ - z) ≤ τ - Real.sqrt q * z := by
-      nlinarith only [mul_le_mul_of_nonneg_right hsq hτ]
-    have hv0 : 0 ≤ Real.sqrt q * (τ - z) := mul_nonneg (Real.sqrt_nonneg _) (sub_nonneg.2 hz)
-    have htail := measureReal_Ici_gaussianReal_le 1
-      (div_nonneg (hv0.trans hv) hs.le : 0 ≤ (τ - Real.sqrt q * z) / Real.sqrt (1 - q))
-    refine (Real.log_le_log (measureReal_gaussianReal_Ici_pos _) htail).trans ?_
-    have h1 := pow_le_pow_left₀ hv0 hv 2
-    rw [mul_pow, Real.sq_sqrt hq] at h1
-    rw [Real.log_exp, max_eq_left (sub_nonneg.2 hz), div_pow, Real.sq_sqrt h1q.le, NNReal.coe_one,
-      mul_one, neg_div, neg_le_neg_iff, div_mul_eq_mul_div, div_div, mul_comm (1 - q)]
-    exact div_le_div_of_nonneg_right h1 (by positivity)
+  have h1 : Real.sqrt q * max (τ - z) 0 ≤ max (τ - Real.sqrt q * z) 0 := by
+    rw [mul_max_of_nonneg _ _ (Real.sqrt_nonneg q), mul_zero, mul_sub]
+    exact max_le_max_right 0 (sub_le_sub_right (mul_le_of_le_one_left hτ
+      (Real.sqrt_le_one.2 hq1.le)) _)
+  have h2 := pow_le_pow_left₀ (mul_nonneg (Real.sqrt_nonneg q) (le_max_right _ _)) h1 2
+  rw [mul_pow, Real.sq_sqrt hq] at h2
+  refine (log_measureReal_gaussianReal_Ici_le _).trans (neg_le_neg ?_)
+  have e : max ((τ - Real.sqrt q * z) / Real.sqrt (1 - q)) 0 =
+      max (τ - Real.sqrt q * z) 0 / Real.sqrt (1 - q) := by
+    rw [← max_div_div_right (Real.sqrt_nonneg _), zero_div]
+  rw [e, div_pow, Real.sq_sqrt h1q.le, div_mul_eq_mul_div, div_div, mul_comm (1 - q)]
+  exact div_le_div_of_nonneg_right h2 (by positivity)
 
 /-- The mean of the logarithm of the Gaussian tail in the Gardner formula is at most
 `-q / (2 (1 - q) α(τ))`, where `α(τ)` is the critical density. -/
@@ -196,10 +193,7 @@ private theorem integral_log_gaussianTail_le {τ q : ℝ} (hτ : 0 ≤ τ) (hq :
         congr 3
         ring)
   have hmax : Integrable (fun z => max (τ - z) 0 ^ 2) (gaussianReal 0 1) := by
-    by_contra h
-    have h1 := integral_max_sub_zero_sq_eq τ
-    rw [integral_undef h] at h1
-    exact (integral_max_add_zero_sq_pos τ).ne h1
+    simpa only [neg_one_mul, ← sub_eq_add_neg] using integrable_max_add_mul_sq_gaussianReal τ (-1)
   refine (integral_mono (g := fun z => -(q / (2 * (1 - q)) * max (τ - z) 0 ^ 2)) hlog
     (hmax.const_mul _).neg (log_gaussianTail_le hτ hq hq1)).trans_eq ?_
   rw [integral_neg, integral_const_mul, integral_max_sub_zero_sq_eq, gardnerCriticalDensity_def,

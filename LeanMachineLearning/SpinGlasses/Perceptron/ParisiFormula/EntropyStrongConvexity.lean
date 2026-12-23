@@ -89,6 +89,12 @@ theorem exists_integral_tanh_sq_sqrt_eq (hc : c ∈ Ico (0 : ℝ) 1) :
     ⟨by simpa using hc.1, hR⟩
   exact ⟨r, hrc ▸ integral_tanh_sq_sqrt_le hr.1, hrc⟩
 
+/-- The overlap `𝔼 tanh² (√r Z)` is less than `1`. -/
+theorem integral_tanh_sq_sqrt_lt_one {r : ℝ} (hr : 0 ≤ r) :
+    ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 < 1 :=
+  (strictMonoOn_integral_tanh_sq_sqrt (mem_Ici.2 hr) (mem_Ici.2 (by linarith))
+    (lt_add_one r)).trans_le (integral_tanh_sq_sqrt_mem_Icc _).2
+
 /-- **The entropy of a path and of its mean:** `S(c) + ¼ ∫ (q - c)² ≤ S(q)`, where `c < 1` is the
 mean of the step path `q`. -/
 theorem isingEntropy_const_add_variance_le (hq : IsStepPath k ζ q)

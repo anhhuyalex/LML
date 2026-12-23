@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Positiv
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalConvexity
 import Mathlib.Analysis.Real.Pi.Bounds
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
 public import Mathlib.Topology.Instances.EReal.Lemmas
 
@@ -19,8 +20,8 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 
 The infimum `thresholdLawHardInf ν ρ` over the overlap is continuous in the law `ν` of the
 thresholds and in the radius `ρ`, for loads at most one. The values are extended real numbers, and
-the limit can be `-∞`. The laws converge in the sense that the integrals of all continuous
-functions with at most quadratic growth at `+∞` and bounded at `-∞` converge. This follows from
+the limit can be `-∞`. The laws converge in the sense of `TendstoWithGrowth` with the weight `t₊²`:
+the integrals of all continuous functions `f` with `|f t| ≤ C (1 + t₊²)` converge. This follows from
 convergence in the Wasserstein distance of order two, but the masses may be different here.
 
 For a finite limit the proof uses that the functional is convex in `1 / (ρ - q)`. Pointwise
@@ -114,14 +115,13 @@ variable {ι : Type*} {l : Filter ι} {νs : ι → Measure ℝ} [∀ i, IsFinit
 /-- The mean squared excess is continuous in the law of the thresholds and in the radius. -/
 theorem tendsto_integral_integral_max_sq (h1 : ∀ᶠ i in l, (νs i).real univ ≤ 1)
     (h2 : ∀ᶠ i in l, Integrable (fun t => max t 0 ^ 2) (νs i))
-    (h : ∀ f : ℝ → ℝ, Continuous f → (∃ C, ∀ t, |f t| ≤ C * (1 + max t 0 ^ 2)) →
-      Tendsto (fun i => ∫ t, f t ∂νs i) l (𝓝 (∫ t, f t ∂ν)))
+    (h : TendstoWithGrowth (fun t => max t 0 ^ 2) νs l ν)
     (hρ : Tendsto ρs l (𝓝 ρ)) :
     Tendsto (fun i => excess[νs i, ρs i]) l (𝓝 excess[ν, ρ]) := by
   have hfix : Tendsto (fun i => excess[νs i, ρ]) l (𝓝 excess[ν, ρ]) := by
-    refine h (fun t => ∫ z, max (t + √ρ * z) 0 ^ 2 ∂γ)
+    refine h.tendsto_integral (f := fun t => ∫ z, max (t + √ρ * z) 0 ^ 2 ∂γ)
       (continuous_integral_max_add_mul_sq.comp (Continuous.prodMk_left √ρ))
-      ⟨1 + max ρ 0, fun t => ?_⟩
+      (C := 1 + max ρ 0) fun t => ?_
     rw [abs_of_nonneg (integral_nonneg fun z => sq_nonneg _)]
     have h3 := integral_max_add_sqrt_mul_sq_le t ρ
     have h4 : 0 ≤ max ρ 0 * max t 0 ^ 2 := by positivity
@@ -137,15 +137,14 @@ theorem tendsto_integral_integral_max_sq (h1 : ∀ᶠ i in l, (νs i).real univ 
 omit [∀ i, IsFiniteMeasure (νs i)] in
 /-- At a fixed overlap and a fixed radius the functional is continuous in the law. -/
 theorem tendsto_thresholdLawHardFunctional
-    (h : ∀ f : ℝ → ℝ, Continuous f → (∃ C, ∀ t, |f t| ≤ C * (1 + max t 0 ^ 2)) →
-      Tendsto (fun i => ∫ t, f t ∂νs i) l (𝓝 (∫ t, f t ∂ν)))
+    (h : TendstoWithGrowth (fun t => max t 0 ^ 2) νs l ν)
     (κ b : ℝ) {q : ℝ} (hq : 0 ≤ q) (hqρ : q < ρ) :
     Tendsto (fun i => thresholdLawHardFunctional (νs i) κ b q ρ) l
       (𝓝 (thresholdLawHardFunctional ν κ b q ρ)) := by
   have hv : 0 < ρ - q := sub_pos.2 hqρ
   obtain ⟨C, hC⟩ := exists_forall_abs_integral_log_gaussianTail_le q hv
-  have h1 := h _ (continuous_integral_log_gaussianTail q hv)
-    ⟨C, fun t => hC t q _ hq le_rfl le_rfl⟩
+  have h1 := h.tendsto_integral (continuous_integral_log_gaussianTail q hv)
+    fun t => hC t q _ hq le_rfl le_rfl
   simp only [thresholdLawHardFunctional_def]
   exact (((h1.add_const _).add_const _).sub_const _).add_const _
 
@@ -185,8 +184,7 @@ theorem eventually_lt_thresholdLawHardInf [IsFiniteMeasure ν]
     (h1 : ∀ᶠ i in l, (νs i).real univ ≤ 1)
     (h2 : ∀ᶠ i in l, Integrable (fun t => max t 0 ^ 2) (νs i))
     (hν : Integrable (fun t => max t 0 ^ 2) ν)
-    (h : ∀ f : ℝ → ℝ, Continuous f → (∃ C, ∀ t, |f t| ≤ C * (1 + max t 0 ^ 2)) →
-      Tendsto (fun i => ∫ t, f t ∂νs i) l (𝓝 (∫ t, f t ∂ν)))
+    (h : TendstoWithGrowth (fun t => max t 0 ^ 2) νs l ν)
     {b : EReal} (hb : b < thresholdLawHardInf ν ρ) :
     ∀ᶠ i in l, b < thresholdLawHardInf (νs i) ρ := by
   obtain ⟨b₁, hb₁, hb₁'⟩ := EReal.lt_iff_exists_real_btwn.1 hb
@@ -226,8 +224,7 @@ theorem tendsto_thresholdLawHardInf [IsFiniteMeasure ν]
     (h1 : ∀ᶠ i in l, (νs i).real univ ≤ 1)
     (h2 : ∀ᶠ i in l, Integrable (fun t => max t 0 ^ 2) (νs i)) (hν1 : ν.real univ ≤ 1)
     (hν : Integrable (fun t => max t 0 ^ 2) ν)
-    (h : ∀ f : ℝ → ℝ, Continuous f → (∃ C, ∀ t, |f t| ≤ C * (1 + max t 0 ^ 2)) →
-      Tendsto (fun i => ∫ t, f t ∂νs i) l (𝓝 (∫ t, f t ∂ν)))
+    (h : TendstoWithGrowth (fun t => max t 0 ^ 2) νs l ν)
     (hρ : Tendsto ρs l (𝓝 ρ)) :
     Tendsto (fun i => thresholdLawHardInf (νs i) (ρs i)) l (𝓝 (thresholdLawHardInf ν ρ)) := by
   by_cases hbot : thresholdLawHardInf ν ρ = ⊥
@@ -267,6 +264,6 @@ theorem continuous_thresholdLawHardInf [IsFiniteMeasure ν] (hν1 : ν.real univ
     (hν : Integrable (fun t => max t 0 ^ 2) ν) : Continuous (thresholdLawHardInf ν) :=
   continuous_iff_continuousAt.2 fun _ => tendsto_thresholdLawHardInf (νs := fun _ => ν)
     (Eventually.of_forall fun _ => hν1) (Eventually.of_forall fun _ => hν) hν1 hν
-    (fun _ _ _ => tendsto_const_nhds) tendsto_id
+    (tendstoWithGrowth_const _ _ _) tendsto_id
 
 end SpinGlasses

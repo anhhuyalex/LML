@@ -36,7 +36,7 @@ lemma tendstoInMeasure_sum_zero {ι : Type*} [Fintype ι] {f : ι → ℕ → Ω
     (h : ∀ i, TendstoInMeasure μ (f i) atTop (fun _ => 0)) :
     TendstoInMeasure μ (fun n ω => ∑ i, f i n ω) atTop (fun _ => 0) := by
   have := tendstoInMeasure_sum_mul (μ := μ) (a := f) (b := fun _ _ _ => (1 : ℝ))
-    (a' := fun _ => 0) (b' := fun _ => 1) h (fun _ => tendstoInMeasure_const 1)
+    (a' := fun _ => 0) (b' := fun _ => 1) h (fun _ => tendstoInMeasure_const fun _ => 1)
   simpa using this
 
 /-- Absolute values of sequences tending to `0` in measure tend to `0` in measure. -/
@@ -73,7 +73,7 @@ lemma tendstoInMeasure_three_terms {xa xb ya yb : ℕ → Ω → ℝ} {cya cyb :
   have h1 := tendstoInMeasure_mul hxa hxb
   have h2 := tendstoInMeasure_mul hxa hyb
   have h3 := tendstoInMeasure_mul hya hxb
-  have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) (3 : ℝ))
+  have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) (fun _ => (3 : ℝ)))
     (tendstoInMeasure_add (tendstoInMeasure_add h1 h2) h3)
   simpa using h
 
@@ -90,7 +90,7 @@ lemma tendstoInMeasure_half_sum {A₁ A₂ : ℕ → Ω → ℝ} {c₁ c₂ : �
     (h₁ : TendstoInMeasure μ A₁ atTop (fun _ => c₁))
     (h₂ : TendstoInMeasure μ A₂ atTop (fun _ => c₂)) :
     TendstoInMeasure μ (fun n ω => (A₁ n ω + A₂ n ω) / 2) atTop (fun _ => (c₁ + c₂) / 2) := by
-  have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) ((2 : ℝ)⁻¹))
+  have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) (fun _ => (2 : ℝ)⁻¹))
     (tendstoInMeasure_add h₁ h₂)
   have e : (fun (n : ℕ) (ω : Ω) => (A₁ n ω + A₂ n ω) / 2) =
       fun n ω => (2 : ℝ)⁻¹ * (A₁ n ω + A₂ n ω) := by
@@ -109,7 +109,7 @@ lemma tendstoInMeasure_quarter_sum {A₁ A₂ A₃ A₄ : ℕ → Ω → ℝ} {c
     (h₄ : TendstoInMeasure μ A₄ atTop (fun _ => c₄)) :
     TendstoInMeasure μ (fun n ω => (A₁ n ω + A₂ n ω + A₃ n ω + A₄ n ω) / 4) atTop
       (fun _ => (c₁ + c₂ + c₃ + c₄) / 4) := by
-  have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) ((4 : ℝ)⁻¹))
+  have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := μ) (fun _ => (4 : ℝ)⁻¹))
     (tendstoInMeasure_add (tendstoInMeasure_add (tendstoInMeasure_add h₁ h₂) h₃) h₄)
   have e : (fun (n : ℕ) (ω : Ω) => (A₁ n ω + A₂ n ω + A₃ n ω + A₄ n ω) / 4) =
       fun n ω => (4 : ℝ)⁻¹ * (A₁ n ω + A₂ n ω + A₃ n ω + A₄ n ω) := by
@@ -187,7 +187,7 @@ theorem tendstoInMeasure_inv_nat_mul_trace
       (tendstoInMeasure_quarter_sum hcf hcg (hcΦ ab.2) (hcΦ ab.1))⟩
   choose cU hcU using hU0
   have hsum := tendstoInMeasure_sum_mul (μ := μ) (a := U) (b := fun _ _ _ => (1 : ℝ))
-    (a' := cU) (b' := fun _ => 1) hcU (fun _ => tendstoInMeasure_const 1)
+    (a' := cU) (b' := fun _ => 1) hcU (fun _ => tendstoInMeasure_const fun _ => 1)
   have hscaled := tendstoInMeasure_inv_nat_mul hsum
   refine tendstoInMeasure_zero_of_abs_le (fun n ω => ?_) hscaled
   have hn : 0 ≤ (n : ℝ)⁻¹ := inv_nonneg.2 (Nat.cast_nonneg n)

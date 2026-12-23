@@ -65,12 +65,6 @@ theorem IsStepPath.comp_monotone (hq : IsStepPath k ζ q) {H : ℝ → ℝ} (hH 
     exacts [le_rfl, h0 _, absurd (Nat.le_zero.1 (‹b = 0› ▸ hab)) h1,
       hH (hq.monotoneOn_value ha hb hab)]
 
-/-- The overlap `𝔼 tanh² (√r Z)` is less than `1`. -/
-theorem integral_tanh_sq_sqrt_lt_one (hr : 0 ≤ r) :
-    ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 < 1 :=
-  (strictMonoOn_integral_tanh_sq_sqrt (mem_Ici.2 hr) (mem_Ici.2 (by linarith))
-    (lt_add_one r)).trans_le (integral_tanh_sq_sqrt_mem_Icc _).2
-
 /-- **The tangent of the recursion at a constant path, for convex Lipschitz functions.** The
 function need not be differentiable. The largest value of the path and `c` are less than `1`, so the
 terminal function can be replaced by a smoothing, which has two bounded derivatives. -/
@@ -82,16 +76,16 @@ theorem IsStepPath.stepPathRecursion_const_sub_le_of_lipschitzWith (hq : IsStepP
   have hm := hf.continuous.measurable
   have hO := hf.isBigO_one_add_abs
   have hT : q k ⊔ c < 1 := max_lt hq1 hc.2
-  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hm
-    (C := K) (fun x y => by simpa only [Real.dist_eq] using hf.dist_le_mul_one_add_dist x y)
+  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hm (C := K)
+      hf.abs_sub_le_mul_one_add_abs_sub
     (Real.sqrt_pos.2 (sub_pos.2 hT)).ne'
-  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
   have hc' : ConvexOn ℝ univ fun x => Real.log (∫ ξ, Real.exp (f (x + √(1 - (q k ⊔ c)) * ξ))
       ∂gaussianReal 0 1) := by
     rw [← parisiRecursion_one_weight_one]
     exact convexOn_parisiRecursion hm hO hconv _ fun _ _ => zero_le_one
-  have h := hq.stepPathRecursion_const_sub_le h3 (fun x => (h2 x).1) (h4.differentiable one_ne_zero)
-    (fun x => (h2 x).2) hc' (le_max_left _ c) ⟨hc.1, le_max_right (q k) c⟩
+  have h := hq.stepPathRecursion_const_sub_le h3 hD h5 hD₂ hc' (le_max_left _ c)
+    ⟨hc.1, le_max_right (q k) c⟩
   rw [stepPathRecursion_eq_of_smoothing hm hO hq (le_max_left _ c) hT.le,
     stepPathRecursion_eq_of_smoothing hm hO (isStepPath_const hc.1) (T := q k ⊔ c) (by simp)
       hT.le]

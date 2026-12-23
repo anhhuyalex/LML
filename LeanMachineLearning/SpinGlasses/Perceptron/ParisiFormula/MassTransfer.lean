@@ -50,24 +50,6 @@ variable {f : ℝ → ℝ} {D D₂ T a b x : ℝ} {k : ℕ} {ζ q q' : ℕ → �
 
 /-! ### Paths with two values -/
 
-/-- A path with the value `a` on `[0, x)` and the value `b` on `[x, 1)` is a step path. -/
-theorem isStepPath_twoValues_weight (hx : x ∈ Ioo (0 : ℝ) 1) (ha : 0 ≤ a) (hab : a ≤ b) :
-    IsStepPath 2 (twoValues x 1) (twoValues a b) where
-  weight_zero := rfl
-  weight_last := rfl
-  strictMonoOn_weight := strictMonoOn_of_lt_add_one ordConnected_Iic fun p _ _ hp => by
-    rcases p with _ | _ | p
-    · simpa using hx.1
-    · simpa using hx.2
-    · exact absurd (mem_Iic.1 hp) (by omega)
-  value_zero := rfl
-  monotoneOn_value := (isStepPath_two_values ha hab).monotoneOn_value
-
-/-- The value of the path on the two intervals. -/
-theorem stepPath_twoValues_weight (x a b : ℝ) {u : ℝ} (hu : 0 ≤ u) :
-    stepPath 2 (twoValues x 1) (twoValues a b) u = if x ≤ u then b else a := by
-  by_cases h : x ≤ u <;> simp [stepPath_def, Finset.sum_range_succ, hu, h]
-
 /-- The standard deviations of the three levels of a path with two values. -/
 theorem sqrt_increment_two_values (T a b : ℝ) {p : ℕ} (hp : p < 3) :
     √(Function.update (twoValues a b) (2 + 1) T (p + 1) - twoValues a b p) =

@@ -3877,8 +3877,8 @@ The two values of $q^a$ differ by $ad$. All $q^a$ are near $q^0$ if $q$ is, beca
   \lean{SpinGlasses.stepPathSecondDerivSecondMoment_of_two_intervals,
         SpinGlasses.stepPathSecondDerivSecondMoment_of_one_interval,
         SpinGlasses.twoValues,
-        SpinGlasses.isStepPath_two_values,
-        SpinGlasses.stepPath_two_values,
+        SpinGlasses.isStepPath_twoValues_one_half,
+        SpinGlasses.stepPath_twoValues_weight,
         SpinGlasses.eventually_stepPathRecursion_two_values_le,
         SpinGlasses.eventually_abs_stepPathDerivSecondMoment_two_values_sub_le,
         SpinGlasses.continuous_deriv_deriv_log_cosh_sub_const,
@@ -3990,42 +3990,60 @@ So it is enough that $\tanh^2y<y\,h(y)$ for $y\ne0$. Both sides are even, so let
 Multiply by $t^2$.
 \end{proof}
 
+\begin{theorem}[The second replica-symmetric equation for a constant minimizer]\label{thm:pp:second-rs-equation}
+  \lean{SpinGlasses.hasDerivWithinAt_stepPathRecursion_const,
+        SpinGlasses.hasDerivWithinAt_stepPathRecursion_const_of_oscillation,
+        HasDerivWithinAt.le_and_ge_of_strictMonoOn_of_sub_le_mul,
+        SpinGlasses.deriv_le_and_eq_of_forall_sub_le,
+        SpinGlasses.eq_mul_of_forall_mul_add_isingEntropy_const_le,
+        SpinGlasses.eq_mul_oneJumpSecondMoment_of_forall_const_le,
+        SpinGlasses.oneJumpSecondMoment_self_eq_perceptronRhat,
+        SpinGlasses.exists_forall_const_le_and_ne_mul_oneJumpSecondMoment}
+  \leanok
+  \uses{thm:pp:path-variation, lem:pp:rough-smoothing, thm:pp:rs-upper, thm:pp:rs-link}
+Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$, and let $\alpha\in\mathbb R$. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Suppose that $\alpha V_f(c)+S(c)\le\alpha V_f(v)+S(v)$ for all constants $v\in[0,1)$.
+\begin{enumerate}
+\item If $r>0$, then $r=\alpha\,\mathbb EF_c'(\sqrt cG)^2$.
+\item If $r=0$, so $c=0$, then $\alpha F_0'(0)^2\le0$. For $\alpha\ge0$ this is the same equation, $\alpha F_0'(0)^2=0$. The function $f$ need not be even.
+\item For $\alpha<0$ the equation can fail at $c=0$: for $f(x)=x$ and $\alpha=-1$ the constant $0$ is a minimizer among the constants, and $\alpha F_0'(0)^2=-1$.
+\item More generally, let $V:\mathbb R\to\mathbb R$ have the derivative $-\frac12d$ at $c$ within $[0,\infty)$, with $d\ge0$, and suppose that $\alpha V(c)+S(c)\le\alpha V(v)+S(v)$ for all $v\in[0,1)$. If $r>0$ or $\alpha\ge0$, then $r=\alpha d$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For $c<1$ the function $V_f$ on the constants is differentiable at $c$, with the derivative $-\frac12d$ for $d=\mathbb EF_c'(\sqrt cG)^2$. The derivative is one-sided at $c=0$. This follows from Theorem~\ref{thm:pp:path-variation} for the smoothed function in Lemma~\ref{lem:pp:rough-smoothing}. Let $\rho\ge0$ and $v=\mathbb E\tanh^2(\sqrt\rho G)$. By Theorems~\ref{thm:pp:rs-upper} and~\ref{thm:pp:rs-link}, $S(v)=\ell(\rho)+\frac12\rho v$ and $S(c)\ge\ell(\rho)+\frac12\rho c$. So $S(v)-S(c)\le\frac12\rho(v-c)$, and the hypothesis gives
+\[
+ -2\alpha\big(V_f(v)-V_f(c)\big)\le\rho\,(v-c).
+\]
+The number $v$ is a continuous and strictly increasing function of $\rho$. For $\rho\downarrow r$ divide by $v-c>0$, which gives $\alpha d\le r$. If $r>0$, let $\rho\uparrow r$ and divide by $v-c<0$, which gives $\alpha d\ge r$. This argument uses only the derivative of $V_f$ at $c$, so it proves (4) too. In (2) both sides are zero for $\alpha\ge0$, because $\alpha d\ge0$. In (3), $V_f$ is nonincreasing on the constants and $S\ge0=S(0)$, so $0$ is a minimizer of $-V_f+S$. Here $F_0(x)=x+\frac12$.
+\end{proof}
+
 \begin{theorem}[An even activation has no constant minimizer except $0$]\label{thm:pp:even-instability}
   \lean{SpinGlasses.stepPathDerivSecondMoment_const,
-        SpinGlasses.hasDerivWithinAt_stepPathRecursion_const,
-        SpinGlasses.le_mul_integral_deriv_sq_of_const_minimizer,
         SpinGlasses.one_lt_mul_integral_mul_integral_of_even,
-        SpinGlasses.exists_pos_integral_tanh_sq_sqrt_eq,
         SpinGlasses.isingEntropy_const_one,
         SpinGlasses.perceptronParisiValue_lt_const_of_even,
         SpinGlasses.perceptronParisiValue_lt_const_log_cosh}
   \leanok
-  \uses{lem:pp:even-poincare, thm:pp:at-instability, thm:pp:path-variation, lem:pp:rough-smoothing, thm:pp:rs-upper, thm:pp:rs-link}
+  \uses{lem:pp:even-poincare, thm:pp:at-instability, thm:pp:second-rs-equation, lem:pp:rough-smoothing}
 Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$, and let $\alpha\ge0$.
 \begin{enumerate}
-\item Let $r>0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. If the constant path $q$ is a minimizer in the variational formula, then $r\le\alpha\,\mathbb EF_q'(\sqrt qG)^2$.
-\item Let $f$ also be even. If $r>0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $r\le\alpha\,\mathbb EF_q'(\sqrt qG)^2$, then $\operatorname{AT}(\alpha)>1$.
+\item Let $f$ be even. If $r>0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $r\le\alpha\,\mathbb EF_q'(\sqrt qG)^2$, then $\operatorname{AT}(\alpha)>1$.
 \item Let $f$ be even. Then $\mathscr P_f(\alpha)<\alpha V_f(q)+S(q)$ for every $q\in(0,1]$. If $\alpha F_0''(0)^2>1$, this holds for $q=0$ too, so no constant path is a minimizer.
 \item Let $f(x)=\log\cosh(\beta x)$ and $\alpha\beta^4>1$. Then $\mathscr P_f(\alpha)<\alpha V_f(q)+S(q)$ for every $q\in[0,1]$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $0<\rho<r$. For $a<1$ near $1$ there is $t\in[\rho,r]$ with $aq=\mathbb E\tanh^2(\sqrt tG)$, by the intermediate value theorem. By Theorems~\ref{thm:pp:rs-upper} and~\ref{thm:pp:rs-link},
-\[
- \alpha V_f(q)+\ell(t)+\tfrac12tq\le\alpha V_f(q)+S(q)=\mathscr P_f(\alpha)\le\alpha V_f(aq)+\ell(t)+\tfrac12taq .
-\]
-So $\alpha(V_f(aq)-V_f(q))\ge\frac12t(1-a)q\ge\frac12\rho(1-a)q$. By Theorem~\ref{thm:pp:path-variation} and the smoothing in Lemma~\ref{lem:pp:rough-smoothing}, the derivative of $a\mapsto V_f(aq)$ at $a=1$ from the left is $-\frac12q\,\mathbb EF_q'(\sqrt qG)^2$. Hence $\rho\le\alpha\,\mathbb EF_q'(\sqrt qG)^2$ for every $\rho<r$.
+(1) The function $F_q$ is even, because $G$ is symmetric. By Lemma~\ref{lem:pp:rough-smoothing} its first two derivatives are bounded. Let $A=\mathbb EF_q''(\sqrt qG)^2$ and $B=\mathbb E(1-\tanh^2(\sqrt rG))^2$. By Lemma~\ref{lem:pp:even-poincare}, $r\le\alpha qA$, so $\alpha A>0$, and $q<rB$. Together $r<\alpha ArB$. Divide by $r$.
 
-(2) The function $F_q$ is even, because $G$ is symmetric. By Lemma~\ref{lem:pp:rough-smoothing} its first two derivatives are bounded. Let $A=\mathbb EF_q''(\sqrt qG)^2$ and $B=\mathbb E(1-\tanh^2(\sqrt rG))^2$. By Lemma~\ref{lem:pp:even-poincare}, $r\le\alpha qA$, so $\alpha A>0$, and $q<rB$. Together $r<\alpha ArB$. Divide by $r$.
+(2) For $q\in(0,1)$ there is $r>0$ with $q=\mathbb E\tanh^2(\sqrt rG)$. If $q$ were a minimizer, then Theorem~\ref{thm:pp:second-rs-equation}(1) and (1) would give $\operatorname{AT}(\alpha)>1$, against Theorem~\ref{thm:pp:at-instability}. For $q=1$ we have $S(1)=\infty$: the constant field path $r$ gives $\ell(r)+\frac12r=\mathbb E\log\cosh(\sqrt rG)\ge\sqrt r\,\mathbb E|G|-\log2$. For $q=0$ apply Theorem~\ref{thm:pp:at-instability} with $r=0$, where $\operatorname{AT}(\alpha)=\alpha F_0''(0)^2$.
 
-(3) For $q\in(0,1)$ there is $r>0$ with $q=\mathbb E\tanh^2(\sqrt rG)$. If $q$ were a minimizer, then (1) and (2) would give $\operatorname{AT}(\alpha)>1$, against Theorem~\ref{thm:pp:at-instability}. For $q=1$ we have $S(1)=\infty$: the constant field path $r$ gives $\ell(r)+\frac12r=\mathbb E\log\cosh(\sqrt rG)\ge\sqrt r\,\mathbb E|G|-\log2$. For $q=0$ apply Theorem~\ref{thm:pp:at-instability} with $r=0$, where $\operatorname{AT}(\alpha)=\alpha F_0''(0)^2$.
-
-(4) Here $F_0(x)=\log\cosh(\beta x)+\frac12\beta^2$, so $F_0''(0)=\beta^2$. The function $f$ is even and has the Lipschitz constant $|\beta|$.
+(3) Here $F_0(x)=\log\cosh(\beta x)+\frac12\beta^2$, so $F_0''(0)=\beta^2$. The function $f$ is even and has the Lipschitz constant $|\beta|$.
 \end{proof}
 
 \begin{remark}[The example]\label{rem:pp:even-example}
-The proof of (4) uses no numerical computation. For this activation $\prod_a\cosh(\beta x_a\cdot\sigma/\sqrt N)$ is the mean of $\exp(\beta\sum_a\tau_a\,x_a\cdot\sigma/\sqrt N)$ over signs $\tau_a$, so the model is a bipartite spin glass with $N$ and $M$ spins. The condition $\alpha\beta^4>1$ is the condition under which the constant path $0$ is unstable. The theorem says nothing about activations that are not even, and nothing about the half-space.
+The proof of (3) uses no numerical computation. For this activation $\prod_a\cosh(\beta x_a\cdot\sigma/\sqrt N)$ is the mean of $\exp(\beta\sum_a\tau_a\,x_a\cdot\sigma/\sqrt N)$ over signs $\tau_a$, so the model is a bipartite spin glass with $N$ and $M$ spins. The condition $\alpha\beta^4>1$ is the condition under which the constant path $0$ is unstable. The theorem says nothing about activations that are not even, and nothing about the half-space.
 \end{remark}
 
 \section{The capacity}\label{sec:pp:capacity}
@@ -4728,10 +4746,9 @@ By Theorem~\ref{thm:pp:low-density-minimizer} every minimizer is equal to $c$ al
         ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap,
         SpinGlasses.eventually_stepPathRecursion_const_sub_mem_Icc,
         SpinGlasses.exists_const_tendsto_integral_abs_log_max_ncard_halfspace_sub,
-        SpinGlasses.eq_mul_of_forall_mul_add_isingEntropy_const_le,
         SpinGlasses.exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub}
   \leanok
-  \uses{thm:pp:low-density-minimizer, cor:pp:hard-small-density, thm:pp:weight-value, thm:pp:rs-upper}
+  \uses{thm:pp:low-density-minimizer, cor:pp:hard-small-density, thm:pp:weight-value, thm:pp:rs-upper, thm:pp:second-rs-equation}
 Let $2\cdot10^9(1+\tau^2)\alpha\le1$ and $M_N/N\to\alpha\ge0$. Let $\mathcal N(v)=\mathbb P(\xi\ge v)$, let $\mathcal A=\varphi/\mathcal N$ with the standard Gaussian density $\varphi$, and
 \[
  \Phi(d)=\alpha\,\mathbb E\log\mathcal N\Big(\frac{\tau-\sqrt d\,G}{\sqrt{1-d}}\Big)+S(d)\qquad(0\le d<1).
@@ -4765,11 +4782,11 @@ and the difference tends to zero uniformly for $d\in[0,T]$, for every $T<1$. So 
 \]
 The right-hand side is at most $\Phi_n(c)\to\Phi(c)$. So $\mathscr P_{f_n}(\alpha)\to\Phi(c)$ and $c_n\to c$. The limit $n\to\infty$ in $\mathscr P_{f_n}(\alpha)+\frac1{1000}(d-c_n)^2\le\Phi_n(d)$ gives (1). Since $e^{f_n}\to\mathbf 1_{[\tau,\infty)}$ pointwise from above, $\mathscr P_{f_n}(\alpha)\to\mathscr P_{[\tau,\infty)}(\alpha)$ by Theorem~\ref{thm:pp:weight-value}(2). So $\mathscr P_{[\tau,\infty)}(\alpha)=\Phi(c)$, and Corollary~\ref{cor:pp:hard-small-density} gives (3).
 
-For (2), let $c(t)=\mathbb E\tanh^2(\sqrt tG)$, which is continuous and strictly increasing, and let $c=c(r)$. By Theorem~\ref{thm:pp:rs-upper}, $S(c(t))=\ell(t)+\frac12tc(t)$ and $S(c)\ge\ell(t)+\frac12tc$, so $S(c(t))-S(c)\le\frac t2(c(t)-c)$. Let $V(d)$ be the factor of $\alpha$ in $\Phi(d)$. An integration by parts gives $V'(d)=-\frac12\rho(d)$ for $0<d<1$, with
+For (2), choose $r\ge0$ with $c=\mathbb E\tanh^2(\sqrt rG)$. Let $V(d)$ be the factor of $\alpha$ in $\Phi(d)$. It is continuous on $[0,1)$. An integration by parts gives $V'(d)=-\frac12\rho(d)$ for $0<d<1$, with
 \[
  \rho(d)=\frac1{1-d}\,\mathbb E\,\mathcal A\Big(\frac{\tau-\sqrt dG}{\sqrt{1-d}}\Big)^2,
 \]
-which is continuous on $[0,1)$. Since $c$ is a minimizer, $\alpha(V(c)-V(c(t)))\le\frac t2(c(t)-c)$. For $t\downarrow r$ the mean value theorem gives $\alpha\rho(c)\le r$. If $r>0$, then $t\uparrow r$ gives $\alpha\rho(c)\ge r$. If $r=0$, then $\alpha\rho(c)\ge0=r$ is clear. The formula for $\Phi(c)$ is Theorem~\ref{thm:pp:rs-upper}.
+which is continuous on $[0,1)$. So $V$ has the derivative $-\frac12\rho(c)$ at $c$ within $[0,\infty)$, also for $c=0$. Since $c$ is a minimizer of $\Phi$, Theorem~\ref{thm:pp:second-rs-equation}(4) gives $r=\alpha\rho(c)$. The formula for $\Phi(c)$ is Theorem~\ref{thm:pp:rs-upper}.
 \end{proof}
 
 \begin{remark}[Comparison with Talagrand's Chapter 9]\label{rem:pp:cube-gardner-comparison}
@@ -5054,7 +5071,33 @@ For (1) let $q_e$ be the path of Lemma~\ref{lem:pp:mass-transfer} for $v$. The i
 \end{proof}
 
 \begin{remark}[The hypotheses of the two directions]\label{rem:pp:criterion-hypotheses}
-Convexity of $f$ is used only for the sufficiency, in the tangent inequality of Lemma~\ref{lem:pp:constant-tangent}(2). This inequality can fail without convexity. Let $\varphi(m)$ be the value of $m^{-1}\log\mathbb Ee^{mW_v(\sqrt vG)}$, which is $V_f$ at the path with the values $0$ on $[0,m)$ and $v$ on $[m,1)$. Add a constant to $f$ such that $\mathbb Ee^{f(G)}=1$. Let $H$ and $s^2$ be the mean and the variance of $W_v(\sqrt vG)$ under the law with the density $\exp W_v(\sqrt vG)$. Then $\varphi''(1)=s^2-2H$, and the tangent inequality at $m=1$ fails if this number is negative. This happens if, for example, $e^{f}$ is close to the indicator function of an interval $[-\kappa,\kappa]$ and $v$ is close to $1$. We do not know whether the criterion itself is sufficient without convexity. For even step functions $f$ and the paths with the values $0$ and $v$, a floating-point search with several thousand random functions found no counterexample to the sufficiency at $c=0$. This is numerical evidence only, and no statement of this remark is formalized.
+Convexity of $f$ is used only for the sufficiency, in the tangent inequality of Lemma~\ref{lem:pp:constant-tangent}(2). This inequality can fail without convexity. Let $\varphi(m)$ be the value of $m^{-1}\log\mathbb Ee^{mW_v(\sqrt vG)}$, which is $V_f$ at the path with the values $0$ on $[0,m)$ and $v$ on $[m,1)$. Add a constant to $f$ such that $\mathbb Ee^{f(G)}=1$. Let $H$ and $s^2$ be the mean and the variance of $W_v(\sqrt vG)$ under the law with the density $\exp W_v(\sqrt vG)$. Then $\varphi''(1)=s^2-2H$, and the tangent inequality at $m=1$ fails if this number is negative. This happens if, for example, $e^{f}$ is close to the indicator function of an interval $[-\kappa,\kappa]$ and $v$ is close to $1$. For $c>0$ we do not know whether the criterion is sufficient without convexity. For $c=0$ see Remark~\ref{rem:pp:criterion-planted}. No statement of this remark is formalized.
+\end{remark}
+
+\begin{remark}[The criterion at $c=0$ without convexity]\label{rem:pp:criterion-planted}
+This argument is not formalized. It uses a theorem on generalized linear models that is not proved here: Theorem~1 in the supplementary information of Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, \emph{Optimal errors and phase transitions in high-dimensional generalized linear models}, PNAS 116 (2019), 5451--5460, arXiv:1708.03395v3. Let $f$ be continuously differentiable and bounded with a bounded derivative, let $\alpha\ge0$, and let the criterion hold at $c=r=0$, with $g_0$ and $\gamma_0$ as in Theorem~\ref{thm:pp:constant-criterion-necessary}(3). Then $\mathscr P_f(\alpha)=\alpha\log\mathbb Ee^{f(G)}$.
+
+\emph{The planted model.} Let $Z=2^{-N}\sum_\sigma\exp\sum_{a\le M}f(N^{-1/2}\sigma\cdot x_a)$ for Gaussian patterns, with the law $\mathbb P$. Let $\mathbb Q$ be the law of the patterns with the density $Z/\mathbb EZ$. Under $\mathbb Q$ there is a hidden uniform configuration, and each pattern is weighted by $e^f$ at this configuration. The relative entropy $D_N$ of $\mathbb Q$ with respect to $\mathbb P$ is $\mathbb E_{\mathbb Q}\log(Z/\mathbb EZ)$. We claim
+\[
+ \limsup_{N\to\infty}\frac{D_N}N\le\sup_{0\le v\le1}\ \inf_{t\ge0}\ \frac12\Big(\alpha\int_0^vg_0+\int_0^t\gamma_0-tv\Big).
+\]
+By the criterion the right side is at most $0$, so $D_N=o(N)$.
+
+\emph{The cited theorem.} Let $X^*$ have independent coordinates with a law $P_0$, let $\Phi$ be a matrix with $m$ rows and $N$ columns and $m/N\to\alpha'>0$, and let $Y_\mu=\varphi(N^{-1/2}(\Phi X^*)_\mu,A_\mu)$ with independent random variables $A_\mu$. The hypotheses are: (h1) $P_0$ has a finite third moment and at least two points in its support; (h2) the outputs have a bounded moment of an order larger than $2$; (h3) the entries of $\Phi$ are independent and centred, with variance $1$ and bounded third moments; (h4) for almost every value $a$ of $A_\mu$ the function $\varphi(\cdot,a)$ is continuous almost everywhere; (h5.b) $\varphi$ has values in $\mathbb N$. (The theorem in the main text of the paper is stated for outputs with an additional Gaussian noise. The case (h5.b) without noise is in the supplement.) Let $\rho=\mathbb E(X_1^*)^2$, let $P(y\mid x)$ be the probability of the output $y$ at the field $x$, and let $\mathcal Z$ be the conditional probability of $Y$ given $\Phi$. Then
+\[
+ \lim_{N\to\infty}\frac1N\mathbb E\log\mathcal Z=\sup_{q\in[0,\rho]}\ \inf_{r\ge0}\Big(\psi(r)+\alpha'\Psi(q)-\frac{rq}2\Big),
+\]
+where $\psi(r)=\mathbb E\log\int e^{\sqrt r\,Y_0x-rx^2/2}\,P_0(dx)$ for $Y_0=\sqrt rX_1^*+G$, and $\Psi(q)=\mathbb E\log\mathbb E_\xi P(\widetilde Y\mid\sqrt q\,V+\sqrt{\rho-q}\,\xi)$ for an output $\widetilde Y$ at the field $\sqrt q\,V+\sqrt{\rho-q}\,W$, with independent standard Gaussian variables $V,W,\xi$.
+
+\emph{Proof of the claim.} For $\alpha=0$ there is nothing to prove. Let $\alpha>0$, and let $\eta>0$ be so small that $p(z)=\eta e^{f(z)}/\mathbb Ee^{f(G)}\le\frac12$. Take $m=\lceil\alpha N/\eta\rceil$ independent Gaussian rows, and give a row with the field $z$ the label $1$ with the probability $p(z)$, and the label $0$ otherwise. This is the model above, with $\varphi(z,a)=\mathbf 1\{a\le p(z)\}$, uniform $A_\mu$ on $[0,1]$, uniform signs $X_i^*$, and $\alpha'=\alpha/\eta$. The hypotheses (h1), (h2), (h3) and (h5.b) are clear. For (h4), $\varphi(\cdot,a)$ is continuous outside the closed set $\{p=a\}$, and this set has positive Lebesgue measure for at most countably many $a$. Here $\rho=1$. The labels have the law of independent labels with the probability $\eta$ of $1$, so $\alpha'\Psi(0)$ is $\alpha'$ times minus the entropy of one label, and the relative entropy per spin of the rows and labels, with respect to independent rows and labels, has the limit
+\[
+ \sup_{0\le q\le1}\ \inf_{r\ge0}\Big(\psi(r)+\alpha'(\Psi(q)-\Psi(0))-\frac{rq}2\Big).
+\]
+We have $\psi(r)=\frac12\int_0^r\gamma_0$, because $\psi'(r)=\frac12\mathbb E\tanh(\sqrt rG+r)=\frac12\gamma_0(r)$. The derivative of $\alpha'\Psi$ at $q<1$ is $\frac12\alpha'$ times the mean square of the derivative in the field of the logarithm of the averaged probability of the label. The label $1$ contributes $\frac12\alpha g_0(q)$ to $\alpha'\Psi'(q)$, and the label $0$ contributes $O(\eta)$ uniformly in $q$, because $f'$ is bounded. So the limit is the right side of the claim with an error $O(\eta)$. Given the labels, the rows with the label $1$ are the patterns of the planted model, and their number is $\alpha N$ with an error of order $\sqrt N$ in mean. By the chain rule and the monotonicity of the relative entropy, the relative entropy of these rows is at most the total one. One pattern changes $D_N$ by a bounded amount, because $f$ is bounded. Let $N\to\infty$ and then $\eta\to0$.
+
+\emph{From $\mathbb Q$ to $\mathbb P$.} Suppose that $\mathscr P_f(\alpha)<\alpha\log\mathbb Ee^{f(G)}-2\delta$ with $\delta>0$, and let $A_N=\{Z\le e^{-\delta N}\,\mathbb EZ\}$. One pattern changes $\log Z$ by at most $2\sup|f|$, so $\mathbb P(A_N^c)\le e^{-\kappa N}$ for some $\kappa>0$ and large $N$, by the inequality for bounded differences. But $\mathbb Q(A_N)=\mathbb E[Z/\mathbb EZ;A_N]\le e^{-\delta N}$. So $\mathbb Q(A_N^c)\to1$, and $D_N\ge\mathbb Q(A_N^c)\log\big(1/\mathbb P(A_N^c)\big)-\log2\ge\frac12\kappa N$ for large $N$. This contradicts $D_N=o(N)$.
+
+For even step functions $f$ and the paths with the values $0$ and $v$, a floating-point search with several thousand random functions found no counterexample to the sufficiency at $c=0$. This is numerical evidence only.
 \end{remark}
 
 \begin{remark}[The Almeida--Thouless number and the criterion]\label{rem:pp:criterion-almeida-thouless}
@@ -5063,6 +5106,66 @@ Let $\Psi(v)=\sup_{t\ge0}\big(tv-rc-\int_r^t\gamma_r\big)-\alpha\int_c^vg_c$. Th
  \mathrm{AT}=\alpha\,\mathbb E\,W_{1-c}''(\sqrt cG)^2\;\mathbb E\big(1-\tanh^2(\sqrt rG)\big)^2 .
 \]
 So the Almeida--Thouless condition is the second-order part of the criterion. By Theorem~\ref{thm:pp:constant-criterion-necessary} the criterion is also necessary, so $\mathcal P(c)$ is the variational value if and only if $\Psi\ge0$ on $[0,1)$. The statements on $\Psi$ in this remark are not formalized. The criterion has the form of the known conditions for replica symmetry in the Sherrington--Kirkpatrick model. For $f(x)=\log\cosh(\beta x+b)$ with $b\ne0$, floating-point computations at several values of $(\beta,b)$ show $\Psi\ge0$ at all tested densities with $\mathrm{AT}<1$. This is numerical evidence only.
+\end{remark}
+
+\begin{corollary}[The criterion implies the second replica-symmetric equation]\label{cor:pp:criterion-second-equation}
+  \lean{SpinGlasses.eq_mul_oneJumpSecondMoment_of_forall_exists_le}
+  \leanok
+  \uses{thm:pp:second-rs-equation, thm:pp:constant-criterion}
+Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$, and let $r>0$ or $\alpha\ge0$. If for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion}, then $r=\alpha\,g_c(c)$.
+\end{corollary}
+\begin{proof}
+  \leanok
+For each $t\ge0$, $-\int_r^t\gamma_r\le2\ell(t)-2\ell(r)$ by the tangent inequality for the field functional. Let $\rho\ge0$ and $v=\mathbb E\tanh^2(\sqrt\rho G)$, and take $t$ from the criterion. Then
+\[
+ \alpha\int_c^vg_c\le tv-rc+2\ell(t)-2\ell(r)\le2S(v)-2S(c)\le\rho\,(v-c).
+\]
+The left side is a function of $v$ that is zero at $c$ and has the derivative $\alpha g_c(c)$ there. The rest is the last step in the proof of Theorem~\ref{thm:pp:second-rs-equation}.
+\end{proof}
+
+\begin{theorem}[Concentration of the overlap gives a constant minimizer]\label{thm:pp:overlap-constant-converse}
+  \lean{SpinGlasses.perceptronParisiValue_eq_const_of_tendsto_integral_sq_overlap_sub,
+        SpinGlasses.forall_exists_le_of_perceptronParisiValue_eq_const,
+        SpinGlasses.exists_field_of_tendsto_integral_sq_overlap_sub,
+        SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_sub_iff}
+  \leanok
+  \uses{thm:pp:limiting-overlaps, cor:pp:unique-minimizer, thm:pp:constant-criterion-necessary, cor:pp:criterion-second-equation}
+Let $f\in C^3(\mathbb R)$ have compact support, let $\alpha\ge0$, and let $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:limiting-overlaps}. Let $c\in\mathbb R$.
+\begin{enumerate}
+\item Let $A$ be a set of sizes that does not have density zero. Let $S_n$ be sets of parameters whose probability is at least $\varepsilon>0$ for large $n\in A$. Suppose that $\mathbb E\langle(R_{12}-c)^2\rangle\to0$ along $A$ for the perturbed model, for all $y_n\in S_n$. Then $0\le c<1$ and $\mathscr P_f(\alpha)=\alpha V_f(c)+S(c)$.
+\item In (1) there is $r\ge0$ with $c=\mathbb E\tanh^2(\sqrt rG)$ and $r=\alpha g_c(c)$, and for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion}.
+\item Suppose that any two minimizers in the variational formula agree almost everywhere. Then the following statements are equivalent. (a) $0\le c<1$, and the constant path $c$ is a minimizer. (b) There are a set $J$ of sizes, whose complement has density zero, and measurable sets $S_n$ of parameters, whose probability tends to $1$, such that $\mathbb E\langle(R_{12}-c)^2\rangle\to0$ along $J$ for all $y_n\in S_n$.
+\end{enumerate}
+In (1) and (2) the minimizer need not be unique. In all parts $f$ is not convex, except for $f=0$, see Remark~\ref{rem:pp:overlap-criterion-class}.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $J$ and $S_n'$ be the sets in Theorem~\ref{thm:pp:limiting-overlaps}. The set $A\cap J$ is infinite, because $A$ does not have density zero. For large $n\in A$ the sets $S_n$ and $S_n'$ have a common point, because the sum of their probabilities is larger than $1$. So there are parameters $y_n$ that are good for both statements. The laws of the overlap array are tight. Let $\Gamma$ be a limit along an ultrafilter that contains $A\cap J$. By Theorem~\ref{thm:pp:limiting-overlaps} its quantile path $p$ is a minimizer. The hypothesis gives $\int_0^1(p-c)^2=\mathbb E_\Gamma(R_{12}-c)^2=0$. So $p=c$ almost everywhere, $c\in[0,1]$, and the constant path $c$ is a minimizer. The value $c=1$ is impossible because $S(1)=\infty$.
+
+(2) Every $c\in[0,1)$ is $\mathbb E\tanh^2(\sqrt rG)$ for some $r\ge0$. The criterion follows from (1) and Theorem~\ref{thm:pp:constant-criterion-necessary}(1), and the equation from Corollary~\ref{cor:pp:criterion-second-equation}.
+
+(3) If (b) holds, then (1) applies with $A=J$ and $\varepsilon=\frac12$. If (a) holds, every minimizer is almost everywhere equal to $c$, and Corollary~\ref{cor:pp:unique-minimizer}(2) applies.
+\end{proof}
+
+\begin{theorem}[The criterion and the overlap at low density]\label{thm:pp:overlap-criterion-low-density}
+  \lean{SpinGlasses.exists_forall_tfae_tendsto_integral_sq_overlap_sub}
+  \leanok
+  \uses{thm:pp:overlap-constant-converse, thm:pp:low-density-minimizer, cor:pp:criterion-second-equation}
+For every $D$ there is $K\ge0$ such that the following holds. Let $f\in C^3(\mathbb R)$ have compact support, with $|f|,|f'|,|f''|,|f^{(3)}|\le D$, and let $\alpha\ge0$ with $\alpha K\le1$. Let $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:limiting-overlaps}. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. The following statements are equivalent.
+\begin{enumerate}
+\item $r=\alpha g_c(c)$.
+\item For every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion}.
+\item $\mathscr P_f(\alpha)=\alpha V_f(c)+S(c)$.
+\item The overlap concentrates at $c$, in the sense of Theorem~\ref{thm:pp:overlap-constant-converse}(3)(b).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $K$ as the sum of the constant in the replica-symmetric formula for small $\alpha$ and of $500e^{10D}$. By that formula, the equations $c=\mathbb E\tanh^2(\sqrt rG)$ and $r=\alpha g_c(c)$ have exactly one solution, and its $c$ is a minimizer. So (1) implies (3). Theorem~\ref{thm:pp:constant-criterion-necessary}(1) gives (2) from (3), and Corollary~\ref{cor:pp:criterion-second-equation} gives (1) from (2). By Theorem~\ref{thm:pp:low-density-minimizer}(2) the minimizer is unique, so (3) and (4) are equivalent by Theorem~\ref{thm:pp:overlap-constant-converse}(3).
+\end{proof}
+
+\begin{remark}[Convex activations and the overlap theorem]\label{rem:pp:overlap-criterion-class}
+Theorem~\ref{thm:pp:constant-criterion} needs a convex $f$, the uniqueness of the minimizer for convex $f$ needs a positive lower bound of $f''$ in addition, and Theorem~\ref{thm:pp:limiting-overlaps} needs an $f$ with compact support. These classes have no common element except $f=0$. A convex function $f$ on $\mathbb R$ that is bounded above is constant: if $f(y)>f(x)$, then $f(x+t(y-x))\ge f(x)+t(f(y)-f(x))$ for $t\ge1$, which is unbounded. So a convex function with compact support is zero. In Lean this is \texttt{ConvexOn.eq\_zero\_of\_hasCompactSupport}. For convex activations a statement on the overlap would need Theorem~\ref{thm:pp:limiting-overlaps} for unbounded Lipschitz functions, which is not proved here. Between low density and the convex case, Theorem~\ref{thm:pp:overlap-constant-converse} shows that concentration of the overlap implies the criterion. The opposite direction is open, for two reasons: the criterion is not known to be sufficient for $c>0$ without convexity, and the minimizer is not known to be unique.
 \end{remark}
 
 \begin{lemma}[A path with the values $0$ and $1$]\label{lem:pp:frozen-path}

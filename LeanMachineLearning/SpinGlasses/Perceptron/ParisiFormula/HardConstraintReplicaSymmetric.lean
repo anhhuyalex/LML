@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TruncatedLogConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailOverlapDerivative
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintSmallDensity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricEquation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
 
 /-!
@@ -27,8 +29,6 @@ Hence the values and the minimizers converge.
 
 * `SpinGlasses.exists_const_tendsto_integral_abs_log_max_ncard_halfspace_sub`: the limit is the
   minimum over the constant paths, and the minimizer is unique.
-* `SpinGlasses.eq_mul_of_forall_mul_add_isingEntropy_const_le`: the equation for a constant
-  minimizer, for any differentiable function in place of the energy term.
 * `SpinGlasses.exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub`: the explicit
   formula with the two fixed-point equations, in mean, with and without truncation, and in
   probability.
@@ -74,10 +74,11 @@ theorem neg_mul_max_sub_zero_properties {A : ℝ} (hA : 0 ≤ A) (τ : ℝ) :
       ((convexOn_const τ convex_univ).sub (concaveOn_id convex_univ)).sup
         (convexOn_const 0 convex_univ)
     exact (h.smul hA).neg
-  · rw [neg_sub_neg, ← mul_sub, abs_mul, abs_of_nonneg hA]
-    refine mul_le_mul_of_nonneg_left ((abs_max_sub_max_le_abs _ _ _).trans ?_) hA
-    rw [sub_sub_sub_cancel_left]
-    linarith
+  · have h : LipschitzWith ⟨A, hA⟩ fun x => -(A * max (τ - x) 0) := .of_dist_le_mul fun x y => by
+      rw [Real.dist_eq, Real.dist_eq, neg_sub_neg, ← mul_sub, abs_mul, abs_of_nonneg hA]
+      exact mul_le_mul_of_nonneg_left ((abs_max_sub_max_le_abs _ _ _).trans_eq
+        (by rw [sub_sub_sub_cancel_left])) hA
+    exact h.abs_sub_le_mul_one_add_abs_sub x y
 
 /-- **The recursion at constant paths for steep penalties** converges to the mean logarithm of the
 conditional probability of the half-space, uniformly in the constant `c ∈ [0, T]` for `T < 1`. -/
@@ -237,92 +238,7 @@ theorem exists_const_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα : 0 �
   rw [hV, EReal.toReal_coe] at h
   simpa only [mem_Ici] using h
 
-/-! ### The equation for the minimizer -/
-
-/-- The slope of the entropy between two constant paths: if `c = 𝔼 tanh² (z √r)` and
-`d = 𝔼 tanh² (z √t)`, then `S(d) - S(c) ≤ t (d - c) / 2`. -/
-theorem toReal_isingEntropy_const_sub_le {d t : ℝ} (hc : c ∈ Ico (0 : ℝ) 1) (ht : 0 ≤ t)
-    (hdt : d = ∫ z, Real.tanh (z * √t) ^ 2 ∂gaussianReal 0 1) :
-    (isingEntropy (stepPath 1 (fun p => p) κ[d])).toReal -
-      (isingEntropy (stepPath 1 (fun p => p) κ[c])).toReal ≤ t * (d - c) / 2 := by
-  have h := le_isingEntropy (stepPath 1 (fun p => p) κ[c]) (isStepPath_const ht)
-  rw [← coe_toReal_isingEntropy_const hc, EReal.coe_le_coe_iff,
-    integral_congr_of_eqOn_Ico (g' := fun _ => t * c) (fun u hu => by
-      rw [stepPath_const t hu.1, stepPath_const c hu.1]) (left_mem_Icc.2 zero_le_one)] at h
-  simp only [intervalIntegral.integral_const, sub_zero, one_smul] at h
-  rw [isingEntropy_const ht hdt, EReal.toReal_coe]
-  linarith
-
-/-- The mean value theorem for a function on `[0, 1)` with the derivative `-ρ / 2`. -/
-private theorem exists_sub_eq_mul_of_hasDerivAt_neg_div_two {V ρ : ℝ → ℝ} {a b : ℝ}
-    (hV : ContinuousOn V (Ico 0 1)) (hV' : ∀ d ∈ Ioo (0 : ℝ) 1, HasDerivAt V (-ρ d / 2) d)
-    (ha : 0 ≤ a) (hab : a < b) (hb : b < 1) : ∃ x ∈ Ioo a b, V a - V b = ρ x / 2 * (b - a) := by
-  obtain ⟨x, hx, h⟩ := exists_hasDerivAt_eq_slope V (fun d => -ρ d / 2) hab
-    (hV.mono fun x hx => ⟨ha.trans hx.1, hx.2.trans_lt hb⟩)
-    fun x hx => hV' x ⟨ha.trans_lt hx.1, hx.2.trans hb⟩
-  refine ⟨x, hx, ?_⟩
-  rw [eq_div_iff (sub_pos.2 hab).ne'] at h
-  linarith
-
-/-- **The equation for a constant minimizer.** Let `V` be continuous on `[0, 1)`, with the
-derivative `-ρ / 2` on `(0, 1)`, where `ρ ≥ 0` is continuous on `[0, 1)`. If `c = 𝔼 tanh² (z √r)`
-minimizes `α V(d) + S(d)` over the constants `d ∈ [0, 1)`, then `r = α ρ(c)`. The point `c = 0` is
-allowed. -/
-theorem eq_mul_of_forall_mul_add_isingEntropy_const_le {V ρ : ℝ → ℝ} (hα : 0 ≤ α)
-    (hV : ContinuousOn V (Ico 0 1)) (hV' : ∀ d ∈ Ioo (0 : ℝ) 1, HasDerivAt V (-ρ d / 2) d)
-    (hρ : ContinuousOn ρ (Ico 0 1)) (hρ0 : 0 ≤ ρ c) (hc : c ∈ Ico (0 : ℝ) 1) (hr : 0 ≤ r)
-    (hcr : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
-    (hmin : ∀ d ∈ Ico (0 : ℝ) 1, α * V c + (isingEntropy (stepPath 1 (fun p => p) κ[c])).toReal ≤
-      α * V d + (isingEntropy (stepPath 1 (fun p => p) κ[d])).toReal) : r = α * ρ c := by
-  set G : ℝ → ℝ := fun t => ∫ z, Real.tanh (z * √t) ^ 2 ∂gaussianReal 0 1
-  change c = G r at hcr
-  have hGc : Continuous G := continuous_integral_tanh_sq_sqrt (gaussianReal 0 1)
-  have hG0 (t : ℝ) : 0 ≤ G t := integral_nonneg fun z => sq_nonneg _
-  -- the inequality from one value of the field
-  have key {t : ℝ} (ht : 0 ≤ t) (h1 : G t < 1) : α * (V c - V (G t)) ≤ t * (G t - c) / 2 := by
-    linarith [hmin _ ⟨hG0 t, h1⟩, toReal_isingEntropy_const_sub_le hc ht rfl]
-  have hmvt {a b : ℝ} := exists_sub_eq_mul_of_hasDerivAt_neg_div_two (a := a) (b := b) hV hV'
-  have hG1 {δ : ℝ} (hδ : 0 < δ) : ∀ᶠ t in 𝓝 r, G t < 1 ∧ |G t - c| < δ :=
-    (hGc.continuousAt.eventually_lt_const (hcr.symm.trans_lt hc.2)).and
-      ((hGc.continuousAt.eventually (Metric.ball_mem_nhds _ hδ)).mono fun t ht => by
-        rwa [hcr, ← Real.dist_eq])
-  refine le_antisymm ?_ ?_
-  · rcases hr.eq_or_lt with rfl | hr0
-    · positivity
-    by_contra! h
-    obtain ⟨s, hs, hsr⟩ := exists_between h
-    obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhdsWithin_iff.1
-      (((hρ.const_mul α) c hc).eventually_lt_const hs)
-    obtain ⟨t, ⟨ht1, ht2⟩, hst, htr⟩ := (((hG1 hδ).filter_mono nhdsWithin_le_nhds).and
-      (Ioo_mem_nhdsLT hsr)).exists
-    have ht0 : 0 ≤ t := (mul_nonneg hα hρ0).trans (hs.trans hst).le
-    have hlt : G t < c := hcr ▸ strictMonoOn_integral_tanh_sq_sqrt ht0 hr htr
-    obtain ⟨x, hx, he⟩ := hmvt (hG0 t) hlt hc.2
-    have h1 : α * ρ x < s := hball ⟨by
-      rw [Metric.mem_ball, Real.dist_eq, abs_sub_comm, abs_of_pos (sub_pos.2 hx.2)]
-      rw [abs_sub_comm, abs_of_pos (sub_pos.2 hlt)] at ht2
-      linarith [hx.1], (hG0 t).trans hx.1.le, hx.2.trans hc.2⟩
-    have h2 := mul_lt_mul_of_pos_right (h1.trans hst) (sub_pos.2 hlt)
-    have h3 := key ht0 ht1
-    rw [← neg_sub, he] at h3
-    linarith
-  · by_contra! h
-    obtain ⟨s, hrs, hs⟩ := exists_between h
-    obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhdsWithin_iff.1
-      (((hρ.const_mul α) c hc).eventually_const_lt hs)
-    obtain ⟨t, ⟨ht1, ht2⟩, hrt, hts⟩ := (((hG1 hδ).filter_mono nhdsWithin_le_nhds).and
-      (Ioo_mem_nhdsGT hrs)).exists
-    have ht0 : 0 ≤ t := hr.trans hrt.le
-    have hlt : c < G t := hcr ▸ strictMonoOn_integral_tanh_sq_sqrt hr ht0 hrt
-    obtain ⟨x, hx, he⟩ := hmvt hc.1 hlt ht1
-    have h1 : s < α * ρ x := hball ⟨by
-      rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.2 hx.1)]
-      rw [abs_of_pos (sub_pos.2 hlt)] at ht2
-      linarith [hx.2], hc.1.trans hx.1.le, hx.2.trans ht1⟩
-    have h2 := mul_lt_mul_of_pos_right (hts.trans h1) (sub_pos.2 hlt)
-    have h3 := key ht0 ht1
-    rw [he] at h3
-    linarith
+/-! ### The fixed-point equations -/
 
 /-- The inverse Mills ratio of the standard Gaussian law at `(τ - √c z) / √(1 - c)`. -/
 local macro "𝓐[" τ:term ", " c:term ", " z:term "]" : term =>
@@ -371,12 +287,23 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
         (ρ := fun _ => 1) (s := Ico 0 1)
       continuousOn_const continuousOn_id continuousOn_const fun x hx => hx.2).div (by fun_prop)
         fun x hx => (sub_pos.2 hx.2).ne'
-  have hfix := eq_mul_of_forall_mul_add_isingEntropy_const_le (V := fun c => 𝓛[τ, c])
-    (ρ := fun c => (∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c)) hα hVc
-    (fun d hd => (hasDerivAt_integral_log_gaussianTail_overlap τ hd.1 hd.2).congr_deriv
-      (by rw [neg_div, neg_div, div_div, mul_comm (2 : ℝ)])) hρc
-    (div_nonneg (integral_nonneg fun z => sq_nonneg _) (sub_nonneg.2 hc1.2.le)) hc1 hr0 hr.symm
-    fun d hd => (le_add_of_nonneg_right (by positivity)).trans (H d hd)
+  have hV' : HasDerivWithinAt (fun c => 𝓛[τ, c])
+      (-((∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c)) / 2) (Ici 0) c := by
+    obtain ⟨T, hcT, hT⟩ := exists_between hc1.2
+    have hsub : Icc 0 T ⊆ Ico (0 : ℝ) 1 := fun x hx => ⟨hx.1, hx.2.trans_lt hT⟩
+    refine (hasDerivWithinAt_Icc_of_continuous_derivative (hc.1.trans_lt hcT) _
+      (fun c => -((∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c)) / 2) (hVc.mono hsub)
+      ((hρc.mono hsub).neg.div_const 2) (fun d hd =>
+        (hasDerivAt_integral_log_gaussianTail_overlap τ hd.1 (hd.2.trans hT)).congr_deriv
+          (by rw [neg_div, neg_div, div_div, mul_comm (2 : ℝ)])) c
+      ⟨hc.1, hcT.le⟩).mono_of_mem_nhdsWithin ?_
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hcT)] with v h1 h2
+    exact ⟨h1, (mem_Iio.1 h2).le⟩
+  have hfix := eq_mul_of_forall_mul_add_isingEntropy_const_le hr0 (.inr hα) hr.symm
+    (div_nonneg (integral_nonneg fun z => sq_nonneg _) (sub_nonneg.2 hc1.2.le)) hV' fun d hd => by
+      rw [← coe_toReal_isingEntropy_const hc1, ← coe_toReal_isingEntropy_const hd,
+        ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
+      exact (le_add_of_nonneg_right (by positivity)).trans (H d hd)
   have hS : (isingEntropy (stepPath 1 (fun p => p) κ[c])).toReal =
       ∫ z, Real.log (Real.cosh (√r * z)) ∂gaussianReal 0 1 - r * (1 - c) / 2 := by
     rw [isingEntropy_const hr0 hr.symm, EReal.toReal_coe,

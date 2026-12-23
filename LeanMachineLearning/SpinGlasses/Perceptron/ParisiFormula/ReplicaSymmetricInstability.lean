@@ -46,7 +46,7 @@ namespace SpinGlasses
 variable {f : ℝ → ℝ} {C T α a b q r ε : ℝ} {k : ℕ} {ζ p : ℕ → ℝ}
 
 /-- The partition of the unit interval into two halves. -/
-local notation "halves" => fun p : ℕ => (p : ℝ) / 2
+local notation "halves" => twoValues (1 / 2) 1
 
 /-! ### The overlap of a constant field path -/
 
@@ -67,15 +67,14 @@ private theorem continuous_fieldDerivSecondMoment_two_values (i : ℕ) : Continu
 private theorem fieldDerivSecondMoment_two_equal_values (hr : 0 ≤ r) {i : ℕ} (hi : i < 2) :
     fieldDerivSecondMoment 2 halves (twoValues r r) (i + 1) =
       ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 := by
-  have hs := isStepPath_two_values hr le_rfl
-  have hi' : (i : ℝ) + 1 ≤ 2 := by exact_mod_cast hi
-  have hu : (i : ℝ) / 2 ∈ Ico (0 : ℝ) 1 := ⟨by positivity, by linarith⟩
-  have h1 := fieldOverlapPath_of_mem_Ico hs hi (u := (i : ℝ) / 2)
-    ⟨le_rfl, by push_cast; linarith⟩
+  have hs := isStepPath_twoValues_one_half hr le_rfl
+  have hu : halves i ∈ Ico (0 : ℝ) 1 := by interval_cases i <;> norm_num
+  have h1 := fieldOverlapPath_of_mem_Ico hs hi (u := halves i)
+    ⟨le_rfl, hs.strictMonoOn_weight (mem_Iic.2 hi.le) (mem_Iic.2 hi) i.lt_succ_self⟩
   rw [← h1, ← fieldOverlapPath_const hr hu]
   refine fieldOverlapPath_eq_of_ae_eq hs (isStepPath_const hr) ?_ hu
   refine (ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_
-  rw [stepPath_const _ hu.1.le, stepPath_two_values _ _ _ hu.1.le, ite_self]
+  rw [stepPath_const _ hu.1.le, stepPath_twoValues_weight _ _ _ hu.1.le, ite_self]
 
 /-! ### Smoothing of the activation -/
 
@@ -112,15 +111,13 @@ theorem eventually_stepPathRecursion_two_values_le_of_oscillation (hf : Measurab
   have hO := isBigO_of_oscillation hC
   have hT : (1 + q) / 2 ≤ 1 := by linarith
   have hqT : q < (1 + q) / 2 := by linarith
-  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hf hC
+  obtain ⟨h3, h5, h6, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - (1 + q) / 2)) (Real.sqrt_pos.2 (by linarith)).ne'
-  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
-  obtain ⟨h5, -, h6⟩ := (contDiff_succ_iff_deriv (n := 0)).1 h4
-  have h := eventually_stepPathRecursion_two_values_le h3 (fun x => (h2 x).1) h5 (fun x => (h2 x).2)
-    h6.continuous ((1 + q) / 2) hq hε
+  have h := eventually_stepPathRecursion_two_values_le h3 hD h5 hD₂ h6 ((1 + q) / 2) hq hε
   simp only [log_integral_exp_log_integral_exp hf hO hqT.le hT] at h
   filter_upwards [h, (continuous_snd.tendsto (q, q)).eventually_lt_const hqT] with z hz hz1 h7 h8
-  rw [stepPathRecursion_eq_of_smoothing hf hO (isStepPath_two_values h7 h8) hz1.le hT,
+  rw [stepPathRecursion_eq_of_smoothing hf hO (isStepPath_twoValues_one_half h7 h8) hz1.le hT,
     stepPathRecursion_eq_of_smoothing hf hO (isStepPath_const (by linarith)) (T := (1 + q) / 2)
       (by simp only [one_ne_zero, ite_false]; linarith) hT]
   exact hz h7 h8 hz1.le
@@ -179,8 +176,9 @@ private theorem perceptronParisiValue_le_two_values (hf : Measurable f)
           b * fieldDerivSecondMoment 2 halves (twoValues a b) 2) / 4) := by
   have h1 := fieldDerivSecondMoment_mem_Icc 2 halves (twoValues a b)
   rw [← EReal.coe_le_coe_iff, EReal.coe_add, ← isingEntropy_two_values ha hab]
-  exact perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf hO hα (isStepPath_two_values
-    (h1 1).1 (fieldDerivSecondMoment_le_succ _ _ one_lt_two)) (h1 2).2
+  exact perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf hO hα
+    (isStepPath_twoValues_one_half (h1 1).1 (fieldDerivSecondMoment_le_succ _ _ one_lt_two))
+    (h1 2).2
 
 /-- The constant field path `r` is optimal for the constant path `q = 𝔼 tanh² (z √r)`. -/
 private theorem add_isingFieldFunctional_const_le (f : ℝ → ℝ) (α : ℝ) (hr : 0 ≤ r)
@@ -302,12 +300,10 @@ theorem eventually_stepPathRecursion_const_le_of_oscillation (hf : Measurable f)
             ∂gaussianReal 0 1)) 0 ^ 2 / 4 - ε) := by
   have hO := isBigO_of_oscillation hC
   have hT : (1 / 2 : ℝ) ≤ 1 := by norm_num
-  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hf hC
+  obtain ⟨h3, h5, h6, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - 1 / 2)) (Real.sqrt_pos.2 (by norm_num)).ne'
-  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
-  obtain ⟨h5, -, h6⟩ := (contDiff_succ_iff_deriv (n := 0)).1 h4
-  have h := eventually_stepPathRecursion_const_le h3 (fun x => (h2 x).1) h5 (fun x => (h2 x).2)
-    h6.continuous (1 / 2) hε
+  have h := eventually_stepPathRecursion_const_le h3 hD h5 hD₂ h6 (1 / 2) hε
   have e := fun x => log_integral_exp_log_integral_exp hf hO (c := 0) one_half_pos.le hT x
   simp only [sub_zero, Real.sqrt_one, one_mul] at e
   simp only [e] at h

@@ -121,9 +121,8 @@ theorem perceptronParisiValue_eq_of_even_of_curvature (hf : Differentiable ℝ f
   have hlip := hf.lipschitzWith_of_abs_deriv_le hD
   obtain rfl : c = 0 := by
     by_contra hc0
-    exact (perceptronParisiValue_lt_const_of_even hf.continuous.measurable (fun x y => by
-      simpa only [Real.dist_eq] using hlip.dist_le_mul_one_add_dist x y)
-        heven hα hc fun h0 => absurd h0 hc0).ne h
+    exact (perceptronParisiValue_lt_const_of_even hf.continuous.measurable
+      hlip.abs_sub_le_mul_one_add_abs_sub heven hα hc fun h0 => absurd h0 hc0).ne h
   simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero,
     stepPathRecursion_zero_path] at h
   exact EReal.coe_eq_coe_iff.1 h
@@ -228,22 +227,11 @@ theorem IsMonotonePath.ae_eq_zero_of_even_of_curvature (hf : Differentiable ℝ 
   have hlip := hf.lipschitzWith_of_abs_deriv_le hD
   have hO := hlip.isBigO_one_add_abs
   have hm := hf.continuous.measurable
-  have : NeZero (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-  have hc : ∫ v in (0 : ℝ)..1, q v ∈ Icc (0 : ℝ) 1 := by
-    obtain ⟨u, hu, hu'⟩ := (h.and (ae_restrict_mem measurableSet_Ioo)).exists
-    exact hu ▸ hq.mem_Icc u hu'
-  generalize ∫ v in (0 : ℝ)..1, q v = c at h hc
-  suffices hc0 : c = 0 by rwa [hc0] at h
+  obtain ⟨hc, h1, h2⟩ := hq.mem_Icc_and_eq_const_of_ae_eq hm hO h
+  rw [h1, h2] at hqP
+  suffices hc0 : ∫ v in (0 : ℝ)..1, q v = 0 by rwa [hc0] at h
   by_contra hc0
-  have hp := isStepPath_const hc.1
-  have hp1 : (if 1 = 0 then 0 else c) ≤ 1 := by simpa using hc.2
-  have hae : q =ᵐ[volume.restrict (Ioo 0 1)] stepPath 1 (fun p => p) κ[c] := by
-    filter_upwards [h, ae_restrict_mem measurableSet_Ioo] with u hu hu'
-    rw [hu, stepPath_const c hu'.1.le]
-  rw [monotonePathRecursion_congr_ae hm hO hq (hp.isMonotonePath hp1) hae,
-    monotonePathRecursion_stepPath hm hO hp hp1, isingEntropy_congr_ae hae] at hqP
-  exact (perceptronParisiValue_lt_const_of_even hm (fun x y => by
-    simpa only [Real.dist_eq] using hlip.dist_le_mul_one_add_dist x y) heven hα hc
+  exact (perceptronParisiValue_lt_const_of_even hm hlip.abs_sub_le_mul_one_add_abs_sub heven hα hc
       fun h0 => absurd h0 hc0).ne' hqP
 
 /-! ### The activation `log cosh (β x + b)` -/

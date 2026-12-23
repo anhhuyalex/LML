@@ -112,13 +112,12 @@ theorem stepPathRecursion_const_sub_le_of_oscillation {T : ℝ} (hf : Measurable
       stepPathRecursion f 1 k ζ q := by
   have hO := isBigO_of_oscillation hC
   have hcm : c ∈ Icc 0 (q k) := hc ▸ h.integral_mem_Icc
-  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hf hC
+  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - T)) (Real.sqrt_pos.2 (by linarith)).ne'
-  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
-  obtain ⟨h5, -, -⟩ := (contDiff_succ_iff_deriv (n := 0)).1 h4
   rw [stepPathRecursion_eq_of_smoothing hf hO h hq hT.le, stepPathRecursion_eq_of_smoothing hf hO
     (isStepPath_const hcm.1) (T := T) (by simpa using hcm.2.trans hq) hT.le]
-  exact stepPathRecursion_integral_sub_le h3 (fun x => (h2 x).1) h5 (fun x => (h2 x).2) hL h hq hc
+  exact stepPathRecursion_integral_sub_le h3 hD h5 hD₂ hL h hq hc
 
 /-- The value of the recursion is nonpositive if `f ≤ 0`. -/
 theorem stepPathRecursion_nonpos {T : ℝ} (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
@@ -309,14 +308,13 @@ theorem convexOn_stepPathRecursion_const_add_sq_of_oscillation {T : ℝ} (hf : M
     ConvexOn ℝ (Icc 0 T) fun c =>
       stepPathRecursion f 1 1 (fun p => p) κ[c] + (L ^ 2 + 8 * L ^ 2 * E) / 4 * c ^ 2 := by
   have hO := isBigO_of_oscillation hC
-  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hf hC
+  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - T)) (Real.sqrt_pos.2 (by linarith)).ne'
-  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
-  obtain ⟨h5, -, -⟩ := (contDiff_succ_iff_deriv (n := 0)).1 h4
   have h6 {c : ℝ} (hc : c ∈ Icc 0 T) := stepPathRecursion_eq_of_smoothing hf hO
     (isStepPath_const hc.1) (T := T) (by simpa using hc.2) hT.le
   rw [h6 (right_mem_Icc.2 hT0)] at hE
-  refine (convexOn_stepPathRecursion_const_add_sq h3 (fun x => (h2 x).1) h5 (fun x => (h2 x).2)
+  refine (convexOn_stepPathRecursion_const_add_sq h3 hD h5 hD₂
     (fun x => ?_) hL hE).congr fun c hc => by simp only [h6 hc]
   exact Real.log_nonpos (integral_nonneg fun _ => (Real.exp_pos _).le) ((integral_mono_of_nonneg
     (.of_forall fun _ => (Real.exp_pos _).le) (integrable_const (1 : ℝ))

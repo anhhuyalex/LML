@@ -65,7 +65,7 @@ theorem tendstoInMeasure_gaussianLinear_average
   have hscaled := tendstoInMeasure_inv_nat_mul hBc
   have hb0 : TendstoInMeasure νH (fun (n : ℕ) (w : Ω) => (ε ^ 2)⁻¹ * ((n : ℝ)⁻¹ * B n w)) atTop
       (fun _ => 0) := by
-    have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := νH) ((ε ^ 2)⁻¹)) hscaled
+    have h := tendstoInMeasure_mul (tendstoInMeasure_const (μ := νH) (fun _ => (ε ^ 2)⁻¹)) hscaled
     rwa [mul_zero] at h
   set S : ℕ → Set (Ω × (ℕ → ℝ)) := fun n =>
     {q | ε ≤ dist ((n : ℝ)⁻¹ * ∑ j : Fin n, q.2 j.val * y n q.1 j) 0} with hS

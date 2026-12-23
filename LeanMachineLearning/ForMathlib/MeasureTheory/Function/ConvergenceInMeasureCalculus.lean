@@ -7,14 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Calculus for convergence in measure
 
 Closure properties of `TendstoInMeasure` along an arbitrary filter (bounded convergence needs it to
-be countably generated):
+be countably generated). Constant families are in Tau Ceti (`tendstoInMeasure_const`).
 
-* `tendstoInMeasure_const`, `tendstoInMeasure_add`, `tendstoInMeasure_sub`;
+* `tendstoInMeasure_add`, `tendstoInMeasure_sub`;
 * `tendstoInMeasure_zero_of_abs_le`: domination by a sequence tending to `0` in measure;
 * `tendstoInMeasure_congr_of_measure_ne_tendsto`: changing a sequence on events whose measure tends
   to `0` does not change the limit;
@@ -46,11 +47,6 @@ section metric
 
 variable {Ω ι E E₁ E₂ : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {l : Filter ι}
   [PseudoMetricSpace E] [PseudoMetricSpace E₁] [PseudoMetricSpace E₂]
-
-/-- A constant sequence converges in measure to its constant. -/
-theorem tendstoInMeasure_const (c : E) :
-    TendstoInMeasure μ (fun (_ : ι) (_ : Ω) => c) l (fun _ => c) :=
-  fun ε hε => by simp [edist_self, hε.ne', tendsto_const_nhds]
 
 /-- Convergence in measure from a pointwise bound by a sum of two distances. -/
 theorem tendstoInMeasure_of_dist_le_add {f : ι → Ω → E₁} {g : ι → Ω → E₂} {h : ι → Ω → E}

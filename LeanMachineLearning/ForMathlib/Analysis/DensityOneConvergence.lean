@@ -24,6 +24,8 @@ No definition of the density is introduced: it is written as `(A ∩ Set.Iio N).
 * `Filter.exists_compl_density_zero_of_forall_ncard_le`: the diagonal argument.
 * `Filter.exists_compl_density_zero_tendsto_of_le_of_cesaro`: a sequence that is asymptotically at
   least `c`, with averages that tend to `c`, converges to `c` outside a set of density zero.
+* `Filter.infinite_inter_of_compl_density_zero`: a set that does not have density zero meets a set
+  of density one in infinitely many points.
 -/
 
 @[expose] public section
@@ -147,5 +149,37 @@ theorem exists_compl_density_zero_tendsto_of_le_of_cesaro {u : ℕ → ℝ} {c :
   filter_upwards [h ε hε, mem_inf_of_left (hu (ε / 2) (half_pos hε))] with n h1 h2
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
+
+/-- **A set that does not have density zero meets a set of density one in infinitely many
+points.** -/
+theorem infinite_inter_of_compl_density_zero {A J : Set ℕ}
+    (hA : ¬ Tendsto (fun N : ℕ => ((A ∩ Set.Iio N).ncard : ℝ) / N) atTop (𝓝 0))
+    (hJ : Tendsto (fun N : ℕ => ((Jᶜ ∩ Set.Iio N).ncard : ℝ) / N) atTop (𝓝 0)) :
+    (A ∩ J).Infinite := by
+  refine fun hfin => hA ?_
+  have h := (tendsto_const_div_atTop_nhds_zero_nat ((A ∩ J).ncard : ℝ)).add hJ
+  rw [add_zero] at h
+  refine squeeze_zero (fun N => by positivity) (fun N => ?_) h
+  rw [← add_div]
+  refine div_le_div_of_nonneg_right ?_ N.cast_nonneg
+  have hsub : A ∩ Set.Iio N ⊆ (A ∩ J) ∪ (Jᶜ ∩ Set.Iio N) := fun n hn => by
+    by_cases h : n ∈ J
+    · exact .inl ⟨hn.1, h⟩
+    · exact .inr ⟨h, hn.2⟩
+  exact_mod_cast (Set.ncard_le_ncard hsub (hfin.union ((Set.finite_Iio N).inter_of_right _))).trans
+    (Set.ncard_union_le _ _)
+
+/-- A set of density one does not have density zero. -/
+theorem not_tendsto_ncard_of_compl_density_zero {J : Set ℕ}
+    (hJ : Tendsto (fun N : ℕ => ((Jᶜ ∩ Set.Iio N).ncard : ℝ) / N) atTop (𝓝 0)) :
+    ¬ Tendsto (fun N : ℕ => ((J ∩ Set.Iio N).ncard : ℝ) / N) atTop (𝓝 0) := fun h => by
+  have h2 := h.add hJ
+  refine zero_ne_one ((add_zero (0 : ℝ)).symm.trans (tendsto_nhds_unique h2
+    (tendsto_const_nhds.congr' ?_)))
+  filter_upwards [eventually_ne_atTop 0] with N hN
+  have h3 := Set.ncard_inter_add_ncard_sdiff_eq_ncard (Set.Iio N) J (Set.finite_Iio N)
+  rw [Set.inter_comm, Set.sdiff_eq, Set.inter_comm _ Jᶜ, Set.ncard_eq_toFinset_card' (Set.Iio N),
+    Set.toFinset_Iio, Nat.card_Iio] at h3
+  rw [← add_div, ← Nat.cast_add, h3, div_self (Nat.cast_ne_zero.2 hN)]
 
 end Filter

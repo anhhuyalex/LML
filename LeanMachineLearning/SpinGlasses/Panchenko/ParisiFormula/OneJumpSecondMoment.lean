@@ -254,10 +254,16 @@ theorem continuousOn_oneJumpSecondMoment (hf : Differentiable ℝ f) (hD : ∀ x
 /-! ### Smoothing of the terminal function -/
 
 /-- One level with the weight `1` is a Gaussian smoothing of the exponential. -/
+theorem parisiRecursion_one_of_weight_eq_one (f : ℝ → ℝ) {ζ : ℕ → ℝ} (h : ζ 0 = 1) (δ : ℕ → ℝ) :
+    parisiRecursion f 1 ζ δ =
+      fun x => Real.log (∫ y, Real.exp (f (x + δ 0 * y)) ∂gaussianReal 0 1) := funext fun x => by
+  simp [parisiRecursion_succ, parisiRecursion_zero, h, logMeanExp_one]
+
+/-- One level with the weight `1`, for constant data. -/
 theorem parisiRecursion_one_weight_one (f : ℝ → ℝ) (s : ℝ) :
     parisiRecursion f 1 (fun _ => 1) (fun _ => s) =
-      fun x => Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1) := funext fun x => by
-  simp [parisiRecursion_succ, parisiRecursion_zero, logMeanExp_one]
+      fun x => Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1) :=
+  parisiRecursion_one_of_weight_eq_one f rfl _
 
 /-- **The terminal function can be replaced by its smoothing:** for times `c`, `t` up to `T`, the
 second moment for `f` and the total variance `S ≥ T` is the second moment for

@@ -21,9 +21,12 @@ derivatives, and both of them are bounded.
 ## Main declarations
 
 * `LipschitzWith.dist_le_mul_one_add_dist`: Lipschitz maps have bounded oscillation.
+* `abs_sub_le_mul_one_add_abs_sub_of_forall_abs_le`: bounded functions have bounded oscillation.
 * `ProbabilityTheory.log_integral_exp_comp_add_gaussianReal_eq_cgf`: the function `v` is the sum of
   a cumulant generating function and a quadratic polynomial.
 * `ProbabilityTheory.exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal`: the regularity.
+* `ProbabilityTheory.differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal`: the same
+  statement in terms of `deriv`.
 -/
 
 @[expose] public section
@@ -36,6 +39,17 @@ theorem LipschitzWith.dist_le_mul_one_add_dist {X Y : Type*} [PseudoMetricSpace 
     [PseudoMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (x y : X) :
     dist (f x) (f y) ≤ K * (1 + dist x y) :=
   (hf.dist_le_mul x y).trans (mul_le_mul_of_nonneg_left (by linarith) K.coe_nonneg)
+
+/-- A Lipschitz function on the real line has bounded oscillation. -/
+theorem LipschitzWith.abs_sub_le_mul_one_add_abs_sub {K : ℝ≥0} {f : ℝ → ℝ} (hf : LipschitzWith K f)
+    (x y : ℝ) : |f x - f y| ≤ K * (1 + |x - y|) := by
+  simpa only [Real.dist_eq] using hf.dist_le_mul_one_add_dist x y
+
+/-- A bounded function has bounded oscillation. -/
+theorem abs_sub_le_mul_one_add_abs_sub_of_forall_abs_le {f : ℝ → ℝ} {B : ℝ} (hB : ∀ x, |f x| ≤ B)
+    (x y : ℝ) : |f x - f y| ≤ 2 * B * (1 + |x - y|) := by
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+  linarith [abs_sub (f x) (f y), hB x, hB y, mul_nonneg hB0 (abs_nonneg (x - y))]
 
 namespace ProbabilityTheory
 
@@ -207,5 +221,24 @@ theorem exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal (hf : Measura
   rw [e, e'] at h1 h2
   rw [deriv_comp_add_const] at h2
   simpa only [zero_add] using And.intro h1 h2
+
+/-- **The smoothing of a function of bounded oscillation,** in terms of `deriv`: both derivatives
+exist and are bounded, and the second derivative is continuous. -/
+theorem differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hs : s ≠ 0) :
+    Differentiable ℝ (fun x => Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1)) ∧
+      Differentiable ℝ (deriv fun x =>
+        Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1)) ∧
+      Continuous (deriv (deriv fun x =>
+        Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1))) ∧
+      ∃ D D₂ : ℝ,
+        (∀ x, |deriv (fun x => Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1)) x|
+          ≤ D) ∧
+        ∀ x, |deriv (deriv fun x =>
+          Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1)) x| ≤ D₂ := by
+  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hf hC hs
+  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
+  obtain ⟨h5, -, h6⟩ := (contDiff_succ_iff_deriv (n := 0)).1 h4
+  exact ⟨h3, h5, h6.continuous, D, D₂, fun x => (h2 x).1, fun x => (h2 x).2⟩
 
 end ProbabilityTheory

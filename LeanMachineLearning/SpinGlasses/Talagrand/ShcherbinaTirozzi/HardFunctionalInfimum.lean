@@ -271,6 +271,15 @@ theorem exists_pos_sub_mul_pos_of_ne_bot (hν : Integrable (fun t => max t 0 ^ 2
     (h : thresholdLawHardInf ν ρ ≠ ⊥) : ∃ s : ℝ, 0 < s ∧ 0 < ρ - (1 + s) * excess[ν, ρ] :=
   exists_pos_sub_mul_pos ((thresholdLawHardInf_ne_bot_iff hν).1 h)
 
+/-- Without constraints the infimum is half of the logarithm of the squared radius. -/
+theorem thresholdLawHardInf_zero {ρ : ℝ} (hρ : 0 < ρ) :
+    thresholdLawHardInf 0 ρ = (Real.log ρ / 2 : ℝ) := by
+  refine le_antisymm ?_ ?_
+  · simpa using thresholdLawHardInf_le_log_add (ν := 0) (integrable_zero_measure) hρ
+      (sub_le_self ρ (by simp))
+  · simpa using log_sub_le_thresholdLawHardInf (ν := 0) (integrable_zero_measure) (ρ := ρ) one_pos
+      (by simpa using hρ)
+
 /-! ### The infimum as a function of the radius -/
 
 /-- For a load at most one, the infimum is nondecreasing in the radius. -/

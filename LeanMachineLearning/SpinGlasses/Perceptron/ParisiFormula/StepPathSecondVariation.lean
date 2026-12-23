@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
 
@@ -341,14 +342,6 @@ theorem eventually_stepPathRecursion_le_sub_update (hf : Differentiable ℝ f)
 
 /-! ### The second moment at a constant path -/
 
-/-- A level with the variance `0` before a level with the weight `1`. -/
-private theorem parisiRecursion_two_of_eq_zero (f : ℝ → ℝ) {ζ δ : ℕ → ℝ} (h0 : δ 0 = 0)
-    (h1 : ζ 1 = 1) : parisiRecursion f 2 ζ δ =
-      fun x => Real.log (∫ y, Real.exp (f (x + δ 1 * y)) ∂gaussianReal 0 1) := by
-  rw [parisiRecursion_succ_of_eq_zero f 1 ζ h0]
-  funext x
-  simp [parisiRecursion_succ, parisiRecursion_zero, h1, logMeanExp_one]
-
 /-- **The second moment of the second derivative at a constant path** with the value `c`: it is
 `𝔼 (F''(√c z)) ^ 2` for the function `F x = log 𝔼 exp f(x + √(T - c) ξ)`. -/
 theorem stepPathSecondDerivSecondMoment_of_two_intervals (f : ℝ → ℝ) (T : ℝ) (h : IsStepPath 2 ζ q)
@@ -356,7 +349,8 @@ theorem stepPathSecondDerivSecondMoment_of_two_intervals (f : ℝ → ℝ) (T : 
       ∫ z, deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + √(T - q 1) * y))
         ∂gaussianReal 0 1)) (√(q 1) * z) ^ 2 ∂gaussianReal 0 1 := by
   rw [stepPathSecondDerivSecondMoment_def, parisiSecondDerivSecondMoment_def,
-    parisiRecursion_two_of_eq_zero f (by simp [h0]) h.weight_last]
+    parisiRecursion_succ_of_eq_zero f 1 _ (by simp [h0]),
+    parisiRecursion_one_of_weight_eq_one f h.weight_last]
   simp [parisiRecursionMean_succ, parisiRecursionMean_zero, h.weight_zero, h.value_zero, h0]
 
 /-- The second moment of the second derivative at level `0` for the zero path with one interval. -/
@@ -364,8 +358,8 @@ theorem stepPathSecondDerivSecondMoment_of_one_interval (f : ℝ → ℝ) (T : �
     (h0 : q 1 = 0) : stepPathSecondDerivSecondMoment f T 1 ζ q 0 =
       deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + √T * y)) ∂gaussianReal 0 1)) 0 ^ 2 := by
   rw [stepPathSecondDerivSecondMoment_def, parisiSecondDerivSecondMoment_def,
-    parisiRecursion_two_of_eq_zero f (ζ := fun q => ζ (0 + q)) (by simp [h0, h.value_zero])
-      (by simpa using h.weight_last)]
+    parisiRecursion_succ_of_eq_zero f 1 _ (by simp [h0, h.value_zero]),
+    parisiRecursion_one_of_weight_eq_one f (by simpa using h.weight_last)]
   simp [parisiRecursionMean_zero, h0]
 
 end SpinGlasses

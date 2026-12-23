@@ -242,7 +242,7 @@ theorem IsMonotonePath.tendsto_integral_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq :
 
 /-- A monotone path with vanishing second moment of the distance to `c` is almost everywhere equal
 to `c`. -/
-private theorem ae_eq_of_integral_sq_sub_nonpos {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+theorem ae_eq_of_integral_sq_sub_nonpos {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (h : ∫ u in (0 : ℝ)..1, (q u - c) ^ 2 ≤ 0) : ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = c := by
   have h0 : 0 ≤ᵐ[volume.restrict (Ioo 0 1)] fun u => (q u - c) ^ 2 :=
       ae_of_all _ fun u => sq_nonneg _
@@ -252,6 +252,26 @@ private theorem ae_eq_of_integral_sq_sub_nonpos {q : ℝ → ℝ} (hq : IsMonoto
   filter_upwards [(integral_eq_zero_iff_of_nonneg_ae h0 hi).1
     (h.antisymm (integral_nonneg_of_ae h0))] with u hu
   exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hu)
+
+/-- **The variational functional at a path that is almost everywhere constant.** The constant is in
+`[0, 1]`, and both terms are the terms of the constant path. -/
+theorem IsMonotonePath.mem_Icc_and_eq_const_of_ae_eq (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+    (h : ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = c) :
+    c ∈ Icc (0 : ℝ) 1 ∧
+      monotonePathRecursion f 1 q = stepPathRecursion f 1 1 (fun p => p) κ[c] ∧
+      isingEntropy q = isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
+  have : NeZero (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
+  have hc : c ∈ Icc (0 : ℝ) 1 := by
+    obtain ⟨u, hu, hu'⟩ := (h.and (ae_restrict_mem measurableSet_Ioo)).exists
+    exact hu ▸ hq.mem_Icc u hu'
+  have hp := isStepPath_const hc.1
+  have hp1 : (if 1 = 0 then 0 else c) ≤ 1 := by simpa using hc.2
+  have hae : q =ᵐ[volume.restrict (Ioo 0 1)] stepPath 1 (fun p => p) κ[c] := by
+    filter_upwards [h, ae_restrict_mem measurableSet_Ioo] with u hu hu'
+    rw [hu, stepPath_const c hu'.1.le]
+  exact ⟨hc, by rw [monotonePathRecursion_congr_ae hf hO hq (hp.isMonotonePath hp1) hae,
+    monotonePathRecursion_stepPath hf hO hp hp1], isingEntropy_congr_ae hae⟩
 
 /-- **Replica symmetry of the variational formula at low density.** Let `f ≤ 0` be a measurable
 function of bounded oscillation. Let `L` bound the second derivatives of all functions in the
@@ -320,15 +340,14 @@ theorem abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_concaveOn {T U : 
         1 / (1 - T) := by
   have hO := isBigO_of_oscillation hC
   have hs : √(1 - T) ≠ 0 := (Real.sqrt_pos.2 (by linarith)).ne'
-  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hf hC hs
-  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
-  obtain ⟨h5, -, -⟩ := (contDiff_succ_iff_deriv (n := 0)).1 h4
+  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC hs
   have h6 := concaveOn_logMeanExp_comp_add_gaussianReal zero_le_one hfc √(1 - T)
     (fun x => integrable_comp_gaussianReal_of_isBigO hf hO x _)
     fun x => integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 x _
   simp only [logMeanExp_one] at h6
-  refine abs_deriv_deriv_parisiRecursion_le_of_concaveOn h3 (fun x => (h2 x).1) h5
-    (fun x => (h2 x).2) h6 (fun x => ?_) δ hζ x
+  refine abs_deriv_deriv_parisiRecursion_le_of_concaveOn h3 hD h5
+    hD₂ h6 (fun x => ?_) δ hζ x
   have h7 := neg_one_div_sq_le_deriv_deriv_log_integral_exp_comp_add_gaussianReal hf hU hs x
   rwa [Real.sq_sqrt (by linarith)] at h7
 
@@ -372,12 +391,6 @@ theorem exists_const_forall_add_integral_sq_sub_le_of_concaveOn {τ : ℝ}
   linarith
 
 /-! ### Bounded functions -/
-
-/-- A bounded function has bounded oscillation. -/
-private theorem abs_sub_le_mul_one_add_of_abs_le {B : ℝ} (hB : ∀ x, |f x| ≤ B) (x y : ℝ) :
-    |f x - f y| ≤ 2 * B * (1 + |x - y|) := by
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
-  linarith [abs_sub (f x) (f y), hB x, hB y, mul_nonneg hB0 (abs_nonneg (x - y))]
 
 /-- A real constant cancels in an inequality in `[-∞, ∞]`. -/
 private theorem coe_le_coe_add_of_add_const {a b d : ℝ} {S : EReal}
@@ -429,12 +442,11 @@ theorem abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_abs_le {B : ℝ} 
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have hs : √(1 - 1 / 2 : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by norm_num)).ne'
   have hs2 : √(1 - 1 / 2 : ℝ) ^ 2 = 1 / 2 := by rw [Real.sq_sqrt (by norm_num)]; norm_num
-  obtain ⟨h1, D, D₂, h2⟩ := exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal hf
-    (abs_sub_le_mul_one_add_of_abs_le hB) hs
-  obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
-  obtain ⟨h5, -, -⟩ := (contDiff_succ_iff_deriv (n := 0)).1 h4
+  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf
+    (abs_sub_le_mul_one_add_abs_sub_of_forall_abs_le hB) hs
   have he : 1 ≤ Real.exp (2 * B) := Real.one_le_exp (by positivity)
-  refine abs_deriv_deriv_parisiRecursion_le h3 (fun x => (h2 x).1) h5 (fun x => (h2 x).2)
+  refine abs_deriv_deriv_parisiRecursion_le h3 hD h5 hD₂
     (fun x => ?_) (fun x => ?_) δ hζ x
   · have h := neg_one_div_sq_le_deriv_deriv_log_integral_exp_comp_add_gaussianReal hf
       (fun x => (abs_le.1 (hB x)).2) hs x
@@ -477,7 +489,8 @@ theorem exists_const_forall_add_integral_sq_sub_le_of_abs_le {B : ℝ} (hf : Mea
     rw [e] at hαB
     linarith
   obtain ⟨c, hc, hP, h⟩ := exists_const_forall_add_mul_integral_sq_sub_le (α₁ := 1) (Λ := 2 * B) hg
-    (abs_sub_le_mul_one_add_of_abs_le hgB) (fun x => by linarith [(abs_le.1 (hB x)).2])
+    (abs_sub_le_mul_one_add_abs_sub_of_forall_abs_le hgB)
+    (fun x => by linarith [(abs_le.1 (hB x)).2])
     (fun r ζ δ hζ x => abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_abs_le hg hgB δ hζ x)
     one_pos (neg_mul_le_perceptronParisiValue hg hgB zero_le_one) hα (by linarith)
   rw [perceptronParisiValue_add_const hf hO _ hα] at hP h

@@ -107,6 +107,14 @@ theorem eventually_exponentiallyLikely_iff {p : (Σ i, Ω i) → Prop} :
       P i {ω | ¬p ⟨i, ω⟩} ≤ ENNReal.ofReal (K * Real.exp (-n i / K)) :=
   Iff.rfl
 
+/-- A real bound gives an exponentially likely event, for finite measures. -/
+theorem eventually_exponentiallyLikely_of_measureReal_le [∀ i, IsFiniteMeasure (P i)]
+    {p : (Σ i, Ω i) → Prop} {K : ℝ} (hK : 0 < K)
+    (h : ∀ᶠ i in l, (P i).real {ω | ¬p ⟨i, ω⟩} ≤ K * Real.exp (-n i / K)) :
+    ∀ᶠ x in exponentiallyLikely l n P, p x :=
+  ⟨K, hK, h.mono fun _ hi => (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _)
+    (mul_pos hK (Real.exp_pos _)).le).2 hi⟩
+
 /-- Membership in the filter of asymptotically likely events. -/
 theorem mem_asymptoticallyLikely_iff {A : Set (Σ i, Ω i)} :
     A ∈ asymptoticallyLikely l P ↔ Tendsto (fun i => P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A}) l (𝓝 0) :=
@@ -147,6 +155,59 @@ theorem asymptoticallyLikely_le_exponentiallyLikely (hn : Tendsto n l atTop) :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ?_
     (Eventually.of_forall fun _ => zero_le) hA
   simpa using ENNReal.tendsto_ofReal h1
+
+/-! ### Images and nontriviality -/
+
+/-- Exponentially likely events for image measures give exponentially likely events for the original
+measures. -/
+theorem tendsto_map_exponentiallyLikely {φ : ∀ i, Ω i → Ω' i} (hφ : ∀ i, AEMeasurable (φ i) (P i)) :
+    Tendsto (fun x : Σ i, Ω i => (⟨x.1, φ x.1 x.2⟩ : Σ i, Ω' i)) (exponentiallyLikely l n P)
+      (exponentiallyLikely l n fun i => (P i).map (φ i)) := by
+  rintro A ⟨K, hK, hA⟩
+  exact ⟨K, hK, hA.mono fun i hi => (Measure.le_map_apply (hφ i) _).trans hi⟩
+
+/-- Asymptotically likely events for image measures give asymptotically likely events for the
+original measures. -/
+theorem tendsto_map_asymptoticallyLikely {φ : ∀ i, Ω i → Ω' i}
+    (hφ : ∀ i, AEMeasurable (φ i) (P i)) :
+    Tendsto (fun x : Σ i, Ω i => (⟨x.1, φ x.1 x.2⟩ : Σ i, Ω' i)) (asymptoticallyLikely l P)
+      (asymptoticallyLikely l fun i => (P i).map (φ i)) := fun A hA =>
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hA (fun _ => zero_le)
+    fun i => Measure.le_map_apply (hφ i) {ω | (⟨i, ω⟩ : Σ i, Ω' i) ∉ A}
+
+/-- For probability measures an asymptotically likely event is not empty. -/
+instance neBot_asymptoticallyLikely [l.NeBot] [∀ i, IsProbabilityMeasure (P i)] :
+    (asymptoticallyLikely l P).NeBot := by
+  refine ⟨fun h => ?_⟩
+  have h1 : Tendsto (fun i => P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ (∅ : Set (Σ i, Ω i))}) l (𝓝 0) :=
+    mem_asymptoticallyLikely_iff.1 (h ▸ mem_bot)
+  simp only [mem_empty_iff_false, not_false_eq_true, ofPred_true, measure_univ] at h1
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h1)
+
+/-- For probability measures and sizes that tend to infinity an exponentially likely event is not
+empty. -/
+theorem neBot_exponentiallyLikely [l.NeBot] [∀ i, IsProbabilityMeasure (P i)]
+    (hn : Tendsto n l atTop) : (exponentiallyLikely l n P).NeBot :=
+  neBot_asymptoticallyLikely.mono (asymptoticallyLikely_le_exponentiallyLikely hn)
+
+/-- For probability measures and sizes that tend to infinity, an event that depends on the index
+only is exponentially likely if and only if it holds along `l`. -/
+theorem eventually_fst_exponentiallyLikely_iff [∀ i, IsProbabilityMeasure (P i)]
+    (hn : Tendsto n l atTop) {p : ι → Prop} :
+    (∀ᶠ x in exponentiallyLikely l n P, p x.1) ↔ ∀ᶠ i in l, p i := by
+  refine ⟨fun h => ?_, tendsto_fst_exponentiallyLikely.eventually⟩
+  by_contra hcon
+  have hf : ∃ᶠ i in l, ¬p i := not_eventually.1 hcon
+  have : (l ⊓ 𝓟 {i | ¬p i}).NeBot := frequently_mem_iff_neBot.1 hf
+  have : (exponentiallyLikely (l ⊓ 𝓟 {i | ¬p i}) n P).NeBot :=
+    neBot_exponentiallyLikely (hn.mono_left inf_le_left)
+  have h1 : ∀ᶠ x in exponentiallyLikely (l ⊓ 𝓟 {i | ¬p i}) n P, p x.1 :=
+    exponentiallyLikely_mono inf_le_left h
+  have h2 : ∀ᶠ x in exponentiallyLikely (l ⊓ 𝓟 {i | ¬p i}) n P, ¬p x.1 :=
+    tendsto_fst_exponentiallyLikely.eventually
+      (inf_le_right (a := l) (mem_principal_self {i | ¬p i}))
+  obtain ⟨x, hx, hx'⟩ := (h1.and h2).exists
+  exact hx' hx
 
 /-! ### Explicit bounds for all indices -/
 
@@ -224,6 +285,8 @@ theorem prod_le_add_of_forall_notMem {α β : Type*} [MeasurableSpace α] [Measu
           (measurableSet_toMeasurable _ _), measure_toMeasurable, lintegral_const, measure_univ,
           mul_one]
 
+section Conditioning
+
 variable [∀ i, IsProbabilityMeasure (P i)] [∀ i, IsProbabilityMeasure (Q i)]
   {p : ∀ i, Ω i → Ω' i → Prop}
 
@@ -264,5 +327,66 @@ theorem eventually_asymptoticallyLikely_prod (hn : Tendsto n l atTop)
   exact prod_le_add_of_forall_notMem (hp i)
     (B := {x | ¬Q i {y | ¬p i x y} ≤ ENNReal.ofReal (K * Real.exp (-n i / K))})
     fun x hx => not_not.1 hx
+
+end Conditioning
+
+/-! ### Limits and changes of the probability space -/
+
+section Limits
+
+variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] {y : Y}
+
+/-- A family of measurable functions that converges along the exponentially likely events after the
+composition with `φ` converges along the exponentially likely events for the image measures. -/
+theorem tendsto_exponentiallyLikely_map {φ : ∀ i, Ω i → Ω' i}
+    (hφ : ∀ i, AEMeasurable (φ i) (P i)) {X : ∀ i, Ω' i → Y} (hX : ∀ i, Measurable (X i))
+    (h : Tendsto (fun x : Σ i, Ω i => X x.1 (φ x.1 x.2)) (exponentiallyLikely l n P) (𝓝 y)) :
+    Tendsto (fun x : Σ i, Ω' i => X x.1 x.2)
+      (exponentiallyLikely l n fun i => (P i).map (φ i)) (𝓝 y) := by
+  refine tendsto_nhds.2 fun s hs hy => ?_
+  obtain ⟨K, hK, hA⟩ := tendsto_nhds.1 h s hs hy
+  refine ⟨K, hK, hA.mono fun i hi => (Measure.map_apply_of_aemeasurable (hφ i) ?_).trans_le hi⟩
+  exact (hX i hs.measurableSet).compl
+
+/-- A family of measurable functions that converges along the asymptotically likely events after the
+composition with `φ` converges along the asymptotically likely events for the image measures. -/
+theorem tendsto_asymptoticallyLikely_map {φ : ∀ i, Ω i → Ω' i}
+    (hφ : ∀ i, AEMeasurable (φ i) (P i)) {X : ∀ i, Ω' i → Y} (hX : ∀ i, Measurable (X i))
+    (h : Tendsto (fun x : Σ i, Ω i => X x.1 (φ x.1 x.2)) (asymptoticallyLikely l P) (𝓝 y)) :
+    Tendsto (fun x : Σ i, Ω' i => X x.1 x.2)
+      (asymptoticallyLikely l fun i => (P i).map (φ i)) (𝓝 y) := by
+  refine tendsto_nhds.2 fun s hs hy => ?_
+  have hA : Tendsto (fun i => P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉
+      (fun x : Σ i, Ω i => X x.1 (φ x.1 x.2)) ⁻¹' s}) l (𝓝 0) := tendsto_nhds.1 h s hs hy
+  refine hA.congr fun i => (Measure.map_apply_of_aemeasurable (hφ i) ?_).symm
+  exact (hX i hs.measurableSet).compl
+
+variable [∀ i, IsProbabilityMeasure (P i)] [∀ i, IsProbabilityMeasure (Q i)]
+
+/-- **Conditioning for limits, exponentially likely events.** If a measurable function converges for
+the second variable along the likely values of the first one, then it converges for the product
+measures. -/
+theorem tendsto_exponentiallyLikely_prod {X : ∀ i, Ω i × Ω' i → Y} (hX : ∀ i, Measurable (X i))
+    (h : Tendsto (fun z : Σ x : Σ i, Ω i, Ω' x.1 => X z.1.1 (z.1.2, z.2))
+      (exponentiallyLikely (exponentiallyLikely l n P) (fun x => n x.1) fun x => Q x.1) (𝓝 y)) :
+    Tendsto (fun z : Σ i, Ω i × Ω' i => X z.1 z.2)
+      (exponentiallyLikely l n fun i => (P i).prod (Q i)) (𝓝 y) :=
+  tendsto_nhds.2 fun s hs hy => eventually_exponentiallyLikely_prod
+    (p := fun i ω ω' => X i (ω, ω') ∈ s)
+    (fun i => (hX i hs.measurableSet).compl.nullMeasurableSet) (tendsto_nhds.1 h s hs hy)
+
+/-- **Conditioning for limits, asymptotically likely events.** The first variable is only required
+to have its likely values with probability tending to one. -/
+theorem tendsto_asymptoticallyLikely_prod (hn : Tendsto n l atTop) {X : ∀ i, Ω i × Ω' i → Y}
+    (hX : ∀ i, Measurable (X i))
+    (h : Tendsto (fun z : Σ x : Σ i, Ω i, Ω' x.1 => X z.1.1 (z.1.2, z.2))
+      (exponentiallyLikely (asymptoticallyLikely l P) (fun x => n x.1) fun x => Q x.1) (𝓝 y)) :
+    Tendsto (fun z : Σ i, Ω i × Ω' i => X z.1 z.2)
+      (asymptoticallyLikely l fun i => (P i).prod (Q i)) (𝓝 y) :=
+  tendsto_nhds.2 fun s hs hy => eventually_asymptoticallyLikely_prod hn
+    (p := fun i ω ω' => X i (ω, ω') ∈ s)
+    (fun i => (hX i hs.measurableSet).compl.nullMeasurableSet) (tendsto_nhds.1 h s hs hy)
+
+end Limits
 
 end ProbabilityTheory
