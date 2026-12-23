@@ -268,6 +268,44 @@ with the square outside the expectation and the factor $\rho^{-2}$; for noiseles
 this gives $2$, hence $\alpha_c=1/2$ as stated after (6.19).
 \end{remark}
 
+\begin{theorem}[Price's theorem]\label{thm:inference-lo:price}
+  \lean{ProbabilityTheory.hasDerivAt_integral_comp_mulVec_pi_gaussianReal}
+  \leanok
+\losource{the differentiations behind equations (4.55)--(4.57)}
+Let $\xi$ be a standard Gaussian vector, $A(t)$ a differentiable family of $\kappa\times\iota$ matrices with
+continuous derivative at $t$, and $F$ a $C^2$ function on $\mathbb R^\kappa$ whose value and first two derivatives
+grow at most exponentially. Then
+\begin{align*}
+  \frac{d}{dt}\,\mathbb E\,F(A(t)\xi) = \sum_{l,k}\big(A'(t)A(t)^\top\big)_{lk}\,\mathbb E\,\partial_k\partial_lF(A(t)\xi).
+\end{align*}
+\end{theorem}
+\begin{proof}
+\leanok
+Differentiate under the integral and integrate each term $\xi_i\,\partial_lF(A\xi)$ by parts.
+\end{proof}
+
+\begin{remark}[Exercise~4: the self-consistent equations]\label{rem:inference-lo:exercise-four}
+  \uses{thm:inference-lo:price, thm:inference-lo:smoothing}
+\losource{Exercise~4, equations (4.55)--(4.62)}
+Since $A'A^\top+AA'^\top$ is the derivative of the covariance and the Hessian is symmetric, Theorem
+\ref{thm:inference-lo:price} gives the derivative of $\mathbb E[P_\star(y\mid X)\log Z_y(y,Y)]$ in each entry of the
+covariance of the Gaussian pair $(X,Y)$; the derivative in the overlap $m$ is
+$\mathbb E[\partial P_\star(y\mid X)\,\partial\log Z_y(y,Y)]$. This shows that (4.57) is missing a factor: for a
+mismatched model
+\begin{align*}
+  \hat m=\alpha\,\mathbb E_\eta\int dy\,Z_\star f_\star f_y ,\qquad f_\star=\partial_\omega\log Z_\star .
+\end{align*}
+The formulas (4.59)--(4.62) for the prior side are derivatives of a cumulant generating function, as in
+Theorem~\ref{thm:inference-lo:smoothing}. \emph{Not formalized:} (4.55)--(4.57) with the integral over $y$, which
+needs regularity of $P_\star$ and $\psi$ that the notes do not state.
+\end{remark}
+
+\begin{remark}[Exercise~3: the replica potentials]\label{rem:inference-lo:exercise-three}
+\losource{Exercise~3, equations (4.42)--(4.46)}
+\emph{Not formalized.} These are the $s\to0$ limits of the replica computation, which continues the number of replicas
+to non-integer values; see Remark~\ref{rem:inference-lo:heuristics}.
+\end{remark}
+
 \begin{remark}[Anisotropic deterministic equivalent and random features]\label{rem:inference-lo:random-features}
 \losource{Theorem~2, Result~1}
 Not formalized. The notes cite both results without proof. The exact identities around them are

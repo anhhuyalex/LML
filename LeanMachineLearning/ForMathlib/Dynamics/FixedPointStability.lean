@@ -26,7 +26,8 @@ open scoped Topology
 
 namespace HasFDerivAt
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → E} {f' : E →L[ℝ] E} {x : E}
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {f : E → E} {f' : E →L[𝕜] E} {x : E}
 
 /-- **Linear stability.** -/
 theorem eventually_tendsto_iterate (hf : HasFDerivAt f f' x) (hx : f x = x) (h : ‖f'‖ < 1) :

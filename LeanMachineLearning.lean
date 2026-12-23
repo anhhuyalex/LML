@@ -1128,6 +1128,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincareRademacher
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPrice
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianQuadraticExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeries
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeriesLaw

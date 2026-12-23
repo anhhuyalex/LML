@@ -50,6 +50,9 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   Lemma 1 (on any normed space).** D.20-D.21 are Mathlib's `integral_tilted_mul_self` and `variance_tilted_mul`.
   Not formalized: (6.23)-(6.25), which need regularity of the likelihood that the notes do not state (phase
   retrieval has a Dirac likelihood).
+- **Exercises 3 and 4** (missed in the first version of this plan). Exercise 4: its Gaussian differentiation is
+  `GaussianPrice.lean`; the formulas with the integral over `y` are not formalized (regularity not stated).
+  Exercise 3 is part of the replica computation.
 - **L9. Anisotropic deterministic equivalent (Theorem 2) and random-features risk (Result 1).** Largest package; the
   notes only cite both results. Decide after L1-L8 whether the Gaussian case is proved here or recorded.
 - **L10. Blueprint chapter, errata remarks, full checks, report.** Nodes are added with each package, not at the end.
@@ -78,6 +81,8 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 10. (7.7) omits the factor `1/d` of the covariance `Omega/d`; in (7.10) the variance is `sigma^2/(alpha d) Tr(...)`,
     not `sigma^2 alpha/d Tr(...)` (checked in Lean: `n` times the variance trace converges).
 11. Lemma 1: the conditions are `|f'(x*)| < 1` and `|f'(x*)| > 1`.
+13. (4.57): the integrand is `Z f_* f_y`, not `Z f_y` (follows from Price's theorem; checked on paper for the
+    integral over `y`).
 12. (6.20): the integrand is `Z f^2`; (6.24)-(6.25): the square is outside the expectation and there is a factor
     `1/rho^2` (checked on paper only).
 
@@ -94,6 +99,11 @@ Done:
   `IsGaussian.map_add_cos_smul_add_sin_smul` now uses as well.
 
 To do:
+- G5. `GaussianSmoothingPath.lean` (heat equation along a path) is the one-row case of
+  `GaussianPrice.lean`; it is kept because it allows Banach values and polynomial growth. The cos/sin interpolation of
+  `Interpolation/Covariance.lean` could be derived from `GaussianPrice.lean` for Gaussian vectors written as linear
+  images of standard ones; not done, since its statement is for abstract independent Gaussian families.
+- G6. `GaussianSmoothingLogDeriv.lean` assumes a bounded likelihood; exponential growth would suffice (no caller).
 - G1. Re-express the block iteration of `AMPRectangular.lean` through `AMPLinear.lean` (a selection matrix `Q`), and
   remove the parts of its proof that this makes redundant. This should also give the joint limit of the two chains.
 - G2. State `AMPLinear` for matrices with a finite column type (`Matrix (κ τ) (Fin τ) ℝ`) instead of `Fin (d τ)`, if a
@@ -114,6 +124,12 @@ Checked and kept:
   lemma, `FiniteMeasure.tendsto_integral_of_tendsto`; the Stieltjes transform of the Marchenko-Pastur law as a real
   integral is now public and used by the log-integral formula instead of being proved inside it.
 - `MoreauEnvelope.lean` is already stated on a Hilbert space, `RidgeSelfConsistent.lean` for a finite measure.
+
+Checked after L6-L8 and Exercise 4:
+- Price's theorem is stated for any finite Gaussian vector and family of matrices, not for a correlated pair.
+- The fixed point stability lemmas hold over any nontrivially normed field.
+- Joint convergence of integrals is stated for integrands with values in a normed space.
+- The classical limit of ridge regression holds for any square integrable rows (no Gaussianity).
 
 ## Findings from the duplicate search
 
