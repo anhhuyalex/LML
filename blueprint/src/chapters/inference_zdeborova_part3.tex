@@ -702,3 +702,23 @@ $\Sigma(f^*)=0$, as in (15.56)--(15.59). The notes' decomposition of $Z$ into Gi
 (15.43)--(15.46) and the identification of $\Psi$ with a replica computation (15.50)--(15.54)
 are heuristic and are not formalized.
 \end{remark}
+
+\section{Chapters 17 and 18: Perceptron and high-dimensional regression}
+
+\begin{remark}[Chapter~17]\label{rem:inference-zk:perceptron}
+The limit of $Z(\beta)$ as $\beta\to\infty$, the number of weight vectors with zero cost, is
+\texttt{tendsto\_sum\_exp\_neg\_mul\_atTop\_card\_filter\_eq\_zero}. The replica computation of
+the capacity of the binary perceptron is not rigorous (the notes state the value $0.83$ as a
+prediction) and is not formalized.
+\end{remark}
+
+\begin{remark}[Chapter~18]\label{rem:inference-zk:regression}
+Section~18.1 repeats Section~12.7; see Theorem~\ref{thm:inference-zk:ridge-state-evolution},
+including its corrections of (12.163)--(12.164). For a Gaussian design with more samples than
+parameters, the limit $E=\Delta/(\alpha-1)$ also follows without message passing: the mean
+squared error of least squares is $\Delta$ times the mean trace of the inverse Gram matrix,
+which is \texttt{LinearRegression.DoubleDescent.integral\_trace\_inv\_gram\_gaussianMatrix}.
+The representation (18.32)--(18.33) of correlated covariates is the block decomposition of the
+covariance by the Schur complement (Mathlib's \texttt{Matrix.fromBlocks\_eq\_of\_invertible\textsubscript{22}}).
+The message passing analysis of correlated covariates, (18.26)--(18.31), is not formalized.
+\end{remark}

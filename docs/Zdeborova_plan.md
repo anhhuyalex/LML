@@ -3426,13 +3426,16 @@ Kept, and why:
 - O: (16.70) (Barbier et al., cited), (16.73)--(16.74) unless the derivative identities are short.
 
 ### Chapter 17, perceptron (lines 8030--8146)
-- P the zero-temperature limit of `Z(beta)`; the noisy teacher posterior.
-- O: replica formula and capacity `0.83` (open, as the notes say), the phase values `1.245`, `1.493`.
+- Covered (blueprint `rem:inference-zk:perceptron`): the zero-temperature limit of `Z(beta)` is
+  `tendsto_sum_exp_neg_mul_atTop_card_filter_eq_zero`.
+- Not formalized: replica formula and capacity `0.83` (open, as the notes say), `1.245`, `1.493`.
 
 ### Chapter 18, high-dimensional regression (lines 8148--end)
-- R Section 18.1 = Section 12.7. P (18.24)--(18.28): change of variables for correlated covariates.
-- P exact finite-size mean squared error of least squares for a Gaussian design (`alpha > 1`),
-  which proves the `E = Delta / (alpha - 1)` limit; minimum-norm solution for `alpha < 1`.
+- Covered (blueprint `rem:inference-zk:regression`): Section 18.1 = Section 12.7; the `alpha > 1`
+  least squares limit follows from `integral_trace_inv_gram_gaussianMatrix`; (18.32)--(18.33) is
+  the Schur complement decomposition in Mathlib.
+- Not formalized: message passing for correlated covariates (18.26)--(18.31); the minimum-norm
+  solution for `alpha < 1` is still to be checked against the double descent files.
 
 Source errors checked by hand (details in the runner prompt): (11.26); the missing `beta^2` in (12.62);
 (12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).
