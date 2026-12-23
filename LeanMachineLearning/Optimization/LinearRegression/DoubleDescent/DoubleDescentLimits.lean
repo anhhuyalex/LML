@@ -337,13 +337,6 @@ theorem tendsto_ratio_of_ratios {a b c : ℕ → ℕ} {α β : ℝ} (hβ : β �
   simp only [Pi.div_apply]
   rw [div_div_div_cancel_right₀ this.ne']
 
-/-- A sequence of natural numbers whose ratio to a diverging one tends to a positive limit
-diverges (the `ℕ`-valued form of `tendsto_atTop_of_tendsto_ratio_pos`). -/
-theorem tendsto_atTop_of_ratio {a c : ℕ → ℕ} {α : ℝ} (hα : 0 < α) (hc : Tendsto c atTop atTop)
-    (ha : Tendsto (fun k => (a k : ℝ) / (c k : ℝ)) atTop (𝓝 α)) : Tendsto a atTop atTop :=
-  tendsto_natCast_atTop_iff.1 (tendsto_atTop_of_tendsto_ratio_pos hα (fun k => (a k : ℝ))
-    (fun k => (c k : ℝ)) ha (tendsto_natCast_atTop_atTop.comp hc))
-
 /-- `a_k / b_k → α < 1` forces `a_k < b_k` eventually. -/
 theorem eventually_lt_of_ratio {a b : ℕ → ℕ} {α : ℝ} (hα : α < 1)
     (h : Tendsto (fun k => (a k : ℝ) / (b k : ℝ)) atTop (𝓝 α)) (hb : ∀ᶠ k in atTop, 0 < b k) :
@@ -459,8 +452,10 @@ private theorem tendsto_measure_totalRisk_deviation_of_ambient
         {x | ε ≤ |conditionalRisk σ_sq (θ k) (Matrix.of x.1) (Matrix.of x.2) -
           asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ|}) atTop (𝓝 0) := by
   have hmpos : ∀ᶠ k in atTop, 0 < mm k := hmm.eventually_gt_atTop 0
-  have hn0top : Tendsto n0 atTop atTop := tendsto_atTop_of_ratio hγ0 hmm hγ'
-  have hnntop : Tendsto nn atTop atTop := tendsto_atTop_of_ratio hδ0 hmm hδ'
+  have hn0top : Tendsto n0 atTop atTop := tendsto_natCast_atTop_iff.1
+    ((tendsto_natCast_atTop_atTop.comp hmm).num hγ0 hγ')
+  have hnntop : Tendsto nn atTop atTop := tendsto_natCast_atTop_iff.1
+    ((tendsto_natCast_atTop_atTop.comp hmm).num hδ0 hδ')
   have hn0pos : ∀ᶠ k in atTop, 0 < n0 k := hn0top.eventually_gt_atTop 0
   have hnnpos : ∀ᶠ k in atTop, 0 < nn k := hnntop.eventually_gt_atTop 0
   have e : asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ = σ_sq * (γ / (1 - γ)) := by
@@ -517,8 +512,10 @@ theorem double_descent_total_risk_convergence {mm nn n0 : ℕ → ℕ} {γ δ ρ
         {x | ε ≤ |conditionalRisk σ_sq (θ k) (Matrix.of x.1) (Matrix.of x.2) -
           asymptoticTotalRiskOfLinearEstimator σ_sq ρ γ δ|}) atTop (𝓝 0) := by
   have hmpos : ∀ᶠ k in atTop, 0 < mm k := hmm.eventually_gt_atTop 0
-  have hn0top : Tendsto n0 atTop atTop := tendsto_atTop_of_ratio hγ0 hmm hγ'
-  have hnntop : Tendsto nn atTop atTop := tendsto_atTop_of_ratio hδ0 hmm hδ'
+  have hn0top : Tendsto n0 atTop atTop := tendsto_natCast_atTop_iff.1
+    ((tendsto_natCast_atTop_atTop.comp hmm).num hγ0 hγ')
+  have hnntop : Tendsto nn atTop atTop := tendsto_natCast_atTop_iff.1
+    ((tendsto_natCast_atTop_atTop.comp hmm).num hδ0 hδ')
   have hn0pos : ∀ᶠ k in atTop, 0 < n0 k := hn0top.eventually_gt_atTop 0
   have hnnpos : ∀ᶠ k in atTop, 0 < nn k := hnntop.eventually_gt_atTop 0
   rcases hdom with h | ⟨hγ1, hγδ⟩ | ⟨hγ1, hδ1⟩

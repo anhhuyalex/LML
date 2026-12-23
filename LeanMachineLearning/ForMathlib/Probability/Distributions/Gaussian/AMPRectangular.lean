@@ -244,15 +244,6 @@ private theorem ae_block_label {ι κ : Type*} [Fintype ι] [Fintype κ] :
         (ae_fst_rectAmpBlockLaw μu μv _)
   exact Measure.quasiMeasurePreserving_fst.ae hpi
 
-/-- If the second dimension grows proportionally to the first one, it tends to infinity. -/
-private theorem tendsto_atTop_of_tendsto_natCast_div {α : ℝ} (hα : 0 < α) {n m : ℕ → ℕ}
-    (hn : Tendsto n atTop atTop) (hmn : Tendsto (fun N => (m N : ℝ) / n N) atTop (𝓝 α)) :
-    Tendsto m atTop atTop := by
-  refine tendsto_natCast_atTop_iff.1 ((hmn.pos_mul_atTop hα
-    (tendsto_natCast_atTop_atTop.comp hn)).congr' ?_)
-  filter_upwards [hn.eventually_gt_atTop 0] with N hN
-  exact div_mul_cancel₀ _ (by positivity)
-
 /-- State evolution for the symmetric iteration of the chain that is active on the block `a` at
 step `k`, for test functions supported on that block. -/
 private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α) {n m : ℕ → ℕ}
@@ -272,7 +263,8 @@ private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α) {n m : ℕ 
         (bif a then α else 1) / (1 + α) * ∫ q, ψ (e.1 * q.1 + e.2 * q.2, q.1)
           ∂(bif a then μv else μu).prod (gaussianReal 0 1)|}) atTop (𝓝 0) := by
   have hnpos : ∀ᶠ N in atTop, 0 < n N := hn.eventually_gt_atTop 0
-  have hm := tendsto_atTop_of_tendsto_natCast_div hα hn hmn
+  have hm : Tendsto m atTop atTop := tendsto_natCast_atTop_iff.1
+    ((tendsto_natCast_atTop_atTop.comp hn).num hα hmn)
   have hr : Tendsto (fun N => (Fintype.card (Fin (n N) ⊕ Fin (m N)) : ℝ) /
       Fintype.card (Fin (n N))) atTop (𝓝 (1 + α)) := by
     refine (hmn.const_add 1).congr' ?_

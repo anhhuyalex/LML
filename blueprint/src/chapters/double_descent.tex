@@ -793,11 +793,11 @@ $XSZ^\dagger=ZZ^\dagger=I_m$, so $P_X M=X^\top(XX^\top)^{-1}(X S Z^\dagger)=X^\t
 \end{proof}
 
 \begin{lemma}[Ratio limits beyond the threshold]\label{lem:dd:ratioLimits}
-  \lean{LinearRegression.DoubleDescent.tendsto_atTop_of_tendsto_ratio_pos,
+  \lean{Filter.Tendsto.num,
         LinearRegression.DoubleDescent.tendsto_ratio_div_sub_sub_one}
   \leanok
 Let $b_k/m_k\to c>1$ and $m_k\to\infty$. Then $b_k\to\infty$ and $m_k/(b_k-m_k-1)\to(c-1)^{-1}$.
-In Lean the first claim holds for any $c>0$, for real sequences along any filter.
+The first claim is Mathlib's and holds for any $c>0$.
 \end{lemma}
 
 \begin{proof}
@@ -1835,7 +1835,7 @@ No hypothesis on $\theta_k$ is needed, because the ambient estimator is unbiased
 
 \begin{lemma}[Ratio bookkeeping for the global theorem]\label{lem:dd:globalRatios}
   \lean{LinearRegression.DoubleDescent.tendsto_ratio_of_ratios,
-        LinearRegression.DoubleDescent.tendsto_atTop_of_ratio,
+        Filter.Tendsto.num,
         LinearRegression.DoubleDescent.eventually_lt_of_ratio,
         LinearRegression.DoubleDescent.eventually_gt_of_ratio}
   \leanok
