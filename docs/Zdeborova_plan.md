@@ -3197,6 +3197,21 @@ when the label type is finite. The finite rescaling proof uses `normalizeWeights
 again and only requires a nonzero scale when there is an edge. Use the existing general
 posterior identities for the remaining finite-size overlap calculations.
 
+Before the non-edge error bound, clean up the search hits for “absolute difference between two
+finite products of factors in the unit interval bounded by sum of absolute differences of the
+factors” and “quadratic bound for exp negative x minus one plus x for nonnegative real x”.
+
+- [ ] Replace LML's real common-bound `Finset.abs_prod_sub_prod_le_pow_mul_sum` with the pinned
+  `TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub` in MonomialPerturbation,
+  QuenchedProductConcentration, ReplicaSiteExponentialMoment and the blueprint. Keep the
+  distinct per-coordinate bound and test weakening `NormedCommRing` to `SeminormedCommRing`.
+- [ ] Replace `Real.exp_neg_le_one_sub_add_sq_div_two` with the pinned
+  `Real.exp_le_one_add_add_sq_div_two_of_nonpos` at both row-sum negative-moment callers.
+- [ ] Derive the heterogeneous finite-product error from these APIs. For terms
+  `x_i ∈ [0, 1]`, the difference between `∏ (1 - x_i)` and `exp (-∑ x_i)` is at most
+  `∑ x_i^2 / 2`. The graph approximation also needs the bounds for excluding edges and
+  replacing incoming messages in the field.
+
 Chapter 10 quality pass.
 
 - checked — Q1. Mathlib's binomial graph is homogeneous. Its Bernoulli and product measure
@@ -3221,6 +3236,15 @@ diagonal formula `MeasureTheory.Measure.prod_real_diagonal` avoids creating an i
 The selected-label formula follows from `compProd_posterior_eq_map_swap` and the sections of
 the measurable agreement event. The maximum over permutations in (10.9) needs its own argument
 before it can pass through posterior averaging.
+
+Verification of this batch. The six changed Lean modules built in an isolated output tree,
+passed the Batteries lint driver, and the new mathematical declarations use only `propext`,
+`Classical.choice` and `Quot.sound`. Import-list and blueprint dependency checks passed.
+The full blueprint rendered after making the perceptron chapter's alpha heading safe in
+PDF bookmarks. The final Chapter 10 excerpt rendered with the variance citation. The
+repository-wide Lake build and compiled declaration registry check are pending. The book
+suite still has the documented Node 26 navigation failure. The same navigation tests passed
+in a temporary CommonJS directory.
 
 ### Chapter 11, the spin glass game (lines 5255--5568)
 - P (11.1)--(11.3): the posterior is the Ising model, `p = 1 / (1 + e^{2 beta})`.

@@ -5547,9 +5547,9 @@ Let $K_1$ be the constant of Lemma~\ref{lem:sg-tal:convex-site-moment-fixed}, $c
 \end{remark}
 
 \begin{lemma}[Model-free: perturbation of a finite product of bounded elements of a normed ring]\label{lem:sg-tal:convex-product-perturbation}
-  \lean{Finset.norm_prod_sub_prod_le_sum_prod_erase_mul, Finset.abs_prod_sub_prod_le_pow_mul_sum}
+  \lean{Finset.norm_prod_sub_prod_le_sum_prod_erase_mul, TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub}
   \leanok
-Let $R$ be a normed commutative ring, $s$ a finite set, $a_i,b_i\in R$ and $B_i\in\mathbb R$ with $\|a_i\|,\|b_i\|\le B_i$ for $i\in s$. Then
+Let $R$ be a seminormed commutative ring, $s$ a finite set, $a_i,b_i\in R$ and $B_i\in\mathbb R$ with $\|a_i\|,\|b_i\|\le B_i$ for $i\in s$. Then
 $\bigl\|\prod_sa_i-\prod_sb_i\bigr\|\le\sum_{l\in s}\bigl(\prod_{m\in s\setminus\{l\}}B_m\bigr)\|a_l-b_l\|$.
 In particular, for $R=\mathbb R$ and a common bound $B_i=D$: $\bigl|\prod_sa_i-\prod_sb_i\bigr|\le D^{|s|-1}\sum_s|a_i-b_i|$.
 \end{lemma}

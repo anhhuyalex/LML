@@ -55,7 +55,9 @@ private lemma le_integral_one_sub_exp {γ b t : ℝ} (hγ : 0 < γ) (hb : 0 ≤ 
       ∫ x in (0 : ℝ)..b, (1 - exp (-(t * exp (-(γ * x))))) := by
   have hpt (x : ℝ) : t * exp (-(γ * x)) - t ^ 2 / 2 * exp (-(2 * γ * x)) ≤
       1 - exp (-(t * exp (-(γ * x)))) := by
-    have h := Real.exp_neg_le_one_sub_add_sq_div_two (by positivity : 0 ≤ t * exp (-(γ * x)))
+    have h := Real.exp_le_one_add_add_sq_div_two_of_nonpos
+      (x := -(t * exp (-(γ * x)))) (by positivity)
+    rw [neg_sq] at h
     rw [mul_pow, ← exp_natCast_mul,
       show ((2 : ℕ) : ℝ) * -(γ * x) = -(2 * γ * x) by push_cast; ring] at h
     linarith
@@ -111,7 +113,7 @@ private lemma integral_exp_neg_mul_weightLaw_le_of_one_le {γ t : ℝ} (hγ : 0 
         calc 1 = t * exp (-(γ * s)) := by rw [hγs, exp_neg, exp_log ht0, mul_inv_cancel₀ ht0.ne']
           _ ≤ t * exp (-(γ * x)) := by gcongr; exact hx.2
       linarith [(exp_le_exp.2 (neg_le_neg hz)).trans
-        (Real.exp_neg_le_one_sub_add_sq_div_two zero_le_one)]
+        (Real.exp_le_one_add_add_sq_div_two_of_nonpos (neg_nonpos.mpr zero_le_one))]
   have h2 : (3 / 4 - t * exp (-γ)) / γ ≤ ∫ x in s..1, (1 - exp (-(t * exp (-(γ * x))))) := by
     have h := le_integral_one_sub_exp hγ (sub_nonneg.2 hs1) zero_le_one
     have he (x : ℝ) : t * exp (-(γ * x)) = exp (-(γ * (x - s))) := by
