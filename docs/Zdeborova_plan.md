@@ -3362,8 +3362,11 @@ Not formalized, and why: the continuation `n -> 0` and the RS/1RSB ansatz (15.21
 (15.63)--(15.65) are not proofs, and their conclusions for the REM are (15.11)--(15.12) and the
 participation ratio above. (15.66) needs the Poisson--Dirichlet limit of the Gibbs weights.
 
-Open: the complexity and Legendre transform relations (15.43)--(15.59), Exercise 15.1 part 4,
-the denoising part of 15.3, almost sure convergence.
+(15.43)--(15.59): (15.49) and differentiability of the potential are the existing envelope theorems
+of `UniqueMaximizerEnvelope.lean` with slope `l f = f` (blueprint
+`rem:inference-zk:rem-complexity`); no new Lean. The decomposition into states is heuristic.
+
+Open: Exercise 15.1 part 4, the denoising part of 15.3, almost sure convergence.
 
 Second Chapter 15 audit (Octo, scope `repo:anhhuyalex/LML`, revision `a9ec7771`): derivative of
 limits of convex functions; integer moments of a Gaussian partition function; participation ratio
