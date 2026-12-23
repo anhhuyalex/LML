@@ -82,7 +82,9 @@ participation ratio (`Gaussian/IidParticipation.lean`).
 Chapter 11 is done (`GraphicalModel/NoisyParity.lean`).
 (12.161)–(12.168) are done (`LinearRegression/RidgeStateEvolution.lean`).
 Chapter 13 is done (`PiHitting.lean`, coverage probability).
-The strongest targets: Exercise 14.1(c), the rest of Chapter 12, Chapters 16–18.
+Chapters 16–18 are mapped or done (`Gaussian/QuadraticReweighting.lean`).
+Still open: Exercise 14.1(a),(c), Exercise 15.1 part 4, the perceptron output function (16.29),
+and in Chapter 12 the joint state evolution (12.15), (12.48) and the items listed in the plan.
 Theorem 17 should follow from `tendsto_measureReal_ampField_goeAction` at zero spike. The joint state evolution of
 two iterates (12.15), (12.48) is not in that theorem and is the largest open proof.
 

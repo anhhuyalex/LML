@@ -3420,10 +3420,14 @@ Kept, and why:
   has the same joint law.
 
 ### Chapter 16, linear estimation (lines 7479--8028)
-- P (16.10) identity, (16.14), AWGN and binary and perceptron output/input functions, the
-  Gauss--Bernoulli denoiser (16.25), soft threshold (16.84)--(16.89).
-- P (16.55)--(16.63): the algebra of the r-BP to G-AMP reduction, as exact identities.
-- O: (16.70) (Barbier et al., cited), (16.73)--(16.74) unless the derivative identities are short.
+- Done: (16.25) `gaussBernoulli_posteriorMean`, from the reweighting identity
+  `integral_mul_exp_neg_sq_gaussianReal` (`Gaussian/QuadraticReweighting.lean`, blueprint
+  `thm:inference-zk:gauss-bernoulli`).
+- Covered (blueprint `rem:inference-zk:linear-estimation`): (16.10), (16.14) by
+  `hasDerivAt_integral_tilted_mul_self`; soft threshold (16.84)--(16.89); binary input (16.31).
+- Errata: (16.58) and (16.67) need `Sigma_i`, not its inverse, in front of the sum.
+- Not formalized: the r-BP and G-AMP derivation (16.4)--(16.63) (uncontrolled expansions),
+  (16.70) (cited), the perceptron output function (16.29) is still open.
 
 ### Chapter 17, perceptron (lines 8030--8146)
 - Covered (blueprint `rem:inference-zk:perceptron`): the zero-temperature limit of `Z(beta)` is
@@ -3437,7 +3441,7 @@ Kept, and why:
 - Not formalized: message passing for correlated covariates (18.26)--(18.31); the minimum-norm
   solution for `alpha < 1` is still to be checked against the double descent files.
 
-Source errors checked by hand (details in the runner prompt): (11.26); the missing `beta^2` in (12.62);
+Source errors checked by hand (details in the runner prompt): (16.58), (16.67); (11.26); the missing `beta^2` in (12.62);
 (12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).
 
 ### Duplicates and generalizations in the Chapter 10 code (23 December 2026)

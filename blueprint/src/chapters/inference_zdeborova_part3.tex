@@ -703,6 +703,44 @@ $\Sigma(f^*)=0$, as in (15.56)--(15.59). The notes' decomposition of $Z$ into Gi
 are heuristic and are not formalized.
 \end{remark}
 
+\section{Chapter 16: Linear estimation}
+
+\begin{theorem}[The Gauss--Bernoulli input function, (16.25)]
+\label{thm:inference-zk:gauss-bernoulli}
+  \lean{ProbabilityTheory.gaussianPDFReal_mul_exp_neg_sq,
+        ProbabilityTheory.integral_mul_exp_neg_sq_gaussianReal,
+        ProbabilityTheory.gaussBernoulli_posteriorMean}
+  \leanok
+\zksource{Chapter 16, Section~16.2, (16.14) and (16.25)}
+Let $v>0$ and $S>0$, and write $m'=(mS+Tv)/(S+v)$, $v'=Sv/(S+v)$ and
+$w=\sqrt{S/(S+v)}\,e^{-(T-m)^2/(2(S+v))}$. For every $f$,
+\[
+ \int f(x)\,e^{-(x-T)^2/(2S)}\,\mathcal N_{m,v}(dx)=w\int f\,d\mathcal N_{m',v'}.
+\]
+Hence under the prior $(1-\rho)\delta_0+\rho\,\mathcal N(m,v)$, $0\le\rho\le1$, the posterior
+mean of $x$ given the observation $T$ in Gaussian noise of variance $S$ is
+\[
+ \frac{\rho\,w\,m'}{(1-\rho)e^{-T^2/(2S)}+\rho\,w}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Complete the square: the product of the two Gaussian densities is $w$ times the density of
+$\mathcal N(m',v')$. The atom at zero contributes to the normalisation only.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, Chapter~16]\label{rem:inference-zk:linear-estimation}
+The identity (16.10) and the variance formula (16.14) say that the derivative of a tilted mean
+is the tilted variance,
+\texttt{ProbabilityTheory.hasDerivAt\_integral\_tilted\_mul\_self}. The soft threshold
+(16.84)--(16.89) is \texttt{forall\_mul\_abs\_add\_le\_iff\_eq\_softThreshold}, and the binary
+input function (16.31) is the posterior mean of a Rademacher signal. In (16.58) and (16.67) the
+factor multiplying the sum must be $\Sigma_i$, not $\Sigma_i^{-1}$; with it, (16.58)--(16.59)
+is elementary algebra. The derivation of relaxed and generalized message passing
+(16.4)--(16.63) rests on uncontrolled expansions and is not formalized, and (16.70) is cited
+by the notes from the literature.
+\end{remark}
+
 \section{Chapters 17 and 18: Perceptron and high-dimensional regression}
 
 \begin{remark}[Chapter~17]\label{rem:inference-zk:perceptron}
