@@ -202,7 +202,8 @@ private theorem variance_log_sum_exp_le_of_centered [Nonempty α] {Ω : Type*} [
     rw [← real_inner_self_eq_norm_sq, ← hcov a a]
     simpa [sq] using hv a
   have hlaw := map_eq_of_integral_mul_eq (X := g) (Y := fun a (x : EuclideanSpace ℝ α) => ⟪u a, x⟫)
-    hg (hasGaussianLaw_inner_family_stdGaussian u) h0 (fun a => integral_inner_stdGaussian _)
+    hg (hasGaussianLaw_inner_family_stdGaussian u) h0
+    (fun a => integral_strongDual_stdGaussian (innerSL ℝ _))
     (fun a b => by rw [hcov a b, integral_inner_mul_inner_stdGaussian])
   set Fv : (α → ℝ) → ℝ := fun z => Real.log (∑ a, Real.exp (z a + h a)) with hFv
   have hFm : Measurable Fv := by
@@ -269,7 +270,7 @@ theorem integral_abs_log_sum_exp_sub_le_sqrt_of_hasGaussianLaw [Nonempty α] {Ω
     ∫ ω, |Real.log (∑ a, Real.exp (g a ω + h a)) -
       ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P| ∂P ≤ √v :=
   have := hg.isProbabilityMeasure
-  (integral_abs_sub_integral_le_sqrt_variance (hg.memLp_log_sum_exp h)).trans
+  (TauCeti.integral_abs_sub_integral_le_sqrt_variance (hg.memLp_log_sum_exp h)).trans
     (Real.sqrt_le_sqrt (variance_log_sum_exp_le_of_hasGaussianLaw hg hv h))
 
 /-- The mean square deviation of the rescaled free energy `c log ∑ₐ exp (g a)` of a Gaussian field

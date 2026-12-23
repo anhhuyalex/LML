@@ -89,7 +89,7 @@ theorem integral_integral_pi_interp_tilted_comp_perm {R : Type*} [Fintype R] {N 
     (hmat.prod (MeasurePreserving.id _)).prod hcol
   have hspinmp : MeasurePreserving (fun (σ : Fin (N + 1) → ℤˣ) i => σ (pm i))
       (Measure.count : Measure (Fin (N + 1) → ℤˣ)) Measure.count :=
-    measurePreserving_count_equiv (Equiv.arrowCongr pm.symm (Equiv.refl ℤˣ))
+    (Equiv.arrowCongr pm.symm (Equiv.refl ℤˣ)).measurePreserving_count
   have hbase : MeasurePreserving (fun x : InterpState N M => ((fun i => x.1 (pm i), x.2) :
       InterpState N M)) (interpBase N M) (interpBase N M) :=
     hspinmp.prod (MeasurePreserving.id _)

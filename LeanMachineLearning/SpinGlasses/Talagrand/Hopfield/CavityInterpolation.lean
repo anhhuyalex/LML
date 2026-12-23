@@ -1088,7 +1088,7 @@ theorem hasDerivAt_integral_gaussianReal_integral_pi_hopfieldCavityPath {R : Typ
       ring
     rw [e]
     exact ((integrable_const _).add (integrable_abs_id_gaussianReal.const_mul _)).add
-      ((integrable_pow_gaussianReal 0 1 2).const_mul _)
+      ((TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul _)
   have hmeas : ∀ t', AEStronglyMeasurable (fun z => ∫ y, Ψ t' z y ∂(Measure.pi fun _ => P t' z))
       (gaussianReal 0 1) := fun t' =>
     (hc.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable

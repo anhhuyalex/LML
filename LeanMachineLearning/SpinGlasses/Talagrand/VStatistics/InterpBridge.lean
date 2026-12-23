@@ -69,7 +69,7 @@ theorem map_snoc_extSpin {N : ℕ} (b : Fin (N + 1) → ℝ) :
   rw [h1]
   have h2 := map_equiv_withDensity (μ := (Measure.count : Measure (PerceptronSpin N))) (e := e) hf
   have hmp : MeasurePreserving e (Measure.count : Measure (PerceptronSpin N)) Measure.count :=
-    measurePreserving_count_equiv e.toEquiv
+    e.toEquiv.measurePreserving_count
   rw [h2, hmp.map_eq]
   congr 1
   funext τ

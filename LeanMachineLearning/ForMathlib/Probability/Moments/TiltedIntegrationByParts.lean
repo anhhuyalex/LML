@@ -88,7 +88,7 @@ theorem sq_integral_lineDeriv_le_variance_mul_integral_sq
     simp only [mul_comm (G _), ← smul_eq_mul (a := S _)]
     exact integral_lineDeriv_tilted_neg_eq_integral_smul (fun x _ => hH x) hg' hZ
       (hGc.integrable one_le_two) hdi (hS2.integrable_mul hGc)
-  have hsq := sq_integral_mul_le_integral_sq_mul_integral_sq hGc hS2
+  have hsq := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hGc hS2
   rw [← he] at hsq
   exact (variance_eq_integral hg2.aemeasurable).symm ▸ hsq
 

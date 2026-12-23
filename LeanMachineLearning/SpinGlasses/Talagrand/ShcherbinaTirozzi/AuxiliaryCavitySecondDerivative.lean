@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingDerivatives
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksWeightedBound
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapSharpRate
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityMarked
 
@@ -199,7 +200,7 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_le
       coeff * (K_pow * (A ^ 2 * B_cov)) := hWeighted hMarks_here hCov'
   have hDeriv : iteratedDeriv 2 (J₀ f d) v₀ =
       A⁻¹ ^ 2 * iteratedDeriv 2 (J f d) w₀ := by
-    rw [hlocal.iteratedDeriv_eq 2, iteratedDeriv_comp_mul_left]
+    rw [hlocal.iteratedDeriv_eq 2, TauCeti.iteratedDeriv_comp_mul_left]
     exact smul_eq_mul _ _
   have hA₂ : 0 ≤ A⁻¹ ^ 2 := sq_nonneg _
   have hCancel : A⁻¹ ^ 2 * (A ^ 2 * B_cov) = B_cov := by

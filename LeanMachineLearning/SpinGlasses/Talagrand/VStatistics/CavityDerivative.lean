@@ -162,7 +162,7 @@ theorem abs_cavityFieldDeriv_le (J : Finset (Fin M)) (t q s : ℝ) (ω : SmartPa
       refine (abs_add_le _ _).trans (le_of_eq ?_)
       rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
         abs_of_nonneg (Real.sqrt_nonneg _)]
-    exact (Real.abs_neg_sin_mul_add_cos_mul_le _ _ s).trans
+    exact (TauCeti.abs_neg_sin_mul_add_cos_mul_le s _ _).trans
       ((add_le_add hS hθ).trans_eq (by ring))
   · rw [abs_zero]
     positivity

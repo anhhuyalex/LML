@@ -222,8 +222,9 @@ theorem condExp_comp_ae_eq_compl_of_identDistrib [IsFiniteMeasure P] {T : Type*}
         fun_prop
       simpa only [Function.comp_def, ht] using hid.comp hu)
   rw [Subtype.range_val, hr] at key
-  exact condExp_ae_eq_of_le_of_le (biSup_mono hC) (biSup_mono hCt)
-    (iSup₂_le fun c _ => (hs c).comap_le) key
+  have hle : ⨆ c ∈ ({t}ᶜ : Set T), mE.comap (s c) ≤ mΩ := iSup₂_le fun c _ => (hs c).comap_le
+  exact (TauCeti.MeasureTheory.condExp_ae_eq_of_le_of_le (biSup_mono hC) (biSup_mono hCt) hle
+    key.symm).trans key
 
 /-- **The common core of Eqs. (1.88) and (1.94) of [Panchenko, 2013, §1.4]: conditional independence
 from invariance in law.** Let `(s c)_c` be a family of random variables with values in any

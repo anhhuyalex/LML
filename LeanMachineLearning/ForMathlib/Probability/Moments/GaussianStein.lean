@@ -12,6 +12,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # Stein's lemma (Gaussian integration by parts)
@@ -86,24 +88,6 @@ theorem hasDerivAt_gaussianPDFReal_zero {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
   convert h2 using 1
   field_simp
 
-/-- Integrability against a nondegenerate Gaussian is integrability of the density-weighted
-function against Lebesgue measure. -/
-theorem integrable_gaussianReal_iff_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {μ : ℝ} {v : ℝ≥0}
-    (hv : v ≠ 0) {f : ℝ → E} :
-    Integrable f (gaussianReal μ v) ↔ Integrable (fun x => gaussianPDFReal μ v x • f x) := by
-  rw [gaussianReal_of_var_ne_zero _ hv,
-    integrable_withDensity_iff_integrable_smul' (measurable_gaussianPDF μ v)
-      (ae_of_all _ fun _ => gaussianPDF_lt_top)]
-  simp [toReal_gaussianPDF]
-
-/-- Polynomials are integrable against a real Gaussian. -/
-theorem integrable_pow_gaussianReal (m : ℝ) (v : ℝ≥0) (k : ℕ) :
-    Integrable (fun x : ℝ => x ^ k) (gaussianReal m v) := by
-  have h := (memLp_id_gaussianReal (μ := m) (v := v) k).integrable_norm_pow'
-  refine Integrable.mono' (by simpa using h) (by fun_prop) (Eventually.of_forall fun x => ?_)
-  simp
-
 /-- **Stein's lemma for vector-valued functions:** for `g ~ 𝒩(0, v)` and `F` with values in a
 real normed space, differentiable with `g • F(g)` and `F'(g)` integrable,
 `𝔼[g • F(g)] = v • 𝔼[F'(g)]`.  The case `v = 0` is trivial, and for `v ≠ 0` it is integration by
@@ -125,7 +109,8 @@ theorem integral_id_smul_gaussianReal_eq {E : Type*} [NormedAddCommGroup E] [Nor
     exact integrable_of_integrable_id_smul hFc.aestronglyMeasurable hC hxF
   have hv' : (v : ℝ) ≠ 0 := by exact_mod_cast hv
   have hpd := hasDerivAt_gaussianPDFReal_zero hv
-  rw [integrable_gaussianReal_iff_smul hv] at hxF hF' hFi
+  rw [TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv]
+    at hxF hF' hFi
   have h1 : Integrable (fun x => (-(x / v) * gaussianPDFReal 0 v x) • F x) := by
     refine (hxF.smul (-(v : ℝ)⁻¹)).congr (ae_of_all _ fun x => ?_)
     simp only [Pi.smul_apply, smul_smul]
@@ -166,8 +151,8 @@ theorem integral_pow_add_two_gaussianReal_zero (v : ℝ≥0) (k : ℕ) :
       (v : ℝ) * (k + 1 : ℝ) * ∫ x : ℝ, x ^ k ∂(gaussianReal 0 v) := by
   have h := integral_id_smul_gaussianReal_eq v (F := fun x : ℝ => x ^ (k + 1))
     (F' := fun x => (k + 1 : ℝ) * x ^ k) (fun x => by simpa using hasDerivAt_pow (k + 1) x)
-    (by simpa [pow_succ'] using integrable_pow_gaussianReal 0 v (k + 2))
-    ((integrable_pow_gaussianReal 0 v k).const_mul _)
+    (by simpa [pow_succ'] using TauCeti.integrable_pow_gaussianReal 0 v (k + 2))
+    ((TauCeti.integrable_pow_gaussianReal 0 v k).const_mul _)
   simp only [integral_const_mul] at h
   simpa [pow_succ', mul_assoc] using h
 
@@ -317,7 +302,7 @@ theorem integral_id_smul_gaussianReal_eq_of_norm_deriv_le {E : Type*} [NormedAdd
     linarith [norm_le_norm_add_norm_sub' (F x) (F 0), norm_sub_rev (F x) (F 0)]
   refine integral_id_smul_gaussianReal_eq v hF ?_ ?_
   · refine (((integrable_abs_id_gaussianReal (m := 0) (v := v)).mul_const ‖F 0‖).add
-      ((integrable_pow_gaussianReal 0 v 2).const_mul C')).mono'
+      ((TauCeti.integrable_pow_gaussianReal 0 v 2).const_mul C')).mono'
       (continuous_id.smul hFc).aestronglyMeasurable (ae_of_all _ fun x => ?_)
     rw [norm_smul, Real.norm_eq_abs]
     calc |x| * ‖F x‖ ≤ |x| * (‖F 0‖ + C' * |x|) := by gcongr; exact hlin x

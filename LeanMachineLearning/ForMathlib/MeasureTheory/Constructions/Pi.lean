@@ -11,13 +11,14 @@ public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.Independence.InfinitePi
 public import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Constructions.Pi
+public import TauCeti.MeasureTheory.Measure.Count.Basic
 public import TauCeti.MeasureTheory.Measure.Prod
 
 /-! # Measure-preserving bijections; regrouping products and triples of coordinates
 
 * `measurePreserving_of_forall_measure_singleton_eq`: on countable discrete spaces, a bijection
-  that matches point masses is measure preserving; `measurePreserving_count_equiv` is the case of
-  counting measures.
+  that matches point masses is measure preserving
+  (`Equiv.measurePreserving_count` in Tau Ceti is the case of counting measures).
 * `measurePreserving_pi_comp_injective`: the marginal of a finite product of identical
   probability measures along an injection of the index sets (the i.i.d. case of Statlib's
   `Measure.pi_map_comp_of_injective`, re-exported here).
@@ -48,13 +49,6 @@ theorem measurePreserving_of_forall_measure_singleton_eq {α β : Type*} [Measur
     ext x
     simp [Equiv.eq_symm_apply]
   rw [this, ← h (e.symm b), Equiv.apply_symm_apply]
-
-/-- **Bijections preserve the counting measure** on a countable space with measurable
-singletons. -/
-theorem measurePreserving_count_equiv {α β : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] [Countable α] [MeasurableSpace β] [MeasurableSingletonClass β]
-    [Countable β] (e : α ≃ β) : MeasurePreserving e Measure.count Measure.count :=
-  measurePreserving_of_forall_measure_singleton_eq e _ _ fun x => by simp
 
 /-- A finite product of counting measures is the counting measure on the product space. -/
 theorem Measure.pi_count {ι : Type*} [Fintype ι] {X : ι → Type*}
@@ -96,15 +90,6 @@ theorem Measure.map_apply_eq_of_map_eq_pi {Ω ι : Type*} [MeasurableSpace Ω] [
   rw [show (fun ω => z ω i) = (fun x : ∀ i, X i => x i) ∘ z from rfl,
     ← Measure.map_map (measurable_pi_apply i) hz, hl]
   exact (measurePreserving_eval μ i).map_eq
-
-/-- A triple of coordinates of an i.i.d. vector `Fin 3 → α` is a product measure. -/
-theorem measurePreserving_finThreeArrow {α : Type*} {m : MeasurableSpace α} (μ : Measure α)
-    [SigmaFinite μ] :
-    MeasurePreserving (fun y : Fin 3 → α => (y 0, y 1, y 2)) (Measure.pi fun _ => μ)
-      (μ.prod (μ.prod μ)) := by
-  have h1 := measurePreserving_piFinSuccAbove (fun _ : Fin 3 => μ) 0
-  have h2 := (MeasurePreserving.id μ).prod (measurePreserving_finTwoArrow μ)
-  exact h2.comp h1
 
 /-- Regrouping `((w, u), (v, x)) ↦ ((w, (u, v)), x)` preserves product measures. -/
 theorem measurePreserving_prod_regroup {W U V X : Type*} {mW : MeasurableSpace W}

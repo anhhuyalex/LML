@@ -448,7 +448,7 @@ theorem integral_abs_integral_log_tsum_fullLeafEnergy_sub_le (hN : N ≠ 0) {ζ 
         cascadeLaw(ζ)]) := by
   have hmem := (ae_memLp_two_and_memLp_two_integral_prod_right
     (memLp_two_cascade_log_tsum_fullLeafEnergy hN hζ0 hζ1 hmono hf hC h0 hm hb hb0 hu ht)).2
-  refine (integral_abs_sub_integral_le_sqrt_variance hmem).trans ?_
+  refine (TauCeti.integral_abs_sub_integral_le_sqrt_variance hmem).trans ?_
   refine (Real.sqrt_le_sqrt (variance_integral_log_tsum_fullLeafEnergy_le hN hζ0 hζ1 hmono hf hC
     h0 hm hb hb0 hu ht)).trans_eq ?_
   rw [Real.sqrt_mul' _ (variance_nonneg _ _), show (4 : ℝ) = 2 ^ 2 by norm_num,

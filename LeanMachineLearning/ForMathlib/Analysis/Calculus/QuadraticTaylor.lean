@@ -78,21 +78,6 @@ theorem isLittleO_sub_taylor_two_of_hasFDerivWithinAt {f : F → E} {f' : F → 
     simpa [g', pow_one] using hasFDerivWithinAt_iff_isLittleO.1 hf'
   simpa [g, hg₀] using hs.isLittleO_pow_succ hx₀ hderiv hg'
 
-/-- **Neighborhood form** of `isLittleO_sub_taylor_two_of_hasFDerivWithinAt`: if `f` has Fréchet
-derivative `f' x` near `x₀` and `f'` has symmetric Fréchet derivative `f''` at `x₀`, then
-`f x - f x₀ - f' x₀ (x - x₀) - (1 / 2 : ℝ) • f'' (x - x₀) (x - x₀) = o(‖x - x₀‖ ^ 2)`
-along `𝓝 x₀`. -/
-theorem isLittleO_sub_taylor_two_of_hasFDerivAt {f : F → E} {f' : F → F →L[ℝ] E}
-    {f'' : F →L[ℝ] F →L[ℝ] E} {x₀ : F} (hf : ∀ᶠ x in 𝓝 x₀, HasFDerivAt f (f' x) x)
-    (hf' : HasFDerivAt f' f'' x₀) (hsymm : ∀ u v, f'' u v = f'' v u) :
-    (fun x : F => f x - f x₀ - f' x₀ (x - x₀) - (1 / 2 : ℝ) • f'' (x - x₀) (x - x₀)) =o[𝓝 x₀]
-      fun x : F => ‖x - x₀‖ ^ 2 := by
-  obtain ⟨δ, hδ0, hδ⟩ := Metric.eventually_nhds_iff.1 hf
-  have h := isLittleO_sub_taylor_two_of_hasFDerivWithinAt (convex_ball x₀ δ)
-    (Metric.mem_ball_self hδ0) (fun x hx => (hδ hx).hasFDerivWithinAt)
-    hf'.hasFDerivWithinAt hsymm
-  rwa [nhdsWithin_eq_nhds.2 (Metric.ball_mem_nhds x₀ hδ0)] at h
-
 end NormedSpace
 
 section RealDomain

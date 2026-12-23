@@ -56,7 +56,7 @@ theorem integrable_pow_log_cosh_of_integrable_abs_pow {Ω : Type*} [MeasurableSp
 theorem integrable_pow_log_cosh_affine_gaussianReal (a b : ℝ) (j : ℕ) {m : ℝ} {v : ℝ≥0} :
     Integrable (fun x : ℝ => Real.log (Real.cosh (a * x + b)) ^ j) (gaussianReal m v) := by
   have hx : Integrable (fun x : ℝ => |x| ^ j) (gaussianReal m v) := by
-    simpa only [abs_pow] using (integrable_pow_gaussianReal m v j).abs
+    simpa only [abs_pow] using (TauCeti.integrable_pow_gaussianReal m v j).abs
   have hcont : Continuous fun x : ℝ => Real.log (Real.cosh (a * x + b)) := by fun_prop
   refine Integrable.mono' (((hx.const_mul (|a| ^ j)).add (integrable_const (|b| ^ j))).const_mul
     (2 ^ (j - 1))) (hcont.pow j).aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)

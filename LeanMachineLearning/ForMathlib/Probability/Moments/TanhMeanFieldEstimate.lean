@@ -82,7 +82,7 @@ theorem abs_integral_sinh_div_integral_cosh_sub_tanh_le {Ω : Type*} [Measurable
   have hsinh := hint Real.continuous_sinh
   have hcosh := hint Real.continuous_cosh
   have hdev : ∫ ω, |X ω - m| ∂ν ≤ √(Var[X; ν]) :=
-    integral_abs_sub_integral_le_sqrt_variance hX
+    TauCeti.integral_abs_sub_integral_le_sqrt_variance hX
   have hdevi : Integrable (fun ω => |X ω - m|) ν := (hX.sub (memLp_const m)).abs.integrable
     (by norm_num)
   -- the means of `sinh` and `cosh` move by at most a Lipschitz constant times `∫ |X - m|`

@@ -83,7 +83,7 @@ theorem integral_pi_count_tilted_equiv {β γ R E : Type*} [Finite β] [Finite �
       measurable_toFun := measurable_of_finite _
       measurable_invFun := measurable_of_finite _ }
   have h : (Measure.count.tilted fun b => f (e b)).map ψ = Measure.count.tilted f := by
-    rw [map_tilted_measurableEquiv ψ (measurePreserving_count_equiv e)]
+    rw [map_tilted_measurableEquiv ψ e.measurePreserving_count]
     congr 1
     funext c
     simp [ψ]
@@ -107,7 +107,7 @@ theorem integral_integral_pi_count_tilted_comp_equiv {Ω X R V : Type*} [Measura
     { toEquiv := e
       measurable_toFun := measurable_of_finite _
       measurable_invFun := measurable_of_finite _ }
-  exact integral_integral_pi_tilted_comp_equiv ψ.symm ψ' hψ.symm (measurePreserving_count_equiv e)
+  exact integral_integral_pi_tilted_comp_equiv ψ.symm ψ' hψ.symm e.measurePreserving_count
     (fun ω x => by simpa [ψ'] using hE (ψ.symm ω) x) fun ω σ => by simp [ψ']
 
 /-- **Replacing an average over coordinates by one coordinate.** Let `ν` be a functional that is

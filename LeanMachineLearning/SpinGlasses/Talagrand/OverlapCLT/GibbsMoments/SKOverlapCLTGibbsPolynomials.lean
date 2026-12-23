@@ -102,7 +102,7 @@ theorem sk_T_lincomb_gibbs_moments_uniform
     refine integrable_prod_pi (fun _ => gaussianReal 0 1) d (fun κ x => σ κ * x) ?_
     intro κ
     let n := (univ.filter fun j => d j = κ).card
-    simpa only [mul_pow] using (integrable_pow_gaussianReal 0 1 n).const_mul (σ κ ^ n)
+    simpa only [mul_pow] using (TauCeti.integrable_pow_gaussianReal 0 1 n).const_mul (σ κ ^ n)
   have hG : G = ∑ f : I, c f * Gf f := by
     change (∫ z, ∏ j, ∑ m, γ j m * Z j m z ∂Q) = _
     exact integral_prod_sum Q γ Z fun f => (hGi f).const_mul _

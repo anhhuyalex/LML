@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDist
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # The cavity equation of the random field Ising model with Gaussian fields
@@ -302,7 +303,9 @@ theorem existsUnique_isFixedPt_positiveTemperature (v : ℝ≥0) (J : ℝ) {n : 
 theorem one_sub_exp_le_measureReal_Ici_neg_gaussianReal (v : ℝ≥0) {t : ℝ} (ht : 0 ≤ t) :
     1 - rexp (-t ^ 2 / (2 * v)) ≤ (gaussianReal 0 v).real (Ici (-t)) := by
   have h3 := measureReal_union_le (μ := gaussianReal 0 v) (Iic (-t)) (Ici (-t))
-  rw [Iic_union_Ici, probReal_univ, Measure.measureReal_Iic_neg] at h3
+  have h4 : (gaussianReal 0 v).real (Iic (-t)) = (gaussianReal 0 v).real (Ici t) :=
+    congrArg ENNReal.toReal (Measure.measure_Iic_neg_eq_measure_Ici _ t)
+  rw [Iic_union_Ici, probReal_univ] at h3
   linarith [measureReal_Ici_gaussianReal_le v ht]
 
 /-- A centered Gaussian of variance `v ≤ 1 / 8` exceeds `-1` with probability at least `49 / 50`

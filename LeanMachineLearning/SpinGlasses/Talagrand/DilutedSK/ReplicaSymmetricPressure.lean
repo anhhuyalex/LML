@@ -279,7 +279,8 @@ theorem dilutedPressure_zero (θ : T → (Fin p → S) → ℝ) (ν : Measure T)
         (Measure.infinitePi fun _ : ℕ => ν), x.1 = 0 := by
       have h00 : ∀ᵐ n ∂poissonMeasure
           ((0 : ℝ) / ((Fintype.card ι - 1).choose (p - 1) : ℝ)).toNNReal, n = 0 := by
-        simp only [zero_div, Real.toNNReal_zero, poissonMeasure_zero, ae_dirac_eq]
+        simp only [zero_div, Real.toNNReal_zero, TauCeti.Probability.poissonMeasure_zero,
+          ae_dirac_eq]
         rfl
       exact Measure.quasiMeasurePreserving_fst.ae (p := fun n : ℕ => n = 0) h00
     exact (measurePreserving_eval (fun _ : {I : Finset ι // I.card = p} =>

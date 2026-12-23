@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityCoordinates
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # The law of the cavity coordinates as a function of the law of the overlaps
@@ -174,7 +175,8 @@ theorem cavityMean_eq_integral_tilted [IsProbabilityMeasure P]
         (Measure.infinitePi fun _ : ℕ => multivariateGaussian 0 D).map e := fun {D} hD => by
     have h := Measure.infinitePi_map_pi (fun _ : ℕ => multivariateGaussian 0 D)
       (f := fun _ z => WithLp.toLp 2 fun x : α × (Fin n → ℤˣ) => z x.1) fun _ => by fun_prop
-    simp only [map_comp_multivariateGaussian hD] at h
+    simp only [TauCeti.Probability.map_comp_multivariateGaussian 0 hD, PiLp.zero_apply,
+      show (WithLp.toLp 2 fun _ : α × (Fin n → ℤˣ) => (0 : ℝ)) = 0 from rfl] at h
     exact h.symm
   have hT : (P.prod Z).prod copies(A.submatrix Prod.fst Prod.fst, B.submatrix Prod.fst Prod.fst) =
       ((P.prod Z).prod copies(A, B)).map (Prod.map id (Prod.map e e)) := by
@@ -288,7 +290,8 @@ theorem exists_continuousMap_cavityMean_eq {f : ℝ → ℝ} (hf : ContinuousOn 
   rw [cavityMean_congr_ae e]
   have hz := hasGaussianLaw_sum_mul_infinitePi_of_centered (ι := ℕ) (κ := Fin n)
     (X := fun (x : EuclideanSpace ℝ α) a => x a) (by fun_prop)
-    (hasGaussianLaw_ofLp_multivariateGaussian A) (integral_eval_multivariateGaussian A)
+    (hasGaussianLaw_ofLp_multivariateGaussian A)
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 A)
     Fin.val_injective (fun (x : α × (Fin n → ℤˣ)) k => ((x.2 k : ℤ) : ℝ)) Prod.fst
   simp only [integral_mul_eval_multivariateGaussian hA, hAq] at hz
   have hG : Measurable fun ω : (ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) ×

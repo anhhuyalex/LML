@@ -170,7 +170,7 @@ theorem convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance (hC : C.PosSe
     ext ω (a | a) <;> rfl
   have hX0 : ∀ a, ∫ ω, X a ω ∂μ = 0 := fun a => by
     simp [X, μ, integral_fun_fst (f := fun x : EuclideanSpace ℝ α => x a),
-      integral_eval_multivariateGaussian]
+      TauCeti.Probability.integral_eval_multivariateGaussian, PiLp.zero_apply]
   have hX : ∀ a, MemLp (X a) 2 μ := fun a => (hXY.eval (Sum.inl a)).memLp_two
   have hY : ∀ a, MemLp (Y a) 2 μ := fun a => (hXY.eval (Sum.inr a)).memLp_two
   have hW : ∀ t : ℝ, HasGaussianLaw (fun ω s => Sum.elim X (fun a ω => t * X a ω + Y a ω) s ω) μ :=
@@ -187,15 +187,16 @@ theorem convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance (hC : C.PosSe
       s * t * K a b + u * C a b := fun s t u a b => by
     refine (integral_add_mul_add_prod ((hG2 K a).const_mul s) ((hG2 K b).const_mul t)
       ((hG2 C a).const_mul u) (hG2 C b) ?_
-        (integral_eval_multivariateGaussian _ _)).trans ?_
-    · rw [integral_const_mul, integral_eval_multivariateGaussian, mul_zero]
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _ _)).trans ?_
+    · rw [integral_const_mul, TauCeti.Probability.integral_eval_multivariateGaussian,
+        PiLp.zero_apply, mul_zero]
     · simp_rw [mul_mul_mul_comm s, mul_assoc u, integral_const_mul]
       rw [integral_mul_eval_multivariateGaussian hK, integral_mul_eval_multivariateGaussian hC]
   have hW0 : ∀ (t : ℝ) a, ∫ ω, (t * X a ω + Y a ω) ∂μ = 0 := fun t a => by
     refine (integral_add_prod (((hG2 K a).integrable one_le_two).const_mul t)
       ((hG2 C a).integrable one_le_two)).trans ?_
-    rw [integral_const_mul, integral_eval_multivariateGaussian,
-      integral_eval_multivariateGaussian, mul_zero, add_zero]
+    rw [integral_const_mul, TauCeti.Probability.integral_eval_multivariateGaussian, PiLp.zero_apply,
+      TauCeti.Probability.integral_eval_multivariateGaussian, PiLp.zero_apply, mul_zero, add_zero]
   have hcov : ∀ (t : ℝ) a b, ∫ ω, (t * X a ω + Y a ω) * (t * X b ω + Y b ω) ∂μ =
       ∫ ω, Z t a ω * Z t b ω ∂P t := fun t a b => by
     have := hmul t t 1 a b
@@ -530,7 +531,7 @@ theorem tendsto_mul_integral_covariance_sub_deriv {ι : Type*} {l : Filter ι} {
       (P := fun x => multivariateGaussian 0 (D i + (x ^ 2 * n i) • C i))
       (Z := fun _ a (ω : EuclideanSpace ℝ (α i)) => ω a)
       (fun x => hasGaussianLaw_ofLp_multivariateGaussian _)
-      (fun x => integral_eval_multivariateGaussian _)
+      (fun x => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
       (fun x a b => (integral_mul_eval_multivariateGaussian ((hD i).add ((hC i).smul
         (by positivity))) a b).trans (by
           simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc])) fun _ => 0
@@ -546,7 +547,7 @@ theorem tendsto_mul_integral_covariance_sub_deriv {ι : Type*} {l : Filter ι} {
     convert ((key i hi).2 t).div_const (n i) using 1
     have h := integral_pi_count_tilted_eq_of_covariance (X := fun a ω => H i ω a) hH
       (hasGaussianLaw_ofLp_multivariateGaussian (D i + (t ^ 2 * n i) • C i)) hH0
-      (integral_eval_multivariateGaussian _) (fun a b => by
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) (fun a b => by
         rw [integral_mul_eval_multivariateGaussian ((hD i).add ((hC i).smul (by positivity))),
           hHc, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]) (fun _ => 0)
       fun σ : Fin 2 → α i => C i (σ 0) (σ 0) - C i (σ 0) (σ 1)

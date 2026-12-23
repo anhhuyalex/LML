@@ -425,7 +425,8 @@ theorem abs_enrichedMeanLogPartition_le_of_prob {r N : ℕ} {V : Type*} [Decidab
   have hK0 : 0 ≤ K := (abs_nonneg _).trans (hu (0, 0))
   have h00 : enrichedMeanLogPartition (N := N) f w b 0 0 0 = 0 := by
     rw [enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy hw hwsum]
-    simp only [mul_zero, Real.toNNReal_zero, poissonMeasure_zero, integral_dirac,
+    simp only [mul_zero, Real.toNNReal_zero, TauCeti.Probability.poissonMeasure_zero,
+      integral_dirac,
       perceptronFreeEnergy_eq_log_sum_exp, Finset.univ_eq_empty, Finset.sum_empty, add_zero,
       Finset.sum_const, Finset.card_univ, Fintype.card_pi, Fintype.card_units_int,
       Finset.prod_const, Fintype.card_fin, nsmul_eq_mul]

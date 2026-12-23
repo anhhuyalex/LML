@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Ratios of integrals
 
-Two elementary bounds used for ratios of Gibbs integrals `⟨f'⟩ / ⟨f⟩`, stated for any measure.
+Elementary bounds used for ratios of Gibbs integrals `⟨f'⟩ / ⟨f⟩`, stated for any measure.
 
 ## Main declarations
 
@@ -20,13 +20,9 @@ Two elementary bounds used for ratios of Gibbs integrals `⟨f'⟩ / ⟨f⟩`, s
 * `MeasureTheory.norm_inv_integral_smul_integral_smul_le`: the average of `f` with a weight `w ≥ 0`
   is bounded by any bound of `‖f‖`;
   `MeasureTheory.abs_integral_mul_div_integral_le` is its real form.
-* `MeasureTheory.ofReal_integral_le_lintegral_ofReal`: `ofReal (∫ g) ≤ ∫⁻ ofReal g` for every
-  real function `g`, with no sign, integrability or measurability hypothesis.
 -/
 
 @[expose] public section
-
-open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -75,18 +71,5 @@ theorem abs_integral_mul_div_integral_le {w f : α → ℝ} (hw : 0 ≤ᵐ[μ] w
     (hf : ∀ᵐ x ∂μ, |f x| ≤ C) : |(∫ x, f x * w x ∂μ) / ∫ x, w x ∂μ| ≤ C := by
   simpa only [smul_eq_mul, Real.norm_eq_abs, mul_comm (w _), inv_mul_eq_div] using
     norm_inv_integral_smul_integral_smul_le (f := f) hw hC hf
-
-/-- `ofReal (∫ g) ≤ ∫⁻ ofReal g` for every real function `g`, without any sign, integrability or
-measurability hypothesis: for integrable `g`, compare with the positive part `max g 0`. -/
-theorem ofReal_integral_le_lintegral_ofReal {g : α → ℝ} :
-    ENNReal.ofReal (∫ x, g x ∂μ) ≤ ∫⁻ x, ENNReal.ofReal (g x) ∂μ := by
-  by_cases hi : Integrable g μ
-  · calc ENNReal.ofReal (∫ x, g x ∂μ) ≤ ENNReal.ofReal (∫ x, max (g x) 0 ∂μ) :=
-          ENNReal.ofReal_le_ofReal (integral_mono hi hi.pos_part fun x => le_max_left _ _)
-      _ = ∫⁻ x, ENNReal.ofReal (max (g x) 0) ∂μ :=
-          ofReal_integral_eq_lintegral_ofReal hi.pos_part (ae_of_all _ fun x => le_max_right _ _)
-      _ = ∫⁻ x, ENNReal.ofReal (g x) ∂μ := by
-          congr 1; funext x; rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le]
-  · rw [integral_undef hi, ENNReal.ofReal_zero]; exact zero_le
 
 end MeasureTheory

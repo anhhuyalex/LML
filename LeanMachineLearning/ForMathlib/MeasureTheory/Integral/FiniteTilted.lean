@@ -61,7 +61,7 @@ theorem integral_count_tilted_equiv {β E : Type*} [Finite α] [Finite β] [Meas
     { toEquiv := e
       measurable_toFun := measurable_of_finite _
       measurable_invFun := measurable_of_finite _ }
-  exact (MeasurePreserving.integral_tilted_comp (e := ψ) (measurePreserving_count_equiv e) f g).symm
+  exact (MeasurePreserving.integral_tilted_comp (e := ψ) e.measurePreserving_count f g).symm
 
 /-- **Disintegrating a finite Gibbs average over a finite fibre.**  If the energy on
 `α × ε` is `A a + B a e`, its Gibbs average is the quotient of the corresponding fibrewise

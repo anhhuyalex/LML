@@ -333,7 +333,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
   -- Marginalize from `R_big` to `Fin 1` (`a = b`) or `Fin 2` (`a ≠ b`), then apply Lemma 3.2.9
   have hexp_le : Real.exp (-((N : ℝ) + 1)) ≤ 2 * ((N : ℝ) + 1)⁻¹ ^ 2 := by
     simpa [Nat.factorial_two, div_eq_mul_inv] using
-      Real.exp_neg_le_factorial_div_pow (B := (N : ℝ) + 1) (by positivity) 2
+      TauCeti.exp_neg_le_factorial_div_pow (y := (N : ℝ) + 1) (by positivity) 2
   by_cases hab : a = b
   · subst hab
     simp only [↓reduceIte]

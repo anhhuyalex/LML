@@ -18,6 +18,7 @@ public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Gaussian vectors: representation and Stein's identity
@@ -984,12 +985,6 @@ theorem hasGaussianLaw_ofLp_multivariateGaussian {κ : Type*} [Fintype κ] [Deci
   (IsGaussian.hasGaussianLaw_id (μ := multivariateGaussian 0 S)).map_fun
     (ContinuousLinearEquiv.toContinuousLinearMap (PiLp.continuousLinearEquiv 2 ℝ fun _ : κ => ℝ))
 
-/-- Coordinates of `multivariateGaussian 0 S` are centered. -/
-theorem integral_eval_multivariateGaussian {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (S : Matrix κ κ ℝ) (x : κ) :
-    ∫ z : EuclideanSpace ℝ κ, z x ∂(multivariateGaussian 0 S) = 0 := by
-  simp [integral_id_multivariateGaussian']
-
 /-- Second moments of the coordinates of `multivariateGaussian 0 S`. -/
 theorem integral_mul_eval_multivariateGaussian {κ : Type*} [Fintype κ] [DecidableEq κ]
     {S : Matrix κ κ ℝ} (hS : S.PosSemidef) (x y : κ) :
@@ -1000,25 +995,10 @@ theorem integral_mul_eval_multivariateGaussian {κ : Type*} [Fintype κ] [Decida
   have hy : MemLp (fun z : EuclideanSpace ℝ κ => z y) 2 (multivariateGaussian 0 S) :=
     (h1.eval y).memLp_two
   have := covariance_eval_multivariateGaussian (μ := 0) hS x y
-  rw [covariance_eq_sub hx hy, integral_eval_multivariateGaussian,
-    integral_eval_multivariateGaussian] at this
+  rw [covariance_eq_sub hx hy, TauCeti.Probability.integral_eval_multivariateGaussian,
+    PiLp.zero_apply,
+    TauCeti.Probability.integral_eval_multivariateGaussian, PiLp.zero_apply] at this
   simpa using this
-
-/-- **The values of a centered Gaussian field at given points.** The image of a centered Gaussian
-law under `z ↦ z ∘ f` is the centered Gaussian law with the covariance `S (f i) (f j)`. -/
-theorem map_comp_multivariateGaussian {κ κ' : Type*} [Fintype κ] [DecidableEq κ] [Fintype κ']
-    [DecidableEq κ'] {S : Matrix κ κ ℝ} (hS : S.PosSemidef) (f : κ' → κ) :
-    (multivariateGaussian 0 S).map (fun z => WithLp.toLp 2 fun i => z (f i)) =
-      multivariateGaussian 0 (S.submatrix f f) := by
-  have h := map_toLp_eq_multivariateGaussian (P := multivariateGaussian 0 S)
-    (X := fun i (z : EuclideanSpace ℝ κ) => z (f i))
-    ((hasGaussianLaw_ofLp_multivariateGaussian S).map_fun (ContinuousLinearMap.pi fun i =>
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) (f i)))
-    fun i => integral_eval_multivariateGaussian S (f i)
-  rw [h]
-  congr 1
-  ext i j
-  exact covariance_eval_multivariateGaussian hS _ _
 
 section SiteFields
 

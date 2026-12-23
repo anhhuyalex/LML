@@ -62,7 +62,7 @@ theorem hasDerivAt_integral_pi_tilted_rotation {α R : Type*} [MeasurableSpace �
     (B := B₀ + B₁) (fun r _ a => add_le_add (hE₀b a) (hub _))
     (b := fun a => D * (|X a| + |Y a|)) (hint.const_mul D)
     (fun r _ a =>
-      abs_mul_le_mul_of_abs_le (hD _) (Real.abs_neg_sin_mul_add_cos_mul_le _ _ r))
+      abs_mul_le_mul_of_abs_le (hD _) (TauCeti.abs_neg_sin_mul_add_cos_mul_le r _ _))
     (fun a r _ => by
       have hin : HasDerivAt (fun q => Real.cos q * X a + Real.sin q * Y a)
           (-Real.sin r * X a + Real.cos r * Y a) r :=
@@ -120,7 +120,7 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hfb fun _ => Classical.arbitrary α)
   have hw0 (a : α) : 0 ≤ |X a| + |Y a| := add_nonneg (abs_nonneg _) (abs_nonneg _)
   have hz (r : ℝ) (a : α) : |-Real.sin r * X a + Real.cos r * Y a| ≤ |X a| + |Y a| :=
-    Real.abs_neg_sin_mul_add_cos_mul_le _ _ r
+    TauCeti.abs_neg_sin_mul_add_cos_mul_le r _ _
   have hin (a : α) (r : ℝ) : HasDerivAt (fun q => Real.cos q * X a + Real.sin q * Y a)
       (-Real.sin r * X a + Real.cos r * Y a) r :=
     ((Real.hasDerivAt_cos r).mul_const (X a)).add ((Real.hasDerivAt_sin r).mul_const (Y a))

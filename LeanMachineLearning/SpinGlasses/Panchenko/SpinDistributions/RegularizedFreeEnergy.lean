@@ -213,7 +213,7 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le
     simp only [Pi.add_apply]
     rw [integral_add i1 i2, integral_mul_const, integral_mul_const,
       integral_fun_fst (f := fun n : ℕ => (n : ℝ)), integral_fun_snd (f := fun n : ℕ => (n : ℝ)),
-      integral_natCast_poissonMeasure]
+      TauCeti.Probability.integral_natCast_poissonMeasure]
     simp
     ring
   have hsq : Integrable (fun p => √(s p)) ρ :=
@@ -278,7 +278,7 @@ theorem abs_integral_log_sum_exp_perturbedDisorder_sub_le {α Ω₀ : Type*} [Fi
     rw [integral_add ((hn.comp_fst _).const_mul a₀) ((hn.comp_snd _).const_mul b₀),
       integral_const_mul, integral_const_mul,
       integral_fun_fst (f := fun n : ℕ => (n : ℝ)), integral_fun_snd (f := fun n : ℕ => (n : ℝ)),
-      integral_natCast_poissonMeasure]
+      TauCeti.Probability.integral_natCast_poissonMeasure]
     simp
     ring
   have hm : Integrable m ((poissonMeasure c).prod (poissonMeasure c)) := hi.integral_prod_left

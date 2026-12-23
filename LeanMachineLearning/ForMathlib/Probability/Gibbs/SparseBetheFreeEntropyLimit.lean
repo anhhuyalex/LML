@@ -264,7 +264,7 @@ theorem tendsto_integral_integral_log_sum_exp_binomialRandom_eq_sparseBetheFreeE
     have hfm : Measurable fun q : ℕ × Ω => f q.2 := hf.comp measurable_snd
     have hd : ∫⁻ q : ℕ × Ω, (q.1 : ℝ≥0∞) ∂ρ' ≠ ∞ := by
       rw [hρ', lintegral_prod _ (by fun_prop)]
-      simp [lintegral_natCast_poissonMeasure]
+      simp [TauCeti.Probability.lintegral_natCast_poissonMeasure]
     have hu := existsUnique_isFixedPt_ferromagnet (ρ := ρ') (h := fun q => f q.2) (d := Prod.fst)
       hJ hmin0 hfm (fun q => hh q.2) measurable_fst hd
     have := hprob J hJ

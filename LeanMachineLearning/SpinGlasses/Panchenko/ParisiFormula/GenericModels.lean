@@ -118,7 +118,7 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto {Ω : ℕ 
   have key := tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum hc0 hc00 hc
     (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ)
     (fun N _ => hasGaussianLaw_ofLp_multivariateGaussian (C N))
-    (fun N _ => integral_eval_multivariateGaussian _)
+    (fun N _ => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
     fun N _ σ τ => (integral_mul_eval_multivariateGaussian (hC N) σ τ).trans (hCe N σ τ)
   rw [← tendsto_sub_nhds_zero_iff] at key
   rw [← tendsto_sub_nhds_zero_iff]
@@ -129,7 +129,8 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto {Ω : ℕ 
   filter_upwards [hH, hH0, hHc, eventually_gt_atTop 0] with N hH hH0 hHc hN
   have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := N * ∑' p, |cN N p - c p|)
     (Y := fun σ ω => H N ω σ)
-    (hasGaussianLaw_ofLp_multivariateGaussian _) hH (integral_eval_multivariateGaussian _) hH0
+    (hasGaussianLaw_ofLp_multivariateGaussian _) hH
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) hH0
     (fun σ τ => by
       rw [integral_mul_eval_multivariateGaussian (hC N), hHc, hCe, ← mul_sub, abs_mul, Nat.abs_cast,
         ← (summable_mul_pow_of_mem_Icc (hcN N).abs (overlap_mem_Icc σ τ) fun p => p).tsum_sub
@@ -220,7 +221,7 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
         (by simpa using hcNp.const_mul (x ^ 2)) p)
       (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ)
       (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian (D N + (x ^ 2 * n N) • C N))
-      (.of_forall fun N => integral_eval_multivariateGaussian _)
+      (.of_forall fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
       (hpsd.mono fun N hN σ τ =>
         (integral_mul_eval_multivariateGaussian hN σ τ).trans (hcov x N σ τ))
     have h := key.mul (hcNp.inv₀ one_ne_zero)
@@ -554,9 +555,10 @@ theorem apply_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ} (ha : 
     (fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
     (fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
     (fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
-    (fun N _ => integral_eval_multivariateGaussian _)
-    (fun N => integral_eval_multivariateGaussian _) (fun N => integral_eval_multivariateGaussian _)
-    (fun N => integral_eval_multivariateGaussian _) (fun N _ => hCc N)
+    (fun N _ => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _) (fun N _ => hCc N)
     (fun N => integral_mul_eval_multivariateGaussian (hpsd N).1)
     (fun N => integral_mul_eval_multivariateGaussian (hpsd N).2.1)
     fun N => integral_mul_eval_multivariateGaussian (hpsd N).2.2
@@ -574,10 +576,10 @@ theorem apply_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ} (ha : 
       (measurable_count_tilted _ fun σ => by fun_prop)
       (EuclideanSpace ℝ (Fin N → ℤˣ)) _ (fun σ ω => ω σ) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
       (fun σ ω => ω σ) hm (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
-      (integral_eval_multivariateGaussian _)
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
       (integral_mul_eval_multivariateGaussian (hpsd N).2.1) hm
       (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
-      (integral_eval_multivariateGaussian _)
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
       (integral_mul_eval_multivariateGaussian (hpsd N).2.2) (Λ N) hΛ
     simp only [Function.comp_apply]
     rw [h]
@@ -585,7 +587,7 @@ theorem apply_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ} (ha : 
   · simp only [div_eq_inv_mul]
     exact tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum ha ha0 hs
       (fun N _ => hasGaussianLaw_ofLp_multivariateGaussian (C N))
-      (fun N _ => integral_eval_multivariateGaussian _) fun N _ => hCc N
+      (fun N _ => TauCeti.Probability.integral_eval_multivariateGaussian 0 _) fun N _ => hCc N
 
 section Generic
 
@@ -643,7 +645,7 @@ theorem exists_overlap_law_tendsto_and_apply_eq_parisiInfimum (hG : Dense (Submo
   obtain ⟨Γ, hΓ, hlim, hM⟩ := exists_tendsto_overlap_array hc0 hc00 hc h2 h3 h1 hG
     (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ) (Λ := Λ₀)
     (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
-    (.of_forall fun N => integral_eval_multivariateGaussian _)
+    (.of_forall fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
     (.of_forall fun N σ τ => (integral_mul_eval_multivariateGaussian (hpsd N) σ τ).trans (e N _))
     (.of_forall fun _ => rfl)
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_isGhirlandaGuerraOverlapLaw 1

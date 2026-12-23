@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrd
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Changes of variables for one-dimensional Gaussians
@@ -164,7 +165,7 @@ theorem neg_map_add_gaussianReal_restrict_le (v : ℝ≥0) {m : ℝ} (hm : 0 ≤
 theorem gaussianReal_Ici_zero {v : NNReal} (hv : v ≠ 0) :
     gaussianReal 0 v (Set.Ici 0) = 2⁻¹ :=
   have := nullSingletonClass_gaussianReal (μ := 0) hv
-  measure_Ici_zero_eq_inv_two (measure_singleton 0)
+  Measure.measure_Ici_zero_eq_inv_two _ (measure_singleton 0)
 
 /-- **A centered Gaussian is a rescaled standard Gaussian:** `N(0, v)` is the image of `N(0, 1)`
 under `y ↦ √v * y`. -/

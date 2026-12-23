@@ -134,9 +134,9 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
         ξ' overlap[N, σ, τ]))
       (fun N => hasGaussianLaw_ofLp_multivariateGaussian (Matrix.of fun σ τ : Fin N → ℤˣ =>
         overlap[N, σ, τ] * ξ' overlap[N, σ, τ] - ξ overlap[N, σ, τ])) hH0
-      (fun N => integral_eval_multivariateGaussian _)
-      (fun N => integral_eval_multivariateGaussian _)
-      (fun N => integral_eval_multivariateGaussian _) hHc
+      (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+      (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+      (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _) hHc
       (fun N => integral_mul_eval_multivariateGaussian (hpsd N))
       (fun N => integral_mul_eval_multivariateGaussian (hpsd' N))
       (fun N => integral_mul_eval_multivariateGaussian (hpsdθ N)) hδ, eventually_gt_atTop 0]
@@ -154,9 +154,11 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
       (EuclideanSpace ℝ (Fin N → ℤˣ)) _
       (fun σ ω => ω σ) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
       (fun σ ω => ω σ) hm (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
-      (integral_eval_multivariateGaussian _) (integral_mul_eval_multivariateGaussian (hpsd' N)) hm
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+      (integral_mul_eval_multivariateGaussian (hpsd' N)) hm
       (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
-      (integral_eval_multivariateGaussian _) (integral_mul_eval_multivariateGaussian (hpsdθ N)) Λ
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+      (integral_mul_eval_multivariateGaussian (hpsdθ N)) Λ
       (hΛ.trans (by simp only [add_zero]; rfl))
     have h' : -δ ≤ u (N + 1) y - u N y - Φ Λ := by
       rw [h]

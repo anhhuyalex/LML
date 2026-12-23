@@ -64,8 +64,8 @@ theorem integral_uniformOn_exp_sum_units_mul (y : κ → ℝ) :
     ∫ δ : κ → ℤˣ, exp (∑ i, ((δ i : ℤ) : ℝ) * y i) ∂uniformOn Set.univ =
       exp (∑ i, log (cosh (y i))) := by
   classical
-  rw [integral_uniformOn_univ, Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh, smul_eq_mul,
-    ← mul_assoc]
+  rw [TauCeti.Probability.integral_uniformOn_univ, Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh,
+    smul_eq_mul, ← mul_assoc]
   simp
 
 /-- The probabilities of signs in independent fields are at most one. -/
@@ -118,7 +118,7 @@ theorem integral_pi_prod_uniformOn_tilted_sum_units_mul [DecidableEq R] [Decidab
           (ae_of_all _ fun x => hg1 e r x))
     simp only [smul_eq_mul, mul_one, hZ, log_exp] at h
     refine h.trans (integral_congr_ae (ae_of_all _ fun ρ => Finset.prod_congr rfl fun r _ => ?_))
-    rw [prod_one_add_units_mul_tanh_div_two, integral_uniformOn_univ]
+    rw [prod_one_add_units_mul_tanh_div_two, TauCeti.Probability.integral_uniformOn_univ]
     simp [g]
   simp only [hΨ]
   rw [integral_finsetSum _ fun e _ => ?_, integral_finsetSum _ fun e _ => ?_]

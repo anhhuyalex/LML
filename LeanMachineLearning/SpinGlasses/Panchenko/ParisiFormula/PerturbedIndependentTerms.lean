@@ -90,7 +90,7 @@ theorem integral_abs_log_sum_exp_independent_terms_perturbation_sub_le
       obtain ⟨h3, h4⟩ := integral_sq_log_sum_exp_sub_le hg hgi hC
         (fun a => h a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q) (φ := fun x => φ (x, ω)) fun x => by
           simp only [hφ, add_right_comm]
-      refine (integral_abs_sub_integral_le_sqrt_variance h3).trans (Real.sqrt_le_sqrt ?_)
+      refine (TauCeti.integral_abs_sub_integral_le_sqrt_variance h3).trans (Real.sqrt_le_sqrt ?_)
       rwa [variance_eq_integral h3.aestronglyMeasurable.aemeasurable]
     simpa using integral_mono_of_nonneg (μ := gaussianField[ρ])
       (ae_of_all _ fun ω => integral_nonneg fun _ => abs_nonneg _) (integrable_const _)

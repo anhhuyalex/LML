@@ -1430,7 +1430,7 @@ private lemma hasDerivAt_ratio_fixed_spins_w
       (integrable_comp_eval (μ := fun _ : K_aux => gaussianReal 0 1) (i := k)
         (integrable_abs_id_gaussianReal (m := 0) (v := 1))).const_mul _))
   have hS'_le : ∀ s m η, |S' s m η| ≤ b_m m η := fun s m η => by
-    refine (Real.abs_neg_sin_mul_add_cos_mul_le _ _ s).trans (add_le_add ?_ ?_)
+    refine (TauCeti.abs_neg_sin_mul_add_cos_mul_le s _ _).trans (add_le_add ?_ ?_)
     · refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
       refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
       simp_rw [abs_mul]
@@ -1602,7 +1602,7 @@ theorem abs_neg_sin_mul_add_cos_mul_dotProduct_le {L K K' : Type*} [Fintype L] [
     [Fintype K'] (X Y : L → K → ℝ) (X' Y' : L → K' → ℝ) (s : ℝ) (m : L) (w : K → ℝ) (η : K' → ℝ) :
     |-Real.sin s * (X m ⬝ᵥ w + X' m ⬝ᵥ η) + Real.cos s * (Y m ⬝ᵥ w + Y' m ⬝ᵥ η)| ≤
       ∑ m, ∑ k, (|X m k| + |Y m k|) * |w k| + ∑ m, ∑ k, (|X' m k| + |Y' m k|) * |η k| := by
-  refine (Real.abs_neg_sin_mul_add_cos_mul_le _ _ s).trans ?_
+  refine (TauCeti.abs_neg_sin_mul_add_cos_mul_le s _ _).trans ?_
   linarith [abs_add_le (X m ⬝ᵥ w) (X' m ⬝ᵥ η), abs_add_le (Y m ⬝ᵥ w) (Y' m ⬝ᵥ η),
     abs_dotProduct_add_abs_dotProduct_le_sum X Y w m,
     abs_dotProduct_add_abs_dotProduct_le_sum X' Y' η m]

@@ -121,7 +121,7 @@ theorem hasDerivAt_integral_comp_trig_param
           (mul_le_mul_of_nonneg_left hZ (abs_nonneg _)))
     rw [abs_mul]
     calc _ ≤ (∑ p, |v p|) * (D l * Real.exp (|c₁| * ∑ p, |v p|)) :=
-          mul_le_mul ((Real.abs_neg_sin_mul_add_cos_mul_le _ _ s).trans hlr)
+          mul_le_mul ((TauCeti.abs_neg_sin_mul_add_cos_mul_le s _ _).trans hlr)
             ((hF1 _ l _).trans (mul_le_mul_of_nonneg_left hexp (hD0 l))) (abs_nonneg _) hS
       _ = D l * ((∑ p, |v p|) * Real.exp (|c₁| * ∑ p, |v p|)) := by ring
       _ ≤ D l * (Real.exp (∑ p, |v p|) * Real.exp (|c₁| * ∑ p, |v p|)) :=

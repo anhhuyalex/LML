@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -392,7 +393,8 @@ theorem ofReal_sub_le_sparseVectorMSE {g : (ι → ℝ) → ι → ℝ} (hg : Me
           ∂Measure.pi fun _ : ι => gaussianReal 0 1) := by
         rw [integral_sub hwsum (integrable_majorant a t), integral_sum_weight]
         exact ENNReal.ofReal_le_ofReal (by linarith [integral_majorant_le (ι := ι) hat])
-    _ ≤ _ := ofReal_integral_le_lintegral_ofReal.trans (lintegral_mono fun y =>
+    _ ≤ _ := TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
+      (lintegral_mono fun y =>
         ENNReal.ofReal_le_ofReal (sub_le_sum_mul_sum_sq_sub_single
           (w := fun j => (Fintype.card ι : ℝ)⁻¹ * exp (a * y j - a ^ 2 / 2))
           (fun j => mul_pos (inv_pos.2 hd) (exp_pos _)) (weight_le_majorant ha t y) (g y)))

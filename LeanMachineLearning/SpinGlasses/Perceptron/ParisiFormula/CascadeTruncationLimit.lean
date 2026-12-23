@@ -489,8 +489,8 @@ private theorem abs_integral_enrichedLogPartition_truncated_le
       ((3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2) + (C : ℝ) * n := by
   have h0b := abs_enrichedMeanLogPartition_le_of_prob (L := L) hN hf hC
     (truncatedCascadeWeight_pos hpos) (sum_truncatedCascadeWeight u_c) h0 hm hb hb0 hu le_rfl
-  simp only [enrichedMeanLogPartition, mul_zero, Real.toNNReal_zero, poissonMeasure_zero,
-    integral_dirac, zero_add] at h0b
+  simp only [enrichedMeanLogPartition, mul_zero, Real.toNNReal_zero,
+    TauCeti.Probability.poissonMeasure_zero, integral_dirac, zero_add] at h0b
   have hdiff := abs_sub_zero_le_of_abs_succ_sub_le (g := fun m =>
     ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u m ω ∂enrichedLaw[N, L])
     (fun k => norm_integral_enrichedLogPartition_succ_sub_le hN hf hC _ h0 hm hb hb0 hu k) n
@@ -1423,7 +1423,8 @@ private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
             Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω'' x))
             ∂disorderLaw[N, L]|
           ∂disorderLaw[N, L] ≤ B_var := by
-        refine (integral_abs_sub_integral_le_sqrt_variance hmem_base).trans (Real.sqrt_le_sqrt ?_)
+        refine (TauCeti.integral_abs_sub_integral_le_sqrt_variance hmem_base).trans
+          (Real.sqrt_le_sqrt ?_)
         simpa only [Pi.zero_apply, add_zero] using hv0.2
       have hfst_eq : ∫ ω', enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω' ∂Q =
           ∫ ω', Real.log (∑ x,

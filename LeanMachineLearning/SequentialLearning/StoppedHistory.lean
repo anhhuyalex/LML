@@ -57,7 +57,7 @@ include hO hX hY
 
 @[fun_prop]
 lemma measurable_sigmaHistory (n : ℕ) : Measurable (sigmaHistory O X Y n) :=
-  (measurable_sigmaMk n).comp (measurable_history hO hX hY n)
+  (TauCeti.measurable_sigmaMk n).comp (measurable_history hO hX hY n)
 
 @[fun_prop]
 lemma measurable_hittingAfter_sigmaHistory (hS : MeasurableSet S) :
@@ -93,7 +93,7 @@ variable {P : Measure Ω}
 -- TODO: it is also adapted for the filtration at the time before?
 lemma IsAlgEnvSeq.adapted_sigmaHistory (h : IsAlgEnvSeq O X Y alg env P) :
     Adapted h.filtration (sigmaHistory O X Y) :=
-  fun n ↦ (measurable_sigmaMk n).comp (h.adapted_history n)
+  fun n ↦ (TauCeti.measurable_sigmaMk n).comp (h.adapted_history n)
 
 end Filtration
 

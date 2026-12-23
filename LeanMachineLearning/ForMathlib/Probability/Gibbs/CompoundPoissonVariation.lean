@@ -624,7 +624,8 @@ theorem abs_integral_compoundLaw_sub_le_of_lipschitz {r : ℝ≥0} (hf : Measura
         fun_prop
     have := integral_map (μ := ((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν))
       hmpP.measurable.aemeasurable hsm.aestronglyMeasurable
-    rw [hmpP.map_eq, hwald.2, integral_natCast_poissonMeasure, smul_eq_mul] at this
+    rw [hmpP.map_eq, hwald.2, TauCeti.Probability.integral_natCast_poissonMeasure,
+      smul_eq_mul] at this
     exact this.symm
   rw [e1, e2, ← integral_sub hI hψfP, ← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le (hsum_int.const_mul (L : ℝ))

@@ -60,7 +60,7 @@ theorem lintegral_sum_range_poissonClauses {a : T → ℝ≥0∞} (ha : Measurab
   simp only [hinner]
   rw [lintegral_mul_const _ (by fun_prop)]
   congr 1
-  rw [← lintegral_natCast_poissonMeasure δ]
+  rw [← TauCeti.Probability.lintegral_natCast_poissonMeasure δ]
   exact (measurePreserving_snd (μ := poissonMeasure γ) (ν := poissonMeasure δ)).lintegral_comp
     (f := fun n : ℕ => (n : ℝ≥0∞)) (by fun_prop)
 

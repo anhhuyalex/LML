@@ -97,7 +97,7 @@ theorem sum_mul_overlap_sub (ξ : ι → α → ℝ) {w : α → ℝ} (hw1 : ∑
     (f : ι → ℝ) (q : ℝ) :
     ∑ z, w z * (c * ∑ i, f i * ξ i z - q) =
       c * ∑ i, f i * ∑ z, w z * ξ i z - q := by
-  simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hw1]
+  simp only [mul_sub, Finset.sum_sub_distrib, TauCeti.sum_mul_const_of_sum_eq_one hw1]
   rw [sum_mul_inv_mul_sum]
 
 /-- **The centred overlap in terms of the plain overlap `R = c ∑ᵢ ξᵢ ξᵢ`** (in the book
@@ -169,7 +169,7 @@ theorem sum_sum_sq_decoupled_le {R : Type*} [CommRing R] [LinearOrder R] [IsStri
           rw [hA, Finset.sum_comm]
           simp_rw [mul_comm (w _) (w _)]
   have hS : ∑ x, ∑ y, w x * w y * (∑ z, ∑ t, w z * w t * e z t) ^ 2 ≤ A := by
-    simp_rw [sum_mul_mul_const hw1, sum_mul_const_of_sum_eq_one hw1]
+    simp_rw [sum_mul_mul_const hw1, TauCeti.sum_mul_const_of_sum_eq_one hw1]
     exact (sq_sum_sum_mul_le hw hw1.le e).trans_eq hA.symm
   calc _ ≤ ∑ x, ∑ y, w x * w y * (4 * (e x y ^ 2 + (∑ t, w t * e x t) ^ 2 +
           (∑ z, w z * e z y) ^ 2 + (∑ z, ∑ t, w z * w t * e z t) ^ 2)) :=

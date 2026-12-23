@@ -241,8 +241,10 @@ theorem integral_skVectorGaussianPairField_combination_mul {d : ℕ} (q' q : Fin
   have h := integral_add_mul_add_prod
     (hL ((1 : ℝ) ^ 2 • Matrix.of q') c₁ u) (hL ((1 : ℝ) ^ 2 • Matrix.of q') c₁ v)
     (hL ((1 : ℝ) ^ 2 • Matrix.of q) c₀ u) (hL ((1 : ℝ) ^ 2 • Matrix.of q) c₀ v)
-    (by rw [integral_const_mul, integral_eval_multivariateGaussian, mul_zero])
-    (by rw [integral_const_mul, integral_eval_multivariateGaussian, mul_zero])
+    (by rw [integral_const_mul, TauCeti.Probability.integral_eval_multivariateGaussian,
+      PiLp.zero_apply, mul_zero])
+    (by rw [integral_const_mul, TauCeti.Probability.integral_eval_multivariateGaussian,
+      PiLp.zero_apply, mul_zero])
   simp only [mul_mul_mul_comm, integral_const_mul,
     integral_mul_eval_multivariateGaussian (hq'.smul (sq_nonneg (1 : ℝ))),
     integral_mul_eval_multivariateGaussian (hq.smul (sq_nonneg (1 : ℝ)))] at h

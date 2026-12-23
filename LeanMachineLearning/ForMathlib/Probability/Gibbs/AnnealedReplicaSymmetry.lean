@@ -139,7 +139,7 @@ theorem measurePreserving_bind_infinitePi_count_tilted_of_identDistrib (T : X �
     have h1 := map_tilted_comp_of_aemeasurable (μ := (count : Measure X)) hT.aemeasurable
       (e := h ∘ T.symm) Measurable.of_discrete.aemeasurable
     rwa [Function.comp_assoc, T.symm_comp_self, Function.comp_id,
-      (measurePreserving_count_equiv T).map_eq] at h1
+      T.measurePreserving_count.map_eq] at h1
   have hS : Measurable fun f : X → ℝ => f ∘ T.symm := by fun_prop
   conv_lhs => rw [bind_infinitePi_count_tilted_eq_map_bind h.aemeasurable_snd, ← h.map_eq,
     ← bind_infinitePi_map hm hT]

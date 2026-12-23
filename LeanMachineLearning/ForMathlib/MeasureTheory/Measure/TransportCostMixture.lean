@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+import TauCeti.MeasureTheory.Measure.Restrict.Partition
 
 /-!
 # Transport cost of a parameter-dependent image: the mixture coupling
@@ -119,19 +120,6 @@ section Mixture
 
 variable [MeasurableSpace κ] [MeasurableSingletonClass κ]
 
-/-- A measure is the sum of its restrictions to the fibres of a measurable map to a finite
-discrete space. -/
-theorem sum_restrict_preimage_singleton [Fintype κ] (P : Measure Θ) {J : Θ → κ}
-    (hJ : Measurable J) :
-    ∑ s, P.restrict (J ⁻¹' {s}) = P := by
-  rw [← Measure.sum_fintype, ← Measure.restrict_iUnion]
-  · have : (⋃ s, J ⁻¹' {s}) = Set.univ :=
-      Set.eq_univ_of_forall fun x => Set.mem_iUnion.2 ⟨J x, rfl⟩
-    rw [this, Measure.restrict_univ]
-  · intro s s' hss'
-    exact Set.disjoint_left.2 fun x hx hx' => hss' (by simp_all)
-  · exact fun s => hJ (measurableSet_singleton s)
-
 /-- **The mixture coupling.** Let `J : Θ → κ` be a measurable map to a finite discrete space,
 `c (F ϑ x, F ϑ y) ≤ G ϑ x y + B ϑ`, and suppose that for every value `s` of `J` the average of
 `G ϑ x y` over the fibre `{J = s}` is at most `P {J = s} * d s (x, y)`. If `D s` bounds the
@@ -155,8 +143,8 @@ theorem transportCost_map_prod_le_lintegral_add [Finite κ] (P : Measure Θ) [Is
   have hsplit : ∀ (ρ : Measure X) [IsProbabilityMeasure ρ], (P.prod ρ).map (Function.uncurry F) =
       ∑ s, ((P.restrict (J ⁻¹' {s})).prod ρ).map (Function.uncurry F) := by
     intro ρ _
-    conv_lhs => rw [← sum_restrict_preimage_singleton P hJ]
-    rw [← Measure.sum_fintype, Measure.prod_sum_left, Measure.map_sum hF.aemeasurable,
+    conv_lhs => rw [← Measure.sum_restrict_preimage_singleton P hJ]
+    rw [Measure.prod_sum_left, Measure.map_sum hF.aemeasurable,
       Measure.sum_fintype]
   rw [hsplit ν, hsplit μ]
   refine (transportCost_finset_sum_le Finset.univ _ _ _).trans ?_
@@ -169,14 +157,14 @@ theorem transportCost_map_prod_le_lintegral_add [Finite κ] (P : Measure Θ) [Is
   rw [Finset.sum_add_distrib]
   have hm : ∀ s, MeasurableSet (J ⁻¹' {s}) := fun s => hJ (measurableSet_singleton s)
   refine add_le_add (le_of_eq ?_) (le_of_eq ?_)
-  · conv_rhs => rw [← sum_restrict_preimage_singleton P hJ]
-    rw [lintegral_finsetSum_measure]
+  · conv_rhs => rw [← Measure.sum_restrict_preimage_singleton P hJ]
+    rw [Measure.sum_fintype, lintegral_finsetSum_measure]
     refine Finset.sum_congr rfl fun s _ => ?_
     rw [setLIntegral_congr_fun (hm s) (g := fun _ => D s) (fun ϑ hϑ => by
       simp only [Set.mem_preimage, Set.mem_singleton_iff] at hϑ; rw [hϑ]),
       setLIntegral_const, mul_comm]
-  · conv_rhs => rw [← sum_restrict_preimage_singleton P hJ]
-    rw [lintegral_finsetSum_measure]
+  · conv_rhs => rw [← Measure.sum_restrict_preimage_singleton P hJ]
+    rw [Measure.sum_fintype, lintegral_finsetSum_measure]
 
 /-- **The mixture coupling for the `ℓ¹` distance with weights (Talagrand's Proposition 6.4.4).**
 Let `J ϑ` be a finite set of coordinates, finite-valued and measurable in `ϑ`, and

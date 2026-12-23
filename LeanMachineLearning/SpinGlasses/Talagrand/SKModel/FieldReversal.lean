@@ -47,7 +47,7 @@ theorem integral_integral_sk_replica_neg_field {R : Type*} [Fintype R] (N : ℕ)
     (ρ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) (Tz := id)
     (ν := (Measure.count : Measure (Fin (N + 1) → ℤˣ))) (Tξ := Neg.neg) measurable_id
     (measurable_of_finite _) Measure.map_id
-    (measurePreserving_count_equiv (Equiv.neg (Fin (N + 1) → ℤˣ))).map_eq
+    (Equiv.neg (Fin (N + 1) → ℤˣ)).measurePreserving_count.map_eq
     (h := fun _ σ => Φ σ) (γ := skEnergy% N β (-h)) (by fun_prop) (by fun_prop)
   rw [← h1]
   simp only [id, Pi.neg_apply, Units.val_neg, Int.cast_neg, mul_neg, neg_mul, neg_neg,

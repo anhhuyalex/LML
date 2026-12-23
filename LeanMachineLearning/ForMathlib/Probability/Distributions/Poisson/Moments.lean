@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
 # Moments of the Poisson distribution
@@ -23,12 +25,14 @@ Talagrand's Chapter 6 (the diluted SK model): `E r = λ`, `E r (r - 1) = λ²`, 
 * `ProbabilityTheory.lintegral_mul_poissonMeasure`: the Chen–Stein identity for functions with
   values in `ℝ≥0∞` (no integrability needed).
 * `ProbabilityTheory.integral_smul_poissonMeasure`: the Chen–Stein identity in a Banach space.
-* `ProbabilityTheory.withDensity_natCast_poissonMeasure`: the size-biased Poisson law is the law
-  shifted by one.
-* `ProbabilityTheory.integral_natCast_poissonMeasure`, `integral_descFactorial_two_poissonMeasure`,
-  `integral_sq_poissonMeasure`, `integral_cube_poissonMeasure`,
-  `variance_natCast_poissonMeasure`, `integral_pow_poissonMeasure`,
+* `ProbabilityTheory.integral_descFactorial_two_poissonMeasure`, `integral_sq_poissonMeasure`,
+  `integral_cube_poissonMeasure`, `integral_pow_poissonMeasure`,
   `integral_mul_pow_sub_one_poissonMeasure`, `poissonMeasure_ne_zero_le`: the moments above.
+
+The mean, the variance and the size-biased Poisson law are in Tau Ceti:
+`TauCeti.Probability.integral_natCast_poissonMeasure`,
+`TauCeti.Probability.variance_natCast_poissonMeasure`,
+`TauCeti.Probability.withDensity_natCast_poissonMeasure`.
 
 ## References
 
@@ -65,16 +69,6 @@ theorem lintegral_mul_poissonMeasure (r : ℝ≥0) (f : ℕ → ℝ≥0∞) :
   rw [show ((n + 1 : ℕ) : ℝ≥0∞) = ENNReal.ofReal (n + 1) by
     rw [← ENNReal.ofReal_natCast]; push_cast; rfl, ← mul_assoc, h, mul_assoc]
 
-/-- **Size-biasing a Poisson law shifts it by one** (Krzakala--Zdeborová, Exercise 4.1: the
-excess degree of an Erdős–Rényi graph has again the Poisson law of the degree). -/
-theorem withDensity_natCast_poissonMeasure (r : ℝ≥0) :
-    (poissonMeasure r).withDensity (fun n => (n : ℝ≥0∞)) =
-      (r : ℝ≥0∞) • (poissonMeasure r).map (· + 1) := by
-  refine Measure.ext_of_lintegral _ fun f hf => ?_
-  rw [lintegral_withDensity_eq_lintegral_mul _ .of_discrete hf, lintegral_smul_measure,
-    lintegral_map hf .of_discrete]
-  exact lintegral_mul_poissonMeasure r f
-
 /-- **Chen–Stein identity** in a Banach space: if `n ↦ f (n + 1)` is integrable for `Po(λ)`, then
 so is `n ↦ n • f n`, and `∫ n • f n dPo(λ) = λ • ∫ f(n + 1) dPo(λ)`. -/
 theorem integrable_smul_poissonMeasure {r : ℝ≥0} {f : ℕ → E}
@@ -104,10 +98,6 @@ theorem integral_smul_poissonMeasure [CompleteSpace E] {r : ℝ≥0} {f : ℕ �
   push_cast at this ⊢
   linear_combination this
 
-/-- The mean of the Poisson distribution: `∫ n dPo(λ) = λ`. -/
-theorem integral_natCast_poissonMeasure (r : ℝ≥0) : ∫ n, (n : ℝ) ∂poissonMeasure r = r := by
-  simpa using integral_smul_poissonMeasure (r := r) (f := fun _ => (1 : ℝ)) (integrable_const _)
-
 theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
     Integrable (fun n : ℕ => (n : ℝ)) (poissonMeasure r) := by
   simpa using integrable_smul_poissonMeasure (r := r) (f := fun _ => (1 : ℝ)) (integrable_const _)
@@ -119,7 +109,7 @@ theorem norm_integral_poissonMeasure_le_of_norm_le {g : ℕ → E} {B C : ℝ}
   have hlin := (integrable_natCast_poissonMeasure r).const_mul C
   refine (norm_integral_le_of_norm_le ((integrable_const B).add hlin) (ae_of_all _ hg)).trans_eq ?_
   rw [Pi.add_def, integral_add (integrable_const _) hlin, integral_const, probReal_univ, one_smul,
-    integral_const_mul, integral_natCast_poissonMeasure]
+    integral_const_mul, TauCeti.Probability.integral_natCast_poissonMeasure]
 
 /-- The second factorial moment (A.64): `∫ n (n - 1) dPo(λ) = λ²`. -/
 theorem integral_descFactorial_two_poissonMeasure (r : ℝ≥0) :
@@ -127,7 +117,7 @@ theorem integral_descFactorial_two_poissonMeasure (r : ℝ≥0) :
   have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ) - 1)
     (by simpa using integrable_natCast_poissonMeasure r)
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one, add_sub_cancel_right] at this
-  rw [this, integral_natCast_poissonMeasure]; ring
+  rw [this, TauCeti.Probability.integral_natCast_poissonMeasure]; ring
 
 /-- Every moment of the Poisson distribution is finite. -/
 theorem integrable_pow_natCast_poissonMeasure (r : ℝ≥0) (k : ℕ) :
@@ -152,19 +142,13 @@ theorem integral_sq_poissonMeasure (r : ℝ≥0) :
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one] at this
   rw [show (fun n : ℕ => (n : ℝ) ^ 2) = fun n : ℕ => (n : ℝ) * n by funext n; ring, this,
     integral_add (integrable_natCast_poissonMeasure r) (integrable_const 1),
-    integral_natCast_poissonMeasure]
+    TauCeti.Probability.integral_natCast_poissonMeasure]
   simp; ring
 
 /-- A Poisson variable is square integrable. -/
 theorem memLp_natCast_poissonMeasure (r : ℝ≥0) :
     MemLp (fun n : ℕ => (n : ℝ)) 2 (poissonMeasure r) :=
   (memLp_two_iff_integrable_sq .of_discrete).2 (integrable_pow_natCast_poissonMeasure r 2)
-
-/-- **The variance of a Poisson variable is its mean.** -/
-theorem variance_natCast_poissonMeasure (r : ℝ≥0) :
-    Var[fun n : ℕ => (n : ℝ); poissonMeasure r] = r := by
-  rw [variance_eq_sub (memLp_natCast_poissonMeasure r), integral_natCast_poissonMeasure]
-  simp [integral_sq_poissonMeasure]
 
 /-- The third moment (A.64): `∫ n³ dPo(λ) = λ + 3λ² + λ³`. -/
 theorem integral_cube_poissonMeasure (r : ℝ≥0) :
@@ -182,7 +166,8 @@ theorem integral_cube_poissonMeasure (r : ℝ≥0) :
     show (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ 2) = fun n : ℕ => ((n : ℝ) ^ 2 + 2 * n) + 1 by
       funext n; push_cast; ring,
     integral_add h3 (integrable_const 1), integral_add h2 (h1.const_mul 2),
-    integral_const_mul, integral_sq_poissonMeasure, integral_natCast_poissonMeasure]
+    integral_const_mul, integral_sq_poissonMeasure,
+      TauCeti.Probability.integral_natCast_poissonMeasure]
   simp; ring
 
 /-- The probability generating function: `∫ x^n dPo(λ) = e^{λ(x - 1)}`. -/

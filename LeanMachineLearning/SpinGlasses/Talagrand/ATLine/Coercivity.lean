@@ -435,8 +435,8 @@ theorem exists_pos_forall_pairGuerraBound_le {K h q w : ℝ} (hh : 0 < h)
   have hA0 : 0 ≤ A := integral_nonneg fun z => sq_nonneg _
   -- `0 < q ≤ 1`
   have hq0 : 0 < q := by
-    have h1 := sq_integral_mul_le_integral_sq_mul_integral_sq (μ := gaussianReal 0 1)
-      (X := fun z => Real.tanh (h + w * z)) (Y := fun _ => 1)
+    have h1 := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (μ := gaussianReal 0 1)
+      (f := fun z => Real.tanh (h + w * z)) (g := fun _ => 1)
       (.of_bound (by fun_prop : Measurable _).aestronglyMeasurable 1
         (.of_forall fun z => (Real.abs_tanh_lt_one _).le)) (memLp_const 1)
     simp only [mul_one, one_pow, integral_const, probReal_univ, one_smul, hq] at h1

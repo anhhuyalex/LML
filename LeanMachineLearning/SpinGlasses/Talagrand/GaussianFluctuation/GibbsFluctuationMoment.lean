@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsGramMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentsUniformInVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 
 /-!
 # The model-independent core of Theorem 1.7.11
@@ -252,7 +253,7 @@ theorem exists_gibbs_fluctuation_pow_le_of_gaussian_moments {k : ℕ} (hk : 1 �
       ((hUn n).integral_sub_const_mul_gaussianReal v) N hN α ξ hξ2 f u hu
   have hlimc : Tendsto c atTop (𝓝 (∫ t, U (v * t) ∂(gaussianReal 0 1))) :=
     tendsto_integral_cutoff_mul hχ.continuous.measurable hχ1 hA0 (by fun_prop) hUv
-  refine integral_le_of_tendsto_of_integral_le (l := atTop) (.of_forall fun n => ?_)
+  refine TauCeti.integral_le_of_tendsto_of_integral_le (l := atTop) (.of_forall fun n => ?_)
     (.of_forall fun n => ae_of_all _ fun y => Even.pow_nonneg ⟨k, by ring⟩ _)
     (ae_of_all _ fun y => ((tendsto_integral_cutoff_mul_sub (μ := Measure.count.tilted f)
       hχ.continuous.measurable hχ1 hA0 (F := fun a => u a ⬝ᵥ y) (G := fun a => U (u a ⬝ᵥ y))

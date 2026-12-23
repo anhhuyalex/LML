@@ -52,7 +52,7 @@ theorem integral_sq_le_four_mul_integral_sq_mul_measureReal_ge {X : Ω → ℝ}
     calc m ≤ ∫ ω, (X ω * A.indicator (fun _ => (1 : ℝ)) ω + m / 2) ∂P :=
           integral_mono hint (hXI.add (integrable_const _)) h1
       _ = _ := by rw [integral_add hXI (integrable_const _), integral_const]; simp
-  have hcs := sq_integral_mul_le_integral_sq_mul_integral_sq hL2 hind
+  have hcs := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hL2 hind
   have hind2 : ∫ ω, A.indicator (fun _ => (1 : ℝ)) ω ^ 2 ∂P = P.real A := by
     have : ∀ ω, A.indicator (fun _ => (1 : ℝ)) ω ^ 2 = A.indicator (fun _ => (1 : ℝ)) ω :=
       fun ω => by by_cases hω : ω ∈ A <;> simp [hω]

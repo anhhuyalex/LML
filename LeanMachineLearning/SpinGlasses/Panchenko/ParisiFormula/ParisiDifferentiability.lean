@@ -364,7 +364,7 @@ private theorem exists_gaussian_path_tendsto_parisiInfimum :
       ∀ N t σ τ, C N t σ τ = N * ∑' p, c t p * overlap[N, σ, τ] ^ p :=
     ⟨_, fun N t => posSemidef_natCast_mul_tsum_overlap (hc0 t) (hcs' t) N, fun _ _ _ _ => rfl⟩
   have h1 := fun N t => hasGaussianLaw_ofLp_multivariateGaussian (C N t)
-  have h2 := fun N t => integral_eval_multivariateGaussian (C N t)
+  have h2 := fun N t => TauCeti.Probability.integral_eval_multivariateGaussian 0 (C N t)
   have h3 := fun N t σ τ => (integral_mul_eval_multivariateGaussian (hC N t) σ τ).trans
     (hCe N t σ τ)
   refine ⟨fun N t => multivariateGaussian 0 (C N t), h1, h2, h3, fun t => ?_⟩

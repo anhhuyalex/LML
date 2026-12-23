@@ -138,7 +138,6 @@ theorem tendsto_integral_sq_sub_of_tendsto_variance {D : ∀ i, Ω i → ℝ} {c
   simp only [sub_self, zero_pow two_ne_zero, add_zero] at h
   refine h.congr' (hD.mono fun i hi => ?_)
   beta_reduce
-  rw [integral_sq_sub_const_eq hi c,
-    ProbabilityTheory.variance_eq_integral hi.aestronglyMeasurable.aemeasurable]
+  rw [ProbabilityTheory.integral_sub_sq_eq_variance_add hi c]
 
 end MeasureTheory

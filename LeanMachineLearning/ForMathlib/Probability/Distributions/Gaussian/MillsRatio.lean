@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 
 /-!
 # Tail of the standard Gaussian, the inverse Mills ratio and truncated moments
@@ -248,8 +249,8 @@ theorem neg_sq_div_two_sub_log_le_log_measureReal_Ici {v : ℝ} (hv : 1 ≤ v) :
 theorem hasDerivAt_measureReal_gaussianReal_Ici (v : ℝ) :
     HasDerivAt (fun x => (gaussianReal 0 1).real (Ici x)) (-gaussianPDFReal 0 1 v) v := by
   have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  refine ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero v).const_sub 1).congr_of_eventuallyEq
-    (.of_forall fun x => ?_)
+  refine ((TauCeti.Probability.hasDerivAt_cdf_gaussianReal 0 one_ne_zero v).const_sub
+    1).congr_of_eventuallyEq (.of_forall fun x => ?_)
   beta_reduce
   rw [cdf_eq_real, ← probReal_compl_eq_one_sub measurableSet_Iic, compl_Iic]
   exact measureReal_congr Ioi_ae_eq_Ici.symm

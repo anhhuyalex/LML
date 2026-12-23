@@ -686,7 +686,8 @@ theorem integral_abs_enrichedLogPartition_sub_le_poisson (hN : N ≠ 0) {L : Fin
         ∫ d', enrichedLogPartition f w h b u d'.1 d'.2 ∂(poissonMeasure rPo).prod enrichedLaw[N, L]|
       ∂(poissonMeasure rPo).prod enrichedLaw[N, L] ≤
       √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo) :=
-  (integral_abs_sub_integral_le_sqrt_variance (memLp_two_enrichedLogPartition_poisson hN hf hC w
+  (TauCeti.integral_abs_sub_integral_le_sqrt_variance
+    (memLp_two_enrichedLogPartition_poisson hN hf hC w
     h0 hm hb hb0 hu rPo)).trans
     (Real.sqrt_le_sqrt (variance_enrichedLogPartition_poisson_le hN hf hC w h0 hm hb hb0 hu rPo))
 

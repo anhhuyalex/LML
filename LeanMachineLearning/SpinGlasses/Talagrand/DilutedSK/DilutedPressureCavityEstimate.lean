@@ -67,7 +67,7 @@ theorem dilutedPressureFormula_zero (θ : T → (Fin (q + 1) → ℤˣ) → ℝ)
   have h (z : Fin 0 → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ)) :
       termsCavityAverage (fun j => (z j).1) (fun i => (z i.1).2 i.2) = 1 := by
     norm_num [termsCavityAverage, sum_units_int]
-  simp [dilutedPressureFormula, poissonMeasure_zero, h]
+  simp [dilutedPressureFormula, TauCeti.Probability.poissonMeasure_zero, h]
 
 /-- **The cavity identity (6.114) with the Gibbs average replaced by the average over means.**
 For `N = M + 1` sites, the removed site `a = N`, rates `lam C(M, q) = γ`,

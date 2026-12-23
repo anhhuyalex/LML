@@ -670,7 +670,7 @@ Sections~\ref{sec:sg:free}--\ref{sec:sg:gibbs} apply to it. Formalized in
 \texttt{SpinGlasses/Panchenko/Foundations/MixedPSpin.lean}.
 
 \begin{lemma}[Gaussian linear forms and series]\label{lem:sg:gaussseries}
-  \lean{ProbabilityTheory.memLp_inner_stdGaussian, ProbabilityTheory.integral_inner_stdGaussian,
+  \lean{ProbabilityTheory.IsGaussian.memLp_dual, ProbabilityTheory.integral_strongDual_stdGaussian,
         ProbabilityTheory.integral_inner_mul_inner_stdGaussian, ProbabilityTheory.map_inner_stdGaussian,
         ProbabilityTheory.integrable_exp_inner_stdGaussian, ProbabilityTheory.integral_exp_inner_stdGaussian,
         ProbabilityTheory.integrable_cosh_inner_add_stdGaussian, ProbabilityTheory.integral_cosh_inner_add_stdGaussian,
@@ -892,7 +892,7 @@ coordinates, and for jointly Gaussian vectors. Formalized in
 \texttt{ForMathlib/Probability/Moments/GaussianVector.lean}.
 
 \begin{theorem}[Stein's lemma in one variable]\label{thm:sg:stein1d}
-  \lean{ProbabilityTheory.integrable_of_integrable_id_smul, ProbabilityTheory.integrable_of_integrable_id_mul, ProbabilityTheory.hasDerivAt_gaussianPDFReal_zero, ProbabilityTheory.integrable_gaussianReal_iff_smul, ProbabilityTheory.integrable_pow_gaussianReal, ProbabilityTheory.integral_id_smul_gaussianReal_eq, ProbabilityTheory.integral_id_smul_comp_affine_gaussianReal}
+  \lean{ProbabilityTheory.integrable_of_integrable_id_smul, ProbabilityTheory.integrable_of_integrable_id_mul, ProbabilityTheory.hasDerivAt_gaussianPDFReal_zero, TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul, TauCeti.integrable_pow_gaussianReal, ProbabilityTheory.integral_id_smul_gaussianReal_eq, ProbabilityTheory.integral_id_smul_comp_affine_gaussianReal}
   \leanok
 \pansource{(1.19)}
 Let $v\ge0$ and $g\sim\mathcal N(0,v)$, let $V$ be a real normed space, and let $F:\mathbb R\to V$ be
@@ -2013,7 +2013,7 @@ and the uniform bound follows from $|\cos s|,|\sin s|\le1$ and the exponential g
 
 \begin{theorem}[Exponential moments of the free-energy difference of two copies]\label{thm:sg:expmoment}
   \lean{abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
-        Real.hasDerivAt_cos_mul_add_sin_mul, Real.abs_neg_sin_mul_add_cos_mul_le,
+        Real.hasDerivAt_cos_mul_add_sin_mul, TauCeti.abs_neg_sin_mul_add_cos_mul_le,
         hasFDerivAt_log_sum_exp,
         ProbabilityTheory.hasDerivAt_exp_mul_log_sum_exp_trig, ProbabilityTheory.exp_mul_log_sum_exp_trig_le,
         ProbabilityTheory.abs_exp_mul_gibbs_average_le, ProbabilityTheory.hasDerivAt_integral_exp_mul_log_sum_exp_trig,
@@ -3373,12 +3373,12 @@ Formalized in \texttt{ForMathlib/MeasureTheory/ConditionalExpectation/},
 \subsection{Conditional expectations, coding and mixtures}\label{sec:sg:exchangeable-tools}
 
 \begin{lemma}[Equal norms of nested conditional expectations]\label{lem:sg:l2proj}
-  \lean{MeasureTheory.integral_mul_condExp_of_stronglyMeasurable,
+  \lean{TauCeti.MeasureTheory.integral_condExp_smul,
         MeasureTheory.integral_condExp_mul_condExp_of_le,
         MeasureTheory.integral_sq_condExp_sub_condExp_of_le,
         MeasureTheory.integral_sq_condExp_le_of_le,
         MeasureTheory.condExp_ae_eq_of_integral_sq_condExp_eq,
-        MeasureTheory.condExp_ae_eq_of_le_of_le}
+        TauCeti.MeasureTheory.condExp_ae_eq_of_le_of_le}
   \leanok
 \pansource{Section~1.4, (1.87)}
 Let $\mu$ be a finite measure on $(\Omega,\mathscr B)$, let $\mathscr M_1\subseteq\mathscr
@@ -5166,7 +5166,7 @@ it as an argument, which is no restriction, since there is only one.
 \subsection{Theorem 1.7 with a random measure}\label{sec:sg:random-measure}
 
 \begin{lemma}[The $L^p$ class of the sections of a measurable function is measurable]\label{lem:sg:lp-section}
-  \lean{measurable_of_measurable_dist,
+  \lean{TauCeti.measurable_of_measurable_dist,
         MeasureTheory.inner_toLp_two,
         MeasureTheory.norm_sq_toLp_two,
         MeasureTheory.measurable_toLp_section}
@@ -5505,10 +5505,9 @@ of $B$ under $(n,x)\mapsto(n,c\circ x)$, whose law is $\mathrm{Po}(r)\otimes(c_*
 
 \begin{lemma}[Countable sums of independent Poisson variables]\label{lem:sg:poisson-sum}
   \lean{ProbabilityTheory.iIndepFun.hasLaw_sum_poissonMeasure,
-        ProbabilityTheory.iIndepFun.hasLaw_fun_sum_poissonMeasure,
         ProbabilityTheory.ae_summable_natCast_of_hasLaw_poissonMeasure,
         Summable.of_natCast,
-        ProbabilityTheory.poissonMeasure_zero,
+        TauCeti.Probability.poissonMeasure_zero,
         ProbabilityTheory.HasLaw.ae_eq_zero_of_poisson_zero,
         MeasureTheory.tendsto_lintegral_exp_neg_sum,
         ProbabilityTheory.iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq}
@@ -5737,7 +5736,7 @@ Lemma~\ref{lem:sg:poisson-distinct}(3).
 \end{proof}
 
 \begin{lemma}[Campbell's formula, and blocks supported by disjoint cells]\label{lem:sg:poisson-campbell}
-  \lean{ProbabilityTheory.lintegral_natCast_poissonMeasure,
+  \lean{TauCeti.Probability.lintegral_natCast_poissonMeasure,
         ProbabilityTheory.lintegral_poissonCountingMeasure,
         ProbabilityTheory.hasCondDistrib_poissonBlockSamples,
         ProbabilityTheory.hasLaw_partitionBlockCounts,
@@ -9395,7 +9394,7 @@ $P_Z\otimes P_G$; use Fubini's theorem.
         MeasurableSpace.comap_pi_range,
         ProbabilityTheory.iIndepFun.indepFun_set_of_disjoint,
         ProbabilityTheory.Measure.prod_diagonal_eq_zero,
-        MeasureTheory.measurePreserving_finThreeArrow,
+        TauCeti.measurePreserving_finThreeArrow,
         MeasureTheory.measurePreserving_prod_regroup,
         ProbabilityTheory.IndepFun.integral_comp_pair_eq_integral_integral_map}
   \leanok

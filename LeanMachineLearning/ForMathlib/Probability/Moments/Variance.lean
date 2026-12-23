@@ -9,11 +9,11 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.Probability.Moments.Variance
 
 /-!
 # Variance and centered moments
 
-* `MeasureTheory.integral_abs_sub_integral_le_sqrt_variance`: `𝔼 |X - 𝔼 X| ≤ √Var X`;
 * `MeasureTheory.integral_add_prod`: `𝔼 (X + Y) = 𝔼 X + 𝔼 Y` for functions `X`, `Y` of the two
   factors of a product space;
 * `MeasureTheory.integral_add_mul_add_prod`: `𝔼 (X + Y) (X' + Y') = 𝔼 X X' + 𝔼 Y Y'` for
@@ -49,14 +49,6 @@ public import Mathlib.MeasureTheory.Integral.Prod
 namespace MeasureTheory
 
 open ProbabilityTheory
-
-/-- **Mean absolute deviation is at most the standard deviation:** `𝔼 |X - 𝔼 X| ≤ √Var X`. -/
-theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace Ω]
-    {ν : Measure Ω} [IsProbabilityMeasure ν] {X : Ω → ℝ} (hX : MemLp X 2 ν) :
-    ∫ ω, |X ω - ∫ x, X x ∂ν| ∂ν ≤ √(Var[X; ν]) := by
-  rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
-  exact Real.le_sqrt_of_sq_le
-    (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)).integrable_sq)
 
 /-- **The mean of a sum on a product space**: `𝔼 (X + Y) = 𝔼 X + 𝔼 Y` for functions `X` and `Y` of
 the two factors. -/
@@ -168,24 +160,6 @@ theorem integral_prod_sum_mul_nonneg_and_le (μ : Measure α) [IsProbabilityMeas
   integral_prod_sum_mul_nonneg_and_le_of_memLp μ s f fun _ _ => MemLp.of_discrete
 
 end FiniteTwoReplica
-
-/-- **Bias-variance decomposition.** For a square integrable `R` on a probability space and any
-constant `m`, `∫ (R - m)² = ∫ (R - ∫ R)² + (∫ R - m)²`. -/
-theorem integral_sq_sub_const_eq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {R : Ω → ℝ} (hR : MemLp R 2 μ) (m : ℝ) :
-    ∫ ω, (R ω - m) ^ 2 ∂μ = ∫ ω, (R ω - ∫ ω', R ω' ∂μ) ^ 2 ∂μ + (∫ ω, R ω ∂μ - m) ^ 2 := by
-  have hi : Integrable R μ := hR.integrable (by norm_num)
-  have hi2 : Integrable (fun ω => R ω ^ 2) μ := hR.integrable_sq
-  have hexp : ∀ c : ℝ, ∫ ω, (R ω - c) ^ 2 ∂μ = ∫ ω, R ω ^ 2 ∂μ - 2 * c * ∫ ω, R ω ∂μ + c ^ 2 := by
-    intro c
-    have : ∀ ω, (R ω - c) ^ 2 = R ω ^ 2 - 2 * c * R ω + c ^ 2 := fun ω => by ring
-    simp_rw [this]
-    have h1 : Integrable (fun ω => R ω ^ 2 - 2 * c * R ω) μ := hi2.sub (hi.const_mul _)
-    rw [integral_add h1 (integrable_const _), integral_sub hi2 (hi.const_mul _),
-      integral_const_mul]
-    simp
-  rw [hexp m, hexp (∫ ω, R ω ∂μ)]
-  ring
 
 end MeasureTheory
 

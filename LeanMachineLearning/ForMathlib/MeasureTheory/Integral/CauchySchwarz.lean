@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 
 /-!
@@ -20,8 +21,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
   `ProbabilityTheory.abs_covariance_le_sqrt_variance_mul_sqrt_variance`: weighted AM-GM
   and Cauchy–Schwarz for vectors in a real inner product space; the real lemmas
   (`abs_integral_mul_le_weighted_add`, `integral_mul_le_half_add`,
-  `abs_integral_mul_le_of_integral_sq_le`, `sq_integral_mul_le_integral_sq_mul_integral_sq`) are
-  their special cases.
+  `abs_integral_mul_le_of_integral_sq_le`) are their special cases. The squared form for real
+  functions is `TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq`.
 * `ProbabilityTheory.sq_integral_mul_le_integral_sq_mul_variance`: the case of a centered variable.
 * `ProbabilityTheory.integral_mul_le_mul_integral_add_sqrt_sqrt_mul`: splitting off a rare event,
   `E[F X] ≤ K₀ E F + (E χ)^{1/4} (E X⁴)^{1/4} (E F²)^{1/2}` when `X ≤ K₀` off `{χ = 1}`.
@@ -151,22 +152,14 @@ theorem abs_covariance_le_sqrt_variance_mul_sqrt_variance [IsFiniteMeasure μ] {
   exact abs_integral_mul_le_of_integral_sq_le (hX.sub (memLp_const _)) (hY.sub (memLp_const _))
     (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (hsq X hX) (hsq Y hY)
 
-/-- **Cauchy–Schwarz, squared form.** Real case of
-`sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq`. -/
-theorem sq_integral_mul_le_integral_sq_mul_integral_sq {X Y : Ω → ℝ} (hX : MemLp X 2 μ)
-    (hY : MemLp Y 2 μ) :
-    (∫ ω, X ω * Y ω ∂μ) ^ 2 ≤ (∫ ω, X ω ^ 2 ∂μ) * ∫ ω, Y ω ^ 2 ∂μ := by
-  simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using
-    sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq hX hY
-
 /-- **Cauchy–Schwarz with a centered variable:** if `𝔼 X = 0`, then `(𝔼 X Y)² ≤ 𝔼 X² Var Y`. For a
 standard Gaussian variable `X` and `Y = f(X)` this is a lower bound for the variance,
 `(𝔼 f'(X))² ≤ Var f(X)`, by Stein's lemma. -/
 theorem sq_integral_mul_le_integral_sq_mul_variance [IsFiniteMeasure μ] {X Y : Ω → ℝ}
     (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) (hX0 : ∫ ω, X ω ∂μ = 0) :
     (∫ ω, X ω * Y ω ∂μ) ^ 2 ≤ (∫ ω, X ω ^ 2 ∂μ) * Var[Y; μ] := by
-  have h := sq_integral_mul_le_integral_sq_mul_integral_sq (Y := fun ω => Y ω - ∫ x, Y x ∂μ) hX
-    (hY.sub (memLp_const _))
+  have h := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
+    (g := fun ω => Y ω - ∫ x, Y x ∂μ) hX (hY.sub (memLp_const _))
   rw [variance_eq_integral hY.aestronglyMeasurable.aemeasurable]
   have e : ∫ ω, X ω * (Y ω - ∫ x, Y x ∂μ) ∂μ = ∫ ω, X ω * Y ω ∂μ := by
     simp only [mul_sub]

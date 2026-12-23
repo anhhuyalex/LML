@@ -1918,7 +1918,7 @@ The book gives no formal statement in Section~1.5 (``we shall never need a forma
 \end{remark}
 
 \begin{lemma}[Replica computation for centered correlations]\label{lem:sg-tal:decorr-det}
-  \lean{Weights.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_sq_avg_centered_monomial_le}
+  \lean{TauCeti.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_sq_avg_centered_monomial_le}
   \leanok
 \talsource{proof of Proposition~1.4.14, Eqs.~(1.129)--(1.131)}
 Let $\alpha$ be a finite set, $N\ge1$, $\xi_1,\dots,\xi_N:\alpha\to[-1,1]$, and $w$ a probability vector on $\alpha$. Write $\langle f\rangle=\sum_a w_af(a)$, $R(a,b)=N^{-1}\sum_{i\le N}\xi_i(a)\xi_i(b)$ and $\dot\xi_i=\xi_i-\langle\xi_i\rangle$. For every $q\in[-1,1]$ and $k\ge0$,
@@ -4803,8 +4803,8 @@ Lemma~\ref{lem:sg-tal:gauss-moments-uniform}(c) gives $M_j$ with $\int G_j^p\,d\
 \begin{lemma}[Fatou's lemma for real integrals]
 \label{lem:sg-tal:fatou-real}
   \lean{ProbabilityTheory.lintegral_le_of_tendsto_of_lintegral_le,
-        ProbabilityTheory.lintegral_ofReal_le_of_tendsto_of_integral_le,
-        ProbabilityTheory.integral_le_of_tendsto_of_integral_le}
+        TauCeti.lintegral_ofReal_le_of_tendsto_of_integral_le,
+        TauCeti.integral_le_of_tendsto_of_integral_le}
   \leanok
 \talsource{no counterpart in the book; the statement and its form follow \href{https://github.com/TauCetiProject/TauCeti/blob/d9f46186f06f610d6009b27ece7567b9afb48889/TauCeti/MeasureTheory/Integral/Bochner/Fatou.lean}{TauCeti's Fatou lemma for real integrals}}
 Let $F_n\to f$ almost everywhere along a countably generated filter, where eventually $F_n$ is integrable and almost everywhere nonnegative, and frequently $\int F_n\,d\mu\le B$.  Then

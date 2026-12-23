@@ -34,7 +34,7 @@ theorem integral_skVectorGaussianLaw_coord {d : ℕ} (β : ℝ) (Q : Fin d → F
     (φ := fun z : EuclideanSpace ℝ (Fin d) => z.ofLp) (f := fun y : Fin d → ℝ => y u)
     (by fun_prop) (measurable_pi_apply u).aestronglyMeasurable
   rw [h]
-  exact integral_eval_multivariateGaussian _ u
+  exact TauCeti.Probability.integral_eval_multivariateGaussian 0 _ u
 
 /-- Second moments of the Gaussian field of covariance `β² q`. -/
 theorem integral_skVectorGaussianLaw_mul {d : ℕ} (β : ℝ) (Q : Fin d → Fin d → ℝ)

@@ -1718,7 +1718,7 @@ Cauchy--Schwarz bound of the covariance and $\int W\ge a$.
 
 \begin{theorem}[Appendix~1.C, Theorem~5: the mean-field equation for one spin]\label{thm:inference-zk:cavity-tanh-estimate}
   \lean{abs_sinh_sub_sinh_le_cosh_mul, abs_cosh_sub_cosh_le_sinh_mul,
-        abs_div_sub_div_le_of_one_le, MeasureTheory.integral_abs_sub_integral_le_sqrt_variance,
+        abs_div_sub_div_le_of_one_le, TauCeti.integral_abs_sub_integral_le_sqrt_variance,
         MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_le,
         MeasureTheory.integral_sinh_div_integral_cosh_sub_tanh_eq,
         MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_integral_le,
@@ -2402,7 +2402,7 @@ Take the supremum over $m$ and divide by $\beta$.
   \lean{MeasureTheory.integral_pos_of_odd,
         MeasureTheory.Measure.neg_map_add_restrict_le_of_antitoneOn,
         MeasureTheory.Measure.map_add_Iio_lt_map_add_Ioi,
-        MeasureTheory.measure_Ici_zero_eq_inv_two,
+        MeasureTheory.Measure.measure_Ici_zero_eq_inv_two,
         ProbabilityTheory.zero_mem_support_gaussianReal,
         ProbabilityTheory.neg_map_add_gaussianReal_restrict_le,
         SpinGlasses.hasDerivAt_integral_tanh_mul_add,
@@ -2467,10 +2467,10 @@ In the cases (2) and (3) the potential $\Phi_{\mathrm{RS}}(\cdot;\beta)$ is even
         LipschitzWith.hasDerivAt_integral_comp_add,
         ProbabilityTheory.hasDerivAt_integral_abs_add,
         ProbabilityTheory.integral_sign_add_eq,
-        ProbabilityTheory.hasDerivAt_cdf_withDensity,
-        ProbabilityTheory.hasDerivAt_cdf_gaussianReal,
+        TauCeti.Probability.hasDerivAt_cdf_of_eq_withDensity,
+        TauCeti.Probability.hasDerivAt_cdf_gaussianReal,
         ProbabilityTheory.strictConvexOn_cdf_gaussianReal,
-        ProbabilityTheory.measure_singleton_eq_zero_of_continuousAt_cdf,
+        MeasureTheory.Measure.continuousAt_cdf_iff,
         IsCompact.tendsto_nhds_of_tendsto_comp}
   \leanok
 \begin{enumerate}
@@ -5346,7 +5346,7 @@ limit theorem.
 \end{proof}
 
 \begin{theorem}[Sparse random graphs are locally tree-like]\label{thm:inference-zk:locally-tree-like}
-  \lean{SimpleGraph.Reachable.exists_adj_dist_add_one_eq, SimpleGraph.exists_finset_of_not_isTree_induce_edist,
+  \lean{SimpleGraph.exists_adj_dist_add_one_eq, SimpleGraph.exists_finset_of_not_isTree_induce_edist,
         SimpleGraph.measureReal_not_isTree_ball_le, SimpleGraph.eventually_forall_measureReal_not_isTree_ball_lt,
         SimpleGraph.binomialRandom_real_not_isTree_ball_le, SimpleGraph.tendsto_binomialRandom_not_isTree_ball}
   \leanok
@@ -5373,7 +5373,7 @@ and each term is $O(q_n)$ since $\binom{|V_n|-1}j q_n^j$ is bounded. For $G(n+1,
 
 \begin{remark}[The excess degree of a Poisson graph]\label{rem:inference-zk:excess-degree}
   \lean{ProbabilityTheory.lintegral_mul_poissonMeasure, ProbabilityTheory.integral_smul_poissonMeasure,
-        ProbabilityTheory.withDensity_natCast_poissonMeasure}
+        TauCeti.Probability.withDensity_natCast_poissonMeasure}
   \leanok
 \zksource{Chapter 4, Section~4.3.2; Exercise~4.1}
 For a degree law $P$ of mean $c$, the excess degree law $P_{\rm e}(k)=(k+1)P(k+1)/c$ is characterized by
@@ -5579,7 +5579,7 @@ $\big(1-\frac{M-k}{L-k}\big)^{K-k}$, and both tend to $e^{-r}$ because $(1+g)^s\
 
 \begin{theorem}[Exercise 4.1 (2)--(3): the end of a random link]\label{thm:inference-zk:ex41-excess}
   \lean{SimpleGraph.real_uniformOn_dart_fst_mem, SimpleGraph.real_uniformOn_dart_degree_fst,
-        ProbabilityTheory.withDensity_natCast_poissonMeasure}
+        TauCeti.Probability.withDensity_natCast_poissonMeasure}
   \leanok
 \zksource{Chapter 4, Exercise~4.1, (4.11)--(4.13)}
 Choose an oriented edge of a finite graph uniformly and look at its first end. It lies in the set $S$ of vertices with
@@ -6217,7 +6217,7 @@ $G(n,p_n)$ to $G(n,M_n)$ is Theorem~\ref{thm:inference-zk:fixed-edges}.
 \end{remark}
 
 \begin{theorem}[From independent edges to a fixed number of edges]\label{thm:inference-zk:fixed-edges}
-  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le, SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le, SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div, ProbabilityTheory.integral_uniformOn_coe_finset}
+  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le, SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le, SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div, Finset.integral_uniformOn_finset}
   \leanok
 \zksource{Chapter 4, Section~4.3.1}
 Let $F_n$ be a function of graphs on $n$ vertices which changes by at most $L$ when an edge is added, and let

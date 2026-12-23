@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GibbsVariance
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementScaling
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavitySecondOrder
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapProductRate
@@ -1057,7 +1058,7 @@ private theorem shcherbinaTirozzi_confinement_one_data {N M : ℕ} {κ₀ κ h�
     (le_mul_of_one_le_right (abs_nonneg D) (one_le_pow₀ hL1))
   have hiter (j : ℕ) : iteratedDeriv j u' =
       fun y => a⁻¹ ^ j * iteratedDeriv j u (a⁻¹ * y) := by
-    rw [hu', iteratedDeriv_comp_mul_left]
+    rw [hu', TauCeti.iteratedDeriv_comp_mul_left]
     rfl
   refine ⟨⟨?_, ?_, fun x => hu0 _, ?_, fun j hj => ?_, fun j h1 hj x => ?_⟩, ?_⟩
   · have h₀0 : 0 ≤ h₀ := (abs_nonneg h).trans hh

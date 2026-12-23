@@ -59,8 +59,9 @@ namespace ProbabilityTheory
 /-- The mean absolute deviation of a Poisson variable is at most the standard deviation `√r`. -/
 theorem integral_abs_sub_poissonMeasure_le (r : ℝ≥0) :
     ∫ n : ℕ, |(n : ℝ) - r| ∂poissonMeasure r ≤ √r := by
-  simpa only [integral_natCast_poissonMeasure, variance_natCast_poissonMeasure] using
-    integral_abs_sub_integral_le_sqrt_variance (memLp_natCast_poissonMeasure r)
+  simpa only [TauCeti.Probability.integral_natCast_poissonMeasure,
+    TauCeti.Probability.variance_natCast_poissonMeasure] using
+    TauCeti.integral_abs_sub_integral_le_sqrt_variance (memLp_natCast_poissonMeasure r)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -234,8 +235,8 @@ theorem norm_integral_prod_poissonMeasure_sub_le_of_affine_bound {f g : ℕ → 
   have e2 := integral_fun_snd (μ := poissonMeasure r) (ν := poissonMeasure s)
     (fun n : ℕ => (n : ℝ) * b₂)
   rw [integral_add' ((integrable_const a).add h1) h2, integral_add' (integrable_const a) h1, e1, e2,
-    integral_mul_const, integral_mul_const, integral_natCast_poissonMeasure,
-    integral_natCast_poissonMeasure]
+    integral_mul_const, integral_mul_const, TauCeti.Probability.integral_natCast_poissonMeasure,
+    TauCeti.Probability.integral_natCast_poissonMeasure]
   simp
 
 end ProbabilityTheory
@@ -324,7 +325,7 @@ theorem norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ
         have := (lipschitzWith_of_norm_succ_sub_le hg).dist_le_mul (m + k) m
         rw [dist_eq_norm, Nat.dist_eq] at this
         simpa [Nat.cast_add] using this).trans_eq <| by
-      rw [integral_const_mul, integral_natCast_poissonMeasure]
+      rw [integral_const_mul, TauCeti.Probability.integral_natCast_poissonMeasure]
   rcases le_total a b with hab | hab
   · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
     rw [norm_sub_rev, abs_sub_comm (a : ℝ)]
@@ -364,7 +365,7 @@ theorem variance_le_mul_variance_natCast_of_abs_succ_sub_le {ρ : Measure ℕ}
 `Var g(π) ≤ C² r` for `π ~ Po(r)` and `|g (n + 1) - g n| ≤ C`. -/
 theorem variance_poissonMeasure_le_of_abs_succ_sub_le {g : ℕ → ℝ} {C : ℝ≥0}
     (hg : ∀ n, |g (n + 1) - g n| ≤ C) (r : ℝ≥0) : Var[g; poissonMeasure r] ≤ C ^ 2 * r := by
-  simpa only [variance_natCast_poissonMeasure] using
+  simpa only [TauCeti.Probability.variance_natCast_poissonMeasure] using
     variance_le_mul_variance_natCast_of_abs_succ_sub_le (memLp_natCast_poissonMeasure r) hg
 
 /-- **The variance at a random number of steps.** Let `π` be a random number of steps with a
@@ -400,6 +401,7 @@ theorem variance_prod_poissonMeasure_le {β : Type*} [MeasurableSpace β] {ν : 
     (hC : ∀ n, |∫ ω, F (n + 1, ω) ∂ν - ∫ ω, F (n, ω) ∂ν| ≤ C) :
     Var[F; (poissonMeasure r).prod ν] ≤ A + (B + C ^ 2) * r := by
   have h := variance_prod_le_of_abs_succ_sub_le (memLp_natCast_poissonMeasure r) hF hV hC
-  rw [integral_natCast_poissonMeasure, variance_natCast_poissonMeasure] at h
+  rw [TauCeti.Probability.integral_natCast_poissonMeasure,
+    TauCeti.Probability.variance_natCast_poissonMeasure] at h
   linarith
 end ProbabilityTheory

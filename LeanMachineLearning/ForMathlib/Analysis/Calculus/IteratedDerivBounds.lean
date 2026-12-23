@@ -37,18 +37,6 @@ theorem differentiableAt_and_differentiableAt_deriv_of_eventuallyEq_comp_mul_lef
   exact ⟨(hg.comp x hm).congr_of_eventuallyEq h,
     ((hg'.comp x hm).const_smul a).congr_of_eventuallyEq hd⟩
 
-/-- Iterated derivatives under a scalar change of the argument, including zero scaling.
-The identity for total derivatives requires no differentiability hypothesis. -/
-theorem iteratedDeriv_comp_mul_left {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ) (c : 𝕜) (f : 𝕜 → F) :
-    iteratedDeriv n (fun y => f (c * y)) = fun y => c ^ n • iteratedDeriv n f (c * y) := by
-  induction n with
-  | zero => simp only [iteratedDeriv_zero, pow_zero, one_smul]
-  | succ n ih =>
-    rw [iteratedDeriv_succ, ih]
-    funext x
-    rw [deriv_fun_const_smul_field, deriv_comp_mul_left, smul_smul, pow_succ, iteratedDeriv_succ]
-
 /-- If derivatives through order `n` exist and have norm at most `D`, then `D` is nonnegative
 and every derivative of order less than `n` is `D`-Lipschitz. Here `u : 𝕜 → F` with `𝕜` an
 `RCLike` field and `F` a normed space over it. The order-zero bound is included; the statement
