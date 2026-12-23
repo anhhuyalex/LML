@@ -52,7 +52,7 @@ local notation "ν̄" => ∑ a : Bool,
     rectAmpBlockLaw μu μv a
 
 local notation "𝐫[" n ", " m "]" =>
-  (Fintype.card (Fin n ⊕ Fin m) : ℝ) / Fintype.card (Fin n)
+  (Fintype.card (n ⊕ m) : ℝ) / Fintype.card n
 
 /-- Integrals against the mixture of the two blocks, times any probability measure. -/
 private theorem integral_mixture_prod (hα : 0 ≤ α) {Z : Type*} [MeasurableSpace Z]
@@ -308,12 +308,14 @@ private theorem tendsto_block_ratio (hα : 0 < α) {n m : ℕ → ℕ} (hn : ∀
   cases a <;> simp only [Bool.cond_false, Bool.cond_true, Nat.cast_add] <;> field_simp
 
 /-- The proportion of the coordinates that lie in one block, as a count of coordinates. -/
-private theorem tendsto_card_block_ratio (hα : 0 < α) {n m : ℕ → ℕ} (hn : ∀ᶠ N in atTop, 0 < n N)
-    (hmn : Tendsto (fun N => (m N : ℝ) / n N) atTop (𝓝 α)) (a : Bool) :
-    Tendsto (fun N => (Fintype.card {i : Fin (n N) ⊕ Fin (m N) // i.isRight = a} : ℝ) /
-        Fintype.card (Fin (n N) ⊕ Fin (m N))) atTop
+private theorem tendsto_card_block_ratio (hα : 0 < α) {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)]
+    [∀ N, Fintype (κ N)] (hn : ∀ᶠ N in atTop, 0 < Fintype.card (ι N))
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
+    (a : Bool) :
+    Tendsto (fun N => (Fintype.card {i : ι N ⊕ κ N // i.isRight = a} : ℝ) /
+        Fintype.card (ι N ⊕ κ N)) atTop
       (𝓝 (bif a then Real.toNNReal (α / (1 + α)) else Real.toNNReal (1 / (1 + α)) : ℝ≥0)) := by
-  simp only [Fintype.card_subtype_isRight, Fintype.card_sum, Fintype.card_fin]
+  simp only [Fintype.card_subtype_isRight, Fintype.card_sum]
   convert tendsto_block_ratio hα hn hmn a using 2
   cases a
   exacts [Real.coe_toNNReal (1 / (1 + α)) (by positivity),
@@ -360,8 +362,11 @@ private theorem ae_block_label {ι κ : Type*} [Fintype ι] [Fintype κ] :
 
 /-- State evolution for the symmetric iteration of the chains that are active on the block `a` at
 the steps `k j`, for test functions supported on that block. -/
-private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α) {n m : ℕ → ℕ}
-    (hn : Tendsto n atTop atTop) (hmn : Tendsto (fun N => (m N : ℝ) / n N) atTop (𝓝 α))
+private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)]
+    [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' B L M)
     (hv : IsAmpDenoiser gv gv' B L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
     (a : Bool) {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C)
@@ -371,34 +376,34 @@ private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α) {n m : ℕ 
     letI Cv := Matrix.of fun j j' => bif a then
       (rectAmpCovariance μu μv lam α gu gv (k j) (k j')).2
       else (rectAmpCovariance μu μv lam α gu gv (k j) (k j')).1
-    Tendsto (fun N => ((Measure.pi fun i : Fin (n N) ⊕ Fin (m N) =>
+    Tendsto (fun N => ((Measure.pi fun i : ι N ⊕ κ N =>
         rectAmpBlockLaw μu μv (Sum.isRight i)).prod (stdGaussian (EuclideanSpace ℝ
-          ((Fin (n N) ⊕ Fin (m N)) × (Fin (n N) ⊕ Fin (m N)))))).real
-      {p | ε ≤ |(Fintype.card (Fin (n N) ⊕ Fin (m N)) : ℝ)⁻¹ * ∑ i, (if (p.1 i).1 = a then
-          ψ (fun j => rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a (k j).bodd) p.1 p.2
+          ((ι N ⊕ κ N) × (ι N ⊕ κ N))))).real
+      {p | ε ≤ |(Fintype.card (ι N ⊕ κ N) : ℝ)⁻¹ * ∑ i, (if (p.1 i).1 = a then
+          ψ (fun j => rectAmpChainField 𝐫[ι N, κ N] lam gu gv gu' gv' (xor a (k j).bodd) p.1 p.2
             (k j) i, (p.1 i).2) else 0) -
         (bif a then α else 1) / (1 + α) * ∫ q, ψ (fun j => (e j).1 * q.1 + q.2 j, q.1)
           ∂(bif a then μv else μu).prod (multivariateGaussian 0 Cv)|}) atTop (𝓝 0) := by
-  have hnpos : ∀ᶠ N in atTop, 0 < n N := hn.eventually_gt_atTop 0
-  have hm : Tendsto m atTop atTop := tendsto_natCast_atTop_iff.1
+  have hnpos : ∀ᶠ N in atTop, 0 < Fintype.card (ι N) := hn.eventually_gt_atTop 0
+  have hm : Tendsto (fun N => Fintype.card (κ N)) atTop atTop := tendsto_natCast_atTop_iff.1
     ((tendsto_natCast_atTop_atTop.comp hn).num hα hmn)
-  have hr : Tendsto (fun N => (Fintype.card (Fin (n N) ⊕ Fin (m N)) : ℝ) /
-      Fintype.card (Fin (n N))) atTop (𝓝 (1 + α)) := by
+  have hr : Tendsto (fun N => (Fintype.card (ι N ⊕ κ N) : ℝ) /
+      Fintype.card (ι N)) atTop (𝓝 (1 + α)) := by
     refine (hmn.const_add 1).congr' ?_
     filter_upwards [hnpos] with N hN
-    have : (n N : ℝ) ≠ 0 := by positivity
-    simp only [Fintype.card_sum, Fintype.card_fin, Nat.cast_add]
+    have : (Fintype.card (ι N) : ℝ) ≠ 0 := by positivity
+    simp only [Fintype.card_sum, Nat.cast_add]
     field_simp
   obtain ⟨B', L', M', hp⟩ := isAmpParameters_joint (lam := lam) hu hv hr
   have := isProbabilityMeasure_rectAmpBlockLaw μu μv
   have hsym := tendsto_measureReal_ampDelayField_goeAction_joint
     (ν := fun a => rectAmpBlockLaw μu μv a) (σ := Prod.snd)
-    (R := R) (J := Bool) (ι := fun N => Fin (n N) ⊕ Fin (m N)) (b := fun _ => Sum.isRight)
+    (R := R) (J := Bool) (ι := fun N => ι N ⊕ κ N) (b := fun _ => Sum.isRight)
     (c := fun j => bif j then Real.toNNReal (α / (1 + α)) else Real.toNNReal (1 / (1 + α)))
     rectAmpDelay measurable_snd (fun j => (ae_map_iff (by fun_prop)
       (measurableSet_le (by fun_prop) measurable_const)).2 (by cases j <;> assumption))
     (fun j => by
-      simp only [Fintype.card_subtype_isRight, Fintype.card_fin]
+      simp only [Fintype.card_subtype_isRight]
       cases j
       exacts [hn, hm])
     (tendsto_card_block_ratio hα hnpos hmn) hp (A := A)
@@ -425,23 +430,27 @@ private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α) {n m : ℕ 
   exact hsym
 
 /-- State evolution for the averages over one block `a` of the rectangular model. -/
-private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α) {n m : ℕ → ℕ}
-    (hn : Tendsto n atTop atTop) (hmn : Tendsto (fun N => (m N : ℝ) / n N) atTop (𝓝 α))
+private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)]
+    [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' B L M)
     (hv : IsAmpDenoiser gv gv' B L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
-    (a : Bool) {d : ℕ → ℕ}
-    (hd : ∀ N, d N = bif a then m N else n N) (e : ∀ N, Fin (d N) → Fin (n N) ⊕ Fin (m N))
-    (hsum : ∀ N (F : Fin (n N) ⊕ Fin (m N) → ℝ),
+    (a : Bool) {δ : ℕ → Type*} [∀ N, Fintype (δ N)]
+    (hd : ∀ N, Fintype.card (δ N) = bif a then Fintype.card (κ N) else Fintype.card (ι N))
+    (e : ∀ N, δ N → ι N ⊕ κ N)
+    (hsum : ∀ N (F : ι N ⊕ κ N → ℝ),
       (∑ i, if Sum.isRight i = a then F i else 0) = ∑ j, F (e N j))
-    {w : ∀ N, ((Fin (n N) → ℝ) × (Fin (m N) → ℝ)) ×
-      EuclideanSpace ℝ (Fin (n N) × Fin (m N)) → A → Fin (d N) → ℝ}
-    {s : ∀ N, ((Fin (n N) → ℝ) × (Fin (m N) → ℝ)) ×
-      EuclideanSpace ℝ (Fin (n N) × Fin (m N)) → Fin (d N) → ℝ}
+    {w : ∀ N, ((ι N → ℝ) × (κ N → ℝ)) ×
+      EuclideanSpace ℝ (ι N × κ N) → A → δ N → ℝ}
+    {s : ∀ N, ((ι N → ℝ) × (κ N → ℝ)) ×
+      EuclideanSpace ℝ (ι N × κ N) → δ N → ℝ}
     (hw : ∀ N, Measurable (w N)) (hs : ∀ N, Measurable (s N))
-    (hws : ∀ᶠ N in atTop, ∀ (y : Fin (n N) ⊕ Fin (m N) → Bool × ℝ)
-      (G : EuclideanSpace ℝ ((Fin (n N) ⊕ Fin (m N)) × (Fin (n N) ⊕ Fin (m N)))),
+    (hws : ∀ᶠ N in atTop, ∀ (y : ι N ⊕ κ N → Bool × ℝ)
+      (G : EuclideanSpace ℝ ((ι N ⊕ κ N) × (ι N ⊕ κ N))),
       (∀ i, (y i).1 = Sum.isRight i) → ∀ i,
-      (∀ j, rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a (k j).bodd) y G (k j) (e N i) =
+      (∀ j, rectAmpChainField 𝐫[ι N, κ N] lam gu gv gu' gv' (xor a (k j).bodd) y G (k j) (e N i) =
           w N (rectAmpData (y, G)) j i) ∧ (y (e N i)).2 = s N (rectAmpData (y, G)) i)
     {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0}
     (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v)) {ε : ℝ} (hε : 0 < ε) :
@@ -450,10 +459,10 @@ private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α) {n m : ℕ → 
     letI Cv := Matrix.of fun j j' => bif a then
       (rectAmpCovariance μu μv lam α gu gv (k j) (k j')).2
       else (rectAmpCovariance μu μv lam α gu gv (k j) (k j')).1
-    Tendsto (fun N => (((Measure.pi fun _ : Fin (n N) => μu).prod
-        (Measure.pi fun _ : Fin (m N) => μv)).prod
-          (stdGaussian (EuclideanSpace ℝ (Fin (n N) × Fin (m N))))).real
-      {p | ε ≤ |(d N : ℝ)⁻¹ * ∑ i, ψ (fun j => w N p j i, s N p i) -
+    Tendsto (fun N => (((Measure.pi fun _ : ι N => μu).prod
+        (Measure.pi fun _ : κ N => μv)).prod
+          (stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).real
+      {p | ε ≤ |(Fintype.card (δ N) : ℝ)⁻¹ * ∑ i, ψ (fun j => w N p j i, s N p i) -
         ∫ q, ψ (fun j => (e' j).1 * q.1 + q.2 j, q.1)
           ∂(bif a then μv else μu).prod (multivariateGaussian 0 Cv)|}) atTop (𝓝 0) := by
   set e' := fun j => bif a then (rectAmpStateEvolution μu μv lam α gu gv (k j)).2
@@ -472,18 +481,21 @@ private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α) {n m : ℕ → 
   refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ hsym
   have hρ := tendsto_block_ratio hα (hn.eventually_gt_atTop 0) hmn a
   have hgap : ∀ᶠ N in atTop, ca * ε / 2 ≤
-      ((d N : ℝ) / (n N + m N : ℕ)) * ε - |(d N : ℝ) / (n N + m N : ℕ) - ca| * |I| := by
+      ((Fintype.card (δ N) : ℝ) / (Fintype.card (ι N) + Fintype.card (κ N) : ℕ)) * ε -
+        |(Fintype.card (δ N) : ℝ) / (Fintype.card (ι N) + Fintype.card (κ N) : ℕ) - ca| * |I| := by
     simp only [hd]
     refine ((hρ.mul_const ε).sub ((hρ.sub_const ca).abs.mul_const |I|)).eventually_const_le ?_
     rw [← hca, sub_self, abs_zero, zero_mul, sub_zero]
     exact half_lt_self (by positivity)
   filter_upwards [hgap, hws] with N hN hwsN
-  have hF : Measurable fun p => (d N : ℝ)⁻¹ * ∑ i, ψ (fun j => w N p j i, s N p i) - I :=
+  have hF : Measurable fun p =>
+      (Fintype.card (δ N) : ℝ)⁻¹ * ∑ i, ψ (fun j => w N p j i, s N p i) - I :=
     ((Finset.measurable_sum _ fun i _ => hψm.comp ((Measurable.of_eval fun j =>
       (measurable_pi_apply i).comp ((measurable_pi_apply j).comp (hw N))).prodMk
         ((measurable_pi_apply i).comp (hs N)))).const_mul _).sub_const _
   have hmeas : MeasurableSet
-      {p | ε ≤ |(d N : ℝ)⁻¹ * ∑ i, ψ (fun j => w N p j i, s N p i) - I|} :=
+      {p | ε ≤
+        |(Fintype.card (δ N) : ℝ)⁻¹ * ∑ i, ψ (fun j => w N p j i, s N p i) - I|} :=
     measurableSet_le measurable_const (continuous_abs.measurable.comp hF)
   rw [← (measurePreserving_rectAmpData μu μv).measureReal_preimage hmeas.nullMeasurableSet]
   have := isProbabilityMeasure_rectAmpBlockLaw μu μv
@@ -491,24 +503,25 @@ private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α) {n m : ℕ → 
   filter_upwards [ae_block_label (μu := μu) (μv := μv)] with p hp' hmem
   have hsame := hwsN p.1 p.2 hp'
   have hsumψ : (∑ i, if (p.1 i).1 = a then
-        ψ (fun j => rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a (k j).bodd) p.1 p.2
+        ψ (fun j => rectAmpChainField 𝐫[ι N, κ N] lam gu gv gu' gv' (xor a (k j).bodd) p.1 p.2
           (k j) i, (p.1 i).2) else 0) =
       ∑ i, ψ (fun j => w N (rectAmpData p) j i, s N (rectAmpData p) i) := by
     refine (Finset.sum_congr rfl fun i _ => by rw [hp']).trans ((hsum N fun i => ψ
-      (fun j => rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a (k j).bodd) p.1 p.2
+      (fun j => rectAmpChainField 𝐫[ι N, κ N] lam gu gv gu' gv' (xor a (k j).bodd) p.1 p.2
         (k j) i, (p.1 i).2)).trans ?_)
     exact Finset.sum_congr rfl fun i _ =>
       congrArg ψ (Prod.ext (funext fun j => (hsame i).1 j) (hsame i).2)
-  have hd0 : (d N : ℝ) ≠ 0 := by
+  have hd0 : (Fintype.card (δ N) : ℝ) ≠ 0 := by
     intro h0
     rw [h0, zero_div, zero_mul, zero_sub] at hN
     exact (hN.trans (neg_nonpos.2 (by positivity))).not_gt (by positivity)
   have hmain := le_abs_mul_sub_mul (c := ca) (I := I) (by positivity) hmem hN
-  have havg : (Fintype.card (Fin (n N) ⊕ Fin (m N)) : ℝ)⁻¹ *
+  have havg : (Fintype.card (ι N ⊕ κ N) : ℝ)⁻¹ *
         ∑ i, ψ (fun j => w N (rectAmpData p) j i, s N (rectAmpData p) i) =
-      (d N : ℝ) / (n N + m N : ℕ) *
-        ((d N : ℝ)⁻¹ * ∑ i, ψ (fun j => w N (rectAmpData p) j i, s N (rectAmpData p) i)) := by
-    rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
+      (Fintype.card (δ N) : ℝ) / (Fintype.card (ι N) + Fintype.card (κ N) : ℕ) *
+        ((Fintype.card (δ N) : ℝ)⁻¹ *
+          ∑ i, ψ (fun j => w N (rectAmpData p) j i, s N (rectAmpData p) i)) := by
+    rw [Fintype.card_sum]
     field_simp
   rw [← havg, ← hsumψ] at hmain
   exact hmain
@@ -518,23 +531,27 @@ spiked rectangular Gaussian matrix: when `m / n → α > 0`, the empirical avera
 of the iterates at finitely many steps and of the signal `u*` converges in probability to its
 expectation under `μu_{k j} u* + Z_j`, where `Z` is a centered Gaussian vector with the state
 evolution covariances. -/
-theorem tendsto_measureReal_rectAmpField_fst_joint (hα : 0 < α) {n m : ℕ → ℕ}
-    (hn : Tendsto n atTop atTop) (hmn : Tendsto (fun N => (m N : ℝ) / n N) atTop (𝓝 α))
+theorem tendsto_measureReal_rectAmpField_fst_joint (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)]
+    [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' B L M)
     (hv : IsAmpDenoiser gv gv' B L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
     {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0}
     (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v)) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun N => (((Measure.pi fun _ : Fin (n N) => μu).prod
-        (Measure.pi fun _ : Fin (m N) => μv)).prod
-          (stdGaussian (EuclideanSpace ℝ (Fin (n N) × Fin (m N))))).real
-      {p | ε ≤ |(n N : ℝ)⁻¹ * ∑ i, ψ (fun j => (rectAmpField lam gu gv gu' gv' p.1.1 p.1.2
+    Tendsto (fun N => (((Measure.pi fun _ : ι N => μu).prod
+        (Measure.pi fun _ : κ N => μv)).prod
+          (stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).real
+      {p | ε ≤ |(Fintype.card (ι N) : ℝ)⁻¹ *
+          ∑ i, ψ (fun j => (rectAmpField lam gu gv gu' gv' p.1.1 p.1.2
           (fun i j => p.2 (i, j)) (k j)).1 i, p.1.1 i) -
         ∫ q, ψ (fun j => (rectAmpStateEvolution μu μv lam α gu gv (k j)).1.1 * q.1 + q.2 j, q.1)
           ∂μu.prod (multivariateGaussian 0 (Matrix.of fun j j' =>
             (rectAmpCovariance μu μv lam α gu gv (k j) (k j')).1))|}) atTop (𝓝 0) := by
   have hu' (k) : Measurable (gu' k) := (hu.lipschitzWith_deriv k).continuous.measurable
   have hv' (k) : Measurable (gv' k) := (hv.lipschitzWith_deriv k).continuous.measurable
-  refine tendsto_measureReal_rectAmp_block (a := false) (d := n) (gu' := gu') (gv' := gv') hα hn hmn
+  refine tendsto_measureReal_rectAmp_block (a := false) (δ := ι) (gu' := gu') (gv' := gv') hα hn hmn
     hμu hμv hu hv k (fun _ => rfl) (fun _ => Sum.inl)
     (fun N F => by simp [Fintype.sum_sum_type])
     (w := fun N p j => (rectAmpField lam gu gv gu' gv' p.1.1 p.1.2 (fun i j => p.2 (i, j)) (k j)).1)
@@ -552,23 +569,27 @@ spiked rectangular Gaussian matrix: when `m / n → α > 0`, the empirical avera
 of the iterates at finitely many steps and of the signal `v*` converges in probability to its
 expectation under `μv_{k j} v* + Z_j`, where `Z` is a centered Gaussian vector with the state
 evolution covariances. -/
-theorem tendsto_measureReal_rectAmpField_snd_joint (hα : 0 < α) {n m : ℕ → ℕ}
-    (hn : Tendsto n atTop atTop) (hmn : Tendsto (fun N => (m N : ℝ) / n N) atTop (𝓝 α))
+theorem tendsto_measureReal_rectAmpField_snd_joint (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)]
+    [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' B L M)
     (hv : IsAmpDenoiser gv gv' B L M) {A : Type*} [Fintype A] [DecidableEq A] (k : A → ℕ)
     {ψ : (A → ℝ) × ℝ → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0}
     (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v)) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun N => (((Measure.pi fun _ : Fin (n N) => μu).prod
-        (Measure.pi fun _ : Fin (m N) => μv)).prod
-          (stdGaussian (EuclideanSpace ℝ (Fin (n N) × Fin (m N))))).real
-      {p | ε ≤ |(m N : ℝ)⁻¹ * ∑ i, ψ (fun j => (rectAmpField lam gu gv gu' gv' p.1.1 p.1.2
+    Tendsto (fun N => (((Measure.pi fun _ : ι N => μu).prod
+        (Measure.pi fun _ : κ N => μv)).prod
+          (stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).real
+      {p | ε ≤ |(Fintype.card (κ N) : ℝ)⁻¹ *
+          ∑ i, ψ (fun j => (rectAmpField lam gu gv gu' gv' p.1.1 p.1.2
           (fun i j => p.2 (i, j)) (k j)).2 i, p.1.2 i) -
         ∫ q, ψ (fun j => (rectAmpStateEvolution μu μv lam α gu gv (k j)).2.1 * q.1 + q.2 j, q.1)
           ∂μv.prod (multivariateGaussian 0 (Matrix.of fun j j' =>
             (rectAmpCovariance μu μv lam α gu gv (k j) (k j')).2))|}) atTop (𝓝 0) := by
   have hu' (k) : Measurable (gu' k) := (hu.lipschitzWith_deriv k).continuous.measurable
   have hv' (k) : Measurable (gv' k) := (hv.lipschitzWith_deriv k).continuous.measurable
-  refine tendsto_measureReal_rectAmp_block (a := true) (d := m) (gu' := gu') (gv' := gv') hα hn hmn
+  refine tendsto_measureReal_rectAmp_block (a := true) (δ := κ) (gu' := gu') (gv' := gv') hα hn hmn
     hμu hμv hu hv k (fun _ => rfl) (fun _ => Sum.inr)
     (fun N F => by simp [Fintype.sum_sum_type])
     (w := fun N p j => (rectAmpField lam gu gv gu' gv' p.1.1 p.1.2 (fun i j => p.2 (i, j)) (k j)).2)
@@ -585,17 +606,21 @@ theorem tendsto_measureReal_rectAmpField_snd_joint (hα : 0 < α) {n m : ℕ →
 rectangular Gaussian matrix: when `m / n → α > 0`, the empirical average of a test function of
 `u^k` and the signal `u*` converges in probability to its expectation under
 `μu_k u* + τu_k Z`. -/
-theorem tendsto_measureReal_rectAmpField_fst (hα : 0 < α) {n m : ℕ → ℕ}
-    (hn : Tendsto n atTop atTop) (hmn : Tendsto (fun N => (m N : ℝ) / n N) atTop (𝓝 α))
+theorem tendsto_measureReal_rectAmpField_fst (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)]
+    [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' B L M)
     (hv : IsAmpDenoiser gv gv' B L M) (k : ℕ) {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {C : ℝ}
     (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0} (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v))
     {ε : ℝ} (hε : 0 < ε) :
     letI e := (rectAmpStateEvolution μu μv lam α gu gv k).1
-    Tendsto (fun N => (((Measure.pi fun _ : Fin (n N) => μu).prod
-        (Measure.pi fun _ : Fin (m N) => μv)).prod
-          (stdGaussian (EuclideanSpace ℝ (Fin (n N) × Fin (m N))))).real
-      {p | ε ≤ |(n N : ℝ)⁻¹ * ∑ i, ψ ((rectAmpField lam gu gv gu' gv' p.1.1 p.1.2
+    Tendsto (fun N => (((Measure.pi fun _ : ι N => μu).prod
+        (Measure.pi fun _ : κ N => μv)).prod
+          (stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).real
+      {p | ε ≤ |(Fintype.card (ι N) : ℝ)⁻¹ *
+          ∑ i, ψ ((rectAmpField lam gu gv gu' gv' p.1.1 p.1.2
           (fun i j => p.2 (i, j)) k).1 i, p.1.1 i) -
         ∫ q, ψ (e.1 * q.1 + e.2 * q.2, q.1) ∂μu.prod (gaussianReal 0 1)|}) atTop (𝓝 0) := by
   set e := (rectAmpStateEvolution μu μv lam α gu gv k).1
@@ -614,17 +639,21 @@ theorem tendsto_measureReal_rectAmpField_fst (hα : 0 < α) {n m : ℕ → ℕ}
 rectangular Gaussian matrix: when `m / n → α > 0`, the empirical average of a test function of
 `v^k` and the signal `v*` converges in probability to its expectation under
 `μv_k v* + τv_k Z`. -/
-theorem tendsto_measureReal_rectAmpField_snd (hα : 0 < α) {n m : ℕ → ℕ}
-    (hn : Tendsto n atTop atTop) (hmn : Tendsto (fun N => (m N : ℝ) / n N) atTop (𝓝 α))
+theorem tendsto_measureReal_rectAmpField_snd (hα : 0 < α)
+    {ι κ : ℕ → Type*} [∀ N, Fintype (ι N)]
+    [∀ N, Fintype (κ N)]
+    (hn : Tendsto (fun N => Fintype.card (ι N)) atTop atTop)
+    (hmn : Tendsto (fun N => (Fintype.card (κ N) : ℝ) / Fintype.card (ι N)) atTop (𝓝 α))
     (hμu : ∀ᵐ x ∂μu, |x| ≤ R) (hμv : ∀ᵐ x ∂μv, |x| ≤ R) (hu : IsAmpDenoiser gu gu' B L M)
     (hv : IsAmpDenoiser gv gv' B L M) (k : ℕ) {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {C : ℝ}
     (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0} (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v))
     {ε : ℝ} (hε : 0 < ε) :
     letI e := (rectAmpStateEvolution μu μv lam α gu gv k).2
-    Tendsto (fun N => (((Measure.pi fun _ : Fin (n N) => μu).prod
-        (Measure.pi fun _ : Fin (m N) => μv)).prod
-          (stdGaussian (EuclideanSpace ℝ (Fin (n N) × Fin (m N))))).real
-      {p | ε ≤ |(m N : ℝ)⁻¹ * ∑ i, ψ ((rectAmpField lam gu gv gu' gv' p.1.1 p.1.2
+    Tendsto (fun N => (((Measure.pi fun _ : ι N => μu).prod
+        (Measure.pi fun _ : κ N => μv)).prod
+          (stdGaussian (EuclideanSpace ℝ (ι N × κ N)))).real
+      {p | ε ≤ |(Fintype.card (κ N) : ℝ)⁻¹ *
+          ∑ i, ψ ((rectAmpField lam gu gv gu' gv' p.1.1 p.1.2
           (fun i j => p.2 (i, j)) k).2 i, p.1.2 i) -
         ∫ q, ψ (e.1 * q.1 + e.2 * q.2, q.1) ∂μv.prod (gaussianReal 0 1)|}) atTop (𝓝 0) := by
   set e := (rectAmpStateEvolution μu μv lam α gu gv k).2
