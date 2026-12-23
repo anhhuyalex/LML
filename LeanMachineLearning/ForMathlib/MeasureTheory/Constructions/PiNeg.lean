@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Algebra.Group.EvenFunction
 
 /-!
 # Negation invariance of product measures
@@ -21,6 +22,8 @@ after the substitution `g ↦ -g`.
 * `MeasureTheory.integral_comp_neg_pi_gaussianReal`, `MeasureTheory.integral_comp_neg_gaussianReal`:
   `𝔼 F(-g) = 𝔼 F(g)` for centred Gaussians of variance `v`; `integral_neg_pi_gaussianReal` and
   `integral_neg_gaussianReal` are the standard (`v = 1`) cases.
+* `MeasureTheory.integral_comp_mul_add_neg_gaussianReal`: for an even function `f`, the average
+  `𝔼 f(w z + h)` is even in `h`.
 -/
 
 @[expose] public section
@@ -79,5 +82,15 @@ space. -/
 theorem integral_neg_gaussianReal (f : ℝ → E) :
     ∫ z : ℝ, f (-z) ∂(gaussianReal 0 1) = ∫ z : ℝ, f z ∂(gaussianReal 0 1) :=
   integral_comp_neg_gaussianReal 1 f
+
+/-- **The Gaussian average of an even function is even in the shift:**
+`𝔼 f(w z - h) = 𝔼 f(w z + h)` for a centred Gaussian `z` of any variance `v`. -/
+theorem integral_comp_mul_add_neg_gaussianReal {f : ℝ → E} (hf : f.Even) (v : NNReal) (w h : ℝ) :
+    ∫ z, f (w * z + -h) ∂gaussianReal 0 v = ∫ z, f (w * z + h) ∂gaussianReal 0 v := by
+  rw [← integral_comp_neg_gaussianReal]
+  refine integral_congr_ae (.of_forall fun z => ?_)
+  dsimp only
+  rw [← hf]
+  ring_nf
 
 end MeasureTheory

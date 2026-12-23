@@ -19,6 +19,7 @@ choice of `q` solves the self-consistency equation (1.74), by computing `RS'` fr
 integration by parts formula (1.75).  This file formalizes that explanation:
 
 * `SpinGlasses.hasDerivAt_integral_log_cosh_sqrt`: Eq. (1.75) for `f = log cosh`;
+* `SpinGlasses.hasDerivAt_rsFunctional_curve`: the derivative of `RS` along a curve `(β, h, q)`;
 * `SpinGlasses.hasDerivAt_rsFunctional`: `RS'(x) = (β² / 2) (x - Φ(x))` for `x > 0`;
 * `SpinGlasses.continuous_rsFunctional`: joint continuity in `β`, `h` and `y`;
 * `SpinGlasses.rsFunctional_neg_field`: `RS` is even in `h`;
@@ -65,22 +66,72 @@ theorem hasDerivAt_integral_log_cosh_sqrt (β h : ℝ) {x : ℝ} (hx : 0 < x) :
     (f'' := fun y => 1 - Real.tanh y ^ 2) Real.hasDerivAt_log_cosh
     Real.hasDerivAt_tanh_one_sub_sq Real.abs_one_sub_tanh_sq_le h (β * Real.sqrt x))
 
+/-- **The derivative of the replica symmetric functional along a curve.** Let `β`, `h` and `q` be
+continuously differentiable near `s`, with `q s > 0`, and let `T = 𝔼 tanh² (β √q Z + h)` at `s`. The
+derivative of `RS(β, h, q)` at `s` is
+`β' β (q (1 - T) + (1 - q)² / 2) + h' 𝔼 tanh (β √q Z + h) + q' (β² / 2) (q - T)`. -/
+theorem hasDerivAt_rsFunctional_curve {β β' h h' q q' : ℝ → ℝ} {s : ℝ}
+    (hβ : ∀ᶠ r in 𝓝 s, HasDerivAt β (β' r) r) (hβ' : ContinuousAt β' s)
+    (hh : ∀ᶠ r in 𝓝 s, HasDerivAt h (h' r) r) (hh' : ContinuousAt h' s)
+    (hq : ∀ᶠ r in 𝓝 s, HasDerivAt q (q' r) r) (hq' : ContinuousAt q' s) (hpos : 0 < q s) :
+    HasDerivAt (fun r => rsFunctional (β r) (h r) (q r))
+      (β' s * (β s * (q s * (1 - ∫ z, Real.tanh (β s * √(q s) * z + h s) ^ 2 ∂gaussianReal 0 1) +
+          (1 - q s) ^ 2 / 2)) +
+        h' s * ∫ z, Real.tanh (β s * √(q s) * z + h s) ∂gaussianReal 0 1 +
+        q' s * (β s ^ 2 / 2 *
+          (q s - ∫ z, Real.tanh (β s * √(q s) * z + h s) ^ 2 ∂gaussianReal 0 1))) s := by
+  have hqc := hq.self_of_nhds.continuousAt
+  have hσ : ∀ᶠ r in 𝓝 s, HasDerivAt (fun r => β r * √(q r))
+      (β' r * √(q r) + β r * (q' r / (2 * √(q r)))) r := by
+    filter_upwards [hβ, hq, hqc.eventually_const_lt hpos] with r h1 h2 h3
+      using h1.mul (h2.sqrt h3.ne')
+  have hσ' : ContinuousAt (fun r => β' r * √(q r) + β r * (q' r / (2 * √(q r)))) s := by
+    have h1 : 2 * √(q s) ≠ 0 := by positivity
+    have h2 := hβ.self_of_nhds.continuousAt
+    exact (hβ'.mul hqc.sqrt).add (h2.mul (hq'.div (hqc.sqrt.const_mul 2) h1))
+  have h1 := hasDerivAt_integral_comp_mul_add_gaussianReal_curve (C := 1) (k := 0)
+    Real.hasDerivAt_log_cosh Real.hasDerivAt_tanh_one_sub_sq
+    (fun y => by simpa using Real.abs_one_sub_tanh_sq_le y) hh hσ hh' hσ'
+  have h2 := (((hβ.self_of_nhds.pow 2).div_const 4).mul
+    ((hq.self_of_nhds.const_sub 1).pow 2))
+  simp only [rsFunctional_def]
+  refine ((h1.const_add (Real.log 2)).add h2).congr_deriv ?_
+  rw [integral_one_sub_tanh_sq]
+  have h3 : β s * √(q s) * (β' s * √(q s) + β s * (q' s / (2 * √(q s)))) =
+      β s * β' s * q s + β s ^ 2 * q' s / 2 := by
+    have h4 : √(q s) ≠ 0 := by positivity
+    calc _ = β s * β' s * (√(q s) * √(q s)) + β s ^ 2 * q' s / 2 * (√(q s) / √(q s)) := by
+          field_simp
+      _ = _ := by rw [Real.mul_self_sqrt hpos.le, div_self h4, mul_one]
+  simp only [h3, smul_eq_mul, Pi.pow_apply]
+  ring
+
+/-- **The derivative of the replica symmetric functional along a curve at a fixed point.** If `q s`
+solves the fixed point equation `q = 𝔼 tanh² (β √q Z + h)` at the single point `s`, then the
+derivative of `RS(β, h, q)` at `s` is `(β β' / 2) (1 - q²) + h' 𝔼 tanh (β √q Z + h)`: it does not
+contain `q'`, because `q s` is a stationary point of `RS(β s, h s, ·)`. -/
+theorem hasDerivAt_rsFunctional_curve_of_fixedPoint {β β' h h' q q' : ℝ → ℝ} {s : ℝ}
+    (hβ : ∀ᶠ r in 𝓝 s, HasDerivAt β (β' r) r) (hβ' : ContinuousAt β' s)
+    (hh : ∀ᶠ r in 𝓝 s, HasDerivAt h (h' r) r) (hh' : ContinuousAt h' s)
+    (hq : ∀ᶠ r in 𝓝 s, HasDerivAt q (q' r) r) (hq' : ContinuousAt q' s) (hpos : 0 < q s)
+    (hfix : ∫ z, Real.tanh (β s * √(q s) * z + h s) ^ 2 ∂gaussianReal 0 1 = q s) :
+    HasDerivAt (fun r => rsFunctional (β r) (h r) (q r))
+      (β' s * (β s / 2 * (1 - q s ^ 2)) +
+        h' s * ∫ z, Real.tanh (β s * √(q s) * z + h s) ∂gaussianReal 0 1) s := by
+  refine (hasDerivAt_rsFunctional_curve hβ hβ' hh hh' hq hq' hpos).congr_deriv ?_
+  rw [hfix]
+  ring
+
 /-- **The derivative of the replica-symmetric functional:** for `x > 0`,
 `RS'(x) = (β² / 2) (x - 𝔼 tanh² (β √x z + h))` (Talagrand, after Eq. (1.75)). -/
 theorem hasDerivAt_rsFunctional (β h : ℝ) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (rsFunctional β h)
       (β ^ 2 / 2 * (x - ∫ z : ℝ, Real.tanh (β * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1)))
       x := by
-  have h1 := ((hasDerivAt_integral_log_cosh_sqrt β h hx).const_add (Real.log 2)).add
-    ((((hasDerivAt_id x).const_sub 1).pow 2).const_mul (β ^ 2 / 4))
-  have hI : ∫ z : ℝ, (1 - Real.tanh (β * Real.sqrt x * z + h) ^ 2) ∂(gaussianReal 0 1) =
-      1 - ∫ z : ℝ, Real.tanh (β * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
-    rw [integral_sub (integrable_const _) (integrable_tanh_sq_affine _ _)]
-    simp
-  refine h1.congr_deriv ?_
-  rw [hI]
-  simp only [id]
-  ring
+  simpa using hasDerivAt_rsFunctional_curve (β := fun _ => β) (h := fun _ => h) (q := id) (s := x)
+    (.of_forall fun r => hasDerivAt_const r β) continuousAt_const
+    (.of_forall fun r => hasDerivAt_const r h) continuousAt_const
+    (.of_forall fun r => hasDerivAt_id r) continuousAt_const hx
 
 /-- **The replica symmetric functional is continuous in all its parameters** `β`, `h` and `y`. -/
 @[fun_prop]
@@ -94,10 +145,8 @@ theorem continuous_rsFunctional : Continuous fun p : ℝ × ℝ × ℝ => rsFunc
 /-- `RS` is an even function of the external field. -/
 theorem rsFunctional_neg_field (β h y : ℝ) : rsFunctional β (-h) y = rsFunctional β h y := by
   simp only [rsFunctional_def]
-  rw [← integral_neg_gaussianReal]
-  congr! 4 with z
-  rw [← Real.cosh_neg]
-  ring_nf
+  rw [integral_comp_mul_add_neg_gaussianReal (f := fun x => Real.log (Real.cosh x))
+    fun x => by simp [Real.cosh_neg]]
 
 /-- `RS` is continuous on every compact interval `[0, R]`. -/
 theorem continuousOn_rsFunctional (β h R : ℝ) : ContinuousOn (rsFunctional β h) (Icc 0 R) :=

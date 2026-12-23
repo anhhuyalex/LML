@@ -34,6 +34,8 @@ of the overlap.
   most `δ`, the free energies differ by at most `δ`.
 * `ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance_of_bias`: the same for two biases
   that differ by at most `ε`, with the bound `δ + ε`.
+* `ProbabilityTheory.abs_integral_log_sum_exp_replicas_sub_le_of_covariance_of_bias`: the same for
+  several interacting replicas in one disorder.
 * `ProbabilityTheory.integral_log_sum_exp_le_of_covariance_le`: the case `δ = 0`, the smooth form of
   Slepian's inequality used by the Guerra–Toninelli theorem.
 * `ProbabilityTheory.integral_log_sum_exp_add_sub_le_half_of_covariance`,
@@ -323,5 +325,30 @@ theorem integral_log_sum_exp_add_le_of_covariance_le {α β Ω Ω₁ Ω₂ : Typ
     hY₂0 (fun p q => by linarith [hdiag p, hle p q]) (fun _ => 0) fun _ => 0
 
 end Superadditivity
+
+/-- **The free energy of several interacting replicas is Lipschitz in the covariance and in the
+bias.** Let `X` and `Y` be centered Gaussian fields on a finite set, whose covariances differ by at
+most `δ`. The configurations `u k r`, `r ∈ R`, of the replicas are indexed by `k`, and the biases
+`h`, `h'` may couple the replicas. If the biases differ by at most `ε`, then the free energies
+differ by at most `|R|² δ + ε`. -/
+theorem abs_integral_log_sum_exp_replicas_sub_le_of_covariance_of_bias {α κ R Ω₁ Ω₂ : Type*}
+    [Finite α] [Fintype κ] [Nonempty κ] [Fintype R] [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
+    {P₁ : Measure Ω₁} {P₂ : Measure Ω₂} {X : α → Ω₁ → ℝ} {Y : α → Ω₂ → ℝ} {δ : ℝ}
+    (hX : HasGaussianLaw (fun ω a => X a ω) P₁) (hY : HasGaussianLaw (fun ω a => Y a ω) P₂)
+    (hX0 : ∀ a, ∫ ω, X a ω ∂P₁ = 0) (hY0 : ∀ a, ∫ ω, Y a ω ∂P₂ = 0)
+    (hδ : ∀ a b, |∫ ω, Y a ω * Y b ω ∂P₂ - ∫ ω, X a ω * X b ω ∂P₁| ≤ δ) (u : κ → R → α)
+    {h h' : κ → ℝ} {ε : ℝ} (hε : ∀ k, |h' k - h k| ≤ ε) :
+    |∫ ω, Real.log (∑ k, Real.exp (∑ r, Y (u k r) ω + h' k)) ∂P₂ -
+      ∫ ω, Real.log (∑ k, Real.exp (∑ r, X (u k r) ω + h k)) ∂P₁| ≤
+        Fintype.card R ^ 2 * δ + ε := by
+  obtain ⟨gX, zX, cX⟩ := hX.sum_comp_of_centered hX0 u
+  obtain ⟨gY, zY, cY⟩ := hY.sum_comp_of_centered hY0 u
+  refine abs_integral_log_sum_exp_sub_le_of_covariance_of_bias gX gY zX zY (fun k k' => ?_) hε
+  rw [cX, cY]
+  simp only [← Finset.sum_sub_distrib]
+  calc _ ≤ ∑ r : R, ∑ s : R, δ := (Finset.abs_sum_le_sum_abs _ _).trans
+        (Finset.sum_le_sum fun r _ => (Finset.abs_sum_le_sum_abs _ _).trans
+          (Finset.sum_le_sum fun s _ => hδ _ _))
+    _ = _ := by simp [sq, mul_assoc]
 
 end ProbabilityTheory

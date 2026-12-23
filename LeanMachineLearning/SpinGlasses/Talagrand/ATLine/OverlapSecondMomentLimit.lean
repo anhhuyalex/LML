@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Topology.Order.RemainderAbsorption
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetricFormula
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATLowerBound
 
@@ -24,8 +24,6 @@ moment is small compared with the second one.
 
 ## Main results
 
-* `SpinGlasses.exists_forall_sk_overlap_tail_le_of_almeidaThouless_lt_one`: the exponential
-  concentration of the overlap for the SK model.
 * `SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one`: the limits.
 
 ## References
@@ -41,33 +39,6 @@ open MeasureTheory ProbabilityTheory Filter Topology
 open scoped Matrix
 
 namespace SpinGlasses
-
-/-- The exponential concentration of the overlap for the SK model with `N + 1` spins, as a bound for
-the average of two replicas. -/
-theorem exists_forall_sk_overlap_tail_le_of_almeidaThouless_lt_one {β h q : ℝ} (hh : 0 < h)
-    (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ c > 0, ∃ C ≥ 0, ∀ (N : ℕ) (ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-      (_ : skReplicaAverage% N β h ν 2),
-      ν (fun σ => if ε ≤ |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| then 1 else 0) ≤
-        C * Real.exp (-(c * (N + 1))) := by
-  obtain ⟨c, hc, C, hC, htail⟩ :=
-    exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one hh hfix hAT hε
-  refine ⟨c, hc, C, hC, fun N ν hν => ?_⟩
-  have h1 := htail (N + 1) N.succ_pos 0 (Set.left_mem_Icc.2 (by positivity))
-  simp only [Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero, Nat.cast_add_one] at h1
-  refine le_trans (le_of_eq ?_) h1
-  rw [hν, integral_fun_fst (fun g : FinPairs (N + 1) → ℝ =>
-    (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-      (√((N : ℝ) + 1))⁻¹ * β *
-        (∑ p : FinPairs (N + 1), g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
-          h * ∑ i, ((a i : ℤ) : ℝ)).real _)]
-  simp only [probReal_univ, one_smul]
-  congr with g
-  rw [← integral_indicator_one (Set.toFinite _).measurableSet]
-  rfl
 
 /-- An error bound of the cavity equations after multiplication by the number `M` of spins. -/
 private theorem abs_mul_sub_le_of_abs_sub_div_le {M x y d K : ℝ} (hM : 0 < M)
@@ -143,15 +114,15 @@ theorem tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one {β h q 
       have h2 := mul_le_mul_of_nonneg_left h1 hK.le
       linarith [(abs_le.1 (hU N)).2]
     · obtain ⟨c, hc, C, hC, htail⟩ :=
-        exists_forall_sk_overlap_tail_le_of_almeidaThouless_lt_one hh hfix hAT' hε
+        exists_eventually_sk_overlap_tail_le_of_almeidaThouless_lt_one hh hfix hAT' hε
       have h1 : Tendsto (fun N : ℕ => 8 * C * (((N : ℝ) + 1) ^ 1 * Real.exp (-(c * (N + 1)))))
           atTop (𝓝 0) := by
         have h2 := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 c hc).comp hMtop
         simpa [Function.comp_def] using h2.const_mul (8 * C)
       filter_upwards [h1.eventually_le_const hε] with N hN
       have h3 : D N ≤ ε * U N + 8 * (C * Real.exp (-(c * (N + 1)))) := by
-        refine le_trans ?_ (add_le_add_right (mul_le_mul_of_nonneg_left (htail N _ (hν₂ N))
-          (by norm_num : (0 : ℝ) ≤ 8)) _)
+        refine le_trans ?_ (add_le_add_right (mul_le_mul_of_nonneg_left
+          (htail.self_of_nhds N _ (hν₂ N)) (by norm_num : (0 : ℝ) ≤ 8)) _)
         have h4 := cubic_average_le_add_indicator (ν₂ N) (sk_replica_avg_add N 2 β h _ (hν₂ N))
           (sk_replica_avg_smul N 2 β h _ (hν₂ N)) (sk_replica_avg_mono N 2 β h _ (hν₂ N)) _
           (fun σ => abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)

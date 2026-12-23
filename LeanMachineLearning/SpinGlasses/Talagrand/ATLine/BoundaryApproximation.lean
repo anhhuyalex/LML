@@ -30,6 +30,8 @@ then `h = 0` and `β² ≤ 1`, and the proof uses `β' = β / (1 + h')`.
   monotone in the absolute value of the field.
 * `SpinGlasses.fixedPoint_mul_one_sub_sq_le`: `q (1 - β²) ≤ h²` for every solution `q`.
 * `SpinGlasses.exists_tendsto_almeidaThouless_lt_one`: the approximation.
+* `SpinGlasses.exists_forall_sq_mul_integral_one_sub_tanh_sq_sq_lt`: for a large field the strict
+  condition holds for all `w` in a bounded set.
 
 ## References
 
@@ -214,5 +216,33 @@ theorem exists_tendsto_almeidaThouless_lt_one (hh : 0 ≤ h)
           rw [hw2]; ring
       _ ≤ q := mul_le_of_le_one_right hq.le hAT
       _ < Q h' := hQlt h1
+
+/-- For every `w₀` there is a field `H ≥ h` such that the de Almeida–Thouless condition holds at
+`(w, H)` for all `|w| ≤ |w₀|`. -/
+theorem exists_forall_sq_mul_integral_one_sub_tanh_sq_sq_lt (w₀ h : ℝ) :
+    ∃ H ≥ h, ∀ w, |w| ≤ |w₀| →
+      w ^ 2 * ∫ z, (1 - Real.tanh (w * z + H) ^ 2) ^ 2 ∂gaussianReal 0 1 <
+        ∫ z, Real.tanh (w * z + H) ^ 2 ∂gaussianReal 0 1 := by
+  have h1 : Tendsto (fun H : ℝ => (w₀ ^ 2 + 1) * (4 * Real.exp (2 * w₀ ^ 2 - 2 * H))) atTop
+      (𝓝 ((w₀ ^ 2 + 1) * (4 * 0))) := by
+    refine ((Real.tendsto_exp_atBot.comp ?_).const_mul 4).const_mul _
+    exact tendsto_atBot_add_const_left _ _
+      (tendsto_neg_atTop_atBot.comp (tendsto_id.const_mul_atTop two_pos))
+  rw [mul_zero, mul_zero] at h1
+  obtain ⟨H, hH, hH1⟩ := ((h1.eventually_lt_const one_pos).and (eventually_ge_atTop h)).exists
+  refine ⟨H, hH1, fun w hw => ?_⟩
+  have h2 : w ^ 2 ≤ w₀ ^ 2 := sq_le_sq.2 hw
+  have h3 := one_sub_integral_tanh_sq_le w H
+  have h4 : 4 * Real.exp (2 * w ^ 2 - 2 * H) ≤ 4 * Real.exp (2 * w₀ ^ 2 - 2 * H) := by gcongr
+  have h5 : ∫ z, (1 - Real.tanh (w * z + H) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤
+      1 - ∫ z, Real.tanh (w * z + H) ^ 2 ∂gaussianReal 0 1 := by
+    rw [← integral_one_sub_tanh_sq]
+    refine integral_mono_of_nonneg (.of_forall fun z => sq_nonneg _)
+      ((integrable_const (1 : ℝ)).sub (integrable_tanh_sq_affine w H)) (.of_forall fun z => ?_)
+    exact pow_le_of_le_one (sub_nonneg.2 (Real.tanh_sq_lt_one _).le)
+      (sub_le_self _ (sq_nonneg _)) two_ne_zero
+  have h6 := mul_le_mul h2 h5 (integral_nonneg fun z => sq_nonneg _) (sq_nonneg w₀)
+  have h7 := mul_le_mul_of_nonneg_left (h3.trans h4) (by positivity : 0 ≤ w₀ ^ 2 + 1)
+  linarith
 
 end SpinGlasses

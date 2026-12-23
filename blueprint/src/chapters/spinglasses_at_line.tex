@@ -229,17 +229,19 @@ Apply Theorem~\ref{thm:at:level-sets} to the pairs $(\sigma,\tau)$ and the numbe
 \begin{theorem}[Exponential localization of the overlap]\label{thm:at:localization-exp}
   \lean{MeasureTheory.map_pi_fin_two_tilted,
         SpinGlasses.integral_log_sum_exp_pair_add_overlap_sub_sq_le,
-        SpinGlasses.integral_real_overlap_sub_abs_ge_le}
+        SpinGlasses.integral_real_overlap_sub_abs_ge_le_of_free_energy_le,
+        SpinGlasses.exists_pos_forall_integral_real_overlap_sub_abs_ge_le}
   \leanok
   \uses{thm:at:two-replica, thm:at:level-sets, thm:at:gibbs-tail}
-In the setting of Theorem~\ref{thm:at:localization} let $\kappa>0$, and let $D$ be at least the right side of its conclusion. Then for $0\le\ell\le1$ and $\varepsilon\ge0$
+Let $H$ be a centered Gaussian field on the spin configurations with variances at most $NC$, let $\kappa>0$, and suppose that the additional energy $N\kappa(R-q)^2$ increases the mean free energy of two replicas by at most $ND$. Then for $0\le\ell\le1$ and $\varepsilon\ge0$
 \[
  \mathbb E\big\langle\mathbf 1\{|R(\sigma,\tau)-q|\ge\varepsilon\}\big\rangle\le\exp\Big(-N\big(\ell(\kappa\varepsilon^2-D)-16C\ell^2\big)\Big).
 \]
+If $D\le\kappa\varepsilon^2/2$ and $\varepsilon>0$, the right side is at most $e^{-cN}$ for a constant $c>0$ that depends only on $\kappa$, $\varepsilon$ and $C$. In the setting of Theorem~\ref{thm:at:localization} one can take for $D$ the right side of its conclusion.
 \end{theorem}
 \begin{proof}
   \leanok
-The bound for the level sets in Theorem~\ref{thm:at:localization} also bounds the mean free energy of two replicas with the reward $b=N\kappa(R-q)^2$. It exceeds $2\,\mathbb E\log Z$ by at most $ND$. Apply Theorem~\ref{thm:at:gibbs-tail} to the pairs $(\sigma,\tau)$, whose energies have variances at most $4NC$, with $x=N\kappa\varepsilon^2$.
+Apply Theorem~\ref{thm:at:gibbs-tail} to the pairs $(\sigma,\tau)$, whose energies have variances at most $4NC$, with $x=N\kappa\varepsilon^2$. For the second part take a small constant $\ell$. In the setting of Theorem~\ref{thm:at:localization} the bound for the level sets also bounds the mean free energy of two replicas with the reward $N\kappa(R-q)^2$.
 \end{proof}
 
 \begin{theorem}[The formula with an error bound]\label{thm:at:rs-open}
@@ -265,7 +267,8 @@ Then $D(\pi/2)=0$, $D(0)=\operatorname{RS}(q)-F_N$ and $D'(t)=-\frac{\beta^2}2\s
 \end{proof}
 
 \begin{theorem}[Exponential concentration of the overlap]\label{thm:at:overlap-tail}
-  \lean{SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one}
+  \lean{SpinGlasses.exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one,
+        SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one}
   \leanok
   \uses{thm:at:coercivity, thm:at:localization-exp, thm:at:rs-open}
 Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. For every $\varepsilon>0$ there are $c>0$ and $C\ge0$ such that for all $N\ge1$ and all $t\in[0,\pi/2]$ two replicas of the system with the energy $\cos t\,H_{\mathrm{SK}}+\sin t\,\beta\sqrt q\sum_iz_i\sigma_i+h\sum_i\sigma_i$ satisfy
@@ -282,13 +285,31 @@ The proof of Theorem~\ref{thm:at:rs-open} gives $D(t)\le L\big(\frac{\log(N+1)}{
 This is Corollary 3.3 of Kusuoka and Nakajima. They bound separately the probability that the free energies deviate from their means. Here $\min(1,a)\le a^\ell$ and the sub-Gaussian bound for the free energies give the estimate for the mean in one step (Theorem~\ref{thm:at:gibbs-tail}).
 \end{remark}
 
+\begin{theorem}[Concentration near a point]\label{thm:at:overlap-tail-uniform}
+  \lean{ProbabilityTheory.HasGaussianLaw.sum_comp_of_centered,
+        ProbabilityTheory.abs_integral_log_sum_exp_replicas_sub_le_of_covariance_of_bias,
+        SpinGlasses.abs_integral_sk_pair_field_mul_sub_le,
+        SpinGlasses.abs_integral_log_sum_exp_sk_replicas_sub_le,
+        SpinGlasses.exists_pos_eventually_sk_pair_free_energy_gap_le_of_almeidaThouless_lt_one,
+        SpinGlasses.exists_eventually_sk_overlap_tail_le_of_almeidaThouless_lt_one}
+  \leanok
+  \uses{thm:at:overlap-tail, thm:at:localization-exp}
+Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. For every $\varepsilon>0$ there are $c>0$, $C\ge0$ and a neighbourhood $U$ of $(\beta,h)$ such that for all $N\ge1$ and all $(\beta',h')\in U$ two replicas of the SK model at $(\beta',h')$ satisfy
+\[
+ \mathbb E\big\langle\mathbf 1\{|R(\sigma,\tau)-q|\ge\varepsilon\}\big\rangle\le Ce^{-cN}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Consider $n$ replicas in one disorder, with an additional energy that may couple them. The total energy is a Gaussian field, and its covariance is a sum of $n^2$ covariances of the SK energy. So the mean free energy changes by at most $N\big(\frac{n^2}2|\beta^2-\beta'^2|+n|h-h'|\big)$ when $(\beta,h)$ changes to $(\beta',h')$. This bound does not depend on the additional energy. For $n=2$ and the additional energy $N\kappa(R-q)^2$ it carries the bound for the free energy of two replicas from $(\beta,h)$ to the points near it, uniformly in $N$. Theorem~\ref{thm:at:localization-exp} gives the result.
+\end{proof}
+
 \begin{theorem}[Second moments of the overlap]\label{thm:at:second-moments}
   \lean{Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul,
         SpinGlasses.integral_one_sub_tanh_sq_sq_eq,
-        SpinGlasses.exists_forall_sk_overlap_tail_le_of_almeidaThouless_lt_one,
         SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one}
   \leanok
-  \uses{thm:at:overlap-tail, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound}
+  \uses{thm:at:overlap-tail-uniform, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound}
 Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$ and $c_2=1-2q+\hat q$, so that $\alpha=\beta^2c_2$, and suppose $\alpha<1$. Put $D_1=1-\alpha$ and $D_2=1-\beta^2(1-4q+3\hat q)$. For the SK model with $N$ spins, as $N\to\infty$,
 \[
  N\,\mathbb E\big\langle(R_{12}-q)^2\big\rangle\to V,\qquad
@@ -302,12 +323,41 @@ where
 \end{theorem}
 \begin{proof}
   \leanok
-Since $\hat q\le q$, $D_2\ge D_1>0$. Let $u=N\,\mathbb E\langle(R_{12}-q)^2\rangle$ and $d=N\,\mathbb E\langle|R_{12}-q|^3\rangle$. Theorem~\ref{thm:sg-tal:lemma-194} gives $|u-V|\le K(N^{-1/2}+d)$ and the same bound for the second quantity. For $\varepsilon>0$, Lemma~\ref{lem:sg-tal:indicator-lower-bound} and Theorem~\ref{thm:at:overlap-tail} give $d\le\varepsilon u+8NCe^{-cN}\le\varepsilon(u+1)$ for large $N$. If $K\varepsilon\le1/2$, the two bounds show that $u$ is bounded. Then the second one, with $\varepsilon\to0$, shows $d\to0$, and the first one gives the limits.
+Since $\hat q\le q$, $D_2\ge D_1>0$. Let $u=N\,\mathbb E\langle(R_{12}-q)^2\rangle$ and $d=N\,\mathbb E\langle|R_{12}-q|^3\rangle$. Theorem~\ref{thm:sg-tal:lemma-194} gives $|u-V|\le K(N^{-1/2}+d)$ and the same bound for the second quantity. For $\varepsilon>0$, Lemma~\ref{lem:sg-tal:indicator-lower-bound} and Theorem~\ref{thm:at:overlap-tail-uniform} give $d\le\varepsilon u+8NCe^{-cN}\le\varepsilon(u+1)$ for large $N$. If $K\varepsilon\le1/2$, the two bounds show that $u$ is bounded. Then the second one, with $\varepsilon\to0$, shows $d\to0$, and the first one gives the limits.
 \end{proof}
 
 \begin{remark}
-These are the estimates (1.10) and (1.12) of Kusuoka and Nakajima for the SK model itself. They prove them uniformly on the interpolation path of Theorem~\ref{thm:at:rs-open}. The uniform version gives the rate $0\le\operatorname{RS}(q)-F_N\le C/N$, which is not formalized here. For $4\beta^2<1$ the limits are contained in Talagrand's Theorem~1.8.12 (Theorem~\ref{thm:sg-tal:thm-1812}).
+These are the estimates (1.10) and (1.12) of Kusuoka and Nakajima for the SK model itself. They prove them uniformly on the interpolation path of Theorem~\ref{thm:at:rs-open}. Theorem~\ref{thm:at:second-moments-uniform} gives a bound of the same order that is uniform in $(\beta,h)$. For $4\beta^2<1$ the limits are contained in Talagrand's Theorem~1.8.12 (Theorem~\ref{thm:sg-tal:thm-1812}).
 \end{remark}
+
+\begin{theorem}[Moments of order $1/N$ near a point]\label{thm:at:second-moments-uniform}
+  \lean{le_mul_of_forall_holderConjugate,
+        SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le,
+        SpinGlasses.abs_sk_avg_prod_last_spin_sub_le,
+        SpinGlasses.exists_forall_abs_sk_avg_prod_last_spin_sub_le,
+        SpinGlasses.exists_forall_sk_overlap_second_moments_remainders,
+        SpinGlasses.exists_pos_eventually_almeidaThouless_le,
+        SpinGlasses.exists_eventually_sk_overlap_second_moment_le_of_almeidaThouless_lt_one,
+        SpinGlasses.exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one}
+  \leanok
+  \uses{thm:at:overlap-tail-uniform, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound}
+Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. There is a constant $C$ such that for all $N\ge1$ and for all solutions $(\beta',h',q')$ of the fixed point equation near $(\beta,h,q)$ the SK model at $(\beta',h')$ satisfies
+\[
+ \mathbb E\big\langle(R_{12}-q')^2\big\rangle\le\frac CN,\qquad
+ \big|\mathbb E\langle R_{12}^2\rangle-q'^2\big|\le\frac CN,\qquad
+ \big|\mathbb E\langle\sigma_N\rangle-\mathbb E\tanh(\beta'\sqrt{q'}\,G+h')\big|\le\frac CN .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The numbers $1-\alpha$ and $D_2$ of Theorem~\ref{thm:at:second-moments} are continuous, so they are at least $\delta>0$ near the point. The constant in the remainder of Theorem~\ref{thm:sg-tal:lemma-194} depends only on $\delta$ and on a bound for $\beta'^2$. So $u=\mathbb E\langle(R_{12}-q')^2\rangle$ is at most $K/N+K\,\mathbb E\langle|R_{12}-q'|^3\rangle$. By Theorem~\ref{thm:at:overlap-tail-uniform} the third moment is at most $\varepsilon u+C'e^{-cN}$, and $K\varepsilon\le\frac12$ gives the first bound.
+
+For the means let $T_k=\mathbb E\tanh^k(\beta'\sqrt{q'}\,G+h')$, and let $\varepsilon_r$ be the last spin of the replica $r$. The second order expansion along the cavity path gives
+\[
+ \mathbb E\langle\varepsilon_1\cdots\varepsilon_n\rangle=T_n+\beta'^2\Big(\tfrac{n(n-1)}2T_{n-2}-n^2T_n+\tfrac{n(n+1)}2T_{n+2}\Big)m+O(u),
+\]
+where $m$ is the mean of $R_{12}-q'$ without the last spin. For $n=2$ the left side is $\mathbb E\langle R_{12}\rangle=q'+m+O(u+1/N)$ by symmetry between sites, and $T_2=q'$. So $D_2m=O(u+1/N)$, and hence $m=O(1/N)$. The case $n=1$ is the third bound. The second bound follows from $R_{12}^2-q'^2=(R_{12}-q')^2+2q'(R_{12}-q')$.
+\end{proof}
 
 \begin{lemma}[Dependence on the parameters]\label{lem:at:parameters}
   \lean{ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance_of_bias,
@@ -342,4 +392,62 @@ By the symmetry in Lemma~\ref{lem:at:parameters} let $h\ge0$. Take the points $(
 
 \begin{remark}[Range of the parameters]\label{rem:at:range}
 Lopatto's theorem has the hypothesis $h>0$. The formula holds for all real $\beta$ and $h$. For $h=0$ the solution $q=0$ satisfies the condition exactly for $\beta^2\le1$. The theorem does not need the uniqueness of $q$.
+\end{remark}
+
+\begin{lemma}[Derivatives along a curve]\label{lem:at:curve-derivatives}
+  \lean{MeasureTheory.integrable_integral_count_tilted_of_integrable,
+        MeasureTheory.hasDerivAt_integral_log_sum_exp_sum_mul,
+        ProbabilityTheory.hasDerivAt_integral_comp_mul_add_gaussianReal_curve,
+        SpinGlasses.hasDerivAt_rsFunctional_curve,
+        SpinGlasses.hasDerivAt_rsFunctional_curve_of_fixedPoint,
+        SpinGlasses.hasDerivAt_sk_free_energy_path,
+        SpinGlasses.hasDerivAt_sk_free_energy_path_replica_avg}
+  \leanok
+  \uses{thm:sg-tal:rs-critical}
+Let $\beta(s)$, $h(s)$ and $q(s)$ be continuously differentiable near $s_0$, and suppose that $q(s_0)>0$ solves the fixed point equation at $s_0$. At $s_0$
+\begin{align*}
+ \frac{d}{ds}\operatorname{RS}(\beta,h,q)&=\frac{\beta\beta'}2(1-q^2)+h'\,\mathbb E\tanh(\beta\sqrt q\,G+h),\\
+ \frac{d}{ds}F_N(\beta,h)&=\frac{\beta\beta'}2\big(1-\mathbb E\langle R_{12}^2\rangle\big)+h'\,\mathbb E\langle\sigma_N\rangle .
+\end{align*}
+\end{lemma}
+\begin{proof}
+  \leanok
+For smooth $f$ of moderate growth the Stein identity gives $\frac d{ds}\mathbb E f(wG+h)=h'\,\mathbb E f'(wG+h)+ww'\,\mathbb E f''(wG+h)$. Take $f=\log\cosh$ and $w=\beta\sqrt q$. The coefficient of $q'$ is $\frac{\beta^2}2\big(q-\mathbb E\tanh^2(\beta\sqrt q\,G+h)\big)=0$. The derivative of the mean free energy in a parameter is the mean Gibbs average of the observable that is multiplied by the parameter. For the inverse temperature this is Talagrand's Eq.~(1.84), and for the field it is the mean of $\frac1N\sum_i\sigma_i$.
+\end{proof}
+
+\begin{theorem}[The formula with the error $O(1/N)$]\label{thm:at:rate}
+  \lean{norm_le_mul_one_add_norm_pow_of_norm_fderiv_le,
+        MeasureTheory.contDiff_one_integral_comp_add_smul,
+        MeasureTheory.integral_comp_mul_add_neg_gaussianReal,
+        ContDiffAt.eventually_hasDerivAt_and_continuousAt_deriv,
+        IsCompact.exists_forall_mem_of_eventually_of_monotone,
+        SpinGlasses.contDiff_one_integral_tanh_sq,
+        SpinGlasses.integral_one_sub_tanh_sq,
+        SpinGlasses.one_sub_integral_tanh_sq_le,
+        SpinGlasses.exists_forall_sq_mul_integral_one_sub_tanh_sq_sq_lt,
+        SpinGlasses.abs_deriv_rsFunctional_sub_sk_free_energy_le,
+        SpinGlasses.exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le,
+        SpinGlasses.exists_eventually_abs_rsFunctional_sub_sk_free_energy_le,
+        SpinGlasses.exists_eventually_abs_sk_free_energy_sub_rsFunctional_le_of_almeidaThouless_lt_one,
+        SpinGlasses.exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact}
+  \leanok
+  \uses{thm:at:second-moments-uniform, lem:at:curve-derivatives, lem:at:parameters, thm:at:boundary}
+Let $K$ be a compact set of triples $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2<1$. There is a constant $C$ such that
+\[
+ |F_N(\beta,h)-\operatorname{RS}(\beta,h,q)|\le\frac CN\qquad(N\ge1,\;(\beta,h,q)\in K).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By symmetry let $h>0$. Use the coordinates $(w,h)$ with $w=\beta\sqrt q$. Every point with $h>0$ belongs to exactly one solution, $q=\mathbb E\tanh^2(wG+h)>0$ and $\beta=w/\sqrt q$, and these are $C^1$ functions of $(w,h)$. The condition is $w^2\,\mathbb E(1-\tanh^2(wG+h))^2<q$. Let $\Delta_N=\operatorname{RS}-F_N$. By Lemma~\ref{lem:at:curve-derivatives} the derivative of $\Delta_N$ along a segment is
+\[
+ \frac{\beta\beta'}2\big(\mathbb E\langle R_{12}^2\rangle-q^2\big)+h'\big(\mathbb E\tanh(wG+h)-\mathbb E\langle\sigma_N\rangle\big),
+\]
+and Theorem~\ref{thm:at:second-moments-uniform} bounds it by $C/N$ near every point of the region. So every point of the region has a neighbourhood in which $\Delta_N$ changes by at most $C/N$. A segment in the region is connected, and hence $\Delta_N$ changes by $O(1/N)$ between its end points.
+
+Let $(w,h)$ be in the region. If $h$ increases and $w$ is fixed, the left side of the condition decreases and the right side increases (Theorem~\ref{thm:at:boundary}), so the condition stays true. Since $1-\mathbb E\tanh^2(wG+H)\le4e^{2w^2-2H}$, for large $H$ the condition holds at $(w',H)$ for all $|w'|\le|w|$. So the segments from $(w,h)$ to $(w,H)$ and from $(w,H)$ to $(0,H)$ are in the region. At $w=0$ also $\beta=0$, the spins are independent, and $\Delta_N=0$. This proves $|\Delta_N|\le C/N$ near every point of the region. A compact set is covered by finitely many of these neighbourhoods.
+\end{proof}
+
+\begin{remark}
+This is the estimate (1.11) of Kusuoka and Nakajima for the SK model, for both signs of the field. They integrate the error along the interpolation path from independent spins to the SK model. Here the path runs through SK models with other parameters. So the bounds for the cavity equations are needed only for the SK model itself.
 \end{remark}

@@ -5,14 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Mul
-public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.Convex.Mul
+public import Mathlib.Analysis.MeanInequalities
+public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.ConjExponents
-public import Mathlib.Analysis.Complex.ExponentialBounds
-public import Mathlib.Analysis.MeanInequalities
-public import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Elementary estimates for powers of a sum
@@ -36,6 +37,8 @@ Most of the polynomial estimates hold in any linearly ordered commutative ring o
   `Real.pow_div_factorial_le_exp`, used to bound moments by exponential moments).
 * `abs_inv_succ_mul_sum_sub_le`: a sum of `m` errors of order `(N+1)^(-(k+1)/2)`, multiplied by
   `(N+1)⁻¹`, has order `(N+1)^(-(k+3)/2)`.
+* `le_mul_of_forall_holderConjugate`: Hölder bounds for all conjugate exponents give the bound for
+  the exponents `∞` and `1`.
 -/
 
 @[expose] public section
@@ -511,3 +514,19 @@ theorem add_add_pow_le {S : Type*} [Semiring S] [LinearOrder S] [IsStrictOrdered
     (a + b + c) ^ n ≤ 3 ^ (n - 1) * (a ^ n + b ^ n + c ^ n) := by
   simpa [Fin.sum_univ_three] using Finset.sum_pow_le_card_pow_mul_sum_pow Finset.univ
     (f := ![a, b, c]) (fun i _ => by fin_cases i <;> simpa) hn
+
+open Filter Topology in
+/-- **Hölder bounds in the limit `r → 1`.** If `x ≤ b (4 (u / 4) ^ (1 / r))` for all conjugate
+exponents `p` and `r`, then `x ≤ b u`. The number `4` can be any positive number `m`. -/
+theorem le_mul_of_forall_holderConjugate {x b u m : ℝ} (hm : 0 < m)
+    (h : ∀ p r : ℝ, p.HolderConjugate r → x ≤ b * (m * (u / m) ^ (1 / r))) : x ≤ b * u := by
+  have h1 : Tendsto (fun s : ℝ => b * (m * (u / m) ^ s)) (𝓝[<] 1)
+      (𝓝 (b * (m * (u / m) ^ (1 : ℝ)))) :=
+    (((Real.continuousAt_const_rpow' one_ne_zero).tendsto.const_mul m).const_mul b).mono_left
+      nhdsWithin_le_nhds
+  rw [Real.rpow_one, mul_div_cancel₀ _ hm.ne'] at h1
+  refine ge_of_tendsto h1 ?_
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
+  have h2 := h (1 - s)⁻¹ s⁻¹ (Real.holderConjugate_iff.2
+    ⟨(one_lt_inv₀ (sub_pos.2 hs.2)).2 (by linarith [hs.1]), by rw [inv_inv, inv_inv]; ring⟩)
+  rwa [one_div, inv_inv] at h2

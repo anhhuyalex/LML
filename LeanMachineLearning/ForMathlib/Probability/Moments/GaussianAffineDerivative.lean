@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
-public import Mathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 
 /-!
 # Differentiation of averages along affine maps, and the Gaussian variance derivative
@@ -30,6 +31,8 @@ and along an arbitrary curve `t ↦ (m t, σ t)` of affine maps.
   and for polynomial growth against a finite measure with enough moments.
 * `ProbabilityTheory.hasDerivAt_integral_comp_add_mul_gaussianReal_smul`: the Gaussian case.
 * `ProbabilityTheory.integral_id_smul_deriv_comp_affine_gaussianReal`: the Stein identity.
+* `ProbabilityTheory.hasDerivAt_integral_comp_mul_add_gaussianReal_curve`: the derivative along a
+  curve of means and standard deviations, in terms of `𝔼 f'` and `𝔼 f''`.
 * `ProbabilityTheory.hasDerivAt_integral_comp_affine_gaussianReal_smul`: the derivative in `w`.
 * `ProbabilityTheory.hasDerivAt_integral_gaussianPDFReal_sub_smul` and
   `ProbabilityTheory.hasDerivAt_integral_mul_gaussianPDFReal_sub_smul`: location derivatives
@@ -111,22 +114,10 @@ theorem integrable_gaussianReal_of_norm_le_pow {E : Type*} [NormedAddCommGroup E
 `(1 + |y|) ^ (k + 1)`. -/
 theorem norm_le_mul_one_add_abs_pow_of_hasDerivAt {f f' : ℝ → F}
     (hf : ∀ y, HasDerivAt f (f' y) y) {C : ℝ} {k : ℕ} (hC : ∀ y, ‖f' y‖ ≤ C * (1 + |y|) ^ k)
-    (y : ℝ) : ‖f y‖ ≤ (‖f 0‖ + C) * (1 + |y|) ^ (k + 1) := by
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
-  have h := (convex_uIcc (0 : ℝ) y).norm_image_sub_le_of_norm_hasDerivWithin_le (f := f)
-    (f' := f') (C := C * (1 + |y|) ^ k) (fun x _ => (hf x).hasDerivWithinAt)
-    (fun x hx => (hC x).trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
-      (by simpa using Set.abs_sub_left_of_mem_uIcc hx) k) hC0))
-    Set.left_mem_uIcc Set.right_mem_uIcc
-  rw [sub_zero, Real.norm_eq_abs] at h
-  have h1 : 1 ≤ (1 + |y|) ^ (k + 1) := one_le_pow₀ (le_add_of_nonneg_right (abs_nonneg y))
-  have h2 : C * (1 + |y|) ^ k * |y| ≤ C * (1 + |y|) ^ (k + 1) := by
-    rw [pow_succ, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_one) (by positivity)
-  calc ‖f y‖ ≤ ‖f 0‖ + ‖f y - f 0‖ := norm_le_norm_add_norm_sub' _ _
-    _ ≤ ‖f 0‖ * (1 + |y|) ^ (k + 1) + C * (1 + |y|) ^ (k + 1) :=
-        add_le_add (le_mul_of_one_le_right (norm_nonneg _) h1) (h.trans h2)
-    _ = (‖f 0‖ + C) * (1 + |y|) ^ (k + 1) := by ring
+    (y : ℝ) : ‖f y‖ ≤ (‖f 0‖ + C) * (1 + |y|) ^ (k + 1) :=
+  norm_le_mul_one_add_norm_pow_of_norm_fderiv_le (fun y => (hf y).differentiableAt) (fun y => by
+    rw [← norm_deriv_eq_norm_fderiv, (hf y).deriv]
+    exact hC y) y
 
 /-- A function of polynomial growth at an affine argument, times an affine factor, is integrable
 against every real Gaussian `gaussianReal m₀ v₀`. -/
@@ -279,6 +270,34 @@ theorem integral_deriv_comp_affine_mul_id_gaussianReal_of_bounded {f' f'' : ℝ 
     (by simpa using hC₂) h w
   simpa only [smul_eq_mul, mul_comm] using this
 
+/-- **The derivative of a Gaussian average along a curve of means and standard deviations:** if the
+second derivative `f''` of `f` has polynomial growth, then for a standard Gaussian variable `z`
+`d/dt 𝔼 f (σ t z + m t) = m' t • 𝔼 f' (σ t z + m t) + (σ t σ' t) • 𝔼 f'' (σ t z + m t)`. The second
+term comes from the Stein identity. -/
+theorem hasDerivAt_integral_comp_mul_add_gaussianReal_curve {f f' f'' : ℝ → F}
+    {m σ m' σ' : ℝ → ℝ} {C t : ℝ} {k : ℕ} (hf : ∀ y, HasDerivAt f (f' y) y)
+    (hf' : ∀ y, HasDerivAt f' (f'' y) y) (hC : ∀ y, ‖f'' y‖ ≤ C * (1 + |y|) ^ k)
+    (hm : ∀ᶠ s in 𝓝 t, HasDerivAt m (m' s) s) (hσ : ∀ᶠ s in 𝓝 t, HasDerivAt σ (σ' s) s)
+    (hm' : ContinuousAt m' t) (hσ' : ContinuousAt σ' t) :
+    HasDerivAt (fun s => ∫ z, f (σ s * z + m s) ∂gaussianReal 0 1)
+      (m' t • ∫ z, f' (σ t * z + m t) ∂gaussianReal 0 1 +
+        (σ t * σ' t) • ∫ z, f'' (σ t * z + m t) ∂gaussianReal 0 1) t := by
+  have hC' := norm_le_mul_one_add_abs_pow_of_hasDerivAt hf' hC
+  have hf'm : StronglyMeasurable f' := stronglyMeasurable_of_forall_hasDerivAt hf
+  have h1 := hasDerivAt_integral_comp_add_mul_gaussianReal_smul (m₀ := 0) (v₀ := 1) hf hC' hm hσ
+    hm' hσ'
+  have i1 := integrable_add_mul_smul_comp_add_mul_gaussianReal (m₀ := 0) (v₀ := 1) hf'm hC'
+    (m t) (σ t) (m' t) 0
+  have i2 := integrable_add_mul_smul_comp_add_mul_gaussianReal (m₀ := 0) (v₀ := 1) hf'm hC'
+    (m t) (σ t) 0 (σ' t)
+  simp only [add_comm (m _)] at h1 i1 i2
+  refine h1.congr_deriv ?_
+  simp only [zero_mul, add_zero, zero_add] at i1 i2
+  simp only [add_smul]
+  rw [integral_add i1 i2, integral_smul, mul_comm (σ t), mul_smul,
+    ← integral_id_smul_deriv_comp_affine_gaussianReal hf' hC (m t) (σ t)]
+  simp only [mul_smul, integral_smul]
+
 /-- **Derivative of the Gaussian average in the standard deviation**, vector-valued: if `f'` is a
 derivative of `f`, and `f''` a derivative of `f'` with polynomial growth, then
 `(d/dw) 𝔼 f(w z + h) = w • 𝔼 f''(w z + h)`. -/
@@ -287,14 +306,10 @@ theorem hasDerivAt_integral_comp_affine_gaussianReal_smul {f f' f'' : ℝ → F}
     (hC : ∀ y, ‖f'' y‖ ≤ C * (1 + |y|) ^ k) (h w : ℝ) :
     HasDerivAt (fun v => ∫ z, f (v * z + h) ∂(gaussianReal 0 1))
       (w • ∫ z, f'' (w * z + h) ∂(gaussianReal 0 1)) w := by
-  have := hasDerivAt_integral_comp_add_mul_gaussianReal_smul (m₀ := 0) (v₀ := 1)
-    (m := fun _ => h) (σ := id)
-    (m' := fun _ => 0) (σ' := fun _ => 1) (t := w) hf
-    (norm_le_mul_one_add_abs_pow_of_hasDerivAt hf' hC)
-    (Eventually.of_forall fun s => hasDerivAt_const s h)
-    (Eventually.of_forall fun s => hasDerivAt_id s) continuousAt_const continuousAt_const
-  rw [← integral_id_smul_deriv_comp_affine_gaussianReal hf' hC h w]
-  simpa only [id, zero_add, one_mul, add_comm h] using this
+  simpa using hasDerivAt_integral_comp_mul_add_gaussianReal_curve (m := fun _ => h) (σ := id)
+    (m' := fun _ => 0) (σ' := fun _ => 1) (t := w) hf hf' hC
+    (.of_forall fun s => hasDerivAt_const s h) (.of_forall fun s => hasDerivAt_id s)
+    continuousAt_const continuousAt_const
 
 /-- **Derivative of the Gaussian average in the standard deviation:** if `f` has derivative `f'`,
 and `f'` has a bounded derivative `f''`, then `(d/dw) 𝔼 f(w z + h) = w 𝔼 f''(w z + h)`. -/

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
+public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
 # Regularity of a parametric integral over a non-compact space
@@ -24,6 +26,8 @@ statements over any `RCLike` field (real or complex parameters); `BoundedC2` is 
 * `MeasureTheory.contDiff_one_integral_of_dominated`,
   `MeasureTheory.contDiff_two_integral_of_dominated`: only the sections `p ↦ G p ω` need be
   smooth, for a.e. `ω`, with local domination of the parameter derivatives.
+* `MeasureTheory.contDiff_one_integral_comp_add_smul`: `(m, σ) ↦ ∫ f (m + σ X) dμ` is `C¹` if the
+  derivative of `f` has polynomial growth.
 * `MeasureTheory.contDiff_one_integral_of_bound`, `MeasureTheory.contDiff_two_integral_of_bounds`,
   `MeasureTheory.boundedC2_integral_of_bounds`.
 -/
@@ -216,5 +220,61 @@ theorem boundedC2_integral_of_bounds {G : P × E → ℝ} (hG : ContDiff ℝ 2 G
       ((le_max_right _ _).trans (le_max_right _ _))
 
 end Real
+
+/-- **An average is `C¹` in the location and the scale.** Let `X` be a random vector with a finite
+moment of order `k + 1`, and let `f` be `C¹` with a derivative of growth at most `(1 + ‖x‖) ^ k`.
+Then `(m, σ) ↦ ∫ f (m + σ X) dμ` is `C¹`. -/
+theorem contDiff_one_integral_comp_add_smul {Ω E F : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → E} {k : ℕ} (hX : MemLp X (k + 1 : ℕ) μ)
+    {f : E → F} (hf : ContDiff ℝ 1 f) {C : ℝ} (hC : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ k) :
+    ContDiff ℝ 1 fun p : E × ℝ => ∫ ω, f (p.1 + p.2 • X ω) ∂μ := by
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
+  have hd := hf.differentiable one_ne_zero
+  let L (x : E) : E × ℝ →L[ℝ] E := .fst ℝ E ℝ + (ContinuousLinearMap.snd ℝ E ℝ).smulRight x
+  have hL (p : E × ℝ) (x : E) : L x p = p.1 + p.2 • x := by simp [L]
+  have hLc : Continuous L := by fun_prop
+  have hLn (x : E) : ‖L x‖ ≤ 1 + ‖x‖ := (L x).opNorm_le_bound (by positivity) fun p => by
+    rw [hL, add_mul, one_mul, mul_comm ‖x‖]
+    refine (norm_add_le _ _).trans (add_le_add (norm_fst_le p) ?_)
+    rw [norm_smul]
+    exact mul_le_mul_of_nonneg_right (norm_snd_le p) (norm_nonneg x)
+  have hder (p : E × ℝ) (x : E) :
+      HasFDerivAt (fun p : E × ℝ => f (p.1 + p.2 • x)) ((fderiv ℝ f (L x p)).comp (L x)) p := by
+    have := (hd (L x p)).hasFDerivAt.comp p (L x).hasFDerivAt
+    simpa only [Function.comp_def, hL] using this
+  have hmom (A : ℝ) : Integrable (fun ω => A * (1 + ‖X ω‖) ^ (k + 1)) μ :=
+    integrable_of_norm_le_one_add_norm_pow (C := |A|) hX
+      ((by fun_prop : Continuous fun x : E => A * (1 + ‖x‖) ^ (k + 1)).comp_aestronglyMeasurable
+        hX.aestronglyMeasurable) (.of_forall fun ω => by
+        rw [norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)])
+  have hgrow {p : E × ℝ} {A : ℝ} (hp : ‖p‖ ≤ A) (x : E) :
+      1 + ‖L x p‖ ≤ (1 + A) * (1 + ‖x‖) := by
+    have h1 := (L x).le_opNorm p
+    have h2 := mul_le_mul (hLn x) hp (norm_nonneg p) (by positivity)
+    nlinarith [norm_nonneg x, (norm_nonneg p).trans hp]
+  refine (contDiff_one_integral_of_dominated (𝕜 := ℝ)
+    (G := fun (p : E × ℝ) ω => f (p.1 + p.2 • X ω))
+    (fun p => ?_) (.of_forall fun ω => hf.comp (by fun_prop)) (fun p => ?_) fun p₀ => ?_).1
+  · refine (hmom ((‖f 0‖ + C) * (1 + ‖p‖) ^ (k + 1))).mono'
+      ((hf.continuous.comp (by fun_prop : Continuous fun x : E => p.1 + p.2 • x)
+        ).comp_aestronglyMeasurable hX.aestronglyMeasurable) (.of_forall fun ω => ?_)
+    refine (norm_le_mul_one_add_norm_pow_of_norm_fderiv_le hd hC _).trans ?_
+    rw [mul_assoc, ← mul_pow, ← hL]
+    have := hgrow (p := p) le_rfl (X ω)
+    gcongr
+  · simp only [(hder _ _).fderiv]
+    exact (((hf.continuous_fderiv one_ne_zero).comp (by fun_prop : Continuous fun x => L x p)
+      ).clm_comp hLc).comp_aestronglyMeasurable hX.aestronglyMeasurable
+  · refine ⟨Metric.closedBall 0 (‖p₀‖ + 1), Metric.closedBall_mem_nhds_of_mem (by simp),
+      fun ω => C * (1 + (‖p₀‖ + 1)) ^ k * (1 + ‖X ω‖) ^ (k + 1), hmom _,
+      .of_forall fun ω p hp => ?_⟩
+    rw [(hder _ _).fderiv]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      ((mul_le_mul (hC _) (hLn _) (norm_nonneg _) (by positivity)).trans ?_)
+    have := hgrow (mem_closedBall_zero_iff.1 hp) (X ω)
+    calc C * (1 + ‖L (X ω) p‖) ^ k * (1 + ‖X ω‖) ≤
+          C * ((1 + (‖p₀‖ + 1)) * (1 + ‖X ω‖)) ^ k * (1 + ‖X ω‖) := by gcongr
+      _ = C * (1 + (‖p₀‖ + 1)) ^ k * (1 + ‖X ω‖) ^ (k + 1) := by rw [mul_pow]; ring
 
 end MeasureTheory
