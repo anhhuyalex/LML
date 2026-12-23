@@ -11,6 +11,7 @@ public import
   LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 
 /-!
@@ -165,16 +166,12 @@ theorem integral_skVectorEnergy_mul {D : Type*} [Fintype D] (N : ℕ)
 /-- Bounded spins give a uniform energy bound, for each fixed disorder realization.
 The squared radius `r` is independent of the number or labels of components. -/
 theorem abs_skVectorEnergy_le {D : Type*} [Fintype D] (N : ℕ) (β : ℝ)
-    (g : FinPairs N → ℝ) (σ : Fin N → D → ℝ) (r : ℝ) (hr : 0 ≤ r)
+    (g : FinPairs N → ℝ) (σ : Fin N → D → ℝ) (r : ℝ)
     (hσ : ∀ i, ∑ u, σ i u ^ 2 ≤ r) :
     |skVectorEnergy N β g σ| ≤ (Real.sqrt N)⁻¹ * |β| * r * ∑ p, |g p| := by
-  have hpair (p : FinPairs N) : |∑ u, σ p.val.1 u * σ p.val.2 u| ≤ r := by
-    have hcs := sum_mul_sq_le_sq_mul_sq univ (σ p.val.1) (σ p.val.2)
-    have hb : (∑ u, σ p.val.1 u ^ 2) * (∑ u, σ p.val.2 u ^ 2) ≤ r ^ 2 := by
-      simpa only [sq] using mul_le_mul (hσ p.val.1) (hσ p.val.2)
-        (sum_nonneg fun _ _ => sq_nonneg _) hr
-    exact (sq_le_sq₀ (abs_nonneg _) hr).mp
-      (by simpa only [sq_abs] using hcs.trans hb)
+  have hpair (p : FinPairs N) : |∑ u, σ p.val.1 u * σ p.val.2 u| ≤ r :=
+    abs_dotProduct_le_of_self_le _ _ (by simpa only [dotProduct, sq] using hσ p.val.1)
+      (by simpa only [dotProduct, sq] using hσ p.val.2)
   have hsum : |∑ p : FinPairs N, g p * ∑ u, σ p.val.1 u * σ p.val.2 u| ≤
       r * ∑ p, |g p| := by
     calc
@@ -197,7 +194,7 @@ theorem abs_skVectorEnergy_le {D : Type*} [Fintype D] (N : ℕ) (β : ℝ)
 In particular the law may be continuous on the ball; no finite-support assumption is made. -/
 theorem integrable_exp_skVectorEnergy {α D : Type*} [MeasurableSpace α] [Fintype D]
     (μ : Measure α) [IsFiniteMeasure μ] (ξ : α → D → ℝ)
-    (hξ : ∀ u, Measurable (fun a => ξ a u)) (r : ℝ) (hr : 0 ≤ r)
+    (hξ : ∀ u, Measurable (fun a => ξ a u)) (r : ℝ)
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (N : ℕ) (β : ℝ) (g : FinPairs N → ℝ) :
     Integrable (fun σ : Fin N → α => Real.exp (skVectorEnergy N β g (fun i => ξ (σ i))))
       (Measure.pi fun _ : Fin N => μ) := by
@@ -206,18 +203,18 @@ theorem integrable_exp_skVectorEnergy {α D : Type*} [MeasurableSpace α] [Finty
     fun_prop
   apply integrable_exp_of_ae_le hm.aemeasurable
   exact ae_of_all _ fun σ => (le_abs_self _).trans
-    (abs_skVectorEnergy_le N β g (fun i => ξ (σ i)) r hr (fun i => hbound (σ i)))
+    (abs_skVectorEnergy_le N β g (fun i => ξ (σ i)) r (fun i => hbound (σ i)))
 
 /-- Gibbs normalization for any probability law on bounded vector spins, using the
 existing tilted-measure construction rather than a new model-specific Gibbs definition. -/
 theorem isProbabilityMeasure_tilted_skVectorEnergy_of_sum_sq_le {α D : Type*} [MeasurableSpace α]
   [Fintype D]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → D → ℝ)
-    (hξ : ∀ u, Measurable (fun a => ξ a u)) (r : ℝ) (hr : 0 ≤ r)
+    (hξ : ∀ u, Measurable (fun a => ξ a u)) (r : ℝ)
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (N : ℕ) (β : ℝ) (g : FinPairs N → ℝ) :
     IsProbabilityMeasure ((Measure.pi fun _ : Fin N => μ).tilted
       (fun σ => skVectorEnergy N β g (fun i => ξ (σ i)))) :=
-  isProbabilityMeasure_tilted (integrable_exp_skVectorEnergy μ ξ hξ r hr hbound N β g)
+  isProbabilityMeasure_tilted (integrable_exp_skVectorEnergy μ ξ hξ r hbound N β g)
 
 /-- The normalized partition function at zero interaction is one, not the number of
 configurations: Section 1.12 uses a probability base law in Eq. (1.363). -/
@@ -233,7 +230,7 @@ same bound. No finite-support assumption on the spin law is required. -/
 theorem abs_log_integral_exp_skVectorEnergy_le {α D : Type*}
     [MeasurableSpace α] [Fintype D] (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
-    (r : ℝ) (hr : 0 ≤ r) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r)
+    (r : ℝ) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r)
     (N : ℕ) (β : ℝ) (g : FinPairs N → ℝ) :
     |Real.log (∫ σ : Fin N → α, Real.exp (skVectorEnergy N β g (fun i => ξ (σ i)))
       ∂(Measure.pi fun _ : Fin N => μ))| ≤
@@ -242,14 +239,14 @@ theorem abs_log_integral_exp_skVectorEnergy_le {α D : Type*}
     simp only [skVectorEnergy_def]
     fun_prop
   exact abs_log_integral_exp_le_of_ae_abs_le hm.aemeasurable (ae_of_all _ fun σ =>
-    abs_skVectorEnergy_le N β g (fun i => ξ (σ i)) r hr (fun i => hbound (σ i)))
+    abs_skVectorEnergy_le N β g (fun i => ξ (σ i)) r (fun i => hbound (σ i)))
 
 /-- Temperature differentiation of the vector-spin log-partition function at fixed disorder.
 The arbitrary probability spin law may be continuous or singular; both signs of `β` are allowed. -/
 theorem hasDerivAt_log_integral_exp_skVectorEnergy {α D : Type*}
     [MeasurableSpace α] [Fintype D] (μ : Measure α) [IsProbabilityMeasure μ]
     (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
-    (r : ℝ) (hr : 0 ≤ r) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r)
+    (r : ℝ) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r)
     (N : ℕ) (β : ℝ) (g : FinPairs N → ℝ) :
     HasDerivAt (fun b => Real.log (∫ σ : Fin N → α,
       Real.exp (skVectorEnergy N b g (fun i => ξ (σ i)))
@@ -267,7 +264,7 @@ theorem hasDerivAt_log_integral_exp_skVectorEnergy {α D : Type*}
     ring
   simpa only [hscale] using hasDerivAt_log_integral_exp_mul_of_ae_abs_le
     hm.aemeasurable (ae_of_all _ fun σ =>
-      abs_skVectorEnergy_le N 1 g (fun i => ξ (σ i)) r hr (fun i => hbound (σ i))) β
+      abs_skVectorEnergy_le N 1 g (fun i => ξ (σ i)) r (fun i => hbound (σ i))) β
 
 /-- The log-density of the decoupled last spin: the Gaussian field `Y` and the compensation
 (Eq. (1.371)). -/
@@ -280,6 +277,16 @@ theorem skVectorFieldExponent_def {α D : Type*} [Fintype D] (ξ : α → D → 
     (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) :
     skVectorFieldExponent ξ β ρ q y a =
       ∑ u, y u * ξ a u + β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v) := rfl
+
+/-- The field exponent (1.371) is jointly measurable in the field and the spin. -/
+theorem measurable_skVectorFieldExponent_joint {α D : Type*} [MeasurableSpace α] [Fintype D]
+    (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ) (ρ q : D → D → ℝ) :
+    Measurable fun p : (D → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
+  simp only [skVectorFieldExponent_def]
+  refine (measurable_fst.dotProduct ((measurable_pi_iff.2 hξ).comp measurable_snd)).add
+    (measurable_const.mul (Finset.measurable_sum _ fun w _ => Finset.measurable_sum _ fun w' _ =>
+      ?_))
+  exact (((hξ w).comp measurable_snd).mul ((hξ w').comp measurable_snd)).mul measurable_const
 
 /-- Unfolding `skVectorFieldExponent` when the field is scaled by `β`. -/
 theorem skVectorFieldExponent_mul_left {α D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ)

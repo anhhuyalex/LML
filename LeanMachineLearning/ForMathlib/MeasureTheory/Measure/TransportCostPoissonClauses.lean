@@ -135,7 +135,7 @@ theorem lintegral_poissonClauses_sum (q : ℕ)
     _ = γ * q * ((∫⁻ t, a t ∂ν) * ∫⁻ w, b w ∂μ) := by
         simp only [hinner]
         rw [lintegral_mul_const _ (by fun_prop), lintegral_mul_const _ (by fun_prop),
-          lintegral_natCast_poissonMeasure]
+          TauCeti.Probability.lintegral_natCast_poissonMeasure]
     _ = _ := by ring
 
 

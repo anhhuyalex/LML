@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Bounds on products of scaled Gaussian moments
@@ -36,13 +38,12 @@ theorem integral_abs_gaussianReal_le_one : ∫ z : ℝ, |z| ∂gaussianReal 0 1 
   have hsq : Integrable (fun z : ℝ => z ^ 2) (gaussianReal 0 1) := hm.integrable_sq
   have habs : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
     (hm.integrable (by norm_num)).abs
-  have hvar : ∫ z : ℝ, z ^ 2 ∂gaussianReal 0 1 = 1 :=
-    by simpa using integral_pow_add_two_gaussianReal 0
   calc ∫ z : ℝ, |z| ∂gaussianReal 0 1 ≤ ∫ z : ℝ, (1 + z ^ 2) / 2 ∂gaussianReal 0 1 :=
         integral_mono habs ((integrable_const (1 : ℝ)).add hsq |>.div_const 2) fun z => by
           nlinarith [sq_abs z, sq_nonneg (|z| - 1)]
     _ = 1 := by
-        rw [integral_div, integral_add (integrable_const _) hsq, hvar]
+        rw [integral_div, integral_add (integrable_const _) hsq,
+          TauCeti.Probability.integral_sq_gaussianReal]
         simp
 
 /-- The moments of the standard Gaussian satisfy `|𝔼 g^n| ≤ n!`. -/
@@ -101,6 +102,16 @@ theorem abs_prod_integral_pow_scaled_gaussianReal_le {ι : Type*} [Fintype ι] (
       (∏ k, ((c k) ! : ℝ)) * σ ^ (∑ k, c k) := by
   rw [← Finset.prod_pow_eq_pow_sum, ← Finset.prod_mul_distrib]
   exact abs_prod_integral_pow_scaled_gaussianReal_le_prod c fun _ => hσ
+
+/-- Gaussian moments of total degree `∑ n_k` with variance `v / x`, `v ≤ B`, decay like
+`x ^ (-(∑ n_k) / 2)`. -/
+theorem abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow {ι : Type*} [Fintype ι]
+    (c : ι → ℕ) {x v B : ℝ} (hx : 0 < x) (hv : 0 ≤ v) (hB : v ≤ B) :
+    |∏ k, ∫ y : ℝ, (√(v / x) * y) ^ (c k) ∂(gaussianReal 0 1)| ≤
+      (∏ k, ((c k) ! : ℝ)) * √B ^ (∑ k, c k) / x ^ (((∑ k, c k : ℕ) : ℝ) / 2) := by
+  refine (abs_prod_integral_pow_scaled_gaussianReal_le c (Real.sqrt_nonneg _)).trans ?_
+  rw [mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left (Real.sqrt_div_pow_le hx hv hB _) (by positivity)
 
 /-- **The coupling distance of two Gaussian paths.**  Let `z ∼ μ`, `ξ ∼ ν` be independent with
 `E |z|, E |ξ| ≤ 1` (for instance standard Gaussians, `integral_abs_gaussianReal_le_one`).  For

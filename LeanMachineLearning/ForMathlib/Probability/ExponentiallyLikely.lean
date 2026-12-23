@@ -1,0 +1,268 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.MeasureTheory.Measure.Prod
+
+/-!
+# Exponentially likely events
+
+Let `P i` be measures on spaces `Ω i` that depend on an index `i`, and let `n i : ℕ` be a size. An
+event is a set of pairs `(i, ω)` with `ω : Ω i`. It is exponentially likely along a filter `l` of
+indices if, for some `K > 0`, its complement has measure at most `K exp (-n i / K)` for all `i` in a
+set of `l`. These events form a filter. So finitely many of them can be intersected, and limits of
+random variables outside events of exponentially small probability are limits along this filter. The
+events whose complement has measure tending to zero form a second filter, with more sets.
+
+The usual case is `l = atTop` on `ℕ` with `n N = N`. For finite measures the bound then holds for
+all `N` if it holds for all large `N`. The general index is used for conditioning: if `l` is itself
+the filter of the exponentially likely events of a first family of measures, then the events that
+are exponentially likely given the first variable are exponentially likely for the product
+measures.
+
+## Main definitions
+
+* `ProbabilityTheory.exponentiallyLikely l n P`: the filter of the exponentially likely events.
+* `ProbabilityTheory.asymptoticallyLikely l P`: the filter of the events whose complement has
+  measure tending to zero.
+
+## Main results
+
+* `ProbabilityTheory.mem_exponentiallyLikely_atTop_iff`: for finite measures and indices in `ℕ`, the
+  bound can be required for all indices.
+* `ProbabilityTheory.tendsto_exponentiallyLikely_atTop_iff`: convergence along the filter, with
+  explicit constants.
+* `ProbabilityTheory.asymptoticallyLikely_le_exponentiallyLikely`: exponentially likely events are
+  asymptotically likely.
+* `ProbabilityTheory.tendsto_asymptoticallyLikely_iff_tendstoInMeasure`: on one space, convergence
+  along the second filter is convergence in measure.
+* `ProbabilityTheory.eventually_exponentiallyLikely_prod`,
+  `ProbabilityTheory.eventually_asymptoticallyLikely_prod`: conditioning on the first variable.
+-/
+
+public section
+
+open MeasureTheory Filter Set
+open scoped ENNReal Topology
+
+namespace ProbabilityTheory
+
+variable {ι : Type*} {Ω Ω' : ι → Type*} [∀ i, MeasurableSpace (Ω i)] [∀ i, MeasurableSpace (Ω' i)]
+  {l l' : Filter ι} {n : ι → ℕ} {P : ∀ i, Measure (Ω i)} {Q : ∀ i, Measure (Ω' i)}
+
+/-! ### The two filters -/
+
+/-- **The filter of exponentially likely events** of the measures `P i` along the filter `l` of
+indices, for the sizes `n i`: the sets `A` of pairs `(i, ω)` for which there is `K > 0` such that
+`P i {ω | (i, ω) ∉ A} ≤ K exp (-n i / K)` for all `i` in a set of `l`. -/
+def exponentiallyLikely (l : Filter ι) (n : ι → ℕ) (P : ∀ i, Measure (Ω i)) :
+    Filter (Σ i, Ω i) where
+  sets := {A | ∃ K : ℝ, 0 < K ∧
+    ∀ᶠ i in l, P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A} ≤ ENNReal.ofReal (K * Real.exp (-n i / K))}
+  univ_sets := ⟨1, one_pos, by simp⟩
+  sets_of_superset := by
+    rintro A B ⟨K, hK, h⟩ hAB
+    exact ⟨K, hK, h.mono fun i hi => (measure_mono fun ω hω => mt (@hAB _) hω).trans hi⟩
+  inter_sets := by
+    rintro A B ⟨K, hK, hA⟩ ⟨L, hL, hB⟩
+    refine ⟨K + L, by positivity, ?_⟩
+    filter_upwards [hA, hB] with i h1 h2
+    calc P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A ∩ B}
+        ≤ P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A} + P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ B} := by
+          refine (measure_mono fun ω hω => ?_).trans (measure_union_le _ _)
+          exact not_and_or.1 hω
+      _ ≤ _ := add_le_add h1 h2
+      _ = ENNReal.ofReal (K * Real.exp (-n i / K) + L * Real.exp (-n i / L)) :=
+          (ENNReal.ofReal_add (by positivity) (by positivity)).symm
+      _ ≤ _ := ENNReal.ofReal_le_ofReal
+          (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK hL (Nat.cast_nonneg _))
+
+/-- **The filter of asymptotically likely events** of the measures `P i` along the filter `l` of
+indices: the sets `A` of pairs `(i, ω)` for which `P i {ω | (i, ω) ∉ A}` tends to zero. -/
+def asymptoticallyLikely (l : Filter ι) (P : ∀ i, Measure (Ω i)) : Filter (Σ i, Ω i) where
+  sets := {A | Tendsto (fun i => P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A}) l (𝓝 0)}
+  univ_sets := by simpa using tendsto_const_nhds
+  sets_of_superset := fun h hAB => tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h
+    (fun _ => zero_le) fun _ => measure_mono fun _ hω => mt (@hAB _) hω
+  inter_sets := fun hA hB => tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using Tendsto.add hA hB) (fun _ => zero_le) fun _ =>
+      (measure_mono fun _ hω => not_and_or.1 hω).trans (measure_union_le _ _)
+
+/-- Membership in the filter of exponentially likely events. -/
+theorem mem_exponentiallyLikely_iff {A : Set (Σ i, Ω i)} :
+    A ∈ exponentiallyLikely l n P ↔ ∃ K : ℝ, 0 < K ∧ ∀ᶠ i in l,
+      P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A} ≤ ENNReal.ofReal (K * Real.exp (-n i / K)) :=
+  Iff.rfl
+
+/-- Membership in the filter of exponentially likely events, for a predicate. -/
+theorem eventually_exponentiallyLikely_iff {p : (Σ i, Ω i) → Prop} :
+    (∀ᶠ x in exponentiallyLikely l n P, p x) ↔ ∃ K : ℝ, 0 < K ∧ ∀ᶠ i in l,
+      P i {ω | ¬p ⟨i, ω⟩} ≤ ENNReal.ofReal (K * Real.exp (-n i / K)) :=
+  Iff.rfl
+
+/-- Membership in the filter of asymptotically likely events. -/
+theorem mem_asymptoticallyLikely_iff {A : Set (Σ i, Ω i)} :
+    A ∈ asymptoticallyLikely l P ↔ Tendsto (fun i => P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A}) l (𝓝 0) :=
+  Iff.rfl
+
+/-- Membership in the filter of asymptotically likely events, for a predicate. -/
+theorem eventually_asymptoticallyLikely_iff {p : (Σ i, Ω i) → Prop} :
+    (∀ᶠ x in asymptoticallyLikely l P, p x) ↔ Tendsto (fun i => P i {ω | ¬p ⟨i, ω⟩}) l (𝓝 0) :=
+  Iff.rfl
+
+/-- Fewer indices give more exponentially likely events. -/
+theorem exponentiallyLikely_mono (h : l ≤ l') :
+    exponentiallyLikely l n P ≤ exponentiallyLikely l' n P := by
+  rintro A ⟨K, hK, hA⟩
+  exact ⟨K, hK, hA.filter_mono h⟩
+
+/-- An event that depends on the index only is exponentially likely if it holds along `l`. -/
+theorem tendsto_fst_exponentiallyLikely : Tendsto Sigma.fst (exponentiallyLikely l n P) l := by
+  intro s hs
+  refine ⟨1, one_pos, mem_of_superset hs fun i hi => ?_⟩
+  simp [show i ∈ s from hi]
+
+/-- An event that depends on the index only is asymptotically likely if it holds along `l`. -/
+theorem tendsto_fst_asymptoticallyLikely : Tendsto Sigma.fst (asymptoticallyLikely l P) l := by
+  intro s hs
+  refine tendsto_const_nhds.congr' (mem_of_superset hs fun i hi => ?_)
+  simp [show i ∈ s from hi]
+
+/-- **Exponentially likely events are asymptotically likely**, if the size tends to infinity. -/
+theorem asymptoticallyLikely_le_exponentiallyLikely (hn : Tendsto n l atTop) :
+    asymptoticallyLikely l P ≤ exponentiallyLikely l n P := by
+  rintro A ⟨K, hK, hA⟩
+  have h1 : Tendsto (fun i => K * Real.exp (-n i / K)) l (𝓝 0) := by
+    have h2 : Tendsto (fun i => (n i : ℝ) / K) l atTop :=
+      (tendsto_natCast_atTop_atTop.comp hn).atTop_div_const hK
+    simpa only [neg_div, mul_zero, Function.comp_def] using
+      (Real.tendsto_exp_neg_atTop_nhds_zero.comp h2).const_mul K
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ?_
+    (Eventually.of_forall fun _ => zero_le) hA
+  simpa using ENNReal.tendsto_ofReal h1
+
+/-! ### Explicit bounds for all indices -/
+
+/-- **For finite measures the bound can be required for all indices** instead of all large ones. -/
+theorem mem_exponentiallyLikely_atTop_iff {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)]
+    {n : ℕ → ℕ} {P : ∀ N, Measure (Ω N)} [∀ N, IsFiniteMeasure (P N)] {A : Set (Σ N, Ω N)} :
+    A ∈ exponentiallyLikely atTop n P ↔ ∃ K : ℝ, 0 < K ∧ ∀ N,
+      (P N).real {ω | (⟨N, ω⟩ : Σ N, Ω N) ∉ A} ≤ K * Real.exp (-n N / K) := by
+  have hiff (N : ℕ) {K : ℝ} (hK : 0 < K) :
+      P N {ω | (⟨N, ω⟩ : Σ N, Ω N) ∉ A} ≤ ENNReal.ofReal (K * Real.exp (-n N / K)) ↔
+        (P N).real {ω | (⟨N, ω⟩ : Σ N, Ω N) ∉ A} ≤ K * Real.exp (-n N / K) :=
+    ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (mul_pos hK (Real.exp_pos _)).le
+  refine ⟨?_, fun ⟨K, hK, h⟩ => ⟨K, hK, Eventually.of_forall fun N => (hiff N hK).2 (h N)⟩⟩
+  rintro ⟨K, hK, h⟩
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 h
+  -- the finitely many remaining indices only increase the constant
+  set B : ℕ → ℝ := fun N => (P N).real univ * Real.exp 1 + n N
+  have hm (N : ℕ) : 0 ≤ (P N).real univ * Real.exp 1 :=
+    mul_nonneg measureReal_nonneg (Real.exp_pos _).le
+  have hB (N : ℕ) : 0 ≤ B N := add_nonneg (hm N) (Nat.cast_nonneg _)
+  have hS : 0 ≤ ∑ N ∈ Finset.range N₀, B N := Finset.sum_nonneg fun N _ => hB N
+  refine ⟨K + ∑ N ∈ Finset.range N₀, B N, by positivity, fun N => ?_⟩
+  rcases le_or_gt N₀ N with hN | hN
+  · exact ((hiff N hK).1 (hN₀ N hN)).trans
+      (Real.mul_exp_neg_div_le_mul_exp_neg_div hK (le_add_of_nonneg_right hS) (Nat.cast_nonneg _))
+  set L := K + ∑ N ∈ Finset.range N₀, B N
+  have hBL : B N ≤ L := (Finset.single_le_sum (fun i _ => hB i) (Finset.mem_range.2 hN)).trans
+    (le_add_of_nonneg_left hK.le)
+  have hL : 0 < L := by positivity
+  have h1 : Real.exp (-1) ≤ Real.exp (-n N / L) := by
+    rw [Real.exp_le_exp, neg_div, neg_le_neg_iff, div_le_one hL]
+    exact (le_add_of_nonneg_left (hm N)).trans hBL
+  calc (P N).real {ω | (⟨N, ω⟩ : Σ N, Ω N) ∉ A}
+      ≤ (P N).real univ := measureReal_mono (subset_univ _)
+    _ = (P N).real univ * Real.exp 1 * Real.exp (-1) := by
+        rw [mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+    _ ≤ L * Real.exp (-n N / L) := mul_le_mul
+        ((le_add_of_nonneg_right (Nat.cast_nonneg _)).trans hBL) h1 (Real.exp_pos _).le hL.le
+
+/-- **Convergence with exponentially small error probability**, with explicit constants. -/
+theorem tendsto_exponentiallyLikely_atTop_iff {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)]
+    {n : ℕ → ℕ} {P : ∀ N, Measure (Ω N)} [∀ N, IsFiniteMeasure (P N)] {E : Type*}
+    [PseudoMetricSpace E] {X : ∀ N, Ω N → E} {c : E} :
+    Tendsto (fun x : Σ N, Ω N => X x.1 x.2) (exponentiallyLikely atTop n P) (𝓝 c) ↔
+      ∀ ε > 0, ∃ K : ℝ, 0 < K ∧ ∀ N,
+        (P N).real {ω | ε ≤ dist (X N ω) c} ≤ K * Real.exp (-n N / K) := by
+  simp only [Metric.tendsto_nhds, Filter.Eventually, mem_exponentiallyLikely_atTop_iff,
+    mem_ofPred_eq, not_lt]
+
+/-- On one space, convergence along the asymptotically likely events is convergence in measure. -/
+theorem tendsto_asymptoticallyLikely_iff_tendstoInMeasure {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {E : Type*} [PseudoEMetricSpace E] {X : ι → α → E} {Y : α → E} :
+    TendstoInMeasure μ X l Y ↔ ∀ ε > 0, ∀ᶠ x in asymptoticallyLikely (Ω := fun _ => α) l fun _ => μ,
+      edist (X x.1 x.2) (Y x.2) < ε := by
+  simp only [TendstoInMeasure, eventually_asymptoticallyLikely_iff, not_lt]
+
+/-! ### Conditioning on the first variable -/
+
+/-- The measure of an event for a product measure is at most the measure of a set `B` of first
+variables plus a bound for the conditional measure outside `B`. -/
+theorem prod_le_add_of_forall_notMem {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {s : Set (α × β)} (hs : NullMeasurableSet s (μ.prod ν)) {B : Set α} {b : ℝ≥0∞}
+    (h : ∀ x, x ∉ B → ν (Prod.mk x ⁻¹' s) ≤ b) : μ.prod ν s ≤ μ B + b := by
+  rw [Measure.prod_apply₀ hs]
+  calc ∫⁻ x, ν (Prod.mk x ⁻¹' s) ∂μ
+      ≤ ∫⁻ x, ((toMeasurable μ B).indicator 1 x + b) ∂μ := by
+        refine lintegral_mono fun x => ?_
+        by_cases hx : x ∈ toMeasurable μ B
+        · rw [indicator_of_mem hx]
+          exact prob_le_one.trans le_self_add
+        · exact (h x fun hB => hx (subset_toMeasurable μ B hB)).trans le_add_self
+    _ = μ B + b := by
+        rw [lintegral_add_right _ measurable_const, lintegral_indicator_one
+          (measurableSet_toMeasurable _ _), measure_toMeasurable, lintegral_const, measure_univ,
+          mul_one]
+
+variable [∀ i, IsProbabilityMeasure (P i)] [∀ i, IsProbabilityMeasure (Q i)]
+  {p : ∀ i, Ω i → Ω' i → Prop}
+
+/-- **Conditioning, exponential form.** Suppose that `p i x y` is exponentially likely in `y` along
+the exponentially likely `(i, x)`. Then it is exponentially likely for the product measures. -/
+theorem eventually_exponentiallyLikely_prod
+    (hp : ∀ i, NullMeasurableSet {z : Ω i × Ω' i | ¬p i z.1 z.2} ((P i).prod (Q i)))
+    (h : ∀ᶠ z in exponentiallyLikely (Ω := fun x : Σ i, Ω i => Ω' x.1)
+      (exponentiallyLikely l n P) (fun x => n x.1) fun x => Q x.1, p z.1.1 z.1.2 z.2) :
+    ∀ᶠ z in exponentiallyLikely l n fun i => (P i).prod (Q i), p z.1 z.2.1 z.2.2 := by
+  obtain ⟨K, hK, L, hL, h⟩ := h
+  refine ⟨L + K, by positivity, h.mono fun i hi => ?_⟩
+  refine (prod_le_add_of_forall_notMem (hp i)
+    (B := {x | ¬Q i {y | ¬p i x y} ≤ ENNReal.ofReal (K * Real.exp (-n i / K))})
+    fun x hx => not_not.1 hx).trans
+    ((add_le_add_left hi _).trans ?_)
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+  exact ENNReal.ofReal_le_ofReal
+    (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hL hK (Nat.cast_nonneg _))
+
+/-- **Conditioning, asymptotic form.** Suppose that `p i x y` is exponentially likely in `y` along
+the asymptotically likely `(i, x)`. Then it is asymptotically likely for the product measures. -/
+theorem eventually_asymptoticallyLikely_prod (hn : Tendsto n l atTop)
+    (hp : ∀ i, NullMeasurableSet {z : Ω i × Ω' i | ¬p i z.1 z.2} ((P i).prod (Q i)))
+    (h : ∀ᶠ z in exponentiallyLikely (Ω := fun x : Σ i, Ω i => Ω' x.1)
+      (asymptoticallyLikely l P) (fun x => n x.1) fun x => Q x.1, p z.1.1 z.1.2 z.2) :
+    ∀ᶠ z in asymptoticallyLikely l fun i => (P i).prod (Q i), p z.1 z.2.1 z.2.2 := by
+  obtain ⟨K, hK, h⟩ := h
+  have h1 : Tendsto (fun i => ENNReal.ofReal (K * Real.exp (-n i / K))) l (𝓝 0) := by
+    have h2 : Tendsto (fun i => (n i : ℝ) / K) l atTop :=
+      (tendsto_natCast_atTop_atTop.comp hn).atTop_div_const hK
+    simpa only [neg_div, mul_zero, Function.comp_def, ENNReal.ofReal_zero] using
+      ENNReal.tendsto_ofReal ((Real.tendsto_exp_neg_atTop_nhds_zero.comp h2).const_mul K)
+  have h2 := Tendsto.add h h1
+  rw [add_zero] at h2
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h2 (fun _ => zero_le)
+    fun i => ?_
+  exact prod_le_add_of_forall_notMem (hp i)
+    (B := {x | ¬Q i {y | ¬p i x y} ≤ ENNReal.ofReal (K * Real.exp (-n i / K))})
+    fun x hx => not_not.1 hx
+
+end ProbabilityTheory

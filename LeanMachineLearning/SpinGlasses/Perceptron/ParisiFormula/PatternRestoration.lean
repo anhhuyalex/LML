@@ -98,7 +98,7 @@ theorem tendsto_integral_integral_patterns_add {ι : Type*} {l : Filter ι} {N M
     [∀ i, IsProbabilityMeasure (Q i)] {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ}
     (hH : ∀ i σ, Measurable fun q => H i q σ) {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
     {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hlim : Tendsto Λ l (𝓝 Γ))
-    (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) = ((patternLaw[M i, N i].prod (Q i)).bind fun z =>
+    (hΛ : ∀ᶠ i in l, (Λ i : Measure (ℕ → ℕ → ℝ)) = ((patternLaw[M i, N i].prod (Q i)).bind fun z =>
       Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
         ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map
           fun σ k k' => overlap[N i, σ k, σ k'])
@@ -109,7 +109,8 @@ theorem tendsto_integral_integral_patterns_add {ι : Type*} {l : Filter ι} {N M
         fun k j => patternField[N i, σ k, b.1 (Fin.natAdd (M i) j)]) ∂Measure.pi (fun _ =>
           Measure.count.tilted fun σ => ∑ a, f patternField[N i, σ, b.1 a] + H i b.2 σ)
         ∂(patternLaw[M i + m, N i].prod (Q i))) l (𝓝 (Ψ Γ)) := by
-  refine ((Ψ.continuous.tendsto Γ).comp hlim).congr fun i => ?_
+  refine ((Ψ.continuous.tendsto Γ).comp hlim).congr' (hΛ.mono fun i hi => ?_)
+  beta_reduce
   rw [comp_apply, integral_integral_patterns_add_eq hf (hH i) hF hK]
   exact hΨ (Fin (N i) → ℤˣ) (fun σ σ' => overlap[N i, σ, σ']) (measurable_of_countable _)
     _ (patternLaw[M i, N i].prod (Q i)) _ (measurable_count_tilted _ fun σ => by
@@ -117,7 +118,7 @@ theorem tendsto_integral_integral_patterns_add {ι : Type*} {l : Filter ι} {N M
         Measure.pi fun _ : Fin (N i) => gaussianReal 0 1) (fun p x => patternField[N i, p.1, x p.2])
     (measurable_from_prod_countable_right fun p => by simp only [uncurry]; fun_prop)
     (isGaussianProcess_dotProduct_pi_pi _ _) (fun p => integral_dotProduct_pi_pi _ _)
-    (fun σ σ' j j' => integral_patternField_mul_patternField_pi σ σ' j j') (Λ i) (hΛ i)
+    (fun σ σ' j j' => integral_patternField_mul_patternField_pi σ σ' j j') (Λ i) hi
 
 /-- Restoring finitely many patterns preserves the Ghirlanda–Guerra limit
 (OpenAI, Proposition 6.2, step (b)). Compare systems with `N i` spins, `M i + m` and `M i`
@@ -133,11 +134,11 @@ theorem integral_eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filte
     (hH : ∀ i σ, Measurable fun q => H i q σ) {Λ Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
     {Γ' Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΛ : Tendsto Λ l (𝓝 Γ'))
     (hΛo : Tendsto Λo l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
-    (hΛeq : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+    (hΛeq : ∀ᶠ i in l, (Λ i : Measure (ℕ → ℕ → ℝ)) =
       ((patternLaw[M i + m, N i].prod (Q i)).bind fun z =>
         Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
           ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map fun σ k k' => overlap[N i, σ k, σ k'])
-    (hΛoeq : ∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
+    (hΛoeq : ∀ᶠ i in l, (Λo i : Measure (ℕ → ℕ → ℝ)) =
       ((patternLaw[M i, N i].prod (Q i)).bind fun z =>
         Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
           ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map fun σ k k' => overlap[N i, σ k, σ k'])
@@ -152,10 +153,12 @@ theorem integral_eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filte
   rw [← h2 Γ hΓ]
   refine (tendsto_integral_integral_patterns_add hf.continuous.measurable hH
     (F := fun p : (Fin n → Fin n → ℝ) × (Fin n → Fin m → ℝ) => F p.1)
-    hΛo hΛoeq (hF.measurable.comp measurable_fst) (fun p => hK p.1) h1).congr fun i => ?_
+    hΛo hΛoeq (hF.measurable.comp measurable_fst) (fun p => hK p.1) h1).congr'
+      (hΛeq.mono fun i hi => ?_)
   have hq : Measurable fun σ : ℕ → Fin (N i) → ℤˣ => fun k k' => overlap[N i, σ k, σ k'] := by
     fun_prop
-  rw [hΛeq i, integral_map hq.aemeasurable (f := fun R : ℕ → ℕ → ℝ => F fun k k' => R k k')
+  beta_reduce
+  rw [hi, integral_map hq.aemeasurable (f := fun R : ℕ → ℕ → ℝ => F fun k k' => R k k')
     hFc.aestronglyMeasurable]
   exact (Measure.integral_bind_infinitePi_comp
     (g := fun σ : Fin n → Fin (N i) → ℤˣ => F fun k k' => overlap[N i, σ k, σ k'])
@@ -174,11 +177,11 @@ theorem eq_of_tendsto_overlapArray_patterns_add {ι : Type*} {l : Filter ι}
     (hH : ∀ i σ, Measurable fun q => H i q σ) {Λ Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
     {Γ' Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΛ : Tendsto Λ l (𝓝 Γ'))
     (hΛo : Tendsto Λo l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
-    (hΛeq : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+    (hΛeq : ∀ᶠ i in l, (Λ i : Measure (ℕ → ℕ → ℝ)) =
       ((patternLaw[M i + m, N i].prod (Q i)).bind fun z =>
         Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
           ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map fun σ k k' => overlap[N i, σ k, σ k'])
-    (hΛoeq : ∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
+    (hΛoeq : ∀ᶠ i in l, (Λo i : Measure (ℕ → ℕ → ℝ)) =
       ((patternLaw[M i, N i].prod (Q i)).bind fun z =>
         Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
           ∑ a, f patternField[N i, σ, z.1 a] + H i z.2 σ).map

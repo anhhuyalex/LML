@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.BorelSpace.MeasurableOfDist
 public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Metric
 
 /-!
 # Measurability of the `L²` class of a parametrized family of functions
@@ -18,7 +18,8 @@ Mathlib puts no `MeasurableSpace` on `Lp`.  For a jointly measurable `F : α × 
 `F (a, ·)` all lie in `Lᵖ(ν, E)`, we show that the `Lᵖ` class of the section is a measurable
 function of the parameter `a` for any Borel structure on the separable space `Lᵖ(ν, E)`.  The proof
 is the Pettis argument made explicit: `‖[F (a, ·)] - d‖ = (∫ ‖F (a, b) - d b‖ᵖ dν(b))^{1/p}` is
-measurable in `a` (Fubini) for every `d ∈ Lᵖ(ν, E)`, and `measurable_of_measurable_dist` applies.
+measurable in `a` (Fubini) for every `d ∈ Lᵖ(ν, E)`, and
+`TauCeti.measurable_of_measurable_dist` applies.
 
 ## Main declarations
 
@@ -77,7 +78,8 @@ theorem measurable_toLp_section {α E : Type*} [MeasurableSpace α] [NormedAddCo
     [TopologicalSpace.SeparableSpace (Lp E p ν)] {F : α × β → E} (hF : Measurable F)
     (hmem : ∀ a, MemLp (fun b => F (a, b)) p ν) :
     Measurable fun a => (hmem a).toLp (fun b => F (a, b)) := by
-  refine measurable_of_measurable_dist fun d => ?_
+  have := UniformSpace.secondCountable_of_separable (Lp E p ν)
+  refine TauCeti.measurable_of_measurable_dist fun d => ?_
   have hd : MemLp (⇑d) p ν := Lp.memLp d
   have hdist : (fun a => dist ((hmem a).toLp (fun b => F (a, b))) d) =
       fun a => (∫ b, ‖F (a, b) - d b‖ ^ p.toReal ∂ν) ^ p.toReal⁻¹ := by

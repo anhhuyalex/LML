@@ -48,7 +48,7 @@ theorem skPair_gram (hN : 0 < N) (σ τ : Fin N → ℤˣ) :
   have hx := sum_finPairs_mul_eq_sub_sum_sq_div_two N
     (fun i => ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ))
   have hsq : ∑ i, (((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) ^ 2 = N := by
-    simp [mul_pow, Int.units_cast_sq]
+    simp [mul_pow]
   rw [hsq] at hx
   have e : ∀ p : FinPairs N, (Real.sqrt 2 * (Real.sqrt N)⁻¹ * (((σ p.val.1 : ℤ) : ℝ) *
         ((σ p.val.2 : ℤ) : ℝ))) * (Real.sqrt 2 * (Real.sqrt N)⁻¹ * (((τ p.val.1 : ℤ) : ℝ) *

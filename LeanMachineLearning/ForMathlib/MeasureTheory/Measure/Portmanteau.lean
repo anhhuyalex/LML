@@ -32,6 +32,8 @@ null-boundary thickenings and the finite partitions.
 * `MeasureTheory.ProbabilityMeasure.tendsto_integral_of_ae_continuousAt`: weak convergence gives the
   convergence of the integrals of bounded functions that are continuous almost everywhere for the
   limit.
+* `MeasureTheory.ProbabilityMeasure.ae_eq_zero_of_tendsto_of_ae_abs_le`: a continuous function whose
+  almost sure bounds tend to `0` vanishes almost surely in the limit.
 -/
 
 @[expose] public section
@@ -56,6 +58,20 @@ theorem ae_mem_of_tendsto_of_isClosed {X ι : Type*} [TopologicalSpace X]
   rw [limsup_congr (hmem.mono fun i hi => (mem_ae_iff_prob_eq_one hs.measurableSet).1 hi),
     limsup_const] at h1
   exact (mem_ae_iff_prob_eq_one hs.measurableSet).2 (le_antisymm prob_le_one h1)
+
+/-- Let `μ i → ν` weakly, and let `g` be a continuous function with `|g| ≤ b i` almost surely for
+`μ i`, where `b i → 0`. Then `g = 0` almost surely for `ν`. -/
+theorem ae_eq_zero_of_tendsto_of_ae_abs_le {X ι : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι} [l.NeBot]
+    {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν)) {g : X → ℝ}
+    (hg : Continuous g) {b : ι → ℝ} (hb : Tendsto b l (𝓝 0))
+    (hgb : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), |g x| ≤ b i) : ∀ᵐ x ∂(ν : Measure X), g x = 0 := by
+  have h1 (n : ℕ) : ∀ᵐ x ∂(ν : Measure X), |g x| ≤ 1 / ((n : ℝ) + 1) :=
+    ae_mem_of_tendsto_of_isClosed h (isClosed_le hg.abs continuous_const) <| by
+      filter_upwards [hgb, hb.eventually_le_const Nat.one_div_pos_of_nat] with i hi hbi
+        using hi.mono fun x hx => hx.trans hbi
+  filter_upwards [ae_all_iff.2 h1] with x hx
+  exact abs_nonpos_iff.1 (ge_of_tendsto' tendsto_one_div_add_atTop_nhds_zero_nat hx)
 
 /-- **Weak convergence and unbounded test functions on a bounded range.**  Let `μ i → ν` weakly and
 let `g` be a continuous function with `|g| ≤ K` almost surely for `μ i`, eventually in `i`.  Then

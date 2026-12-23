@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Metric
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # Balls which are not trees
@@ -24,21 +25,6 @@ open Finset Function
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {v w : V}
-
-/-- A vertex other than `v` which is reachable from `v` has a neighbour one step closer. -/
-theorem Reachable.exists_adj_dist_add_one_eq (h : G.Reachable v w) (hne : v ≠ w) :
-    ∃ u, G.Adj u w ∧ G.Reachable v u ∧ G.dist v u + 1 = G.dist v w := by
-  obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
-  have hnil : ¬p.Nil := fun hn => hne hn.eq
-  have hadj := p.adj_penultimate hnil
-  have hr : G.Reachable v p.penultimate := h.trans hadj.symm.reachable
-  refine ⟨p.penultimate, hadj, hr, le_antisymm ?_ ?_⟩
-  · have h1 := dist_le p.dropLast
-    have h2 := p.length_dropLast_add_one hnil
-    omega
-  · obtain ⟨q, hq⟩ := hr.exists_walk_length_eq_dist
-    have := dist_le (q.concat hadj)
-    rwa [Walk.length_concat, hq] at this
 
 /-- **A ball which is not a tree contains a small dense subgraph.** -/
 theorem exists_finset_of_not_isTree_induce_edist [Finite V] [DecidableEq V] {ℓ : ℕ}
@@ -62,8 +48,8 @@ theorem exists_finset_of_not_isTree_induce_edist [Finite V] [DecidableEq V] {ℓ
       G.Adj u w ∧ u ∈ B ∧ G.dist v u + 1 = G.dist v w := fun w => by
     by_cases hw : w ∈ B ∧ w ≠ v
     · obtain ⟨hr, hd⟩ := (hmem w).1 hw.1
-      obtain ⟨u, hadj, hru, hdu⟩ := hr.exists_adj_dist_add_one_eq hw.2.symm
-      exact ⟨u, fun _ _ => ⟨hadj, (hmem u).2 ⟨hru, by omega⟩, hdu⟩⟩
+      obtain ⟨u, hadj, hdu⟩ := exists_adj_dist_add_one_eq (hr.dist_eq_zero_iff.not.2 hw.2.symm)
+      exact ⟨u, fun _ _ => ⟨hadj, (hmem u).2 ⟨hr.trans hadj.symm.reachable, by omega⟩, hdu⟩⟩
     · exact ⟨v, fun h1 h2 => absurd ⟨h1, h2⟩ hw⟩
   choose par hpar using hpar
   -- an edge of the ball outside the tree

@@ -1918,7 +1918,7 @@ The book gives no formal statement in Section~1.5 (``we shall never need a forma
 \end{remark}
 
 \begin{lemma}[Replica computation for centered correlations]\label{lem:sg-tal:decorr-det}
-  \lean{Weights.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_sq_avg_centered_monomial_le}
+  \lean{TauCeti.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_sq_avg_centered_monomial_le}
   \leanok
 \talsource{proof of Proposition~1.4.14, Eqs.~(1.129)--(1.131)}
 Let $\alpha$ be a finite set, $N\ge1$, $\xi_1,\dots,\xi_N:\alpha\to[-1,1]$, and $w$ a probability vector on $\alpha$. Write $\langle f\rangle=\sum_a w_af(a)$, $R(a,b)=N^{-1}\sum_{i\le N}\xi_i(a)\xi_i(b)$ and $\dot\xi_i=\xi_i-\langle\xi_i\rangle$. For every $q\in[-1,1]$ and $k\ge0$,
@@ -4803,8 +4803,8 @@ Lemma~\ref{lem:sg-tal:gauss-moments-uniform}(c) gives $M_j$ with $\int G_j^p\,d\
 \begin{lemma}[Fatou's lemma for real integrals]
 \label{lem:sg-tal:fatou-real}
   \lean{ProbabilityTheory.lintegral_le_of_tendsto_of_lintegral_le,
-        ProbabilityTheory.lintegral_ofReal_le_of_tendsto_of_integral_le,
-        ProbabilityTheory.integral_le_of_tendsto_of_integral_le}
+        TauCeti.lintegral_ofReal_le_of_tendsto_of_integral_le,
+        TauCeti.integral_le_of_tendsto_of_integral_le}
   \leanok
 \talsource{no counterpart in the book; the statement and its form follow \href{https://github.com/TauCetiProject/TauCeti/blob/d9f46186f06f610d6009b27ece7567b9afb48889/TauCeti/MeasureTheory/Integral/Bochner/Fatou.lean}{TauCeti's Fatou lemma for real integrals}}
 Let $F_n\to f$ almost everywhere along a countably generated filter, where eventually $F_n$ is integrable and almost everywhere nonnegative, and frequently $\int F_n\,d\mu\le B$.  Then
@@ -5219,7 +5219,7 @@ For reals $u,h,D_1,D_2$:
 
 \begin{lemma}[Lemma~1.7.14: a ratio comparison]
 \label{lem:sg-tal:ratio}
-  \lean{abs_div_sub_div_le,
+  \lean{abs_div_sub_div_le_abs_sub_add_abs_sub,
         abs_div_sub_div_le_of_denom_ge}
   \leanok
 \talsource{Lemma~1.7.14}
@@ -6451,7 +6451,6 @@ $b(2)-4b(1)+3b(0)=\beta^2(1-4q+3\hat q)$, $b(1)-b(0)=\beta^2(q-\hat q)$.
         SpinGlasses.sk_t_coeff_B_sq,
         MeasureTheory.integral_tanh_pow_four_le_sq,
         SpinGlasses.qhat_le_of_fixedPoint,
-        SpinGlasses.three_quarters_le_one_sub_sq_mul,
         dotProduct_centering}
   \leanok
 \talsource{Section~1.8, Eqs.~(1.246), (1.254), (1.260), (1.264)}
@@ -6461,7 +6460,7 @@ $(b(2)-b(1))S_3+(b(1)-b(0))\bigl(\sum_{4\le\ell\le n}S_\ell-nS_{n+1}\bigr)=(b(2)
 (b) $b(2)+4b(1)+b(0)-4(2b(1)+2b(0))+10b(0)=\beta^2(1-4q+3\hat q)$ and
 $4b(1)+2b(0)-4(2b(0))=2\beta^2(2q+q^2-3\hat q)$ (the coefficients in (1.264)).
 (c) $\hat q\le q$ for the fixed point $q=\mathbb E\tanh^2Y$, $\hat q=\mathbb E\tanh^4Y$, and
-$4\beta^2<1$, $0\le q$ imply $1-\beta^2(1-4q+3\hat q)\ge 3/4$.
+$4\beta^2<1$, $0\le q$ imply $1-\beta^2(1-4q+3\hat q)\ge 3/4$, since $1-4q+3\hat q\le1-q\le1$.
 (d) For vectors $x,y,\mathbf b$ and $N\ne0$,
 $x\cdot y/N-q=T_{xy}+T_x+T_y+T$ with $T_{xy}=(x-\mathbf b)\cdot(y-\mathbf b)/N$,
 $T_x=(x-\mathbf b)\cdot\mathbf b/N$, $T=\mathbf b\cdot\mathbf b/N-q$ (Eq.~(1.246)).
@@ -7404,10 +7403,47 @@ Talagrand states that (1.268) can be deduced from (1.267), with considerable wor
 
 \section{Central Limit Theorem for the Overlaps (Talagrand Section~1.10)}\label{sec:sg-tal:overlap-clt}
 
-Section~1.10 of Talagrand studies the fluctuations $X_{\ell,\ell\prime}=\sqrt N(R_{\ell,\ell\prime}-q)$. The Lean results below prove quantitative Gaussian mixed-moment estimates for a deterministic field in the range $\beta^2<1/4$; a separate weak-convergence theorem is not asserted. The covariance formula is determined by the $T$-basis limits $(A^2,B^2,C^2)$ computed in Section~1.8 (Theorem~\ref{thm:sg-tal:thm-1812}):
+Section~1.10 of Talagrand studies the fluctuations $X_{\ell,\ell\prime}=\sqrt N(R_{\ell,\ell\prime}-q)$. The results below prove quantitative Gaussian mixed-moment estimates and the central limit theorem for a deterministic field. Talagrand assumes $\beta<1/2$. Here the parameters belong to a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). This includes Talagrand's range and, by Theorem~\ref{thm:at:uniformly-rs}, every compact set of parameters with $h\ne0$ strictly below the de Almeida--Thouless line. The covariance formula is determined by the $T$-basis limits $(A^2,B^2,C^2)$ computed in Section~1.8 (Theorem~\ref{thm:sg-tal:thm-1812}):
 $$\Sigma(\{\ell_1, \ell_2\}, \{\ell_3, \ell_4\}) = A^2 \mathbf{1}_{\{\ell_1, \ell_2\} = \{\ell_3, \ell_4\}} + B^2 |\{\ell_1, \ell_2\} \cap \{\ell_3, \ell_4\}| + C^2.$$
 
-The combinatorial formula $\Sigma$ above, $A^2+2B^2+C^2$ on the diagonal and $C^2$ for disjoint pairs, is recorded here only as a formula; no Lean declaration carries it, and it is not yet connected to the covariance of the overlaps (an earlier unused definition \texttt{skOverlapCov} was removed).
+This is the covariance of the Gaussian vector $Az_{\ell\ell'}+Bz_\ell+Bz_{\ell'}+Cz$ with independent standard Gaussian $z_{\ell\ell'},z_\ell,z$, which is the limit in Theorem~\ref{thm:sg-tal:overlap-weak-limit}.
+
+\begin{definition}[Uniformly replica symmetric sets]\label{def:sg-tal:uniformly-rs}
+\lean{SpinGlasses.IsUniformlyReplicaSymmetric}
+\leanok
+A set $\Theta$ of triples $(\beta,h,q)\in\mathbb R^3$ is \emph{uniformly replica symmetric} if
+\begin{enumerate}
+\item $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ for every $(\beta,h,q)\in\Theta$, where $z$ is standard Gaussian;
+\item $\beta$ is bounded on $\Theta$;
+\item there is $\delta>0$ with $\beta^2\,\mathbb E\big(1-\tanh^2(\beta\sqrt q\,z+h)\big)^2\le1-\delta$ on $\Theta$;
+\item for every $r\in\mathbb N$ there is $K_r$ with $\nu\big((R_{12}-q)^{2r}\big)\le K_r/m^r$ for every $(\beta,h,q)\in\Theta$ and every number $m\ge1$ of spins.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}[Talagrand's range of parameters]\label{lem:sg-tal:uniformly-rs}
+\lean{SpinGlasses.isUniformlyReplicaSymmetric_of_sq_le,
+SpinGlasses.IsUniformlyReplicaSymmetric.mono,
+SpinGlasses.IsUniformlyReplicaSymmetric.union,
+SpinGlasses.IsUniformlyReplicaSymmetric.exists_bound,
+SpinGlasses.IsUniformlyReplicaSymmetric.one_sub_sq_mul_pos}
+\leanok
+\uses{def:sg-tal:uniformly-rs, thm:sg-tal:overlap-moments-all}
+If $4\beta_0^2<1$, then the solutions $(\beta,h,q)$ of the fixed point equation with
+$\beta^2\le\beta_0^2$ form a uniformly replica symmetric set. Subsets and unions of two uniformly replica symmetric
+sets are uniformly replica symmetric. On a uniformly replica symmetric set there is a constant $A\ge1$
+with $\beta^2\le A$ and $1-\beta^2(1-2q+\hat q)\ge1/A$, where
+$\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$.
+\end{lemma}
+\begin{proof}
+\leanok
+Since $0\le1-\tanh^2\le1$, condition (3) holds with $\delta=1-\beta_0^2$. Condition (4) is the bound
+for the moments of the overlap at high temperature, whose constants depend only on $\beta_0$ and $r$.
+For the last claim, expand $\mathbb E(1-\tanh^2)^2=1-2q+\hat q$ and take $A=\max(1,\sup\beta^2,1/\delta)$.
+\end{proof}
+
+Since $\hat q\le q$, one has $1-4q+3\hat q\le1-2q+\hat q$. So on a uniformly replica symmetric set both
+denominators $1-\beta^2(1-2q+\hat q)$ and $1-\beta^2(1-4q+3\hat q)$ are at least $1/A$. In the rest of
+this section constants are uniform on the set $\Theta$.
 
 \subsection{Higher-order cavity errors}
 
@@ -7422,10 +7458,9 @@ Section~\ref{sec:sg-tal:second-moment}.
 \lean{SpinGlasses.sk_cavity_dev_even_moment_le, SpinGlasses.sk_cavity_prod_sq_le}
 \leanok
 \talsource{Eqs.~(1.296)--(1.297)}
-Fix $\beta_0\in\mathbb R$ with $4\beta_0^2<1$ and $r\in\mathbb N$.
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let $r\in\mathbb N$.
 There is $K_r>0$, independent of $N,\beta,h,q$ and of the finite replica type,
-such that, whenever $\beta^2\le\beta_0^2$ and
-$q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, every pair $x\ne y$ satisfies
+such that, for $(\beta,h,q)\in\Theta$, every pair $x\ne y$ satisfies
 \[
   \nu((D^-_{xy})^{2r})\le K_r/m^r.
 \]
@@ -7443,7 +7478,7 @@ The pairs may repeat or share indices. The bounded factor $W$ can depend on the 
 \[
 \nu\big((D^-_{xy})^{2r}\big)\le2^{2r-1}\Big(\nu\big((R_{xy}-q)^{2r}\big)+m^{-2r}\Big)\le2^{2r-1}\,\frac{K'_r+1}{m^r},
 \]
-by the uniform high-temperature overlap moments and $m^{-2r}\le m^{-r}$.
+by condition (4) of Definition~\ref{def:sg-tal:uniformly-rs} and $m^{-2r}\le m^{-r}$.
 \emph{Step 2 (products).} For a nonempty product, the finite-product inequality $\prod_{j\le k}|u_j|\le\sum_{j\le k}|u_j|^k$ applied to $u_j=(D^-_{a_jb_j})^2$ gives, with $|W|\le M$,
 \[
 f^2=W^2\prod_j(D^-_{a_jb_j})^2\le M^2\sum_{j\le k}(D^-_{a_jb_j})^{2k}\quad\Longrightarrow\quad\nu(f^2)\le M^2\sum_{j\le k}\nu\big((D^-_{a_jb_j})^{2k}\big)\le\frac{M^2kK_k}{m^k}.
@@ -7452,15 +7487,13 @@ So $H=M^2kK_k$ works; no independence of the factors is assumed. The empty produ
 \end{proof}
 
 \begin{theorem}[Higher-order cavity expansions]\label{thm:sg-tal:cavity-higher-expansion}
-\lean{SpinGlasses.sk_cavity_expansion_of_sq_le, SpinGlasses.sk_cavity_prod_expansion,
-SpinGlasses.sk_cavity_prod_old_spin_compare, SpinGlasses.sk_cavity_prod_expansion_uniform,
+\lean{SpinGlasses.sk_cavity_prod_expansion_uniform,
 SpinGlasses.sk_cavity_prod_old_spin_compare_uniform}
 \leanok
 \uses{lem:sg-tal:cavity-higher-moments}
 \talsource{Eqs.~(1.298)--(1.299)}
-Fix deterministic $\beta,h,q\in\mathbb R$ with $4\beta^2<1$ and
-$q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, a replica count $n$, a degree $k$,
-and a bound $M\in\mathbb R$. There is $C>0$, chosen before $N$, the distinct
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix a replica count $n$, a degree $k$,
+and a bound $M\in\mathbb R$. There is $C>0$, chosen before $(\beta,h,q)\in\Theta$, $N$, the distinct
 pairs $a_j\ne b_j$ and the bounded factor $W$, such that, for the above $f$,
 \[
  |\nu(f)-\nu_0(f)|\le \frac C{m^{(k+1)/2}},\qquad
@@ -7485,27 +7518,24 @@ For the old-spin form, use the exact decoupled endpoint identity with no last-sp
 \leanok
 \talsource{Eqs.~(1.298)--(1.302), constants independent of the system size}
 The monomial Taylor bounds, their old-spin comparison, Lemma~1.10.2, its finite
-linear-combination extension and both higher-order corollaries below admit the following
-stronger quantifier order. Fix $4\beta_0^2<1$, the replica and factor counts, coefficients
-and distinguished labels. One positive constant works for every deterministic $h$, every
-$\beta^2\le\beta_0^2$, every $q$ satisfying the fixed-point equation, the corresponding
-$\widehat q$, and every $N$. The original fixed-parameter declarations specialize these
-uniform results. In the signed pair sum the existing bound
+linear-combination extension and both higher-order corollaries below have the following
+quantifier order. Fix a uniformly replica symmetric set $\Theta$, the replica and factor counts,
+coefficients and distinguished labels. One positive constant works for every $(\beta,h,q)\in\Theta$
+and every $N$. For fixed parameters take a set $\Theta$ with one point. In the signed pair sum the existing bound
 $|b_{\rm unscaled}(r)|\le1$ gives
-$\sum_j|w_j b_j|\le\beta_0^2\sum_j|w_j|$, so its error coefficient is chosen before
+$\sum_j|w_j b_j|\le\sup_\Theta\beta^2\,\sum_j|w_j|$, so its error coefficient is chosen before
 $\beta,h,q,\widehat q$. No uniformity in unbounded coefficient families is asserted.
 \end{remark}
 
 \begin{lemma}[Higher-order pair expansion]\label{lem:sg-tal:cavity-higher-pair}
-\lean{SpinGlasses.sk_cavity_pair_prod_expansion, SpinGlasses.sk_cavity_pair_prod_expansion_uniform}
+\lean{SpinGlasses.sk_cavity_pair_prod_expansion_uniform}
 \leanok
 \uses{thm:sg-tal:cavity-higher-expansion}
 \talsource{Lemma~1.10.2, Eq.~(1.300)}
-Fix deterministic $\beta,h,q\in\mathbb R$ with $4\beta^2<1$ and
-$q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, and set
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and, for $(\beta,h,q)\in\Theta$, set
 $\widehat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$.
 For fixed $n,k\in\mathbb N$ and $x\ne y$ among the first $n$ replicas,
-there is $C>0$, chosen before $N$ and the pairs defining
+there is $C>0$, chosen before $(\beta,h,q)\in\Theta$, $N$ and the pairs defining
 $f^-=\prod_{j=1}^k D^-_{a_jb_j}$ with $a_j\ne b_j$, such that
 \[
 \left|\nu\bigl((\varepsilon_x\varepsilon_y-q)f^-\bigr)
@@ -7599,9 +7629,9 @@ for the second. The square-root identity follows by comparing nonnegative square
 SpinGlasses.sk_cavity_lincomb_first_order_finset}
 \leanok
 \uses{lem:sg-tal:cavity-higher-moments, thm:sg-tal:prop-181-second}
-\talsource{Eqs.~(1.298)--(1.299), including the uniform temperature range}
-Fix $4\beta_0^2<1$, $n,k\in\mathbb N$ and $H\ge0$. There is $C>0$, chosen before
-$\beta,h,q,N,f$, such that for $\beta^2\le\beta_0^2$, $q$ the fixed point, and
+\talsource{Eqs.~(1.298)--(1.299), uniformly in the parameters}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), $n,k\in\mathbb N$ and $H\ge0$. There is $C>0$, chosen before
+$\beta,h,q,N,f$, such that for $(\beta,h,q)\in\Theta$ and
 $\nu(f^2)\le H/(N+1)^k$, both Taylor errors are bounded by
 $C/(N+1)^{(k+1)/2}$ and $C/(N+1)^{(k+2)/2}$ respectively.
 For the first-order comparison, the replica type may be any fixed finite type $R$ and
@@ -7613,48 +7643,44 @@ The finite type $R$, coefficient families, $s$ and $M$ are fixed before this con
 \end{lemma}
 \begin{proof}
 \leanok
-Use the uniform overlap moments at $\beta_0$ and bound the explicit nonnegative Taylor
-coefficients by their values at $\beta_0^2$. The previous fixed-parameter result is its
-specialization. For arbitrary $R$, reindex once by $R\simeq\mathrm{Fin}(|R|)$ using
+Use the uniform overlap moments on $\Theta$ and bound the explicit nonnegative Taylor
+coefficients, which are nondecreasing in $\beta^2$, by their values at an upper bound of $\beta^2$. For arbitrary $R$, reindex once by $R\simeq\mathrm{Fin}(|R|)$ using
 the existing Gibbs replica equivalence, and apply the subset square-moment bound.
 \end{proof}
 
 \begin{theorem}[Moment and Taylor bounds for the full product class]
 \label{thm:sg-tal:cavity-higher-linear-moments}
-\lean{SpinGlasses.sk_cavity_lincomb_sq_le, SpinGlasses.sk_cavity_lincomb_expansion}
+\lean{SpinGlasses.sk_cavity_lincomb_sq_le, SpinGlasses.sk_cavity_expansion_of_sq_le_uniform}
 \leanok
-\uses{lem:sg-tal:finite-product-square-bound, lem:sg-tal:cavity-higher-moments,
+\uses{lem:sg-tal:finite-product-square-bound, lem:sg-tal:cavity-higher-moments, lem:sg-tal:cavity-uniform-finite,
 thm:sg-tal:cavity-higher-expansion}
 \talsource{Eqs.~(1.297)--(1.299), functions of order $k$}
-For fixed finite coefficient families, let
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). For fixed finite coefficient families, let
 \[
  f=W\prod_{j=1}^k\sum_{i\in I_j}c_{ji}D^-_{a_{ji}b_{ji}},
  \qquad |W|\le M,\quad a_{ji}\ne b_{ji}.
 \]
 The second-moment estimate $\nu(f^2)\le H/m^k$ holds with $H>0$ chosen
-before the size, replica count and labels, and $W$, uniformly for
-$\beta^2\le\beta_0^2$, $4\beta_0^2<1$, and all deterministic $h$ and fixed points $q$.
-For fixed $\beta,h,q,n$, the two Taylor estimates of
+before the size, replica count and labels, and $W$, uniformly for $(\beta,h,q)\in\Theta$.
+For a fixed replica count $n$, the two Taylor estimates of
 Theorem~\ref{thm:sg-tal:cavity-higher-expansion} hold for this $f$, with one
-positive constant before $N$, the labels and $W$.
+positive constant before $(\beta,h,q)\in\Theta$, $N$, the labels and $W$.
 \end{theorem}
 \begin{proof}
 \leanok
 Use the positive linear functional $L(g)=\nu(W^2g)$ and the monomial square bounds.
 If $H_0$ is the monomial constant, $1+H_0(\prod_j\sum_i|c_{ji}|)^2$ is a valid
-positive square-bound constant. Apply the shared observable-general Taylor theorem.
+positive square-bound constant. Lemma~\ref{lem:sg-tal:cavity-uniform-finite} for $f$ with this square bound gives the two Taylor estimates.
 The factor $W$ may depend on the last spins; no extra independence is imposed.
 \end{proof}
 
 \begin{lemma}[Lemma~1.10.2 for products of linear combinations]
 \label{lem:sg-tal:cavity-higher-linear}
-\lean{SpinGlasses.sk_cavity_pair_lincomb_expansion,
-SpinGlasses.sk_cavity_pair_lincomb_expansion_uniform}
+\lean{SpinGlasses.sk_cavity_pair_lincomb_expansion_uniform}
 \leanok
 \uses{lem:sg-tal:finite-product-bound, lem:sg-tal:cavity-higher-pair}
 \talsource{Paragraph following Eq.~(1.300)}
-Fix deterministic $\beta,h,q\in\mathbb R$ with $4\beta^2<1$ and
-$q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, and set
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and, for $(\beta,h,q)\in\Theta$, set
 $\widehat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$.
 Fix $n,k\in\mathbb N$, $x\ne y$ among the first $n$ replicas, finite sets $I_j$
 and coefficients $c_{ji}\in\mathbb R$ for $1\le j\le k$.
@@ -7662,7 +7688,7 @@ The conclusion of Lemma~\ref{lem:sg-tal:cavity-higher-pair} holds for
 \[
  f^-=\prod_{j=1}^k\sum_{i\in I_j}c_{ji}D^-_{a_{ji}b_{ji}},\qquad a_{ji}\ne b_{ji},
 \]
-with one positive error constant chosen before $N$ and all the replica labels $a_{ji},b_{ji}$.
+with one positive error constant chosen before $(\beta,h,q)\in\Theta$, $N$ and all the replica labels $a_{ji},b_{ji}$.
 The error is $C m^{-(k+2)/2}$, where $m=N+1$.
 \end{lemma}
 \begin{proof}
@@ -7676,16 +7702,14 @@ If $C_0$ is the monomial constant, $1+C_0\prod_j\sum_i|c_{ji}|$ is a valid posit
 
 \begin{corollary}[Rectangular and third-replica formulas]
 \label{cor:sg-tal:cavity-higher-rect-third}
-\lean{SpinGlasses.sk_cavity_rect_lincomb_expansion,
-SpinGlasses.sk_cavity_sub_third_lincomb_expansion,
-SpinGlasses.sk_cavity_replica_pair_sum_rect, SpinGlasses.sk_cavity_rect_lincomb_expansion_uniform,
+\lean{SpinGlasses.sk_cavity_replica_pair_sum_rect, SpinGlasses.sk_cavity_rect_lincomb_expansion_uniform,
 SpinGlasses.sk_cavity_sub_third_lincomb_expansion_uniform}
 \leanok
 \uses{lem:sg-tal:cavity-higher-linear}
 \talsource{Corollary~1.10.3, Eqs.~(1.301)--(1.302)}
-Under the same deterministic-field, fixed-point and high-temperature assumptions, let $f^-$
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and let $f^-$
 be the above product of $k$ finite linear combinations with fixed coefficients.
-For four distinct replica labels $1,2,3,4$ there is $C>0$, independent of $N$ and the
+For four distinct replica labels $1,2,3,4$ there is $C>0$, independent of $(\beta,h,q)\in\Theta$, of $N$ and of the
 labels in $f^-$, such that
 \[
  \left|\nu((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4)f^-)
@@ -7694,7 +7718,7 @@ labels in $f^-$, such that
  \le C m^{-(k+2)/2}.
 \]
 For three distinct labels $1,2,3$, assume in addition that $f^-$ is unchanged when the
-third replica is replaced by any configuration. There is $C'>0$, chosen before $N$,
+third replica is replaced by any configuration. There is $C'>0$, chosen before $(\beta,h,q)\in\Theta$ and $N$,
 such that the absolute difference between $\nu((\varepsilon_1-\varepsilon_2)\varepsilon_3f^-)$
 and
 \[
@@ -7854,9 +7878,10 @@ The preceding statements have the following precise relationship to the source.
 \item \emph{Field and temperature hypotheses.}
 The Lean results fix a deterministic external field $h$. Talagrand's standing convention
 after (1.61) also permits i.i.d. random external fields; that extension is not supplied here.
-We assume $4\beta^2<1$, which agrees with the book's high-temperature range for
-nonnegative $\beta$ and also permits signed $\beta$ with $|\beta|<1/2$.
-The fixed-point equation is an explicit hypothesis, not a newly defined choice of $q$.
+The book assumes $0\le\beta<1/2$. Here $(\beta,h,q)$ belongs to a uniformly replica symmetric set.
+This covers the book's range and signed $\beta$ with $|\beta|<1/2$
+(Lemma~\ref{lem:sg-tal:uniformly-rs}), and parameters with $h\ne0$ up to the de Almeida--Thouless line
+(Theorem~\ref{thm:at:uniformly-rs}). The fixed point equation for $q$ is part of the definition.
 \item \emph{Size and normalization.}
 The source's number of sites is $m=N+1$ in Lean. Both $R$ and $R^-$ use denominator $m$;
 the latter sums only over the first $N$ sites. The old-spin Hamiltonian retains coupling
@@ -7936,9 +7961,8 @@ relabelling the sites (\texttt{sk\_replica\_site\_perm}). Sum over $s$ by linear
 \lean{SpinGlasses.sk_cavity_lincomb_sq_le_finset}
 \leanok
 \talsource{Eq.~(1.297)}
-Let $\beta_0$ satisfy $4\beta_0^2<1$, $\kappa$ an index type, $s\subseteq\kappa$ finite, $M\in\mathbb R$,
-and fix coefficient families $c_{jx}$. There is $K>0$ such that, for $\beta^2\le\beta_0^2$,
-$q$ the fixed point, all $N$, all labels with $a_{jx}\neq b_{jx}$ for $j\in s$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), $\kappa$ an index type, $s\subseteq\kappa$ finite, $M\in\mathbb R$,
+and fix coefficient families $c_{jx}$. There is $K>0$ such that, for $(\beta,h,q)\in\Theta$, all $N$, all labels with $a_{jx}\neq b_{jx}$ for $j\in s$,
 and every $W$ with $|W|\le M$,
 \[
  \nu\Big(\big(W\prod_{j\in s}U^-_j\big)^2\Big)\le K/(N+1)^{|s|}.
@@ -7956,9 +7980,9 @@ Reindex $s$ by $\{1,\dots,|s|\}$ and apply the case already proved
 \leanok
 \uses{lem:sg-tal:lincomb-sq-finset, lem:sg-tal:positive-functional-square}
 \talsource{Eq.~(1.310), bound on the remainder monomials; replacement before Eq.~(1.313)}
-Fix $4\beta_0^2<1$, coefficient families $c_{jx}$, a bound $M$, and $d\in\mathbb N$.
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix coefficient families $c_{jx}$, a bound $M$, and $d\in\mathbb N$.
 There is $C>0$, chosen before $\beta,h,q,N$, the replica labels and $W$, such that
-for $\beta^2\le\beta_0^2$, deterministic $h$, fixed point $q$, system size $m=N+1$,
+for $(\beta,h,q)\in\Theta$, system size $m=N+1$,
 distinct labels within each overlap, and observable $W$ with $|W|\le M$,
 \[
  \sum_{\substack{t\subseteq\kappa\\|t|\ge d}}m^{-|t|}
@@ -7983,9 +8007,9 @@ $m^{-(|\kappa|+d)/2}$. Sum finitely many constants before choosing $N$.
 \leanok
 \uses{lem:sg-tal:site-mean, lem:sg-tal:correction-absolute-moments}
 \talsource{Eqs.~(1.309)--(1.311) and the bound $\nu(|W|)=O(k+1)$ after them}
-With the notation above, let $4\beta_0^2<1$, fix finite families of coefficients $c_{jx}$ for
+With the notation above, let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and fix finite families of coefficients $c_{jx}$ for
 $j\in\kappa$ ($|\kappa|=k'$) and a bound $M_\xi$. There is $C>0$ such that for
-$\beta^2\le\beta_0^2$, $q$ the fixed point, all $N$, all labels with $a_{jx}\neq b_{jx}$ and
+$(\beta,h,q)\in\Theta$, all $N$, all labels with $a_{jx}\neq b_{jx}$ and
 every one-site observable $\xi$ with $|\xi|\le M_\xi$:
 \[
 \Big|\nu\Big(\Big(\frac1m\sum_{s\le N}\xi_s\Big)\prod_{j\in\kappa}U_j\Big)
@@ -8017,15 +8041,14 @@ SpinGlasses.sk_overlap_prod_sub_truncated_le}
 \leanok
 \uses{lem:sg-tal:correction-absolute-moments}
 \talsource{Replacement of $U^-(v)$ by $U(v)$ immediately before Eq.~(1.313)}
-Under the same high-temperature and fixed-point assumptions, fix the finite coefficient
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix the finite coefficient
 families and a bound $M$. There is $C>0$, chosen before $N$, the replica labels and $W$,
 such that for $k$ factors and $|W|\le M$,
 \[
  \nu\left(\left|W\left(\prod_j U_j-\prod_j U_j^-\right)\right|\right)
  \le C (N+1)^{-(k+1)/2}.
 \]
-This holds uniformly for $\beta^2\le\beta_0^2$, $4\beta_0^2<1$, all deterministic
-$h$ and fixed points $q$. The factors are finite linear combinations of centered
+This holds uniformly for $(\beta,h,q)\in\Theta$. The factors are finite linear combinations of centered
 overlaps with distinct labels within each overlap, and $W$ may depend on every spin.
 \end{lemma}
 \begin{proof}
@@ -8110,12 +8133,12 @@ SpinGlasses.sk_cavity_fresh_term_sum_compare}
 \leanok
 \uses{lem:sg-tal:cavity-uniform-finite, lem:sg-tal:fresh-factor-contraction}
 \talsource{First two lines of the evaluation of I preceding Eq.~(1.312)}
-Fix $4\beta_0^2<1$, finite replica types, coefficient families and a finite collection
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix finite replica types, coefficient families and a finite collection
 of products $G_i$ of $k$ truncated centered overlap factors. Each factor may be a finite
 linear combination, with distinct labels within each constituent overlap. Fix a leading
 pair $e_0$ and other factors $e_i$ with different fresh labels and coefficients $\delta_i$
 as above. There is $C>0$, chosen before $\beta,h,q,N$ and the replica labels, such that
-for $\beta^2\le\beta_0^2$ and $q$ the fixed point, with $m=N+1$,
+for $(\beta,h,q)\in\Theta$, with $m=N+1$,
 \[
  |\nu(G_i e_0 e_i)-\alpha\delta_i\nu(G_i)|\le C_i m^{-(k+1)/2},
 \]
@@ -8186,9 +8209,8 @@ The overlap-kernel specialization follows by equality of those kernels.
 Let $R$ be a finite linearly ordered replica type and $J$ a finite factor type with
 distinguished $p\in J$. Fix Boolean flags $L_j,S_j$ with $L_p=S_p=1$.
 For each $j$ with $L_j=S_j=1$, assume $a_j<b_j$ in $R$.
-Fix $4\beta_0^2<1$. There is $C>0$, chosen before $\beta,h,q,N,a,b$, such that the
-following holds for deterministic $h$, $\beta^2\le\beta_0^2$, and
-$q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$. Put $m=N+1$ and
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). There is $C>0$, chosen before
+$\beta,h,q,N,a,b$, such that the following holds for $(\beta,h,q)\in\Theta$. Put $m=N+1$ and
 $\alpha=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,z+h)$.
 Use the full $m$-spin SK average $\nu$ on the replica type $R\sqcup(J\sqcup J)$;
 write $j_L,j_R$ for the two fresh labels of factor $j$. Define
@@ -8233,17 +8255,15 @@ pairing sum; weakening the denominator exponent gives the stated uniform bound.
 
 \begin{theorem}[The pair-factor feedback and recurrence]
 \label{thm:sg-tal:pair-factor-recurrence}
-\lean{SpinGlasses.sk_cavity_fresh_pair_feedback, SpinGlasses.sk_cavity_fresh_pair_recurrence,
-SpinGlasses.flagged_pair_ne, SpinGlasses.sk_cavity_fresh_pair_feedback_uniform,
+\lean{SpinGlasses.flagged_pair_ne, SpinGlasses.sk_cavity_fresh_pair_feedback_uniform,
 SpinGlasses.sk_cavity_fresh_pair_recurrence_uniform, SpinGlasses.sk_T_pair_recurrence_uniform}
 \leanok
 \uses{lem:sg-tal:flagged-fresh-subsets, thm:sg-tal:term-I-multiplicity, thm:sg-tal:last-site-step,
 cor:sg-tal:cavity-higher-rect-third, lem:sg-tal:product-truncation-comparison}
 \talsource{Application of Eq.~(1.301) immediately after Eq.~(1.312); Eq.~(1.313)}
-Fix $4\beta_0^2<1$, finite $R,J$, and all the flags, ordered original pairs and
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix finite $R,J$, and all the flags, ordered original pairs and
 distinguished factor $p$ of Theorem~\ref{thm:sg-tal:term-I-multiplicity}.
-The following constants work for all deterministic $\beta,h,q$ with
-$\beta^2\le\beta_0^2$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$.
+The following constants work for all $(\beta,h,q)\in\Theta$.
 Let $m=N+1$ and use the notation $U_j^-,e_j,M,\alpha$ there. Put
 \[
  U_j=m^{-1}\sum_{v\le N}d_j^L(v)d_j^S(v)-\mathbf1_{L_j=S_j=0}q,
@@ -8362,13 +8382,12 @@ satisfies the recurrence exactly. Apply Theorem~\ref{thm:sg-tal:finite-moment-in
 \leanok
 \uses{thm:sg-tal:gaussian-class-reference, thm:sg-tal:pair-factor-recurrence}
 \talsource{Proposition~1.10.4, Eq.~(1.303)}
-Let $4\beta_0^2<1$, $R$ a finite linearly ordered set of replica labels and $J$ a type of factors
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), $R$ a finite linearly ordered set of replica labels and $J$ a type of factors
 $j$ carrying flags $L_j,S_j\in\{0,1\}$ and labels $a_j,b_j\in R$, with $a_j<b_j$ when both flags
 are set (pair factor). Let $T_j=\frac1{N+1}\sum_iX_iY_i-q\,[L_j=S_j=0]$ be the $T$-basis variable, where
 $X_i=\sigma^{a_j}_i-b_i$ if $L_j=1$ and $X_i=b_i$ otherwise, $Y_i$ likewise with $S_j$ and $b_j$, and
 $b_i=\langle\sigma_i\rangle$ is the actual Gibbs mean at the sampled disorder. For a finite set $s$ of
-factors there is $C>0$, chosen before $\beta,h,q,N$, such that for $\beta^2\le\beta_0^2$, $q$ the
-fixed point of (1.74), every $N$, and $A^2=(1-2q+\hat q)/(1-\beta^2(1-2q+\hat q))$,
+factors there is $C>0$, chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$, every $N$, and $A^2=(1-2q+\hat q)/(1-\beta^2(1-2q+\hat q))$,
 \[
  \Big|\nu\Big(\prod_{j\in s}T_j\Big)-\prod_{(x,y)\in R^2}\mathbb E\Big(\tfrac{A}{\sqrt{N+1}}g\Big)^{m_{xy}(s)}
  \cdot\nu\Big(\prod_{j\in s,\ \text{not a pair factor}}T_j\Big)\Big|\le\frac{C}{(N+1)^{(|s|+1)/2}},
@@ -8382,8 +8401,8 @@ $s$ (\texttt{sk\_T\_pair\_odd\_class\_moment\_uniform}, with the odd scaled Gaus
 \begin{proof}
 \leanok
 The pair recurrence (1.313) on finite factor sets is divided by
-$1-\beta^2(1-2q+\hat q)\ge3/4$ (here $0\le1-2q+\hat q\le1$ and $\beta^2<1/4$), giving the coefficient
-$A^2/(N+1)$ bounded by $4/3$. Apply Theorem~\ref{thm:sg-tal:gaussian-class-reference} with
+$1-\beta^2(1-2q+\hat q)$, which is bounded below on $\Theta$ (Lemma~\ref{lem:sg-tal:uniformly-rs}). This gives the
+coefficient $A^2/(N+1)$ with $A^2$ bounded on $\Theta$. Apply Theorem~\ref{thm:sg-tal:gaussian-class-reference} with
 $P$ the pair flag and label $(a_j,b_j)$.
 \end{proof}
 
@@ -8423,11 +8442,11 @@ membership. The linear combination follows from linearity of the nested Gibbs av
 \leanok
 \uses{thm:sg-tal:single-contraction, thm:sg-tal:term-I-multiplicity}
 \talsource{Proposition~1.10.5, Eq.~(1.316)}
-Let $4\beta_0^2<1$. Let $J$ be a finite set of factors with flags $(L_j,S_j)\in
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Let $J$ be a finite set of factors with flags $(L_j,S_j)\in
 \{(1,1),(1,0),(0,0)\}$ (pair, single, global), labels $a_j,b_j$ with $a_j\ne b_j$ for pairs, and let
 $p$ be a single factor. With $d=q-\hat q$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$, and
 $\mathrm{cls}$ the set of single factors with the label of $p$, there is $C>0$, chosen before
-$\beta,h,q,N$ and all labels, such that for $\beta^2\le\beta_0^2$, $q$ the fixed point of (1.74), and
+$\beta,h,q,N$ and all labels, such that for $(\beta,h,q)\in\Theta$ and
 $u_0\in\mathrm{cls}\setminus\{p\}$ when this set is nonempty,
 \[
  \Big|\tfrac1{N+1}\sum_{u\ne p}\nu\big(U_p^{\mathrm{last}}U_u^{\mathrm{last}}\!\!\prod_{j\ne p,u}U_j^-\big)
@@ -8454,12 +8473,11 @@ deleted products have equal expectation by the replica symmetry of the fresh fac
 \leanok
 \uses{thm:sg-tal:pair-factor-recurrence, thm:sg-tal:single-term-I}
 \talsource{Proposition~1.10.5, Eqs.~(1.317), (1.318); Corollary~1.10.3, Eq.~(1.302)}
-Let $4\beta_0^2<1$, and let $J$ be a finite set of fresh factors with flags $(L_j,S_j)$ and labels
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and let $J$ be a finite set of fresh factors with flags $(L_j,S_j)$ and labels
 $a_j,b_j$, with $a_j\ne b_j$ for pairs, and $p$ a single factor ($L_p=1$, $S_p=0$). Let
 $Q=R\sqcup(J\sqcup J)$ be the replica space, $V_j$ the truncated fresh-overlap kernels, and
 $F=\prod_{j\ne p}V_j$, which does not depend on the last fresh replica $p'$ of $p$.
-There is $C>0$, chosen before $\beta,h,q,N$, such that for $\beta^2\le\beta_0^2$ and $q$ the
-fixed point of (1.74),
+There is $C>0$, chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$,
 \[
  \Big|\nu\big(F\,(\varepsilon_{a_p}-\varepsilon_{p})\varepsilon_{p'}\big)
  -\beta^2(1-4q+3\hat q)\,(\mathrm J_{a_p,p'}-\mathrm J_{p,p'})
@@ -8572,7 +8590,7 @@ label is $\{u,v\}$, occurring twice, has the second Gaussian moment $A^2/(N+1)$.
 \leanok
 \uses{thm:sg-tal:live-T-expansion}
 \talsource{Proposition~1.10.5, the proof of (1.319): which terms of the expansion of $\prod U(v)$ can be matched}
-Let $4\beta_0^2<1$ and let $\mathrm{Inc}=\sum_{i_1,i_2}s_{i_1}s_{i_2}(R_{X_{i_1},Y_{i_2}}-q)$ be an increment
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let $\mathrm{Inc}=\sum_{i_1,i_2}s_{i_1}s_{i_2}(R_{X_{i_1},Y_{i_2}}-q)$ be an increment
 (signs $s_{\pm}=\pm1$) and $U_b=\sum_ic_{b,i}(R_{A_{b,i},B_{b,i}}-q)$ finitely many overlap polynomials
 on live replicas, with $A_{b,i}\ne B_{b,i}$ and $X_{i_1}\ne Y_{i_2}$. (i) If the unordered pair labels of
 the increment, and those of the factors with nonzero coefficient, are pairwise different across
@@ -8629,9 +8647,9 @@ by replica symmetry, and are compared with the truncated product once more.
 \leanok
 \uses{thm:sg-tal:single-II, thm:sg-tal:single-recurrence, thm:sg-tal:gaussian-class-reference}
 \talsource{Proposition~1.10.5, Eqs.~(1.314), (1.320)}
-Let $4\beta_0^2<1$, and let $J$ be a type of factors with flags $(L_j,S_j)$, $S_j=0$ (single if $L_j=1$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and let $J$ be a type of factors with flags $(L_j,S_j)$, $S_j=0$ (single if $L_j=1$,
 global otherwise), and replica labels $a_j\in R$. For every finite set $s$ of factors there is $C>0$,
-chosen before $\beta,h,q,N$, such that for $\beta^2\le\beta_0^2$, $q$ the fixed point of (1.74) and all $N$,
+chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$ and all $N$,
 \[
  \Big|\nu\Big(\prod_{j\in s}T_j\Big)-\prod_{k\in R}\mathbb E\Big(\tfrac{B}{\sqrt{N+1}}\,g\Big)^{m_k(s)}
  \nu\Big(\prod_{j\in s,\ \text{global}}T_j\Big)\Big|\le\frac{C}{(N+1)^{(|s|+1)/2}},
@@ -8644,7 +8662,7 @@ $B^2=\dfrac{(q-\hat q)(1+\beta^2A^2)}{1-\beta^2(1-4q+3\hat q)}$, $A^2=\dfrac{1-2
 The recurrence with the term II (Theorem~\ref{thm:sg-tal:single-recurrence}) and the evaluation (1.319)
 (Theorem~\ref{thm:sg-tal:single-II}) give (1.320) for the fresh-factor products. Eq.~(1.305)
 converts it to $T$-moments, and the subtype transport to an arbitrary finite factor set. Division by
-$1-\beta^2(1-4q+3\hat q)\ge3/4$ gives the recurrence with coefficient $B^2/(N+1)$, and
+$1-\beta^2(1-4q+3\hat q)$, which is bounded below on $\Theta$, gives the recurrence with coefficient $B^2/(N+1)$, and
 Theorem~\ref{thm:sg-tal:gaussian-class-reference} gives the Gaussian reference.
 \end{proof}
 
@@ -8686,8 +8704,8 @@ blocks being bounded.
 \leanok
 \uses{thm:sg-tal:prop-1105, thm:sg-tal:prop-1104}
 \talsource{Propositions~1.10.4 and 1.10.5, applied in the proof of Theorem~1.10.1}
-Let $4\beta_0^2<1$, $j\in\mathbb N$, $x\ne y$ replicas. There is $C>0$, chosen before
-$\beta,h,q,N$, such that for $\beta^2\le\beta_0^2$ and the fixed point $q$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), $j\in\mathbb N$, $x\ne y$ replicas. There is $C>0$, chosen before
+$\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$,
 $|\nu(T_x^2T^j)-\tfrac{B^2}{N+1}\nu(T^j)|\le C(N+1)^{-(j+3)/2}$,
 $|\nu(T_{xy}^2T^j)-\tfrac{A^2}{N+1}\nu(T^j)|\le C(N+1)^{-(j+3)/2}$ and
 $|\nu(T_{xy}T_xT_yT^j)|\le C(N+1)^{-(j+4)/2}$, where $\nu(T^j)=\mathbb E\,T^j$.
@@ -8745,8 +8763,8 @@ pair of distinct replicas, sum the off-diagonal double sum, and use $\sum u=2$, 
 \leanok
 \uses{thm:sg-tal:last-site-step, thm:sg-tal:blocks-classification, thm:sg-tal:global-counting}
 \talsource{Theorem~1.10.1, Eqs.~(1.325)--(1.328)}
-Let $4\beta_0^2<1$ and $k\ge1$. There is $C>0$, chosen before $\beta,h,q,N$, such that for
-$\beta^2\le\beta_0^2$, $q$ the fixed point of (1.74) and all $N$, with $\nu_j=\mathbb E\,T^j$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and $k\ge1$. There is $C>0$, chosen before $\beta,h,q,N$, such that for
+$(\beta,h,q)\in\Theta$ and all $N$, with $\nu_j=\mathbb E\,T^j$,
 \[
  \Big|\big(1-\beta^2(1-4q+3\hat q)\big)\nu_k-\frac{k-1}{N+1}\,E_0\,\nu_{k-2}\Big|\le\frac{C}{(N+1)^{(k+1)/2}},
 \]
@@ -8769,16 +8787,16 @@ and Theorem~\ref{thm:sg-tal:global-counting} sums the three coefficients of (1.3
 \leanok
 \uses{thm:sg-tal:global-recurrence, thm:sg-tal:gaussian-class-reference}
 \talsource{Theorem~1.10.1 for the factors $T$, Eq.~(1.262)}
-Let $4\beta_0^2<1$ and $k\ge0$. There is $K>0$, chosen before $\beta,h,q,N$, such that for
-$\beta^2\le\beta_0^2$ and the fixed point $q$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and $k\ge0$. There is $K>0$, chosen before $\beta,h,q,N$, such that for
+$(\beta,h,q)\in\Theta$,
 $|\mathbb E\,T^k-\mathbb E(\tfrac{C}{\sqrt{N+1}}g)^k|\le K(N+1)^{-(k+1)/2}$, where
 $C^2=E_0/(1-\beta^2(1-4q+3\hat q))$ is the solution of the relation between $C^2$, $A^2$ and $B^2$.
 \end{theorem}
 \begin{proof}
 \leanok
-The recurrence of Theorem~\ref{thm:sg-tal:global-recurrence} divided by $1-\beta^2(1-4q+3\hat q)\ge3/4$
+The recurrence of Theorem~\ref{thm:sg-tal:global-recurrence} divided by $1-\beta^2(1-4q+3\hat q)$
 is the two-factor recurrence of the Gaussian class engine with one class. The variance coefficient
-is bounded by $12$ and is nonnegative: otherwise the recurrence for $k=2$ and $\mathbb E\,T^2\ge0$
+is bounded on $\Theta$ and is nonnegative: otherwise the recurrence for $k=2$ and $\mathbb E\,T^2\ge0$
 would give $E_0\ge -K/\sqrt{N+1}$ for all $N$.
 \end{proof}
 
@@ -8788,9 +8806,9 @@ would give $E_0\ge -K/\sqrt{N+1}$ for all $N$.
 \leanok
 \uses{thm:sg-tal:prop-1104, thm:sg-tal:prop-1105, thm:sg-tal:global-gaussian}
 \talsource{Theorem~1.10.1, Eq.~(1.290)}
-Let $4\beta_0^2<1$, and let $s$ be a finite set of factors of pair, single and global type, with
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and let $s$ be a finite set of factors of pair, single and global type, with
 replica labels, the single factors normalized as $(L,S)=(1,0)$. There is $C>0$, chosen before
-$\beta,h,q,N$, such that for $\beta^2\le\beta_0^2$, $q$ the fixed point of (1.74) and all $N$,
+$\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$ and all $N$,
 \[
  \Big|\nu\Big(\prod_{j\in s}T_j\Big)-\prod_{\kappa}\mathbb E\Big(\tfrac{A}{\sqrt{N+1}}g\Big)^{m_\kappa}
  \prod_{k}\mathbb E\Big(\tfrac{B}{\sqrt{N+1}}g\Big)^{m_k}\;
@@ -8829,7 +8847,7 @@ The size-dependent variances of Section~1.8 satisfy
 Here $A_N^2=\alpha/(mD_1)$, $B_N^2=(q-\hat q)/(mD_1D_2)$ and
 $C_N^2=((\hat q-q^2)/m+\beta^2(\hat q-q^2)A_N^2
 +2\beta^2(2q+q^2-3\hat q)B_N^2)/D_2$.
-For $4\beta_0^2<1$, $\beta^2\le\beta_0^2$ and the fixed point $q$,
+For $(\beta,h,q)$ in a uniformly replica symmetric set $\Theta$,
 the denominators are positive. The enumerated mixed-moment theorem is consequently
 proved with reference variances exactly $A_N^2,B_N^2,C_N^2$, and the same constant
 chosen before $\beta,h,q,N$.
@@ -8854,9 +8872,8 @@ ProbabilityTheory.abs_normalized_moment_sub_le}
 Let $R$ be a nonempty finite ordered replica set. Fix exponents
 $k_P:R\times R\to\mathbb N$, $k_S:R\to\mathbb N$, $k_G\in\mathbb N$, with
 $k_P(x,y)=0$ unless $x<y$, and set $k_1=\sum_p k_P(p)$,
-$k_2=\sum_r k_S(r)$, $k=k_1+k_2+k_G$. Assume $4\beta_0^2<1$,
-$\beta^2\le\beta_0^2$, a deterministic field $h\in\mathbb R$, and
-$q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, $z$ standard Gaussian.
+$k_2=\sum_r k_S(r)$, $k=k_1+k_2+k_G$. Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}),
+let $(\beta,h,q)\in\Theta$, and let $z$ be standard Gaussian.
 Use the actual Gibbs-mean factors $T_p,T_r,T$ defined above and put
 \[
  M_N=\nu\left(\prod_{p\in R\times R}T_p^{k_P(p)}
@@ -8964,8 +8981,8 @@ lem:sg-tal:disjoint-block-variance-preparation}
 \talsource{Eqs.~(1.292)--(1.294)}
 Let $R$ be a nonempty finite ordered replica set, with pair and single exponents
 $k_P,k_S$, where $k_P(x,y)=0$ unless $x<y$. Put $k=\sum_p k_P(p)+\sum_r k_S(r)$.
-Assume $4\beta_0^2<1$, $\beta^2\le\beta_0^2$, deterministic field $h\in\mathbb R$,
-and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ for standard Gaussian $z$.
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}),
+let $(\beta,h,q)\in\Theta$, and let $z$ be standard Gaussian.
 For $m=N+1$ set
 \[
  V_N(g)=m^{k/2}\left\langle\prod_pT_p^{k_P(p)}\prod_rT_r^{k_S(r)}\right\rangle_g,
@@ -9068,15 +9085,15 @@ with $x_{jm}<y_{jm}$ whenever $S_{jm}$ selects a pair factor. Put
  T_{x_{jm}}&\text{otherwise}.
  \end{cases}
 \]
-Assume $4\beta_0^2<1$, $\beta^2\le\beta_0^2$, deterministic field $h$ and the fixed-point
-equation for $q$. Write $m_0=N+1$, and let $(U_{xy})_{x<y},(U_x)_x$ be independent centered
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and
+$(\beta,h,q)\in\Theta$. Write $m_0=N+1$, and let $(U_{xy})_{x<y},(U_x)_x$ be independent centered
 Gaussians of variances $a,b$ from Lemma~\ref{lem:sg-tal:variance-identification}.
 Replace the $T$-factors in $F_j$ by these $U$-factors to obtain $H_j$. Set
 \[
  V_N=m_0^{|K|/2}\left\langle\prod_jF_j\right\rangle,\qquad
  G_* =\mathbb E\prod_jH_j.
 \]
-There is $C>0$, chosen after the finite data and $\beta_0$ but before $\beta,h,q,N$, with
+There is $C>0$, chosen after the finite data and $\Theta$ but before $\beta,h,q,N$, with
 \[
  V_N\in L^2,\qquad |\mathbb EV_N-G_*|\le C/\sqrt{m_0},\qquad
  \mathbb E(V_N-G_*)^2\le C/\sqrt{m_0}.
@@ -9120,7 +9137,7 @@ This is a jointly Gaussian centered family. For ordered distinct pairs $p,q$,
  0&\text{the pairs are disjoint}.
  \end{cases}
 \]
-For deterministic-field SK, $4\beta^2<1$ and the fixed-point equation, the theorem
+For the SK model with parameters in a uniformly replica symmetric set, the theorem
 is also specialized to the actual size-independent coefficients $a=mA_N^2$,
 $b=mB_N^2$. The generic result requires no SK hypothesis; its fuller formula permits
 repeated endpoints and counts each of the four possible endpoint coincidences.
@@ -9142,9 +9159,8 @@ prove nonnegativity of the SK coefficients, so no new variance-sign argument is 
 thm:sg-tal:centered-overlap-gaussian}
 \talsource{the two displayed estimates for $W$ after Eq.~(1.295)}
 Let $R$ be a finite ordered replica set with distinct reference labels $r,s$, and let
-$K$ be a finite set with labels $x_j<y_j$; repeated factors are allowed. Assume
-$4\beta_0^2<1$, $\beta^2\le\beta_0^2$, deterministic field $h$ and the fixed-point
-condition for $q$. For $m=N+1$, set
+$K$ be a finite set with labels $x_j<y_j$; repeated factors are allowed. Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and
+$(\beta,h,q)\in\Theta$. For $m=N+1$, set
 \[
  \bar q=\langle R_{rs}\rangle,\qquad
  W_N=m^{|K|/2}\left\langle\prod_{j\in K}(R_{x_j,y_j}-\bar q)\right\rangle,\qquad
@@ -9178,10 +9194,10 @@ remark below.
 \begin{enumerate}
 \item \emph{Model scope.}
 The SK moment estimates use a deterministic field $h$. The random-field convention
-after (1.61) is not covered. The source assumes $\beta<1/2$ with nonnegative inverse
-temperature; Lean assumes $4\beta_0^2<1$ and $\beta^2\le\beta_0^2$, allowing signed
-$\beta$ with $|\beta|<1/2$. The fixed-point equation for $q$ is an explicit hypothesis.
-The field restriction is a restriction of scope; signed temperature is an extension.
+after (1.61) is not covered. The source assumes $0\le\beta<1/2$.
+The statements here hold on every uniformly replica symmetric set of parameters, which is more general
+(Lemma~\ref{lem:sg-tal:uniformly-rs} and Theorem~\ref{thm:at:uniformly-rs}).
+The restriction to a deterministic field is a restriction of scope.
 \item \emph{Site count and variance normalization.}
 The source's site count is $m=N+1$ in these statements, including the one-site case
 $N=0$. The quantities $A_N^2,B_N^2,C_N^2$ contain the factor $1/m$, whereas the
@@ -9197,9 +9213,8 @@ pairs. Lean permits any nonempty finite linearly ordered replica type, requiring
 positive pair multiplicities only for $x<y$. The earlier enumerated version is
 regrouped into these powers by finite sigma types, with zero multiplicities and
 empty products included. Constants may depend on the fixed replica type and
-multiplicities and on $\beta_0$; they are chosen before $\beta,h,q,N$.
-This makes the uniformity in the deterministic field and in the temperature range
-explicit. No uniformity over all degrees or replica counts is asserted.
+multiplicities and on $\Theta$; they are chosen before $\beta,h,q,N$.
+This makes the uniformity in the parameters explicit. No uniformity over all degrees or replica counts is asserted.
 \item \emph{The square of a conditional moment.}
 The source's labels $n+1,\ldots,2n$ become a second disjoint copy of the replica
 type, equipped with a lexicographic block order. Both blocks use the same disorder
@@ -9233,9 +9248,8 @@ Theorems~\ref{thm:sg-tal:centered-overlap-polynomial} and
 The independent-coordinate implementation includes both orientations in $R\times R$,
 but the SK approximation only uses $x<y$. It does not identify the two Gaussian
 pair coordinates $U_{xy}$ and $U_{yx}$ as one variable.
-Likewise, the moment estimates are not a separate weak-convergence theorem or an
-almost-sure-in-disorder convergence assertion. These open items are not hidden by
-the source's informal phrase ``for the typical disorder''.
+Convergence in distribution under the average over the disorder is proved in
+Theorem~\ref{thm:sg-tal:overlap-weak-limit}. Convergence for almost every disorder is not proved.
 \end{enumerate}
 \end{remark}
 
@@ -9249,8 +9263,7 @@ three kinds of variables $T_{\ell,\ell'}$, $T_\ell$, $T$. Let $V$ be a finite se
 with kind map $d:V\to D_n$ and put $k=|V|$ and $k_x=|d^{-1}(x)|$. This enumerated form
 is equivalent to the multi-index form of (1.290): take $V$ to be the disjoint union of
 $\{1,\dots,k(x)\}$ over $x\in D_n$.
-Let $4\beta_0^2<1$, $h\in\mathbb R$; for $\beta^2\le\beta_0^2$, $q$ the fixed point
-$q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}); for $(\beta,h,q)\in\Theta$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$,
 and $b_i=\langle\sigma_i\rangle$ the Gibbs mean, set
 \[
 T_{\ell,\ell'}=\tfrac1m\sum_i(\sigma^\ell_i-b_i)(\sigma^{\ell'}_i-b_i),\quad
@@ -9266,11 +9279,9 @@ With $a(j)=\mathbb E g^j$ ($g$ standard Gaussian), $s_x=A,B,C$ for $x$ of kind p
  $\prod_{x\ \mathrm{single}}a(k_x)B^{k_x}\,\nu(T^{k_*})$.
 \item \emph{Theorem 1.10.1 (1.290).} $\big|\nu(\prod_{v\in V}T_{d(v)})-\prod_{x\in D_n}a(k_x)s_x^{k_x}\big|\le K\,m^{-(k+1)/2}$.
 \end{itemize}
-Here $K$ may depend on $n$, $V$, $d$ and $\beta_0$, and is chosen before
-$\beta,h,q,N$. The nonzero
-denominators $1-\beta^2(1-2q+\hat q)$ and $1-\beta^2(1-4q+3\hat q)$ are bounded below by $3/4$.
-For the first use $1-2q+\hat q\le1$ and $\beta^2<1/4$; the second is the direct conclusion of
-\texttt{three\_quarters\_le\_one\_sub\_beta\_sq\_mul}.
+Here $K$ may depend on $n$, $V$, $d$ and $\Theta$, and is chosen before
+$\beta,h,q,N$. The
+denominators $1-\beta^2(1-2q+\hat q)$ and $1-\beta^2(1-4q+3\hat q)$ are positive and bounded below on $\Theta$.
 \end{remark}
 
 \begin{remark}[Status of Section~1.10]\label{rem:sg-tal:overlap-clt-status}
@@ -9288,7 +9299,7 @@ and the identity of matching deleted fresh-product expectations are proved above
 The explicit flagged-factor representation and counting now give the common-moment
 multiplicity form of (1.312), Theorem~\ref{thm:sg-tal:term-I-multiplicity}.
 The disorder-averaged identity (1.305), the application of (1.301) to the explicit
-fresh factors, and (1.313) uniformly in the high-temperature range are now proved in
+fresh factors, and (1.313) uniformly on a uniformly replica symmetric set are now proved in
 Theorem~\ref{thm:sg-tal:pair-factor-recurrence}, including the actual T-moment form.
 Selected-subset fresh identities and the generic finite moment induction are also proved.
 Proposition~1.10.4 is proved in enumerated form
@@ -9324,8 +9335,110 @@ The general centered-overlap polynomial moment, mean-square and disorder-varianc
 estimates are proved in Theorem~\ref{thm:sg-tal:centered-overlap-polynomial}; the
 Gaussian reference and covariance cases are proved in
 Theorem~\ref{thm:sg-tal:centered-overlap-gaussian}.
-\emph{Not proved:} a separate weak-convergence statement or the random-field extension.
+The convergence in distribution of the components and of the overlaps is proved in
+Theorems~\ref{thm:sg-tal:component-weak-limit}, \ref{thm:sg-tal:overlap-weak-limit} and~\ref{thm:sg-tal:overlap-clt-two}.
+\emph{Not proved:} the random-field extension.
 \end{remark}
+
+\subsection{Convergence in distribution}
+
+\begin{lemma}[The method of moments in several variables]\label{lem:sg-tal:method-of-moments}
+\lean{MeasureTheory.tendstoInDistribution_of_tendsto_integral_inner_pow,
+MeasureTheory.integrable_prod_pow_of_integrable_pow,
+MeasureTheory.tendstoInDistribution_of_tendsto_integral_prod_pow,
+MeasureTheory.tendsto_integral_integral_of_tendsto_integral_prod_pow}
+\leanok
+Let $I$ be a finite set, let $X_n$ and $Y$ be random vectors in $\mathbb R^I$ such that all moments of the
+coordinates of $X_n$ are finite and $\mathbb Ee^{t\cdot Y}<\infty$ for every $t\in\mathbb R^I$. If
+$\mathbb E\prod_iX_{n,i}^{k_i}\to\mathbb E\prod_iY_i^{k_i}$ for every $k\in\mathbb N^I$, then $X_n\to Y$ in
+distribution. The same holds if the law of $X_n$ is the average of random laws, for instance the average
+over the disorder of the law of $X_n$ under a Gibbs measure.
+\end{lemma}
+\begin{proof}
+\leanok
+Expand $(t\cdot X_n)^k$ in monomials. So $\mathbb E(t\cdot X_n)^k\to\mathbb E(t\cdot Y)^k$ for all $t$ and $k$.
+The variable $t\cdot Y$ has exponential moments, so its law is determined by its moments, and the
+method of moments on the line gives $t\cdot X_n\to t\cdot Y$ in distribution. The Cram\'er--Wold theorem gives
+the claim. For random laws $\kappa_n(\omega)$ apply this to the product space with the measure
+$\mathbb P(d\omega)\,\kappa_n(\omega)(dx)$.
+\end{proof}
+
+\begin{theorem}[Joint limit of the components]\label{thm:sg-tal:component-weak-limit}
+\lean{SpinGlasses.tendsto_integral_prod_sk_overlap_components_pow,
+SpinGlasses.tendsto_integral_sk_overlap_components}
+\leanok
+\uses{def:sg-tal:uniformly-rs, thm:sg-tal:multiindex-normalized, lem:sg-tal:method-of-moments}
+\talsource{Theorem~1.10.1}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), let $(\beta,h,q)\in\Theta$, and let $R$ be a nonempty finite ordered set
+of replicas. With $T_{rs}$, $T_r$, $T$ as in Remark~\ref{rem:sg-tal:overlap-clt-statements} and
+$a,b,c$ as in Lemma~\ref{lem:sg-tal:variance-identification}, the vector
+\[
+ \Big((\sqrt m\,T_{rs})_{r<s},\ (\sqrt m\,T_r)_r,\ \sqrt m\,T\Big)
+\]
+converges in distribution, under the average over the disorder of the Gibbs measure, to
+$\big((\sqrt a\,z_{rs})_{r<s},(\sqrt b\,z_r)_r,\sqrt c\,z\big)$, where all $z$ are independent standard
+Gaussian variables.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:sg-tal:multiindex-normalized} bounds the difference of every mixed moment of this vector and
+the same moment of the limit by $K/\sqrt m$. The variables are bounded for each $m$, and the limit is Gaussian.
+Lemma~\ref{lem:sg-tal:method-of-moments} gives the claim.
+\end{proof}
+
+\begin{theorem}[Joint central limit theorem for the overlaps]\label{thm:sg-tal:overlap-weak-limit}
+\lean{SpinGlasses.tendsto_integral_sk_overlaps}
+\leanok
+\uses{thm:sg-tal:component-weak-limit}
+\talsource{the discussion of Theorem~1.10.1}
+Under the assumptions of Theorem~\ref{thm:sg-tal:component-weak-limit}, where $R$ may also be empty, the vector
+$\big(\sqrt m\,(R_{rs}-q)\big)_{r<s}$ converges in distribution, under the average over the disorder of the
+Gibbs measure, to $\big(\sqrt a\,z_{rs}+\sqrt b\,z_r+\sqrt b\,z_s+\sqrt c\,z\big)_{r<s}$.
+\end{theorem}
+\begin{proof}
+\leanok
+For Ising spins $\sigma_i^r\sigma_i^s=(\sigma_i^r-b_i)(\sigma_i^s-b_i)+(\sigma_i^r-b_i)b_i+(\sigma_i^s-b_i)b_i+b_i^2$,
+where $b_i=\langle\sigma_i\rangle$. So $R_{rs}-q=T_{rs}+T_r+T_s+T$, which is a continuous function of the
+components.
+\end{proof}
+
+\begin{lemma}[The limiting variance]\label{lem:sg-tal:overlap-limit-variance}
+\lean{SpinGlasses.sk_overlap_component_variances_add, SpinGlasses.sk_overlap_limit_variance_pos,
+SpinGlasses.integral_one_sub_tanh_sq_sq_pos}
+\leanok
+\uses{lem:sg-tal:variance-identification, lem:sg-tal:uniformly-rs}
+Put $\alpha=1-2q+\hat q$, $\kappa=1-4q+3\hat q$ and $\zeta=2q+q^2-3\hat q$. If $1-\beta^2\alpha\ne0$ and
+$1-\beta^2\kappa\ne0$, then the numbers $a,b,c$ of Lemma~\ref{lem:sg-tal:variance-identification} satisfy
+\[
+ a+2b+c=v,\qquad v=\frac{3\alpha}{1-\beta^2\alpha}-\frac{2\kappa}{1-\beta^2\kappa}-\frac{\zeta}{(1-\beta^2\kappa)^2}.
+\]
+At every point of a uniformly replica symmetric set $v>0$.
+\end{lemma}
+\begin{proof}
+\leanok
+Put $D=1-\beta^2\kappa$. By definition $1+\beta^2a=1/(1-\beta^2\alpha)$, $bD=(q-\hat q)(1+\beta^2a)$ and
+$cD=(\hat q-q^2)(1+\beta^2a)+2\beta^2\zeta b$. Multiply the claim by $D^2$ and insert these equations.
+Both sides are then affine in $a$. Since $\kappa=\alpha-2(q-\hat q)$ and
+$2(q-\hat q)+(\hat q-q^2)+2\kappa+\zeta=2\alpha$, their difference is
+$-(2D+\beta^2\zeta)\,\big(a(1-\beta^2\alpha)-\alpha\big)=0$.
+
+For the second claim, $\alpha=\mathbb E(1-\tanh^2(\beta\sqrt q\,z+h))^2>0$ gives $a>0$. Moreover $b\ge0$, since
+$\hat q\le q$, and $c\ge0$, since $c$ is the limit of $m\,\mathbb E\,T^2$.
+\end{proof}
+
+\begin{theorem}[Central limit theorem for the overlap]\label{thm:sg-tal:overlap-clt-two}
+\lean{SpinGlasses.tendsto_integral_sk_overlap}
+\leanok
+\uses{thm:sg-tal:overlap-weak-limit, lem:sg-tal:overlap-limit-variance}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let $(\beta,h,q)\in\Theta$. Then
+$\sqrt m\,(R_{12}-q)$ converges in distribution, under the average over the disorder of the Gibbs measure, to a
+centred Gaussian variable with the variance $v$ of Lemma~\ref{lem:sg-tal:overlap-limit-variance}.
+\end{theorem}
+\begin{proof}
+\leanok
+By Theorem~\ref{thm:sg-tal:overlap-weak-limit} for two replicas the limit is
+$\sqrt a\,z_{12}+\sqrt b\,z_1+\sqrt b\,z_2+\sqrt c\,z$. This is a centred Gaussian variable with variance $a+2b+c=v$.
+\end{proof}
 
 \section{Non-Gaussian Behavior: Hanen's Theorem (Talagrand Section~1.11)}\label{sec:sg-tal:hanen}
 
@@ -9507,12 +9620,16 @@ and where the Lean statements are weaker or stronger than the book. They add no 
 \begin{itemize}
 \item \emph{Temperature.} The book assumes $\beta<1/2$. The statements here fix $\beta_0$ with $4\beta_0^2<1$
  and take all $\beta$ with $\beta^2\le\beta_0^2$. The constant $K$ is chosen first and does not depend on $\beta$.
+ The Lean statements are more general: they hold for the points $(\beta,h,q)$ of a uniformly replica symmetric set $\Theta$
+ (Definition~\ref{def:sg-tal:uniformly-rs}), with constants that depend on $\Theta$ in place of $\beta_0$. By
+ Lemma~\ref{lem:sg-tal:uniformly-rs} the book's range is a special case. The statements that use the reduced system also ask that its
+ parameters $(\beta_-,h,q_-)$ belong to $\Theta$ and that $|q-q_-|\le L/N$ for a constant $L$.
  This uniformity is needed, not only convenient. The proof applies Corollary~\ref{cor:sg-tal:eta-overlap-shifted-bound}
  to the system with $N-1$ spins, whose inverse temperature $\beta_-=\sqrt{(N-1)/N}\,\beta$ changes with $N$.
  The book says so after Eq.~(1.357): the estimate is uniform over $\beta\le\beta_0<1/2$.
 \item \emph{The number $q$.} The book takes $q$ to be \emph{the} root of Eq.~(1.74). The statements here only
  assume that $q\in[0,1]$ is \emph{a} root (Definition~\ref{def:sg-tal:hanen-constants}). They never use that the root is unique.
- Where the book writes $|q-q_-|\le L/N$ for the reduced system (citing Eq.~(1.187)), the proof uses the existence of a root $q_-$
+ Where the book writes $|q-q_-|\le L/N$ for the reduced system (citing Eq.~(1.187)), the proof in the range $4\beta_0^2<1$ uses the existence of a root $q_-$
  of the reduced system with $|q-q_-|\le 1/(N+1)$ (Lemma~\ref{lem:sg-tal:hanen-reduced-system}).
 \item \emph{The field $h$.} The field $h$ is a fixed real number. The constants $K$ do not depend on $h$ either.
  This is stronger than the book, which fixes $h$ before choosing $K$.
@@ -9556,9 +9673,8 @@ Two choices keep them from being narrower than the book.
  The proof of Proposition~\ref{prop:sg-tal:hanen-full-rect-eval} uses it with $\hat f=\prod_{J\notin\mathcal I'}\eta_J^2$, which is bounded by $16^{|\mathcal I|-|\mathcal I'|}$.
 \end{itemize}
 \emph{Status of the Lean statements.} The Lean statements of the two propositions have the general form described above:
-an arbitrary pair partition, arbitrary replica pairs, and a bound $M$ on $\hat f$. Their proofs are not finished
-(see Remark~\ref{rem:sg-tal:hanen-status}). Theorem~\ref{thm:sg-tal:hanen-pairing-derivative}, which is proved,
-has the same general form.
+an arbitrary pair partition, arbitrary replica pairs, and a bound $M$ on $\hat f$. Both are proved.
+Theorem~\ref{thm:sg-tal:hanen-pairing-derivative} has the same general form.
 \end{remark}
 
 \begin{remark}[Steps that the book leaves vague]\label{rem:sg-tal:hanen-vague}
@@ -9583,7 +9699,8 @@ Three steps in the book are short or are left to the reader. The formalization s
 All statements are about the Sherrington--Kirkpatrick model with Gaussian pair disorder and spins in $\{\pm1\}$.
 The proofs use the interpolation of Eq.~(1.147), Gaussian integration by parts, and the explicit derivative formula of Eq.~(1.151).
 A version for an abstract Gibbs measure is not meaningful, and none is attempted. The number $n$ of replicas stays in the statements,
-as in the book's constants $K(m,n)$. The range $4\beta_0^2<1$ is the book's range $\beta<1/2$. It is not improved here.
+as in the book's constants $K(m,n)$. The range $4\beta_0^2<1$ is the book's range $\beta<1/2$. For $h\ne0$ the theorem holds in the whole region below the
+Almeida--Thouless line (Theorem~\ref{thm:at:hanen}).
 \end{remark}
 
 \begin{remark}[Status of Section~1.11]\label{rem:sg-tal:hanen-status}
@@ -9614,8 +9731,8 @@ representation (Lemma~\ref{lem:sg-tal:hanen-cov-powers}) and its site-permutatio
 invariance (Lemma~\ref{lem:sg-tal:hanen-cov-site-symmetry}) are also proved.
 The case $m=0$ of Theorem~1.11.9 is proved on its own (\texttt{sk\_hanen\_pairing\_derivative\_zero}) and is also a special case of the general theorem;
 the hyperbolic identity $\alpha = \mathbb E\operatorname{ch}^{-4} Y$
-(\texttt{alpha\_eq\_integral\_inv\_cosh\_four}) and standard Gaussian moments
-(\texttt{gaussian\_moment\_odd}, \texttt{gaussian\_moment\_even}) are verified.
+(\texttt{alpha\_eq\_integral\_inv\_cosh\_four}) and the identity between Gaussian moments
+and numbers of pair partitions (\texttt{Finpartition.Pairing.integral\_pow\_card\_gaussianReal}) are verified.
 The derivative statement uses the existing finite-partition Wick sum directly;
 the redundant Hanen pairing type and involution bridge have been removed.
 Indexed disjoint blocks determine a unique pairing with an ordering
@@ -9880,7 +9997,7 @@ K_I\,(N+1)^{-|I|}\,(N+1)^{-\frac12\left(\lceil(s-2|I|)/2\rceil+m-|I|\right)}\le 
 \end{proof}
 
 \begin{lemma}[Decoupled factorization and reduced-system bound]\label{lem:sg-tal:hanen-reduced-system}
-\lean{SpinGlasses.skCavityPathMean_zero_mul, SpinGlasses.exists_fixedPoint_cavity_of_sq_lt, SpinGlasses.sk_hanen_reduced_overlap_bound, ProbabilityTheory.integral_gaussianReal_abs_mul}
+\lean{SpinGlasses.skCavityPathMean_zero_mul, SpinGlasses.exists_fixedPoint_cavity_of_sq_lt, SpinGlasses.exists_reduced_parameters_of_sq_le, SpinGlasses.sk_energy_eq_skCavityOldEnergy, SpinGlasses.inv_sqrt_mul_cavity_beta, SpinGlasses.sk_hanen_reduced_overlap_bound, Real.div_rpow_le_rpow_mul_div_rpow, ProbabilityTheory.integral_gaussianReal_abs_mul}
 \leanok
 \uses{cor:sg-tal:eta-full-overlap-shifted-bound}
 \talsource{Eqs.~(1.353)--(1.357)}
@@ -9955,7 +10072,7 @@ using \texttt{integral\_pi\_fin\_add\_mul} and induct on $k$.
 \end{proof}
 
 \begin{lemma}[Site symmetry of covariance moments]\label{lem:sg-tal:hanen-cov-site-symmetry}
-\lean{SpinGlasses.sk_covariance_pow_site_perm}
+\lean{SpinGlasses.sk_covariance_pow_site_perm, SpinGlasses.integral_sk_covariance_pow_eq_skCavityPathMean, SpinGlasses.finPair_disjoint}
 \leanok
 For any $N,k\in\mathbb N$, deterministic $\beta,h\in\mathbb R$, sites $i,j$ in the
 $(N+1)$-spin SK model, and permutation $\pi$ of its sites, the disorder averages of
@@ -10496,7 +10613,7 @@ $G=\prod_{\mathcal I}U^-\prod_{\mathcal I'}U^-$. Then (i) $\nu_1(G^2)\le C(N+1)^
 \end{proof}
 
 \begin{lemma}[Gaussian reference for pair partitions]\label{lem:sg-tal:hanen-gaussian-pairings}
-\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.rect_pairWeight_coeff_properties, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
+\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
 \leanok
 \talsource{Book, p.~5000: ``a pair $\{\ell,\ell'\}$ determines the rectangle $J$ it came from''}
 Let $(z_k)$ be i.i.d. standard Gaussians and let $V_{ab}=\sum_k V_{ab}(k)z_k$ be linear forms, symmetric in $(a,b)$,
@@ -10519,7 +10636,7 @@ which determines the labels $a,b$) one has $s=4A^2$.
 \end{proof}
 
 \begin{lemma}[Product of two pair partitions of full rectangles]\label{lem:sg-tal:hanen-full-pairings}
-\lean{SpinGlasses.sk_hanen_full_pairings_gaussian_data, SpinGlasses.sk_hanen_full_pairings_gaussian, SpinGlasses.sk_hanen_full_pairing_sq, SpinGlasses.sk_hanen_full_pairings_of_ne, SpinGlasses.sum_centered_pair_overlap_eq_rect, SpinGlasses.div_one_sub_sq_mul_tanh_fourth_nonneg_of_fixedPoint, SpinGlasses.exists_pos_forall_of_finite}
+\lean{SpinGlasses.sk_hanen_full_pairings_gaussian_data, SpinGlasses.sk_hanen_full_pairings_gaussian, SpinGlasses.sk_hanen_full_pairing_sq, SpinGlasses.sk_hanen_full_pairings_of_ne, SpinGlasses.sum_centered_pair_overlap_eq_rect, SpinGlasses.div_one_sub_sq_mul_tanh_fourth_nonneg, Finite.exists_ge_forall_of_monotone}
 \leanok
 \uses{lem:sg-tal:hanen-gaussian-pairings}
 \talsource{Eqs.~(1.345)--(1.346), via Theorem~1.10.1 for the pair variables $T_{\ell\ell'}$ only}
@@ -10573,47 +10690,51 @@ Apply Proposition~\ref{prop:sg-tal:hanen-full-rect-eval} to $(\beta_-,h,q_-)$. T
 \end{proof}
 
 \begin{lemma}[Shift of the leading term]\label{lem:sg-tal:hanen-leading-shift}
-\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.abs_mul_sqrt_sub_reduced_le_one_div_sqrt, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket}
+\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.rescaled_reduced_bracket_eq_full_bracket, SpinGlasses.abs_integral_inv_cosh_pow_le_one, SpinGlasses.abs_mul_sqrt_sub_reduced_le, SpinGlasses.abs_alpha_sub_le, abs_div_one_sub_mul_sub_div_le, abs_pow_mul_sub_pow_mul_le, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket}
 \leanok
+\uses{def:sg-tal:uniformly-rs}
 \talsource{Proof of Theorem~1.11.1, ``it is a very simple matter to check'', end of the proof}
-With $\beta_-=\beta\sqrt{(N+1)/(N+2)}$ and $|q-q_-|\le 1/(N+2)$, the leading terms
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and $L\ge0$. Let $(\beta,h,q)\in\Theta$ and $(\beta_-,h,q_-)\in\Theta$ with
+$\beta_-=\beta\sqrt{(N+1)/(N+2)}$ and $|q-q_-|\le L/(N+2)$. Then the leading terms
 $\theta^p\bigl(4(\tfrac1{N+1}+\tfrac{\beta_-^2A_-^2}{N+1})\bigr)^p\mathbb E\operatorname{ch}^{-4p}Y_-$ ($\theta=\tfrac{N+1}{N+2}$) and
-$\bigl(4(\tfrac1{N+2}+\tfrac{\beta^2A^2}{N+2})\bigr)^p\mathbb E\operatorname{ch}^{-4p}Y$ differ by $O((N+2)^{-(2p+1)/2})$.
+$\bigl(4(\tfrac1{N+2}+\tfrac{\beta^2A^2}{N+2})\bigr)^p\mathbb E\operatorname{ch}^{-4p}Y$ differ by at most $K(N+2)^{-(2p+1)/2}$, where $K$ depends on $\Theta$, $L$ and $p$ only.
 \end{lemma}
 \begin{proof}
 \leanok
-\emph{Step 1 (fields).} Put $r=\beta\sqrt q$ and $r_-=\beta_-\sqrt{q_-}$. Since $|\sqrt a-\sqrt b|\le\sqrt{|a-b|}$ and $|q-q_-|\le\frac1{N+2}$,
+Put $t=N+2$, and let $B\ge1$ satisfy $\beta^2\le B$ and $1-\beta^2\alpha\ge1/B$ on $\Theta$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).
+\emph{Step 1 (fields).} Put $r=\beta\sqrt q$ and $r_-=\beta_-\sqrt{q_-}$. Since $|q-\theta q_-|\le(L+1)/t$ and $|\sqrt a-\sqrt b|\le\sqrt{|a-b|}$,
 \[
-|r-r_-|\le(N+2)^{-1/2}.
+|r-r_-|\le|\beta|\sqrt{L+1}\;t^{-1/2}.
 \]
 \emph{Step 2 (Lipschitz bounds).} $\tanh$ and $1/\!\cosh$ are $1$-Lipschitz and $\mathbb E|z|\le1$, so the Gaussian averages are Lipschitz in $r$ with constants $4$ and $4p$:
 \[
 \big|\mathbb E\tanh^4(rz+h)-\mathbb E\tanh^4(r_-z+h)\big|\le4|r-r_-|,\qquad
 \big|\mathbb E\operatorname{ch}^{-4p}(rz+h)-\mathbb E\operatorname{ch}^{-4p}(r_-z+h)\big|\le4p|r-r_-| .
 \]
-Hence $\alpha$ and the ratio $A^2=\alpha/(1-\beta^2\alpha)$ (the denominator is at least $\frac34$) change by $O((N+2)^{-1/2})$.
-\emph{Step 3 (the $p$-th power).} Each bracket is $O((N+2)^{-1})$ and the two brackets differ by $O((N+2)^{-3/2})$; with $|x^p-y^p|\le p\max(|x|,|y|)^{p-1}|x-y|$,
+Hence $|\alpha-\alpha_-|=O(t^{-1/2})$. For $a,a'\in[0,1]$ with $1-ba\ge1/B$ and $1-b'a'\ge1/B$ one has
 \[
-\Big|x^p-y^p\Big|=O\big((N+2)^{-(p-1)}(N+2)^{-3/2}\big)=O\big((N+2)^{-(2p+1)/2}\big).
+\Big|\frac a{1-ba}-\frac{a'}{1-b'a'}\Big|=\frac{|a-a'+aa'(b-b')|}{(1-ba)(1-b'a')}\le B^2\big(|a-a'|+|b-b'|\big),
 \]
-\emph{Remark (the intermediate estimate in Step 3).} The original text only said that the bracket is $O((N+2)^{-1})$ and that its error is $O((N+2)^{-p-1/2})$. The statement that the two brackets differ by $O((N+2)^{-3/2})$ is the missing intermediate step, and it is exactly what the Lean proof \texttt{abs\_hanen\_leading\_term\_sub\_le\_of\_close} shows. With $t=N+2$, $\varepsilon=t^{-1/2}$, $b=\beta^2\le\frac14$, the reduced and full brackets are $a_m=4\big(t^{-1}+b\,\theta A_m/t\big)$ and $a=4\big(t^{-1}+b\,A/t\big)$ (the identity $\theta\cdot4\big(\frac1{N+1}+\dots\big)=4\big(\frac1{N+2}+\dots\big)$ is \texttt{rescaled\_reduced\_bracket\_eq\_full\_bracket}). From the parameter gap $|\theta A_m-A|\le13\varepsilon$ (\texttt{abs\_mul\_sqrt\_sub\_reduced\_le\_one\_div\_sqrt}),
+so $A^2=\alpha/(1-\beta^2\alpha)$ and $\theta A_-^2$ lie in $[0,B]$ and differ by at most $C\,t^{-1/2}$.
+\emph{Step 3 (the $p$-th power).} Since $\theta\cdot4\big(\frac1{N+1}+\frac{\beta_-^2A_-^2}{N+1}\big)=\frac4t(1+\beta^2\theta A_-^2)$, the two brackets are at most $m=\frac4t(1+B^2)$, and they differ by at most $m\,BC\,t^{-1/2}$. For $|x|,|y|\le m$ with $|x-y|\le md$, and for $|J|\le1$,
 \[
-|a_m-a|=\frac{4b\,|\theta A_m-A|}t\le\frac{13\,\varepsilon}t=13\,t^{-3/2},\qquad a,\ a_m\le\frac6t ,
+|x^pJ-y^pJ'|\le m^p\big(p\,d+|J-J'|\big).
 \]
-so $|a_m^p-a^p|\le p\,(6/t)^{p-1}\cdot13\,t^{-3/2}$, and together with $|J_m-J|\le4p\varepsilon$ for the $\operatorname{ch}^{-4p}$ averages the Lean bound is $\big(7p6^p+1\big)\,t^{-(2p+1)/2}$.
+With $d=BC\,t^{-1/2}$ and $|J-J'|=O(t^{-1/2})$ for the $\operatorname{ch}^{-4p}$ averages the bound is $O(t^{-p-1/2})$.
 \end{proof}
 
 \begin{theorem}[Even moments in Hanen's Theorem]\label{thm:sg-tal:hanen-even}
-\lean{SpinGlasses.sk_spin_covariance_even_moment_approx}
+\lean{SpinGlasses.sk_spin_covariance_even_moment_approx, SpinGlasses.sk_hanen_pairing_derivative_eq_sum, Finpartition.Pairing.integral_pow_card_gaussianReal}
 \leanok
 \uses{lem:sg-tal:hanen-leading-taylor,thm:sg-tal:hanen-pairing-derivative,lem:sg-tal:hanen-reduced-eval,lem:sg-tal:hanen-leading-shift,lem:sg-tal:hanen-cov-powers,lem:sg-tal:hanen-cov-site-symmetry,lem:sg-tal:hanen-pairing-count}
 \talsource{Theorem~1.11.1, even case; Eqs.~(1.349)--(1.358)}
-Fix $p\in\mathbb N$ and $4\beta_0^2<1$. There is $K(p,\beta_0)>0$ such that, for all $\beta^2\le\beta_0^2$, deterministic $h$,
-fixed points $q=\mathbb E\tanh^2(\beta\sqrt q Z+h)$, system sizes $N+1$ and distinct sites $i,j$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), $L\ge0$ and $p\in\mathbb N$. There is $K=K(\Theta,L,p)>0$ such that the following
+holds for all $(\beta,h,q)\in\Theta$ and $N\ge0$. Suppose that $(\beta\sqrt{(N+1)/(N+2)},h,q_-)\in\Theta$ for some $q_-$ with $|q-q_-|\le L/(N+2)$. Then in the system
+with $N+2$ spins, for distinct sites $i,j$,
 \[
 \left|\mathbb E\left(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle\right)^{2p}
- -a(2p)\Bigl(\frac{\beta^2}{(N+1)(1-\beta^2\alpha)}\Bigr)^p\bigl(\mathbb E\operatorname{ch}^{-4p}Y\bigr)^2\right|
-\le\frac{K(p,\beta_0)}{(N+1)^{(2p+1)/2}},
+ -a(2p)\Bigl(\frac{\beta^2}{(N+2)(1-\beta^2\alpha)}\Bigr)^p\bigl(\mathbb E\operatorname{ch}^{-4p}Y\bigr)^2\right|
+\le\frac{K}{(N+2)^{(2p+1)/2}},
 \]
 with $\alpha=1-2q+\hat q$ and $a(2p)=(2p-1)!!=\mathbb E g^{2p}$.
 \end{theorem}
@@ -10631,7 +10752,7 @@ with $\alpha=1-2q+\hat q$ and $a(2p)=(2p-1)!!=\mathbb E g^{2p}$.
 \[
 \frac{\nu_0^{(p)}(\eta_Vf^-)}{p!}=\beta^{2p}\,\mathbb E\operatorname{ch}^{-4p}Y\sum_{\mathcal I}\nu_0\Big(f^-\prod_{J\in\mathcal I}U_J^-\Big),
 \]
-the sum over all pair partitions $\mathcal I$. Here $\nu_0$ is the average over the reduced system, and every $\nu_0(f^-\prod U_J^-)$ is given by Lemma~\ref{lem:sg-tal:hanen-reduced-eval}, the same value for all $\mathcal I$. There are $(2p)!/(2^pp!)=a(2p)$ pair partitions (Lemma~\ref{lem:sg-tal:hanen-pairing-count}).
+the sum over all pair partitions $\mathcal I$. Here $\nu_0$ is the average over the reduced system, and every $\nu_0(f^-\prod U_J^-)$ is given by Lemma~\ref{lem:sg-tal:hanen-reduced-eval}, the same value for all $\mathcal I$. There are $(2p)!/(2^pp!)=a(2p)$ pair partitions (Lemma~\ref{lem:sg-tal:hanen-pairing-count}); in general $\mathbb EX^{|s|}=v^{\lfloor|s|/2\rfloor}\,\#\{\text{pair partitions of }s\}$ for $X\sim\mathcal N(0,v)$ and a finite set $s$.
 \emph{Step 4 (leading constant).} Lemma~\ref{lem:sg-tal:hanen-leading-shift} replaces the reduced leading term by the one of the full system, and
 \[
 \frac1{N+2}+\frac{\beta^2A^2}{N+2}=\frac1{(N+2)(1-\beta^2\alpha)},\qquad 2^{-2p}\cdot4^p=1,
@@ -10644,13 +10765,11 @@ which gives the stated limit.
 \leanok
 \uses{lem:sg-tal:cavity-iterated-deriv-bound,lem:sg-tal:cavity-deriv-zero-vanishing,lem:sg-tal:hanen-reduced-system,lem:sg-tal:hanen-cov-powers,lem:sg-tal:hanen-cov-site-symmetry,lem:sg-tal:hanen-leading-taylor}
 \talsource{Theorem~1.11.1, odd case; Eqs.~(1.349)--(1.358)}
-Fix $p\in\mathbb N$ and $4\beta_0^2<1$. There is $K(p,\beta_0)>0$ such that, for
-all $\beta^2\le\beta_0^2$, deterministic $h$, fixed points
-$q=\mathbb E\tanh^2(\beta\sqrt q Z+h)$, system sizes $N+1$, and distinct sites $i,j$,
+Under the hypotheses of Theorem~\ref{thm:sg-tal:hanen-even}, with a constant $K=K(\Theta,L,p)$, in the system with $N+2$ spins and for distinct sites $i,j$,
 \[
 \left|\mathbb E\left(\langle\sigma_i\sigma_j\rangle
  -\langle\sigma_i\rangle\langle\sigma_j\rangle\right)^{2p+1}\right|
-\le \frac{K(p,\beta_0)}{(N+1)^{p+1}}.
+\le \frac{K}{(N+2)^{p+1}}.
 \]
 \end{theorem}
 \begin{proof}
@@ -10663,16 +10782,38 @@ At two canonical distinct sites let $\varphi(u)=\nu_u(f)$ for the corresponding 
 \emph{Step 2 (low orders vanish).} $\varphi^{(r)}(0)=0$ for $r\le p$.
 \emph{Step 3 (higher orders).} For $p<r\le2p+1$ the iterated-kernel expansion and the reduced-system bound give
 \[
-|\varphi^{(r)}(0)|=O\big((N+1)^{-(p+1+r)/2}\big)\le O\big((N+1)^{-(p+1)}\big)\qquad(r\ge p+1).
+|\varphi^{(r)}(0)|=O\big((N+2)^{-(p+1+r)/2}\big)\le O\big((N+2)^{-(p+1)}\big)\qquad(r\ge p+1).
 \]
-\emph{Step 4 (remainder).} Lemma~1.11.3 bounds the remainder at the same order $(N+1)^{-(p+1)}$.
-Hence $|\varphi(1)|\le K(N+1)^{-(p+1)}$ at the canonical sites, and the covariance-power identity together with site permutation invariance transfers the result to arbitrary distinct sites.
+\emph{Step 4 (remainder).} Lemma~1.11.3 bounds the remainder at the same order $(N+2)^{-(p+1)}$.
+Hence $|\varphi(1)|\le K(N+2)^{-(p+1)}$ at the canonical sites, and the covariance-power identity together with site permutation invariance transfers the result to arbitrary distinct sites.
+\end{proof}
+
+\begin{theorem}[Hanen's Theorem for uniformly replica symmetric parameters]\label{thm:sg-tal:hanen-uniform}
+\lean{SpinGlasses.sk_spin_covariance_moment_approx_of_isUniformlyReplicaSymmetric, SpinGlasses.abs_integral_sk_covariance_pow_le, SpinGlasses.tendsto_sqrt_pow_mul_integral_sk_covariance_pow}
+\leanok
+\uses{thm:sg-tal:hanen-odd,thm:sg-tal:hanen-even,lem:sg-tal:uniformly-rs}
+\talsource{Theorem~1.11.1, Eq.~(1.329); more general than the book}
+Let $\Theta$ and $\Theta'$ be uniformly replica symmetric sets (Definition~\ref{def:sg-tal:uniformly-rs}), let $L\ge0$ and $N_0\in\mathbb N$, and suppose that for all
+$(\beta,h,q)\in\Theta$ and $N\ge N_0$ there is $q'$ with $(\beta\sqrt{N/(N+1)},h,q')\in\Theta'$ and $|q-q'|\le L/(N+1)$. For every $k\in\mathbb N$ there is a constant $K$ such that,
+for all $(\beta,h,q)\in\Theta$, all $N$ and all distinct sites $1,2$ of the system with $N+1$ spins,
+\[
+\left|\mathbb E(\langle\sigma_1\sigma_2\rangle-\langle\sigma_1\rangle\langle\sigma_2\rangle)^k
+-a(k)\Bigl(\frac{\beta^2}{(N+1)(1-\beta^2\alpha)}\Bigr)^{\lfloor k/2\rfloor}(\mathbb E\operatorname{ch}^{-2k}Y)^2\right|\le\frac K{(N+1)^{(k+1)/2}},
+\]
+with $\alpha=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,z+h)$, $Y=\beta z\sqrt q+h$ and $a(k)=\mathbb Eg^k$. Consequently the moments of
+$\sqrt N(\langle\sigma_1\sigma_2\rangle-\langle\sigma_1\rangle\langle\sigma_2\rangle)$ converge at every point of $\Theta$, as in Theorem~\ref{thm:sg-tal:hanen-limit}.
+\end{theorem}
+\begin{proof}
+\leanok
+The set $\Theta\cup\Theta'$ is uniformly replica symmetric (Lemma~\ref{lem:sg-tal:uniformly-rs}). For $N\ge N_0$ apply Theorem~\ref{thm:sg-tal:hanen-even} or Theorem~\ref{thm:sg-tal:hanen-odd} to this set,
+depending on the parity of $k$; for odd $k$ the main term is $0$. For $N<N_0$ the covariance is at most $2$ in absolute value, and the main term is at most $|a(k)|A^{2\lfloor k/2\rfloor}$ when
+$\beta^2\le A$ and $1-\beta^2\alpha\ge1/A$ on $\Theta$. So the left side is bounded, and $(N+1)^{(k+1)/2}\le(N_0+1)^{(k+1)/2}$.
 \end{proof}
 
 \begin{theorem}[Hanen's Theorem]\label{thm:sg-tal:hanen-theorem}
 \lean{SpinGlasses.sk_spin_covariance_moment_approx}
 \leanok
-\uses{thm:sg-tal:hanen-odd,thm:sg-tal:hanen-even}
+\uses{thm:sg-tal:hanen-uniform,lem:sg-tal:uniformly-rs,lem:sg-tal:hanen-reduced-system}
 \talsource{Theorem~1.11.1, Eq.~(1.329)}
 Let $4\beta_0^2 < 1$ and $k \in \mathbb N$.
 There exists a constant $K(k, \beta_0)$ such that for all $\beta^2 \le \beta_0^2$, deterministic $h \in \mathbb R$,
@@ -10686,13 +10827,13 @@ where $a(k) = \mathbb E g^k$ ($a(k) = (k-1)!!$ for $k$ even, $0$ for $k$ odd), a
 \end{theorem}
 \begin{proof}
 \leanok
-Split by the parity of $k$: for odd $k$ the moment is $O((N+1)^{-(k+1)/2})$ (Theorem~\ref{thm:sg-tal:hanen-odd}) and $a(k)=0$; for $k=2p$ use Theorem~\ref{thm:sg-tal:hanen-even} with $a(2p)=(2p-1)!!$.
+Apply Theorem~\ref{thm:sg-tal:hanen-uniform} with $\Theta=\Theta'$ the set of solutions with $\beta^2\le\beta_0^2$ (Lemma~\ref{lem:sg-tal:uniformly-rs}), $L=1$ and $N_0=0$. The root $q'$ is given by Lemma~\ref{lem:sg-tal:hanen-reduced-system}.
 \end{proof}
 
 \begin{theorem}[Hanen's theorem as a limit]\label{thm:sg-tal:hanen-limit}
 \lean{SpinGlasses.sk_hanen_limit}
 \leanok
-\uses{thm:sg-tal:hanen-theorem}
+\uses{thm:sg-tal:hanen-uniform,lem:sg-tal:hanen-reduced-system}
 \talsource{Theorem~1.11.1, Eq.~(1.329)}
 Let $4\beta^2<1$, let $h\in\mathbb R$, and let $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$. Put $\alpha=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,z+h)$,
 $Y=\beta z\sqrt q+h$, and $a(k)=\mathbb E g^k$. In the system with $M=n+2$ spins, with sites $1$ and $2$, for every $k\in\mathbb N$,
@@ -10705,7 +10846,7 @@ For odd $k$ both sides are $0$. In Lean the limit is written with $\sqrt{\beta^2
 \end{theorem}
 \begin{proof}
 \leanok
-Apply Theorem~\ref{thm:sg-tal:hanen-theorem} with $\beta_0=|\beta|$. Multiply the error by $\sqrt M^{\,k}$. It becomes $K/\sqrt M\to0$.
+Apply Theorem~\ref{thm:sg-tal:hanen-uniform} to the solutions with $\beta'^2\le\beta^2$. Multiply the error by $\sqrt M^{\,k}$. It becomes $K/\sqrt M\to0$.
 For even $k=2p$, $\sqrt M^{\,2p}\,(\beta^2/(M(1-\beta^2\alpha)))^p=(\beta^2/(1-\beta^2\alpha))^p$. Here $1-\beta^2\alpha>0$ because $0\le\alpha\le1$ and $\beta^2<1/4$.
 \end{proof}
 
@@ -11276,7 +11417,7 @@ Continuity: the Gibbs average is a continuous function of the parameters and the
 \end{proof}
 
 \begin{lemma}[A Gibbs measure whose energy splits over the last site is a product]\label{lem:sg-tal:gibbs-product-split}
-\lean{MeasureTheory.Measure.tilted_prod_tilted, MeasureTheory.integral_pi_succ_last, MeasureTheory.map_tilted_pi_succ_last, MeasureTheory.integral_tilted_pi_succ_last}
+\lean{MeasureTheory.Measure.tilted_prod_tilted, MeasureTheory.integral_pi_eq_integral_finSnoc, MeasureTheory.map_tilted_pi_succ_last, MeasureTheory.integral_tilted_pi_succ_last}
 \leanok
 \uses{lem:sg-tal:hop-tilted-prod}
 \talsource{Proof of Theorem~1.12.1: the decoupling of the last spin at $t=0$ in Eq.~(1.375)}

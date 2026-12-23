@@ -10,7 +10,7 @@ This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula
 
 - **G4 uses the convexity argument.** It is correct on paper once one step is added (step 6 below). It gives the full strength of the book’s Theorem 8.3.1: exponential probability, uniformly in κ, h and M/N ≤ α₀ < 2. It also covers h ≠ 0, for which the book does not prove its Proposition 8.3.6. The book’s own proof (sections 8.2 and 8.3) avoids Gordon but looks longer in Lean.
 - **Section 8.2 is kept for the cube**, whose proof in chapter 9 needs it.
-- **Emptiness above α\_c** is Conjecture 8.4.4 in the book, not a theorem. It follows from Gordon’s inequality.
+- **Emptiness above α\_c** is Conjecture 8.4.4 in the book, not a theorem. It is proved in LML (23 December) with Gordon’s inequality, with an explicit exponential rate. The result is due to Stojnic (2013).
 - **Statements to aim for:** Theorems 8.3.1 and 8.4.1 for the sphere, Theorem 9.6.1 and Corollary 9.6.2 for the cube, Theorems 10.2.1, 10.7.1 and 10.8.1 for Hopfield. The constant K of Theorem 8.3.1 must also depend on τ, which the book omits.
 
 ## To-do list
@@ -20,25 +20,28 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 ### Do first
 
 - [x] **1. Freeze the statements (S).** Done 23 December: `docs/Gardner_G4_second_reading.md`, section B1.
-- [ ] **2. Sphere: statement and upper bound \[G1, G2\] (S).** Both follow quickly from Theorem 3.3.2 of Volume I, which is in LML. State them with exponentially small failure probability, uniformly in M ≤ α₀N, as the book does.
-- [ ] **3. Hopfield: limits of the overlaps and the free energy \[H1, H2\] (S–M).** Turns the finished chapter 4, which stops at approximate equations, into a formula. The gap the second reader found, control at large h, is closed on paper (see H2).
-- [ ] **4. Cube: upper bound at every density, and emptiness at some density below 1 \[C1\] (S).** The same work as step 1 of the extensions in the M14 plan. Do it once.
+- [x] **2. Sphere: statement and upper bound \[G1, G2\] (S).** Done 23 December (`Gardner/SphereVolume.lean`, `SphereFormula.lean`, `SphereUpperBound.lean`). Both follow quickly from Theorem 3.3.2 of Volume I, which is in LML.
+- [x] **3. Hopfield: limits of the overlaps and the free energy \[H1, H2\] (S–M).** Done on 23 December: `ReplicaSymmetricSolution.lean`, `ReplicaSymmetricConvergence.lean` (error K·N^(−1/8), h > 0) and `FreeEnergyLimit.lean` (h ≥ 0). Open: the limits of the overlaps at h = 0. Turns the finished chapter 4, which stops at approximate equations, into a formula.
+- [x] **4. Cube: upper bound at every density, and emptiness at some density below 1 \[C1\].** Done 23 December, with exponential probability bounds, together with step 1 of the extensions in the M14 plan (`CapacityUpperBound.lean`, `CapacityBelowFirstMoment.lean`).
 
 ### The main result
 
-- [ ] **5. Gordon’s comparison inequality \[G3\] (S–M).** The finite version is in Tau Ceti, at the version LML uses: `TauCeti.Probability.gordon` and `gordon_integral`, with Slepian, Sudakov–Fernique and the interpolation formula. Left to do: thresholds that vary, compact index sets, and the consequence for a Gaussian matrix. The Gaussian matrix comes first, because G4 needs it.
-- [ ] **6. Sphere: lower bound for hard constraints \[G4\] (M).** The main step. The second reader confirmed the argument on 23 December.
-- [ ] **7. Sphere: the Gardner formula \[G5\] (M).** Passes from Gaussian confinement to the sphere.
-- [ ] **8. Sphere: collapse and emptiness at the critical density \[G6\] (S–M).** Emptiness is a conjecture in the book and a short consequence of Gordon.
+- [x] **5. Gordon’s comparison inequality \[G3\].** Done 23 December, starting from the finite version in Tau Ceti: thresholds that vary, compact index sets, standard Gaussian operators, and both consequences for a Gaussian matrix. G4 uses `exists_forall_measureReal_pi_not_forall_exists_le_exp` in `Gaussian/RandomHalfspaces.lean`. The probability bound is 4e^(−c′N).
+- [x] **6. Sphere: lower bound for hard constraints \[G4\] (M).** Done 23 December (`ShcherbinaTirozzi/HardConstraintLowerBound.lean`), for every external field h. The main step. The second reader confirmed the argument on 23 December.
+- [x] **7. Sphere: the Gardner formula \[G5\] (M).** Done 23 December (`Gardner/SphereLowerBound.lean`): Theorem 8.4.1 with failure probability K·exp(−N/K). K depends on ε; whether it must is open. Passes from Gaussian confinement to the sphere.
+- [x] **8. Sphere: collapse and emptiness at the critical density \[G6\] (S–M).** Done 23 December: the formula tends to −∞, the volume is smaller than every exponential from the critical density on (8.78), and there are no solutions above it (`SphereEmptiness.lean`), which is a conjecture in the book. At τ = 0 Wendel’s exact formula is proved, for all independent, symmetric rows in general position. For Gaussian rows a nonzero solution exists with probability tending to 1 below density 2 and to 0 above it, and with probability exactly 1/2 at M = 2N (`Gardner/ZeroThreshold.lean`).
 
 ### Then
 
-- [ ] **9. Abundance of interpolators \[G7\] (M–L).** The link to current research on structured data. The real work is the soft limit with thresholds that vary from pattern to pattern.
-- [ ] **10. Hopfield: the high-temperature region \[H3\] (M).** Independent of everything else here.
-- [ ] **11. Cube: the formula at small density \[C2, C3\] (L).** By Talagrand’s chapter 9, route A below.
-- [ ] **12. Random signs instead of Gaussian patterns, sphere and cube \[G8, C4\] (M).** Sections 8.5 and 9.9.
-- [ ] **13. Hopfield: rate 1/N and the larger region \[H4\] (L).** Volume II’s chapter 10 proper.
-- [ ] **14. Hopfield: all densities and temperatures \[H5\] (XL).** Watch the literature; do not start.
+- [ ] **9. Abundance of interpolators \[G7\] (M–L).** The link to current research on structured data. First part done 23 December: the Shcherbina–Tirozzi model has one potential for each constraint, and for soft constraints the free energy converges to a max–min formula at density below 1 (`ShcherbinaTirozzi/ReplicaSymmetricMinMax.lean`). The lower bound for hard constraints with a different threshold for each constraint is also proved: the hard partition function is at least the exponential of the free energy of steep penalties (`exists_measureReal_hardPartition_lt_exp_le_of_le_freeEnergy`). The value of the hard constraints is now proved for density below 1 and any bounded thresholds of any sign: under a Gaussian confinement, (1/N) log Z is sup over ρ of inf over q of the replica-symmetric functional, up to ε, outside an exponentially small event (`exists_hardConstraint_minimax`, `HardConstraintMinimax.lean`). The functional takes a finite measure of thresholds. The volume of the solutions in balls is now proved for the same densities and thresholds: outside one exponentially small event, (1/N) log of the volume in the ball ‖σ‖² ≤ ρN is inf over q of the functional plus ½ log(2πe), up to ε, for all ρ in a compact interval at once (`exists_measureReal_volume_ball_not_le`, `HardConstraintBallVolume.lean`). It needs a lower bound for the infimum at a slightly smaller radius. The log-volume is concave in the level and in a parameter together, for any convex set (`ConvexOn.logConcave_measure_sublevel_prodMk`). The slices of the sphere are done (23 December): for hard constraints with a convex function, the overlaps with a positive value form an interval, whose end points are the only two zeros (`exists_hardConstraint_overlap_endpoints`), and volume bounds in balls pass to slices of the sphere (`uniformSphereMeasure_overlap_mul_volume_le`). Still to do is Theorem 3.1 of Chen and El Alaoui. A complete written proof was reviewed on 23 December. The first half is formalized: filters for events of exponentially high probability (`ProbabilityTheory.exponentiallyLikely`), the exponential law of large numbers (`exists_measureReal_le_abs_sum_sub_le_exp`), the limit value V(ν, ρ) as a function of the law of the thresholds (`thresholdLawHardInf`: concave and strictly increasing in ρ, continuous in ν and ρ, −∞ for ρ ≤ 0), and the stability of the volume in a ball when the thresholds change (`HardConstraintThresholdStability.lean`). Propositions 6 and 7, the theorem itself and its corollary are in progress. It assumes only a law of large numbers for the thresholds with exponentially small error probability, so they need not be independent; signal 0 and density 0 are allowed. The proof uses α < 1; whether this is necessary is not known. The exponential moment is necessary for the exponential error probability (example: the Laplace law), to be recorded as a blueprint remark and formalized later.
+- [x] **10. Hopfield: the high-temperature region \[H3\] (M).** Done on 23 December: `AnnealedFreeEnergy.lean`. Open: the boundary β(1 + √α) = 1. Independent of everything else here.
+- [x] **11. Cube: the formula at small density \[C2, C3\] (L).** Done 23 December (`HardConstraintReplicaSymmetric.lean`): if 2·10⁹(1 + τ²)α ≤ 1, the logarithm of the share of solutions, cut off at e^(−N/112) and divided by N, converges in mean to Gardner’s formula with its two fixed-point equations. The share itself lies between e^(N(ℓ−ε)) and e^(N(ℓ+ε)) with probability tending to one. For bounded penalties and for concave ones, the minimizer is a constant path and is unique (`ReplicaSymmetricMinimizer.lean`). Only the idea of Section 9.2 is used; M14’s formula and a convexity argument replace Sections 9.3–9.5. Not proved: the rate L/N in (9.103), the exponential inequality (9.107), the overlap estimate (9.66), and that the equations (9.106) have only one solution.
+- [ ] **12. Hopfield: rate 1/N and the larger region \[H4\] (L).** Volume II’s chapter 10 proper. Three parts:
+  - [x] **12a. Rate K/N for the overlaps** (23 December). For β > 1, h > 0 and M ≤ m⁴N/(Lβ), the magnetization, the noise and the overlap of two replicas have mean square distance at most K/N to their replica-symmetric values (`exists_const_overlap_sub_replicaSymmetric_sq_le`, Theorem 10.7.1), and the mean overlaps are within K/N of the solution. The proof uses strong concavity and the Efron–Stein inequality instead of the book’s interpolation.
+  - [ ] **12b. Free energy with error K/N** (Theorem 10.8.1). Proposed route: couple all patterns other than k₀ with a parameter t, from Curie–Weiss (t = 0) to Hopfield (t = 1). In progress since 23 December. The clean-up before it is done: one transfer lemma for one and two replicas (`integral_integral_le_integral_integral_cond_add_exp_mul_sqrt`), the consequences of the load condition in one file (`LoadCondition.lean`), no `let` in statements, and `CavityInterpolation.lean` split in two. To do: 26 older proofs above 50 lines, most of them in the N^(−1/4) chain that the K/N theorems improve; one kernel lemma that is a special case of `integral_integral_sub_mean_sq_le_sub_const_sq`; the parallel proofs of the moment theorems for one and two replicas.
+  - [ ] **12c. The larger region (10.1).** Only large β is new. It needs Theorem 10.3.1 (localization around a random centre) and a curvature bound on that ball.
+- [ ] **14. Sphere with random signs (L).** Section 8.5 of Volume II: the same theorems when the Gaussian entries are replaced by independent signs. It was missing from the first version of this plan. Steps 1–3 of 8 are done (23 December): the mass of a random half-space is rarely very small also when single coordinates of the vectors are large, which the sphere needs (`exists_forall_measureReal_halfspace_le_exp_of_abs_le` for bounded entries, `exists_forall_measureReal_halfspace_le_rpow` for a third moment). The theorem for the cube is a special case and no longer assumes 0 ≤ c. Steps 4 and 5 are done too: all factors can be replaced at once for rows with independent entries, and the hypotheses hold for every product reference measure with bounded densities and Gaussian tails, at every exponential rate of the truncation (`exists_forall_integral_log_max_sub_log_max_prod_pi_le_of_moments`, `ProductReferenceFactorReplacement.lean`). The weights need not be log-concave. Next is step 6, a penalty with a soft step. Two misprints of Section 8.5 are recorded in the blueprint: the factor in (8.141) and (8.143), with a counterexample in Lean, and the scale after (8.144), without a Lean proof.
+- [ ] **13. Hopfield: all densities and temperatures \[H5\] (XL).** Watch the literature; do not start.
 
 ## What LML already has
 
@@ -89,7 +92,7 @@ Theorem 3.3.2 replaces the constraint x ≥ τ by a smooth penalty e^(u(x)), let
 
 1. Take a typical point σ of the soft Gibbs measure and let a\_k = (τ − x\_k(σ))₊ be its violations. Since the soft partition function is at least e^(−CN) with C independent of u, the sum of the a\_k is at most ηN, where η → 0 as u sharpens.
 2. The fourth moments of the a\_k are bounded uniformly in u. The variance of x\_k is bounded by Brascamp–Lieb, and the penalty can only raise the mean of x\_k above its value with constraint k removed, which is Gaussian given the rest. So the sum of the a\_k² is also at most η′N, with η′ → 0.
-3. By Gordon’s inequality, with probability 1 − e^(−cN) the following holds for all v ≥ 0 with |v| ≤ c√N at once: some point ρ of norm at most R√N has x\_k(ρ) ≥ τ + δ + v\_k for every k. The condition is α E(τ + Rz)₊² < R², which holds for large R because α < 2.
+3. (Proved in Lean.) By Gordon’s inequality, with probability 1 − 4e^(−c′N) the following holds for all v ≥ 0 with |v| ≤ c√N at once: some point ρ of norm at most R√N has x\_k(ρ) ≥ τ + δ + v\_k for every k. The condition is α E(τ + Rz)₊² < R², which holds for large R because α < 2.
 4. Choose v\_k ≥ a\_k/λ where a\_k is not small, and v\_k = 0 elsewhere. Then (1 − λ)σ + λρ satisfies every hard constraint.
 5. Rounding v to a grid leaves only e^(θN) choices of ρ, where θ → 0 as u sharpens. So the typical soft set is covered by e^(θN) affine copies of the hard set, each scaled by 1/(1 − λ). The hard volume is therefore at least the soft volume times e^(−εN).
 6. Steps 1 to 5 hold for a set of disorders of probability at least 1/2. By Gaussian concentration of the distance to that set, all but an e^(−cN) fraction of disorders are within t√N of it, and the hard set of the nearby disorder can replace the soft typical set in steps 3 to 5.
@@ -110,8 +113,8 @@ Theorem 3.3.2 weights σ by e^(−κ|σ|²). Let P(κ) be the limiting hard free
 | --- | --- | --- | --- | --- |
 | G1 Statement | `gardnerVolume`, link to surface measure, the formula and α\_c(τ) | `shcherbinaTirozziHardFunctional` | S | Matches Theorem 8.4.1, with K depending on ε too |
 | G2 Upper bound | Hard ≤ soft; the soft free energy concentrates | Theorem 3.3.2, disorder concentration in chapter 3 | S | lim sup proved for α < 2, κ > 0 |
-| G3 Gordon | From Tau Ceti’s finite version: varying thresholds, compact sets, a Gaussian matrix; general, in `ForMathlib` | Gaussian interpolation, `LogSumExpMax` | M | The lower bound for min over λ of R\|Gᵀλ\| − b·λ that step 3 uses |
-| G4 Lower bound | The six steps above | G3, Brascamp–Lieb, chapter 3 moments | M | Theorem 8.3.1, with h ≠ 0 included |
+| G3 Gordon | Done 23 December: `GordonProcess.lean`, `StandardGaussianOperator.lean`, `LinearInequalities.lean`, `RandomHalfspaces.lean` in `ForMathlib/Probability/Distributions/Gaussian/` | Tau Ceti’s finite Gordon inequality | M | Emptiness above α\_c, which needs the opposite inequality |
+| G4 Lower bound | Done 23 December. The six steps above | G3, Brascamp–Lieb, chapter 3 moments | M | Theorem 8.3.1, with h ≠ 0 included |
 | G5 Sphere | ρ₀ is continuous with the right range; shells; the formula | `exists_branch_hasDerivAt_shcherbinaTirozziHardFunctional`, Gärtner–Ellis | M | The target for α < α\_c(τ) |
 | G6 Collapse | The formula tends to −∞ as α ↑ α\_c, and V\_N decreases when constraints are added. Separately: the set is empty above α\_c, by Gordon alone (the book’s Conjecture 8.4.4) | G3, G5 | S–M | Both statements; at τ = 0, agreement with Wendel’s exact count |
 | G7 Interpolators | Theorem 3.1 of Chen–El Alaoui | G4, G5 | M–L | See below |
@@ -123,6 +126,7 @@ Theorem 3.3.2 weights σ by e^(−κ|σ|²). Let P(κ) be the limiting hard free
 
 - **What carries over.** For margin κ ≥ 0, fixing the alignment leaves a Gardner problem with random thresholds. State G4 for thresholds τ\_k that vary with k from the start; its proof hardly changes. The soft limit does not come for free: Theorem 3.3.2 in LML has one threshold, and extending it is the main work of G7.
 - **What does not.** Negative margins (κ < 0) lose the “moving outward” property and Volume I’s uniqueness proof. The paper assumes a small density there, and we should too.
+- **Update, 23 December (reported by the agent that works on G7).** Version 2 of the paper states Theorem 3.1 for every margin κ and 0 < α < 1 with α·E(κ − Z)₊² < 1. The next item describes the older version. After fixing the alignment, the thresholds have both signs even for κ ≥ 0, so Theorem 3.3.1 (τ ≥ 0) does not apply; the condition α < 1 takes its place. The route is a soft limit for one concave potential per row, checked on paper only.
 - **Range.** The paper’s Theorem 3.1 needs α below c₀(λ)/(1 + κ²) when κ ≥ 0. Whether the convexity argument extends that range is worth a look.
 
 ## The Gardner formula on the discrete cube
@@ -137,7 +141,7 @@ The convexity argument for the sphere does not apply, because an average of two 
 
 | Route | Idea | For | Against |
 | --- | --- | --- | --- |
-| A. Talagrand, chapter 9 | Cavity method with penalties that have very large derivatives | About 47 pages (sections 8.2 and 9.2–9.6); continues chapter 2; explicit region and rate | LML’s chapter 2 estimates have constants that depend on the derivatives of u, so they must be restated |
+| A. Talagrand, chapter 9 (chosen) | Cavity method with penalties that have very large derivatives | Continues chapter 2; also the source of the general CLT method. Section 8.2, which it needs, is proved in LML (23 December) in every finite-dimensional inner product space | About 47 pages (sections 8.2 and 9.2–9.6). LML’s chapter 2 estimates have constants that depend on the derivatives of u, so they must be restated |
 | B. [Bolthausen–Nakajima–Sun–Xu](https://arxiv.org/abs/2111.02855) | First and second moments, conditioned on an AMP iteration | Self-contained; covers half-spaces and other log-concave constraints; reuses LML’s AMP library | 85 pages; needs AMP for rectangular matrices with joint laws across iterations and unbounded denoisers, and a local CLT, all missing in LML |
 | C. Limit of M14 | Let the penalty tend to infinity in the variational formula | Shares work with item 5 of the M14 extensions | Gives a variational value; still needs replica symmetry at small α, uniformly in the penalty |
 
@@ -147,10 +151,10 @@ The convexity argument for the sphere does not apply, because an average of two 
 
 | Stage | Work | Size | Done when |
 | --- | --- | --- | --- |
-| C1 Upper bound | For every α: the count is at most the replica-symmetric value for each penalty. Corollary: S\_N is empty with high probability for some α < 1 | S | Both proved; shared with the M14 plan |
-| C2 Bounded penalties | Replica-symmetric formula for bounded measurable u, with α₀ depending only on the bound on \|u\| | M | Theorem 9.8.1; removes the derivative bounds in LML’s small-α theorem |
-| C3 Half-spaces | Sections 9.2–9.6: a priori estimates, integration by parts for spread-out Gaussian families, a cavity bound free of the derivatives of u | L | Theorem 9.6.1 |
-| C4 Random signs | Entries ±1 instead of Gaussian | M | Theorem 9.9.4: the same limit, without a rate (open in the book) |
+| C1 Upper bound | Done 23 December. For every α: the count is at most the replica-symmetric value for each penalty. Corollary: S\_N is empty with high probability for some α < 1 | S | Both proved; shared with the M14 plan |
+| C2 Bounded penalties (done) | Replica-symmetric formula for bounded measurable u, with α₀ depending only on the bound on \|u\| | M | Theorem 9.8.1; removes the derivative bounds in LML’s small-α theorem |
+| C3 Half-spaces (done, without a rate) | The target: concentration of log \|S\_N\| when the penalty is infinite, then the second-moment bound | L | Theorem 9.6.1 |
+| C4 Random signs | The limit is proved (23 December): the truncated free energy per spin has the same limit as for Gaussian entries, at every density, for every law with mean 0, variance 1 and a finite third moment, and every weight that is continuous almost everywhere and at least the indicator of a half-line (`WeightPatternLawUniversality.lean`). The number of solutions and the capacity threshold are also the Gaussian ones, if the boundary of the constraint set has Gaussian measure 0 (`HardConstraintPatternLaw.lean`). A counterexample in Lean shows that this condition is needed. Done | M | Theorem 9.9.4: the same limit, without a rate (open in the book) |
 
 ## The Hopfield model
 
@@ -188,7 +192,7 @@ By hand, the derivative in h matches, and so does the limit as h → ∞. We als
 
 where d(σ) is the number of spins equal to −1 and **1** is the configuration with every spin equal to 1. Let s be the operator norm of the pattern matrix divided by √N. The first term in the exponent is at most 2βs²√(dN), hence at most Hd + β²s⁴N/H. So the part beyond H is at most β² E s⁴/H + log(1 + e^(−H)). LML’s concentration of the pattern Gram matrix should bound E s⁴.
 
-**H3. High temperature (M).** For β(1 + √α) < 1 and h = 0, the free energy equals its annealed value, log 2 − (α/2) log(1 − β). The proof is a second-moment computation and does not use chapter 4.
+**H3. High temperature (M).** For β(1 + √α) < 1 and h = 0, the free energy equals its annealed value, log 2 − (α/2) log(1 − β). The first version of this plan said that a second-moment computation is enough and that chapter 4 is not needed. Both statements were wrong. For α > 0 and 1/2 ≤ β < 1 the pairs of equal configurations alone contribute 2^N·u_N(2β)^M to E Z², where u_N(b) = E exp(b S²/(2N)) for a sum S of N independent signs, and u_N(b) → ∞ for b ≥ 1. The proof therefore restricts the sum to configurations whose energy is close to its annealed mean, and it uses the concentration Lemma 4.4.5 to pass from an event of small probability to the mean.
 
 ### The chapter 10 results
 
@@ -216,16 +220,16 @@ These do not replace H1, H2 and H4, which describe the overlaps and give explici
 | H1 Limits of the overlaps | `exists_const_replicaSymmetric_equations`, Theorem 4.4.4 | S–M | μ\_N, q\_N, r\_N converge to the solution near (m, m²) |
 | H2 Free energy | H1, convexity in h | S | The formula above for β > 1, h ≥ 0, α < m⁴/(Lβ) |
 | H3 High temperature | `ForMathlib` annealed tools | M | Annealed value for β(1 + √α) < 1 |
-| H4 Rates and region | Cavity files of chapters 3 and 4 | L | Theorem 10.7.1, first in today’s region, then in (10.1) |
+| H4 Rates and region | Cavity files of chapters 3 and 4 | L | Theorem 10.7.1. Rate K/N for the overlaps done; free energy and the region (10.1) open |
 | H5 All parameters | Panchenko chapter, M14 | XL | Not scheduled |
 
 ## Risks
 
 | Risk | Stage | What to do |
 | --- | --- | --- |
-| The convexity argument fails in Lean at a point missed on paper | G4 | Confirmed on paper 23 Dec. Fallback: sections 8.2 and 8.3 of Volume II |
+| The convexity argument fails in Lean at a point missed on paper | G4 | Did not happen: G4 is done in Lean. Fallback: sections 8.2 and 8.3 of Volume II |
 | The book has slips; the second reader lists eight | all | Use the corrected forms in the report. For route A, use the Gaussian probability instead of Lebesgue measure in Lemmas 8.3.7 and 8.3.10. Record each slip in the blueprint’s errata |
-| Gordon takes longer than planned | G3 | G1, G2, H1, H2 and C1 do not need it |
+| Gordon takes longer than planned (did not happen; G3 is done) | G3 | — |
 | Constants in chapter 3 depend on the penalty u | G4 | Only the soft limit itself is used for fixed u. The bounds in steps 1 and 2 must not depend on u; prove them separately |
 | Two groups of files for one perceptron | C1–C3 | Use M14’s definitions, not chapter 2’s |
 

@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDiff
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavitySpecialization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
+public import TauCeti.Data.Finset.Option
 
 /-!
 # Time covariances of the smart-path fields (2.60) and Exercise 2.3.3
@@ -125,7 +126,7 @@ theorem cavityTimeCoef_dotProduct_self (ht : t ∈ Set.Ioo (0 : ℝ) 1) (σ : Pe
     (Sum.elim (cavityCoef N t σ) (Pi.single ℓ (Real.sqrt ((1 - t) / (N + 1)))) :
         (Fin N ⊕ Unit) ⊕ R → ℝ) = 0 := by
   rw [cavityTimeCoef_dotProduct ht]
-  simp [← sq, Int.units_cast_sq]
+  simp [← sq]
 
 /-- **(2.60), distinct replicas:** `E S'^ℓ S^{ℓ'} = ε_σ ε_τ / (2 (N + 1))` for `ℓ ≠ ℓ'`. -/
 theorem cavityTimeCoef_dotProduct_of_ne (ht : t ∈ Set.Ioo (0 : ℝ) 1) (σ τ : PerceptronSpin N)
@@ -1321,10 +1322,7 @@ theorem smartPath_one_step_recovery_last
             deriv u (smartPathField t ω (σ j) (Fin.last M))
           ∂(Measure.pi fun _ : Option R => μ ω) ∂P) =
       ∑ r : R, ∫ ω, T_pair (some (some r)) (some none) ω ∂P := by
-    have hmap : ((Finset.univ : Finset (Option R)).erase none) =
-        Finset.univ.map ⟨Option.some, Option.some_injective R⟩ := by
-      ext x; cases x <;> simp
-    rw [hmap, Finset.sum_map]
+    rw [univ_option, Finset.insertNone_erase_none, Finset.sum_map]
     exact Finset.sum_congr rfl fun r _ => integral_congr_ae (ae_of_all _ (hlift_1' r))
   change (∑ ℓ : R, (1 / (2 * ((N : ℝ) + 1))) *
       ((∑ j ∈ Finset.univ.erase ℓ,

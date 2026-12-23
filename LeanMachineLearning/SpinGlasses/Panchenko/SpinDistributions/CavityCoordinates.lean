@@ -144,7 +144,8 @@ theorem hasGaussianLaw_add_sum_units_mul (hH : HasGaussianLaw H P₀)
         (∑ k, ((x.2 k : ℤ) : ℝ) * ((y.2 k : ℤ) : ℝ)) * A x.1 y.1 := by
   have hz := hasGaussianLaw_sum_mul_infinitePi_of_centered (ι := ℕ) (κ := Fin n)
     (X := fun (x : EuclideanSpace ℝ α) a => x a) (by fun_prop)
-    (hasGaussianLaw_ofLp_multivariateGaussian A) (integral_eval_multivariateGaussian A)
+    (hasGaussianLaw_ofLp_multivariateGaussian A)
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 A)
     Fin.val_injective (fun (x : α × (Fin n → ℤˣ)) k => ((x.2 k : ℤ) : ℝ)) Prod.fst
   have h := HasGaussianLaw.add_prod_of_centered (X := fun a ω => H ω a) (Y := fun x w => _) hH hz.1
     hH0 hz.2.1 (Prod.fst : α × (Fin n → ℤˣ) → α) id

@@ -15,7 +15,8 @@ public import Mathlib.Probability.ProductMeasure
 For `(n, t) ~ Po(lam) ⊗ ν^{⊗ℕ}` and a `ν`-integrable `b : T → ℝ` (of any sign), the sum
 `∑_{k < n} b (t k)` is integrable with mean `lam ∫ b dν`: this is Wald's identity
 `integrable_and_integral_sum_range_infinitePi` for the Poisson number of terms, whose mean is
-`integral_natCast_poissonMeasure`. It bounds the cavity energy `E |H|` of Talagrand's Lemma 6.7.10.
+`TauCeti.Probability.integral_natCast_poissonMeasure`. It bounds the cavity energy `E |H|` of
+Talagrand's Lemma 6.7.10.
 Here it is summed over independent blocks and an independent factor.
 
 ## Main declaration
@@ -56,7 +57,7 @@ theorem integrable_and_integral_sum_pi_sum_range_add (P₀ : Measure Ω) [IsProb
   set P₁ : Measure (J → ℕ × (ℕ → T)) := Measure.pi fun _ : J => μ₀ with hP₁
   obtain ⟨hFi, hFe⟩ := integrable_and_integral_sum_range_infinitePi (ρ := poissonMeasure lam)
     hb (integrable_natCast_poissonMeasure lam)
-  rw [integral_natCast_poissonMeasure, smul_eq_mul] at hFe
+  rw [TauCeti.Probability.integral_natCast_poissonMeasure, smul_eq_mul] at hFe
   have hFm : Measurable fun w : ℕ × (ℕ → T) => ∑ k ∈ range w.1, b (w.2 k) := by
     refine measurable_from_prod_countable_right fun n => ?_
     change Measurable fun y : ℕ → T => ∑ k ∈ range n, b (y k)
@@ -70,7 +71,7 @@ theorem integrable_and_integral_sum_pi_sum_range_add (P₀ : Measure Ω) [IsProb
       (integrable_natCast_poissonMeasure lam)
   have hne : ∫ w : ℕ × (ℕ → T), (w.1 : ℝ) ∂μ₀ = lam := by
     rw [hμ₀, integral_fun_fst]
-    simp [integral_natCast_poissonMeasure]
+    simp [TauCeti.Probability.integral_natCast_poissonMeasure]
   -- the pieces
   have hFI : ∀ I : J, Integrable (fun z : (J → ℕ × (ℕ → T)) × Ω =>
       ∑ k ∈ range (z.1 I).1, b ((z.1 I).2 k)) (P₁.prod P₀) := fun I => by

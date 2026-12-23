@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
+
+/-!
+# Uniformly replica symmetric sets of parameters
+
+The central limit theorems for the overlaps of the Sherrington–Kirkpatrick model (Talagrand,
+Section 1.10) use the high temperature condition only through three facts, which hold with uniform
+constants: `β` is bounded, `β² 𝔼 (1 - tanh² (β √q Z + h))²` stays below `1` (the strict de
+Almeida–Thouless condition), and the moments of `√N (R₁₂ - q)` are bounded. This file isolates
+these facts in the predicate `IsUniformlyReplicaSymmetric` on sets of parameters `(β, h, q)`. The
+theorems of Section 1.10 are then proved for every such set.
+
+## Main definitions and results
+
+* `SpinGlasses.IsUniformlyReplicaSymmetric`: the predicate.
+* `SpinGlasses.IsUniformlyReplicaSymmetric.exists_bound`: one constant that bounds `β²` and the
+  inverse of `1 - β² α`, where `α = 𝔼 (1 - tanh²)²`.
+* `SpinGlasses.isUniformlyReplicaSymmetric_of_sq_le`: Talagrand's range `β² ≤ β₀²` with
+  `4 β₀² < 1`.
+
+## References
+
+* M. Talagrand, *Mean Field Models for Spin Glasses*, Volume I, Section 1.10.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory
+open scoped BigOperators Real Matrix
+
+namespace SpinGlasses
+
+/-- A set `Θ` of parameters `(β, h, q)` of the SK model is uniformly replica symmetric if every
+point solves the fixed point equation `q = 𝔼 tanh² (β √q Z + h)`, and, uniformly on `Θ`, the
+inverse temperature `β` is bounded, the de Almeida–Thouless condition holds with a margin, and
+`𝔼 ⟨(R₁₂ - q)^{2r}⟩ = O(N^{-r})` for every `r`. -/
+structure IsUniformlyReplicaSymmetric (Θ : Set (ℝ × ℝ × ℝ)) : Prop where
+  /-- Every point of `Θ` solves the replica symmetric fixed point equation. -/
+  fixedPoint : ∀ {β h q : ℝ}, (β, h, q) ∈ Θ →
+    ∫ x, Real.tanh (β * √q * x + h) ^ 2 ∂gaussianReal 0 1 = q
+  /-- The inverse temperatures of `Θ` are bounded. -/
+  exists_sq_le : ∃ B : ℝ, ∀ {β h q : ℝ}, (β, h, q) ∈ Θ → β ^ 2 ≤ B
+  /-- The de Almeida–Thouless condition holds on `Θ` with a uniform margin. -/
+  exists_almeidaThouless_le : ∃ δ > (0 : ℝ), ∀ {β h q : ℝ}, (β, h, q) ∈ Θ →
+    β ^ 2 * ∫ x, (1 - Real.tanh (β * √q * x + h) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1 - δ
+  /-- The even moments of `√N (R₁₂ - q)` are bounded, uniformly on `Θ`. -/
+  exists_moment_le : ∀ r : ℕ, ∃ K : ℝ, 0 < K ∧ ∀ β h q : ℝ, (β, h, q) ∈ Θ → ∀ N : ℕ,
+    ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * r)
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (fun a : Fin (N + 1) → ℤˣ =>
+          (Real.sqrt (N + 1))⁻¹ * β *
+            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
+          h * ∑ i, (a i : ℝ)))
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) ^ r
+
+namespace IsUniformlyReplicaSymmetric
+
+variable {Θ Q : Set (ℝ × ℝ × ℝ)}
+
+/-- A subset of a uniformly replica symmetric set is uniformly replica symmetric. -/
+theorem mono (hΘ : IsUniformlyReplicaSymmetric Θ) (hQ : Q ⊆ Θ) :
+    IsUniformlyReplicaSymmetric Q where
+  fixedPoint hx := hΘ.fixedPoint (hQ hx)
+  exists_sq_le := hΘ.exists_sq_le.imp fun _ hB _ _ _ hx => hB (hQ hx)
+  exists_almeidaThouless_le :=
+    hΘ.exists_almeidaThouless_le.imp fun _ hδ => ⟨hδ.1, fun hx => hδ.2 (hQ hx)⟩
+  exists_moment_le r := (hΘ.exists_moment_le r).imp fun _ hK =>
+    ⟨hK.1, fun β h q hx => hK.2 β h q (hQ hx)⟩
+
+/-- The union of two uniformly replica symmetric sets is uniformly replica symmetric. -/
+theorem union (hΘ : IsUniformlyReplicaSymmetric Θ) (hQ : IsUniformlyReplicaSymmetric Q) :
+    IsUniformlyReplicaSymmetric (Θ ∪ Q) where
+  fixedPoint hx := hx.elim hΘ.fixedPoint hQ.fixedPoint
+  exists_sq_le := by
+    obtain ⟨B, hB⟩ := hΘ.exists_sq_le
+    obtain ⟨C, hC⟩ := hQ.exists_sq_le
+    exact ⟨max B C, fun hx => hx.elim (fun h => (hB h).trans (le_max_left B C))
+      fun h => (hC h).trans (le_max_right B C)⟩
+  exists_almeidaThouless_le := by
+    obtain ⟨δ, hδ, hδΘ⟩ := hΘ.exists_almeidaThouless_le
+    obtain ⟨ε, hε, hεQ⟩ := hQ.exists_almeidaThouless_le
+    exact ⟨min δ ε, lt_min hδ hε, fun hx => hx.elim
+      (fun h => (hδΘ h).trans (sub_le_sub_left (min_le_left δ ε) 1))
+      fun h => (hεQ h).trans (sub_le_sub_left (min_le_right δ ε) 1)⟩
+  exists_moment_le r := by
+    obtain ⟨K, hK, hKΘ⟩ := hΘ.exists_moment_le r
+    obtain ⟨M, hM, hMQ⟩ := hQ.exists_moment_le r
+    refine ⟨K + M, add_pos hK hM, fun β h q hx N => ?_⟩
+    rcases hx with hx | hx
+    · exact (hKΘ β h q hx N).trans (by gcongr; exact le_add_of_nonneg_right hM.le)
+    · exact (hMQ β h q hx N).trans (by gcongr; exact le_add_of_nonneg_left hK.le)
+
+/-- One constant `A ≥ 1` bounds `β²` and `(1 - β² α)⁻¹` on `Θ`, where
+`α = 𝔼 tanh⁴ - 2 q + 1 = 𝔼 (1 - tanh²)²`. -/
+theorem exists_bound (hΘ : IsUniformlyReplicaSymmetric Θ) :
+    ∃ A : ℝ, 1 ≤ A ∧ ∀ {β h q : ℝ}, (β, h, q) ∈ Θ → β ^ 2 ≤ A ∧
+      A⁻¹ ≤ 1 - β ^ 2 *
+        (∫ t, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 - 2 * q + 1) := by
+  obtain ⟨B, hB⟩ := hΘ.exists_sq_le
+  obtain ⟨δ, hδ, hAT⟩ := hΘ.exists_almeidaThouless_le
+  refine ⟨max 1 (max B δ⁻¹), le_max_left _ _, fun {β h q} hx =>
+    ⟨(hB hx).trans ((le_max_left _ _).trans (le_max_right _ _)), ?_⟩⟩
+  have h1 := hAT hx
+  rw [integral_one_sub_tanh_sq_sq_eq, hΘ.fixedPoint hx] at h1
+  rw [integral_tanh_pow_mul_z_sqrt_eq]
+  calc (max 1 (max B δ⁻¹))⁻¹ ≤ δ⁻¹⁻¹ :=
+        inv_anti₀ (inv_pos.2 hδ) ((le_max_right _ _).trans (le_max_right _ _))
+    _ ≤ _ := by rw [inv_inv]; linarith only [h1]
+
+/-- The denominator `1 - β² α` of the variance coefficients is positive on `Θ`. -/
+theorem one_sub_sq_mul_pos (hΘ : IsUniformlyReplicaSymmetric Θ) {β h q : ℝ}
+    (hx : (β, h, q) ∈ Θ) :
+    0 < 1 - β ^ 2 * (∫ t, Real.tanh (β * t * √q + h) ^ 4 ∂gaussianReal 0 1 - 2 * q + 1) := by
+  obtain ⟨A, hA, hbd⟩ := hΘ.exists_bound
+  exact (inv_pos.2 (one_pos.trans_le hA)).trans_le (hbd hx).2
+
+end IsUniformlyReplicaSymmetric
+
+/-- **Talagrand's range of parameters.** For `4 β₀² < 1`, the solutions `(β, h, q)` of the fixed
+point equation with `β² ≤ β₀²` form a uniformly replica symmetric set. -/
+theorem isUniformlyReplicaSymmetric_of_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) :
+    IsUniformlyReplicaSymmetric {x : ℝ × ℝ × ℝ |
+      ∫ t, Real.tanh (x.1 * √x.2.2 * t + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 ∧
+        x.1 ^ 2 ≤ β₀ ^ 2} where
+  fixedPoint hx := hx.1
+  exists_sq_le := ⟨β₀ ^ 2, fun hx => hx.2⟩
+  exists_almeidaThouless_le := by
+    refine ⟨1 - β₀ ^ 2, by linarith [sq_nonneg β₀], fun {β h q} hx => ?_⟩
+    have h1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hx.1
+    rw [integral_tanh_pow_mul_z_sqrt_eq] at h1
+    rw [integral_one_sub_tanh_sq_sq_eq, hx.1, sub_sub_cancel]
+    exact (mul_le_of_le_one_right (sq_nonneg β) (by linarith [h1.2])).trans hx.2
+  exists_moment_le r := (sk_dev_moment_le β₀ hβ₀ r).imp fun _ hK =>
+    ⟨hK.1, fun β h q hx => hK.2 β h q hx.1 hx.2⟩
+
+end SpinGlasses

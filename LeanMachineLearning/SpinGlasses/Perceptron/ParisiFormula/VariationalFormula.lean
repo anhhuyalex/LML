@@ -69,12 +69,20 @@ noncomputable def isingEntropy (q : ℝ → ℝ) : EReal :=
   ⨆ (k : ℕ) (ζ : ℕ → ℝ) (h : ℕ → ℝ) (_ : IsStepPath k ζ h),
     ((isingFieldFunctional k ζ h + (∫ u in (0 : ℝ)..1, stepPath k ζ h u * q u) / 2 : ℝ) : EReal)
 
-/-- **The variational value `𝒫(α)`** of the Ising perceptron with the activation `f` (Eq. (2.9)):
-the infimum over step paths `q` with values in `[0, 1]` of `α V(q) + S(q)`. The infimum is taken in
-`[-∞, ∞]`, because `S` may be infinite; it is finite by `coe_perceptronParisiValue`. -/
-noncomputable def perceptronParisiValue (f : ℝ → ℝ) (α : ℝ) : ℝ :=
+/-- **The variational value of an energy functional `V` for Ising spins:** the infimum over step
+paths `q` with values in `[0, 1]` of `V(q) + S(q)`, where `S` is the Ising entropy. For the
+perceptron, `V(q)` is `α` times the value of the recursion of the activation function; for patterns
+with random activation functions it is `α` times the mean of these values. The infimum is taken in
+`[-∞, ∞]`, because `S` may be infinite; it is finite if `V` is bounded below, by
+`coe_isingParisiValue`. -/
+noncomputable def isingParisiValue (V : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ) : ℝ :=
   (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
-    ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)).toReal
+    ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)).toReal
+
+/-- **The variational value `𝒫(α)`** of the Ising perceptron with the activation `f` (Eq. (2.9)):
+the infimum over step paths `q` with values in `[0, 1]` of `α V(q) + S(q)`. -/
+noncomputable def perceptronParisiValue (f : ℝ → ℝ) (α : ℝ) : ℝ :=
+  isingParisiValue fun k ζ q => α * stepPathRecursion f 1 k ζ q
 
 variable {f : ℝ → ℝ} {α T C : ℝ} {k : ℕ} {ζ q h : ℕ → ℝ}
 
@@ -254,25 +262,89 @@ theorem stepPathRecursion_zero_path (f : ℝ → ℝ) :
       Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
   simp [stepPathRecursion_of_one_interval f 1 isStepPath_zero]
 
-/-- The two bounds of the infimum in `[-∞, ∞]`. -/
-private theorem iInf_stepPath_bounds (hf : Measurable f) (hi : Integrable f (gaussianReal 0 1))
-    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α) :
-    ((α * ∫ y, f y ∂gaussianReal 0 1 : ℝ) : EReal) ≤ (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ)
-      (_ : IsStepPath k ζ q) (_ : q k ≤ 1), ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) +
-        isingEntropy (stepPath k ζ q)) ∧
+theorem isingParisiValue_def (V : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ) : isingParisiValue V =
     (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
-      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) ≤
-        ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) : ℝ) : EReal) := by
+      ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)).toReal := rfl
+
+theorem perceptronParisiValue_def (f : ℝ → ℝ) (α : ℝ) :
+    perceptronParisiValue f α = isingParisiValue fun k ζ q => α * stepPathRecursion f 1 k ζ q := rfl
+
+section GeneralFunctional
+
+variable {V W : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ} {c d ε : ℝ}
+
+/-- The two bounds of the infimum in `[-∞, ∞]`. -/
+private theorem iInf_stepPath_bounds
+    (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q) :
+    (c : EReal) ≤ (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
+      ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) ∧
+    (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
+      ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) ≤
+        (V 1 (fun p => p) fun _ => 0 : ℝ) := by
   constructor
   · refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun h => le_iInf fun hq => ?_
-    rw [← add_zero ((α * ∫ y, f y ∂gaussianReal 0 1 : ℝ) : EReal)]
-    refine add_le_add (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left ?_ hα))
-      (isingEntropy_nonneg _)
-    simpa using (stepPathRecursion_mem_Icc_of_integrable hf (T := 1) (by simpa using hi)
-      (by simpa using he) h hq).1
+    rw [← add_zero (c : EReal)]
+    exact add_le_add (EReal.coe_le_coe_iff.2 (hV k ζ q h hq)) (isingEntropy_nonneg _)
   · refine iInf₂_le_of_le 1 (fun p => p) (iInf₂_le_of_le (fun _ => 0) isStepPath_zero
       (iInf_le_of_le zero_le_one (le_of_eq ?_)))
-    rw [stepPathRecursion_zero_path, stepPath_const_zero, isingEntropy_zero, add_zero]
+    rw [stepPath_const_zero, isingEntropy_zero, add_zero]
+
+/-- **The variational value is finite** if the functional is bounded below: it is equal to the
+infimum in `[-∞, ∞]`. -/
+theorem coe_isingParisiValue (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q) :
+    (isingParisiValue V : EReal) =
+      ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
+        ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
+  obtain ⟨h1, h2⟩ := iInf_stepPath_bounds hV
+  exact EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) h2)
+    (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) h1)
+
+/-- The variational value is at most the value of the functional at any step path. -/
+theorem coe_isingParisiValue_le (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q)
+    (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
+    (isingParisiValue V : EReal) ≤ ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
+  rw [coe_isingParisiValue hV]
+  exact iInf₂_le_of_le k ζ (iInf₂_le_of_le q h (iInf_le_of_le hq le_rfl))
+
+/-- **The two bounds of the variational value:** a lower bound of the functional, and its value at
+the path `0`, where the entropy is `0`. -/
+theorem isingParisiValue_mem_Icc (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q) :
+    isingParisiValue V ∈ Icc c (V 1 (fun p => p) fun _ => 0) := by
+  rw [mem_Icc, ← EReal.coe_le_coe_iff, ← EReal.coe_le_coe_iff, coe_isingParisiValue hV]
+  exact iInf_stepPath_bounds hV
+
+/-- **Comparison of two variational values:** if `V(q) ≤ W(q) + ε` for all paths, then the value of
+`V` is at most the value of `W` plus `ε`. -/
+theorem isingParisiValue_le_add (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q)
+    (hW : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → d ≤ W k ζ q)
+    (h : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → V k ζ q ≤ W k ζ q + ε) :
+    isingParisiValue V ≤ isingParisiValue W + ε := by
+  rw [← sub_le_iff_le_add, ← EReal.coe_le_coe_iff, coe_isingParisiValue hW]
+  refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun hq =>
+    le_iInf fun hq1 => ?_
+  have h1 := coe_isingParisiValue_le hV hq hq1
+  calc ((isingParisiValue V - ε : ℝ) : EReal)
+      = ((-ε : ℝ) : EReal) + isingParisiValue V := by
+        rw [← EReal.coe_add]
+        exact congrArg _ (by ring)
+    _ ≤ ((-ε : ℝ) : EReal) + (((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) := by gcongr
+    _ = ((-ε + V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
+        rw [← add_assoc, ← EReal.coe_add]
+    _ ≤ _ := by
+        gcongr
+        linarith [h k ζ q hq hq1]
+
+end GeneralFunctional
+
+/-- The functional of the perceptron is at least `α 𝔼 f(G)`. -/
+private theorem mul_integral_le_mul_stepPathRecursion (hf : Measurable f)
+    (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α) (k : ℕ)
+    (ζ q : ℕ → ℝ) (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
+    α * ∫ y, f y ∂gaussianReal 0 1 ≤ α * stepPathRecursion f 1 k ζ q := by
+  refine mul_le_mul_of_nonneg_left ?_ hα
+  simpa using (stepPathRecursion_mem_Icc_of_integrable hf (T := 1) (by simpa using hi)
+    (by simpa using he) h hq).1
 
 /-- **The variational value is finite** if `f(G)` and `exp f(G)` are integrable: it is equal to the
 infimum in `[-∞, ∞]`. -/
@@ -281,10 +353,17 @@ theorem coe_perceptronParisiValue_of_integrable (hf : Measurable f)
     (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α) :
     (perceptronParisiValue f α : EReal) =
       ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
-        ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-  obtain ⟨h1, h2⟩ := iInf_stepPath_bounds hf hi he hα
-  exact EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) h2)
-    (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) h1)
+        ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
+  coe_isingParisiValue (mul_integral_le_mul_stepPathRecursion hf hi he hα)
+
+/-- The variational value is at most the value of the functional at any step path, if `f(G)` and
+`exp f(G)` are integrable. -/
+theorem perceptronParisiValue_le_stepPathRecursion_add_isingEntropy_of_integrable
+    (hf : Measurable f) (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (h : IsStepPath k ζ q) (hq : q k ≤ 1) : (perceptronParisiValue f α : EReal) ≤
+      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
+  coe_isingParisiValue_le (mul_integral_le_mul_stepPathRecursion hf hi he hα) h hq
 
 /-- **The two bounds of the variational value:** `α 𝔼 f(G) ≤ 𝒫(α) ≤ α log 𝔼 exp f(G)`, if both
 means are finite. -/
@@ -293,9 +372,8 @@ theorem perceptronParisiValue_mem_Icc_of_integrable (hf : Measurable f)
     (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α) :
     perceptronParisiValue f α ∈ Icc (α * ∫ y, f y ∂gaussianReal 0 1)
       (α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1)) := by
-  rw [mem_Icc, ← EReal.coe_le_coe_iff, ← EReal.coe_le_coe_iff,
-    coe_perceptronParisiValue_of_integrable hf hi he hα]
-  exact iInf_stepPath_bounds hf hi he hα
+  rw [← stepPathRecursion_zero_path f]
+  exact isingParisiValue_mem_Icc (mul_integral_le_mul_stepPathRecursion hf hi he hα)
 
 /-- **Comparison of two variational values:** if the values of all paths satisfy
 `V_f(q) ≤ V_g(q) + ε`, then `𝒫_f(α) ≤ 𝒫_g(α) + α ε`. -/
@@ -306,27 +384,11 @@ theorem perceptronParisiValue_le_add_of_integrable {g : ℝ → ℝ} {ε : ℝ} 
     (hge : Integrable (fun y => Real.exp (g y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
     (h : ∀ (k : ℕ) (ζ q : ℕ → ℝ), IsStepPath k ζ q → q k ≤ 1 →
       stepPathRecursion f 1 k ζ q ≤ stepPathRecursion g 1 k ζ q + ε) :
-    perceptronParisiValue f α ≤ perceptronParisiValue g α + α * ε := by
-  rw [← sub_le_iff_le_add, ← EReal.coe_le_coe_iff,
-    coe_perceptronParisiValue_of_integrable hg hgi hge hα]
-  refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun hq =>
-    le_iInf fun hq1 => ?_
-  have h1 : (perceptronParisiValue f α : EReal) ≤
-      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-    rw [coe_perceptronParisiValue_of_integrable hf hfi hfe hα]
-    exact iInf_le_of_le k (iInf_le_of_le ζ (iInf_le_of_le q (iInf₂_le hq hq1)))
-  calc ((perceptronParisiValue f α - α * ε : ℝ) : EReal)
-      = ((-(α * ε) : ℝ) : EReal) + perceptronParisiValue f α := by
-        rw [← EReal.coe_add]
-        exact congrArg _ (by ring)
-    _ ≤ ((-(α * ε) : ℝ) : EReal) + (((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) +
-        isingEntropy (stepPath k ζ q)) := by gcongr
-    _ = ((-(α * ε) + α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) +
-        isingEntropy (stepPath k ζ q) := by rw [← add_assoc, ← EReal.coe_add]
-    _ ≤ _ := by
-        gcongr
-        have := mul_le_mul_of_nonneg_left (h k ζ q hq hq1) hα
-        linarith
+    perceptronParisiValue f α ≤ perceptronParisiValue g α + α * ε :=
+  isingParisiValue_le_add (mul_integral_le_mul_stepPathRecursion hf hfi hfe hα)
+    (mul_integral_le_mul_stepPathRecursion hg hgi hge hα) fun k ζ q hq hq1 => by
+      rw [← mul_add]
+      exact mul_le_mul_of_nonneg_left (h k ζ q hq hq1) hα
 
 /-- A measurable function of linear growth and its exponential are integrable for the Gaussian
 law. -/
@@ -343,6 +405,14 @@ theorem coe_perceptronParisiValue (hf : Measurable f) (hO : f =O[⊤] fun x => 1
         ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
   have h := integrable_and_integrable_exp_of_isBigO hf hO
   coe_perceptronParisiValue_of_integrable hf h.1 h.2 hα
+
+/-- The variational value is at most the value of the functional at any step path. -/
+theorem perceptronParisiValue_le_stepPathRecursion_add_isingEntropy (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α) (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
+    (perceptronParisiValue f α : EReal) ≤
+      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
+  have hi := integrable_and_integrable_exp_of_isBigO hf hO
+  perceptronParisiValue_le_stepPathRecursion_add_isingEntropy_of_integrable hf hi.1 hi.2 hα h hq
 
 /-- **The lower bound by the mean:** `α 𝔼 f(G) ≤ 𝒫(α)`. -/
 theorem mul_integral_le_perceptronParisiValue (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)

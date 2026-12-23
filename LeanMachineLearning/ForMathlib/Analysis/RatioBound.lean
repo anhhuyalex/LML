@@ -57,61 +57,35 @@ theorem sq_div_le_sq_of_one_le {K : Type*} [Field K] [LinearOrder K]
   rw [div_pow]
   exact div_le_self (sq_nonneg x) (one_le_pow₀ hd)
 
-/-- Dividing by a coefficient bounded below by `3/4` costs at most a factor `4/3`. -/
-theorem abs_div_le_four_thirds {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {x D b : K} (hD : 3 / 4 ≤ D) (hx : |x| ≤ b) :
-    |x / D| ≤ 4 / 3 * b :=
-  (abs_div_le_div_of_le_abs (by norm_num) (hD.trans (le_abs_self D)) hx).trans_eq (by ring)
+/-- Dividing by a number at least `A⁻¹` costs at most a factor `A`. -/
+theorem abs_div_le_mul_of_inv_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {x D A b : K} (hA : 0 < A) (hD : A⁻¹ ≤ D) (hx : |x| ≤ b) :
+    |x / D| ≤ A * b :=
+  (abs_div_le_div_of_le_abs (inv_pos.2 hA) (hD.trans (le_abs_self D)) hx).trans_eq (by
+    rw [div_inv_eq_mul, mul_comm])
 
-/-- A contraction coefficient in `[0,r]`, with `r<1`, gives a positive denominator
-and a uniform bound for `a/(1-κ*a)` whenever `a` belongs to `[0,1]`. -/
-theorem one_sub_mul_div_bounds {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {κ a r : K} (hκ0 : 0 ≤ κ) (hκr : κ ≤ r)
-    (ha : a ∈ Set.Icc (0 : K) 1) (hr : r < 1) :
-    1 - r ≤ 1 - κ * a ∧ 0 ≤ a / (1 - κ * a) ∧ a / (1 - κ * a) ≤ 1 / (1 - r) := by
-  have hd : 1 - r ≤ 1 - κ * a := by
-    nlinarith [mul_le_mul_of_nonneg_left ha.2 hκ0]
-  have hp : 0 < 1 - r := by linarith
-  have hD : 0 < 1 - κ * a := hp.trans_le hd
-  refine ⟨hd, div_nonneg ha.1 hD.le, ?_⟩
-  exact (div_le_div_of_nonneg_left ha.1 hp hd).trans
-    (div_le_div_of_nonneg_right ha.2 hp.le)
+/-- Dividing a number of `[0, 1]` by a number at least `A⁻¹` gives a number of `[0, A]`. -/
+theorem div_mem_Icc_of_inv_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a D A : K} (hA : 0 < A) (hD : A⁻¹ ≤ D) (ha : a ∈ Set.Icc (0 : K) 1) :
+    a / D ∈ Set.Icc 0 A :=
+  ⟨div_nonneg ha.1 ((inv_pos.2 hA).le.trans hD), (le_abs_self _).trans
+    ((abs_div_le_mul_of_inv_le hA hD ((abs_of_nonneg ha.1).trans_le ha.2)).trans_eq (mul_one A))⟩
 
-/-- **Talagrand Lemma 1.7.14 (Ratio comparison lemma).**
-If `|A'| ≤ B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`.
-As in the book, `B' > 0` is not assumed: `|A'| ≤ B'` gives `B' ≥ 0`, and when `B' = 0` also
-`A' = 0`, so the left side is `|A / B| ≤ |A|`. Valid in any linearly ordered field. -/
-theorem abs_div_sub_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    {A A' B B' : K} (hA' : |A'| ≤ B') (hB : 1 ≤ B) :
-    |A' / B' - A / B| ≤ |A - A'| + |B - B'| := by
-  have hB_pos : 0 < B := by linarith
-  have hB_ne : B ≠ 0 := hB_pos.ne'
-  rcases ((abs_nonneg A').trans hA').eq_or_lt with hB'0 | hB'
-  · obtain rfl : A' = 0 := abs_nonpos_iff.1 (hB'0 ▸ hA')
-    subst hB'0
-    rw [div_zero, zero_sub, abs_neg, sub_zero, sub_zero, abs_div, abs_of_pos hB_pos]
-    exact (div_le_self (abs_nonneg A) hB).trans (le_add_of_nonneg_right hB_pos.le)
-  have hB'_ne : B' ≠ 0 := hB'.ne'
-  have h_id : A' / B' - A / B = (A' / B') * ((B - B') / B) + (A' - A) / B := by
-    field_simp
-    ring
-  rw [h_id]
-  refine (abs_add_le _ _).trans ?_
-  have h_id2 : |(A' / B') * ((B - B') / B)| = (|A'| / B') * (|B - B'| / B) := by
-    rw [abs_mul, abs_div, abs_div, abs_of_pos hB', abs_of_pos hB_pos]
-  have h_id3 : |(A' - A) / B| = |A' - A| / B := by
-    rw [abs_div, abs_of_pos hB_pos]
-  rw [h_id2, h_id3]
-  have h_ratio : |A'| / B' ≤ 1 := (div_le_one₀ hB').mpr hA'
-  have h_term1 : (|A'| / B') * (|B - B'| / B) ≤ |B - B'| := by
-    calc (|A'| / B') * (|B - B'| / B)
-      _ ≤ 1 * (|B - B'| / B) := mul_le_mul_of_nonneg_right h_ratio (by positivity)
-      _ = |B - B'| / B := one_mul _
-      _ ≤ |B - B'| := div_le_self (abs_nonneg _) hB
-  have h_term2 : |A' - A| / B ≤ |A - A'| := by
-    rw [abs_sub_comm A' A]
-    exact div_le_self (abs_nonneg _) hB
-  linarith
+/-- **Stability of `a / (1 - b a)`.** If `a, a' ∈ [0, 1]` and both denominators are at least `A⁻¹`,
+then `a / (1 - b a)` and `a' / (1 - b' a')` differ by at most `A² (|a - a'| + |b - b'|)`. -/
+theorem abs_div_one_sub_mul_sub_div_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a a' b b' A : K} (hA : 0 < A) (ha : a ∈ Set.Icc (0 : K) 1)
+    (ha' : a' ∈ Set.Icc (0 : K) 1) (hD : A⁻¹ ≤ 1 - b * a) (hD' : A⁻¹ ≤ 1 - b' * a') :
+    |a / (1 - b * a) - a' / (1 - b' * a')| ≤ A ^ 2 * (|a - a'| + |b - b'|) := by
+  have hA' := inv_pos.2 hA
+  have h0 := hA'.trans_le hD
+  have h0' := hA'.trans_le hD'
+  rw [div_sub_div _ _ h0.ne' h0'.ne']
+  refine abs_div_le_mul_of_inv_le (by positivity) (by rw [sq, mul_inv]; gcongr) ?_
+  rw [show a * (1 - b' * a') - (1 - b * a) * a' = (a - a') + a * a' * (b - b') by ring]
+  refine (abs_add_le _ _).trans (add_le_add_right ?_ _)
+  rw [abs_mul, abs_of_nonneg (mul_nonneg ha.1 ha'.1)]
+  exact mul_le_of_le_one_left (abs_nonneg _) ((mul_le_of_le_one_left ha'.1 ha.2).trans ha'.2)
 
 /-- A generalized ratio comparison bound:
 if `0 < B'`, `0 < B` and `|A / B| ≤ C`, then
@@ -139,8 +113,8 @@ theorem abs_div_sub_div_le_of_denom_ge {K : Type*} [Field K] [LinearOrder K]
 
 /-- **Ratio comparison with a nonnegative numerator-controlled quotient.** If `|A'| ≤ B'`, `0 ≤ B`
 and `B' = 0` whenever `B = 0`, then `|A' / B' - A / B| ≤ |(A - A') / B| + |(B - B') / B|`.
-Unlike `abs_div_sub_div_le`, the denominator `B` is only nonnegative (for a Gibbs ratio
-`⟨f'⟩ / ⟨f⟩` of unnormalized integrals, `B = ⟨f⟩` can be any nonnegative number). -/
+Unlike in `abs_div_sub_div_le_abs_sub_add_abs_sub`, the denominator `B` is only nonnegative (for
+a Gibbs ratio `⟨f'⟩ / ⟨f⟩` of unnormalized integrals, `B = ⟨f⟩` can be any nonnegative number). -/
 theorem abs_div_sub_div_le_abs_div_add_abs_div {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {A A' B B' : K} (hB : 0 ≤ B) (hA' : |A'| ≤ B')
     (h0 : B = 0 → B' = 0) :
@@ -168,12 +142,24 @@ theorem abs_div_sub_div_le_abs_div_add_abs_div {K : Type*} [Field K] [LinearOrde
   have := mul_le_of_le_one_left (abs_nonneg ((B - B') / B)) h_ratio
   linarith
 
+/-- **Talagrand Lemma 1.7.14 (Ratio comparison lemma).**
+If `|A'| ≤ B'` and `1 ≤ B`, then `|A' / B' - A / B| ≤ |A - A'| + |B - B'|`.
+As in the book, `B' > 0` is not assumed: `|A'| ≤ B'` gives `B' ≥ 0`, and when `B' = 0` also
+`A' = 0`, so the left side is `|A / B| ≤ |A|`. Valid in any linearly ordered field. -/
+theorem abs_div_sub_div_le_abs_sub_add_abs_sub {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {A A' B B' : K} (hA' : |A'| ≤ B') (hB : 1 ≤ B) :
+    |A' / B' - A / B| ≤ |A - A'| + |B - B'| := by
+  have hB0 : 0 < B := one_pos.trans_le hB
+  refine (abs_div_sub_div_le_abs_div_add_abs_div hB0.le hA' fun h => absurd h hB0.ne').trans ?_
+  rw [abs_div, abs_div, abs_of_pos hB0]
+  exact add_le_add (div_le_self (abs_nonneg _) hB) (div_le_self (abs_nonneg _) hB)
+
 /-- **Ratio comparison for a vector numerator.** If `‖v‖ ≤ c` and `c = 0` whenever `a = 0`
 (`a ≥ 0`), then `‖c⁻¹ • v - a⁻¹ • u‖ ≤ ‖a⁻¹ • (u - v)‖ + |(a - c) / a|`. It is the case `E = ℝ` of
 `abs_div_sub_div_le_abs_div_add_abs_div` for a numerator valued in any real normed space; the
 denominators are real (`⟨f⟩`, as for the Gibbs ratio `⟨f'⟩ / ⟨f⟩` of a vector observable). -/
-theorem norm_inv_smul_sub_inv_smul_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {u v : E} {a c : ℝ} (ha : 0 ≤ a) (hv : ‖v‖ ≤ c) (h0 : a = 0 → c = 0) :
+theorem norm_inv_smul_sub_inv_smul_le_norm_add_abs {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u v : E} {a c : ℝ} (ha : 0 ≤ a) (hv : ‖v‖ ≤ c) (h0 : a = 0 → c = 0) :
     ‖c⁻¹ • v - a⁻¹ • u‖ ≤ ‖a⁻¹ • (u - v)‖ + |(a - c) / a| := by
   rcases ha.eq_or_lt with ha0 | hapos
   · have hc := h0 ha0.symm

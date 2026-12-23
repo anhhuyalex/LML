@@ -30,8 +30,10 @@ The case of energies that are linear in the entries is in `LogPartitionUniversal
 * `ProbabilityTheory.abs_integral_log_integral_exp_sub_le_of_hasDerivAt`: the comparison of two
   families of laws of the entries, for any energy on a finite measure space that has three bounded
   derivatives in every entry.
-* `ProbabilityTheory.abs_integral_log_sum_exp_comp_linear_sub_le`: the case of smooth functions of
-  linear forms.
+* `ProbabilityTheory.abs_integral_log_integral_exp_comp_linear_sub_le`: the case of smooth functions
+  of linear forms, for any space of configurations.
+* `ProbabilityTheory.abs_integral_log_sum_exp_comp_linear_sub_le`: the same for finitely many
+  configurations.
 
 ## References
 
@@ -195,7 +197,133 @@ theorem abs_integral_log_integral_exp_sub_le_of_hasDerivAt {μ ν : K → Measur
 
 end Replacement
 
-variable {S P I : Type*} [Fintype S] [Nonempty S] [Fintype P] [Fintype I]
+variable {T S P I : Type*} [MeasurableSpace T] [Fintype S] [Nonempty S] [Fintype P] [Fintype I]
+
+/-- A function with the derivative bounded by `D` has linear growth. -/
+private theorem abs_le_of_hasDerivAt {u u₁ : ℝ → ℝ} (hu : ∀ t, HasDerivAt u (u₁ t) t) {D : ℝ}
+    (hD : ∀ t, |u₁ t| ≤ D) (t : ℝ) : |u t| ≤ |u 0| + D * |t| := by
+  have h := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun r _ => (hu r).hasDerivWithinAt) (fun r _ => hD r) (Set.mem_univ 0) (Set.mem_univ t)
+  rw [sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at h
+  linarith [abs_sub_abs_le_abs_sub (u t) (u 0)]
+
+/-- The free energy is integrable, because `u` has linear growth and the entries have a mean. -/
+private theorem integrable_log_integral_exp_comp_linear {η : Measure T} [IsFiniteMeasure η]
+    [NeZero η] {κ : P × I → Measure ℝ} [∀ k, IsProbabilityMeasure (κ k)]
+    (hκ : ∀ k, Integrable (fun x => |x| ^ 3) (κ k)) {u u₁ : ℝ → ℝ}
+    (hu : ∀ t, HasDerivAt u (u₁ t) t) {D : ℝ} (hD : ∀ t, |u₁ t| ≤ D) {h : T → ℝ}
+    (hh : Measurable h) {B : ℝ} (hB : ∀ s, |h s| ≤ B) {w : T → I → ℝ} (hwm : Measurable w) {δ : ℝ}
+    (hw : ∀ s i, |w s i| ≤ δ) :
+    Integrable (fun x : P × I → ℝ =>
+      Real.log (∫ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))) ∂η)) (Measure.pi κ) := by
+  have hum : Measurable u :=
+    (continuous_iff_continuousAt.2 fun t => (hu t).continuousAt).measurable
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  have hE : Measurable fun z : (P × I → ℝ) × T =>
+      h z.2 + ∑ p, u (∑ i, w z.2 i * z.1 (p, i)) := by fun_prop
+  have h1 (k : P × I) : Integrable (fun x : P × I → ℝ => |x k|) (Measure.pi κ) := by
+    refine integrable_comp_eval (E := ℝ) (μ := κ) (f := fun x : ℝ => |x|) ?_
+    simpa using integrable_norm_pow_of_le (f := fun x : ℝ => x) aestronglyMeasurable_id
+      (by norm_num : 1 ≤ 3) (hκ k)
+  refine Integrable.mono' (g := fun x => |Real.log (η.real Set.univ)| +
+    (B + ∑ p, (|u 0| + D * ∑ i, δ * |x (p, i)|)))
+    ((integrable_const _).add ((integrable_const _).add
+      (integrable_finsetSum _ fun p _ => (integrable_const _).add ((integrable_finsetSum _
+        fun i _ => (h1 (p, i)).const_mul δ).const_mul D))))
+    hE.exp.stronglyMeasurable.integral_prod_right'.measurable.log.aestronglyMeasurable
+    (ae_of_all _ fun x => ?_)
+  refine sub_le_iff_le_add'.1 ((abs_sub_abs_le_abs_sub _ _).trans
+    (abs_log_integral_exp_sub_log_measureReal_le (hE.comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ fun s => ?_)))
+  refine (abs_add_le _ _).trans (add_le_add (hB s) ((abs_sum_le_sum_abs _ _).trans
+    (sum_le_sum fun p _ => (abs_le_of_hasDerivAt hu hD _).trans ?_)))
+  gcongr
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_right (hw s i) (abs_nonneg _)
+
+omit [Fintype P] in
+/-- The linear form of the vector `p` as a function of the entry `(p, i)`. -/
+private theorem hasDerivAt_linear_update [DecidableEq P] [DecidableEq I] (w : I → ℝ) (k : P × I)
+    (x : P × I → ℝ) (q : P) (t : ℝ) :
+    HasDerivAt (fun y => ∑ j, w j * update x k y (q, j)) (if q = k.1 then w k.2 else 0) t := by
+  have h (j : I) : HasDerivAt (fun y => w j * update x k y (q, j))
+      (w j * if (q, j) = k then 1 else 0) t := by
+    refine HasDerivAt.const_mul _ ?_
+    by_cases hq : (q, j) = k
+    · subst hq; simpa using hasDerivAt_id' t
+    · simpa [update_of_ne hq, hq] using hasDerivAt_const t (x (q, j))
+  refine (HasDerivAt.fun_sum fun j _ => h j).congr_deriv ?_
+  obtain ⟨p, i⟩ := k
+  by_cases hq : q = p <;> simp [hq, Prod.mk.injEq]
+
+/-- **Universality of the free energy for a smooth function of linear forms,** for any finite
+measure `η` on the configurations. Let the energy of `s` be `h s + ∑ p, u (∑ i, w s i * x p i)` with
+independent entries `x p i`, where `h` is bounded, `|w s i| ≤ δ` and `u` has three bounded
+derivatives. If two laws of the entry `(p, i)` have the same first two moments, for all `p` and
+`i`, then the mean free energies differ by at most `L δ ^ 3 / 6` times the sum of all third
+absolute moments, where `L = D₃ + 6 D₁ D₂ + 6 D₁ ^ 3`. -/
+theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFiniteMeasure η]
+    [NeZero η] {μ ν : P × I → Measure ℝ} [∀ k, IsProbabilityMeasure (μ k)]
+    [∀ k, IsProbabilityMeasure (ν k)] (hμ : ∀ k, Integrable (fun x => |x| ^ 3) (μ k))
+    (hν : ∀ k, Integrable (fun x => |x| ^ 3) (ν k)) (h1 : ∀ k, ∫ x, x ∂μ k = ∫ x, x ∂ν k)
+    (h2 : ∀ k, ∫ x, x ^ 2 ∂μ k = ∫ x, x ^ 2 ∂ν k) {u u₁ u₂ u₃ : ℝ → ℝ}
+    (hu : ∀ t, HasDerivAt u (u₁ t) t) (hu₁ : ∀ t, HasDerivAt u₁ (u₂ t) t)
+    (hu₂ : ∀ t, HasDerivAt u₂ (u₃ t) t) {D₁ D₂ D₃ : ℝ}
+    (hD₁ : ∀ t, |u₁ t| ≤ D₁) (hD₂ : ∀ t, |u₂ t| ≤ D₂) (hD₃ : ∀ t, |u₃ t| ≤ D₃) {h : T → ℝ}
+    (hh : Measurable h) {B : ℝ} (hB : ∀ s, |h s| ≤ B) {w : T → I → ℝ} (hwm : Measurable w) {δ : ℝ}
+    (hw : ∀ s i, |w s i| ≤ δ) :
+    |(∫ x, Real.log (∫ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))) ∂η) ∂Measure.pi μ) -
+      ∫ x, Real.log (∫ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))) ∂η) ∂Measure.pi ν| ≤
+      ∑ k, (D₃ + 6 * (D₁ * D₂) + 6 * D₁ ^ 3) / 6 * δ ^ 3 *
+        ((∫ x, |x| ^ 3 ∂μ k) + ∫ x, |x| ^ 3 ∂ν k) := by
+  classical
+  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
+  have hm {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t) : Measurable v :=
+    (continuous_iff_continuousAt.2 fun t => (hv t).continuousAt).measurable
+  have hum := hm hu
+  have hu₃ : Measurable u₃ := by
+    rw [← funext fun t => (hu₂ t).deriv]
+    exact measurable_deriv u₂
+  have hpow (s : T) (i : I) (n : ℕ) {z D : ℝ} (hz : |z| ≤ D) : |w s i ^ n * z| ≤ δ ^ n * D := by
+    have hδ : 0 ≤ δ := (abs_nonneg _).trans (hw s i)
+    rw [abs_mul, abs_pow]
+    exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) (hw s i) n) hz (abs_nonneg _) (by positivity)
+  -- the derivatives in the entry `(p, i)` involve only the term `p`
+  have hder {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t) (n : ℕ) (k : P × I)
+      (x : P × I → ℝ) (s : T) (t : ℝ) :
+      HasDerivAt (fun y => w s k.2 ^ n * v (∑ j, w s j * update x k y (k.1, j)))
+        (w s k.2 ^ (n + 1) * v' (∑ j, w s j * update x k t (k.1, j))) t :=
+    (((hv _).comp t (hasDerivAt_linear_update (w s) k x k.1 t)).const_mul _).congr_deriv (by
+      rw [ite_eq_left rfl]; ring)
+  have hdm {v : ℝ → ℝ} (hv : Measurable v) (n : ℕ) (k : P × I) (x : P × I → ℝ) :
+      Measurable fun s => w s k.2 ^ n * v (∑ i, w s i * x (k.1, i)) := by fun_prop
+  refine (abs_integral_log_integral_exp_sub_le_of_hasDerivAt (η := η) hμ hν h1 h2
+    (H := fun x s => h s + ∑ p, u (∑ i, w s i * x (p, i)))
+    (H₁ := fun k x s => w s k.2 ^ 1 * u₁ (∑ i, w s i * x (k.1, i)))
+    (H₂ := fun k x s => w s k.2 ^ 2 * u₂ (∑ i, w s i * x (k.1, i)))
+    (H₃ := fun k x s => w s k.2 ^ 3 * u₃ (∑ i, w s i * x (k.1, i)))
+    (fun _ => by fun_prop) (hdm (hm hu₁) 1) (hdm (hm hu₂) 2) (hdm hu₃ 3) (fun k x s t => ?_)
+    (hder hu₁ 1) (hder hu₂ 2) (A := fun x => B + ∑ p, (|u 0| + D₁ * ∑ i, δ * |x (p, i)|))
+    (fun x s => ?_) (fun k x s => hpow s k.2 1 (hD₁ _)) (fun k x s => hpow s k.2 2 (hD₂ _))
+    (fun k x s => hpow s k.2 3 (hD₃ _)) (fun s => ?_)).trans_eq ?_
+  · refine ((HasDerivAt.fun_sum fun p _ =>
+      (hu _).comp t (hasDerivAt_linear_update (w s) k x p t)).const_add (h s)).congr_deriv ?_
+    simp [mul_comm]
+  · refine add_le_add ((le_abs_self _).trans (hB s)) (sum_le_sum fun p _ =>
+      (le_abs_self _).trans ((abs_le_of_hasDerivAt hu hD₁ _).trans ?_))
+    gcongr
+    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right (hw s i) (abs_nonneg _)
+  · have hpi (k : P × I) : IsProbabilityMeasure (s.piecewise μ ν k) := by
+      by_cases hk : k ∈ s <;> simp only [hk, piecewise_eq_of_mem, piecewise_eq_of_notMem,
+        not_false_eq_true] <;> infer_instance
+    refine integrable_log_integral_exp_comp_linear (fun k => ?_) hu hD₁ hh hB hwm hw
+    by_cases hk : k ∈ s
+    · simpa only [piecewise_eq_of_mem _ _ _ hk] using hμ k
+    · simpa only [piecewise_eq_of_notMem _ _ _ hk] using hν k
+  · exact sum_congr rfl fun k _ => by ring
 
 /-- **Universality of the free energy for a smooth function of linear forms.** Let the energy of
 `s` be `h s + ∑ p, u (∑ i, w s i * x p i)` with independent entries `x p i`, where `|w s i| ≤ δ` and
@@ -215,93 +343,22 @@ theorem abs_integral_log_sum_exp_comp_linear_sub_le {μ ν : Measure ℝ} [IsPro
         ∂(Measure.pi fun _ : P => Measure.pi fun _ : I => ν)| ≤
       Fintype.card P * Fintype.card I * ((D₃ + 6 * (D₁ * D₂) + 6 * D₁ ^ 3) / 6 * δ ^ 3 *
         ((∫ x, |x| ^ 3 ∂μ) + ∫ x, |x| ^ 3 ∂ν)) := by
-  classical
   let _ : MeasurableSpace S := ⊤
-  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  have huc : Continuous u := continuous_iff_continuousAt.2 fun t => (hu t).continuousAt
-  let f : (P × I → ℝ) → ℝ := fun x =>
-    Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))))
   have hcurry (κ : Measure ℝ) [IsProbabilityMeasure κ] :
       ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x p i)))
         ∂(Measure.pi fun _ : P => Measure.pi fun _ : I => κ) =
-      ∫ x, f x ∂(Measure.pi fun _ : P × I => κ) :=
+      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))))
+        ∂(Measure.pi fun _ : P × I => κ) :=
     (measurePreserving_curry_symm (ι := P) (κ := I) fun _ _ => κ).integral_comp'
-      (g := f)
-  rw [hcurry μ, hcurry ν]
-  -- the free energy is integrable, because `u` has linear growth
-  have hfi (s : Finset (P × I)) :
-      Integrable f (Measure.pi (s.piecewise (fun _ => μ) fun _ => ν)) := by
-    have hpi (k : P × I) : IsProbabilityMeasure (s.piecewise (fun _ => μ) (fun _ => ν) k) := by
-      by_cases hk : k ∈ s <;> simp only [hk, piecewise_eq_of_mem, piecewise_eq_of_notMem,
-        not_false_eq_true] <;> infer_instance
-    have h3 (k : P × I) : Integrable (fun x : P × I → ℝ => x k)
-        (Measure.pi (s.piecewise (fun _ => μ) fun _ => ν)) := by
-      refine integrable_comp_eval (E := ℝ) (μ := s.piecewise (fun _ => μ) fun _ => ν)
-        (f := fun x : ℝ => x) ?_
-      have hk (κ : Measure ℝ) [IsProbabilityMeasure κ] (hκ : Integrable (fun x => |x| ^ 3) κ) :
-          Integrable (fun x : ℝ => x) κ := by
-        refine (integrable_norm_iff aestronglyMeasurable_id).1 ?_
-        simpa using integrable_norm_pow_of_le (f := fun x : ℝ => x) aestronglyMeasurable_id
-          (by norm_num : 1 ≤ 3) hκ
-      by_cases hks : k ∈ s
-      · simpa only [piecewise_eq_of_mem _ _ _ hks] using hk μ hμ
-      · simpa only [piecewise_eq_of_notMem _ _ _ hks] using hk ν hν
-    refine integrable_log_sum_exp fun σ => (integrable_const _).add
-      (integrable_finsetSum _ fun p _ => ?_)
-    have hlin : Integrable (fun x : P × I → ℝ => ∑ i, w σ i * x (p, i))
-        (Measure.pi (s.piecewise (fun _ => μ) fun _ => ν)) :=
-      integrable_finsetSum _ fun i _ => (h3 (p, i)).const_mul _
-    refine ((integrable_const |u 0|).add (hlin.abs.const_mul D₁)).mono'
-      (huc.comp_aestronglyMeasurable hlin.aestronglyMeasurable) (ae_of_all _ fun x => ?_)
-    have hl := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun r _ => (hu r).hasDerivWithinAt) (fun r _ => hD₁ r) (Set.mem_univ 0)
-      (Set.mem_univ (∑ i, w σ i * x (p, i)))
-    rw [sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at hl
-    rw [Real.norm_eq_abs, Pi.add_apply]
-    linarith [abs_sub_abs_le_abs_sub (u (∑ i, w σ i * x (p, i))) (u 0)]
-  have hpow (s : S) (i : I) (n : ℕ) {z D : ℝ} (hz : |z| ≤ D) : |w s i ^ n * z| ≤ δ ^ n * D := by
-    have hδ : 0 ≤ δ := (abs_nonneg _).trans (hw s i)
-    rw [abs_mul, abs_pow]
-    exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) (hw s i) n) hz (abs_nonneg _) (by positivity)
-  -- the linear form of the vector `p` as a function of the entry `(p, i)`
-  have hlin (k : P × I) (x : P × I → ℝ) (s : S) (q : P) (t : ℝ) :
-      HasDerivAt (fun y => ∑ j, w s j * update x k y (q, j))
-        (if q = k.1 then w s k.2 else 0) t := by
-    have h (j : I) : HasDerivAt (fun y => w s j * update x k y (q, j))
-        (w s j * if (q, j) = k then 1 else 0) t := by
-      refine HasDerivAt.const_mul _ ?_
-      by_cases hq : (q, j) = k
-      · subst hq; simpa using hasDerivAt_id' t
-      · simpa [update_of_ne hq, hq] using hasDerivAt_const t (x (q, j))
-    refine (HasDerivAt.fun_sum fun j _ => h j).congr_deriv ?_
-    obtain ⟨p, i⟩ := k
-    by_cases hq : q = p <;> simp [hq, Prod.mk.injEq]
-  -- the derivatives in the entry `(p, i)` involve only the term `p`
-  have hder {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t) (n : ℕ) (k : P × I)
-      (x : P × I → ℝ) (s : S) (t : ℝ) :
-      HasDerivAt (fun y => w s k.2 ^ n * v (∑ j, w s j * update x k y (k.1, j)))
-        (w s k.2 ^ (n + 1) * v' (∑ j, w s j * update x k t (k.1, j))) t :=
-    (((hv _).comp t (hlin k x s k.1 t)).const_mul _).congr_deriv (by rw [ite_eq_left rfl]; ring)
-  have hL := abs_integral_log_integral_exp_sub_le_of_hasDerivAt (η := (Measure.count : Measure S))
+      (g := fun x => Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i)))))
+  have hL := abs_integral_log_integral_exp_comp_linear_sub_le (η := (Measure.count : Measure S))
     (μ := fun _ : P × I => μ) (ν := fun _ => ν) (fun _ => hμ) (fun _ => hν) (fun _ => h1)
-    (fun _ => h2) (H := fun x s => h s + ∑ p, u (∑ i, w s i * x (p, i)))
-    (H₁ := fun k x s => w s k.2 ^ 1 * u₁ (∑ i, w s i * x (k.1, i)))
-    (H₂ := fun k x s => w s k.2 ^ 2 * u₂ (∑ i, w s i * x (k.1, i)))
-    (H₃ := fun k x s => w s k.2 ^ 3 * u₃ (∑ i, w s i * x (k.1, i)))
-    (fun _ => measurable_from_top) (fun _ _ => measurable_from_top)
-    (fun _ _ => measurable_from_top) (fun _ _ => measurable_from_top) (fun k x s t => ?_)
-    (fun k x s t => hder hu₁ 1 k x s t) (fun k x s t => hder hu₂ 2 k x s t)
-    (A := fun x => ∑ s, |h s + ∑ p, u (∑ i, w s i * x (p, i))|) (fun x s =>
-      (le_abs_self _).trans (single_le_sum (f := fun s => |h s + ∑ p, u (∑ i, w s i * x (p, i))|)
-        (fun _ _ => abs_nonneg _) (mem_univ s)))
-    (fun k x s => hpow s k.2 1 (hD₁ _)) (fun k x s => hpow s k.2 2 (hD₂ _))
-    (fun k x s => hpow s k.2 3 (hD₃ _)) (by simpa only [integral_count] using hfi)
-  · simp only [integral_count] at hL
-    refine hL.trans_eq ?_
-    simp only [sum_const, card_univ, Fintype.card_prod, nsmul_eq_mul, Nat.cast_mul]
-    ring
-  · refine ((HasDerivAt.fun_sum fun p _ => (hu _).comp t (hlin k x s p t)).const_add
-      (h s)).congr_deriv ?_
-    simp [mul_comm]
+    (fun _ => h2) hu hu₁ hu₂ hD₁ hD₂ hD₃ (h := h) measurable_from_top (B := ∑ s, |h s|)
+    (fun s => single_le_sum (f := fun s => |h s|) (fun _ _ => abs_nonneg _) (mem_univ s))
+    (w := w) measurable_from_top hw
+  simp only [integral_count] at hL
+  rw [hcurry μ, hcurry ν]
+  refine hL.trans_eq ?_
+  simp only [sum_const, card_univ, Fintype.card_prod, nsmul_eq_mul, Nat.cast_mul]
 
 end ProbabilityTheory

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -18,10 +18,17 @@ The free energy of a system with `n` sites and `m` interactions grows linearly a
 rate. The two increments are needed only for the same pair `(n, m)`, so no comparison of the systems
 at successive steps is necessary.
 
+The same window argument has a converse part. If the lower bound for the sum of the increments is
+also the growth rate, then the lower bound is almost an equality for most `n`, for at least one `m`
+at a bounded distance from the ray.
+
 ## Main results
 
 * `Filter.Eventually.sub_le_inv_mul_of_le_add_mul`: if `P ≤ ΔₙF + α ΔₘF` eventually, then
   `P - ε ≤ F n m / n` eventually, along the pairs with `n → ∞` and `m / n → α`.
+* `Filter.exists_radius_eventually_ncard_le_mul`: if moreover `F n m / n` is asymptotically at most
+  `P`, then `ΔₙF + α ΔₘF < P + η` at some `m` near the ray, for all `n` outside a set of small upper
+  density.
 -/
 
 @[expose] public section
@@ -102,19 +109,25 @@ private theorem intervalIntegrable_comp_floor (u : ℕ → ℝ) (a b : ℝ) :
   exact Nat.floor_le_floor hx.2
 
 /-- If a property of the pairs `(n, m)` holds eventually as `n → ∞` and `m / n → α`, then for all
-large `n` it holds for all integers `m` at a bounded distance from `α n`. -/
+large `n` it holds for all integers `m` at a bounded distance from `x n`, where `x n / n → α`. -/
 private theorem eventually_forall_of_eventually_comap {α : ℝ} {p : ℕ × ℕ → Prop}
     (h : ∀ᶠ q in Filter.comap (fun q : ℕ × ℕ => (q.1, (q.2 : ℝ) / q.1)) (atTop ×ˢ 𝓝 α), p q)
-    (R : ℝ) : ∀ᶠ n : ℕ in atTop, ∀ m : ℕ, |(m : ℝ) - α * n| ≤ R → p (n, m) := by
+    {x : ℕ → ℝ} (hx : Tendsto (fun n : ℕ => x n / n) atTop (𝓝 α)) (R : ℝ) :
+    ∀ᶠ n : ℕ in atTop, ∀ m : ℕ, |(m : ℝ) - x n| ≤ R → p (n, m) := by
   rw [eventually_comap] at h
   obtain ⟨s, hs, t, ht, hst⟩ := mem_prod_iff.1 h
   obtain ⟨δ, hδ, hδt⟩ := Metric.mem_nhds_iff.1 ht
-  filter_upwards [hs, eventually_gt_atTop 0,
-    (tendsto_const_div_atTop_nhds_zero_nat R).eventually (gt_mem_nhds hδ)] with n hn hn0 hnδ m hm
+  filter_upwards [hs, eventually_gt_atTop 0, Metric.tendsto_nhds.1 hx _ (half_pos hδ),
+    (tendsto_const_div_atTop_nhds_zero_nat R).eventually (gt_mem_nhds (half_pos hδ))]
+    with n hn hn0 hnx hnδ m hm
   have hn0' : (0 : ℝ) < n := by exact_mod_cast hn0
   refine hst (mk_mem_prod hn (hδt ?_)) (n, m) rfl
-  rw [Metric.mem_ball, Real.dist_eq, div_sub' hn0'.ne', abs_div, abs_of_pos hn0', mul_comm (n : ℝ)]
-  exact (div_le_div_of_nonneg_right hm hn0'.le).trans_lt hnδ
+  rw [Metric.mem_ball, Real.dist_eq] at *
+  have h1 : |((m : ℝ) - x n) / n| < δ / 2 := by
+    rw [abs_div, abs_of_pos hn0']
+    exact (div_le_div_of_nonneg_right hm hn0'.le).trans_lt hnδ
+  calc |(m : ℝ) / n - α| = |((m : ℝ) - x n) / n + (x n / n - α)| := by congr 1; ring
+    _ < δ := (abs_add_le _ _).trans_lt (by linarith)
 
 /-- **One step of the moving window.** Let `u` and `v` be the values of `F` for `n` and `n + 1`
 sites. If the inequality for the two increments holds at every integer part of the points of the
@@ -147,6 +160,22 @@ private theorem mul_sub_le_integral_floor_sub {u v : ℕ → ℝ} {α P B a K : 
     intervalIntegral.integral_comp_add_right (fun x => u ⌊x⌋₊), add_right_comm _ K α] at h3
   linarith
 
+/-- The mean of `u ⌊x⌋` over the window `x ∈ [a, a + K]` is close to `u m` if `m` is close to
+`a`. -/
+private theorem inv_mul_integral_floor_le {u : ℕ → ℝ} {B a K : ℝ}
+    (hB : ∀ m, |u (m + 1) - u m| ≤ B) (ha : 0 ≤ a) (hK : 0 < K) (m : ℕ) :
+    K⁻¹ * ∫ x in a..a + K, u ⌊x⌋₊ ≤ u m + B * (|(m : ℝ) - a| + (K + 1)) := by
+  rw [inv_mul_le_iff₀ hK]
+  refine (intervalIntegral.integral_mono_on (by linarith) (intervalIntegrable_comp_floor _ _ _)
+    intervalIntegrable_const fun x hx => ?_).trans_eq (by
+      rw [intervalIntegral.integral_const, add_sub_cancel_left, smul_eq_mul])
+  have h1 := abs_comp_floor_sub_le hB (ha.trans hx.1) m.cast_nonneg
+  rw [Nat.floor_natCast] at h1
+  have h2 := abs_sub_le x a m
+  rw [abs_of_nonneg (sub_nonneg.2 hx.1), abs_sub_comm a] at h2
+  linarith [le_abs_self (u ⌊x⌋₊ - u m), mul_le_mul_of_nonneg_left
+    (by linarith [hx.2] : |x - m| + 1 ≤ |(m : ℝ) - a| + (K + 1)) ((abs_nonneg _).trans (hB 0))]
+
 /-- **Growth along a ray from an inequality for the two increments.** Let `F n m` be real numbers
 with increments of size at most `B` in `m`. Let `l` be the filter of the pairs `(n, m)` with
 `n → ∞` and `m / n → α`, where `α ≥ 0`. Assume that eventually along `l`
@@ -171,7 +200,9 @@ theorem Eventually.sub_le_inv_mul_of_le_add_mul {F : ℕ → ℕ → ℝ} {α P 
   have hK0 : 0 < K := (by positivity : 0 ≤ 4 * α * B * (α + 2) / (ε / 4)).trans_lt hK
   let Φ : ℕ → ℝ := fun n => K⁻¹ * ∫ x in α * n..α * n + K, F n ⌊x⌋₊
   have hstep : ∀ᶠ n in atTop, P - ε / 4 ≤ Φ (n + 1) - Φ n := by
-    filter_upwards [eventually_forall_of_eventually_comap (hl ▸ h) (α + K + 1)] with n hn
+    filter_upwards [eventually_forall_of_eventually_comap (hl ▸ h) (x := fun n => α * n)
+      (tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn =>
+        (mul_div_cancel_right₀ α (Nat.cast_ne_zero.2 hn)).symm)) (α + K + 1)] with n hn
     have ha : 0 ≤ α * n := by positivity
     have h1 := mul_sub_le_integral_floor_sub hα (hB n) ha hK0.le fun x hx => hn ⌊x⌋₊ <| by
       have h2 := Nat.floor_le ((by positivity : 0 ≤ α * n + α).trans hx.1)
@@ -197,22 +228,8 @@ theorem Eventually.sub_le_inv_mul_of_le_add_mul {F : ℕ → ℕ → ℝ} {α P 
   filter_upwards [hfst.eventually hG, hfst.eventually (eventually_gt_atTop 0),
     h0.eventually (gt_mem_nhds (show 0 < ε / 4 by positivity))] with p hp hp0 hpe
   have hp0' : (0 : ℝ) < p.1 := by exact_mod_cast hp0
-  have h1 : Φ p.1 ≤ F p.1 p.2 + B * (|(p.2 : ℝ) - α * p.1| + (K + 1)) := by
-    simp only [Φ]
-    rw [inv_mul_le_iff₀ hK0]
-    refine (intervalIntegral.integral_mono_on (by linarith) (intervalIntegrable_comp_floor _ _ _)
-      intervalIntegrable_const
-      fun x hx => ?_).trans_eq (by rw [intervalIntegral.integral_const, add_sub_cancel_left,
-        smul_eq_mul])
-    have h2 := abs_comp_floor_sub_le (hB p.1) ((by positivity : 0 ≤ α * (p.1 : ℝ)).trans hx.1)
-      p.2.cast_nonneg
-    rw [Nat.floor_natCast] at h2
-    have h3 : |x - p.2| ≤ |(p.2 : ℝ) - α * p.1| + K := by
-      have h4 := abs_sub_le x (α * p.1) p.2
-      rw [abs_sub_comm (α * (p.1 : ℝ)), abs_of_nonneg (sub_nonneg.2 hx.1)] at h4
-      linarith [hx.2]
-    linarith [le_abs_self (F p.1 ⌊x⌋₊ - F p.1 p.2),
-      mul_le_mul_of_nonneg_left (add_le_add_left h3 1) hB0]
+  have h1 : Φ p.1 ≤ F p.1 p.2 + B * (|(p.2 : ℝ) - α * p.1| + (K + 1)) :=
+    inv_mul_integral_floor_le (hB p.1) (by positivity) hK0 p.2
   have h2 : (p.1 : ℝ)⁻¹ * |(p.2 : ℝ) - α * p.1| = |(p.2 : ℝ) / p.1 - α| := by
     rw [div_sub' hp0'.ne', abs_div, abs_of_pos hp0', mul_comm (p.1 : ℝ), inv_mul_eq_div]
   have h3 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 hp0'.le)
@@ -221,5 +238,103 @@ theorem Eventually.sub_le_inv_mul_of_le_add_mul {F : ℕ → ℕ → ℝ} {α P 
         B * (K + 1) * (p.1 : ℝ)⁻¹) := by ring
   rw [h4, h2] at h3
   linarith
+
+/-! ### The lower bound is tight for most `n` -/
+
+/-- One step of a window that moves with the speed `y - x`, when the inequality for the two
+increments has another coefficient `α`. -/
+private theorem sub_le_inv_mul_integral_floor_sub {u v : ℕ → ℝ} {α P B x y K : ℝ}
+    (hB : ∀ m, |u (m + 1) - u m| ≤ B) (hx : 0 ≤ x) (hxy : x ≤ y) (hK : 0 < K)
+    (h : ∀ m : ℕ, |(m : ℝ) - x| ≤ y - x + K + 1 → P ≤ v m - u m + α * (u (m + 1) - u m)) :
+    P - (K⁻¹ * (4 * (y - x) * B * (y - x + 2)) + B * |y - x - α|) ≤
+      K⁻¹ * (∫ z in y..y + K, v ⌊z⌋₊) - K⁻¹ * ∫ z in x..x + K, u ⌊z⌋₊ := by
+  have h1 := mul_sub_le_integral_floor_sub (v := v) (P := P - B * |y - x - α|)
+    (sub_nonneg.2 hxy) hB hx hK.le fun z hz => ?_
+  · rw [add_sub_cancel] at h1
+    refine le_of_mul_le_mul_left ?_ hK
+    rw [mul_sub K, mul_sub K, mul_inv_cancel_left₀ hK.ne', mul_inv_cancel_left₀ hK.ne', mul_add K,
+      mul_inv_cancel_left₀ hK.ne']
+    linarith
+  · have h2 := Nat.floor_le (hx.trans (hxy.trans (by linarith [hz.1])) : 0 ≤ z)
+    have h3 := Nat.lt_floor_add_one z
+    have h4 := h ⌊z⌋₊ (abs_le.2 ⟨by linarith [hz.1], by linarith [hz.2]⟩)
+    have h5 := (neg_abs_le ((y - x - α) * (u (⌊z⌋₊ + 1) - u ⌊z⌋₊)))
+    rw [abs_mul] at h5
+    linarith [mul_le_mul_of_nonneg_left (hB ⌊z⌋₊) (abs_nonneg (y - x - α))]
+
+/-- **The lower bound for the increments is tight for most `n`.** Let `F n m` be real numbers with
+increments of size at most `B` in `m`, and let `x` be a nondecreasing sequence with
+`x (n + 1) - x n → α`, for example `x n = α n`. Let
+`D n m = (F (n + 1) m - F n m) + α (F n (m + 1) - F n m)`.
+Assume that `D n m` is asymptotically at least `P` as `n → ∞` and `m / n → α`, and that
+`F n ⌊x n⌋ / n` is asymptotically at most `P`. Then for all `η, δ > 0` there is a radius `R` such
+that the set of all `n` with `D n m ≥ P + η` for every `m` with `|m - x n| ≤ R` has upper density at
+most `δ`.
+
+In the notation of `Filter.Eventually.sub_le_inv_mul_of_le_add_mul`, the increments of the window
+means `Φ n` are at least the mean of `D n` over the window, up to `O(1 / K)`. Their average is at
+most `P`. So the window mean of `D n` is at most `P + O(1 / K)` on average, and Markov's inequality
+applies. -/
+theorem exists_radius_eventually_ncard_le_mul {F : ℕ → ℕ → ℝ} {α P B : ℝ} {l : Filter (ℕ × ℕ)}
+    (hl : l = Filter.comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α))
+    (hB : ∀ n m, |F n (m + 1) - F n m| ≤ B)
+    (h : ∀ ε > 0, ∀ᶠ p in l,
+      P - ε ≤ F (p.1 + 1) p.2 - F p.1 p.2 + α * (F p.1 (p.2 + 1) - F p.1 p.2))
+    {x : ℕ → ℝ} (hx : Monotone x) (hx0 : 0 ≤ x 0)
+    (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α))
+    (hF : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, (n : ℝ)⁻¹ * F n ⌊x n⌋₊ ≤ P + ε)
+    {η δ : ℝ} (hη : 0 < η) (hδ : 0 < δ) :
+    ∃ R : ℝ, ∀ᶠ N : ℕ in atTop, (({n | ∀ m : ℕ, |(m : ℝ) - x n| ≤ R →
+      P + η ≤ F (n + 1) m - F n m + α * (F n (m + 1) - F n m)} ∩ Iio N).ncard : ℝ) ≤ δ * N := by
+  have hxn (n : ℕ) : 0 ≤ x n := hx0.trans (hx n.zero_le)
+  have hκ : 0 < δ * η / 10 := by positivity
+  set κ := δ * η / 10 with hκ'
+  -- the length of the window
+  obtain ⟨K, hK⟩ := NoMaxOrder.exists_gt (max 0 (4 * α * B * (α + 2) / κ))
+  have hK0 : 0 < K := (le_max_left _ _).trans_lt hK
+  have hKκ : K⁻¹ * (4 * α * B * (α + 2)) ≤ κ := by
+    rw [inv_mul_le_iff₀ hK0]
+    exact ((div_lt_iff₀ hκ).1 ((le_max_right _ _).trans_lt hK)).le
+  obtain ⟨Φ, hΦ⟩ : ∃ Φ : ℕ → ℝ, ∀ n, Φ n = K⁻¹ * ∫ z in x n..x n + K, F n ⌊z⌋₊ := ⟨_, fun _ => rfl⟩
+  obtain ⟨E, hE⟩ : ∃ E : ℕ → ℝ, ∀ n, E n = K⁻¹ * (4 * (x (n + 1) - x n) * B *
+    (x (n + 1) - x n + 2)) + B * |x (n + 1) - x n - α| := ⟨_, fun _ => rfl⟩
+  have hElim : Tendsto E atTop (𝓝 (K⁻¹ * (4 * α * B * (α + 2)))) := by
+    have := (((hxα.const_mul 4).mul_const B).mul (hxα.add_const 2)).const_mul K⁻¹ |>.add
+      ((hxα.sub_const α).abs.const_mul B)
+    rw [sub_self, abs_zero, mul_zero, add_zero] at this
+    exact this.congr fun n => (hE n).symm
+  have hstep {P' : ℝ} : ∀ᶠ n in atTop, (∀ m : ℕ, |(m : ℝ) - x n| ≤ α + 1 + K + 1 →
+      P' ≤ F (n + 1) m - F n m + α * (F n (m + 1) - F n m)) →
+        P' - P ≤ Φ (n + 1) - Φ n - P + E n := by
+    filter_upwards [hxα.eventually_le_const (lt_add_one α)] with n hn hm
+    have := sub_le_inv_mul_integral_floor_sub (hB n) (hxn n) (hx n.le_succ) hK0
+      fun m h1 => hm m (h1.trans (by linarith))
+    rw [hΦ, hΦ, hE]
+    linarith
+  refine ⟨α + 1 + K + 1, eventually_ncard_le_mul_of_cesaro_le
+    (u := fun n => Φ (n + 1) - Φ n - P + E n) (c := δ * η / 2) (fun ε hε => ?_) ?_
+    ((hstep (P' := P + η)).mono fun n hn hnA => by simpa using hn hnA) hη
+    (half_lt_self (mul_pos hδ hη))⟩
+  · filter_upwards [hstep (P' := P - ε), eventually_forall_of_eventually_comap (hl ▸ h ε hε)
+      (Tendsto.div_natCast_of_tendsto_sub hxα) (α + 1 + K + 1)] with n h1 h2
+    simpa using h1 h2
+  · have h0 : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * (B * (K + 2) - Φ 0)) atTop (𝓝 0) := by
+      simpa using tendsto_inv_atTop_nhds_zero_nat.mul_const (B * (K + 2) - Φ 0)
+    filter_upwards [(hElim.eventually_le_const (hKκ.trans_lt (lt_add_of_pos_right κ
+      hκ))).inv_mul_sum_range_le_add hκ, hF κ hκ, h0.eventually_le_const hκ,
+      eventually_ne_atTop 0] with N h1 h2 h3 hN
+    have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+    have h5 : |(⌊x N⌋₊ : ℝ) - x N| ≤ 1 :=
+      abs_le.2 ⟨by linarith [Nat.lt_floor_add_one (x N)], by linarith [Nat.floor_le (hxn N)]⟩
+    have h4 : (N : ℝ)⁻¹ * Φ N ≤ (N : ℝ)⁻¹ * (F N ⌊x N⌋₊ + B * (K + 2)) := by
+      rw [hΦ]
+      refine mul_le_mul_of_nonneg_left ((inv_mul_integral_floor_le (hB N) (hxn N) hK0
+        ⌊x N⌋₊).trans ?_) (by positivity)
+      linarith [mul_le_mul_of_nonneg_left h5 ((abs_nonneg _).trans (hB 0 0))]
+    rw [mul_add] at h4
+    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_range_sub, Finset.sum_const,
+      Finset.card_range, nsmul_eq_mul, mul_add, mul_sub, inv_mul_cancel_left₀ hN0, mul_sub]
+    rw [mul_sub] at h3
+    linarith
 
 end Filter

@@ -40,36 +40,38 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
+variable {Θ : Type*} {f : Θ → ℝ → ℝ}
+
 /-- The disorder of the perceptron: the patterns and the tensors of the perturbation. -/
 scoped macro "disorder[" M:term ", " N:term "]" : term =>
   `((Fin $M → Fin $N → ℝ) × (∀ q : ℕ, (Fin (q + 1) → Fin $N) → ℝ))
 
 /-- The energy of `σ` in the perceptron with the patterns `z.1` and the perturbation `z.2`. -/
-local notation "energy[" N ", " f ", " s ", " y ", " σ ", " z "]" =>
-  ∑ a, f patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]
+local notation "energy[" N ", " f ", " τ ", " s ", " y ", " σ ", " z "]" =>
+  ∑ a, f (τ a) patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]
 
 /-- The configuration with the spins `x.1` and one more spin `x.2` at the end. -/
 local notation "snoc[" x "]" => Fin.snoc (α := fun _ => ℤˣ) (Prod.fst x) (Prod.snd x)
 
 /-- The cavity field `N^{-1/2} ∑ a, f'(field a) t a` of the last spin. -/
-local notation "cavity[" N ", " f ", " σ ", " z ", " t "]" =>
-  (√((N : ℕ) : ℝ))⁻¹ * ((fun b => deriv f patternField[N, σ, Prod.fst z b]) ⬝ᵥ t)
+local notation "cavity[" N ", " f ", " τ ", " σ ", " z ", " t "]" =>
+  (√((N : ℕ) : ℝ))⁻¹ * ((fun b => deriv (f (τ b)) patternField[N, σ, Prod.fst z b]) ⬝ᵥ t)
 
 /-- **Two replicas of the perturbed perceptron, with the last spin written separately.** -/
-theorem integral_replicas_perturbedPerceptron_snoc {N M : ℕ} {f : ℝ → ℝ} (hf : Measurable f)
-    (s : ℝ) (y : ℕ → ℝ) (g : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) :
+theorem integral_replicas_perturbedPerceptron_snoc {N M : ℕ} (hf : ∀ θ, Measurable (f θ))
+    (τ : Fin M → Θ) (s : ℝ) (y : ℕ → ℝ) (g : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) :
     ∫ σ, g (σ 0) (σ 1) ∂((patternLaw[M, N + 1].prod tensorField[N + 1]).bind fun z =>
         Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N + 1) → ℤˣ =>
-          energy[N + 1, f, s, y, σ, z]) =
+          energy[N + 1, f, τ, s, y, σ, z]) =
       ∫ z, ∫ σ : Fin 2 → (Fin N → ℤˣ) × ℤˣ, g snoc[σ 0] snoc[σ 1]
-        ∂(Measure.pi fun _ => Measure.count.tilted fun a => energy[N + 1, f, s, y, snoc[a], z])
+        ∂(Measure.pi fun _ => Measure.count.tilted fun a => energy[N + 1, f, τ, s, y, snoc[a], z])
           ∂(patternLaw[M, N + 1].prod tensorField[N + 1]) := by
   have hm : ∀ σ : Fin (N + 1) → ℤˣ, Measurable fun z : disorder[M, N + 1] =>
-      energy[N + 1, f, s, y, σ, z] := by
+      energy[N + 1, f, τ, s, y, σ, z] := by
     simpa only [Nat.cast_add, Nat.cast_one] using
-      measurable_perturbedPerceptron_energy (N := N + 1) hf M s y
+      measurable_perturbedPerceptron_energy (N := N + 1) (fun a => hf (τ a)) s y
   have hG := measurable_count_tilted (fun (z : disorder[M, N + 1]) (σ : Fin (N + 1) → ℤˣ) =>
-        energy[N + 1, f, s, y, σ, z]) hm
+        energy[N + 1, f, τ, s, y, σ, z]) hm
   obtain ⟨C, hC⟩ := (Set.finite_range fun p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ) =>
     ‖g p.1 p.2‖).bddAbove
   refine (Measure.integral_bind_infinitePi_comp (P := patternLaw[M, N + 1].prod tensorField[N + 1])
@@ -91,28 +93,30 @@ theorem integral_replicas_perturbedPerceptron_snoc {N M : ℕ} {f : ℝ → ℝ}
 spins, let `R` be the overlap of the first `N` spins of two replicas and let `z₁`, `z₂` be their
 last spins. The averages of `D(R) z₁ z₂` and of `R D(R)` differ by at most `2 η`, if `η` bounds the
 oscillation of `D` and of `x D(x)` over the distance `2 / (N + 1)` in `[-1, 1]`. -/
-theorem abs_integral_last_spin_mul_sub_le {N M : ℕ} {f : ℝ → ℝ} (hf : Measurable f)
-    (s : ℝ) (y : ℕ → ℝ) {D E : ℝ → ℝ} (hD : Measurable D) {C : ℝ} (hC : ∀ x, |D x| ≤ C)
+theorem abs_integral_last_spin_mul_sub_le {N M : ℕ} (hf : ∀ θ, Measurable (f θ))
+    (τ : Fin M → Θ) (s : ℝ) (y : ℕ → ℝ) {D E : ℝ → ℝ} (hD : Measurable D) {C : ℝ}
+      (hC : ∀ x, |D x| ≤ C)
     (hE : ∀ x ∈ Icc (-1 : ℝ) 1, E x = D x * x) {η : ℝ}
     (hη : ∀ x ∈ Icc (-1 : ℝ) 1, ∀ x' ∈ Icc (-1 : ℝ) 1, |x - x'| ≤ 2 / (N + 1) →
       |D x - D x'| ≤ η ∧ |E x - E x'| ≤ η) :
     |∫ z, ∫ σ : Fin 2 → (Fin N → ℤˣ) × ℤˣ, D overlap[N, (σ 0).1, (σ 1).1] *
           ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)) ∂(Measure.pi fun _ =>
-            Measure.count.tilted fun a => energy[N + 1, f, s, y, snoc[a], z])
+            Measure.count.tilted fun a => energy[N + 1, f, τ, s, y, snoc[a], z])
           ∂(patternLaw[M, N + 1].prod tensorField[N + 1]) -
       ∫ z, ∫ σ : Fin 2 → (Fin N → ℤˣ) × ℤˣ, E overlap[N, (σ 0).1, (σ 1).1]
-          ∂(Measure.pi fun _ => Measure.count.tilted fun a => energy[N + 1, f, s, y, snoc[a], z])
+          ∂(Measure.pi fun _ => Measure.count.tilted fun a => energy[N + 1, f, τ, s, y, snoc[a], z])
           ∂(patternLaw[M, N + 1].prod tensorField[N + 1])| ≤ 2 * η := by
   let H : disorder[M, N + 1] →
-    (Fin (N + 1) → ℤˣ) → ℝ := fun z σ => energy[N + 1, f, s, y, σ, z]
+    (Fin (N + 1) → ℤˣ) → ℝ := fun z σ => energy[N + 1, f, τ, s, y, σ, z]
   have hsym (π : Equiv.Perm (Fin (N + 1))) : IdentDistrib (fun z σ => H z (σ ∘ π)) H
       (patternLaw[M, N + 1].prod tensorField[N + 1])
         (patternLaw[M, N + 1].prod tensorField[N + 1]) := by
     simpa only [H, Nat.cast_add, Nat.cast_one] using
-      identDistrib_perturbedPerceptronEnergy_comp_perm (M := M) (N := N + 1) hf s y π
+      identDistrib_perturbedPerceptronEnergy_comp_perm (M := M) (N := N + 1)
+        (fun a => hf (τ a)) s y π
   set Q := (patternLaw[M, N + 1].prod tensorField[N + 1]).bind fun z =>
     Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N + 1) → ℤˣ =>
-      energy[N + 1, f, s, y, σ, z] with hQ
+      energy[N + 1, f, τ, s, y, σ, z] with hQ
   have : IsProbabilityMeasure Q :=
     Measure.isProbabilityMeasure_bind_infinitePi_count_tilted (hsym 1).aemeasurable_snd
   -- the observables as functions of the replicas in the system with `N + 1` spins
@@ -130,9 +134,9 @@ theorem abs_integral_last_spin_mul_sub_le {N M : ℕ} {f : ℝ → ℝ} (hf : Me
       Fin.snoc_init_self σ
     simp only [e] at h
     rwa [abs_sub_comm]
-  have h₁ := integral_replicas_perturbedPerceptron_snoc (M := M) hf s y fun σ τ =>
+  have h₁ := integral_replicas_perturbedPerceptron_snoc hf τ s y fun σ τ =>
     D (r σ τ) * w σ τ
-  have h₂ := integral_replicas_perturbedPerceptron_snoc (M := M) hf s y fun σ τ => E (r σ τ)
+  have h₂ := integral_replicas_perturbedPerceptron_snoc hf τ s y fun σ τ => E (r σ τ)
   simp only [r, w, Fin.snoc_castSucc, Fin.snoc_last] at h₁ h₂
   rw [← h₁, ← h₂]
   -- the exact identity in the system with `N + 1` spins
@@ -167,31 +171,34 @@ theorem abs_integral_last_spin_mul_sub_le {N M : ℕ} {f : ℝ → ℝ} (hf : Me
 
 /-- **The fresh spin is exchangeable with the old spins in the limit.** -/
 theorem tendsto_integral_cosh_tilt_fresh_spin_sub {ι : Type*} {l : Filter ι} {N M : ι → ℕ}
-    (hN : Tendsto N l atTop) {f : ℝ → ℝ} (hf : Measurable f) {s s' : ι → ℝ} {y : ι → ℕ → ℝ}
+    (hN : Tendsto N l atTop) (hf : ∀ θ, Measurable (f θ)) {τ : ∀ i, Fin (M i) → Θ} {s s' : ι → ℝ}
+      {y : ι → ℕ → ℝ}
     {δ : ι → ℝ} (hδ : Tendsto δ l (𝓝 0))
     (h : ∀ i, ∀ (F : (Fin 2 → (Fin (N i) → ℤˣ) × ℤˣ) → ℝ) (A : ℝ), (∀ σ, |F σ| ≤ A) →
       |∫ z, ∫ σ, F σ ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted
-          fun a : (Fin (N i) → ℤˣ) × ℤˣ => energy[N i + 1, f, s' i, y i, snoc[a], z])
+          fun a : (Fin (N i) → ℤˣ) × ℤˣ => energy[N i + 1, f, τ i, s' i, y i, snoc[a], z])
             ∂(patternLaw[M i, N i + 1].prod tensorField[N i + 1]) -
         ∫ z, ∫ t, ∫ σ, F σ ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted
-          fun a : (Fin (N i) → ℤˣ) × ℤˣ => energy[N i, f, s i, y i, a.1, z] +
-            ((a.2 : ℤ) : ℝ) * cavity[N i, f, a.1, z, t])
+          fun a : (Fin (N i) → ℤˣ) × ℤˣ => energy[N i, f, τ i, s i, y i, a.1, z] +
+            ((a.2 : ℤ) : ℝ) * cavity[N i, f, τ i, a.1, z, t])
               ∂(Measure.pi fun _ : Fin (M i) => gaussianReal 0 1)
                 ∂(patternLaw[M i, N i].prod tensorField[N i])| ≤ A * δ i)
     (D E : ℝ →ᵇ ℝ) (hE : ∀ x ∈ Icc (-1 : ℝ) 1, E x = D x * x) :
-    Tendsto (fun i => (∫ z, ∫ t, (∫ σ, Real.cosh cavity[N i, f, σ, z, t]
-          ∂(Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, s i, y i, σ, z]))⁻¹ ^ 2 *
+    Tendsto (fun i => (∫ z, ∫ t, (∫ σ, Real.cosh cavity[N i, f, τ i, σ, z, t]
+          ∂(Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+            energy[N i, f, τ i, s i, y i, σ, z]))⁻¹ ^ 2 *
         ∫ σ : Fin 2 → Fin (N i) → ℤˣ, D overlap[N i, σ 0, σ 1] *
-          (Real.tanh cavity[N i, f, σ 0, z, t] * Real.tanh cavity[N i, f, σ 1, z, t]) *
-            ∏ k, Real.cosh cavity[N i, f, σ k, z, t] ∂(Measure.pi fun _ =>
-              Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, s i, y i, σ, z])
+          (Real.tanh cavity[N i, f, τ i, σ 0, z, t] * Real.tanh cavity[N i, f, τ i, σ 1, z, t]) *
+            ∏ k, Real.cosh cavity[N i, f, τ i, σ k, z, t] ∂(Measure.pi fun _ =>
+              Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])
           ∂(Measure.pi fun _ : Fin (M i) => gaussianReal 0 1)
             ∂(patternLaw[M i, N i].prod tensorField[N i])) -
-      ∫ z, ∫ t, (∫ σ, Real.cosh cavity[N i, f, σ, z, t]
-          ∂(Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, s i, y i, σ, z]))⁻¹ ^ 2 *
+      ∫ z, ∫ t, (∫ σ, Real.cosh cavity[N i, f, τ i, σ, z, t]
+          ∂(Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+            energy[N i, f, τ i, s i, y i, σ, z]))⁻¹ ^ 2 *
         ∫ σ : Fin 2 → Fin (N i) → ℤˣ, E overlap[N i, σ 0, σ 1] *
-            ∏ k, Real.cosh cavity[N i, f, σ k, z, t] ∂(Measure.pi fun _ =>
-              Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, s i, y i, σ, z])
+            ∏ k, Real.cosh cavity[N i, f, τ i, σ k, z, t] ∂(Measure.pi fun _ =>
+              Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])
           ∂(Measure.pi fun _ : Fin (M i) => gaussianReal 0 1)
             ∂(patternLaw[M i, N i].prod tensorField[N i])) l (𝓝 0) := by
   have hDb (x : ℝ) : |D x| ≤ ‖D‖ := D.norm_coe_le_norm x
@@ -216,19 +223,19 @@ theorem tendsto_integral_cosh_tilt_fresh_spin_sub {ι : Type*} {l : Filter ι} {
       rw [abs_mul, hw, mul_one]
       exact hDb _
   have hF₂ := h i (fun σ => E overlap[N i, (σ 0).1, (σ 1).1]) ‖E‖ fun σ => hEb _
-  have hsys := abs_integral_last_spin_mul_sub_le (N := N i) (M := M i) hf (s' i) (y i)
+  have hsys := abs_integral_last_spin_mul_sub_le hf (τ i) (s' i) (y i)
     D.continuous.measurable hDb hE (η := ε / 8) fun x hx x' hx' hxx => by
       have hxx' := hxx.trans_lt hi
       exact ⟨(h₁ x hx x' hx' (hxx'.trans_le (min_le_left _ _))).le,
         (h₂ x hx x' hx' (hxx'.trans_le (min_le_right _ _))).le⟩
   have e₁ (z : disorder[M i, N i])
       (t : Fin (M i) → ℝ) := integral_pi_count_tilted_units_mul
-    (fun σ : Fin (N i) → ℤˣ => energy[N i, f, s i, y i, σ, z])
-    (fun σ => cavity[N i, f, σ, z, t]) fun σ τ => D overlap[N i, σ, τ]
+    (fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])
+    (fun σ => cavity[N i, f, τ i, σ, z, t]) fun σ τ => D overlap[N i, σ, τ]
   have e₂ (z : disorder[M i, N i])
       (t : Fin (M i) → ℝ) := integral_pi_count_tilted_units
-    (fun σ : Fin (N i) → ℤˣ => energy[N i, f, s i, y i, σ, z])
-    (fun σ => cavity[N i, f, σ, z, t]) fun σ τ => E overlap[N i, σ, τ]
+    (fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z])
+    (fun σ => cavity[N i, f, τ i, σ, z, t]) fun σ τ => E overlap[N i, σ, τ]
   simp only [e₁] at hF₁
   simp only [e₂] at hF₂
   rw [abs_sub_comm] at hF₁

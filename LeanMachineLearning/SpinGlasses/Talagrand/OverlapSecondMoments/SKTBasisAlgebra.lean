@@ -29,9 +29,9 @@ The algebra and elementary Gaussian-integral facts behind Propositions 1.8.7-1.8
   `integral_pi_replace_replica`);
 * the coefficients of `ν(T²)`, `A²`, `B²` in Eq. (1.264) (`sk_t_coeff_T_sq`, `sk_t_coeff_B_sq`).
 
-The denominator bound `1 - β²(1 - 4q + 3q̂) ≥ 3/4` of Propositions 1.8.10 and 1.8.11 is
-`three_quarters_le_one_sub_sq_mul` (`SKSecondMoment.lean`) with `α = 1 - 4q + 3q̂ ≤ 1`, which uses
-`0 ≤ q` and `q̂ ≤ q` (`qhat_le_of_fixedPoint` in `SKModel/FixedPoint.lean`).
+The denominator bound `1 - β²(1 - 4q + 3q̂) ≥ 3/4` of Propositions 1.8.10 and 1.8.11 follows from
+`1 - 4q + 3q̂ ≤ 1`, which uses `0 ≤ q` and `q̂ ≤ q` (`qhat_le_of_fixedPoint` in
+`SKModel/FixedPoint.lean`).
 
 The decomposition (1.246), `R_{ℓℓ'} - q = T_{ℓℓ'} + T_ℓ + T_ℓ' + T`, is the ForMathlib identity
 `dotProduct_centering` with the scalar `N⁻¹`.

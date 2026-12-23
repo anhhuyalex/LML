@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MultinomialEntropy
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermodularCopies
 public import LeanMachineLearning.ForMathlib.Data.Nat.Choose.MultinomialWords
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
@@ -85,11 +86,6 @@ namespace Finset
 
 variable {ι : Type*} [DecidableEq ι] {N : Finset ι}
 
-private theorem tendsto_floor_natCast_mul_div {x : ℝ} (hx : 0 ≤ x) :
-    Tendsto (fun M : ℕ => (⌊(M : ℝ) * x⌋₊ : ℝ) / M) atTop (𝓝 x) :=
-  ((tendsto_nat_floor_mul_div_atTop hx).comp tendsto_natCast_atTop_atTop).congr fun M => by
-    rw [Function.comp_apply, mul_comm]
-
 /-- A subset of `N` has at least two elements, or is a singleton, or is empty. -/
 private theorem ite_two_le_card_add_sum_singleton_add_empty {G : Type*} [AddCommMonoid G]
     (g : Finset ι → G) {t : Finset ι} (ht : t ⊆ N) :
@@ -154,7 +150,7 @@ private theorem exists_tables (N : Finset ι) (b : Finset ι → ℝ) (p : ι �
       (𝓝 (if 2 ≤ #t then b t else 0)) := fun t ht => by
     simp only [hhigh]
     split_ifs
-    exacts [tendsto_floor_natCast_mul_div (hb0 t ht).le, by simp]
+    exacts [tendsto_natFloor_natCast_mul_div (hb0 t ht).le, by simp]
   -- the singletons carry what the large sets leave of the marginals
   have hsinglelim' : ∀ i ∈ N, Tendsto (fun M : ℕ => (⌊(M : ℝ) * p i⌋₊ : ℝ) / M -
       ∑ t ∈ N.powerset with i ∈ t, (high M t : ℝ) / M) atTop (𝓝 (b {i})) := fun i hi => by
@@ -163,7 +159,7 @@ private theorem exists_tables (N : Finset ι) (b : Finset ι → ℝ) (p : ι �
         (fun t => if 2 ≤ #t then b t else 0) (fun j => b {j}) (b ∅) hi |>.symm.trans
         (sum_congr rfl fun t ht => ite_two_le_card_add_sum_singleton_add_empty b
           (mem_powerset.1 (mem_filter.1 ht).1)), add_sub_cancel_left]
-    exact hmarg ▸ (tendsto_floor_natCast_mul_div (hp i hi)).sub (tendsto_finsetSum _ fun t ht =>
+    exact hmarg ▸ (tendsto_natFloor_natCast_mul_div (hp i hi)).sub (tendsto_finsetSum _ fun t ht =>
       hhighlim t (mem_powerset.1 (mem_filter.1 ht).1))
   have hsingle_ok : ∀ᶠ M in atTop, ∀ i ∈ N,
       ∑ t ∈ N.powerset with i ∈ t, high M t ≤ ⌊(M : ℝ) * p i⌋₊ := by
@@ -488,7 +484,7 @@ theorem bethe_le_log_sum_prod (b : A → Finset ι → ℝ) (p : ι → ℝ)
     Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) (hp i).2.le)
   have hlim := (tendsto_finsetSum univ fun i (_ : i ∈ univ) =>
       (Nat.tendsto_log_choose_div tendsto_id (fun M => hmle M i)
-        (tendsto_floor_natCast_mul_div (hp i).1.le)).const_mul (1 - (#{a | i ∈ N a} : ℝ))).add
+        (tendsto_natFloor_natCast_mul_div (hp i).1.le)).const_mul (1 - (#{a | i ∈ N a} : ℝ))).add
     (tendsto_finsetSum univ fun a (_ : a ∈ univ) =>
       (tendsto_log_multinomial_div (fun t ht => hb0 a t (mem_powerset.1 ht))
           ((hn a).mono fun M h => h.1) fun t ht => hnlim a t (mem_powerset.1 ht)).add

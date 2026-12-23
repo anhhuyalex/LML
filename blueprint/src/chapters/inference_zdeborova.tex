@@ -1775,7 +1775,7 @@ Cauchy--Schwarz bound of the covariance and $\int W\ge a$.
 
 \begin{theorem}[Appendix~1.C, Theorem~5: the mean-field equation for one spin]\label{thm:inference-zk:cavity-tanh-estimate}
   \lean{abs_sinh_sub_sinh_le_cosh_mul, abs_cosh_sub_cosh_le_sinh_mul,
-        abs_div_sub_div_le_of_one_le, MeasureTheory.integral_abs_sub_integral_le_sqrt_variance,
+        abs_div_sub_div_le_of_one_le, TauCeti.integral_abs_sub_integral_le_sqrt_variance,
         MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_le,
         MeasureTheory.integral_sinh_div_integral_cosh_sub_tanh_eq,
         MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_integral_le,
@@ -2459,7 +2459,7 @@ Take the supremum over $m$ and divide by $\beta$.
   \lean{MeasureTheory.integral_pos_of_odd,
         MeasureTheory.Measure.neg_map_add_restrict_le_of_antitoneOn,
         MeasureTheory.Measure.map_add_Iio_lt_map_add_Ioi,
-        MeasureTheory.measure_Ici_zero_eq_inv_two,
+        MeasureTheory.Measure.measure_Ici_zero_eq_inv_two,
         ProbabilityTheory.zero_mem_support_gaussianReal,
         ProbabilityTheory.neg_map_add_gaussianReal_restrict_le,
         SpinGlasses.hasDerivAt_integral_tanh_mul_add,
@@ -2524,10 +2524,10 @@ In the cases (2) and (3) the potential $\Phi_{\mathrm{RS}}(\cdot;\beta)$ is even
         LipschitzWith.hasDerivAt_integral_comp_add,
         ProbabilityTheory.hasDerivAt_integral_abs_add,
         ProbabilityTheory.integral_sign_add_eq,
-        ProbabilityTheory.hasDerivAt_cdf_withDensity,
-        ProbabilityTheory.hasDerivAt_cdf_gaussianReal,
+        TauCeti.Probability.hasDerivAt_cdf_of_eq_withDensity,
+        TauCeti.Probability.hasDerivAt_cdf_gaussianReal,
         ProbabilityTheory.strictConvexOn_cdf_gaussianReal,
-        ProbabilityTheory.measure_singleton_eq_zero_of_continuousAt_cdf,
+        MeasureTheory.Measure.continuousAt_cdf_iff,
         IsCompact.tendsto_nhds_of_tendsto_comp}
   \leanok
 \begin{enumerate}
@@ -2804,23 +2804,20 @@ equal, and the factor $\frac12$ cancels the $2$ of Step~2.
         ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_rademacher,
         ProbabilityTheory.tendsto_integral_comp_inv_sqrt_mul_sum_rademacher,
         ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv_of_bounded,
-        ProbabilityTheory.abs_inv_one_add_sq_sub_le,
-        ProbabilityTheory.hasDerivAt_mul_arctan_div,
-        ProbabilityTheory.lipschitzWith_deriv_mul_arctan_div,
-        ProbabilityTheory.tendsto_mul_arctan_div,
-        ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv}
+        ProbabilityTheory.memLp_and_variance_le_integral_sq_deriv_gaussianReal}
   \leanok
-  \uses{prop:inference-zk:rademacher-variance}
+  \uses{prop:inference-zk:rademacher-variance, cor:sg-tal:st-gaussian-poincare}
 \zksource{Chapter 2, Section~2.4, Exercise~2.1 (5), Theorem~9}
-Let $f:\mathbb R\to\mathbb R$ be differentiable with $f'$ bounded and Lipschitz (so $f$ may grow linearly), and let
-$X\sim\mathcal N(0,1)$. Then
+Let $f:\mathbb R\to\mathbb R$ be locally Lipschitz, let $X\sim\mathcal N(0,1)$, and assume that $\mathbb E f'(X)^2<\infty$.
+Here $f'$ exists almost everywhere. Then $f(X)$ is square integrable and
 \[
 \operatorname{Var}f(X)\le\mathbb E\,f'(X)^2 .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (one sequence of signs).} Let $\omega_1,\omega_2,\dots$ be i.i.d. Rademacher signs on the product space, and
+\emph{Step 1 (one sequence of signs).} In Steps~1--3 let $f$ be bounded and differentiable, with $f'$ bounded and
+Lipschitz. Let $\omega_1,\omega_2,\dots$ be i.i.d. Rademacher signs on the product space, and
 $Z_n=n^{-1/2}\sum_{k<n}\omega_k$. The law of the first $n$ signs is the product law, so the Rademacher bound
 (Proposition~\ref{prop:inference-zk:rademacher-variance}) with $a=h=(m+1)^{-1/2}$ gives
 \[
@@ -2835,12 +2832,10 @@ Since $(m+1)/4=1/(4h^2)$, Step~1 becomes $\operatorname{Var}f(Z_{m+1})\le\mathbb
 \emph{Step 3 (central limit theorem).} The signs have mean $0$ and variance $1$, so $Z_n\to\mathcal N(0,1)$ in distribution.
 Applying this to the bounded continuous functions $f$, $f^2$ and $(f')^2$ gives
 $\operatorname{Var}f(Z_{m+1})=\mathbb Ef(Z_{m+1})^2-(\mathbb Ef(Z_{m+1}))^2\to\operatorname{Var}f(X)$ and
-$\mathbb E f'(Z_{m+1})^2\to\mathbb E f'(X)^2$, while $h\to0$. Passing to the limit in Step~2 proves the claim when $f$ is bounded.
-\emph{Step 4 (truncation).} For general $f$ put $f_R=R\arctan(f/R)$. It is bounded by $R\pi/2$ and $|f_R|\le|f|$, and
-$f_R'=(1+(f/R)^2)^{-1}f'$ satisfies $|f_R'|\le M$ and is Lipschitz with constant $L+M^2/R$, because $u\mapsto(1+u^2)^{-1}$ is
-$1$-Lipschitz and $f/R$ is $M/R$-Lipschitz. Step~3 applies to $f_R$. As $R\to\infty$, $f_R\to f$ and $f_R'\to f'$ pointwise,
-and $|f|\le|f(0)|+M|x|$ is square integrable for the Gaussian, so dominated convergence gives
-$\operatorname{Var}f_R(X)\to\operatorname{Var}f(X)$ and $\mathbb E f_R'(X)^2\to\mathbb E f'(X)^2$.
+$\mathbb E f'(Z_{m+1})^2\to\mathbb E f'(X)^2$, while $h\to0$. Passing to the limit in Step~2 proves the claim for these $f$.
+\emph{Step 4 (general $f$).} For a locally Lipschitz $f$ the inequality is the one-dimensional case of
+Corollary~\ref{cor:sg-tal:st-gaussian-poincare}. This step does not use Steps~1--3, which are the
+argument of the exercise and need $f$ bounded and $f'$ bounded and Lipschitz.
 \end{proof}
 
 \begin{proposition}[One added spin; Exercise~2.2, item 1]\label{prop:inference-zk:one-added-spin}
@@ -3303,7 +3298,7 @@ measures have mass one; this reduces $g$ to $g\varphi$.
         MeasureTheory.norm_integral_sub_integral_le_of_resolventTransform,
         MeasureTheory.tendsto_integral_norm_integral_sub_of_resolventTransform,
         MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform,
-        Matrix.IsHermitian.trace_aeval, measurable_apply_of_antitone_of_measurable_card,
+        Matrix.IsHermitian.trace_aeval,
         Matrix.IsHermitian.measurable_eigenvalues₀, Matrix.IsHermitian.measurable_eigenvalues}
   \leanok
 \zksource{Chapter 3, Section~3.1, reading the spectrum off the Stieltjes transform}
@@ -3325,9 +3320,8 @@ width $\varepsilon$, and by Fubini $\int f(x)\,\frac1\pi\operatorname{Im}S_\nu(x
 is small in mean by dominated convergence, since $|S_\nu(z)|\le1/\operatorname{Im}z$.
 \emph{Step 4 (tightness).} Lemma~\ref{lem:inference-zk:vague-convergence} removes the compact support. The converse
 of the equivalence is that $x\mapsto(x-z)^{-1}$ is bounded and continuous.
-\emph{Step 5 (measurability).} $\sum_ip(\lambda_i)=\operatorname{Tr}p(A)$ for polynomials $p$, so linear statistics of
-continuous functions are measurable by Weierstrass approximation, and hence so is the number of eigenvalues above $t$. The
-$k$-th largest eigenvalue exceeds $t$ exactly when more than $k$ eigenvalues do.
+\emph{Step 5 (measurability).} By Weyl's inequality each sorted eigenvalue is a continuous function on the set of Hermitian
+matrices, hence it is measurable, and so is its composition with a measurable random Hermitian matrix.
 \end{proof}
 
 \subsection*{3.2 The replica computation for the Wigner matrix}\label{sec:inference-zk:replica-wigner}
@@ -5403,7 +5397,7 @@ limit theorem.
 \end{proof}
 
 \begin{theorem}[Sparse random graphs are locally tree-like]\label{thm:inference-zk:locally-tree-like}
-  \lean{SimpleGraph.Reachable.exists_adj_dist_add_one_eq, SimpleGraph.exists_finset_of_not_isTree_induce_edist,
+  \lean{SimpleGraph.exists_adj_dist_add_one_eq, SimpleGraph.exists_finset_of_not_isTree_induce_edist,
         SimpleGraph.measureReal_not_isTree_ball_le, SimpleGraph.eventually_forall_measureReal_not_isTree_ball_lt,
         SimpleGraph.binomialRandom_real_not_isTree_ball_le, SimpleGraph.tendsto_binomialRandom_not_isTree_ball}
   \leanok
@@ -5430,7 +5424,7 @@ and each term is $O(q_n)$ since $\binom{|V_n|-1}j q_n^j$ is bounded. For $G(n+1,
 
 \begin{remark}[The excess degree of a Poisson graph]\label{rem:inference-zk:excess-degree}
   \lean{ProbabilityTheory.lintegral_mul_poissonMeasure, ProbabilityTheory.integral_smul_poissonMeasure,
-        ProbabilityTheory.withDensity_natCast_poissonMeasure}
+        TauCeti.Probability.withDensity_natCast_poissonMeasure}
   \leanok
 \zksource{Chapter 4, Section~4.3.2; Exercise~4.1}
 For a degree law $P$ of mean $c$, the excess degree law $P_{\rm e}(k)=(k+1)P(k+1)/c$ is characterized by
@@ -5636,7 +5630,7 @@ $\big(1-\frac{M-k}{L-k}\big)^{K-k}$, and both tend to $e^{-r}$ because $(1+g)^s\
 
 \begin{theorem}[Exercise 4.1 (2)--(3): the end of a random link]\label{thm:inference-zk:ex41-excess}
   \lean{SimpleGraph.real_uniformOn_dart_fst_mem, SimpleGraph.real_uniformOn_dart_degree_fst,
-        ProbabilityTheory.withDensity_natCast_poissonMeasure}
+        TauCeti.Probability.withDensity_natCast_poissonMeasure}
   \leanok
 \zksource{Chapter 4, Exercise~4.1, (4.11)--(4.13)}
 Choose an oriented edge of a finite graph uniformly and look at its first end. It lies in the set $S$ of vertices with
@@ -6274,7 +6268,7 @@ $G(n,p_n)$ to $G(n,M_n)$ is Theorem~\ref{thm:inference-zk:fixed-edges}.
 \end{remark}
 
 \begin{theorem}[From independent edges to a fixed number of edges]\label{thm:inference-zk:fixed-edges}
-  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le, SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le, SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div, ProbabilityTheory.integral_uniformOn_coe_finset}
+  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le, SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le, SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div, Finset.integral_uniformOn_finset}
   \leanok
 \zksource{Chapter 4, Section~4.3.1}
 Let $F_n$ be a function of graphs on $n$ vertices which changes by at most $L$ when an edge is added, and let

@@ -162,7 +162,6 @@ theorem IsQuantilePath.tendsto_integral_abs_sub {ι : Type*} {l : Filter ι}
     (hp : ∀ i, IsQuantilePath (Γ i : Measure (ℕ → ℕ → ℝ)) (p i))
     (hp' : IsQuantilePath (Γ' : Measure (ℕ → ℕ → ℝ)) p') :
     Tendsto (fun i => ∫ u in Ioo (0 : ℝ) 1, |p i u - p' u|) l (𝓝 0) :=
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   tendsto_integral_abs_sub_of_tendsto_map (fun i => (hp i).aemeasurable) hp'.aemeasurable
     (ae_restrict_mem measurableSet_Ioo) (fun i => (hp i).isMonotonePath.monotoneOn)
     hp'.isMonotonePath.monotoneOn (fun i => (hp i).isMonotonePath.mem_Icc)
@@ -182,6 +181,24 @@ theorem IsQuantilePath.ae_tendsto {ι : Type*} [Countable ι] {l : Filter ι}
     (ν' := Γ'.map fun R => R 0 1) (fun i => (hp i).map_eq.symm) hp'.map_eq.symm
     (IsQuantilePath.tendsto_map hΓ)
 
+/-- **The law of the step path of a cascade** gives the mass `ζ p - ζ (p - 1)` to the point
+`q p`. -/
+theorem map_stepPath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r)) (hq : MonotoneOn q (Iic r))
+    (hq0 : q 0 = 0) : (volume.restrict (Ioo (0 : ℝ) 1)).map
+        (stepPath (r + 1) cascadePartition[r, ζ] fun i => q (i - 1)) =
+      Measure.sum fun p : Fin (r + 1) => ENNReal.ofReal
+        ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+          Measure.dirac (q p) := by
+  set w : ℕ → ℝ := cascadePartition[r, ζ] with hw
+  rw [(isStepPath_cascade hζ0 hζ1 hmono hq hq0).map_stepPath, Measure.sum_fintype,
+    ← Fin.sum_univ_eq_sum_range (fun i => ENNReal.ofReal (w (i + 1) - w i) •
+      Measure.dirac (q (i + 1 - 1)))]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hi : i.val ≤ r := Nat.lt_succ_iff.1 i.isLt
+  simp only [hw, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
+    Nat.add_sub_cancel, Nat.succ_le_iff, hi, ite_true]
+
 /-- The step path of a cascade is the quantile path of the law of its overlaps. -/
 theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
     (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r)) (hq : MonotoneOn q (Iic r))
@@ -190,17 +207,9 @@ theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r,
       ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
         Measure.dirac (q p)) :
     IsQuantilePath Γ (stepPath (r + 1)
-      cascadePartition[r, ζ] fun i => q (i - 1)) := by
-  have h := isStepPath_cascade hζ0 hζ1 hmono hq hq0
-  set w : ℕ → ℝ := cascadePartition[r, ζ] with hw
-  refine ⟨h.isMonotonePath (by simp [hqr]), ?_⟩
-  rw [h01, h.map_stepPath, Measure.sum_fintype, ← Fin.sum_univ_eq_sum_range
-    (fun i => ENNReal.ofReal (w (i + 1) - w i) •
-      Measure.dirac (q (i + 1 - 1)))]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have hi : i.val ≤ r := Nat.lt_succ_iff.1 i.isLt
-  simp only [hw, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
-    Nat.add_sub_cancel, Nat.succ_le_iff, hi, ite_true]
+      cascadePartition[r, ζ] fun i => q (i - 1)) :=
+  ⟨(isStepPath_cascade hζ0 hζ1 hmono hq hq0).isMonotonePath (by simp [hqr]),
+    (map_stepPath_cascade hζ0 hζ1 hmono hq hq0).trans h01.symm⟩
 
 /-- `exists_continuousMap_eq_monotonePathRecursion` for bounded Lipschitz functions. -/
 private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith

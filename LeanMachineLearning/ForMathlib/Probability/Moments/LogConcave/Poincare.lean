@@ -133,8 +133,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {C : Set E} {H : E → ℝ} {κ : ℝ}
 
 private theorem integral_exp_mul_integral_exp_le_one_of_midpoint_gap
-    (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     {U V : E → ℝ} (hUm : AEMeasurable U (μ₀.restrict C)) (hVm : AEMeasurable V (μ₀.restrict C))
@@ -146,7 +145,7 @@ private theorem integral_exp_mul_integral_exp_le_one_of_midpoint_gap
   have : NeZero (μ₀.restrict C) := ⟨mt Measure.restrict_eq_zero.1 hC0⟩
   have hZpos : 0 < Z := integral_exp_pos hZ
   let z := ENNReal.ofReal Z⁻¹
-  have h2 := lintegral_mul_lintegral_le_sq_of_midpoint_gap hC hCm
+  have h2 := lintegral_mul_lintegral_le_sq_of_midpoint_gap hC
     hZ.aemeasurable.ennreal_ofReal hmid (u := fun x => ENNReal.ofReal (Real.exp (U x)))
     (v := fun y => ENNReal.ofReal (Real.exp (V y))) fun x hx y hy => by
       rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
@@ -173,8 +172,7 @@ private theorem integral_exp_mul_integral_exp_le_one_of_midpoint_gap
 
 
 private theorem variance_le_integral_descentSup_sq
-    (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {g : E → ℝ} (hg : LipschitzWith A g)
@@ -212,7 +210,7 @@ private theorem variance_le_integral_descentSup_sq
   have hevent' : ∀ᶠ t : ℝ in 𝓝[>] 0, Var[g; G] ≤ Real.exp (2 * t * B) * ∫ x, k x ∂G := by
     filter_upwards [hevent, (self_mem_nhdsWithin : ∀ᶠ t : ℝ in 𝓝[>] 0, t ∈ Ioi 0)] with t htA ht
     have ht₀ : 0 < t := ht
-    have hprod := integral_exp_mul_integral_exp_le_one_of_midpoint_gap hC hCm hZ hC0 hmid
+    have hprod := integral_exp_mul_integral_exp_le_one_of_midpoint_gap hC hZ hC0 hmid
       ((hg.continuous.measurable.const_mul t).sub (hkm.const_mul (t ^ 2))).aemeasurable
       (hg.continuous.measurable.const_mul t).neg.aemeasurable (fun x _ y _ => by
         simp only [Pi.sub_apply, Pi.neg_apply]
@@ -258,8 +256,7 @@ an essentially bounded Lipschitz function has variance at most `(2 * κ)⁻¹` t
 integral of its squared descending slope. The midpoint gap of `H` on the set is
 at least `κ * ‖(x - y) / 2‖ ^ 2`. -/
 theorem variance_le_integral_limsup_sq_of_midpoint_gap
-    (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {g : E → ℝ} (hg : LipschitzWith A g)
@@ -284,7 +281,7 @@ theorem variance_le_integral_limsup_sq_of_midpoint_gap
     (fun n => ae_of_all _ (hb n)) (ae_of_all _ hlim)
   apply ge_of_tendsto (hi.const_mul (2 * κ)⁻¹)
   exact Eventually.of_forall fun n =>
-    variance_le_integral_descentSup_sq hC hCm hZ hC0 hmid hκ hg hB
+    variance_le_integral_descentSup_sq hC hZ hC0 hmid hκ hg hB
       (show 0 < radius(n) by positivity)
 
 end MeasureTheory

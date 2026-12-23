@@ -119,7 +119,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G_fn (N M : ℕ) (κ h : ℝ) :
         (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) := fun d =>
-      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let ρ_fn (N M : ℕ) (κ h : ℝ) : ℝ :=
       ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G_fn N M κ h d) ∂(P_fn N M)
     let q_fn (N M : ℕ) (κ h : ℝ) : ℝ :=
@@ -324,7 +324,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_near_of_large
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G_fn (N M : ℕ) (κ h : ℝ) :
         (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) := fun d =>
-      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let ρ_fn (N M : ℕ) (κ h : ℝ) : ℝ :=
       ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G_fn N M κ h d) ∂(P_fn N M)
     let q_fn (N M : ℕ) (κ h : ℝ) : ℝ :=

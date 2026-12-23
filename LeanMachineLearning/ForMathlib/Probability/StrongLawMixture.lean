@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.StrongLaw
 
@@ -32,6 +33,11 @@ For an i.i.d. family indexed by a general set
 the family along pairwise disjoint blocks `f i : F → J`
 (`ProbabilityTheory.ae_tendsto_mean_infinitePi_blocks`, and
 `ProbabilityTheory.ae_tendsto_mean_prod_infinitePi_blocks` with a random parameter).
+
+If `M / N → α` and `N → ∞`, then sums of `M` terms divided by `N` converge to `α` times the limit of
+the averages (`ProbabilityTheory.tendsto_sum_range_div_of_tendsto_div`). So the proportions of the
+values of an i.i.d. sequence in a countable space converge for almost every sequence, for all values
+at once (`ProbabilityTheory.ae_forall_tendsto_card_filter_div`).
 -/
 
 @[expose] public section
@@ -72,6 +78,47 @@ theorem ae_tendsto_mean_infinitePi (ν : Measure C) [IsProbabilityMeasure ν] {g
     ∀ᵐ σ ∂(Measure.infinitePi fun _ : ℕ => ν),
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, g (σ i)) atTop (𝓝 (∫ c, g c ∂ν)) := by
   simpa only [smul_eq_mul] using ae_tendsto_inv_smul_sum_infinitePi ν hg hint
+
+/-- **Partial sums of a proportional number of terms.** If the averages of `g` converge to `L`,
+`N → ∞` and `M / N → α`, where `α = 0` is allowed, then the sum of the first `M` terms of `g`,
+divided by `N`, converges to `α L`. -/
+theorem tendsto_sum_range_div_of_tendsto_div {ι : Type*} {l : Filter ι} {g : ℕ → ℝ} {L : ℝ}
+    (hg : Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ j ∈ range n, g j) atTop (𝓝 L)) {N M : ι → ℕ}
+    (hN : Tendsto N l atTop) {α : ℝ} (hα : Tendsto (fun i => (M i : ℝ) / N i) l (𝓝 α)) :
+    Tendsto (fun i => (∑ j ∈ range (M i), g j) / N i) l (𝓝 (α * L)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have he (i : ι) : (∑ j ∈ range (M i), g j) / N i =
+      M i / N i * ((M i : ℝ)⁻¹ * ∑ j ∈ range (M i), g j) := by
+    rcases eq_or_ne (M i) 0 with h | h
+    · simp [h]
+    · field_simp
+  simp only [he]
+  rcases (ge_of_tendsto' hα fun i => by positivity : 0 ≤ α).eq_or_lt with rfl | hpos
+  · obtain ⟨C, hC⟩ := hg.norm.bddAbove_range
+    rw [zero_mul]
+    exact hα.zero_mul_isBoundedUnder_le (isBoundedUnder_of ⟨C, fun i => hC ⟨M i, rfl⟩⟩)
+  · exact hα.mul (hg.comp (hN.atTop_of_tendsto_natCast_div hpos hα))
+
+/-- **The proportions of the types.** For almost every i.i.d. sequence `σ` with the law `ν` on a
+countable space, the number of `b < M` with `σ b = t`, divided by `N`, converges to `α ν {t}` for
+every `t`, along all sequences with `N → ∞` and `M / N → α`. -/
+theorem ae_forall_tendsto_card_filter_div [Countable C] [MeasurableSingletonClass C]
+    [DecidableEq C] (ν : Measure C) [IsProbabilityMeasure ν] {ι : Type*} {l : Filter ι}
+    {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
+    (hα : Tendsto (fun i => (M i : ℝ) / N i) l (𝓝 α)) :
+    ∀ᵐ σ ∂(Measure.infinitePi fun _ : ℕ => ν), ∀ t, Tendsto (fun i =>
+      ((univ.filter fun b : Fin (M i) => σ b = t).card : ℝ) / N i) l (𝓝 (α * ν.real {t})) := by
+  refine ae_all_iff.2 fun t => ?_
+  have hm : Measurable (Set.indicator {t} (1 : C → ℝ)) :=
+    measurable_one.indicator (measurableSet_singleton t)
+  filter_upwards [ae_tendsto_mean_infinitePi ν hm
+    ((integrable_const 1).indicator (measurableSet_singleton t))] with σ hσ
+  rw [integral_indicator_one (measurableSet_singleton t)] at hσ
+  refine (tendsto_sum_range_div_of_tendsto_div hσ hN hα).congr fun i => ?_
+  rw [← Fin.sum_univ_eq_sum_range (fun j => Set.indicator {t} (1 : C → ℝ) (σ j)),
+    Finset.card_filter]
+  simp [Set.indicator_apply]
 
 /-- **From almost every parameter to the product measure.**  Let `e i : B → Y` be measurable and let
 `Ψ` be jointly measurable.  If for almost every `a` the averages `n⁻¹ • ∑_{i<n} Ψ a (e i b)`

@@ -58,8 +58,9 @@ theorem map_inner_eq_of_gram_eq (a : I → E) (b : I → F)
       (stdGaussian F).map (fun y p => inner ℝ (b p) y) :=
   map_eq_of_integral_mul_eq (X := fun p (x : E) => inner ℝ (a p) x)
     (Y := fun p (y : F) => inner ℝ (b p) y) (hasGaussianLaw_inner_family_stdGaussian a)
-    (hasGaussianLaw_inner_family_stdGaussian b) (fun _ => integral_inner_stdGaussian _)
-    (fun _ => integral_inner_stdGaussian _) fun p q => by
+    (hasGaussianLaw_inner_family_stdGaussian b)
+    (fun _ => integral_strongDual_stdGaussian (innerSL ℝ _))
+    (fun _ => integral_strongDual_stdGaussian (innerSL ℝ _)) fun p q => by
       rw [integral_inner_mul_inner_stdGaussian, integral_inner_mul_inner_stdGaussian, h]
 
 /-- **Linear forms of i.i.d. Gaussians with the same Gram matrix have the same law.** -/

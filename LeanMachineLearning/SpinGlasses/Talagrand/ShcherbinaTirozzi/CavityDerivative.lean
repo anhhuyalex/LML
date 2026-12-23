@@ -1225,7 +1225,7 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
       (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     (∫ d, ∫ σ, F σ * (σ a (Fin.last N) * σ b (Fin.last N))
         ∂(Measure.pi fun _ : R => G d) ∂P) =
       ∫ d, ∫ σ, F σ * (((N : ℝ) + 1)⁻¹ * ∑ i, σ a i * σ b i)
@@ -1248,14 +1248,15 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
       (abs_mul_le_mul_prod_one_add_norm_pow (hε i a σ) (hε i b σ))
   refine integral_integral_pi_mul_last_eq_mul_overlap κ h a b F hF
     (fun i d => ?_) (fun i => ?_)
-  · have hconf (x : ℝ^(N + 1)) : -shcherbinaTirozziHamiltonian κ h u d.1 d.2 x ≤
+  · have hconf (x : ℝ^(N + 1)) : -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 x ≤
         0 + (|h| * ∑ j, |d.2 j|) * ‖x‖ - κ * ‖x‖ ^ 2 := by
       have := neg_shcherbinaTirozziCavityHamiltonian_le κ h 0 (r := 0) (rBar := 0) (t := 1)
         le_rfl zero_le_one le_rfl hu0 d.1 d.2 x
       simpa only [shcherbinaTirozziCavityHamiltonian_one, abs_zero, add_zero, zero_add]
         using this
     exact integrable_pi_tilted_of_confining (μ := volume) hκ
-      (measurable_shcherbinaTirozziHamiltonian_apply κ h hum d.1 d.2).neg.aestronglyMeasurable hconf
+      (measurable_shcherbinaTirozziHamiltonian_apply κ h (fun _ => hum)
+        d.1 d.2).neg.aestronglyMeasurable hconf
       (hΦm i).aestronglyMeasurable (fun σ => (Real.norm_eq_abs _).trans_le (hΦb i σ))
   · have hcav := integrable_integral_pi_shcherbinaTirozziCavity (N := N) (M := M) (R := R)
       (h := h) hκ 0 (rBar := 0) le_rfl (t := 1) ⟨zero_le_one, le_rfl⟩ hu0 hu1 hD
@@ -1263,7 +1264,8 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
     simp only [shcherbinaTirozziCavityHamiltonian_one] at hcav
     have hm : Measurable fun d => ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d) :=
       measurable_integral_pi_tilted
-        (measurable_shcherbinaTirozziHamiltonian κ h hum).neg ((hΦm i).comp measurable_snd)
+        (measurable_shcherbinaTirozziHamiltonian κ h (fun _ => hum)).neg
+        ((hΦm i).comp measurable_snd)
     exact (measurePreserving_snd.integrable_comp hm.aestronglyMeasurable).1 hcav
 
 /-- **Continuity on `[0, 1]` of `t ↦ ν_t(f)`** along the cavity path (including both endpoints

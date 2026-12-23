@@ -334,4 +334,16 @@ theorem hasDerivAt_logMeanExp_add_mul [IsProbabilityMeasure μ] (hXm : AEStrongl
     exact mul_le_mul h1 (h2 r hr) (Real.exp_pos _).le ((abs_nonneg _).trans h1)
   · simpa using ((hasDerivAt_id r).mul_const (A ω)).const_add (X ω)
 
+/-- **The log-mean-exponential of a multiple:** the factor also multiplies the weight. -/
+theorem logMeanExp_const_mul {Ω : Type*} [MeasurableSpace Ω]
+    (X : Ω → ℝ) (μ : Measure Ω) [IsProbabilityMeasure μ] (a t : ℝ) :
+    logMeanExp (fun ω => a * X ω) μ t = a * logMeanExp X μ (a * t) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [integral_const_mul]
+  · rw [logMeanExp_of_ne_zero ht, logMeanExp_of_ne_zero (mul_ne_zero ha ht), mul_inv, ← mul_assoc,
+      mul_inv_cancel_left₀ ha]
+    simp only [← mul_assoc, mul_comm t a]
+
 end ProbabilityTheory

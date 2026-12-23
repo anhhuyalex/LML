@@ -23,13 +23,14 @@ namespace SpinGlasses
 
 /-- Talagrand Eq. (1.352): the `m`-th endpoint derivative of the two-site product
 of `s` disjoint spin differences is of order `(N+2)^(-(ceil(s/2)+m)/2)`. -/
-theorem sk_hanen_endpoint_derivative_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s m : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
-      (_ : ∀ u v : Fin s, u ≠ v →
+theorem sk_hanen_endpoint_derivative_bound {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (L : ℝ) (n s m : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qm : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
+      (β * √(((N : ℝ) + 1) / ((N : ℝ) + 2)), h, qm) ∈ Θ → |q - qm| ≤ L / ((N : ℝ) + 2) →
+      ∀ pairMap : Fin s → Fin n × Fin n,
+      (∀ u v : Fin s, u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
       |iteratedDerivWithin m (fun t => skCavityPathMean (N + 1) n β q h t
         (fun σ => (∏ w : Fin s,
           ((σ (pairMap w).1 (Fin.last N).castSucc : ℝ) -
@@ -39,13 +40,15 @@ theorem sk_hanen_endpoint_derivative_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
         K / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
   obtain ⟨T, hT, w, ι, a, b, hι, hab, hw, hiter⟩ := skCavityIterKernel_structure m n
   let n' := skCavityIterReplicaCount m n
-  obtain ⟨C, hC, hbound⟩ := sk_hanen_reduced_overlap_bound β₀ hβ₀ n' s m
-  let K := (β₀ ^ 2) ^ m * 2 ^ s * C * skCavityIterWeightBound m n
+  obtain ⟨C, hC, hbound⟩ := sk_hanen_reduced_overlap_bound hΘ L n' s m
+  obtain ⟨A, hA1, hAb⟩ := hΘ.exists_bound
+  have hA0 : 0 ≤ A := zero_le_one.trans hA1
+  let K := A ^ m * 2 ^ s * C * skCavityIterWeightBound m n
   refine ⟨K + 1, ?_, ?_⟩
   · have hK : 0 ≤ K := mul_nonneg (by positivity) (skCavityIterWeightBound_nonneg m n)
     linarith
-  intro β h q hfix hβ N pairMap hdisj
-  have hq := fixedPoint_mem_Icc hfix
+  intro β h q qm hx N hxm hqm pairMap hdisj
+  have hq := fixedPoint_mem_Icc (hΘ.fixedPoint hx)
   let pm : Fin s → Fin n' × Fin n' := fun v => (ι (pairMap v).1, ι (pairMap v).2)
   have hdisj' : ∀ u v : Fin s, u ≠ v →
       (pm u).1 ≠ (pm v).1 ∧ (pm u).1 ≠ (pm v).2 ∧
@@ -79,7 +82,7 @@ theorem sk_hanen_endpoint_derivative_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
         F t (fun r i => σ r i.castSucc) * G t (fun r => σ r (Fin.last (N + 1))))| ≤
         (2 ^ s * C) / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
     rw [skCavityPathMean_zero_mul, abs_mul]
-    have hF := hbound β h q hfix hβ N pm hdisj' (a t) (b t) (hab t)
+    have hF := hbound β h q qm hx N hxm hqm pm hdisj' (a t) (b t) (hab t)
     calc _ ≤ 2 ^ s * (C / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2)) :=
           mul_le_mul (hspin t) hF (abs_nonneg _) (by positivity)
       _ = _ := by ring
@@ -99,12 +102,12 @@ theorem sk_hanen_endpoint_derivative_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     ring
   rw [iteratedDerivWithin_skCavityPathMean (N + 1) m β q h hq n _ 0 ⟨le_rfl, zero_le_one⟩,
     hfun, skCavityPathMean_finset_sum]
-  have hβpow : (β ^ 2) ^ m ≤ (β₀ ^ 2) ^ m := pow_le_pow_left₀ (sq_nonneg _) hβ m
+  have hβpow : (β ^ 2) ^ m ≤ A ^ m := pow_le_pow_left₀ (sq_nonneg _) (hAb hx).1 m
   calc
     _ ≤ ∑ t : T, |w t * (β ^ 2) ^ m * skCavityPathMean (N + 1) n' β q h 0
         (fun σ => F t (fun r i => σ r i.castSucc) * G t (fun r => σ r (Fin.last (N + 1))))| :=
       Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ t : T, |w t| * ((β₀ ^ 2) ^ m *
+    _ ≤ ∑ t : T, |w t| * (A ^ m *
         ((2 ^ s * C) / ((N : ℝ) + 2) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2))) := by
       refine Finset.sum_le_sum fun t _ => ?_
       rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (β ^ 2) ^ m), mul_assoc]

@@ -40,7 +40,7 @@ theorem inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs
     (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) (i : Fin N) :
     (2 * κ + D₂ / (N : ℝ) * ∑ k, g k i ^ 2)⁻¹ ≤
       Var[(fun σ : ℝ^N => σ i);
-        volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ] := by
+        volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ σ] := by
   let a (k : Fin M) : (ℝ^N) →L[ℝ] ℝ :=
     innerSL ℝ (WithLp.toLp 2 (fun j => (Real.sqrt N)⁻¹ * g k j))
   let b : (ℝ^N) →L[ℝ] ℝ := innerSL ℝ (WithLp.toLp 2 (fun j => h * g₀ j))
@@ -50,7 +50,7 @@ theorem inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs
   have ha (k : Fin M) : a k v = (Real.sqrt N)⁻¹ * g k i := by
     simp [a, v, EuclideanSpace.inner_single_right]
   have he (σ : ℝ^N) : κ * ‖σ‖ ^ 2 - ∑ k, u (a k σ + 0) - b σ =
-      shcherbinaTirozziHamiltonian κ h u g g₀ σ := by
+      shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ σ := by
     have hfield (k : Fin M) : a k σ = (Real.sqrt N)⁻¹ * ∑ j, g k j * σ j :=
       EuclideanSpace.inner_toLp_const_mul_eq (Real.sqrt N)⁻¹ (g k) σ
     have hb : b σ = h * ∑ j, g₀ j * σ j := EuclideanSpace.inner_toLp_const_mul_eq h g₀ σ
@@ -66,7 +66,7 @@ theorem inv_confinement_add_sum_sq_le_variance_shcherbinaTirozziGibbs
   rw [← one_div, div_le_iff₀ hpos]
   simp only [div_eq_mul_inv, mul_assoc]
   change 1 ≤ Var[(fun σ : ℝ^N => σ i); volume.tilted (- (fun σ : ℝ^N =>
-    shcherbinaTirozziHamiltonian κ h u g g₀ σ))] *
+    shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ σ))] *
     (2 * κ + D₂ * ((N : ℝ)⁻¹ * ∑ k, g k i ^ 2))
   exact hb
 
@@ -81,7 +81,7 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
       (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂G d ∂P
     let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂G d) ^ 2 ∂P
     (2 * κ + D₂ * (M / ((N : ℝ) + 1)))⁻¹ ≤ ρ - q := by
@@ -90,24 +90,26 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
   let X (σ : ℝ^(N + 1)) := σ i
   have : IsProbabilityMeasure P := by dsimp only [P]; infer_instance
   have hprob (d) : IsProbabilityMeasure (G d) :=
-    isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu.continuous.measurable hu0 d.1 d.2
+    isProbabilityMeasure_shcherbinaTirozziGibbs hκ (fun _ => hu.continuous.measurable)
+    (fun _ => hu0) d.1 d.2
   have hcoord : Measurable X := by
     fun_prop
   have hSpin (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :
       MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G d) :=
-    memLp_id_shcherbinaTirozziGibbs hκ hu.continuous.measurable hu0 d.1 d.2
+    memLp_id_shcherbinaTirozziGibbs hκ (fun _ => hu.continuous.measurable) (fun _ => hu0) d.1 d.2
   have hX2 (d) : MemLp X 2 (G d) :=
     (hSpin d).mono hcoord.aestronglyMeasurable (ae_of_all _ fun σ => PiLp.norm_apply_le σ i)
   have hmeas (f : ℝ^(N + 1) → ℝ) (hf : Measurable f) :
       Measurable (fun d => ∫ σ, f σ ∂G d) :=
     measurable_integral_tilted (measurable_shcherbinaTirozziHamiltonian κ h
-      hu.continuous.measurable).neg hf
+      fun _ => hu.continuous.measurable).neg hf
   obtain ⟨D, -, hGrow⟩ := exists_ge_neg_mul_one_add_abs_of_abs_deriv_le hu h₁
   obtain ⟨K, -, hK⟩ :=
     exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ |h| D hκ
   have hnorm : Integrable (fun d => ∫ σ, ‖σ‖ ^ 2 ∂G d) P := by
     simpa only [mul_one] using
-      (hK (N + 1) M 1 κ h u le_rfl le_rfl hM (by omega) hu.continuous.measurable hu0 hGrow).1
+      (hK (N + 1) M 1 κ h (fun _ => u) le_rfl le_rfl hM (by omega)
+        (fun _ => hu.continuous.measurable) (fun _ => hu0) (fun _ => hGrow)).1
   obtain ⟨hρ, hq⟩ :=
     integral_shcherbinaTirozzi_overlaps_eq_last_spin (h := h) hκ hu.continuous.measurable hu0
       G (fun _ => rfl) P rfl hnorm

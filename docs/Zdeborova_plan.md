@@ -2437,7 +2437,7 @@ concentration, negative-bin, and limit steps.
 - [ ] The cavity-path boilerplate (`hRint/hRcont/hRb/hRz`, about 100 lines each) is repeated in
   `VectorSpins/FreeEnergy/{LogPartition,Stationarity}.lean` and `SeparableChannel.lean`: extract one generic
   Gibbs-ratio helper next to `Gibbs/LogPartitionCavity.lean`.
-- [x] *Done for `Variance.lean`: `integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` was already general; the bounded version and the second-moment version in `TwoReplicaOverlap.lean` are now two-line consequences of it. Open: `GramKernel.lean`'s `EuclideanSpace` version.* `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral` (`Moments/Variance.lean`, finite `α`) and
+- [x] *Done for `Variance.lean`: `integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` was already general; the bounded version and the second-moment version in `TwoReplicaOverlap.lean` were two-line consequences of it; the bounded version had no caller left and is deleted (23 December). Open: `GramKernel.lean`'s `EuclideanSpace` version.* `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral` (`Moments/Variance.lean`, finite `α`) and
   `integral_prod_inner_eq_sum_sq_integral_apply` (`GramKernel.lean`, `EuclideanSpace`) are the same statement as
   `integral_prod_sum_mul_eq_sum_sq_integral_of_bounded` for a general measurable space: keep the general one,
   derive or delete the others (check callers).

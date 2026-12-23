@@ -19,18 +19,20 @@ conditional mean `p`: the integrals of `D(p n) q n` converge to `∫ D(p) p` for
 continuous `D`. This is enough, because the entropy is nondecreasing in the order of the tail
 integrals, and the tails of a monotone path are at least those of its conditional mean.
 
+* `SpinGlasses.isingEntropy_le_of_ae_tendsto`: the entropy is lower semicontinuous.
 * `SpinGlasses.exists_subseq_tendsto_conditionalMean`: a limit point of the paths `q n` with the
   conditional mean `p`.
 * `SpinGlasses.tendsto_integral_mul_of_conditionalMean`: limits of `∫ H n q n` if `H n → a(p)`.
 * `SpinGlasses.isingEntropy_le_of_tendsto_comp`: `S(p) ≤ lim S(q n)`.
-* `SpinGlasses.isingEntropy_le_of_tendsto_isingFieldFunctional`: `S(p) ≤ lim ℓ(h n) + ½ ∫ a(p) p` if
-  the `q n` are the overlap paths of fields `h n → a(p)`.
+* `SpinGlasses.isingEntropy_eq_of_tendsto_isingFieldFunctional`: `S(p) = lim ℓ(h n) + ½ ∫ a(p) p` if
+  the `q n` are the overlap paths of fields `h n → a(p)`. The inequality `≥` holds because `S(p)` is
+  a supremum over step fields, and the `h n` are step fields.
 
 ## References
 
-* OpenAI, *The free energy of the Ising random perceptron*, 2026, Proposition 7.2. The paper proves
-  the equality of `S(p)` and the limit. The lower bound of the free energy only needs `S(p) ≤ lim`,
-  and the proof here avoids the continuous extension of the field functional.
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Proposition 7.2. The paper writes
+  the limit as the value of the continuous extension of the field functional at `a(p)`. The proof
+  here does not use this extension.
 -/
 
 @[expose] public section
@@ -63,6 +65,30 @@ theorem tendsto_integral_mul_of_isMonotonePath {ρ : ℕ → ℝ → ℝ} {ρ' :
     exact mul_le_mul (hC n u hu) h1.2 h1.1 ((abs_nonneg _).trans (hC n u hu))
   · filter_upwards [hae, hG] with u hu hu'
     exact hu'.mul (hlim u hu)
+
+/-- **The entropy is lower semicontinuous** on bounded monotone paths, for the convergence almost
+everywhere on `(0, 1)`. -/
+theorem isingEntropy_le_of_ae_tendsto {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ}
+    (hq : ∀ n, IsMonotonePath T (q n))
+    (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u)))
+    {L : ℕ → EReal} {L' : EReal} (hL : Tendsto L atTop (𝓝 L'))
+    (h : ∀ᶠ n in atTop, isingEntropy (q n) ≤ L n) : isingEntropy p ≤ L' := by
+  refine iSup₂_le fun k ζ => iSup₂_le fun g hg => ?_
+  have h1 := tendsto_integral_mul_of_isMonotonePath (T := 1) (ρ := fun _ _ => 1) (ρ' := fun _ => 1)
+    (fun _ => ⟨monotoneOn_const, fun _ _ => ⟨zero_le_one, le_rfl⟩⟩)
+    (fun _ _ => tendsto_const_nhds) (F := fun n u => stepPath k ζ g u * q n u)
+    (G := fun u => stepPath k ζ g u * p u) (C := g k * T)
+    (fun n => (measurable_stepPath k ζ g).aestronglyMeasurable.mul
+      (hq n).aemeasurable.aestronglyMeasurable)
+    (fun n u hu => by
+      have h2 := (hq n).mem_Icc u hu
+      rw [abs_of_nonneg (mul_nonneg (hg.stepPath_nonneg u) h2.1)]
+      exact mul_le_mul (hg.stepPath_le u) h2.2 h2.1
+        ((hg.stepPath_nonneg u).trans (hg.stepPath_le u)))
+    (hlim.mono fun u hu => hu.const_mul _)
+  simp only [mul_one] at h1
+  exact le_of_tendsto_of_tendsto ((continuous_coe_real_ereal.tendsto _).comp
+    ((h1.div_const 2).const_add _)) hL (h.mono fun n hn => (le_isingEntropy _ hg).trans hn)
 
 /-- **A limit point of the paths has the given conditional mean.** Let `q n` be monotone paths, let
 `p' n → p` almost everywhere on `(0, 1)`, and let `∫ D(p' n) q n → ∫ D(p) p` for every bounded
@@ -160,21 +186,16 @@ theorem isingEntropy_le_of_tendsto_comp {T' : ℝ} {q p' : ℕ → ℝ → ℝ} 
       (fun _ => measurableSet_Ioi) hp.monotoneOn hρ.monotoneOn hp.integrableOn_Ioo
       hρ.integrableOn_Ioo hid (s := s) ⟨hs0, hs1⟩
     rwa [Ioo_inter_Ioi, max_eq_right hs0.le] at this
-  refine htail.trans (iSup₂_le fun k ζ => iSup₂_le fun g hg => ?_)
-  have h1 := tendsto_integral_mul_of_isMonotonePath (fun n => hq (φ n)) hφlim
-    (F := fun _ => stepPath k ζ g) (G := stepPath k ζ g) (C := g k)
-    (fun _ => (measurable_stepPath k ζ g).aestronglyMeasurable)
-    (fun _ u _ => by rw [abs_of_nonneg (hg.stepPath_nonneg u)]; exact hg.stepPath_le u)
-    (ae_of_all _ fun _ => tendsto_const_nhds)
-  exact le_of_tendsto_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp
-    ((h1.div_const 2).const_add _)) (hL.comp hφ.tendsto_atTop) fun n => le_isingEntropy _ hg
+  exact htail.trans (isingEntropy_le_of_ae_tendsto (fun n => hq (φ n))
+    ((ae_restrict_mem measurableSet_Ioo).mono hφlim) (hL.comp hφ.tendsto_atTop)
+    (.of_forall fun _ => le_rfl))
 
-/-- **The entropy of a limiting spin overlap** (OpenAI, Proposition 7.2, as an inequality). Let
+/-- **The entropy of a limiting spin overlap** (OpenAI, Proposition 7.2). Let
 `h n` be step paths, the fields, with the overlap paths `ρ n`, and let `p' n → p` almost everywhere
 with `∫ D(p' n) ρ n → ∫ D(p) p` for every bounded continuous `D`. If `h n → a(p)` almost everywhere,
 boundedly, for a measurable function `a`, and if the values `ℓ(h n)` of the field functional
-converge to `L`, then `S(p) ≤ L + ½ ∫ a(p) p`. -/
-theorem isingEntropy_le_of_tendsto_isingFieldFunctional {T' C L : ℝ} {k : ℕ → ℕ} {ζ h : ℕ → ℕ → ℝ}
+converge to `L`, then `S(p) = L + ½ ∫ a(p) p`. In particular the entropy is finite. -/
+theorem isingEntropy_eq_of_tendsto_isingFieldFunctional {T' C L : ℝ} {k : ℕ → ℕ} {ζ h : ℕ → ℕ → ℝ}
     {p' : ℕ → ℝ → ℝ} {p a : ℝ → ℝ} (hh : ∀ n, IsStepPath (k n) (ζ n) (h n))
     (hC : ∀ n, h n (k n) ≤ C) (hp : IsMonotonePath T' p)
     (hpm : ∀ n, AEMeasurable (p' n) (volume.restrict (Ioo 0 1)))
@@ -185,17 +206,22 @@ theorem isingEntropy_le_of_tendsto_isingFieldFunctional {T' C L : ℝ} {k : ℕ 
     (hH : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
       Tendsto (fun n => stepPath (k n) (ζ n) (h n) u) atTop (𝓝 (a (p u))))
     (hL : Tendsto (fun n => isingFieldFunctional (k n) (ζ n) (h n)) atTop (𝓝 L)) :
-    isingEntropy p ≤ ((L + (∫ u in (0 : ℝ)..1, a (p u) * p u) / 2 : ℝ) : EReal) := by
+    isingEntropy p = ((L + (∫ u in (0 : ℝ)..1, a (p u) * p u) / 2 : ℝ) : EReal) := by
   have hq (n : ℕ) : IsMonotonePath 1 (fieldOverlapPath (k n) (ζ n) (h n)) :=
     ⟨(isStepPath_fieldOverlapPath (hh n)).monotone_stepPath.monotoneOn _, fun u _ =>
       ⟨(isStepPath_fieldOverlapPath (hh n)).stepPath_nonneg u, fieldOverlapPath_le_one (hh n) u⟩⟩
-  refine isingEntropy_le_of_tendsto_comp hq hp hpm hlim hD ?_
-  simp only [isingEntropy_fieldOverlapPath (hh _)]
-  exact (continuous_coe_real_ereal.tendsto _).comp (hL.add
-    ((tendsto_integral_mul_of_conditionalMean hq hp hpm hlim hD ha
-      (fun n => (measurable_stepPath _ _ _).aestronglyMeasurable)
-      (fun n u _ => by
-        rw [abs_of_nonneg ((hh n).stepPath_nonneg u)]
-        exact ((hh n).stepPath_le u).trans (hC n)) hH).div_const 2))
+  have hm (n : ℕ) : AEStronglyMeasurable (stepPath (k n) (ζ n) (h n)) (volume.restrict (Ioo 0 1)) :=
+    (measurable_stepPath _ _ _).aestronglyMeasurable
+  have hb (n : ℕ) (u : ℝ) (_ : u ∈ Ioo (0 : ℝ) 1) : |stepPath (k n) (ζ n) (h n) u| ≤ C := by
+    rw [abs_of_nonneg ((hh n).stepPath_nonneg u)]
+    exact ((hh n).stepPath_le u).trans (hC n)
+  refine le_antisymm (isingEntropy_le_of_tendsto_comp hq hp hpm hlim hD ?_) ?_
+  · simp only [isingEntropy_fieldOverlapPath (hh _)]
+    exact (continuous_coe_real_ereal.tendsto _).comp (hL.add
+      ((tendsto_integral_mul_of_conditionalMean hq hp hpm hlim hD ha hm hb hH).div_const 2))
+  · -- the fields `h n` are allowed in the supremum
+    exact le_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp (hL.add
+      ((tendsto_integral_mul_of_isMonotonePath (fun _ => hp) (fun _ _ => tendsto_const_nhds) hm hb
+        hH).div_const 2))) fun n => le_isingEntropy p (hh n)
 
 end SpinGlasses

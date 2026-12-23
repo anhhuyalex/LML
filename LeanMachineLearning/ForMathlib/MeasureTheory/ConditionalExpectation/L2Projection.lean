@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.Martingale.Convergence
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation
 
 /-!
 # Nested conditional expectations in `L²`: Pythagoras and the equality case
@@ -21,13 +22,11 @@ In particular the `L²` norm is monotone in the σ-algebra, and *equality of the
 of the conditional expectations*.  This single fact is the engine of both Lemma 1.5
 (exchangeable sequences) and Lemma 1.6 (weakly exchangeable arrays) of [Panchenko, 2013, §1.4].
 
-Everything is proved with the function-level API (`condExp_condExp_of_le`, the pull-out property
-and `integral_condExp`), not with `condExpL2`.
+Everything is proved with the function-level API (`condExp_condExp_of_le` and Tau Ceti's
+self-adjointness `TauCeti.MeasureTheory.integral_condExp_smul`), not with `condExpL2`.
 
 ## Main declarations
 
-* `MeasureTheory.integral_mul_condExp_of_aestronglyMeasurable`: for `h` a.e. `m`-measurable,
-  `∫ h * μ[g | m] = ∫ h * g` (`integral_mul_condExp_of_stronglyMeasurable` is the measurable case).
 * `MeasureTheory.integral_condExp_mul_condExp_of_le`:
   `∫ μ[f | m₁] * μ[f | m₂] = ∫ (μ[f | m₁])²` for `m₁ ≤ m₂`.
 * `MeasureTheory.integral_sq_condExp_sub_condExp_of_le`: the Pythagorean identity.
@@ -36,8 +35,6 @@ and `integral_condExp`), not with `condExpL2`.
   expectations almost everywhere.
 * `MeasureTheory.condExp_ae_eq_of_dominated_convergence`: equality of two conditional expectations
   passes to dominated limits.
-* `MeasureTheory.condExp_ae_eq_of_le_of_le`: if two conditional expectations agree, so does every
-  one in between.
 * `MeasureTheory.tendsto_integral_sq_condExp_of_ae_abs_le`: along an increasing sequence of
   σ-algebras the `L²` norms of `μ[f | 𝒢 n]` converge to that of `μ[f | ⨆ n, 𝒢 n]` for a.e. bounded
   `f` (Lévy's upward theorem); `MeasureTheory.tendsto_integral_sq_condExp` is the bounded case.
@@ -56,26 +53,7 @@ open scoped Topology
 namespace MeasureTheory
 
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
-  {m m₁ m₂ : MeasurableSpace Ω} {f g h : Ω → ℝ}
-
-omit [IsFiniteMeasure μ] in
-/-- **Self-adjointness of the conditional expectation:** if `h` is a.e. `m`-strongly measurable,
-`μ.trim hm` is σ-finite and the products are integrable then `∫ h * μ[g | m] = ∫ h * g`. -/
-theorem integral_mul_condExp_of_aestronglyMeasurable (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
-    (hh : AEStronglyMeasurable[m] h μ) (hhg : Integrable (h * g) μ) (hg : Integrable g μ) :
-    ∫ ω, h ω * μ[g | m] ω ∂μ = ∫ ω, h ω * g ω ∂μ := by
-  have h1 : μ[h * g | m] =ᵐ[μ] h * μ[g | m] := condExp_mul_of_aestronglyMeasurable_left hh hhg hg
-  calc ∫ ω, h ω * μ[g | m] ω ∂μ = ∫ ω, μ[h * g | m] ω ∂μ :=
-        integral_congr_ae (h1.mono fun ω hω => hω.symm)
-    _ = ∫ ω, h ω * g ω ∂μ := integral_condExp hm
-
-/-- **Self-adjointness of the conditional expectation:** if `h` is `m`-measurable and the products
-are integrable then `∫ h * μ[g | m] = ∫ h * g`. A special case of
-`integral_mul_condExp_of_aestronglyMeasurable`. -/
-theorem integral_mul_condExp_of_stronglyMeasurable (hm : m ≤ m₀) (hh : StronglyMeasurable[m] h)
-    (hhg : Integrable (h * g) μ) (hg : Integrable g μ) :
-    ∫ ω, h ω * μ[g | m] ω ∂μ = ∫ ω, h ω * g ω ∂μ :=
-  integral_mul_condExp_of_aestronglyMeasurable hm hh.aestronglyMeasurable hhg hg
+  {m₁ m₂ : MeasurableSpace Ω} {f : Ω → ℝ}
 
 /-- For `m₁ ≤ m₂ ≤ m₀` and `f ∈ L²`: `∫ μ[f | m₁] * μ[f | m₂] = ∫ (μ[f | m₁])²`; the finer
 projection has the same inner product with `μ[f | m₁]` as `μ[f | m₁]` itself. -/
@@ -86,9 +64,10 @@ theorem integral_condExp_mul_condExp_of_le (hm₁₂ : m₁ ≤ m₂) (hm₂ : m
   have h2 : MemLp (μ[f | m₂]) 2 μ := hf.condExp (by norm_num)
   have h3 : ∀ᵐ ω ∂μ, μ[μ[f | m₂] | m₁] ω = μ[f | m₁] ω := condExp_condExp_of_le hm₁₂ hm₂
   calc ∫ ω, μ[f | m₁] ω * μ[f | m₂] ω ∂μ
-      = ∫ ω, μ[f | m₁] ω * μ[μ[f | m₂] | m₁] ω ∂μ :=
-        (integral_mul_condExp_of_stronglyMeasurable (hm₁₂.trans hm₂)
-          stronglyMeasurable_condExp (h1.integrable_mul h2) (h2.integrable (by norm_num))).symm
+      = ∫ ω, μ[f | m₁] ω * μ[μ[f | m₂] | m₁] ω ∂μ := by
+        simpa only [smul_eq_mul, mul_comm] using (TauCeti.MeasureTheory.integral_condExp_smul
+          (hm₁₂.trans hm₂) (h2.integrable (by norm_num))
+          stronglyMeasurable_condExp.aestronglyMeasurable (h2.integrable_mul h1)).symm
     _ = ∫ ω, μ[f | m₁] ω ^ 2 ∂μ := by
         refine integral_congr_ae (h3.mono fun ω hω => ?_)
         simp only [hω, sq]
@@ -138,17 +117,6 @@ theorem condExp_ae_eq_of_integral_sq_condExp_eq (hm₁₂ : m₁ ≤ m₂) (hm�
   filter_upwards [this] with ω hω
   have : μ[f | m₂] ω - μ[f | m₁] ω = 0 := by simpa using hω
   linarith
-
-/-- **Sandwich:** if `m₁ ≤ m₂ ≤ m₃ ≤ m₀` and `μ[f | m₁]` and `μ[f | m₃]` agree almost everywhere
-then so do `μ[f | m₂]` and `μ[f | m₃]`: the common value is `m₁`-measurable, hence `m₂`-measurable,
-and is therefore unchanged by projecting onto `m₂`. -/
-theorem condExp_ae_eq_of_le_of_le {m₃ : MeasurableSpace Ω} (hm₁₂ : m₁ ≤ m₂) (hm₂₃ : m₂ ≤ m₃)
-    (hm₃ : m₃ ≤ m₀) (h : μ[f | m₁] =ᵐ[μ] μ[f | m₃]) : μ[f | m₂] =ᵐ[μ] μ[f | m₃] :=
-  calc μ[f | m₂] =ᵐ[μ] μ[μ[f | m₃] | m₂] := (condExp_condExp_of_le hm₂₃ hm₃).symm
-    _ =ᵐ[μ] μ[μ[f | m₁] | m₂] := condExp_congr_ae h.symm
-    _ = μ[f | m₁] := condExp_of_stronglyMeasurable (hm₂₃.trans hm₃)
-        (stronglyMeasurable_condExp.mono hm₁₂) integrable_condExp
-    _ =ᵐ[μ] μ[f | m₃] := h
 
 /-- **Equality of conditional expectations passes to dominated limits.** If `f n → f` almost
 everywhere, with an integrable bound, and the conditional expectations of every `f n` given `m₁` and

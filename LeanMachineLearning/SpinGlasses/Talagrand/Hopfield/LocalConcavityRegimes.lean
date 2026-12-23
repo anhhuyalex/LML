@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavity
 

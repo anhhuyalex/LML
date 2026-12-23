@@ -159,7 +159,12 @@ a universal `L ≥ 1` such that for `β > 1`, `h > 0` and the positive root `m =
 all ones, the other entries independent uniform signs) with `M ≤ m⁴ N / (L β)`, where
 `N = card ι + 1` and `M = card κ`, the quantities `μ = ν(m_{k₀})`, `ρ = ν(∑_{k ≠ k₀} m_k²)`,
 `r = ν(∑_{k ≠ k₀} m_k(σ¹) m_k(σ²))` and `q = ν(R_{1,2})` of (4.163)–(4.166) satisfy
-(4.167)–(4.168) up to `K N^{-1/4}`, with `α = M / N` and `Y = β z √r + β μ + h`. -/
+(4.167)–(4.168) up to `K N^{-1/4}`, with `α = M / N` and `Y = β z √r + β μ + h`.
+
+This is the proof of Section 4.6 of the book. The theorems
+`exists_const_abs_mean_sub_integral_tanh_le` and `exists_const_abs_noise_equations_le` are stronger:
+they give the same four equations with the error `K / N`, for every finite nonempty type of sites.
+-/
 theorem exists_const_replicaSymmetric_equations :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 < h → 0 < m → Real.tanh (β * m + h) = m →
       ∃ K : ℝ, 0 < K ∧
@@ -169,22 +174,25 @@ theorem exists_const_replicaSymmetric_equations :
       iIndepFun (fun (q : {p : Option ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
       (∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * (Fintype.card ι + 1) →
-      let N : ℝ := Fintype.card ι + 1
-      let G : Ω → Measure (Option ι → ℤˣ) := fun ω => Measure.count.tilted fun σ =>
-        -hopfieldHamiltonian β (fun _ => h) (fun i l => ζ (i, l) ω) σ
-      let mag : Ω → (Option ι → ℤˣ) → EuclideanSpace ℝ κ := fun ω =>
-        hopfieldMagnetization fun i l => ζ (i, l) ω
-      let s : Finset κ := Finset.univ.filter (· ≠ k₀)
-      let μ := ∫ ω, ∫ σ, mag ω σ k₀ ∂G ω ∂P
-      let ρ := ∫ ω, ∫ σ, ∑ j ∈ s, mag ω σ j ^ 2 ∂G ω ∂P
-      let r := ∫ ω, ∫ x, ∑ j ∈ s, mag ω x.1 j * mag ω x.2 j ∂(G ω).prod (G ω) ∂P
-      let q := ∫ ω, ∫ x, N⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ) ∂(G ω).prod (G ω) ∂P
-      let α : ℝ := Fintype.card κ / N
-      let Y : ℝ → ℝ := fun z => β * √r * z + (β * μ + h)
-      |μ - ∫ z, Real.tanh (Y z) ∂(gaussianReal 0 1)| ≤ K * N ^ (-(1 / 4 : ℝ)) ∧
-      |q - ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1)| ≤ K * N ^ (-(1 / 4 : ℝ)) ∧
-      |(ρ - r) * (1 - β * (1 - q)) - α * (1 - q)| ≤ K * N ^ (-(1 / 4 : ℝ)) ∧
-      |r * (1 - β * (1 - q)) ^ 2 - α * q| ≤ K * N ^ (-(1 / 4 : ℝ)) := by
+      |hopfieldMeanMagnetization[P, β, fun _ => h, ζ; k₀] -
+          ∫ z, Real.tanh (β * √hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀] * z +
+          (β * hopfieldMeanMagnetization[P, β, fun _ => h, ζ; k₀] + h)) ∂gaussianReal 0 1| ≤
+        K * (Fintype.card ι + 1 : ℝ) ^ (-(1 / 4 : ℝ)) ∧
+      |hopfieldMeanOverlap[P, β, fun _ => h, ζ; (Fintype.card ι + 1 : ℝ)] -
+          ∫ z, Real.tanh (β * √hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀] * z +
+          (β * hopfieldMeanMagnetization[P, β, fun _ => h, ζ; k₀] + h)) ^ 2 ∂gaussianReal 0 1| ≤
+        K * (Fintype.card ι + 1 : ℝ) ^ (-(1 / 4 : ℝ)) ∧
+      |(hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀] - hopfieldMeanNoiseOverlap[P, β, fun _ => h,
+          ζ; k₀]) *
+          (1 - β * (1 - hopfieldMeanOverlap[P, β, fun _ => h, ζ; (Fintype.card ι + 1 : ℝ)])) -
+          (Fintype.card κ / (Fintype.card ι + 1 : ℝ)) *
+            (1 - hopfieldMeanOverlap[P, β, fun _ => h, ζ; (Fintype.card ι + 1 : ℝ)])| ≤
+        K * (Fintype.card ι + 1 : ℝ) ^ (-(1 / 4 : ℝ)) ∧
+      |hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀] *
+          (1 - β * (1 - hopfieldMeanOverlap[P, β, fun _ => h, ζ; (Fintype.card ι + 1 : ℝ)])) ^ 2 -
+          (Fintype.card κ / (Fintype.card ι + 1 : ℝ)) *
+            hopfieldMeanOverlap[P, β, fun _ => h, ζ; (Fintype.card ι + 1 : ℝ)]| ≤
+        K * (Fintype.card ι + 1 : ℝ) ^ (-(1 / 4 : ℝ)) := by
   obtain ⟨L, hL, h5⟩ := exists_const_integral_cavityOverlap_sub_le.{u, v, w}
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K₅, hK₅, h5'⟩ := h5 hβ hh hm hroot
@@ -212,7 +220,19 @@ theorem exists_const_replicaSymmetric_equations :
   have hc₁0 : 0 ≤ c₁ := by positivity
   have hKε0 : 0 ≤ Kε := by positivity
   refine ⟨(1 + 4 * β) * (1 + (1 + 3 * β * K₅) * Kε), by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hload N G mag s μ ρ r q α Y
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hload
+  let N : ℝ := Fintype.card ι + 1
+  let G : Ω → Measure (Option ι → ℤˣ) := fun ω => Measure.count.tilted fun σ =>
+    -hopfieldHamiltonian β (fun _ => h) (fun i l => ζ (i, l) ω) σ
+  let mag : Ω → (Option ι → ℤˣ) → EuclideanSpace ℝ κ := fun ω =>
+    hopfieldMagnetization fun i l => ζ (i, l) ω
+  let s : Finset κ := Finset.univ.filter (· ≠ k₀)
+  let μ := ∫ ω, ∫ σ, mag ω σ k₀ ∂G ω ∂P
+  let ρ := ∫ ω, ∫ σ, ∑ j ∈ s, mag ω σ j ^ 2 ∂G ω ∂P
+  let r := ∫ ω, ∫ x, ∑ j ∈ s, mag ω x.1 j * mag ω x.2 j ∂(G ω).prod (G ω) ∂P
+  let q := ∫ ω, ∫ x, N⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ) ∂(G ω).prod (G ω) ∂P
+  let α : ℝ := Fintype.card κ / N
+  let Y : ℝ → ℝ := fun z => β * √r * z + (β * μ + h)
   obtain ⟨hi, hii, hiii, hiv, hr0, hrρ, hρK, hμ1⟩ := h5' k₀ hpiv hind hlaw hload
   have hN1 : 1 ≤ N := le_add_of_nonneg_left (Nat.cast_nonneg _)
   -- the load condition gives `M ≤ card ι`
@@ -220,27 +240,34 @@ theorem exists_const_replicaSymmetric_equations :
     have : (Fintype.card κ : ℝ) < Fintype.card ι + 1 :=
       hload.trans_lt (mul_lt_of_lt_one_left (by positivity) hload1)
     exact Nat.lt_succ_iff.1 (by exact_mod_cast this)
-  have h4 := abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le k₀ hpiv hind hlaw hM
-    β (fun _ => h) μ (√r) ρ
-  extract_lets G' n' s' x' Y' I₂ A₁ A₂ A₃ A₄ C₀' ε' at h4
-  obtain ⟨ha, hb, hc, hd⟩ := h4
   have hsq : √r ^ 2 = r := Real.sq_sqrt hr0
-  -- the error of the four relations is at most `Kε N^{-1/4}`
-  have hε : ε' ≤ Kε * N ^ (-(1 / 4 : ℝ)) := by
-    have hA₂ : A₂ ≤ K₅ * N ^ (-(1 / 4 : ℝ)) := by simp only [A₂, hsq]; exact hii
-    have hC₀ : C₀' ≤ C₀ := by
-      change 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h|) +
-        (3 * β ^ 2 * n₂ ^ 2 + 1) * √r ^ 2 / 2 ≤ C₀
-      rw [abs_of_nonneg hβ0, abs_of_pos hh, hsq, hC₀]
-      gcongr
-      exact hrρ.trans hρK
-    exact cavity_relation_error_le (I := Fintype.card ι) (M := Fintype.card κ) hc₁0 hK₁0
-      (Nat.cast_nonneg _) hi hA₂ hiii hiv (by exact_mod_cast hM.trans (Nat.le_succ _))
-      (sq_nonneg _) (by rw [hsq]; exact hrρ) hρK hμ1 hC₀
-  -- one and two replicas of the four relations
+  have hC₀le : 2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (1 + |μ|) + |h|) +
+      (3 * β ^ 2 * n₂ ^ 2 + 1) * √r ^ 2 / 2 ≤ C₀ := by
+    rw [abs_of_nonneg hβ0, abs_of_pos hh, hsq, hC₀]
+    gcongr
+    exact hrρ.trans hρK
   let n : Ω → (Option ι → ℤˣ) → κ → ℝ := fun ω σ k =>
     N⁻¹ * ∑ i : ι, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ)
   let xx : Ω → (Option ι → ℤˣ) → ℝ := fun ω σ => ∑ k ∈ s, ((ζ (none, k) ω : ℤ) : ℝ) * n ω σ k
+  let I₂ : ℝ := ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1)
+  -- the four relations; their error is at most `Kε N^{-1/4}`
+  obtain ⟨ε', ⟨ha, hb, hc, hd⟩, hε⟩ : ∃ ε' : ℝ,
+      (|(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) -
+        ∫ z, Real.tanh (Y z) ∂(gaussianReal 0 1)| ≤ ε' ∧
+      |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) * ((σ 1 none : ℤ) : ℝ)
+        ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) - I₂| ≤ ε' ∧
+      |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) * xx ω (σ 0) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) -
+        β * √r ^ 2 * (1 - I₂) - β * (ρ - √r ^ 2)| ≤ ε' ∧
+      |(∫ ω, ∫ σ, ((σ 0 none : ℤ) : ℝ) * xx ω (σ 1) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) -
+        β * √r ^ 2 * (1 - I₂) - β * (ρ - √r ^ 2) * I₂| ≤ (1 + |β * (ρ - √r ^ 2)|) * ε') ∧
+      ε' ≤ Kε * N ^ (-(1 / 4 : ℝ)) :=
+    ⟨_, abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le k₀ hpiv hind hlaw hM β
+      (fun _ => h) μ (√r) ρ rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl,
+      cavity_relation_error_le (I := Fintype.card ι) (M := Fintype.card κ) hc₁0 hK₁0
+      (Nat.cast_nonneg _) hi (by simp only [hsq]; exact hii) hiii hiv
+      (by exact_mod_cast hM.trans (Nat.le_succ _)) (sq_nonneg _) (by rw [hsq]; exact hrρ) hρK hμ1
+      hC₀le⟩
+  -- one and two replicas of the four relations
   have hev : ∀ (f : Ω → (Option ι → ℤˣ) → ℝ), (∫ ω, ∫ σ, f ω (σ 0)
       ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P) = ∫ ω, ∫ σ, f ω σ ∂G ω ∂P := fun f =>
     integral_congr_ae (ae_of_all _ fun ω =>

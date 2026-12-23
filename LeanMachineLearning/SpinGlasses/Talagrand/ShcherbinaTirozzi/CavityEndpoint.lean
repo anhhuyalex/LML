@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.Moments
+
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableCoordinates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
@@ -77,7 +79,7 @@ spins. -/
 theorem shcherbinaTirozziCavityHamiltonian_one (κ h r rBar y : ℝ) (u : ℝ → ℝ)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
     shcherbinaTirozziCavityHamiltonian κ h r rBar 1 y u g g₀ σ =
-      shcherbinaTirozziHamiltonian κ h u g g₀ σ := by
+      shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ σ := by
   simp only [shcherbinaTirozziCavityHamiltonian, shcherbinaTirozziHamiltonian, Real.sqrt_one,
     one_mul, sub_self, Real.sqrt_zero, zero_mul, mul_zero, zero_div, sub_zero, add_zero,
     Fin.sum_univ_castSucc (fun i => g _ i * σ i), Nat.cast_add, Nat.cast_one]
@@ -91,9 +93,10 @@ theorem integral_apply_shcherbinaTirozziCavity_one {E : Type*}
     (Φ : Measure (ℝ^(N + 1)) → E) :
     ∫ d, Φ (volume.tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar 1 d.1 u d.2.1 d.2.2 σ) ∂(μ.prod ν) =
-      ∫ e, Φ (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ) ∂ν := by
+      ∫ e, Φ (volume.tilted fun σ =>
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) e.1 e.2 σ) ∂ν := by
   obtain ⟨F, hF⟩ : ∃ F : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → E, ∀ e, F e =
-      Φ (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ) :=
+      Φ (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) e.1 e.2 σ) :=
     ⟨_, fun _ => rfl⟩
   have h1 (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
       Φ (volume.tilted fun σ =>
@@ -173,14 +176,15 @@ amounts to permuting the configuration under the Gibbs measure. -/
 theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
     (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) (π : Equiv.Perm (Fin N)) :
     (volume.tilted fun σ : ℝ^N =>
-        -shcherbinaTirozziHamiltonian κ h u (fun k i => g k (π i)) (fun i => g₀ (π i)) σ) =
-      (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ).map
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) (fun k i => g k (π i))
+        (fun i => g₀ (π i)) σ) =
+      (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ σ).map
         (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm := by
   set T := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π with hT
   have hTa : ∀ (σ : ℝ^N) i, T σ i = σ (π.symm i) := fun σ i => rfl
   have hH : ∀ σ : ℝ^N,
-      shcherbinaTirozziHamiltonian κ h u (fun k i => g k (π i)) (fun i => g₀ (π i)) σ =
-        shcherbinaTirozziHamiltonian κ h u g g₀ (T σ) := fun σ => by
+      shcherbinaTirozziHamiltonian κ h (fun _ => u) (fun k i => g k (π i)) (fun i => g₀ (π i)) σ =
+        shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ (T σ) := fun σ => by
     have hsum : ∀ a : Fin N → ℝ, ∑ i, a (π i) * σ i = ∑ i, a i * T σ i := fun a => by
       refine Fintype.sum_equiv π _ _ fun i => ?_
       rw [hTa, π.symm_apply_apply]
@@ -188,7 +192,8 @@ theorem shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
   exact tilted_eq_map_of_comp_equiv T.symm.toHomeomorph.toMeasurableEquiv T.symm.measurePreserving
     fun σ => by
       rw [hH]
-      exact congrArg (fun x => -shcherbinaTirozziHamiltonian κ h u g g₀ x) (T.apply_symm_apply σ)
+      exact congrArg (fun x => -shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ x)
+        (T.apply_symm_apply σ)
 
 private theorem exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm
     (κ h : ℝ) {u : ℝ → ℝ} (π : Equiv.Perm (Fin N))
@@ -196,7 +201,8 @@ private theorem exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm
     (hP : P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :
     let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      (volume : Measure (ℝ^N)).tilted fun σ =>
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     ∃ T : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ≃ᵐ ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
       MeasurePreserving T P P ∧ ∀ d, G (T d) = (G d).map
         (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm := by
@@ -227,9 +233,10 @@ theorem integral_shcherbinaTirozziGibbs_comp_perm (κ h : ℝ) {u : ℝ → ℝ}
       P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1) →
       ∫ d, F (∫ σ, Φ σ ∂(volume.tilted fun σ =>
-          -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P =
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) ∂P =
         ∫ d, F (∫ σ, Φ ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm σ)
-          ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P := by
+          ∂(volume.tilted fun σ =>
+              -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) ∂P := by
   intro P hP
   obtain ⟨T, hT, hG⟩ := exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h π hP
   rw [← hT.integral_comp T.measurableEmbedding]
@@ -249,7 +256,8 @@ theorem integral_integral_pi_shcherbinaTirozziGibbs_comp_perm
     let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
       (Measure.pi fun _ : Fin N => gaussianReal 0 1)
     let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      (volume : Measure (ℝ^N)).tilted fun σ =>
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G d) ∂P) =
       ∫ d, ∫ σ, F (fun r => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm (σ r))
         ∂(Measure.pi fun _ : R => G d) ∂P := by
@@ -271,7 +279,7 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap
       (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let Φ (i : Fin (N + 1)) (σ : R → ℝ^(N + 1)) := F σ * (σ a i * σ b i)
     (∀ i d, Integrable (Φ i) (Measure.pi fun _ : R => G d)) →
     (∀ i, Integrable (fun d => ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G d)) P) →
@@ -302,7 +310,7 @@ spin. -/
 theorem integral_shcherbinaTirozzi_overlaps_eq_last_spin {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
     (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) :
     ∀ G : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)),
-      (∀ d, G d = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ) →
+      (∀ d, G d = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ) →
       ∀ P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
         P = (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) →
@@ -313,18 +321,19 @@ theorem integral_shcherbinaTirozzi_overlaps_eq_last_spin {κ h : ℝ} (hκ : 0 <
             ∫ d, (∫ σ, σ (Fin.last N) ∂(G d)) ^ 2 ∂P := by
   intro G hG P hP hint
   have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d => by
-    rw [hG]; exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu hu0 _ _
+    rw [hG]; exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ (fun _ => hu) (fun _ => hu0) _ _
   -- every moment needed is finite, since `‖σ‖²` has a finite exponential moment
   have hsq : ∀ d, Integrable (fun σ => ‖σ‖ ^ 2) (G d) := fun d => by
     rw [hG]
-    exact (memLp_id_shcherbinaTirozziGibbs hκ hu hu0 d.1 d.2).norm.integrable_sq
+    exact (memLp_id_shcherbinaTirozziGibbs hκ (fun _ => hu) (fun _ => hu0)
+      d.1 d.2).norm.integrable_sq
   have hmeas : ∀ f : ℝ^(N + 1) → ℝ, Measurable f → Measurable fun d => ∫ σ, f σ ∂(G d) := by
     intro f hf
     simp only [hG]
     exact measurable_integral_tilted
       (e := fun (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)
-      (measurable_shcherbinaTirozziHamiltonian κ h hu).neg hf
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)
+      (measurable_shcherbinaTirozziHamiltonian κ h (fun _ => hu)).neg hf
   -- symmetry between sites
   have hsymm : ∀ (i : Fin (N + 1)) (Φ : ℝ → ℝ) (F : ℝ → ℝ),
       ∫ d, F (∫ σ, Φ (σ i) ∂(G d)) ∂P = ∫ d, F (∫ σ, Φ (σ (Fin.last N)) ∂(G d)) ∂P := by
@@ -351,7 +360,8 @@ theorem integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs {κ h : ℝ} (
     {R : Type*} [Fintype R] (a b : R) [Decidable (a = b)]
     (P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))) :
     let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      (volume : Measure (ℝ^N)).tilted fun σ =>
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let ρ := ∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
     let q := ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
     (∫ d, ∫ σ, (N : ℝ)⁻¹ * ∑ i, σ a i * σ b i
@@ -360,7 +370,7 @@ theorem integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs {κ h : ℝ} (
   have hm (i : Fin N) : Measurable fun x : ℝ^N => x i :=
     (PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable
   have hprob (d) : IsProbabilityMeasure (G d) :=
-    isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu hu₀ d.1 d.2
+    isProbabilityMeasure_shcherbinaTirozziGibbs hκ (fun _ => hu) (fun _ => hu₀) d.1 d.2
   split_ifs with hab
   · subst b
     refine integral_congr_ae (ae_of_all _ fun d => ?_)
@@ -369,7 +379,7 @@ theorem integral_integral_pi_overlap_eq_of_shcherbinaTirozziGibbs {κ h : ℝ} (
         (measurable_norm.pow_const 2 |>.const_mul _).aestronglyMeasurable)
   · refine integral_congr_ae (ae_of_all _ fun d => ?_)
     have hcoord (i : Fin N) : MemLp (fun x : ℝ^N => x i) 2 (G d) :=
-      (memLp_id_shcherbinaTirozziGibbs hκ hu hu₀ d.1 d.2).of_le
+      (memLp_id_shcherbinaTirozziGibbs hκ (fun _ => hu) (fun _ => hu₀) d.1 d.2).of_le
         (hm i).aestronglyMeasurable (ae_of_all _ fun x => PiLp.norm_apply_le x i)
     have hproj (r : R) (i : Fin N) : MemLp (fun σ : R → ℝ^N => σ r i) 2
         (Measure.pi fun _ => G d) :=
@@ -390,7 +400,8 @@ theorem integral_integral_pi_overlap_shcherbinaTirozziCavity_one
     (P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite P]
     (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
     let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
     (∫ d, ∫ σ : J → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫
@@ -442,10 +453,7 @@ private theorem integral_integral_sq_field (h : ℝ) (r : ℝ≥0) (n : Fin (N +
   have hsq : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 v) :=
     (memLp_id_gaussianReal 2).integrable_sq
   have hmom : ∫ x, x ^ 2 ∂(gaussianReal 0 v) = v := by
-    have h := variance_of_integral_eq_zero (μ := gaussianReal 0 v) (X := id) aemeasurable_id
-      integral_id_gaussianReal
-    rw [variance_id_gaussianReal] at h
-    simpa only [id_eq] using h.symm
+    simpa using TauCeti.Probability.integral_sq_gaussianReal 0 v
   have hf : Integrable (fun x : ℝ => c + (x / a) ^ 2) (gaussianReal 0 v) := by
     simp only [div_pow]
     exact (integrable_const c).add (hsq.div_const _)

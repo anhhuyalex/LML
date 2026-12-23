@@ -238,7 +238,7 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
       (fun x => f (bb ⬝ᵥ g + s * x)), sq, hV, hVf]
   rw [hE1, hE2, hE3]
   have hww : ∀ c : ℝ, ∑ a, ∑ a', w a * w a' * c = c := fun c => by
-    simp_rw [sum_mul_mul_const hw1, sum_mul_const_of_sum_eq_one hw1]
+    simp_rw [sum_mul_mul_const hw1, TauCeti.sum_mul_const_of_sum_eq_one hw1]
   have hub : ∀ a, u a ⬝ᵥ bb = ∑ a', w a' * (u a ⬝ᵥ u a') := fun a => by
     simp [hbb, dotProduct_sum, dotProduct_smul]
   have hbb2 : bb ⬝ᵥ bb = ∑ a, ∑ a', w a * w a' * (u a ⬝ᵥ u a') := by
@@ -260,7 +260,7 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
     rw [this, hε1]; exact abs_sum_sum_mul_le hw _
   have hua_q : ∀ a, |u a ⬝ᵥ bb - q| ≤ ∑ a', w a' * |u a ⬝ᵥ u a' - q| := fun a => by
     have : u a ⬝ᵥ bb - q = ∑ a', w a' * (u a ⬝ᵥ u a' - q) := by
-      rw [hub]; simp [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hw1]
+      rw [hub]; simp [mul_sub, Finset.sum_sub_distrib, TauCeti.sum_mul_const_of_sum_eq_one hw1]
     rw [this]; exact abs_sum_mul_le_sum_mul_abs hw
   have he00 : (![s, 0] : Fin 2 → ℝ) ⬝ᵥ ![s, 0] = s * s := by simp [dotProduct, Fin.sum_univ_two]
   have he11 : (![0, s] : Fin 2 → ℝ) ⬝ᵥ ![0, s] = s * s := by simp [dotProduct, Fin.sum_univ_two]
@@ -302,12 +302,12 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
       M1 ^ 2 * ε1 + M0 * M2 / 2 * (ε2 + ε1) := by
     have e2 : ∑ a, w a * blk (u a) bb 0 ![s, 0] - T =
         ∑ a, w a * (blk (u a) bb 0 ![s, 0] - T) := by
-      simp [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hw1]
+      simp [mul_sub, Finset.sum_sub_distrib, TauCeti.sum_mul_const_of_sum_eq_one hw1]
     rw [e2]
     refine (abs_sum_mul_le_sum_mul_abs hw).trans ?_
     have hS : ∑ a, w a * (∑ a', w a' * |u a ⬝ᵥ u a' - q|) = ε1 := by
       rw [hε1]; simp_rw [Finset.mul_sum, ← mul_assoc]
-    have hsumε : ∑ a, w a * ε1 = ε1 := sum_mul_const_of_sum_eq_one hw1 ε1
+    have hsumε : ∑ a, w a * ε1 = ε1 := TauCeti.sum_mul_const_of_sum_eq_one hw1 ε1
     calc ∑ a, w a * |blk (u a) bb 0 ![s, 0] - T| ≤ ∑ a, w a * (M1 ^ 2 *
           (∑ a', w a' * |u a ⬝ᵥ u a' - q|) + M0 * M2 / 2 * (|u a ⬝ᵥ u a - ρ| + ε1)) :=
           Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (hB2pt a) (hw a)

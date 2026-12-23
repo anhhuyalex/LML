@@ -21,24 +21,26 @@ open scoped BigOperators Real Matrix
 namespace SpinGlasses
 
 /-- The coupled two-site product of an odd number `2p+1` of disjoint replica spin
-differences is bounded by `K/(N+2)^(p+1)`, uniformly in the high-temperature range. -/
-theorem sk_hanen_odd_spin_product_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n p : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin (2 * p + 1) → Fin n × Fin n)
-      (_ : ∀ u v : Fin (2 * p + 1), u ≠ v →
+differences is bounded by `K/(N+2)^(p+1)`, uniformly on a uniformly
+replica symmetric set that contains the parameters of the reduced system. -/
+theorem sk_hanen_odd_spin_product_bound {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (L : ℝ) (n p : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qm : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
+      (β * √(((N : ℝ) + 1) / ((N : ℝ) + 2)), h, qm) ∈ Θ → |q - qm| ≤ L / ((N : ℝ) + 2) →
+      ∀ pairMap : Fin (2 * p + 1) → Fin n × Fin n,
+      (∀ u v : Fin (2 * p + 1), u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
       |skCavityPathMean (N + 1) n β q h 1 (fun σ =>
         (∏ w : Fin (2 * p + 1), ((σ (pairMap w).1 (Fin.last N).castSucc : ℝ) -
           (σ (pairMap w).2 (Fin.last N).castSucc : ℝ))) *
         ∏ w : Fin (2 * p + 1), ((σ (pairMap w).1 (Fin.last (N + 1)) : ℝ) -
           (σ (pairMap w).2 (Fin.last (N + 1)) : ℝ)))| ≤
         K / ((N : ℝ) + 2) ^ (p + 1 : ℕ) := by
-  obtain ⟨K, hK, hKb⟩ := sk_hanen_spin_product_taylor β₀ hβ₀ n (2 * p + 1)
-  obtain ⟨C, hC, hCb⟩ := sk_hanen_endpoint_derivative_bound β₀ hβ₀ n (2 * p + 1) (p + 1)
+  obtain ⟨K, hK, hKb⟩ := sk_hanen_spin_product_taylor hΘ L n (2 * p + 1)
+  obtain ⟨C, hC, hCb⟩ := sk_hanen_endpoint_derivative_bound hΘ L n (2 * p + 1) (p + 1)
   refine ⟨K + C, add_pos hK hC, ?_⟩
-  intro β h q hfix hβ N pairMap hdisj
+  intro β h q qm hx N hxm hqm pairMap hdisj
   let f : (Fin n → Fin (N + 2) → ℤˣ) → ℝ := fun σ =>
     (∏ w : Fin (2 * p + 1), ((σ (pairMap w).1 (Fin.last N).castSucc : ℝ) -
       (σ (pairMap w).2 (Fin.last N).castSucc : ℝ))) *
@@ -47,10 +49,9 @@ theorem sk_hanen_odd_spin_product_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
   let φ : ℝ → ℝ := fun u => skCavityPathMean (N + 1) n β q h u f
   have hceil : (2 * p + 1 + 1) / 2 = p + 1 := by omega
   have he : (((2 * p + 1 : ℕ) : ℝ) + 1) / 2 = (p + 1 : ℕ) := by push_cast; ring
-  have hr := hKb β h q hfix hβ N pairMap hdisj
-  dsimp only at hr
+  have hr := hKb β h q qm hx N hxm hqm pairMap hdisj
   rw [hceil, he, Real.rpow_natCast] at hr
-  have hd := hCb β h q hfix hβ N pairMap hdisj
+  have hd := hCb β h q qm hx N hxm hqm pairMap hdisj
   rw [hceil] at hd
   have hexp : ((((p + 1 : ℕ) + (p + 1) : ℕ) : ℝ) / 2) = (p + 1 : ℕ) := by
     push_cast

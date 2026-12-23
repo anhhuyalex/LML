@@ -116,9 +116,8 @@ theorem integral_Ioi_log_one_add_exp_le {u a t : ℝ} (hu : u ≤ 0) (ha : 0 ≤
     integral_const_mul, setIntegral_const, smul_eq_mul, setIntegral_Ioi_id_gaussianReal t]
     at hmono
   have hprob : γ₁.real (Set.Ioi t) ≤ exp (-(t ^ 2 / 2)) := by
-    have htail := measureReal_Ici_gaussianReal_le (1 : ℝ≥0) ht
-    rw [NNReal.coe_one, mul_one] at htail
-    exact (measureReal_mono Set.Ioi_subset_Ici_self).trans (htail.trans_eq (by rw [neg_div]))
+    simpa [neg_div] using
+      (measureReal_mono Set.Ioi_subset_Ici_self).trans (measureReal_Ici_gaussianReal_le 1 ht)
   calc ∫ z in Set.Ioi t, log (1 + exp (u + a * z)) ∂γ₁
       ≤ a * ((1 / √(2 * π)) * exp (-(t ^ 2 / 2))) + γ₁.real (Set.Ioi t) * log 2 := hmono
     _ ≤ a * ((1 / √(2 * π)) * exp (-(t ^ 2 / 2))) + exp (-(t ^ 2 / 2)) * log 2 := by

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverageAbel
@@ -358,7 +359,8 @@ theorem fresh_combination_le (Qab : Measure (ℝ × ℝ)) [IsProbabilityMeasure 
     (fun i => ⟨(hρ.and (hVu i).1).mono fun z hz =>
       ⟨habs z _ (abs_sum_mul_mul_prod_erase_le_prod μ hμ0 hμ1 f m F hF hmF hF0 j₀ i z.2) hz.1,
         hz.2⟩, (hVu i).2⟩)
-    ⟨(hρ.and hpm).mono fun z hz => ⟨habs z _ (abs_prod_le_prod m F hmF z.2) hz.1, hz.2⟩, him⟩
+    ⟨(hρ.and hpm).mono fun z hz =>
+      ⟨habs z _ (Finset.abs_prod_le_prod _ fun _ _ => hmF _) hz.1, hz.2⟩, him⟩
   simp only [Fintype.card_fin] at hmain
   simp_rw [hAv, hAu]
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos

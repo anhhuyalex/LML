@@ -21,7 +21,10 @@ decreases in the order of the tail integrals.
 
 * `SpinGlasses.stepPathRecursion_max_sub_mem_Icc`: the lower truncation increases the value by at
   most `𝔼 (-J - f(√T G))⁺`.
+* `SpinGlasses.abs_stepPathRecursion_truncation_sub_le`: the error of the two truncations.
 * `SpinGlasses.eventually_forall_abs_stepPathRecursion_truncation_sub_le`: the uniform limit.
+* `SpinGlasses.abs_stepPathRecursion_sub_le_of_abs_le`: for functions with values in `[-B, B]`, the
+  value is Lipschitz in `L¹` with the constant `exp (2 B)`.
 * `SpinGlasses.exists_pos_forall_abs_stepPathRecursion_sub_lt_of_integrable`: uniform continuity.
 * `SpinGlasses.stepPathRecursion_le_of_forall_integral_le_of_integrable`: the tail order.
 
@@ -62,6 +65,26 @@ theorem stepPathRecursion_max_sub_mem_Icc (hf : Measurable f)
     Real.exp_zero, one_mul] at this
   exact this hui hue hfi hfe (((integrable_const _).sub hfi).sup (integrable_const 0))
 
+/-- **The error of the two truncations,** uniformly in the path: the values for
+`min (max f (-J)) K` and for `f` differ by at most the sum of the errors of the lower and of the
+upper truncation. -/
+theorem abs_stepPathRecursion_truncation_sub_le (hf : Measurable f)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1)) (hJK : -J ≤ K)
+    (h : IsStepPath k ζ q) (hT : q k ≤ T) :
+    |stepPathRecursion (fun y => min (max (f y) (-J)) K) T k ζ q - stepPathRecursion f T k ζ q| ≤
+      ∫ y, max (-J - f (√T * y)) 0 ∂gaussianReal 0 1 + Real.exp J *
+        ∫ y, (Real.exp (max (f (√T * y)) (-J)) - Real.exp (min (max (f (√T * y)) (-J)) K))
+          ∂gaussianReal 0 1 := by
+  obtain ⟨hui, hue⟩ := integrable_max_and_integrable_exp_max hfi hfe (-J)
+  have hum : Measurable fun y => max (f y) (-J) := hf.max measurable_const
+  have h1 := stepPathRecursion_max_sub_mem_Icc hf hfi hfe J h hT
+  have h2 := stepPathRecursion_sub_le_of_integrable hum (hum.min measurable_const)
+    (fun y => le_min (le_max_right (f y) _) hJK) (fun _ => min_le_left _ _) hui hue h hT
+  have h3 := stepPathRecursion_le_stepPathRecursion_of_integrable (hum.min measurable_const) hum
+    (fun _ => min_le_left _ K) (hui.inf (integrable_const K)) hui hue h hT
+  exact abs_le.2 ⟨by linarith [h1.1, h1.1.trans h1.2], by linarith [h1.2]⟩
+
 /-- **The two truncations converge uniformly over the step paths** (OpenAI, (8.6)): if first
 `K → ∞` and then `J → ∞`, then the values for `min (max f (-J)) K` converge to the values for `f`,
 uniformly over all step paths with values at most `T`. -/
@@ -71,23 +94,49 @@ theorem eventually_forall_abs_stepPathRecursion_truncation_sub_le (hf : Measurab
     ∀ᶠ J : ℝ in atTop, ∀ᶠ K : ℝ in atTop, ∀ (k : ℕ) (ζ q : ℕ → ℝ), IsStepPath k ζ q → q k ≤ T →
       |stepPathRecursion (fun y => min (max (f y) (-J)) K) T k ζ q -
         stepPathRecursion f T k ζ q| ≤ ε := by
-  filter_upwards [(tendsto_integral_max_neg_sub_atTop hfi).eventually_le_const (half_pos hε),
-    eventually_ge_atTop 0] with J hJ hJ0
+  filter_upwards [(tendsto_integral_max_neg_sub_atTop hfi).eventually_le_const (half_pos hε)]
+    with J hJ
   obtain ⟨hui, hue⟩ := integrable_max_and_integrable_exp_max hfi hfe (-J)
-  have hum : Measurable fun y => max (f y) (-J) := hf.max measurable_const
   filter_upwards [((tendsto_integral_exp_sub_exp_min_atTop hui.aemeasurable hue).const_mul
-    (Real.exp J)).eventually_le_const (by simpa using half_pos hε), eventually_ge_atTop 0]
+    (Real.exp J)).eventually_le_const (u := ε / 2) (by simpa using hε), eventually_ge_atTop (-J)]
     with K hK hK0 k ζ q h hT
-  have h1 := stepPathRecursion_max_sub_mem_Icc hf hfi hfe J h hT
-  have hgJ (y : ℝ) : -J ≤ min (max (f y) (-J)) K :=
-    le_min (le_max_right _ _) ((neg_nonpos.2 hJ0).trans hK0)
-  have hgi : Integrable (fun y => min (max (f (√T * y)) (-J)) K) (gaussianReal 0 1) :=
-    hui.inf (integrable_const K)
-  have h2 := stepPathRecursion_sub_le_of_integrable hum (hum.min measurable_const) hgJ
-    (fun _ => min_le_left _ _) hui hue h hT
-  have h3 := stepPathRecursion_le_stepPathRecursion_of_integrable (hum.min measurable_const) hum
-    (fun _ => min_le_left _ K) hgi hui hue h hT
-  exact abs_le.2 ⟨by linarith [h1.1], by linarith [h1.2]⟩
+  exact (abs_stepPathRecursion_truncation_sub_le hf hfi hfe hK0 h hT).trans
+    ((add_le_add hJ hK).trans_eq (add_halves ε))
+
+/-- **The value of a step path is Lipschitz in `L¹`** on the functions with values in `[-B, B]`: the
+Lipschitz constant is `exp (2 B)`, for all step paths. -/
+theorem abs_stepPathRecursion_sub_le_of_abs_le {g : ℝ → ℝ} {B : ℝ} (hf : Measurable f)
+    (hg : Measurable g) (hfB : ∀ x, |f x| ≤ B) (hgB : ∀ x, |g x| ≤ B) (h : IsStepPath k ζ q)
+    (hT : q k ≤ T) : |stepPathRecursion g T k ζ q - stepPathRecursion f T k ζ q| ≤
+      Real.exp (2 * B) * ∫ y, |f (√T * y) - g (√T * y)| ∂gaussianReal 0 1 := by
+  have hbi {F : ℝ → ℝ} (hF : Measurable F) (hFB : ∀ y, |F y| ≤ B) :
+      Integrable (fun y => F (√T * y)) (gaussianReal 0 1) ∧
+        Integrable (fun y => Real.exp (F (√T * y))) (gaussianReal 0 1) :=
+    ⟨.of_bound (hF.comp (measurable_const_mul _)).aestronglyMeasurable B
+      (ae_of_all _ fun _ => hFB _),
+      .of_bound (hF.comp (measurable_const_mul _)).exp.aestronglyMeasurable (Real.exp B)
+        (ae_of_all _ fun y => (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
+          (Real.exp_le_exp.2 (le_of_abs_le (hFB _))))⟩
+  have hmB (y : ℝ) : |min (f y) (g y)| ≤ B :=
+    abs_le.2 ⟨le_min (neg_le_of_abs_le (hfB y)) (neg_le_of_abs_le (hgB y)),
+      (min_le_left _ _).trans (le_of_abs_le (hfB y))⟩
+  obtain ⟨hmi, hme⟩ := hbi (hf.min hg) hmB
+  have key {F : ℝ → ℝ} (hF : Measurable F) (hFB : ∀ y, |F y| ≤ B)
+      (hle : ∀ y, min (f y) (g y) ≤ F y) (hd : ∀ y, F y - min (f y) (g y) ≤ |f y - g y|) :
+      stepPathRecursion F T k ζ q - stepPathRecursion (fun y => min (f y) (g y)) T k ζ q ∈
+        Icc 0 (Real.exp (2 * B) * ∫ y, |f (√T * y) - g (√T * y)| ∂gaussianReal 0 1) := by
+    obtain ⟨hFi, hFe⟩ := hbi hF hFB
+    refine ⟨sub_nonneg.2 (stepPathRecursion_le_stepPathRecursion_of_integrable (hf.min hg) hF hle
+      hmi hFi hFe h hT), (stepPathRecursion_sub_le_of_integrable hF (hf.min hg)
+        (fun y => neg_le_of_abs_le (hmB y)) hle hFi hFe h hT).trans ?_⟩
+    rw [← integral_const_mul, ← integral_const_mul]
+    exact integral_mono ((hFe.sub hme).const_mul _)
+      (((hbi hf hfB).1.sub (hbi hg hgB).1).abs.const_mul _) fun y =>
+        Real.exp_mul_exp_sub_exp_le (hle _) (hFB _) (hd _)
+  have h1 := key hf hfB (fun _ => min_le_left _ _) fun y => sub_min_le_abs_sub _ _
+  have h2 := key hg hgB (fun _ => min_le_right _ _) fun y => by
+    simpa only [min_comm, abs_sub_comm] using sub_min_le_abs_sub (g y) (f y)
+  exact abs_le.2 ⟨by linarith [h1.2, h2.1], by linarith [h1.1, h2.2]⟩
 
 /-- For every `ε > 0` there is a bounded measurable function such that its values differ from the
 values for `f` by at most `ε`, for all step paths. -/

@@ -6,14 +6,16 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Variance and centered moments
 
-* `MeasureTheory.integral_abs_sub_integral_le_sqrt_variance`: `𝔼 |X - 𝔼 X| ≤ √Var X`;
 * `MeasureTheory.integral_add_prod`: `𝔼 (X + Y) = 𝔼 X + 𝔼 Y` for functions `X`, `Y` of the two
   factors of a product space;
 * `MeasureTheory.integral_add_mul_add_prod`: `𝔼 (X + Y) (X' + Y') = 𝔼 X X' + 𝔼 Y Y'` for
@@ -31,6 +33,8 @@ public import Mathlib.MeasureTheory.Integral.Prod
 * `ProbabilityTheory.variance_integral_prod_right_le`,
   `ProbabilityTheory.variance_integral_prod_right_le_variance`: averaging out a variable does not
   increase the variance;
+* `ProbabilityTheory.variance_integral_le_integral_variance_of_measurePreserving`: moving an
+  independent part of the averaged variable from the mean to the variance;
 * `ProbabilityTheory.variance_prod_le_add_integral_variance`: subadditivity of variance on a
   product space;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
@@ -49,14 +53,6 @@ public import Mathlib.MeasureTheory.Integral.Prod
 namespace MeasureTheory
 
 open ProbabilityTheory
-
-/-- **Mean absolute deviation is at most the standard deviation:** `𝔼 |X - 𝔼 X| ≤ √Var X`. -/
-theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace Ω]
-    {ν : Measure Ω} [IsProbabilityMeasure ν] {X : Ω → ℝ} (hX : MemLp X 2 ν) :
-    ∫ ω, |X ω - ∫ x, X x ∂ν| ∂ν ≤ √(Var[X; ν]) := by
-  rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
-  exact Real.le_sqrt_of_sq_le
-    (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)).integrable_sq)
 
 /-- **The mean of a sum on a product space**: `𝔼 (X + Y) = 𝔼 X + 𝔼 Y` for functions `X` and `Y` of
 the two factors. -/
@@ -168,24 +164,6 @@ theorem integral_prod_sum_mul_nonneg_and_le (μ : Measure α) [IsProbabilityMeas
   integral_prod_sum_mul_nonneg_and_le_of_memLp μ s f fun _ _ => MemLp.of_discrete
 
 end FiniteTwoReplica
-
-/-- **Bias-variance decomposition.** For a square integrable `R` on a probability space and any
-constant `m`, `∫ (R - m)² = ∫ (R - ∫ R)² + (∫ R - m)²`. -/
-theorem integral_sq_sub_const_eq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {R : Ω → ℝ} (hR : MemLp R 2 μ) (m : ℝ) :
-    ∫ ω, (R ω - m) ^ 2 ∂μ = ∫ ω, (R ω - ∫ ω', R ω' ∂μ) ^ 2 ∂μ + (∫ ω, R ω ∂μ - m) ^ 2 := by
-  have hi : Integrable R μ := hR.integrable (by norm_num)
-  have hi2 : Integrable (fun ω => R ω ^ 2) μ := hR.integrable_sq
-  have hexp : ∀ c : ℝ, ∫ ω, (R ω - c) ^ 2 ∂μ = ∫ ω, R ω ^ 2 ∂μ - 2 * c * ∫ ω, R ω ∂μ + c ^ 2 := by
-    intro c
-    have : ∀ ω, (R ω - c) ^ 2 = R ω ^ 2 - 2 * c * R ω + c ^ 2 := fun ω => by ring
-    simp_rw [this]
-    have h1 : Integrable (fun ω => R ω ^ 2 - 2 * c * R ω) μ := hi2.sub (hi.const_mul _)
-    rw [integral_add h1 (integrable_const _), integral_sub hi2 (hi.const_mul _),
-      integral_const_mul]
-    simp
-  rw [hexp m, hexp (∫ ω, R ω ∂μ)]
-  ring
 
 end MeasureTheory
 
@@ -302,6 +280,37 @@ theorem variance_integral_prod_right_le_variance {α β : Type*} [MeasurableSpac
   rw [variance_prod_eq hF]
   exact le_add_of_nonneg_left (integral_nonneg fun _ => variance_nonneg _ _)
 
+/-- **The variance of a partial mean when the averaged variable has an independent part**: let `Q`
+be the image of `ν ⊗ κ` under `Ψ`. For `F ∈ L²(μ ⊗ Q)`, the variance over `a` of `∫ d, F (a, d) ∂Q`
+is at most the mean over `c` of the variances of `(a, b) ↦ F (a, Ψ (b, c))` on `μ ⊗ ν`. A variable
+`b` can therefore be moved from the inner mean to the variance. -/
+theorem variance_integral_le_integral_variance_of_measurePreserving {α β γ δ : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ]
+    {μ : Measure α} {ν : Measure β} {κ : Measure γ} {Q : Measure δ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] [IsProbabilityMeasure κ] {Ψ : β × γ → δ}
+    (hΨ : MeasurePreserving Ψ (ν.prod κ) Q) {F : α × δ → ℝ} (hF : MemLp F 2 (μ.prod Q)) :
+    Var[fun a => ∫ d, F (a, d) ∂Q; μ] ≤
+      ∫ c, Var[fun q : α × β => F (q.1, Ψ (q.2, c)); μ.prod ν] ∂κ := by
+  have : IsProbabilityMeasure Q := by
+    rw [← hΨ.map_eq]
+    exact Measure.isProbabilityMeasure_map_iff hΨ.aemeasurable |>.2 inferInstance
+  have hΦ : MeasurePreserving (fun x : (α × β) × γ => (x.1.1, Ψ (x.1.2, x.2)))
+      ((μ.prod ν).prod κ) (μ.prod Q) :=
+    ((MeasurePreserving.id μ).prod hΨ).comp (measurePreserving_prodAssoc μ ν κ)
+  have hF' : MemLp (fun x : (α × β) × γ => F (x.1.1, Ψ (x.1.2, x.2))) 2 ((μ.prod ν).prod κ) :=
+    hF.comp_measurePreserving hΦ
+  have hmean : (fun a => ∫ d, F (a, d) ∂Q) =ᵐ[μ] fun a => ∫ b, ∫ c, F (a, Ψ (b, c)) ∂κ ∂ν := by
+    filter_upwards [(ae_memLp_two_and_memLp_two_integral_prod_right hF).1] with a ha
+    have hi : Integrable (fun p : β × γ => F (a, Ψ p)) (ν.prod κ) :=
+      (ha.comp_measurePreserving hΨ).integrable one_le_two
+    rw [← hΨ.integral_comp_of_aestronglyMeasurable ha.aestronglyMeasurable]
+    exact integral_prod _ hi
+  have h1 := variance_integral_prod_right_le_variance
+    (ae_memLp_two_and_memLp_two_integral_prod_right hF').2
+  have h2 := variance_integral_prod_right_le hF'
+  rw [variance_congr hmean]
+  exact h1.trans h2
+
 /-- **Subadditivity of variance on a product space**: for `F ∈ L²(μ ⊗ ν)`,
 `Var_{μ ⊗ ν} F ≤ ∫ a, Var_ν (F (a, ·)) ∂μ + ∫ b, Var_μ (F (·, b)) ∂ν`.
 It combines the law of total variance `variance_prod_eq` with `variance_integral_prod_right_le`.
@@ -404,6 +413,27 @@ theorem integral_integral_norm_sub_mean_sq_le {Ω α H : Type*} [MeasurableSpace
   rw [real_inner_self_eq_norm_sq]
   nlinarith [sq_nonneg ‖m‖]
 
+/-- **The mean is the best constant, for a two-level law.** The mean square distance of `X` to its
+overall mean `∫ d, ∫ x, X d x ∂G d ∂P` is at most its mean square distance to any constant. -/
+theorem integral_integral_sub_mean_sq_le_sub_const_sq {Ω α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure α}
+    [∀ d, IsProbabilityMeasure (G d)] {X : Ω → α → ℝ} (hX : ∀ᵐ d ∂P, MemLp (X d) 2 (G d))
+    (h1 : Integrable (fun d => ∫ x, X d x ∂G d) P) (c : ℝ)
+    (h2 : Integrable (fun d => ∫ x, (X d x - c) ^ 2 ∂G d) P) :
+    ∫ d, ∫ x, (X d x - ∫ d, ∫ x, X d x ∂G d ∂P) ^ 2 ∂G d ∂P ≤
+      ∫ d, ∫ x, (X d x - c) ^ 2 ∂G d ∂P := by
+  have hm : (fun d => ∫ x, (X d x - c) ∂G d) =ᵐ[P] fun d => ∫ x, X d x ∂G d - c :=
+    hX.mono fun d hd => by
+      simp only [integral_sub (hd.integrable one_le_two) (integrable_const c), integral_const,
+        probReal_univ, one_smul]
+  have h := (integral_integral_norm_sub_mean_sq_le (X := fun d x => X d x - c)
+    (hX.mono fun d hd => hd.sub (memLp_const c))
+    ((h1.sub (integrable_const c)).congr hm.symm).aestronglyMeasurable
+    (by simpa only [Real.norm_eq_abs, sq_abs] using h2)).2
+  rw [integral_congr_ae hm, integral_sub h1 (integrable_const c), integral_const, probReal_univ,
+    one_smul] at h
+  simpa only [Real.norm_eq_abs, sq_abs, sub_sub_sub_cancel_right] using h
+
 /-- The variance bound follows from the stronger mean-square approximation to a constant. -/
 theorem variance_le_of_moment_errors {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
@@ -433,14 +463,38 @@ open scoped RealInnerProductSpace ENNReal
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
+omit [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
+/-- **The variance of the overlap of two replicas.** Let `T` be a random vector with `‖T‖ ≤ D`,
+such that `Var ⟪v, T⟫ ≤ V ‖v‖²` in every fixed direction `v`. For two independent copies, the
+variance of `⟪T¹, T²⟫` is at most `2 V D²`. The dimension of the space does not appear. -/
+theorem variance_prod_inner_le {Y : Type*} [MeasurableSpace Y] {μ : Measure Y}
+    [IsProbabilityMeasure μ] {T : Y → E} (hT : AEStronglyMeasurable T μ) {D V : ℝ} (hV0 : 0 ≤ V)
+    (hD : ∀ᵐ y ∂μ, ‖T y‖ ≤ D) (hV : ∀ v, Var[fun y => ⟪v, T y⟫; μ] ≤ V * ‖v‖ ^ 2) :
+    Var[fun p : Y × Y => ⟪T p.1, T p.2⟫; μ.prod μ] ≤ 2 * (V * D ^ 2) := by
+  have hmem : MemLp (fun p : Y × Y => ⟪T p.1, T p.2⟫) 2 (μ.prod μ) :=
+    MemLp.of_bound (hT.comp_fst.inner hT.comp_snd) (D * D) <| by
+      filter_upwards [Measure.quasiMeasurePreserving_fst.ae hD,
+        Measure.quasiMeasurePreserving_snd.ae hD] with p h1 h2
+      exact (norm_inner_le_norm _ _).trans
+        (mul_le_mul h1 h2 (norm_nonneg _) ((norm_nonneg _).trans h1))
+  have hle : ∀ᵐ y ∂μ, V * ‖T y‖ ^ 2 ≤ V * D ^ 2 := hD.mono fun y hy =>
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hy 2) hV0
+  have key : ∫ a, Var[fun b => ⟪T a, T b⟫; μ] ∂μ ≤ V * D ^ 2 :=
+    (integral_mono_of_nonneg (ae_of_all _ fun _ => variance_nonneg _ _) (integrable_const _)
+      (hle.mono fun a ha => (hV _).trans ha)).trans_eq (by simp)
+  refine (variance_prod_le_add_integral_variance hmem).trans ?_
+  have hsymm : ∫ b, Var[fun a => ⟪T a, T b⟫; μ] ∂μ = ∫ a, Var[fun b => ⟪T a, T b⟫; μ] ∂μ := by
+    simp only [real_inner_comm]
+  rw [hsymm]
+  linarith
+
 /-- Common conditional-centering argument for a scaled inner product of two independent samples. -/
 theorem integral_prod_inner_sub_mean_pow_le (μ : Measure E) [IsProbabilityMeasure μ] (s : ℝ)
     {k : ℕ} (hk : k ≠ 0) {A B : ℝ} (hA : 0 ≤ A)
     (hnorm : Integrable (fun x : E => ‖x‖ ^ (2 * k)) μ)
     (hB : ∫ x : E, ‖x‖ ^ (2 * k) ∂μ ≤ B)
-    (hproj : let b : E := ∫ x, x ∂μ
-      ∀ a : E, Integrable (fun x => (s * ⟪a, x⟫ - s * ⟪a, b⟫) ^ (2 * k)) μ ∧
-        ∫ x, (s * ⟪a, x⟫ - s * ⟪a, b⟫) ^ (2 * k) ∂μ ≤ A * ‖a‖ ^ (2 * k)) :
+    (hproj : ∀ a : E, Integrable (fun x => (s * ⟪a, x⟫ - s * ⟪a, ∫ y, y ∂μ⟫) ^ (2 * k)) μ ∧
+      ∫ x, (s * ⟪a, x⟫ - s * ⟪a, ∫ y, y ∂μ⟫) ^ (2 * k) ∂μ ≤ A * ‖a‖ ^ (2 * k)) :
     Integrable (fun p : E × E =>
       (s * ⟪p.1, p.2⟫ - ∫ q : E × E, s * ⟪q.1, q.2⟫ ∂(μ.prod μ)) ^ (2 * k)) (μ.prod μ) ∧
     ∫ p : E × E, (s * ⟪p.1, p.2⟫ - ∫ q : E × E, s * ⟪q.1, q.2⟫ ∂(μ.prod μ)) ^ (2 * k)
@@ -471,21 +525,11 @@ theorem integral_prod_inner_sub_mean_pow_le (μ : Measure E) [IsProbabilityMeasu
   have hXm : Measurable X := by fun_prop
   have hYm : Measurable Y := by fun_prop
   have heven : Even (2 * k) := even_two_mul k
-  have hXsec : Integrable (fun x => ∫ y, ‖X (x, y) ^ (2 * k)‖ ∂μ) μ := by
-    refine (hnorm.const_mul A).mono'
-      (((hXm.pow_const _).norm.stronglyMeasurable.integral_prod_right').aestronglyMeasurable)
-      (ae_of_all _ fun x => ?_)
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-    simp_rw [Real.norm_of_nonneg (heven.pow_nonneg _)]
-    exact (hproj x).2
-  have hXi : Integrable (fun p => X p ^ (2 * k)) (μ.prod μ) :=
-    (integrable_prod_iff (hXm.pow_const _).aestronglyMeasurable).2
-      ⟨ae_of_all _ fun x => (hproj x).1, hXsec⟩
-  have hXI : ∫ p, X p ^ (2 * k) ∂(μ.prod μ) ≤ A * B := by
-    rw [integral_prod _ hXi]
-    refine (integral_mono hXi.integral_prod_left (hnorm.const_mul A) fun x => (hproj x).2).trans ?_
-    rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left hB hA
+  obtain ⟨hXi, hXI⟩ := TauCeti.integrable_and_integral_prod_le
+    (hXm.pow_const (2 * k)).aestronglyMeasurable (ae_of_all _ fun p => heven.pow_nonneg (X p))
+    (hnorm.const_mul A) (ae_of_all _ hproj)
+  rw [integral_const_mul] at hXI
+  replace hXI := hXI.trans (mul_le_mul_of_nonneg_left hB hA)
   have hYi : Integrable (fun p : E × E => Y p.1 ^ (2 * k)) (μ.prod μ) :=
     (hproj b).1.comp_fst μ
   have hYI : ∫ p : E × E, Y p.1 ^ (2 * k) ∂(μ.prod μ) ≤ A * B := by

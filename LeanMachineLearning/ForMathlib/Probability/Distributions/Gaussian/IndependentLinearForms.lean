@@ -19,6 +19,8 @@ fields `N^{-1/2} σ ⬝ᵥ x j` of the configurations.
 
 ## Main declarations
 
+* `ProbabilityTheory.isGaussianProcess_dotProduct_pi_gaussianReal`: the linear forms of one vector
+  are a Gaussian process.
 * `ProbabilityTheory.isGaussianProcess_dotProduct_pi_pi`: the linear forms are a Gaussian process.
 * `ProbabilityTheory.integral_dotProduct_pi_pi`: they are centred.
 * `ProbabilityTheory.integral_dotProduct_mul_dotProduct_pi_pi`: their covariance is
@@ -36,6 +38,14 @@ variable {κ ν : Type*} [Fintype κ] [Fintype ν]
 
 /-- The law of independent vectors `x j`, `j ∈ κ`, of i.i.d. standard Gaussian coordinates. -/
 local notation "gaussianVectors" => Measure.pi fun _ : κ => Measure.pi fun _ : ν => gaussianReal 0 1
+
+/-- **Linear forms of one standard Gaussian vector form a Gaussian process.** -/
+theorem isGaussianProcess_dotProduct_pi_gaussianReal {P : Type*} (a : P → ν → ℝ) :
+    IsGaussianProcess (fun p (x : ν → ℝ) => a p ⬝ᵥ x)
+      (Measure.pi fun _ : ν => gaussianReal 0 1) := by
+  simpa only [Measure.infinitePi_eq_pi, dotProduct, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+    using (isGaussianProcess_pi_gaussianReal (α := ν)).sum_clm_comp
+      (fun p k => ContinuousLinearMap.lsmul ℝ ℝ (a p k)) (fun _ k => k)
 
 /-- **Linear forms of independent standard Gaussian vectors form a Gaussian process.** -/
 theorem isGaussianProcess_dotProduct_pi_pi {P : Type*} (a : P → ν → ℝ) (c : P → κ) :

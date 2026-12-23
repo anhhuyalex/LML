@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # The exponential of a Gaussian square
@@ -128,16 +129,12 @@ theorem integral_exp_mul_sq_gaussianReal_le_two {l : ℝ} {v : ℝ≥0} (hlv : l
 theorem map_pi_gaussianReal_sum_mul {ι : Type*} [Fintype ι] (w : ι → ℝ) :
     (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x => ∑ i, w i * x i) =
       gaussianReal 0 (∑ i, w i ^ 2).toNNReal := by
-  set L : StrongDual ℝ (EuclideanSpace ℝ ι) := innerSL ℝ (WithLp.toLp 2 w) with hL
-  have e : (fun x : ι → ℝ => ∑ i, w i * x i) = L ∘ WithLp.toLp 2 := by
-    funext x
-    simp only [hL, Function.comp_apply, innerSL_apply_apply, PiLp.inner_apply, RCLike.inner_apply,
-      conj_trivial]
-    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
-  rw [e, ← Measure.map_map L.continuous.measurable (by fun_prop), map_pi_eq_stdGaussian,
-    IsGaussian.map_eq_gaussianReal L, integral_strongDual_stdGaussian, variance_dual_stdGaussian]
-  congr 2
-  rw [hL, innerSL_apply_norm, EuclideanSpace.real_norm_sq_eq]
+  refine (TauCeti.Probability.map_dotProduct_pi_gaussianReal w 0 1).trans ?_
+  rw [dotProduct_zero, Real.toNNReal_sum_of_nonneg fun i _ => sq_nonneg _]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  ext
+  simp [sq_nonneg]
 
 /-- `𝔼 exp (l (∑ i, w i x i)²) ≤ 2` for independent standard Gaussians `x i` and
 `l ∑ i, w i² ≤ 1 / 4`. -/

@@ -30,19 +30,18 @@ namespace SpinGlasses
 /-- **Truncated versus full increment against a product.** Adding the increment as one more
 factor of `sk_overlap_prod_sub_truncated_le`: the full average of `Inc · ∏ U_b` and the truncated
 one differ by `O(k+1)`, uniformly in the temperature range. -/
-theorem sk_inc_prod_full_trunc_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_inc_prod_full_trunc_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {B : Type*} [Fintype B] (c : B → Bool × Bool → ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (A Bb : B → Bool × Bool → Fin n) (X Y : Bool → Fin n),
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (A Bb : B → Bool × Bool → Fin n) (X Y : Bool → Fin n),
       (∀ b i, A b i ≠ Bb b i) → (∀ i₁ i₂, X i₁ ≠ Y i₂) →
-      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-        (_ : ∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
+      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+        (∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
             (Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)),
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
       |ν (fun σ => (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
           ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ (X i.1) v : ℝ) * (σ (Y i.2) v : ℝ) - q)) *
         ∏ b, ∑ i, c b i * ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
@@ -55,9 +54,9 @@ theorem sk_inc_prod_full_trunc_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
   let c' : Option B → Bool × Bool → ℝ := fun j i =>
     Option.elim j ((if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1)) (fun b => c b i)
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le hΘ
     (κ := Option B) (ι := fun _ => Bool × Bool) c' 1
-  refine ⟨C, hC0, fun β h q hfix hb N n A Bb X Y hAB hXY ν hν => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N n A Bb X Y hAB hXY ν hν => ?_⟩
   let a' : Option B → Bool × Bool → Fin n := fun j i => Option.elim j (X i.1) (fun b => A b i)
   let b' : Option B → Bool × Bool → Fin n := fun j i => Option.elim j (Y i.2) (fun b => Bb b i)
   have hab' : ∀ j i, a' j i ≠ b' j i := fun j i => by
@@ -72,7 +71,7 @@ theorem sk_inc_prod_full_trunc_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
       fun v : Fin N => (σ (b' j i) v.castSucc : ℝ)) - q)
   let e : Option B → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun j σ => ∑ i, c' j i *
     ((σ (a' j i) (Fin.last N) : ℝ) * (σ (b' j i) (Fin.last N) : ℝ))
-  have hmain := hC β h q hfix hb N n a' b' hab' ν hν Uf Um e (fun _ _ => rfl) (fun _ _ => rfl)
+  have hmain := hC β h q hx N n a' b' hab' ν hν Uf Um e (fun _ _ => rfl) (fun _ _ => rfl)
     (fun _ _ => rfl) (fun _ => 1) (fun _ => by simp)
   obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
   let Λ : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨ν, hadd⟩, hsmul⟩
@@ -133,15 +132,14 @@ theorem sum_sub_card_mul_le {ι : Type*} (L M : Finset ι) (hML : M ⊆ L)
 /-- **Unmatched replicas contribute `O(k+1)` to the term II.** The full increment against the
 full product of the other fresh factors, for a replica `ℓ` that is not the last fresh replica of
 a single factor with the label of the leading one. -/
-theorem sk_single_Xfull_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_single_Xfull_unmatched_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
     (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) (ℓ : R ⊕ (J ⊕ J))
     (hℓ1 : ℓ ≠ .inl (a p)) (hℓ2 : ℓ ≠ .inr (.inl p))
     (hun : ∀ u, u ≠ p → L u = true → a u = a p → ℓ ≠ .inr (.inr u)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
     |∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
@@ -219,11 +217,11 @@ theorem sk_single_Xfull_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
     · have hx : Xs i₁ = some (Bq j i) := e.injective h1
       rw [hBq] at hx
       cases i₁ <;> simp [Xs] at hx
-  obtain ⟨C, hC0, hC⟩ := sk_live_inc_unmatched_uniform β₀ hβ₀ (R := Fin n) (B := ↥base)
+  obtain ⟨C, hC0, hC⟩ := sk_live_inc_unmatched_uniform hΘ (R := Fin n) (B := ↥base)
     (fun (j : ↥base) i => cc j i) (fun (j : ↥base) i => e (some (Aq j i)))
     (fun (j : ↥base) i => e (some (Bq j i))) (fun i₁ => e (Xs i₁)) (fun i₂ => e (Ys i₂))
     hAB hXY hrest hinc
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro Esk U
   have hU : ∀ (j : J) (σ : Fin n → Fin (N + 1) → ℤˣ),
       U j (fun r => σ (e (some r))) = ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ *
@@ -240,7 +238,7 @@ theorem sk_single_Xfull_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
     fun σ => by
     rw [← Finset.prod_coe_sort base]
     exact Finset.prod_congr rfl fun j _ => hU j σ
-  have h1 := hC β h q hfix hb N
+  have h1 := hC β h q hx N
   have hcard : Fintype.card ↥base + 2 = Fintype.card J + 1 := by
     have hpos : 0 < Fintype.card J := Fintype.card_pos_iff.mpr ⟨p⟩
     simp only [Fintype.card_coe, base, Finset.card_erase_of_mem (Finset.mem_univ p),
@@ -254,14 +252,13 @@ theorem sk_single_Xfull_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
 Here `ℓ = inr (inr u)` is the last fresh replica of a single factor `u` with the label of the
 leading single factor `p`. The full increment against the full product equals
 `α/(1-β²α)/(N+1)` times the product over the factors other than `p` and `u`, up to `O(k+1)`. -/
-theorem sk_single_Xfull_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_single_Xfull_matched_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
     (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) (u : J)
     (hup : u ≠ p) (hLu : L u = true) (hau : a u = a p) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
     let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
@@ -383,7 +380,7 @@ theorem sk_single_Xfull_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     · have hx : Xs true = some (Bq u i) := e.injective h1
       rw [hBq] at hx
       simp [Xs] at hx
-  obtain ⟨C, hC0, hC⟩ := sk_live_inc_matched_uniform β₀ hβ₀ (R := Fin n) (B := ↥base')
+  obtain ⟨C, hC0, hC⟩ := sk_live_inc_matched_uniform hΘ (R := Fin n) (B := ↥base')
     (fun (j : ↥base') i => cc j i) (fun (j : ↥base') i => e (some (Aq j i)))
     (fun (j : ↥base') i => e (some (Bq j i))) (fun i₁ => e (Xs i₁)) (fun i₂ => e (Ys i₂))
     (cc u) (fun i => e (some (Aq u i))) (fun i => e (some (Bq u i)))
@@ -393,7 +390,7 @@ theorem sk_single_Xfull_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
       (Finset.ne_of_mem_erase j.property) i)
     (fun i j i' _ _ => hrestj u j i i' (Finset.ne_of_mem_erase j.property).symm)
     hinc_u hT1_u
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro Esk U α
   have hU : ∀ (j : J) (σ : Fin n → Fin (N + 1) → ℤˣ),
       U j (fun r => σ (e (some r))) = ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ *
@@ -417,7 +414,7 @@ theorem sk_single_Xfull_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
       ∏ j ∈ (Finset.univ.erase p).erase u, U j (fun r => σ (e (some r))) := fun σ => by
     rw [← hU u σ, mul_comm]
     exact (Finset.prod_erase_mul base (fun j => U j (fun r => σ (e (some r)))) hubase).symm
-  have h1 := hC β h q hfix hb N
+  have h1 := hC β h q hx N
   have hcard : Fintype.card ↥base' + 3 = Fintype.card J + 1 := by
     have hpos : 0 < Fintype.card J := Fintype.card_pos_iff.mpr ⟨p⟩
     have h2 : Fintype.card ↥base' = Fintype.card J - 2 := by
@@ -440,14 +437,13 @@ theorem sk_single_Xfull_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
 than the leading label and its fresh partner, the fresh-language increment of the feedback
 theorem equals the average over `Fin n` live replicas of the truncated increment against the
 truncated product, and differs from the full-site version by `O(k+1)`. -/
-theorem sk_single_Y_conv_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_single_Y_conv_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
     (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) (ℓ : R ⊕ (J ⊕ J))
     (hℓ1 : ℓ ≠ .inl (a p)) (hℓ2 : ℓ ≠ .inr (.inl p)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
@@ -489,9 +485,9 @@ theorem sk_single_Y_conv_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   have hXY : ∀ i₁ i₂, e (Xs i₁) ≠ e (Ys i₂) := fun i₁ i₂ => by
     refine e.injective.ne ?_
     cases i₁ <;> cases i₂ <;> simp [Xs, Ys, hℓ1.symm, hℓ2.symm]
-  obtain ⟨C, hC0, hC⟩ := sk_inc_prod_full_trunc_uniform β₀ hβ₀ (B := ↥base)
+  obtain ⟨C, hC0, hC⟩ := sk_inc_prod_full_trunc_uniform hΘ (B := ↥base)
     (fun (j : ↥base) i => cc j i)
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro Esk U V ν₂ Jf
   let νf : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun Φ =>
     ∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
@@ -546,7 +542,7 @@ theorem sk_single_Y_conv_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       (fun (s : Fin N → ℤˣ) (v : Fin N) => (s v : ℝ))
       (fun r v => σ (e (some r)) v.castSucc)
       (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
-  have hmain := hC β h q hfix hb N n (fun (j : ↥base) i => e (some (Aq j i)))
+  have hmain := hC β h q hx N n (fun (j : ↥base) i => e (some (Aq j i)))
     (fun (j : ↥base) i => e (some (Bq j i))) (fun i₁ => e (Xs i₁)) (fun i₂ => e (Ys i₂))
     hABj hXY νf (fun Φ => rfl)
   have hcard : Fintype.card ↥base + 2 = Fintype.card J + 1 := by
@@ -621,13 +617,12 @@ theorem sk_fresh_prod_erase_symm (N : ℕ) (β h q : ℝ)
 /-- **Full versus truncated product over a set of fresh factors.** The average of the full
 product of fresh kernels differs from that of the truncated product by `O(k+1)`, uniformly in
 the temperature range. -/
-theorem sk_fresh_prod_full_trunc_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_fresh_prod_full_trunc_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [Fintype J]
     (L S : J → Bool) (a b : J → R) (hab : ∀ j, L j = true → S j = true → a j ≠ b j)
     (s : Finset J) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
@@ -647,8 +642,8 @@ theorem sk_fresh_prod_full_trunc_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
     if L j && i.1 then .inl (a j) else .inr (.inl j)
   let B : J → Bool × Bool → Q := fun j i =>
     if S j && i.2 then .inl (b j) else .inr (.inr j)
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le β₀ hβ₀ (fun (j : s) => c j) 1
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le hΘ (fun (j : s) => c j) 1
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro Esk U V
   let νf : ((Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun H =>
     ∫ g, ∫ σ, H σ
@@ -683,7 +678,7 @@ theorem sk_fresh_prod_full_trunc_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
       (fun r v => σ (e r) v.castSucc) (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
   have hAB : ∀ (j : s) (i : Bool × Bool), e (A j i) ≠ e (B j i) := fun j i =>
     e.injective.ne (flagged_pair_ne (a j.val) (b j.val) j.val (L j.val) (S j.val) (hab j.val) i)
-  have hmain := hC β h q hfix hb N (Fintype.card Q) (fun (j : s) i => e (A j i))
+  have hmain := hC β h q hx N (Fintype.card Q) (fun (j : s) i => e (A j i))
     (fun (j : s) i => e (B j i)) hAB νf (fun _ => rfl)
     (fun (j : s) σ => ∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
       ((fun v => (σ (e (A j i)) v : ℝ)) ⬝ᵥ fun v => (σ (e (B j i)) v : ℝ)) - q))
@@ -715,13 +710,12 @@ theorem sk_fresh_prod_full_trunc_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
   rw [hfu, hfv]
   simpa only [one_mul, Pi.sub_apply, Fintype.card_coe, Λ, LinearMap.coe_mk, AddHom.coe_mk]
     using hmain
-theorem sk_single_Y_conv_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_single_Y_conv_all_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
     (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) :
     ∃ E : ℝ, 0 < E ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
@@ -749,24 +743,24 @@ theorem sk_single_Y_conv_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   classical
   choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p)} =>
-    sk_single_Y_conv_uniform β₀ hβ₀ L S hnp p a b n e ℓ.val ℓ.property.1 ℓ.property.2
+    sk_single_Y_conv_uniform hΘ L S hnp p a b n e ℓ.val ℓ.property.1 ℓ.property.2
   refine ⟨∑ ℓ, C ℓ + 1, by
     have := Finset.sum_nonneg (fun ℓ (_ : ℓ ∈ (Finset.univ : Finset _)) => (hC0 ℓ).le)
-    linarith, fun β h q hfix hb N => ?_⟩
+    linarith, fun β h q hx N => ?_⟩
   intro Esk U V ν₂ Jf ℓ h1 h2
-  refine le_trans (hC ⟨ℓ, h1, h2⟩ β h q hfix hb N) ?_
+  refine le_trans (hC ⟨ℓ, h1, h2⟩ β h q hx N) ?_
   refine div_le_div_of_nonneg_right ?_ (by positivity)
   have := Finset.single_le_sum (f := C) (fun ℓ _ => (hC0 ℓ).le) (Finset.mem_univ ⟨ℓ, h1, h2⟩)
   linarith
 
 /-- Unmatched replicas, uniformly over `ℓ`. -/
-theorem sk_single_Xfull_unmatched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_single_Xfull_unmatched_all_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Finite R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
     (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) :
     ∃ E : ℝ, 0 < E ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
     ∀ ℓ : R ⊕ (J ⊕ J), ℓ ≠ .inl (a p) → ℓ ≠ .inr (.inl p) →
@@ -784,25 +778,25 @@ theorem sk_single_Xfull_unmatched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   have := Fintype.ofFinite R
   choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p) ∧
       ∀ u, u ≠ p → L u = true → a u = a p → ℓ ≠ .inr (.inr u)} =>
-    sk_single_Xfull_unmatched_uniform β₀ hβ₀ L S hnp p a b n e ℓ.val ℓ.property.1 ℓ.property.2.1
+    sk_single_Xfull_unmatched_uniform hΘ L S hnp p a b n e ℓ.val ℓ.property.1 ℓ.property.2.1
         ℓ.property.2.2
   refine ⟨∑ ℓ, C ℓ + 1, by
     have := Finset.sum_nonneg (fun ℓ (_ : ℓ ∈ (Finset.univ : Finset _)) => (hC0 ℓ).le)
-    linarith, fun β h q hfix hb N => ?_⟩
+    linarith, fun β h q hx N => ?_⟩
   intro Esk U ℓ h1 h2 h3
-  refine le_trans (hC ⟨ℓ, h1, h2, h3⟩ β h q hfix hb N) ?_
+  refine le_trans (hC ⟨ℓ, h1, h2, h3⟩ β h q hx N) ?_
   refine div_le_div_of_nonneg_right ?_ (by positivity)
   have := Finset.single_le_sum (f := C) (fun ℓ _ => (hC0 ℓ).le) (Finset.mem_univ ⟨ℓ, h1, h2, h3⟩)
   linarith
 
 /-- Matched replicas, uniformly over `u`. -/
-theorem sk_single_Xfull_matched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_single_Xfull_matched_all_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
     (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) :
     ∃ E : ℝ, 0 < E ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
     let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
@@ -824,13 +818,13 @@ theorem sk_single_Xfull_matched_all_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
       E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   classical
   choose C hC0 hC using fun u : {u : J // u ≠ p ∧ L u = true ∧ a u = a p} =>
-    sk_single_Xfull_matched_uniform β₀ hβ₀ L S hnp p a b n e u.val u.property.1 u.property.2.1
+    sk_single_Xfull_matched_uniform hΘ L S hnp p a b n e u.val u.property.1 u.property.2.1
         u.property.2.2
   refine ⟨∑ u, C u + 1, by
     have := Finset.sum_nonneg (fun u (_ : u ∈ (Finset.univ : Finset _)) => (hC0 u).le)
-    linarith, fun β h q hfix hb N => ?_⟩
+    linarith, fun β h q hx N => ?_⟩
   intro Esk U α u h1 h2 h3
-  refine le_trans (hC ⟨u, h1, h2, h3⟩ β h q hfix hb N) ?_
+  refine le_trans (hC ⟨u, h1, h2, h3⟩ β h q hx N) ?_
   refine div_le_div_of_nonneg_right ?_ (by positivity)
   have := Finset.single_le_sum (f := C) (fun u _ => (hC0 u).le) (Finset.mem_univ ⟨u, h1, h2, h3⟩)
   linarith
@@ -853,24 +847,24 @@ theorem sum_sub_card_mul_le_signed {ι : Type*} (L M : Finset ι) (hML : M ⊆ L
     _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1 h2)
 
 /-- Combining the two error terms of the hard step (1.319) over the common denominator `Dd`:
-`2 l (E / Dd) + m (c (C₁ / κ)) ≤ (2 l E + 4/3 m C₁ + 1) / Dd` when `c ≤ 4/(3 N')` and
+`2 l (E / Dd) + m (c (C₁ / κ)) ≤ (2 l E + A m C₁ + 1) / Dd` when `c ≤ A / N'` and
 `Dd = N' κ` (needed only when `m ≠ 0`). -/
-theorem two_mul_mul_div_add_mul_mul_div_le (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
+theorem two_mul_mul_div_add_mul_mul_div_le {A : ℝ} (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
     (hC1 : 0 ≤ C1) (hDd : 0 < Dd) (hκ : 0 < κ) (hN : 0 < N')
-    (hDdκ : m ≠ 0 → Dd = N' * κ) (hc : c ≤ 4 / 3 / N') :
-    2 * l * (E / Dd) + m * (c * (C1 / κ)) ≤ (2 * l * E + 4 / 3 * m * C1 + 1) / Dd := by
+    (hDdκ : m ≠ 0 → Dd = N' * κ) (hc : c ≤ A / N') :
+    2 * l * (E / Dd) + m * (c * (C1 / κ)) ≤ (2 * l * E + A * m * C1 + 1) / Dd := by
   by_cases hm0 : m = 0
   · subst hm0
     rw [zero_mul, add_zero, ← mul_div_assoc]
     exact div_le_div_of_nonneg_right (by linarith) hDd.le
-  · have h1 : c * (C1 / κ) ≤ 4 / 3 / N' * (C1 / κ) :=
+  · have h1 : c * (C1 / κ) ≤ A / N' * (C1 / κ) :=
       mul_le_mul_of_nonneg_right hc (div_nonneg hC1 hκ.le)
-    have h2 : m * (c * (C1 / κ)) ≤ 4 / 3 * m * C1 / Dd := by
-      calc _ ≤ m * (4 / 3 / N' * (C1 / κ)) := mul_le_mul_of_nonneg_left h1 hm
+    have h2 : m * (c * (C1 / κ)) ≤ A * m * C1 / Dd := by
+      calc _ ≤ m * (A / N' * (C1 / κ)) := mul_le_mul_of_nonneg_left h1 hm
         _ = _ := by
           rw [hDdκ hm0]
           field_simp
-    calc 2 * l * (E / Dd) + _ ≤ 2 * l * (E / Dd) + 4 / 3 * m * C1 / Dd := add_le_add le_rfl h2
+    calc 2 * l * (E / Dd) + _ ≤ 2 * l * (E / Dd) + A * m * C1 / Dd := add_le_add le_rfl h2
       _ ≤ _ := by
         rw [← mul_div_assoc, ← add_div]
         exact div_le_div_of_nonneg_right (by linarith) hDd.le
@@ -879,15 +873,14 @@ theorem two_mul_mul_div_add_mul_mul_div_le (l m E C1 c N' Dd κ : ℝ) (hm : 0 �
 `(|cls| - 1)` times `A²/(N+1)` times the truncated product over the factors other than the
 leading one and a reference member `u₀` of its class, up to `O(k+1)`; here
 `A² = α/(1-β²α)`. The constant is chosen before the temperature, the field and the site count. -/
-theorem sk_cavity_single_II_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_single_II_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [DecidableEq R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J) (hLp : L p = true)
     (a b : J → R) (u₀ : J)
     (href : ((Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p).Nonempty →
       u₀ ∈ (Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
     let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
@@ -941,16 +934,19 @@ theorem sk_cavity_single_II_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
     intro l hl u hup hLu hau hlu
     refine (Finset.mem_sdiff.mp hl).2 (Finset.mem_image.mpr ⟨u, (hmem u).mpr ⟨hup, hLu, hau⟩, ?_⟩)
     rw [hlu]
-  obtain ⟨Ea, hEa0, hEa⟩ := sk_single_Y_conv_all_uniform β₀ hβ₀ L S hnp p a b n e
-  obtain ⟨Eb, hEb0, hEb⟩ := sk_single_Xfull_unmatched_all_uniform β₀ hβ₀ L S hnp p a b n e
-  obtain ⟨Ec, hEc0, hEc⟩ := sk_single_Xfull_matched_all_uniform β₀ hβ₀ L S hnp p a b n e
-  obtain ⟨C1, hC10, hC1⟩ := sk_fresh_prod_full_trunc_uniform β₀ hβ₀ L S a b
+  obtain ⟨Ea, hEa0, hEa⟩ := sk_single_Y_conv_all_uniform hΘ L S hnp p a b n e
+  obtain ⟨Eb, hEb0, hEb⟩ := sk_single_Xfull_unmatched_all_uniform hΘ L S hnp p a b n e
+  obtain ⟨Ec, hEc0, hEc⟩ := sk_single_Xfull_matched_all_uniform hΘ L S hnp p a b n e
+  obtain ⟨C1, hC10, hC1⟩ := sk_fresh_prod_full_trunc_uniform hΘ L S a b
     (fun j _ hs => by simp [hnp j] at hs) ((Finset.univ.erase p).erase u₀)
-  have hCpos : 0 < 2 * (Lset.card : ℝ) * (Ea + Eb + Ec) + 4 / 3 * (M.card : ℝ) * C1 + 1 :=
+  obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
+  have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
+  have hCpos : 0 < 2 * (Lset.card : ℝ) * (Ea + Eb + Ec) + A₀ * (M.card : ℝ) * C1 + 1 :=
     add_pos_of_nonneg_of_pos
       (add_nonneg (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (by linarith))
-        (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) hC10.le)) one_pos
-  refine ⟨_, hCpos, fun β h q hfix hb N => ?_⟩
+        (mul_nonneg (mul_nonneg hA₀0.le (Nat.cast_nonneg _)) hC10.le)) one_pos
+  refine ⟨_, hCpos, fun β h q hx N => ?_⟩
+  have hfix := hΘ.fixedPoint hx
   intro Esk V ν ν₂ Jf II cls α
   let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
   let νf : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun Φ =>
@@ -971,8 +967,8 @@ theorem sk_cavity_single_II_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
   have hDd : 0 < Dd := by positivity
   have hα01 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have hα : 0 ≤ α ∧ α ≤ 1 := hα01
-  have hden := three_quarters_le_one_sub_sq_mul (β := β) hα.2 (by linarith only [hb, hβ₀])
-  have hc2 := div_one_sub_sq_mul_div_bounds (N := N) hα hden
+  have hden : A₀⁻¹ ≤ 1 - β ^ 2 * α := (hbd hx).2
+  have hc2 := div_one_sub_sq_mul_div_bounds (N := N) hA₀0 hα hden
   let Yf : Q → ℝ := fun l =>
     (Jf (some (some (.inl (a p)))) (some (some l)) -
       Jf (some (some (.inr (.inl p)))) (some (some l)) -
@@ -984,9 +980,9 @@ theorem sk_cavity_single_II_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
         (σ (e (if i.2 then some l else none)) v : ℝ) - q)) *
     ∏ j ∈ Finset.univ.erase p, U j (fun r => σ (e (some r))))
   have hYX : ∀ l ∈ Lset, |Yf l - Xf l| ≤ Ea / Dd := fun l hl =>
-    hEa β h q hfix hb N l (hLs l hl).1 (hLs l hl).2
+    hEa β h q hx N l (hLs l hl).1 (hLs l hl).2
   have hunX : ∀ l ∈ Lset, l ∉ M → |Xf l| ≤ Eb / Dd := fun l hl hlM =>
-    hEb β h q hfix hb N l (hLs l hl).1 (hLs l hl).2
+    hEb β h q hx N l (hLs l hl).1 (hLs l hl).2
       (hun l (Finset.mem_sdiff.mpr ⟨hl, hlM⟩))
   let Dfull : ℝ := νf (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀,
     U j (fun r => σ (e (some r))))
@@ -1004,7 +1000,7 @@ theorem sk_cavity_single_II_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
         Dfull := by
       rw [hνQ (fun ρ => ∏ j ∈ (Finset.univ.erase p).erase u, U j ρ)]
       exact hsym.trans (hνQ (fun ρ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j ρ)).symm
-    have := hEc β h q hfix hb N u hup hLu hau
+    have := hEc β h q hx N u hup hLu hau
     rw [← hD]
     exact this
   have hDD : |Dfull - ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀,
@@ -1017,7 +1013,7 @@ theorem sk_cavity_single_II_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
       hνQ (fun ρ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j ρ)
     rw [e1]
-    exact hC1 β h q hfix hb N
+    exact hC1 β h q hx N
   have hpcls : p ∈ (Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p) := by
     simp [hLp, hnp p]
   have hclscard : ((cls.card - 1 : ℕ) : ℝ) = (M.card : ℝ) := by

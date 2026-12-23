@@ -47,12 +47,11 @@ reference deleted factor is chosen from the matching class when that class is no
 if no other matching pair exists the coefficient is zero and the reference is arbitrary.
 The constant is uniform over the temperature range and chosen before every site count
 and original replica label. -/
-theorem sk_cavity_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_term_I_multiplicity {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [LinearOrder R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (p : J) (hLp : L p = true) (hSp : S p = true) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (a b : J → R),
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : J → R),
       (∀ j, L j = true → S j = true → a j < b j) →
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
@@ -87,11 +86,11 @@ theorem sk_cavity_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     dsimp [base]
     rw [Finset.card_erase_of_mem (Finset.mem_univ p), Finset.card_univ]
     omega
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_fresh_term_sum_compare β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_fresh_term_sum_compare hΘ
     (R := R) (J := J) (fun u : base => base.erase (u : J))
     (Fintype.card J - 2) hcard c
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N a b hord Esk V G e ν α cls u₀ href
+  intro β h q hx N a b hord Esk V G e ν α cls u₀ href
   let A : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
     if L j && i.1 then .inl (a j) else .inr (.inl j)
   let B : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
@@ -114,7 +113,7 @@ theorem sk_cavity_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   let δ : J → ℝ := fun u => if L u && S u then
     (if a p = a u ∧ b p = b u then 1 else 0) +
     (if a p = b u ∧ b p = a u then 1 else 0) else 0
-  have ht := hC β h q hfix hb N (a p) (b p)
+  have ht := hC β h q hx N (a p) (b p)
     (fun u : base => a u) (fun u : base => b u) (ne_of_lt (hord p hLp hSp))
     p (fun u : base => (u : J)) (fun u h => (Finset.ne_of_mem_erase u.property) h.symm)
     (fun u : base => L u) (fun u : base => S u)

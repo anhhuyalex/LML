@@ -126,7 +126,7 @@ theorem map_tsum_enumeration_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpac
       markedPoissonSumLaw γ η := by
   have hm : Measurable fun ω i => ξ i ω := measurable_pi_iff.2 hξ
   have hpts := hasLaw_poissonProcessLaw_of_counts
-    ((Measure.measurable_sum_dirac (S := ℝ) (α := ℕ)).comp hm) hcount hdisj
+    ((TauCeti.MeasureTheory.measurable_sum_dirac (α := ℝ) (ι := ℕ)).comp hm) hcount hdisj
   have h := hasLaw_markedPoissonSumLaw γ (hasLaw_sum_dirac_marks hm.aemeasurable hpts
     (hY.hasLaw_infinitePi hYlaw (aemeasurable_pi_iff.2 fun i => (hYlaw i).aemeasurable)) hξY)
   simp only [lintegral_sum_measure,

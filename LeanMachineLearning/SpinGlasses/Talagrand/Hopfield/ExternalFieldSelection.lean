@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
 
@@ -245,12 +246,8 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
   have hload' : (Fintype.card κ : ℝ) ≤ Fintype.card ι * (ρ₀ / 4) ^ 2 * m ^ 2 / L₀ :=
     hload.trans_eq (by field_simp; ring)
   have hMN : Fintype.card κ ≤ Fintype.card ι := by
-    have h1 : (Fintype.card κ : ℝ) ≤ Fintype.card ι := by
-      refine hload.trans ((div_le_iff₀ (by positivity)).2 ?_)
-      have : ρ₀ ^ 2 * m ^ 2 ≤ 1 * 1 := mul_le_mul (pow_le_one₀ hρ₀.le (by linarith))
-        (pow_le_one₀ hm.le hm1) (sq_nonneg _) zero_le_one
-      nlinarith [mul_le_mul_of_nonneg_left this hNr.le]
-    exact_mod_cast h1
+    exact_mod_cast le_of_le_mul_div hNr.le (by linarith) (pow_le_one₀ hρ₀.le (hρm.trans hm1))
+      (sq_nonneg m) (pow_le_one₀ hm.le hm1) hload
   have hfar := hK₁ k₀ hpiv hind hlaw hβ hh.le hroot hN hload'
   have hsel := hK₂ k₀ hpiv hind hlaw hMN hN
   set E : Real := Real.exp (-(1 / 4 * (Fintype.card ι * h * m))) with hE

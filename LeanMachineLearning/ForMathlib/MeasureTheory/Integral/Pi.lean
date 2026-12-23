@@ -11,17 +11,16 @@ public import Statlib.ForMathlib.MeasureTheory.Integral.Pi
 /-!
 # Changes of variables for integrals against finite product measures
 
-* `MeasureTheory.integral_pi_succ_last`: splitting off the last coordinate of an i.i.d.
-  configuration on `Fin (N + 1)` turns `Measure.pi` into `μ.prod (Measure.pi …)`.
 * `MeasureTheory.integral_pi_map_equiv`: integrating against the product of `ν.map ψ` is
   integrating the coordinatewise `ψ`-image against the product of `ν`. `integral_pi_map` is the
   version for measurable maps `ψ i` that are not equivalences.
-
 * `MeasureTheory.integral_pi_option_of_integrable`, `MeasureTheory.integral_pi_option`: for
   `Option ι` coordinates, the extra coordinate `none` can be integrated out first.
 * `MeasureTheory.measurePreserving_comp_equiv_symm`, `MeasureTheory.integral_pi_comp_equiv`:
   relabelling the coordinates of an i.i.d. configuration along an equivalence `ι ≃ ι'` of index
   types preserves its law and does not change the integral.
+* `MeasureTheory.integral_pi_prod_prod`: for independent pairs `(a i, b i)`, the integral over the
+  `b i` can be calculated first.
 
 These hold for σ-finite base measures and functions valued in any real normed space.
 
@@ -34,31 +33,6 @@ comes from Statlib (`Statlib.ForMathlib.MeasureTheory.Integral.Pi`), which this 
 open MeasureTheory
 
 namespace MeasureTheory
-
-section SuccLast
-
-variable {α : Type*} [MeasurableSpace α] {N : ℕ}
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- Splitting off the last site of an i.i.d. configuration, for a σ-finite site law and a
-function valued in any real normed space. -/
-theorem integral_pi_succ_last (μ : Measure α) [SigmaFinite μ]
-    (G : α × (Fin N → α) → V) :
-    ∫ σ : Fin (N + 1) → α, G (σ (Fin.last N), fun j => σ j.castSucc)
-        ∂(Measure.pi fun _ : Fin (N + 1) => μ) =
-      ∫ p, G p ∂(μ.prod (Measure.pi fun _ : Fin N => μ)) := by
-  have h :=
-    (measurePreserving_piFinSuccAbove (fun _ : Fin (N + 1) => μ) (Fin.last N)).integral_comp'
-      (g := G)
-  have he : ∀ σ : Fin (N + 1) → α,
-      MeasurableEquiv.piFinSuccAbove (fun _ : Fin (N + 1) => α) (Fin.last N) σ =
-        (σ (Fin.last N), fun j => σ j.castSucc) := fun σ =>
-    Prod.ext rfl (funext fun j => by
-      simp [MeasurableEquiv.piFinSuccAbove]; rfl)
-  simp only [he] at h
-  exact h
-
-end SuccLast
 
 /-- **Integrating out an extra coordinate.** For an i.i.d. configuration on `Option ι` under a
 σ-finite measure, integrating `g (τ ∘ some) (τ none)` is integrating the inner average
@@ -138,5 +112,34 @@ theorem integral_pi_map {ι V : Type*} [Fintype ι] {α β : ι → Type*} [∀ 
   rw [← Measure.pi_map_pi fun i => (hψ i).aemeasurable] at hG ⊢
   exact integral_map (measurable_pi_iff.2 fun i =>
     (hψ i).comp (measurable_pi_apply i)).aemeasurable hG
+
+/-- **Independent pairs, and an independent variable.** For independent pairs `(a i, b i)` with the
+law `ν ⊗ ρ`, the integral can be calculated with fixed `a i` first. -/
+theorem integral_pi_prod_prod {ι α β T V : Type*} [Fintype ι] [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace T] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (ν : Measure α) [SigmaFinite ν] (ρ : Measure β) [SigmaFinite ρ] (τ : Measure T) [SFinite τ]
+    {F : (ι → α × β) × T → V}
+    (hF : Integrable F ((Measure.pi fun _ : ι => ν.prod ρ).prod τ)) :
+    ∫ w, F w ∂((Measure.pi fun _ : ι => ν.prod ρ).prod τ) =
+      ∫ a, ∫ z, F (fun i => (a i, z.1 i), z.2) ∂((Measure.pi fun _ : ι => ρ).prod τ)
+        ∂(Measure.pi fun _ : ι => ν) := by
+  have h := (((measurePreserving_arrowProdEquivProdArrow α β ι (fun _ => ν) fun _ => ρ).symm
+    (MeasurableEquiv.arrowProdEquivProdArrow α β ι)).prod (MeasurePreserving.id τ)).comp
+      ((measurePreserving_prodAssoc (Measure.pi fun _ : ι => ν) (Measure.pi fun _ : ι => ρ)
+        τ).symm MeasurableEquiv.prodAssoc)
+  rw [← h.map_eq, integral_map h.measurable.aemeasurable
+    (h.map_eq.symm ▸ hF.aestronglyMeasurable)]
+  exact integral_prod _ (h.integrable_comp_of_integrable hF)
+
+/-- An integrable function of the first components times an integrable function of the second
+components of finitely many pairs is integrable, when the pairs have a common product law. -/
+theorem integrable_pi_prod_mul {ι α β : Type*} [Fintype ι] [MeasurableSpace α]
+    [MeasurableSpace β] {ν : Measure α} [SigmaFinite ν] {ρ : Measure β} [SigmaFinite ρ]
+    {f : (ι → α) → ℝ} (hf : Integrable f (Measure.pi fun _ => ν))
+    {g : (ι → β) → ℝ} (hg : Integrable g (Measure.pi fun _ => ρ)) :
+    Integrable (fun σ : ι → α × β => f (fun i => (σ i).1) * g (fun i => (σ i).2))
+      (Measure.pi fun _ => ν.prod ρ) :=
+  (measurePreserving_arrowProdEquivProdArrow α β ι (fun _ => ν)
+    fun _ => ρ).integrable_comp_of_integrable (hf.mul_prod hg)
 
 end MeasureTheory

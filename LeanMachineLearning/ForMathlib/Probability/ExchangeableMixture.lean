@@ -14,6 +14,7 @@ public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.ProductKernel
 
 /-!
 # Mixtures of i.i.d. sequences are exchangeable
@@ -80,17 +81,12 @@ variable {ι Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
 
 /-- The infinite product of a measurable family of probability measures is measurable in the
 parameter. -/
-theorem measurable_infinitePi {ν : ι → Ω → Measure X} [∀ i ω, IsProbabilityMeasure (ν i ω)]
-    (hν : ∀ i, Measurable (ν i)) : Measurable fun ω => Measure.infinitePi fun i => ν i ω := by
-  refine Measurable.measure_of_isPiSystem_of_isProbabilityMeasure
-    generateFrom_measurableCylinders.symm isPiSystem_measurableCylinders ?_
-  intro A hA
-  obtain ⟨s, S, hS, rfl⟩ := (mem_measurableCylinders _).1 hA
-  have h : ∀ ω, Measure.infinitePi (fun i => ν i ω) (cylinder s S) =
-      Measure.pi (fun i : s => ν i ω) S := fun ω =>
-    infinitePi_cylinder (X := fun _ : ι => X) (fun i => ν i ω) hS
-  simp_rw [h]
-  exact (measurable_coe hS).comp (measurable_pi_family fun i : s => hν i)
+theorem measurable_infinitePi {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    {ν : ∀ i, Ω → Measure (X i)} [∀ i ω, IsProbabilityMeasure (ν i ω)]
+    (hν : ∀ i, Measurable (ν i)) : Measurable fun ω => Measure.infinitePi fun i => ν i ω :=
+  TauCeti.MeasureTheory.measurable_infinitePi.comp
+    (f := fun ω i => (⟨ν i ω, inferInstance⟩ : ProbabilityMeasure (X i)))
+    (.of_eval fun i => (hν i).subtype_mk)
 
 /-- The finite product of a constant factor is measurable in the parameter. -/
 theorem measurable_pi_const [Fintype ι] {ν : Ω → Measure X} [∀ ω, IsProbabilityMeasure (ν ω)]

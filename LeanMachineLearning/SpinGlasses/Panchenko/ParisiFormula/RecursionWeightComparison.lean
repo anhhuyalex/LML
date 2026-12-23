@@ -22,7 +22,8 @@ In particular the second moments `𝔼 (U p' (Z p)) ^ 2` are nondecreasing in th
 
 ## Main declarations
 
-* `SpinGlasses.parisiRecursion_neg`, `SpinGlasses.convexOn_parisiRecursion`.
+* `SpinGlasses.parisiRecursion_comp_neg`, `SpinGlasses.parisiRecursion_neg`,
+  `SpinGlasses.convexOn_parisiRecursion`.
 * `SpinGlasses.parisiRecursionMean_le_of_abs_le`: the chain preserves the order in `|x|`.
 * `SpinGlasses.parisiRecursion_sub_le_of_abs_le`: the difference of the two recursions is
   nondecreasing in `|x|`.
@@ -46,25 +47,28 @@ namespace SpinGlasses
 
 variable {f f' A A' : ℝ → ℝ} {C D D₂ D' D₂' : ℝ} {r : ℕ} {ζ ζ' δ : ℕ → ℝ} {x x' : ℝ}
 
-/-- **The recursion of an even function is even.** -/
-theorem parisiRecursion_neg (hf : f.Even) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ),
-    (parisiRecursion f r ζ δ).Even
-  | 0, _, _, x => hf x
+/-- **The recursion commutes with the reflection of the line,** because the Gaussian law is
+symmetric. -/
+theorem parisiRecursion_comp_neg (f : ℝ → ℝ) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ),
+    parisiRecursion (fun y => f (-y)) r ζ δ x = parisiRecursion f r ζ δ (-x)
+  | 0, _, _, _ => rfl
   | r + 1, ζ, δ, x => by
-    have e : ∀ F : ℝ → ℝ, ∫ y, F (-x + δ 0 * y) ∂gaussianReal 0 1 =
-        ∫ y, F (-(x + δ 0 * y)) ∂gaussianReal 0 1 := fun F => by
+    have e (F : ℝ → ℝ) : ∫ y, F (-(x + δ 0 * y)) ∂gaussianReal 0 1 =
+        ∫ y, F (-x + δ 0 * y) ∂gaussianReal 0 1 := by
       rw [← integral_neg_gaussianReal]
-      simp only [mul_neg, neg_add]
-    have h := parisiRecursion_neg hf r (fun p => ζ (p + 1)) fun p => δ (p + 1)
-    simp only [parisiRecursion_succ]
+      simp only [mul_neg, neg_add, neg_neg]
+    simp only [parisiRecursion_succ, parisiRecursion_comp_neg f r]
     rcases eq_or_ne (ζ 0) 0 with h0 | h0
     · simp only [h0, logMeanExp_zero]
-      rw [e]
-      simp only [h.eq]
+      exact e _
     · simp only [logMeanExp_of_ne_zero h0]
       rw [e fun z => Real.exp (ζ 0 * parisiRecursion f r (fun p => ζ (p + 1))
         (fun p => δ (p + 1)) z)]
-      simp only [h.eq]
+
+/-- **The recursion of an even function is even.** -/
+theorem parisiRecursion_neg (hf : f.Even) (r : ℕ) (ζ δ : ℕ → ℝ) :
+    (parisiRecursion f r ζ δ).Even := fun x => by
+  rw [← parisiRecursion_comp_neg, funext hf]
 
 /-- **The recursion with nonnegative weights preserves convexity.** -/
 theorem convexOn_parisiRecursion (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)

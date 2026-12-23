@@ -153,14 +153,14 @@ theorem sk_global_integrable_monomials (N : ℕ) (β h q : ℝ)
 
 
 /-- **One replica of the pair lies in a block, the other in none.** -/
-theorem sk_overlap_blocks_one_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_overlap_blocks_one_touched_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R V : Type*} [Fintype R] [Fintype V] (ca da : V → R)
     (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R}
     (u0 : V) (x' : R) (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
     (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -184,10 +184,10 @@ theorem sk_overlap_blocks_one_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     · exact fun h => (hy u0).1 (h1 ▸ h.symm)
     · exact fun h => (hy u0).2 (h2 ▸ h.symm)
   have hm : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨u0⟩
-  obtain ⟨C, hC0, hC⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ x (Fintype.card V - 1)
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C, hC0, hC⟩ := sk_T_single_square_moment_uniform hΘ x (Fintype.card V - 1)
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean Tg qh α ν B2 Φ
-  have h1 := hC β h q hfix hb N
+  have h1 := hC β h q hx N
   have hint := sk_global_integrable_monomials N β h q x y (Fintype.card V + 1)
   have hint' := sk_global_integrable_monomials N β h q x y (Fintype.card V - 1)
   have hg : ∀ g, (∫ ρ : R → Fin (N + 1) → ℤˣ,
@@ -233,13 +233,12 @@ theorem sk_overlap_blocks_one_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   ring
 
 /-- **The pair `{x, y}` is itself a block.** -/
-theorem sk_overlap_blocks_same_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_overlap_blocks_same_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R V : Type*} [Fintype R] [LinearOrder R] [Fintype V] (ca da : V → R)
     (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R}
     (u0 : V) (hx0 : (ca u0 = x ∧ da u0 = y) ∨ (ca u0 = y ∧ da u0 = x)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -264,14 +263,14 @@ theorem sk_overlap_blocks_same_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
     · exact h1 ▸ h2 ▸ (ne_of_sum_elim_injective hinj).2.2 u0 u0
     · exact h1 ▸ h2 ▸ ((ne_of_sum_elim_injective hinj).2.2 u0 u0).symm
   have hm : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨u0⟩
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ x (Fintype.card V - 1)
-  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ y (Fintype.card V - 1)
-  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_square_moment_uniform β₀ hβ₀ hxy (Fintype.card V - 1)
-  refine ⟨C₁ + C₂ + C₃, by positivity, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform hΘ x (Fintype.card V - 1)
+  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform hΘ y (Fintype.card V - 1)
+  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_square_moment_uniform hΘ hxy (Fintype.card V - 1)
+  refine ⟨C₁ + C₂ + C₃, by positivity, fun β h q hx N => ?_⟩
   intro E bmean Tg qh α ν B2 A2 Φ
-  have h1 := hC₁ β h q hfix hb N
-  have h2 := hC₂ β h q hfix hb N
-  have h3 := hC₃ β h q hfix hb N
+  have h1 := hC₁ β h q hx N
+  have h2 := hC₂ β h q hx N
+  have h3 := hC₃ β h q hx N
   have hint := sk_global_integrable_monomials N β h q x y (Fintype.card V + 1)
   have hint' := sk_global_integrable_monomials N β h q x y (Fintype.card V - 1)
   have hint'' := sk_global_integrable_monomials N β h q y x (Fintype.card V - 1)
@@ -367,15 +366,15 @@ theorem sk_overlap_blocks_same_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
   exact add_le_add (add_le_add h3' h1') h2'
 
 /-- **The two replicas lie in different blocks.** -/
-theorem sk_overlap_blocks_two_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_overlap_blocks_two_touched_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R V : Type*} [Fintype R] [LinearOrder R] [Fintype V] (ca da : V → R)
     (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R}
     (u0 u1 : V) (hu01 : u0 ≠ u1) (x' y' : R)
     (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
     (hy0 : (ca u1 = y ∧ da u1 = y') ∨ (ca u1 = y' ∧ da u1 = y)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -401,14 +400,14 @@ theorem sk_overlap_blocks_two_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     · exact fun h => h1 (h5.trans h.symm)
     · exact fun h => h3 (h5.trans h.symm)
   have hm : 2 ≤ Fintype.card V := Fintype.one_lt_card_iff.mpr ⟨u0, u1, hu01⟩
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ x (Fintype.card V - 1)
-  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ y (Fintype.card V - 1)
-  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_two_singles_moment_uniform β₀ hβ₀ hxy (Fintype.card V - 2)
-  refine ⟨C₁ + C₂ + C₃, by positivity, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform hΘ x (Fintype.card V - 1)
+  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform hΘ y (Fintype.card V - 1)
+  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_pair_two_singles_moment_uniform hΘ hxy (Fintype.card V - 2)
+  refine ⟨C₁ + C₂ + C₃, by positivity, fun β h q hx N => ?_⟩
   intro E bmean Tg qh α ν B2 Φ
-  have h1 := hC₁ β h q hfix hb N
-  have h2 := hC₂ β h q hfix hb N
-  have h3 := hC₃ β h q hfix hb N
+  have h1 := hC₁ β h q hx N
+  have h2 := hC₂ β h q hx N
+  have h3 := hC₃ β h q hx N
   have hint := sk_global_integrable_monomials N β h q x y (Fintype.card V + 1)
   have hint' := sk_global_integrable_monomials N β h q x y (Fintype.card V - 1)
   have hint'' := sk_global_integrable_monomials N β h q y x (Fintype.card V - 1)
@@ -556,12 +555,11 @@ theorem exists_block_partner {V R : Type*} (ca da : V → R) {x : R} {u : V}
 /-- **The classification of `𝔼 (R_{xy} - q) ∏_u (R_{ca u, da u} - q)`.** With `t` the number of
 members of `{x, y}` lying in a block and `e = 1` if `{x, y}` is a block, the average is
 `ν_{m+1} + (t B² + e A²) ν_{m-1} / (N+1) + O(m+2)` where `m` is the number of blocks. -/
-theorem sk_overlap_blocks_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_overlap_blocks_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R V : Type*} [Fintype R] [LinearOrder R] [Fintype V] (ca da : V → R)
     (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R} (hxy : x ≠ y) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -592,13 +590,13 @@ theorem sk_overlap_blocks_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       obtain ⟨y', hy'⟩ := exists_block_partner ca da hu1
       by_cases hs : ∃ u, (x = ca u ∧ y = da u) ∨ (x = da u ∧ y = ca u)
       · obtain ⟨u2, hu2⟩ := hs
-        obtain ⟨C, hC0, hC⟩ := sk_overlap_blocks_same_uniform β₀ hβ₀ ca da hinj (x := x) (y := y)
+        obtain ⟨C, hC0, hC⟩ := sk_overlap_blocks_same_uniform hΘ ca da hinj (x := x) (y := y)
           u2 (by rcases hu2 with ⟨h1, h2⟩ | ⟨h1, h2⟩
                  · exact Or.inl ⟨h1.symm, h2.symm⟩
                  · exact Or.inr ⟨h2.symm, h1.symm⟩)
-        refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+        refine ⟨C, hC0, fun β h q hx N => ?_⟩
         intro E bmean Tg qh α ν B2 A2 Φ tch blk
-        have key := hC β h q hfix hb N
+        have key := hC β h q hx N
         have e1 : tch x = 1 := ite_eq_left ⟨u0, hu0⟩
         have e2 : tch y = 1 := ite_eq_left ⟨u1, hu1⟩
         have e3 : blk = 1 := ite_eq_left ⟨u2, hu2⟩
@@ -614,11 +612,11 @@ theorem sk_overlap_blocks_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
           · exact Or.inl ⟨h0, h1⟩
           · exact Or.inr ⟨h0, h1⟩
           · exact absurd (h0.trans h1.symm) hxy
-        obtain ⟨C, hC0, hC⟩ := sk_overlap_blocks_two_touched_uniform β₀ hβ₀ ca da hinj
+        obtain ⟨C, hC0, hC⟩ := sk_overlap_blocks_two_touched_uniform hΘ ca da hinj
           u0 u1 hu01 x' y' hx' hy'
-        refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+        refine ⟨C, hC0, fun β h q hx N => ?_⟩
         intro E bmean Tg qh α ν B2 A2 Φ tch blk
-        have key := hC β h q hfix hb N
+        have key := hC β h q hx N
         have e1 : tch x = 1 := ite_eq_left ⟨u0, hu0⟩
         have e2 : tch y = 1 := ite_eq_left ⟨u1, hu1⟩
         have e3 : blk = 0 := ite_eq_right hs
@@ -627,11 +625,11 @@ theorem sk_overlap_blocks_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ring
     · have hy : ∀ u, y ≠ ca u ∧ y ≠ da u := fun u =>
         ⟨fun h => hty ⟨u, Or.inl h⟩, fun h => hty ⟨u, Or.inr h⟩⟩
-      obtain ⟨C, hC0, hC⟩ := sk_overlap_blocks_one_touched_uniform β₀ hβ₀ ca da hinj
+      obtain ⟨C, hC0, hC⟩ := sk_overlap_blocks_one_touched_uniform hΘ ca da hinj
         u0 x' hx' hy
-      refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+      refine ⟨C, hC0, fun β h q hx N => ?_⟩
       intro E bmean Tg qh α ν B2 A2 Φ tch blk
-      have key := hC β h q hfix hb N
+      have key := hC β h q hx N
       have e1 : tch x = 1 := ite_eq_left ⟨u0, hu0⟩
       have e2 : tch y = 0 := ite_eq_right hty
       have e3 : blk = 0 := ite_eq_right fun ⟨u, hu⟩ => hty ⟨u, by
@@ -646,11 +644,11 @@ theorem sk_overlap_blocks_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       obtain ⟨y', hy'⟩ := exists_block_partner ca da hu1
       have hx : ∀ u, x ≠ ca u ∧ x ≠ da u := fun u =>
         ⟨fun h => htx ⟨u, Or.inl h⟩, fun h => htx ⟨u, Or.inr h⟩⟩
-      obtain ⟨C, hC0, hC⟩ := sk_overlap_blocks_one_touched_uniform β₀ hβ₀ ca da hinj
+      obtain ⟨C, hC0, hC⟩ := sk_overlap_blocks_one_touched_uniform hΘ ca da hinj
         u1 y' hy' hx
-      refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+      refine ⟨C, hC0, fun β h q hx N => ?_⟩
       intro E bmean Tg qh α ν B2 A2 Φ tch blk
-      have key := hC β h q hfix hb N
+      have key := hC β h q hx N
       have e1 : tch y = 1 := ite_eq_left ⟨u1, hu1⟩
       have e2 : tch x = 0 := ite_eq_right htx
       have e3 : blk = 0 := ite_eq_right fun ⟨u, hu⟩ => htx ⟨u, by
@@ -665,7 +663,7 @@ theorem sk_overlap_blocks_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       rw [e1, e2, e3, hcomm]
       convert key using 4
       ring
-    · refine ⟨1, one_pos, fun β h q hfix hb N => ?_⟩
+    · refine ⟨1, one_pos, fun β h q hx N => ?_⟩
       intro E bmean Tg qh α ν B2 A2 Φ tch blk
       have hx : ∀ u, x ≠ ca u ∧ x ≠ da u := fun u =>
         ⟨fun h => htx ⟨u, Or.inl h⟩, fun h => htx ⟨u, Or.inr h⟩⟩

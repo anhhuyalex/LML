@@ -242,7 +242,7 @@ theorem exists_integral_integral_sq_sub_integral_overlap_le_div_sqrt {p : ℕ} (
     have hmem : MemLp R 2 (μ₀.tilted (replicaEnergy p θ ω)) :=
       memLp_of_bounded (a := -D ^ Fintype.card κ) (b := D ^ Fintype.card κ)
         (ae_of_all _ fun σ => abs_le.1 (hRb σ)) hRm.aestronglyMeasurable 2
-    rw [integral_sq_sub_const_eq hmem]
+    rw [integral_sub_sq_eq_variance_add hmem, variance_eq_integral hRm.aemeasurable]
     have h67 := (integral_sub_integral_sq_overlap_le hθc hw (fun I => (ω I).1)
       (fun I => (ω I).2) f hb hL (G := μ₀.tilted (replicaEnergy p θ ω)) rfl).2
     exact add_le_add h67 le_rfl

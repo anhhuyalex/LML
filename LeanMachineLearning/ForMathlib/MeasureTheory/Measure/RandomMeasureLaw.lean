@@ -40,12 +40,6 @@ open scoped ENNReal
 namespace MeasureTheory
 
 
-/-- The counting measure `∑ₐ δ_{zₐ}` is a measurable function of the countable family of points. -/
-theorem Measure.measurable_sum_dirac {α S : Type*} [Countable α] [MeasurableSpace S] :
-    Measurable fun z : α → S => Measure.sum fun a => Measure.dirac (z a) :=
-  Measure.measurable_sum.comp (measurable_pi_iff.2 fun a =>
-    Measure.measurable_dirac.comp (measurable_pi_apply a))
-
 /-- The image of the counting measure of a family of points is the counting measure of the images
 of the points. -/
 theorem Measure.map_sum_dirac {α S T : Type*} [MeasurableSpace S] [MeasurableSpace T]

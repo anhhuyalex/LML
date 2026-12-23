@@ -66,7 +66,8 @@ theorem exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn {E : Type*}
   set m : ℝ := ∫ x, f x ∂γ' with hm
   have hmb : |m| ≤ B := by
     have h := norm_integral_le_of_norm_le_const (μ := γ') (f := f) (C := B)
-      ((ae_mem_of_tilted_restrict (μ₀ := volume) (H := fun x => ‖x‖ ^ 2 / 2) hCm).mono
+      ((ae_mem_of_tilted_restrict (μ₀ := volume) (H := fun x => ‖x‖ ^ 2 / 2)
+        hCm.nullMeasurableSet).mono
         fun x hx => by simpa only [Real.norm_eq_abs] using hB x hx)
     simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using h
   obtain ⟨hi4, hI4⟩ := h4 m hmb

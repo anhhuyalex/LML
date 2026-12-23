@@ -18,7 +18,9 @@ Convergence in law is not claimed.
 
 ## Main declarations
 
-* `SpinGlasses.sk_hanen_limit`: the limit form of Eq. (1.329).
+* `SpinGlasses.tendsto_sqrt_pow_mul_integral_sk_covariance_pow`: the limit form of Eq. (1.329)
+  under uniform replica symmetry of the full and the reduced parameters.
+* `SpinGlasses.sk_hanen_limit`: the limit form of Eq. (1.329) for `4 β² < 1`.
 * `SpinGlasses.integral_prod_gaussian_inv_cosh_sq_pow`: the moments of the displayed law.
 -/
 
@@ -29,14 +31,64 @@ open scoped BigOperators Real
 
 namespace SpinGlasses
 
+/-- **Hanen's theorem as a limit, for uniformly replica symmetric parameters.** Under the
+hypotheses of `sk_spin_covariance_moment_approx_of_isUniformlyReplicaSymmetric`, for
+`(β, h, q) ∈ Θ` and any `k`, `(√(n+2))^k 𝔼(⟨σ₀σ₁⟩ - ⟨σ₀⟩⟨σ₁⟩)^k` in the system with `n + 2` spins
+tends to `a_k (β²/(1 - β²α))^{k/2} (𝔼 ch^{-2k} Y)²`, where `a_k = 𝔼 g^k` and
+`α = 1 - 2q + 𝔼 th⁴ Y`. -/
+theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
+    {Θ Θ' : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
+    (hΘ' : IsUniformlyReplicaSymmetric Θ') (L : ℝ) (N₀ : ℕ)
+    (hred : ∀ β h q : ℝ, (β, h, q) ∈ Θ → ∀ N ≥ N₀, ∃ q' : ℝ,
+      (β * √((N : ℝ) / ((N : ℝ) + 1)), h, q') ∈ Θ' ∧ |q - q'| ≤ L / ((N : ℝ) + 1))
+    {β h q : ℝ} (hx : (β, h, q) ∈ Θ) (k : ℕ) :
+    Tendsto (fun n : ℕ => √((n : ℝ) + 2) ^ k * ∫ g : FinPairs (n + 2) → ℝ,
+        ((∫ σ, (σ 0 : ℝ) * (σ 1 : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (n + 2) β h g))) -
+          (∫ σ, (σ 0 : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (n + 2) β h g))) *
+          (∫ σ, (σ 1 : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (n + 2) β h g)))) ^ k
+        ∂(Measure.pi fun _ : FinPairs (n + 2) => gaussianReal 0 1)) atTop
+      (𝓝 ((∫ x : ℝ, x ^ k ∂gaussianReal 0 1) * √(β ^ 2 / (1 - β ^ 2 *
+          ((∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1))) ^ k *
+        (∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (2 * k))⁻¹ ∂gaussianReal 0 1) ^ 2)) := by
+  obtain ⟨K, -, hK⟩ := sk_spin_covariance_moment_approx_of_isUniformlyReplicaSymmetric
+    hΘ hΘ' L N₀ hred k
+  have hden := hΘ.one_sub_sq_mul_pos hx
+  rw [integral_tanh_pow_mul_z_sqrt_eq] at hden
+  set v : ℝ := β ^ 2 / (1 - β ^ 2 *
+    ((∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1)) with hv
+  have hv0 : 0 ≤ v := div_nonneg (sq_nonneg β) hden.le
+  set T : ℝ := ∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (2 * k))⁻¹ ∂gaussianReal 0 1
+  -- the main term, rescaled
+  have hmain (M : ℝ) (hM : 0 < M) :
+      √M ^ k * ((∫ x : ℝ, x ^ k ∂gaussianReal 0 1) * (v / M) ^ (k / 2) * T ^ 2) =
+        (∫ x : ℝ, x ^ k ∂gaussianReal 0 1) * √v ^ k * T ^ 2 := by
+    rcases Nat.even_or_odd' k with ⟨p, hp | hp⟩
+    · have hsq {x : ℝ} (hx : 0 ≤ x) : √x ^ k = x ^ p := by rw [hp, pow_mul, Real.sq_sqrt hx]
+      rw [hsq hM.le, hsq hv0, show k / 2 = p by omega, div_pow]
+      field_simp
+    · have ha : ∫ x : ℝ, x ^ k ∂gaussianReal 0 1 = 0 := by
+        rw [hp, Renormalization.integral_pow_gaussianReal_odd]
+      simp [ha]
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun n => norm_nonneg _) (fun n => ?_)
+    ((tendsto_const_nhds (x := K)).div_atTop (Real.tendsto_sqrt_atTop.comp
+      (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop)))
+  have hM : (0 : ℝ) < (n : ℝ) + 2 := by positivity
+  have hb := hK β h q hx (n + 1) 0 1 (by simp)
+  simp only [Nat.cast_succ, add_assoc, one_add_one_eq_two] at hb
+  rw [mul_comm ((n : ℝ) + 2), ← div_div, ← hv] at hb
+  rw [← hmain ((n : ℝ) + 2) hM, ← mul_sub, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity)]
+  refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
+  rw [← Nat.cast_succ, ← Real.sqrt_pow_eq_rpow_div_two hM.le, Real.sqrt_pow hM.le, pow_succ,
+    Function.comp_apply]
+  field_simp
+
 /-- **Talagrand's Theorem 1.11.1 as a limit (Eq. (1.329)).** For `4 β² < 1`, a root `q` of
 `q = 𝔼 th²(β√q z + h)`, any `k`, and the sites `0, 1` of the system with `n + 2` spins,
 `(√(n+2))^k 𝔼(⟨σ₀σ₁⟩ - ⟨σ₀⟩⟨σ₁⟩)^k` tends to `a_k (β²/(1 - β²α))^{k/2} (𝔼 ch^{-2k} Y)²`,
 where `α = 1 - 2q + 𝔼 th⁴`. For odd `k` both sides vanish: `a_k = 0`. -/
 theorem sk_hanen_limit (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) (k : ℕ) :
-    let α : ℝ := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1
-    let a_k : ℝ := ∫ x : ℝ, x ^ k ∂gaussianReal 0 1
     Tendsto (fun n : ℕ =>
       (Real.sqrt ((n : ℝ) + 2)) ^ k *
       ∫ g : FinPairs (n + 1 + 1) → ℝ,
@@ -57,64 +109,17 @@ theorem sk_hanen_limit (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
                   h * ∑ i : Fin (n + 1 + 1), (σ i : ℝ)))) ^ k
         ∂(Measure.pi fun _ : FinPairs (n + 1 + 1) => gaussianReal 0 1))
       atTop
-      (𝓝 (a_k * (Real.sqrt (β ^ 2 / (1 - β ^ 2 * α))) ^ k *
+      (𝓝 ((∫ x : ℝ, x ^ k ∂gaussianReal 0 1) *
+        (√(β ^ 2 / (1 - β ^ 2 *
+          ((∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1)))) ^ k *
         (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (2 * k))⁻¹ ∂gaussianReal 0 1) ^ 2)) := by
-  intro α a_k
   have hβ₀ : 4 * |β| ^ 2 < 1 := by rwa [sq_abs]
-  obtain ⟨K, hKpos, hK⟩ := sk_spin_covariance_moment_approx |β| hβ₀ k
-  have hβ' : β ^ 2 ≤ |β| ^ 2 := (sq_abs β).ge
-  have hα01 : α ∈ Set.Icc (0 : ℝ) 1 := by
-    have := tanh_fourth_sub_two_add_one_mem_Icc (β * Real.sqrt q) h
-    rwa [hfix] at this
-  have hden : 0 < 1 - β ^ 2 * α := by
-    have h2 : β ^ 2 * α ≤ β ^ 2 * 1 := mul_le_mul_of_nonneg_left hα01.2 (sq_nonneg _)
-    linarith only [h2, hβ]
-  set T : ℝ := ∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (2 * k))⁻¹ ∂gaussianReal 0 1
-    with hT
-  -- the main term, rescaled
-  have hmain (M : ℝ) (hM : 0 < M) :
-      (Real.sqrt M) ^ k * (a_k * (β ^ 2 / (M * (1 - β ^ 2 * α))) ^ (k / 2) * T ^ 2)
-      = a_k * (Real.sqrt (β ^ 2 / (1 - β ^ 2 * α))) ^ k * T ^ 2 := by
-    rcases Nat.even_or_odd k with ⟨p, hp⟩ | ⟨m, hm⟩
-    · have hk2 : k / 2 = p := by omega
-      have h1 : (Real.sqrt M) ^ k = M ^ p := by
-        rw [hp, ← two_mul, pow_mul, Real.sq_sqrt hM.le]
-      have h2 : (Real.sqrt (β ^ 2 / (1 - β ^ 2 * α))) ^ k = (β ^ 2 / (1 - β ^ 2 * α)) ^ p := by
-        rw [hp, ← two_mul, pow_mul, Real.sq_sqrt (div_nonneg (sq_nonneg _) hden.le)]
-      rw [hk2, h1, h2]
-      have h3 : M ^ p * (β ^ 2 / (M * (1 - β ^ 2 * α))) ^ p = (β ^ 2 / (1 - β ^ 2 * α)) ^ p := by
-        rw [← mul_pow]
-        congr 1
-        field_simp
-      calc M ^ p * (a_k * (β ^ 2 / (M * (1 - β ^ 2 * α))) ^ p * T ^ 2)
-          = a_k * (M ^ p * (β ^ 2 / (M * (1 - β ^ 2 * α))) ^ p) * T ^ 2 := by ring
-        _ = _ := by rw [h3]
-    · have ha : a_k = 0 := by
-        simp only [a_k]
-        rw [hm]
-        exact gaussian_moment_odd m
-      simp [ha]
-  have hsqrt (M : ℝ) (hM : 0 < M) :
-      (Real.sqrt M) ^ k * (K / M ^ (((k + 1 : ℕ) : ℝ) / 2)) = K / Real.sqrt M := by
-    have h1 : M ^ (((k + 1 : ℕ) : ℝ) / 2) = (Real.sqrt M) ^ (k + 1) := by
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hM.le]
-      congr 1
-      ring
-    rw [h1, pow_succ]
-    field_simp
-  have hcast (n : ℕ) : (((n + 1 : ℕ) : ℝ) + 1) = (n : ℝ) + 2 := by push_cast; ring
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hlim : Tendsto (fun n : ℕ => K / Real.sqrt ((n : ℝ) + 2)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp
-      (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop))
-  refine squeeze_zero (fun n => norm_nonneg _) (fun n => ?_) hlim
-  have hM : (0 : ℝ) < (n : ℝ) + 2 := by positivity
-  have hne : (0 : Fin (n + 1 + 1)) ≠ 1 := by simp
-  have hb := hK β h q hfix hβ' (n + 1) 0 1 hne
-  simp only [hcast] at hb
-  rw [← hmain ((n : ℝ) + 2) hM, ← mul_sub, Real.norm_eq_abs, abs_mul,
-    abs_of_nonneg (pow_nonneg (Real.sqrt_nonneg _) k), ← hsqrt ((n : ℝ) + 2) hM]
-  exact mul_le_mul_of_nonneg_left hb (pow_nonneg (Real.sqrt_nonneg _) k)
+  have hΘ := isUniformlyReplicaSymmetric_of_sq_le |β| hβ₀
+  have h1 := tendsto_sqrt_pow_mul_integral_sk_covariance_pow hΘ hΘ 1 0
+    (fun b h q hx N _ => exists_reduced_parameters_of_sq_le |β| hβ₀ b h q hx N) (β := β)
+    (h := h) (q := q)
+    ⟨hfix, (sq_abs β).ge⟩ k
+  simpa only [skGibbsEnergy_succ_eq, Nat.cast_succ, add_assoc, one_add_one_eq_two] using h1
 
 /-- **The moments of the law (1.330).** For independent standard Gaussians `g, z₁, z₂` and
 `Yᵢ = β zᵢ √q + h`, the `k`-th moment of `c g ch⁻²Y₁ ch⁻²Y₂` is

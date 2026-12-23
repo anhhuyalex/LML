@@ -64,35 +64,38 @@ theorem measurable_tilted_density [SFinite μ] (hE : Measurable fun p : Ω × α
   hE.exp.div ((hE.exp.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable.comp
     measurable_fst)
 
-/-- For an energy with `|E| ≤ B` and a probability measure `μ`, the normalized Gibbs density lies
-in `[0, exp (2 B)]`. -/
-theorem tilted_density_mem_Icc [IsProbabilityMeasure μ]
+/-- For an energy with `|E| ≤ B` and a nonzero finite measure `μ`, the normalized Gibbs density
+lies in `[0, exp (2 B) / μ univ]`. -/
+theorem tilted_density_mem_Icc [IsFiniteMeasure μ] [NeZero μ]
     (hE : Measurable fun p : Ω × α => E p.1 p.2) {B : ℝ} (hB : ∀ ω a, |E ω a| ≤ B) (ω : Ω)
-    (a : α) : Real.exp (E ω a) / ∫ a, Real.exp (E ω a) ∂μ ∈ Set.Icc 0 (Real.exp (2 * B)) := by
-  have hlow : Real.exp (-B) ≤ ∫ a, Real.exp (E ω a) ∂μ :=
-    (integral_exp_mem_Icc_of_ae_abs_le (hE.comp measurable_prodMk_left).aemeasurable
-      (ae_of_all _ (hB ω))).1
-  have hpos : 0 < ∫ a, Real.exp (E ω a) ∂μ := (Real.exp_pos _).trans_le hlow
+    (a : α) :
+    Real.exp (E ω a) / ∫ a, Real.exp (E ω a) ∂μ ∈
+      Set.Icc 0 (Real.exp (2 * B) / μ.real Set.univ) := by
+  have hm : 0 < μ.real Set.univ := measureReal_univ_pos
+  have hlow : Real.exp (-B) * μ.real Set.univ ≤ ∫ a, Real.exp (E ω a) ∂μ :=
+    (integral_exp_mem_Icc_of_ae_abs_le_mul_measureReal
+      (hE.comp measurable_prodMk_left).aemeasurable (ae_of_all _ (hB ω))).1
+  have hpos : 0 < ∫ a, Real.exp (E ω a) ∂μ := (by positivity : (0 : ℝ) < _).trans_le hlow
   refine ⟨by positivity, ?_⟩
-  rw [div_le_iff₀ hpos]
-  calc Real.exp (E ω a) ≤ Real.exp B := Real.exp_le_exp.2 (le_of_abs_le (hB ω a))
-    _ = Real.exp (2 * B) * Real.exp (-B) := by rw [← Real.exp_add]; ring_nf
+  rw [div_le_div_iff₀ hpos hm]
+  calc Real.exp (E ω a) * μ.real Set.univ ≤ Real.exp B * μ.real Set.univ := by
+        gcongr; exact le_of_abs_le (hB ω a)
+    _ = Real.exp (2 * B) * (Real.exp (-B) * μ.real Set.univ) := by
+        rw [← mul_assoc, ← Real.exp_add]; ring_nf
     _ ≤ _ := by gcongr
 
-/-- A bounded observable times the normalized Gibbs density of a bounded energy is integrable on
-`P ⊗ μ`. -/
-theorem integrable_tilted_density_smul [IsFiniteMeasure P] [IsProbabilityMeasure μ] {V : Type*}
+/-- An integrable observable times the normalized Gibbs density of a bounded energy is integrable
+on `P ⊗ μ`. -/
+theorem integrable_tilted_density_smul [IsFiniteMeasure μ] [NeZero μ] {V : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V] (hE : Measurable fun p : Ω × α => E p.1 p.2)
     {B : ℝ} (hB : ∀ ω a, |E ω a| ≤ B) {Y : Ω → α → V}
-    (hY : AEStronglyMeasurable (fun p : Ω × α => Y p.1 p.2) (P.prod μ)) {C : ℝ}
-    (hYC : ∀ ω a, ‖Y ω a‖ ≤ C) :
+    (hY : Integrable (fun p : Ω × α => Y p.1 p.2) (P.prod μ)) :
     Integrable (fun p : Ω × α =>
       (Real.exp (E p.1 p.2) / ∫ a, Real.exp (E p.1 a) ∂μ) • Y p.1 p.2) (P.prod μ) :=
-  Integrable.of_bound ((measurable_tilted_density hE).aestronglyMeasurable.smul hY)
-    (Real.exp (2 * B) * C) (ae_of_all _ fun p => by
+  hY.bdd_smul (Real.exp (2 * B) / μ.real Set.univ)
+    (measurable_tilted_density hE).aestronglyMeasurable (ae_of_all _ fun p => by
       obtain ⟨h0, h1⟩ := tilted_density_mem_Icc (μ := μ) hE hB p.1 p.2
-      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg h0]
-      exact mul_le_mul h1 (hYC p.1 p.2) (norm_nonneg _) (Real.exp_pos _).le)
+      rwa [Real.norm_eq_abs, abs_of_nonneg h0])
 
 /-- **Additivity of the expected Gibbs average** for bounded jointly measurable observables. -/
 theorem integral_integral_tilted_sub [IsFiniteMeasure P]
@@ -126,22 +129,22 @@ theorem integral_integral_tilted_integral_integral_tilted_comm {Ω' α' : Type*}
   set ρ' := fun p : Ω' × α' => Real.exp (E' p.1 p.2) / ∫ a, Real.exp (E' p.1 a) ∂μ'
   have hρ : Measurable ρ := measurable_tilted_density hE
   have hρ' : Measurable ρ' := measurable_tilted_density hE'
-  have hρb : ∀ p, ρ p ∈ Set.Icc 0 (Real.exp (2 * B)) := fun p =>
-    tilted_density_mem_Icc hE hB p.1 p.2
-  have hρb' : ∀ p, ρ' p ∈ Set.Icc 0 (Real.exp (2 * B)) := fun p =>
-    tilted_density_mem_Icc hE' hB' p.1 p.2
+  have hρb : ∀ p, ρ p ∈ Set.Icc 0 (Real.exp (2 * B)) := fun p => by
+    simpa using tilted_density_mem_Icc (μ := μ) hE hB p.1 p.2
+  have hρb' : ∀ p, ρ' p ∈ Set.Icc 0 (Real.exp (2 * B)) := fun p => by
+    simpa using tilted_density_mem_Icc (μ := μ') hE' hB' p.1 p.2
   have hKs : ∀ p, Measurable (K p) := fun p => hK.comp measurable_prodMk_left
   have hKs' : ∀ p', Measurable fun p => K p p' := fun p' => hK.comp measurable_prodMk_right
   have hin : ∀ p, ∫ ω', ∫ a', K p (ω', a') ∂(μ'.tilted (E' ω')) ∂P' =
       ∫ p', ρ' p' • K p p' ∂(P'.prod μ') := fun p =>
     integral_integral_tilted_eq_integral_prod_smul (integrable_tilted_density_smul hE' hB'
-      (Y := fun ω' a' => K p (ω', a')) (hKs p).aestronglyMeasurable (C := C)
-      fun ω' a' => (Real.norm_eq_abs _).trans_le (hKC _ _))
+      (Y := fun ω' a' => K p (ω', a')) <| .of_bound (hKs p).aestronglyMeasurable C
+      (ae_of_all _ fun p' => (Real.norm_eq_abs _).trans_le (hKC p p')))
   have hin' : ∀ p', ∫ ω, ∫ a, K (ω, a) p' ∂(μ.tilted (E ω)) ∂P =
       ∫ p, ρ p • K p p' ∂(P.prod μ) := fun p' =>
     integral_integral_tilted_eq_integral_prod_smul (integrable_tilted_density_smul hE hB
-      (Y := fun ω a => K (ω, a) p') (hKs' p').aestronglyMeasurable (C := C)
-      fun ω a => (Real.norm_eq_abs _).trans_le (hKC _ _))
+      (Y := fun ω a => K (ω, a) p') <| .of_bound (hKs' p').aestronglyMeasurable C
+      (ae_of_all _ fun p => (Real.norm_eq_abs _).trans_le (hKC p p')))
   have hFm : Measurable fun p => ∫ p', ρ' p' • K p p' ∂(P'.prod μ') :=
     ((hρ'.comp measurable_snd).smul hK).stronglyMeasurable.integral_prod_right'.measurable
   have hGm : Measurable fun p' => ∫ p, ρ p • K p p' ∂(P.prod μ) :=
@@ -164,14 +167,18 @@ theorem integral_integral_tilted_integral_integral_tilted_comm {Ω' α' : Type*}
     (Y := fun ω a => ∫ ω', ∫ a', K (ω, a) (ω', a') ∂(μ'.tilted (E' ω')) ∂P')
     (by
       simp only [hin]
-      exact integrable_tilted_density_smul hE hB hFm.aestronglyMeasurable fun ω a =>
-        norm_integral_le_of_norm_le_const (ae_of_all _ fun p' => hdk' (ω, a) p'))]
+      exact integrable_tilted_density_smul hE hB
+        (Y := fun ω a => ∫ p', ρ' p' • K (ω, a) p' ∂(P'.prod μ')) <|
+          .of_bound hFm.aestronglyMeasurable _
+        (ae_of_all _ fun p => norm_integral_le_of_norm_le_const (ae_of_all _ (hdk' p))))]
   rw [integral_integral_tilted_eq_integral_prod_smul (P := P') (μ := μ')
     (Y := fun ω' a' => ∫ ω, ∫ a, K (ω, a) (ω', a') ∂(μ.tilted (E ω)) ∂P)
     (by
       simp only [hin']
-      exact integrable_tilted_density_smul hE' hB' hGm.aestronglyMeasurable fun ω' a' =>
-        norm_integral_le_of_norm_le_const (ae_of_all _ fun p => hdk p (ω', a')))]
+      exact integrable_tilted_density_smul hE' hB'
+        (Y := fun ω' a' => ∫ p, ρ p • K p (ω', a') ∂(P.prod μ)) <|
+          .of_bound hGm.aestronglyMeasurable _
+        (ae_of_all _ fun p' => norm_integral_le_of_norm_le_const (ae_of_all _ (hdk · p'))))]
   simp only [hin, hin', ← integral_smul]
   exact integral_integral_swap hint |>.trans (by
     congr 1; ext p'; congr 1; ext p; rw [smul_comm])

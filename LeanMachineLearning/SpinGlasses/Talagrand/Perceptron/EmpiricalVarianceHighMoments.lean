@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RemovedTermMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 
 /-!
 # Higher moments of the empirical variance of `u'` (Talagrand Section 2.5, Theorem 2.5.2)
@@ -184,30 +186,11 @@ private lemma integral_partial_constraint_succ_eq_last
   have hCbnd0 : 0 ≤ C_bnd := by dsimp only [C_bnd]; positivity
   have hterm_b (v₀ v₁ : Fin (M + 1) → ℝ) (j : Fin (M + 1)) :
       |deriv u (v₀ j) * deriv u (v₁ j) - rhat| ≤ C_bnd := by
-    have hp : |deriv u (v₀ j) * deriv u (v₁ j)| ≤ |D₁| ^ 2 := by
-      rw [abs_mul, sq]
-      exact mul_le_mul ((hD₁ _).trans (le_abs_self D₁)) ((hD₁ _).trans (le_abs_self D₁))
-        (abs_nonneg _) (abs_nonneg D₁)
-    exact (abs_sub _ _).trans (add_le_add hp le_rfl)
-  have hC_b (v₀ v₁ : Fin (M + 1) → ℝ) : |C_fn v₀ v₁| ≤ C_bnd := by
-    dsimp only [C_fn]
-    have hM_pos : (0 : ℝ) < (M + 1 : ℕ) := by positivity
-    have hcard : ((Finset.Ici n).card : ℝ) ≤ (M + 1 : ℕ) := by
-      have hc : (Finset.Ici n).card ≤ Fintype.card (Fin (M + 1)) := (Finset.Ici n).card_le_univ
-      rw [Fintype.card_fin] at hc; exact_mod_cast hc
-    rw [abs_mul, abs_of_pos (inv_pos.2 hM_pos)]
-    calc ((M + 1 : ℕ) : ℝ)⁻¹ * |∑ j ∈ Finset.Ici n, (deriv u (v₀ j) * deriv u (v₁ j) - rhat)|
-        ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ Finset.Ici n, |deriv u (v₀ j) * deriv u (v₁ j) - rhat| :=
-          mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (inv_pos.2 hM_pos).le
-      _ ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ _j ∈ Finset.Ici n, C_bnd :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => hterm_b v₀ v₁ j)
-            (inv_pos.2 hM_pos).le
-      _ = ((M + 1 : ℕ) : ℝ)⁻¹ * (((Finset.Ici n).card : ℝ) * C_bnd) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * (((M + 1 : ℕ) : ℝ) * C_bnd) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hcard hCbnd0)
-            (inv_pos.2 hM_pos).le
-      _ = C_bnd := by field_simp
+    refine (abs_sub _ _).trans (add_le_add ?_ le_rfl)
+    rw [sq]
+    exact abs_mul_le_mul_of_abs_le ((hD₁ _).trans (le_abs_self D₁)) ((hD₁ _).trans (le_abs_self D₁))
+  have hC_b (v₀ v₁ : Fin (M + 1) → ℝ) : |C_fn v₀ v₁| ≤ C_bnd :=
+    Finset.abs_inv_natCast_mul_sum_le (card_finset_fin_le _) hCbnd0 fun j _ => hterm_b v₀ v₁ j
   let Ψ_j (j : Fin (M + 1)) (v : Fin 2 → Fin (M + 1) → ℝ) : ℝ :=
     (deriv u (v 0 j) * deriv u (v 1 j) - rhat) * C_fn (v 0) (v 1) ^ (2 * k + 1)
   have hΨ_m (j : Fin (M + 1)) : Measurable (Ψ_j j) := by
@@ -233,23 +216,9 @@ private lemma integral_partial_constraint_succ_eq_last
       C_fn (fun m => v₀ (Equiv.swap j (Fin.last M) m))
         (fun m => v₁ (Equiv.swap j (Fin.last M) m)) = C_fn v₀ v₁ := by
     dsimp only [C_fn]; congr 1
-    refine Finset.sum_bij (fun m _ => Equiv.swap j (Fin.last M) m) ?_ ?_ ?_ ?_
-    · intro m hm
-      by_cases hmj : m = j
-      · subst hmj; simpa using hlast_mem
-      · by_cases hml : m = Fin.last M
-        · subst hml; simpa using hj
-        · rwa [Equiv.swap_apply_of_ne_of_ne hmj hml]
-    · intro m₁ _ m₂ _ h
-      exact (Equiv.swap j (Fin.last M)).injective h
-    · intro m hm
-      refine ⟨Equiv.swap j (Fin.last M) m, ?_, by simp⟩
-      by_cases hmj : m = j
-      · subst hmj; simpa using hlast_mem
-      · by_cases hml : m = Fin.last M
-        · subst hml; simpa using hj
-        · rwa [Equiv.swap_apply_of_ne_of_ne hmj hml]
-    · intros; rfl
+    refine Finset.sum_equiv (Equiv.swap j (Fin.last M)) (fun m => ?_) fun _ _ => rfl
+    rw [Equiv.swap_apply_def]
+    split_ifs with h1 h2 <;> simp only [*]
   have hsym_j {j : Fin (M + 1)} (hj : j ∈ Finset.Ici n) :
       (∫ ω, ∫ σ, Ψ_j j (fun l m => S_fn ω (σ l) m) ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P) =
         ∫ ω, ∫ σ, Ψ_j (Fin.last M) (fun l m => S_fn ω (σ l) m)
@@ -445,27 +414,9 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
     hC'₀_m.pow_const (2 * k + 1)
   have hC'₀_b (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
       (a : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : |C'₀ ω₀ a| ≤ 2 * |D| ^ 2 := by
-    dsimp only [C'₀]
-    have hM_pos : (0 : ℝ) < (M + 1 : ℕ) := by positivity
-    have hcard : ((Finset.Ici (⟨n.val, hn⟩ : Fin M)).card : ℝ) ≤ (M + 1 : ℕ) := by
-      have hc : (Finset.Ici (⟨n.val, hn⟩ : Fin M)).card ≤ M := by
-        simpa only [Fintype.card_fin] using (Finset.Ici (⟨n.val, hn⟩ : Fin M)).card_le_univ
-      have hc' : (Finset.Ici (⟨n.val, hn⟩ : Fin M)).card ≤ M + 1 := by omega
-      exact_mod_cast hc'
-    rw [abs_mul, abs_of_pos (inv_pos.2 hM_pos)]
-    calc ((M + 1 : ℕ) : ℝ)⁻¹ * |∑ j ∈ Finset.Ici (⟨n.val, hn⟩ : Fin M), _|
-        ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ Finset.Ici (⟨n.val, hn⟩ : Fin M), |_| :=
-          mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (inv_pos.2 hM_pos).le
-      _ ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ _j ∈ Finset.Ici (⟨n.val, hn⟩ : Fin M), (2 * |D| ^ 2) :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ =>
-            abs_deriv_mul_sub_rhat_le hD₁ hrhat_mem _ _) (inv_pos.2 hM_pos).le
-      _ = ((M + 1 : ℕ) : ℝ)⁻¹ * (((Finset.Ici (⟨n.val, hn⟩ : Fin M)).card : ℝ) *
-          (2 * |D| ^ 2)) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ((M + 1 : ℕ) : ℝ)⁻¹ * (((M + 1 : ℕ) : ℝ) * (2 * |D| ^ 2)) :=
-          mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_right hcard (by positivity)) (inv_pos.2 hM_pos).le
-      _ = 2 * |D| ^ 2 := by field_simp
+    exact Finset.abs_inv_natCast_mul_sum_le
+      ((card_finset_fin_le _).trans M.le_succ) (by positivity)
+      fun j _ => abs_deriv_mul_sub_rhat_le hD₁ hrhat_mem _ _
   have hf₀_b (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
       (a : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
       |f₀ ω₀ a| ≤ (2 * |D| ^ 2) ^ (2 * k + 1) := by
@@ -545,10 +496,64 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
         rw [mul_assoc]
         exact mul_le_mul_of_nonneg_right hK_le (mul_nonneg (by positivity) hYm0)
 
+/-- The constants of the induction step for Theorem 2.5.2: with
+`L = 512 (K + 1)² + 64 D² (K + 1) + 128 D⁴ + 64`, the remainders are at most
+`((k + 1) L / M) ^ (k + 1)`. -/
+private lemma removed_term_remainders_le {K M N L : ℝ} (D : ℝ) (hK : 0 ≤ K) (hM : 0 < M)
+    (hMN : M ≤ N) (k : ℕ)
+    (hL : L = 512 * (K + 1) ^ 2 + 64 * |D| ^ 2 * (K + 1) + 128 * |D| ^ 4 + 64) :
+    2 * ((K + 1) * (2 * (K + 1)) ^ (2 * k + 1) * (64 * ((k : ℝ) + 1) / N) ^ (k + 1)) +
+        ((12 * k + 8) * (2 * |D| ^ 2 * (2 * |D| ^ 2 / M)) + 2 * (K / N) * (2 * |D| ^ 2)) *
+          ((k : ℝ) * L / M) ^ k ≤
+      (((k : ℝ) + 1) * L / M) ^ (k + 1) := by
+  have hN : 0 < N := hM.trans_le hMN
+  have hL0 : 0 < L := by rw [hL]; positivity
+  have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+  have h1 : 2 * ((K + 1) * (2 * (K + 1)) ^ (2 * k + 1) * (64 * ((k : ℝ) + 1) / N) ^ (k + 1)) ≤
+      1 / 2 * (((k : ℝ) + 1) * L / M) ^ (k + 1) := by
+    have h (w y : ℝ) : w * w ^ (2 * k + 1) * y ^ (k + 1) = (w ^ 2 * y) ^ (k + 1) := by ring
+    calc _ = 2 * (K + 1) * (2 * (K + 1)) ^ (2 * k + 1) * (64 * ((k : ℝ) + 1) / N) ^ (k + 1) := by
+          ring
+      _ = (256 * (K + 1) ^ 2 * (((k : ℝ) + 1) / N)) ^ (k + 1) :=
+          (h _ _).trans (congrArg (· ^ (k + 1)) (by ring))
+      _ ≤ (1 / 2 * (((k : ℝ) + 1) * L / M)) ^ (k + 1) := by
+          refine pow_le_pow_left₀ (by positivity) ?_ _
+          rw [show 1 / 2 * (((k : ℝ) + 1) * L / M) = 1 / 2 * L * (((k : ℝ) + 1) / M) by ring]
+          refine mul_le_mul ?_ (div_le_div_of_nonneg_left (by positivity) hM hMN) (by positivity)
+            (by positivity)
+          rw [hL]
+          linarith [show 0 ≤ 64 * |D| ^ 2 * (K + 1) + 128 * |D| ^ 4 by positivity]
+      _ ≤ 1 / 2 * (((k : ℝ) + 1) * L / M) ^ (k + 1) := by
+          rw [mul_pow]
+          exact mul_le_mul_of_nonneg_right
+            (pow_le_of_le_one (by norm_num) (by norm_num) k.succ_ne_zero) (by positivity)
+  have h2 : (12 * k + 8) * (2 * |D| ^ 2 * (2 * |D| ^ 2 / M)) + 2 * (K / N) * (2 * |D| ^ 2) ≤
+      1 / 2 * (((k : ℝ) + 1) * L / M) := by
+    have h : K / N ≤ (k + 1) * (K + 1) / M := by
+      refine (div_le_div_of_nonneg_left hK hM hMN).trans (div_le_div_of_nonneg_right ?_ hM.le)
+      nlinarith
+    calc _ ≤ (12 * k + 8) * (2 * |D| ^ 2 * (2 * |D| ^ 2 / M)) +
+          2 * ((k + 1) * (K + 1) / M) * (2 * |D| ^ 2) := by gcongr
+      _ = ((48 * k + 32) * |D| ^ 4 + 4 * ((k + 1) * (K + 1)) * |D| ^ 2) / M := by ring
+      _ ≤ (1 / 2 * ((k + 1) * L)) / M := by
+          refine div_le_div_of_nonneg_right ?_ hM.le
+          rw [hL]
+          have h3 : 0 ≤ (k + 1) * (28 * (|D| ^ 2 * (K + 1)) + 256 * (K + 1) ^ 2 + 32) := by
+            positivity
+          have h4 : 0 ≤ (16 * k + 32) * |D| ^ 4 := by positivity
+          linarith
+      _ = _ := by ring
+  have h3 : ((k : ℝ) * L / M) ^ k ≤ (((k : ℝ) + 1) * L / M) ^ k := by
+    gcongr
+    linarith
+  have h4 := mul_le_mul h2 h3 (by positivity) (by positivity)
+  exact (add_le_add h1 h4).trans_eq (by ring)
+
 /-- **One-step induction estimate for `ν_s(C_n^{2k+2})` (`n < M`) in Theorem 2.5.2:**
 under `M + 1 ≤ N + 1`, `ν_s((R_{1,2} - q)^{2k+2}) ≤ (64 (k + 1) / (N + 1))^{k+1}`, and the
 induction hypothesis `ν_s(C_m^{2k}) ≤ (k L / (M + 1))^k` for all `m : Fin (M + 1)` with
-`L = 512 (K_cav + 1)² + 64 |D|² + 64`, we have `ν_s(C_n^{2k+2}) ≤ ((k + 1) L / (M + 1))^{k+1}`. -/
+`L = 512 (K_cav + 1)² + 64 |D|² (K_cav + 1) + 128 |D|⁴ + 64`, we have
+`ν_s(C_n^{2k+2}) ≤ ((k + 1) L / (M + 1))^{k+1}`. -/
 private lemma integral_partial_constraint_step_lt
     {D K_cav : ℝ} (hKcav0 : 0 ≤ K_cav)
     (h_cav_step : ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
@@ -629,539 +634,86 @@ private lemma integral_partial_constraint_step_lt
   have hrhat_mem : rhat ∈ Icc (0 : ℝ) (|D| ^ 2) :=
     rhat_mem_Icc hD₁ q
       (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hD_le q z)
-  let M₁ : ℝ := (M + 1 : ℕ)
-  have hM₁ : 0 < M₁ := by dsimp only [M₁]; positivity
-  have hL0 : 0 < L := by dsimp only [L]; positivity
-  let Ω := ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)
-  have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r
-  have hEb (ω : Ω) (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-      E_s ω x ≤ (M + 1 : ℕ) * |D| +
-        ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
-    refine add_le_add ((Finset.sum_le_sum fun _ _ => hD_le _).trans_eq (by simp))
-      (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
-  let C'_fn (v₀ v₁ : Fin (M + 1) → ℝ) : ℝ :=
-    M₁⁻¹ * ∑ j ∈ (Finset.Ici n).erase (Fin.last M), (deriv u (v₀ j) * deriv u (v₁ j) - rhat)
-  let V_n : ℝ := ∫ ω, ∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)
-    ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁
-  let V' : ℝ := ∫ ω, ∫ σ, C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)
-    ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁
-  let W_n : ℝ := ∫ ω, ∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-    ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁
-  let W' : ℝ := ∫ ω, ∫ σ, C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-    ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁
-  have hVn0 : 0 ≤ V_n :=
-    integral_nonneg fun _ => integral_nonneg fun _ => Even.pow_nonneg ⟨k + 1, by ring⟩ _
-  -- Helper for integrability of any bounded measurable constraint observable
-  have hint_obs {G : Ω → (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) → ℝ}
-      (hGm : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) => G p.1 p.2)
-      {C_G : ℝ} (hGb : ∀ ω σ, |G ω σ| ≤ C_G) :
-      (∀ ω, Integrable (G ω) (Measure.pi fun _ : Fin 2 => ν_s ω)) ∧
-        Integrable (fun ω => ∫ σ, G ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
-    ⟨fun ω => Integrable.of_bound (Measurable.of_uncurry_left hGm).aestronglyMeasurable C_G
-        (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hGb ω σ),
-     integrable_integral_pi_tilted (P := P₁) (μ := μ_s) hEm_joint
-        (G := G) hGm (M := C_G) hGb⟩
-  have hmono_obs {G₁ G₂ : Ω → (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) → ℝ}
-      (hGm₁ : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) => G₁ p.1 p.2)
-      {C₁ : ℝ} (hGb₁ : ∀ ω σ, |G₁ ω σ| ≤ C₁)
-      (hGm₂ : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) => G₂ p.1 p.2)
-      {C₂ : ℝ} (hGb₂ : ∀ ω σ, |G₂ ω σ| ≤ C₂)
-      (hle : ∀ ω σ, G₁ ω σ ≤ G₂ ω σ) :
-      (∫ ω, ∫ σ, G₁ ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) ≤
-        ∫ ω, ∫ σ, G₂ ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ :=
-    integral_mono (hint_obs hGm₁ hGb₁).2 (hint_obs hGm₂ hGb₂).2 fun ω =>
-      integral_mono ((hint_obs hGm₁ hGb₁).1 ω) ((hint_obs hGm₂ hGb₂).1 ω) (hle ω)
-  have hCn_m : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
-      C_fn n (S_fn p.1 (p.2 0)) (S_fn p.1 (p.2 1)) :=
-    (Finset.measurable_sum _ fun j _ =>
-      (((measurable_deriv u).comp
-        (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q j 0)).mul
-        ((measurable_deriv u).comp
-          (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q j 1))).sub_const
-        rhat).const_mul _
-  have hC'_m : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
-      C'_fn (S_fn p.1 (p.2 0)) (S_fn p.1 (p.2 1)) :=
-    (Finset.measurable_sum _ fun j _ =>
-      (((measurable_deriv u).comp
-        (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q j 0)).mul
-        ((measurable_deriv u).comp
-          (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q j 1))).sub_const
-        rhat).const_mul _
-  have hUL_m : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
-      deriv u (S_fn p.1 (p.2 0) (Fin.last M)) * deriv u (S_fn p.1 (p.2 1) (Fin.last M)) - rhat := by
-    have hm0 := measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q (Fin.last M)
-      (0 : Fin 2)
-    have hm1 := measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q (Fin.last M)
-      (1 : Fin 2)
-    exact (((measurable_deriv u).comp hm0).mul ((measurable_deriv u).comp hm1)).sub_const rhat
-  -- Pointwise bounds on `C_n`, `C'`, and `C_n - C'`
-  have hCn_b (v₀ v₁ : Fin (M + 1) → ℝ) : |C_fn n v₀ v₁| ≤ 2 * |D| ^ 2 :=
+  let C'_fn (v₀ v₁ : Fin (M + 1) → ℝ) : ℝ := ((M + 1 : ℕ) : ℝ)⁻¹ *
+    ∑ j ∈ (Finset.Ici n).erase (Fin.last M), (deriv u (v₀ j) * deriv u (v₁ j) - rhat)
+  have hM₁ : (0 : ℝ) < (M + 1 : ℕ) := by positivity
+  -- the joint law `Q` of the disorder and the two replicas
+  obtain ⟨Q, hQ, hQi⟩ := exists_forall_integral_integral_pi_tilted_eq (ι := Fin 2) (μ := μ_s)
+    (E := E_s) (measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r) P₁
+  have hT_m (j : Fin (M + 1)) := (((measurable_deriv u).comp
+    (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q j (0 : Fin 2))).mul
+    ((measurable_deriv u).comp (measurable_interpField_replica_joint (L := N + 1) (M := M + 1)
+      s q j (1 : Fin 2)))).sub_const rhat
+  have hX_m := (Finset.measurable_sum (Finset.Ici n) fun j _ => hT_m j).const_mul
+    ((M + 1 : ℕ) : ℝ)⁻¹
+  have hY_m := (Finset.measurable_sum ((Finset.Ici n).erase (Fin.last M)) fun j _ =>
+    hT_m j).const_mul ((M + 1 : ℕ) : ℝ)⁻¹
+  -- pointwise bounds
+  have hT_b (x₀ x₁ : ℝ) := abs_deriv_mul_sub_rhat_le hD₁ hrhat_mem x₀ x₁
+  have hX_b (v₀ v₁ : Fin (M + 1) → ℝ) : |C_fn n v₀ v₁| ≤ 2 * |D| ^ 2 :=
     abs_partial_constraint_sub_le hD₁ hrhat_mem (Finset.Ici n) v₀ v₁
-  have hC'_b (v₀ v₁ : Fin (M + 1) → ℝ) : |C'_fn v₀ v₁| ≤ 2 * |D| ^ 2 :=
+  have hY_b (v₀ v₁ : Fin (M + 1) → ℝ) : |C'_fn v₀ v₁| ≤ 2 * |D| ^ 2 :=
     abs_partial_constraint_sub_le hD₁ hrhat_mem ((Finset.Ici n).erase (Fin.last M)) v₀ v₁
-  have hC_diff (v₀ v₁ : Fin (M + 1) → ℝ) :
-      |C_fn n v₀ v₁ - C'_fn v₀ v₁| ≤ 2 * |D| ^ 2 / M₁ := by
-    have hlast_in : Fin.last M ∈ Finset.Ici n := Finset.mem_Ici.2 (Fin.le_last n)
-    have hsub : C_fn n v₀ v₁ - C'_fn v₀ v₁ =
-        M₁⁻¹ * (deriv u (v₀ (Fin.last M)) * deriv u (v₁ (Fin.last M)) - rhat) := by
-      dsimp only [C_fn, C'_fn, M₁]
-      rw [← mul_sub, ← Finset.sum_erase_add (Finset.Ici n) _ hlast_in]
-      ring
-    rw [hsub, abs_mul, abs_of_pos (inv_pos.2 hM₁)]
-    calc M₁⁻¹ * |deriv u (v₀ (Fin.last M)) * deriv u (v₁ (Fin.last M)) - rhat|
-        ≤ M₁⁻¹ * (2 * |D| ^ 2) :=
-          mul_le_mul_of_nonneg_left (abs_deriv_mul_sub_rhat_le hD₁ hrhat_mem _ _) (inv_pos.2 hM₁).le
-      _ = 2 * |D| ^ 2 / M₁ := by ring
-  -- Induction bounds on `W_n` and `W'`
-  let B_prev : ℝ := ((k : ℝ) * L / M₁) ^ k
-  have hBprev0 : 0 ≤ B_prev := by dsimp only [B_prev]; positivity
-  have hWn_le : W_n ≤ B_prev := ih n
-  have hW'_le : W' ≤ B_prev := by
-    have heq := integral_partial_constraint_erase_last_eq_succ (N := N) (M := M)
-      hu.measurable hD_le s q r rhat n hn k
-    dsimp only [W', C'_fn, M₁]
-    rw [heq]
-    exact ih ⟨n.val + 1, by omega⟩
-  -- Step 1: V_n ≤ ν_s(f_tilde) via `integral_partial_constraint_succ_eq_last`
-  let f_tilde (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
-    (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat) *
-      C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1)
-  let f_star (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
-    (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat) *
-      C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1)
-  have hVn_le_ftilde : V_n ≤ ∫ ω, ∫ σ, f_tilde ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ := by
-    have hsym := integral_partial_constraint_succ_eq_last (N := N) (M := M)
+  have hXY_b (v₀ v₁ : Fin (M + 1) → ℝ) :
+      |C_fn n v₀ v₁ - C'_fn v₀ v₁| ≤ 2 * |D| ^ 2 / (M + 1 : ℕ) := by
+    dsimp only [C_fn, C'_fn]
+    rw [← mul_sub, ← Finset.sum_erase_add _ _ (Finset.mem_Ici.2 (Fin.le_last n)),
+      add_sub_cancel_left, abs_mul, abs_of_pos (inv_pos.2 hM₁), inv_mul_eq_div]
+    exact div_le_div_of_nonneg_right (hT_b _ _) hM₁.le
+  have hpow {x : ℝ} (hx : |x| ≤ 2 * |D| ^ 2) (m : ℕ) : ‖x ^ m‖ ≤ (2 * |D| ^ 2) ^ m := by
+    rw [norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg x) hx m
+  have hmul {t x : ℝ} (ht : |t| ≤ 2 * |D| ^ 2) (hx : |x| ≤ 2 * |D| ^ 2) (m : ℕ) :
+      ‖t * x ^ m‖ ≤ 2 * |D| ^ 2 * (2 * |D| ^ 2) ^ m :=
+    abs_mul_le_mul_of_abs_le ht (hpow hx m)
+  -- the averages as integrals over `Q`
+  have eX (m : ℕ) := hQi (G := fun ω σ => C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ m)
+    (hX_m.pow_const m).stronglyMeasurable fun ω σ => hpow (hX_b _ _) m
+  have eY (m : ℕ) := hQi (G := fun ω σ => C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ m)
+    (hY_m.pow_const m).stronglyMeasurable fun ω σ => hpow (hY_b _ _) m
+  have eY' (m : ℕ) := hQi (G := fun ω σ => |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1))| ^ m)
+    (hY_m.norm.pow_const m).stronglyMeasurable fun ω σ => hpow (by simpa using hY_b _ _) m
+  have eTX (m : ℕ) := hQi (G := fun ω σ => (deriv u (S_fn ω (σ 0) (Fin.last M)) *
+      deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat) * C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ m)
+    ((hT_m _).mul (hX_m.pow_const m)).stronglyMeasurable
+    fun ω σ => hmul (hT_b _ _) (hX_b _ _) m
+  have eTY (m : ℕ) := hQi (G := fun ω σ => (deriv u (S_fn ω (σ 0) (Fin.last M)) *
+      deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat) * C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ m)
+    ((hT_m _).mul (hY_m.pow_const m)).stronglyMeasurable
+    fun ω σ => hmul (hT_b _ _) (hY_b _ _) m
+  -- `ν_s(C_n^{2k+2})` is a multiple in `[0, 1]` of the average with the last factor singled out
+  have hsymm : ∫ ω, ∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)
+        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ ≤
+      ∫ ω, ∫ σ, (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) -
+        rhat) * C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1)
+        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ := by
+    have h : _ = _ * _ := integral_partial_constraint_succ_eq_last (N := N) (M := M)
       hu.measurable hD_le hD₁ s q r rhat n k
-    have hVn_eq : V_n = (((Finset.Ici n).card : ℝ) / M₁) *
-        ∫ ω, ∫ σ, f_tilde ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ := hsym
-    rw [hVn_eq]
-    have hcard_pos : 0 < ((Finset.Ici n).card : ℝ) / M₁ := by
-      have hne : (Finset.Ici n).Nonempty := ⟨n, Finset.mem_Ici.2 le_rfl⟩
-      have hcp : (0 : ℝ) < (Finset.Ici n).card := by exact_mod_cast hne.card_pos
-      exact div_pos hcp hM₁
-    have hcard_le : ((Finset.Ici n).card : ℝ) / M₁ ≤ 1 := by
-      rw [div_le_one hM₁]
-      have hc : (Finset.Ici n).card ≤ Fintype.card (Fin (M + 1)) := (Finset.Ici n).card_le_univ
-      rw [Fintype.card_fin] at hc; dsimp only [M₁]; exact_mod_cast hc
-    have hft_nn : 0 ≤ ∫ ω, ∫ σ, f_tilde ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ := by
-      have : 0 ≤ (((Finset.Ici n).card : ℝ) / M₁) *
-          ∫ ω, ∫ σ, f_tilde ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ := by
-        rw [← hVn_eq]; exact hVn0
-      exact nonneg_of_mul_nonneg_right this hcard_pos
-    exact mul_le_of_le_one_left hft_nn hcard_le
-  -- Step 2: Eq. (2.103)-(2.104): ν_s(f_tilde) ≤ |ν_s(f_star)| + (8 (2k + 1) |D|⁴ / M₁) * B_prev
-  have hftilde_le :
-      (∫ ω, ∫ σ, f_tilde ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) ≤
-        |∫ ω, ∫ σ, f_star ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁| +
-          (8 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * B_prev := by
-    let Err₁ (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
-      (4 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) *
-        (C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k) +
-          C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k))
-    have hpt_split (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        f_tilde ω σ ≤ f_star ω σ + Err₁ ω σ := by
-      have hdiff : f_tilde ω σ - f_star ω σ ≤ |f_tilde ω σ - f_star ω σ| := le_abs_self _
-      have habs_diff : |f_tilde ω σ - f_star ω σ| ≤ Err₁ ω σ := by
-        have hfac : f_tilde ω σ - f_star ω σ =
-            (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat) *
-              (C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1) -
-                C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1)) := by
-          dsimp only [f_tilde, f_star]; ring
-        rw [hfac, abs_mul]
-        have hu_last := abs_deriv_mul_sub_rhat_le hD₁ hrhat_mem
-          (S_fn ω (σ 0) (Fin.last M)) (S_fn ω (σ 1) (Fin.last M))
-        have hodd := abs_pow_odd_sub_pow_odd_le k
-          (C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1))) (C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)))
-        have hc_sub := hC_diff (S_fn ω (σ 0)) (S_fn ω (σ 1))
-        calc |deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat| *
-              |C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1) -
-                C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 1)|
-            ≤ (2 * |D| ^ 2) * ((2 * (k : ℝ) + 1) * (2 * |D| ^ 2 / M₁) *
-                (C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k) +
-                  C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k))) := by
-              refine mul_le_mul hu_last ?_ (abs_nonneg _) (by positivity)
-              exact hodd.trans (mul_le_mul_of_nonneg_right
-                (mul_le_mul_of_nonneg_left hc_sub (by positivity))
-                (add_nonneg (Even.pow_nonneg ⟨k, by ring⟩ _) (Even.pow_nonneg ⟨k, by ring⟩ _)))
-          _ = Err₁ ω σ := by dsimp only [Err₁]; ring
-      linarith only [hdiff, habs_diff]
-    have hft_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |f_tilde ω σ| ≤ (2 * |D| ^ 2) ^ (2 * k + 2) := by
-      dsimp only [f_tilde]; rw [abs_mul, abs_pow]
-      calc |deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat| *
-            |C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1))| ^ (2 * k + 1)
-          ≤ (2 * |D| ^ 2) * (2 * |D| ^ 2) ^ (2 * k + 1) :=
-            mul_le_mul (abs_deriv_mul_sub_rhat_le hD₁ hrhat_mem _ _)
-              (pow_le_pow_left₀ (abs_nonneg _) (hCn_b _ _) (2 * k + 1))
-              (pow_nonneg (abs_nonneg _) _) (by positivity)
-        _ = (2 * |D| ^ 2) ^ (2 * k + 2) := (pow_succ' _ (2 * k + 1)).symm
-    have hfs_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |f_star ω σ| ≤ (2 * |D| ^ 2) ^ (2 * k + 2) := by
-      dsimp only [f_star]; rw [abs_mul, abs_pow]
-      calc |deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)) - rhat| *
-            |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1))| ^ (2 * k + 1)
-          ≤ (2 * |D| ^ 2) * (2 * |D| ^ 2) ^ (2 * k + 1) :=
-            mul_le_mul (abs_deriv_mul_sub_rhat_le hD₁ hrhat_mem _ _)
-              (pow_le_pow_left₀ (abs_nonneg _) (hC'_b _ _) (2 * k + 1))
-              (pow_nonneg (abs_nonneg _) _) (by positivity)
-        _ = (2 * |D| ^ 2) ^ (2 * k + 2) := (pow_succ' _ (2 * k + 1)).symm
-    let C_err1 : ℝ := (4 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * (2 * (2 * |D| ^ 2) ^ (2 * k))
-    have hCn2k_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)| ≤ (2 * |D| ^ 2) ^ (2 * k) := by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hCn_b _ _) (2 * k)
-    have hC'2k_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)| ≤ (2 * |D| ^ 2) ^ (2 * k) := by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hC'_b _ _) (2 * k)
-    have hErr1_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |Err₁ ω σ| ≤ C_err1 := by
-      dsimp only [Err₁, C_err1]
-      rw [abs_of_nonneg (mul_nonneg (by positivity)
-        (add_nonneg (Even.pow_nonneg ⟨k, by ring⟩ _) (Even.pow_nonneg ⟨k, by ring⟩ _)))]
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      have h1 := (le_abs_self _).trans (hCn2k_b ω σ)
-      have h2 := (le_abs_self _).trans (hC'2k_b ω σ)
-      linarith only [h1, h2]
-    have hErr1_m : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
-        Err₁ p.1 p.2 :=
-      ((hCn_m.pow_const (2 * k)).add (hC'_m.pow_const (2 * k))).const_mul _
-    have hm := hmono_obs (G₁ := f_tilde) (hUL_m.mul (hCn_m.pow_const (2 * k + 1))) hft_b
-      (G₂ := fun ω σ => f_star ω σ + Err₁ ω σ)
-      ((hUL_m.mul (hC'_m.pow_const (2 * k + 1))).add hErr1_m)
-      (fun ω σ => (abs_add_le _ _).trans (add_le_add (hfs_b ω σ) (hErr1_b ω σ))) hpt_split
-    have hfs_int := hint_obs (G := f_star) (hUL_m.mul (hC'_m.pow_const (2 * k + 1))) hfs_b
-    have hCn2k_int := hint_obs (G := fun ω σ => C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k))
-      (hCn_m.pow_const (2 * k)) hCn2k_b
-    have hC'2k_int := hint_obs (G := fun ω σ => C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k))
-      (hC'_m.pow_const (2 * k)) hC'2k_b
-    have hErr1_int := hint_obs hErr1_m hErr1_b
-    have hrhs_add :
-        (∫ ω, ∫ σ, (f_star ω σ + Err₁ ω σ) ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) =
-          (∫ ω, ∫ σ, f_star ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) +
-          (4 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * (W_n + W') := by
-      have hpt_add (ω : Ω) :
-          (∫ σ, (f_star ω σ + Err₁ ω σ) ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) =
-            (∫ σ, f_star ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) +
-              (4 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) *
-                ((∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-                    ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) +
-                  (∫ σ, C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-                    ∂(Measure.pi fun _ : Fin 2 => ν_s ω))) := by
-        rw [integral_add (hfs_int.1 ω) (hErr1_int.1 ω)]
-        congr 1
-        dsimp only [Err₁]
-        rw [integral_const_mul, integral_add (hCn2k_int.1 ω) (hC'2k_int.1 ω)]
-      simp_rw [hpt_add]
-      have hadd_int : Integrable
-          (fun ω => (∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-              ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) +
-            (∫ σ, C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-              ∂(Measure.pi fun _ : Fin 2 => ν_s ω))) P₁ :=
-        hCn2k_int.2.add hC'2k_int.2
-      rw [integral_add hfs_int.2 (hadd_int.const_mul _),
-        integral_const_mul, integral_add hCn2k_int.2 hC'2k_int.2]
-    rw [hrhs_add] at hm
-    calc (∫ ω, ∫ σ, f_tilde ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁)
-        ≤ |∫ ω, ∫ σ, f_star ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁| +
-            (4 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * (B_prev + B_prev) :=
-          hm.trans (add_le_add (le_abs_self _)
-            (mul_le_mul_of_nonneg_left (add_le_add hWn_le hW'_le) (by positivity)))
-      _ = |∫ ω, ∫ σ, f_star ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁| +
-            (8 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * B_prev := by ring
-  -- Step 3: Compare `V'` back to `V_n` via `abs_pow_even_sub_pow_even_le`
-  have hV'_le : V' ≤ V_n + (8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev := by
-    let Err₂ (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
-      (4 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) *
-        (C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k) +
-          C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k))
-    have hpt_v (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2) ≤
-          C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2) + Err₂ ω σ := by
-      let x := C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1))
-      let y := C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1))
-      have hev := abs_pow_even_sub_pow_even_le k x y
-      have hxy : |x - y| ≤ 2 * |D| ^ 2 / M₁ := by
-        rw [abs_sub_comm]; exact hC_diff (S_fn ω (σ 0)) (S_fn ω (σ 1))
-      have hx2k1 : |x| ^ (2 * k + 1) ≤ (2 * |D| ^ 2) * x ^ (2 * k) := by
-        rw [pow_succ', Even.pow_abs ⟨k, by ring⟩]
-        exact mul_le_mul_of_nonneg_right (hC'_b _ _) (Even.pow_nonneg ⟨k, by ring⟩ _)
-      have hy2k1 : |y| ^ (2 * k + 1) ≤ (2 * |D| ^ 2) * y ^ (2 * k) := by
-        rw [pow_succ', Even.pow_abs ⟨k, by ring⟩]
-        exact mul_le_mul_of_nonneg_right (hCn_b _ _) (Even.pow_nonneg ⟨k, by ring⟩ _)
-      have habs_le : |x ^ (2 * k + 2) - y ^ (2 * k + 2)| ≤ Err₂ ω σ := by
-        calc |x ^ (2 * k + 2) - y ^ (2 * k + 2)|
-            ≤ (2 * (k : ℝ) + 2) * |x - y| * (|x| ^ (2 * k + 1) + |y| ^ (2 * k + 1)) := hev
-          _ ≤ (2 * (k : ℝ) + 2) * (2 * |D| ^ 2 / M₁) *
-                ((2 * |D| ^ 2) * x ^ (2 * k) + (2 * |D| ^ 2) * y ^ (2 * k)) :=
-              mul_le_mul (mul_le_mul_of_nonneg_left hxy (by positivity))
-                (add_le_add hx2k1 hy2k1) (by positivity) (by positivity)
-          _ = Err₂ ω σ := by dsimp only [Err₂, x, y]; ring
-      have h1 := (le_abs_self (x ^ (2 * k + 2) - y ^ (2 * k + 2))).trans habs_le
-      linarith only [h1]
-    have hV'b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)| ≤ (2 * |D| ^ 2) ^ (2 * k + 2) := by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hC'_b _ _) (2 * k + 2)
-    have hVnb (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)| ≤ (2 * |D| ^ 2) ^ (2 * k + 2) := by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hCn_b _ _) (2 * k + 2)
-    let C_err2 : ℝ := (4 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * (2 * (2 * |D| ^ 2) ^ (2 * k))
-    have hErr2_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |Err₂ ω σ| ≤ C_err2 := by
-      dsimp only [Err₂, C_err2]
-      rw [abs_of_nonneg (mul_nonneg (by positivity)
-        (add_nonneg (Even.pow_nonneg ⟨k, by ring⟩ _) (Even.pow_nonneg ⟨k, by ring⟩ _)))]
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      have h1 : C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k) ≤ (2 * |D| ^ 2) ^ (2 * k) :=
-        (le_abs_self _).trans (by
-          rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hC'_b _ _) (2 * k))
-      have h2 : C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k) ≤ (2 * |D| ^ 2) ^ (2 * k) :=
-        (le_abs_self _).trans (by
-          rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hCn_b _ _) (2 * k))
-      linarith only [h1, h2]
-    have hCn2k_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)| ≤ (2 * |D| ^ 2) ^ (2 * k) := by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hCn_b _ _) (2 * k)
-    have hC'2k_b (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)| ≤ (2 * |D| ^ 2) ^ (2 * k) := by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hC'_b _ _) (2 * k)
-    have hErr2_m : Measurable fun p : Ω × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
-        Err₂ p.1 p.2 :=
-      ((hC'_m.pow_const (2 * k)).add (hCn_m.pow_const (2 * k))).const_mul _
-    have hm := hmono_obs (G₁ := fun ω σ => C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2))
-      (hC'_m.pow_const (2 * k + 2)) hV'b
-      (G₂ := fun ω σ => C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2) + Err₂ ω σ)
-      ((hCn_m.pow_const (2 * k + 2)).add hErr2_m)
-      (fun ω σ => (abs_add_le _ _).trans (add_le_add (hVnb ω σ) (hErr2_b ω σ))) hpt_v
-    have hVn_int := hint_obs
-      (G := fun ω σ => C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2))
-      (hCn_m.pow_const (2 * k + 2)) hVnb
-    have hC'2k_int := hint_obs (G := fun ω σ => C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k))
-      (hC'_m.pow_const (2 * k)) hC'2k_b
-    have hCn2k_int := hint_obs (G := fun ω σ => C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k))
-      (hCn_m.pow_const (2 * k)) hCn2k_b
-    have hErr2_int := hint_obs hErr2_m hErr2_b
-    have hrhs_add :
-        (∫ ω, ∫ σ, (C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2) + Err₂ ω σ)
-          ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) =
-          V_n + (4 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * (W' + W_n) := by
-      have hpt_add (ω : Ω) :
-          (∫ σ, (C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2) + Err₂ ω σ)
-            ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) =
-            (∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)
-              ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) +
-              (4 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) *
-                ((∫ σ, C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-                    ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) +
-                  (∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-                    ∂(Measure.pi fun _ : Fin 2 => ν_s ω))) := by
-        rw [integral_add (hVn_int.1 ω) (hErr2_int.1 ω)]
-        congr 1
-        dsimp only [Err₂]
-        rw [integral_const_mul, integral_add (hC'2k_int.1 ω) (hCn2k_int.1 ω)]
-      simp_rw [hpt_add]
-      have hadd_int : Integrable
-          (fun ω => (∫ σ, C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-              ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) +
-            (∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-              ∂(Measure.pi fun _ : Fin 2 => ν_s ω))) P₁ :=
-        hC'2k_int.2.add hCn2k_int.2
-      rw [integral_add hVn_int.2 (hadd_int.const_mul _),
-        integral_const_mul, integral_add hC'2k_int.2 hCn2k_int.2]
-    rw [hrhs_add] at hm
-    calc V' ≤ V_n + (4 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * (B_prev + B_prev) :=
-          hm.trans (add_le_add le_rfl
-            (mul_le_mul_of_nonneg_left (add_le_add hW'_le hWn_le) (by positivity)))
-      _ = V_n + (8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev := by ring
-  -- Step 4: Bound `ν_s(|C'|^{2k+1}) ≤ 2 |D|² B_prev` and `|ν_s(f_star)|`
-  have hI_C'_le :
-      (∫ ω, ∫ σ, |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1))| ^ (2 * k + 1)
-        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) ≤
-      2 * |D| ^ 2 * B_prev := by
-    have hpt_2k1 (ω : Ω) (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-        |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1))| ^ (2 * k + 1) ≤
-          (2 * |D| ^ 2) * C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k) := by
-      rw [pow_succ', Even.pow_abs ⟨k, by ring⟩]
-      exact mul_le_mul_of_nonneg_right (hC'_b _ _) (Even.pow_nonneg ⟨k, by ring⟩ _)
-    have hm := hmono_obs
-      (G₁ := fun ω σ => |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1))| ^ (2 * k + 1))
-      ((continuous_abs.measurable.comp hC'_m).pow_const (2 * k + 1))
-      (C₁ := (2 * |D| ^ 2) ^ (2 * k + 1))
-      (fun ω σ => by
-        rw [abs_of_nonneg (pow_nonneg (abs_nonneg _) _)]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hC'_b _ _) (2 * k + 1))
-      (G₂ := fun ω σ => (2 * |D| ^ 2) * C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k))
-      ((hC'_m.pow_const (2 * k)).const_mul (2 * |D| ^ 2))
-      (C₂ := (2 * |D| ^ 2) * (2 * |D| ^ 2) ^ (2 * k))
-      (fun ω σ => by
-        rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * |D| ^ 2), abs_pow]
-        exact mul_le_mul_of_nonneg_left
-          (pow_le_pow_left₀ (abs_nonneg _) (hC'_b _ _) (2 * k)) (by positivity))
-      hpt_2k1
-    have hpull : (∫ ω, ∫ σ, (2 * |D| ^ 2) * C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k)
-        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) = (2 * |D| ^ 2) * W' := by
-      dsimp only [W']
-      rw [← integral_const_mul]
-      exact integral_congr_ae (ae_of_all _ fun _ => by dsimp only; rw [integral_const_mul])
-    exact (hm.trans_eq hpull).trans (mul_le_mul_of_nonneg_left hW'_le (by positivity))
-  have hcav_app := h_cav_step N M (r := r) hs hq_mem hd hb k n hn
-  dsimp only at hcav_app
-  -- Use `M + 1 ≤ N + 1` to bound `1 / (N + 1) ≤ 1 / M₁` and the overlap power
-  have hinv_le : 1 / ((N : ℝ) + 1) ≤ 1 / M₁ :=
-    one_div_le_one_div_of_le hM₁ hMN
-  have hR_M :
-      (∫ ω, ∫ σ, (R_obs σ - q) ^ (2 * k + 2) ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) ≤
-        (64 * ((k : ℝ) + 1) / M₁) ^ (k + 1) := by
-    refine hR_ov.trans (pow_le_pow_left₀ (by positivity) ?_ (k + 1))
-    have h1 : 64 * ((k : ℝ) + 1) / ((N : ℝ) + 1) = 64 * ((k : ℝ) + 1) * (1 / ((N : ℝ) + 1)) :=
-      div_eq_mul_one_div _ _
-    have h2 : 64 * ((k : ℝ) + 1) / M₁ = 64 * ((k : ℝ) + 1) * (1 / M₁) :=
-      div_eq_mul_one_div _ _
-    rw [h1, h2]
-    exact mul_le_mul_of_nonneg_left hinv_le (by positivity)
-  -- Assemble the step!
-  let B_next : ℝ := (((k : ℝ) + 1) * L / M₁) ^ (k + 1)
-  have hB_prev_le_next : B_prev ≤ (((k : ℝ) + 1) * L / M₁) ^ k :=
-    pow_le_pow_left₀ (by positivity)
-      (div_le_div_of_nonneg_right
-        (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) hL0.le) hM₁.le) k
-  -- Bound the overlap contribution by `(1 / 4) * B_next`
-  have hov_term_le :
-      (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) * (64 * ((k : ℝ) + 1) / M₁) ^ (k + 1) ≤
-        (1 / 4) * B_next := by
-    have h1 : (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) =
-        (1 / 2) * (4 * (K_cav + 1) ^ 2) ^ (k + 1) := by
-      have hexp : 2 * k + 1 + 1 = 2 * (k + 1) := by ring
-      calc (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1)
-          = (1 / 2) * ((2 * (K_cav + 1)) * (2 * (K_cav + 1)) ^ (2 * k + 1)) := by ring
-        _ = (1 / 2) * (2 * (K_cav + 1)) ^ (2 * k + 1 + 1) := by rw [← pow_succ']
-        _ = (1 / 2) * ((2 * (K_cav + 1)) ^ 2) ^ (k + 1) := by rw [hexp, pow_mul]
-        _ = (1 / 2) * (4 * (K_cav + 1) ^ 2) ^ (k + 1) := by congr 2; ring
-    have h2 : 256 * (K_cav + 1) ^ 2 ≤ (1 / 2) * L := by
-      dsimp only [L]
-      linarith only [sq_nonneg (K_cav + 1),
-        mul_nonneg (sq_nonneg |D|) (by positivity : 0 ≤ K_cav + 1), pow_nonneg (abs_nonneg D) 4]
-    calc (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) * (64 * ((k : ℝ) + 1) / M₁) ^ (k + 1)
-        = (1 / 2) * ((4 * (K_cav + 1) ^ 2) * (64 * ((k : ℝ) + 1) / M₁)) ^ (k + 1) := by
-          rw [h1, mul_assoc, ← mul_pow]
-      _ = (1 / 2) * (((k : ℝ) + 1) * (256 * (K_cav + 1) ^ 2) / M₁) ^ (k + 1) := by
-          congr 2; ring
-      _ ≤ (1 / 2) * (((k : ℝ) + 1) * ((1 / 2) * L) / M₁) ^ (k + 1) := by
-          refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ?_ (k + 1))
-            (by norm_num)
-          exact div_le_div_of_nonneg_right
-            (mul_le_mul_of_nonneg_left h2 (by positivity)) hM₁.le
-      _ = (1 / 2) * ((1 / 2) ^ (k + 1) * B_next) := by
-          dsimp only [B_next]
-          congr 1
-          rw [← mul_pow]
-          congr 1; ring
-      _ ≤ (1 / 2) * ((1 / 2) * B_next) := by
-          refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ?_ (by positivity))
-            (by norm_num)
-          calc ((1 : ℝ) / 2) ^ (k + 1)
-              ≤ ((1 : ℝ) / 2) ^ 1 := pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-            _ = 1 / 2 := pow_one _
-      _ = (1 / 4) * B_next := by ring
-  -- Bound the sum of the remaining `B_prev / M₁` terms by `(1 / 4) B_next`
-  have hrem_terms_le :
-      (1 / 2) * ((8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev) +
-        (K_cav / ((N : ℝ) + 1)) * (2 * |D| ^ 2 * B_prev) +
-        (8 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * B_prev ≤
-      (1 / 4) * B_next := by
-    have hKcav_M : (K_cav / ((N : ℝ) + 1)) * (2 * |D| ^ 2 * B_prev) ≤
-        (2 * K_cav * |D| ^ 2 / M₁) * B_prev := by
-      have h1 : K_cav / ((N : ℝ) + 1) ≤ K_cav / M₁ := by
-        have hd1 : K_cav / ((N : ℝ) + 1) = K_cav * (1 / ((N : ℝ) + 1)) := div_eq_mul_one_div _ _
-        have hd2 : K_cav / M₁ = K_cav * (1 / M₁) := div_eq_mul_one_div _ _
-        rw [hd1, hd2]
-        exact mul_le_mul_of_nonneg_left hinv_le hKcav0
-      calc (K_cav / ((N : ℝ) + 1)) * (2 * |D| ^ 2 * B_prev)
-          ≤ (K_cav / M₁) * (2 * |D| ^ 2 * B_prev) :=
-            mul_le_mul_of_nonneg_right h1 (by positivity)
-        _ = (2 * K_cav * |D| ^ 2 / M₁) * B_prev := by ring
-    have hcoef_le :
-        8 * ((k : ℝ) + 1) * |D| ^ 4 + 2 * K_cav * |D| ^ 2 + 8 * (2 * (k : ℝ) + 1) * |D| ^ 4 ≤
-          (1 / 4) * (((k : ℝ) + 1) * L) := by
-      have hk1_pos : (0 : ℝ) ≤ (k : ℝ) + 1 := by positivity
-      have ht1 : 8 * ((k : ℝ) + 1) * |D| ^ 4 + 8 * (2 * (k : ℝ) + 1) * |D| ^ 4 ≤
-          24 * ((k : ℝ) + 1) * |D| ^ 4 := by
-        have h2k : 2 * (k : ℝ) + 1 ≤ 2 * ((k : ℝ) + 1) := by linarith only []
-        have := mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left h2k (by norm_num : (0 : ℝ) ≤ 8))
-          (pow_nonneg (abs_nonneg D) 4)
-        linarith only [this]
-      have ht2 : 2 * K_cav * |D| ^ 2 ≤ 2 * ((k : ℝ) + 1) * (|D| ^ 2 * (K_cav + 1)) := by
-        calc 2 * K_cav * |D| ^ 2
-            ≤ 2 * (K_cav + 1) * |D| ^ 2 :=
-              mul_le_mul_of_nonneg_right (by linarith only []) (sq_nonneg |D|)
-          _ = 2 * 1 * (|D| ^ 2 * (K_cav + 1)) := by ring
-          _ ≤ 2 * ((k : ℝ) + 1) * (|D| ^ 2 * (K_cav + 1)) :=
-              mul_le_mul_of_nonneg_right
-                (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left k.cast_nonneg) zero_le_two)
-                (mul_nonneg (sq_nonneg |D|) (by positivity))
-      have hsum_coef : 24 * |D| ^ 4 + 2 * (|D| ^ 2 * (K_cav + 1)) ≤ (1 / 4) * L := by
-        dsimp only [L]
-        have hA : 0 ≤ (K_cav + 1) ^ 2 := sq_nonneg _
-        have hB : 0 ≤ |D| ^ 2 * (K_cav + 1) := mul_nonneg (sq_nonneg _) (by positivity)
-        linarith only [hA, hB, pow_nonneg (abs_nonneg D) 4]
-      calc 8 * ((k : ℝ) + 1) * |D| ^ 4 + 2 * K_cav * |D| ^ 2 + 8 * (2 * (k : ℝ) + 1) * |D| ^ 4
-          ≤ 24 * ((k : ℝ) + 1) * |D| ^ 4 + 2 * ((k : ℝ) + 1) * (|D| ^ 2 * (K_cav + 1)) := by
-            linarith only [ht1, ht2]
-        _ = ((k : ℝ) + 1) * (24 * |D| ^ 4 + 2 * (|D| ^ 2 * (K_cav + 1))) := by ring
-        _ ≤ ((k : ℝ) + 1) * ((1 / 4) * L) := mul_le_mul_of_nonneg_left hsum_coef hk1_pos
-        _ = (1 / 4) * (((k : ℝ) + 1) * L) := by ring
-    calc (1 / 2) * ((8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev) +
-          (K_cav / ((N : ℝ) + 1)) * (2 * |D| ^ 2 * B_prev) +
-          (8 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * B_prev
-        ≤ (1 / 2) * ((8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev) +
-            (2 * K_cav * |D| ^ 2 / M₁) * B_prev +
-            (8 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * B_prev :=
-          add_le_add (add_le_add le_rfl hKcav_M) le_rfl
-      _ = ((8 * ((k : ℝ) + 1) * |D| ^ 4 + 2 * K_cav * |D| ^ 2 +
-            8 * (2 * (k : ℝ) + 1) * |D| ^ 4) / M₁) * B_prev := by ring
-      _ ≤ (((1 / 4) * (((k : ℝ) + 1) * L)) / M₁) * (((k : ℝ) + 1) * L / M₁) ^ k :=
-          mul_le_mul (div_le_div_of_nonneg_right hcoef_le hM₁.le) hB_prev_le_next
-            hBprev0 (by positivity)
-      _ = (1 / 4) * B_next := by
-          dsimp only [B_next]; rw [pow_succ']; ring
-  -- Combine everything: V_n ≤ (1/2) V_n + (1/4) B_next + (1/4) B_next, so (1/2) V_n ≤ (1/2) B_next!
-  have hVn_rec : V_n ≤ (1 / 2) * V_n + (1 / 2) * B_next := by
-    have hfstar_le :
-        |∫ ω, ∫ σ, f_star ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁| ≤
-          (1 / 2) * (V_n + (8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev) +
-          (1 / 4) * B_next +
-          (K_cav / ((N : ℝ) + 1)) * (2 * |D| ^ 2 * B_prev) := by
-      calc |∫ ω, ∫ σ, f_star ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁|
-          ≤ (1 / 2) * V' +
-              (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) *
-                (∫ ω, ∫ σ, (R_obs σ - q) ^ (2 * k + 2)
-                  ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) +
-              (K_cav / ((N : ℝ) + 1)) *
-                (∫ ω, ∫ σ, |C'_fn (S_fn ω (σ 0)) (S_fn ω (σ 1))| ^ (2 * k + 1)
-                  ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) := hcav_app
-        _ ≤ (1 / 2) * (V_n + (8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev) +
-              (1 / 4) * B_next +
-              (K_cav / ((N : ℝ) + 1)) * (2 * |D| ^ 2 * B_prev) :=
-            add_le_add
-              (add_le_add (mul_le_mul_of_nonneg_left hV'_le (by norm_num))
-                ((mul_le_mul_of_nonneg_left hR_M (by positivity)).trans hov_term_le))
-              (mul_le_mul_of_nonneg_left hI_C'_le (by positivity))
-    calc V_n ≤ ∫ ω, ∫ σ, f_tilde ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ := hVn_le_ftilde
-      _ ≤ |∫ ω, ∫ σ, f_star ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁| +
-            (8 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * B_prev := hftilde_le
-      _ ≤ ((1 / 2) * (V_n + (8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev) +
-            (1 / 4) * B_next +
-            (K_cav / ((N : ℝ) + 1)) * (2 * |D| ^ 2 * B_prev)) +
-            (8 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * B_prev := add_le_add hfstar_le le_rfl
-      _ = (1 / 2) * V_n + (1 / 4) * B_next +
-            ((1 / 2) * ((8 * (2 * (k : ℝ) + 2) * |D| ^ 4 / M₁) * B_prev) +
-              (K_cav / ((N : ℝ) + 1)) * (2 * |D| ^ 2 * B_prev) +
-              (8 * (2 * (k : ℝ) + 1) * |D| ^ 4 / M₁) * B_prev) := by ring
-      _ ≤ (1 / 2) * V_n + (1 / 4) * B_next + (1 / 4) * B_next :=
-          add_le_add le_rfl hrem_terms_le
-      _ = (1 / 2) * V_n + (1 / 2) * B_next := by ring
-  change V_n ≤ B_next
-  linarith only [hVn_rec]
+    have hc : 0 < ((Finset.Ici n).card : ℝ) / (M + 1 : ℕ) :=
+      div_pos (Nat.cast_pos.2 (Finset.card_pos.2 Finset.nonempty_Ici)) hM₁
+    have h0 : 0 ≤ ∫ ω, ∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)
+        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ :=
+      integral_nonneg fun _ => integral_nonneg fun _ => (even_two_mul (k + 1)).pow_nonneg _
+    refine h.trans_le (mul_le_of_le_one_left (nonneg_of_mul_nonneg_right (h ▸ h0) hc) ?_)
+    exact (div_le_one hM₁).2 (Nat.cast_le.2 (card_finset_fin_le _))
+  have hcav := h_cav_step N M (r := r) hs hq_mem hd hb k n hn
+  have hK : 0 ≤ (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) := by positivity
+  rw [eX]
+  refine (integral_even_pow_le_of_removed_term (Q := Q) (hT_m (Fin.last M)).aestronglyMeasurable
+    hX_m.aestronglyMeasurable hY_m.aestronglyMeasurable (b := 2 * |D| ^ 2) (by positivity)
+    (d := 2 * |D| ^ 2 / (M + 1 : ℕ)) (by positivity) (.of_forall fun _ => hT_b _ _)
+    (.of_forall fun _ => hX_b _ _) (.of_forall fun _ => hY_b _ _)
+    (.of_forall fun _ => hXY_b _ _) (c := K_cav / ((N : ℝ) + 1)) (by positivity)
+    ((eX _).symm.trans_le (hsymm.trans_eq (eTX _)))
+    (A := (K_cav + 1) * (2 * (K_cav + 1)) ^ (2 * k + 1) *
+      (64 * ((k : ℝ) + 1) / ((N : ℝ) + 1)) ^ (k + 1)) ?_
+    ((eX _).symm.trans_le (ih n)) ((eY _).symm.trans_le ?_)).trans
+    (removed_term_remainders_le D hKcav0 hM₁ hMN k rfl)
+  · refine (congrArg abs (eTY _)).symm.trans_le (hcav.trans ?_)
+    refine add_le_add (add_le_add (congrArg _ (eY _)).le (mul_le_mul_of_nonneg_left hR_ov hK))
+      (congrArg _ (eY' _)).le
+  · exact (integral_partial_constraint_erase_last_eq_succ (N := N) (M := M) hu.measurable hD_le
+      s q r rhat n hn k).trans_le (ih ⟨n.val + 1, by omega⟩)
 
 /-- **Talagrand Theorem 2.5.2 (Eq. (2.99)), uniformly along the `s`-interpolating path:**
 Given `D ∈ ℝ`, there exist constants `K, L ≥ 0` (chosen before `N, M, s, u, q, r, k`, with

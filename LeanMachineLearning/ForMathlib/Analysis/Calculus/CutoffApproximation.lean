@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBoun
 public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Approximation of a smooth function of one variable by smooth cut-offs
@@ -57,7 +58,7 @@ theorem abs_iteratedDeriv_comp_mul_mul_le {χ U : ℝ → ℝ} (hχ : ContDiff �
   have hχc : ContDiff ℝ ∞ fun y => χ (c * y) := hχ.comp (contDiff_const.mul contDiff_id)
   rw [iteratedDeriv_fun_mul (hχc.contDiffAt.of_le (by simp)) (hU.contDiffAt.of_le (by simp))]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
-  simp only [iteratedDeriv_comp_mul_left, smul_eq_mul]
+  simp only [TauCeti.iteratedDeriv_comp_mul_left, smul_eq_mul]
   rw [abs_mul, abs_mul, abs_mul, Nat.abs_cast, abs_pow]
   have hci : |c| ^ i ≤ 1 := pow_le_one₀ (abs_nonneg c) hc
   have hAi : 0 ≤ A i := (abs_nonneg _).trans (hA i 0)

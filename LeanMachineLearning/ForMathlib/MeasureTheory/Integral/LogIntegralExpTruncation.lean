@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExpIntegrable
 
 /-!
@@ -28,6 +29,22 @@ Let `μ` be a probability measure and `f` an energy. This file bounds the change
 @[expose] public section
 
 open ProbabilityTheory Filter Topology
+
+/-- The difference `a - min a b` is at most `|a - b|`. -/
+theorem _root_.sub_min_le_abs_sub {α : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] (a b : α) : a - min a b ≤ |a - b| := by
+  rcases min_choice a b with h | h <;> rw [h]
+  · simp
+  · exact le_abs_self _
+
+/-- If `a ≤ b`, `|b| ≤ B` and `b - a ≤ c`, then `exp B * (exp b - exp a) ≤ exp (2 B) * c`. -/
+theorem _root_.Real.exp_mul_exp_sub_exp_le {a b c B : ℝ} (hab : a ≤ b) (hb : |b| ≤ B)
+    (hc : b - a ≤ c) :
+    Real.exp B * (Real.exp b - Real.exp a) ≤ Real.exp (2 * B) * c := by
+  rw [two_mul, Real.exp_add, mul_assoc]
+  exact mul_le_mul_of_nonneg_left ((Real.exp_sub_exp_le_exp_mul_sub b a).trans
+    (mul_le_mul (Real.exp_le_exp.2 (le_of_abs_le hb)) hc (sub_nonneg.2 hab) (Real.exp_pos _).le))
+      (Real.exp_pos _).le
 
 namespace MeasureTheory
 

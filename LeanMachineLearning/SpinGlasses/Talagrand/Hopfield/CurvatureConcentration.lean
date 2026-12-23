@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavityRegimes
 
@@ -225,7 +226,7 @@ theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 1 ≤ L ∧
 
 /-- Projection of `EuclideanSpace ℝ κ` onto the coordinates `k ≠ k₀`, whose squared norm is
 `U_{1,1}(z) = ∑ k ≠ k₀, z k ^ 2`. -/
-private def offPivotProj {κ : Type*} [DecidableEq κ] (k₀ : κ) :
+def offPivotProj {κ : Type*} [DecidableEq κ] (k₀ : κ) :
     EuclideanSpace ℝ κ →ₗ[ℝ] EuclideanSpace ℝ κ where
   toFun z := WithLp.toLp 2 fun k => if k = k₀ then 0 else z k
   map_add' x y := by
@@ -237,7 +238,21 @@ private def offPivotProj {κ : Type*} [DecidableEq κ] (k₀ : κ) :
     funext k
     by_cases hk : k = k₀ <;> simp [hk]
 
-private theorem norm_offPivotProj_le {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+/-- The coordinates of the projection. -/
+@[simp]
+theorem offPivotProj_apply {κ : Type*} [DecidableEq κ] (k₀ : κ) (z : EuclideanSpace ℝ κ) (k : κ) :
+    offPivotProj k₀ z k = if k = k₀ then 0 else z k := rfl
+
+/-- The inner product of two projections is the overlap `U_{1,2}`. -/
+theorem inner_offPivotProj_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+    (y z : EuclideanSpace ℝ κ) :
+    ⟪offPivotProj k₀ y, offPivotProj k₀ z⟫ = ∑ k ∈ Finset.univ.filter (· ≠ k₀), y k * z k := by
+  rw [PiLp.inner_apply, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  by_cases hk : k = k₀ <;> simp [hk, mul_comm]
+
+/-- The projection does not increase the norm. -/
+theorem norm_offPivotProj_le {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
     (z : EuclideanSpace ℝ κ) : ‖offPivotProj k₀ z‖ ≤ ‖z‖ := by
   have hsq : ‖offPivotProj k₀ z‖ ^ 2 ≤ ‖z‖ ^ 2 := by
     simp only [offPivotProj, EuclideanSpace.norm_sq_eq, LinearMap.coe_mk, AddHom.coe_mk,
@@ -246,7 +261,8 @@ private theorem norm_offPivotProj_le {κ : Type*} [Fintype κ] [DecidableEq κ] 
     by_cases hk : k = k₀ <;> simp [hk, sq_nonneg]
   exact le_of_sq_le_sq hsq (norm_nonneg z)
 
-private theorem norm_sq_offPivotProj_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+/-- The squared norm of the projection is `U_{1,1}`. -/
+theorem norm_sq_offPivotProj_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
     (z : EuclideanSpace ℝ κ) :
     ‖offPivotProj k₀ z‖ ^ 2 = ∑ k ∈ Finset.univ.filter (· ≠ k₀), z k ^ 2 := by
   simp only [offPivotProj, EuclideanSpace.norm_sq_eq, LinearMap.coe_mk, AddHom.coe_mk,
@@ -279,16 +295,13 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ κ' / 2 →
         ∀ (u : EuclideanSpace ℝ κ) (f : EuclideanSpace ℝ κ → ℝ) (A : ℝ), 0 ≤ A →
-        (∀ x ∈ Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β)),
-          ∀ y ∈ Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β)),
-            |f x - f y| ≤ A * ‖x - y‖) →
-        ∀ k : ℕ,
-        let η : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ)
-        let B : Set (EuclideanSpace ℝ κ) :=
-          Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))
-        let μ : Measure (EuclideanSpace ℝ κ) := (volume.restrict B).tilted fun z =>
-          ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
-            t * Fintype.card ι * ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 + ⟪u, z⟫
+        (∀ x ∈ hopfieldBall[L, β, m; k₀], ∀ y ∈ hopfieldBall[L, β, m; k₀],
+          |f x - f y| ≤ A * ‖x - y‖) →
+        ∀ (k : ℕ) (μ : Measure (EuclideanSpace ℝ κ)),
+        μ = (volume.restrict hopfieldBall[L, β, m; k₀]).tilted (fun z =>
+          ∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) :
+            EuclideanSpace ℝ κ), z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
+            t * Fintype.card ι * ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 + ⟪u, z⟫) →
         Integrable (fun x => (f x - ∫ y, f y ∂μ) ^ (2 * k)) μ ∧
           ∫ x, (f x - ∫ y, f y ∂μ) ^ (2 * k) ∂μ ≤
             4 * (16 * k * A ^ 2 / (κ' * Fintype.card ι)) ^ k} ≤
@@ -304,7 +317,8 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
   intro ω hω
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood
-  refine hω fun t ht htκ u f A hA hlip k => ?_
+  refine hω fun t ht htκ u f A hA hlip k _ hdef => ?_
+  subst hdef
   set η : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ)
   set r : ℝ := m / (L * Real.sqrt β)
   set B : Set (EuclideanSpace ℝ κ) :=
@@ -338,6 +352,17 @@ theorem sum_filter_ne_sq_le_norm_sq {κ : Type*} [Fintype κ] [DecidableEq κ] (
   rw [← norm_sq_offPivotProj_eq k₀]
   exact pow_le_pow_left₀ (norm_nonneg _) (norm_offPivotProj_le k₀ z) 2
 
+/-- The sum `∑_{k ≠ k₀} z_k²` is at most `‖z‖²` in absolute value. -/
+theorem abs_sum_filter_ne_sq_le_norm_sq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+    (z : EuclideanSpace ℝ κ) : |∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2| ≤ ‖z‖ ^ 2 :=
+  (abs_of_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _)).trans_le
+    (sum_filter_ne_sq_le_norm_sq k₀ z)
+
+/-- A coordinate is at most `1 + ‖z‖²` in absolute value. -/
+theorem abs_apply_le_one_add_norm_sq {κ : Type*} [Fintype κ] (j : κ) (z : EuclideanSpace ℝ κ) :
+    |z j| ≤ 1 + ‖z‖ ^ 2 :=
+  (PiLp.norm_apply_le z j).trans (by nlinarith [sq_nonneg (‖z‖ - 1), norm_nonneg z])
+
 /-- **`U_{1,1}` is `2 R`-Lipschitz on the ball of radius `R`:** if `‖x‖, ‖y‖ ≤ R` then
 `|U_{1,1}(x) - U_{1,1}(y)| ≤ 2 R ‖x - y‖`, where `U_{1,1}(z) = ∑_{k ≠ k₀} z_k²`. -/
 theorem abs_sum_filter_ne_sq_sub_le_of_norm_le {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -356,6 +381,16 @@ theorem closedBall_smul_single_subset_closedBall_zero {κ : Type*} [Fintype κ] 
   Metric.closedBall_subset_closedBall' (by
     rw [dist_zero_right, norm_smul, PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs,
       add_comm])
+
+/-- The points of the ball have norm at most two. -/
+theorem norm_le_two_of_mem_hopfieldBall {κ : Type*} [Fintype κ] [DecidableEq κ] {L β m : ℝ}
+    (hL : 1 ≤ L) (hβ : 1 ≤ β) (hm : 0 ≤ m) (hm1 : m ≤ 1) {k₀ : κ} {z : EuclideanSpace ℝ κ}
+    (hz : z ∈ hopfieldBall[L, β, m; k₀]) : ‖z‖ ≤ 2 := by
+  have h := closedBall_smul_single_subset_closedBall_zero k₀ m (m / (L * √β)) hz
+  rw [mem_closedBall_zero_iff, abs_of_nonneg hm] at h
+  have h1 : m / (L * √β) ≤ 1 := div_le_one_of_le₀
+    (hm1.trans (one_le_mul_of_one_le_of_one_le hL (Real.one_le_sqrt.2 hβ))) (by positivity)
+  linarith
 
 /-- On a closed ball `closedBall (m e_{k₀}) r` with `|m| ≤ 1` and `r ≤ 1` (in particular the
 `(4.125)` ball when `m < 1` and `L ≥ 2`, `β > 1`), `U_{1,1}(z) = ∑_{k ≠ k₀} z_k²` is `4`-Lipschitz
@@ -392,11 +427,11 @@ theorem measureReal_not_maurey_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ : 
     P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ β * (1 - β) ^ 2 / 4 →
       ∀ (u : EuclideanSpace ℝ κ) (f : EuclideanSpace ℝ κ → ℝ) (A : ℝ), 0 ≤ A →
       (∀ x y : EuclideanSpace ℝ κ, |f x - f y| ≤ A * ‖x - y‖) →
-      ∀ k : ℕ,
-      let η : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ)
-      let g : EuclideanSpace ℝ κ → ℝ := fun z =>
-        ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
-          t * Fintype.card ι * ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 + ⟪u, z⟫
+      ∀ (k : ℕ) (g : EuclideanSpace ℝ κ → ℝ),
+      (g = fun z => ∑ i, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j =>
+        ((ζ (i, j) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h i)) -
+          β * Fintype.card ι / 2 * ‖z‖ ^ 2 +
+          t * Fintype.card ι * ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 + ⟪u, z⟫) →
       Integrable (fun z => Real.exp (g z)) volume ∧
         Integrable (fun x => (f x - ∫ y, f y ∂volume.tilted g) ^ (2 * k)) (volume.tilted g) ∧
         ∫ x, (f x - ∫ y, f y ∂volume.tilted g) ^ (2 * k) ∂volume.tilted g ≤
@@ -407,7 +442,8 @@ theorem measureReal_not_maurey_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ : 
   intro ω hω
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood
-  refine hω fun t ht htκ u f A hA hlip k => ?_
+  refine hω fun t ht htκ u f A hA hlip k _ hdef => ?_
+  subst hdef
   set η : ι → EuclideanSpace ℝ κ := fun i => WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ)
   have hNpos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have htlt : t * (Fintype.card ι : ℝ) < β * Fintype.card ι / 2 := by

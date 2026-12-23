@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacityCriterion
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceLogCdfCertificate
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceLogCoshCertificate
+
+/-!
+# A certified capacity bound for the half-space with margin `0`
+
+A solution of the half-space perceptron with margin `0` and the patterns `x₁, …, x_M` is a point `σ`
+of the cube `{-1, 1}^N` with `σ · x_b ≥ 0` for every `b`. This file proves that for `M ≥ 0.8331 N`
+independent patterns a solution exists with exponentially small probability. The patterns are
+Gaussian, or have independent entries with mean `0`, variance `1` and a finite third moment, for
+example random signs.
+
+The conjectured capacity is `0.833078599…` (Krauth and Mézard, 1989). The bound follows from the
+upper bound of the free energy by the Parisi formula, at a replica-symmetric parameter, and from a
+certified numerical evaluation of the replica-symmetric value there. The evaluation is checked by
+the kernel, see `HalfSpaceLogCdfCertificate.lean` and `HalfSpaceLogCoshCertificate.lean`.
+
+## Main results
+
+* `SpinGlasses.exists_forall_measureReal_exists_patternField_nonneg_le`: Gaussian patterns.
+* `SpinGlasses.exists_forall_measureReal_exists_patternField_nonneg_le_of_moments`: general entries.
+
+## References
+
+* W. Krauth, M. Mézard, *Storage capacity of memory networks with binary couplings*, 1989.
+* B. Huang, *Capacity threshold for the Ising perceptron*, 2024.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set
+
+namespace SpinGlasses
+
+/-- **The replica-symmetric value of the half-space with margin `0` is negative at the density
+`0.8331`,** at the overlap `s = 2329² / (2329² + 2048²)` and the field parameter `r` with
+`s = 𝔼 tanh² (z √r)`. -/
+theorem exists_halfSpace_zero_value_neg :
+    ∃ r s : ℝ, 0 ≤ r ∧ s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 ∧
+      ∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2 +
+        0.8331 * ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ Ici 0})
+          ∂gaussianReal 0 1 < 0 := by
+  have hc : √((2329 / 2048) ^ 2 + 1 : ℝ) ^ 2 = 9618545 / 4194304 := by
+    rw [Real.sq_sqrt (by positivity)]
+    norm_num
+  refine exists_hardConstraint_value_neg_of_bounds (a := 2329 / 2048)
+    (c := √((2329 / 2048) ^ 2 + 1)) (by norm_num) (by positivity)
+    (Real.sq_sqrt (by positivity)).symm (by norm_num)
+    (by simpa only [zero_mul, sub_zero] using integral_log_cdf_gaussianReal_mul_le)
+    (by norm_num) (by norm_num) (by norm_num) integral_log_two_mul_cosh_mem_Icc_left
+    integral_log_two_mul_cosh_mem_Icc_middle integral_log_two_mul_cosh_mem_Icc_right ?_ ?_ ?_ ?_ <;>
+  rw [hc] <;> norm_num
+
+/-- **A certified capacity bound.** For `M ≥ 0.8331 N` independent Gaussian patterns, the
+probability that some point `σ` of the cube `{-1, 1}^N` satisfies `σ · x_b ≥ 0` for all patterns
+`x_b` is at most `A exp (-N / A)`, with a constant `A` that does not depend on `N` and `M`. -/
+theorem exists_forall_measureReal_exists_patternField_nonneg_le :
+    ∃ A > 0, ∀ N M : ℕ, 0.8331 * (N : ℝ) ≤ M → patternLaw[M, N].real
+      {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) := by
+  obtain ⟨r, s, hr, hs, hneg⟩ := exists_halfSpace_zero_value_neg
+  exact exists_forall_measureReal_exists_patternField_mem_le_of_hard measurableSet_Ici
+    (by norm_num) hr hs hneg
+
+/-- **A certified capacity bound for general patterns.** The entries of the patterns are independent
+with mean `0`, variance `1` and a finite third moment, for example random signs. For `M ≥ 0.8331 N`
+patterns, the probability that some point `σ` of the cube satisfies `σ · x_b ≥ 0` for all patterns
+is at most `A exp (-N / A)`, with a constant `A` that does not depend on `N` and `M`. -/
+theorem exists_forall_measureReal_exists_patternField_nonneg_le_of_moments {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
+    (h2 : ∫ x, x ^ 2 ∂μ = 1) :
+    ∃ A > 0, ∀ N M : ℕ, 0.8331 * (N : ℝ) ≤ M →
+      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+        {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) := by
+  obtain ⟨r, s, hr, hs, hneg⟩ := exists_halfSpace_zero_value_neg
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  exact exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments h3 h1 h2
+    measurableSet_Ici (by rw [frontier_Ici]; exact measure_singleton 0) (by norm_num) hr hs hneg
+
+end SpinGlasses

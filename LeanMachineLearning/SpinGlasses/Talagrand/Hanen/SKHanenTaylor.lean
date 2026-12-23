@@ -48,11 +48,11 @@ theorem skCavityPathMean_one (N n : ℕ) (β q h : ℝ) (f : (Fin n → Fin (N +
 /-- Retain a cavity Taylor coefficient using vanishing lower derivatives and a square-moment
 bound. The moment degree `k` is independent of the derivative order `m`; in particular `m = 0`
 compares the coupled and decoupled means. No special form of the observable is required. -/
-theorem skCavityPathMean_taylor_coefficient_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem skCavityPathMean_taylor_coefficient_le {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ)
     (m k n : ℕ) :
-    ∃ D : ℝ, 0 < D ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
+    ∃ D : ℝ, 0 < D ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
       (C : ℝ), 0 ≤ C →
       skCavityPathMean N n β q h 1 (fun σ => f σ ^ 2) ≤ C / ((N : ℝ) + 1) ^ k →
       (∀ j < m, iteratedDerivWithin j (fun u => skCavityPathMean N n β q h u f)
@@ -61,30 +61,30 @@ theorem skCavityPathMean_taylor_coefficient_le (β₀ : ℝ) (hβ₀ : 4 * β₀
         iteratedDerivWithin m (fun u => skCavityPathMean N n β q h u f)
           (Set.Icc 0 1) 0| ≤
         D * Real.sqrt C / ((N : ℝ) + 1) ^ (((m : ℝ) + k + 1) / 2) := by
-  obtain ⟨D, hD, hDb⟩ := abs_iteratedDerivWithin_skCavityPathMean_le β₀ hβ₀ (m + 1) n
+  obtain ⟨D, hD, hDb⟩ := abs_iteratedDerivWithin_skCavityPathMean_le hΘ (m + 1) n
   refine ⟨D, hD, ?_⟩
-  intro β h q hfix hβ N f C hC hmoment hzero
+  intro β h q hx N f C hC hmoment hzero
   let t : ℝ := (N : ℝ) + 1
   have ht : 0 < t := by dsimp [t]; positivity
   have hL2 : Real.sqrt (skCavityPathMean N n β q h 1 (fun σ => f σ ^ 2)) ≤
       Real.sqrt C / t ^ ((k : ℝ) / 2) := by
     refine (Real.sqrt_le_sqrt hmoment).trans_eq ?_
-    rw [Real.sqrt_div hC, sqrt_pow_eq_rpow_half t ht.le k]
+    rw [Real.sqrt_div hC, Real.sqrt_pow_eq_rpow_div_two ht.le k]
   have hder (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
       |iteratedDerivWithin (m + 1) (fun u => skCavityPathMean N n β q h u f)
           (Set.Icc 0 1) u| ≤ D * Real.sqrt C / t ^ (((m : ℝ) + k + 1) / 2) := by
-    have hb := hDb β h q hfix hβ N f u hu
+    have hb := hDb β h q hx N f u hu
     rw [← skCavityPathMean_one N n β q h] at hb
     calc
       _ ≤ D / t ^ (((m + 1 : ℕ) : ℝ) / 2) *
           (Real.sqrt C / t ^ ((k : ℝ) / 2)) :=
         hb.trans (mul_le_mul_of_nonneg_left hL2 (by positivity))
       _ = _ := by
-        rw [div_mul_div_comm, ← Real.rpow_add ht]
+        rw [Real.div_rpow_mul_div_rpow ht]
         congr 2
         push_cast
         ring
-  have hc := contDiffOn_skCavityPathMean N n β q h (fixedPoint_mem_Icc hfix) f (m + 1)
+  have hc := contDiffOn_skCavityPathMean N n β q h (fixedPoint_mem_Icc (hΘ.fixedPoint hx)) f (m + 1)
   have hb := norm_sub_taylor_coefficient_le (s := m) (a := m) le_rfl hc (fun _ => 0)
     (M := D * Real.sqrt C / t ^ (((m : ℝ) + k + 1) / 2))
     (fun j hj hne => by
@@ -97,21 +97,21 @@ theorem skCavityPathMean_taylor_coefficient_le (β₀ : ℝ) (hβ₀ : 4 * β₀
 disjoint, `J` a set of replicas with `|V* ∩ J| ≤ r`, `F` a function of the old spins and `f̂` a
 function of the last spins not depending on `V*`.  With `a = ⌈(s - r)/2⌉ = (s - r + 1)/2`
 (natural division), the `(N+1)`-spin SK average of `F η_V ε_J f̂` is at most
-`K (N+1)^{-a/2} ν((F f̂)²)^{1/2}`, with `K = K(s, n, r, β₀)` chosen before everything else. -/
-theorem abs_sk_eta_taylor_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s r : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
-      (_ : ∀ u v : Fin s, u ≠ v →
+`K (N+1)^{-a/2} ν((F f̂)²)^{1/2}`, with `K = K(s, n, r, Θ)` chosen before everything else. -/
+theorem abs_sk_eta_taylor_le {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (n s r : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n),
+      (∀ u v : Fin s, u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (J : Finset (Fin n))
-      (_ : ((Finset.univ : Finset (Fin s)).biUnion
-        (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ r)
-      (F : (Fin n → Fin N → ℤˣ) → ℝ) (fhat : (Fin n → ℤˣ) → ℝ)
-      (_ : ∀ (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ (J : Finset (Fin n)),
+      ((Finset.univ : Finset (Fin s)).biUnion
+        (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ r →
+      ∀ (F : (Fin n → Fin N → ℤˣ) → ℝ) (fhat : (Fin n → ℤˣ) → ℝ),
+      (∀ (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ),
         i ∈ (Finset.univ : Finset (Fin s)).biUnion (fun v => {(pairMap v).1, (pairMap v).2}) →
-        fhat (Function.update ε i t) = fhat ε),
+        fhat (Function.update ε i t) = fhat ε) →
       |∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           F (fun k i => σ k i.castSucc) *
             (∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
@@ -130,10 +130,10 @@ theorem abs_sk_eta_taylor_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s r :
               (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
               h * ∑ i : Fin (N + 1), (a i : ℝ))
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) := by
-  obtain ⟨K0, hK0, hK0'⟩ := abs_iteratedDerivWithin_skCavityPathMean_le β₀ hβ₀ ((s - r + 1) / 2) n
+  obtain ⟨K0, hK0, hK0'⟩ := abs_iteratedDerivWithin_skCavityPathMean_le hΘ ((s - r + 1) / 2) n
   refine ⟨K0 * 2 ^ s + 1, by positivity, ?_⟩
-  intro β h q hfix hβ N pairMap hdisj J hcard F fhat hfhat
-  have hq := fixedPoint_mem_Icc hfix
+  intro β h q hx N pairMap hdisj J hcard F fhat hfhat
+  have hq := fixedPoint_mem_Icc (hΘ.fixedPoint hx)
   set a : ℕ := (s - r + 1) / 2 with ha
   set G : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun σ => F (fun k i => σ k i.castSucc) *
     (∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
@@ -149,25 +149,15 @@ theorem abs_sk_eta_taylor_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s r :
   -- the size of the spin-difference product
   have hgsq : ∀ σ, G σ ^ 2 ≤ (4 : ℝ) ^ s *
       (F (fun k i => σ k i.castSucc) * fhat (fun k => σ k (Fin.last N))) ^ 2 := fun σ => by
-    have hε : ∀ x : ℤˣ, |((x : ℤˣ) : ℝ)| = 1 := fun x => by
-      rcases Int.units_cast_eq_one_or (R := ℝ) x with hx | hx <;> simp [hx]
-    have hd : |∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
-        ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))| ≤ 2 ^ s := by
-      simpa using abs_prod_units_sub_le_two_pow (fun w : Fin s => σ (pairMap w).1 (Fin.last N))
-        (fun w : Fin s => σ (pairMap w).2 (Fin.last N))
-    have hJ : |∏ j ∈ J, ((σ j (Fin.last N) : ℤˣ) : ℝ)| = 1 := by
-      rw [Finset.abs_prod]; simp [hε]
-    have hsq : G σ ^ 2 = (∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
-        ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) ^ 2 *
-        (∏ j ∈ J, ((σ j (Fin.last N) : ℤˣ) : ℝ)) ^ 2 *
-        (F (fun k i => σ k i.castSucc) * fhat (fun k => σ k (Fin.last N))) ^ 2 := by
-      simp only [hG]; ring
-    rw [hsq, ← sq_abs (∏ j ∈ J, ((σ j (Fin.last N) : ℤˣ) : ℝ)), hJ, ← sq_abs (∏ w : Fin s, _)]
-    have h4 : |∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
-        ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))| ^ 2 ≤ (4 : ℝ) ^ s := by
-      calc _ ≤ ((2 : ℝ) ^ s) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hd 2
-        _ = _ := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-    nlinarith [sq_nonneg (F (fun k i => σ k i.castSucc) * fhat (fun k => σ k (Fin.last N)))]
+    have hd := prod_units_sub_sq_le (fun k => σ k (Fin.last N)) (fun w => (pairMap w).1)
+      (fun w => (pairMap w).2) (Finset.univ : Finset (Fin s))
+    rw [Finset.prod_pow, Finset.card_univ, Fintype.card_fin] at hd
+    have hJ : (∏ j ∈ J, ((σ j (Fin.last N) : ℤˣ) : ℝ)) ^ 2 = 1 := by
+      rw [← Finset.prod_pow]
+      exact Finset.prod_eq_one fun j _ => Int.units_cast_sq _
+    refine Eq.trans_le ?_ (mul_le_mul_of_nonneg_right hd (sq_nonneg _))
+    simp only [hG, mul_pow, hJ]
+    ring
   have hνg : (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, G σ ^ 2
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
           (Real.sqrt (N + 1))⁻¹ * β *
@@ -190,43 +180,15 @@ theorem abs_sk_eta_taylor_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s r :
   set f₁ : ℝ → ℝ := fun t => skCavityPathMean N n β q h t G with hf₁
   have hbound : ∀ u ∈ Set.Icc (0 : ℝ) 1, |iteratedDerivWithin a f₁ (Set.Icc 0 1) u| ≤
       K0 / ((N : ℝ) + 1) ^ ((a : ℝ) / 2) * (2 ^ s * Real.sqrt S) := fun u hu =>
-    (hK0' β h q hfix hβ N G u hu).trans
+    (hK0' β h q hx N G u hu).trans
       (mul_le_mul_of_nonneg_left (hsqrt _ hνg) (by positivity))
   have hvan : ∀ k, 2 * k + r < s → iteratedDerivWithin k f₁ (Set.Icc 0 1) 0 = 0 := fun k hk =>
     iteratedDerivWithin_skCavityPathMean_zero_vanishing N k n β q h hq
       (Finset.univ : Finset (Fin s)) pairMap (fun u _ v _ huv => hdisj u v huv) J hcard
       (by simpa using hk) F fhat (fun ε i t hi => hfhat ε i t hi)
-  have key : |f₁ 1| ≤ K0 / ((N : ℝ) + 1) ^ ((a : ℝ) / 2) * (2 ^ s * Real.sqrt S) := by
-    rcases Nat.eq_zero_or_pos a with ha0 | hapos
-    · calc |f₁ 1| = |iteratedDerivWithin a f₁ (Set.Icc 0 1) 1| := by
-            rw [ha0, iteratedDerivWithin_zero]
-        _ ≤ _ := hbound 1 ⟨zero_le_one, le_rfl⟩
-    · have ha' : a = (a - 1) + 1 := by omega
-      have hc : ∀ k : ℕ, ContDiffOn ℝ k f₁ (Set.Icc 0 1) :=
-        contDiffOn_skCavityPathMean N n β q h hq G
-      have hdiff : DifferentiableOn ℝ (iteratedDerivWithin (a - 1) f₁ (Set.Icc 0 1))
-          (Set.Ioo 0 1) :=
-        ((hc a).differentiableOn_iteratedDerivWithin
-          (by exact_mod_cast Nat.sub_lt hapos one_pos) uniqueDiffOn_Icc_zero_one).mono
-          Set.Ioo_subset_Icc_self
-      have hu1 : Set.uIcc (0 : ℝ) 1 = Set.Icc 0 1 := Set.uIcc_of_le zero_le_one
-      have hu2 : Set.uIoo (0 : ℝ) 1 = Set.Ioo 0 1 := Set.uIoo_of_le zero_le_one
-      obtain ⟨ξ, hξ, hrem⟩ := taylor_mean_remainder_lagrange (f := f₁) (x := 1) (x₀ := 0)
-        (n := a - 1) zero_ne_one (by rw [hu1]; exact hc (a - 1)) (by rw [hu1, hu2]; exact hdiff)
-      rw [hu1] at hrem
-      rw [hu2] at hξ
-      rw [taylor_within_apply, Finset.sum_eq_zero, sub_zero] at hrem
-      · rw [hrem, ← ha']
-        have hfac : (1 : ℝ) ≤ (Nat.factorial a : ℝ) := by
-          exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero a)
-        have hFpos : (0 : ℝ) < (Nat.factorial a : ℝ) := Nat.cast_pos.2 (Nat.factorial_pos a)
-        refine le_trans ?_ (hbound ξ ⟨hξ.1.le, hξ.2.le⟩)
-        calc _ = |iteratedDerivWithin a f₁ (Set.Icc 0 1) ξ| / (Nat.factorial a : ℝ) := by
-              rw [sub_zero, one_pow, mul_one, abs_div, abs_of_pos hFpos]
-          _ ≤ _ := div_le_self (abs_nonneg _) hfac
-      · intro k hk
-        rw [Finset.mem_range] at hk
-        rw [hvan k (by omega), smul_zero]
+  have key : |f₁ 1| ≤ K0 / ((N : ℝ) + 1) ^ ((a : ℝ) / 2) * (2 ^ s * Real.sqrt S) :=
+    norm_apply_one_le_of_iteratedDerivWithin_eq_zero
+      (contDiffOn_skCavityPathMean N n β q h hq G a) (fun k hk => hvan k (by omega)) hbound
   rw [← skCavityPathMean_one N n β q h]
   calc _ ≤ _ := key
     _ = (K0 * 2 ^ s) / ((N : ℝ) + 1) ^ ((a : ℝ) / 2) * Real.sqrt S := by ring
@@ -234,19 +196,19 @@ theorem abs_sk_eta_taylor_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s r :
 
 /-- A product of truncated overlaps with shifted centering, spin differences of either
 parity, and an additional spin monomial controlled by `r` touched replicas. -/
-theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_eta_trunc_overlap_spin_bound {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n s r m : ℕ) (L : ℝ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
-      (_ : ∀ u v : Fin s, u ≠ v →
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n),
+      (∀ u v : Fin s, u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (J : Finset (Fin n))
-      (_ : ((Finset.univ : Finset (Fin s)).biUnion
-        (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ r)
-      (x y : Fin m → Fin n) (_ : ∀ j, x j ≠ y j)
-      (_ : |q - q'| ≤ L / ((N : ℝ) + 1)),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ (J : Finset (Fin n)),
+      ((Finset.univ : Finset (Fin s)).biUnion
+        (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ r →
+      ∀ (x y : Fin m → Fin n), (∀ j, x j ≠ y j) →
+      |q - q'| ≤ L / ((N : ℝ) + 1) →
       |∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           (∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
             ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *
@@ -260,11 +222,12 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       K / ((N : ℝ) + 1) ^ (((((s - r + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
-  obtain ⟨K1, hK1pos, hK1⟩ := abs_sk_eta_taylor_le β₀ hβ₀ n s r
-  obtain ⟨K2, hK2pos, hK2⟩ := sk_cavity_prod_sq_shift_le β₀ hβ₀ m 1 |L| (abs_nonneg L)
+  obtain ⟨K1, hK1pos, hK1⟩ := abs_sk_eta_taylor_le hΘ n s r
+  obtain ⟨K2, hK2pos, hK2⟩ := sk_cavity_prod_sq_shift_le
+    hΘ m 1 |L| (abs_nonneg L)
   refine ⟨K1 * (Real.sqrt K2 + 1), by positivity, ?_⟩
-  intro β h q q' hfix hβ N pairMap hdisj J hcard x y hxy hshift
-  have hT := hK1 β h q hfix hβ N pairMap hdisj J hcard
+  intro β h q q' hx N pairMap hdisj J hcard x y hxy hshift
+  have hT := hK1 β h q hx N pairMap hdisj J hcard
     (fun ρ => ∏ j : Fin m, (((N + 1 : ℝ)⁻¹ *
       (fun i : Fin N => (ρ (x j) i : ℝ)) ⬝ᵥ (fun i : Fin N => (ρ (y j) i : ℝ))) - q'))
     (fun _ => 1) (by intros; rfl)
@@ -279,7 +242,7 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
           h * ∑ i : Fin (N + 1), (a i : ℝ))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤ K2 / ((N : ℝ) + 1) ^ m := by
     have hW : ∀ (σ : Fin n → Fin (N + 1) → ℤˣ), |(1 : ℝ)| ≤ 1 := by simp
-    have hkey := hK2 β h q q' hfix hβ N n x y hxy
+    have hkey := hK2 β h q q' hx N n x y hxy
       (hshift.trans (div_le_div_of_nonneg_right (le_abs_self L) (by positivity))) (fun _ => 1) hW
     simpa using hkey
   have hN1 : 0 ≤ (N : ℝ) + 1 := by positivity
@@ -293,20 +256,8 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
           h * ∑ i : Fin (N + 1), (a i : ℝ))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤
       Real.sqrt K2 / ((N : ℝ) + 1) ^ ((m : ℝ) / 2) := by
-    refine (Real.sqrt_le_sqrt hM).trans ?_
-    rw [Real.sqrt_div (by positivity)]
-    have : Real.sqrt (((N : ℝ) + 1) ^ m) = ((N : ℝ) + 1) ^ ((m : ℝ) / 2) := by
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hN1]
-      congr 1
-      ring
-    rw [this]
-  have hpow_add : ((N : ℝ) + 1) ^ ((((s - r + 1) / 2 : ℕ) : ℝ) / 2) *
-      ((N : ℝ) + 1) ^ (((m : ℕ) : ℝ) / 2) =
-      ((N : ℝ) + 1) ^ (((((s - r + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
-    rw [← Real.rpow_add (by positivity)]
-    congr 1
-    push_cast
-    ring
+    refine (Real.sqrt_le_sqrt hM).trans_eq ?_
+    rw [Real.sqrt_div (by positivity), Real.sqrt_pow_eq_rpow_div_two hN1]
   have hcomm : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
       (∏ j : Fin m, (((N + 1 : ℝ)⁻¹ *
         (fun i : Fin N => (σ (x j) i.castSucc : ℝ)) ⬝ᵥ
@@ -327,7 +278,9 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
   have hdiv : K1 / ((N : ℝ) + 1) ^ ((((s - r + 1) / 2 : ℕ) : ℝ) / 2) *
       (Real.sqrt K2 / ((N : ℝ) + 1) ^ ((m : ℝ) / 2)) =
       (K1 * Real.sqrt K2) / ((N : ℝ) + 1) ^ (((((s - r + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
-    rw [div_mul_div_comm, hpow_add]
+    rw [Real.div_rpow_mul_div_rpow (by positivity)]
+    push_cast
+    ring_nf
   calc _ ≤ K1 / ((N : ℝ) + 1) ^ ((((s - r + 1) / 2 : ℕ) : ℝ) / 2) *
           (Real.sqrt K2 / ((N : ℝ) + 1) ^ ((m : ℝ) / 2)) :=
         mul_le_mul_of_nonneg_left hsqrtM (by positivity)
@@ -339,16 +292,16 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
 
 /-- Corollary 1.11.7 with centering `q'` at distance at most `L / (N+1)` from
 the fixed point `q`. The constant is uniform in the system size and in the shift. -/
-theorem sk_eta_overlap_arbitrary_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_eta_overlap_arbitrary_shift_bound {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n p m : ℕ) (L : ℝ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n)
-      (_ : ∀ u v : Fin (2 * p), u ≠ v →
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n),
+      (∀ u v : Fin (2 * p), u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (x y : Fin m → Fin n) (_ : ∀ j, x j ≠ y j)
-      (_ : |q - q'| ≤ L / ((N : ℝ) + 1)),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ (x y : Fin m → Fin n), (∀ j, x j ≠ y j) →
+      |q - q'| ≤ L / ((N : ℝ) + 1) →
       |∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           (∏ w : Fin (2 * p), (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
             ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *
@@ -361,25 +314,26 @@ theorem sk_eta_overlap_arbitrary_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       K / ((N : ℝ) + 1) ^ ((((p + m : ℕ) : ℝ)) / 2) := by
-  obtain ⟨K, hK, hbound⟩ := sk_eta_trunc_overlap_spin_bound β₀ hβ₀ n (2 * p) 0 m L
+  obtain ⟨K, hK, hbound⟩ := sk_eta_trunc_overlap_spin_bound hΘ n (2 * p) 0 m L
   refine ⟨K, hK, ?_⟩
-  intro β h q q' hfix hβ N pairMap hdisj x y hxy hshift
+  intro β h q q' hx N pairMap hdisj x y hxy hshift
   have hp : (2 * p - 0 + 1) / 2 = p := by omega
-  have key := hbound β h q q' hfix hβ N pairMap hdisj ∅ (by simp) x y hxy hshift
+  have key := hbound β h q q' hx N pairMap hdisj ∅ (by simp) x y hxy hshift
   simpa only [Finset.prod_empty, mul_one, hp] using key
 
 
 /-- **Talagrand's Corollary 1.11.7 (Eq. (1.336)).** Pairing bound for shifted overlaps:
 for `s = 2p` spin differences and `m` truncated centered overlaps, the expectation is
-bounded by `K / (N + 1)^{(p + m)/2}`, uniformly in `β² ≤ β₀² < 1/4`. -/
-theorem sk_eta_overlap_shifted_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n p m : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n)
-      (_ : ∀ u v : Fin (2 * p), u ≠ v →
+bounded by `K / (N + 1)^{(p + m)/2}`, uniformly on a uniformly replica
+symmetric set. -/
+theorem sk_eta_overlap_shifted_bound {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (n p m : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n),
+      (∀ u v : Fin (2 * p), u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (x y : Fin m → Fin n) (_ : ∀ j, x j ≠ y j),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ (x y : Fin m → Fin n), (∀ j, x j ≠ y j) →
       |∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           (∏ w : Fin (2 * p), (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
             ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *
@@ -392,9 +346,9 @@ theorem sk_eta_overlap_shifted_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       K / ((N : ℝ) + 1) ^ ((((p + m : ℕ) : ℝ)) / 2) := by
-  obtain ⟨K, hK, hbound⟩ := sk_eta_overlap_arbitrary_shift_bound β₀ hβ₀ n p m 0
+  obtain ⟨K, hK, hbound⟩ := sk_eta_overlap_arbitrary_shift_bound hΘ n p m 0
   refine ⟨K, hK, ?_⟩
-  intro β h q hfix hβ N pairMap hdisj x y hxy
-  exact hbound β h q q hfix hβ N pairMap hdisj x y hxy (by simp)
+  intro β h q hx N pairMap hdisj x y hxy
+  exact hbound β h q q hx N pairMap hdisj x y hxy (by simp)
 
 end SpinGlasses

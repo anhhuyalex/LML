@@ -229,7 +229,7 @@ theorem abs_integral_binomialRandom_sub_integral_uniformOn_le {F : SimpleGraph V
         (fun G _ => hfrom G) fun S hS => hsub S (mem_powersetCard.1 hS).1
       rw [h, card_powersetCard, hcard]
     rw [show {G : SimpleGraph V | G.edgeSet.ncard = M} = ↑A by simp [hA],
-      integral_uniformOn_coe_finset, hsum, hAcard, smul_eq_mul, inv_mul_eq_div]
+      Finset.integral_uniformOn_finset, hsum, hAcard, smul_eq_mul, inv_mul_eq_div]
   rw [integral_binomialRandom_eq_sum, h2]
   exact key
 

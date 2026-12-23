@@ -16,6 +16,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 * `abs_pow_sub_pow_le_of_abs_le_one`: `x ↦ x ^ n` is `n`-Lipschitz on `[-1, 1]`, in any ordered
   commutative ring.
 * `mul_abs_pow_sub_pow_le`: `M |x ^ n - y ^ n| ≤ n M ^ n |x - y|` for `|x|, |y| ≤ M`.
+* `abs_pow_mul_sub_pow_mul_le`: `|x ^ n a - y ^ n b| ≤ m ^ n (n d + c)`.
 * `abs_sqrt_sub_sqrt_le_sqrt_abs_sub`: `|√a - √b| ≤ √|a - b|` for all real `a, b`.
 * `abs_inv_cosh_sub_le`, `abs_inv_cosh_pow_sub_le`: `sech` is 1-Lipschitz and `sech ^ n` is
   `n`-Lipschitz.
@@ -56,6 +57,29 @@ theorem mul_abs_pow_sub_pow_le {R : Type*} [CommRing R] [LinearOrder R] [IsOrder
         simpa using mul_le_mul_of_nonneg_left (abs_pow_sub_pow_le x y (n + 1)) hM
     _ ≤ M * (|x - y| * ↑(n + 1) * M ^ n) := by gcongr
     _ = ↑(n + 1) * M ^ (n + 1) * |x - y| := by ring
+
+/-- If `|x|, |y| ≤ m`, `|x - y| ≤ m d`, `|a| ≤ 1` and `|a - b| ≤ c`, then
+`|x ^ n a - y ^ n b| ≤ m ^ n (n d + c)`. -/
+theorem abs_pow_mul_sub_pow_mul_le {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {x y m d a b c : R} (hx : |x| ≤ m) (hy : |y| ≤ m) (hxy : |x - y| ≤ m * d) (ha : |a| ≤ 1)
+    (hab : |a - b| ≤ c) (n : ℕ) : |x ^ n * a - y ^ n * b| ≤ m ^ n * (n * d + c) := by
+  have hm : 0 ≤ m := (abs_nonneg x).trans hx
+  have h1 : |x ^ n - y ^ n| ≤ m ^ n * (n * d) := by
+    rcases hm.eq_or_lt with rfl | hm0
+    · obtain rfl := abs_nonpos_iff.1 hx
+      obtain rfl := abs_nonpos_iff.1 hy
+      cases n <;> simp
+    · refine le_of_mul_le_mul_left ((mul_abs_pow_sub_pow_le hx hy n).trans ?_) hm0
+      calc (n : R) * m ^ n * |x - y| ≤ n * m ^ n * (m * d) := by gcongr
+        _ = _ := by ring
+  have h2 : |y ^ n| ≤ m ^ n := (abs_pow y n).trans_le (pow_le_pow_left₀ (abs_nonneg y) hy n)
+  calc |x ^ n * a - y ^ n * b| = |(x ^ n - y ^ n) * a + y ^ n * (a - b)| := by ring_nf
+    _ ≤ |x ^ n - y ^ n| * |a| + |y ^ n| * |a - b| := by
+      rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+    _ ≤ m ^ n * (n * d) * 1 + m ^ n * c := by
+      gcongr
+      exact (abs_nonneg _).trans h1
+    _ = _ := by ring
 
 /-- `|√a - √b| ≤ √|a - b|` for all real `a, b` (`Real.sqrt` is `0` on negative numbers). -/
 theorem abs_sqrt_sub_sqrt_le_sqrt_abs_sub (a b : ℝ) :

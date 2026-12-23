@@ -184,7 +184,7 @@ theorem integrable_coupling_mul_replicaDiff {N M : ℕ}
       (fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x))
       (Measurable.of_uncurry_left (f := fun ω x => ((x.1.2 : ℤ) : ℝ) *
         V' k (smartPathField t ω x)) hg) (hhb ω)
-  have := (integrable_coupling_smartPathDisorder (Pold := Pold) v k).bdd_mul_of_abs_le
+  have := (integrable_coupling_smartPathDisorder (Pold := Pold) v k).bdd_mul
     hGm.aestronglyMeasurable (ae_of_all _ hGb)
   simpa only [mul_comm] using this
 
@@ -301,7 +301,7 @@ theorem integrable_replicaDiff_smartPathFieldEnergy_derivY {N M : ℕ}
     exact abs_replicaDiff_le _ F hF hFb _ (by fun_prop) (hεb ω)
   have hy := integrable_lastField_smartPathDisorder (Pold := Pold) (N := N) v
   simp_rw [replicaDiff_smartPathEnergyDerivY_eq V t]
-  have := (hy.const_mul (-(1 / (2 * Real.sqrt (1 - t))))).bdd_mul_of_abs_le
+  have := (hy.const_mul (-(1 / (2 * Real.sqrt (1 - t))))).bdd_mul
     hGm.aestronglyMeasurable (ae_of_all _ hGb)
   simpa only [mul_assoc, mul_comm, mul_left_comm] using this
 

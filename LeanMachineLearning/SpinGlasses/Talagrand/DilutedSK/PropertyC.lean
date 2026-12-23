@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
+public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The diluted SK model: Property `C` and the induction step (Proposition 6.2.6)
@@ -968,7 +969,7 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
       (add_nonneg (mul_nonneg (Nat.cast_nonneg _) hγ0) (mul_nonneg (mul_nonneg (mul_nonneg
         (mul_nonneg zero_le_two (hc0.trans hc)) hγ0) hU0) (exp_pos _).le))
   rw [← ENNReal.ofReal_le_ofReal_iff htarget]
-  refine ofReal_integral_le_lintegral_ofReal.trans ?_
+  refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans ?_
   calc _ ≤ ∫⁻ ω₁, (Ω₁.indicator (fun _ => ENNReal.ofReal Q) ω₁ +
         ENNReal.ofReal c₀ * ENNReal.ofReal (Xf ω₁)) ∂Pm := by
         refine lintegral_mono fun ω₁ => (ENNReal.ofReal_le_ofReal (hpt ω₁)).trans_eq ?_

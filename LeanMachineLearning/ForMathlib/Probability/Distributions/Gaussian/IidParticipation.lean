@@ -110,7 +110,7 @@ private theorem integral_log_sum_exp_multivariateGaussian_smul_one {ι : Type*} 
     (Y := fun i (ω : EuclideanSpace ℝ ι) => ω i)
     (hasGaussianLaw_const_mul (|x| * √c)).1
     (hasGaussianLaw_ofLp_multivariateGaussian ((x ^ 2 * c) • (1 : Matrix ι ι ℝ))) h0
-    (fun i => integral_eval_multivariateGaussian _ i) (fun i j => ?_) 0
+    (fun i => TauCeti.Probability.integral_eval_multivariateGaussian 0 _ i) (fun i j => ?_) 0
   · simp only [Pi.zero_apply, add_zero] at h
     exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
   rw [integral_mul_eval_multivariateGaussian hS, integral_const_mul_eval_mul_const_mul_eval hc,

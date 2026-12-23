@@ -10,7 +10,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The MMSE phase transition of sparse vector denoising
@@ -167,24 +170,10 @@ theorem integral_indicator_Ioi_exp_mul_sub_le {a t : ℝ} (hat : a ≤ t) :
   have := measureReal_Ici_gaussianReal_le 1 (sub_nonneg.2 hat)
   simpa using (measureReal_mono Set.Ioi_subset_Ici_self).trans this
 
-/-- Right Gaussian tail in `ℝ≥0∞`: `γ (t, ∞) ≤ exp (-t² / 2)` for `t ≥ 0`. -/
-theorem gaussianReal_Ioi_le {t : ℝ} (ht : 0 ≤ t) :
-    gaussianReal 0 1 (Set.Ioi t) ≤ ENNReal.ofReal (exp (-t ^ 2 / 2)) := by
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ?_
-  simpa using (measureReal_mono Set.Ioi_subset_Ici_self).trans
-    (measureReal_Ici_gaussianReal_le 1 ht)
-
 /-- Left Gaussian tail in `ℝ≥0∞`: `γ (-∞, s] ≤ exp (-s² / 2)` for `s ≤ 0`. -/
 theorem gaussianReal_Iic_le {s : ℝ} (hs : s ≤ 0) :
     gaussianReal 0 1 (Set.Iic s) ≤ ENNReal.ofReal (exp (-s ^ 2 / 2)) := by
-  have h : gaussianReal 0 1 (Set.Iic s) = gaussianReal 0 1 (Set.Ici (-s)) := by
-    have := gaussianReal_map_neg (μ := 0) (v := 1)
-    rw [neg_zero] at this
-    conv_lhs => rw [← this]
-    rw [Measure.map_apply measurable_neg measurableSet_Iic]
-    simp
-  rw [h, ← ofReal_measureReal]
+  rw [← neg_neg s, Measure.measure_Iic_neg_eq_measure_Ici, ← ofReal_measureReal]
   refine ENNReal.ofReal_le_ofReal ?_
   simpa using measureReal_Ici_gaussianReal_le 1 (neg_nonneg.2 hs)
 
@@ -392,7 +381,8 @@ theorem ofReal_sub_le_sparseVectorMSE {g : (ι → ℝ) → ι → ℝ} (hg : Me
           ∂Measure.pi fun _ : ι => gaussianReal 0 1) := by
         rw [integral_sub hwsum (integrable_majorant a t), integral_sum_weight]
         exact ENNReal.ofReal_le_ofReal (by linarith [integral_majorant_le (ι := ι) hat])
-    _ ≤ _ := ofReal_integral_le_lintegral_ofReal.trans (lintegral_mono fun y =>
+    _ ≤ _ := TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
+      (lintegral_mono fun y =>
         ENNReal.ofReal_le_ofReal (sub_le_sum_mul_sum_sq_sub_single
           (w := fun j => (Fintype.card ι : ℝ)⁻¹ * exp (a * y j - a ^ 2 / 2))
           (fun j => mul_pos (inv_pos.2 hd) (exp_pos _)) (weight_le_majorant ha t y) (g y)))
@@ -456,7 +446,9 @@ theorem lintegral_sparseVectorLoss_threshold_le {a t : ℝ} (ht : 0 ≤ t) (hta 
       refine le_of_eq (by rw [hE1]; congr 2; ring)
     · simp only [h, ite_false, zero_add]
       rw [lintegral_indicator_one_comp_eval measurableSet_Ioi]
-      exact gaussianReal_Ioi_le ht
+      rw [← ofReal_measureReal]
+      exact ENNReal.ofReal_le_ofReal (by simpa using
+        (measureReal_mono Set.Ioi_subset_Ici_self).trans (measureReal_Ici_gaussianReal_le 1 ht))
   simp_rw [sparseVectorLoss_threshold]
   have hnn (z : ι → ℝ) (j : ι) : 0 ≤ (if j = i then (Set.Iic (t - a)).indicator
       (1 : ℝ → ℝ) (z j) else (Set.Ioi t).indicator (1 : ℝ → ℝ) (z j)) := by

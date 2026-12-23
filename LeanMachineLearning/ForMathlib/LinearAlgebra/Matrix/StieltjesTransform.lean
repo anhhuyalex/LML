@@ -5,14 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.OrderStatistic
+public import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 public import Mathlib.MeasureTheory.Measure.GiryMonad
-public import Mathlib.Topology.ContinuousMap.Weierstrass
 
 /-!
 # The Stieltjes transform of a Hermitian matrix
@@ -209,81 +208,15 @@ section Measurability
 
 variable {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {A : Ω → Matrix n n 𝕜}
 
-/-- **The sorted eigenvalues of a random Hermitian matrix are measurable.** Linear statistics of
-continuous functions are limits of traces of polynomials in the matrix; hence the number of
-eigenvalues above a level is measurable, and so is each eigenvalue. -/
+/-- **The sorted eigenvalues of a random Hermitian matrix are measurable**, because the sorted
+eigenvalues are measurable on the set of Hermitian matrices (`Matrix.measurable_eigenvalues₀`). -/
 theorem measurable_eigenvalues₀ (hA : ∀ ω, (A ω).IsHermitian)
     (hm : ∀ i j, Measurable fun ω => A ω i j) (k : Fin (Fintype.card n)) :
     Measurable fun ω => (hA ω).eigenvalues₀ k := by
-  have hsum : ∀ f : ℝ → ℝ, Continuous f →
-      Measurable fun ω => ∑ i, f ((hA ω).eigenvalues i) := by
-    intro f hf
-    have hpoly : ∀ k : ℕ, ∃ p : Polynomial ℝ, ∀ x ∈ Set.Icc (-(k : ℝ)) k,
-        |p.eval x - f x| < 1 / (k + 1) := fun k =>
-      exists_polynomial_near_of_continuousOn _ _ f hf.continuousOn _ (by positivity)
-    choose p hp using hpoly
-    have hpow : ∀ (k : ℕ) (i j : n), Measurable fun ω => (A ω ^ k) i j := by
-      intro k
-      induction k with
-      | zero => exact fun i j => by simp only [pow_zero]; exact measurable_const
-      | succ k ih =>
-        intro i j
-        simp only [pow_succ]
-        exact Finset.measurable_sum _ fun l _ => (ih i l).mul (hm l j)
-    have htr : ∀ q : Polynomial ℝ, Measurable fun ω => (Polynomial.aeval (A ω) q).trace := by
-      intro q
-      induction q using Polynomial.induction_on' with
-      | add q r hq hr =>
-        simp only [map_add, trace_add]
-        exact hq.add hr
-      | monomial k a =>
-        simp only [Polynomial.aeval_monomial, ← Algebra.smul_def, trace_smul]
-        exact (Finset.measurable_sum _ fun i _ => hpow k i i).const_smul a
-    refine measurable_of_tendsto_metrizable (f := fun k ω =>
-      RCLike.re ((Polynomial.aeval (A ω) (p k)).trace))
-      (fun k => RCLike.continuous_re.measurable.comp (htr _)) (tendsto_pi_nhds.2 fun ω => ?_)
-    simp only [fun k => (hA ω).trace_aeval (p k), map_sum, RCLike.ofReal_re]
-    refine tendsto_finsetSum _ fun i _ => ?_
-    set x := (hA ω).eigenvalues i with hx
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero' (Eventually.of_forall fun k => norm_nonneg _) ?_
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop |x|] with k hk
-    exact (hp k x (abs_le.1 hk)).le
-  refine measurable_apply_of_antitone_of_measurable_card
-    (fun ω => (hA ω).eigenvalues₀_antitone) (fun t => ?_) k
-  -- the counting function is the limit of the statistics of continuous ramps
-  set g : ℕ → ℝ → ℝ := fun m x => min (max (m * (x - t)) 0) 1 with hg
-  have hlim : ∀ x, Tendsto (fun m => g m x) atTop (𝓝 ((Set.Ioi t).indicator 1 x)) := by
-    intro x
-    rcases le_or_gt x t with h | h
-    · have h0 : ∀ m : ℕ, g m x = 0 := fun m => by
-        have : (m : ℝ) * (x - t) ≤ 0 :=
-          mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (by linarith)
-        simp [hg, max_eq_right this]
-      simp [h0, Set.indicator_of_notMem (show x ∉ Set.Ioi t by simpa using h)]
-    · rw [Set.indicator_of_mem (show x ∈ Set.Ioi t from h)]
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const
-        (sub_pos.2 h)).eventually_ge_atTop 1] with m hm1
-      simp only [hg, Pi.one_apply]
-      rw [max_eq_left (zero_le_one.trans hm1), min_eq_right hm1]
-  have hcard : ∀ ω, ((Finset.univ.filter fun j => t < (hA ω).eigenvalues₀ j).card : ℝ) =
-      ∑ i, (Set.Ioi t).indicator 1 ((hA ω).eigenvalues i) := fun ω => by
-    rw [Finset.card_filter]
-    push_cast
-    refine (Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin _)).symm _ _
-      fun i => ?_).symm
-    simp [eigenvalues, Set.indicator_apply]
-  have hmeas : Measurable fun ω =>
-      ((Finset.univ.filter fun j => t < (hA ω).eigenvalues₀ j).card : ℝ) := by
-    simp only [hcard]
-    exact measurable_of_tendsto_metrizable (f := fun m ω => ∑ i, g m ((hA ω).eigenvalues i))
-      (fun m => hsum _ (by fun_prop))
-      (tendsto_pi_nhds.2 fun ω => tendsto_finsetSum _ fun i _ => hlim _)
-  refine measurable_to_countable' fun m => ?_
-  simpa only [Set.preimage, Set.mem_singleton_iff, Nat.cast_inj] using
-    hmeas (measurableSet_singleton (m : ℝ))
+  have hAm : Measurable fun ω => (⟨A ω, hA ω⟩ : {B : Matrix n n 𝕜 // B.IsHermitian}) :=
+    Measurable.subtype_mk (measurable_pi_iff.2 fun i => measurable_pi_iff.2 fun j => hm i j)
+  have h := Matrix.measurable_eigenvalues₀.comp hAm
+  exact measurable_pi_iff.1 h k
 
 /-- **The eigenvalues of a random Hermitian matrix are measurable.** Consequently so are the
 linear statistics `∑ᵢ f (λᵢ)` of every measurable `f`, and the spectral measure. -/

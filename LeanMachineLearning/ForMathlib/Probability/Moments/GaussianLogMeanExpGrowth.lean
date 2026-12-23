@@ -19,8 +19,12 @@ The growth hypothesis is written `U =O[⊤] fun x => 1 + |x|`.
 
 ## Main declarations
 
-* `LipschitzWith.isBigO_one_add_abs`, `isBigO_one_add_abs_of_forall_abs_le`: examples.
+* `isBigO_one_add_abs_of_forall_abs_le_mul`: the class from the bound `|U x| ≤ C (1 + |x|)`.
+* `LipschitzWith.isBigO_one_add_abs`, `isBigO_one_add_abs_of_forall_abs_le`,
+  `isBigO_of_oscillation`: Lipschitz functions, bounded functions, and functions of bounded
+  oscillation.
 * `ProbabilityTheory.integrable_exp_mul_comp_gaussianReal_of_isBigO`: all exponential moments.
+* `ProbabilityTheory.measurable_logMeanExp_prod_right`: measurability in a parameter.
 * `ProbabilityTheory.measurable_logMeanExp_comp_gaussianReal`,
   `ProbabilityTheory.isBigO_logMeanExp_comp_gaussianReal`: the class is closed under the operator.
 -/
@@ -37,12 +41,26 @@ theorem LipschitzWith.isBigO_one_add_abs {U : ℝ → ℝ} {K : ℝ≥0} (hU : L
   rw [Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)]
   exact hU.norm_le_max_mul_one_add_norm x
 
+/-- A function with `|U x| ≤ C (1 + |x|)` has linear growth. -/
+theorem isBigO_one_add_abs_of_forall_abs_le_mul {U : ℝ → ℝ} {C : ℝ}
+    (hU : ∀ x, |U x| ≤ C * (1 + |x|)) : U =O[⊤] fun x => 1 + |x| :=
+  isBigO_top.2 ⟨C, fun x => by
+    simpa only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)] using hU x⟩
+
 /-- A bounded function has linear growth. -/
 theorem isBigO_one_add_abs_of_forall_abs_le {U : ℝ → ℝ} {C : ℝ} (hU : ∀ x, |U x| ≤ C) :
-    U =O[⊤] fun x => 1 + |x| := by
-  refine isBigO_top.2 ⟨C, fun x => (hU x).trans ?_⟩
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact le_mul_of_one_le_right ((abs_nonneg _).trans (hU 0)) (by linarith [abs_nonneg x])
+    U =O[⊤] fun x => 1 + |x| :=
+  isBigO_one_add_abs_of_forall_abs_le_mul fun x => (hU x).trans
+    (le_mul_of_one_le_right ((abs_nonneg _).trans (hU 0)) (by linarith [abs_nonneg x]))
+
+/-- A function of bounded oscillation has linear growth. -/
+theorem isBigO_of_oscillation {U : ℝ → ℝ} {C : ℝ} (hC : ∀ x y, |U x - U y| ≤ C * (1 + |x - y|)) :
+    U =O[⊤] fun x => 1 + |x| :=
+  isBigO_one_add_abs_of_forall_abs_le_mul (C := |U 0| + |C|) fun x => by
+    have h1 := (hC x 0).trans (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))
+    have h2 := abs_sub_abs_le_abs_sub (U x) (U 0)
+    rw [sub_zero] at h1
+    nlinarith [mul_nonneg (abs_nonneg (U 0)) (abs_nonneg x)]
 
 /-- A function of linear growth satisfies `|U x| ≤ C (1 + |x|)` for a constant `C ≥ 0`. -/
 theorem Asymptotics.IsBigO.exists_abs_le_one_add_abs {U : ℝ → ℝ}
@@ -90,18 +108,23 @@ def measurableLinearGrowth : Submodule ℝ (ℝ → ℝ) where
 theorem mem_measurableLinearGrowth :
     U ∈ measurableLinearGrowth ↔ Measurable U ∧ U =O[⊤] fun x => 1 + |x| := .rfl
 
+/-- The log-mean-exponential of a jointly measurable function over one of the two variables is a
+measurable function of the other variable. -/
+theorem measurable_logMeanExp_prod_right {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure β} [SFinite μ] {F : α → β → ℝ} (hF : Measurable (Function.uncurry F)) (t : ℝ) :
+    Measurable fun a => logMeanExp (F a) μ t := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simpa only [logMeanExp_zero] using hF.stronglyMeasurable.integral_prod_right.measurable
+  · simp only [logMeanExp_of_ne_zero ht]
+    exact ((hF.const_mul t).exp.stronglyMeasurable.integral_prod_right (f := fun a y =>
+      Real.exp (t * F a y))).measurable.log.const_mul t⁻¹
+
 /-- The log-mean-exponential over Gaussian noise of a measurable function is measurable in the
 starting point. -/
 theorem measurable_logMeanExp_comp_gaussianReal (hU : Measurable U) (t δ : ℝ) :
-    Measurable fun x => logMeanExp (fun y => U (x + δ * y)) (gaussianReal 0 1) t := by
-  have h : ∀ {F : ℝ → ℝ}, Measurable F →
-      Measurable fun x => ∫ y, F (x + δ * y) ∂gaussianReal 0 1 := fun {F} hF =>
-    (StronglyMeasurable.integral_prod_right (f := fun x y => F (x + δ * y))
-      (Measurable.stronglyMeasurable (by fun_prop))).measurable
-  rcases eq_or_ne t 0 with rfl | ht
-  · simpa only [logMeanExp_zero] using h hU
-  · simp only [logMeanExp_of_ne_zero ht]
-    exact (h (F := fun x => Real.exp (t * U x)) (by fun_prop)).log.const_mul t⁻¹
+    Measurable fun x => logMeanExp (fun y => U (x + δ * y)) (gaussianReal 0 1) t :=
+  measurable_logMeanExp_prod_right (F := fun x y => U (x + δ * y))
+    (hU.comp (by fun_prop : Measurable fun p : ℝ × ℝ => p.1 + δ * p.2)) t
 
 /-- The log-mean-exponential over Gaussian noise preserves linear growth. -/
 theorem isBigO_logMeanExp_comp_gaussianReal (hU : Measurable U) (hO : U =O[⊤] fun x => 1 + |x|)

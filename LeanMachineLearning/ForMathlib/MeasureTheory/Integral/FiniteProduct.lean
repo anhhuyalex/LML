@@ -24,6 +24,8 @@ Summand types and coordinate spaces may be dependent. No model-specific assumpti
   integrability needed).
 * `MeasureTheory.integral_finset_prod_pi`: functions of distinct coordinates of a product of
   probability measures have the product of their means as mean.
+* `MeasureTheory.integral_pi_mul_of_update_eq`: a function of one coordinate and a function that
+  does not depend on this coordinate have the product of their means as mean.
 -/
 
 @[expose] public section
@@ -45,6 +47,36 @@ theorem integral_finset_prod_pi {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] {E 
   rw [integral_fintype_prod_eq_prod (f := fun i y => if i ∈ s then f i y else 1)]
   refine prod_congr rfl fun i _ => ?_
   split_ifs <;> simp
+
+/-- **Integrating out one coordinate of a product measure.** If `g` does not depend on the
+coordinate `i`, then `∫ f (x i) * g x = (∫ f) * ∫ g`. No integrability is needed: if one factor is
+not integrable, then both sides are `0`. -/
+theorem integral_pi_mul_of_update_eq {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
+    {E : ι → Type*} [∀ i, MeasurableSpace (E i)] (μ : ∀ i, Measure (E i))
+    [∀ i, IsProbabilityMeasure (μ i)] (i : ι) (f : E i → 𝕜) {g : (∀ i, E i) → 𝕜}
+    (hg : ∀ x t, g (Function.update x i t) = g x) :
+    ∫ x, f (x i) * g x ∂Measure.pi μ = (∫ t, f t ∂μ i) * ∫ x, g x ∂Measure.pi μ := by
+  have c (j : ι) : E j := (μ j).nonempty_of_neZero.some
+  have e := measurePreserving_piEquivPiSubtypeProd μ (· = i)
+  set G : (∀ j : {j // ¬j = i}, E j) → 𝕜 := fun b =>
+    g ((MeasurableEquiv.piEquivPiSubtypeProd E (· = i)).symm (fun j => c j, b)) with hG
+  have hgG (x : ∀ i, E i) : g x = G (MeasurableEquiv.piEquivPiSubtypeProd E (· = i) x).2 := by
+    rw [hG, ← hg x (c i)]
+    congr 1
+    ext j
+    by_cases hj : j = i
+    · subst hj
+      simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd]
+    · simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, hj]
+  have h1 := e.integral_comp' fun p => f (p.1 ⟨i, rfl⟩) * G p.2
+  have h2 := e.integral_comp' fun p => G p.2
+  simp only [← hgG] at h1 h2
+  rw [h2, integral_fun_snd, probReal_univ, one_smul]
+  refine h1.trans
+    ((integral_prod_mul (fun a : ∀ j : {j // j = i}, E j => f (a ⟨i, rfl⟩)) G).trans ?_)
+  congr 1
+  rw [Subsingleton.elim (Subtype.fintype (· = i)) (Fintype.subtypeEq i)]
+  exact (measurePreserving_piUnique fun j : {j // j = i} => μ j).integral_comp' f
 
 section FiniteInner
 

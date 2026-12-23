@@ -44,6 +44,29 @@ open scoped BigOperators Real
 
 namespace SpinGlasses
 
+/-- A product of spin differences, spins and spin pairs does not depend on the spin of a replica
+which none of its factors contains. -/
+theorem spin_product_update_eq {R κ μ : Type*} [DecidableEq R] (W : Finset κ)
+    (pairMap : κ → R × R) (J : Finset R) (M : Finset μ) (p : μ → R × R) {i : R}
+    (hW : ∀ w ∈ W, (pairMap w).1 ≠ i ∧ (pairMap w).2 ≠ i) (hJ : i ∉ J)
+    (hM : i ∉ M.biUnion fun j => {(p j).1, (p j).2}) (ε : R → ℤˣ) (t : ℤˣ) :
+    (∏ w ∈ W, ((Function.update ε i t (pairMap w).1 : ℝ) -
+        (Function.update ε i t (pairMap w).2 : ℝ))) *
+      (∏ j ∈ J, (Function.update ε i t j : ℝ)) *
+      (∏ j ∈ M, ((Function.update ε i t (p j).1 : ℝ) * (Function.update ε i t (p j).2 : ℝ))) =
+    (∏ w ∈ W, ((ε (pairMap w).1 : ℝ) - (ε (pairMap w).2 : ℝ))) * (∏ j ∈ J, (ε j : ℝ)) *
+      (∏ j ∈ M, ((ε (p j).1 : ℝ) * (ε (p j).2 : ℝ))) := by
+  congr 1
+  · congr 1
+    · refine Finset.prod_congr rfl fun w hw => ?_
+      rw [Function.update_of_ne (hW w hw).1, Function.update_of_ne (hW w hw).2]
+    · refine Finset.prod_congr rfl fun j hj => ?_
+      rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hJ)]
+  · refine Finset.prod_congr rfl fun j hj => ?_
+    have h (r : R) (hr : r ∈ ({(p j).1, (p j).2} : Finset R)) : r ≠ i := fun h =>
+      hM (Finset.mem_biUnion.2 ⟨j, hj, h ▸ hr⟩)
+    rw [Function.update_of_ne (h _ (by simp)), Function.update_of_ne (h _ (by simp))]
+
 /-- A decoupled spin-difference product vanishes if one pair is missed by all extra spin
 factors. This exact support criterion also applies at the critical derivative order,
 where the numerical cardinality criterion is insufficient. -/
@@ -97,92 +120,30 @@ theorem sk_cavity_deriv_zero_vanishing_of_missing_pair {α κ : Type*} [Finite �
         fun s : ℤˣ => ((s : ℤˣ) : ℝ) * Y)) = 0 by
     rw [hH, mul_zero]
   obtain ⟨hp1_not, hp2_not⟩ := hmiss
-  obtain ⟨hp1_J, hp1_pairs⟩ := Finset.notMem_union.mp hp1_not
-  obtain ⟨hp2_J, hp2_pairs⟩ := Finset.notMem_union.mp hp2_not
   set p1 := (pairMap v).1
   set p2 := (pairMap v).2
   by_cases h12 : p1 = p2
-  · have hzero (ε : Fin n → ℤˣ) : ((ε p1 : ℤˣ) : ℝ) - ((ε p2 : ℤˣ) : ℝ) = 0 := by
-      rw [h12, sub_self]
-    have hprod_zero (ε : Fin n → ℤˣ) :
-        (∏ w ∈ V, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) = 0 := by
-      rw [(Finset.insert_erase hv).symm, Finset.prod_insert (Finset.notMem_erase v V)]
-      rw [mul_eq_zero]
-      left
-      exact hzero ε
-    have hint_zero : (fun ε : Fin n → ℤˣ =>
-        (∏ w ∈ V, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) *
-        (∏ j ∈ J, ((ε j : ℤˣ) : ℝ)) *
-        (∏ j : Fin m, (((ε (p j).1 : ℤˣ) : ℝ) * ((ε (p j).2 : ℤˣ) : ℝ))) *
-        fhat ε) = fun _ => 0 := by
-      funext ε
-      simp [hprod_zero ε]
-    simp_rw [hint_zero]
-    exact integral_zero (α := Fin n → ℤˣ) (G := ℝ)
+  · have hprod_zero (ε : Fin n → ℤˣ) :
+        (∏ w ∈ V, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) = 0 :=
+      Finset.prod_eq_zero hv (sub_eq_zero.2 (by rw [show (pairMap v).1 = (pairMap v).2 from h12]))
+    simp [hprod_zero]
   · set G : (Fin n → ℤˣ) → ℝ := fun ε =>
         (∏ w ∈ V.erase v, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) *
         (∏ j ∈ J, ((ε j : ℤˣ) : ℝ)) *
         (∏ j : Fin m, (((ε (p j).1 : ℤˣ) : ℝ) * ((ε (p j).2 : ℤˣ) : ℝ))) *
         fhat ε
     have hsplit : V = insert v (V.erase v) := (Finset.insert_erase hv).symm
-    have hp1_mem : p1 ∈ V.biUnion (fun v => {(pairMap v).1, (pairMap v).2}) := by
-      rw [Finset.mem_biUnion]
-      exact ⟨v, hv, by simp [p1]⟩
-    have hp2_mem : p2 ∈ V.biUnion (fun v => {(pairMap v).1, (pairMap v).2}) := by
-      rw [Finset.mem_biUnion]
-      exact ⟨v, hv, by simp [p2]⟩
-    have hG_p1 (ε : Fin n → ℤˣ) (t : ℤˣ) : G (Function.update ε p1 t) = G ε := by
-      dsimp [G]
-      congr 1
-      · congr 1
-        · congr 1
-          · refine Finset.prod_congr rfl fun w hw => ?_
-            have hwV : w ∈ V := Finset.mem_of_mem_erase hw
-            have hne : w ≠ v := Finset.ne_of_mem_erase hw
-            obtain ⟨h_u1, h_u2, -, -⟩ := hdisj v hv w hwV hne.symm
-            rw [Function.update_of_ne h_u1.symm, Function.update_of_ne h_u2.symm]
-          · refine Finset.prod_congr rfl fun j hj => ?_
-            have : j ≠ p1 := ne_of_mem_of_not_mem hj hp1_J
-            rw [Function.update_of_ne this]
-        · refine Finset.prod_congr rfl fun j hj => ?_
-          have h1 : (p j).1 ≠ p1 := by
-            intro heq
-            apply hp1_pairs
-            rw [Finset.mem_biUnion]
-            exact ⟨j, Finset.mem_univ j, by simp [heq]⟩
-          have h2 : (p j).2 ≠ p1 := by
-            intro heq
-            apply hp1_pairs
-            rw [Finset.mem_biUnion]
-            exact ⟨j, Finset.mem_univ j, by simp [heq]⟩
-          rw [Function.update_of_ne h1, Function.update_of_ne h2]
-      · exact hfhat ε p1 t hp1_mem
-    have hG_p2 (ε : Fin n → ℤˣ) (t : ℤˣ) : G (Function.update ε p2 t) = G ε := by
-      dsimp [G]
-      congr 1
-      · congr 1
-        · congr 1
-          · refine Finset.prod_congr rfl fun w hw => ?_
-            have hwV : w ∈ V := Finset.mem_of_mem_erase hw
-            have hne : w ≠ v := Finset.ne_of_mem_erase hw
-            obtain ⟨-, -, h_u1, h_u2⟩ := hdisj v hv w hwV hne.symm
-            rw [Function.update_of_ne h_u1.symm, Function.update_of_ne h_u2.symm]
-          · refine Finset.prod_congr rfl fun j hj => ?_
-            have : j ≠ p2 := ne_of_mem_of_not_mem hj hp2_J
-            rw [Function.update_of_ne this]
-        · refine Finset.prod_congr rfl fun j hj => ?_
-          have h1 : (p j).1 ≠ p2 := by
-            intro heq
-            apply hp2_pairs
-            rw [Finset.mem_biUnion]
-            exact ⟨j, Finset.mem_univ j, by simp [heq]⟩
-          have h2 : (p j).2 ≠ p2 := by
-            intro heq
-            apply hp2_pairs
-            rw [Finset.mem_biUnion]
-            exact ⟨j, Finset.mem_univ j, by simp [heq]⟩
-          rw [Function.update_of_ne h1, Function.update_of_ne h2]
-      · exact hfhat ε p2 t hp2_mem
+    have hG (i : Fin n) (hi : i = p1 ∨ i = p2)
+        (hiJ : i ∉ J ∪ univ.biUnion (fun j => {(p j).1, (p j).2})) (ε : Fin n → ℤˣ) (t : ℤˣ) :
+        G (Function.update ε i t) = G ε := by
+      dsimp only [G]
+      obtain ⟨h1, h2⟩ := Finset.notMem_union.mp hiJ
+      rw [hfhat ε i t (Finset.mem_biUnion.2 ⟨v, hv, by simpa [p1, p2] using hi⟩),
+        spin_product_update_eq (V.erase v) pairMap J univ p (fun w hw => ?_) h1 h2]
+      obtain ⟨h11, h12, h21, h22⟩ :=
+        hdisj w (Finset.mem_of_mem_erase hw) v hv (Finset.ne_of_mem_erase hw)
+      rcases hi with rfl | rfl
+      exacts [⟨h11, h21⟩, ⟨h12, h22⟩]
     have hpt (ε : Fin n → ℤˣ) :
         (∏ w ∈ V, (((ε (pairMap w).1 : ℤˣ) : ℝ) - ((ε (pairMap w).2 : ℤˣ) : ℝ))) *
         (∏ j ∈ J, ((ε j : ℤˣ) : ℝ)) *
@@ -196,7 +157,8 @@ theorem sk_cavity_deriv_zero_vanishing_of_missing_pair {α κ : Type*} [Finite �
     simpa only [smul_eq_mul] using integral_pi_sub_smul_eq_zero_of_invariant
       (fun _ : Fin n => Measure.count.tilted fun s : ℤˣ => ((s : ℤˣ) : ℝ) * Y)
       p1 p2 h12 (fun s => ((s : ℤˣ) : ℝ)) (fun s => ((s : ℤˣ) : ℝ)) Integrable.of_finite
-      Integrable.of_finite rfl G hG_p1 hG_p2 Integrable.of_finite
+      Integrable.of_finite rfl G (hG p1 (.inl rfl) hp1_not)
+      (hG p2 (.inr rfl) hp2_not) Integrable.of_finite
 
 /-- Decoupled vanishing for products with extra spin-pair factors:
 For any finite label set `V` (of any type) of replica pairs with `card V = s`, and any index

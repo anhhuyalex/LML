@@ -131,7 +131,7 @@ theorem abs_exp_mul_gibbs_average_le (h u v : α → ℝ) (t s : ℝ) :
             rw [div_le_one hZpos]
             exact Finset.single_le_sum (f := fun b => Real.exp (Real.cos s * u b +
               Real.sin s * v b + h b)) (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ a)
-          have h2 := Real.abs_neg_sin_mul_add_cos_mul_le (u a) (v a) s
+          have h2 := TauCeti.abs_neg_sin_mul_add_cos_mul_le s (u a) (v a)
           calc _ ≤ 1 * (|u a| + |v a|) :=
                 mul_le_mul h1 h2 (abs_nonneg _) zero_le_one
             _ = _ := one_mul _

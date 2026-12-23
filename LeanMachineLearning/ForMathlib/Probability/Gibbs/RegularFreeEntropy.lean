@@ -110,10 +110,7 @@ theorem abs_log_sum_exp_isingEnergy_const_sub_le [DecidableEq V] [DecidableRel G
         (B + J * d / 2) * Fintype.card V| ≤
       Fintype.card V * log (1 + exp (-(2 * B))) + J * d / 2 * #{v | G.degree v < d} := by
   have hlog : log (2 * cosh B) = B + log (1 + exp (-(2 * B))) := by
-    have h : 2 * cosh B = exp B * (1 + exp (-(2 * B))) := by
-      rw [cosh_eq, mul_add, mul_one, ← exp_add, show B + -(2 * B) = -B by ring]
-      ring
-    rw [h, log_mul (exp_pos _).ne' (by positivity), log_exp]
+    rw [log_one_add_exp_neg_two_mul, add_sub_cancel]
   have hmem := G.log_sum_exp_isingEnergy_const_mem_Icc (B := B) hJ
   rw [hlog] at hmem
   have h1 : 2 * #G.edgeFinset ≤ Fintype.card V * d := by

@@ -61,25 +61,30 @@ theorem eq_of_disjoint_pairMap_apply {m n : ℕ} (pairMap : Fin (2 * m) → Fin 
 /-- Properties of the coefficient vectors of the Gaussian rectangles: they are symmetric in the
 two labels, supported on pairwise disjoint sets of pair variables for different unordered pairs
 of labels, and have squared norm `4 A²` (four distinct pair variables with coefficients `±A`). -/
-theorem rect_pairWeight_coeff_properties {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
+theorem exists_rect_pairWeight_coeff {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
     (hxy : ∀ v, (pairMap v).1 ≠ (pairMap v).2)
     (hdisj : ∀ u v : Fin (2 * m), u ≠ v →
       (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
       (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) (A : ℝ) :
-    let rep := fun (v : Fin (2 * m)) (e : Bool) => if e then (pairMap v).2 else (pairMap v).1
-    let c := fun e : Bool × Bool => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)
-    let κ := fun (a b : Fin (2 * m)) (e : Bool × Bool) =>
-      (Sum.inl (min (rep a e.1) (rep b e.2), max (rep a e.1) (rep b e.2)) :
-        (Fin n × Fin n) ⊕ Fin n)
-    let V := fun (a b : Fin (2 * m)) (k : (Fin n × Fin n) ⊕ Fin n) =>
-      A * ∑ e : Bool × Bool, c e * (if k = κ a b e then (1 : ℝ) else 0)
-    (∀ a b, V a b = V b a) ∧
-    (∀ a b a' b' : Fin (2 * m), a ≠ b → a' ≠ b' → ({a, b} : Finset (Fin (2 * m))) ≠ {a', b'} →
-      ∀ k, V a b k = 0 ∨ V a' b' k = 0) ∧
-    (∀ a b : Fin (2 * m), a ≠ b → V a b ⬝ᵥ V a b = 4 * A ^ 2) ∧
-    (∀ (a b : Fin (2 * m)) (z : (Fin n × Fin n) ⊕ Fin n → ℝ), V a b ⬝ᵥ z =
-      ∑ e : Bool × Bool, c e * (A * z (κ a b e))) := by
-  intro rep c κ V
+    ∃ V : Fin (2 * m) → Fin (2 * m) → (Fin n × Fin n) ⊕ Fin n → ℝ,
+      (∀ a b, V a b = V b a) ∧
+      (∀ a b a' b' : Fin (2 * m), a ≠ b → a' ≠ b' →
+        ({a, b} : Finset (Fin (2 * m))) ≠ {a', b'} → ∀ k, V a b k = 0 ∨ V a' b' k = 0) ∧
+      (∀ a b : Fin (2 * m), a ≠ b → V a b ⬝ᵥ V a b = 4 * A ^ 2) ∧
+      (∀ (a b : Fin (2 * m)) (z : (Fin n × Fin n) ⊕ Fin n → ℝ), V a b ⬝ᵥ z =
+        ∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
+          (A * z (Sum.inl
+            (min (if e.1 then (pairMap a).2 else (pairMap a).1)
+              (if e.2 then (pairMap b).2 else (pairMap b).1),
+             max (if e.1 then (pairMap a).2 else (pairMap a).1)
+              (if e.2 then (pairMap b).2 else (pairMap b).1))))) := by
+  let rep := fun (v : Fin (2 * m)) (e : Bool) => if e then (pairMap v).2 else (pairMap v).1
+  let c := fun e : Bool × Bool => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)
+  let κ := fun (a b : Fin (2 * m)) (e : Bool × Bool) =>
+    (Sum.inl (min (rep a e.1) (rep b e.2), max (rep a e.1) (rep b e.2)) :
+      (Fin n × Fin n) ⊕ Fin n)
+  let V := fun (a b : Fin (2 * m)) (k : (Fin n × Fin n) ⊕ Fin n) =>
+    A * ∑ e : Bool × Bool, c e * (if k = κ a b e then (1 : ℝ) else 0)
   have hkey (a b a' b' : Fin (2 * m)) (e e' : Bool × Bool) (h : κ a b e = κ a' b' e') :
       (a = a' ∧ e.1 = e'.1 ∧ b = b' ∧ e.2 = e'.2) ∨
         (a = b' ∧ e.1 = e'.2 ∧ b = a' ∧ e.2 = e'.1) := by
@@ -101,7 +106,7 @@ theorem rect_pairWeight_coeff_properties {m n : ℕ} (pairMap : Fin (2 * m) → 
   have hc2 (e : Bool × Bool) : c e ^ 2 = 1 := by
     rcases e with ⟨e₁, e₂⟩
     cases e₁ <;> cases e₂ <;> simp [c]
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨V, ?_, ?_, ?_, ?_⟩
   · intro a b
     funext k
     simp only [V]
@@ -157,6 +162,7 @@ theorem rect_pairWeight_coeff_properties {m n : ℕ} (pairMap : Fin (2 * m) → 
           norm_num
           ring
   · intro a b z
+    change V a b ⬝ᵥ z = ∑ e : Bool × Bool, c e * (A * z (κ a b e))
     simp only [dotProduct, V]
     simp_rw [Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_comm]
@@ -188,7 +194,7 @@ theorem integral_pi_gaussian_rect_pairing_sq {m n : ℕ} (pairMap : Fin (2 * m) 
               (if e.2 then (pairMap b).2 else (pairMap b).1)))))
       ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1) =
       (4 * A ^ 2) ^ m := by
-  obtain ⟨hs, hd, hn, hz⟩ := rect_pairWeight_coeff_properties pairMap hxy hdisj A
+  obtain ⟨V, hs, hd, hn, hz⟩ := exists_rect_pairWeight_coeff pairMap hxy hdisj A
   have h := Renormalization.integral_pi_gaussian_pairing_sq _ hs hd (4 * A ^ 2) hn P
   simp only [hz] at h
   rw [h, P.card_parts_of_card_eq (m := m) (by simp)]
@@ -215,7 +221,7 @@ theorem integral_pi_gaussian_rect_pairings_of_ne {m n : ℕ}
              max (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1)))))
       ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1) = 0 := by
-  obtain ⟨hs, hd, hn, hz⟩ := rect_pairWeight_coeff_properties pairMap hxy hdisj A
+  obtain ⟨V, hs, hd, hn, hz⟩ := exists_rect_pairWeight_coeff pairMap hxy hdisj A
   have h := Renormalization.integral_pi_gaussian_two_pairings_of_ne _ hs hd (4 * A ^ 2) hn P₀ P hne
   simpa only [hz] using h
 

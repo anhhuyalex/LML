@@ -71,13 +71,13 @@ theorem integral_mul_spin_mul_spin_eq_integral_mul_overlap {K : Type*} {N : ℕ}
 
 /-- **The law of the energy of the perturbed perceptron is invariant under permutations of the
 sites**: the energies `H(σ ∘ π)` and `H(σ)` have the same joint law, as random functions of
-`σ`. -/
-theorem identDistrib_perturbedPerceptronEnergy_comp_perm {N M : ℕ} {f : ℝ → ℝ} (hf : Measurable f)
-    (s : ℝ) (y : ℕ → ℝ) (π : Equiv.Perm (Fin N)) :
+`σ`. Every pattern `a` has its own activation `f a`. -/
+theorem identDistrib_perturbedPerceptronEnergy_comp_perm {N M : ℕ} {f : Fin M → ℝ → ℝ}
+    (hf : ∀ a, Measurable (f a)) (s : ℝ) (y : ℕ → ℝ) (π : Equiv.Perm (Fin N)) :
     IdentDistrib (fun (z : (Fin M → Fin N → ℝ) × ((q : ℕ) → (Fin (q + 1) → Fin N) → ℝ))
         (σ : Fin N → ℤˣ) =>
-          ∑ a, f patternField[N, σ ∘ π, z.1 a] + perturbation[N, s, y, σ ∘ π, z.2])
-      (fun z σ => ∑ a, f patternField[N, σ, z.1 a] + perturbation[N, s, y, σ, z.2])
+          ∑ a, f a patternField[N, σ ∘ π, z.1 a] + perturbation[N, s, y, σ ∘ π, z.2])
+      (fun z σ => ∑ a, f a patternField[N, σ, z.1 a] + perturbation[N, s, y, σ, z.2])
       (patternLaw[M, N].prod tensorField[N]) (patternLaw[M, N].prod tensorField[N]) := by
   -- the permutation of the coordinates of the patterns and of the tensors
   obtain ⟨c, hc, hcp⟩ := exists_measurePreserving_comp_perm_pi (gaussianReal 0 1) π.symm
@@ -92,17 +92,17 @@ theorem identDistrib_perturbedPerceptronEnergy_comp_perm {N M : ℕ} {f : ℝ �
     rw [Measure.infinitePi_map_pi _ fun q => (d q).measurable]
     simp only [(hdp _).map_eq]
   have hH : Measurable fun (z : (Fin M → Fin N → ℝ) × ((q : ℕ) → (Fin (q + 1) → Fin N) → ℝ))
-      (σ : Fin N → ℤˣ) => ∑ a, f patternField[N, σ, z.1 a] + perturbation[N, s, y, σ, z.2] := by
+      (σ : Fin N → ℤˣ) => ∑ a, f a patternField[N, σ, z.1 a] + perturbation[N, s, y, σ, z.2] := by
     refine measurable_pi_iff.2 fun σ => ?_
     fun_prop
   have e : (fun (z : (Fin M → Fin N → ℝ) × ((q : ℕ) → (Fin (q + 1) → Fin N) → ℝ))
-        (σ : Fin N → ℤˣ) => ∑ a, f patternField[N, σ ∘ π, z.1 a] +
+        (σ : Fin N → ℤˣ) => ∑ a, f a patternField[N, σ ∘ π, z.1 a] +
           perturbation[N, s, y, σ ∘ π, z.2]) =
-      (fun z σ => ∑ a, f patternField[N, σ, z.1 a] + perturbation[N, s, y, σ, z.2]) ∘ Ψ := by
+      (fun z σ => ∑ a, f a patternField[N, σ, z.1 a] + perturbation[N, s, y, σ, z.2]) ∘ Ψ := by
     funext z σ
     simp only [Function.comp, Ψ, Prod.map]
     congr 1
-    · refine Finset.sum_congr rfl fun a _ => congrArg f ?_
+    · refine Finset.sum_congr rfl fun a _ => congrArg (f a) ?_
       simp only [dotProduct]
       rw [← Equiv.sum_comp π fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) * c (z.1 a) i]
       simp [hc]
@@ -127,7 +127,7 @@ theorem integral_mul_spin_mul_spin_perturbedPerceptron {N M : ℕ} {f : ℝ → 
     (i : Fin N) :
     ∫ σ, D (fun a b => overlap[N, σ a, σ b]) * (((σ k i : ℤ) : ℝ) * ((σ l i : ℤ) : ℝ)) ∂Q =
       ∫ R, D R * R k l ∂perturbedPerceptronOverlapLaw[N, M, f, s, y] := by
-  have hsym := identDistrib_perturbedPerceptronEnergy_comp_perm (M := M) (N := N) hf s y
+  have hsym := identDistrib_perturbedPerceptronEnergy_comp_perm (M := M) (N := N) (fun _ => hf) s y
   have : IsProbabilityMeasure Q := by
     rw [hQ]
     exact Measure.isProbabilityMeasure_bind_infinitePi_count_tilted (hsym 1).aemeasurable_snd

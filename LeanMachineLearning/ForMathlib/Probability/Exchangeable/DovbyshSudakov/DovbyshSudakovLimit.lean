@@ -122,7 +122,8 @@ theorem ae_tendsto_mean_aldousHoover_offDiag (hτ : Measurable τ)
     τ (a.1, a.2 l, p.1, p.2.1) * τ (a.1, a.2 l', p.1, p.2.2)
   have hGm : Measurable (Function.uncurry G) :=
     (hτ.comp (by fun_prop)).mul (hτ.comp (by fun_prop))
-  have hmp3 := measurePreserving_finThreeArrow ν
+  have hmp3 := TauCeti.measurePreserving_finThreeArrow fun _ => ν
+  rw [funext TauCeti.finThreeArrow_apply] at hmp3
   have hG : ∀ᵐ a ∂(ν.prod (Measure.infinitePi fun _ : ℕ => ν)),
       Integrable (fun y : Fin 3 → X => G a (y 0, y 1, y 2)) (Measure.pi fun _ => ν) ∧
       ∫ y : Fin 3 → X, G a (y 0, y 1, y 2) ∂(Measure.pi fun _ => ν) =

@@ -163,10 +163,4 @@ theorem abs_sum_mul_mul_prod_erase_le_prod (μ : (ι → S) → ℝ) (hμ0 : ∀
         exact mul_le_mul_of_nonneg_left (hF _ _) (hμ0 σ)
     _ = F (w j₀) := by rw [← sum_mul, hμ1, one_mul]
 
-omit [Nonempty ι] [Fintype S] [DecidableEq ι] [DecidableEq J] [MeasurableSpace W] in
-/-- A product of numbers bounded by `F` is bounded by the product of the bounds. -/
-theorem abs_prod_le_prod (m : W → ℝ) (F : W → ℝ) (hmF : ∀ w, |m w| ≤ F w) (w : J → W) :
-    |∏ j, m (w j)| ≤ ∏ j, F (w j) := by
-  rw [abs_prod]; exact prod_le_prod₀ (fun _ _ => abs_nonneg _) fun j _ => hmF _
-
 end MeasureTheory

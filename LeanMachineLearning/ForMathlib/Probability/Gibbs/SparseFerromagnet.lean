@@ -658,7 +658,7 @@ theorem exists_isFixedPt_tendsto_iterate_of_pos (hf : Measurable f) {hmin : ℝ}
   have hfm : Measurable fun q : ℕ × Ω => f q.2 := hf.comp measurable_snd
   have hd : ∫⁻ q : ℕ × Ω, (q.1 : ℝ≥0∞) ∂ρ' ≠ ∞ := by
     rw [hρ', lintegral_prod _ (by fun_prop)]
-    simp [lintegral_natCast_poissonMeasure]
+    simp [TauCeti.Probability.lintegral_natCast_poissonMeasure]
   obtain ⟨ν, ⟨⟨hν, hνI⟩, hfix⟩, -⟩ := existsUnique_isFixedPt_ferromagnet (ρ := ρ')
     (h := fun q => f q.2) (d := Prod.fst) hJ hmin0 hfm (fun q => hfmin q.2) measurable_fst hd
   refine ⟨ν, hν, hνI, hfix, fun b hb φ ⟨C, hC⟩ ⟨L, hL⟩ => ?_⟩

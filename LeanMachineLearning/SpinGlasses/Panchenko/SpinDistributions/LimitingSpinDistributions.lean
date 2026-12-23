@@ -234,14 +234,9 @@ theorem exists_parameters_forall_tendsto_cascadeSpinMean (hst : Tendsto s atTop 
                 overlapCov[φ k, ξ'], overlapCov[φ k, θ]; c (φ k);
                 fun σ : Fin m → Fin (φ k) → ℤˣ => Ψ fun l j => σ l (i j)] - L| ≤ ε := by
   have hs1 := summable_natCast_mul_of_summable_sq_mul ha hs
-  have hsa := summable_of_summable_natCast_mul ha hs1
   have hpsd := posSemidef_overlapCov ha ha0 hs hξ' hθ
-  have hξc : ContinuousOn ξ' (Icc (-1) 1) := by
-    rw [funext hξ']
-    exact continuousOn_tsum_mul_pow hs1.abs _
-  have hθc : ContinuousOn θ (Icc (-1) 1) := by
-    rw [funext hθ]
-    exact (continuousOn_id.mul hξc).sub (continuousOn_tsum_mul_pow hsa.abs fun p => p)
+  obtain ⟨hξc, hθc, hξm, -, hξ0, -⟩ := continuousOn_and_monotoneOn_mixed_pSpin ha ha0 hs1
+  simp only [← hξ', ← hθ] at hξc hθc hξm hξ0
   obtain ⟨a₀, ha₀⟩ := isCompact_Icc.exists_bound_of_continuousOn hξc
   obtain ⟨b₀, hb₀⟩ := isCompact_Icc.exists_bound_of_continuousOn hθc
   have hNs' : Tendsto (fun N : ℕ => (N : ℝ) / s N ^ 4) atTop (𝓝 0) :=
@@ -275,12 +270,7 @@ theorem exists_parameters_forall_tendsto_cascadeSpinMean (hst : Tendsto s atTop 
     ⟨hGG hφ hΛ' hΛ, fun e _ => hsym.2 e e.injective, hsym.1.mono fun _ h => h.1,
       hsym.1.mono fun _ h => h.2⟩
   obtain ⟨Φ, hΦ, hΦc⟩ := exists_continuousMap_cavityMean_eq_cascadeSpinMean hξc
-    (fun y hy z hz hyz => by
-      rw [hξ', hξ']
-      exact (mul_sub_le_of_subgradient (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs1
-        (x := x) (y := y) hx hy) (a := y) (b := z) hy hz hyz).1)
-    (by rw [hξ']
-        exact tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity))
+    hξm hξ0
   refine ⟨hΛg, fun {Γ r ζ q} hΓ h => ?_⟩
   choose hΓg hζ0 hζ1 hmono hq hq0 hqr h01 using h
   choose g hg hgΦ using fun k => hΦc (hζ0 k) (hζ1 k) (hmono k) (hq k) (hq0 k) (hqr k)

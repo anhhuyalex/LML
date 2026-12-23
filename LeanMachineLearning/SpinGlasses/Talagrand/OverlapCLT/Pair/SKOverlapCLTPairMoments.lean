@@ -26,8 +26,8 @@ namespace SpinGlasses
 
 /-- **Eq. (1.313) for the mixed T-moments themselves.** The mean in each T-factor
 is the actual Gibbs mean at the sampled disorder. The error constant is chosen before
-the model parameters throughout the high-temperature range and before the site count. -/
-theorem sk_T_pair_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+the model parameters of `Θ` and before the site count. -/
+theorem sk_T_pair_recurrence_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [LinearOrder R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (p : J) (hLp : L p = true) (hSp : S p = true)
     (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j)
@@ -37,8 +37,7 @@ theorem sk_T_pair_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       u₀ ∈ (Finset.univ.filter fun u =>
         L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).erase p) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -59,9 +58,9 @@ theorem sk_T_pair_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         νT ((Finset.univ.erase p).erase u₀)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨C, hC0, hC⟩ :=
-    sk_cavity_fresh_pair_recurrence_uniform β₀ hβ₀ L S p hLp hSp a b hord u₀ href
+    sk_cavity_fresh_pair_recurrence_uniform hΘ L S p hLp hSp a b hord u₀ href
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N E bmean T νT α cls
+  intro β h q hx N E bmean T νT α cls
   let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := fun j σ =>
     ((N + 1 : ℝ)⁻¹ * ∑ i,
       (if L j then (σ (.inl (a j)) i : ℝ) - (σ (.inr (.inl j)) i : ℝ)
@@ -75,12 +74,13 @@ theorem sk_T_pair_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   have havg (s : Finset J) : νT s = ν (fun σ => ∏ j ∈ s, U j σ) :=
     sk_flagged_T_moment_eq_fresh N β h q a b L S s
   rw [havg Finset.univ, havg ((Finset.univ.erase p).erase u₀)]
-  exact hC β h q hfix hb N
+  exact hC β h q hx N
 
 /-- The uniform pair recurrence on an arbitrary finite factor set. The proof applies
 the full-family theorem to the factor subtype; erased products and class multiplicities
 are transported by the standard finite-set map API. The ambient factor type may be infinite. -/
-theorem sk_T_pair_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_pair_recurrence_finset_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [LinearOrder R] [DecidableEq J]
     (s : Finset J) (L S : J → Bool) (p : J) (hp : p ∈ s) (hLp : L p = true) (hSp : S p = true)
     (a b : J → R) (hord : ∀ j ∈ s, L j = true → S j = true → a j < b j)
@@ -90,8 +90,7 @@ theorem sk_T_pair_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
       u₀ ∈ (s.filter fun u =>
         L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).erase p) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -123,12 +122,12 @@ theorem sk_T_pair_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
       Subtype.ext_iff] at hv ⊢
     have hu := href ⟨v, Finset.mem_erase.2 ⟨hv.1, Finset.mem_filter.2 ⟨v.property, hv.2⟩⟩⟩
     exact ⟨Finset.ne_of_mem_erase hu, (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu)).2⟩
-  obtain ⟨C, hC0, hC⟩ := sk_T_pair_recurrence_uniform β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_T_pair_recurrence_uniform hΘ
     (fun j : s => L j.val) (fun j : s => S j.val) p' hLp hSp
     (fun j : s => a j.val) (fun j : s => b j.val)
     (fun j => hord j.val j.property) u' href'
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N E bmean T νT α cls
+  intro β h q hx N E bmean T νT α cls
   have hprod (g : FinPairs (N + 1) → ℝ) (ρ : R → Fin (N + 1) → ℤˣ) :
       (∏ j : s, T j.val g ρ) = ∏ j ∈ s, T j g ρ :=
     Finset.prod_coe_sort s (fun j => T j g ρ)
@@ -136,7 +135,7 @@ theorem sk_T_pair_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
       (∏ j ∈ (Finset.univ.erase p').erase u', T j.val g ρ) =
         ∏ j ∈ (s.erase p).erase u₀, T j g ρ :=
     Finset.prod_univ_erase_erase_coe s p' u' fun j => T j g ρ
-  have h := hC β h q hfix hb N
+  have h := hC β h q hx N
   change |(1 - β ^ 2 * α) *
       (∫ g, ∫ ρ, (∏ j : s, T j.val g ρ)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))

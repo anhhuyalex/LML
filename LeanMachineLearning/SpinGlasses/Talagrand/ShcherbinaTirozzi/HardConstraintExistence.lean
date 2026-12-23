@@ -266,7 +266,7 @@ theorem exists_abs_shcherbinaTirozzi_overlapMeans_sub_hard_le_of_large
         let P := (Measure.pi fun _ : Fin M => γ).prod γ
         let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
           (volume : Measure (EuclideanSpace ℝ (Fin (N + 1)))).tilted
-            fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+            fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
         let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
         let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
         |q - q₀| ≤ ε ∧ |ρ - ρ₀| ≤ ε := by

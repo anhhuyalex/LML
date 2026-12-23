@@ -38,6 +38,15 @@ theorem inv_sqrt_mul_self {n : ℝ} (hn : 0 ≤ n) :
     (Real.sqrt n)⁻¹ * (Real.sqrt n)⁻¹ = n⁻¹ := by
   rw [← mul_inv, Real.mul_self_sqrt hn]
 
+/-- `1 - √(n/(n+1)) ≤ 1/(n+1)`. -/
+theorem one_sub_sqrt_div_add_one_le (n : ℕ) :
+    1 - √((n : ℝ) / ((n : ℝ) + 1)) ≤ 1 / ((n : ℝ) + 1) := by
+  have h1 : (n : ℝ) / ((n : ℝ) + 1) ≤ √((n : ℝ) / ((n : ℝ) + 1)) :=
+    Real.le_sqrt_of_sq_le (pow_le_of_le_one (by positivity)
+      ((div_le_one (by positivity)).2 (by linarith)) two_ne_zero)
+  have h2 : (n : ℝ) / ((n : ℝ) + 1) = 1 - 1 / ((n : ℝ) + 1) := by field_simp; ring
+  linarith
+
 /-- The singular factor `1 / (2 √v)` of a square-root path is bounded away from `0`. -/
 theorem abs_one_div_two_mul_sqrt_le {δ v : ℝ} (hδ : 0 < δ) (h : δ ≤ v) :
     |1 / (2 * Real.sqrt v)| ≤ 1 / (2 * Real.sqrt δ) := by

@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.MeanValue
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Endpoint estimates for a derivative bounded by `sin s cos s`
@@ -49,18 +50,11 @@ theorem hasDerivAt_cos_mul_add_sin_mul (x y c s : ℝ) :
   convert (((hasDerivAt_cos s).mul_const x).add
     ((hasDerivAt_sin s).mul_const y)).add_const c using 1
 
-/-- The velocity of the trigonometric path is at most `|x| + |y|`, uniformly in `s`. -/
-theorem abs_neg_sin_mul_add_cos_mul_le (x y s : ℝ) :
-    |-sin s * x + cos s * y| ≤ |x| + |y| := by
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul, abs_neg]
-  nlinarith [abs_cos_le_one s, abs_sin_le_one s, abs_nonneg x, abs_nonneg y]
-
 /-- The velocity `-sin s x a + cos s y a` of the trigonometric path of a finite family of fields
 is at most `∑_b (|x b| + |y b|)`, uniformly in `s` and in the index `a`. -/
 theorem abs_neg_sin_mul_add_cos_mul_le_sum {ι : Type*} [Fintype ι] (x y : ι → ℝ) (s : ℝ) (a : ι) :
     |-sin s * x a + cos s * y a| ≤ ∑ b, (|x b| + |y b|) :=
-  (abs_neg_sin_mul_add_cos_mul_le (x a) (y a) s).trans
+  (TauCeti.abs_neg_sin_mul_add_cos_mul_le s (x a) (y a)).trans
     (Finset.single_le_sum (f := fun b => |x b| + |y b|) (fun _ _ => by positivity)
       (Finset.mem_univ a))
 

@@ -122,17 +122,16 @@ the square parameter `u ∈ (0, 1)`. -/
 theorem hasDerivAt_skCavityPathMean (N n : ℕ) (β q h t : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h);
-    let E : (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun g' ω a =>
-      Real.cos (Real.arccos (Real.sqrt t)) * ((Real.sqrt (N + 1))⁻¹ * β *
-        (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-      Real.sin (Real.arccos (Real.sqrt t)) * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) +
-        B g' a;
     HasDerivAt (skCavityPathMean N n β q h · f)
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
           skCavityPathDerivKernel N n β q f τ
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g' ω))
+        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
+            fun a : Fin (N + 1) → ℤˣ =>
+              Real.cos (Real.arccos (Real.sqrt t)) * ((Real.sqrt (N + 1))⁻¹ * β *
+                (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
+              Real.sin (Real.arccos (Real.sqrt t)) *
+                (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + (skCavityBase% N β h) g' a)
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t :=
   hasDerivAt_integral_sk_cavity_path_square N n β q h t hq ht f
@@ -295,10 +294,9 @@ reindexed first-derivative formula twice. -/
 theorem hasDerivAt_deriv_skCavityPathMean (N n : ℕ) (β q h t : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    let g := skCavityPathStep N β q n f
     HasDerivAt (deriv (skCavityPathMean N n β q h · f))
       (skCavityPathMean N ((n + 2) + 2) β q h t
-        (skCavityPathStep N β q (n + 2) g)) t := by
+        (skCavityPathStep N β q (n + 2) (skCavityPathStep N β q n f))) t := by
   let g := skCavityPathStep N β q n f
   have heq : deriv (skCavityPathMean N n β q h · f) =ᶠ[nhds t]
       (fun u => skCavityPathMean N (n + 2) β q h u g) := by

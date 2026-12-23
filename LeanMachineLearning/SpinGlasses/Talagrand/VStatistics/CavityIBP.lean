@@ -190,7 +190,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_gaussianRows {R
     (fun k _ i => isStdGaussianCoord_gaussianRows k i)
     (fun k i => integrable_comp_eval (μ := fun _ : Fin M => Measure.pi fun _ : Fin N =>
       gaussianReal 0 1) (i := k) (integrable_comp_eval (μ := fun _ : Fin N => gaussianReal 0 1)
-        (i := i) (f := fun x : ℝ => x) (by simpa using integrable_pow_gaussianReal 0 1 1)))
+        (i := i) (f := fun x : ℝ => x) (by simpa using TauCeti.integrable_pow_gaussianReal 0 1 1)))
     f s
 
 end SpinGlasses

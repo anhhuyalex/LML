@@ -97,10 +97,10 @@ theorem integral_skVectorGaussianPairField (k : Fin d ⊕ Fin d) :
   rcases k with x | x
   · simpa [skVectorGaussianPairField] using
       (integral_skVectorGaussianPairField_fst β Q Q' (fun z => z x)).trans
-        (integral_eval_multivariateGaussian _ x)
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _ x)
   · simpa [skVectorGaussianPairField] using
       (integral_skVectorGaussianPairField_snd β Q Q' (fun z => z x)).trans
-        (integral_eval_multivariateGaussian _ x)
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _ x)
 
 /-- Covariance of the first field. -/
 theorem integral_skVectorGaussianPairField_inl_mul (hQ : (Matrix.of Q).PosSemidef) (x y : Fin d) :
@@ -124,7 +124,7 @@ theorem integral_skVectorGaussianPairField_inl_inr_mul (x y : Fin d) :
       ∂(skVectorGaussianPairLaw β Q Q') = 0 := by
   have := integral_prod_mul (μ := multivariateGaussian 0 (β ^ 2 • Matrix.of Q))
     (ν := multivariateGaussian 0 (β ^ 2 • Matrix.of Q')) (fun z => z x) (fun z => z y)
-  rw [integral_eval_multivariateGaussian, zero_mul] at this
+  rw [TauCeti.Probability.integral_eval_multivariateGaussian, PiLp.zero_apply, zero_mul] at this
   simpa [skVectorGaussianPairLaw, skVectorGaussianPairField] using this
 
 end Pair

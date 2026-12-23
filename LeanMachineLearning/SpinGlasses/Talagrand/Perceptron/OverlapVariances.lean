@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVari
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 
 /-!
@@ -56,11 +57,8 @@ namespace SpinGlasses
 
 private lemma measurable_perceptron_field {L M : ℕ} (τ : Fin L → ℤˣ) (k : Fin M) :
     Measurable fun g : Fin M → Fin L → ℝ =>
-      (Real.sqrt (L : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ) := by
-  have hk : Measurable fun g : Fin M → Fin L → ℝ => g k := measurable_pi_apply k
-  have hsum : Measurable fun g : Fin M → Fin L → ℝ => ∑ i : Fin L, g k i * ((τ i : ℤ) : ℝ) :=
-    Finset.measurable_sum _ fun i _ => ((measurable_pi_apply i).comp hk).mul measurable_const
-  exact hsum.const_mul _
+      (Real.sqrt (L : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ) :=
+  ((measurable_pi_apply k).dotProduct measurable_const).const_mul _
 
 private lemma measurable_perceptron_energy {L M : ℕ} {u : ℝ → ℝ} (hu : Measurable u)
     (τ : Fin L → ℤˣ) :

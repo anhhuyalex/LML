@@ -49,6 +49,65 @@ theorem abs_cavity_sub_hopfieldMagnetization_apply (η : Option ι → κ → �
     abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one,
     abs_of_pos (by positivity)]
 
+/-- If two vectors change by at most `e⁴ = 1 / N` in each of at most `N` coordinates, then their
+inner product changes by at most `(T + 2) e²`, where `T` bounds the squared lengths. -/
+private theorem abs_sum_mul_sub_sum_mul_le {s : Finset κ} {x x' y y' : κ → ℝ} {e N T : ℝ}
+    (he : 0 < e) (he1 : e ≤ 1) (hN : N * e ^ 4 = 1) (hs : (s.card : ℝ) ≤ N)
+    (hx : ∀ k, |x k - y k| ≤ e ^ 4)
+    (hx' : ∀ k, |x' k - y' k| ≤ e ^ 4) (hy : ∑ k ∈ s, y k ^ 2 ≤ T) (hy' : ∑ k ∈ s, y' k ^ 2 ≤ T) :
+    |∑ k ∈ s, x k * x' k - ∑ k ∈ s, y k * y' k| ≤ (T + 2) * e ^ 2 := by
+  have h := norm_sum_mul_sub_sum_mul_le_sum_sq s (ε := e ^ 2) (by positivity)
+    (fun k => (Real.norm_eq_abs _).trans_le (hx k)) (fun k => (Real.norm_eq_abs _).trans_le (hx' k))
+  simp only [Real.norm_eq_abs, sq_abs, Finset.sum_add_distrib] at h
+  have h1 : (e ^ 4) ^ 2 / e ^ 2 + (e ^ 4) ^ 2 = e ^ 6 + e ^ 8 := by field_simp
+  have h2 : N * (e ^ 6 + e ^ 8) = e ^ 2 + e ^ 4 := by linear_combination (e ^ 2 + e ^ 4) * hN
+  have h3 : e ^ 4 ≤ e ^ 2 := pow_le_pow_of_le_one he.le he1 (by norm_num)
+  calc _ ≤ _ := h
+    _ ≤ e ^ 2 / 2 * (T + T) + N * ((e ^ 4) ^ 2 / e ^ 2 + (e ^ 4) ^ 2) := by gcongr
+    _ ≤ (T + 2) * e ^ 2 := by rw [h1, h2]; linarith
+
+/-- If a vector changes by at most `e⁴ = 1 / N` in each of at most `N` coordinates, then the sum of
+the fourth powers is bounded by the squared length and the sum of the sixth powers. -/
+private theorem sum_pow_four_le_mul_add_mul_sum {s : Finset κ} {x y : κ → ℝ} {e N T : ℝ}
+    (he : 0 < e) (he1 : e ≤ 1) (hN : N * e ^ 4 = 1) (hs : (s.card : ℝ) ≤ N)
+    (hx : ∀ k, |x k - y k| ≤ e ^ 4) (hy : ∑ k ∈ s, y k ^ 2 ≤ T) :
+    ∑ k ∈ s, x k ^ 4 ≤ e * (T + 17) + 16 / e * ∑ k ∈ s, y k ^ 6 := by
+  have h5 : e ^ 5 ≤ e := pow_le_of_le_one he.le he1 (by norm_num)
+  have h19 : e ^ 19 ≤ e := pow_le_of_le_one he.le he1 (by norm_num)
+  have h1 : e * (e ^ 4) ^ 2 + 16 / e * (e ^ 4) ^ 6 = e ^ 9 + 16 * e ^ 23 := by field_simp
+  have h2 : N * (e ^ 9 + 16 * e ^ 23) = e ^ 5 + 16 * e ^ 19 := by
+    linear_combination (e ^ 5 + 16 * e ^ 19) * hN
+  calc _ ≤ _ := sum_pow_four_le_of_abs_sub_le s he hx
+    _ ≤ e * T + 16 / e * ∑ k ∈ s, y k ^ 6 + N * (e * (e ^ 4) ^ 2 + 16 / e * (e ^ 4) ^ 6) := by
+        gcongr
+    _ ≤ e * (T + 17) + 16 / e * ∑ k ∈ s, y k ^ 6 := by
+        rw [h1, h2]
+        linarith
+
+/-- A pointwise bound `f ≤ a (T + b) + c ∑ k, g k` is integrated over a finite space and over the
+disorder, where `T` depends on the disorder only. -/
+private theorem integral_integral_le_mul_add_mul_sum {Ω S : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace S] [Finite S] [MeasurableSingletonClass S] {P : Measure Ω}
+    [IsProbabilityMeasure P] {G : Ω → Measure S} [∀ ω, IsProbabilityMeasure (G ω)] {s : Finset κ}
+    {f : Ω → S → ℝ} {g : Ω → S → κ → ℝ} {T : Ω → ℝ} {a b c : ℝ} (hT : Integrable T P)
+    (hg : ∀ k, Integrable (fun ω => ∫ σ, g ω σ k ∂G ω) P) (hf : ∀ ω σ, 0 ≤ f ω σ)
+    (h : ∀ ω σ, f ω σ ≤ a * (T ω + b) + c * ∑ k ∈ s, g ω σ k) :
+    ∫ ω, ∫ σ, f ω σ ∂G ω ∂P ≤ a * (∫ ω, T ω ∂P + b) + c * ∑ k ∈ s, ∫ ω, ∫ σ, g ω σ k ∂G ω ∂P := by
+  have hin (ω : Ω) : ∫ σ, f ω σ ∂G ω ≤ a * (T ω + b) + c * ∑ k ∈ s, ∫ σ, g ω σ k ∂G ω := by
+    refine (integral_mono .of_finite .of_finite (h ω)).trans_eq ?_
+    rw [integral_add (integrable_const _) .of_finite, integral_const, integral_const_mul,
+      integral_finsetSum _ fun _ _ => .of_finite]
+    simp
+  have hA : Integrable (fun ω => a * (T ω + b)) P := (hT.add (integrable_const _)).const_mul _
+  have hS : Integrable (fun ω => c * ∑ k ∈ s, ∫ σ, g ω σ k ∂G ω) P :=
+    (integrable_finsetSum s fun k _ => hg k).const_mul _
+  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg (hf ω)) (hA.add hS)
+    (ae_of_all _ hin)).trans_eq ?_
+  simp only [Pi.add_apply]
+  rw [integral_add hA hS, integral_const_mul, integral_const_mul,
+    integral_add hT (integrable_const _), integral_const, integral_finsetSum _ fun k _ => hg k]
+  simp
+
 /-- **The cavity overlaps concentrate at rate `N^{-1/4}`** (Talagrand, Section 4.6, after
 Corollary 4.6.6). With `L` from Proposition 4.6.1, for `β > 1`, `h > 0` and the positive root
 `m = tanh (β m + h)` there is `K` such that the following holds. For sites `Option ι`,
@@ -68,23 +127,28 @@ theorem exists_const_integral_cavityOverlap_sub_le :
       iIndepFun (fun (q : {p : Option ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
       (∀ q : {p : Option ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * (Fintype.card ι + 1) →
-      let N : ℝ := Fintype.card ι + 1
-      let G : Ω → Measure (Option ι → ℤˣ) := fun ω => Measure.count.tilted fun σ =>
-        -hopfieldHamiltonian β (fun _ => h) (fun i l => ζ (i, l) ω) σ
-      let mag : Ω → (Option ι → ℤˣ) → EuclideanSpace ℝ κ := fun ω =>
-        hopfieldMagnetization fun i l => ζ (i, l) ω
-      let n : Ω → (Option ι → ℤˣ) → κ → ℝ := fun ω σ k =>
-        N⁻¹ * ∑ i : ι, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ)
-      let s : Finset κ := Finset.univ.filter (· ≠ k₀)
-      let μ := ∫ ω, ∫ σ, mag ω σ k₀ ∂G ω ∂P
-      let ρ := ∫ ω, ∫ σ, ∑ j ∈ s, mag ω σ j ^ 2 ∂G ω ∂P
-      let r := ∫ ω, ∫ x, ∑ j ∈ s, mag ω x.1 j * mag ω x.2 j ∂(G ω).prod (G ω) ∂P
-      ∫ ω, ∫ σ, |∑ k ∈ s, n ω σ k ^ 2 - ρ| ∂G ω ∂P ≤ K * N ^ (-(1 / 4 : ℝ)) ∧
-      ∫ ω, ∫ x, |∑ k ∈ s, n ω x.1 k * n ω x.2 k - r| ∂(G ω).prod (G ω) ∂P ≤
-        K * N ^ (-(1 / 4 : ℝ)) ∧
-      ∫ ω, ∫ σ, |n ω σ k₀ - μ| ∂G ω ∂P ≤ K * N ^ (-(1 / 4 : ℝ)) ∧
-      ∫ ω, ∫ σ, ∑ k ∈ s, n ω σ k ^ 4 ∂G ω ∂P ≤ K * N ^ (-(1 / 4 : ℝ)) ∧
-      0 ≤ r ∧ r ≤ ρ ∧ ρ ≤ K ∧ |μ| ≤ 1 := by
+      ∫ ω, ∫ σ, |∑ k ∈ Finset.univ.filter (· ≠ k₀), hopfieldCavityOverlap[ι; ζ, ω; σ, k] ^ 2 -
+            hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀]|
+          ∂hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ≤
+        K * (Fintype.card ι + 1 : ℝ) ^ (-(1 / 4 : ℝ)) ∧
+      ∫ ω, ∫ x, |∑ k ∈ Finset.univ.filter (· ≠ k₀),
+              hopfieldCavityOverlap[ι; ζ, ω; x.1, k] * hopfieldCavityOverlap[ι; ζ, ω; x.2, k] -
+            hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀]|
+          ∂(hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω]).prod
+            hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ≤
+        K * (Fintype.card ι + 1 : ℝ) ^ (-(1 / 4 : ℝ)) ∧
+      ∫ ω, ∫ σ, |hopfieldCavityOverlap[ι; ζ, ω; σ, k₀] -
+            hopfieldMeanMagnetization[P, β, fun _ => h, ζ; k₀]|
+          ∂hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ≤
+        K * (Fintype.card ι + 1 : ℝ) ^ (-(1 / 4 : ℝ)) ∧
+      ∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀), hopfieldCavityOverlap[ι; ζ, ω; σ, k] ^ 4
+          ∂hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ≤
+        K * (Fintype.card ι + 1 : ℝ) ^ (-(1 / 4 : ℝ)) ∧
+      0 ≤ hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀] ∧
+      hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀] ≤
+        hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀] ∧
+      hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀] ≤ K ∧
+      |hopfieldMeanMagnetization[P, β, fun _ => h, ζ; k₀]| ≤ 1 := by
   obtain ⟨L, hL, hprop⟩ := exists_const_integral_spinGibbs_overlap_sub_pow_le.{u, v, w}
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K₀, hK₀, hK⟩ := hprop hβ hh hm hroot
@@ -93,7 +157,18 @@ theorem exists_const_integral_cavityOverlap_sub_le :
   have hc0 : 0 < c := Real.sqrt_pos.2 (Real.sqrt_pos.2 hK₀)
   have hB0 : 0 ≤ B := by positivity
   refine ⟨50 + c + 16 * B, by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hload N G mag n s μ ρ r
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hload
+  let N : ℝ := Fintype.card ι + 1
+  let G : Ω → Measure (Option ι → ℤˣ) := fun ω => Measure.count.tilted fun σ =>
+    -hopfieldHamiltonian β (fun _ => h) (fun i l => ζ (i, l) ω) σ
+  let mag : Ω → (Option ι → ℤˣ) → EuclideanSpace ℝ κ := fun ω =>
+    hopfieldMagnetization fun i l => ζ (i, l) ω
+  let n : Ω → (Option ι → ℤˣ) → κ → ℝ := fun ω σ k =>
+    N⁻¹ * ∑ i : ι, ((ζ (some i, k) ω : ℤ) : ℝ) * ((σ (some i) : ℤ) : ℝ)
+  let s : Finset κ := Finset.univ.filter (· ≠ k₀)
+  let μ := ∫ ω, ∫ σ, mag ω σ k₀ ∂G ω ∂P
+  let ρ := ∫ ω, ∫ σ, ∑ j ∈ s, mag ω σ j ^ 2 ∂G ω ∂P
+  let r := ∫ ω, ∫ x, ∑ j ∈ s, mag ω x.1 j * mag ω x.2 j ∂(G ω).prod (G ω) ∂P
   -- the size `N` and `e = N^{-1/4}`
   have hN' : ((Fintype.card (Option ι) : ℕ) : ℝ) = N := by
     simp only [N, Fintype.card_option, Nat.cast_add, Nat.cast_one]
@@ -119,14 +194,10 @@ theorem exists_const_integral_cavityOverlap_sub_le :
     rw [hsqrt, pow_one, mul_pow, hc, Real.sq_sqrt (Real.sqrt_nonneg _), Nat.cast_one, one_mul]
   -- the load gives `M ≤ N`
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  have hLβ : m ^ 4 / (L * β) ≤ 1 := by
-    rw [div_le_one (by positivity)]
-    calc m ^ 4 ≤ 1 := pow_le_one₀ hm.le hm1.le
-      _ ≤ L * β := one_le_mul_of_one_le_of_one_le hL hβ.le
   have hload' : (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card (Option ι) := by
     rw [hN']; exact hload
   have hMN : (Fintype.card κ : ℝ) ≤ N :=
-    hload.trans (mul_le_of_le_one_left hN0.le hLβ)
+    le_of_hopfield_load hL hβ.le hm.le hm1.le hN0.le hload
   have hM : Fintype.card κ ≤ Fintype.card (Option ι) := by exact_mod_cast hN' ▸ hMN
   have hcs : (s.card : ℝ) ≤ N :=
     (Nat.cast_le.2 (Finset.card_le_univ s)).trans hMN
@@ -154,7 +225,6 @@ theorem exists_const_integral_cavityOverlap_sub_le :
     exact h
   -- Proposition 4.6.1 at `k = 1`
   have hP1 := hK k₀ hpiv hind hlaw hpos hload' 1 le_rfl (Nat.one_le_iff_ne_zero.2 hpos.ne')
-  dsimp only at hP1
   obtain ⟨hρ1, hμ1, hr1, -⟩ := hP1
   rw [hsq1] at hρ1 hr1
   have hμ1' := hμ1 k₀
@@ -164,19 +234,8 @@ theorem exists_const_integral_cavityOverlap_sub_le :
     rw [he4]
     exact (abs_cavity_sub_hopfieldMagnetization_apply (fun i l => ζ (i, l) ω) σ k).le
   have happrox : ∀ ω x y, |∑ k ∈ s, n ω x k * n ω y k - ∑ k ∈ s, mag ω x k * mag ω y k| ≤
-      (T ω + 2) * e ^ 2 := fun ω x y => by
-    have h := norm_sum_mul_sub_sum_mul_le_sum_sq s (ε := e ^ 2) (by positivity)
-      (fun k => (Real.norm_eq_abs _).trans_le (hd ω x k))
-      (fun k => (Real.norm_eq_abs _).trans_le (hd ω y k))
-    simp only [Real.norm_eq_abs, sq_abs, Finset.sum_add_distrib] at h
-    have hd6 : (e ^ 4) ^ 2 / e ^ 2 + (e ^ 4) ^ 2 = e ^ 6 + e ^ 8 := by field_simp
-    have hNe' : N * (e ^ 6 + e ^ 8) = e ^ 2 + e ^ 4 := by
-      linear_combination (e ^ 2 + e ^ 4) * hNe
-    calc _ ≤ _ := h
-      _ ≤ e ^ 2 / 2 * (T ω + T ω) + N * ((e ^ 4) ^ 2 / e ^ 2 + (e ^ 4) ^ 2) := by
-          gcongr
-          exacts [hT ω x, hT ω y]
-      _ ≤ (T ω + 2) * e ^ 2 := by rw [hd6, hNe']; linarith
+      (T ω + 2) * e ^ 2 := fun ω x y =>
+    abs_sum_mul_sub_sum_mul_le he0 he1 hNe hcs (hd ω x) (hd ω y) (hT ω x) (hT ω y)
   have hEb : ∫ ω, (T ω + 2) * e ^ 2 ∂P ≤ 34 * e ^ 2 := by
     rw [integral_mul_const, integral_add hTi (integrable_const _), integral_const]
     simp only [probReal_univ, smul_eq_mul, one_mul]
@@ -237,28 +296,14 @@ theorem exists_const_integral_cavityOverlap_sub_le :
     linarith
   · -- (iv): `∑ n_k⁴ ≤ e (T + 17) + 16 / e ∑ m_k⁶` and (4.171) at `k = 3`
     have hpt4 : ∀ ω σ, ∑ k ∈ s, n ω σ k ^ 4 ≤
-        e * (T ω + 17) + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6 := fun ω σ => by
-      have h5 : e ^ 5 ≤ e := pow_le_of_le_one he0.le he1 (by norm_num)
-      have h19 : e ^ 19 ≤ e := pow_le_of_le_one he0.le he1 (by norm_num)
-      have hd9 : e * (e ^ 4) ^ 2 + 16 / e * (e ^ 4) ^ 6 = e ^ 9 + 16 * e ^ 23 := by
-        field_simp
-      have hNe' : N * (e ^ 9 + 16 * e ^ 23) = e ^ 5 + 16 * e ^ 19 := by
-        linear_combination (e ^ 5 + 16 * e ^ 19) * hNe
-      calc _ ≤ _ := sum_pow_four_le_of_abs_sub_le s he0 (hd ω σ)
-        _ ≤ e * T ω + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6 +
-            N * (e * (e ^ 4) ^ 2 + 16 / e * (e ^ 4) ^ 6) := by
-            gcongr
-            exact hT ω σ
-        _ ≤ e * (T ω + 17) + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6 := by
-            rw [hd9, hNe']
-            linarith
+        e * (T ω + 17) + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6 := fun ω σ =>
+      sum_pow_four_le_mul_add_mul_sum he0 he1 hNe hcs (hd ω σ) (hT ω σ)
     have h6le : ∀ ω σ k, mag ω σ k ^ 6 ≤ 1 := fun ω σ k => by
       rw [← Even.pow_abs ⟨3, rfl⟩]
       exact pow_le_one₀ (abs_nonneg _) (abs_hopfieldMagnetization_apply_le_one _ σ k)
     have hm6 : ∀ k ∈ s, ∫ ω, ∫ σ, mag ω σ k ^ 6 ∂G ω ∂P ≤ B * e ^ 6 := fun k hk => by
       by_cases h3 : 3 ≤ Fintype.card (Option ι)
       · have hP3 := hK k₀ hpiv hind hlaw hpos hload' 3 (by norm_num) h3
-        dsimp only at hP3
         have h := hP3.2.2.2 k (Finset.mem_filter.1 hk).2
         rw [hsqrt, show 2 * 3 = 6 from rfl, Nat.cast_ofNat] at h
         calc _ ≤ (√(3 * K₀) * e ^ 2) ^ 3 := h
@@ -290,29 +335,10 @@ theorem exists_const_integral_cavityOverlap_sub_le :
         _ = s.card * (B * e ^ 6) := by rw [Finset.sum_const, nsmul_eq_mul]
         _ ≤ N * (B * e ^ 6) := by gcongr
         _ = B * e ^ 2 := by linear_combination (B * e ^ 2) * hNe
-    have hin : ∀ ω, ∫ σ, ∑ k ∈ s, n ω σ k ^ 4 ∂G ω ≤
-        e * (T ω + 17) + 16 / e * ∑ k ∈ s, ∫ σ, mag ω σ k ^ 6 ∂G ω := fun ω => by
-      calc _ ≤ ∫ σ, (e * (T ω + 17) + 16 / e * ∑ k ∈ s, mag ω σ k ^ 6) ∂G ω :=
-            integral_mono_of_nonneg (ae_of_all _ fun σ => Finset.sum_nonneg fun k _ => by
-              positivity) Integrable.of_finite (ae_of_all _ (hpt4 ω))
-        _ = _ := by
-            rw [integral_add (integrable_const _) Integrable.of_finite, integral_const,
-              integral_const_mul, integral_finsetSum _ fun _ _ => Integrable.of_finite]
-            simp
-    have hi6 : ∀ k, Integrable (fun ω => ∫ σ, mag ω σ k ^ 6 ∂G ω) P := fun k =>
-      hIG fun a σ => hopfieldMagnetization (fun i l => a (i, l)) σ k ^ 6
-    have hA : Integrable (fun ω => e * (T ω + 17)) P := (hTi.add (integrable_const _)).const_mul _
-    have hS : Integrable (fun ω => 16 / e * ∑ k ∈ s, ∫ σ, mag ω σ k ^ 6 ∂G ω) P :=
-      (integrable_finsetSum s fun k _ => hi6 k).const_mul _
-    calc _ ≤ ∫ ω, (e * (T ω + 17) + 16 / e * ∑ k ∈ s, ∫ σ, mag ω σ k ^ 6 ∂G ω) ∂P :=
-          integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun σ =>
-            Finset.sum_nonneg fun k _ => by positivity) (hA.add hS) (ae_of_all _ hin)
-      _ = e * (∫ ω, T ω ∂P + 17) +
-          16 / e * ∑ k ∈ s, ∫ ω, ∫ σ, mag ω σ k ^ 6 ∂G ω ∂P := by
-          rw [integral_add hA hS, integral_const_mul, integral_const_mul,
-            integral_add hTi (integrable_const _), integral_const,
-            integral_finsetSum _ fun k _ => hi6 k]
-          simp
+    calc _ ≤ e * (∫ ω, T ω ∂P + 17) + 16 / e * ∑ k ∈ s, ∫ ω, ∫ σ, mag ω σ k ^ 6 ∂G ω ∂P :=
+          integral_integral_le_mul_add_mul_sum hTi
+            (fun k => hIG fun a σ => hopfieldMagnetization (fun i l => a (i, l)) σ k ^ 6)
+            (fun ω σ => Finset.sum_nonneg fun k _ => by positivity) hpt4
       _ ≤ e * (32 + 17) + 16 / e * (B * e ^ 2) := by gcongr
       _ = (49 + 16 * B) * e := by field_simp; ring
       _ ≤ _ := by
@@ -321,22 +347,8 @@ theorem exists_const_integral_cavityOverlap_sub_le :
           linarith
   · -- (v)
     have hpar := hopfieldGibbs_overlap_parameters_le k₀ hpiv hmeas β h s
-    dsimp only at hpar
     obtain ⟨hr0, hrρ, -⟩ := hpar
-    refine ⟨hr0, hrρ, ?_, ?_⟩
-    · have hin : ∀ ω, ∫ σ, ∑ j ∈ s, mag ω σ j ^ 2 ∂G ω ≤ T ω := fun ω =>
-        (integral_mono_of_nonneg (ae_of_all _ fun σ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
-          (integrable_const _) (ae_of_all _ (hT ω))).trans
-          (by rw [integral_const, probReal_univ, one_smul])
-      calc ρ ≤ ∫ ω, T ω ∂P := integral_mono_of_nonneg (ae_of_all _ fun ω =>
-            integral_nonneg fun σ => Finset.sum_nonneg fun _ _ => sq_nonneg _) hTi
-            (ae_of_all _ hin)
-        _ ≤ 32 := hET
-        _ ≤ 50 + c + 16 * B := by linarith
-    · refine (abs_integral_le_integral_abs).trans ?_
-      refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const 1)
-        (ae_of_all _ fun ω => (abs_integral_le_integral_abs).trans ?_)).trans (by simp)
-      exact (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const 1)
-        (ae_of_all _ fun σ => abs_hopfieldMagnetization_apply_le_one _ σ k₀)).trans (by simp)
+    exact ⟨hr0, hrρ, ((hopfieldMeanNoiseSq_le_integral_iSup ζ β _ k₀ hTi).trans hET).trans
+      (by linarith), abs_hopfieldMeanMagnetization_le_one ζ β _ k₀⟩
 
 end SpinGlasses

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Estimates for the positive root of `m = tanh (β m + h)`
@@ -31,20 +32,8 @@ namespace Real
 
 /-- `1 - tanh² y = cosh⁻² y ≤ 4 exp (-2 y)`, for every real `y`. -/
 theorem one_sub_tanh_sq_le_four_mul_exp_neg (y : ℝ) :
-    1 - Real.tanh y ^ 2 ≤ 4 * Real.exp (-(2 * y)) := by
-  rw [Real.one_sub_tanh_sq, one_div, ← inv_pow]
-  have hc : Real.exp y / 2 ≤ Real.cosh y := by
-    rw [Real.cosh_eq]
-    have := (Real.exp_pos (-y)).le
-    linarith
-  have hpos : 0 < Real.exp y / 2 := by positivity
-  have h1 : (Real.cosh y)⁻¹ ≤ (Real.exp y / 2)⁻¹ := inv_anti₀ hpos hc
-  have h2 : (Real.exp y / 2)⁻¹ = 2 * Real.exp (-y) := by
-    rw [Real.exp_neg]; field_simp
-  calc ((Real.cosh y)⁻¹) ^ 2 ≤ (2 * Real.exp (-y)) ^ 2 := by
-        rw [← h2]; exact pow_le_pow_left₀ (inv_nonneg.2 (Real.cosh_pos y).le) h1 2
-    _ = 4 * Real.exp (-(2 * y)) := by
-        rw [mul_pow, ← Real.exp_natCast_mul]; norm_num
+    1 - Real.tanh y ^ 2 ≤ 4 * Real.exp (-(2 * y)) :=
+  (one_sub_tanh_sq_le y).trans (by gcongr; exact le_abs_self y)
 
 /-- **Monotonicity of the positive root in `(β, h)` (4.39).** If `m` and `m'` are positive roots
 of `m = tanh (β m + h)` and `m' = tanh (β' m' + h')` with `β ≤ β'` and `0 ≤ h ≤ h'`, then

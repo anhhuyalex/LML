@@ -591,12 +591,12 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field_eq {R :
         cavityFieldDeriv J t q ψ p.1 p.2 x k := rfl
   dsimp only
   rw [e1, e2, integral_finsetSum _ fun k _ => integrable_finsetSum _ fun r _ =>
-      (integrable_comp_eval (i := r) (hcfd k)).bdd_mul_of_abs_le (hF'm k r).aestronglyMeasurable
+      (integrable_comp_eval (i := r) (hcfd k)).bdd_mul (hF'm k r).aestronglyMeasurable
         (ae_of_all _ fun σ => hΦ.abs_partial_le k r _ _),
     replicaDiff_finset_sum _ _ hFm.aestronglyMeasurable (fun σ => hΦ.abs_le _ _) J
       (fun k x => V' k (cavityFieldVecBg J t q φ ψ p.1 p.2 x) *
         cavityFieldDeriv J t q ψ p.1 p.2 x k)
-      fun k _ => (hcfd k).bdd_mul_of_abs_le
+      fun k _ => (hcfd k).bdd_mul
         ((hV.measurable_partial k).comp hYs).aestronglyMeasurable
         (ae_of_all _ fun x => hV.abs_partial_le k _), ← Finset.sum_add_distrib]
 

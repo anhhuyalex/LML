@@ -82,23 +82,38 @@ theorem skCavityPathMean_zero_choice_sum (N m n : ℕ) (β q h : ℝ)
       i ∈ (univ : Finset (Fin (2 * m))).biUnion
         (fun v => {(pairMap v).1, (pairMap v).2}) →
       fhat (Function.update ε i t) = fhat ε) :
-    let G := fun c => skCavityPathMean N (skCavityIterReplicaCount m n) β q h 0 (fun σ =>
+    ∑ c, skCavityChoiceWeight m n c * skCavityPathMean N
+      (skCavityIterReplicaCount m n) β q h 0 (fun σ =>
       F c (fun r i => σ r i.castSucc) *
         (∏ v : Fin (2 * m), ((σ (pairMap v).1 (Fin.last N) : ℝ) -
           (σ (pairMap v).2 (Fin.last N) : ℝ))) *
         (∏ r : Fin m,
           (σ (skCavityChoiceEndpoints m n c r).1 (Fin.last N) : ℝ) *
           (σ (skCavityChoiceEndpoints m n c r).2 (Fin.last N) : ℝ)) *
-        fhat (fun r => σ r (Fin.last N)))
-    ∑ c, skCavityChoiceWeight m n c * G c =
-      ∑ p : Fin m → FinPairs n, G (skCavityOldChoices m n p) := by
-  intro G
+        fhat (fun r => σ r (Fin.last N))) =
+      ∑ p : Fin m → FinPairs n,
+        skCavityPathMean N (skCavityIterReplicaCount m n) β q h 0 (fun σ =>
+        F (skCavityOldChoices m n p) (fun r i => σ r i.castSucc) *
+          (∏ v : Fin (2 * m), ((σ (pairMap v).1 (Fin.last N) : ℝ) -
+            (σ (pairMap v).2 (Fin.last N) : ℝ))) *
+          (∏ r : Fin m,
+            (σ (skCavityChoiceEndpoints m n (skCavityOldChoices m n p) r).1 (Fin.last N) : ℝ) *
+            (σ (skCavityChoiceEndpoints m n (skCavityOldChoices m n p) r).2 (Fin.last N) : ℝ)) *
+          fhat (fun r => σ r (Fin.last N))) := by
+  let G := fun c => skCavityPathMean N (skCavityIterReplicaCount m n) β q h 0 (fun σ =>
+    F c (fun r i => σ r i.castSucc) *
+      (∏ v : Fin (2 * m), ((σ (pairMap v).1 (Fin.last N) : ℝ) -
+        (σ (pairMap v).2 (Fin.last N) : ℝ))) *
+      (∏ r : Fin m,
+        (σ (skCavityChoiceEndpoints m n c r).1 (Fin.last N) : ℝ) *
+        (σ (skCavityChoiceEndpoints m n c r).2 (Fin.last N) : ℝ)) *
+      fhat (fun r => σ r (Fin.last N)))
   have hs (c) (hc : G c ≠ 0) :=
     skCavityPathMean_zero_choice_support N m n β q h pairMap hdisj hold c (F c) fhat hfhat hc
   calc
     _ = ∑ c, G c := by
-      apply sum_congr rfl
-      intro c _
+      refine sum_congr rfl fun c _ => ?_
+      change skCavityChoiceWeight m n c * G c = G c
       by_cases hc : G c = 0
       · simp only [hc, mul_zero]
       · rw [skCavityChoiceWeight_eq_one_of_old m n c (hs c hc), one_mul]
@@ -220,7 +235,7 @@ theorem skCavityPathMean_zero_old_pairs_sum_fibers (N m n : ℕ) (β q h : ℝ)
       i ∈ (univ : Finset (Fin (2 * m))).biUnion
         (fun v => {(pairMap v).1, (pairMap v).2}) →
       fhat (Function.update ε i t) = fhat ε) :
-    let A := fun p : Fin m → FinPairs n => skCavityPathMean N n β q h 0 (fun σ =>
+    (∑ p : Fin m → FinPairs n, skCavityPathMean N n β q h 0 (fun σ =>
       F (fun r i => σ r i.castSucc) *
         (∏ v : Fin (2 * m), ((σ (pairMap v).1 (Fin.last N) : ℝ) -
           (σ (pairMap v).2 (Fin.last N) : ℝ))) *
@@ -228,14 +243,30 @@ theorem skCavityPathMean_zero_old_pairs_sum_fibers (N m n : ℕ) (β q h : ℝ)
           (σ (p r).val.2 (Fin.last N) : ℝ)) * fhat (fun r => σ r (Fin.last N)) *
         ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
           (∑ i : Fin N, (σ (p r).val.1 i.castSucc : ℝ) *
-            (σ (p r).val.2 i.castSucc : ℝ)) - q))
-    (∑ p, A p) =
+            (σ (p r).val.2 i.castSucc : ℝ)) - q))) =
       ∑ Pe : (Σ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
           Fin m ≃ P.val.parts),
-        ∑ p with (∀ i v, v ∈ (Pe.2 i).val ↔
+        ∑ p : Fin m → FinPairs n with (∀ i v, v ∈ (Pe.2 i).val ↔
           (p i).val.1 ∈ ({(pairMap v).1, (pairMap v).2} : Finset (Fin n)) ∨
-          (p i).val.2 ∈ ({(pairMap v).1, (pairMap v).2} : Finset (Fin n))), A p := by
-  intro A
+          (p i).val.2 ∈ ({(pairMap v).1, (pairMap v).2} : Finset (Fin n))),
+          skCavityPathMean N n β q h 0 (fun σ =>
+          F (fun r i => σ r i.castSucc) *
+            (∏ v : Fin (2 * m), ((σ (pairMap v).1 (Fin.last N) : ℝ) -
+              (σ (pairMap v).2 (Fin.last N) : ℝ))) *
+            (∏ r : Fin m, (σ (p r).val.1 (Fin.last N) : ℝ) *
+              (σ (p r).val.2 (Fin.last N) : ℝ)) * fhat (fun r => σ r (Fin.last N)) *
+            ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
+              (∑ i : Fin N, (σ (p r).val.1 i.castSucc : ℝ) *
+                (σ (p r).val.2 i.castSucc : ℝ)) - q)) := by
+  let A := fun p : Fin m → FinPairs n => skCavityPathMean N n β q h 0 (fun σ =>
+    F (fun r i => σ r i.castSucc) *
+      (∏ v : Fin (2 * m), ((σ (pairMap v).1 (Fin.last N) : ℝ) -
+        (σ (pairMap v).2 (Fin.last N) : ℝ))) *
+      (∏ r : Fin m, (σ (p r).val.1 (Fin.last N) : ℝ) *
+        (σ (p r).val.2 (Fin.last N) : ℝ)) * fhat (fun r => σ r (Fin.last N)) *
+      ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
+        (∑ i : Fin N, (σ (p r).val.1 i.castSucc : ℝ) *
+          (σ (p r).val.2 i.castSucc : ℝ)) - q))
   apply sum_eq_sum_filter_of_existsUnique
   intro p _ hp
   let Fp : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => F ρ *
@@ -252,6 +283,7 @@ theorem skCavityPathMean_zero_old_pairs_sum_fibers (N m n : ℕ) (β q h : ℝ)
     funext σ
     dsimp only [Fp]
     ring
+  change A p ≠ 0 at hp
   rw [he] at hp
   simpa only [mem_univ, true_and] using skCavityPathMean_zero_critical_pairing N m n β q h
     pairMap hdisj (fun r => (p r).val) Fp fhat hfhat hp

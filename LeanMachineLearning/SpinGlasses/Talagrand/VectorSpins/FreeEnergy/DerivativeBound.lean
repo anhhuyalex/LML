@@ -27,14 +27,12 @@ variable {α : Type*} [MeasurableSpace α]
 theorem abs_sum_mul_le_sq_div_add {ι : Type*} [Fintype ι] (r a : ι → ℝ) {d s : ℝ}
     (hd : 0 ≤ d) (hs : 0 < s) (hr : ∑ i, r i ^ 2 ≤ d ^ 2) :
     |∑ i, r i * a i| ≤ d * ((∑ i, a i ^ 2) / s + s) / 2 := by
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset ι) r a
   set W := ∑ i, a i ^ 2 with hW
   have hW0 : 0 ≤ W := Finset.sum_nonneg fun i _ => sq_nonneg _
-  have h1 : (∑ i, r i * a i) ^ 2 ≤ d ^ 2 * W := hcs.trans
-    (mul_le_mul_of_nonneg_right hr hW0)
   have h2 : |∑ i, r i * a i| ≤ d * Real.sqrt W := by
-    rw [← Real.sqrt_sq_eq_abs, ← Real.sqrt_sq hd, ← Real.sqrt_mul (sq_nonneg d)]
-    exact Real.sqrt_le_sqrt h1
+    have h := Real.abs_dotProduct_le_sqrt_mul_of_dotProduct_self_le (x := r) (d := d ^ 2)
+      (by simpa only [dotProduct, sq] using hr) a
+    simpa only [Real.sqrt_sq hd, dotProduct, ← sq] using h
   have h3 : Real.sqrt W ≤ (W / s + s) / 2 := by
     have : Real.sqrt W * Real.sqrt W = W := Real.mul_self_sqrt hW0
     rw [div_add' _ _ _ hs.ne', div_div, le_div_iff₀ (by positivity)]

@@ -6,14 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 
 /-!
 # Higher-order cavity errors (Talagrand, Section 1.10)
 
 A truncated centered overlap contributes one inverse square root of the system size.
-We use the uniform high-temperature moments of Section 1.7, the exact last-spin split,
+We use the uniform overlap moments of a uniformly replica symmetric set, the exact last-spin split,
 and the existing cavity Taylor estimates of Section 1.8. All constants are chosen before
 `N`; the number of sites is `N + 1`, including when `N = 0`.
 -/
@@ -27,10 +27,10 @@ namespace SpinGlasses
 
 /-- **Eq. (1.296), even powers.** Truncating the last site preserves the uniform moment
 scale, for any two distinct replicas in any finite replica type. -/
-theorem sk_cavity_dev_even_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (r : ℕ) :
+theorem sk_cavity_dev_even_moment_le
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) (r : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) {R : Type*} [Fintype R] (x y : R), x ≠ y →
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) {R : Type*} [Fintype R] (x y : R), x ≠ y →
       ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ,
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ y i.castSucc : ℝ)) - q) ^ (2 * r)
@@ -40,9 +40,9 @@ theorem sk_cavity_dev_even_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
         K / ((N : ℝ) + 1) ^ r := by
-  obtain ⟨K, hK0, hK⟩ := sk_dev_moment_le β₀ hβ₀ r
+  obtain ⟨K, hK0, hK⟩ := hΘ.exists_moment_le r
   refine ⟨2 ^ (2 * r - 1) * (K + 1), by positivity, ?_⟩
-  intro β h q hfix hb N R _ x y hxy
+  intro β h q hx N R _ x y hxy
   let E := fun (g : FinPairs (N + 1) → ℝ) (a : Fin (N + 1) → ℤˣ) =>
     (Real.sqrt (N + 1))⁻¹ * β *
       (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
@@ -75,7 +75,7 @@ theorem sk_cavity_dev_even_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤
       K / ((N : ℝ) + 1) ^ r := by
     simp_rw [integral_pi_count_tilted_pair hxy (E _) (fun a b => D a b ^ (2 * r))]
-    exact hK β h q hfix hb N
+    exact hK β h q hx N
   have hint (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
       Integrable (fun g : FinPairs (N + 1) → ℝ =>
         ∫ σ : R → Fin (N + 1) → ℤˣ, F σ
@@ -111,11 +111,11 @@ theorem sk_cavity_dev_even_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
     _ = _ := by ring
 
 /-- A change of centering by `L / (N+1)` preserves the even-moment scale. -/
-theorem sk_cavity_dev_even_moment_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ)
+theorem sk_cavity_dev_even_moment_shift_le
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) (k : ℕ)
     (L : ℝ) (hL : 0 ≤ L) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (x y : Fin n), x ≠ y →
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (x y : Fin n), x ≠ y →
       |q - q'| ≤ L / ((N : ℝ) + 1) →
       ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
@@ -126,9 +126,9 @@ theorem sk_cavity_dev_even_moment_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
         K / ((N : ℝ) + 1) ^ k := by
-  obtain ⟨C, hC, hbound⟩ := sk_cavity_dev_even_moment_le β₀ hβ₀ k
+  obtain ⟨C, hC, hbound⟩ := sk_cavity_dev_even_moment_le hΘ k
   refine ⟨(2 : ℝ) ^ (2 * k - 1) * (C + L ^ (2 * k)), by positivity, ?_⟩
-  intro β h q q' hfix hb N n x y hxy hshift
+  intro β h q q' hx N n x y hxy hshift
   let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
     ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
@@ -147,7 +147,7 @@ theorem sk_cavity_dev_even_moment_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     sk_replica_avg_mono N n β h ν (fun _ => rfl)
   have hE1 : E (fun _ => 1) = 1 := sk_replica_avg_const N n β h ν (fun _ => rfl) 1
   have hf : E (fun σ => f σ ^ (2 * k)) ≤ C / ((N : ℝ) + 1) ^ k :=
-    hbound β h q hfix hb N x y hxy
+    hbound β h q hx N x y hxy
   have ht := positive_linear_even_moment_add_le E hm hE1 f k ((N : ℝ) + 1) C L (q - q')
     (by exact le_add_of_nonneg_left (Nat.cast_nonneg N)) hL hf hshift
   convert ht using 1
@@ -161,11 +161,11 @@ theorem sk_cavity_dev_even_moment_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
 
 /-- The squared product estimate is stable when the common centering shifts by
 at most `L / (N+1)`. Pairs may share indices; only the endpoints in each pair differ. -/
-theorem sk_cavity_prod_sq_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ)
+theorem sk_cavity_prod_sq_shift_le
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) (k : ℕ)
     (M L : ℝ) (hL : 0 ≤ L) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (x y : Fin k → Fin n),
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (x y : Fin k → Fin n),
       (∀ j, x j ≠ y j) → |q - q'| ≤ L / ((N : ℝ) + 1) → ∀ W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ,
       (∀ σ, |W σ| ≤ M) →
       ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
@@ -180,16 +180,16 @@ theorem sk_cavity_prod_sq_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k
         K / ((N : ℝ) + 1) ^ k := by
   by_cases hk : k = 0
   · subst k
-    refine ⟨M ^ 2 + 1, by positivity, fun β h q q' _ _ N n x y _ _ W hW => ?_⟩
+    refine ⟨M ^ 2 + 1, by positivity, fun β h q q' _ N n x y _ _ W hW => ?_⟩
     simp only [Fin.prod_univ_zero, mul_one, pow_zero, div_one]
     have hpt (σ : Fin n → Fin (N + 1) → ℤˣ) : W σ ^ 2 ≤ M ^ 2 + 1 := by
       have := pow_le_pow_left₀ (abs_nonneg _) (hW σ) 2
       rw [sq_abs] at this
       linarith
     exact (integral_integral_sk_replica_mono N n β h hpt).trans_eq (by simp)
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_dev_even_moment_shift_le β₀ hβ₀ k L hL
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_dev_even_moment_shift_le hΘ k L hL
   refine ⟨M ^ 2 * k * C + 1, by positivity, ?_⟩
-  intro β h q q' hfix hb N n x y hxy hshift W hW
+  intro β h q q' hx N n x y hxy hshift W hW
   let D : Fin k → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun j σ =>
     (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ (x j) i.castSucc : ℝ)) ⬝ᵥ
       fun i : Fin N => (σ (y j) i.castSucc : ℝ)) - q'
@@ -223,7 +223,7 @@ theorem sk_cavity_prod_sq_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k
         (fun _ => rfl) Finset.univ (fun _ : Fin k => 1) (fun j σ => D j σ ^ (2 * k))
     _ ≤ M ^ 2 * ∑ _j : Fin k, C / ((N : ℝ) + 1) ^ k := by
       apply mul_le_mul_of_nonneg_left _ (sq_nonneg _)
-      exact Finset.sum_le_sum fun j _ => hC β h q q' hfix hb N n (x j) (y j) (hxy j) hshift
+      exact Finset.sum_le_sum fun j _ => hC β h q q' hx N n (x j) (y j) (hxy j) hshift
     _ ≤ (M ^ 2 * k * C + 1) / ((N : ℝ) + 1) ^ k := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       rw [show M ^ 2 * ((k : ℝ) * (C / ((N : ℝ) + 1) ^ k)) =
@@ -234,11 +234,10 @@ theorem sk_cavity_prod_sq_shift_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k
 /-- **Eq. (1.297), squared form.** A bounded factor times a product of `k` truncated
 centered overlaps has second moment at most `K / (N+1)^k`. Replica pairs may repeat and
 share indices; only the two indices within each pair must be distinct. -/
-theorem sk_cavity_prod_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ)
+theorem sk_cavity_prod_sq_le {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) (k : ℕ)
     (M : ℝ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (x y : Fin k → Fin n),
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (x y : Fin k → Fin n),
       (∀ j, x j ≠ y j) → ∀ W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ,
       (∀ σ, |W σ| ≤ M) →
       ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
@@ -251,19 +250,19 @@ theorem sk_cavity_prod_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k : ℕ
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
         K / ((N : ℝ) + 1) ^ k := by
-  obtain ⟨K, hK, hbound⟩ := sk_cavity_prod_sq_shift_le β₀ hβ₀ k M 0 (le_refl 0)
+  obtain ⟨K, hK, hbound⟩ := sk_cavity_prod_sq_shift_le hΘ k M 0 (le_refl 0)
   refine ⟨K, hK, ?_⟩
-  intro β h q hfix hb N n x y hxy W hW
-  exact hbound β h q q hfix hb N n x y hxy (by simp) W hW
+  intro β h q hx N n x y hxy W hW
+  exact hbound β h q q hx N n x y hxy (by simp) W hW
 
 /-- **Uniform Eqs. (1.298)--(1.299) from an observable's second-moment bound.**
 Choose the constant before the temperature, field, fixed point, size and observable.
-The temperature ranges over `β² ≤ β₀²`, with `4 β₀² < 1`. -/
-theorem sk_cavity_expansion_of_sq_le_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+The parameters range over a uniformly replica symmetric set. -/
+theorem sk_cavity_expansion_of_sq_le_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n k : ℕ) (H : ℝ) (hH : 0 ≤ H) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
     (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ^ 2
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
         (Real.sqrt (N + 1))⁻¹ * β *
@@ -303,11 +302,13 @@ theorem sk_cavity_expansion_of_sq_le_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨A, hA0, hA⟩ := sk_dev_moment_le β₀ hβ₀ 1
-  obtain ⟨B₄, hB₄0, hB₄⟩ := sk_dev_moment_le β₀ hβ₀ 2
-  let c₁ := 2 * (n : ℝ) ^ 2 * β₀ ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β₀ ^ 2)
-  let c₂ := 4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β₀ ^ 4 *
-    Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β₀ ^ 2)
+  obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
+  have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
+  obtain ⟨A, hA0, hA⟩ := hΘ.exists_moment_le 1
+  obtain ⟨B₄, hB₄0, hB₄⟩ := hΘ.exists_moment_le 2
+  let c₁ := 2 * (n : ℝ) ^ 2 * A₀ * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * A₀)
+  let c₂ := 4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * A₀ ^ 2 *
+    Real.exp (4 * ((n : ℝ) + 4) ^ 2 * A₀)
   let C₁ := c₁ * Real.sqrt H * Real.sqrt A
   let C₂ := c₂ * Real.sqrt H * Real.sqrt B₄
   have hc₁ : 0 ≤ c₁ := by positivity
@@ -315,23 +316,25 @@ theorem sk_cavity_expansion_of_sq_le_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
   have hC₁ : 0 ≤ C₁ := by positivity
   have hC₂ : 0 ≤ C₂ := by positivity
   refine ⟨C₁ + C₂ + 1, by positivity, ?_⟩
-  intro β h q hfix hβle N f hf B E Esk J
+  intro β h q hx N f hf B E Esk J
+  have hfix := hΘ.fixedPoint hx
   have hs (a : ℝ) (ha : 0 ≤ a) (j : ℕ) :
       Real.sqrt (a / ((N : ℝ) + 1) ^ j) =
         Real.sqrt a / Real.sqrt ((N : ℝ) + 1) ^ j := by
     rw [Real.sqrt_div ha, Real.sqrt_pow_nat (by positivity)]
   have hp := Real.sqrt_le_sqrt hf
   rw [hs H hH k] at hp
-  have ha := Real.sqrt_le_sqrt (hA β h q hfix hβle N)
+  have ha := Real.sqrt_le_sqrt (hA β h q hx N)
   rw [hs A hA0.le 1] at ha
-  have hb := Real.sqrt_le_sqrt (hB₄ β h q hfix hβle N)
+  have hb := Real.sqrt_le_sqrt (hB₄ β h q hx N)
   rw [hs B₄ hB₄0.le 2] at hb
   have h₁ := sk_cavity_nu_sub_nu_zero_le N n β q h (fixedPoint_mem_Icc hfix)
     f Real.HolderConjugate.two_two
   simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at h₁
   have h₂ := sk_cavity_nu_sub_nu_zero_sub_deriv_le_two N n β q h
     (fixedPoint_mem_Icc hfix) f
-  have hβ4 : β ^ 4 ≤ β₀ ^ 4 := by
+  have hβle : β ^ 2 ≤ A₀ := (hbd hx).1
+  have hβ4 : β ^ 4 ≤ A₀ ^ 2 := by
     simpa only [← pow_mul] using pow_le_pow_left₀ (sq_nonneg β) hβle 2
   have hb₁ : 2 * (n : ℝ) ^ 2 * β ^ 2 *
       Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) ≤ c₁ := by
@@ -370,64 +373,14 @@ theorem sk_cavity_expansion_of_sq_le_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
       _ ≤ (C₁ + C₂ + 1) / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) :=
         div_le_div_of_nonneg_right (by linarith) (by positivity)
 
-/-- **Eqs. (1.298)--(1.299) from an observable's second-moment bound.** The constant
-is chosen before the size and the observable. This separates the analytic Taylor estimate
-from the representation used to prove the observable's moment scale. -/
-theorem sk_cavity_expansion_of_sq_le (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (n k : ℕ) (H : ℝ) (hH : 0 ≤ H) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (N : ℕ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
-    (∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ^ 2
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-        (Real.sqrt (N + 1))⁻¹ * β *
-          (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤
-        H / ((N : ℝ) + 1) ^ k →
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let J : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) ∧
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f (fun r => τ (some (some r))) *
-            ((∑ p : Fin n × Fin n with p.1 < p.2,
-                J (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, J (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * J (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_expansion_of_sq_le_uniform β hβ n k H hH
-  exact ⟨C, hC0, hC β h q hfix le_rfl⟩
-
 /-- **Eqs. (1.298)--(1.299) for products of truncated centered overlaps.** The bounded
 factor may depend on every spin, including the last. The same positive constant works for
 both errors and is chosen before the system size, replica pairs and bounded factor.
 The derivative is the actual decoupled cavity derivative with its signed replica sum. -/
-theorem sk_cavity_prod_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_prod_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n k : ℕ) (M : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (x y : Fin k → Fin n), (∀ j, x j ≠ y j) →
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) (x y : Fin k → Fin n), (∀ j, x j ≠ y j) →
     ∀ W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, |W σ| ≤ M) →
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
     let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
@@ -465,65 +418,19 @@ theorem sk_cavity_prod_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨H, hH0, hH⟩ := sk_cavity_prod_sq_le β₀ hβ₀ k M
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_expansion_of_sq_le_uniform β₀ hβ₀ n k H hH0.le
+  obtain ⟨H, hH0, hH⟩ := sk_cavity_prod_sq_le hΘ k M
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_expansion_of_sq_le_uniform hΘ n k H hH0.le
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N x y hxy W hW B E Esk J f
-  exact hC β h q hfix hb N f (hH β h q hfix hb N n x y hxy W hW)
-
-/-- **Eqs. (1.298)--(1.299) with fixed model parameters.** A specialization of the
-uniform product estimate; its constant still precedes the size and bounded observable. -/
-theorem sk_cavity_prod_expansion (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (n k : ℕ) (M : ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (N : ℕ) (x y : Fin k → Fin n), (∀ j, x j ≠ y j) →
-    ∀ W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, |W σ| ≤ M) →
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let J : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
-    let f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-      W σ * ∏ j : Fin k, ((N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin N => (σ (x j) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (y j) i.castSucc : ℝ)) - q)
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) ∧
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f (fun r => τ (some (some r))) *
-            ((∑ p : Fin n × Fin n with p.1 < p.2,
-                J (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, J (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * J (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_expansion_uniform β hβ n k M
-  exact ⟨C, hC0, hC β h q hfix le_rfl⟩
+  intro β h q hx N x y hxy W hW B E Esk J f
+  exact hC β h q hx N f (hH β h q hx N n x y hxy W hW)
 
 /-- **Eq. (1.298) evaluated on the old spins.** The old system retains the coefficient
 `β / sqrt (N+1)`, exactly as at the decoupled endpoint; there is no change of temperature. -/
-theorem sk_cavity_prod_old_spin_compare_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_prod_old_spin_compare_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n k : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (x y : Fin k → Fin n), (∀ j, x j ≠ y j) →
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) (x y : Fin k → Fin n), (∀ j, x j ≠ y j) →
     let F : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : Fin k,
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (x j) i : ℝ)) ⬝ᵥ
         fun i : Fin N => (ρ (y j) i : ℝ)) - q)
@@ -541,41 +448,15 @@ theorem sk_cavity_prod_old_spin_compare_uniform (β₀ : ℝ) (hβ₀ : 4 * β�
             h * ∑ i : Fin N, (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_expansion_uniform β₀ hβ₀ n k 1
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_expansion_uniform hΘ n k 1
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N x y hxy F
-  have ht := (hC β h q hfix hb N x y hxy (fun _ => 1) (fun _ => by norm_num)).1
+  intro β h q hx N x y hxy F
+  have ht := (hC β h q hx N x y hxy (fun _ => 1) (fun _ => by norm_num)).1
   have h0 := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset (Fin n)) F
   simp only [one_mul] at ht
   simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
     probReal_univ, one_smul, one_mul] at h0
   rw [h0] at ht
   exact ht
-
-/-- **The old-spin comparison with fixed model parameters.** Both systems retain
-normalization `N+1`; this specializes the uniform estimate. -/
-theorem sk_cavity_prod_old_spin_compare (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (n k : ℕ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (N : ℕ) (x y : Fin k → Fin n), (∀ j, x j ≠ y j) →
-    let F : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : Fin k,
-      ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (x j) i : ℝ)) ⬝ᵥ
-        fun i : Fin N => (ρ (y j) i : ℝ)) - q)
-    |(∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-        F (fun r i => σ r i.castSucc)
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-            h * ∑ i : Fin (N + 1), (a i : ℝ))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ, F ρ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin N → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs N, g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-            h * ∑ i : Fin N, (a i : ℝ))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_old_spin_compare_uniform β hβ n k
-  exact ⟨C, hC0, hC β h q hfix le_rfl⟩
 
 end SpinGlasses

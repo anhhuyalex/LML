@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Algebra.Order.Field
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 
 /-!
 # Regularizing the common denominator of a product of ratios
@@ -91,11 +92,9 @@ theorem integral_pos_and_abs_integral_le {X J : Type*} [MeasurableSpace X] {μ :
       cases j with
       | none => rw [abs_of_pos (hpos x)]; exact hC x
       | some j => exact (hle j x).trans (hC x))
-  refine ⟨(integral_pos_iff_support_of_nonneg (fun x => (hpos x).le) (hint none)).2 ?_,
+  exact ⟨integral_pos_of_ae_pos (ae_of_all _ hpos) (hint none),
     fun j => abs_integral_le_integral_abs.trans
       (integral_mono (hint (some j)).abs (hint none) (hle j))⟩
-  rw [Function.support_eq_univ (fun x => (hpos x).ne'), measure_univ]
-  exact one_pos
 
 /-- **Product of regularized ratios, integrated.** For a probability measure and measurable
 `y : Option J → Ω → ℝ` with `0 < y_∅` and `|y_j| ≤ y_∅`,

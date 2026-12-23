@@ -32,6 +32,7 @@ inequality `(∫⁻ ‖D‖) ^ p ≤ ∫⁻ ‖D‖ ^ p`.
   implies convergence in measure.
 * `MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance`: convergence of the means and
   variances tending to `0` imply convergence in mean square.
+* `MeasureTheory.eq_of_tendsto_integral_norm_sub`: limits in mean are unique.
 -/
 
 @[expose] public section
@@ -138,7 +139,20 @@ theorem tendsto_integral_sq_sub_of_tendsto_variance {D : ∀ i, Ω i → ℝ} {c
   simp only [sub_self, zero_pow two_ne_zero, add_zero] at h
   refine h.congr' (hD.mono fun i hi => ?_)
   beta_reduce
-  rw [integral_sq_sub_const_eq hi c,
-    ProbabilityTheory.variance_eq_integral hi.aestronglyMeasurable.aemeasurable]
+  rw [ProbabilityTheory.integral_sub_sq_eq_variance_add hi c]
+
+/-- **Limits in mean are unique,** also if the probability spaces vary: if the mean distances of
+`X i` to `p` and to `q` tend to `0`, then `p = q`. -/
+theorem eq_of_tendsto_integral_norm_sub {E : Type*} [NormedAddCommGroup E] [l.NeBot]
+    {X : ∀ i, Ω i → E} (hX : ∀ i, Integrable (X i) (P i)) {p q : E}
+    (hp : Tendsto (fun i => ∫ ω, ‖X i ω - p‖ ∂P i) l (𝓝 0))
+    (hq : Tendsto (fun i => ∫ ω, ‖X i ω - q‖ ∂P i) l (𝓝 0)) : p = q := by
+  refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto' (add_zero (0 : ℝ) ▸ hp.add hq)
+    fun i => ?_))
+  have h := integral_mono (μ := P i) (integrable_const ‖p - q‖)
+    (((hX i).sub (integrable_const p)).norm.add ((hX i).sub (integrable_const q)).norm) fun ω => by
+      simpa [norm_sub_rev p] using norm_sub_le_norm_sub_add_norm_sub p (X i ω) q
+  rwa [integral_const, probReal_univ, one_smul, integral_add' ((hX i).sub (integrable_const p)).norm
+    ((hX i).sub (integrable_const q)).norm] at h
 
 end MeasureTheory

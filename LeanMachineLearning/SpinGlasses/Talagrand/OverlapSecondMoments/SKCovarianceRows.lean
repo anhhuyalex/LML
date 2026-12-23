@@ -1210,14 +1210,16 @@ theorem at_error_bound {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E : ℝ} (hD₁ :
     (hw : w = (b₀ * a + g * b' + R₂) / D₂) :
     |a| ≤ 16 / 3 * E ∧ |b'| ≤ 8 * E ∧ |w| ≤ 20 * E := by
   have hE : 0 ≤ E := (abs_nonneg _).trans hR₀
-  have hρ1 := Matrix.abs_atEigenvectorOne_dot_le hR₀ hR₁ hR₂
-  have hρ2 := Matrix.abs_atEigenvectorTwo_dot_le hR₀ hR₁ hR₂
+  have hρ1 := abs_div_le_mul_of_inv_le (A := 4 / 3) (by norm_num) ((inv_div _ _).trans_le hD₁)
+    (Matrix.abs_atEigenvectorOne_dot_le hR₀ hR₁ hR₂)
+  have hρ2 := abs_div_le_mul_of_inv_le (A := 4 / 3) (by norm_num) ((inv_div _ _).trans_le hD₂)
+    (Matrix.abs_atEigenvectorTwo_dot_le hR₀ hR₁ hR₂)
   have hα' : |a| ≤ 16 / 3 * E := by
-    rw [ha]; exact (abs_div_le_four_thirds hD₁ hρ1).trans (by linarith)
+    rw [ha]; exact hρ1.trans (by linarith)
   have hB' : |b'| ≤ 8 * E := by
     rw [hb]
-    have a1 := abs_le.1 (abs_div_le_four_thirds hD₁ hρ1)
-    have a2 := abs_le.1 (abs_div_le_four_thirds hD₂ hρ2)
+    have a1 := abs_le.1 hρ1
+    have a2 := abs_le.1 hρ2
     rw [abs_le]; constructor <;> linarith
   have hnumW : |b₀ * a + g * b' + R₂| ≤ 43 / 3 * E := by
     have t1 : |b₀ * a| ≤ 1 / 4 * (16 / 3 * E) :=
@@ -1227,7 +1229,9 @@ theorem at_error_bound {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E : ℝ} (hD₁ :
     have a1 := abs_le.1 t1; have a2 := abs_le.1 t2; have a3 := abs_le.1 hR₂
     rw [abs_le]; constructor <;> linarith
   refine ⟨hα', hB', ?_⟩
-  rw [hw]; exact (abs_div_le_four_thirds hD₂ hnumW).trans (by linarith)
+  rw [hw]
+  exact (abs_div_le_mul_of_inv_le (A := 4 / 3) (by norm_num) ((inv_div _ _).trans_le hD₂)
+    hnumW).trans (by linarith)
 
 
 /-- **Exact reconstruction of the covariance system (shared by the high-temperature and the

@@ -53,6 +53,17 @@ theorem skCavityRectTrunc_eq_sum_bool (N n m : ℕ) (q : ℝ)
     skCavityRectTrunc]
   ring
 
+/-- The full rectangle of overlaps of two pairs of replicas is symmetric in the two pairs. -/
+theorem rect_overlap_comm {N n : ℕ} (σ : Fin n → Fin N → ℤˣ) (c : ℝ) (a b : Fin n × Fin n) :
+    c * (∑ i, (σ a.1 i : ℝ) * (σ b.1 i : ℝ)) - c * (∑ i, (σ a.2 i : ℝ) * (σ b.1 i : ℝ)) -
+        c * (∑ i, (σ a.1 i : ℝ) * (σ b.2 i : ℝ)) + c * (∑ i, (σ a.2 i : ℝ) * (σ b.2 i : ℝ)) =
+      c * (∑ i, (σ b.1 i : ℝ) * (σ a.1 i : ℝ)) - c * (∑ i, (σ b.2 i : ℝ) * (σ a.1 i : ℝ)) -
+        c * (∑ i, (σ b.1 i : ℝ) * (σ a.2 i : ℝ)) + c * (∑ i, (σ b.2 i : ℝ) * (σ a.2 i : ℝ)) := by
+  have h (s t : Fin n) : ∑ i, (σ s i : ℝ) * (σ t i : ℝ) = ∑ i, (σ t i : ℝ) * (σ s i : ℝ) :=
+    Finset.sum_congr rfl fun i _ => mul_comm _ _
+  rw [h a.1 b.1, h a.2 b.1, h a.1 b.2, h a.2 b.2]
+  ring
+
 /-- Symmetry of $U_{\{u, v\}}^-$ under swapping $u$ and $v$. -/
 theorem skCavityRectTrunc_comm (N n m : ℕ) (q : ℝ)
     (pairMap : Fin (2 * m) → Fin n × Fin n) (u v : Fin (2 * m))

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The first moment of the number of feasible configurations of the binary perceptron
@@ -84,8 +85,8 @@ theorem measureReal_feasible_configuration_eq (hN : 0 < N) (σ : Fin N → ℤˣ
   rw [measureReal_def, hset, ← Measure.map_apply hmeas (MeasurableSet.univ_pi fun _ =>
     measurableSet_Ici), map_normalized_constraint_fields_eq_pi_gaussianReal hN (fun _ => σ),
     Measure.pi_pi]
-  simp only [gaussianReal_Ici_zero one_ne_zero, Finset.prod_const, Finset.card_univ,
-    Fintype.card_fin]
+  simp only [TauCeti.Probability.gaussianReal_zero_Ici_zero one_ne_zero, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin]
   rw [ENNReal.toReal_pow, one_div, ENNReal.toReal_inv]
   simp
 

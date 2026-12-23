@@ -27,7 +27,6 @@ set on the positive side has at least the mass of its mirror image.
   unimodal law that is moved to the right.
 * `MeasureTheory.Measure.map_add_Iio_lt_map_add_Ioi`: a symmetric law with `0` in its support, moved
   to the right, has different masses on the two sides.
-* `MeasureTheory.measure_Ici_zero_eq_inv_two`: the mass of `[0, ∞)` for a symmetric law.
 -/
 
 @[expose] public section
@@ -129,29 +128,5 @@ theorem Measure.map_add_Iio_lt_map_add_Ioi {μ : Measure ℝ} [IsFiniteMeasure �
         rcases hx with hx | hx
         · linarith [mem_Ioi.1 hx]
         · linarith [hx.1]
-
-/-- **The tails of a symmetric law agree**: a negation-invariant measure on an ordered additive
-group gives `(-∞, -c]` the mass of `[c, ∞)`. -/
-theorem Measure.measure_Iic_neg {G : Type*} [MeasurableSpace G] [AddCommGroup G] [PartialOrder G]
-    [IsOrderedAddMonoid G] [MeasurableNeg G] (μ : Measure G) [μ.IsNegInvariant] (c : G) :
-    μ (Iic (-c)) = μ (Ici c) := by
-  rw [← neg_Ici, Measure.measure_neg]
-
-/-- The real-valued form of `Measure.measure_Iic_neg`. -/
-theorem Measure.measureReal_Iic_neg {G : Type*} [MeasurableSpace G] [AddCommGroup G]
-    [PartialOrder G] [IsOrderedAddMonoid G] [MeasurableNeg G] (μ : Measure G)
-    [μ.IsNegInvariant] (c : G) : μ.real (Iic (-c)) = μ.real (Ici c) := by
-  rw [measureReal_def, measureReal_def, Measure.measure_Iic_neg]
-
-/-- A symmetric law without an atom at `0` gives the mass `1 / 2` to `[0, ∞)`. -/
-theorem measure_Ici_zero_eq_inv_two {μ : Measure ℝ} [IsProbabilityMeasure μ] [μ.IsNegInvariant]
-    (h0 : μ {0} = 0) : μ (Ici 0) = 2⁻¹ := by
-  have h1 : μ (Iio 0) = μ (Ici 0) := by
-    rw [← Ioi_union_left, measure_congr (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 h0)),
-      ← Measure.measure_neg μ (Ioi 0)]
-    simp
-  have h2 := measure_add_measure_compl (μ := μ) (measurableSet_Ici (a := (0 : ℝ)))
-  rw [compl_Ici, h1, ← two_mul, measure_univ] at h2
-  exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm])
 
 end MeasureTheory

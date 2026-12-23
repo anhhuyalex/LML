@@ -59,7 +59,7 @@ theorem exists_abs_sub_sub_shcherbinaTirozziAuxCavity_prod_last_le
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
     let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
     let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(G_full p)) ^ 2 ∂P_full
     δ₀ ≤ ρ - q →
@@ -120,7 +120,7 @@ theorem exists_abs_sub_sub_shcherbinaTirozziAuxCavity_prod_last_le_of_confinemen
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
     let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
     let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(G_full p)) ^ 2 ∂P_full
     let J := shcherbinaTirozziAuxCavityMarked N M κ h r rBar t q ρ u
@@ -175,7 +175,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_mul_overlap_le
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
     let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
     let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(G_full p)) ^ 2 ∂P_full
     let C (σ : R → ℝ^(N + 1)) :=

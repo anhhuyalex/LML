@@ -13,6 +13,8 @@ import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 import LeanMachineLearning.ForMathlib.Topology.UniqueValueConvergence
 import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SymmetricFieldEnergy
 import Mathlib.Analysis.Convex.Continuous
+import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The magnetization of the random field Ising model at zero temperature
@@ -95,7 +97,7 @@ theorem eq_of_isMaxOn_integral_abs_add (hμ : Integrable id μ)
     (hb0 : 0 ≤ b) (ha : IsMaxOn (fun m => -(m ^ 2 / 2) + ∫ h, |h + m| ∂μ) (Ici 0) a)
     (hb : IsMaxOn (fun m => -(m ^ 2 / 2) + ∫ h, |h + m| ∂μ) (Ici 0) b) : a = b := by
   have hs : ∀ m, 0 < m → μ {-m} = 0 := fun m hm =>
-    measure_singleton_eq_zero_of_continuousAt_cdf
+    (Measure.continuousAt_cdf_iff _ _).1
       (((hF.convexOn.subset Iio_subset_Iic_self (convex_Iio 0)).continuousOn
         isOpen_Iio).continuousAt (Iio_mem_nhds (neg_lt_zero.2 hm)))
   have hG : StrictConcaveOn ℝ (Ici 0) fun m => 1 - 2 * cdf μ (-m) - m := by
@@ -175,11 +177,10 @@ theorem exists_tendsto_maximizer_rfim_rs_potential_gaussianReal (Δ : ℝ≥0) :
         simp [abs_of_nonneg hm] at this
         nlinarith [sq_nonneg (m - 1)]
       rw [h1 ha hma, h1 hb hmb]
-    · have : NullSingletonClass (gaussianReal 0 Δ) := nullSingletonClass_gaussianReal hΔ
-      refine eq_of_isMaxOn_integral_abs_add hμ (strictConvexOn_cdf_gaussianReal 0 hΔ) ?_ ha hb
+    · refine eq_of_isMaxOn_integral_abs_add hμ (strictConvexOn_cdf_gaussianReal 0 hΔ) ?_ ha hb
         (hma.of_subset (subset_univ _)) (hmb.of_subset (subset_univ _))
       rw [cdf_eq_real, measureReal_def, ← Measure.measure_neg, show -Iic (0 : ℝ) = Ici 0 by simp,
-        measure_Ici_zero_eq_inv_two (measure_singleton 0)]
+        TauCeti.Probability.gaussianReal_zero_Ici_zero hΔ]
       simp
   obtain ⟨m₀, hm₀, hmax, h⟩ := exists_tendsto_maximizer_rfim_rs_potential hμ huniq
   exact ⟨m₀, hm₀, fun x hx => ⟨fun h1 => huniq x m₀ hx hm₀.1 h1 hmax, fun h1 => h1 ▸ hmax⟩, h⟩

@@ -90,10 +90,10 @@ variable {M T : Type*} [Fintype M] [MeasurableSpace T] (ν : Measure T) [IsProba
 /-- The total count of independent Poisson counts is Poisson. -/
 theorem hasLaw_sum_pi_poissonMeasure :
     HasLaw (fun n : M → ℕ => ∑ C, n C) (poissonMeasure (∑ C, r C))
-      (Measure.pi fun C : M => poissonMeasure (r C)) :=
-  iIndepFun.hasLaw_fun_sum_poissonMeasure (X := fun C (n : M → ℕ) => n C)
-    (iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id)
-    fun C => (measurePreserving_eval (fun C => poissonMeasure (r C)) C).hasLaw
+      (Measure.pi fun C : M => poissonMeasure (r C)) := by
+  simpa using iIndepFun.hasLaw_sum_poissonMeasure (X := fun C (n : M → ℕ) => n C)
+    (s := Finset.univ) (iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id)
+    fun C _ => (measurePreserving_eval (fun C => poissonMeasure (r C)) C).hasLaw
 
 /-- The total count of independent Poisson counts is Poisson, as a change of variables for
 integrals. -/

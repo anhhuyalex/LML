@@ -285,9 +285,8 @@ theorem IsStdGaussianCoord.integral_mul_integral_pi_tilted {Ω α R : Type*} [Me
       |∫ σ, F ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω))| ≤ K :=
     (abs_integral_le_integral_abs).trans ((integral_mono_of_nonneg (ae_of_all _ fun _ =>
       abs_nonneg _) (integrable_const K) (ae_of_all _ fun σ => hFb ω σ)).trans (by simp))
-  refine hP _ _ ((hc.bdd_mul_of_abs_le hI.aestronglyMeasurable
-    (ae_of_all _ fun ω => habs hGb ω)).congr (ae_of_all _ fun ω => mul_comm _ _))
-    (hI'.add (hIGS.sub (hIS.bdd_mul_of_abs_le hI.aestronglyMeasurable
+  refine hP _ _ (hc.mul_bdd hI.aestronglyMeasurable (ae_of_all _ fun ω => habs hGb ω))
+    (hI'.add (hIGS.sub (hIS.bdd_mul hI.aestronglyMeasurable
       (ae_of_all _ fun ω => habs hGb ω)))) fun ω => ?_
   obtain ⟨B, hB⟩ := hEb ω
   have hd := hasDerivAt_integral_pi_tilted_moving (μ := μ) (R := R)
@@ -471,7 +470,7 @@ theorem IsStdGaussianCoord.base_field_eq_fieldSameTerm [DecidableEq R] {μ : Mea
       ∑ r, ∫ σ, c (σ r) * (F' r σ * β (σ r)) ∂(Measure.pi fun _ : R => ν) := by
     refine (integral_finsetSum _ fun r _ => ?_).trans (Finset.sum_congr rfl fun r _ =>
       integral_congr_ae (ae_of_all _ fun σ => by ring))
-    exact ((integrable_comp_eval (μ := fun _ : R => ν) (i := r) hcν).bdd_mul_of_abs_le
+    exact ((integrable_comp_eval (μ := fun _ : R => ν) (i := r) hcν).bdd_mul
       ((hF' r).mul (hβ.comp (measurable_pi_apply r))).aestronglyMeasurable
       (ae_of_all _ fun σ => hmul (hF'b r σ) (hββ _))).congr
       (ae_of_all _ fun σ => by simp only [Pi.mul_apply, Function.comp_apply]; ring)
@@ -960,9 +959,9 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
     have hIb (l : L) : Integrable (fun σ : R → α => ∑ r, F' ω r σ * (β' l (σ r) * d l (σ r)))
         (Measure.pi fun _ => μ.tilted (E ω)) :=
       integrable_finsetSum _ fun r _ => (((integrable_comp_eval (i := r)
-        (μ := fun _ : R => μ.tilted (E ω)) (hdν l)).bdd_mul_of_abs_le
+        (μ := fun _ : R => μ.tilted (E ω)) (hdν l)).bdd_mul
           ((hβ' l).comp (measurable_pi_apply r)).aestronglyMeasurable
-          (ae_of_all _ fun σ => hββ' l (σ r))).bdd_mul_of_abs_le
+          (ae_of_all _ fun σ => hββ' l (σ r))).bdd_mul
         (hF'm r).aestronglyMeasurable (ae_of_all _ fun σ => hF'b ω r σ))
     have e1 : (fun σ : R → α =>
         ∑ r, F' ω r σ * (∑ i, β i (σ r) * c i ω + ∑ l, β' l (σ r) * d l (σ r))) =
@@ -986,8 +985,8 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
         (h₂ := fun a => ∑ l, v₁ ω a * (β' l a * d l a))
         (integrable_finsetSum _ fun i _ => (integrable_of_measurable_bound
           (hv₁m.mul (hβ i)) fun a => hmul (hv₁b ω a) (hββ i a)).const_mul _)
-        (integrable_finsetSum _ fun l _ => ((hdν l).bdd_mul_of_abs_le
-          (hβ' l).aestronglyMeasurable (ae_of_all _ (hββ' l))).bdd_mul_of_abs_le
+        (integrable_finsetSum _ fun l _ => ((hdν l).bdd_mul
+          (hβ' l).aestronglyMeasurable (ae_of_all _ (hββ' l))).bdd_mul
             hv₁m.aestronglyMeasurable (ae_of_all _ (hv₁b ω))),
       replicaDiff_finset_sum _ _ hFm.aestronglyMeasurable (hFb ω) _
         (fun i a => c i ω * (v₁ ω a * β i a)) fun i _ =>
@@ -995,8 +994,8 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
           hmul (hv₁b ω a) (hββ i a)).const_mul _,
       replicaDiff_finset_sum _ _ hFm.aestronglyMeasurable (hFb ω) _
         (fun l a => v₁ ω a * (β' l a * d l a)) fun l _ =>
-        ((hdν l).bdd_mul_of_abs_le (hβ' l).aestronglyMeasurable
-          (ae_of_all _ (hββ' l))).bdd_mul_of_abs_le hv₁m.aestronglyMeasurable
+        ((hdν l).bdd_mul (hβ' l).aestronglyMeasurable
+          (ae_of_all _ (hββ' l))).bdd_mul hv₁m.aestronglyMeasurable
             (ae_of_all _ (hv₁b ω))]
     simp only [integral_const_mul, replicaDiff_const_mul, mul_add, sum_add_distrib]
     ring
@@ -1044,9 +1043,8 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
             β i (σ (some r))) -
           (Fintype.card R : ℝ) * (F ω (fun j => σ (some j)) * v₁ ω (σ none) * β i (σ none)))
       ∂(Measure.pi fun _ => μ.tilted (E ω))) P := by
-    exact ((hc i).bdd_mul_of_abs_le (integrable_integral_pi_tilted hE (by fun_prop)
-      (hGb i)).aestronglyMeasurable (ae_of_all _ fun ω => habs ω (hGb i ω))).congr
-      (ae_of_all _ fun ω => mul_comm _ _)
+    exact (hc i).mul_bdd (integrable_integral_pi_tilted hE (by fun_prop)
+      (hGb i)).aestronglyMeasurable (ae_of_all _ fun ω => habs ω (hGb i ω))
   have hS {w : α → ℝ} (hw : Measurable w) {K : ℝ} (hwb : ∀ a, |w a| ≤ K) :=
     integrable_fieldSameTerm (μ := μ) (P := P) hE hF hF' (fun r => hF'' r r) hv₁ hv₂ hw hFb hF'b
       (fun ω r σ => hF''b ω r r σ) hv₁b hv₂b hwb

@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingDerivatives
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksWeightedBound
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapSharpRate
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityMarked
 
@@ -199,7 +200,7 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_le
       coeff * (K_pow * (A ^ 2 * B_cov)) := hWeighted hMarks_here hCov'
   have hDeriv : iteratedDeriv 2 (J₀ f d) v₀ =
       A⁻¹ ^ 2 * iteratedDeriv 2 (J f d) w₀ := by
-    rw [hlocal.iteratedDeriv_eq 2, iteratedDeriv_comp_mul_left]
+    rw [hlocal.iteratedDeriv_eq 2, TauCeti.iteratedDeriv_comp_mul_left]
     exact smul_eq_mul _ _
   have hA₂ : 0 ≤ A⁻¹ ^ 2 := sq_nonneg _
   have hCancel : A⁻¹ ^ 2 * (A ^ 2 * B_cov) = B_cov := by
@@ -236,7 +237,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
     let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
     let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(G_full p)) ^ 2 ∂P_full
     ∀ {v₀ : ℝ}, v₀ ∈ Icc (0 : ℝ) 1 →
@@ -362,7 +363,7 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_prod_last_le
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
     let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
     let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(G_full p)) ^ 2 ∂P_full
     δ₀ ≤ ρ - q →

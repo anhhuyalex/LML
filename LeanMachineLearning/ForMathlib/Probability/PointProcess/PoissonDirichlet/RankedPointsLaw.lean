@@ -117,7 +117,7 @@ theorem HasLaw.sum_dirac_rankedZetaPoissonLaw (hζ0 : 0 < ζ) (hζ1 : ζ < 1) {u
       poissonProcessLaw_map ENNReal.measurable_ofReal⟩ hM
   have h3 := h2.congr (h.mono fun ω hω => hω.2.2.2.symm)
   have hs : Measurable fun x : ℕ → ℝ≥0∞ => Measure.sum fun n => Measure.dirac (x n) :=
-    Measure.measurable_sum_dirac
+    TauCeti.MeasureTheory.measurable_sum_dirac
   exact ((h1.identDistrib hu).comp hs).hasLaw h3
 
 /-! ### The normalized points -/

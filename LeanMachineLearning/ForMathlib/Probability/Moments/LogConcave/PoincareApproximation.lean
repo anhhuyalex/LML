@@ -188,8 +188,7 @@ private theorem tendsto_integral_slope_sq_of_cutoff_mul
     (fun n => ae_of_all _ (hSqBound n)) (ae_of_all _ hslopeLim)
 
 private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
-    (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {f : E → ℝ} (hf : LocallyLipschitz f)
@@ -220,7 +219,7 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
   have hbound (n : ℕ) : Integrable (fun x => slope(F n, x) ^ 2) G ∧
       Var[F n; G] ≤ (2 * κ)⁻¹ * ∫ x, slope(F n, x) ^ 2 ∂G := by
     obtain ⟨K, hK⟩ := hFn n
-    exact variance_le_integral_limsup_sq_of_midpoint_gap hC hCm hZ hC0 hmid hκ hK
+    exact variance_le_integral_limsup_sq_of_midpoint_gap hC hZ hC0 hmid hκ hK
       (ae_of_all _ (hFM n))
   have hSfin := tendsto_integral_slope_sq_of_cutoff_mul hg hgM
     (hf.limsup_max_sub_div_norm_truncate_le (M : ℝ)) hs (fun n => by
@@ -251,8 +250,7 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
 /-- **Brascamp--Lieb Poincaré inequality** for a locally Lipschitz function with square-integrable
 descending slope (Talagrand, Vol. I, (3.157)). -/
 theorem memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap
-    (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {f : E → ℝ} (hf : LocallyLipschitz f)
@@ -270,7 +268,7 @@ theorem memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap
       fun _ he => he.eq_of_nhds.symm
   let B := (2 * κ)⁻¹ * ∫ x, slope(f, x) ^ 2 ∂G
   have hb (n : ℕ) : evariance (g n) G ≤ ENNReal.ofReal B :=
-    evariance_le_integral_limsup_sq_of_midpoint_gap_truncate hC hCm hZ hC0 hmid hκ hf hs n
+    evariance_le_integral_limsup_sq_of_midpoint_gap_truncate hC hZ hC0 hmid hκ hf hs n
   have h := (evariance_le_liminf_of_ae_tendsto hgm (ae_of_all _ hlim)).trans
     (liminf_le_of_frequently_le' (Eventually.of_forall hb).frequently)
   have hin : MemLp f 2 G :=
@@ -322,8 +320,7 @@ private theorem ae_differentiableAt_of_locallyLipschitz {f : E → ℝ}
 /-- **Brascamp--Lieb Poincaré inequality** in terms of the derivative norm for a locally
 Lipschitz function with square-integrable derivative (Talagrand, Vol. I, (3.157)). -/
 theorem memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_midpoint_gap
-    (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {f : E → ℝ} (hf : LocallyLipschitz f)
@@ -345,15 +342,14 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_mid
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       exact hx)
   obtain ⟨hfL, hv⟩ := memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap
-    hC hCm hZ hC0 hmid hκ hf hs
+    hC hZ hC0 hmid hκ hf hs
   exact ⟨hfL, hv.trans (mul_le_mul_of_nonneg_left
     (integral_mono_ae hs hi hle) (by positivity))⟩
 
 /-- The derivative-norm bound for an everywhere differentiable function whose derivative is
 locally bounded and square integrable. -/
 theorem memLp_and_variance_le_integral_norm_fderiv_sq_of_midpoint_gap
-    (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {f : E → ℝ} (hf : Differentiable ℝ f)
@@ -361,14 +357,13 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_of_midpoint_gap
     (hi : Integrable (fun x => ‖fderiv ℝ f x‖ ^ 2) ((μ₀.restrict C).tilted fun x => -H x)) :
     let G := (μ₀.restrict C).tilted fun x => -H x
     MemLp f 2 G ∧ Var[f; G] ≤ (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂G :=
-  memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_midpoint_gap hC hCm hZ hC0
+  memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_midpoint_gap hC hZ hC0
     hmid hκ (locallyLipschitz_of_eventually_nnnorm_fderiv_le hf hbound) hi
 
 /-- **Brascamp--Lieb Poincaré inequality** for a function Lipschitz on the convex support of a
 tilted law. Its values away from the support may be arbitrary. -/
 theorem memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_gap
-    (hC : Convex ℝ C) (hCm : MeasurableSet C)
-    (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
+    (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
       κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
     (hκ : 0 < κ) {A : ℝ≥0} {f : E → ℝ} (hf : LipschitzOnWith A f C) :
@@ -384,7 +379,7 @@ theorem memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_
     have hnull : ∀ᵐ x ∂μ₀, x ∉ frontier C :=
       ae_iff.mpr (by simpa only [not_not, ofPred_mem_eq] using hfront)
     have hF : ∀ᵐ x ∂μ₀.restrict C, x ∉ frontier C := ae_mono Measure.restrict_le_self hnull
-    filter_upwards [ae_mem_of_tilted_restrict (μ₀ := μ₀) (H := H) hCm, hac.ae_le hF]
+    filter_upwards [ae_mem_of_tilted_restrict (H := H) (hC.nullMeasurableSet μ₀), hac.ae_le hF]
       with x hx hxf
     by_contra hxu
     exact hxf ⟨subset_closure hx, hxu⟩
@@ -397,20 +392,20 @@ theorem memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_
   have hs : Integrable (fun x => slope(g, x) ^ 2) G :=
     hg.integrable_limsup_max_sub_div_norm_sq
   obtain ⟨hgL, hgv⟩ := memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap
-    hC hCm hZ hC0 hmid hκ hg.locallyLipschitz hs
+    hC hZ hC0 hmid hκ hg.locallyLipschitz hs
   refine ⟨hgL.ae_eq heq.symm, hs.congr hseq.symm, ?_⟩
   rw [variance_congr heq, integral_congr_ae hseq]
   exact hgv
 
 /-- The Brascamp--Lieb Poincaré bound under `2 * κ`-strong convexity. -/
 theorem memLp_and_variance_le_integral_limsup_sq_of_strongConvexOn
-    (hH : StrongConvexOn C (2 * κ) H) (hCm : MeasurableSet C)
+    (hH : StrongConvexOn C (2 * κ) H)
     (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hκ : 0 < κ) {f : E → ℝ} (hf : LocallyLipschitz f)
     (hs : Integrable (fun x => slope(f, x) ^ 2) ((μ₀.restrict C).tilted fun x => -H x)) :
     let G := (μ₀.restrict C).tilted fun x => -H x
     MemLp f 2 G ∧ Var[f; G] ≤ (2 * κ)⁻¹ * ∫ x, slope(f, x) ^ 2 ∂G :=
-  memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap hH.1 hCm hZ hC0
+  memLp_and_variance_le_integral_limsup_sq_of_midpoint_gap hH.1 hZ hC0
     (fun _ hx _ hy => hH.midpoint_gap_le hx hy) hκ hf hs
 
 end MeasureTheory

@@ -274,32 +274,22 @@ theorem concaveOn_parisiInfimum_coeff_sub (T : ℝ) :
       rw [← tsum_mul_left, ← (summable_mul_pow_of_mem_Icc hu.abs (hI hx) m).tsum_add
         ((summable_mul_pow_of_mem_Icc hv.abs (hI hx) m).mul_left s)]
       exact tsum_congr fun p => by rw [hw]; ring
-  have hsub := fun {u : ℕ → ℝ} (h0 : ∀ p, 0 ≤ u p) (h : Summable fun p : ℕ => p * u p) =>
-    fun x hx y hy => tsum_mul_pow_add_mul_sub_le h0 h (x := x) (y := y) hx hy
-  have h0 : ∀ {u : ℕ → ℝ}, (∀ p, 0 ≤ u p) → 0 ≤ ∑' p : ℕ, (p : ℝ) * u p * 0 ^ (p - 1) :=
-    fun h => tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (h p)) (by positivity)
-  have h00 : ∀ {u : ℕ → ℝ}, u 0 = 0 →
-      (0 : ℝ) * (∑' p : ℕ, (p : ℝ) * u p * 0 ^ (p - 1)) - ∑' p : ℕ, u p * 0 ^ p = 0 := fun h => by
-    rw [zero_mul, zero_sub, neg_eq_zero]
-    exact (tsum_congr fun p => by rcases p with _ | p <;> simp [h]).trans tsum_zero
   have hcs : ∀ t, Summable fun p : ℕ => p * c t p := fun t =>
     (ha.add (hb.mul_left (t ^ 2))).congr fun p => by rw [hc]; ring
-  have hcs' : ∀ t, Summable (c t) := fun t =>
-    (hsa.add (hsb.mul_left (t ^ 2))).congr fun p => (hc t p).symm
+  obtain ⟨-, -, hma, hma', h0a, h00a⟩ := continuousOn_and_monotoneOn_mixed_pSpin ha0 ha00 ha
+  obtain ⟨-, -, hmb, hmb', h0b, h00b⟩ := continuousOn_and_monotoneOn_mixed_pSpin hb0 hb00 hb
+  have hct := fun t => continuousOn_and_monotoneOn_mixed_pSpin (a := c t) (fun p => by
+    rw [hc]; exact add_nonneg (ha0 p) (mul_nonneg (sq_nonneg t) (hb0 p))) (by simp [hc, ha00, hb00])
+      (hcs t)
   have key := concaveOn_parisiInfimum_sub (ψ₀ := fun x => ∑' p : ℕ, (p : ℝ) * a p * x ^ (p - 1))
     (ψ₁ := fun x => ∑' p : ℕ, (p : ℝ) * b p * x ^ (p - 1))
     (θ₀ := fun x => x * (∑' p : ℕ, (p : ℝ) * a p * x ^ (p - 1)) - ∑' p : ℕ, a p * x ^ p)
     (θ₁ := fun x => x * (∑' p : ℕ, (p : ℝ) * b p * x ^ (p - 1)) - ∑' p : ℕ, b p * x ^ p)
     (ψ := fun t x => ∑' p : ℕ, (p : ℝ) * c t p * x ^ (p - 1))
     (θ := fun t x => x * (∑' p : ℕ, (p : ℝ) * c t p * x ^ (p - 1)) - ∑' p : ℕ, c t p * x ^ p)
-    (h0 ha0) (h0 hb0) (fun x hx y hy hxy => (mul_sub_le_of_subgradient (hsub ha0 ha) hx hy hxy).1)
-    (fun x hx y hy hxy => (mul_sub_le_of_subgradient (hsub hb0 hb) hx hy hxy).1)
-    (fun x hx y hy hxy => (mul_sub_le_of_subgradient (hsub ha0 ha) hx hy hxy).2)
-    (fun x hx y hy hxy => (mul_sub_le_of_subgradient (hsub hb0 hb) hx hy hxy).2) (h00 ha00)
-    (h00 hb00) (fun t => hlin _ (s := t ^ 2) ha hb fun p => by rw [hc]; ring) (fun t x hx => ?_)
-    (fun t => continuousOn_tsum_mul_pow (hcs t).abs _)
-    (fun t => (continuousOn_id.mul (continuousOn_tsum_mul_pow (hcs t).abs _)).sub
-      (continuousOn_tsum_mul_pow (hcs' t).abs _)) T
+    h0a h0b hma hmb hma' hmb' h00a h00b
+    (fun t => hlin _ (s := t ^ 2) ha hb fun p => by rw [hc]; ring) (fun t x hx => ?_)
+    (fun t => (hct t).1) (fun t => (hct t).2.1) T
   · simpa only [one_pow, mul_one] using key
   · rw [hlin (fun p => p - 1) (s := t ^ 2) ha hb (fun p => by rw [hc]; ring) x hx,
       hlin (fun p => p) hsa hsb (hc t) x hx]
@@ -364,7 +354,7 @@ private theorem exists_gaussian_path_tendsto_parisiInfimum :
       ∀ N t σ τ, C N t σ τ = N * ∑' p, c t p * overlap[N, σ, τ] ^ p :=
     ⟨_, fun N t => posSemidef_natCast_mul_tsum_overlap (hc0 t) (hcs' t) N, fun _ _ _ _ => rfl⟩
   have h1 := fun N t => hasGaussianLaw_ofLp_multivariateGaussian (C N t)
-  have h2 := fun N t => integral_eval_multivariateGaussian (C N t)
+  have h2 := fun N t => TauCeti.Probability.integral_eval_multivariateGaussian 0 (C N t)
   have h3 := fun N t σ τ => (integral_mul_eval_multivariateGaussian (hC N t) σ τ).trans
     (hCe N t σ τ)
   refine ⟨fun N t => multivariateGaussian 0 (C N t), h1, h2, h3, fun t => ?_⟩

@@ -264,9 +264,8 @@ theorem measurable_integral_gibbs_perturbation {α : Type*} [Finite α] [Measura
   have hH' : ∀ᵐ ω₀ ∂P₀, ∀ a, H ω₀ a = (hH a).mk _ ω₀ := ae_all_iff.2 fun a => (hH a).ae_eq_mk
   have hE : ∀ a, Measurable fun q : (τ → ℝ) × (Ω₀ × ∀ p, ρ p → ℝ) =>
       (hH a).mk _ q.2.1 + ∑' r, ((b r * q.1 r) • c a r) ⬝ᵥ q.2.2 r := fun a => by
-    refine ((hH a).measurable_mk.comp (by fun_prop)).add (Measurable.tsum fun r => ?_)
-    simp only [dotProduct, Pi.smul_apply, smul_eq_mul]
-    fun_prop
+    refine ((hH a).measurable_mk.comp (by fun_prop)).add
+      (Measurable.tsum_dotProduct (by fun_prop) (by fun_prop))
   have key : Measurable fun y : τ → ℝ => ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S =>
       Measure.count.tilted fun a => (hH a).mk _ ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
         ∂(P₀.prod gaussianField[ρ]) :=

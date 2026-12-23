@@ -78,7 +78,7 @@ theorem ConcaveOn.memLp_and_variance_tilted_le (hκ : 0 < κ)
   have hprob := isProbabilityMeasure_tilted_restrict (μ₀ := μ₀) (C := Set.univ) (H := fun x => -g x)
     hC0 hint'
   obtain ⟨hL, hs, hv⟩ := memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_gap
-    (H := fun x => -g x) convex_univ MeasurableSet.univ hint' hC0
+    (H := fun x => -g x) convex_univ hint' hC0
     (fun x _ y _ => hconc.midpoint_gap_le_neg (Set.mem_univ _) (Set.mem_univ _)) hκ
     (hf.lipschitzOnWith (s := Set.univ))
   rw [hG] at hL hs hv hprob

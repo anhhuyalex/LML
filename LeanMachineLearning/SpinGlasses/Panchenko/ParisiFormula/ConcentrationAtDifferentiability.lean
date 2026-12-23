@@ -203,8 +203,10 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
         ∂(multivariateGaussian 0 (D i)).prod (multivariateGaussian 0 (C i)) =
           D i a b + x ^ 2 * n i * C i a b := fun x i hi => by
     obtain ⟨h1, h2, h3⟩ := (hG i (D i)).add_prod_of_centered (((hG i (C i)).mul fun _ =>
-      √(n i)).mul fun _ => x) (integral_eval_multivariateGaussian _) (fun a => by
-        simp only [integral_const_mul, integral_eval_multivariateGaussian, mul_zero])
+      √(n i)).mul fun _ => x) (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+        (fun a => by
+        simp only [integral_const_mul, TauCeti.Probability.integral_eval_multivariateGaussian,
+          PiLp.zero_apply, mul_zero])
           (κ := α i) id id
     refine ⟨h1, h2, fun a b => (h3 a b).trans ?_⟩
     simp only [id]
@@ -220,7 +222,7 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
       simp only [sq]
       rw [integral_mul_eval_multivariateGaussian (hD i)]
       exact h a) (.of_forall fun i => hG i _)
-    (.of_forall fun i => integral_eval_multivariateGaussian _)
+    (.of_forall fun i => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
     (hC1.mono fun i h a => by
       simp only [sq]
       rw [integral_mul_eval_multivariateGaussian (hC i), h]) hn (fun x => ?_) hd fun _ => rfl
@@ -233,7 +235,8 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
     have hs := Real.sqrt_pos.2 hi
     have hdef := abs_gibbs_replica_defect_le (P₀ := multivariateGaussian 0 (D i))
       (P := multivariateGaussian 0 (C i)) (X := fun ω a => ω a) (g := fun a ω => ω a) (C := C i)
-      (fun a => ((hG i _).eval a).aemeasurable) (hG i _) (integral_eval_multivariateGaussian _)
+      (fun a => ((hG i _).eval a).aemeasurable) (hG i _)
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
       (fun a b => (integral_mul_eval_multivariateGaussian (hC i) a b).symm) hC1 (x := t)
       (s := √(n i)) (by positivity) (fun _ => rfl) rfl r₀ (hΦ i)
     have hcov := fun a b => (h3 a b).trans (hHc a b).symm
@@ -254,7 +257,7 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
     have hpsd : (D i + (x ^ 2 * n i) • C i).PosSemidef := (hD i).add ((hC i).smul (by positivity))
     have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := 0)
       (X := fun a (ω : EuclideanSpace ℝ (α i)) => ω a) (hG i (D i + (x ^ 2 * n i) • C i)) h1
-      (integral_eval_multivariateGaussian _) h2 (fun a b => by
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) h2 (fun a b => by
         rw [h3, integral_mul_eval_multivariateGaussian hpsd, Matrix.add_apply, Matrix.smul_apply,
           smul_eq_mul, sub_self, abs_zero]) fun _ => 0
     simp only [add_zero] at h

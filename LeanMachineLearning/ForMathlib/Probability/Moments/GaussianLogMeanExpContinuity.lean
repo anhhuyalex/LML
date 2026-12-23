@@ -18,7 +18,10 @@ standard deviation may be `0`.
 ## Main declarations
 
 * `ProbabilityTheory.continuous_logMeanExp_gaussianReal`
-* `ProbabilityTheory.continuous_integral_tilted_gaussianReal`
+* `ProbabilityTheory.continuous_integral_tilted_gaussianReal_of_abs_le_exp`: joint continuity of the
+  tilted means of functions with exponential growth in `y`.
+* `ProbabilityTheory.continuous_integral_tilted_gaussianReal`: the case of bounded functions of
+  `x + δ y`.
 -/
 
 @[expose] public section
@@ -29,7 +32,7 @@ open scoped NNReal
 namespace ProbabilityTheory
 
 variable {P : Type*} [TopologicalSpace P] [FirstCountableTopology P] {U A : P → ℝ → ℝ} {δ : P → ℝ}
-  {K : ℝ≥0}
+  {K : ℝ≥0} {C w : ℝ}
 
 /-- A mean over a Gaussian variable `y` of a function of `(p, x + δ p y)` with a bound of the size
 `M exp (w |y|)` near every point is continuous in `(p, x)`. -/
@@ -54,23 +57,37 @@ private theorem eventually_abs_le (hδ : Continuous δ) (p₀ : P) :
   (hδ.abs.continuousAt.eventually_lt_const (lt_add_one _)).mono fun _ h => h.le
 
 /-- Numerators of the tilted means are continuous. -/
-private theorem continuous_integral_mul_exp_gaussianReal
+private theorem continuous_integral_mul_exp_gaussianReal_of_abs_le_exp {W : P × ℝ → ℝ → ℝ}
     (hU : Continuous fun z : P × ℝ => U z.1 z.2) (hL : ∀ p, LipschitzWith K (U p))
-    (hA : Continuous fun z : P × ℝ => A z.1 z.2) {C : ℝ} (hC : ∀ p x, |A p x| ≤ C)
-    (hδ : Continuous δ) (t : ℝ) : Continuous fun z : P × ℝ =>
-      ∫ y, A z.1 (z.2 + δ z.1 * y) * Real.exp (t * U z.1 (z.2 + δ z.1 * y)) ∂gaussianReal 0 1 := by
-  refine continuous_integral_comp_gaussianReal (F := fun p x => A p x * Real.exp (t * U p x))
-    (by fun_prop) hδ fun z₀ => ⟨C * Real.exp (|t| * (|U z₀.1 z₀.2| + 1 + K)),
-      |t| * (K * (|δ z₀.1| + 1)), ?_⟩
+    (hW : Continuous W.uncurry) (hC : ∀ z y, |W z y| ≤ C * Real.exp (w * |y|)) (hδ : Continuous δ)
+    (t : ℝ) : Continuous fun z : P × ℝ =>
+      ∫ y, W z y * Real.exp (t * U z.1 (z.2 + δ z.1 * y)) ∂gaussianReal 0 1 := by
+  refine continuous_iff_continuousAt.2 fun z₀ => ?_
+  have hF : Continuous fun a : (P × ℝ) × ℝ =>
+      W a.1 a.2 * Real.exp (t * U a.1.1 (a.1.2 + δ a.1.1 * a.2)) :=
+    hW.mul (Real.continuous_exp.comp (continuous_const.mul (hU.comp
+      (by fun_prop : Continuous fun a : (P × ℝ) × ℝ => (a.1.1, a.1.2 + δ a.1.1 * a.2)))))
+  set c := |U z₀.1 z₀.2| + 1 + K
+  set v := (K : ℝ) * (|δ z₀.1| + 1)
+  refine continuousAt_of_dominated
+    (bound := fun y => C * Real.exp (|t| * c) * Real.exp ((w + |t| * v) * |y|))
+    (.of_forall fun z => (hF.comp (by fun_prop : Continuous fun y : ℝ => (z, y))
+      ).aestronglyMeasurable) ?_ ((integrable_exp_mul_abs_gaussianReal _).const_mul _)
+    (ae_of_all _ fun y => (hF.comp (by fun_prop : Continuous fun z : P × ℝ => (z, y))
+      ).continuousAt)
   filter_upwards [eventually_abs_comp_add_mul_le (x₀ := z₀.2) hU.continuousAt (.of_forall hL)
-    (eventually_abs_le hδ z₀.1)] with z hz y
-  rw [abs_mul, Real.abs_exp, mul_assoc, ← Real.exp_add]
-  refine mul_le_mul (hC _ _) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
-    ((abs_nonneg _).trans (hC z.1 0))
-  calc t * U z.1 (z.2 + δ z.1 * y) ≤ |t| * |U z.1 (z.2 + δ z.1 * y)| :=
-        (le_abs_self _).trans_eq (abs_mul _ _)
-    _ ≤ |t| * (|U z₀.1 z₀.2| + 1 + K * (1 + (|δ z₀.1| + 1) * |y|)) := by gcongr; exact hz y
-    _ = _ := by ring
+    (eventually_abs_le hδ z₀.1)] with z hz
+  refine ae_of_all _ fun y => ?_
+  have h1 : t * U z.1 (z.2 + δ z.1 * y) ≤ |t| * (c + v * |y|) :=
+    calc _ ≤ |t| * |U z.1 (z.2 + δ z.1 * y)| := (le_abs_self _).trans_eq (abs_mul _ _)
+      _ ≤ _ := by gcongr; exact (hz y).trans_eq (by ring)
+  calc ‖W z y * Real.exp (t * U z.1 (z.2 + δ z.1 * y))‖
+      = |W z y| * Real.exp (t * U z.1 (z.2 + δ z.1 * y)) := by
+        rw [norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le]
+    _ ≤ C * Real.exp (w * |y|) * Real.exp (|t| * (c + v * |y|)) :=
+        mul_le_mul (hC z y) (Real.exp_le_exp.2 h1) (Real.exp_pos _).le
+          ((abs_nonneg _).trans (hC z y))
+    _ = _ := by rw [mul_assoc C, ← Real.exp_add, mul_assoc C, ← Real.exp_add]; ring_nf
 
 /-- **Joint continuity of the log-mean-exponential over Gaussian noise** in a parameter of the
 function and of the standard deviation, and in the starting point. -/
@@ -89,25 +106,37 @@ theorem continuous_logMeanExp_gaussianReal (hU : Continuous fun z : P × ℝ => 
     calc _ ≤ (|U z₀.1 z₀.2| + 1 + K) * 1 + K * (|δ z₀.1| + 1) * |y| := (hz y).trans_eq (by ring)
       _ ≤ (|U z₀.1 z₀.2| + 1 + K) * Real.exp |y| + K * (|δ z₀.1| + 1) * Real.exp |y| := by gcongr
       _ = _ := by rw [one_mul]; ring
-  · have h := continuous_integral_mul_exp_gaussianReal (A := fun _ _ => 1) (C := 1) hU hL
-      continuous_const (by simp) hδ t
+  · have h := continuous_integral_mul_exp_gaussianReal_of_abs_le_exp (W := fun _ _ => 1) (C := 1)
+      (w := 0) hU hL continuous_const (by simp) hδ t
     simp only [one_mul] at h
     simp only [logMeanExp_of_ne_zero ht]
     refine continuous_const.mul (h.log fun z => ne_of_gt ?_)
     exact integral_exp_pos ((hL z.1).integrable_exp_mul_gaussianReal t z.2 (δ z.1))
 
+/-- **Joint continuity of the tilted means of functions of exponential growth.** The function
+`W z` may depend on the parameter and on the starting point. -/
+theorem continuous_integral_tilted_gaussianReal_of_abs_le_exp {W : P × ℝ → ℝ → ℝ}
+    (hU : Continuous fun z : P × ℝ => U z.1 z.2) (hL : ∀ p, LipschitzWith K (U p))
+    (hW : Continuous W.uncurry) (hC : ∀ z y, |W z y| ≤ C * Real.exp (w * |y|)) (hδ : Continuous δ)
+    (t : ℝ) : Continuous fun z : P × ℝ =>
+      ∫ y, W z y ∂(gaussianReal 0 1).tilted fun y => t * U z.1 (z.2 + δ z.1 * y) := by
+  have h := continuous_integral_mul_exp_gaussianReal_of_abs_le_exp (W := fun _ _ => 1) (C := 1)
+    (w := 0) hU hL continuous_const (by simp) hδ t
+  simp only [one_mul] at h
+  simp only [integral_tilted_eq_div]
+  exact (continuous_integral_mul_exp_gaussianReal_of_abs_le_exp hU hL hW hC hδ t).div h fun z =>
+    (integral_exp_pos ((hL z.1).integrable_exp_mul_gaussianReal t z.2 (δ z.1))).ne'
+
 /-- **Joint continuity of the tilted means** of bounded continuous functions, in a parameter of both
 functions and of the standard deviation, and in the starting point. -/
 theorem continuous_integral_tilted_gaussianReal (hU : Continuous fun z : P × ℝ => U z.1 z.2)
-    (hL : ∀ p, LipschitzWith K (U p)) (hA : Continuous fun z : P × ℝ => A z.1 z.2) {C : ℝ}
+    (hL : ∀ p, LipschitzWith K (U p)) (hA : Continuous fun z : P × ℝ => A z.1 z.2)
     (hC : ∀ p x, |A p x| ≤ C) (hδ : Continuous δ) (t : ℝ) : Continuous fun z : P × ℝ =>
       ∫ y, A z.1 (z.2 + δ z.1 * y)
-        ∂(gaussianReal 0 1).tilted fun y => t * U z.1 (z.2 + δ z.1 * y) := by
-  have h := continuous_integral_mul_exp_gaussianReal (A := fun _ _ => 1) (C := 1) hU hL
-    continuous_const (by simp) hδ t
-  simp only [one_mul] at h
-  simp only [integral_tilted_eq_div]
-  exact (continuous_integral_mul_exp_gaussianReal hU hL hA hC hδ t).div h fun z =>
-    (integral_exp_pos ((hL z.1).integrable_exp_mul_gaussianReal t z.2 (δ z.1))).ne'
+        ∂(gaussianReal 0 1).tilted fun y => t * U z.1 (z.2 + δ z.1 * y) :=
+  continuous_integral_tilted_gaussianReal_of_abs_le_exp (W := fun z y => A z.1 (z.2 + δ z.1 * y))
+    (w := 0) hU hL (hA.comp (by fun_prop :
+      Continuous fun a : (P × ℝ) × ℝ => (a.1.1, a.1.2 + δ a.1.1 * a.2)))
+    (fun z y => by simpa using hC z.1 _) hδ t
 
 end ProbabilityTheory

@@ -42,10 +42,10 @@ theorem skCavityPathMean_zero_old (N n : ℕ) (β q h : ℝ)
 is over all pairings `P` of the `2m` difference labels and `ν₀` is the cavity-path mean at
 `u = 0` (the decoupled average, in which the old spins form the `N`-spin system).
 The factor `m!` of Theorem 1.11.9 cancels the `1/m!` of the Taylor term. -/
-theorem sk_hanen_rect_leading (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ)
+theorem sk_hanen_rect_leading {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (m n : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ)
       (P₀ : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
       (pairMap : Fin (2 * m) → Fin n × Fin n), (∀ v, (pairMap v).1 ≠ (pairMap v).2) →
       (∀ u v : Fin (2 * m), u ≠ v →
@@ -55,13 +55,11 @@ theorem sk_hanen_rect_leading (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n : 
       (∀ ε i t, i ∈ (univ : Finset (Fin (2 * m))).biUnion
         (fun v => {(pairMap v).1, (pairMap v).2}) →
         fhat (Function.update ε i t) = fhat ε) →
-      let U := fun (u v : Fin (2 * m)) (ρ : Fin n → Fin N → ℤˣ) =>
-        skCavityRectTrunc N n m q pairMap u v ρ
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
             (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
           P₀.blockProduct (Renormalization.pairWeight fun u v =>
-            U u v (fun r i => σ r i.castSucc))) -
+            skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) -
         β ^ (2 * m) * (∫ z : ℝ, (∫ ε : Fin n → ℤˣ, fhat ε
             ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
               fun s : ℤˣ => (s : ℝ) * (β * z * Real.sqrt q + h))) *
@@ -69,16 +67,19 @@ theorem sk_hanen_rect_leading (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n : 
           ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
             skCavityPathMean N n β q h 0 (fun σ =>
               P₀.blockProduct (Renormalization.pairWeight fun u v =>
-                U u v (fun r i => σ r i.castSucc)) *
+                skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
               P.blockProduct (Renormalization.pairWeight fun u v =>
-                U u v (fun r i => σ r i.castSucc)))| ≤
+                skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)))| ≤
       K * M / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨K, hK, hKb⟩ := sk_hanen_rect_product_taylor β₀ hβ₀ m n
+  obtain ⟨K, hK, hKb⟩ := sk_hanen_rect_product_taylor hΘ m n
   refine ⟨K, hK, ?_⟩
-  intro β h q hfix hβ N P₀ pairMap hxy hdisj fhat M hM hfhat U
-  have hb := hKb β h q hfix hβ N P₀ pairMap hdisj fhat M hM hfhat
-  have hder := sk_hanen_pairing_derivative N m n β q h (fixedPoint_mem_Icc hfix) pairMap hxy
-    hdisj (fun ρ => P₀.blockProduct (Renormalization.pairWeight fun u v => U u v ρ)) fhat hfhat
+  intro β h q hx N P₀ pairMap hxy hdisj fhat M hM hfhat
+  let U := fun (u v : Fin (2 * m)) (ρ : Fin n → Fin N → ℤˣ) =>
+    skCavityRectTrunc N n m q pairMap u v ρ
+  have hb := hKb β h q hx N P₀ pairMap hdisj fhat M hM hfhat
+  have hder := sk_hanen_pairing_derivative N m n β q h (fixedPoint_mem_Icc (hΘ.fixedPoint hx))
+    pairMap hxy hdisj (fun ρ => P₀.blockProduct (Renormalization.pairWeight fun u v => U u v ρ))
+    fhat hfhat
   have hfun : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
       P₀.blockProduct (Renormalization.pairWeight fun u v => U u v (fun k i => σ k i.castSucc)) *
         (∏ w : Fin (2 * m), (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -

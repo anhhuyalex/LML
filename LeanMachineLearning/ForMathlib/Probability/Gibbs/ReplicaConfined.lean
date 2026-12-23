@@ -29,6 +29,8 @@ in each replica, which covers the unbounded spins of continuous spin glass model
   for observables valued in a normed space.
 * The deterministic polynomial-growth bounds used here (`norm_sum_le_mul_prod_one_add_norm_pow`,
   `exp_sum_le_prod_of_confining`, …) are in `ForMathlib/Analysis/Normed/Group/PolyGrowth.lean`.
+* `MeasureTheory.continuousOn_integral_pi_tilted_of_confining`: continuity of a replica average in a
+  parameter of the energy and of the observable.
 * `MeasureTheory.hasDerivAt_integral_pi_tilted_of_confining`: the derivative of a replica average
   whose energy and observable depend on a parameter, and its replica-difference form
   `MeasureTheory.hasDerivAt_integral_pi_tilted_of_confining_replicaDiff`.
@@ -254,6 +256,57 @@ theorem memLp_pi_tilted_of_confining {F : Type*} [NormedAddCommGroup F] {κ : �
   refine (pow_le_pow_left₀ (norm_nonneg _) (hΨb σ) _).trans_eq ?_
   rw [mul_pow, ← Finset.prod_pow]
   exact congrArg _ (Finset.prod_congr rfl fun i _ => (pow_mul _ _ _).symm)
+
+/-- An unnormalized replica integral with a confined weight depends continuously on a parameter,
+when the energy and the observable do so at every configuration and the confinement and the
+polynomial growth are uniform in the parameter. -/
+theorem continuousOn_integral_pi_exp_smul_of_confining {T V : Type*} [TopologicalSpace T]
+    [FirstCountableTopology T] [NormedAddCommGroup V] [NormedSpace ℝ V] {s : Set T} {κ : ℝ}
+    (hκ : 0 < κ) {e : T → E → ℝ} (he : ∀ t ∈ s, Measurable (e t)) {A B : ℝ}
+    (hconf : ∀ t ∈ s, ∀ x, e t x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
+    (hec : ∀ x, ContinuousOn (fun t => e t x) s) {Ψ : T → (R → E) → V}
+    (hΨ : ∀ t ∈ s, AEStronglyMeasurable (Ψ t) (Measure.pi fun _ : R => μ)) {C : ℝ} {m : ℕ}
+    (hΨb : ∀ t ∈ s, ∀ σ, ‖Ψ t σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
+    (hΨc : ∀ σ, ContinuousOn (fun t => Ψ t σ) s) :
+    ContinuousOn (fun t => ∫ σ, Real.exp (∑ i, e t (σ i)) • Ψ t σ
+      ∂(Measure.pi fun _ : R => μ)) s := by
+  have hb : Integrable (fun σ : R → E => C * ∏ i, Real.exp A *
+      ((1 + ‖σ i‖) ^ m * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2))) (Measure.pi fun _ : R => μ) :=
+    (Integrable.fintype_prod (f := fun _ : R => fun x : E =>
+      Real.exp A * ((1 + ‖x‖) ^ m * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2))) fun _ =>
+        (integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B m).const_mul _).const_mul C
+  refine continuousOn_of_dominated (fun t ht => ?_)
+    (fun t ht => ae_of_all _ fun σ => norm_exp_sum_smul_le_of_confining (hconf t ht) (hΨb t ht σ))
+    hb (ae_of_all _ fun σ => ?_)
+  · have h : Measurable fun σ : R → E => Real.exp (∑ i, e t (σ i)) :=
+      (Finset.measurable_sum _ fun i _ => (he t ht).comp (measurable_pi_apply i)).exp
+    exact h.aestronglyMeasurable.smul (hΨ t ht)
+  · have h : ContinuousOn (fun t => ∑ i, e t (σ i)) s := continuousOn_finsetSum _ fun i _ => hec _
+    exact h.rexp.smul (hΨc σ)
+
+/-- **Continuity of a replica average under a confined energy.** If the energy and the observable
+depend continuously on a parameter at every configuration, and the confinement of the energy and
+the polynomial growth of the observable are uniform in the parameter, then the replica average is
+continuous in the parameter. -/
+theorem continuousOn_integral_pi_tilted_of_confining {T V : Type*} [TopologicalSpace T]
+    [FirstCountableTopology T] [NormedAddCommGroup V] [NormedSpace ℝ V] {s : Set T} {κ : ℝ}
+    (hκ : 0 < κ) {e : T → E → ℝ} (he : ∀ t ∈ s, Measurable (e t)) {A B : ℝ}
+    (hconf : ∀ t ∈ s, ∀ x, e t x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
+    (hec : ∀ x, ContinuousOn (fun t => e t x) s) {Ψ : T → (R → E) → V}
+    (hΨ : ∀ t ∈ s, AEStronglyMeasurable (Ψ t) (Measure.pi fun _ : R => μ)) {C : ℝ} {m : ℕ}
+    (hΨb : ∀ t ∈ s, ∀ σ, ‖Ψ t σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
+    (hΨc : ∀ σ, ContinuousOn (fun t => Ψ t σ) s) :
+    ContinuousOn (fun t => ∫ σ, Ψ t σ ∂(Measure.pi fun _ : R => μ.tilted (e t))) s := by
+  have hZ := continuousOn_integral_pi_exp_smul_of_confining (μ := μ) (R := R) hκ he hconf hec
+    (Ψ := fun _ _ => (1 : ℝ)) (fun _ _ => aestronglyMeasurable_const) (C := 1) (m := 0)
+    (fun _ _ _ => by simp) fun _ => continuousOn_const
+  simp only [smul_eq_mul, mul_one] at hZ
+  simp only [pi_tilted_eq_tilted_pi, integral_tilted_eq_inv_smul]
+  refine (hZ.inv₀ fun t ht => ?_).smul
+    (continuousOn_integral_pi_exp_smul_of_confining hκ he hconf hec hΨ hΨb hΨc)
+  rw [integral_pi_exp_sum (μ := μ)]
+  exact (pow_pos (integral_exp_pos (integrable_exp_of_confining (μ := μ) hκ
+    (he t ht).aestronglyMeasurable (hconf t ht))) _).ne'
 
 /-- **Differentiation of a replica average under a confined energy.** Let the energies `e r` be
 bounded by `A + B ‖x‖ - κ ‖x‖²` with `κ > 0`, uniformly for `r` near `t`, with derivative of

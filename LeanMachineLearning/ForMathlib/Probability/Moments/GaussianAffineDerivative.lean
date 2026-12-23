@@ -12,6 +12,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # Differentiation of averages along affine maps, and the Gaussian variance derivative
@@ -433,8 +434,10 @@ theorem hasDerivAt_integral_gaussianPDFReal_sub_smul
         gcongr
         linarith
       _ = _ := by simp only [div_eq_mul_inv]; ring_nf
-  have h := hasDerivAt_integral_comp_sub_smul_of_decay hg hB
-    (hasDerivAt_gaussianPDFReal_zero hv) (integrable_gaussianPDFReal 0 v) (by positivity) hh s
+  have hd (x : ℝ) : HasDerivAt (gaussianPDFReal 0 v) (-(x / v) * gaussianPDFReal 0 v x) x := by
+    simpa only [sub_zero, neg_div] using TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x
+  have h := hasDerivAt_integral_comp_sub_smul_of_decay hg hB hd
+    (integrable_gaussianPDFReal 0 v) (by positivity) hh s
   simpa only [neg_mul, neg_neg] using h
 
 /-- The derivative of the Gaussian location score integral. In particular, the second
@@ -451,8 +454,8 @@ theorem hasDerivAt_integral_mul_gaussianPDFReal_sub_smul
   let p' (x : ℝ) := ((v : ℝ)⁻¹ - (x / v) ^ 2) * gaussianPDFReal 0 v x
   have hp (x : ℝ) : HasDerivAt p (p' x) x := by
     have h₁ := (hasDerivAt_id x).div_const (v : ℝ)
-    refine (h₁.mul (hasDerivAt_gaussianPDFReal_zero hv x)).congr_deriv ?_
-    simp only [p', id_eq, one_div]
+    refine (h₁.mul (TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x)).congr_deriv ?_
+    simp only [p', id_eq, one_div, sub_zero]
     ring
   have hdecay (x : ℝ) :
       |p' x| ≤ (A * ((v : ℝ)⁻¹ + (v : ℝ)⁻¹ ^ 2)) *

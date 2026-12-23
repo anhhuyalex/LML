@@ -412,20 +412,21 @@ theorem integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_zero {N : ℕ
       (Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1)
     Integrable (fun d : (Fin 0 → Fin N → ℝ) × (Fin N → ℝ) =>
-        Real.log (∫ σ : ℝ^N, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ))) P ∧
+        Real.log
+        (∫ σ : ℝ^N, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))) P ∧
       (N : ℝ)⁻¹ * (∫ d, Real.log (∫ σ : ℝ^N,
-          Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂P) =
+          Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) ∂P) =
         Real.log (π / κ) / 2 + h ^ 2 / (4 * κ) := by
   intro P
   have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hpiκ : 0 < π / κ := div_pos Real.pi_pos hκ
   -- evaluate the partition function explicitly for each disorder `d`
   have hZ : ∀ d : (Fin 0 → Fin N → ℝ) × (Fin N → ℝ),
-      Real.log (∫ σ : ℝ^N, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) =
+      Real.log (∫ σ : ℝ^N, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) =
         (N : ℝ) / 2 * Real.log (π / κ) + h ^ 2 / (4 * κ) * ∑ i : Fin N, d.2 i ^ 2 := by
     intro d
     set a : ℝ^N := WithLp.toLp 2 (fun i : Fin N => h * d.2 i)
-    have hH : ∀ σ : ℝ^N, -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ =
+    have hH : ∀ σ : ℝ^N, -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ =
         -κ * ‖σ‖ ^ 2 + ⟪a, σ⟫ := fun σ => by
       rw [neg_shcherbinaTirozziHamiltonian_eq, Finset.univ_eq_empty, Finset.sum_empty, zero_sub,
         neg_mul]

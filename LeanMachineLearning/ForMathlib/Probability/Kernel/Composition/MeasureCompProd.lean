@@ -34,16 +34,6 @@ lemma snd_compProd_prodMkLeft {μ : Measure (α × β)} [SFinite μ] {κ : Kerne
   simp only [Kernel.prodMkLeft_apply]
   congr
 
-lemma snd_compProd_prodMkRight {μ : Measure (α × β)} [SFinite μ] {κ : Kernel α γ}
-    [IsSFiniteKernel κ] :
-    (μ ⊗ₘ (κ.prodMkRight β)).snd = κ ∘ₘ μ.fst := by
-  ext s hs
-  rw [Measure.snd_apply hs, Measure.compProd_apply (hs.preimage (by fun_prop)),
-    Measure.bind_apply hs (by fun_prop), Measure.fst,
-    lintegral_map (κ.measurable_coe hs) (by fun_prop)]
-  simp only [Kernel.prodMkRight_apply]
-  congr
-
 lemma snd_map_prodAssoc_compProd_prodMkLeft {μ : Measure (α × β)} [SFinite μ]
     {κ : Kernel β γ} [IsSFiniteKernel κ] :
     ((μ ⊗ₘ (κ.prodMkLeft α)).map MeasurableEquiv.prodAssoc).snd = μ.snd ⊗ₘ κ := by

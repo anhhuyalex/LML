@@ -17,7 +17,9 @@ masses of the subtrees at depth `k` is the probability, under `a / ∑ a`, that 
 leaves share at least `k` ancestors (`SpinGlasses.ennreal_block_sq_div_eq_tsum_overlap`, an
 instance of `ENNReal.tsum_sq_tsum_ite_fiber_div`). For the cascade weights its mean is `1` if
 `k = 0` and `1 - ζ (k - 1)` if `1 ≤ k ≤ r` (`SpinGlasses.integral_cascade_block_sq_div_eq`,
-Panchenko, Eq. (2.82)).
+Panchenko, Eq. (2.82)). The mean does not change if the weights are multiplied by a positive
+function of the labels on the path to the leaf
+(`SpinGlasses.integral_tilted_cascade_block_sq_div_eq`).
 -/
 
 @[expose] public section
@@ -88,29 +90,50 @@ theorem integral_cascade_block_sq_div_eq {ζ : ℕ → ℝ}
   refine integral_congr_ae ?_
   filter_upwards [ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono (HasLaw.id (μ := cascadeLaw(ζ)))]
     with u_c ⟨hpos, hlt⟩
-  set w : (Fin r → ℕ) → ℝ≥0∞ := fun α => ∏ i, leafLabel u_c α i
-  set W : ℝ≥0∞ := ∑' α : Fin r → ℕ, w α
-  have hW0 : W ≠ 0 := fun h => hpos 0 (tsum_eq_zero_iff.1 h 0)
-  have hWtop : W ≠ ∞ := hlt.ne
-  let e2 : (Fin 2 → Fin r → ℕ) ≃ (Fin r → ℕ) × (Fin r → ℕ) :=
-    finTwoArrowEquiv (Fin r → ℕ)
-  have hnn : (∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then w α else 0) ^ 2) /
-      W ^ 2 =
-      ∑' σ : Fin 2 → Fin r → ℕ,
-        (w (σ 0) / W) * (w (σ 1) / W) *
-          if k ≤ (Fin.prefixOverlap (σ 0) (σ 1)).val then (1 : ℝ≥0∞) else 0 := by
-    rw [ennreal_block_sq_div_eq_tsum_overlap w k hk, ← e2.tsum_eq]
-    rfl
-  rw [hnn]
-  have hsum_le : ∑' σ : Fin 2 → Fin r → ℕ,
-      (w (σ 0) / W) * (w (σ 1) / W) *
-        (if k ≤ (Fin.prefixOverlap (σ 0) (σ 1)).val then (1 : ℝ≥0∞) else 0) ≠ ∞ := by
-    rw [← hnn]
-    exact ne_top_of_le_ne_top ENNReal.one_ne_top (ENNReal.div_le_of_le_mul
-      (by simpa only [one_mul] using ENNReal.tsum_sq_tsum_ite_fiber_le w (Fin.take k hk)))
-  rw [ENNReal.tsum_toReal_eq (fun σ => ne_top_of_le_ne_top hsum_le (le_tsum _ σ))]
-  refine tsum_congr fun σ => ?_
-  rw [Fin.prod_univ_two, ENNReal.toReal_mul, ENNReal.toReal_mul]
-  split_ifs <;> simp [w, W]
+  rw [ENNReal.toReal_tsum_sq_tsum_ite_fiber_div]
+  simp only [Fin.take_eq_take_iff_le_prefixOverlap hk]
+
+/-- The normalized sum of the squared subtree masses is a measurable function of the weights. -/
+theorem measurable_block_sq_div {Ω : Type*} [MeasurableSpace Ω] {a : Ω → (Fin r → ℕ) → ℝ≥0∞}
+    (ha : ∀ α, Measurable fun ω => a ω α) (k : ℕ) (hk : k ≤ r) :
+    Measurable fun ω =>
+      (∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a ω α else 0) ^ 2) /
+        (∑' α : Fin r → ℕ, a ω α) ^ 2 := by
+  refine Measurable.div ?_ ((Measurable.tsum ha).pow_const 2)
+  refine Measurable.tsum fun x => (Measurable.tsum fun α => ?_).pow_const 2
+  split_ifs
+  exacts [ha α, measurable_const]
+
+/-- **The overlap of two leaves does not see a tilt by the labels** (Panchenko, Section 2.3): if the
+cascade weights are multiplied by a positive function `Φ` of the labels on the path to the leaf,
+with a finite mean, then two independent leaves still share at least `k` ancestors with the
+probability `1` if `k = 0` and `1 - ζ (k - 1)` if `1 ≤ k ≤ r`. -/
+theorem integral_tilted_cascade_block_sq_div_eq {Ω T : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace T] {P : Measure Ω} {ζ : ℕ → ℝ} {τ : ℕ → Measure T}
+    [∀ p, IsProbabilityMeasure (τ p)] {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
+    {η : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → T}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {Φ : (Fin r → T) → ℝ≥0∞} (hΦ : Measurable Φ) (hpos : ∀ θ, 0 < Φ θ)
+    (hfin : ∫⁻ θ, Φ θ ∂(Measure.pi fun i : Fin r => τ i) < ∞)
+    (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(τ)) P)
+    (k : ℕ) (hk : k ≤ r) :
+    ∫ ω,
+      ((∑' x : Fin k → ℕ,
+          (∑' α : Fin r → ℕ, if Fin.take k hk α = x then
+            (∏ i, leafLabel (u ω) α i) * Φ (leafLabel (η ω) α) else 0) ^ 2) /
+        (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) * Φ (leafLabel (η ω) α)) ^ 2).toReal ∂P =
+      if k = 0 then 1 else 1 - ζ (k - 1) := by
+  have hself : parisiRecursionENNReal ζ τ Φ r = Φ := funext (parisiRecursionENNReal_self ζ τ Φ)
+  obtain ⟨h0, htop⟩ := parisiRecursionENNReal_pos_and_lt_top (τ := τ) hζ0
+    (fun p hp => (hζ1 p hp).le) hΦ hpos hfin
+  have htilt := integral_tilted_cascade_overlap_ge hζ0 hζ1 hmono
+    (measurable_parisiRecursionENNReal ζ τ hΦ r le_rfl)
+    (fun l hl => ae_of_all _ (parisiRecursionENNReal_lt ζ τ Φ hl)) h0.ne' htop.ne h k hk
+  rw [hself] at htilt
+  have hu := (measurePreserving_fst (μ := cascadeLaw(ζ)) (ν := labelLaw(τ))).hasLaw.comp h
+  rw [htilt, ← integral_cascade_block_sq_div_eq hζ0 hζ1 hmono k hk]
+  exact hu.integral_comp (measurable_block_sq_div
+    (a := fun (v : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) α => ∏ i, leafLabel v α i)
+    (fun α => by fun_prop) k hk).ennreal_toReal.aestronglyMeasurable
 
 end SpinGlasses

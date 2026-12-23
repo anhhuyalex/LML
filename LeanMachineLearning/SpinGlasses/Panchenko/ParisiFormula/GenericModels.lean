@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaG
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiDifferentiability
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
 
 /-!
 # Generic mixed `p`-spin models
@@ -36,10 +37,10 @@ the model and the Hamiltonian `H'_N` of the cavity method with one proof.
   concentrated (Theorem 3.8).
 * `SpinGlasses.exists_tendsto_overlap_array`: the overlap arrays converge (Corollary 3.3, Lemma
   3.6).
-* `SpinGlasses.apply_eq_parisiInfimum_of_tendsto_overlap_array`: the value of the Parisi functional
-  at the limit law (Corollary 3.4).
-* `SpinGlasses.exists_overlap_law_tendsto_and_apply_eq_parisiInfimum`: all the properties of a
-  generic model together.
+* `SpinGlasses.parisiFunctionalOfLaw_eq_parisiInfimum_of_tendsto_overlap_array`: the value of the
+  Parisi functional at the limit law (Corollary 3.4).
+* `SpinGlasses.exists_overlap_law_tendsto_and_parisiFunctionalOfLaw_eq_parisiInfimum`: all the
+  properties of a generic model together.
 * `SpinGlasses.dense_span_monomials_of_forall_ne_zero`: a model with `c p ≠ 0` for all `p ≥ 1` is
   generic.
 
@@ -118,7 +119,7 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto {Ω : ℕ 
   have key := tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum hc0 hc00 hc
     (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ)
     (fun N _ => hasGaussianLaw_ofLp_multivariateGaussian (C N))
-    (fun N _ => integral_eval_multivariateGaussian _)
+    (fun N _ => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
     fun N _ σ τ => (integral_mul_eval_multivariateGaussian (hC N) σ τ).trans (hCe N σ τ)
   rw [← tendsto_sub_nhds_zero_iff] at key
   rw [← tendsto_sub_nhds_zero_iff]
@@ -129,7 +130,8 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto {Ω : ℕ 
   filter_upwards [hH, hH0, hHc, eventually_gt_atTop 0] with N hH hH0 hHc hN
   have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := N * ∑' p, |cN N p - c p|)
     (Y := fun σ ω => H N ω σ)
-    (hasGaussianLaw_ofLp_multivariateGaussian _) hH (integral_eval_multivariateGaussian _) hH0
+    (hasGaussianLaw_ofLp_multivariateGaussian _) hH
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) hH0
     (fun σ τ => by
       rw [integral_mul_eval_multivariateGaussian (hC N), hHc, hCe, ← mul_sub, abs_mul, Nat.abs_cast,
         ← (summable_mul_pow_of_mem_Icc (hcN N).abs (overlap_mem_Icc σ τ) fun p => p).tsum_sub
@@ -220,7 +222,7 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
         (by simpa using hcNp.const_mul (x ^ 2)) p)
       (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ)
       (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian (D N + (x ^ 2 * n N) • C N))
-      (.of_forall fun N => integral_eval_multivariateGaussian _)
+      (.of_forall fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
       (hpsd.mono fun N hN σ τ =>
         (integral_mul_eval_multivariateGaussian hN σ τ).trans (hcov x N σ τ))
     have h := key.mul (hcNp.inv₀ one_ne_zero)
@@ -499,11 +501,10 @@ theorem cavity_covariance_eq_and_tendsto {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a 
 `ξ(x) = ∑ₚ a p x^p` with `a p ≥ 0`, `a 0 = 0` and `∑ₚ p a p < ∞`. Let `Λ N` be the law of the
 overlap array for the Hamiltonian of the cavity method, which has the covariance
 `(N + 1) ξ(N R / (N + 1))`. Suppose that `Λ N` converges to a law `Γ` that satisfies the
-Ghirlanda–Guerra identities. If `F` is the continuous extension of the Parisi functional to all laws
-on `[0, 1]`, then the infimum of the Parisi functional is the value of `F` at the law of one overlap
-under `Γ`. -/
-theorem apply_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p)
-    (ha0 : a 0 = 0) (hs : Summable fun p : ℕ => p * a p)
+Ghirlanda–Guerra identities. Then the infimum of the Parisi functional is its value at the law of
+one overlap under `Γ`. -/
+theorem parisiFunctionalOfLaw_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ}
+    (ha : ∀ p, 0 ≤ a p) (ha0 : a 0 = 0) (hs : Summable fun p : ℕ => p * a p)
     {Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΛ : ∀ᶠ N : ℕ in atTop, (Λ N).toMeasure =
       ((multivariateGaussian 0 (Matrix.of fun σ τ : Fin N → ℤˣ =>
         ((N : ℝ) + 1) * ∑' p, a p * (N * overlap[N, σ, τ] / (N + 1)) ^ p)).bind fun ω =>
@@ -511,36 +512,21 @@ theorem apply_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ} (ha : 
             fun σ k k' => overlap[N, σ k, σ k'])
     {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
     (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) (hlim : Tendsto Λ atTop (𝓝 Γ))
-    {F : C(ProbabilityMeasure (Icc (0 : ℝ) 1), ℝ)}
-    (hF : ∀ {r : ℕ} {ζ q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
-      StrictMonoOn ζ (Iio r) → MonotoneOn q (Iic r) → q 0 = 0 → q r = 1 →
-      ∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1), ((μ : Measure (Icc (0 : ℝ) 1)).map (↑)) =
-        Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
-          ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
-            Measure.dirac (q p)) →
-        F μ = parisiFunctional (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1))
-          (fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p) r ζ q)
     {μ : ProbabilityMeasure (Icc (0 : ℝ) 1)}
     (hμ : (μ : Measure (Icc (0 : ℝ) 1)).map (↑) =
       (Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) :
-    F μ = parisiInfimum (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1))
+    parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x))
+      (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1))
+      (fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p) μ =
+    parisiInfimum (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1))
       fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p := by
   have hs' : Summable fun p : ℕ => (p : ℝ) * |a p| := by simpa only [abs_of_nonneg (ha _)] using hs
   have hsa := summable_of_summable_natCast_mul ha hs
   have hpsd := posSemidef_cavity_covariances ha ha0 hs
-  have hξ' := continuousOn_tsum_mul_pow hs.abs (fun p => p - 1)
-  have hmul := fun x hx y hy hxy => mul_sub_le_of_subgradient
-    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs (x := x) (y := y) hx hy)
-    (a := x) (b := y) hx hy hxy
-  obtain ⟨Φ, hΦ, hΦ'⟩ := exists_continuousMap_eq_parisiFunctional
-    (Cz := fun x => ∑' p : ℕ, (p : ℝ) * a p * x ^ (p - 1))
-    (Cy := fun x => x * (∑' p : ℕ, (p : ℝ) * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p) hξ'
-    ((continuousOn_id.mul hξ').sub (continuousOn_tsum_mul_pow hsa.abs fun p => p))
-    (fun x hx y hy hxy => (hmul x hx y hy hxy).1) (fun x hx y hy hxy => (hmul x hx y hy hxy).2)
-    (tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity)) (by
-      rw [zero_mul, zero_sub, neg_eq_zero]
-      exact (tsum_congr fun p => by rcases p with _ | p <;> simp [ha0]).trans tsum_zero)
-  rw [apply_eq_of_map_apply_zero_one_eq hΦ' hF hΓ hμ]
+  obtain ⟨hξ', hθ, hξm, hθm, hξ0, hθ0⟩ := continuousOn_and_monotoneOn_mixed_pSpin ha ha0 hs
+  obtain ⟨Φ, hΦ, hΦ'⟩ := exists_continuousMap_eq_parisiFunctional hξ' hθ hξm hθm hξ0 hθ0
+  refine (parisiFunctionalOfLaw_eq_of_map_apply_zero_one_eq (hξ'.mono (Icc_subset_Icc_left (by
+    simp))) (hθ.mono (Icc_subset_Icc_left (by simp))) hξm hξ0 hΦ' hΓ hμ).trans ?_
   obtain ⟨C, hC, hCe⟩ : ∃ C : ∀ N : ℕ, Matrix (Fin N → ℤˣ) (Fin N → ℤˣ) ℝ,
       (∀ N, (C N).PosSemidef) ∧ ∀ N σ τ, C N σ τ = N * ∑' p, a p * overlap[N, σ, τ] ^ p :=
     ⟨_, posSemidef_natCast_mul_tsum_overlap ha hsa, fun _ _ _ => rfl⟩
@@ -554,14 +540,14 @@ theorem apply_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ} (ha : 
     (fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
     (fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
     (fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
-    (fun N _ => integral_eval_multivariateGaussian _)
-    (fun N => integral_eval_multivariateGaussian _) (fun N => integral_eval_multivariateGaussian _)
-    (fun N => integral_eval_multivariateGaussian _) (fun N _ => hCc N)
+    (fun N _ => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _) (fun N _ => hCc N)
     (fun N => integral_mul_eval_multivariateGaussian (hpsd N).1)
     (fun N => integral_mul_eval_multivariateGaussian (hpsd N).2.1)
     fun N => integral_mul_eval_multivariateGaussian (hpsd N).2.2
-  have hΦlim := hinc.add ((Φ.continuous.tendsto Γ).comp hlim)
-  rw [zero_add] at hΦlim
+  have hΦlim := zero_add (Φ Γ) ▸ hinc.add ((Φ.continuous.tendsto Γ).comp hlim)
   refine tendsto_nhds_unique (Tendsto.div_natCast_of_tendsto_sub (u := fun N => ∫ ω, Real.log
     (∑ σ, Real.exp (ω σ)) ∂multivariateGaussian 0 (C N)) (hΦlim.congr' ?_)) ?_
   · filter_upwards [hΛ, eventually_gt_atTop 0] with N hΛ hN
@@ -574,18 +560,16 @@ theorem apply_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ} (ha : 
       (measurable_count_tilted _ fun σ => by fun_prop)
       (EuclideanSpace ℝ (Fin N → ℤˣ)) _ (fun σ ω => ω σ) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
       (fun σ ω => ω σ) hm (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
-      (integral_eval_multivariateGaussian _)
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
       (integral_mul_eval_multivariateGaussian (hpsd N).2.1) hm
       (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
-      (integral_eval_multivariateGaussian _)
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
       (integral_mul_eval_multivariateGaussian (hpsd N).2.2) (Λ N) hΛ
-    simp only [Function.comp_apply]
-    rw [h]
-    exact sub_add_cancel _ _
+    exact (congrArg (_ + ·) h).trans (sub_add_cancel _ _)
   · simp only [div_eq_inv_mul]
     exact tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum ha ha0 hs
       (fun N _ => hasGaussianLaw_ofLp_multivariateGaussian (C N))
-      (fun N _ => integral_eval_multivariateGaussian _) fun N _ => hCc N
+      (fun N _ => TauCeti.Probability.integral_eval_multivariateGaussian 0 _) fun N _ => hCc N
 
 section Generic
 
@@ -603,9 +587,10 @@ Ghirlanda–Guerra identities, with the following properties.
   `N ∑ₚ cN N p R^p`, where `∑ₚ |cN N p - c p| → 0`, the law of the overlap array converges to `Γ`.
   In particular, the limit is the same for the Hamiltonian `H_N`, with `cN N p = c p`, and for the
   Hamiltonian `H'_N` of the cavity method, by `cavity_covariance_eq_and_tendsto`.
-* If `F` is the continuous extension of the Parisi functional to all laws on `[0, 1]`, then the
-  infimum of the Parisi functional, which is the limit of the free energy, is `F ζ`. -/
-theorem exists_overlap_law_tendsto_and_apply_eq_parisiInfimum (hG : Dense (Submodule.span ℝ
+* The infimum of the Parisi functional, which is the limit of the free energy, is the value of the
+  Parisi functional at `ζ`. -/
+theorem exists_overlap_law_tendsto_and_parisiFunctionalOfLaw_eq_parisiInfimum
+    (hG : Dense (Submodule.span ℝ
       monomials[{p : ℕ | p = 0 ∨ c p ≠ 0}] : Set C(Icc (-1 : ℝ) 1, ℝ))) :
     ∃ (ζ : ProbabilityMeasure (Icc (0 : ℝ) 1)) (Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)),
       IsGhirlandaGuerraOverlapLaw 1 Γ.toMeasure ∧
@@ -622,16 +607,10 @@ theorem exists_overlap_law_tendsto_and_apply_eq_parisiInfimum (hG : Dense (Submo
         (∀ᶠ N in atTop, (Λ N).toMeasure = ((μ N).bind fun ω => Measure.infinitePi fun _ : ℕ =>
           Measure.count.tilted (H N ω)).map fun σ k k' => overlap[N, σ k, σ k']) →
         Tendsto Λ atTop (𝓝 Γ)) ∧
-      ∀ F : C(ProbabilityMeasure (Icc (0 : ℝ) 1), ℝ),
-        (∀ {r : ℕ} {ζ q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
-          StrictMonoOn ζ (Iio r) → MonotoneOn q (Iic r) → q 0 = 0 → q r = 1 →
-          ∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1), ((μ : Measure (Icc (0 : ℝ) 1)).map (↑)) =
-            Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
-              ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
-                Measure.dirac (q p)) →
-            F μ = parisiFunctional (fun x => ∑' p : ℕ, p * c p * x ^ (p - 1))
-              (fun x => x * (∑' p : ℕ, p * c p * x ^ (p - 1)) - ∑' p, c p * x ^ p) r ζ q) →
-        F ζ = parisiInfimum[c] := by
+      parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x))
+        (fun x => ∑' p : ℕ, p * c p * x ^ (p - 1))
+        (fun x => x * (∑' p : ℕ, p * c p * x ^ (p - 1)) - ∑' p, c p * x ^ p) ζ =
+          parisiInfimum[c] := by
   -- the limit law of the overlap arrays for the Hamiltonian `H'_N`
   obtain ⟨e, h1, h2, h3⟩ := cavity_covariance_eq_and_tendsto hc0 hc00 hc
   have hpsd := fun N => (posSemidef_cavity_covariances hc0 hc00 hc N).1
@@ -643,7 +622,7 @@ theorem exists_overlap_law_tendsto_and_apply_eq_parisiInfimum (hG : Dense (Submo
   obtain ⟨Γ, hΓ, hlim, hM⟩ := exists_tendsto_overlap_array hc0 hc00 hc h2 h3 h1 hG
     (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ) (Λ := Λ₀)
     (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
-    (.of_forall fun N => integral_eval_multivariateGaussian _)
+    (.of_forall fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
     (.of_forall fun N σ τ => (integral_mul_eval_multivariateGaussian (hpsd N) σ τ).trans (e N _))
     (.of_forall fun _ => rfl)
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_isGhirlandaGuerraOverlapLaw 1
@@ -652,8 +631,8 @@ theorem exists_overlap_law_tendsto_and_apply_eq_parisiInfimum (hG : Dense (Submo
     rw [Ψ.apply_symm_apply] at h
     exact h.symm
   refine ⟨Ψ.symm ⟨Γ, hΓ⟩, Γ, hΓ, hζ, fun {cN} hcN0 hcN hcNlim {Ω _ μ H} hH hH0 hHc {Λ} hΛ => ?_,
-    fun F hF => apply_eq_parisiInfimum_of_tendsto_overlap_array hc0 hc00 hc (Λ := Λ₀)
-      (.of_forall fun _ => rfl) hΓ hlim hF hζ⟩
+    parisiFunctionalOfLaw_eq_parisiInfimum_of_tendsto_overlap_array hc0 hc00 hc (Λ := Λ₀)
+      (.of_forall fun _ => rfl) hΓ hlim hζ⟩
   -- the moments determine the limit law
   obtain ⟨Γ', hΓ', h, hM'⟩ :=
     exists_tendsto_overlap_array hc0 hc00 hc hcN hcNlim hcN0 hG hH hH0 hHc hΛ

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -32,6 +33,8 @@ It also proves a general linear lower bound from `u τ = 0` and `|u'| ≤ D`.
 * `exists_contDiff_concaveOn_nonpos_eq_zero_of_ge`: existence of a `C^∞` concave nonpositive
   function vanishing on `[τ, ∞)` with `exp (u (τ - ε)) ≤ ε` and bounded iterated derivatives
   of orders `1 ≤ j ≤ n`.
+* `exists_forall_exists_contDiff_concaveOn_nonpos_steep`: such functions for all `τ`, with one bound
+  for the derivatives and with `τ - y ≤ ε (1 - u y)`.
 -/
 
 @[expose] public section
@@ -174,3 +177,62 @@ theorem exists_contDiff_concaveOn_nonpos_eq_zero_of_ge
           (Finset.mem_range.2 (by omega)))
     rw [heq, abs_mul, abs_mul, abs_of_pos hA0, abs_pow, abs_of_pos hc0, mul_assoc]
     exact mul_le_mul_of_nonneg_left (mul_le_mul hpow hgbd (abs_nonneg _) (by positivity)) hA0.le
+
+/-- A concave penalty that vanishes above `τ` and is at most `log δ` at `τ - δ` grows at least
+linearly below `τ - δ`. -/
+private theorem sub_le_sub_div_neg_log_mul {u : ℝ → ℝ} (hu : ConcaveOn ℝ univ u) {τ δ : ℝ}
+    (hu0 : ∀ y, u y ≤ 0) (huτ : u τ = 0) (hδ : 0 < δ) (hδ1 : δ < 1)
+    (hcut : Real.exp (u (τ - δ)) ≤ δ) (y : ℝ) :
+    τ - y ≤ δ - δ / -Real.log δ * u y := by
+  have hlog : 0 < -Real.log δ := neg_pos.2 (Real.log_neg hδ hδ1)
+  have hcut' : u (τ - δ) ≤ Real.log δ := (Real.le_log_iff_exp_le hδ).2 hcut
+  rcases le_or_gt (τ - δ) y with hy | hy
+  · have := mul_nonneg (div_pos hδ hlog).le (neg_nonneg.2 (hu0 y))
+    linarith only [hy, this]
+  · have hd : 0 < τ - y := by linarith only [hy, hδ]
+    have h1 := hu.2 (mem_univ y) (mem_univ τ) (div_pos hδ hd).le
+      (sub_nonneg.2 ((div_le_one hd).2 (by linarith only [hy]))) (add_sub_cancel _ _)
+    have h2 : (δ / (τ - y)) • y + (1 - δ / (τ - y)) • τ = τ - δ := by
+      simp only [smul_eq_mul]; field_simp; ring
+    rw [h2, huτ, smul_zero, add_zero, smul_eq_mul] at h1
+    have h3 : δ * u y ≤ (τ - y) * Real.log δ := by
+      have := mul_le_mul_of_nonneg_left (h1.trans hcut') hd.le
+      rwa [← mul_assoc, mul_div_cancel₀ _ hd.ne'] at this
+    have h4 : τ - y ≤ δ / -Real.log δ * -u y := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hlog]
+      linarith only [h3]
+    linarith only [h4, hδ]
+
+/-- **Steep smooth penalties for all thresholds at once.** For every `ε > 0` and `n` there is a
+bound `D` such that every threshold `τ` has a `C^∞` concave nondecreasing function `u ≤ 0` that
+vanishes on `[τ, ∞)`, satisfies `exp (u (τ - ε)) ≤ ε` and `τ - y ≤ ε (1 - u y)` for all `y`, and
+whose derivatives of the orders `1 ≤ j ≤ n` are at most `D`. -/
+theorem exists_forall_exists_contDiff_concaveOn_nonpos_steep {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
+    ∃ D : ℝ, ∀ τ : ℝ, ∃ u : ℝ → ℝ, ContDiff ℝ ∞ u ∧ ConcaveOn ℝ univ u ∧ Monotone u ∧
+      (∀ y, u y ≤ 0) ∧ (∀ y, τ ≤ y → u y = 0) ∧ Real.exp (u (τ - ε)) ≤ ε ∧
+      (∀ y, τ - y ≤ ε * (1 - u y)) ∧ ∀ j, 1 ≤ j → j ≤ n → ∀ y, |iteratedDeriv j u y| ≤ D := by
+  set δ : ℝ := min ε (Real.exp (-1)) with hδ
+  have hδ0 : 0 < δ := by positivity
+  have hδe : δ ≤ Real.exp (-1) := min_le_right _ _
+  have hδ1 : δ < 1 := hδe.trans_lt (Real.exp_lt_one_iff.2 (by norm_num))
+  have hlogδ : 1 ≤ -Real.log δ := by
+    have := Real.log_le_log hδ0 hδe
+    rw [Real.log_exp] at this
+    linarith only [this]
+  obtain ⟨w, D, hs, hconc, hw0, hwz, hlow, -, hD⟩ :=
+    exists_contDiff_concaveOn_nonpos_eq_zero_of_ge 0 hδ0 n
+  have hwm : Monotone w := hconc.monotone_of_forall_ge_eq hwz
+  refine ⟨D, fun τ => ⟨fun y => w (y - τ), hs.comp (contDiff_id.sub contDiff_const), ?_,
+    fun x y hxy => hwm (sub_le_sub_right hxy τ), fun y => hw0 _,
+    fun y hy => hwz _ (sub_nonneg.2 hy),
+    ?_, fun y => ?_, fun j hj hjn y => ?_⟩⟩
+  · simpa only [sub_eq_add_neg, preimage_univ, Function.comp_def, add_comm] using
+      hconc.translate_right (-τ)
+  · refine (Real.exp_le_exp.2 (hwm ?_)).trans (hlow.trans (min_le_left _ _))
+    linarith only [min_le_left ε (Real.exp (-1))]
+  · have h1 := sub_le_sub_div_neg_log_mul hconc hw0 (hwz 0 le_rfl) hδ0 hδ1 hlow (y - τ)
+    have h2 := mul_le_mul_of_nonneg_right ((div_le_self hδ0.le hlogδ).trans (min_le_left _ _))
+      (neg_nonneg.2 (hw0 (y - τ)))
+    linarith only [h1, h2, min_le_left ε (Real.exp (-1))]
+  · rw [iteratedDeriv_comp_sub_const]
+    exact hD j hj hjn _

@@ -86,10 +86,8 @@ theorem eventually_forall_abs_stepPathRecursion_sub_lt (hf : Measurable f)
       rw [e hg.1.exp]
       exact stepPathRecursion_le_log_integral_exp hg.1 hg.2 p.property.1 p.property.2)
     (f := f) (g := g) (B := fun x => C * (1 + |x|)) ⟨hf, hfO⟩
-    (fun n => ⟨hg n, isBigO_top.2 ⟨C, fun x => by
-      simpa only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)]
-        using hgC n x⟩⟩) (fun n => (hg n).aestronglyMeasurable) (fun n => ae_of_all _ (hgC n))
-    hB hlim
+    (fun n => ⟨hg n, isBigO_one_add_abs_of_forall_abs_le_mul (hgC n)⟩)
+    (fun n => (hg n).aestronglyMeasurable) (fun n => ae_of_all _ (hgC n)) hB hlim
   filter_upwards [Metric.tendstoUniformly_iff.1 h ε hε] with n hn k ζ q hq hqT
   simpa only [Real.dist_eq, abs_sub_comm] using hn ⟨(k, ζ, q), hq, hqT⟩
 

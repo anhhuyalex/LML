@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpZero
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Moments from exponential moments
@@ -28,7 +29,7 @@ All moments of a nonnegative variable `X` are controlled by its exponential mome
 `∫ exp X ≤ exp C` then `∫ X ^ k ≤ 2 ^ k (k ^ k + C ^ k)`
 (`MeasureTheory.integral_pow_le_of_integral_exp_le`), from the pointwise bound
 `x ^ k ≤ k ^ k exp x` (`Real.pow_le_natCast_pow_mul_exp`). Its reciprocal forms are
-`exp (-B) ≤ k! / B ^ k ≤ (k / B) ^ k` (`Real.exp_neg_le_factorial_div_pow`,
+`exp (-B) ≤ k! / B ^ k ≤ (k / B) ^ k` (`TauCeti.exp_neg_le_factorial_div_pow`,
 `Real.exp_neg_le_natCast_div_pow`). An exponential moment of `X² / K` bounds the even moments,
 `∫ X ^ (2k) ≤ k! K ^ k ∫ exp (X² / K)`
 (`MeasureTheory.integral_pow_two_mul_le_of_integrable_exp_sq`), and for `X ≥ 0` and `c > 0`,
@@ -52,17 +53,10 @@ theorem Real.pow_le_natCast_pow_mul_exp {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
   exact h.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.factorial_le_pow k)
     (Real.exp_pos _).le)
 
-/-- `exp (-B) ≤ k! / B ^ k` for `B > 0`. -/
-theorem Real.exp_neg_le_factorial_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
-    Real.exp (-B) ≤ k.factorial / B ^ k := by
-  have h := Real.pow_div_factorial_le_exp B hB.le k
-  rw [div_le_iff₀ (by positivity)] at h
-  rwa [le_div_iff₀ (pow_pos hB k), Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)]
-
 /-- `exp (-B) ≤ (k / B) ^ k` for `B > 0` (Talagrand, Eq. (3.41)). -/
 theorem Real.exp_neg_le_natCast_div_pow {B : ℝ} (hB : 0 < B) (k : ℕ) :
     Real.exp (-B) ≤ ((k : ℝ) / B) ^ k :=
-  (Real.exp_neg_le_factorial_div_pow hB k).trans <| by
+  (TauCeti.exp_neg_le_factorial_div_pow hB k).trans <| by
     rw [div_pow]
     gcongr
     exact_mod_cast Nat.factorial_le_pow k

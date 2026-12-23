@@ -84,6 +84,13 @@ theorem abs_comp_eval_le_prod {f : E → ℝ} {L : ℝ} {n : ℕ}
   by simpa only [Real.norm_eq_abs] using
     norm_comp_eval_le_prod (f := f) (by simpa only [Real.norm_eq_abs] using hf) σ i
 
+/-- A function of polynomial growth is bounded on the unit ball. -/
+theorem norm_le_mul_two_pow_of_norm_le_one {f : E → G} {L : ℝ} {n : ℕ}
+    (hf : ∀ x, ‖f x‖ ≤ L * (1 + ‖x‖) ^ n) {x : E} (hx : ‖x‖ ≤ 1) : ‖f x‖ ≤ L * 2 ^ n := by
+  have hL : 0 ≤ L := by simpa using (norm_nonneg _).trans (hf 0)
+  exact (hf x).trans (mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (by positivity) (by linarith) n) hL)
+
 /-- The growth bounds of two replica observables multiply; the observables take values in any
 non-unital seminormed ring. -/
 theorem norm_mul_le_mul_prod_one_add_norm_pow {A : Type*} [NonUnitalSeminormedRing A]

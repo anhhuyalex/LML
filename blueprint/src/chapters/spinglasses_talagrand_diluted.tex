@@ -433,7 +433,7 @@ first equality also gives the summability of $n p_n\|f(n)\|$.
 \end{proof}
 
 \begin{corollary}[Moments]\label{cor:sg-tal:diluted-poisson-moments}
-  \lean{ProbabilityTheory.integral_natCast_poissonMeasure, ProbabilityTheory.integrable_natCast_poissonMeasure,
+  \lean{TauCeti.Probability.integral_natCast_poissonMeasure, ProbabilityTheory.integrable_natCast_poissonMeasure,
     ProbabilityTheory.integral_descFactorial_two_poissonMeasure,
     ProbabilityTheory.integrable_pow_natCast_poissonMeasure,
     ProbabilityTheory.integral_sq_poissonMeasure, ProbabilityTheory.integral_cube_poissonMeasure,
@@ -456,7 +456,7 @@ Banach-space form and $(n+1)^k\le2^{k-1}(n^k+1)$.
 \end{proof}
 
 \begin{corollary}[Generating function]\label{cor:sg-tal:diluted-poisson-pgf}
-  \lean{ProbabilityTheory.hasSum_pow_poissonMeasure, ProbabilityTheory.integrable_pow_poissonMeasure,
+  \lean{TauCeti.Probability.hasSum_pow_poissonMeasure, ProbabilityTheory.integrable_pow_poissonMeasure,
     ProbabilityTheory.integral_pow_poissonMeasure,
     ProbabilityTheory.integral_mul_pow_sub_one_poissonMeasure,
     ProbabilityTheory.integrable_mul_pow_sub_one_poissonMeasure,
@@ -1238,7 +1238,7 @@ $p-1$ further sites. On the rare event use (6.23).
 \begin{proposition}[Talagrand Proposition~6.2.6]\label{prop:sg-tal:diluted-prop-6-2-6}
   \lean{SpinGlasses.integral_abs_gibbs_ratio_le_of_propertyC,
     ProbabilityTheory.lintegral_ofReal_affine_mul_prod_mul_sum_pi_poisson_infinitePi,
-    MeasureTheory.ofReal_integral_le_lintegral_ofReal}
+    TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal}
   \leanok
   \uses{lem:sg-tal:diluted-off-rare-event, lem:sg-tal:diluted-cavity-form,
     lem:sg-tal:diluted-rare-event, lem:sg-tal:diluted-compound-poisson,
@@ -1483,7 +1483,7 @@ for $y<0$, $1-e^y\le-y\le c\le e^c-1$). (2) $\big|\int s(A-A')\big|\le\int|A-A'|
 \begin{lemma}[One step of the chain (6.45)]\label{lem:sg-tal:diluted-one-site-step}
   \lean{SpinGlasses.DilutedPropertyC.integral_abs_replica_ratio_sub_le,
     SpinGlasses.DilutedBanachPropertyC.integral_norm_replica_ratio_sub_le,
-    norm_inv_smul_sub_inv_smul_le}
+    norm_inv_smul_sub_inv_smul_le_norm_add_abs}
   \leanok
   \uses{def:sg-tal:diluted-property-c, lem:sg-tal:diluted-ratio-comparison,
     lem:sg-tal:diluted-crude-bound, prop:sg-tal:banach-property-c}
@@ -2034,7 +2034,7 @@ $|bX|<1$ a.s.
   \lean{MeasureTheory.gibbsWeight_nonneg_sum_eq_one, MeasureTheory.log_sum_exp_add_sub,
     MeasureTheory.integral_log_sum_mul_exp_log_mul_product,
     MeasureTheory.abs_sum_mul_prod_le_prod, MeasureTheory.abs_sum_mul_mul_prod_erase_le_prod,
-    MeasureTheory.abs_prod_le_prod, Weights.sum_mul_pos,
+    Finset.abs_prod_le_prod, Weights.sum_mul_pos,
     MeasureTheory.abs_log_sum_mul_le, MeasureTheory.one_add_mul_sum_eq,
     MeasureTheory.integrable_log_one_add_mul_sum, MeasureTheory.measurePreserving_map_snd_prod,
     MeasureTheory.integrable_log_one_add_mul_prod_sum, Finset.prod_sum_mul_eq_sum_prod_mul_prod,
@@ -2587,7 +2587,7 @@ convergence in $M$ gives $\int d\,\mathrm d\pi_0\le c+\varepsilon$, and $\vareps
 
 \begin{theorem}[The contraction estimate (6.59), (6.56)]\label{thm:sg-tal:diluted-field-contraction}
   \lean{SpinGlasses.lintegral_dilutedCavityField_edist_le,
-    ProbabilityTheory.lintegral_natCast_poissonMeasure,
+    TauCeti.Probability.lintegral_natCast_poissonMeasure,
     SpinGlasses.transportCost_dilutedFieldOperator_le,
     SpinGlasses.two_mul_mul_integral_le_half,
     SpinGlasses.lintegral_ofReal_two_mul_exp_eq,
@@ -4443,7 +4443,7 @@ regrouping by label (each term has exactly one label) gives the second.
     MeasureTheory.transportCost_map_prod_le_lintegral_add,
     MeasureTheory.transportCost_map_prod_le_of_edist_weights,
     MeasureTheory.transportCost_map_prod_le_of_prod_weights,
-    MeasureTheory.sum_restrict_preimage_singleton,
+    MeasureTheory.Measure.sum_restrict_preimage_singleton,
     TauCeti.transportCost_sum_le, MeasureTheory.sum_transportCost_eq_iInf,
     MeasureTheory.transportCost_comp_le, MeasureTheory.transportCost_graph_eq_zero,
     MeasureTheory.measurable_indicator_ne_graph,
@@ -5559,7 +5559,7 @@ Induction on $s$. For $s\cup\{j\}$ ($s\ne\emptyset$; for $s=\emptyset$ the two s
 \end{proof}
 
 \begin{lemma}[Lipschitz constant of $R$, (6.183)]\label{lem:sg-tal:convex-overlap-lipschitz}
-  \lean{norm_overlap_sub_le_sum_mul_dist, norm_overlap_sub_le_mul_dist, abs_overlap_sub_le, sum_norm_le_sqrt_card_mul_norm, sum_abs_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
+  \lean{norm_overlap_sub_le_sum_mul_dist, norm_overlap_sub_le_mul_dist, abs_overlap_sub_le, PiLp.sum_norm_le_sqrt_card_mul_norm, sum_abs_le_sqrt_card_mul_norm, abs_overlap_sub_le_mul_norm}
   \leanok
   \uses{lem:sg-tal:convex-product-perturbation}
 \talsource{Section~6.7, Lemma~6.7.6, proof, (6.180), (6.183)}
@@ -5639,7 +5639,7 @@ Let $\theta_t$ be concave on $\mathbb R^p$ (for all $t$), $w>0$, $f_1,\dots,f_n:
 \end{remark}
 
 \begin{theorem}[Model-free: the Efron--Stein inequality for independent coordinates]\label{thm:sg-tal:convex-efron-stein}
-  \lean{MeasureTheory.setIntegral_inter_eq_measureReal_mul, MeasureTheory.condExp_sup_ae_eq_of_indep,
+  \lean{ProbabilityTheory.Indep.condExp_sup_eq,
     MeasureTheory.integral_sq_sub_integral_le_sum_of_condExp_eq,
     MeasureTheory.integral_sq_sub_integral_le_sum_pi}
   \leanok
@@ -5826,7 +5826,7 @@ Under the hypotheses of Theorem~\ref{thm:sg-tal:convex-clause-energy-bound}, wit
   \lean{SpinGlasses.abs_integral_overlap_tilted_le,
     SpinGlasses.exists_integral_sq_sub_integral_gibbs_overlap_le_div_sqrt,
     SpinGlasses.exists_integral_integral_sq_sub_integral_overlap_le_div_sqrt,
-    MeasureTheory.integral_sq_sub_const_eq}
+    ProbabilityTheory.integral_sub_sq_eq_variance_add}
   \leanok
   \uses{thm:sg-tal:convex-overlap-fluctuation, thm:sg-tal:convex-free-energy-fluctuation, lem:sg-tal:convex-overlap-variance}
 \talsource{Section~6.7, Proposition~6.7.5 and Lemma~6.7.7, (6.179)--(6.184), source lines 15273--15451}

@@ -1041,7 +1041,7 @@ theorem inv_mul_integral_log_shcherbinaTirozzi_zero_load_eq {κ : ℝ} (hκ : 0 
     (hcρ : HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional 0 κ h τ q ρ') 0 ρ) :
     ((N : ℝ) + 1)⁻¹ * (∫ d : (Fin 0 → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ),
         Real.log (∫ σ : EuclideanSpace ℝ (Fin (N + 1)),
-          Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ))
+          Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ))
           ∂(Measure.prod (Measure.pi fun _ : Fin 0 => Measure.pi fun _ : Fin (N + 1) =>
               gaussianReal 0 1)
             (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))) =

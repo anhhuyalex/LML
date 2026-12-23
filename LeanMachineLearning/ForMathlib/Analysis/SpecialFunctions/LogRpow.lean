@@ -9,10 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
-# Real powers: logarithm bound and inversion
+# Real powers: logarithm bound, inversion and change of base
 
 `|log z| ≤ (z ^ a + z ^ (-a)) / a` for `z ≥ 0` and `a > 0`. It is the standard way to see that
 `log T` is integrable as soon as both `T ^ a` and `T ^ (-a)` are.
+Two further facts serve to compare powers of the system size: `√(x ^ m) = x ^ (m / 2)`, and
+`K / a ^ e ≤ c ^ e K / b ^ e` when `b ≤ c a`.
 -/
 
 @[expose] public section
@@ -47,5 +49,64 @@ theorem rpow_neg_lt_iff {x t a : ℝ} (hx : 0 < x) (ht : 0 < t) (ha : 0 < a) :
   · intro h
     have h1 := Real.rpow_lt_rpow_of_neg hx h (neg_lt_zero.2 ha)
     rwa [← Real.rpow_mul ht.le, show -1 / a * -a = 1 by field_simp, Real.rpow_one] at h1
+
+/-- `√(x ^ m) = x ^ (m / 2)` for `x ≥ 0` and a natural number `m`. -/
+theorem sqrt_pow_eq_rpow_div_two {x : ℝ} (hx : 0 ≤ x) (m : ℕ) : √(x ^ m) = x ^ ((m : ℝ) / 2) := by
+  rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hx, mul_one_div]
+
+/-- Decay rates multiply: `a / x ^ p * (b / x ^ r) = a b / x ^ (p + r)` for `x > 0`. -/
+theorem div_rpow_mul_div_rpow {x : ℝ} (hx : 0 < x) (a b p r : ℝ) :
+    a / x ^ p * (b / x ^ r) = a * b / x ^ (p + r) := by
+  rw [div_mul_div_comm, ← Real.rpow_add hx]
+
+/-- Changing the base of a decay rate: `K / a ^ e ≤ c ^ e K / b ^ e` when `b ≤ c a`. -/
+theorem div_rpow_le_rpow_mul_div_rpow {a b c e K : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 ≤ c)
+    (hab : b ≤ c * a) (he : 0 ≤ e) (hK : 0 ≤ K) : K / a ^ e ≤ c ^ e * K / b ^ e := by
+  rw [div_le_div_iff₀ (Real.rpow_pos_of_pos ha _) (Real.rpow_pos_of_pos hb _)]
+  calc K * b ^ e ≤ K * (c ^ e * a ^ e) := by
+        rw [← Real.mul_rpow hc ha.le]
+        gcongr
+    _ = _ := by ring
+
+/-- The order `a^{-(2k+1)/2}` of an error times `a^{-(p-k)}` is `a^{-(2p+1)/2}`. -/
+theorem inv_pow_mul_div_rpow_half {a : ℝ} (ha : 0 < a) (b : ℝ) {k p : ℕ} (hk : k ≤ p) :
+    a⁻¹ ^ (p - k) * (b / a ^ (((2 * k + 1 : ℕ) : ℝ) / 2)) =
+      b / a ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
+  have key : a ^ (p - k) * a ^ (((2 * k + 1 : ℕ) : ℝ) / 2) = a ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_add ha]
+    congr 1
+    push_cast [Nat.cast_sub hk]
+    ring
+  rw [← key, inv_pow]
+  field_simp
+
+/-- **Error propagation for a factorisation into three classes.** -/
+theorem abs_sub_prod_le_of_three {X Y Z GP GS GG e₁ e₂ e₃ : ℝ} (h1 : |X - GP * Y| ≤ e₁)
+    (h2 : |Y - GS * Z| ≤ e₂) (h3 : |Z - GG| ≤ e₃) :
+    |X - GP * GS * GG| ≤ e₁ + |GP| * e₂ + |GP| * |GS| * e₃ := by
+  have e : X - GP * GS * GG = (X - GP * Y) + GP * (Y - GS * Z) + GP * GS * (Z - GG) := by ring
+  rw [e]
+  refine (abs_add_three _ _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_mul]
+  gcongr
+
+/-- Three successive approximations with power rates: if `X ≈ G₁ Y`, `Y ≈ G₂ Z` and `Z ≈ G₃`, and
+the losses of the rates of the last two are compensated by the decay of `G₁` and `G₂`, then
+`X ≈ G₁ G₂ G₃` with the first rate. -/
+theorem abs_sub_mul_mul_le_div_rpow {x X Y Z G₁ G₂ G₃ C₁ C₂ C₃ M₁ M₂ e p₁ p₂ e₂ e₃ : ℝ}
+    (hx : 0 < x) (hC₂ : 0 ≤ C₂) (hC₃ : 0 ≤ C₃) (h1 : |X - G₁ * Y| ≤ C₁ / x ^ e)
+    (h2 : |Y - G₂ * Z| ≤ C₂ / x ^ e₂) (h3 : |Z - G₃| ≤ C₃ / x ^ e₃)
+    (hG₁ : |G₁| ≤ M₁ / x ^ p₁) (hG₂ : |G₂| ≤ M₂ / x ^ p₂)
+    (he₂ : p₁ + e₂ = e) (he₃ : p₁ + p₂ + e₃ = e) :
+    |X - G₁ * G₂ * G₃| ≤ (C₁ + M₁ * C₂ + M₁ * M₂ * C₃) / x ^ e := by
+  have t2 : |G₁| * (C₂ / x ^ e₂) ≤ M₁ * C₂ / x ^ e := by
+    refine (mul_le_mul_of_nonneg_right hG₁ (by positivity)).trans_eq ?_
+    rw [Real.div_rpow_mul_div_rpow hx, he₂]
+  have t3 : |G₁| * |G₂| * (C₃ / x ^ e₃) ≤ M₁ * M₂ * C₃ / x ^ e := by
+    refine (mul_le_mul_of_nonneg_right (mul_le_mul hG₁ hG₂ (abs_nonneg _)
+      ((abs_nonneg _).trans hG₁)) (by positivity)).trans_eq ?_
+    rw [Real.div_rpow_mul_div_rpow hx, Real.div_rpow_mul_div_rpow hx, he₃]
+  rw [add_div, add_div]
+  exact (abs_sub_prod_le_of_three h1 h2 h3).trans (add_le_add (add_le_add le_rfl t2) t3)
 
 end Real

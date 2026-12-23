@@ -8,18 +8,17 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.MeasureTheory.Measure.Map
+public import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 
 /-!
 # Measurability of functions on a sigma type
 
 We develop the API of the σ-algebra `Sigma.instMeasurableSpace` on `Σ a, β a`, the finest one
-making all the injections `Sigma.mk a` measurable.
+making all the injections `Sigma.mk a` measurable. Tau Ceti has the basic criteria
+`TauCeti.measurableSet_sigma_iff`, `TauCeti.measurable_sigmaMk` and `TauCeti.measurable_sigma_iff`.
 
 ## Main statements
 
-* `measurableSet_sigma_iff`: a set is measurable iff all its traces on the fibers are.
-* `measurable_sigma_iff`: a function on `Σ a, β a` is measurable iff all its restrictions
-  `f ∘ Sigma.mk a` are.
 * `measurableEmbedding_sigmaMk`: `Sigma.mk a` is a measurable embedding.
 * `Measurable.sigmaMk`: `x ↦ ⟨n x, f (n x) x⟩` is measurable when the index ranges over a countable
   type.
@@ -33,29 +32,9 @@ open MeasurableSpace MeasureTheory
 
 variable {α γ : Type*} {β : α → Type*} [∀ a, MeasurableSpace (β a)] [MeasurableSpace γ]
 
-/-- A set in a sigma type is measurable iff its trace on every fiber is. -/
-lemma measurableSet_sigma_iff {s : Set (Σ a, β a)} :
-    MeasurableSet s ↔ ∀ a, MeasurableSet (Sigma.mk a ⁻¹' s) :=
-  measurableSet_iInf
-
-/-- The injection `Sigma.mk a` of a fiber into a sigma type is measurable. -/
-@[fun_prop]
-lemma measurable_sigmaMk (a : α) : Measurable (Sigma.mk a : β a → Σ a, β a) :=
-  fun _ hs ↦ measurableSet_sigma_iff.1 hs a
-
-/-- A function on a sigma type is measurable if all its restrictions to the fibers are. -/
-lemma measurable_sigma {f : (Σ a, β a) → γ} (h : ∀ a, Measurable (f ∘ Sigma.mk a)) :
-    Measurable f :=
-  fun _ hs ↦ measurableSet_sigma_iff.2 fun a ↦ (h a) hs
-
-/-- A function on a sigma type is measurable iff all its restrictions to the fibers are. -/
-lemma measurable_sigma_iff {f : (Σ a, β a) → γ} :
-    Measurable f ↔ ∀ a, Measurable (f ∘ Sigma.mk a) :=
-  ⟨fun hf a ↦ hf.comp (measurable_sigmaMk a), measurable_sigma⟩
-
 /-- The first projection of a sigma type is measurable (it is constant on every fiber). -/
 lemma measurable_sigma_fst [MeasurableSpace α] : Measurable (Sigma.fst : (Σ a, β a) → α) :=
-  measurable_sigma fun _ ↦ measurable_const
+  TauCeti.measurable_sigma_iff.2 fun _ ↦ measurable_const
 
 /-- `x ↦ ⟨n x, f (n x) x⟩` is measurable when the index `n x` ranges over a countable type with
 measurable singletons and each `f i` is measurable. -/
@@ -64,15 +43,15 @@ lemma Measurable.sigmaMk [Countable α] [MeasurableSpace α] [MeasurableSingleto
     {n : γ → α} (hn : Measurable n) {f : (a : α) → γ → β a} (hf : ∀ a, Measurable (f a)) :
     Measurable fun x ↦ (⟨n x, f (n x) x⟩ : Σ a, β a) :=
   Measurable.apply_countable_index (f := fun a x ↦ (⟨a, f a x⟩ : Σ a, β a))
-    (fun a ↦ (measurable_sigmaMk a).comp (hf a)) hn
+    (fun a ↦ (TauCeti.measurable_sigmaMk a).comp (hf a)) hn
 
 /-- `Sigma.mk a` is a measurable embedding. -/
 lemma measurableEmbedding_sigmaMk (a : α) :
     MeasurableEmbedding (Sigma.mk a : β a → Σ a, β a) where
   injective := sigma_mk_injective
-  measurable := measurable_sigmaMk a
+  measurable := TauCeti.measurable_sigmaMk a
   measurableSet_image' s hs := by
-    rw [measurableSet_sigma_iff]
+    rw [TauCeti.measurableSet_sigma_iff]
     intro b
     by_cases hab : a = b
     · subst hab
@@ -96,7 +75,7 @@ lemma measurableSet_sigma_fst_lt (M : ℕ) : MeasurableSet {x : Σ n, X n | x.1 
 of `Σ n : ℕ, X n` with first component at most `M`. -/
 lemma MeasureTheory.Measure.map_sigmaMk_succ_apply_fst_le (μ : Measure (X (M + 1))) :
     (μ.map (Sigma.mk (M + 1))) {x : Σ n, X n | x.1 ≤ M} = 0 := by
-  rw [Measure.map_apply (measurable_sigmaMk (M + 1)) (measurableSet_sigma_fst_le M)]
+  rw [Measure.map_apply (TauCeti.measurable_sigmaMk (M + 1)) (measurableSet_sigma_fst_le M)]
   have : Sigma.mk (M + 1) ⁻¹' {x : Σ n, X n | x.1 ≤ M} = ∅ := by
     ext x
     simp

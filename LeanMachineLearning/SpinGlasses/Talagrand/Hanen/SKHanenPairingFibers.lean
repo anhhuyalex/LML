@@ -67,18 +67,23 @@ theorem skCavityPairing_fiber_eq_piFinset {m n : ℕ}
       (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
     (Pe : Σ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))), Fin m ≃ P.val.parts) :
     ∃ u v : Fin m → Fin (2 * m), (∀ i, u i ≠ v i ∧ (Pe.2 i).val = {u i, v i}) ∧
-      let S := fun i => (univ : Finset (FinPairs n)).filter fun p =>
-        p.val ∈ (({(pairMap (u i)).1, (pairMap (u i)).2} : Finset (Fin n)).product
-          {(pairMap (v i)).1, (pairMap (v i)).2}).image
-            (fun ab => (min ab.1 ab.2, max ab.1 ab.2))
-      (∀ i, (S i).card = 4) ∧
+      (∀ i, ((univ : Finset (FinPairs n)).filter fun p =>
+          p.val ∈ (({(pairMap (u i)).1, (pairMap (u i)).2} : Finset (Fin n)).product
+            {(pairMap (v i)).1, (pairMap (v i)).2}).image
+              (fun ab => (min ab.1 ab.2, max ab.1 ab.2))).card = 4) ∧
         (univ.filter fun p : Fin m → FinPairs n => ∀ i w, w ∈ (Pe.2 i).val ↔
           (p i).val.1 ∈ ({(pairMap w).1, (pairMap w).2} : Finset (Fin n)) ∨
           (p i).val.2 ∈ ({(pairMap w).1, (pairMap w).2} : Finset (Fin n))) =
-          Fintype.piFinset S := by
+          Fintype.piFinset fun i => (univ : Finset (FinPairs n)).filter fun p =>
+            p.val ∈ (({(pairMap (u i)).1, (pairMap (u i)).2} : Finset (Fin n)).product
+              {(pairMap (v i)).1, (pairMap (v i)).2}).image
+                (fun ab => (min ab.1 ab.2, max ab.1 ab.2)) := by
   choose u v hne hB using fun i => card_eq_two.mp (Pe.1.property _ (Pe.2 i).property)
   refine ⟨u, v, (fun i => ⟨hne i, hB i⟩), ?_⟩
-  intro S
+  let S := fun i => (univ : Finset (FinPairs n)).filter fun p =>
+    p.val ∈ (({(pairMap (u i)).1, (pairMap (u i)).2} : Finset (Fin n)).product
+      {(pairMap (v i)).1, (pairMap (v i)).2}).image
+        (fun ab => (min ab.1 ab.2, max ab.1 ab.2))
   constructor
   · intro i
     have hd : Disjoint ({(pairMap (u i)).1, (pairMap (u i)).2} : Finset (Fin n))

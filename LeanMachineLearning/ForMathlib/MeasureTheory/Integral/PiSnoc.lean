@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
@@ -17,6 +18,7 @@ coordinates `a` and its last coordinate `c` by `Fin.snoc a c`. The change of var
 `MeasurableEquiv.piFinSuccAbove` turns the integral over `z` into an integral over the product
 `μ ⊗ μ^{⊗n}` of `(c, a)`:
 
+* `MeasureTheory.integral_pi_eq_integral_finSnoc`: the general form, for different spaces and laws;
 * `MeasureTheory.integral_pi_snoc`:
   `∫ z, f z ∂μ^{⊗(n+1)} = ∫ (c, a), f (Fin.snoc a c) ∂(μ ⊗ μ^{⊗n})`;
 * `MeasureTheory.integral_integral_pi_snoc`: the iterated form `∫ c, ∫ a, f (Fin.snoc a c)` for an
@@ -33,17 +35,35 @@ namespace MeasureTheory
 
 variable {X V : Type*} [MeasurableSpace X] [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- **Splitting off the last coordinate with `Fin.snoc`, for different spaces and laws.** An
+integral against a product law on `∀ i : Fin (n + 1), α i` is the integral of `f (Fin.snoc a c)`
+against the product of the law of the last coordinate `c` and the law of the first `n` coordinates
+`a`. The function `f` is arbitrary. -/
+theorem integral_pi_eq_integral_finSnoc {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (f : (∀ i, α i) → V) :
+    ∫ z, f z ∂Measure.pi μ = ∫ p : α (Fin.last n) × (∀ i : Fin n, α i.castSucc),
+      f (Fin.snoc p.2 p.1) ∂(μ (Fin.last n)).prod (Measure.pi fun i : Fin n => μ i.castSucc) := by
+  have he : MeasurableEmbedding fun p : α (Fin.last n) × (∀ i : Fin n, α i.castSucc) =>
+      (Fin.snoc p.2 p.1 : ∀ i, α i) :=
+    .of_measurable_inverse (measurable_fin_snoc_pair.comp measurable_swap)
+      (by
+        convert MeasurableSet.univ
+        exact Set.range_eq_univ.2 fun z => ⟨(z (Fin.last n), Fin.init z), Fin.snoc_init_self z⟩)
+      (g := fun z => (z (Fin.last n), fun j => z j.castSucc))
+      ((measurable_pi_apply _).prodMk (measurable_pi_iff.2 fun j => measurable_pi_apply _))
+      fun p => by simp
+  exact (((measurePreserving_finSnoc μ).comp Measure.measurePreserving_swap).integral_comp he
+    f).symm
+
 /-- **Splitting off the last coordinate with `Fin.snoc`.** An integral against the i.i.d. product
 law on `Fin (n + 1) → X` is the integral of `f (Fin.snoc a c)` against the product of the
 law of the last coordinate `c` and the i.i.d. law of the first `n` coordinates `a`. -/
 theorem integral_pi_snoc (μ : Measure X) [SigmaFinite μ] {n : ℕ} (f : (Fin (n + 1) → X) → V) :
     ∫ z, f z ∂(Measure.pi fun _ : Fin (n + 1) => μ) =
       ∫ p : X × (Fin n → X), f (Fin.snoc (α := fun _ : Fin (n + 1) => X) p.2 p.1)
-        ∂μ.prod (Measure.pi fun _ : Fin n => μ) := by
-  rw [← integral_pi_succ_last μ (fun p : X × (Fin n → X) =>
-    f (Fin.snoc (α := fun _ : Fin (n + 1) => X) p.2 p.1))]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-  exact congrArg f (Fin.snoc_init_self z).symm
+        ∂μ.prod (Measure.pi fun _ : Fin n => μ) :=
+  integral_pi_eq_integral_finSnoc (fun _ => μ) f
 
 /-- **The iterated form of `integral_pi_snoc`:** first the last coordinate `c`, then the first `n`
 coordinates `a`, for a function integrable for the product law of `(c, a)`. -/

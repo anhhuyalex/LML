@@ -61,12 +61,11 @@ theorem integrable_skVectorReplicaAverage_inner (G : (Fin 2 → Fin (N + 1) → 
 include hξ hbound in
 /-- `ν` of a constant. -/
 theorem skVectorReplicaAverage_const (c : ℝ) : skVectorReplicaAverage μ ξ N β (fun _ => c) = c := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   simp only [skVectorReplicaAverage_def]
   have : ∀ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → α, c
       ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
         (fun τ => skVectorEnergy (N + 1) β g (fun i => ξ (τ i)))) = c := fun g => by
-    have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hr hbound N β g
+    have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hbound N β g
     simp
   simp [this]
 
@@ -84,12 +83,11 @@ theorem skVectorReplicaAverage_add (G H : (Fin 2 → Fin (N + 1) → α) → ℝ
     (hH : Measurable H) (hGb : ∃ M, ∀ x, |G x| ≤ M) (hHb : ∃ M, ∀ x, |H x| ≤ M) :
     skVectorReplicaAverage μ ξ N β (fun σ => G σ + H σ) = skVectorReplicaAverage μ ξ N β G +
       skVectorReplicaAverage μ ξ N β H := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   simp only [skVectorReplicaAverage_def]
   rw [← integral_add (integrable_skVectorReplicaAverage_inner μ ξ hξ N β G hG hGb)
     (integrable_skVectorReplicaAverage_inner μ ξ hξ N β H hH hHb)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
-  have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hr hbound N β g
+  have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hbound N β g
   obtain ⟨M, hM⟩ := hGb
   obtain ⟨M', hM'⟩ := hHb
   exact integral_add (integrable_of_measurable_bound hG hM) (integrable_of_measurable_bound hH hM')
@@ -99,13 +97,12 @@ include hξ hbound in
 theorem abs_skVectorReplicaAverage_le (G H : (Fin 2 → Fin (N + 1) → α) → ℝ) (hH : Measurable H)
     (hHb : ∃ M, ∀ x, |H x| ≤ M) (hGH : ∀ σ, |G σ| ≤ H σ) :
     |skVectorReplicaAverage μ ξ N β G| ≤ skVectorReplicaAverage μ ξ N β H := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   simp only [skVectorReplicaAverage_def]
   rw [← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le (integrable_skVectorReplicaAverage_inner μ ξ hξ N β H
     hH hHb)
     (Filter.Eventually.of_forall fun g => ?_)
-  have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hr hbound N β g
+  have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hbound N β g
   obtain ⟨M, hM⟩ := hHb
   exact norm_integral_le_of_norm_le (integrable_of_measurable_bound hH hM)
     (Filter.Eventually.of_forall fun σ => by simpa [Real.norm_eq_abs] using hGH σ)

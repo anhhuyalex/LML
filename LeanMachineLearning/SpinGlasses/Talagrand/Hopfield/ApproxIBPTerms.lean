@@ -130,20 +130,30 @@ variable {α κ : Type*} [MeasurableSpace α] [Finite α] [MeasurableSingletonCl
 theorem hopfieldCavitySignError_le [DecidableEq κ] {R : Type*} [Fintype R] (A : α → ℝ)
     (u : κ → α → ℝ) (w : α → ℝ) (s : Finset κ) (β h μ a : ℝ) {t : ℝ} (ht : 0 ≤ t)
     (η : κ → ℝ) (z : ℝ) {Φ Θ : (R → α × ℤˣ) → ℝ} {CΦ CΘ : ℝ} (hΦ : ∀ y, |Φ y| ≤ CΦ)
-    (hΘ : ∀ y, |Θ y| ≤ CΘ) (j : R) (k : κ) (x : ℝ) :
-    let P := hopfieldCavityPath A u w s β h μ a t (Function.update η k x) z
-    let g : α × ℤˣ → ℝ := fun y =>
-      √t * ∑ k' ∈ s, Function.update η k x k' * u k' y.1 + √(1 - t) * a * z
-    let n : ℝ := Fintype.card (Option R)
+    (hΘ : ∀ y, |Θ y| ≤ CΘ) (j : R) (k : κ) (x : ℝ)
+    {P : Measure (α × ℤˣ)} (hP : P = hopfieldCavityPath A u w s β h μ a t (Function.update η k x) z)
+    {g : α × ℤˣ → ℝ} (hg : g = fun y =>
+        √t * ∑ k' ∈ s, Function.update η k x k' * u k' y.1 + √(1 - t) * a * z)
+    {n : ℝ} (hn : n = Fintype.card (Option R)) :
     hopfieldCavitySignError A u w s β h μ a t η z Φ Θ j k x ≤
       t * √t * (((|β| * CΦ * n + CΘ + |β| * CΘ * n) * |β| ^ 3 * (n ^ 3 + 3 * n ^ 2 + 8 * n) +
         3 * |β| ^ 3 * CΘ * (n ^ 3 + n ^ 2)) * (n + 1) ^ 3) *
       ∫ τ, (1 + |g (τ (some j))|) * (∑ o, u k (τ o).1 ^ 4 + ∫ y, u k y.1 ^ 4 ∂P)
         ∂(Measure.pi fun _ : Option R => P) := by
-  intro P g n
+  subst hn hg hP
+  set P : Measure (α × ℤˣ) := hopfieldCavityPath A u w s β h μ a t (Function.update η k x) z
+  set g : α × ℤˣ → ℝ := fun y =>
+    √t * ∑ k' ∈ s, Function.update η k x k' * u k' y.1 + √(1 - t) * a * z
+  set n : ℝ := (Fintype.card (Option R) : ℝ)
   have := Fintype.ofFinite α
-  rw [hopfieldCavitySignError_def]
-  extract_lets U m c V W
+  rw [hopfieldCavitySignError_def A u w s β h μ a t η z Φ Θ j k x rfl rfl rfl rfl rfl rfl rfl]
+  set U : α × ℤˣ → ℝ := fun y => ((y.2 : ℤ) : ℝ) * (β * √t * u k y.1)
+  set m : ℝ := ∫ y, U y ∂P
+  set c : ℕ → ℝ := fun i => ∫ y, (U y - m) ^ i ∂P
+  set V : (Option R → α × ℤˣ) → ℝ := fun τ => ∑ o, U (τ o) - Fintype.card (Option R) * m
+  set W : (Option R → α × ℤˣ) → ℝ := fun τ =>
+    ∑ r, (((τ (some r)).2 : ℤ) : ℝ) * u k (τ (some r)).1 -
+      Fintype.card R * ((((τ none).2 : ℤ) : ℝ) * u k (τ none).1)
   set L : ℝ := |β| * √t with hL
   have hL0 : 0 ≤ L := by positivity
   have hn1 : (1 : ℝ) ≤ n := by
@@ -280,23 +290,28 @@ theorem hopfieldCavitySignError_le_integral_pi_option [DecidableEq κ] {R : Type
     (A : α → ℝ) (u : κ → α → ℝ) (w : α → ℝ) (s : Finset κ) (β h μ a : ℝ) {t : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) (e : κ → ℤˣ) (z : ℝ) {Φ Θ : (R → α × ℤˣ) → ℝ} {CΦ CΘ : ℝ}
     (hΦ : ∀ y, |Φ y| ≤ CΦ) (hΘ : ∀ y, |Θ y| ≤ CΘ) (j : R) (k : κ) (hu : ∀ y, |u k y| ≤ 1)
-    {x : ℝ} (hx : x ∈ Set.Icc (-1 : ℝ) 1) :
-    let P := hopfieldCavityPath A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ)) z
-    let g : α × ℤˣ → ℝ := fun y =>
-      √t * ∑ k' ∈ s, ((e k' : ℤ) : ℝ) * u k' y.1 + √(1 - t) * a * z
-    let n : ℝ := Fintype.card (Option R)
+    {x : ℝ} (hx : x ∈ Set.Icc (-1 : ℝ) 1)
+    {P : Measure (α × ℤˣ)}
+    (hP : P = hopfieldCavityPath A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ)) z)
+    {g : α × ℤˣ → ℝ} (hg : g = fun y =>
+        √t * ∑ k' ∈ s, ((e k' : ℤ) : ℝ) * u k' y.1 + √(1 - t) * a * z)
+    {n : ℝ} (hn : n = Fintype.card (Option R)) :
     hopfieldCavitySignError A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ)) z Φ Θ j k x ≤
       t * √t * (((|β| * CΦ * n + CΘ + |β| * CΘ * n) * |β| ^ 3 * (n ^ 3 + 3 * n ^ 2 + 8 * n) +
         3 * |β| ^ 3 * CΘ * (n ^ 3 + n ^ 2)) * (n + 1) ^ 3) * (3 * Real.exp (4 * (n + 1) * |β|)) *
       ∫ τ, (1 + |g (τ (some (some j)))|) * ∑ o, u k (τ o).1 ^ 4
         ∂(Measure.pi fun _ : Option (Option R) => P) := by
-  intro P g n
+  subst hn hg hP
+  set P : Measure (α × ℤˣ) := hopfieldCavityPath A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ)) z
+  set g : α × ℤˣ → ℝ := fun y =>
+    √t * ∑ k' ∈ s, ((e k' : ℤ) : ℝ) * u k' y.1 + √(1 - t) * a * z
+  set n : ℝ := (Fintype.card (Option R) : ℝ)
   have := Fintype.ofFinite α
   set η : κ → ℝ := fun k' => ((e k' : ℤ) : ℝ) with hη
   have hCΦ : 0 ≤ CΦ := (abs_nonneg _).trans (hΦ (Classical.arbitrary _))
   have hCΘ : 0 ≤ CΘ := (abs_nonneg _).trans (hΘ (Classical.arbitrary _))
   have ht0 : 0 ≤ t := ht.1
-  refine (hopfieldCavitySignError_le A u w s β h μ a ht.1 η z hΦ hΘ j k x).trans ?_
+  refine (hopfieldCavitySignError_le A u w s β h μ a ht.1 η z hΦ hΘ j k x rfl rfl rfl).trans ?_
   set Px := hopfieldCavityPath A u w s β h μ a t (Function.update η k x) z with hPx
   set gx : α × ℤˣ → ℝ := fun y =>
     √t * ∑ k' ∈ s, Function.update η k x k' * u k' y.1 + √(1 - t) * a * z with hgx
@@ -383,8 +398,8 @@ theorem integral_integral_integral_pi_one_add_abs_mul_le_gibbs [Fintype κ]
     {R : Type*} [Fintype R] (A : α → ℝ) (u : κ → α → ℝ) (w : α → ℝ)
     (s : Finset κ) (β h μ a : ℝ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) {Cw T : ℝ}
     (hw : ∀ y, |w y| ≤ Cw) (hT : ∀ y, ∑ k ∈ s, u k y ^ 2 ≤ T) (j : R) {D : (R → α) → ℝ}
-    (hD : ∀ σ, 0 ≤ D σ) :
-    let L : Measure (κ → ℤˣ) := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)
+    (hD : ∀ σ, 0 ≤ D σ)
+    {L : Measure (κ → ℤˣ)} (hL : L = Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) :
     ∫ e, ∫ z, ∫ τ, (1 + |√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k (τ j).1 + √(1 - t) * a * z|) *
         D (fun r => (τ r).1)
         ∂(Measure.pi fun _ : R =>
@@ -395,7 +410,8 @@ theorem integral_integral_integral_pi_one_add_abs_mul_le_gibbs [Fintype κ]
       ∫ e', ∫ σ, D (fun r => (σ r).1)
         ∂(Measure.pi fun _ : R =>
           hopfieldCavityPath A u w s β h μ a 1 (fun k => ((e' k : ℤ) : ℝ)) 0) ∂L := by
-  intro L
+  subst hL
+  set L : Measure (κ → ℤˣ) := Measure.pi fun _ : κ => uniformOn (Set.univ : Set ℤˣ)
   classical
   set n : ℝ := (Fintype.card R : ℝ) with hn
   set G : (κ → ℤˣ) → ℝ → α → ℝ := fun e z y =>
@@ -410,7 +426,7 @@ theorem integral_integral_integral_pi_one_add_abs_mul_le_gibbs [Fintype κ]
   have key := integral_integral_integral_pi_hopfieldCavityPath_le_gibbs (R := R) A u w s β h μ a
     ht ∅ (fun _ => 0) (by simp) hw hT
     (f := fun e z σ => (1 + |G e z (σ j).1|) * D (fun r => (σ r).1))
-    (fun e z σ => mul_nonneg (by positivity) (hD _)) hf2
+    (fun e z σ => mul_nonneg (by positivity) (hD _)) hf2 rfl rfl
   dsimp only at key
   simp only [Finset.notMem_empty, ite_false, Finset.card_empty, Nat.cast_zero, zero_div,
     add_zero, zero_add] at key

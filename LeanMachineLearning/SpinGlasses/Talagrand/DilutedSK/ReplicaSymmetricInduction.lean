@@ -191,7 +191,8 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
     have hI := integral_mono hi1 hi2 hpt
     rw [integral_add ((integrable_natCast_poissonMeasure m).const_mul _)
       ((integrable_pow_natCast_poissonMeasure m 3).const_mul _), integral_const_mul,
-      integral_const_mul, integral_natCast_poissonMeasure, integral_cube_poissonMeasure] at hI
+      integral_const_mul, TauCeti.Probability.integral_natCast_poissonMeasure,
+        integral_cube_poissonMeasure] at hI
     have hm0 : (0 : ℝ) ≤ m := m.val_nonneg
     have hγ0 : (0 : ℝ) ≤ γ₀ := γ₀.val_nonneg
     have hmom := poisson_moment_combination_le hm0 hm hk1' hγ0

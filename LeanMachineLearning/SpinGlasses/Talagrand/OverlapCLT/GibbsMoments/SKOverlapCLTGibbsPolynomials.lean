@@ -28,14 +28,14 @@ namespace SpinGlasses
 
 /-- Conditional polynomial moments of the pair and single factors, with their explicit
 Gaussian reference. Coefficients and labels are fixed before the uniform constants. -/
-theorem sk_T_lincomb_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_lincomb_gibbs_moments_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type u} [Fintype R] [LinearOrder R] [Nonempty R]
     {K : Type v} [Fintype K] {M : Type w} [Fintype M]
     (S : K → M → Bool) (a b : K → M → R) (γ : K → M → ℝ)
     (hord : ∀ j m, S j m = true → a j m < b j m) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -58,7 +58,7 @@ theorem sk_T_lincomb_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     MemLp V 2 P ∧ |(∫ g, V g ∂P) - G| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
       (∫ g, (V g - G) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
   choose C hCpos hCs using fun f : K → M => sk_T_enumerated_gibbs_moments_uniform
-    β₀ hβ₀ (fun j => S j (f j)) (fun j => a j (f j)) (fun j => b j (f j))
+    hΘ (fun j => S j (f j)) (fun j => a j (f j)) (fun j => b j (f j))
       (fun j => hord j (f j))
   let c : (K → M) → ℝ := fun f => ∏ j, γ j (f j)
   classical
@@ -67,7 +67,7 @@ theorem sk_T_lincomb_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   have hCM : 0 ≤ CM := sum_nonneg fun f _ => mul_nonneg (abs_nonneg _) (hCpos f).le
   have hCS : 0 ≤ CS := mul_nonneg (Nat.cast_nonneg _)
     (sum_nonneg fun f _ => mul_nonneg (sq_nonneg _) (hCpos f).le)
-  refine ⟨CM + CS + 1, by positivity, fun β h q hfix hb N => ?_⟩
+  refine ⟨CM + CS + 1, by positivity, fun β h q hx N => ?_⟩
   intro E bmean T V qh α A2 B2 G P
   let I := K → M
   let D := (R × R) ⊕ R
@@ -83,7 +83,7 @@ theorem sk_T_lincomb_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   have hf (f : I) : MemLp (X f) 2 P ∧
       |(∫ g, X f g ∂P) - Gf f| ≤ C f / Real.sqrt ((N : ℝ) + 1) ∧
       (∫ g, (X f g - Gf f) ^ 2 ∂P) ≤ C f / Real.sqrt ((N : ℝ) + 1) :=
-    hCs f β h q hfix hb N
+    hCs f β h q hx N
   have hV : V = fun g => ∑ f : I, c f * X f g := by
     funext g
     dsimp only [V]
@@ -102,7 +102,7 @@ theorem sk_T_lincomb_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     refine integrable_prod_pi (fun _ => gaussianReal 0 1) d (fun κ x => σ κ * x) ?_
     intro κ
     let n := (univ.filter fun j => d j = κ).card
-    simpa only [mul_pow] using (integrable_pow_gaussianReal 0 1 n).const_mul (σ κ ^ n)
+    simpa only [mul_pow] using (TauCeti.integrable_pow_gaussianReal 0 1 n).const_mul (σ κ ^ n)
   have hG : G = ∑ f : I, c f * Gf f := by
     change (∫ z, ∏ j, ∑ m, γ j m * Z j m z ∂Q) = _
     exact integral_prod_sum Q γ Z fun f => (hGi f).const_mul _

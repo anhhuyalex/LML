@@ -18,8 +18,9 @@ rev = "main"
 name = "checkdecls"
 git = "https://github.com/PatrickMassot/checkdecls.git"
 
-# Tau Ceti, at one of its toolchain tags. LML follows these tags rather than Tau Ceti's `main`,
-# which changes its Mathlib commit almost daily. Update with `scripts/sync_tauceti_pins.py`.
+# Tau Ceti, at one of its tags: a toolchain tag (`v4.38.0-rc2`) or a daily tag (`main-YYYY-MM-DD`).
+# Compiled files can be downloaded for both kinds, unlike for other commits of `main`. Update with
+# `scripts/sync_tauceti_pins.py`, which moves the toolchain and Mathlib along with it.
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"

@@ -2851,7 +2851,7 @@ and the average of $F$, and the average of $F$ alone is the old-spin Gibbs avera
 \begin{theorem}[Site symmetry (5.84) for the interpolating system]\label{thm:sg-tal:vstat-interp-site-symmetry}
 \lean{SpinGlasses.interpEnergy_comp_perm, SpinGlasses.integral_integral_pi_interp_tilted_comp_perm,
       SpinGlasses.integral_interp_overlap_mul_site_eq, SpinGlasses.overlap_sq_le_two_div_add_interp,
-        MeasureTheory.measurePreserving_count_equiv}
+        Equiv.measurePreserving_count}
 \leanok
 \uses{def:sg-tal:vstat-interp-system, lem:sg-tal:vstat-site-symmetry, lem:sg-tal:vstat-formathlib-probability}
 \talsource{Proof of (5.83): (5.84), $\nu((R_{1,2}-q)^2)=\nu((\varepsilon_1\varepsilon_2-q)(R_{1,2}-q))$, extended to the interpolating Hamiltonian (5.87)}
@@ -2866,7 +2866,7 @@ $\varepsilon_\ell$ the last spin of the replica $\ell$ and $R^-_{1,2}$ the overl
 \begin{proof}
 \leanok
 (a) The fields $S_k$ and the external field $\sum_i\sigma_i\sqrt{1-s}\,z'_i\sqrt r$ are sums over the sites and $z$ is untouched, so a simultaneous relabelling of $\sigma$, of the columns of $g$ and of $z'$ does not change them. (b) The disorder law (i.i.d.\ standard Gaussians) and the base law (counting measure times $\gamma^{\otimes M}$) are invariant under this relabelling (a bijection of the spin
-configurations preserves the counting measure: \texttt{MeasureTheory.measurePreserving\_count\_equiv}); the master symmetry lemma for a quenched replica average
+configurations preserves the counting measure: \texttt{Equiv.measurePreserving\_count}); the master symmetry lemma for a quenched replica average
 (Lemma~\ref{lem:sg-tal:vstat-formathlib-probability}, which needs neither measurability nor integrability of the energy or the observable) applies with (a). (c) Apply (b) to the transposition of the sites $i$ and $j$. (d) Summing (c) over $i\le N+1$ gives
 $\nu_s((R_{1,2}-q)^2)=\nu_s((\varepsilon_1\varepsilon_2-q)(R_{1,2}-q))$; then $R_{1,2}=R^-_{1,2}+\varepsilon_1\varepsilon_2/(N+1)$ and $(\varepsilon_1\varepsilon_2-q)\varepsilon_1\varepsilon_2=1-q\varepsilon_1\varepsilon_2\le2$ for $|q|\le1$. The upper bound on $V$ makes every Gibbs law a probability measure, which the summation needs.
 \end{proof}

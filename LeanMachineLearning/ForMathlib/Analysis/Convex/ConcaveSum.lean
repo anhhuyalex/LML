@@ -23,7 +23,8 @@ action (the same classes as `ConvexOn.add`): no module structure, no group struc
 variable {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [SMul 𝕜 E]
   [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β] [DistribMulAction 𝕜 β] {s : Set E}
 
-/-- A finite sum of convex functions on a convex set is convex. -/
+/-- A finite sum of convex functions on a convex set is convex. This is more general than
+`TauCeti.convexOn_sum`: the action on the codomain is a `DistribMulAction`, not a `Module`. -/
 theorem ConvexOn.sum (hs : Convex 𝕜 s) {f : ι → E → β} (t : Finset ι)
     (hf : ∀ i ∈ t, ConvexOn 𝕜 s (f i)) : ConvexOn 𝕜 s fun x => ∑ i ∈ t, f i x := by
   classical

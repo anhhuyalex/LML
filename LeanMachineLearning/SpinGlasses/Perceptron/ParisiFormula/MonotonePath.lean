@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
+public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneSelection
 import Mathlib.Order.Monotone.Extension
@@ -217,17 +218,11 @@ path. -/
 theorem exists_subseq_isMonotonePath_tendsto {q : ℕ → ℝ → ℝ} (hq : ∀ n, IsMonotonePath T (q n)) :
     ∃ (φ : ℕ → ℕ) (ρ : ℝ → ℝ), StrictMono φ ∧ IsMonotonePath T ρ ∧
       ∀ u ∈ Ioo (0 : ℝ) 1, Tendsto (fun n => q (φ n) u) atTop (𝓝 (ρ u)) := by
-  have hT := (hq 0).nonneg_total
-  choose g hg hgq using fun n => (hq n).monotoneOn.exists_monotone_extension
-    ⟨0, by rintro _ ⟨u, hu, rfl⟩; exact ((hq n).mem_Icc u hu).1⟩
-    ⟨T, by rintro _ ⟨u, hu, rfl⟩; exact ((hq n).mem_Icc u hu).2⟩
-  obtain ⟨φ, ρ, hφ, hρ, hρT, hlim⟩ := exists_subseq_monotone_tendsto
-    (d := fun n u => max 0 (min T (g n u))) (c := 0) (B := T)
-    (fun n _ _ huv => max_le_max le_rfl (min_le_min le_rfl (hg n huv)))
-    fun n u => ⟨le_max_left _ _, max_le hT (min_le_left _ _)⟩
-  refine ⟨φ, ρ, hφ, ⟨hρ.monotoneOn _, fun u _ => hρT u⟩, fun u hu => (hlim u).congr fun n => ?_⟩
-  have h := (hq (φ n)).mem_Icc u hu
-  rw [← hgq _ hu, min_eq_right h.2, max_eq_right h.1]
+  choose g hg hgT hgq using fun n =>
+    (hq n).monotoneOn.exists_monotone_extension_mem_Icc (hq n).nonneg_total (hq n).mem_Icc
+  obtain ⟨φ, ρ, hφ, hρ, hρT, hlim⟩ := exists_subseq_monotone_tendsto hg hgT
+  exact ⟨φ, ρ, hφ, ⟨hρ.monotoneOn _, fun u _ => hρT u⟩, fun u hu => (hlim u).congr fun n =>
+    (hgq _ hu).symm⟩
 
 /-! ### The value at a monotone path -/
 
@@ -315,6 +310,14 @@ theorem tendsto_stepPathRecursion_monotonePathRecursion (hf : Measurable f)
   have h1 := abs_lt.1 h1
   have h4 := abs_lt.1 h4
   exact abs_lt.2 ⟨by linarith, by linarith⟩
+
+/-- A bound of the function is a bound of the value at every monotone path. -/
+theorem abs_monotonePathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C)
+    (h : IsMonotonePath T q) : |monotonePathRecursion f T q| ≤ C := by
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := h.exists_seq_isStepPath
+  exact le_of_tendsto' (tendsto_stepPathRecursion_monotonePathRecursion hf
+    (isBigO_one_add_abs_of_forall_abs_le hC) h (fun n => (hr n).1) (fun n => (hr n).2.1) hlr).abs
+      fun _ => abs_stepPathRecursion_le hf hC _ _ _ _
 
 /-- **The tail order** (Eq. (3.9)) for monotone paths: if `∫ q ≤ ∫ q'` over `[s, 1]` for every
 `s ∈ [0, 1]`, then the value at `q'` is at most the value at `q`. -/

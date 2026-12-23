@@ -12,6 +12,8 @@ public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Tactic.Ring
 public import Mathlib.Analysis.Normed.Module.Basic
+public import TauCeti.Algebra.BigOperators.Ring.Finset
+public import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Weighted sums against a probability vector on a finite type
@@ -30,13 +32,13 @@ identities in the weakest ring class their proofs need.
 * `Weights.sum_mul_pos`: an average of positive numbers is positive.
 * `Weights.sq_sum_mul_eq`: `(∑ₐ wₐ fₐ)² = ∑ₐ ∑ᵦ wₐ wᵦ fₐ fᵦ`.
 * `Weights.sum_sum_mul_centered`: two replicas of a centred function average to zero.
-* `Weights.sum_mul_const_of_sum_eq_one`, `Weights.sum_mul_mul_const`,
-  `Weights.sum_mul_mul_const_left`: averaging a constant, or averaging over a replica the
-  observable does not depend on, changes nothing.
+* `Weights.sum_mul_mul_const`, `Weights.sum_mul_mul_const_left`: averaging over a replica the
+  observable does not depend on changes nothing (`TauCeti.sum_mul_const_of_sum_eq_one` averages a
+  constant).
 * `Weights.abs_sum_mul_le`, `Weights.abs_sum_mul_le_sum_mul_abs`, `Weights.abs_sum_sum_mul_le`:
   absolute values of averages.
-* `Weights.sum_smul_sub_avg`, `Weights.norm_weighted_sum_le`,
-  `Weights.norm_normalized_weighted_sum_le`: module- and normed-space-valued versions.
+* `Weights.sum_smul_sub_avg`, `Weights.norm_normalized_weighted_sum_le`: module- and
+  normed-space-valued versions.
 -/
 
 @[expose] public section
@@ -83,12 +85,6 @@ theorem sq_sum_sum_mul_le {w : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w
         mul_le_mul_of_nonneg_left (sq_sum_mul_le_sum_mul_sq hw hw1) (hw a)
 
 end LinearOrderedCommRing
-
-/-- A probability vector averages a constant to the constant (in any non-associative
-semiring). -/
-theorem sum_mul_const_of_sum_eq_one {R : Type*} [NonAssocSemiring R] {w : α → R}
-    (hw1 : ∑ a, w a = 1) (c : R) : ∑ a, w a * c = c := by
-  rw [← Finset.sum_mul, hw1, one_mul]
 
 /-- Averaging a function of one replica over a second, independent replica changes nothing:
 `∑ᵦ u wᵦ c = u c` (in any non-associative semiring). -/
@@ -137,7 +133,7 @@ theorem abs_sum_mul_le {w f : α → R} (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w 
   calc ∑ a, |w a * f a| ≤ ∑ a, w a * M := Finset.sum_le_sum fun a _ => by
         rw [abs_mul, abs_of_nonneg (hw a)]
         exact mul_le_mul_of_nonneg_left (hf a) (hw a)
-    _ = M := sum_mul_const_of_sum_eq_one hw1 M
+    _ = M := TauCeti.sum_mul_const_of_sum_eq_one hw1 M
 
 /-- A weighted average of `c` is at most the weighted average of `|c|` in absolute value, in any
 linearly ordered commutative ring. -/
@@ -146,20 +142,9 @@ theorem abs_sum_mul_le_sum_mul_abs {w c : α → R} (hw : ∀ a, 0 ≤ w a) :
   (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a _ => by
     rw [abs_mul, abs_of_nonneg (hw a)])
 
-/-- **Signed weighted sum, normed version:** if `‖z i‖ ≤ B` then `‖∑ w i • z i‖ ≤ (∑ ‖w i‖) B`,
-for arbitrary weights in a normed field `𝕜` and vectors in a seminormed `𝕜`-space. -/
-theorem norm_weighted_sum_le {ι 𝕜 E : Type*} [Fintype ι] [NormedField 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (w : ι → 𝕜) (z : ι → E) {B : ℝ}
-    (hz : ∀ i, ‖z i‖ ≤ B) : ‖∑ i, w i • z i‖ ≤ (∑ i, ‖w i‖) * B := by
-  refine (norm_sum_le _ _).trans ?_
-  rw [Finset.sum_mul]
-  exact Finset.sum_le_sum fun i _ => by
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_left (hz i) (norm_nonneg _)
-
 /-- **Signed weighted sum:** if `|z i| ≤ E` then `|∑ w i z i| ≤ (∑ |w i|) E`, for arbitrary
-weights in any linearly ordered commutative ring. See `norm_weighted_sum_le` for the normed-space
-version. -/
+weights in any linearly ordered commutative ring. See `TauCeti.norm_sum_smul_le_sum_norm_mul` for
+the normed-space version. -/
 theorem abs_weighted_sum_le {ι : Type*} [Fintype ι] (w z : ι → R) {E : R}
     (hz : ∀ i, |z i| ≤ E) : |∑ i, w i * z i| ≤ (∑ i, |w i|) * E := by
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
@@ -197,7 +182,7 @@ theorem norm_normalized_weighted_sum_le {ι E : Type*} [Fintype ι] [SeminormedA
     ‖∑ i, (w i / ∑ j, w j) • z i‖ ≤ B := by
   have hw_sum : 0 ≤ ∑ i, w i := Finset.sum_nonneg fun i _ => hw i
   calc
-    _ ≤ (∑ i, ‖w i / ∑ j, w j‖) * B := norm_weighted_sum_le _ z hz
+    _ ≤ (∑ i, ‖w i / ∑ j, w j‖) * B := TauCeti.norm_sum_smul_le_sum_norm_mul fun i _ => hz i
     _ = ((∑ i, w i) / ∑ j, w j) * B := by
       simp only [Real.norm_of_nonneg (div_nonneg (hw _) hw_sum), Finset.sum_div]
     _ ≤ B := mul_le_of_le_one_left hB (div_self_le_one _)

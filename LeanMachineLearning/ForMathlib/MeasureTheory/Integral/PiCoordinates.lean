@@ -76,7 +76,9 @@ theorem integral_pi_three_coordinates {ι X E : Type*} [Fintype ι] [MeasurableS
   have hinj : Function.Injective (![i, j, k] : Fin 3 → ι) := by
     intro a b h
     fin_cases a <;> fin_cases b <;> simp_all [eq_comm]
-  have hmp := (measurePreserving_finThreeArrow μ).comp
+  have h3 := TauCeti.measurePreserving_finThreeArrow fun _ => μ
+  rw [funext TauCeti.finThreeArrow_apply] at h3
+  have hmp := h3.comp
     (measurePreserving_pi_comp_injective μ hinj)
   have h := integral_map (f := fun p : X × X × X => f p.1 p.2.1 p.2.2)
     hmp.measurable.aemeasurable (by rw [hmp.map_eq]; exact hf.aestronglyMeasurable)

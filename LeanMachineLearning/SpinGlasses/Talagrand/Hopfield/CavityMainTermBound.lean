@@ -52,10 +52,10 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
     [LinearOrder R] (P : Measure (α × ℤˣ)) [IsProbabilityMeasure P] (β : ℝ)
     (Ψ Θ : (R → α × ℤˣ) → ℝ) (j : R) (s : Finset κ) (u : κ → α → ℝ) (w : α → ℝ)
     (q₀ ρ₀ μ : ℝ) (G : α → ℝ) {C : ℝ} (hΨ : ∀ y, |Ψ y| ≤ C * (1 + |G (y j).1|))
-    (hΘ : ∀ y, |Θ y| ≤ C) :
-    let S : α → α → ℝ := fun x y => ∑ k ∈ s, u k x * u k y
-    let D : (Option (Option R) → α) → ℝ := fun ρ =>
-      ∑ o, ∑ o', |S (ρ o) (ρ o') - if o = o' then ρ₀ else q₀| + ∑ o, |w (ρ o) - μ|
+    (hΘ : ∀ y, |Θ y| ≤ C)
+    {S : α → α → ℝ} (hS : S = fun x y => ∑ k ∈ s, u k x * u k y)
+    {D : (Option (Option R) → α) → ℝ} (hD : D = fun ρ =>
+        ∑ o, ∑ o', |S (ρ o) (ρ o') - if o = o' then ρ₀ else q₀| + ∑ o, |w (ρ o) - μ|) :
     |(∑ k ∈ s, hopfieldCavityMainTerm P β Ψ Θ j (u k) / 2 -
           q₀ / 2 * hopfieldCavityMainTerm P β Ψ Θ j (fun _ => 1)) +
         β * replicaDiff P Ψ (fun x => ((x.2 : ℤ) : ℝ) * (w x.1 - μ)) -
@@ -63,7 +63,10 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
       4 * |β| * (|β| + 1) * (Fintype.card R + 1) ^ 2 * C *
         ∫ τ, (1 + |G (τ (some (some j))).1|) * D (fun o => (τ o).1)
           ∂(Measure.pi fun _ : Option (Option R) => P) := by
-  intro S D
+  subst hD hS
+  set S : α → α → ℝ := fun x y => ∑ k ∈ s, u k x * u k y
+  set D : (Option (Option R) → α) → ℝ := fun ρ =>
+    ∑ o, ∑ o', |S (ρ o) (ρ o') - if o = o' then ρ₀ else q₀| + ∑ o, |w (ρ o) - μ|
   set n : ℝ := (Fintype.card R : ℝ) with hn
   set W : (Option (Option R) → α × ℤˣ) → ℝ := fun τ =>
     (1 + |G (τ (some (some j))).1|) * D (fun o => (τ o).1) with hW
@@ -172,8 +175,7 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
             (fun h => ho (Option.some_injective _ h).symm)) τ
     simp only [Option.some.injEq, reduceCtorEq, ↓reduceIte] at key
     exact key
-  have hsum := sum_hopfieldCavityMainTerm_sub_eq P β Ψ Θ j s u q₀ ρ₀
-  dsimp only at hsum
+  have hsum := sum_hopfieldCavityMainTerm_sub_eq P β Ψ Θ j s u q₀ ρ₀ rfl
   simp only [S, hn] at hPA hRD hΘG
   have e : ∑ k ∈ s, hopfieldCavityMainTerm P β Ψ Θ j (u k) / 2 -
       q₀ / 2 * hopfieldCavityMainTerm P β Ψ Θ j (fun _ => 1) =
@@ -245,31 +247,46 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
     (s : Finset κ) (β h μ a ρ₀ : ℝ) {Φ Θ : (R → α × ℤˣ) → ℝ} {CΦ CΘ Cw T : ℝ}
     (hΦ : ∀ y, |Φ y| ≤ CΦ) (hΘ : ∀ y, |Θ y| ≤ CΘ) (j : R) (hu : ∀ k ∈ s, ∀ y, |u k y| ≤ 1)
     (hw : ∀ y, |w y| ≤ Cw) (hT : ∀ y, ∑ k ∈ s, u k y ^ 2 ≤ T) {t₀ t₁ : ℝ} (h₀ : 0 ≤ t₀)
-    (h₀₁ : t₀ < t₁) (h₁ : t₁ ≤ 1) :
-    let P : ℝ → (κ → ℤˣ) → ℝ → Measure (α × ℤˣ) := fun t e z =>
-      hopfieldCavityPath A u w s β h μ a t (fun k => ((e k : ℤ) : ℝ)) z
-    let L : Measure (κ → ℤˣ) := Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)
-    let F : ℝ → ℝ := fun t => ∫ e, ∫ z, ∫ y, Φ y + Θ y *
-      (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k (y j).1 + √(1 - t) * a * z)
-      ∂(Measure.pi fun _ => P t e z) ∂(gaussianReal 0 1) ∂L
-    let D : (Option (Option R) → α) → ℝ := fun ρ =>
-      ∑ o, ∑ o', |∑ k ∈ s, u k (ρ o) * u k (ρ o') - if o = o' then ρ₀ else a ^ 2| +
-        ∑ o, |w (ρ o) - μ|
-    let ν : ((Option (Option R) → α) → ℝ) → ℝ := fun f =>
-      ∫ e, ∫ σ, f (fun o => (σ o).1) ∂(Measure.pi fun _ => P 1 e 0) ∂L
-    let n₁ : ℝ := Fintype.card (Option R)
-    let n₂ : ℝ := Fintype.card (Option (Option R))
-    let K₀ : ℝ := Real.exp (2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (Cw + |μ|) + |h|) +
-      (3 * β ^ 2 * n₂ ^ 2 + 1) * (T + a ^ 2) / 2)
-    let K₁ : ℝ := (((|β| * CΦ * n₁ + CΘ + |β| * CΘ * n₁) * |β| ^ 3 *
-        (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * CΘ * (n₁ ^ 3 + n₁ ^ 2)) *
-      (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|))
+    (h₀₁ : t₀ < t₁) (h₁ : t₁ ≤ 1)
+    {P : ℝ → (κ → ℤˣ) → ℝ → Measure (α × ℤˣ)} (hP : P = fun t e z =>
+        hopfieldCavityPath A u w s β h μ a t (fun k => ((e k : ℤ) : ℝ)) z)
+    {L : Measure (κ → ℤˣ)} (hL : L = Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ))
+    {F : ℝ → ℝ} (hF : F = fun t => ∫ e, ∫ z, ∫ y, Φ y + Θ y *
+        (√t * ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k (y j).1 + √(1 - t) * a * z)
+        ∂(Measure.pi fun _ => P t e z) ∂(gaussianReal 0 1) ∂L)
+    {D : (Option (Option R) → α) → ℝ} (hD : D = fun ρ =>
+        ∑ o, ∑ o', |∑ k ∈ s, u k (ρ o) * u k (ρ o') - if o = o' then ρ₀ else a ^ 2| +
+          ∑ o, |w (ρ o) - μ|)
+    {ν : ((Option (Option R) → α) → ℝ) → ℝ} (hν : ν = fun f =>
+        ∫ e, ∫ σ, f (fun o => (σ o).1) ∂(Measure.pi fun _ => P 1 e 0) ∂L)
+    {n₁ : ℝ} (hn₁ : n₁ = Fintype.card (Option R))
+    {n₂ : ℝ} (hn₂ : n₂ = Fintype.card (Option (Option R)))
+    {K₀ : ℝ} (hK₀ : K₀ = Real.exp (2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (Cw + |μ|) + |h|) +
+        (3 * β ^ 2 * n₂ ^ 2 + 1) * (T + a ^ 2) / 2))
+    {K₁ : ℝ} (hK₁ : K₁ = (((|β| * CΦ * n₁ + CΘ + |β| * CΘ * n₁) * |β| ^ 3 *
+          (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * CΘ * (n₁ ^ 3 + n₁ ^ 2)) *
+        (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|))) :
     ∃ t ∈ Set.Ioo t₀ t₁, |F t₁ - F t₀ - (t₁ - t₀) * (β * (ρ₀ - a ^ 2) *
         ∫ e, ∫ z, ∫ y, Θ y * (((y j).2 : ℤ) : ℝ) ∂(Measure.pi fun _ => P t e z)
           ∂(gaussianReal 0 1) ∂L)| ≤
       (t₁ - t₀) * K₀ * (4 * |β| * (|β| + 1) * (Fintype.card R + 1) ^ 2 * max CΦ CΘ * ν D +
         K₁ / 6 * ∑ k ∈ s, ν (fun ρ => ∑ o, u k (ρ o) ^ 4)) := by
-  intro P L F D ν n₁ n₂ K₀ K₁
+  subst hK₁ hK₀ hn₂ hn₁ hν hD hF hL hP
+  set P : ℝ → (κ → ℤˣ) → ℝ → Measure (α × ℤˣ) := fun t e z =>
+    hopfieldCavityPath A u w s β h μ a t (fun k => ((e k : ℤ) : ℝ)) z
+  set L : Measure (κ → ℤˣ) := Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)
+  set D : (Option (Option R) → α) → ℝ := fun ρ =>
+    ∑ o, ∑ o', |∑ k ∈ s, u k (ρ o) * u k (ρ o') - if o = o' then ρ₀ else a ^ 2| +
+      ∑ o, |w (ρ o) - μ|
+  set ν : ((Option (Option R) → α) → ℝ) → ℝ := fun f =>
+    ∫ e, ∫ σ, f (fun o => (σ o).1) ∂(Measure.pi fun _ => P 1 e 0) ∂L
+  set n₁ : ℝ := (Fintype.card (Option R) : ℝ)
+  set n₂ : ℝ := (Fintype.card (Option (Option R)) : ℝ)
+  set K₀ : ℝ := Real.exp (2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (Cw + |μ|) + |h|) +
+    (3 * β ^ 2 * n₂ ^ 2 + 1) * (T + a ^ 2) / 2)
+  set K₁ : ℝ := (((|β| * CΦ * n₁ + CΘ + |β| * CΘ * n₁) * |β| ^ 3 *
+      (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * CΘ * (n₁ ^ 3 + n₁ ^ 2)) *
+    (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|))
   classical
   have hCΦ : 0 ≤ CΦ := (abs_nonneg _).trans (hΦ (Classical.arbitrary _))
   have hCΘ : 0 ≤ CΘ := (abs_nonneg _).trans (hΘ (Classical.arbitrary _))
@@ -303,14 +320,12 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
       hopfieldCavitySignError A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ)) z Φ Θ j k x ≤
         C t k e z := fun t ht k hk e z x hx => by
     have key := hopfieldCavitySignError_le_integral_pi_option A u w s β h μ a (hIcc t ht) e z
-      hΦ hΘ j k (hu k hk) hx
-    dsimp only at key
+      hΦ hΘ j k (hu k hk) hx rfl rfl rfl
     refine key.trans_eq ?_
     simp only [hC, hW, K₁, n₁, P]
     ring
   obtain ⟨t, ht, hmv⟩ := exists_abs_integral_pi_hopfieldCavityPath_sub_le A u w s β h μ a Φ Θ j
-    h₀ h₀₁ h₁ C hCi hCb
-  dsimp only at hmv
+    h₀ h₀₁ h₁ C hCi hCb rfl rfl rfl rfl
   refine ⟨t, ht, ?_⟩
   have ht01 := hIcc t ht
   set Ψ : (κ → ℤˣ) → ℝ → (R → α × ℤˣ) → ℝ := fun e z y => Φ y + Θ y *
@@ -332,16 +347,16 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
         rw [abs_mul, mul_add, mul_one]
         exact add_le_add ((hΦ y).trans (le_max_left _ _))
           (mul_le_mul_of_nonneg_right ((hΘ y).trans (le_max_right _ _)) (abs_nonneg _)))
-      fun y => (hΘ y).trans (le_max_right _ _)
+      (fun y => (hΘ y).trans (le_max_right _ _)) rfl rfl
   -- integrability in `z`
   have hMMi : ∀ e, Integrable (fun z =>
       ∑ k ∈ s, hopfieldCavityMainTerm (P t e z) β (Ψ e z) Θ j (u k) / 2 -
         a ^ 2 / 2 * hopfieldCavityMainTerm (P t e z) β (Ψ e z) Θ j (fun _ => 1))
       (gaussianReal 0 1) := fun e =>
     (integrable_finsetSum _ fun k _ => (integrable_hopfieldCavityMainTerm A u w s β h μ a t
-      (fun k' => ((e k' : ℤ) : ℝ)) Φ Θ j (u k)).div_const 2).sub
+      (fun k' => ((e k' : ℤ) : ℝ)) Φ Θ j (u k) rfl rfl).div_const 2).sub
       ((integrable_hopfieldCavityMainTerm A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ)) Φ Θ j
-        (fun _ => 1)).const_mul _)
+        (fun _ => 1) rfl rfl).const_mul _)
   have hDDi : ∀ e, Integrable (fun z =>
       β * replicaDiff (P t e z) (Ψ e z) (fun x => ((x.2 : ℤ) : ℝ) * (w x.1 - μ)))
       (gaussianReal 0 1) := fun e =>
@@ -398,7 +413,7 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
   have hE3 : ∫ e, ∫ z, ∫ τ, (1 + |g e z (τ (some (some j))).1|) * D (fun o => (τ o).1)
       ∂(Measure.pi fun _ : Option (Option R) => P t e z) ∂(gaussianReal 0 1) ∂L ≤ K₀ * ν D :=
     integral_integral_integral_pi_one_add_abs_mul_le_gibbs A u w s β h μ a ht01 hw hT
-      (some (some j)) hD0
+      (some (some j)) hD0 rfl
   -- the error terms, by Lemma 4.6.5
   have ht0 : 0 < √t := Real.sqrt_pos.2 (h₀.trans_lt ht.1)
   have hErr : ∑ k ∈ s, (∫ e, ∫ z, C t k e z ∂(gaussianReal 0 1) ∂L) / (6 * √t) ≤
@@ -408,7 +423,7 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
     have hE3k : ∫ e, ∫ z, W t k e z ∂(gaussianReal 0 1) ∂L ≤
         K₀ * ν (fun ρ => ∑ o, u k (ρ o) ^ 4) :=
       integral_integral_integral_pi_one_add_abs_mul_le_gibbs A u w s β h μ a ht01 hw hT
-        (some (some j)) (D := fun ρ => ∑ o, u k (ρ o) ^ 4) fun ρ => by positivity
+        (some (some j)) (D := fun ρ => ∑ o, u k (ρ o) ^ 4) (fun ρ => by positivity) rfl
     have hCe : ∫ e, ∫ z, C t k e z ∂(gaussianReal 0 1) ∂L =
         t * √t * K₁ * ∫ e, ∫ z, W t k e z ∂(gaussianReal 0 1) ∂L := by
       simp only [hC, integral_const_mul]
@@ -451,27 +466,27 @@ These are (4.184)–(4.187) with `a² = r` and `ρ₀ = ρ`. In (c) the diagonal
 `t`, which is compared with its value `E tanh² Y` at `t = 0` by the same lemma on `[0, t]`. -/
 theorem abs_integral_pi_hopfieldCavityPath_one_sub_le [Fintype κ] (A : α → ℝ) (u : κ → α → ℝ)
     (w : α → ℝ) (s : Finset κ) (β h μ a ρ₀ : ℝ) {Cw T : ℝ} (hu : ∀ k ∈ s, ∀ y, |u k y| ≤ 1)
-    (hw : ∀ y, |w y| ≤ Cw) (hT : ∀ y, ∑ k ∈ s, u k y ^ 2 ≤ T) :
-    let L : Measure (κ → ℤˣ) := Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ)
-    let P : (κ → ℤˣ) → Measure (α × ℤˣ) := fun e =>
-      hopfieldCavityPath A u w s β h μ a 1 (fun k => ((e k : ℤ) : ℝ)) 0
-    let x : (κ → ℤˣ) → α → ℝ := fun e y => ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y
-    let Y : ℝ → ℝ := fun z => β * a * z + (β * μ + h)
-    let D : (Option (Option (Fin 2)) → α) → ℝ := fun ρ =>
-      ∑ o, ∑ o', |∑ k ∈ s, u k (ρ o) * u k (ρ o') - if o = o' then ρ₀ else a ^ 2| +
-        ∑ o, |w (ρ o) - μ|
-    let ν : ((Option (Option (Fin 2)) → α) → ℝ) → ℝ := fun f =>
-      ∫ e, ∫ σ, f (fun o => (σ o).1) ∂(Measure.pi fun _ => P e) ∂L
-    let n₁ : ℝ := Fintype.card (Option (Fin 2))
-    let n₂ : ℝ := Fintype.card (Option (Option (Fin 2)))
-    let K₀ : ℝ := Real.exp (2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (Cw + |μ|) + |h|) +
-      (3 * β ^ 2 * n₂ ^ 2 + 1) * (T + a ^ 2) / 2)
-    let K₁ : ℝ := (((|β| * 1 * n₁ + 1 + |β| * 1 * n₁) * |β| ^ 3 *
-        (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * 1 * (n₁ ^ 3 + n₁ ^ 2)) *
-      (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|))
-    let B : ℝ := K₀ * (4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2 * ν D +
-      K₁ / 6 * ∑ k ∈ s, ν (fun ρ => ∑ o, u k (ρ o) ^ 4))
-    let I₂ : ℝ := ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1)
+    (hw : ∀ y, |w y| ≤ Cw) (hT : ∀ y, ∑ k ∈ s, u k y ^ 2 ≤ T)
+    {L : Measure (κ → ℤˣ)} (hL : L = Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ))
+    {P : (κ → ℤˣ) → Measure (α × ℤˣ)} (hP : P = fun e =>
+        hopfieldCavityPath A u w s β h μ a 1 (fun k => ((e k : ℤ) : ℝ)) 0)
+    {x : (κ → ℤˣ) → α → ℝ} (hx : x = fun e y => ∑ k ∈ s, ((e k : ℤ) : ℝ) * u k y)
+    {Y : ℝ → ℝ} (hY : Y = fun z => β * a * z + (β * μ + h))
+    {D : (Option (Option (Fin 2)) → α) → ℝ} (hD : D = fun ρ =>
+        ∑ o, ∑ o', |∑ k ∈ s, u k (ρ o) * u k (ρ o') - if o = o' then ρ₀ else a ^ 2| +
+          ∑ o, |w (ρ o) - μ|)
+    {ν : ((Option (Option (Fin 2)) → α) → ℝ) → ℝ} (hν : ν = fun f =>
+        ∫ e, ∫ σ, f (fun o => (σ o).1) ∂(Measure.pi fun _ => P e) ∂L)
+    {n₁ : ℝ} (hn₁ : n₁ = Fintype.card (Option (Fin 2)))
+    {n₂ : ℝ} (hn₂ : n₂ = Fintype.card (Option (Option (Fin 2))))
+    {K₀ : ℝ} (hK₀ : K₀ = Real.exp (2 * n₂ + 1 / 2 + 2 * n₂ * (|β| * (Cw + |μ|) + |h|) +
+        (3 * β ^ 2 * n₂ ^ 2 + 1) * (T + a ^ 2) / 2))
+    {K₁ : ℝ} (hK₁ : K₁ = (((|β| * 1 * n₁ + 1 + |β| * 1 * n₁) * |β| ^ 3 *
+          (n₁ ^ 3 + 3 * n₁ ^ 2 + 8 * n₁) + 3 * |β| ^ 3 * 1 * (n₁ ^ 3 + n₁ ^ 2)) *
+        (n₁ + 1) ^ 3) * (3 * Real.exp (4 * (n₁ + 1) * |β|)))
+    {B : ℝ} (hB : B = K₀ * (4 * |β| * (|β| + 1) * (Fintype.card (Fin 2) + 1) ^ 2 * ν D +
+        K₁ / 6 * ∑ k ∈ s, ν (fun ρ => ∑ o, u k (ρ o) ^ 4)))
+    {I₂ : ℝ} (hI₂ : I₂ = ∫ z, Real.tanh (Y z) ^ 2 ∂(gaussianReal 0 1)) :
     |(∫ e, ∫ y, (((y 0).2 : ℤ) : ℝ) ∂(Measure.pi fun _ : Fin 2 => P e) ∂L) -
         ∫ z, Real.tanh (Y z) ∂(gaussianReal 0 1)| ≤ B ∧
       |(∫ e, ∫ y, (((y 0).2 : ℤ) : ℝ) * (((y 1).2 : ℤ) : ℝ) ∂(Measure.pi fun _ : Fin 2 => P e)
@@ -480,8 +495,8 @@ theorem abs_integral_pi_hopfieldCavityPath_one_sub_le [Fintype κ] (A : α → �
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2)| ≤ B ∧
       |(∫ e, ∫ y, (((y 0).2 : ℤ) : ℝ) * x e (y 1).1 ∂(Measure.pi fun _ : Fin 2 => P e) ∂L) -
         β * a ^ 2 * (1 - I₂) - β * (ρ₀ - a ^ 2) * I₂| ≤ (1 + |β * (ρ₀ - a ^ 2)|) * B := by
-  have h0 := fun η => integral_hopfieldCavityPath_zero A u w s β h μ a 0 η
-  dsimp only at h0 ⊢
+  subst hI₂ hB hK₁ hK₀ hn₂ hn₁ hν hD hY hx hP hL
+  have h0 := fun η => integral_hopfieldCavityPath_zero A u w s β h μ a 0 η rfl rfl
   have h0c : ∀ η : κ → ℝ, ∫ z, ∫ y, (((y 0).2 : ℤ) : ℝ) * (a * z)
       ∂(Measure.pi fun _ : Fin 2 => hopfieldCavityPath A u w s β h μ a 0 η z)
       ∂(gaussianReal 0 1) = β * a ^ 2 * (1 - ∫ z, Real.tanh (β * a * z + (β * μ + h)) ^ 2
@@ -496,19 +511,21 @@ theorem abs_integral_pi_hopfieldCavityPath_one_sub_le [Fintype κ] (A : α → �
   have h00 : ∀ y : Fin 2 → α × ℤˣ, |(0 : ℝ)| ≤ 1 := fun y => by simp
   obtain ⟨_, _, ha⟩ := exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le A u w s β h μ a ρ₀
     (Φ := fun y : Fin 2 → α × ℤˣ => (((y 0).2 : ℤ) : ℝ)) (Θ := fun _ => 0) (CΦ := 1) (CΘ := 1)
-    (fun y => h1 y 0) h00 0 hu hw hT le_rfl zero_lt_one le_rfl
+    (fun y => h1 y 0) h00 0 hu hw hT le_rfl zero_lt_one le_rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
   obtain ⟨_, _, hb⟩ := exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le A u w s β h μ a ρ₀
     (Φ := fun y : Fin 2 → α × ℤˣ => (((y 0).2 : ℤ) : ℝ) * (((y 1).2 : ℤ) : ℝ))
-    (Θ := fun _ => 0) (CΦ := 1) (CΘ := 1) h11 h00 0 hu hw hT le_rfl zero_lt_one le_rfl
+    (Θ := fun _ => 0) (CΦ := 1) (CΘ := 1) h11 h00 0 hu hw hT le_rfl zero_lt_one le_rfl rfl rfl rfl
+        rfl rfl rfl rfl rfl rfl
   obtain ⟨_, _, hc⟩ := exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le A u w s β h μ a ρ₀
     (Φ := fun _ => 0) (Θ := fun y : Fin 2 → α × ℤˣ => (((y 0).2 : ℤ) : ℝ)) (CΦ := 1) (CΘ := 1)
-    h00 (fun y => h1 y 0) 0 hu hw hT le_rfl zero_lt_one le_rfl
+    h00 (fun y => h1 y 0) 0 hu hw hT le_rfl zero_lt_one le_rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
   obtain ⟨t, ht, hd⟩ := exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le A u w s β h μ a ρ₀
     (Φ := fun _ => 0) (Θ := fun y : Fin 2 → α × ℤˣ => (((y 0).2 : ℤ) : ℝ)) (CΦ := 1) (CΘ := 1)
-    h00 (fun y => h1 y 0) 1 hu hw hT le_rfl zero_lt_one le_rfl
+    h00 (fun y => h1 y 0) 1 hu hw hT le_rfl zero_lt_one le_rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
   obtain ⟨_, _, hb'⟩ := exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le A u w s β h μ a ρ₀
     (Φ := fun y : Fin 2 → α × ℤˣ => (((y 0).2 : ℤ) : ℝ) * (((y 1).2 : ℤ) : ℝ))
-    (Θ := fun _ => 0) (CΦ := 1) (CΘ := 1) h11 h00 0 hu hw hT le_rfl ht.1 ht.2.le
+    (Θ := fun _ => 0) (CΦ := 1) (CΘ := 1) h11 h00 0 hu hw hT le_rfl ht.1 ht.2.le rfl rfl rfl rfl rfl
+        rfl rfl rfl rfl
   dsimp only at ha hb hc hd hb'
   simp only [zero_mul, add_zero, zero_add, Real.sqrt_zero, sub_zero, Real.sqrt_one, one_mul,
     sub_self, mul_zero, integral_zero, max_self, mul_one, fun η => (h0 η).1, fun η => (h0 η).2.1,

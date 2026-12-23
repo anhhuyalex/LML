@@ -113,9 +113,9 @@ theorem affineField_update (S : Fin M → ℝ) (k : Fin M) (r : ℝ) (b : Ξ) :
 theorem norm_sum_smul_proj_le (a : Fin M → ℝ) :
     ‖∑ k, a k • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k‖ ≤
       ∑ k, |a k| := by
-  have := Weights.norm_weighted_sum_le a
-    (fun k => ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) (B := 1)
-    fun k => ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by
+  have := TauCeti.norm_sum_smul_le_sum_norm_mul (s := Finset.univ) (a := a)
+    (u := fun k => ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) (C := 1)
+    fun k _ => ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by
       simpa only [ContinuousLinearMap.proj_apply, one_mul] using norm_le_pi_norm x k
   simpa only [Real.norm_eq_abs, mul_one] using this
 

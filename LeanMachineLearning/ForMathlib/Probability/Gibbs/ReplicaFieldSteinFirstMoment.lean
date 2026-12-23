@@ -296,8 +296,7 @@ theorem integral_integral_coord_sum_tilted_eq {ι : Type*} [Fintype ι] {μ : Me
       exact hmul (hmul (hββ j _) (hv₁b ω _)) (hmul (hbb j _) (hv₁b ω _))
   -- assemble
   have hint1 (j : ι) : Integrable (fun ω => c j ω * ∫ a, β j a * v₁ ω a ∂μ.tilted (E ω)) P :=
-    (hc j).bdd_mul_of_abs_le (hTm j).aestronglyMeasurable (ae_of_all _ (hTb j)) |>.congr
-      (ae_of_all _ fun ω => mul_comm _ _)
+    (hc j).mul_bdd (hTm j).aestronglyMeasurable (ae_of_all _ (hTb j))
   have hint2 : Integrable (fun ω =>
       ∫ a, βd a * bd a * (v₂ ω a + v₁ ω a * v₁ ω a) ∂μ.tilted (E ω)) P :=
     integrable_of_measurable_bound hAdm hAdbb

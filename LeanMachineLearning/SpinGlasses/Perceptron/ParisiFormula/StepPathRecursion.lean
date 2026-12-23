@@ -83,6 +83,10 @@ theorem weight_nonneg {p : ℕ} (hp : p ≤ k) : 0 ≤ ζ p :=
 theorem weight_le_one {p : ℕ} (hp : p ≤ k) : ζ p ≤ 1 :=
   h.weight_last ▸ h.strictMonoOn_weight.monotoneOn hp self_mem_Iic hp
 
+/-- The lengths of the intervals of a step path are nonnegative. -/
+theorem weight_sub_nonneg {p : ℕ} (hp : p < k) : 0 ≤ ζ (p + 1) - ζ p :=
+  sub_nonneg.2 (h.strictMonoOn_weight.monotoneOn (mem_Iic.2 hp.le) (mem_Iic.2 hp) p.le_succ)
+
 theorem value_nonneg {p : ℕ} (hp : p ≤ k) : 0 ≤ q p :=
   h.value_zero ▸ h.monotoneOn_value (mem_Iic.2 k.zero_le) hp p.zero_le
 
@@ -397,5 +401,13 @@ theorem integral_le_stepPathRecursion (hf : Measurable f) (hO : f =O[⊤] fun x 
 theorem abs_stepPathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) (T : ℝ) (k : ℕ)
     (ζ q : ℕ → ℝ) : |stepPathRecursion f T k ζ q| ≤ C :=
   abs_parisiRecursion_le hf hC _ _ _ _
+
+/-- The value of a path is a measurable function of a parameter of the terminal function. -/
+theorem measurable_stepPathRecursion_left {Θ : Type*} [MeasurableSpace Θ] {f : Θ → ℝ → ℝ}
+    (hf : Measurable (Function.uncurry f)) (T : ℝ) (k : ℕ) (ζ q : ℕ → ℝ) :
+    Measurable fun θ => stepPathRecursion (f θ) T k ζ q :=
+  (measurable_uncurry_parisiRecursion hf (k + 1) ζ
+    fun p => √(Function.update q (k + 1) T (p + 1) - q p)).comp
+      (measurable_prodMk_right (y := (0 : ℝ)))
 
 end SpinGlasses

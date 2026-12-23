@@ -100,7 +100,7 @@ theorem map_count_prod_prod_snocSpin :
   have hfst : ((Measure.count : Measure (PerceptronSpin N)).prod
       (Measure.pi fun _ : Fin M => gaussianReal 0 1)).map Prod.fst = Measure.count := by
     rw [Measure.map_fst_prod]; simp
-  have hcount := (measurePreserving_count_equiv e).map_eq
+  have hcount := e.measurePreserving_count.map_eq
   have hcomp : (fun x : SmartPathState N M × (Fin M → ℝ) =>
       ((snocSpin[x.1.1], x.2) : InterpState N M)) =
       Prod.map (e ∘ Prod.fst) id := by

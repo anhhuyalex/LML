@@ -30,12 +30,12 @@ namespace SpinGlasses
 overlap factors contracts with a leading single factor `(ε_x - ε_p) ε_p'` and a flagged fresh
 factor up to `C/(N+1)^((card s+1)/2)`. The coefficient is `q - q̂` times the number of matches
 of `x` with the flagged slot of a single partner, and zero for pair and global partners. -/
-theorem sk_cavity_fresh_single_product_compare (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_fresh_single_product_compare
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J κ : Type*} [Fintype R] [Fintype J] [DecidableEq R]
     (s : Finset κ) {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (x z w : R) (p u : J), p ≠ u → ∀ (L S : Bool),
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) (x z w : R) (p u : J), p ≠ u → ∀ (L S : Bool),
       (L = true → S = true → z ≠ w) →
       ∀ (A B : ∀ j, ι j → R ⊕ (J ⊕ J)), (∀ j ∈ s, ∀ i, A j i ≠ B j i) →
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
@@ -61,9 +61,10 @@ theorem sk_cavity_fresh_single_product_compare (β₀ : ℝ) (hβ₀ : 4 * β₀
         (e0 (fun r => σ r (Fin.last N)) * eu (fun r => σ r (Fin.last N)))) -
       d * δ * ν (fun σ => G (fun r v => σ r v.castSucc))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_contraction_compare β₀ hβ₀ (R := R ⊕ (J ⊕ J)) s c
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_contraction_compare hΘ (R := R ⊕ (J ⊕ J)) s c
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N x z w p u hpu L S hzw A B hAB Esk G e0 eu ν d δ
+  intro β h q hx N x z w p u hpu L S hzw A B hAB Esk G e0 eu ν d δ
+  have hfix := hΘ.fixedPoint hx
   have hfixz : ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 2 ∂gaussianReal 0 1 = q := by
     rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
   have hside (b : Bool) (a c : ℤˣ) : |if b then (a : ℝ) - (c : ℝ) else (c : ℝ)| ≤ 2 := by
@@ -86,19 +87,19 @@ theorem sk_cavity_fresh_single_product_compare (β₀ : ℝ) (hβ₀ : 4 * β₀
     split_ifs <;> norm_num
   have hdδ : |d * δ| ≤ 2 :=
     (abs_mul_le_mul_of_abs_le hd hδ).trans (by norm_num : (1 : ℝ) * 2 ≤ 2)
-  exact hC β h q hfix hb N A B hAB (fun ε => e0 ε * eu ε) hWl (d * δ) hdδ
+  exact hC β h q hx N A B hAB (fun ε => e0 ε * eu ε) hWl (d * δ) hdδ
     (sk_cavity_decoupled_fresh_single N β q h hfixz x z w p u hpu L S hzw G)
 
 /-- **The finite pairing sum for term I in Eq. (1.316).** The single-type analogue of
 `sk_cavity_fresh_term_sum_compare`: after the outer inverse size the error is
 `C/(N+1)^((k+3)/2)`, uniformly over the temperature range. -/
-theorem sk_cavity_fresh_single_term_sum_compare (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_fresh_single_term_sum_compare
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J U κ : Type*} [Fintype R] [Fintype J] [Fintype U] [DecidableEq R]
     (s : U → Finset κ) (k : ℕ) (hcard : ∀ i, (s i).card = k)
     {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (x : R) (z w : U → R) (p : J) (v : U → J),
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) (x : R) (z w : U → R) (p : J) (v : U → J),
       (∀ i, p ≠ v i) → ∀ (L S : U → Bool),
       (∀ i, L i = true → S i = true → z i ≠ w i) →
       ∀ (A B : ∀ j, ι j → R ⊕ (J ⊕ J)),
@@ -126,16 +127,16 @@ theorem sk_cavity_fresh_single_term_sum_compare (β₀ : ℝ) (hβ₀ : 4 * β�
         (e0 (fun r => σ r (Fin.last N)) * eu i (fun r => σ r (Fin.last N))))) -
       (d / (N + 1 : ℝ)) * ∑ i : U, δ i * ν (fun σ => G i (fun r v => σ r v.castSucc))| ≤
       C / ((N : ℝ) + 1) ^ (((k + 3 : ℕ) : ℝ) / 2) := by
-  choose C hC0 hC using fun i : U => sk_cavity_fresh_single_product_compare β₀ hβ₀
+  choose C hC0 hC using fun i : U => sk_cavity_fresh_single_product_compare hΘ
     (R := R) (J := J) (s i) c
   refine ⟨(∑ i : U, C i) + 1, by
     linarith only [Finset.sum_nonneg (fun i (_ : i ∈ Finset.univ) => (hC0 i).le)], ?_⟩
-  intro β h q hfix hb N x z w p v hpv L S hzw A B hAB Esk G e0 eu ν d δ
+  intro β h q hx N x z w p v hpv L S hzw A B hAB Esk G e0 eu ν d δ
   have ht (i : U) : |ν (fun σ => G i (fun r v => σ r v.castSucc) *
         (e0 (fun r => σ r (Fin.last N)) * eu i (fun r => σ r (Fin.last N)))) -
       d * δ i * ν (fun σ => G i (fun r v => σ r v.castSucc))| ≤
       C i / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
-    simpa only [hcard i] using hC i β h q hfix hb N x (z i) (w i) p (v i) (hpv i) (L i) (S i)
+    simpa only [hcard i] using hC i β h q hx N x (z i) (w i) p (v i) (hpv i) (L i) (S i)
       (hzw i) A B (hAB i)
   have hsum := abs_inv_succ_mul_sum_sub_le _ _ _ k N ht
   have e : (d / (N + 1 : ℝ)) * ∑ i : U, δ i * ν (fun σ => G i (fun r v => σ r v.castSucc)) =
@@ -151,13 +152,13 @@ theorem sk_cavity_fresh_single_term_sum_compare (β₀ : ℝ) (hβ₀ : 4 * β�
 the label of `p`. The reference deleted factor is any member of the class other than `p` when
 there is one; otherwise the coefficient vanishes. The coefficient is `q - q̂` over `N + 1` and the
 constant is uniform over the temperature range and chosen before every site count and label. -/
-theorem sk_cavity_single_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_single_term_I_multiplicity
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [Fintype J] [DecidableEq R] [DecidableEq J]
     (L S : J → Bool) (hLS : ∀ j, S j = true → L j = true) (p : J) (hLp : L p = true)
     (hSp : S p = false) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (a b : J → R),
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : J → R),
       (∀ j, L j = true → S j = true → a j ≠ b j) →
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
@@ -191,11 +192,11 @@ theorem sk_cavity_single_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
     dsimp [base]
     rw [Finset.card_erase_of_mem (Finset.mem_univ p), Finset.card_univ]
     omega
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_fresh_single_term_sum_compare β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_fresh_single_term_sum_compare hΘ
     (R := R) (J := J) (fun u : base => base.erase (u : J))
     (Fintype.card J - 2) hcard c
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N a b hab Esk V G e ν d cls u₀ href
+  intro β h q hx N a b hab Esk V G e ν d cls u₀ href
   let A : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
     if L j && i.1 then .inl (a j) else .inr (.inl j)
   let B : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
@@ -216,7 +217,7 @@ theorem sk_cavity_single_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         V j (fun r v => σ r v.castSucc) := hV j (fun r v => σ r v.castSucc)
   let δ : J → ℝ := fun u => (if L u && !S u then (if a p = a u then 1 else 0) else 0) +
     (if S u && !L u then (if a p = b u then 1 else 0) else 0)
-  have ht := hC β h q hfix hb N (a p) (fun u : base => a u) (fun u : base => b u) p
+  have ht := hC β h q hx N (a p) (fun u : base => a u) (fun u : base => b u) p
     (fun u : base => (u : J)) (fun u h => (Finset.ne_of_mem_erase u.property) h.symm)
     (fun u : base => L u) (fun u : base => S u) (fun u hL hS => hab u hL hS) A B
     (fun _ j _ i => hAB j i)

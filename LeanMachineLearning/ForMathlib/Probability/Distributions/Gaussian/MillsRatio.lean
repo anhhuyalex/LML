@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineD
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
+public import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
@@ -106,16 +107,29 @@ theorem measureReal_gaussianReal_Ici (v : ℝ) :
     (gaussianReal 0 1).real (Ici v) = ∫ t in Ioi v, gaussianPDFReal 0 1 t := by
   simpa using setIntegral_Ici_gaussianReal (fun _ => 1) v
 
+/-- The mass of `[v, ∞)` is one minus the distribution function at `v`. -/
+theorem measureReal_gaussianReal_Ici_eq_one_sub_cdf (v : ℝ) :
+    (gaussianReal 0 1).real (Ici v) = 1 - cdf (gaussianReal 0 1) v := by
+  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
+  rw [cdf_eq_real, ← probReal_compl_eq_one_sub measurableSet_Iic, compl_Iic]
+  exact measureReal_congr Ioi_ae_eq_Ici.symm
+
+/-- The tail is Tau Ceti's `millsRatio` times the density. -/
+theorem millsRatio_mul_gaussianPDFReal_eq_measureReal_Ici (v : ℝ) :
+    TauCeti.Probability.millsRatio v * gaussianPDFReal 0 1 v = (gaussianReal 0 1).real (Ici v) := by
+  rw [TauCeti.Probability.millsRatio_mul_gaussianPDFReal,
+    measureReal_gaussianReal_Ici_eq_one_sub_cdf]
+
+/-- The density divided by the tail is Tau Ceti's `gaussianHazard`. -/
+theorem gaussianPDFReal_div_measureReal_Ici_eq_gaussianHazard (v : ℝ) :
+    gaussianPDFReal 0 1 v / (gaussianReal 0 1).real (Ici v) =
+      TauCeti.Probability.gaussianHazard v := by
+  rw [TauCeti.Probability.gaussianHazard_def, measureReal_gaussianReal_Ici_eq_one_sub_cdf]
+
 /-- The tail of the standard Gaussian is positive. -/
 theorem measureReal_gaussianReal_Ici_pos (v : ℝ) : 0 < (gaussianReal 0 1).real (Ici v) := by
-  rw [measureReal_gaussianReal_Ici,
-    setIntegral_pos_iff_support_of_nonneg_ae
-      (ae_of_all _ fun t => gaussianPDFReal_nonneg _ _ _)
-      (integrable_gaussianPDFReal 0 1).integrableOn]
-  have : Function.support (gaussianPDFReal 0 1) = univ :=
-    eq_univ_of_forall fun t => (gaussianPDFReal_pos _ _ _ one_ne_zero).ne'
-  rw [this, univ_inter, Real.volume_Ioi]
-  exact ENNReal.zero_lt_top
+  rw [measureReal_gaussianReal_Ici_eq_one_sub_cdf]
+  exact sub_pos.2 (TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero v)
 
 private theorem integrable_pow_mul_gaussianPDFReal (n : ℕ) :
     Integrable fun t : ℝ => t ^ n * gaussianPDFReal 0 1 t := by
@@ -126,8 +140,8 @@ private theorem integrable_pow_mul_gaussianPDFReal (n : ℕ) :
 
 private theorem hasDerivAt_neg_gaussianPDFReal (t : ℝ) :
     HasDerivAt (fun x => -gaussianPDFReal 0 1 x) (t * gaussianPDFReal 0 1 t) t := by
-  refine (hasDerivAt_gaussianPDFReal_zero one_ne_zero t).neg.congr_deriv ?_
-  rw [NNReal.coe_one, div_one]
+  refine (TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 1 t).neg.congr_deriv ?_
+  rw [NNReal.coe_one, div_one, sub_zero]
   ring
 
 /-- `∫_v^∞ t p t = p v`. -/
@@ -188,35 +202,21 @@ theorem setIntegral_Ici_sq_sub_one_gaussianReal (v : ℝ) :
 /-- **Eq. (3.133):** `v ℙ (ξ ≥ v) ≤ p v` for every `v`. -/
 theorem mul_measureReal_gaussianReal_Ici_le (v : ℝ) :
     v * (gaussianReal 0 1).real (Ici v) ≤ gaussianPDFReal 0 1 v := by
-  rw [measureReal_gaussianReal_Ici, ← integral_const_mul,
-    ← integral_Ioi_id_mul_gaussianPDFReal v]
-  have h1 : Integrable fun t : ℝ => t * gaussianPDFReal 0 1 t := by
-    simpa using integrable_pow_mul_gaussianPDFReal 1
-  exact setIntegral_mono_on ((integrable_gaussianPDFReal 0 1).const_mul v).integrableOn
-    h1.integrableOn measurableSet_Ioi fun t ht =>
-      mul_le_mul_of_nonneg_right (le_of_lt ht) (gaussianPDFReal_nonneg _ _ _)
+  rw [← millsRatio_mul_gaussianPDFReal_eq_measureReal_Ici, ← mul_assoc]
+  exact mul_le_of_le_one_left (gaussianPDFReal_nonneg _ _ _)
+    (TauCeti.Probability.mul_millsRatio_lt_one v).le
+
+/-- The strict form of Eq. (3.136): `v p v < (1 + v²) ℙ (ξ ≥ v)`. -/
+theorem mul_gaussianPDFReal_lt_one_add_sq_mul (v : ℝ) :
+    v * gaussianPDFReal 0 1 v < (1 + v ^ 2) * (gaussianReal 0 1).real (Ici v) := by
+  rw [← millsRatio_mul_gaussianPDFReal_eq_measureReal_Ici, ← mul_assoc]
+  exact mul_lt_mul_of_pos_right ((div_lt_iff₀' (by positivity)).1
+    (TauCeti.Probability.div_one_add_sq_lt_millsRatio v)) (gaussianPDFReal_pos 0 1 v one_ne_zero)
 
 /-- **Eq. (3.136):** `v p v ≤ (1 + v²) ℙ (ξ ≥ v)` for every `v`. -/
 theorem mul_gaussianPDFReal_le_one_add_sq_mul (v : ℝ) :
-    v * gaussianPDFReal 0 1 v ≤ (1 + v ^ 2) * (gaussianReal 0 1).real (Ici v) := by
-  have h1 : Integrable fun t : ℝ => t * gaussianPDFReal 0 1 t := by
-    simpa using integrable_pow_mul_gaussianPDFReal 1
-  have h2 := integrable_pow_mul_gaussianPDFReal 2
-  have h0 := integrable_gaussianPDFReal 0 1
-  have hnn : 0 ≤ ∫ t in Ioi v, (t - v) ^ 2 * gaussianPDFReal 0 1 t :=
-    setIntegral_nonneg measurableSet_Ioi fun t _ =>
-      mul_nonneg (sq_nonneg _) (gaussianPDFReal_nonneg _ _ _)
-  have e : (fun t => (t - v) ^ 2 * gaussianPDFReal 0 1 t) = fun t =>
-      t ^ 2 * gaussianPDFReal 0 1 t - 2 * v * (t * gaussianPDFReal 0 1 t) +
-        v ^ 2 * gaussianPDFReal 0 1 t := by
-    funext t; ring
-  have h3 : IntegrableOn (fun t => t ^ 2 * gaussianPDFReal 0 1 t -
-      2 * v * (t * gaussianPDFReal 0 1 t)) (Ioi v) := (h2.sub (h1.const_mul _)).integrableOn
-  rw [e, integral_add h3 (h0.const_mul _).integrableOn,
-    integral_sub h2.integrableOn (h1.const_mul _).integrableOn, integral_const_mul,
-    integral_const_mul, integral_Ioi_sq_mul_gaussianPDFReal,
-    integral_Ioi_id_mul_gaussianPDFReal, ← measureReal_gaussianReal_Ici] at hnn
-  linarith
+    v * gaussianPDFReal 0 1 v ≤ (1 + v ^ 2) * (gaussianReal 0 1).real (Ici v) :=
+  (mul_gaussianPDFReal_lt_one_add_sq_mul v).le
 
 open Real in
 /-- The standard Gaussian tail is at least `p(v) / (2 v)` for `v ≥ 1`. -/
@@ -244,15 +244,44 @@ theorem neg_sq_div_two_sub_log_le_log_measureReal_Ici {v : ℝ} (hv : 1 ≤ v) :
     field_simp
   rwa [e, log_div (exp_pos _).ne' (by positivity), log_exp] at h
 
+open Real in
+/-- **A lower bound for the logarithm of the Gaussian tail at every point**, with the sharp constant
+`1 / 2` up to a factor `1 + s`: for `s > 0`,
+`log ℙ (ξ ≥ v) ≥ -(1 + s) v₊² / 2 - (1 + 1 / s) / 2 - log (2 π) / 2`. -/
+theorem neg_mul_max_sq_sub_le_log_measureReal_Ici {s : ℝ} (hs : 0 < s) (v : ℝ) :
+    -((1 + s) * max v 0 ^ 2 / 2) - ((1 + s⁻¹) / 2 + log (2 * π) / 2) ≤
+      log ((gaussianReal 0 1).real (Ici v)) := by
+  set w := max v 0
+  have hw : 0 ≤ w := le_max_right _ _
+  -- the density is at least its value at `w + 1` on `[w, w + 1]`
+  have h1 : gaussianPDFReal 0 1 (w + 1) ≤ (gaussianReal 0 1).real (Ici v) := by
+    refine le_trans ?_ (measureReal_mono (Icc_subset_Ici_self.trans
+      (Ici_subset_Ici.2 (le_max_left v 0)) : Icc w (w + 1) ⊆ Ici v))
+    rw [measureReal_def, gaussianReal_apply_eq_integral _ one_ne_zero,
+      ENNReal.toReal_ofReal (integral_nonneg fun _ => gaussianPDFReal_nonneg _ _ _)]
+    have h2 := setIntegral_mono_on (μ := volume) (s := Icc w (w + 1))
+      (f := fun _ => gaussianPDFReal 0 1 (w + 1)) (g := gaussianPDFReal 0 1)
+      (integrableOn_const (by simp)) (integrable_gaussianPDFReal 0 1).integrableOn
+      measurableSet_Icc fun x hx => by
+        simp only [gaussianPDFReal, sub_zero]
+        gcongr
+        exacts [hw.trans hx.1, hx.2]
+    simpa using h2
+  have h3 := log_le_log (gaussianPDFReal_pos 0 1 (w + 1) one_ne_zero) h1
+  have h4 : log (gaussianPDFReal 0 1 (w + 1)) = -(log (2 * π) / 2) - (w + 1) ^ 2 / 2 := by
+    simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero]
+    rw [log_mul (by positivity) (exp_pos _).ne', log_exp, log_inv, log_sqrt (by positivity)]
+    ring
+  have h5 : (1 + s) * w ^ 2 + (1 + s⁻¹) - (w + 1) ^ 2 = s⁻¹ * (s * w - 1) ^ 2 := by
+    field_simp
+    ring
+  linarith only [h3, h4, h5, mul_nonneg (inv_pos.2 hs).le (sq_nonneg (s * w - 1))]
+
 /-- The derivative of the Gaussian tail is minus the density. -/
 theorem hasDerivAt_measureReal_gaussianReal_Ici (v : ℝ) :
     HasDerivAt (fun x => (gaussianReal 0 1).real (Ici x)) (-gaussianPDFReal 0 1 v) v := by
-  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  refine ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero v).const_sub 1).congr_of_eventuallyEq
-    (.of_forall fun x => ?_)
-  beta_reduce
-  rw [cdf_eq_real, ← probReal_compl_eq_one_sub measurableSet_Iic, compl_Iic]
-  exact measureReal_congr Ioi_ae_eq_Ici.symm
+  simp only [measureReal_gaussianReal_Ici_eq_one_sub_cdf]
+  exact (TauCeti.Probability.hasDerivAt_cdf_gaussianReal 0 one_ne_zero v).const_sub 1
 
 /-- **Lemma 3.3.7, Eq. (3.134):** the inverse Mills ratio `A v = p v / ℙ (ξ ≥ v)` satisfies
 `A' = A² - v A ≥ 0`. -/
@@ -260,48 +289,11 @@ theorem hasDerivAt_gaussianPDFReal_div_measureReal_Ici (v : ℝ) :
     ∀ A : ℝ → ℝ, (∀ x, A x = gaussianPDFReal 0 1 x / (gaussianReal 0 1).real (Ici x)) →
       HasDerivAt A (A v ^ 2 - v * A v) v ∧ 0 ≤ A v ^ 2 - v * A v := by
   intro A hA
-  have hT := measureReal_gaussianReal_Ici_pos v
-  constructor
-  · have h := (hasDerivAt_gaussianPDFReal_zero one_ne_zero v).div
-      (hasDerivAt_measureReal_gaussianReal_Ici v) hT.ne'
-    have e : A = fun x => gaussianPDFReal 0 1 x / (gaussianReal 0 1).real (Ici x) := funext hA
-    rw [e]
-    refine h.congr_deriv ?_
-    simp only [NNReal.coe_one, div_one]
-    field_simp
-    ring
-  · have h1 : v ≤ A v := by
-      rw [hA, le_div_iff₀ hT]
-      exact mul_measureReal_gaussianReal_Ici_le v
-    have h2 : 0 ≤ A v := by
-      rw [hA]
-      exact div_nonneg (gaussianPDFReal_nonneg _ _ _) hT.le
-    nlinarith
-
-/-- The strict form of Eq. (3.136): `v p v < (1 + v²) ℙ (ξ ≥ v)`. -/
-theorem mul_gaussianPDFReal_lt_one_add_sq_mul (v : ℝ) :
-    v * gaussianPDFReal 0 1 v < (1 + v ^ 2) * (gaussianReal 0 1).real (Ici v) := by
-  refine (mul_gaussianPDFReal_le_one_add_sq_mul v).lt_of_ne fun h => ?_
-  -- equality at `v` would make `v` a minimum of the nonnegative gap, so its derivative vanishes
-  set g : ℝ → ℝ := fun x =>
-    (1 + x ^ 2) * (gaussianReal 0 1).real (Ici x) - x * gaussianPDFReal 0 1 x with hg
-  have hmin : IsLocalMin g v := Eventually.of_forall fun x => by
-    have h0 : g v = 0 := by simp only [hg, h, sub_self]
-    exact h0.trans_le (sub_nonneg.2 (mul_gaussianPDFReal_le_one_add_sq_mul x))
-  have hd : HasDerivAt g (2 * v * (gaussianReal 0 1).real (Ici v) -
-      2 * gaussianPDFReal 0 1 v) v := by
-    have h1 : HasDerivAt (fun x : ℝ => 1 + x ^ 2) (2 * v) v := by
-      simpa using (hasDerivAt_pow 2 v).const_add 1
-    refine ((h1.mul (hasDerivAt_measureReal_gaussianReal_Ici v)).sub ((hasDerivAt_id v).mul
-      (hasDerivAt_gaussianPDFReal_zero one_ne_zero v))).congr_deriv ?_
-    simp only [NNReal.coe_one, div_one, id_eq]
-    ring
-  have h0 := hmin.hasDerivAt_eq_zero hd
-  have h1 : v * (gaussianReal 0 1).real (Ici v) = gaussianPDFReal 0 1 v := by linarith
-  have h2 : (gaussianReal 0 1).real (Ici v) = 0 := by
-    rw [← h1] at h
-    linear_combination -h
-  exact (measureReal_gaussianReal_Ici_pos v).ne' h2
+  obtain rfl : A = TauCeti.Probability.gaussianHazard :=
+    funext fun x => (hA x).trans (gaussianPDFReal_div_measureReal_Ici_eq_gaussianHazard x)
+  rw [show ∀ a : ℝ, a ^ 2 - v * a = a * (a - v) from fun a => by ring]
+  exact ⟨TauCeti.Probability.hasDerivAt_gaussianHazard v,
+    (TauCeti.Probability.gaussianHazard_mul_sub_pos v).le⟩
 
 /-- The inverse Mills ratio is nonnegative. -/
 theorem gaussianPDFReal_div_measureReal_Ici_nonneg (v : ℝ) :
@@ -311,9 +303,8 @@ theorem gaussianPDFReal_div_measureReal_Ici_nonneg (v : ℝ) :
 /-- The inverse Mills ratio is nondecreasing. -/
 theorem monotone_gaussianPDFReal_div_measureReal_Ici :
     Monotone fun v => gaussianPDFReal 0 1 v / (gaussianReal 0 1).real (Ici v) := by
-  have h := fun v => hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl
-  exact monotone_of_deriv_nonneg (fun v => (h v).1.differentiableAt)
-    fun v => (h v).1.deriv ▸ (h v).2
+  simp only [gaussianPDFReal_div_measureReal_Ici_eq_gaussianHazard]
+  exact TauCeti.Probability.strictMono_gaussianHazard.monotone
 
 /-- The inverse Mills ratio grows at most linearly. -/
 theorem exists_gaussianPDFReal_div_measureReal_Ici_le :
@@ -467,11 +458,7 @@ theorem exists_sq_integral_id_mul_exp_div_le :
           exact h.norm.ae_eq (ae_of_all _ fun x => Real.norm_eq_abs x)
         have hv' := sq_norm_integral_le_integral_sq_norm habs
         simp only [Real.norm_eq_abs, sq_abs] at hv'
-        have h4 : ∫ x, x ^ 2 ∂γ = 1 := by
-          have h := variance_of_integral_eq_zero (μ := γ) (X := id) aemeasurable_id
-            integral_id_gaussianReal
-          rw [variance_id_gaussianReal, NNReal.coe_one] at h
-          simpa only [id_eq] using h.symm
+        have h4 : ∫ x, x ^ 2 ∂γ = 1 := integral_sq_gaussianReal_zero_one
         linarith
       have h5 : ∫ x, |x| ∂γ ≤ 1 := by
         nlinarith

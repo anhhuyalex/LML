@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Expanding the integral of a squared difference
@@ -90,22 +91,13 @@ theorem integral_sq_sub {Ω 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] {μ
   have h1 : Integrable (fun ω => f ω ^ 2 - 2 * (f ω * g ω)) μ := hf.sub (hfg.const_mul 2)
   rw [integral_add h1 hg, integral_sub hf (hfg.const_mul 2), integral_const_mul]
 
-/-- Every power of an a.e. bounded function with values in a normed ring is integrable for a
-finite measure. -/
-theorem integrable_pow_of_ae_norm_le {Ω R : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [NormedRing R] [NormOneClass R] [IsFiniteMeasure μ] {f : Ω → R}
-    (hf : AEStronglyMeasurable f μ) (n : ℕ) {C : ℝ} (hC : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ C) :
-    Integrable (fun ω => f ω ^ n) μ :=
-  Integrable.of_bound (hf.pow n) (C ^ n)
-    (hC.mono fun _ h => (norm_pow_le _ n).trans (pow_le_pow_left₀ (norm_nonneg _) h n))
-
 /-- Every power of a bounded real function is integrable for a finite measure (real form of
-`integrable_pow_of_ae_norm_le`). -/
+`TauCeti.integrable_pow_of_ae_norm_le`). -/
 theorem integrable_pow_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : AEStronglyMeasurable f μ) (n : ℕ) {C : ℝ}
     (hC : ∀ ω, |f ω| ≤ C) : Integrable (fun ω => f ω ^ n) μ :=
-  integrable_pow_of_ae_norm_le hf n
-    (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hC ω)
+  TauCeti.integrable_pow_of_ae_norm_le hf
+    (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hC ω) n
 
 /-- **Powers of an integral of a bounded function.**  If `φ` is jointly strongly measurable and
 `|φ y a| ≤ B`, then every power of `y ↦ ∫ φ y a dν(a)` is integrable against a finite measure `P`,

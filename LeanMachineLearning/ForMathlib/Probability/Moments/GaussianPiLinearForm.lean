@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -42,15 +43,6 @@ section StdGaussian
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Linear forms of a standard Gaussian vector have finite moments of every finite order. -/
-theorem memLp_inner_stdGaussian (a : E) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    MemLp (fun x : E => inner ℝ a x) p (stdGaussian E) :=
-  (innerSL ℝ a).comp_memLp' (IsGaussian.memLp_id (stdGaussian E) p hp)
-
-/-- Linear forms of a standard Gaussian vector are centered. -/
-theorem integral_inner_stdGaussian (a : E) : ∫ x, inner ℝ a x ∂(stdGaussian E) = 0 :=
-  integral_strongDual_stdGaussian (innerSL ℝ a)
-
 /-- **Covariance of linear forms of a standard Gaussian vector:**
 `𝔼[⟪a, x⟫ ⟪b, x⟫] = ⟪a, b⟫`. -/
 theorem integral_inner_mul_inner_stdGaussian (a b : E) :
@@ -66,12 +58,7 @@ theorem integral_inner_mul_inner_stdGaussian (a b : E) :
 /-- The linear form `⟪a, x⟫` of a standard Gaussian vector has law `𝒩(0, ‖a‖²)`. -/
 theorem map_inner_stdGaussian (a : E) :
     (stdGaussian E).map (fun x => inner ℝ a x) = gaussianReal 0 (‖a‖₊ ^ 2) := by
-  have h := IsGaussian.map_eq_gaussianReal (μ := stdGaussian E) (innerSL ℝ a)
-  rw [integral_strongDual_stdGaussian, variance_dual_stdGaussian, innerSL_apply_norm] at h
-  have e : (‖a‖ ^ 2).toNNReal = ‖a‖₊ ^ 2 := by
-    ext
-    simp [Real.coe_toNNReal _ (sq_nonneg ‖a‖)]
-  rwa [e] at h
+  simpa only [real_inner_comm] using TauCeti.Probability.map_inner_stdGaussian a
 
 /-- The exponential of a linear form of a standard Gaussian vector is integrable. -/
 theorem integrable_exp_inner_stdGaussian (a : E) :
@@ -171,7 +158,7 @@ theorem integral_dotProduct_pi_gaussianReal (a : κ → ℝ) :
     ∫ g : κ → ℝ, a ⬝ᵥ g ∂(Measure.pi fun _ : κ => gaussianReal 0 1) = 0 := by
   rw [pi_gaussianReal_eq_map_stdGaussian, integral_map (by fun_prop) (by fun_prop)]
   simp only [dotProduct_eq_inner a, WithLp.toLp_ofLp]
-  exact integral_inner_stdGaussian _
+  exact integral_strongDual_stdGaussian (innerSL ℝ (WithLp.toLp 2 a))
 
 /-- Linear forms of i.i.d. standard Gaussians are square-integrable. -/
 theorem memLp_dotProduct_pi_gaussianReal (a : κ → ℝ) :
@@ -179,7 +166,7 @@ theorem memLp_dotProduct_pi_gaussianReal (a : κ → ℝ) :
   rw [pi_gaussianReal_eq_map_stdGaussian]
   refine (memLp_map_measure_iff (by fun_prop) (by fun_prop)).2 ?_
   simp only [Function.comp_def, dotProduct_eq_inner a]
-  exact memLp_inner_stdGaussian _ (by simp)
+  exact IsGaussian.memLp_dual _ (innerSL ℝ (WithLp.toLp 2 a)) 2 (by simp)
 
 /-- A linear form `∑ k, g k * a k` is the dot product `a ⬝ᵥ g`. -/
 theorem sum_mul_comm_eq_dotProduct (a g : κ → ℝ) : ∑ k, g k * a k = a ⬝ᵥ g :=

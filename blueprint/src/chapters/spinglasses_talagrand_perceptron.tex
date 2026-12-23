@@ -104,7 +104,7 @@ facts in \texttt{ForMathlib/Probability/Moments/GaussianGram.lean} and
 \end{proof}
 
 \begin{theorem}[Expected number of feasible configurations]\label{thm:sg-tal:perceptron-first-moment}
-  \lean{ProbabilityTheory.gaussianReal_Ici_zero,
+  \lean{TauCeti.Probability.gaussianReal_zero_Ici_zero,
         SpinGlasses.measurableSet_feasible_configuration,
         SpinGlasses.card_feasible_configurations_eq_sum_indicator,
         SpinGlasses.measurable_card_feasible_configurations,
@@ -2488,33 +2488,29 @@ Three differences with the book are deliberate. (i)~The observable $f$ is a func
 (iii)~Neither the replicas nor the labels are assumed to be exchangeable.
 \end{remark}
 
-\begin{lemma}[Fubini reduction of a quenched tilted replica average to fixed spin labels]\label{lem:sg-tal:perceptron-tilted-fubini}
-  \lean{ProbabilityTheory.integral_tilted_replica_fubini}
+\begin{lemma}[Density formula for a quenched replica average]\label{lem:sg-tal:perceptron-tilted-fubini}
+  \lean{MeasureTheory.integrable_and_integral_integral_pi_tilted_eq}
   \leanok
-  \uses{rem:sg-tal:perceptron-model-free-setting}
 \talsource{The rewriting of $\mathrm E_0\langle\cdot\rangle$ as $\mathrm E_0\,C/Z^n$ before Eq.~(2.52)}
-In the model-free setting let $|u|\le B$, let $F$ be $L^1$ on $\alpha^\iota$ (for $\mu_0^{\otimes\iota}$) and let $H(w,\sigma)$ be such that $H\cdot\exp\bigl(\sum_ru(S(\sigma_r))\bigr)=K(\pi\circ\sigma,w,\eta)$ depends on the replicas only through
-their labels and auxiliary coordinates, with $|K|\le b_w(w)+b_\eta(\eta)$, $b_w,b_\eta$ integrable. Put
-$Z(w)=\sum_{m\in L}\mu_0(\pi=m)\int e^{u(\alpha_{\mathrm{sh}}(m)\cdot w+\alpha_{\mathrm{aux}}(m)\cdot\eta)}\,d\gamma_{\mathrm{aux}}(\eta)$. Then
+Let $P$ be an s-finite law of the disorder $\omega$, let $\mu\neq0$ be a finite measure on a state space, and let $E(\omega,x)$ be a jointly measurable energy with $E\le A$. Put $Z(\omega)=\int e^{E(\omega,x)}\,d\mu(x)$, let $K$ be a measurable function with $e^{A}\le K(\omega)Z(\omega)$ for every $\omega$, and let
+$\mu_\omega$ be the probability measure with density $e^{E(\omega,\cdot)}/Z(\omega)$ with respect to $\mu$. Let $\iota$ be a finite set of replicas, let $N\ge|\iota|$, and let $X(\omega,\sigma)$ have values in a normed space, with $K(\omega)^{N}X(\omega,\sigma)$ integrable for $P\otimes\mu^{\otimes\iota}$. (If $|E|\le A$, one can take for $K$ the constant $e^{2A}/\mu(1)$, where $\mu(1)$ is the total mass, and the condition is that $X$ is integrable.) Then
+$\exp\bigl(\sum_{i\in\iota}E(\omega,\sigma_i)-|\iota|\log Z(\omega)\bigr)X(\omega,\sigma)$ is integrable for $P\otimes\mu^{\otimes\iota}$, and
 \[
- \int\!\!\int F(\sigma_{\cdot,1})\,H(w,\sigma)\,d\bigl(\mu_0\otimes\gamma_{\mathrm{aux}}\bigr)_{u,w}^{\otimes\iota}\,d\gamma_{\mathrm{sh}}(w)
- =\int F(a)\int\frac{\int K(\pi\circ a,w,\eta)\,d\gamma_{\mathrm{aux}}^{\otimes\iota}(\eta)}{Z(w)^{|\iota|}}\,d\gamma_{\mathrm{sh}}(w)\,d\mu_0^{\otimes\iota}(a).
+ \int\!\!\int X(\omega,\sigma)\,d\mu_\omega^{\otimes\iota}(\sigma)\,dP(\omega)
+ =\int \exp\Bigl(\sum_{i\in\iota}E(\omega,\sigma_i)-|\iota|\log Z(\omega)\Bigr)X(\omega,\sigma)\,d(P\otimes\mu^{\otimes\iota})(\omega,\sigma).
 \]
 \end{lemma}
 \begin{proof}
   \leanok
-The tilted law has density $e^{u(S(q))}/\int e^{u(S)}\,d(\mu_0\otimes\gamma_{\mathrm{aux}})$ with respect to $\mu_0\otimes\gamma_{\mathrm{aux}}$, and the normalizer is the same for every replica,
-so the $\iota$-fold product contributes the common factor $Z(w)^{-|\iota|}$; the normalizer equals the displayed $Z(w)$ because the integrand depends on $a$ only through $\pi a$
-(\texttt{integral\_Z\_eq\_sum\_fiber}: push $\mu_0$ forward by $\pi$ and use that $L$ is finite). Because $|u|\le B$ we have $Z(w)\ge e^{-B}$ (\texttt{exp\_neg\_le\_sum\_mul\_integral\_exp}),
-hence the quotient is dominated by $e^{|\iota|B}(b_w+b_\eta)$, which is integrable, and Fubini's theorem exchanges the integrals over $(w,\eta)$ with the integral over the old states.
-The measurability needed for Fubini holds because $L$ is finite (a function of a finite label is measurable for every $\sigma$-algebra) and $(a,\eta)\mapsto K$ is jointly measurable in $(w,\eta)$ for each label.
-Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lean}.
+The product $\mu_\omega^{\otimes\iota}$ has the density $\exp(\sum_iE(\omega,\sigma_i))/Z(\omega)^{|\iota|}$ with respect to $\mu^{\otimes\iota}$, because the partition function of $|\iota|$ independent replicas is $Z(\omega)^{|\iota|}$. This density equals the displayed exponential.
+Since $E\le A$ and $e^{A}\le K(\omega)Z(\omega)$, the density is at most $K(\omega)^{|\iota|}$. Moreover $Z(\omega)\le\mu(1)e^{A}$, so $\mu(1)K(\omega)\ge1$ and $K(\omega)^{|\iota|}\le\mu(1)^{N-|\iota|}K(\omega)^{N}$. The density is also measurable. Hence its product with $X$ is integrable, and Fubini's theorem gives the identity.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/QuenchedReplicaAverage.lean}. In the model-free setting the disorder is $w$, the state is $q=(a,\eta)$ with $\mu=\mu_0\otimes\gamma_{\mathrm{aux}}$, and $E(w,q)=u(S(w,q))$.
 \end{proof}
 
 \begin{theorem}[Gaussian integration by parts for a tilted replica average, the term created by the denominator]\label{thm:sg-tal:perceptron-tilted-stein}
   \lean{ProbabilityTheory.stein_tilted_replica_ratio}
   \leanok
-  \uses{lem:sg-tal:perceptron-tilted-fubini, lem:sg-tal:perceptron-stein-ratio}
+  \uses{rem:sg-tal:perceptron-model-free-setting}
 \talsource{The integration by parts (2.52), including the term created by the denominator, (2.54)}
 In the model-free setting at a fixed field $S(w,q)=\alpha_{\mathrm{sh}}(\pi q_1)\cdot w+\alpha_{\mathrm{aux}}(\pi q_1)\cdot q_2$ and a multiplier $W_t(w,q)=W_{\mathrm{sh}}(\pi q_1)\cdot w+W_{\mathrm{aux}}(\pi q_1)\cdot q_2$, let
 $u$ be differentiable with $|u|\le B$, $|u'|\le D_1$, and let $\psi_r$ ($r\in R$) satisfy that $\psi_r e^{u}$ is differentiable with
@@ -2528,18 +2524,23 @@ where $\langle\cdot\rangle_R=\int\!\int\cdot\,d(\mu_0\otimes\gamma_{\mathrm{aux}
 \end{theorem}
 \begin{proof}
   \leanok
-By Lemma~\ref{lem:sg-tal:perceptron-tilted-fubini} the left side is $\mathrm E_{a}f(a)\,\mathrm E_w\bigl[(\int_\eta (W_{\mathrm{sh}}\cdot w+W_{\mathrm{aux}}\cdot\eta_{i_0})\prod_r G_r(w,\eta_r))/Z(w)^{|R|}\bigr]$ with $G_r=\psi_re^{u\circ S}$.
-For fixed labels this is a Gaussian expectation of $W_{\mathrm{sh}}\cdot w$ times a function of $(F(w),Z(w))$, handled by Lemma~\ref{lem:sg-tal:perceptron-stein-ratio} (the combined family is $w$ itself, so $X=Y=w$) and a one-dimensional integration by parts in
-$\eta_{i_0}$ for $W_{\mathrm{aux}}\cdot\eta_{i_0}$ (\texttt{stein\_ratio\_comp\_log\_fixed\_spins} with $G\equiv1$). The numerator derivative produces $W_{\mathrm{sh}}\cdot\alpha_{\mathrm{sh}}(\sigma_j)\,\psi'_j$ for each replica $j$ (because $\partial_w e^{u(S)}\psi_j=\alpha_{\mathrm{sh}}(\sigma_j)\,(\psi_je^{u})'$), and
-the $\eta_{i_0}$-integration by parts produces the auxiliary term for $j=i_0$ only: the auxiliary vectors of different replicas are independent.
-The normalizer contributes $-|R|\,\mathrm E[\,\cdot\,\partial_wZ/Z^{|R|+1}]$ with $\partial_{w}Z=\sum_m\mu_0(\pi=m)\int\alpha_{\mathrm{sh}}(m)\,u'(S)e^{u(S)}\,d\gamma_{\mathrm{aux}}$ (differentiating under the integral because $|u'|\le D_1$ and $|u|\le B$; \texttt{hasFDerivAt\_Z\_sum}). Reading $\partial_wZ\cdot Z^{-|R|-1}$ backwards through Lemma~\ref{lem:sg-tal:perceptron-tilted-fubini} with one more replica identifies it with the $(|R|+1)$-replica average carrying the factor $u'(S(\sigma_*))$: this is exactly the passage from (2.54) to the last display of the book, ``changing the name of $\boldsymbol\tau$ into $\boldsymbol\sigma^{n+1}$''.
-The bound on $\psi'_j$, $|\partial_w(G_r)|\le M'|\alpha_{\mathrm{sh}}|$, makes every derivative uniformly bounded in $w$ by a polynomial in $|w|$, so the Gaussian integration by parts applies. Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lean}.
+  \uses{lem:sg-tal:perceptron-tilted-fubini}
+By Lemma~\ref{lem:sg-tal:perceptron-tilted-fubini} the left side is one integral over $w$ and the replicas $\sigma_r=(a_r,\eta_r)$ for the product measure, with the density $\exp\bigl(\sum_ru(S(\sigma_r))-|R|\log Z(w)\bigr)$.
+The multiplier $W_t(\sigma_{i_0})$ is a linear combination of the coordinates $w_k$ and of the coordinates $\eta_{i_0,k}$, whose coefficients depend only on the label of $\sigma_{i_0}$. We integrate by parts in each of these standard Gaussian coordinates separately.
+
+\emph{The coordinate $w_k$.} The field of the replica $j$ has the derivative $\alpha_{\mathrm{sh}}(\sigma_j)_k$. The product $\prod_r\psi_re^{u}$ therefore has the derivative $\sum_j\alpha_{\mathrm{sh}}(\sigma_j)_k\,\psi'_j\prod_{r\ne j}\psi_r$ times $\prod_re^{u}$.
+The factor $e^{-|R|\log Z(w)}$ has the logarithmic derivative $-|R|\,\partial_{w_k}\log Z(w)$, and $\partial_{w_k}\log Z(w)$ is the average of $\alpha_{\mathrm{sh}}(\sigma_*)_k\,u'(S(\sigma_*))$ over one fresh replica $\sigma_*$: this is exactly the passage from (2.54) to the last display of the book, ``changing the name of $\boldsymbol\tau$ into $\boldsymbol\sigma^{n+1}$''.
+
+\emph{The coordinate $\eta_{i_0,k}$.} It occurs only in the replica $i_0$ and not in $Z(w)$, so it produces only the term $j=i_0$, with $\alpha_{\mathrm{aux}}(\sigma_{i_0})_k$.
+
+The sum over $k$ gives the two dot products of the statement. All derivatives are bounded, because $L$ is finite, so $\alpha$ is bounded, and because $|u|\le B$ and $|u'|\le D_1$. Hence every term is a bounded function times $f$ and at most one Gaussian coordinate, which is integrable for the product measure since $f$ depends only on the old states. No other property of the field is used.
+The result for a general random field with bounded slopes along finitely many Gaussian coordinates is \texttt{integral\_integral\_pi\_tilted\_sum\_add\_sum\_mul\_prod\_comp\_field} in \texttt{ForMathlib/Probability/Gibbs/QuenchedReplicaFieldStein.lean}, and it allows an additional factor $G(\log Z(w))$. The present theorem is formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lean}.
 \end{proof}
 
 \begin{theorem}[Derivative of a quenched tilted replica average along a Gaussian rotation]\label{thm:sg-tal:perceptron-tilted-rotation}
   \lean{ProbabilityTheory.hasDerivAt_integral_gaussian_tilted_rotation}
   \leanok
-  \uses{rem:sg-tal:perceptron-model-free-setting, thm:sg-tal:perceptron-tilted-stein}
+  \uses{rem:sg-tal:perceptron-model-free-setting}
 \talsource{The derivative (2.42)--(2.44) of $\nu_{t,v}(B_vf)$, written for the angle $s$}
 In the model-free setting let $|u|\le B$, $|u'|\le D_1$, $\psi_r$ differentiable with $|\psi_r|\le M_0$, $|\psi_r'|\le M_1$ and $f\in L^1(\mu_0^{\otimes R})$. Let
 $S'_s=-\sin s\,(X\cdot(w,\eta))+\cos s\,(Y\cdot(w,\eta))$ be the $s$-derivative of $S_s$. Then
@@ -2551,10 +2552,12 @@ $s\mapsto\bigl\langle f\prod_r\psi_r(S_s(\sigma_r))\bigr\rangle_{R,s}$ is differ
 \end{theorem}
 \begin{proof}
   \leanok
+  \uses{lem:sg-tal:perceptron-tilted-fubini}
 This is the covariance form of the derivative of a Gibbs average under a moving energy, with the fresh replica $\sigma_*$ standing for the derivative of the normalizer, as in Proposition~\ref{prop:sg-tal:perceptron-cavity-pathwise-derivative}
-but now with the exact quenched structure. After Lemma~\ref{lem:sg-tal:perceptron-tilted-fubini} the quantity is $\mathrm E_a f(a)\,\mathrm E_w\bigl[N_s(w)/Z_s(w)^{|R|}\bigr]$ at fixed labels, where both the numerator $N_s$ and the normalizer $Z_s$ are Gaussian integrals of functions smooth in $s$.
-The quotient rule gives the stated derivative at fixed $(a,w)$ (\texttt{hasDerivAt\_ratio\_fixed\_spins\_w}); the derivative is integrated in $w$ (\texttt{hasDerivAt\_integral\_w\_ratio\_fixed\_spins}) by dominated differentiation, the dominating function being
-a polynomial in $|w|,|\eta|$ times $e^{|R|B}$, uniform in $s$ because $|S'_s|\le|X|+|Y|$ and $Z_s\ge e^{-B}$; finally Fubini over the old state uses only $f\in L^1$.
+but now with the exact quenched structure. By Lemma~\ref{lem:sg-tal:perceptron-tilted-fubini} the quantity is one integral over $w$ and the replicas $\sigma_r=(a_r,\eta_r)$, with the density $\exp\bigl(\sum_ru(S_s(\sigma_r))-|R|\log Z_s(w)\bigr)$.
+We differentiate this density times $f\prod_r\psi_r(S_s(\sigma_r))$ in $s$. The replica $i$ gives $S'_s(\sigma_i)(\psi_i'+\psi_iu')$, and $-|R|\log Z_s(w)$ gives $-|R|$ times the average of $S'_s(\sigma_*)u'(S_s(\sigma_*))$ over a fresh replica.
+Differentiation under the integral is allowed because $|S'_s|$ is at most a sum of terms $c\,|w_k|$ and $c\,|\eta_k|$ with $c$ independent of $s$ and of the labels, because $f$ depends only on the old states and is integrable, and because all other factors are bounded uniformly in $s$.
+The same statement for a general random field with an integrable bound on its velocity is \texttt{hasDerivAt\_integral\_integral\_pi\_tilted\_mul\_prod\_comp\_field} in \texttt{ForMathlib/Probability/Gibbs/QuenchedReplicaFieldStein.lean}.
 Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lean}.
 \end{proof}
 
@@ -2583,12 +2586,13 @@ $\alpha=\cos s_0X+\sin s_0Y$. It remains to compute the covariances of the multi
 \]
 the cross terms $\cos^2s_0\,Y\cdot X$ and $-\sin^2s_0\,X\cdot Y$ vanishing. The auxiliary term appears only for the same replica and equals $\sin s_0\cos s_0\,(|Y_{\mathrm{aux}}|^2-|X_{\mathrm{aux}}|^2)$, so that for the same replica the total covariance is $\sin s_0\cos s_0\,(|Y|^2-|X|^2)=0$ by the equal-variance relation (this is the relation $\mathrm E\,z'^{\ell}_{\boldsymbol\sigma}z^{\ell}_{\boldsymbol\sigma}=0$ of (2.50)); this kills the diagonal terms $i=j$ in the first group of terms and leaves the displayed sums over pairs $i\ne j$.
 The term created by the denominator in Theorem~\ref{thm:sg-tal:perceptron-tilted-stein} (the $(|R|+1)$-replica term with $u'(\sigma_*)$) is then differentiated once more in the same way, its multiplier being $S'(\sigma_*)$, which produces the second and third groups and, after Theorem~\ref{thm:sg-tal:perceptron-tilted-stein} is applied a second time to the $(|R|+1)$-replica term, the last group with two fresh replicas and the factor $|R|(|R|+1)$.
-No continuity of $u''$ or $\psi_r''$ is needed because differentiability and boundedness suffice for the Gaussian integration by parts of Lemma~\ref{lem:sg-tal:perceptron-stein-ratio}. This is the book's ``magic formula'' of the proof of Lemma~2.3.2: the terms (2.53), each a replica average of $f\,(R^t_{\ell\ell'}-q)\,A$ with $A$ a monomial in $u',u'',u'''$, are the four groups above, and they are the pairs and the fresh-replica sums of the expansion of $\langle f\Theta\rangle$ of Lemma~\ref{lem:sg-tal:perceptron-theta-replicas}.
+No continuity of $u''$ or $\psi_r''$ is needed because differentiability and boundedness suffice for the Gaussian integration by parts of Theorem~\ref{thm:sg-tal:perceptron-tilted-stein}. This is the book's ``magic formula'' of the proof of Lemma~2.3.2: the terms (2.53), each a replica average of $f\,(R^t_{\ell\ell'}-q)\,A$ with $A$ a monomial in $u',u'',u'''$, are the four groups above, and they are the pairs and the fresh-replica sums of the expansion of $\langle f\Theta\rangle$ of Lemma~\ref{lem:sg-tal:perceptron-theta-replicas}.
 Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lean}; the measurability of the rotated field in the old state and the auxiliary coordinates is \texttt{measurable\_rotation\_field} (\texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedRotationBound.lean}).
 \end{proof}
 
 \begin{lemma}[Tilted replica average of an $L^1$ observable]\label{lem:sg-tal:perceptron-tilted-l1-bound}
-  \lean{ProbabilityTheory.abs_integral_pi_tilted_prod_fst_mul_le}
+  \lean{ProbabilityTheory.abs_integral_pi_tilted_prod_fst_mul_le,
+        ProbabilityTheory.abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst}
   \leanok
   \uses{rem:sg-tal:perceptron-model-free-setting}
 \talsource{The reduction of $\nu_{t,v}(f\,A)$, $|A|$ bounded, to $\nu(|f|)$ in the proof of Lemma~2.3.2}
@@ -2596,6 +2600,7 @@ Let $V$ be measurable on $\alpha\times\beta$ with $|V|\le B$, $e:R\to\iota$ inje
 \[
  \Bigl|\int f(\sigma_{e(\cdot),1})\,H(\sigma)\,d\bigl((\mu_0\otimes\gamma).\mathrm{tilted}\,V\bigr)^{\otimes\iota}\Bigr|\le M_H\,e^{2|\iota|B}\int|f|\,d\mu_0^{\otimes R}.
 \]
+The same bound holds for an observable $J(w,\sigma)$ with $|J(w,\sigma)|\le M_H|f(\sigma_{e(\cdot),1})|$ and a tilt $V_w$ with $|V_w|\le B$, which depend on a further random variable $w$, after averaging over the law of $w$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -4259,12 +4264,53 @@ therefore not claimed. Formalized in \texttt{OverlapHighMoments.lean}.
 
 \subsection{Theorem 2.5.2: higher moments of the empirical variance of $u'$}\label{sub:sg-tal:perceptron-exponential-variance}
 
+The replicas and the disorder have a joint law, and on this law the induction step is a statement about
+three bounded random variables.
+
+\begin{lemma}[Moment recursion from the removal of one term]\label{lem:sg-tal:removed-term-moment}
+  \lean{MeasureTheory.integral_even_pow_le_of_removed_term,
+        MeasureTheory.exists_forall_integral_integral_pi_tilted_eq}
+  \leanok
+  \uses{lem:sg-tal:perceptron-power-difference}
+\begin{enumerate}
+\item Let $Q$ be a finite measure, $b,c,d\ge0$, and let $T,X,Y$ be measurable functions with
+$|T|,|X|,|Y|\le b$ and $|X-Y|\le d$ almost everywhere. Let $k\in\mathbb N$ and $A,W\in\mathbb R$ satisfy
+\[
+ \int X^{2k+2}\,dQ\le\int T\,X^{2k+1}\,dQ,\qquad
+ \Bigl|\int T\,Y^{2k+1}\,dQ\Bigr|\le\frac12\int Y^{2k+2}\,dQ+A+c\int|Y|^{2k+1}\,dQ,
+\]
+$\int X^{2k}\,dQ\le W$ and $\int Y^{2k}\,dQ\le W$. Then
+\[
+ \int X^{2k+2}\,dQ\le 2A+\bigl((12k+8)\,b\,d+2\,c\,b\bigr)\,W.
+\]
+\item Let $P$ be a finite measure on $\Omega$, $\mu$ a $\sigma$-finite measure on $S$, $E:\Omega\times S\to\mathbb R$
+measurable, and $n\in\mathbb N$. There is a finite measure $Q$ on $\Omega\times S^n$ with
+\[
+ \int_\Omega\int_{S^n}G(\omega,\sigma)\,d(\mu_{E(\omega,\cdot)})^{\otimes n}(\sigma)\,dP(\omega)=\int G\,dQ
+\]
+for every bounded measurable $G$, where $\mu_E$ is the Gibbs probability measure with density proportional
+to $e^{E}$ (and $\mu_E=0$ if $\int e^E\,d\mu=\infty$).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) By the odd power difference of Lemma~\ref{lem:sg-tal:perceptron-power-difference},
+$\int TX^{2k+1}\le\int TY^{2k+1}+2(2k+1)\,b\,d\,W$. By the even one and $|x|^{2k+1}\le b\,x^{2k}$ for $|x|\le b$,
+$\int Y^{2k+2}\le\int X^{2k+2}+2(2k+2)\,b\,d\,W$, and also $\int|Y|^{2k+1}\le b\,W$. Insert these bounds into the two
+hypotheses and solve for $\int X^{2k+2}$, which is finite.
+
+(2) The product of the measures $\mu_{E(\omega,\cdot)}$ is the Gibbs measure on $S^n$ of the energy
+$\sum_{i\le n}E(\omega,\sigma_i)$. It is a measurable function of $\omega$ with total mass at most $1$, so it is a finite
+kernel; $Q$ is its composition product with $P$, and the identity is Fubini's theorem.
+\end{proof}
+
 \begin{theorem}[Theorem 2.5.2: higher moments of the empirical variance of $u'$, (2.99), uniformly along the $s$-interpolation]\label{thm:sg-tal:perceptron-empirical-high-moments}
   \lean{SpinGlasses.integral_interpolating_empirical_variance_pow_le,
         SpinGlasses.integral_perceptron_empirical_variance_pow_le}
   \leanok
   \uses{thm:sg-tal:perceptron-overlap-high-moments, prop:sg-tal:perceptron-interpolating-holder,
-        lem:sg-tal:perceptron-power-difference, lem:sg-tal:perceptron-interpolation-endpoint}
+        lem:sg-tal:perceptron-power-difference, lem:sg-tal:perceptron-interpolation-endpoint,
+        lem:sg-tal:removed-term-moment}
 \talsource{Theorem~2.5.2, Eqs.~(2.99)--(2.106)}
 Given $D\in\mathbb R$ there are constants $K=K(D)\ge0$ and $L=L(D)\ge0$ with the following property. Let $u$
 satisfy~(2.7), let $\alpha=M/(N+1)$ satisfy $\alpha K\le 1$, let $(q,r)$ solve~(2.68), and let $s\in[0,1]$.
@@ -4316,7 +4362,8 @@ $A=2(K_{\rm cav}+1)$, gives
  \nu_s\bigl((R_{1,2}-q)^{2k+2}\bigr)+\frac{K_{\rm cav}}{N+1}\,\nu_s\bigl(|C'|^{2k+1}\bigr).
 \]
 
-\emph{Step 6 (assembling).} The even power difference of Lemma~\ref{lem:sg-tal:perceptron-power-difference} compares
+\emph{Step 6 (assembling).} In Lean, Steps~4 and~6 are Lemma~\ref{lem:sg-tal:removed-term-moment} for $X=C_n$,
+$Y=C'$, $T=(u'u'-\widehat r)_M$, $b=2|D|^2$ and $d=2|D|^2/(M+1)$. The even power difference of Lemma~\ref{lem:sg-tal:perceptron-power-difference} compares
 $\nu_s(C'^{2k+2})$ with $W_n(k+1)$ up to terms of order $B_{\rm prev}/(M+1)$, since
 $|C|^{2k+1}\le 2|D|^2C^{2k}$. Since $M+1\le N+1$, Theorem~\ref{thm:sg-tal:perceptron-overlap-high-moments} gives
 $\nu_s((R_{1,2}-q)^{2k+2})\le(64(k+1)/(M+1))^{k+1}$, and for $L$ large enough in terms of $K_{\rm cav}$ and $|D|$ this

@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineD
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 
 /-!
 # The replica-symmetric fixed-point equation of the SK model
@@ -318,17 +319,24 @@ theorem qhat_le_of_fixedPoint (β q h qhat : ℝ)
           (fun z : ℝ => β * Real.sqrt q * z + h) (by fun_prop)
     _ = q := hfix
 
-/-- At a fixed point, `0 ≤ q - q̂ ≤ 1` for `q̂ = 𝔼 tanh⁴ (β z √q + h)`; this is the coefficient
-size of the single-factor contraction. -/
-theorem abs_sub_integral_tanh_fourth_le_one_of_fixedPoint {β q h : ℝ}
+/-- At a fixed point, `0 ≤ q - q̂ ≤ 1` for `q̂ = 𝔼 tanh⁴ (β z √q + h)`. -/
+theorem sub_integral_tanh_fourth_mem_Icc_of_fixedPoint {β q h : ℝ}
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
-    |q - ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)| ≤ 1 := by
+    q - ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1) ∈ Set.Icc 0 1 := by
   have h1 := fixedPoint_mem_Icc hfix
   have h2 := qhat_le_of_fixedPoint β q h _ hfix rfl
   have h3 : 0 ≤ ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) :=
     integral_nonneg fun t => by positivity
   rw [integral_tanh_pow_mul_z_sqrt_eq]
-  exact abs_le.mpr ⟨by linarith [h1.1, h1.2], by linarith [h1.1, h1.2]⟩
+  exact ⟨by linarith, by linarith [h1.2]⟩
+
+/-- The absolute value form of `sub_integral_tanh_fourth_mem_Icc_of_fixedPoint`. -/
+theorem abs_sub_integral_tanh_fourth_le_one_of_fixedPoint {β q h : ℝ}
+    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
+    |q - ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂(gaussianReal 0 1)| ≤ 1 := by
+  have h1 := sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix
+  rw [abs_of_nonneg h1.1]
+  exact h1.2
 
 /-- At a fixed point, `|1 - 4 q + 3 q̂| ≤ 3`. -/
 theorem abs_one_sub_four_mul_add_three_mul_le {β q h : ℝ}
@@ -374,6 +382,32 @@ theorem integral_one_sub_tanh_sq (w h : ℝ) :
       1 - ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1 := by
   rw [integral_sub (integrable_const _) (integrable_tanh_sq_affine _ _)]
   simp
+
+/-- The variance factor `𝔼 (1 - tanh² Y)²` of the de Almeida–Thouless condition in terms of the
+second and fourth moments of `tanh Y`. -/
+theorem integral_one_sub_tanh_sq_sq_eq (w h : ℝ) :
+    ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 =
+      1 - 2 * ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1 +
+        ∫ z, Real.tanh (w * z + h) ^ 4 ∂gaussianReal 0 1 := by
+  have hi (k : ℕ) : Integrable (fun z => Real.tanh (w * z + h) ^ k) (gaussianReal 0 1) :=
+    .of_bound (by fun_prop) 1 (.of_forall fun z => by
+      simpa using pow_le_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one (w * z + h)).le)
+  simp_rw [show ∀ x : ℝ, (1 - x ^ 2) ^ 2 = 1 - 2 * x ^ 2 + x ^ 4 from fun x => by ring]
+  rw [integral_add (f := fun z => 1 - 2 * Real.tanh (w * z + h) ^ 2)
+      ((integrable_const _).sub ((hi 2).const_mul 2)) (hi 4),
+    integral_sub (integrable_const _) ((hi 2).const_mul 2), integral_const_mul]
+  simp
+
+/-- The variance factor `𝔼 (1 - tanh² Y)²` of the de Almeida–Thouless condition is positive. -/
+theorem integral_one_sub_tanh_sq_sq_pos (w h : ℝ) :
+    0 < ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 := by
+  have h2 (z : ℝ) : 0 < 1 - Real.tanh (w * z + h) ^ 2 :=
+    sub_pos.2 ((sq_lt_one_iff_abs_lt_one _).2 (Real.abs_tanh_lt_one _))
+  have hc : Continuous fun z => 1 - Real.tanh (w * z + h) ^ 2 := by fun_prop
+  exact integral_pos_of_ae_pos (.of_forall fun z => pow_pos (h2 z) 2)
+    (.of_bound (hc.pow 2).aestronglyMeasurable 1 (.of_forall fun z => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      exact pow_le_one₀ (h2 z).le (sub_le_self _ (sq_nonneg _))))
 
 /-- For a large field the overlap is close to `1`, uniformly for bounded `w`:
 `1 - 𝔼 tanh² (w Z + h) ≤ 4 exp (2 w² - 2 h)`. -/

@@ -28,11 +28,10 @@ open scoped BigOperators Real Matrix
 namespace SpinGlasses
 
 /-- **A single term of the sum in Eq. (1.326).** -/
-theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_global_termI_term_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} (e : V ⊕ V ≃ Fin n) (p : V) (u : {u // u ≠ p}) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let νF : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
@@ -58,16 +57,17 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         Finset.card_univ]
     rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, this]
     omega
-  obtain ⟨C₀, hC₀0, hC₀⟩ := sk_cavity_prod_contraction_compare β₀ hβ₀ (R := Fin n) (κ := κ)
+  obtain ⟨C₀, hC₀0, hC₀⟩ := sk_cavity_prod_contraction_compare hΘ (R := Fin n) (κ := κ)
     (ι := fun _ => Unit) (Finset.univ.erase u) (fun _ _ => (1 : ℝ))
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_overlap_prod_sub_truncated_le β₀ hβ₀ (κ := {w // w ∈
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_overlap_prod_sub_truncated_le hΘ (κ := {w // w ∈
       (Finset.univ.erase u : Finset κ)}) (ι := fun _ => Unit) (fun _ _ => (1 : ℝ)) 1
-  refine ⟨C₀ + 2 * C₁, by positivity, fun β h q hfix hb N => ?_⟩
+  refine ⟨C₀ + 2 * C₁, by positivity, fun β h q hx N => ?_⟩
+  have hfix := hΘ.fixedPoint hx
   intro Esk νF qh
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   have hqhat : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4 ∂gaussianReal 0 1 = qh :=
     (integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm
-  obtain ⟨hdq, -, -, -⟩ := sk_single_variance_coefficient_bounds (by linarith) h q hfix
+  have hdq : 0 ≤ q - qh := (sub_integral_tanh_fourth_mem_Icc_of_fixedPoint hfix).1
   have hcoef : |qh - q ^ 2| ≤ 2 := by
     have h1 : |q - qh| ≤ 1 := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
     have h2 : |q - q ^ 2| ≤ 1 := by
@@ -99,7 +99,7 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       linarith [abs_sub ((ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)) q]
     nlinarith [abs_nonneg ((ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ) - q),
       abs_nonneg ((ε (e (.inl u.val)) : ℝ) * (ε (e (.inr u.val)) : ℝ))]
-  have key := hC₀ β h q hfix hb N A B hAB Wl hWl (qh - q ^ 2) hcoef
+  have key := hC₀ β h q hx N A B hAB Wl hWl (qh - q ^ 2) hcoef
   have hexact := sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qh hqhat
     (R := Fin n) (ι := Unit) (fun _ => (1 : ℝ)) (x := fun _ => e (.inl p))
     (y := fun _ => e (.inr p)) (fun _ => hxy) (a := e (.inl u.val)) (b := e (.inr u.val)) hab
@@ -127,7 +127,7 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   let Um : κ' → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun w σ => ∑ i : Unit, (1 : ℝ) *
     ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (σ (a w i) v.castSucc : ℝ)) ⬝ᵥ
       fun v : Fin N => (σ (b w i) v.castSucc : ℝ)) - q)
-  have hcmp := hC₁ β h q hfix hb N n a b hab' νF (fun _ => rfl) Uf Um
+  have hcmp := hC₁ β h q hx N n a b hab' νF (fun _ => rfl) Uf Um
     (fun w σ => ∑ i : Unit, (1 : ℝ) * ((σ (a w i) (Fin.last N) : ℝ) * (σ (b w i) (Fin.last N) : ℝ)))
     (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => 1) (fun _ => by norm_num)
   obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n β h νF (fun _ => rfl)
@@ -219,11 +219,10 @@ theorem sk_global_blocks_moment {ι : Type*} {n : ℕ} (ca da : ι → Fin n)
   simpa using this
 
 /-- **Term I of Eq. (1.325) (Eq. (1.326)).** -/
-theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_global_termI_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} (e : V ⊕ V ≃ Fin n) (p : V) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let νF : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
@@ -242,7 +241,7 @@ theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∫ g, Tg g ^ (Fintype.card V - 2) ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)|
       ≤ C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
   by_cases hV : Fintype.card V ≤ 1
-  · refine ⟨1, one_pos, fun β h q hfix hb N => ?_⟩
+  · refine ⟨1, one_pos, fun β h q hx N => ?_⟩
     intro Esk νF bmean Tg qh
     have : IsEmpty {u : V // u ≠ p} := by
       refine ⟨fun u => ?_⟩
@@ -253,10 +252,10 @@ theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       zero_div, sub_zero, abs_zero]
     positivity
   push Not at hV
-  choose C hC0 hC using fun u : {u // u ≠ p} => sk_global_termI_term_uniform β₀ hβ₀ e p u
+  choose C hC0 hC using fun u : {u // u ≠ p} => sk_global_termI_term_uniform hΘ e p u
   refine ⟨(∑ u, C u) + 1, by
     linarith only [Finset.sum_nonneg (fun u (_ : u ∈ Finset.univ) => (hC0 u).le)], ?_⟩
-  intro β h q hfix hb N Esk νF bmean Tg qh
+  intro β h q hx N Esk νF bmean Tg qh
   have hcard : ∀ u : {u // u ≠ p}, ((Finset.univ.erase u : Finset {u // u ≠ p})).card =
       Fintype.card V - 2 := fun u => by
     have : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := by
@@ -284,7 +283,7 @@ theorem sk_global_termI_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       (qh - q ^ 2) * ∫ g, Tg g ^ (Fintype.card V - 2)
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C u / ((N : ℝ) + 1) ^ ((((Fintype.card V - 2) + 1 : ℕ) : ℝ) / 2) := fun u => by
-    have h1 := hC u β h q hfix hb N
+    have h1 := hC u β h q hx N
     have h2 := sk_global_blocks_moment (fun w : {u // u ≠ p} => e (.inl w.val))
       (fun w : {u // u ≠ p} => e (.inr w.val)) hinjκ (Finset.univ.erase u) N β h q
     rw [hcard u] at h2

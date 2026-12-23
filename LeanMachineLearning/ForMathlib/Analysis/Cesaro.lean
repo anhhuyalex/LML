@@ -35,6 +35,7 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
   `A 0 = 0`; `Filter.Tendsto.inv_mul_sum_Icc_one` is the Cesàro limit over `1, …, N`.
 * `Filter.tendsto_inv_mul_sum_Icc_sum_range_of_abs_le`: blocks of `d R` terms that become
   uniformly small have vanishing averages when `∑_{R ≤ N} d R = O(N)`.
+* `Filter.Tendsto.div_of_abs_sub_le`: a bounded change of `a` does not change the limit of `a / n`.
 * `Filter.Tendsto.div_natCast_of_tendsto_sub`: if `u (n+1) - u n → l`, then `u n / n → l`
   (Krzakala–Zdeborová, Chapter 1, (1.19), where `u n = log Z_n`).
 * `Filter.exists_tendsto_atTop_and_tendsto_sq_sub_sq`: a sequence that grows faster than `n^{1/4}`
@@ -199,6 +200,19 @@ theorem tendsto_inv_mul_sum_Icc_sum_range_of_abs_le {d : ℕ → ℕ} {C : ℝ}
       ≤ (N : ℝ)⁻¹ * (B + C * N * δ) := mul_le_mul_of_nonneg_left hsum_le (inv_nonneg.2 hN0.le)
     _ = (N : ℝ)⁻¹ * B + (N : ℝ)⁻¹ * (C * N * δ) := mul_add _ _ _
     _ < ε := by linarith
+
+/-- A bounded change of the numerator does not change the limit of a quotient whose denominator
+tends to infinity. -/
+theorem Tendsto.div_of_abs_sub_le {ι : Type*} {l : Filter ι} {a b n : ι → ℝ} {c R : ℝ}
+    (h : Tendsto (fun i => a i / n i) l (𝓝 c)) (hn : Tendsto n l atTop)
+    (hab : ∀ i, |b i - a i| ≤ R) : Tendsto (fun i => b i / n i) l (𝓝 c) := by
+  have h0 : Tendsto (fun i => (b i - a i) / n i) l (𝓝 0) := by
+    refine squeeze_zero_norm' ((hn.eventually_gt_atTop 0).mono fun i hi => ?_)
+      (hn.const_div_atTop R)
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hi]
+    exact div_le_div_of_nonneg_right (hab i) hi.le
+  simpa [sub_div] using h0.add h
+
 /-- **Convergent increments give a convergent average** (Stolz–Cesàro): if `u (n+1) - u n → l`,
 then `u n / n → l`. The converse fails: `u n = (-1) ^ n` has `u n / n → 0`. -/
 theorem Tendsto.div_natCast_of_tendsto_sub {u : ℕ → ℝ} {l : ℝ}

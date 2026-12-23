@@ -135,7 +135,7 @@ theorem two_mul_log_integral_exp_half_add_le [NeZero μ]
     dsimp only
     rw [← hp2, ← hr2]
     ring
-  have hCS := sq_integral_mul_le_integral_sq_mul_integral_sq hdiff (hp.add hr)
+  have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hdiff (hp.add hr)
   have hle : ∫ ω, (φ ω * (p ω - r ω)) ^ 2 ∂μ ≤ 2 - 2 * B := by
     rw [← hs1]
     refine integral_mono_ae hdiff.integrable_sq (hp.sub hr).integrable_sq (hφ1.mono fun ω hω => ?_)

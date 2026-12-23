@@ -52,6 +52,13 @@ namespace SpinGlasses
 
 universe u v w x
 
+/-- The energy `∑ i, ∑ r, log cosh (β ⟪η_i, π r z⟫ + h) - β N ‖z‖² / 2` of replicas `π r z`, for the
+sites `ι` and the rows `η_i` of the pattern matrix of the disorder `ω`. -/
+scoped notation "hopfieldReplicaEnergy[" ι ", " β ", " h ", " π "; " ζ ", " ω ", " z "]" =>
+  ∑ i : ι, ∑ r, Real.log (Real.cosh (β * inner ℝ
+    (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _) (π r z) + h)) -
+    β * Fintype.card ι / 2 * ‖z‖ ^ 2
+
 /-- **Overlap fluctuations under `G*` from Maurey's bound (4.129)** (the common proof of
 Talagrand's Corollary 4.5.3 and Propositions 4.5.4–4.5.5; the replicas are for Proposition 4.5.6).
 Fix a finite nonempty set `ρ` of replicas, `β, R > 0`, `M`, `c₀ > 0`, `λ₀ > 0`, `K₀ > 0`. There is
@@ -78,19 +85,22 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
       (∀ z ∈ B, |g z| ≤ M) →
       P.real S ≤ K₀ * Real.exp (-(Fintype.card ι / K₀)) →
       (∀ ω ∉ S, ∀ t ∈ Icc 0 lam₀, ∀ k' : ℕ,
-        let μ : Measure E := (μ₀.restrict B).tilted fun z =>
-          ∑ i, ∑ r, Real.log (Real.cosh (β *
-            ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), π r z⟫ + h)) -
-            β * Fintype.card ι / 2 * ‖z‖ ^ 2 + t * Fintype.card ι * g z
-        ∫ z, (g z - ∫ y, g y ∂μ) ^ (2 * k') ∂μ ≤ 4 * (c₀ * k' / Fintype.card ι) ^ k') →
+        ∫ z, (g z - ∫ y, g y ∂(μ₀.restrict B).tilted fun z =>
+            hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z] + t * Fintype.card ι * g z) ^ (2 * k')
+          ∂(μ₀.restrict B).tilted (fun z =>
+            hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z] + t * Fintype.card ι * g z) ≤
+          4 * (c₀ * k' / Fintype.card ι) ^ k') →
       ∀ k : ℕ, 1 ≤ k →
-      let G : Ω → Measure E := fun ω =>
-        (μ₀.restrict B).tilted fun z => ∑ i, ∑ r, Real.log (Real.cosh (β *
-          ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), π r z⟫ + h)) -
-          β * Fintype.card ι / 2 * ‖z‖ ^ 2
-      let U : Ω → ℝ := fun ω => ∫ z, g z ∂G ω
-      ∫ ω, (U ω - ∫ ω', U ω' ∂P) ^ (2 * k) ∂P ≤ √(K * k / Fintype.card ι) ^ k ∧
-        ∫ ω, ∫ z, (g z - ∫ ω', U ω' ∂P) ^ (2 * k) ∂G ω ∂P ≤ √(K * k / Fintype.card ι) ^ k := by
+      ∫ ω, (∫ z, g z ∂(μ₀.restrict B).tilted (fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z]) -
+          ∫ ω', ∫ z, g z ∂(μ₀.restrict B).tilted (fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω',
+              z]) ∂P) ^
+          (2 * k) ∂P ≤ √(K * k / Fintype.card ι) ^ k ∧
+        ∫ ω, ∫ z, (g z -
+            ∫ ω', ∫ z, g z ∂(μ₀.restrict B).tilted (fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ,
+                ω', z]) ∂P) ^
+            (2 * k) ∂(μ₀.restrict B).tilted (fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z]) ∂P
+                ≤
+          √(K * k / Fintype.card ι) ^ k := by
   -- constants of Lemma 4.5.2 (with `C₀ = M`) and of the Gibbs moments
   set C₁ : ℝ := 4 * c₀ + 4 * M ^ 2 * K₀ ^ 2 with hC₁
   set c : ℝ := 1024 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 with hc
@@ -102,7 +112,9 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
   have hC₁pos : 0 < C₁ := by positivity
   refine ⟨16 * max K₁ K₂, by positivity, fun Ω _ P _ ι κ _ _ k₀ ζ E _ _ _ _ _ μ₀ _ π B g S hN hpiv
     hind hlaw hπ hBc hB0 hBR hgc hgM hS hgood k hk => ?_⟩
-  intro Gs U
+  let Gs : Ω → Measure E := fun ω =>
+    (μ₀.restrict B).tilted fun z => hopfieldReplicaEnergy[ι, β, h, π; ζ, ω, z]
+  let U : Ω → ℝ := fun ω => ∫ z, g z ∂Gs ω
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   have hNpos : 0 < N := Nat.cast_pos.2 hN
   have hBm : MeasurableSet B := hBc.isClosed.measurableSet
@@ -256,7 +268,7 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
     integral_restrictedPressure_sub_integral_pow_le k₀ hpiv hind hlaw hN π hπ hβ0 hRpos
       (fun _ => h) hBm hB0 hBR (V₀ := fun z => -(β * N / 2 * ‖z‖ ^ 2) + t * X z)
       ((continuous_const.mul (continuous_norm.pow 2)).neg.add
-        (continuous_const.mul (continuous_const.mul hgc))) hk
+        (continuous_const.mul (continuous_const.mul hgc))) hk rfl
   have hφF : ∀ ω t, w * cgf X (ν (A ω)) t = F t ω - F 0 ω := fun ω t => by
     rw [cgf_tilted (hint0 (A ω)) X t (hint (A ω) t), mul_sub]
     congr 2
@@ -396,16 +408,16 @@ theorem exists_const_integral_tiltedMean_offPivotSq_sub_pow_le :
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k →
-      let B : Set (EuclideanSpace ℝ κ) :=
-        closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))
-      let G : Ω → Measure (EuclideanSpace ℝ κ) := fun ω =>
-        (volume.restrict B).tilted fun z => ∑ i, Real.log (Real.cosh (β *
-          ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h)) -
-          β * Fintype.card ι / 2 * ‖z‖ ^ 2
-      let U : Ω → ℝ := fun ω => ∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 ∂G ω
-      ∫ ω, (U ω - ∫ ω', U ω' ∂P) ^ (2 * k) ∂P ≤ √(K * k / Fintype.card ι) ^ k ∧
-        ∫ ω, ∫ z, (∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 - ∫ ω', U ω' ∂P) ^ (2 * k) ∂G ω ∂P ≤
-          √(K * k / Fintype.card ι) ^ k := by
+      ∫ ω, (∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2
+            ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω] -
+          ∫ ω', ∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2
+            ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω'] ∂P) ^ (2 * k) ∂P ≤
+        √(K * k / Fintype.card ι) ^ k ∧
+      ∫ ω, ∫ z, (∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 -
+          ∫ ω', ∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2
+            ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω'] ∂P) ^ (2 * k)
+          ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω] ∂P ≤
+        √(K * k / Fintype.card ι) ^ k := by
   obtain ⟨L, hL, hcurv⟩ := exists_const_measureReal_not_maurey_closedBall_sqrt_le.{u, v, w}
   refine ⟨L, hL, fun β hβ h m hh hm hroot => ?_⟩
   obtain ⟨κ', hκ', hrest⟩ := hcurv β hβ
@@ -428,9 +440,8 @@ theorem exists_const_integral_tiltedMean_offPivotSq_sub_pow_le :
     abs_sum_filter_ne_sq_sub_le_of_norm_le k₀ (mem_closedBall_zero_iff.1 (hBR hx))
       (mem_closedBall_zero_iff.1 (hBR hy))
   have hbd : ∀ z ∈ closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r,
-      |∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2| ≤ R ^ 2 := fun z hz => by
-    rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => sq_nonneg _)]
-    exact (sum_filter_ne_sq_le_norm_sq k₀ z).trans
+      |∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2| ≤ R ^ 2 := fun z hz =>
+    (abs_sum_filter_ne_sq_le_norm_sq k₀ z).trans
       (pow_le_pow_left₀ (norm_nonneg _) (mem_closedBall_zero_iff.1 (hBR hz)) 2)
   obtain ⟨h1, h2⟩ := hgen Ω P ι κ k₀ ζ (EuclideanSpace ℝ κ) volume
     (fun _ => ContinuousLinearMap.id ℝ _) (closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r)
@@ -439,7 +450,7 @@ theorem exists_const_integral_tiltedMean_offPivotSq_sub_pow_le :
     (by fun_prop) hbd (hprob Ω P ι κ k₀ ζ hN hpiv hind hlaw hload) (fun ω hω t ht k' => by
       simp only [Fintype.sum_unique, ContinuousLinearMap.id_apply]
       simp only [Set.mem_ofPred_eq, not_not] at hω
-      have h1 := (hω t ht.1 ht.2 0 _ (2 * R) (by positivity) hlip k').2
+      have h1 := (hω t ht.1 ht.2 0 _ (2 * R) (by positivity) hlip k' _ rfl).2
       simp only [inner_zero_left, add_zero] at h1
       exact h1.trans_eq (by congr 2; ring)) k hk
   simp only [Fintype.sum_unique, ContinuousLinearMap.id_apply] at h1 h2
@@ -460,15 +471,16 @@ theorem exists_const_integral_tiltedMean_coord_sub_pow_le :
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ (j : κ) (k : ℕ), 1 ≤ k →
-      let B : Set (EuclideanSpace ℝ κ) :=
-        closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))
-      let G : Ω → Measure (EuclideanSpace ℝ κ) := fun ω =>
-        (volume.restrict B).tilted fun z => ∑ i, Real.log (Real.cosh (β *
-          ⟪(WithLp.toLp 2 fun j => ((ζ (i, j) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h)) -
-          β * Fintype.card ι / 2 * ‖z‖ ^ 2
-      let U : Ω → ℝ := fun ω => ∫ z, z j ∂G ω
-      ∫ ω, (U ω - ∫ ω', U ω' ∂P) ^ (2 * k) ∂P ≤ √(K * k / Fintype.card ι) ^ k ∧
-        ∫ ω, ∫ z, (z j - ∫ ω', U ω' ∂P) ^ (2 * k) ∂G ω ∂P ≤ √(K * k / Fintype.card ι) ^ k := by
+      ∫ ω, (∫ z, z j
+            ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω] -
+          ∫ ω', ∫ z, z j
+            ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω'] ∂P) ^ (2 * k) ∂P ≤
+        √(K * k / Fintype.card ι) ^ k ∧
+      ∫ ω, ∫ z, (z j -
+          ∫ ω', ∫ z, z j
+            ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω'] ∂P) ^ (2 * k)
+          ∂hopfieldRestrictedGibbs[ι, β, h, hopfieldBall[L, β, m; k₀]; ζ, ω] ∂P ≤
+        √(K * k / Fintype.card ι) ^ k := by
   obtain ⟨L, hL, hcurv⟩ := exists_const_measureReal_not_maurey_closedBall_sqrt_le.{u, v, w}
   refine ⟨L, hL, fun β hβ h m hh hm hroot => ?_⟩
   obtain ⟨κ', hκ', hrest⟩ := hcurv β hβ
@@ -495,7 +507,7 @@ theorem exists_const_integral_tiltedMean_coord_sub_pow_le :
       simp only [Fintype.sum_unique, ContinuousLinearMap.id_apply]
       simp only [Set.mem_ofPred_eq, not_not] at hω
       have h1 := (hω 0 le_rfl (by positivity) ((t * Fintype.card ι) • EuclideanSpace.single j 1)
-        (fun z => z j) 1 zero_le_one (fun x _ y _ => by simpa using hcoord (x - y)) k').2
+        (fun z => z j) 1 zero_le_one (fun x _ y _ => by simpa using hcoord (x - y)) k' _ rfl).2
       simp only [zero_mul, add_zero, inner_smul_left, EuclideanSpace.inner_single_left, map_one,
         one_mul, conj_trivial] at h1
       exact h1.trans_eq (by congr 2; ring)) k hk

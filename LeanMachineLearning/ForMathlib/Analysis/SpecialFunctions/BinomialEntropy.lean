@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Analysis.SpecialFunctions.Stirling
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Real.Pi.Bounds
+public import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 
 /-!
 # Binomial coefficients and the binary entropy
@@ -26,47 +27,35 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 
 namespace Nat
 
-/-- For `0 < j < N` and `p = j / N`, `exp (N * binEntropy p) = (p ^ j * (1 - p) ^ (N - j))⁻¹`. -/
-theorem exp_mul_binEntropy_eq_inv {N j : ℕ} (hj0 : 0 < j) (hjN : j < N) :
+/-- For `j ≤ N` and `p = j / N`, `exp (N * binEntropy p) = (p ^ j * (1 - p) ^ (N - j))⁻¹`. -/
+theorem exp_mul_binEntropy_eq_inv {N j : ℕ} (hj : j ≤ N) :
     Real.exp (N * Real.binEntropy (j / N)) =
       (((j : ℝ) / N) ^ j * (1 - (j : ℝ) / N) ^ (N - j))⁻¹ := by
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 (hj0.trans hjN)
-  set p : ℝ := j / N with hp
-  have hp1 : p < 1 := by rw [hp, div_lt_one hNr]; exact_mod_cast hjN
-  have hX : 0 < p ^ j * (1 - p) ^ (N - j) := by positivity
-  have hpj : (N : ℝ) * p = j := by rw [hp]; field_simp
-  have hNj : ((N - j : ℕ) : ℝ) = N - j := by rw [Nat.cast_sub hjN.le]
-  have hent : (N : ℝ) * Real.binEntropy p = -(j * Real.log p + (N - j) * Real.log (1 - p)) := by
-    rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog, Real.negMulLog]
-    linear_combination (Real.log (1 - p) - Real.log p) * hpj
-  rw [hent, ← hNj, ← Real.log_pow, ← Real.log_pow, ← Real.log_mul (by positivity) (by positivity),
-    Real.exp_neg, Real.exp_log hX]
+  rw [TauCeti.pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hj, Real.exp_neg, inv_inv]
 
-/-- **Entropy upper bound for binomial coefficients**: `C(N, j) ≤ exp (N * binEntropy (j / N))`
-for `j ≤ N`. The case `N = 0` is the trivial `1 ≤ 1`. -/
-theorem cast_choose_le_exp_mul_binEntropy {N j : ℕ} (hj : j ≤ N) :
-    (N.choose j : ℝ) ≤ Real.exp (N * Real.binEntropy (j / N)) := by
+/-- For `j ≤ N`, `exp (N * binEntropy (j / N)) = N ^ N / (j ^ j * (N - j) ^ (N - j))`. -/
+theorem exp_mul_binEntropy_eq_pow_div {N j : ℕ} (hj : j ≤ N) :
+    Real.exp (N * Real.binEntropy (j / N)) =
+      (N : ℝ) ^ N / ((j : ℝ) ^ j * ((N - j : ℕ) : ℝ) ^ (N - j)) := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
-  · obtain rfl : j = 0 := by omega
+  · obtain rfl := Nat.le_zero.1 hj
     simp
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  rcases hj.eq_or_lt with rfl | hjN
-  · simp [Real.binEntropy_one, hNr.ne']
-  rcases Nat.eq_zero_or_pos j with rfl | hj0
-  · simp
-  rw [exp_mul_binEntropy_eq_inv hj0 hjN]
-  set p : ℝ := j / N with hp
-  have hp1 : p < 1 := by rw [hp, div_lt_one hNr]; exact_mod_cast hjN
-  have hX : 0 < p ^ j * (1 - p) ^ (N - j) := by positivity
-  have h1 : ∑ i ∈ Finset.range (N + 1), p ^ i * (1 - p) ^ (N - i) * (N.choose i : ℝ) = 1 := by
-    rw [← add_pow, add_sub_cancel, one_pow]
-  rw [inv_eq_one_div, le_div_iff₀ hX]
-  calc (N.choose j : ℝ) * (p ^ j * (1 - p) ^ (N - j))
-      = p ^ j * (1 - p) ^ (N - j) * (N.choose j : ℝ) := by ring
-    _ ≤ ∑ i ∈ Finset.range (N + 1), p ^ i * (1 - p) ^ (N - i) * (N.choose i : ℝ) :=
-        Finset.single_le_sum (f := fun i => p ^ i * (1 - p) ^ (N - i) * (N.choose i : ℝ))
-          (fun i _ => by positivity) (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
-    _ = 1 := h1
+  have hNr : (N : ℝ) ≠ 0 := by positivity
+  rw [exp_mul_binEntropy_eq_inv hj, one_sub_div hNr, ← Nat.cast_sub hj, div_pow, div_pow,
+    _root_.div_mul_div_comm, inv_div, ← _root_.pow_add, Nat.add_sub_cancel' hj]
+
+/-- **Entropy upper bound for binomial coefficients**: `C(N, j) ≤ exp (N * binEntropy (j / N))`,
+for `j ≤ N`; see `TauCeti.choose_le_exp_mul_binEntropy`. -/
+theorem cast_choose_le_exp_mul_binEntropy {N j : ℕ} :
+    j ≤ N → (N.choose j : ℝ) ≤ Real.exp (N * Real.binEntropy (j / N)) := fun _ =>
+  TauCeti.choose_le_exp_mul_binEntropy N j
+
+/-- The Stirling sequence is at most its value `e / √2` at `1`. -/
+theorem stirlingSeq_le_exp_one_div_sqrt_two (n : ℕ) :
+    Stirling.stirlingSeq n ≤ Real.exp 1 / √2 := by
+  cases n with
+  | zero => simpa using div_nonneg (Real.exp_pos 1).le (Real.sqrt_nonneg 2)
+  | succ m => simpa [Stirling.stirlingSeq_one] using Stirling.stirlingSeq'_antitone m.zero_le
 
 /-- The factorial through the Stirling sequence: `n ! = stirlingSeq n * (√(2 n) * (n / e) ^ n)`
 for `0 < n`. -/
@@ -115,10 +104,6 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   have hNr' : (N : ℝ) = j + k := by exact_mod_cast hNjk
   -- Stirling data
   have hlow : √Real.pi ≤ Stirling.stirlingSeq N := Stirling.sqrt_pi_le_stirlingSeq hN.ne'
-  have hup : ∀ n : ℕ, 0 < n → Stirling.stirlingSeq n ≤ Real.exp 1 / √2 := fun n hn => by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-    have := Stirling.stirlingSeq'_antitone (Nat.zero_le m)
-    simpa [Stirling.stirlingSeq_one] using this
   set e1 : ℝ := Real.exp 1 with he1
   have he1pos : 0 < e1 := Real.exp_pos 1
   have hbb : (e1 / √2) * (e1 / √2) = Real.exp 2 / 2 := by
@@ -136,12 +121,7 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   -- the explicit value of the exponential of the entropy
   have hA : Real.exp (N * Real.binEntropy (j / N)) =
       (N : ℝ) ^ N / ((j : ℝ) ^ j * (k : ℝ) ^ k) := by
-    rw [exp_mul_binEntropy_eq_inv hj0' hjN']
-    have h1 : (1 : ℝ) - j / N = k / N := by rw [hNr']; field_simp; ring
-    rw [h1, div_pow, div_pow, ← hk]
-    have hpow : (N : ℝ) ^ N = (N : ℝ) ^ j * (N : ℝ) ^ k := by rw [← pow_add, ← hNjk]
-    rw [hpow]
-    field_simp
+    exact exp_mul_binEntropy_eq_pow_div hj
   rw [hA]
   -- Stirling for `N!`, `j!` and `k!`
   have hjk : (N.choose j : ℝ) = (N ! : ℝ) / ((j ! : ℝ) * (k ! : ℝ)) := Nat.cast_choose ℝ hj
@@ -152,8 +132,8 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
     exact Stirling.stirlingSeq'_pos m
   have hsj := hpos j hj0'
   have hsk := hpos k hkpos
-  have hsjb := hup j hj0'
-  have hskb := hup k hkpos
+  have hsjb := stirlingSeq_le_exp_one_div_sqrt_two j
+  have hskb := stirlingSeq_le_exp_one_div_sqrt_two k
   set sN := Stirling.stirlingSeq N with hsN'
   set sj := Stirling.stirlingSeq j with hsj'
   set sk := Stirling.stirlingSeq k with hsk'

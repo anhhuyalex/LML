@@ -26,14 +26,14 @@ namespace SpinGlasses
 
 /-- **The leading rectangular term immediately before Eq. (1.313).** All factors are
 explicit fresh-overlap kernels. The constant precedes the model parameters and site count
-on the high-temperature range; the original factor labels are fixed. -/
-theorem sk_cavity_fresh_pair_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+on `Θ`; the original factor labels are fixed. -/
+theorem sk_cavity_fresh_pair_feedback_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [LinearOrder R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (p : J) (hLp : L p = true) (hSp : S p = true)
     (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
     let ep : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
@@ -64,7 +64,7 @@ theorem sk_cavity_fresh_pair_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
   have h13 : e (.inl (a p)) ≠ e (.inl (b p)) :=
     e.injective.ne (Sum.inl_injective.ne (ne_of_lt (hord p hLp hSp)))
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_rect_lincomb_expansion_uniform β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_rect_lincomb_expansion_uniform hΘ
     (Fintype.card Q) base.card
     (i₁ := e (.inl (a p))) (i₂ := e (.inr (.inl p)))
     (j₁ := e (.inl (b p))) (j₂ := e (.inr (.inr p)))
@@ -73,7 +73,7 @@ theorem sk_cavity_fresh_pair_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     (e.injective.ne (by intro h; cases h))
     (fun i => c (f.symm i))
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N Esk V ep ν α
+  intro β h q hx N Esk V ep ν α
   let qhat := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
   have hqhat : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4
       ∂gaussianReal 0 1 = qhat :=
@@ -119,7 +119,7 @@ theorem sk_cavity_fresh_pair_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     dsimp only [ν]
     apply integral_congr_ae (ae_of_all _ fun g => ?_)
     exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e H
-  have ht := hC β h q qhat hfix hqhat hb N (fun j i => e (A (f.symm j) i))
+  have ht := hC β h q qhat hx hqhat N (fun j i => e (A (f.symm j) i))
     (fun j i => e (B (f.symm j) i)) (fun j i => e.injective.ne (hAB _ i))
   dsimp only [] at ht
   have hFfull (σ : Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) :=
@@ -148,34 +148,5 @@ theorem sk_cavity_fresh_pair_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   rw [hdegree, hα] at ht
   rw [havg, havg]
   simpa only [ep, hLp, hSp, ite_true] using ht
-
-/-- **The leading rectangular term with fixed model parameters.** This follows
-from the temperature-uniform estimate. -/
-theorem sk_cavity_fresh_pair_feedback (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
-    (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
-    {R J : Type*} [Fintype R] [LinearOrder R] [Fintype J] [DecidableEq J]
-    (L S : J → Bool) (p : J) (hLp : L p = true) (hSp : S p = true)
-    (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j) :
-    ∃ C : ℝ, 0 < C ∧ ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
-    let ep : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
-      (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
-        else (ε (.inr (.inl j)) : ℝ)) *
-      (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
-        else (ε (.inr (.inr j)) : ℝ))
-    let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
-    |ν (fun σ => (∏ j ∈ Finset.univ.erase p, V j (fun r v => σ r v.castSucc)) *
-        ep p (fun r => σ r (Fin.last N))) -
-      β ^ 2 * α * ν (fun σ => ∏ j, V j (fun r v => σ r v.castSucc))| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ :=
-    sk_cavity_fresh_pair_feedback_uniform β hβ L S p hLp hSp a b hord
-  exact ⟨C, hC0, hC β h q hfix le_rfl⟩
 
 end SpinGlasses

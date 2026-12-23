@@ -670,7 +670,7 @@ Sections~\ref{sec:sg:free}--\ref{sec:sg:gibbs} apply to it. Formalized in
 \texttt{SpinGlasses/Panchenko/Foundations/MixedPSpin.lean}.
 
 \begin{lemma}[Gaussian linear forms and series]\label{lem:sg:gaussseries}
-  \lean{ProbabilityTheory.memLp_inner_stdGaussian, ProbabilityTheory.integral_inner_stdGaussian,
+  \lean{ProbabilityTheory.IsGaussian.memLp_dual, ProbabilityTheory.integral_strongDual_stdGaussian,
         ProbabilityTheory.integral_inner_mul_inner_stdGaussian, ProbabilityTheory.map_inner_stdGaussian,
         ProbabilityTheory.integrable_exp_inner_stdGaussian, ProbabilityTheory.integral_exp_inner_stdGaussian,
         ProbabilityTheory.integrable_cosh_inner_add_stdGaussian, ProbabilityTheory.integral_cosh_inner_add_stdGaussian,
@@ -892,7 +892,7 @@ coordinates, and for jointly Gaussian vectors. Formalized in
 \texttt{ForMathlib/Probability/Moments/GaussianVector.lean}.
 
 \begin{theorem}[Stein's lemma in one variable]\label{thm:sg:stein1d}
-  \lean{ProbabilityTheory.integrable_of_integrable_id_smul, ProbabilityTheory.integrable_of_integrable_id_mul, ProbabilityTheory.hasDerivAt_gaussianPDFReal_zero, ProbabilityTheory.integrable_gaussianReal_iff_smul, ProbabilityTheory.integrable_pow_gaussianReal, ProbabilityTheory.integral_id_smul_gaussianReal_eq, ProbabilityTheory.integral_id_smul_comp_affine_gaussianReal}
+  \lean{ProbabilityTheory.integrable_of_integrable_id_smul, ProbabilityTheory.integrable_of_integrable_id_mul, ProbabilityTheory.hasDerivAt_gaussianPDFReal_zero, TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul, TauCeti.integrable_pow_gaussianReal, ProbabilityTheory.integral_id_smul_gaussianReal_eq, ProbabilityTheory.integral_id_smul_comp_affine_gaussianReal}
   \leanok
 \pansource{(1.19)}
 Let $v\ge0$ and $g\sim\mathcal N(0,v)$, let $V$ be a real normed space, and let $F:\mathbb R\to V$ be
@@ -2013,7 +2013,7 @@ and the uniform bound follows from $|\cos s|,|\sin s|\le1$ and the exponential g
 
 \begin{theorem}[Exponential moments of the free-energy difference of two copies]\label{thm:sg:expmoment}
   \lean{abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
-        Real.hasDerivAt_cos_mul_add_sin_mul, Real.abs_neg_sin_mul_add_cos_mul_le,
+        Real.hasDerivAt_cos_mul_add_sin_mul, TauCeti.abs_neg_sin_mul_add_cos_mul_le,
         hasFDerivAt_log_sum_exp,
         ProbabilityTheory.hasDerivAt_exp_mul_log_sum_exp_trig, ProbabilityTheory.exp_mul_log_sum_exp_trig_le,
         ProbabilityTheory.abs_exp_mul_gibbs_average_le, ProbabilityTheory.hasDerivAt_integral_exp_mul_log_sum_exp_trig,
@@ -3373,12 +3373,12 @@ Formalized in \texttt{ForMathlib/MeasureTheory/ConditionalExpectation/},
 \subsection{Conditional expectations, coding and mixtures}\label{sec:sg:exchangeable-tools}
 
 \begin{lemma}[Equal norms of nested conditional expectations]\label{lem:sg:l2proj}
-  \lean{MeasureTheory.integral_mul_condExp_of_stronglyMeasurable,
+  \lean{TauCeti.MeasureTheory.integral_condExp_smul,
         MeasureTheory.integral_condExp_mul_condExp_of_le,
         MeasureTheory.integral_sq_condExp_sub_condExp_of_le,
         MeasureTheory.integral_sq_condExp_le_of_le,
         MeasureTheory.condExp_ae_eq_of_integral_sq_condExp_eq,
-        MeasureTheory.condExp_ae_eq_of_le_of_le}
+        TauCeti.MeasureTheory.condExp_ae_eq_of_le_of_le}
   \leanok
 \pansource{Section~1.4, (1.87)}
 Let $\mu$ be a finite measure on $(\Omega,\mathscr B)$, let $\mathscr M_1\subseteq\mathscr
@@ -4129,7 +4129,7 @@ by the constant $c$ changes the array only on a null set.
 \end{proof}
 
 \begin{theorem}[Aldous--Hoover representation of jointly exchangeable arrays]\label{thm:sg:aldous-hoover-joint}
-  \lean{ProbabilityTheory.ae_injective_infinitePi,
+  \lean{TauCeti.Probability.ae_injective_infinitePi,
         ProbabilityTheory.exists_aldousHoover_representation_jointly}
   \leanok
 \pansource{not in the book; Theorem~1.5 without the symmetry of the array}
@@ -5166,7 +5166,7 @@ it as an argument, which is no restriction, since there is only one.
 \subsection{Theorem 1.7 with a random measure}\label{sec:sg:random-measure}
 
 \begin{lemma}[The $L^p$ class of the sections of a measurable function is measurable]\label{lem:sg:lp-section}
-  \lean{measurable_of_measurable_dist,
+  \lean{TauCeti.measurable_of_measurable_dist,
         MeasureTheory.inner_toLp_two,
         MeasureTheory.norm_sq_toLp_two,
         MeasureTheory.measurable_toLp_section}
@@ -5505,10 +5505,9 @@ of $B$ under $(n,x)\mapsto(n,c\circ x)$, whose law is $\mathrm{Po}(r)\otimes(c_*
 
 \begin{lemma}[Countable sums of independent Poisson variables]\label{lem:sg:poisson-sum}
   \lean{ProbabilityTheory.iIndepFun.hasLaw_sum_poissonMeasure,
-        ProbabilityTheory.iIndepFun.hasLaw_fun_sum_poissonMeasure,
         ProbabilityTheory.ae_summable_natCast_of_hasLaw_poissonMeasure,
         Summable.of_natCast,
-        ProbabilityTheory.poissonMeasure_zero,
+        TauCeti.Probability.poissonMeasure_zero,
         ProbabilityTheory.HasLaw.ae_eq_zero_of_poisson_zero,
         MeasureTheory.tendsto_lintegral_exp_neg_sum,
         ProbabilityTheory.iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq}
@@ -5737,7 +5736,7 @@ Lemma~\ref{lem:sg:poisson-distinct}(3).
 \end{proof}
 
 \begin{lemma}[Campbell's formula, and blocks supported by disjoint cells]\label{lem:sg:poisson-campbell}
-  \lean{ProbabilityTheory.lintegral_natCast_poissonMeasure,
+  \lean{TauCeti.Probability.lintegral_natCast_poissonMeasure,
         ProbabilityTheory.lintegral_poissonCountingMeasure,
         ProbabilityTheory.hasCondDistrib_poissonBlockSamples,
         ProbabilityTheory.hasLaw_partitionBlockCounts,
@@ -9395,7 +9394,7 @@ $P_Z\otimes P_G$; use Fubini's theorem.
         MeasurableSpace.comap_pi_range,
         ProbabilityTheory.iIndepFun.indepFun_set_of_disjoint,
         ProbabilityTheory.Measure.prod_diagonal_eq_zero,
-        MeasureTheory.measurePreserving_finThreeArrow,
+        TauCeti.measurePreserving_finThreeArrow,
         MeasureTheory.measurePreserving_prod_regroup,
         ProbabilityTheory.IndepFun.integral_comp_pair_eq_integral_integral_map}
   \leanok
@@ -10599,22 +10598,56 @@ Let $\psi,\theta$ satisfy (C), and let $\Phi$ be the function of Theorem~\ref{th
 in $\mathcal G_1$ is a continuous function of the law of $R_{1,2}$. (3) By (2), $\Phi(\Gamma)=\lim_n\Phi(\Gamma_n)$, and each $\Phi(\Gamma_n)$ is a value of the Parisi functional.
 \end{proof}
 
-\begin{theorem}[Lemma 3.4: the Parisi functional of a general order parameter]\label{thm:sg:parisi-extension}
-  \lean{SpinGlasses.apply_eq_of_map_apply_zero_one_eq,
-        SpinGlasses.existsUnique_continuousMap_parisiFunctional}
+\begin{definition}[The Parisi functional of a law]\label{def:sg:parisi-functional-law}
+  \lean{SpinGlasses.parisiFunctionalOfLaw,
+        SpinGlasses.parisiFunctionalOfLaw_def,
+        SpinGlasses.IsMonotonePath.comp_monotoneOn,
+        SpinGlasses.isMonotonePath_quantile,
+        SpinGlasses.map_quantile_subtypeVal}
   \leanok
-  \uses{thm:sg:parisi-infimum-bound, thm:sg:parisi-law-functional, thm:sg:gg-existence}
+  \uses{def:sg:parisi-functional, thm:pp:monotone-recursion}
+Let $\psi,\theta:[0,1]\to\mathbb R$ be continuous, let $\psi$ be nondecreasing with $\psi(0)\ge0$, and let $f:\mathbb R\to\mathbb R$ be measurable with at most linear growth. For a law $\mu$ on $[0,1]$ let $q_\mu:(0,1)\to[0,1]$ be its quantile function. Then $\psi\circ q_\mu$ is a monotone path with values in $[0,\psi(1)]$, and
+\[
+ \mathscr P^f_{\psi,\theta}(\mu)=\mathcal V_{f,\psi(1)}(\psi\circ q_\mu)-\frac12\Big(\theta(1)-\int\theta\,d\mu\Big),
+\]
+where $\mathcal V_{f,T}$ is the value of the recursion at a monotone path (Theorem~\ref{thm:pp:monotone-recursion}). For $f(x)=\log(2\cosh x)$ write $\mathscr P_{\psi,\theta}$. For $\psi(x)=x$ and $\theta=0$ the functional is the value $\mathcal V_{f,1}(q_\mu)$ in the variational formula of the perceptron.
+\end{definition}
+
+\begin{theorem}[Lemma 3.4: the Parisi functional of a general order parameter]\label{thm:sg:parisi-extension}
+  \lean{SpinGlasses.parisiFunctionalOfLaw_eq_of_map_eq,
+        SpinGlasses.continuous_parisiFunctionalOfLaw,
+        SpinGlasses.parisiFunctional_eq_monotonePathRecursion_sub,
+        SpinGlasses.IsMonotonePath.integral_comp_eq_integral,
+        SpinGlasses.map_stepPath_cascade,
+        SpinGlasses.parisiFunctionalOfLaw_eq_parisiFunctional,
+        SpinGlasses.exists_tendsto_discrete_order_parameter,
+        SpinGlasses.existsUnique_continuousMap_parisiFunctional,
+        SpinGlasses.IsMonotonePath.exists_probabilityMeasure_map_eq,
+        SpinGlasses.isLeast_parisiInfimum,
+        SpinGlasses.parisiFunctionalOfLaw_eq_of_map_apply_zero_one_eq}
+  \leanok
+  \uses{def:sg:parisi-functional-law, thm:sg:parisi-infimum-bound, thm:sg:parisi-law-functional, thm:sg:gg-existence, thm:pp:monotone-recursion, thm:pp:path-weights}
 \pansource{Lemma~3.4, (3.87)}
-Let $\psi,\theta$ satisfy (C). There is exactly one continuous function $\mathscr P_{\psi,\theta}$ on the laws on $[0,1]$, with the weak topology, such that $\mathscr P_{\psi,\theta}(\mu_{\zeta,q})=\mathscr P_{\psi,\theta}(\zeta,q)$ for all discrete order parameters. If $\Gamma\in\mathcal G_1$ and $R_{1,2}$ has
-the law $\mu$ under $\Gamma$, then $\mathscr P_{\psi,\theta}(\mu)=\Phi(\Gamma)$.
+Let $\psi,\theta,f$ be as in Definition~\ref{def:sg:parisi-functional-law}.
+\begin{enumerate}
+\item If $q$ is any monotone path with the law $\mu$, then $\mathscr P^f_{\psi,\theta}(\mu)=\mathcal V_{f,\psi(1)}(\psi\circ q)-\frac12(\theta(1)-\int\theta\,d\mu)$.
+\item The function $\mu\mapsto\mathscr P^f_{\psi,\theta}(\mu)$ is continuous for the weak topology.
+\item $\mathscr P_{\psi,\theta}(\mu_{\zeta,q})=\mathscr P_{\psi,\theta}(\zeta,q)$ for all discrete order parameters, and $\mathscr P_{\psi,\theta}$ is the only continuous function on the laws on $[0,1]$ with this property.
+\item $\mathscr P^*_{\psi,\theta}=\min_\mu\mathscr P_{\psi,\theta}(\mu)$, where $\mu$ runs over all laws on $[0,1]$.
+\item Let $\psi,\theta$ satisfy (C), and let $\Phi$ be the function of Theorem~\ref{thm:sg:parisi-law-functional}. If $\Gamma\in\mathcal G_1$ and $R_{1,2}$ has the law $\mu$ under $\Gamma$, then $\mathscr P_{\psi,\theta}(\mu)=\Phi(\Gamma)$.
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Existence.} For a law $\mu$ on $[0,1]$ let $\Gamma_\mu\in\mathcal G_1$ be the law for which $R_{1,2}$ has the law $\mu$. The map $\mu\mapsto\Gamma_\mu$ is continuous (Theorem~\ref{thm:sg:gg-existence}), so $\mu\mapsto\Phi(\Gamma_\mu)$ is continuous. It has the required values by Theorem~\ref{thm:sg:parisi-law-functional}(2). \emph{Uniqueness and the
-formula.} Let $F$ be a continuous function with these values and $\Gamma\in\mathcal G_1$. Take $\Gamma_n\to\Gamma$ from Theorem~\ref{thm:sg:parisi-infimum-bound}(2), and let $\mu_n$, $\mu$ be the laws of $R_{1,2}$. Then
-\[
- F(\mu)=\lim_nF(\mu_n)=\lim_n\Phi(\Gamma_n)=\Phi(\Gamma).
-\]
+(1) Two monotone paths with the same law are equal almost everywhere, and $\mathcal V$ does not see null sets.
+
+(2) If $\mu_n\to\mu$ weakly, then $q_{\mu_n}\to q_\mu$ almost everywhere, so $\psi\circ q_{\mu_n}\to\psi\circ q_\mu$ almost everywhere. The value $\mathcal V$ is continuous for this convergence (Theorem~\ref{thm:pp:monotone-recursion}(4)), and $\int\theta\,d\mu_n\to\int\theta\,d\mu$.
+
+(3) The first term of the Parisi functional is the mean over a Gaussian variable of the variance $\psi(q_0)$ of the recursion with the variances $\psi(q_{p+1})-\psi(q_p)$ and the weights $\zeta_p$. The mean is one more level with the weight $0$. So this term is the recursion for $\tau_0=0$ and $\tau_{p+1}=\psi(q_p)$, and by Theorem~\ref{thm:pp:path-weights}(1) it is $\mathcal V_{f,\psi(1)}(\psi\circ q)$ for the step path $q$ with the law $\mu_{\zeta,q}$. A summation by parts gives $\sum_{p<r}\zeta_p(\theta(q_{p+1})-\theta(q_p))=\theta(1)-\int\theta\,d\mu_{\zeta,q}$. The discrete order parameters are dense in the laws on $[0,1]$, so a continuous function with these values is unique.
+
+(4) The laws on $[0,1]$ are compact, so by (2) the functional has a minimum $m$. By (3) all values at discrete order parameters are at least $m$, so $\mathscr P^*_{\psi,\theta}\ge m$. By (2) and the density every value $\mathscr P_{\psi,\theta}(\mu)$ is a limit of values at discrete order parameters, so it is at least $\mathscr P^*_{\psi,\theta}$.
+
+(5) Take $\Gamma_n\to\Gamma$ from Theorem~\ref{thm:sg:parisi-infimum-bound}(2), and let $\mu_n$ be the law of $R_{1,2}$ under $\Gamma_n$. Then $\mu_n\to\mu$, and $\mathscr P_{\psi,\theta}(\mu)=\lim_n\mathscr P_{\psi,\theta}(\mu_n)=\lim_n\Phi(\Gamma_n)=\Phi(\Gamma)$.
 \end{proof}
 
 \begin{theorem}[The lower bound]\label{thm:sg:parisi-lower-bound}
@@ -11033,12 +11066,12 @@ The laws $\Lambda_N$ are laws of exchangeable positive semidefinite arrays with 
 \end{proof}
 
 \begin{theorem}[The Parisi formula at the limit law]\label{thm:sg:generic-parisi}
-  \lean{SpinGlasses.apply_eq_parisiInfimum_of_tendsto_overlap_array,
-        SpinGlasses.exists_overlap_law_tendsto_and_apply_eq_parisiInfimum}
+  \lean{SpinGlasses.parisiFunctionalOfLaw_eq_parisiInfimum_of_tendsto_overlap_array,
+        SpinGlasses.exists_overlap_law_tendsto_and_parisiFunctionalOfLaw_eq_parisiInfimum}
   \leanok
   \uses{thm:sg:generic-overlap, thm:sg:parisi-extension, thm:sg:parisi-law-functional, thm:sg:ass-mixed, thm:sg:parisi-formula, lem:sg:power-series-covariances, lem:sg:gg-moment-convergence}
 \pansource{Corollary~3.4, Lemma~3.6, (3.109)--(3.114); property (iii)}
-Let $c_p\ge0$, $c_0=0$, $\sum_ppc_p<\infty$, let $\xi(x)=\sum_pc_px^p$, and let $\mathscr P(\mu)$ be the continuous extension of the Parisi functional of Theorem~\ref{thm:sg:parisi-extension} for $\xi'$ and $\theta$.
+Let $c_p\ge0$, $c_0=0$, $\sum_ppc_p<\infty$, let $\xi(x)=\sum_pc_px^p$, and let $\mathscr P(\mu)$ be the Parisi functional of a law (Definition~\ref{def:sg:parisi-functional-law}) for $\xi'$ and $\theta$.
 \begin{enumerate}
 \item Let $\Lambda_N'$ be the law of the overlap array for the Gaussian field $H_N'$ with the covariance $(N+1)\xi(NR/(N+1))$. If $\Lambda_N'$ converges weakly to a law $\Gamma\in\mathcal G_1$, and $\mu$ is the law of $R_{1,2}$ under $\Gamma$, then $\mathscr P(\mu)=\mathscr P^*[c]$.
 \item Assume (G). There are a law $\zeta^*$ on $[0,1]$ and $\Gamma\in\mathcal G_1$, under which $R_{1,2}$ has the law $\zeta^*$, such that
@@ -11054,7 +11087,7 @@ and the laws of the overlap arrays of all models as in Theorem~\ref{thm:sg:overl
 \[
  \mathbb E\log Z_{N+1}-\mathbb E\log Z_N=\Phi(\Lambda_N')+o(1)\to\Phi(\Gamma).
 \]
-By Cesaro's theorem $N^{-1}\mathbb E\log Z_N\to\Phi(\Gamma)$. This limit is $\mathscr P^*[c]$ by the Parisi formula, and $\Phi(\Gamma)=\mathscr P(\mu)$ by Theorem~\ref{thm:sg:parisi-extension}.
+By Cesaro's theorem $N^{-1}\mathbb E\log Z_N\to\Phi(\Gamma)$. This limit is $\mathscr P^*[c]$ by the Parisi formula, and $\Phi(\Gamma)=\mathscr P(\mu)$ by Theorem~\ref{thm:sg:parisi-extension}(5).
 
 (2) By Lemma~\ref{lem:sg:power-series-covariances}(2) the field $H_N'$ has coefficients $c_p^{(N)}=c_p(N/(N+1))^{p-1}$ with $\sum_p|c_p^{(N)}-c_p|\to0$. Let $\Gamma$ be the limit for $H_N'$ from Theorem~\ref{thm:sg:generic-overlap}, and $\zeta^*$ the law of $R_{1,2}$ under $\Gamma$. The limit for any other model of this kind has the same moments, because the formula for them contains only $c$. So it is $\Gamma$ by
 Lemma~\ref{lem:sg:gg-moment-convergence}(1). Now apply (1).

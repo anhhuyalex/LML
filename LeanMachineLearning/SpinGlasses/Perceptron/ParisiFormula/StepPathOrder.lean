@@ -115,7 +115,7 @@ private theorem abs_stepPathRecursion_sub_le_sum (hf : Differentiable ℝ f)
     refine div_le_div_of_nonneg_right ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_))
       two_pos.le
     have hi := Finset.mem_range.1 hi
-    have hw := sub_nonneg.2 (h.strictMonoOn_weight hi.le (Nat.succ_le_of_lt hi) i.lt_succ_self).le
+    have hw := h.weight_sub_nonneg hi
     rw [norm_mul, norm_mul, Real.norm_of_nonneg hw,
       Real.norm_of_nonneg (stepPathDerivSecondMoment_nonneg _ _ _ _ _ _), mul_comm (D ^ 2)]
     exact mul_le_mul_of_nonneg_left (stepPathDerivSecondMoment_le hf hD _ _ _ _ _)

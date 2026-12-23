@@ -136,7 +136,7 @@ private theorem integrable_and_integral_apply_mul_inv_sq_le [DecidableEq κ] (h�
     rw [Real.norm_eq_abs, abs_of_pos hx.1]
     exact hx.2
   refine ⟨hint, ?_⟩
-  rw [integral_pi_mul_of_update_eq weightLaw[γ] j (fun t => t) (fun x t => by rw [hW]) hint]
+  rw [integral_pi_mul_of_update_eq (fun _ => weightLaw[γ]) j (fun t => t) fun x t => by rw [hW]]
   exact (mul_le_mul (integral_map_exp_neg_mul_le hγ) hle (integral_nonneg fun x => by positivity)
     (by positivity)).trans_eq (mul_one _)
 

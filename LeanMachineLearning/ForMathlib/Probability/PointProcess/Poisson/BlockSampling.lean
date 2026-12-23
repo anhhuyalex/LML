@@ -58,7 +58,7 @@ theorem lintegral_poissonBlock_sampleSum {P : Measure Ω}
     exact (hasLaw_eval_infinitePi (fun _ : ℕ => ν) l).lintegral_comp hf.aemeasurable
   simp_rw [hinner, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   rw [lintegral_mul_const (∫⁻ s, f s ∂ν) (measurable_of_countable (Nat.cast : ℕ → ℝ≥0∞)),
-    lintegral_natCast_poissonMeasure]
+    TauCeti.Probability.lintegral_natCast_poissonMeasure]
   rfl
 
 /-- Campbell's formula for a family of independent Poisson blocks. No atomlessness or

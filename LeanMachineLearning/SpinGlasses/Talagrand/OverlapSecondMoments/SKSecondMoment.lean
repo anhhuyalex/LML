@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKRectangularDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
@@ -381,24 +382,14 @@ theorem second_moment_assembly {X Pa Pf Z0 Z1 M lam c2 e1 e2 e3 e4 : ℝ} (hM : 
     le_trans (mul_le_mul_of_nonneg_left h34 (abs_nonneg _)) hfin
   linarith
 
-/-- The denominator `1 - β² α` of the overlap-CLT variance coefficients is at least `3/4` when
-`α ≤ 1` and `β² ≤ 1/4`. -/
-theorem three_quarters_le_one_sub_sq_mul {β α : ℝ} (hα : α ≤ 1) (hβ : β ^ 2 ≤ 1 / 4) :
-    3 / 4 ≤ 1 - β ^ 2 * α := by
-  have h2 : β ^ 2 * α ≤ β ^ 2 * 1 := mul_le_mul_of_nonneg_left hα (sq_nonneg _)
-  linarith only [h2, hβ]
-
 /-- The coefficient `α / (1 - β² α) / (N + 1)` of the overlap-CLT variances is nonnegative and at
-most `(4/3) / (N + 1)` when `0 ≤ α ≤ 1` and `1 - β² α ≥ 3/4`. -/
-theorem div_one_sub_sq_mul_div_bounds {β α : ℝ} {N : ℕ} (hα : 0 ≤ α ∧ α ≤ 1)
-    (hden : 3 / 4 ≤ 1 - β ^ 2 * α) :
+most `A / (N + 1)` when `0 ≤ α ≤ 1` and `1 - β² α ≥ A⁻¹`. -/
+theorem div_one_sub_sq_mul_div_bounds {β α A : ℝ} {N : ℕ} (hA : 0 < A) (hα : 0 ≤ α ∧ α ≤ 1)
+    (hden : A⁻¹ ≤ 1 - β ^ 2 * α) :
     0 ≤ α / (1 - β ^ 2 * α) / (N + 1 : ℝ) ∧
-      α / (1 - β ^ 2 * α) / (N + 1 : ℝ) ≤ 4 / 3 / (N + 1 : ℝ) := by
-  have hDpos : 0 < 1 - β ^ 2 * α := by linarith only [hden]
-  refine ⟨div_nonneg (div_nonneg hα.1 hDpos.le) (by positivity),
-    div_le_div_of_nonneg_right ?_ (by positivity)⟩
-  rw [div_le_iff₀ hDpos]
-  nlinarith only [hden, hα.2]
+      α / (1 - β ^ 2 * α) / (N + 1 : ℝ) ≤ A / (N + 1 : ℝ) := by
+  have h1 := div_mem_Icc_of_inv_le hA hden hα
+  exact ⟨div_nonneg h1.1 (by positivity), div_le_div_of_nonneg_right h1.2 (by positivity)⟩
 
 /-- Generic four-variable rectangle bound: `((x₀ - x₁)(x₂ - x₃))² ≤ 16` for `|x_i| ≤ 1`. -/
 theorem sq_rect_le_of_abs_le_one {x₀ x₁ x₂ x₃ : ℝ}

@@ -30,6 +30,16 @@ open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory
 
+/-- **The change of a mean under a reweighting** is the covariance with the weight, divided by the
+mean of the weight. -/
+theorem integral_mul_div_integral_sub_integral_eq_covariance_div {Ω : Type*}
+    [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν] {O W : Ω → ℝ} (hO : MemLp O 2 ν)
+    (hW : MemLp W 2 ν) (hpos : 0 < ∫ ω, W ω ∂ν) :
+    (∫ ω, O ω * W ω ∂ν) / ∫ ω, W ω ∂ν - ∫ ω, O ω ∂ν = cov[O, W; ν] / ∫ ω, W ω ∂ν := by
+  rw [covariance_eq_sub hO hW]
+  simp only [Pi.mul_apply]
+  field_simp
+
 /-- **Reweighting, covariance form:** the reweighted mean of `O` differs from its mean by
 `cov(O, W) / ∫ W`, hence by at most `√Var O √Var W / ∫ W`. -/
 theorem abs_integral_mul_div_integral_sub_integral_le_sqrt_variance {Ω : Type*}
@@ -37,11 +47,8 @@ theorem abs_integral_mul_div_integral_sub_integral_le_sqrt_variance {Ω : Type*}
     (hW : MemLp W 2 ν) (hpos : 0 < ∫ ω, W ω ∂ν) :
     |(∫ ω, O ω * W ω ∂ν) / ∫ ω, W ω ∂ν - ∫ ω, O ω ∂ν| ≤
       √(Var[O; ν]) * √(Var[W; ν]) / ∫ ω, W ω ∂ν := by
-  have heq : (∫ ω, O ω * W ω ∂ν) / ∫ ω, W ω ∂ν - ∫ ω, O ω ∂ν = cov[O, W; ν] / ∫ ω, W ω ∂ν := by
-    rw [covariance_eq_sub hO hW]
-    simp only [Pi.mul_apply]
-    field_simp
-  rw [heq, abs_div, abs_of_pos hpos]
+  rw [integral_mul_div_integral_sub_integral_eq_covariance_div hO hW hpos, abs_div,
+    abs_of_pos hpos]
   exact div_le_div_of_nonneg_right (abs_covariance_le_sqrt_variance_mul_sqrt_variance hO hW)
     hpos.le
 

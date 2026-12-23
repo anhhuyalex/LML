@@ -15,8 +15,9 @@ public import TauCeti.Probability.Distributions.Poisson.Sum
 /-!
 # Sums of Poisson random variables
 
-This file extends the binary Poisson convolution theorem in Mathlib to finite independent
-families. The law of a countable sum is computed in `CountableSumLaw.lean`.
+Poisson variables with summable rates are almost surely summable. The law of a finite independent
+sum is `ProbabilityTheory.iIndepFun.hasLaw_sum_poissonMeasure` in Tau Ceti; the law of a countable
+sum is computed in `CountableSumLaw.lean`.
 -/
 
 @[expose] public section
@@ -27,15 +28,6 @@ open scoped NNReal ENNReal Nat
 namespace ProbabilityTheory
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- The mean of a Poisson law with rate `r`, as an extended nonnegative integral. -/
-theorem lintegral_natCast_poissonMeasure (r : ℝ≥0) :
-    ∫⁻ n : ℕ, (n : ℝ≥0∞) ∂Po(r) = r := by
-  change ∫⁻ n : ℕ, ((n : ℝ≥0) : ℝ≥0∞) ∂Po(r) = _
-  rw [lintegral_coe_eq_integral _ (by simpa using integrable_natCast_poissonMeasure r)]
-  rw [show (∫ n : ℕ, ((n : ℝ≥0) : ℝ) ∂Po(r)) = ∫ n : ℕ, (n : ℝ) ∂Po(r) from rfl,
-    integral_natCast_poissonMeasure]
-  simp
 
 /-- A countable family of Poisson variables with summable rates is almost surely summable.
 Independence is not needed for this conclusion. -/
@@ -49,28 +41,16 @@ theorem ae_summable_natCast_of_hasLaw_poissonMeasure [Countable ι] {X : ι → 
     calc
       ∫ ω, (X i ω : ℝ) ∂P = ∫ n, (n : ℝ) ∂Po(r i) :=
         (hLaw i).integral_comp hcast.aestronglyMeasurable
-      _ = r i := integral_natCast_poissonMeasure (r i)
+      _ = r i := TauCeti.Probability.integral_natCast_poissonMeasure (r i)
   refine (ae_summable_and_integrable_tsum_of_nonneg (fun _ _ => Nat.cast_nonneg _) hint ?_).1
   rw [show (fun i => ∫ ω, (X i ω : ℝ) ∂P) = fun i => (r i : ℝ) by ext i; exact hmean i]
   exact_mod_cast hr
 
-/-- The Poisson law of rate zero is the point mass at zero. -/
-theorem poissonMeasure_zero : Po(0) = Measure.dirac 0 := by
-  refine Measure.ext_of_singleton fun n => ?_
-  rcases n with _ | n <;> simp [poissonMeasure_singleton]
-
 /-- A Poisson random variable of rate zero is almost surely zero. -/
 theorem HasLaw.ae_eq_zero_of_poisson_zero {X : Ω → ℕ}
     (hX : HasLaw X Po(0) P) : ∀ᵐ ω ∂P, X ω = 0 := by
-  rw [poissonMeasure_zero] at hX
+  rw [TauCeti.Probability.poissonMeasure_zero] at hX
   have h : ∀ᵐ n ∂P.map X, n = 0 := by rw [hX.map_eq, ae_dirac_eq]; rfl
   exact ae_of_ae_map hX.aemeasurable h
-
-
-/-- The sum of a finite mutually independent family of Poisson random variables is Poisson. -/
-theorem iIndepFun.hasLaw_fun_sum_poissonMeasure [Fintype ι] {X : ι → Ω → ℕ}
-    {r : ι → ℝ≥0} (hX : iIndepFun X P) (hLaw : ∀ i, HasLaw (X i) Po(r i) P) :
-    HasLaw (fun ω => ∑ i, X i ω) Po(∑ i, r i) P := by
-  simpa using hX.hasLaw_sum_poissonMeasure (s := Finset.univ) fun i _ => hLaw i
 
 end ProbabilityTheory

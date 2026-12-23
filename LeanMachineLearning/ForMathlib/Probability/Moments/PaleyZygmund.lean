@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+public import TauCeti.Probability.Moments.PaleyZygmund
 
 /-!
 # The Paley--Zygmund inequality and the truncated mean
@@ -31,37 +32,15 @@ theorem integral_sq_le_four_mul_integral_sq_mul_measureReal_ge {X : Ω → ℝ}
     (h0 : ∀ᵐ ω ∂P, 0 ≤ X ω) (hL2 : MemLp X 2 P) :
     (∫ ω, X ω ∂P) ^ 2 ≤
       4 * (∫ ω, X ω ^ 2 ∂P) * P.real {ω | (∫ ω', X ω' ∂P) / 2 ≤ X ω} := by
-  set m : ℝ := ∫ ω, X ω ∂P with hm
-  set A : Set Ω := {ω | m / 2 ≤ X ω} with hA
-  have hAm : NullMeasurableSet A P :=
-    nullMeasurableSet_le aemeasurable_const hL2.aestronglyMeasurable.aemeasurable
-  have hint : Integrable X P := hL2.integrable one_le_two
-  have hind : MemLp (A.indicator fun _ => (1 : ℝ)) 2 P :=
-    (memLp_const (1 : ℝ)).indicator hAm
-  have hm0 : 0 ≤ m := integral_nonneg_of_ae h0
-  have hXI : Integrable (fun ω => X ω * A.indicator (fun _ => (1 : ℝ)) ω) P :=
-    hL2.integrable_mul hind
-  -- `E X ≤ E[X 1_A] + E X / 2`
-  have hsplit : m ≤ ∫ ω, X ω * A.indicator (fun _ => (1 : ℝ)) ω ∂P + m / 2 := by
-    have h1 : ∀ ω, X ω ≤ X ω * A.indicator (fun _ => (1 : ℝ)) ω + m / 2 := fun ω => by
-      by_cases hω : ω ∈ A
-      · simp only [Set.indicator_of_mem hω, mul_one]
-        linarith
-      · simp only [Set.indicator_of_notMem hω, mul_zero, zero_add]
-        exact (not_le.1 hω).le
-    calc m ≤ ∫ ω, (X ω * A.indicator (fun _ => (1 : ℝ)) ω + m / 2) ∂P :=
-          integral_mono hint (hXI.add (integrable_const _)) h1
-      _ = _ := by rw [integral_add hXI (integrable_const _), integral_const]; simp
-  have hcs := sq_integral_mul_le_integral_sq_mul_integral_sq hL2 hind
-  have hind2 : ∫ ω, A.indicator (fun _ => (1 : ℝ)) ω ^ 2 ∂P = P.real A := by
-    have : ∀ ω, A.indicator (fun _ => (1 : ℝ)) ω ^ 2 = A.indicator (fun _ => (1 : ℝ)) ω :=
-      fun ω => by by_cases hω : ω ∈ A <;> simp [hω]
-    simp only [this]
-    rw [integral_indicator₀ hAm]
-    simp
-  rw [hind2] at hcs
-  set I := ∫ ω, X ω * A.indicator (fun _ => (1 : ℝ)) ω ∂P
-  nlinarith [mul_self_le_mul_self (by linarith : 0 ≤ m / 2) (by linarith : m / 2 ≤ I)]
+  have h := TauCeti.one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt h0 hL2
+    (measure_univ (μ := P)).le (θ := 1 / 2) (by norm_num) (by norm_num)
+  have hmono : P.real {ω | 1 / 2 * ∫ ω', X ω' ∂P < X ω} ≤
+      P.real {ω | (∫ ω', X ω' ∂P) / 2 ≤ X ω} :=
+    measureReal_mono fun ω hω => by
+      rw [Set.mem_ofPred_eq] at hω ⊢
+      linarith
+  have h2 := mul_le_mul_of_nonneg_left hmono (integral_nonneg (μ := P) fun ω => sq_nonneg (X ω))
+  linarith only [h, h2]
 
 /-- **Truncated mean from the second moment method.** If `X ∈ L²` is a.e. nonnegative with
 `E X² ≤ C (E X)²`, then for every `d ≥ 0`, `E min d X ≥ min d (E X / 2) / (4 C)`. No sign

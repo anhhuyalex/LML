@@ -245,7 +245,8 @@ theorem eventually_abs_perturbedMean_add_sub_le (hcT : Tendsto c atTop atTop) {�
         perturbedMean[P N, H N, overlapCov[N, ξ'], overlapCov[N, θ]; c N; Φ]| ≤ ε := by
   have hε3 : 0 < ε / 3 := by positivity
   have hg := fun {N : ℕ} => hasGaussianLaw_ofLp_multivariateGaussian (κ := Fin N → ℤˣ)
-  have hg0 := fun {N : ℕ} => integral_eval_multivariateGaussian (κ := Fin N → ℤˣ)
+  have hg0 := fun {N : ℕ} => TauCeti.Probability.integral_eval_multivariateGaussian
+    (0 : EuclideanSpace ℝ (Fin N → ℤˣ))
   have hgc := fun {N : ℕ} {C : Matrix (Fin N → ℤˣ) (Fin N → ℤˣ) ℝ} (hC : C.PosSemidef) =>
     integral_mul_eval_multivariateGaussian hC
   let C' := fun N : ℕ => overlapCov[N, fun x => (N + n) * ξ (N * x / (N + n))] +
@@ -295,7 +296,8 @@ theorem eventually_abs_perturbedMean_comp_sub_cavityMean_le (hcT : Tendsto c atT
           fun σ : R → (Fin N → ℤˣ) × (Fin n → ℤˣ) => Ψ fun r => (σ r).2]| ≤ ε := by
   have hε3 : 0 < ε / 3 := by positivity
   have hg := fun {N : ℕ} => hasGaussianLaw_ofLp_multivariateGaussian (κ := Fin N → ℤˣ)
-  have hg0 := fun {N : ℕ} => integral_eval_multivariateGaussian (κ := Fin N → ℤˣ)
+  have hg0 := fun {N : ℕ} => TauCeti.Probability.integral_eval_multivariateGaussian
+    (0 : EuclideanSpace ℝ (Fin N → ℤˣ))
   have hgc := fun {N : ℕ} {C : Matrix (Fin N → ℤˣ) (Fin N → ℤˣ) ℝ} (hC : C.PosSemidef) =>
     integral_mul_eval_multivariateGaussian hC
   let C' := fun N : ℕ => overlapCov[N, fun x => (N + n) * ξ (N * x / (N + n))] +

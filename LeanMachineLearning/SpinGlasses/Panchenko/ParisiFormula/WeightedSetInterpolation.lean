@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogTsum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityComparison
 public import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -38,6 +39,8 @@ on `[0, 1]`. Neither derivatives nor power series are needed.
 * `SpinGlasses.exists_forall_integral_log_sum_exp_add_integral_log_tsum_le`: the interpolation
   bound.
 * `SpinGlasses.mul_sub_sub_le_mul_negPart`: the inequality for `ξ`.
+* `SpinGlasses.continuousOn_and_monotoneOn_mixed_pSpin`: the functions `ξ'` and `θ` of a mixed
+  `p`-spin model are continuous and nondecreasing.
 
 ## References
 
@@ -65,21 +68,12 @@ theorem integrable_log_tsum_mul_sum_exp {A S Ω : Type*} [Countable A] [Fintype 
       Tendsto (fun F : Finset A => ∫ ω, Real.log (∑ a ∈ F, w a * ∑ s, Real.exp (X a s ω)) ∂P)
         atTop (𝓝 (∫ ω, Real.log (∑' a, w a * ∑ s, Real.exp (X a s ω)) ∂P)) := by
   have hP := (hX a₀ (Classical.arbitrary S)).isProbabilityMeasure
-  have hpos : ∀ a ω, 0 < ∑ s, Real.exp (X a s ω) := fun a ω => by positivity
-  have hi : ∀ a s, Integrable (fun ω => Real.exp (X a s ω)) P := fun a s => by
-    simpa using integrable_exp_mul_of_hasGaussianLaw (hX a s) 1
-  have hI : ∀ a, Integrable (fun ω => w a * ∑ s, Real.exp (X a s ω)) P := fun a =>
-    (integrable_finsetSum _ fun s _ => hi a s).const_mul _
-  refine integrable_log_tsum_and_tendsto_integral_log_sum (a₀ := a₀)
-    (fun a => ae_of_all _ fun ω => mul_nonneg (hw0 a) (hpos a ω).le) hI ?_
-    (ae_of_all _ fun ω => mul_pos ha₀ (hpos a₀ ω)) ?_
-  · refine .of_nonneg_of_le (fun a => integral_nonneg fun ω => mul_nonneg (hw0 a) (hpos a ω).le)
-      (fun a => ?_) (hw.mul_right (∑ _s : S, Real.exp (√v + v / 2)))
-    rw [integral_const_mul, integral_finsetSum _ fun s _ => hi a s]
-    exact mul_le_mul_of_nonneg_left (sum_le_sum fun s _ => (hX a s).integral_exp_le (hv a s))
-      (hw0 a)
-  · simp_rw [Real.log_mul ha₀.ne' (hpos a₀ _).ne']
-    exact (integrable_const _).add (integrable_log_sum_exp fun s => (hX a₀ s).integrable)
+  obtain ⟨hI, hs, hlog⟩ := integrable_and_summable_integral_mul_sum_exp (P := P) (H := X)
+    (fun a s => by simpa using integrable_exp_mul_of_hasGaussianLaw (hX a s) 1)
+    (fun a s => (hX a s).integral_exp_le (hv a s)) hw0 hw ha₀ fun s => (hX a₀ s).integrable
+  exact integrable_log_tsum_and_tendsto_integral_log_sum
+    (fun a => ae_of_all _ fun ω => mul_nonneg (hw0 a) (by positivity)) hI hs
+    (ae_of_all _ fun ω => mul_pos ha₀ (by positivity)) hlog
 
 /-- **Restricting the finite sums to a subset decreases the free energy** of a countable weighted
 family of finite Gaussian systems. -/
@@ -316,5 +310,29 @@ theorem mul_sub_sub_le_mul_negPart (h : ∀ a ∈ Set.Icc (0 : ℝ) 1, ∀ b ∈
     linarith [hL x ⟨hx.1, hx0⟩, hm.2]
 
 end Subgradient
+
+/-- **The functions of a mixed `p`-spin model.** Let `ξ(x) = ∑ₚ a p x^p` with `a p ≥ 0`, `a 0 = 0`
+and `∑ₚ p a p < ∞`. The functions `ξ'` and `θ(x) = x ξ'(x) - ξ(x)` of the Parisi functional are
+continuous on `[-1, 1]` and nondecreasing on `[0, 1]`, and `ξ'(0) ≥ 0` and `θ(0) = 0`. -/
+theorem continuousOn_and_monotoneOn_mixed_pSpin {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p) (ha0 : a 0 = 0)
+    (hs : Summable fun p : ℕ => p * a p) :
+    ContinuousOn (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1)) (Set.Icc (-1) 1) ∧
+      ContinuousOn (fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p)
+        (Set.Icc (-1) 1) ∧
+      MonotoneOn (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1)) (Set.Icc 0 1) ∧
+      MonotoneOn (fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p)
+        (Set.Icc 0 1) ∧
+      0 ≤ ∑' p : ℕ, p * a p * (0 : ℝ) ^ (p - 1) ∧
+      (0 : ℝ) * (∑' p : ℕ, p * a p * (0 : ℝ) ^ (p - 1)) - ∑' p, a p * (0 : ℝ) ^ p = 0 := by
+  have hξ' := continuousOn_tsum_mul_pow hs.abs (fun p => p - 1)
+  have hmul := fun x hx y hy hxy => mul_sub_le_of_subgradient
+    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs (x := x) (y := y) hx hy)
+    (a := x) (b := y) hx hy hxy
+  refine ⟨hξ', (continuousOn_id.mul hξ').sub (continuousOn_tsum_mul_pow
+    (summable_of_summable_natCast_mul ha hs).abs fun p => p), fun x hx y hy hxy =>
+      (hmul x hx y hy hxy).1, fun x hx y hy hxy => (hmul x hx y hy hxy).2,
+    tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity), ?_⟩
+  rw [zero_mul, zero_sub, neg_eq_zero]
+  exact (tsum_congr fun p => by rcases p with _ | p <;> simp [ha0]).trans tsum_zero
 
 end SpinGlasses

@@ -76,12 +76,22 @@ theorem Real.edist_sq_eq_ofReal (x y : ℝ) : edist x y ^ 2 = ENNReal.ofReal ((x
 
 namespace MeasureTheory
 
-/-- The integral of `edist X Y ^ 2` is the Bochner integral of `(X - Y) ^ 2`. -/
+/-- The integral of `edist X Y ^ 2` is the Bochner integral of `‖X - Y‖ ^ 2`, for functions with
+values in a seminormed group. Neither function needs to be measurable. -/
+theorem lintegral_edist_sq_eq_ofReal_integral_norm_sub_sq {Ω E : Type*} [MeasurableSpace Ω]
+    [SeminormedAddCommGroup E] {P : Measure Ω} {X Y : Ω → E}
+    (h : Integrable (fun ω => ‖X ω - Y ω‖ ^ 2) P) :
+    ∫⁻ ω, edist (X ω) (Y ω) ^ 2 ∂P = ENNReal.ofReal (∫ ω, ‖X ω - Y ω‖ ^ 2 ∂P) := by
+  rw [ofReal_integral_eq_lintegral_ofReal h (Eventually.of_forall fun _ => sq_nonneg _)]
+  simp only [edist_dist, dist_eq_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+
+/-- The integral of `edist X Y ^ 2` is the Bochner integral of `(X - Y) ^ 2`, for real functions. -/
 theorem lintegral_edist_sq_eq_ofReal_integral {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X Y : Ω → ℝ} (h : Integrable (fun ω => (X ω - Y ω) ^ 2) P) :
     ∫⁻ ω, edist (X ω) (Y ω) ^ 2 ∂P = ENNReal.ofReal (∫ ω, (X ω - Y ω) ^ 2 ∂P) := by
-  rw [ofReal_integral_eq_lintegral_ofReal h (Eventually.of_forall fun _ => sq_nonneg _)]
-  simp only [Real.edist_sq_eq_ofReal]
+  simpa only [Real.norm_eq_abs, sq_abs] using
+    lintegral_edist_sq_eq_ofReal_integral_norm_sub_sq (P := P) (X := X) (Y := Y)
+      (by simpa only [Real.norm_eq_abs, sq_abs] using h)
 
 variable {α : Type*} [MeasurableSpace α]
 

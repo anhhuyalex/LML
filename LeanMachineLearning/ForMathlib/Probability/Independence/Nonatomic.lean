@@ -65,13 +65,4 @@ theorem iIndepFun.ae_pairwise_ne [Countable ι] [IsFiniteMeasure P]
   exact ae_all_iff.2 fun i => ae_all_iff.2 fun j =>
     ae_all_iff.2 fun hij => hpair i j hij
 
-/-- The coordinates of a countable i.i.d. family with a law without atoms are almost surely
-distinct. -/
-theorem ae_injective_infinitePi [Countable ι] (ν : Measure S) [IsProbabilityMeasure ν]
-    [NullSingletonClass ν] : ∀ᵐ x ∂Measure.infinitePi fun _ : ι => ν, Function.Injective x := by
-  have h := (iIndepFun_infinitePi (P := fun _ : ι => ν) (X := fun _ x => x)
-    fun _ => measurable_id).ae_pairwise_ne (fun i => (measurable_pi_apply i).aemeasurable)
-    fun i => by rw [Measure.infinitePi_map_eval]; infer_instance
-  exact h.mono fun x hx i j hij => of_not_not fun hne => hx hne hij
-
 end ProbabilityTheory

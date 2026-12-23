@@ -158,7 +158,7 @@ theorem shcherbinaTirozzi_overlaps_sub_decoupled {N M : ℕ} {κ h D D₂ : ℝ}
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) := fun d =>
-      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let ρ : ℝ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
     let q : ℝ := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
     let c : ℝ := Real.sqrt (ρ - q)
@@ -198,11 +198,12 @@ theorem shcherbinaTirozzi_overlaps_sub_decoupled {N M : ℕ} {κ h D D₂ : ℝ}
     simp only [pow_one] at hrad
     refine (hrad.const_mul K).mono' (measurable_integral_tilted
       (e := fun (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) σ =>
-        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)
-      (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)
+      (measurable_shcherbinaTirozziHamiltonian κ h (fun _ => hum)).neg
       (measurable_norm.pow_const 2)).aestronglyMeasurable (ae_of_all _ fun d => ?_)
     rw [Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
-    have h1 := (hK (N + 1) M 1 κ h u d.1 d.2 le_rfl le_rfl hM (by omega) hum hu0 hgrow).2
+    have h1 := (hK (N + 1) M 1 κ h (fun _ => u) d.1 d.2 le_rfl le_rfl hM (by omega)
+        (fun _ => hum) (fun _ => hu0) (fun _ => hgrow)).2
     simpa only [mul_one, pow_one] using h1
   obtain ⟨hρ, hq⟩ := integral_shcherbinaTirozzi_overlaps_eq_last_spin (M := M) (N := N)
     (h := h) hκ hum hu0 G (fun _ => rfl) P rfl hint
@@ -233,7 +234,7 @@ theorem exists_shcherbinaTirozzi_physical_parameter_bounds (κ₀ h₀ D : ℝ) 
         (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) := fun d =>
-        volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+        volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
       let ρ : ℝ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
       let q : ℝ := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
       let c : ℝ := Real.sqrt (ρ - q)
@@ -265,51 +266,27 @@ theorem exists_shcherbinaTirozzi_physical_parameter_bounds (κ₀ h₀ D : ℝ) 
     have hm : Measurable fun d => ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) :=
       measurable_integral_tilted
         (e := fun (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) σ =>
-          -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)
-        (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)
+        (measurable_shcherbinaTirozziHamiltonian κ h (fun _ => hum)).neg
         ((measurable_norm.pow_const 2).const_mul _)
     refine ((hrad.1.const_mul K).const_mul ((N : ℝ) + 1)⁻¹).mono' hm.aestronglyMeasurable
       (ae_of_all _ fun d => ?_)
     rw [Real.norm_of_nonneg (integral_nonneg fun _ => by positivity), integral_const_mul]
-    have h1 := (hK (N + 1) M 1 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hgrow).2
+    have h1 := (hK (N + 1) M 1 κ h (fun _ => u) d.1 d.2 hκ hh hM (by omega)
+        (fun _ => hum) (fun _ => hu0) (fun _ => hgrow)).2
     simp only [mul_one, pow_one, Nat.cast_add, Nat.cast_one] at h1
     exact mul_le_mul_of_nonneg_left h1 (by positivity)
-  have hq0 : 0 ≤ q := integral_nonneg fun _ =>
-    mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
-  have hq_le_ρ : q ≤ ρ := by
-    have hpt : ∀ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ≤
-        ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) := by
-      intro d
-      have : IsProbabilityMeasure (G d) :=
-        isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hum hu0 _ _
-      have hmem : MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G d) :=
-        memLp_id_shcherbinaTirozziGibbs hκ0 hum hu0 _ _
-      have hj := sq_norm_integral_le_integral_sq_norm hmem
-      rw [EuclideanSpace.real_norm_sq_eq] at hj
-      have hcoord (i : Fin (N + 1)) : (∫ σ, σ ∂(G d)) i = ∫ σ, σ i ∂(G d) :=
-        ((EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm (hmem.integrable one_le_two)).symm
-      simp_rw [hcoord] at hj
-      rw [integral_const_mul]
-      exact mul_le_mul_of_nonneg_left hj (by positivity)
-    have hqm : Measurable fun d => ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 := by
-      refine (Finset.measurable_sum _ fun i _ => ?_).const_mul _
-      exact (measurable_integral_tilted
-        (e := fun (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) σ =>
-          -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)
-        (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
-        (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable).pow_const 2
-    have hqi : Integrable (fun d => ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2) P :=
-      hρ_int.mono' hqm.aestronglyMeasurable (ae_of_all _ fun d => by
-        rw [Real.norm_of_nonneg (mul_nonneg (by positivity)
-          (Finset.sum_nonneg fun _ _ => sq_nonneg _))]
-        exact hpt d)
-    exact integral_mono hqi hρ_int hpt
+  obtain ⟨hq0, hq_le_ρ⟩ : 0 ≤ q ∧ q ≤ ρ := by
+    simpa only [Nat.cast_add_one] using shcherbinaTirozzi_overlap_nonneg_and_le (N := N + 1) hκ0
+      (fun _ => hum) (fun _ => hu0) (G := G) (fun _ => rfl)
+      (by simpa only [Nat.cast_add_one] using hρ_int)
   have hρ_le : ρ ≤ 40 * K := by
     have hpt : ∀ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ≤
         ((N : ℝ) + 1)⁻¹ * (K * (((N : ℝ) + 1) +
           Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2)) := fun d => by
       rw [integral_const_mul]
-      have h1 := (hK (N + 1) M 1 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hgrow).2
+      have h1 := (hK (N + 1) M 1 κ h (fun _ => u) d.1 d.2 hκ hh hM (by omega)
+        (fun _ => hum) (fun _ => hu0) (fun _ => hgrow)).2
       simp only [mul_one, pow_one, Nat.cast_add, Nat.cast_one] at h1
       exact mul_le_mul_of_nonneg_left h1 (by positivity)
     refine (integral_mono hρ_int ((hrad.1.const_mul K).const_mul _) hpt).trans ?_

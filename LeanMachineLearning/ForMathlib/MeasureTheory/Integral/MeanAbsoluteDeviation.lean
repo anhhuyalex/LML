@@ -14,8 +14,9 @@ public import Mathlib.MeasureTheory.Integral.Prod
 The mean absolute deviation of a function of two independent variables is at most the mean of its
 deviation for a fixed first variable plus the deviation of the conditional mean. If a function has
 mean zero, its integral over a set is at most half of its mean absolute value. A perturbation by
-at most `c` changes the mean absolute deviation by at most `2 c`. The mean absolute deviation is
-continuous under bounded almost-everywhere convergence.
+at most `c` changes the mean absolute deviation by at most `2 c`. The mean distance
+`∫ ‖F - c‖` to a constant is Lipschitz in `F`, for the norm of `L¹`, and in `c`. The mean absolute
+deviation is continuous under bounded almost-everywhere convergence.
 -/
 
 @[expose] public section
@@ -95,6 +96,51 @@ theorem integral_abs_sub_integral_le_of_ae_abs_sub_le {Ω : Type*} [MeasurableSp
         linarith
     _ = ∫ ω, |Y ω - ∫ ω', Y ω' ∂μ| ∂μ + 2 * c := by
         rw [integral_add hdev (integrable_const _), integral_const, probReal_univ, one_smul]
+
+/-- **The mean distance to a constant is Lipschitz** in the function, for the norm of `L¹`, and in
+the constant: `|∫ ‖F - c‖ - ∫ ‖G - d‖| ≤ ∫ ‖F - G‖ + ‖c - d‖ μ(Ω)`. -/
+theorem abs_integral_norm_sub_sub_integral_norm_sub_le {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] {μ : Measure Ω} [IsFiniteMeasure μ] {F G : Ω → E}
+    (hF : Integrable F μ) (hG : Integrable G μ) (c d : E) :
+    |∫ ω, ‖F ω - c‖ ∂μ - ∫ ω, ‖G ω - d‖ ∂μ| ≤
+      ∫ ω, ‖F ω - G ω‖ ∂μ + ‖c - d‖ * μ.real Set.univ := by
+  have h1 : Integrable (fun ω => ‖F ω - c‖) μ := (hF.sub (integrable_const c)).norm
+  have h2 : Integrable (fun ω => ‖G ω - d‖) μ := (hG.sub (integrable_const d)).norm
+  have h3 : Integrable (fun ω => ‖F ω - G ω‖) μ := (hF.sub hG).norm
+  rw [← integral_sub h1 h2]
+  refine (abs_integral_le_integral_abs.trans (integral_mono (h1.sub h2).abs
+    (h3.add (integrable_const ‖c - d‖)) fun ω => ?_)).trans_eq ?_
+  · refine (abs_norm_sub_norm_le _ _).trans ?_
+    rw [sub_sub_sub_comm]
+    exact norm_sub_le _ _
+  · refine (integral_add h3 (integrable_const _)).trans ?_
+    rw [integral_const, smul_eq_mul, mul_comm]
+
+/-- The mean distance of a function to a point changes by at most the distance of the points. -/
+theorem integral_norm_sub_le_add_norm_sub {A E : Type*} [MeasurableSpace A]
+    [NormedAddCommGroup E] {ρ : Measure A} [IsProbabilityMeasure ρ] {X : A → E}
+    {p : E} (hX : Integrable (fun ω => X ω - p) ρ) (q : E) :
+    ∫ ω, ‖X ω - q‖ ∂ρ ≤ ∫ ω, ‖X ω - p‖ ∂ρ + ‖p - q‖ := by
+  refine (integral_mono_of_nonneg (.of_forall fun ω => norm_nonneg _)
+    (hX.norm.add (integrable_const ‖p - q‖)) (.of_forall fun ω =>
+      norm_sub_le_norm_sub_add_norm_sub _ _ _)).trans_eq
+        ((integral_add hX.norm (integrable_const _)).trans ?_)
+  simp
+
+open Filter Topology in
+/-- **The mean distance to a constant is continuous in `L¹`:** if `F i → G` in `L¹` and `c i → d`,
+then `∫ ‖F i - c i‖ → ∫ ‖G - d‖`. -/
+theorem tendsto_integral_norm_sub_of_tendsto {Ω ι E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] {μ : Measure Ω} [IsFiniteMeasure μ] {l : Filter ι}
+    {F : ι → Ω → E} {G : Ω → E} {c : ι → E} {d : E} (hF : ∀ᶠ i in l, Integrable (F i) μ)
+    (hG : Integrable G μ) (h : Tendsto (fun i => ∫ ω, ‖F i ω - G ω‖ ∂μ) l (𝓝 0))
+    (hc : Tendsto c l (𝓝 d)) :
+    Tendsto (fun i => ∫ ω, ‖F i ω - c i‖ ∂μ) l (𝓝 (∫ ω, ‖G ω - d‖ ∂μ)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have h0 := h.add ((tendsto_iff_norm_sub_tendsto_zero.1 hc).mul_const (μ.real Set.univ))
+  rw [zero_mul, add_zero] at h0
+  exact squeeze_zero' (.of_forall fun _ => norm_nonneg _) (hF.mono fun i hi =>
+    abs_integral_norm_sub_sub_integral_norm_sub_le hi hG (c i) d) h0
 
 open Filter Topology in
 /-- **Bounded convergence of the mean absolute deviation**: if `X i → Y` almost everywhere along a

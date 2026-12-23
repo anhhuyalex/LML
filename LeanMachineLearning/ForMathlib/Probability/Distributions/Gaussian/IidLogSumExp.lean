@@ -204,13 +204,9 @@ theorem hasGaussianLaw_const_mul (a : ℝ) :
   refine ⟨?_, fun i => le_of_eq ?_⟩
   · exact (IsGaussian.hasGaussianLaw_id (μ := Measure.pi fun _ : ι => gaussianReal 0 1)).map_fun
       (a • ContinuousLinearMap.id ℝ (ι → ℝ))
-  have h : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by
-    have := variance_id_gaussianReal (μ := 0) (v := 1)
-    rw [variance_of_integral_eq_zero aemeasurable_id integral_id_gaussianReal] at this
-    simpa using this
   rw [integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i)
     (f := fun x => (a * x) ^ 2) (by fun_prop)]
-  simp only [mul_pow, integral_const_mul, h, mul_one]
+  simp only [mul_pow, integral_const_mul, integral_sq_gaussianReal_zero_one, mul_one]
 
 /-- The annealed upper bound `E log ∑ exp (t √(2 L) g) ≤ (θ⁻¹ + θ t²) L`. -/
 private theorem integral_log_sum_exp_gaussian_le {t θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ ≤ 1) :

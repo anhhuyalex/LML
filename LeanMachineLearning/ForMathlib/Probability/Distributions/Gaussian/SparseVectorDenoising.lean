@@ -631,14 +631,9 @@ private theorem integral_log_sparseVectorPartition_update_le [Nonempty ι] (i₀
     exact (integrable_const _).add
       ((integrable_finsetSum Finset.univ fun i _ =>
         integrable_exp_sparseVectorNull_term c Δ i).const_mul _)
-  have hg_pos_int : 0 < ∫ w, g w ∂γr :=
-    (integral_pos_iff_support_of_nonneg (fun w => (hg_pos w).le) hg_int).2 (by
-      rw [Function.support_eq_univ fun w => (hg_pos w).ne', measure_univ]; exact one_pos)
-  calc ∫ w, log (g w) ∂γr
-      ≤ log (∫ w, g w ∂γr) :=
-        integral_log_le_log_integral_of_ae_pos (.of_forall hg_pos) hg_int
-          (integrable_log_sparseVectorPartition_update i₀ c Δ x)
-    _ ≤ _ := log_le_log hg_pos_int (integral_sparseVectorPartition_update_le i₀ hc hΔ x)
+  exact integral_log_le_log_of_integral_le (.of_forall hg_pos) hg_int
+    (integrable_log_sparseVectorPartition_update i₀ c Δ x)
+    (integral_sparseVectorPartition_update_le i₀ hc hΔ x)
 
 /-- Conditional Jensen upper bound (Krzakala--Zdeborová, Eq. (7.63)):
 `Φ_N(Δ) ≤ c⁻¹ * 𝔼_{z ∼ N(0, 1)} [log (1 + exp (c (1 / (2 Δ) - log d / c) + √(c / Δ) * z))]`. -/

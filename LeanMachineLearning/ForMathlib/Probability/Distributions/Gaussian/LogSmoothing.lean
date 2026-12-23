@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivativ
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianAverageRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 
 /-!
@@ -341,23 +342,28 @@ theorem hasDerivAt_log_integral_exp_comp_add_gaussianReal (hu : Differentiable �
     0 < Z x ∧ HasDerivAt (fun y => Real.log (Z y)) (A x / Z x) x ∧
       HasDerivAt (fun y => A y / Z y) (K x / Z x - (A x / Z x) ^ 2) x := by
   intro Z A K
-  have hum : Measurable u := hu.continuous.measurable
-  have hZ0 : ∀ y, 0 < Z y := fun y => integral_exp_comp_add_gaussianReal_pos hum hu0 y c
-  have hZd : HasDerivAt Z (A x) x := by
-    have h := hasDerivAt_integral_mul_exp_comp_add_gaussianReal hu hu0 hD
-      (f := fun _ => 1) (differentiable_const 1) (B := 1) (B' := 0) (fun _ => by simp)
-      (fun _ => by simp) c x
-    simp only [one_mul, deriv_const', zero_add] at h
-    exact h
-  have hAd : HasDerivAt A (K x) x := by
-    have h := hasDerivAt_integral_mul_exp_comp_add_gaussianReal hu hu0 hD
-      (f := deriv u) hu' hD hD₂ c x
-    simp only [← sq] at h
-    exact h
-  refine ⟨hZ0 x, hZd.log (hZ0 x).ne', ?_⟩
-  refine (hAd.div hZd (hZ0 x).ne').congr_deriv ?_
-  have := (hZ0 x).ne'
-  field_simp
+  let f : ℕ → ℝ → ℝ
+    | 0 => fun x => Real.exp (u x)
+    | 1 => fun x => deriv u x * Real.exp (u x)
+    | _ => fun x => (deriv (deriv u) x + deriv u x ^ 2) * Real.exp (u x)
+  have key {a b : ℝ} (x : ℝ) (hab : |a| ≤ b) : |a * Real.exp (u x)| ≤ b * Real.exp (u x) := by
+    rw [abs_mul, Real.abs_exp]
+    exact mul_le_mul_of_nonneg_right hab (Real.exp_pos _).le
+  have hf : IsLogBoundedDerivSeq 2 f 1 (max 1 (max D (D₂ + D ^ 2))) := by
+    refine ⟨fun j hj x => ?_, fun x => Real.exp_pos _, fun x => Real.exp_le_one_iff.2 (hu0 x),
+      fun j hj x => ?_⟩ <;> interval_cases j
+    · exact (hu x).hasDerivAt.exp.congr_deriv (mul_comm _ _)
+    · exact ((hu' x).hasDerivAt.mul (hu x).hasDerivAt.exp).congr_deriv (by simp only [f]; ring)
+    · exact (abs_of_pos (Real.exp_pos _)).trans_le
+        (le_mul_of_one_le_left (Real.exp_pos _).le (le_max_left _ _))
+    · exact key x ((hD x).trans ((le_max_left _ _).trans (le_max_right _ _)))
+    · exact key x ((abs_deriv_deriv_add_sq_deriv_le hD hD₂ x).trans
+        ((le_max_right _ _).trans (le_max_right _ _)))
+  have h1 := hf.hasDerivAt_ratio (j := 1) one_lt_two c x
+  rw [funext (gaussianAverageRatio_def f 1 c), gaussianAverageRatio_def] at h1
+  have h2 := hf.hasDerivAt_log c x
+  rw [gaussianAverageRatio_def] at h2
+  exact ⟨hf.integral_pos c x, h2, h1.congr_deriv (congrArg _ (pow_two _).symm)⟩
 
 /-- **The pointwise form of `r̄ ≤ r`** (Talagrand, Lemma 3.2.3): for concave `u` with
 bounded first two derivatives and all `a, c`,
@@ -533,90 +539,5 @@ theorem differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussian
     refine (abs_sub _ _).trans ?_
     rw [abs_pow]
     exact (add_le_add hK (pow_le_pow_left₀ (abs_nonneg _) hA 2)).trans_eq (by ring)
-
-/-- **Concavity and bounds of the Gaussian log-Laplace smoothing** (`u_v` in Eq. (3.99)): for
-concave `u ≤ 0` with `u, u'` differentiable and `|u'| ≤ D`, `|u''| ≤ D₂`, and any scale `c`, the
-function `y ↦ log 𝔼 e^{u (y + c ξ)}` is concave, nonpositive, has `|v'| ≤ D`, and satisfies
-`-D (1 + |c| + |y|) + u 0 ≤ v y` (so `-D' (1 + |y|) ≤ v y` with `D' = |u 0| + D (1 + |c|)`). -/
-theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ → ℝ}
-    (huc : ConcaveOn ℝ univ u) (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
-    (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
-    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) (c : ℝ) :
-    let v : ℝ → ℝ := fun y => Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1))
-    ConcaveOn ℝ univ v ∧ (∀ y, v y ≤ 0) ∧ Differentiable ℝ v ∧ (∀ y, |deriv v y| ≤ D) ∧
-      ∀ y, -(|u 0| + D * (1 + |c|)) * (1 + |y|) ≤ v y := by
-  intro v
-  have hum : Measurable u := hu1.continuous.measurable
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hd : ∀ y, HasDerivAt v
-      ((∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
-        ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) y := fun y =>
-    (hasDerivAt_log_integral_exp_comp_add_gaussianReal hu1 hu2 hu0 hD hD₂ c y).2.1
-  have hd2 : ∀ y, HasDerivAt (deriv v)
-      ((∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
-          Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
-        (∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) -
-        ((∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
-          ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) ^ 2) y := fun y => by
-    have h := (hasDerivAt_log_integral_exp_comp_add_gaussianReal hu1 hu2 hu0 hD hD₂ c y).2.2
-    exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun z => (hd z).deriv)
-  obtain ⟨hv_diff, -, hv0, hvD, -⟩ :=
-    differentiable_and_abs_deriv_deriv_le_log_integral_exp_comp_add_gaussianReal
-      hu1 hu2 hu0 hD hD₂ c
-  have hv_conc : ConcaveOn ℝ univ v := by
-    have hanti : AntitoneOn (deriv v) univ :=
-      antitoneOn_of_deriv_nonpos convex_univ
-        (fun y _ => (hd2 y).continuousAt.continuousWithinAt)
-        (fun y _ => (hd2 y).differentiableAt.differentiableWithinAt) fun y _ => by
-          rw [(hd2 y).deriv]
-          linarith [integral_deriv_two_add_sq_mul_exp_div_le_sq huc hu1 hu2 hD hD₂ y c]
-    exact (hanti.mono interior_subset).concaveOn_of_deriv convex_univ
-        hv_diff.continuous.continuousOn
-      hv_diff.differentiableOn
-  have hlow : ∀ y, -(|u 0| + D * (1 + |c|)) * (1 + |y|) ≤ v y := fun y => by
-    have hlip : ∀ x, -(|u 0| + D * |x|) ≤ u x := fun x =>
-      neg_le_of_abs_le (norm_le_norm_zero_add_of_norm_deriv_le hu1 hD x)
-    have hξ1 : ∫ ξ, |ξ| ∂(gaussianReal 0 1) ≤ 1 := by
-      have h1 := sq_norm_integral_le_integral_sq_norm (μ := gaussianReal 0 1)
-        (f := fun ξ : ℝ => |ξ|) (memLp_id_gaussianReal (μ := 0) (v := 1) 2).abs
-      have h2 : ∫ ξ : ℝ, ‖|ξ|‖ ^ 2 ∂(gaussianReal 0 1) = 1 := by
-        simp only [Real.norm_eq_abs, abs_abs, sq_abs]
-        simpa using integral_pow_add_two_gaussianReal 0
-      rw [h2, Real.norm_of_nonneg (integral_nonneg fun _ => abs_nonneg _)] at h1
-      nlinarith [integral_nonneg (μ := gaussianReal 0 1) fun ξ : ℝ => abs_nonneg ξ]
-    have hexp_ge : Real.exp (-(|u 0| + D * |y| + D * |c|)) ≤
-        ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1) := by
-      have hid_i : Integrable (fun ξ : ℝ => |ξ|) (gaussianReal 0 1) :=
-        integrable_abs_id_gaussianReal
-      have hg_i : Integrable (fun ξ : ℝ => -(|u 0| + D * |y| + D * |c| * |ξ|))
-          (gaussianReal 0 1) := ((integrable_const _).add (hid_i.const_mul _)).neg
-      have hge_i : Integrable (fun ξ : ℝ => Real.exp (-(|u 0| + D * |y| + D * |c| * |ξ|)))
-          (gaussianReal 0 1) := by
-        refine (integrable_const (1 : ℝ)).mono'
-          (by fun_prop : Measurable fun ξ : ℝ =>
-            Real.exp (-(|u 0| + D * |y| + D * |c| * |ξ|))).aestronglyMeasurable
-          (ae_of_all _ fun ξ => ?_)
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff, neg_nonpos]
-        positivity
-      have hjensen := convexOn_exp.map_integral_le (μ := gaussianReal 0 1)
-        Real.continuous_exp.continuousOn isClosed_univ (ae_of_all _ fun _ => mem_univ _)
-        hg_i hge_i
-      have hint_ge : -(|u 0| + D * |y| + D * |c|) ≤
-          ∫ ξ, -(|u 0| + D * |y| + D * |c| * |ξ|) ∂(gaussianReal 0 1) := by
-        rw [integral_neg, integral_add (integrable_const _) (hid_i.const_mul _),
-          integral_const, probReal_univ, one_smul, integral_const_mul]
-        nlinarith [mul_nonneg hD0 (abs_nonneg c)]
-      refine (Real.exp_le_exp.2 hint_ge).trans (hjensen.trans ?_)
-      refine integral_mono hge_i (integrable_exp_comp_add_gaussianReal hum hu0 y c) fun ξ => ?_
-      refine Real.exp_le_exp.2 (le_trans ?_ (hlip (y + c * ξ)))
-      have : |y + c * ξ| ≤ |y| + |c| * |ξ| := (abs_add_le _ _).trans_eq (by rw [abs_mul])
-      nlinarith [mul_le_mul_of_nonneg_left this hD0]
-    have hlog := Real.log_le_log (Real.exp_pos _) hexp_ge
-    rw [Real.log_exp] at hlog
-    refine le_trans ?_ hlog
-    nlinarith [abs_nonneg (u 0), abs_nonneg y, abs_nonneg c, mul_nonneg hD0 (abs_nonneg c),
-      mul_nonneg (abs_nonneg (u 0)) (abs_nonneg y),
-      mul_nonneg (mul_nonneg hD0 (abs_nonneg c)) (abs_nonneg y)]
-  exact ⟨hv_conc, hv0, hv_diff, hvD, hlow⟩
 
 end ProbabilityTheory

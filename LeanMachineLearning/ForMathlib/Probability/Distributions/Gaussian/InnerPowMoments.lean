@@ -113,7 +113,7 @@ theorem integrable_inner_pow_stdGaussian (a : E) (k : ℕ) :
     Integrable (fun g => ⟪a, g⟫ ^ k) (stdGaussian E) := by
   have h : Integrable (fun y : ℝ => (‖a‖ * y) ^ k) (gaussianReal 0 1) := by
     simp_rw [mul_pow]
-    exact (integrable_pow_gaussianReal 0 1 k).const_mul _
+    exact (TauCeti.integrable_pow_gaussianReal 0 1 k).const_mul _
   have hm : Integrable (fun t : ℝ => t ^ k) ((stdGaussian E).map (fun g => ⟪a, g⟫)) := by
     rw [map_inner_stdGaussian_eq_map_mul,
       integrable_map_measure (by fun_prop) (by fun_prop : AEMeasurable (fun y : ℝ => ‖a‖ * y) _)]
@@ -138,7 +138,8 @@ theorem integral_inner_mul_comp_inner_stdGaussian (u a : E) {F F' : ℝ → ℝ}
       ((innerSL ℝ u).prod (innerSL ℝ a))
   have hfd (x : ℝ) : fderiv ℝ F x = (1 : ℝ →L[ℝ] ℝ).smulRight (F' x) :=
     (hF x).hasFDerivAt.fderiv
-  have h := integral_smul_comp_eq_integral_fderiv_apply hWX (integral_inner_stdGaussian u)
+  have h := integral_smul_comp_eq_integral_fderiv_apply hWX
+    (integral_strongDual_stdGaussian (innerSL ℝ u))
     (fun x => (hF x).differentiableAt) (C := C) (c := 0) (D := D) (d := 0)
     (fun x => by simpa using hC x) fun x => by
       rw [hfd, zero_mul, Real.exp_zero, mul_one, ContinuousLinearMap.norm_smulRight_apply]

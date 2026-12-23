@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GibbsVariance
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementScaling
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavitySecondOrder
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapProductRate
@@ -299,7 +300,7 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_le
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
       let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
       let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k ∂(G_full p)) ^ 2 ∂P_full
       let r := shcherbinaTirozziR u (((M : ℝ) + 1) / ((N : ℝ) + 1)) q (Real.sqrt (ρ - q))
@@ -630,7 +631,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le_div
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
       let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
       let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k ∂(G_full p)) ^ 2 ∂P_full
       let α := ((M : ℝ) + 1) / ((N : ℝ) + 1)
@@ -786,7 +787,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div_of_e
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
       let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
       let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k ∂(G_full p)) ^ 2 ∂P_full
       let α := ((M : ℝ) + 1) / ((N : ℝ) + 1)
@@ -895,7 +896,7 @@ private theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div_of_l
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G_full (p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
       let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
       let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k ∂(G_full p)) ^ 2 ∂P_full
       let r := shcherbinaTirozziR u (M / (N + 1)) q (Real.sqrt (ρ - q))
@@ -1028,10 +1029,10 @@ private theorem shcherbinaTirozzi_confinement_one_data {N M : ℕ} {κ₀ κ h�
       (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let ρ (κ h : ℝ) (u : ℝ → ℝ) := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2
       ∂((volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x) ∂P
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x) ∂P
     let q (κ h : ℝ) (u : ℝ → ℝ) := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k
       ∂((volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x)) ^ 2 ∂P
+        -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x)) ^ 2 ∂P
     ρ 1 h' u' = κ * ρ κ h u ∧ q 1 h' u' = κ * q κ h u ∧
       ∀ α : ℝ,
         shcherbinaTirozziR u' α (q 1 h' u') (Real.sqrt (ρ 1 h' u' - q 1 h' u')) =
@@ -1057,7 +1058,7 @@ private theorem shcherbinaTirozzi_confinement_one_data {N M : ℕ} {κ₀ κ h�
     (le_mul_of_one_le_right (abs_nonneg D) (one_le_pow₀ hL1))
   have hiter (j : ℕ) : iteratedDeriv j u' =
       fun y => a⁻¹ ^ j * iteratedDeriv j u (a⁻¹ * y) := by
-    rw [hu', iteratedDeriv_comp_mul_left]
+    rw [hu', TauCeti.iteratedDeriv_comp_mul_left]
     rfl
   refine ⟨⟨?_, ?_, fun x => hu0 _, ?_, fun j hj => ?_, fun j h1 hj x => ?_⟩, ?_⟩
   · have h₀0 : 0 ≤ h₀ := (abs_nonneg h).trans hh
@@ -1082,7 +1083,7 @@ private theorem shcherbinaTirozzi_confinement_one_data {N M : ℕ} {κ₀ κ h�
     exact mul_comm _ _
   intro P ρ q
   have hoverlap := shcherbinaTirozzi_overlaps_confinement_one (N := N + 1) (M := M) (κ := κ)
-    (h := h) (u := u) hκpos P
+    (h := h) (u := fun _ => u) hκpos P
   obtain ⟨hρ, hq⟩ :
       ρ 1 h' u' = κ * ρ κ h u ∧ q 1 h' u' = κ * q κ h u := by
     simpa only [Nat.cast_add, Nat.cast_one] using hoverlap
@@ -1114,7 +1115,7 @@ theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G_full (p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
       let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
       let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k ∂(G_full p)) ^ 2 ∂P_full
       let r := shcherbinaTirozziR u (M / (N + 1)) q (Real.sqrt (ρ - q))
@@ -1172,7 +1173,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy_div (κ₀ h₀ D : ℝ) (
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G_full (p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziHamiltonian κ h u p.1 p.2 x
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
       let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
       let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ k, (∫ x, x k ∂(G_full p)) ^ 2 ∂P_full
       let r := shcherbinaTirozziR u (M / (N + 1)) q (Real.sqrt (ρ - q))

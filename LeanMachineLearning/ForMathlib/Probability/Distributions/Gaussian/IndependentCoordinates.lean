@@ -185,7 +185,8 @@ theorem integral_gaussianReal_sub_const_sq
   have := hX.hasGaussianLaw.isProbabilityMeasure
   have hm := integral_gaussianReal_coordinate (X := fun _ : Unit => X) (fun _ => hX) ()
   have hsq := integral_gaussianReal_coordinate_sq (X := fun _ : Unit => X) (fun _ => hX) ()
-  rw [integral_sq_sub_const_eq hX.hasGaussianLaw.memLp_two, hm]
+  rw [integral_sub_sq_eq_variance_add hX.hasGaussianLaw.memLp_two,
+    variance_eq_integral hX.aemeasurable, hm]
   simp [hsq]
 
 /-- The covariance of scaled independent standard Gaussians is diagonal. -/

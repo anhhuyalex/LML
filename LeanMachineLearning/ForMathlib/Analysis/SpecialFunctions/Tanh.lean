@@ -214,6 +214,21 @@ theorem abs_tanh_le_abs_tanh {x y : ℝ} : |Real.tanh x| ≤ |Real.tanh y| ↔ |
 theorem abs_tanh_lt_abs_tanh {x y : ℝ} : |Real.tanh x| < |Real.tanh y| ↔ |x| < |y| := by
   rw [abs_tanh, abs_tanh, tanh_strictMono.lt_iff_lt]
 
+/-- `|tanh x| < |x|` for `x ≠ 0`. -/
+theorem abs_tanh_lt_abs {x : ℝ} (hx : x ≠ 0) : |Real.tanh x| < |x| := by
+  rw [abs_tanh]
+  have hy : 0 < |x| / 2 := half_pos (abs_pos.2 hx)
+  set y := |x| / 2 with hyd
+  have hc := Real.cosh_pos y
+  have hs : 0 < Real.sinh y := Real.sinh_pos_iff.2 hy
+  have h1 : Real.sinh y ≤ y * Real.cosh y := by
+    have h := (le_abs_self _).trans (abs_tanh_le_abs y)
+    rwa [abs_of_pos hy, Real.tanh_eq_sinh_div_cosh, div_le_iff₀ hc] at h
+  have h2 : |x| = 2 * y := by rw [hyd]; ring
+  rw [h2, Real.tanh_eq_sinh_div_cosh, div_lt_iff₀ (Real.cosh_pos _), Real.sinh_two_mul,
+    Real.cosh_two_mul]
+  linarith [mul_le_mul_of_nonneg_right h1 hc.le, mul_pos hy (pow_pos hs 2)]
+
 /-- `|tanh² x| ≤ 1`, the form used to dominate `tanh²` in integrals. -/
 theorem abs_tanh_sq_le_one (x : ℝ) : |Real.tanh x ^ 2| ≤ 1 := by
   rw [abs_of_nonneg (sq_nonneg _)]
@@ -224,6 +239,14 @@ theorem convexOn_log_cosh : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) :=
   refine Monotone.convexOn_univ_of_deriv (fun x => (hasDerivAt_log_cosh x).differentiableAt) ?_
   rw [deriv_log_cosh]
   exact tanh_strictMono.monotone
+
+/-- `log (1 + exp (-2 x))` is the difference between `log (2 cosh x)` and `x`. -/
+theorem log_one_add_exp_neg_two_mul (x : ℝ) :
+    log (1 + exp (-(2 * x))) = log (2 * cosh x) - x := by
+  have h : 2 * cosh x = exp x * (1 + exp (-(2 * x))) := by
+    rw [cosh_eq, mul_add, mul_one, ← exp_add, show x + -(2 * x) = -x by ring]
+    ring
+  rw [h, log_mul (exp_pos _).ne' (by positivity), log_exp, add_sub_cancel_left]
 
 /-- `|x| ≤ log (2 cosh x)`. -/
 theorem abs_le_log_two_mul_cosh (x : ℝ) : |x| ≤ Real.log (2 * Real.cosh x) := by

@@ -26,12 +26,12 @@ namespace SpinGlasses
 /-- **Uniform Eq. (1.298) for a finite subset of a linear-combination family.** Only
 labels within factors actually used must be distinct. The replica index is arbitrary;
 its finite cardinality is fixed before the constant. -/
-theorem sk_cavity_lincomb_first_order_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_lincomb_first_order_finset
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R κ : Type*} [Fintype R] (s : Finset κ) (M : ℝ)
     {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (a b : ∀ j, ι j → R),
+      (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : ∀ j, ι j → R),
       (∀ j ∈ s, ∀ i, a j i ≠ b j i) →
       ∀ W : (R → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, |W σ| ≤ M) →
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
@@ -51,18 +51,18 @@ theorem sk_cavity_lincomb_first_order_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   let e : R ≃ Fin (Fintype.card R) := Fintype.equivFin R
-  obtain ⟨H, hH0, hH⟩ := sk_cavity_lincomb_sq_le_finset β₀ hβ₀ s M c
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_expansion_of_sq_le_uniform β₀ hβ₀
+  obtain ⟨H, hH0, hH⟩ := sk_cavity_lincomb_sq_le_finset hΘ s M c
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_expansion_of_sq_le_uniform hΘ
     (Fintype.card R) s.card H hH0.le
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N a b hab W hW B E Esk f
+  intro β h q hx N a b hab W hW B E Esk f
   let f' : (Fin (Fintype.card R) → Fin (N + 1) → ℤˣ) → ℝ :=
     fun σ => f (fun r => σ (e r))
-  have hf := hH β h q hfix hb N (Fintype.card R)
+  have hf := hH β h q hx N (Fintype.card R)
     (fun j i => e (a j i)) (fun j i => e (b j i))
     (fun j hj i => e.injective.ne (hab j hj i))
     (fun σ => W (fun r => σ (e r))) (fun σ => hW _)
-  have ht := (hC β h q hfix hb N f' (by simpa only [f', f] using hf)).1
+  have ht := (hC β h q hx N f' (by simpa only [f', f] using hf)).1
   have hfull : (∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
       ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
