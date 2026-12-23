@@ -383,17 +383,18 @@ theorem spikeNishiFreeEntropy_eq_spikeRSFreeEntropy (μ : Measure ℝ) (lam m : 
   ring
 
 /-- The integrand of the `n`-replica representation of `Z_B ^ n`, with `s² = lam / N`. -/
-private def replicaWeight {n : ℕ} (s : ℝ) (x₀ : ι → ℝ) (xs : Fin n → ι → ℝ)
-    (ξ : SymPairs ι → ℝ) : ℝ :=
+local notation "𝐰[" s ", " x₀ ", " xs ", " ξ "]" =>
   exp (∑ p : SymPairs ι,
-    (s * ξ p * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) -
-      s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
-      s ^ 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) * x₀ p.val.1 * x₀ p.val.2))
+    (s * ξ p * (∑ α, xs α (Prod.fst (Subtype.val p)) * xs α (Prod.snd (Subtype.val p))) -
+      s ^ 2 / 2 * (∑ α, xs α (Prod.fst (Subtype.val p)) ^ 2 *
+        xs α (Prod.snd (Subtype.val p)) ^ 2) +
+      s ^ 2 * (∑ α, xs α (Prod.fst (Subtype.val p)) * xs α (Prod.snd (Subtype.val p))) *
+        x₀ (Prod.fst (Subtype.val p)) * x₀ (Prod.snd (Subtype.val p))))
 
 private theorem spikeWignerZ_pow_eq_integral_replicaWeight (μ : Measure ℝ) [SigmaFinite μ]
     (lam : ℝ) (n : ℕ) (x₀ : ι → ℝ) (ξ : SymPairs ι → ℝ) :
     spikeWignerZ μ lam x₀ ξ ^ n =
-      ∫ xs : Fin n → ι → ℝ, replicaWeight (√(lam / (Fintype.card ι : ℝ))) x₀ xs ξ
+      ∫ xs : Fin n → ι → ℝ, 𝐰[√(lam / (Fintype.card ι : ℝ)), x₀, xs, ξ]
         ∂Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ := by
   set s := √(lam / (Fintype.card ι : ℝ)) with hs
   rw [spikeWignerZ_def]
@@ -403,7 +404,7 @@ private theorem spikeWignerZ_pow_eq_integral_replicaWeight (μ : Measure ℝ) [S
   simp only [Fintype.card_fin] at h1
   rw [← h1]
   refine integral_congr_ae (.of_forall fun xs => ?_)
-  dsimp only [replicaWeight]
+  dsimp only
   rw [← Real.exp_sum]
   simp only [spikeWignerSignal_def, ← hs]
   congr 1; rw [Finset.sum_comm]
@@ -423,10 +424,10 @@ private theorem spikeWignerZ_pow_eq_integral_replicaWeight (μ : Measure ℝ) [S
 /-- For replicas bounded by `R`, the replica weight grows at most exponentially in the noise. -/
 private theorem replicaWeight_le {n : ℕ} {s R : ℝ} (hs : 0 ≤ s) (hR : 0 ≤ R) (x₀ : ι → ℝ)
     {xs : Fin n → ι → ℝ} (hxs : ∀ α i, |xs α i| ≤ R) (ξ : SymPairs ι → ℝ) :
-    replicaWeight s x₀ xs ξ ≤
+    𝐰[s, x₀, xs, ξ] ≤
       exp (∑ p : SymPairs ι, s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2|) *
         ∏ p : SymPairs ι, exp (s * (n : ℝ) * R ^ 2 * |ξ p|) := by
-  rw [replicaWeight, ← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
+  rw [← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
   refine exp_le_exp.2 (Finset.sum_le_sum fun p _ => ?_)
   set c := ∑ α : Fin n, xs α p.val.1 * xs α p.val.2 with hc
   have hsum_bd : |c| ≤ (n : ℝ) * R ^ 2 := by
@@ -454,7 +455,7 @@ private theorem replicaWeight_le {n : ℕ} {s R : ℝ} (hs : 0 ≤ s) (hR : 0 �
 
 private theorem integrable_replicaWeight_prod (μ : Measure ℝ) [IsProbabilityMeasure μ]
     {n : ℕ} {s R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) (x₀ : ι → ℝ) :
-    Integrable (fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) => replicaWeight s x₀ q.2 q.1)
+    Integrable (fun q : (SymPairs ι → ℝ) × (Fin n → ι → ℝ) => 𝐰[s, x₀, q.2, q.1])
       ((Measure.pi fun _ : SymPairs ι => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ)) := by
   have hR : 0 ≤ R := nonneg_of_ae_abs_le hμ
@@ -470,14 +471,14 @@ private theorem integrable_replicaWeight_prod (μ : Measure ℝ) [IsProbabilityM
         (integrable_exp_mul_gaussianReal _)
   refine ((hxi.const_mul (exp (∑ p : SymPairs ι,
       s ^ 2 * (n : ℝ) * R ^ 2 * |x₀ p.val.1 * x₀ p.val.2|))).comp_fst _).mono'
-    (Measurable.aestronglyMeasurable (by unfold replicaWeight; fun_prop)) ?_
+    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae hae] with q hq
-  rw [replicaWeight, Real.norm_of_nonneg (exp_pos _).le]
+  rw [Real.norm_of_nonneg (exp_pos _).le]
   exact replicaWeight_le hs hR x₀ hq q.1
 
 /-- The Gaussian integral of the replica weight over the noise. -/
 private theorem integral_replicaWeight {n : ℕ} (s : ℝ) (x₀ : ι → ℝ) (xs : Fin n → ι → ℝ) :
-    ∫ ξ, replicaWeight s x₀ xs ξ ∂Measure.pi (fun _ : SymPairs ι => gaussianReal 0 1) =
+    ∫ ξ, 𝐰[s, x₀, xs, ξ] ∂Measure.pi (fun _ : SymPairs ι => gaussianReal 0 1) =
       exp (∑ p : SymPairs ι,
         (s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 * xs α p.val.2) ^ 2 -
           s ^ 2 / 2 * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
@@ -486,9 +487,9 @@ private theorem integral_replicaWeight {n : ℕ} (s : ℝ) (x₀ : ι → ℝ) (
   set d : SymPairs ι → ℝ := fun p =>
     -(s ^ 2 / 2) * (∑ α : Fin n, xs α p.val.1 ^ 2 * xs α p.val.2 ^ 2) +
       s ^ 2 * c p * x₀ p.val.1 * x₀ p.val.2 with hd
-  have hfac (ξ : SymPairs ι → ℝ) : replicaWeight s x₀ xs ξ =
+  have hfac (ξ : SymPairs ι → ℝ) : 𝐰[s, x₀, xs, ξ] =
       exp (∑ p : SymPairs ι, d p) * ∏ p : SymPairs ι, exp (s * c p * ξ p) := by
-    rw [replicaWeight, ← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
+    rw [← Real.exp_sum, ← Real.exp_add, ← Finset.sum_add_distrib]
     exact congrArg Real.exp (Finset.sum_congr rfl fun p _ => by simp only [hd, hc]; ring)
   have hmgf (p : SymPairs ι) :
       ∫ z, exp (s * c p * z) ∂gaussianReal 0 1 = exp (s ^ 2 / 2 * c p ^ 2) := by

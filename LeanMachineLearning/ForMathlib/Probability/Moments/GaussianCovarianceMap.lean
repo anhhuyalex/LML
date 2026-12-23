@@ -44,18 +44,16 @@ namespace ProbabilityTheory
 
 local notation "γ" => gaussianReal 0 1
 
-/-- The covariance map of `f` at total variance `q`: the mean of `f X * f Y` for a centred Gaussian
-pair with variances `q` and covariance `c`, written through the common part of `X` and `Y`. -/
-noncomputable def gaussianCovMap (f : ℝ → ℝ) (q c : ℝ) : ℝ :=
-  ∫ z, (∫ a, f (√c * z + √(q - c) * a) ∂γ) ^ 2 ∂γ
-
-theorem gaussianCovMap_def (f : ℝ → ℝ) (q c : ℝ) :
-    gaussianCovMap f q c = ∫ z, (∫ a, f (√c * z + √(q - c) * a) ∂γ) ^ 2 ∂γ := (rfl)
+/-- `gaussianCovMap f q c` is the covariance map of `f` at total variance `q`: the mean of
+`f X * f Y` for a centred Gaussian pair with variances `q` and covariance `c`, written through the
+common part of `X` and `Y`. -/
+scoped macro:max "gaussianCovMap " f:term:max ppSpace q:term:max ppSpace c:term:max : term =>
+  `(∫ z, (∫ a, $f (√$c * z + √($q - $c) * a) ∂(gaussianReal 0 1)) ^ 2 ∂(gaussianReal 0 1))
 
 /-- At full covariance the two variables coincide. -/
 theorem gaussianCovMap_self (f : ℝ → ℝ) (q : ℝ) :
     gaussianCovMap f q q = ∫ z, f (√q * z) ^ 2 ∂γ := by
-  simp [gaussianCovMap_def]
+  simp
 
 section
 
@@ -86,12 +84,12 @@ theorem gaussianCovMap_eq_smooth (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) {
   have h : √(q - c) ^ 2 = √(d - c) ^ 2 + √(q - d) ^ 2 := by
     rw [Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith)]
     ring
-  simp only [gaussianCovMap_def]
+  dsimp only
   simp only [← integral_integral_comp_add_mul hf hM h]
 
 /-- **The covariance map is increasing.** -/
 theorem monotoneOn_gaussianCovMap (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) :
-    MonotoneOn (gaussianCovMap f q) (Icc 0 q) := by
+    MonotoneOn (fun c => gaussianCovMap f q c) (Icc 0 q) := by
   intro c hc d hd hcd
   set φ := fun x => ∫ a, f (x + √(q - d) * a) ∂γ with hφ
   have hφm : Measurable φ := measurable_smooth hf _
@@ -104,11 +102,14 @@ theorem monotoneOn_gaussianCovMap (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) 
     rw [abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) (hφM x) 2
   have hR : gaussianCovMap f q d = ∫ z, ∫ b, φ (√c * z + √(d - c) * b) ^ 2 ∂γ ∂γ := by
-    rw [gaussianCovMap_eq_smooth hf hM le_rfl hd.2, gaussianCovMap_self]
+    rw [gaussianCovMap_eq_smooth hf hM le_rfl hd.2]
+    refine (gaussianCovMap_self φ d).trans ?_
     have h2 := integral_integral_comp_add_mul hsq hsqM h 0
     simp only [zero_add] at h2
     exact h2.symm
-  rw [hR, gaussianCovMap_eq_smooth hf hM hcd hd.2, ← hφ, gaussianCovMap_def]
+  beta_reduce
+  rw [hR, gaussianCovMap_eq_smooth hf hM hcd hd.2]
+  beta_reduce
   have hin (z : ℝ) : MemLp (fun b => φ (√c * z + √(d - c) * b)) 2 γ :=
     .of_bound (hφm.comp (by fun_prop)).aestronglyMeasurable M (ae_of_all _ fun _ => hφM _)
   refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) ?_ (ae_of_all _ fun z => ?_)
@@ -169,7 +170,7 @@ theorem gaussianCovMap_self_sub (hf : Measurable f) (hM : ∀ x, |f x| ≤ M) {c
       refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
       exact abs_integral_le_of_forall_abs_le γ fun _ => hM _
   simp only [hvar]
-  rw [integral_sub i1 i2, h2, gaussianCovMap_self, gaussianCovMap_def]
+  rw [integral_sub i1 i2, h2, gaussianCovMap_self]
 
 private theorem integrable_sq_sub_prod_gaussianReal :
     Integrable (fun p : ℝ × ℝ => (p.1 - p.2) ^ 2) (Measure.prod γ γ) :=
@@ -307,7 +308,7 @@ private theorem hasDerivAt_smooth (hf : ContDiff ℝ 1 f) {L : ℝ} (hL : ∀ x,
 /-- **The derivative of the covariance map is the covariance map of the derivative.** -/
 theorem hasDerivWithinAt_gaussianCovMap (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f x| ≤ M) {L : ℝ≥0}
     (hL : ∀ x, |deriv f x| ≤ L) {d : ℝ} (hd : 0 < d) (hdq : d ≤ q) :
-    HasDerivWithinAt (gaussianCovMap f q) (gaussianCovMap (deriv f) q d) (Iic d) d := by
+    HasDerivWithinAt (fun c => gaussianCovMap f q c) (gaussianCovMap (deriv f) q d) (Iic d) d := by
   have hfm : Measurable f := hf.continuous.measurable
   set φ := fun x => ∫ a, f (x + √(q - d) * a) ∂γ with hφ
   have hφd := hasDerivAt_smooth hf hL (√(q - d))
@@ -325,7 +326,7 @@ theorem hasDerivWithinAt_gaussianCovMap (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f 
     exact abs_smooth_le hL _ _
   have h := tendsto_slope_gaussianCovMap_self hφc (abs_smooth_le hM _) hφ' hd
   have hval : ∫ z, deriv φ (√d * z) ^ 2 ∂γ = gaussianCovMap (deriv f) q d := by
-    rw [hderiv, gaussianCovMap_def]
+    rw [hderiv]
   rw [hasDerivWithinAt_iff_tendsto_slope, Iic_sdiff_right, ← hval]
   refine h.congr' (eventually_nhdsWithin_of_forall fun c hc => ?_)
   have hcd : c ≤ d := (mem_Iio.1 hc).le
@@ -334,7 +335,7 @@ theorem hasDerivWithinAt_gaussianCovMap (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f 
 
 /-- The covariance map is continuous. -/
 theorem continuous_gaussianCovMap (hf : Continuous f) (hM : ∀ x, |f x| ≤ M) (q : ℝ) :
-    Continuous (gaussianCovMap f q) := by
+    Continuous (fun c => gaussianCovMap f q c) := by
   have hin : Continuous fun w : ℝ × ℝ => ∫ a, f (√w.1 * w.2 + √(q - w.1) * a) ∂γ :=
     continuous_of_dominated (bound := fun _ => M)
       (fun w => (hf.comp (by fun_prop)).aestronglyMeasurable) (fun w => ae_of_all _ fun a => hM _)
@@ -370,7 +371,7 @@ theorem gaussianCovMap_sub_eq_integral (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f x
 
 /-- **The covariance map is convex** on `[0, q]`. -/
 theorem convexOn_gaussianCovMap (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f x| ≤ M) {L : ℝ≥0}
-    (hL : ∀ x, |deriv f x| ≤ L) : ConvexOn ℝ (Icc 0 q) (gaussianCovMap f q) := by
+    (hL : ∀ x, |deriv f x| ≤ L) : ConvexOn ℝ (Icc 0 q) (fun c => gaussianCovMap f q c) := by
   refine convexOn_of_slope_mono_adjacent (convex_Icc 0 q) fun {x y z} hx hz hxy hyz => ?_
   have hmono := monotoneOn_gaussianCovMap (q := q) (measurable_deriv f) hL
   have hG' := continuous_gaussianCovMap (hf.continuous_deriv le_rfl) hL q
@@ -398,7 +399,7 @@ theorem convexOn_gaussianCovMap (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f x| ≤ M
 `E f'(√q Z)² ≤ 1`. -/
 theorem lipschitzOnWith_one_gaussianCovMap_iff (hf : ContDiff ℝ 1 f) (hM : ∀ x, |f x| ≤ M)
     {L : ℝ≥0} (hL : ∀ x, |deriv f x| ≤ L) (hq : 0 < q) :
-    LipschitzOnWith 1 (gaussianCovMap f q) (Icc 0 q) ↔
+    LipschitzOnWith 1 (fun c => gaussianCovMap f q c) (Icc 0 q) ↔
       ∫ z, deriv f (√q * z) ^ 2 ∂γ ≤ 1 := by
   refine ⟨fun h => ?_, fun h => ?_⟩
   · refine le_of_tendsto (tendsto_slope_gaussianCovMap_self hf hM hL hq) ?_
@@ -416,6 +417,7 @@ theorem lipschitzOnWith_one_gaussianCovMap_iff (hf : ContDiff ℝ 1 f) (hM : ∀
     refine (intervalIntegral.integral_mono_on hxy (hG'.intervalIntegrable _ _)
       intervalIntegrable_const fun c hc => (?_ : _ ≤ (1 : ℝ))).trans (by simp)
     refine (hmono ⟨hx.1.trans hc.1, hc.2.trans hy.2⟩ ⟨hq.le, le_rfl⟩ (hc.2.trans hy.2)).trans ?_
+    beta_reduce
     rwa [gaussianCovMap_self]
   refine LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_
   rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
@@ -475,7 +477,7 @@ theorem integral_mul_multivariateGaussian_eq_gaussianCovMap (hf : Measurable f)
     · fin_cases i <;> rfl
   simp only [Function.comp_apply, heq, hcoord]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [integral_prod _ hint, gaussianCovMap_def]
+  rw [integral_prod _ hint]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   simp only
   rw [sq, ← integral_prod_mul (fun x => f (√c * z + √(q - c) * x))
