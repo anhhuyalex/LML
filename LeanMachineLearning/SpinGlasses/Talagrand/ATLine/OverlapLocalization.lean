@@ -76,9 +76,10 @@ private theorem pair_tilted_eq_map_and_log_sum_exp_eq {S : Type*} [Fintype S]
 /-- **The free energy of two replicas with a reward for the overlap.** Let `H` be a centered
 Gaussian field on the spin configurations with the covariance `a σ⬝τ + c (σ⬝τ)² / (2 N) + κ₀` and
 variances at most `N C`, and let `h` be an external field. Suppose that for every overlap
-`v ∈ [-1, 1]` some choice of the parameters makes the two-replica bound `SpinGlasses.pairGuerraBound` at most
-`V - K (v - q)²`. Then, for `0 < θ ≤ 1`, the mean free energy of two replicas with the additional
-energy `N K (R - q)²` is at most `N V + log (N + 1) / θ + 4 N C θ`.
+`v ∈ [-1, 1]` some choice of the parameters makes the two-replica bound
+`SpinGlasses.pairGuerraBound` at most `V - K (v - q)²`. Then, for `0 < θ ≤ 1`, the mean free energy
+of two replicas with the additional energy `N K (R - q)²` is at most
+`N V + log (N + 1) / θ + 4 N C θ`.
 
 The overlap has `N + 1` values. This is the reason for the logarithmic term. -/
 theorem integral_log_sum_exp_pair_add_overlap_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]

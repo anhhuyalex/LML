@@ -84,9 +84,9 @@ private theorem abs_mul_sub_le_of_abs_sub_div_le {M x y d K : ℝ} (hM : 0 < M)
 
 /-- **The second moment of the overlap below the de Almeida–Thouless line.** Let `h > 0`, let
 `q = 𝔼 tanh² (β √q Z + h)` and `q̂ = 𝔼 tanh⁴ (β √q Z + h)`, and assume the strict de
-Almeida–Thouless condition `β² (1 - 2q + q̂) < 1`. For the SK model with `M = N + 1` spins `M 𝔼 ⟨(R₁₂ - q)²⟩`
-converges to an explicit constant `V`, `M 𝔼 ⟨((σ¹ - σ²)⬝(σ³ - σ⁴) / M)²⟩` converges to
-`4 (1 - 2q + q̂) / (1 - β² (1 - 2q + q̂))`, and `M 𝔼 ⟨|R₁₂ - q|³⟩` converges to `0`.
+Almeida–Thouless condition `β² (1 - 2q + q̂) < 1`. For the SK model with `M = N + 1` spins
+`M 𝔼 ⟨(R₁₂ - q)²⟩` converges to an explicit constant `V`, `M 𝔼 ⟨((σ¹ - σ²)⬝(σ³ - σ⁴) / M)²⟩`
+converges to `4 (1 - 2q + q̂) / (1 - β² (1 - 2q + q̂))`, and `M 𝔼 ⟨|R₁₂ - q|³⟩` converges to `0`.
 
 The cavity equations determine the second moments up to a multiple of the third moment. The third
 moment is absorbed by the exponential concentration of the overlap. -/
