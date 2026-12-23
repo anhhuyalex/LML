@@ -20,15 +20,15 @@ public import Mathlib.Probability.Independence.CharacteristicFunction
 /-!
 # Slutsky, tightness and tail bounds on varying probability spaces
 
-General probability facts with no neural-network content: a Slutsky theorem for random variables
-living on width-dependent probability spaces, a uniform norm radius from tightness, and Markov
-tail bounds for empirical averages of i.i.d. samples. They are used by `NTK.Initialization`.
+A Slutsky theorem for random variables living on index-dependent probability spaces
+(`TendstoInDistribution.prodMk_of_tendsto_measure_norm_sub_const`), a uniform norm radius from
+tightness, and Markov tail bounds for empirical averages of i.i.d. samples.
 -/
 
 @[expose] public section
 
 open Real MeasureTheory ProbabilityTheory Matrix Complex
-open scoped BigOperators MatrixOrder RealInnerProductSpace Kronecker ENNReal
+open scoped BigOperators MatrixOrder RealInnerProductSpace Kronecker ENNReal NNReal
 
 /-! ### Varying-Space Slutsky and Subtraction Theorems
 
@@ -52,6 +52,32 @@ variable {ι E E' F Ω' : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace
   [SecondCountableTopology E] [BorelSpace E]
   {l : Filter ι} [l.IsCountablyGenerated]
 
+/-- The expectations of a Lipschitz function of bounded oscillation at `X` and at `Y` are close if
+`X` and `Y` are close outside a set of small probability. -/
+theorem abs_integral_comp_sub_le_of_lipschitzWith {α : Type*} [MeasurableSpace α]
+    {ν : Measure α} [IsProbabilityMeasure ν] {X Y : α → E} (hX : AEMeasurable X ν)
+    (hY : AEMeasurable Y ν) {F : E → ℝ} {L : ℝ≥0} {M δ : ℝ} (hF : LipschitzWith L F)
+    (hM : ∀ x y, dist (F x) (F y) ≤ M) (hδ : 0 ≤ δ) :
+    |∫ a, F (Y a) ∂ν - ∫ a, F (X a) ∂ν| ≤ L * δ + M * ν.real {a | δ ≤ ‖Y a - X a‖} := by
+  have hF_cont : Continuous F := hF.continuous
+  have hint {Z : α → E} (hZ : AEMeasurable Z ν) : Integrable (fun a => F (Z a)) ν := by
+    refine Integrable.of_bound (by fun_prop) (‖F 0‖ + M) (ae_of_all _ fun a => ?_)
+    exact (norm_le_norm_add_norm_sub' _ (F 0)).trans
+      (by gcongr; rw [← dist_eq_norm]; exact hM _ _)
+  set S := {a | δ ≤ ‖Y a - X a‖}
+  have hS : NullMeasurableSet S ν := nullMeasurableSet_le aemeasurable_const (by fun_prop)
+  have hind : Integrable (S.indicator fun _ => M) ν := (integrable_const M).indicator₀ hS
+  rw [← integral_sub (hint hY) (hint hX), ← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le (g := fun a => L * δ + S.indicator (fun _ => M) a)
+    ((integrable_const _).add hind) (ae_of_all _ fun a => ?_)).trans_eq ?_
+  · by_cases h : a ∈ S
+    · rw [Set.indicator_of_mem h, ← dist_eq_norm]
+      exact (hM _ _).trans (le_add_of_nonneg_left (by positivity))
+    · rw [Set.indicator_of_notMem h, add_zero]
+      exact hF.norm_sub_le_of_le (not_le.1 h).le
+  · rw [integral_add (integrable_const _) hind, integral_indicator₀ hS, setIntegral_const,
+      integral_const, probReal_univ, one_smul, smul_eq_mul, mul_comm M]
+
 /-- If `X n` converges in distribution to `Z` along `l`, `Y n - X n` converges in measure to 0
 under varying spaces `(Ω n, μ n)`, and `Y n` is almost everywhere measurable, then `Y n`
 converges in distribution to `Z`. -/
@@ -61,94 +87,34 @@ lemma tendstoInDistribution_of_tendsto_measure_norm_sub (X : (i : ι) → Ω i �
     (hXY : ∀ ε > 0, Filter.Tendsto (fun i => μ i {ω | ε ≤ ‖Y i ω - X i ω‖}) l (nhds 0))
     (hY : ∀ i, AEMeasurable (Y i) (μ i)) :
     TendstoInDistribution Y l Z μ μ' := by
-  have hZ : AEMeasurable Z μ' := hXZ.aemeasurable_limit
   have hX : ∀ i, AEMeasurable (X i) (μ i) := hXZ.forall_aemeasurable
-  rcases isEmpty_or_nonempty E with hE | hE
-  · have := hE; simp
-  let x₀ : E := hE.some
-  refine ⟨hY, hZ, ?_⟩
-  suffices ∀ (F : E → ℝ) (hF_bounded : ∃ (C : ℝ), ∀ x y, dist (F x) (F y) ≤ C)
-      (hF_lip : ∃ L, LipschitzWith L F),
-      Tendsto (fun n ↦ ∫ ω, F ω ∂((μ n).map (Y n))) l (𝓝 (∫ ω, F ω ∂(μ'.map Z))) by
-    exact tendsto_iff_forall_lipschitz_integral_tendsto.2 this
-  rintro F ⟨M, hF_bounded⟩ ⟨L, hF_lip⟩
+  refine ⟨hY, hXZ.aemeasurable_limit, ?_⟩
+  refine tendsto_iff_forall_lipschitz_integral_tendsto.2 ?_
+  rintro F ⟨M, hM⟩ ⟨L, hF⟩
   -- Needed as a local hypothesis by the `fun_prop` calls below.
-  have hF_cont : Continuous F := hF_lip.continuous
-  obtain rfl | hL := eq_zero_or_pos L
-  · simp only [LipschitzWith.zero_iff] at hF_lip
-    specialize hF_lip x₀
-    simp only [← hF_lip, integral_const, smul_eq_mul]
-    simpa using! tendsto_const_nhds
-  simp_rw [Metric.tendsto_nhds, Real.dist_eq]
-  suffices ∀ ε > 0, ∀ᶠ n in l, |∫ ω, F ω ∂((μ n).map (Y n)) - ∫ ω, F ω ∂(μ'.map Z)| < L * ε by
-    intro ε hε
-    convert! this (ε / L) (by positivity)
-    field_simp
-  intro ε hε
-  have h_le n : |∫ ω, F ω ∂((μ n).map (Y n)) - ∫ ω, F ω ∂(μ'.map Z)|
-      ≤ L * (ε / 2) + M * (μ n).real {ω | ε / 2 ≤ ‖Y n ω - X n ω‖}
-        + |∫ ω, F ω ∂((μ n).map (X n)) - ∫ ω, F ω ∂(μ'.map Z)| := by
-    refine (abs_sub_le (∫ ω, F ω ∂((μ n).map (Y n))) (∫ ω, F ω ∂((μ n).map (X n)))
-      (∫ ω, F ω ∂(μ'.map Z))).trans ?_
-    gcongr
-    have h_int_Y : Integrable (fun x ↦ F (Y n x)) (μ n) := by
-      refine Integrable.of_bound (by fun_prop) (‖F x₀‖ + M) (ae_of_all _ fun a ↦ ?_)
-      specialize hF_bounded (Y n a) x₀
-      rw [← sub_le_iff_le_add']
-      exact (abs_sub_abs_le_abs_sub (F (Y n a)) (F x₀)).trans hF_bounded
-    have h_int_X : Integrable (fun x ↦ F (X n x)) (μ n) := by
-      refine Integrable.of_bound (by fun_prop) (‖F x₀‖ + M) (ae_of_all _ fun a ↦ ?_)
-      specialize hF_bounded (X n a) x₀
-      rw [← sub_le_iff_le_add']
-      exact (abs_sub_abs_le_abs_sub (F (X n a)) (F x₀)).trans hF_bounded
-    have h_int_sub : Integrable (fun a ↦ ‖F (Y n a) - F (X n a)‖) (μ n) := by
-      rw [integrable_norm_iff (by fun_prop)]
-      exact h_int_Y.sub h_int_X
-    rw [integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop),
-      ← integral_sub h_int_Y h_int_X, ← Real.norm_eq_abs]
-    calc ‖∫ a, F (Y n a) - F (X n a) ∂(μ n)‖
-      _ ≤ ∫ a, ‖F (Y n a) - F (X n a)‖ ∂(μ n) := norm_integral_le_integral_norm _
-      _ = ∫ a in {x | ‖Y n x - X n x‖ < ε / 2}, ‖F (Y n a) - F (X n a)‖ ∂(μ n)
-          + ∫ a in {x | ε / 2 ≤ ‖Y n x - X n x‖}, ‖F (Y n a) - F (X n a)‖ ∂(μ n) := by
-        symm
-        simp_rw [← not_lt]
-        refine integral_add_compl₀ ?_ h_int_sub
-        exact nullMeasurableSet_lt (by fun_prop) (by fun_prop)
-      _ ≤ ∫ a in {x | ‖Y n x - X n x‖ < ε / 2}, L * (ε / 2) ∂(μ n)
-          + ∫ a in {x | ε / 2 ≤ ‖Y n x - X n x‖}, M ∂(μ n) := by
-        gcongr ?_ + ?_
-        · refine setIntegral_mono_on₀ h_int_sub.integrableOn integrableOn_const ?_ ?_
-          · exact nullMeasurableSet_lt (by fun_prop) (by fun_prop)
-          · exact fun x hx ↦ hF_lip.norm_sub_le_of_le hx.le
-        · refine setIntegral_mono h_int_sub.integrableOn integrableOn_const fun a ↦ ?_
-          rw [← dist_eq_norm]
-          convert! hF_bounded _ _
-      _ = L * (ε / 2) * (μ n).real {x | ‖Y n x - X n x‖ < ε / 2}
-          + M * (μ n).real {ω | ε / 2 ≤ ‖Y n ω - X n ω‖} := by
-        simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply, Set.univ_inter,
-          smul_eq_mul]
-        ring
-      _ ≤ L * (ε / 2) + M * (μ n).real {ω | ε / 2 ≤ ‖Y n ω - X n ω‖} := by
-        rw [mul_assoc]
-        gcongr
-        grw [measureReal_le_one, mul_one]
-  have h_tendsto :
-      Tendsto (fun n ↦ L * (ε / 2) + M * (μ n).real {ω | ε / 2 ≤ ‖Y n ω - X n ω‖}
-        + |∫ ω, F ω ∂((μ n).map (X n)) - ∫ ω, F ω ∂(μ'.map Z)|) l (𝓝 (L * ε / 2)) := by
-    suffices Tendsto (fun n ↦ L * (ε / 2) + M * (μ n).real {ω | ε / 2 ≤ ‖Y n ω - X n ω‖}
-        + |∫ ω, F ω ∂((μ n).map (X n)) - ∫ ω, F ω ∂(μ'.map Z)|) l (𝓝 (L * ε / 2 + M * 0 + 0)) by
-      simpa
-    refine (Tendsto.add ?_ (Tendsto.const_mul _ ?_)).add ?_
-    · rw [mul_div_assoc]
-      exact tendsto_const_nhds
-    · have h_toReal := (ENNReal.tendsto_toReal_zero_iff fun n => measure_ne_top (μ n) _).2
-        (hXY (ε / 2) (by positivity))
-      exact h_toReal
-    · have hXZ' := tendsto_iff_forall_lipschitz_integral_tendsto.1 hXZ.tendsto F
-        ⟨M, hF_bounded⟩ ⟨L, hF_lip⟩
-      simpa [tendsto_iff_dist_tendsto_zero] using! hXZ'
-  have h_lt : L * ε / 2 < L * ε := half_lt_self (by positivity)
-  filter_upwards [h_tendsto.eventually_lt_const h_lt] with n hn using (h_le n).trans_lt hn
+  have hF_cont : Continuous F := hF.continuous
+  have hsub : Tendsto (fun n => ∫ ω, F (Y n ω) ∂μ n - ∫ ω, F (X n ω) ∂μ n) l (𝓝 0) := by
+    refine Metric.tendsto_nhds.2 fun ε hε => ?_
+    set δ := ε / (2 * (L + 1)) with hδ
+    have hδ0 : 0 < δ := by positivity
+    have hLδ : L * δ ≤ ε / 2 := by
+      calc L * δ ≤ (L + 1) * δ := by gcongr; linarith
+        _ = ε / 2 := by rw [hδ]; field_simp
+    have htail : Tendsto (fun n => M * (μ n).real {ω | δ ≤ ‖Y n ω - X n ω‖}) l (𝓝 (M * 0)) :=
+      ((ENNReal.tendsto_toReal_zero_iff fun n => measure_ne_top (μ n) _).2
+        (hXY δ hδ0)).const_mul M
+    rw [mul_zero] at htail
+    filter_upwards [htail.eventually_lt_const (half_pos hε)] with n hn
+    rw [Real.dist_eq, sub_zero]
+    exact (abs_integral_comp_sub_le_of_lipschitzWith (hX n) (hY n) hF hM hδ0.le).trans_lt
+      (by linarith)
+  have hXZ' := tendsto_iff_forall_lipschitz_integral_tendsto.1 hXZ.tendsto F ⟨M, hM⟩ ⟨L, hF⟩
+  have h := hsub.add hXZ'
+  rw [zero_add] at h
+  refine h.congr fun n => ?_
+  change _ = ∫ x, F x ∂(μ n).map (Y n)
+  change (_ - _) + ∫ x, F x ∂(μ n).map (X n) = _
+  rw [integral_map (hX n) (by fun_prop), integral_map (hY n) (by fun_prop), sub_add_cancel]
 
 /-- **Varying-space Slutsky's theorem**: if `X n` converges in distribution to `Z` along `l`
 under `μ n`, and `Y n` converges in measure to a deterministic constant `c` under `μ n`, then

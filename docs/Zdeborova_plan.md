@@ -3588,9 +3588,9 @@ Done:
 - Proofs over 50 lines split in `SpikeModel.lean`, `SpikeUpperBoundLimit.lean` and
   `SpikePhaseTransition.lean`.
 
-To do:
-- D4: `TendstoInDistribution.prodMk_of_tendsto_measure_norm_sub_const`
-  (`NTK/Foundations/SlutskyTightness.lean`) is model-independent and belongs in `ForMathlib`.
+- D4: `SlutskyTightness.lean` is model-independent and is now in `ForMathlib/Probability/`. The
+  bound behind the varying-space Slutsky theorem is a separate lemma,
+  `abs_integral_comp_sub_le_of_lipschitzWith`.
 
 Kept: `tendsto_measure_add_smul_deviation` is a case of `tendsto_measure_le_edist_prodMk` and
 continuous mapping, but it is stated with norms, as its callers are, and follows from the

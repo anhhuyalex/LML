@@ -8,7 +8,8 @@ i.i.d.\ samples, a Slutsky theorem on width-dependent probability spaces, and th
 gradient-flow analysis needs.
 In the Lean development they live in
 \texttt{Optimization/NTK/Foundations/} (files \texttt{MatrixUtil}, \texttt{Concentration},
-\texttt{IIDAverage}, \texttt{SlutskyTightness}, \texttt{ODE}), and
+\texttt{IIDAverage}, \texttt{ODE}), and
+\texttt{ForMathlib/Probability/SlutskyTightness.lean} and
 \texttt{ForMathlib/Probability/StdGaussianRadial.lean} for Section~\ref{sec:ntkf:radial}.
 
 Conventions.
@@ -383,7 +384,8 @@ Convergence in distribution along a filter $l$ of random variables defined on pr
 $(\Omega_i,\mu_i)$ that change with the index (for example the width of a network).
 
 \begin{lemma}[Perturbation by a vanishing term]\label{lem:ntkf:slutskyPerturb}
-  \lean{MeasureTheory.tendstoInDistribution_of_tendsto_measure_norm_sub}
+  \lean{MeasureTheory.abs_integral_comp_sub_le_of_lipschitzWith,
+        MeasureTheory.tendstoInDistribution_of_tendsto_measure_norm_sub}
   \leanok
 Suppose $X_i\to Z$ in distribution along $l$, and $Y_i-X_i\to0$ in measure, i.e.\
 $\mu_i\{\|Y_i-X_i\|\ge\varepsilon\}\to0$ for every $\varepsilon>0$, and each $Y_i$ is a.e.\ measurable.
