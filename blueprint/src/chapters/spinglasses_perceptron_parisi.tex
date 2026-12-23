@@ -4696,6 +4696,239 @@ Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second vo
 \end{enumerate}
 \end{remark}
 
+\section{Constant minimizers beyond low density}\label{sec:pp:constant-minimizers}
+
+This section gives three results on the question when a constant path attains the infimum in the variational formula. The first uses a bound of the curvature and has the sharp constant for one family of activations. The second is a criterion with one variable for convex activations. The third is an example, in which the Almeida--Thouless number is small and no constant path is a minimizer. We write $\mathcal P(q)=\alpha V_f(q)+S(q)$ for the variational functional, so that $\mathscr P_f(\alpha)=\inf_q\mathcal P(q)$.
+
+\begin{theorem}[Constant minimizers from the curvature]\label{thm:pp:curvature-minimizer}
+  \lean{SpinGlasses.stepPathRecursion_const_add_variance_le_of_curvature,
+        SpinGlasses.exists_isMinOn_const_of_lipschitzWith,
+        SpinGlasses.exists_const_minimizer_of_curvature,
+        SpinGlasses.perceptronParisiValue_eq_of_even_of_curvature,
+        SpinGlasses.IsMonotonePath.coe_add_variance_le_of_curvature,
+        SpinGlasses.IsMonotonePath.ae_eq_const_of_curvature,
+        SpinGlasses.IsMonotonePath.ae_eq_zero_of_even_of_curvature}
+  \leanok
+  \uses{thm:pp:path-and-mean, thm:pp:monotone-formula, thm:pp:even-instability}
+Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ for all functions $U$ of the recursion of $f$ with weights in $[0,1]$, and let $\alpha\ge0$ and $\alpha L^2\le1$.
+\begin{enumerate}
+\item There is $c\in[0,1]$ with $\mathscr P_f(\alpha)=\mathcal P(c)$.
+\item Every monotone path $q:(0,1)\to[0,1]$ satisfies $\mathcal P(q)\ge\mathscr P_f(\alpha)+\frac14(1-\alpha L^2)\operatorname{Var}q$. So every minimizer is constant up to a null set if $\alpha L^2<1$.
+\item If $f$ is even, then $\mathscr P_f(\alpha)=\alpha\log\mathbb E e^{f(G)}$, which is the value of the constant path $0$. If also $\alpha L^2<1$, then $0$ is the only minimizer up to a null set.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $q$ be a step path with $\max q<1$ and the mean $c$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1), because paths with $\max q<1$ are sufficient for the infimum. The inequality in (2) passes to monotone paths by approximation with step paths. For even $f$, no constant path $c>0$ is a minimizer, by Theorem~\ref{thm:pp:even-instability}, and $S(0)=0$.
+\end{proof}
+
+\begin{theorem}[The sharp condition for $\log\cosh(\beta x)$]\label{thm:pp:log-cosh-minimizer}
+  \lean{SpinGlasses.deriv_log_cosh_mul_add,
+        SpinGlasses.curvature_log_cosh_mul_add,
+        SpinGlasses.exists_const_minimizer_log_cosh_add,
+        SpinGlasses.perceptronParisiValue_log_cosh,
+        SpinGlasses.exists_const_minimizer_log_cosh_iff}
+  \leanok
+  \uses{thm:pp:curvature-minimizer, thm:pp:even-instability, thm:pp:recursion-derivatives}
+Let $\alpha\ge0$ and $\beta,b\in\mathbb R$.
+\begin{enumerate}
+\item If $\alpha\beta^4\le1$, then a constant path attains the infimum for $f(x)=\log\cosh(\beta x+b)$.
+\item For $f(x)=\log\cosh(\beta x)$ a constant path attains the infimum if and only if $\alpha\beta^4\le1$. In this case $\mathscr P_f(\alpha)=\alpha\beta^2/2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+We have $f''\ge0$ and $f''+(f')^2=\beta^2$. One step of the recursion with a weight $t\in[0,1]$ preserves $U''\ge0$ and $U''+(U')^2\le\beta^2$, because $U''+t(U')^2$ is the tilted mean of the same expression one level later. So $0\le U''\le\beta^2$ and Theorem~\ref{thm:pp:curvature-minimizer} applies with $L=\beta^2$. For $b=0$ the value is $\alpha\log\mathbb E\cosh(\beta G)=\alpha\beta^2/2$. If $\alpha\beta^4>1$, then the constant path $0$ is not a minimizer and no other constant path is one, by Theorem~\ref{thm:pp:even-instability}.
+\end{proof}
+
+\begin{theorem}[The overlap for even activations]\label{thm:pp:even-overlap-curvature}
+  \lean{SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_of_even_of_curvature}
+  \leanok
+  \uses{thm:pp:curvature-minimizer}
+Let $f$ be even, three times continuously differentiable and of compact support, and let $K$ satisfy $f''\ge-K$, $f''+(f')^2\le K$ and $\alpha K^2<1$. Let the numbers $M_N$ of patterns stay at a bounded distance from a nondecreasing sequence with increments that tend to $\alpha$, and add to the energy the usual perturbation with a strength $s_N$ as in the convergence theorem for the overlap. Then, along a set of sizes $N$ of density one, and for parameters of the perturbation in sets whose probability tends to one, $\mathbb E\langle R_{1,2}^2\rangle\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The bounds of $f''$ and $f''+(f')^2$ pass through the recursion, so $|U''|\le K$. By Theorem~\ref{thm:pp:curvature-minimizer}(3) the only minimizer is $0$. The convergence of the law of the overlap to the law of the unique minimizer gives the claim.
+\end{proof}
+
+\begin{lemma}[A Gaussian step with a changed weight]\label{lem:pp:step-tangent}
+  \lean{MeasureTheory.integral_tilted_sub_integral_tilted_add_log_le,
+        ProbabilityTheory.integral_id_tilted_gaussianReal,
+        ProbabilityTheory.entropy_exp_gaussianReal_le,
+        ProbabilityTheory.mul_integral_tilted_sub_logMeanExp_mem_Icc,
+        ProbabilityTheory.tangent_le_logMeanExp_gaussianReal}
+  \leanok
+  \uses{def:pp:log-mean-exp}
+Let $T_mA(x)=m^{-1}\log\mathbb E\,e^{mA(x+sG)}$, and $T_0A(x)=\mathbb E A(x+sG)$. Let $B$ be continuously differentiable with bounded derivative, let $A$ be measurable with linear growth and $R$ measurable and bounded, and let $B(y)+B'(y)(x-y)+R(y)\le A(x)$ for all $x,y$. Let $m_0\ge0$, $m>0$, let $\langle\cdot\rangle$ be the mean for the law $\nu$ with density proportional to $e^{m_0B(y+sG)}$, and let $u=\langle B'\rangle$ and $w=\langle(B')^2\rangle$. Then
+\[
+ T_{m_0}B(y)+u\,(x-y)+\langle R\rangle+\frac{m-m_0}2s^2u^2\le T_mA(x)+\frac{m_0^2}{2m}s^2(w-u^2).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $\gamma$ be the standard Gaussian law and $z$ the variable. Let $a=(m-m_0)su$, and let $\nu_a$ be $\nu$ shifted by $a$. The Gibbs variational principle gives $mT_mA(x)\ge m\int A(x+sz)\,d\nu_a-\mathrm{KL}(\nu_a\,|\,\gamma)$. An integration by parts gives $\langle z\rangle=m_0su$, so
+\[
+ \mathrm{KL}(\nu_a\,|\,\gamma)=\mathrm{KL}(\nu\,|\,\gamma)+a\,m_0su+\tfrac12a^2 .
+\]
+The hypothesis at the points $x+sa+sz$ and $y+sz$ gives $\int A(x+sz)\,d\nu_a\ge\langle B\rangle+u(x-y)+sau+\langle R\rangle$. With $d=\langle B\rangle-T_{m_0}B(y)$ we have $\mathrm{KL}(\nu\,|\,\gamma)=m_0d$, and therefore
+\[
+ m\big(T_mA(x)-T_{m_0}B(y)-u(x-y)-\langle R\rangle\big)\ge(m-m_0)d+\tfrac12(m-m_0)^2s^2u^2 .
+\]
+The entropy has the bounds $\frac12m_0^2s^2u^2\le m_0d\le\frac12m_0^2s^2w$. The lower bound is the Gibbs principle with a linear function, since $\langle z\rangle=m_0su$. The upper bound is the logarithmic Sobolev inequality. If $m\ge m_0$ use the lower bound of $d$, and if $m<m_0$ use the upper bound. In both cases the right-hand side is at least $\frac12m(m-m_0)s^2u^2-\frac12m_0^2s^2(w-u^2)$.
+\end{proof}
+
+\begin{theorem}[The tangent of the recursion in the weights]\label{thm:pp:weight-tangent}
+  \lean{SpinGlasses.parisiDerivSecondMoment_succ_eq_integral,
+        SpinGlasses.tangent_sub_le_parisiRecursion}
+  \leanok
+  \uses{lem:pp:step-tangent, thm:pp:recursion-derivatives, thm:pp:path-and-mean}
+Let $f$ be convex and twice differentiable with bounded $f'$ and $f''$, and let $|U''|\le L$ for the recursion of $f$ with weights in $[0,1]$. Let $U_\zeta$ be the first function of the recursion with $r$ levels of the variances $\delta_p^2$ and the weights $\zeta_p$. Let $\zeta^0_p\in[0,1]$ and $\zeta_p>0$, and let $\Phi_p(y)$ be the second moment of the derivative at the level $p$ for the weights $\zeta^0$ and the starting point $y$. Then for all $x,y$
+\[
+ U_\zeta(x)\ge U_{\zeta^0}(y)+U_{\zeta^0}'(y)(x-y)+\sum_{p<r}\frac{\zeta_p-\zeta_p^0}2\delta_p^2\Phi_p(y)-\sum_{p<r}\frac{(\zeta^0_p)^2}{2\zeta_p}\delta_p^4L^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Induction over the levels. For $r=0$ this is the tangent of the convex function $f$. For one more level apply Lemma~\ref{lem:pp:step-tangent} to the functions $B$ and $A$ of the next level for the weights $\zeta^0$ and $\zeta$, where $R$ is the sum of the terms of the later levels. The tilted mean of $\Phi_p$ is the second moment for one more level, and $u=U_{\zeta^0}'(y)$, so $u^2=\Phi_0(y)$. The number $w-u^2$ is the variance of $B'$ for the tilted law, which is at most $\delta_0^2L^2$, as in the proof of Theorem~\ref{thm:pp:path-and-mean}(1).
+\end{proof}
+
+\begin{remark}[Convexity in the order parameter]\label{rem:pp:weight-convexity}
+The error in Theorem~\ref{thm:pp:weight-tangent} tends to zero if the levels are subdivided. So for convex $f$ the recursion has a supporting affine function at every order parameter. For the Sherrington--Kirkpatrick model the convexity of the Parisi functional is a theorem of Auffinger and Chen. Their proof uses a variational formula in continuous time.
+\end{remark}
+
+\begin{definition}[Second moments at a constant path]\label{def:pp:one-jump-second-moment}
+  \lean{SpinGlasses.oneJumpSecondMoment,
+        SpinGlasses.oneJumpSecondMoment_of_lt,
+        SpinGlasses.oneJumpSecondMoment_of_le,
+        SpinGlasses.fieldSecondMoment,
+        SpinGlasses.fieldSecondMoment_of_lt,
+        SpinGlasses.fieldSecondMoment_of_le}
+  \leanok
+  \uses{def:pp:step-path}
+Let $W_v(x)=\log\mathbb E\,e^{f(x+\sqrt v\,\xi)}$ and $0\le c\le1$. The second moment of the derivative along the recursion of the constant path $c$ is
+\[
+ g_c(t)=\begin{cases}\mathbb E_z\big(\mathbb E_\xi W_{1-c}'(\sqrt t\,z+\sqrt{c-t}\,\xi)\big)^2,&0\le t<c,\\[2pt]
+ \mathbb E_z\big\langle W_{1-t}'(\sqrt c\,z+\sqrt{t-c}\,\xi)^2\big\rangle,&c\le t\le1,\end{cases}
+\]
+where $\langle\cdot\rangle$ is the mean over $\xi$ with the density proportional to $e^{W_{1-t}(\sqrt cz+\sqrt{t-c}\,\xi)}$. For the field functional and a constant field $r\ge0$ the same function is
+\[
+ \gamma_r(t)=\begin{cases}\mathbb E_z\big(\mathbb E_\xi\tanh(\sqrt t\,z+\sqrt{r-t}\,\xi)\big)^2,&0\le t<r,\\[2pt]
+ \mathbb E_z\big\langle\tanh^2(\sqrt r\,z+\sqrt{t-r}\,\xi)\big\rangle,&t\ge r,\end{cases}
+\]
+with the density proportional to $\cosh(\sqrt rz+\sqrt{t-r}\,\xi)$.
+\end{definition}
+
+\begin{lemma}[Tangents at constant paths]\label{lem:pp:constant-tangent}
+  \lean{SpinGlasses.oneJumpSecondMoment_sub_mem_Icc,
+        SpinGlasses.parisiRecursion_eq_of_subdivision,
+        SpinGlasses.oneJump_tangent_le_parisiRecursion,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_convexOn,
+        SpinGlasses.IsStepPath.stepPathRecursion_const_sub_le,
+        SpinGlasses.IsStepPath.isingFieldFunctional_const_sub_le,
+        SpinGlasses.fieldSecondMoment_self,
+        SpinGlasses.fieldSecondMoment_sub_mem_Icc,
+        SpinGlasses.integral_fieldSecondMoment_le}
+  \leanok
+  \uses{thm:pp:weight-tangent, def:pp:one-jump-second-moment, def:pp:functionals}
+Let $f$ be convex and twice differentiable with bounded $f'$ and $f''$.
+\begin{enumerate}
+\item The function $g_c$ is nondecreasing and Lipschitz on $[0,1]$. The function $\gamma_r$ is nondecreasing and $1$-Lipschitz on $[0,\infty)$, and $\gamma_r(r)=\mathbb E\tanh^2(\sqrt rG)$.
+\item For every step path $q$ with values in $[0,1]$, $V_f(q)\ge V_f(c)-\frac12\int_0^1\int_c^{q(u)}g_c(t)\,dt\,du$.
+\item For every field path $h$ and $r\ge0$, $\ell(h)\ge\ell(r)-\frac12\int_0^1\int_r^{h(u)}\gamma_r(t)\,dt\,du$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For convex $f$ with $|f'|\le D$ and $|f''|\le D_2$ all functions of the recursion satisfy $0\le U''\le D_2+D^2$, by the argument in the proof of Theorem~\ref{thm:pp:log-cosh-minimizer}. The increment of the second moment over one level is the mean of a variance of $U'$. So it is nonnegative, and at most $L^2$ times the length of the level. For $\log\cosh$ we can take $L=1$. This is (1).
+
+Let $\tau_p$ be the values of $q$ and let $\zeta_p$ be the weight of the recursion on $[\tau_p,\tau_{p+1}]$. Take as $\zeta^0$ the weights of the constant path, which are $0$ before the time $c$ and $1$ after it. Subdivide the levels such that $c$ is an end point, and then halve every level $n$ times. This does not change the recursion. In Theorem~\ref{thm:pp:weight-tangent} at $x=y=0$ the error tends to zero, and the main term tends to an integral, since $g_c$ is Lipschitz:
+\[
+ V_f(q)\ge V_f(c)+\frac12\Big(\sum_p\zeta_p\int_{\tau_p}^{\tau_{p+1}}g_c-\int_c^1g_c\Big).
+\]
+The first weight can be zero. Replace it by $\varepsilon>0$ and let $\varepsilon\to0$. Since the weight at the time $t$ is the measure of $\{q\le t\}$, a summation by parts gives (2). For (3) apply (2) to $\log\cosh$, which is convex, with a total variance $T\ge\max(r,\max h)$. The last level has the weight $1$ and adds only a constant to $\log\cosh$.
+\end{proof}
+
+\begin{theorem}[A criterion with one variable]\label{thm:pp:constant-criterion}
+  \lean{IsMaxOn.le_of_mul_sub,
+        IsCompact.exists_monotone_forall_mul_sub_le,
+        SpinGlasses.IsStepPath.comp_monotone,
+        SpinGlasses.IsStepPath.exists_fieldPath_forall_le,
+        SpinGlasses.IsStepPath.stepPathRecursion_const_add_isingEntropy_le,
+        SpinGlasses.perceptronParisiValue_eq_const_of_forall_exists_le,
+        SpinGlasses.perceptronParisiValue_eq_const_of_forall_integral_le,
+        SpinGlasses.perceptronParisiValue_eq_log_integral_exp_of_forall_exists_le,
+        SpinGlasses.perceptronParisiValue_eq_log_integral_exp_of_forall_integral_le}
+  \leanok
+  \uses{lem:pp:constant-tangent, thm:pp:rs-upper}
+Let $f$ be convex and twice differentiable with bounded $f'$ and $f''$. Let $\alpha\ge0$, $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Suppose that for every $v\in[0,1)$ there is $t\ge0$ with
+\begin{equation}\label{eq:pp:constant-criterion}
+ \alpha\int_c^vg_c(s)\,ds+rc+\int_r^t\gamma_r(s)\,ds\le t\,v .
+\end{equation}
+Then $\mathscr P_f(\alpha)=\mathcal P(c)$. In particular this holds in the following cases.
+\begin{enumerate}
+\item $\alpha\int_c^vg_c(s)\,ds\le r(v-c)+\frac12(v-c)^2$ for all $v\in[0,1)$.
+\item $c=r=0$ and $\alpha\int_0^vg_0(s)\,ds\le\frac12v^2$ for all $v\in[0,1)$. Then $\mathscr P_f(\alpha)=\alpha\log\mathbb E e^{f(G)}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Since $\mathcal P(c)\ge\mathscr P_f(\alpha)$, it is sufficient to bound $\mathcal P(q)$ from below for step paths with $\max q<1$. Such a path has finitely many values $v$. For each of them choose $t_v$ as in \eqref{eq:pp:constant-criterion}, and let $R\ge r$ be larger than all $t_v$. For $v\in\mathbb R$ let $H(v)$ be a maximizer of $t\,v-\int_r^t\gamma_r$ over $t\in[0,R]$. If $v<v'$, the two inequalities for the maximizers $t=H(v)$ and $t'=H(v')$ have the sum $(t'-t)(v'-v)\ge0$, so $H$ is nondecreasing. Hence $h=H(q)$ is a field path, and \eqref{eq:pp:constant-criterion} holds for $v=q(u)$ and $t=h(u)$. The definition of $S(q)$ and Lemma~\ref{lem:pp:constant-tangent} give
+\[
+ \mathcal P(q)\ge\alpha V_f(q)+\ell(h)+\frac12\int_0^1hq
+ \ge\alpha V_f(c)+\ell(r)+\frac12\int_0^1\Big(h(u)q(u)-\int_r^{h(u)}\gamma_r-\alpha\int_c^{q(u)}g_c\Big)du .
+\]
+The last integral is at least $rc$, and $S(c)=\ell(r)+\frac12rc$ by Theorem~\ref{thm:pp:rs-upper}. So $\mathcal P(q)\ge\mathcal P(c)$.
+
+For (1) take $t=r+v-c$. This is nonnegative because $c\le r$. By Lemma~\ref{lem:pp:constant-tangent}(1), $\int_r^t\gamma_r\le c(t-r)+\frac12(t-r)^2$, and
+\[
+ tv-rc-c(v-c)-\tfrac12(v-c)^2=r(v-c)+\tfrac12(v-c)^2 .
+\]
+Case (2) is the case $c=r=0$ of (1), and $\mathcal P(0)=\alpha\log\mathbb Ee^{f(G)}$.
+\end{proof}
+
+\begin{remark}[The Almeida--Thouless number and the criterion]\label{rem:pp:criterion-almeida-thouless}
+Let $\Psi(v)=\sup_{t\ge0}\big(tv-rc-\int_r^t\gamma_r\big)-\alpha\int_c^vg_c$. The function $\gamma_r$ increases to $1$, so the supremum is attained for every $v<1$, and the condition of Theorem~\ref{thm:pp:constant-criterion} is $\Psi\ge0$ on $[0,1)$. The maximizer tends to infinity as $v\to1$. This is not an obstacle, because the theorem uses only paths with $\max q<1$. We have $\Psi(c)=0$. If $r=\alpha\,\mathbb E\,W_{1-c}'(\sqrt cG)^2$, then $\Psi'(c)=0$, and for $c>0$ or even $f$ the condition $\Psi''(c)\ge0$ is $\mathrm{AT}\le1$ for
+\[
+ \mathrm{AT}=\alpha\,\mathbb E\,W_{1-c}''(\sqrt cG)^2\;\mathbb E\big(1-\tanh^2(\sqrt rG)\big)^2 .
+\]
+So the Almeida--Thouless condition is the second-order part of the criterion. The statements on $\Psi$ in this remark are not formalized. The criterion has the form of the known conditions for replica symmetry in the Sherrington--Kirkpatrick model. For $f(x)=\log\cosh(\beta x+b)$ with $b\ne0$, floating-point computations at several values of $(\beta,b)$ show $\Psi\ge0$ at all tested densities with $\mathrm{AT}<1$. This is numerical evidence only.
+\end{remark}
+
+\begin{lemma}[A path with the values $0$ and $1$]\label{lem:pp:frozen-path}
+  \lean{ProbabilityTheory.integral_cosh_rpow_gaussianReal_le,
+        SpinGlasses.stepPathRecursion_zero_top,
+        SpinGlasses.isingFieldFunctional_zero_top_le,
+        SpinGlasses.isingEntropy_zero_one_le,
+        SpinGlasses.perceptronParisiValue_le_div_mul_log_integral_exp_mul}
+  \leanok
+  \uses{def:pp:functionals, thm:pp:weight-comparison}
+Let $f$ be measurable with at most linear growth, $\alpha\ge0$ and $0<m<1$. Then
+\[
+ \mathscr P_f(\alpha)\le\frac\alpha m\log\mathbb E\,e^{mf(G)}+\frac{1-m}m\log2 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $q=0$ on $[0,m)$ and $q=1$ on $[m,1)$. The recursion has one level with the weight $m$, so $V_f(q)=m^{-1}\log\mathbb Ee^{mf(G)}$. It remains to show $S(q)\le\frac{1-m}m\log2$. Let $h$ be a field path and let $b$ be its mean on $[m,1)$. The path with the values $0$ and $b$ has the same integral against $q$ and a field functional that is at least $\ell(h)$. For this path the field functional is $-\frac b2+m^{-1}\log\mathbb E\cosh(\sqrt bG)^m$. Since $(x+y)^m\le x^m+y^m$, we have $\mathbb E\cosh(\sqrt bG)^m\le2^{1-m}e^{m^2b/2}$. So $\ell(h)+\frac12\int hq\le-\frac b2+\frac{mb}2+\frac{1-m}m\log2+\frac{(1-m)b}2=\frac{1-m}m\log2$.
+\end{proof}
+
+\begin{remark}[The Almeida--Thouless condition does not imply a constant minimizer]\label{rem:pp:almeida-thouless-counterexample}
+  \lean{SpinGlasses.perceptronRhat_zero_of_even,
+        SpinGlasses.exists_convex_almeidaThouless_le_and_lt_const}
+  \leanok
+  \uses{lem:pp:frozen-path, thm:pp:even-instability}
+One can ask whether $\mathrm{AT}\le1$ at a solution $(c,r)$ of the replica-symmetric equations implies that $c$ is a minimizer. The answer is no, also for smooth convex even activations with a bounded derivative, and for every bound of $\mathrm{AT}$: \emph{for every $\varepsilon>0$ there are such an $f$ and $\alpha>0$ such that $(c,r)=(0,0)$ solves the replica-symmetric equations, $\mathrm{AT}\le\varepsilon$, and no constant path is a minimizer.} This is an answer to a question in the plan of this project. It does not contradict a published statement that we know.
+
+Let $0<\rho<1$ and $f(x)=\log\big(1-\rho+\rho e^{-\beta^2/2}\cosh(\beta x)\big)$. This function is even and smooth with $|f'|\le\beta$, and it is convex as the logarithm of a mixture of exponentials. Since $f'$ is odd, $(0,0)$ solves the equations. We have $\mathbb Ee^{f(G)}=1$, so $\mathcal P(0)=0$. Moreover $W_1(x)=\log(1-\rho+\rho\cosh(\beta x))$, so $W_1''(0)=\rho\beta^2$ and $\mathrm{AT}=\alpha\rho^2\beta^4$. By Lemma~\ref{lem:pp:frozen-path} with $m=\frac12$,
+\[
+ \mathscr P_f(\alpha)\le2\alpha\log\mathbb Ee^{f(G)/2}+\log2,\qquad \mathbb Ee^{f(G)/2}\le\sqrt{1-\rho}+\sqrt\rho\,e^{-\beta^2/4}\,\mathbb E\cosh(\beta G)^{1/2}\le1-\frac\rho2+2\sqrt\rho\,e^{-\beta^2/8}.
+\]
+Let $\beta^2=8\log(8/\sqrt\rho)$. The last term is $\rho/4$, so $\mathscr P_f(\alpha)\le\log2-\frac{\alpha\rho}2$. For $\alpha=2/\rho$ this is $\log2-1<0=\mathcal P(0)$, while $\mathrm{AT}=2\rho\beta^4=128\,\rho\log^2(8/\sqrt\rho)\to0$ as $\rho\to0$. No constant path $c>0$ is a minimizer, by Theorem~\ref{thm:pp:even-instability}.
+
+So a sufficient condition must contain more than the second order at $c$, as in Theorem~\ref{thm:pp:constant-criterion}. The transition is discontinuous here: a path far from $0$ becomes better while $0$ is still a local minimum.
+\end{remark}
+
 \section{Large deviations of the fields}\label{sec:pp:field-ldp}
 
 Let $x_1,\dots,x_M$ be patterns, let $\sigma$ be uniform on $\{-1,1\}^N$ and independent of the patterns, and let

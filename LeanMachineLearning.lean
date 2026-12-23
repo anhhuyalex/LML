@@ -579,6 +579,7 @@ public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
+public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
@@ -1026,6 +1027,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianContinu
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianConvexConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshRpow
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshStep
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExpGrowth
@@ -1036,6 +1038,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogInte
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExpContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExpGrowth
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExpTangent
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
@@ -1056,6 +1059,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRa
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhLargeMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedAbsMonotone
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GibbsMeanFluctuation
@@ -1420,6 +1424,8 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPe
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GenericModels
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
@@ -1441,6 +1447,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionS
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTerminalVariation
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTiltedMean
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedGaussianRecursion
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.GhirlandaGuerra
@@ -1474,6 +1481,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.Regula
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayLimit
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayStability
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinStability
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AlmeidaThoulessCounterexample
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityBelowFirstMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
@@ -1481,6 +1489,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeFi
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedModel
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
@@ -1499,6 +1508,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnerg
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshSpin
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeInvariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeVariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
@@ -1523,6 +1533,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBoun
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OneSpinCounterexample
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OverlapConcentrationCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OverlapConcentrationLowDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
@@ -1541,6 +1552,8 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomAct
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCriterion
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredPairMoment
