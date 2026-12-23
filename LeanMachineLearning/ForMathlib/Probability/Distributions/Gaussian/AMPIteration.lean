@@ -413,8 +413,8 @@ scoped macro:max "zeroExt " w:term:max : term =>
 
 omit [Fintype ι] in
 theorem zeroExt_apply {K : ℕ} (w : Fin K → EuclideanSpace ℝ ι) (j : Fin K) :
-    zeroExt w j = w j := by
-  exact dite_eq_left j.isLt
+    (if h : (j : ℕ) < K then w ⟨j, h⟩ else 0) = w j :=
+  dite_eq_left j.isLt
 
 /-! ### Measurability -/
 
@@ -495,7 +495,7 @@ omit [Fintype ι] in
 private theorem measurable_zeroExt {P : Type*} [MeasurableSpace P] {K : ℕ}
     {w : P → Fin K → EuclideanSpace ℝ ι} (hw : Measurable w) (j : ℕ) :
     Measurable fun p => zeroExt (w p) j := by
-  beta_reduce
+  dsimp only
   split_ifs
   exacts [(measurable_pi_apply _).comp hw, measurable_const]
 
@@ -698,19 +698,17 @@ theorem exists_ampMemField_representation {P : Type*} [MeasurableSpace P]
       (Fin.val_injective.ne h), fun k => or_iff_not_imp_left.2 norm_ampQuery_of_ne_zero⟩
   obtain ⟨Z, hZm, hZ⟩ := exists_simulation hf hf' hx hQpred
   refine ⟨Z, hZm, fun s g k h0 => ?_, fun s => ?_⟩
-  · have hsum (a : ℕ → EuclideanSpace ℝ ι) : ∑ j ∈ Finset.Iio k, a j = ∑ l ∈ range k, a l := by
+  · have hsum (a : Fin K → EuclideanSpace ℝ ι) (b : ℕ → EuclideanSpace ℝ ι)
+        (hab : ∀ j : Fin K, a j = b j) : ∑ j ∈ Finset.Iio k, a j = ∑ l ∈ range k, b l := by
       rw [← Nat.Iio_eq_range, ← Fin.map_valEmbedding_Iio, sum_map]
-      rfl
+      exact sum_congr rfl fun j _ => hab j
+    set q := fun l => ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l with hq
     have h := hZ s g k
     rw [ite_eq_right h0] at h
-    refine h.trans (congrArg₂ (· + ·) (congrArg (· + _) (congrArg (g k - ·)
-      (hsum fun l => ⟪ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l, g k⟫ •
-        ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l)))
-      ((sum_congr rfl fun j _ => ?_).trans (hsum fun l =>
-        ⟪zeroExt (Z (s, g)) l, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
-          ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) l)))
-    exact congrArg (fun z => ⟪z, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
-      ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) j) (zeroExt_apply (Z (s, g)) j).symm
+    rw [hsum (fun j => ⟪q j, g k⟫ • q j) (fun l => ⟪q l, g k⟫ • q l) fun _ => rfl,
+      hsum (fun j => ⟪Z (s, g) j, q k⟫ • q j) (fun l => ⟪zeroExt (Z (s, g)) l, q k⟫ • q l)
+        fun j => by rw [show zeroExt (Z (s, g)) j = Z (s, g) j from zeroExt_apply _ j]] at h
+    exact h
   · exact map_goeAction_eq (fun k i => (hf k i).comp measurable_prodMk_left)
       (fun k i => (hf' k i).comp measurable_prodMk_left) (x s) (hQpred s) (hQon s)
       (hZm.comp measurable_prodMk_left) (hZ s)

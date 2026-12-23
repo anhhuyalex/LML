@@ -129,18 +129,13 @@ private theorem ampMemField_succ_sub_eq {v : EuclideanSpace ℝ ι}
   have hq : q = gramSchmidtNormed ℝ m := rfl
   have hA : answerAction w k (ampMemHistory lam f f' (answerAction w) v k) =
       (√N)⁻¹ • ∑ j ∈ range (k + 1), ⟪q j, m k⟫ • w j := by
-    have hdim : (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ) = N := by rw [finrank_euclideanSpace]
-    rw [smul_sum]
+    refine Eq.trans ?_ smul_sum.symm
     refine sum_congr rfl fun j hj => ?_
     have hj' : j ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hj)
-    have h1 : gramSchmidtNormed ℝ (ampMemHistory lam f f' (answerAction w) v k) j = q j :=
-      gramSchmidtNormed_congr fun i hi => ite_eq_left (hi.trans hj')
-    have h2 : ampMemHistory lam f f' (answerAction w) v k k = m k := ite_eq_left le_rfl
-    have h3 : (⟪q j, m k⟫ / √(Module.finrank ℝ (EuclideanSpace ℝ ι))) • w j =
-        (√N)⁻¹ • ⟪q j, m k⟫ • w j := by
-      rw [smul_smul, inv_mul_eq_div, hdim]
-    exact (congrArg₂ (fun a b =>
-      (⟪a, b⟫ / √(Module.finrank ℝ (EuclideanSpace ℝ ι))) • w j) h1 h2).trans h3
+    rw [gramSchmidtNormed_congr (f' := m) fun i hi => ite_eq_left (hi.trans hj')]
+    beta_reduce
+    rw [ite_eq_left le_rfl, ← hq, smul_smul, inv_mul_eq_div]
+    simp only [N, m, h, finrank_euclideanSpace]
   have hons : ∑ j : Fin k, b j • m j =
       ∑ i ∈ range k, (∑ j : Fin k, b j * ⟪q i, m j⟫) • q i := sum_smul_eq_sum_gramSchmidtNormed m b
   have hdec := sum_inner_smul_answers (q := q) (g := g) (w := w) (m := m k) (k := k)
@@ -289,7 +284,7 @@ theorem ampQuery_eq_of_recursion {j : ℕ}
         exact gramSchmidtNormed_congr fun a ha => ite_eq_left (ha.trans hin)
       rw [hqi]
       rcases eq_or_ne (ampQuery lam f f' v w i) 0 with h | h
-      · rw [h, inner_zero_left, zero_div, zero_smul, zero_smul]
+      · simp only [h, inner_zero_left, zero_div, zero_smul]
       · rw [hwi i (hin.trans_lt hn) h]
     exact gramSchmidtNormed_congr fun i hi =>
       ampMemDrive_congr fun a ha => hfield a (ha.trans hi)
