@@ -157,8 +157,8 @@ theorem isingEntropy_le_of_tendsto_comp {T' : ℝ} {q p' : ℕ → ℝ → ℝ} 
     rcases hs.2.eq_or_lt with rfl | hs1
     · simp
     have := setIntegral_inter_Ioi_le_of_forall_integral_comp_mul_eq (μ := volume) measurableSet_Ioo
-      (fun _ => measurableSet_Ioi) hp.monotoneOn hρ.monotoneOn hp.integrableOn_Ioo hρ.integrableOn_Ioo hid
-      (s := s) ⟨hs0, hs1⟩
+      (fun _ => measurableSet_Ioi) hp.monotoneOn hρ.monotoneOn hp.integrableOn_Ioo
+      hρ.integrableOn_Ioo hid (s := s) ⟨hs0, hs1⟩
     rwa [Ioo_inter_Ioi, max_eq_right hs0.le] at this
   refine htail.trans (iSup₂_le fun k ζ => iSup₂_le fun g hg => ?_)
   have h1 := tendsto_integral_mul_of_isMonotonePath (fun n => hq (φ n)) hφlim

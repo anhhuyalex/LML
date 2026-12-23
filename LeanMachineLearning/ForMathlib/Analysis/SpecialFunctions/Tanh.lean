@@ -200,11 +200,33 @@ theorem log_cosh_add_tanh_mul_sub_le_log_cosh (x y : ℝ) :
   simp only [hu] at key
   linarith
 
+/-- The absolute value of `tanh`. -/
+theorem abs_tanh (x : ℝ) : |Real.tanh x| = Real.tanh |x| := by
+  rcases le_total 0 x with h | h
+  · rw [abs_of_nonneg h, abs_of_nonneg (tanh_zero ▸ tanh_strictMono.monotone h)]
+  · rw [abs_of_nonpos h, tanh_neg, abs_of_nonpos (tanh_zero ▸ tanh_strictMono.monotone h)]
+
+/-- `|tanh|` is an increasing function of the absolute value. -/
+theorem abs_tanh_le_abs_tanh {x y : ℝ} : |Real.tanh x| ≤ |Real.tanh y| ↔ |x| ≤ |y| := by
+  rw [abs_tanh, abs_tanh, tanh_strictMono.le_iff_le]
+
+/-- `|tanh|` is a strictly increasing function of the absolute value. -/
+theorem abs_tanh_lt_abs_tanh {x y : ℝ} : |Real.tanh x| < |Real.tanh y| ↔ |x| < |y| := by
+  rw [abs_tanh, abs_tanh, tanh_strictMono.lt_iff_lt]
+
+/-- `|tanh² x| ≤ 1`, the form used to dominate `tanh²` in integrals. -/
+theorem abs_tanh_sq_le_one (x : ℝ) : |Real.tanh x ^ 2| ≤ 1 := by
+  rw [abs_of_nonneg (sq_nonneg _)]
+  exact (Real.tanh_sq_lt_one x).le
+
+/-- The derivative of `log cosh` is `tanh`. -/
+theorem deriv_log_cosh : deriv (fun x => Real.log (Real.cosh x)) = Real.tanh :=
+  funext fun x => (hasDerivAt_log_cosh x).deriv
+
 /-- **`log cosh` is convex** (its derivative `tanh` is increasing). -/
 theorem convexOn_log_cosh : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) := by
   refine Monotone.convexOn_univ_of_deriv (fun x => (hasDerivAt_log_cosh x).differentiableAt) ?_
-  rw [show deriv (fun x => Real.log (Real.cosh x)) = Real.tanh from
-    funext fun x => (hasDerivAt_log_cosh x).deriv]
+  rw [deriv_log_cosh]
   exact tanh_strictMono.monotone
 
 /-- `|x| ≤ log (2 cosh x)`. -/

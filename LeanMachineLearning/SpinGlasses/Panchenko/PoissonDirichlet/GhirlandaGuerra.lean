@@ -115,6 +115,14 @@ theorem prefixOverlap_const (a b : ℕ) :
   rw [h, h, Fin.prefixOverlap_cons]
   simp [Fin.prefixOverlap_self]
 
+/-- `prefixOverlap_const` for leaves that are not written as constant functions. -/
+theorem val_prefixOverlap_fin_one (α β : Fin 1 → ℕ) :
+    (Fin.prefixOverlap α β).val = if α = β then 1 else 0 := by
+  have hx : α = fun _ => α 0 := funext fun i => congrArg _ (Subsingleton.elim i 0)
+  have hy : β = fun _ => β 0 := funext fun i => congrArg _ (Subsingleton.elim i 0)
+  rw [hx, hy, prefixOverlap_const]
+  simp [funext_iff]
+
 section RandomMeasure
 
 variable {G : Ω → Measure ℕ} [∀ ω, IsProbabilityMeasure (G ω)] (hGm : Measurable G)

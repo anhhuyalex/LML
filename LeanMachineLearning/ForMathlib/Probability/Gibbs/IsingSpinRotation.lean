@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanSquareEnergyComparison
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
+import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteSpaceParametric
 import TauCeti.MeasureTheory.Measure.Tilted
@@ -31,6 +33,10 @@ the paper removes one after the other.
 
 ## Main results
 
+* `ProbabilityTheory.memLp_two_exp_dotProduct_and_integral_sq_eq`: the second moment of the
+  exponential of a Gaussian linear form is `exp (2 ‖u‖²)`.
+* `ProbabilityTheory.exists_forall_rotation_energy_sub_linear_le`: the comparison of the rotated and
+  the linear energy, for any probability measure on a finite set and any signs.
 * `ProbabilityTheory.exists_forall_ising_spin_rotation_le`: the lower bound for the mean free energy
   and the comparison of the replica averages.
 
@@ -45,6 +51,131 @@ open MeasureTheory Set
 open scoped Matrix
 
 namespace ProbabilityTheory
+
+/-- The exponential of a linear form of a standard Gaussian vector is square integrable, with the
+second moment `exp (2 ‖u‖²)`. -/
+theorem memLp_two_exp_dotProduct_and_integral_sq_eq {ι : Type*} [Fintype ι] (u : ι → ℝ) :
+    MemLp (fun t => Real.exp (u ⬝ᵥ t)) 2 (Measure.pi fun _ : ι => gaussianReal 0 1) ∧
+      ∫ t, Real.exp (u ⬝ᵥ t) ^ 2 ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+        Real.exp (2 * (u ⬝ᵥ u)) := by
+  have h (t : ι → ℝ) : Real.exp (u ⬝ᵥ t) ^ 2 = Real.exp (((2 : ℝ) • u) ⬝ᵥ t) := by
+    rw [← Real.exp_nsmul, smul_dotProduct, nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat]
+  refine ⟨(memLp_two_iff_integrable_sq (by fun_prop)).2 ?_, ?_⟩
+  · simpa only [h] using integrable_exp_dotProduct_gaussianReal ((2 : ℝ) • u)
+  · simp only [h]
+    refine (integral_exp_sum_mul_gaussianReal ((2 : ℝ) • u)).trans (congrArg Real.exp ?_)
+    rw [dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun a _ => by simp only [Pi.smul_apply, smul_eq_mul]; ring
+
+/-- **A small rotation and its linear approximation in mean square.** Let `G` be a probability
+measure on a finite set, with fields `b x` and signs `z x`. Let `A` be the energy of the rotated
+fields minus `c / 2`, and let `B` be the linear energy `z * w * ∑ a, f' (b a) * t a`. The second
+moments of `exp A` and `exp B` are bounded, and `A - B` is small in mean square. The constants
+depend only on `f` and on the bound `r` for `card ι * θ ^ 2`, `card ι * w ^ 2` and `|c|`. -/
+theorem exists_forall_rotation_energy_sub_linear_le {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
+    (hfc : HasCompactSupport f) (r : ℝ) : ∃ C K, 0 ≤ C ∧ 0 ≤ K ∧
+      ∀ (X ι : Type*) [Finite X] [MeasurableSpace X] [MeasurableSingletonClass X] [Fintype ι]
+        (G : Measure X) [IsProbabilityMeasure G] (b : X → ι → ℝ) (z : X → ℝ), (∀ x, z x ^ 2 = 1) →
+      ∀ θ ∈ Icc (0 : ℝ) 1, ∀ w c : ℝ,
+      Fintype.card ι * θ ^ 2 ≤ r → Fintype.card ι * w ^ 2 ≤ r → |c| ≤ r →
+      ∀ A B : X → (ι → ℝ) → ℝ,
+        (∀ x t, A x t = ∑ a, (f (Real.cos θ * b x a + Real.sin θ * (z x * t a)) - f (b x a)) -
+          c / 2) → (∀ x t, B x t = z x * (w * ((fun a => deriv f (b x a)) ⬝ᵥ t))) →
+      (MemLp (fun p : X × (ι → ℝ) => A p.1 p.2 - B p.1 p.2) 2
+          (G.prod (Measure.pi fun _ => gaussianReal 0 1)) ∧
+        ∫ p : X × (ι → ℝ), (A p.1 p.2 - B p.1 p.2) ^ 2
+          ∂(G.prod (Measure.pi fun _ => gaussianReal 0 1)) ≤
+          C * (Fintype.card ι * θ ^ 4 + Fintype.card ι ^ 2 * θ ^ 6 +
+            Fintype.card ι * (θ - w) ^ 2) +
+          ∫ x, (θ ^ 2 * ∑ a, (deriv (deriv f) (b x a) - b x a * deriv f (b x a)) - c) ^ 2 ∂G) ∧
+      (MemLp (fun p : X × (ι → ℝ) => Real.exp (A p.1 p.2)) 2
+          (G.prod (Measure.pi fun _ => gaussianReal 0 1)) ∧
+        ∫ p : X × (ι → ℝ), Real.exp (A p.1 p.2) ^ 2
+          ∂(G.prod (Measure.pi fun _ => gaussianReal 0 1)) ≤ K ^ 2) ∧
+      (MemLp (fun p : X × (ι → ℝ) => Real.exp (B p.1 p.2)) 2
+          (G.prod (Measure.pi fun _ => gaussianReal 0 1)) ∧
+        ∫ p : X × (ι → ℝ), Real.exp (B p.1 p.2) ^ 2
+          ∂(G.prod (Measure.pi fun _ => gaussianReal 0 1)) ≤ K ^ 2) := by
+  have hf1 : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_exp_sum_rotation_sub_le hf hfc 2
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_forall_integral_sq_sum_rotation_sub_le hf hfc
+  obtain ⟨M, hM⟩ := hfc.exists_bound_of_continuous hf.continuous
+  obtain ⟨D, hD⟩ := hfc.deriv.exists_bound_of_continuous hf1
+  simp only [Real.norm_eq_abs] at hM hD
+  set K := Real.exp ((C₁ * r + r + 4 * (r * D ^ 2)) / 2) with hK
+  refine ⟨C₂, K, hC₂, (Real.exp_pos _).le, fun X ι _ _ _ _ G _ b z hz θ hθ w c hθr hwr hcr A B hA'
+    hB' => ?_⟩
+  have hr0 : 0 ≤ r := (abs_nonneg _).trans hcr
+  set γ := Measure.pi fun _ : ι => gaussianReal 0 1 with hγ
+  have hAc (x) : Continuous (A x) := by
+    rw [funext (hA' x)]
+    have := hf.continuous
+    fun_prop
+  have hAb (x t) : A x t ≤ Fintype.card ι * (M + M) - c / 2 := by
+    rw [hA']
+    refine sub_le_sub_right ((le_abs_self _).trans ((Finset.abs_sum_le_sum_abs _ _).trans
+      ((Finset.sum_le_card_nsmul _ _ (M + M) fun a _ =>
+        (abs_sub _ _).trans (add_le_add (hM _) (hM _))).trans_eq (by simp; ring)))) _
+  have hAB (x t) : A x t - B x t =
+      ∑ a, (f (Real.cos θ * b x a + Real.sin θ * (z x * t a)) - f (b x a)) -
+        (z x * (w * ((fun a => deriv f (b x a)) ⬝ᵥ t)) + c / 2) := by
+    rw [hA', hB']; ring
+  have hKsq : K ^ 2 = Real.exp (C₁ * r + r + 4 * (r * D ^ 2)) := by
+    rw [hK, ← Real.exp_nsmul]; congr 1; simp; ring
+  have hGle {g : X → ℝ} {k : ℝ} (hg : ∀ x, g x ≤ k) : ∫ x, g x ∂G ≤ k :=
+    (integral_mono .of_finite (integrable_const k) hg).trans_eq (by simp)
+  have hrD : 0 ≤ r * D ^ 2 := by positivity
+  refine ⟨?_, ?_, ?_⟩
+  · have hd := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
+      (F := fun x t => A x t - B x t) fun x => by
+        simp only [hAB]; exact (h₂ θ hθ ι (b x) (z x) w c (hz x)).1
+    refine ⟨hd, ?_⟩
+    rw [integral_prod _ hd.integrable_sq]
+    have h3 := integral_mono (μ := G) (f := fun x => ∫ t, (A x t - B x t) ^ 2 ∂γ) .of_finite
+      .of_finite fun x => by simp only [hAB]; exact (h₂ θ hθ ι (b x) (z x) w c (hz x)).2
+    rwa [integral_add (integrable_const _) .of_finite, integral_const, probReal_univ,
+      one_smul] at h3
+  · have hA := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
+      (F := fun x t => Real.exp (A x t)) fun x =>
+        .of_bound (hAc x).measurable.exp.aestronglyMeasurable
+          (Real.exp (Fintype.card ι * (M + M) - c / 2)) (ae_of_all _ fun t => by
+            rw [Real.norm_eq_abs, Real.abs_exp]
+            exact Real.exp_le_exp.2 (hAb x t))
+    refine ⟨hA, ?_⟩
+    rw [integral_prod _ hA.integrable_sq, hKsq]
+    refine hGle fun x => ?_
+    have e (t : ι → ℝ) : Real.exp (A x t) ^ 2 = Real.exp (2 * ∑ a, (f (Real.cos θ * b x a +
+        Real.sin θ * (z x * t a)) - f (b x a))) * Real.exp (-c) := by
+      rw [hA', ← Real.exp_nsmul, ← Real.exp_add]; congr 1; simp; ring
+    simp only [e]
+    rw [integral_mul_const]
+    refine (mul_le_mul_of_nonneg_right (h₁ θ hθ ι (b x) _ (hz x)) (Real.exp_pos _).le).trans ?_
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.2 ?_
+    have := mul_le_mul_of_nonneg_left hθr hC₁
+    linarith [neg_abs_le c]
+  · have hBu (x : X) (t : ι → ℝ) :
+        B x t = ((z x * w) • fun a => deriv f (b x a)) ⬝ᵥ t := by
+      rw [hB', smul_dotProduct, smul_eq_mul, mul_assoc]
+    have hBe (x : X) := memLp_two_exp_dotProduct_and_integral_sq_eq
+      ((z x * w) • fun a => deriv f (b x a))
+    have hB := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
+      (F := fun x t => Real.exp (B x t)) fun x => by simp only [hBu]; exact (hBe x).1
+    refine ⟨hB, ?_⟩
+    rw [integral_prod _ hB.integrable_sq, hKsq]
+    refine hGle fun x => ?_
+    simp only [hBu]
+    refine (hBe x).2.trans_le (Real.exp_le_exp.2 ?_)
+    have h1 : ((z x * w) • fun a => deriv f (b x a)) ⬝ᵥ ((z x * w) • fun a => deriv f (b x a)) ≤
+        Fintype.card ι * (w ^ 2 * D ^ 2) := by
+      refine (Finset.sum_le_card_nsmul _ _ (w ^ 2 * D ^ 2) fun a _ => ?_).trans_eq (by simp)
+      have := sq_le_sq' (abs_le.1 (hD (b x a))).1 (abs_le.1 (hD (b x a))).2
+      calc _ = w ^ 2 * deriv f (b x a) ^ 2 * z x ^ 2 := by
+            simp only [Pi.smul_apply, smul_eq_mul]; ring
+        _ ≤ _ := by rw [hz, mul_one]; gcongr
+    have h2 := mul_le_mul_of_nonneg_right hwr (sq_nonneg D)
+    have h3 := mul_nonneg hC₁ hr0
+    linarith
 
 /-- **An added Ising spin that rotates the fields by a small angle** has, up to an error `C ε`, the
 effect of the linear energy `z * w * ∑ a, f' (b σ a) * t a + c / 2`. The first part bounds the mean
@@ -74,14 +205,10 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
               ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤
                 A * (Fintype.card R * (4 * (C * ε))) := by
   have hf1 : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_exp_sum_rotation_sub_le hf hfc 2
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_forall_integral_sq_sum_rotation_sub_le hf hfc
+  obtain ⟨C, K, hC, hK0, h₀⟩ := exists_forall_rotation_energy_sub_linear_le hf hfc r
   obtain ⟨M, hM⟩ := hfc.exists_bound_of_continuous hf.continuous
-  obtain ⟨D, hD⟩ := hfc.deriv.exists_bound_of_continuous hf1
-  simp only [Real.norm_eq_abs] at hM hD
-  set K := Real.exp ((C₁ * r + r + 4 * (r * D ^ 2)) / 2) with hK
-  refine ⟨C₂ + K, by positivity, fun S ι _ _ _ _ _ H b θ hθ w c hθr hwr hcr ε hε h => ?_⟩
-  have hr0 : 0 ≤ r := (abs_nonneg _).trans hcr
+  simp only [Real.norm_eq_abs] at hM
+  refine ⟨C + K, by positivity, fun S ι _ _ _ _ _ H b θ hθ w c hθr hwr hcr ε hε h => ?_⟩
   set γ := Measure.pi fun _ : ι => gaussianReal 0 1 with hγ
   set G := Measure.count.tilted fun x : S × ℤˣ => H x.1 with hG
   have hGp : IsProbabilityMeasure G := isProbabilityMeasure_tilted .of_finite
@@ -100,87 +227,21 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
     refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _ (M + M)
       fun a _ => (abs_sub _ _).trans (add_le_add (hM _) (hM _))).trans_eq (by simp; ring))
   have hBc (x) : Continuous (B x) := by fun_prop
-  -- the three second moments
-  have hd := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
-    (F := fun x t => A x t - B x t) (fun x => by
-      refine (h₂ θ hθ ι (b x.1) ((x.2 : ℤ) : ℝ) w c (hz x.2)).1.ae_eq (ae_of_all _ fun t => ?_)
-      simp only [A, A₀, B, v]; ring)
-  have hA := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
-    (F := fun x t => Real.exp (A x t)) (fun x =>
-      .of_bound (((hA₀c x).sub continuous_const).measurable.exp).aestronglyMeasurable
-        (Real.exp (Fintype.card ι * (M + M) + |c / 2|)) (ae_of_all _ fun t => by
-          rw [Real.norm_eq_abs, Real.abs_exp]
-          exact Real.exp_le_exp.2 ((le_abs_self _).trans ((abs_sub _ _).trans
-            (add_le_add_left (hA₀b x t) _)))))
-  have hBe (x) := integrable_and_integral_exp_sum_mul_sq_add_mul_pi_gaussianReal_le (ι := ι)
-    (t := fun _ => 0) (fun _ => le_rfl) (fun _ => by norm_num)
-    (fun a => 2 * (((x : S × ℤˣ).2 : ℤ) : ℝ) * w * v x.1 a)
-  have hBsq (x : S × ℤˣ) (t : ι → ℝ) : Real.exp (B x t) ^ 2 =
-      Real.exp (∑ a, (0 * t a ^ 2 + 2 * ((x.2 : ℤ) : ℝ) * w * v x.1 a * t a)) := by
-    rw [← Real.exp_nsmul]
-    congr 1
-    simp only [B, dotProduct, Finset.mul_sum, nsmul_eq_mul]
-    exact Finset.sum_congr rfl fun a _ => by push_cast; ring
-  have hB := memLp_prod_of_forall_section (G := G) (γ := γ) (p := 2)
-    (F := fun x t => Real.exp (B x t)) (fun x => by
-      refine (memLp_two_iff_integrable_sq (hBc x).measurable.exp.aestronglyMeasurable).2 ?_
-      simp only [hBsq]
-      exact (hBe x).1)
-  have hKsq : K ^ 2 = Real.exp (C₁ * r + r + 4 * (r * D ^ 2)) := by
-    rw [hK, ← Real.exp_nsmul]; congr 1; simp; ring
-  have hAK : ∫ p : (S × ℤˣ) × (ι → ℝ), Real.exp (A p.1 p.2) ^ 2 ∂G.prod γ ≤ K ^ 2 := by
-    rw [integral_prod _ hA.integrable_sq, hKsq]
-    refine (integral_mono .of_finite (integrable_const (Real.exp (C₁ * r + r + 4 * (r * D ^ 2))))
-      fun x => ?_).trans_eq (by simp)
-    have e (t : ι → ℝ) : Real.exp (A x t) ^ 2 = Real.exp (2 * A₀ x t) * Real.exp (-c) := by
-      rw [← Real.exp_nsmul, ← Real.exp_add]; congr 1; simp [A]; ring
-    simp only [e]
-    rw [integral_mul_const]
-    calc _ ≤ Real.exp (C₁ * Fintype.card ι * θ ^ 2) * Real.exp (-c) :=
-          mul_le_mul_of_nonneg_right (h₁ θ hθ ι (b x.1) _ (hz x.2)) (Real.exp_pos _).le
-      _ ≤ _ := by
-          rw [← Real.exp_add]
-          refine Real.exp_le_exp.2 ?_
-          have := mul_le_mul_of_nonneg_left hθr hC₁
-          have : 0 ≤ r * D ^ 2 := by positivity
-          linarith [neg_abs_le c]
-  have hBK : ∫ p : (S × ℤˣ) × (ι → ℝ), Real.exp (B p.1 p.2) ^ 2 ∂G.prod γ ≤ K ^ 2 := by
-    rw [integral_prod _ hB.integrable_sq, hKsq]
-    refine (integral_mono .of_finite (integrable_const (Real.exp (C₁ * r + r + 4 * (r * D ^ 2))))
-      fun x => ?_).trans_eq (by simp)
-    simp only [hBsq]
-    refine (hBe x).2.trans (Real.exp_le_exp.2 ?_)
-    have h1 : ∑ a, (2 * 0 + (2 * ((x.2 : ℤ) : ℝ) * w * v x.1 a) ^ 2) ≤
-        Fintype.card ι * (4 * w ^ 2 * D ^ 2) := by
-      refine (Finset.sum_le_card_nsmul _ _ (4 * w ^ 2 * D ^ 2) fun a _ => ?_).trans_eq (by simp)
-      have := sq_le_sq' (abs_le.1 (hD (b x.1 a))).1 (abs_le.1 (hD (b x.1 a))).2
-      calc _ = 4 * w ^ 2 * deriv f (b x.1 a) ^ 2 * ((x.2 : ℤ) : ℝ) ^ 2 := by simp only [v]; ring
-        _ ≤ _ := by rw [hz, mul_one]; gcongr
-    have h2 := mul_le_mul_of_nonneg_right hwr (sq_nonneg D)
-    have h3 := mul_nonneg hC₁ hr0
-    linarith
-  have hfst (g : S → ℝ) : ∫ x : S × ℤˣ, g x.1 ∂G = ∫ σ, g σ ∂Measure.count.tilted H := by
-    simp only [hG, integral_count_tilted_prod_units, add_self_div_two]
-  have hdε : ∫ p : (S × ℤˣ) × (ι → ℝ), (A p.1 p.2 - B p.1 p.2) ^ 2 ∂G.prod γ ≤ ε ^ 2 := by
-    rw [integral_prod _ hd.integrable_sq]
-    set Q := Fintype.card ι * θ ^ 4 + Fintype.card ι ^ 2 * θ ^ 6 + Fintype.card ι * (θ - w) ^ 2
-    have hQ : 0 ≤ Q := by positivity
-    refine (integral_mono .of_finite .of_finite fun x => ?_).trans ((hfst fun σ => C₂ * Q +
-      (θ ^ 2 * ∑ a, (deriv (deriv f) (b σ a) - b σ a * deriv f (b σ a)) - c) ^ 2).le.trans ?_)
-    · refine le_trans (le_of_eq ?_) (h₂ θ hθ ι (b x.1) ((x.2 : ℤ) : ℝ) w c (hz x.2)).2
-      refine integral_congr_ae (ae_of_all _ fun t => ?_)
-      simp only [A, A₀, B, v]; ring
-    · have : IsProbabilityMeasure (Measure.count.tilted H) := isProbabilityMeasure_tilted .of_finite
-      rw [integral_add .of_finite .of_finite, integral_const, probReal_univ, one_smul]
-      refine le_trans ?_ h
-      gcongr
-      linarith [Real.exp_pos ((C₁ * r + r + 4 * (r * D ^ 2)) / 2)]
+  obtain ⟨⟨hd, hdε⟩, ⟨hA, hAK⟩, hB, hBK⟩ := h₀ (S × ℤˣ) ι G (fun x => b x.1)
+    (fun x => ((x.2 : ℤ) : ℝ)) (fun x => hz x.2) θ hθ w c hθr hwr hcr A B (fun x t => rfl)
+      fun x t => rfl
+  replace hdε := hdε.trans (le_trans (by
+    rw [show G = Measure.count.tilted fun x : S × ℤˣ => H x.1 from rfl,
+      integral_count_tilted_prod_units]
+    simp only [add_self_div_two]
+    gcongr
+    linarith) h)
   have hcosh (t : ι → ℝ) : ∫ x, Real.exp (B x t) ∂G =
       ∫ σ, Real.cosh (w * (v σ ⬝ᵥ t)) ∂Measure.count.tilted H := by
     rw [hG, integral_count_tilted_prod_units]
     simp [B, Real.cosh_eq]
-  have hKC : K ≤ C₂ + K := by linarith
-  have hKε : 1⁻¹ * (K * ε) ≤ (C₂ + K) * ε := by
+  have hKC : K ≤ C + K := by linarith
+  have hKε : 1⁻¹ * (K * ε) ≤ (C + K) * ε := by
     rw [inv_one, one_mul]
     exact mul_le_mul_of_nonneg_right hKC hε
   have hP : IsProbabilityMeasure (Measure.count.tilted H) := isProbabilityMeasure_tilted .of_finite
@@ -193,22 +254,11 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
     simp only [A, sub_eq_add_neg, Real.exp_add]
     rw [integral_mul_const, Real.log_mul (integral_exp_pos .of_finite).ne' (Real.exp_pos _).ne',
       Real.log_exp]
-  have hiA₀ : Integrable (fun t => Real.log (∫ x, Real.exp (A₀ x t) ∂G)) γ := by
-    refine .of_bound (Measurable.aestronglyMeasurable ?_) (Fintype.card ι * (M + M))
-      (ae_of_all _ fun t => ?_)
-    · exact ((measurable_from_prod_countable_right (f := Function.uncurry fun x t =>
-        Real.exp (A₀ x t)) fun x => (hA₀c x).measurable.exp).stronglyMeasurable.integral_prod_left
-          ).measurable.log
-    · have hZ : 0 < ∫ x, Real.exp (A₀ x t) ∂G := integral_exp_pos .of_finite
-      rw [Real.norm_eq_abs, abs_le, Real.le_log_iff_exp_le hZ, Real.log_le_iff_le_exp hZ]
-      constructor
-      · exact (by simp : _ = ∫ _, Real.exp (-(Fintype.card ι * (M + M))) ∂G).le.trans
-          (integral_mono .of_finite .of_finite fun x => Real.exp_le_exp.2 (abs_le.1 (hA₀b x t)).1)
-      · exact (integral_mono .of_finite .of_finite fun x =>
-          Real.exp_le_exp.2 (abs_le.1 (hA₀b x t)).2).trans_eq
-            (by simp : ∫ _, Real.exp (Fintype.card ι * (M + M)) ∂G = _)
+  have hiA₀ : Integrable (fun t => Real.log (∫ x, Real.exp (A₀ x t) ∂G)) γ :=
+    integrable_log_integral_exp_of_abs_le (E := fun t x => A₀ x t)
+      (measurable_from_prod_countable_left fun x => (hA₀c x).measurable) fun t x => hA₀b x t
   constructor
-  · have key := integral_log_integral_exp_sub_le_of_integral_sq_le (Real.exp_pos _).le hε one_pos
+  · have key := integral_log_integral_exp_sub_le_of_integral_sq_le hK0 hε one_pos
       hd hA hB hdε hBK (ae_of_all _ hB1) ?_
     · refine le_trans (le_of_eq ?_) (key.trans hKε)
       simp only [hZA, hcosh]
@@ -226,7 +276,7 @@ theorem exists_forall_ising_spin_rotation_le {f : ℝ → ℝ} (hf : ContDiff �
         Measure.count.tilted fun x : S × ℤˣ => H x.1 + B x t := by
       rw [hG, tilted_tilted .of_finite]; rfl
     have key := abs_integral_integral_pi_tilted_sub_le_of_integral_sq_le (ι := R) (F := F)
-      (Real.exp_pos _).le hε one_pos hd hA hB hdε hAK hBK (ae_of_all _ hB1)
+      hK0 hε one_pos hd hA hB hdε hAK hBK (ae_of_all _ hB1)
       (Measurable.of_discrete.aestronglyMeasurable) hF ?_ ?_
     · have ha : 0 ≤ a := (abs_nonneg _).trans (hF fun _ => Classical.arbitrary _)
       simp only [e1, e2] at key

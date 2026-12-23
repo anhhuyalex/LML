@@ -19,9 +19,9 @@ public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 For a finite measure `ν` on `ℝ`, the Stieltjes transform `S ν z = ∫ (x - z)⁻¹ dν(x)` is
 `MeasureTheory.resolventTransform ν z` (Mathlib).  On the line `z = l + i ε` its imaginary part is
 the density of the smoothing of `ν` by the Cauchy kernel of width `ε`:
-`π⁻¹ Im S ν (l + i ε) = ∫ cauchyPDFReal l ε x dν(x)` (`im_resolventTransform_ofReal_add_mul_I`).  As `ε → 0` these
-smoothings converge weakly to `ν` (`tendsto_integral_mul_integral_cauchyPDFReal`, the inversion
-formula `ν = π⁻¹ lim Im S ν (· + i ε)` of random matrix theory).  For `ν = δ_{x₀}` this is
+`π⁻¹ Im S ν (l + i ε) = ∫ cauchyPDFReal l ε x dν(x)` (`im_resolventTransform_ofReal_add_mul_I`).  As
+`ε → 0` these smoothings converge weakly to `ν` (`tendsto_integral_mul_integral_cauchyPDFReal`, the
+inversion formula `ν = π⁻¹ lim Im S ν (· + i ε)` of random matrix theory).  For `ν = δ_{x₀}` this is
 **Sokhotsky's formula** `δ(x - x₀) = -π⁻¹ lim Im (x - x₀ + i ε)⁻¹` as distributions
 (`tendsto_integral_mul_neg_im_inv`).  Krzakala--Zdeborová, Section 3.1.
 
@@ -75,7 +75,8 @@ theorem resolventTransform_add_measure (μ ν : Measure ℝ) [IsFiniteMeasure μ
 
 /-- **The imaginary part of the Stieltjes transform is a Cauchy smoothing.** For a finite measure
 `ν` on `ℝ` and `ε ≠ 0`, `Im S ν (l + i ε) = π ∫ cauchyPDFReal l ε x dν(x)`. -/
-theorem im_resolventTransform_ofReal_add_mul_I {ν : Measure ℝ} [IsFiniteMeasure ν] (l : ℝ) {ε : ℝ≥0} (hε : ε ≠ 0) :
+theorem im_resolventTransform_ofReal_add_mul_I {ν : Measure ℝ} [IsFiniteMeasure ν] (l : ℝ)
+    {ε : ℝ≥0} (hε : ε ≠ 0) :
     (resolventTransform (A := ℂ) ν ((l : ℂ) + ε * I)).im =
       Real.pi * ∫ x, cauchyPDFReal l ε x ∂ν := by
   have hz : ((l : ℂ) + ε * I).im ≠ 0 := by simpa using NNReal.coe_ne_zero.2 hε

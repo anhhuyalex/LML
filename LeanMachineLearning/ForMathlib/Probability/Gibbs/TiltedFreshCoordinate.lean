@@ -57,7 +57,8 @@ theorem integral_pi_tilted_comp_eval_le_exp_mul {Ξ κ : Type*} [MeasurableSpace
     have : ∀ i, (if i ∈ J then e i else fun _ => (0 : ℝ)) (ξ i) =
         if i ∈ J then e i (ξ i) else 0 := fun i => by split_ifs <;> rfl
     simp only [this, Finset.sum_ite_mem, Finset.univ_inter]
-  rw [hsum, ← Measure.pi_tilted_eq_tilted_sum (fun _ : κ => ν) (fun i => if i ∈ J then e i else fun _ => 0)]
+  rw [hsum, ← Measure.pi_tilted_eq_tilted_sum (fun _ : κ => ν)
+    (fun i => if i ∈ J then e i else fun _ => 0)]
   have hbound : ∀ i, ∀ ξ, |(if i ∈ J then e i else fun _ => 0) ξ| ≤ |B| := by
     intro i ξ
     by_cases hi : i ∈ J

@@ -16,8 +16,8 @@ space, from the elementary bound `log x ≤ x / c + log c - 1`, which integrates
 bound `𝔼 log f ≤ log c + 𝔼 f / c - 1` for every `c > 0`
 (`integral_log_le_log_add_integral_div_sub_one`).
 
-It gives **Gibbs' inequality** for densities (`integral_log_le_integral_log_withDensity`): the expected
-log-likelihood under `h ν` is largest for the true density `h`.
+It gives **Gibbs' inequality** for densities (`integral_log_le_integral_log_withDensity`): the
+expected log-likelihood under `h ν` is largest for the true density `h`.
 -/
 
 @[expose] public section
@@ -83,8 +83,8 @@ theorem integral_log_le_log_integral {Ω' : Type*} {m : MeasurableSpace Ω'} {P 
     ∫ ω, Real.log (f ω) ∂P ≤ Real.log (∫ ω, f ω ∂P) :=
   integral_log_le_log_integral_of_ae_pos (ae_of_all _ hpos) hf hlog
 
-/-- **Gibbs' inequality for densities.** Let `h` be the density of a probability measure with respect
-to `ν`, and let `g > 0` have `∫ g ∂ν ≤ 1`. If the data are drawn from `h ν`, the expected
+/-- **Gibbs' inequality for densities.** Let `h` be the density of a probability measure with
+respect to `ν`, and let `g > 0` have `∫ g ∂ν ≤ 1`. If the data are drawn from `h ν`, the expected
 log-likelihood of `g` is at most the one of `h`. -/
 theorem integral_log_le_integral_log_withDensity {Y : Type*} {m : MeasurableSpace Y}
     {ν : Measure Y} {g h : Y → ℝ} (hhm : AEMeasurable h ν) (hg : ∀ᵐ y ∂ν, 0 < g y)

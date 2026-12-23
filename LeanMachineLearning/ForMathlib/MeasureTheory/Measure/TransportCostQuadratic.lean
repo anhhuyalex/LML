@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import Mathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 
 /-!
 # The quadratic transport cost
@@ -396,13 +397,9 @@ theorem transportCost_edist_sq_map_min_le (θ : Measure ℝ) {b : ℝ} (hb : 0 <
   rw [← div_eq_mul_inv, ← ENNReal.ofReal_div_of_pos (by positivity), id, edist_dist,
     Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
   refine ENNReal.ofReal_le_ofReal ?_
-  rcases le_or_gt x b with hx | hx
-  · rw [min_eq_left hx, sub_self, sq, mul_zero]; positivity
-  · rw [min_eq_right hx.le, le_div_iff₀ (by positivity)]
-    have h₁ : (x - b) ^ 2 ≤ x ^ 2 := pow_le_pow_left₀ (by linarith) (by linarith) 2
-    have h₂ : b ^ 2 ≤ x ^ 2 := pow_le_pow_left₀ hb.le hx.le 2
-    calc (x - b) ^ 2 * b ^ 2 ≤ x ^ 2 * x ^ 2 := mul_le_mul h₁ h₂ (sq_nonneg _) (sq_nonneg _)
-      _ = x ^ 4 := by ring
+  calc (x - min x b) ^ 2 = |min x b - x| ^ 2 := by rw [sq_abs]; ring
+    _ ≤ (x ^ 2 / b) ^ 2 := by gcongr; exact abs_min_sub_le_sq_div x hb
+    _ = x ^ 4 / b ^ 2 := by ring
 
 /-- The second moment of an empirical measure about `a` is the average square
 `(card ι)⁻¹ ∑ (w i - a)²`. -/

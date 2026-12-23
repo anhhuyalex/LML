@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPertu
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 
 /-!
@@ -29,6 +30,8 @@ the `L¹` distance.
 * `MeasureTheory.abs_inv_pow_mul_integral_pi_le`: normalized averages of a bounded function are
   bounded.
 * `MeasureTheory.abs_inv_pow_mul_integral_pi_sub_le`: the comparison of two integrable weights.
+* `MeasureTheory.abs_inv_pow_mul_integral_pi_min_sub_le`: the comparison of a square-integrable
+  weight with its truncation.
 -/
 
 @[expose] public section
@@ -159,5 +162,37 @@ theorem abs_inv_pow_mul_integral_pi_sub_le {X ι : Type*} [MeasurableSpace X] [F
     exact mul_le_mul_of_nonneg_left (hd.trans (mul_le_mul_of_nonneg_left
       (integral_abs_div_integral_sub_div_integral_le_div hW hW' hW0 hpos hpos')
       (Nat.cast_nonneg _))) hA0
+
+/-- **Normalized replica averages change little when the weight is truncated.** Let `W ≥ c > 0` be a
+square-integrable weight and let `|F| ≤ A` be an observable of `|ι|` replicas. The normalized
+replica averages of `F` for the weights `min W k` and `W` differ by at most
+`2 |ι| A ∫ W² / (c k)`. -/
+theorem abs_inv_pow_mul_integral_pi_min_sub_le {X ι : Type*} [MeasurableSpace X] [Fintype ι]
+    {ρ : Measure X} [IsProbabilityMeasure ρ] {W : X → ℝ} (hW : MemLp W 2 ρ) {c k : ℝ} (hc : 0 < c)
+    (hk : c ≤ k) (hcW : ∀ x, c ≤ W x) {F : (ι → X) → ℝ}
+    (hF : AEStronglyMeasurable F (Measure.pi fun _ : ι => ρ)) {A : ℝ} (hA : ∀ τ, |F τ| ≤ A) :
+    |(∫ x, min (W x) k ∂ρ)⁻¹ ^ Fintype.card ι *
+        ∫ τ, F τ * ∏ i, min (W (τ i)) k ∂(Measure.pi fun _ : ι => ρ) -
+      (∫ x, W x ∂ρ)⁻¹ ^ Fintype.card ι * ∫ τ, F τ * ∏ i, W (τ i) ∂(Measure.pi fun _ : ι => ρ)| ≤
+      A * (Fintype.card ι * (2 / c)) / k * ∫ x, W x ^ 2 ∂ρ := by
+  have hk0 := hc.trans_le hk
+  have hWi : Integrable W ρ := hW.integrable one_le_two
+  have hmi : Integrable (fun x => min (W x) k) ρ := hWi.inf (integrable_const k)
+  have hcm (x : X) : c ≤ min (W x) k := le_min (hcW x) hk
+  have hpos {w : X → ℝ} (hw : Integrable w ρ) (h : ∀ x, c ≤ w x) : c ≤ ∫ x, w x ∂ρ := by
+    simpa using integral_mono (integrable_const c) hw h
+  have hA0 : 0 ≤ A := by
+    obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure ρ
+    exact (abs_nonneg _).trans (hA fun _ => x)
+  have h1 : ∫ x, |min (W x) k - W x| ∂ρ ≤ (∫ x, W x ^ 2 ∂ρ) / k := by
+    rw [← integral_div]
+    exact integral_mono (hmi.sub hWi).abs (hW.integrable_sq.div_const _) fun x =>
+      abs_min_sub_le_sq_div _ hk0
+  have h2 := hpos hWi hcW
+  have h3 : 0 ≤ ∫ x, |min (W x) k - W x| ∂ρ := integral_nonneg fun _ => abs_nonneg _
+  refine (abs_inv_pow_mul_integral_pi_sub_le hmi hWi (fun x => hc.le.trans (hcm x))
+    (fun x => hc.le.trans (hcW x)) (hc.trans_le (hpos hmi hcm)) (hc.trans_le h2) hF hA).trans ?_
+  calc _ ≤ A * (Fintype.card ι * (2 * ((∫ x, W x ^ 2 ∂ρ) / k) / c)) := by gcongr
+    _ = _ := by ring
 
 end MeasureTheory

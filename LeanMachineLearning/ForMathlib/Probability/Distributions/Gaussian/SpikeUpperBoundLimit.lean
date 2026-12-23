@@ -318,7 +318,7 @@ private theorem integrable_integral_separableLogZ_spike_clamp {ι : Type*} [Fint
         ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1))
       (Measure.pi fun _ : ι => μ) := by
   exact integrable_integral_separableLogZ (measurable_spikeFeature (measurable_clamp_coord R))
-    (abs_spikeFeature_le (fun x i => abs_clamp_le hR _) hR) _
+    (abs_spikeFeature_le (fun x i => abs_max_neg_min_left_le hR _) hR) _
     (abs_spikeStrength_zero_pi_div_two_le lam)
 
 /-- **Pointwise bound at a fixed hidden signal.** At a hidden signal `x₀ ∈ [-R, R]^N` and for a
@@ -345,7 +345,7 @@ private theorem integral_separableLogZ_spike_clamp_le_log_sum_exp {ι : Type*} [
           (∑ _k : SymPairs ι ⊕ ι, (√(lam / Fintype.card ι) * (R * R + R)) ^ 2) * t) := by
   set v : (ι → ℝ) → ι → ℝ := fun x i => max (-R) (min R (x i))
   have hvm : ∀ i, Measurable fun x : ι → ℝ => v x i := measurable_clamp_coord R
-  have hvb : ∀ x i, |v x i| ≤ R := fun x i => abs_clamp_le hR _
+  have hvb : ∀ x i, |v x i| ≤ R := fun x i => abs_max_neg_min_left_le hR _
   have hvid : ∀ x i, |x i| ≤ R → v x i = x i := fun x i => clamp_eq_of_abs_le
   have hae : ∀ᵐ x ∂Measure.pi (fun _ : ι => μ), ∀ i, |x i| ≤ R :=
     Measure.ae_forall_pi_of_ae μ hμ

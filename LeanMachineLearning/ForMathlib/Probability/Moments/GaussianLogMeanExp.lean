@@ -74,6 +74,32 @@ theorem map_mul_add_mul_prod_gaussianReal {a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^
         congr 1
         exact NNReal.eq h.symm
 
+/-- **The splitting of a Gaussian step.** If `F(x + c y)` is integrable for a standard Gaussian `y`
+and `c ^ 2 = a ^ 2 + b ^ 2`, then `F(x + a y + b z)` is integrable for two independent standard
+Gaussian variables, with the same mean. -/
+theorem integrable_and_integral_comp_add_mul_prod_gaussianReal {F : ℝ → ℝ} (hF : Measurable F)
+    {x a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^ 2)
+    (hi : Integrable (fun y => F (x + c * y)) (gaussianReal 0 1)) :
+    Integrable (fun z : ℝ × ℝ => F (x + a * z.1 + b * z.2))
+        ((gaussianReal 0 1).prod (gaussianReal 0 1)) ∧
+      ∫ y, ∫ z, F (x + a * y + b * z) ∂gaussianReal 0 1 ∂gaussianReal 0 1 =
+        ∫ y, F (x + c * y) ∂gaussianReal 0 1 := by
+  have hmap := map_mul_add_mul_prod_gaussianReal h
+  have hm : Measurable fun y => F (x + y) := hF.comp (measurable_const_add x)
+  have h1 : Integrable (fun y => F (x + y)) ((gaussianReal 0 1).map (c * ·)) :=
+    (integrable_map_measure hm.aestronglyMeasurable (by fun_prop)).2 hi
+  have h2 : Integrable (fun z : ℝ × ℝ => F (x + a * z.1 + b * z.2))
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+    rw [← hmap] at h1
+    simpa only [Function.comp_def, add_assoc] using h1.comp_measurable (by fun_prop)
+  refine ⟨h2, ?_⟩
+  rw [← integral_prod (fun z : ℝ × ℝ => F (x + a * z.1 + b * z.2)) h2]
+  have e := integral_map (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
+    (φ := fun z => a * z.1 + b * z.2) (f := fun y => F (x + y)) (by fun_prop)
+    hm.aestronglyMeasurable
+  rw [hmap, integral_map (by fun_prop) hm.aestronglyMeasurable] at e
+  simpa only [add_assoc] using e.symm
+
 /-- **The semigroup property:** two steps with the same weight and the variances `a ^ 2` and `b ^ 2`
 are one step with the variance `a ^ 2 + b ^ 2`. -/
 theorem logMeanExp_logMeanExp_comp_gaussianReal {U : ℝ → ℝ} (hU : Measurable U) {t x a b c : ℝ}
@@ -83,18 +109,12 @@ theorem logMeanExp_logMeanExp_comp_gaussianReal {U : ℝ → ℝ} (hU : Measurab
     logMeanExp (fun y => logMeanExp (fun z => U (x + a * y + b * z)) (gaussianReal 0 1) t)
       (gaussianReal 0 1) t = logMeanExp (fun y => U (x + c * y)) (gaussianReal 0 1) t := by
   have hmap := map_mul_add_mul_prod_gaussianReal h
-  have key : ∀ {F : ℝ → ℝ}, Measurable F → Integrable (fun y => F (x + c * y)) (gaussianReal 0 1) →
-      Integrable (fun z : ℝ × ℝ => F (x + a * z.1 + b * z.2))
-        ((gaussianReal 0 1).prod (gaussianReal 0 1)) := fun {F} hF hint => by
-    have h1 : Integrable (fun y => F (x + y)) ((gaussianReal 0 1).map (c * ·)) :=
-      (integrable_map_measure (hF.comp (measurable_const_add x)).aestronglyMeasurable
-        (by fun_prop)).2 hint
-    rw [← hmap] at h1
-    simpa only [Function.comp_def, add_assoc] using h1.comp_measurable (by fun_prop)
   have hUx : AEStronglyMeasurable (fun y => U (x + y)) ((gaussianReal 0 1).map (c * ·)) :=
     (hU.comp (measurable_const_add x)).aestronglyMeasurable
   rw [logMeanExp_logMeanExp (F := fun z : ℝ × ℝ => U (x + a * z.1 + b * z.2))
-    (fun ht => key hU (h0 ht)) (key (F := fun y => Real.exp (t * U y)) (by fun_prop) hi),
+    (fun ht => (integrable_and_integral_comp_add_mul_prod_gaussianReal hU h (h0 ht)).1)
+    (integrable_and_integral_comp_add_mul_prod_gaussianReal (F := fun y => Real.exp (t * U y))
+      (by fun_prop) h hi).1,
     ← logMeanExp_map (X := fun y => U (x + y)) (Z := (c * ·)) (by fun_prop) hUx t, ← hmap,
     logMeanExp_map (by fun_prop) (hmap ▸ hUx)]
   simp only [add_assoc]

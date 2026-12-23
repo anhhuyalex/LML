@@ -10,7 +10,8 @@ public import LeanMachineLearning.Optimization.NTK.Foundations.ODE
 /-!
 # Grönwall's inequality run backwards from the right endpoint
 
-Interpolation arguments compare a quantity at time `t` with its value at the endpoint `1`.
+Interpolation arguments compare a quantity at time `t` with its value at the right endpoint of the
+interval.
 This is the time reversal of `NTK.gronwall_exponential_decay_Icc`.
 -/
 
@@ -18,30 +19,31 @@ This is the time reversal of `NTK.gronwall_exponential_decay_Icc`.
 
 open Set
 
-/-- If `g` is continuous on `[0, 1]`, differentiable on `(0, 1)` and `g' ≥ -K g` there, then
-`g t ≤ exp (K (1 - t)) g 1` for every `t ∈ [0, 1]`. -/
-theorem le_exp_mul_endpoint_of_neg_mul_le_deriv {g g' : ℝ → ℝ} {K : ℝ}
-    (hc : ContinuousOn g (Icc 0 1)) (hd : ∀ t ∈ Ioo (0 : ℝ) 1, HasDerivAt g (g' t) t)
-    (hb : ∀ t ∈ Ioo (0 : ℝ) 1, -(K * g t) ≤ g' t) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    g t ≤ Real.exp (K * (1 - t)) * g 1 := by
-  have hmaps : MapsTo (fun u : ℝ => 1 - u) (Icc 0 1) (Icc 0 1) := fun u hu =>
+variable {a b K : ℝ}
+
+/-- If `g` is continuous on `[a, b]`, differentiable on `(a, b)` and `g' ≥ -K g` there, then
+`g t ≤ exp (K (b - t)) g b` for every `t ∈ [a, b]`. -/
+theorem le_exp_mul_endpoint_of_neg_mul_le_deriv {g g' : ℝ → ℝ}
+    (hc : ContinuousOn g (Icc a b)) (hd : ∀ t ∈ Ioo a b, HasDerivAt g (g' t) t)
+    (hb : ∀ t ∈ Ioo a b, -(K * g t) ≤ g' t) {t : ℝ} (ht : t ∈ Icc a b) :
+    g t ≤ Real.exp (K * (b - t)) * g b := by
+  have hmaps : MapsTo (fun u : ℝ => b - u) (Icc 0 (b - a)) (Icc a b) := fun u hu =>
     ⟨by linarith [hu.2], by linarith [hu.1]⟩
-  have h := NTK.gronwall_exponential_decay_Icc (E := fun u => g (1 - u))
-    (E' := fun u => -g' (1 - u)) (c := -K) zero_le_one
+  have h := NTK.gronwall_exponential_decay_Icc (E := fun u => g (b - u))
+    (E' := fun u => -g' (b - u)) (c := -K) (T := b - a) (by linarith [ht.1, ht.2])
     (hc.comp (by fun_prop) hmaps)
-    (fun u hu => (hd (1 - u) ⟨by linarith [hu.2], by linarith [hu.1]⟩).comp_const_sub 1 u)
+    (fun u hu => (hd (b - u) ⟨by linarith [hu.2], by linarith [hu.1]⟩).comp_const_sub b u)
     (fun u hu => by
-      have := hb (1 - u) ⟨by linarith [hu.2], by linarith [hu.1]⟩
+      have := hb (b - u) ⟨by linarith [hu.2], by linarith [hu.1]⟩
       linarith)
-    (1 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
+    (b - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
   simpa [mul_comm, neg_mul] using h
 
 /-- The same comparison with the derivative bound stated pointwise, so callers need not choose a
 global derivative function. -/
-theorem le_exp_mul_endpoint_of_exists_hasDerivAt {g : ℝ → ℝ} {K : ℝ}
-    (hc : ContinuousOn g (Icc 0 1))
-    (hd : ∀ t ∈ Ioo (0 : ℝ) 1, ∃ d, HasDerivAt g d t ∧ -(K * g t) ≤ d) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : g t ≤ Real.exp (K * (1 - t)) * g 1 := by
+theorem le_exp_mul_endpoint_of_exists_hasDerivAt {g : ℝ → ℝ} (hc : ContinuousOn g (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, ∃ d, HasDerivAt g d t ∧ -(K * g t) ≤ d) {t : ℝ} (ht : t ∈ Icc a b) :
+    g t ≤ Real.exp (K * (b - t)) * g b := by
   choose! g' hd' hb using hd
   exact le_exp_mul_endpoint_of_neg_mul_le_deriv hc hd' hb ht
 

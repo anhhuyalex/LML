@@ -59,7 +59,8 @@ private theorem exp_mul_comp_add_le (hU : Differentiable ℝ U) (hD : ∀ x, |de
     Real.exp (t * U (y + z)) ≤ Real.exp (|t| * D) * Real.exp (t * U (x + z)) := by
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have h1 : |U (y + z) - U (x + z)| ≤ D := by
-    refine (norm_sub_le_mul_norm_sub_of_norm_deriv_le hU hD _ _).trans (mul_le_of_le_one_right hD0 ?_)
+    refine (norm_sub_le_mul_norm_sub_of_norm_deriv_le hU hD _ _).trans
+      (mul_le_of_le_one_right hD0 ?_)
     rw [add_sub_add_right_eq_sub, ← dist_eq_norm]
     exact (Metric.mem_ball.1 hy).le
   rw [← Real.exp_add, Real.exp_le_exp]

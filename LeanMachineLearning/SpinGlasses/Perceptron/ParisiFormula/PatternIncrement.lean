@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 
@@ -22,8 +23,10 @@ activation function, and `p` is the quantile path of the limiting overlap.
   fresh pattern converges to the value of the recursion, for spins with extra coordinates.
 * `SpinGlasses.tendsto_integral_log_integral_exp_patternField`: the same for the perturbed
   perceptron.
-* `SpinGlasses.tendsto_integral_log_sum_exp_add_pattern_sub`: the same statement for the increment
-  of the free energy.
+* `SpinGlasses.tendsto_meanLogZ_succ_pattern_sub`: the same statement for the increment of the free
+  energy.
+* `SpinGlasses.abs_meanLogZ_succ_pattern_sub_le`: one more pattern changes the free energy by at
+  most `sup |f|`.
 
 ## References
 
@@ -42,6 +45,13 @@ open scoped IsingPerturbation
 /-- The energy of `σ` in the perceptron with the patterns `z.1` and the perturbation `z.2`. -/
 local notation "energy[" N ", " f ", " s ", " y ", " σ ", " z "]" =>
   ∑ a, f patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]
+
+/-- The mean of `log ∑ σ, exp` for the energy of the perturbed perceptron with `N` spins and `M`
+patterns. -/
+scoped notation "meanLogZ[" N ", " M ", " f ", " s ", " y "]" =>
+  ∫ z, Real.log (∑ σ : Fin N → ℤˣ, Real.exp
+    (∑ a, f patternField[N, σ, Prod.fst z a] + perturbation[N, s, y, σ, Prod.snd z]))
+      ∂(Measure.prod patternLaw[M, N] tensorField[N])
 
 variable {f F : ℝ → ℝ} {ι : Type*} {l : Filter ι} {N M : ι → ℕ} {s : ι → ℝ} {y : ι → ℕ → ℝ}
   {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
@@ -97,37 +107,38 @@ theorem tendsto_integral_log_integral_exp_patternField (hN : ∀ i, N i ≠ 0) (
         ∂Measure.count.tilted fun σ : Fin (N i) → ℤˣ => energy[N i, f, s i, y i, σ, z])
           ∂(Measure.pi fun _ : Fin (N i) => gaussianReal 0 1)
             ∂(patternLaw[M i, N i].prod tensorField[N i])) l
-      (𝓝 (monotonePathRecursion F 1 p)) := by
-  have hHm : ∀ i (σ : Fin (N i) → ℤˣ), Measurable fun z : (Fin (M i) → Fin (N i) → ℝ) ×
-      (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ) => energy[N i, f, s i, y i, σ, z] := fun i σ =>
-    (Finset.measurable_fun_sum _ fun a _ => hf.comp (by fun_prop)).add
-      ((measurable_tsum_dotProduct _).comp measurable_snd)
-  exact tendsto_integral_log_integral_exp_patternField_comp hN hF hFO
-    (fun i => measurable_count_tilted _ (hHm i)) (fun _ => id) hΛ hlim hΓ hp
+      (𝓝 (monotonePathRecursion F 1 p)) :=
+  tendsto_integral_log_integral_exp_patternField_comp hN hF hFO
+    (fun i => measurable_count_tilted _
+      (measurable_perturbedPerceptron_energy hf (M i) (s i) (y i))) (fun _ => id) hΛ hlim hΓ hp
 
 /-- **The increment of the free energy in the number of patterns.** In the situation of
-`tendsto_integral_log_integral_exp_patternField`, the mean increment of
-`log ∑ σ, exp (∑ a, f (N^{-1/2} σ · x a) + perturbation)` for one more pattern converges to the
-value of the pattern recursion at the quantile path of the limiting overlap. -/
-theorem tendsto_integral_log_sum_exp_add_pattern_sub (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
-    (hfO : f =O[⊤] fun x => 1 + |x|)
+`tendsto_integral_log_integral_exp_patternField`, the increment of the mean of `log ∑ exp` for one
+more pattern converges to the value of the pattern recursion at the quantile path of the limiting
+overlap. -/
+theorem tendsto_meanLogZ_succ_pattern_sub (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
+    (hfO : f =O[⊤] fun x => 1 + |x|) (hs : ∀ i, 0 ≤ s i) (hy : ∀ i q, |y i q| ≤ 2)
     (hΛ : ∀ i, (Λ i).toMeasure = perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i])
     (hlim : Tendsto Λ l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
     (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
-    Tendsto (fun i => ∫ z, ∫ x,
-        (Real.log (∑ σ : Fin (N i) → ℤˣ, Real.exp (energy[N i, f, s i, y i, σ, z] +
-          f patternField[N i, σ, x])) -
-        Real.log (∑ σ : Fin (N i) → ℤˣ, Real.exp energy[N i, f, s i, y i, σ, z]))
-          ∂(Measure.pi fun _ : Fin (N i) => gaussianReal 0 1)
-            ∂(patternLaw[M i, N i].prod tensorField[N i])) l
+    Tendsto (fun i => meanLogZ[N i, M i + 1, f, s i, y i] - meanLogZ[N i, M i, f, s i, y i]) l
       (𝓝 (monotonePathRecursion f 1 p)) := by
-  refine (tendsto_integral_log_integral_exp_patternField hN hf hf hfO hΛ hlim hΓ hp).congr
-    fun i => integral_congr_ae (ae_of_all _ fun z => integral_congr_ae (ae_of_all _ fun x => ?_))
-  have hpos : ∀ h : (Fin (N i) → ℤˣ) → ℝ, 0 < ∑ σ, Real.exp (h σ) := fun h =>
-    Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty
-  simp only
-  rw [← Real.log_div (hpos _).ne' (hpos _).ne', integral_exp_tilted]
-  simp only [integral_fintype .of_finite, measureReal_def, Measure.count_singleton, smul_eq_mul,
-    ENNReal.toReal_one, one_mul, Pi.add_apply]
+  have hfi : Integrable f (gaussianReal 0 1) := by
+    simpa using integrable_comp_gaussianReal_of_isBigO hf hfO 0 1
+  exact (tendsto_integral_log_integral_exp_patternField hN hf hf hfO hΛ hlim hΓ hp).congr fun i =>
+    (integral_log_sum_exp_succ_sub (M i) (Measure.pi fun _ : Fin (N i) => gaussianReal 0 1)
+      tensorField[N i] (S := Fin (N i) → ℤˣ) (u := fun σ x => f patternField[N i, σ, x])
+      (integrable_comp_patternField (hN i) hfi) (H := fun t σ => perturbation[N i, s i, y i, σ, t])
+        (integrable_perturbation (hN i) (hs i) (hy i))).symm
+
+/-- One more pattern changes the mean of `log ∑ exp` by at most `sup |f|`. -/
+theorem abs_meanLogZ_succ_pattern_sub_le {N M : ℕ} (hN : N ≠ 0) (hf : Measurable f)
+    {B : ℝ} (hB : ∀ x, |f x| ≤ B) {s : ℝ} (hs : 0 ≤ s) {y : ℕ → ℝ} (hy : ∀ q, |y q| ≤ 2) :
+    |meanLogZ[N, M + 1, f, s, y] - meanLogZ[N, M, f, s, y]| ≤ B := by
+  exact abs_integral_log_sum_exp_succ_sub_le M (Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    tensorField[N] (S := Fin N → ℤˣ) (u := fun σ x => f patternField[N, σ, x])
+    (fun σ => hf.comp (by fun_prop))
+    (fun σ x => hB _) (H := fun t σ => perturbation[N, s, y, σ, t])
+    (integrable_perturbation hN hs hy)
 
 end SpinGlasses

@@ -27,6 +27,8 @@ The asymptotic version treats countably many functions at once, along any filter
   small.
 * `MeasureTheory.exists_eventually_mem_of_tendsto_measureReal_one`: points in such sets at which a
   given function is near its mean.
+* `MeasureTheory.eventually_sub_le_integral_of_forall_seq`: a lower bound for means from lower
+  bounds at good parameters along sequences.
 * `MeasureTheory.exists_forall_tendsto_of_tendsto_integral_abs`: a family of probability spaces
   and countably many functions whose absolute means tend to zero.
 
@@ -279,5 +281,34 @@ theorem tendsto_measureReal_biInter_finset_of_tendsto_univ {ι J : Type*} {l : F
       (fun i => A.measurableSet_biInter fun k hk => hm k hk i)
       (hlim j (Finset.mem_insert_self _ _))
       (ih hm fun k hk => hlim k (Finset.mem_insert_of_mem hk))
+
+/-- **A lower bound for means from good parameters along sequences.** For every `i` let `A i` be an
+integrable function on a probability space `X i`, bounded below by `m`. Suppose that every sequence
+`n` along `l` has sets of parameters whose probability tends to `1` such that, for all choices of
+parameters `x j` that eventually lie in these sets, `P - ε ≤ A (n j) (x j)` for infinitely many `j`,
+for every `ε > 0`. Then the mean of `A i` is eventually at least `P - ε`. The sequences may be
+restricted to a property `q` that holds eventually, and the parameters to a property `p` that holds
+almost surely. -/
+theorem eventually_sub_le_integral_of_forall_seq {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    {μ : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (μ i)] {A : ∀ i, X i → ℝ} {m P : ℝ}
+    {q : ι → Prop} (hq : ∀ᶠ i in l, q i) (hA : ∀ i, q i → Integrable (A i) (μ i))
+    {p : ∀ i, X i → Prop} (hp : ∀ i, ∀ᵐ x ∂μ i, p i x) (hm : ∀ i, q i → ∀ x, p i x → m ≤ A i x)
+    (h : ∀ n : ℕ → ι, Tendsto n atTop l → (∀ j, q (n j)) →
+      ∃ S : ∀ j, Set (X (n j)), (∀ j, MeasurableSet (S j)) ∧
+        Tendsto (fun j => (μ (n j)).real (S j)) atTop (𝓝 1) ∧
+        ∀ x : ∀ j, X (n j), (∀ j, p (n j) (x j)) → (∀ᶠ j in atTop, x j ∈ S j) →
+          ∀ ε > 0, ∃ᶠ j in atTop, P - ε ≤ A (n j) (x j)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ i in l, P - ε ≤ ∫ x, A i x ∂μ i := by
+  by_contra hcon
+  obtain ⟨n, hn, hev⟩ := exists_seq_forall_of_frequently
+    ((not_eventually.1 hcon).and_eventually hq)
+  obtain ⟨S, hS, hS1, hfreq⟩ := h n hn fun j => (hev j).2
+  obtain ⟨x, δ, hδ, hx, hxS⟩ := exists_eventually_mem_of_tendsto_measureReal_one
+    (fun j => hA (n j) (hev j).2) (fun j => (hp (n j)).mono (hm (n j) (hev j).2))
+    (fun j => (not_le.1 (hev j).1).le) hS hS1 fun j => hp (n j)
+  obtain ⟨j, hj, hδj⟩ := ((hfreq x (fun j => (hx j).1) hxS (ε / 2) (half_pos hε)).and_eventually
+    (hδ.eventually_lt_const (half_pos hε))).exists
+  linarith [(hx j).2, not_le.1 (hev j).1]
 
 end MeasureTheory

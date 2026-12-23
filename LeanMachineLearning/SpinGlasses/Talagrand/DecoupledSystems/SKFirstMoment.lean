@@ -522,7 +522,7 @@ theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : �
   -- evaluate the covariance difference
   have hself : ∀ σ : Fin N → ℤˣ, ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = N := by
     intro σ
-    simp [dotProduct, ← sq, Int.units_cast_sq]
+    simp [dotProduct, ← sq]
   have hdiff : ∀ s : (Fin N → ℤˣ) × (Fin N → ℤˣ),
       (N : ℝ)⁻¹ * (β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ
         fun i => ((s.1 i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) - β * ((N : ℝ) / 2 *

@@ -485,4 +485,25 @@ theorem map_prod_infinitePi_pair_of_disjoint {α β A : Type*} [MeasurableSpace 
   rw [Measure.map_id, map_infinitePi_pair_of_disjoint ν hf hg hfg] at h
   exact h.symm
 
+/-- **Arrays of a sample that involve the randomness.** An array `K (ω, σ l) (ω, σ l')` of a sample
+`σ` from the random measure `G ω`, which may also depend on `ω`, is the array of a sample from the
+random measure `(G ω).map (ω, ·)`. -/
+theorem bind_map_array_infinitePi_prodMk {E : Type*} [MeasurableSpace E] {P : Measure Ω}
+    {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)]
+    (hG : Measurable fun ω => (G ω).map (Prod.mk ω))
+    {K : Ω × X → Ω × X → E} (hK : Measurable (Function.uncurry K)) :
+    (P.bind fun ω => (Measure.infinitePi fun _ : ι => G ω).map
+        fun σ l l' => K (ω, σ l) (ω, σ l')) =
+      (P.bind fun ω => Measure.infinitePi fun _ : ι => (G ω).map (Prod.mk ω)).map
+        fun x l l' => K (x l) (x l') := by
+  have hp (ω : Ω) : IsProbabilityMeasure ((G ω).map (Prod.mk ω)) :=
+    (Measure.isProbabilityMeasure_map_iff measurable_prodMk_left.aemeasurable).2 inferInstance
+  rw [Measure.map_bind (Measure.measurable_infinitePi_const hG).aemeasurable
+    (measurable_array_of_uncurry hK).aemeasurable]
+  refine congrArg _ (funext fun ω => ?_)
+  have h := Measure.infinitePi_map_pi (fun _ : ι => G ω) (f := fun _ => Prod.mk ω)
+    fun _ => measurable_prodMk_left
+  rw [← h, Measure.map_map (measurable_array_of_uncurry hK) (by fun_prop)]
+  rfl
+
 end MeasureTheory.Measure

@@ -215,7 +215,7 @@ theorem integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctiona
     (fun α => by simp only [leafLabel_def]; fun_prop)
     (fun α ℓ y => Finset.sum_nonneg fun k _ => Real.log_nonneg (Real.one_le_cosh _))
     (integrable_finsetSum _ fun k _ => integrable_comp_eval hJ)
-    fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono hL b HasLaw.id
+    fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono (fun _ => hL) b HasLaw.id
       fun k => a * y k
   have hswap := key.1.integral_prod_prod_swap
   rw [← hswap.2, key.2, integral_pi_sum_eval _ _ hJ]

@@ -71,8 +71,10 @@ theorem integral_log_scalarChannelZ_le_of_prior (p q : Measure ℝ) [IsProbabili
     (q.prod (gaussianReal 0 1)).map fun z => √s * z.1 + z.2)
   have hcq := (continuous_log_scalarChannelZ hq hs).aestronglyMeasurable (μ :=
     (q.prod (gaussianReal 0 1)).map fun z => √s * z.1 + z.2)
-  have hip := (integrable_map_measure hcp hm.aemeasurable).2 (integrable_log_scalarChannelZ hp hq hs)
-  have hiq := (integrable_map_measure hcq hm.aemeasurable).2 (integrable_log_scalarChannelZ hq hq hs)
+  have hip := (integrable_map_measure hcp hm.aemeasurable).2
+    (integrable_log_scalarChannelZ hp hq hs)
+  have hiq := (integrable_map_measure hcq hm.aemeasurable).2
+    (integrable_log_scalarChannelZ hq hq hs)
   have hP : IsProbabilityMeasure ((q.prod (gaussianReal 0 1)).map fun z => √s * z.1 + z.2) :=
     inferInstance
   rw [← integral_map hm.aemeasurable hcp, ← integral_map hm.aemeasurable hcq]

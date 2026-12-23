@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
@@ -82,29 +83,13 @@ theorem hasDerivAt_integral_log_two_cosh_sqrt {r : ℝ} (hr : 0 < r) :
   rw [hfun]
   exact (hd_cosh.const_add (Real.log 2)).congr_deriv (by rw [hsub]; ring)
 
-/-- Continuity of `r ↦ 𝔼 log cosh(z √r)` on all of `ℝ` (for `r ≤ 0` the integrand is `0`): on
-`r < r₀ + 1` the integrand is dominated by `|z| √(r₀ + 1)`. -/
+/-- Continuity of `r ↦ 𝔼 log cosh(z √r)` on all of `ℝ` (for `r ≤ 0` the integrand is `0`). -/
 theorem continuous_integral_log_cosh_sqrt :
     Continuous
       (fun r : ℝ => ∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1) := by
-  refine continuous_iff_continuousAt.2 fun r₀ => ?_
-  have h : ContinuousOn
-      (fun r : ℝ => ∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1)
-      (Iio (r₀ + 1)) := by
-    refine continuousOn_of_dominated (bound := fun z => |z| * Real.sqrt (r₀ + 1))
-      (fun r _ => ?_) (fun r hr => ae_of_all _ fun z => ?_)
-      (IsGaussian.integrable_id.abs.mul_const _) (ae_of_all _ fun z => ?_)
-    · exact ((Real.continuous_cosh.comp (continuous_id.mul continuous_const)).log
-        fun _ => (Real.cosh_pos _).ne').aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_cosh_nonneg _)]
-      calc Real.log (Real.cosh (z * Real.sqrt r)) ≤ |z * Real.sqrt r| := Real.log_cosh_le_abs _
-        _ = |z| * Real.sqrt r := by rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-        _ ≤ |z| * Real.sqrt (r₀ + 1) :=
-          mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (le_of_lt hr)) (abs_nonneg _)
-    · exact ((Real.continuous_cosh.comp
-        (continuous_const.mul Real.continuous_sqrt)).log
-        fun _ => (Real.cosh_pos _).ne').continuousOn
-  exact h.continuousAt (Iio_mem_nhds (by linarith))
+  have h := (continuous_integral_comp_mul_add (μ := gaussianReal 0 1) IsGaussian.integrable_id
+    Real.lipschitzWith_log_cosh).comp (by fun_prop : Continuous fun r : ℝ => (√r, (0 : ℝ)))
+  simpa only [Function.comp_def, add_zero, mul_comm] using h
 
 /-- **Partial derivative `∂F / ∂r` of `perceptronRSFunctional`:**
 for `r > 0`, `r' ↦ F(α, r', q)` has derivative `(1 / 2) * (q - 𝔼 tanh²(z √r))` at `r`. -/

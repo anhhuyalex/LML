@@ -6,8 +6,8 @@ free energy per spin of the Ising perceptron is
  p_N(f)=\frac1N\log\Big(2^{-N}\sum_{\sigma\in\{-1,1\}^N}\exp\sum_{j\le M}f\Big(\frac{g_j\cdot\sigma}{\sqrt N}\Big)\Big).
 \]
 The paper \emph{The free energy of the Ising random perceptron} (OpenAI, September 2026; an unrefereed manuscript) states that
-$\mathbb E\,p_N(f)$ converges to a variational formula for $M=\lfloor\alpha N\rfloor$ and $N\to\infty$. This chapter defines the formula and proves its first properties.
-Numbers such as (2.3) refer to that paper. The limit theorem is not proved here; see Remark~\ref{rem:pp:planned-limit}.
+$\mathbb E\,p_N(f)$ converges to a variational formula for $M=\lfloor\alpha N\rfloor$ and $N\to\infty$. This chapter defines the formula, proves its properties, and proves the limit theorem (Theorem~\ref{thm:pp:limit}).
+Numbers such as (2.3) refer to that paper.
 
 Throughout, $G,G'$ are independent standard Gaussian variables.
 
@@ -437,13 +437,17 @@ nondecreasing in $q$, because $h\ge0$.
 \end{proof}
 
 \begin{theorem}[The variational value is finite]\label{thm:pp:finite-value}
-  \lean{SpinGlasses.coe_perceptronParisiValue,
+  \lean{SpinGlasses.coe_perceptronParisiValue_of_integrable,
+        SpinGlasses.perceptronParisiValue_mem_Icc_of_integrable,
+        SpinGlasses.perceptronParisiValue_le_add_of_integrable,
+        SpinGlasses.integrable_and_integrable_exp_of_isBigO,
+        SpinGlasses.coe_perceptronParisiValue,
         SpinGlasses.mul_integral_le_perceptronParisiValue,
         SpinGlasses.neg_mul_le_perceptronParisiValue,
         SpinGlasses.perceptronParisiValue_le}
   \leanok
-  \uses{thm:pp:step-values, thm:pp:entropy}
-\textbf{[(2.10)]} Let $\alpha\ge0$ and let $f$ be measurable with linear growth. The infimum $\mathscr P_f(\alpha)$ is finite, and
+  \uses{thm:pp:step-values, thm:pp:entropy, lem:pp:integrable-recursion}
+\textbf{[(2.10)]} Let $\alpha\ge0$ and let $f$ be measurable, with $f(G)$ and $e^{f(G)}$ integrable. This holds in particular if $f$ has linear growth. The infimum $\mathscr P_f(\alpha)$ is finite, and
 \[
  \alpha\,\mathbb E f(G)\le\mathscr P_f(\alpha)\le\alpha\log\mathbb E\,e^{f(G)} .
 \]
@@ -451,7 +455,7 @@ If $|f|\le C$, then $\mathscr P_f(\alpha)\ge-\alpha C$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:step-values}(3), $\alpha V_f(q)+S(q)\ge\alpha\,\mathbb Ef(G)+0$ for every path. The path $q=0$ has the value $\alpha\log\mathbb E\,e^{f(G)}+0$.
+By Theorem~\ref{thm:pp:step-values}(3), and by Lemma~\ref{lem:pp:integrable-recursion}(1) for integrable $f$, $\alpha V_f(q)+S(q)\ge\alpha\,\mathbb Ef(G)+0$ for every path. The path $q=0$ has the value $\alpha\log\mathbb E\,e^{f(G)}+0$.
 \end{proof}
 
 \begin{theorem}[Constant paths and the replica-symmetric functional]\label{thm:pp:rs-link}
@@ -1524,22 +1528,26 @@ Tietze.
 \begin{theorem}[The increment of the free energy for one more pattern]\label{thm:pp:pattern-increment}
   \lean{SpinGlasses.tendsto_integral_log_integral_exp_patternField_comp,
         SpinGlasses.tendsto_integral_log_integral_exp_patternField,
-        SpinGlasses.tendsto_integral_log_sum_exp_add_pattern_sub}
+        SpinGlasses.tendsto_meanLogZ_succ_pattern_sub,
+        SpinGlasses.abs_meanLogZ_succ_pattern_sub_le,
+        ProbabilityTheory.integral_log_sum_exp_sum_split_sub,
+        ProbabilityTheory.integral_log_sum_exp_succ_sub,
+        ProbabilityTheory.abs_integral_log_sum_exp_succ_sub_le}
   \leanok
   \uses{thm:pp:fresh-pattern, def:pp:free-energy, thm:pp:finite-gg}
 Let $f$ be a measurable function of linear growth. Consider perceptrons with $N_i\ge1$ spins, $M_i$ patterns and the perturbation of Theorem~\ref{thm:pp:finite-gg}, with arbitrary parameters $s_i$, $y_{i,p}$. Suppose that the laws $\Lambda_i$ of the
-overlap arrays converge weakly to a law $\Gamma$ that satisfies the Ghirlanda--Guerra identities and has the diagonal $1$. Let $p$ be the quantile path of $\Gamma$. Then the mean increment of the free energy for one more independent pattern converges to $V_f(p)$.
+overlap arrays converge weakly to a law $\Gamma$ that satisfies the Ghirlanda--Guerra identities and has the diagonal $1$. Let $p$ be the quantile path of $\Gamma$. If $s_i\ge0$ and $|y_{i,p}|\le2$, then the mean increment of the free energy for one more independent pattern converges to $V_f(p)$. If $|f|\le B$, this increment is at most $B$ in absolute value for all $N_i$ and $M_i$.
 More generally, for every measurable $g$ of linear growth, $\mathbb E\log\langle e^{g(N_i^{-1/2}\sigma\cdot x)}\rangle\to V_g(p)$ for an independent pattern $x$. This holds for any random Gibbs measures on finite sets $S_i$ whose points $s$ carry Ising spins $\sigma(s)\in\{-1,1\}^{N_i}$ (for example spins with a label from a finite set), when the $\Lambda_i$ are the laws of the arrays $N_i^{-1}\sigma(s^k)\cdot\sigma(s^{k'})$.
 \end{theorem}
 \begin{proof}
   \leanok
-The increment is $\log\langle e^{f(N_i^{-1/2}\sigma\cdot x)}\rangle$. The field $N_i^{-1/2}\sigma\cdot x$ is a centered Gaussian process on the configurations, with the covariance $N_i^{-1}\sigma\cdot\tau$ and the variance $1$. Use Theorem~\ref{thm:pp:fresh-pattern}. By
+For every finite set of configurations and independent energy terms, the mean increment of $\log\sum\exp$ for a new term is the mean of the logarithm of the Gibbs average of its exponential. Here the increment is $\log\langle e^{f(N_i^{-1/2}\sigma\cdot x)}\rangle$. The field $N_i^{-1/2}\sigma\cdot x$ is a centered Gaussian process on the configurations, with the covariance $N_i^{-1}\sigma\cdot\tau$ and the variance $1$. Use Theorem~\ref{thm:pp:fresh-pattern}. By
 Theorem~\ref{thm:pp:finite-gg} there are parameters for which the hypothesis on $\Gamma$ holds for every weak limit.
 \end{proof}
 
 \section{Steps towards the upper bound}\label{sec:pp:upper-bound-steps}
 
-Section~5 of the paper proves $\limsup_N\mathbb E\,p_N\le\mathscr P_f(\alpha)$. This section has five of its steps, in a general form. The upper bound itself is not formalized; Remark~\ref{rem:pp:planned-limit} lists what is missing.
+Section~5 of the paper proves $\limsup_N\mathbb E\,p_N\le\mathscr P_f(\alpha)$. This section has the steps of the proof, in a general form. The upper bound itself is Proposition~\ref{prop:pp:upper-bound}.
 
 \begin{lemma}[Ordered measures on a product]\label{lem:pp:monotone-coupling}
   \lean{MeasureTheory.Measure.ext_of_Iic_prod_Iic,
@@ -2293,7 +2301,7 @@ Pass to a further weakly convergent subsequence of the overlap-array laws $\Lamb
 
 \section{Ingredients for restoring a pattern}\label{sec:pp:restore-ingredients}
 
-The proof of the lower bound (Sections~6 and~7 of the paper) restores one pattern and compares the result with a Ruelle cascade. The results of this section are the general tools for that step. They are proved, but the restoration (Proposition~6.2) and the lower bound are not yet assembled; see Remark~\ref{rem:pp:missing}.
+The proof of the lower bound (Sections~6 and~7 of the paper) restores one pattern and compares the result with a Ruelle cascade. The results of this section are the general tools for that step. They are used in Proposition~\ref{prop:pp:restored-covariance} (Proposition~6.2 of the paper) and in the lower bound, Theorem~\ref{thm:pp:lower-bound}.
 
 \begin{theorem}[Bounded reweighting of overlap laws]\label{thm:pp:bounded-reweighting}
   \lean{ProbabilityTheory.continuous_blockMatrix,
@@ -2616,7 +2624,7 @@ Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be contin
   \uses{thm:pp:finite-gg, thm:pp:restoration-overlap-law, thm:pp:restored-pair-moment, lem:pp:conditional-mean, lem:pp:pattern-exchangeability, lem:pp:pattern-ibp}
 Let $f$ be twice continuously differentiable with compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i+2$ patterns, where $(M_i+2)/N_i\to\alpha$, and add the perturbation with the scale $s_i\to\infty$ and $M_i/s_i^4\to0$. There are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ of parameters, whose uniform probability tends to $1$, with the following property for all parameters $y_i$ that lie in $S_i$ eventually, and along every subsequence.
 
-Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ converge weakly, and write $(R_{lm},B_{lm})$ and $C_l$ for the entries of the limit. Suppose also that the overlap laws of the systems with $M_i$ patterns and the same perturbation converge to $\Gamma$. Let $\mu$ be the law of $R_{12}$ under $\Gamma$. Then the overlap array $(R_{lm})$ of the first limit has the law $\Gamma$, and there are a nondecreasing function $a:\mathbb R\to[0,\alpha\|f'\|_\infty^2]$ and a constant $c$ such that almost surely
+Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ converge weakly, and write $(R_{lm},B_{lm})$ and $C_l$ for the entries of the limit. Suppose also that the overlap laws of the systems with $M_i$ patterns and the same perturbation converge to $\Gamma$. Let $\mu$ be the law of $R_{12}$ under $\Gamma$. Then the overlap array $(R_{lm})$ of the first limit has the law $\Gamma$, and there are a nondecreasing function $a:\mathbb R\to[0,\alpha\|f'\|_\infty^2]$ and a constant $c$ such that $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$ and almost surely
 \[
  B_{lm}=a(R_{lm})\quad(l\ne m),\qquad B_{ll}=a_d,\qquad C_l=c,\qquad a_d=a(1),
 \]
@@ -2655,10 +2663,11 @@ and the last term, which comes from the pairs $a=a'$, is of order $1/N$. It vani
 
 \section{Ingredients for the lower bound}\label{sec:pp:lower-ingredients}
 
-The lower bound of the paper (Section~7) adds new spins to the system and computes the increment of $\mathbb E\log Z$. We add one spin at a time. The results of this section are the parts of that computation that are formalized.
+The lower bound of the paper (Section~7) adds new spins to the system and computes the increment of $\mathbb E\log Z$. We add one spin at a time. The results of this section are the parts of that computation; Section~\ref{sec:pp:lower-bound} puts them together.
 
 \begin{lemma}[Expansion along a rotation]\label{lem:pp:rotation}
-  \lean{exists_forall_abs_comp_rotation_sub_le}
+  \lean{norm_third_deriv_comp_rotation_le,
+        exists_forall_abs_comp_rotation_sub_le}
   \leanok
 Let $f\in C^3(\mathbb R)$ have compact support. There is $C\ge0$ such that for all $\theta\in[0,1]$ and all real $s,w$
 \[
@@ -2690,17 +2699,22 @@ Put $u(t)=\cos t\,s+\sin t\,w$ and $v=u'$. Then $v'=-u$, and the third derivativ
 
 \begin{lemma}[Comparison of normalized averages]\label{lem:pp:normalized-averages}
   \lean{MeasureTheory.abs_inv_pow_mul_integral_pi_le,
-        MeasureTheory.abs_inv_pow_mul_integral_pi_sub_le}
+        MeasureTheory.abs_inv_pow_mul_integral_pi_sub_le,
+        abs_min_sub_le_sq_div,
+        MeasureTheory.abs_inv_pow_mul_integral_pi_min_sub_le}
   \leanok
 \textbf{[(7.12)]} Let $\rho$ be a $\sigma$-finite measure and let $W,W'\ge0$ be integrable weights with positive integrals. Let $F$ be an observable of $n$ replicas with $|F|\le A$, and write $\langle F\rangle_W=\big(\int W\,d\rho\big)^{-n}\int F(\sigma)\prod_{l\le n}W(\sigma^l)\,d\rho^{\otimes n}$. Then $|\langle F\rangle_W|\le A$ and
 \[
  |\langle F\rangle_W-\langle F\rangle_{W'}|\le 2nA\,\frac{\int|W-W'|\,d\rho}{\int W'\,d\rho}.
 \]
-The first bound needs no integrability.
+The first bound needs no integrability. If $\rho$ is a probability measure, $W\ge c>0$ is square-integrable and $k\ge c$, then
+\[
+ |\langle F\rangle_{\min(W,k)}-\langle F\rangle_W|\le\frac{2nA}{ck}\int W^2\,d\rho .
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-The densities $w=W/\int W$ and $w'=W'/\int W'$ have the integral one, and $\int|w-w'|\,d\rho\le2\int|W-W'|\,d\rho/\int W'\,d\rho$. The products of $n$ densities differ in $L^1$ by at most $n$ times this number.
+The densities $w=W/\int W$ and $w'=W'/\int W'$ have the integral one, and $\int|w-w'|\,d\rho\le2\int|W-W'|\,d\rho/\int W'\,d\rho$. The products of $n$ densities differ in $L^1$ by at most $n$ times this number. For the last bound use $|\min(W,k)-W|\le W^2/k$ and $\int W\,d\rho\ge c$.
 \end{proof}
 
 \begin{theorem}[Reweighting with an unbounded weight]\label{thm:pp:square-integrable-reweighting}
@@ -2716,7 +2730,7 @@ Let $G$ be a random probability measure on a space $S$ with a measurable kernel 
 \end{theorem}
 \begin{proof}
   \leanok
-For a bounded $A$ this is the theorem on bounded reweighting. In general let $A_m=\min(A,c+m)$. Then $|A-A_m|\le A^2/(c+m)$, so by Lemma~\ref{lem:pp:normalized-averages} the averages for $A$ and $A_m$ differ by at most a constant times $B/(c(c+m))$. The functions $\Psi_m$ therefore converge uniformly on the laws of this form, and their limit is continuous.
+For a bounded $A$ this is the theorem on bounded reweighting. In general let $A_m=\min(A,c+m)$. By the last bound of Lemma~\ref{lem:pp:normalized-averages}, the averages for $A$ and $A_m$ differ by at most a constant times $B/(c(c+m))$. The functions $\Psi_m$ therefore converge uniformly on the laws of this form, and their limit is continuous.
 \end{proof}
 
 \begin{theorem}[Pair averages on a tilted cascade]\label{thm:pp:cascade-pair-average}
@@ -2751,6 +2765,7 @@ where the average on the right is over the cascade without the tilt. Here $m_p$ 
         SpinGlasses.parisiRecursionMean_sq_deriv_eq_parisiDerivSecondMoment,
         SpinGlasses.fieldDerivSecondMoment_cascade,
         SpinGlasses.integral_stepPath_mul_fieldOverlapPath_cascade,
+        SpinGlasses.integral_cascade_overlap_eq_integral_stepPath,
         SpinGlasses.integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath}
   \leanok
   \uses{thm:pp:cascade-pair-average, def:pp:overlap-path}
@@ -2758,6 +2773,7 @@ where the average on the right is over the cascade without the tilt. Here $m_p$ 
 \[
  \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh g_i(\alpha)\tanh g_i(\beta)\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho_h(u)\,du .
 \]
+Without the tilt, $\mathbb E\langle D(q_{\alpha\wedge\beta})\rangle=\int_0^1D(q(u))\,du$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2840,6 +2856,8 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.isingEntropy_le_of_tendsto_isingFieldFunctional,
         SpinGlasses.exists_continuousMap_integral_log_integral_cosh,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair,
+        SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap,
+        SpinGlasses.exists_tendsto_cascade_pair_overlapLaw,
         SpinGlasses.exists_tendsto_isingEntropy_le_of_fresh_spin}
   \leanok
   \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:fresh-pattern}
@@ -2862,36 +2880,436 @@ Then $\mathbb E\log\langle\cosh g_n\rangle$ converges to a number $L$, and the q
 By Theorem~\ref{thm:pp:square-integrable-reweighting} the number $\mathbb E\log\langle\cosh g_n\rangle$ and the averages in (3) are continuous functions $\Phi$ and $\Psi_D$ of the law of $(R,B)$. So the limits exist, and $\Psi_D=\mathbb E\,D(R_{12})R_{12}$ at the limit law. Take $S$, $\theta_1$ and $\theta_2$ from Theorem~\ref{thm:pp:comonotone-overlaps}, and approximate the law of $S$ by cascades with step paths $s_m$. The step paths converge almost everywhere on $(0,1)$ to the quantile path $s$ of $S_{12}$ (Lemma~\ref{lem:pp:monotone-laws}(5)). Put $q_m=\theta_1(s_m)\to p$ and $h_m=\theta_2(s_m)\to a(p)$. At the cascade, $\Phi=\ell(h_m)+h_m(1)/2$ with $h_m(1)=a(1)$, and $\Psi_D=\int_0^1D(q_m)\rho_{h_m}$ by Theorem~\ref{thm:pp:cascade-field-overlap}. Hence $\ell(h_m)\to L-a(1)/2$ and $\int D(q_m)\rho_{h_m}\to\int D(p)p$. The last limit gives $\int h_m\rho_{h_m}\to\int a(p)p$: a subsequence of $\rho_{h_m}$ converges to a path whose conditional mean given $p$ is $p$. For a step path, $S(\rho_h)=\ell(h)+\frac12\int h\rho_h$. So $S(\rho_{h_m})$ converges, and Theorem~\ref{thm:pp:entropy-semicontinuity}(3) bounds $S(p)$ by its limit.
 \end{proof}
 
-\section{The planned limit theorem}\label{sec:pp:planned}
+\section{The lower bound}\label{sec:pp:lower-bound}
 
-\begin{remark}[The theorem that is not proved here]\label{rem:pp:planned-limit}
-\textbf{[Theorem~2.3]} The paper states: for every $\alpha>0$ and every bounded Borel function $f$, if $M=\lfloor\alpha N\rfloor$, then $\mathbb E\,p_N(f)\to\mathscr P_f(\alpha)$ and $p_N(f)\to\mathscr P_f(\alpha)$ in
-probability. This is not proved here, and it is not stated in Lean. The statement that we plan is: for a measurable $f$ with $|f|\le C$, a sequence $M_N$ with $M_N/(N+1)\to\alpha$, $\alpha\ge0$, and independent
-standard Gaussian variables $g_{j,i}$, $j\ge1$, $1\le i\le N+1$, on a probability space,
+Write $E_{N,M}(\sigma)$ for the energy of the perceptron with $N$ spins and $M$ patterns with the perturbation of Theorem~\ref{thm:pp:finite-gg}, with the scale $s$ and the parameters $y$, and $U_{N,M}=\mathbb E\log\sum_\sigma e^{E_{N,M}(\sigma)}$. The function $f$ is three times continuously differentiable with compact support.
+
+\begin{lemma}[Two random energies that are close in mean square]\label{lem:pp:mean-square-energies}
+  \lean{Real.abs_exp_sub_exp_le_abs_sub_mul_add,
+        MeasureTheory.integrable_and_integral_abs_sub_mul_exp_le,
+        MeasureTheory.integral_integral_abs_exp_sub_exp_le,
+        MeasureTheory.integral_log_integral_exp_sub_le_of_integral_sq_le,
+        MeasureTheory.abs_integral_integral_pi_tilted_sub_le_of_integral_sq_le}
+  \leanok
+  \uses{lem:pp:normalized-averages}
+Let $G$ be a probability measure on a set of states, and let $A_t(x)$, $B_t(x)$ be energies that depend on a random parameter $t$. Let $\|\cdot\|$ be the norm of $L^2(G\otimes\mathbb P)$. Suppose $\|A-B\|\le\varepsilon$, $\|e^A\|,\|e^B\|\le K$ and $\int e^{B_t}\,dG\ge\kappa>0$ almost surely. Then
 \[
- \frac1{N+1}\log\Big(2^{-(N+1)}\sum_{\sigma\in\{-1,1\}^{N+1}}\exp\sum_{j\le M_N}f\Big(\frac1{\sqrt{N+1}}\sum_{i\le N+1}g_{j,i}\sigma_i\Big)\Big)\longrightarrow\mathscr P_f(\alpha)
+ \mathbb E\log\int e^{B_t}\,dG-\mathbb E\log\int e^{A_t}\,dG\le\frac{K\varepsilon}{\kappa},
 \]
-in the mean and in probability. Three normalizations matter.
+and the mean averages of an observable $|F|\le C$ of $n$ replicas under the two Gibbs measures differ by at most $4nCK\varepsilon/\kappa$. The first inequality does not use the bound of $\|e^A\|$, only its finiteness.
+\end{lemma}
+\begin{proof}
+  \leanok
+Since $|e^a-e^b|\le|a-b|(e^a+e^b)$, the Cauchy--Schwarz inequality gives $\mathbb E\int|e^A-e^B|\,dG\le2K\varepsilon$. For the observable use Lemma~\ref{lem:pp:normalized-averages}. For the logarithm use $\log u\le u-1$ with $u=\int e^B/\int e^A$, after writing $e^{B}-e^{A}\le(B-A)e^{B}$, and Cauchy--Schwarz again.
+\end{proof}
+
+\begin{theorem}[An Ising spin coupled to a small rotation]\label{thm:pp:ising-rotation}
+  \lean{ProbabilityTheory.exists_forall_abs_integral_comp_rotation_sub_le,
+        ProbabilityTheory.exists_forall_integral_exp_sum_rotation_sub_le,
+        ProbabilityTheory.sq_sum_rotation_sub_le,
+        ProbabilityTheory.exists_forall_integral_sq_sum_rotation_sub_le,
+        ProbabilityTheory.memLp_two_exp_dotProduct_and_integral_sq_eq,
+        ProbabilityTheory.exists_forall_rotation_energy_sub_linear_le,
+        ProbabilityTheory.exists_forall_ising_spin_rotation_le}
+  \leanok
+  \uses{lem:pp:rotation, lem:pp:diagonal-quadratic, lem:pp:mean-square-energies}
+Let $H$ be an energy on a finite set $S$, and let every $\sigma\in S$ carry real fields $b_a(\sigma)$, $a\in I$. Add a spin $z\in\{-1,1\}$ and independent standard Gaussian variables $t_a$, and let
+\[
+ A(\sigma,z)=\sum_a\big(f(\cos\theta\,b_a(\sigma)+\sin\theta\,z\,t_a)-f(b_a(\sigma))\big),\qquad 0\le\theta\le1 .
+\]
+For every $r$ there is a constant $C$, depending on $f$ and $r$ only, with the following property. Suppose that $|I|\theta^2$, $|I|w^2$ and $|c|$ are at most $r$, and that
+\[
+ C\big(|I|\theta^4+|I|^2\theta^6+|I|(\theta-w)^2\big)+\Big\langle\Big(\theta^2\sum_a(f''-xf')(b_a(\sigma))-c\Big)^2\Big\rangle_H\le\varepsilon^2 .
+\]
+Then the mean of $\log\langle e^A\rangle$ is at least $\frac c2+\mathbb E\log\big\langle\cosh\big(w\sum_af'(b_a)t_a\big)\big\rangle_H-C\varepsilon$, where the first average is over $\sigma$ and a uniform $z$. The mean averages of an observable $|F|\le K$ of $n$ replicas of $(\sigma,z)$ for the energies $H+A$ and $H+zw\sum_af'(b_a)t_a$ differ by at most $4nKC\varepsilon$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the energy $A$ differs in mean square from $zw\sum_af'(b_a)t_a+c/2$ by at most the left side of the hypothesis. The mean of one summand of $A$ is $O(\theta^2)$, because the first-order term is centered, and the summand is bounded. So by Hoeffding's lemma the exponential moments of $A$ are at most $e^{C|I|\theta^2}$, which is bounded. The partition function of the linear energy is at least $e^{c/2}$, because $\cosh\ge1$. Apply Lemma~\ref{lem:pp:mean-square-energies}. The additive constant $c/2$ does not change the Gibbs averages.
+\end{proof}
+
+\begin{theorem}[One more spin]\label{thm:pp:spin-increment}
+  \lean{SpinGlasses.patternField_snoc,
+        SpinGlasses.hasGaussianLaw_perturbation,
+        SpinGlasses.measurable_perturbation,
+        SpinGlasses.integrable_perturbation,
+        SpinGlasses.abs_overlap_snoc_sub_le,
+        SpinGlasses.exists_forall_abs_integral_perturbation_snoc_sub_le,
+        SpinGlasses.abs_integral_energy_snoc_sub_le,
+        MeasureTheory.integral_log_sum_exp_prod_add,
+        SpinGlasses.exists_forall_spin_rotation_sub_le,
+        SpinGlasses.exists_forall_spin_increment_le,
+        SpinGlasses.exists_forall_neg_le_meanLogZ_succ_spin_sub}
+  \leanok
+  \uses{thm:pp:ising-rotation, thm:pp:finite-gg}
+\textbf{[Lemma~7.1]} Let $r\ge0$. There is a constant $C$ such that for all $N\ge1$, $M\le rN$, all scales $s,s'\ge0$ of the perturbations for $N$ and for $N+1$ spins, all parameters $|y_p|\le2$ and all $|c|\le r$ the following holds. Let $b_a=N^{-1/2}g_a\cdot\sigma$ be the fields of the smaller system, let $t_a$ be independent standard Gaussian variables, and put
+\[
+ g(\sigma)=\frac1{\sqrt N}\sum_{a\le M}f'(b_a)t_a,\qquad
+ \varepsilon=\Big(\mathbb E\Big\langle\Big(\frac1N\sum_a(f''-xf')(b_a)-c\Big)^2\Big\rangle+\frac1N\Big)^{1/2}+|s'^2-s^2|+\frac{s^2}{N+1}.
+\]
 \begin{enumerate}
-\item The perceptron chapter uses $N+1$ spins, so the ratio is $M/(N+1)$.
-\item The perceptron chapter sums over the spins, and the paper takes the uniform mean. The two free energies differ by $\log2$, as in Theorem~\ref{thm:pp:rs-link}.
-\item $\mathscr P_f(\alpha)$ is defined here as an infimum over step paths. By Theorem~\ref{thm:pp:monotone-formula} this is the infimum over all nondecreasing paths.
+\item $U_{N+1,M}-U_{N,M}\ge\log2+\frac c2+\mathbb E\log\langle\cosh g(\sigma)\rangle-C\varepsilon$.
+\item For an observable $|F|\le A$ of two replicas, its mean average in the larger system and its mean average for the energy $E_{N,M}(\sigma)+zg(\sigma)$, where $z$ is the last spin, differ by at most $AC\varepsilon$.
 \end{enumerate}
+If $|s'^2-s^2|\le1$ and $s^2\le N+1$, then $U_{N+1,M}-U_{N,M}\ge-C'$ with a constant $C'$ that depends on $f$ and $r$ only.
+\end{theorem}
+\begin{proof}
+  \leanok
+The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_a$ with $\theta=\arctan(N^{-1/2})$ and with the new Gaussian entry $t_a$ of the pattern. The covariances of the two perturbations differ by at most a constant times $|s'^2-s^2|+s^2/(N+1)$, because one more spin changes the overlap by at most $2/(N+1)$. The free energy and the mean Gibbs averages are Lipschitz functions of the covariance of a Gaussian field. So the perturbation of the larger system may be replaced by the one of the smaller system. Apply Theorem~\ref{thm:pp:ising-rotation} for fixed patterns and perturbation, with $w=N^{-1/2}$, and take the mean with the Cauchy--Schwarz inequality. The last statement is part (1) for $c=0$, since $\cosh\ge1$ and the mean square in $\varepsilon$ is bounded.
+\end{proof}
+
+\begin{theorem}[The last spin and the overlap]\label{thm:pp:last-spin}
+  \lean{MeasureTheory.integral_pi_count_tilted_units_mul,
+        MeasureTheory.integral_pi_count_tilted_units,
+        SpinGlasses.integral_replicas_perturbedPerceptron_snoc,
+        SpinGlasses.abs_integral_last_spin_mul_sub_le,
+        SpinGlasses.tendsto_integral_cosh_tilt_fresh_spin_sub}
+  \leanok
+  \uses{thm:pp:spin-exchangeability, thm:pp:spin-increment}
+\textbf{[(7.17)]} Suppose $N\to\infty$, and let the error $\varepsilon$ of Theorem~\ref{thm:pp:spin-increment} tend to $0$. Then for every bounded continuous $D$, under the law of two replicas of the smaller system with the density proportional to $\cosh g$,
+\[
+ \mathbb E\big\langle D(R_{12})\tanh g(\sigma^1)\tanh g(\sigma^2)\big\rangle-\mathbb E\big\langle D(R_{12})R_{12}\big\rangle\longrightarrow0 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives $\mathbb E\langle D(R)z^1z^2\rangle=\mathbb E\langle D(R)R\rangle$ for the last spins $z^1,z^2$ and the overlap $R$ of all $N+1$ spins. The overlap of the first $N$ spins differs from $R$ by at most $2/(N+1)$, and $D(x)$ and $xD(x)$ are uniformly continuous on $[-1,1]$. By Theorem~\ref{thm:pp:spin-increment}(2) the system with $N+1$ spins may be replaced by the energy $E_{N,M}(\sigma)+zg(\sigma)$. The sum over $z^1$ and $z^2$ gives the density $\cosh g(\sigma^1)\cosh g(\sigma^2)$ and the two factors $\tanh g$.
+\end{proof}
+
+\begin{theorem}[The increment for one more spin in the limit]\label{thm:pp:spin-increment-limit}
+  \lean{SpinGlasses.tendsto_integral_sq_cavity_correction_sub,
+        SpinGlasses.exists_tendsto_isingEntropy_le_cavity_field,
+        SpinGlasses.eventually_isingEntropy_le_spin_increment}
+  \leanok
+  \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:spin-increment, thm:pp:last-spin}
+\textbf{[Proposition~7.2]} Consider perturbed perceptrons with $N_i\to\infty$ spins and $M_i\le rN_i$ patterns, scales $s_i$, $s'_i$ with $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$, and parameters $|y_{i,p}|\le2$. Suppose that the laws of the sampled arrays $(R,B,C)$ converge, and that the limit has the properties in the conclusion of Proposition~\ref{prop:pp:restored-covariance}. Let $p$ be the quantile path of $R_{12}$. Then for every $\varepsilon>0$, eventually
+\[
+ U_{N_i+1,M_i}-U_{N_i,M_i}-\log2\ge S(p)-\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law to the constant $c$. So $\mathbb E\langle(C_1-c)^2\rangle\to0$, and the error in Theorem~\ref{thm:pp:spin-increment} tends to $0$. The field $g$ has the covariance $B$ and a bounded variance. By Theorem~\ref{thm:pp:last-spin}, condition (3) of Theorem~\ref{thm:pp:fresh-spin} holds, so $\mathbb E\log\langle\cosh g\rangle\to L$ with $S(p)\le L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))=L+\frac c2$, by the identity for $c$. Use Theorem~\ref{thm:pp:spin-increment}(1).
+\end{proof}
+
+\begin{lemma}[Means over parameters and good parameters]\label{lem:pp:good-parameters-mean}
+  \lean{MeasureTheory.exists_eventually_mem_of_tendsto_measureReal_one,
+        MeasureTheory.eventually_sub_le_integral_of_forall_seq}
+  \leanok
+For every index $i$ let $A_i$ be an integrable function on a probability space $X_i$ with $A_i\ge m$, where $m$ does not depend on $i$, and let the indices tend to infinity along a countably generated filter. Suppose that every sequence $i_j\to\infty$ has measurable sets $S_j\subseteq X_{i_j}$ whose probability tends to $1$, such that $\limsup_jA_{i_j}(x_j)\ge P$ whenever $x_j\in S_j$ eventually. Then $\liminf_i\mathbb E A_i\ge P$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Otherwise $\mathbb E A_{i_j}\le P-\varepsilon$ along a sequence. Since $A_i\ge m$ and the probability of $S_j$ tends to $1$, there are points $x_j$, eventually in $S_j$, with $A_{i_j}(x_j)\le\mathbb E A_{i_j}+o(1)\le P-\varepsilon+o(1)$. This contradicts the hypothesis.
+\end{proof}
+
+\begin{lemma}[Growth along a ray]\label{lem:pp:growth-ray}
+  \lean{Filter.Eventually.sub_le_inv_mul_of_le_add_mul}
+  \leanok
+Let $\alpha\ge0$ and let $F:\mathbb N\times\mathbb N\to\mathbb R$ satisfy $|F(n,m+1)-F(n,m)|\le B$. Suppose that
+\[
+ F(n+1,m)-F(n,m)+\alpha\big(F(n,m+1)-F(n,m)\big)\ge P
+\]
+for all $(n,m)$ with $n$ large and $m/n$ close to $\alpha$. Then $\liminf F(n,m)/n\ge P$ as $n\to\infty$ and $m/n\to\alpha$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Extend $F(n,\cdot)$ to the half-line by $F(n,\lfloor x\rfloor)$ and let $\Phi(n)=K^{-1}\int_{\alpha n}^{\alpha n+K}F(n,\lfloor x\rfloor)\,dx$. Then $\Phi(n+1)-\Phi(n)$ is the mean over the window of the first increment, at the size $n$, plus the change of $F(n+1,\cdot)$ when the window moves by $\alpha$. The latter is $\alpha$ times the mean of the increments in $m$, up to an error $O(\alpha B(\alpha+2)/K)$, because both sides are $\alpha$ times the difference of the values at the two ends of the window, up to $O(B)$. The increments in $m$ at the sizes $n$ and $n+1$ can be exchanged in the same way. Hence $\Phi(n+1)-\Phi(n)\ge P-\varepsilon$ for large $K$ and $n$, and so $\liminf\Phi(n)/n\ge P$. Finally $|F(n,m)-\Phi(n)|\le B(|m-\alpha n|+K+1)=o(n)$.
+\end{proof}
+
+\begin{theorem}[The lower bound]\label{thm:pp:lower-bound}
+  \lean{SpinGlasses.perceptronParisiValue_le_add_isingEntropy,
+        SpinGlasses.exists_good_parameters_frequently_le_increments,
+        SpinGlasses.integrable_meanLogZ_and_integral_le,
+        SpinGlasses.abs_integral_meanLogZ_succ_pattern_sub_le,
+        SpinGlasses.eventually_le_integral_increments,
+        SpinGlasses.eventually_le_integral_perceptronFreeEnergy_of_contDiff}
+  \leanok
+  \uses{thm:pp:monotone-formula, thm:pp:pattern-increment, prop:pp:restored-covariance, lem:pp:array-compactness, thm:pp:spin-increment-limit, lem:pp:good-parameters-mean, lem:pp:growth-ray, thm:pp:finite-estimates}
+\textbf{[Proposition~7.3]} Let $f\in C^3(\mathbb R)$ have compact support, let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
+\[
+ \liminf_{N\to\infty}\mathbb E\,p_N(f)\ge\mathscr P_f(\alpha).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Take scales $s_N\to\infty$ with $N/s_N^4\to0$ and $s_{N+1}^2-s_N^2\to0$, for example $s_N=N^{1/3}$, so that also $s_N^2/N\to0$. Consider
+\[
+ A_{N,M}(y)=U_{N+1,M+2}-U_{N,M+2}-\log2+\alpha\,(U_{N,M+3}-U_{N,M+2})
+\]
+as a function of the parameters $y$ of the perturbation. By Theorems~\ref{thm:pp:spin-increment} and~\ref{thm:pp:pattern-increment} it is bounded below, uniformly for $M\le(\alpha+1)N$.
+
+\emph{Good parameters.} Let $N\to\infty$ and $M/N\to\alpha$ along a sequence, and let the parameters lie eventually in the sets of Proposition~\ref{prop:pp:restored-covariance}. By Lemma~\ref{lem:pp:array-compactness} the laws of the sampled arrays of the systems with $M+2$ and with $M$ patterns converge along a subsequence. Proposition~\ref{prop:pp:restored-covariance} describes the limit. Let $p$ be the quantile path of the overlap. By Theorems~\ref{thm:pp:spin-increment-limit} and~\ref{thm:pp:pattern-increment}, along the subsequence $\liminf A_{N,M}\ge S(p)+\alpha V_f(p)$, and this is at least $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:monotone-formula}.
+
+\emph{The mean over the parameters.} By Lemma~\ref{lem:pp:good-parameters-mean}, $\liminf\mathbb E_yA_{N,M}(y)\ge\mathscr P_f(\alpha)$ as $N\to\infty$, $M/N\to\alpha$. Apply Lemma~\ref{lem:pp:growth-ray} to $F(N,M)=\mathbb E_yU_{N,M+2}-N\log2$. The two additional patterns change $F$ by at most $2\|f\|_\infty$, and the perturbation increases the mean free energy by at most $s_N^2=o(N)$.
+\end{proof}
+
+\section{The limit theorem}\label{sec:pp:limit}
+
+\begin{theorem}[The Parisi formula for the Ising perceptron]\label{thm:pp:limit}
+  \lean{SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_contDiff,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy,
+        SpinGlasses.tendsto_integral_sq_perceptronFreeEnergy_sub,
+        MeasureTheory.tendsto_measureReal_le_abs_of_tendsto_integral_sq,
+        SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub}
+  \leanok
+  \uses{prop:pp:upper-bound, thm:pp:lower-bound, thm:pp:smooth-reduction, thm:pp:finite-estimates}
+\textbf{[Theorem~2.3]} Let $f:\mathbb R\to\mathbb R$ be measurable with $|f(x)|\le C(1+|x|)$, for example bounded. Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
+\[
+ \mathbb E\,p_N(f)\longrightarrow\mathscr P_f(\alpha),\qquad \mathbb E\big(p_N(f)-\mathscr P_f(\alpha)\big)^2\longrightarrow0,
+\]
+and $p_N(f)\to\mathscr P_f(\alpha)$ in probability.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $f\in C_c^3(\mathbb R)$ combine Proposition~\ref{prop:pp:upper-bound} and Theorem~\ref{thm:pp:lower-bound}. For general $f$ and $\delta>0$, Theorem~\ref{thm:pp:smooth-reduction} gives $g\in C_c^\infty(\mathbb R)$ with $|\mathbb E\,p_N(g)-\mathbb E\,p_N(f)|\le\delta M_N/N$ for all $N$ and $|\mathscr P_g(\alpha)-\mathscr P_f(\alpha)|\le\alpha\delta$. By Theorem~\ref{thm:pp:finite-estimates} the variance of $p_N(f)$ is at most $M_NN^{-2}\,\mathbb E\,e^{|f(G)|}\to0$, which gives the convergence in mean square, and Chebyshev's inequality gives the convergence in probability.
+\end{proof}
+
+\begin{remark}[Normalizations]\label{rem:pp:planned-limit}
+The perceptron chapter on Talagrand's results uses $N+1$ spins, and it sums over the spins where the paper takes the uniform mean. The two free energies differ by $\log2$, as in Theorem~\ref{thm:pp:rs-link}. The value $\mathscr P_f(\alpha)$ is defined here as an infimum over step paths. By Theorem~\ref{thm:pp:monotone-formula} this is the infimum over all nondecreasing paths.
 \end{remark}
 
-\begin{remark}[What is missing for the limit theorem]\label{rem:pp:missing}
-The following parts of the proof are formalized: the reduction to $f\in C_c^\infty(\mathbb R)$ and the concentration of $p_N$ (Theorems~\ref{thm:pp:finite-estimates} and~\ref{thm:pp:smooth-reduction}), the Ghirlanda--Guerra identities for the perturbed perceptron
-(Theorem~\ref{thm:pp:finite-gg}), the limit for one fresh pattern (Theorem~\ref{thm:pp:fresh-pattern}), and the steps in Section~\ref{sec:pp:upper-bound-steps}. The following parts are not formalized.
+\section{Patterns with a general law}\label{sec:pp:universality}
+
+The entries of the patterns need not be Gaussian. In this section $\mu$ is a probability measure on $\mathbb R$ with mean $0$, variance $1$ and a finite third absolute moment, and $p_N^\mu(f)$ is the free energy per spin when all entries of the patterns are independent with law $\mu$.
+
+\begin{theorem}[Replacement of the entries in a free energy]\label{thm:pp:smooth-energy-universality}
+  \lean{ProbabilityTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le,
+        ProbabilityTheory.abs_integral_log_integral_exp_sub_le_of_hasDerivAt,
+        ProbabilityTheory.abs_integral_log_sum_exp_comp_linear_sub_le}
+  \leanok
+Let $\eta\ne0$ be a finite measure on a measurable space $A$, and let $H(x,a)$ be an energy that depends on finitely many real entries $x=(x_k)$. Suppose that $H$ is three times differentiable in every entry $x_k$, with derivatives bounded by $D_{1,k},D_{2,k},D_{3,k}$, that $a\mapsto H(x,a)$ and these derivatives are measurable, and that $H(x,\cdot)$ is bounded above for every $x$. Let the entries be independent, with laws $(\mu_k)$ or with laws $(\nu_k)$, where $\mu_k$ and $\nu_k$ have the same mean, the same second moment and finite third absolute moments. Suppose that $F(x)=\log\int e^{H(x,a)}\,d\eta(a)$ is integrable for every mixed choice of the laws. Then
+\[
+ \big|\mathbb E_\mu F-\mathbb E_\nu F\big|\le\sum_k\frac{D_{3,k}+6D_{1,k}D_{2,k}+6D_{1,k}^3}{6}\big(\mathbb E_{\mu_k}|x|^3+\mathbb E_{\nu_k}|x|^3\big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+As a function of one entry, $F$ has three derivatives. They are the first three cumulants of the derivatives of $H$ under the Gibbs measure, so the third one is at most $D_3+6D_1D_2+6D_1^3$ in absolute value. Taylor's formula at $0$ gives a quadratic polynomial with an error of at most one sixth of this bound times $|x_k|^3$. The coefficients do not depend on $x_k$, so the means of the polynomial agree for the two laws. Replace the entries one at a time.
+\end{proof}
+
+\begin{theorem}[Replacement of independent energy terms]\label{thm:pp:free-energy-l1}
+  \lean{MeasureTheory.exists_integrable_abs_log_sum_exp_sub_le,
+        MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le}
+  \leanok
+Let $x_a$ be independent, let $S$ be a finite set, and let $g_a(s,x_a)$ and $g_a'(s,x_a)$ be measurable energy terms. Let $h:S\to\mathbb R$ and
+\[
+ F=\log\sum_se^{h(s)+\sum_ag_a(s,x_a)},\qquad F'=\log\sum_se^{h(s)+\sum_ag'_a(s,x_a)}.
+\]
 \begin{enumerate}
-\item \emph{Upper bound} (Section~5 of the paper). \textbf{Formalized} (Proposition~\ref{prop:pp:upper-bound}, built on Theorems~\ref{thm:pp:enriched-model}, \ref{thm:pp:cascade-enriched}, \ref{thm:pp:cascade-truncation-limit}, \ref{thm:pp:full-cascade-overlap}, \ref{thm:pp:full-cascade-variance}, \ref{thm:pp:truncated-deviation}, \ref{thm:pp:cascade-gg-defect}, and~\ref{thm:pp:gg-at-minimizers}). It holds for every bounded measurable $f$, every $\alpha\ge0$, and every sequence $M_N$ with $M_N/N\to\alpha$.
-\item \emph{Restoring a pattern} (Section~6). \textbf{Formalized}: the good parameter sets of Lemma~6.1 (Theorem~\ref{thm:pp:finite-gg}) and Proposition~6.2 (Proposition~\ref{prop:pp:restored-covariance}), for every $f$ that is twice continuously differentiable with compact support.
-\item \emph{Lower bound} (Section~7). The ingredients in Section~\ref{sec:pp:lower-ingredients} are formalized. The limit of the free energy of one fresh spin is Theorem~\ref{thm:pp:fresh-spin}. The comparison of the systems with $N$ and $N+1$ spins, which reduces the increment for one new spin to this theorem (Lemma~7.1), and the sum over the number of spins (Proposition~7.3) are not.
+\item Let $\varphi_a(s,x_a)\ge0$ have a mean of at most $\delta_a$ for every $s$. Suppose that
+\[
+ \Big|\log\int e^{g'_a(s,t)}\,dP(s)-\log\int e^{g_a(s,t)}\,dP(s)\Big|\le\int\varphi_a(s,t)\,dP(s)
+\]
+for every probability measure $P$ on $S$ and every point $t$. Then $|F'-F|$ is at most a random variable with a mean of at most $\sum_a\delta_a$.
+\item If all $g_a$ and $g'_a$ have absolute value at most $K$, and $\mathbb E|g_a(s,x_a)-g'_a(s,x_a)|\le\delta_a$ for all $s$ and $a$, then $|\mathbb EF-\mathbb EF'|\le e^{2K}\sum_a\delta_a$.
 \end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Replace the terms one at a time. When the term $a$ is replaced, let $P$ be the Gibbs measure of all other terms. It is independent of $x_a$, and the free energy changes by at most $\int\varphi_a(s,x_a)\,dP(s)$, which has a mean of at most $\delta_a$. (2) For bounded terms the hypothesis of (1) holds with $\varphi_a=e^{2K}|g_a-g'_a|$.
+\end{proof}
+
+\begin{theorem}[The central limit theorem for the fields]\label{thm:pp:field-clt}
+  \lean{HasCompactSupport.exists_forall_hasDerivAt_abs_le,
+        MeasureTheory.ProbabilityMeasure.tendsto_integral_of_ae_continuousAt,
+        SpinGlasses.exists_forall_abs_integral_log_sum_exp_field_sub_gaussian_le,
+        SpinGlasses.eventually_forall_abs_integral_comp_patternField_sub_le}
+  \leanok
+  \uses{thm:pp:smooth-energy-universality}
+\begin{enumerate}
+\item For $f\in C_c^3(\mathbb R)$ there is a constant $C$ such that, for all $N$ and $M$, every finite set of configurations and every base energy, the mean log-partition functions with $M$ patterns for the law $\mu$ and for the Gaussian law differ by at most $CM/\sqrt N$.
+\item Let $f$ be bounded and measurable, and continuous at almost every point for the law of $G$. Then $\mathbb E f(N^{-1/2}\sigma\cdot x)\to\mathbb E f(G)$ for a pattern $x$ with law $\mu^{\otimes N}$, uniformly in $\sigma\in\{-1,1\}^N$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivatives of $f(N^{-1/2}\sigma\cdot x)$ in one entry are of order $N^{-1/2}$, $N^{-1}$ and $N^{-3/2}$, and there are $MN$ entries. So (1) follows from Theorem~\ref{thm:pp:smooth-energy-universality}. With one pattern and one configuration, (1) is the convergence of $\mathbb E f(N^{-1/2}\sigma\cdot x)$ for smooth $f$ with compact support. This gives the weak convergence of the laws of the fields, for the worst configuration $\sigma$ at every $N$, and (2) follows.
+\end{proof}
+
+\begin{theorem}[The limit for general patterns]\label{thm:pp:pattern-universality}
+  \lean{SpinGlasses.tendsto_integral_perceptronFreeEnergy_sub_gaussian,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_moments,
+        SpinGlasses.memLp_two_and_variance_perceptronFreeEnergy_le,
+        MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance,
+        SpinGlasses.tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments,
+        SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub_of_moments,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_rademacher}
+  \leanok
+  \uses{thm:pp:limit, thm:pp:field-clt, thm:pp:free-energy-l1}
+\textbf{[Theorem~8.5]} Let $f$ be bounded and measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
+\[
+ \mathbb E\,p_N^\mu(f)\longrightarrow\mathscr P_f(\alpha),\qquad\mathbb E\big(p^\mu_N(f)-\mathscr P_f(\alpha)\big)^2\longrightarrow0,
+\]
+and $p^\mu_N(f)\to\mathscr P_f(\alpha)$ in probability. In particular this holds for independent uniform signs, which is the case in the paper.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $g\in C_c^\infty(\mathbb R)$ with $|g|\le K$ and $\mathbb E|f(G)-g(G)|\le\delta$, where $K$ is a bound of $|f|$. By Theorem~\ref{thm:pp:field-clt}(2), applied to $|f-g|$, the mean of $|f-g|$ at the field is at most $2\delta$ for the law $\mu$ if $N$ is large. Theorem~\ref{thm:pp:free-energy-l1}(2) bounds the change of the free energies per spin when $f$ is replaced by $g$ by $3e^{2K}\delta M_N/N$ in total, and Theorem~\ref{thm:pp:field-clt}(1) compares the two laws for $g$. The limit for Gaussian patterns is Theorem~\ref{thm:pp:limit}. Replacing one pattern changes the free energy by a bounded amount, so the variance of $p^\mu_N(f)$ is at most $K^2M_N/N^2\to0$.
+\end{proof}
+
+\begin{lemma}[Random signs and the indicator function of $\mathbb Q$]\label{lem:pp:signs-rational}
+  \lean{SpinGlasses.perceptronFreeEnergy_eq_mul_of_forall_eq,
+        SpinGlasses.exists_patternField_eq_int_mul,
+        SpinGlasses.not_tendsto_integral_perceptronFreeEnergy_rademacher_indicator_rat}
+  \leanok
+\textbf{[Remark~8.6]} Let $f=\mathbf 1_{\mathbb Q}$ and $M_N=N$, and let the entries of the patterns be independent uniform signs. Then $\mathbb E\,p_N(f)$ does not converge.
+\end{lemma}
+\begin{proof}
+  \leanok
+Every field is $z/\sqrt N$ with an integer $z$. If $N$ is a square, all fields are rational and $p_N(f)=1$. If $N=4n+3$, then $\sqrt N$ is irrational and $z$ is a sum of an odd number of signs, so $z\ne0$. Then all fields are irrational and $p_N(f)=0$.
+\end{proof}
+
+\begin{remark}[The condition on the discontinuities]\label{rem:pp:signs-rational}
+Theorem~\ref{thm:pp:limit} for Gaussian patterns holds for every bounded measurable $f$. For signs the condition that $f$ is continuous at almost every point cannot be dropped, by Lemma~\ref{lem:pp:signs-rational}: the function $\mathbf 1_{\mathbb Q}$ is bounded and measurable, but it is discontinuous everywhere.
 \end{remark}
+
+\begin{remark}[What is not formalized]\label{rem:pp:missing}
+Theorems~2.3, 8.3 and~8.5 of the paper are formalized completely (Theorems~\ref{thm:pp:limit}, \ref{thm:pp:integrable-path}, \ref{thm:pp:limit-integrable} and~\ref{thm:pp:pattern-universality}). Remark~8.4 of the paper is not formalized. It is the example $f(s)=s^4$, for which $\mathbb E\,e^{f(G)}=\infty$ and the free energy per spin tends to infinity.
+\end{remark}
+
+\section{Integrable activation functions}\label{sec:pp:integrable}
+
+In this section $f$ is measurable, and $f(G)$ and $e^{f(G)}$ are integrable for a standard Gaussian $G$. No bound for the growth of $f$ is assumed. The function $f$ is replaced by the bounded function $\min(\max(f,-J),K)$.
+
+\begin{lemma}[The recursion of an integrable function]\label{lem:pp:integrable-recursion}
+  \lean{ProbabilityTheory.integral_le_logMeanExp,
+        ProbabilityTheory.logMeanExp_le_log_integral_exp,
+        ProbabilityTheory.exp_logMeanExp_sub_le,
+        ProbabilityTheory.logMeanExp_sub_le_exp_mul_integral,
+        SpinGlasses.parisiRecursion_mem_Icc_of_integrable,
+        SpinGlasses.parisiRecursion_sub_le_of_integrable,
+        SpinGlasses.exp_parisiRecursion_sub_le_of_integrable,
+        SpinGlasses.stepPathRecursion_mem_Icc_of_integrable,
+        SpinGlasses.stepPathRecursion_le_stepPathRecursion_of_integrable,
+        SpinGlasses.stepPathRecursion_max_sub_mem_Icc,
+        SpinGlasses.stepPathRecursion_sub_le_of_integrable}
+  \leanok
+  \uses{def:pp:step-path, thm:pp:gaussian-step}
+Let $q$ be a step path with values in $[0,1]$.
+\begin{enumerate}
+\item $\mathbb Ef(G)\le V_f(q)\le\log\mathbb E\,e^{f(G)}$, and $V_f(q)$ is nondecreasing in $f$.
+\item $0\le V_{\max(f,-J)}(q)-V_f(q)\le\mathbb E(-J-f(G))^+$ for every real $J$.
+\item If $-J\le g\le f$ and $g$ is measurable, then $0\le V_f(q)-V_g(q)\le e^{J}\,\mathbb E\big(e^{f(G)}-e^{g(G)}\big)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+All three statements are proved by induction over the levels of the recursion. For one level they are statements about $\Lambda_t(X)=t^{-1}\log\mathbb E\,e^{tX}$ with $0\le t\le1$. There (1) is Jensen's inequality. For (2) and (3) the one-level statements are as follows, with a real number $b$ and a random variable $R\ge0$.
+\begin{align*}
+ X-Y\le e^{b-tX}R\quad&\Longrightarrow\quad\Lambda_t(X)-\Lambda_t(Y)\le e^{b-t\Lambda_t(X)}\,\mathbb ER,\\
+ e^{X-Y}\le1+e^{b-tY}R\quad&\Longrightarrow\quad e^{\Lambda_t(X)-\Lambda_t(Y)}\le1+e^{b-t\Lambda_t(Y)}\,\mathbb ER .
+\end{align*}
+The first one follows from the tangent of the exponential function, and the second one from the concavity of $x\mapsto x^t$. Each conclusion has the form of its hypothesis. In (2) let $X$ be the value for $\max(f,-J)$, $R=(-J-f)^+$ and $b=-tJ$. At the last level the hypothesis holds, because $R=0$ where $\max(f,-J)>-J$. The values for $\max(f,-J)$ are at least $-J$ and the weights are nondecreasing, so the bound for the weight of one level implies the bound for the smaller weight of the level before it. The first weight is $\zeta_0=0$, and this gives (2). The proof of (3) is the same with $R=e^f-e^g$ and $b=(1-t)J$, and with $x\le e^x-1$ at the end.
+\end{proof}
+
+\begin{theorem}[The value of a path for an integrable function]\label{thm:pp:integrable-path}
+  \lean{SpinGlasses.eventually_forall_abs_stepPathRecursion_truncation_sub_le,
+        SpinGlasses.exists_bounded_forall_abs_stepPathRecursion_sub_le,
+        SpinGlasses.exists_pos_forall_abs_stepPathRecursion_sub_lt_of_integrable,
+        SpinGlasses.stepPathRecursion_le_of_forall_integral_le_of_integrable}
+  \leanok
+  \uses{lem:pp:integrable-recursion, lem:pp:truncation, thm:pp:path-order}
+\textbf{[Theorem~8.3, (8.6)]} Let $f_{J,K}=\min(K,\max(-J,f))$.
+\begin{enumerate}
+\item $V_f=\lim_{J\to\infty}\lim_{K\to\infty}V_{f_{J,K}}$, uniformly over the step paths with values in $[0,1]$.
+\item $V_f$ is uniformly continuous in $L^1$ on these step paths.
+\item The tail order (3.9) holds for $f$: if $\int_s^1q\le\int_s^1q'$ for all $s\in[0,1]$, then $V_f(q')\le V_f(q)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The two bounds in Lemma~\ref{lem:pp:integrable-recursion} do not depend on the path, and by Lemma~\ref{lem:pp:truncation}(3) they tend to $0$. This gives (1). By Theorem~\ref{thm:pp:path-order}, (2) and (3) hold for the bounded functions $f_{J,K}$. Both statements are preserved by uniform limits.
+\end{proof}
+
+\begin{lemma}[Truncation of the energy]\label{lem:pp:truncation}
+  \lean{MeasureTheory.log_integral_exp_max_sub_mem_Icc,
+        MeasureTheory.log_integral_exp_sub_mem_Icc_of_le,
+        MeasureTheory.tendsto_integral_max_neg_sub_atTop,
+        MeasureTheory.tendsto_integral_exp_sub_exp_min_atTop}
+  \leanok
+\textbf{[(8.8) and (8.9)]} Let $P$ be a probability measure on a measurable space, and let $f$ be a measurable function.
+\begin{enumerate}
+\item If $f$ and $e^f$ are integrable, then $0\le\log\int e^{\max(f,-J)}dP-\log\int e^f\,dP\le\int(-J-f)^+dP$ for every real $J$.
+\item If $-J\le g\le f$ and $e^f$ is integrable, then $0\le\log\int e^f\,dP-\log\int e^g\,dP\le e^J\int(e^f-e^g)\,dP$.
+\item If $f$ is integrable, then $\int(-J-f)^+dP\to0$ as $J\to\infty$. If $e^f$ is integrable, then $\int(e^f-e^{\min(f,K)})\,dP\to0$ as $K\to\infty$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For (1) write $\max(f,-J)=f+(-J-f)^+$. By Jensen's inequality the difference is at most the mean of $(-J-f)^+$ under the Gibbs measure of $\max(f,-J)$. The density of this measure with respect to $P$ is $e^{-J}/\int e^{\max(f,-J)}dP\le1$ where $(-J-f)^+>0$. For (2) use $\log x\le x-1$ and $\int e^g\,dP\ge e^{-J}$. (3) is dominated convergence.
+\end{proof}
+
+\begin{theorem}[Bounded functions are enough]\label{thm:pp:bounded-enough}
+  \lean{SpinGlasses.exists_bounded_forall_abs_perceptronFreeEnergy_sub_le}
+  \leanok
+  \uses{thm:pp:integrable-path, lem:pp:truncation, thm:pp:free-energy-l1, thm:pp:finite-value}
+\textbf{[(8.8)--(8.11)]} Let $\alpha\ge0$ and $\varepsilon>0$. There is a bounded measurable function $g$ with
+\[
+ |\mathscr P_g(\alpha)-\mathscr P_f(\alpha)|\le\varepsilon,
+\]
+and such that for all $N\ge1$ and all $M$ the free energies $\log2^{-N}\sum_\sigma\exp\sum_a(\cdot)$ of $f$ and $g$ with $M$ Gaussian patterns differ by at most a random variable with a mean of at most $\varepsilon M$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $u=\max(f,-J)$ and $g=\min(u,K)$. For the free energies apply Theorem~\ref{thm:pp:free-energy-l1}(1). Lemma~\ref{lem:pp:truncation} gives its hypothesis with the function $(-J-f)^++e^J(e^u-e^g)$. Every field is a standard Gaussian variable, so the mean of this function is small if first $J$ and then $K$ is large.
+
+By Theorem~\ref{thm:pp:integrable-path}(1) the values $V_f(q)$ and $V_g(q)$ differ by at most $\varepsilon/(\alpha+1)$ for all $q$, if $J$ and $K$ are large in the same order. So the two infima differ by at most $\varepsilon$.
+\end{proof}
+
+\begin{theorem}[The limit for integrable activation functions]\label{thm:pp:limit-integrable}
+  \lean{SpinGlasses.integrable_perceptronFreeEnergy_of_integrable,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_integrable,
+        SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub_of_integrable}
+  \leanok
+  \uses{thm:pp:bounded-enough, thm:pp:limit}
+\textbf{[Theorem~8.3]} Let $f$ be measurable with $\mathbb E|f(G)|+\mathbb E\,e^{f(G)}<\infty$, let $\alpha\ge0$ and $M_N/N\to\alpha$. Then $\mathbb E|p_N(f)-\mathscr P_f(\alpha)|\to0$. In particular $\mathbb E\,p_N(f)\to\mathscr P_f(\alpha)$, and $p_N(f)\to\mathscr P_f(\alpha)$ in probability.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $g$ from Theorem~\ref{thm:pp:bounded-enough}. By Theorem~\ref{thm:pp:limit} the statement holds for $g$, even in mean square. So the upper limit of $\mathbb E|p_N(f)-\mathscr P_f(\alpha)|$ is at most $\varepsilon\alpha+\varepsilon$.
+\end{proof}
+
+\section{Constant paths for small $\alpha$}\label{sec:pp:small-load}
+
+\begin{theorem}[The replica-symmetric upper bound]\label{thm:pp:rs-upper}
+  \lean{SpinGlasses.fieldOverlapPath_const,
+        SpinGlasses.isingEntropy_const,
+        SpinGlasses.coe_perceptronRSFunctional_sub_log_two,
+        SpinGlasses.perceptronParisiValue_le_perceptronRSFunctional_sub_log_two}
+  \leanok
+  \uses{thm:pp:rs-link, thm:pp:overlap-entropy, thm:pp:finite-value}
+Let $r\ge0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. Then the constant paths satisfy $S(q)=\ell(r)+\frac12rq$ and
+\[
+ F(\alpha,r,q)-\log2=\alpha V_f(q)+S(q).
+\]
+So $\mathscr P_f(\alpha)\le F(\alpha,r,q)-\log2$ for every $\alpha\ge0$ and every measurable $f$ such that $f(G)$ and $e^{f(G)}$ are integrable.
+\end{theorem}
+\begin{proof}
+  \leanok
+The path $\rho_h$ of the constant field path $h=r$ is constant with the value $\mathbb E\big((\log\cosh)'(\sqrt rG)\big)^2=q$. So $h$ is a maximizer in the definition of $S(q)$, by Theorem~\ref{thm:pp:overlap-entropy}. Insert this in Theorem~\ref{thm:pp:rs-link}. The constant path $q$ is allowed in the variational formula, because $0\le q\le1$.
+\end{proof}
+
+\begin{theorem}[A constant path is optimal for small $\alpha$]\label{thm:pp:small-load}
+  \lean{SpinGlasses.log_sum_exp_eq_perceptronFreeEnergy_add,
+        SpinGlasses.exists_unique_rs_fixed_point_and_perceptronParisiValue_eq}
+  \leanok
+  \uses{thm:pp:rs-upper, thm:pp:limit, thm:sg-tal:perceptron-rs-fixed-point, thm:sg-tal:perceptron-rs-convergence}
+For every $D$ there is a number $K\ge0$ with the following property. Let $u$ have three derivatives with $|u|,|u^{(1)}|,|u^{(2)}|,|u^{(3)}|\le D$, and let $\alpha\ge0$ with $\alpha K\le1$. Then the replica-symmetric equations $q=\mathbb E\tanh^2(\sqrt rG)$, $r=\alpha\widehat r(q)$ have exactly one solution $(q,r)$, and
+\[
+ \mathscr P_u(\alpha)=F(\alpha,r,q)-\log2=\alpha V_u(q)+S(q).
+\]
+So the constant path $q$ is a minimizer in the variational formula.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $M_N=\lfloor\alpha N\rfloor$ and $\alpha_N=M_N/N$. By Theorem~\ref{thm:sg-tal:perceptron-rs-convergence}, $\log2+\mathbb E\,p_N(u)$ differs from $F(\alpha_N,r_N,q_N)$ by at most $C/N$, where $(q_N,r_N)$ is the solution for $\alpha_N$. The value $F$ at the solution is a differentiable function of $\alpha$, so $F(\alpha_N,r_N,q_N)\to F(\alpha,r,q)$. By Theorem~\ref{thm:pp:limit}, $\mathbb E\,p_N(u)\to\mathscr P_u(\alpha)$. The second equality is Theorem~\ref{thm:pp:rs-upper}.
+\end{proof}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 
-We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6, 6.1 and 8.1, and Propositions 5.1 and 6.2. The differences between this chapter and the paper are as follows.
+We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6, 6.1, 7.1 and 8.1, Propositions 5.1, 6.2, 7.2 and 7.3, Theorems 2.3, 8.3 and 8.5, and Remark 8.6. The differences between this chapter and the paper are as follows.
 
 Proposition~6.2 is a statement about dimensions $N\to\infty$, as the paper assumes. This hypothesis cannot be dropped, even when $M/N$ converges and the perturbation scale tends to infinity: Remark~\ref{rem:pp:spins-to-infinity} gives a counterexample with one spin, which is proved in Lemma~\ref{lem:pp:one-spin}.
 
@@ -2906,7 +3324,7 @@ The paper assumes $f\in C_c^\infty(\mathbb R)$ in Section 3. The proofs here nee
 \item (3.4) holds for twice differentiable $f$ with bounded $f'$ and $f''$, and (3.7) for Lipschitz $f$.
 \item (3.9) and (3.11) hold for measurable $f$ of linear growth, and (3.11) for every real $\alpha$. For such $f$ the value $V_f$ is still uniformly continuous in $L^1$, by
 Theorem~\ref{thm:pp:path-order}(2), but there is no bound of the form (3.7).
-\item The finiteness of $\mathscr P_f(\alpha)$ with the bounds (2.10), and the independence of the partition, hold for measurable $f$ of linear growth. The bound $-\alpha\|f\|_\infty$ needs a bounded $f$.
+\item The finiteness of $\mathscr P_f(\alpha)$, with the bounds (2.10), holds if $f(G)$ and $e^{f(G)}$ are integrable. The independence of the partition holds for measurable $f$ of linear growth. The bound $-\alpha\|f\|_\infty$ needs a bounded $f$.
 \item The weights of the recursion may be arbitrary real numbers, except where convexity or order in $|x|$ is used.
 \item In Lemma 3.4 the paper assumes that $U$ is even and convex and that $A$ is bounded. Convexity and boundedness are not needed; see Theorem~\ref{thm:pp:abs-order}.
 \item (3.13) holds for every even convex terminal function with bounded first and second derivatives, not only for $\log\cosh$.
@@ -2921,6 +3339,18 @@ density itself is not formalized.
 
 \begin{remark}[The restored covariances]\label{rem:pp:restored-covariance}
 Proposition~6.2 of the paper has $f\in C_c^\infty$ and a function $a$ defined on a set of full $\mu$-measure in $[0,1]$. In Proposition~\ref{prop:pp:restored-covariance} two continuous derivatives are enough, and $a$ is nondecreasing on the whole line, with $a_d=a(1)$. The paper deletes two patterns from a system with $M$ patterns; we add two patterns to a system with $M$ patterns. The proof here does not use that the limiting array of $(R,B,C)$ is exchangeable: the moments are computed for each pair of replicas.
+\end{remark}
+
+\begin{remark}[General patterns]\label{rem:pp:general-patterns}
+Theorem~8.5 of the paper is about uniform signs. Theorem~\ref{thm:pp:pattern-universality} has every law of the entries with mean $0$, variance $1$ and a finite third absolute moment, and any $M_N$ with $M_N/N\to\alpha\ge0$. The paper bounds the third derivative of the free energy by a constant times $N^{-5/2}$ without the value of the constant; Theorem~\ref{thm:pp:smooth-energy-universality} gives it for a general smooth energy. The third moment is used in the replacement of the entries. We did not try to remove it by truncation.
+\end{remark}
+
+\begin{remark}[Integrable activation functions]\label{rem:pp:integrable}
+Theorem~\ref{thm:pp:limit-integrable} has any $M_N$ with $M_N/N\to\alpha\ge0$. The recursion is meaningful for an integrable $f$, so $V_f$ is defined directly, and (8.6) is a theorem and not the definition. The paper compares the values of a path for $f$ and its truncation by means of the cascades. Here Lemma~\ref{lem:pp:integrable-recursion} is an induction over the levels of the recursion, so no cascade is needed. In Theorem~\ref{thm:pp:bounded-enough} the bound $\varepsilon M$ holds for every $N\ge1$ and every $M$ with one function $g$.
+\end{remark}
+
+\begin{remark}[One spin at a time]\label{rem:pp:telescoping}
+In the proof of Proposition~7.3 the paper adds $L$ spins and about $\alpha L$ patterns in one step. The number of new patterns differs from $\alpha L$ by at most one, which costs $\|f\|_\infty$, and this error disappears only after a second limit $L\to\infty$. Here one spin is added, and the increment for one pattern of the same system is taken $\alpha$ times. Lemma~\ref{lem:pp:growth-ray} turns this into the growth rate of the free energy, so no second limit is needed. The value $\alpha=0$ is included, since two patterns can always be added to the system. The paper's case is $\alpha>0$, $M_N=\lfloor\alpha N\rfloor$ and bounded Borel $f$; Theorem~\ref{thm:pp:limit} has any $M_N$ with $M_N/N\to\alpha\ge0$ and $f$ of linear growth.
 \end{remark}
 
 \begin{remark}[The variance of the pressure]\label{rem:pp:variance}

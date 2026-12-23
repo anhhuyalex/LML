@@ -10001,7 +10001,8 @@ for every law. (2) For a fixed $f$ both sides of ($*$), with $\psi(x)$ in the pl
 
 \begin{theorem}[Parameters for which all limits satisfy the identities]\label{thm:sg:gg-parameters}
   \lean{ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra,
-        ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw}
+        ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra,
+        ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw}
   \leanok
   \uses{thm:sg:gg-average, thm:sg:perturbation-free-energy, lem:sg:parameter-selection, lem:sg:gg-moment-criterion}
 \pansource{Section~3.6, (3.74)--(3.77), (3.82); conditions (3.22), (3.26)}
@@ -10009,7 +10010,7 @@ For every index $i$ of a filter let $E_i$ be a finite set with a kernel $K_i$ as
 \[
  s_i\to\infty,\qquad \frac{V_i}{s_i^4}\to0,
 \]
-and let $\langle\cdot\rangle_{i,y}$ be the Gibbs average for $H_i+s_i\sum_p2^{-p}y_pg_p$. Let $A_i$ be $\mathcal U$-integrable functions of the parameters that are bounded below by one number, with bounded means. Then there are $x_i\in[1,2]^{\mathbb N}$ and $\delta_i\to0$ such that
+and let $\langle\cdot\rangle_{i,y}$ be the Gibbs average for $H_i+s_i\sum_p2^{-p}y_pg_p$. Let $A_i$ be $\mathcal U$-integrable functions of the parameters that are bounded below by one number, with bounded means. Then there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ with $\mathcal U(S_i)\to1$ such that (2) holds for all $x_i\in[1,2]^{\mathbb N}$ that eventually lie in $S_i$. Hence there are $x_i\in[1,2]^{\mathbb N}$ and $\delta_i\to0$ such that
 \begin{enumerate}
 \item $A_i(x_i)\le\int A_i\,d\mathcal U+\delta_i$ for all $i$;
 \item every weak limit, along any finer filter, of the laws of the arrays $\big(K_i(\sigma^l,\sigma^{l'})\big)_{l,l'}$ under $\mathbb E\langle\cdot\rangle_{i,x_i}$ satisfies the Ghirlanda--Guerra identities.

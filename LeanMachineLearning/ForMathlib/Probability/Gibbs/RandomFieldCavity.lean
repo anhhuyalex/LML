@@ -276,13 +276,7 @@ theorem existsUnique_isFixedPt_positiveTemperature (v : ℝ≥0) (J : ℝ) {n : 
     (continuous_iff_continuousAt.2 fun y => (hd y).continuousAt)
     (fun y => abs_artanh_tanh_mul_tanh_le J y) (fun y z h => ?_) hw0 hwm hwC (fun a b hab => ?_)
     n (by simpa only [hwdef] using hq)
-  · have hs : tanh y ^ 2 ≤ tanh z ^ 2 := by
-      have h1 : ∀ x, |tanh x| = tanh |x| := fun x => by
-        rcases le_total 0 x with hx | hx
-        · rw [abs_of_nonneg hx, abs_of_nonneg (Real.tanh_nonneg_iff.2 hx)]
-        · rw [abs_of_nonpos hx, tanh_neg, abs_of_nonpos (by simpa using tanh_strictMono.monotone hx)]
-      rw [sq_le_sq, h1, h1]
-      exact tanh_strictMono.monotone h
+  · have hs : tanh y ^ 2 ≤ tanh z ^ 2 := sq_le_sq.2 (abs_tanh_le_abs_tanh.2 h)
     simp only [hwdef]
     rw [inv_mul_le_iff₀ (hpos z), ← mul_assoc, mul_comm _ (_⁻¹), mul_assoc,
       le_inv_mul_iff₀ (hpos y)]

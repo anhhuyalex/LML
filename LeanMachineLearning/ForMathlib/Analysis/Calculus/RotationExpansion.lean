@@ -27,6 +27,71 @@ in `θ`, with an error that is uniform in `s`.
 
 open Set
 
+/-- **The third derivative along a rotation is bounded.** Let `g₁`, `g₂` and `g₃` be bounded
+functions that vanish outside the ball of radius `R`, in the place of the derivatives of a function
+`f`. At the point `u = cos t s + sin t w` with the velocity `v = -sin t s + cos t w`, the third
+derivative `g₃ v³ - 3 g₂ u v - g₁ v` is at most a constant times `1 + |w|³`, uniformly in `s`. -/
+theorem norm_third_deriv_comp_rotation_le {g₁ g₂ g₃ : ℝ → ℝ} {D₁ D₂ D₃ R : ℝ}
+    (hD₁ : ∀ x, ‖g₁ x‖ ≤ D₁) (hD₂ : ∀ x, ‖g₂ x‖ ≤ D₂) (hD₃ : ∀ x, ‖g₃ x‖ ≤ D₃) (hR1 : 1 ≤ R)
+    (hz1 : ∀ x, R < |x| → g₁ x = 0) (hz2 : ∀ x, R < |x| → g₂ x = 0)
+    (hz3 : ∀ x, R < |x| → g₃ x = 0) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {s w u v : ℝ}
+    (hu : u = Real.cos t * s + Real.sin t * w) (hv : v = -Real.sin t * s + Real.cos t * w) :
+    ‖g₃ u * v ^ 3 - 3 * g₂ u * u * v - g₁ u * v‖ ≤
+      (D₃ + 3 * D₂ * R + D₁) * (32 * R ^ 3) * (1 + |w| ^ 3) := by
+  have h1 := (norm_nonneg _).trans (hD₁ 0)
+  have h2 := (norm_nonneg _).trans (hD₂ 0)
+  have h3 := (norm_nonneg _).trans (hD₃ 0)
+  by_cases hut : R < |u|
+  · rw [hz1 _ hut, hz2 _ hut, hz3 _ hut]
+    simp only [zero_mul, mul_zero, sub_zero, norm_zero]
+    positivity
+  rw [not_lt] at hut
+  have hcos : 1 / 2 ≤ Real.cos t := by
+    have := Real.one_sub_sq_div_two_le_cos (x := t)
+    nlinarith [ht.1, ht.2]
+  have hvw : Real.cos t * v = w - Real.sin t * u := by
+    rw [hu, hv]
+    linear_combination w * Real.sin_sq_add_cos_sq t
+  have hw := abs_nonneg w
+  have hvt : |v| ≤ 2 * R * (1 + |w|) := by
+    have h4 : |Real.cos t * v| ≤ |w| + R := by
+      rw [hvw]
+      refine (abs_sub _ _).trans (add_le_add_right ?_ _)
+      rw [abs_mul]
+      exact (mul_le_mul (Real.abs_sin_le_one t) hut (abs_nonneg _) zero_le_one).trans_eq
+        (one_mul R)
+    rw [abs_mul, abs_of_pos (by linarith)] at h4
+    have h5 : 1 / 2 * |v| ≤ |w| + R :=
+      (mul_le_mul_of_nonneg_right hcos (abs_nonneg _)).trans h4
+    nlinarith
+  have hV : 1 ≤ 2 * R * (1 + |w|) := by nlinarith
+  have hV3 : (2 * R * (1 + |w|)) ^ 3 ≤ 32 * R ^ 3 * (1 + |w| ^ 3) := by
+    have h6 : (1 + |w|) ^ 3 ≤ 4 * (1 + |w| ^ 3) := by
+      nlinarith [mul_nonneg (add_nonneg zero_le_one hw) (sq_nonneg (|w| - 1))]
+    calc _ = 8 * R ^ 3 * (1 + |w|) ^ 3 := by ring
+      _ ≤ 8 * R ^ 3 * (4 * (1 + |w| ^ 3)) := by gcongr
+      _ = _ := by ring
+  have hv3 : |v| ^ 3 ≤ (2 * R * (1 + |w|)) ^ 3 := by gcongr
+  have hv1 : |v| ≤ (2 * R * (1 + |w|)) ^ 3 := hvt.trans (le_self_pow₀ hV (by simp))
+  calc _ ≤ D₃ * |v| ^ 3 + 3 * D₂ * R * |v| + D₁ * |v| := by
+        refine (norm_sub_le _ _).trans
+          (add_le_add ((norm_sub_le _ _).trans (add_le_add ?_ ?_)) ?_)
+        · rw [norm_mul, norm_pow, Real.norm_eq_abs v]
+          gcongr
+          exact hD₃ _
+        · rw [norm_mul, norm_mul, norm_mul, Real.norm_eq_abs v, Real.norm_eq_abs u,
+            Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)]
+          gcongr
+          exact hD₂ _
+        · rw [norm_mul, Real.norm_eq_abs v]
+          gcongr
+          exact hD₁ _
+    _ ≤ (D₃ + 3 * D₂ * R + D₁) * (2 * R * (1 + |w|)) ^ 3 := by
+        rw [add_mul, add_mul]
+        gcongr
+    _ ≤ (D₃ + 3 * D₂ * R + D₁) * (32 * R ^ 3 * (1 + |w| ^ 3)) := by gcongr
+    _ = _ := by ring
+
 /-- **Second-order expansion along a rotation.** Let `f` be `C³` with compact support. For a small
 angle `θ ≥ 0`, `f (cos θ s + sin θ w)` is
 `f s + θ w f' s + θ² / 2 (w² f'' s - s f' s)` up to an error of at most `C θ³ (1 + |w|³)`, uniformly
@@ -84,59 +149,8 @@ theorem exists_forall_abs_comp_rotation_sub_le {f : ℝ → ℝ} (hf : ContDiff 
       (((hd1 _).comp t (hu t)).mul (hu t))).congr_deriv (by
         simp only [Function.comp_apply, Pi.pow_apply]; push_cast; ring)
   -- the third derivative
-  have hb (t) (ht : t ∈ Icc (0 : ℝ) 1) :
-      ‖deriv (deriv (deriv f)) (u t) * v t ^ 3 - 3 * deriv (deriv f) (u t) * u t * v t -
-        deriv f (u t) * v t‖ ≤ (D₃ + 3 * D₂ * R + D₁) * (32 * R ^ 3) * (1 + |w| ^ 3) := by
-    by_cases hut : R < |u t|
-    · rw [hz1 _ hut, hz2 _ hut, hz3 _ hut]
-      simp only [zero_mul, mul_zero, sub_zero, norm_zero]
-      positivity
-    rw [not_lt] at hut
-    have hcos : 1 / 2 ≤ Real.cos t := by
-      have := Real.one_sub_sq_div_two_le_cos (x := t)
-      nlinarith [ht.1, ht.2]
-    have hvw : Real.cos t * v t = w - Real.sin t * u t := by
-      simp only [u, v]
-      linear_combination w * Real.sin_sq_add_cos_sq t
-    have hw := abs_nonneg w
-    have hvt : |v t| ≤ 2 * R * (1 + |w|) := by
-      have h4 : |Real.cos t * v t| ≤ |w| + R := by
-        rw [hvw]
-        refine (abs_sub _ _).trans (add_le_add_right ?_ _)
-        rw [abs_mul]
-        exact (mul_le_mul (Real.abs_sin_le_one t) hut (abs_nonneg _) zero_le_one).trans_eq
-          (one_mul R)
-      rw [abs_mul, abs_of_pos (by linarith)] at h4
-      have h5 : 1 / 2 * |v t| ≤ |w| + R :=
-        (mul_le_mul_of_nonneg_right hcos (abs_nonneg _)).trans h4
-      nlinarith
-    have hV : 1 ≤ 2 * R * (1 + |w|) := by nlinarith
-    have hV3 : (2 * R * (1 + |w|)) ^ 3 ≤ 32 * R ^ 3 * (1 + |w| ^ 3) := by
-      have h6 : (1 + |w|) ^ 3 ≤ 4 * (1 + |w| ^ 3) := by
-        nlinarith [mul_nonneg (add_nonneg zero_le_one hw) (sq_nonneg (|w| - 1))]
-      calc _ = 8 * R ^ 3 * (1 + |w|) ^ 3 := by ring
-        _ ≤ 8 * R ^ 3 * (4 * (1 + |w| ^ 3)) := by gcongr
-        _ = _ := by ring
-    have hv3 : |v t| ^ 3 ≤ (2 * R * (1 + |w|)) ^ 3 := by gcongr
-    have hv1 : |v t| ≤ (2 * R * (1 + |w|)) ^ 3 := hvt.trans (le_self_pow₀ hV (by simp))
-    calc _ ≤ D₃ * |v t| ^ 3 + 3 * D₂ * R * |v t| + D₁ * |v t| := by
-          refine (norm_sub_le _ _).trans
-            (add_le_add ((norm_sub_le _ _).trans (add_le_add ?_ ?_)) ?_)
-          · rw [norm_mul, norm_pow, Real.norm_eq_abs (v t)]
-            gcongr
-            exact hD₃ _
-          · rw [norm_mul, norm_mul, norm_mul, Real.norm_eq_abs (v t), Real.norm_eq_abs (u t),
-              Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)]
-            gcongr
-            exact hD₂ _
-          · rw [norm_mul, Real.norm_eq_abs (v t)]
-            gcongr
-            exact hD₁ _
-      _ ≤ (D₃ + 3 * D₂ * R + D₁) * (2 * R * (1 + |w|)) ^ 3 := by
-          rw [add_mul, add_mul]
-          gcongr
-      _ ≤ (D₃ + 3 * D₂ * R + D₁) * (32 * R ^ 3 * (1 + |w| ^ 3)) := by gcongr
-      _ = _ := by ring
+  have hb (t) (ht : t ∈ Icc (0 : ℝ) 1) := norm_third_deriv_comp_rotation_le hD₁ hD₂ hD₃ hR1 hz1 hz2
+    hz3 ht (s := s) (w := w) (u := u t) (v := v t) rfl rfl
   have hsub : uIcc 0 θ ⊆ Icc (0 : ℝ) 1 := by
     rw [uIcc_of_le hθ.1]; exact Icc_subset_Icc_right hθ.2
   have hT := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := θ)

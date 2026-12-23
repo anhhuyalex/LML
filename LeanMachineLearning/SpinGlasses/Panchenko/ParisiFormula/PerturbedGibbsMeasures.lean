@@ -26,8 +26,10 @@ In the proof of the Parisi formula, `A` is the functional of the Aizenman–Sims
 
 * `ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra`: the general statement, for random
   energies with a concentrated free energy.
-* `ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw`: the case of a
-  Gaussian field plus a deterministic function.
+* `ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra`: sets of good parameters whose
+  probability tends to `1`.
+* `ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw`: these sets for
+  a Gaussian field plus a deterministic function.
 
 ## References
 
@@ -230,13 +232,13 @@ theorem exists_parameters_forall_ghirlandaGuerra
       Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
   exact ⟨x, δ, hδ, hx, fun {l' _ Λ Λ'} hl hΛ' hΛ => hGG x hxS hl hΛ' hΛ⟩
 
-/-- **A choice of the parameters for Gaussian Hamiltonians.** This is
-`exists_parameters_forall_ghirlandaGuerra` with the coefficients `b i p = 2^{-(p + 1)} s i` of the
+/-- **Good parameters for Gaussian Hamiltonians.** This is
+`exists_good_parameters_forall_ghirlandaGuerra` with the coefficients `b i p = 2^{-(p + 1)} s i` of the
 book (Panchenko, Eq. (3.18)), for the sum of a Gaussian field `X i` with second moments at most `V
 i` and a deterministic function `h i`. It is enough that `s i → ∞` and `V i / (s i)⁴ → 0`. For a
 mixed `p`-spin model `V i` is proportional to `N`, and `s = N^γ` with `γ > 1/4` is allowed; for `X i
 = 0` only `s i → ∞` is needed. -/
-theorem exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι → Type*}
+theorem exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι → Type*}
     [∀ i, Finite (α i)] [∀ i, Nonempty (α i)] [∀ i, MeasurableSpace (α i)]
     [∀ i, MeasurableSingletonClass (α i)] {c : ∀ i, α i → ∀ p, ρ i p → ℝ} {K : ∀ i, α i → α i → ℝ}
     {X : ∀ i, Ω₀ i → α i → ℝ} (hX : ∀ i, HasGaussianLaw (X i) (P₀ i))
@@ -246,19 +248,16 @@ theorem exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι → 
     (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ i a, K i a a = 1)
     {G : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → Measure (α i)}
     (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a =>
-      X i ω.1 a + h i a + ∑' q, ((s i * (1 / 2) ^ (q + 1) * y q) • c i a q) ⬝ᵥ ω.2 q)
-    {A : ι → (ℕ → ℝ) → ℝ}
-    (hA : ∀ i, Integrable (A i) uniformParameters[ℕ]) {m M : ℝ}
-    (hm : ∀ i, ∀ᵐ y ∂uniformParameters[ℕ], m ≤ A i y)
-    (hM : ∀ i, ∫ y, A i y ∂uniformParameters[ℕ] ≤ M) :
-    ∃ (x : ι → ℕ → ℝ) (δ : ι → ℝ), Tendsto δ l (𝓝 0) ∧
-      (∀ i, (∀ p, x i p ∈ Set.Icc 1 2) ∧
-        A i (x i) ≤ (∫ y, A i y ∂uniformParameters[ℕ]) + δ i) ∧
-      ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
-        {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
-        (∀ i, (Λ i).toMeasure = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
-          Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
-        GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+      X i ω.1 a + h i a + ∑' q, ((s i * (1 / 2) ^ (q + 1) * y q) • c i a q) ⬝ᵥ ω.2 q) :
+    ∃ S : ι → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
+      (∀ i, ∀ y ∈ S i, ∀ p, y p ∈ Set.Icc 1 2) ∧
+      Tendsto (fun i => uniformParameters[ℕ].real (S i)) l (𝓝 1) ∧
+      ∀ (x : ι → ℕ → ℝ), (∀ᶠ i in l, x i ∈ S i) →
+        ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+          {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
+          (∀ i, (Λ i).toMeasure = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
+            Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
+          GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
   have := fun i => Fintype.ofFinite (α i)
   have hc1 : ∀ i a p, c i a p ⬝ᵥ c i a p = 1 := fun i a p => by rw [hc, hK, one_pow]
   have hb : ∀ i, Summable fun p => s i * (1 / 2 : ℝ) ^ (p + 1) := fun i =>
@@ -282,11 +281,11 @@ theorem exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι → 
       field_simp
     rw [e, Real.sqrt_div (hvpos i).le, Real.sqrt_sq (sq_nonneg _),
       Real.sqrt_div (Real.sqrt_nonneg _), Real.sqrt_sq hs.le]
-  refine exists_parameters_forall_ghirlandaGuerra (H := fun i ω a => X i ω a + h i a)
+  refine exists_good_parameters_forall_ghirlandaGuerra (H := fun i ω a => X i ω a + h i a)
     (b := fun i p => s i * (1 / 2) ^ (p + 1)) (v := fun i => √(V i + 3 ^ 2 * (s i ^ 2 / 3)))
     (fun i a => (hXm i a).add_const _) hXi hb (fun i p => mul_pos (hs0 i) (by positivity)) hc hK hG
     (fun _ _ _ => rfl) (fun i y hy => ?_) (fun p => hst.atTop_mul_const (by positivity))
-    (fun p => ?_) hA hm hM
+    (fun p => ?_)
   · have := integral_abs_log_sum_exp_perturbation_sub_le (hX i) (hV i) (h i) (hb i)
       (fun p => mul_nonneg (hs0 i).le (by positivity)) (hc1 i) (y := y) (K := 3)
       (fun p => abs_le.2 ⟨by linarith [(hy p).1], (hy p).2⟩) fun _ => rfl

@@ -1142,52 +1142,25 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
     refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
       (integrable_const _) (ae_of_all _ fun y => ?_)).trans_eq
       (by rw [integral_const, probReal_univ, one_smul])
-    -- Pull out the deterministic diagonal shift `-N h_r / 2` from each log-partition function.
-    let det : (Fin N → ℤˣ) × L → ℝ := fun x =>
-      -Real.log (2 ^ N) + Real.log (w x.2) +
+    -- The deterministic diagonal shift `-N h_r / 2` is part of the bias.
+    let bias : (Fin (r + 1) → ℝ) → (Fin N → ℤˣ) × L → ℝ := fun h x =>
+      -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
         ∑ j ∈ Finset.range n, f patternField[N, x.1, y j]
-    have hshift : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ)
-        (ω₁ : FieldDisorder N L × JointPerturbDisorder N L),
+    have hlog (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ)
+        (ω₁ : FieldDisorder N L × JointPerturbDisorder N L) :
         enrichedLogPartition f w h b u n (ω₁, y) =
-          Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (X h u ω₁ x + det x)) -
-            N * h (Fin.last r) / 2 := fun h u ω₁ => by
-      have hpos : 0 < ∑ x : (Fin N → ℤˣ) × L, Real.exp (X h u ω₁ x + det x) :=
-        Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-      have hexp : ∑ x : (Fin N → ℤˣ) × L,
-          Real.exp (enrichedBaseEnergy w h b u ω₁ x +
-            ∑ j ∈ Finset.range n, f patternField[N, x.1, y j]) =
-          Real.exp (-(N * h (Fin.last r) / 2)) *
-            ∑ x : (Fin N → ℤˣ) × L, Real.exp (X h u ω₁ x + det x) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [← Real.exp_add]
-        congr 1
-        simp only [enrichedBaseEnergy, X, det]
-        ring
-      simp only [enrichedLogPartition, hexp, Real.log_mul (Real.exp_pos _).ne' hpos.ne',
-        Real.log_exp]
+          Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (X h u ω₁ x + bias h x)) := by
+      refine congrArg Real.log (Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_)
+      simp only [enrichedBaseEnergy, X, bias]
       ring
-    simp_rw [hshift]
-    rw [integral_sub ((hG₁.memLp_log_sum_exp det).integrable one_le_two) (integrable_const _),
-      integral_sub ((hG₂.memLp_log_sum_exp det).integrable one_le_two) (integrable_const _),
-      integral_const, integral_const, probReal_univ, one_smul, one_smul]
-    have hcmp := abs_integral_log_sum_exp_sub_le_of_covariance
-      (X := fun x ω => X h₂ u₂ ω x) (Y := fun x ω => X h₁ u₁ ω x)
-      hG₂ hG₁ h0₂ h0₁ hcov_diff det
-    have hdiag : |N * h₂ (Fin.last r) / 2 - N * h₁ (Fin.last r) / 2| ≤ N * δh / 2 := by
-      have : N * h₂ (Fin.last r) / 2 - N * h₁ (Fin.last r) / 2 =
-          -(N / 2) * (h₁ (Fin.last r) - h₂ (Fin.last r)) := by ring
-      rw [this, abs_mul, abs_neg, abs_of_nonneg (by positivity)]
-      have := mul_le_mul_of_nonneg_left (hδh (Fin.last r)) (by positivity : (0 : ℝ) ≤ N / 2)
-      linarith
-    calc |(∫ ω, Real.log (∑ x, Real.exp (X h₁ u₁ ω x + det x)) ∂PB - N * h₁ (Fin.last r) / 2) -
-          (∫ ω, Real.log (∑ x, Real.exp (X h₂ u₂ ω x + det x)) ∂PB - N * h₂ (Fin.last r) / 2)|
-        = |(∫ ω, Real.log (∑ x, Real.exp (X h₁ u₁ ω x + det x)) ∂PB -
-            ∫ ω, Real.log (∑ x, Real.exp (X h₂ u₂ ω x + det x)) ∂PB) +
-          (N * h₂ (Fin.last r) / 2 - N * h₁ (Fin.last r) / 2)| := by congr 1; ring
-      _ ≤ (N * δh + 2 * K * δu * ∑' p, b p ^ 2) + N * δh / 2 :=
-          (abs_add_le _ _).trans (add_le_add hcmp hdiag)
-      _ = (3 / 2 : ℝ) * N * δh + 2 * K * δu * ∑' p, b p ^ 2 := by ring
+    simp_rw [hlog]
+    refine (abs_integral_log_sum_exp_sub_le_of_covariance_of_bias
+      (X := fun x ω => X h₂ u₂ ω x) (Y := fun x ω => X h₁ u₁ ω x) (ε := N * δh / 2)
+      hG₂ hG₁ h0₂ h0₁ hcov_diff fun x => ?_).trans_eq (by ring)
+    have : bias h₁ x - bias h₂ x = -(N / 2) * (h₁ (Fin.last r) - h₂ (Fin.last r)) := by
+      simp only [bias]; ring
+    rw [this, abs_mul, abs_neg, abs_of_nonneg (by positivity)]
+    linarith [mul_le_mul_of_nonneg_left (hδh (Fin.last r)) (by positivity : (0 : ℝ) ≤ N / 2)]
   -- Integrate over the Poisson pattern count `n ~ Po(N t)`.
   rw [enrichedMeanLogPartition, enrichedMeanLogPartition,
     ← integral_sub

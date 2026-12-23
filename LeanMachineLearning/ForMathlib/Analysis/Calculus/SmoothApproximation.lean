@@ -134,3 +134,19 @@ theorem MeasureTheory.LocallyIntegrable.exists_seq_contDiff_tendsto_ae {E F : Ty
     · have h0 : (φ n).normed μ y = 0 := Function.notMem_support.1 fun h =>
         hy (ball_subset_ball (hr n) ((φ n).support_normed_eq (μ := μ) ▸ h))
       simp only [h0, map_zero, zero_apply]
+
+/-- A `C³` function with compact support has three bounded derivatives. -/
+theorem HasCompactSupport.exists_forall_hasDerivAt_abs_le {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
+    (hfc : HasCompactSupport f) : ∃ D, ∀ t,
+      (HasDerivAt f (deriv f t) t ∧ HasDerivAt (deriv f) (deriv (deriv f) t) t ∧
+        HasDerivAt (deriv (deriv f)) (deriv (deriv (deriv f)) t) t) ∧
+      |deriv f t| ≤ D ∧ |deriv (deriv f) t| ≤ D ∧ |deriv (deriv (deriv f)) t| ≤ D := by
+  have h1 : ContDiff ℝ 2 (deriv f) := (contDiff_succ_iff_deriv (n := 2).1 hf).2.2
+  have h2 : ContDiff ℝ 1 (deriv (deriv f)) := (contDiff_succ_iff_deriv (n := 1).1 h1).2.2
+  obtain ⟨A, hA⟩ := hfc.deriv.exists_bound_of_continuous h1.continuous
+  obtain ⟨B, hB⟩ := hfc.deriv.deriv.exists_bound_of_continuous h2.continuous
+  obtain ⟨C, hC⟩ := hfc.deriv.deriv.deriv.exists_bound_of_continuous (h2.continuous_deriv le_rfl)
+  refine ⟨max A (max B C), fun t => ⟨⟨(hf.differentiable (by norm_num) t).hasDerivAt,
+    (h1.differentiable (by norm_num) t).hasDerivAt, (h2.differentiable (by norm_num) t).hasDerivAt⟩,
+    (hA t).trans (le_max_left _ _), (hB t).trans ((le_max_left _ _).trans (le_max_right _ _)),
+    (hC t).trans ((le_max_right _ _).trans (le_max_right _ _))⟩⟩

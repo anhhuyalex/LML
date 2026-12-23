@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
 
 /-!
@@ -69,12 +70,6 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
   have hAn (n : ℕ) : Continuous (An n) := hA.min continuous_const
   have hAnc (n : ℕ) (y) : c ≤ An n y := le_min (hAc y) (by linarith [n.cast_nonneg (α := ℝ)])
   have hA0 (y) : 0 < A y := hc.trans_le (hAc y)
-  have hdiff (n : ℕ) (y) : |An n y - A y| ≤ A y ^ 2 / (c + n) := by
-    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (min_le_left _ _)), le_div_iff₀ (hCn n)]
-    rcases le_total (A y) (c + n) with h | h
-    · simp only [An, min_eq_left h, sub_self, zero_mul]; positivity
-    · simp only [An, min_eq_right h]
-      nlinarith [hCn n, hA0 y]
   choose Ψn hΨn using fun n : ℕ => exists_continuousMap_integral_tilted_pi_gaussian.{u, u', v}
     (R := R) hobs hcovK (hAn n) hc (hAnc n) (fun y => min_le_right _ _) hF hM0 hM
   let := TopologicalSpace.metrizableSpaceMetric (ProbabilityMeasure (ℕ → ℕ → X))
@@ -95,32 +90,12 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
     exact ((h1.measurable.inv.pow_const _).mul h2.measurable).stronglyMeasurable
   have hgs : Measurable fun x : Ω × S => fun i => g (x.2, i) x.1 := measurable_pi_iff.2 fun i =>
     hgm.comp ((measurable_snd.prodMk measurable_const).prodMk measurable_fst)
-  have hsq (d : D) : Integrable (fun x : Ω × S => A (fun i => g (x.2, i) x.1) ^ 2)
-        (P.prod (G d)) ∧ ∫ x, A (fun i => g (x.2, i) x.1) ^ 2 ∂(P.prod (G d)) ≤ B := by
-    have hi : Integrable (fun x : Ω × S => A (fun i => g (x.2, i) x.1) ^ 2) (P.prod (G d)) := by
-      refine (integrable_prod_iff' ((hA.measurable.comp hgs).pow_const 2).aestronglyMeasurable).2
-        ⟨ae_of_all _ hAi, .of_bound (StronglyMeasurable.integral_prod_left'
-          (((hA.measurable.comp hgs).pow_const 2).norm.stronglyMeasurable)).aestronglyMeasurable B
-            (ae_of_all _ fun s => ?_)⟩
-      rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-      simpa using hAB s
-    refine ⟨hi, ?_⟩
-    rw [integral_prod_symm _ hi]
-    exact (integral_mono hi.integral_prod_right (integrable_const B) hAB).trans_eq (by simp)
+  have hsq (d : D) := integrable_prod_and_integral_le_of_integral_le (P := G d) (Q := P)
+    (H := fun x : S × Ω => A (fun i => g (x.1, i) x.2) ^ 2)
+    ((hA.measurable.comp (hgs.comp measurable_swap)).pow_const 2).aestronglyMeasurable
+    (fun _ => sq_nonneg _) (ae_of_all _ hAi) (integrable_const B) (ae_of_all _ hAB)
   have hgd (ω : Ω) : Measurable fun s => fun i => g (s, i) ω :=
     hgs.comp (measurable_const.prodMk measurable_id)
-  have hae (d : D) : ∀ᵐ ω ∂P, Integrable (fun s => A (fun i => g (s, i) ω)) (G d) ∧
-      Integrable (fun s => A (fun i => g (s, i) ω) ^ 2) (G d) :=
-    (hsq d).1.prod_right_ae.mono fun ω h => ⟨((memLp_two_iff_integrable_sq
-      (hA.measurable.comp (hgd ω)).aestronglyMeasurable).2 h).integrable one_le_two, h⟩
-  have hAni (d : D) (ω : Ω) : Integrable (fun s => An n (fun i => g (s, i) ω)) (G d) :=
-    .of_bound ((hAn n).measurable.comp (hgd ω)).aestronglyMeasurable (c + n) <|
-      ae_of_all _ fun s => by
-        rw [Real.norm_of_nonneg (hc.le.trans (hAnc n _))]; exact min_le_right _ _
-  have hpos {w : (κ → ℝ) → ℝ} (hw : ∀ y, c ≤ w y) {d : D} {ω : Ω}
-      (hi : Integrable (fun s => w (fun i => g (s, i) ω)) (G d)) :
-      c ≤ ∫ s, w (fun i => g (s, i) ω) ∂G d := by
-    simpa using integral_mono (integrable_const c) hi fun s => hw _
   have hXb (d : D) (ω : Ω) : ‖X A (d, ω)‖ ≤ M :=
     abs_inv_pow_mul_integral_pi_le (fun _ => (hA0 _).le) hM0 fun _ => hM _
   have hXnb (d : D) (ω : Ω) : ‖X (An n) (d, ω)‖ ≤ M :=
@@ -138,24 +113,16 @@ theorem exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le {R : 
       ((hXm hA).comp_measurable measurable_prodMk_left).aestronglyMeasurable
     rw [← integral_sub (.of_bound (hm hA) M (ae_of_all _ (hXb d))) (.of_bound (hm (hAn n)) M
       (ae_of_all _ (hXnb d)))]
-    refine (norm_integral_le_of_norm_le ((hsq d).1.integral_prod_left.const_mul
-      (M * (Fintype.card R * (2 / c)) / (c + n))) ((hae d).mono fun ω h => ?_)).trans ?_
+    refine (norm_integral_le_of_norm_le ((hsq d).1.integral_prod_right.const_mul
+      (M * (Fintype.card R * (2 / c)) / (c + n))) ((hsq d).1.prod_left_ae.mono fun ω h => ?_)).trans
+        ?_
     · rw [Real.norm_eq_abs, abs_sub_comm]
-      refine (abs_inv_pow_mul_integral_pi_sub_le (hAni d ω) h.1 (fun _ => hc.le.trans (hAnc n _))
-        (fun _ => (hA0 _).le) (hc.trans_le (hpos (hAnc n) (hAni d ω)))
-        (hc.trans_le (hpos hAc h.1)) (hFm ω d) fun _ => hM _).trans ?_
-      have h1 : ∫ s, |An n (fun i => g (s, i) ω) - A (fun i => g (s, i) ω)| ∂G d ≤
-          (∫ s, A (fun i => g (s, i) ω) ^ 2 ∂G d) / (c + n) := by
-        rw [← integral_div]
-        exact integral_mono ((hAni d ω).sub h.1).abs (h.2.div_const _) fun s => hdiff n _
-      have h2 := hpos hAc h.1
-      have h3 : 0 ≤ ∫ s, |An n (fun i => g (s, i) ω) - A (fun i => g (s, i) ω)| ∂G d :=
-        integral_nonneg fun _ => abs_nonneg _
-      calc _ ≤ M * (Fintype.card R * (2 * ((∫ s, A (fun i => g (s, i) ω) ^ 2 ∂G d) / (c + n)) /
-            c)) := by gcongr
-        _ = _ := by ring
-    · rw [integral_const_mul, ← integral_prod _ (hsq d).1]
+      exact abs_inv_pow_mul_integral_pi_min_sub_le ((memLp_two_iff_integrable_sq
+        (hA.measurable.comp (hgd ω)).aestronglyMeasurable).2 h) hc
+          (by linarith [n.cast_nonneg (α := ℝ)]) (fun _ => hAc _) (hFm ω d) fun _ => hM _
+    · rw [integral_const_mul, ← integral_prod_symm _ (hsq d).1]
       have hs := (hsq d).2
+      rw [integral_const, probReal_univ, one_smul] at hs
       have := hCn n
       calc _ ≤ M * (Fintype.card R * (2 / c)) / (c + n) * B := by gcongr
         _ = _ := by ring

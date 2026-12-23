@@ -30,8 +30,8 @@ theorem measurePreserving_finSnoc :
       (fun p : (∀ i : Fin n, α i.castSucc) × α (Fin.last n) => (Fin.snoc p.1 p.2 : ∀ i, α i))
       ((Measure.pi fun i : Fin n => μ i.castSucc).prod (μ (Fin.last n))) (Measure.pi μ) := by
   refine ⟨measurable_fin_snoc_pair, (Measure.pi_eq fun s hs => ?_).symm⟩
-  rw [Measure.map_apply measurable_fin_snoc_pair (.univ_pi hs), Fin.prod_univ_castSucc, ← Measure.pi_pi,
-    ← Measure.prod_prod]
+  rw [Measure.map_apply measurable_fin_snoc_pair (.univ_pi hs), Fin.prod_univ_castSucc,
+    ← Measure.pi_pi, ← Measure.prod_prod]
   congr 1 with p
   simp [Fin.forall_fin_succ']
 

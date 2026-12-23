@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
@@ -257,6 +258,44 @@ theorem integral_prod_count_tilted_units [Finite α] [Nonempty α] (A L : α →
       (∫ a, Real.cosh (L a) ∂(Measure.count.tilted A)) ^ 2 := by
   simpa [Real.cosh_eq] using
     integral_prod_count_tilted_units_mul_mul A L (fun _ => 1) (fun _ => 1) g
+
+omit [Fintype α] in
+/-- **Two replicas with an Ising spin, for a product of two copies of the Gibbs measure.** The
+average of `z₁ z₂ g`, where `z₁` and `z₂` are the Ising spins of the two replicas, is the average of
+`g tanh L tanh L` under the density `cosh L cosh L / ⟨cosh L⟩²`. -/
+theorem integral_pi_count_tilted_units_mul [Finite α] [Nonempty α] (A L : α → ℝ) (g : α → α → ℝ) :
+    ∫ σ : Fin 2 → α × ℤˣ, g (σ 0).1 (σ 1).1 * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))
+      ∂(Measure.pi fun _ => Measure.count.tilted fun x : α × ℤˣ => A x.1 + (x.2 : ℝ) * L x.1) =
+    (∫ a, Real.cosh (L a) ∂(Measure.count.tilted A))⁻¹ ^ 2 *
+      ∫ σ : Fin 2 → α, g (σ 0) (σ 1) * (Real.tanh (L (σ 0)) * Real.tanh (L (σ 1))) *
+        ∏ k, Real.cosh (L (σ k)) ∂(Measure.pi fun _ => Measure.count.tilted A) := by
+  rw [integral_pi_fin_two_eq_integral_prod _ fun p : (α × ℤˣ) × (α × ℤˣ) =>
+      g p.1.1 p.2.1 * (((p.1.2 : ℤ) : ℝ) * ((p.2.2 : ℤ) : ℝ))]
+  simp only [Fin.prod_univ_two]
+  rw [integral_pi_fin_two_eq_integral_prod _ fun p : α × α =>
+      g p.1 p.2 * (Real.tanh (L p.1) * Real.tanh (L p.2)) *
+        (Real.cosh (L p.1) * Real.cosh (L p.2)), inv_pow, ← div_eq_inv_mul]
+  simp only [mul_comm (g _ _) (_ * _)]
+  rw [integral_prod_count_tilted_units_mul]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun p => ?_)
+  simp only [Real.tanh_eq_sinh_div_cosh]
+  field_simp [(Real.cosh_pos _).ne']
+
+omit [Fintype α] in
+/-- **Two replicas with an Ising spin, for an observable that ignores the spins.** -/
+theorem integral_pi_count_tilted_units [Finite α] [Nonempty α] (A L : α → ℝ) (g : α → α → ℝ) :
+    ∫ σ : Fin 2 → α × ℤˣ, g (σ 0).1 (σ 1).1
+      ∂(Measure.pi fun _ => Measure.count.tilted fun x : α × ℤˣ => A x.1 + (x.2 : ℝ) * L x.1) =
+    (∫ a, Real.cosh (L a) ∂(Measure.count.tilted A))⁻¹ ^ 2 *
+      ∫ σ : Fin 2 → α, g (σ 0) (σ 1) * ∏ k, Real.cosh (L (σ k))
+        ∂(Measure.pi fun _ => Measure.count.tilted A) := by
+  rw [integral_pi_fin_two_eq_integral_prod _ fun p : (α × ℤˣ) × (α × ℤˣ) => g p.1.1 p.2.1,
+    integral_prod_count_tilted_units]
+  simp only [Fin.prod_univ_two]
+  rw [integral_pi_fin_two_eq_integral_prod _ fun p : α × α =>
+      g p.1 p.2 * (Real.cosh (L p.1) * Real.cosh (L p.2)), inv_pow, ← div_eq_inv_mul]
+  simp only [mul_assoc]
 
 omit [Fintype α] in
 /-- **Pointwise bound on the two-replica signed tilted average.**  Since `⟨cosh L⟩ ≥ 1`, the

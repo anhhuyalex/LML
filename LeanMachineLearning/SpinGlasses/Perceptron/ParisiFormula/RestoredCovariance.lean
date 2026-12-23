@@ -393,8 +393,9 @@ theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filt
   have hΓ := hGG y hy hl hlimo hΛo
   exact ⟨hΓ, ae_restored_covariance_of_tendsto (hN.mono_left hl) (hα.mono_left hl)
     (Q := fun i => tensorField[N i]) (H := fun i q σ => perturbation[N i, s i, y i, σ, q])
-    (fun i σ => measurable_tsum_dotProduct _)
+    (fun i => measurable_perturbation (s i) (y i))
     (fun x => (hf.differentiable two_ne_zero x).hasDerivAt)
-    (fun x => (hf'.differentiable one_ne_zero x).hasDerivAt) hf'' hB hD hD₂ hD₃ hΛ hΛo hlim hlimo hΓ⟩
+    (fun x => (hf'.differentiable one_ne_zero x).hasDerivAt) hf'' hB hD hD₂ hD₃ hΛ hΛo hlim hlimo
+    hΓ⟩
 
 end SpinGlasses

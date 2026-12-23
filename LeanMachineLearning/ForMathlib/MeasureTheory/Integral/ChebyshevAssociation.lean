@@ -12,9 +12,11 @@ public import Mathlib.MeasureTheory.Integral.Prod
 
 If two real functions `a, b` on a probability space are similarly ordered, i.e.
 `(a x - a y) * (b x - b y) ≥ 0` for all `x, y` (for instance two monotone functions of a common
-variable), then `𝔼 a * 𝔼 b ≤ 𝔼 (a * b)`.  The proof integrates the nonnegative function
-`(a x - a y) * (b x - b y)` against `μ.prod μ`.  Two monotone functions of a common random
+variable), then `𝔼 a * 𝔼 b ≤ 𝔼 (a * b)`.  Two monotone functions of a common random
 variable are the standard example.
+
+The inequality is a case of `integral_mul_comp_le_of_involutive`, which compares `(a ∘ θ) * b` with
+`a * b` for an involution `θ` that preserves the measure.
 -/
 
 @[expose] public section
@@ -22,6 +24,41 @@ variable are the standard example.
 open MeasureTheory
 
 namespace MeasureTheory
+
+/-- **The association inequality for a measure-preserving involution.**  Let `θ` be an involution
+that preserves `μ`, and let `K ≥ 0` be a `θ`-invariant weight. If `a` and `b` are similarly
+ordered on almost every pair `(x, θ x)`, then `∫ K * (a ∘ θ) * b ≤ ∫ K * a * b`. The measure need
+not be finite.
+
+For the exchange of the coordinates of `μ.prod μ` and `K = 1` this is Chebyshev's inequality. If
+`(X, Y)` are two successive points of a stationary reversible Markov chain, then it says that one
+step of the chain decreases the correlation of two similarly ordered functions. -/
+theorem integral_mul_comp_le_of_involutive {Ω : Type*} {m : MeasurableSpace Ω}
+    {μ : Measure Ω} {θ : Ω → Ω} (hθ : MeasurePreserving θ μ μ) (hinv : Function.Involutive θ)
+    {K a b : Ω → ℝ} (hK0 : ∀ x, 0 ≤ K x) (hK : ∀ x, K (θ x) = K x)
+    (h1 : Integrable (fun x => K x * (a x * b x)) μ)
+    (h2 : Integrable (fun x => K x * (a (θ x) * b x)) μ)
+    (h : ∀ᵐ x ∂μ, 0 ≤ (a x - a (θ x)) * (b x - b (θ x))) :
+    ∫ x, K x * (a (θ x) * b x) ∂μ ≤ ∫ x, K x * (a x * b x) ∂μ := by
+  have he := (MeasurableEquiv.ofInvolutive θ hinv hθ.measurable).measurableEmbedding
+  have h1' : Integrable (fun x => K x * (a (θ x) * b (θ x))) μ := by
+    simpa only [Function.comp_def, hK] using (hθ.integrable_comp_emb he).2 h1
+  have h2' : Integrable (fun x => K x * (a x * b (θ x))) μ := by
+    simpa only [Function.comp_def, hK, hinv _] using (hθ.integrable_comp_emb he).2 h2
+  have e1 : ∫ x, K x * (a (θ x) * b (θ x)) ∂μ = ∫ x, K x * (a x * b x) ∂μ := by
+    simpa only [hK] using hθ.integral_comp he fun x => K x * (a x * b x)
+  have e2 : ∫ x, K x * (a x * b (θ x)) ∂μ = ∫ x, K x * (a (θ x) * b x) ∂μ := by
+    simpa only [hK, hinv _] using hθ.integral_comp he fun x => K x * (a (θ x) * b x)
+  have hnn : 0 ≤ ∫ x, ((K x * (a x * b x) + K x * (a (θ x) * b (θ x))) -
+      (K x * (a (θ x) * b x) + K x * (a x * b (θ x)))) ∂μ :=
+    integral_nonneg_of_ae (h.mono fun x hx => by
+      have := mul_nonneg (hK0 x) hx
+      simp only [Pi.zero_apply]
+      linarith)
+  have h3 := integral_sub (h1.add h1') (h2.add h2')
+  simp only [Pi.add_apply] at h3
+  rw [h3, integral_add h1 h1', integral_add h2 h2', e1, e2] at hnn
+  linarith
 
 /-- **Chebyshev's association inequality** for a finite measure: if the integrable functions
 `a, b` are similarly ordered for `μ.prod μ`-almost every pair, then
@@ -31,31 +68,14 @@ theorem integral_mul_integral_le_measureReal_univ_mul_integral_mul {Ω : Type*}
     (ha : Integrable a μ) (hb : Integrable b μ) (hab : Integrable (fun x => a x * b x) μ)
     (h : ∀ᵐ z ∂μ.prod μ, 0 ≤ (a z.1 - a z.2) * (b z.1 - b z.2)) :
     (∫ x, a x ∂μ) * ∫ x, b x ∂μ ≤ μ.real Set.univ * ∫ x, a x * b x ∂μ := by
-  have h1 : Integrable (fun z : Ω × Ω => a z.1 * b z.1) (μ.prod μ) := hab.comp_fst μ
-  have h2 : Integrable (fun z : Ω × Ω => a z.2 * b z.2) (μ.prod μ) := hab.comp_snd μ
-  have h3 : Integrable (fun z : Ω × Ω => a z.1 * b z.2) (μ.prod μ) := ha.mul_prod hb
-  have h4 : Integrable (fun z : Ω × Ω => a z.2 * b z.1) (μ.prod μ) := by
-    simpa only [mul_comm] using hb.mul_prod ha
-  have hnn : 0 ≤ ∫ z : Ω × Ω, (a z.1 - a z.2) * (b z.1 - b z.2) ∂(μ.prod μ) :=
-    integral_nonneg_of_ae h
-  have hexp : ∫ z : Ω × Ω, (a z.1 - a z.2) * (b z.1 - b z.2) ∂(μ.prod μ) =
-      ∫ z : Ω × Ω, a z.1 * b z.1 ∂(μ.prod μ) + ∫ z : Ω × Ω, a z.2 * b z.2 ∂(μ.prod μ) -
-        ∫ z : Ω × Ω, a z.1 * b z.2 ∂(μ.prod μ) - ∫ z : Ω × Ω, a z.2 * b z.1 ∂(μ.prod μ) := by
-    have e : ∀ z : Ω × Ω, (a z.1 - a z.2) * (b z.1 - b z.2) =
-        a z.1 * b z.1 + a z.2 * b z.2 - a z.1 * b z.2 - a z.2 * b z.1 := fun z => by ring
-    simp_rw [e]
-    have i12 : Integrable (fun z : Ω × Ω => a z.1 * b z.1 + a z.2 * b z.2) (μ.prod μ) :=
-      h1.add h2
-    have i123 : Integrable (fun z : Ω × Ω => a z.1 * b z.1 + a z.2 * b z.2 - a z.1 * b z.2)
-        (μ.prod μ) := i12.sub h3
-    rw [integral_sub i123 h4, integral_sub i12 h3, integral_add h1 h2]
-  rw [hexp, integral_fun_fst (fun x => a x * b x), integral_fun_snd (fun x => a x * b x),
-    integral_prod_mul a b, show ∫ z : Ω × Ω, a z.2 * b z.1 ∂(μ.prod μ) =
-      (∫ x, a x ∂μ) * ∫ x, b x ∂μ by
-    rw [show (fun z : Ω × Ω => a z.2 * b z.1) = fun z => b z.1 * a z.2 from
-      funext fun z => mul_comm _ _, integral_prod_mul b a, mul_comm]] at hnn
-  simp only [smul_eq_mul] at hnn
-  linarith
+  have key := integral_mul_comp_le_of_involutive (K := fun _ => 1) (a := fun z : Ω × Ω => a z.1)
+    (b := fun z => b z.1) Measure.measurePreserving_swap Prod.swap_swap (fun _ => zero_le_one)
+    (fun _ => rfl) (by simpa only [one_mul] using hab.comp_fst μ)
+    (by simpa only [one_mul, Prod.fst_swap, mul_comm (b _)] using hb.mul_prod ha) h
+  simp only [one_mul, Prod.fst_swap] at key
+  rw [integral_fun_fst (fun x => a x * b x), integral_congr_ae
+    (ae_of_all _ fun z : Ω × Ω => mul_comm (a z.2) (b z.1)), integral_prod_mul b a] at key
+  simpa only [mul_comm, smul_eq_mul] using key
 
 /-- **Chebyshev's association inequality** on a probability space: similarly ordered integrable
 functions are nonnegatively correlated, `∫ a * ∫ b ≤ ∫ a * b`. -/

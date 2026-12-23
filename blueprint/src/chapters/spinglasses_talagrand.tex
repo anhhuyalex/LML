@@ -1036,6 +1036,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKRandomField
         SpinGlasses.rsFunctional,
         SpinGlasses.hasDerivAt_integral_log_cosh_sqrt,
         SpinGlasses.hasDerivAt_rsFunctional,
+        SpinGlasses.continuous_rsFunctional,
         SpinGlasses.continuousOn_rsFunctional,
         SpinGlasses.fixedPoint_of_isMinOn_rsFunctional,
         SpinGlasses.exists_fixedPoint_isMinOn_rsFunctional,
@@ -2606,12 +2607,12 @@ Apply \texttt{hasDerivAt\_integral\_log\_sum\_exp\_trig}; the subtracted terms h
         le_exp_mul_endpoint_of_exists_hasDerivAt}
   \leanok
 \talsource{the integration of Eq.~(1.155) in the proof of Lemma~1.6.4}
-Let $g$ be continuous on $[0,1]$ and differentiable on $(0,1)$ with $g'\ge-Kg$ there. Then
-$g(t)\le e^{K(1-t)}g(1)$ for $t\in[0,1]$.
+Let $g$ be continuous on $[a,b]$ and differentiable on $(a,b)$ with $g'\ge-Kg$ there. Then
+$g(t)\le e^{K(b-t)}g(b)$ for $t\in[a,b]$. The source uses the interval $[0,1]$.
 \end{lemma}
 \begin{proof}
   \leanok
-This is the time reversal $u\mapsto g(1-u)$ of the existing interval Gr\"onwall lemma
+This is the time reversal $u\mapsto g(b-u)$ of the existing interval Gr\"onwall lemma
 \texttt{NTK.gronwall\_exponential\_decay\_Icc}.
 \end{proof}
 

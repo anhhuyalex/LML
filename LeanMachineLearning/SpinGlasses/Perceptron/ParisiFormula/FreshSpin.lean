@@ -29,6 +29,8 @@ by the Ising entropy of the overlap.
   the integral of `D` against the field overlap path.
 * `SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap`: the same for the average of a
   function of the overlap. A fresh spin does not change its value at a cascade.
+* `SpinGlasses.exists_tendsto_cascade_pair_overlapLaw`: Ruelle cascades approximate the law of the
+  pair of an overlap `R` and a nondecreasing function `a(R)`.
 * `SpinGlasses.exists_tendsto_isingEntropy_le_of_fresh_spin`: if the covariance of `g` is in the
   limit a nondecreasing function `a` of the overlap `R`, and the new spin is in the limit
   exchangeable with the old ones, then `𝔼 log ⟨cosh g⟩` converges to a number `L` with
@@ -295,6 +297,120 @@ theorem exists_continuousMap_integral_cosh_tilt_overlap (v : ℝ≥0) (D : ℝ �
   exact key.trans (integral_cascade_overlap_eq_integral_stepPath hζ0 hζ1 hmono hq hq0 hGm hG
     (K := Fin 2) D (by simp))
 
+/-- A function `D` in `ℝ →ᵇ ℝ` times the identity is on `[-1, 1]` equal to a function in
+`ℝ →ᵇ ℝ`. -/
+theorem exists_boundedContinuousFunction_eq_mul_self (D : ℝ →ᵇ ℝ) :
+    ∃ E : ℝ →ᵇ ℝ, ∀ x ∈ Icc (-1 : ℝ) 1, E x = D x * x :=
+  ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x => D x * max (-1) (min 1 x))
+    (by fun_prop) (‖D‖ * 1) fun x => by
+      rw [norm_mul]
+      exact mul_le_mul (D.norm_coe_le_norm x) (abs_le.2 ⟨le_max_left _ _,
+        max_le (by norm_num) (min_le_left _ _)⟩) (norm_nonneg _) (norm_nonneg _), fun x hx => by
+    simp [min_eq_right hx.2, max_eq_right hx.1]⟩
+
+/-- **Ruelle cascades approximate a pair of synchronized overlaps.** Let `Λ'` be the law of an array
+of pairs. Suppose that the first component `R` has a law `Γ` with the Ghirlanda–Guerra identities
+and the diagonal `1`, and that the second component is positive semidefinite and equal to `a(R)` off
+the diagonal and to `a 1` on it, where `a` is nondecreasing and `0 ≤ a 0`. Then `Λ'` is the limit of
+the laws of the pairs `(q₁, q₂)` of overlaps in cascades. The step paths of `q₁` and `q₂` converge
+almost everywhere to the quantile path `p` of `Γ` and to `a ∘ p`. The function `a` need not be
+continuous. -/
+theorem exists_tendsto_cascade_pair_overlapLaw {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)}
+    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure _))
+    (hΛΓ : (Λ' : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun X k k' => (X k k').1) = Γ)
+    {a : ℝ → ℝ} (ha : Monotone a) (ha0 : 0 ≤ a 0)
+    (haΛ : ∀ᵐ X ∂(Λ' : Measure (ℕ → ℕ → ℝ × ℝ)), ∀ k,
+      (∀ k', k ≠ k' → (X k k').2 = a (X k k').1) ∧ (X k k).2 = a 1)
+    (hpsd2 : ∀ᵐ X ∂(Λ' : Measure (ℕ → ℕ → ℝ × ℝ)),
+      (Matrix.of fun k k' => (X k k').2).PosSemidef)
+    {p : ℝ → ℝ} (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
+    ∃ (r : ℕ → ℕ) (ζ q₁ q₂ : ℕ → ℕ → ℝ)
+      (G : ∀ n, Kernel ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) (Fin (r n) → ℕ))
+      (Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)),
+      (∀ n, IsMarkovKernel (G n)) ∧ (∀ n, ∀ p < r n, 0 < ζ n p) ∧ (∀ n, ∀ p < r n, ζ n p < 1) ∧
+      (∀ n, StrictMonoOn (ζ n) (Iio (r n))) ∧ (∀ n, MonotoneOn (q₁ n) (Iic (r n))) ∧
+      (∀ n, q₁ n 0 = 0) ∧ (∀ n, MonotoneOn (q₂ n) (Iic (r n))) ∧ (∀ n, q₂ n 0 = 0) ∧
+      (∀ n, q₂ n (r n) = a 1) ∧
+      (∀ n, ∀ᵐ u ∂cascadeLaw(ζ n), ∀ α, G n u {α} = (∏ p, leafLabel u α p) /
+        ∑' β : Fin (r n) → ℕ, ∏ p, leafLabel u β p) ∧
+      (∀ n, (Λ n : Measure (ℕ → ℕ → ℝ × ℝ)) =
+        ((cascadeLaw(ζ n)).bind fun u => Measure.infinitePi fun _ : ℕ => G n u).map
+          (fun σ k k' => (q₁ n (Fin.prefixOverlap (σ k) (σ k')),
+            q₂ n (Fin.prefixOverlap (σ k) (σ k'))))) ∧
+      Tendsto Λ atTop (𝓝 Λ') ∧
+      (∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => stepPath (r n + 1)
+        cascadePartition[r n, ζ n] (fun i => q₁ n (i - 1)) u) atTop (𝓝 (p u))) ∧
+      ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => stepPath (r n + 1)
+        cascadePartition[r n, ζ n] (fun i => q₂ n (i - 1)) u) atTop (𝓝 (a (p u))) := by
+  have ham := ha.measurable
+  obtain ⟨ΓS, θ₁, θ₂, hGG, hθ₁c, hθ₂c, hθ₁m, hθ₂m, hθ₁0, hθ₂0, hθ₁1, hθ₂1, hΘΓ'⟩ :=
+    exists_isGhirlandaGuerraOverlapLaw_map_prodMk_eq hΓ hΛΓ ha ha0 haΛ hpsd2
+  let Θ : (ℕ → ℕ → ℝ) → ℕ → ℕ → ℝ × ℝ := fun R k k' => (θ₁ (R k k'), θ₂ (R k k'))
+  have hΘ : Continuous Θ := by fun_prop
+  have hΘΓ : ΓS.map Θ = Λ' := ProbabilityMeasure.toMeasure_injective hΘΓ'
+  have h01 : Measurable fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
+  -- the quantile paths of `S` and of `R = θ₁(S)`
+  obtain ⟨P', hP'⟩ := exists_isQuantilePath hGG
+  have hpP : p =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] fun u => θ₁ (P' u) := by
+    refine hp.ae_eq (hP'.comp hθ₁m hθ₁0.ge hθ₁1.le ?_)
+    rw [← hΛΓ, ← hΘΓ', Measure.map_map (by fun_prop) hΘ.measurable,
+      Measure.map_map h01 (by fun_prop)]
+    rfl
+  have haP : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), θ₂ (P' u) = a (p u) := by
+    have h1 : ∀ᵐ t ∂(volume.restrict (Ioo (0 : ℝ) 1)).map P', θ₂ t = a (θ₁ t) := by
+      rw [hP'.map_eq]
+      refine (ae_map_iff h01.aemeasurable (measurableSet_eq_fun
+        hθ₂c.measurable (ham.comp hθ₁c.measurable))).2 ?_
+      rw [← hΘΓ'] at haΛ
+      exact (ae_of_ae_map hΘ.measurable.aemeasurable haΛ).mono fun R hR => (hR 0).1 1 zero_ne_one
+    filter_upwards [ae_of_ae_map hP'.isMonotonePath.aemeasurable h1, hpP] with u hu hu'
+    rw [hu, hu']
+  -- approximation by cascades
+  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hGG
+  choose hΓg r ζ q' hζ0 hζ1 hmono hq hq0 hqr hq01 using h
+  have hqm' := fun n => (hq n).monotoneOn
+  have hstep := fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hqm' n) (hq0 n)
+  have hquant := fun n => isQuantilePath_cascade (hζ0 n) (hζ1 n) (hmono n) (hqm' n) (hq0 n) (hqr n)
+    (hq01 n)
+  have hm₁ := fun n => hθ₁m.comp_monotoneOn (hqm' n)
+  have hm₂ := fun n => hθ₂m.comp_monotoneOn (hqm' n)
+  have hstep₁ := fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hm₁ n)
+    (by simp only [comp_apply, hq0, hθ₁0])
+  have hstep₂ := fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hm₂ n)
+    (by simp only [comp_apply, hq0, hθ₂0])
+  have hlimP := IsQuantilePath.ae_tendsto hΓ' hquant hP'
+  have hΓΘ : Tendsto (fun n => (Γ' n).map Θ) atTop (𝓝 Λ') := by
+    rw [← hΘΓ]
+    exact ((ProbabilityMeasure.continuous_map hΘ).tendsto ΓS).comp hΓ'
+  have hker (n : ℕ) := exists_kernel_cascade_of_map_apply_zero_one_eq (hζ0 n) (hζ1 n) (hmono n)
+    (hqm' n) (hq0 n) (by simpa only [hqr n] using hΓg n) (hq01 n)
+  choose G' hGp hG' hΓeq using hker
+  have hlaw (n : ℕ) : ((Γ' n).map Θ : Measure (ℕ → ℕ → ℝ × ℝ)) =
+      ((cascadeLaw(ζ n)).bind fun u => Measure.infinitePi fun _ : ℕ => G' n u).map
+        (fun σ k k' => ((θ₁ ∘ q' n) (Fin.prefixOverlap (σ k) (σ k')),
+          (θ₂ ∘ q' n) (Fin.prefixOverlap (σ k) (σ k')))) := by
+    change (Γ' n : Measure (ℕ → ℕ → ℝ)).map Θ = _
+    rw [hΓeq n, Measure.map_map hΘ.measurable (measurable_array_of_uncurry
+      (K := fun α β : Fin (r n) → ℕ => q' n (Fin.prefixOverlap α β)) (measurable_of_countable _))]
+    rfl
+  have hq'P : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => stepPath (r n + 1)
+      cascadePartition[r n, ζ n] (fun i => (θ₁ ∘ q' n) (i - 1)) u) atTop
+        (𝓝 (p u)) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo, hlimP, hpP] with u hu h1 h2
+    rw [h2]
+    exact ((hθ₁c.tendsto _).comp h1).congr fun n =>
+      ((hstep n).stepPath_comp (hstep₁ n) ⟨hu.1.le, hu.2⟩).symm
+  have ha_p : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => stepPath (r n + 1)
+      cascadePartition[r n, ζ n] (fun i => (θ₂ ∘ q' n) (i - 1)) u) atTop (𝓝 (a (p u))) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo, hlimP, haP] with u hu h1 h2
+    rw [← h2]
+    exact ((hθ₂c.tendsto _).comp h1).congr fun n =>
+      ((hstep n).stepPath_comp (hstep₂ n) ⟨hu.1.le, hu.2⟩).symm
+  exact ⟨r, ζ, fun n => θ₁ ∘ q' n, fun n => θ₂ ∘ q' n, G', fun n => (Γ' n).map Θ, hGp, hζ0, hζ1,
+    hmono, hm₁, fun n => by simp only [comp_apply, hq0, hθ₁0], hm₂,
+    fun n => by simp only [comp_apply, hq0, hθ₂0], fun n => by simp only [comp_apply, hqr, hθ₂1],
+    hG', hlaw, hΓΘ, hq'P, ha_p⟩
+
 /-- **The increment of the free energy at a fresh spin is at least the entropy.** Let `G i` be
 random probability measures, and let `g i` be centered Gaussian processes with bounded variances.
 Let `Λ i` be the law of the array of the pairs (overlap, covariance of `g i`) of a sample from
@@ -343,7 +459,6 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
         (𝓝 L) ∧
       isingEntropy p ≤ ((L + (∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) - a 1) / 2 : ℝ) :
         EReal) := by
-  have ha1 : 0 ≤ a 1 := ha0.trans (ha zero_le_one)
   have ham := ha.measurable
   have hpsd2 : ∀ᵐ X ∂(Λ' : Measure (ℕ → ℕ → ℝ × ℝ)),
       (Matrix.of fun k k' => (X k k').2).PosSemidef := by
@@ -354,89 +469,27 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
     refine (ae_map_iff (measurable_array_of_uncurry (hqm i)).aemeasurable hcl.measurableSet).2
       (.of_forall fun σ => ?_)
     exact posSemidef_of_integral_mul_eq (D := Prod.snd) (hg i) (hgq i) σ
-  obtain ⟨ΓS, θ₁, θ₂, hGG, hθ₁c, hθ₂c, hθ₁m, hθ₂m, hθ₁0, hθ₂0, hθ₁1, hθ₂1, hΘΓ'⟩ :=
-    exists_isGhirlandaGuerraOverlapLaw_map_prodMk_eq hΓ hΛΓ ha ha0 haΛ hpsd2
-  let Θ : (ℕ → ℕ → ℝ) → ℕ → ℕ → ℝ × ℝ := fun R k k' => (θ₁ (R k k'), θ₂ (R k k'))
-  have hΘ : Continuous Θ := by fun_prop
-  have hΘΓ : ΓS.map Θ = Λ' := ProbabilityMeasure.toMeasure_injective hΘΓ'
-  have h01 : Measurable fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
-  -- the quantile paths of `S` and of `R = θ₁(S)`
-  obtain ⟨P', hP'⟩ := exists_isQuantilePath hGG
-  have hpP : p =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] fun u => θ₁ (P' u) := by
-    refine hp.ae_eq (hP'.comp hθ₁m hθ₁0.ge hθ₁1.le ?_)
-    rw [← hΛΓ, ← hΘΓ', Measure.map_map (by fun_prop) hΘ.measurable,
-      Measure.map_map h01 (by fun_prop)]
-    rfl
-  have haP : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), θ₂ (P' u) = a (p u) := by
-    have h1 : ∀ᵐ t ∂(volume.restrict (Ioo (0 : ℝ) 1)).map P', θ₂ t = a (θ₁ t) := by
-      rw [hP'.map_eq]
-      refine (ae_map_iff h01.aemeasurable (measurableSet_eq_fun
-        hθ₂c.measurable (ham.comp hθ₁c.measurable))).2 ?_
-      rw [← hΘΓ'] at haΛ
-      exact (ae_of_ae_map hΘ.measurable.aemeasurable haΛ).mono fun R hR => (hR 0).1 1 zero_ne_one
-    filter_upwards [ae_of_ae_map hP'.isMonotonePath.aemeasurable h1, hpP] with u hu hu'
-    rw [hu, hu']
   -- approximation by cascades
-  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hGG
-  choose hΓg r ζ q' hζ0 hζ1 hmono hq hq0 hqr hq01 using h
-  have hqm' := fun n => (hq n).monotoneOn
-  have hstep := fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hqm' n) (hq0 n)
-  have hquant := fun n => isQuantilePath_cascade (hζ0 n) (hζ1 n) (hmono n) (hqm' n) (hq0 n) (hqr n)
-    (hq01 n)
-  have hm₁ := fun n => hθ₁m.comp_monotoneOn (hqm' n)
-  have hm₂ := fun n => hθ₂m.comp_monotoneOn (hqm' n)
-  have hstep₁ := fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hm₁ n)
-    (by simp only [comp_apply, hq0, hθ₁0])
-  have hstep₂ := fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hm₂ n)
-    (by simp only [comp_apply, hq0, hθ₂0])
-  have hlimP := IsQuantilePath.ae_tendsto hΓ' hquant hP'
-  have hΓΘ : Tendsto (fun n => (Γ' n).map Θ) atTop (𝓝 Λ') := by
-    rw [← hΘΓ]
-    exact ((ProbabilityMeasure.continuous_map hΘ).tendsto ΓS).comp hΓ'
+  obtain ⟨r, ζ, q₁, q₂, G', Λn, hGp, hζ0, hζ1, hmono, hm₁, hq₁0, hm₂, hq₂0, htop, hG', hlaw, hΛn,
+    hq₁P, hq₂P⟩ := exists_tendsto_cascade_pair_overlapLaw hΓ hΛΓ ha ha0 haΛ hpsd2 hp
   -- the values of the two functionals
   obtain ⟨Φ, hΦ, hΦc⟩ := exists_continuousMap_integral_log_integral_cosh (max v (a 1).toNNReal)
   choose Ψ hΨ hΨc using exists_continuousMap_integral_cosh_tilt_pair (max v (a 1).toNNReal)
   choose Ψ' hΨ' hΨc' using exists_continuousMap_integral_cosh_tilt_overlap (max v (a 1).toNNReal)
   have hv' (i : ι) (s) : (q i s s).2 ≤ (max v (a 1).toNNReal : ℝ≥0) :=
     (hv i s).trans (NNReal.coe_le_coe.2 (le_max_left _ _))
-  have htop (n : ℕ) : (θ₂ ∘ q' n) (r n) = a 1 := by simp only [comp_apply, hqr, hθ₂1]
-  have hv'' (n : ℕ) : (θ₂ ∘ q' n) (r n) ≤ (max v (a 1).toNNReal : ℝ≥0) := by
+  have hv'' (n : ℕ) : q₂ n (r n) ≤ (max v (a 1).toNNReal : ℝ≥0) := by
     rw [htop]; exact (Real.le_coe_toNNReal _).trans (NNReal.coe_le_coe.2 (le_max_right _ _))
-  have hker (n : ℕ) := exists_kernel_cascade_of_map_apply_zero_one_eq (hζ0 n) (hζ1 n) (hmono n)
-    (hqm' n) (hq0 n) (by simpa only [hqr n] using hΓg n) (hq01 n)
-  choose G' hGp hG' hΓeq using hker
-  have hlaw (n : ℕ) : ((Γ' n).map Θ : Measure (ℕ → ℕ → ℝ × ℝ)) =
-      ((cascadeLaw(ζ n)).bind fun u => Measure.infinitePi fun _ : ℕ => G' n u).map
-        (fun σ k k' => ((θ₁ ∘ q' n) (Fin.prefixOverlap (σ k) (σ k')),
-          (θ₂ ∘ q' n) (Fin.prefixOverlap (σ k) (σ k')))) := by
-    change (Γ' n : Measure (ℕ → ℕ → ℝ)).map Θ = _
-    rw [hΓeq n, Measure.map_map hΘ.measurable (measurable_array_of_uncurry
-      (K := fun α β : Fin (r n) → ℕ => q' n (Fin.prefixOverlap α β)) (measurable_of_countable _))]
-    rfl
-  have hΦv (n : ℕ) := hΦc (hζ0 n) (hζ1 n) (hmono n) (hm₂ n) (by simp only [comp_apply, hq0, hθ₂0])
+  have hΦv (n : ℕ) := hΦc (hζ0 n) (hζ1 n) (hmono n) (hm₂ n) (hq₂0 n)
     (hv'' n) (G' n).measurable (hG' n) _ (hlaw n)
   have hΨv (D : ℝ →ᵇ ℝ) (n : ℕ) := hΨc D (hζ0 n) (hζ1 n) (hmono n) (hm₂ n)
-    (by simp only [comp_apply, hq0, hθ₂0]) (hv'' n) (hm₁ n) (by simp only [comp_apply, hq0, hθ₁0])
+    (hq₂0 n) (hv'' n) (hm₁ n) (hq₁0 n)
     (G' n).measurable (hG' n) _ (hlaw n)
   have hΨv' (D : ℝ →ᵇ ℝ) (n : ℕ) := hΨc' D (hζ0 n) (hζ1 n) (hmono n) (hm₂ n)
-    (by simp only [comp_apply, hq0, hθ₂0]) (hv'' n) (hm₁ n) (by simp only [comp_apply, hq0, hθ₁0])
+    (hq₂0 n) (hv'' n) (hm₁ n) (hq₁0 n)
     (G' n).measurable (hG' n) _ (hlaw n)
-  have hq'P : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => stepPath (r n + 1)
-      cascadePartition[r n, ζ n] (fun i => (θ₁ ∘ q' n) (i - 1)) u) atTop
-        (𝓝 (p u)) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo, hlimP, hpP] with u hu h1 h2
-    rw [h2]
-    exact ((hθ₁c.tendsto _).comp h1).congr fun n =>
-      ((hstep n).stepPath_comp (hstep₁ n) ⟨hu.1.le, hu.2⟩).symm
   have hΨΛ (D : ℝ →ᵇ ℝ) : Ψ D Λ' = ∫ u in (0 : ℝ)..1, D (p u) * p u := by
-    -- a bounded continuous function `E` with `E x = D x * x` on `[-1, 1]`
-    obtain ⟨E, hE⟩ : ∃ E : ℝ →ᵇ ℝ, ∀ x ∈ Icc (-1 : ℝ) 1, E x = D x * x :=
-      ⟨BoundedContinuousFunction.ofNormedAddCommGroup (fun x => D x * max (-1) (min 1 x))
-        (by fun_prop) (‖D‖ * 1) fun x => by
-          rw [norm_mul]
-          exact mul_le_mul (D.norm_coe_le_norm x) (abs_le.2 ⟨le_max_left _ _,
-            max_le (by norm_num) (min_le_left _ _)⟩) (norm_nonneg _) (norm_nonneg _), fun x hx => by
-        simp [min_eq_right hx.2, max_eq_right hx.1]⟩
+    obtain ⟨E, hE⟩ := exists_boundedContinuousFunction_eq_mul_self D
     have h1 : Ψ D Λ' = Ψ' E Λ' := by
       refine sub_eq_zero.1 (tendsto_nhds_unique ((((Ψ D).continuous.tendsto Λ').comp hlim).sub
         (((Ψ' E).continuous.tendsto Λ').comp hlim)) ((hexch D E hE).congr fun i => ?_))
@@ -446,40 +499,38 @@ theorem exists_tendsto_isingEntropy_le_of_fresh_spin {ι : Type*} {l : Filter ι
         (hΨ' E (S i) (q i) (hqm i) (hv' i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i)
           (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i))).symm
     have h2 : Ψ' E Λ' = ∫ u in Ioo (0 : ℝ) 1, E (p u) := by
-      refine tendsto_nhds_unique (((Ψ' E).continuous.tendsto Λ').comp hΓΘ) (Tendsto.congr
+      refine tendsto_nhds_unique (((Ψ' E).continuous.tendsto Λ').comp hΛn) (Tendsto.congr
         (fun n => (hΨv' E n).symm) ?_)
       simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
       exact tendsto_integral_of_dominated_convergence (fun _ => ‖E‖)
         (fun n => (E.continuous.measurable.comp (measurable_stepPath _ _ _)).aestronglyMeasurable)
         (integrable_const _) (fun n => ae_of_all _ fun u => E.norm_coe_le_norm _)
-        (hq'P.mono fun u hu => (E.continuous.tendsto _).comp hu)
+        (hq₁P.mono fun u hu => (E.continuous.tendsto _).comp hu)
     rw [h1, h2, intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
     refine setIntegral_congr_fun measurableSet_Ioo fun u hu => hE _ ?_
     exact Icc_subset_Icc_left (by norm_num) (hp.isMonotonePath.mem_Icc u hu)
   refine ⟨Φ Λ', ((Φ.continuous.tendsto Λ').comp hlim).congr fun i =>
     hΦ (S i) (q i) (hqm i) (hv' i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i)
       (hg i) (hg0 i) (hgq i) (Λ i) (hΛ i), ?_⟩
-  have hIoo := ae_restrict_mem (μ := volume) (measurableSet_Ioo (a := (0 : ℝ)) (b := 1))
   refine (isingEntropy_le_of_tendsto_isingFieldFunctional (C := a 1) (L := Φ Λ' - a 1 / 2)
-    (fun n => hstep₂ n) (fun n => (htop n).le) hp.isMonotonePath
+    (fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hm₂ n) (hq₂0 n))
+    (fun n => (htop n).le) hp.isMonotonePath
     (p' := fun n => stepPath (r n + 1) cascadePartition[r n, ζ n]
-      (fun i => (θ₁ ∘ q' n) (i - 1)))
-    (fun n => (measurable_stepPath _ _ _).aemeasurable) hq'P (fun D => ?_) ham ?_ ?_).trans_eq ?_
+      (fun i => q₁ n (i - 1)))
+    (fun n => (measurable_stepPath _ _ _).aemeasurable) hq₁P (fun D => ?_) ham ?_ ?_).trans_eq ?_
   · rw [← hΨΛ D]
-    exact (((Ψ D).continuous.tendsto Λ').comp hΓΘ).congr fun n => hΨv D n
-  · filter_upwards [hIoo, hlimP, haP] with u hu h1 h2
-    rw [← h2]
-    exact ((hθ₂c.tendsto _).comp h1).congr fun n =>
-      ((hstep n).stepPath_comp (hstep₂ n) ⟨hu.1.le, hu.2⟩).symm
-  · refine (((Φ.continuous.tendsto Λ').comp hΓΘ).sub_const (a 1 / 2)).congr fun n => ?_
-    simp only [comp_apply] at hΦv htop ⊢
+    exact (((Ψ D).continuous.tendsto Λ').comp hΛn).congr fun n => hΨv D n
+  · exact hq₂P
+  · refine (((Φ.continuous.tendsto Λ').comp hΛn).sub_const (a 1 / 2)).congr fun n => ?_
+    simp only [comp_apply]
     rw [hΦv, htop, add_sub_cancel_right]
   · have h1 : ∫ u in (0 : ℝ)..1, a (p u) * p u =
         ∫ R, R 0 1 * a (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) := by
       rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
         ← integral_map (f := fun x => a x * x) hp.isMonotonePath.aemeasurable
           (ham.mul measurable_id).aestronglyMeasurable, hp.map_eq,
-        integral_map (f := fun x => a x * x) h01.aemeasurable
+        integral_map (f := fun x => a x * x)
+          (by fun_prop : Measurable fun R : ℕ → ℕ → ℝ => R 0 1).aemeasurable
           (ham.mul measurable_id).aestronglyMeasurable]
       simp only [mul_comm]
     rw [h1]

@@ -14,7 +14,8 @@ public import Statlib.ForMathlib.MeasureTheory.Integral.Pi
 * `MeasureTheory.integral_pi_succ_last`: splitting off the last coordinate of an i.i.d.
   configuration on `Fin (N + 1)` turns `Measure.pi` into `μ.prod (Measure.pi …)`.
 * `MeasureTheory.integral_pi_map_equiv`: integrating against the product of `ν.map ψ` is
-  integrating the coordinatewise `ψ`-image against the product of `ν`.
+  integrating the coordinatewise `ψ`-image against the product of `ν`. `integral_pi_map` is the
+  version for measurable maps `ψ i` that are not equivalences.
 
 * `MeasureTheory.integral_pi_option_of_integrable`, `MeasureTheory.integral_pi_option`: for
   `Option ι` coordinates, the extra coordinate `none` can be integrated out first.
@@ -123,5 +124,19 @@ theorem integral_pi_map_equiv {ι α β V : Type*} [Fintype ι] [MeasurableSpace
   rw [← Measure.pi_map_pi (μ := fun _ : ι => ν) (f := fun _ => ψ)
     (fun _ => ψ.measurable.aemeasurable)]
   exact integral_map_equiv (MeasurableEquiv.piCongrRight fun _ : ι => ψ) G
+
+/-- **Change of variables for a product of image measures**, for measurable maps that may depend on
+the coordinate. Unlike `integral_pi_map_equiv`, the maps need not be equivalences, and the integrand
+has to be almost everywhere strongly measurable. -/
+theorem integral_pi_map {ι V : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    [∀ i, MeasurableSpace (β i)] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {ν : ∀ i, Measure (α i)} {ψ : ∀ i, α i → β i} (hψ : ∀ i, Measurable (ψ i))
+    [∀ i, SigmaFinite ((ν i).map (ψ i))] {G : (∀ i, β i) → V}
+    (hG : AEStronglyMeasurable G (Measure.pi fun i => (ν i).map (ψ i))) :
+    ∫ σ, G σ ∂(Measure.pi fun i => (ν i).map (ψ i)) =
+      ∫ σ, G (fun i => ψ i (σ i)) ∂(Measure.pi ν) := by
+  rw [← Measure.pi_map_pi fun i => (hψ i).aemeasurable] at hG ⊢
+  exact integral_map (measurable_pi_iff.2 fun i =>
+    (hψ i).comp (measurable_pi_apply i)).aemeasurable hG
 
 end MeasureTheory

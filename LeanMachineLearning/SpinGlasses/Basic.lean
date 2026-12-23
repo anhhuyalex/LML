@@ -161,7 +161,18 @@ theorem abs_spin_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : q ∈ Set.Icc (0 :
 /-- A spin configuration has self-overlap `1`: `σ ⬝ σ` is the number of sites. -/
 theorem dotProduct_units_cast_self {ι : Type*} [Fintype ι] (σ : ι → ℤˣ) :
     (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) = Fintype.card ι := by
-  simp [dotProduct, ← sq, Int.units_cast_sq]
+  simp [dotProduct, ← sq]
+
+/-- **The scalar product of two spin configurations counts the disagreements:**
+`σ ⬝ τ = |ι| - 2 #{i | σ i ≠ τ i}`. -/
+theorem units_dotProduct_eq_card_sub_two_mul {ι : Type*} [Fintype ι] (σ τ : ι → ℤˣ) :
+    (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((τ i : ℤ) : ℝ)) =
+      Fintype.card ι - 2 * (Finset.univ.filter fun i => σ i ≠ τ i).card := by
+  have h (i : ι) : ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ) = 1 - 2 * if σ i ≠ τ i then 1 else 0 := by
+    rcases Int.units_eq_one_or (σ i) with h1 | h1 <;>
+      rcases Int.units_eq_one_or (τ i) with h2 | h2 <;> simp [h1, h2] <;> norm_num
+  simp only [dotProduct, h, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_boole]
+  simp
 
 /-- **The overlap of an Ising configuration with itself is `1`**, with the normalization
 `c = |ι|`. -/

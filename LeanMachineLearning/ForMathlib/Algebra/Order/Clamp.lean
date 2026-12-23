@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Group.MinMax
 public import Mathlib.Tactic.Positivity
 
@@ -14,6 +15,8 @@ public import Mathlib.Tactic.Positivity
 In a linearly ordered additive group the maps `x ↦ max (-a) (min x a)` (projection to `[-a, a]`)
 and `x ↦ max (min x c₁) c₂` are used to truncate functions and random variables. This file has the
 bound of the first map, the error of this truncation, and the `1`-Lipschitz estimate of the second.
+
+In a field, truncating `a` at a level `k > 0` costs at most `a² / k` (`abs_min_sub_le_sq_div`).
 -/
 
 @[expose] public section
@@ -47,3 +50,13 @@ theorem abs_max_min_sub_max_min_le (c₁ c₂ x y : α) :
     |max (min x c₁) c₂ - max (min y c₁) c₂| ≤ |x - y| := by
   refine (abs_max_sub_max_le_abs _ _ _).trans ?_
   simpa using abs_min_sub_min_le_max x c₁ y c₁
+
+/-- **The error of truncation at a high level.** Truncating `a` at the level `k > 0` changes it by
+at most `a² / k`. -/
+theorem abs_min_sub_le_sq_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (a : K) {k : K} (hk : 0 < k) : |min a k - a| ≤ a ^ 2 / k := by
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (min_le_left _ _)), le_div_iff₀ hk]
+  rcases le_total a k with h | h
+  · rw [min_eq_left h, sub_self, zero_mul]; positivity
+  · rw [min_eq_right h, sq]
+    exact mul_le_mul (sub_le_self a hk.le) h hk.le (hk.le.trans h)

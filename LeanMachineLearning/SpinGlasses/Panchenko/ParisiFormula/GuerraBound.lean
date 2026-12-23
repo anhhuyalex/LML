@@ -185,7 +185,7 @@ theorem integral_log_tsum_cascadeWeight_mul_sum_exp_siteField {ζ : ℕ → ℝ}
     (fun α ℓ y => Finset.sum_nonneg fun k _ =>
       (abs_nonneg _).trans (Real.abs_le_log_two_mul_cosh _))
     (integrable_finsetSum _ fun k _ => integrable_comp_eval hJ)
-    fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono hf b HasLaw.id
+    fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono (fun _ => hf) b HasLaw.id
       fun k => a * y k
   simp only [sum_exp_siteField]
   refine ⟨key.1.integral_prod_prod_swap.1, key.1.integral_prod_prod_swap.2.symm.trans

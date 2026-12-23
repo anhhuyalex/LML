@@ -26,14 +26,16 @@ M14 started on 17 December and its first three stages are done (LML commit fed06
 | Synchronization | Done for two overlaps (Lemma 5.6): ultrametricity of R, T and R + T rules out crossing, with no use of Panchenko’s general theorem | `GhirlandaGuerra.ae_prod_not_crossing`, `GhirlandaGuerra.map_prodMk_eq_of_monotoneOn` |
 | 14.4 Upper bound | **Done (Proposition 5.1, 20 Dec).** `eventually_integral_perceptronFreeEnergy_le` and `limsup_integral_perceptronFreeEnergy_le` (`ContactPointUpperBound.lean`) hold for every bounded measurable `f`, `α ≥ 0`, and `M N / N → α` (only standard axioms). Also added general `Portmanteau.lean` helpers for closed/finite-set indicators and extracted `isGhirlandaGuerraOverlapLaw_map_fst` in `FreshPattern.lean`. `GhirlandaGuerraAtMinimizers.lean` also ensures truncation penalty `≤ 1` for `N ≥ 1` | `EnrichedModel.lean`, `CascadeEnrichedModel.lean`, `CascadeTruncationLimit.lean`, `FullCascadeInvariance.lean`, `FullCascadeVariance.lean`, `GhirlandaGuerraAtMinimizers.lean`, `ContactPointUpperBound.lean`, `ContactPointPerturbation.lean`; `PoissonCloudLogPartition.lean` |
 | 14.5 Restored covariances | **Done (22 Dec).** Proposition 6.2 is `exists_good_parameters_forall_restored_covariance` (`RestoredCovariance.lean`). Ingredients: Lemma 4.7 as continuous functionals of the array law (`BoundedReweighting.lean`), uniform good parameter sets for Lemma 6.1 (`ParameterSelection.lean`, `PerturbedGibbsMeasures.lean`, `PerturbedIndependentTerms.lean`), Helly selection (`ForMathlib/Topology/Order/MonotoneSelection.lean`), atom-preserving grid rounding (`OverlapLawRounding.lean`), prefix second moments (`PrefixSecondMoment.lean`), conditional-mean identification (`ForMathlib/Probability/ConditionalMeanIdentification.lean`). In the blueprint since 20 Dec (section `sec:pp:restore-ingredients`, Lemma 6.1 in `thm:pp:finite-gg`). See the review of 20 December and the follow-up paragraph after it | see review |
-| 14.6 Lower bound | In progress (22 Dec). The entropy part of Proposition 7.2, the rotation expansion, the reweighting with an unbounded weight and the second moments of the cascade fields are proved. See "Stage 14.6: design and status" | `EntropySemicontinuity.lean`, `RecursionChain.lean`, `RotationExpansion.lean`, `SquareIntegrableReweighting.lean`, `DiagonalQuadraticForm.lean` |
-| 14.7 General activations | Partly. Reduction to C\_c^∞ for measurable f of linear growth, by convexity of V\_f in f, so no bound on the density is needed | `StepPathApproximation.lean`, `exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le` |
-| 14.8 Cross-checks | Partly. The constant-path link is done; the small-α corollary waits for the limit theorem | — |
-| M12 | Not started. Thm 1.9.6 is now unconditional | `SKCoupledLimit.lean` |
+| 14.6 Lower bound | **Done (22 Dec).** Proposition 7.3 is `eventually_le_integral_perceptronFreeEnergy_of_contDiff` (`LowerBound.lean`), for `f` in C³ with compact support, `α ≥ 0` and `M N / N → α`. See "Stage 14.6: design and status" | `SpinIncrement.lean`, `LastSpinExchangeability.lean`, `SpinIncrementLimit.lean`, `LowerBound.lean`; `TwoParameterGrowth.lean`, `ParameterSelection.lean`, `SplitIndependentEnergyTerms.lean` |
+| 14.7 General activations | **Theorem 2.3 done (22 Dec):** `tendsto_integral_perceptronFreeEnergy` (mean), `tendsto_integral_sq_perceptronFreeEnergy_sub` (mean square), `tendsto_measureReal_perceptronFreeEnergy_sub` (in probability), for measurable `f` of linear growth. **Theorem 8.3 done:** `f(G)` and `e^{f(G)}` integrable, with (8.6) uniform over the paths and L¹ continuity. **Theorem 8.5 done** for every law of the entries with mean 0, variance 1 and a finite third moment, and Remark 8.6 as a counterexample. Talagrand's class (2.7) is bounded, so it is a special case | `FreeEnergyLimit.lean`, `StepPathApproximation.lean`, `FiniteFreeEnergy.lean` |
+| 14.8 Cross-checks | **Done (22 Dec).** For small α the variational value is the replica-symmetric value of Talagrand's Theorem 2.4.2 and a constant path is a minimizer. The replica-symmetric upper bound holds for every α ≥ 0 | `ReplicaSymmetricFormula.lean` |
+| M12 | **Route A: the limit is done (22 Dec).** `tendsto_sk_free_energy_of_almeidaThouless_le_one`: the SK free energy converges to the replica symmetric value for all real β and h with α ≤ 1. This is Lopatto’s Theorem 1.1 without the hypothesis h > 0. Stages 12.1–12.4 and 12.6 are done, with the error bound L (log (N + 1) / (N θ) + θ) in the open region. Not done: the rate 1/N (12.5), the overlap CLT (12.7) and Route B. Thm 1.9.6 is unconditional | `ATLine/` (7 files), `SKFreeEnergyParameters.lean`, `LevelSetFreeEnergy.lean`, `SKCoupledLimit.lean` |
 
 The chapter’s errata section finds no false statement in the parts formalized. A review on 19 December checked the signs and constants of (5.4) and (5.7)–(5.12) against the paper. It found one place where the code assumed a fact the paper derives, a bound on S\_q, which now comes from the definition of S\_I. It also relaxed the perturbation weights from b > 0 to b ≥ 0, which admits the paper’s own weights.
 
-**Current sequence.** The cascade-averaged concentration and defect bound are in place and Proposition 5.1 is proved. Finish Step 14.5 by evaluating the moments of the restored fields and passing the exchangeability identities to the limit. Then proceed to Section 7 and assemble Theorem 2.3. The M12 proof still follows the route described below.
+**Sequence as of 22 December, after the limit theorem.** Stages 14.7 and 14.8 are done, so M14 is complete except for the review items below. The limit of M12, Route A, was finished on the same day. Next are the open review items, and then stage 12.5 (the rate 1/N) if it is wanted.
+
+**Earlier sequence (20 December, completed).** The cascade-averaged concentration and defect bound are in place and Proposition 5.1 is proved. Finish Step 14.5 by evaluating the moments of the restored fields and passing the exchangeability identities to the limit. Then proceed to Section 7 and assemble Theorem 2.3. The M12 proof still follows the route described below.
 
 The detailed status, including updates after 19 December, is in the reviews below and in “Status of the Lean work.”
 
@@ -176,12 +178,12 @@ Route A delivers Lopatto’s statement. Route B, Lopatto’s own proof, waits fo
 | Stage | Paper source | Reuse from LML | New work | Size | Exit criterion |
 | --- | --- | --- | --- | --- | --- |
 | 12.0 Statement and RSAT audit | KN Thm 1.1; RSAT `Main.lean` | `Talagrand/SKModel/` (fixed point q, smart path) | State Lopatto’s Thm 1.1 and KN’s Thm 1.1 for LML’s SK model. Build RSAT on Lean v4.32.1, run its `verify.sh`, and list where it uses `native_decide` | S | Statements reviewed; written note on RSAT’s definitions against LML’s |
-| 12.1 RS region facts | Lopatto App. (Prop. 1.2); KN §2.1 | `FixedPoint*.lean` | Uniqueness of q for h > 0 (RSAT has it: `replicaSymmetricFixedPointClaim_of_pos_field`); α(β, ·) strictly decreasing in h near the AT line | S | Every point with α = 1 is a limit of points with α < 1 at the same β |
-| 12.2 Two-replica Guerra–Talagrand bound | KN (1.15), App. A | `GuerraBound.lean`, `SKCoupledFreeEnergy.lean` | Finite-volume bound p⁽²⁾\_{N,s}(u) ≤ 𝔓\_s(u) + o(1) for the coupled pressure, with a 1RSB functional 𝔓\_s; Price’s theorem (App. B) | M | (1.15) uniform on K × \[0, 1\] × \[−1, 1\] |
-| 12.3 Flatness and coercivity | KN §2 (“adapting Lopatto”) | `ForMathlib` Gaussian Poincaré, `ReplicaSymmetricVariational`-style calculus | 𝔓\_s(u) = 𝔓\_s(0) for small u > 0: explicit 1RSB Gaussian estimates. This is Lopatto’s analysis in finite-step form | M | (1.16) proved on compact K |
-| 12.4 Gronwall and weak concentration | KN §1.3, §3 | `SKLatala*`, Gaussian Lipschitz concentration | D\_N(s) = 𝔓\_s(0) − φ\_N(s); differential inequality; tail bound ν\_s(\|Q₁₂\| ≥ δ) ≤ Ce^{−cN} | S–M | (1.17) proved |
+| 12.1 RS region facts | Lopatto App. (Prop. 1.2); KN §2.1 | `FixedPoint*.lean` | Uniqueness of q for h > 0 (RSAT has it: `replicaSymmetricFixedPointClaim_of_pos_field`); α(β, ·) strictly decreasing in h near the AT line | S | Every point with α = 1 is a limit of points with α < 1 (done, with β′ → β) |
+| 12.2 Two-replica Guerra–Talagrand bound | KN (1.15), App. A | `GuerraBound.lean`, `SKCoupledFreeEnergy.lean` | Finite-volume bound p⁽²⁾\_{N,s}(u) ≤ 𝔓\_s(u) + o(1) for the coupled pressure, with a 1RSB functional 𝔓\_s; Price’s theorem (App. B) | M | **Done (22 Dec):** `integral_log_sum_exp_pair_le`, an explicit bound without an o(1) term |
+| 12.3 Flatness and coercivity | KN §2 (“adapting Lopatto”) | `ForMathlib` Gaussian Poincaré, `ReplicaSymmetricVariational`-style calculus | 𝔓\_s(u) = 𝔓\_s(0) for small u > 0: explicit 1RSB Gaussian estimates. This is Lopatto’s analysis in finite-step form | M | **Done (22 Dec):** `exists_pos_forall_pairGuerraBound_le`, at each fixed (β, h), uniform on the path |
+| 12.4 Gronwall and weak concentration | KN §1.3, §3 | `SKLatala*`, Gaussian Lipschitz concentration | D\_N(s) = 𝔓\_s(0) − φ\_N(s); differential inequality; tail bound ν\_s(\|Q₁₂\| ≥ δ) ≤ Ce^{−cN} | S–M | **Done (22 Dec)** for the mean of (R₁₂ − q)²; the exponential tail bound is not needed for the limit and is not proved |
 | 12.5 Cavity bootstrap | KN §4, Talagrand ch. 1 | `CavityMethod/`, `OverlapConcentration/` | ν\_s(Q₁₂²) ≤ C(ν\_s(\|Q₁₂\|³) + 1/N), uniformly in s and on K | M | N·ν\_s(Q₁₂²) ≤ C\_K and \|φ\_N − φ\_RS\| ≤ C\_K/N |
-| 12.6 Boundary | — (new, three lines on paper) | 12.1, 12.5 | 1-Lipschitz dependence of φ\_N on h; continuity of φ\_RS | S | **Lopatto’s Theorem 1.1 for α ≤ 1** |
+| 12.6 Boundary | — (new, three lines on paper) | 12.1, 12.5 | 1-Lipschitz dependence of φ\_N on h; continuity of φ\_RS | S | **Done (22 Dec):** Lopatto’s Theorem 1.1 for α ≤ 1, for all real h |
 | 12.7 Optional extras | KN (1.12), Thm 1.2 | `OverlapCLT/`, `FreeEnergyCLT/` | Replicon formula and overlap CLT in the strict region | M | KN Thm 1.2 |
 
 RSAT should be used as a line-by-line guide, not vendored. Its model lives on a countable Gaussian product space, configurations are `Fin N → Bool`, and it builds on Lean v4.32.1 against LML’s v4.36.0-rc2. A native proof also lets 12.5 reuse LML’s Talagrand chapter 1 instead of duplicating it.
@@ -204,7 +206,7 @@ Seven hypotheses in the relevant Lean code, LML’s own and the external artifac
 | Where | Hypothesis now | What the mathematics allows | How to remove it | Size | Value |
 | --- | --- | --- | --- | --- | --- |
 | LML `sk_coupled_limit_not_differentiableAt` (Talagrand Thm 1.9.6; the open item in the roadmap’s ledger) | `hlim`: the limit ψ(λ) = lim ψ\_N(λ) exists for \|λ\| < r | Talagrand states existence as part of the theorem and cites \[76\] for it | **Done 17 Dec** (`SKCoupledLimit.lean`). Plain superadditivity is not known for two copies, so the Guerra–Toninelli argument first proposed here does not apply. The proof restricts to pairs with a given overlap, where superadditivity holds, and uses that at most 2N + 1 overlaps occur (`exists_tendsto_inv_mul_integral_log_sum_exp_of_type`) | S–M | Theorem 1.9.6 becomes unconditional; closes the ledger |
-| RSAT `strictAT_main`; Lopatto Thm 1.1 | h > 0; compact subsets of α < 1 | The free-energy identity should hold at every (β, h) with α ≤ 1: h < 0 by the symmetry σ ↦ −σ, and h = 0 means β ≤ 1 | 12.6 for the boundary; symmetry for h < 0; at h = 0, LML’s high-temperature results plus continuity in β (φ\_N is Lipschitz in β on compacts) | S | One statement for the whole AT region. The O(1/N) overlap bound must stay strict: Kusuoka–Nakajima’s CLT variance diverges at α = 1 |
+| RSAT `strictAT_main`; Lopatto Thm 1.1 | h > 0; compact subsets of α < 1 | The free-energy identity should hold at every (β, h) with α ≤ 1: h < 0 by the symmetry σ ↦ −σ, and h = 0 means β ≤ 1 | 12.6 for the boundary; symmetry for h < 0; at h = 0, LML’s high-temperature results plus continuity in β (φ\_N is Lipschitz in β on compacts) | S | **Done (22 Dec):** one statement for the whole AT region. The O(1/N) overlap bound must stay strict: Kusuoka–Nakajima’s CLT variance diverges at α = 1 |
 | LML `mixedPSpin_tendsto_parisiInfimum` | No deterministic field; Σ\|β\_p\| < ∞ together with Σ pβ\_p² < ∞ | Panchenko’s book includes models with a field; Σ\|β\_p\| may only serve to define H as a pointwise sum | Add h (12.B1). Find where Σ\|β\_p\| is used; if only for pointwise convergence, define H as an L² limit | S–M | Needed by Route B; a weaker summability condition than the book’s Σ 2^pβ\_p² |
 | LML perceptron, `SmartPathPotential` and (2.7): \|u^(j)\| ≤ D for j ≤ 3 | Smoothness on every perceptron theorem | Talagrand’s O(1/N) rates need it. Limit statements need only boundedness (OpenAI §8) | Done in chapter 30, whose results take measurable f of linear growth. For the limit theorem: state M14 for measurable f; derive Talagrand’s class only as a corollary (14.7). Do not thread `SmartPathPotential` into 14.0–14.6 | — | The final theorem covers threshold-like and discontinuous activations |
 | `PerturbationFamily` input `hv` (L¹ concentration), when used for the perceptron (14.1) | Proving it by Gaussian Lipschitz concentration needs \|u’\| ≤ D | Replacing one pattern changes log Z by at most 2‖f‖∞ (the step OpenAI uses in Lemma 5.2) | Done 17 Dec, more strongly: Var F ≤ M E e^{\|f(G)\|} (\`variance\_perceptronFreeEnergy\_le\`), so every measurable f with E e^{\|f(G)\|} < ∞ works, unbounded f included | S | Ultrametricity of the perturbed perceptron for every bounded measurable u, not only smooth u |
@@ -632,7 +634,7 @@ This review covers the perceptron part of the last 50 commits. The statements we
 
 **Deviations from the paper.** The three simplifications listed under "Stage 14.6: design and status" are sound for a lower bound. By (6.14), the limit of the spin increment is `c / 2 + L ≥ S(p)`, so the inequality of step 7 is enough.
 
-**To do, in order.**
+**To do, in order.** (Items 1 to 6 are done, see "Stage 14.6: design and status". Item 7 was finished on 22 December.)
 
 1. *Rotation identity.* No lemma yet connects `patternField` on `N + 1` spins with the rotation in `IsingSpinRotation.lean`. The following statement was compiled in a scratch file:
 
@@ -649,10 +651,18 @@ This review covers the perceptron part of the last 50 commits. The statements we
 4. *Swap of the perturbation.* Reuse `abs_integral_log_sum_exp_sub_le_of_covariance`, `abs_integral_pi_count_tilted_sub_le_of_covariance` and `Filter.exists_tendsto_atTop_and_tendsto_sq_sub_sq`.
 5. *Fit to `FreshSpin.lean`.* The kernel `q i : S i → S i → ℝ × ℝ` is deterministic, but the field covariance depends on the patterns. So `S i` must contain the patterns. The hypothesis `hv` is required for every `i`, while `M / N ≤ α + 1` holds only eventually: weaken it to `∀ᶠ i in l`, or reindex.
 6. *Index ranges.* Proposition 6.2 uses `M i + 2` patterns. For `α = 0` the filter of `TwoParameterGrowth.lean` contains pairs with fewer than two patterns, so `α = 0` needs a separate argument.
-7. *Clean-up.*
+7. *Clean-up.* (Done on 22 December; the numbers below are from the audit.)
    - `integral_count_tilted_prod_units` is the case `L = 0` of `integral_count_tilted_cavity_units` (`IsingCavityIdentity.lean`). Checked in a scratch file: after `isProbabilityMeasure_tilted`, `simpa using integral_count_tilted_cavity_units H 0 fun a ε => ψ (a, ε)` proves it.
    - `memLp_two_prod_of_forall` belongs in a measure theory file. The working tree already contains a more general replacement, `memLp_prod_of_forall_section`.
    - Split the longest proofs: `exists_forall_ising_spin_rotation_le` (about 173 lines), `Eventually.sub_le_inv_mul_of_le_add_mul` (167), `exists_tendsto_isingEntropy_le_of_fresh_spin` (146), `exists_forall_integral_sq_sum_rotation_sub_le` (118), `exists_forall_abs_comp_rotation_sub_le` (113), `ae_restored_covariance_of_tendsto` (111), `exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le` (105).
+     **Status (22 December).** The line counts include the statement. `Eventually.sub_le_inv_mul_of_le_add_mul` has 62 lines. The others that were split are:
+     `exists_forall_abs_comp_rotation_sub_le` 116 → 65 (`norm_third_deriv_comp_rotation_le`, for any three bounded functions);
+     `exists_forall_integral_sq_sum_rotation_sub_le` 128 → 89 (`sq_sum_rotation_sub_le`, pointwise);
+     `exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le` 128 → 94 (`abs_min_sub_le_sq_div` in an ordered field, `integrable_prod_and_integral_le_of_integral_le`, and `abs_inv_pow_mul_integral_pi_min_sub_le` for any probability measure);
+     `exists_forall_ising_spin_rotation_le` 173 → 108 (`exists_forall_rotation_energy_sub_linear_le`, for any probability measure on a finite set and any signs);
+     `exists_tendsto_isingEntropy_le_of_fresh_spin` 174 → 108;
+     `eventually_isingEntropy_le_spin_increment` 146 → below 60 (`exists_tendsto_isingEntropy_le_cavity_field`, for any activation with a bounded derivative).
+     Kept: `ae_restored_covariance_of_tendsto` (137 lines). It assembles facts that are already separate lemmas, and a split would restate their conclusions.
    - Four lines have more than 100 characters: `IsingSpinRotation.lean` 102 and 250, `StarCavity.lean` 168, `CascadeFieldOverlap.lean` 25 (numbers at 2c0eabd1).
    - The blueprint and `lean_decls` do not name the main results of the six files listed above, nor `exists_continuousMap_integral_cosh_tilt_overlap` and `integral_cascade_overlap_eq_integral_stepPath`.
 
@@ -660,12 +670,12 @@ This review covers the perceptron part of the last 50 commits. The statements we
 
 **Hypotheses against the source texts.** No compared statement contradicts its source, is vacuous, or assumes the final conclusion of the source. Two hypotheses need attention:
 
-- `hexch` in `exists_tendsto_isingEntropy_le_of_fresh_spin` (`FreshSpin.lean`) is derived in the paper from (7.17) and Lemma 7.1. It may stay in this auxiliary theorem, but Proposition 7.3 must discharge it.
-- `hC` in `Eventually.sub_le_inv_mul_of_le_add_mul` bounds the increments in `n` on both sides, while Lemma 7.1 gives a lower bound only. The lower half follows from `h` and `hB`. The upper half can probably be dropped as well, by averaging `F n` over a window that moves at speed `α`; this argument is on paper only (estimate: 100 to 150 lines). Either this or the upper bound of item 2 is enough. Choose the shorter one.
+- **Discharged (22 Dec)** by `tendsto_integral_cosh_tilt_fresh_spin_sub`: `hexch` in `exists_tendsto_isingEntropy_le_of_fresh_spin` (`FreshSpin.lean`) is derived in the paper from (7.17) and Lemma 7.1. It may stay in this auxiliary theorem, but Proposition 7.3 must discharge it.
+- **Removed (22 Dec):** `hC` in `Eventually.sub_le_inv_mul_of_le_add_mul` bounds the increments in `n` on both sides, while Lemma 7.1 gives a lower bound only. The lower half follows from `h` and `hB`. The upper half can probably be dropped as well, by averaging `F n` over a window that moves at speed `α`; this argument is on paper only (estimate: 100 to 150 lines). Either this or the upper bound of item 2 is enough. Choose the shorter one.
 
 The cascade files were not compared line by line with Panchenko's book.
 
-**Generality: improvements still to apply.** The first fourteen findings of the audit were checked in scratch files, and most are applied in b1666151. The following are open. The proofs are in `docs/agent_reports/20261222_audit_last_50_commits/` of the outer repository (`lean/RoundTwo.lean`, `lean/QuantileGen.lean`); the numbers are those of the report there.
+**Generality: improvements still to apply.** (All nine items were applied on 22 December, commit 775bb7e5.) The first fourteen findings of the audit were checked in scratch files, and most are applied in b1666151. The following are open. The proofs are in `docs/agent_reports/20261222_audit_last_50_commits/` of the outer repository (`lean/RoundTwo.lean`, `lean/QuantileGen.lean`); the numbers are those of the report there.
 
 1. (15, 16) `MonotoneLawConvergence.lean`: for monotone functions on `(0, 1)`, convergence of the laws gives almost everywhere convergence of the whole family, without a subsequence and without a common bound. The construction of a monotone function with a given law takes three lines with Tau Ceti's `Measure.quantile`. The subsequence in `FreshSpin.lean` should then be unnecessary.
 2. (17) `QuadraticTaylor.lean`, the bound from `‖f' t‖ ≤ C |t - x₀| ^ n`: two lines with `TauCeti.norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow`.
@@ -778,10 +788,10 @@ Updated 17 December 2026; the rows for 14.4, the file table and "Open: the limit
 | 14.3 Cascade limits | Proved for one fresh pattern (Lemma 4.8), and Lemma 4.7 for families of tests with any finite numbers of replicas and restored fields (`exists_continuousMap_integral_tilted_cascade_gaussian`, used in 14.5). |
 | 14.4 Upper bound | **Done (Proposition 5.1, 20 Dec).** All Section 5 ingredients and the full assembly of Proposition 5.1 (`ContactPointUpperBound.lean`, `prop:pp:upper-bound`) are installed and verified with only standard axioms (`propext`, `Classical.choice`, `Quot.sound`): `integral_enrichedLogPartition_succ_sub_eq_freshPattern`, `cascadeComparisonFunctional_test_le`, `exists_fieldCap_of_isMinOn`, `sum_tail_le_integral_overlap_of_isMinOn`, `le_freshPattern_of_isMinOn_t`, `eventually_integral_perceptronFreeEnergy_le_cascade_stepPath`, `eventually_integral_perceptronFreeEnergy_le_stepPath`, `eventually_integral_perceptronFreeEnergy_le`, and `limsup_integral_perceptronFreeEnergy_le`. Holds for every bounded measurable `f`, `α ≥ 0`, and `M N / N → α` (covers `M N = ⌊α N⌋` and `N + 1` spins). |
 | 14.5 Restored pattern | **Done (22 Dec).** Ingredients for Lemma 6.1 and Proposition 6.2 (see the review of 20 December), and the exact finite-size identity behind (6.14), summed over the patterns (`integral_patternCorrection_add_patternCovariance_eq`, 20 Dec). **Proposition 6.2 proved on 22 Dec** (`exists_good_parameters_forall_restored_covariance`). |
-| 14.6 Lower bound | In progress; see "Stage 14.6: design and status" below. |
-| 14.7 Assembly | Proved: the reduction to smooth `f` (Lemma 8.1) and the variance of the pressure. The limit theorem is open. |
-| 14.8 | Open |
-| M12, all stages | Not started. Route B (12.B2) can use the recursion lemmas below. |
+| 14.6 Lower bound | **Done (22 Dec);** see "Stage 14.6: design and status" below. |
+| 14.7 Assembly | **Theorems 2.3, 8.3 and 8.5 proved (22 Dec),** `FreeEnergyLimit.lean`, `IntegrableStepPath.lean`, `IntegrableActivation.lean`, `PatternLawUniversality.lean`, `SignPatternCounterexample.lean`. |
+| 14.8 | **Done (22 Dec),** `ReplicaSymmetricFormula.lean`. |
+| M12 | 12.1–12.4 and 12.6 done (22 December). 12.5, 12.7 and Route B not started. Route B (12.B2) can use the recursion lemmas below. |
 
 The whole library builds and passes `lake lint` with this code. The main theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`. The blueprint chapter is `spinglasses_perceptron_parisi.tex`. It has full proofs, the planned limit theorem as a remark, and a last section on the differences from the paper.
 
@@ -807,7 +817,7 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 | Lemma 4.10, (8.4) | `variance_perceptronFreeEnergy_le`, `integral_perceptronFreeEnergy_mem_Icc` | `FiniteFreeEnergy.lean` | `f` measurable, 𝔼 exp\|f(G)\| < ∞ |
 | Section 4.1 | `exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron` | `FiniteFreeEnergy.lean` | same |
 | Lemma 4.6 for one field | `integral_integral_log_integral_exp_cascade` | `CascadeStepPath.lean` | `f` Lipschitz |
-| Lemma 4.8 | `exists_continuousMap_eq_monotonePathRecursion`, `tendsto_integral_log_sum_exp_add_pattern_sub` | `FreshPattern.lean`, `PatternIncrement.lean` | `f` measurable with linear growth |
+| Lemma 4.8 | `exists_continuousMap_eq_monotonePathRecursion`, `tendsto_meanLogZ_succ_pattern_sub` | `FreshPattern.lean`, `PatternIncrement.lean` | `f` measurable with linear growth |
 | Lemma 5.6 | `GhirlandaGuerra.map_prodMk_eq_of_monotoneOn` | `ForMathlib/Probability/Exchangeable/GhirlandaGuerra/Synchronization.lean` | Two overlaps |
 | Lemma 5.5 | `abs_perturbation_defect_le_of_second_difference` | `SpinGlasses/Panchenko/ParisiFormula/ContactPointPerturbation.lean` | Finite state space |
 | (5.10) | `isingFieldFunctional_le_sqrt_mul_add_sub` | `FieldFunctionalGrowth.lean` | Any step field |
@@ -826,14 +836,7 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 
 **The approximation of `f` differs from the paper.** The paper bounds a density by exp(2‖f‖). The library uses that V\_f is convex in `f` and lies between 𝔼 f(G) and log 𝔼 exp f(G) (`tendstoUniformly_of_convexOn_of_tendsto_ae`). This needs no bound on `f`.
 
-**Open: the limit theorem (Theorem 2.3).** The planned Lean statement is below. It type-checks, and it is not in the library. These parts are missing. Together they are estimated to be more work than everything proved so far after Section 3.
-
-1. *Upper bound (14.4, Section 5).* **Done (20 Dec).** `ContactPointUpperBound.lean` (`prop:pp:upper-bound`) proves Proposition 5.1 for every bounded measurable `f`, `α ≥ 0`, and `M N / N → α`.
-2. *Restored pattern (14.5, Section 6).* **Done (22 Dec):** Proposition 6.2, `RestoredCovariance.lean`. It covered: both moments of the restored pattern, and Lemma 4.7 for several observables.
-3. *Lower bound (14.6, Section 7).* The expansion in one cavity spin, its evaluation, and the sum over the number of spins.
-4. *Assembly (14.7 and 14.8).* Needs both bounds.
-
-**Recommended next step.** The lower bound (Stage 14.6, Section 7): the expansion in one cavity spin, whose limit is evaluated with Proposition 6.2.
+**The limit theorem (Theorem 2.3) is proved (22 Dec),** in `FreeEnergyLimit.lean`. The proved statement differs from the statement planned below in three ways. It is for the canonical law `patternLaw[M N, N]` of the patterns, and not for a family of independent variables on any space. It has `N` spins and `M N / N → α`. It allows linear growth instead of a bound on `f`.
 
 **Planned Lean statement of the limit theorem.** It allows α = 0 and any sequence M\_N with M\_N/(N+1) → α. The paper has α > 0 and M\_N = ⌊αN⌋.
 
@@ -878,8 +881,43 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 | 6. Write `(R, a(R))` as two continuous nondecreasing functions of `S` | **Done** in general: `MonovaryOn.exists_monotone_comp_add_eq` (`ComonotoneSum.lean`). Two comonotone real functions on any set are nondecreasing `1`-Lipschitz functions of their sum. No bound and no continuity of `a` is needed |
 | 7. Limit theorem for one fresh spin (steps 2 to 6 together) | **Done:** `exists_tendsto_isingEntropy_le_of_fresh_spin` (`FreshSpin.lean`): `S(p) ≤ L + (𝔼 R₁₂ a(R₁₂) - a(1)) / 2`, where `L` is the limit of `𝔼 log ⟨cosh g⟩` |
 | 8. Exchangeability of the spins: `𝔼⟨D(R) z¹ z²⟩ = 𝔼⟨D(R) R⟩` for the perturbed perceptron | **Done:** `integral_mul_spin_mul_spin_perturbedPerceptron` (`SpinExchangeability.lean`) |
-| 9. Comparison of the systems with `N` and `N + 1` spins, and the swap of the perturbation | In progress. Proved: the effect of one added spin that rotates the fields (`exists_forall_ising_spin_rotation_le`). Open: the link to `patternField`, the swap, and the use of Proposition 6.2. See the to-do list of the review of f050071b..2c0eabd1 |
-| 10. Sum over the spins and patterns, division by `L`, Proposition 7.3 | In progress. Proved: the summation lemma `Eventually.sub_le_inv_mul_of_le_add_mul` (`TwoParameterGrowth.lean`). Open: its hypotheses for the perceptron |
+| 9. Comparison of the systems with `N` and `N + 1` spins, and the swap of the perturbation | **Done:** `exists_forall_spin_increment_le` (`SpinIncrement.lean`), `tendsto_integral_cosh_tilt_fresh_spin_sub` (`LastSpinExchangeability.lean`), `eventually_isingEntropy_le_spin_increment` (`SpinIncrementLimit.lean`) |
+| 10. Sum over the spins and patterns, Proposition 7.3 | **Done:** `eventually_le_integral_perceptronFreeEnergy_of_contDiff` (`LowerBound.lean`) |
+
+**How steps 9 and 10 fit together.**
+
+- The increment for one spin plus `α` times the increment for one pattern is taken for the same system. `Eventually.sub_le_inv_mul_of_le_add_mul` turns the bound for this sum into the growth rate, with a window that moves at the real speed `α`. So the second limit `L → ∞` of the paper is not needed.
+- The systems have `M + 2` patterns, as in Proposition 6.2. The two extra patterns change the free energy by a bounded amount. This also covers `α = 0`, with no separate argument.
+- The step from good parameters to the mean over the parameters is a general lemma, `MeasureTheory.eventually_sub_le_integral_of_forall_seq` (`ParameterSelection.lean`).
+- The proof of the lower bound needs the increments to be bounded below uniformly in the parameters. This is `exists_forall_neg_le_meanLogZ_succ_spin_sub`.
+
+**Generalization review of steps 9 and 10 (Octo, 22 December).** Searched: selection of parameters, increments of log-partition functions, convergence in mean square and in probability.
+
+- **Done.** `integral_log_sum_exp_sum_split_sub` follows from the existing `integral_log_sum_exp_add_prod_eq` (`FreeEnergySplitting.lean`).
+- **Done.** Mean square convergence implies convergence in measure on spaces that vary with the index: `tendsto_measureReal_le_abs_of_tendsto_integral_sq` (`MeanSquareConvergence.lean`). The limit in probability is a corollary.
+- **Done.** `integral_pi_map` (`Integral/Pi.lean`): change of variables in a finite product for measurable maps that depend on the coordinate.
+- **Done.** `eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw` (`PerturbedOverlapLaw.lean`) uses `eventually_sub_le_integral_of_forall_seq` instead of its own contradiction argument. For this, `exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw` was replaced by `exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw`, which gives sets of parameters.
+- **Done.** The transfer from `patternSeqLaw` to `patternLaw` is written once, in `ContactPointUpperBound.lean`.
+- **Done.** The measurability of the perturbation is the lemma `measurable_perturbation` (`PerturbedIncrement.lean`). For the energy with the pattern sum it is `measurable_perturbedPerceptron_energy`.
+- **Kept.** The lower bound is for `f` in C³ with compact support, because the rotation expansion needs three derivatives. The general case follows from the approximation of `f`.
+
+### Stages 14.7 and 14.8: design and review (22 December 2026)
+
+**Theorem 8.3.** The recursion is meaningful for integrable `f`, so `V_f` is defined directly and (8.6) is a theorem. The errors of the two truncations are bounded by inductions over the levels, without cascades (`parisiRecursion_sub_le_of_integrable`, `exp_parisiRecursion_sub_le_of_integrable`). The bounds do not depend on the path.
+
+**Theorem 8.5.** The replacement of the entries is a general theorem for energies that are smooth in each entry (`SmoothEnergyUniversality.lean`). The laws may depend on the entry.
+
+**Stage 14.8.** If `q = 𝔼 tanh² (z √r)`, the constant field path `r` is a maximizer in the entropy of the constant path `q`. This gives the upper bound for every α. Equality at small α follows from the limit theorem, Talagrand's Theorem 2.4.2 along `⌊α N⌋ / N`, and the existing differentiable branch of solutions.
+
+**Generalizations and duplicates (Octo).**
+
+- **Done.** `exists_integrable_abs_log_sum_exp_sub_le` replaces independent energy terms one at a time. The older L¹ bound is a corollary.
+- **Done.** `log_integral_exp_max_sub_mem_Icc` follows from the one-step inequality `logMeanExp_sub_le_exp_mul_integral` at the weight 1.
+- **Done.** `Real.deriv_log_cosh` and `stepPath_const` replace inline proofs.
+- **Kept.** The finite third moment in Theorem 8.5. Truncation of the entries would need only a finite variance; the paper has signs, so there is no caller.
+- **Kept.** Standard Gaussian noise in the recursion of an integrable function, because the sum of the levels must again be Gaussian.
+- **Kept.** Three bounded derivatives in the small-α theorem. They come from Talagrand's rate of convergence. The upper bound needs only integrability.
+- **Open.** Remark 8.4 (`f(s) = s⁴`, infinite pressure) is not formalized.
 
 **Duplicate search (Octo, commits f5d1463c and f94d0a47, 22 December).** Searched: normalized replica averages, densities as tilts, exponential and second moments of Gaussian quadratic forms, tail orders and Chebyshev inequalities, second moments along the Parisi recursion, tests by bounded continuous functions, permutations of the sites.
 
@@ -928,3 +966,47 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 - `OverlapLawExistence.lean`: **done**. `exists_kernel_cascade_of_map_apply_zero_one_eq` factors the repeated reconstruction of a normalized cascade kernel from matching two-replica marginals in the scalar fresh-pressure, restored-overlap and Parisi proofs. It uses the actual top level `q r` and the uniqueness of probability laws from their two-replica marginal.
 
 - `PrefixSecondMoment.lean`: **done**. Share the two-component computations through finite-product transposition and weighted sample evaluation. Octo found the existing pair and path moment computations and the kernel Fubini identities. The fixed-sample integration uses Mathlib's `integral_integral_swap`; for the additional cascade-disorder average, `Measure.measurable_pi_const` makes the replica measure a kernel and `integral_integral_integral_kernel_comm` gives Fubini with the independent label law.
+
+### M12 Route A: proof design (22 December 2026, carried out)
+
+This follows Kusuoka–Nakajima, with a shorter coercivity argument. All constants are explicit, so no compactness argument is needed. The free-energy limit needs steps I–III and the boundary step IV; the cavity bootstrap (12.5) is needed only for the rate 1/N.
+
+**Notation.** c = β² cos² t and a = β² sin² t · q on LML's trigonometric smart path, w² = a + c q = β² q, X = w Z + h, δ = 1 − α, P\*(c) = log 2 + 𝔼 log cosh X + c (1 − q)²/4, v = R₁₂. T\_t φ(x) = e^{−t/2} 𝔼[φ(x + √t Z) cosh(x + √t Z)] / cosh x.
+
+**I. Finite-volume bound (replaces KN Appendix A).** Reuse the Gaussian comparison with a constant error (`integral_log_sum_exp_add_sub_le_half_of_covariance`) and a Ruelle cascade of depth 1 with weight m ∈ (0, 1). One theorem covers all cases: the overlap matrix is [[q, u], [u, q]] at the root and gains d · [[1, ι], [ι, 1]] at the leaves (|u| ≤ q, d ≥ 0, ι = ±1). On the pairs with R₁₂ = v the diagonal error is the constant N c [(1 − q − d)² + (v − u − ι d)²]. The level m = 1 of the paper is this constant, so it needs no recursion step.
+
+**II. Coercivity (replaces KN Lemma 2.3 – Prop. 2.5).** Done in `ATLine/CoshStepOverlap.lean` and `ATLine/Coercivity.lean`. Hoeffding's inequality for the two spins and for the tilted Gaussian average gives, for every λ, a bound that is quadratic in λ. So no derivative in λ is needed. The cascade parameter is always m = ½. Let A = 𝔼 sech⁴ X.
+
+- |v| ≤ q (d = 0, u = v): the gap is ½ (1 − K A)² (q − v)², by the Gaussian interpolation between the covariances for v and q.
+- v > q (u = q, d = v − q): the overlap after the step is at most q + s² B, where s² = c d and K B < 1. The gap is (4/9)(1 − K B)² (v − q)².
+  - If |h| ≤ w², then B = A. This is an association inequality for the reversible kernel T\_t (reversible measure cosh² x dx).
+  - If |h| > w², then B = 1 − q, which holds for every law of X. Here w² (1 − q) < q, by the Nishimori identity at the field w² and the variance inequality. The design had a separate estimate near q; it is not needed.
+- v < −q: let y = |v| − q.
+  - If c y² ≤ 2 q² δ², the bound with d = 0 and u = −q is sufficient.
+  - Otherwise use u = −q, d = y, λ = 0 and opposite steps. The gap is at least (1 − e^{−c y / 2})² (𝔼 tanh X)².
+
+**III. Gronwall (12.4).** Done in `LevelSetFreeEnergy.lean` (general), `ATLine/OverlapLocalization.lean` and `ATLine/ReplicaSymmetricFormula.lean`. Sum over the N + 1 values of v (Gaussian concentration), then Jensen. This gives A(t) ≤ C (P\* − φ\_N(t) + error), where A(t) is the mean of (R₁₂ − q)², and `exists_sk_smart_path_profile` gives the derivative of φ\_N.
+
+**IV. Boundary (12.6).** Done. `exists_tendsto_almeidaThouless_lt_one` now holds for every solution q, including q = 0, where β' = β / (1 + h'). |F\_N(β, h) − F\_N(β', h')| ≤ |β² − β'²| / 2 + |h − h'| for every N (`abs_sk_free_energy_sub_le`). Negative fields follow from σ ↦ −σ.
+
+**Generalizations and duplicates (Octo, 22 December).**
+
+- **Done.** `integral_integral_tilted_comp_le_of_forall_level`: a free energy bound for each level set of any statistic gives a bound for its Gibbs average. It is stated for Gaussian fields on a finite set, not for spins.
+- **Done.** `continuous_integral_comp_mul_add`: joint continuity of ∫ f (r z + h) dμ for Lipschitz f with values in a normed space and any finite measure with a first moment. Two older continuity proofs are now corollaries.
+- **Done.** The backward Grönwall lemma holds on every interval [a, b], not only on [0, 1].
+- **Done.** `Real.abs_tanh_le_abs_tanh`, `Real.abs_tanh_lt_abs_tanh` and `Real.abs_tanh_sq_le_one` replace private copies in five files. Three private copies in `SpikePhaseTransition.lean` are deleted.
+- **Done.** `units_dotProduct_eq_card_sub_two_mul` (`SpinGlasses/Basic.lean`) holds for every finite index type.
+- **Done.** The hypothesis q ≥ 0 is removed from the new theorems. It follows from the fixed-point equation.
+- **Done.** `sq_integral_mul_le_integral_sq_mul_variance`: (𝔼 X Y)² ≤ 𝔼 X² Var Y for centered X, on any finite measure space. It replaces a completed square in `CoshStepOverlap.lean`.
+- **Done.** `abs_integral_log_sum_exp_sub_le_of_covariance_of_bias`: the free energy of any Gaussian field on a finite set is Lipschitz in the covariance and in the bias. The Lipschitz bound of the SK model is an instance.
+- **Done.** The covariance on the smart path uses the existing `HasGaussianLaw.cos_sin_combination` and `integral_lincomb_mul_lincomb`.
+- **Done.** The coercivity proof is split into one lemma for each range of the overlap.
+- **Done.** `integral_log_sum_exp_pair_add_le` (`TwoReplicaBound.lean`) went from 180 to 132 lines. The error of the interpolation and the covariance of the pair field are separate lemmas, and the constant in the bias is handled by the existing `integral_log_sum_exp_add_add_const`.
+- **Done.** `exists_forall_spin_increment_le` (`SpinIncrement.lean`) went from 281 to 196 lines. The expansion for one value of the disorder is the new `exists_forall_spin_rotation_sub_le`, for any finite set of configurations, any energy and any fields. Jensen's inequality for the square root was already in `SqrtCauchySchwarz.lean`.
+- **Done.** `exists_tendsto_isingEntropy_le_of_fresh_spin` (`FreshSpin.lean`) went from 174 to 108 lines. The approximation of a pair (`R`, `a(R)`) by Ruelle cascades is the new `exists_tendsto_cascade_pair_overlapLaw`, which does not involve the fresh spin.
+- **Done.** `ProductLogPartition.lean`: the log-partition function on `S × U` is `log |U|` plus the one on `S` plus the logarithm of a Gibbs average, pointwise and in the mean, for all finite `S` and `U`.
+- **Done.** `HasCompactSupport.exists_forall_abs_deriv_deriv_sub_mul_deriv_le`: `f'' - x f'` is bounded. It replaces five copies of the same block.
+- **Done.** `abs_enrichedMeanLogPartition_sub_hu_le` (`EnrichedModel.lean`) uses the comparison with two biases; the 46 lines that handled the shift of the bias by hand are now 19.
+- **Kept.** `tendsto_sk_free_energy_of_lt` (β² < 1/4) is a special case of the new limit. It is kept because it has the rate K / N and is Talagrand's Theorem 1.4.10.
+- **Kept.** The statement of the limit is for the SK model with a constant field. A random field would need the coercivity estimate for a mixture of the fields. The case |h| ≤ w² of step II uses that the field is constant.
+

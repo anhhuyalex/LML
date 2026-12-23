@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
 
@@ -18,6 +20,8 @@ integration by parts formula (1.75).  This file formalizes that explanation:
 
 * `SpinGlasses.hasDerivAt_integral_log_cosh_sqrt`: Eq. (1.75) for `f = log cosh`;
 * `SpinGlasses.hasDerivAt_rsFunctional`: `RS'(x) = (β² / 2) (x - Φ(x))` for `x > 0`;
+* `SpinGlasses.continuous_rsFunctional`: joint continuity in `β`, `h` and `y`;
+* `SpinGlasses.rsFunctional_neg_field`: `RS` is even in `h`;
 * `SpinGlasses.fixedPoint_of_isMinOn_rsFunctional`: for `β ≠ 0` a minimizer of `RS` on `[0, ∞)`
   is a fixed point (a minimizer at `0` forces `h = 0`);
 * `SpinGlasses.exists_fixedPoint_isMinOn_rsFunctional`: a minimizing fixed point exists;
@@ -78,26 +82,26 @@ theorem hasDerivAt_rsFunctional (β h : ℝ) {x : ℝ} (hx : 0 < x) :
   simp only [id]
   ring
 
+/-- **The replica symmetric functional is continuous in all its parameters** `β`, `h` and `y`. -/
+@[fun_prop]
+theorem continuous_rsFunctional : Continuous fun p : ℝ × ℝ × ℝ => rsFunctional p.1 p.2.1 p.2.2 := by
+  simp only [rsFunctional_def]
+  have h := (continuous_integral_comp_mul_add (μ := gaussianReal 0 1) IsGaussian.integrable_id
+    Real.lipschitzWith_log_cosh).comp
+      (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ => (p.1 * √p.2.2, p.2.1))
+  exact (continuous_const.add h).add (by fun_prop)
+
+/-- `RS` is an even function of the external field. -/
+theorem rsFunctional_neg_field (β h y : ℝ) : rsFunctional β (-h) y = rsFunctional β h y := by
+  simp only [rsFunctional_def]
+  rw [← integral_neg_gaussianReal]
+  congr! 4 with z
+  rw [← Real.cosh_neg]
+  ring_nf
+
 /-- `RS` is continuous on every compact interval `[0, R]`. -/
-theorem continuousOn_rsFunctional (β h R : ℝ) : ContinuousOn (rsFunctional β h) (Icc 0 R) := by
-  have hint : ContinuousOn (fun y : ℝ => ∫ z : ℝ,
-      Real.log (Real.cosh (β * Real.sqrt y * z + h)) ∂(gaussianReal 0 1)) (Icc 0 R) := by
-    refine continuousOn_of_dominated (bound := fun z => |β| * Real.sqrt R * |z| + |h|)
-      (fun y _ => ?_) (fun y hy => ae_of_all _ fun z => ?_)
-      ((integrable_abs_id_gaussianReal.const_mul _).add (integrable_const _))
-      (ae_of_all _ fun z => ?_)
-    · exact (Real.continuous_cosh.comp (by fun_prop : Continuous fun z : ℝ =>
-        β * Real.sqrt y * z + h)).log (fun x => (Real.cosh_pos _).ne') |>.aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_cosh_nonneg _)]
-      refine (Real.log_cosh_le_abs _).trans ?_
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg y)]
-      gcongr
-      exact hy.2
-    · exact (Real.continuous_cosh.comp (by fun_prop : Continuous fun y : ℝ =>
-        β * Real.sqrt y * z + h)).log (fun x => (Real.cosh_pos _).ne') |>.continuousOn
-  simp only [funext (rsFunctional_def β h)]
-  exact ((continuousOn_const.add hint).add (by fun_prop))
+theorem continuousOn_rsFunctional (β h R : ℝ) : ContinuousOn (rsFunctional β h) (Icc 0 R) :=
+  (continuous_rsFunctional.comp (by fun_prop : Continuous fun y : ℝ => (β, h, y))).continuousOn
 
 /-- `RS(y) ≥ log 2 + β² (1 - y)² / 4`, since `log cosh ≥ 0`. -/
 theorem log_two_add_le_rsFunctional (β h y : ℝ) :

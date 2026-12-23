@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedGaussianRecursion
 
 /-!
@@ -306,6 +307,11 @@ theorem isStepPath_const {r : ℝ} (hr : 0 ≤ r) :
     · simp only [ite_true]; split_ifs <;> [exact le_rfl; exact hr]
     · simp only [hp.ne', (hp.trans_le hpp').ne', ite_false, le_refl]
 
+/-- The constant path with the value `r` is equal to `r` on `[0, ∞)`. -/
+theorem stepPath_const (r : ℝ) {u : ℝ} (hu : 0 ≤ u) :
+    stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else r) u = r := by
+  simp [stepPath_def, hu]
+
 /-- The path with the values `i / d`, for `d ≥ 0`, on the partition `0 = ζ 0 < … < ζ k = 1`: it
 has the value `(i + 1) / d` on `[ζ i, ζ (i + 1))`. -/
 theorem isStepPath_natCast_div (hζ0 : ζ 0 = 0) (hζk : ζ k = 1) (hζ : StrictMonoOn ζ (Iic k))
@@ -316,33 +322,76 @@ theorem isStepPath_natCast_div (hζ0 : ζ 0 = 0) (hζk : ζ k = 1) (hζ : Strict
   value_zero := by simp
   monotoneOn_value := fun _ _ _ _ hij => div_le_div_of_nonneg_right (Nat.cast_le.2 hij) hd
 
-/-- The value of the path with all the weights replaced by `t`. -/
-private theorem parisiRecursion_const_weight_eq (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (h : IsStepPath k ζ q) (hT : q k ≤ T) (t : ℝ) :
-    parisiRecursion f (k + 1) (fun _ => t)
-      (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) 0 =
-        logMeanExp (fun y => f (√T * y)) (gaussianReal 0 1) t := by
-  rw [parisiRecursion_of_forall_weight_eq hf hO _ (fun _ _ => rfl), Finset.sum_congr rfl fun p hp =>
+/-- The standard deviation of the sum of all steps of the recursion of a path is `√T`. -/
+theorem sqrt_sum_sq_sqrt_increment (h : IsStepPath k ζ q) (hT : q k ≤ T) :
+    √(∑ p ∈ Finset.range (k + 1), √(Function.update q (k + 1) T (p + 1) - q p) ^ 2) = √T := by
+  rw [Finset.sum_congr rfl fun p hp =>
     Real.sq_sqrt (h.increment_nonneg hT (Finset.mem_range.1 hp)), h.sum_increment]
-  simp only [zero_add]
+
+/-- The weights of the recursion of a step path are in `[0, 1]`. -/
+theorem IsStepPath.weight_mem_Icc (h : IsStepPath k ζ q) : ∀ p < k + 1, ζ p ∈ Icc (0 : ℝ) 1 :=
+  fun _ hp => ⟨h.weight_nonneg (Nat.lt_succ_iff.1 hp), h.weight_le_one (Nat.lt_succ_iff.1 hp)⟩
+
+/-- **The bounds of the value of a path for an integrable function:** the value is between
+`𝔼 f(√T G)` and `log 𝔼 exp f(√T G)`, if both are finite. -/
+theorem stepPathRecursion_mem_Icc_of_integrable (hf : Measurable f)
+    (hi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (h : IsStepPath k ζ q) (hT : q k ≤ T) :
+    stepPathRecursion f T k ζ q ∈ Icc (∫ y, f (√T * y) ∂gaussianReal 0 1)
+      (Real.log (∫ y, Real.exp (f (√T * y)) ∂gaussianReal 0 1)) := by
+  have := parisiRecursion_mem_Icc_of_integrable hf (r := k + 1) (ζ := ζ) (x := 0)
+    (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) h.weight_mem_Icc
+  simp only [sqrt_sum_sq_sqrt_increment h hT, zero_add] at this
+  exact (this hi he).1
+
+/-- The value of a path is nondecreasing in the function, for integrable functions. -/
+theorem stepPathRecursion_le_stepPathRecursion_of_integrable {g : ℝ → ℝ} (hf : Measurable f)
+    (hg : Measurable g) (hfg : ∀ x, f x ≤ g x)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hgi : Integrable (fun y => g (√T * y)) (gaussianReal 0 1))
+    (hge : Integrable (fun y => Real.exp (g (√T * y))) (gaussianReal 0 1))
+    (h : IsStepPath k ζ q) (hT : q k ≤ T) :
+    stepPathRecursion f T k ζ q ≤ stepPathRecursion g T k ζ q := by
+  have := parisiRecursion_le_parisiRecursion_of_integrable hf hg hfg (r := k + 1) (ζ := ζ) (x := 0)
+    (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) h.weight_mem_Icc
+  simp only [sqrt_sum_sq_sqrt_increment h hT, zero_add] at this
+  exact this hfi hgi hge
+
+/-- **The error of an upper truncation,** uniformly in the path: if `-J ≤ g ≤ f`, then the values of
+`f` and `g` differ by at most `exp J * 𝔼 (exp f(√T G) - exp g(√T G))`. -/
+theorem stepPathRecursion_sub_le_of_integrable {g : ℝ → ℝ} {J : ℝ} (hf : Measurable f)
+    (hg : Measurable g) (hgJ : ∀ x, -J ≤ g x) (hgf : ∀ x, g x ≤ f x)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (h : IsStepPath k ζ q) (hT : q k ≤ T) :
+    stepPathRecursion f T k ζ q - stepPathRecursion g T k ζ q ≤
+      Real.exp J * ∫ y, (Real.exp (f (√T * y)) - Real.exp (g (√T * y))) ∂gaussianReal 0 1 := by
+  have := exp_parisiRecursion_sub_le_of_integrable hf hg hgJ hgf (r := k + 1) (ζ := ζ) (x := 0)
+    (t := 0) (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) h.weight_mem_Icc
+    h.strictMonoOn_weight_Iio.monotoneOn ⟨le_rfl, zero_le_one⟩ fun p hp => (h.weight_mem_Icc p hp).1
+  simp only [sqrt_sum_sq_sqrt_increment h hT, zero_add, sub_zero, one_mul, zero_mul] at this
+  have h1 := (Real.add_one_le_exp _).trans (this hfi hfe)
+  rw [stepPathRecursion_def, stepPathRecursion_def]
+  linarith
 
 /-- **The annealed upper bound:** the value of a path is at most `log 𝔼 exp f(√T G)`, because all
 the weights are at most `1`. -/
 theorem stepPathRecursion_le_log_integral_exp (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (h : IsStepPath k ζ q) (hT : q k ≤ T) :
-    stepPathRecursion f T k ζ q ≤ Real.log (∫ y, Real.exp (f (√T * y)) ∂gaussianReal 0 1) := by
-  rw [← logMeanExp_one, ← parisiRecursion_const_weight_eq hf hO h hT]
-  exact parisiRecursion_le_parisiRecursion hf hO hf hO (fun _ => le_rfl) _
-    (fun p hp => h.weight_le_one (Nat.lt_succ_iff.1 hp)) 0
+    stepPathRecursion f T k ζ q ≤ Real.log (∫ y, Real.exp (f (√T * y)) ∂gaussianReal 0 1) :=
+  (stepPathRecursion_mem_Icc_of_integrable hf
+    (by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 √T)
+    (by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 √T) h hT).2
 
 /-- **The lower bound by the mean:** the value of a path is at least `𝔼 f(√T G)`, because all the
 weights are nonnegative. -/
 theorem integral_le_stepPathRecursion (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (h : IsStepPath k ζ q) (hT : q k ≤ T) :
-    ∫ y, f (√T * y) ∂gaussianReal 0 1 ≤ stepPathRecursion f T k ζ q := by
-  rw [← logMeanExp_zero, ← parisiRecursion_const_weight_eq hf hO h hT]
-  exact parisiRecursion_le_parisiRecursion hf hO hf hO (fun _ => le_rfl) _
-    (fun p hp => h.weight_nonneg (Nat.lt_succ_iff.1 hp)) 0
+    ∫ y, f (√T * y) ∂gaussianReal 0 1 ≤ stepPathRecursion f T k ζ q :=
+  (stepPathRecursion_mem_Icc_of_integrable hf
+    (by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 √T)
+    (by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 √T) h hT).1
 
 /-- A bound of the function is a bound of the value of every path. -/
 theorem abs_stepPathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) (T : ℝ) (k : ℕ)

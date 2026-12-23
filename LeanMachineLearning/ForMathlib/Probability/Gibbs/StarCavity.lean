@@ -165,8 +165,8 @@ theorem integral_fst_count_tilted_star (b : ℝ) (J h : ι → ℝ) :
   rw [show (fun p : ℤˣ × (ι → ℤˣ) => (p.1 : ℝ) * b + ∑ i, J i * (p.1 : ℝ) * (p.2 i : ℝ)) =
       (fun p => (p.1 : ℝ) * b) + fun p => ∑ i, J i * (p.1 : ℝ) * (p.2 i : ℝ) from rfl,
     ← tilted_tilted .of_finite, tilted_prod_comp_fst _ _ fun s : ℤˣ => (s : ℝ) * b,
-    Measure.pi_tilted_eq_tilted_sum, Measure.tilted_prod_tilted, Measure.pi_count, Measure.count_prod_count,
-    tilted_tilted .of_finite]
+    Measure.pi_tilted_eq_tilted_sum, Measure.tilted_prod_tilted, Measure.pi_count,
+    Measure.count_prod_count, tilted_tilted .of_finite]
   congr 1
   funext p
   simp only [Pi.add_apply, sum_add_distrib]

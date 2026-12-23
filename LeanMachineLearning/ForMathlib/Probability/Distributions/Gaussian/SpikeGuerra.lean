@@ -177,6 +177,7 @@ theorem spikeFeature_def (v : α → ι → ℝ) :
     spikeFeature v = Sum.elim (fun p x => v x p.val.1 * v x p.val.2) (fun i x => v x i) :=
   (rfl)
 
+omit [Fintype ι] [MeasurableSpace α] in
 /-- The features at `x` depend on the configuration `v x` only. -/
 theorem spikeFeature_congr {v w : α → ι → ℝ} {x : α} (h : v x = w x) (k : SymPairs ι ⊕ ι) :
     spikeFeature v k x = spikeFeature w k x := by

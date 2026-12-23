@@ -52,11 +52,10 @@ parameters is eventually at least `m - ε`, for every `ε > 0`.
 
 The positivity principle (Panchenko, Theorem 3.4) is the case where `Φ` is minus the mean of the
 negative part of the overlap. The lower bound in the Parisi formula (Section 3.6) is the case where
-`Φ` is the functional in the Aizenman–Sims–Starr representation. For the proof, assume that the
-statement fails along a sequence. By `exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw`
-there are parameters for which `A i` is at most its mean plus `o(1)` and for which all limits of the
-overlap laws satisfy the identities. The value of `Φ` at such a limit is less than `m`, which is a
-contradiction. -/
+`Φ` is the functional in the Aizenman–Sims–Starr representation. The proof applies
+`MeasureTheory.eventually_sub_le_integral_of_forall_seq` to the sets of good parameters of
+`exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw`: at such parameters every limit
+of the overlap laws satisfies the identities, so `Φ` is at least `m` there. -/
 theorem eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw [l.IsCountablyGenerated]
     {α : ι → Type*} [∀ i, Finite (α i)] [∀ i, Nonempty (α i)] [∀ i, MeasurableSpace (α i)]
     [∀ i, MeasurableSingletonClass (α i)] {c : ∀ i, α i → ∀ p, ρ i p → ℝ} {K : ∀ i, α i → α i → ℝ}
@@ -78,12 +77,6 @@ theorem eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw [l.IsCounta
           Measure.infinitePi fun _ : ℕ => G i y ω).map (fun σ k k' => K i (σ k) (σ k')) →
         Φ Λ - ε ≤ A i y) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ i in l, m - ε ≤ ∫ y, A i y ∂uniformParameters[ℕ] := by
-  by_contra hcon
-  obtain ⟨n, hn, hev⟩ := exists_seq_forall_of_frequently ((not_eventually.1 hcon).and_eventually
-    ((hst.eventually_gt_atTop 0).and (hK.and (hA.and (hAΦ (ε / 2) (half_pos hε))))))
-  have hlt := fun j => not_le.1 (hev j).1
-  have hK1 := fun j => (hev j).2.2.1
-  have hlow := fun j => (hev j).2.2.2.2
   have := fun i => (hX i).isProbabilityMeasure
   have hGp : ∀ i y ω, IsProbabilityMeasure (G i y ω) := fun i y ω =>
     hG i y ω ▸ isProbabilityMeasure_tilted .of_finite
@@ -91,41 +84,46 @@ theorem eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw [l.IsCounta
     rw [funext (hG i y)]
     exact measurable_count_tilted _ fun a => ((hXm i a).comp measurable_fst).add_const _ |>.add
       ((measurable_tsum_dotProduct _).comp measurable_snd)
-  have hgram := fun j y => annealed_gram_array (P := (P₀ (n j)).prod gaussianField[ρ (n j)])
-    (hGm (n j) y) (c := K (n j)) (measurable_of_finite _) (by
-      simpa [hc] using Matrix.posSemidef_of_const_mul_dotProduct (fun a => c (n j) a 0) zero_le_one)
-    (measurableSet_singleton 1) (hK1 j) (T := ℕ) rfl
-  let Λ : ℕ → (ℕ → ℝ) → ProbabilityMeasure (ℕ → ℕ → ℝ) := fun j y => ⟨_, (hgram j y).1⟩
+  have hgram := fun i (hK : ∀ a, K i a a = 1) y =>
+    annealed_gram_array (P := (P₀ i).prod gaussianField[ρ i]) (hGm i y) (c := K i)
+      (measurable_of_finite _) (by
+        simpa [hc] using Matrix.posSemidef_of_const_mul_dotProduct (fun a => c i a 0) zero_le_one)
+      (measurableSet_singleton 1) hK (T := ℕ) rfl
   have hD := Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {1})
     fun _ => isCompact_singleton
   -- the functional is bounded below on the laws of arrays of scalar products of unit vectors
   obtain ⟨m₀, hm₀⟩ := (isCompact_setOf_exchangeable_arrays hD).bddBelow_image
     Φ.continuous.continuousOn
-  have hΛ₀ : ∀ j y, m₀ ≤ Φ (Λ j y) := fun j y => hm₀ ⟨Λ j y, ⟨(hgram j y).2.1, fun e he =>
-    ProbabilityMeasure.toMeasure_injective ((hgram j y).2.2 e he)⟩, rfl⟩
-  have hy : ∀ᵐ y ∂uniformParameters[ℕ], ∀ q, y q ∈ Set.Icc (1 : ℝ) 2 :=
-    Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
-  obtain ⟨x, δ, hδ, hx, hGG⟩ := exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw
+  refine eventually_sub_le_integral_of_forall_seq (m := m₀ - 1)
+    (p := fun _ y => ∀ q, y q ∈ Set.Icc 1 2) ((hst.eventually_gt_atTop 0).and
+      (hK.and (hA.and (hAΦ 1 one_pos)))) (fun i hi => hi.2.2.1)
+    (fun i => Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc)
+    (fun i hi y hy => ?_) (fun n hn hq => ?_) hε
+  · obtain ⟨h1, h2, h3⟩ := hgram i hi.2.1 y
+    have h4 : m₀ ≤ Φ ⟨_, h1⟩ := hm₀ ⟨⟨_, h1⟩, ⟨h2, fun e he =>
+      ProbabilityMeasure.toMeasure_injective (h3 e he)⟩, rfl⟩
+    linarith [hi.2.2.2 y hy ⟨_, h1⟩ rfl]
+  have hK1 := fun j => (hq j).2.1
+  obtain ⟨S, hSm, -, hS1, hGG⟩ := exists_good_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw
     (l := atTop) (P₀ := fun j => P₀ (n j)) (X := fun j => X (n j)) (V := fun j => V (n j))
-    (s := fun j => s (n j)) (A := fun j => A (n j)) (m := m₀ - ε / 2) (M := m - ε)
-    (fun j => hX (n j)) (fun j => hXm (n j)) (fun j => hV (n j)) (fun j => h (n j))
-    (fun j => (hev j).2.1) (hst.comp hn) (hVs.comp hn) (fun j => hc (n j)) hK1
-    (G := fun j => G (n j)) (fun j => hG (n j)) (fun j => (hev j).2.2.2.1)
-    (fun j => hy.mono fun y hy => by linarith [hlow j y hy (Λ j y) rfl, hΛ₀ j y])
-    fun j => (hlt j).le
-  obtain ⟨φ, Λ', hφ, hlim, hΛ'K, hΛ'e⟩ := exists_tendsto_exchangeable_arrays hD
-    (fun j => Λ j (x j)) (fun j => (hgram j (x j)).2.1)
-    fun j e _ => (hgram j (x j)).2.2 e e.injective
-  have hgg := hGG (l' := map φ atTop) (Λ := fun j => Λ j (x j)) hφ.tendsto_atTop
-    (tendsto_map'_iff.2 hlim) fun _ => rfl
+    (s := fun j => s (n j)) (fun j => hX (n j)) (fun j => hXm (n j)) (fun j => hV (n j))
+    (fun j => h (n j)) (fun j => (hq j).1) (hst.comp hn) (hVs.comp hn) (fun j => hc (n j)) hK1
+    (G := fun j => G (n j)) fun j => hG (n j)
+  refine ⟨S, hSm, hS1, fun x hx hxS δ hδ => ?_⟩
+  let Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ) := fun j => ⟨_, (hgram (n j) (hK1 j) (x j)).1⟩
+  obtain ⟨φ, Λ', hφ, hlim, hΛ'K, hΛ'e⟩ := exists_tendsto_exchangeable_arrays hD Λ
+    (fun j => (hgram (n j) (hK1 j) (x j)).2.1)
+    fun j e _ => (hgram (n j) (hK1 j) (x j)).2.2 e e.injective
+  have hgg := hGG x hxS (l' := map φ atTop) (Λ := Λ) hφ.tendsto_atTop (tendsto_map'_iff.2 hlim)
+    fun _ => rfl
   have h1 := hΦ Λ' ⟨hgg, fun e _ => hΛ'e e e.injective, hΛ'K.mono fun _ hR => hR.1,
     hΛ'K.mono fun _ hR => hR.2⟩
-  have h2 : Tendsto (fun j => m - ε / 2 + δ (φ j)) atTop (𝓝 (m - ε / 2)) := by
-    simpa using (hδ.comp hφ.tendsto_atTop).const_add (m - ε / 2)
-  have h3 := le_of_tendsto_of_tendsto' ((Φ.continuous.tendsto Λ').comp hlim) h2 fun j => by
-    have := hlow (φ j) (x (φ j)) (hx (φ j)).1 (Λ (φ j) (x (φ j))) rfl
-    simp only [comp_apply]
-    linarith [(hx (φ j)).2, hlt (φ j)]
+  refine hφ.tendsto_atTop.frequently (Eventually.frequently ?_)
+  filter_upwards [((Φ.continuous.tendsto Λ').comp hlim).eventually_const_lt
+    (show m - δ / 2 < Φ Λ' by linarith), (hn.comp hφ.tendsto_atTop).eventually
+      (hAΦ (δ / 2) (half_pos hδ))] with j h2 h3
+  have h2 : m - δ / 2 < Φ (Λ (φ j)) := h2
+  have h3 : Φ (Λ (φ j)) - δ / 2 ≤ A (n (φ j)) (x (φ j)) := h3 _ (hx _) _ rfl
   linarith
 
 end ProbabilityTheory

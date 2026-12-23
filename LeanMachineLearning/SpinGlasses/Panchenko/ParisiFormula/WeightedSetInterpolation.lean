@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogTsum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityComparison
+public import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Guerra's interpolation for a weighted set
@@ -30,6 +31,10 @@ on `[0, 1]`. Neither derivatives nor power series are needed.
 
 * `SpinGlasses.integrable_log_tsum_mul_sum_exp`: free energies of countable weighted families are
   limits of the free energies of finite ones.
+* `SpinGlasses.add_integral_log_tsum_le_of_forall_finset`: an inequality for all finite sets of
+  indices holds for the whole index set.
+* `SpinGlasses.integral_log_sum_exp_add_integral_log_tsum_le_of_covariance`: the comparison for
+  any three Gaussian fields, with a constant error.
 * `SpinGlasses.exists_forall_integral_log_sum_exp_add_integral_log_tsum_le`: the interpolation
   bound.
 * `SpinGlasses.mul_sub_sub_le_mul_negPart`: the inequality for `ξ`.
@@ -76,6 +81,122 @@ theorem integrable_log_tsum_mul_sum_exp {A S Ω : Type*} [Countable A] [Fintype 
   · simp_rw [Real.log_mul ha₀.ne' (hpos a₀ _).ne']
     exact (integrable_const _).add (integrable_log_sum_exp fun s => (hX a₀ s).integrable)
 
+/-- **Restricting the finite sums to a subset decreases the free energy** of a countable weighted
+family of finite Gaussian systems. -/
+theorem integral_log_tsum_mul_sum_exp_le_of_subset {A S Ω : Type*} [Countable A] [Nonempty A]
+    [Fintype S] [MeasurableSpace Ω] {P : Measure Ω} {X : A → S → Ω → ℝ} {v : ℝ}
+    (hX : ∀ a s, HasGaussianLaw (X a s) P) (hv : ∀ a s, ∫ ω, X a s ω ^ 2 ∂P ≤ v) {w : A → ℝ}
+    (hw0 : ∀ a, 0 < w a) (hw : Summable w) {T : Finset S} (hT : T.Nonempty) :
+    ∫ ω, Real.log (∑' a, w a * ∑ s ∈ T, Real.exp (X a s ω)) ∂P ≤
+      ∫ ω, Real.log (∑' a, w a * ∑ s, Real.exp (X a s ω)) ∂P := by
+  obtain ⟨a₀⟩ := ‹Nonempty A›
+  have := hT.to_subtype
+  have : Nonempty S := hT.to_type
+  have hX' (F : Finset A) (hF : a₀ ∈ F) {S' : Type _} [Fintype S'] [Nonempty S'] (φ : S' → S) :
+      Integrable (fun ω => Real.log (∑ a ∈ F, w a * ∑ s, Real.exp (X a (φ s) ω))) P := by
+    have h := (integrable_log_tsum_mul_sum_exp (A := F) (X := fun a s => X a (φ s))
+      (fun a s => hX a _) (fun a s => hv a _) (w := fun a => w a) (fun a => (hw0 a).le)
+      (hasSum_fintype _).summable (a₀ := ⟨a₀, hF⟩) (hw0 _)).1
+    exact h.congr (.of_forall fun ω => by
+      dsimp only
+      rw [tsum_fintype, Finset.sum_coe_sort F fun a => w a * ∑ s, Real.exp (X a (φ s) ω)])
+  have h1 := (integrable_log_tsum_mul_sum_exp (X := fun a (s : T) => X a s)
+    (fun a s => hX a _) (fun a s => hv a _) (fun a => (hw0 a).le) hw (hw0 a₀)).2
+  have h2 := (integrable_log_tsum_mul_sum_exp hX hv (fun a => (hw0 a).le) hw (hw0 a₀)).2
+  have hT' (a : A) (ω : Ω) : ∑ s : T, Real.exp (X a s ω) = ∑ s ∈ T, Real.exp (X a s ω) :=
+    Finset.sum_coe_sort T fun s => Real.exp (X a s ω)
+  simp only [hT'] at h1
+  refine le_of_tendsto_of_tendsto h1 h2 ((Filter.eventually_finset_mem_atTop a₀).mono
+    fun F hF => ?_)
+  have h3 := hX' F hF ((↑) : T → S)
+  simp only [hT'] at h3
+  refine integral_mono h3 (hX' F hF id) fun ω => Real.log_le_log ?_ ?_
+  · exact Finset.sum_pos (fun a _ => mul_pos (hw0 a)
+      (Finset.sum_pos (fun _ _ => Real.exp_pos _) hT)) ⟨a₀, hF⟩
+  · exact Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left
+      (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+        fun _ _ _ => (Real.exp_pos _).le) (hw0 a).le
+
+/-- The second moment of a centered variable after a translation. -/
+theorem integral_add_const_sq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {Y : Ω → ℝ} (hY : MemLp Y 2 P) (h0 : ∫ ω, Y ω ∂P = 0) (b : ℝ) :
+    ∫ ω, (Y ω + b) ^ 2 ∂P = ∫ ω, Y ω ^ 2 ∂P + b ^ 2 := by
+  have hi := (hY.integrable one_le_two).const_mul (2 * b)
+  have h1 := integral_add' hY.integrable_sq (hi.add (integrable_const (b ^ 2)))
+  have h2 := integral_add' hi (integrable_const (b ^ 2))
+  rw [integral_const_mul, h0, mul_zero, zero_add, integral_const, probReal_univ, one_smul] at h2
+  rw [h2] at h1
+  exact (integral_congr_ae (ae_of_all _ fun ω => by simp only [Pi.add_apply]; ring)).trans h1
+
+section WeightedComparison
+
+variable {A S Ω₂ Ω₃ : Type*} [Countable A] [Fintype S] [Nonempty S] [MeasurableSpace Ω₂]
+  [MeasurableSpace Ω₃] {P₂ : Measure Ω₂} {P₃ : Measure Ω₃} {W : A → Ω₂ → ℝ} {X : S × A → Ω₃ → ℝ}
+  {v : ℝ} {w : A → ℝ}
+
+/-- **From finite sets of indices to a countable weighted set.**  An inequality between the free
+energies of two Gaussian systems with the weights `w a`, up to additive constants, holds for the
+whole index set if it holds for all finite subsets. -/
+theorem add_integral_log_tsum_le_of_forall_finset [Nonempty A]
+    (hW : ∀ a, HasGaussianLaw (W a) P₂) (hX : ∀ x, HasGaussianLaw (X x) P₃)
+    (hWv : ∀ a, ∫ ω, W a ω ^ 2 ∂P₂ ≤ v) (hXv : ∀ x, ∫ ω, X x ω ^ 2 ∂P₃ ≤ v)
+    (hw0 : ∀ a, 0 < w a) (hw : Summable w) {C₁ C₂ : ℝ}
+    (h : ∀ F : Finset A, F.Nonempty →
+      C₁ + ∫ ω, Real.log (∑ a ∈ F, w a * Real.exp (W a ω)) ∂P₂ ≤
+        ∫ ω, Real.log (∑ a ∈ F, w a * ∑ s, Real.exp (X (s, a) ω)) ∂P₃ + C₂) :
+    C₁ + ∫ ω, Real.log (∑' a, w a * Real.exp (W a ω)) ∂P₂ ≤
+      ∫ ω, Real.log (∑' a, w a * ∑ s, Real.exp (X (s, a) ω)) ∂P₃ + C₂ := by
+  obtain ⟨a₀⟩ := ‹Nonempty A›
+  have hlW := integrable_log_tsum_mul_sum_exp (S := Unit) (X := fun a _ => W a)
+    (fun a _ => hW a) (fun a _ => hWv a) (fun a => (hw0 a).le) hw (hw0 a₀)
+  have hlX := integrable_log_tsum_mul_sum_exp (X := fun a s => X (s, a))
+    (fun a s => hX (s, a)) (fun a s => hXv (s, a)) (fun a => (hw0 a).le) hw (hw0 a₀)
+  simp only [univ_unique, sum_singleton] at hlW
+  exact le_of_tendsto_of_tendsto (hlW.2.const_add _) (hlX.2.add_const _)
+    ((eventually_finset_mem_atTop a₀).mono fun F hF => h F ⟨a₀, hF⟩)
+
+/-- **Gaussian comparison with a countable weighted set.**  Let `H` be a centered Gaussian field on
+a finite set `S`, let `W` be one on a countable set `A` with the weights `w`, and let `X` be one on
+`S × A`. Let `D` be the covariance of the independent sum `H(s) + W(a)` minus the covariance of `X`.
+If `D(x, x) - D(x, y) ≤ δ` for all `x, y`, then for every bias `b` on `S`
+
+`𝔼 log ∑ₛ exp (H(s) + b(s)) + 𝔼 log ∑ₐ w(a) exp W(a) ≤
+  𝔼 log ∑ₐ w(a) ∑ₛ exp (X(s, a) + b(s)) + δ / 2`. -/
+theorem integral_log_sum_exp_add_integral_log_tsum_le_of_covariance [Nonempty A] {Ω₁ : Type*}
+    [MeasurableSpace Ω₁] {P₁ : Measure Ω₁} {H : S → Ω₁ → ℝ} {δ : ℝ}
+    (hH : HasGaussianLaw (fun ω s => H s ω) P₁) (hW : IsGaussianProcess W P₂)
+    (hX : IsGaussianProcess X P₃) (hH0 : ∀ s, ∫ ω, H s ω ∂P₁ = 0)
+    (hW0 : ∀ a, ∫ ω, W a ω ∂P₂ = 0) (hX0 : ∀ x, ∫ ω, X x ω ∂P₃ = 0)
+    (hWv : ∀ a, ∫ ω, W a ω ^ 2 ∂P₂ ≤ v) (hXv : ∀ x, ∫ ω, X x ω ^ 2 ∂P₃ ≤ v)
+    (hle : ∀ x y, (∫ ω, H x.1 ω * H x.1 ω ∂P₁ + ∫ ω, W x.2 ω * W x.2 ω ∂P₂ -
+        ∫ ω, X x ω * X x ω ∂P₃) -
+      (∫ ω, H x.1 ω * H y.1 ω ∂P₁ + ∫ ω, W x.2 ω * W y.2 ω ∂P₂ - ∫ ω, X x ω * X y ω ∂P₃) ≤ δ)
+    (b : S → ℝ) (hw0 : ∀ a, 0 < w a) (hw : Summable w) :
+    ∫ ω, Real.log (∑ s, Real.exp (H s ω + b s)) ∂P₁ +
+        ∫ ω, Real.log (∑' a, w a * Real.exp (W a ω)) ∂P₂ ≤
+      ∫ ω, Real.log (∑' a, w a * ∑ s, Real.exp (X (s, a) ω + b s)) ∂P₃ + δ / 2 := by
+  have := hX.isProbabilityMeasure
+  obtain ⟨B, hB⟩ := (Set.finite_range fun s => b s ^ 2).bddAbove
+  have hbias (x : S × A) : ∫ ω, (X x ω + b x.1) ^ 2 ∂P₃ ≤ v + B := by
+    rw [integral_add_const_sq (hX.hasGaussianLaw_eval x).memLp_two (hX0 x)]
+    exact add_le_add (hXv x) (hB ⟨x.1, rfl⟩)
+  refine add_integral_log_tsum_le_of_forall_finset (X := fun x ω => X x ω + b x.1)
+    (v := max v (v + B)) hW.hasGaussianLaw_eval
+    (fun x => (hX.hasGaussianLaw_eval x).add_const _) (fun a => (hWv a).trans (le_max_left _ _))
+    (fun x => (hbias x).trans (le_max_right _ _)) hw0 hw fun F hF => ?_
+  have := hF.to_subtype
+  have key := integral_log_sum_exp_add_sub_le_half_of_covariance
+    (X := fun (x : S × F) => X (x.1, x.2)) (Y₂ := fun a : F => W a)
+    (hX.comp_right fun x : S × F => (x.1, (x.2 : A))).hasGaussianLaw_pi hH
+    (hW.comp_right ((↑) : F → A)).hasGaussianLaw_pi (fun x => hX0 _) hH0 (fun a => hW0 a)
+    (fun x y => hle (x.1, x.2) (y.1, y.2)) b fun a => Real.log (w a)
+  have hlog : ∀ (a : A) (t : ℝ), Real.exp (t + Real.log (w a)) = w a * Real.exp t := fun a t => by
+    rw [Real.exp_add, Real.exp_log (hw0 a), mul_comm]
+  simp only [← add_assoc, hlog, Fintype.sum_prod_type_right, ← mul_sum] at key
+  simp only [← sum_coe_sort F]
+  linarith
+
+end WeightedComparison
 universe u v w z₁ z₂ z₃
 
 /-- **Guerra's interpolation for any weighted set.**  Let `S` be a finite set with an overlap `R`
@@ -151,17 +272,13 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
     simp only [hlog, Fintype.sum_prod_type_right, ← mul_sum] at key
     simp only [← sum_coe_sort F]
     exact key
-  obtain ⟨a₀⟩ := ‹Nonempty A›
-  have hlW := integrable_log_tsum_mul_sum_exp (S := Unit) (X := fun a _ => W a) (v := N * θ 1)
-    (fun a _ => hW.hasGaussianLaw_eval a) (fun a _ => by simp only [sq, hWc, hQ1, le_refl])
-    (fun a => (hw0 a).le) hw (hw0 a₀)
-  have hlX := integrable_log_tsum_mul_sum_exp (X := fun a s => X (s, a)) (v := N * ξ' 1)
-    (fun a s => hX.hasGaussianLaw_eval (s, a))
-    (fun a s => by simp only [sq, hXc, hQ1, hR, one_mul, le_refl])
-    (fun a => (hw0 a).le) hw (hw0 a₀)
-  simp only [univ_unique, sum_singleton] at hlW
-  exact le_of_tendsto_of_tendsto (hlW.2.const_add _) ((hlX.2.add_const _).add_const _)
-    ((eventually_finset_mem_atTop a₀).mono fun F hF => hfin F ⟨a₀, hF⟩)
+  have hθv := le_max_left (N * θ 1) (N * ξ' 1)
+  have hξv := le_max_right (N * θ 1) (N * ξ' 1)
+  have key := add_integral_log_tsum_le_of_forall_finset (C₂ := N * L * δ + C)
+    hW.hasGaussianLaw_eval hX.hasGaussianLaw_eval (fun a => by simpa only [sq, hWc, hQ1] using hθv)
+    (fun x => by simpa only [sq, hXc, hQ1, hR, one_mul] using hξv) hw0 hw
+    fun F hF => (hfin F hF).trans_eq (add_assoc _ _ _)
+  exact key.trans_eq (add_assoc _ _ _).symm
 
 section Subgradient
 

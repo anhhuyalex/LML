@@ -110,8 +110,8 @@ theorem tendsto_gibbs_mean_magnetization {κ : Type*} {l : Filter κ} {ι : κ �
 /-- **The susceptibility is a variance**, for any finite state space `S`, any energy `d` and any
 observable `M`, normalized by `N ≠ 0`: for the Gibbs measure with the energy `d + β h M`, the
 derivative in the field `h` of the mean of `M / N` is `β N` times the variance of `M / N`. -/
-theorem _root_.MeasureTheory.hasDerivAt_integral_count_tilted_div {S : Type*} [Fintype S] [MeasurableSpace S]
-    [MeasurableSingletonClass S] (d M : S → ℝ) (β h : ℝ) {N : ℝ} (hN : N ≠ 0) :
+theorem _root_.MeasureTheory.hasDerivAt_integral_count_tilted_div {S : Type*} [Fintype S]
+    [MeasurableSpace S] [MeasurableSingletonClass S] (d M : S → ℝ) (β h : ℝ) {N : ℝ} (hN : N ≠ 0) :
     HasDerivAt (fun h => ∫ σ, M σ / N ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ)))
       (β * N * (∫ σ, (M σ / N) ^ 2 ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ)) -
         (∫ σ, M σ / N ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ))) ^ 2)) h := by

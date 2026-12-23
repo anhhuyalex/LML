@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Real.Cardinality
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Topology.TietzeExtension
+public import TauCeti.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.MeasureTheory.Measure.Portmanteau
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 
 /-!
 # Weak convergence of probability measures and almost surely supported integrands
@@ -27,6 +29,9 @@ null-boundary thickenings and the finite partitions.
   surely bounded or multiplied by functions continuous on a closed or finite support.
 * `MeasureTheory.ProbabilityMeasure.integral_eq_of_tendsto_integral_sub`: identities between
   integrals of such functions, up to errors tending to `0`, pass to weak limits.
+* `MeasureTheory.ProbabilityMeasure.tendsto_integral_of_ae_continuousAt`: weak convergence gives the
+  convergence of the integrals of bounded functions that are continuous almost everywhere for the
+  limit.
 -/
 
 @[expose] public section
@@ -158,6 +163,27 @@ theorem integral_eq_of_tendsto_integral_sub {X ι : Type*} [TopologicalSpace X]
   sub_eq_zero.1 (tendsto_nhds_unique
     ((tendsto_integral_of_ae_abs_le h hg₁ hK₁).2.sub (tendsto_integral_of_ae_abs_le h hg₂ hK₂).2)
     hsub)
+
+/-- **Weak convergence and bounded test functions that are continuous almost everywhere.** -/
+theorem tendsto_integral_of_ae_continuousAt {X ι : Type*}
+    [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X] {l : Filter ι}
+    [l.IsCountablyGenerated] {P : ι → ProbabilityMeasure X} {Q : ProbabilityMeasure X}
+    (h : Tendsto P l (𝓝 Q)) {g : X → ℝ} (hg : ∀ i, AEStronglyMeasurable g (P i : Measure X))
+    (hc : ∀ᵐ x ∂(Q : Measure X), ContinuousAt g x) {K : ℝ} (hK : ∀ x, |g x| ≤ K) :
+    Tendsto (fun i => ∫ x, g x ∂(P i : Measure X)) l (𝓝 (∫ x, g x ∂(Q : Measure X))) := by
+  rcases eq_or_neBot l with rfl | _
+  · exact tendsto_bot
+  have hgQ : AEMeasurable g (Q : Measure X) := TauCeti.aemeasurable_of_ae_continuousAt hc
+  have h1 := (tendsto_integral_of_ae_abs_le
+    (tendsto_map_of_ae_continuousAt h (fun i => (hg i).aemeasurable) hc)
+    (g := fun y : ℝ => y) continuous_id (K := K) (.of_forall fun i => by
+      rw [toMeasure_map]
+      exact (ae_map_iff (hg i).aemeasurable (measurableSet_le (by fun_prop) (by fun_prop))).2
+        (ae_of_all _ hK))).2
+  simp only [toMeasure_map] at h1
+  rw [integral_map (f := fun y : ℝ => y) hgQ continuous_id.aestronglyMeasurable] at h1
+  exact h1.congr fun i =>
+    integral_map (f := fun y : ℝ => y) (hg i).aemeasurable continuous_id.aestronglyMeasurable
 
 end Integral
 

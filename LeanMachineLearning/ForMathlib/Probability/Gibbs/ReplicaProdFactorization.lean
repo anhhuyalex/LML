@@ -254,8 +254,9 @@ theorem integral_pi_mul_of_ne_of_aestronglyMeasurable {𝕜 X R : Type*} [RCLike
     (hh' : AEStronglyMeasurable h' ν) :
     ∫ τ : R → X, h (τ i) * h' (τ j) ∂(Measure.pi fun _ : R => ν) =
       (∫ x, h x ∂ν) * ∫ x, h' x ∂ν := by
-  rw [(TauCeti.measurePreserving_eval_pair (fun _ : R => ν) hij).integral_comp_of_aestronglyMeasurable
-    (g := fun p : X × X => h p.1 * h' p.2) (hh.comp_fst.mul hh'.comp_snd), integral_prod_mul]
+  rw [(TauCeti.measurePreserving_eval_pair
+    (fun _ : R => ν) hij).integral_comp_of_aestronglyMeasurable
+      (g := fun p : X × X => h p.1 * h' p.2) (hh.comp_fst.mul hh'.comp_snd), integral_prod_mul]
 
 /-- **Two distinct replicas are independent.** See
 `integral_pi_mul_of_ne_of_aestronglyMeasurable` for `RCLike`-valued observables. -/

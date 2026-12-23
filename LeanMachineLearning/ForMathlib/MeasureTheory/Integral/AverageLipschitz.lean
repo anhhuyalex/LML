@@ -27,6 +27,8 @@ the rows and for the columns of a random matrix.
 
 * `MeasureTheory.integrable_and_integral_integral_le`: a conditional mean of a nonnegative function
   is integrable, and its integral is bounded, when an integrable function bounds it.
+* `MeasureTheory.integrable_prod_and_integral_le_of_integral_le`: the same for the integrability on
+  the product.
 * `MeasureTheory.sq_integral_comp_sub_le_of_lipschitz`,
   `MeasureTheory.integral_sq_average_sub_average_le`: the averages of a Lipschitz function of two
   variables that are close in mean square are close in mean square.
@@ -67,6 +69,20 @@ theorem integrable_and_integral_integral_le {Ω Λ : Type*} [MeasurableSpace Ω]
     Real.norm_of_nonneg (integral_nonneg (h0 ω))
   simpa only [hn] using
     integrable_and_integral_norm_integral_le hH hG (by simpa only [hn] using hle)
+
+/-- **Integrability on a product from a bound for the section integrals.** A nonnegative function on
+a product is integrable if its sections are integrable and their integrals have an integrable bound
+`G`. Its integral is then at most the integral of `G`. -/
+theorem integrable_prod_and_integral_le_of_integral_le {Ω Λ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Λ] {P : Measure Ω} [SFinite P] {Q : Measure Λ} [SFinite Q] {H : Ω × Λ → ℝ}
+    (hH : AEStronglyMeasurable H (P.prod Q)) (h0 : ∀ z, 0 ≤ H z)
+    (hi : ∀ᵐ ω ∂P, Integrable (fun c => H (ω, c)) Q) {G : Ω → ℝ} (hG : Integrable G P)
+    (hle : ∀ᵐ ω ∂P, ∫ c, H (ω, c) ∂Q ≤ G ω) :
+    Integrable H (P.prod Q) ∧ ∫ z, H z ∂(P.prod Q) ≤ ∫ ω, G ω ∂P := by
+  obtain ⟨h1, h2⟩ := integrable_and_integral_integral_le (H := fun ω c => H (ω, c)) hH
+    (fun _ _ => h0 _) hG hle
+  have h := (integrable_prod_iff hH).2 ⟨hi, by simpa only [Real.norm_of_nonneg (h0 _)] using h1⟩
+  exact ⟨h, (integral_prod _ h).trans_le h2⟩
 
 /-- If `0 ≤ G ω c ≤ C` almost surely, then the integral of `G ω` over an independent `c` is an
 integrable function of `ω`. -/

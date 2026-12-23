@@ -536,22 +536,7 @@ private theorem integral_perceptronFreeEnergy_le_mul {f : ℝ → ℝ} (hf : Mea
       simpa [Real.norm_eq_abs] using h)
   have hlog : Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) ≤ C :=
     (abs_le.1 (abs_log_integral_exp_le_of_ae_abs_le hf.aemeasurable (ae_of_all _ hC))).2
-  have hpref := Measure.measurePreserving_prefixMap (Measure.pi fun _ : Fin N => gaussianReal 0 1) M
-  have hrew : ∫ x, perceptronFreeEnergy f (fun a : Fin M => x a) ∂patternSeqLaw[N] =
-      ∫ x, perceptronFreeEnergy f x ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-        gaussianReal 0 1) := by
-    rw [← hpref.map_eq, integral_map hpref.measurable.aemeasurable]
-    exact (Measurable.aestronglyMeasurable (by
-      rw [show perceptronFreeEnergy f = fun x : Fin M → Fin N → ℝ =>
-        Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
-          Real.exp (∑ a : Fin M, f ((fun i => (√↑N)⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ x a)))
-        from funext (perceptronFreeEnergy_def f)]
-      refine Real.measurable_log.comp (measurable_const.mul (Finset.measurable_sum _ fun σ _ =>
-        Real.continuous_exp.measurable.comp (Finset.measurable_sum _ fun a _ => hf.comp ?_)))
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun i _ => measurable_const.mul
-        ((measurable_pi_apply i).comp (measurable_pi_apply a))))
-  rw [hrew]
+  rw [integral_perceptronFreeEnergy_infinitePi M hf]
   exact ⟨by have : (0 : ℝ) ≤ M := Nat.cast_nonneg M; nlinarith [h1.1],
     by have : (0 : ℝ) ≤ M := Nat.cast_nonneg M; nlinarith [h1.2]⟩
 

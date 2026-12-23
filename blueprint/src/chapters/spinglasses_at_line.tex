@@ -1,0 +1,268 @@
+\chapter{Replica Symmetry up to the Almeida--Thouless Line}\label{chap:at-line}
+
+For the Sherrington--Kirkpatrick model at inverse temperature $\beta>0$ with field $h$, let $G$ be a standard Gaussian variable and let
+\[
+ q=\mathbb E\tanh^2(\beta\sqrt q\,G+h),\qquad\alpha(\beta,h)=\beta^2\,\mathbb E\big(1-\tanh^2(\beta\sqrt q\,G+h)\big)^2=\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,G+h).
+\]
+P.~Lopatto (arXiv:2604.11921) proves that the limiting free energy is the replica-symmetric value if $h>0$ and $\alpha(\beta,h)\le1$. S.~Kusuoka and S.~Nakajima (arXiv:2608.23413) prove a quantitative form of this statement on compact subsets of $\alpha<1$. This chapter proves the limit for all real $\beta$ and $h$ with $\alpha\le1$ (Theorem~\ref{thm:at:rs-formula}). The proof in the open region follows the second paper, with a different and explicit proof of coercivity. The boundary $\alpha=1$ is reached by an approximation. The rate $O(1/N)$ of the second paper is not formalized.
+
+\section{The boundary of the region}\label{sec:at:boundary}
+
+\begin{lemma}[Gaussian means and the center]\label{lem:at:center}
+  \lean{ProbabilityTheory.integral_comp_add_mul_gaussianReal,
+        ProbabilityTheory.integral_comp_add_mul_gaussianReal_of_odd,
+        ProbabilityTheory.integral_comp_add_mul_gaussianReal_pos_of_odd,
+        ProbabilityTheory.integral_comp_add_mul_gaussianReal_lt_of_abs_lt}
+  \leanok
+Let $s\ne0$, and let $A:\mathbb R\to\mathbb R$ be even with $A(x)<A(y)$ for $|x|<|y|$. Suppose that $e^{aG}A(x+sG)$ is integrable for all real $a$ and $x$. If $|x|<|x'|$, then $\mathbb EA(x+sG)<\mathbb EA(x'+sG)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By symmetry let $0\le x<x'$. Put $c=(x+x')/2$, $d=(x'-x)/2$ and $B(w)=A(c+w)-A(-c+w)$. The function $B$ is odd, and it is positive on $(0,\infty)$ because $c>0$. The change of measure for a shifted Gaussian variable gives
+\[
+ \mathbb EB(d+sG)=e^{-(d/s)^2/2}\,\mathbb E\sinh\big(\tfrac dsG\big)B(sG)>0 .
+\]
+The left side is $\mathbb EA(x'+sG)-\mathbb EA(-x+sG)$, and $\mathbb EA(-x+sG)=\mathbb EA(x+sG)$.
+\end{proof}
+
+\begin{lemma}[A small field gives a small overlap]\label{lem:at:small-field}
+  \lean{SpinGlasses.fixedPoint_mul_one_sub_sq_le,
+        SpinGlasses.integral_one_sub_tanh_sq_sq_le_one}
+  \leanok
+If $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, then $q(1-\beta^2)\le h^2$. Moreover $\alpha\le\beta^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Since $\tanh^2x\le x^2$, we have $q\le\mathbb E(\beta\sqrt q\,G+h)^2=\beta^2q+h^2$. The second claim is $(1-\tanh^2)^2\le1$.
+\end{proof}
+
+\begin{theorem}[The boundary is approximated from the open region]\label{thm:at:boundary}
+  \lean{SpinGlasses.integral_tanh_sq_lt_of_abs_lt,
+        SpinGlasses.integral_one_sub_tanh_sq_sq_lt_of_abs_lt,
+        SpinGlasses.exists_tendsto_almeidaThouless_lt_one}
+  \leanok
+  \uses{lem:at:center, lem:at:small-field, thm:sg-tal:fixed-point}
+Let $\beta\in\mathbb R$ and $h\ge0$, let $q$ be a solution of the fixed-point equation at $(\beta,h)$, and let $\alpha\le1$ for this solution. Then for every $h'>h$ there are $\beta'$ and a solution $q'$ of the fixed-point equation at $(\beta',h')$ such that $\alpha'<1$, and $(\beta',q')\to(\beta,q)$ as $h'\downarrow h$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $q>0$ and $\beta\ne0$. Let $w=\beta\sqrt q$, and put $q'=\mathbb E\tanh^2(wG+h')$ and $\beta'=w/\sqrt{q'}$. Then $\beta'\sqrt{q'}=w$, so $q'$ solves the equation at $(\beta',h')$. By Lemma~\ref{lem:at:center}, $q'>q$ and the mean of $(1-\tanh^2(wG+h'))^2$ is smaller than its value at $h$. Hence
+\[
+ \alpha'=\frac{w^2}{q'}\,\mathbb E\big(1-\tanh^2(wG+h')\big)^2<\frac{w^2}{q}\,\mathbb E\big(1-\tanh^2(wG+h)\big)^2=\alpha\le1 .
+\]
+Dominated convergence gives $q'\to q$, and then $\beta'\to\beta$.
+
+If $q=0$, then $\tanh h=0$, so $h=0$ and $\alpha=\beta^2\le1$. Put $\beta'=\beta/(1+h')$ and let $q'$ be any solution at $(\beta',h')$. Then $\alpha'\le\beta'^2<1$, and Lemma~\ref{lem:at:small-field} gives $q'\big((1+h')^2-\beta^2\big)\le h'^2(1+h')^2$. The factor of $q'$ is at least $h'$, so $q'\le h'(1+h')^2\to0$.
+
+If $\beta=0$, take $\beta'=0$ and $q'=\tanh^2h'$.
+\end{proof}
+
+\begin{remark}[Difference from the paper]\label{rem:at:boundary}
+Proposition~1.2 of Lopatto's paper parametrizes the line $\alpha=1$ by the implicit function theorem and proves that it is the graph of an increasing function. The approximation does not need this. It changes $\beta$ and $h$ together and keeps $\beta\sqrt q$ fixed. The proposition itself is not formalized.
+\end{remark}
+
+\section{Two replicas with a fixed overlap}\label{sec:at:two-replicas}
+
+Let $H$ be a centered Gaussian field on the configurations $\sigma\in\{-1,1\}^N$ with
+\begin{equation}\label{eq:at:cov}
+ \mathbb EH(\sigma)H(\tau)=N\Big(aR(\sigma,\tau)+\frac c2R(\sigma,\tau)^2\Big)+\kappa_0,\qquad R(\sigma,\tau)=\frac1N\sum_i\sigma_i\tau_i,\quad c\ge0 .
+\end{equation}
+The case $a=0$, $c=\beta^2$ is the SK model. The case $c=0$ is a system of independent spins. For a function $\Phi$ on the line and $0<m<1$ write $\Lambda_m\Phi=\frac1m\log\mathbb Ee^{m\Phi(G)}$. For real $\lambda,x,y$ put
+\[
+ L_\lambda(x,y)=\log\sum_{\varepsilon,\varepsilon'=\pm1}e^{\lambda\varepsilon\varepsilon'+x\varepsilon+y\varepsilon'} .
+\]
+
+\begin{definition}[The two-replica bound]\label{def:at:pair-bound}
+  \lean{SpinGlasses.pairLogCosh, SpinGlasses.pairGuerraBound}
+  \leanok
+Let $c,d\ge0$, $e=\pm1$ and let $G_1,G_2$ be independent standard Gaussian variables. Put $x=h+s_1G_1+s_2G_2$ and $y=h+s_1G_1-s_2G_2$. The two-replica bound is
+\begin{align*}
+ \mathcal B(v)={}&\mathbb E\,\Lambda_m\Big(g\mapsto L_\lambda\big(x+\sqrt{cd}\,g,\;y+e\sqrt{cd}\,g\big)\Big)-\lambda v\\
+ &+\frac c2\big((1-q-d)^2+(v-u-ed)^2\big)-mcd\,(q+eu+d).
+\end{align*}
+\end{definition}
+
+\begin{theorem}[Guerra's bound for two replicas]\label{thm:at:two-replica}
+  \lean{SpinGlasses.isGaussianProcess_root_add_leaf,
+        SpinGlasses.integral_log_sum_exp_pair_add_le,
+        SpinGlasses.integral_log_sum_exp_pair_le}
+  \leanok
+  \uses{def:at:pair-bound}
+Let $H$ satisfy \eqref{eq:at:cov}, let $q+eu+d\ge0$, $s_1^2+s_2^2=a+cq$, $s_1^2-s_2^2=a+cu$, and let $T$ be a nonempty set of pairs with $R(\sigma,\tau)=v$. Then
+\[
+ \frac1N\,\mathbb E\log\sum_{(\sigma,\tau)\in T}\exp\Big(H(\sigma)+H(\tau)+h\sum_i(\sigma_i+\tau_i)\Big)\le\mathcal B(v).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Interpolate between $H(\sigma)+H(\tau)$ and a linear field indexed by the leaves of a Ruelle cascade of depth one with the parameter $m$. The two components of the field at one site have the covariance matrix $\begin{pmatrix}a+cq&a+cu\\a+cu&a+cq\end{pmatrix}$ for different leaves. For equal leaves each matrix element gains $cd$ on the diagonal and $e\,cd$ off the diagonal. The error of the interpolation is a sum of squares with the sign required for the bound. On the diagonal it is the constant $\frac c2\big((1-q-d)^2+(v-u-ed)^2\big)N$. The multiplier $\lambda$ costs nothing on $T$. After it is added, the sum over $T$ is at most the sum over all pairs, which factorizes over the sites.
+\end{proof}
+
+\section{Coercivity}\label{sec:at:coercivity}
+
+For $s\ge0$ let $T_s\varphi(x)=e^{-s^2/2}\,\mathbb E\big[\varphi(x+sG)\cosh(x+sG)\big]/\cosh x$. This is the mean of $\varphi$ after a Gaussian step whose density is $\cosh$.
+
+\begin{lemma}[The overlap after a step]\label{lem:at:cosh-step}
+  \lean{ProbabilityTheory.coshStep,
+        ProbabilityTheory.integral_comp_mul_cosh_gaussianReal,
+        ProbabilityTheory.integral_tilted_log_cosh_eq_coshStep,
+        ProbabilityTheory.integral_cosh_sq_mul_coshStep_le,
+        ProbabilityTheory.integral_coshStep_comp_add_mul_gaussianReal_le,
+        ProbabilityTheory.hasDerivAt_integral_coshStep,
+        ProbabilityTheory.hasDerivAt_integral_coshStep_tanh_sq,
+        ProbabilityTheory.integral_coshStep_tanh_sq_le,
+        ProbabilityTheory.integral_coshStep_tanh_sq_gaussianReal_le,
+        ProbabilityTheory.sq_integral_mul_le_integral_sq_mul_variance,
+        ProbabilityTheory.sq_mul_one_sub_integral_tanh_sq_lt}
+  \leanok
+Let $X=h+wG$ and $q=\mathbb E\tanh^2X$.
+\begin{enumerate}
+\item For every law of $X$, $\mathbb ET_s\tanh^2(X)\le q+s^2(1-q)$.
+\item If $|h|\le w^2$, then $\mathbb ET_s\tanh^2(X)\le q+s^2\,\mathbb E(1-\tanh^2X)^2$.
+\item If $|h|>w^2$, then $w^2(1-q)<q$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+Differentiation gives $\frac{d}{ds}\mathbb ET_s\tanh^2(X)=2s\,\mathbb ET_s(1-\tanh^2)^2(X)$. Write $F(s)=\mathbb ET_s\tanh^2(X)$, so $F$ is non-decreasing for $s\ge0$ and $F(0)=q$. For (1) use $(1-\tanh^2)^2\le1-\tanh^2$ and $T_s1=1$. This gives $F'(s)\le2s(1-F(s))\le2s(1-q)$.
+
+For (2) it is enough that $\mathbb ET_s\varphi(X)\le\mathbb E\varphi(X)$ for $\varphi=(1-\tanh^2)^2$. The operator $T_s$ is reversible for the measure $\cosh^2x\,dx$. So it decreases the integral of $b\,\varphi$ for this measure if $b$ and $\varphi$ are ordered in the same way. Here $b$ is the density of the symmetrized law of $X$ divided by $\cosh^2x$. If $|h|\le w^2$, then $b$ is a decreasing function of $|x|$, and so is $\varphi$.
+
+For (3) let $h>w^2$. By monotonicity in the field, $q$ is larger than $p=\mathbb E\tanh^2(w^2+wG)$. A change of measure gives $p=\mathbb E\tanh(w^2+wG)$, so the variance of $\tanh(w^2+wG)$ is $p(1-p)$. Gaussian integration by parts gives $\mathbb EG\tanh(w^2+wG)=w(1-p)$. The square of this covariance is at most the variance, so $w^2(1-p)^2\le p(1-p)$ and $w^2(1-p)\le p$. Since $p<q$, the claim follows.
+\end{proof}
+
+\begin{lemma}[Three choices of the parameters]\label{lem:at:three-cases}
+  \lean{SpinGlasses.pairLogCosh_le_add,
+        SpinGlasses.logMeanExp_pairLogCosh_self_le,
+        SpinGlasses.logMeanExp_pairLogCosh_neg_le,
+        ProbabilityTheory.abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq,
+        SpinGlasses.pairGuerraBound_zero_le,
+        SpinGlasses.sub_le_integral_tanh_mul_tanh,
+        SpinGlasses.pairGuerraBound_self_le,
+        SpinGlasses.pairGuerraBound_neg_le}
+  \leanok
+  \uses{def:at:pair-bound, lem:at:cosh-step}
+Let $w^2=a+cq$, $X=h+wG$, $q=\mathbb E\tanh^2X$ and $P=2\log2+2\,\mathbb E\log\cosh X+\frac c2(1-q)^2$. In the three cases below $m=\frac12$.
+\begin{enumerate}
+\item For $d=0$, $\mathcal B(v)\le P+\frac c2(v-u)^2+\frac{\lambda^2}2-\lambda\big(v-\mathbb E\tanh x\tanh y\big)$, and $\mathbb E\tanh x\tanh y\ge q-2s_2^2\,\mathbb E(1-\tanh^2X)^2$.
+\item For $u=q$, $e=1$, $v=q+d$, $\mathcal B(v)\le P+\frac9{16}\lambda^2-\lambda\big(v-\mathbb ET_{\sqrt{cd}}\tanh^2(X)\big)$.
+\item For $u=-q$, $e=-1$, $v=-q-d$, $\lambda=0$, $\mathcal B(v)\le P-\big(1-e^{-cd/2}\big)^2\big(\mathbb E\tanh X\big)^2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Under the two-point law with the fields $x,y$, Hoeffding's inequality gives $L_\lambda(x,y)\le L_0(x,y)+\lambda\tanh x\tanh y+\frac{\lambda^2}2$. The second bound is a Gaussian interpolation between the covariances $a+cu$ and $a+cq$ of $x$ and $y$.
+
+(2) Apply Hoeffding's inequality for the two spins, and then once more for the Gaussian average in $\Lambda_{1/2}$. The tilted Gaussian law is that of $T_{\sqrt{cd}}$.
+
+(3) The two fields move in opposite directions. Here $2\log\mathbb Ee^{(f+g)/2}$ is smaller than $\log\mathbb Ee^f+\log\mathbb Ee^g$, and the gap is at least $\frac14\big(1-e^{-cd/2}\big)^2(\tanh x+\tanh y)^2$. Jensen's inequality gives the claim.
+\end{proof}
+
+\begin{theorem}[Coercivity]\label{thm:at:coercivity}
+  \lean{SpinGlasses.integral_tanh_pos,
+        SpinGlasses.exists_pos_forall_pairGuerraBound_le}
+  \leanok
+  \uses{lem:at:cosh-step, lem:at:three-cases}
+Let $h>0$, $w^2=Kq$, $q=\mathbb E\tanh^2(h+wG)$ and $K\,\mathbb E(1-\tanh^2(h+wG))^2<1$. There is $\kappa>0$ such that for all $a,c\ge0$ with $a+cq=w^2$ and all $v\in[-1,1]$, some choice of the parameters with $m=\frac12$ gives $\mathcal B(v)\le P-\kappa(v-q)^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\delta=1-K\,\mathbb E(1-\tanh^2X)^2$. Note that $0<q\le1$ and $c\le K$.
+
+\emph{Case $|v|\le q$.} Take $d=0$, $u=v$. By Lemma~\ref{lem:at:three-cases}(1) with $2s_2^2=c(q-v)$, $\mathbb E\tanh x\tanh y-v\ge\delta(q-v)$. The best $\lambda$ gives the gap $\frac12\delta^2(q-v)^2$.
+
+\emph{Case $v>q$.} Take $d=v-q$. By Lemma~\ref{lem:at:cosh-step} there is $B$ with $KB<1$ and $\mathbb ET_{\sqrt{cd}}\tanh^2(X)\le q+cdB$. So $v-\mathbb ET_{\sqrt{cd}}\tanh^2(X)\ge(1-KB)(v-q)$, and the best $\lambda$ in Lemma~\ref{lem:at:three-cases}(2) gives the gap $\frac49(1-KB)^2(v-q)^2$.
+
+\emph{Case $v<-q$.} Let $d=-q-v$. If $cd$ is small, take $u=-q$ and no step in Lemma~\ref{lem:at:three-cases}(1). The gain of the case $v=-q$ is larger than the error $\frac c2d^2$. If $cd$ is not small, Lemma~\ref{lem:at:three-cases}(3) gives a gap bounded below, because $\mathbb E\tanh X>0$ for $h>0$.
+\end{proof}
+
+\begin{remark}[Difference from the paper]\label{rem:at:coercivity}
+Kusuoka and Nakajima differentiate the bound in $\lambda$ and use compactness. Here Hoeffding's inequality gives a bound that is quadratic in $\lambda$, so the constant $\kappa$ is explicit and the proof needs no compactness.
+\end{remark}
+
+\section{The replica symmetric formula}\label{sec:at:rs-formula}
+
+\begin{theorem}[Level sets of a statistic]\label{thm:at:level-sets}
+  \lean{ProbabilityTheory.integral_log_sum_exp_add_comp_le_of_forall_level,
+        ProbabilityTheory.integral_integral_tilted_comp_le_of_forall_level}
+  \leanok
+Let $g$ be a Gaussian field on a finite set $S$ with $\mathbb Eg(s)^2\le V$, let $\eta:S\to\mathbb R$, let $f:S\to K$ have values in a finite set, and let $b:K\to\mathbb R$. Suppose that $\mathbb E\log\sum_{f(s)=k}e^{g(s)+\eta(s)}+b(k)\le B$ for every value $k$ of $f$. Then for $0<\theta\le1$ the Gibbs average of $b\circ f$ satisfies
+\[
+ \mathbb E\langle b\circ f\rangle\le B-\mathbb E\log\sum_se^{g(s)+\eta(s)}+\frac{\log|K|}\theta+V\theta .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Jensen's inequality $\langle b\circ f\rangle\le\log\sum_se^{g+\eta+b\circ f}-\log\sum_se^{g+\eta}$. The first sum is a sum over $k\in K$ of the partition functions of the level sets. The logarithm of each one is sub-Gaussian with the variance proxy $V$, and its mean is at most $B$. The maximal inequality for $|K|$ sub-Gaussian variables gives the error.
+\end{proof}
+
+\begin{theorem}[Localization of the overlap]\label{thm:at:localization}
+  \lean{SpinGlasses.units_dotProduct_eq_card_sub_two_mul,
+        SpinGlasses.mul_integral_overlap_sub_sq_le}
+  \leanok
+  \uses{thm:at:two-replica, thm:at:level-sets}
+Let $H$ satisfy \eqref{eq:at:cov} with variances at most $NC$, and suppose that for every $v\in[-1,1]$ some admissible choice of the parameters with $m=\frac12$ gives $\mathcal B(v)\le V-\kappa(v-q)^2$. Then for $0<\theta\le1$
+\[
+ \kappa\,\mathbb E\big\langle(R(\sigma,\tau)-q)^2\big\rangle\le V-\frac2N\,\mathbb E\log Z+\frac{\log(N+1)}{N\theta}+4C\theta .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:at:level-sets} to the pairs $(\sigma,\tau)$ and the number of sites at which they differ. It has $N+1$ values and determines the overlap. Theorem~\ref{thm:at:two-replica} bounds the free energy of each level set.
+\end{proof}
+
+\begin{theorem}[The formula with an error bound]\label{thm:at:rs-open}
+  \lean{SpinGlasses.sk_smart_path_energy_covariance,
+        SpinGlasses.exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one,
+        SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_lt_one}
+  \leanok
+  \uses{thm:at:coercivity, thm:at:localization, lem:sg-tal:gronwall-backward, thm:sg-tal:rs-critical}
+Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$, and let $F_N(\beta,h)$ be the mean free energy of the SK model per spin. There is $L$ such that
+\[
+ 0\le\operatorname{RS}(q)-F_N(\beta,h)\le L\Big(\frac{\log(N+1)}{N\theta}+\theta\Big)\qquad(N\ge1,\;0<\theta\le1).
+\]
+In particular $F_N(\beta,h)\to\operatorname{RS}(q)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The lower bound $0\le\operatorname{RS}(q)-F_N$ is Guerra's bound. On the path $\cos t\,H_{\mathrm{SK}}+\sin t\,\beta\sqrt q\sum_iz_i\sigma_i$, $0\le t\le\pi/2$, the covariance has the form \eqref{eq:at:cov} with $c=\beta^2\cos^2t$ and $a=\beta^2q\sin^2t$, so $a+cq=\beta^2q$. Let $\varphi(t)$ be the mean free energy and
+\[
+ D(t)=\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2\cos^2t}4(1-q)^2-\varphi(t).
+\]
+Then $D(\pi/2)=0$, $D(0)=\operatorname{RS}(q)-F_N$ and $D'(t)=-\frac{\beta^2}2\sin t\cos t\,A(t)$, where $A(t)$ is the mean of $(R(\sigma,\tau)-q)^2$. Theorems~\ref{thm:at:coercivity} and~\ref{thm:at:localization} give $\kappa A(t)\le2D(t)+\varepsilon$ with $\varepsilon=\frac{\log(N+1)}{N\theta}+4C\theta$. So $D+\varepsilon/2$ satisfies the hypothesis of the backward Gr\"onwall inequality, and its value at $\pi/2$ is $\varepsilon/2$. For the limit take $\theta=(N+1)^{-1/2}$.
+\end{proof}
+
+\begin{lemma}[Dependence on the parameters]\label{lem:at:parameters}
+  \lean{ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance_of_bias,
+        SpinGlasses.abs_sk_free_energy_sub_le,
+        SpinGlasses.integral_log_sk_partition_neg_field,
+        continuous_integral_comp_mul_add,
+        SpinGlasses.continuous_rsFunctional,
+        SpinGlasses.rsFunctional_neg_field}
+  \leanok
+For all $\beta,\beta',h,h'$ and $N\ge1$, $|F_N(\beta,h)-F_N(\beta',h')|\le\frac12|\beta^2-\beta'^2|+|h-h'|$, and $F_N(\beta,-h)=F_N(\beta,h)$. The functional $(\beta,h,q)\mapsto\operatorname{RS}(q)$ is continuous, and it is even in $h$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The covariance of the SK energy is $\frac{N\beta^2}2(R^2-\frac1N)$, and $|R^2-\frac1N|\le1$. The free energy of a Gaussian field is Lipschitz in the covariance with constant $1$. A change of the field changes every energy by at most $N|h-h'|$. The symmetry is $\sigma\mapsto-\sigma$. Dominated convergence for the Lipschitz function $\log\cosh$ gives the continuity of $\operatorname{RS}$.
+\end{proof}
+
+\begin{theorem}[The replica symmetric formula up to the Almeida--Thouless line]\label{thm:at:rs-formula}
+  \lean{SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_le_one,
+        SpinGlasses.tendsto_sk_free_energy_zero_field_of_sq_le_one}
+  \leanok
+  \uses{thm:at:boundary, thm:at:rs-open, lem:at:parameters}
+Let $\beta,h\in\mathbb R$, let $q$ be a solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$, and let $\beta^2\,\mathbb E(1-\tanh^2(\beta\sqrt q\,G+h))^2\le1$. Then
+\[
+ \lim_{N\to\infty}F_N(\beta,h)=\log2+\mathbb E\log\cosh(\beta\sqrt q\,G+h)+\frac{\beta^2}4(1-q)^2 .
+\]
+In particular $F_N(\beta,0)\to\log2+\beta^2/4$ for $\beta^2\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the symmetry in Lemma~\ref{lem:at:parameters} let $h\ge0$. Take the points $(\beta',h',q')$ of Theorem~\ref{thm:at:boundary}. Theorem~\ref{thm:at:rs-open} gives the limit at $(\beta',h')$ for every $h'>h$. By Lemma~\ref{lem:at:parameters} the functions $F_N(\beta',h')$ converge to $F_N(\beta,h)$ uniformly in $N$ as $h'\downarrow h$, and the limits converge to $\operatorname{RS}(q)$. So the two limits can be interchanged. For $h=0$ and $\beta^2\le1$ take $q=0$.
+\end{proof}
+
+\begin{remark}[Range of the parameters]\label{rem:at:range}
+Lopatto's theorem has the hypothesis $h>0$. The formula holds for all real $\beta$ and $h$. For $h=0$ the solution $q=0$ satisfies the condition exactly for $\beta^2\le1$. The theorem does not need the uniqueness of $q$.
+\end{remark}

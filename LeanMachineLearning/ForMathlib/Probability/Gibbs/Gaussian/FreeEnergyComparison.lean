@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
@@ -31,6 +32,8 @@ of the overlap.
   `δ`.
 * `ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance`: if the covariances differ by at
   most `δ`, the free energies differ by at most `δ`.
+* `ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance_of_bias`: the same for two biases
+  that differ by at most `ε`, with the bound `δ + ε`.
 * `ProbabilityTheory.integral_log_sum_exp_le_of_covariance_le`: the case `δ = 0`, the smooth form of
   Slepian's inequality used by the Guerra–Toninelli theorem.
 * `ProbabilityTheory.integral_log_sum_exp_add_sub_le_half_of_covariance`,
@@ -175,6 +178,30 @@ theorem abs_integral_log_sum_exp_sub_le_of_covariance
   have h2 := integral_log_sum_exp_sub_le_half_of_covariance (δ := 2 * δ) hY hX hY0 hX0
     (fun a b => by linarith [abs_le.1 (hδ a a), abs_le.1 (hδ a b)]) h
   exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- **The free energy of a Gaussian field is Lipschitz in the covariance and in the bias.** If the
+covariances of `X` and `Y` differ by at most `δ` and the biases `h` and `h'` by at most `ε`, then
+the free energies differ by at most `δ + ε`. -/
+theorem abs_integral_log_sum_exp_sub_le_of_covariance_of_bias
+    (hX : HasGaussianLaw (fun ω a => X a ω) P₁) (hY : HasGaussianLaw (fun ω a => Y a ω) P₂)
+    (hX0 : ∀ a, ∫ ω, X a ω ∂P₁ = 0) (hY0 : ∀ a, ∫ ω, Y a ω ∂P₂ = 0)
+    (hδ : ∀ a b, |∫ ω, Y a ω * Y b ω ∂P₂ - ∫ ω, X a ω * X b ω ∂P₁| ≤ δ) {h h' : α → ℝ} {ε : ℝ}
+    (hε : ∀ a, |h' a - h a| ≤ ε) :
+    |∫ ω, Real.log (∑ a, Real.exp (Y a ω + h' a)) ∂P₂ -
+      ∫ ω, Real.log (∑ a, Real.exp (X a ω + h a)) ∂P₁| ≤ δ + ε := by
+  have := hX.isProbabilityMeasure
+  have hi (b : α → ℝ) : Integrable (fun ω => Real.log (∑ a, Real.exp (X a ω + b a))) P₁ :=
+    integrable_log_sum_exp fun a => (hX.eval a).integrable.add (integrable_const _)
+  refine (abs_sub_le _ _ _).trans
+    (add_le_add (abs_integral_log_sum_exp_sub_le_of_covariance hX hY hX0 hY0 hδ h') ?_)
+  rw [← integral_sub (hi h') (hi h)]
+  have h1 := norm_integral_le_of_norm_le_const (μ := P₁) (C := ε)
+    (f := fun ω => Real.log (∑ a, Real.exp (X a ω + h' a)) - Real.log (∑ a, Real.exp (X a ω + h a)))
+    (.of_forall fun ω => by
+      simpa only [add_zero, Real.norm_eq_abs] using abs_log_sum_exp_sub_le_of_forall (fun _ => 0)
+        (fun a => X a ω + h' a) (fun a => X a ω + h a) fun a => by
+          rw [add_sub_add_left_eq_sub]; exact hε a)
+  rwa [probReal_univ, mul_one] at h1
 
 /-- **Gaussian comparison for the free energy** (the smooth form of Slepian's inequality).
 Let `X` and `Y` be centered Gaussian fields on a finite set, possibly on different probability

@@ -116,6 +116,50 @@ theorem overlap_snoc {N : ℕ} (σ τ : Fin N → ℤˣ) (ε ε' : ℤˣ) :
       Nat.cast_one]
     field_simp
 
+/-- **One more spin changes the overlap by at most `2 / (N + 1)`.** -/
+theorem abs_overlap_snoc_sub_le {N : ℕ} (a b : (Fin N → ℤˣ) × ℤˣ) :
+    |overlap[N + 1, Fin.snoc (α := fun _ => ℤˣ) a.1 a.2, Fin.snoc (α := fun _ => ℤˣ) b.1 b.2] -
+      overlap[N, a.1, b.1]| ≤ 2 / (N + 1) := by
+  have hx' : overlap[N, a.1, b.1] ∈ Icc (-1 : ℝ) 1 := overlap_mem_Icc _ _
+  rw [overlap_snoc]
+  have h1 : ((N : ℝ) * overlap[N, a.1, b.1] + ((a.2 : ℤ) : ℝ) * ((b.2 : ℤ) : ℝ)) / (N + 1) -
+      overlap[N, a.1, b.1] = (((a.2 : ℤ) : ℝ) * ((b.2 : ℤ) : ℝ) - overlap[N, a.1, b.1]) /
+        (N + 1) := by field_simp; ring
+  rw [h1, abs_div, abs_of_pos (by positivity : (0 : ℝ) < N + 1)]
+  gcongr
+  refine (abs_sub _ _).trans ?_
+  have h2 : |((a.2 : ℤ) : ℝ) * ((b.2 : ℤ) : ℝ)| = 1 := by
+    rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
+  linarith [abs_le.2 hx']
+
+/-- **The perturbation is a centered Gaussian field** with the covariance `s² ∑' q, (2^{-(q + 1)}
+y q)² R^{q + 1}`, also after a change of variables `φ` in the configurations. -/
+theorem hasGaussianLaw_perturbation {N : ℕ} (hN : N ≠ 0) {s : ℝ} (hs : 0 ≤ s) {y : ℕ → ℝ}
+    (hy : ∀ q, |y q| ≤ 2) {S : Type*} [Finite S] (φ : S → Fin N → ℤˣ) :
+    HasGaussianLaw (fun ω a => perturbation[N, s, y, φ a, ω]) tensorField[N] ∧
+      (∀ a, ∫ ω, perturbation[N, s, y, φ a, ω] ∂tensorField[N] = 0) ∧
+      ∀ a b, ∫ ω, perturbation[N, s, y, φ a, ω] * perturbation[N, s, y, φ b, ω]
+        ∂tensorField[N] =
+          s ^ 2 * ∑' q : ℕ, ((1 / 2) ^ (q + 1) * y q) ^ 2 * overlap[N, φ a, φ b] ^ (q + 1) := by
+  obtain ⟨h1, h2, h3⟩ := hasGaussianLaw_perturbation_field (c := fun a q => tensor[N, φ a, q])
+    (((summable_nat_add_iff 1).2 summable_geometric_two).mul_left s)
+    (fun q => mul_nonneg hs (by positivity)) (fun a b => tensor_dotProduct_tensor (φ a) (φ b))
+    (fun a => inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hN) (φ a)) hy
+  refine ⟨h1, h2, fun a b => (h3 a b).trans ?_⟩
+  rw [← tsum_mul_left]
+  exact tsum_congr fun q => by ring
+
+/-- The perturbation is a measurable function of the disorder. -/
+theorem measurable_perturbation {N : ℕ} (s : ℝ) (y : ℕ → ℝ) (σ : Fin N → ℤˣ) :
+    Measurable fun ω : ∀ q : ℕ, (Fin (q + 1) → Fin N) → ℝ => perturbation[N, s, y, σ, ω] :=
+  measurable_tsum_dotProduct _
+
+/-- The perturbation is integrable. -/
+theorem integrable_perturbation {N : ℕ} (hN : N ≠ 0) {s : ℝ} (hs : 0 ≤ s) {y : ℕ → ℝ}
+    (hy : ∀ q, |y q| ≤ 2) (σ : Fin N → ℤˣ) :
+    Integrable (fun ω => perturbation[N, s, y, σ, ω]) tensorField[N] :=
+  ((hasGaussianLaw_perturbation hN hs hy (id : (Fin N → ℤˣ) → _)).1.eval σ).integrable
+
 /-- **The perturbation changes the mean free energy by at most `s²`**, on average over independent
 parameters with the uniform law on `[1, 2]`. The Hamiltonian `H` is any integrable random energy. -/
 theorem integrable_and_integral_perturbed_free_energy_le {N : ℕ} (hN : 0 < N) {s : ℝ} (hs : 0 ≤ s)

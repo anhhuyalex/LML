@@ -406,9 +406,9 @@ theorem integral_prod_comp_add_eq_integral (hlam : 0 ≤ lam) {φ g : ℝ → �
 
 end Law
 
-/-- **Output law of the scalar channel.** For a hidden value `x₀ ∼ q`, the law of `√s x₀ + z` has the
-density `Z[q, s, y]` with respect to the law `N(0, 1)` of the noise. No bound on the support of the
-prior is needed. -/
+/-- **Output law of the scalar channel.** For a hidden value `x₀ ∼ q`, the law of `√s x₀ + z` has
+the density `Z[q, s, y]` with respect to the law `N(0, 1)` of the noise. No bound on the support of
+the prior is needed. -/
 theorem map_prod_gaussianReal_eq_withDensity (q : Measure ℝ) [IsFiniteMeasure q]
     {s : ℝ} (hs : 0 ≤ s) :
     (q.prod (gaussianReal 0 1)).map (fun z => √s * z.1 + z.2) = (gaussianReal 0 1).withDensity

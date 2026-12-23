@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Convergence of a moment to zero gives convergence of the means
@@ -25,6 +28,10 @@ inequality `(∫⁻ ‖D‖) ^ p ≤ ∫⁻ ‖D‖ ^ p`.
   second moment.
 * `MeasureTheory.tendsto_lintegral_ofReal_abs_zero_of_tendsto_integral_sq`: the first absolute
   moments of square integrable functions.
+* `MeasureTheory.tendsto_measureReal_le_abs_of_tendsto_integral_sq`: convergence in mean square
+  implies convergence in measure.
+* `MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance`: convergence of the means and
+  variances tending to `0` imply convergence in mean square.
 -/
 
 @[expose] public section
@@ -85,5 +92,53 @@ theorem tendsto_lintegral_ofReal_abs_zero_of_tendsto_integral_sq {D : ∀ i, Ω 
   refine (ENNReal.tendsto_ofReal h).congr fun i => ?_
   rw [ofReal_integral_eq_lintegral_ofReal (hD i).integrable_sq (ae_of_all _ fun _ => sq_nonneg _)]
   simp_rw [← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+
+omit [∀ i, IsProbabilityMeasure (P i)] in
+/-- **Markov's inequality in the limit:** if the means of `|D i|` tend to `0`, then the probability
+of `|D i| ≥ ε` tends to `0`. -/
+theorem tendsto_measureReal_le_abs_of_tendsto_integral_abs {D : ∀ i, Ω i → ℝ}
+    (hD : ∀ᶠ i in l, Integrable (D i) (P i))
+    (h : Tendsto (fun i => ∫ ω, |D i ω| ∂P i) l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun i => (P i).real {ω | ε ≤ |D i ω|}) l (𝓝 0) := by
+  have hlim := h.const_mul ε⁻¹
+  rw [mul_zero] at hlim
+  refine squeeze_zero' (.of_forall fun i => measureReal_nonneg) (hD.mono fun i hi => ?_) hlim
+  rw [le_inv_mul_iff₀ hε]
+  exact mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun ω => abs_nonneg _) hi.abs ε
+
+omit [∀ i, IsProbabilityMeasure (P i)] in
+/-- **Convergence in mean square implies convergence in measure**, for measures on spaces that may
+vary with `i`. -/
+theorem tendsto_measureReal_le_abs_of_tendsto_integral_sq {D : ∀ i, Ω i → ℝ}
+    (hD : ∀ᶠ i in l, MemLp (D i) 2 (P i))
+    (h : Tendsto (fun i => ∫ ω, D i ω ^ 2 ∂P i) l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun i => (P i).real {ω | ε ≤ |D i ω|}) l (𝓝 0) := by
+  have h1 := tendsto_measureReal_le_abs_of_tendsto_integral_abs (D := fun i ω => D i ω ^ 2)
+    (hD.mono fun i hi => hi.integrable_sq) (by simpa only [abs_sq] using h) (sq_pos_of_pos hε)
+  simpa only [abs_sq, ← sq_abs (D _ _), sq_le_sq₀ hε.le (abs_nonneg _)] using h1
+
+/-- If the second moments of square integrable functions tend to `0`, then so do the means of the
+absolute values. -/
+theorem tendsto_integral_abs_of_tendsto_integral_sq {D : ∀ i, Ω i → ℝ}
+    (hD : ∀ᶠ i in l, MemLp (D i) 2 (P i))
+    (h : Tendsto (fun i => ∫ ω, D i ω ^ 2 ∂P i) l (𝓝 0)) :
+    Tendsto (fun i => ∫ ω, |D i ω| ∂P i) l (𝓝 0) := by
+  refine squeeze_zero' (.of_forall fun i => integral_nonneg fun ω => abs_nonneg _)
+    (hD.mono fun i hi => ?_) (by simpa using h.sqrt)
+  exact Real.le_sqrt_of_sq_le (sq_integral_abs_le_integral_sq hi.integrable_sq)
+
+/-- **Convergence of the means and of the variances.** If `D i` are square integrable on probability
+spaces that may vary with `i`, their means tend to `c` and their variances to `0`, then
+`𝔼 (D i - c) ^ 2 → 0`. -/
+theorem tendsto_integral_sq_sub_of_tendsto_variance {D : ∀ i, Ω i → ℝ} {c : ℝ}
+    (hD : ∀ᶠ i in l, MemLp (D i) 2 (P i)) (hm : Tendsto (fun i => ∫ ω, D i ω ∂P i) l (𝓝 c))
+    (hv : Tendsto (fun i => ProbabilityTheory.variance (D i) (P i)) l (𝓝 0)) :
+    Tendsto (fun i => ∫ ω, (D i ω - c) ^ 2 ∂P i) l (𝓝 0) := by
+  have h := hv.add ((hm.sub_const c).pow 2)
+  simp only [sub_self, zero_pow two_ne_zero, add_zero] at h
+  refine h.congr' (hD.mono fun i hi => ?_)
+  beta_reduce
+  rw [integral_sq_sub_const_eq hi c,
+    ProbabilityTheory.variance_eq_integral hi.aestronglyMeasurable.aemeasurable]
 
 end MeasureTheory

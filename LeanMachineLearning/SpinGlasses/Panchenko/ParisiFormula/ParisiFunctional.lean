@@ -132,29 +132,31 @@ theorem integral_log_tsum_cascadeWeight_mul_exp_linear (hζ0 : ∀ p < r, 0 < ζ
 
 /-- **The Parisi recursion for independent copies** (Panchenko, Eq. (2.60)).  Let every label be a
 family of independent standard Gaussian variables indexed by a finite set. Then
-`𝔼 log ∑ α, v α exp (∑ k, f(x k + ∑ i, δ i * (label i of α) k))` is the sum over `k` of the values
-at `x k` of the recursion that starts from `f`. -/
+`𝔼 log ∑ α, v α exp (∑ k, f k (x k + ∑ i, δ i * (label i of α) k))` is the sum over `k` of the
+values at `x k` of the recursion that starts from `f k`. The functions may depend on `k`; in the
+book they are equal. -/
 theorem integral_log_tsum_cascadeWeight_mul_exp_sum {ι : Type*} [Fintype ι]
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
-    (hmono : StrictMonoOn ζ (Set.Iio r)) {f : ℝ → ℝ} {K : ℝ≥0} (hf : LipschitzWith K f)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) {f : ι → ℝ → ℝ} {K : ι → ℝ≥0}
+    (hf : ∀ k, LipschitzWith (K k) (f k))
     (δ : ℕ → ℝ) {η : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ι → ℝ}
     (h : HasLaw (fun ω => (u ω, η ω))
       (cascadeLaw(ζ).prod labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)) P)
     (x : ι → ℝ) :
     Integrable (fun ω => Real.log (∑' α, cascadeWeight(r, u ω; α) *
-      Real.exp (∑ k, f (x k + ∑ i : Fin r, δ i * leafLabel (η ω) α i k)))) P ∧
+      Real.exp (∑ k, f k (x k + ∑ i : Fin r, δ i * leafLabel (η ω) α i k)))) P ∧
     ∫ ω, Real.log (∑' α, cascadeWeight(r, u ω; α) *
-      Real.exp (∑ k, f (x k + ∑ i : Fin r, δ i * leafLabel (η ω) α i k))) ∂P =
-        ∑ k, parisiRecursion f r ζ δ (x k) := by
-  have hc := hf.continuous
+      Real.exp (∑ k, f k (x k + ∑ i : Fin r, δ i * leafLabel (η ω) α i k))) ∂P =
+        ∑ k, parisiRecursion (f k) r ζ δ (x k) := by
+  have hc := fun k => (hf k).continuous
   have key := integral_log_tsum_cascade_exp_sum hζ0 hζ1 hmono
     (τ := fun _ _ => gaussianReal 0 1)
-    (X := fun k l θ => parisiRecursion f (r - l) (fun p => ζ (l + p)) (fun p => δ (l + p))
+    (X := fun k l θ => parisiRecursion (f k) (r - l) (fun p => ζ (l + p)) (fun p => δ (l + p))
       (x k + ∑ i : Fin l, δ i * θ i))
     (fun k => by simp only [Nat.sub_self, parisiRecursion_zero]; fun_prop)
     (fun k => by simpa only [Nat.sub_self, parisiRecursion_zero] using
-      hf.integrable_exp_mul_pi_gaussianReal _ (x k) fun i : Fin r => δ i)
-    (fun k l hl => ae_of_all _ fun θ => (parisiRecursion_path f ζ δ (x k) hl θ).trans
+      (hf k).integrable_exp_mul_pi_gaussianReal _ (x k) fun i : Fin r => δ i)
+    (fun k l hl => ae_of_all _ fun θ => (parisiRecursion_path (f k) ζ δ (x k) hl θ).trans
       (logMeanExp_of_ne_zero (hζ0 l hl).ne' _ _)) h
   simpa only [Nat.sub_self, parisiRecursion_zero, toReal_tsum_cascade_mul_ofReal _ fun _ =>
     (Real.exp_pos _).le, Nat.sub_zero, zero_add, Finset.univ_eq_empty, Finset.sum_empty,

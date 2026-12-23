@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeUpperBoundLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
@@ -252,7 +253,8 @@ theorem spikeRSFreeEntropy_le_sSup {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ 
     scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ (ι := Fin (N + 1)) μ hμ hlam hm
 
 /-- **Limit theorem for the spike-Wigner free entropy, with the supremum over all `m ≥ 0`**, as in
-the source. The supremum over `[0, R²]` in `tendsto_integral_log_spikeWignerZ` is the same number. -/
+the source. The supremum over `[0, R²]` in `tendsto_integral_log_spikeWignerZ` is the same
+number. -/
 theorem tendsto_integral_log_spikeWignerZ_Ici {lam : ℝ} (hlam : 0 ≤ lam) :
     Tendsto (fun N : ℕ =>
       (∫ x₀, ∫ ξ, log (spikeWignerZ μ lam x₀ ξ)
@@ -557,16 +559,6 @@ theorem ae_abs_le_one_rademacher : ∀ᵐ x ∂ℛ, |x| ≤ 1 := by
   refine .of_forall fun u => ?_
   rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num
 
-/-- `tanh² x < 1`. -/
-private theorem tanh_sq_lt_one (x : ℝ) : tanh x ^ 2 < 1 :=
-  sq_lt_one_iff_abs_lt_one _ |>.2 (abs_tanh_lt_one x)
-
-/-- `0 < 1 - tanh² x`. -/
-private theorem one_sub_tanh_sq_pos (x : ℝ) : 0 < 1 - tanh x ^ 2 := sub_pos.2 (tanh_sq_lt_one x)
-
-/-- `1 - tanh² x ≤ 1`. -/
-private theorem one_sub_tanh_sq_le_one (x : ℝ) : 1 - tanh x ^ 2 ≤ 1 := sub_le_self _ (sq_nonneg _)
-
 /-- Explicit posterior mean for `ℛ`: `⟨x⟩ = tanh (√s * y)`. -/
 theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
     postMean[ℛ, s, y] = tanh (√s * y) := by
@@ -668,14 +660,14 @@ private theorem scalarChannelOverlap_rademacher_lt_one (s : ℝ) : scalarChannel
   rw [scalarChannelOverlap_rademacher_eq]
   have hdiff_pos (p : ℝ × ℝ) :
       0 < 1 - tanh (√(s) * (√(s) * p.1 + p.2)) ^ 2 :=
-    one_sub_tanh_sq_pos _
+    sub_pos.2 (tanh_sq_lt_one _)
   have hdiff_nn (p : ℝ × ℝ) : 0 ≤ 1 - tanh (√(s) * (√(s) * p.1 + p.2)) ^ 2 :=
     (hdiff_pos p).le
   have hint : Integrable (fun p : ℝ × ℝ =>
       1 - tanh (√(s) * (√(s) * p.1 + p.2)) ^ 2)
       ((ℛ).prod (gaussianReal 0 1)) :=
     integrable_of_measurable_bound (M := 1) (by fun_prop) (fun p => by
-      rw [abs_of_nonneg (hdiff_nn p)]; exact one_sub_tanh_sq_le_one _)
+      rw [abs_of_nonneg (hdiff_nn p)]; exact sub_le_self _ (sq_nonneg _))
   have hp : 0 < ∫ p : ℝ × ℝ, (1 - tanh (√(s) * (√(s) * p.1 + p.2)) ^ 2)
       ∂(ℛ).prod (gaussianReal 0 1) := by
     rw [integral_pos_iff_support_of_nonneg hdiff_nn hint]
@@ -700,8 +692,8 @@ private theorem continuousOn_integral_one_sub_tanh_sq_sq :
     (fun t _ => (by fun_prop : Continuous fun p : ℝ × ℝ =>
       (1 - tanh (√t * (√t * p.1 + p.2)) ^ 2) ^ 2).aestronglyMeasurable)
     (fun t _ => .of_forall fun p => by
-      have h1 := (one_sub_tanh_sq_pos (√t * (√t * p.1 + p.2))).le
-      have h2 := one_sub_tanh_sq_le_one (√t * (√t * p.1 + p.2))
+      have h1 := sub_nonneg.2 (tanh_sq_lt_one (√t * (√t * p.1 + p.2))).le
+      have h2 := sub_le_self (1 : ℝ) (sq_nonneg (tanh (√t * (√t * p.1 + p.2))))
       rw [Real.norm_of_nonneg (sq_nonneg _)]; exact pow_le_one₀ h1 h2)
     (integrable_const (1 : ℝ))
     (.of_forall fun p => (by fun_prop : Continuous fun t =>

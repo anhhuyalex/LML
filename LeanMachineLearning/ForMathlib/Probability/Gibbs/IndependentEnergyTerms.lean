@@ -11,6 +11,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogSumExpShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexFunctionalApproximation
 
 /-!
@@ -30,6 +32,12 @@ gives to the configuration `s` of a finite set. The free energy is
 * `MeasureTheory.integral_log_sum_exp_mem_Icc`: if the mean and the exponential moment of
   `g a s (x a)` do not depend on `s`, then the mean free energy lies between the values that
   correspond to these two numbers.
+* `MeasureTheory.integrable_and_integral_sum_gibbsWeight_erase_mul_le`: the mean of a Gibbs average
+  of a function of `x a`, for weights that do not depend on `x a`.
+* `MeasureTheory.exists_integrable_abs_log_sum_exp_sub_le`: the replacement of the energy terms one
+  at a time, for any bound of the effect of one term.
+* `MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le`: the mean free energy of
+  bounded terms is continuous in `L¹`, with a constant that depends only on the bound.
 * `MeasureTheory.eventually_forall_abs_integral_log_sum_exp_sub_le`: let the terms be `f (φ s x)`,
   where `φ s x` has a law `ν` that does not depend on `s`. If `f n → f` almost everywhere for `ν`,
   with a dominating function that has exponential moments, then the mean free energies for `f n`
@@ -135,6 +143,61 @@ theorem memLp_two_comp_eval_of_integrable_exp_abs (hg : ∀ a s, Measurable (g a
     linarith [abs_nonneg (g a s t)]
   exact h.comp_measurePreserving (measurePreserving_eval μ a)
 
+/-- **The cavity average of a function of one coordinate.** Take the Gibbs weights of the energy
+`h s + ∑ b ≠ a, g b s (x b)`, which do not depend on the coordinate `x a`. If `φ s ≥ 0` has a mean
+of at most `C` under the law of `x a` for all `s`, then the mean of the Gibbs average of
+`φ s (x a)` is at most `C`. -/
+theorem integrable_and_integral_sum_gibbsWeight_erase_mul_le [DecidableEq ι]
+    (hg : ∀ a s, Measurable (g a s))
+    (h : S → ℝ) (a : ι) {φ : S → X a → ℝ} (hφ0 : ∀ s t, 0 ≤ φ s t)
+    (hφ : ∀ s, Integrable (φ s) (μ a)) {C : ℝ} (hC : ∀ s, ∫ t, φ s t ∂μ a ≤ C) :
+    Integrable (fun x : ∀ a, X a => ∑ s, Real.exp (h s + ∑ b ∈ univ.erase a, g b s (x b)) /
+      (∑ t, Real.exp (h t + ∑ b ∈ univ.erase a, g b t (x b))) * φ s (x a)) (Measure.pi μ) ∧
+    ∫ x : ∀ a, X a, ∑ s, Real.exp (h s + ∑ b ∈ univ.erase a, g b s (x b)) /
+      (∑ t, Real.exp (h t + ∑ b ∈ univ.erase a, g b t (x b))) * φ s (x a) ∂Measure.pi μ ≤ C := by
+  let u : (∀ a, X a) → S → ℝ := fun x s => h s + ∑ b ∈ univ.erase a, g b s (x b)
+  let w : S → (∀ a, X a) → ℝ := fun s x => Real.exp (u x s) / ∑ t, Real.exp (u x t)
+  have hum : ∀ s, Measurable fun x => u x s := fun s => measurable_const.add
+    (Finset.measurable_fun_sum _ fun b _ => (hg b s).comp (measurable_pi_apply b))
+  have hwm : ∀ s, Measurable (w s) := fun s =>
+    (hum s).exp.div (Finset.measurable_fun_sum _ fun t _ => (hum t).exp)
+  have hZ : ∀ x, 0 < ∑ t, Real.exp (u x t) := fun x =>
+    sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
+  have hw0 : ∀ s x, 0 ≤ w s x := fun s x => div_nonneg (Real.exp_pos _).le (hZ x).le
+  have hw1 : ∀ x, ∑ s, w s x = 1 := fun x => by
+    rw [← sum_div, div_self (hZ x).ne']
+  have hwle : ∀ s x, w s x ≤ 1 := fun s x =>
+    (single_le_sum (fun s _ => hw0 s x) (mem_univ s)).trans_eq (hw1 x)
+  have hφ' : ∀ s, Integrable (fun x : ∀ a, X a => φ s (x a)) (Measure.pi μ) :=
+    fun s => (measurePreserving_eval μ a).integrable_comp_of_integrable (hφ s)
+  have hint : Integrable (fun x : ∀ a, X a => ∑ s, w s x * φ s (x a)) (Measure.pi μ) :=
+    integrable_finsetSum _ fun s _ => (hφ' s).mono'
+      ((hwm s).aestronglyMeasurable.mul (hφ' s).aestronglyMeasurable)
+      (ae_of_all _ fun x => by
+        rw [Real.norm_of_nonneg (mul_nonneg (hw0 s x) (hφ0 _ _))]
+        exact mul_le_of_le_one_left (hφ0 _ _) (hwle s x))
+  refine ⟨hint, ?_⟩
+  calc ∫ x : ∀ a, X a, ∑ s, w s x * φ s (x a) ∂Measure.pi μ
+      = ∫ x, ∫ t, ∑ s, w s x * φ s t ∂μ a ∂Measure.pi μ :=
+        integral_pi_integrate_out_coordinate μ a (fun x t => ∑ s, w s x * φ s t)
+          (fun x y t => by
+            have : ∀ s, u (Function.update x a y) s = u x s := fun s => by
+              simp only [u]
+              exact congrArg _ (sum_congr rfl fun b hb => by
+                rw [Function.update_of_ne (ne_of_mem_erase hb)])
+            simp only [w, this]) hint
+    _ ≤ ∫ _, C ∂Measure.pi μ := by
+        refine integral_mono_of_nonneg (ae_of_all _ fun x => integral_nonneg fun t =>
+          sum_nonneg fun s _ => mul_nonneg (hw0 s x) (hφ0 _ _)) (integrable_const _)
+          (ae_of_all _ fun x => ?_)
+        dsimp only
+        rw [integral_finsetSum _ fun s _ => (hφ s).const_mul _]
+        simp only [integral_const_mul]
+        calc ∑ s, w s x * ∫ t, φ s t ∂μ a ≤ ∑ s, w s x * C :=
+              sum_le_sum fun s _ => mul_le_mul_of_nonneg_left (hC s) (hw0 s x)
+          _ = C := by rw [← sum_mul, hw1, one_mul]
+    _ = C := by simp
+
 /-- **The variance of the free energy of independent energy terms.** Let `x a` be independent random
 points, and let `𝔼 exp |g a s (x a)| ≤ C a` for all configurations `s`. Then the variance of
 `log ∑ s, exp (h s + ∑ a, g a s (x a))` is at most `∑ a, C a`. This is the inequality of Efron and
@@ -164,53 +227,12 @@ theorem integral_sq_log_sum_exp_sub_le (hg : ∀ a s, Measurable (g a s))
       Real.measurable_exp.comp (measurable_const.add (Finset.measurable_fun_sum _ fun b hb =>
         (hg b s).comp ?_)))).stronglyMeasurable
     exact measurable_iff_comap_le.2 (le_iSup₂_of_le b (ne_of_mem_erase hb) le_rfl)
-  -- the weights of the measure without the term `a`
-  let w : S → (∀ a, X a) → ℝ := fun s x => Real.exp (u a x s) / ∑ t, Real.exp (u a x t)
-  have hum : ∀ s, Measurable fun x => u a x s := fun s => measurable_const.add
-    (Finset.measurable_fun_sum _ fun b _ => (hg b s).comp (measurable_pi_apply b))
-  have hwm : ∀ s, Measurable (w s) := fun s =>
-    (hum s).exp.div (Finset.measurable_fun_sum _ fun t _ => (hum t).exp)
-  have hZ : ∀ x, 0 < ∑ t, Real.exp (u a x t) := fun x =>
-    sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-  have hw0 : ∀ s x, 0 ≤ w s x := fun s x => div_nonneg (Real.exp_pos _).le (hZ x).le
-  have hw1 : ∀ x, ∑ s, w s x = 1 := fun x => by
-    rw [← sum_div, div_self (hZ x).ne']
-  have hwle : ∀ s x, w s x ≤ 1 := fun s x =>
-    (single_le_sum (fun s _ => hw0 s x) (mem_univ s)).trans_eq (hw1 x)
-  have hgi' : ∀ s, Integrable (fun x : ∀ a, X a => Real.exp |g a s (x a)|) (Measure.pi μ) :=
-    fun s => (measurePreserving_eval μ a).integrable_comp_of_integrable (hgi a s)
-  have hint : Integrable (fun x => ∑ s, w s x * Real.exp |g a s (x a)|) (Measure.pi μ) :=
-    integrable_finsetSum _ fun s _ => (hgi' s).mono'
-      ((hwm s).mul (measurable_norm.comp
-        ((hg a s).comp (measurable_pi_apply a))).exp).aestronglyMeasurable
-      (ae_of_all _ fun x => by
-        rw [Real.norm_of_nonneg (mul_nonneg (hw0 s x) (Real.exp_pos _).le)]
-        exact mul_le_of_le_one_left (Real.exp_pos _).le (hwle s x))
-  calc ∫ x, (φ x - Real.log (∑ s, Real.exp (u a x s))) ^ 2 ∂Measure.pi μ
-      ≤ ∫ x, ∑ s, w s x * Real.exp |g a s (x a)| ∂Measure.pi μ := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun x => sq_nonneg _) hint
-          (ae_of_all _ fun x => ?_)
-        simp only [hφ, hadd a]
-        exact sq_log_sum_exp_add_sub_le (u a x) fun s => g a s (x a)
-    _ = ∫ x, ∫ t, ∑ s, w s x * Real.exp |g a s t| ∂μ a ∂Measure.pi μ :=
-        integral_pi_integrate_out_coordinate μ a (fun x t => ∑ s, w s x * Real.exp |g a s t|)
-          (fun x y t => by
-            have : ∀ s, u a (Function.update x a y) s = u a x s := fun s => by
-              simp only [u]
-              exact congrArg _ (sum_congr rfl fun b hb => by
-                rw [Function.update_of_ne (ne_of_mem_erase hb)])
-            simp only [w, this]) hint
-    _ ≤ ∫ _, C a ∂Measure.pi μ := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun x => integral_nonneg fun t =>
-          sum_nonneg fun s _ => mul_nonneg (hw0 s x) (Real.exp_pos _).le) (integrable_const _)
-          (ae_of_all _ fun x => ?_)
-        dsimp only
-        rw [integral_finsetSum _ fun s _ => (hgi a s).const_mul _]
-        simp only [integral_const_mul]
-        calc ∑ s, w s x * ∫ t, Real.exp |g a s t| ∂μ a ≤ ∑ s, w s x * C a :=
-              sum_le_sum fun s _ => mul_le_mul_of_nonneg_left (hC a s) (hw0 s x)
-          _ = C a := by rw [← sum_mul, hw1, one_mul]
-    _ = C a := by simp
+  obtain ⟨hint, hle⟩ := integrable_and_integral_sum_gibbsWeight_erase_mul_le (μ := μ) hg h a
+    (fun s t => (Real.exp_pos |g a s t|).le) (hgi a) (hC a)
+  refine (integral_mono_of_nonneg (ae_of_all _ fun x => sq_nonneg _) hint
+    (ae_of_all _ fun x => ?_)).trans hle
+  simp only [hφ, hadd a]
+  exact sq_log_sum_exp_add_sub_le (u a x) fun s => g a s (x a)
 
 /-- **The variance of the free energy of bounded independent energy terms.** If `|g a s t| ≤ C`,
 then `Var[log ∑ s, exp (h s + ∑ a, g a s (x a))] ≤ C² |ι|`. The comparison for the point `x a` is
@@ -284,6 +306,99 @@ theorem integral_log_sum_exp_mem_Icc (hgi : ∀ a s, Integrable (g a s) (μ a))
     simp only [Real.exp_add, Real.exp_sum, integral_const_mul, hP, ← sum_mul]
     rw [Real.log_mul hZ.ne' (prod_pos fun a _ => hK0 a).ne',
       Real.log_prod fun a _ => (hK0 a).ne']
+
+/-- **Replacement of independent energy terms, one at a time.** Let the energy terms `g a` be
+replaced by `g' a`. Suppose that for every probability measure `P` on the configurations and every
+point `t` the values of `log ∫ exp (g a s t) dP(s)` and `log ∫ exp (g' a s t) dP(s)` differ by at
+most `∫ φ a s t dP(s)`, where `φ a s (x a)` has a mean of at most `δ a` for all `s`. Then the free
+energies differ by at most a function `Ψ` with a mean of at most `∑ δ a`. The number of
+configurations does not enter. -/
+theorem exists_integrable_abs_log_sum_exp_sub_le [MeasurableSpace S] [MeasurableSingletonClass S]
+    {g' : ∀ a, S → X a → ℝ} (hg : ∀ a s, Measurable (g a s)) (hg' : ∀ a s, Measurable (g' a s))
+    {φ : ∀ a, S → X a → ℝ} (hφ0 : ∀ a s t, 0 ≤ φ a s t) (hφ : ∀ a s, Integrable (φ a s) (μ a))
+    {δ : ι → ℝ} (hδ : ∀ a s, ∫ t, φ a s t ∂μ a ≤ δ a)
+    (hrep : ∀ a t (P : Measure S) [IsProbabilityMeasure P],
+      |Real.log (∫ s, Real.exp (g' a s t) ∂P) - Real.log (∫ s, Real.exp (g a s t) ∂P)| ≤
+        ∫ s, φ a s t ∂P) (h : S → ℝ) :
+    ∃ Ψ : (∀ a, X a) → ℝ, Integrable Ψ (Measure.pi μ) ∧
+      (∀ x, |Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
+        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))| ≤ Ψ x) ∧
+      ∫ x, Ψ x ∂Measure.pi μ ≤ ∑ a, δ a := by
+  classical
+  -- the energy terms with an index in `A` are replaced
+  suffices H : ∀ A : Finset ι, ∃ Ψ : (∀ a, X a) → ℝ, Integrable Ψ (Measure.pi μ) ∧
+      (∀ x, |Real.log (∑ s, Real.exp (h s + ∑ a, A.piecewise g' g a s (x a))) -
+        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))| ≤ Ψ x) ∧
+      ∫ x, Ψ x ∂Measure.pi μ ≤ ∑ a ∈ A, δ a by
+    simpa only [piecewise_univ] using H univ
+  intro A
+  induction A using Finset.induction_on with
+  | empty => exact ⟨0, integrable_zero _ _ _, fun x => by simp, by simp⟩
+  | insert a A ha ih =>
+    obtain ⟨Ψ, hΨ, hΨ1, hΨ2⟩ := ih
+    have hG (b : ι) (s : S) : Measurable (A.piecewise g' g b s) := by
+      by_cases hb : b ∈ A <;> simp [hb, hg, hg']
+    obtain ⟨h1, h2⟩ := integrable_and_integral_sum_gibbsWeight_erase_mul_le (μ := μ) hG h a (hφ0 a)
+      (hφ a) (hδ a)
+    refine ⟨_, h1.add hΨ, fun x => (abs_sub_le _ (Real.log (∑ s, Real.exp (h s +
+      ∑ b, A.piecewise g' g b s (x b)))) _).trans (add_le_add ?_ (hΨ1 x)), ?_⟩
+    · -- both energies are the same energy `u` plus one term
+      set u : S → ℝ := fun s => h s + ∑ b ∈ univ.erase a, A.piecewise g' g b s (x b) with hu
+      have e1 (s : S) : h s + ∑ b, A.piecewise g' g b s (x b) = u s + g a s (x a) := by
+        rw [hu, ← sum_erase_add _ _ (mem_univ a), piecewise_eq_of_notMem _ _ _ ha, add_assoc]
+      have e2 (s : S) : h s + ∑ b, (insert a A).piecewise g' g b s (x b) = u s + g' a s (x a) := by
+        rw [hu, ← sum_erase_add _ _ (mem_univ a), piecewise_eq_of_mem _ _ _ (mem_insert_self a A),
+          add_assoc]
+        refine congrArg (h s + · ) (congrArg (· + _) (sum_congr rfl fun b hb => ?_))
+        rw [piecewise_insert_of_ne _ _ _ (ne_of_mem_erase hb)]
+      have hP : IsProbabilityMeasure ((Measure.count : Measure S).tilted u) :=
+        isProbabilityMeasure_tilted .of_finite
+      have hint (F : S → ℝ) : ∫ s, F s ∂(Measure.count : Measure S).tilted u =
+          ∑ s, Real.exp (u s) / (∑ t, Real.exp (u t)) * F s := by
+        rw [integral_tilted]
+        simp only [integral_count, smul_eq_mul]
+      have h3 := hrep a (x a) ((Measure.count : Measure S).tilted u)
+      rw [hint, hint, hint, ← log_sum_exp_add_sub, ← log_sum_exp_add_sub,
+        sub_sub_sub_cancel_right] at h3
+      simpa only [e1, e2] using h3
+    · rw [integral_add' h1 hΨ, sum_insert ha]
+      exact add_le_add h2 hΨ2
+
+/-- **The mean free energy of bounded independent energy terms is continuous in `L¹`.** If the terms
+of two energies are bounded by `K` and `𝔼 |g a s (x a) - g' a s (x a)| ≤ δ a` for all `s`, then the
+mean free energies differ by at most `exp (2 K) ∑ δ a`. The number of configurations does not
+enter. -/
+theorem abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le {g' : ∀ a, S → X a → ℝ}
+    (hg : ∀ a s, Measurable (g a s)) (hg' : ∀ a s, Measurable (g' a s)) {K : ℝ}
+    (hK : ∀ a s t, |g a s t| ≤ K) (hK' : ∀ a s t, |g' a s t| ≤ K) {δ : ι → ℝ}
+    (hδ : ∀ a s, ∫ t, |g a s t - g' a s t| ∂μ a ≤ δ a) (h : S → ℝ) :
+    |∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) ∂Measure.pi μ -
+      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) ∂Measure.pi μ| ≤
+        Real.exp (2 * K) * ∑ a, δ a := by
+  let _ : MeasurableSpace S := ⊤
+  have hI {k : ∀ a, S → X a → ℝ} (hk : ∀ a s, Measurable (k a s)) (hkK : ∀ a s t, |k a s t| ≤ K) :
+      Integrable (fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a, k a s (x a))))
+        (Measure.pi μ) :=
+    integrable_log_sum_exp fun s => (integrable_const _).add (integrable_finsetSum _ fun a _ =>
+      .of_bound ((hk a s).comp (measurable_pi_apply a)).aestronglyMeasurable K
+        (ae_of_all _ fun x => hkK a s (x a)))
+  have hφ (a : ι) (s : S) : Integrable (fun t => |g' a s t - g a s t|) (μ a) :=
+    (Integrable.of_bound ((hg' a s).sub (hg a s)).aestronglyMeasurable (K + K)
+      (ae_of_all _ fun t => (abs_sub _ _).trans (add_le_add (hK' a s t) (hK a s t)))).abs
+  obtain ⟨Ψ, hΨ, hΨ1, hΨ2⟩ := exists_integrable_abs_log_sum_exp_sub_le (μ := μ) hg' hg
+    (φ := fun a s t => Real.exp (2 * K) * |g' a s t - g a s t|)
+    (δ := fun a => Real.exp (2 * K) * δ a) (fun a s t => by positivity)
+    (fun a s => (hφ a s).const_mul _) (fun a s => by
+      rw [integral_const_mul]
+      simpa only [abs_sub_comm] using mul_le_mul_of_nonneg_left (hδ a s) (Real.exp_pos (2 * K)).le)
+    (fun a t P _ => by
+      rw [integral_const_mul, abs_sub_comm]
+      exact abs_log_integral_exp_sub_le_exp_mul_integral_abs_sub measurable_from_top.aemeasurable
+        measurable_from_top.aemeasurable (ae_of_all _ fun s => hK' a s t)
+        (ae_of_all _ fun s => hK a s t)) h
+  rw [← integral_sub (hI hg hK) (hI hg' hK'), mul_sum]
+  exact (abs_integral_le_integral_abs).trans ((integral_mono ((hI hg hK).sub (hI hg' hK')).abs hΨ
+    hΨ1).trans hΨ2)
 
 /-- **The mean free energy is convex in the energy.** If every energy `H v s` is a convex function
 of a parameter `v`, then so is `𝔼 log ∑ s, exp (H v s)`. -/

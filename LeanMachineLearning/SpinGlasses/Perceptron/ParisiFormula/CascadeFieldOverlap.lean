@@ -22,7 +22,8 @@ the overlap path of the cascade, and `ρ_h` is the overlap path of the field `h`
 
 * `SpinGlasses.fieldDerivSecondMoment_cascade`: the second moments of the field path of a cascade.
 * `SpinGlasses.integral_stepPath_mul_fieldOverlapPath_cascade`: the integral as a sum over levels.
-* `SpinGlasses.integral_cascade_overlap_eq_integral_stepPath`: the mean of a function of the overlap.
+* `SpinGlasses.integral_cascade_overlap_eq_integral_stepPath`: the mean of a function of the
+  overlap.
 * `SpinGlasses.integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath`: the spin average.
 
 ## References
@@ -125,15 +126,14 @@ theorem integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath (hζ0 : ∀
         fieldOverlapPath (r + 1) cascadePartition[r, ζ] (fun i => h (i - 1)) u := by
   obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds 0
   simp only [sub_zero] at h1 h2
-  have hd : deriv (fun x => Real.log (Real.cosh x)) = Real.tanh :=
-    funext fun x => (Real.hasDerivAt_log_cosh x).deriv
   have key := integral_cascade_tilt_gaussian_pair_eq hζ0 hζ1 hmono hGm hG
     Real.lipschitzWith_log_cosh (fun p => √(h (p + 1) - h p)) (K := K) (fun _ : ι => 0)
     (measurable_deriv _) h2 (fun p => D (q p)) k l i
   have hmom := parisiRecursionMean_sq_deriv_eq_parisiDerivSecondMoment h1 h2 r ζ
     (fun p => √(h (p + 1) - h p))
-  simp only [hd] at hmom
-  simp only [zero_add, Real.exp_sum, Real.exp_log (Real.cosh_pos _), hd, hmom] at key
+  simp only [Real.deriv_log_cosh] at hmom
+  simp only [zero_add, Real.exp_sum, Real.exp_log (Real.cosh_pos _),
+    Real.deriv_log_cosh, hmom] at key
   rw [key, integral_stepPath_mul_fieldOverlapPath_cascade hζ0 hζ1 hmono hh hh0 hq hq0,
     integral_integral_cascade_pair_eq_sum hζ0 hζ1 hmono HasLaw.id hGm hG hkl (fun p => D (q p) *
       parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) r ζ

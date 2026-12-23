@@ -142,7 +142,7 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_eq {r N : ℕ} {V : Type*} [Decid
             (-Real.log (2 ^ N) + Real.log (w x.2))))
         ∂fieldLaw[N, L]) - N * (h (Fin.last r) / 2) := by
   have hPo0 : poissonMeasure ((N : ℝ) * 0).toNNReal = Measure.dirac 0 := by
-    simp [poissonMeasure_zero]
+    simp
   rw [enrichedMeanLogPartition, hPo0, integral_dirac]
   set PF := fieldLaw[N, L]
   set PJ := perturbLaw[N, L]
@@ -673,7 +673,7 @@ theorem cascadeTruncatedMeanLogPartition_zero_t_zero_u_le {r N : ℕ} (hN : N �
       (fun α => by simp only [leafLabel_def]; fun_prop)
       (fun α ℓ y => Finset.sum_nonneg fun k _ => Real.log_nonneg (Real.one_le_cosh _))
       (integrable_finsetSum _ fun k _ => integrable_comp_eval hJ)
-      fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono hL b' HasLaw.id
+      fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono (fun _ => hL) b' HasLaw.id
         fun k => a * y k
     have hswap := key.1.integral_prod_prod_swap.1
     refine hswap.congr (ae_of_all _ fun u_c => integral_congr_ae (ae_of_all _ fun z => ?_))

@@ -288,10 +288,10 @@ theorem neg_le_log_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι)) [IsPr
   have hup := mul_le_mul_of_nonneg_left hin hlam.le
   linarith [hJ, hint_eq]
 
-/-- **The log likelihood ratio is integrable, also for a mismatched prior.** Let the hidden signal have
-the law `ν` and let the likelihood ratio be computed with the prior `μ`, both square-integrable. Then
-`log Z` is bounded above by `λ ‖y‖² / 2` and below by `-(λ 𝔼‖x‖ ‖y‖ + λ 𝔼‖x‖² / 2)`, and `‖y‖²` is
-integrable under the output law `ν ∗ N(0, Δ I)`. -/
+/-- **The log likelihood ratio is integrable, also for a mismatched prior.** Let the hidden signal
+have the law `ν` and let the likelihood ratio be computed with the prior `μ`, both
+square-integrable. Then `log Z` is bounded above by `λ ‖y‖² / 2` and below by `-(λ 𝔼‖x‖ ‖y‖ + λ
+𝔼‖x‖² / 2)`, and `‖y‖²` is integrable under the output law `ν ∗ N(0, Δ I)`. -/
 theorem integrable_log_gaussianChannelZ_of_prior (μ ν : Measure (EuclideanSpace ℝ ι))
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {Δ : ℝ} (hΔ : 0 < Δ) (hμ : MemLp id 2 μ)
     (hν : MemLp id 2 ν) :
@@ -346,9 +346,9 @@ theorem integrable_gaussianChannelZ_and_integral_eq_one (μ : Measure (Euclidean
   refine ⟨⟨hm, (hasFiniteIntegral_iff_ofReal h0).2 (h1 ▸ ENNReal.one_lt_top)⟩, ?_⟩
   rw [integral_eq_lintegral_of_nonneg_ae h0 hm, h1, ENNReal.toReal_one]
 
-/-- **Gibbs' inequality for the Gaussian channel.** If the hidden signal has the law `ν`, the expected
-log-likelihood ratio computed with a prior `μ` is at most the free entropy of the channel with the
-true prior `ν`. -/
+/-- **Gibbs' inequality for the Gaussian channel.** If the hidden signal has the law `ν`, the
+expected log-likelihood ratio computed with a prior `μ` is at most the free entropy of the channel
+with the true prior `ν`. -/
 theorem integral_log_gaussianChannelZ_le_of_prior (μ ν : Measure (EuclideanSpace ℝ ι))
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {Δ : ℝ} (hΔ : 0 < Δ) (hμ : MemLp id 2 μ)
     (hν : MemLp id 2 ν) :

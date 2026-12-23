@@ -15,6 +15,7 @@ If `f : ℝ → E` is `L`-Lipschitz and `μ` is a finite measure on `ℝ` with a
 
 * `norm_integral_comp_mul_add_sub_le`: the bound for any finite measure with integrable identity.
 * `norm_integral_gaussianReal_comp_sub_le`: the standard Gaussian case, constant `L`.
+* `continuous_integral_comp_mul_add`: `(r, h) ↦ ∫ f (r z + h) ∂μ` is jointly continuous.
 
 No continuity or boundedness of `f` is assumed: the Lipschitz bound gives continuity and linear
 growth, hence integrability against any measure with a first moment.
@@ -23,6 +24,7 @@ growth, hence integrability against any measure with a first moment.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
+open scoped NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -66,3 +68,32 @@ theorem norm_integral_gaussianReal_comp_sub_le (f : ℝ → E) (L : ℝ)
   calc L * |r - r'| * ∫ z : ℝ, |z| ∂gaussianReal 0 1 ≤ L * |r - r'| * 1 :=
         mul_le_mul_of_nonneg_left integral_abs_gaussianReal_le_one (by positivity)
     _ = L * |r - r'| := mul_one _
+
+/-- **Joint continuity of an affine average.** If `f : ℝ → E` is Lipschitz and `μ` is a finite
+measure on `ℝ` with a first moment, then `∫ f (r z + h) ∂μ` is a continuous function of the pair
+`(r, h)`. -/
+theorem continuous_integral_comp_mul_add {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hμ : Integrable (fun z : ℝ => z) μ) {f : ℝ → E} {K : ℝ≥0} (hf : LipschitzWith K f) :
+    Continuous fun p : ℝ × ℝ => ∫ z, f (p.1 * z + p.2) ∂μ := by
+  refine continuous_iff_continuousAt.2 fun p₀ => ?_
+  refine continuousAt_of_dominated
+    (bound := fun z => ‖f 0‖ + K * ((‖p₀‖ + 1) * |z| + (‖p₀‖ + 1)))
+    (.of_forall fun p => (hf.continuous.comp (by fun_prop)).aestronglyMeasurable) ?_ ?_
+    (.of_forall fun z => (hf.continuous.comp (by fun_prop)).continuousAt)
+  · filter_upwards [Metric.ball_mem_nhds p₀ one_pos] with p hp
+    refine .of_forall fun z => ?_
+    have h0 : ‖p‖ ≤ ‖p₀‖ + 1 := by
+      have h1 := norm_le_insert' p p₀
+      rw [Metric.mem_ball, dist_eq_norm] at hp
+      linarith
+    have h1 := (norm_fst_le p).trans h0
+    have h2 := (norm_snd_le p).trans h0
+    rw [Real.norm_eq_abs] at h1 h2
+    have h3 : ‖f (p.1 * z + p.2) - f 0‖ ≤ K * |p.1 * z + p.2| := by
+      simpa [dist_eq_norm] using hf.dist_le_mul (p.1 * z + p.2) 0
+    have h4 : |p.1 * z + p.2| ≤ (‖p₀‖ + 1) * |z| + (‖p₀‖ + 1) :=
+      (abs_add_le _ _).trans (by rw [abs_mul]; gcongr)
+    have h5 := norm_le_insert' (f (p.1 * z + p.2)) (f 0)
+    have h6 := mul_le_mul_of_nonneg_left h4 K.coe_nonneg
+    linarith
+  · exact (integrable_const _).add (((hμ.abs.const_mul _).add (integrable_const _)).const_mul _)

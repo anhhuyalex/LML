@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergySplitting
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 
@@ -26,7 +31,12 @@ patterns).
 
 ## Main declarations
 
-* `ProbabilityTheory.integral_pi_count_tilted_sum_split_eq`: the identity.
+* `ProbabilityTheory.integral_pi_count_tilted_sum_split_eq`: the identity for replica averages.
+* `ProbabilityTheory.integral_log_sum_exp_sum_split_sub`: the increment of the mean of `log ∑ exp`
+  for a block of independent terms is the mean of the logarithm of a Gibbs average.
+* `ProbabilityTheory.integral_log_sum_exp_succ_sub`,
+  `ProbabilityTheory.abs_integral_log_sum_exp_succ_sub_le`: the case of one term, and the bound of
+  the increment for a bounded term.
 -/
 
 @[expose] public section
@@ -35,7 +45,7 @@ open MeasureTheory
 
 namespace ProbabilityTheory
 
-variable {X T S : Type*} [MeasurableSpace X] [MeasurableSpace T] [MeasurableSpace S] [Finite S]
+variable {X T S : Type*} [MeasurableSpace X] [MeasurableSpace T] [MeasurableSpace S]
   [Nonempty S] [DiscreteMeasurableSpace S]
 
 /-- **Splitting off a block of independent terms of a random Gibbs energy.** The energy of `s` is a
@@ -44,8 +54,8 @@ independent `t`. For a split `φ : κ₁ ⊕ κ₂ ≃ ι`, the replica averages
 the replica averages under the Gibbs measure of the terms in `κ₁`, tilted by the terms in `κ₂` and
 averaged over them. The replicas are indexed by a finite type, and the bounded observable `Y` may
 depend on the samples of the terms in `κ₂`. -/
-theorem integral_pi_count_tilted_sum_split_eq {ι κ₁ κ₂ R : Type*} [Fintype ι] [Fintype κ₁]
-    [Fintype κ₂] [Fintype R] (φ : κ₁ ⊕ κ₂ ≃ ι) (ρ : Measure X) [IsProbabilityMeasure ρ]
+theorem integral_pi_count_tilted_sum_split_eq [Finite S] {ι κ₁ κ₂ R : Type*} [Fintype ι]
+    [Fintype κ₁] [Fintype κ₂] [Fintype R] (φ : κ₁ ⊕ κ₂ ≃ ι) (ρ : Measure X) [IsProbabilityMeasure ρ]
     (τ : Measure T) [IsProbabilityMeasure τ] {u : S → X → ℝ} (hu : ∀ s, Measurable (u s))
     {H : T → S → ℝ}
     (hH : ∀ s, Measurable fun t => H t s) {Y : (κ₂ → X) → (R → S) → ℝ}
@@ -88,5 +98,73 @@ theorem integral_pi_count_tilted_sum_split_eq {ι κ₁ κ₂ R : Type*} [Fintyp
   rw [integral_pi_tilted_add_eq_div Integrable.of_finite]
   simp only [V, Real.exp_sum, div_eq_inv_mul, inv_pow]
   rfl
+
+variable [Fintype S]
+
+/-- **The increment of the free energy for a block of independent terms.** In the setting of
+`integral_pi_count_tilted_sum_split_eq`, the mean of `log ∑ exp` of the energy with the terms in
+`ι = κ₁ ⊔ κ₂` minus the same mean for the terms in `κ₁` is the mean of the logarithm of the Gibbs
+average of `exp (∑ j, u s (ω j))` over the block `κ₂`. -/
+theorem integral_log_sum_exp_sum_split_sub {ι κ₁ κ₂ : Type*} [Fintype ι] [Fintype κ₁]
+    [Fintype κ₂] (φ : κ₁ ⊕ κ₂ ≃ ι) (ρ : Measure X) [IsProbabilityMeasure ρ]
+    (τ : Measure T) [IsProbabilityMeasure τ] {u : S → X → ℝ} (hu : ∀ s, Integrable (u s) ρ)
+    {H : T → S → ℝ} (hH : ∀ s, Integrable (fun t => H t s) τ) :
+    ∫ b, Real.log (∑ s, Real.exp (∑ a, u s (b.1 a) + H b.2 s))
+        ∂((Measure.pi fun _ : ι => ρ).prod τ) -
+      ∫ b, Real.log (∑ s, Real.exp (∑ a, u s (b.1 a) + H b.2 s))
+        ∂((Measure.pi fun _ : κ₁ => ρ).prod τ) =
+      ∫ b, ∫ ω, Real.log (∫ s, Real.exp (∑ j, u s (ω j)) ∂(Measure.count : Measure S).tilted
+          fun s => ∑ a, u s (b.1 a) + H b.2 s)
+        ∂(Measure.pi fun _ : κ₂ => ρ) ∂((Measure.pi fun _ : κ₁ => ρ).prod τ) := by
+  have hE₁ (s : S) : Integrable (fun b : (κ₁ → X) × T => ∑ a, u s (b.1 a) + H b.2 s)
+      ((Measure.pi fun _ : κ₁ => ρ).prod τ) :=
+    ((integrable_finsetSum _ fun a _ => integrable_comp_eval (hu s)).comp_fst τ).add
+      ((hH s).comp_snd _)
+  have hE₂ (s : S) : Integrable (fun x : κ₂ → X => ∑ a, u s (x a)) (Measure.pi fun _ => ρ) :=
+    integrable_finsetSum _ fun a _ => integrable_comp_eval (hu s)
+  have h := (integral_log_sum_exp_add_prod_eq (E := Unit) hE₁ fun x => hE₂ x.1).2
+  simp only [Fintype.sum_prod_type, Finset.univ_unique, Finset.sum_singleton] at h
+  have hΘ := measurePreserving_pi_sum_split_prod φ ρ τ
+  rw [sub_eq_iff_eq_add', ← h, ← hΘ.map_eq, integral_map hΘ.measurable.aemeasurable
+    (hΘ.map_eq ▸ (integrable_log_sum_exp fun s =>
+      ((hE₁ s).comp_fst _).add ((hE₂ s).comp_snd _)).aestronglyMeasurable)]
+  refine integral_congr_ae (ae_of_all _ fun b => congrArg Real.log
+    (Finset.sum_congr rfl fun s _ => congrArg Real.exp ?_))
+  dsimp only
+  rw [← φ.sum_comp, Fintype.sum_sum_type, add_right_comm]
+
+/-- **One more independent term in the free energy.** The increment of the mean of `log ∑ exp` for
+one more independent term is the mean of `log ⟨exp (u s x)⟩` for a fresh sample `x`, where `⟨·⟩` is
+the Gibbs average before the term is added. -/
+theorem integral_log_sum_exp_succ_sub (M : ℕ) (ρ : Measure X) [IsProbabilityMeasure ρ]
+    (τ : Measure T) [IsProbabilityMeasure τ] {u : S → X → ℝ} (hu : ∀ s, Integrable (u s) ρ)
+    {H : T → S → ℝ} (hH : ∀ s, Integrable (fun t => H t s) τ) :
+    ∫ b, Real.log (∑ s, Real.exp (∑ a, u s (b.1 a) + H b.2 s))
+        ∂((Measure.pi fun _ : Fin (M + 1) => ρ).prod τ) -
+      ∫ b, Real.log (∑ s, Real.exp (∑ a, u s (b.1 a) + H b.2 s))
+        ∂((Measure.pi fun _ : Fin M => ρ).prod τ) =
+      ∫ b, ∫ x, Real.log (∫ s, Real.exp (u s x) ∂(Measure.count : Measure S).tilted
+          fun s => ∑ a, u s (b.1 a) + H b.2 s) ∂ρ ∂((Measure.pi fun _ : Fin M => ρ).prod τ) := by
+  rw [integral_log_sum_exp_sum_split_sub finSumFinEquiv ρ τ hu hH]
+  refine integral_congr_ae (ae_of_all _ fun b => ?_)
+  simp only [Fin.sum_univ_one]
+  exact integral_pi_unique (ι := Fin 1) ρ fun x =>
+    Real.log (∫ s, Real.exp (u s x) ∂(Measure.count : Measure S).tilted
+      fun s => ∑ a, u s (b.1 a) + H b.2 s)
+
+/-- One more independent term that is at most `B` in absolute value changes the mean of
+`log ∑ exp` by at most `B`. -/
+theorem abs_integral_log_sum_exp_succ_sub_le (M : ℕ) (ρ : Measure X) [IsProbabilityMeasure ρ]
+    (τ : Measure T) [IsProbabilityMeasure τ] {u : S → X → ℝ} (hu : ∀ s, Measurable (u s)) {B : ℝ}
+    (hB : ∀ s x, |u s x| ≤ B) {H : T → S → ℝ} (hH : ∀ s, Integrable (fun t => H t s) τ) :
+    |∫ b, Real.log (∑ s, Real.exp (∑ a, u s (b.1 a) + H b.2 s))
+        ∂((Measure.pi fun _ : Fin (M + 1) => ρ).prod τ) -
+      ∫ b, Real.log (∑ s, Real.exp (∑ a, u s (b.1 a) + H b.2 s))
+        ∂((Measure.pi fun _ : Fin M => ρ).prod τ)| ≤ B := by
+  rw [integral_log_sum_exp_succ_sub M ρ τ (fun s => .of_bound (hu s).aestronglyMeasurable B
+    (ae_of_all _ (hB s))) hH]
+  exact abs_integral_integral_le_of_forall_abs_le _ (fun _ => ρ) _ fun b x =>
+    abs_log_integral_exp_le_of_ae_abs_le (measurable_of_finite _).aemeasurable
+      (ae_of_all _ fun s => hB s x)
 
 end ProbabilityTheory

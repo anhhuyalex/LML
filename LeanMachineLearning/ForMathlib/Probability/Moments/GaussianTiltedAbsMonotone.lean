@@ -24,11 +24,16 @@ exp (W y)`, and the ratio of these densities at two starting points is monotone 
 
 * `Real.cosh_mul_cosh_le_cosh_mul_cosh`: `cosh (b z) / cosh (a z)` is nondecreasing in `|z|`, for
   `|a| ≤ |b|`.
+* `ProbabilityTheory.integral_comp_add_mul_gaussianReal`: the Gaussian mean of a function around
+  `x`, as a mean around `0` with an exponential density.
 * `ProbabilityTheory.integral_comp_add_mul_gaussianReal_of_even`: the Gaussian mean of an even
   function around `x`, as a mean around `0` with the density `cosh`.
 * `ProbabilityTheory.integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le`: the preservation.
 * `ProbabilityTheory.logMeanExp_sub_logMeanExp_le_of_abs_le`: if `V - V'` is nondecreasing in the
   absolute value, then the difference of their log-mean-exponentials has the same property.
+* `ProbabilityTheory.integral_comp_add_mul_gaussianReal_lt_of_abs_lt`: if an even function is
+  strictly increasing in the absolute value, then so is its Gaussian mean, as a function of the
+  center.
 
 ## References
 
@@ -72,6 +77,18 @@ namespace ProbabilityTheory
 
 variable {A B W V V' : ℝ → ℝ} {s t x x' C : ℝ}
 
+/-- **The Gaussian mean around `x` as a mean around `0`,** with an exponential density. -/
+theorem integral_comp_add_mul_gaussianReal (B : ℝ → ℝ) (hs : s ≠ 0) (x : ℝ) :
+    ∫ y, B (x + s * y) ∂gaussianReal 0 1 = Real.exp (-((x / s) ^ 2 / 2)) *
+      ∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1 := by
+  rw [← integral_const_mul]
+  calc ∫ y, B (x + s * y) ∂gaussianReal 0 1 = ∫ y, B (s * (y + x / s)) ∂gaussianReal 0 1 := by
+        simp only [mul_add, mul_div_cancel₀ _ hs, add_comm]
+    _ = _ := by
+        rw [integral_gaussianReal_add_const_eq_smul (fun y => B (s * y))]
+        refine integral_congr_ae (.of_forall fun y => ?_)
+        simp only [smul_eq_mul, sub_eq_neg_add, Real.exp_add, mul_assoc]
+
 /-- **The Gaussian mean of an even function around `x`** is a mean around `0` with a density that is
 proportional to `cosh ((x / s) y)`. -/
 theorem integral_comp_add_mul_gaussianReal_of_even (hB : B.Even) (hs : s ≠ 0) (x : ℝ)
@@ -79,21 +96,12 @@ theorem integral_comp_add_mul_gaussianReal_of_even (hB : B.Even) (hs : s ≠ 0) 
     ∫ y, B (x + s * y) ∂gaussianReal 0 1 =
       Real.exp (-((x / s) ^ 2 / 2)) *
         ∫ y, Real.cosh (x / s * y) * B (s * y) ∂gaussianReal 0 1 := by
-  have h1 : ∫ y, B (x + s * y) ∂gaussianReal 0 1 = Real.exp (-((x / s) ^ 2 / 2)) *
-      ∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1 := by
-    rw [← integral_const_mul]
-    calc ∫ y, B (x + s * y) ∂gaussianReal 0 1 = ∫ y, B (s * (y + x / s)) ∂gaussianReal 0 1 := by
-          simp only [mul_add, mul_div_cancel₀ _ hs, add_comm]
-      _ = _ := by
-          rw [integral_gaussianReal_add_const_eq_smul (fun y => B (s * y))]
-          refine integral_congr_ae (.of_forall fun y => ?_)
-          simp only [smul_eq_mul, sub_eq_neg_add, Real.exp_add, mul_assoc]
   have h2 : ∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1 =
       ∫ y, Real.exp (-(x / s) * y) * B (s * y) ∂gaussianReal 0 1 := by
     rw [← integral_neg_gaussianReal]
     refine integral_congr_ae (.of_forall fun y => ?_)
     simp only [mul_neg, hB.eq, neg_mul]
-  rw [h1]
+  rw [integral_comp_add_mul_gaussianReal B hs]
   congr 1
   calc ∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1
       = ((∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1) +
@@ -129,6 +137,95 @@ private theorem integral_tilted_comp_add_mul_eq (hA : A.Even) (hW : W.Even)
   simp only [integral_tilted, smul_eq_mul, exp_add_log_cosh, hdiv]
   rw [h1, h2, mul_div_mul_left _ _ (Real.exp_pos _).ne']
   simp only [mul_assoc]
+
+/-- **The Gaussian mean of an odd function around `x`** is a mean around `0` with a density that is
+proportional to `sinh ((x / s) y)`. -/
+theorem integral_comp_add_mul_gaussianReal_of_odd (hB : B.Odd) (hs : s ≠ 0) (x : ℝ)
+    (hi : ∀ a, Integrable (fun y => Real.exp (a * y) * B (s * y)) (gaussianReal 0 1)) :
+    ∫ y, B (x + s * y) ∂gaussianReal 0 1 =
+      Real.exp (-((x / s) ^ 2 / 2)) *
+        ∫ y, Real.sinh (x / s * y) * B (s * y) ∂gaussianReal 0 1 := by
+  have h2 : ∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1 =
+      -∫ y, Real.exp (-(x / s) * y) * B (s * y) ∂gaussianReal 0 1 := by
+    rw [← integral_neg_gaussianReal, ← integral_neg]
+    refine integral_congr_ae (.of_forall fun y => ?_)
+    simp only [mul_neg, hB.eq, neg_mul]
+  have h3 : ∫ y, Real.sinh (x / s * y) * B (s * y) ∂gaussianReal 0 1 =
+      (∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1 -
+        ∫ y, Real.exp (-(x / s) * y) * B (s * y) ∂gaussianReal 0 1) / 2 := by
+    rw [← integral_sub (hi _) (hi _), ← integral_div]
+    refine integral_congr_ae (.of_forall fun y => ?_)
+    simp only [Real.sinh_eq, neg_mul]
+    ring
+  rw [integral_comp_add_mul_gaussianReal B hs, h3]
+  congr 1
+  linarith
+
+/-- The Gaussian mean around `x > 0` of an odd function that is positive on `(0, ∞)` is positive. -/
+theorem integral_comp_add_mul_gaussianReal_pos_of_odd (hB : B.Odd) (hB0 : ∀ y, 0 < y → 0 < B y)
+    (hs : s ≠ 0) (hx : 0 < x)
+    (hi : ∀ a, Integrable (fun y => Real.exp (a * y) * B (s * y)) (gaussianReal 0 1)) :
+    0 < ∫ y, B (x + s * y) ∂gaussianReal 0 1 := by
+  rw [integral_comp_add_mul_gaussianReal_of_odd hB hs x hi]
+  refine mul_pos (Real.exp_pos _) ?_
+  have hpos (y : ℝ) (hy : y ≠ 0) : 0 < Real.sinh (x / s * y) * B (s * y) := by
+    have hsy : x / s * y = x / s ^ 2 * (s * y) := by field_simp
+    have hc : 0 < x / s ^ 2 := by positivity
+    rcases lt_or_gt_of_ne (mul_ne_zero hs hy) with h | h
+    · refine mul_pos_of_neg_of_neg (Real.sinh_neg_iff.2 (hsy ▸ mul_neg_of_pos_of_neg hc h)) ?_
+      have := hB0 _ (neg_pos.2 h)
+      rw [hB.eq] at this
+      exact neg_pos.1 this
+    · exact mul_pos (Real.sinh_pos_iff.2 (hsy ▸ mul_pos hc h)) (hB0 _ h)
+  have hint : Integrable (fun y => Real.sinh (x / s * y) * B (s * y)) (gaussianReal 0 1) :=
+    (((hi (x / s)).sub (hi (-(x / s)))).div_const 2).congr (.of_forall fun y => by
+      simp only [Pi.sub_apply, Real.sinh_eq, neg_mul]; ring)
+  have hne : ∀ᵐ y ∂gaussianReal 0 1, y ≠ 0 :=
+    have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+    Measure.ae_ne _ 0
+  refine (integral_nonneg_of_ae (hne.mono fun y hy => (hpos y hy).le)).lt_of_ne' fun h => ?_
+  obtain ⟨y, hy, hy0⟩ := (hne.and ((integral_eq_zero_iff_of_nonneg_ae
+    (hne.mono fun y hy => (hpos y hy).le) hint).1 h)).exists
+  exact (hpos y hy).ne' hy0
+
+/-- **Strict monotonicity in the absolute value of the center.** If `A x < A y` for `|x| < |y|`,
+then the mean of `A (x + s G)` is strictly increasing in `|x|`. The proof reflects the smaller
+center at the midpoint of the two centers, so `A` need not be differentiable. -/
+theorem integral_comp_add_mul_gaussianReal_lt_of_abs_lt (hA : A.Even)
+    (hA' : ∀ x y, |x| < |y| → A x < A y) (hs : s ≠ 0)
+    (hi : ∀ x a, Integrable (fun y => Real.exp (a * y) * A (x + s * y)) (gaussianReal 0 1))
+    (h : |x| < |x'|) :
+    ∫ y, A (x + s * y) ∂gaussianReal 0 1 < ∫ y, A (x' + s * y) ∂gaussianReal 0 1 := by
+  have hneg (x : ℝ) : ∫ y, A (-x + s * y) ∂gaussianReal 0 1 =
+      ∫ y, A (x + s * y) ∂gaussianReal 0 1 := by
+    rw [← integral_neg_gaussianReal]
+    exact integral_congr_ae (.of_forall fun y => by
+      simp only [mul_neg, ← neg_add, hA.eq])
+  have habs (x : ℝ) : ∫ y, A (|x| + s * y) ∂gaussianReal 0 1 =
+      ∫ y, A (x + s * y) ∂gaussianReal 0 1 := by
+    rcases abs_choice x with h | h <;> rw [h]
+    exact hneg x
+  rw [← habs x, ← habs x', ← hneg |x|]
+  have hx := abs_nonneg x
+  generalize |x| = a at *
+  generalize |x'| = b at *
+  set c := (a + b) / 2 with hc
+  set d := (b - a) / 2 with hd
+  have hi0 (x : ℝ) : Integrable (fun y => A (x + s * y)) (gaussianReal 0 1) := by
+    simpa using hi x 0
+  have key := integral_comp_add_mul_gaussianReal_pos_of_odd (B := fun w => A (c + w) - A (-c + w))
+    (s := s) (x := d) (fun w => by
+      dsimp only
+      rw [neg_sub, ← hA (c + -w), ← hA (-c + -w)]; ring_nf)
+    (fun w hw => sub_pos.2 (hA' _ _ (by
+      rw [abs_of_pos (a := c + w) (by linarith), abs_lt]; constructor <;> linarith)))
+    hs (by linarith) (fun a => by
+      simpa only [mul_sub, Pi.sub_def] using (hi c a).sub (hi (-c) a))
+  have e1 (y : ℝ) : c + (d + s * y) = b + s * y := by rw [hc, hd]; ring
+  have e2 (y : ℝ) : -c + (d + s * y) = -a + s * y := by rw [hc, hd]; ring
+  simp only [e1, e2] at key
+  rw [integral_sub (hi0 _) (hi0 _)] at key
+  exact sub_pos.1 key
 
 /-- **A tilted Gaussian step preserves the functions that are nondecreasing in the absolute value.**
 Let `W` be even and let `A x ≤ A y` for `|x| ≤ |y|`. Then the mean of `A (x + s G)` under the

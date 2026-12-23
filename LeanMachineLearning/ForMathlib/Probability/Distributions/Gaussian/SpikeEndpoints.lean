@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparableChannelEndpoints
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeGuerra
@@ -50,10 +51,6 @@ section Clamp
 theorem measurable_clamp_coord {ι : Type*} (R : ℝ) (i : ι) :
     Measurable fun x : ι → ℝ => max (-R) (min R (x i)) :=
   measurable_const.max (measurable_const.min (measurable_pi_apply i))
-
-/-- A clamped value lies in `[-R, R]` when `0 ≤ R`. -/
-theorem abs_clamp_le {R : ℝ} (hR : 0 ≤ R) (a : ℝ) : |max (-R) (min R a)| ≤ R := by
-  rw [abs_le]; exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
 
 /-- Clamping fixes the points of `[-R, R]`. -/
 theorem clamp_eq_of_abs_le {R a : ℝ} (h : |a| ≤ R) : max (-R) (min R a) = a := by
@@ -195,7 +192,7 @@ theorem scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ [Nonempty ι]
   set ν : Measure (ι → ℝ) := Measure.pi fun _ : ι => μ with hν
   set v : (ι → ℝ) → ι → ℝ := fun x i => max (-R) (min R (x i)) with hv
   have hvm : ∀ i, Measurable fun x : ι → ℝ => v x i := measurable_clamp_coord R
-  have hvb : ∀ x i, |v x i| ≤ R := fun x i => abs_clamp_le hR0 _
+  have hvb : ∀ x i, |v x i| ≤ R := fun x i => abs_max_neg_min_left_le hR0 _
   have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
   have hv_ae : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k

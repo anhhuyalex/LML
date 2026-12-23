@@ -252,4 +252,12 @@ theorem perceptronParisiValue_eq_iInf_isMonotonePath (hf : Measurable f)
         ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q).toReal :=
   congrArg EReal.toReal (iInf_isMonotonePath_eq hf hO α).symm
 
+/-- The variational value is at most the value of the functional at any monotone path. -/
+theorem perceptronParisiValue_le_add_isingEntropy {f : ℝ → ℝ} (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) {α : ℝ} (hα : 0 ≤ α) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    (perceptronParisiValue f α : EReal) ≤
+      ((α * monotonePathRecursion f 1 p : ℝ) : EReal) + isingEntropy p := by
+  rw [coe_perceptronParisiValue hf hO hα, ← iInf_isMonotonePath_eq hf hO α]
+  exact iInf₂_le p hp
+
 end SpinGlasses
