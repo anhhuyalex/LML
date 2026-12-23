@@ -84,6 +84,41 @@ $\lambda=0$ and $\Omega=I$ one finds $\nu=1/\alpha-1$. \emph{Not formalized:} th
 regression converge to (7.15)--(7.16); the notes obtain it from the replica method and cite random matrix theory.
 \end{remark}
 
+\section{The replica symmetric covariance}\label{sec:inference-lo:replica}
+
+The replica computation of the notes (Section~4) is not rigorous: it continues the number of replicas to non-integer
+values and exchanges limits. Its exact algebraic steps at integer $s$ are the following.
+
+\begin{theorem}[Exercise 2: the bordered replica symmetric matrix]\label{thm:inference-lo:replica-matrix}
+  \lean{Matrix.smul_one_add_vecMulVec_mul_eq_one,
+        Matrix.det_smul_one_add_vecMulVec,
+        Matrix.inv_fromBlocks_replicaSymmetric,
+        Matrix.det_fromBlocks_replicaSymmetric}
+  \leanok
+\losource{Exercise 2 (a)--(b), equations (4.34)--(4.37)}
+Let $J$ be the all-ones $s\times s$ matrix and
+$\Sigma=\begin{pmatrix}\rho&m\mathbf 1^\top\\ m\mathbf 1&(r-q)I+qJ\end{pmatrix}$, with $r\ne q$ and
+$\Delta=\rho(r+(s-1)q)-sm^2$. If $\Delta\ne0$, then
+\[
+\Sigma^{-1}=\begin{pmatrix}(r+(s-1)q)/\Delta&-(m/\Delta)\mathbf 1^\top\\ -(m/\Delta)\mathbf 1&
+(r-q)^{-1}I+\dfrac{m^2-\rho q}{(r-q)\Delta}J\end{pmatrix},
+\]
+and if $\rho\ne0$ and $s\ge1$, then $\det\Sigma=(r-q)^{s-1}\Delta$.
+\end{theorem}
+\begin{proof}
+\leanok
+The inverse is checked by block multiplication. For the determinant take the Schur complement of $\rho$, which is
+$(r-q)I+(q-m^2/\rho)J$, and apply the matrix determinant lemma.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:replica-comparison}
+  \uses{thm:inference-lo:replica-matrix}
+\losource{Section 4}
+\emph{Same statements:} equations (4.35)--(4.37), over any field and any finite set of replicas; $\tilde\rho$ is written
+$(r+(s-1)q)/\Delta$. \emph{Not formalized:} the replica method itself, that is the continuation $s\to0^+$ and the
+exchange of the limits, which the notes do not justify.
+\end{remark}
+
 \section{The Moreau envelope}\label{sec:inference-lo:moreau}
 
 \begin{theorem}[Exercise 5, equation (4.89): derivatives of the Moreau envelope]

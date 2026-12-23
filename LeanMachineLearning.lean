@@ -297,6 +297,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProj
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefPowerSeries
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaMatrix3x3
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaSymmetric
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm

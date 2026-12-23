@@ -36,7 +36,7 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   `alpha nu - lambda = nu/p * sum s_i/(s_i+nu)`, monotonicity, the ridgeless limit, the explicit isotropic solution.
 - **L2. Matrix identities and ridge algebra (8.4, 8.8, B.1-B.3, E.18, E.30, E.41-E.45).** Push-through, the two forms
   of the ridge estimator, the resolvent identities that turn (E.19) into (E.32) and (E.46).
-- **L3. Exercise 2 (4.35-4.37).** Inverse and determinant of the replica-symmetric bordered matrix, over any finite
+- **L3 (done, `ReplicaSymmetric.lean`). Exercise 2 (4.35-4.37).** Inverse and determinant of the replica-symmetric bordered matrix, over any finite
   replica index type.
 - **L4 (done, `MoreauEnvelope.lean`). Exercise 5 (4.89).** Gradient of the Moreau envelope in `x` and derivative in the step, on a Hilbert space,
   on top of `TauCeti.prox`. Model independent: `ForMathlib`.
