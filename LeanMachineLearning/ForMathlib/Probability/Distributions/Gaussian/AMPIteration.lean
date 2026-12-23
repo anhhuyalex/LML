@@ -217,74 +217,91 @@ theorem ampMemHistory_congr {n : ℕ}
     exact ampMemDrive_congr fun l hl => h l (hl.trans hj)
   · simp only [ite_eq_right hj]
 
-/-! ### Iterations without memory -/
+/-! ### Denoisers of one earlier iterate -/
 
-/-- `ampLast g u` is a denoiser of the last iterate as a denoiser of the history: `u` is the
-initial iterate. -/
+omit [Fintype ι] in
+/-- The entry `t` of the history of the coordinate `i`, the initial iterate put in front, is the
+iterate at time `t`. -/
+theorem cons_iterate_apply {h : ℕ → EuclideanSpace ℝ ι} (h0 : h 0 = v) {k : ℕ} (i : ι)
+    (t : Fin (k + 1)) :
+    Fin.cons (α := fun _ => ℝ) (v i) (fun j : Fin k => h (j + 1) i) t = h t i := by
+  induction t using Fin.cases with
+  | zero => rw [Fin.cons_zero, Fin.val_zero, h0]
+  | succ j => rw [Fin.cons_succ, Fin.val_succ]
+
+/-- `ampAt p g u` is a denoiser of the iterate at the time `p k` as a denoiser of the history: `u`
+is the initial iterate. -/
+scoped macro:max "ampAt " p:term:max ppSpace g:term:max ppSpace u:term:max : term =>
+  `(fun (k : ℕ) a (x : Fin k → ℝ) => $g k a (Fin.cons (α := fun _ => ℝ) ($u a) x ($p k)))
+
+/-- `ampAtDeriv p g'` are the partial derivatives of `ampAt p g u`: only the one in the iterate at
+the time `p k` is nonzero. -/
+scoped macro:max "ampAtDeriv " p:term:max ppSpace g':term:max : term =>
+  `(fun (k : ℕ) a (x : Fin k → ℝ) (j : Fin k) =>
+    ite ((j : ℕ) + 1 = (($p k : Fin (k + 1)) : ℕ)) ($g' k a (x j)) 0)
+
+/-- `ampLast g u` is a denoiser of the last iterate as a denoiser of the history. -/
 scoped macro:max "ampLast " g:term:max ppSpace u:term:max : term =>
-  `(fun (k : ℕ) a (x : Fin k → ℝ) => $g k a (Fin.cons (α := fun _ => ℝ) ($u a) x (Fin.last k)))
+  `(ampAt Fin.last $g $u)
 
-/-- `ampLastDeriv g'` are the partial derivatives of `ampLast g u`: only the one in the last
-iterate is nonzero. -/
+/-- `ampLastDeriv g'` are the partial derivatives of `ampLast g u`. -/
 scoped macro:max "ampLastDeriv " g':term:max : term =>
-  `(fun (k : ℕ) a (x : Fin k → ℝ) (j : Fin k) => ite ((j : ℕ) + 1 = k) ($g' k a (x j)) 0)
+  `(ampAtDeriv Fin.last $g')
 
 /-- `ampDrive f k h` is the vector `m k = f k (h)`, the denoiser applied coordinatewise; each
 coordinate `i` has its own denoiser `f k i`. -/
 scoped macro:max "ampDrive " f:term:max ppSpace k:term:max ppSpace h:term:max : term =>
   `(WithLp.toLp 2 fun i => $f $k i ($h i))
 
-/-- `ampField lam f f' A v` is the message passing iteration without memory: `h 0 = v` and
-`h (k+1) = A k m + (√lam / N) ⟪v, m k⟫ v - b k • m (k-1)`, where `m k = f k (h k)`,
-`b k = N⁻¹ ∑ i, f' k i (h k i)`, and `A k m` is the noise part of the matrix applied to `m k`. It
-is the case of `ampMemField` in which the denoisers only see the last iterate. -/
+/-- `ampDelayField p lam f f' A v` is the message passing iteration whose denoiser at time `k`
+reads the single iterate at the time `p k`: `h 0 = v` and
+`h (k+1) = A k m + (√lam / N) ⟪v, m k⟫ v - b k • m (p k - 1)`, where `m k = f k (h (p k))`,
+`b k = N⁻¹ ∑ i, f' k i (h (p k) i)`, and `A k m` is the noise part of the matrix applied to
+`m k`. -/
+scoped macro:max "ampDelayField " p:term:max ppSpace lam:term:max ppSpace f:term:max ppSpace
+    f':term:max ppSpace A:term:max ppSpace v:term:max : term =>
+  `(ampMemField $lam (ampAt $p $f $v) (ampAtDeriv $p $f') $A $v)
+
+/-- `ampField lam f f' A v` is the message passing iteration without memory, in which every
+denoiser reads the last iterate. -/
 scoped macro:max "ampField " lam:term:max ppSpace f:term:max ppSpace f':term:max
     ppSpace A:term:max ppSpace v:term:max : term =>
-  `(ampMemField $lam (ampLast $f $v) (ampLastDeriv $f') $A $v)
+  `(ampDelayField Fin.last $lam $f $f' $A $v)
 
 section Scalar
 
-variable {f f' : ℕ → ι → ℝ → ℝ}
+variable {f f' : ℕ → ι → ℝ → ℝ} {p : ∀ k : ℕ, Fin (k + 1)}
 
 theorem ampField_zero : ampField lam f f' A v 0 = v :=
   ampMemField_zero
 
-/-- The denoised iterates of the iteration without memory. -/
-theorem ampMemDrive_ampLast (k : ℕ) :
-    ampMemDrive (ampLast f v) (ampField lam f f' A v) k =
-      ampDrive f k (ampField lam f f' A v k) := by
-  refine congrArg _ (funext fun i => ?_)
-  cases k with
-  | zero => exact congrArg _ (by rw [ampField_zero]; rfl)
-  | succ k => exact congrArg _ (Fin.cons_last _ _)
+/-- The denoised iterates of the iteration with denoisers of one earlier iterate. -/
+theorem ampMemDrive_ampAt (k : ℕ) :
+    ampMemDrive (ampAt p f v) (ampDelayField p lam f f' A v) k =
+      ampDrive f k (ampDelayField p lam f f' A v (p k)) :=
+  congrArg _ (funext fun i => congrArg _ (cons_iterate_apply ampMemField_zero i (p k)))
 
-/-- `ampHistory lam f f' A v k` is the history of the iteration passed to `A k`. -/
-scoped macro:max "ampHistory " lam:term:max ppSpace f:term:max ppSpace f':term:max
-    ppSpace A:term:max ppSpace v:term:max ppSpace k:term:max : term =>
-  `(fun j => ite (j ≤ $k) (ampDrive $f j (ampField $lam $f $f' $A $v j)) 0)
-
-theorem ampField_succ (k : ℕ) : ampField lam f f' A v (k + 1) =
-    A k (ampHistory lam f f' A v k) +
-      (√lam / Fintype.card ι * ⟪v, ampDrive f k (ampField lam f f' A v k)⟫) • v -
-      if k = 0 then 0
-      else ((Fintype.card ι : ℝ)⁻¹ * ∑ i, f' k i (ampField lam f f' A v k i)) •
-        ampDrive f (k - 1) (ampField lam f f' A v (k - 1)) := by
-  have hh : ampMemHistory lam (ampLast f v) (ampLastDeriv f') A v k =
-      ampHistory lam f f' A v k := by
-    funext j
-    rw [ampMemDrive_ampLast]
-  rw [ampMemField_succ, hh, ampMemDrive_ampLast]
+/-- **One step of the iteration with denoisers of one earlier iterate**: the Onsager term is the
+denoised iterate at the time before the one that is read. -/
+theorem ampDelayField_succ (k : ℕ) : ampDelayField p lam f f' A v (k + 1) =
+    A k (ampMemHistory lam (ampAt p f v) (ampAtDeriv p f') A v k) +
+      (√lam / Fintype.card ι * ⟪v, ampDrive f k (ampDelayField p lam f f' A v (p k))⟫) • v -
+      if (p k : ℕ) = 0 then 0
+      else ((Fintype.card ι : ℝ)⁻¹ * ∑ i, f' k i (ampDelayField p lam f f' A v (p k) i)) •
+        ampDrive f (p k - 1) (ampDelayField p lam f f' A v (p (p k - 1))) := by
+  rw [ampMemField_succ, ampMemDrive_ampAt]
   refine congrArg _ ?_
-  cases k with
-  | zero => simp
-  | succ k =>
-    rw [ite_eq_right k.succ_ne_zero, Nat.add_sub_cancel, sum_eq_single (Fin.last k)]
-    · rw [ampMemDrive_ampLast]
-      simp
-    · intro j _ hj
-      have h : (j : ℕ) ≠ k := fun h => hj (Fin.ext h)
-      simp [h]
-    · simp
+  split_ifs with h0
+  · exact sum_eq_zero fun j _ => by simp [h0]
+  have hj : (p k : ℕ) - 1 < k := by have := (p k).isLt; omega
+  rw [sum_eq_single ⟨p k - 1, hj⟩]
+  · have h1 : (p k : ℕ) - 1 + 1 = p k := by omega
+    rw [ampMemDrive_ampAt]
+    simp only [h1, ↓reduceIte]
+  · intro j _ hjne
+    have h : (j : ℕ) + 1 ≠ p k := fun h => hjne (Fin.ext (by simp; omega))
+    simp [h]
+  · simp
 
 end Scalar
 

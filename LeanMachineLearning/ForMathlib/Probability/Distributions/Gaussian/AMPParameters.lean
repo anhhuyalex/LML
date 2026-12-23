@@ -220,58 +220,61 @@ theorem limit (h : IsAmpMemParameters lam lamSeq f f' g g' B L M) :
 end IsAmpMemParameters
 
 omit [MeasurableSpace S] in
-/-- A denoiser of the last iterate has, as a denoiser of the history, the partial derivatives
-`ampLastDeriv`. -/
-private theorem hasFDerivAt_ampLast {f f' : ℕ → S → ℝ → ℝ} {σ : S → ℝ}
+/-- A denoiser of one earlier iterate has, as a denoiser of the history, the partial derivatives
+`ampAtDeriv`. -/
+private theorem hasFDerivAt_ampAt (p : ∀ k : ℕ, Fin (k + 1)) {f f' : ℕ → S → ℝ → ℝ} {σ : S → ℝ}
     (hf : ∀ k s x, HasDerivAt (f k s) (f' k s x) x) (k : ℕ) (s : S) (x : Fin k → ℝ) :
-    HasFDerivAt (ampLast f σ k s) (∑ a, ampLastDeriv f' k s x a •
+    HasFDerivAt (ampAt p f σ k s) (∑ a, ampAtDeriv p f' k s x a •
       ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) x := by
-  cases k with
+  beta_reduce
+  generalize p k = t
+  induction t using Fin.cases with
   | zero =>
-    rw [Fin.sum_univ_zero]
-    exact hasFDerivAt_const (f 0 s (σ s)) x
-  | succ k =>
-    have h := (hf (k + 1) s (x (Fin.last k))).comp_hasFDerivAt x
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (k + 1) => ℝ) (Fin.last k)).hasFDerivAt
-    beta_reduce
-    rw [Finset.sum_eq_single (Fin.last k)]
-    · rw [ite_eq_left (by simp)]
+    simp only [Fin.cons_zero, Fin.val_zero, Nat.succ_ne_zero, ↓reduceIte, zero_smul,
+      sum_const_zero]
+    exact hasFDerivAt_const (f k s (σ s)) x
+  | succ j =>
+    have h := (hf k s (x j)).comp_hasFDerivAt x
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) j).hasFDerivAt
+    rw [Finset.sum_eq_single j]
+    · rw [ite_eq_left (Fin.val_succ j).symm]
       exact h.congr_of_eventuallyEq (Eventually.of_forall fun y =>
-        congrArg (f (k + 1) s) (Fin.cons_last _ _))
+        congrArg (f k s) (Fin.cons_succ (α := fun _ => ℝ) (σ s) y j))
     · intro a _ ha
-      have : (a : ℕ) + 1 ≠ k + 1 := fun h => ha (Fin.ext (by simpa using h))
+      have : (a : ℕ) + 1 ≠ j.succ := fun h => ha (Fin.ext (by simpa using h))
       rw [ite_eq_right this, zero_smul]
     · exact fun h => (h (mem_univ _)).elim
 
-/-- **Denoisers of the last iterate as denoisers of the history.** The initial iterate is the signal
-`σ s`. -/
+/-- The argument read by a denoiser of one earlier iterate is measurable in the history. -/
+private theorem measurable_cons_apply {k : ℕ} {σ : S → ℝ} (hσ : Measurable σ) (t : Fin (k + 1)) :
+    Measurable fun p : (Fin k → ℝ) × S => Fin.cons (α := fun _ => ℝ) (σ p.2) p.1 t := by
+  induction t using Fin.cases with
+  | zero => exact hσ.comp measurable_snd
+  | succ j =>
+    simp only [Fin.cons_succ]
+    exact (measurable_pi_apply j).comp measurable_fst
+
+/-- **Denoisers of one earlier iterate as denoisers of the history.** The initial iterate is the
+signal `σ s`. -/
 theorem IsAmpParameters.toMem {lam : ℝ} {lamSeq : ℕ → ℝ} {f f' : ℕ → S → ℝ → ℝ}
     {g g' : ℕ → ℕ → S → ℝ → ℝ} {B L M : ℕ → ℝ≥0} (h : IsAmpParameters lam lamSeq f f' g g' B L M)
-    {σ : S → ℝ} (hσ : Measurable σ) :
-    IsAmpMemParameters lam lamSeq (ampLast f σ) (ampLastDeriv f') (fun n => ampLast (g n) σ)
-      (fun n => ampLastDeriv (g' n)) B L M where
+    {σ : S → ℝ} (hσ : Measurable σ) (p : ∀ k : ℕ, Fin (k + 1)) :
+    IsAmpMemParameters lam lamSeq (ampAt p f σ) (ampAtDeriv p f') (fun n => ampAt p (g n) σ)
+      (fun n => ampAtDeriv p (g' n)) B L M where
   lam_tendsto := h.lam_tendsto
-  denoiser_tendsto k := (h.denoiser_tendsto k).comp fun p : (Fin k → ℝ) × S =>
-    (Fin.cons (α := fun _ => ℝ) (σ p.2) p.1 (Fin.last k), p.2)
+  denoiser_tendsto k := (h.denoiser_tendsto k).comp fun q : (Fin k → ℝ) × S =>
+    (Fin.cons (α := fun _ => ℝ) (σ q.2) q.1 (p k), q.2)
   denoiser'_tendsto k j := by
-    by_cases hj : (j : ℕ) + 1 = k
+    by_cases hj : (j : ℕ) + 1 = p k
     · simp only [ite_eq_left hj]
-      exact (h.denoiser'_tendsto k).comp fun p : (Fin k → ℝ) × S => (p.1 j, p.2)
+      exact (h.denoiser'_tendsto k).comp fun q : (Fin k → ℝ) × S => (q.1 j, q.2)
     · simp only [ite_eq_right hj]
       exact Metric.tendstoUniformly_iff.2 fun ε hε =>
         Eventually.of_forall fun _ _ => by rwa [dist_self]
-  measurable n k := by
-    have hm : Measurable fun p : (Fin k → ℝ) × S =>
-        (Fin.cons (α := fun _ => ℝ) (σ p.2) p.1 (Fin.last k), p.2) := by
-      refine Measurable.prodMk ?_ measurable_snd
-      cases k with
-      | zero => exact hσ.comp measurable_snd
-      | succ k =>
-        simp only [Fin.cons_last]
-        exact (measurable_pi_apply (Fin.last k)).comp measurable_fst
-    exact (h.measurable n k).comp hm
+  measurable n k :=
+    (h.measurable n k).comp ((measurable_cons_apply hσ (p k)).prodMk measurable_snd)
   abs_le n k s _ := h.abs_le n k s _
-  hasFDerivAt n := hasFDerivAt_ampLast (h.hasDerivAt n)
+  hasFDerivAt n := hasFDerivAt_ampAt p (h.hasDerivAt n)
   abs_deriv_le n k s x a := by
     split_ifs
     · exact h.abs_deriv_le _ _ _ _

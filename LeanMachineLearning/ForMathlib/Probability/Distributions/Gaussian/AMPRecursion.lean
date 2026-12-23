@@ -16,15 +16,17 @@ public import TauCeti.Probability.Distributions.Gaussian.Affine
 Each coordinate carries side information `s : S` with law `ν` and signal entry `σ s`. With
 denoisers `f k s` of the whole history, the iterate at time `k + 1` behaves like
 `μ_k σ(s) + Z_k`, where `(Z_0, Z_1, …)` is a centered Gaussian family: `μ_k` and the covariances
-`E Z_a Z_b` are `ampMemMean` and `ampMemCov`. For denoisers of the last iterate only, the recursion
-reduces to the scalar one `ampStateEvolution` with covariances `ampCovariance`.
+`E Z_a Z_b` are `ampMemMean` and `ampMemCov`. When the denoiser at time `k` reads only the iterate
+at the time `p k`, the recursion reduces to the scalar one `ampStateEvolutionAt` with covariances
+`ampCovarianceAt`; `ampStateEvolution` and `ampCovariance` are the case `p = Fin.last` of no
+memory.
 
 ## Main results
 
 * `ProbabilityTheory.ampMemMean_eq`, `ProbabilityTheory.ampMemCov_eq`: the recursion with memory.
 * `ProbabilityTheory.posSemidef_ampMemCov`: the covariances form positive semidefinite matrices.
-* `ProbabilityTheory.ampMemMean_ampLast`, `ProbabilityTheory.ampMemCov_ampLast`: without memory
-  it is the scalar recursion.
+* `ProbabilityTheory.ampMemMean_ampAt`, `ProbabilityTheory.ampMemCov_ampAt`: with denoisers of
+  one earlier iterate it is the scalar recursion.
 -/
 
 @[expose] public section
@@ -36,91 +38,109 @@ open scoped RealInnerProductSpace NNReal Matrix
 
 namespace ProbabilityTheory
 
-/-! ### Without memory -/
+/-! ### Denoisers of one earlier iterate -/
 
 section StateEvolution
 
-variable {S : Type*} [MeasurableSpace S] (ν : Measure S) (σ : S → ℝ) (lam : ℝ)
-  (f : ℕ → S → ℝ → ℝ)
+variable (p : ∀ k : ℕ, Fin (k + 1)) {S : Type*} [MeasurableSpace S] (ν : Measure S) (σ : S → ℝ)
+  (lam : ℝ) (f : ℕ → S → ℝ → ℝ)
 
-/-- The state evolution recursion: the pair `(μ_k, τ_k)` such that the `k`-th iterate behaves like
-`μ_k σ(s) + τ_k Z`, where `s ~ ν` is the side information of a coordinate, `σ s` its signal entry
-and `Z` a standard Gaussian. -/
-def ampStateEvolution : ℕ → ℝ × ℝ
+/-- The state evolution recursion when the denoiser at time `k` reads the iterate at time `p k`:
+the pair `(μ_k, τ_k)` such that the `k`-th iterate behaves like `μ_k σ(s) + τ_k Z`, where `s ~ ν`
+is the side information of a coordinate, `σ s` its signal entry and `Z` a standard Gaussian. -/
+def ampStateEvolutionAt : ℕ → ℝ × ℝ
   | 0 => (1, 0)
   | k + 1 =>
-    let c := ampStateEvolution k
-    (√lam * ∫ p, σ p.1 * f k p.1 (c.1 * σ p.1 + c.2 * p.2) ∂(ν.prod (gaussianReal 0 1)),
-      √(∫ p, f k p.1 (c.1 * σ p.1 + c.2 * p.2) ^ 2 ∂(ν.prod (gaussianReal 0 1))))
+    let c := ampStateEvolutionAt (p k)
+    (√lam * ∫ q, σ q.1 * f k q.1 (c.1 * σ q.1 + c.2 * q.2) ∂(ν.prod (gaussianReal 0 1)),
+      √(∫ q, f k q.1 (c.1 * σ q.1 + c.2 * q.2) ^ 2 ∂(ν.prod (gaussianReal 0 1))))
+  termination_by k => k
+  decreasing_by exact (p k).isLt
+
+/-- `ampStateEvolution ν σ lam f` is the state evolution of the iteration without memory. -/
+scoped macro:max "ampStateEvolution " ν:term:max ppSpace σ:term:max ppSpace lam:term:max ppSpace
+    f:term:max : term =>
+  `(ampStateEvolutionAt Fin.last $ν $σ $lam $f)
 
 @[simp]
-theorem ampStateEvolution_zero : ampStateEvolution ν σ lam f 0 = (1, 0) := (rfl)
+theorem ampStateEvolutionAt_zero : ampStateEvolutionAt p ν σ lam f 0 = (1, 0) := by
+  rw [ampStateEvolutionAt]
 
 /-- The recursion for the state evolution. -/
-theorem ampStateEvolution_succ (k : ℕ) :
-    ampStateEvolution ν σ lam f (k + 1) =
-      (√lam * ∫ p, σ p.1 * f k p.1 ((ampStateEvolution ν σ lam f k).1 * σ p.1 +
-          (ampStateEvolution ν σ lam f k).2 * p.2) ∂(ν.prod (gaussianReal 0 1)),
-        √(∫ p, f k p.1 ((ampStateEvolution ν σ lam f k).1 * σ p.1 +
-          (ampStateEvolution ν σ lam f k).2 * p.2) ^ 2 ∂(ν.prod (gaussianReal 0 1)))) := (rfl)
+theorem ampStateEvolutionAt_succ (k : ℕ) :
+    ampStateEvolutionAt p ν σ lam f (k + 1) =
+      (√lam * ∫ q, σ q.1 * f k q.1 ((ampStateEvolutionAt p ν σ lam f (p k)).1 * σ q.1 +
+          (ampStateEvolutionAt p ν σ lam f (p k)).2 * q.2) ∂(ν.prod (gaussianReal 0 1)),
+        √(∫ q, f k q.1 ((ampStateEvolutionAt p ν σ lam f (p k)).1 * σ q.1 +
+          (ampStateEvolutionAt p ν σ lam f (p k)).2 * q.2) ^ 2
+            ∂(ν.prod (gaussianReal 0 1)))) := by
+  rw [ampStateEvolutionAt]
 
-/-- The covariance of the Gaussian parts of the iterates at two times: the iterates at the times
-`s` and `t` behave jointly like `μ_s σ + Z_s` and `μ_t σ + Z_t` with `E Z_s Z_t` equal to this
-number. -/
-def ampCovariance : ℕ → ℕ → ℝ
+/-- The covariance of the Gaussian parts of the iterates at two times when the denoiser at time
+`k` reads the iterate at time `p k`: the iterates at the times `s` and `t` behave jointly like
+`μ_s σ + Z_s` and `μ_t σ + Z_t` with `E Z_s Z_t` equal to this number. -/
+def ampCovarianceAt : ℕ → ℕ → ℝ
   | s + 1, t + 1 =>
-    ∫ q, f s q.1 ((ampStateEvolution ν σ lam f s).1 * σ q.1 + q.2 0) *
-        f t q.1 ((ampStateEvolution ν σ lam f t).1 * σ q.1 + q.2 1)
+    ∫ q, f s q.1 ((ampStateEvolutionAt p ν σ lam f (p s)).1 * σ q.1 + q.2 0) *
+        f t q.1 ((ampStateEvolutionAt p ν σ lam f (p t)).1 * σ q.1 + q.2 1)
       ∂ν.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
-        !![(ampStateEvolution ν σ lam f s).2 ^ 2, ampCovariance s t;
-          ampCovariance s t, (ampStateEvolution ν σ lam f t).2 ^ 2])
+        !![(ampStateEvolutionAt p ν σ lam f (p s)).2 ^ 2, ampCovarianceAt (p s) (p t);
+          ampCovarianceAt (p s) (p t), (ampStateEvolutionAt p ν σ lam f (p t)).2 ^ 2])
   | _, _ => 0
+  termination_by s t => s + t
+  decreasing_by have := (p s).isLt; have := (p t).isLt; omega
+
+/-- `ampCovariance ν σ lam f` are the state evolution covariances of the iteration without
+memory. -/
+scoped macro:max "ampCovariance " ν:term:max ppSpace σ:term:max ppSpace lam:term:max ppSpace
+    f:term:max : term =>
+  `(ampCovarianceAt Fin.last $ν $σ $lam $f)
 
 @[simp]
-theorem ampCovariance_zero_left (t : ℕ) : ampCovariance ν σ lam f 0 t = 0 := by
-  cases t <;> rfl
+theorem ampCovarianceAt_zero_left (t : ℕ) : ampCovarianceAt p ν σ lam f 0 t = 0 := by
+  cases t <;> simp [ampCovarianceAt]
 
 @[simp]
-theorem ampCovariance_zero_right (s : ℕ) : ampCovariance ν σ lam f s 0 = 0 := by
-  cases s <;> rfl
+theorem ampCovarianceAt_zero_right (s : ℕ) : ampCovarianceAt p ν σ lam f s 0 = 0 := by
+  cases s <;> simp [ampCovarianceAt]
 
 /-- The recursion for the state evolution covariances. -/
-theorem ampCovariance_succ_succ (s t : ℕ) :
-    ampCovariance ν σ lam f (s + 1) (t + 1) =
-      ∫ q, f s q.1 ((ampStateEvolution ν σ lam f s).1 * σ q.1 + q.2 0) *
-          f t q.1 ((ampStateEvolution ν σ lam f t).1 * σ q.1 + q.2 1)
+theorem ampCovarianceAt_succ_succ (s t : ℕ) :
+    ampCovarianceAt p ν σ lam f (s + 1) (t + 1) =
+      ∫ q, f s q.1 ((ampStateEvolutionAt p ν σ lam f (p s)).1 * σ q.1 + q.2 0) *
+          f t q.1 ((ampStateEvolutionAt p ν σ lam f (p t)).1 * σ q.1 + q.2 1)
         ∂ν.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
-          !![(ampStateEvolution ν σ lam f s).2 ^ 2, ampCovariance ν σ lam f s t;
-            ampCovariance ν σ lam f s t, (ampStateEvolution ν σ lam f t).2 ^ 2]) := (rfl)
+          !![(ampStateEvolutionAt p ν σ lam f (p s)).2 ^ 2,
+              ampCovarianceAt p ν σ lam f (p s) (p t);
+            ampCovarianceAt p ν σ lam f (p s) (p t),
+              (ampStateEvolutionAt p ν σ lam f (p t)).2 ^ 2]) := by
+  rw [ampCovarianceAt]
 
 /-- The variance of state evolution is the covariance of a time with itself. -/
-theorem ampCovariance_self {σ : S → ℝ} (hσ : Measurable σ) {f : ℕ → S → ℝ → ℝ}
+theorem ampCovarianceAt_self {σ : S → ℝ} (hσ : Measurable σ) {f : ℕ → S → ℝ → ℝ}
     (hf : ∀ k, Measurable (Function.uncurry (f k))) (k : ℕ) :
-    ampCovariance ν σ lam f k k = (ampStateEvolution ν σ lam f k).2 ^ 2 := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    set τ := (ampStateEvolution ν σ lam f k).2 with hτ
-    have hS : !![τ ^ 2, τ ^ 2; τ ^ 2, τ ^ 2] = Matrix.of fun _ _ : Fin 2 => τ ^ 2 := by
-      ext a b
-      fin_cases a <;> fin_cases b <;> rfl
-    have hm : Measurable fun z : ℝ => (WithLp.toLp 2 fun _ : Fin 2 => τ * z) :=
-      (PiLp.continuous_toLp 2 _).measurable.comp (by fun_prop)
-    have h := (Measure.map_prod_map ν (gaussianReal 0 1) measurable_id hm)
-    rw [Measure.map_id] at h
-    have hF : Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
-        f k q.1 ((ampStateEvolution ν σ lam f k).1 * σ q.1 + q.2 0) *
-          f k q.1 ((ampStateEvolution ν σ lam f k).1 * σ q.1 + q.2 1) := by
-      have h (a : Fin 2) : Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
-          f k q.1 ((ampStateEvolution ν σ lam f k).1 * σ q.1 + q.2 a) :=
-        (hf k).comp (measurable_fst.prodMk (by fun_prop :
-          Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
-            (ampStateEvolution ν σ lam f k).1 * σ q.1 + q.2 a))
-      exact (h 0).mul (h 1)
-    rw [ampCovariance_succ_succ, ih, ← hτ, hS, multivariateGaussian_const_sq, h,
-      integral_map (measurable_id.prodMap hm).aemeasurable hF.aestronglyMeasurable,
-      ampStateEvolution_succ, Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]
-    simp [sq, ← hτ]
+    ampCovarianceAt p ν σ lam f k k = (ampStateEvolutionAt p ν σ lam f k).2 ^ 2 := by
+  induction k using Nat.strong_induction_on with
+  | _ n ih =>
+    cases n with
+    | zero => simp
+    | succ k =>
+      set τ := (ampStateEvolutionAt p ν σ lam f (p k)).2 with hτ
+      have hS : !![τ ^ 2, τ ^ 2; τ ^ 2, τ ^ 2] = Matrix.of fun _ _ : Fin 2 => τ ^ 2 := by
+        ext a b
+        fin_cases a <;> fin_cases b <;> rfl
+      set c := (ampStateEvolutionAt p ν σ lam f (p k)).1 with hc
+      have hF : Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
+          f k q.1 (c * σ q.1 + q.2 0) * f k q.1 (c * σ q.1 + q.2 1) := by
+        have h (a : Fin 2) : Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
+            f k q.1 (c * σ q.1 + q.2 a) :=
+          (hf k).comp (measurable_fst.prodMk (by fun_prop :
+            Measurable fun q : S × EuclideanSpace ℝ (Fin 2) => c * σ q.1 + q.2 a))
+        exact (h 0).mul (h 1)
+      rw [ampCovarianceAt_succ_succ, ih _ (p k).isLt, ← hτ, ← hc, hS,
+        integral_prod_multivariateGaussian_const_sq ν τ hF, ampStateEvolutionAt_succ, ← hτ, ← hc,
+        Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]
+      simp [sq]
 
 end StateEvolution
 
@@ -308,28 +328,30 @@ theorem ampMemCov_comm [IsProbabilityMeasure ν] (hσ : Measurable σ)
 
 end Memory
 
-/-! ### The recursion without memory is a special case -/
+/-! ### Denoisers of one earlier iterate as a special case of the memory -/
 
 section Last
 
 variable {S : Type*} [MeasurableSpace S] {ν : Measure S} [IsProbabilityMeasure ν] {σ : S → ℝ}
-  {lam : ℝ} {g : ℕ → S → ℝ → ℝ} {B : ℕ → ℝ≥0} {n : ℕ}
+  {lam : ℝ} {g : ℕ → S → ℝ → ℝ} {B : ℕ → ℝ≥0} {n : ℕ} {p : ∀ k : ℕ, Fin (k + 1)}
 
 local notation "γ[" C ", " k "]" =>
   multivariateGaussian (0 : EuclideanSpace ℝ (Fin k)) (Matrix.of fun a b : Fin k => C a b)
 
-local notation "C[" g "]" => ampMemCov ν σ lam (ampLast g σ)
+local notation "C[" g "]" => ampMemCov ν σ lam (ampAt p g σ)
 
 omit [IsProbabilityMeasure ν] in
-private theorem measurable_ampLast (hgm : ∀ k, Measurable fun p : ℝ × S => g k p.2 p.1)
+private theorem measurable_ampAt (hgm : ∀ k, Measurable fun q : ℝ × S => g k q.2 q.1)
     (hσ : Measurable σ) (k : ℕ) :
-    Measurable fun p : (Fin k → ℝ) × S => ampLast g σ k p.2 p.1 := by
-  cases k with
-  | zero => exact (hgm 0).comp ((hσ.comp measurable_snd).prodMk measurable_snd)
-  | succ k =>
-    simp only [Fin.cons_last]
-    have h : Measurable fun p : (Fin (k + 1) → ℝ) × S => (p.1 (Fin.last k), p.2) := by fun_prop
-    exact (hgm (k + 1)).comp h
+    Measurable fun q : (Fin k → ℝ) × S => ampAt p g σ k q.2 q.1 := by
+  have h : Measurable fun q : (Fin k → ℝ) × S =>
+      Fin.cons (α := fun _ => ℝ) (σ q.2) q.1 (p k) := by
+    induction p k using Fin.cases with
+    | zero => exact hσ.comp measurable_snd
+    | succ j =>
+      simp only [Fin.cons_succ]
+      exact (measurable_pi_apply j).comp measurable_fst
+  exact (hgm k).comp (h.prodMk measurable_snd)
 
 omit [IsProbabilityMeasure ν] in
 /-- Selected coordinates of the Gaussian parts, the part of the initial iterate being zero, have
@@ -337,11 +359,12 @@ the scalar state evolution covariances. -/
 private theorem map_cons_multivariateGaussian {κ : Type*} [Fintype κ] [DecidableEq κ]
     (idx : κ → Fin (n + 1))
     (hC : (Matrix.of fun a b : Fin n => C[g] a b).PosSemidef)
-    (h : ∀ a < n, ∀ b < n, C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1)) :
+    (h : ∀ a < n, ∀ b < n, C[g] a b = ampCovarianceAt p ν σ lam g (a + 1) (b + 1)) :
     (γ[C[g], n]).map (fun z => (WithLp.toLp 2 fun r =>
         (Fin.cons (α := fun _ => ℝ) 0 z.ofLp : Fin (n + 1) → ℝ) (idx r) :
           EuclideanSpace ℝ κ)) =
-      multivariateGaussian 0 (Matrix.of fun r r' => ampCovariance ν σ lam g (idx r) (idx r')) := by
+      multivariateGaussian 0
+        (Matrix.of fun r r' => ampCovarianceAt p ν σ lam g (idx r) (idx r')) := by
   set A : Matrix κ (Fin n) ℝ := Matrix.of fun r j => if j.succ = idx r then 1 else 0 with hA
   have hrow (r : κ) (z : Fin n → ℝ) :
       ∑ j, A r j * z j = (Fin.cons (α := fun _ => ℝ) 0 z : Fin (n + 1) → ℝ) (idx r) := by
@@ -375,44 +398,51 @@ private theorem map_cons_multivariateGaussian {κ : Type*} [Fintype κ] [Decidab
     | succ i => rw [Fin.cons_succ, h i i.isLt j j.isLt, Fin.val_succ, Fin.val_succ]
 
 omit [IsProbabilityMeasure ν] in
-/-- The argument of a denoiser without memory, read from the Gaussian parts. -/
-private theorem ampLast_history (h : ∀ k < n, ampMemMean ν σ lam (ampLast g σ) k =
-      (ampStateEvolution ν σ lam g (k + 1)).1) (s : S) (z : Fin n → ℝ) (a : Fin (n + 1)) :
-    ampLast g σ a s (fun j => ampMemMean ν σ lam (ampLast g σ) j * σ s +
+/-- The argument of a denoiser of one earlier iterate, read from the Gaussian parts. -/
+private theorem ampAt_history (h : ∀ k < n, ampMemMean ν σ lam (ampAt p g σ) k =
+      (ampStateEvolutionAt p ν σ lam g (k + 1)).1) (s : S) (z : Fin n → ℝ) (a : Fin (n + 1)) :
+    ampAt p g σ a s (fun j => ampMemMean ν σ lam (ampAt p g σ) j * σ s +
         z (Fin.castLE (Nat.lt_succ_iff.1 a.isLt) j)) =
-      g a s ((ampStateEvolution ν σ lam g a).1 * σ s +
-        (Fin.cons (α := fun _ => ℝ) 0 z : Fin (n + 1) → ℝ) a) := by
-  induction a using Fin.cases with
+      g a s ((ampStateEvolutionAt p ν σ lam g (p a)).1 * σ s +
+        (Fin.cons (α := fun _ => ℝ) 0 z : Fin (n + 1) → ℝ) (Fin.castLE a.isLt (p a))) := by
+  beta_reduce
+  refine congrArg (g _ s) ?_
+  have ha : (a : ℕ) ≤ n := Nat.lt_succ_iff.1 a.isLt
+  generalize p a = t
+  induction t using Fin.cases with
   | zero => simp
   | succ i =>
-    refine congrArg (g _ s) ((Fin.cons_last (α := fun _ => ℝ) (σ s) _).trans ?_)
-    rw [Fin.cons_succ]
-    exact congrArg₂ (fun m w => m * σ s + w) (h i i.isLt) rfl
+    have h0 : Fin.castLE a.isLt i.succ = (Fin.castLE ha i).succ := rfl
+    rw [h0, Fin.cons_succ, Fin.cons_succ, Fin.val_succ,
+      h i (i.isLt.trans_le ha)]
 
-private theorem ampMemMean_ampLast_step (hσ : Measurable σ)
+private theorem ampMemMean_ampAt_step (hσ : Measurable σ)
     (hgm : ∀ k, Measurable fun p : ℝ × S => g k p.2 p.1)
     (hPSD : (Matrix.of fun a b : Fin n => C[g] a b).PosSemidef)
-    (hm : ∀ k < n, ampMemMean ν σ lam (ampLast g σ) k = (ampStateEvolution ν σ lam g (k + 1)).1)
-    (hc : ∀ a < n, ∀ b < n, C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1)) :
-    ampMemMean ν σ lam (ampLast g σ) n = (ampStateEvolution ν σ lam g (n + 1)).1 := by
-  set c := (ampStateEvolution ν σ lam g n).1 with hc1
-  set τ := (ampStateEvolution ν σ lam g n).2 with hτ
+    (hm : ∀ k < n, ampMemMean ν σ lam (ampAt p g σ) k =
+      (ampStateEvolutionAt p ν σ lam g (k + 1)).1)
+    (hc : ∀ a < n, ∀ b < n, C[g] a b = ampCovarianceAt p ν σ lam g (a + 1) (b + 1)) :
+    ampMemMean ν σ lam (ampAt p g σ) n = (ampStateEvolutionAt p ν σ lam g (n + 1)).1 := by
+  set c := (ampStateEvolutionAt p ν σ lam g (p n)).1 with hc1
+  set τ := (ampStateEvolutionAt p ν σ lam g (p n)).2 with hτ
   set T := fun z : EuclideanSpace ℝ (Fin n) => (WithLp.toLp 2 fun _ : Fin 1 =>
-    (Fin.cons (α := fun _ => ℝ) 0 z.ofLp : Fin (n + 1) → ℝ) (Fin.last n) :
+    (Fin.cons (α := fun _ => ℝ) 0 z.ofLp : Fin (n + 1) → ℝ)
+      (Fin.castLE (Nat.lt_succ_self n) (p n)) :
       EuclideanSpace ℝ (Fin 1)) with hT
   set U := fun z : ℝ => (WithLp.toLp 2 fun _ : Fin 1 => τ * z : EuclideanSpace ℝ (Fin 1)) with hU
   have hTm : Measurable T := (PiLp.continuous_toLp 2 _).measurable.comp
     (Measurable.of_eval fun _ => by
-      induction Fin.last n using Fin.cases with
+      induction Fin.castLE (Nat.lt_succ_self n) (p n) using Fin.cases with
       | zero => exact measurable_const
       | succ i => exact (PiLp.continuous_apply 2 _ i).measurable)
   have hUm : Measurable U := (PiLp.continuous_toLp 2 _).measurable.comp (by fun_prop)
   have hlaw : (γ[C[g], n]).map T = (gaussianReal 0 1).map U := by
-    rw [hT, map_cons_multivariateGaussian (fun _ => Fin.last n) hPSD hc, hU,
+    rw [hT, map_cons_multivariateGaussian (fun _ => Fin.castLE (Nat.lt_succ_self n) (p n)) hPSD hc,
+      hU,
       ← multivariateGaussian_const_sq (A := Fin 1) τ]
     congr 1
     ext r r'
-    rw [Matrix.of_apply, Matrix.of_apply, Fin.val_last, ampCovariance_self ν lam hσ
+    rw [Matrix.of_apply, Matrix.of_apply, Fin.val_castLE, ampCovarianceAt_self p ν lam hσ
       fun k => (hgm k).comp measurable_swap]
   set F := fun q : S × EuclideanSpace ℝ (Fin 1) => σ q.1 * g n q.1 (c * σ q.1 + q.2 0) with hF
   have hFm : Measurable F := (hσ.comp measurable_fst).mul ((hgm n).comp
@@ -421,7 +451,7 @@ private theorem ampMemMean_ampLast_step (hσ : Measurable σ)
   have h1 := (MeasurePreserving.id ν).prod (⟨hTm, hlaw⟩ : MeasurePreserving T _ _)
   have h2 := (MeasurePreserving.id ν).prod
     (⟨hUm, rfl⟩ : MeasurePreserving U (gaussianReal 0 1) _)
-  rw [ampMemMean_eq, ampStateEvolution_succ, ← hc1, ← hτ]
+  rw [ampMemMean_eq, ampStateEvolutionAt_succ, ← hc1, ← hτ]
   refine congrArg (√lam * ·) ?_
   have h3 : ∫ q, F q ∂ν.prod ((gaussianReal 0 1).map U) =
       ∫ p, F (p.1, T p.2) ∂ν.prod (γ[C[g], n]) := by
@@ -434,45 +464,52 @@ private theorem ampMemMean_ampLast_step (hσ : Measurable σ)
     rfl
   refine Eq.trans ?_ (h3.symm.trans h4)
   refine integral_congr_ae (ae_of_all _ fun p => ?_)
-  exact congrArg (σ p.1 * ·) (ampLast_history hm p.1 p.2 (Fin.last n))
+  exact congrArg (σ p.1 * ·) (ampAt_history hm p.1 p.2 (Fin.last n))
 
-private theorem ampMemCov_ampLast_step (hσ : Measurable σ)
+private theorem ampMemCov_ampAt_step (hσ : Measurable σ)
     (hgm : ∀ k, Measurable fun p : ℝ × S => g k p.2 p.1) (hB : ∀ k s x, |g k s x| ≤ B k)
-    (hm : ∀ k < n, ampMemMean ν σ lam (ampLast g σ) k = (ampStateEvolution ν σ lam g (k + 1)).1)
-    (hc : ∀ a < n, ∀ b < n, C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1))
-    (a b : Fin (n + 1)) : C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1) := by
-  have hPSD := posSemidef_ampMemCov (ν := ν) (lam := lam) (f := ampLast g σ) hσ
-    (measurable_ampLast hgm hσ) (B := B) fun _ _ _ => hB _ _ _
+    (hm : ∀ k < n, ampMemMean ν σ lam (ampAt p g σ) k =
+      (ampStateEvolutionAt p ν σ lam g (k + 1)).1)
+    (hc : ∀ a < n, ∀ b < n, C[g] a b = ampCovarianceAt p ν σ lam g (a + 1) (b + 1))
+    (a b : Fin (n + 1)) : C[g] a b = ampCovarianceAt p ν σ lam g (a + 1) (b + 1) := by
+  have hPSD := posSemidef_ampMemCov (ν := ν) (lam := lam) (f := ampAt p g σ) hσ
+    (measurable_ampAt hgm hσ) (B := B) fun _ _ _ => hB _ _ _
   have ha : (a : ℕ) ≤ n := Nat.lt_succ_iff.1 a.isLt
   have hb : (b : ℕ) ≤ n := Nat.lt_succ_iff.1 b.isLt
-  have hsymm : ampCovariance ν σ lam g b a = ampCovariance ν σ lam g a b := by
-    induction a using Fin.cases with
+  have hsymm : ∀ x ≤ n, ∀ y ≤ n,
+      ampCovarianceAt p ν σ lam g y x = ampCovarianceAt p ν σ lam g x y := by
+    intro x hx y hy
+    cases x with
     | zero => simp
     | succ i =>
-      induction b using Fin.cases with
-      | zero => simp
-      | succ j =>
-        rw [Fin.val_succ, Fin.val_succ, ← hc j j.isLt i i.isLt, ← hc i i.isLt j j.isLt]
-        simpa using ((hPSD n).isHermitian.apply i j)
+      obtain _ | j := y
+      · simp
+      rw [← hc j hy i hx, ← hc i hx j hy]
+      simpa using ((hPSD n).isHermitian.apply ⟨i, hx⟩ ⟨j, hy⟩)
+  have hpa : ((p a : Fin (a + 1)) : ℕ) ≤ n := (Nat.lt_succ_iff.1 (p a).isLt).trans ha
+  have hpb : ((p b : Fin (b + 1)) : ℕ) ≤ n := (Nat.lt_succ_iff.1 (p b).isLt).trans hb
   set T := fun z : EuclideanSpace ℝ (Fin n) => (WithLp.toLp 2 fun r : Fin 2 =>
-    (Fin.cons (α := fun _ => ℝ) 0 z.ofLp : Fin (n + 1) → ℝ) (![a, b] r) :
+    (Fin.cons (α := fun _ => ℝ) 0 z.ofLp : Fin (n + 1) → ℝ)
+      (![Fin.castLE a.isLt (p a), Fin.castLE b.isLt (p b)] r) :
       EuclideanSpace ℝ (Fin 2)) with hT
   have hTm : Measurable T := (PiLp.continuous_toLp 2 _).measurable.comp
     (Measurable.of_eval fun r => by
-      induction ![a, b] r using Fin.cases with
+      induction ![Fin.castLE a.isLt (p a), Fin.castLE b.isLt (p b)] r using Fin.cases with
       | zero => exact measurable_const
       | succ i => exact (PiLp.continuous_apply 2 _ i).measurable)
   have hlaw : (γ[C[g], n]).map T = multivariateGaussian 0
-      !![(ampStateEvolution ν σ lam g a).2 ^ 2, ampCovariance ν σ lam g a b;
-        ampCovariance ν σ lam g a b, (ampStateEvolution ν σ lam g b).2 ^ 2] := by
-    rw [hT, map_cons_multivariateGaussian ![a, b] (hPSD n) hc]
-    have hself := ampCovariance_self ν lam hσ (f := g) fun k => (hgm k).comp measurable_swap
+      !![(ampStateEvolutionAt p ν σ lam g (p a)).2 ^ 2, ampCovarianceAt p ν σ lam g (p a) (p b);
+        ampCovarianceAt p ν σ lam g (p a) (p b),
+          (ampStateEvolutionAt p ν σ lam g (p b)).2 ^ 2] := by
+    rw [hT, map_cons_multivariateGaussian ![Fin.castLE a.isLt (p a), Fin.castLE b.isLt (p b)]
+      (hPSD n) hc]
+    have hself := ampCovarianceAt_self p ν lam hσ (f := g) fun k => (hgm k).comp measurable_swap
     congr 1
     ext r r'
-    fin_cases r <;> fin_cases r' <;> simp [hself, hsymm]
+    fin_cases r <;> fin_cases r' <;> simp [hself, hsymm _ hpa _ hpb]
   set F := fun q : S × EuclideanSpace ℝ (Fin 2) =>
-    g a q.1 ((ampStateEvolution ν σ lam g a).1 * σ q.1 + q.2 0) *
-      g b q.1 ((ampStateEvolution ν σ lam g b).1 * σ q.1 + q.2 1) with hF
+    g a q.1 ((ampStateEvolutionAt p ν σ lam g (p a)).1 * σ q.1 + q.2 0) *
+      g b q.1 ((ampStateEvolutionAt p ν σ lam g (p b)).1 * σ q.1 + q.2 1) with hF
   have hFm : Measurable F := by
     have h (k : ℕ) (c : ℝ) (r : Fin 2) : Measurable fun q : S × EuclideanSpace ℝ (Fin 2) =>
         g k q.1 (c * σ q.1 + q.2 r) :=
@@ -480,58 +517,59 @@ private theorem ampMemCov_ampLast_step (hσ : Measurable σ)
         c * σ q.1 + q.2 r).prodMk measurable_fst)
     exact (h _ _ 0).mul (h _ _ 1)
   have h1 := (MeasurePreserving.id ν).prod (⟨hTm, hlaw⟩ : MeasurePreserving T _ _)
-  rw [ampMemCov_eq_integral_castLE (f := ampLast g σ) hσ (measurable_ampLast hgm hσ) (B := B)
-      (fun _ _ _ => hB _ _ _) ha hb, ampCovariance_succ_succ, ← hlaw, hlaw, ← h1.map_eq,
+  rw [ampMemCov_eq_integral_castLE (f := ampAt p g σ) hσ (measurable_ampAt hgm hσ) (B := B)
+      (fun _ _ _ => hB _ _ _) ha hb, ampCovarianceAt_succ_succ, ← hlaw, hlaw, ← h1.map_eq,
     integral_map h1.measurable.aemeasurable hFm.aestronglyMeasurable]
   refine integral_congr_ae (ae_of_all _ fun p => ?_)
-  exact congrArg₂ (· * ·) (ampLast_history hm p.1 p.2 a) (ampLast_history hm p.1 p.2 b)
+  exact congrArg₂ (· * ·) (ampAt_history hm p.1 p.2 a) (ampAt_history hm p.1 p.2 b)
 
-private theorem ampMem_ampLast (hσ : Measurable σ)
+private theorem ampMem_ampAt (hσ : Measurable σ)
     (hgm : ∀ k, Measurable fun p : ℝ × S => g k p.2 p.1) (hB : ∀ k s x, |g k s x| ≤ B k)
     (n : ℕ) :
-    (∀ k < n, ampMemMean ν σ lam (ampLast g σ) k = (ampStateEvolution ν σ lam g (k + 1)).1) ∧
-      ∀ a < n, ∀ b < n, C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1) := by
+    (∀ k < n, ampMemMean ν σ lam (ampAt p g σ) k = (ampStateEvolutionAt p ν σ lam g (k + 1)).1) ∧
+      ∀ a < n, ∀ b < n, C[g] a b = ampCovarianceAt p ν σ lam g (a + 1) (b + 1) := by
   induction n with
   | zero => exact ⟨fun k hk => absurd hk (Nat.not_lt_zero k),
       fun a ha => absurd ha (Nat.not_lt_zero a)⟩
   | succ n ih =>
     obtain ⟨hm, hc⟩ := ih
-    have hPSD := posSemidef_ampMemCov (ν := ν) (lam := lam) (f := ampLast g σ) hσ
-      (measurable_ampLast hgm hσ) (B := B) (fun _ _ _ => hB _ _ _) n
+    have hPSD := posSemidef_ampMemCov (ν := ν) (lam := lam) (f := ampAt p g σ) hσ
+      (measurable_ampAt hgm hσ) (B := B) (fun _ _ _ => hB _ _ _) n
     refine ⟨fun k hk => ?_, fun a ha b hb =>
-      ampMemCov_ampLast_step hσ hgm hB hm hc ⟨a, ha⟩ ⟨b, hb⟩⟩
+      ampMemCov_ampAt_step hσ hgm hB hm hc ⟨a, ha⟩ ⟨b, hb⟩⟩
     rcases Nat.lt_succ_iff_lt_or_eq.1 hk with h | rfl
-    exacts [hm k h, ampMemMean_ampLast_step hσ hgm hPSD hm hc]
+    exacts [hm k h, ampMemMean_ampAt_step hσ hgm hPSD hm hc]
 
-/-- Without memory, the means are those of the scalar state evolution. -/
-theorem ampMemMean_ampLast (hσ : Measurable σ)
+/-- With denoisers of one earlier iterate, the means are those of the scalar state evolution. -/
+theorem ampMemMean_ampAt (hσ : Measurable σ)
     (hgm : ∀ k, Measurable fun p : ℝ × S => g k p.2 p.1) (hB : ∀ k s x, |g k s x| ≤ B k)
-    (k : ℕ) : ampMemMean ν σ lam (ampLast g σ) k = (ampStateEvolution ν σ lam g (k + 1)).1 :=
-  (ampMem_ampLast hσ hgm hB (k + 1)).1 k k.lt_succ_self
+    (k : ℕ) : ampMemMean ν σ lam (ampAt p g σ) k = (ampStateEvolutionAt p ν σ lam g (k + 1)).1 :=
+  (ampMem_ampAt hσ hgm hB (k + 1)).1 k k.lt_succ_self
 
-/-- Without memory, the covariances are those of the scalar state evolution. -/
-theorem ampMemCov_ampLast (hσ : Measurable σ)
+/-- With denoisers of one earlier iterate, the covariances are those of the scalar state
+evolution. -/
+theorem ampMemCov_ampAt (hσ : Measurable σ)
     (hgm : ∀ k, Measurable fun p : ℝ × S => g k p.2 p.1) (hB : ∀ k s x, |g k s x| ≤ B k)
-    (a b : ℕ) : C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1) :=
-  (ampMem_ampLast hσ hgm hB (max a b + 1)).2 a (Nat.lt_succ_of_le (le_max_left a b)) b
+    (a b : ℕ) : C[g] a b = ampCovarianceAt p ν σ lam g (a + 1) (b + 1) :=
+  (ampMem_ampAt hσ hgm hB (max a b + 1)).2 a (Nat.lt_succ_of_le (le_max_left a b)) b
     (Nat.lt_succ_of_le (le_max_right a b))
 
-/-- **Gaussian limits of functions of the iterates without memory**: the history consisting of the
-signal and the Gaussian parts with memory, read at the times `idx a`, has the law of the scalar
-state evolution. -/
-theorem integral_prod_ampMemCov_ampLast (hσ : Measurable σ)
+/-- **Gaussian limits of functions of the iterates with denoisers of one earlier iterate**: the
+history consisting of the signal and the Gaussian parts with memory, read at the times `idx a`, has
+the law of the scalar state evolution. -/
+theorem integral_prod_ampMemCov_ampAt (hσ : Measurable σ)
     (hgm : ∀ k, Measurable fun p : ℝ × S => g k p.2 p.1) (hB : ∀ k s x, |g k s x| ≤ B k)
     {A : Type*} [Fintype A] [DecidableEq A] (idx : A → Fin (n + 1)) {ψ : (A → ℝ) × S → ℝ}
     (hψm : Measurable ψ) :
     ∫ q, ψ (fun a => Fin.cons (α := fun _ => ℝ) (σ q.1)
-          (fun j : Fin n => ampMemMean ν σ lam (ampLast g σ) j * σ q.1 + q.2 j) (idx a), q.1)
+          (fun j : Fin n => ampMemMean ν σ lam (ampAt p g σ) j * σ q.1 + q.2 j) (idx a), q.1)
         ∂ν.prod (multivariateGaussian 0
-          (Matrix.of fun a b : Fin n => ampMemCov ν σ lam (ampLast g σ) a b)) =
-      ∫ q, ψ (fun a => (ampStateEvolution ν σ lam g (idx a)).1 * σ q.1 + q.2 a, q.1)
+          (Matrix.of fun a b : Fin n => ampMemCov ν σ lam (ampAt p g σ) a b)) =
+      ∫ q, ψ (fun a => (ampStateEvolutionAt p ν σ lam g (idx a)).1 * σ q.1 + q.2 a, q.1)
         ∂ν.prod (multivariateGaussian 0
-          (Matrix.of fun a a' => ampCovariance ν σ lam g (idx a) (idx a'))) := by
-  have hPSD := posSemidef_ampMemCov (ν := ν) (lam := lam) (f := ampLast g σ) hσ
-    (measurable_ampLast hgm hσ) (B := B) (fun _ _ _ => hB _ _ _) n
+          (Matrix.of fun a a' => ampCovarianceAt p ν σ lam g (idx a) (idx a'))) := by
+  have hPSD := posSemidef_ampMemCov (ν := ν) (lam := lam) (f := ampAt p g σ) hσ
+    (measurable_ampAt hgm hσ) (B := B) (fun _ _ _ => hB _ _ _) n
   set T := fun z : EuclideanSpace ℝ (Fin n) => (WithLp.toLp 2 fun a =>
     (Fin.cons (α := fun _ => ℝ) 0 z.ofLp : Fin (n + 1) → ℝ) (idx a) : EuclideanSpace ℝ A) with hT
   have hTm : Measurable T := (PiLp.continuous_toLp 2 _).measurable.comp
@@ -540,19 +578,19 @@ theorem integral_prod_ampMemCov_ampLast (hσ : Measurable σ)
       | zero => exact measurable_const
       | succ i => exact (PiLp.continuous_apply 2 _ i).measurable)
   have h1 := (MeasurePreserving.id ν).prod (⟨hTm, map_cons_multivariateGaussian idx hPSD
-    fun a _ b _ => ampMemCov_ampLast hσ hgm hB a b⟩ : MeasurePreserving T _ _)
+    fun a _ b _ => ampMemCov_ampAt hσ hgm hB a b⟩ : MeasurePreserving T _ _)
   have hF : Measurable fun q : S × EuclideanSpace ℝ A =>
-      ψ (fun a => (ampStateEvolution ν σ lam g (idx a)).1 * σ q.1 + q.2 a, q.1) :=
+      ψ (fun a => (ampStateEvolutionAt p ν σ lam g (idx a)).1 * σ q.1 + q.2 a, q.1) :=
     hψm.comp (by fun_prop)
   rw [← h1.map_eq, integral_map h1.measurable.aemeasurable hF.aestronglyMeasurable]
   refine integral_congr_ae (ae_of_all _ fun q => congrArg ψ (Prod.ext (funext fun a => ?_) rfl))
   change Fin.cons (α := fun _ => ℝ) (σ q.1) (fun j : Fin n => _ * σ q.1 + q.2 j) (idx a) =
-    (ampStateEvolution ν σ lam g (idx a)).1 * σ q.1 +
+    (ampStateEvolutionAt p ν σ lam g (idx a)).1 * σ q.1 +
       Fin.cons (α := fun _ => ℝ) 0 q.2.ofLp (idx a)
   induction idx a using Fin.cases with
   | zero => simp
   | succ i =>
-    rw [Fin.cons_succ, Fin.cons_succ, Fin.val_succ, ampMemMean_ampLast hσ hgm hB]
+    rw [Fin.cons_succ, Fin.cons_succ, Fin.val_succ, ampMemMean_ampAt hσ hgm hB]
 
 end Last
 

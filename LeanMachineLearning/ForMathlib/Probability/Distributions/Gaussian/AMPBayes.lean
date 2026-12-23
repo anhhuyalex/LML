@@ -130,7 +130,7 @@ theorem ampStateEvolution_ampBayesDenoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hl
       simp
     have hf (x : ℝ) : ampBayesDenoiser μ lam 0 x = ∫ x, x ∂μ := by
       simp only [ampBayesDenoiser_def, Function.iterate_zero, id_eq, mul_zero, ↓reduceIte, hη]
-    rw [ampStateEvolution_succ, zero_add, Function.iterate_one, mul_zero, hq]
+    rw [ampStateEvolutionAt_succ, Fin.val_last, zero_add, Function.iterate_one, mul_zero, hq]
     simp [hf, integral_fun_fst (fun x : ℝ => x), integral_mul_const, sq]
   | succ k ih =>
     set m := (fun m => scalarChannelOverlap μ (lam * m))^[k + 1] 0 with hm
@@ -141,7 +141,7 @@ theorem ampStateEvolution_ampBayesDenoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hl
         scalarChannelOverlap μ s := Function.iterate_succ_apply' _ _ _
     have hf (p : ℝ × ℝ) : ampBayesDenoiser μ lam (k + 1) (√lam * m * p.1 + √m * p.2) =
         postMean[μ, s, (√s * p.1 + p.2)] := ampBayesDenoiser_succ_apply hlam hm0 p
-    rw [ampStateEvolution_succ, ih, hnext]
+    rw [ampStateEvolutionAt_succ, Fin.val_last, ih, hnext]
     simp only [id_eq, hf]
     rw [integral_mul_scalarChannelPosteriorMean_eq_overlap hμ hs0, ← scalarChannelOverlap_def]
 

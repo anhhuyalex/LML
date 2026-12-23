@@ -27,8 +27,8 @@ last iterate give the scalar state evolution.
 
 * `ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction`: state evolution for denoisers of
   the whole history.
-* `ProbabilityTheory.tendsto_measureReal_ampField_goeAction_joint`: joint state evolution at
-  finitely many times for denoisers of the last iterate.
+* `ProbabilityTheory.tendsto_measureReal_ampDelayField_goeAction_joint`: joint state evolution at
+  finitely many times when each denoiser reads one earlier iterate.
 * `ProbabilityTheory.tendsto_measureReal_ampField_goeAction`: state evolution at one time.
 
 ## References
@@ -495,16 +495,6 @@ end Random
 
 /-! ### Denoisers of the last iterate -/
 
-/-- The history of the iteration without memory, the initial iterate put in front. -/
-private theorem cons_ampField {ι : Type*} [Fintype ι] {lam : ℝ} {f f' : ℕ → ι → ℝ → ℝ}
-    {A : ℕ → (ℕ → EuclideanSpace ℝ ι) → EuclideanSpace ℝ ι} {v : EuclideanSpace ℝ ι} {K : ℕ}
-    (i : ι) (t : Fin (K + 1)) :
-    Fin.cons (α := fun _ => ℝ) (v i) (fun j : Fin K => ampField lam f f' A v (j + 1) i) t =
-      ampField lam f f' A v t i := by
-  induction t using Fin.cases with
-  | zero => rw [Fin.cons_zero, Fin.val_zero, ampField_zero]
-  | succ j => rw [Fin.cons_succ, Fin.val_succ]
-
 section Scalar
 
 variable {J S : Type*} [Fintype J] [DecidableEq J] [Nonempty J] [MeasurableSpace S]
@@ -516,11 +506,13 @@ variable {J S : Type*} [Fintype J] [DecidableEq J] [Nonempty J] [MeasurableSpace
 local notation "ν̄" => ∑ j, c j • ν j
 
 /-- **Joint state evolution** for approximate message passing with the spiked Gaussian matrix and
-side information: the empirical average of a test function of the iterates at finitely many times
-`τ a` and of the side information converges in probability to its expectation under
+side information, when the denoiser at time `k` reads the iterate at time `d k` (`d = Fin.last` is
+the iteration without memory): the empirical average of a test function of the iterates at finitely
+many times `τ a` and of the side information converges in probability to its expectation under
 `μ_{τ a} σ(s) + Z_a`, where `s` is drawn from the mixture of the block laws and `Z` is a centered
 Gaussian vector with the state evolution covariances. -/
-theorem tendsto_measureReal_ampField_goeAction_joint (hσ : Measurable σ)
+theorem tendsto_measureReal_ampDelayField_goeAction_joint (d : ∀ k : ℕ, Fin (k + 1))
+    (hσ : Measurable σ)
     (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R)
     (hcard : ∀ j, Tendsto (fun n => Fintype.card {i // b n i = j}) atTop atTop)
     (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
@@ -531,15 +523,15 @@ theorem tendsto_measureReal_ampField_goeAction_joint (hσ : Measurable σ)
     Tendsto (fun n : ℕ => ((Measure.pi fun i => ν (b n i)).prod
         (stdGaussian (EuclideanSpace ℝ (ι n × ι n)))).real
           {p | ε ≤ |(Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a =>
-              ampField (lamSeq n) (fun k i => g n k (p.1 i)) (fun k i => g' n k (p.1 i))
+              ampDelayField d (lamSeq n) (fun k i => g n k (p.1 i)) (fun k i => g' n k (p.1 i))
                 (goeAction p.2) (WithLp.toLp 2 fun i => σ (p.1 i)) (τ a) i, p.1 i) -
-            ∫ q, ψ (fun a => (ampStateEvolution (ν̄) σ lam f (τ a)).1 * σ q.1 + q.2 a, q.1)
+            ∫ q, ψ (fun a => (ampStateEvolutionAt d (ν̄) σ lam f (τ a)).1 * σ q.1 + q.2 a, q.1)
               ∂(ν̄).prod (multivariateGaussian 0 (Matrix.of fun a a' =>
-                ampCovariance (ν̄) σ lam f (τ a) (τ a')))|}) atTop (𝓝 0) := by
+                ampCovarianceAt d (ν̄) σ lam f (τ a) (τ a')))|}) atTop (𝓝 0) := by
   set K := univ.sup τ
   have hτ (a) : τ a < K + 1 := Nat.lt_succ_of_le (le_sup (mem_univ a))
   have := isProbabilityMeasure_mixture (ν := ν) hcard hc
-  have hm := hp.toMem hσ
+  have hm := hp.toMem hσ d
   have hfm (k) : Measurable fun p : ℝ × S => f k p.2 p.1 :=
     measurable_of_tendsto_metrizable (fun n => hp.measurable n k)
       (tendsto_pi_nhds.2 fun p => (hp.denoiser_tendsto k).tendsto_at p)
@@ -565,15 +557,15 @@ theorem tendsto_measureReal_ampField_goeAction_joint (hσ : Measurable σ)
     | succ j => simpa only [Fin.cons_succ] using dist_le_pi_dist t t' j
   have h := tendsto_measureReal_ampMemField_goeAction (ν := ν) (b := b) (c := c) hσ hR hcard hc hm
     (ψ := Φ) hΦm (fun _ => hψC _) hΦL hε
-  have hE := integral_prod_ampMemCov_ampLast (ν := ν̄) (lam := lam) (g := f) (n := K) hσ hfm hB
-    (fun a => ⟨τ a, hτ a⟩) hψm
+  have hE := integral_prod_ampMemCov_ampAt (p := d) (ν := ν̄) (lam := lam) (g := f) (n := K)
+    hσ hfm hB (fun a => ⟨τ a, hτ a⟩) hψm
   refine h.congr fun n => congrArg _ (Set.ext fun p => ?_)
   rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← hE]
   refine iff_of_eq (congrArg (fun y => ε ≤ |(Fintype.card (ι n) : ℝ)⁻¹ * y - _|)
     (sum_congr rfl fun i _ => congrArg ψ (Prod.ext (funext fun a => ?_) rfl)))
-  exact cons_ampField (lam := lamSeq n) (f := fun k i => g n k (p.1 i))
-    (f' := fun k i => g' n k (p.1 i)) (A := goeAction p.2) (v := WithLp.toLp 2 fun i => σ (p.1 i))
-    i ⟨τ a, hτ a⟩
+  exact cons_iterate_apply (h := ampDelayField d (lamSeq n) (fun k i => g n k (p.1 i))
+    (fun k i => g' n k (p.1 i)) (goeAction p.2) (WithLp.toLp 2 fun i => σ (p.1 i)))
+    ampMemField_zero i ⟨τ a, hτ a⟩
 
 /-- **State evolution** for approximate message passing with the spiked Gaussian matrix and side
 information: the empirical average of a test function of the `k`-th iterate and the side
@@ -594,11 +586,10 @@ theorem tendsto_measureReal_ampField_goeAction (hσ : Measurable σ)
             ∫ q, ψ ((ampStateEvolution (ν̄) σ lam f k).1 * σ q.1 +
               (ampStateEvolution (ν̄) σ lam f k).2 * q.2, q.1) ∂(ν̄).prod (gaussianReal 0 1)|})
       atTop (𝓝 0) := by
-  have h := tendsto_measureReal_ampField_goeAction_joint (ν := ν) (b := b) (c := c) hσ hR hcard
-    hc hp (A := Unit) (fun _ => k) (ψ := fun p => ψ (p.1 (), p.2)) (hψm.comp (by fun_prop))
-    (fun p => hψC _) (fun v => LipschitzWith.of_dist_le_mul fun t t' =>
-      ((hψL v).dist_le_mul _ _).trans
-        (mul_le_mul_of_nonneg_left (dist_le_pi_dist t t' ()) Lψ.coe_nonneg)) hε
+  have h := tendsto_measureReal_ampDelayField_goeAction_joint (ν := ν) (b := b) (c := c) Fin.last
+    hσ hR hcard hc hp (A := Unit) (fun _ => k) (ψ := fun p => ψ (p.1 (), p.2))
+    (hψm.comp (by fun_prop)) (fun p => hψC _)
+    (fun v => ((hψL v).comp (LipschitzWith.eval ())).weaken (mul_one _).le) hε
   have := isProbabilityMeasure_mixture (ν := ν) hcard hc
   have hfm (k) : Measurable fun p : ℝ × S => f k p.2 p.1 :=
     measurable_of_tendsto_metrizable (fun n => hp.measurable n k)
@@ -606,22 +597,15 @@ theorem tendsto_measureReal_ampField_goeAction (hσ : Measurable σ)
   set τ := (ampStateEvolution (ν̄) σ lam f k).2 with hτ
   have hS : (Matrix.of fun _ _ : Unit => ampCovariance (ν̄) σ lam f k k) =
       Matrix.of fun _ _ : Unit => τ ^ 2 := by
-    rw [ampCovariance_self (ν̄) lam hσ fun k => (hfm k).comp measurable_swap]
-  have hm : Measurable fun z : ℝ => (WithLp.toLp 2 fun _ : Unit => τ * z) :=
-    (PiLp.continuous_toLp 2 _).measurable.comp (by fun_prop)
-  have hmap := Measure.map_prod_map (ν̄) (gaussianReal 0 1) measurable_id hm
-  rw [Measure.map_id] at hmap
+    rw [ampCovarianceAt_self Fin.last (ν̄) lam hσ fun k => (hfm k).comp measurable_swap]
   have hE : ∫ q, ψ ((ampStateEvolution (ν̄) σ lam f k).1 * σ q.1 + q.2 (), q.1)
         ∂(ν̄).prod (multivariateGaussian (0 : EuclideanSpace ℝ Unit)
           (Matrix.of fun _ _ => ampCovariance (ν̄) σ lam f k k)) =
       ∫ q, ψ ((ampStateEvolution (ν̄) σ lam f k).1 * σ q.1 + τ * q.2, q.1)
         ∂(ν̄).prod (gaussianReal 0 1) := by
-    have hF : Measurable fun q : S × EuclideanSpace ℝ Unit =>
-        ψ ((ampStateEvolution (ν̄) σ lam f k).1 * σ q.1 + q.2 (), q.1) :=
-      hψm.comp (by fun_prop)
-    rw [hS, multivariateGaussian_const_sq, hmap,
-      integral_map (measurable_id.prodMap hm).aemeasurable hF.aestronglyMeasurable]
-    rfl
+    rw [hS, integral_prod_multivariateGaussian_const_sq (ν̄) τ
+      (F := fun q => ψ ((ampStateEvolution (ν̄) σ lam f k).1 * σ q.1 + q.2 (), q.1))
+      (hψm.comp (by fun_prop))]
   simpa only [hE] using h
 
 end Scalar

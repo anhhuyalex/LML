@@ -36,11 +36,11 @@ $\exp(-\beta\,\mathrm{loss})$ and $\exp(-\beta\,\mathrm{penalty})$.
 \end{remark}
 
 \begin{remark}[Approximate message passing and state evolution]\label{rem:inference-lo:amp}
-  \lean{ProbabilityTheory.ampStateEvolution,
+  \lean{ProbabilityTheory.ampStateEvolutionAt,
         ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction,
         ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction,
         ProbabilityTheory.rectAmpStateEvolution,
-        ProbabilityTheory.tendsto_measureReal_rectAmpField_fst,
+        ProbabilityTheory.tendsto_measureReal_rectAmpField_fst_joint,
         ProbabilityTheory.lipschitzWith_denoiser_right}
   \leanok
   \uses{thm:inference-zk:amp-state-evolution, thm:inference-zk:amp-linear, thm:inference-zk:amp-matrix, thm:inference-zk:amp-rectangular, thm:inference-zk:amp-denoiser}
@@ -49,8 +49,7 @@ State evolution is proved for symmetric matrices (Theorem~\ref{thm:inference-zk:
 (Theorem~\ref{thm:inference-zk:amp-linear}), for matrix-valued iterates (Theorem~\ref{thm:inference-zk:amp-matrix}) and
 for rectangular matrices (Theorem~\ref{thm:inference-zk:amp-rectangular}); the scalar denoiser and its derivative are in
 Theorem~\ref{thm:inference-zk:amp-denoiser}. All of these take bounded denoisers. \emph{Open:} denoisers of linear
-growth with pseudo-Lipschitz test functions, which ridge regression needs, and the joint limit of the two rectangular
-chains.
+growth with pseudo-Lipschitz test functions, which ridge regression needs.
 \end{remark}
 
 \begin{remark}[Bias and variance of a linear estimator]\label{rem:inference-lo:bias-variance}

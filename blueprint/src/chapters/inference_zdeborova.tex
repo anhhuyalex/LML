@@ -7943,7 +7943,7 @@ $\langle q_l,g_j\rangle$.
 \end{proof}
 
 \begin{theorem}[Theorem 16: state evolution for approximate message passing]\label{thm:inference-zk:amp-state-evolution}
-  \lean{ProbabilityTheory.ampStateEvolution,
+  \lean{ProbabilityTheory.ampStateEvolutionAt,
         ProbabilityTheory.ae_tendsto_average_comp_sum_mul,
         ProbabilityTheory.integral_prod_pi_gaussianReal_mul_comp_sum_mul,
         ProbabilityTheory.tendsto_measureReal_ampField_goeAction}
@@ -7972,15 +7972,17 @@ Theorem~\ref{thm:inference-zk:amp-representation} gives the next step.
 \end{proof}
 
 \begin{theorem}[Joint state evolution; equations (12.15) and (12.48)]\label{thm:inference-zk:amp-joint-state-evolution}
-  \lean{ProbabilityTheory.ampCovariance,
-        ProbabilityTheory.ampCovariance_self,
-        ProbabilityTheory.ampMemCov_ampLast,
-        ProbabilityTheory.integral_prod_ampMemCov_ampLast,
+  \lean{ProbabilityTheory.ampCovarianceAt,
+        ProbabilityTheory.ampCovarianceAt_self,
+        ProbabilityTheory.ampMemCov_ampAt,
+        ProbabilityTheory.integral_prod_ampMemCov_ampAt,
+        ProbabilityTheory.ampDelayField_succ,
+        ProbabilityTheory.cons_iterate_apply,
         ProbabilityTheory.tendsto_integral_prod_pi_gaussianReal_comp_sum_mul,
         ProbabilityTheory.tendsto_average_of_isAmpClose,
         ProbabilityTheory.isAmpClose_of_isAmpTypical,
         MeasureTheory.Measure.map_prodMk_prod_congr,
-        ProbabilityTheory.tendsto_measureReal_ampField_goeAction_joint}
+        ProbabilityTheory.tendsto_measureReal_ampDelayField_goeAction_joint}
   \leanok
 \uses{thm:inference-zk:amp-state-evolution}
 \zksource{Chapter 12, equations (12.15) and (12.48)}
@@ -7996,6 +7998,14 @@ its first $m$ variables uniformly in $v$,
 \mathbb E\,\psi(\mu_{t_1}V+Z_1,\dots,\mu_{t_m}V+Z_m,V)\quad\text{in probability,}
 \]
 where $Z$ is centred Gaussian with $\mathbb EZ_aZ_b=\kappa_{t_a,t_b}$, independent of $V$.
+
+More generally, let the denoiser at time $k$ read the iterate at an earlier time $p(k)\le k$,
+\[
+h^{k+1}=Af_k(h^{p(k)})+\frac{\sqrt\lambda}{n}\langle v,f_k(h^{p(k)})\rangle v
+  -\Big(\frac1n\sum_if_k'(h^{p(k)}_i)\Big)f_{p(k)-1}(h^{p(p(k)-1)}),
+\]
+with no last term if $p(k)=0$. The same limit holds when $(\mu_k,\tau_k)$ and $\kappa_{k+1,\cdot}$ are computed from
+the state at time $p(k)$ instead of time $k$. The case $p(k)=k$ is the iteration above.
 \end{theorem}
 \begin{proof}
 \leanok

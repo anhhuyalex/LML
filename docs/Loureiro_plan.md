@@ -30,7 +30,8 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   denoisers. A2: matrix-valued AMP by interleaving the columns in time, and the joint limit of the two rectangular
   chains.
   Status: matrix-valued AMP is done (`AMPMatrix.lean`, an instance of the denoisers of linear combinations of the
-  past in `AMPLinear.lean`). Open: A1, and the joint limit of the two rectangular chains.
+  past in `AMPLinear.lean`). The joint limit is done: both chains are read off one iteration whose denoisers read
+  the iterate one step back (`rectAmpDelay`), see `tendsto_measureReal_rectAmpField_{fst,snd}_joint`. Open: A1.
 - **L1 (done, `RidgeSelfConsistent.lean`, for any finite measure on `[0, inf)`). Ridge self-consistent equation (7.14-7.27, C.9-C.11, E.22-E.37).** For a finite family of eigenvalues
   `s_i >= 0`: the degrees of freedom `sum (s_i/(s_i+nu))^a`, existence and uniqueness of `nu` with
   `alpha nu - lambda = nu/p * sum s_i/(s_i+nu)`, monotonicity, the ridgeless limit, the explicit isotropic solution.
@@ -104,12 +105,16 @@ To do:
   `Interpolation/Covariance.lean` could be derived from `GaussianPrice.lean` for Gaussian vectors written as linear
   images of standard ones; not done, since its statement is for abstract independent Gaussian families.
 - G6. `GaussianSmoothingLogDeriv.lean` assumes a bounded likelihood; exponential growth would suffice (no caller).
-- G1. Re-express the block iteration of `AMPRectangular.lean` through `AMPLinear.lean` (a selection matrix `Q`), and
-  remove the parts of its proof that this makes redundant. This should also give the joint limit of the two chains.
+- G1 (done). The block iteration did not need the selection matrix of `AMPLinear.lean`: a delayed denoiser is
+  enough (`ampDelayField`, `ampStateEvolutionAt`, `ampCovarianceAt`, joint theorem
+  `tendsto_measureReal_ampDelayField_goeAction_joint`). The iteration without memory is the case `p = Fin.last`.
+- G7. Duplicate search (Octo, scope `repo:anhhuyalex/LML` and Mathlib; queries on mixtures of product measures,
+  marginals of multivariate Gaussians, Lipschitz evaluation, state evolution): no duplicate of the new lemmas.
+  `integral_mixture_block` is an application of `MeasureTheory.integral_sum_smul_prod`. `lipschitzWith_eval_comp`
+  is `hg.comp (LipschitzWith.eval j)` with constant `K * 1`: delete it and use Mathlib at its call site.
 - G2. State `AMPLinear` for matrices with a finite column type (`Matrix (κ τ) (Fin τ) ℝ`) instead of `Fin (d τ)`, if a
   caller needs it: matrix-valued AMP over an arbitrary finite column type then avoids the `finProdFinEquiv` reindexing.
-- G3. The block-selection lemmas of `AMPMatrix.lean` (`sum_block_smul`) select one entry per row; if G1 needs the same
-  shape, state one lemma for the selection matrix of any partial function and share it.
+- G3 (closed). G1 did not need a selection matrix, so `sum_block_smul` has no second user.
 - G4. For each new Loureiro theorem (L1-L8): finite index types instead of `Fin p`, inner product spaces instead of
   `R^N` (L4), arbitrary finite measures for spectra instead of finite eigenvalue families (L1, if the proofs allow).
 

@@ -19,16 +19,17 @@ and the iteration is
 started at `u^0 = u*`, `v^0 = v*`. An uninformative start is obtained with constant denoisers at
 step `0`.
 
-The iteration splits into two chains, `u^0, v^1, u^2, …` and `v^0, u^1, v^2, …`. Each chain is the
-restriction of the symmetric iteration on `n + m` coordinates whose denoisers are active on one of
-the two blocks of coordinates at a time (`rectAmpChainField_eq`), and the data of the symmetric
-model, read on the two blocks, has the law of the rectangular model
-(`measurePreserving_rectAmpData`).
+The iteration splits into two chains, `u^0, v^1, u^2, …` and `v^0, u^1, v^2, …`. Both are read off
+one symmetric iteration on `n + m` coordinates in which the denoiser at time `τ` reads the iterate
+at time `τ - 1`: the step `k` of the chain `c` is its iterate at time `2 k + c - 1`
+(`rectAmpChainField_eq`). The data of the symmetric model, read on the two blocks, has the law of
+the rectangular model (`measurePreserving_rectAmpData`).
 
 ## Main definitions
 
 * `ProbabilityTheory.rectAmpField`: the iterates `(u^k, v^k)`.
 * `ProbabilityTheory.rectAmpStateEvolution`: the state evolution recursion.
+* `ProbabilityTheory.rectAmpCovariance`: the state evolution covariances of two steps.
 * `rectAmpChainField`: notation for the symmetric iteration containing one chain.
 
 ## References
@@ -140,6 +141,74 @@ theorem rectAmpStateEvolution_succ (k : ℕ) : rectAmpStateEvolution μu μv lam
 
 end StateEvolution
 
+section Covariance
+
+variable (μu μv : Measure ℝ) (lam α : ℝ) (gu gv : ℕ → ℝ → ℝ)
+
+/-- The covariances of the Gaussian parts of the rectangular iteration at two times: the pair
+`(E Zu_k Zu_l, E Zv_k Zv_l)`. -/
+def rectAmpCovariance : ℕ → ℕ → ℝ × ℝ
+  | k + 1, l + 1 =>
+    let s := rectAmpStateEvolution μu μv lam α gu gv k
+    let t := rectAmpStateEvolution μu μv lam α gu gv l
+    let c := rectAmpCovariance k l
+    (α * ∫ q, gv k (s.2.1 * q.1 + q.2 0) * gv l (t.2.1 * q.1 + q.2 1) ∂μv.prod
+        (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![s.2.2 ^ 2, c.2; c.2, t.2.2 ^ 2]),
+      ∫ q, gu k (s.1.1 * q.1 + q.2 0) * gu l (t.1.1 * q.1 + q.2 1) ∂μu.prod
+        (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![s.1.2 ^ 2, c.1; c.1, t.1.2 ^ 2]))
+  | _, _ => 0
+
+@[simp]
+theorem rectAmpCovariance_zero_left (l : ℕ) :
+    rectAmpCovariance μu μv lam α gu gv 0 l = 0 := by
+  cases l <;> rfl
+
+@[simp]
+theorem rectAmpCovariance_zero_right (k : ℕ) :
+    rectAmpCovariance μu μv lam α gu gv k 0 = 0 := by
+  cases k <;> rfl
+
+/-- The recursion for the covariances. -/
+theorem rectAmpCovariance_succ_succ (k l : ℕ) :
+    rectAmpCovariance μu μv lam α gu gv (k + 1) (l + 1) =
+      let s := rectAmpStateEvolution μu μv lam α gu gv k
+      let t := rectAmpStateEvolution μu μv lam α gu gv l
+      let c := rectAmpCovariance μu μv lam α gu gv k l
+      (α * ∫ q, gv k (s.2.1 * q.1 + q.2 0) * gv l (t.2.1 * q.1 + q.2 1) ∂μv.prod
+          (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
+            !![s.2.2 ^ 2, c.2; c.2, t.2.2 ^ 2]),
+        ∫ q, gu k (s.1.1 * q.1 + q.2 0) * gu l (t.1.1 * q.1 + q.2 1) ∂μu.prod
+          (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
+            !![s.1.2 ^ 2, c.1; c.1, t.1.2 ^ 2])) := (rfl)
+
+/-- The variances of state evolution are the covariances of a time with itself. -/
+theorem rectAmpCovariance_self [SFinite μu] [SFinite μv] (hα : 0 ≤ α)
+    (hgu : ∀ k, Measurable (gu k)) (hgv : ∀ k, Measurable (gv k)) (k : ℕ) :
+    rectAmpCovariance μu μv lam α gu gv k k =
+      ((rectAmpStateEvolution μu μv lam α gu gv k).1.2 ^ 2,
+        (rectAmpStateEvolution μu μv lam α gu gv k).2.2 ^ 2) := by
+  induction k with
+  | zero => simp [rectAmpStateEvolution_zero, Prod.ext_iff]
+  | succ k ih =>
+    have h (ρ : Measure ℝ) [SFinite ρ] (g : ℝ → ℝ) (hg : Measurable g) (m τ : ℝ) :
+        ∫ q, g (m * q.1 + q.2 0) * g (m * q.1 + q.2 1) ∂ρ.prod
+          (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![τ ^ 2, τ ^ 2; τ ^ 2, τ ^ 2]) =
+        ∫ q, g (m * q.1 + τ * q.2) ^ 2 ∂ρ.prod (gaussianReal 0 1) := by
+      have hS : !![τ ^ 2, τ ^ 2; τ ^ 2, τ ^ 2] = Matrix.of fun _ _ : Fin 2 => τ ^ 2 := by
+        ext a b
+        fin_cases a <;> fin_cases b <;> rfl
+      rw [hS, integral_prod_multivariateGaussian_const_sq ρ τ
+        (F := fun q => g (m * q.1 + q.2 0) * g (m * q.1 + q.2 1))
+        ((hg.comp (by fun_prop)).mul (hg.comp (by fun_prop)))]
+      simp only [sq]
+    rw [rectAmpCovariance_succ_succ, rectAmpStateEvolution_succ]
+    dsimp only
+    rw [ih, h μv _ (hgv k), h μu _ (hgu k),
+      Real.sq_sqrt (mul_nonneg hα (integral_nonneg fun _ => sq_nonneg _)),
+      Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]
+
+end Covariance
+
 /-! ### The symmetric iteration containing one chain -/
 
 /-- The denoisers of the symmetric iteration of the chain `c`: at step `k` they act on the block
@@ -219,15 +288,41 @@ scoped macro:max "rectAmpData " p:term:max : term =>
   `(((fun i => Prod.snd (Prod.fst $p (Sum.inl i)), fun j => Prod.snd (Prod.fst $p (Sum.inr j))),
     rectAmpCrossNoise (Prod.snd $p)))
 
-/-- `rectAmpChainField r lam gu gv gu' gv' c y G k` is the `k`-th iterate of the symmetric
-iteration of the chain `c` for the side information `y`, where `r` is the ratio of the number of
-coordinates to the number of rows. -/
+/-- `rectAmpDenoiser gu gv τ s x` is the denoiser at the time `τ` of the iteration containing both
+chains: at the time `2 k + c` it is that of the chain `c` at step `k`. -/
+scoped macro:max "rectAmpDenoiser " gu:term:max ppSpace gv:term:max ppSpace τ:term:max ppSpace
+    s:term:max ppSpace x:term:max : term =>
+  `(rectAmpChainDenoiser $gu $gv (Nat.bodd $τ) ($τ / 2) $s $x)
+
+/-- The denoiser at the time `τ` reads the iterate at the time `τ - 1`, the last one of its
+chain. -/
+scoped macro:max "rectAmpDelay" : term =>
+  `(fun τ : ℕ => (⟨τ - 1, Nat.lt_succ_of_le (Nat.sub_le τ 1)⟩ : Fin (τ + 1)))
+
+/-- `rectAmpJointField r lam gu gv gu' gv' y G` is the symmetric iteration containing both chains,
+for the side information `y`, where `r` is the ratio of the number of coordinates to the number of
+rows. -/
+scoped macro:max "rectAmpJointField " r:term:max ppSpace lam:term:max ppSpace gu:term:max
+    ppSpace gv:term:max ppSpace gu':term:max ppSpace gv':term:max ppSpace y:term:max ppSpace
+    G:term:max : term =>
+  `(ampDelayField rectAmpDelay ($lam * $r) (fun τ i x => √$r * rectAmpDenoiser $gu $gv τ ($y i) x)
+    (fun τ i x => √$r * rectAmpDenoiser $gu' $gv' τ ($y i) x) (goeAction $G)
+    (WithLp.toLp 2 fun i => Prod.snd ($y i)))
+
+/-- `rectAmpChainField r lam gu gv gu' gv' c y G k` is the `k`-th iterate of the chain `c`: the
+iterate of `rectAmpJointField` at the time `2 k + c - 1`, the time `0` being that of the signal. -/
 scoped macro:max "rectAmpChainField " r:term:max ppSpace lam:term:max ppSpace gu:term:max
     ppSpace gv:term:max ppSpace gu':term:max ppSpace gv':term:max ppSpace c:term:max ppSpace
     y:term:max ppSpace G:term:max ppSpace k:term:max : term =>
-  `(ampField ($lam * $r) (fun k i x => √$r * rectAmpChainDenoiser $gu $gv $c k ($y i) x)
-    (fun k i x => √$r * rectAmpChainDenoiser $gu' $gv' $c k ($y i) x) (goeAction $G)
-    (WithLp.toLp 2 fun i => Prod.snd ($y i)) $k)
+  `(rectAmpJointField $r $lam $gu $gv $gu' $gv' $y $G (2 * $k + Bool.toNat $c - 1))
+
+/-- At the time `2 k + c`, the joint iteration applies the denoiser of the chain `c` at step
+`k`. -/
+theorem rectAmpDenoiser_two_mul_add (gu gv : ℕ → ℝ → ℝ) (c : Bool) (k : ℕ) (s : Bool × ℝ) (x : ℝ) :
+    rectAmpDenoiser gu gv (2 * k + c.toNat) s x = rectAmpChainDenoiser gu gv c k s x := by
+  have h1 : (2 * k + c.toNat).bodd = c := by cases c <;> simp [Nat.bodd_mul]
+  have h2 : (2 * k + c.toNat) / 2 = k := by cases c <;> simp; omega
+  rw [h1, h2]
 
 /-- `rectAmpBlockLaw μu μv a` is the law of the side information of a coordinate of the block
 `a`. -/
@@ -238,9 +333,6 @@ variable {lam : ℝ} {gu gv gu' gv' : ℕ → ℝ → ℝ} {c : Bool} {x : ι �
   {G : EuclideanSpace ℝ ((ι ⊕ κ) × (ι ⊕ κ))}
 
 local notation "𝐫" => ((Fintype.card (ι ⊕ κ) : ℝ) / Fintype.card ι)
-
-local notation "𝐟[" g ", " g' ", " c ", " y "]" =>
-  fun k i x => √𝐫 * rectAmpChainDenoiser g g' c k (y i) x
 
 /-- The change of normalisation from `N` coordinates to `n`, with the denoisers scaled by
 `√(N / n)` and the signal strength by `N / n`. -/
@@ -313,6 +405,12 @@ private theorem chainDenoiser_of_block {gu gv : ℕ → ℝ → ℝ} {c : Bool} 
       if Sum.isRight a = xor c k.bodd then bif Sum.isRight a then gv k x else gu k x else 0 := by
   rw [hy]
 
+/-- The chains start at the signal. -/
+private theorem chainField_zero {gu gv gu' gv' : ℕ → ℝ → ℝ} {c : Bool} {y : ι ⊕ κ → Bool × ℝ} :
+    rectAmpChainField 𝐫 lam gu gv gu' gv' c y G 0 = WithLp.toLp 2 fun i => (y i).2 := by
+  have h : 2 * 0 + c.toNat - 1 = 0 := by cases c <;> rfl
+  rw [h, ampMemField_zero]
+
 /-- The recursion of the symmetric iteration of a chain. -/
 private theorem chainField_succ {gu gv gu' gv' : ℕ → ℝ → ℝ} {c : Bool} {y : ι ⊕ κ → Bool × ℝ}
     (k : ℕ) :
@@ -328,9 +426,28 @@ private theorem chainField_succ {gu gv gu' gv' : ℕ → ℝ → ℝ} {c : Bool}
         ((Fintype.card (ι ⊕ κ) : ℝ)⁻¹ * ∑ a, √𝐫 * rectAmpChainDenoiser gu' gv' c k (y a)
             (rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k a)) •
           WithLp.toLp 2 fun a => √𝐫 * rectAmpChainDenoiser gu gv c (k - 1) (y a)
-            (rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k - 1) a) :=
-  ampField_succ (f := 𝐟[gu, gv, c, y]) (f' := 𝐟[gu', gv', c, y]) (A := goeAction G)
-    (v := WithLp.toLp 2 fun i => (y i).2) (lam := lam * 𝐫) k
+            (rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k - 1) a) := by
+  have ht : 2 * (k + 1) + c.toNat - 1 = 2 * k + c.toNat + 1 := by omega
+  have h0 : (2 * k + c.toNat - 1 = 0) = (k = 0) := by
+    have := c.toNat_le
+    exact propext ⟨fun h => by omega, fun h => by cases c <;> simp [h]⟩
+  have h := ampDelayField_succ (ι := ι ⊕ κ) (p := rectAmpDelay) (lam := lam * 𝐫)
+    (f := fun τ i x => √𝐫 * rectAmpDenoiser gu gv τ (y i) x)
+    (f' := fun τ i x => √𝐫 * rectAmpDenoiser gu' gv' τ (y i) x) (A := goeAction G)
+    (v := WithLp.toLp 2 fun i => (y i).2) (2 * k + c.toNat)
+  rw [ht]
+  refine h.trans ?_
+  have hc (i : ι ⊕ κ) (n : ℕ) (t : Fin (n + 1)) :
+      Fin.cons (α := fun _ => ℝ) (y i).2
+          (fun j : Fin n => rectAmpJointField 𝐫 lam gu gv gu' gv' y G (j + 1) i) t =
+        rectAmpJointField 𝐫 lam gu gv gu' gv' y G t i :=
+    cons_iterate_apply (h := rectAmpJointField 𝐫 lam gu gv gu' gv' y G)
+      (v := WithLp.toLp 2 fun i => (y i).2) ampMemField_zero i t
+  simp only [le_refl, ↓reduceIte, hc, rectAmpDenoiser_two_mul_add, h0]
+  split_ifs with hk
+  · rfl
+  have h1 : 2 * k + c.toNat - 1 - 1 = 2 * (k - 1) + c.toNat := by omega
+  simp only [h1, rectAmpDenoiser_two_mul_add]
 
 omit [Fintype ι] [Fintype κ] in
 /-- The denoised values of the symmetric iteration are supported on the active block. -/
@@ -367,8 +484,9 @@ private theorem chainField_one_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
   rw [chainField_succ 0]
   rw [ite_eq_left rfl, sub_zero, finrank_euclideanSpace]
   beta_reduce
-  rw [ite_eq_left le_rfl, chain_drive hy]
-  simp only [ampMemField_zero, PiLp.inner_apply, h0, ↓reduceIte,
+  rw [ite_eq_left le_rfl, show 2 * 0 + c.toNat - 1 = 0 by cases c <;> rfl, ampMemField_zero,
+    chain_drive hy]
+  simp only [PiLp.inner_apply, h0, ↓reduceIte,
     Bool.true_eq_false, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, RCLike.inner_apply,
     conj_trivial, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul,
     sum_const_zero, zero_add]
@@ -390,8 +508,9 @@ private theorem chainField_one_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
   rw [chainField_succ 0]
   rw [ite_eq_left rfl, sub_zero, finrank_euclideanSpace]
   beta_reduce
-  rw [ite_eq_left le_rfl, chain_drive hy]
-  simp only [ampMemField_zero, PiLp.inner_apply, h0, ↓reduceIte, PiLp.add_apply,
+  rw [ite_eq_left le_rfl, show 2 * 0 + c.toNat - 1 = 0 by cases c <;> rfl, ampMemField_zero,
+    chain_drive hy]
+  simp only [PiLp.inner_apply, h0, ↓reduceIte, PiLp.add_apply,
     PiLp.smul_apply, smul_eq_mul, RCLike.inner_apply, conj_trivial, Fintype.sum_sum_type,
     Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, sum_const_zero, add_zero]
   rw [goeMul_elim_left]
@@ -466,7 +585,8 @@ theorem rectAmpChainField_eq (hn : 0 < Fintype.card ι) {y : ι ⊕ κ → Bool 
     (hy : ∀ i, (y i).1 = Sum.isRight i) (k : ℕ) :
     let q := rectAmpField lam gu gv gu' gv' (fun i => (y (Sum.inl i)).2)
       (fun j => (y (Sum.inr j)).2) (fun i j => rectAmpCrossNoise G (i, j)) k
-    (xor c k.bodd = false → ∀ i, rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k (Sum.inl i) = q.1 i) ∧
+    (xor c k.bodd = false →
+      ∀ i, rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k (Sum.inl i) = q.1 i) ∧
     (xor c k.bodd = true → ∀ j, rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k (Sum.inr j) = q.2 j)
         := by
   induction k using Nat.strong_induction_on with
@@ -474,7 +594,7 @@ theorem rectAmpChainField_eq (hn : 0 < Fintype.card ι) {y : ι ⊕ κ → Bool 
     cases k with
     | zero =>
       refine ⟨fun _ i => ?_, fun _ j => ?_⟩ <;>
-        simp [ampMemField_zero, rectAmpField_zero]
+        simp only [chainField_zero, rectAmpField_zero]
     | succ k =>
       have hbit : xor c (k + 1).bodd = !xor c k.bodd := by
         rw [Nat.bodd_succ, Bool.xor_not]
@@ -662,7 +782,8 @@ theorem measurePreserving_rectAmpData (μu μv : Measure ℝ) [IsProbabilityMeas
     exact Measure.map_id
   have (i : ι ⊕ κ) : IsProbabilityMeasure (bif Sum.isRight i then μv else μu) := by
     cases Sum.isRight i <;> assumption
-  have h1 := measurePreserving_pi (fun i => rectAmpBlockLaw μu μv ((Sum.isRight (α := ι) (β := κ) i)))
+  have h1 := measurePreserving_pi
+    (fun i => rectAmpBlockLaw μu μv ((Sum.isRight (α := ι) (β := κ) i)))
     (fun i => bif Sum.isRight i then μv else μu) fun i => hsnd (Sum.isRight i)
   have h2 := measurePreserving_sumPiEquivProdPi
     (X := fun _ : ι ⊕ κ => ℝ) fun i => bif Sum.isRight i then μv else μu

@@ -243,6 +243,21 @@ theorem multivariateGaussian_const_sq {A : Type*} [Fintype A] [DecidableEq A] (�
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
+/-- Against a product with a multivariate Gaussian of constant covariance `σ²`, all the Gaussian
+coordinates may be replaced by one `σ Z`. -/
+theorem integral_prod_multivariateGaussian_const_sq {S A : Type*} [MeasurableSpace S] [Fintype A]
+    [DecidableEq A] (ρ : Measure S) (σ : ℝ) {F : S × EuclideanSpace ℝ A → ℝ}
+    (hF : Measurable F) :
+    ∫ q, F q ∂ρ.prod (multivariateGaussian 0 (Matrix.of fun _ _ => σ ^ 2)) =
+      ∫ q, F (q.1, WithLp.toLp 2 fun _ => σ * q.2) ∂ρ.prod (gaussianReal 0 1) := by
+  have hm : Measurable fun z : ℝ => (WithLp.toLp 2 fun _ : A => σ * z) :=
+    (PiLp.continuous_toLp 2 _).measurable.comp (by fun_prop)
+  have h := Measure.map_prod_map ρ (gaussianReal 0 1) measurable_id hm
+  rw [Measure.map_id] at h
+  rw [multivariateGaussian_const_sq, h,
+    integral_map (measurable_id.prodMap hm).aemeasurable hF.aestronglyMeasurable]
+  rfl
+
 /-- **Gram transfer.**  If `X` is a centered Gaussian family with `𝔼 X r X s = a r ⬝ᵥ a s`, then
 it has the law of the linear forms `r ↦ a r ⬝ᵥ ξ` of i.i.d. standard Gaussians.  Composing with a
 measurable `f` (`IdentDistrib.comp`) gives equality of the integrals and equivalence of the

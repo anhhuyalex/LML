@@ -593,9 +593,13 @@ convergence of the denoisers lets $f^n_k$ be replaced by $f_k$ in every average.
         ProbabilityTheory.rectAmpChainField_eq,
         ProbabilityTheory.measurePreserving_rectAmpData,
         ProbabilityTheory.tendsto_measureReal_rectAmpField_fst,
-        ProbabilityTheory.tendsto_measureReal_rectAmpField_snd}
+        ProbabilityTheory.tendsto_measureReal_rectAmpField_snd,
+        ProbabilityTheory.rectAmpCovariance,
+        ProbabilityTheory.rectAmpCovariance_self,
+        ProbabilityTheory.tendsto_measureReal_rectAmpField_fst_joint,
+        ProbabilityTheory.tendsto_measureReal_rectAmpField_snd_joint}
   \leanok
-\uses{thm:inference-zk:amp-blocks}
+\uses{thm:inference-zk:amp-blocks, thm:inference-zk:amp-joint-state-evolution}
 \zksource{Chapter 12, equations (12.87)--(12.100)}
 Let $W=\sqrt{\lambda/n}\,u_*v_*^T+\xi$ be $n\times m$, the entries of $u_*$ and $v_*$ independent with
 laws $\mu_u,\mu_v$ supported in $[-R,R]$, independent of the standard Gaussian noise $\xi$. Start at
@@ -620,25 +624,38 @@ in probability, where $\mu_0=1$, $\tau_0=0$ on both sides and
 \mu^v_{k+1}=\sqrt\lambda\,\mathbb E\big[Ug^u_k(\mu^u_kU+\tau^u_kZ)\big],\quad
 (\tau^v_{k+1})^2=\mathbb E\,g^u_k(\mu^u_kU+\tau^u_kZ)^2 .
 \]
+The limit is joint over finitely many steps: with $\kappa^u_{0,l}=\kappa^u_{k,0}=0$, the same for $\kappa^v$, and
+\[
+\kappa^u_{k+1,l+1}=\alpha\,\mathbb E\big[g^v_k(\mu^v_kV+Z_k)g^v_l(\mu^v_lV+Z_l)\big],\quad
+\kappa^v_{k+1,l+1}=\mathbb E\big[g^u_k(\mu^u_kU+Z_k)g^u_l(\mu^u_lU+Z_l)\big],
+\]
+where $(Z_k,Z_l)$ is centred Gaussian with the covariances of the other side at the steps $k,l$, one has
+\[
+\frac1n\sum_i\psi(u^{k_1}_i,\dots,u^{k_r}_i,u_{*i})\to
+\mathbb E\,\psi(\mu^u_{k_1}U+Z_1,\dots,\mu^u_{k_r}U+Z_r,U),\qquad \mathbb EZ_aZ_b=\kappa^u_{k_a,k_b},
+\]
+and the same for the iterates of $v$.
 \end{theorem}
 \begin{proof}
   \leanok
 \uses{thm:inference-zk:amp-blocks}
-The iteration splits into the chains $u^0,v^1,u^2,\dots$ and $v^0,u^1,v^2,\dots$. Take $N=n+m$
-coordinates in two blocks, of sizes $n$ and $m$, and the symmetric iteration with
-$A=(G+G^T)/\sqrt{2N}$, signal strength $\lambda N/n$, and at step $k$ the denoiser $\sqrt{N/n}\,g^u_k$
-on the first block or $\sqrt{N/n}\,g^v_k$ on the second, according to the chain and the parity of
-$k$, and zero on the other block. Its iterate on the active block is exactly $u^k$ or $v^k$ for the
-noise $\xi_{ij}=(G_{i,n+j}+G_{n+j,i})/\sqrt2$, which is standard Gaussian. Apply
-Theorem~\ref{thm:inference-zk:amp-blocks} with $c=(1,\alpha)/(1+\alpha)$ and test functions supported
-on the active block, and divide by the proportion of that block.
+Take $N=n+m$ coordinates in two blocks, of sizes $n$ and $m$, and the symmetric iteration with
+$A=(G+G^T)/\sqrt{2N}$, signal strength $\lambda N/n$, and denoisers which read the iterate one step back,
+$p(\tau)=\tau-1$. At time $2k+c$, $c\in\{0,1\}$, the denoiser is $\sqrt{N/n}\,g^u_k$ on the first block or
+$\sqrt{N/n}\,g^v_k$ on the second, according to $c$, and zero on the other block. For
+$\xi_{ij}=(G_{i,n+j}+G_{n+j,i})/\sqrt2$, which is standard Gaussian, the iterate at time $2k+c-1$ (at time $0$
+if $k=c=0$) on the active block is exactly $u^k$ or $v^k$. So both chains $u^0,v^1,u^2,\dots$ and
+$v^0,u^1,v^2,\dots$ are read off one iteration. Apply
+Theorem~\ref{thm:inference-zk:amp-blocks} and the joint version of
+Theorem~\ref{thm:inference-zk:amp-joint-state-evolution} with $c=(1,\alpha)/(1+\alpha)$ and test functions
+supported on the active block, and divide by the proportion of that block.
 \end{proof}
 
 \begin{remark}[Comparison with the notes, rectangular recursion]\label{rem:inference-zk:amp-rectangular}
 The notes leave the initialisation arbitrary; here the iteration starts at the signals, and an
 uninformative start is obtained with constant denoisers at step $0$. Signals are bounded and
-denoisers are bounded with Lipschitz derivatives. The joint law of $u^k$ and $v^l$ from different
-chains is not stated.
+denoisers are bounded with Lipschitz derivatives. An average over the coordinates of
+one side involves the iterates of that side only; $u^k$ and $v^l$ live on different coordinates.
 \end{remark}
 
 \begin{theorem}[Risk of the minimum-norm interpolator, Section~18.1]
