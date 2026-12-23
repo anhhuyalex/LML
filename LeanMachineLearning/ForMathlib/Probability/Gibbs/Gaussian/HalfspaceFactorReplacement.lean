@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
 
@@ -148,18 +149,6 @@ private theorem pos_and_two_mul_le_one (hc0 : 0 ≤ c) (hc1 : c < 1)
     (hm : (1 - c) ^ 2 = 3072 * m) : 0 < m ∧ 2 * m ≤ 1 := by
   have h : 0 < 1 - c := sub_pos.2 hc1
   constructor <;> linarith [pow_pos h 2, pow_le_one₀ (n := 2) h.le (by linarith : 1 - c ≤ 1)]
-
-/-- If all sections of a set of pairs have a probability of at most `r`, then so does the set. -/
-theorem measureReal_prod_le_of_forall_measureReal_le {T' : Type*} [MeasurableSpace T']
-    {μ : Measure T} {μ' : Measure T'} [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
-    {S : Set (T × T')} (hS : MeasurableSet S) {r : ℝ}
-    (h : ∀ t, μ'.real (Prod.mk t ⁻¹' S) ≤ r) : (μ.prod μ').real S ≤ r := by
-  obtain ⟨t⟩ := nonempty_of_isProbabilityMeasure μ
-  have hr : 0 ≤ r := measureReal_nonneg.trans (h t)
-  refine ENNReal.toReal_le_of_le_ofReal hr ?_
-  rw [Measure.prod_apply hS]
-  refine (lintegral_mono fun t => (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hr).2
-    (h t)).trans_eq (by simp)
 
 /-- The mean of the replacement error of one factor is a Gaussian mean. -/
 private theorem IsGaussianProcess.integral_integral_sub_comp_eq {G : Measure T}

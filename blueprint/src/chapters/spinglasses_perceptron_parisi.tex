@@ -5466,7 +5466,7 @@ Fu and Sohn take the supremum over the bounded Lipschitz functions $g$. The rate
 
 \section{A random half-space for rows with a general law}\label{sec:pp:general-halfspace}
 
-The proofs in Section~\ref{sec:pp:low-density} use a negative moment of the mass of a random half-space, Lemma~\ref{lem:pp:halfspace-negative-moment}, which is a statement on Gaussian processes. This section proves a weaker bound, which is still sufficient for hard constraints, for a row with independent entries of any laws with mean $0$, variance $1$ and a bounded third absolute moment.
+The proofs in Section~\ref{sec:pp:low-density} use a negative moment of the mass of a random half-space, Lemma~\ref{lem:pp:halfspace-negative-moment}, which is a statement on Gaussian processes. This section proves a weaker bound, which is still sufficient for hard constraints, for a row with independent entries of any laws with mean $0$, variance $1$ and a bounded third absolute moment. For bounded entries the bound is exponential.
 
 \begin{theorem}[A third moment for functions of independent variables]\label{thm:pp:third-moment}
   \lean{MeasureTheory.integral_sq_sub_integral_le_sum_of_abs_sub_update_le,
@@ -5495,58 +5495,197 @@ Since $D_i(\omega_i)$ and $H_i$ are independent, the inequality of Efron and Ste
 Finally $\mathbb E|H|^3=\operatorname{Var}|H|^{3/2}+(\mathbb E|H|^{3/2})^2$, and by the inequality of Cauchy and Schwarz $(\mathbb E|H|^{3/2})^2\le\mathbb E|H|\,\mathbb E H^2\le S^3$.
 \end{proof}
 
+\begin{lemma}[A change of the mean controls a variance]\label{lem:pp:tilted-mean-variance}
+  \lean{Real.min_sq_four_div_three_le,
+        ProbabilityTheory.integrable_exp_mul_of_integrable_mul_exp_mul,
+        ProbabilityTheory.sq_div_three_mul_variance_comp_le}
+  \leanok
+Let $Y$ be a random variable on a probability space with the law $P$, let $c\in\mathbb R$, and let $Y$ and $Ye^{cY}$ be integrable. Let $Q$ have the density $e^{cY}/\mathbb E_Pe^{cY}$. Let $g:\mathbb R\to\mathbb R$ be $1$-Lipschitz with $|g(x)-g(y)|\le2r$ for all $x,y$, and let $|c|r\le1$. Then
+\[
+ c\,\big(\mathbb E_QY-\mathbb E_PY\big)\ge\frac{c^2}3\operatorname{Var}_P(g(Y)).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $c\ne0$. Write the density as $e^{c(Y-y_0)}$, which defines $y_0$. Its mean for $P$ is $1$. So the left-hand side is $\mathbb E_P\big[w(e^w-1)\big]$ with $w=c(Y-y_0)$. For every real $w$ we have $w(e^w-1)\ge\frac13\min(w^2,4)$. For $w\ge0$ this follows from $e^w-1\ge w$. For $w=-v\le0$ it follows from $1-e^{-v}\ge\frac v{1+v}$, since $\frac{v^2}{1+v}\ge\frac{v^2}3$ for $v\le2$ and $\frac{v^2}{1+v}\ge\frac43$ for $v\ge2$. On the other hand
+\[
+ c^2\operatorname{Var}_P(g(Y))\le\mathbb E_P\,c^2(g(Y)-g(y_0))^2\le\mathbb E_P\min(w^2,4c^2r^2)\le\mathbb E_P\min(w^2,4).
+\]
+\end{proof}
+
+\begin{lemma}[The growth of a partition function of linear forms]\label{lem:pp:linear-form-growth}
+  \lean{ProbabilityTheory.mul_integral_le_integral_mul_of_mul_sq_sub_le,
+        ProbabilityTheory.sum_integral_variance_le_integral_tilted_dotProduct,
+        ProbabilityTheory.div_four_le_sum_variance_tilted,
+        ProbabilityTheory.mul_sq_le_integral_log_integral_exp_dotProduct}
+  \leanok
+  \uses{lem:pp:tilted-mean-variance}
+Let $\mathsf G$ be a probability measure on $T$ and $a:T\to\mathbb R^n$ measurable with $|a(t)|^2\le d$. Let $g_1,\dots,g_n$ be $1$-Lipschitz with $|g_i(x)-g_i(y)|\le2r$. Let $y_1,\dots,y_n$ be independent with mean $0$ and $|y_i|\le B$, and let $\mathbb Ey_i^2\ge v\ge0$ for $i$ in a set $I$. Let $\theta\ge0$, $s>0$, $sBr\le1$ and
+\[
+ e^{2s\sqrt d\,B\sqrt n}\;\mathsf G\otimes\mathsf G\Big\{(t,t'):\sum_{i\in I}\big(g_i(a_i(t))-g_i(a_i(t'))\big)^2\le\theta\Big\}\le\frac12 .
+\]
+Then $\mathbb E\log\int e^{s\,a(t)\cdot y}\,d\mathsf G(t)\ge v\theta s^2/96$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $F_u(y)=\log\int e^{u\,a(t)\cdot y}\,d\mathsf G(t)$ and $u=s/2$, and let $\langle\cdot\rangle$ be the mean for the density $e^{u\,a\cdot y-F_u(y)}$. By Jensen's inequality for this measure, $F_s-F_u\ge u\langle a\cdot y\rangle$, and $\mathbb EF_u\ge\mathbb E\int u\,a\cdot y\,d\mathsf G=0$. So it is enough to bound $\sum_i\mathbb E[y_i\langle a_i\rangle]$ from below.
+
+Fix the coordinates $y_j$, $j\ne i$, and write $\langle a_i\rangle=\varphi(y_i)$. If $y_i'$ is an independent copy of $y_i$, then
+\[
+ \mathbb E[y_i\varphi(y_i)]=\tfrac12\mathbb E\big[(y_i-y_i')(\varphi(y_i)-\varphi(y_i'))\big].
+\]
+The measures for $y_i$ and $y_i'$ differ by the density $e^{c\,a_i}$ with $c=u(y_i'-y_i)$ and $|c|r\le2uBr\le1$. By Lemma~\ref{lem:pp:tilted-mean-variance}
+\[
+ (y_i-y_i')(\varphi(y_i)-\varphi(y_i'))\ge\frac u3(y_i-y_i')^2\operatorname{Var}_{\langle\cdot\rangle}(g_i(a_i)),
+\]
+with the variance at the value $y_i$. This variance depends on $y_i$, so it is not independent of $(y_i-y_i')^2$. But the conditional mean of $(y_i-y_i')^2$ for a given $y_i$ is $y_i^2+\mathbb Ey_i^2\ge v$ if $i\in I$, and this number does not depend on $y_i$. For $i\notin I$ the left-hand side is at least $0$. Hence
+\[
+ \sum_i\mathbb E[y_i\langle a_i\rangle]\ge\frac{uv}6\,\mathbb E\sum_{i\in I}\operatorname{Var}_{\langle\cdot\rangle}(g_i(a_i)).
+\]
+The sum of the variances is $\frac12\langle D\rangle$, where $D=\sum_{i\in I}(g_i(a_i)-g_i(a_i'))^2$ for two independent points. Since $|a\cdot y|\le\sqrt d\,B\sqrt n$, the density of the two points is at most $e^{4u\sqrt d B\sqrt n}$. So by the hypothesis $D>\theta$ has probability at least $\frac12$, and the sum of the variances is at least $\theta/4$. Together $\mathbb EF_s\ge u\cdot\frac{uv}6\cdot\frac\theta4=v\theta s^2/96$.
+\end{proof}
+
+\begin{lemma}[Concentration of a quasiconvex function]\label{lem:pp:quasiconvex-concentration}
+  \lean{ProbabilityTheory.measureReal_le_abs_sub_integral_le_of_quasiconvexOn}
+  \leanok
+Let $y_1,\dots,y_n$ be independent, let each $y_i$ lie in an interval of length at most $w>0$, and let $f:\mathbb R^n\to\mathbb R$ be quasiconvex and $L$-Lipschitz for the Euclidean norm. Then for $t\ge0$
+\[
+ \mathbb P\big(|f(y)-\mathbb Ef(y)|\ge t\big)\le4\exp\Big(-\frac{t^2}{256\,w^2L^2}\Big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For $w=1$ this is Talagrand's inequality for the convex distance, in the form with the mean, from the library Tau Ceti. The general case follows by the change of variables $y=wy'$.
+\end{proof}
+
+\begin{theorem}[The lower tail of the mass of a half-space, bounded coordinates]\label{thm:pp:halfspace-tail-bounded}
+  \lean{ProbabilityTheory.measureReal_le_abs_log_integral_exp_dotProduct_sub_integral_le,
+        ProbabilityTheory.integral_exp_mul_dotProduct_pi_le,
+        ProbabilityTheory.log_integral_exp_le_of_measureReal_le,
+        ProbabilityTheory.exists_forall_measureReal_halfspace_le_exp,
+        ProbabilityTheory.exists_forall_measureReal_halfspace_le_exp_of_abs_le}
+  \leanok
+  \uses{lem:pp:linear-form-growth, lem:pp:quasiconvex-concentration}
+Let $\tau,R\in\mathbb R$ and $d,B,\theta,\delta>0$. There is $K\ge1$ with the following property. Let $\mathsf G$ be a probability measure on $T$, $a:T\to\mathbb R^n$ measurable, and let $g_1,\dots,g_n$ be $1$-Lipschitz functions with $|g_i(x)-g_i(y)|\le2R/\sqrt n$. Suppose that
+\[
+ \mathsf G\{|a|^2>d\}\le e^{-\delta n},\qquad
+ \mathsf G\otimes\mathsf G\Big\{\sum_i\big(g_i(a_i(t))-g_i(a_i(t'))\big)^2\le\theta\Big\}\le e^{-\delta n}.
+\]
+Let $x_1,\dots,x_n$ be independent with $|x_i|\le B$, mean $0$ and $\mathbb Ex_i^2\ge\frac12$. Then for $K\le l\le n/K$
+\[
+ \mathbb P\big(\mathsf G\{t:a(t)\cdot x\ge\tau\}\le e^{-l}\big)\le K\,e^{-l/K}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Bounded vectors.} Let first $|a|^2\le d$ everywhere, and let the second sum run over a set $I$ outside of which nothing is assumed about the variances. We prove the bound for the larger threshold $\sqrt l/K$. Let $l=K_0s^2$ and $F(x)=\log\int e^{s\,a(t)\cdot x}\,d\mathsf G(t)$. If $K$ is large, then $l\le n/K$ gives the hypotheses of Lemma~\ref{lem:pp:linear-form-growth} with $r=R/\sqrt n$ and $v=\frac12$. So $\mathbb EF\ge\theta s^2/192$.
+
+Let $\mathsf G\{a\cdot x\ge\tau'\}\le e^{-l}$, where $\tau'\ge0$. Since $e^{z}\le\frac12(e^{l/2}+e^{-l/2}e^{2z})$,
+\[
+ e^F\le e^{s\tau'}+e^{l/2}\,\mathsf G\{a\cdot x\ge\tau'\}+e^{-l/2}\int e^{2s\,a\cdot x}\,d\mathsf G\le e^{s\tau'}+1+e^{-l/2}\int e^{2s\,a\cdot x}\,d\mathsf G .
+\]
+The mean of the last integral is at most $e^{2s^2B^2d}$ by Hoeffding's lemma. So for large $K_0$ the last term is at most $1$ outside an event of probability $e^{-s^2}$. For $\tau'=\sqrt l/K$ with large $K$, and for large $l$, this gives $F\le\theta s^2/384$, which is at most half of $\mathbb EF$. The function $F$ is convex and $s\sqrt d$-Lipschitz, so Lemma~\ref{lem:pp:quasiconvex-concentration} with $w=2B$ bounds the probability of $F\le\frac12\mathbb EF$ by $4e^{-cs^2}$, where $c>0$ depends on $\theta,B,d$.
+
+\emph{Long vectors.} Replace $a(t)$ by $0$ if $|a(t)|^2>d$. For a positive threshold this makes the mass of the half-space smaller. The event for two points gains at most the event that one of the two vectors is long, so its probability is at most $3e^{-\delta n}\le e^{-\delta n/2}$ for large $n$. The threshold $\sqrt l/K$ is larger than $\max(\tau,1)$ for large $l$.
+\end{proof}
+
+\begin{lemma}[A bounded part of a random variable]\label{lem:pp:bounded-part}
+  \lean{ProbabilityTheory.measurePreserving_ite_prod_cond,
+        ProbabilityTheory.exists_boundedPart,
+        ProbabilityTheory.measureReal_mul_card_lt_card_filter_le,
+        MeasureTheory.integral_abs_dotProduct_pow_three_le,
+        ProbabilityTheory.measureReal_half_le_measureReal_dotProduct_lt_le}
+  \leanok
+  \uses{thm:pp:third-moment}
+\begin{enumerate}
+\item Let $x$ have mean $0$, variance $1$ and $\mathbb E|x|^3\le m$, and let $B\ge\max(1,8m)$. Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
+\item Let $\rho>0$. If each of $n$ independent events has probability at most $e^{-2/\rho}$, then more than $\rho n$ of them happen with probability at most $e^{-n}$.
+\item Let $z_1,\dots,z_n$ be independent with mean $0$, $\mathbb Ez_i^2\le1$ and $\mathbb E|z_i|^3\le m$, and let $|a|^2\le d$. Then $\mathbb E|a\cdot z|^3\le(9+2m)d^{3/2}$. If $|a(t)|^2\le d$ for all $t\in T$, then for $b>0$
+\[
+ \mathbb P\Big(\mathsf G\{t:a(t)\cdot z<-b\}\ge\frac12\Big)\le\frac{2(9+2m)d^{3/2}}{b^3}.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The first claim is the decomposition of the law of $x$ over the event $|x|\le B$. The mean of $x\mathbf 1\{|x|>B\}$ and of $x^2\mathbf 1\{|x|>B\}$ is at most $m/B\le\frac18$ in absolute value, and $\mathbb P(|x|\le B)\ge\frac78$. Since $\mathbb Ex=0$, this gives $|c|\le\frac17$ and $\operatorname{Var}v\ge\frac78-\frac1{49}\ge\frac12$. The mean of $z$ is $\mathbb Ex$, and $\mathbb Ez^2\le\mathbb Ex^2$ by Jensen's inequality.
+
+(2) Let $S$ be the number of the events. With $\lambda=2/\rho$ we have $\mathbb Ee^{\lambda S}\le(1+e^{-2/\rho}e^\lambda)^n\le e^n$. So $\mathbb P(S>\rho n)\le e^{n-\lambda\rho n}=e^{-n}$.
+
+(3) If $z_i$ is changed to $0$, then $a\cdot z$ changes by $|a_iz_i|$. So Theorem~\ref{thm:pp:third-moment}(2) gives the first bound, since $\sum_i|a_i|^3\le d^{3/2}$. By Fubini's theorem and Markov's inequality $\mathbb E\,\mathsf G\{a\cdot z<-b\}\le(9+2m)d^{3/2}b^{-3}$. Apply Markov's inequality again.
+\end{proof}
+
 \begin{theorem}[The lower tail of the mass of a half-space]\label{thm:pp:halfspace-lower-tail}
-  \lean{Real.exists_step_hasDerivAt_abs_le,
-        ProbabilityTheory.exists_forall_scaled_step_hasDerivAt,
-        ProbabilityTheory.log_integral_exp_le_log_two,
-        ProbabilityTheory.add_log_max_le_log_integral_exp,
-        ProbabilityTheory.IsGaussianProcess.le_integral_log_integral_exp,
-        ProbabilityTheory.abs_integral_log_integral_exp_dotProduct_sub_gaussian_le,
-        ProbabilityTheory.integral_abs_log_integral_exp_dotProduct_sub_pow_three_le,
+  \lean{MeasureTheory.measureReal_prod_le_add,
+        MeasureTheory.measurePreserving_prod_pi_map,
+        ProbabilityTheory.exists_forall_measureReal_halfspace_le_rpow,
         ProbabilityTheory.exists_forall_measureReal_halfspace_le}
   \leanok
-  \uses{lem:pp:halfspace-negative-moment, thm:pp:smooth-energy-universality, thm:pp:third-moment}
-Let $\tau,R,m\in\mathbb R$, $0\le c<1$ and $\varepsilon>0$. There is $K\ge1$ with the following property. Let $\mathsf G$ be a probability measure on a measurable space $T$, and let $a:T\to\mathbb R^n$ be measurable with $|a(t)|=1$ and $|a_i(t)|\le R/\sqrt n$ for all $t$ and $i$. Suppose that
+  \uses{thm:pp:halfspace-tail-bounded, lem:pp:bounded-part}
+\begin{enumerate}
+\item Let $\tau,R,m\in\mathbb R$ and $d,\theta,\delta,\rho>0$. There is $K\ge1$ with the following property. Let $\mathsf G$ be a probability measure on $T$, $a:T\to\mathbb R^n$ measurable, and let $g_1,\dots,g_n$ be $1$-Lipschitz functions with $|g_i(x)-g_i(y)|\le2R/\sqrt n$. Suppose that $\mathsf G\{|a|^2>d\}\le e^{-\delta n}$, and that for every set $I$ of at least $(1-\rho)n$ coordinates
 \[
- \mathsf G\otimes\mathsf G\{(s,t):a(s)\cdot a(t)>c\}\le e^{-\varepsilon n}.
+ \mathsf G\otimes\mathsf G\Big\{\sum_{i\in I}\big(g_i(a_i(t))-g_i(a_i(t'))\big)^2\le\theta\Big\}\le e^{-\delta n}.
 \]
 Let $x_1,\dots,x_n$ be independent with mean $0$, variance $1$ and $\mathbb E|x_i|^3\le m$. The laws may be different. Then for $K\le l\le n/K$
 \[
  \mathbb P\big(\mathsf G\{t:a(t)\cdot x\ge\tau\}\le e^{-l}\big)\le K\,l^{-3/2}.
 \]
+\item Let $\tau,R,m\in\mathbb R$, $c<1$ and $\varepsilon>0$. The same conclusion holds, with a constant $K$ that depends on these numbers, if $|a(t)|=1$ and $|a_i(t)|\le R/\sqrt n$ for all $t$ and $i$, and
+\[
+ \mathsf G\otimes\mathsf G\{(t,t'):a(t)\cdot a(t')>c\}\le e^{-\varepsilon n}.
+\]
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-Let $p=(1-c)^2/1536$, $s=\sqrt{pl}$ and $Y=\mathsf G\{t:a(t)\cdot x\ge\tau\}$. Let $\chi$ be a smooth function with values in $[0,1]$ that is $0$ on $(-\infty,\frac12]$ and $1$ on $[1,\infty)$. Put $h(y)=l\,\chi(y/s)$ and
+(1) Replace the long vectors by $0$, as in the proof of Theorem~\ref{thm:pp:halfspace-tail-bounded}. So let $|a|^2\le d$, with $3e^{-\delta n}$ in the hypothesis for two points. Let $B$ be so large that $B\ge\max(1,8|m|)$ and $|m|B^{-3}\le e^{-2/\rho}$. Apply Lemma~\ref{lem:pp:bounded-part}(1) to every coordinate, with independent copies. The row has the law of $x'=z+y$, where $z$ depends on $x$ only, and $y_i=v_i-c_i$ if $|x_i|\le B$ and $y_i=0$ otherwise. Let $I=\{i:|x_i|\le B\}$ and $b=\sqrt{l/2}/(2K_1)$, where $K_1$ is the constant of the bounded case for the bound $2B$ and the exponent $\delta/2$.
+
+By Lemma~\ref{lem:pp:bounded-part}(2) and $\mathbb P(|x_i|>B)\le|m|B^{-3}$, the event $|I|<(1-\rho)n$ has probability at most $e^{-n}$. By Lemma~\ref{lem:pp:bounded-part}(3) the event $\mathsf G\{a\cdot z<-b\}\ge\frac12$ has probability at most $C b^{-3}$. Fix $x$ outside these two events. Let $\mathsf G'$ be the measure $\mathsf G$ given $a\cdot z\ge-b$. It is at most $2\mathsf G$, so for $\mathsf G'$ the hypothesis for two points and the set $I$ holds with $12e^{-\delta n}\le e^{-\delta n/2}$. If $\mathsf G\{a\cdot x'\ge\tau\}\le e^{-l}$, then
 \[
- F(x)=\log\int e^{h(a(t)\cdot x)}\,d\mathsf G(t)\in[0,l].
+ \mathsf G'\{a\cdot y\ge b+\tau\}\le2e^{-l}\le e^{-l/2}.
 \]
-Since $l/s=s/p$, the first three derivatives of $h$ are bounded by $Bs$ for $s\ge1$, where $B$ depends only on $p$.
+For large $l$ we have $\tau\le b$, so $b+\tau\le\sqrt{l/2}/K_1$. The coordinates $y_i$ are independent, bounded by $2B$ and of mean $0$, and their variance is at least $\frac12$ for $i\in I$. So the first part of the proof of Theorem~\ref{thm:pp:halfspace-tail-bounded}, with $l/2$, bounds the probability of this event by $K_1e^{-l/(2K_1)}$. The sum of the three probabilities is at most $K\,l^{-3/2}$, since $l\le n$ and $b^{-3}$ is of the order $l^{-3/2}$.
 
-\emph{Small $Y$.} If $s\ge2\tau$ and $Y\le e^{-l}$, then $h=0$ below $\tau$, so $F\le\log(1+e^lY)\le\log2$.
-
-\emph{The mean for a Gaussian row $g$.} Let $\beta=e^{-\varepsilon n/12}$ and $Y_s=\mathsf G\{t:a(t)\cdot g\ge s\}$, and let $l\le\varepsilon n/12$. Then $F(g)\ge l+\log\max(\beta,Y_s)$. For $Y_s\ge\beta$ this holds because $h=l$ on $[s,\infty)$. For $Y_s<\beta$ the right-hand side is at most $0$. By Lemma~\ref{lem:pp:halfspace-negative-moment}(1) at the level $s$, with $\beta$ in the place of $b$, and Jensen's inequality, $-p\,\mathbb E\log\max(\beta,Y_s)\le\log2+2+s^2/2$. Hence $\mathbb EF(g)\ge\frac l2-\frac3p$.
-
-\emph{The mean for the row $x$.} In Theorem~\ref{thm:pp:smooth-energy-universality} take one linear form, $\delta=|R|/\sqrt n$, and compare the laws of $x_i$ with the standard Gaussian law, whose third absolute moment is at most $2$. This gives
-\[
- |\mathbb EF(x)-\mathbb EF(g)|\le n\cdot\frac{13}6(Bs\delta)^3(m+2)=C_1\frac{s^3}{\sqrt n}=C_1p\,l\,\frac s{\sqrt n}.
-\]
-This error is not small, but it is at most $l/8$ if $(8C_1p)^2p\,l\le n$. So $\mathbb EF(x)\ge\frac l4$ if also $pl\ge24$.
-
-\emph{Concentration.} If the coordinate $x_i$ is changed to $0$, then $F$ changes by at most $Bs\delta|x_i|$. By Theorem~\ref{thm:pp:third-moment}
-\[
- \mathbb E|F-\mathbb EF|^3\le(9+2m)(Bs\delta\sqrt n)^3=(9+2m)(B|R|)^3s^3 .
-\]
-
-\emph{Conclusion.} For large $l$ we have $\log2\le\frac l8$. So $Y\le e^{-l}$ implies $|F-\mathbb EF|\ge\frac l8$, and by Markov's inequality the probability is at most $512(9+2m)(B|R|)^3s^3l^{-3}\le C_2l^{-3/2}$. The conditions on $l$ hold for $K\le l\le n/K$ if $K$ is large.
+(2) Let $r=|R|/\sqrt n$, $g_i(x)=\max(-r,\min(r,x))$, $d=1$, $\theta=1-c$ and $\rho=\frac{1-c}{4(R^2+1)}$. Then $g_i(a_i)=a_i$. If $a(t)\cdot a(t')\le c$, then $|a(t)-a(t')|^2\ge2-2c$. At most $\rho n$ coordinates contribute at most $\rho n\cdot4R^2/n<1-c$ to this sum, so the sum over $I$ is larger than $\theta$.
 \end{proof}
 
-\begin{remark}[Comparison with the Gaussian bound]\label{rem:pp:halfspace-tail-scope}
+\begin{lemma}[The mean for a Gaussian process]\label{lem:pp:gaussian-step-partition}
+  \lean{Real.exists_step_hasDerivAt_abs_le,
+        ProbabilityTheory.IsGaussianProcess.le_integral_log_integral_exp}
+  \leanok
+  \uses{lem:pp:halfspace-negative-moment}
+Let $u(t)$, $t\in T$, be a Gaussian process with mean $0$ and variance $1$. Let $0\le c<1$, $p=(1-c)^2/1536$, $0<\beta\le1$ and $\mathsf G\otimes\mathsf G\{(t,t'):\mathbb Eu(t)u(t')>c\}\le\beta^{12}$. Let $s^2/p\le\log\frac1\beta$, and let $h:\mathbb R\to[0,s^2/p]$ be measurable with $h=s^2/p$ on $[s,\infty)$. Then
+\[
+ \mathbb E\log\int e^{h(u(t))}\,d\mathsf G(t)\ge\frac{s^2}{2p}-\frac3p .
+\]
+For $a<b$ there is a function $\chi:\mathbb R\to[0,1]$ with three bounded derivatives, $\chi=0$ on $(-\infty,a]$ and $\chi=1$ on $[b,\infty)$. So $h$ can be a smooth function.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $A=s^2/p$ and $Y=\mathsf G\{t:u(t)\ge s\}$. Then $\log\int e^{h(u)}\,d\mathsf G\ge A+\log\max(\beta,Y)$. For $Y\ge\beta$ this holds because $h=A$ on $[s,\infty)$. For $Y<\beta$ the right-hand side is at most $0$. By Lemma~\ref{lem:pp:halfspace-negative-moment}(1) at the level $s$, with $\beta$ in the place of $b$, and Jensen's inequality, $-p\,\mathbb E\log\max(\beta,Y)\le\log2+2+s^2/2$.
+\end{proof}
+
+\begin{remark}[Comparison with the Gaussian bound and with the book]\label{rem:pp:halfspace-tail-scope}
 \begin{enumerate}
-\item For Gaussian rows Theorem~\ref{thm:halfspace-mass} gives a bound that is exponential in $l$, for every Gaussian process. It does not follow from Theorem~\ref{thm:pp:halfspace-lower-tail}, and the proof of the latter uses it.
+\item For Gaussian rows Theorem~\ref{thm:halfspace-mass} gives a bound that is exponential in $l$, for every Gaussian process. It does not follow from Theorem~\ref{thm:pp:halfspace-lower-tail}, and the proof of the latter does not use it.
 \item The power $l^{-3/2}$ comes from the third moment. A power larger than $1$ is needed for hard constraints, because the logarithm of the mass is integrated, see Lemma~\ref{lem:pp:truncated-tail-mean}. A second moment gives only the power $1$.
-\item For random signs, Talagrand has a stronger bound with another proof, \emph{Mean Field Models for Spin Glasses}, Volume~II, Proposition~9.9.6.
+\item For random signs, Talagrand has another proof of an exponential bound, \emph{Mean Field Models for Spin Glasses}, Volume~II, Proposition~9.9.6.
+\item A vector $a(t)$ may have large coordinates in Theorem~\ref{thm:pp:halfspace-tail-bounded} and in Theorem~\ref{thm:pp:halfspace-lower-tail}(1). This is needed for the spherical model. In Section~8.5 of the same volume the hypothesis on two points is proved for a measure with a log-concave density. Lemma~\ref{lem:pp:tilted-mean-variance} needs no property of the density.
 \end{enumerate}
+\end{remark}
+
+\begin{remark}[Erratum: the factor $\frac12$ in (8.141) and (8.143)]\label{rem:pp:talagrand-8141}
+  \lean{SpinGlasses.variance_id_cond_gaussianReal_pos,
+        SpinGlasses.integral_sq_sub_integral_mul_ne_half_variance}
+  \leanok
+In Volume~II, Section~8.5, let $\langle\cdot\rangle$ be the mean for a probability measure on $\mathbb R^N$, and let $T_{1,1}=\frac1N\sum_i\psi(\sigma_i-b_i)^2$ and $T_{1,2}=\frac1N\sum_i\psi(\sigma^1_i-b_i)\psi(\sigma^2_i-b_i)$. The formula (8.141) says that $\langle T_{1,1}\rangle-\langle T_{1,2}\rangle$ is $\frac1{2N}$ times the sum of the variances of $\psi(\sigma_i-b_i)$. The factor must be $\frac1N$, because $\langle\psi^2\rangle-\langle\psi\rangle^2$ is the variance. The factor $\frac1{2N}$ belongs to the sum of the $\langle(\psi(\sigma^1_i-b_i)-\psi(\sigma^2_i-b_i))^2\rangle$. The formula (8.143) for $\langle R_{1,1}\rangle-\langle R_{1,2}\rangle$ has the same misprint.
+
+A counterexample to both formulas has $N=1$, $U=0$, $a_1=0$, $C=[-1,1]$ and $\bar a\ge1$. The measure is a centred Gaussian law given $|\sigma|\le1$. Then $b_1=0$ and $\psi(\sigma)=\sigma$ on $C$. The left-hand side is $\operatorname{Var}(\sigma)>0$ and the right-hand side is $\frac12\operatorname{Var}(\sigma)$. The lower bound (8.142) is not affected, since its constant is not specified.
+\end{remark}
+
+\begin{remark}[Erratum: the scale after (8.144)]\label{rem:pp:talagrand-8144}
+In the proof of (8.144) in the same section, $c=\frac1N\sum_ia_i^2$ and $X=c^{-1/2}\sum_ia_i\eta_i/\sqrt N$. So the sum in (8.144) is $\sqrt c\,X$. The book writes $cX$ and $cg$ in the next three lines, and these must be $\sqrt c\,X$ and $\sqrt c\,g$. With the printed scale the last step is the inequality $\frac{L\varepsilon'}c\le L\varepsilon'c^{-1/2}$. It is false for $c<1$, for example for $a_i=\frac12$, where $c=\frac14$ and it says $4\le2$. With $\sqrt c$ the bound for the density of $\sqrt c\,g$ gives $L\varepsilon'c^{-1/2}$ directly, and (8.144) is correct. This remark is not formalized. The estimate (8.144) is not used here.
 \end{remark}
 
 \begin{lemma}[The mean of a truncated variable above a level]\label{lem:pp:truncated-tail-mean}
@@ -5733,6 +5872,14 @@ These are about the second volume of \emph{Mean Field Models for Spin Glasses}, 
 \item The formula (9.108) has the field term $\mathbb E\log\operatorname{ch}(z\sqrt q)$. It must be $\mathbb E\log\operatorname{ch}(z\sqrt r)$, as in the replica-symmetric value of the first volume. The two are different at every solution of (9.106), because $r>0$ there for $\alpha>0$, and then Lemma~\ref{lem:pp:talagrand-9108} applies. The proof of Corollary~9.6.2 uses that the derivative of the formula in $r$ is $0$ at a solution. For the printed formula this derivative is $-\frac12(1-q)\ne0$.
 \item Exercise~9.6.3 has $\operatorname{RS}'(0)=\mathcal N(\tau)$. It must be $\log\mathcal N(\tau)$: at $\alpha=0$ we have $q=r=0$, and the derivative in $\alpha$ is $\mathbb E\log\mathcal N(\tau)$. The printed value is impossible, because it is positive, while $\operatorname{RS}(\alpha)\le0=\operatorname{RS}(0)$ for small $\alpha$: the number of solutions is at most $2^N$.
 \item In the last displayed bound in the proof of Corollary~9.6.2 the exponent $M-M'-(2\delta+\alpha_1)N$ must be $N+M-M'-(2\delta+\alpha_1)N$, which is the product of (9.114) and the bound before it. The printed bound is false for $M'=M+1$: it says that about $\alpha_1N$ patterns have no solution, but by Theorem~9.6.1 they have exponentially many if $\alpha_1$ is small.
+\end{enumerate}
+\end{remark}
+
+\begin{remark}[Misprints in Talagrand's Section 8.5]\label{rem:pp:talagrand-misprints-85}
+These are about the same volume. Section~\ref{sec:pp:general-halfspace} has another proof of the estimates for which they are used.
+\begin{enumerate}
+\item (8.141) and (8.143): the factor $\frac1{2N}$ must be $\frac1N$. Remark~\ref{rem:pp:talagrand-8141} has a counterexample with one spin.
+\item The three lines after the definition of $X$ in the proof of (8.144): $cX$ and $cg$ must be $\sqrt c\,X$ and $\sqrt c\,g$, see Remark~\ref{rem:pp:talagrand-8144}.
 \end{enumerate}
 \end{remark}
 

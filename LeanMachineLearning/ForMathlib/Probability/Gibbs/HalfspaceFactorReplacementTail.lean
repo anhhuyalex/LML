@@ -161,7 +161,7 @@ replacement of a function `w` by a function `w'` with `1_[τ, ∞) ≤ w' ≤ w 
 the mean of the logarithm, truncated at `b`, by at most `η`. The laws of the coordinates may differ,
 and the bounds for `ε` and `n` do not depend on them. -/
 theorem exists_forall_integral_log_max_sub_log_max_le_of_moments {c δ η : ℝ} (τ R m κ : ℝ)
-    (hc0 : 0 ≤ c) (hc1 : c < 1) (hδ : 0 < δ) (hη : 0 < η) :
+    (hc1 : c < 1) (hδ : 0 < δ) (hη : 0 < η) :
     ∃ ε > 0, ∃ n₀ : ℕ, ∀ {T : Type*} [MeasurableSpace T] {ν : Measure T} [IsProbabilityMeasure ν]
       {ι : Type*} [Fintype ι] {a : T → ι → ℝ} {μ : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (μ i)]
       {b : ℝ} {W : T → ℝ} {w w' : ℝ → ℝ}, n₀ ≤ Fintype.card ι → Measurable a →
@@ -175,7 +175,7 @@ theorem exists_forall_integral_log_max_sub_log_max_le_of_moments {c δ η : ℝ}
       Measurable W → (∀ t, 0 ≤ W t) → (∀ t, W t ≤ 1) →
       ∫ x, (Real.log (max b (∫ t, W t * w (a t ⬝ᵥ x) ∂ν)) -
         Real.log (max b (∫ t, W t * w' (a t ⬝ᵥ x) ∂ν))) ∂Measure.pi μ ≤ η := by
-  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le τ R m hc0 hc1 hδ
+  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le τ R m hc1 hδ
   have hK0 : 0 < K := one_pos.trans_le hK1
   have hη3 : 0 < η / 3 := by positivity
   have hpow : Filter.Tendsto (fun l : ℝ => l ^ (-(1 / 2) : ℝ)) Filter.atTop (nhds 0) :=
@@ -220,7 +220,7 @@ theorem exists_forall_integral_log_max_sub_log_max_le_of_moments {c δ η : ℝ}
 mean of the logarithm changes by at most `η` for every row. The entries of the rows may have
 different laws. -/
 theorem exists_forall_integral_log_max_sub_log_max_prod_le_of_moments {c δ η : ℝ} (τ R m κ : ℝ)
-    (hc0 : 0 ≤ c) (hc1 : c < 1) (hδ : 0 < δ) (hη : 0 < η) :
+    (hc1 : c < 1) (hδ : 0 < δ) (hη : 0 < η) :
     ∃ ε > 0, ∃ n₀ : ℕ, ∀ {T : Type*} [MeasurableSpace T] {ν : Measure T} [IsProbabilityMeasure ν]
       {ι : Type*} [Fintype ι] {J : Type*} [Fintype J] {a : T → ι → ℝ} {μ : J → ι → Measure ℝ}
       [∀ j i, IsProbabilityMeasure (μ j i)]
@@ -237,7 +237,7 @@ theorem exists_forall_integral_log_max_sub_log_max_prod_le_of_moments {c δ η :
         Real.log (max b (∫ t, W t * ∏ j, w' (a t ⬝ᵥ x j) ∂ν)))
           ∂Measure.pi (fun j => Measure.pi (μ j)) ≤ Fintype.card J * η := by
   obtain ⟨ε, hε, n₀, h⟩ :=
-    exists_forall_integral_log_max_sub_log_max_le_of_moments τ R m κ hc0 hc1 hδ hη
+    exists_forall_integral_log_max_sub_log_max_le_of_moments τ R m κ hc1 hδ hη
   refine ⟨ε, hε, n₀, ?_⟩
   intro T _ ν _ ι _ J _ a μ _ b W w w' hn ha ha1 hR hμ hμ1 hμ2 hμ3 hb hb1 hbκ hcov hw hw' hw0 hww
     hw1 hwτ hwε hW hW0 hW1

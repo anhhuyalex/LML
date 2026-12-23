@@ -75,7 +75,7 @@ theorem exists_forall_integral_log_max_weight_sub_le_of_moments {η : ℝ} (τ m
   obtain ⟨κ', h1, h2⟩ := exists_between hκ
   obtain ⟨c, hc, hcov⟩ := exists_lt_one_forall_measureReal_lt_overlap_le (hκ0.trans h1.le) h2
   obtain ⟨ε, hε, n₀, h⟩ := exists_forall_integral_log_max_sub_log_max_prod_le_of_moments τ 1 m κ
-    hc.1 hc.2 (sub_pos.2 h1) hη
+    hc.2 (sub_pos.2 h1) hη
   refine ⟨ε, hε, ?_⟩
   filter_upwards [eventually_ge_atTop n₀, eventually_ne_atTop 0] with N hN hN0
   intro M μ _ v w hμ hμ1 hμ2 hμ3 hv hvτ hw hvw hw1 hwε

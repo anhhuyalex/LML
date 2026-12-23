@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
+public import Mathlib.Data.Matrix.Mul
 
 /-!
 # The third absolute central moment of a function of independent variables
@@ -24,6 +25,8 @@ The proof applies the Efron-Stein inequality a second time, to the power `|φ - 
 * `MeasureTheory.integrable_pi_mul_of_update_eq`: a function of the coordinate `i` and a function
   that does not depend on this coordinate have an integrable product.
 * `MeasureTheory.integral_abs_sub_integral_pow_three_le`: the third absolute central moment.
+* `MeasureTheory.integral_abs_dotProduct_pow_three_le`: the third absolute moment of a linear form
+  of independent centered variables.
 -/
 
 public section
@@ -210,5 +213,49 @@ theorem integral_abs_sub_integral_pow_three_le {φ : (∀ i, Ω i) → ℝ} (hφ
     rw [← pow_mul, mul_comm 3 2, pow_mul, Real.sq_sqrt (abs_nonneg _)]
   rw [integral_congr_ae (.of_forall e)]
   linarith
+
+open scoped Matrix in
+/-- **The third absolute moment of a linear form** of independent variables with mean `0`, second
+moment at most `1` and third absolute moment at most `m`. It is at most `(9 + 2 m) |x| ^ 3`. -/
+theorem integral_abs_dotProduct_pow_three_le {ι : Type*} [Fintype ι] {κ : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (κ i)] {x : ι → ℝ} {d m : ℝ} (hx : x ⬝ᵥ x ≤ d) (hm : 0 ≤ m)
+    (hκ : ∀ i, MemLp (fun z => z) 3 (κ i)) (hκ1 : ∀ i, ∫ z, z ∂κ i = 0)
+    (hκ2 : ∀ i, ∫ z, z ^ 2 ∂κ i ≤ 1) (hκ3 : ∀ i, ∫ z, |z| ^ 3 ∂κ i ≤ m) :
+    ∫ z, |x ⬝ᵥ z| ^ 3 ∂Measure.pi κ ≤ (9 + 2 * m) * √d ^ 3 := by
+  classical
+  have hx0 : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have hxi (i : ι) : |x i| ≤ √d := Real.abs_le_sqrt ((sq (x i)).trans_le ((Finset.single_le_sum
+    (f := fun j => x j * x j) (fun _ _ => mul_self_nonneg _) (Finset.mem_univ i)).trans hx))
+  have hL (i : ι) : MemLp (fun z : ι → ℝ => x i * z i) 3 (Measure.pi κ) :=
+    ((hκ i).comp_measurePreserving (measurePreserving_eval κ i)).const_mul (x i)
+  have h0 : ∫ z, x ⬝ᵥ z ∂Measure.pi κ = 0 := by
+    simp only [dotProduct]
+    rw [integral_finsetSum _ fun i _ => (hL i).integrable (by norm_num)]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    have h := integral_comp_eval (μ := κ) (i := i) (f := fun z : ℝ => z) aestronglyMeasurable_id
+    rw [integral_const_mul, h, hκ1, mul_zero]
+  have key := integral_abs_sub_integral_pow_three_le κ (φ := fun z => x ⬝ᵥ z)
+    (by simp only [dotProduct]; fun_prop)
+    (memLp_finsetSum _ fun i _ => hL i) (fun _ => 0) (D := fun i t => |x i| * |t|)
+    (fun i z => le_of_eq ?_) fun i => (hκ i).abs.const_mul |x i|
+  · simp only [h0, sub_zero, mul_pow, sq_abs, integral_const_mul] at key
+    have h2 : ∑ i, x i ^ 2 * ∫ z, z ^ 2 ∂κ i ≤ d :=
+      (Finset.sum_le_sum fun i _ => (mul_le_of_le_one_right (sq_nonneg _) (hκ2 i)).trans_eq
+        (sq _)).trans hx
+    have h3 : ∑ i, |x i| ^ 3 * ∫ z, |z| ^ 3 ∂κ i ≤ √d ^ 3 * m := by
+      calc _ ≤ ∑ i, √d * m * (x i * x i) := Finset.sum_le_sum fun i _ => by
+            refine (mul_le_mul_of_nonneg_left (hκ3 i) (by positivity)).trans ?_
+            have e : |x i| ^ 3 = |x i| * (x i * x i) := by rw [← abs_mul_abs_self (x i)]; ring
+            rw [e]
+            linarith [mul_le_mul_of_nonneg_left (hxi i) (mul_nonneg hm (mul_self_nonneg (x i)))]
+        _ ≤ √d * m * d := by
+            rw [← Finset.mul_sum]
+            exact mul_le_mul_of_nonneg_left hx (by positivity)
+        _ = √d ^ 3 * m := by linear_combination -(√d * m) * Real.sq_sqrt (hx0.trans hx)
+    have h4 := pow_le_pow_left₀ (Real.sqrt_nonneg _) (Real.sqrt_le_sqrt h2) 3
+    linarith
+  · rw [← dotProduct_sub, dotProduct, Finset.sum_eq_single i (fun j _ hj => by simp [hj])
+      (by simp), ← abs_mul]
+    simp
 
 end MeasureTheory

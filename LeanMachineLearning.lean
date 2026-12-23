@@ -534,6 +534,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdCountableFactor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
@@ -620,6 +621,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Numeric
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Reindex
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Separation
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.QuasiconvexLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
@@ -799,6 +802,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GartnerEllisFinite
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllisTestFunctions
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BoundedHalfspaceMassTail
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPopulation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityStationarity
@@ -820,6 +824,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEner
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceStepPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsCountable
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomBias
@@ -853,6 +858,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFormLogPartitionGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCavityMean
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
@@ -1022,6 +1028,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Moments.AffineTiltedVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
+public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFQuotient
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
@@ -1146,6 +1153,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedIntegrationByParts
+public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedMeanVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TwoPointHoeffding
 public import LeanMachineLearning.ForMathlib.Probability.Moments.UniformTruncatedSumLowerTail
@@ -1857,6 +1865,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.Inter
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSystem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.ConfinementGap
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
+public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.OneSpinOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereEmptiness
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereLowerBound

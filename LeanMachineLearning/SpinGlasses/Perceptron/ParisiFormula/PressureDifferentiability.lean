@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincareRademacher
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
@@ -85,7 +86,7 @@ theorem perceptronFreeEnergy_mono (x : Fin M → Fin N → ℝ) :
 theorem convexOn_perceptronParisiValue (hα : 0 ≤ α) :
     ConvexOn ℝ (measurableLinearGrowth : Set (ℝ → ℝ)) fun f => perceptronParisiValue f α := by
   have hM : Tendsto (fun N : ℕ => (⌊α * N⌋₊ : ℝ) / N) atTop (𝓝 α) :=
-    (tendsto_nat_floor_mul_div_atTop hα).comp tendsto_natCast_atTop_atTop
+    tendsto_natFloor_mul_natCast_div hα
   have hlim := fun f (hf : f ∈ measurableLinearGrowth) =>
     tendsto_integral_perceptronFreeEnergy hf.1 hf.2 hα hM
   refine ⟨Submodule.convex _, fun f hf g hg a b ha hb hab => ?_⟩
