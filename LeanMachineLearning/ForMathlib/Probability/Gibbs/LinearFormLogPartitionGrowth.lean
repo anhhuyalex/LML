@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
@@ -44,26 +45,6 @@ public section
 
 open MeasureTheory Set Function
 open scoped Matrix
-
-/-- The Cauchy-Schwarz inequality for the dot product of real vectors. -/
-theorem Real.abs_dotProduct_le_sqrt_mul_sqrt {ι : Type*} [Fintype ι] (x y : ι → ℝ) :
-    |x ⬝ᵥ y| ≤ √(x ⬝ᵥ x) * √(y ⬝ᵥ y) := by
-  have hx : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun i _ => mul_self_nonneg _
-  rw [← Real.sqrt_mul hx]
-  refine Real.abs_le_sqrt ?_
-  simpa only [dotProduct, sq] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ x y
-
-/-- A linear form is bounded on a bounded set of vectors. -/
-theorem Real.abs_dotProduct_le_sqrt_mul_of_dotProduct_self_le {ι : Type*} [Fintype ι]
-    {x : ι → ℝ} {d : ℝ} (hx : x ⬝ᵥ x ≤ d) (y : ι → ℝ) : |x ⬝ᵥ y| ≤ √d * √(y ⬝ᵥ y) :=
-  (Real.abs_dotProduct_le_sqrt_mul_sqrt x y).trans
-    (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hx) (Real.sqrt_nonneg _))
-
-/-- A coordinate of a vector is bounded by the length of the vector. -/
-theorem Real.abs_apply_le_sqrt_of_dotProduct_self_le {ι : Type*} [Fintype ι] {x : ι → ℝ} {d : ℝ}
-    (hx : x ⬝ᵥ x ≤ d) (i : ι) : |x i| ≤ √d :=
-  Real.abs_le_sqrt ((sq (x i)).trans_le ((Finset.single_le_sum (f := fun j => x j * x j)
-    (fun _ _ => mul_self_nonneg _) (Finset.mem_univ i)).trans hx))
 
 namespace ProbabilityTheory
 

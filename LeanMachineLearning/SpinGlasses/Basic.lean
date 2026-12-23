@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Matrix.Mul
@@ -100,16 +101,9 @@ theorem abs_card_inv_mul_dotProduct_le_one (σ τ : ι → ℝ) (hσ : ∀ i, |�
 `‖τ‖² ≤ c`. This covers the sphere of radius `√c` as well as the cube. -/
 theorem abs_inv_mul_dotProduct_le_one_of_dotProduct_self_le {c : ℝ} (σ τ : ι → ℝ)
     (hσ : σ ⬝ᵥ σ ≤ c) (hτ : τ ⬝ᵥ τ ≤ c) : |c⁻¹ * (σ ⬝ᵥ τ)| ≤ 1 := by
-  have hσ0 : 0 ≤ σ ⬝ᵥ σ := Finset.sum_nonneg fun i _ => mul_self_nonneg (σ i)
-  have hτ0 : 0 ≤ τ ⬝ᵥ τ := Finset.sum_nonneg fun i _ => mul_self_nonneg (τ i)
-  have hc : 0 ≤ c := hσ0.trans hσ
-  have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ σ τ
-  have h2 : |σ ⬝ᵥ τ| ≤ c := abs_le_of_sq_le_sq (by
-    calc (σ ⬝ᵥ τ) ^ 2 ≤ (σ ⬝ᵥ σ) * (τ ⬝ᵥ τ) := by simpa [dotProduct, sq] using h
-      _ ≤ c * c := mul_le_mul hσ hτ hτ0 hc
-      _ = c ^ 2 := (sq c).symm) hc
+  have hc : 0 ≤ c := (Finset.sum_nonneg fun i _ => mul_self_nonneg (σ i)).trans hσ
   rw [abs_mul, abs_inv, abs_of_nonneg hc, inv_mul_eq_div]
-  exact div_le_one_of_le₀ h2 hc
+  exact div_le_one_of_le₀ (abs_dotProduct_le_of_self_le σ τ hσ hτ) hc
 
 /-- A normalized dot product of vectors in the unit cube differs from any `q ∈ [-1, 1]` by at most
 two. -/

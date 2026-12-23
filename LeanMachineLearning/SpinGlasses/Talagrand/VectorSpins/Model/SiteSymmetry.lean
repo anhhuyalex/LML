@@ -111,11 +111,11 @@ theorem integral_skVector_replica_perm {M : ℕ} {Ω R : Type*} [MeasurableSpace
 
 /-- The Gibbs measure of the `(N+1)`-site vector SK energy is a probability measure. -/
 theorem isProbabilityMeasure_tilted_skVectorEnergy (μ : Measure α) [IsProbabilityMeasure μ]
-    (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ} (hr : 0 ≤ r)
+    (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) {r : ℝ}
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r) (N : ℕ) (β : ℝ) (g : FinPairs (N + 1) → ℝ) :
     IsProbabilityMeasure ((Measure.pi fun _ : Fin (N + 1) => μ).tilted
       (fun a => skVectorEnergy (N + 1) β g (fun i => ξ (a i)))) :=
-  isProbabilityMeasure_tilted_skVectorEnergy_of_sum_sq_le μ ξ hξ r hr hbound (N + 1) β g
+  isProbabilityMeasure_tilted_skVectorEnergy_of_sum_sq_le μ ξ hξ r hbound (N + 1) β g
 
 /-- The disorder average of a bounded measurable function of the replicas has an integrable Gibbs
 average for the `(N+1)`-site vector SK energy. -/
@@ -162,7 +162,7 @@ theorem skVector_overlap_variance_eq_last_spin {N d : ℕ} {Ω : Type*} [Measura
     (Measure.pi fun _ : Fin (N + 1) => μ).tilted
       (fun x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i))) with hQ
   have : ∀ ω, IsProbabilityMeasure (Q ω) := fun ω => by
-    have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hr hbound N β (gt ω)
+    have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hbound N β (gt ω)
     exact inferInstance
   have hI : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, Measurable G → (∃ M, ∀ x, |G x| ≤ M) →
       Integrable (fun ω => ∫ x, G x ∂(Q ω)) P := fun G hG hGb =>

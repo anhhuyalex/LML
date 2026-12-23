@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Tactic.Linarith
 
 /-!
@@ -17,6 +18,10 @@ public import Mathlib.Tactic.Linarith
 * `abs_dotProduct_le_of_self_le`: if two vectors have squared Euclidean length at most `B`, their
   dot product lies in `[-B, B]`. This is the polarization form of Cauchy–Schwarz that needs no
   square roots.
+* `Real.abs_dotProduct_le_sqrt_mul_sqrt`: the Cauchy–Schwarz inequality for real vectors.
+* `Real.abs_dotProduct_le_sqrt_mul_of_dotProduct_self_le`,
+  `Real.abs_apply_le_sqrt_of_dotProduct_self_le`: a linear form and a coordinate of a vector of
+  squared length at most `d`.
 -/
 
 @[expose] public section
@@ -49,3 +54,25 @@ most `B`. -/
 theorem abs_dotProduct_le_of_self_le {B : R} (x y : ι → R) (hx : x ⬝ᵥ x ≤ B)
     (hy : y ⬝ᵥ y ≤ B) : |x ⬝ᵥ y| ≤ B := by
   linarith [two_mul_abs_dotProduct_le x y]
+
+/-! ### Real vectors -/
+
+/-- The Cauchy-Schwarz inequality for the dot product of real vectors. -/
+theorem Real.abs_dotProduct_le_sqrt_mul_sqrt (x y : ι → ℝ) :
+    |x ⬝ᵥ y| ≤ √(x ⬝ᵥ x) * √(y ⬝ᵥ y) := by
+  have hx : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  rw [← Real.sqrt_mul hx]
+  refine Real.abs_le_sqrt ?_
+  simpa only [dotProduct, sq] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ x y
+
+/-- A linear form is bounded on a bounded set of vectors. -/
+theorem Real.abs_dotProduct_le_sqrt_mul_of_dotProduct_self_le {x : ι → ℝ} {d : ℝ}
+    (hx : x ⬝ᵥ x ≤ d) (y : ι → ℝ) : |x ⬝ᵥ y| ≤ √d * √(y ⬝ᵥ y) :=
+  (Real.abs_dotProduct_le_sqrt_mul_sqrt x y).trans
+    (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hx) (Real.sqrt_nonneg _))
+
+/-- A coordinate of a vector is bounded by the length of the vector. -/
+theorem Real.abs_apply_le_sqrt_of_dotProduct_self_le {x : ι → ℝ} {d : ℝ}
+    (hx : x ⬝ᵥ x ≤ d) (i : ι) : |x i| ≤ √d :=
+  Real.abs_le_sqrt ((sq (x i)).trans_le ((Finset.single_le_sum (f := fun j => x j * x j)
+    (fun _ _ => mul_self_nonneg _) (Finset.mem_univ i)).trans hx))

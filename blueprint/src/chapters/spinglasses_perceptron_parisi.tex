@@ -5684,6 +5684,36 @@ The mean of the last integral is at most $e^{2s^2B^2d}$ by Hoeffding's lemma. So
 \emph{Long vectors.} Replace $a(t)$ by $0$ if $|a(t)|^2>d$. For a positive threshold this makes the mass of the half-space smaller. The event for two points gains at most the event that one of the two vectors is long, so its probability is at most $3e^{-\delta n}\le e^{-\delta n/2}$ for large $n$. The threshold $\sqrt l/K$ is larger than $\max(\tau,1)$ for large $l$.
 \end{proof}
 
+\begin{lemma}[Large and small balls for product measures]\label{lem:pp:product-balls}
+  \lean{ProbabilityTheory.measureReal_le_sum_le_exp_neg_mul_pow,
+        ProbabilityTheory.measureReal_mul_card_le_sum_sq_le,
+        ProbabilityTheory.exists_forall_measureReal_lt_abs_le_of_integral_exp_sq,
+        ProbabilityTheory.integral_exp_neg_mul_sq_sub_le_of_le_smul_volume,
+        ProbabilityTheory.exists_forall_measureReal_sum_sq_sub_le_mul_card_le}
+  \leanok
+Let $\sigma_1,\dots,\sigma_n$ be independent. Their laws may be different.
+\begin{enumerate}
+\item Let $f_i$ be functions with $\mathbb Ee^{f_i(\sigma_i)}\le q$ for $i$ in a set $I$. Then $\mathbb P\big(\sum_{i\in I}f_i(\sigma_i)\ge t\big)\le e^{-t}q^{|I|}$ for every $t\in\mathbb R$.
+\item Let $s>0$ and $\mathbb Ee^{s\sigma_i^2}\le C$ for all $i$. Then $\mathbb P\big(|\sigma|^2\ge\frac{\beta+C}s\,n\big)\le e^{-\beta n}$ for every $\beta\in\mathbb R$. For every $p>0$ there is an $R>0$ that depends only on $s$, $C$ and $p$, such that $\mathbb P(|\sigma_i|>R)\le p$.
+\item Let $D\ge0$, $\beta\in\mathbb R$ and $\rho<1$. There are $p>0$ and $\theta>0$ with the following property for every $n$. Suppose that every $\sigma_i$ has a density of at most $D$, and let $h_i$ be measurable functions with $\mathbb P(h_i(\sigma_i)\ne\sigma_i)\le p$. Then for every $c\in\mathbb R^n$ and every set $I$ of at least $(1-\rho)n$ indices
+\[
+ \mathbb P\Big(\sum_{i\in I}(h_i(\sigma_i)-c_i)^2\le\theta n\Big)\le e^{-\beta n}.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) By independence the mean of $\exp\sum_{i\in I}f_i(\sigma_i)$ is at most $q^{|I|}$. Apply Markov's inequality.
+
+(2) Apply (1) with $f_i(x)=sx^2$, $q=e^C\ge C$ and $t=(\beta+C)n$. The second claim is Markov's inequality, $\mathbb P(|\sigma_i|>R)\le Ce^{-sR^2}$.
+
+(3) For $\lambda>0$ and one coordinate
+\[
+ \mathbb Ee^{-\lambda(h_i(\sigma_i)-c_i)^2}\le\mathbb P(h_i(\sigma_i)\ne\sigma_i)+D\int e^{-\lambda(x-c_i)^2}\,dx=\mathbb P(h_i(\sigma_i)\ne\sigma_i)+D\sqrt{\pi/\lambda}.
+\]
+Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so large that $D\sqrt{\pi/\lambda}\le\frac12e^{-L}$. Let $\theta=\frac1\lambda$. By (1) with $q=e^{-L}$ and $t=-n$ the probability is at most $e^{n-L|I|}\le e^{n-(|\beta|+1)n}\le e^{-\beta n}$.
+\end{proof}
+
 \begin{lemma}[A bounded part of a random variable]\label{lem:pp:bounded-part}
   \lean{ProbabilityTheory.measurePreserving_ite_prod_cond,
         ProbabilityTheory.exists_boundedPart,
@@ -5691,7 +5721,7 @@ The mean of the last integral is at most $e^{2s^2B^2d}$ by Hoeffding's lemma. So
         MeasureTheory.integral_abs_dotProduct_pow_three_le,
         ProbabilityTheory.measureReal_half_le_measureReal_dotProduct_lt_le}
   \leanok
-  \uses{thm:pp:third-moment}
+  \uses{thm:pp:third-moment, lem:pp:product-balls}
 \begin{enumerate}
 \item Let $x$ have mean $0$, variance $1$ and $\mathbb E|x|^3\le m$, and let $B\ge\max(1,8m)$. Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
 \item Let $\rho>0$. If each of $n$ independent events has probability at most $e^{-2/\rho}$, then more than $\rho n$ of them happen with probability at most $e^{-n}$.
@@ -5705,7 +5735,7 @@ The mean of the last integral is at most $e^{2s^2B^2d}$ by Hoeffding's lemma. So
   \leanok
 (1) The first claim is the decomposition of the law of $x$ over the event $|x|\le B$. The mean of $x\mathbf 1\{|x|>B\}$ and of $x^2\mathbf 1\{|x|>B\}$ is at most $m/B\le\frac18$ in absolute value, and $\mathbb P(|x|\le B)\ge\frac78$. Since $\mathbb Ex=0$, this gives $|c|\le\frac17$ and $\operatorname{Var}v\ge\frac78-\frac1{49}\ge\frac12$. The mean of $z$ is $\mathbb Ex$, and $\mathbb Ez^2\le\mathbb Ex^2$ by Jensen's inequality.
 
-(2) Let $S$ be the number of the events. With $\lambda=2/\rho$ we have $\mathbb Ee^{\lambda S}\le(1+e^{-2/\rho}e^\lambda)^n\le e^n$. So $\mathbb P(S>\rho n)\le e^{n-\lambda\rho n}=e^{-n}$.
+(2) Let $S$ be the number of the events and $\lambda=2/\rho$. The mean of $e^{\lambda\mathbf 1_{A_i}}$ is at most $1+e^{-2/\rho}e^\lambda=2\le e$ for every event $A_i$. So $\mathbb P(S>\rho n)\le e^{n-\lambda\rho n}=e^{-n}$ by Lemma~\ref{lem:pp:product-balls}(1).
 
 (3) If $z_i$ is changed to $0$, then $a\cdot z$ changes by $|a_iz_i|$. So Theorem~\ref{thm:pp:third-moment}(2) gives the first bound, since $\sum_i|a_i|^3\le d^{3/2}$. By Fubini's theorem and Markov's inequality $\mathbb E\,\mathsf G\{a\cdot z<-b\}\le(9+2m)d^{3/2}b^{-3}$. Apply Markov's inequality again.
 \end{proof}
@@ -5841,12 +5871,59 @@ Let $Z=\int W\,d\nu\le1$. If $Z<b$, both logarithms are $\log b$. Otherwise let 
 If $V<L$, then $\max(b,X)\ge\max(b,U)>e^{-L}$, and the left-hand side is at most $(Y-X)/\max(b,X)\le\varepsilon e^L$. In any case it is at most $V$, because $\max(b,U)\max(b,ZY)\le\max(b,ZX)$. To see this, let first $U\le b$. Then the left-hand side is at most $b$. If $U>b$, then $Ub\le b$ and $U\cdot ZY\le ZU\le ZX$. Now $V\le\log\frac1b$, and $V\ge l$ implies $U\le e^{-l}$. So Lemma~\ref{lem:pp:truncated-tail-mean} with the bound $\log\frac1b$ gives the mean of $V\mathbf 1\{V\ge L\}$.
 \end{proof}
 
-\begin{theorem}[Comparison of two weights for general patterns]\label{thm:pp:weight-comparison-general}
-  \lean{ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_le_of_moments,
-        ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_moments,
-        SpinGlasses.exists_forall_integral_log_max_weight_sub_le_of_moments}
+\begin{theorem}[Replacement of all factors for rows with independent entries]\label{thm:pp:factor-replacement-rows}
+  \lean{ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_tail,
+        ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_truncated,
+        ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_moments}
   \leanok
-  \uses{lem:pp:factor-replacement, lem:pp:factor-tail, thm:pp:halfspace-lower-tail, lem:pp:large-overlaps}
+  \uses{lem:pp:factor-replacement, lem:pp:factor-tail, thm:pp:halfspace-lower-tail}
+Let $\tau,\kappa\in\mathbb R$ and $\eta>0$. Let $\nu$ be a probability measure on $T$ and $e^{-\kappa n}\le b\le1$. Let $W:T\to[0,1]$, and for $j=1,\dots,M$ let $\mathbf 1_{[\tau,\infty)}\le w'_j\le w_j\le1$ and $w_j\le w'_j+\varepsilon$, all measurable. Let $u_j(t)$ be jointly measurable random fields that are independent for different $j$. In each of the following cases there are $\varepsilon>0$ and $n_0$ such that for all $n\ge n_0$ and all $M$
+\[
+ \mathbb E\Big[\log\max\Big(b,\int W\prod_jw_j(u_j)\,d\nu\Big)-\log\max\Big(b,\int W\prod_jw'_j(u_j)\,d\nu\Big)\Big]\le M\eta .
+\]
+\begin{enumerate}
+\item Let $K>0$ and $r>1$. For every $j$ and every probability measure $\mathsf G\le\nu/b$ the bound $\mathbb P(\mathsf G\{u_j\ge\tau\}\le e^{-l})\le Kl^{-r}$ holds for $K\le l\le n/K$. The numbers $\varepsilon$ and $n_0$ depend only on $K,r,\kappa,\eta$.
+\item Let $R,m\in\mathbb R$ and $d,\theta,\delta,\rho>0$. Let $u_j(t)=a(t)\cdot x_j$ with $a:T\to\mathbb R^n$, where the entries of the rows $x_j\in\mathbb R^n$ are independent with mean $0$, variance $1$ and third absolute moments at most $m$. Let $g_1,\dots,g_n$ be $1$-Lipschitz with $|g_i(x)-g_i(y)|\le2R/\sqrt n$. Suppose that $\nu\{|a|^2>d\}\le be^{-\delta n}$, and that for every $t\in T$ and every set $I$ of at least $(1-\rho)n$ coordinates
+\[
+ \nu\Big\{t':\sum_{i\in I}\big(g_i(a_i(t))-g_i(a_i(t'))\big)^2\le\theta\Big\}\le be^{-\delta n}.
+\]
+The numbers $\varepsilon$ and $n_0$ do not depend on $T,\nu,a,g$ and the laws of the entries.
+\item Let $R,m\in\mathbb R$, $c<1$ and $\delta>0$. The fields and rows are as in (2), with $|a(t)|=1$ and $|a_i(t)|\le R/\sqrt n$, and $\nu\{t':a(t)\cdot a(t')>c\}\le be^{-\delta n}$ for every $t\in T$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Lemma~\ref{lem:pp:factor-tail} with $C=K$ and $A=n/K$ the change for one factor is at most
+\[
+ \varepsilon e^L+K\frac r{r-1}L^{1-r}+\kappa n\cdot K(n/K)^{-r}
+\]
+for $K\le L\le n/K$. Choose first $L\ge K$ so large that the second term is at most $\eta/3$, then $\varepsilon=\frac\eta3e^{-L}$, and then $n_0$ so large that $n_0/K\ge L$ and that the last term, which is $\kappa K^2(n/K)^{1-r}$, is at most $\eta/3$. Lemma~\ref{lem:pp:factor-replacement} gives the bound for $M$ factors.
+
+(2) Let $\mathsf G\le\nu/b$ be a probability measure. Then $\mathsf G\{|a|^2>d\}\le e^{-\delta n}$, and $\mathsf G$ of the set in the second hypothesis is at most $e^{-\delta n}$ for every $t$. Integrate over $t$ with respect to $\mathsf G$. Only one factor $1/b$ is lost, since the hypothesis is uniform in $t$. So Theorem~\ref{thm:pp:halfspace-lower-tail}(1) gives the hypothesis of (1) with $r=\frac32$. The proof of (3) is the same, with Theorem~\ref{thm:pp:halfspace-lower-tail}(2).
+\end{proof}
+
+\begin{theorem}[Replacement of all factors for a product reference measure]\label{thm:pp:factor-replacement-product}
+  \lean{ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_pi_le_of_moments}
+  \leanok
+  \uses{thm:pp:factor-replacement-rows, lem:pp:product-balls}
+Let $s,\eta>0$, $D\ge0$ and $C,\tau,m,\kappa\in\mathbb R$. There are $\varepsilon>0$ and $n_0$ such that the following holds for all $n\ge n_0$ and all $M$. Let $\nu$ be a product measure on $\mathbb R^n$ whose factors are probability measures with densities of at most $D$ and with $\int e^{sx^2}\le C$. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^n$ be independent with mean $0$, variance $1$ and third absolute moments at most $m$. Let $e^{-\kappa n}\le b\le1$, and let $W:\mathbb R^n\to[0,1]$, $\mathbf 1_{[\tau,\infty)}\le w'_j\le w_j\le1$ and $w_j\le w'_j+\varepsilon$ be measurable. Then the bound of Theorem~\ref{thm:pp:factor-replacement-rows} holds for $u_j(\sigma)=\sigma\cdot x_j/\sqrt n$:
+\[
+ \mathbb E\Big[\log\max\Big(b,\int W\prod_jw_j(u_j)\,d\nu\Big)-\log\max\Big(b,\int W\prod_jw'_j(u_j)\,d\nu\Big)\Big]\le M\eta .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Verify the hypotheses of Theorem~\ref{thm:pp:factor-replacement-rows}(2) with $a(\sigma)=\sigma/\sqrt n$, $\rho=\frac12$ and $\delta=1$. Since $b\ge e^{-\kappa n}$, it is enough to bound the two probabilities by $e^{-(\kappa+1)n}$. Lemma~\ref{lem:pp:product-balls}(2) with $\beta=\kappa+1$ gives the first bound for $d=\max(1,\frac{\kappa+1+C}s)$. For the second one take $p$ and $\theta$ from Lemma~\ref{lem:pp:product-balls}(3) for $\beta=\kappa+1$, and $R$ with $\nu(|\sigma_i|>R)\le p$. Let $h(x)=\max(-R,\min(R,x))$ and $g_i(x)=h(\sqrt n\,x)/\sqrt n$. Then $g_i$ is $1$-Lipschitz and has values in an interval of length $2R/\sqrt n$. For a fixed $\sigma$ the event is $\sum_{i\in I}(h(\sigma'_i)-h(\sigma_i))^2\le\theta n$, and Lemma~\ref{lem:pp:product-balls}(3) with $c_i=h(\sigma_i)$ bounds its probability.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:pp:product-reference-scope}
+In \emph{Mean Field Models for Spin Glasses}, Volume~II, Section~8.5, Talagrand proves the two conditions of Theorem~\ref{thm:pp:factor-replacement-rows}(2) for the Gibbs measure, which has a log-concave density there. Here they are conditions on the reference measure $\nu$. They hold for every measure $\mathsf G\le\nu/b$, so the weights $w_j$ need not be log-concave. The proof uses the truncation of the logarithm at $b$ for this step. The number $\kappa$ can be any real number, because a product measure with bounded densities gives small balls an arbitrarily small exponential rate. For the uniform measure on $\{-1,1\}^n$ a point has the probability $2^{-n}$, and this is the reason for the condition $\kappa<\log2$ in Theorem~\ref{thm:pp:weight-comparison-general}.
+\end{remark}
+
+\begin{theorem}[Comparison of two weights for general patterns]\label{thm:pp:weight-comparison-general}
+  \lean{SpinGlasses.exists_forall_integral_log_max_weight_sub_le_of_moments}
+  \leanok
+  \uses{thm:pp:factor-replacement-rows, lem:pp:large-overlaps}
 Let $\tau,m\in\mathbb R$, $0\le\kappa<\log2$ and $\eta>0$. There are $\varepsilon>0$ and $N_0$ such that the following holds for all $N\ge N_0$ and all $M$. Let the entries of the $M$ patterns be independent with mean $0$, variance $1$ and third absolute moments at most $m$. The laws of the entries may be different. If $\mathbf 1_{[\tau,\infty)}\le v\le w\le1$ and $w\le v+\varepsilon$ are measurable, then
 \[
  \mathbb E\log\max(e^{-\kappa N},Z_N(w))-\mathbb E\log\max(e^{-\kappa N},Z_N(v))\le M\eta .
@@ -5854,15 +5931,11 @@ Let $\tau,m\in\mathbb R$, $0\le\kappa<\log2$ and $\eta>0$. There are $\varepsilo
 \end{theorem}
 \begin{proof}
   \leanok
-Choose $\kappa'\in(\kappa,\log2)$ and $c<1$ from Lemma~\ref{lem:pp:large-overlaps} for $\kappa'$. Let $\nu$ be the uniform law of the configurations, $b=e^{-\kappa N}$, and let $\mathsf G\le\nu/b$ be a probability measure. For every $\sigma$
+Choose $\kappa'\in(\kappa,\log2)$ and $c<1$ from Lemma~\ref{lem:pp:large-overlaps} for $\kappa'$. Let $\nu$ be the uniform law of the configurations and $b=e^{-\kappa N}$. The field of a pattern is $a(\sigma)\cdot x$ with $a_i(\sigma)=\sigma_i/\sqrt N$. For every $\sigma$
 \[
- \mathsf G(R(\sigma,\cdot)>c)\le e^{\kappa N}e^{-\kappa'N}=e^{-(\kappa'-\kappa)N},
+ \nu(R(\sigma,\cdot)>c)\le e^{-\kappa'N}=b\,e^{-(\kappa'-\kappa)N}.
 \]
-so $\mathsf G\otimes\mathsf G(R>c)$ has the same bound. Only one factor $1/b$ is lost, since the bound of $\nu(R(\sigma,\cdot)>c)$ is uniform in $\sigma$. The field of a pattern is $a(\sigma)\cdot x$ with $a_i(\sigma)=\sigma_i/\sqrt N$. By Theorem~\ref{thm:pp:halfspace-lower-tail} with $R=1$ the hypothesis of Lemma~\ref{lem:pp:factor-tail} holds with $r=\frac32$, $C=K$ and $A=N/K$ for all $L\in[K,N/K]$. So the change for one factor is at most
-\[
- \varepsilon e^L+3KL^{-1/2}+\kappa N\cdot K(N/K)^{-3/2}.
-\]
-Choose first $L\ge K$ so large that the second term is at most $\eta/3$, then $\varepsilon=\frac\eta3e^{-L}$, and then $N_0$ so large that $N_0/K\ge L$ and that the last term, which is $\kappa K^2(N/K)^{-1/2}$, is at most $\eta/3$. Lemma~\ref{lem:pp:factor-replacement} gives the bound for $M$ factors.
+So Theorem~\ref{thm:pp:factor-replacement-rows}(3) with $R=1$, $\delta=\kappa'-\kappa$ and $W=1$ gives the claim.
 \end{proof}
 
 \begin{theorem}[The free energy of a weight with zeros for general patterns]\label{thm:pp:weight-limit-general}

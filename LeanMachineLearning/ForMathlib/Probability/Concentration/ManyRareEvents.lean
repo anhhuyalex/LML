@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -57,28 +57,16 @@ theorem measureReal_mul_card_lt_card_filter_le {ι : Type*} [Fintype ι]
     have h2 := mul_le_mul_of_nonneg_right (hp i) (Real.exp_pos c).le
     rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at h2
     linarith [Real.add_one_le_exp (1 : ℝ)]
-  have h2 : ∫ w, ∏ i, Real.exp ((A i).indicator (fun _ => c) (w i)) ∂Measure.pi μ ≤
-      Real.exp n := by
-    rw [integral_fintype_prod_eq_prod fun i x => Real.exp ((A i).indicator (fun _ => c) x)]
-    refine (Finset.prod_le_prod₀ (fun i _ => integral_nonneg fun x => (Real.exp_pos _).le)
-      fun i _ => h1 i).trans_eq ?_
-    rw [Finset.prod_const, Finset.card_univ, ← Real.exp_natCast_mul, mul_one]
-  have h3 := (mul_meas_ge_le_integral_of_nonneg (.of_forall fun w => Finset.prod_nonneg fun i _ =>
-    (Real.exp_pos _).le) (Integrable.fintype_prod_dep hf) (Real.exp (2 * n))).trans h2
-  have h4 : Real.exp (-n) = Real.exp n / Real.exp (2 * n) := by rw [← Real.exp_sub]; ring_nf
-  rw [h4, le_div_iff₀' (Real.exp_pos _)]
-  refine le_trans (mul_le_mul_of_nonneg_left (measureReal_mono fun w hw => ?_)
-    (Real.exp_pos _).le) h3
-  rw [mem_ofPred_eq] at hw ⊢
-  rw [← Real.exp_sum]
-  refine Real.exp_le_exp.2 ?_
-  have e : ∑ i, (A i).indicator (fun _ => c) (w i) =
+  have e (w : ∀ i, X i) : ∑ i, (A i).indicator (fun _ => c) (w i) =
       (Finset.univ.filter fun i => w i ∈ A i).card * c := by
     simp only [indicator_apply, Finset.sum_ite, Finset.sum_const, nsmul_eq_mul, mul_zero, add_zero]
-  rw [e]
-  have h5 := mul_le_mul_of_nonneg_right hw.le (by positivity : 0 ≤ c)
-  refine le_trans (le_of_eq ?_) h5
-  rw [hc]
-  field_simp
+  refine (measureReal_mono fun w hw => ?_).trans ((measureReal_le_sum_le_exp_neg_mul_pow
+    (I := Finset.univ) (fun i _ => hf i) (fun i _ => h1 i) (2 * n)).trans_eq ?_)
+  · rw [mem_ofPred_eq, e]
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right (le_of_lt hw) (by positivity))
+    rw [hc]
+    field_simp
+  · rw [Finset.card_univ, ← Real.exp_natCast_mul, ← Real.exp_add, hn]
+    ring_nf
 
 end ProbabilityTheory

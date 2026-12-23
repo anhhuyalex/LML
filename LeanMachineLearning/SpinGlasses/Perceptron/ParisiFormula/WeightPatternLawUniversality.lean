@@ -85,15 +85,15 @@ theorem exists_forall_integral_log_max_weight_sub_le_of_moments {η : ℝ} (τ m
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
   have h3 := h (ν := uniformOn (univ : Set (Fin N → ℤˣ))) (W := fun _ => 1) (μ := μ)
-    (a := fun σ i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) (b := Real.exp (-(κ * N))) (w := w) (w' := v)
-    (by simpa using hN) .of_discrete
+    (a := fun σ i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) (b := Real.exp (-(κ * N)))
+    (w := fun _ => w) (w' := fun _ => v) (by simpa using hN) .of_discrete
     (fun σ => (hoverlap σ σ).trans
       (inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hN0) σ))
     (fun σ i => ?_) hμ hμ1 hμ2 hμ3 (Real.exp_pos _)
-    (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity))) (by simp) (fun σ => ?_) hw hv
-    (fun y => (indicator_nonneg (fun _ _ => zero_le_one) y).trans (hvτ y)) hvw hw1
-    (fun y hy => le_antisymm ((hvw y).trans (hw1 y)) ?_) hwε measurable_const
-    (fun _ => zero_le_one) (fun _ => le_rfl)
+    (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity))) (by simp) (fun σ => ?_) (fun _ => hw)
+    (fun _ => hv) (fun _ y => (indicator_nonneg (fun _ _ => zero_le_one) y).trans (hvτ y))
+    (fun _ => hvw) (fun _ => hw1) (fun _ y hy => le_antisymm ((hvw y).trans (hw1 y)) ?_)
+    (fun _ => hwε) measurable_const (fun _ => zero_le_one) (fun _ => le_rfl)
   · simpa only [one_mul, Fintype.card_fin] using h3
   · rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h, abs_of_nonneg]
   · simp only [hoverlap]

@@ -626,6 +626,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Reindex
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Separation
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductSmallBall
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.QuasiconvexLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
@@ -881,6 +883,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFresh
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PopulationFreeEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductLogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductReferenceFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage

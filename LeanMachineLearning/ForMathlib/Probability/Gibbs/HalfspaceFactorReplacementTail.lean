@@ -29,9 +29,13 @@ and `log b⁻¹`. The mean of this number on the event `Y ≤ exp (-L)` is small
 
 * `Real.log_max_mul_sub_log_max_mul_le_indicator`: the pointwise bound for one factor.
 * `ProbabilityTheory.integral_log_max_sub_log_max_le_of_tail_le`: one factor, from a tail bound.
-* `ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_le_of_moments`: one factor, for a
-  row with independent coordinates.
-* `ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_moments`: all factors.
+* `ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_tail`: all factors, from
+  tail bounds of the scale `n`, for any independent random fields.
+* `ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_truncated`: all factors,
+  for rows with independent coordinates, if long vectors `a t` are rare and if the truncated vectors
+  are rarely close to each other.
+* `ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_moments`: all factors,
+  for unit vectors `a t` with coordinates of order `n ^ (-1/2)`.
 
 ## References
 
@@ -150,106 +154,173 @@ theorem integral_log_max_sub_log_max_le_of_tail_le (hum : Measurable fun z : T �
   · rw [integral_add' (integrable_const _) (hVi.indicator hLm), integral_const, probReal_univ,
       one_smul]
 
-section LinearForms
-
-/-- **The replacement of one factor, for a row with independent coordinates.** Consider the forms
-`a t ⬝ᵥ x`, where the `a t` are unit vectors with entries of order `n ^ (-1/2)`, and the `n`
-coordinates of `x` are independent with mean `0`, variance `1` and third absolute moments at most
-`m`. Let the `ν`-mass of the `t'` with `c < a t ⬝ᵥ a t'` be at most `b exp (-δ n)`, where
-`b ≥ exp (-κ n)`. For every `η > 0` there is an `ε > 0` such that, for all large `n`, the
-replacement of a function `w` by a function `w'` with `1_[τ, ∞) ≤ w' ≤ w ≤ min 1 (w' + ε)` changes
-the mean of the logarithm, truncated at `b`, by at most `η`. The laws of the coordinates may differ,
-and the bounds for `ε` and `n` do not depend on them. -/
-theorem exists_forall_integral_log_max_sub_log_max_le_of_moments {c δ η : ℝ} (τ R m κ : ℝ)
-    (hc1 : c < 1) (hδ : 0 < δ) (hη : 0 < η) :
-    ∃ ε > 0, ∃ n₀ : ℕ, ∀ {T : Type*} [MeasurableSpace T] {ν : Measure T} [IsProbabilityMeasure ν]
-      {ι : Type*} [Fintype ι] {a : T → ι → ℝ} {μ : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (μ i)]
-      {b : ℝ} {W : T → ℝ} {w w' : ℝ → ℝ}, n₀ ≤ Fintype.card ι → Measurable a →
-      (∀ t, a t ⬝ᵥ a t = 1) → (∀ t i, |a t i| ≤ R / √(Fintype.card ι)) →
-      (∀ i, Integrable (fun x => |x| ^ 3) (μ i)) → (∀ i, ∫ x, x ∂μ i = 0) →
-      (∀ i, ∫ x, x ^ 2 ∂μ i = 1) → (∀ i, ∫ x, |x| ^ 3 ∂μ i ≤ m) →
-      0 < b → b ≤ 1 → -Real.log b ≤ κ * Fintype.card ι →
-      (∀ t, ν.real {t' | c < a t ⬝ᵥ a t'} ≤ b * Real.exp (-(δ * Fintype.card ι))) →
+/-- **The replacement of one factor for a tail of the scale `n`.** Suppose that the hypothesis of
+`integral_log_max_sub_log_max_le_of_tail_le` holds with the bound `K l ^ (-r)` for
+`K ≤ l ≤ n / K`, where `r > 1`, and that `b ≥ exp (-κ n)`. For every `η > 0` there is an `ε > 0`
+such that, for all large `n`, the replacement of a function `w` by a function `w'` with
+`1_[τ, ∞) ≤ w' ≤ w ≤ min 1 (w' + ε)` changes the mean of the logarithm, truncated at `b`, by at
+most `η`. The bounds for `ε` and `n` depend only on `K`, `r`, `κ` and `η`. -/
+private theorem exists_forall_integral_log_max_sub_log_max_le_of_tail {K r η : ℝ} (κ : ℝ)
+    (hK : 0 < K) (hr : 1 < r) (hη : 0 < η) : ∃ ε > 0, ∃ n₀ : ℕ, ∀ {T Ω : Type*} [MeasurableSpace T]
+      [MeasurableSpace Ω] {ν : Measure T} [IsProbabilityMeasure ν] {P : Measure Ω}
+      [IsProbabilityMeasure P] {u : T → Ω → ℝ} {b τ : ℝ} {W : T → ℝ} {w w' : ℝ → ℝ} {n : ℕ},
+      n₀ ≤ n → Measurable (fun z : T × Ω => u z.1 z.2) → 0 < b → b ≤ 1 → -Real.log b ≤ κ * n →
+      (∀ G : Measure T, IsProbabilityMeasure G → (∀ S, G.real S ≤ ν.real S / b) →
+        ∀ l ∈ Icc K (n / K), P.real {ω | G.real {t | τ ≤ u t ω} ≤ Real.exp (-l)} ≤ K * l ^ (-r)) →
       Measurable w → Measurable w' → (∀ x, 0 ≤ w' x) → (∀ x, w' x ≤ w x) → (∀ x, w x ≤ 1) →
       (∀ x, τ ≤ x → w' x = 1) → (∀ x, w x ≤ w' x + ε) →
       Measurable W → (∀ t, 0 ≤ W t) → (∀ t, W t ≤ 1) →
-      ∫ x, (Real.log (max b (∫ t, W t * w (a t ⬝ᵥ x) ∂ν)) -
-        Real.log (max b (∫ t, W t * w' (a t ⬝ᵥ x) ∂ν))) ∂Measure.pi μ ≤ η := by
-  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le τ R m hc1 hδ
-  have hK0 : 0 < K := one_pos.trans_le hK1
+      ∫ ω, (Real.log (max b (∫ t, W t * w (u t ω) ∂ν)) -
+        Real.log (max b (∫ t, W t * w' (u t ω) ∂ν))) ∂P ≤ η := by
   have hη3 : 0 < η / 3 := by positivity
-  have hpow : Filter.Tendsto (fun l : ℝ => l ^ (-(1 / 2) : ℝ)) Filter.atTop (nhds 0) :=
-    tendsto_rpow_neg_atTop (by norm_num)
-  have h1 := hpow.const_mul (K * 3)
-  have h2 := (hpow.comp ((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_div_const hK0)).const_mul
+  have hpow : Filter.Tendsto (fun l : ℝ => l ^ (1 - r)) Filter.atTop (nhds 0) := by
+    simpa using tendsto_rpow_neg_atTop (sub_pos.2 hr)
+  have h1 := hpow.const_mul (K * (r / (r - 1)))
+  have h2 := (hpow.comp ((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_div_const hK)).const_mul
     (κ * K ^ 2)
   rw [mul_zero] at h1 h2
   obtain ⟨L, hL1, hKL⟩ := ((h1.eventually_le_const hη3).and (Filter.eventually_ge_atTop K)).exists
   obtain ⟨n₀, hn₀⟩ := Filter.eventually_atTop.1 ((h2.eventually_le_const hη3).and
-    (((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_div_const hK0).eventually_ge_atTop L))
-  have hL0 : 0 < L := hK0.trans_le hKL
+    (((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_div_const hK).eventually_ge_atTop L))
+  have hL0 : 0 < L := hK.trans_le hKL
   refine ⟨η / 3 * Real.exp (-L), by positivity, n₀, ?_⟩
-  intro T _ ν _ ι _ a μ _ b W w w' hn ha ha1 hR hμ hμ1 hμ2 hμ3 hb hb1 hbκ hcov hw hw' hw0 hww hw1
-    hwτ hwε hW hW0 hW1
+  intro T Ω _ _ ν _ P _ u b τ W w w' n hn hum hb hb1 hbκ htail hw hw' hw0 hww hw1 hwτ hwε hW hW0 hW1
   obtain ⟨hA1, hLA⟩ := hn₀ _ hn
-  have hA0 : 0 < (Fintype.card ι : ℝ) / K := hL0.trans_le hLA
-  have hum : Measurable fun z : T × (ι → ℝ) => a z.1 ⬝ᵥ z.2 :=
-    (ha.comp measurable_fst).dotProduct measurable_snd
-  have hcm : MeasurableSet {q : T × T | c < a q.1 ⬝ᵥ a q.2} :=
-    measurableSet_lt measurable_const (hum.comp (measurable_fst.prodMk (ha.comp measurable_snd)))
-  refine (integral_log_max_sub_log_max_le_of_tail_le (τ := τ) (C := K) (L := L)
-    (A := Fintype.card ι / K) (r := 3 / 2) hum hb hb1 hw hw' hw0 hww hw1 hwτ (by positivity) hwε
-    hK0.le hL0 hLA (by norm_num) (fun G _ hG l hl => ?_) hW hW0 hW1).trans ?_
-  · refine hK ha ha1 hR hμ hμ1 hμ2 hμ3 (measureReal_prod_le_of_forall_measureReal_le hcm fun t =>
-      (hG _).trans ((div_le_iff₀' hb).2 (hcov t))) l ⟨hKL.trans hl.1, hl.2⟩
-  · have h3 : -Real.log b * (K * (Fintype.card ι / K : ℝ) ^ (-(3 / 2) : ℝ)) ≤ η / 3 := by
-      refine (mul_le_mul_of_nonneg_right hbκ (by positivity)).trans (le_trans (le_of_eq ?_) hA1)
-      rw [Function.comp_apply, show (-(1 / 2) : ℝ) = -(3 / 2) + 1 by norm_num,
-        Real.rpow_add_one hA0.ne']
-      field_simp
-    have h4 : η / 3 * Real.exp (-L) * Real.exp L = η / 3 := by
-      rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-    have h5 : K * (3 / 2 / (3 / 2 - 1) * L ^ (1 - 3 / 2 : ℝ)) ≤ η / 3 := by
-      refine le_trans (le_of_eq ?_) hL1
-      rw [show (1 - 3 / 2 : ℝ) = -(1 / 2) by norm_num]
-      ring
-    linarith
+  have hA0 : 0 < (n : ℝ) / K := hL0.trans_le hLA
+  refine (integral_log_max_sub_log_max_le_of_tail_le (τ := τ) (C := K) (L := L) (A := n / K)
+    (r := r) hum hb hb1 hw hw' hw0 hww hw1 hwτ (by positivity) hwε hK.le hL0 hLA hr
+    (fun G hG hGν l hl => htail G hG hGν l ⟨hKL.trans hl.1, hl.2⟩) hW hW0 hW1).trans ?_
+  have h3 : -Real.log b * (K * (n / K : ℝ) ^ (-r)) ≤ η / 3 := by
+    refine (mul_le_mul_of_nonneg_right hbκ (by positivity)).trans (le_trans (le_of_eq ?_) hA1)
+    rw [Function.comp_apply, show 1 - r = -r + 1 by ring, Real.rpow_add_one hA0.ne']
+    field_simp
+  have h4 : η / 3 * Real.exp (-L) * Real.exp L = η / 3 := by
+    rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+  rw [← mul_assoc K] at *
+  linarith
 
-/-- **The replacement of all factors, for independent rows with independent coordinates.** This is
-`exists_forall_integral_log_max_sub_log_max_le_of_moments` for a product over the rows `x j`. The
-mean of the logarithm changes by at most `η` for every row. The entries of the rows may have
-different laws. -/
+/-- **The replacement of all factors for tails of the scale `n`.** Let the variables `x j` be
+independent with any laws `P j`, and let `u j` be random fields. Suppose that for every `j` and
+every probability measure `G ≤ ν / b` the mass `G {τ ≤ u j}` is at most `exp (-l)` with a
+probability of at most `K l ^ (-r)`, for `K ≤ l ≤ n / K`, where `r > 1` and `b ≥ exp (-κ n)`. For
+every `η > 0` there is an `ε > 0` such that, for all large `n`, the replacement of the functions
+`w j` by functions `w' j` with `1_[τ, ∞) ≤ w' j ≤ w j ≤ min 1 (w' j + ε)` changes the mean of the
+logarithm of the partition function, truncated at `b`, by at most `η` for every factor. The bounds
+for `ε` and `n` depend only on `K`, `r`, `κ` and `η`. -/
+theorem exists_forall_integral_log_max_sub_log_max_prod_le_of_tail {K r η : ℝ} (κ : ℝ)
+    (hK : 0 < K) (hr : 1 < r) (hη : 0 < η) : ∃ ε > 0, ∃ n₀ : ℕ, ∀ {T : Type*} [MeasurableSpace T]
+      {ν : Measure T} [IsProbabilityMeasure ν] {J : Type*} [Fintype J] {Ω : J → Type*}
+      [∀ j, MeasurableSpace (Ω j)] {P : ∀ j, Measure (Ω j)} [∀ j, IsProbabilityMeasure (P j)]
+      {u : ∀ j, T → Ω j → ℝ} {b τ : ℝ} {W : T → ℝ} {w w' : J → ℝ → ℝ} {n : ℕ}, n₀ ≤ n →
+      (∀ j, Measurable fun z : T × Ω j => u j z.1 z.2) → 0 < b → b ≤ 1 → -Real.log b ≤ κ * n →
+      (∀ j, ∀ G : Measure T, IsProbabilityMeasure G → (∀ S, G.real S ≤ ν.real S / b) →
+        ∀ l ∈ Icc K (n / K),
+          (P j).real {ω | G.real {t | τ ≤ u j t ω} ≤ Real.exp (-l)} ≤ K * l ^ (-r)) →
+      (∀ j, Measurable (w j)) → (∀ j, Measurable (w' j)) → (∀ j x, 0 ≤ w' j x) →
+      (∀ j x, w' j x ≤ w j x) → (∀ j x, w j x ≤ 1) → (∀ j x, τ ≤ x → w' j x = 1) →
+      (∀ j x, w j x ≤ w' j x + ε) → Measurable W → (∀ t, 0 ≤ W t) → (∀ t, W t ≤ 1) →
+      ∫ x, (Real.log (max b (∫ t, W t * ∏ j, w j (u j t (x j)) ∂ν)) -
+        Real.log (max b (∫ t, W t * ∏ j, w' j (u j t (x j)) ∂ν))) ∂Measure.pi P ≤
+          Fintype.card J * η := by
+  obtain ⟨ε, hε, n₀, h⟩ := exists_forall_integral_log_max_sub_log_max_le_of_tail κ hK hr hη
+  refine ⟨ε, hε, n₀, ?_⟩
+  intro T _ ν _ J _ Ω _ P _ u b τ W w w' n hn hum hb hb1 hbκ htail hw hw' hw0 hww hw1 hwτ hwε hW hW0
+    hW1
+  refine (integral_log_max_sub_log_max_prod_le_sum (g := fun j t y => w j (u j t y))
+    (g' := fun j t y => w' j (u j t y)) hb hb1 (fun j => (hw j).comp (hum j))
+    (fun _ _ _ => (hw0 _ _).trans (hww _ _)) (fun _ _ _ => hw1 _ _) (fun j => (hw' j).comp (hum j))
+    (fun _ _ _ => hw0 _ _) (fun _ _ _ => (hww _ _).trans (hw1 _ _)) (K := fun _ => η)
+    (fun j _ hW hW0 hW1 => h hn (hum j) hb hb1 hbκ (htail j) (hw j) (hw' j) (hw0 j) (hww j) (hw1 j)
+      (hwτ j) (hwε j) hW hW0 hW1) hW hW0 hW1).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+section LinearForms
+
+/-- **The replacement of all factors, for independent rows with independent coordinates.** Consider
+the forms `a t ⬝ᵥ x j`, where the `n` coordinates of each row `x j` are independent with mean `0`,
+variance `1` and third absolute moments at most `m`. Let `g i` be `1`-Lipschitz functions of
+oscillation at most `2 R / √n`, for example truncations. Suppose that `|a t| ^ 2 > d` with
+`ν`-probability at most `b exp (-δ n)`, where `b ≥ exp (-κ n)`, and that for every `t` and every set
+`I` of at least `(1 - ρ) n` coordinates the points `t'` with
+`∑ i ∈ I, (g i (a t i) - g i (a t' i)) ^ 2 ≤ θ` have `ν`-probability at most `b exp (-δ n)`. For
+every `η > 0` there is an `ε > 0` such that, for all large `n`, the replacement of functions `w j`
+by functions `w' j` with `1_[τ, ∞) ≤ w' j ≤ w j ≤ min 1 (w' j + ε)` changes the mean of the
+logarithm, truncated at `b`, by at most `η` for every row. The laws of the entries may differ, and
+the bounds for `ε` and `n` do not depend on them. Single coordinates of `a t` may be large. -/
+theorem exists_forall_integral_log_max_sub_log_max_prod_le_of_truncated {d θ δ ρ η : ℝ}
+    (τ R m κ : ℝ) (hd : 0 < d) (hθ : 0 < θ) (hδ : 0 < δ) (hρ : 0 < ρ) (hη : 0 < η) :
+    ∃ ε > 0, ∃ n₀ : ℕ, ∀ {T : Type*} [MeasurableSpace T] {ν : Measure T} [IsProbabilityMeasure ν]
+      {ι : Type*} [Fintype ι] {J : Type*} [Fintype J] {a : T → ι → ℝ} {μ : J → ι → Measure ℝ}
+      [∀ j i, IsProbabilityMeasure (μ j i)] {g : ι → ℝ → ℝ} {b : ℝ} {W : T → ℝ}
+      {w w' : J → ℝ → ℝ}, n₀ ≤ Fintype.card ι → Measurable a → 0 < b → b ≤ 1 →
+      -Real.log b ≤ κ * Fintype.card ι →
+      ν.real {t | d < a t ⬝ᵥ a t} ≤ b * Real.exp (-(δ * Fintype.card ι)) →
+      (∀ i, LipschitzWith 1 (g i)) → (∀ i x y, |g i x - g i y| ≤ 2 * (R / √(Fintype.card ι))) →
+      (∀ I : Finset ι, (1 - ρ) * Fintype.card ι ≤ I.card → ∀ t,
+        ν.real {t' | ∑ i ∈ I, (g i (a t i) - g i (a t' i)) ^ 2 ≤ θ} ≤
+          b * Real.exp (-(δ * Fintype.card ι))) →
+      (∀ j i, Integrable (fun x => |x| ^ 3) (μ j i)) → (∀ j i, ∫ x, x ∂μ j i = 0) →
+      (∀ j i, ∫ x, x ^ 2 ∂μ j i = 1) → (∀ j i, ∫ x, |x| ^ 3 ∂μ j i ≤ m) →
+      (∀ j, Measurable (w j)) → (∀ j, Measurable (w' j)) → (∀ j x, 0 ≤ w' j x) →
+      (∀ j x, w' j x ≤ w j x) → (∀ j x, w j x ≤ 1) → (∀ j x, τ ≤ x → w' j x = 1) →
+      (∀ j x, w j x ≤ w' j x + ε) → Measurable W → (∀ t, 0 ≤ W t) → (∀ t, W t ≤ 1) →
+      ∫ x, (Real.log (max b (∫ t, W t * ∏ j, w j (a t ⬝ᵥ x j) ∂ν)) -
+        Real.log (max b (∫ t, W t * ∏ j, w' j (a t ⬝ᵥ x j) ∂ν)))
+          ∂Measure.pi (fun j => Measure.pi (μ j)) ≤ Fintype.card J * η := by
+  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le_rpow τ R m hd hθ hδ hρ
+  obtain ⟨ε, hε, n₀, h⟩ := exists_forall_integral_log_max_sub_log_max_prod_le_of_tail κ
+    (one_pos.trans_le hK1) (by norm_num : (1 : ℝ) < 3 / 2) hη
+  refine ⟨ε, hε, n₀, ?_⟩
+  intro T _ ν _ ι _ J _ a μ _ g b W w w' hn ha hb hb1 hbκ hH1 hg hgr hH2 hμ hμ1 hμ2 hμ3
+  refine h (u := fun _ t y => a t ⬝ᵥ y) hn
+    (fun _ => (ha.comp measurable_fst).dotProduct measurable_snd) hb hb1 hbκ
+    fun j G _ hG => hK ha ((hG _).trans ((div_le_iff₀' hb).2 hH1)) hg hgr (fun I hI => ?_) (hμ j)
+      (hμ1 j) (hμ2 j) (hμ3 j)
+  have hgm (i : ι) : Measurable fun t => g i (a t i) :=
+    (hg i).continuous.measurable.comp ((measurable_pi_apply i).comp ha)
+  exact measureReal_prod_le_of_forall_measureReal_le (measurableSet_le
+    (Finset.measurable_fun_sum _ fun i _ => (((hgm i).comp measurable_fst).sub
+      ((hgm i).comp measurable_snd)).pow_const 2) measurable_const)
+    fun t => (hG _).trans ((div_le_iff₀' hb).2 (hH2 I hI t))
+
+/-- **The replacement of all factors, for unit vectors with small coordinates.** Consider the forms
+`a t ⬝ᵥ x j`, where the `a t` are unit vectors with entries of order `n ^ (-1/2)`, and the `n`
+coordinates of each row `x j` are independent with mean `0`, variance `1` and third absolute moments
+at most `m`. Let the `ν`-mass of the `t'` with `c < a t ⬝ᵥ a t'` be at most `b exp (-δ n)`, where
+`b ≥ exp (-κ n)`. For every `η > 0` there is an `ε > 0` such that, for all large `n`, the
+replacement of functions `w j` by functions `w' j` with
+`1_[τ, ∞) ≤ w' j ≤ w j ≤ min 1 (w' j + ε)` changes the mean of the logarithm, truncated at `b`, by
+at most `η` for every row. The laws of the entries may differ, and the bounds for `ε` and `n` do not
+depend on them. -/
 theorem exists_forall_integral_log_max_sub_log_max_prod_le_of_moments {c δ η : ℝ} (τ R m κ : ℝ)
     (hc1 : c < 1) (hδ : 0 < δ) (hη : 0 < η) :
     ∃ ε > 0, ∃ n₀ : ℕ, ∀ {T : Type*} [MeasurableSpace T] {ν : Measure T} [IsProbabilityMeasure ν]
       {ι : Type*} [Fintype ι] {J : Type*} [Fintype J] {a : T → ι → ℝ} {μ : J → ι → Measure ℝ}
       [∀ j i, IsProbabilityMeasure (μ j i)]
-      {b : ℝ} {W : T → ℝ} {w w' : ℝ → ℝ}, n₀ ≤ Fintype.card ι → Measurable a →
+      {b : ℝ} {W : T → ℝ} {w w' : J → ℝ → ℝ}, n₀ ≤ Fintype.card ι → Measurable a →
       (∀ t, a t ⬝ᵥ a t = 1) → (∀ t i, |a t i| ≤ R / √(Fintype.card ι)) →
       (∀ j i, Integrable (fun x => |x| ^ 3) (μ j i)) → (∀ j i, ∫ x, x ∂μ j i = 0) →
       (∀ j i, ∫ x, x ^ 2 ∂μ j i = 1) → (∀ j i, ∫ x, |x| ^ 3 ∂μ j i ≤ m) →
       0 < b → b ≤ 1 → -Real.log b ≤ κ * Fintype.card ι →
       (∀ t, ν.real {t' | c < a t ⬝ᵥ a t'} ≤ b * Real.exp (-(δ * Fintype.card ι))) →
-      Measurable w → Measurable w' → (∀ x, 0 ≤ w' x) → (∀ x, w' x ≤ w x) → (∀ x, w x ≤ 1) →
-      (∀ x, τ ≤ x → w' x = 1) → (∀ x, w x ≤ w' x + ε) →
-      Measurable W → (∀ t, 0 ≤ W t) → (∀ t, W t ≤ 1) →
-      ∫ x, (Real.log (max b (∫ t, W t * ∏ j, w (a t ⬝ᵥ x j) ∂ν)) -
-        Real.log (max b (∫ t, W t * ∏ j, w' (a t ⬝ᵥ x j) ∂ν)))
+      (∀ j, Measurable (w j)) → (∀ j, Measurable (w' j)) → (∀ j x, 0 ≤ w' j x) →
+      (∀ j x, w' j x ≤ w j x) → (∀ j x, w j x ≤ 1) → (∀ j x, τ ≤ x → w' j x = 1) →
+      (∀ j x, w j x ≤ w' j x + ε) → Measurable W → (∀ t, 0 ≤ W t) → (∀ t, W t ≤ 1) →
+      ∫ x, (Real.log (max b (∫ t, W t * ∏ j, w j (a t ⬝ᵥ x j) ∂ν)) -
+        Real.log (max b (∫ t, W t * ∏ j, w' j (a t ⬝ᵥ x j) ∂ν)))
           ∂Measure.pi (fun j => Measure.pi (μ j)) ≤ Fintype.card J * η := by
-  obtain ⟨ε, hε, n₀, h⟩ :=
-    exists_forall_integral_log_max_sub_log_max_le_of_moments τ R m κ hc1 hδ hη
+  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le τ R m hc1 hδ
+  obtain ⟨ε, hε, n₀, h⟩ := exists_forall_integral_log_max_sub_log_max_prod_le_of_tail κ
+    (one_pos.trans_le hK1) (by norm_num : (1 : ℝ) < 3 / 2) hη
   refine ⟨ε, hε, n₀, ?_⟩
-  intro T _ ν _ ι _ J _ a μ _ b W w w' hn ha ha1 hR hμ hμ1 hμ2 hμ3 hb hb1 hbκ hcov hw hw' hw0 hww
-    hw1 hwτ hwε hW hW0 hW1
+  intro T _ ν _ ι _ J _ a μ _ b W w w' hn ha ha1 hR hμ hμ1 hμ2 hμ3 hb hb1 hbκ hcov
   have hum : Measurable fun z : T × (ι → ℝ) => a z.1 ⬝ᵥ z.2 :=
     (ha.comp measurable_fst).dotProduct measurable_snd
-  refine (integral_log_max_sub_log_max_prod_le_sum (g := fun _ t y => w (a t ⬝ᵥ y))
-    (g' := fun _ t y => w' (a t ⬝ᵥ y)) hb hb1 (fun _ => hw.comp hum)
-    (fun _ _ _ => (hw0 _).trans (hww _)) (fun _ _ _ => hw1 _) (fun _ => hw'.comp hum)
-    (fun _ _ _ => hw0 _) (fun _ _ _ => (hww _).trans (hw1 _)) (K := fun _ => η)
-    (fun j _ hW hW0 hW1 => h hn ha ha1 hR (hμ j) (hμ1 j) (hμ2 j) (hμ3 j) hb hb1 hbκ hcov hw hw' hw0
-      hww hw1 hwτ hwε hW hW0 hW1) hW hW0 hW1).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  exact h (u := fun _ t y => a t ⬝ᵥ y) hn (fun _ => hum) hb hb1 hbκ
+    fun j G _ hG => hK ha ha1 hR (hμ j) (hμ1 j) (hμ2 j) (hμ3 j)
+      (measureReal_prod_le_of_forall_measureReal_le (measurableSet_lt measurable_const
+        (hum.comp (measurable_fst.prodMk (ha.comp measurable_snd)))) fun t =>
+          (hG _).trans ((div_le_iff₀' hb).2 (hcov t)))
 
 end LinearForms
 
