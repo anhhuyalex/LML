@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Logic.Equiv.Option
 
@@ -201,9 +202,8 @@ omit [DecidableEq n] in
 private theorem mul_smul_inv_sub_sq (h : IsUnit (B * C - w ^ 2 • 1).det) :
     B * C * (w • (B * C - w ^ 2 • 1)⁻¹) =
       w • 1 + w ^ 2 • (w • (B * C - w ^ 2 • 1)⁻¹) := by
-  have h1 : (B * C - w ^ 2 • 1) * (w • (B * C - w ^ 2 • 1)⁻¹) = w • 1 := by
-    rw [Matrix.mul_smul, mul_nonsing_inv _ h]
-  rwa [Matrix.sub_mul, sub_eq_iff_eq_add, Matrix.smul_mul (w ^ 2), Matrix.one_mul] at h1
+  rw [Matrix.mul_smul, Matrix.mul_assoc, mul_mul_inv_sub_smul_one h, smul_add,
+    smul_comm w (w ^ 2)]
 
 /-- **Linearisation of a product**: the top left block of `[[-w, B], [C, -w]]⁻¹` is
 `w (B C - w²)⁻¹`. -/
@@ -220,18 +220,14 @@ theorem trace_toBlocks₂₂_inv_fromBlocks_neg_smul_one (hw : w ≠ 0)
     (fromBlocks (-w • 1) B C (-w • 1))⁻¹.toBlocks₂₂.trace =
       (fromBlocks (-w • 1) B C (-w • 1))⁻¹.toBlocks₁₁.trace +
         ((Fintype.card l : K) - Fintype.card n) / w := by
-  have hE := mul_smul_inv_sub_sq B C h
-  rw [inv_eq_right_inv (fromBlocks_neg_smul_one_mul B C hw _ hE), toBlocks_fromBlocks₁₁,
-    toBlocks_fromBlocks₂₂]
-  set E := w • (B * C - w ^ 2 • 1)⁻¹ with hEdef
-  have hE' : E * (B * C) = w • 1 + w ^ 2 • E := by
-    have h1 : E * (B * C - w ^ 2 • 1) = w • 1 := by
-      rw [hEdef, Matrix.smul_mul, nonsing_inv_mul _ h]
-    rwa [Matrix.mul_sub, sub_eq_iff_eq_add, Matrix.mul_smul, Matrix.mul_one] at h1
-  have htr : (C * E * B).trace = w * Fintype.card l + w ^ 2 * E.trace := by
-    rw [trace_mul_cycle, trace_mul_comm, hE', trace_add, trace_smul, trace_smul, trace_one,
-      smul_eq_mul, smul_eq_mul]
-  rw [trace_add, trace_smul, trace_smul, trace_one, htr, smul_eq_mul, smul_eq_mul]
+  rw [inv_eq_right_inv (fromBlocks_neg_smul_one_mul B C hw _ (mul_smul_inv_sub_sq B C h)),
+    toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₂₂]
+  have hw2 : w ^ 2 ≠ 0 := pow_ne_zero 2 hw
+  have h₂₂ : -w⁻¹ • 1 + w⁻¹ ^ 2 • (C * (w • (B * C - w ^ 2 • 1)⁻¹) * B) =
+      w • (C * B - w ^ 2 • 1)⁻¹ := by
+    rw [inv_mul_sub_smul_one hw2 h, Matrix.mul_smul, Matrix.smul_mul]
+    match_scalars <;> field_simp
+  rw [h₂₂, trace_smul, trace_smul, trace_inv_mul_sub_smul_one hw2 h, smul_eq_mul, smul_eq_mul]
   field_simp
   ring
 

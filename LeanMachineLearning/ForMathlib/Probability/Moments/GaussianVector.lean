@@ -812,6 +812,25 @@ theorem IsGaussian.integral_id_map_sub_integral_id {E : Type*} [NormedAddCommGro
   rw [integral_sub (f := fun x => x) (IsGaussian.integrable_id (μ := ρ)) (integrable_const _)]
   simp
 
+/-- **An orthogonal combination of two independent copies** of a centred Gaussian measure has
+the same law: `(x, y) ↦ ρ x + σ y` with `ρ² + σ² = 1` preserves the measure. -/
+theorem IsGaussian.measurePreserving_smul_add_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
+    [SecondCountableTopology E] {μ : Measure E} [IsGaussian μ] (hμ : μ[id] = 0) {ρ σ : ℝ}
+    (h : ρ ^ 2 + σ ^ 2 = 1) :
+    MeasurePreserving (fun p : E × E => ρ • p.1 + σ • p.2) (μ.prod μ) μ := by
+  have hn : ‖(⟨ρ, σ⟩ : ℂ)‖ = 1 := by
+    rw [Complex.norm_def, Complex.normSq_mk, ← sq, ← sq, h, Real.sqrt_one]
+  have hz : (⟨ρ, σ⟩ : ℂ) ≠ 0 := norm_ne_zero_iff.1 (hn ▸ one_ne_zero)
+  have hc : Real.cos (Complex.arg ⟨ρ, σ⟩) = ρ := by rw [Complex.cos_arg hz, hn, div_one]
+  have hs : Real.sin (Complex.arg ⟨ρ, σ⟩) = σ := by rw [Complex.sin_arg, hn, div_one]
+  refine ⟨by fun_prop, ?_⟩
+  rw [show (fun p : E × E => ρ • p.1 + σ • p.2) =
+      Prod.fst ∘ ContinuousLinearMap.rotation (Complex.arg ⟨ρ, σ⟩) from
+    funext fun p => by simp [ContinuousLinearMap.rotation_apply, hc, hs],
+    ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation _).continuous.measurable,
+    IsGaussian.map_rotation_eq_self hμ, Measure.map_fst_prod, measure_univ, one_smul]
+
 /-- **Rotating two independent copies of a centered Gaussian measure.**  For a Gaussian measure
 `ρ` on a separable Banach space with mean `m = ρ[id]` and centered version `ρ₀ = ρ.map (· - m)`,
 `(ξ, ξ') ↦ m + cos s • ξ + sin s • ξ'` maps `ρ₀ ⊗ ρ₀` to `ρ` for every `s`. -/
@@ -821,12 +840,8 @@ theorem IsGaussian.map_add_cos_smul_add_sin_smul {E : Type*} [NormedAddCommGroup
     ((ρ.map (· - ρ[id])).prod (ρ.map (· - ρ[id]))).map
       (fun p => ρ[id] + Real.cos s • p.1 + Real.sin s • p.2) = ρ := by
   have hc := IsGaussian.integral_id_map_sub_integral_id ρ
-  have hrot : ((ρ.map (· - ρ[id])).prod (ρ.map (· - ρ[id]))).map
-      (fun p : E × E => Real.cos s • p.1 + Real.sin s • p.2) = ρ.map (· - ρ[id]) := by
-    rw [show (fun p : E × E => Real.cos s • p.1 + Real.sin s • p.2) =
-        Prod.fst ∘ ContinuousLinearMap.rotation s from rfl,
-      ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation s).continuous.measurable,
-      IsGaussian.map_rotation_eq_self hc, Measure.map_fst_prod, measure_univ, one_smul]
+  have hrot := (IsGaussian.measurePreserving_smul_add_smul hc
+    (Real.cos_sq_add_sin_sq s)).map_eq
   rw [show (fun p : E × E => ρ[id] + Real.cos s • p.1 + Real.sin s • p.2) =
       (ρ[id] + ·) ∘ fun p : E × E => Real.cos s • p.1 + Real.sin s • p.2 from
       funext fun p => add_assoc _ _ _,

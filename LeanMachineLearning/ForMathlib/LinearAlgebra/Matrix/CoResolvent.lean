@@ -40,15 +40,20 @@ namespace Matrix
 variable {m n K : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Field K]
   {U : Matrix m n K} {V : Matrix n m K} {z : K}
 
+omit [DecidableEq m] in
+/-- `V (U (V U - z)⁻¹) = 1 + z (V U - z)⁻¹`. -/
+theorem mul_mul_inv_sub_smul_one (h : IsUnit (V * U - z • 1).det) :
+    V * (U * (V * U - z • 1)⁻¹) = 1 + z • (V * U - z • 1)⁻¹ := by
+  have := mul_nonsing_inv _ h
+  rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, sub_eq_iff_eq_add] at this
+  rw [← Matrix.mul_assoc, this]
+
 /-- **The resolvent of `U V`** through that of `V U`. -/
 theorem inv_mul_sub_smul_one (hz : z ≠ 0) (h : IsUnit (V * U - z • 1).det) :
     (U * V - z • 1)⁻¹ = z⁻¹ • (U * (V * U - z • 1)⁻¹ * V - 1) := by
   refine inv_eq_right_inv ?_
   set R := (V * U - z • 1)⁻¹
-  have hR : V * (U * R) = 1 + z • R := by
-    have := mul_nonsing_inv _ h
-    rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, sub_eq_iff_eq_add] at this
-    rw [← Matrix.mul_assoc, this]
+  have hR : V * (U * R) = 1 + z • R := mul_mul_inv_sub_smul_one h
   have hRV : V * (U * (R * V)) = V + z • (R * V) := by
     rw [← Matrix.mul_assoc U, ← Matrix.mul_assoc V, hR, Matrix.add_mul, Matrix.one_mul,
       Matrix.smul_mul]
@@ -59,14 +64,6 @@ theorem inv_mul_sub_smul_one (hz : z ≠ 0) (h : IsUnit (V * U - z • 1).det) :
     Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.one_mul]
   rw [show U * V + z • (U * R * V) - U * V - (z • (U * R * V) - z • 1) = z • (1 : Matrix m m K)
     by abel, inv_smul_smul₀ hz]
-
-omit [DecidableEq m] in
-/-- `V U (V U - z)⁻¹ = 1 + z (V U - z)⁻¹`. -/
-private theorem mul_mul_inv_sub_smul_one (h : IsUnit (V * U - z • 1).det) :
-    V * (U * (V * U - z • 1)⁻¹) = 1 + z • (V * U - z • 1)⁻¹ := by
-  have := mul_nonsing_inv _ h
-  rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, sub_eq_iff_eq_add] at this
-  rw [← Matrix.mul_assoc, this]
 
 /-- **The push-through identity.** -/
 theorem inv_mul_sub_smul_one_mul (hz : z ≠ 0) (h : IsUnit (V * U - z • 1).det) :

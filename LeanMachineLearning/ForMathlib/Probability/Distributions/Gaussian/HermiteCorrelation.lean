@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesky
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Basis
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Rotation
 
@@ -38,22 +39,6 @@ open scoped RealInnerProductSpace Nat
 
 namespace ProbabilityTheory
 
-/-- A rotation of two independent standard Gaussians is standard Gaussian. -/
-theorem measurePreserving_mul_add_mul_gaussianReal {ρ σ : ℝ} (h : ρ ^ 2 + σ ^ 2 = 1) :
-    MeasurePreserving (fun p : ℝ × ℝ => ρ * p.1 + σ * p.2)
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) (gaussianReal 0 1) := by
-  refine ⟨by fun_prop, ?_⟩
-  have h1 : (fun p : ℝ × ℝ => ρ * p.1 + σ * p.2) =
-      (fun q : ℝ × ℝ => q.1 + q.2) ∘ Prod.map (ρ * ·) (σ * ·) := rfl
-  rw [h1, ← Measure.map_map (by fun_prop) (by fun_prop),
-    ← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
-    gaussianReal_map_const_mul]
-  refine (gaussianReal_conv_gaussianReal).trans ?_
-  rw [mul_zero, mul_zero, add_zero]
-  congr 1
-  rw [mul_one, mul_one]
-  exact NNReal.eq h
-
 /-- **The Hermite expansion of a correlated Gaussian expectation** (Mehler). -/
 theorem hasSum_integral_mul_gaussianReal_correlated {f g : ℝ → ℝ}
     (hf : MemLp f 2 (gaussianReal 0 1)) (hg : MemLp g 2 (gaussianReal 0 1)) {ρ σ : ℝ}
@@ -63,7 +48,8 @@ theorem hasSum_integral_mul_gaussianReal_correlated {f g : ℝ → ℝ}
       (∫ p, f p.1 * g (ρ * p.1 + σ * p.2)
         ∂(gaussianReal 0 1).prod (gaussianReal 0 1)) := by
   set γ := gaussianReal 0 1
-  have hR := measurePreserving_mul_add_mul_gaussianReal h
+  have hR : MeasurePreserving (fun p : ℝ × ℝ => ρ * p.1 + σ * p.2) (γ.prod γ) γ :=
+    IsGaussian.measurePreserving_smul_add_smul integral_id_gaussianReal h
   have hf1 : MemLp (fun p : ℝ × ℝ => f p.1) 2 (γ.prod γ) :=
     hf.comp_measurePreserving measurePreserving_fst
   let b := TauCeti.gaussianHermiteHilbertBasis ℝ
@@ -131,6 +117,15 @@ theorem integral_hermite_mul_hermite_correlated (m n : ℕ) {ρ σ : ℝ} (h : �
     rw [mul_div_assoc, div_self (Nat.cast_ne_zero.2 m.factorial_ne_zero), mul_one, mul_comm]
   · rw [mul_zero, zero_div]
 
+/-- The inner product of two unit vectors and its complement form a rotation. -/
+private theorem sq_inner_add_sq_sqrt {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {a b : E} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) : ⟪a, b⟫ ^ 2 + √(1 - ⟪a, b⟫ ^ 2) ^ 2 = 1 := by
+  have hρ : ⟪a, b⟫ ^ 2 ≤ 1 := by
+    rw [sq_le_one_iff_abs_le_one]
+    simpa [ha, hb] using abs_real_inner_le_norm a b
+  rw [Real.sq_sqrt (sub_nonneg.2 hρ)]
+  ring
+
 /-- **Two unit linear forms of a standard Gaussian vector** have the joint law of `Z` and
 `ρ Z + √(1 - ρ²) W`, where `ρ` is their inner product and `Z, W` are independent. -/
 theorem map_inner_prod_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -141,12 +136,7 @@ theorem map_inner_prod_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerProd
         (fun p => (p.1, ⟪a, b⟫ * p.1 + √(1 - ⟪a, b⟫ ^ 2) * p.2)) := by
   set ρ := ⟪a, b⟫
   set σ := √(1 - ρ ^ 2)
-  have hρ : ρ ^ 2 ≤ 1 := by
-    rw [sq_le_one_iff_abs_le_one]
-    simpa [ha, hb] using abs_real_inner_le_norm a b
-  have h : ρ ^ 2 + σ ^ 2 = 1 := by
-    rw [Real.sq_sqrt (sub_nonneg.2 hρ)]
-    ring
+  have h : ρ ^ 2 + σ ^ 2 = 1 := sq_inner_add_sq_sqrt ha hb
   let e (i : Fin 2) : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single i 1
   let u : Fin 2 → E := ![a, b]
   let v : Fin 2 → EuclideanSpace ℝ (Fin 2) := ![e 0, ρ • e 0 + σ • e 1]
@@ -180,12 +170,6 @@ theorem hasSum_integral_mul_inner_stdGaussian {E : Type*} [NormedAddCommGroup E]
     HasSum (fun n => ⟪a, b⟫ ^ n * (∫ z, aeval z (hermite n) * f z ∂gaussianReal 0 1) *
         (∫ z, aeval z (hermite n) * g z ∂gaussianReal 0 1) / n !)
       (∫ x, f ⟪a, x⟫ * g ⟪b, x⟫ ∂stdGaussian E) := by
-  have h : ⟪a, b⟫ ^ 2 + √(1 - ⟪a, b⟫ ^ 2) ^ 2 = 1 := by
-    have hρ : ⟪a, b⟫ ^ 2 ≤ 1 := by
-      rw [sq_le_one_iff_abs_le_one]
-      simpa [ha, hb] using abs_real_inner_le_norm a b
-    rw [Real.sq_sqrt (sub_nonneg.2 hρ)]
-    ring
   have hm (c : E) (hc : ‖c‖ = 1) :
       MeasurePreserving (fun x => ⟪c, x⟫) (stdGaussian E) (gaussianReal 0 1) := by
     have hc1 : ‖c‖₊ = 1 := NNReal.eq hc
@@ -202,6 +186,6 @@ theorem hasSum_integral_mul_inner_stdGaussian {E : Type*} [NormedAddCommGroup E]
   rw [map_inner_prod_stdGaussian ha hb] at hF h1
   rw [integral_map (by fun_prop) hF] at h1
   rw [← h1]
-  exact hasSum_integral_mul_gaussianReal_correlated hf hg h
+  exact hasSum_integral_mul_gaussianReal_correlated hf hg (sq_inner_add_sq_sqrt ha hb)
 
 end ProbabilityTheory

@@ -79,6 +79,11 @@ Done:
 - `cast_choose_le_exp_mul_binEntropy` deleted; callers use `TauCeti.choose_le_exp_mul_binEntropy`.
 - Denoisers of linear combinations of the past (`AMPLinear.lean`): one theorem for every choice of matrices `Q`;
   matrix-valued AMP is one choice.
+- The linearisation trace identity of `BorderedInverse.lean` is derived from `CoResolvent.lean`
+  (`trace_inv_mul_sub_smul_one` with `z = w²`) instead of being proved a second time.
+- The one-dimensional Gaussian rotation lemma of `HermiteCorrelation.lean` is replaced by
+  `IsGaussian.measurePreserving_smul_add_smul` (any centred Gaussian measure on a separable Banach space), which
+  `IsGaussian.map_add_cos_smul_add_sin_smul` now uses as well.
 
 To do:
 - G1. Re-express the block iteration of `AMPRectangular.lean` through `AMPLinear.lean` (a selection matrix `Q`), and
@@ -89,6 +94,15 @@ To do:
   shape, state one lemma for the selection matrix of any partial function and share it.
 - G4. For each new Loureiro theorem (L1-L8): finite index types instead of `Fin p`, inner product spaces instead of
   `R^N` (L4), arbitrary finite measures for spectra instead of finite eigenvalue families (L1, if the proofs allow).
+
+Checked and kept:
+- `ReplicaSymmetric.lean` and `inv_fromBlocks_replicate` (`BorderedInverse.lean`) both invert bordered matrices, but
+  the second assumes the upper-left block invertible, which would add the hypothesis `r + (s - 1) q ≠ 0` to the first.
+- `smul_one_add_vecMulVec_mul_eq_one` is a rank-one case of Mathlib's `add_mul_mul_inv_eq_sub` (Woodbury); it is
+  kept because it gives the inverse of `a • 1 + b • J` in closed form and only needs the two scalar conditions.
+- `HermiteCorrelation.lean` is stated for scalar Gaussians. A version on `R^d` would use `gaussianHermitePiBasis`
+  (Tau Ceti); it has no caller.
+- `MoreauEnvelope.lean` is already stated on a Hilbert space, `RidgeSelfConsistent.lean` for a finite measure.
 
 ## Findings from the duplicate search
 
