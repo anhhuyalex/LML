@@ -236,7 +236,7 @@ private theorem hasFDerivAt_ampLast {f f' : ℕ → S → ℝ → ℝ} {σ : S �
     rw [Finset.sum_eq_single (Fin.last k)]
     · rw [ite_eq_left (by simp)]
       exact h.congr_of_eventuallyEq (Eventually.of_forall fun y =>
-        congrArg (f (k + 1) s) (Fin.cons_apply_last _ _))
+        congrArg (f (k + 1) s) (Fin.cons_last _ _))
     · intro a _ ha
       have : (a : ℕ) + 1 ≠ k + 1 := fun h => ha (Fin.ext (by simpa using h))
       rw [ite_eq_right this, zero_smul]
@@ -266,7 +266,7 @@ theorem IsAmpParameters.toMem {lam : ℝ} {lamSeq : ℕ → ℝ} {f f' : ℕ →
       cases k with
       | zero => exact hσ.comp measurable_snd
       | succ k =>
-        simp only [Fin.cons_apply_last]
+        simp only [Fin.cons_last]
         exact (measurable_pi_apply (Fin.last k)).comp measurable_fst
     exact (h.measurable n k).comp hm
   abs_le n k s _ := h.abs_le n k s _

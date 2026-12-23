@@ -327,7 +327,7 @@ private theorem measurable_ampLast (hgm : ∀ k, Measurable fun p : ℝ × S => 
   cases k with
   | zero => exact (hgm 0).comp ((hσ.comp measurable_snd).prodMk measurable_snd)
   | succ k =>
-    simp only [Fin.cons_apply_last]
+    simp only [Fin.cons_last]
     have h : Measurable fun p : (Fin (k + 1) → ℝ) × S => (p.1 (Fin.last k), p.2) := by fun_prop
     exact (hgm (k + 1)).comp h
 
@@ -385,7 +385,7 @@ private theorem ampLast_history (h : ∀ k < n, ampMemMean ν σ lam (ampLast g 
   induction a using Fin.cases with
   | zero => simp
   | succ i =>
-    refine congrArg (g _ s) ((Fin.cons_apply_last (σ s) _).trans ?_)
+    refine congrArg (g _ s) ((Fin.cons_last (α := fun _ => ℝ) (σ s) _).trans ?_)
     rw [Fin.cons_succ]
     exact congrArg₂ (fun m w => m * σ s + w) (h i i.isLt) rfl
 

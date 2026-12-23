@@ -129,7 +129,7 @@ private theorem ampMemField_succ_sub_eq {v : EuclideanSpace ℝ ι}
   have hq : q = gramSchmidtNormed ℝ m := rfl
   have hA : answerAction w k (ampMemHistory lam f f' (answerAction w) v k) =
       (√N)⁻¹ • ∑ j ∈ range (k + 1), ⟪q j, m k⟫ • w j := by
-    rw [answerAction_apply, smul_sum]
+    rw [finrank_euclideanSpace, smul_sum]
     refine sum_congr rfl fun j hj => ?_
     have hj' : j ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hj)
     rw [gramSchmidtNormed_congr (f' := m) fun i hi => ite_eq_left (hi.trans hj'),
@@ -274,7 +274,7 @@ theorem ampQuery_eq_of_recursion {j : ℕ}
     have hfield : ∀ i ≤ l, ampMemField lam f f' (answerAction w) v i =
         ampMemField lam f f' (answerAction w') v i := by
       refine ampMemField_congr fun n hn hih => ?_
-      rw [← ampMemHistory_congr hih, answerAction_apply, answerAction_apply]
+      rw [← ampMemHistory_congr hih, finrank_euclideanSpace, finrank_euclideanSpace]
       refine sum_congr rfl fun i hi => ?_
       have hin : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
       have hqi : gramSchmidtNormed ℝ (ampMemHistory lam f f' (answerAction w) v n) i =

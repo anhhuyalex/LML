@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
-# Linear growth of Lipschitz functions
+# Lipschitz bounds and linear growth
 
 A Lipschitz map grows at most linearly, with a constant that also controls the value at zero.
 The real-valued corollary produces the lower bound `-D' * (1 + |x|) ≤ u x` from a bounded
-derivative.
+derivative. A function of finitely many real variables with bounded partial derivatives, and a
+product of bounded Lipschitz maps into a normed ring, are Lipschitz.
 -/
 
 @[expose] public section
@@ -70,3 +71,40 @@ theorem neg_mul_one_add_abs_le_of_abs_deriv_le {u : ℝ → ℝ} {D : ℝ} (hu :
   neg_mul_one_add_norm_le_of_abs_sub_apply_zero_le
     (fun y => by simpa only [sub_zero, Real.norm_eq_abs] using
       norm_sub_le_mul_norm_sub_of_norm_deriv_le hu hD y 0) h0 x
+
+/-- A function of finitely many real variables with partial derivatives bounded by `L` is
+Lipschitz for the sup norm. -/
+theorem lipschitzWith_of_abs_partial_le {ι : Type*} [Fintype ι] {g : (ι → ℝ) → ℝ}
+    {g' : (ι → ℝ) → ι → ℝ}
+    (hg : ∀ x, HasFDerivAt g
+      (∑ a, g' x a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) a) x)
+    {L : ℝ≥0} (hL : ∀ x a, |g' x a| ≤ L) : LipschitzWith (Fintype.card ι * L) g := by
+  refine lipschitzWith_of_nnNorm_fderiv_le (fun x => (hg x).differentiableAt) fun x => ?_
+  rw [(hg x).fderiv, ← NNReal.coe_le_coe, coe_nnNorm]
+  push_cast
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y => ?_
+  rw [sum_apply]
+  refine (norm_sum_le _ _).trans ?_
+  have h (a : ι) : ‖(g' x a • ContinuousLinearMap.proj (R := ℝ)
+      (φ := fun _ : ι => ℝ) a) y‖ ≤ L * ‖y‖ := by
+    rw [smul_apply, norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul (hL x a) (norm_le_pi_norm y a) (norm_nonneg _) L.coe_nonneg
+  refine (Finset.sum_le_sum fun a _ => h a).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_assoc]
+
+/-- The product of two bounded Lipschitz maps into a normed ring is Lipschitz. -/
+theorem LipschitzWith.mul_of_norm_le {α R : Type*} [PseudoMetricSpace α]
+    [NonUnitalSeminormedRing R] {g h : α → R} {Lg Lh Bg Bh : ℝ≥0} (hg : LipschitzWith Lg g)
+    (hh : LipschitzWith Lh h) (hBg : ∀ x, ‖g x‖ ≤ Bg) (hBh : ∀ x, ‖h x‖ ≤ Bh) :
+    LipschitzWith (Bg * Lh + Bh * Lg) fun x => g x * h x := by
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  rw [dist_eq_norm, show g x * h x - g y * h y = g x * (h x - h y) + (g x - g y) * h y by
+    rw [mul_sub, sub_mul, sub_add_sub_cancel]]
+  refine (norm_add_le _ _).trans ?_
+  push_cast
+  rw [add_mul, mul_assoc, mul_assoc]
+  refine add_le_add ((norm_mul_le _ _).trans ?_) ((norm_mul_le _ _).trans ?_)
+  · rw [← dist_eq_norm]
+    exact mul_le_mul (hBg x) (hh.dist_le_mul x y) dist_nonneg Bg.coe_nonneg
+  · rw [mul_comm, ← dist_eq_norm]
+    exact mul_le_mul (hBh y) (hg.dist_le_mul x y) dist_nonneg Bh.coe_nonneg

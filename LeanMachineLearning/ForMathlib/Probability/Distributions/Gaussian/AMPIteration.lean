@@ -316,11 +316,6 @@ iterate is nonzero. -/
 scoped macro:max "ampLastDeriv " g':term:max : term =>
   `(fun (k : ℕ) a (x : Fin k → ℝ) (j : Fin k) => ite ((j : ℕ) + 1 = k) ($g' k a (x j)) 0)
 
-/-- The last entry of a history with its initial value put in front. -/
-theorem Fin.cons_apply_last {k : ℕ} (u : ℝ) (x : Fin (k + 1) → ℝ) :
-    Fin.cons (α := fun _ => ℝ) u x (Fin.last (k + 1)) = x (Fin.last k) := by
-  rw [← Fin.succ_last, Fin.cons_succ]
-
 /-- `ampDrive f k h` is the vector `m k = f k (h)`, the denoiser applied coordinatewise; each
 coordinate `i` has its own denoiser `f k i`. -/
 scoped macro:max "ampDrive " f:term:max ppSpace k:term:max ppSpace h:term:max : term =>
@@ -348,7 +343,7 @@ theorem ampMemDrive_ampLast (k : ℕ) :
   refine congrArg _ (funext fun i => ?_)
   cases k with
   | zero => exact congrArg _ (by rw [ampField_zero]; rfl)
-  | succ k => exact congrArg _ (Fin.cons_apply_last _ _)
+  | succ k => exact congrArg _ (Fin.cons_last _ _)
 
 /-- `ampHistory lam f f' A v k` is the history of the iteration passed to `A k`. -/
 scoped macro:max "ampHistory " lam:term:max ppSpace f:term:max ppSpace f':term:max
@@ -380,26 +375,16 @@ theorem ampField_succ (k : ℕ) : ampField lam f f' A v (k + 1) =
 
 end Scalar
 
-/-- The noise part of the iteration with the matrix `(G + Gᵀ) / √(2 N)`. -/
-def goeAction (G : EuclideanSpace ℝ (ι × ι)) (k : ℕ) (m : ℕ → EuclideanSpace ℝ ι) :
-    EuclideanSpace ℝ ι :=
-  (√(Fintype.card ι))⁻¹ • goeMul G (m k)
+/-- `goeAction G` is the noise part of the iteration with the matrix `(G + Gᵀ) / √(2 N)`,
+where the size `N` is the dimension of the iterates. -/
+scoped macro:max "goeAction " G:term:max : term =>
+  `(fun k m => (√(Module.finrank ℝ (type_of% (m k))))⁻¹ • goeMul $G (m k))
 
-/-- Unfolding lemma for `goeAction`. -/
-theorem goeAction_apply (G : EuclideanSpace ℝ (ι × ι)) (k : ℕ)
-    (m : ℕ → EuclideanSpace ℝ ι) :
-    goeAction G k m = (√(Fintype.card ι))⁻¹ • goeMul G (m k) := (rfl)
-
-/-- The noise part of the iteration expressed through answers `w j` to the orthonormalised
-history. -/
-def answerAction (w : ℕ → EuclideanSpace ℝ ι) (k : ℕ) (m : ℕ → EuclideanSpace ℝ ι) :
-    EuclideanSpace ℝ ι :=
-  ∑ j ∈ range (k + 1), (⟪gramSchmidtNormed ℝ m j, m k⟫ / √(Fintype.card ι)) • w j
-
-/-- Unfolding lemma for `answerAction`. -/
-theorem answerAction_apply (w : ℕ → EuclideanSpace ℝ ι) (k : ℕ)
-    (m : ℕ → EuclideanSpace ℝ ι) : answerAction w k m =
-      ∑ j ∈ range (k + 1), (⟪gramSchmidtNormed ℝ m j, m k⟫ / √(Fintype.card ι)) • w j := (rfl)
+/-- `answerAction w` is the noise part of the iteration expressed through answers `w j` to the
+orthonormalised history. -/
+scoped macro:max "answerAction " w:term:max : term =>
+  `(fun k m => ∑ j ∈ Finset.range (k + 1),
+    (⟪gramSchmidtNormed ℝ m j, m k⟫ / √(Module.finrank ℝ (type_of% (m k)))) • $w j)
 
 /-- If the `w j` are the answers of `G` to the orthonormalised history, the iteration written in
 the answers is the matrix iteration. -/
@@ -414,27 +399,22 @@ theorem ampMemField_answerAction_eq_goeAction {K : ℕ} {G : EuclideanSpace ℝ 
   set m := ampMemHistory lam f f' (answerAction w) v k with hmdef
   have hq (j : ℕ) (hj : j < k + 1) : w j = goeMul G (gramSchmidtNormed ℝ m j) := by
     rw [hw j (by omega)]
-    refine congrArg (goeMul G) (gramSchmidtNormed_congr fun i hi => ?_)
+    refine congrArg (fun q => goeMul G q) (gramSchmidtNormed_congr fun i hi => ?_)
     exact (ite_eq_left (by omega)).symm
-  rw [← hm, answerAction_apply, goeAction_apply]
+  rw [← hm, finrank_euclideanSpace, finrank_euclideanSpace]
   conv_rhs => rw [← sum_inner_gramSchmidtNormed_smul (f := m) (Nat.lt_succ_self k)]
   rw [goeMul_sum_smul, smul_sum]
   refine sum_congr rfl fun j hj => ?_
   rw [hq j (mem_range.1 hj), smul_smul, div_eq_inv_mul]
 
-/-- Answers indexed by `Fin K`, extended by zero. -/
-def zeroExt {K : ℕ} (w : Fin K → EuclideanSpace ℝ ι) : ℕ → EuclideanSpace ℝ ι :=
-  fun j => if h : j < K then w ⟨j, h⟩ else 0
-
-omit [Fintype ι] in
-/-- Unfolding lemma for `zeroExt`. -/
-theorem zeroExt_def {K : ℕ} (w : Fin K → EuclideanSpace ℝ ι) (j : ℕ) :
-    zeroExt w j = if h : j < K then w ⟨j, h⟩ else 0 := (rfl)
+/-- `zeroExt w` extends the answers `w` indexed by `Fin K` by zero. -/
+scoped macro:max "zeroExt " w:term:max : term =>
+  `(fun j => if h : j < _ then $w ⟨j, h⟩ else 0)
 
 omit [Fintype ι] in
 theorem zeroExt_apply {K : ℕ} (w : Fin K → EuclideanSpace ℝ ι) (j : Fin K) :
     zeroExt w j = w j := by
-  rw [zeroExt_def, dite_eq_left j.isLt]
+  exact dite_eq_left j.isLt
 
 /-! ### Measurability -/
 
@@ -506,7 +486,7 @@ theorem ampQuery_congr {w w' : ℕ → EuclideanSpace ℝ ι} {k : ℕ} (h : ∀
   have hk : ∀ i ≤ k, ampMemField lam f f' (answerAction w) v i =
       ampMemField lam f f' (answerAction w') v i := by
     refine ampMemField_congr fun n hn hih => ?_
-    rw [ampMemHistory_congr hih, answerAction_apply, answerAction_apply]
+    rw [ampMemHistory_congr hih, finrank_euclideanSpace, finrank_euclideanSpace]
     exact sum_congr rfl fun j hj => by rw [h j (by have := mem_range.1 hj; omega)]
   exact gramSchmidtNormed_congr fun i hi =>
     ampMemDrive_congr fun l hl => hk l (hl.trans hi)
@@ -515,7 +495,6 @@ omit [Fintype ι] in
 private theorem measurable_zeroExt {P : Type*} [MeasurableSpace P] {K : ℕ}
     {w : P → Fin K → EuclideanSpace ℝ ι} (hw : Measurable w) (j : ℕ) :
     Measurable fun p => zeroExt (w p) j := by
-  simp only [zeroExt_def]
   split_ifs
   exacts [(measurable_pi_apply _).comp hw, measurable_const]
 
@@ -529,7 +508,7 @@ theorem measurable_ampMemField_answerAction {P : Type*} [MeasurableSpace P] {K :
     (hw : Measurable w) (k : ℕ) :
     Measurable fun p => ampMemField lam (F p) (F' p) (answerAction (zeroExt (w p))) (x p) k := by
   refine measurable_ampMemField hf hf' hx (fun M hM k => ?_) k
-  simp only [answerAction_apply]
+  simp only [finrank_euclideanSpace]
   refine Finset.measurable_sum _ fun j _ => ?_
   have h1 := measurable_gramSchmidtNormed (F := M) (n := j) fun i _ => hM i
   have h2 := measurable_zeroExt hw j
@@ -659,7 +638,7 @@ private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k i, Measurable (f k i))
   have hRG (G : EuclideanSpace ℝ (ι × ι)) (k : Fin K) : R G k = goeMul G (Q (R G) k) :=
     (congrFun (Function.isFixedPt_iterate_of_predictable
       (Φ := fun (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) => goeMul G (Q w k))
-      (fun k w w' h => congrArg (goeMul G) (hQpred k w w' h)) 0) k).symm
+      (fun k w w' h => congrArg (fun q => goeMul G q) (hQpred k w w' h)) 0) k).symm
   have hRm : Measurable R := by
     refine Function.measurable_iterate_param (Measurable.of_eval fun k => ?_) 0 K
     exact measurable_goeMul measurable_fst

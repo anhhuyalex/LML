@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPAverages
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRecursion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStep
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.AverageStability
 
 /-!
 # The state evolution induction along one realisation
@@ -45,93 +47,6 @@ open MeasureTheory ProbabilityTheory InnerProductSpace Finset Filter Topology
 open scoped RealInnerProductSpace NNReal Matrix
 
 namespace ProbabilityTheory
-
-/-! ### Lipschitz bounds for the denoisers -/
-
-/-- A function of finitely many real variables with partial derivatives bounded by `L` is
-Lipschitz for the sup norm. -/
-theorem lipschitzWith_of_abs_partial_le {k : ℕ} {g : (Fin k → ℝ) → ℝ}
-    {g' : (Fin k → ℝ) → Fin k → ℝ}
-    (hg : ∀ x, HasFDerivAt g
-      (∑ a, g' x a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) x)
-    {L : ℝ≥0} (hL : ∀ x a, |g' x a| ≤ L) : LipschitzWith (k * L) g := by
-  refine lipschitzWith_of_nnNorm_fderiv_le (fun x => (hg x).differentiableAt) fun x => ?_
-  rw [(hg x).fderiv, ← NNReal.coe_le_coe, coe_nnNorm]
-  push_cast
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y => ?_
-  rw [_root_.sum_apply]
-  refine (norm_sum_le _ _).trans ?_
-  have h (a : Fin k) : ‖(g' x a • ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun _ : Fin k => ℝ) a) y‖ ≤ L * ‖y‖ := by
-    rw [_root_.smul_apply, norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul (hL x a) (norm_le_pi_norm y a) (norm_nonneg _) L.coe_nonneg
-  refine (sum_le_sum fun a _ => h a).trans_eq ?_
-  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_assoc]
-
-/-- The product of two bounded Lipschitz real functions is Lipschitz. -/
-theorem LipschitzWith.mul_of_abs_le {α : Type*} [PseudoMetricSpace α] {g h : α → ℝ}
-    {Lg Lh Bg Bh : ℝ≥0} (hg : LipschitzWith Lg g) (hh : LipschitzWith Lh h)
-    (hBg : ∀ x, |g x| ≤ Bg) (hBh : ∀ x, |h x| ≤ Bh) :
-    LipschitzWith (Bg * Lh + Bh * Lg) fun x => g x * h x := by
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  rw [Real.dist_eq, show g x * h x - g y * h y = g x * (h x - h y) + h y * (g x - g y) by ring]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul]
-  push_cast
-  rw [add_mul, mul_assoc, mul_assoc]
-  refine add_le_add (mul_le_mul (hBg x) ?_ (abs_nonneg _) Bg.coe_nonneg)
-    (mul_le_mul (hBh y) ?_ (abs_nonneg _) Bh.coe_nonneg)
-  · rw [← Real.dist_eq]
-    exact hh.dist_le_mul x y
-  · rw [← Real.dist_eq]
-    exact hg.dist_le_mul x y
-
-/-! ### Averages that only move by a uniformly small amount -/
-
-/-- An average of terms bounded by `c ≥ 0` is at most `c`. -/
-theorem inv_card_mul_sum_le {ι : Type*} [Fintype ι] {g : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
-    (hg : ∀ i, g i ≤ c) : (Fintype.card ι : ℝ)⁻¹ * ∑ i, g i ≤ c := by
-  refine (mul_le_mul_of_nonneg_left (sum_le_card_nsmul univ g c fun i _ => hg i)
-    (by positivity)).trans ?_
-  rw [card_univ, nsmul_eq_mul, ← mul_assoc]
-  exact mul_le_of_le_one_left hc (inv_mul_le_one (a := (Fintype.card ι : ℝ)))
-
-/-- Replacing a function by a uniform limit does not change the limit of averages whose weights
-are bounded in mean square. -/
-theorem tendsto_average_mul_sub_of_tendstoUniformly {α : Type*} {ι : ℕ → Type*}
-    [∀ n, Fintype (ι n)] {G : ℕ → α → ℝ} {g : α → ℝ} (h : TendstoUniformly G g atTop)
-    {a : ∀ n, ι n → ℝ} {z : ∀ n, ι n → α} {C : ℝ}
-    (ha : ∀ᶠ n in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, a n i ^ 2 ≤ C) :
-    Tendsto (fun n => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, a n i * (G n (z n i) - g (z n i)))
-      atTop (𝓝 0) := by
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  set δ := ε / (2 + |C|) with hδ
-  have hδ0 : 0 < δ := by positivity
-  filter_upwards [Metric.tendstoUniformly_iff.1 h δ hδ0, ha] with n hn hC
-  set N : ℝ := (Fintype.card (ι n) : ℝ) with hN
-  have hN0 : 0 ≤ N⁻¹ := by positivity
-  have hb (i : ι n) : |a n i * (G n (z n i) - g (z n i))| ≤ (1 + a n i ^ 2) / 2 * δ := by
-    rw [abs_mul]
-    refine mul_le_mul ?_ ?_ (abs_nonneg _) (by positivity)
-    · nlinarith [sq_nonneg (|a n i| - 1), sq_abs (a n i)]
-    · rw [← Real.dist_eq, dist_comm]
-      exact (hn _).le
-  rw [Real.dist_eq, sub_zero, abs_mul, abs_of_nonneg hN0]
-  refine (mul_le_mul_of_nonneg_left ((abs_sum_le_sum_abs _ _).trans
-    (sum_le_sum fun i _ => hb i)) hN0).trans_lt ?_
-  have h1 : N⁻¹ * ∑ _i : ι n, (1 : ℝ) ≤ 1 := inv_card_mul_sum_le zero_le_one fun _ => le_rfl
-  have h2 : N⁻¹ * ∑ i, (1 + a n i ^ 2) / 2 * δ =
-      (N⁻¹ * ∑ _i : ι n, (1 : ℝ) + N⁻¹ * ∑ i, a n i ^ 2) / 2 * δ := by
-    rw [← sum_mul, ← sum_div, sum_add_distrib]
-    ring
-  rw [h2]
-  calc _ ≤ (1 + |C|) / 2 * δ := by
-        gcongr
-        exact hC.trans (le_abs_self C)
-    _ < (2 + |C|) * δ := by
-        refine mul_lt_mul_of_pos_right ?_ hδ0
-        linarith [abs_nonneg C]
-    _ = ε := by rw [hδ]; field_simp
 
 /-! ### The limit along one realisation -/
 
@@ -171,43 +86,8 @@ theorem tendsto_average_sub {A : Type*} [Fintype A] {x : ∀ n, ι n → S × (F
       (∑ i : ι n, wt (x n i) * Ψ (fun a => h a n i, (x n i).1)) - E n) atTop (𝓝 0) := by
   set h' := fun (a : A) (n : ℕ) (i : ι n) => c a * σ (x n i).1 + ∑ j, θ n a j * (x n i).2 j
     with hh'
-  have hdiff : Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, wt (x n i) *
-      (Ψ (fun a => h a n i, (x n i).1) - Ψ (fun a => h' a n i, (x n i).1))) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun n : ℕ => ∑ a, √C * L *
-      √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, (h a n i - h' a n i) ^ 2)) ?_ ?_
-    · filter_upwards [hwt] with n hn
-      have hn0 : (0 : ℝ) ≤ (Fintype.card (ι n) : ℝ)⁻¹ := by positivity
-      have h1 : |∑ i : ι n, wt (x n i) *
-          (Ψ (fun a => h a n i, (x n i).1) - Ψ (fun a => h' a n i, (x n i).1))| ≤
-          ∑ a, L * ∑ i : ι n, |wt (x n i)| * |h a n i - h' a n i| := by
-        simp only [mul_sum]
-        rw [sum_comm]
-        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
-        simp only [mul_left_comm (L : ℝ), ← mul_sum]
-        rw [abs_mul]
-        refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-        refine ((hL (x n i).1).dist_le_mul _ _).trans
-          (mul_le_mul_of_nonneg_left ?_ L.coe_nonneg)
-        refine (dist_pi_le_iff (sum_nonneg fun _ _ => abs_nonneg _)).2 fun a => ?_
-        exact single_le_sum (f := fun a => |h a n i - h' a n i|) (fun _ _ => abs_nonneg _)
-          (mem_univ a)
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hn0]
-      refine (mul_le_mul_of_nonneg_left h1 hn0).trans ?_
-      rw [mul_sum]
-      refine sum_le_sum fun a _ => ?_
-      have h2 := Real.sum_mul_le_sqrt_mul_sqrt univ (fun i : ι n => |wt (x n i)|)
-        fun i => |h a n i - h' a n i|
-      simp only [sq_abs] at h2
-      have h3 : (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, |wt (x n i)| * |h a n i - h' a n i| ≤
-          √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, wt (x n i) ^ 2) *
-            √((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n, (h a n i - h' a n i) ^ 2) := by
-        refine (mul_le_mul_of_nonneg_left h2 hn0).trans (le_of_eq ?_)
-        rw [Real.sqrt_mul hn0, Real.sqrt_mul hn0, mul_mul_mul_comm, Real.mul_self_sqrt hn0]
-      rw [mul_left_comm, mul_comm √C, mul_assoc]
-      refine mul_le_mul_of_nonneg_left (h3.trans ?_) L.coe_nonneg
-      gcongr
-    · simpa only [mul_zero, sum_const_zero] using
-        tendsto_finsetSum univ fun a _ => (hclose a).const_mul (√C * L)
+  have hdiff := tendsto_average_mul_sub_of_lipschitzWith
+    (Φ := fun n i t => Ψ (t, (x n i).1)) (fun n i => hL (x n i).1) (u := h) (v := h') hclose hwt
   have := hdiff.add hunif
   rw [add_zero] at this
   refine this.congr fun n => ?_
@@ -583,11 +463,12 @@ private theorem tendsto_mean (ht : IsAmpTypical P ν lam R f f' B) (hσ : Measur
         ∑ i : ι n, P.σ (P.x n i).1 * 𝐦[n, k] i)) atTop (𝓝 (ampMemMean ν P.σ lam f k)) := by
   have hsig := tendsto_average_typical ht hσ hR hfm hB hk hc (a := P.σ) (Or.inr rfl)
     (Ψ := fun p => f k p.2 p.1) (Or.inl rfl) (hfm k) (fun p => hB k p.2 p.1) hL
-  have hdiff := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
+  have hdiff := tendsto_average_smul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
     (a := fun n i => P.σ (P.x n i).1)
     (z := fun n i => (fun a : Fin k => 𝐡[n] (a + 1) i, (P.x n i).1))
     (C := R ^ 2) (.of_forall fun n => inv_card_mul_sum_le (sq_nonneg R) fun i =>
       sq_le_sq' (abs_le.1 (ht.signal n i)).1 (abs_le.1 (ht.signal n i)).2)
+  simp only [smul_eq_mul] at hdiff
   have h := ht.lam_tendsto.sqrt.mul (hdiff.add hsig)
   rw [zero_add] at h
   rw [ampMemMean_eq]
@@ -616,15 +497,15 @@ private theorem tendsto_onsager (ht : IsAmpTypical P ν lam R f f' B) (hσ : Mea
       ∑ a : Fin k, ((Fintype.card (ι n) : ℝ)⁻¹ *
           ∑ i, P.F' n k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i) a) * θ[n, a] j) atTop (𝓝 0) := by
   obtain ⟨C, hC⟩ := ht.noise j
-  have hlip (s : S) : LipschitzWith (k * L k) (f k s) :=
-    lipschitzWith_of_abs_partial_le (hf k s) (hL k s)
+  have hlip (s : S) : LipschitzWith (k * L k) (f k s) := by
+    simpa using lipschitzWith_of_abs_partial_le (hf k s) (hL k s)
   have hlip' (a : Fin k) (s : S) : LipschitzWith (M k) fun x => f' k s x a :=
     LipschitzWith.of_dist_le_mul fun x y =>
       (dist_le_pi_dist _ _ a).trans ((hM k s).dist_le_mul x y)
   have h1 := tendsto_average_history hc (wt := fun y => y.2 j) (Ψ := fun p => f k p.2 p.1) hlip hC
     (ht.average k hk _ _ (Or.inr (Or.inr ⟨j, rfl⟩)) (Or.inl rfl) _
       fun n => coeff_mem_closedBall ht.abs_denoiser_le hk.le n)
-  have h1' := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
+  have h1' := tendsto_average_smul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
     (a := fun n i => (P.x n i).2 j)
     (z := fun n i => (fun a : Fin k => 𝐡[n] (a + 1) i, (P.x n i).1)) hC
   have h2 (a : Fin k) := tendsto_average_history hc (wt := fun _ => 1)
@@ -632,10 +513,11 @@ private theorem tendsto_onsager (ht : IsAmpTypical P ν lam R f f' B) (hσ : Mea
     (.of_forall fun n => inv_card_mul_sum_le zero_le_one fun _ => by norm_num)
     (ht.average k hk _ _ (Or.inl rfl) (Or.inr (Or.inl ⟨a, rfl⟩)) _
       fun n => coeff_mem_closedBall ht.abs_denoiser_le hk.le n)
-  have h2' (a : Fin k) := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser'_tendsto k a)
+  have h2' (a : Fin k) := tendsto_average_smul_sub_of_tendstoUniformly (ht.denoiser'_tendsto k a)
     (a := fun n (_ : ι n) => (1 : ℝ))
     (z := fun n i => (fun a : Fin k => 𝐡[n] (a + 1) i, (P.x n i).1))
     (.of_forall fun n => inv_card_mul_sum_le (c := 1) zero_le_one fun _ => by norm_num)
+  simp only [smul_eq_mul] at h1' h2'
   have h3 := tendsto_finsetSum univ fun (a : Fin k) _ =>
     isBoundedUnder_le_mul_tendsto_zero (f := fun n => θ[n, a] j)
       (isBoundedUnder_of ⟨∑ i ∈ range K, (B i : ℝ), fun n =>
@@ -678,7 +560,7 @@ private theorem tendsto_coeff_dotProduct (ht : IsAmpTypical P ν lam R f f' B)
     (Ψ := Ψ) (Or.inr (Or.inr ⟨a, hak, rfl⟩)) hΨm (C := B a * B k) (fun p => by
       rw [abs_mul]
       exact mul_le_mul (hB a _ _) (hB k _ _) (abs_nonneg _) (B a).coe_nonneg)
-    (fun v => LipschitzWith.mul_of_abs_le ((hLa v).comp hcast) (hLk v)
+    (fun v => LipschitzWith.mul_of_norm_le ((hLa v).comp hcast) (hLk v)
       (fun _ => hB a _ _) fun _ => hB k _ _)
   have hE : ∫ q, 1 * Ψ (fun a => ampMemMean ν P.σ lam f a * P.σ q.1 + q.2 a, q.1)
       ∂ν.prod (multivariateGaussian 0
@@ -691,12 +573,13 @@ private theorem tendsto_coeff_dotProduct (ht : IsAmpTypical P ν lam R f f' B)
       ∀ᶠ n in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, g n i ^ 2 ≤ (B b : ℝ) ^ 2 :=
     .of_forall fun n => inv_card_mul_sum_le (sq_nonneg _) fun i =>
       sq_le_sq' (abs_le.1 (hg n i)).1 (abs_le.1 (hg n i)).2
-  have h1 := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
+  have h1 := tendsto_average_smul_sub_of_tendstoUniformly (ht.denoiser_tendsto k)
     (z := fun n i => (fun b : Fin k => 𝐡[n] (b + 1) i, (P.x n i).1))
     (hbound a (fun n i => 𝐦[n, a] i) fun n i => ht.abs_denoiser_le _ _ _ _)
-  have h2 := tendsto_average_mul_sub_of_tendstoUniformly (ht.denoiser_tendsto a)
+  have h2 := tendsto_average_smul_sub_of_tendstoUniformly (ht.denoiser_tendsto a)
     (z := fun n i => (fun b : Fin a => 𝐡[n] (b + 1) i, (P.x n i).1))
     (hbound k (fun n i => f k (P.x n i).1 (fun b => 𝐡[n] (b + 1) i)) fun n i => hB _ _ _)
+  simp only [smul_eq_mul] at h1 h2
   have h3 := (h1.add h2).add h
   rw [add_zero, zero_add] at h3
   refine h3.congr fun n => ?_
@@ -718,7 +601,8 @@ theorem isAmpClose_of_isAmpTypical (ht : IsAmpTypical P ν lam R f f' B) (hσ : 
     (hL : ∀ k s x a, |f' k s x a| ≤ L k) (hM : ∀ k s, LipschitzWith (M k) (f' k s)) :
     ∀ k ≤ K, IsAmpClose P ν lam f k := by
   have hlip (k : ℕ) : ∃ Lf : ℝ≥0, ∀ s, LipschitzWith Lf (f k s) :=
-    ⟨k * L k, fun s => lipschitzWith_of_abs_partial_le (hf k s) (hL k s)⟩
+    ⟨k * L k, fun s => by
+      simpa using lipschitzWith_of_abs_partial_le (hf k s) (hL k s)⟩
   intro k
   induction k with
   | zero => exact fun _ => isAmpClose_zero
