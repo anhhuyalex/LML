@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTrans
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MixtureProd
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPAverages
 public import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
+public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import Mathlib.Probability.Independence.InfinitePi
 
 /-!
@@ -23,6 +24,8 @@ expectations under the mixture `∑ j, c j • ν j`.
 
 ## Main results
 
+* `ProbabilityTheory.ae_tendsto_average_blocks_of_integrable`: the law of large numbers over the
+  blocks.
 * `ProbabilityTheory.ae_tendsto_average_blocks`: the uniform law of large numbers over the blocks.
 * `ProbabilityTheory.measurePreserving_blockSample`: the law of the sample read by the coordinates.
 -/
@@ -66,32 +69,33 @@ theorem ae_abs_signal_le [Finite J] (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R)
       (measurePreserving_eval_infinitePi (fun p : J × ℕ => (ν p.1).prod γK) p)
   exact ae_of_ae_map h.aemeasurable (h.map_eq.symm ▸ hR p.1)
 
-omit [Fintype J] [DecidableEq J] in
-/-- The strong law for the squares of the noises of one block. -/
-private theorem ae_noise_sq_le_block (j : J) :
-    ∀ᵐ x ∂Measure.infinitePi fun _ : ℕ => (ν j).prod γK, ∀ k : Fin K, ∃ C, 0 ≤ C ∧
-      ∀ᶠ m : ℕ in atTop, (m : ℝ)⁻¹ * ∑ a ∈ range m, (x a).2 k ^ 2 ≤ C := by
-  refine ae_all_iff.2 fun k => ?_
-  set Q := Measure.infinitePi fun _ : ℕ => (ν j).prod γK with hQ
-  set F := fun y : S × (Fin K → ℝ) => y.2 k ^ 2 with hF
-  have hFm : Measurable F := by fun_prop
-  have hFi : Integrable F ((ν j).prod γK) :=
-    (memLp_snd_apply_prod_pi_gaussianReal k).integrable_sq
-  have heval (i : ℕ) : MeasurePreserving (fun x : ℕ → S × (Fin K → ℝ) => x i) Q
-      ((ν j).prod γK) := measurePreserving_eval_infinitePi _ i
-  have hind : iIndepFun (fun (i : ℕ) (x : ℕ → S × (Fin K → ℝ)) => x i) Q :=
-    iIndepFun_infinitePi fun _ => measurable_id
-  have h := strong_law_ae_real (μ := Q) (fun i x => F (x i))
-    ((heval 0).integrable_comp_of_integrable hFi)
-    (fun i i' hii => (hind.indepFun hii).comp hFm hFm)
-    fun i => IdentDistrib.comp ⟨(heval i).aemeasurable, (heval 0).aemeasurable,
-      by rw [(heval i).map_eq, (heval 0).map_eq]⟩ hFm
-  filter_upwards [h] with x hx
-  have h0 : 0 ≤ ∫ y, F (y 0) ∂Q := integral_nonneg fun _ => sq_nonneg _
-  refine ⟨(∫ y, F (y 0) ∂Q) + 1, by positivity,
-    (hx.eventually_le_const (lt_add_one _)).mono fun m hm => ?_⟩
-  rw [inv_mul_eq_div]
-  exact hm
+/-- **The law of large numbers over the blocks**: almost surely, the empirical average of an
+integrable function over the coordinates converges to its expectation under the mixture. -/
+theorem ae_tendsto_average_blocks_of_integrable
+    (hcard : ∀ j, Tendsto (fun n => Fintype.card {i // b n i = j}) atTop atTop)
+    (hfib : ∀ n (h : J × ℕ → ℝ),
+      ∑ i, h (e n i) = ∑ j, ∑ a ∈ range (Fintype.card {i // b n i = j}), h (j, a))
+    (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
+      atTop (𝓝 (c j)))
+    {F : S × (Fin K → ℝ) → ℝ} (hFm : Measurable F) (hF : ∀ j, Integrable F ((ν j).prod γK)) :
+    ∀ᵐ ω ∂𝐏, Tendsto (fun n => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, F (ω (e n i))) atTop
+      (𝓝 (∫ y, F y ∂(ν̄).prod γK)) := by
+  have h : ∀ᵐ ω ∂𝐏, ∀ j, Tendsto (fun m : ℕ => (m : ℝ)⁻¹ * ∑ a ∈ range m, F (ω (j, a)))
+      atTop (𝓝 (∫ y, F y ∂(ν j).prod γK)) :=
+    ae_all_iff.2 fun j => ae_of_ae_map (measurePreserving_block j).aemeasurable
+      ((measurePreserving_block (ν := ν) (K := K) j).map_eq.symm ▸
+        ae_tendsto_mean_infinitePi ((ν j).prod γK) hFm (hF j))
+  filter_upwards [h] with ω hω
+  rw [integral_sum_smul_prod c ν γK (F := F) hF]
+  have hsum := tendsto_finsetSum univ fun j _ => (hc j).mul ((hω j).comp (hcard j))
+  simp only [NNReal.smul_def, smul_eq_mul]
+  refine hsum.congr' ?_
+  filter_upwards [eventually_all.2 fun j => (hcard j).eventually_gt_atTop 0] with n hn
+  rw [hfib n fun p => F (ω p), mul_sum]
+  refine sum_congr rfl fun j _ => ?_
+  have hd : (Fintype.card {i // b n i = j} : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hn j).ne'
+  simp only [Function.comp_apply]
+  field_simp
 
 /-- The noise vectors have bounded mean square. -/
 theorem ae_noise_sq_le
@@ -101,9 +105,15 @@ theorem ae_noise_sq_le
     ∀ᵐ ω ∂𝐏, ∀ k : Fin K, ∃ C, ∀ᶠ n : ℕ in atTop, (Fintype.card (ι n) : ℝ)⁻¹ *
       ∑ i : ι n, (ω (e n i)).2 k ^ 2 ≤ C := by
   have h : ∀ᵐ ω ∂𝐏, ∀ j, ∀ k : Fin K, ∃ C, 0 ≤ C ∧ ∀ᶠ m : ℕ in atTop,
-      (m : ℝ)⁻¹ * ∑ a ∈ range m, (ω (j, a)).2 k ^ 2 ≤ C :=
-    ae_all_iff.2 fun j => ae_of_ae_map (measurePreserving_block j).aemeasurable
-      ((measurePreserving_block (ν := ν) (K := K) j).map_eq.symm ▸ ae_noise_sq_le_block j)
+      (m : ℝ)⁻¹ * ∑ a ∈ range m, (ω (j, a)).2 k ^ 2 ≤ C := by
+    refine ae_all_iff.2 fun j => ae_all_iff.2 fun k => ?_
+    have h' := ae_of_ae_map (measurePreserving_block (ν := ν) (K := K) j).aemeasurable
+      ((measurePreserving_block (ν := ν) (K := K) j).map_eq.symm ▸
+        ae_tendsto_mean_infinitePi ((ν j).prod γK) (g := fun y => y.2 k ^ 2) (by fun_prop)
+          (memLp_snd_apply_prod_pi_gaussianReal k).integrable_sq)
+    filter_upwards [h'] with ω hω
+    have h0 : 0 ≤ ∫ y, y.2 k ^ 2 ∂(ν j).prod γK := integral_nonneg fun _ => sq_nonneg _
+    exact ⟨_, by positivity, hω.eventually_le_const (lt_add_one _)⟩
   filter_upwards [h] with ω hω k
   choose C hC0 hC using fun j => hω j k
   refine ⟨∑ j, C j, ?_⟩

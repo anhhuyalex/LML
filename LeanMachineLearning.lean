@@ -674,6 +674,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangular
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangularChain
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRecursion
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStateEvolution
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStep
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineAverageFDeriv
@@ -1194,6 +1195,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuadraticFormVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum

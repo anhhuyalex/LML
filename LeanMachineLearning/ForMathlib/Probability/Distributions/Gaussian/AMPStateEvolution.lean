@@ -25,6 +25,8 @@ last iterate give the scalar state evolution.
 
 ## Main results
 
+* `ProbabilityTheory.tendsto_measureReal_ampMemField_of_isAmpClose`: a statistic which converges
+  along every iteration close to its Gaussian approximation converges in probability.
 * `ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction`: state evolution for denoisers of
   the whole history.
 * `ProbabilityTheory.tendsto_measureReal_ampDelayField_goeAction_joint`: joint state evolution at
@@ -242,9 +244,8 @@ private theorem ae_average (hσ : Measurable σ) (hR : ∀ j, ∀ᵐ s ∂ν j, 
     exacts [Or.inl (Or.inl rfl), Or.inl (Or.inr ⟨j, rfl⟩),
       Or.inr ⟨⟨a, Nat.lt_succ_of_le ha⟩, rfl⟩]
 
-/-- Almost surely, the average of a test function of the history of the simulated iteration
-converges to its state evolution value. -/
-private theorem ae_tendsto_history_average [Nonempty J] (hσ : Measurable σ)
+/-- Almost surely, the simulated iteration is close to its Gaussian approximation. -/
+private theorem ae_isAmpClose [Nonempty J] (hσ : Measurable σ)
     (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R)
     (hcard : ∀ j, Tendsto (fun n => Fintype.card {i // b n i = j}) atTop atTop)
     (hfib : ∀ n (h : J × ℕ → ℝ),
@@ -258,16 +259,9 @@ private theorem ae_tendsto_history_average [Nonempty J] (hσ : Measurable σ)
     (hZm : ∀ n, Measurable (Z n))
     (hZ : ∀ n y z (k : Fin K), let q := 𝐪[lamSeq n, g n, g' n, σ, y, Z n (y, z)]
       q k ≠ 0 → Z n (y, z) k = z k - ∑ l ∈ range k, ⟪q l, z k⟫ • q l +
-        (√2 - 1) • ⟪q k, z k⟫ • q k + ∑ l ∈ range k, ⟪zeroExt (Z n (y, z)) l, q k⟫ • q l)
-    {ψ : (Fin K → ℝ) × S → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0}
-    (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v)) :
-    ∀ᵐ ω ∂𝐏, Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
-        ψ (fun a => ampMemField (lamSeq n) 𝐅[g n, 𝐲[e n, ω]] 𝐅[g' n, 𝐲[e n, ω]]
-          (answerAction (zeroExt (Z n (𝐲[e n, ω], 𝐳[e n, ω])))) 𝐯[σ, 𝐲[e n, ω]] (a + 1) i,
-          (ω (e n i)).1))
-      atTop (𝓝 (∫ q, ψ (fun a => ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a, q.1)
-        ∂(ν̄).prod (multivariateGaussian 0
-          (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a')))) := by
+        (√2 - 1) • ⟪q k, z k⟫ • q k + ∑ l ∈ range k, ⟪zeroExt (Z n (y, z)) l, q k⟫ • q l) :
+    ∀ᵐ ω ∂𝐏, IsAmpClose (⟨σ, lamSeq, g, g', fun n i => ω (e n i),
+      fun n => zeroExt (Z n (𝐲[e n, ω], 𝐳[e n, ω]))⟩ : AmpPath S ι K) (ν̄) lam f K := by
   have := isProbabilityMeasure_mixture (ν := ν) hcard hc
   have hl := hp.limit
   have hfm (k) : Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1 := hl.measurable 0 k
@@ -285,10 +279,7 @@ private theorem ae_tendsto_history_average [Nonempty J] (hσ : Measurable σ)
     exact ae_tendsto_overlap hσ hp.measurable hp.measurable_deriv he heb hN hZm hZ j hl
   filter_upwards [ae_abs_signal_le (K := K) hR, ae_noise_sq_le (K := K) (ν := ν) hcard hfib, hov,
     ae_average (K := K) (lam := lam) hσ hR hcard hfib hc hfm hf'm hB (hl.hasFDerivAt 0)
-      (hl.abs_deriv_le 0) (hl.lipschitzWith_deriv 0),
-    ae_tendsto_average_blocks (K := K) (ν := ν) hcard hfib hc (wt := fun _ => 1) measurable_const
-      (fun _ => memLp_const 1) hψm hσ hψC hψL (fun a : Fin K => ampMemMean (ν̄) σ lam f a)
-      (∑ i ∈ range K, (B i : ℝ))] with ω h1 h2 h3 h4 h5
+      (hl.abs_deriv_le 0) (hl.lipschitzWith_deriv 0)] with ω h1 h2 h3 h4
   set P : AmpPath S ι K := ⟨σ, lamSeq, g, g', fun n i => ω (e n i),
     fun n => zeroExt (Z n (𝐲[e n, ω], 𝐳[e n, ω]))⟩ with hP
   have ht : IsAmpTypical P (ν̄) lam R f f' B := by
@@ -300,14 +291,8 @@ private theorem ae_tendsto_history_average [Nonempty J] (hσ : Measurable σ)
         zeroExt_apply (Z n (𝐲[e n, ω], 𝐳[e n, ω])) j
       rw [hz]
       exact hZ n 𝐲[e n, ω] 𝐳[e n, ω] j h0
-  have hcl := isAmpClose_of_isAmpTypical ht hσ hR' hfm
-    (fun k => Measurable.of_eval (hf'm k)) hB (hl.hasFDerivAt 0)
-    (hl.abs_deriv_le 0) (hl.lipschitzWith_deriv 0) K le_rfl
-  have h := tendsto_average_of_isAmpClose (P := P) hσ hfm hB hp.abs_le le_rfl hcl
-    (a := fun _ => 1) measurable_const (A := 1) (ae_of_all _ fun _ => by simp)
-    (.of_forall fun n => inv_card_mul_sum_le (sq_nonneg 1) fun _ => le_rfl) hψm hψC hψL
-    (by simpa only [P] using h5)
-  simpa only [one_mul, P] using h
+  exact isAmpClose_of_isAmpTypical ht hσ hR' hfm (fun k => Measurable.of_eval (hf'm k)) hB
+    (hl.hasFDerivAt 0) (hl.abs_deriv_le 0) (hl.lipschitzWith_deriv 0) K le_rfl
 
 end Random
 
@@ -381,24 +366,32 @@ variable {J S : Type*} [Fintype J] [DecidableEq J] [Nonempty J] [MeasurableSpace
 
 local notation "ν̄" => ∑ j, c j • ν j
 
-/-- State evolution along sizes whose inverse squares are summable. -/
-private theorem tendsto_measureReal_ampMemField_of_summable (hσ : Measurable σ)
+/-- Transfer to the matrix iteration along sizes whose inverse squares are summable. -/
+private theorem tendsto_measureReal_of_summable (hσ : Measurable σ)
     (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R)
     (hcard : ∀ j, Tendsto (fun n => Fintype.card {i // b n i = j}) atTop atTop)
     (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
       atTop (𝓝 (c j)))
     (hN : Summable fun n => ((Fintype.card (ι n) : ℝ) ^ 2)⁻¹)
     (hp : IsAmpMemParameters lam lamSeq f f' g g' B L M) {K : ℕ}
-    {ψ : (Fin K → ℝ) × S → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C)
-    {Lψ : ℝ≥0} (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v)) {ε : ℝ} (hε : 0 < ε) :
+    {Φ : ∀ n, (ι n → S) → (Fin K → ι n → ℝ) → ℝ}
+    (hΦm : ∀ n, Measurable fun p : (ι n → S) × (Fin K → ι n → ℝ) => Φ n p.1 p.2) {E : ℝ}
+    (hΦ : ∀ e : ∀ n, ι n → J × ℕ, (∀ n, Function.Injective (e n)) → (∀ n i, (e n i).1 = b n i) →
+      (∀ n (h : J × ℕ → ℝ),
+        ∑ i, h (e n i) = ∑ j, ∑ a ∈ range (Fintype.card {i // b n i = j}), h (j, a)) →
+      ∀ᵐ ω ∂Measure.infinitePi fun p : J × ℕ =>
+        (ν p.1).prod (Measure.pi fun _ : Fin K => gaussianReal 0 1),
+        ∀ w : ∀ n, ℕ → EuclideanSpace ℝ (ι n),
+          IsAmpClose (⟨σ, lamSeq, g, g', fun n i => ω (e n i), w⟩ : AmpPath S ι K) (ν̄) lam f K →
+          Tendsto (fun n => Φ n 𝐲[e n, ω] fun a i =>
+            ampMemField (lamSeq n) 𝐅[g n, 𝐲[e n, ω]] 𝐅[g' n, 𝐲[e n, ω]] (answerAction (w n))
+              𝐯[σ, 𝐲[e n, ω]] (a + 1) i) atTop (𝓝 E))
+    {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun n : ℕ => ((Measure.pi fun i => ν (b n i)).prod
         (stdGaussian (EuclideanSpace ℝ (ι n × ι n)))).real
-          {p | ε ≤ |(Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a =>
+          {p | ε ≤ |Φ n p.1 (fun a i =>
               ampMemField (lamSeq n) 𝐅[g n, p.1] 𝐅[g' n, p.1] (goeAction p.2) 𝐯[σ, p.1]
-                (a + 1) i, p.1 i) -
-            ∫ q, ψ (fun a => ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a, q.1)
-              ∂(ν̄).prod (multivariateGaussian 0
-                (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a'))|}) atTop (𝓝 0) := by
+                (a + 1) i) - E|}) atTop (𝓝 0) := by
   have hF (n k : ℕ) (i : ι n) :
       Measurable fun q : (ι n → S) × (Fin k → ℝ) => g n k (q.1 i) q.2 :=
     (hp.measurable n k).comp (by fun_prop : Measurable fun q : (ι n → S) × (Fin k → ℝ) =>
@@ -413,15 +406,11 @@ private theorem tendsto_measureReal_ampMemField_of_summable (hσ : Measurable σ
     (lam := lamSeq n) (P := ι n → S) (F := fun y k i => g n k (y i))
     (F' := fun y k i => g' n k (y i)) (hF n) (hF' n) (hx n) K
   choose e he heb hfib using fun n => Fintype.exists_blockIndex (b n)
-  set E := ∫ q, ψ (fun a => ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a, q.1)
-    ∂(ν̄).prod (multivariateGaussian 0
-      (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a')) with hE
   set P := Measure.infinitePi fun p : J × ℕ =>
     (ν (Prod.fst p)).prod (Measure.pi fun _ : Fin K => gaussianReal 0 1) with hP
   set Y := fun (n : ℕ) (p : (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n))) =>
-    (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a =>
-      ampMemField (lamSeq n) 𝐅[g n, p.1] 𝐅[g' n, p.1]
-        (answerAction (zeroExt (Z n p))) 𝐯[σ, p.1] (a + 1) i, p.1 i) with hY
+    Φ n p.1 fun a i => ampMemField (lamSeq n) 𝐅[g n, p.1] 𝐅[g' n, p.1]
+      (answerAction (zeroExt (Z n p))) 𝐯[σ, p.1] (a + 1) i with hY
   have hYm (n) : Measurable (Y n) := by
     have hans (k : ℕ) := measurable_ampMemField_answerAction (lam := lamSeq n)
       (P := (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n)))
@@ -429,19 +418,22 @@ private theorem tendsto_measureReal_ampMemField_of_summable (hσ : Measurable σ
       (fun k i => (hF n k i).comp (measurable_fst.fst.prodMk measurable_snd))
       (fun k i => (hF' n k i).comp (measurable_fst.fst.prodMk measurable_snd))
       (x := fun p => 𝐯[σ, p.1]) (w := Z n) ((hx n).comp measurable_fst) (hZm n) k
-    refine (Finset.measurable_sum _ fun i _ => hψm.comp ?_).const_mul _
-    exact (Measurable.of_eval fun a : Fin K => (PiLp.continuous_apply 2 _ i).measurable.comp
-      (hans (a + 1))).prodMk
-      (by fun_prop : Measurable fun p : (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n)) => p.1 i)
+    exact (hΦm n).comp (measurable_fst.prodMk (Measurable.of_eval fun a => Measurable.of_eval
+      fun i => (PiLp.continuous_apply 2 _ i).measurable.comp (hans (a + 1))))
   have hsample (n) := measurePreserving_blockSample (ν := ν) (K := K) (e n) (he n) (b n) (heb n)
   have hXae : ∀ᵐ ω ∂P, Tendsto (fun n => Y n (𝐲[e n, ω], 𝐳[e n, ω])) atTop (𝓝 E) :=
-    ae_tendsto_history_average hσ hR hcard (fun n h => hfib n h) he heb hc hN hp hZm hZ hψm hψC hψL
+    (hΦ e he heb fun n h => hfib n h).mp
+      ((ae_isAmpClose hσ hR hcard (fun n h => hfib n h) he heb hc hN hp hZm hZ).mono
+        fun ω hcl h => h _ hcl)
   have hmeas := tendstoInMeasure_iff_norm.1 (tendstoInMeasure_of_tendsto_ae (fun n =>
     ((hYm n).comp (hsample n).measurable).aestronglyMeasurable) hXae) ε hε
   refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hmeas).congr fun n => ?_
   set T := {q : (ι n → S) × (Fin (K + 1) → EuclideanSpace ℝ (ι n)) |
-    ε ≤ |(Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a => q.2 a.succ i, q.1 i) - E|} with hT
-  have hTm : MeasurableSet T := measurableSet_ampEvent (ψ := ψ) hψm Fin.succ E ε
+    ε ≤ |Φ n q.1 (fun a i => q.2 a.succ i) - E|} with hT
+  have hTm : MeasurableSet T := by
+    have h : Measurable fun q : (ι n → S) × (Fin (K + 1) → EuclideanSpace ℝ (ι n)) =>
+        Φ n q.1 fun a i => q.2 a.succ i := (hΦm n).comp (measurable_fst.prodMk (by fun_prop))
+    exact measurableSet_le measurable_const (continuous_abs.measurable.comp (h.sub_const _))
   have h1 := prod_stdGaussian_ampMemField_eq (lam := lamSeq n) (F := fun y k i => g n k (y i))
     (F' := fun y k i => g' n k (y i)) (hF n) (hF' n) (Measure.pi fun i => ν (b n i)) (hx n)
     (hZm n) (hmap n) hTm
@@ -449,6 +441,57 @@ private theorem tendsto_measureReal_ampMemField_of_summable (hσ : Measurable σ
     (measurableSet_le (f := fun _ => ε) (g := fun p => |Y n p - E|) measurable_const
       (continuous_abs.measurable.comp ((hYm n).sub_const _))).nullMeasurableSet
   exact congrArg ENNReal.toReal (h2.trans h1.symm)
+
+/-- **Transfer from the Gaussian approximation**: a statistic of the history of the iteration with
+a Gaussian matrix converges in probability as soon as it converges almost surely for every
+simulated iteration which is close to its Gaussian approximation. The hypothesis `hΦ` is asked
+for every sequence of sizes `χ n`, with the coordinates read from one i.i.d. sample. -/
+theorem tendsto_measureReal_ampMemField_of_isAmpClose (hσ : Measurable σ)
+    (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R)
+    (hcard : ∀ j, Tendsto (fun n => Fintype.card {i // b n i = j}) atTop atTop)
+    (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
+      atTop (𝓝 (c j)))
+    (hp : IsAmpMemParameters lam lamSeq f f' g g' B L M) {K : ℕ}
+    {Φ : ∀ n, (ι n → S) → (Fin K → ι n → ℝ) → ℝ}
+    (hΦm : ∀ n, Measurable fun p : (ι n → S) × (Fin K → ι n → ℝ) => Φ n p.1 p.2) {E : ℝ}
+    (hΦ : ∀ χ : ℕ → ℕ, Tendsto χ atTop atTop → ∀ e : ∀ n, ι (χ n) → J × ℕ,
+      (∀ n, Function.Injective (e n)) → (∀ n i, (e n i).1 = b (χ n) i) →
+      (∀ n (h : J × ℕ → ℝ),
+        ∑ i, h (e n i) = ∑ j, ∑ a ∈ range (Fintype.card {i // b (χ n) i = j}), h (j, a)) →
+      ∀ᵐ ω ∂Measure.infinitePi fun p : J × ℕ =>
+        (ν p.1).prod (Measure.pi fun _ : Fin K => gaussianReal 0 1),
+        ∀ w : ∀ n, ℕ → EuclideanSpace ℝ (ι (χ n)),
+          IsAmpClose (⟨σ, fun n => lamSeq (χ n), fun n => g (χ n), fun n => g' (χ n),
+            fun n i => ω (e n i), w⟩ : AmpPath S (fun n => ι (χ n)) K) (ν̄) lam f K →
+          Tendsto (fun n => Φ (χ n) 𝐲[e n, ω] fun a i =>
+            ampMemField (lamSeq (χ n)) 𝐅[g (χ n), 𝐲[e n, ω]] 𝐅[g' (χ n), 𝐲[e n, ω]]
+              (answerAction (w n)) 𝐯[σ, 𝐲[e n, ω]] (a + 1) i) atTop (𝓝 E))
+    {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun n : ℕ => ((Measure.pi fun i => ν (b n i)).prod
+        (stdGaussian (EuclideanSpace ℝ (ι n × ι n)))).real
+          {p | ε ≤ |Φ n p.1 (fun a i =>
+              ampMemField (lamSeq n) (fun k i => g n k (p.1 i)) (fun k i => g' n k (p.1 i))
+                (goeAction p.2) (WithLp.toLp 2 fun i => σ (p.1 i)) (a + 1) i) - E|})
+      atTop (𝓝 0) := by
+  refine tendsto_of_forall_strictMono_exists_tendsto fun χ hχ => ?_
+  have hN : Tendsto (fun n => Fintype.card (ι (χ n))) atTop atTop := by
+    obtain ⟨j₀⟩ := ‹Nonempty J›
+    exact (tendsto_atTop_mono (fun n => Fintype.card_subtype_le _) (hcard j₀)).comp
+      hχ.tendsto_atTop
+  obtain ⟨φ, hφ, hmono⟩ := strictMono_subseq_of_tendsto_atTop hN
+  have hsub : Tendsto (fun n => χ (φ n)) atTop atTop :=
+    hχ.tendsto_atTop.comp hφ.tendsto_atTop
+  have hsum : Summable fun n => ((Fintype.card (ι (χ (φ n))) : ℝ) ^ 2)⁻¹ := by
+    refine (summable_nat_add_iff 1).1 (Summable.of_nonneg_of_le (fun n => by positivity)
+      (fun n => ?_) ((summable_nat_add_iff 1).2 (Real.summable_nat_pow_inv.2 one_lt_two)))
+    have h : ((n + 1 : ℕ) : ℝ) ≤ Fintype.card (ι (χ (φ (n + 1)))) :=
+      Nat.cast_le.2 (hmono.id_le (n + 1))
+    exact inv_anti₀ (by positivity) (pow_le_pow_left₀ (by positivity) h 2)
+  exact ⟨φ, hφ, tendsto_measureReal_of_summable (ι := fun n => ι (χ (φ n)))
+    (b := fun n => b (χ (φ n))) (lamSeq := fun n => lamSeq (χ (φ n)))
+    (g := fun n => g (χ (φ n))) (g' := fun n => g' (χ (φ n))) (c := c) hσ hR
+    (fun j => (hcard j).comp hsub) (fun j => (hc j).comp hsub) hsum (hp.comp hsub)
+    (Φ := fun n => Φ (χ (φ n))) (fun n => hΦm _) (hΦ _ hsub) hε⟩
 
 /-- **State evolution for approximate message passing with memory**: for the spiked Gaussian matrix
 and side information, with denoisers of the whole history, the empirical average of a test function
@@ -471,25 +514,25 @@ theorem tendsto_measureReal_ampMemField_goeAction (hσ : Measurable σ)
             ∫ q, ψ (fun a => ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a, q.1)
               ∂(ν̄).prod (multivariateGaussian 0
                 (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a'))|}) atTop (𝓝 0) := by
-  refine tendsto_of_forall_strictMono_exists_tendsto fun χ hχ => ?_
-  have hN : Tendsto (fun n => Fintype.card (ι (χ n))) atTop atTop := by
-    obtain ⟨j₀⟩ := ‹Nonempty J›
-    exact (tendsto_atTop_mono (fun n => Fintype.card_subtype_le _) (hcard j₀)).comp
-      hχ.tendsto_atTop
-  obtain ⟨φ, hφ, hmono⟩ := strictMono_subseq_of_tendsto_atTop hN
-  have hsub : Tendsto (fun n => χ (φ n)) atTop atTop :=
-    hχ.tendsto_atTop.comp hφ.tendsto_atTop
-  have hsum : Summable fun n => ((Fintype.card (ι (χ (φ n))) : ℝ) ^ 2)⁻¹ := by
-    refine (summable_nat_add_iff 1).1 (Summable.of_nonneg_of_le (fun n => by positivity)
-      (fun n => ?_) ((summable_nat_add_iff 1).2 (Real.summable_nat_pow_inv.2 one_lt_two)))
-    have h : ((n + 1 : ℕ) : ℝ) ≤ Fintype.card (ι (χ (φ (n + 1)))) :=
-      Nat.cast_le.2 (hmono.id_le (n + 1))
-    exact inv_anti₀ (by positivity) (pow_le_pow_left₀ (by positivity) h 2)
-  exact ⟨φ, hφ, tendsto_measureReal_ampMemField_of_summable (ι := fun n => ι (χ (φ n)))
-    (b := fun n => b (χ (φ n))) (lamSeq := fun n => lamSeq (χ (φ n)))
-    (g := fun n => g (χ (φ n))) (g' := fun n => g' (χ (φ n))) (c := c) hσ hR
-    (fun j => (hcard j).comp hsub) (fun j => (hc j).comp hsub) hsum (hp.comp hsub) hψm hψC
-    hψL hε⟩
+  have := isProbabilityMeasure_mixture (ν := ν) hcard hc
+  have hl := hp.limit
+  have hfm (k) : Measurable fun p : (Fin k → ℝ) × S => f k p.2 p.1 := hl.measurable 0 k
+  have hB : ∀ k s x, |f k s x| ≤ B k := hl.abs_le 0
+  refine tendsto_measureReal_ampMemField_of_isAmpClose (ν := ν) (b := b) (c := c) hσ hR hcard hc hp
+    (Φ := fun n y h => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a => h a i, y i))
+    (fun n => ?_) (fun χ hχ e he heb hfib => ?_) hε
+  · refine (Finset.measurable_sum _ fun i _ => hψm.comp ?_).const_mul _
+    exact (Measurable.of_eval fun a => (measurable_pi_apply i).comp
+      ((measurable_pi_apply a).comp measurable_snd)).prodMk
+        ((measurable_pi_apply i).comp measurable_fst)
+  filter_upwards [ae_tendsto_average_blocks (K := K) (ν := ν) (fun j => (hcard j).comp hχ) hfib
+    (fun j => (hc j).comp hχ) (wt := fun _ => 1) measurable_const (fun _ => memLp_const 1) hψm hσ
+    hψC hψL (fun a : Fin K => ampMemMean (ν̄) σ lam f a) (∑ i ∈ range K, (B i : ℝ))]
+    with ω h w hcl
+  have h' := tendsto_average_of_isAmpClose hσ hfm hB (fun n => hp.abs_le (χ n)) le_rfl hcl
+    (a := fun _ => 1) measurable_const (A := 1) (ae_of_all _ fun _ => by simp)
+    (.of_forall fun n => inv_card_mul_sum_le (sq_nonneg 1) fun _ => le_rfl) hψm hψC hψL h
+  simpa only [one_mul] using h'
 
 end Random
 

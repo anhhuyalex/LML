@@ -111,7 +111,17 @@ To do:
 - G7. Duplicate search (Octo, scope `repo:anhhuyalex/LML` and Mathlib; queries on mixtures of product measures,
   marginals of multivariate Gaussians, Lipschitz evaluation, state evolution): no duplicate of the new lemmas.
   `integral_mixture_block` is an application of `MeasureTheory.integral_sum_smul_prod`. `lipschitzWith_eval_comp`
-  is `hg.comp (LipschitzWith.eval j)` with constant `K * 1`: delete it and use Mathlib at its call site.
+  (a restatement of `LipschitzWith.eval`) is deleted.
+- G8. Duplicate search for the A1 helpers (Octo, `repo:anhhuyalex/LML` and Mathlib: pseudo-Lipschitz averages and
+  transport cost, block strong law, mean-square closeness, clamping). Removed: a one-block strong law that restated
+  `ae_tendsto_mean_infinitePi`, and private clamp bounds that restated `ForMathlib/Algebra/Order/Clamp.lean`.
+  Not used: `TendstoWithGrowth` (`GrowthConvergence.lean`) tests against continuous functions of all variables,
+  while the AMP labels live in a bare measurable space and the limit is in probability.
+- G9. `tendsto_measureReal_average_of_pseudoLipschitz` is for `A → ℝ` and order 2. A finite-dimensional normed
+  space in place of `A → ℝ` needs a radial truncation, and order `p` needs the `p`-th moments; no caller for either.
+- G10. `tendsto_average_sq_of_close` (`AMPSecondMoment.lean`, private) is model independent and holds in any inner
+  product space: move it to `ForMathlib/MeasureTheory` or `Topology` when a second caller appears
+  (the truncation argument for Lipschitz denoisers is the likely one).
 - G2. State `AMPLinear` for matrices with a finite column type (`Matrix (κ τ) (Fin τ) ℝ`) instead of `Fin (d τ)`, if a
   caller needs it: matrix-valued AMP over an arbitrary finite column type then avoids the `finProdFinEquiv` reindexing.
 - G3 (closed). G1 did not need a selection matrix, so `sum_block_smul` has no second user.
