@@ -43,6 +43,23 @@ Multiplying each present-edge factor by $N$ multiplies every weight by $N^{|E(G)
 which cancels under normalization.
 \end{proof}
 
+\begin{proposition}[Expected agreement with the planted label]\label{prop:inference-zk:block-label-agreement}
+  \lean{ProbabilityTheory.compProd_apply_label_eq_estimator}
+  \leanok
+  \uses{thm:inference-zk:block-posterior}
+\zksource{Chapter 10, Section~10.2.1, finite expectation underlying (10.8)}
+For a measurable label feature $\ell$ and an estimator $\hat a(G)$, the probability
+that $\ell(s^\star)=\hat a(G)$ is the graph average of the posterior probability of
+$\{s:\ell(s)=\hat a(G)\}$. Choosing $\ell(s)=s_i$ and summing over the vertices gives
+the expected fraction of correctly labeled vertices for a fixed convention for the labels.
+\end{proposition}
+\begin{proof}
+  \leanok
+Disintegrate the joint law into the marginal graph law and the posterior at the graph.
+The section of the agreement event over a fixed graph is the preimage of the selected
+label under $\ell$.
+\end{proof}
+
 \begin{theorem}[Paramagnetic fixed point]\label{thm:inference-zk:block-paramagnet}
   \lean{BlockModel.bpUpdate_const}
   \leanok
@@ -76,7 +93,8 @@ Expand the logarithms and use $\sum_i\deg i=2|E|=Nd$.
 \end{proof}
 
 \begin{theorem}[Transfer matrix and linear stability criterion]\label{thm:inference-zk:block-transfer}
-  \lean{BlockModel.hasDerivAt_bpUpdate_const, BlockModel.sum_transfer_two_mul,
+  \lean{BlockModel.hasDerivAt_bpUpdate_const, BlockModel.transferMatrix_eq_smul_centeringMatrix,
+        Matrix.centeringMatrix_mulVec_apply,
         BlockModel.one_lt_mul_sq_iff}
   \leanok
   \uses{thm:inference-zk:block-paramagnet, lem:inference-zk:normalized-product-derivative}
@@ -93,7 +111,23 @@ $|c_{\mathrm{in}}-c_{\mathrm{out}}|>q\sqrt d$.
 \begin{proof}
   \leanok
 The varying factor has slope $c_{ab}$ for output label $a$, whose $n$-weighted mean is $d$.
-The derivative formula therefore gives $T_{ab}$. Sum the diagonal and off-diagonal terms
-against $v$ and use $qd=c_{\mathrm{in}}+(q-1)c_{\mathrm{out}}$. The last equivalence follows
+The derivative formula therefore gives $T_{ab}$. The identity
+$qd=c_{\mathrm{in}}+(q-1)c_{\mathrm{out}}$ makes $T$ a scalar multiple of the centering matrix.
+Its action follows from the centering matrix action. The last equivalence follows
 by comparing $|c_{\mathrm{in}}-c_{\mathrm{out}}|^2$ with $(q\sqrt d)^2$.
+\end{proof}
+
+\begin{proposition}[Variance of the incoming perturbations]\label{prop:inference-zk:block-leaf-variance}
+  \lean{ProbabilityTheory.IndepFun.variance_sum, ProbabilityTheory.variance_const_mul}
+  \leanok
+\zksource{Chapter 10, Section~10.4.2, finite variance calculation in (10.35)}
+Take a finite set of $m$ leaves with pairwise independent square-integrable perturbations
+of common variance $\sigma^2$. If every contribution is multiplied by $\lambda^h$, the
+variance of their sum at the root is $m\lambda^{2h}\sigma^2$.
+\end{proposition}
+\begin{proof}
+  \leanok
+Variance adds over pairwise independent terms and scales by the square of the scalar.
+The formula uses the actual number of leaves. In (10.35) the text substitutes its
+branching approximation $m\approx d^h$.
 \end{proof}

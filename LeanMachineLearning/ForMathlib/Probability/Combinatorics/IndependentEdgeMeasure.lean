@@ -68,8 +68,9 @@ theorem independentEdgeMeasure_const [Countable V] (p : I) :
   ext S
   rw [independentEdgeMeasure_def, measurableEmbedding_edgeIndicator.comap_apply, binomialRandom_apply]
 
+open scoped Classical in
 /-- The mass of a finite graph is the product of its Bernoulli coordinate masses. -/
-theorem independentEdgeMeasure_singleton [Fintype V] [DecidableEq V] (p : Sym2 V → I) (G : SimpleGraph V) :
+theorem independentEdgeMeasure_singleton [Fintype V] (p : Sym2 V → I) (G : SimpleGraph V) :
     independentEdgeMeasure p {G} =
       ∏ e : Sym2 V, Ber(¬ e.IsDiag, False, p e) {e ∈ G.edgeSet} := by
   classical

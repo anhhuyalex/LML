@@ -3142,16 +3142,24 @@ to be written in the blueprint gap remark.
 - Done (10.5)--(10.6): the heterogeneous independent-edge graph law, joint normalization,
   Bayes' rule at a positive-mass observation and the rescaling of present-edge factors at fixed
   graph. See `IndependentEdgeMeasure.lean`, `BlockModel.lean` and the part 3 blueprint.
-- R/P (10.8)--(10.9): finite-size Nishimori identities for the marginals and the label permutations
-  (reuse `integral_posterior_pair_eq_integral_prod`); the `N -> infinity` overlap limits are O
-  (they need concentration of the overlap, not proved by the notes).
+- Done, finite expectation in (10.8): `ProbabilityTheory.compProd_apply_label_eq_estimator`.
+  It allows any measurable label feature of the parameter and a finite observation kernel.
+  R/P (10.9): reuse `integral_posterior_pair_eq_integral_prod` for the finite-size replica
+  identity and handle label permutations. The thermodynamic overlap limits require a separate
+  concentration or convergence argument.
 - P (10.13)--(10.16): the error of replacing the non-edge factors by the field `exp (-h_t)`, with rate.
 - Done (10.30), (10.31), (10.33), (10.36)--(10.37): `BlockModelBP.lean` and
   `inference_zdeborova_part3.tex`. Chapter 6's Potts and Chapter 10's block-model derivatives now
   use one proof of `TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite`.
-- P (10.35): variance of the sum of independent leaf perturbations. P (10.39)--(10.41):
+- R (10.35): the finite variance calculation reuses `IndepFun.variance_sum` and
+  `variance_const_mul`. Lean Explore also found Tau Ceti's weighted-coordinate result.
+  The finite result has an arbitrary actual leaf count and needs only pairwise independence.
+- P (10.39)--(10.41):
   the linearised map is the Kronecker product of the transfer matrix and the non-backtracking
-  matrix. Use Tau Ceti's non-backtracking matrix.
+  matrix. Lean Explore found `SimpleGraph.hashimotoMatrix` and
+  `SimpleGraph.hashimotoMatrix_apply` in the pinned `TauCeti.Combinatorics.SimpleGraph.Hashimoto`.
+  The book orders an outgoing dart before its incoming predecessor, so use the transpose of
+  Tau Ceti's forward-edge matrix. Use Mathlib's Kronecker product and sum over a product type.
 - P Exercise 10.1 (rewrite of the Bethe free entropy), Exercise 10.2 (stationarity conditions).
 - O: exactness conjecture (10.24)--(10.26), phase diagram, numerics, spectral-method optimality.
 
@@ -3171,6 +3179,11 @@ including the case of no incoming neighbors. The transfer-matrix statement uses 
 of one column in place of symmetry. Keep real logarithms and square roots in the free-entropy and
 threshold statements. The coordinate derivative varies one message entry with the external field
 held fixed, as in (10.33); the derivative of the endogenous field is a separate issue.
+The equal-size transfer matrix is a scalar multiple of Tau Ceti's
+`Matrix.centeringMatrix`; its action reuses `Matrix.centeringMatrix_mulVec_apply` rather than
+recomputing the diagonal and off-diagonal sums. Octo's analogous action query returned
+`Potts.sum_stability_entry_mul`; that statement allows an independent real parameter `q`
+and stays available. The pinned centering matrix uses the actual cardinality of the alphabet.
 
 For (10.5)--(10.6), Octo's independent-edge search returned only homogeneous
 `SimpleGraph.binomialRandom` results. Lean Explore also found
@@ -3183,6 +3196,31 @@ product prior on a finite vertex type. The posterior uses a countable sum, which
 when the label type is finite. The finite rescaling proof uses `normalizeWeights_const_mul`
 again and only requires a nonzero scale when there is an edge. Use the existing general
 posterior identities for the remaining finite-size overlap calculations.
+
+Chapter 10 quality pass.
+
+- checked — Q1. Mathlib's binomial graph is homogeneous. Its Bernoulli and product measure
+  operations are sufficient for the new heterogeneous law. The derivative uses Mathlib's
+  quotient rule.
+- changed — Q2. Reused Tau Ceti normalization, centering and Bayes at atoms, and replaced
+  a second model-specific quotient derivative by the same proof used by the Potts theorem.
+- changed — Q3. Dropped symmetry from the derivative's hypotheses in favor of the required
+  column moment. The heterogeneous law needs countability for the common probability-one
+  event that every diagonal coordinate is absent. Strictly positive observation mass is needed
+  because Bayes' rule does not determine a posterior at a null atom.
+- checked — Q4. The graph kernel does not need an enumeration of vertices or labels.
+  Enumeration remains for the finite products and for conversion of the rescaled posterior to
+  finite real weights.
+- checked — Q5. Separate proofs handle the graph law, posterior and edge rescaling. The common
+  derivative proof and each application are below 50 proof lines.
+
+Octo's finite overlap search found `integral_posterior_pair_eq_integral_prod` and
+`measureReal_overlap_eq_integral_tsum_sq`. The latter already handles countable labels
+through an infinitely exchangeable overlap array. For finite-graph marginals, the pair-product
+diagonal formula `MeasureTheory.Measure.prod_real_diagonal` avoids creating an infinite array.
+The selected-label formula follows from `compProd_posterior_eq_map_swap` and the sections of
+the measurable agreement event. The maximum over permutations in (10.9) needs its own argument
+before it can pass through posterior averaging.
 
 ### Chapter 11, the spin glass game (lines 5255--5568)
 - P (11.1)--(11.3): the posterior is the Ising model, `p = 1 / (1 + e^{2 beta})`.

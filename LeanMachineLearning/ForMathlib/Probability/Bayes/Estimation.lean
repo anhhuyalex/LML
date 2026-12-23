@@ -304,6 +304,22 @@ theorem integral_abs_sub_condMedian_le {Y : Type*} [MeasurableSpace Y]
 
 end MMAE
 
+/-- A label estimator agrees with the true label with the average posterior mass it assigns
+to its selected label. The label can be any measurable feature of the parameter. -/
+theorem compProd_apply_label_eq_estimator {Ω Y A : Type*} [MeasurableSpace Ω]
+    [StandardBorelSpace Ω] [Nonempty Ω] [MeasurableSpace Y] [MeasurableSpace A] [MeasurableEq A]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {κ : Kernel Ω Y} [IsFiniteKernel κ]
+    {label : Ω → A} (hlabel : Measurable label) {est : Y → A} (hest : Measurable est) :
+    (μ ⊗ₘ κ) {p | label p.1 = est p.2} =
+      ∫⁻ y, (κ†μ) y (label ⁻¹' {est y}) ∂(κ ∘ₘ μ) := by
+  have hs : MeasurableSet {p : Y × Ω | label p.2 = est p.1} :=
+    measurableSet_eq_fun (hlabel.comp measurable_snd) (hest.comp measurable_fst)
+  have hpre : Prod.swap ⁻¹' {p : Y × Ω | label p.2 = est p.1} =
+      {p : Ω × Y | label p.1 = est p.2} := rfl
+  rw [← hpre, ← Measure.map_apply measurable_swap hs, ← compProd_posterior_eq_map_swap,
+    Measure.compProd_apply hs]
+  rfl
+
 /-! ### Optimal Bayesian decision (Theorem 12) -/
 
 section OBD

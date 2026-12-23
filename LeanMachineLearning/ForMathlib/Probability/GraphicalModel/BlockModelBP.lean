@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Normaliz
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+public import TauCeti.LinearAlgebra.Matrix.Centering
 
 /-!
 # Belief propagation for the stochastic block model
@@ -31,7 +32,7 @@ Jacobian below is also (6.19).
 
 * `BlockModel.bpUpdate_const`: the paramagnetic fixed point (10.30).
 * `BlockModel.hasDerivAt_bpUpdate_const`: the transfer matrix (10.33).
-* `BlockModel.sum_transfer_two_mul`: its eigenvalues for two affinities (10.37).
+* `BlockModel.transferMatrix_eq_smul_centeringMatrix`: its eigenvalues for two affinities (10.37).
 * `BlockModel.one_lt_mul_sq_iff`: the Kesten–Stigum condition (10.36)–(10.37).
 * `BlockModel.paramagnet_betheFreeEntropy`: the paramagnetic free entropy (10.31).
 -/
@@ -75,26 +76,17 @@ theorem hasDerivAt_bpUpdate_const [DecidableEq Λ] [DecidableEq κ] {n : Λ → 
   rw [hcol, mul_div_assoc, sub_div, div_self hd] at h
   exact h
 
-/-- **Eigenvalues of the transfer matrix** for `q` groups of equal size and two affinities
-(10.37): it sends `v` to `(c_in - c_out) / (q * d)` times `v` minus its mean, where
-`q * d = c_in + (q - 1) * c_out`. -/
-theorem sum_transfer_two_mul [DecidableEq Λ] {cin cout d : ℝ} (hd : d ≠ 0)
-    (hbal : (Fintype.card Λ : ℝ) * d = cin + (Fintype.card Λ - 1) * cout) (v : Λ → ℝ) (a : Λ) :
-    ∑ b, (Fintype.card Λ : ℝ)⁻¹ * ((if a = b then cin else cout) / d - 1) * v b =
-      (cin - cout) / (Fintype.card Λ * d) * (v a - (Fintype.card Λ : ℝ)⁻¹ * ∑ b, v b) := by
+/-- The equal-size two-affinity transfer matrix in (10.37) is a scalar multiple of the
+centering matrix. Its action on a vector follows from `Matrix.centeringMatrix_mulVec_apply`. -/
+theorem transferMatrix_eq_smul_centeringMatrix [DecidableEq Λ] {cin cout d : ℝ} (hd : d ≠ 0)
+    (hbal : (Fintype.card Λ : ℝ) * d = cin + (Fintype.card Λ - 1) * cout) :
+    Matrix.of (fun a b : Λ =>
+      (Fintype.card Λ : ℝ)⁻¹ * ((if a = b then cin else cout) / d - 1)) =
+      ((cin - cout) / (Fintype.card Λ * d)) • Matrix.centeringMatrix Λ := by
+  ext a b
   have hq : (Fintype.card Λ : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨a⟩).ne'
-  have h : ∀ b, (Fintype.card Λ : ℝ)⁻¹ * ((if a = b then cin else cout) / d - 1) * v b =
-      (if a = b then (cin - cout) / (Fintype.card Λ * d) * v b else 0) +
-        (Fintype.card Λ : ℝ)⁻¹ * (cout / d - 1) * v b := by
-    intro b
-    split_ifs <;> field_simp <;> ring
-  simp only [h]
-  rw [sum_add_distrib, sum_ite_eq, ← mul_sum, ite_eq_left (mem_univ a)]
-  have hc : cout / d - 1 = -((cin - cout) / (Fintype.card Λ * d)) := by
-    field_simp
-    linear_combination -hbal
-  rw [hc]
-  ring
+  simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, Matrix.centeringMatrix_apply]
+  split_ifs <;> field_simp <;> linear_combination -hbal
 
 /-- **The Kesten–Stigum condition** (10.36)–(10.37): with average degree `d` and second eigenvalue
 `(c_in - c_out) / (q * d)`, the paramagnet is unstable exactly when `|c_in - c_out| > q * √d`. -/

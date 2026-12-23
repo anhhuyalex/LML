@@ -75,10 +75,12 @@ Jacobians now share the generic normalized-product derivative. Use `TauCeti.norm
 directly for finite weights. There is no separate block-model update definition.
 
 **Next steps in Chapter 10 (source lines 4913–5252).**
-1. Use `integral_posterior_pair_eq_integral_prod` (`ForMathlib/Probability/Bayes/Estimation.lean`)
-   for the finite-size Nishimori content of (10.8)–(10.9).
-2. Quantify the non-edge approximation in (10.13)–(10.16) and the variance in (10.35).
-3. Handle (10.39)–(10.41) with `TauCeti.Analysis.Matrix.NonBacktracking`, then Exercises 10.1 and 10.2.
+1. The expected agreement in (10.8) is in `ProbabilityTheory.compProd_apply_label_eq_estimator`.
+   Use `integral_posterior_pair_eq_integral_prod` in the same file for the finite-size
+   replica identity underlying (10.9).
+2. Quantify the non-edge approximation in (10.13)–(10.16). The finite variance in (10.35) cites Mathlib.
+3. Handle (10.39)–(10.41) with the transpose of `SimpleGraph.hashimotoMatrix` from
+   `TauCeti.Combinatorics.SimpleGraph.Hashimoto`, then Exercises 10.1 and 10.2.
 
 Then Chapters 11–18 as listed in the plan. The strongest targets, if Chapter 10 is blocked: the random energy model
 free energy (15.3)–(15.12; nothing in LML, Mathlib or Tau Ceti), Exercises 15.3 and 14.1, and "an AMP fixed point

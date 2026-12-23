@@ -76,7 +76,7 @@ theorem hasDerivAt_bp_update_uniform {κ : Type*} [DecidableEq κ] (T : Finset �
   refine h.congr_deriv ?_
   have hqd : q - θ ≠ 0 := (sub_pos.2 hq).ne'
   by_cases hs : s = t₀ <;> simp [v, hs, d] <;> field_simp [hq0.ne', hqd]
-  all_goals ring
+  ring
 
 /-- The matrix `T` of (6.19) acts on a vector `v` as `-θ/(q-θ) (v - mean v)`: eigenvalue
 `-θ/(q-θ)` on the vectors of sum zero and `0` on the constants. -/

@@ -57,8 +57,9 @@ end Kernel
 
 variable [Fintype V]
 
+open scoped Classical in
 /-- The joint mass of a label assignment and graph is the product of the label and edge masses. -/
-theorem compProd_graphKernel_apply_singleton [DecidableEq V] (p : Sym2 Λ → I) (ν : Measure Λ)
+theorem compProd_graphKernel_apply_singleton (p : Sym2 Λ → I) (ν : Measure Λ)
     [IsProbabilityMeasure ν] (s : V → Λ) (G : SimpleGraph V) :
     ((Measure.pi (fun _ : V => ν)) ⊗ₘ graphKernel p) {(s, G)} =
       (∏ i, ν {s i}) * ∏ e : Sym2 V, Ber(¬ e.IsDiag, False, p (e.map s)) {e ∈ G.edgeSet} := by
@@ -87,11 +88,12 @@ theorem posterior_graphKernel_apply_singleton [Nonempty (V → Λ)] (p : Sym2 Λ
 
 open Finset
 
+open scoped Classical in
 /-- Rescaling all present-edge factors by the same scalar leaves the normalized posterior
 weights unchanged. Taking `r = |V|` gives the form with affinities `c = |V| p` in (10.6). -/
-theorem posterior_graphKernel_real_singleton_eq_normalizeWeights [Fintype Λ] [DecidableEq V]
+theorem posterior_graphKernel_real_singleton_eq_normalizeWeights [Fintype Λ]
     [Nonempty (V → Λ)] (p : Sym2 Λ → I) (ν : Measure Λ) [IsProbabilityMeasure ν]
-    (G : SimpleGraph V) [DecidablePred (· ∈ G.edgeSet)]
+    (G : SimpleGraph V)
     (hG : (graphKernel p ∘ₘ Measure.pi (fun _ : V => ν)) {G} ≠ 0)
     {r : ℝ} (hr : G.edgeSet.Nonempty → r ≠ 0) (s : V → Λ) :
     (((graphKernel p)†(Measure.pi (fun _ : V => ν))) G).real {s} =
