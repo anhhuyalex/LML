@@ -3295,8 +3295,9 @@ in a temporary CommonJS directory.
 - P Theorem 17 (12.10)--(12.11) from `tendsto_measureReal_ampField_goeAction` at zero spike.
 - P (12.15), (12.48): joint state evolution of two iterates (not in the current theorem: needs the
   covariance between times). Largest open item of this chapter.
-- P (12.49)--(12.55): the covariance map `g` is increasing and convex on `[0, q]`, so it is a
-  contraction toward `q` iff `E f'(sqrt q Z)^2 <= 1`.
+- (12.49)--(12.55): the sufficient direction is done by the existing
+  `abs_integral_comp_mul_comp_sub_le_of_variance_eq` (blueprint `lem:inference-zk:amp-covariance-map`;
+  no new theorem). Open: `g` increasing and convex, hence the converse.
 - P (12.56)--(12.62): `b_t = beta (1 - q_t)`; AT form of the criterion (the source omits `beta^2`).
 - O (12.63)--(12.65): 1RSB state evolution, cited.
 - P (12.66)--(12.76): change of variables for the spike; (12.81)--(12.84) posterior mean minimises the
@@ -3307,8 +3308,14 @@ in a temporary CommonJS directory.
   `tendsto_integral_log_spikeWignerZ` plus I-MMSE.
 - P (12.116)--(12.129): the maximiser on the sphere is a top eigenvector; AMP fixed points are
   eigenvectors; solutions of (12.126) (transition at `lambda = 1`). The BBP eigenvalue theorem is O.
-- P Section 12.7: proximal gradient step, soft threshold (Tau Ceti), an AMP fixed point minimises
-  the LASSO (12.154); ridge formulas (12.161)--(12.168), with the sign error in (12.164).
+- (12.154) done (23 December): `Lasso.isLassoMinimizer_iff_eq_softThreshold`, an equivalence, for
+  the library's existing signed lasso. Octo queries (`repo:anhhuyalex/LML`, `mathlib`, revision
+  `dfb33397`): proximal fixed point as minimizer; subgradient of a proximal minimizer. Reused
+  `IsLassoMinimizer` and Tau Ceti's `eq_softThreshold_iff`; the positive lasso already had KKT
+  conditions (`LCP.lean`). Kept: coordinatewise proof for the lasso; the general
+  `IsMinOn (f + h) <-> -grad f in subdifferential h` is
+  `HasFDerivWithinAt.hasSubgradientWithinAt_add_iff`, which would need the derivative of the loss.
+- P Section 12.7: ridge formulas (12.161)--(12.168), with the sign error in (12.164).
 - R/P Section 12.8: (12.171)--(12.172).
 
 ### Chapter 13, planted colouring (lines 6613--6807)
@@ -3322,7 +3329,10 @@ in a temporary CommonJS directory.
 - P (14.2): Legendre relations for `Psi(m) = sup (Sigma + m Phi)`; (14.3).
 - P survey propagation: the inclusion--exclusion forms of `n_nu`, `n_*`, `Z`, and the symmetric
   `d`-regular formulas. O: that SP counts clusters, the colourability conjecture.
-- P Exercise 14.1 (random subcube model): first/second moment thresholds; a clean rigorous theorem.
+- Exercise 14.1(b) done (23 December): `RandomSubcube.tendsto_measureReal_exists_mem` and
+  `_forall_notMem`, for any symbol law. The sampling step is `MeasureTheory.tendsto_measureReal_pi_*`
+  (`PiHitting.lean`), which the maximum of Gaussians now uses too. Open: 14.1(a), (c) (counting the
+  clusters of each internal entropy).
 
 ### Chapter 15, random energy model (lines 7018--7471)
 - P (15.3)--(15.12): the free energy of the REM, almost surely and in mean (both phases). Priority.

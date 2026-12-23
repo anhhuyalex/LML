@@ -309,6 +309,106 @@ The formula uses the actual number of leaves. In (10.35) the text substitutes it
 branching approximation $m\approx d^h$.
 \end{proof}
 
+\section{Chapter 12: Approximate message passing}
+
+\begin{lemma}[The covariance map is Lipschitz, (12.54)--(12.55)]
+\label{lem:inference-zk:amp-covariance-map}
+  \lean{ProbabilityTheory.abs_integral_comp_mul_comp_sub_le_of_variance_eq}
+  \leanok
+\zksource{Chapter 12, Section~12.2.3, (12.48)--(12.55)}
+Let $f\in C^2$ be bounded with bounded first two derivatives. For $|c|\le q$ let
+$g(c)=\mathbb E f(X)f(Y)$, where $(X,Y)$ is a centred Gaussian pair with variances $q$ and
+covariance $c$. Then
+\[
+ |g(c)-g(c')|\le|c-c'|\;\mathbb E\bigl[f'(\sqrt q\,Z)^2\bigr].
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Interpolate between two independent Gaussian pairs with the two covariances; Gaussian
+integration by parts leaves the difference of the covariances times
+$\mathbb Ef'(X_s)f'(Y_s)$, which the Cauchy--Schwarz inequality bounds.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:amp-covariance-map}
+Hence $g$ is a contraction if $\mathbb E[f'(\sqrt q\,Z)^2]\le1$, which is the sufficient direction
+of the criterion (12.55). The notes argue that $g'$ and $g''$ are nonnegative, so that the
+largest slope is at $c=q$; that argument also gives the converse, which is not formalized. For
+$f(x)=\tanh(\beta x+h)$ the criterion reads $\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,Z+h)\le1$;
+(12.62) omits the factor $\beta^2$.
+\end{remark}
+
+\begin{theorem}[Proximal fixed points solve the lasso, (12.154)]
+\label{thm:inference-zk:lasso-fixed-point}
+  \lean{forall_mul_abs_add_le_iff_eq_softThreshold, Lasso.lassoObjective_eq_add_sum_abs,
+        Lasso.quadraticLoss_add, Lasso.isLassoMinimizer_iff_forall_le,
+        Lasso.isLassoMinimizer_iff_eq_softThreshold}
+  \leanok
+\zksource{Chapter 12, Section~12.7.4, (12.153)--(12.154)}
+Let $M$ be symmetric positive semidefinite, $\kappa\ge0$, $\eta>0$ and
+$F(w)=\tfrac12w^{\mathsf T}Mw-r^{\mathsf T}w+\kappa\|w\|_1$. A vector $x$ minimizes $F$ if and only
+if, for every coordinate $i$,
+\[
+ x_i=S_{\eta\kappa}\bigl(x_i+\eta(r-Mx)_i\bigr),
+\]
+where $S_t$ is soft thresholding at level $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Both conditions say that $(r-Mx)_i$ is a subgradient of $\kappa|\cdot|$ at $x_i$. Sufficiency
+follows by summing these inequalities and using $w^{\mathsf T}Mw\ge0$ for the difference $w-x$;
+necessity by restricting $F$ to a coordinate line and letting the step tend to zero.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:lasso-fixed-point}
+With $M=A^{\mathsf T}A$ and $r=A^{\mathsf T}y$, $F$ is $\tfrac12\|y-Aw\|^2+\kappa\|w\|_1$ up to a
+constant, and (12.154) is the displayed fixed-point equation with $\eta=1/(\alpha-b_{t^*})>0$. The
+notes state one direction. Convergence of the recursion is not claimed here.
+\end{remark}
+
+\section{Chapter 14: The random subcube model}
+
+\begin{lemma}[Whether one of many independent samples hits a set]\label{lem:inference-zk:pi-hitting}
+  \lean{MeasureTheory.measureReal_pi_forall_notMem,
+        MeasureTheory.tendsto_measureReal_pi_forall_notMem,
+        MeasureTheory.tendsto_measureReal_pi_exists_mem}
+  \leanok
+\zksource{Chapter 14, Exercise~14.1}
+Let $x_i$, $i\in I$, be independent with law $\mu$. No $x_i$ lies in $A$ with probability
+$(1-\mu(A))^{|I|}$. Along a sequence of such families, some $x_i$ lies in $A$ with probability
+tending to one if $|I|\mu(A)\to\infty$, and to zero if $|I|\mu(A)\to0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Independence gives the identity; then use $1-p\le e^{-p}$, and the union bound.
+\end{proof}
+
+\begin{theorem}[Exercise 14.1(b): the threshold of the random subcube model]
+\label{thm:inference-zk:random-subcube}
+  \lean{RandomSubcube.measureReal_univ_pi, RandomSubcube.tendsto_measureReal_exists_mem,
+        RandomSubcube.tendsto_measureReal_forall_notMem}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+\zksource{Chapter 14, Exercise~14.1, (14.16)}
+Take $\lfloor2^{(1-\alpha)N}\rfloor$ independent random subcubes, each given by $N$ independent
+symbols, and a configuration compatible with each symbol with probability $q\in(0,1]$. It lies in
+some subcube with probability tending to one if $\alpha<\log_2(2q)$, and to zero if
+$\alpha>\log_2(2q)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+A subcube contains the configuration with probability $q^N$, and the expected number of such
+subcubes is of exponential order $(2^{1-\alpha}q)^N$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:random-subcube}
+In the notes a variable is frozen to each value with probability $p/2$, so $q=1-p/2$ and
+$\alpha_{\mathrm d}=\log_2(2-p)$. Averaging over configurations, the expected fraction of
+solutions tends to one below $\alpha_{\mathrm d}$. Parts (a) and (c), the number of clusters of
+each internal entropy and the condensation threshold, are not formalized.
+\end{remark}
+
 \section{Chapter 15: The random energy model}
 
 \begin{lemma}[Lower bound on an exponential sum]\label{lem:inference-zk:rem-finite}
@@ -368,7 +468,7 @@ configurations need not be a power of two.
         ProbabilityTheory.tendsto_measureReal_forall_lt_gaussian,
         ProbabilityTheory.HasSubgaussianMGF.measureReal_exists_ge_le}
   \leanok
-  \uses{lem:inference-zk:rem-finite}
+  \uses{lem:inference-zk:rem-finite, lem:inference-zk:pi-hitting}
 \zksource{Chapter 15, Exercise~15.3, first part}
 With $g_i$ and $L$ as above, for $s>1$ the probability that some $g_i\ge s\sqrt{2L}$ tends to
 zero, and for $0<s<1$ the probability that all $g_i<s\sqrt{2L}$ tends to zero. Hence
@@ -377,7 +477,6 @@ divided by $\sqrt{\log|I|}$ tends to $\sqrt{2\Delta}$.
 \end{theorem}
 \begin{proof}
   \leanok
-The upper bound is the union bound. For the lower bound, the probability that all $g_i$ lie below
-$v$ is $(1-p)^{|I|}\le e^{-|I|p}$, and $|I|p\to\infty$ at $v=s\sqrt{2L}$ by the Gaussian tail
-lower bound.
+The upper bound is the union bound. The lower bound is Lemma~\ref{lem:inference-zk:pi-hitting},
+since $|I|\,\mathbb P(g\ge s\sqrt{2L})\to\infty$ by the Gaussian tail lower bound.
 \end{proof}
