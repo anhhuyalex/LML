@@ -84,7 +84,7 @@ Chapter 11 is done (`GraphicalModel/NoisyParity.lean`).
 Chapter 13 is done (`PiHitting.lean`, coverage probability).
 Chapters 16–18 are mapped or done (`Gaussian/QuadraticReweighting.lean`).
 Chapter 14 survey propagation is done.
-Still open: Exercise 14.1(a),(c), Exercise 15.1 part 4,
+Still open: Exercise 14.1(a),(c), the denoising part of Exercise 15.3,
 and in Chapter 12 the joint state evolution (12.15), (12.48) and the items listed in the plan.
 Theorem 17 should follow from `tendsto_measureReal_ampField_goeAction` at zero spike. The joint state evolution of
 two iterates (12.15), (12.48) is not in that theorem and is the largest open proof.

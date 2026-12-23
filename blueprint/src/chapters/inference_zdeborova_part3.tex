@@ -719,6 +719,44 @@ second moment (15.66) of Exercise~15.2 needs the limit law of the Gibbs weights
 (Poisson--Dirichlet) and is not formalized.
 \end{remark}
 
+\begin{lemma}[Convergence in law of Gaussian linear forms]
+\label{lem:inference-zk:gaussian-forms-limit}
+  \lean{ProbabilityTheory.tendsto_integral_dotProduct_pi_gaussianReal}
+  \leanok
+Let $\xi$ be a vector of i.i.d.\ standard Gaussians and $a_n(r)$, $r$ in a finite set $A$, vectors
+whose Gram matrices $(a_n(r)\cdot a_n(s))_{r,s}$ tend to a positive semidefinite $S$; the dimension
+of $\xi$ may depend on $n$. Then $(a_n(r)\cdot\xi)_{r\in A}$ converges in law to $\mathcal N(0,S)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The vector is $\mathcal N(0,\text{Gram})$, and $S\mapsto\mathcal N(0,S)$ is weakly continuous on
+positive semidefinite matrices.
+\end{proof}
+
+\begin{theorem}[The $p$-spin model tends to the random energy model; Exercise~15.1]
+\label{thm:inference-zk:pspin-rem}
+  \lean{SpinGlasses.tendsto_integral_purePSpin}
+  \leanok
+  \uses{lem:inference-zk:gaussian-forms-limit}
+\zksource{Chapter 15, Exercise~15.1, part~4}
+Let $H_{N,p}(\sigma)=N^{-(p-1)/2}\sum_{i_1,\dots,i_p}g_{i_1\dots i_p}\sigma_{i_1}\cdots\sigma_{i_p}$
+with i.i.d.\ standard Gaussians $g$. Take finitely many configurations with
+$\sigma\cdot\sigma=N$ and $|\sigma\cdot\tau|<N$ for $\sigma\neq\tau$. As $p\to\infty$, with $N$
+fixed, the energies converge in law to independent $\mathcal N(0,N)$ variables.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:gaussian-forms-limit}
+The covariance is $N(\sigma\cdot\tau/N)^p$, which tends to $N\,\mathbf 1_{\sigma=\tau}$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:pspin-rem}
+The notes say that the energies of all configurations become uncorrelated. This fails for
+antipodal pairs, since $H_{N,p}(-\sigma)=(-1)^pH_{N,p}(\sigma)$; the condition
+$|\sigma\cdot\tau|<N$ keeps one configuration of each pair. The notes' coefficients are indexed by
+$p$-uplets with variance $p!/(2N^{p-1})$, which multiplies the covariance by $1/2$.
+\end{remark}
+
 \begin{remark}[The potential and the complexity, (15.43)--(15.59)]
 \label{rem:inference-zk:rem-complexity}
   \uses{thm:inference-zk:cw-pressure-kink}

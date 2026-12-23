@@ -9,7 +9,7 @@ Dec 23, 2026 · @Alex Nguyen
 Both main theorems were proved in LML on 22 December 2026: the Parisi formula for the Ising perceptron (M14) and the replica-symmetric formula for the SK model up to the AT line (M12, Route A). The O(1/N) rate of M12 followed on 23 December. The priority now is to finish M12 with the overlap CLT, then to work through the extensions of M14 in the order of the to-do list. From “What LML already has” on, this document is the original plan, kept as the design record.
 
 - **M14 (size XL): theorem proved.** The proof follows OpenAI’s *The free energy of the Ising random perceptron* (24 Sep 2026), with a simpler lower bound. The Lean theorem covers more than the paper’s Theorem 2.3: every measurable f of linear growth, not only bounded ones. Theorems 8.3 (integrable f) and 8.5 (random-sign patterns) are in too.
-- **M12 (size M–L): the limit is proved by Route A.** It holds for all real β and h with α ≤ 1, so Lopatto’s hypothesis h > 0 is gone. The proof follows Kusuoka–Nakajima with a shorter, explicit coercivity argument. Their O(1/N) rate is proved on compact sets with h ≠ 0 and α < 1. Still open: the overlap CLT. Route B, Lopatto’s own proof through the Parisi measure, stays deferred to full RSB (Phase 3b).
+- **M12 (size M–L): the limit is proved by Route A.** It holds for all real β and h with α ≤ 1, so Lopatto’s hypothesis h > 0 is gone. The proof follows Kusuoka–Nakajima with a shorter, explicit coercivity argument. Their O(1/N) rate is proved on compact sets with h ≠ 0 and α < 1. All even moments of the overlap are bounded at the right order for h > 0 and α < 1. Still open: the overlap CLT. Route B, Lopatto’s own proof through the Parisi measure, stays deferred to full RSB (Phase 3b).
 - **Shared first step (size M): done 17 December.** The finite Parisi recursion with weights in \[0, 1\], its first variations in the path, and the Gaussian heat-semigroup identities. Route B can reuse them.
 - **Hypothesis removals.** Five of the seven in the table below are done, including the two that matter most: Talagrand’s coupled limit ψ(λ) now exists by proof, and the AT-line theorem has no condition on h. Open: the field h in the Parisi formula (for Route B) and Wiener measure in OpenAI’s spherical theorem.
 
@@ -20,8 +20,14 @@ Finish M12 first. The extensions of M14 follow, ordered by how much they give LM
 ### 1. Finish M12
 
 - [x] **12.5, the O(1/N) rate.** Done 23 December.
-- [ ] **12.7, the overlap CLT (M).** For h > 0 and α < 1, show that √N (R₁₂ − q) converges to a Gaussian (Kusuoka–Nakajima, Theorem 1.2). LML already has the limiting variance, which agrees numerically with theirs, and the exponential tail. The files in `OverlapCLT/` assume 4β² < 1, so their moment recursion has to be extended to the whole region. RSAT has a Lean proof to use as a guide.
-- [ ] **Review and axiom check, M12 and M14 (S).** A second reader compares the main statements with their sources. Run `#print axioms` on the theorems listed under “What is now proved” and keep the log, because CI does not check axioms. Confirm a full build. Do this before announcing either result.
+- [x] **12.7a, all even moments of the overlap.** Done 23 December: for h > 0 and α < 1, the mean of (R₁₂ − q)^(2k) is at most C/N^k, uniformly near each point.
+- [ ] **12.7b, the overlap CLT (S–M).** For h > 0 and α < 1, show that √N (R₁₂ − q) converges to a Gaussian (Kusuoka–Nakajima, Theorem 1.2). The files in `OverlapCLT/` use 4β² < 1 for two facts only: the moment bounds, now available, and lower bounds for two denominators. Replace the hypothesis by these two facts. The old theorems become a special case, and RSAT’s argument need not be ported.
+- [ ] **12.7c, the variance (S).** Prove that LML’s limiting variance equals the σ² of Kusuoka–Nakajima. Two independent numerical checks agree, one to 12 digits.
+- [ ] **Finish the review of M12 and M14 (S).** Done 23 December: a second reader compared the main statements with their sources and found no error, and 16 main theorems use only the three standard axioms. Left: repeat the axiom check on the new Tau Ceti version, and confirm a full build. Do this before announcing either result.
+
+A cheap follow-up, once M12 is finished:
+
+- [ ] **The converse: replica symmetry fails beyond the AT line (S–M).** Toninelli’s theorem, Volume II, Theorem 13.3.1. It needs Guerra’s one-step bound with a field h and a second derivative. With M12 it shows that, for h ≠ 0, the SK model is replica symmetric exactly when α ≤ 1. M12 also answers Talagrand’s Research Problem 13.3.5, given the same bound.
 
 Not needed to call M12 finished: the rate at h = 0, the second moment inside the smart path, and Route B, which waits for Phase 3b.
 
@@ -30,21 +36,21 @@ Not needed to call M12 finished: the rate at h = 0, the second moment inside the
 The number in brackets is the item under “Results to aim for after M14”.
 
 - [ ] **1. Capacity upper bound, general statement \[1\] (S).** The best return: it follows from three existing lemmas, and we found no earlier statement of it.
-- [x] **2. Literature check (S).** Done 23 December. AT(α) agrees term by term with Bolthausen–Nakajima–Sun–Xu ([arXiv:2111.02855](https://arxiv.org/abs/2111.02855), Eq. (3.18)) and, for the half-space at margin 0, with Obuchi–Kabashima ([arXiv:0910.2281](https://arxiv.org/abs/0910.2281), Eq. (34) at n = 0). A limited search found no proof of steps 4, 5 or 9. Read [arXiv:2610.39141](https://arxiv.org/abs/2610.39141) before claiming that they are new.
+- [x] **2. Literature check (S).** Done 23 December. AT(α) agrees term by term with Bolthausen–Nakajima–Sun–Xu ([arXiv:2111.02855](https://arxiv.org/abs/2111.02855), Eq. (3.18)) and, for the half-space at margin 0, with Obuchi–Kabashima ([arXiv:0910.2281](https://arxiv.org/abs/0910.2281), Eq. (34) at n = 0). So the criterion is known. A limited search found no proof of steps 4, 5 or 9. [Franchini–Concetti–Bardella](https://arxiv.org/abs/2610.39141), which the reader left open, derives the same functional and the replica-symmetric equations; its text has no AT condition and no theorem on minimizers.
 - [ ] **3. Entropy equality \[4\] (S).** A short proof that completes OpenAI’s Proposition 7.2.
 - [ ] **4. AT(α) > 1 rules out a constant minimizer \[2\] (M).** Adds second variations of the recursions, which the Parisi-measure work of Phase 3b can reuse.
 - [ ] **5. Limiting overlaps minimize the formula \[3\] (M).** Turns the free-energy formula into a statement about typical configurations.
 - [ ] **6. Certified numbers \[1\] (M).** The capacity bound 0.8331, and one case where replica symmetry fails. This starts the interval-arithmetic library that other parts of the roadmap need.
 - [ ] **7. Random activations \[7\] (M).** Known on paper, but the first step towards learning with labels.
 - [ ] **8. Large deviations of the pattern fields \[6\] (M–L).** Known on paper. Reuses Gärtner–Ellis and adds differentiability of the limit in f.
-- [ ] **9. AT(α) ≤ 1 gives replica symmetry \[2\] (L).** The most valuable theorem on the list, but uncertain. Start it once steps 4 and 5 are done.
+- [ ] **9. AT(α) ≤ 1 gives replica symmetry \[2\] (L).** The most valuable theorem on the list, but uncertain: for general mixed p-spin models the AT condition is not enough (Mourrat–Schertzer). Start it once steps 4 and 5 are done.
 - [ ] **10. Hard constraints \[5\] (L).** The matching lower bound for the capacity. Known on paper for sets containing a half-line.
 - [ ] **11. Learning with labels \[8\] (L–XL).** After step 7.
 - [ ] **12. Overlap gaps \[9\] (XL).** Exploratory.
 
 ## Progress, 23 December
 
-At LML commit `0f2bd0c4`, all 130 statements of the perceptron chapter and all 21 of the new AT-line chapter are formalized. We read the main statements in Lean and found no `sorry`, `axiom` or `native_decide` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them.
+At LML commit `65d08776`, all 130 statements of the perceptron chapter and all 22 of the new AT-line chapter are formalized. We read the main statements in Lean and found no `sorry`, `axiom` or `native_decide` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them. The second reader’s axiom check of 16 main theorems, at commit 2a1b3fbd, found only propext, Classical.choice and Quot.sound; it has to be repeated since the Tau Ceti version changed.
 
 ### What is now proved
 
@@ -59,19 +65,20 @@ At LML commit `0f2bd0c4`, all 130 statements of the perceptron chapter and all 2
 | P(\|R₁₂ − q\| ≥ ε) ≤ Ce^(−cN), uniformly on the path | `exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one` | h > 0, α < 1 |
 | N·ν((R₁₂ − q)²) converges to an explicit constant; the replicon formula, KN (1.12) | `tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one` | h > 0, α < 1 |
 | \|F\_N − RS\| ≤ C/N, uniformly on compact sets (Kusuoka–Nakajima (1.11), for both signs of h) | `exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact` | h ≠ 0 and α < 1 on the compact set |
+| The mean of (R₁₂ − q)^(2k) is at most C/N^k for every k, uniformly near each point (Kusuoka–Nakajima state k = 1) | `exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one` | h > 0, α < 1 |
 
 ### Status by stage
 
 | Stage | Status, 23 Dec | Main files |
 | --- | --- | --- |
-| 14.0–14.4 Statement to upper bound | Done (17–20 Dec), but the second-reader review of the statement is not recorded | `VariationalFormula.lean`, `ContactPointUpperBound.lean` |
+| 14.0–14.4 Statement to upper bound | Done (17–20 Dec), with the statement reviewed (23 Dec) | `VariationalFormula.lean`, `ContactPointUpperBound.lean` |
 | 14.5 Restored covariances | Done (22 Dec): Prop. 6.2 | `RestoredCovariance.lean` |
 | 14.6 Lower bound | Done (22 Dec): Prop. 7.3 | `SpinIncrement.lean`, `SpinIncrementLimit.lean`, `LowerBound.lean` |
 | 14.7 General activations | Done (22 Dec): Thms 2.3, 8.3 and 8.5, Remark 8.6. Not done: Remark 8.4 (f(s) = s⁴ has infinite pressure) | `FreeEnergyLimit.lean`, `IntegrableActivation.lean`, `PatternLawUniversality.lean` |
 | 14.8 Cross-checks | Done (22 Dec) | `ReplicaSymmetricFormula.lean` in `Perceptron/ParisiFormula/` |
 | 12.1–12.4, 12.6 | Done (22–23 Dec) | `ATLine/`: `TwoReplicaBound.lean`, `Coercivity.lean`, `OverlapLocalization.lean`, `BoundaryApproximation.lean`, `ReplicaSymmetricFormula.lean` |
 | 12.5 Cavity bootstrap | Done for the SK model itself (23 Dec): limits of the second moments, a uniform C/N bound, and the O(1/N) rate of the free energy. The second moment inside the smart path is open and not needed | `OverlapSecondMomentLimit.lean`, `OverlapConcentration.lean`, `OverlapSecondMomentBound.lean`, `FreeEnergyRate.lean` |
-| 12.7 Overlap CLT | Next. The variance is known | — |
+| 12.7 Overlap CLT | Started: all even moments done (23 Dec). Next: the Gaussian limit | `SKOverlapPowerRows.lean`, `OverlapMomentBound.lean` |
 | 12.0 RSAT audit; Route B | Not started. The audit is no longer needed for the proof | — |
 
 ### Where the proofs differ from the papers
@@ -120,7 +127,7 @@ For small α, LML proves that the two limits agree and that the constant path q 
 - **Smaller paper, lower risk: item 1 with one certified failure of replica symmetry.** Both follow from trial paths.
 - **Groundwork, of little interest alone:** a minimizer exists and satisfies first-order equations.
 
-For most cases physics already predicts the answer, so the value is in the proofs. Before starting, search for recent work on minimizers of the perceptron formula. We have not done that search.
+For most cases physics already predicts the answer, so the value is in the proofs. A search on 23 December found no published theorem on minimizers of the perceptron formula. The criterion AT(α) itself is known, so what would be new is the proof that it decides replica symmetry.
 
 ### 1. Capacity upper bound
 
@@ -947,7 +954,7 @@ The cascade files were not compared line by line with Panchenko's book.
 
 ## Sequencing, shared work and risks
 
-**Status, 23 December.** Both main theorems and the O(1/N) rate (12.5) are proved. The order of the remaining work is in the to-do list near the top: the overlap CLT (12.7) first, then the extensions of M14. Route B waits for Phase 3b.
+**Status, 23 December.** Both main theorems and the O(1/N) rate (12.5) are proved. So are all even moments of the overlap, the first half of 12.7. The order of the remaining work is in the to-do list near the top: the overlap CLT first, then the extensions of M14. Route B waits for Phase 3b.
 
 Stage graph (arrows mean "feeds"; the two deliverables, 14.7-14.8 and 12.6, are proved; still open are 12.7 and Route B, which is deferred to Phase 3b):
 
@@ -979,7 +986,7 @@ The dashed link marks the one place where the two M12 routes overlap: Kusuoka–
 
 | Risk | Where | Fallback |
 | --- | --- | --- |
-| A mistake in a statement or definition, since both sources are unrefereed and no second-reader sign-off is recorded | 14.0, 12.0 | Review before announcing: 𝒫\_f(α), S\_I and the log 2 shift for M14; the free energy and the condition α ≤ 1 for M12 |
+| A mistake in a statement or definition, since both sources are unrefereed | 14.0, 12.0 | Second reader found no error on 23 December, after checking 𝒫\_f(α), S\_I and the log 2 shift for M14; the free energy and the condition α ≤ 1 for M12 |
 | Route B’s convexity over all measures is out of reach | 12.B2 | Keep Route B finite-step; Route A already delivers the theorem |
 | Long proofs slow later reuse | all of M14 | Split them when a file is next touched; `exists_forall_spin_increment_le` still has 196 lines |
 | Resolved: the limit passage of §6 and the size of §7 | 14.5, 14.6 | Done 22 Dec; Fu–Sohn’s alternatives were not needed |

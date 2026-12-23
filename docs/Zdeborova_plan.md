@@ -3387,7 +3387,19 @@ participation ratio above. (15.66) needs the Poisson--Dirichlet limit of the Gib
 of `UniqueMaximizerEnvelope.lean` with slope `l f = f` (blueprint
 `rem:inference-zk:rem-complexity`); no new Lean. The decomposition into states is heuristic.
 
-Open: Exercise 15.1 part 4, the denoising part of 15.3, almost sure convergence.
+Exercise 15.1 part 4 is done: `SpinGlasses.tendsto_integral_purePSpin`, from the general
+`tendsto_integral_dotProduct_pi_gaussianReal`. **Erratum:** antipodal configurations do not
+decorrelate, since `H(-sigma) = (-1)^p H(sigma)`.
+
+Open: the denoising part of 15.3, almost sure convergence.
+
+Refactor (23 December): `NTK/Initialization/GaussianAlgebra.lean` removed. Its model-independent
+facts are in `GaussianGram.lean`; `stdGaussian_inner_family`, `stdGaussian_inner_pair` and
+`gaussianMatrix_mulVec_pair` were thin wrappers and `map_pi_rows_eq_pi` was `Measure.pi_map_pi`.
+The two LDP bounds used by Varadhan's lemma are now definitions (`LDPUpperBound`,
+`LDPLowerBound`), and `tendsto_inv_mul_log_integral_exp_of_ldp` is derived from Tau Ceti's
+`HasLDP.laplacePrinciple` through `hasLDP_comap_of_ldpBounds` (subtype `K`, rate shifted by its
+lower bound). `RegularSpace` was dropped.
 
 Second Chapter 15 audit (Octo, scope `repo:anhhuyalex/LML`, revision `a9ec7771`): derivative of
 limits of convex functions; integer moments of a Gaussian partition function; participation ratio
