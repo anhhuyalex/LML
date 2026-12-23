@@ -1,7 +1,7 @@
 You are formalizing, in Lean 4 and Mathlib, Krzakala–Zdeborová, *Statistical physics of inference*
-(Chapters 1–9, the blueprint chapter
-[`blueprint/src/chapters/inference_zdeborova.tex`](blueprint/src/chapters/inference_zdeborova.tex), the plan
-[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md), whose section "Chapter 9: status and open to-do list" is the status). The source text is
+(Chapters 1–9 are done, Chapters 10–18 are next; blueprint chapter
+[`blueprint/src/chapters/inference_zdeborova.tex`](blueprint/src/chapters/inference_zdeborova.tex), plan
+[`docs/Zdeborova_plan.md`](docs/Zdeborova_plan.md), whose last section "Chapters 10--18: inventory and plan" is the work list). The source text is
 `/Users/qanguyen/Documents/obsidian/Zdeborova Statistical Physics source text.md`.
 
 Work on the repository, not just a report. First explain in your own words, comprehensibly for a human, what you need to do; then execute. The tasks below are ordered; quality comes before new mathematics. Make substantial progress, and leave every finished step sorry-free, built, linted and in the blueprint. Reuse prior work: search this repository, Mathlib and Tau Ceti before writing a helper (see the two search sections below). Write every declaration to Tau Ceti's conventions (section "Conventions", first block): LML code is meant to move into Tau Ceti, and where an LML rule and a Tau Ceti rule differ, Tau Ceti's wins.
@@ -56,43 +56,46 @@ LML depends on Tau Ceti (`TauCetiProject/TauCeti`), a large library of probabili
 
 ## Tasks for the next runner
 
-### Krzakala–Zdeborová, Chapters 1–9 (first priority)
+### Krzakala–Zdeborová, Chapters 10–18 (first priority)
 
-**Standing instruction of the user.** Finish the to-do list up to the end of Chapter 9. Search for duplicates and
-generalizations first (Octo, scope `["repo:anhhuyalex/LML"]`); this takes priority over new source text. Replace
-concrete types by Mathlib ones and weaken hypotheses when the proof allows; otherwise record in the plan what was
-kept and why. No thin wrapper definitions (scoped notations instead); model-independent lemmas go to `ForMathlib`.
-No thin wrapper theorems either: delete a theorem that only restates or instantiates another one and change its
-callers, however many there are (keep it only if it discharges real hypotheses). Open audit item: plan item 19
-(split proofs over 50 lines; `OverlapHighMoments.lean` is done). For the perceptron use the named averages
-`SpinGlasses.interpFieldAvg` (`ν_s`) and `interpSPAvg` (`ν_{s,t}`) instead of writing the integrals out.
+**Standing instruction of the user.** Finish the source text to the end. Search for duplicates and generalizations
+first (Octo, scope `["repo:anhhuyalex/LML"]`); this takes priority over new source text. Replace concrete types by
+Mathlib ones and weaken hypotheses when the proof allows; otherwise record in the plan what was kept and why. No thin
+wrapper definitions (scoped notations instead) and no thin wrapper theorems (delete and change the callers); keep a
+restatement only if it discharges real hypotheses. Model-independent lemmas go to `ForMathlib`. A claim that is not
+formalized needs a reason a human can read, in the blueprint remark `rem:inference-zk:gap-status`.
 
-**Where things stand (22 December 2026).** Chapters 1–9 are formalized except the items below; the blueprint remark
-`rem:inference-zk:gap-status` lists every unformalized item (A proved elsewhere, B planned, C left out, with reasons).
-Keep it in step with the plan. Full build, lint, `checkdecls`, `mk_all --check`, blueprint scripts and `xelatex` pass.
+**Where things stand.** Chapters 1–9 are formalized. The Chapters 10–18 inventory is in the plan.
+Chapter 10's joint law and posterior ((10.5)–(10.6)) are in `BlockModel.lean`, using the
+heterogeneous edge law in `IndependentEdgeMeasure.lean`. The paramagnetic fixed point, free
+entropy, Jacobian and threshold
+((10.30), (10.31), (10.33), (10.36)–(10.37)) are in `BlockModelBP.lean` and the new
+`blueprint/src/chapters/inference_zdeborova_part3.tex`. The block-model and Chapter 6 Potts
+Jacobians now share the generic normalized-product derivative. Use `TauCeti.normalizeWeights`
+directly for finite weights. There is no separate block-model update definition.
 
-**Open (planned gaps).** None in Chapters 1-9. Theorem 16 (AMP state evolution) is proved:
-`AMPStateEvolution.lean` (`tendsto_measureReal_ampField_goeAction`), `AMPBayes.lean`, on `GOEAdaptiveQueries.lean`,
-`AMPIteration.lean`, `AMPStep.lean`, `AMPAverages.lean` in `ForMathlib/Probability/Distributions/Gaussian/`.
-Reuse `map_goeMul_adaptive` (adaptive queries of a GOE matrix), `ae_tendsto_average_comp_sum_mul` (uniform strong
-law with Gaussian linear forms) and `integral_inner_mul_comp_inner_stdGaussian` (Stein for two linear forms).
-Hypotheses kept: bounded prior, bounded denoisers with bounded Lipschitz derivative, bounded Lipschitz test
-functions, fixed number of iterations, convergence in probability. Possible generalisations (no caller yet):
-pseudo-Lipschitz tests and a finite-second-moment prior (needs uniform integrability in the strong law), a fixed
-side-information array, denoisers depending on several earlier iterates, non-separable denoisers.
+**Next steps in Chapter 10 (source lines 4913–5252).**
+1. Use `integral_posterior_pair_eq_integral_prod` (`ForMathlib/Probability/Bayes/Estimation.lean`)
+   for the finite-size Nishimori content of (10.8)–(10.9).
+2. Quantify the non-edge approximation in (10.13)–(10.16) and the variance in (10.35).
+3. Handle (10.39)–(10.41) with `TauCeti.Analysis.Matrix.NonBacktracking`, then Exercises 10.1 and 10.2.
 
-The limit `E<(x.x*/N)^2> -> m*^2` at a unique maximiser is proved (`SpikeOverlapLimit.lean`, on
-`SeparableMMSE.lean`: the posterior mean is the best estimator, degradation monotonicity, convexity of the free
-entropy in the signal-to-noise ratio). Reuse these for any separable channel.
-Overlap concentration is proved (`SideChannelConcentration.lean`, `SideChannelVariance.lean`,
-`SpikeOverlapConcentration.lean`, on `ConvexDerivativeVariance.lean`). The cavity increments are not needed:
-(9.28) is `tendsto_integral_log_spikeWignerZ`. I-MMSE under a finite second moment is in
-`IMMSEFiniteMoment.lean`. A Wishart-spike limit theorem is not a claim of the notes (group C of
-`rem:inference-zk:gap-status`).
+Then Chapters 11–18 as listed in the plan. The strongest targets, if Chapter 10 is blocked: the random energy model
+free energy (15.3)–(15.12; nothing in LML, Mathlib or Tau Ceti), Exercises 15.3 and 14.1, and "an AMP fixed point
+minimises the LASSO" (12.154; soft threshold is in Tau Ceti's `Statistics/Nonparametric/GaussianSequence`).
+Theorem 17 should follow from `tendsto_measureReal_ampField_goeAction` at zero spike. The joint state evolution of
+two iterates (12.15), (12.48) is not in that theorem and is the largest open proof.
 
-Exercise 3.1 almost surely is done in `MarchenkoPasturAlmostSure.lean` and
-`thm:inference-zk:mp-almost-sure`. See the Chapter 3 status for the hypotheses and the
-Chapter 9 audit for the Tau Ceti APIs reused in its proof.
+**Source errors, checked by hand; prove the corrected statement and record each in the errata section.**
+(11.26): the threshold `1 = c tanh² β` gives `β = atanh(1/√c)`. (12.62): the criterion needs a factor `β²`
+(`tanh'` must be the derivative in `x`; also (12.56) and (12.59) disagree on `h` versus `β h`). (12.163) and the
+formula for `E` before it: for `α < 1`, `E = 1 − α + αΔ/(1−α)` and `ε_gen = 1 − α + Δ/(1−α)`. (12.164):
+`ε_gen = Δα/(α−1)` for `α > 1`. Section 18.1 repeats Section 12.7, errors included.
+
+**Left over.** Two proofs over 50 lines: `limsup_integral_log_spikeWignerZ_le` (`SpikeUpperBoundLimit.lean`) and
+`exists_pos_rademacher_selfConsistent_of_one_lt` (`SpikePhaseTransition.lean`). Plan item 19 (long proofs) is still
+open: well over 100 declarations cited by the Zdeborová blueprint are longer than 50 lines; split the ones in files
+you touch, and do not let it delay the chapters.
 
 ### M14 (second priority)
 

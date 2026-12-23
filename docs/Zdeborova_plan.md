@@ -2616,12 +2616,10 @@ bound and the integrable exponential bias, implemented below.
   `integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` in `Variance.lean` together.
   Fubini can share a proof when the measure is s-finite. The current iterated integral is
   available without s-finiteness, so replacing it outright would strengthen its hypotheses.
-- [ ] **Strict upper-triangular sums.** The pinned `TauCeti.sum_symmetric_pairs` has the
-  same strict-pair subtype as `FinPairs` and works for any finite linear order and additive
-  commutative monoid. The only conversion at the existing real-valued callers is from
-  `2 • x` to `2 * x`. Migrate `Replica/Variational/Coordinates` and
-  `Replica/Moments/Algebra` off `sum_fin_symm_eq_diag_add_two_sum_finPairs` before deleting it.
-  Check the square-of-sum identity and its blueprint reference during the same migration.
+- [x] **Strict upper-triangular sums.** The pinned `TauCeti.sum_symmetric_pairs` has the same
+  strict-pair subtype as `FinPairs` and works for any finite linear order and additive commutative
+  monoid. Commit `281e5b4e` removed the duplicate and migrated both replica callers. The real
+  square-of-sum identity stays because it isolates the off-diagonal quadratic sum and has callers.
 - [ ] **One-dimensional specialization of the separable channel.** Try a unit-index channel
   with `ProbabilityTheory.hasDerivAt_separableFreeEntropy` on an open SNR neighbourhood of a
   positive point. Compare reusing the existing scalar posterior mean formula with integrating
@@ -3133,3 +3131,124 @@ Kept hypotheses and why: bounded prior and denoisers (the uniform strong law use
 Lipschitz (the Onsager coefficient is averaged by the same law); fixed number of iterations (the book claims no
 more). Not done, no caller: pseudo-Lipschitz tests, side information, non-separable denoisers.
 
+
+## Chapters 10--18: inventory and plan (23 December 2026)
+
+Scope (user): finish up to the end of the source text. Line numbers refer to the source text.
+`P` = prove; `R` = already in the library (cite it in the blueprint); `O` = leave out, with the reason
+to be written in the blueprint gap remark.
+
+### Chapter 10, stochastic block model (lines 4913--5252)
+- Done (10.5)--(10.6): the heterogeneous independent-edge graph law, joint normalization,
+  Bayes' rule at a positive-mass observation and the rescaling of present-edge factors at fixed
+  graph. See `IndependentEdgeMeasure.lean`, `BlockModel.lean` and the part 3 blueprint.
+- R/P (10.8)--(10.9): finite-size Nishimori identities for the marginals and the label permutations
+  (reuse `integral_posterior_pair_eq_integral_prod`); the `N -> infinity` overlap limits are O
+  (they need concentration of the overlap, not proved by the notes).
+- P (10.13)--(10.16): the error of replacing the non-edge factors by the field `exp (-h_t)`, with rate.
+- Done (10.30), (10.31), (10.33), (10.36)--(10.37): `BlockModelBP.lean` and
+  `inference_zdeborova_part3.tex`. Chapter 6's Potts and Chapter 10's block-model derivatives now
+  use one proof of `TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite`.
+- P (10.35): variance of the sum of independent leaf perturbations. P (10.39)--(10.41):
+  the linearised map is the Kronecker product of the transfer matrix and the non-backtracking
+  matrix. Use Tau Ceti's non-backtracking matrix.
+- P Exercise 10.1 (rewrite of the Bethe free entropy), Exercise 10.2 (stationarity conditions).
+- O: exactness conjecture (10.24)--(10.26), phase diagram, numerics, spectral-method optimality.
+
+Chapter 10 reuse audit. Octo at LML revision `f1bc3d4562ba9398cf77944da273f3336ad38096` returned
+`Potts.hasDerivAt_bp_update_uniform` for “derivative of a normalized finite vector of weights with
+respect to a single incoming belief propagation message” and `SimpleGraph.bpProduct` for “belief
+propagation finite spin update normalized product of affinity weighted sums.” The latter uses
+`ℝ≥0∞` integrals for dependent state spaces, so keep that measurable model for the tree proofs.
+Lean Explore found `TauCeti.normalizeWeights_const_mul` for “normalized finite weights unchanged
+by multiplying every weight by the same nonzero factor.” The pinned `NormalizeWeights.lean` also
+provides the normalization operation itself. Removed `BlockModel.bpUpdate` and its unfolding lemma.
+
+The common derivative works over any nontrivially normed field and any finite label alphabet.
+Each incoming factor may have its own baseline and the remaining factors cancel. The block-model
+fixed point works over a semifield with the single condition that the common factor is nonzero,
+including the case of no incoming neighbors. The transfer-matrix statement uses a weighted sum
+of one column in place of symmetry. Keep real logarithms and square roots in the free-entropy and
+threshold statements. The coordinate derivative varies one message entry with the external field
+held fixed, as in (10.33); the derivative of the endogenous field is a separate issue.
+
+For (10.5)--(10.6), Octo's independent-edge search returned only homogeneous
+`SimpleGraph.binomialRandom` results. Lean Explore also found
+`ProbabilityTheory.posterior_apply_singleton_eq_div` in the pinned
+`TauCeti.Probability.Kernel.Posterior`, which directly supplies Bayes' rule at a positive-mass
+graph. The new edge law uses Mathlib's Bernoulli product, recovers `binomialRandom` for constant
+probabilities and takes arbitrary countable vertex types for the probability instance. The model
+kernel accepts countable discrete labels, uses unordered label pairs for symmetry and takes a
+product prior on a finite vertex type. The posterior uses a countable sum, which is a finite sum
+when the label type is finite. The finite rescaling proof uses `normalizeWeights_const_mul`
+again and only requires a nonzero scale when there is an edge. Use the existing general
+posterior identities for the remaining finite-size overlap calculations.
+
+### Chapter 11, the spin glass game (lines 5255--5568)
+- P (11.1)--(11.3): the posterior is the Ising model, `p = 1 / (1 + e^{2 beta})`.
+- P (11.9)--(11.20): the `atanh` form of the pair-factor BP update (reuse Chapter 6 Ising recursions).
+- P (11.25)--(11.30): the linear stability threshold and its dense limit.
+- P (11.31)--(11.46): the exact identity behind the Onsager term where possible; the Taylor steps
+  are O (heuristic derivation; the algorithm is analysed by the state evolution theorem).
+- R (11.59)--(11.65): state evolution (Gaussian noise: `ampStateEvolution_ampBayesDenoiser`);
+  binary noise `J = +-1` instead of Gaussian is O (universality, not proved by the notes).
+
+### Chapter 12, AMP and state evolution (lines 5570--6606)
+- P (12.3)--(12.5): `(A A)_{ii} -> 1` for a GOE matrix.
+- P Theorem 17 (12.10)--(12.11) from `tendsto_measureReal_ampField_goeAction` at zero spike.
+- P (12.15), (12.48): joint state evolution of two iterates (not in the current theorem: needs the
+  covariance between times). Largest open item of this chapter.
+- P (12.49)--(12.55): the covariance map `g` is increasing and convex on `[0, q]`, so it is a
+  contraction toward `q` iff `E f'(sqrt q Z)^2 <= 1`.
+- P (12.56)--(12.62): `b_t = beta (1 - q_t)`; AT form of the criterion (the source omits `beta^2`).
+- O (12.63)--(12.65): 1RSB state evolution, cited.
+- P (12.66)--(12.76): change of variables for the spike; (12.81)--(12.84) posterior mean minimises the
+  mean squared error and Gaussian denoiser (R where present); Theorem 18 (R).
+- P (12.87)--(12.96): symmetric embedding of the Wishart/rectangular recursions (12.130)--(12.134).
+- P (12.101)--(12.103), (12.108)--(12.110): mutual information identity, AMP mean squared error limit.
+- O (12.111)--(12.115): the area-theorem argument is not rigorous as written; its conclusion is
+  `tendsto_integral_log_spikeWignerZ` plus I-MMSE.
+- P (12.116)--(12.129): the maximiser on the sphere is a top eigenvector; AMP fixed points are
+  eigenvectors; solutions of (12.126) (transition at `lambda = 1`). The BBP eigenvalue theorem is O.
+- P Section 12.7: proximal gradient step, soft threshold (Tau Ceti), an AMP fixed point minimises
+  the LASSO (12.154); ridge formulas (12.161)--(12.168), with the sign error in (12.164).
+- R/P Section 12.8: (12.171)--(12.172).
+
+### Chapter 13, planted colouring (lines 6613--6807)
+- P (13.1)--(13.6), planted-colouring edge fraction, (13.9) equivalent to Kesten--Stigum (and to the
+  Chapter 6 instability (6.24)).
+- P Section 13.2.3: inclusion--exclusion recursion for the probability that the root of a broadcast
+  tree is implied by the leaves (a rigorous finite statement).
+- O: contiguity, clustering, `c_r = q log q (1 + o(1))` unless the fixed-point analysis is short.
+
+### Chapter 14 (lines 6809--7016)
+- P (14.2): Legendre relations for `Psi(m) = sup (Sigma + m Phi)`; (14.3).
+- P survey propagation: the inclusion--exclusion forms of `n_nu`, `n_*`, `Z`, and the symmetric
+  `d`-regular formulas. O: that SP counts clusters, the colourability conjecture.
+- P Exercise 14.1 (random subcube model): first/second moment thresholds; a clean rigorous theorem.
+
+### Chapter 15, random energy model (lines 7018--7471)
+- P (15.3)--(15.12): the free energy of the REM, almost surely and in mean (both phases). Priority.
+- P (15.17)--(15.20) moment formula and lower bound; (15.23)--(15.29) the 1RSB algebra.
+- P (15.30)--(15.39): `E Y -> max 0 (1 - beta_c / beta)`; reuse the Poisson--Dirichlet files.
+- P Exercise 15.1 (p-spin moments; decorrelation as `p -> infinity`), 15.2 (second moment of `Y`),
+  15.3 (maximum of Gaussians; the denoising rule).
+- O: Carleman remark beyond citation; replica manipulations at non-integer `n`.
+
+### Chapter 16, linear estimation (lines 7479--8028)
+- P (16.10) identity, (16.14), AWGN and binary and perceptron output/input functions, the
+  Gauss--Bernoulli denoiser (16.25), soft threshold (16.84)--(16.89).
+- P (16.55)--(16.63): the algebra of the r-BP to G-AMP reduction, as exact identities.
+- O: (16.70) (Barbier et al., cited), (16.73)--(16.74) unless the derivative identities are short.
+
+### Chapter 17, perceptron (lines 8030--8146)
+- P the zero-temperature limit of `Z(beta)`; the noisy teacher posterior.
+- O: replica formula and capacity `0.83` (open, as the notes say), the phase values `1.245`, `1.493`.
+
+### Chapter 18, high-dimensional regression (lines 8148--end)
+- R Section 18.1 = Section 12.7. P (18.24)--(18.28): change of variables for correlated covariates.
+- P exact finite-size mean squared error of least squares for a Gaussian design (`alpha > 1`),
+  which proves the `E = Delta / (alpha - 1)` limit; minimum-norm solution for `alpha < 1`.
+
+Source errors checked by hand (details in the runner prompt): (11.26); the missing `beta^2` in (12.62);
+(12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFerromagnet
 public import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -49,63 +50,33 @@ theorem hasDerivAt_bp_update_uniform {κ : Type*} [DecidableEq κ] (T : Finset �
         ∑ t, ∏ k ∈ T, (1 - θ * (1 / (Fintype.card Λ : ℝ) + if k = k₀ ∧ t = t₀ then y else 0)))
       (-θ * ((if s = t₀ then 1 else 0) - 1 / (Fintype.card Λ : ℝ)) /
         ((Fintype.card Λ : ℝ) - θ)) 0 := by
-  have hqpos : (0 : ℝ) < Fintype.card Λ := by
-    have : 0 < Fintype.card Λ := Fintype.card_pos_iff.2 ⟨s⟩
-    exact_mod_cast this
-  set q : ℝ := (Fintype.card Λ : ℝ) with hqdef
-  set u : ℝ := 1 - θ / q with hu
-  have hu0 : u ≠ 0 := by
-    have : 0 < u := by rw [hu, sub_pos, div_lt_one hqpos]; exact hq
-    exact this.ne'
-  have hP : ∀ (t : Λ) (y : ℝ), ∏ k ∈ T, (1 - θ * (1 / q + if k = k₀ ∧ t = t₀ then y else 0)) =
-      (u - θ * (if t = t₀ then y else 0)) * u ^ (T.card - 1) := by
-    intro t y
-    rw [← mul_prod_erase _ _ hk₀]
-    have h1 : ∏ k ∈ T.erase k₀, (1 - θ * (1 / q + if k = k₀ ∧ t = t₀ then y else 0)) =
-        u ^ (T.card - 1) := by
-      rw [prod_congr rfl (g := fun _ => u) fun k hk => by
-          simp [hu, ne_of_mem_erase hk, div_eq_mul_inv],
-        prod_const, card_erase_of_mem hk₀]
-    rw [h1]
-    congr 1
-    by_cases h : t = t₀
-    · simp only [h, and_self, ite_true]
-      rw [hu]
-      ring
-    · simp only [h, and_false, ite_false]
-      rw [hu]
-      ring
-  simp only [hP]
-  have hsum : ∀ y : ℝ, ∑ t, (u - θ * (if t = t₀ then y else 0)) * u ^ (T.card - 1) =
-      (q * u - θ * y) * u ^ (T.card - 1) := fun y => by
-    rw [← sum_mul, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, ← mul_sum, sum_ite_eq']
-    simp [hqdef]
-  simp only [hsum]
-  have heq : ∀ y : ℝ, (u - θ * (if s = t₀ then y else 0)) * u ^ (T.card - 1) /
-      ((q * u - θ * y) * u ^ (T.card - 1)) =
-      (u - θ * (if s = t₀ then y else 0)) / (q * u - θ * y) := fun y =>
-    mul_div_mul_right _ _ (pow_ne_zero _ hu0)
-  simp only [heq]
-  have hqu : q * u ≠ 0 := mul_ne_zero hqpos.ne' hu0
-  have hqu' : q * u = q - θ := by rw [hu]; field_simp
-  by_cases hs : s = t₀
-  · subst hs
-    simp only [ite_true]
-    have := ((((hasDerivAt_id (0 : ℝ)).const_mul θ).const_sub u)).div
-      (((hasDerivAt_id (0 : ℝ)).const_mul θ).const_sub (q * u)) (by simpa using hqu)
-    refine this.congr_deriv ?_
-    simp only [id, mul_zero, sub_zero, mul_one]
-    rw [← hqu']
-    field_simp
-    ring
-  · simp only [hs, ite_false, mul_zero, sub_zero]
-    have := (hasDerivAt_const (0 : ℝ) u).div
-      (((hasDerivAt_id (0 : ℝ)).const_mul θ).const_sub (q * u)) (by simpa using hqu)
-    refine this.congr_deriv ?_
-    simp only [id, mul_zero, sub_zero, mul_one]
-    rw [← hqu']
-    field_simp
-    ring
+  let q : ℝ := Fintype.card Λ
+  have hq0 : 0 < q := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨s⟩)
+  let d : ℝ := 1 - θ / q
+  have hd : d ≠ 0 := (sub_pos.2 ((div_lt_one hq0).2 hq)).ne'
+  let v : Λ → ℝ := fun t => if t = t₀ then -θ else 0
+  have hn : ∑ _t : Λ, 1 / q = 1 := by
+    simp [q, div_eq_inv_mul, hq0.ne']
+  have hfactor (t : Λ) (k : κ) (y : ℝ) :
+      1 - θ * (1 / q + if k = k₀ ∧ t = t₀ then y else 0) =
+        d + if k = k₀ then v t * y else 0 := by
+    by_cases hk : k = k₀ <;> by_cases ht : t = t₀ <;> simp [hk, ht, d, v, mul_add] <;> ring
+  have h := TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite hk₀ hn (fun _ => d)
+    (fun _ _ => hd) hq0.ne' v s
+  have hscale : 1 / q * q = 1 := one_div_mul_cancel hq0.ne'
+  have hmean : ∑ i : Λ, 1 / q * v i = -θ / q := by
+    simp [v, div_eq_mul_inv, mul_comm]
+  rw [hmean] at h
+  simp only [hscale, one_mul, TauCeti.normalizeWeights_apply] at h
+  change HasDerivAt (fun y => (∏ k ∈ T, (1 - θ * (1 / q +
+      if k = k₀ ∧ s = t₀ then y else 0))) /
+    ∑ t, ∏ k ∈ T, (1 - θ * (1 / q + if k = k₀ ∧ t = t₀ then y else 0)))
+    (-θ * ((if s = t₀ then 1 else 0) - 1 / q) / (q - θ)) 0
+  simp only [hfactor]
+  refine h.congr_deriv ?_
+  have hqd : q - θ ≠ 0 := (sub_pos.2 hq).ne'
+  by_cases hs : s = t₀ <;> simp [v, hs, d] <;> field_simp [hq0.ne', hqd]
+  all_goals ring
 
 /-- The matrix `T` of (6.19) acts on a vector `v` as `-θ/(q-θ) (v - mean v)`: eigenvalue
 `-θ/(q-θ)` on the vectors of sum zero and `0` on the constants. -/

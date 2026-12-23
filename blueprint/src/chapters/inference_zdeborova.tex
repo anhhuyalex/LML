@@ -79,6 +79,10 @@ drift is Proposition~\ref{prop:inference-zk:glauber-drift}; closing it on $\lang
 do not prove (Remark~\ref{rem:inference-zk:glauber-drift-comparison}).
 \item Extensions that the notes do not ask for: complex Hermitian matrices, removing the fourth moment bound on matrix
 entries (the matrix of the notes is real and Gaussian), and Bethe limits for models other than those treated.
+\item Chapter~10: the thermodynamic overlap equalities (10.8)--(10.9) require control of the
+finite-graph overlap beyond a posterior sampling identity. The asymptotic exactness claims
+(10.24)--(10.26) are conjectures in the notes. The numerical phase diagram and claims of
+spectral-method optimality are outside the finite-model and linearization results proved here.
 \end{itemize}
 \end{remark}
 
@@ -4904,11 +4908,24 @@ The sum $\sum_t(1-\theta\chi_t)^n$ for the ansatz is $A^n+(q-1)B^n$; the update 
 is a quotient rule at $a=1/q$ where $A=B$. Solving the linear equation in $e^{-\beta}$ gives $\beta_{\rm stab}$.
 \end{proof}
 
+\begin{lemma}[Derivative of normalized product weights]\label{lem:inference-zk:normalized-product-derivative}
+  \lean{TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite}
+  \leanok
+Let $n$ be a finite weight vector with $\sum_i n_i=1$. At $y=0$, suppose every factor $d_k$ is
+nonzero and independent of the label. Change one factor to $d_{k_0}+v_i y$. Then the derivative
+of normalized weight $i$ is $n_i(v_i-\sum_j n_jv_j)/d_{k_0}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Cancel the nonzero factors independent of the label and differentiate the quotient
+$n_i(d_{k_0}+v_i y)/(d_{k_0}+y\sum_j n_jv_j)$ at zero.
+\end{proof}
+
 \begin{theorem}[Chapter 6, Section~6.6: annealed free entropy and stability of the paramagnet]\label{thm:inference-zk:potts-stability}
   \lean{Potts.hasDerivAt_bp_update_uniform, Potts.sum_stability_entry_mul,
         Potts.paramagnet_freeEntropy_eq_zero_iff, Potts.four_lt_annealed_three, Potts.tendsto_kestenStigum}
   \leanok
-  \uses{thm:inference-zk:potts-paramagnet}
+  \uses{thm:inference-zk:potts-paramagnet, lem:inference-zk:normalized-product-derivative}
 \zksource{Chapter 6, Section~6.6, (6.16)--(6.24)}
 The derivative of the normalized belief propagation update at the uniform messages is
 $\partial\chi^{j\to i}_s/\partial\chi^{k\to j}_t=-\theta(\mathbf 1[s=t]-1/q)/(q-\theta)$, so the stability matrix acts on
@@ -4919,7 +4936,7 @@ $c_{\rm ann}=-2\log q/\log(1-\theta/q)$ (6.17), and $4<c_{\rm ann}(q=3)$ at $\be
 \begin{proof}
   \leanok
 Differentiate the normalized update $\prod_k(1-\theta\chi^k_s)/\sum_t\prod_k(1-\theta\chi^k_t)$ in one incoming entry at the
-uniform point; the numerator and the normalization contribute the two terms of the formula. The identity
+uniform point, using the shared derivative with $n_i=1/q$, $d=1-\theta/q$ and $v_i=-\theta\mathbf 1[i=t]$. The identity
 $\log q+\tfrac c2\log(1-\theta/q)=0$ is linear in $c$. For $q=3$, $\theta=1$, the inequality is
 $\log3<2\log2$.
 \end{proof}

@@ -1,0 +1,99 @@
+\section{Chapter 10: The stochastic block model}
+
+\begin{proposition}[Independent edge law]\label{prop:inference-zk:independent-edge-law}
+  \lean{SimpleGraph.independentEdgeMeasure, SimpleGraph.independentEdgeMeasure_const,
+        SimpleGraph.independentEdgeMeasure_singleton}
+  \leanok
+A family of success probabilities $p_e$ on unordered pairs defines a probability law on
+simple graphs with independent edges. The mass of a finite graph is the product of
+$p_e$ over its edges and $1-p_e$ over its missing non-diagonal pairs. For constant $p_e=p$
+the law is the binomial random graph.
+\end{proposition}
+\begin{proof}
+  \leanok
+Take a product of Bernoulli measures, with every diagonal coordinate identically absent, and
+read the edge indicators as a simple graph. The probability of a singleton is the mass of
+the corresponding product of singleton coordinates.
+\end{proof}
+
+\begin{theorem}[Joint law and posterior of the block model]\label{thm:inference-zk:block-posterior}
+  \lean{BlockModel.graphKernel, BlockModel.compProd_graphKernel_apply_singleton,
+        BlockModel.posterior_graphKernel_apply_singleton,
+        BlockModel.posterior_graphKernel_real_singleton_eq_normalizeWeights}
+  \leanok
+  \uses{prop:inference-zk:independent-edge-law}
+\zksource{Chapter 10, Section~10.2.1, (10.5)--(10.6)}
+Given independent labels with law $\nu$, assign success probability $p_{s_i s_j}$ to
+the unordered pair $ij$. For a finite vertex set the joint atom mass is
+\[
+ W(s,G)=\prod_i\nu\{s_i\}\,
+ \prod_{ij\in E(G)}p_{s_i s_j}\!
+ \prod_{ij\notin E(G),\ i<j}(1-p_{s_i s_j}).
+\]
+For a graph of positive marginal mass the posterior mass of $s$ is
+$W(s,G)/\sum_t W(t,G)$. In particular, for $N>0$ and $p_{ab}=c_{ab}/N$, the
+present-edge terms in the normalized weights can be written as $c_{s_i s_j}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The product prior and the graph channel are both probability laws, so their composition
+product is normalized. Its singleton mass is the vertex-label atom mass times the
+conditional graph atom mass. The posterior formula is Bayes' rule at an observation atom.
+Multiplying each present-edge factor by $N$ multiplies every weight by $N^{|E(G)|}$,
+which cancels under normalization.
+\end{proof}
+
+\begin{theorem}[Paramagnetic fixed point]\label{thm:inference-zk:block-paramagnet}
+  \lean{BlockModel.bpUpdate_const}
+  \leanok
+\zksource{Chapter 10, Section~10.4, (10.29)--(10.30)}
+Let the group fractions satisfy $\sum_a n_a=1$ and suppose the weighted row sums
+$\sum_b c_{ab}n_b=d$ are independent of $a$. For messages all equal to $n$, the update
+normalizes weights $n_a e\prod_{k\in T}\sum_b c_{ab}n_b$. If the field factor $e$ is independent
+of the label and $e d^{|T|}\ne 0$, the updated message is $n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every incoming factor equals $d$. The normalization cancels the common factor $e d^{|T|}$.
+\end{proof}
+
+\begin{theorem}[Paramagnetic Bethe free entropy]\label{thm:inference-zk:block-paramagnet-bethe}
+  \lean{BlockModel.paramagnet_betheFreeEntropy}
+  \leanok
+  \uses{thm:inference-zk:block-paramagnet}
+\zksource{Chapter 10, Section~10.4, (10.31)}
+On a nonempty finite simple graph with average degree $d>0$, the paramagnetic site factors
+$e^{-d}d^{\deg i}$ and edge factors $d$ give the Bethe expression with the global term from (10.23)
+\[
+\frac1N\sum_i\log(e^{-d}d^{\deg i})
+-\frac1N\sum_{ij\in E}\log d + \frac d2
+= -\frac d2(1-\log d).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Expand the logarithms and use $\sum_i\deg i=2|E|=Nd$.
+\end{proof}
+
+\begin{theorem}[Transfer matrix and linear stability criterion]\label{thm:inference-zk:block-transfer}
+  \lean{BlockModel.hasDerivAt_bpUpdate_const, BlockModel.sum_transfer_two_mul,
+        BlockModel.one_lt_mul_sq_iff}
+  \leanok
+  \uses{thm:inference-zk:block-paramagnet, lem:inference-zk:normalized-product-derivative}
+\zksource{Chapter 10, Section~10.4.2, (10.33) and (10.36)--(10.37)}
+Suppose the weighted row sums are $d\ne 0$ and the weighted sum in column $b$ is also $d$,
+as for symmetric affinities. With the field held fixed and nonzero, the derivative in entry
+$b$ of one incoming message is $T_{ab}=n_a(c_{ab}/d-1)$.
+For $q$ equally sized groups with affinities $c_{\mathrm{in}}$ on the diagonal and
+$c_{\mathrm{out}}$ off it, $T v=\lambda(v-\bar v)$ where
+$\lambda=(c_{\mathrm{in}}-c_{\mathrm{out}})/(qd)$.
+For $d>0$ the inequality $d\lambda^2>1$ is equivalent to
+$|c_{\mathrm{in}}-c_{\mathrm{out}}|>q\sqrt d$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The varying factor has slope $c_{ab}$ for output label $a$, whose $n$-weighted mean is $d$.
+The derivative formula therefore gives $T_{ab}$. Sum the diagonal and off-diagonal terms
+against $v$ and use $qd=c_{\mathrm{in}}+(q-1)c_{\mathrm{out}}$. The last equivalence follows
+by comparing $|c_{\mathrm{in}}-c_{\mathrm{out}}|^2$ with $(q\sqrt d)^2$.
+\end{proof}
