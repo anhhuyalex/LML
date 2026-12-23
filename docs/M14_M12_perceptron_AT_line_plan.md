@@ -42,6 +42,28 @@ The number in brackets is the item under “Results to aim for after M14”.
 - [ ] **11. Learning with labels \[8\] (L–XL).** After step 7.
 - [ ] **12. Overlap gaps \[9\] (XL).** Exploratory.
 
+### 3. Duplicates and generalizations (23 December)
+
+Found by the agents while they worked. This list has priority over new theorems. Tick an item when it is done, or write why it was kept.
+
+- [ ] ∫ z² dγ = 1 is proved again in `PatternLawUniversality.lean`, `IidLogSumExp.lean` and `GaussianMomentBound.lean`. Use `integral_sq_gaussianReal_zero_one` (`InnerPowMoments.lean`) or Tau Ceti’s `integral_sq_gaussianReal`.
+- [ ] `one_sub_tanh_sq_le_four_mul_exp_neg` (`TanhRootEstimates.lean`) is Tau Ceti’s `one_sub_tanh_sq_le`.
+- [ ] `gaussianReal_Ici_zero` (`Gaussian/ChangeOfVariables.lean`) is Tau Ceti’s `gaussianReal_zero_Ici_zero`.
+- [ ] `integral_sq_le_four_mul_integral_sq_mul_measureReal_ge` (`PaleyZygmund.lean`) looks like the case θ = 1/2 of Tau Ceti’s `one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt`. Check.
+- [ ] LML’s Mills ratio lemmas overlap Tau Ceti’s `MillsRatio`.
+- [ ] `continuous_integral_tilted_gaussianReal` (`GaussianLogMeanExpContinuity.lean`) should follow from the more general `continuous_integral_tilted_gaussianReal_of_abs_le_exp` (`GaussianTiltedVariance.lean`).
+- [ ] The identity (√N)⁻¹ Σ x_i σ_i = `patternField` is proved both in `ncard_patternField_mem_le` and in `log_sum_exp_eq_perceptronFreeEnergy_add`. Make it one lemma.
+- [ ] `strictMonoOn_integral_tanh_sq_sqrt`, `exists_pos_and_eq_of_eventually_lt` and `abs_tanh_lt_abs` do not mention the perceptron. Move them to `ForMathlib`, or replace them if Mathlib or Tau Ceti has them.
+- [ ] `abs_div_sub_div_le` and `norm_inv_smul_sub_inv_smul_le` (`RatioBound.lean`) share their names with different lemmas of Tau Ceti. Rename them.
+- [ ] `lintegral_edist_sq_eq_ofReal_integral`: LML and Tau Ceti have two special cases of a statement for X, Y : Ω → E.
+- [ ] Gaussian comparison: LML’s `integral_comp_le_of_covariance_le` needs equal variances and one sign for all pairs. Tau Ceti’s principle needs only that the weighted sum of second derivatives is nonnegative, but asks for bounded second derivatives. State one version with both advantages.
+- [ ] The theorems in `Moments/LogConcave/` (Poincaré, Brascamp–Lieb, concentration) assume `MeasurableSet C` next to `Convex ℝ C`. In finite dimension a convex set is null-measurable (`Convex.nullMeasurableSet`), so the first hypothesis can go, as in `isProbabilityMeasure_and_exp_sq_tilted_restrict`.
+- [ ] The hypothesis “∫ exp(β (f − ∫ f)²) dG ≤ 4 for every 1-Lipschitz f” is written out in about eight statements of `LipschitzConcentrationOverlap.lean` and `LogConcaveHalfspaceMass.lean`. Decide whether a structure with an API makes them more readable. Compare the resulting variance bound with `ConcaveOn.memLp_and_variance_tilted_le`.
+- [ ] `JensenLogVariance.lean` belongs with `JensenLog.lean`; merge them if the imports allow it.
+- [ ] Hanen’s theorems (Section 1.11) assume 4β₀² < 1. Extend them to uniformly replica symmetric sets, as was done for Section 1.10.
+- [ ] Proofs longer than 100 lines in `ReplicaSymmetricVariational`, `CascadeEnrichedModel`, `ContactPointUpperBound`, `TwoReplicaBound`, `EnrichedModel`, `ReplicaProduct`, `Coercivity`, `SmoothEnergyUniversality`, `GaussianVector`, `SKCavityTaylor`, `FreeEnergyRate`, `SKSpinProductExpansion`, and the older proofs of `OverlapCLT/` and `Hanen/`.
+- [ ] Unused simp arguments: `SumCountable.lean:60`, `FiniteTilted.lean:150`, `GaussianVector.lean:991`, `HamiltonianBridge.lean:51`, `CovarianceDependence.lean:173`.
+
 ## Progress, 23 December
 
 At LML commit `0f2bd0c4`, all 130 statements of the perceptron chapter and all 21 of the new AT-line chapter are formalized. We read the main statements in Lean and found no `sorry`, `axiom` or `native_decide` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them.
