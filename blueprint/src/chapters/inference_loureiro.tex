@@ -83,3 +83,30 @@ the correct bound is $\nu\ge\lambda/\alpha$. Equations (7.26)--(7.27) hold for $
 $\lambda=0$ and $\Omega=I$ one finds $\nu=1/\alpha-1$. \emph{Not formalized:} that the bias and variance of ridge
 regression converge to (7.15)--(7.16); the notes obtain it from the replica method and cite random matrix theory.
 \end{remark}
+
+\section{The Moreau envelope}\label{sec:inference-lo:moreau}
+
+\begin{theorem}[Exercise 5, equation (4.89): derivatives of the Moreau envelope]
+\label{thm:inference-lo:moreau-gradient}
+  \lean{TauCeti.ClosedProperConvex.continuousOn_prox_step,
+        TauCeti.ClosedProperConvex.hasGradientAt_toReal_moreauYosida,
+        TauCeti.ClosedProperConvex.hasDerivAt_toReal_moreauYosida_step}
+  \leanok
+\losource{Exercise 5, equations (4.89)--(4.90)}
+Let $g$ be a closed proper convex function on a real Hilbert space, $\tau>0$, $p=\mathrm{prox}_{\tau g}(x)$ and
+$M_\tau(x)=\min_u\big(g(u)+\|u-x\|^2/(2\tau)\big)$. Then $\nabla_xM_\tau(x)=(x-p)/\tau$ and
+$\partial_\tau M_\tau(x)=-\|x-p\|^2/(2\tau^2)$.
+\end{theorem}
+\begin{proof}
+\leanok
+The quadratic growth of the minimized function at its minimizer, used at two points, and the nonexpansiveness of
+$\mathrm{prox}$ give $|M_\tau(y)-M_\tau(x)-\langle x-p,y-x\rangle/\tau|\le\|y-x\|^2/(2\tau)$. Used at two steps it
+shows that $p$ is continuous in $\tau$, and the derivative in $\tau$ is that of the Moreau--Yosida approximation.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:moreau-comparison}
+  \uses{thm:inference-lo:moreau-gradient}
+\losource{Exercise 5}
+\emph{Same statement:} equation (4.89). \emph{More general:} a Hilbert space and an extended-real closed proper convex
+function. \emph{Erratum:} in (4.83) and (4.91) the Moreau envelope is $\min_zf(z)+\|z-x\|^2/(2\tau)$, as in (4.90).
+\end{remark}

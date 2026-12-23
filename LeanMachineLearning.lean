@@ -162,6 +162,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.TruncatedNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
+public import LeanMachineLearning.ForMathlib.Analysis.Optimization.MoreauEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates

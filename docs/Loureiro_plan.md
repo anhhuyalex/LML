@@ -38,7 +38,7 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   of the ridge estimator, the resolvent identities that turn (E.19) into (E.32) and (E.46).
 - **L3. Exercise 2 (4.35-4.37).** Inverse and determinant of the replica-symmetric bordered matrix, over any finite
   replica index type.
-- **L4. Exercise 5 (4.89).** Gradient of the Moreau envelope in `x` and derivative in the step, on a Hilbert space,
+- **L4 (done, `MoreauEnvelope.lean`). Exercise 5 (4.89).** Gradient of the Moreau envelope in `x` and derivative in the step, on a Hilbert space,
   on top of `TauCeti.prox`. Model independent: `ForMathlib`.
 - **L5. Gaussian expansions (A.6, 8.11-8.14).** `E f(Z) g(Z') = sum_n mu_n(f) mu_n(g) rho^n` for `rho`-correlated
   standard Gaussians, its special cases for Hermite polynomials, and the feature moments of (8.11-8.14).
