@@ -58,21 +58,12 @@ local notation "𝐅[" g ", " y "]" => fun k i => g k (y i)
 local notation "𝐪[" lam ", " g ", " g' ", " σ ", " y ", " w "]" =>
   ampQuery lam 𝐅[g, y] 𝐅[g', y] 𝐯[σ, y] (zeroExt w)
 
-/-- The answers `w` are the ones built from the Gaussian vectors `z`. -/
-local notation "𝐑[" lam ", " g ", " g' ", " σ ", " y ", " z ", " w "]" =>
-  ∀ k, 𝐪[lam, g, g', σ, y, w] (Fin.val k) ≠ 0 → w k = z k -
-    ∑ l ∈ range (Fin.val k),
-      ⟪𝐪[lam, g, g', σ, y, w] l, z k⟫ • 𝐪[lam, g, g', σ, y, w] l +
-    (√2 - 1) • ⟪𝐪[lam, g, g', σ, y, w] (Fin.val k), z k⟫ •
-      𝐪[lam, g, g', σ, y, w] (Fin.val k) +
-    ∑ l ∈ range (Fin.val k),
-      ⟪zeroExt w l, 𝐪[lam, g, g', σ, y, w] (Fin.val k)⟫ • 𝐪[lam, g, g', σ, y, w] l
-
 /-- The side information read by the coordinates at the positions `e` of the coupled sample. -/
-local notation "𝐲[" e ", " ω "]" => fun i => Prod.fst (ω (e i))
+local notation "𝐲[" e ", " ω "]" => fun i => Prod.fst ((ω : _ → _ × (_ → ℝ)) (e i))
 
 /-- The noise vectors read by the coordinates at the positions `e` of the coupled sample. -/
-local notation "𝐳[" e ", " ω "]" => fun j => WithLp.toLp 2 fun i => Prod.snd (ω (e i)) j
+local notation "𝐳[" e ", " ω "]" =>
+  fun j => WithLp.toLp 2 fun i => Prod.snd ((ω : _ → _ × (_ → ℝ)) (e i)) j
 
 /-! ### Typical realisations -/
 
@@ -91,6 +82,7 @@ local notation "𝐏" => Measure.infinitePi fun p : J × ℕ => Measure.prod (ν
 
 local notation "ν̄" => ∑ j, c j • ν j
 
+omit [Fintype J] [DecidableEq J] in
 /-- The queries of the iteration have overlaps with the noises tending to zero. -/
 private theorem ae_tendsto_overlap (hσ : Measurable σ)
     (hg : ∀ n k, Measurable fun p : (Fin k → ℝ) × S => g n k p.2 p.1)
@@ -99,7 +91,9 @@ private theorem ae_tendsto_overlap (hσ : Measurable σ)
     (hN : Summable fun n => ((Fintype.card (ι n) : ℝ) ^ 2)⁻¹)
     {Z : ∀ n, (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n)) → Fin K → EuclideanSpace ℝ (ι n)}
     (hZm : ∀ n, Measurable (Z n))
-    (hZ : ∀ n y z, 𝐑[lamSeq n, g n, g' n, σ, y, z, Z n (y, z)])
+    (hZ : ∀ n y z (k : Fin K), let q := 𝐪[lamSeq n, g n, g' n, σ, y, Z n (y, z)]
+      q k ≠ 0 → Z n (y, z) k = z k - ∑ l ∈ range k, ⟪q l, z k⟫ • q l +
+        (√2 - 1) • ⟪q k, z k⟫ • q k + ∑ l ∈ range k, ⟪zeroExt (Z n (y, z)) l, q k⟫ • q l)
     (j : Fin K) {l : ℕ} (hl : l ≤ (j : ℕ)) :
     ∀ᵐ ω ∂𝐏, Tendsto (fun n => ⟪𝐪[lamSeq n, g n, g' n, σ, 𝐲[e n, ω],
           Z n (𝐲[e n, ω], 𝐳[e n, ω])] l, 𝐳[e n, ω] j⟫ / √(Fintype.card (ι n)))
@@ -109,11 +103,13 @@ private theorem ae_tendsto_overlap (hσ : Measurable σ)
   have hFm (n) : Measurable (F n) := by
     have hm (k : ℕ) (i : ι n) : Measurable fun q : ((ι n → S) ×
         (Fin K → EuclideanSpace ℝ (ι n))) × (Fin k → ℝ) => (q.2, q.1.1 i) := by fun_prop
-    exact measurable_ampQuery (lam := lamSeq n) (F := fun p k i => g n k (p.1 i))
-      (F' := fun p k i => g' n k (p.1 i)) (x := fun p => 𝐯[σ, p.1]) (w := Z n)
+    have hx : Measurable fun p : (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n)) =>
+        𝐯[σ, p.1] := (PiLp.continuous_toLp 2 _).measurable.comp (by fun_prop)
+    exact measurable_ampQuery (lam := lamSeq n)
+      (P := (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n)))
+      (F := fun p k i => g n k (p.1 i)) (F' := fun p k i => g' n k (p.1 i))
       (fun k i => (hg n k).comp (hm k i))
-      (fun k i => Measurable.of_eval fun a => (hg' n k a).comp (hm k i))
-      ((PiLp.continuous_toLp 2 _).measurable.comp (by fun_prop)) (hZm n) l
+      (fun k i => Measurable.of_eval fun a => (hg' n k a).comp (hm k i)) hx (hZm n) l
   set X := fun (n : ℕ) (p : (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n))) =>
     ⟪F n p, p.2 j⟫ / √(Fintype.card (ι n)) with hX
   have hXm (n) : Measurable (X n) :=
@@ -150,7 +146,6 @@ private theorem ae_tendsto_overlap (hσ : Measurable σ)
   rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
   gcongr
   refine lintegral_inner_pow_four_pi_stdGaussian_le j hFy (hcausal n y) fun z => ?_
-  simp only [hF, ampQuery_def]
   exact norm_gramSchmidtNormed_le _
 
 /-- The functions of the history whose averages are needed in the induction are measurable,
@@ -260,7 +255,9 @@ private theorem ae_tendsto_history_average [Nonempty J] (hσ : Measurable σ)
     (hp : IsAmpMemParameters lam lamSeq f f' g g' B L M)
     {Z : ∀ n, (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n)) → Fin K → EuclideanSpace ℝ (ι n)}
     (hZm : ∀ n, Measurable (Z n))
-    (hZ : ∀ n y z, 𝐑[lamSeq n, g n, g' n, σ, y, z, Z n (y, z)])
+    (hZ : ∀ n y z (k : Fin K), let q := 𝐪[lamSeq n, g n, g' n, σ, y, Z n (y, z)]
+      q k ≠ 0 → Z n (y, z) k = z k - ∑ l ∈ range k, ⟪q l, z k⟫ • q l +
+        (√2 - 1) • ⟪q k, z k⟫ • q k + ∑ l ∈ range k, ⟪zeroExt (Z n (y, z)) l, q k⟫ • q l)
     {ψ : (Fin K → ℝ) × S → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0}
     (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v)) :
     ∀ᵐ ω ∂𝐏, Tendsto (fun n : ℕ => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i : ι n,
@@ -302,7 +299,8 @@ private theorem ae_tendsto_history_average [Nonempty J] (hσ : Measurable σ)
         zeroExt_apply (Z n (𝐲[e n, ω], 𝐳[e n, ω])) j
       rw [hz]
       exact hZ n 𝐲[e n, ω] 𝐳[e n, ω] j h0
-  have hcl := isAmpClose_of_isAmpTypical ht hσ hR' hfm hf'm hB (hl.hasFDerivAt 0)
+  have hcl := isAmpClose_of_isAmpTypical ht hσ hR' hfm
+    (fun k => Measurable.of_eval (hf'm k)) hB (hl.hasFDerivAt 0)
     (hl.abs_deriv_le 0) (hl.lipschitzWith_deriv 0) K le_rfl
   have h := tendsto_average_of_isAmpClose (P := P) hσ hfm hB hp.abs_le le_rfl hcl
     (a := fun _ => 1) measurable_const (A := 1) (ae_of_all _ fun _ => by simp)
@@ -431,8 +429,9 @@ private theorem tendsto_measureReal_ampMemField_of_summable (hσ : Measurable σ
       (fun k i => (hF' n k i).comp (measurable_fst.fst.prodMk measurable_snd))
       (x := fun p => 𝐯[σ, p.1]) (w := Z n) ((hx n).comp measurable_fst) (hZm n) k
     refine (Finset.measurable_sum _ fun i _ => hψm.comp ?_).const_mul _
-    exact (Measurable.of_eval fun a => (PiLp.continuous_apply 2 _ i).measurable.comp
-      (hans (a + 1))).prodMk (by fun_prop)
+    exact (Measurable.of_eval fun a : Fin K => (PiLp.continuous_apply 2 _ i).measurable.comp
+      (hans (a + 1))).prodMk
+      (by fun_prop : Measurable fun p : (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n)) => p.1 i)
   have hsample (n) := measurePreserving_blockSample (ν := ν) (K := K) (e n) (he n) (b n) (heb n)
   have hXae : ∀ᵐ ω ∂P, Tendsto (fun n => Y n (𝐲[e n, ω], 𝐳[e n, ω])) atTop (𝓝 E) :=
     ae_tendsto_history_average hσ hR hcard hfib he heb hc hN hp hZm hZ hψm hψC hψL
@@ -568,7 +567,7 @@ theorem tendsto_measureReal_ampField_goeAction_joint (hσ : Measurable σ)
   have hE := integral_prod_ampMemCov_ampLast (ν := ν̄) (lam := lam) (g := f) (n := K) hσ hfm hB
     (fun a => ⟨τ a, hτ a⟩) hψm
   refine h.congr fun n => congrArg _ (Set.ext fun p => ?_)
-  rw [Set.mem_setOf_eq, Set.mem_setOf_eq, ← hE]
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← hE]
   refine iff_of_eq (congrArg (fun y => ε ≤ |(Fintype.card (ι n) : ℝ)⁻¹ * y - _|)
     (sum_congr rfl fun i _ => congrArg ψ (Prod.ext (funext fun a => ?_) rfl)))
   exact cons_ampField (lam := lamSeq n) (f := fun k i => g n k (p.1 i))
@@ -600,7 +599,9 @@ theorem tendsto_measureReal_ampField_goeAction (hσ : Measurable σ)
       ((hψL v).dist_le_mul _ _).trans
         (mul_le_mul_of_nonneg_left (dist_le_pi_dist t t' ()) Lψ.coe_nonneg)) hε
   have := isProbabilityMeasure_mixture (ν := ν) hcard hc
-  have hfm (k) : Measurable fun p : ℝ × S => f k p.2 p.1 := hp.limit.measurable 0 k
+  have hfm (k) : Measurable fun p : ℝ × S => f k p.2 p.1 :=
+    measurable_of_tendsto_metrizable (fun n => hp.measurable n k)
+      (tendsto_pi_nhds.2 fun p => (hp.denoiser_tendsto k).tendsto_at p)
   set τ := (ampStateEvolution (ν̄) σ lam f k).2 with hτ
   have hS : (Matrix.of fun _ _ : Unit => ampCovariance (ν̄) σ lam f k k) =
       Matrix.of fun _ _ : Unit => τ ^ 2 := by
