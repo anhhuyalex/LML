@@ -39,26 +39,27 @@ namespace ProbabilityTheory
 
 section Average
 
-variable {K : ℕ} {S : Type*} [MeasurableSpace S] {μ : Measure S} [IsProbabilityMeasure μ]
+variable {J : Type*} [Fintype J] {S : Type*} [MeasurableSpace S] {μ : Measure S}
+  [IsProbabilityMeasure μ]
   {σ : S → ℝ}
 
-local notation "γK" => Measure.pi fun _ : Fin K => gaussianReal 0 1
+local notation "γK" => Measure.pi fun _ : J => gaussianReal 0 1
 
 /-- A coordinate of the noise is square integrable. -/
-theorem memLp_snd_apply_prod_pi_gaussianReal (j : Fin K) :
-    MemLp (fun x : S × (Fin K → ℝ) => x.2 j) 2 (μ.prod γK) :=
+theorem memLp_snd_apply_prod_pi_gaussianReal (j : J) :
+    MemLp (fun x : S × (J → ℝ) => x.2 j) 2 (μ.prod γK) :=
   (memLp_id_gaussianReal' 2 (by simp)).comp_measurePreserving
-    ((measurePreserving_eval (fun _ : Fin K => gaussianReal 0 1) j).comp measurePreserving_snd)
+    ((measurePreserving_eval (fun _ : J => gaussianReal 0 1) j).comp measurePreserving_snd)
 
 omit [IsProbabilityMeasure μ] in
 /-- A linear form of independent standard Gaussians is a multiple of one standard Gaussian,
 jointly with the signal. -/
-theorem map_prod_pi_gaussianReal_sum_mul (r : Fin K → ℝ) :
+theorem map_prod_pi_gaussianReal_sum_mul (r : J → ℝ) :
     (μ.prod γK).map (fun x => (x.1, ∑ j, r j * x.2 j)) =
       (μ.prod (gaussianReal 0 1)).map fun p => (p.1, √(∑ j, r j ^ 2) * p.2) := by
   have h : Measure.map (fun g => ∑ j, r j * g j) γK =
       (gaussianReal 0 1).map fun z => √(∑ j, r j ^ 2) * z := by
-    have h1 := map_inner_stdGaussian_eq_map_mul (WithLp.toLp 2 r : EuclideanSpace ℝ (Fin K))
+    have h1 := map_inner_stdGaussian_eq_map_mul (WithLp.toLp 2 r : EuclideanSpace ℝ (J))
     rw [← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop),
       EuclideanSpace.norm_eq] at h1
     simp only [Real.norm_eq_abs, sq_abs] at h1
@@ -67,7 +68,7 @@ theorem map_prod_pi_gaussianReal_sum_mul (r : Fin K → ℝ) :
   have h2 : (μ.prod γK).map (fun x => (x.1, ∑ j, r j * x.2 j)) =
       (μ.map id).prod (Measure.map (fun g => ∑ j, r j * g j) γK) :=
     (Measure.map_prod_map μ γK measurable_id
-      (show Measurable fun g : Fin K → ℝ => ∑ j, r j * g j by fun_prop)).symm
+      (show Measurable fun g : J → ℝ => ∑ j, r j * g j by fun_prop)).symm
   have h3 : (μ.prod (gaussianReal 0 1)).map (fun p => (p.1, √(∑ j, r j ^ 2) * p.2)) =
       (μ.map id).prod ((gaussianReal 0 1).map fun z => √(∑ j, r j ^ 2) * z) :=
     (Measure.map_prod_map μ (gaussianReal 0 1) measurable_id
@@ -77,11 +78,11 @@ theorem map_prod_pi_gaussianReal_sum_mul (r : Fin K → ℝ) :
 omit [IsProbabilityMeasure μ] in
 /-- Averages of a function of the signal and of a linear form of the noises only depend on the
 norm of the coefficients. -/
-theorem integral_prod_pi_gaussianReal_comp_sum_mul (r : Fin K → ℝ) {F : S × ℝ → ℝ} (hF :
+theorem integral_prod_pi_gaussianReal_comp_sum_mul (r : J → ℝ) {F : S × ℝ → ℝ} (hF :
     Measurable F) :
     ∫ x, F (x.1, ∑ j, r j * x.2 j) ∂μ.prod γK =
       ∫ p, F (p.1, √(∑ j, r j ^ 2) * p.2) ∂μ.prod (gaussianReal 0 1) := by
-  rw [← integral_map (φ := fun x : S × (Fin K → ℝ) => (x.1, ∑ j, r j * x.2 j))
+  rw [← integral_map (φ := fun x : S × (J → ℝ) => (x.1, ∑ j, r j * x.2 j))
       (f := F) (by fun_prop) hF.aestronglyMeasurable, map_prod_pi_gaussianReal_sum_mul,
     integral_map (by fun_prop) hF.aestronglyMeasurable]
 
@@ -149,22 +150,22 @@ theorem integral_pi_gaussianReal_mul_comp_add_sum_mul {κ ι : Type*} [Fintype �
 
 /-- Gaussian integration by parts in one of the noises, for a function of several linear forms of
 the noises: the derivative in each form is weighted by the coefficient of that noise in it. -/
-theorem integral_prod_pi_gaussianReal_mul_comp_sum_mul {k : ℕ} [SFinite μ]
-    (θ : Fin k → Fin K → ℝ) (j : Fin K) {Ψ : (Fin k → ℝ) × S → ℝ}
-    {Ψ' : (Fin k → ℝ) × S → Fin k → ℝ} (hΨm : Measurable Ψ) (hΨ'm : Measurable Ψ')
-    (hσ : Measurable σ) (c : Fin k → ℝ) {C D : ℝ}
+theorem integral_prod_pi_gaussianReal_mul_comp_sum_mul {Q : Type*} [Fintype Q] [SFinite μ]
+    (θ : Q → J → ℝ) (j : J) {Ψ : (Q → ℝ) × S → ℝ}
+    {Ψ' : (Q → ℝ) × S → Q → ℝ} (hΨm : Measurable Ψ) (hΨ'm : Measurable Ψ')
+    (hσ : Measurable σ) (c : Q → ℝ) {C D : ℝ}
     (hΨ : ∀ t v, HasFDerivAt (fun t => Ψ (t, v))
-      (∑ a, Ψ' (t, v) a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) t)
+      (∑ a, Ψ' (t, v) a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Q => ℝ) a) t)
     (hC : ∀ p, |Ψ p| ≤ C) (hD : ∀ p a, |Ψ' p a| ≤ D) :
     ∫ x, x.2 j * Ψ (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1) ∂μ.prod γK =
       ∑ a, θ a j * ∫ x, Ψ' (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1) a ∂μ.prod γK := by
-  have harg : Measurable fun x : S × (Fin K → ℝ) =>
+  have harg : Measurable fun x : S × (J → ℝ) =>
       (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1) := by fun_prop
-  have hint : Integrable (fun x : S × (Fin K → ℝ) =>
+  have hint : Integrable (fun x : S × (J → ℝ) =>
       x.2 j * Ψ (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1)) (μ.prod γK) :=
     ((memLp_snd_apply_prod_pi_gaussianReal j).integrable one_le_two).mul_bdd (c := C)
       (hΨm.comp harg).aestronglyMeasurable (ae_of_all _ fun x => hC _)
-  have hint' (a : Fin k) : Integrable (fun x : S × (Fin K → ℝ) =>
+  have hint' (a : Q) : Integrable (fun x : S × (J → ℝ) =>
       Ψ' (fun a => c a * σ x.1 + ∑ i, θ a i * x.2 i, x.1) a) (μ.prod γK) :=
     Integrable.of_bound ((measurable_pi_apply a).comp (hΨ'm.comp harg)).aestronglyMeasurable D
       (ae_of_all _ fun x => hD _ a)
@@ -182,23 +183,23 @@ theorem integral_prod_pi_gaussianReal_mul_comp_sum_mul {k : ℕ} [SFinite μ]
 /-- **The uniform law of large numbers along the iteration**: almost surely, weighted empirical
 averages of a Lipschitz function of finitely many linear forms of the noises are close to their
 expectations, along every bounded sequence of coefficients. -/
-theorem ae_tendsto_average_comp_sum_mul {ι : Type*} [Fintype ι] {wt : S × (Fin K → ℝ) → ℝ}
+theorem ae_tendsto_average_comp_sum_mul {ι : Type*} [Fintype ι] {wt : S × (J → ℝ) → ℝ}
     (hwtm : Measurable wt) (hwt : MemLp wt 2 (μ.prod γK)) {Ψ : (ι → ℝ) × S → ℝ}
     (hΨm : Measurable Ψ) (hσ : Measurable σ) {C : ℝ} {L : ℝ≥0} (hC : ∀ p, |Ψ p| ≤ C)
     (hL : ∀ v, LipschitzWith L fun t => Ψ (t, v)) (c : ι → ℝ) (R : ℝ) :
-    ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => μ.prod γK, ∀ r : ℕ → ι → Fin K → ℝ,
+    ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => μ.prod γK, ∀ r : ℕ → ι → J → ℝ,
       (∀ n, r n ∈ Metric.closedBall 0 R) →
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * (∑ i ∈ range n,
             wt (ω i) * Ψ (fun a => c a * σ (ω i).1 + ∑ j, r n a j * (ω i).2 j, (ω i).1)) -
           ∫ x, wt x * Ψ (fun a => c a * σ x.1 + ∑ j, r n a j * x.2 j, x.1) ∂μ.prod γK)
         atTop (𝓝 0) := by
   set ρ := μ.prod γK
-  set F := fun (r : ι → Fin K → ℝ) (x : S × (Fin K → ℝ)) =>
+  set F := fun (r : ι → J → ℝ) (x : S × (J → ℝ)) =>
     wt x * Ψ (fun a => c a * σ x.1 + ∑ j, r a j * x.2 j, x.1) with hF
   have hFm (r) : Measurable (F r) := hwtm.mul (hΨm.comp (by fun_prop))
-  set e := fun x : S × (Fin K → ℝ) => |wt x| * ((L : ℝ) * ∑ j, |x.2 j|)
+  set e := fun x : S × (J → ℝ) => |wt x| * ((L : ℝ) * ∑ j, |x.2 j|)
   have he : Measurable e := by fun_prop
-  have hLip (x) (r r' : ι → Fin K → ℝ) : ‖F r x - F r' x‖ ≤ e x * dist r r' := by
+  have hLip (x) (r r' : ι → J → ℝ) : ‖F r x - F r' x‖ ≤ e x * dist r r' := by
     simp only [hF, e, ← mul_sub, norm_mul, Real.norm_eq_abs (wt x), mul_assoc]
     refine mul_le_mul_of_nonneg_left (((hL x.1).dist_le_mul _ _).trans ?_) (abs_nonneg _)
     refine mul_le_mul_of_nonneg_left ((dist_pi_le_iff (by positivity)).2 fun a => ?_)
@@ -210,17 +211,17 @@ theorem ae_tendsto_average_comp_sum_mul {ι : Type*} [Fintype ι] {wt : S × (Fi
     rw [← Real.dist_eq]
     exact (dist_le_pi_dist (r a) (r' a) j).trans (dist_le_pi_dist r r' a)
   have hei : Integrable e ρ := by
-    have h1 : MemLp (fun x : S × (Fin K → ℝ) => (L : ℝ) * ∑ j, |x.2 j|) 2 ρ :=
+    have h1 : MemLp (fun x : S × (J → ℝ) => (L : ℝ) * ∑ j, |x.2 j|) 2 ρ :=
       (memLp_finsetSum _ fun j _ => (memLp_snd_apply_prod_pi_gaussianReal j).abs).const_mul _
     exact hwt.abs.integrable_mul h1
   have hFi (r) : Integrable (F r) ρ :=
     (hwt.integrable one_le_two).mul_bdd (c := C) (hΨm.comp (by fun_prop)).aestronglyMeasurable
       (ae_of_all _ fun x => hC _)
-  have heval (i : ℕ) : MeasurePreserving (fun ω : ℕ → S × (Fin K → ℝ) => ω i)
+  have heval (i : ℕ) : MeasurePreserving (fun ω : ℕ → S × (J → ℝ) => ω i)
       (Measure.infinitePi fun _ : ℕ => ρ) ρ := measurePreserving_eval_infinitePi _ i
-  have hind : iIndepFun (fun (i : ℕ) (ω : ℕ → S × (Fin K → ℝ)) => ω i)
+  have hind : iIndepFun (fun (i : ℕ) (ω : ℕ → S × (J → ℝ)) => ω i)
       (Measure.infinitePi fun _ : ℕ => ρ) := iIndepFun_infinitePi fun _ => measurable_id
-  have hcomp {G : S × (Fin K → ℝ) → ℝ} (hG : Integrable G ρ) :
+  have hcomp {G : S × (J → ℝ) → ℝ} (hG : Integrable G ρ) :
       Integrable (fun ω => G (ω 0)) (Measure.infinitePi fun _ : ℕ => ρ) :=
     (heval 0).integrable_comp_of_integrable hG
   have h := ae_forall_isCompact_tendsto_inv_smul_sum_sub (P := Measure.infinitePi fun _ : ℕ => ρ)

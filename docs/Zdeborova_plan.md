@@ -3644,10 +3644,13 @@ Done:
   rectangular embedding is Mathlib's `Sum.isRight`.
 
 To do:
-- G2: `integral_prod_pi_gaussianReal_mul_comp_sum_mul` and the other averaging lemmas of
-  `AMPAverages.lean` are stated for `Fin k`, `Fin K`; allow any finite index types.
-- G3: `lipschitzWith_of_abs_partial_le` for values in a normed space.
-- G4: the stability of averages for a sequence of probability measures in place of the counting
-  averages over finite types (no caller yet).
-- D8: `sum_inner_gramSchmidtNormed_smul` and `sum_smul_eq_sum_gramSchmidtNormed` are
-  model-independent; move them to `ForMathlib/Analysis/InnerProductSpace/`.
+Nothing open. Done later the same day:
+- G2: the averaging lemmas of `AMPAverages.lean` allow any finite index types.
+- D8: the Gram-Schmidt facts are in
+  `ForMathlib/Analysis/InnerProductSpace/GramSchmidtExpansion.lean`, for any `RCLike` scalar field
+  and well-ordered index type, with the general expansion `sum_inner_smul_eq_of_mem_span`.
+
+Kept:
+- G3: `lipschitzWith_of_abs_partial_le` stays real-valued; no caller has vector values.
+- G4: the stability of averages stays for counting averages over finite types; no caller averages
+  against other measures.
