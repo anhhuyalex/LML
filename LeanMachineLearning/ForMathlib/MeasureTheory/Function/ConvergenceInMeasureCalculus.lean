@@ -24,7 +24,8 @@ be countably generated):
 * `tendstoInMeasure_trans`, `tendstoInMeasure_pi`, `tendstoInMeasure_sum_mul`,
   `tendstoInMeasure_mul`: two-stage approximation, finite families, sums of products;
 * `tendsto_measure_le_edist_comp_of_continuousWithinAt`, `tendsto_measure_le_edist_prodMk`,
-  `forall_tendsto_measureReal_le_dist_iff`: continuous mapping and pairs for convergence to a
+  `tendsto_measure_le_edist_const`, `forall_tendsto_measureReal_le_dist_iff`: continuous mapping,
+  pairs and deterministic sequences for convergence to a
   constant when the space changes with the index;
 * `tendstoInMeasure_matrix_inv`: inversion of convergent matrices over any finite index type;
 * `tendsto_integral_of_tendstoInMeasure_of_bounded`: bounded convergence for convergence in measure;
@@ -104,18 +105,6 @@ theorem tendstoInMeasure_zero_of_sq_le {f g : ι → Ω → ℝ}
   have h1 : ε ^ 2 ≤ |f n ω| ^ 2 := pow_le_pow_left₀ hε.le hω 2
   rw [sq_abs] at h1
   exact h1.trans ((hfg n ω).trans (le_abs_self _))
-
-/-- A deterministic real sequence converging to `a` converges in measure to `a`. -/
-theorem tendstoInMeasure_of_tendsto {c : ι → E} {a : E} (h : Tendsto c l (nhds a)) :
-    TendstoInMeasure μ (fun n (_ : Ω) => c n) l (fun _ => a) := by
-  rw [tendstoInMeasure_iff_dist]
-  intro ε hε
-  have hev : ∀ᶠ n in l, dist (c n) a < ε := (Metric.tendsto_nhds.1 h) ε hε
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [hev] with n hn
-  have : {ω : Ω | ε ≤ dist (c n) a} = ∅ := by
-    ext ω; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_le]; exact hn
-  rw [this, measure_empty]
 
 /-- **Domination of the square on a good event.** If `(f n ω)² ≤ g n ω` whenever `ω ∈ good n`,
 `g n → 0` in measure and `μ (good n)ᶜ → 0`, then `f n → 0` in measure. -/
@@ -266,6 +255,14 @@ theorem tendsto_measure_le_edist_comp_of_continuousWithinAt [PseudoEMetricSpace 
   by_contra hlt
   exact absurd (hδg (hs j a) (not_le.1 hlt)) (not_lt.mpr ha)
 
+/-- A deterministic sequence converging to `y` converges to `y` on varying spaces. -/
+theorem tendsto_measure_le_edist_const [PseudoEMetricSpace E] {c : J → E} {y : E}
+    (h : Tendsto c l (nhds y)) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun j => μ j {_a | ε ≤ edist (c j) y}) l (nhds 0) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [(EMetric.tendsto_nhds.1 h) ε hε] with j hj
+  simp [not_le.2 hj]
+
 /-- Two convergences to constants on varying spaces give convergence of the pair. -/
 theorem tendsto_measure_le_edist_prodMk [PseudoEMetricSpace E] [PseudoEMetricSpace F]
     {X : ∀ j, α j → E} {Y : ∀ j, α j → F} {x : E} {y : F}
@@ -304,6 +301,12 @@ theorem forall_tendsto_measureReal_le_dist_iff [PseudoMetricSpace E] [∀ j, IsF
   · simpa only [hreal, hset _ hε] using h (ENNReal.ofReal ε) (ENNReal.ofReal_pos.2 hε)
 
 end varying
+
+/-- A deterministic sequence converging to `a` converges in measure to `a`. -/
+theorem tendstoInMeasure_of_tendsto {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {l : Filter ι} [PseudoEMetricSpace E] {c : ι → E} {a : E} (h : Tendsto c l (nhds a)) :
+    TendstoInMeasure μ (fun i (_ : Ω) => c i) l (fun _ => a) :=
+  fun _ hε => tendsto_measure_le_edist_const h hε
 
 section general
 

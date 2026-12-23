@@ -3317,10 +3317,13 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
   (`repo:anhhuyalex/LML`, `mathlib`, revision `39fb66e4`): Price/Mehler derivative; Gaussian
   smoothing semigroup; only the Lipschitz estimate `abs_integral_comp_mul_comp_sub_le_of_variance_eq`
   and a `logMeanExp` semigroup existed, both kept.
-- P (12.56)--(12.62): `b_t = beta (1 - q_t)`; AT form of the criterion (the source omits `beta^2`).
+- Covered (12.56)--(12.62): the recursion is state evolution with `f = tanh`; the AT criterion is
+  `lipschitzOnWith_one_gaussianCovMap_iff` (remark: the source omits `beta^2`).
 - O (12.63)--(12.65): 1RSB state evolution, cited.
-- P (12.66)--(12.76): change of variables for the spike; (12.83)--(12.84) Gaussian denoiser.
-- P (12.87)--(12.96): symmetric embedding of the Wishart/rectangular recursions (12.130)--(12.134).
+- Covered (blueprint `rem:inference-zk:amp-covered`) (12.66)--(12.80): `ampField` is already the
+  spiked iteration; (12.83)--(12.84): `ampBayesDenoiser`; (12.171)--(12.172): definitions.
+- Not formalized (12.87)--(12.100) (blueprint `rem:inference-zk:amp-rectangular`): needs item G1
+  below, coordinate-dependent denoisers, and block-wise signal laws.
 - Done (23 December) (12.107)--(12.109): `tendsto_measureReal_ampField_matrix_sq_error`
   (`AMPBayes.lean`), the matrix error tends to `rho^2 - q^2` in probability; (12.108) omits the
   square and a sum. New on the way: convergence to a constant on spaces that change with the index
@@ -3353,7 +3356,6 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
   along any shrinkage tending to `min alpha 1`. Octo (`repo:anhhuyalex/LML`, revision `a9ec7771`):
   the double descent files have the same curve for finite designs, not the state evolution fixed
   point; nothing to merge.
-- R/P Section 12.8: (12.171)--(12.172).
 
 ### Chapter 13, planted colouring (lines 6613--6807)
 - Done (Section 13.2.3): the recursion is the coverage probability of independent samples,
@@ -3363,12 +3365,13 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
 - Not formalized: the broadcast tree process, contiguity, clustering, `c_r = q log q (1 + o(1))`.
 
 ### Chapter 14 (lines 6809--7016)
-- P (14.2): Legendre relations for `Psi(m) = sup (Sigma + m Phi)`; (14.3).
+- Covered (14.2): `Psi'(m) = Phi` is `hasDerivAt_sSup_image_add_mul` and
+  `HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul` (as for (15.49)); `Sigma'(Phi) = -m` is Fermat's
+  condition at an interior maximum. (14.3) is a definition.
 - Done, survey propagation messages: colour messages are `measureReal_pi_forall_exists_mem` with a
   forbidden set; the joker message is `measureReal_pi_two_le_card_missed`. **Erratum:** the notes'
   `n_*` omits the factor `|V| - 1`.
-- Not formalized: that SP counts clusters, the colourability conjecture. (14.2) is the envelope
-  theorem.
+- Not formalized: that SP counts clusters, the colourability conjecture.
 - Exercise 14.1(b) done (23 December): `RandomSubcube.tendsto_measureReal_exists_mem` and
   `_forall_notMem`, for any symbol law. The sampling step is `MeasureTheory.tendsto_measureReal_pi_*`
   (`PiHitting.lean`), which the maximum of Gaussians now uses too. Exercise 14.1(c) is done: `RandomSubcube.tendsto_measureReal_log_cluster_count`,
@@ -3485,8 +3488,10 @@ Kept, and why:
 - Covered (blueprint `rem:inference-zk:regression`): Section 18.1 = Section 12.7; the `alpha > 1`
   least squares limit follows from `integral_trace_inv_gram_gaussianMatrix`; (18.32)--(18.33) is
   the Schur complement decomposition in Mathlib.
-- Not formalized: message passing for correlated covariates (18.26)--(18.31); the minimum-norm
-  solution for `alpha < 1` is still to be checked against the double descent files.
+- Done (23 December): minimum-norm risk for `alpha < 1`, `DoubleDescent/MinimumNormRisk.lean`
+  (`tendsto_measure_minNormRisk_deviation`); it agrees with the ridgeless state evolution value.
+  Reuses the design limits of the random-feature regimes with feature matrix `1`.
+- Not formalized: message passing for correlated covariates (18.26)--(18.31).
 
 Source errors checked by hand (details in the runner prompt): Chapter 14 `n_*`; (16.58), (16.67); (11.26); the missing `beta^2` in (12.62);
 (12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).

@@ -546,7 +546,45 @@ Theorem~\ref{thm:inference-zk:amp-state-evolution}. The identity $(AA)_{ii}\to1$
 (12.3)--(12.5) is the law of large numbers for the squares of a row. That the posterior mean
 minimises the mean squared error, (12.81)--(12.82), is
 \texttt{ProbabilityTheory.integral\_norm\_sub\_sq\_condExp\_le}, and the Nishimori identity
-(12.85) is Theorem~\ref{thm:inference-zk:nishimori}. None of these is restated.
+(12.85) is Theorem~\ref{thm:inference-zk:nishimori}. The change of variables for the spiked
+recursion, (12.66)--(12.76), is built into
+Theorem~\ref{thm:inference-zk:amp-state-evolution}, whose iteration is already spiked, and
+(12.79)--(12.80) is its case $f_t=\tanh$. The Gaussian denoiser (12.83)--(12.84) is the posterior
+mean used in Theorem~\ref{thm:inference-zk:amp-bayes}. The G-AMP denoisers (12.171)--(12.172)
+are definitions. None of these is restated.
+\end{remark}
+
+\begin{remark}[The rectangular recursion, (12.87)--(12.100), is not formalized]
+\label{rem:inference-zk:amp-rectangular}
+The notes embed the recursion for $W=\sqrt{\lambda/n}\,u_*v_*^T+\xi$ into the symmetric one of
+size $n+m$ and read off (12.97)--(12.100). The embedding needs a denoiser that depends on the
+block of the coordinate, and signals whose law is that of $u_*$ on the first $n$ coordinates and
+of $v_*$ on the last $m$. Theorem~\ref{thm:inference-zk:amp-state-evolution} has one denoiser for
+all coordinates and identically distributed signals, so it does not apply. It would first have to
+be generalized to coordinate-dependent denoisers with block-wise laws of large numbers, which
+changes every statement in its proof. Until then (12.97)--(12.100) rest on the notes' argument.
+\end{remark}
+
+\begin{theorem}[Risk of the minimum-norm interpolator, Section~18.1]
+\label{thm:inference-zk:min-norm-risk}
+  \lean{LinearRegression.DoubleDescent.conditionalRisk_one_of_lt,
+        LinearRegression.DoubleDescent.tendsto_measure_minNormRisk_deviation}
+  \leanok
+\zksource{Chapter 18, Section~18.1; Chapter 12, (12.163)}
+Let $X$ be an $m\times d$ standard Gaussian design with $m<d$, $m\to\infty$, $d/m\to\gamma>1$, and
+$\|\theta\|^2\to r$. With noise variance $\sigma^2$, the risk of the minimum-norm interpolator
+converges in probability to $(1-\gamma^{-1})\,r+\sigma^2(\gamma-1)^{-1}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The risk is $\|(1-P_X)\theta\|^2+\sigma^2\operatorname{Tr}(XX^T)^{-1}$, with $P_X$ the projector
+onto the row space. The first term concentrates at $(1-m/d)\|\theta\|^2$ and the second at
+$(\gamma-1)^{-1}$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, minimum norm]\label{rem:inference-zk:min-norm-risk}
+With $\alpha=m/d$, $r=1$ and $\sigma^2=\Delta$ this is $E=1-\alpha+\alpha\Delta/(1-\alpha)$, the
+value given by the state evolution in Remark~\ref{rem:inference-zk:ridge}.
 \end{remark}
 
 \section{Chapter 13: Planted colouring}
