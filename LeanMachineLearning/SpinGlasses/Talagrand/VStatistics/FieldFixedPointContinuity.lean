@@ -84,9 +84,7 @@ theorem abs_integral_integral_tilted_comp_sub_le [IsProbabilityMeasure μ]
       (hψm.comp hθ) (hφm.comp hθ)).aestronglyMeasurable M
       (ae_of_all _ fun z => ?_)
     rw [Real.norm_eq_abs]
-    refine abs_integral_tilted_le ?_ fun ξ => hφM _
-    exact integrable_exp_of_ae_le (hψm.comp (hθ.comp measurable_prodMk_left)).aemeasurable
-      (ae_of_all _ fun ξ => (le_abs_self _).trans (hψC _))
+    exact abs_integral_tilted_le_of_forall_abs_le hM fun ξ => hφM _
   have hdm : Measurable fun p => min (L * dist (θ₁ p) (θ₂ p)) (2 * M) :=
     (measurable_const.mul (hθ₁.dist hθ₂)).min measurable_const
   have hcm : Measurable fun p => |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| :=
@@ -371,11 +369,8 @@ theorem tendsto_integral_sq_integral_tilted [IsFiniteMeasure μ] [IsProbabilityM
       ((γ' q).continuous.measurable.comp hq)).pow_const 2).aestronglyMeasurable
   · filter_upwards [hθ, hγ'B] with q hq hqB
     refine ae_of_all _ fun z => ?_
-    have h := abs_integral_tilted_le (μ := ν) (e := fun ξ => γ q (θ q (z, ξ)))
-      (Y := fun ξ => γ' q (θ q (z, ξ)))
-      (integrable_exp_of_ae_le (hmeas (γ q) hq z).aemeasurable
-        (C := ‖γ q‖) (ae_of_all _ fun ξ => (le_abs_self _).trans (hb _ _)))
-      (M := B) fun ξ => (hb _ _).trans hqB
+    have h := abs_integral_tilted_le_of_forall_abs_le (ν := ν) (e := fun ξ => γ q (θ q (z, ξ)))
+      (f := fun ξ => γ' q (θ q (z, ξ))) ((norm_nonneg _).trans hqB) fun ξ => (hb _ _).trans hqB
     rw [Real.norm_eq_abs, abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) h 2
   · exact (tendsto_integral_tilted_of_tendsto (ν := ν) (l := l)

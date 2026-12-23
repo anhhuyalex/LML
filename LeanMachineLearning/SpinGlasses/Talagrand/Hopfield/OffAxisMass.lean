@@ -16,11 +16,11 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ScaledMassBound
 Let `S` fix the pivot axis `e` and multiply the orthogonal complement by `s ∈ [0, 1]`. The
 localization theorems for the rows `S (η i)` control the image `S z` of a point `z` under the
 smoothed Gibbs measure. When `s` is small, `S z` can be near `m e` although `z` is far from the
-axis. Here the weight `-β N (1 - s²) (‖z‖² - ⟪e, z⟫²) / 2` of `sum_log_cosh_axisScaling_sub_eq` is
+axis. Here the weight `-β N (1 - s²) (‖z‖² - ⟪e, z⟫²) / 2` of `sum_log_cosh_scaledRows_sub_eq` is
 large, and the set has exponentially small mass. There is no such set for `s = 1`, the
 model of the book.
 
-* `SpinGlasses.exists_const_measureReal_axisScaling_offAxis_le`: fixed rows with a bound for the
+* `SpinGlasses.exists_const_measureReal_scaledRows_offAxis_le`: fixed rows with a bound for the
   operator norm of `∑ i, (η i ⊗ η i - id)`.
 * `SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_offAxis_le`: the expected mass for
   the sign patterns.
@@ -29,7 +29,7 @@ model of the book.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module
-open scoped RealInnerProductSpace
+open scoped InnerProductSpace RealInnerProductSpace
 
 universe u v w
 
@@ -60,25 +60,26 @@ private theorem sum_sq_inner_sub_le_of_near_axis {ι E : Type*} [Fintype ι] [No
     _ ≤ Fintype.card ι / 40 * (4 * (R * R) + 1 * R ^ 2) := by gcongr
     _ = _ := by ring
 
-/-- The pointwise bound for `exists_const_measureReal_axisScaling_offAxis_le`. -/
-private theorem sum_log_cosh_axisScaling_le_of_offAxis {ι E : Type*} [Fintype ι]
+/-- The pointwise bound for `exists_const_measureReal_scaledRows_offAxis_le`. -/
+private theorem sum_log_cosh_scaledRows_le_of_offAxis {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] (η : ι → E) {β h m ρ₀ s : ℝ} (hβ : 1 ≤ β)
     (hh : 0 ≤ h) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) {e : E} (he : ‖e‖ = 1)
     (hηe : ∀ i, ⟪η i, e⟫ = 1) (hρ₀ : 0 < ρ₀) (hρm : ρ₀ ≤ m) (hs : s ^ 2 ≤ 1 / 2)
     (hop : ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤
-      Fintype.card ι * ρ₀ / 40) {z : E} (hz1 : dist (axisScaling e s z) (m • e) ≤ ρ₀)
+      Fintype.card ι * ρ₀ / 40) {z : E} (hz1 : dist (orthogonalScaling[ℝ ∙ e, s] z) (m • e) ≤ ρ₀)
     (hz2 : ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) :
-    ∑ i, Real.log (Real.cosh (β * ⟪η i, axisScaling e s z⟫ + h)) -
-        β * Fintype.card ι / 2 * ‖axisScaling e s z‖ ^ 2 ≤
+    ∑ i, Real.log (Real.cosh (β * ⟪η i, orthogonalScaling[ℝ ∙ e, s] z⟫ + h)) -
+        β * Fintype.card ι / 2 * ‖orthogonalScaling[ℝ ∙ e, s] z‖ ^ 2 ≤
       Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) -
         β * (Fintype.card ι * ρ₀ ^ 2) / 16 -
-        β * Fintype.card ι * (1 - β * (1 - m ^ 2)) / 16 * ‖axisScaling e s z - m • e‖ ^ 2 +
+        β * Fintype.card ι * (1 - β * (1 - m ^ 2)) / 16 *
+          ‖orthogonalScaling[ℝ ∙ e, s] z - m • e‖ ^ 2 +
         β * Fintype.card ι * (1 / 2 - 1 / 16) * (1 - s ^ 2) * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) := by
   have hβ0 : 0 < β := by linarith
   have hm1 : m ≤ 1 := (hroot ▸ Real.tanh_lt_one _).le
   have ha1 : 1 - β * (1 - m ^ 2) ≤ 1 :=
     sub_le_self _ (mul_nonneg hβ0.le (sub_nonneg.2 (pow_le_one₀ hm.le hm1)))
-  set w : E := axisScaling e s z with hw
+  set w : E := orthogonalScaling[ℝ ∙ e, s] z with hw
   obtain ⟨R, hR⟩ : ∃ R, R = √(‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) := ⟨_, rfl⟩
   have hR2 : R ^ 2 = ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2 := hR ▸ Real.sq_sqrt ((sq_nonneg ρ₀).trans hz2)
   have hR0 : 0 ≤ R := hR ▸ Real.sqrt_nonneg _
@@ -93,7 +94,8 @@ private theorem sum_log_cosh_axisScaling_le_of_offAxis {ι E : Type*} [Fintype �
     rw [abs_le] at h1 ⊢
     constructor <;> linarith
   have hQ' := sum_sq_inner_sub_le_of_near_axis η he hηe hρ₀ (hρm.trans hm1) hρR hop hp (by
-    rw [hw, inner_axisScaling he, norm_sq_axisScaling he]
+    rw [hw, inner_smul_id_add_smul_starProjection_of_mem _ (Submodule.mem_span_singleton_self e),
+      norm_sq_smul_id_add_smul_starProjection_singleton he]
     nlinarith [sq_nonneg R])
   have h1 := sum_log_cosh_sub_le_of_root η hβ hh hm hroot w
   have hpen : 0 ≤ β / 512 * ∑ i, min 1 ((⟪η i, w⟫ ^ 2 - m ^ 2) ^ 2) :=
@@ -120,10 +122,10 @@ private theorem sum_log_cosh_axisScaling_le_of_offAxis {ι E : Type*} [Fintype �
 such that the following holds. Let `η` be rows with a unit vector `e` with `⟪η i, e⟫ = 1`, with the
 row-norm conditions of (4.71) and with `‖∑ i, (η i ⊗ η i - id)‖ ≤ N ρ₀ / 40`. Let `β ≥ 1`, `h ≥ 0`,
 `m = tanh (β m + h) > 0`, `0 < ρ₀ ≤ m`, `dim E ≤ N m⁴` and `dim E ≤ N ρ₀² / L`. If `0 ≤ s` and `s² ≤
-1 / 2`, the smoothed Gibbs measure for the rows `S (η i)`, `S = axisScaling e s`, gives to the
-points `z` with `S z` at distance at most `ρ₀` from `m e` and `z` at distance at least `ρ₀` from the
-axis a mass at most `(2 / m) exp (-N ρ₀² / 32)`. -/
-theorem exists_const_measureReal_axisScaling_offAxis_le :
+1 / 2`, the smoothed Gibbs measure for the rows `S (η i)`, `S = orthogonalScaling[ℝ ∙ e,
+s]`, gives to the points `z` with `S z` at distance at most `ρ₀` from `m
+e` and `z` at distance at least `ρ₀` from the axis a mass at most `(2 / m) exp (-N ρ₀² / 32)`. -/
+theorem exists_const_measureReal_scaledRows_offAxis_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 1 ≤ β → 0 < Fintype.card ι →
@@ -135,10 +137,10 @@ theorem exists_const_measureReal_axisScaling_offAxis_le :
         Fintype.card ι * ρ₀ / 40 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 / L → ∀ {s : ℝ}, 0 ≤ s → s ^ 2 ≤ 1 / 2 →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => axisScaling e s (η i)).real
-          {z | dist (axisScaling e s z) (m • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} ≤
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real
+          {z | dist (orthogonalScaling[ℝ ∙ e, s] z) (m • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} ≤
         2 / m * Real.exp (-(Fintype.card ι * ρ₀ ^ 2 / 32)) := by
-  obtain ⟨L, hL0, hL⟩ := exists_const_measureReal_axisScaling_smoothedGibbs_le.{u, v}
+  obtain ⟨L, hL0, hL⟩ := exists_const_measureReal_scaledRows_smoothedGibbs_le.{u, v}
   refine ⟨max 1 (256 * L), le_max_left _ _, ?_⟩
   intro ι E _ _ _ _ _ _ η β hβ hN h m ρ₀ hh hm hρ₀ hρm e he hηe hroot hrow2 hrow4 hop hα hload s
     hs0 hs
@@ -146,13 +148,13 @@ theorem exists_const_measureReal_axisScaling_offAxis_le :
   have hm1 : m ≤ 1 := (hroot ▸ Real.tanh_lt_one _).le
   have hs1 : s ≤ 1 := by nlinarith
   have hmeas : MeasurableSet
-      {z : E | dist (axisScaling e s z) (m • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} :=
-    ((isClosed_le (f := fun z : E => dist (axisScaling e s z) (m • e)) (by fun_prop)
+      {z : E | dist (orthogonalScaling[ℝ ∙ e, s] z) (m • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} :=
+    ((isClosed_le (f := fun z : E => dist (orthogonalScaling[ℝ ∙ e, s] z) (m • e)) (by fun_prop)
       continuous_const).inter (isClosed_le (g := fun z : E => ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2)
         continuous_const (by fun_prop))).measurableSet
   have hmain := hL η hβ0 hN hh hm he hηe hroot hrow2 hrow4 hα hs0 hs1 (c := m • e) (D := 16)
     (X := β * (Fintype.card ι * ρ₀ ^ 2) / 16) hmeas (by norm_num) fun z hz =>
-      sum_log_cosh_axisScaling_le_of_offAxis η hβ hh hm hroot he hηe hρ₀ hρm hs hop hz.1 hz.2
+      sum_log_cosh_scaledRows_le_of_offAxis η hβ hh hm hroot he hηe hρ₀ hρm hs hop hz.1 hz.2
   refine hmain.trans ?_
   rw [mul_assoc]
   refine mul_le_mul (sqrt_sq_add_div_le hs0 hs1 hm hm1
@@ -187,12 +189,11 @@ theorem exists_const_integral_measureReal_smoothedGibbs_offAxis_le :
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ^ 2 ≤ 1 / 2 →
       ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {z | dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
-              (m • EuclideanSpace.single k₀ (1 : ℝ)) ≤ ρ₀ ∧
+          {z | dist (patternScaling[k₀, s] z) (m • EuclideanSpace.single k₀ (1 : ℝ)) ≤ ρ₀ ∧
             ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪EuclideanSpace.single k₀ (1 : ℝ), z⟫ ^ 2} ∂P ≤
         4 * Real.exp (-(6 * (Fintype.card ι * (ρ₀ / 51200) ^ 2))) +
           2 / m * Real.exp (-(Fintype.card ι * ρ₀ ^ 2 / 32)) := by
-  obtain ⟨L, hL1, hL⟩ := exists_const_measureReal_axisScaling_offAxis_le.{u, v}
+  obtain ⟨L, hL1, hL⟩ := exists_const_measureReal_scaledRows_offAxis_le.{u, v}
   refine ⟨max L (51200 ^ 2), hL1.trans (le_max_left _ _), ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m ρ₀ hβ hh hm hρ₀ hρm hroot hN hload s hs0 hs
   have hm1 : m ≤ 1 := (hroot ▸ Real.tanh_lt_one _).le
@@ -212,18 +213,18 @@ theorem exists_const_integral_measureReal_smoothedGibbs_offAxis_le :
   have hop := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv hind hlaw
     (a := ρ₀ / 51200) (by positivity) (by linarith) hload2
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ |
-      dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
+      dist (patternScaling[k₀, s] z)
         (m • EuclideanSpace.single k₀ (1 : ℝ)) ≤ ρ₀ ∧
       ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪EuclideanSpace.single k₀ (1 : ℝ), z⟫ ^ 2} :=
     ((isClosed_le (f := fun z : EuclideanSpace ℝ κ =>
-      dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
+      dist (patternScaling[k₀, s] z)
         (m • EuclideanSpace.single k₀ (1 : ℝ))) (by fun_prop) continuous_const).inter
       (isClosed_le (g := fun z : EuclideanSpace ℝ κ =>
         ‖z‖ ^ 2 - ⟪EuclideanSpace.single k₀ (1 : ℝ), z⟫ ^ 2) continuous_const
         (by fun_prop))).measurableSet
   have h1 := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
     (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) (by linarith : 0 < β) hN
-    (fun _ => h) (fun a i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+    (fun _ => h) (fun a i => patternScaling[k₀, s]
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hmeas
     (δ := 2 / m * Real.exp (-(Fintype.card ι * ρ₀ ^ 2 / 32))) (by positivity)
   refine h1.trans (add_le_add ((measureReal_mono fun ω hω => ?_).trans hop) le_rfl)

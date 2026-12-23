@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import Mathlib.Probability.Moments.Tilted
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -17,6 +18,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwar
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RatioExpTilt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 
 /-!
@@ -30,6 +32,7 @@ need not be finite, and bounds and measurability are only required almost everyw
 
 open MeasureTheory ProbabilityTheory Filter Set
 open scoped ENNReal Topology
+open ContinuousLinearMap (toSpanSingletonCLE)
 
 namespace MeasureTheory
 
@@ -186,6 +189,108 @@ theorem integral_tilted_eq_div {α : Type*} [MeasurableSpace α] {μ : Measure �
   rw [integral_tilted_eq_inv_smul, smul_eq_mul, inv_mul_eq_div]
   simp only [smul_eq_mul, mul_comm (Real.exp _)]
 
+/-- The linear map of a derivative in a real parameter has the norm of the derivative. -/
+private theorem norm_exp_smul_toSpanSingletonCLE {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (x : ℝ) (v : V) :
+    ‖Real.exp x • toSpanSingletonCLE (𝕜 := ℝ) v‖ = ‖v‖ * Real.exp x := by
+  rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos x).le, mul_comm]
+  exact congrArg (· * _) (ContinuousLinearMap.norm_toSpanSingleton v)
+
+/-- A weighted derivative in a real parameter is measurable as a linear map. -/
+private theorem aestronglyMeasurable_smul_toSpanSingletonCLE {α V : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α} {w : α → ℝ} {f : α → V}
+    (h : AEStronglyMeasurable (fun a => w a • f a) μ) :
+    AEStronglyMeasurable (fun a => w a • toSpanSingletonCLE (𝕜 := ℝ) (f a)) μ := by
+  simpa only [Function.comp_def, map_smul] using
+    (toSpanSingletonCLE (𝕜 := ℝ)).continuous.comp_aestronglyMeasurable h
+
+/-- **Fréchet derivative of a tilted average under dominated differentiation**, for a parameter in a
+normed space. The energies `E p a` and the observables `F p a` have the `p`-derivatives `E' p a` and
+`F' p a` near `p₀`. The observable may be unbounded and vector-valued: only the weighted derivatives
+`exp (E p a) • E' p a` and `exp (E p a) • (F' p a + E' p a ⊗ F p a)` need integrable bounds. Then
+`p ↦ ⟨F p⟩` has the derivative `⟨F' + E' ⊗ F⟩ - ⟨E'⟩ ⊗ ⟨F⟩` at `p₀`. -/
+theorem hasFDerivAt_integral_tilted_of_dominated {α P V : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {μ : Measure α} [NeZero μ] {E : P → α → ℝ} {E' : P → α → P →L[ℝ] ℝ} {p₀ : P} {s : Set P}
+    (hs : s ∈ 𝓝 p₀) (hmeas : ∀ᶠ p in 𝓝 p₀, AEStronglyMeasurable (fun a => Real.exp (E p a)) μ)
+    (hi : Integrable (fun a => Real.exp (E p₀ a)) μ)
+    (hdm : AEStronglyMeasurable (fun a => Real.exp (E p₀ a) • E' p₀ a) μ)
+    {b : α → ℝ} (hb : Integrable b μ)
+    (hdb : ∀ᵐ a ∂μ, ∀ p ∈ s, ‖Real.exp (E p a) • E' p a‖ ≤ b a)
+    (hd : ∀ᵐ a ∂μ, ∀ p ∈ s, HasFDerivAt (fun q => E q a) (E' p a) p)
+    {F : P → α → V} {F' : P → α → P →L[ℝ] V}
+    (hFm : ∀ᶠ p in 𝓝 p₀, AEStronglyMeasurable (fun a => Real.exp (E p a) • F p a) μ)
+    (hFi : Integrable (fun a => Real.exp (E p₀ a) • F p₀ a) μ)
+    (hF'm : AEStronglyMeasurable
+      (fun a => Real.exp (E p₀ a) • (F' p₀ a + (E' p₀ a).smulRight (F p₀ a))) μ)
+    {b₂ : α → ℝ} (hb₂ : Integrable b₂ μ)
+    (hdb₂ : ∀ᵐ a ∂μ, ∀ p ∈ s,
+      ‖Real.exp (E p a) • (F' p a + (E' p a).smulRight (F p a))‖ ≤ b₂ a)
+    (hFd : ∀ᵐ a ∂μ, ∀ p ∈ s, HasFDerivAt (fun q => F q a) (F' p a) p) :
+    HasFDerivAt (fun p => ∫ a, F p a ∂μ.tilted (E p))
+      ((∫ a, (F' p₀ a + (E' p₀ a).smulRight (F p₀ a)) ∂μ.tilted (E p₀)) -
+        (∫ a, E' p₀ a ∂μ.tilted (E p₀)).smulRight (∫ a, F p₀ a ∂μ.tilted (E p₀))) p₀ := by
+  have hden := hasFDerivAt_integral_of_dominated_of_fderiv_le hs hmeas hi hdm hdb hb
+    (hd.mono fun a ha p hp => (ha p hp).exp)
+  have hnum := hasFDerivAt_integral_of_dominated_of_fderiv_le hs hFm hFi hF'm hdb₂ hb₂
+    (by
+      filter_upwards [hd, hFd] with a ha hFa p hp
+      refine ((ha p hp).exp.fun_smul (hFa p hp)).congr_fderiv ?_
+      ext v
+      simp [smul_smul])
+  have hZ := (integral_exp_pos hi).ne'
+  simp_rw [integral_tilted_eq_inv_smul]
+  refine (((hasDerivAt_inv hZ).comp_hasFDerivAt p₀ hden).fun_smul hnum).congr_fderiv ?_
+  ext v
+  simp only [Function.comp_apply, add_apply, sub_apply, smul_apply,
+    ContinuousLinearMap.smulRight_apply, smul_smul, smul_eq_mul]
+  rw [sub_eq_add_neg, ← neg_smul]
+  congr 2
+  field_simp
+
+/-- **Derivative of a tilted average under dominated differentiation**, for a real parameter. The
+energies `e r a` and the vector-valued observables `F r a` are differentiable in `r` near `t` and
+may be unbounded: only `e' exp e` and `(F' + e' • F) exp e` need integrable bounds. Then `r ↦ ⟨F r⟩`
+has the derivative `⟨F' + e' • F⟩ - ⟨e'⟩ • ⟨F⟩` at `t`. -/
+theorem hasDerivAt_integral_tilted_moving_of_dominated {α V : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure α} [NeZero μ]
+    {e e' : ℝ → α → ℝ} {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t)
+    (hmeas : ∀ᶠ r in 𝓝 t, AEStronglyMeasurable (fun a => Real.exp (e r a)) μ)
+    (hi : Integrable (fun a => Real.exp (e t a)) μ)
+    (hdm : AEStronglyMeasurable (fun a => e' t a * Real.exp (e t a)) μ)
+    {b : α → ℝ} (hb : Integrable b μ)
+    (hdb : ∀ᵐ a ∂μ, ∀ r ∈ s, |e' r a * Real.exp (e r a)| ≤ b a)
+    (hd : ∀ᵐ a ∂μ, ∀ r ∈ s, HasDerivAt (fun q => e q a) (e' r a) r)
+    {F F' : ℝ → α → V}
+    (hFm : ∀ᶠ r in 𝓝 t, AEStronglyMeasurable (fun a => Real.exp (e r a) • F r a) μ)
+    (hFi : Integrable (fun a => Real.exp (e t a) • F t a) μ)
+    (hF'm : AEStronglyMeasurable (fun a => Real.exp (e t a) • (F' t a + e' t a • F t a)) μ)
+    {b₂ : α → ℝ} (hb₂ : Integrable b₂ μ)
+    (hdb₂ : ∀ᵐ a ∂μ, ∀ r ∈ s, ‖F' r a + e' r a • F r a‖ * Real.exp (e r a) ≤ b₂ a)
+    (hFd : ∀ᵐ a ∂μ, ∀ r ∈ s, HasDerivAt (fun q => F q a) (F' r a) r) :
+    HasDerivAt (fun r => ∫ a, F r a ∂μ.tilted (e r))
+      ((∫ a, (F' t a + e' t a • F t a) ∂μ.tilted (e t)) -
+        (∫ a, e' t a ∂μ.tilted (e t)) • ∫ a, F t a ∂μ.tilted (e t)) t := by
+  -- a derivative in a real parameter as a linear map
+  have hc (r : ℝ) (a : α) : toSpanSingletonCLE (𝕜 := ℝ) (F' r a) +
+      (toSpanSingletonCLE (𝕜 := ℝ) (e' r a)).smulRight (F r a) =
+      toSpanSingletonCLE (𝕜 := ℝ) (F' r a + e' r a • F r a) := by
+    ext; simp
+  have h := hasFDerivAt_integral_tilted_of_dominated (μ := μ) (E := e)
+    (E' := fun r a => toSpanSingletonCLE (𝕜 := ℝ) (e' r a)) (F := F)
+    (F' := fun r a => toSpanSingletonCLE (𝕜 := ℝ) (F' r a)) hs hmeas hi
+    (aestronglyMeasurable_smul_toSpanSingletonCLE (by simpa only [smul_eq_mul, mul_comm] using hdm))
+    hb (hdb.mono fun a ha r hr => (norm_exp_smul_toSpanSingletonCLE _ _).trans_le
+      (by simpa only [abs_mul, Real.abs_exp, Real.norm_eq_abs] using ha r hr))
+    (hd.mono fun a ha r hr => (ha r hr).hasFDerivAt) hFm hFi
+    (by simpa only [hc] using aestronglyMeasurable_smul_toSpanSingletonCLE hF'm) hb₂
+    (hdb₂.mono fun a ha r hr => by
+      rw [hc]
+      exact (norm_exp_smul_toSpanSingletonCLE _ _).trans_le (ha r hr))
+    (hFd.mono fun a ha r hr => (ha r hr).hasFDerivAt)
+  simp only [hc, ContinuousLinearEquiv.integral_comp_comm] at h
+  simpa using h.hasDerivAt
+
 /-- **Derivative of a moving vector-valued observable under a varying exponential tilt.** For
 observables `F r` with values in a normed space and energies `e r` differentiable in `r`, the
 derivative of `r ↦ ⟨F r⟩_{e r}` is `⟨∂_r F⟩ + cov(∂_r e, F)`. Integrable bounds on the weighted
@@ -210,62 +315,33 @@ theorem hasDerivAt_integral_tilted_moving_smul {α V : Type*} [MeasurableSpace �
         ((∫ a, e' t a • F t a ∂μ.tilted (e t)) -
           (∫ a, e' t a ∂μ.tilted (e t)) • ∫ a, F t a ∂μ.tilted (e t))) t := by
   have ht : t ∈ s := mem_of_mem_nhds hs
-  have hden := hasDerivAt_integral_of_dominated_loc_of_deriv_le hs hmeas hi hdm
-    (by simpa only [Real.norm_eq_abs] using hdb) hb
-    (hd.mono fun a ha r hr => by simpa only [mul_comm] using (ha r hr).exp)
   have hFt : AEStronglyMeasurable (F t) μ := hFm.self_of_nhds
-  have hFb' : ∀ᵐ a ∂μ, ‖F t a‖ ≤ C := hFb.mono fun a ha => ha t ht
-  have hNi : Integrable (fun a => Real.exp (e t a) • F t a) μ := by
-    refine (hi.mul_const |C|).mono' (hmeas.self_of_nhds.smul hFt) (hFb'.mono fun a ha => ?_)
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact mul_le_mul_of_nonneg_left (ha.trans (le_abs_self C)) (Real.exp_pos _).le
-  have hnum := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ)
-    (F := fun r a => Real.exp (e r a) • F r a)
-    (F' := fun r a => Real.exp (e r a) • F' r a + (e' r a * Real.exp (e r a)) • F r a)
-    hs (hmeas.and hFm |>.mono fun r hr => hr.1.smul hr.2) hNi
-    ((hmeas.self_of_nhds.smul hF'm).add (hdm.smul hFt))
-    (bound := fun a => b₂ a + |C| * b a)
-    (by
-      filter_upwards [hdb, hFb, hdb₂] with a hda hFa hdb2a r hr
-      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-      · rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm]
-        exact hdb2a r hr
-      · rw [norm_smul, Real.norm_eq_abs, mul_comm]
-        exact mul_le_mul ((hFa r hr).trans (le_abs_self C)) (hda r hr) (abs_nonneg _)
-          (abs_nonneg _))
-    (hb₂.add (hb.const_mul |C|))
-    (by
-      filter_upwards [hd, hFd] with a ha hFa r hr
-      exact ((ha r hr).exp.smul (hFa r hr)).congr_deriv (by rw [mul_comm (Real.exp _)]))
-  have hI1 : Integrable (fun a => Real.exp (e t a) • F' t a) μ :=
-    hb₂.mono' (hmeas.self_of_nhds.smul hF'm) (by
-      filter_upwards [hdb₂] with a h
+  have hF'i : Integrable (fun a => Real.exp (e t a) • F' t a) μ :=
+    hb₂.mono' (hmeas.self_of_nhds.smul hF'm) (hdb₂.mono fun a h => by
       rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm]
       exact h t ht)
-  have hI2 : Integrable (fun a => (e' t a * Real.exp (e t a)) • F t a) μ :=
-    (hb.const_mul |C|).mono' (hdm.smul hFt) (by
-      filter_upwards [hdb, hFb] with a hda hFa
-      rw [norm_smul, Real.norm_eq_abs, mul_comm]
-      exact mul_le_mul ((hFa t ht).trans (le_abs_self C)) (hda t ht) (abs_nonneg _)
-        (abs_nonneg _))
-  have hnum' := hnum.2
-  rw [integral_add hI1 hI2] at hnum'
-  have hZ := (integral_exp_pos hi).ne'
-  simp_rw [integral_tilted_eq_inv_smul]
-  refine ((hden.2.inv hZ).smul hnum').congr_deriv ?_
-  have e1 : (∫ a, Real.exp (e t a) • e' t a • F t a ∂μ) =
-      ∫ a, (e' t a * Real.exp (e t a)) • F t a ∂μ :=
-    integral_congr_ae (ae_of_all _ fun a => by simp only [smul_smul, mul_comm])
-  have e2 : (∫ a, Real.exp (e t a) • e' t a ∂μ) = ∫ a, e' t a * Real.exp (e t a) ∂μ :=
-    integral_congr_ae (ae_of_all _ fun a => by simp only [smul_eq_mul, mul_comm])
-  rw [e1, e2]
-  simp only [Pi.inv_apply, smul_add, smul_smul]
-  rw [add_assoc]
-  congr 1
-  rw [sub_eq_add_neg, ← neg_smul]
-  congr 2
-  rw [smul_eq_mul]
-  field_simp
+  have hbound {r : ℝ} {a : α} (h : |e' r a * Real.exp (e r a)| ≤ b a) (hF : ‖F r a‖ ≤ C) :
+      ‖e' r a • F r a‖ * Real.exp (e r a) ≤ |C| * b a := by
+    rw [norm_smul, Real.norm_eq_abs, mul_right_comm, ← Real.abs_exp, ← abs_mul, mul_comm]
+    exact mul_le_mul (hF.trans (le_abs_self C)) h (abs_nonneg _) (abs_nonneg _)
+  have hcov : Integrable (fun a => Real.exp (e t a) • e' t a • F t a) μ :=
+    (hb.const_mul |C|).mono' (by simpa only [smul_smul, mul_comm] using hdm.fun_smul hFt) (by
+      filter_upwards [hdb, hFb] with a h hF
+      rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm]
+      exact hbound (h t ht) (hF t ht))
+  refine (hasDerivAt_integral_tilted_moving_of_dominated hs hmeas hi hdm hb hdb hd
+    ((hmeas.and hFm).mono fun r hr => hr.1.smul hr.2)
+    ((hi.mul_const |C|).mono' (hmeas.self_of_nhds.smul hFt) (hFb.mono fun a h => ?_))
+    (by simpa only [smul_add] using
+      hF'i.aestronglyMeasurable.fun_add hcov.aestronglyMeasurable) (hb₂.add (hb.const_mul |C|))
+    ?_ hFd).congr_deriv ?_
+  · rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact mul_le_mul_of_nonneg_left ((h t ht).trans (le_abs_self C)) (Real.exp_pos _).le
+  · filter_upwards [hdb, hFb, hdb₂] with a h hF h2 r hr
+    exact (mul_le_mul_of_nonneg_right (norm_add_le _ _) (Real.exp_pos _).le).trans
+      ((add_mul _ _ _).trans_le (add_le_add (h2 r hr) (hbound (h r hr) (hF r hr))))
+  · rw [integral_add ((integrable_tilted_iff hi _).2 hF'i) ((integrable_tilted_iff hi _).2 hcov),
+      add_sub_assoc]
 
 /-- **Derivative of a moving observable under a varying exponential tilt.** For observables
 `F r` and energies `e r` differentiable in `r`, the derivative of `r ↦ ⟨F r⟩_{e r}` is
@@ -370,44 +446,25 @@ theorem hasDerivAt_integral_tilted_of_ae_envelope {α V : Type*} [MeasurableSpac
     hb.mono' (hexp t ht) (key.mono fun a h => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       simpa only [one_mul] using h t ht 1 (h1 t a))
-  have hden := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ)
-    (F := fun r a => Real.exp (e r a)) (F' := fun r a => e' r a * Real.exp (e r a))
-    (bound := b) hs hmeas hZi (he'.mul (hexp t ht))
+  have hF0 : ∀ r a, ‖F a‖ ≤ (1 + ‖F a‖) * (1 + |e' r a|) := fun r a => by
+    nlinarith [mul_nonneg (norm_nonneg (F a)) (abs_nonneg (e' r a)), abs_nonneg (e' r a)]
+  have h := hasDerivAt_integral_tilted_moving_of_dominated (F := fun _ => F) (F' := fun _ _ => 0)
+    hs hmeas hZi (he'.mul (hexp t ht)) hb
     (key.mono fun a h r hr => by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
+      rw [abs_mul, Real.abs_exp]
       refine h r hr _ ?_
       nlinarith [mul_nonneg (norm_nonneg (F a)) (abs_nonneg (e' r a)), norm_nonneg (F a)])
-    hb (hd.mono fun a h r hr => by simpa only [mul_comm] using (h r hr).exp)).2
-  have hNi : Integrable (fun a => Real.exp (e t a) • F a) μ :=
-    hb.mono' ((hexp t ht).smul hF) (key.mono fun a h => by
+    hd (Filter.mem_of_superset hs fun r hr => (hexp r hr).smul hF)
+    (hb.mono' ((hexp t ht).smul hF) (key.mono fun a h => by
       rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm]
-      refine h t ht _ ?_
-      nlinarith [mul_nonneg (norm_nonneg (F a)) (abs_nonneg (e' t a)), abs_nonneg (e' t a)])
-  have hnum := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ)
-    (F := fun r a => Real.exp (e r a) • F a)
-    (F' := fun r a => (e' r a * Real.exp (e r a)) • F a) (bound := b) hs
-    (Filter.mem_of_superset hs fun r hr => (hexp r hr).smul hF) hNi
-    ((he'.mul (hexp t ht)).smul hF)
+      exact h t ht _ (hF0 t a)))
+    (by simpa only [zero_add] using (hexp t ht).fun_smul (he'.fun_smul hF)) hb
     (key.mono fun a h r hr => by
-      rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), mul_right_comm]
+      rw [zero_add, norm_smul, Real.norm_eq_abs]
       refine h r hr _ ?_
       nlinarith [norm_nonneg (F a), abs_nonneg (e' r a)])
-    hb (hd.mono fun a h r hr => by
-      simpa only [mul_comm] using ((h r hr).exp).smul_const (F a))).2
-  have hZ := (integral_exp_pos hZi).ne'
-  simp_rw [integral_tilted_eq_inv_smul]
-  refine ((hden.inv hZ).smul hnum).congr_deriv ?_
-  have e1 : (∫ a, Real.exp (e t a) • e' t a • F a ∂μ) =
-      ∫ a, (e' t a * Real.exp (e t a)) • F a ∂μ :=
-    integral_congr_ae (ae_of_all _ fun a => by simp only [smul_smul, mul_comm])
-  have e2 : (∫ a, Real.exp (e t a) • e' t a ∂μ) = ∫ a, e' t a * Real.exp (e t a) ∂μ :=
-    integral_congr_ae (ae_of_all _ fun a => by simp only [smul_eq_mul, mul_comm])
-  rw [e1, e2]
-  simp only [Pi.inv_apply, smul_smul]
-  rw [sub_eq_add_neg, ← neg_smul]
-  congr 2
-  rw [smul_eq_mul]
-  field_simp
+    (ae_of_all _ fun a r _ => hasDerivAt_const r (F a))
+  simpa only [zero_add] using h
 
 /-- **Derivative of the tilted integral of an unbounded observable.** If
 `(1 + |F|) (1 + |∂_r e|) exp (e r)` is bounded by an integrable function for all `r` near `t`, then
@@ -659,6 +716,24 @@ theorem hasDerivAt_integral_tilted_mul_of_ae_abs_le {α : Type*} [MeasurableSpac
     hXbound (B := B) (by simpa only [Real.norm_eq_abs] using hYbound) t
   simpa only [smul_eq_mul, mul_comm] using h
 
+/-- The mean of a bounded observable `F` under the exponential family `μ.tilted (d + B b)` is
+differentiable in the field `B`, with derivative the covariance `⟨F b⟩ - ⟨F⟩⟨b⟩`. The measure `μ`
+and the base energy `d` are arbitrary, if `exp d` is integrable. -/
+theorem hasDerivAt_integral_tilted_add_mul {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NeZero μ] {d b F : α → ℝ} (hd : Integrable (fun a => Real.exp (d a)) μ)
+    (hb : AEMeasurable b μ) (hF : AEMeasurable F μ) {K C : ℝ} (hK : ∀ᵐ a ∂μ, |b a| ≤ K)
+    (hC : ∀ᵐ a ∂μ, |F a| ≤ C) (B : ℝ) :
+    HasDerivAt (fun r : ℝ => ∫ a, F a ∂μ.tilted (fun a => d a + r * b a))
+      ((∫ a, F a * b a ∂μ.tilted (fun a => d a + B * b a)) -
+        (∫ a, F a ∂μ.tilted (fun a => d a + B * b a)) *
+          ∫ a, b a ∂μ.tilted (fun a => d a + B * b a)) B := by
+  have := isProbabilityMeasure_tilted hd
+  have hac := tilted_absolutelyContinuous μ d
+  have h := hasDerivAt_integral_tilted_mul_of_ae_abs_le (hb.mono_ac hac) (hF.mono_ac hac)
+    (hac.ae_le hK) (hac.ae_le hC) B
+  simp only [tilted_tilted hd] at h
+  exact h
+
 /-- A bounded log-density controls a possibly unbounded tilted observable by its base first
 moment. The denominator bound retains the mass of a nonzero finite base measure. -/
 theorem abs_integral_tilted_le_exp_mul_integral_abs {α : Type*} [MeasurableSpace α]
@@ -847,13 +922,6 @@ theorem norm_integral_exp_smul_div_le_of_abs_sub_le
       div_le_div₀ ((norm_nonneg (∫ x, Real.exp (u x) • g x ∂μ)).trans hN) hN hpos hZ
     _ = _ := mul_div_mul_left _ _ (Real.exp_pos m).ne'
 
-/-- A tilted integral of an observable bounded by `M` is bounded by `M`. -/
-theorem abs_integral_tilted_le {α : Type*} [MeasurableSpace α] {μ : Measure α} [NeZero μ]
-    {e Y : α → ℝ} (he : Integrable (fun a => Real.exp (e a)) μ) {M : ℝ}
-    (hY : ∀ a, |Y a| ≤ M) : |∫ a, Y a ∂(μ.tilted e)| ≤ M := by
-  simpa only [Real.norm_eq_abs] using norm_integral_tilted_le_of_ae_norm_le (Y := Y) (M := M)
-    he (ae_of_all _ fun a => by simpa only [Real.norm_eq_abs] using hY a)
-
 /-- **Two tilts of a probability measure by nearby potentials give nearby averages.** If
 `|ψ₁ - ψ₂| ≤ δ` and `|Y| ≤ D`, then the `ν.tilted ψ₁`- and `ν.tilted ψ₂`-averages of `Y` differ
 by at most `D (exp (2δ) - 1)`: write `ν.tilted ψ₁` as a tilt of `ν.tilted ψ₂` by `ψ₁ - ψ₂` and apply
@@ -871,100 +939,65 @@ theorem abs_integral_tilted_sub_integral_tilted_le {α : Type*} [MeasurableSpace
   exact abs_integral_tilted_sub_integral_le_mul (hY.mono_ac (tilted_absolutelyContinuous ν ψ₂))
     (hψ₁.sub hψ₂).aemeasurable (ae_of_all _ hYD) (ae_of_all _ hψ)
 
-/-- The weighted arithmetic–geometric mean inequality `|x y| ≤ (l x² + l⁻¹ y²) / 2` for `l > 0`. -/
-private theorem abs_mul_le_weighted_add {x y l : ℝ} (hl : 0 < l) :
-    |x * y| ≤ (l * x ^ 2 + l⁻¹ * y ^ 2) / 2 := by
-  have e : (l * x ^ 2 + l⁻¹ * y ^ 2) / 2 - |x| * |y| = (l * |x| - |y|) ^ 2 / (2 * l) := by
-    rw [← sq_abs x, ← sq_abs y]
-    field_simp
-    ring
-  rw [abs_mul, ← sub_nonneg, e]
-  positivity
+/-- **The covariance under a tilted law of bounded log-density.** For a probability measure `ν`, an
+energy with `|W| ≤ w`, square integrable `g`, `h` and any `l > 0`, the covariance of `g` and `h`
+under `ν.tilted W` is at most `e^{2w} (l ν(g²) + l⁻¹ ν(h²)) / 2`. -/
+theorem abs_integral_tilted_mul_sub_integral_mul_le_weighted {α : Type*} [MeasurableSpace α]
+    {ν : Measure α} [IsProbabilityMeasure ν] {W g h : α → ℝ} {w l : ℝ} (hW : AEMeasurable W ν)
+    (hWb : ∀ᵐ a ∂ν, |W a| ≤ w) (hg : MemLp g 2 ν) (hh : MemLp h 2 ν) (hl : 0 < l) :
+    |(∫ a, g a * h a ∂ν.tilted W) - (∫ a, g a ∂ν.tilted W) * ∫ a, h a ∂ν.tilted W| ≤
+      Real.exp (2 * w) * ((l * ∫ a, g a ^ 2 ∂ν + l⁻¹ * ∫ a, h a ^ 2 ∂ν) / 2) := by
+  have hle : ∀ᵐ a ∂ν, W a ≤ w := hWb.mono fun a => le_of_abs_le
+  have := isProbabilityMeasure_tilted_of_ae_le hW hle
+  have hac := tilted_absolutelyContinuous ν W
+  have hL2 {f : α → ℝ} (hf : MemLp f 2 ν) : MemLp f 2 (ν.tilted W) :=
+    (memLp_two_iff_integrable_sq (hf.aestronglyMeasurable.mono_ac hac)).2
+      (integrable_tilted_of_ae_le hW hle hf.integrable_sq)
+  have hcmp {f : α → ℝ} (hf : MemLp f 2 ν) :
+      ∫ a, f a ^ 2 ∂ν.tilted W ≤ Real.exp (2 * w) * ∫ a, f a ^ 2 ∂ν := by
+    have h := abs_integral_tilted_le_exp_mul_integral_abs hW hWb hf.integrable_sq
+    simp only [probReal_univ, div_one, abs_pow, sq_abs] at h
+    exact (le_abs_self _).trans h
+  refine (abs_integral_mul_sub_integral_mul_integral_le (φ := fun a => |g a|)
+    (hL2 hg).aestronglyMeasurable (hL2 hg).abs (hL2 hh) (ae_of_all _ fun a => le_rfl)).trans
+      ((mul_le_half_mul_add_inv_mul hl).trans ?_)
+  rw [Real.sq_sqrt (integral_nonneg fun a => sq_nonneg _),
+    Real.sq_sqrt (integral_nonneg fun a => sq_nonneg _)]
+  simp only [sq_abs]
+  have h1 := mul_le_mul_of_nonneg_left (hcmp hg) hl.le
+  have h2 := mul_le_mul_of_nonneg_left (hcmp hh) (inv_nonneg.2 hl.le)
+  exact (div_le_div_of_nonneg_right (add_le_add h1 h2) zero_le_two).trans_eq (by ring)
 
 /-- **A bounded change of tilt moves an average by a covariance.** For a probability measure `ν`,
 potentials with `|W₀|, |W₁| ≤ w`, a bounded observable `g` and any `l > 0`,
 `|⟨g⟩_{W₁} - ⟨g⟩_{W₀}| ≤ e^{2w} (l ν(g²) + l⁻¹ ν((W₁ - W₀)²)) / 2`, where `⟨·⟩_W` is the average
 under `ν.tilted W`. Along the path `W₀ + r (W₁ - W₀)` the derivative is the covariance of `g` and
-`W₁ - W₀`, bounded by Cauchy–Schwarz, and every tilted average of a nonnegative function is at most
-`e^{2w}` times its `ν`-average. -/
+`W₁ - W₀`. -/
 theorem abs_integral_tilted_sub_integral_tilted_le_weighted {α : Type*} [MeasurableSpace α]
-    {ν : Measure α} [IsProbabilityMeasure ν] {W₀ W₁ g : α → ℝ} (hW₀ : Measurable W₀)
-    (hW₁ : Measurable W₁) (hg : Measurable g) {w G : ℝ} (hW₀b : ∀ a, |W₀ a| ≤ w)
-    (hW₁b : ∀ a, |W₁ a| ≤ w) (hgb : ∀ a, |g a| ≤ G) {l : ℝ} (hl : 0 < l) :
+    {ν : Measure α} [IsProbabilityMeasure ν] {W₀ W₁ g : α → ℝ} (hW₀ : AEMeasurable W₀ ν)
+    (hW₁ : AEMeasurable W₁ ν) (hg : AEMeasurable g ν) {w G : ℝ} (hW₀b : ∀ᵐ a ∂ν, |W₀ a| ≤ w)
+    (hW₁b : ∀ᵐ a ∂ν, |W₁ a| ≤ w) (hgb : ∀ᵐ a ∂ν, |g a| ≤ G) {l : ℝ} (hl : 0 < l) :
     |∫ a, g a ∂ν.tilted W₁ - ∫ a, g a ∂ν.tilted W₀| ≤
       Real.exp (2 * w) * ((l * ∫ a, g a ^ 2 ∂ν + l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν) / 2) := by
-  obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure ν
-  have hhm : Measurable fun a => W₁ a - W₀ a := hW₁.sub hW₀
-  have hhb (a : α) : |W₁ a - W₀ a| ≤ 2 * w :=
-    (abs_sub _ _).trans ((add_le_add (hW₁b a) (hW₀b a)).trans_eq (by ring))
-  let E : ℝ → α → ℝ := fun r a => W₀ a + r * (W₁ a - W₀ a)
-  have hEm (r : ℝ) : Measurable (E r) := hW₀.add (measurable_const.mul hhm)
-  -- the derivative along the path
-  have hderiv (r : ℝ) : HasDerivAt (fun r => ∫ a, g a ∂ν.tilted (E r))
-      ((∫ a, g a * (W₁ a - W₀ a) ∂ν.tilted (E r)) -
-        (∫ a, g a ∂ν.tilted (E r)) * ∫ a, (W₁ a - W₀ a) ∂ν.tilted (E r)) r := by
-    refine hasDerivAt_integral_tilted_of_bounded (Metric.ball_mem_nhds r one_pos)
-      (fun r' _ => hEm r') hhm (A := w + (|r| + 1) * (2 * w)) (fun r' hr' a => ?_)
-      (integrable_const (2 * w)) (fun r' _ a => hhb a) (fun a r' _ => ?_) hg hgb
-    · have hr'' : |r'| ≤ |r| + 1 := by
-        have := (Metric.mem_ball.1 hr').le
-        rw [Real.dist_eq] at this
-        calc |r'| = |(r' - r) + r| := by ring_nf
-          _ ≤ |r' - r| + |r| := abs_add_le _ _
-          _ ≤ 1 + |r| := add_le_add this le_rfl
-          _ = |r| + 1 := add_comm _ _
-      calc E r' a ≤ |W₀ a| + |r'| * |W₁ a - W₀ a| :=
-            (le_abs_self _).trans ((abs_add_le _ _).trans_eq (by rw [abs_mul]))
-        _ ≤ w + (|r| + 1) * (2 * w) :=
-            add_le_add (hW₀b a) (mul_le_mul hr'' (hhb a) (abs_nonneg _) (by positivity))
-    · have h := ((hasDerivAt_id r').mul_const (W₁ a - W₀ a)).const_add (W₀ a)
-      rw [one_mul] at h
-      exact h
-  -- the covariance bound on `[0, 1]`
-  have hcov (r : ℝ) (hr : r ∈ Set.Icc (0 : ℝ) 1) :
-      |(∫ a, g a * (W₁ a - W₀ a) ∂ν.tilted (E r)) -
-        (∫ a, g a ∂ν.tilted (E r)) * ∫ a, (W₁ a - W₀ a) ∂ν.tilted (E r)| ≤
-      Real.exp (2 * w) * ((l * ∫ a, g a ^ 2 ∂ν + l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν) / 2) := by
-    have hEb (a : α) : |E r a| ≤ w := by
-      have h1 : 0 ≤ 1 - r := sub_nonneg.2 hr.2
-      calc |E r a| = |(1 - r) * W₀ a + r * W₁ a| := by simp only [E]; ring_nf
-        _ ≤ (1 - r) * w + r * w := (abs_add_le _ _).trans (add_le_add
-            (by rw [abs_mul, abs_of_nonneg h1]; exact mul_le_mul_of_nonneg_left (hW₀b a) h1)
-            (by rw [abs_mul, abs_of_nonneg hr.1]; exact mul_le_mul_of_nonneg_left (hW₁b a) hr.1))
-        _ = w := by ring
-    have hint : Integrable (fun a => Real.exp (E r a)) ν :=
-      integrable_exp_of_ae_le (hEm r).aemeasurable (ae_of_all _ fun a => le_of_abs_le (hEb a))
-    have := isProbabilityMeasure_tilted hint
-    -- tilted averages of nonnegative functions
-    have hcmp {f : α → ℝ} (hf : Integrable f ν) (hf0 : ∀ a, 0 ≤ f a) :
-        ∫ a, f a ∂ν.tilted (E r) ≤ Real.exp (2 * w) * ∫ a, f a ∂ν := by
-      have h := abs_integral_tilted_le_exp_mul_integral_abs (μ := ν) (hEm r).aemeasurable
-        (ae_of_all _ hEb) hf
-      rw [probReal_univ, div_one] at h
-      simp only [abs_of_nonneg (hf0 _)] at h
-      exact (le_abs_self _).trans h
-    have hg2 {ν' : Measure α} [IsProbabilityMeasure ν'] : MemLp g 2 ν' :=
-      MemLp.of_bound hg.aestronglyMeasurable G (ae_of_all _ hgb)
-    have hh2 {ν' : Measure α} [IsProbabilityMeasure ν'] : MemLp (fun a => W₁ a - W₀ a) 2 ν' :=
-      MemLp.of_bound hhm.aestronglyMeasurable (2 * w) (ae_of_all _ hhb)
-    refine (abs_integral_mul_sub_integral_mul_integral_le (φ := fun a => |g a|)
-      hg.aestronglyMeasurable hg2.abs hh2 (ae_of_all _ fun a => le_rfl)).trans
-        ((le_abs_self _).trans ((abs_mul_le_weighted_add hl).trans ?_))
-    rw [Real.sq_sqrt (integral_nonneg fun a => sq_nonneg _),
-      Real.sq_sqrt (integral_nonneg fun a => sq_nonneg _)]
-    simp only [sq_abs]
-    have h1 := hcmp hg2.integrable_sq fun a => sq_nonneg (g a)
-    have h2 := hcmp hh2.integrable_sq fun a => sq_nonneg (W₁ a - W₀ a)
-    calc _ ≤ (l * (Real.exp (2 * w) * ∫ a, g a ^ 2 ∂ν) +
-          l⁻¹ * (Real.exp (2 * w) * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν)) / 2 :=
-          div_le_div_of_nonneg_right (add_le_add (mul_le_mul_of_nonneg_left h1 hl.le)
-            (mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 hl.le))) zero_le_two
-      _ = _ := by ring
+  have hhm : AEMeasurable (fun a => W₁ a - W₀ a) ν := hW₁.sub hW₀
+  have hhb : ∀ᵐ a ∂ν, |W₁ a - W₀ a| ≤ w + w := by
+    filter_upwards [hW₀b, hW₁b] with a h0 h1
+    exact (abs_sub _ _).trans (add_le_add h1 h0)
   have h := norm_image_sub_le_of_norm_deriv_le_segment_01'
-    (f := fun r => ∫ a, g a ∂ν.tilted (E r)) (fun r _ => (hderiv r).hasDerivWithinAt)
-    (fun r hr => by
-      rw [Real.norm_eq_abs]; exact hcov r (Set.Ico_subset_Icc_self hr))
-  simpa only [E, one_mul, zero_mul, add_zero, add_sub_cancel, Real.norm_eq_abs] using h
+    (f := fun r => ∫ a, g a ∂ν.tilted fun a => W₀ a + r * (W₁ a - W₀ a))
+    (fun r _ => (hasDerivAt_integral_tilted_add_mul
+      (integrable_exp_of_ae_le hW₀ (hW₀b.mono fun a => le_of_abs_le)) hhm hg hhb hgb
+      r).hasDerivWithinAt)
+    (fun r hr => abs_integral_tilted_mul_sub_integral_mul_le_weighted (w := w)
+      (hW₀.add (hhm.const_mul r)) ?_ (.of_bound hg.aestronglyMeasurable G hgb)
+      (.of_bound hhm.aestronglyMeasurable (w + w) hhb) hl)
+  · simpa only [one_mul, zero_mul, add_zero, add_sub_cancel, Real.norm_eq_abs] using h
+  · filter_upwards [hW₀b, hW₁b] with a h0 h1
+    rw [show W₀ a + r * (W₁ a - W₀ a) = (1 - r) * W₀ a + r * W₁ a by ring]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg hr.1, abs_of_nonneg (sub_nonneg.2 hr.2.le)]
+    linarith [mul_le_mul_of_nonneg_left h0 (sub_nonneg.2 hr.2.le),
+      mul_le_mul_of_nonneg_left h1 hr.1]
 
 /-- Jensen's inequality for a family of square integrable vector-valued observables under a
 tilted probability measure. -/
@@ -1062,24 +1095,14 @@ theorem hasDerivAt_log_integral_exp_of_dominated
     (hd : ∀ᵐ a ∂μ, ∀ r ∈ s, HasDerivAt (fun q => E q a) (E' r a) r) :
     HasDerivAt (fun r => Real.log (∫ a, Real.exp (E r a) ∂μ))
       (∫ a, E' t a ∂μ.tilted (E t)) t := by
-  -- the derivative of a function of a real parameter as a linear map
-  set L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1 with hL
-  have e : ∀ (c d : ℝ), c • L d = L (d * c) := fun c d => by
-    rw [← map_smul, smul_eq_mul, mul_comm]
-  have hLn : ∀ d : ℝ, ‖L d‖ = |d| := fun d => by
-    simp [hL, ContinuousLinearMap.norm_smulRight_apply]
-  have h := hasFDerivAt_log_integral_exp_of_dominated (μ := μ) (E' := fun r a => L (E' r a)) hs
-    hmeas hi (by
-      simpa only [e] using L.continuous.comp_aestronglyMeasurable hdm) hb
-    (hdb.mono fun a ha r hr => by simpa only [e, hLn] using ha r hr)
+  have h := hasFDerivAt_log_integral_exp_of_dominated (μ := μ)
+    (E' := fun r a => toSpanSingletonCLE (𝕜 := ℝ) (E' r a)) hs hmeas hi
+    (aestronglyMeasurable_smul_toSpanSingletonCLE (by simpa only [smul_eq_mul, mul_comm] using hdm))
+    hb (hdb.mono fun a ha r hr => (norm_exp_smul_toSpanSingletonCLE _ _).trans_le
+      (by simpa only [abs_mul, Real.abs_exp, Real.norm_eq_abs] using ha r hr))
     (hd.mono fun a ha r hr => (ha r hr).hasFDerivAt)
-  have hint : Integrable (E' t) (μ.tilted (E t)) := by
-    refine (integrable_tilted_iff hi _).2 ?_
-    refine hb.mono' (by simpa only [smul_eq_mul, mul_comm] using hdm) ?_
-    filter_upwards [hdb] with a ha
-    simpa only [smul_eq_mul, Real.norm_eq_abs, mul_comm] using ha t (mem_of_mem_nhds hs)
-  rw [L.integral_comp_comm hint] at h
-  simpa [hL] using h.hasDerivAt
+  rw [ContinuousLinearEquiv.integral_comp_comm] at h
+  simpa using h.hasDerivAt
 
 open Filter Topology in
 /-- **Derivative of a square-root interpolation log-partition function.** For a differentiable

@@ -8,11 +8,12 @@ module
 public import Mathlib.Algebra.Order.Ring.Abs
 
 /-!
-# The absolute value of a product of two bounded factors
+# The absolute value of a product, a sum and a difference of two bounded terms
 
 `abs_mul_le_mul_of_abs_le`: if `|a| ≤ c` and `|b| ≤ d`, then `|a * b| ≤ c * d`. This is the
 counterpart for ordered rings of Mathlib's `norm_mul_le_of_le`. With one bound for both factors it
-reads `|a * b| ≤ c ^ 2` (`abs_mul_le_sq_of_abs_le`).
+reads `|a * b| ≤ c ^ 2` (`abs_mul_le_sq_of_abs_le`). In a linearly ordered additive group,
+`|a + b| ≤ c + d` (`abs_add_le_add_of_abs_le`) and `|a - b| ≤ c + d` (`abs_sub_le_add_of_abs_le`).
 -/
 
 @[expose] public section
@@ -27,3 +28,13 @@ theorem abs_mul_le_mul_of_abs_le {R : Type*} [Ring R] [LinearOrder R] [IsOrdered
 theorem abs_mul_le_sq_of_abs_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
     {a b c : R} (ha : |a| ≤ c) (hb : |b| ≤ c) : |a * b| ≤ c ^ 2 :=
   (abs_mul_le_mul_of_abs_le ha hb).trans_eq (sq c).symm
+
+/-- If `|a| ≤ c` and `|b| ≤ d`, then `|a + b| ≤ c + d`. -/
+theorem abs_add_le_add_of_abs_le {G : Type*} [AddCommGroup G] [LinearOrder G]
+    [IsOrderedAddMonoid G] {a b c d : G} (ha : |a| ≤ c) (hb : |b| ≤ d) : |a + b| ≤ c + d :=
+  (abs_add_le a b).trans (add_le_add ha hb)
+
+/-- If `|a| ≤ c` and `|b| ≤ d`, then `|a - b| ≤ c + d`. -/
+theorem abs_sub_le_add_of_abs_le {G : Type*} [AddCommGroup G] [LinearOrder G]
+    [IsOrderedAddMonoid G] {a b c d : G} (ha : |a| ≤ c) (hb : |b| ≤ d) : |a - b| ≤ c + d :=
+  (abs_sub a b).trans (add_le_add ha hb)

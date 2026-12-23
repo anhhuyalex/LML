@@ -82,6 +82,18 @@ theorem abs_one_sub_tanh_sq_le (x : ℝ) : |1 - Real.tanh x ^ 2| ≤ 1 := by
   rw [abs_of_nonneg (by linarith [Real.tanh_sq_lt_one x])]
   linarith [sq_nonneg (Real.tanh x)]
 
+/-- The factor `(1 - tanh² y)²` does not increase the absolute value of a number. -/
+theorem abs_one_sub_tanh_sq_sq_mul_le {c K : ℝ} (hc : |c| ≤ K) (y : ℝ) :
+    |(1 - Real.tanh y ^ 2) ^ 2 * c| ≤ K := by
+  have h1 := Real.tanh_sq_lt_one y
+  rw [abs_mul, abs_of_nonneg (sq_nonneg _)]
+  exact (mul_le_of_le_one_left (abs_nonneg _) (pow_le_one₀ (by linarith)
+    (by linarith [sq_nonneg (Real.tanh y)]))).trans hc
+
+/-- The function `(1 - tanh²)²`, the squared derivative of `tanh`, is at most `1`. -/
+theorem abs_one_sub_tanh_sq_sq_le (y : ℝ) : |(1 - Real.tanh y ^ 2) ^ 2| ≤ 1 := by
+  simpa using abs_one_sub_tanh_sq_sq_mul_le (c := 1) (K := 1) (by simp) y
+
 /-- The derivative of `x ↦ tanh² x` is `2 tanh x (1 - tanh² x)`. -/
 theorem hasDerivAt_tanh_sq (x : ℝ) :
     HasDerivAt (fun y => Real.tanh y ^ 2) (2 * Real.tanh x * (1 - Real.tanh x ^ 2)) x := by

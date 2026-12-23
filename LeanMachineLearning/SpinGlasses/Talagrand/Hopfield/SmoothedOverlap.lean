@@ -158,31 +158,30 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
   obtain ⟨hl₂, hl₂'⟩ := hopfield_load_of_sq hL₀ le_rfl hL₂ (le_max_right _ _) (one_pos.trans hβ)
     (Nat.cast_nonneg _) hload
   have htr₂ := htr₂ k₀ hpiv hind hlaw hN hl₂' zero_le_one le_rfl
-  simp only [axisScaling_one, ContinuousLinearMap.id_apply, localizedGibbs_def] at htr₁ htr₂
+  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply,
+    localizedGibbs_def] at htr₁ htr₂
   -- the bound `1 + ‖z‖²` is at most `5` on the balls of (4.125)
   have hB (L : ℝ) (hL : 1 ≤ L) (g : EuclideanSpace ℝ κ → ℝ) (hg : ∀ z, |g z| ≤ 1 * (1 + ‖z‖ ^ 2)) :
-      ∀ z ∈ hopfieldBall[L, β, m; k₀], ‖g z‖ ≤ 5 := fun z hz => by
-    have := norm_le_two_of_mem_hopfieldBall hL hβ.le hm.le hm1.le hz
-    exact (hg z).trans (by nlinarith [norm_nonneg z])
+      ∀ z ∈ hopfieldBall[L, β, m; k₀], ‖g z‖ ≤ 5 := fun z hz =>
+    (hg z).trans (by nlinarith only [norm_nonneg z,
+      norm_le_two_of_mem_hopfieldBall hL hβ.le hm.le hm1.le hz])
   have hg1 : ∀ z : EuclideanSpace ℝ κ, |∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2| ≤
       1 * (1 + ‖z‖ ^ 2) := fun z =>
     (abs_sum_filter_ne_sq_le_norm_sq k₀ z).trans (by linarith)
   have hg2 (j : κ) (z : EuclideanSpace ℝ κ) : |z j| ≤ 1 * (1 + ‖z‖ ^ 2) :=
     (abs_apply_le_one_add_norm_sq j z).trans_eq (one_mul _).symm
   refine ⟨?_, fun j => ?_⟩ -- (4.154) and (4.155), from Propositions 4.5.4 and 4.5.5
-  · refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ.le h
+  · exact (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ.le h
       (Continuous.measurable (by fun_prop)) hg1
       (norm_integral_integral_tilted_restrict_le measurableSet_closedBall _ (by norm_num)
         (hB L₁ hL₁ _ hg1)) hK₁.le hD₁ (fun f hf0 => htr₁ _ fun _ => hf0)
-      (fun j hj => (hU Ω P ι κ k₀ ζ hN hpiv hind hlaw hl₁ j hj).2) hk hkN).trans ?_
-    gcongr
-    exact le_max_left _ _
-  · refine (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ.le h
+      (fun j hj => (hU Ω P ι κ k₀ ζ hN hpiv hind hlaw hl₁ j hj).2) hk hkN).trans
+      (by gcongr; exact le_max_left _ _)
+  · exact (integral_integral_smoothedGibbs_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ.le h
       (Continuous.measurable (by fun_prop)) (hg2 j)
       (norm_integral_integral_tilted_restrict_le measurableSet_closedBall _ (by norm_num)
         (hB L₂ hL₂ _ (hg2 j))) hK₂.le hD₂ (fun f hf0 => htr₂ _ fun _ => hf0)
-      (fun i hi => (hZ Ω P ι κ k₀ ζ hN hpiv hind hlaw hl₂ j i hi).2) hk hkN).trans ?_
-    gcongr
-    exact le_max_right _ _
+      (fun i hi => (hZ Ω P ι κ k₀ ζ hN hpiv hind hlaw hl₂ j i hi).2) hk hkN).trans
+      (by gcongr; exact le_max_right _ _)
 
 end SpinGlasses

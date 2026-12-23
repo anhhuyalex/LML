@@ -273,18 +273,6 @@ theorem hasDerivAt_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbability
       _ = d * (Real.sqrt d * Real.sqrt d) := by simp
   have hEm : Measurable fun q : (FinPairs (N + 1) → ℝ) × (Fin (N + 1) → α) =>
       skVectorEnergy (N + 1) β q.1 (fun i => ξ (q.2 i)) := measurable_skVectorEnergy_joint ξ hξ β
-  have hexp : ∀ g : FinPairs (N + 1) → ℝ, Integrable (fun σ : Fin (N + 1) → α =>
-      Real.exp (skVectorEnergy (N + 1) β g (fun i => ξ (σ i))))
-      (Measure.pi fun _ : Fin (N + 1) => μ) := fun g =>
-    integrable_exp_of_ae_le (C := ∑ p, |g p| * (|β| * B))
-      (hEm.comp (measurable_const.prodMk measurable_id)).aemeasurable
-      (Filter.Eventually.of_forall fun σ => by
-        rw [skVectorEnergy_eq_sum_features]
-        refine (le_abs_self _).trans
-          ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ => ?_))
-        rw [abs_mul, abs_mul]
-        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hXb p σ) (abs_nonneg _))
-          (abs_nonneg _))
   set Tp : FinPairs (N + 1) → (FinPairs (N + 1) → ℝ) → ℝ := fun p g =>
     (∫ σ, skVectorPairFeature ξ (N + 1) p σ ^ 2 ∂((Measure.pi fun _ : Fin (N + 1) => μ).tilted
         (fun σ => skVectorEnergy (N + 1) β g (fun i => ξ (σ i))))) -
@@ -298,13 +286,14 @@ theorem hasDerivAt_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbability
       (e := fun g σ => skVectorEnergy (N + 1) β g (fun i => ξ (σ i))) hEm (hXm p)).pow_const 2)
   have hTb : ∀ p g, |Tp p g| ≤ B ^ 2 + B ^ 2 := fun p g => by
     refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-    · exact abs_integral_tilted_le (hexp g) fun σ => by
+    · exact abs_integral_tilted_le_of_forall_abs_le (sq_nonneg B) fun σ => by
         rw [abs_of_nonneg (sq_nonneg _)]
         calc skVectorPairFeature ξ (N + 1) p σ ^ 2 = |skVectorPairFeature ξ (N + 1) p σ| ^ 2 :=
               (sq_abs _).symm
           _ ≤ B ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hXb p σ) 2
     · rw [abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (abs_integral_tilted_le (hexp g) (hXb p)) 2
+      exact pow_le_pow_left₀ (abs_nonneg _)
+        (abs_integral_tilted_le_of_forall_abs_le (by rw [hB]; positivity) (hXb p)) 2
   have hTi : ∀ p, Integrable (Tp p) (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
     fun p => integrable_of_measurable_bound (hTm p) (hTb p)
   have hsum : ∑ p : FinPairs (N + 1), ∫ g, Tp p g ∂(Measure.pi fun _ : FinPairs (N + 1) =>

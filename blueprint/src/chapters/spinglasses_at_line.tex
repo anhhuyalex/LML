@@ -131,6 +131,45 @@ For (2) it is enough that $\mathbb ET_s\varphi(X)\le\mathbb E\varphi(X)$ for $\v
 For (3) let $h>w^2$. By monotonicity in the field, $q$ is larger than $p=\mathbb E\tanh^2(w^2+wG)$. A change of measure gives $p=\mathbb E\tanh(w^2+wG)$, so the variance of $\tanh(w^2+wG)$ is $p(1-p)$. Gaussian integration by parts gives $\mathbb EG\tanh(w^2+wG)=w(1-p)$. The square of this covariance is at most the variance, so $w^2(1-p)^2\le p(1-p)$ and $w^2(1-p)\le p$. Since $p<q$, the claim follows.
 \end{proof}
 
+\begin{lemma}[A bound that is linear in the law of the field]\label{lem:at:cosh-step-linear}
+  \lean{Real.convexOn_cosh_sqrt_mul,
+        Real.exp_neg_mul_cosh_div_cosh_le,
+        Real.cosh_mul_div_cosh_sq_le,
+        MeasureTheory.integral_mul_comp_sub_le_of_norm_le,
+        MeasureTheory.integral_mul_nonpos_of_sign_change,
+        ProbabilityTheory.integral_comp_add_gaussianReal_le_of_abs_le,
+        ProbabilityTheory.integral_coshStep_nonpos,
+        ProbabilityTheory.hasDerivAt_integral_coshStep_one_sub_tanh_sq_sq,
+        ProbabilityTheory.integral_tanh_sq_le_integral_coshStep,
+        ProbabilityTheory.integral_one_sub_tanh_sq_le,
+        ProbabilityTheory.linear_bound_of_sq_add_le_sq,
+        ProbabilityTheory.sq_mul_integral_coshStep_one_sub_tanh_sq_sq_le,
+        ProbabilityTheory.sq_mul_integral_coshStep_tanh_sq_le}
+  \leanok
+  \uses{lem:at:cosh-step}
+Let $X=h+wG$ with real $h$ and $w$, $q=\mathbb E\tanh^2X$ and $A=\mathbb E(1-\tanh^2X)^2$. For all $s\ge0$,
+\[
+ w^2\,\mathbb ET_s(1-\tanh^2)^2(X)\le e^{-s^2/2}\,w^2A+\big(1-e^{-s^2/2}\big)q,
+\]
+\[
+ w^2\,\mathbb ET_s\tanh^2(X)\le w^2q+2\big(1-e^{-s^2/2}\big)w^2A+\big(s^2-2(1-e^{-s^2/2})\big)q.
+\]
+Both sides are linear in the law of $h$. So the bounds also hold if $h$ is random and independent of $G$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Put $a=w^2$, $S=1-\tanh^2$ and $f=S^2(12\tanh^2-3)=9S^2-12S^3$. Then $\frac{d}{ds}\mathbb ET_sS^2(X)=s\,\mathbb ET_sf(X)-s\,\mathbb ET_sS^2(X)$. So the first bound follows from $a\,\mathbb ET_sf(X)\le q$. The second bound is its integral, because $\frac{d}{ds}\mathbb ET_s\tanh^2(X)=2s\,\mathbb ET_sS^2(X)$. For $a=0$ the claim is clear. Let $a>0$ and $\theta=h/a$.
+
+\emph{Case $h^2\le a^2+a$.} Here $\mathbb ET_sf(X)\le0$. Up to a positive factor, $\mathbb ET_sf(X)$ is the integral $\int k\,f\cosh$, where $k$ is the convolution of $b(x)=e^{-x^2/(2a)}\cosh(\theta x)/\cosh x$ with a centred Gaussian density. For $\theta\ge1$ and $x\ge0$ we have $\theta\tanh(\theta x)-\tanh x\le(\theta^2-1)x$, and $\theta^2-1\le1/a$. So $b$ is a nonincreasing function of $|x|$. A convolution of two such functions has the same property, by a reflection at the midpoint of the two points. So $k$ is nonincreasing in $|x|$. The function $f\cosh$ is the derivative of $-3\tanh(1-\tanh^2)^2\cosh$, so its integral is $0$. It is negative for $|\tanh x|<\frac12$ and positive for $|\tanh x|>\frac12$. So its integral against $k$ is at most $0$.
+
+\emph{Case $h^2\ge a^2+a$.} For $0\le S\le1$, the function $9S^2-12S^3$ is at most $\frac34$, at most $\frac{12}{125}+\frac{36}{25}S$, and at most $\frac{27}{16}S$. A step does not increase the mean of $S$. So it is enough that one of the numbers $\frac34a$, $a\big(\frac{12}{125}+\frac{36}{25}(1-q)\big)$ and $\frac{27}{16}a(1-q)$ is at most $q$. The number $q$ is nondecreasing in $|h|$, so for the last two we may take $h^2=a^2+a$, that is $\theta^2=1+1/a$. For $a\le\frac13$ use $\tanh^2x\ge\frac23x^2-\frac16x^4$ and the first number. For $a\ge\frac13$ we have $1\le\theta^2\le4$. The function $\cosh(\theta x)$ is convex in $\theta^2$, which gives
+\[
+ \frac{\cosh(\theta x)}{\cosh^2x}\le\frac{\theta^2}2+\Big(1-\frac{\theta^2}2\Big)e^{-x^2},\qquad
+ 1-q\le e^{-(a+1)/2}\Big(\frac{\theta^2}2+\Big(1-\frac{\theta^2}2\Big)\frac1{\sqrt{1+2a}}\Big).
+\]
+This explicit bound proves the inequality for the second number if $\frac13\le a\le2$, and for the last number if $a\ge2$.
+\end{proof}
+
 \begin{lemma}[Three choices of the parameters]\label{lem:at:three-cases}
   \lean{SpinGlasses.pairLogCosh_le_add,
         SpinGlasses.logMeanExp_pairLogCosh_self_le,

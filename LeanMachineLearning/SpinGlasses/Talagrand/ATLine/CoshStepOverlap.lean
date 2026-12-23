@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshStep
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshStepOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianHyperbolicRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
 
@@ -41,22 +41,6 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
 
-private theorem abs_one_sub_tanh_sq_sq_le (y : ℝ) : |(1 - Real.tanh y ^ 2) ^ 2| ≤ 1 := by
-  have h := Real.tanh_sq_lt_one y
-  rw [abs_of_nonneg (sq_nonneg _)]
-  exact pow_le_one₀ (by linarith) (by linarith [sq_nonneg (Real.tanh y)])
-
-/-- The mean of `tanh²` after a step from a random point has the derivative
-`2 s 𝔼 T_s (1 - tanh²)²`. -/
-theorem hasDerivAt_integral_coshStep_tanh_sq [IsFiniteMeasure μ] (hX : AEMeasurable X μ) (s : ℝ) :
-    HasDerivAt (fun s => ∫ ω, coshStep (fun y => Real.tanh y ^ 2) s (X ω) ∂μ)
-      (2 * s * ∫ ω, coshStep (fun y => (1 - Real.tanh y ^ 2) ^ 2) s (X ω) ∂μ) s := by
-  refine (hasDerivAt_integral_coshStep hX Real.hasDerivAt_tanh_sq Real.hasDerivAt_tanh_sq_deriv
-    Real.abs_tanh_sq_le_one Real.abs_deriv_tanh_sq_le Real.abs_tanh_sq_second_deriv_le
-    s).congr_deriv ?_
-  congr! with ω y
-  ring
-
 /-- One step increases the mean of `tanh²` at most by the factor `s²` times `𝔼 (1 - tanh²)`. -/
 theorem integral_coshStep_tanh_sq_le [IsProbabilityMeasure μ] (hX : AEMeasurable X μ) {s : ℝ}
     (hs : 0 ≤ s) :
@@ -75,12 +59,12 @@ theorem integral_coshStep_tanh_sq_le [IsProbabilityMeasure μ] (hX : AEMeasurabl
     rw [e]
     refine integral_mono (.of_bound
       ((measurable_coshStep hm4 r).comp_aemeasurable hX).aestronglyMeasurable 1
-      (.of_forall fun ω => abs_coshStep_le abs_one_sub_tanh_sq_sq_le r _))
+      (.of_forall fun ω => abs_coshStep_le Real.abs_one_sub_tanh_sq_sq_le r _))
       ((integrable_const _).sub (hi r)) fun ω => ?_
     dsimp only
     rw [← coshStep_const_sub hm Real.abs_tanh_sq_le_one]
-    refine coshStep_le_coshStep hm4 (by fun_prop) (C' := 1) abs_one_sub_tanh_sq_sq_le (fun y => ?_)
-      (fun y => ?_) r _
+    refine coshStep_le_coshStep hm4 (by fun_prop) (C' := 1) Real.abs_one_sub_tanh_sq_sq_le
+      (fun y => ?_) (fun y => ?_) r _
     · have h := Real.tanh_sq_lt_one y
       rw [abs_of_nonneg (by linarith)]
       linarith [sq_nonneg (Real.tanh y)]
@@ -129,7 +113,7 @@ theorem integral_coshStep_tanh_sq_gaussianReal_le {h w s : ℝ} (hh : |h| ≤ w 
       rw [interior_Ici, Set.mem_Ioi] at hr
       rw [(hG r).deriv]
       have h4 := integral_coshStep_comp_add_mul_gaussianReal_le
-        (φ := fun y => (1 - Real.tanh y ^ 2) ^ 2) (by fun_prop) abs_one_sub_tanh_sq_sq_le
+        (φ := fun y => (1 - Real.tanh y ^ 2) ^ 2) (by fun_prop) Real.abs_one_sub_tanh_sq_sq_le
         (fun x y hxy => by
           have h1 := sq_le_sq.2 (Real.abs_tanh_le_abs_tanh.2 hxy)
           have h2 := Real.tanh_sq_lt_one y

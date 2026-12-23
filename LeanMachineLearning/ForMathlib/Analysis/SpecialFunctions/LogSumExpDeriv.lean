@@ -24,7 +24,7 @@ measure written as `Measure.count.tilted` is `MeasureTheory.hasDerivAt_log_sum_e
 Both are instances of `TauCeti.hasDerivAt_log_sum_of_logDeriv`: for any positive or signed weights
 with nonzero sum, the derivative of the log of the sum is the average of the logarithmic
 derivatives under the normalized weights. The derivative of a Gibbs average is the Gibbs covariance
-(`hasDerivAt_sum_exp_add_mul_mul_div`).
+(`MeasureTheory.hasDerivAt_integral_tilted_add_mul`, for any measure).
 
 In the field variable `y : α → ℝ` (section `Gradient`): `hasFDerivAt_log_sum_exp` (the gradient
 is the Gibbs weight vector), `fderiv_log_sum_exp_single` and `fderiv_fderiv_log_sum_exp_single`
@@ -45,14 +45,6 @@ theorem TauCeti.hasDerivAt_log_sum_of_logDeriv {ι : Type*} [Fintype ι] {F : ι
   refine ((HasDerivAt.fun_sum fun t _ => hF t).log h0).congr_deriv ?_
   simp only [TauCeti.normalizeWeights_apply, sum_div, div_mul_eq_mul_div]
 
-/-- Derivative of a sum of exponentially tilted terms in the tilt parameter. -/
-theorem hasDerivAt_sum_exp_add_mul_mul {α : Type*} [Fintype α] (d b f : α → ℝ) (s : ℝ) :
-    HasDerivAt (fun r : ℝ => ∑ x, Real.exp (d x + r * b x) * f x)
-      (∑ x, Real.exp (d x + s * b x) * (f x * b x)) s :=
-  HasDerivAt.fun_sum fun x _ => by
-    simpa only [one_mul, mul_right_comm, mul_assoc, mul_comm (b x)] using
-      ((((hasDerivAt_id' s).mul_const (b x)).const_add (d x)).exp).mul_const (f x)
-
 /-- **Derivative of the log-partition function in a tilt parameter.** -/
 theorem hasDerivAt_log_sum_exp_add_mul {α : Type*} [Fintype α] [Nonempty α] (d b : α → ℝ)
     (s : ℝ) :
@@ -64,24 +56,6 @@ theorem hasDerivAt_log_sum_exp_add_mul {α : Type*} [Fintype α] [Nonempty α] (
   refine (TauCeti.hasDerivAt_log_sum_of_logDeriv h
     (sum_pos (fun x _ => Real.exp_pos _) univ_nonempty).ne').congr_deriv ?_
   simp only [TauCeti.normalizeWeights_apply, sum_div, div_mul_eq_mul_div]
-
-/-- **Derivative of a Gibbs average in a tilt parameter** (fluctuation--dissipation for finite
-sums): the derivative of `⟨f⟩_s` for the weights `exp (d x + s b x)` is the covariance
-`⟨f b⟩_s - ⟨f⟩_s ⟨b⟩_s`. -/
-theorem hasDerivAt_sum_exp_add_mul_mul_div {α : Type*} [Fintype α] (d b f : α → ℝ) (s : ℝ) :
-    HasDerivAt (fun r : ℝ => (∑ x, Real.exp (d x + r * b x) * f x) /
-        ∑ x, Real.exp (d x + r * b x))
-      ((∑ x, Real.exp (d x + s * b x) * (f x * b x)) / (∑ x, Real.exp (d x + s * b x)) -
-        (∑ x, Real.exp (d x + s * b x) * f x) / (∑ x, Real.exp (d x + s * b x)) *
-          ((∑ x, Real.exp (d x + s * b x) * b x) / ∑ x, Real.exp (d x + s * b x))) s := by
-  rcases isEmpty_or_nonempty α with h | h
-  · simpa using hasDerivAt_const s (0 : ℝ)
-  have hZ := hasDerivAt_sum_exp_add_mul_mul d b (fun _ => 1) s
-  simp only [mul_one, one_mul] at hZ
-  have hpos : 0 < ∑ x, Real.exp (d x + s * b x) :=
-    Finset.sum_pos (fun x _ => Real.exp_pos _) univ_nonempty
-  refine ((hasDerivAt_sum_exp_add_mul_mul d b f s).div hZ hpos.ne').congr_deriv ?_
-  field_simp
 
 section Gradient
 

@@ -139,7 +139,6 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AxisScaling
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GreedyApproximation
@@ -149,6 +148,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.Projecti
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SmulIdAddSmulStarProjection
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
@@ -175,6 +175,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialE
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialFourierIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexProdOneAdd
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexSqrtBoundary
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
@@ -675,7 +676,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineAverageLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AmpDenoiser
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AxisScaledIntegral
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AxisVarianceIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CdfSeries
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CellMoments
@@ -1123,6 +1124,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshRpow
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshStep
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshStepOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCovarianceMap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExpGrowth
@@ -1155,6 +1157,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSmoothi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhAverage
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhLargeField
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhLargeMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedAbsMonotone
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedCramerRao

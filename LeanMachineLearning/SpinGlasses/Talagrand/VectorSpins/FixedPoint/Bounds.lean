@@ -75,12 +75,12 @@ theorem sum_sq_skVectorFixedPoint_le {D : Type*} [Fintype D] (μ : Measure α) [
   set g : D → Ω → ℝ := fun u ω => ∫ a, ξ a u ∂(μ.tilted (e ω)) with hg
   have hgm : ∀ u, Measurable (g u) := fun u => measurable_integral_tilted hEm (hξ u)
   have hgb : ∀ u ω, |g u ω| ≤ Real.sqrt r := fun u ω =>
-    abs_integral_tilted_le (hE ω) (fun a => hξb a u)
+    abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _) (fun a => hξb a u)
   set H : D × D → Ω → ℝ := fun uv ω => ∫ a, ξ a uv.1 * ξ a uv.2 ∂(μ.tilted (e ω))
     with hHdef
   have hHm : ∀ uv, Measurable (H uv) := fun uv => measurable_integral_tilted hEm (hξm2 uv.1 uv.2)
   have hHb : ∀ uv ω, |H uv ω| ≤ r := fun uv ω =>
-    abs_integral_tilted_le (hE ω) (fun a => hξξ a uv.1 uv.2)
+    abs_integral_tilted_le_of_forall_abs_le hr (fun a => hξξ a uv.1 uv.2)
   constructor
   · have h1 := sum_sq_integral_le (ι := D × D) (P := P) (fun uv ω => g uv.1 ω * g uv.2 ω)
       (fun uv => (hgm uv.1).mul (hgm uv.2)) (M := r) fun uv ω => by

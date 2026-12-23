@@ -93,18 +93,15 @@ theorem measure_lt_top_sublevel (hβ₀ : 0 ≤ β₀)
   simp only [Set.mem_ofPred_eq]
   exact Real.exp_le_exp.2 (by nlinarith)
 
-/-- **Lower bound for the partition function.** If `d < δ` on a measurable set `S` of finite
-measure and `β ≥ 0`, then `μ.real S * exp (-(β δ)) ≤ ∫ exp (-β d)`. -/
-theorem measureReal_mul_exp_neg_le_integral {S : Set X} (hSm : MeasurableSet S) (hSfin : μ S ≠ ⊤)
-    {δ β : ℝ} (hβ : 0 ≤ β) (hS : ∀ x ∈ S, d x < δ)
-    (hZ : Integrable (fun x => Real.exp (-(β * d x))) μ) :
-    μ.real S * Real.exp (-(β * δ)) ≤ ∫ x, Real.exp (-(β * d x)) ∂μ := by
-  calc μ.real S * Real.exp (-(β * δ)) = ∫ x in S, Real.exp (-(β * δ)) ∂μ := by
-        rw [setIntegral_const, smul_eq_mul]
-    _ ≤ ∫ x in S, Real.exp (-(β * d x)) ∂μ :=
-        setIntegral_mono_on (integrableOn_const hSfin) hZ.integrableOn hSm
-          fun x hx => Real.exp_le_exp.2 (by nlinarith [hS x hx])
-    _ ≤ _ := setIntegral_le_integral hZ (ae_of_all _ fun x => (Real.exp_pos _).le)
+/-- **A lower bound for a partition function**: if the energy is at least `a` on a measurable set
+`s` of finite measure, then `∫ exp e ≥ μ(s) exp a`. -/
+theorem measureReal_mul_exp_le_integral_exp {e : X → ℝ}
+    (he : Integrable (fun x => Real.exp (e x)) μ) {s : Set X}
+    (hs : MeasurableSet s) (hμs : μ s ≠ ⊤) {a : ℝ} (ha : ∀ x ∈ s, a ≤ e x) :
+    μ.real s * Real.exp a ≤ ∫ x, Real.exp (e x) ∂μ := by
+  rw [mul_comm]
+  exact (setIntegral_ge_of_const_le_real hs hμs (fun x hx => Real.exp_le_exp.2 (ha x hx))
+    he.integrableOn).trans (setIntegral_le_integral he (ae_of_all _ fun _ => (Real.exp_pos _).le))
 
 /-- The case `β₀ ≥ 0` of `tendsto_integral_mul_exp_neg_div_integral_exp_neg`. -/
 private theorem tendsto_ratio_of_nonneg (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x) (hdm : Measurable d)
@@ -132,9 +129,7 @@ private theorem tendsto_ratio_of_nonneg (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x) (hdm :
         tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const (half_pos hε0))
       simpa using (Real.tendsto_exp_atBot.comp h1).const_mul K
     filter_upwards [hKt.eventually (gt_mem_nhds hε0), eventually_ge_atTop (β₀ + 1)] with β hβK hβ
-    have hβ0 : β₀ ≤ β := by linarith
-    have hZb := hZ β hβ0
-    have hε' : 0 < ε := hε0
+    have hZb := hZ β (by linarith)
     -- numerator
     have hNle : ∫ x, d x * Real.exp (-(β * d x)) ∂μ ≤
         ε * ∫ x, Real.exp (-(β * d x)) ∂μ +
@@ -144,11 +139,11 @@ private theorem tendsto_ratio_of_nonneg (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x) (hdm :
       refine integral_mono_of_nonneg ?_ ((hZb.const_mul _).add (hint.const_mul _)) ?_
       · filter_upwards [hd0] with x hx
         exact mul_nonneg hx (Real.exp_pos _).le
-      · exact ae_of_all _ fun x => mul_exp_neg_mul_le hε' hβ
+      · exact ae_of_all _ fun x => mul_exp_neg_mul_le hε0 hβ
     -- denominator
     have hZlow : mS * Real.exp (-(β * (ε / 2))) ≤ ∫ x, Real.exp (-(β * d x)) ∂μ :=
-      measureReal_mul_exp_neg_le_integral (measurableSet_lt hdm measurable_const) hSfin.ne
-        (by linarith) (fun x hx => hx) hZb
+      measureReal_mul_exp_le_integral_exp hZb (measurableSet_lt hdm measurable_const) hSfin.ne
+        fun x hx => neg_le_neg (mul_le_mul_of_nonneg_left (le_of_lt hx) (by linarith))
     have hZb0 : 0 < ∫ x, Real.exp (-(β * d x)) ∂μ :=
       lt_of_lt_of_le (by positivity) hZlow
     rw [div_lt_iff₀ hZb0]
@@ -201,8 +196,9 @@ theorem tendsto_inv_mul_log_integral_exp_neg_mul_atTop_of_nonneg (hd0 : ∀ᵐ x
       simpa using tendsto_inv_atTop_zero.mul_const (Real.log mS)
     filter_upwards [hmSt.eventually (lt_mem_nhds (by linarith : a / 2 < 0)),
       eventually_ge_atTop β₁, eventually_gt_atTop 0] with β h1 hβ hβ0
-    have hlow := measureReal_mul_exp_neg_le_integral (measurableSet_lt hdm measurable_const)
-      hSfin.ne hβ0.le (fun x hx => hx) (hZ β hβ)
+    have hlow := measureReal_mul_exp_le_integral_exp (hZ β hβ)
+      (measurableSet_lt hdm measurable_const) hSfin.ne
+      fun x hx => neg_le_neg (mul_le_mul_of_nonneg_left (le_of_lt hx) hβ0.le)
     have hlog : Real.log mS - β * (ε / 2) ≤ Real.log (∫ x, Real.exp (-(β * d x)) ∂μ) := by
       have h := Real.log_le_log (mul_pos hmS0 (Real.exp_pos _)) hlow
       rw [Real.log_mul hmS0.ne' (Real.exp_pos _).ne', Real.log_exp] at h

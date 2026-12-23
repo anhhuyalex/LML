@@ -173,7 +173,7 @@ theorem hasDerivAt_integral_log_partition_path [NeZero μ] {Ω : Type*} [Measura
     hz hzm
     (hdom.mono' (hc.measurable.comp_aemeasurable (hzm t)).aestronglyMeasurable
       (ae_of_all _ fun ω => abs_log_partition_le hD hX hDb hXb (z t ω))) hg hgb
-  exact abs_integral_tilted_le (integrable_exp_linear hD hX hDb hXb w) (hXb l)
+  exact abs_integral_tilted_le_of_forall_abs_le ((abs_nonneg _).trans (hXb l a₀)) (hXb l)
 
 /-- **Continuity of the expected log-partition function along a random path of parameters** that is
 continuous for each `ω` and dominated by an integrable function. -/

@@ -118,7 +118,8 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
   have hMN : Fintype.card κ ≤ Fintype.card ι := Nat.cast_le.1
     (le_of_hopfield_load hL hβ.le hm.le hm1.le (Nat.cast_nonneg _) hl)
   have htr := htr k₀ hpiv hind hlaw hN hl' zero_le_one le_rfl
-  simp only [axisScaling_one, ContinuousLinearMap.id_apply, localizedGibbs_def] at htr
+  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply,
+    localizedGibbs_def] at htr
   -- the overlap is at most `4` on `B × B` and at most `1 + ‖p‖²` everywhere
   have hB2 (z : EuclideanSpace ℝ (Fin 2 × κ)) (hz : z ∈ hopfieldBallTwo[L, β, m; k₀]) :
       ‖∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)‖ ≤ 4 := by

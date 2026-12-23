@@ -274,7 +274,7 @@ theorem hopfieldMeanMagnetization_eq_zero (k₀ : κ) (hN : 0 < Fintype.card ι)
     (β : ℝ) (h : ι → ℝ) {j : κ} (hj : j ≠ k₀) : hopfieldMeanMagnetization[P, β, h, ζ; j] = 0 := by
   classical
   have h1 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw 1 β h hj
-  simp only [axisScaling_one, ContinuousLinearMap.id_apply] at h1
+  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
   rw [← h1]
   exact integral_congr_ae (.of_forall fun ω => (integral_hopfieldMagnetizationGibbs_eq_spin β _
     (fun i k => ζ (i, k) ω) hN (g := fun z => z j)
@@ -449,8 +449,8 @@ private theorem exists_const_smoothedGibbs_sq_sub_le :
     (one_pos.trans hβ) hNr.le hM
   have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
   obtain ⟨hF, hT, hR⟩ := hH ι κ k₀ hN hl1
-    (opNorm_axisScaling_le_one (by simp) (abs_le.2 ⟨by linarith, hs1⟩))
-    (axisScaling_self (by simp) s)
+    (opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩))
+    (smul_id_add_smul_starProjection_of_mem s (Submodule.mem_span_singleton_self _))
   have hB : IsCompact hopfieldBall[L₁, β, m; k₀] := isCompact_closedBall _ _
   have hB0 : volume hopfieldBall[L₁, β, m; k₀] ≠ 0 :=
     (Metric.measure_closedBall_pos _ _ (have := one_pos.trans hβ; by positivity)).ne'
@@ -545,7 +545,7 @@ private theorem exists_const_scaledMagnetizationGibbs_overlap_fluctuation_le :
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM s hs0 hs1
   obtain ⟨hMN, hF, hT, hR⟩ := H k₀ hpiv hind hlaw hN hM hs0 hs1
   have hA : ‖patternScaling[k₀, s]‖ ≤ 1 :=
-    opNorm_axisScaling_le_one (by simp) (abs_le.2 ⟨by linarith, hs1⟩)
+    opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have : Nonempty κ := ⟨k₀⟩
   have hγ : ∀ j : κ, _ := fun j => integrable_and_integral_coord_map_smul_stdGaussian (κ := κ)
@@ -652,12 +652,12 @@ theorem exists_const_scaledHopfieldGibbs_overlap_fluctuation_le :
   rw [← t1 (fun z => z k₀) (by fun_prop)] at h1
   rw [← t1 (fun z => ∑ k ∈ Finset.univ.filter (· ≠ k₀), z k ^ 2) (by fun_prop)] at h2
   rw [← t2 (fun p => ∑ k ∈ Finset.univ.filter (· ≠ k₀), p.1 k * p.2 k) (by fun_prop)] at h3
-  simp only [axisScaling_single_apply, ite_true] at h1
+  simp only [smul_id_add_smul_starProjection_single_apply, ite_true] at h1
   have hsq (v : EuclideanSpace ℝ κ) : ∑ k ∈ Finset.univ.filter (· ≠ k₀),
       patternScaling[k₀, s] v k ^ 2 = s ^ 2 * ∑ k ∈ Finset.univ.filter (· ≠ k₀), v k ^ 2 := by
-    simpa only [← sq] using sum_filter_ne_axisScaling_single_mul k₀ s v v
+    simpa only [← sq] using sum_filter_ne_smul_id_add_smul_starProjection_single_mul k₀ s v v
   simp only [hsq, integral_const_mul, hs] at h2
-  simp only [sum_filter_ne_axisScaling_single_mul, integral_const_mul, hs] at h3
+  simp only [sum_filter_ne_smul_id_add_smul_starProjection_single_mul, integral_const_mul, hs] at h3
   exact ⟨h1, h2, h3, h4⟩
 
 /-- **Fluctuations of order `K / N` of the overlaps.** There is `L ≥ 1` such that for `β > 1`,
@@ -701,7 +701,8 @@ theorem exists_const_hopfieldGibbs_overlap_fluctuation_le :
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
   have h1 := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl
-  simp only [axisScaling_one, ContinuousLinearMap.id_apply, one_pow, one_mul] at h1
+  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply, one_pow,
+    one_mul] at h1
   simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 
 end SpinGlasses

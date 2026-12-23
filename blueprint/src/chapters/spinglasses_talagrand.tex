@@ -11052,7 +11052,7 @@ Write $\mathcal Z(t)=\int e^{tX}d\mu$ and $\mathcal N(t)=\int Ye^{tX}d\mu$, so t
 \end{proof}
 
 \begin{lemma}[Tilted averages of vector-valued observables]\label{lem:sg-tal:vector-tilt}
-\lean{MeasureTheory.integral_tilted_eq_inv_smul, MeasureTheory.hasDerivAt_integral_tilted_moving_smul, MeasureTheory.hasDerivAt_integral_tilted_smul_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_of_ae_envelope, MeasureTheory.hasDerivAt_integral_tilted_of_ae_integrable_moving, MeasureTheory.hasDerivAt_integral_exp_mul_smul_of_ae_abs_le, MeasureTheory.hasDerivAt_integral_tilted_mul_smul_of_ae_abs_le, MeasureTheory.hasFDerivAt_log_integral_exp_of_dominated, MeasureTheory.norm_integral_smul_sub_smul_integral_le}
+\lean{MeasureTheory.integral_tilted_eq_inv_smul, MeasureTheory.hasFDerivAt_integral_tilted_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_smul, MeasureTheory.hasDerivAt_integral_tilted_smul_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_of_ae_envelope, MeasureTheory.hasDerivAt_integral_tilted_of_ae_integrable_moving, MeasureTheory.hasDerivAt_integral_exp_mul_smul_of_ae_abs_le, MeasureTheory.hasDerivAt_integral_tilted_mul_smul_of_ae_abs_le, MeasureTheory.hasFDerivAt_log_integral_exp_of_dominated, MeasureTheory.norm_integral_smul_sub_smul_integral_le}
 \leanok
 \talsource{Auxiliary measure-theoretic calculus for Eqs.~(1.363), (1.377)}
 Let $V$ be a real normed space, $\mu\ne0$ a measure, $e_r$ energies with $\partial_re_r=e'_r$ for $r$ in a
@@ -11062,6 +11062,14 @@ integrable, $\|F_r\|\le C$, $|e'_re^{e_r}|\le b$ and $\|F'_r\|e^{e_r}\le b_2$ wi
 \[
 \frac d{dr}\Big|_{t}\int F_r\,d\mu_r=\int F'_t\,d\mu_t
  +\int e'_tF_t\,d\mu_t-\Big(\int e'_t\,d\mu_t\Big)\Big(\int F_t\,d\mu_t\Big).
+\]
+The observables $F_r$ may be unbounded: it is enough that $|e'_r|e^{e_r}\le b$ and
+$\|F'_r+e'_rF_r\|e^{e_r}\le b_2$ with $b,b_2\in L^1(\mu)$, and that $e^{e_t}$ and $e^{e_t}F_t$ are integrable.
+The same statement holds for a parameter $p$ in a real normed space, with Fr\'echet derivatives: if
+$\mu_p=\mu.\mathrm{tilted}(E_p)$, then
+\[
+D\Bigl(\int F_p\,d\mu_p\Bigr)=\int(DF_p+DE_p\otimes F_p)\,d\mu_p
+ -\Bigl(\int DE_p\,d\mu_p\Bigr)\otimes\int F_p\,d\mu_p .
 \]
 For a fixed unbounded observable $F$ the covariance formula holds if
 $(1+\|F\|)(1+|e'_r|)e^{e_r}\le b\in L^1(\mu)$. On a finite measure it suffices that $e_r\le A$,
@@ -11075,7 +11083,7 @@ $\|\int Fh-(\int F)(\int h)\|\le(1+\mu(X))\,|C|\int\|h\|$.
 \leanok
 $\int G\,d\mu_r=\mathcal Z(r)^{-1}\int e^{e_r}G\,d\mu$ with $\mathcal Z(r)=\int e^{e_r}d\mu>0$. The bounds allow
 differentiation of the numerator and of $\mathcal Z$ under the integral sign, and the product rule for
-$\mathcal Z^{-1}$ times the numerator gives the formula. The other forms are instances: constant $F_r$; the envelope
+$\mathcal Z^{-1}$ times the numerator gives the formula. A real parameter is the case in which the derivative is identified with its value at $1$. The other forms are instances: a bounded $F_r$; constant $F_r$; the envelope
 $(1+\|F\|)(1+|e'_r|)e^{e_r}$ dominates all the integrands involved; and an upper bound $e_r\le A$ converts the
 unweighted envelopes into weighted ones. The last inequality is the triangle inequality.
 \end{proof}

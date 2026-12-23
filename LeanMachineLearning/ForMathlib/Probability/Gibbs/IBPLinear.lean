@@ -40,7 +40,8 @@ local notation "ν[" z "]" => μ.tilted fun a => E[z, a]
 
 /-- **The Gibbs average as a smooth function of the parameters.** For `μ ≠ 0` and bounded
 measurable data, `z ↦ ⟨Y⟩_z` is Fréchet differentiable and its partial derivative in the direction
-`l` is `⟨Y Xₗ⟩ - ⟨Y⟩⟨Xₗ⟩` (the covariance of `Y` with the feature `Xₗ`). -/
+`l` is `⟨Y Xₗ⟩ - ⟨Y⟩⟨Xₗ⟩` (the covariance of `Y` with the feature `Xₗ`). For energies that are not
+linear in the parameter see `MeasureTheory.hasFDerivAt_integral_tilted_of_dominated`. -/
 theorem hasFDerivAt_integral_tilted_linear [NeZero μ]
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hY : Measurable Y)
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hYb : ∀ a, |Y a| ≤ M) (z₀ : K → ℝ) :

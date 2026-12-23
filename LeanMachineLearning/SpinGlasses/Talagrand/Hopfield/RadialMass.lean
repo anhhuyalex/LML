@@ -18,22 +18,23 @@ Talagrand, Section 4.3, Proposition 4.3.6. With
 `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h) - β N ‖z‖² / 2`, `N = card ι`, `a = 1 - β (1 - m²)` and
 `b = log cosh (β m + h) - β m² / 2` for a positive root `m = tanh (β m + h)`:
 
-* `SpinGlasses.exists_const_measureReal_axisScaling_far_le`: on the event (4.76) that the row Gram
+* `SpinGlasses.exists_const_measureReal_scaledRows_far_le`: on the event (4.76) that the row Gram
   form is at most `(1 + a / 8) N ‖z‖²`, and for a small load `d ≤ N m⁴ / L`, the mass of
   `{‖z‖ ≥ 2 m}` is at most `exp (-N m⁴ / 24)`;
 * `SpinGlasses.exists_const_measureReal_far_mass_gt_le`: **Proposition 4.3.6** for the smoothed
   Gibbs measure of the Hopfield model with independent sign patterns: the mass of `{‖z‖ ≥ 2 m}`
   exceeds `exp (-N m⁴ / 24)` with probability at most `4 exp (-6 N (m² / 15360)²)`.
 
-All statements are for the rows `S (η i)`, where `S = axisScaling e s` fixes the pivot direction `e`
-and multiplies its orthogonal complement by `s ∈ [0, 1]`, and for the set `{‖S z‖ ≥ 2 m}`. The
-bounds have the additional factor `√(s² + (1 - s²) / a)`, which is `1` for `s = 1`.
+All statements are for the rows `S (η i)`, where `S = orthogonalScaling[ℝ ∙ e, s]` fixes the pivot
+direction `e` and multiplies its orthogonal complement by `s ∈ [0, 1]`, and for the set
+`{‖S z‖ ≥ 2 m}`. The bounds have the additional factor `√(s² + (1 - s²) / a)`, which is `1` for
+`s = 1`.
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module Set
-open scoped RealInnerProductSpace
+open scoped InnerProductSpace RealInnerProductSpace
 
 universe u v w
 
@@ -55,10 +56,10 @@ private theorem neg_mul_add_le_neg_div {N m β a d L ℓ : ℝ} (hN : 0 ≤ N) (
 universal `L ≥ 1` such that for `β ≥ 1`, `h ≥ 0`, a root `m = tanh (β m + h) > 0`, rows with a
 common unit direction `e` (`⟪η i, e⟫ = 1`), `N d ≤ ∑ ‖η i‖²`, `∑ ‖η i‖⁴ ≤ N d²`, the small load
 `d ≤ N m⁴ / L`, and the Gram bound (4.76) `∑ i, ⟪η i, z⟫² ≤ (1 + a / 8) N ‖z‖²` for all `z`, where
-`a = 1 - β (1 - m²)`, the following holds. For `0 ≤ s ≤ 1` and `S = axisScaling e s`, the smoothed
-Gibbs measure for the rows `S (η i)` gives to `{z | 2 m ≤ ‖S z‖}` at most the mass
+`a = 1 - β (1 - m²)`, the following holds. For `0 ≤ s ≤ 1` and `S = orthogonalScaling[ℝ ∙ e, s]`,
+the smoothed Gibbs measure for the rows `S (η i)` gives to `{z | 2 m ≤ ‖S z‖}` at most the mass
 `√(s² + (1 - s²) / a) exp (-N m⁴ / 24)`. The book has `s = 1`, where the square root is `1`. -/
-theorem exists_const_measureReal_axisScaling_far_le :
+theorem exists_const_measureReal_scaledRows_far_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 1 ≤ β → 0 < Fintype.card ι →
@@ -70,11 +71,11 @@ theorem exists_const_measureReal_axisScaling_far_le :
       (∀ z : E, ∑ i, ⟪η i, z⟫ ^ 2 ≤
         (1 + (1 - β * (1 - m ^ 2)) / 8) * Fintype.card ι * ‖z‖ ^ 2) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => axisScaling e s (η i)).real
-          {z | 2 * m ≤ ‖axisScaling e s z‖} ≤
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real
+          {z | 2 * m ≤ ‖orthogonalScaling[ℝ ∙ e, s] z‖} ≤
         √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
           Real.exp (-(Fintype.card ι * m ^ 4 / 24)) := by
-  obtain ⟨L₀, hL₀, hL₀h⟩ := exists_const_measureReal_axisScaling_smoothedGibbs_le
+  obtain ⟨L₀, hL₀, hL₀h⟩ := exists_const_measureReal_scaledRows_smoothedGibbs_le
   set ℓ : ℝ := max 0 (Real.log (L₀ * 32)) with hℓ
   refine ⟨max 1 (12 * ℓ), le_max_left _ _, ?_⟩
   intro ι E _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα hgram s hs0 hs1
@@ -86,12 +87,13 @@ theorem exists_const_measureReal_axisScaling_far_le :
   have hL1 : 1 ≤ max 1 (12 * ℓ) := le_max_left _ _
   have hα' : (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 :=
     hα.trans (div_le_self (by positivity) hL1)
-  have hmeas : MeasurableSet {z : E | 2 * m ≤ ‖axisScaling e s z‖} :=
+  have hmeas : MeasurableSet {z : E | 2 * m ≤ ‖orthogonalScaling[ℝ ∙ e, s] z‖} :=
     (isClosed_le continuous_const (by fun_prop)).measurableSet
   have hmain := hL₀h η hβ0 hN hh hm he hηe hroot hrow2 hrow4 hα' hs0 hs1 (c := 0) (D := 32)
     (X := Fintype.card ι * β * (1 - β * (1 - m ^ 2)) * m ^ 2 / 8) hmeas (by norm_num) fun z hz => by
       have hp := sum_log_cosh_sub_le_of_root_of_two_mul_le_norm η hβ0 hh hm hroot hN hz (hgram _)
-      have h4m : (2 * m) ^ 2 ≤ ‖axisScaling e s z‖ ^ 2 := pow_le_pow_left₀ (by positivity) hz 2
+      have h4m : (2 * m) ^ 2 ≤ ‖orthogonalScaling[ℝ ∙ e, s] z‖ ^ 2 :=
+        pow_le_pow_left₀ (by positivity) hz 2
       have hc : 0 ≤ Fintype.card ι * β * (1 - β * (1 - m ^ 2)) :=
         mul_nonneg (by positivity) ((by positivity : 0 ≤ 2 / 3 * m ^ 2).trans ha23)
       have hq : 0 ≤ β * Fintype.card ι * (1 / 2 - 1 / 32) * (1 - s ^ 2) *
@@ -129,9 +131,9 @@ theorem exists_const_measureReal_far_mass_gt_le :
       P.real {ω | √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
           Real.exp (-(Fintype.card ι * m ^ 4 / 24)) <
         (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {z | 2 * m ≤ ‖axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z‖}} ≤
+          {z | 2 * m ≤ ‖patternScaling[k₀, s] z‖}} ≤
         4 * Real.exp (-(6 * (Fintype.card ι * (m ^ 2 / 15360) ^ 2))) := by
-  obtain ⟨L₁, hL₁1, hL₁⟩ := exists_const_measureReal_axisScaling_far_le.{u, v}
+  obtain ⟨L₁, hL₁1, hL₁⟩ := exists_const_measureReal_scaledRows_far_le.{u, v}
   refine ⟨max L₁ (15360 ^ 2), hL₁1.trans (le_max_left _ _), ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN hload s hs0 hs1
   have hβ0 : 0 < β := by linarith
@@ -186,7 +188,7 @@ theorem exists_const_integral_measureReal_far_mass_le :
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {z | 2 * m ≤ ‖axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z‖} ∂P ≤
+          {z | 2 * m ≤ ‖patternScaling[k₀, s] z‖} ∂P ≤
         4 * Real.exp (-(6 * (Fintype.card ι * (m ^ 2 / 15360) ^ 2))) +
           √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) * Real.exp (-(Fintype.card ι * m ^ 4 / 24))
               := by
@@ -196,11 +198,11 @@ theorem exists_const_integral_measureReal_far_mass_le :
   have hβ0 : 0 < β := by linarith
   have htail := hL k₀ hpiv hind hlaw hβ hh hm hroot hN hload hs0 hs1
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ |
-      2 * m ≤ ‖axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z‖} :=
+      2 * m ≤ ‖patternScaling[k₀, s] z‖} :=
     (isClosed_le continuous_const (by fun_prop)).measurableSet
   have h1 := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
     (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) hβ0 hN
-    (fun _ => h) (fun a i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+    (fun _ => h) (fun a i => patternScaling[k₀, s]
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hmeas
     (δ := √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
       Real.exp (-(Fintype.card ι * m ^ 4 / 24))) (by positivity)

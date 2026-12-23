@@ -152,7 +152,7 @@ Apply \texttt{integral\_tilted}, which integrates against a measure with a densi
         MeasureTheory.integrable_mul_exp_neg_mul_of_add_one_le,
         MeasureTheory.tendsto_integral_mul_exp_neg_div_integral_exp_neg,
         MeasureTheory.measure_lt_top_sublevel,
-        MeasureTheory.measureReal_mul_exp_neg_le_integral,
+        MeasureTheory.measureReal_mul_exp_le_integral_exp,
         MeasureTheory.integral_exp_neg_mul_eq_mul_shift,
         MeasureTheory.integrable_exp_neg_mul_shift,
         MeasureTheory.setOf_sub_lt_eq_setOf_lt_add,
@@ -676,13 +676,13 @@ Proposition~\ref{prop:inference-zk:cw-saddle}, with value $m^*$ and $0$ respecti
 \end{proof}
 
 \begin{proposition}[The susceptibility identity, (1.11)]\label{prop:inference-zk:cw-susceptibility}
-  \lean{hasDerivAt_sum_exp_add_mul_mul,
-        hasDerivAt_sum_exp_add_mul_mul_div,
-        MeasureTheory.hasDerivAt_integral_count_tilted_div,
+  \lean{MeasureTheory.hasDerivAt_integral_tilted_add_mul,
+        MeasureTheory.hasDerivAt_integral_tilted_add_mul_div,
         SpinGlasses.hasDerivAt_gibbs_mean_magnetization}
   \leanok
 \zksource{Chapter 1, Section~1.2.1, (1.11)}
-For weights $e^{d_x+sb_x}$ on a finite set, the derivative in $s$ of the Gibbs average $\langle f\rangle_s$ is the
+Let $\mu$ be a measure on a measurable space, $d$ a function with $\int e^{d}\,d\mu<\infty$, and $b$, $f$ bounded measurable
+functions. For the Gibbs measure with density proportional to $e^{d+sb}$, the derivative in $s$ of the average $\langle f\rangle_s$ is the
 covariance $\langle fb\rangle_s-\langle f\rangle_s\langle b\rangle_s$. For $b=\beta M$ and $f=M/N$ it is $\beta N$ times the variance of $M/N$. Hence in the Curie--Weiss model with weights
 $\exp\big(\frac\beta{2N}M(S)^2+\beta hM(S)\big)$ and $\bar S=M/N$,
 \[
@@ -691,7 +691,8 @@ $\exp\big(\frac\beta{2N}M(S)^2+\beta hM(S)\big)$ and $\bar S=M/N$,
 \end{proposition}
 \begin{proof}
   \leanok
-Differentiate the quotient $\sum_xe^{d_x+sb_x}f_x\big/\sum_xe^{d_x+sb_x}$. For the Curie--Weiss model take $s=h$,
+Differentiate the quotient $\int e^{d+sb}f\,d\mu\big/\int e^{d+sb}\,d\mu$ under the integral sign; near a given $s$ the integrands and their
+derivatives are dominated by a multiple of $e^{d}$. For the Curie--Weiss model take the counting measure, $s=h$,
 $b=\beta M$ and $f=\bar S$, so that $b=\beta N\bar S$.
 \end{proof}
 
@@ -2892,7 +2893,7 @@ against the probability measure gives the claim.
 \end{proof}
 
 \begin{theorem}[Integrated variance in the field; Exercise~2.2 (2)]\label{thm:inference-zk:integrated-variance}
-  \lean{hasDerivAt_integral_tilted_add_mul, integral_tilted_variance_le, integral_gibbs_variance_le,
+  \lean{MeasureTheory.hasDerivAt_integral_tilted_add_mul, integral_tilted_variance_le, integral_gibbs_variance_le,
         SpinGlasses.integral_gibbs_variance_magnetization_le}
   \leanok
 \zksource{Chapter 2, Exercise~2.2 (2)}

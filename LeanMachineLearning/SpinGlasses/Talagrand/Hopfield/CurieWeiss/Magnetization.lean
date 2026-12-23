@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
@@ -107,24 +108,6 @@ theorem tendsto_gibbs_mean_magnetization {κ : Type*} {l : Filter κ} {ι : κ �
     (fun h' _ => tendsto_inv_card_mul_log_sum_exp_sq_add hcard β h') hg.differentiableAt
   rwa [hg.deriv] at key
 
-/-- **The susceptibility is a variance**, for any finite state space `S`, any energy `d` and any
-observable `M`, normalized by `N ≠ 0`: for the Gibbs measure with the energy `d + β h M`, the
-derivative in the field `h` of the mean of `M / N` is `β N` times the variance of `M / N`. -/
-theorem _root_.MeasureTheory.hasDerivAt_integral_count_tilted_div {S : Type*} [Fintype S]
-    [MeasurableSpace S] [MeasurableSingletonClass S] (d M : S → ℝ) (β h : ℝ) {N : ℝ} (hN : N ≠ 0) :
-    HasDerivAt (fun h => ∫ σ, M σ / N ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ)))
-      (β * N * (∫ σ, (M σ / N) ^ 2 ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ)) -
-        (∫ σ, M σ / N ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ))) ^ 2)) h := by
-  simp only [integral_count_tilted_smul, smul_eq_mul, div_mul_eq_mul_div, ← Finset.sum_div]
-  refine (hasDerivAt_sum_exp_add_mul_mul_div d (fun σ => β * M σ)
-    (fun σ => M σ / N) h).congr_deriv ?_
-  have h1 (w : S → ℝ) : ∑ σ, w σ * (M σ / N * (β * M σ)) = β * N * ∑ σ, w σ * (M σ / N) ^ 2 := by
-    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun σ _ => by field_simp
-  have h2 (w : S → ℝ) : ∑ σ, w σ * (β * M σ) = β * N * ∑ σ, w σ * (M σ / N) := by
-    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun σ _ => by field_simp
-  simp only [h1, h2]
-  ring
-
 /-- **The susceptibility is the variance** (Krzakala--Zdeborova, Chapter 1, (1.11)): for the
 Curie--Weiss Gibbs measure with the energy `β / (2 N) (∑ σ)² + β h ∑ σ`, the derivative in the field
 `h` of the mean magnetization per spin `⟨S̄⟩` is `β N (⟨S̄²⟩ - ⟨S̄⟩²)`. -/
@@ -139,7 +122,9 @@ theorem hasDerivAt_gibbs_mean_magnetization {ι : Type*} [Fintype ι] [Decidable
         (∫ σ : ι → ℤˣ, (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι
           ∂(Measure.count.tilted fun σ : ι → ℤˣ => β / (2 * Fintype.card ι) *
             (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * (β * ∑ i, ((σ i : ℤ) : ℝ)))) ^ 2)) h :=
-  hasDerivAt_integral_count_tilted_div _ _ β h (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+  hasDerivAt_integral_tilted_add_mul_div .of_finite (measurable_of_finite _).aemeasurable
+    (ae_of_all _ fun σ => Finset.single_le_sum (f := fun σ : ι → ℤˣ => |∑ i, ((σ i : ℤ) : ℝ)|)
+      (fun _ _ => abs_nonneg _) (Finset.mem_univ σ)) β h (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
 
 /-- **Mean magnetization with a positive field**: for `β ≥ 0`, `h > 0` and a positive root
 `m = tanh (β m + h)`, the Gibbs mean magnetization tends to `m`. -/

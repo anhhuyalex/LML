@@ -20,15 +20,16 @@ and `u = N ρ² m²`.
   N ρ m / L²` and the penalty bound `∑ min 1 ((⟪η i, z⟫² - m²)²) ≥ u / L` on `A` give
   `Ḡ A ≤ exp (-u / (4096 L))`. All numerical bookkeeping of (4.110)--(4.115) is in this lemma.
 
-The rows are `S (η i)`, where `S = axisScaling e s` fixes the pivot direction `e` and multiplies its
-orthogonal complement by `s ∈ [0, 1]`; the conditions are on `S z` for `z ∈ A`. The bounds have the
-additional factor `√(s² + (1 - s²) / a)`, `a = 1 - β (1 - m²)`, which is `1` for `s = 1`.
+The rows are `S (η i)`, where `S = orthogonalScaling[ℝ ∙ e, s]` fixes the pivot direction `e` and
+multiplies its orthogonal complement by `s ∈ [0, 1]`; the conditions are on `S z` for `z ∈ A`. The
+bounds have the additional factor `√(s² + (1 - s²) / a)`, `a = 1 - β (1 - m²)`, which is `1` for
+`s = 1`.
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module Set
-open scoped RealInnerProductSpace
+open scoped InnerProductSpace RealInnerProductSpace
 
 universe u v w
 
@@ -38,11 +39,12 @@ namespace SpinGlasses
 that the following holds. Let `η` be rows of constant squared norm `dim E` in a finite-dimensional
 inner product space `E`, with a unit vector `e` with `⟪η i, e⟫ = 1`, let `β ≥ 1`, `h ≥ 0` and
 `m = tanh (β m + h) > 0`. Let `c` be a center with `‖c‖ + ρ ≤ 2 m` and `∑ i, ⟪η i, c⟫² ≤ N ‖c‖²`
-(for `c = t eₖ` with sign rows this is an equality). Let `0 ≤ s ≤ 1`, `S = axisScaling e s`, and let
-`A` be a measurable set with `S z ∈ closedBall c ρ` for `z ∈ A`. If `dim E ≤ N ρ² m² / L²`, the
-operator norm of `∑ i, (η i ⊗ η i - id)` is at most `N ρ m / L²`, and the truncated penalty at `S z`
-is at least `N ρ² m² / L` for `z ∈ A`, then the smoothed Gibbs measure for the rows `S (η i)`
-satisfies `Ḡ A ≤ √(s² + (1 - s²) / a) exp (-(N ρ² m² / (4096 L)))`, `a = 1 - β (1 - m²)`. -/
+(for `c = t eₖ` with sign rows this is an equality). Let `0 ≤ s ≤ 1`,
+`S = orthogonalScaling[ℝ ∙ e, s]`, and let `A` be a measurable set with `S z ∈ closedBall c ρ` for
+`z ∈ A`. If `dim E ≤ N ρ² m² / L²`, the operator norm of `∑ i, (η i ⊗ η i - id)` is at most
+`N ρ m / L²`, and the truncated penalty at `S z` is at least `N ρ² m² / L` for `z ∈ A`, then the
+smoothed Gibbs measure for the rows `S (η i)` satisfies
+`Ḡ A ≤ √(s² + (1 - s²) / a) exp (-(N ρ² m² / (4096 L)))`, `a = 1 - β (1 - m²)`. -/
 theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
     ∃ L : ℝ, 2 ^ 34 ≤ L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -50,17 +52,17 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
       ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
       Real.tanh (β * m + h) = m → (∀ i, ‖η i‖ ^ 2 = finrank ℝ E) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {c : E} {ρ : ℝ} {A : Set E}, MeasurableSet A →
-      (∀ z ∈ A, axisScaling e s z ∈ Metric.closedBall c ρ) → 0 < ρ →
+      (∀ z ∈ A, orthogonalScaling[ℝ ∙ e, s] z ∈ Metric.closedBall c ρ) → 0 < ρ →
       ‖c‖ + ρ ≤ 2 * m → ∑ i, ⟪η i, c⟫ ^ 2 ≤ Fintype.card ι * ‖c‖ ^ 2 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * ρ ^ 2 * m ^ 2 / L ^ 2 →
       ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤
         Fintype.card ι * ρ * m / L ^ 2 →
       (∀ z ∈ A, Fintype.card ι * ρ ^ 2 * m ^ 2 / L ≤
-        ∑ i, min 1 ((⟪η i, axisScaling e s z⟫ ^ 2 - m ^ 2) ^ 2)) →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => axisScaling e s (η i)).real A ≤
+        ∑ i, min 1 ((⟪η i, orthogonalScaling[ℝ ∙ e, s] z⟫ ^ 2 - m ^ 2) ^ 2)) →
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real A ≤
         √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) * Real.exp (-(Fintype.card ι * ρ ^ 2 * m ^ 2
             / (4096 * L))) := by
-  obtain ⟨Lg, hLg0, hLg⟩ := exists_const_measureReal_axisScaling_le_of_opNorm_le.{u, v}
+  obtain ⟨Lg, hLg0, hLg⟩ := exists_const_measureReal_scaledRows_le_of_opNorm_le.{u, v}
   set L : ℝ := 2 ^ 34 * (1 + Lg) with hL
   have hL34 : (2 : ℝ) ^ 34 ≤ L := by
     rw [hL]; exact le_mul_of_one_le_right (by positivity) (by linarith)
@@ -241,7 +243,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
         ξ * m ≤ ‖z + m • EuclideanSpace.single k' (1 : ℝ)‖) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A) ∂P ≤
+          (patternScaling[k₀, s] ⁻¹' A) ∂P ≤
         (5 + √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2)))) * Real.exp (-(Fintype.card ι * ρ ^ 2 *
             m ^ 2 / L)) := by
   obtain ⟨LD, hLD34, hD⟩ := exists_const_measureReal_smoothedGibbs_le_exp_of_region.{u, v}
@@ -300,16 +302,16 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   have hTbound := penalty_threshold_ge hLD34 hNr hm hξ0 hρ hρξ hM0 hMu
   -- the measurable mass, the two bad events and the good event
   set F : ℝ := √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) with hF
-  have hAS : MeasurableSet (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A) :=
-    hA.preimage (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s).continuous.measurable
+  have hAS : MeasurableSet (patternScaling[k₀, s] ⁻¹' A) :=
+    hA.preimage (patternScaling[k₀, s]).continuous.measurable
   have hmean := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
     (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) hβ0
-    hN (fun _ => h) (fun a i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+    hN (fun _ => h) (fun a i => patternScaling[k₀, s]
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hAS
     (δ := F * Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD)))) (by positivity)
   have hevent : P.real {ω | F * Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD))) <
       (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-        (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A)} ≤
+        (patternScaling[k₀, s] ⁻¹' A)} ≤
       4 * Real.exp (-(6 * (N * a' ^ 2))) + Real.exp (-(N * (ξ ^ 2 * m ^ 4) / 3317760)) := by
     refine le_trans ?_ (add_le_add hG hB)
     refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) (measureReal_union_le _ _)

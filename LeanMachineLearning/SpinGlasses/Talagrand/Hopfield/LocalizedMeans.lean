@@ -247,7 +247,7 @@ theorem exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le :
       ext i k
       by_cases hk : k = k₀ <;> simp [hk, hpiv]
     have H := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl
-    simp only [axisScaling_one, ContinuousLinearMap.id_apply] at H
+    simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at H
     have ht := H (fun x p => max (5 + f x p) 0) (fun _ _ => le_max_right _ _)
       fun ω => (hrow ω).symm ▸ hF2 fun i k => ζ (i, k) ω
     rw [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p, max (5 + f x p) 0

@@ -5,6 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
 
 /-!
@@ -29,6 +32,11 @@ observable itself is a first field derivative
   Gibbs average whose energy and observable both move along the coordinate lines.
 * `ProbabilityTheory.IsStdGaussianCoord.integral_mul_integral_fieldDeriv_eq`: the quenched step,
   `𝔼[c ⟨G⟩] = 𝔼[fieldSameTerm (b β) + fieldCrossTerm (b ⊗ β)]`.
+* `MeasureTheory.integral_fieldFirstDeriv_eq`, `MeasureTheory.integral_fieldFirstDeriv_finset_sum`:
+  the first field derivative as one integral over `n + 1` replicas, and its additivity in the
+  direction, for integrable directions. The part `fieldSameTerm` has the same form.
+* `ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_slope_eq`: Stein's identity in a
+  base coordinate of one replica that moves energy and observable with the same slope.
 * `ProbabilityTheory.IsStdGaussianCoord.base_field_eq_fieldSameTerm`: the base step; a Gaussian
   coordinate of the one-replica law produces only the same-replica part.
 * `ProbabilityTheory.integral_fieldFirstDeriv_eq_integral_fieldCrossTerm`: the assembly. If the
@@ -43,6 +51,27 @@ Talagrand's Section 5.3, for observables `Φ` that depend on the interpolated fi
 @[expose] public section
 
 open MeasureTheory Function Finset
+
+/-- Sums of functions in `L^p`, with the sum written pointwise. -/
+private theorem memLp_fun_add {X : Type*} [MeasurableSpace X] {m : Measure X} {p : ENNReal}
+    {f g : X → ℝ} (hf : MemLp f p m) (hg : MemLp g p m) : MemLp (fun x => f x + g x) p m :=
+  hf.add hg
+
+/-- Differences of functions in `L^p`, with the difference written pointwise. -/
+private theorem memLp_fun_sub {X : Type*} [MeasurableSpace X] {m : Measure X} {p : ENNReal}
+    {f g : X → ℝ} (hf : MemLp f p m) (hg : MemLp g p m) : MemLp (fun x => f x - g x) p m :=
+  hf.sub hg
+
+/-- Closes the goal that a polynomial expression in essentially bounded functions is essentially
+bounded, given the hypotheses on the factors in the local context. -/
+local macro "memLp_top" : tactic => `(tactic|
+  repeat' first
+    | with_reducible refine memLp_finsetSum _ fun _ _ => ?_
+    | with_reducible refine memLp_fun_add ?_ ?_
+    | with_reducible refine memLp_fun_sub ?_ ?_
+    | with_reducible refine MemLp.const_mul ?_ _
+    | with_reducible refine MemLp.fun_mul (p := ⊤) (q := ⊤) ?_ ?_
+    | with_reducible apply_assumption)
 
 namespace MeasureTheory
 
@@ -83,6 +112,120 @@ noncomputable def fieldCrossTerm [DecidableEq R] (ν : Measure α) (F : (R → �
     ∂(Measure.pi fun _ => ν)
 
 
+/-- A bounded measurable function is essentially bounded. -/
+private theorem memLp_top_of_measurable_bound {X : Type*} [MeasurableSpace X] {m : Measure X}
+    {G : X → ℝ} (hG : Measurable G) {M : ℝ} (hM : ∀ x, |G x| ≤ M) : MemLp G ⊤ m :=
+  memLp_top_of_bound hG.aestronglyMeasurable M (ae_of_all _ hM)
+
+/-- A bounded observable of the replicas `some (some ·)` is essentially bounded. -/
+private theorem memLp_top_comp_replicas (ν : Measure α) {G : (R → α) → ℝ} (hG : Measurable G)
+    {M : ℝ} (hM : ∀ σ, |G σ| ≤ M) :
+    MemLp (fun τ : Option (Option R) → α => G (fun j => τ (some (some j)))) ⊤
+      (Measure.pi fun _ => ν) :=
+  memLp_top_of_measurable_bound (by fun_prop) fun _ => hM _
+
+/-- A bounded observable of the replicas times an integrable function of one replica is
+integrable. -/
+private theorem integrable_mul_comp_replica {J : Type*} [Fintype J] (ν : Measure α)
+    [IsProbabilityMeasure ν] {G : (J → α) → ℝ} (hG : Measurable G) {C : ℝ} (hGb : ∀ σ, |G σ| ≤ C)
+    {h : α → ℝ} (hh : Integrable h ν) (p : J) :
+    Integrable (fun σ => G σ * h (σ p)) (Measure.pi fun _ : J => ν) :=
+  (integrable_comp_eval (μ := fun _ : J => ν) (i := p) hh).bdd_mul hG.aestronglyMeasurable
+    (ae_of_all _ hGb)
+
+/-- **The first field derivative of a Gibbs average, two forms.** Over `n + 1` replicas,
+`⟨∑_r (F'_r + F v₁(σ_r)) h(σ_r) − n F v₁(σ_*) h(σ_*)⟩ = ⟨∑_r F'_r h(σ_r)⟩ +
+replicaDiff F (v₁ h)`. The direction `h` need only be integrable. -/
+theorem integral_fieldFirstDeriv_eq (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
+    {F' : R → (R → α) → ℝ} {v₁ h : α → ℝ} (hF : Measurable F) (hF' : ∀ r, Measurable (F' r))
+    (hv₁ : Measurable v₁) (hh : Integrable h ν) {C C' D₁ : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
+    (hF'b : ∀ r σ, |F' r σ| ≤ C') (hv₁b : ∀ a, |v₁ a| ≤ D₁) :
+    ∫ σ : Option R → α, ((∑ r, (F' r (fun j => σ (some j)) +
+        F (fun j => σ (some j)) * v₁ (σ (some r))) * h (σ (some r))) -
+        (Fintype.card R : ℝ) * (F (fun j => σ (some j)) * v₁ (σ none) * h (σ none)))
+        ∂(Measure.pi fun _ => ν) =
+      (∫ σ, ∑ r, F' r σ * h (σ r) ∂(Measure.pi fun _ => ν)) +
+        replicaDiff ν F (fun a => v₁ a * h a) := by
+  have hI (o : Option R) := integrable_mul_comp_replica ν
+    (G := fun σ : Option R → α => F (fun j => σ (some j))) (by fun_prop) (fun σ => hFb _)
+    (hh.bdd_mul hv₁.aestronglyMeasurable (ae_of_all _ hv₁b)) o
+  rw [replicaDiff_eq_integral_of_integrable ν F _ hI,
+    ← integral_pi_comp_injective ν (Option.some_injective R) (fun σ => ∑ r, F' r σ * h (σ r))
+      (integrable_finsetSum _ fun r _ =>
+        integrable_mul_comp_replica ν (hF' r) (hF'b r) hh r).aestronglyMeasurable,
+    ← integral_add (integrable_finsetSum _ fun r _ => integrable_mul_comp_replica ν
+      (G := fun σ : Option R → α => F' r (fun j => σ (some j))) (by fun_prop)
+      (fun σ => hF'b r _) hh (some r))]
+  · refine integral_congr_ae (ae_of_all _ fun σ => ?_)
+    simp only [add_mul, sum_add_distrib, mul_sub, mul_sum]
+    ring_nf
+  · refine ((integrable_finsetSum univ fun i _ => hI (some i)).sub
+      ((hI none).const_mul (Fintype.card R : ℝ))).congr (ae_of_all _ fun σ => ?_)
+    simp only [Pi.sub_apply, mul_sub, mul_sum]
+    ring
+
+/-- The first field derivative of a Gibbs average is additive in the direction: finite sums. -/
+theorem integral_fieldFirstDeriv_finset_sum {ι : Type*} (ν : Measure α) [IsProbabilityMeasure ν]
+    {F : (R → α) → ℝ} {F' : R → (R → α) → ℝ} {v₁ : α → ℝ} (hF : Measurable F)
+    (hF' : ∀ r, Measurable (F' r)) (hv₁ : Measurable v₁) {C C' D₁ : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
+    (hF'b : ∀ r σ, |F' r σ| ≤ C') (hv₁b : ∀ a, |v₁ a| ≤ D₁) (s : Finset ι) {h : ι → α → ℝ}
+    (hh : ∀ i ∈ s, Integrable (h i) ν) :
+    (∫ σ, ∑ r, F' r σ * ∑ i ∈ s, h i (σ r) ∂(Measure.pi fun _ => ν)) +
+        replicaDiff ν F (fun a => v₁ a * ∑ i ∈ s, h i a) =
+      ∑ i ∈ s, ((∫ σ, ∑ r, F' r σ * h i (σ r) ∂(Measure.pi fun _ => ν)) +
+        replicaDiff ν F (fun a => v₁ a * h i a)) := by
+  simp only [mul_sum, sum_add_distrib]
+  rw [replicaDiff_finset_sum ν F hF.aestronglyMeasurable hFb s (fun i a => v₁ a * h i a)
+    fun i hi => (hh i hi).bdd_mul hv₁.aestronglyMeasurable (ae_of_all _ hv₁b),
+    ← integral_finsetSum _ fun i hi => integrable_finsetSum _ fun r _ =>
+      integrable_mul_comp_replica ν (hF' r) (hF'b r) (hh i hi) r]
+  simp only [sum_comm (s := s)]
+
+/-- The integral of `∑_r A_r h(σ_r) − n B h(σ_*)` over `n + 1` replicas, term by term. -/
+private theorem integral_sum_mul_comp_sub_eq (ν : Measure α) [IsProbabilityMeasure ν]
+    {A : R → (Option R → α) → ℝ} {B : (Option R → α) → ℝ} (hA : ∀ r, Measurable (A r))
+    (hB : Measurable B) {M K : ℝ} (hAb : ∀ r σ, |A r σ| ≤ M) (hBb : ∀ σ, |B σ| ≤ K) {h : α → ℝ}
+    (hh : Integrable h ν) {n : ℝ} :
+    ∫ σ, ((∑ r, A r σ * h (σ (some r))) - n * (B σ * h (σ none))) ∂(Measure.pi fun _ => ν) =
+      (∑ r, ∫ σ, A r σ * h (σ (some r)) ∂(Measure.pi fun _ => ν)) -
+        n * ∫ σ, B σ * h (σ none) ∂(Measure.pi fun _ => ν) := by
+  have hI (r : R) := integrable_mul_comp_replica ν (hA r) (hAb r) hh (some r)
+  rw [integral_sub (integrable_finsetSum _ fun r _ => hI r)
+    ((integrable_mul_comp_replica ν hB hBb hh none).const_mul n),
+    integral_finsetSum _ fun r _ => hI r, integral_const_mul]
+
+/-- The coefficient `F''_r + 2 F'_r v₁(σ_r)` of the same-replica part is bounded. -/
+private theorem abs_add_two_mul_mul_le {x y z X Y Z : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y)
+    (hz : |z| ≤ Z) : |x + 2 * y * z| ≤ X + 2 * Y * Z :=
+  abs_add_le_add_of_abs_le hx
+    (abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le (le_of_eq abs_two) hy) hz)
+
+/-- The coefficient `v₂ + v₁²` of the same-replica part is bounded. -/
+private theorem abs_add_mul_self_le {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) :
+    |x + y * y| ≤ X + Y * Y :=
+  abs_add_le_add_of_abs_le hx (abs_mul_le_mul_of_abs_le hy hy)
+
+/-- **The same-replica part as one integral** over `n + 1` replicas. The weight `w` need only be
+integrable. -/
+theorem fieldSameTerm_eq_integral (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
+    {F' F'' : R → (R → α) → ℝ} {v₁ v₂ w : α → ℝ} (hF : Measurable F)
+    (hF' : ∀ r, Measurable (F' r)) (hF'' : ∀ r, Measurable (F'' r)) (hv₁ : Measurable v₁)
+    (hv₂ : Measurable v₂) (hw : Integrable w ν) {C C' C'' D₁ D₂ : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
+    (hF'b : ∀ r σ, |F' r σ| ≤ C') (hF''b : ∀ r σ, |F'' r σ| ≤ C'') (hv₁b : ∀ a, |v₁ a| ≤ D₁)
+    (hv₂b : ∀ a, |v₂ a| ≤ D₂) :
+    fieldSameTerm ν F F' F'' v₁ v₂ w =
+      ∫ σ : Option R → α, ((∑ r, (F'' r (fun j => σ (some j)) +
+          2 * F' r (fun j => σ (some j)) * v₁ (σ (some r)) +
+          F (fun j => σ (some j)) * (v₂ (σ (some r)) + v₁ (σ (some r)) * v₁ (σ (some r)))) *
+            w (σ (some r))) -
+        (Fintype.card R : ℝ) * (F (fun j => σ (some j)) *
+          (v₂ (σ none) + v₁ (σ none) * v₁ (σ none)) * w (σ none)))
+        ∂(Measure.pi fun _ => ν) :=
+  (integral_fieldFirstDeriv_eq ν hF (F' := fun r σ => F'' r σ + 2 * F' r σ * v₁ (σ r))
+    (v₁ := fun a => v₂ a + v₁ a * v₁ a) (by fun_prop) (by fun_prop) hw hFb
+    (fun r σ => abs_add_two_mul_mul_le (hF''b r σ) (hF'b r σ) (hv₁b _))
+    (fun a => abs_add_mul_self_le (hv₂b a) (hv₁b a))).symm
+
 /-- The pointwise algebra behind the quenched step: `G' + G·M = S + Cr`. Replica positions:
 `ss r` (observed), `*` (first fresh), `**` (second fresh). -/
 private theorem fieldDeriv_pointwise_eq [DecidableEq R] (n : ℝ) (hn : n = Fintype.card R)
@@ -95,9 +238,8 @@ private theorem fieldDeriv_pointwise_eq [DecidableEq R] (n : ℝ) (hn : n = Fint
       ((∑ r, (f' r + f * V1 r) * Bt r) - n * (f * V1s * Bts)) *
         ((∑ r', Bf r' * V1 r') + Bfs * V1s - (n + 1) * (Bfss * V1ss)) =
     -- S
-    (∑ r, (f'' r r + 2 * f' r * V1 r) * (Bf r * Bt r)) +
-      f * ((∑ r, (V2 r + V1 r * V1 r) * (Bf r * Bt r)) -
-        n * ((V2s + V1s * V1s) * (Bfs * Bts))) +
+    ((∑ r, (f'' r r + 2 * f' r * V1 r + f * (V2 r + V1 r * V1 r)) * (Bf r * Bt r)) -
+      n * (f * (V2s + V1s * V1s) * (Bfs * Bts))) +
     -- Cr
     ((∑ r, ∑ r' ∈ univ.erase r,
         (f'' r r' + f' r' * V1 r + f' r * V1 r' + f * V1 r * V1 r') * (Bf r' * Bt r)) +
@@ -145,61 +287,25 @@ theorem integral_fieldDeriv_add_replicaDiff_eq [DecidableEq R] (ν : Measure α)
     fieldSameTerm ν F F' (fun r => F'' r r) v₁ v₂ (fun a => b a * β a) +
       fieldCrossTerm ν F F' F'' v₁ (fun a a' => b a * β a') := by
   set ρ := Measure.pi fun _ : Option (Option R) => ν
-  have hatom {g : (Option (Option R) → α) → ℝ} (hg : Measurable g) {M : ℝ}
-      (hM : ∀ τ, |g τ| ≤ M) : MemLp g ⊤ ρ :=
-    MemLp.of_bound hg.aestronglyMeasurable M (ae_of_all _ fun τ => by
-      simpa only [Real.norm_eq_abs] using hM τ)
-  have mm {f g : (Option (Option R) → α) → ℝ} (hf : MemLp f ⊤ ρ) (hg : MemLp g ⊤ ρ) :
-      MemLp (fun τ => f τ * g τ) ⊤ ρ := hf.fun_mul hg
-  have mF : MemLp (fun τ : Option (Option R) → α => F (fun j => τ (some (some j)))) ⊤ ρ :=
-    hatom (hF.comp (by fun_prop)) fun τ => hFb _
-  have mF' (r : R) :
-      MemLp (fun τ : Option (Option R) → α => F' r (fun j => τ (some (some j)))) ⊤ ρ :=
-    hatom ((hF' r).comp (by fun_prop)) fun τ => hF'b r _
-  have mF'' (r r' : R) :
-      MemLp (fun τ : Option (Option R) → α => F'' r r' (fun j => τ (some (some j)))) ⊤ ρ :=
-    hatom ((hF'' r r').comp (by fun_prop)) fun τ => hF''b r r' _
-  have mv₁ (p : Option (Option R)) : MemLp (fun τ : Option (Option R) → α => v₁ (τ p)) ⊤ ρ :=
-    hatom (hv₁.comp (measurable_pi_apply p)) fun τ => hv₁b _
-  have mv₂ (p : Option (Option R)) : MemLp (fun τ : Option (Option R) → α => v₂ (τ p)) ⊤ ρ :=
-    hatom (hv₂.comp (measurable_pi_apply p)) fun τ => hv₂b _
-  have mb (p : Option (Option R)) : MemLp (fun τ : Option (Option R) → α => b (τ p)) ⊤ ρ :=
-    hatom (hb.comp (measurable_pi_apply p)) fun τ => hbb _
-  have mβ (p : Option (Option R)) : MemLp (fun τ : Option (Option R) → α => β (τ p)) ⊤ ρ :=
-    hatom (hβ.comp (measurable_pi_apply p)) fun τ => hββ _
-  -- the first derivative `G`, on the replicas `some ·` of `Option (Option R)`
-  have mG : MemLp (fun τ : Option (Option R) → α =>
-      (∑ r, (F' r (fun j => τ (some (some j))) +
-        F (fun j => τ (some (some j))) * v₁ (τ (some (some r)))) * β (τ (some (some r)))) -
-      (Fintype.card R : ℝ) * (F (fun j => τ (some (some j))) * v₁ (τ (some none)) *
-        β (τ (some none)))) ⊤ ρ :=
-    (memLp_finsetSum _ fun r _ => mm ((mF' r).add (mm mF (mv₁ _))) (mβ _)).sub
-      ((mm (mm mF (mv₁ _)) (mβ _)).const_mul _)
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
-    abs_mul_le_mul_of_abs_le hx hy
+  have mF := memLp_top_comp_replicas ν hF hFb
+  have mF' (r : R) := memLp_top_comp_replicas ν (hF' r) (hF'b r)
+  have mF'' (r r' : R) := memLp_top_comp_replicas ν (hF'' r r') (hF''b r r')
+  have mv₁ (p : Option (Option R)) :=
+    memLp_top_comp_eval ν (memLp_top_of_measurable_bound hv₁ hv₁b) p
+  have mv₂ (p : Option (Option R)) :=
+    memLp_top_comp_eval ν (memLp_top_of_measurable_bound hv₂ hv₂b) p
+  have mb (p : Option (Option R)) :=
+    memLp_top_comp_eval ν (memLp_top_of_measurable_bound hb hbb) p
+  have mβ (p : Option (Option R)) :=
+    memLp_top_comp_eval ν (memLp_top_of_measurable_bound hβ hββ) p
   have htr {H : (Option R → α) → ℝ} (hH : Measurable H) :
       ∫ σ, H σ ∂(Measure.pi fun _ : Option R => ν) = ∫ τ, H (fun p => τ (some p)) ∂ρ :=
     (integral_pi_comp_injective ν (Option.some_injective _) H hH.aestronglyMeasurable).symm
-  have htr2 {H : (R → α) → ℝ} (hH : Measurable H) :
-      ∫ σ, H σ ∂(Measure.pi fun _ : R => ν) = ∫ τ, H (fun r => τ (some (some r))) ∂ρ :=
-    (integral_pi_comp_injective ν (ρ := fun r : R => some (some r))
-      ((Option.some_injective _).comp (Option.some_injective _)) H hH.aestronglyMeasurable).symm
-  have mA : MemLp (fun τ : Option (Option R) → α => ∑ r,
-      (F'' r r (fun j => τ (some (some j))) + 2 * F' r (fun j => τ (some (some j))) *
-        v₁ (τ (some (some r)))) * (b (τ (some (some r))) * β (τ (some (some r))))) ⊤ ρ :=
-    memLp_finsetSum _ fun r _ => mm ((mF'' r r).add (mm ((mF' r).const_mul 2) (mv₁ _)))
-      (mm (mb _) (mβ _))
-  have mRD : MemLp (fun τ : Option (Option R) → α => F (fun j => τ (some (some j))) *
-      ((∑ r, (v₂ (τ (some (some r))) + v₁ (τ (some (some r))) * v₁ (τ (some (some r)))) *
-          (b (τ (some (some r))) * β (τ (some (some r))))) -
-        (Fintype.card R : ℝ) * ((v₂ (τ (some none)) + v₁ (τ (some none)) * v₁ (τ (some none))) *
-          (b (τ (some none)) * β (τ (some none)))))) ⊤ ρ :=
-    mm mF ((memLp_finsetSum _ fun r _ => mm ((mv₂ _).add (mm (mv₁ _) (mv₁ _)))
-      (mm (mb _) (mβ _))).sub
-        ((mm ((mv₂ _).add (mm (mv₁ _) (mv₁ _))) (mm (mb _) (mβ _))).const_mul _))
-  rw [htr, replicaDiff_eq_integral_of_integrable, fieldSameTerm, htr2,
-    replicaDiff_eq_integral_of_integrable, htr, fieldCrossTerm, ← integral_add, ← integral_add,
-    ← integral_add]
+  rw [htr (by fun_prop), replicaDiff_eq_integral_of_integrable, fieldSameTerm_eq_integral ν hF hF'
+    (fun r => hF'' r r) hv₁ hv₂ (w := fun a => b a * β a) (integrable_of_measurable_bound
+      (hb.mul hβ) fun a => abs_mul_le_mul_of_abs_le (hbb a) (hββ a)) hFb hF'b
+      (fun r => hF''b r r) hv₁b hv₂b,
+    htr (by fun_prop), fieldCrossTerm, ← integral_add, ← integral_add]
   · refine integral_congr_ae (ae_of_all _ fun τ => ?_)
     have h := fieldDeriv_pointwise_eq (Fintype.card R : ℝ) rfl (F (fun j => τ (some (some j))))
       (fun r => F' r (fun j => τ (some (some j))))
@@ -207,32 +313,11 @@ theorem integral_fieldDeriv_add_replicaDiff_eq [DecidableEq R] (ν : Measure α)
       (fun r => v₂ (τ (some (some r)))) (fun r => b (τ (some (some r))))
       (fun r => β (τ (some (some r)))) (v₁ (τ (some none))) (v₂ (τ (some none)))
       (b (τ (some none))) (β (τ (some none))) (v₁ (τ none)) (b (τ none))
-    beta_reduce at h ⊢
     simp only [Fintype.sum_option, Fintype.card_option, Nat.cast_add, Nat.cast_one]
     linear_combination h
-  all_goals try fun_prop
-  · exact (mA.add mRD).integrable le_top
-  · exact ((((memLp_finsetSum _ fun r _ => memLp_finsetSum _ fun r' _ =>
-      mm ((((mF'' r r').add (mm (mF' r') (mv₁ _))).add (mm (mF' r) (mv₁ _))).add
-        (mm (mm mF (mv₁ _)) (mv₁ _))) (mm (mb _) (mβ _))).add
-      (memLp_finsetSum _ fun r _ => mm (mm ((mF' r).add (mm mF (mv₁ _))) (mv₁ _))
-        ((mm (mb _) (mβ _)).sub ((mm (mb _) (mβ _)).const_mul _)))).sub
-      ((memLp_finsetSum _ fun r _ => mm (mm ((mF' r).add (mm mF (mv₁ _))) (mv₁ _))
-        (mm (mb _) (mβ _))).const_mul _)).add
-      ((mm (mm (mm mF (mv₁ _)) (mv₁ _)) (mm (mb _) (mβ _))).const_mul _)).integrable le_top
-  · exact mA.integrable le_top
-  · exact mRD.integrable le_top
-  · exact ((memLp_finsetSum _ fun r _ => mm (((memLp_finsetSum _ fun r' _ =>
-      mm (mb _) (mF'' r r')).add (mm (memLp_finsetSum _ fun r' _ => mm (mb _) (mF' r'))
-        (mv₁ _))).add (mm (mm mF (mb _)) (mv₂ _))) (mβ _)).sub
-      ((mm ((mm (memLp_finsetSum _ fun r' _ => mm (mb _) (mF' r')) (mv₁ _)).add
-        (mm (mm mF (mb _)) (mv₂ _))) (mβ _)).const_mul _)).integrable le_top
-  · exact (mm mG ((memLp_finsetSum _ fun i _ => mm (mb _) (mv₁ _)).sub
-      ((mm (mb _) (mv₁ _)).const_mul _))).integrable le_top
-  · exact fun o => integrable_of_measurable_bound (by fun_prop) fun σ => hmul (hFb _)
-      (hmul ((abs_add_le _ _).trans (add_le_add (hv₂b _) (hmul (hv₁b _) (hv₁b _))))
-        (hmul (hbb _) (hββ _)))
-  · exact fun o => (mm mG (mm (mb o) (mv₁ o))).integrable le_top
+  all_goals try intro o
+  all_goals refine MemLp.integrable le_top ?_
+  all_goals memLp_top
 
 
 end MeasureTheory
@@ -281,13 +366,11 @@ theorem IsStdGaussianCoord.integral_mul_integral_pi_tilted {Ω α R : Type*} [Me
   have hI' := integrable_integral_pi_tilted (P := P) (μ := μ) hE hG' hG'b
   have hIS := integrable_integral_pi_tilted (P := P) (μ := μ) hE hS hSb
   have hIGS := integrable_integral_pi_tilted (P := P) (μ := μ) hE (hG.mul hS) hGS
-  have habs {F : Ω → (R → α) → ℝ} {K : ℝ} (hFb : ∀ ω σ, |F ω σ| ≤ K) (ω : Ω) :
-      |∫ σ, F ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω))| ≤ K :=
-    (abs_integral_le_integral_abs).trans ((integral_mono_of_nonneg (ae_of_all _ fun _ =>
-      abs_nonneg _) (integrable_const K) (ae_of_all _ fun σ => hFb ω σ)).trans (by simp))
-  refine hP _ _ (hc.mul_bdd hI.aestronglyMeasurable (ae_of_all _ fun ω => habs hGb ω))
+  have habs (ω : Ω) : |∫ σ, G ω σ ∂(Measure.pi fun _ : R => μ.tilted (E ω))| ≤ C :=
+    abs_integral_le_of_forall_abs_le _ (hGb ω)
+  refine hP _ _ (hc.mul_bdd hI.aestronglyMeasurable (ae_of_all _ fun ω => habs ω))
     (hI'.add (hIGS.sub (hIS.bdd_mul hI.aestronglyMeasurable
-      (ae_of_all _ fun ω => habs hGb ω)))) fun ω => ?_
+      (ae_of_all _ fun ω => habs ω)))) fun ω => ?_
   obtain ⟨B, hB⟩ := hEb ω
   have hd := hasDerivAt_integral_pi_tilted_moving (μ := μ) (R := R)
     (E := fun r => E (upd ω r)) (E' := fun r => E' (upd ω r)) (t := c ω) (s := Set.univ)
@@ -298,6 +381,33 @@ theorem IsStdGaussianCoord.integral_mul_integral_pi_tilted {Ω α R : Type*} [Me
     (fun σ r _ => hGd ω σ r)
   simpa only [hupd] using hd
 
+
+/-- **Gaussian integration by parts in a base coordinate of one replica.** Let `c` be a standard
+Gaussian coordinate of the base law `μ` along the lines `upd a ·`, moving the energy `E` with
+derivative `b v` and, in the replica `p`, the observable `Φ` with derivative `b(σ_p) Φ'`. If `β`
+does not move along the lines, then under the product of the tilted laws
+`⟨Φ β(σ_p) c(σ_p)⟩ = ⟨(Φ' + Φ v(σ_p)) b(σ_p) β(σ_p)⟩`. -/
+theorem IsStdGaussianCoord.integral_pi_tilted_mul_slope_eq {J : Type*} [Fintype J] [DecidableEq J]
+    {μ : Measure α} [IsFiniteMeasure μ] {c : α → ℝ} {upd : α → ℝ → α}
+    (hμ : IsStdGaussianCoord μ c upd) (hc : Integrable c μ) (hupd : ∀ a, upd a (c a) = a)
+    {E v b β : α → ℝ} (hE : Measurable E) (hv : Measurable v) (hb : Measurable b)
+    (hβ : Measurable β) {B D Bb Bβ : ℝ} (hEb : ∀ a, E a ≤ B) (hvb : ∀ a, |v a| ≤ D)
+    (hbb : ∀ a, |b a| ≤ Bb) (hββ : ∀ a, |β a| ≤ Bβ)
+    (hEd : ∀ a, HasDerivAt (fun τ => E (upd a τ)) (b a * v a) (c a))
+    (hβ_upd : ∀ a τ, β (upd a τ) = β a) (p : J) {Φ Φ' : (J → α) → ℝ} (hΦ : Measurable Φ)
+    (hΦ' : Measurable Φ') {C C' : ℝ} (hΦb : ∀ σ, |Φ σ| ≤ C) (hΦ'b : ∀ σ, |Φ' σ| ≤ C')
+    (hΦd : ∀ σ, HasDerivAt (fun τ => Φ (update σ p (upd (σ p) τ))) (b (σ p) * Φ' σ) (c (σ p))) :
+    ∫ σ, Φ σ * (β (σ p) * c (σ p)) ∂(Measure.pi fun _ : J => μ.tilted E) =
+      ∫ σ, (Φ' σ + Φ σ * v (σ p)) * (b (σ p) * β (σ p)) ∂(Measure.pi fun _ : J => μ.tilted E) := by
+  have h := hμ.integral_pi_tilted_mul_eq hc hupd hE (E' := fun a => b a * v a) (hb.mul hv) hEb
+    (fun a => abs_mul_le_mul_of_abs_le (hbb a) (hvb a)) hEd p (Φ := fun σ => Φ σ * β (σ p))
+    (Φ' := fun σ => b (σ p) * Φ' σ * β (σ p)) (by fun_prop) (by fun_prop)
+    (fun σ => abs_mul_le_mul_of_abs_le (hΦb σ) (hββ _))
+    (fun σ => abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le (hbb _) (hΦ'b σ)) (hββ _))
+    fun σ => by simpa only [update_self, hβ_upd] using (hΦd σ).mul_const (β (σ p))
+  calc _ = ∫ σ, c (σ p) * (Φ σ * β (σ p)) ∂(Measure.pi fun _ : J => μ.tilted E) :=
+        integral_congr_ae (ae_of_all _ fun σ => by ring)
+    _ = _ := h.trans (integral_congr_ae (ae_of_all _ fun σ => by ring))
 
 /-- **Gaussian integration by parts in a base coordinate, for a field-dependent observable.**
 Let `c` be a standard Gaussian coordinate of the base law `μ` along the lines `upd a ·`, moving
@@ -325,179 +435,50 @@ theorem IsStdGaussianCoord.base_field_eq_fieldSameTerm [DecidableEq R] {μ : Mea
     (∫ σ, ∑ r, F' r σ * (β (σ r) * c (σ r)) ∂(Measure.pi fun _ : R => μ.tilted E)) +
         replicaDiff (μ.tilted E) F (fun a => v₁ a * (β a * c a)) =
       fieldSameTerm (μ.tilted E) F F' F'' v₁ v₂ (fun a => b a * β a) := by
-  set ν := μ.tilted E
-  have : IsProbabilityMeasure ν := isProbabilityMeasure_tilted_of_ae_le hE.aemeasurable
+  have : IsProbabilityMeasure (μ.tilted E) := isProbabilityMeasure_tilted_of_ae_le hE.aemeasurable
     (ae_of_all _ hEb)
-  have hE'm : Measurable fun a => b a * v₁ a := hb.mul hv₁
-  have hE'b (a : α) : |b a * v₁ a| ≤ Bb * D₁ :=
-    abs_mul_le_mul_of_abs_le (hbb a) (hv₁b a)
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
-    abs_mul_le_mul_of_abs_le hx hy
-  -- the observed replicas
-  have h1 (r : R) : ∫ σ, c (σ r) * (F' r σ * β (σ r)) ∂(Measure.pi fun _ : R => ν) =
-      ∫ σ, (b (σ r) * F'' r σ * β (σ r) + F' r σ * β (σ r) * (b (σ r) * v₁ (σ r)))
-        ∂(Measure.pi fun _ : R => ν) :=
-    hμ.integral_pi_tilted_mul_eq hc hupd hE hE'm hEb hE'b hEd r
-      (Φ := fun σ => F' r σ * β (σ r)) (Φ' := fun σ => b (σ r) * F'' r σ * β (σ r))
-      ((hF' r).mul (hβ.comp (measurable_pi_apply r)))
-      (((hb.comp (measurable_pi_apply r)).mul (hF'' r)).mul (hβ.comp (measurable_pi_apply r)))
-      (fun σ => hmul (hF'b r σ) (hββ _)) (fun σ => hmul (hmul (hbb _) (hF''b r σ)) (hββ _))
-      (fun σ => by
-        simp only [update_self, hβ_upd]
-        exact (hF'd σ r).mul_const _)
-  -- the replica difference
-  have hso (σ : Option R → α) (r : R) (x : α) :
-      (fun j => update σ (some r) x (some j)) = update (fun j => σ (some j)) r x :=
-    update_comp_eq_of_injective σ (Option.some_injective R) r x
-  have hFo : Measurable fun σ : Option R → α => F (fun j => σ (some j)) := hF.comp (by fun_prop)
-  have h2 (r : R) : ∫ σ : Option R → α, c (σ (some r)) *
-        (F (fun j => σ (some j)) * (v₁ (σ (some r)) * β (σ (some r))))
-        ∂(Measure.pi fun _ : Option R => ν) =
-      ∫ σ : Option R → α, (b (σ (some r)) * F' r (fun j => σ (some j)) *
-          (v₁ (σ (some r)) * β (σ (some r))) +
-        F (fun j => σ (some j)) * (b (σ (some r)) * v₂ (σ (some r)) * β (σ (some r))) +
-        F (fun j => σ (some j)) * (v₁ (σ (some r)) * β (σ (some r))) *
-          (b (σ (some r)) * v₁ (σ (some r)))) ∂(Measure.pi fun _ : Option R => ν) := by
-    rw [hμ.integral_pi_tilted_mul_eq hc hupd hE hE'm hEb hE'b hEd (some r)
-      (Φ := fun σ => F (fun j => σ (some j)) * (v₁ (σ (some r)) * β (σ (some r))))
-      (Φ' := fun σ => b (σ (some r)) * F' r (fun j => σ (some j)) *
-          (v₁ (σ (some r)) * β (σ (some r))) +
-        F (fun j => σ (some j)) * (b (σ (some r)) * v₂ (σ (some r)) * β (σ (some r))))
-      (hFo.mul ((hv₁.comp (measurable_pi_apply _)).mul (hβ.comp (measurable_pi_apply _))))
-      ((((hb.comp (measurable_pi_apply _)).mul ((hF' r).comp (by fun_prop))).mul
-        ((hv₁.comp (measurable_pi_apply _)).mul (hβ.comp (measurable_pi_apply _)))).add
-        (hFo.mul (((hb.comp (measurable_pi_apply _)).mul (hv₂.comp (measurable_pi_apply _))).mul
-          (hβ.comp (measurable_pi_apply _)))))
-      (fun σ => hmul (hFb _) (hmul (hv₁b _) (hββ _)))
-      (fun σ => (abs_add_le _ _).trans (add_le_add (hmul (hmul (hbb _) (hF'b r _))
-        (hmul (hv₁b _) (hββ _))) (hmul (hFb _) (hmul (hmul (hbb _) (hv₂b _)) (hββ _)))))
-      (fun σ => by
-        simp only [update_self, hβ_upd, hso]
-        have h := (hFd (fun j => σ (some j)) r).mul
-          ((hv₁d (σ (some r))).mul_const (β (σ (some r))))
-        beta_reduce at h
-        exact h.congr_deriv (by simp only [hupd, update_eq_self]))]
-  have h3 : ∫ σ : Option R → α, c (σ none) *
-        (F (fun j => σ (some j)) * (v₁ (σ none) * β (σ none)))
-        ∂(Measure.pi fun _ : Option R => ν) =
-      ∫ σ : Option R → α, (F (fun j => σ (some j)) * (b (σ none) * v₂ (σ none) * β (σ none)) +
-        F (fun j => σ (some j)) * (v₁ (σ none) * β (σ none)) * (b (σ none) * v₁ (σ none)))
-        ∂(Measure.pi fun _ : Option R => ν) :=
-    hμ.integral_pi_tilted_mul_eq hc hupd hE hE'm hEb hE'b hEd none
-      (Φ := fun σ => F (fun j => σ (some j)) * (v₁ (σ none) * β (σ none)))
-      (Φ' := fun σ => F (fun j => σ (some j)) * (b (σ none) * v₂ (σ none) * β (σ none)))
-      (hFo.mul ((hv₁.comp (measurable_pi_apply _)).mul (hβ.comp (measurable_pi_apply _))))
-      (hFo.mul (((hb.comp (measurable_pi_apply _)).mul (hv₂.comp (measurable_pi_apply _))).mul
-          (hβ.comp (measurable_pi_apply _))))
-      (fun σ => hmul (hFb _) (hmul (hv₁b _) (hββ _)))
-      (fun σ => hmul (hFb _) (hmul (hmul (hbb _) (hv₂b _)) (hββ _)))
-      (fun σ => by
-        simp only [update_self, hβ_upd, ne_eq, reduceCtorEq, not_false_eq_true, update_of_ne]
-        exact (((hv₁d (σ none)).mul_const (β (σ none))).const_mul _).congr_deriv (by ring))
-  -- integrability
-  have hcν : Integrable c ν := integrable_tilted_of_ae_le hE.aemeasurable (ae_of_all _ hEb) hc
-  have hsome {G : (R → α) → ℝ} (hG : Measurable G) :
-      ∫ σ : Option R → α, G (fun j => σ (some j)) ∂(Measure.pi fun _ : Option R => ν) =
-        ∫ σ : R → α, G σ ∂(Measure.pi fun _ : R => ν) :=
-    integral_pi_comp_injective ν (Option.some_injective R) G hG.aestronglyMeasurable
-  -- one observed replica
-  have eA (r : R) :
-      (∫ σ, c (σ r) * (F' r σ * β (σ r)) ∂(Measure.pi fun _ : R => ν)) +
-        ∫ σ : Option R → α, c (σ (some r)) *
-          (F (fun j => σ (some j)) * (v₁ (σ (some r)) * β (σ (some r))))
-          ∂(Measure.pi fun _ : Option R => ν) =
-      (∫ σ, (F'' r σ + 2 * F' r σ * v₁ (σ r)) * (b (σ r) * β (σ r))
-          ∂(Measure.pi fun _ : R => ν)) +
-        ∫ σ : Option R → α, F (fun j => σ (some j)) *
-          ((v₂ (σ (some r)) + v₁ (σ (some r)) * v₁ (σ (some r))) *
-            (b (σ (some r)) * β (σ (some r)))) ∂(Measure.pi fun _ : Option R => ν) := by
-    have hA : Measurable fun σ : R → α => b (σ r) * F' r σ * (v₁ (σ r) * β (σ r)) :=
-      ((hb.comp (measurable_pi_apply r)).mul (hF' r)).mul
-        ((hv₁.comp (measurable_pi_apply r)).mul (hβ.comp (measurable_pi_apply r)))
-    have hBm : Measurable fun σ : Option R → α => F (fun j => σ (some j)) *
-        ((v₂ (σ (some r)) + v₁ (σ (some r)) * v₁ (σ (some r))) *
-          (b (σ (some r)) * β (σ (some r)))) :=
-      hFo.mul (((hv₂.comp (measurable_pi_apply _)).add ((hv₁.comp (measurable_pi_apply _)).mul
-        (hv₁.comp (measurable_pi_apply _)))).mul
-        ((hb.comp (measurable_pi_apply _)).mul (hβ.comp (measurable_pi_apply _))))
-    have hAb (σ : R → α) : |b (σ r) * F' r σ * (v₁ (σ r) * β (σ r))| ≤ Bb * C' * (D₁ * Bβ) :=
-      hmul (hmul (hbb _) (hF'b r σ)) (hmul (hv₁b _) (hββ _))
-    have hBb (σ : Option R → α) : |F (fun j => σ (some j)) *
-        ((v₂ (σ (some r)) + v₁ (σ (some r)) * v₁ (σ (some r))) *
-          (b (σ (some r)) * β (σ (some r))))| ≤ C * ((D₂ + D₁ * D₁) * (Bb * Bβ)) :=
-      hmul (hFb _) (hmul ((abs_add_le _ _).trans (add_le_add (hv₂b _)
-        (hmul (hv₁b _) (hv₁b _)))) (hmul (hbb _) (hββ _)))
-    have hA1 : Measurable fun σ : R → α =>
-        b (σ r) * F'' r σ * β (σ r) + F' r σ * β (σ r) * (b (σ r) * v₁ (σ r)) :=
-      (((hb.comp (measurable_pi_apply r)).mul (hF'' r)).mul (hβ.comp (measurable_pi_apply r))).add
-        (((hF' r).mul (hβ.comp (measurable_pi_apply r))).mul
-          ((hb.comp (measurable_pi_apply r)).mul (hv₁.comp (measurable_pi_apply r))))
-    have hA1b (σ : R → α) :
-        |b (σ r) * F'' r σ * β (σ r) + F' r σ * β (σ r) * (b (σ r) * v₁ (σ r))| ≤
-          Bb * C'' * Bβ + C' * Bβ * (Bb * D₁) :=
-      (abs_add_le _ _).trans (add_le_add (hmul (hmul (hbb _) (hF''b r σ)) (hββ _))
-        (hmul (hmul (hF'b r σ) (hββ _)) (hmul (hbb _) (hv₁b _))))
-    have hsplit : ∫ σ : Option R → α, (b (σ (some r)) * F' r (fun j => σ (some j)) *
-          (v₁ (σ (some r)) * β (σ (some r))) +
-        F (fun j => σ (some j)) * (b (σ (some r)) * v₂ (σ (some r)) * β (σ (some r))) +
-        F (fun j => σ (some j)) * (v₁ (σ (some r)) * β (σ (some r))) *
-          (b (σ (some r)) * v₁ (σ (some r)))) ∂(Measure.pi fun _ : Option R => ν) =
-        (∫ σ, b (σ r) * F' r σ * (v₁ (σ r) * β (σ r)) ∂(Measure.pi fun _ : R => ν)) +
-        ∫ σ : Option R → α, F (fun j => σ (some j)) *
-          ((v₂ (σ (some r)) + v₁ (σ (some r)) * v₁ (σ (some r))) *
-            (b (σ (some r)) * β (σ (some r)))) ∂(Measure.pi fun _ : Option R => ν) := by
-      rw [← hsome (G := fun σ => b (σ r) * F' r σ * (v₁ (σ r) * β (σ r))) hA]
-      refine (integral_congr_ae (ae_of_all _ fun σ => ?_)).trans (integral_add
-        (integrable_of_measurable_bound (G := fun σ : Option R → α => b (σ (some r)) *
-          F' r (fun j => σ (some j)) * (v₁ (σ (some r)) * β (σ (some r))))
-          (hA.comp (f := fun σ : Option R → α => fun j => σ (some j)) (by fun_prop))
-          fun σ => hAb (fun j => σ (some j))) (integrable_of_measurable_bound hBm hBb))
-      dsimp only
-      ring
-    rw [h1, h2, hsplit, ← add_assoc, ← integral_add (integrable_of_measurable_bound hA1 hA1b)
-      (integrable_of_measurable_bound hA hAb)]
+  have hβc : Integrable (fun a => β a * c a) (μ.tilted E) :=
+    (integrable_tilted_of_ae_le hE.aemeasurable (ae_of_all _ hEb) hc).bdd_mul
+      hβ.aestronglyMeasurable (ae_of_all _ hββ)
+  have hbβ : Integrable (fun a => b a * β a) (μ.tilted E) :=
+    integrable_of_measurable_bound (hb.mul hβ) fun a => abs_mul_le_mul_of_abs_le (hbb a) (hββ a)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_mul_le_mul_of_abs_le hx hy
+  have hv (a : α) := abs_add_mul_self_le (hv₂b a) (hv₁b a)
+  -- both sides are one integral over `n + 1` replicas
+  rw [← integral_fieldFirstDeriv_eq _ hF hF' hv₁ hβc hFb hF'b hv₁b,
+    fieldSameTerm_eq_integral _ hF hF' hF'' hv₁ hv₂ hbβ hFb hF'b hF''b hv₁b hv₂b,
+    integral_sum_mul_comp_sub_eq _ (by fun_prop) (by fun_prop)
+      (fun r σ => abs_add_le_add_of_abs_le (hF'b r _) (hmul (hFb _) (hv₁b _)))
+      (fun σ => hmul (hFb _) (hv₁b _)) hβc,
+    integral_sum_mul_comp_sub_eq _ (by fun_prop) (by fun_prop)
+      (fun r σ => abs_add_le_add_of_abs_le (abs_add_two_mul_mul_le (hF''b r _) (hF'b r _) (hv₁b _))
+        (hmul (hFb _) (hv _))) (fun σ => hmul (hFb _) (hv _)) hbβ]
+  congr 1
+  · -- an observed replica
+    refine sum_congr rfl fun r _ => (hμ.integral_pi_tilted_mul_slope_eq hc hupd hE hv₁ hb hβ hEb
+      hv₁b hbb hββ hEd hβ_upd (some r) (Φ' := fun σ => F'' r (fun j => σ (some j)) +
+        (F' r (fun j => σ (some j)) * v₁ (σ (some r)) + F (fun j => σ (some j)) * v₂ (σ (some r))))
+      (by fun_prop) (by fun_prop)
+      (fun σ => abs_add_le_add_of_abs_le (hF'b r _) (hmul (hFb _) (hv₁b _)))
+      (fun σ => abs_add_le_add_of_abs_le (hF''b r _)
+        (abs_add_le_add_of_abs_le (hmul (hF'b r _) (hv₁b _)) (hmul (hFb _) (hv₂b _))))
+      fun σ => ?_).trans (integral_congr_ae (ae_of_all _ fun σ => by ring))
+    have hso (x : α) :
+        (fun j => update σ (some r) x (some j)) = update (fun j => σ (some j)) r x :=
+      update_comp_eq_of_injective σ (Option.some_injective R) r x
+    simp only [update_self, hso]
+    refine ((hF'd (fun j => σ (some j)) r).add ((hFd (fun j => σ (some j)) r).mul
+      (hv₁d (σ (some r))))).congr_deriv ?_
+    simp only [hupd, update_eq_self]
+    ring
+  · -- the fresh replica
     congr 1
-    exact integral_congr_ae (ae_of_all _ fun σ => by ring)
-  have eB : ∫ σ : Option R → α, c (σ none) *
-        (F (fun j => σ (some j)) * (v₁ (σ none) * β (σ none)))
-        ∂(Measure.pi fun _ : Option R => ν) =
-      ∫ σ : Option R → α, F (fun j => σ (some j)) *
-        ((v₂ (σ none) + v₁ (σ none) * v₁ (σ none)) * (b (σ none) * β (σ none)))
-        ∂(Measure.pi fun _ : Option R => ν) := by
-    rw [h3]
-    exact integral_congr_ae (ae_of_all _ fun σ => by ring)
-  have eL1 : ∫ σ, ∑ r, F' r σ * (β (σ r) * c (σ r)) ∂(Measure.pi fun _ : R => ν) =
-      ∑ r, ∫ σ, c (σ r) * (F' r σ * β (σ r)) ∂(Measure.pi fun _ : R => ν) := by
-    refine (integral_finsetSum _ fun r _ => ?_).trans (Finset.sum_congr rfl fun r _ =>
-      integral_congr_ae (ae_of_all _ fun σ => by ring))
-    exact ((integrable_comp_eval (μ := fun _ : R => ν) (i := r) hcν).bdd_mul
-      ((hF' r).mul (hβ.comp (measurable_pi_apply r))).aestronglyMeasurable
-      (ae_of_all _ fun σ => hmul (hF'b r σ) (hββ _))).congr
-      (ae_of_all _ fun σ => by simp only [Pi.mul_apply, Function.comp_apply]; ring)
-  have eL2 : replicaDiff ν F (fun a => v₁ a * (β a * c a)) =
-      (∑ r, ∫ σ : Option R → α, c (σ (some r)) *
-          (F (fun j => σ (some j)) * (v₁ (σ (some r)) * β (σ (some r))))
-          ∂(Measure.pi fun _ : Option R => ν)) -
-        (Fintype.card R : ℝ) * ∫ σ : Option R → α, c (σ none) *
-          (F (fun j => σ (some j)) * (v₁ (σ none) * β (σ none)))
-          ∂(Measure.pi fun _ : Option R => ν) := by
-    rw [replicaDiff_eq]
-    congr 1
-    · exact Finset.sum_congr rfl fun r _ => integral_congr_ae (ae_of_all _ fun σ => by ring)
-    · congr 1
-      exact integral_congr_ae (ae_of_all _ fun σ => by ring)
-  have hW (r : R) : Integrable (fun σ : R → α =>
-      (F'' r σ + 2 * F' r σ * v₁ (σ r)) * (b (σ r) * β (σ r))) (Measure.pi fun _ : R => ν) :=
-    integrable_of_measurable_bound (((hF'' r).add ((measurable_const.mul (hF' r)).mul
-      (hv₁.comp (measurable_pi_apply r)))).mul ((hb.comp (measurable_pi_apply r)).mul
-        (hβ.comp (measurable_pi_apply r))))
-      (fun σ => hmul ((abs_add_le _ _).trans (add_le_add (hF''b r σ)
-        (hmul (hmul (le_of_eq (abs_two)) (hF'b r σ)) (hv₁b _)))) (hmul (hbb _) (hββ _)))
-  rw [eL1, eL2, fieldSameTerm, replicaDiff_eq, integral_finsetSum _ fun r _ => hW r, eB]
-  have hsum := Finset.sum_congr rfl fun r (_ : r ∈ (Finset.univ : Finset R)) => eA r
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hsum
-  linarith
-
+    refine (hμ.integral_pi_tilted_mul_slope_eq hc hupd hE hv₁ hb hβ hEb hv₁b hbb hββ hEd hβ_upd
+      none (Φ' := fun σ => F (fun j => σ (some j)) * v₂ (σ none)) (by fun_prop) (by fun_prop)
+      (fun σ => hmul (hFb _) (hv₁b _)) (fun σ => hmul (hFb _) (hv₂b _)) fun σ => ?_).trans
+        (integral_congr_ae (ae_of_all _ fun σ => by ring))
+    simp only [update_self, ne_eq, reduceCtorEq, not_false_eq_true, update_of_ne]
+    exact ((hv₁d (σ none)).const_mul _).congr_deriv (by ring)
 
 /-- **Gaussian integration by parts in a quenched coordinate, for a field-dependent observable.**
 Let `c` be a standard Gaussian coordinate of the disorder law `P` along the lines `upd ω ·`, moving
@@ -538,12 +519,9 @@ theorem IsStdGaussianCoord.integral_mul_integral_fieldDeriv_eq {Ω α R : Type*}
     refine isProbabilityMeasure_tilted_of_ae_le hE.of_uncurry_left.aemeasurable
       (ae_of_all _ fun a => ?_) (C := B)
     simpa only [hupd] using hB (c ω) a
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
-    abs_mul_le_mul_of_abs_le hx hy
-  have hadd {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x + y| ≤ X + Y :=
-    (abs_add_le _ _).trans (add_le_add hx hy)
-  have hsub {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x - y| ≤ X + Y :=
-    (abs_sub _ _).trans (add_le_add hx hy)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_mul_le_mul_of_abs_le hx hy
+  have hadd {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_add_le_add_of_abs_le hx hy
+  have hsub {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_sub_le_add_of_abs_le hx hy
   have hsum {f : R → ℝ} {K : ℝ} (h : ∀ r, |f r| ≤ K) : |∑ r, f r| ≤ Fintype.card R * K :=
     Finset.abs_sum_le_card_mul_of_abs_le _ h
   have hGb := fun (ω : Ω) (σ : Option R → α) => hsub (hsum fun r =>
@@ -593,74 +571,28 @@ namespace MeasureTheory
 
 variable {α R : Type*} [MeasurableSpace α] [Fintype R]
 
+/-- The same-replica part vanishes for the weight `0`. -/
 theorem fieldSameTerm_zero (ν : Measure α) (F : (R → α) → ℝ) (F' F'' : R → (R → α) → ℝ)
     (v₁ v₂ : α → ℝ) : fieldSameTerm ν F F' F'' v₁ v₂ 0 = 0 := by
   simp only [fieldSameTerm, Pi.zero_apply, mul_zero, sum_const_zero, integral_zero, zero_add]
   exact replicaDiff_zero ν F
 
-/-- The same-replica part is additive in the weight `w`. -/
-theorem fieldSameTerm_add (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
-    {F' F'' : R → (R → α) → ℝ} {v₁ v₂ w₁ w₂ : α → ℝ} (hF : Measurable F)
-    (hF' : ∀ r, Measurable (F' r)) (hF'' : ∀ r, Measurable (F'' r)) (hv₁ : Measurable v₁)
-    (hv₂ : Measurable v₂) (hw₁ : Measurable w₁) (hw₂ : Measurable w₂) {C C' C'' D₁ D₂ K₁ K₂ : ℝ}
-    (hFb : ∀ σ, |F σ| ≤ C) (hF'b : ∀ r σ, |F' r σ| ≤ C') (hF''b : ∀ r σ, |F'' r σ| ≤ C'')
-    (hv₁b : ∀ a, |v₁ a| ≤ D₁) (hv₂b : ∀ a, |v₂ a| ≤ D₂) (hw₁b : ∀ a, |w₁ a| ≤ K₁)
-    (hw₂b : ∀ a, |w₂ a| ≤ K₂) :
-    fieldSameTerm ν F F' F'' v₁ v₂ (w₁ + w₂) =
-      fieldSameTerm ν F F' F'' v₁ v₂ w₁ + fieldSameTerm ν F F' F'' v₁ v₂ w₂ := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
-    abs_mul_le_mul_of_abs_le hx hy
-  have hX (w : α → ℝ) (hw : Measurable w) {K : ℝ} (hwb : ∀ a, |w a| ≤ K) :
-      Integrable (fun σ : R → α => ∑ r, (F'' r σ + 2 * F' r σ * v₁ (σ r)) * w (σ r))
-        (Measure.pi fun _ : R => ν) :=
-    integrable_of_measurable_bound (by fun_prop) fun σ =>
-      (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun r _ => hmul ((abs_add_le _ _).trans
-        (add_le_add (hF''b r σ) (hmul (hmul (le_of_eq abs_two) (hF'b r σ)) (hv₁b _))))
-          (hwb _))
-  have hY (w : α → ℝ) (hw : Measurable w) {K : ℝ} (hwb : ∀ a, |w a| ≤ K) :
-      Integrable (fun a => (v₂ a + v₁ a * v₁ a) * w a) ν :=
-    integrable_of_measurable_bound (by fun_prop) fun a =>
-      hmul ((abs_add_le _ _).trans (add_le_add (hv₂b a) (hmul (hv₁b a) (hv₁b a)))) (hwb a)
-  have e1 : (fun σ : R → α => ∑ r, (F'' r σ + 2 * F' r σ * v₁ (σ r)) * (w₁ + w₂) (σ r)) =
-      fun σ => (∑ r, (F'' r σ + 2 * F' r σ * v₁ (σ r)) * w₁ (σ r)) +
-        ∑ r, (F'' r σ + 2 * F' r σ * v₁ (σ r)) * w₂ (σ r) := funext fun σ => by
-    simp only [Pi.add_apply, mul_add, sum_add_distrib]
-  have e2 : (fun a => (v₂ a + v₁ a * v₁ a) * (w₁ + w₂) a) =
-      fun a => (v₂ a + v₁ a * v₁ a) * w₁ a + (v₂ a + v₁ a * v₁ a) * w₂ a :=
-    funext fun a => by simp only [Pi.add_apply, mul_add]
-  simp only [fieldSameTerm, e1, e2]
-  rw [integral_add (hX w₁ hw₁ hw₁b) (hX w₂ hw₂ hw₂b), replicaDiff_add ν F hF.aestronglyMeasurable
-    hFb (hY w₁ hw₁ hw₁b) (hY w₂ hw₂ hw₂b)]
-  ring
-
-/-- The same-replica part is additive in the weight: finite sums. -/
+/-- The same-replica part is additive in the weight: finite sums. The weights need only be
+integrable. -/
 theorem fieldSameTerm_finset_sum {ι : Type*} (ν : Measure α) [IsProbabilityMeasure ν]
     {F : (R → α) → ℝ} {F' F'' : R → (R → α) → ℝ} {v₁ v₂ : α → ℝ} (hF : Measurable F)
     (hF' : ∀ r, Measurable (F' r)) (hF'' : ∀ r, Measurable (F'' r)) (hv₁ : Measurable v₁)
     (hv₂ : Measurable v₂) {C C' C'' D₁ D₂ : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
     (hF'b : ∀ r σ, |F' r σ| ≤ C') (hF''b : ∀ r σ, |F'' r σ| ≤ C'') (hv₁b : ∀ a, |v₁ a| ≤ D₁)
-    (hv₂b : ∀ a, |v₂ a| ≤ D₂) (s : Finset ι) {w : ι → α → ℝ} (hw : ∀ i ∈ s, Measurable (w i))
-    {K : ℝ} (hwb : ∀ i ∈ s, ∀ a, |w i a| ≤ K) :
+    (hv₂b : ∀ a, |v₂ a| ≤ D₂) (s : Finset ι) {w : ι → α → ℝ} (hw : ∀ i ∈ s, Integrable (w i) ν) :
     fieldSameTerm ν F F' F'' v₁ v₂ (fun a => ∑ i ∈ s, w i a) =
-      ∑ i ∈ s, fieldSameTerm ν F F' F'' v₁ v₂ (w i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [sum_empty]
-    exact fieldSameTerm_zero ν F F' F'' v₁ v₂
-  | insert j s hj ih =>
-    have e : (fun a => ∑ i ∈ insert j s, w i a) = w j + fun a => ∑ i ∈ s, w i a :=
-      funext fun a => by simp only [sum_insert hj, Pi.add_apply]
-    rw [e, fieldSameTerm_add ν hF hF' hF'' hv₁ hv₂ (hw j (mem_insert_self j s))
-      (Finset.measurable_sum _ fun i hi => hw i (mem_insert_of_mem hi)) hFb hF'b hF''b hv₁b hv₂b
-      (hwb j (mem_insert_self j s)) (K₂ := s.card * K) (fun a => (abs_sum_le_sum_abs _ _).trans
-        ((sum_le_sum fun i hi => hwb i (mem_insert_of_mem hi) a).trans_eq
-          (by rw [sum_const, nsmul_eq_mul]))), sum_insert hj,
-      ih (fun i hi => hw i (mem_insert_of_mem hi)) (fun i hi => hwb i (mem_insert_of_mem hi))]
+      ∑ i ∈ s, fieldSameTerm ν F F' F'' v₁ v₂ (w i) :=
+  integral_fieldFirstDeriv_finset_sum ν hF (F' := fun r σ => F'' r σ + 2 * F' r σ * v₁ (σ r))
+    (v₁ := fun a => v₂ a + v₁ a * v₁ a) (by fun_prop) (by fun_prop) hFb
+    (fun r σ => abs_add_two_mul_mul_le (hF''b r σ) (hF'b r σ) (hv₁b _))
+    (fun a => abs_add_mul_self_le (hv₂b a) (hv₁b a)) s hw
 
-
-variable {α R : Type*} [MeasurableSpace α] [Fintype R]
-
+/-- The cross-replica part vanishes for the kernel `0`. -/
 theorem fieldCrossTerm_zero [DecidableEq R] (ν : Measure α) (F : (R → α) → ℝ)
     (F' : R → (R → α) → ℝ) (F'' : R → R → (R → α) → ℝ) (v₁ : α → ℝ) :
     fieldCrossTerm ν F F' F'' v₁ 0 = 0 := by
@@ -678,46 +610,22 @@ theorem fieldCrossTerm_add [DecidableEq R] (ν : Measure α) [IsProbabilityMeasu
     fieldCrossTerm ν F F' F'' v₁ (U₁ + U₂) =
       fieldCrossTerm ν F F' F'' v₁ U₁ + fieldCrossTerm ν F F' F'' v₁ U₂ := by
   set ρ := Measure.pi fun _ : Option (Option R) => ν
-  have hatom {g : (Option (Option R) → α) → ℝ} (hg : Measurable g) {M : ℝ}
-      (hM : ∀ τ, |g τ| ≤ M) : MemLp g ⊤ ρ :=
-    MemLp.of_bound hg.aestronglyMeasurable M (ae_of_all _ fun τ => by
-      simpa only [Real.norm_eq_abs] using hM τ)
-  have mm {f g : (Option (Option R) → α) → ℝ} (hf : MemLp f ⊤ ρ) (hg : MemLp g ⊤ ρ) :
-      MemLp (fun τ => f τ * g τ) ⊤ ρ := hf.fun_mul hg
-  have mF : MemLp (fun τ : Option (Option R) → α => F (fun j => τ (some (some j)))) ⊤ ρ :=
-    hatom (hF.comp (by fun_prop)) fun τ => hFb _
-  have mF' (r : R) :
-      MemLp (fun τ : Option (Option R) → α => F' r (fun j => τ (some (some j)))) ⊤ ρ :=
-    hatom ((hF' r).comp (by fun_prop)) fun τ => hF'b r _
-  have mF'' (r r' : R) :
-      MemLp (fun τ : Option (Option R) → α => F'' r r' (fun j => τ (some (some j)))) ⊤ ρ :=
-    hatom ((hF'' r r').comp (by fun_prop)) fun τ => hF''b r r' _
-  have mv₁ (p : Option (Option R)) : MemLp (fun τ : Option (Option R) → α => v₁ (τ p)) ⊤ ρ :=
-    hatom (hv₁.comp (measurable_pi_apply p)) fun τ => hv₁b _
-  have mU {U : α → α → ℝ} (hU : Measurable (uncurry U)) {K : ℝ} (hUb : ∀ a a', |U a a'| ≤ K)
-      (p p' : Option (Option R)) :
-      MemLp (fun τ : Option (Option R) → α => U (τ p) (τ p')) ⊤ ρ :=
-    hatom (by fun_prop) fun τ => hUb _ _
+  have mF := memLp_top_comp_replicas ν hF hFb
+  have mF' (r : R) := memLp_top_comp_replicas ν (hF' r) (hF'b r)
+  have mF'' (r r' : R) := memLp_top_comp_replicas ν (hF'' r r') (hF''b r r')
+  have mv₁ (p : Option (Option R)) :=
+    memLp_top_comp_eval ν (memLp_top_of_measurable_bound hv₁ hv₁b) p
+  have mU₁ (p p' : Option (Option R)) := memLp_top_of_measurable_bound (m := ρ)
+    (G := fun τ => U₁ (τ p) (τ p')) (by fun_prop) fun τ => hU₁b _ _
+  have mU₂ (p p' : Option (Option R)) := memLp_top_of_measurable_bound (m := ρ)
+    (G := fun τ => U₂ (τ p) (τ p')) (by fun_prop) fun τ => hU₂b _ _
   rw [fieldCrossTerm, fieldCrossTerm, fieldCrossTerm, ← integral_add]
   · refine integral_congr_ae (ae_of_all _ fun τ => ?_)
     simp only [Pi.add_apply, mul_add, mul_sub, sum_add_distrib, sum_sub_distrib]
     ring
-  · exact ((((memLp_finsetSum _ fun r _ => memLp_finsetSum _ fun r' _ =>
-      mm ((((mF'' r r').add (mm (mF' r') (mv₁ _))).add (mm (mF' r) (mv₁ _))).add
-        (mm (mm mF (mv₁ _)) (mv₁ _))) (mU hU₁ hU₁b _ _)).add
-      (memLp_finsetSum _ fun r _ => mm (mm ((mF' r).add (mm mF (mv₁ _))) (mv₁ _))
-        ((mU hU₁ hU₁b _ _).sub ((mU hU₁ hU₁b _ _).const_mul _)))).sub
-      ((memLp_finsetSum _ fun r _ => mm (mm ((mF' r).add (mm mF (mv₁ _))) (mv₁ _))
-        (mU hU₁ hU₁b _ _)).const_mul _)).add
-      ((mm (mm (mm mF (mv₁ _)) (mv₁ _)) (mU hU₁ hU₁b _ _)).const_mul _)).integrable le_top
-  · exact ((((memLp_finsetSum _ fun r _ => memLp_finsetSum _ fun r' _ =>
-      mm ((((mF'' r r').add (mm (mF' r') (mv₁ _))).add (mm (mF' r) (mv₁ _))).add
-        (mm (mm mF (mv₁ _)) (mv₁ _))) (mU hU₂ hU₂b _ _)).add
-      (memLp_finsetSum _ fun r _ => mm (mm ((mF' r).add (mm mF (mv₁ _))) (mv₁ _))
-        ((mU hU₂ hU₂b _ _).sub ((mU hU₂ hU₂b _ _).const_mul _)))).sub
-      ((memLp_finsetSum _ fun r _ => mm (mm ((mF' r).add (mm mF (mv₁ _))) (mv₁ _))
-        (mU hU₂ hU₂b _ _)).const_mul _)).add
-      ((mm (mm (mm mF (mv₁ _)) (mv₁ _)) (mU hU₂ hU₂b _ _)).const_mul _)).integrable le_top
+  all_goals
+    refine MemLp.integrable le_top ?_
+    memLp_top
 
 /-- The cross-replica part is additive in the kernel: finite sums. -/
 theorem fieldCrossTerm_finset_sum [DecidableEq R] {ι : Type*} (ν : Measure α)
@@ -748,40 +656,6 @@ theorem fieldCrossTerm_finset_sum [DecidableEq R] {ι : Type*} (ν : Measure α)
       ih (fun i hi => hU i (mem_insert_of_mem hi)) (fun i hi => hUb i (mem_insert_of_mem hi))]
 
 
-variable {α R : Type*} [MeasurableSpace α] [Fintype R]
-
-/-- **The first field derivative of a Gibbs average, two forms.** Over `n + 1` replicas,
-`⟨∑_r (F'_r + F v₁(σ_r)) h(σ_r) − n F v₁(σ_*) h(σ_*)⟩ = ⟨∑_r F'_r h(σ_r)⟩ +
-replicaDiff F (v₁ h)`. -/
-theorem integral_fieldFirstDeriv_eq (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
-    {F' : R → (R → α) → ℝ} {v₁ h : α → ℝ} (hF : Measurable F) (hF' : ∀ r, Measurable (F' r))
-    (hv₁ : Measurable v₁) (hh : Measurable h) {C C' D₁ K : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
-    (hF'b : ∀ r σ, |F' r σ| ≤ C') (hv₁b : ∀ a, |v₁ a| ≤ D₁) (hhb : ∀ a, |h a| ≤ K) :
-    ∫ σ : Option R → α, ((∑ r, (F' r (fun j => σ (some j)) +
-        F (fun j => σ (some j)) * v₁ (σ (some r))) * h (σ (some r))) -
-        (Fintype.card R : ℝ) * (F (fun j => σ (some j)) * v₁ (σ none) * h (σ none)))
-        ∂(Measure.pi fun _ => ν) =
-      (∫ σ, ∑ r, F' r σ * h (σ r) ∂(Measure.pi fun _ => ν)) +
-        replicaDiff ν F (fun a => v₁ a * h a) := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
-    abs_mul_le_mul_of_abs_le hx hy
-  rw [replicaDiff_eq_integral ν F hF hFb (fun a => v₁ a * h a) (hv₁.mul hh)
-    (fun a => hmul (hv₁b a) (hhb a)),
-    ← integral_pi_comp_injective ν (Option.some_injective R)
-      (fun σ => ∑ r, F' r σ * h (σ r)) (by fun_prop),
-    ← integral_add]
-  · refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-    simp only [add_mul, sum_add_distrib, mul_sub, mul_sum]
-    ring_nf
-  · exact integrable_of_measurable_bound (by fun_prop) fun σ => (abs_sum_le_sum_abs _ _).trans
-      (sum_le_sum fun r _ => hmul (hF'b r (fun j => σ (some j))) (hhb (σ (some r))))
-  · exact integrable_of_measurable_bound (by fun_prop) fun σ =>
-      hmul (hFb (fun j => σ (some j))) ((abs_sub _ _).trans (add_le_add
-        ((abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ =>
-          hmul (hv₁b (σ (some i))) (hhb (σ (some i)))))
-        (hmul (le_refl |(Fintype.card R : ℝ)|) (hmul (hv₁b (σ none)) (hhb (σ none))))))
-
-
 variable {Ω α R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R]
 
 /-- The same-replica part of a moving Gibbs average is integrable in the environment. -/
@@ -797,17 +671,13 @@ theorem integrable_fieldSameTerm {μ : Measure α} [IsFiniteMeasure μ] {E : Ω 
     (hv₂b : ∀ ω a, |v₂ ω a| ≤ D₂) (hwb : ∀ a, |w a| ≤ K) :
     Integrable (fun ω => fieldSameTerm (μ.tilted (E ω)) (F ω) (F' ω) (F'' ω) (v₁ ω) (v₂ ω) w)
       P := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
-    abs_mul_le_mul_of_abs_le hx hy
-  have hsum {f : R → ℝ} {M : ℝ} (h : ∀ r, |f r| ≤ M) : |∑ r, f r| ≤ Fintype.card R * M :=
-    abs_sum_le_card_mul_of_abs_le _ h
-  have hY (ω : Ω) (a : α) := hmul ((abs_add_le _ _).trans (add_le_add (hv₂b ω a)
-    (hmul (hv₁b ω a) (hv₁b ω a)))) (hwb a)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_mul_le_mul_of_abs_le hx hy
+  have hY (ω : Ω) (a : α) := hmul (abs_add_mul_self_le (hv₂b ω a) (hv₁b ω a)) (hwb a)
   simp only [fieldSameTerm, replicaDiff_eq]
   refine (integrable_integral_pi_tilted_of_norm_le hE
-      (Measurable.stronglyMeasurable (by fun_prop)) fun ω σ => hsum fun r =>
-    hmul ((abs_add_le _ _).trans (add_le_add (hF''b ω r σ) (hmul (hmul (le_of_eq abs_two)
-      (hF'b ω r σ)) (hv₁b ω (σ r))))) (hwb (σ r))).add
+      (Measurable.stronglyMeasurable (by fun_prop)) fun ω σ =>
+      abs_sum_le_card_mul_of_abs_le _ fun r =>
+        hmul (abs_add_two_mul_mul_le (hF''b ω r σ) (hF'b ω r σ) (hv₁b ω (σ r))) (hwb (σ r))).add
     ((integrable_finsetSum _ fun i _ => integrable_integral_pi_tilted_of_norm_le hE
       (Measurable.stronglyMeasurable (by fun_prop))
       fun ω σ => hmul (hFb ω (fun j => σ (some j))) (hY ω (σ (some i)))).sub
@@ -826,12 +696,9 @@ theorem integrable_fieldCrossTerm [DecidableEq R] {μ : Measure α} [IsFiniteMea
     (hF'b : ∀ ω r σ, |F' ω r σ| ≤ C') (hF''b : ∀ ω r r' σ, |F'' ω r r' σ| ≤ C'')
     (hv₁b : ∀ ω a, |v₁ ω a| ≤ D₁) (hUb : ∀ a a', |U a a'| ≤ K) :
     Integrable (fun ω => fieldCrossTerm (μ.tilted (E ω)) (F ω) (F' ω) (F'' ω) (v₁ ω) U) P := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
-    abs_mul_le_mul_of_abs_le hx hy
-  have hadd {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x + y| ≤ X + Y :=
-    (abs_add_le _ _).trans (add_le_add hx hy)
-  have hsub {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x - y| ≤ X + Y :=
-    (abs_sub _ _).trans (add_le_add hx hy)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_mul_le_mul_of_abs_le hx hy
+  have hadd {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_add_le_add_of_abs_le hx hy
+  have hsub {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_sub_le_add_of_abs_le hx hy
   have hsum {s : Finset R} {f : R → ℝ} {M : ℝ} (h : ∀ r, |f r| ≤ M) :
       |∑ r ∈ s, f r| ≤ Fintype.card R * M :=
     (abs_sum_le_sum_abs _ _).trans ((sum_le_sum_of_subset_of_nonneg (subset_univ s)
@@ -863,6 +730,86 @@ end MeasureTheory
 namespace ProbabilityTheory
 
 open MeasureTheory
+
+/-- The first field derivative in a combination of directions, some with a constant amplitude `y i`
+and some with an integrable factor `d l`, separated into its terms. -/
+private theorem fieldFirstDeriv_coordinates_eq {α R I L : Type*} [MeasurableSpace α] [Fintype R]
+    [Fintype I] [Fintype L] (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
+    {F' : R → (R → α) → ℝ} {v₁ : α → ℝ} (hF : Measurable F) (hF' : ∀ r, Measurable (F' r))
+    (hv₁ : Measurable v₁) {C C' D₁ : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (hF'b : ∀ r σ, |F' r σ| ≤ C')
+    (hv₁b : ∀ a, |v₁ a| ≤ D₁) (y : I → ℝ) {β : I → α → ℝ} {g : L → α → ℝ}
+    (hβ : ∀ i, Integrable (β i) ν) (hg : ∀ l, Integrable (g l) ν) :
+    (∫ σ, ∑ r, F' r σ * (∑ i, β i (σ r) * y i + ∑ l, g l (σ r)) ∂(Measure.pi fun _ => ν)) +
+        replicaDiff ν F (fun a => v₁ a * (∑ i, β i a * y i + ∑ l, g l a)) =
+      ∑ i, y i * ((∫ σ, ∑ r, F' r σ * β i (σ r) ∂(Measure.pi fun _ => ν)) +
+          replicaDiff ν F (fun a => v₁ a * β i a)) +
+        ∑ l, ((∫ σ, ∑ r, F' r σ * g l (σ r) ∂(Measure.pi fun _ => ν)) +
+          replicaDiff ν F (fun a => v₁ a * g l a)) := by
+  have h := integral_fieldFirstDeriv_finset_sum ν hF hF' hv₁ hFb hF'b hv₁b univ
+    (h := Sum.elim (fun i a => y i * β i a) g) fun x _ => by
+      cases x with
+      | inl i => exact (hβ i).const_mul _
+      | inr l => exact hg l
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, mul_left_comm _ (y _), ← mul_sum,
+    integral_const_mul, replicaDiff_const_mul, ← mul_add] at h
+  simpa only [mul_comm _ (y _)] using h
+
+/-- A standard Gaussian coordinate of the disorder times a first field derivative of a Gibbs average
+is integrable in the disorder. -/
+private theorem integrable_mul_fieldFirstDeriv {Ω α R : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [Fintype R] {μ : Measure α} [IsFiniteMeasure μ] {P : Measure Ω}
+    [IsFiniteMeasure P] {E : Ω → α → ℝ} (hE : Measurable (uncurry E))
+    (hν : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω))) {F : Ω → (R → α) → ℝ}
+    {F' : Ω → R → (R → α) → ℝ} {v₁ : Ω → α → ℝ} {β : α → ℝ} (hF : Measurable (uncurry F))
+    (hF' : ∀ r, Measurable (uncurry fun ω => F' ω r)) (hv₁ : Measurable (uncurry v₁))
+    (hβ : Measurable β) {C C' D₁ Bβ : ℝ} (hFb : ∀ ω σ, |F ω σ| ≤ C)
+    (hF'b : ∀ ω r σ, |F' ω r σ| ≤ C') (hv₁b : ∀ ω a, |v₁ ω a| ≤ D₁) (hββ : ∀ a, |β a| ≤ Bβ)
+    {c : Ω → ℝ} (hc : Integrable c P) :
+    Integrable (fun ω => c ω * ∫ σ : Option R → α,
+      ((∑ r, (F' ω r (fun j => σ (some j)) + F ω (fun j => σ (some j)) * v₁ ω (σ (some r))) *
+          β (σ (some r))) -
+        (Fintype.card R : ℝ) * (F ω (fun j => σ (some j)) * v₁ ω (σ none) * β (σ none)))
+      ∂(Measure.pi fun _ => μ.tilted (E ω))) P := by
+  have hb (ω : Ω) (σ : Option R → α) := abs_sub_le_add_of_abs_le
+    (abs_sum_le_card_mul_of_abs_le _ fun r => abs_mul_le_mul_of_abs_le (abs_add_le_add_of_abs_le
+      (hF'b ω r (fun j => σ (some j))) (abs_mul_le_mul_of_abs_le (hFb ω (fun j => σ (some j)))
+        (hv₁b ω (σ (some r))))) (hββ (σ (some r))))
+    (abs_mul_le_mul_of_abs_le (le_refl |(Fintype.card R : ℝ)|) (abs_mul_le_mul_of_abs_le
+      (abs_mul_le_mul_of_abs_le (hFb ω (fun j => σ (some j))) (hv₁b ω (σ none))) (hββ (σ none))))
+  exact hc.mul_bdd (integrable_integral_pi_tilted hE (by fun_prop) hb).aestronglyMeasurable
+    (ae_of_all _ fun ω => have := hν ω; abs_integral_le_of_forall_abs_le _ (hb ω))
+
+/-- If the total weight `∑_i b_i β_i + ∑_l b'_l β'_l` vanishes, the same-replica parts cancel
+and the cross-replica parts add up. -/
+private theorem sum_fieldSameTerm_add_fieldCrossTerm_eq {α R I L : Type*} [MeasurableSpace α]
+    [Fintype R] [DecidableEq R] [Fintype I] [Fintype L] (ν : Measure α) [IsProbabilityMeasure ν]
+    {F : (R → α) → ℝ} {F' : R → (R → α) → ℝ} {F'' : R → R → (R → α) → ℝ} {v₁ v₂ : α → ℝ}
+    (hF : Measurable F) (hF' : ∀ r, Measurable (F' r)) (hF'' : ∀ r r', Measurable (F'' r r'))
+    (hv₁ : Measurable v₁) (hv₂ : Measurable v₂) {C C' C'' D₁ D₂ Bb Bβ : ℝ} (hFb : ∀ σ, |F σ| ≤ C)
+    (hF'b : ∀ r σ, |F' r σ| ≤ C') (hF''b : ∀ r r' σ, |F'' r r' σ| ≤ C'')
+    (hv₁b : ∀ a, |v₁ a| ≤ D₁) (hv₂b : ∀ a, |v₂ a| ≤ D₂) {b β : I → α → ℝ} {b' β' : L → α → ℝ}
+    (hb : ∀ i, Measurable (b i)) (hβ : ∀ i, Measurable (β i)) (hb' : ∀ l, Measurable (b' l))
+    (hβ' : ∀ l, Measurable (β' l)) (hbb : ∀ i a, |b i a| ≤ Bb) (hββ : ∀ i a, |β i a| ≤ Bβ)
+    (hbb' : ∀ l a, |b' l a| ≤ Bb) (hββ' : ∀ l a, |β' l a| ≤ Bβ)
+    (hcancel : ∀ a, ∑ i, b i a * β i a + ∑ l, b' l a * β' l a = 0) :
+    ∑ i, (fieldSameTerm ν F F' (fun r => F'' r r) v₁ v₂ (fun a => b i a * β i a) +
+        fieldCrossTerm ν F F' F'' v₁ (fun a a' => b i a * β i a')) +
+      ∑ l, fieldSameTerm ν F F' (fun r => F'' r r) v₁ v₂ (fun a => b' l a * β' l a) =
+    fieldCrossTerm ν F F' F'' v₁ (fun a a' => ∑ i, b i a * β i a') := by
+  have h := fieldSameTerm_finset_sum ν hF hF' (fun r => hF'' r r) hv₁ hv₂ hFb hF'b
+    (fun r => hF''b r r) hv₁b hv₂b univ
+    (w := Sum.elim (fun i a => b i a * β i a) fun l a => b' l a * β' l a) fun x _ => by
+      cases x with
+      | inl i => exact integrable_of_measurable_bound ((hb i).mul (hβ i)) fun a =>
+          abs_mul_le_mul_of_abs_le (hbb i a) (hββ i a)
+      | inr l => exact integrable_of_measurable_bound ((hb' l).mul (hβ' l)) fun a =>
+          abs_mul_le_mul_of_abs_le (hbb' l a) (hββ' l a)
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, hcancel] at h
+  have h₀ := fieldSameTerm_zero ν F F' (fun r => F'' r r) v₁ v₂
+  rw [fieldCrossTerm_finset_sum ν hF hF' hF'' hv₁ hFb hF'b hF''b hv₁b univ
+    (U := fun i a a' => b i a * β i a') (fun i _ => by have := hb i; have := hβ i; fun_prop)
+    (fun i _ a a' => abs_mul_le_mul_of_abs_le (hbb i a) (hββ i a')), sum_add_distrib]
+  linear_combination h₀ - h
 
 /-- **Integration by parts of a first field derivative in Gaussian coordinates.** The field
 moves at speed `h ω a = ∑_i β_i(a) c_i(ω) + ∑_l β'_l(a) d_l(a)`, a combination of standard Gaussian
@@ -922,187 +869,52 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
   have hν (ω : Ω) : IsProbabilityMeasure (μ.tilted (E ω)) :=
     isProbabilityMeasure_tilted_of_ae_le hE.of_uncurry_left.aemeasurable
       (ae_of_all _ (hEb ω).choose_spec)
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
-    abs_mul_le_mul_of_abs_le hx hy
-  have hadd {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x + y| ≤ X + Y :=
-    (abs_add_le _ _).trans (add_le_add hx hy)
-  have hsub {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x - y| ≤ X + Y :=
-    (abs_sub _ _).trans (add_le_add hx hy)
-  have hsum {f : R → ℝ} {M : ℝ} (h : ∀ r, |f r| ≤ M) : |∑ r, f r| ≤ Fintype.card R * M :=
-    abs_sum_le_card_mul_of_abs_le _ h
-  have hsumI {f : I → ℝ} {M : ℝ} (h : ∀ i, |f i| ≤ M) : |∑ i, f i| ≤ Fintype.card I * M :=
-    abs_sum_le_card_mul_of_abs_le _ h
-  have hsumL {f : L → ℝ} {M : ℝ} (h : ∀ l, |f l| ≤ M) : |∑ l, f l| ≤ Fintype.card L * M :=
-    abs_sum_le_card_mul_of_abs_le _ h
-  -- step 1: split the speed into its coordinates, for each disorder
-  have hsplit (ω : Ω) :
-      (∫ σ, ∑ r, F' ω r σ * (∑ i, β i (σ r) * c i ω + ∑ l, β' l (σ r) * d l (σ r))
-          ∂(Measure.pi fun _ => μ.tilted (E ω))) +
-        replicaDiff (μ.tilted (E ω)) (F ω)
-          (fun a => v₁ ω a * (∑ i, β i a * c i ω + ∑ l, β' l a * d l a)) =
-      ∑ i, c i ω * ((∫ σ, ∑ r, F' ω r σ * β i (σ r) ∂(Measure.pi fun _ => μ.tilted (E ω))) +
-          replicaDiff (μ.tilted (E ω)) (F ω) (fun a => v₁ ω a * β i a)) +
-        ∑ l, ((∫ σ, ∑ r, F' ω r σ * (β' l (σ r) * d l (σ r))
-            ∂(Measure.pi fun _ => μ.tilted (E ω))) +
-          replicaDiff (μ.tilted (E ω)) (F ω) (fun a => v₁ ω a * (β' l a * d l a))) := by
-    have := hν ω
-    have hdν (l : L) : Integrable (d l) (μ.tilted (E ω)) :=
-      integrable_tilted_of_ae_le hE.of_uncurry_left.aemeasurable
-        (ae_of_all _ (hEb ω).choose_spec) (hd l)
-    have hFm : Measurable (F ω) := hF.of_uncurry_left
-    have hF'm (r : R) : Measurable (F' ω r) := (hF' r).of_uncurry_left
-    have hv₁m : Measurable (v₁ ω) := hv₁.of_uncurry_left
-    have hIq (i : I) : Integrable (fun σ : R → α => ∑ r, F' ω r σ * β i (σ r))
-        (Measure.pi fun _ => μ.tilted (E ω)) :=
-      integrable_of_measurable_bound (by fun_prop) fun σ =>
-        hsum fun r => hmul (hF'b ω r σ) (hββ i (σ r))
-    have hIb (l : L) : Integrable (fun σ : R → α => ∑ r, F' ω r σ * (β' l (σ r) * d l (σ r)))
-        (Measure.pi fun _ => μ.tilted (E ω)) :=
-      integrable_finsetSum _ fun r _ => (((integrable_comp_eval (i := r)
-        (μ := fun _ : R => μ.tilted (E ω)) (hdν l)).bdd_mul
-          ((hβ' l).comp (measurable_pi_apply r)).aestronglyMeasurable
-          (ae_of_all _ fun σ => hββ' l (σ r))).bdd_mul
-        (hF'm r).aestronglyMeasurable (ae_of_all _ fun σ => hF'b ω r σ))
-    have e1 : (fun σ : R → α =>
-        ∑ r, F' ω r σ * (∑ i, β i (σ r) * c i ω + ∑ l, β' l (σ r) * d l (σ r))) =
-        fun σ => (∑ i, c i ω * ∑ r, F' ω r σ * β i (σ r)) +
-          ∑ l, ∑ r, F' ω r σ * (β' l (σ r) * d l (σ r)) := by
-      funext σ
-      simp only [mul_add, sum_add_distrib, mul_sum]
-      congr 1 <;>
-        exact sum_comm.trans (sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring)
-    have e2 : (fun a => v₁ ω a * (∑ i, β i a * c i ω + ∑ l, β' l a * d l a)) =
-        fun a => (∑ i, c i ω * (v₁ ω a * β i a)) + ∑ l, v₁ ω a * (β' l a * d l a) := by
-      funext a
-      rw [mul_add, mul_sum, mul_sum]
-      congr 1
-      exact sum_congr rfl fun _ _ => by ring
-    rw [e1, e2, integral_add (integrable_finsetSum _ fun i _ => (hIq i).const_mul _)
-      (integrable_finsetSum _ fun l _ => hIb l), integral_finsetSum _ fun i _ =>
-      (hIq i).const_mul _, integral_finsetSum _ fun l _ => hIb l,
-      replicaDiff_add _ _ hFm.aestronglyMeasurable (hFb ω)
-        (h₁ := fun a => ∑ i, c i ω * (v₁ ω a * β i a))
-        (h₂ := fun a => ∑ l, v₁ ω a * (β' l a * d l a))
-        (integrable_finsetSum _ fun i _ => (integrable_of_measurable_bound
-          (hv₁m.mul (hβ i)) fun a => hmul (hv₁b ω a) (hββ i a)).const_mul _)
-        (integrable_finsetSum _ fun l _ => ((hdν l).bdd_mul
-          (hβ' l).aestronglyMeasurable (ae_of_all _ (hββ' l))).bdd_mul
-            hv₁m.aestronglyMeasurable (ae_of_all _ (hv₁b ω))),
-      replicaDiff_finset_sum _ _ hFm.aestronglyMeasurable (hFb ω) _
-        (fun i a => c i ω * (v₁ ω a * β i a)) fun i _ =>
-        (integrable_of_measurable_bound (hv₁m.mul (hβ i)) fun a =>
-          hmul (hv₁b ω a) (hββ i a)).const_mul _,
-      replicaDiff_finset_sum _ _ hFm.aestronglyMeasurable (hFb ω) _
-        (fun l a => v₁ ω a * (β' l a * d l a)) fun l _ =>
-        ((hdν l).bdd_mul (hβ' l).aestronglyMeasurable
-          (ae_of_all _ (hββ' l))).bdd_mul hv₁m.aestronglyMeasurable
-            (ae_of_all _ (hv₁b ω))]
-    simp only [integral_const_mul, replicaDiff_const_mul, mul_add, sum_add_distrib]
-    ring
-  -- step 2: the quenched terms in the one-integral form of Stein's lemma
-  have hX (i : I) (ω : Ω) :
-      (∫ σ, ∑ r, F' ω r σ * β i (σ r) ∂(Measure.pi fun _ => μ.tilted (E ω))) +
-        replicaDiff (μ.tilted (E ω)) (F ω) (fun a => v₁ ω a * β i a) =
-      ∫ σ : Option R → α, ((∑ r, (F' ω r (fun j => σ (some j)) +
-          F ω (fun j => σ (some j)) * v₁ ω (σ (some r))) *
-            β i (σ (some r))) -
-          (Fintype.card R : ℝ) * (F ω (fun j => σ (some j)) * v₁ ω (σ none) * β i (σ none)))
-        ∂(Measure.pi fun _ => μ.tilted (E ω)) := by
-    have := hν ω
-    exact (integral_fieldFirstDeriv_eq _ hF.of_uncurry_left (fun r => (hF' r).of_uncurry_left)
-      hv₁.of_uncurry_left (hβ i) (hFb ω) (hF'b ω) (hv₁b ω) (hββ i)).symm
-  have hQ (i : I) := (hP i).integral_mul_integral_fieldDeriv_eq (μ := μ) (hc i) (hupd i) hE
-    (hEbl i) hF hF' hF'' hv₁ hv₂ (hb i) (hβ i) hFb hF'b hF''b hv₁b
-    hv₂b (hbb i) (hββ i) (hEd i) (hv₁d i) (hFd i) (hF'd i)
-  -- step 3: the base terms
-  have hY (l : L) (ω : Ω) :
-      (∫ σ, ∑ r, F' ω r σ * (β' l (σ r) * d l (σ r)) ∂(Measure.pi fun _ => μ.tilted (E ω))) +
-        replicaDiff (μ.tilted (E ω)) (F ω) (fun a => v₁ ω a * (β' l a * d l a)) =
-      fieldSameTerm (μ.tilted (E ω)) (F ω) (F' ω) (fun r => F'' ω r r) (v₁ ω) (v₂ ω)
-        (fun a => b' l a * β' l a) :=
-    (hμ l).base_field_eq_fieldSameTerm (hd l) (hupdb l) hE.of_uncurry_left hv₁.of_uncurry_left
-      hv₂.of_uncurry_left (hb' l) (hβ' l) (hEb ω).choose_spec (hv₁b ω) (hv₂b ω) (hbb' l)
-      (hββ' l)
-      (hEd' l ω) (hv₁d' l ω) (hβ'_upd l) hF.of_uncurry_left (fun r => (hF' r).of_uncurry_left)
-      (fun r => (hF'' r r).of_uncurry_left) (hFb ω) (hF'b ω) (fun r => hF''b ω r r)
-      (hFd' l ω) (hF'd' l ω)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) := abs_mul_le_mul_of_abs_le hx hy
+  have hβi (i : I) (ω : Ω) : Integrable (β i) (μ.tilted (E ω)) :=
+    integrable_of_measurable_bound (hβ i) (hββ i)
+  -- the derivative is a sum over the coordinates
+  have hsplit (ω : Ω) := fieldFirstDeriv_coordinates_eq (μ.tilted (E ω)) hF.of_uncurry_left
+    (fun r => (hF' r).of_uncurry_left) hv₁.of_uncurry_left (hFb ω) (hF'b ω) (hv₁b ω)
+    (fun i => c i ω) (fun i => hβi i ω) (g := fun l a => β' l a * d l a) fun l =>
+      (integrable_tilted_of_ae_le hE.of_uncurry_left.aemeasurable
+        (ae_of_all _ (hEb ω).choose_spec) (hd l)).bdd_mul (hβ' l).aestronglyMeasurable
+        (ae_of_all _ (hββ' l))
+  have hX (i : I) (ω : Ω) := integral_fieldFirstDeriv_eq (μ.tilted (E ω)) hF.of_uncurry_left
+    (fun r => (hF' r).of_uncurry_left) hv₁.of_uncurry_left (hβi i ω) (hFb ω) (hF'b ω) (hv₁b ω)
+  -- integration by parts in the base coordinates
+  have hY (l : L) (ω : Ω) := (hμ l).base_field_eq_fieldSameTerm (hd l) (hupdb l)
+    hE.of_uncurry_left hv₁.of_uncurry_left hv₂.of_uncurry_left (hb' l) (hβ' l)
+    (hEb ω).choose_spec (hv₁b ω) (hv₂b ω) (hbb' l) (hββ' l) (hEd' l ω) (hv₁d' l ω) (hβ'_upd l)
+    hF.of_uncurry_left (fun r => (hF' r).of_uncurry_left) (fun r => (hF'' r r).of_uncurry_left)
+    (hFb ω) (hF'b ω) (fun r => hF''b ω r r) (hFd' l ω) (hF'd' l ω)
+  simp only [← hX, hY] at hsplit
   -- integrability in the disorder
-  have hGb (i : I) (ω : Ω) (σ : Option R → α) := hsub (hsum fun r =>
-    hmul (hadd (hF'b ω r (fun j => σ (some j))) (hmul (hFb ω (fun j => σ (some j)))
-      (hv₁b ω (σ (some r))))) (hββ i (σ (some r))))
-    (hmul (le_refl |(Fintype.card R : ℝ)|) (hmul (hmul (hFb ω (fun j => σ (some j)))
-      (hv₁b ω (σ none))) (hββ i (σ none))))
-  have habs (ω : Ω) {G : (Option R → α) → ℝ} {M : ℝ} (h : ∀ σ, |G σ| ≤ M) :
-      |∫ σ, G σ ∂(Measure.pi fun _ => μ.tilted (E ω))| ≤ M := by
-    have := hν ω
-    exact abs_integral_le_integral_abs.trans ((integral_mono_of_nonneg
-      (ae_of_all _ fun _ => abs_nonneg _) (integrable_const M) (ae_of_all _ h)).trans (by simp))
-  have hcX (i : I) : Integrable (fun ω => c i ω * ∫ σ : Option R → α,
-      ((∑ r, (F' ω r (fun j => σ (some j)) +
-          F ω (fun j => σ (some j)) * v₁ ω (σ (some r))) *
-            β i (σ (some r))) -
-          (Fintype.card R : ℝ) * (F ω (fun j => σ (some j)) * v₁ ω (σ none) * β i (σ none)))
-      ∂(Measure.pi fun _ => μ.tilted (E ω))) P := by
-    exact (hc i).mul_bdd (integrable_integral_pi_tilted hE (by fun_prop)
-      (hGb i)).aestronglyMeasurable (ae_of_all _ fun ω => habs ω (hGb i ω))
+  have hcX (i : I) := integrable_mul_fieldFirstDeriv (P := P) hE hν hF hF' hv₁ (hβ i) hFb hF'b
+    hv₁b (hββ i) (hc i)
   have hS {w : α → ℝ} (hw : Measurable w) {K : ℝ} (hwb : ∀ a, |w a| ≤ K) :=
     integrable_fieldSameTerm (μ := μ) (P := P) hE hF hF' (fun r => hF'' r r) hv₁ hv₂ hw hFb hF'b
       (fun ω r σ => hF''b ω r r σ) hv₁b hv₂b hwb
-  have hCr {U : α → α → ℝ} (hU : Measurable (uncurry U)) {K : ℝ} (hUb : ∀ a a', |U a a'| ≤ K) :=
-    integrable_fieldCrossTerm (μ := μ) (P := P) hE hF hF' hF'' hv₁ hU hFb hF'b hF''b hv₁b hUb
-  have hSC (i : I) := (hS ((hb i).mul (hβ i)) fun a => hmul (hbb i a) (hββ i a)).add
-    (hCr (U := fun a a' => b i a * β i a') (by have := hb i; have := hβ i; fun_prop)
-      fun a a' => hmul (hbb i a) (hββ i a'))
-  have hS' (l : L) := hS ((hb' l).mul (hβ' l)) fun a => hmul (hbb' l a) (hββ' l a)
-  refine ⟨((integrable_finsetSum _ fun i _ => (hcX i).congr (ae_of_all _ fun ω =>
-    congrArg (c i ω * ·) (hX i ω).symm)).add (integrable_finsetSum _ fun l _ =>
-      (hS' l).congr (ae_of_all _ fun ω => (hY l ω).symm))).congr
-        (ae_of_all _ fun ω => (hsplit ω).symm), ?_⟩
-  -- step 4: assemble
-  refine (integral_congr_ae (ae_of_all _ hsplit)).trans ?_
-  simp only [hX, hY]
-  rw [integral_add, integral_finsetSum, integral_finsetSum]
-  rotate_left
-  · exact fun l _ => hS' l
-  · exact fun i _ => hcX i
-  · exact integrable_finsetSum _ fun i _ => hcX i
-  · exact integrable_finsetSum _ fun l _ => hS' l
-  simp only [hQ]
-  rw [← integral_finsetSum, ← integral_finsetSum, ← integral_add]
-  · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    have := hν ω
-    have hFm : Measurable (F ω) := hF.of_uncurry_left
-    have hF'm (r : R) : Measurable (F' ω r) := (hF' r).of_uncurry_left
-    have hF''m (r r' : R) : Measurable (F'' ω r r') := (hF'' r r').of_uncurry_left
-    have hv₁m : Measurable (v₁ ω) := hv₁.of_uncurry_left
-    have hv₂m : Measurable (v₂ ω) := hv₂.of_uncurry_left
-    have e1 := fieldSameTerm_finset_sum (μ.tilted (E ω)) hFm hF'm (fun r => hF''m r r) hv₁m hv₂m
-      (hFb ω) (hF'b ω) (fun r => hF''b ω r r) (hv₁b ω) (hv₂b ω) univ
-      (w := fun i a => b i a * β i a) (fun i _ => (hb i).mul (hβ i))
-      (fun i _ a => hmul (hbb i a) (hββ i a))
-    have e2 := fieldSameTerm_finset_sum (μ.tilted (E ω)) hFm hF'm (fun r => hF''m r r) hv₁m hv₂m
-      (hFb ω) (hF'b ω) (fun r => hF''b ω r r) (hv₁b ω) (hv₂b ω) univ
-      (w := fun l a => b' l a * β' l a) (fun l _ => (hb' l).mul (hβ' l))
-      (fun l _ a => hmul (hbb' l a) (hββ' l a))
-    have e3 := fieldSameTerm_add (μ.tilted (E ω)) hFm hF'm (fun r => hF''m r r) hv₁m hv₂m
-      (w₁ := fun a => ∑ i, b i a * β i a) (w₂ := fun a => ∑ l, b' l a * β' l a) (by fun_prop)
-      (by fun_prop) (hFb ω) (hF'b ω) (fun r => hF''b ω r r) (hv₁b ω) (hv₂b ω)
-      (fun a => hsumI fun i => hmul (hbb i a) (hββ i a))
-      (fun a => hsumL fun l => hmul (hbb' l a) (hββ' l a))
-    have e4 : ((fun a => ∑ i, b i a * β i a) + fun a => ∑ l, b' l a * β' l a) = 0 :=
-      funext hcancel
-    rw [e4, fieldSameTerm_zero] at e3
-    have e5 := fieldCrossTerm_finset_sum (μ.tilted (E ω)) hFm hF'm hF''m hv₁m (hFb ω) (hF'b ω)
-      (hF''b ω) (hv₁b ω) univ (U := fun i a a' => b i a * β i a')
-      (fun i _ => by have := hb i; have := hβ i; fun_prop)
-      (fun i _ a a' => hmul (hbb i a) (hββ i a'))
-    beta_reduce at e1 e2 e3 e5 ⊢
-    rw [sum_add_distrib]
-    linear_combination -e1 - e2 - e5 - e3
-  all_goals first
-    | exact fun i _ => hSC i
-    | exact fun l _ => hS' l
-    | exact integrable_finsetSum _ fun i _ => hSC i
-    | exact integrable_finsetSum _ fun l _ => hS' l
+  have hS' (l : L) := hS (w := fun a => b' l a * β' l a) ((hb' l).mul (hβ' l))
+    fun a => hmul (hbb' l a) (hββ' l a)
+  have hSC (i : I) := Integrable.fun_add
+    (hS (w := fun a => b i a * β i a) ((hb i).mul (hβ i)) fun a => hmul (hbb i a) (hββ i a))
+    (integrable_fieldCrossTerm (μ := μ) (P := P) hE hF hF' hF'' hv₁
+      (U := fun a a' => b i a * β i a') (by have := hb i; have := hβ i; fun_prop) hFb hF'b hF''b
+      hv₁b fun a a' => hmul (hbb i a) (hββ i a'))
+  have hIX := integrable_finsetSum univ fun i _ => hcX i
+  have hIS := integrable_finsetSum univ fun l _ => hS' l
+  simp only [hsplit]
+  refine ⟨hIX.add hIS, ?_⟩
+  -- integration by parts in the quenched coordinates
+  rw [integral_add hIX hIS, integral_finsetSum _ fun i _ => hcX i,
+    sum_congr rfl fun i _ => (hP i).integral_mul_integral_fieldDeriv_eq (μ := μ) (hc i) (hupd i)
+      hE (hEbl i) hF hF' hF'' hv₁ hv₂ (hb i) (hβ i) hFb hF'b hF''b hv₁b hv₂b (hbb i) (hββ i)
+      (hEd i) (hv₁d i) (hFd i) (hF'd i),
+    ← integral_finsetSum _ fun i _ => hSC i, ← integral_add (integrable_finsetSum _ fun i _ =>
+      hSC i) hIS]
+  exact integral_congr_ae (ae_of_all _ fun ω => sum_fieldSameTerm_add_fieldCrossTerm_eq _
+    hF.of_uncurry_left (fun r => (hF' r).of_uncurry_left)
+    (fun r r' => (hF'' r r').of_uncurry_left) hv₁.of_uncurry_left hv₂.of_uncurry_left (hFb ω)
+    (hF'b ω) (hF''b ω) (hv₁b ω) (hv₂b ω) hb hβ hb' hβ' hbb hββ hbb' hββ' hcancel)
 
 end ProbabilityTheory

@@ -238,7 +238,7 @@ private theorem mul_integral_variance_le_integral_mul_integral_tilted (ha : Meas
     (V := fun y => Var[fun t => g i (a t i); G.tilted fun t => u * a t ⬝ᵥ y])
     (measurable_integral_tilted (e := fun (y : ι → ℝ) t => u * a t ⬝ᵥ y)
       (measurable_mul_dotProduct ha u) hai) (measurable_variance_tilted ha hgi u) (by positivity)
-    (fun y => abs_integral_tilted_le (integrable_exp_mul_dotProduct ha had u y) fun t =>
+    (fun y => abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _) fun t =>
       Real.abs_apply_le_sqrt_of_dotProduct_self_le (had t) i)
     (fun y => (abs_of_nonneg (variance_nonneg _ _)).trans_le
       (variance_le_sq_two_mul hgi fun _ _ => hgr _ _))
@@ -292,7 +292,7 @@ theorem sum_integral_variance_le_integral_tilted_dotProduct (ha : Measurable a)
       (e := fun (y : ι → ℝ) t => u * a t ⬝ᵥ y) (measurable_mul_dotProduct ha u)
         (hai i))).aestronglyMeasurable (B * √d) ((ae_forall_abs_le_of_pi hκB).mono fun y hy => by
       rw [norm_mul]
-      exact mul_le_mul (hy i) (abs_integral_tilted_le (integrable_exp_mul_dotProduct ha had u y)
+      exact mul_le_mul (hy i) (abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _)
         fun t => hb t i) (abs_nonneg _) ((abs_nonneg _).trans (hy i)))
   have hc (i : ι) := mul_integral_variance_le_integral_mul_integral_tilted (G := G) ha had hu
     (hg i) (hgr i) hκB (hκ0 i) huB
@@ -394,9 +394,10 @@ private theorem integrable_integral_tilted_dotProduct (ha : Measurable a)
   .of_bound (measurable_integral_tilted_dep (e := fun (y : ι → ℝ) t => u * a t ⬝ᵥ y)
     (Y := fun y t => a t ⬝ᵥ y) (measurable_mul_dotProduct ha u)
       ((ha.comp measurable_snd).dotProduct measurable_fst)).aestronglyMeasurable
-    (√d * (B * √(Fintype.card ι))) ((ae_forall_abs_le_of_pi hκB).mono fun y hy =>
-      abs_integral_tilted_le (integrable_exp_mul_dotProduct ha had u y) fun t =>
-        abs_dotProduct_le_of_forall_abs_le (had t) hy)
+    (√d * (B * √(Fintype.card ι))) ((ae_forall_abs_le_of_pi hκB).mono fun y hy => by
+      obtain ⟨t₀⟩ := Measure.nonempty_of_neZero G
+      have h (t : T) := abs_dotProduct_le_of_forall_abs_le (had t) hy
+      exact abs_integral_tilted_le_of_forall_abs_le ((abs_nonneg _).trans (h t₀)) h)
 
 /-- The mean of a linear form with centered coefficients is `0`. -/
 private theorem integral_integral_dotProduct_eq_zero (ha : Measurable a)

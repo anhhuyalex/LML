@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAssociation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
@@ -22,8 +23,6 @@ exp (W y)`, and the ratio of these densities at two starting points is monotone 
 
 ## Main declarations
 
-* `Real.cosh_mul_cosh_le_cosh_mul_cosh`: `cosh (b z) / cosh (a z)` is nondecreasing in `|z|`, for
-  `|a| ≤ |b|`.
 * `ProbabilityTheory.integral_comp_add_mul_gaussianReal`: the Gaussian mean of a function around
   `x`, as a mean around `0` with an exponential density.
 * `ProbabilityTheory.integral_comp_add_mul_gaussianReal_of_even`: the Gaussian mean of an even
@@ -44,34 +43,6 @@ exp (W y)`, and the ratio of these densities at two starting points is monotone 
 @[expose] public section
 
 open MeasureTheory Asymptotics
-
-/-- The ratio `cosh (b z) / cosh (a z)` is nondecreasing in `|z|` for `|a| ≤ |b|`, in a form without
-division. -/
-theorem Real.cosh_mul_cosh_le_cosh_mul_cosh {a b z w : ℝ} (hab : |a| ≤ |b|) (hzw : |z| ≤ |w|) :
-    Real.cosh (b * z) * Real.cosh (a * w) ≤ Real.cosh (b * w) * Real.cosh (a * z) := by
-  have e : ∀ c u : ℝ, Real.cosh (c * u) = Real.cosh (|c| * |u|) := fun c u => by
-    rw [← abs_mul, Real.cosh_abs]
-  rw [e b z, e a w, e b w, e a z]
-  have ha := abs_nonneg a
-  have hz := abs_nonneg z
-  generalize |a| = a at *
-  generalize |b| = b at *
-  generalize |z| = z at *
-  generalize |w| = w at *
-  have key : ∀ u v : ℝ, Real.cosh u * Real.cosh v = (Real.cosh (u + v) + Real.cosh (u - v)) / 2 :=
-    fun u v => by rw [Real.cosh_add, Real.cosh_sub]; ring
-  rw [key, key]
-  have h1 : 0 ≤ (b - a) * (w - z) := mul_nonneg (sub_nonneg.2 hab) (sub_nonneg.2 hzw)
-  have h2 : 0 ≤ (b - a) * (w + z) := mul_nonneg (sub_nonneg.2 hab) (by linarith)
-  have h3 : 0 ≤ a * z := mul_nonneg ha hz
-  have h4 : 0 ≤ a * (w - z) := mul_nonneg ha (sub_nonneg.2 hzw)
-  have h5 : 0 ≤ (b - a) * z := mul_nonneg (sub_nonneg.2 hab) hz
-  refine div_le_div_of_nonneg_right (add_le_add (Real.cosh_le_cosh.2 ?_)
-    (Real.cosh_le_cosh.2 ?_)) two_pos.le
-  · rw [abs_of_nonneg (by nlinarith), abs_of_nonneg (by nlinarith)]
-    nlinarith
-  · rw [abs_of_nonneg (by nlinarith : 0 ≤ b * w - a * z)]
-    exact abs_le.2 ⟨by nlinarith, by nlinarith⟩
 
 namespace ProbabilityTheory
 

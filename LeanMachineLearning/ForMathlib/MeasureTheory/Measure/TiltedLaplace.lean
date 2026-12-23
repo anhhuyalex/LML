@@ -200,7 +200,8 @@ theorem tendsto_integral_tilted_mul_atTop (hfm : Measurable f)
     rw [← integral_const_mul]
     exact integral_congr_ae (ae_of_all _ hZf_eq)
   have hZd_low : μ.real T * Real.exp (-(β * (δ / 2))) ≤ ∫ x, Real.exp (-(β * d x)) ∂μ :=
-    measureReal_mul_exp_neg_le_integral hTm hTfin.ne (hβ₁_nonneg.trans hβ) (fun _ hx => hx) hZd
+    measureReal_mul_exp_le_integral_exp hZd hTm hTfin.ne fun _ hx =>
+      neg_le_neg (mul_le_mul_of_nonneg_left (le_of_lt hx) (hβ₁_nonneg.trans hβ))
   have hZd_pos : 0 < ∫ x, Real.exp (-(β * d x)) ∂μ := lt_of_lt_of_le (by positivity) hZd_low
   have hZdg : Integrable (fun x => Real.exp (-(β * d x)) • (g x - g x₀)) μ := by
     refine hC_int.mono

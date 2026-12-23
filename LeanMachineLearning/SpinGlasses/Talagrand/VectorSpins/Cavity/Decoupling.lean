@@ -190,13 +190,11 @@ theorem skVectorCavityAverage_zero_pair_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
         (∫ a, ξ a u ∂(μ.tilted (skVectorFieldExponent ξ β ρ q (fun w' => Y w' ω)))) *
         (∫ a, ξ a v ∂(μ.tilted (skVectorFieldExponent ξ β ρ q (fun w' => Y w' ω))))) P := by
       refine integrable_of_measurable_bound ((hGm' u).mul (hGm' v)) (M := d) fun ω => ?_
-      have hexpi := integrable_exp_skVectorFieldExponent μ ξ hξ hr hbound β ρ q (fun w' => Y w' ω)
       have hb : ∀ a w, |ξ a w| ≤ Real.sqrt d := abs_spin_le ξ hbound
-      rw [abs_mul]
-      calc _ ≤ Real.sqrt d * Real.sqrt d :=
-            mul_le_mul (abs_integral_tilted_le hexpi fun a => hb a u)
-              (abs_integral_tilted_le hexpi fun a => hb a v) (abs_nonneg _) (Real.sqrt_nonneg _)
-        _ = d := Real.mul_self_sqrt hr
+      exact (abs_mul_le_mul_of_abs_le
+        (abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _) fun a => hb a u)
+        (abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _) fun a => hb a v)).trans_eq
+          (Real.mul_self_sqrt hr)
     rw [integral_sub hi (integrable_const _), ← hq u v]
     simp
   exact skVectorCavityAverage_zero_centered_mul_eq_zero μ ξ hξ β ρ q hgm hYm hind Ψ hΨ Ψ₂
@@ -256,8 +254,7 @@ theorem skVectorCavityAverage_zero_diag_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
     have hi : Integrable (fun ω => ∫ a, ξ a u * ξ a v ∂(μ.tilted
         (skVectorFieldExponent ξ β ρ q (fun w' => Y w' ω)))) P :=
       integrable_of_measurable_bound hG (M := d) fun ω =>
-        abs_integral_tilted_le (integrable_exp_skVectorFieldExponent μ ξ hξ hr hbound β ρ q _)
-          fun a => abs_spin_mul_le ξ hr hbound a a u v
+        abs_integral_tilted_le_of_forall_abs_le hr fun a => abs_spin_mul_le ξ hr hbound a a u v
     rw [integral_sub hi (integrable_const _), ← hρ u v]
     simp
   exact skVectorCavityAverage_zero_centered_mul_eq_zero μ ξ hξ β ρ q hgm hYm hind Ψ hΨ
