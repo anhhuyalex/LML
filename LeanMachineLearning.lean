@@ -328,6 +328,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.WeakLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AllMoments
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.DensityOneGoodSets
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ExpLipschitzDensityCompact
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
@@ -587,6 +588,11 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.Lattice
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
+public import LeanMachineLearning.ForMathlib.Numerics.Interval.GaussianCdf
+public import LeanMachineLearning.ForMathlib.Numerics.Interval.GaussianQuadrature
+public import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf
+public import LeanMachineLearning.ForMathlib.Numerics.Interval.LogOneAddExp
 public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
 public import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
@@ -639,6 +645,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPIteration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangular
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangularChain
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRecursion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStateEvolution
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStep
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineAverageFDeriv
@@ -1209,6 +1216,8 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.WishartLog
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
+public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+public import LeanMachineLearning.ForMathlib.Probability.StdGaussianAffineCover
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianChiSqTails
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianDirection
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianNeighborhood

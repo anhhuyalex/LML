@@ -140,22 +140,21 @@ def ampMemMeanOf (C : ℕ → ℕ → ℝ) (k : ℕ) : ℝ :=
   termination_by k
   decreasing_by exact j.isLt
 
-/-- The second moment of the denoised iterates at the times `a` and `b`, for given covariances `C`
-of the Gaussian parts. -/
-def ampMemMoment (C : ℕ → ℕ → ℝ) (a b : ℕ) : ℝ :=
+/-- The covariances `E Z_a Z_b` of state evolution with memory: the second moments of the denoised
+iterates at the times `a` and `b`. -/
+def ampMemCov (a b : ℕ) : ℝ :=
+  let C : ℕ → ℕ → ℝ := fun x y => if _h : max x y < max a b then ampMemCov x y else 0
   ∫ p, f a p.1 (fun j => ampMemMeanOf ν σ lam f C j * σ p.1 +
         p.2 (Fin.castLE (le_max_left a b) j)) *
       f b p.1 (fun j => ampMemMeanOf ν σ lam f C j * σ p.1 +
         p.2 (Fin.castLE (le_max_right a b) j))
     ∂ν.prod γ[C, max a b]
-
-/-- The covariances `E Z_a Z_b` of state evolution with memory. -/
-def ampMemCov (a b : ℕ) : ℝ :=
-  ampMemMoment ν σ lam f (fun x y => if _h : max x y < max a b then ampMemCov x y else 0) a b
   termination_by max a b
 
-/-- The means `μ_k` of state evolution with memory. -/
-def ampMemMean (k : ℕ) : ℝ := ampMemMeanOf ν σ lam f (ampMemCov ν σ lam f) k
+/-- `ampMemMean ν σ lam f k` is the mean `μ_k` of state evolution with memory. -/
+scoped macro:max "ampMemMean " ν:term:max ppSpace σ:term:max ppSpace lam:term:max ppSpace
+    f:term:max ppSpace k:term:max : term =>
+  `(ampMemMeanOf $ν $σ $lam $f (ampMemCov $ν $σ $lam $f) $k)
 
 variable {ν σ lam f}
 
@@ -171,9 +170,18 @@ theorem ampMemMeanOf_congr {C C' : ℕ → ℕ → ℝ} {k : ℕ} (h : ∀ x < k
     rw [ampMemMeanOf.eq_def ν σ lam f C, ampMemMeanOf.eq_def ν σ lam f C']
     simp only [hm, hS]
 
-theorem ampMemMoment_congr {C C' : ℕ → ℕ → ℝ} {a b : ℕ}
+/-- The second moment of two denoised iterates only depends on the covariances of the earlier
+times. -/
+theorem integral_ampMemMeanOf_mul_congr {C C' : ℕ → ℕ → ℝ} {a b : ℕ}
     (h : ∀ x < max a b, ∀ y < max a b, C x y = C' x y) :
-    ampMemMoment ν σ lam f C a b = ampMemMoment ν σ lam f C' a b := by
+    ∫ p, f a p.1 (fun j => ampMemMeanOf ν σ lam f C j * σ p.1 +
+          p.2 (Fin.castLE (le_max_left a b) j)) *
+        f b p.1 (fun j => ampMemMeanOf ν σ lam f C j * σ p.1 +
+          p.2 (Fin.castLE (le_max_right a b) j)) ∂ν.prod γ[C, max a b] =
+      ∫ p, f a p.1 (fun j => ampMemMeanOf ν σ lam f C' j * σ p.1 +
+          p.2 (Fin.castLE (le_max_left a b) j)) *
+        f b p.1 (fun j => ampMemMeanOf ν σ lam f C' j * σ p.1 +
+          p.2 (Fin.castLE (le_max_right a b) j)) ∂ν.prod γ[C', max a b] := by
   have hm (j : ℕ) (hj : j < max a b) :
       ampMemMeanOf ν σ lam f C j = ampMemMeanOf ν σ lam f C' j :=
     ampMemMeanOf_congr fun x hx y hy => h x (hx.trans hj) y (hy.trans hj)
@@ -183,14 +191,13 @@ theorem ampMemMoment_congr {C C' : ℕ → ℕ → ℝ} {a b : ℕ}
       Matrix.of fun x y : Fin (max a b) => C' x y := by
     ext x y
     exact h x x.isLt y y.isLt
-  simp only [ampMemMoment, ha, hb, hS]
+  simp only [ha, hb, hS]
 
 /-- **The recursion for the means** of state evolution with memory. -/
 theorem ampMemMean_eq (k : ℕ) : ampMemMean ν σ lam f k = √lam *
     ∫ p, σ p.1 * f k p.1 (fun j => ampMemMean ν σ lam f j * σ p.1 + p.2 j)
       ∂ν.prod γ[ampMemCov ν σ lam f, k] := by
-  rw [ampMemMean, ampMemMeanOf.eq_def]
-  rfl
+  rw [ampMemMeanOf.eq_def]
 
 /-- **The recursion for the covariances** of state evolution with memory. -/
 theorem ampMemCov_eq (a b : ℕ) : ampMemCov ν σ lam f a b =
@@ -200,7 +207,7 @@ theorem ampMemCov_eq (a b : ℕ) : ampMemCov ν σ lam f a b =
           p.2 (Fin.castLE (le_max_right a b) j))
       ∂ν.prod γ[ampMemCov ν σ lam f, max a b] := by
   rw [ampMemCov.eq_def]
-  exact ampMemMoment_congr fun x hx y hy => dite_eq_left (max_lt hx hy)
+  exact integral_ampMemMeanOf_mul_congr fun x hx y hy => dite_eq_left (max_lt hx hy)
 
 /-- Integrals against the law of the first `m` Gaussian parts may be computed with the first
 `n ≥ m` of them. -/
@@ -297,8 +304,9 @@ private theorem measurable_ampLast (hgm : ∀ k, Measurable fun p : ℝ × S => 
   cases k with
   | zero => exact (hgm 0).comp ((hσ.comp measurable_snd).prodMk measurable_snd)
   | succ k =>
-    simp only [ampLast_succ]
-    exact (hgm _).comp (((measurable_pi_apply _).comp measurable_fst).prodMk measurable_snd)
+    simp only [Fin.val_last, Fin.cons_apply_last]
+    exact (hgm _).comp (((measurable_pi_apply (Fin.last k)).comp measurable_fst).prodMk
+      measurable_snd)
 
 /-- Selected coordinates of the Gaussian parts, the part of the initial iterate being zero, have
 the scalar state evolution covariances. -/
@@ -351,10 +359,8 @@ private theorem ampLast_history (h : ∀ k < n, ampMemMean ν σ lam (ampLast g 
   induction a using Fin.cases with
   | zero => simp
   | succ i =>
-    rw [ampLast_def]
-    refine congrArg _ ?_
-    rw [show Fin.last (i.succ : ℕ) = (Fin.last (i : ℕ)).succ from rfl, Fin.cons_succ,
-      Fin.cons_succ, Fin.val_succ, Fin.val_last, h i i.isLt]
+    refine congrArg (g _ s) ((Fin.cons_apply_last (σ s) _).trans ?_)
+    rw [Fin.cons_succ, Fin.val_succ, h i i.isLt]
     rfl
 
 private theorem ampMemMean_ampLast_step (hσ : Measurable σ)
@@ -410,9 +416,7 @@ private theorem ampMemCov_ampLast_step (hσ : Measurable σ)
     (hc : ∀ a < n, ∀ b < n, C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1))
     (a b : Fin (n + 1)) : C[g] a b = ampCovariance ν σ lam g (a + 1) (b + 1) := by
   have hPSD := posSemidef_ampMemCov (ν := ν) (lam := lam) (f := ampLast g σ) hσ
-    (measurable_ampLast hgm hσ) (B := B) fun k s x => by
-      rw [ampLast_def]
-      exact hB _ _ _
+    (measurable_ampLast hgm hσ) (B := B) fun _ _ _ => hB _ _ _
   have ha : (a : ℕ) ≤ n := Nat.lt_succ_iff.1 a.isLt
   have hb : (b : ℕ) ≤ n := Nat.lt_succ_iff.1 b.isLt
   have hsymm : ampCovariance ν σ lam g b a = ampCovariance ν σ lam g a b := by
@@ -482,9 +486,7 @@ private theorem ampMem_ampLast (hσ : Measurable σ)
   | succ n ih =>
     obtain ⟨hm, hc⟩ := ih
     have hPSD := posSemidef_ampMemCov (ν := ν) (lam := lam) (f := ampLast g σ) hσ
-      (measurable_ampLast hgm hσ) (B := B) (fun k s x => by
-        rw [ampLast_def]
-        exact hB _ _ _) n
+      (measurable_ampLast hgm hσ) (B := B) (fun _ _ _ => hB _ _ _) n
     refine ⟨fun k hk => ?_, fun a ha b hb =>
       ampMemCov_ampLast_step hσ hgm hB hm hc ⟨a, ha⟩ ⟨b, hb⟩⟩
     rcases Nat.lt_succ_iff_lt_or_eq.1 hk with h | rfl
