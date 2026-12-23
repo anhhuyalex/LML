@@ -79,10 +79,10 @@ theorem integral_integral_pi_tilted_row_field_mul_eq {ι : Type*} {R : Type v} [
     refine integrable_exp_of_confining (μ := volume) hκ (A := 0) (B := B₀)
       (hE₀m.add (hu.continuous.measurable.comp (hSm g))).aestronglyMeasurable fun x => ?_
     linarith only [hE₀_conf x, hu0 (s * ∑ i, g i * x i)]
-  have h := (stein_pi_tilted_prod_gaussianReal (μ := (volume : Measure (EuclideanSpace ℝ ι))) hκ
+  have h := stein_pi_tilted_prod_gaussianReal (μ := (volume : Measure (EuclideanSpace ℝ ι))) hκ
     hE₀m hE₀_conf (fun x i => s * x i) (fun x i => s * x i) (fun i => by fun_prop)
     (fun i => by fun_prop) hbound hbound 0 0 hu hu0 hD₁ ψ hψ hM₀ hM₁ (f := fun _ => 1)
-    measurable_const (C_f := 1) (m_f := 0) (fun a => by simp) i₀).2.2.2
+    measurable_const (C_f := 1) (m_f := 0) (fun a => by simp) i₀
   simp only [hS, hdot, mul_zero, ite_self, add_zero, one_mul] at h
   have hψm (r : R) := (hψ r).continuous.measurable
   have hu'm := measurable_deriv u

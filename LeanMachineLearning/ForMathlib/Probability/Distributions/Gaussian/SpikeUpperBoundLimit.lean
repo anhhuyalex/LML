@@ -275,7 +275,7 @@ private theorem integral_separableLogZ_spike_clamp_eq {ι : Type*} [Fintype ι] 
   have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
   have hv_ae : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k
-    exact spikeFeature_congr (funext fun i => clamp_eq_of_abs_le (hx i)) k
+    exact spikeFeature_congr (funext fun i => max_neg_min_left_eq_self (hx i)) k
   have hπ : spikeStrength (ι := ι) lam 0 (π / 2) =
       Sum.elim (fun _ => √(lam / Fintype.card ι)) fun _ => 0 := by
     simp [spikeStrength_def]
@@ -346,7 +346,7 @@ private theorem integral_separableLogZ_spike_clamp_le_log_sum_exp {ι : Type*} [
   set v : (ι → ℝ) → ι → ℝ := fun x i => max (-R) (min R (x i))
   have hvm : ∀ i, Measurable fun x : ι → ℝ => v x i := measurable_clamp_coord R
   have hvb : ∀ x i, |v x i| ≤ R := fun x i => abs_max_neg_min_left_le hR _
-  have hvid : ∀ x i, |x i| ≤ R → v x i = x i := fun x i => clamp_eq_of_abs_le
+  have hvid : ∀ x i, |x i| ≤ R → v x i = x i := fun x i => max_neg_min_left_eq_self
   have hae : ∀ᵐ x ∂Measure.pi (fun _ : ι => μ), ∀ i, |x i| ≤ R :=
     Measure.ae_forall_pi_of_ae μ hμ
   have hB (b : Fin K) (_ : Measure.pi (fun _ : ι => μ)
@@ -441,24 +441,18 @@ theorem exists_card_integral_log_spikeWignerZ_le (μ : Measure ℝ) [IsProbabili
         field_simp; ring
     _ = _ := by simp only [Mψ]; ring
 
-/-- The finite-size error terms of the bin bound vanish. -/
-private theorem tendsto_add_binRemainder (L a b C : ℝ) :
-    Tendsto (fun N : ℕ => L + a / (2 * ((N + 1 : ℕ) : ℝ)) +
-      b / (((N + 1 : ℕ) : ℝ) * (√((N + 1 : ℕ) : ℝ))⁻¹) + C * (√((N + 1 : ℕ) : ℝ))⁻¹)
-      atTop (𝓝 L) := by
-  have hnat : Tendsto (fun N : ℕ => ((N + 1 : ℕ) : ℝ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)
-  have hsqrt : Tendsto (fun N : ℕ => √((N + 1 : ℕ) : ℝ)) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp hnat
-  have h1 : Tendsto (fun N : ℕ => a / (2 * ((N + 1 : ℕ) : ℝ))) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (hnat.const_mul_atTop (by norm_num))
-  have h2 : Tendsto (fun N : ℕ => b / (((N + 1 : ℕ) : ℝ) * (√((N + 1 : ℕ) : ℝ))⁻¹)) atTop
-      (𝓝 0) := by
-    refine ((tendsto_const_nhds (x := b)).div_atTop hsqrt).congr fun N => ?_
-    rw [← div_eq_mul_inv, Real.div_sqrt]
-  have h3 : Tendsto (fun N : ℕ => C * (√((N + 1 : ℕ) : ℝ))⁻¹) atTop (𝓝 0) := by
+/-- The error terms of `exists_card_integral_log_spikeWignerZ_le` for `t = 1 / √x` vanish as
+`x → ∞`. -/
+private theorem tendsto_add_div_add_div_mul_inv_sqrt_add_mul_inv_sqrt (a b c C : ℝ) :
+    Tendsto (fun x : ℝ => a + b / (2 * x) + c / (x * (√x)⁻¹) + C * (√x)⁻¹) atTop (𝓝 a) := by
+  have hsqrt := Real.tendsto_sqrt_atTop
+  have h1 : Tendsto (fun x : ℝ => b / (2 * x)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_id.const_mul_atTop two_pos)
+  have h2 : Tendsto (fun x : ℝ => c / (x * (√x)⁻¹)) atTop (𝓝 0) := by
+    simpa only [← div_eq_mul_inv, Real.div_sqrt] using tendsto_const_nhds.div_atTop hsqrt
+  have h3 : Tendsto (fun x : ℝ => C * (√x)⁻¹) atTop (𝓝 0) := by
     simpa using (tendsto_inv_atTop_zero.comp hsqrt).const_mul C
-  simpa only [add_zero] using ((tendsto_const_nhds (x := L)).add h1).add h2 |>.add h3
+  simpa only [add_zero] using (((tendsto_const_nhds (x := a)).add h1).add h2).add h3
 
 /-- **`limsup` upper bound for the spike-Wigner free entropy (L5).** For any prior supported in
 `[-R, R]`, any `lam ≥ 0`, and any `S` dominating `Φ_den(lam m) - lam m² / 4` on `[0, R²]`,
@@ -495,7 +489,8 @@ theorem limsup_integral_log_spikeWignerZ_le (μ : Measure ℝ) [IsProbabilityMea
         inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 h1)
       simpa only [f, rhs, Fintype.card_fin, C] using hbound (ι := Fin (N + 1)) ht0 ht1
     have htend : Tendsto rhs atTop (𝓝 (S + lam * ε ^ 2 / 2)) :=
-      tendsto_add_binRemainder (S + lam * ε ^ 2 / 2) (lam * R ^ 4) (2 * Real.log K) C
+      (tendsto_add_div_add_div_mul_inv_sqrt_add_mul_inv_sqrt _ _ _ C).comp
+        (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
     exact (limsup_le_limsup (Eventually.of_forall hle) hcobdd htend.isBoundedUnder_le).trans_eq
       htend.limsup_eq
   refine le_of_forall_pos_le_add fun δ hδ => ?_

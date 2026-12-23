@@ -210,11 +210,10 @@ theorem exists_measureReal_volume_ball_lt_exp_le {a T : ℝ} (ha : a < 1) (hT : 
     (half_pos one_pos) one_half_lt_one ha1 one_pos
   obtain ⟨K₂, hK₂, hsum⟩ := Real.exists_mul_exp_neg_div_ge_add (C₁ := 4) (by norm_num) hK₁.le hc'
     (inv_pos.2 hK₁)
-  refine ⟨(R₀ + 1) ^ 2, B + 1, max K₂ (Real.exp 1), by positivity, by positivity, by positivity,
-    fun N M τ hM hτ => ?_⟩
-  rcases N.eq_zero_or_pos with rfl | hN
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div (le_max_right _ _)
-      (by simpa using (Real.exp_pos 1).le.trans (le_max_right K₂ _)))
+  obtain ⟨K, hK, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt 0 hK₂
+  refine ⟨(R₀ + 1) ^ 2, B + 1, K, by positivity, by positivity, hK, fun N M τ hM hτ =>
+    hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_⟩
+  rw [Nat.cast_pos] at hN
   have hMa : (M : ℝ) ≤ a' * N := hM.trans (by gcongr; exact le_max_left _ _)
   have h1 := H (Fin M) (Fin N) (fun k => τ k + 1) (by simpa using hMa)
     (hrad (Fin M) _ N (by simpa using hMa) (sum_max_add_one_sq_le hMa hτ) |>.trans_eq (by simp))
@@ -233,10 +232,8 @@ theorem exists_measureReal_volume_ball_lt_exp_le {a T : ℝ} (ha : a < 1) (hT : 
     rw [Fintype.card_fin, Pi.zero_apply] at h3
     simp only [dotProduct] at h3
     linarith only [h3, hδ]
-  · refine le_trans (le_of_eq ?_) ((hsum N (Nat.cast_nonneg N)).trans ?_)
-    · simp only [Fintype.card_fin, neg_mul, mul_comm c', div_eq_mul_inv]
-    · simpa only [neg_div] using Real.mul_exp_neg_div_le_mul_exp_neg_div hK₂
-        (le_max_left K₂ (Real.exp 1)) (Nat.cast_nonneg N)
+  · refine le_trans (le_of_eq ?_) ((hsum N (Nat.cast_nonneg N)).trans_eq (by rw [neg_div]))
+    simp only [Fintype.card_fin, neg_mul, mul_comm c', div_eq_mul_inv]
 
 /-- The comparison of the volumes for one matrix. -/
 private theorem volume_ball_rpow_mul_exp_le {N M : ℕ} (g : Fin M → Fin N → ℝ) (τ τ' : Fin M → ℝ)

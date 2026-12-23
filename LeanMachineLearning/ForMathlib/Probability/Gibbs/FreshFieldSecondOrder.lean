@@ -59,26 +59,6 @@ theorem integral_integral_kernel_prod_comm {ν' : Measure Ξ} [IsProbabilityMeas
   simp_rw [hprod]
   exact integral_integral_integral_kernel_comm hH hHb
 
-/-- **A two-level variance is at most any two-level second moment.** If `m` is the
-environment average of the kernel average of a bounded measurable `X`, then
-`𝔼_ω ⟨(X - m)²⟩_ω ≤ 𝔼_ω ⟨(X - t)²⟩_ω` for every constant `t`: the iterated averages are averages
-against `P ⊗ₘ κ` (`integral_sub_integral_sq_le_integral_sub_const_sq`). -/
-theorem integral_integral_sq_sub_le_of_integral_integral_eq {X : Ω → α → ℝ}
-    (hX : Measurable (Function.uncurry X)) {C : ℝ} (hXb : ∀ ω a, |X ω a| ≤ C) {m : ℝ}
-    (hm : ∫ ω, ∫ a, X ω a ∂κ ω ∂P = m) (t : ℝ) :
-    ∫ ω, ∫ a, (X ω a - m) ^ 2 ∂κ ω ∂P ≤ ∫ ω, ∫ a, (X ω a - t) ^ 2 ∂κ ω ∂P := by
-  have hint (s : ℝ) : Integrable (fun p : Ω × α => (X p.1 p.2 - s) ^ 2) (P ⊗ₘ κ) :=
-    Integrable.of_bound ((hX.sub_const s).pow_const 2).aestronglyMeasurable ((C + |s|) ^ 2)
-      (ae_of_all _ fun p => by
-        rw [Real.norm_eq_abs, abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans
-          (add_le_add (hXb _ _) le_rfl)) 2)
-  have hmean : ∫ p, X p.1 p.2 ∂(P ⊗ₘ κ) = m := by
-    rw [Measure.integral_compProd (f := fun p : Ω × α => X p.1 p.2)
-      (Integrable.of_bound hX.aestronglyMeasurable C (ae_of_all _ fun p => hXb p.1 p.2)), hm]
-  rw [← Measure.integral_compProd (hint m), ← Measure.integral_compProd (hint t), ← hmean]
-  exact integral_sub_integral_sq_le_integral_sub_const_sq hX.aestronglyMeasurable t
-
 /-- Integrals against `κ ω ⊗ ν'` of a jointly measurable observable are measurable in `ω`. -/
 theorem measurable_integral_kernel_prod {ν' : Measure Ξ} [IsProbabilityMeasure ν']
     {g : Ω → α × Ξ → ℝ} (hg : Measurable fun p : Ω × (α × Ξ) => g p.1 p.2) :

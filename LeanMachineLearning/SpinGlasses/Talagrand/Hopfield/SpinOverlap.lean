@@ -17,6 +17,8 @@ measure `G'` is the image of the spin Gibbs measure `count.tilted (-H)` under `�
 moment bounds (4.157)–(4.162) of Section 4.5 hold verbatim for `ν(f) = E ⟨f(m(σ))⟩`.
 
 * `hopfieldMagnetizationGibbs_eq_map_spin`: `G' = (count.tilted (-H)).map m`.
+* `hopfieldMagnetizationGibbs_map_eq_map_spin`: the same for the images of the rows under a linear
+  map `A`, with the magnetization `A (m(σ))`.
 * `integral_hopfieldMagnetizationGibbs_eq_spin`, `integral_prod_hopfieldMagnetizationGibbs_eq_spin`:
   the corresponding identities for integrals of measurable functions, one and two replicas.
 * `exists_const_integral_spinGibbs_overlap_sub_pow_le`: Proposition 4.6.1, with the centred
@@ -33,7 +35,60 @@ universe u v w
 
 section Bridge
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+variable {ι κ : Type*} [Fintype ι]
+
+/-- **The magnetization for the images of the rows under a linear map** `A` is the image of the
+magnetization. -/
+theorem map_hopfieldMagnetization {F 𝓕 : Type*} [AddCommGroup F] [Module ℝ F]
+    [FunLike 𝓕 (EuclideanSpace ℝ κ) F] [LinearMapClass 𝓕 ℝ (EuclideanSpace ℝ κ) F] (A : 𝓕)
+    (η : ι → κ → ℤˣ) (σ : ι → ℤˣ) :
+    A (hopfieldMagnetization η σ) = (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+      A (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
+  simp only [hopfieldMagnetization_def, map_smul, map_sum]
+
+/-- **`G'` for the images of the rows under a linear map** `A` is the image of the spin Gibbs
+measure for these rows under `σ ↦ A (m(σ))`. -/
+theorem hopfieldMagnetizationGibbs_map_eq_map_spin {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] (A : EuclideanSpace ℝ κ →L[ℝ] E) (β : ℝ)
+    (h : ι → ℝ) (η : ι → κ → ℤˣ) :
+    hopfieldMagnetizationGibbs β h (fun i => A (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))) =
+    hopfieldRowGibbs[ι, β, h, fun i => A (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))].map
+      fun σ => A (hopfieldMagnetization η σ) := by
+  simp only [hopfieldMagnetizationGibbs_def, map_hopfieldMagnetization]
+
+/-- **Integrals under `G'` are spin Gibbs averages of functions of the magnetization**, for any
+strongly measurable `g` with values in a normed space. The rows are the images `A (η i)` of the
+rows of the pattern matrix under a linear map, with the magnetization `A (m(σ))`. -/
+theorem integral_hopfieldMagnetizationGibbs_map_eq_spin {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (A : EuclideanSpace ℝ κ →L[ℝ] E) (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ)
+    {g : E → F} (hg : StronglyMeasurable g) :
+    ∫ z, g z ∂hopfieldMagnetizationGibbs β h
+        (fun i => A (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))) =
+    ∫ σ, g (A (hopfieldMagnetization η σ))
+      ∂hopfieldRowGibbs[ι, β, h, fun i => A (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))] := by
+  rw [hopfieldMagnetizationGibbs_map_eq_map_spin,
+    integral_map (measurable_of_finite _).aemeasurable hg.aestronglyMeasurable]
+
+/-- **Integrals under `G' ⊗ G'` are spin Gibbs averages over two replicas**, for any strongly
+measurable `g` with values in a normed space, as in
+`integral_hopfieldMagnetizationGibbs_map_eq_spin`. -/
+theorem integral_prod_hopfieldMagnetizationGibbs_map_eq_spin {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (A : EuclideanSpace ℝ κ →L[ℝ] E) (β : ℝ) (h : ι → ℝ)
+    (η : ι → κ → ℤˣ) {g : E × E → F} (hg : StronglyMeasurable g) :
+    ∫ p, g p ∂(hopfieldMagnetizationGibbs β h
+        (fun i => A (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ)))).prod
+      (hopfieldMagnetizationGibbs β h (fun i => A (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ)))) =
+    ∫ s, g (A (hopfieldMagnetization η s.1), A (hopfieldMagnetization η s.2))
+      ∂hopfieldRowGibbs[ι, β, h, fun i => A (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))].prod
+        hopfieldRowGibbs[ι, β, h, fun i => A (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))] := by
+  rw [hopfieldMagnetizationGibbs_map_eq_map_spin,
+    Measure.map_prod_map _ _ (measurable_of_finite _) (measurable_of_finite _),
+    integral_map (measurable_of_finite _).aemeasurable hg.aestronglyMeasurable]
+  rfl
+
+variable [Fintype κ]
 
 /-- **`G'` is the image of the spin Gibbs measure (Talagrand, Section 4.6).** For sign patterns
 `η i k` and `N > 0` sites, the magnetization Gibbs measure of the rows `η i` is the image of the
@@ -44,12 +99,12 @@ theorem hopfieldMagnetizationGibbs_eq_map_spin (β : ℝ) (h : ι → ℝ) (η :
       (fun i => (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) =
     (Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ).map
       (hopfieldMagnetization η) := by
-  rw [hopfieldMagnetizationGibbs_def,
-    funext (neg_hopfieldHamiltonian_eq_magnetization β h η · hN)]
-  rfl
+  rw [tilted_neg_hopfieldHamiltonian_eq_rowGibbs β h η hN]
+  simpa only [ContinuousLinearMap.id_apply] using
+    hopfieldMagnetizationGibbs_map_eq_map_spin (.id ℝ (EuclideanSpace ℝ κ)) β h η
 
-/-- Integrals under `G'` are spin Gibbs averages of functions of the magnetization, for any
-strongly measurable `g` with values in a normed space. -/
+/-- Integrals under `G'` for the rows of the pattern matrix are averages for the Hopfield
+Hamiltonian. -/
 theorem integral_hopfieldMagnetizationGibbs_eq_spin {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ)
     (hN : 0 < Fintype.card ι) {g : EuclideanSpace ℝ κ → F} (hg : StronglyMeasurable g) :
@@ -57,11 +112,12 @@ theorem integral_hopfieldMagnetizationGibbs_eq_spin {F : Type*} [NormedAddCommGr
       (fun i => (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) =
     ∫ σ, g (hopfieldMagnetization η σ)
       ∂(Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ) := by
-  rw [hopfieldMagnetizationGibbs_eq_map_spin β h η hN,
-    integral_map (measurable_of_finite _).aemeasurable hg.aestronglyMeasurable]
+  rw [tilted_neg_hopfieldHamiltonian_eq_rowGibbs β h η hN]
+  simpa only [ContinuousLinearMap.id_apply] using
+    integral_hopfieldMagnetizationGibbs_map_eq_spin (.id ℝ (EuclideanSpace ℝ κ)) β h η hg
 
-/-- Integrals under `G' ⊗ G'` are spin Gibbs averages over two replicas, for any strongly
-measurable `g` with values in a normed space. -/
+/-- Integrals under `G' ⊗ G'` for the rows of the pattern matrix are averages over two replicas for
+the Hopfield Hamiltonian. -/
 theorem integral_prod_hopfieldMagnetizationGibbs_eq_spin {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (β : ℝ) (h : ι → ℝ) (η : ι → κ → ℤˣ)
     (hN : 0 < Fintype.card ι) {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → F}
@@ -73,10 +129,9 @@ theorem integral_prod_hopfieldMagnetizationGibbs_eq_spin {F : Type*} [NormedAddC
     ∫ s, g (hopfieldMagnetization η s.1, hopfieldMagnetization η s.2)
       ∂(Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ).prod
         (Measure.count.tilted fun σ : ι → ℤˣ => -hopfieldHamiltonian β h η σ) := by
-  rw [hopfieldMagnetizationGibbs_eq_map_spin β h η hN,
-    Measure.map_prod_map _ _ (measurable_of_finite _) (measurable_of_finite _),
-    integral_map (measurable_of_finite _).aemeasurable hg.aestronglyMeasurable]
-  rfl
+  rw [tilted_neg_hopfieldHamiltonian_eq_rowGibbs β h η hN]
+  simpa only [ContinuousLinearMap.id_apply] using
+    integral_prod_hopfieldMagnetizationGibbs_map_eq_spin (.id ℝ (EuclideanSpace ℝ κ)) β h η hg
 
 end Bridge
 
@@ -124,50 +179,40 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN
   let G : Ω → Measure (ι → ℤˣ) := fun ω => hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω]
-  let mag : Ω → (ι → ℤˣ) → EuclideanSpace ℝ κ := fun ω => hopfieldMagnetization fun i l => ζ (i, l)
-      ω
+  let mag (ω : Ω) : (ι → ℤˣ) → EuclideanSpace ℝ κ := hopfieldMagnetization fun i l => ζ (i, l) ω
   have hLβ (L' : ℝ) (h1L : 1 ≤ L') (h2L : L' ≤ max L₁ L₂) :
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L' * β) * Fintype.card ι :=
     hopfield_load_mono (one_pos.trans_le h1L) h2L (one_pos.trans hβ) (Nat.cast_nonneg _) hload
-  have hK : ∀ K', K' ≤ max K₁ K₂ → 0 < K' →
-      √(K' * k / Fintype.card ι) ^ k ≤ √(max K₁ K₂ * k / Fintype.card ι) ^ k :=
-    fun K' hle hK' => by gcongr
+  have hK : ∀ K' ≤ max K₁ K₂, √(K' * k / Fintype.card ι) ^ k ≤
+      √(max K₁ K₂ * k / Fintype.card ι) ^ k := fun K' hle => by gcongr
   -- one-replica and two-replica transfer of integrals from `G'` to the spins
   have t1 : ∀ ω {g : EuclideanSpace ℝ κ → ℝ}, Measurable g →
-      ∫ z, g z ∂hopfieldMagnetizationGibbs β (fun _ => h)
-        patternRows[ζ, ω] =
+      ∫ z, g z ∂hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω] =
       ∫ σ, g (mag ω σ) ∂G ω := fun ω g hg =>
     integral_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN hg.stronglyMeasurable
   have t2 : ∀ ω {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ}, Measurable g →
-      ∫ p, g p ∂(hopfieldMagnetizationGibbs β (fun _ => h)
-        patternRows[ζ, ω]).prod
-        (hopfieldMagnetizationGibbs β (fun _ => h)
-        patternRows[ζ, ω]) =
+      ∫ p, g p ∂(hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω]).prod
+        (hopfieldMagnetizationGibbs β (fun _ => h) patternRows[ζ, ω]) =
       ∫ s, g (mag ω s.1, mag ω s.2) ∂(G ω).prod (G ω) := fun ω g hg =>
     integral_prod_hopfieldMagnetizationGibbs_eq_spin β _ (fun i l => ζ (i, l) ω) hN
       hg.stronglyMeasurable
-  have hS := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
-  obtain ⟨hU, hZ, hV⟩ := hS
-  refine ⟨?_, fun j => ?_, ?_, fun j hj => ?_⟩
-  · -- (4.169)
-    exact (integral_integral_sub_pow_eq_of_forall_integral_eq mag (fun ω g hg => t1 ω hg)
+  obtain ⟨hU, hZ, hV⟩ := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
+  refine ⟨?_, fun j => ?_, ?_, fun j hj => ?_⟩ -- (4.169), (4.158), (4.170) and (4.171)
+  · exact (integral_integral_sub_pow_eq_of_forall_integral_eq mag (fun ω g hg => t1 ω hg)
       (φ := fun y : EuclideanSpace ℝ κ => ∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2)
-      (by fun_prop) (2 * k)).trans_le (hU.trans (hK K₁ (le_max_left _ _) hK₁))
-  · -- (4.158) at every column
-    exact (integral_integral_sub_pow_eq_of_forall_integral_eq mag (fun ω g hg => t1 ω hg)
+      (by fun_prop) (2 * k)).trans_le (hU.trans (hK K₁ (le_max_left _ _)))
+  · exact (integral_integral_sub_pow_eq_of_forall_integral_eq mag (fun ω g hg => t1 ω hg)
       (φ := fun y : EuclideanSpace ℝ κ => y j) (by fun_prop) (2 * k)).trans_le
-      ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
-  · -- (4.170)
-    exact (integral_integral_sub_pow_eq_of_forall_integral_eq (G := fun ω => (G ω).prod (G ω))
+      ((hZ j).trans (hK K₁ (le_max_left _ _)))
+  · exact (integral_integral_sub_pow_eq_of_forall_integral_eq (G := fun ω => (G ω).prod (G ω))
       (fun ω s => (mag ω s.1, mag ω s.2)) (fun ω g hg => t2 ω hg)
       (φ := fun q : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
         ∑ j ∈ Finset.univ.filter (· ≠ k₀), q.1 j * q.2 j) (by fun_prop) (2 * k)).trans_le
-      (hV.trans (hK K₁ (le_max_left _ _) hK₁))
-  · -- (4.171)
-    have hC := h2' k₀ hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN j hj
+      (hV.trans (hK K₁ (le_max_left _ _)))
+  · have hC := h2' k₀ hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN j hj
     refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => (t1 ω
       (g := fun y : EuclideanSpace ℝ κ => y j ^ (2 * k)) (by fun_prop)).symm)))
-      (hC.trans (hK K₂ (le_max_right _ _) hK₂))
+      (hC.trans (hK K₂ (le_max_right _ _)))
 
 
 section ParameterSigns

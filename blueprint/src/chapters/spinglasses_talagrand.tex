@@ -5196,7 +5196,7 @@ Since $\mathrm{Av}\,\mathcal E=\cosh(X+h)$ and $\mathrm{Av}\,\varepsilon\mathcal
         integral_cosh_add_smul,
         measureReal_univ_le_integral_cosh,
         abs_integral_sinh_le_integral_cosh_of_integrable,
-        abs_integral_mul_le_mul_integral_of_integrable,
+        abs_integral_le_const_mul_integral,
         abs_integral_sinh_div_integral_cosh_le_of_integrable,
         MeasureTheory.abs_integral_mul_div_integral_le,
         integrable_cosh_add,
@@ -11641,7 +11641,7 @@ and inserting this for $\sigma'=\sigma^1$ and $\sigma'=\sigma^2$ in Step~2 gives
 \end{proof}
 
 \begin{theorem}[$\partial p_{N+1}/\partial\beta$ is close to $\frac\beta2\sum(\rho^2-q^2)$]\label{thm:sg-tal:vector-free-energy-approx}
-\lean{SpinGlasses.skVectorReplicaAverage, SpinGlasses.integrable_skVectorReplicaAverage_inner, SpinGlasses.skVectorReplicaAverage_const, SpinGlasses.skVectorReplicaAverage_const_mul, SpinGlasses.skVectorReplicaAverage_add, SpinGlasses.abs_skVectorReplicaAverage_le, SpinGlasses.skVectorCavityAverage_disorderLaw_eq_replicaAverage, SpinGlasses.sum_overlap_variances_le_of_fixedPoint, SpinGlasses.skVectorFixedPoint_sum_sq_le, SpinGlasses.abs_sum_mul_le_sq_div_add, SpinGlasses.abs_overlap_deriv_sub_quadratic_le, SpinGlasses.skVectorFreeEnergyDerivIntegrand, SpinGlasses.sum_sq_spin_products_nonneg_le, SpinGlasses.abs_skVectorFreeEnergyDerivIntegrand_sub_le, SpinGlasses.measurable_skVectorFreeEnergyDerivIntegrand, SpinGlasses.exists_abs_skVectorFreeEnergyDerivIntegrand_le, SpinGlasses.exists_hasDerivAt_skVectorFreeEnergy_abs_sub_le}
+\lean{SpinGlasses.skVectorReplicaAverage, SpinGlasses.integrable_skVectorReplicaAverage_inner, SpinGlasses.skVectorReplicaAverage_const, SpinGlasses.skVectorReplicaAverage_const_mul, SpinGlasses.skVectorReplicaAverage_add, SpinGlasses.abs_skVectorReplicaAverage_le, SpinGlasses.skVectorCavityAverage_disorderLaw_eq_replicaAverage, SpinGlasses.sum_overlap_variances_le_of_fixedPoint, SpinGlasses.skVectorFixedPoint_sum_sq_le, abs_dotProduct_le_mul_div_add_of_self_le, SpinGlasses.abs_overlap_deriv_sub_quadratic_le, SpinGlasses.skVectorFreeEnergyDerivIntegrand, SpinGlasses.sum_sq_spin_products_nonneg_le, SpinGlasses.abs_skVectorFreeEnergyDerivIntegrand_sub_le, SpinGlasses.measurable_skVectorFreeEnergyDerivIntegrand, SpinGlasses.exists_abs_skVectorFreeEnergyDerivIntegrand_le, SpinGlasses.exists_hasDerivAt_skVectorFreeEnergy_abs_sub_le}
 \leanok
 \uses{thm:sg-tal:vector-free-energy-derivative, thm:sg-tal:vector-overlap-concrete}
 \talsource{Proof of Theorem~1.12.3: the bound $|\partial p_N/\partial\beta-\frac\beta2\sum_{u,v}(\rho_{uv}^2-q_{uv}^2)|\le K(d)/\sqrt N$}

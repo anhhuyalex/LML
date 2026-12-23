@@ -685,7 +685,7 @@ theorem abs_integral_integral_sk_cavity_signed_overlap_le
       |(N : ℝ)⁻¹ * ∑ i, (σ i : ℝ) * (τ i : ℝ) - q|
   have hJR (η : Ω₀) : |J η| ≤ K * R η :=
     abs_integral_sk_cavity_signed_overlap_le N β h q s hN hq (A η)
-  exact abs_integral_le_const_mul_integral P₀ hRint hJR
+  exact abs_integral_le_const_mul_integral P₀ hRint (ae_of_all _ hJR)
 
 /-- **Covariance bracket identity for the cavity cosh derivative (Talagrand Eq. 1.178).**
 For the signed Gaussian fields on `(Fin N → ℤˣ) × ℤˣ`, the bracket

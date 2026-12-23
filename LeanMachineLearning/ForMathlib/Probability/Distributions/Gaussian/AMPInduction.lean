@@ -114,22 +114,20 @@ local notation "𝐅[" n "]" => fun k i => AmpPath.F P n k (Prod.fst (AmpPath.x 
 local notation "𝐅'[" n "]" => fun k i => AmpPath.F' P n k (Prod.fst (AmpPath.x P n i))
 
 /-- The iteration of size `n`, written in the answers. -/
-local notation "𝐡[" n "]" =>
-  ampMemField (AmpPath.lam P n) 𝐅[n] 𝐅'[n] (fun k m => ∑ j ∈ Finset.range (k + 1),
-    (⟪gramSchmidtNormed ℝ m j, m k⟫ / √(Module.finrank ℝ (EuclideanSpace ℝ (ι n)))) •
-      AmpPath.w P n j) 𝐯[n]
+local macro:max "𝐡[" n:term "]" : term =>
+  `(ampMemField (AmpPath.lam P $n) 𝐅[$n] 𝐅'[$n] (answerAction (AmpPath.w P $n)) 𝐯[$n])
 
 /-- The denoised iterate at time `t` of size `n`. -/
-local notation "𝐦[" n ", " t "]" => ampMemDrive 𝐅[n] 𝐡[n] t
+local macro:max "𝐦[" n:term ", " t:term "]" : term => `(ampMemDrive 𝐅[$n] 𝐡[$n] $t)
 
 /-- The orthonormalised history of the iteration of size `n`. -/
-local notation "𝐪[" n "]" =>
-  gramSchmidtNormed ℝ fun t : ℕ => 𝐦[n, t]
+local macro:max "𝐪[" n:term "]" : term =>
+  `(ampQuery (AmpPath.lam P $n) 𝐅[$n] 𝐅'[$n] 𝐯[$n] (AmpPath.w P $n))
 
 /-- The coefficients of the noises in the Gaussian approximation of the iterate at time
 `t + 1`. -/
-local notation "θ[" n ", " t "]" =>
-  (fun j : Fin K => ⟪𝐪[n] (Fin.val j), 𝐦[n, t]⟫ / √(Fintype.card (ι n)))
+local macro:max "θ[" n:term ", " t:term "]" : term =>
+  `(fun j : Fin K => ⟪𝐪[$n] (Fin.val j), 𝐦[$n, $t]⟫ / √(Fintype.card (ι $n)))
 
 /-- The properties of a realisation used in the induction: the signal is bounded, the sizes grow,
 the noises are typical, the answers satisfy the recursion, the parameters converge to their limits
@@ -268,8 +266,9 @@ private theorem sum_coeff_mul {k n : ℕ} (hk : k < K) (i : ι n) :
   have h1 (j : Fin K) : θ[n, k] j * (P.x n i).2 j = if (j : ℕ) < k + 1 then
       (⟪𝐪[n] j, 𝐦[n, k]⟫ / √(Fintype.card (ι n))) * zeroExt (fun j => 𝐳[n, j]) j i else 0 := by
     split_ifs with h
-    · beta_reduce
-      rw [dite_eq_left j.isLt]
+    · exact congrArg (fun w : EuclideanSpace ℝ (ι n) =>
+        ⟪𝐪[n] j, 𝐦[n, k]⟫ / √(Fintype.card (ι n)) * w i)
+        (zeroExt_apply (fun j => 𝐳[n, j]) j).symm
     · beta_reduce
       rw [inner_query_drive_eq_zero (P := P) (n := n) (t := k) (l := j) (by omega), zero_div,
         zero_mul]
@@ -309,12 +308,15 @@ private theorem sqrt_mean_sq_field_succ_le {n k : ℕ} {R B : ℝ} (hk : k < K)
         2 * B * ∑ j ∈ range (k + 1), ∑ l ∈ range (j + 1),
           |⟪𝐪[n] l, zeroExt (fun j => 𝐳[n, j]) j⟫ / √(Fintype.card (ι n))|) := by
   have : Nonempty (ι n) := Fintype.card_pos_iff.1 hn
+  have hzg (j : ℕ) (hj : j < K) : zeroExt (fun j => 𝐳[n, j]) j = 𝐳[n, ⟨j, hj⟩] :=
+    zeroExt_apply (fun j => 𝐳[n, j]) ⟨j, hj⟩
   have hdet := norm_ampMemField_succ_sub_div_le (lam := P.lam n) (f := 𝐅[n]) (f' := 𝐅'[n])
     (w := P.w n) (g := zeroExt fun j => 𝐳[n, j]) (v := 𝐯[n]) (k := k) (B := B)
     (fun i x => hB _ x) (fun j hj h0 => by
       have hjK : j < K := hj.trans_lt hk
-      rw [dite_eq_left hjK]
-      exact hrec ⟨j, hjK⟩ h0)
+      have h := hrec ⟨j, hjK⟩ h0
+      rw [← hzg j hjK] at h
+      exact h)
   set m := 𝐦[n, k] with hm
   set c := √(P.lam n) / Fintype.card (ι n) * ⟪𝐯[n], m⟫ with hc
   set T := ∑ j ∈ range (k + 1), (⟪𝐪[n] j, m⟫ / √(Fintype.card (ι n))) •
@@ -362,11 +364,14 @@ private theorem tendsto_field_succ [MeasurableSpace S] {ν : Measure S} {lam R :
         ∑ b : Fin k, ((Fintype.card (ι n) : ℝ)⁻¹ *
             ∑ c, P.F' n k (P.x n c).1 (fun d => 𝐡[n] (d + 1) c) b) *
           (⟪𝐪[n] i, 𝐦[n, b]⟫ / √(Fintype.card (ι n)))|) (Eventually.of_forall fun n => ?_)
-    beta_reduce
+    have hz : zeroExt (fun j => 𝐳[n, j]) i = 𝐳[n, ⟨i, hiK⟩] :=
+      zeroExt_apply (fun j => 𝐳[n, j]) ⟨i, hiK⟩
     have hin : ⟪𝐳[n, ⟨i, hiK⟩], 𝐦[n, k]⟫ = ∑ c : ι n, (P.x n c).2 ⟨i, hiK⟩ * 𝐦[n, k] c :=
       (PiLp.inner_apply _ _).trans (sum_congr rfl fun c _ => mul_comm _ _)
-    rw [dite_eq_left hiK]
-    rw [hin, inv_mul_eq_div]
+    have h : (Fintype.card (ι n) : ℝ)⁻¹ * ∑ c : ι n, (P.x n c).2 ⟨i, hiK⟩ * 𝐦[n, k] c =
+        ⟪zeroExt (fun j => 𝐳[n, j]) i, 𝐦[n, k]⟫ / Fintype.card (ι n) := by
+      rw [hz, hin, inv_mul_eq_div]
+    exact congrArg (fun t => |t - _|) h
   have h3 := tendsto_finsetSum (range (k + 1)) fun j (hj : j ∈ range (k + 1)) =>
     tendsto_finsetSum (range (j + 1)) fun l (hl : l ∈ range (j + 1)) => by
       have hjK : j < K := by have := mem_range.1 hj; omega

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
 
 /-!
@@ -83,29 +84,6 @@ theorem Integrable.max_zero_sq {ν : Measure ℝ} (hν : Integrable (fun t => t 
 
 /-! ### Truncation -/
 
-/-- The truncation to `[-L, L]` is between `-L` and `L`. -/
-theorem abs_max_min_le {L : ℝ} (hL : 0 ≤ L) (t : ℝ) : |max (-L) (min L t)| ≤ L :=
-  abs_le.2 ⟨le_max_left _ _, max_le (neg_le_self hL) (min_le_left _ _)⟩
-
-/-- The truncation does not increase the square, and its error is at most the square. -/
-theorem max_min_sq_le {L : ℝ} (hL : 0 ≤ L) (t : ℝ) :
-    max (-L) (min L t) ^ 2 ≤ t ^ 2 ∧ (t - max (-L) (min L t)) ^ 2 ≤ t ^ 2 := by
-  rcases le_total L t with h | h
-  · rw [min_eq_left h, max_eq_right (neg_le_self hL)]
-    constructor <;> nlinarith only [h, hL]
-  · rw [min_eq_right h]
-    rcases le_total (-L) t with h' | h'
-    · rw [max_eq_right h', sub_self]
-      exact ⟨le_rfl, by rw [zero_pow two_ne_zero]; exact sq_nonneg t⟩
-    · rw [max_eq_left h']
-      constructor <;> nlinarith only [h', hL]
-
-/-- For a large level the truncation does not change a given point. -/
-theorem tendsto_max_min (t : ℝ) : Tendsto (fun L : ℝ => max (-L) (min L t)) atTop (𝓝 t) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop |t|] with L hL
-  rw [min_eq_right ((le_abs_self t).trans hL), max_eq_right (neg_le.1 ((neg_le_abs t).trans hL))]
-
 variable {ν : Measure ℝ}
 
 /-- **The truncated measures converge with quadratic growth**, as the level tends to infinity. -/
@@ -114,10 +92,11 @@ theorem tendstoWithGrowth_map_truncation [IsFiniteMeasure ν] (hν : Integrable 
       ν := by
   have h := tendstoWithGrowth_map (l := (atTop : Filter ℝ)) (w' := fun t : ℝ => t ^ 2)
     (φs := fun L t => max (-L) (min L t)) (φ := fun t => t) (K := 1) hν (fun t => sq_nonneg t)
-    (fun L => by fun_prop) continuous_id ?_ tendsto_max_min
+    (fun L => by fun_prop) continuous_id ?_
+    fun t => tendsto_nhds_of_eventually_eq (eventually_max_neg_min_left_eq_self t)
   · rwa [Measure.map_id'] at h
   · filter_upwards [eventually_ge_atTop 0] with L hL t
-    linarith only [(max_min_sq_le hL t).1]
+    linarith only [sq_le_sq.2 (abs_max_neg_min_left_le_abs hL t)]
 
 /-- **The mean squared error of the truncation tends to zero.** -/
 theorem tendsto_integral_sq_sub_truncation (hν : Integrable (fun t => t ^ 2) ν) :
@@ -129,8 +108,9 @@ theorem tendsto_integral_sq_sub_truncation (hν : Integrable (fun t => t ^ 2) ν
     · filter_upwards [eventually_ge_atTop 0] with L hL
       refine ae_of_all _ fun t => ?_
       rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact (max_min_sq_le hL t).2
-    · simpa using ((tendsto_max_min t).const_sub t).pow 2
+      exact sq_le_sq.2 (abs_sub_max_neg_min_left_le_abs hL t)
+    · simpa using ((tendsto_nhds_of_eventually_eq
+        (eventually_max_neg_min_left_eq_self t)).const_sub t).pow 2
   simpa using h
 
 end MeasureTheory

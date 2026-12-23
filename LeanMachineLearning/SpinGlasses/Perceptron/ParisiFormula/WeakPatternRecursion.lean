@@ -1,0 +1,211 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
+public import LeanMachineLearning.ForMathlib.Probability.Moments.AveragedCumulantExpansion
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
+
+/-!
+# The pattern recursion for a weak activation function
+
+Let `u` be a bounded measurable function, and let `K r` be the mean of `u X u Y` for two standard
+Gaussian variables with the covariance `r`. For an activation function `t u` with a small factor
+`t`, the value of the pattern recursion at a monotone path `p` is
+
+`V_{t u}(p) = t 𝔼 u(G) + t² / 2 (𝔼 u(G)² - ∫ K(p(s)) ds) + O(t³)`,
+
+uniformly in the path. So the second-order term is an average of the function `K` of the path. The
+same formula holds for the mean of `log ⟨exp (t u(g))⟩` for any random probability measure and an
+independent Gaussian field `g` with variance `1`; then `K` is averaged over the covariance of the
+field at two independent points.
+
+## Main results
+
+* `SpinGlasses.abs_integral_log_integral_exp_const_mul_sub_le`: the expansion for a fixed
+  probability measure and a Gaussian field.
+* `SpinGlasses.abs_integral_integral_tilted_const_mul_sub_le`: the expansion of the tilted mean.
+* `SpinGlasses.abs_monotonePathRecursion_const_mul_sub_le`: the expansion of the recursion.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Filter Topology Set Function
+
+namespace SpinGlasses
+
+variable {u K : ℝ → ℝ} {B : ℝ}
+
+section Field
+
+variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] {P : Measure Ω} {g : S → Ω → ℝ}
+  {q : S → S → ℝ}
+
+omit [MeasurableSpace S] in
+/-- The first two moments of a bounded function of a Gaussian field with variance `1`. -/
+private theorem integral_comp_field_moments (hu : Measurable u)
+    (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
+      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r)
+    (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
+    (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) (hq : ∀ s, q s s = 1) (s s' : S) :
+    ∫ ω, u (g s ω) ∂P = ∫ y, u y ∂gaussianReal 0 1 ∧
+      ∫ ω, u (g s ω) ^ 2 ∂P = ∫ y, u y ^ 2 ∂gaussianReal 0 1 ∧
+      ∫ ω, u (g s ω) * u (g s' ω) ∂P = K (q s s') := by
+  have h2 (s : S) : ∫ ω, g s ω ^ 2 ∂P = 1 := by simpa only [sq, hq] using hgq s s
+  have h := hg.hasGaussianLaw_prodMk (s := s) (t := s')
+  have hlaw : P.map (g s) = gaussianReal 0 1 := by
+    rw [(hg.hasGaussianLaw_eval s).map_eq_gaussianReal, hg0,
+      variance_of_integral_eq_zero (hg.hasGaussianLaw_eval s).aemeasurable (hg0 s), h2 s]
+    simp
+  have hm := (hg.hasGaussianLaw_eval s).aemeasurable
+  obtain ⟨hr, h3⟩ := h.integral_comp_prodMk_eq (hg0 s) (hg0 s') (h2 s) (h2 s') (hgq s s')
+    (F := fun z => u z.1 * u z.2) (Measurable.stronglyMeasurable (by fun_prop))
+  refine ⟨?_, ?_, h3.trans (hK _ hr)⟩
+  · rw [← hlaw, integral_map hm hu.aestronglyMeasurable]
+  · rw [← hlaw, integral_map hm (hu.pow_const 2).aestronglyMeasurable]
+
+variable {G : Measure S} [IsProbabilityMeasure G]
+
+/-- **The mean free energy of a weak function of a Gaussian field.** Let `G` be a probability
+measure on `S`, and let `g` be a centered Gaussian field on `S` with variance `1` and covariance
+`q`. Then `𝔼 log ⟨exp (t u(g))⟩` is given up to `O(t³)` by the first two moments of `u(G)` and by
+the mean of `K(q s s')` for two independent points. -/
+theorem abs_integral_log_integral_exp_const_mul_sub_le (hu : Measurable u) (hB : ∀ x, |u x| ≤ B)
+    (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
+      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r)
+    (hgm : Measurable (uncurry g)) (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
+    (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) (hq : ∀ s, q s s = 1) (t : ℝ) :
+    |∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G) ∂P - (t * (∫ y, u y ∂gaussianReal 0 1) +
+      t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) - ∫ s, ∫ s', K (q s s') ∂G ∂G))| ≤
+        B ^ 3 / 3 * |t| ^ 3 := by
+  have := hg.isProbabilityMeasure
+  have h := abs_integral_cgf_sub_le (G := G) (P := P) (Y := fun s ω => u (g s ω))
+    (hu.comp hgm) (fun _ _ => hB _) t
+  have hm := integral_comp_field_moments hu hK hg hg0 hgq hq
+  simpa only [cgf, mgf, fun s => (hm s s).1, fun s => (hm s s).2.1, (hm _ _).2.2, integral_const,
+    probReal_univ, one_smul] using h
+
+/-- **The tilted mean of a weak function of a Gaussian field,** in the situation of
+`abs_integral_log_integral_exp_const_mul_sub_le`. -/
+theorem abs_integral_integral_tilted_const_mul_sub_le (hu : Measurable u) (hB : ∀ x, |u x| ≤ B)
+    (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
+      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r)
+    (hgm : Measurable (uncurry g)) (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
+    (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) (hq : ∀ s, q s s = 1) (t : ℝ) :
+    |∫ ω, ∫ s, u (g s ω) ∂G.tilted (fun s => t * u (g s ω)) ∂P -
+      ((∫ y, u y ∂gaussianReal 0 1) + t * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
+        ∫ s, ∫ s', K (q s s') ∂G ∂G))| ≤ B ^ 3 * t ^ 2 := by
+  have := hg.isProbabilityMeasure
+  have h := abs_integral_integral_tilted_mul_sub_le (G := G) (P := P) (Y := fun s ω => u (g s ω))
+    (hu.comp hgm) (fun _ _ => hB _) t
+  have hm := integral_comp_field_moments hu hK hg hg0 hgq hq
+  simpa only [fun s => (hm s s).1, fun s => (hm s s).2.1, (hm _ _).2.2, integral_const,
+    probReal_univ, one_smul] using h
+
+end Field
+
+/-- The expansion averaged over a random probability measure `G a`, in terms of the law `Λ` of the
+covariance array of a sample from `G`. -/
+private theorem abs_integral_integral_log_integral_exp_const_mul_sub_le {S A Ω : Type*}
+    [MeasurableSpace S] [MeasurableSpace A] [MeasurableSpace Ω] {P : Measure Ω} {g : S → Ω → ℝ}
+    {q : S → S → ℝ} (hqm : Measurable (uncurry q)) {μ : Measure A} [IsProbabilityMeasure μ]
+    {G : Kernel A S} [IsMarkovKernel G] (hu : Measurable u) (hB : ∀ x, |u x| ≤ B)
+    (hKc : Continuous K)
+    (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
+      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r)
+    (hgm : Measurable (uncurry g)) (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
+    (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) (hq : ∀ s, q s s = 1) (t : ℝ)
+    (hi : Integrable (fun a => ∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G a) ∂P) μ) :
+    |∫ a, ∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G a) ∂P ∂μ -
+      (t * (∫ y, u y ∂gaussianReal 0 1) + t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
+        ∫ R, K (R 0 1) ∂((μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+          fun σ (l l' : ℕ) => q (σ l) (σ l'))))| ≤ B ^ 3 / 3 * |t| ^ 3 := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-1 : ℝ) 1)
+    hKc.continuousOn
+  have hqI (s s' : S) : ‖K (q s s')‖ ≤ C := by
+    have h2 (s : S) : ∫ ω, g s ω ^ 2 ∂P = 1 := by simpa only [sq, hq] using hgq s s
+    exact hC _ ((hg.hasGaussianLaw_prodMk (s := s) (t := s')).integral_comp_prodMk_eq (hg0 s)
+      (hg0 s') (h2 s) (h2 s') (hgq s s') (F := fun _ => (0 : ℝ)) stronglyMeasurable_const).1
+  have hKq : StronglyMeasurable fun z : S × S => K (q z.1 z.2) :=
+    (hKc.measurable.comp hqm).stronglyMeasurable
+  have hint (a : A) : ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a) = ∫ s, ∫ s', K (q s s') ∂G a ∂G a := by
+    rw [Kernel.prod_apply, integral_prod _ (.of_bound hKq.aestronglyMeasurable C
+      (ae_of_all _ fun z => hqI _ _))]
+  have hΛ : ∫ R, K (R 0 1) ∂((μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+      fun σ (l l' : ℕ) => q (σ l) (σ l')) = ∫ a, ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a) ∂μ := by
+    refine (integral_map_bind_infinitePi_comp (P := μ) (G := fun a => G a) G.measurable hqm
+      (S := Fin 2) (e := Fin.val) Fin.val_injective (g := fun R => K (R 0 1))
+      (hKc.measurable.comp (by fun_prop)).stronglyMeasurable (C := C) fun σ => hqI _ _).trans ?_
+    refine integral_congr_ae (ae_of_all _ fun a => ?_)
+    dsimp only
+    rw [Kernel.prod_apply]
+    exact (measurePreserving_finTwoArrow (G a)).integral_comp' (fun z : S × S => K (q z.1 z.2))
+  have hk : Integrable (fun a => ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a)) μ :=
+    .of_bound hKq.integral_kernel.aestronglyMeasurable C (ae_of_all _ fun a => by
+      simpa using norm_integral_le_of_norm_le_const (μ := (G ×ₖ G) a) (ae_of_all _ fun z =>
+        hqI z.1 z.2))
+  have e : (∫ a, ∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G a) ∂P ∂μ) -
+      (t * (∫ y, u y ∂gaussianReal 0 1) + t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
+        ∫ a, ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a) ∂μ)) =
+      ∫ a, (∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G a) ∂P) -
+        (t * (∫ y, u y ∂gaussianReal 0 1) + t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
+          ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a))) ∂μ := by
+    have h2 : Integrable (fun a => t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
+        ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a))) μ := ((integrable_const _).sub hk).const_mul _
+    have h3 : Integrable (fun a => t * (∫ y, u y ∂gaussianReal 0 1) + t ^ 2 / 2 *
+        ((∫ y, u y ^ 2 ∂gaussianReal 0 1) - ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a))) μ :=
+      (integrable_const _).add h2
+    rw [integral_sub hi h3, integral_add (integrable_const _) h2,
+      integral_const_mul (t ^ 2 / 2), integral_sub (integrable_const _) hk]
+    simp only [integral_const, probReal_univ, one_smul]
+  rw [hΛ, e]
+  refine ((Real.norm_eq_abs _).symm.trans_le (norm_integral_le_of_norm_le_const (μ := μ)
+    (C := B ^ 3 / 3 * |t| ^ 3) (ae_of_all _ fun a => ?_))).trans_eq (by
+      rw [probReal_univ, mul_one])
+  rw [hint]
+  exact abs_integral_log_integral_exp_const_mul_sub_le hu hB hK hgm hg hg0 hgq hq t
+
+/-- **The pattern recursion for a weak activation function** `t u`, at any monotone path. The
+remainder is at most `B³ |t|³ / 3` if `|u| ≤ B`. -/
+theorem abs_monotonePathRecursion_const_mul_sub_le (hu : Measurable u) (hB : ∀ x, |u x| ≤ B)
+    (hKc : Continuous K)
+    (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
+      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r)
+    {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) (t : ℝ) :
+    |monotonePathRecursion (fun x => t * u x) 1 p - (t * (∫ y, u y ∂gaussianReal 0 1) +
+      t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) - ∫ s in (0 : ℝ)..1, K (p s)))| ≤
+        B ^ 3 / 3 * |t| ^ 3 := by
+  obtain ⟨Φ, hΦ, hΦ'⟩ := exists_continuousMap_eq_monotonePathRecursion (hu.const_mul t)
+    (isBigO_one_add_abs_of_forall_abs_le fun x => (abs_mul t (u x)).trans_le
+      (mul_le_mul_of_nonneg_left (hB x) (abs_nonneg t)))
+  obtain ⟨Γ, hΓ, hΓp⟩ := hp.exists_isGhirlandaGuerraOverlapLaw
+  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (0 : ℝ) 1) hKc.continuousOn
+  have hlim := (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hΓ' (g := fun R => K (R 0 1))
+    (hKc.comp (by fun_prop)) (K := C) (.of_forall fun n =>
+      (h n).1.ae_apply_zero_one_mem_Icc.mono fun R hR => hC _ hR)).2
+  have hK' : ∫ R, K (R 0 1) ∂(Γ : Measure (ℕ → ℕ → ℝ)) = ∫ s in (0 : ℝ)..1, K (p s) := by
+    rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
+      ← integral_map (φ := fun R : ℕ → ℕ → ℝ => R 0 1) (Measurable.aemeasurable (by fun_prop))
+        hKc.aestronglyMeasurable, ← hΓp.map_eq, integral_map hΓp.isMonotonePath.aemeasurable
+        hKc.aestronglyMeasurable]
+  rw [← hΦ' Γ hΓ p hΓp, ← hK']
+  refine le_of_tendsto (((Φ.continuous.tendsto Γ).comp hΓ').sub ((hlim.const_sub _).const_mul _
+    |>.const_add _)).abs (.of_forall fun n => ?_)
+  obtain ⟨hΓg, r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01⟩ := h n
+  obtain ⟨G, hGp, -, hΓeq⟩ := exists_kernel_cascade_of_map_apply_zero_one_eq hζ0 hζ1 hmono
+    hq.monotoneOn hq0 (by simpa only [hqr] using hΓg) h01
+  obtain ⟨hgm, hg, hg0, hcov⟩ := isGaussianProcess_cascadeField hq.monotoneOn hq0
+  have hq1 (α : Fin r → ℕ) : q (Fin.prefixOverlap α α) = 1 := by
+    rw [Fin.prefixOverlap_self, Fin.val_last, hqr]
+  obtain ⟨hi, hval⟩ := hΦ (Fin r → ℕ) (fun α β => q (Fin.prefixOverlap α β))
+    (measurable_of_countable _) hq1 _ cascadeLaw(ζ) G G.measurable _
+      labelLaw(fun _ => gaussianReal 0 1) _ hgm hg hg0 hcov
+  have key := abs_integral_integral_log_integral_exp_const_mul_sub_le (μ := cascadeLaw(ζ)) (G := G)
+    (measurable_of_countable _) hu hB hKc hK hgm hg hg0 hcov hq1 t hi
+  simpa only [Function.comp_apply, hval (Γ' n) hΓeq, hΓeq] using key
+
+end SpinGlasses

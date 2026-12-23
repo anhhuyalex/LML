@@ -17,6 +17,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 * `MeasureTheory.Measure.measureReal_mul_measureReal_le_conv`: its real-valued form.
 * `MeasureTheory.Measure.measureReal_conv_compl_le`: for probability measures, the complement of
   `C` has `(μ ∗ ν)`-mass at most `μ Aᶜ + ν Bᶜ`.
+* `MeasureTheory.Measure.measureReal_conv_dist_map_ge_le`: the distance tail after a contraction,
+  `(μ ∗ ν) {r + s ≤ dist (T z) c} ≤ μ {r ≤ dist (T x) c} + ν {s ≤ ‖y‖}`.
 * `MeasureTheory.Measure.measureReal_conv_dist_ge_le`: the same for balls in a seminormed group,
   `(μ ∗ ν) {r + s ≤ dist z c} ≤ μ {r ≤ dist z c} + ν {s ≤ ‖y‖}`.
 -/
@@ -69,22 +71,39 @@ theorem measureReal_conv_compl_le {M : Type*} [AddMonoid M] [MeasurableSpace M]
   have hB0 : ν.real B ≤ 1 := measureReal_le_one
   nlinarith [measureReal_nonneg (μ := μ) (s := A), measureReal_nonneg (μ := ν) (s := B)]
 
+/-- **Distance tail of a convolution after a contraction.** Let `T` be a measurable additive map
+between seminormed abelian groups with `‖T y‖ ≤ ‖y‖`. Then
+`(μ ∗ ν) {r + s ≤ dist (T z) c} ≤ μ {r ≤ dist (T x) c} + ν {s ≤ ‖y‖}`. -/
+theorem measureReal_conv_dist_map_ge_le {E F : Type*} [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableAdd₂ E] [SeminormedAddCommGroup F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] (μ ν : Measure E) [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (T : E →+ F) (hTm : Measurable T) (hT : ∀ y, ‖T y‖ ≤ ‖y‖) (c : F)
+    (r s : ℝ) :
+    (μ ∗ ν).real {z | r + s ≤ dist (T z) c} ≤
+      μ.real {x | r ≤ dist (T x) c} + ν.real {y | s ≤ ‖y‖} := by
+  have h := measureReal_conv_compl_le μ ν (A := T ⁻¹' Metric.ball c r) (B := Metric.ball 0 s)
+    (C := T ⁻¹' Metric.ball c (r + s)) (hTm Metric.isOpen_ball.measurableSet)
+    Metric.isOpen_ball.measurableSet (hTm Metric.isOpen_ball.measurableSet) fun a ha b hb => by
+      rw [Set.mem_preimage, Metric.mem_ball] at ha ⊢
+      rw [Metric.mem_ball, dist_zero_right] at hb
+      rw [map_add]
+      calc dist (T a + T b) c ≤ dist (T a + T b) (T a) + dist (T a) c := dist_triangle _ _ _
+        _ < r + s := by
+          rw [dist_self_add_left, add_comm r]
+          exact add_lt_add ((hT b).trans_lt hb) ha
+  have e : ∀ t, (T ⁻¹' Metric.ball c t)ᶜ = {z | t ≤ dist (T z) c} := fun t => by
+    ext; simp [not_lt]
+  have e' : (Metric.ball (0 : E) s)ᶜ = {y | s ≤ ‖y‖} := by
+    ext; simp [not_lt]
+  rwa [e, e, e'] at h
+
 /-- **Distance tail of a convolution.** In a seminormed abelian group, if `μ` puts little mass at
 distance `≥ r` from `c` and `ν` little mass at norm `≥ s`, then `μ ∗ ν` puts little mass at
 distance `≥ r + s` from `c`: `(μ ∗ ν) {r + s ≤ dist z c} ≤ μ {r ≤ dist z c} + ν {s ≤ ‖y‖}`. -/
 theorem measureReal_conv_dist_ge_le {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E]
     [OpensMeasurableSpace E] [MeasurableAdd₂ E] (μ ν : Measure E) [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (c : E) (r s : ℝ) :
-    (μ ∗ ν).real {z | r + s ≤ dist z c} ≤ μ.real {z | r ≤ dist z c} + ν.real {y | s ≤ ‖y‖} := by
-  have h := measureReal_conv_compl_le μ ν (A := Metric.ball c r) (B := Metric.ball 0 s)
-    (C := Metric.ball c (r + s)) Metric.isOpen_ball.measurableSet
-    Metric.isOpen_ball.measurableSet Metric.isOpen_ball.measurableSet fun a ha b hb => by
-      rw [Metric.mem_ball] at ha hb ⊢
-      rw [dist_zero_right] at hb
-      calc dist (a + b) c ≤ dist (a + b) a + dist a c := dist_triangle _ _ _
-        _ < r + s := by rw [dist_self_add_left, add_comm r]; exact add_lt_add hb ha
-  have e : ∀ (x : E) t, (Metric.ball x t)ᶜ = {z | t ≤ dist z x} := fun x t => by
-    ext; simp [not_lt]
-  simpa only [e, dist_zero_right] using h
+    (μ ∗ ν).real {z | r + s ≤ dist z c} ≤ μ.real {z | r ≤ dist z c} + ν.real {y | s ≤ ‖y‖} :=
+  measureReal_conv_dist_map_ge_le μ ν (AddMonoidHom.id E) measurable_id (fun _ => le_rfl) c r s
 
 end MeasureTheory.Measure

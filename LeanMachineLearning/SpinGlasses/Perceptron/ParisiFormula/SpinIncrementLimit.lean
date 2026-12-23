@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PairLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshSpin
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LastSpinExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIncrement
@@ -167,53 +168,28 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
     (fun (z : disorder[M i, N i]) (σ : Fin (N i) → ℤˣ) => energy[N i, f, τ i, s i, y i, σ, z])
       (measurable_perturbedPerceptron_energy (fun b => hfm (τ i b)) (s i) (y i))
   have hf1 (θ : Θ) := measurable_deriv (f θ)
-  let q : ∀ i, disorder[M i, N i] ×
-      (Fin (N i) → ℤˣ) → disorder[M i, N i] × (Fin (N i) → ℤˣ) → ℝ × ℝ := fun i x x' =>
-    (overlap[N i, x.2, x'.2], (N i : ℝ)⁻¹ *
-      ∑ b, deriv (f (τ i b)) patternField[N i, x.2, x.1.1 b] * deriv (f (τ i b))
-        patternField[N i, x'.2, x'.1.1 b])
-  have hqm (i : ι) : Measurable (uncurry (q i)) := by simp only [q]; fun_prop
-  have hG' (i : ι) := Measure.measurable_map_of_measurable_of_measurable_uncurry (hGm i)
-    (Φ := Prod.mk) measurable_id
-  have hG'p (i : ι) (z : disorder[M i, N i]) : IsProbabilityMeasure ((Measure.count.tilted
-      fun σ : Fin (N i) → ℤˣ => energy[N i, f, τ i, s i, y i, σ, z]).map (Prod.mk z)) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_prodMk_left.aemeasurable).2 inferInstance
-  have hgm (i : ι) : Measurable (uncurry fun (x : disorder[M i, N i] × (Fin (N i) → ℤˣ))
-      (t : Fin (M i) → ℝ) => cavity[N i, f, τ i, x.2, x.1, t]) := by
-    simp only [dotProduct]; fun_prop
-  have hvec (i : ι) (x : disorder[M i, N i] × (Fin (N i) → ℤˣ)) (t : Fin (M i) → ℝ) :
-      cavity[N i, f, τ i, x.2, x.1, t] =
-        ((√(N i : ℝ))⁻¹ • fun b => deriv (f (τ i b)) patternField[N i, x.2, x.1.1 b]) ⬝ᵥ t := by
-    rw [smul_dotProduct, smul_eq_mul]
-  have fresh := exists_tendsto_isingEntropy_eq_of_fresh_spin (l := l) hqm
-    (v := (r * (D₁ * D₁)).toNNReal) (fun i x => ?_)
-    (μ := fun i => patternLaw[M i, N i].prod tensorField[N i]) hG'
-    (P := fun i => Measure.pi fun _ : Fin (M i) => gaussianReal 0 1) hgm (fun i => ?_)
-    (fun i x => ?_) (fun i x x' => ?_)
-    (Λ := fun i => (Λ i).map Prod.fst) (fun i => ?_) (Λ' := Λ'.map Prod.fst)
+  have hsq (i : ι) (c c' : Fin (M i) → ℝ) : ((√(N i : ℝ))⁻¹ • c) ⬝ᵥ ((√(N i : ℝ))⁻¹ • c') =
+      (N i : ℝ)⁻¹ * ∑ b, c b * c' b := by
+    rw [smul_dotProduct, dotProduct_smul, smul_smul, ← mul_inv, Real.mul_self_sqrt
+      (Nat.cast_nonneg _)]
+    rfl
+  have fresh := exists_tendsto_isingEntropy_eq_of_fresh_spin_dotProduct (l := l)
+    (A := fun i => disorder[M i, N i]) (μ := fun i => patternLaw[M i, N i].prod tensorField[N i])
+    (R := fun i _ σ σ' => overlap[N i, σ, σ']) (fun i => by fun_prop)
+    (v := fun i z σ => (√(N i : ℝ))⁻¹ • fun b => deriv (f (τ i b)) patternField[N i, σ, z.1 b])
+    (fun i => by simp only [uncurry_def]; fun_prop) (V := (r * (D₁ * D₁)).toNNReal)
+    (fun i z σ => ?_) hGm (Λ := fun i => (Λ i).map Prod.fst) (fun i => ?_) (Λ' := Λ'.map Prod.fst)
     (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hlim continuous_fst) hΓ ?_ ha ha0
     ?_ (fun D E hE => ?_) hp
-  · obtain ⟨L, hL, hS⟩ := fresh
-    refine ⟨L, hL.congr fun i => ?_, hS⟩
-    exact integral_congr_ae (ae_of_all _ fun z => integral_congr_ae (ae_of_all _ fun t =>
-      congrArg Real.log (integral_map measurable_prodMk_left.aemeasurable
-        (Measurable.aestronglyMeasurable (by simp only [dotProduct]; fun_prop)))))
+  · simpa only [smul_dotProduct, smul_eq_mul] using fresh
   · -- the variance of the cavity field
+    rw [hsq]
     refine (le_abs_self _).trans ((abs_inv_mul_sum_le_of_div_le (hr i) (C := D₁ * D₁) (fun b => ?_)
       (mul_self_nonneg _)).trans (Real.le_coe_toNNReal _))
     rw [abs_mul]
     exact mul_le_mul (hD₁ _ _) (hD₁ _ _) (abs_nonneg _) ((abs_nonneg _).trans (hD₁ (τ i b) 0))
-  · simp only [hvec]
-    exact ⟨fun I => hasGaussianLaw_dotProduct_family fun x : I =>
-      (√(N i : ℝ))⁻¹ • fun b => deriv (f (τ i b)) patternField[N i, x.val.2, x.val.1.1 b]⟩
-  · simp only [hvec]
-    exact integral_dotProduct_pi_gaussianReal _
-  · simp only [hvec]
-    rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, smul_dotProduct, dotProduct_smul,
-      smul_smul, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-    rfl
-  · rw [← Measure.bind_map_array_infinitePi_prodMk (hG' i) (hqm i),
-      ProbabilityMeasure.toMeasure_map, hΛ i, Measure.map_bind
+  · simp only [hsq]
+    rw [ProbabilityMeasure.toMeasure_map, hΛ i, Measure.map_bind
         (Measure.measurable_map_of_measurable_of_measurable_uncurry
           (Measure.measurable_infinitePi_const (hGm i)) (by fun_prop)).aemeasurable (by fun_prop)]
     refine congrArg _ (funext fun ω => ?_)
@@ -221,28 +197,10 @@ theorem exists_tendsto_isingEntropy_eq_cavity_field {ι : Type*} {l : Filter ι}
     rfl
   · rw [ProbabilityMeasure.toMeasure_map, Measure.map_map (by fun_prop) (by fun_prop), ← hΛΓ]
     rfl
-  · rw [ProbabilityMeasure.toMeasure_map, ae_map_iff measurable_fst.aemeasurable]
-    · exact haΛ
-    · have ham := ha.measurable
-      simp only [Set.ofPred_forall, Set.ofPred_and]
-      exact .iInter fun k => (MeasurableSet.iInter fun k' => .iInter fun _ =>
-        measurableSet_eq_fun (by fun_prop) (by fun_prop)).inter
-          (measurableSet_eq_fun (by fun_prop) (by fun_prop))
-  · refine (tendsto_integral_cosh_tilt_fresh_spin_sub hN hfm hδ
-      hexch D E hE).congr fun i => ?_
-    refine congrArg₂ (· - ·) (integral_congr_ae (ae_of_all _ fun z => integral_congr_ae
-      (ae_of_all _ fun t => ?_))) (integral_congr_ae (ae_of_all _ fun z => integral_congr_ae
-        (ae_of_all _ fun t => ?_)))
-    · dsimp only
-      rw [integral_map measurable_prodMk_left.aemeasurable (Measurable.aestronglyMeasurable ?_),
-        integral_pi_map (fun _ => measurable_prodMk_left) (Measurable.aestronglyMeasurable ?_)]
-      · simp only [dotProduct]; fun_prop
-      · simp only [dotProduct]; fun_prop
-    · dsimp only
-      rw [integral_map measurable_prodMk_left.aemeasurable (Measurable.aestronglyMeasurable ?_),
-        integral_pi_map (fun _ => measurable_prodMk_left) (Measurable.aestronglyMeasurable ?_)]
-      · simp only [dotProduct]; fun_prop
-      · simp only [dotProduct]; fun_prop
+  · exact (ae_map_iff measurable_fst.aemeasurable
+      (measurableSet_setOf_snd_eq_comp_fst ha.measurable (a 1))).2 haΛ
+  · simpa only [smul_dotProduct, smul_eq_mul] using
+      tendsto_integral_cosh_tilt_fresh_spin_sub hN hfm hδ hexch D E hE
 
 /-- **The increment of the free energy in the number of spins converges to the Ising entropy**
 of the quantile path `p` of the overlap, plus `log 2`, if the pattern `b` has the activation
@@ -277,11 +235,8 @@ theorem exists_tendsto_isingEntropy_eq_family_spin_increment [Finite Θ] {ι : T
           ∫ z, Real.log (∑ σ : Fin (N i) → ℤˣ, Real.exp energy[N i, f, τ i, s i, y i, σ, z])
             ∂(patternLaw[M i, N i].prod tensorField[N i]) - Real.log 2) l (𝓝 S) := by
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  obtain ⟨D₁, hD₁⟩ := Finite.exists_forall_forall_le (g := fun θ x => |deriv (f θ) x|) fun θ =>
-    (hfc θ).deriv.exists_bound_of_continuous ((hf θ).continuous_deriv (by norm_num))
-  obtain ⟨D, hD⟩ := Finite.exists_forall_forall_le
-    (g := fun θ x => |deriv (deriv (f θ)) x - x * deriv (f θ) x|) fun θ =>
-      (hfc θ).exists_forall_abs_deriv_deriv_sub_mul_deriv_le ((hf θ).of_le (by norm_num))
+  obtain ⟨-, D₁, D, -, hD₁, -, hD⟩ := exists_forall_abs_le_of_contDiff_two
+    (fun θ => (hf θ).of_le (by norm_num)) hfc
   have hr0 : 0 ≤ r := by
     obtain ⟨i⟩ := l.nonempty_of_neBot
     exact (by positivity : (0 : ℝ) ≤ M i / N i).trans (hr i)
@@ -321,9 +276,8 @@ theorem exists_forall_neg_le_family_spin_increment [Finite Θ] (hf : ∀ θ, Con
             ∫ z, Real.log (∑ σ : Fin N → ℤˣ, Real.exp energy[N, f, τ, s, y, σ, z])
               ∂(patternLaw[M, N].prod tensorField[N]) := by
   obtain ⟨C, hC0, hC⟩ := exists_forall_spin_increment_le hf hfc hr
-  obtain ⟨D, hD0, hD⟩ := Finite.exists_ge_forall_forall_le (c := (0 : ℝ))
-    (g := fun θ x => |deriv (deriv (f θ)) x - x * deriv (f θ) x|) fun θ =>
-      (hfc θ).exists_forall_abs_deriv_deriv_sub_mul_deriv_le ((hf θ).of_le (by norm_num))
+  obtain ⟨-, -, D, -, -, hD0, hD⟩ := exists_forall_abs_le_of_contDiff_two
+    (fun θ => (hf θ).of_le (by norm_num)) hfc
   refine ⟨C * (√((r * D) ^ 2 + 1) + (1 + 1)), fun N M hN hMN τ s s' hs hs' hss hsN y hy => ?_⟩
   have h := (abs_le.1 (hC N M hN hMN τ s s' hs hs' y hy 0 (by simpa using hr)
     (√((r * D) ^ 2 + 1) + (1 + 1)) ?_).1).1

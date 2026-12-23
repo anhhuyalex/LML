@@ -133,8 +133,7 @@ theorem tendsto_integral_isingPatternFreeEnergy_of_contDiff [Finite Θ] [Measura
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
         (𝓝 (randomPerceptronParisiValue ν f α)) := by
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   have hB (θ : Θ) (x : ℝ) : |f θ x| ≤ B.toNNReal := (hB θ x).trans (Real.le_coe_toNNReal B)
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   filter_upwards [eventually_integral_isingPatternFreeEnergy_le (ν := ν)
@@ -173,8 +172,7 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_label {T : Type*} [Fi
   have := (Measure.isProbabilityMeasure_map_iff hτ.aemeasurable).2 ‹IsProbabilityMeasure ν›
   have hψm : Measurable (uncurry ψ) :=
     measurable_from_prod_countable_right fun t => (hψ t).continuous.measurable
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun t x => |ψ t x|) fun t =>
-    (hψc t).exists_bound_of_continuous (hψ t).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hψc fun t => (hψ t).continuous
   have h := tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le (ν := ν.map τ) hψm hB hM
     (tendsto_integral_isingPatternFreeEnergy_of_contDiff hψ hψc hα hM)
   rw [randomPerceptronParisiValue_map hτ] at h

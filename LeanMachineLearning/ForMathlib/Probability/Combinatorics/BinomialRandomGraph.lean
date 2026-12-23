@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
@@ -599,10 +600,9 @@ theorem abs_integral_integral_sub_le {Ω : Type*} [MeasurableSpace Ω] {ρ : Mea
   have hint : ∀ {g : (V → Ω) → ℝ}, Measurable g → (∀ ω, |g ω| ≤ C) →
       Integrable g (Measure.pi fun _ => ρ) := fun hg hgC =>
     .of_bound hg.aestronglyMeasurable C (.of_forall hgC)
-  rw [← integral_sub .of_finite .of_finite, ← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le .of_finite (.of_forall fun G => ?_)
-  rw [← integral_sub (hint (hF G) (hFC G)) (hint (hF' G) (hF'C G))]
-  exact norm_integral_le_of_norm_le (hint (hH G) (hHC G)) (.of_forall (h G))
+  exact norm_integral_sub_integral_le_of_norm_sub_le .of_finite .of_finite .of_finite
+    (.of_forall fun G => norm_integral_sub_integral_le_of_norm_sub_le (hint (hF G) (hFC G))
+      (hint (hF' G) (hF'C G)) (hint (hH G) (hHC G)) (.of_forall (h G)))
 
 end Integral
 

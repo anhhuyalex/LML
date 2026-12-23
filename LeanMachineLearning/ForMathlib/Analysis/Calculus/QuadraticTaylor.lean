@@ -29,7 +29,8 @@ form `isLittleO_sub_taylor_two_of_contDiffOn` is derived from `taylor_isLittleO`
 
 The last section has bounds with the sharp constants `1 / 2` and `1 / 6`, if the last derivative
 is Lipschitz at the base point; the hypotheses are only needed between the two points. The
-second-order bound is also proved for functions on a normed space.
+second-order bound is also proved for functions on a normed space, for a bounded third derivative,
+and for derivatives of polynomial growth.
 -/
 
 @[expose] public section
@@ -203,6 +204,54 @@ theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs {f f' f'' : �
       zero_pow, zero_div]
     abel
   · push_cast; ring
+
+/-- **Second-order Taylor bound** if the third derivative is at most `L` along the segment. -/
+theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le {f f₁ f₂ f₃ : ℝ → E} {x₀ x L : ℝ}
+    (hf : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f (f₁ t) (uIcc x₀ x) t)
+    (hf₁ : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f₁ (f₂ t) (uIcc x₀ x) t)
+    (hf₂ : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f₂ (f₃ t) (uIcc x₀ x) t)
+    (hL : ∀ t ∈ uIcc x₀ x, ‖f₃ t‖ ≤ L) :
+    ‖f x - f x₀ - (x - x₀) • f₁ x₀ - ((x - x₀) ^ 2 / 2) • f₂ x₀‖ ≤ L / 6 * |x - x₀| ^ 3 :=
+  norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs hf hf₁ fun t ht => by
+    have hsub := uIcc_subset_uIcc_left ht
+    simpa using norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 0) (C := L)
+      (fun r hr => (hf₂ r (hsub hr)).mono hsub) fun r hr => by simpa using hL r (hsub hr)
+
+/-- **Second-order Taylor bound for derivatives of polynomial growth.** If the first derivative at
+`t` is at most `L (1 + |t - x₀|)`, the second derivative at `x₀` is at most `L`, and the third
+derivative at `t` is at most `L (1 + |t - x₀|) ^ 3`, then the error is at most `4 L |x - x₀| ^ 3`,
+for small and for large `|x - x₀|`. -/
+theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le_mul_one_add_abs {f f₁ f₂ f₃ : ℝ → E}
+    {x₀ x L : ℝ} (hf : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f (f₁ t) (uIcc x₀ x) t)
+    (hf₁ : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f₁ (f₂ t) (uIcc x₀ x) t)
+    (hf₂ : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f₂ (f₃ t) (uIcc x₀ x) t)
+    (h1 : ∀ t ∈ uIcc x₀ x, ‖f₁ t‖ ≤ L * (1 + |t - x₀|)) (h2 : ‖f₂ x₀‖ ≤ L)
+    (h3 : ∀ t ∈ uIcc x₀ x, ‖f₃ t‖ ≤ L * (1 + |t - x₀|) ^ 3) :
+    ‖f x - f x₀ - (x - x₀) • f₁ x₀ - ((x - x₀) ^ 2 / 2) • f₂ x₀‖ ≤ 4 * L * |x - x₀| ^ 3 := by
+  have hL : 0 ≤ L := (norm_nonneg _).trans h2
+  rcases le_total |x - x₀| 1 with hy | hy
+  · refine (norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le hf hf₁ hf₂ (L := 8 * L) fun t ht =>
+      (h3 t ht).trans ?_).trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
+    have : (1 + |t - x₀|) ^ 3 ≤ 2 ^ 3 := pow_le_pow_left₀ (by positivity)
+      (by linarith [abs_sub_left_of_mem_uIcc ht]) 3
+    nlinarith
+  · have h := norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 0) (C := L * (1 + |x - x₀|)) hf
+      fun t ht => by
+        rw [pow_zero, mul_one]
+        exact (h1 t ht).trans
+          (mul_le_mul_of_nonneg_left (by linarith [abs_sub_left_of_mem_uIcc ht]) hL)
+    simp only [Nat.cast_zero, zero_add, div_one, pow_one] at h
+    have e1 : ‖(x - x₀) • f₁ x₀‖ ≤ |x - x₀| * L := by
+      rw [norm_smul, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left (by simpa using h1 x₀ left_mem_uIcc) (abs_nonneg _)
+    have e2 : ‖((x - x₀) ^ 2 / 2) • f₂ x₀‖ ≤ |x - x₀| ^ 2 / 2 * L := by
+      rw [norm_smul, norm_div, norm_pow, Real.norm_eq_abs, Real.norm_two]
+      exact mul_le_mul_of_nonneg_left h2 (by positivity)
+    refine (norm_sub_le _ _).trans ((add_le_add ((norm_sub_le _ _).trans (add_le_add h e1))
+      e2).trans ?_)
+    have hy2 : |x - x₀| ≤ |x - x₀| ^ 2 := by nlinarith
+    have hy3 : |x - x₀| ^ 2 ≤ |x - x₀| ^ 3 := by nlinarith [sq_nonneg |x - x₀|]
+    nlinarith [mul_le_mul_of_nonneg_left hy2 hL, mul_le_mul_of_nonneg_left hy3 hL]
 
 /-- **Second-order Taylor bound in normed spaces** if the second Fréchet derivative is Lipschitz at
 the base point. -/

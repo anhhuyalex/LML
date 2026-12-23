@@ -50,6 +50,26 @@ theorem IsStepPath.stepPath_comp (h : IsStepPath k ζ q) {θ : ℝ → ℝ}
   obtain ⟨i, hi, hui⟩ := h.exists_mem_Ico hu
   rw [h.stepPath_of_mem_Ico hi hui, h'.stepPath_of_mem_Ico hi hui]
 
+/-- A nondecreasing function `θ` with `θ 0 = 0` of the values of a step path gives the values of a
+step path. -/
+theorem IsStepPath.comp (h : IsStepPath k ζ q) {θ : ℝ → ℝ} (hθ : Monotone θ) (h0 : θ 0 = 0) :
+    IsStepPath k ζ fun i => θ (q i) :=
+  { h with
+    value_zero := by rw [h.value_zero, h0]
+    monotoneOn_value := hθ.comp_monotoneOn h.monotoneOn_value }
+
+/-- If step paths converge almost everywhere, then so do their images under a continuous
+nondecreasing function `θ` with `θ 0 = 0`. -/
+theorem ae_tendsto_stepPath_comp {ι : Type*} {l : Filter ι} {k : ι → ℕ} {ζ q : ι → ℕ → ℝ}
+    (h : ∀ i, IsStepPath (k i) (ζ i) (q i)) {θ : ℝ → ℝ} (hθ : Monotone θ) (hθc : Continuous θ)
+    (h0 : θ 0 = 0) {p : ℝ → ℝ} (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
+      Tendsto (fun i => stepPath (k i) (ζ i) (q i) u) l (𝓝 (p u))) :
+    ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1),
+      Tendsto (fun i => stepPath (k i) (ζ i) (fun j => θ (q i j)) u) l (𝓝 (θ (p u))) := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, hlim] with u hu h1
+  exact ((hθc.tendsto _).comp h1).congr fun i =>
+    ((h i).stepPath_comp ((h i).comp hθ h0) ⟨hu.1.le, hu.2⟩).symm
+
 /-- **The values of a step path on a finer partition.** If the partition `ξ` contains all the points
 of the partition `ζ`, then the path has the same values as the step path with the partition `ξ` and
 the values `stepPath k ζ q (ξ i)`. -/

@@ -172,8 +172,7 @@ theorem abs_integral_log_integral_exp_sum_inner_sub_le_of_moments_eq [NeZero η]
       Integrable (fun x => ‖x‖ ^ 3) ρ → Integrable (fun x => ‖x‖) ρ := fun k ρ _ hρ => by
     simpa using integrable_norm_pow_of_le (f := fun x : F k => x)
       aestronglyMeasurable_id (by norm_num : 1 ≤ 3) hρ
-  have : ∀ i, IsProbabilityMeasure (s.piecewise μ ν i) := fun i =>
-    s.piecewise_cases μ ν (fun ρ => IsProbabilityMeasure ρ) inferInstance inferInstance
+  have := isProbabilityMeasure_piecewise (μ := μ) (ν := ν) s
   exact integrable_log_integral_exp_sum_inner ha hA fun i =>
     s.piecewise_cases μ ν (fun ρ => Integrable (fun x => ‖x‖) ρ) (hn i _ (hμ i)) (hn i _ (hν i))
 

@@ -44,7 +44,6 @@ theorem integral_prod_sq_sub_eq_two_mul_variance
   rw [variance_eq_sub hd, hmean, zero_pow (by decide : (2 : ℕ) ≠ 0), sub_zero] at hv
   simpa only [Pi.pow_apply] using hv
 
-
 /-- Twice the extended variance equals the integral of the squared difference of independent
 copies. This includes the case of a random variable with infinite second moment. -/
 theorem lintegral_prod_sq_sub_eq_two_mul_evariance
@@ -139,6 +138,7 @@ theorem memLp_two_and_variance_le_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace
   exact ⟨(evariance_lt_top_iff_memLp (aestronglyMeasurable_of_tendsto_ae atTop
     (fun n => (hx' n).1.aestronglyMeasurable) hlim')).1 (hev.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal hV hev⟩
+
 /-- A double-integral bound gives a bound on the extended variance of a density. Let
 `μ = ν.withDensity (c⁻¹ Q)` be a probability measure. If
 `∫∫ (f x - f y)² Q x Q y dν dν ≤ 2 c ∫ G Q dν`, then `eVar[f; μ] ≤ ∫ G dμ`. -/
@@ -152,58 +152,27 @@ theorem evariance_withDensity_le_lintegral_of_lintegral_lintegral_le
       2 * c * ∫⁻ t, G t * Q t ∂ν) :
     evariance f (ν.withDensity fun x => c⁻¹ * Q x) ≤
       ∫⁻ t, G t ∂ν.withDensity fun x => c⁻¹ * Q x := by
-  set ρ : Ω → ℝ≥0∞ := fun x => c⁻¹ * Q x with hρ
-  have hρm : AEMeasurable ρ ν := hQ.const_mul _
-  set μ := ν.withDensity ρ with hμdef
-  have hac : μ ≪ ν := withDensity_absolutelyContinuous ν ρ
-  have hfμ : AEMeasurable f μ := hf.mono_ac hac
-  have h2 := lintegral_prod_sq_sub_eq_two_mul_evariance hfμ
-  have hmeas : AEMeasurable (fun z : Ω × Ω => ENNReal.ofReal ((f z.1 - f z.2) ^ 2)) (μ.prod μ) :=
-    ((hfμ.comp_fst.sub hfμ.comp_snd).pow_const 2).ennreal_ofReal
-  rw [lintegral_prod _ hmeas] at h2
-  have hD : ∀ x, AEMeasurable (fun y => ENNReal.ofReal ((f x - f y) ^ 2)) ν := fun x =>
-    ((aemeasurable_const.sub hf).pow_const 2).ennreal_ofReal
-  have hin : ∀ x, ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) ∂μ =
-      c⁻¹ * ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * Q y ∂ν := fun x => by
-    rw [hμdef, lintegral_withDensity_eq_lintegral_mul₀ hρm (hD x),
-      show ∫⁻ a, (ρ * fun y => ENNReal.ofReal ((f x - f y) ^ 2)) a ∂ν =
-        ∫⁻ a, c⁻¹ * (ENNReal.ofReal ((f x - f a) ^ 2) * Q a) ∂ν from
-        lintegral_congr fun y => by simp only [Pi.mul_apply, hρ]; ring]
-    exact lintegral_const_mul'' _
-      (show AEMeasurable (fun y => ENNReal.ofReal ((f x - f y) ^ 2) * Q y) ν from (hD x).mul hQ)
-  dsimp only at h2
-  simp_rw [hin] at h2
-  have hjoint : AEMeasurable (fun z : Ω × Ω => ENNReal.ofReal ((f z.1 - f z.2) ^ 2) *
-      (Q z.1 * Q z.2)) (ν.prod ν) :=
-    (((hf.comp_fst.sub hf.comp_snd).pow_const 2).ennreal_ofReal).mul (hQ.comp_fst.mul hQ.comp_snd)
-  have hJm : AEMeasurable (fun x => ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * Q y ∂ν) ν := by
-    have : AEMeasurable (fun z : Ω × Ω => ENNReal.ofReal ((f z.1 - f z.2) ^ 2) * Q z.2)
-        (ν.prod ν) := (((hf.comp_fst.sub hf.comp_snd).pow_const 2).ennreal_ofReal).mul hQ.comp_snd
-    exact this.lintegral_prod_right'
-  have hout : ∫⁻ x, c⁻¹ * ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * Q y ∂ν ∂μ =
-      c⁻¹ * c⁻¹ * ∫⁻ x, ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * (Q x * Q y) ∂ν ∂ν := by
-    rw [hμdef, lintegral_withDensity_eq_lintegral_mul₀ hρm (hJm.const_mul _),
-      ← lintegral_const_mul'' _ hjoint.lintegral_prod_right']
-    refine lintegral_congr fun x => ?_
-    simp only [Pi.mul_apply, hρ]
-    have e2 : ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * (Q x * Q y) ∂ν =
-        Q x * ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * Q y ∂ν := by
-      rw [← lintegral_const_mul'' _ (show AEMeasurable
-        (fun y => ENNReal.ofReal ((f x - f y) ^ 2) * Q y) ν from (hD x).mul hQ)]
-      exact lintegral_congr fun y => by ring
-    rw [e2]
-    ring
-  have hG' : ∫⁻ t, G t ∂μ = c⁻¹ * ∫⁻ t, G t * Q t ∂ν :=
-    lintegral_withDensity_const_mul hQ hG
-  rw [hout] at h2
-  have hcc : c⁻¹ * c = 1 := ENNReal.inv_mul_cancel hc0 hc
-  rw [hG']
-  have h3 : 2 * eVar[f; μ] ≤ 2 * (c⁻¹ * ∫⁻ t, G t * Q t ∂ν) := by
-    rw [← h2]
+  have hρ : AEMeasurable (fun x => c⁻¹ * Q x) ν := hQ.const_mul _
+  have hρρ : AEMeasurable (fun z : Ω × Ω => c⁻¹ * Q z.1 * (c⁻¹ * Q z.2)) (ν.prod ν) :=
+    hρ.comp_fst.mul hρ.comp_snd
+  have hD : AEMeasurable (fun z : Ω × Ω => ENNReal.ofReal ((f z.1 - f z.2) ^ 2)) (ν.prod ν) :=
+    ((hf.comp_fst.sub hf.comp_snd).pow_const 2).ennreal_ofReal
+  have hJ : AEMeasurable (fun z : Ω × Ω => ENNReal.ofReal ((f z.1 - f z.2) ^ 2) *
+      (Q z.1 * Q z.2)) (ν.prod ν) := hD.mul (hQ.comp_fst.mul hQ.comp_snd)
+  have h2 : 2 * eVar[f; ν.withDensity fun x => c⁻¹ * Q x] = c⁻¹ * c⁻¹ *
+      ∫⁻ x, ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * (Q x * Q y) ∂ν ∂ν := by
+    rw [← lintegral_prod_sq_sub_eq_two_mul_evariance
+      (hf.mono_ac (withDensity_absolutelyContinuous _ _)), prod_withDensity₀ hρ hρ,
+      lintegral_withDensity_eq_lintegral_mul₀ hρρ hD,
+      ← lintegral_prod _ hJ, ← lintegral_const_mul'' _ hJ]
+    exact lintegral_congr fun z => by simp only [Pi.mul_apply]; ring
+  have h3 : 2 * eVar[f; ν.withDensity fun x => c⁻¹ * Q x] ≤
+      2 * ∫⁻ t, G t ∂ν.withDensity fun x => c⁻¹ * Q x := by
+    rw [h2, lintegral_withDensity_const_mul hQ hG]
     calc c⁻¹ * c⁻¹ * ∫⁻ x, ∫⁻ y, ENNReal.ofReal ((f x - f y) ^ 2) * (Q x * Q y) ∂ν ∂ν
         ≤ c⁻¹ * c⁻¹ * (2 * c * ∫⁻ t, G t * Q t ∂ν) := by gcongr
       _ = 2 * (c⁻¹ * ∫⁻ t, G t * Q t ∂ν) * (c⁻¹ * c) := by ring
-      _ = _ := by rw [hcc, mul_one]
+      _ = _ := by rw [ENNReal.inv_mul_cancel hc0 hc, mul_one]
   exact (ENNReal.mul_le_mul_iff_right (by norm_num) (by norm_num)).1 h3
 
 end ProbabilityTheory

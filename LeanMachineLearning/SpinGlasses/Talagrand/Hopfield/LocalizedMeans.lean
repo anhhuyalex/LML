@@ -69,9 +69,9 @@ private theorem integral_integral_sq_add_norm_sq_smoothedRowGibbs_le (k₀ : κ)
   refine ⟨fun e => (memLp_two_iff_integrable_sq (hgm.const_add 6).aestronglyMeasurable).2 (hi e 2),
     ?_⟩
   obtain ⟨ζ, hpiv, hind, hlaw⟩ := exists_pivot_array (ι := ι) k₀
-  have h1 := (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ
-    (fun _ => h) hgm hg (-6) (j := 1) hN).2
-  simp only [he] at h1
+  have h1 := (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM
+    ContinuousLinearMap.norm_id_le hβ (fun _ => h) hgm hg (-6) (j := 1) hN).2
+  simp only [he, ContinuousLinearMap.id_apply] at h1
   rw [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ z, (6 + ‖z‖ ^ 2) ^ (4 * 1)
     ∂hopfieldSmoothedGibbs β (fun _ => h) x] at h1
   calc ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ 2 ∂hopfieldSmoothedRowGibbs[ι, β, h, k₀; e] ∂signMatrixLaw[ι, κ]
@@ -246,10 +246,10 @@ theorem exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le :
     have hrow (ω) : patternRows[ζ, ω] = fun i => pivotRow k₀ fun k => ζ (i, k) ω := by
       ext i k
       by_cases hk : k = k₀ <;> simp [hk, hpiv]
-    have ht := H k₀ hpiv hind hlaw hN hM (fun x p => max (5 + f x p) 0)
-      (fun _ _ => le_max_right _ _) fun ω => by
-        rw [hrow ω]
-        exact hF2 fun i k => ζ (i, k) ω
+    have H := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl
+    simp only [axisScaling_one, ContinuousLinearMap.id_apply] at H
+    have ht := H (fun x p => max (5 + f x p) 0) (fun _ _ => le_max_right _ _)
+      fun ω => (hrow ω).symm ▸ hF2 fun i k => ζ (i, k) ω
     rw [integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p, max (5 + f x p) 0
         ∂(hopfieldSmoothedGibbs β (fun _ => h) x).prod (hopfieldSmoothedGibbs β (fun _ => h) x),
       integral_comp_pivot_rows_eq k₀ hpiv hind hlaw fun x => ∫ p, max (5 + f x p) 0 ^ 2
@@ -324,8 +324,10 @@ theorem overlap_means_eq_smoothedGibbs [DecidableEq κ] (k₀ : κ) (η : ι →
         ∂(hopfieldSmoothedGibbs β h r).prod (hopfieldSmoothedGibbs β h r) := by
   have : Nonempty κ := ⟨k₀⟩
   have hprob : IsProbabilityMeasure hopfieldGibbs[β, h, η] := isProbabilityMeasure_tilted .of_finite
-  have hrk (i k) : r i k = ((η i k : ℤ) : ℝ) := by rw [hr]
-  have hS := (integral_spin_eq_and_integral_spin_mul_spin_eq η hβ hN h hrk).1
+  have hG : hopfieldGibbs[β, h, η] = hopfieldRowGibbs[ι, β, h, r] := by
+    rw [tilted_neg_hopfieldHamiltonian_eq_rowGibbs β h η hN, hr]
+  have hS := (integral_spin_eq_and_integral_spin_mul_spin_eq r hβ hN h).1
+  rw [← hG] at hS
   refine ⟨fun k => ?_, ?_, ?_, ?_⟩
   · rw [integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun z : EuclideanSpace ℝ κ => z k, hr]
     exact (integral_clm_smoothedGibbs_eq (EuclideanSpace.proj k) η hβ hN h).symm
@@ -353,8 +355,8 @@ theorem overlap_means_eq_smoothedGibbs [DecidableEq κ] (k₀ : κ) (η : ι →
     · simp only [hS]
     · exact .of_bound (Real.continuous_tanh.comp (by fun_prop)).aestronglyMeasurable 1
         (.of_forall fun _ => (Real.norm_eq_abs _).trans_le (Real.abs_tanh_lt_one _).le)
-  · rw [integral_const_mul, integral_const_mul,
-      integral_prod_overlap_eq_integral_smoothedGibbs η hβ hN h hrk]
+  · rw [integral_const_mul, integral_const_mul, hG,
+      integral_prod_overlap_eq_integral_smoothedGibbs r hβ hN h]
 
 end Spins
 

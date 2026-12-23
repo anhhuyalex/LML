@@ -179,12 +179,11 @@ theorem exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le
   obtain ⟨N₀, hN₀⟩ := hlim hconc huτ hlow hdiff hD
   obtain ⟨K₁, hK₁, hupper⟩ :=
     exists_measureReal_exp_le_hardPartition_le_of_freeEnergy_le κ₁ h₀ D' hκ₀ (half_pos hε)
-  refine ⟨max K₁ (max (Real.exp 1) N₀), by positivity,
-    fun N M κ h q₀ ρ₀ hκ hκ' hh hM hq₀ hqρ hcq hcρ τ' hτ' P hP => ?_⟩
+  obtain ⟨K, hK, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt N₀ hK₁
+  refine ⟨K, hK, fun N M κ h q₀ ρ₀ hκ hκ' hh hM hq₀ hqρ hcq hcρ τ' hτ' P hP => ?_⟩
   have hprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  rcases le_or_gt N N₀ with hN | hN
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div ((le_max_left _ _).trans
-      (le_max_right _ _)) ((Nat.cast_le.2 hN).trans ((le_max_right _ _).trans (le_max_right _ _))))
+  refine hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_
+  rw [Nat.cast_lt] at hN
   obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
   have hmean := (hN₀ n M κ h q₀ ρ₀ (by omega) (by
     rw [div_le_iff₀ (by positivity)]
@@ -197,8 +196,7 @@ theorem exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le
       rw [hP, show 2 * π * Real.exp 1 = 2 * Real.exp 1 * π by ring]
       push_cast
       linarith only [h3])
-  refine le_trans (le_of_eq ?_) (h1.trans
-    (Real.mul_exp_neg_div_le_mul_exp_neg_div hK₁ (le_max_left _ _) (Nat.cast_nonneg _)))
+  refine le_trans (le_of_eq ?_) h1
   congr! 5
   ring
 

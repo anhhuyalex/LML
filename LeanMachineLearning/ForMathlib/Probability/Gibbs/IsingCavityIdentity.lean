@@ -24,6 +24,7 @@ model (Krzakala–Zdeborová, Section 1.4) specialize these statements.
 
 * `MeasureTheory.integral_count_tilted_cavity_units`: the Gibbs average in the enlarged system;
 * `MeasureTheory.integral_count_tilted_prod_units`: the case without a field on the new spin;
+* `MeasureTheory.integral_exp_mul_count_tilted_prod_units`: summing out a new spin in a field;
 * `MeasureTheory.integral_last_spin_count_tilted_snoc`: the mean of the new spin is
   `⟨sinh L⟩ / ⟨cosh L⟩`;
 * `MeasureTheory.sum_exp_fin_snoc_cavity`, `MeasureTheory.log_sum_exp_fin_snoc_cavity`: the
@@ -94,6 +95,14 @@ theorem integral_count_tilted_prod_units (A : α → ℝ) (f : α × ℤˣ → �
       ∫ a, (f (a, 1) + f (a, -1)) / 2 ∂Measure.count.tilted A := by
   have := isProbabilityMeasure_tilted (μ := (Measure.count : Measure α)) (f := A) .of_finite
   simpa using integral_count_tilted_cavity_units A 0 fun a ε => f (a, ε)
+
+/-- The average of `exp (ε L)` over a state and an independent uniform Ising spin `ε` is the average
+of `cosh L`. -/
+theorem integral_exp_mul_count_tilted_prod_units (A L : α → ℝ) :
+    ∫ x, Real.exp ((x.2 : ℝ) * L x.1) ∂(Measure.count.tilted fun x : α × ℤˣ => A x.1) =
+      ∫ a, Real.cosh (L a) ∂Measure.count.tilted A := by
+  rw [integral_count_tilted_prod_units]
+  simp [Real.cosh_eq]
 
 /-- **Last-coordinate form of the finite Gibbs cavity identity.**  This is
 `integral_count_tilted_cavity_units` after the canonical `Fin.snoc` coordinate split.  It states

@@ -187,7 +187,8 @@ theorem continuous_rhat {u : ℝ → ℝ} (hu : Continuous u) (hdu : Continuous 
       Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ
   let Z_fn (q z : ℝ) : ℝ :=
     ∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ
-  have hZ_pos (q z : ℝ) : 0 < Z_fn q z := integral_exp_cavityPath_pos hum hB_le q z
+  have hZ_pos (q z : ℝ) : 0 < Z_fn q z :=
+    integral_exp_pos (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hum hB_le q z)
   have hN_cont (z : ℝ) : Continuous fun q => N_fn q z := by
     refine continuous_of_dominated (bound := fun _ => |D₁| * Real.exp B)
       (fun q => ?_) (fun q => ae_of_all _ fun ξ => ?_) (integrable_const _)
@@ -371,7 +372,6 @@ theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
     (fun _ => deriv u) (fun _ => hu.differentiable_deriv) (fun _ => hu2)
     (fun _ => hD₁) (fun _ => hD₂) (fun _ => hD₃)
     (f := fun _ => 1) (integrable_const 1) s₀
-  dsimp only at hrot
   let C_cov (m m' : Unit) : ℝ := Y_sh m ⬝ᵥ Y_sh m' - X_sh m ⬝ᵥ X_sh m'
   have hC_abs (m m' : Unit) : |C_cov m m'| ≤ 1 := by
     simp [C_cov, X_sh, Y_sh, dotProduct]

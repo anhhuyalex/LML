@@ -37,11 +37,11 @@ theorem shcherbinaTirozziHamiltonian_smul {N M : ℕ} (κ h a : ℝ) (u : Fin M 
     mul_left_comm _ a, mul_assoc]
 
 /-- Pointwise scaling of the cavity Hamiltonian, including its last-spin field. -/
-theorem shcherbinaTirozziCavityHamiltonian_smul {N M : ℕ} (κ h r rBar t y a : ℝ) (u : ℝ → ℝ)
+theorem shcherbinaTirozziCavityHamiltonian_smul {N M : ℕ} (κ h r rBar t y a : ℝ) (u : Fin M → ℝ → ℝ)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
     shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ (a • σ) =
       shcherbinaTirozziCavityHamiltonian (κ * a ^ 2) (h * a) (r * a ^ 2) (rBar * a ^ 2) t (y * a)
-        (fun z => u (a * z)) g g₀ σ := by
+        (fun k z => u k (a * z)) g g₀ σ := by
   have hx {ι : Type} [Fintype ι] (b c : ι → ℝ) :
       (∑ j, b j * (a * c j)) = a * ∑ j, b j * c j :=
     dotProduct_smul a b c
@@ -71,11 +71,11 @@ theorem map_shcherbinaTirozziGibbs_smul {N M : ℕ} (κ h : ℝ) {a : ℝ} (ha :
 
 /-- Push the cavity Gibbs law forward by any nonzero scalar. -/
 theorem map_shcherbinaTirozziCavityGibbs_smul {N M : ℕ} (κ h r rBar t y : ℝ) {a : ℝ}
-    (ha : a ≠ 0) (u : ℝ → ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
+    (ha : a ≠ 0) (u : Fin M → ℝ → ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
     ((volume : Measure (ℝ^(N + 1))).tilted (fun σ =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)).map (a • ·) =
       volume.tilted fun x => -shcherbinaTirozziCavityHamiltonian (κ * a⁻¹ ^ 2) (h * a⁻¹)
-        (r * a⁻¹ ^ 2) (rBar * a⁻¹ ^ 2) t (y * a⁻¹) (fun z => u (a⁻¹ * z)) g g₀ x := by
+        (r * a⁻¹ ^ 2) (rBar * a⁻¹ ^ 2) t (y * a⁻¹) (fun k z => u k (a⁻¹ * z)) g g₀ x := by
   rw [map_tilted_smul_of_isAddHaarMeasure volume ha]
   simp only [shcherbinaTirozziCavityHamiltonian_smul]
 
@@ -95,12 +95,12 @@ theorem map_shcherbinaTirozziGibbs_sqrt_smul {N M : ℕ} {κ h : ℝ} (hκ : 0 <
 /-- Rescale a cavity path at fixed disorder, with the auxiliary field divided by `√κ`
 and the two RS parameters divided by `κ`. -/
 theorem map_shcherbinaTirozziCavityGibbs_sqrt_smul {N M : ℕ}
-    {κ h r rBar t y : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
+    {κ h r rBar t y : ℝ} (hκ : 0 < κ) {u : Fin M → ℝ → ℝ}
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
     ((volume : Measure (ℝ^(N + 1))).tilted (fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)).map (Real.sqrt κ • ·) =
       volume.tilted fun x => -shcherbinaTirozziCavityHamiltonian 1 (h / Real.sqrt κ)
-        (r / κ) (rBar / κ) t (y / Real.sqrt κ) (fun z => u (z / Real.sqrt κ)) g g₀ x := by
+        (r / κ) (rBar / κ) t (y / Real.sqrt κ) (fun k z => u k (z / Real.sqrt κ)) g g₀ x := by
   have ha : Real.sqrt κ ≠ 0 := (Real.sqrt_pos.2 hκ).ne'
   simpa only [inv_pow, Real.sq_sqrt hκ.le, mul_inv_cancel₀ hκ.ne',
     div_eq_mul_inv, mul_comm (Real.sqrt κ)⁻¹] using
@@ -151,7 +151,7 @@ theorem shcherbinaTirozzi_overlaps_confinement_one {N M : ℕ} {κ h : ℝ} (hκ
 measurability hypothesis, no homogeneity of the observable, any normed target. The printed
 statement is `a = √κ` with a homogeneous `F`. -/
 theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_smul
-    {N M : ℕ} (κ h rBar t : ℝ) {a : ℝ} (ha : a ≠ 0) (r : ℝ≥0) (u : ℝ → ℝ)
+    {N M : ℕ} (κ h rBar t : ℝ) {a : ℝ} (ha : a ≠ 0) (r : ℝ≥0) (u : Fin M → ℝ → ℝ)
     (P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite P]
     {R V : Type*} [Fintype R] [NormedAddCommGroup V] [NormedSpace ℝ V]
     (F : (R → ℝ^(N + 1)) → V) :
@@ -162,7 +162,7 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_smul
     let G' (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian (κ * a⁻¹ ^ 2) (h * a⁻¹) (r * a⁻¹ ^ 2)
-          (rBar * a⁻¹ ^ 2) t y (fun z => u (a⁻¹ * z)) g g₀ σ
+          (rBar * a⁻¹ ^ 2) t y (fun k z => u k (a⁻¹ * z)) g g₀ σ
     (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G' d.1 d.2.1 d.2.2)
       ∂((gaussianReal 0 r').prod P)) =
       ∫ d, ∫ σ, F (fun i => a • σ i) ∂(Measure.pi fun _ : R => G d.1 d.2.1 d.2.2)
@@ -193,7 +193,7 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_smul
 /-- Rescaling the cavity law to confinement one multiplies any quadratic replica moment
 by `κ`. The base disorder may have any s-finite law. -/
 theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_confinement_one
-    {N M : ℕ} {κ h rBar t : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {u : ℝ → ℝ}
+    {N M : ℕ} {κ h rBar t : ℝ} (hκ : 0 < κ) (r : ℝ≥0) {u : Fin M → ℝ → ℝ}
     (P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) [SFinite P]
     {R : Type*} [Fintype R] (F : (R → ℝ^(N + 1)) → ℝ)
     (hF : ∀ σ, F (fun i => Real.sqrt κ • σ i) = κ * F σ) :
@@ -205,7 +205,7 @@ theorem integral_integral_pi_shcherbinaTirozziCavityGibbs_confinement_one
     let G' (y : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :=
       (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian 1 (h / a) r' (rBar / κ) t y
-          (fun z => u (z / a)) g g₀ σ
+          (fun k z => u k (z / a)) g g₀ σ
     (∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G' d.1 d.2.1 d.2.2)
       ∂((gaussianReal 0 r').prod P)) =
       κ * ∫ d, ∫ σ, F σ ∂(Measure.pi fun _ : R => G d.1 d.2.1 d.2.2)

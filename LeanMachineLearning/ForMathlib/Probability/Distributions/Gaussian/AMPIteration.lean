@@ -19,7 +19,7 @@ Gaussian vectors, together with an exact decomposition of each iterate.
 ## Main results
 
 * `ProbabilityTheory.sum_inner_smul_answers`: the exact decomposition of `A m` in the answers.
-* `ProbabilityTheory.exists_ampField_representation`: the law of the iterates.
+* `ProbabilityTheory.exists_ampMemField_representation`: the law of the iterates.
 
 ## References
 
@@ -569,7 +569,7 @@ private theorem map_goeAction_eq {K : ℕ} (hf : ∀ k i, Measurable (f k i))
     funext G k
     refine (ampMemField_answerAction_eq_goeAction (K := K) (fun j hj => ?_) k
       (Nat.lt_succ_iff.1 k.isLt)).symm
-    rw [zeroExt_apply (R G) ⟨j, hj⟩, hRG]
+    exact (zeroExt_apply (R G) ⟨j, hj⟩).trans (hRG G ⟨j, hj⟩)
   rw [hRH, ← Measure.map_map hHm hRm, hlaw, Measure.map_map hHm hZm]
   rfl
 
@@ -604,8 +604,8 @@ theorem exists_ampMemField_representation {P : Type*} [MeasurableSpace P]
         ampQuery lam (F s) (F' s) (x s) (zeroExt w') k := by
     refine ampQuery_congr fun j hj => ?_
     have hjK : j < K := hj.trans k.isLt
-    rw [zeroExt_apply w ⟨j, hjK⟩ , zeroExt_apply w' ⟨j, hjK⟩]
-    exact h _ hj
+    exact (zeroExt_apply w ⟨j, hjK⟩).trans
+      ((h _ hj).trans (zeroExt_apply w' ⟨j, hjK⟩).symm)
   have hQon (s) (w : Fin K → EuclideanSpace ℝ ι) : IsOrthonormalOrZero fun k : Fin K =>
       ampQuery lam (F s) (F' s) (x s) (zeroExt w) k := by
     refine (isOrthonormalOrZero_def _).2 ⟨fun j k h => inner_ampQuery_of_ne _

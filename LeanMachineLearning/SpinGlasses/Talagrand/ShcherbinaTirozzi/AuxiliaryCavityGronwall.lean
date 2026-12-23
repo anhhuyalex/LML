@@ -257,7 +257,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
       let G (v : ℝ) (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)))
           (w : Fin (N + 1) ⊕ Unit → ℝ) : Measure (ℝ^(N + 1) × ℝ) :=
         ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 p.1 + u (S v w p)
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 p.1 +
+            u (S v w p)
       (∫ d, ∫ w, ∫ σ : R_rep → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1) ^ 2
           ∂(Measure.pi fun _ : R_rep => G v₀ d w) ∂γ ∂P ≤ A ^ 2) →
       ∃ D_val : ℝ, HasDerivAt
@@ -299,7 +300,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
   refine ⟨D_val, hderiv, ?_⟩
   -- Step 2: Set up the `(d_full, z)` representation for `ν_{t,v₀}`
   let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
       (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
   let S_v₀ : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
     Real.sqrt v₀ * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
@@ -580,7 +581,7 @@ theorem exists_shcherbinaTirozziAuxCavity_le_add_exp
         ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
       let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
           (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
       let S_v (s : ℝ) : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
         Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
@@ -595,7 +596,8 @@ theorem exists_shcherbinaTirozziAuxCavity_le_add_exp
           ∂(Measure.pi fun _ : R_rep => G_aux v w) ∂auxLaw[N, M, r] ≤
         K * ((∫ d, ∫ a : R_rep → ℝ^(N + 1), f a
             ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-              -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ) ∂P_full) +
+              -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ)
+                ∂P_full) +
           Real.exp (-((N : ℝ) + 1)) * A) := by
   classical
   obtain ⟨K₀, hK₀_pos, h3105⟩ :=
@@ -623,7 +625,8 @@ theorem exists_shcherbinaTirozziAuxCavity_le_add_exp
   let G_sh (s : ℝ) (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)))
       (w : Fin (N + 1) ⊕ Unit → ℝ) : Measure (ℝ^(N + 1) × ℝ) :=
     ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 p.1 + u (S_sh s w p)
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 p.1 +
+        u (S_sh s w p)
   let ψ : ℝ → ℝ := fun s =>
     ∫ d, ∫ w, ∫ σ : R_rep → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
       ∂(Measure.pi fun _ : R_rep => G_sh s d w) ∂γ ∂P
@@ -693,13 +696,14 @@ theorem exists_shcherbinaTirozziAuxCavity_le_add_exp
   rw [← hψ_eq v hv]
   have hψ1 : ψ 1 = ∫ d, ∫ a : R_rep → ℝ^(N + 1), f a
       ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ) ∂P_full := by
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ)
+          ∂P_full := by
     rw [hψ_eq 1 ⟨zero_le_one, le_rfl⟩]
     exact integral_pi_shcherbinaTirozziAuxCavity_one κ h r rBar t q ρ u f
   rw [hψ1] at hgron
   have h1_nn : 0 ≤ ∫ d, ∫ a : R_rep → ℝ^(N + 1), f a
       ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ) ∂P_full :=
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ) ∂P_full :=
     integral_nonneg fun _ => integral_nonneg fun _ => hf0 _
   have h2_nn : 0 ≤ Real.exp (-((N : ℝ) + 1)) * A := mul_nonneg (Real.exp_pos _).le hA
   refine hgron.trans ?_
@@ -723,7 +727,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le
       Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
       (∀ x, |deriv (deriv u) x| ≤ D) → -D ≤ u 0 → |c| ≤ C →
       let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
           (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
       let S (s : ℝ) (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
         Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
@@ -734,7 +738,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le
       let f (σ : R_rep → ℝ^(N + 1)) := (((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫ - c) ^ 4
       let G_full (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       let P_full := (gaussianReal 0 r).prod
         ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))

@@ -46,26 +46,26 @@ variable {N M : ℕ} {R : Type*} [Fintype R]
 local notation "Dis" => ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))
 
 /-- The derivative in `t` of the exponent `-H_{N,M,t}` of the cavity path. -/
-theorem hasDerivAt_neg_shcherbinaTirozziCavityHamiltonian (κ h r rBar y : ℝ) {u : ℝ → ℝ}
-    (hu : Differentiable ℝ u) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)
+theorem hasDerivAt_neg_shcherbinaTirozziCavityHamiltonian (κ h r rBar y : ℝ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, Differentiable ℝ (u k)) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)
     (σ : ℝ^(N + 1)) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     HasDerivAt (fun s => -shcherbinaTirozziCavityHamiltonian κ h r rBar s y u g g₀ σ)
       ((∑ k, (Real.sqrt (N + 1))⁻¹ * g k (Fin.last N) / (2 * Real.sqrt t) *
-          (deriv u ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+          (deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
             Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))) * σ (Fin.last N))) +
         (-(y / (2 * Real.sqrt (1 - t))) * σ (Fin.last N) +
           (r - rBar) / 2 * σ (Fin.last N) ^ 2)) t := by
   have h1t : 0 < 1 - t := sub_pos.2 ht1
   have hfield : ∀ k : Fin M, HasDerivAt
-      (fun s => u ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+      (fun s => u k ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
         Real.sqrt s * (g k (Fin.last N) * σ (Fin.last N)))))
       ((Real.sqrt (N + 1))⁻¹ * g k (Fin.last N) / (2 * Real.sqrt t) *
-        (deriv u ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+        (deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
           Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))) * σ (Fin.last N))) t := fun k => by
     have h := (((Real.hasDerivAt_sqrt ht0.ne').mul_const
       (g k (Fin.last N) * σ (Fin.last N))).const_add
         (∑ i : Fin N, g k i.castSucc * σ i.castSucc)).const_mul (Real.sqrt (N + 1))⁻¹
-    refine ((hu _).hasDerivAt.comp t h).congr_deriv ?_
+    refine ((hu k _).hasDerivAt.comp t h).congr_deriv ?_
     ring
   have hy : HasDerivAt (fun s => σ (Fin.last N) * (Real.sqrt (1 - s) * y))
       (σ (Fin.last N) * (-(1 / (2 * Real.sqrt (1 - t))) * y)) t := by
@@ -87,7 +87,7 @@ theorem hasDerivAt_neg_shcherbinaTirozziCavityHamiltonian (κ h r rBar y : ℝ) 
 /-- The exponent of the cavity path is confined, uniformly in `t ∈ [0, 1]`:
 `-H ≤ (|h| ‖g₀‖ + |y|) ‖σ‖ - κ ‖σ‖²`. -/
 theorem neg_shcherbinaTirozziCavityHamiltonian_le (κ h y : ℝ) {r rBar t : ℝ}
-    (hrr : rBar ≤ r) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {u : ℝ → ℝ} (hu0 : ∀ x, u x ≤ 0)
+    (hrr : rBar ≤ r) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {u : Fin M → ℝ → ℝ} (hu0 : ∀ k x, u k x ≤ 0)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
     -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ ≤
       (|h| * ∑ i, |g₀ i| + |y|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := by
@@ -109,29 +109,28 @@ theorem neg_shcherbinaTirozziCavityHamiltonian_le (κ h y : ℝ) {r rBar t : ℝ
   have hq : 0 ≤ (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2 :=
     div_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) (sq_nonneg _))
       zero_le_two
-  have hU : ∑ k, u ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+  have hU : ∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
       Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))) ≤ 0 :=
-    Finset.sum_nonpos fun k _ => hu0 _
+    Finset.sum_nonpos fun k _ => hu0 k _
   rw [shcherbinaTirozziCavityHamiltonian, add_mul]
   linarith
 
 /-- On the unit ball the exponent of the cavity path is bounded below by a quantity which grows
 linearly in the disorder. -/
 theorem le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one (κ h y : ℝ) {r rBar t : ℝ}
-    (hrr : rBar ≤ r) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {u : ℝ → ℝ} {D : ℝ}
-    (hu : Differentiable ℝ u) (hD : ∀ x, |deriv u x| ≤ D)
+    (hrr : rBar ≤ r) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {u : Fin M → ℝ → ℝ} {D : ℝ}
+    (hu : ∀ k, Differentiable ℝ (u k)) (hD : ∀ k x, |deriv (u k) x| ≤ D)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) {σ : ℝ^(N + 1)} (hσ : ‖σ‖ ≤ 1) :
     -(|κ| + (|h| * ∑ i, |g₀ i| + |y|) + (r - rBar) / 2 +
-        ∑ k, (|u 0| + D * ∑ i, |g k i|)) ≤
+        ∑ k, (|u k 0| + D * ∑ i, |g k i|)) ≤
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ := by
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have hcoord : ∀ i, |σ i| ≤ 1 := fun i =>
     le_trans (by simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le σ i) hσ
   have hs1 : Real.sqrt t ≤ 1 := Real.sqrt_le_one.2 ht1
   have hsN : (Real.sqrt (N + 1))⁻¹ ≤ 1 :=
     inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (le_add_of_nonneg_left (Nat.cast_nonneg N)))
-  have hlip : ∀ x, -(|u 0| + D * |x|) ≤ u x := fun x =>
-    neg_le_of_abs_le (norm_le_norm_zero_add_of_norm_deriv_le hu hD x)
+  have hlip : ∀ k x, -(|u k 0| + D * |x|) ≤ u k x := fun k x =>
+    neg_le_of_abs_le (norm_le_norm_zero_add_of_norm_deriv_le (hu k) (hD k) x)
   have hS : ∀ k : Fin M, |(Real.sqrt (N + 1))⁻¹ *
       ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
         Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))| ≤ ∑ i, |g k i| := fun k => by
@@ -145,12 +144,13 @@ theorem le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one (κ h y : ℝ) 
     · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_mul]
       refine (mul_le_of_le_one_left (by positivity) hs1).trans ?_
       exact mul_le_of_le_one_right (abs_nonneg _) (hcoord _)
-  have hU : -(∑ k, (|u 0| + D * ∑ i, |g k i|)) ≤
-      ∑ k, u ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
+  have hU : -(∑ k, (|u k 0| + D * ∑ i, |g k i|)) ≤
+      ∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ((∑ i : Fin N, g k i.castSucc * σ i.castSucc) +
         Real.sqrt t * (g k (Fin.last N) * σ (Fin.last N)))) := by
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_le_sum fun k _ => le_trans
-      (neg_le_neg (add_le_add le_rfl (mul_le_mul_of_nonneg_left (hS k) hD0))) (hlip _)
+      (neg_le_neg (add_le_add le_rfl (mul_le_mul_of_nonneg_left (hS k)
+        ((abs_nonneg _).trans (hD k 0))))) (hlip k _)
   have hκn : κ * ‖σ‖ ^ 2 ≤ |κ| :=
     (mul_le_mul_of_nonneg_right (le_abs_self κ) (sq_nonneg _)).trans
       (mul_le_of_le_one_right (abs_nonneg κ) (pow_le_one₀ (norm_nonneg _) hσ))
@@ -237,24 +237,23 @@ theorem cavity_disorder_size_bounds (p : Dis) :
 
 /-- The linear and constant parts of the confinement bounds of the cavity energy are at most a
 constant times the size of the disorder, uniformly in `t ∈ [0, 1]`. -/
-theorem one_add_cavity_confinement_le (κ h : ℝ) {r rBar : ℝ} (hrr : rBar ≤ r) (u : ℝ → ℝ) {D : ℝ}
-    (hD0 : 0 ≤ D) (p : Dis) :
+theorem one_add_cavity_confinement_le (κ h : ℝ) {r rBar : ℝ} (hrr : rBar ≤ r)
+    (u : Fin M → ℝ → ℝ) {D : ℝ} (hD0 : 0 ≤ D) (p : Dis) :
     1 + (|h| * (∑ i, |p.2.2 i|) + |p.1|) +
         (|κ| + (|h| * (∑ i, |p.2.2 i|) + |p.1|) + (r - rBar) / 2 +
-          ∑ k, (|u 0| + D * ∑ i, |p.2.1 k i|)) ≤
-      (1 + |κ| + (2 * |h| + 2) + (r - rBar) / 2 + (M * |u 0| + D)) * size p := by
+          ∑ k, (|u k 0| + D * ∑ i, |p.2.1 k i|)) ≤
+      (1 + |κ| + (2 * |h| + 2) + (r - rBar) / 2 + ((∑ k, |u k 0|) + D)) * size p := by
   obtain ⟨hs1, hsy, hsg, hsg0, -⟩ := cavity_disorder_size_bounds p
   set s : ℝ := size p
-  have hsum : ∑ k, (|u 0| + D * ∑ i, |p.2.1 k i|) =
-      M * |u 0| + D * ∑ k, ∑ i, |p.2.1 k i| := by
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, Finset.mul_sum]
+  have hsum : ∑ k, (|u k 0| + D * ∑ i, |p.2.1 k i|) =
+      (∑ k, |u k 0|) + D * ∑ k, ∑ i, |p.2.1 k i| := by
+    rw [Finset.sum_add_distrib, Finset.mul_sum]
   have h1 : |h| * (∑ i, |p.2.2 i|) ≤ |h| * s := mul_le_mul_of_nonneg_left hsg0 (abs_nonneg _)
   have h2 : D * (∑ k, ∑ i, |p.2.1 k i|) ≤ D * s := mul_le_mul_of_nonneg_left hsg hD0
   have h3 : ∀ c : ℝ, 0 ≤ c → c ≤ c * s := fun c hc => le_mul_of_one_le_right hc hs1
   have h5 := h3 |κ| (abs_nonneg _)
   have h6 := h3 ((r - rBar) / 2) (div_nonneg (sub_nonneg.2 hrr) zero_le_two)
-  have h7 := h3 (M * |u 0|) (by positivity)
+  have h7 := h3 (∑ k, |u k 0|) (by positivity)
   rw [hsum]
   nlinarith
 
@@ -301,28 +300,29 @@ variable (κ h : ℝ) (r : ℝ≥0) (rBar : ℝ) (u : ℝ → ℝ)
 /-- The Gibbs measure of the cavity path at time `t` for the disorder `p`. -/
 local notation "gibbs⟨" t ", " p "⟩" =>
   Measure.tilted (volume : Measure (ℝ^(N + 1))) fun σ : ℝ^(N + 1) =>
-    -shcherbinaTirozziCavityHamiltonian κ h (NNReal.toReal r) rBar t (Prod.fst p) u
+    -shcherbinaTirozziCavityHamiltonian κ h (NNReal.toReal r) rBar t (Prod.fst p) (fun _ => u)
       (Prod.fst (Prod.snd p)) (Prod.snd (Prod.snd p)) σ
 
 variable {κ h r rBar u}
 
 /-- The exponent of the cavity path is jointly measurable in the disorder and the spins. -/
-theorem measurable_cavity_exponent (hum : Measurable u) (t : ℝ) :
+theorem measurable_cavity_exponent {u : Fin M → ℝ → ℝ} (hum : ∀ k, Measurable (u k)) (t : ℝ) :
     Measurable fun q : Dis × ℝ^(N + 1) =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t q.1.1 u q.1.2.1 q.1.2.2 q.2 :=
   (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
 
 private theorem measurable_cavity_exponent_apply (hum : Measurable u) (t : ℝ) (p : Dis) :
     Measurable fun σ : ℝ^(N + 1) =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ :=
-  (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t p.1 hum p.2.1 p.2.2).neg
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ :=
+  (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t p.1 (fun _ => hum) p.2.1
+    p.2.2).neg
 
 private theorem cavity_exponent_le (hrr : rBar ≤ r) (hu0 : ∀ x, u x ≤ 0) {t : ℝ} (ht0 : 0 ≤ t)
     (ht1 : t ≤ 1) (p : Dis) (σ : ℝ^(N + 1)) :
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ ≤
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ ≤
       0 + (|h| * (∑ i, |p.2.2 i|) + |p.1|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := by
   rw [zero_add]
-  exact neg_shcherbinaTirozziCavityHamiltonian_le κ h p.1 hrr ht0 ht1 hu0 p.2.1 p.2.2 σ
+  exact neg_shcherbinaTirozziCavityHamiltonian_le κ h p.1 hrr ht0 ht1 (fun _ => hu0) p.2.1 p.2.2 σ
 
 /-- The moments of the cavity Gibbs measure are polynomial in the disorder, uniformly in
 `t ∈ [0, 1]`. -/
@@ -334,7 +334,8 @@ theorem exists_integral_one_add_norm_pow_cavity_le (hκ : 0 < κ) (hrr : rBar �
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   obtain ⟨K, hK0, hK⟩ := exists_integral_one_add_norm_pow_tilted_le
     (volume : Measure (ℝ^(N + 1))) hκ k
-  set A0 : ℝ := 1 + |κ| + (2 * |h| + 2) + ((r : ℝ) - rBar) / 2 + (M * |u 0| + D) with hA0
+  set A0 : ℝ := 1 + |κ| + (2 * |h| + 2) + ((r : ℝ) - rBar) / 2 +
+    ((∑ _k : Fin M, |u 0|) + D) with hA0
   refine ⟨K * A0 ^ k, by positivity, fun t ht0 ht1 p => ?_⟩
   set B : ℝ := |h| * (∑ i, |p.2.2 i|) + |p.1| with hB
   have hB0 : 0 ≤ B := add_nonneg (mul_nonneg (abs_nonneg h)
@@ -349,8 +350,9 @@ theorem exists_integral_one_add_norm_pow_cavity_le (hκ : 0 < κ) (hrr : rBar �
       hum t p) B c hB0 hc0 (fun x => by
       simpa only [zero_add] using cavity_exponent_le (κ := κ) (h := h) hrr hu0 ht0 ht1 p x)
     (fun x hx => le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h p.1 hrr ht0
-      ht1 hu1 hD p.2.1 p.2.2 hx)
-  have h2 : 1 + B + c ≤ A0 * size p := one_add_cavity_confinement_le κ h hrr u hD0 p
+      ht1 (fun _ => hu1) (fun _ => hD) p.2.1 p.2.2 hx)
+  have h2 : 1 + B + c ≤ A0 * size p :=
+    one_add_cavity_confinement_le κ h hrr (fun _ => u) hD0 p
   refine h1.trans ?_
   rw [mul_assoc, ← mul_pow]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h2 k) hK0
@@ -465,11 +467,12 @@ private theorem hasDerivAt_cavity_disorder_average (hκ : 0 < κ) (hrr : rBar �
   have hFm : ∀ s : ℝ, Measurable fun p : Dis =>
       ∫ σ, f σ ∂(Measure.pi fun _ : R => gibbs⟨s, p⟩) := fun s =>
     measurable_integral_pi_tilted
-      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum s)
+      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) (fun _ => hum) s)
       (hf.comp measurable_snd)
   have hF'm : ∀ s : ℝ, Measurable fun p : Dis => replicaDiff (gibbs⟨s, p⟩) f (e' s p) := fun s =>
     measurable_replicaDiff_tilted
-      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum s) (he'm s) hf
+      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) (fun _ => hum) s)
+      (he'm s) hf
   have hFi : Integrable (fun p : Dis => ∫ σ, f σ ∂(Measure.pi fun _ : R => gibbs⟨t, p⟩))
       (law r) := by
     refine integrable_of_abs_le_cavity_disorder_pow r (hFm t)
@@ -574,7 +577,7 @@ private theorem hasDerivAt_cavity_disorder_average (hκ : 0 < κ) (hrr : rBar �
       linarith
     have hmain := hasDerivAt_integral_pi_tilted_of_confining_replicaDiff (μ := volume)
       (R := R) hκ hU's (e := fun q x =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar q p.1 u p.2.1 p.2.2 x)
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar q p.1 (fun _ => u) p.2.1 p.2.2 x)
       (e' := fun q x => e' q p x)
       (A := 0) (B := |h| * (∑ i, |p.2.2 i|) + |p.1|) (L := L' * size p) (n := 2)
       (C := C) (m := m)
@@ -583,7 +586,8 @@ private theorem hasDerivAt_cavity_disorder_average (hκ : 0 < κ) (hrr : rBar �
       (Measurable.of_uncurry_left (f := e' s) (he'm s))
       (fun q hq x => cavity_exponent_le (κ := κ) (h := h) hrr hu0 (by linarith [hq.1])
           (by linarith [hq.2]) p x)
-      he'b' (fun x q hq => (hasDerivAt_neg_shcherbinaTirozziCavityHamiltonian κ h r rBar p.1 hu1
+      he'b' (fun x q hq => (hasDerivAt_neg_shcherbinaTirozziCavityHamiltonian κ h r rBar p.1
+      (fun _ => hu1)
         p.2.1 p.2.2 x (by linarith [hq.1]) (by linarith [hq.2])).congr_deriv (he'eq q p x).symm)
       (Ψ := fun _ => f) (Ψ' := fun _ _ => 0) (fun _ _ => hf) measurable_const
       (fun _ _ => hfb) (fun _ _ σ => by rw [abs_zero]; exact mul_nonneg hC0 (by positivity))
@@ -661,12 +665,12 @@ private theorem integral_cavity_coupling_ibp [LinearOrder R] (hκ : 0 < κ) (hrr
       (h := h) (r := r)
     (rBar := rBar) (u := u) hκ hrr hu1 hu0 hD (m + (2 + 2))
   have hDUm : Measurable fun p : Dis => replicaDiff (gibbs⟨t, p⟩) f (U p) :=
-    measurable_replicaDiff_tilted (measurable_cavity_exponent hum t) hUm hf
+    measurable_replicaDiff_tilted (measurable_cavity_exponent (fun _ => hum) t) hUm hf
   have hDVm : Measurable fun p : Dis => replicaDiff (gibbs⟨t, p⟩) f (V p) :=
-    measurable_replicaDiff_tilted (measurable_cavity_exponent hum t) hVm hf
+    measurable_replicaDiff_tilted (measurable_cavity_exponent (fun _ => hum) t) hVm hf
   have hPUm : Measurable fun p : Dis =>
       replicaPairAverage (gibbs⟨t, p⟩) f (fun a b => U p a * U p b) :=
-    measurable_replicaPairAverage_tilted (measurable_cavity_exponent hum t) hUKm hf
+    measurable_replicaPairAverage_tilted (measurable_cavity_exponent (fun _ => hum) t) hUKm hf
   have hgkm : Measurable fun p : Dis => p.2.1 k (Fin.last N) :=
     (measurable_pi_apply (Fin.last N)).comp
       ((measurable_pi_apply k).comp (measurable_fst.comp measurable_snd))
@@ -729,7 +733,7 @@ private theorem integral_cavity_coupling_ibp [LinearOrder R] (hκ : 0 < κ) (hrr
     set g_z : ℝ → Fin M → Fin (N + 1) → ℝ := fun z => update g k (update (g k) (Fin.last N) z)
     have hgz0 : g_z z0 = g := by simp [g_z, z0]
     have hed : ∀ (x : ℝ^(N + 1)) (z : ℝ), HasDerivAt
-        (fun q => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u (g_z q) g₀ x)
+        (fun q => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (g_z q) g₀ x)
         (c * U (y, (g_z z, g₀)) x) z := by
       intro x z
       have hterm : ∀ j : Fin M, HasDerivAt
@@ -788,7 +792,7 @@ private theorem integral_cavity_coupling_ibp [LinearOrder R] (hκ : 0 < κ) (hrr
         ((measurable_cavity_coord (Fin.last N)).pow_const 2)
     have hmain := hasDerivAt_replicaDiff_tilted_of_confining (μ := volume) (R := R) hκ
       (s := Set.univ) Filter.univ_mem
-      (e := fun q x => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u (g_z q) g₀ x)
+      (e := fun q x => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (g_z q) g₀ x)
       (h := fun q x => U (y, (g_z q, g₀)) x)
       (h₂ := fun q x => deriv (deriv u) field⟨t, g_z q, k, x⟩ * x (Fin.last N) ^ 2)
       (c := c) (t := z0)
@@ -878,15 +882,15 @@ private theorem integral_cavity_field_ibp [LinearOrder R] (hκ : 0 < κ) (hrr : 
       (h := h) (r := r)
     (rBar := rBar) (u := u) hκ hrr hu1 hu0 hD (m + (2 + 2))
   have hDεm : Measurable fun p : Dis => replicaDiff (gibbs⟨t, p⟩) f (fun σ => σ (Fin.last N)) :=
-    measurable_replicaDiff_tilted (measurable_cavity_exponent hum t)
+    measurable_replicaDiff_tilted (measurable_cavity_exponent (fun _ => hum) t)
       (hεm.comp measurable_snd) hf
   have hDε2m : Measurable fun p : Dis =>
       replicaDiff (gibbs⟨t, p⟩) f (fun σ => σ (Fin.last N) ^ 2) :=
-    measurable_replicaDiff_tilted (measurable_cavity_exponent hum t)
+    measurable_replicaDiff_tilted (measurable_cavity_exponent (fun _ => hum) t)
       (hε2m.comp measurable_snd) hf
   have hPεm : Measurable fun p : Dis =>
       replicaPairAverage (gibbs⟨t, p⟩) f (fun a b => a (Fin.last N) * b (Fin.last N)) :=
-    measurable_replicaPairAverage_tilted (measurable_cavity_exponent hum t) hεKm hf
+    measurable_replicaPairAverage_tilted (measurable_cavity_exponent (fun _ => hum) t) hεKm hf
   have hIy : Integrable (fun p : Dis => p.1 *
       replicaDiff (gibbs⟨t, p⟩) f (fun σ => σ (Fin.last N))) (law r) := by
     refine integrable_of_abs_le_cavity_disorder_pow r (measurable_fst.mul hDεm)
@@ -944,7 +948,7 @@ private theorem integral_cavity_field_ibp [LinearOrder R] (hκ : 0 < κ) (hrr : 
     set U_y : Set ℝ := Set.Ioo (y - 1) (y + 1)
     have hUy : U_y ∈ 𝓝 y := Ioo_mem_nhds (by linarith) (by linarith)
     have hed : ∀ (x : ℝ^(N + 1)) (z : ℝ), HasDerivAt
-        (fun q => -shcherbinaTirozziCavityHamiltonian κ h r rBar t q u d.1 d.2 x)
+        (fun q => -shcherbinaTirozziCavityHamiltonian κ h r rBar t q (fun _ => u) d.1 d.2 x)
         (c * x (Fin.last N)) z := fun x z => by
       have hy : HasDerivAt (fun q => x (Fin.last N) * (c * q))
           (x (Fin.last N) * (c * 1)) z := ((hasDerivAt_id z).const_mul c).const_mul _
@@ -954,7 +958,7 @@ private theorem integral_cavity_field_ibp [LinearOrder R] (hκ : 0 < κ) (hrr : 
       refine htot.congr_deriv ?_
       ring
     have hmain := hasDerivAt_replicaDiff_tilted_of_confining (μ := volume) (R := R) hκ hUy
-      (e := fun q x => -shcherbinaTirozziCavityHamiltonian κ h r rBar t q u d.1 d.2 x)
+      (e := fun q x => -shcherbinaTirozziCavityHamiltonian κ h r rBar t q (fun _ => u) d.1 d.2 x)
       (h := fun _ x => x (Fin.last N)) (h₂ := fun _ _ => 0) (c := c)
       (fun q _ => measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t
           (q, d))
@@ -1007,7 +1011,7 @@ theorem hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity [LinearOrder R] 
     let P : Measure Dis := law r
     let G : ℝ → Dis → Measure (ℝ^(N + 1)) := fun s p =>
       (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 u p.2.1 p.2.2 σ
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 (fun _ => u) p.2.1 p.2.2 σ
     let U : Fin M → Dis → ℝ^(N + 1) → ℝ := fun k p σ =>
       deriv u field⟨t, p.2.1, k, σ⟩ * σ (Fin.last N)
     let V : Fin M → Dis → ℝ^(N + 1) → ℝ := fun k p σ =>
@@ -1054,7 +1058,7 @@ theorem hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity [LinearOrder R] 
           (((r : ℝ) - rBar) / 2) * replicaDiff (G t p) f (fun σ => σ (Fin.last N) ^ 2)) := by
     intro p
     have hem : Measurable fun σ : ℝ^(N + 1) =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ :=
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ :=
       measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t p
     have hconf := cavity_exponent_le (κ := κ) (h := h) hrr hu0 ht0.le ht1.le p
     have hεm : Measurable fun σ : ℝ^(N + 1) => σ (Fin.last N) :=
@@ -1161,7 +1165,7 @@ private theorem exists_integrable_bound_integral_pi_shcherbinaTirozziCavity {κ 
     (hfb : ∀ p σ, |f p σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) :
     let G (s : ℝ) (p : Dis) : Measure (ℝ^(N + 1)) :=
       volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 u p.2.1 p.2.2 σ
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 (fun _ => u) p.2.1 p.2.2 σ
     ∃ B : Dis → ℝ, Integrable B (law r) ∧ ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ p : Dis,
       ‖∫ σ : R → ℝ^(N + 1), f p σ ∂(Measure.pi fun _ : R => G t p)‖ ≤ B p := by
   intro G
@@ -1198,7 +1202,7 @@ theorem integrable_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < �
     (hf : Measurable fun p : Dis × (R → ℝ^(N + 1)) => f p.1 p.2) :
     let G (s : ℝ) (p : Dis) : Measure (ℝ^(N + 1)) :=
       volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 u p.2.1 p.2.2 σ
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 (fun _ => u) p.2.1 p.2.2 σ
     Integrable (fun p : Dis => ∫ σ : R → ℝ^(N + 1), f p σ
       ∂(Measure.pi fun _ : R => G t p)) (law r) := by
   intro G
@@ -1208,7 +1212,7 @@ theorem integrable_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < �
       ∫ σ : R → ℝ^(N + 1), f p σ ∂(Measure.pi fun _ : R => G t p) :=
     measurable_integral_pi_tilted
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar)
-        hu1.continuous.measurable t) hf
+        (fun _ => hu1.continuous.measurable) t) hf
   exact hBi.mono' hmeas.aestronglyMeasurable (ae_of_all _ (hB t ht))
 
 /-- Site averaging for physical Gibbs replicas with a polynomially bounded observable.
@@ -1251,7 +1255,7 @@ theorem integral_integral_pi_mul_last_eq_mul_overlap_of_polynomial_growth
   · have hconf (x : ℝ^(N + 1)) : -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 x ≤
         0 + (|h| * ∑ j, |d.2 j|) * ‖x‖ - κ * ‖x‖ ^ 2 := by
       have := neg_shcherbinaTirozziCavityHamiltonian_le κ h 0 (r := 0) (rBar := 0) (t := 1)
-        le_rfl zero_le_one le_rfl hu0 d.1 d.2 x
+        le_rfl zero_le_one le_rfl (fun _ => hu0) d.1 d.2 x
       simpa only [shcherbinaTirozziCavityHamiltonian_one, abs_zero, add_zero, zero_add]
         using this
     exact integrable_pi_tilted_of_confining (μ := volume) hκ
@@ -1278,18 +1282,18 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
     ContinuousOn
       (fun t => ∫ p : Dis, ∫ σ : R → ℝ^(N + 1), f σ
         ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ) ∂(law r))
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ) ∂(law r))
       (Set.Icc 0 1) := by
   intro t₀ ht₀
   have hum : Measurable u := hu1.continuous.measurable
   have huc : Continuous u := hu1.continuous
   let G : ℝ → Dis → Measure (ℝ^(N + 1)) := fun t p =>
     (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ
   have hmeas_out : ∀ t, AEStronglyMeasurable
       (fun p : Dis => ∫ σ : R → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R => G t p)) (law r) :=
     fun t => (measurable_integral_pi_tilted
-      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) hum t)
+      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) (fun _ => hum) t)
       (hf.comp measurable_snd)).aestronglyMeasurable
   obtain ⟨B, hdom_out, hbound_out⟩ :=
     exists_integrable_bound_integral_pi_shcherbinaTirozziCavity (N := N) (M := M)
@@ -1301,7 +1305,8 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
     intro p
     set B : ℝ := |h| * (∑ i, |p.2.2 i|) + |p.1|
     have hE_cont : ∀ σ : ℝ^(N + 1), Continuous (fun t =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ) := fun σ => by
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ) :=
+          fun σ => by
       simp only [shcherbinaTirozziCavityHamiltonian_def]
       fun_prop
     set μ_R : Measure (R → ℝ^(N + 1)) := Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1)))
@@ -1312,7 +1317,8 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
         Measurable Φ → (∀ σ, |Φ σ| ≤ C_Φ * ∏ l, (1 + ‖σ l‖) ^ deg) →
         ContinuousWithinAt
           (fun t => ∫ σ : R → ℝ^(N + 1), Φ σ * Real.exp (∑ l : R,
-              -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 (σ l)) ∂μ_R)
+              -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 (σ l))
+                ∂μ_R)
           (Set.Icc 0 1) t₀ := by
       intro Φ C_Φ deg hΦm hΦb
       set b_R : (R → ℝ^(N + 1)) → ℝ := fun σ =>
@@ -1332,17 +1338,20 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
           have h1 : |Φ σ| ≤ |C_Φ| * ∏ l : R, (1 + ‖σ l‖) ^ deg :=
             (hΦb σ).trans (mul_le_mul_of_nonneg_right (le_abs_self _)
               (Finset.prod_nonneg fun _ _ => by positivity))
-          have h2 : ∏ l : R, Real.exp (-shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u
+          have h2 : ∏ l : R,
+            Real.exp (-shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u)
               p.2.1 p.2.2 (σ l)) ≤ ∏ l : R, Real.exp (B * ‖σ l‖ - κ * ‖σ l‖ ^ 2) :=
             Finset.prod_le_prod₀ (fun _ _ => (Real.exp_pos _).le) fun l _ =>
               Real.exp_le_exp.2 (neg_shcherbinaTirozziCavityHamiltonian_le κ h p.1 hrr
-                ht.1 ht.2 hu0 p.2.1 p.2.2 (σ l))
+                ht.1 ht.2 (fun _ => hu0) p.2.1 p.2.2 (σ l))
           refine (mul_le_mul h1 h2 (by positivity) (by positivity)).trans_eq ?_
           dsimp only [b_R]; rw [mul_assoc, Finset.prod_mul_distrib]
       · have hc : Continuous fun t : ℝ => Φ σ * Real.exp (∑ l : R,
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 (σ l)) := by
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2
+              (σ l)) := by
           have : Continuous fun t : ℝ => ∑ l : R,
-              -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 (σ l) := by
+              -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2
+                (σ l) := by
             fun_prop
           exact continuous_const.mul (Real.continuous_exp.comp this)
         exact hc.continuousWithinAt
@@ -1351,19 +1360,23 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
       measurable_const (fun _ => by simp)
     simp only [one_mul] at hc_den
     have hZ_pos : 0 < ∫ σ : R → ℝ^(N + 1), Real.exp (∑ l : R,
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t₀ p.1 u p.2.1 p.2.2 (σ l)) ∂μ_R := by
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t₀ p.1 (fun _ => u) p.2.1 p.2.2 (σ l))
+          ∂μ_R := by
       dsimp only [μ_R]
       rw [integral_pi_exp_sum (μ := (volume : Measure (ℝ^(N + 1))))
-        (E := fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t₀ p.1 u p.2.1 p.2.2 σ)]
+        (E := fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t₀ p.1 (fun _ => u) p.2.1 p.2.2 σ)]
       exact pow_pos (integral_exp_pos (integrable_exp_of_confining (μ := volume)
         hκ (measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t₀
           p).aestronglyMeasurable
         (cavity_exponent_le (κ := κ) (h := h) hrr hu0 ht₀.1 ht₀.2 p))) _
     have heq : (fun t => ∫ σ : R → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R => G t p)) =
         fun t => (∫ σ : R → ℝ^(N + 1), f σ * Real.exp (∑ l : R,
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 (σ l)) ∂μ_R) /
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 (σ l))
+              ∂μ_R) /
           ∫ σ : R → ℝ^(N + 1), Real.exp (∑ l : R,
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 (σ l)) ∂μ_R := by
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 (σ l))
+              ∂μ_R := by
       funext t; rw [pi_tilted_eq_tilted_pi, integral_tilted_eq_div]
     rw [heq]
     exact hc_num.div hc_den hZ_pos.ne'

@@ -103,10 +103,9 @@ theorem exists_forall_rotation_energy_sub_linear_le (hf : ∀ θ, ContDiff ℝ 3
           ∂(G.prod (Measure.pi fun _ => gaussianReal 0 1)) ≤ K ^ 2) := by
   obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_integral_exp_sum_rotation_sub_le hf hfc 2
   obtain ⟨C₂, hC₂, h₂⟩ := exists_forall_integral_sq_sum_rotation_sub_le hf hfc
-  obtain ⟨M, hM⟩ := Finite.exists_forall_forall_le (g := fun ϑ x => |f ϑ x|) fun ϑ =>
-    (hfc ϑ).exists_bound_of_continuous (hf ϑ).continuous
-  obtain ⟨D, hD⟩ := Finite.exists_forall_forall_le (g := fun ϑ x => |deriv (f ϑ) x|) fun ϑ =>
-    (hfc ϑ).deriv.exists_bound_of_continuous ((hf ϑ).continuous_deriv (by norm_num))
+  obtain ⟨M, hM⟩ := HasCompactSupport.exists_forall_norm_le hfc fun ϑ => (hf ϑ).continuous
+  obtain ⟨D, hD⟩ := HasCompactSupport.exists_forall_norm_le (fun ϑ => (hfc ϑ).deriv)
+    fun ϑ => (hf ϑ).continuous_deriv (by norm_num)
   set K := Real.exp ((C₁ * r + r + 4 * (r * D ^ 2)) / 2) with hK
   refine ⟨C₂, K, hC₂, (Real.exp_pos _).le, fun X ι _ _ _ _ G _ τ b z hz θ hθ w c hθr hwr hcr A B hA'
     hB' => ?_⟩
@@ -211,8 +210,7 @@ theorem exists_forall_ising_spin_rotation_le (hf : ∀ θ, ContDiff ℝ 3 (f θ)
               ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤
                 A * (Fintype.card R * (4 * (C * ε))) := by
   obtain ⟨C, K, hC, hK0, h₀⟩ := exists_forall_rotation_energy_sub_linear_le hf hfc r
-  obtain ⟨M, hM⟩ := Finite.exists_forall_forall_le (g := fun ϑ x => |f ϑ x|) fun ϑ =>
-    (hfc ϑ).exists_bound_of_continuous (hf ϑ).continuous
+  obtain ⟨M, hM⟩ := HasCompactSupport.exists_forall_norm_le hfc fun ϑ => (hf ϑ).continuous
   refine ⟨C + 2 * K, by positivity, fun S ι _ _ _ _ _ τ H b θ hθ w c hθr hwr hcr ε hε h => ?_⟩
   set γ := Measure.pi fun _ : ι => gaussianReal 0 1 with hγ
   set G := Measure.count.tilted fun x : S × ℤˣ => H x.1 with hG

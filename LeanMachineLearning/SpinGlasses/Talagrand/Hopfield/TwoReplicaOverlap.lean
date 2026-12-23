@@ -70,17 +70,10 @@ end ReplicaProj
 theorem abs_sum_filter_ne_mul_le {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
     (x y : EuclideanSpace ℝ κ) :
     |∑ j ∈ Finset.univ.filter (· ≠ k₀), x j * y j| ≤ ‖x‖ * ‖y‖ := by
-  have hx : √(∑ j ∈ Finset.univ.filter (· ≠ k₀), x j ^ 2) ≤ ‖x‖ :=
-    Real.sqrt_le_iff.2 ⟨norm_nonneg _, sum_filter_ne_sq_le_norm_sq k₀ x⟩
-  have hy : √(∑ j ∈ Finset.univ.filter (· ≠ k₀), y j ^ 2) ≤ ‖y‖ :=
-    Real.sqrt_le_iff.2 ⟨norm_nonneg _, sum_filter_ne_sq_le_norm_sq k₀ y⟩
-  have hcs := Real.sum_mul_le_sqrt_mul_sqrt (Finset.univ.filter (· ≠ k₀)) (fun j => x j)
-    (fun j => y j)
-  have hcs' := Real.sum_mul_le_sqrt_mul_sqrt (Finset.univ.filter (· ≠ k₀)) (fun j => -x j)
-    (fun j => y j)
-  simp only [neg_mul, Finset.sum_neg_distrib, neg_sq] at hcs'
-  have hprod := mul_le_mul hx hy (Real.sqrt_nonneg _) (norm_nonneg _)
-  exact abs_le.2 ⟨by linarith, by linarith⟩
+  refine abs_le_of_sq_le_sq ?_ (by positivity)
+  rw [mul_pow]
+  exact (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans (mul_le_mul (sum_filter_ne_sq_le_norm_sq k₀ x)
+    (sum_filter_ne_sq_le_norm_sq k₀ y) (Finset.sum_nonneg fun _ _ => sq_nonneg _) (sq_nonneg _))
 
 /-- The overlap `U_{1,2}(z) = ∑_{k ≠ k₀} z¹_k z²_k` is bounded by `‖z¹‖ ‖z²‖`, and its increments by
 `‖x¹‖ ‖x² - y²‖ + ‖x¹ - y¹‖ ‖y²‖`. -/

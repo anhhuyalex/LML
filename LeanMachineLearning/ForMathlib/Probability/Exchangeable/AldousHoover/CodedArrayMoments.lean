@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Moments of a coded separately exchangeable array
@@ -81,7 +82,7 @@ theorem integral_prod_columns {J : Type*} [Fintype J] (i : J ↪ T₂)
   · rw [norm_prod]
     exact Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun p _ => hC p _
   · refine integral_congr_ae (ae_of_all _ fun y => ?_)
-    have h := Measure.measurePreserving_comp_infinitePi ν₂ i.injective
+    have h := TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν₂) i.injective
     have h1 := h.hasLaw.integral_comp (f := fun x : J → γ₂ => ∏ j, g j (y.1, y.2, x j))
       (Finset.measurable_prod _ fun j _ => (hg j).comp (by fun_prop)).aestronglyMeasurable
     refine h1.trans ?_

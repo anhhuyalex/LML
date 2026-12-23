@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PairLaw
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SynchronizedTreeOverlap
@@ -144,14 +145,15 @@ theorem exchangeable_and_ae_posSemidef_of_tendsto_overlapArray {ζ : ℕ → ℝ
     (hν : Tendsto μ l (𝓝 ν)) :
     (∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
       (ν : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B l l' => B (e l) (e l')) = ν) ∧
-    ∀ᵐ B ∂(ν : Measure (ℕ → ℕ → ℝ × ℝ)), (Matrix.of fun l l' => (B l l').1).PosSemidef ∧
-      (Matrix.of fun l l' => (B l l').2).PosSemidef ∧
-      ∀ l, (B l l).1 ∈ ({1} : Set ℝ) ∧ (B l l).2 ∈ ({1} : Set ℝ) := by
+    (∀ᵐ B ∂(ν : Measure (ℕ → ℕ → ℝ × ℝ)), (Matrix.of fun l l' => (B l l').1).PosSemidef ∧
+      (Matrix.of fun l l' => (B l l').2).PosSemidef) ∧
+    ∀ᵐ B ∂(ν : Measure (ℕ → ℕ → ℝ × ℝ)), ∀ l, B l l = (1, 1) := by
   have h := exchangeable_array_of_tendsto (isCompact_setOf_posSemidef_pair_diag_mem
     (B₁ := fun _ => {1}) (B₂ := fun _ => {1}) (fun _ => isCompact_singleton)
     fun _ => isCompact_singleton) hν
     (hl ((hL.and (eventually_ne_atTop 0)).mono fun N ⟨hne, hN⟩ => ?_))
-  · exact ⟨fun e _ => h.2 e e.injective, h.1⟩
+  · exact ⟨fun e _ => h.2 e e.injective, h.1.mono fun B hB => ⟨hB.1, hB.2.1⟩,
+      h.1.mono fun B hB l => Prod.ext (hB.2.2 l).1 (hB.2.2 l).2⟩
   have : Nonempty (L N) := hne.to_subtype
   obtain ⟨-, hae, hex⟩ := overlapArray_ae_mem_and_exchangeable hN
     (measurable_enrichedGibbs_uncurry (hf N) (measurable_truncatedCascadeWeight (L N)) (x N).2.1
@@ -587,15 +589,10 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
         cascadeOverlapLaw[N, r, ρ N, ζ; f N, L N, b N;
           (x N).1, (x N).2.1, extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)]) →
       ∀ (l : Filter ℕ) [l.NeBot], l ≤ atTop → ∀ ν, Tendsto μ l (𝓝 ν) →
-        GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ × ℝ)) ∧
+        IsGhirlandaGuerraPairLaw 1 1 (ν : Measure (ℕ → ℕ → ℝ × ℝ)) ∧
         (volume.restrict (Set.Ioo (0 : ℝ) 1)).map
           (stepPath (r + 1) cascadePartition[r, ζ] fun i => (i : ℝ) / (r + 1 : ℝ)) =
-          (ν : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B => (B 0 1).2) ∧
-        (∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-          (ν : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B l l' => B (e l) (e l')) = ν) ∧
-        ∀ᵐ B ∂(ν : Measure (ℕ → ℕ → ℝ × ℝ)), (Matrix.of fun l l' => (B l l').1).PosSemidef ∧
-          (Matrix.of fun l l' => (B l l').2).PosSemidef ∧
-          ∀ l, (B l l).1 ∈ ({1} : Set ℝ) ∧ (B l l).2 ∈ ({1} : Set ℝ) := by
+          (ν : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B => (B 0 1).2) := by
   have hex : ∀ N, ∃ L₀ : Finset (Fin r → ℕ), (fun _ : Fin r => 0) ∈ L₀ ∧
       (N ≠ 0 → (∫ u_c, -Real.log (∑ β ∈ L₀, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1) ∧
         _ ∧ _) :=
@@ -620,10 +617,11 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
   have hne : ∀ᶠ N in atTop, (L N).Nonempty :=
     .of_forall fun N => ⟨_, (hL N).1⟩
   refine ⟨L, fun N => ⟨(hL N).1, fun hN => ((hL N).2 hN).1⟩, fun x hx hmin μ hμ l _ hl ν hν =>
-    ⟨?_, map_treeOverlap_eq_stepPath_of_tendsto hζ0
+    have ⟨hperm, hpsd, hdiag⟩ :=
+      exchangeable_and_ae_posSemidef_of_tendsto_overlapArray hf b enum hne x hμ hl hν
+    ⟨⟨?_, hperm, hpsd, hdiag⟩, map_treeOverlap_eq_stepPath_of_tendsto hζ0
       hζ1 hmono hf hne (fun N => (x N).1) (fun N => (x N).2.1) b
-      (fun N => extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)) hμ (fun k hk => ?_) hl hν,
-      exchangeable_and_ae_posSemidef_of_tendsto_overlapArray hf b enum hne x hμ hl hν⟩⟩
+      (fun N => extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)) hμ (fun k hk => ?_) hl hν⟩⟩
   swap
   · refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero_norm' ?_
       tendsto_one_div_add_atTop_nhds_zero_nat)
@@ -780,15 +778,10 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn_dyadic
         cascadeOverlapLaw[N, r, ρ N, ζ; f N, L N, b N;
           (x N).1, (x N).2.1, extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)]) →
       ∀ (l : Filter ℕ) [l.NeBot], l ≤ atTop → ∀ ν, Tendsto μ l (𝓝 ν) →
-        GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ × ℝ)) ∧
+        IsGhirlandaGuerraPairLaw 1 1 (ν : Measure (ℕ → ℕ → ℝ × ℝ)) ∧
         (volume.restrict (Set.Ioo (0 : ℝ) 1)).map
           (stepPath (r + 1) cascadePartition[r, ζ] fun i => (i : ℝ) / (r + 1 : ℝ)) =
-          (ν : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B => (B 0 1).2) ∧
-        (∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-          (ν : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B l l' => B (e l) (e l')) = ν) ∧
-        ∀ᵐ B ∂(ν : Measure (ℕ → ℕ → ℝ × ℝ)), (Matrix.of fun l l' => (B l l').1).PosSemidef ∧
-          (Matrix.of fun l l' => (B l l').2).PosSemidef ∧
-          ∀ l, (B l l).1 ∈ ({1} : Set ℝ) ∧ (B l l).2 ∈ ({1} : Set ℝ) := by
+          (ν : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B => (B 0 1).2) := by
   have hpen' : pen = fun _ p => (1 / 2 : ℝ) ^ Nat.pair p.1 p.2 := funext₂ hpen
   subst hpen'
   exact exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn hζ0 hζ1 hmono hf hC
@@ -833,28 +826,26 @@ theorem tendsto_rpow_perturbation_scaling {γ β : ℝ} (hγ : 0 < γ) (hγβ : 
 
 /-- **The tail identity behind (5.20) in a limit of Lemma 5.5.** Let `ν` have the properties that
 `exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn` gives: the joint Ghirlanda–Guerra
-identities, the step law (5.5) of `T 0 1`, exchangeability, and Gram structure with unit diagonal.
+identities with exchangeability and Gram structure with unit diagonal, and the step law (5.5) of
+`T 0 1`.
 Then the spin overlap `R 0 1` has a quantile path `p`, and for every `j ≤ r + 1`,
 `∫ R 0 1 · 1{T 0 1 ≥ (j + 1) / (r + 1)} dν = ∫_{ζ_{j-1}}^1 p` (with `ζ_{-1} = 0`, `ζ_r = 1`). -/
 theorem exists_isQuantilePath_integral_spin_mul_indicator_eq {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
-    {ν : Measure (ℕ → ℕ → ℝ × ℝ)} [IsProbabilityMeasure ν] (hgg : GhirlandaGuerra ν)
+    {ν : Measure (ℕ → ℕ → ℝ × ℝ)} [IsProbabilityMeasure ν]
+    (hν : IsGhirlandaGuerraPairLaw 1 1 ν)
     (hT : (volume.restrict (Set.Ioo (0 : ℝ) 1)).map
       (stepPath (r + 1) cascadePartition[r, ζ] fun i => (i : ℝ) / (r + 1 : ℝ)) =
-      ν.map fun B => (B 0 1).2)
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-      ν.map (fun B l l' => B (e l) (e l')) = ν)
-    (hpsd : ∀ᵐ B ∂ν, (Matrix.of fun l l' => (B l l').1).PosSemidef ∧
-      (Matrix.of fun l l' => (B l l').2).PosSemidef ∧
-      ∀ l, (B l l).1 ∈ ({1} : Set ℝ) ∧ (B l l).2 ∈ ({1} : Set ℝ)) :
+      ν.map fun B => (B 0 1).2) :
     ∃ p, IsQuantilePath (ν.map fun B l l' => (B l l').1) p ∧ ∀ j ≤ r + 1,
       ∫ B, (B 0 1).1 * (if ((j + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0) ∂ν =
         ∫ u in cascadePartition[r, ζ] j..1, p u := by
-  obtain ⟨p, hp⟩ := exists_isQuantilePath_map_fst hgg hexch
-    (hpsd.mono fun B h => ⟨h.1, fun l => (h.2.2 l).1⟩)
+  have : IsProbabilityMeasure (ν.map fun B l l' => (B l l').1) :=
+    (Measure.isProbabilityMeasure_map_iff (Measurable.aemeasurable (by fun_prop))).2 inferInstance
+  obtain ⟨p, hp⟩ := exists_isQuantilePath hν.map_fst
   have hc := isStepPath_cascade (q := 0) hζ0 hζ1 hmono monotoneOn_const rfl
   exact ⟨p, hp, fun j hj => integral_spin_mul_indicator_tree_ge_eq_tail_integral hc.weight_zero
-    hc.weight_last hc.strictMonoOn_weight hgg hexch (hpsd.mono fun B h => ⟨h.1, h.2.1⟩)
-    (hpsd.mono fun B h => ⟨(h.2.2 0).1.le, (h.2.2 0).2.le⟩) hp hT j hj⟩
+    hc.weight_last hc.strictMonoOn_weight hν.ghirlandaGuerra hν.map_perm hν.ae_posSemidef
+    (hν.ae_diag_eq.mono fun B h => by simp [h 0]) hp hT j hj⟩
 
 end SpinGlasses

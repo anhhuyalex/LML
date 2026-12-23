@@ -338,16 +338,18 @@ theorem exp_add_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : ℝ} (h
 
 /-- **Proposition 4.3.3 for the Hopfield model, (4.59), with explicit constant.** Let `‖e‖ = 1`,
 `⟪η i, e⟫ = 1`, `m = tanh (β m + h) > 0`, `h ≥ 0`, `β ≤ 2`, and put `d = dim E`,
-`a = 1 - β (1 - m²)`, `b* = log cosh (β m + h) - β m² / 2`. If `N d ≤ ∑ ‖η i‖²`,
-`∑ ‖η i‖⁴ ≤ N d²` (both equalities for sign rows) and `d ≤ N m⁴` (this is `α ≤ m⁴`), then
-`a ^ (-d / 2) exp (N b* - 9 d / 4) ≤ 2 ^ (-N) ∑ σ, w σ`. -/
+`b* = log cosh (β m + h) - β m² / 2`. Let `a ≥ 1 - β (1 - m²)` with
+`N (1 - a) d ≤ β (1 - m²) ∑ ‖η i‖²`. If `∑ ‖η i‖⁴ ≤ N d²` and `d ≤ N m⁴` (this is `α ≤ m⁴`), then
+`a ^ (-d / 2) exp (N b* - 9 d / 4) ≤ 2 ^ (-N) ∑ σ, w σ`. For sign rows `a = 1 - β (1 - m²)` is
+allowed; rows of smaller norm need a larger `a`. -/
 theorem rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : ℝ} (hβ : 0 < β)
     (hβ2 : β ≤ 2) (hN : 0 < Fintype.card ι) {h m : ℝ} (hh : 0 ≤ h) (hm : 0 < m) {e : E}
     (he : ‖e‖ = 1) (hηe : ∀ i, ⟪η i, e⟫ = 1) (hroot : Real.tanh (β * m + h) = m)
-    (hrow2 : Fintype.card ι * (finrank ℝ E : ℝ) ≤ ∑ i, ‖η i‖ ^ 2)
+    {a : ℝ} (ha : 1 - β * (1 - m ^ 2) ≤ a)
+    (hrow2 : Fintype.card ι * (1 - a) * (finrank ℝ E : ℝ) ≤ β * (1 - m ^ 2) * ∑ i, ‖η i‖ ^ 2)
     (hrow4 : ∑ i, ‖η i‖ ^ 4 ≤ Fintype.card ι * (finrank ℝ E : ℝ) ^ 2)
     (hα : (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4) :
-    (1 - β * (1 - m ^ 2)) ^ (-((finrank ℝ E : ℝ) / 2)) *
+    a ^ (-((finrank ℝ E : ℝ) / 2)) *
         Real.exp (Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) -
           9 / 4 * (finrank ℝ E : ℝ)) ≤
       ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
@@ -356,20 +358,15 @@ theorem rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : �
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set d : ℝ := (finrank ℝ E : ℝ) with hd
   have hd0 : 0 ≤ d := Nat.cast_nonneg _
-  set a : ℝ := 1 - β * (1 - m ^ 2) with ha
   have ha23 : 2 / 3 * m ^ 2 ≤ a :=
-    Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot
+    (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot).trans ha
   have ha0 : 0 < a := lt_of_lt_of_le (by positivity) ha23
-  have hm1 : m ^ 2 < 1 := by
-    rw [← hroot, ← sq_abs]
-    exact pow_lt_one₀ (abs_nonneg _) (Real.abs_tanh_lt_one _) two_ne_zero
   have hin : ∀ i, ⟪η i, m • e⟫ = m := fun i => by rw [inner_smul_right, hηe i, mul_one]
   have key := rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average η hβ hN (fun _ => h)
     (m • e) ha0 (by
       simp only [hin, hroot]
-      rw [← Finset.mul_sum, show 1 - a = β * (1 - m ^ 2) by rw [ha]; ring]
-      linarith [mul_nonneg (mul_nonneg (sq_nonneg β) (sub_nonneg.2 hm1.le))
-        (sub_nonneg.2 hrow2)])
+      rw [← Finset.mul_sum]
+      linarith [mul_le_mul_of_nonneg_left hrow2 hβ.le])
   rw [← inv_two_pow_mul_sum_exp_eq η hβ hN (fun _ => h)] at key
   simp only [hin, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at key
   have hn : ‖m • e‖ ^ 2 = m ^ 2 := by rw [norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs]
@@ -398,9 +395,9 @@ theorem rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : �
 end Root
 
 /-- **The partition lower bound (4.71) with a universal constant.** There is `L > 0` such that
-for all `β > 0`, `h ≥ 0`, positive roots `m = tanh (β m + h)` and rows as in
-`rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root` (with `d ≤ N m⁴`),
-`(L a) ^ (-d / 2) exp (N b*) ≤ 2 ^ (-N) ∑ σ, w σ`, where `a = 1 - β (1 - m²)`. For `β ≤ 2` this is
+for all `β > 0`, `h ≥ 0`, positive roots `m = tanh (β m + h)`, and rows and `a ≥ 1 - β (1 - m²)`
+as in `rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root` (with `d ≤ N m⁴`),
+`(L a) ^ (-d / 2) exp (N b*) ≤ 2 ^ (-N) ∑ σ, w σ`. For `β ≤ 2` this is
 (4.59); for `β ≥ 2` it follows from (4.70) since `a` is bounded below. -/
 theorem exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp :
     ∃ L : ℝ, 0 < L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι] [DecidableEq ι]
@@ -408,10 +405,11 @@ theorem exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp :
       [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 0 < β → 0 < Fintype.card ι →
       ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
       Real.tanh (β * m + h) = m →
-      Fintype.card ι * (finrank ℝ E : ℝ) ≤ ∑ i, ‖η i‖ ^ 2 →
+      ∀ {a : ℝ}, 1 - β * (1 - m ^ 2) ≤ a →
+      Fintype.card ι * (1 - a) * (finrank ℝ E : ℝ) ≤ β * (1 - m ^ 2) * ∑ i, ‖η i‖ ^ 2 →
       ∑ i, ‖η i‖ ^ 4 ≤ Fintype.card ι * (finrank ℝ E : ℝ) ^ 2 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 →
-      (L * (1 - β * (1 - m ^ 2))) ^ (-((finrank ℝ E : ℝ) / 2)) *
+      (L * a) ^ (-((finrank ℝ E : ℝ) / 2)) *
           Real.exp (Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2)) ≤
         ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
           ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
@@ -419,10 +417,9 @@ theorem exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp :
   obtain ⟨m₂, hm₂, -, hroot₂⟩ := Real.exists_pos_tanh_mul_add_eq_self (β := (2 : ℝ)) (h := (0 : ℝ))
     (Or.inr ⟨rfl, by norm_num⟩)
   refine ⟨max (Real.exp (9 / 2)) (3 / (2 * m₂ ^ 2)), by positivity, ?_⟩
-  intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα
-  set a : ℝ := 1 - β * (1 - m ^ 2) with ha
+  intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot a ha hrow2 hrow4 hα
   have ha23 : 2 / 3 * m ^ 2 ≤ a :=
-    Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot
+    (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot).trans ha
   have ha0 : 0 < a := lt_of_lt_of_le (by positivity) ha23
   set L : ℝ := max (Real.exp (9 / 2)) (3 / (2 * m₂ ^ 2)) with hL
   have hL0 : 0 < L := by positivity
@@ -430,7 +427,7 @@ theorem exists_const_rpow_mul_exp_le_inv_two_pow_mul_sum_exp :
   rcases le_total β 2 with hβ2 | hβ2
   · -- `β ≤ 2`: (4.59)
     refine le_trans ?_ (rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root η hβ hβ2 hN hh hm he hηe
-      hroot hrow2 hrow4 hα)
+      hroot ha hrow2 hrow4 hα)
     have hlogL : 9 / 2 ≤ Real.log L :=
       (Real.le_log_iff_exp_le hL0).2 (le_max_left _ _)
     have hLp : L ^ (-((finrank ℝ E : ℝ) / 2)) ≤ Real.exp (-(9 / 4 * (finrank ℝ E : ℝ))) := by

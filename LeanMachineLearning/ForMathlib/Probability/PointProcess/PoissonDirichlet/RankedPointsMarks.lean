@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.HomogeneousFunctional
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.GaussianMarks
@@ -31,6 +32,9 @@ hypothesis `h` of this file says this for the pair `(u, Y)`.
   which have the Poisson-Dirichlet distribution, and for Gaussian marks Eq. (2.26).
 * `ProbabilityTheory.identDistrib_tsum_ranked_mul_marks`: `∑ uₙ X(Yₙ)` has the law of
   `(E X(Y) ^ ζ) ^ (1 / ζ) ∑ uₙ`, with the consequences for the moments and the logarithm.
+* `ProbabilityTheory.identDistrib_tsum_ranked_pair_of_rescaled`,
+  `ProbabilityTheory.identDistrib_tsum_ranked_of_rescaled`: if `X(t, ·)` has the law of `c(t) V`,
+  then `∑ uₙ X(tₙ, sₙ)` has the law of `(E c ^ ζ) ^ (1 / ζ) ∑ uₙ V(sₙ)`.
 * `ProbabilityTheory.HasLaw.rankedZetaPoissonLaw_rpow`: the powers `uₙ ^ e` are the ranked points of
   the process with parameter `ζ / e`.
 -/
@@ -407,6 +411,54 @@ theorem identDistrib_tsum_ranked_pair {Ω' T' : Type*} [MeasurableSpace Ω'] [Me
     rw [lintegral_exp_neg_tsum_ranked_pair hζ0 hζ1 h hX hZ (n true) (n false),
       lintegral_exp_neg_tsum_ranked_pair hζ0 hζ1 h' hX' hZ' (n true) (n false), heq]
   exact hpi.comp hofPi
+
+/-- **Ranked points with rescaled marks, for pairs.** Let the marks be independent pairs `(t, s)`.
+Suppose that for almost every `t` the pair `X (t, ·)` has the law of `(c t * V.1, c t ^ 2 * V.2)`,
+and let `C ^ ζ = E (c t) ^ ζ`. Then the sums of `X`, weighted by the points and by their squares,
+have the joint law of the same sums for `V`, multiplied by `C` and by `C ^ 2`. -/
+theorem identDistrib_tsum_ranked_pair_of_rescaled {κ : Measure S} [IsProbabilityMeasure κ]
+    {Y : Ω → ℕ → T × S} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ.prod κ)) P)
+    {X : T × S → ℝ≥0∞ × ℝ≥0∞} (hX : Measurable X) {V : S → ℝ≥0∞ × ℝ≥0∞} (hV : Measurable V)
+    {c : T → ℝ≥0∞} (hc : AEMeasurable c τ) {C : ℝ≥0∞} (hC : C ^ ζ = ∫⁻ t, c t ^ ζ ∂τ)
+    (hXV : ∀ᵐ t ∂τ, IdentDistrib (fun s => X (t, s))
+      (fun s => (c t * (V s).1, c t ^ 2 * (V s).2)) κ κ) :
+    IdentDistrib
+      (fun ω => (∑' n, u ω n * (X (Y ω n)).1, ∑' n, u ω n ^ 2 * (X (Y ω n)).2))
+      (fun ω => (C * ∑' n, u ω n * (V (Y ω n).2).1, C ^ 2 * ∑' n, u ω n ^ 2 * (V (Y ω n).2).2))
+      P P := by
+  have hψ (a b : ℝ≥0∞) : Measurable fun p : ℝ≥0∞ × ℝ≥0∞ =>
+      ∫⁻ x, (1 - EReal.exp (-((a * (x * p.1) + b * (x ^ 2 * p.2) : ℝ≥0∞) : EReal)))
+        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal := by
+    have : Measurable fun q : (ℝ≥0∞ × ℝ≥0∞) × ℝ≥0∞ =>
+        1 - EReal.exp (-((a * (q.2 * q.1.1) + b * (q.2 ^ 2 * q.1.2) : ℝ≥0∞) : EReal)) :=
+      measurable_const.sub (EReal.measurable_exp_neg_coe_comp (by fun_prop))
+    exact this.lintegral_prod_right'
+  have hpair := identDistrib_tsum_ranked_pair hζ0 hζ1 h h hX.fst hX.snd
+    (X' := fun p => C * (V p.2).1) (Z' := fun p => C ^ 2 * (V p.2).2) (by fun_prop) (by fun_prop)
+    fun a b => lintegral_comp_eq_of_homogeneous (hψ a b) (δ := fun c p => (c * p.1, c ^ 2 * p.2))
+      (fun c p => lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure hζ0 a b c p.1 p.2)
+      hX hV hc hC hXV
+  convert hpair using 3 <;>
+    exact ENNReal.tsum_mul_left.symm.trans (tsum_congr fun n => mul_left_comm _ _ _)
+
+/-- **Ranked points with rescaled marks.** Let the marks be independent pairs `(t, s)`. If for
+almost every `t` the variable `X (t, ·)` has the law of `c t * V`, and if `C ^ ζ = E (c t) ^ ζ`,
+then `∑ n, u n * X (t n, s n)` has the law of `C * ∑ n, u n * V (s n)`. -/
+theorem identDistrib_tsum_ranked_of_rescaled {κ : Measure S} [IsProbabilityMeasure κ]
+    {Y : Ω → ℕ → T × S} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ.prod κ)) P)
+    {X : T × S → ℝ≥0∞} (hX : Measurable X) {V : S → ℝ≥0∞} (hV : Measurable V)
+    {c : T → ℝ≥0∞} (hc : AEMeasurable c τ) {C : ℝ≥0∞} (hC : C ^ ζ = ∫⁻ t, c t ^ ζ ∂τ)
+    (hXV : ∀ᵐ t ∂τ, IdentDistrib (fun s => X (t, s)) (fun s => c t * V s) κ κ) :
+    IdentDistrib (fun ω => ∑' n, u ω n * X (Y ω n)) (fun ω => C * ∑' n, u ω n * V (Y ω n).2)
+      P P :=
+  (identDistrib_tsum_ranked_pair_of_rescaled hζ0 hζ1 h (X := fun p => (X p, 0))
+    (V := fun s => (V s, 0)) (by fun_prop) (by fun_prop) hc hC (hXV.mono fun t ht => by
+      simpa only [mul_zero, Function.comp_def] using
+        ht.comp (u := fun x : ℝ≥0∞ => (x, (0 : ℝ≥0∞))) (by fun_prop))).comp measurable_fst
 
 /-! ### The normalized points with marks -/
 

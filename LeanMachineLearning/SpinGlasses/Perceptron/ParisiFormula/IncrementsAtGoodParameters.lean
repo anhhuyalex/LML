@@ -171,8 +171,7 @@ theorem exists_forall_neg_le_familyIncrement (hf : ∀ θ, ContDiff ℝ 3 (f θ)
     ∃ C, ∀ (N M : ℕ), N ≠ 0 → (M : ℝ) / N ≤ r → ∀ (τ : Fin M → Θ) (s s' : ℝ), 0 ≤ s → 0 ≤ s' →
       |s' ^ 2 - s ^ 2| ≤ 1 → s ^ 2 / (N + 1) ≤ 1 → ∀ y : ℕ → ℝ, (∀ q, |y q| ≤ 2) →
         -C ≤ familyIncrement[N, M, ν, f, τ, α, s, s', y] := by
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   obtain ⟨C, hC⟩ := exists_forall_neg_le_family_spin_increment hf hfc hr
   refine ⟨C + Real.log 2 + α * B, fun N M hN hMN τ s s' hs hs' h1 h2 y hy => ?_⟩
   have h3 := mul_le_mul_of_nonneg_left
@@ -208,8 +207,7 @@ private theorem exists_tendsto_familyIncrement_of_forall {ι : Type*} {U : Ultra
       Tendsto (fun i => familyIncrement[N i, M i, ν, f, τ i, α, s i, s' i, y i]) U
         (𝓝 (S + α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν)) := by
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   have hd (θ : Θ) := measurable_deriv (f θ)
   have hd' (θ : Θ) := measurable_deriv (deriv (f θ))
   have hG (i : ι) := measurable_count_tilted _
@@ -367,8 +365,7 @@ theorem eventually_le_integral_min_familyIncrement [DecidableEq Θ] {ι : Type*}
   · exact eventually_bot
   have hfm (θ : Θ) := (hf θ).continuous.measurable
   have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   obtain ⟨C, hC⟩ := exists_forall_neg_le_familyIncrement (ν := ν) hf hfc
     (add_nonneg hα0 zero_le_one) hα0
   refine eventually_sub_le_integral_of_forall_seq (m := min (-C) c)

@@ -219,19 +219,16 @@ theorem exists_measureReal_hardPartition_lt_exp_le_of_le_freeEnergy
   obtain ⟨δ, hδ, htyp⟩ := htyp η hη
   refine ⟨δ, hδ, fun D => ?_⟩
   obtain ⟨N₀, hN₀⟩ := htyp D
-  set K₁ : ℝ := max 6 (min (t ^ 2 / 8) c')⁻¹ with hK₁
-  refine ⟨max K₁ (max (Real.exp 1) (max N₀ (1 + 16 / t ^ 2))), by positivity,
-    fun N M κ h τ u F hκ hκ' hh hM hτ hu hum hu0 hgrow hud hD hpen hCF hF => ?_⟩
-  rcases le_or_gt (N : ℝ) (max N₀ (1 + 16 / t ^ 2)) with hN | hN
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
-      ((le_max_left _ _).trans (le_max_right _ _))
-      (hN.trans ((le_max_right _ _).trans (le_max_right _ _))))
+  obtain ⟨K, hK, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt (max N₀ (1 + 16 / t ^ 2))
+    (by positivity : 0 < max 6 (min (t ^ 2 / 8) c')⁻¹)
+  refine ⟨K, hK, fun N M κ h τ u F hκ hκ' hh hM hτ hu hum hu0 hgrow hud hD hpen hCF hF =>
+    hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_⟩
   obtain ⟨hN0, htN⟩ := pos_and_le_sq_mul_of_lt ht ((le_max_right _ _).trans_lt hN)
   obtain ⟨A, hA, hAP, hAl⟩ := hN₀ N M κ h τ u F
     (by exact_mod_cast ((le_max_left _ _).trans_lt hN).le) hκ hκ' hh hM hτ hu hum hu0 hgrow hud hD
     hpen hCF hF
   have hexp := add_exp_le_mul_exp_neg_div (n := N) N.cast_nonneg (a := t ^ 2 / 8) (by positivity)
-    hc' (le_max_left K₁ (max (Real.exp 1) (max N₀ (1 + 16 / t ^ 2))))
+    hc' le_rfl
   rw [show t ^ 2 / 8 * N = t ^ 2 * N / 8 by ring] at hexp
   refine (measureReal_mono (s₂ := _ ∪ _) fun d hd => ?_).trans ((measureReal_union_le _ _).trans
     ((add_le_add (measureReal_not_exists_near_le hA hAP ht.le htN)
@@ -318,13 +315,10 @@ theorem exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le
     exists_penalty_hardFunctional_sub_le_freeEnergy (κ₁ := κ₁) (h₀ := h₀) hκ₀ hα₀ hτ (half_pos hε)
       hδ
   obtain ⟨K, hK, hhard⟩ := hhard D
-  refine ⟨max K (max (Real.exp 1) N₀), by positivity,
-    fun N M κ h q₀ ρ₀ hκ hκ' hh hM hq₀ hqρ hcq hcρ τ' hτ' P hP => ?_⟩
+  obtain ⟨K', hK', hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt N₀ hK
+  refine ⟨K', hK', fun N M κ h q₀ ρ₀ hκ hκ' hh hM hq₀ hqρ hcq hcρ τ' hτ' P hP => ?_⟩
   have hprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  rcases le_or_gt (N : ℝ) N₀ with hN | hN
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
-      ((le_max_left _ _).trans (le_max_right _ _))
-      (hN.trans ((le_max_right _ _).trans (le_max_right _ _))))
+  refine hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_
   have hN0 : (0 : ℝ) < N := N₀.cast_nonneg.trans_lt hN
   have hT : ∑ k, max (τ' k) 0 ^ 4 ≤ max α₀ 0 * τ ^ 4 * N := by
     refine (Finset.sum_le_card_nsmul _ _ (τ ^ 4) fun k _ =>
@@ -339,8 +333,7 @@ theorem exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le
     (by linarith only [hlow])
     (hsoft N M κ h q₀ ρ₀ (by exact_mod_cast hN) hκ hκ' hh hM hq₀ hqρ hcq hcρ)
   rw [hP]
-  refine le_trans (le_of_eq ?_) (h1.trans
-    (Real.mul_exp_neg_div_le_mul_exp_neg_div hK (le_max_left _ _) N.cast_nonneg))
+  refine le_trans (le_of_eq ?_) h1
   congr! 5
   ring
 

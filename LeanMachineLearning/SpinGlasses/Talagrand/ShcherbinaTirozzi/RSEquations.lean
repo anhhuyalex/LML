@@ -124,10 +124,10 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le_of_rsParameters (
       let F : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ := fun p =>
         ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K)
           ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ)
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ)
       Integrable F P ∧ ∫ p, F p ∂P ≤ K := by
-  obtain ⟨K, hK0, hK⟩ := exists_integral_exp_sq_shcherbinaTirozziCavity_last_le κ₀ h₀ D
-    (10 * D ^ 2) hκ₀
+  obtain ⟨K, hK0, -, hK⟩ :=
+    exists_integral_exp_sq_shcherbinaTirozziCavity_last_le κ₀ h₀ D (10 * D ^ 2) hκ₀
   refine ⟨K, hK0, fun N M κ h t q ρ u D₂ hκ hh ht0 ht1 hM huc hu0 hu1 hu2 hD hD₂ => ?_⟩
   intro c Z V W r rBar P F
   have hα : (0 : ℝ) ≤ M / (N + 1) := by positivity
@@ -138,9 +138,9 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le_of_rsParameters (
       0 ≤ r ∧ r ≤ M / (N + 1) * D ^ 2 ∧ rBar ≤ r ∧ -(M / (N + 1) * (D₂ + D ^ 2)) ≤ rBar :=
     shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD hD₂ hα q c
   have hr : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
-  have h := hK N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rwa [hr])
-    (by rw [hr]; exact hrD.trans (mul_le_mul_of_nonneg_right hα10 (sq_nonneg D))) hM huc hu0
-    hu1 hD
+  have h := hK N M κ h t rBar r.toNNReal (fun _ => u) hκ hh ht0 ht1 (by rwa [hr])
+    (by rw [hr]; exact hrD.trans (mul_le_mul_of_nonneg_right hα10 (sq_nonneg D))) (by omega)
+    (fun _ => huc) (fun _ => hu0) (fun _ => hu1) fun _ => hD
   simp only [hr] at h
   exact h
 
@@ -172,7 +172,7 @@ theorem shcherbinaTirozzi_overlaps_sub_decoupled {N M : ℕ} {κ h D D₂ : ℝ}
     let a : ℝ := 2 * κ + r - rBar
     let G₀ : ℝ → (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) :=
       fun y d => volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 y u d.1 d.2 σ
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar 0 y (fun _ => u) d.1 d.2 σ
     0 < a ∧
       ρ - (a⁻¹ + (r + h ^ 2) / a ^ 2) =
         (∫ d, ∫ σ, σ (Fin.last N) ^ 2 ∂(G d) ∂P) -
@@ -206,12 +206,12 @@ theorem shcherbinaTirozzi_overlaps_sub_decoupled {N M : ℕ} {κ h D D₂ : ℝ}
         (fun _ => hum) (fun _ => hu0) (fun _ => hgrow)).2
     simpa only [mul_one, pow_one] using h1
   obtain ⟨hρ, hq⟩ := integral_shcherbinaTirozzi_overlaps_eq_last_spin (M := M) (N := N)
-    (h := h) hκ hum hu0 G (fun _ => rfl) P rfl hint
+    (h := h) hκ (fun _ => hum) (fun _ => hu0) G (fun _ => rfl) P rfl hint
   have ha' : 0 < 2 * κ + (r.toNNReal : ℝ) - rBar := by rwa [hr]
   have h0sq := integral_integral_shcherbinaTirozziCavityGibbs_zero_sq_last (M := M) (N := N)
-    (h := h) (rBar := rBar) (r := r.toNNReal) hκ ha' hum hu0 P rfl
+    (h := h) (rBar := rBar) (r := r.toNNReal) hκ ha' (fun _ => hum) (fun _ => hu0) P rfl
   have h0 := integral_integral_sq_shcherbinaTirozziCavityGibbs_zero_last (M := M) (N := N)
-    (h := h) (rBar := rBar) (r := r.toNNReal) hκ ha' hum hu0 P rfl
+    (h := h) (rBar := rBar) (r := r.toNNReal) hκ ha' (fun _ => hum) (fun _ => hu0) P rfl
   simp only [hr] at h0sq h0
   refine ⟨ha, ?_, ?_⟩
   · rw [show ρ = _ from hρ]

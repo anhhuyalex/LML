@@ -91,6 +91,16 @@ theorem integral_exp_mem_Icc_of_ae_abs_le_mul_measureReal [IsFiniteMeasure μ]
         (hbound.mono fun a ha => Real.exp_le_exp.mpr ((le_abs_self _).trans ha))
       _ = _ := by simp [mul_comm]
 
+/-- An energy with `|f| ≤ C` almost everywhere on a finite measure space has a Boltzmann factor of
+at most `exp (2 C) / μ univ` times the partition function. -/
+theorem exp_le_exp_div_mul_integral_exp [IsFiniteMeasure μ] [NeZero μ]
+    (hf : AEMeasurable f μ) (hbound : ∀ᵐ a ∂μ, |f a| ≤ C) :
+    Real.exp C ≤ Real.exp (2 * C) / μ.real univ * ∫ a, Real.exp (f a) ∂μ := by
+  rw [div_mul_eq_mul_div, le_div_iff₀ measureReal_univ_pos, two_mul, Real.exp_add, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos C).le
+  rw [← div_le_iff₀' (Real.exp_pos C), div_eq_inv_mul, ← Real.exp_neg]
+  exact (integral_exp_mem_Icc_of_ae_abs_le_mul_measureReal hf hbound).1
+
 /-- The log-partition function of a bounded energy differs from the log of the mass by at
 most the energy bound. -/
 theorem abs_log_integral_exp_sub_log_measureReal_le [IsFiniteMeasure μ] [NeZero μ]

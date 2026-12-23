@@ -177,10 +177,8 @@ theorem exists_perturbation_isQuantilePath_limit_of_isMinOn {r : ℕ} {ζ : ℕ 
     fun N p => by simp only [b]; split_ifs <;> positivity, fun _ _ => by positivity,
     tendsto_inv_mul_one_add_two_mul_tsum_sq (fun N => (hb N).2) ha2, fun N => (hL N).1,
     fun N => (hL N).2, fun x hx hmin μ hμ l _ hl Γ hΓ => ?_⟩
-  obtain ⟨hgg, hT, hexch, hpsd⟩ := hGG x hx hmin μ hμ l hl Γ hΓ
-  exact ⟨isGhirlandaGuerraOverlapLaw_map_fst hgg hexch
-      (hpsd.mono fun B h => ⟨h.1, fun l => (h.2.2 l).1⟩),
-    exists_isQuantilePath_integral_spin_mul_indicator_eq hζ0 hζ1 hmono hgg hT hexch hpsd⟩
+  obtain ⟨hgg, hT⟩ := hGG x hx hmin μ hμ l hl Γ hΓ
+  exact ⟨hgg.map_fst, exists_isQuantilePath_integral_spin_mul_indicator_eq hζ0 hζ1 hmono hgg hT⟩
 
 section MinimizerLimits
 

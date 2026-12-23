@@ -78,6 +78,51 @@ private theorem le_exp_of_le_exp_mul_sq_half {M : ℝ → ℝ} {D C lam : ℝ}
   apply ge_of_tendsto hlim
   filter_upwards [(tendsto_atTop.mp hgrow) (|lam| * C)] with n hn using hfinite n _ le_rfl hn
 
+/-- For a centered variable with `|X| ≤ C` the exponential moment is at most `exp (t² C²)`. This is
+Hoeffding's lemma with a worse constant. -/
+private theorem integral_exp_mul_le_exp_sq_mul_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) (hmean : ∫ x, X x ∂μ = 0) {C : ℝ}
+    (hC : ∀ᵐ x ∂μ, |X x| ≤ C) (t : ℝ) :
+    ∫ x, Real.exp (t * X x) ∂μ ≤ Real.exp (t ^ 2 * C ^ 2) := by
+  refine ((hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero hX
+    (hC.mono fun x hx => abs_le.1 hx) hmean).mgf_le t).trans (Real.exp_le_exp.2 ?_)
+  have h : ((((‖C - -C‖₊ / 2) ^ 2 : NNReal) : ℝ)) = C ^ 2 := by
+    push_cast
+    rw [Real.norm_eq_abs, div_pow, sq_abs]
+    ring
+  rw [h]
+  linarith only [mul_nonneg (sq_nonneg t) (sq_nonneg C)]
+
+/-- **One step of Herbst's iteration.** A bound for the variance of `exp (t X / 2)` bounds the
+exponential moment at `t` by the square of the one at `t / 2`. -/
+theorem integral_exp_mul_le_inv_mul_sq_of_variance_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) {V t : ℝ}
+    (hi : Integrable (fun x => Real.exp (t * X x)) μ) (ht : t ^ 2 * V / 4 < 1)
+    (hV : Var[fun x => Real.exp (t / 2 * X x); μ] ≤
+      V * (t / 2) ^ 2 * ∫ x, Real.exp (t * X x) ∂μ) :
+    ∫ x, Real.exp (t * X x) ∂μ ≤
+      (1 - t ^ 2 * V / 4)⁻¹ * (∫ x, Real.exp (t / 2 * X x) ∂μ) ^ 2 := by
+  have hsq (x : Ω) : Real.exp (t / 2 * X x) ^ 2 = Real.exp (t * X x) := by
+    rw [← Real.exp_natCast_mul]
+    push_cast
+    ring_nf
+  have hL : MemLp (fun x => Real.exp (t / 2 * X x)) 2 μ := by
+    refine (memLp_two_iff_integrable_sq (hX.const_mul _).exp.aestronglyMeasurable).2 ?_
+    simpa only [hsq] using hi
+  rw [variance_eq_sub hL] at hV
+  simp only [Pi.pow_apply, hsq] at hV
+  rw [← div_eq_inv_mul, le_div_iff₀ (sub_pos.2 ht)]
+  linarith only [hV]
+
+/-- For `0 ≤ x ≤ q < 1` one has `1 / (1 - x) ≤ exp (x / (1 - q))`. -/
+theorem _root_.Real.inv_one_sub_le_exp_div {x q : ℝ} (hx : 0 ≤ x) (hxq : x ≤ q) (hq : q < 1) :
+    (1 - x)⁻¹ ≤ Real.exp (x / (1 - q)) := by
+  have hx1 : 0 < 1 - x := sub_pos.2 (hxq.trans_lt hq)
+  have h : (1 - x)⁻¹ = x / (1 - x) + 1 := by field_simp; ring
+  rw [h]
+  exact (Real.add_one_le_exp _).trans (Real.exp_le_exp.2
+    (div_le_div_of_nonneg_left hx (sub_pos.2 hq) (sub_le_sub_left hxq 1)))
+
 private theorem integral_exp_mul_le_of_variance_exp_mul_le_of_integral_eq_zero
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
     (hX : AEMeasurable X μ) (hmean : ∫ x, X x ∂μ = 0) {C V lam : ℝ}
@@ -90,68 +135,25 @@ private theorem integral_exp_mul_le_of_variance_exp_mul_le_of_integral_eq_zero
   set D := V / (4 * (1 - q)) with hDdef
   have hq : q < 1 := by dsimp [q]; linarith
   have hD : 0 ≤ D := div_nonneg hV₀ (by linarith)
-  have hm (t : ℝ) : AEMeasurable (fun x => t * X x) μ := hX.const_mul t
-  have habs (t : ℝ) : ∀ᵐ x ∂μ, |t * X x| ≤ |t| * C :=
-    hC.mono fun x hx => by rw [abs_mul]; gcongr
   have hExp (t : ℝ) : Integrable (fun x => Real.exp (t * X x)) μ :=
-    integrable_exp_of_ae_le (hm t) ((habs t).mono fun _ hx => (le_abs_self _).trans hx)
-  have hSmall (t : ℝ) (ht : |t| * C ≤ 1) : M t ≤ Real.exp (t ^ 2 * C ^ 2) := by
-    have hXi := Integrable.of_bound hX.aestronglyMeasurable C hC
-    have hlin : Integrable (fun x => 1 + t * X x) μ := (integrable_const 1).add (hXi.const_mul t)
-    have hquad : Integrable (fun x => 1 + t * X x + t ^ 2 * C ^ 2) μ :=
-      hlin.add (integrable_const _)
-    calc
-      M t ≤ ∫ x, (1 + t * X x + t ^ 2 * C ^ 2) ∂μ := by
-        apply integral_mono_ae (hExp t) hquad
-        filter_upwards [habs t] with x hx
-        have h := Real.exp_le_one_add_add_of_abs_le_one (hx.trans ht)
-        have hs := sq_le_sq' (neg_le_of_abs_le hx) (le_of_abs_le hx)
-        simp only [mul_pow, sq_abs] at hs h
-        linarith [sq_nonneg (t * X x)]
-      _ = 1 + t ^ 2 * C ^ 2 := by
-        rw [integral_add hlin (integrable_const _),
-          integral_add (integrable_const _) (hXi.const_mul t), integral_const_mul, hmean]
-        simp
-      _ ≤ _ := by simpa only [add_comm] using Real.add_one_le_exp (t ^ 2 * C ^ 2)
+    integrable_exp_of_ae_le (hX.const_mul t) (C := |t| * C) (hC.mono fun x hx =>
+      (le_abs_self _).trans (by rw [abs_mul]; gcongr))
   have hHalf (t : ℝ) (ht : |t| ≤ |lam|) : M t ≤ Real.exp (t ^ 2 * D) * M (t / 2) ^ 2 := by
     have hq' : t ^ 2 * V / 4 ≤ q := by
       dsimp [q]
       have hs := sq_le_sq.mpr ht
       gcongr
-    have htpos : 0 < 1 - t ^ 2 * V / 4 := by linarith
-    have hi : MemLp (fun x => Real.exp (t / 2 * X x)) 2 μ := by
-      refine (memLp_two_iff_integrable_sq (hm (t / 2)).exp.aestronglyMeasurable).2 ?_
-      convert hExp t using 1
-      ext x
-      rw [← Real.exp_natCast_mul]
-      push_cast
-      ring_nf
-    have hh := hV (t / 2) (by nlinarith only [htpos])
-    rw [variance_eq_sub hi] at hh
-    simp only [Pi.pow_apply, ← Real.exp_natCast_mul, Nat.cast_ofNat] at hh
-    have hEq (x : Ω) : 2 * (t / 2 * X x) = t * X x := by ring
-    rw [show 2 * (t / 2) = t by ring] at hh
-    simp_rw [hEq] at hh
-    have haux : M t ≤ (1 - t ^ 2 * V / 4)⁻¹ * M (t / 2) ^ 2 := by
-      rw [← div_eq_inv_mul, le_div_iff₀ htpos]
-      dsimp only [M]
-      nlinarith only [hh]
-    refine haux.trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
-    have hl := Real.one_sub_inv_le_log_of_pos htpos
-    have hh' : (1 - t ^ 2 * V / 4)⁻¹ ≤ Real.exp (t ^ 2 * D) := by
-      rw [← Real.exp_log (inv_pos.mpr htpos), Real.exp_le_exp, Real.log_inv]
-      calc
-        _ ≤ (1 - t ^ 2 * V / 4)⁻¹ - 1 := by linarith
-        _ = (t ^ 2 * V / 4) / (1 - t ^ 2 * V / 4) := by
-          apply (eq_div_iff htpos.ne').mpr
-          rw [sub_mul, inv_mul_cancel₀ htpos.ne', one_mul]
-          ring
-        _ ≤ (t ^ 2 * V / 4) / (1 - q) :=
-          div_le_div_of_nonneg_left (by positivity) (by linarith) (by linarith)
-        _ = _ := by rw [show D = V / 4 / (1 - q) by rw [hDdef, div_div]]; ring
-    exact hh'
+    refine (integral_exp_mul_le_inv_mul_sq_of_variance_le hX (hExp t) (hq'.trans_lt hq) ?_).trans
+      (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
+    · simpa only [mul_div_cancel₀ t (two_ne_zero' ℝ)] using
+        hV (t / 2) (by linarith only [hq', hq])
+    · refine (Real.inv_one_sub_le_exp_div (by positivity) hq' hq).trans_eq (congrArg Real.exp ?_)
+      rw [hDdef]
+      simp only [← div_div]
+      ring
   have h := le_exp_of_le_exp_mul_sq_half hD
-    (fun _ => integral_nonneg fun _ => (Real.exp_pos _).le) hSmall hHalf
+    (fun _ => integral_nonneg fun _ => (Real.exp_pos _).le)
+    (fun t _ => integral_exp_mul_le_exp_sq_mul_sq hX hmean hC t) hHalf
   have hEq : lam ^ 2 * (2 * D) = lam ^ 2 * V / (2 - lam ^ 2 * V / 2) := by
     have hh : 2 - lam ^ 2 * V / 2 = 2 * (1 - q) := by dsimp [q]; ring
     rw [hh]
@@ -206,6 +208,51 @@ private theorem nonneg_of_variance_exp_truncation_le
   have h := (variance_nonneg _ μ).trans (hV 0 1 ht)
   exact hn.not_ge (by simpa [max_eq_left (min_le_left (0 : ℝ) _)] using h)
 
+/-- **Centered exponential moments bound the product of the moments at opposite parameters.** The
+centering `m` cancels in the product. -/
+theorem lintegral_exp_mul_prod_lintegral_exp_neg_le_of_integral_exp_mul_sub_le {Ω : Type*}
+    [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {t m B : ℝ}
+    (hi : ∀ s, Integrable (fun x => Real.exp (s * X x)) μ)
+    (h₁ : ∫ x, Real.exp (t * (X x - m)) ∂μ ≤ B)
+    (h₂ : ∫ x, Real.exp (-t * (X x - m)) ∂μ ≤ B) :
+    (∫⁻ x, ENNReal.ofReal (Real.exp (t * X x)) ∂μ) *
+      (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * X x))) ∂μ) ≤ ENNReal.ofReal B ^ 2 := by
+  have hpos (s : ℝ) (Y : Ω → ℝ) : 0 ≤ ∫ x, Real.exp (s * Y x) ∂μ :=
+    integral_nonneg fun _ => (Real.exp_pos _).le
+  have he (s : ℝ) (x : Ω) :
+      Real.exp (s * X x) = Real.exp (s * m) * Real.exp (s * (X x - m)) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have hB : 0 ≤ B := (hpos t fun x => X x - m).trans h₁
+  simp_rw [← neg_mul, ← ofReal_integral_eq_lintegral_ofReal (hi _)
+    (ae_of_all _ fun _ => (Real.exp_pos _).le)]
+  rw [← ENNReal.ofReal_mul (hpos t X), ← ENNReal.ofReal_pow hB]
+  apply ENNReal.ofReal_le_ofReal
+  simp_rw [he, integral_const_mul]
+  rw [mul_mul_mul_comm, ← Real.exp_add, show t * m + -t * m = 0 by ring, Real.exp_zero, one_mul,
+    pow_two]
+  exact mul_le_mul h₁ h₂ (hpos _ fun x => X x - m) hB
+
+/-- **Fatou's lemma for exponential moments.** Bounds for the exponential moments pass to an almost
+everywhere limit. -/
+theorem integral_exp_le_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {X : Ω → ℝ} {Y : ι → Ω → ℝ} {B : ℝ}
+    (hX : Integrable (fun x => Real.exp (X x)) μ)
+    (hY : ∀ n, Integrable (fun x => Real.exp (Y n x)) μ)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => Y n x) l (𝓝 (X x)))
+    (hB : ∀ n, ∫ x, Real.exp (Y n x) ∂μ ≤ B) : ∫ x, Real.exp (X x) ∂μ ≤ B := by
+  have h0 (Z : Ω → ℝ) : 0 ≤ᵐ[μ] fun x => Real.exp (Z x) := ae_of_all _ fun _ => (Real.exp_pos _).le
+  obtain ⟨n⟩ := l.nonempty_of_neBot
+  have hB0 : 0 ≤ B := (integral_nonneg fun _ => (Real.exp_pos _).le).trans (hB n)
+  rw [← ENNReal.ofReal_le_ofReal_iff hB0, ofReal_integral_eq_lintegral_ofReal hX (h0 X)]
+  refine lintegral_le_of_tendsto_of_lintegral_le (l := l)
+    (fun n => (hY n).aemeasurable.ennreal_ofReal) ?_ fun n => ?_
+  · exact hlim.mono fun x hx =>
+      ENNReal.tendsto_ofReal (Real.continuous_exp.continuousAt.tendsto.comp hx)
+  · rw [← ofReal_integral_eq_lintegral_ofReal (hY n) (h0 _)]
+    exact ENNReal.ofReal_le_ofReal (hB n)
+
 /-- **Herbst iteration from an exponential variance bound** (Talagrand, Vol. I, Section 3.4).
 A variance bound with coefficient `V * c ^ 2` for the exponentials of the two-sided integer
 truncations of `X` implies integrability and a centered exponential moment bound whenever
@@ -226,24 +273,10 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
   have hV₀ : 0 ≤ V := nonneg_of_variance_exp_truncation_le hV
   have hTm (n : ℕ) : AEMeasurable (T n) μ := aemeasurable_const.max (aemeasurable_const.min hX)
   have hTn (n : ℕ) (x : Ω) : |T n x| ≤ n := abs_max_neg_min_left_le n.cast_nonneg _
-  have hTx (n : ℕ) (x : Ω) : |T n x| ≤ |X x| := by
-    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-    apply abs_le.mpr
-    constructor
-    · by_cases h : X x ≤ n
-      · change -|X x| ≤ max (-(n : ℝ)) (min n (X x))
-        rw [min_eq_right h]
-        exact (neg_abs_le _).trans (le_max_right _ _)
-      · exact (neg_nonpos.mpr (abs_nonneg _)).trans <|
-          le_max_of_le_right (by simpa only [min_eq_left (le_of_not_ge h)] using hn)
-    · exact max_le ((neg_nonpos.mpr hn).trans (abs_nonneg _))
-        ((min_le_right _ _).trans (le_abs_self _))
-  have hTlim (x : Ω) : Tendsto (fun n => T n x) atTop (𝓝 (X x)) := by
-    apply tendsto_const_nhds.congr'
-    filter_upwards [eventually_ge_atTop (⌈|X x|⌉₊)] with n hn
-    have hh : |X x| ≤ (n : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hn)
-    dsimp [T]
-    rw [min_eq_right ((le_abs_self _).trans hh), max_eq_right (neg_le_of_abs_le hh)]
+  have hTx (n : ℕ) (x : Ω) : |T n x| ≤ |X x| := abs_max_neg_min_left_le_abs n.cast_nonneg _
+  have hTlim (x : Ω) : Tendsto (fun n => T n x) atTop (𝓝 (X x)) :=
+    tendsto_nhds_of_eventually_eq
+      (tendsto_natCast_atTop_atTop.eventually (eventually_max_neg_min_left_eq_self (X x)))
   have hcenter (n : ℕ) (t : ℝ) (ht : t ^ 2 * V < 4) :
       (∫ x, Real.exp (t * (T n x - m (T n))) ∂μ) ≤ B t :=
     integral_exp_mul_sub_integral_le_of_variance_exp_mul_le_of_ae_bounded
@@ -256,28 +289,9 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
       ((abs_sub _ _).trans (add_le_add (hTn n x) le_rfl)) (abs_nonneg _)
   -- The uncentered moments at opposite parameters form a product in which the means cancel.
   have hraw (t : ℝ) (ht : t ^ 2 * V < 4) : Integrable (fun x => Real.exp (t * X x)) μ := by
-    have hbound (n : ℕ) :
-        (∫⁻ x, ENNReal.ofReal (Real.exp (t * T n x)) ∂μ) *
-          (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * T n x))) ∂μ) ≤ ENNReal.ofReal (B t) ^ 2 := by
-      have he (s : ℝ) (x : Ω) :
-          Real.exp (s * T n x) = Real.exp (s * m (T n)) * Real.exp (s * (T n x - m (T n))) := by
-        rw [← Real.exp_add]
-        congr 1
-        ring
-      have hn : (-t) ^ 2 * V < 4 := by simpa only [neg_sq] using ht
-      have hi (u : ℝ) : Integrable (fun x => Real.exp (u * T n x)) μ := by
-        simpa only [sub_zero] using hTexp n u 0
-      simp_rw [← neg_mul, ← ofReal_integral_eq_lintegral_ofReal (hi t)
-        (ae_of_all _ fun _ => (Real.exp_pos _).le),
-        ← ofReal_integral_eq_lintegral_ofReal (hi (-t)) (ae_of_all _ fun _ => (Real.exp_pos _).le)]
-      have ht₀ : 0 ≤ ∫ x, Real.exp (t * T n x) ∂μ := integral_nonneg fun _ => (Real.exp_pos _).le
-      rw [← ENNReal.ofReal_mul ht₀, ← ENNReal.ofReal_pow (Real.exp_pos _).le]
-      apply ENNReal.ofReal_le_ofReal
-      simp_rw [he, integral_const_mul]
-      rw [mul_mul_mul_comm, ← Real.exp_add, show t * m (T n) + -t * m (T n) = 0 by ring,
-        Real.exp_zero, one_mul, pow_two]
-      exact mul_le_mul (hcenter n t ht) (by simpa [B] using hcenter n (-t) hn)
-        (integral_nonneg fun _ => (Real.exp_pos _).le) (Real.exp_pos _).le
+    have hbound (n : ℕ) := lintegral_exp_mul_prod_lintegral_exp_neg_le_of_integral_exp_mul_sub_le
+      (X := T n) (fun s => by simpa only [sub_zero] using hTexp n s 0) (hcenter n t ht)
+      (by simpa only [B, neg_sq] using hcenter n (-t) (by simpa only [neg_sq] using ht))
     have htend := lintegral_exp_mul_prod_lintegral_exp_neg_le_of_tendsto
       hTm (ae_of_all _ hTlim) hbound
     exact (integrable_exp_mul_of_lintegral_exp_mul_prod_ne_top hX
@@ -300,21 +314,8 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
     rw [← Real.exp_add]
     congr 1
     ring
-  refine ⟨hXint, hcent_int, ?_⟩
-  have hfatou : (∫⁻ x, ENNReal.ofReal (Real.exp (lam * (X x - m X))) ∂μ) ≤
-      ENNReal.ofReal (B lam) := by
-    refine lintegral_le_of_tendsto_of_lintegral_le (l := atTop)
-      (fun n => (hTexp n lam (m (T n))).aemeasurable.ennreal_ofReal) ?_ ?_
-    · refine ae_of_all _ fun x => ?_
-      exact ENNReal.tendsto_ofReal
-        (Real.continuous_exp.continuousAt.tendsto.comp (((hTlim x).sub hmlim).const_mul lam))
-    · intro n
-      rw [← ofReal_integral_eq_lintegral_ofReal (hTexp n _ _)
-        (ae_of_all _ fun _ => (Real.exp_pos _).le)]
-      exact ENNReal.ofReal_le_ofReal (hcenter n lam hlam)
-  rw [← ofReal_integral_eq_lintegral_ofReal hcent_int (ae_of_all _ fun _ => (Real.exp_pos _).le)]
-    at hfatou
-  exact (ENNReal.ofReal_le_ofReal_iff (Real.exp_pos _).le).mp hfatou
+  exact ⟨hXint, hcent_int, integral_exp_le_of_ae_tendsto hcent_int (fun n => hTexp n lam (m (T n)))
+    (ae_of_all _ fun x => ((hTlim x).sub hmlim).const_mul lam) fun n => hcenter n lam hlam⟩
 
 /-- On any probability space, Herbst's truncation hypothesis gives a subexponential
 moment bound for the centered variable. -/

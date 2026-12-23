@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.Tactic.Linarith
 
 /-!
@@ -18,6 +19,8 @@ public import Mathlib.Tactic.Linarith
 * `abs_dotProduct_le_of_self_le`: if two vectors have squared Euclidean length at most `B`, their
   dot product lies in `[-B, B]`. This is the polarization form of Cauchy–Schwarz that needs no
   square roots.
+* `abs_dotProduct_le_mul_div_add_of_self_le`: the Cauchy–Schwarz inequality combined with
+  `2 √w ≤ w / s + s`, over an ordered field and again without square roots.
 * `Real.abs_dotProduct_le_sqrt_mul_sqrt`: the Cauchy–Schwarz inequality for real vectors.
 * `Real.abs_dotProduct_le_sqrt_mul_of_dotProduct_self_le`,
   `Real.abs_apply_le_sqrt_of_dotProduct_self_le`: a linear form and a coordinate of a vector of
@@ -54,6 +57,22 @@ most `B`. -/
 theorem abs_dotProduct_le_of_self_le {B : R} (x y : ι → R) (hx : x ⬝ᵥ x ≤ B)
     (hy : y ⬝ᵥ y ≤ B) : |x ⬝ᵥ y| ≤ B := by
   linarith [two_mul_abs_dotProduct_le x y]
+
+/-- For `x` of squared length at most `d ^ 2` and `s > 0`, the dot product `x ⬝ᵥ y` is at most
+`d (y ⬝ᵥ y / s + s) / 2` in absolute value. -/
+theorem abs_dotProduct_le_mul_div_add_of_self_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {x : ι → K} {d s : K} (hd : 0 ≤ d) (hs : 0 < s) (hx : x ⬝ᵥ x ≤ d ^ 2)
+    (y : ι → K) : |x ⬝ᵥ y| ≤ d * (y ⬝ᵥ y / s + s) / 2 := by
+  rcases hd.eq_or_lt with rfl | hd
+  · have h0 : x = 0 := dotProduct_self_eq_zero.1 (le_antisymm (by simpa using hx)
+      (Finset.sum_nonneg fun i _ => mul_self_nonneg _))
+    simp [h0]
+  · have h := two_mul_abs_dotProduct_le (s • x) (d • y)
+    simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul, abs_mul, abs_of_pos hs,
+      abs_of_pos hd] at h
+    rw [div_add' _ _ _ hs.ne', ← mul_div_assoc, div_div, le_div_iff₀ (by positivity)]
+    refine le_of_mul_le_mul_left ?_ hd
+    linarith [mul_le_mul_of_nonneg_left hx (mul_self_nonneg s)]
 
 /-! ### Real vectors -/
 

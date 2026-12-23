@@ -25,6 +25,8 @@ Section 4.5 and Exercise 4.1.3.
   when the quadratic tilt is dominated by `-a / 2 * ‖z‖²`.
 * `SpinGlasses.concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le`: adding a contractive quadratic
   tilt and a linear tilt preserves strong concavity with half margin (`(4.128)`).
+* `SpinGlasses.concaveOn_sum_log_cosh_map`: strong concavity passes to the images of the rows under
+  a linear contraction.
 * `SpinGlasses.exists_const_not_concaveOn_closedBall_sqrt_le`: restricting Theorem 4.2.2 from the
   radius `m / (L (1 + log β))` in `(4.35)` to `m / (L √β)` in `(4.125)`.
 * `SpinGlasses.exists_const_measureReal_not_maurey_closedBall_sqrt_le`: the Section 4.5 `(4.129)`
@@ -139,6 +141,27 @@ theorem concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le {ι E F : Type*} [Fintyp
   have h2 := h1.add hlin
   convert h2 using 2 with z
   simp only [Pi.add_apply]
+  ring
+
+/-- **Strong concavity for the images of the rows under a contraction.** Let `A` be a linear
+contraction whose adjoint maps the convex set `C'` into `C`. If the exponent for the rows `η i` plus
+`κ ‖z‖²` is concave on `C`, with `κ ≤ a / 2`, then the exponent for the rows `A (η i)` plus
+`κ ‖z‖²` is concave on `C'`. -/
+theorem concaveOn_sum_log_cosh_map {ι E F : Type*} [Fintype ι] [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    [CompleteSpace F] {A : E →L[ℝ] F} (hA : ‖A‖ ≤ 1) {C : Set E} {C' : Set F}
+    (hC' : Convex ℝ C') (hmaps : MapsTo A.adjoint C' C) (η : ι → E) (h : ι → ℝ) {β a κ : ℝ}
+    (hκ : κ ≤ a / 2) (hconc : ConcaveOn ℝ C fun z : E =>
+      ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2) :
+    ConcaveOn ℝ C' fun z : F =>
+      ∑ i, Real.log (Real.cosh (β * ⟪A (η i), z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2 := by
+  have h1 := ConcaveOn.comp_linear_contractive_sub_mul_norm_sq
+    (g := fun z => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i))) (t := a / 2 - κ)
+    (by convert hconc using 2 with z; ring) (sub_nonneg.2 hκ) A.adjoint.toLinearMap
+    (fun z => (A.adjoint.le_of_opNorm_le (by rwa [LinearIsometryEquiv.norm_map]) z).trans_eq
+      (one_mul _)) hC' hmaps
+  convert h1 using 2 with z
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.adjoint_inner_right]
   ring
 
 /-- **Section 4.5 / (4.129) moment bound from tilted strong concavity on a convex set `C`.**

@@ -23,6 +23,8 @@ linear prefactors.
 * `Real.mul_exp_neg_div_add_mul_exp_neg_div_le`: a sum of two such bounds is such a bound.
 * `Real.sum_mul_exp_neg_div_le`: a finite sum of such bounds is such a bound.
 * `Real.one_le_mul_exp_neg_div`: `1 ≤ K exp (-x / K)` for `e ≤ K` and `x ≤ K`.
+* `Real.exists_forall_le_mul_exp_neg_div_of_lt`: a bound for probabilities that holds for `x > x₀`
+  holds for all `x ≥ 0`, with a larger constant.
 * `Real.exists_add_le_mul_exp_neg_div`: the sum of two functions with such bounds has one.
 * `Real.exists_add_mul_mul_exp_neg_le`: a linear prefactor is absorbed,
   `(A + B N) exp (-(θ N)) ≤ K exp (-(N / K))` for `A, B ≥ 0` and `θ > 0`.
@@ -72,6 +74,17 @@ theorem sum_mul_exp_neg_div_le {ι : Type*} {s : Finset ι} {K : ι → ℝ} {x 
     (Finset.single_le_sum (fun j hj => (hK j hj).le) hi)
 
 /-! ### Bounds with some constant -/
+
+/-- **Small sizes can be ignored.** A bound `p ≤ K₀ exp (-x / K₀)` for numbers `p ≤ 1` and sizes
+`x > x₀` gives a bound for all `x ≥ 0`, with a constant `K` that depends only on `K₀` and `x₀`. -/
+theorem exists_forall_le_mul_exp_neg_div_of_lt (x₀ : ℝ) {K₀ : ℝ} (hK₀ : 0 < K₀) :
+    ∃ K, 0 < K ∧ ∀ x p : ℝ, 0 ≤ x → p ≤ 1 → (x₀ < x → p ≤ K₀ * exp (-x / K₀)) →
+      p ≤ K * exp (-x / K) := by
+  refine ⟨max K₀ (max (exp 1) x₀), lt_max_of_lt_left hK₀, fun x p hx hp h => ?_⟩
+  rcases le_or_gt x x₀ with hx₀ | hx₀
+  · exact hp.trans (one_le_mul_exp_neg_div ((le_max_left _ _).trans (le_max_right _ _))
+      (hx₀.trans ((le_max_right _ _).trans (le_max_right _ _))))
+  · exact (h hx₀).trans (mul_exp_neg_div_le_mul_exp_neg_div hK₀ (le_max_left _ _) hx)
 
 /-- **Two exponential rates combine:** if `f N ≤ K₁ exp (-(N / K₁))` and
 `g N ≤ K₂ exp (-(N / K₂))` for `N ≥ 0`, then `f N + g N ≤ K exp (-(N / K))` with `K = K₁ + K₂`. -/

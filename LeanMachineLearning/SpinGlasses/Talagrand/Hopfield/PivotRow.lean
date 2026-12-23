@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignExpMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
@@ -21,6 +22,8 @@ is convenient for arguments that integrate over one row at a time.
 
 * `SpinGlasses.pivotRow`: the vector with entry one at `k₀` and the signs `e k` elsewhere.
 * `SpinGlasses.integral_exp_inner_pivotRow_le`: `𝔼 exp ⟪pivotRow k₀ e, u⟫ ≤ exp (‖u‖ + ‖u‖² / 2)`.
+* `SpinGlasses.integral_exp_inner_map_pivotRow_le`: the same for the image of the row under a linear
+  contraction.
 * `SpinGlasses.integral_comp_pivot_rows_eq`: the mean of a function of the rows is an integral over
   independent uniform sign vectors.
 * `SpinGlasses.measureReal_pivot_rows_mem_eq`: the same for the probability of an event.
@@ -63,6 +66,19 @@ theorem integral_exp_inner_pivotRow_le [Fintype κ] (k₀ : κ) (u : EuclideanSp
         rw [Finset.sum_singleton, EuclideanSpace.real_norm_sq_eq, Finset.sum_div]
         gcongr
         exact (Real.norm_eq_abs _).symm.trans_le (PiLp.norm_apply_le u k₀)
+
+/-- The bound of `integral_exp_inner_pivotRow_le` holds for the image of the row under any linear
+contraction. -/
+theorem integral_exp_inner_map_pivotRow_le [Fintype κ] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [CompleteSpace F] (k₀ : κ) {A : EuclideanSpace ℝ κ →L[ℝ] F}
+    (hA : ‖A‖ ≤ 1) (u : F) :
+    ∫ e, Real.exp ⟪A (pivotRow k₀ e), u⟫ ∂Measure.pi
+        (fun _ : κ => uniformOn (Set.univ : Set ℤˣ)) ≤ Real.exp (‖u‖ + ‖u‖ ^ 2 / 2) := by
+  have h : ‖A.adjoint u‖ ≤ ‖u‖ :=
+    (A.adjoint.le_of_opNorm_le (by rwa [LinearIsometryEquiv.norm_map]) u).trans_eq (one_mul _)
+  simp only [← ContinuousLinearMap.adjoint_inner_right]
+  refine (integral_exp_inner_pivotRow_le k₀ _).trans ?_
+  gcongr
 
 omit [DecidableEq κ] in
 /-- **A model of the pattern matrix.** On the space of sign arrays with the uniform law, replace the

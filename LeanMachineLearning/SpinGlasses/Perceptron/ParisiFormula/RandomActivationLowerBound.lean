@@ -203,8 +203,7 @@ theorem eventually_le_integral_min_typedIncrement {ι : Type*} {l : Filter ι}
   · exact eventually_bot
   have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   obtain ⟨C, hC⟩ := exists_forall_neg_le_familyIncrement (ν := ν) hf hfc
     (add_nonneg hα0 zero_le_one) hα0
   have hint (i : ι) (hi : N i ≠ 0) :=

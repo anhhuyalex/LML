@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.RotationExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DiagonalQuadraticForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 import Mathlib.Algebra.Order.Chebyshev
 
@@ -25,10 +26,15 @@ depend on `τ`, on `b`, on the sign or on the number of coordinates. One functio
 family with one member.
 
 * `HasCompactSupport.exists_forall_abs_deriv_deriv_sub_mul_deriv_le`: `f'' - x f'` is bounded.
+* `exists_forall_abs_le_of_contDiff_two`: common bounds of `f`, `f'` and `f'' - x f'` for a finite
+  family.
+* `abs_integral_sub_le_of_abs_sub_quadratic_le`: the mean of a function that is close to a
+  quadratic polynomial.
 * `exists_forall_abs_integral_comp_rotation_sub_le`: the mean of one summand is `O(θ ^ 2)`.
 * `exists_forall_integral_exp_sum_rotation_sub_le`: the exponential moments of `A` are at most
   `exp (C * card ι * θ ^ 2)`. They stay bounded when `card ι` is of order `θ⁻²`.
 * `sq_sum_rotation_sub_le`: the pointwise bound for the error of the second-order expansion.
+* `integral_sq_sum_rotation_sub_le`: the mean of this bound, for any functions with the expansion.
 * `exists_forall_integral_sq_sum_rotation_sub_le`: `A` is close in mean square to the linear form
   `z * w * ∑ a, f' (b a) * t a` plus the constant `c / 2`, when `w` is close to `θ` and `c` is close
   to `θ ^ 2 * ∑ a, (f'' (b a) - b a * f' (b a))`.
@@ -37,7 +43,7 @@ family with one member.
 @[expose] public section
 
 open MeasureTheory Set
-open scoped Matrix
+open scoped ENNReal Matrix
 
 /-- For a function of class `C ^ 2` with compact support, `f'' - x f'` is bounded. This is the
 generator of the Ornstein–Uhlenbeck semigroup applied to `f`. -/
@@ -50,6 +56,37 @@ theorem HasCompactSupport.exists_forall_abs_deriv_deriv_sub_mul_deriv_le {f : �
 
 namespace ProbabilityTheory
 
+/-- Common bounds for a finite family of twice continuously differentiable functions with compact
+support, for their derivatives, and for the functions `f'' - x f'`. -/
+theorem exists_forall_abs_le_of_contDiff_two {Θ : Type*} [Finite Θ] {f : Θ → ℝ → ℝ}
+    (hf : ∀ θ, ContDiff ℝ 2 (f θ)) (hfc : ∀ θ, HasCompactSupport (f θ)) :
+    ∃ B D₁ D₂ : ℝ, (∀ θ x, |f θ x| ≤ B) ∧
+      (∀ θ x, |deriv (f θ) x| ≤ D₁) ∧ 0 ≤ D₂ ∧
+        ∀ θ x, |deriv (deriv (f θ)) x - x * deriv (f θ) x| ≤ D₂ := by
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
+  obtain ⟨D₁, hD₁⟩ := HasCompactSupport.exists_forall_norm_le (fun θ => (hfc θ).deriv)
+    fun θ => (hf θ).continuous_deriv (by norm_num)
+  obtain ⟨D₂, hD₂0, hD₂⟩ := Finite.exists_ge_forall_forall_le (c := (0 : ℝ))
+    (g := fun θ x => |deriv (deriv (f θ)) x - x * deriv (f θ) x|) fun θ =>
+      (hfc θ).exists_forall_abs_deriv_deriv_sub_mul_deriv_le (hf θ)
+  exact ⟨B, D₁, D₂, hB, hD₁, hD₂0, hD₂⟩
+
+/-- If a function is close to a quadratic polynomial, then its mean is close to the mean of the
+polynomial. -/
+theorem abs_integral_sub_le_of_abs_sub_quadratic_le {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : MemLp (fun w : ℝ => w) 2 μ) {g ε : ℝ → ℝ} (hg : Integrable g μ) (hε : Integrable ε μ)
+    (a b c : ℝ) (h : ∀ w, |g w - (a * w + b * w ^ 2 + c)| ≤ ε w) :
+    |∫ w, g w ∂μ - (a * ∫ w, w ∂μ + b * ∫ w, w ^ 2 ∂μ + c)| ≤ ∫ w, ε w ∂μ := by
+  have h1 : Integrable (fun w : ℝ => a * w) μ := (hμ.integrable one_le_two).const_mul a
+  have h2 : Integrable (fun w : ℝ => b * w ^ 2) μ := hμ.integrable_sq.const_mul b
+  have h12 : Integrable (fun w : ℝ => a * w + b * w ^ 2) μ := h1.add h2
+  have h3 : ∫ w, (a * w + b * w ^ 2 + c) ∂μ = a * ∫ w, w ∂μ + b * ∫ w, w ^ 2 ∂μ + c := by
+    rw [integral_add h12 (integrable_const c), integral_add h1 h2, integral_const_mul,
+      integral_const_mul, integral_const, probReal_univ, one_smul]
+  rw [← h3]
+  exact norm_integral_sub_integral_le_of_norm_sub_le hg (h12.add (integrable_const c)) hε
+    (ae_of_all _ h)
+
 variable {f : ℝ → ℝ}
 
 /-- **The mean increment under a small rotation** is of second order, uniformly in the point and in
@@ -61,62 +98,31 @@ theorem exists_forall_abs_integral_comp_rotation_sub_le (hf : ContDiff ℝ 3 f)
   obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
   obtain ⟨D, hD⟩ := hfc.exists_forall_abs_deriv_deriv_sub_mul_deriv_le (hf.of_le (by norm_num))
   simp only [Real.norm_eq_abs] at hB
-  have h1 : Integrable (fun w : ℝ => w) (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal 1).integrable (by norm_num)
-  have h2 : Integrable (fun w : ℝ => w ^ 2) (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal 2).integrable_sq
-  have h3 := integrable_abs_pow_three_gaussianReal_and_le.1
-  refine ⟨D / 2 + C * ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1, ?_, fun θ hθ s z hz => ?_⟩
-  · have := (abs_nonneg _).trans (hD 0)
-    have : 0 ≤ ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1 := integral_nonneg fun w => by positivity
-    positivity
-  have habs (w : ℝ) : |z * w| = |w| := by
-    rw [abs_mul, show |z| = 1 by
-      rw [← sq_eq_sq₀ (abs_nonneg z) zero_le_one, sq_abs, hz, one_pow], one_mul]
-  have hi1 : Integrable (fun w => f (Real.cos θ * s + Real.sin θ * (z * w)) - f s)
+  have hM : Integrable (fun w : ℝ => 1 + |w| ^ 3) (gaussianReal 0 1) :=
+    (integrable_const 1).add integrable_abs_pow_three_gaussianReal_and_le.1
+  have hE : 0 ≤ ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1 := integral_nonneg fun w => by positivity
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  refine ⟨D / 2 + C * ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1, by positivity, fun θ hθ s z hz => ?_⟩
+  have hi : Integrable (fun w => f (Real.cos θ * s + Real.sin θ * (z * w)) - f s)
       (gaussianReal 0 1) :=
     .of_bound (by have := hf.continuous; fun_prop) (B + B) (ae_of_all _ fun w =>
       (norm_sub_le _ _).trans (add_le_add (hB _) (hB _)))
-  have hA : Integrable (fun w => θ * (z * w * deriv f s)) (gaussianReal 0 1) :=
-    ((h1.const_mul z).mul_const _).const_mul θ
-  have hB' : Integrable (fun w => (z * w) ^ 2 * deriv (deriv f) s - s * deriv f s)
-      (gaussianReal 0 1) := by
-    simp only [mul_pow]
-    exact ((h2.const_mul _).mul_const _).sub (integrable_const _)
-  have hi2 : Integrable (fun w => θ * (z * w * deriv f s) +
-      θ ^ 2 / 2 * ((z * w) ^ 2 * deriv (deriv f) s - s * deriv f s)) (gaussianReal 0 1) :=
-    hA.add (hB'.const_mul (θ ^ 2 / 2))
-  have hval : ∫ w, (θ * (z * w * deriv f s) +
-      θ ^ 2 / 2 * ((z * w) ^ 2 * deriv (deriv f) s - s * deriv f s)) ∂gaussianReal 0 1 =
-      θ ^ 2 / 2 * (deriv (deriv f) s - s * deriv f s) := by
-    rw [integral_add hA (hB'.const_mul _), integral_const_mul, integral_mul_const,
-      integral_const_mul, integral_id_gaussianReal, integral_const_mul]
-    simp only [mul_pow, hz, one_mul]
-    rw [integral_sub (h2.mul_const _) (integrable_const _), integral_mul_const,
-      integral_sq_gaussianReal_zero_one]
-    simp
-  have hr : |∫ w, (f (Real.cos θ * s + Real.sin θ * (z * w)) - f s) ∂gaussianReal 0 1 -
-      θ ^ 2 / 2 * (deriv (deriv f) s - s * deriv f s)| ≤
-      C * θ ^ 3 * ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1 := by
-    rw [← hval, ← integral_sub hi1 hi2, ← integral_const_mul]
-    refine (abs_integral_le_integral_abs).trans (integral_mono (hi1.sub hi2).abs (by fun_prop)
-      fun w => ?_)
-    have := h θ hθ s (z * w)
-    rw [habs] at this
-    convert this using 2
-    ring
-  have h4 : |θ ^ 2 / 2 * (deriv (deriv f) s - s * deriv f s)| ≤ θ ^ 2 * (D / 2) := by
-    rw [abs_mul, abs_of_nonneg (by positivity)]
-    have := hD s
-    nlinarith [sq_nonneg θ]
-  have h5 : C * θ ^ 3 * ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1 ≤
-      C * θ ^ 2 * ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1 := by
-    have : 0 ≤ ∫ w, (1 + |w| ^ 3) ∂gaussianReal 0 1 := integral_nonneg fun w => by positivity
-    gcongr ?_ * _
-    gcongr C * ?_
-    exact pow_le_pow_of_le_one hθ.1 hθ.2 (by norm_num)
-  have h6 := abs_le.1 hr
-  have h7 := abs_le.1 h4
+  have h1 := abs_integral_sub_le_of_abs_sub_quadratic_le (memLp_id_gaussianReal 2) hi
+    (hM.const_mul (C * θ ^ 3)) (θ * (z * deriv f s)) (θ ^ 2 / 2 * deriv (deriv f) s)
+    (-(θ ^ 2 / 2 * (s * deriv f s))) fun w => by
+      have := h θ hθ s (z * w)
+      rw [abs_mul, (sq_eq_sq₀ (abs_nonneg z) zero_le_one).1 (by rw [sq_abs, hz, one_pow]),
+        one_mul] at this
+      convert this using 2
+      linear_combination θ ^ 2 / 2 * deriv (deriv f) s * w ^ 2 * hz
+  rw [integral_const_mul, integral_id_gaussianReal, integral_sq_gaussianReal_zero_one] at h1
+  have h2 := mul_le_mul_of_nonneg_left (hD s) (show 0 ≤ θ ^ 2 / 2 by positivity)
+  rw [← abs_of_nonneg (show 0 ≤ θ ^ 2 / 2 by positivity), ← abs_mul,
+    abs_of_nonneg (show 0 ≤ θ ^ 2 / 2 by positivity)] at h2
+  have h3 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+    (pow_le_pow_of_le_one hθ.1 hθ.2 (show 2 ≤ 3 by norm_num)) hC) hE
+  have h4 := abs_le.1 h1
+  have h5 := abs_le.1 h2
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
 variable {Θ : Type*} [Finite Θ] {f : Θ → ℝ → ℝ}
@@ -131,8 +137,7 @@ theorem exists_forall_integral_exp_sum_rotation_sub_le (hf : ∀ θ, ContDiff �
       ∫ t : ι → ℝ, Real.exp (c * ∑ a, (f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a)
         (b a)))
         ∂(Measure.pi fun _ => gaussianReal 0 1) ≤ Real.exp (C * Fintype.card ι * θ ^ 2) := by
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   obtain ⟨C, hC, h⟩ := Finite.exists_ge_forall_of_monotone (c := (0 : ℝ)) (Q := fun ϑ C =>
       ∀ θ ∈ Icc (0 : ℝ) 1, ∀ s z : ℝ, z ^ 2 = 1 → |∫ w, (Real.exp (c * f ϑ (Real.cos θ * s +
         Real.sin θ * (z * w))) - 1 - (Real.exp (c * f ϑ s) - 1)) ∂gaussianReal 0 1| ≤ C * θ ^ 2)
@@ -239,6 +244,68 @@ theorem sq_sum_rotation_sub_le {ι : Type*} [Fintype ι] {f f₁ f₂ : ι → �
   nlinarith [sq_nonneg (x₁ - x₂), sq_nonneg (x₁ - x₃), sq_nonneg (x₁ - K / 2),
     sq_nonneg (x₂ - x₃), sq_nonneg (x₂ - K / 2), sq_nonneg (x₃ - K / 2)]
 
+/-- The total increment under a rotation has moments of all orders if the functions are continuous
+and have a common bound. -/
+theorem memLp_sum_rotation_sub {ι : Type*} [Fintype ι] {μ : Measure (ι → ℝ)} [IsFiniteMeasure μ]
+    {f : ι → ℝ → ℝ} (hf : ∀ a, Continuous (f a)) {B : ℝ} (hB : ∀ a x, |f a x| ≤ B) (θ z : ℝ)
+    (b : ι → ℝ) (p : ℝ≥0∞) :
+    MemLp (fun t : ι → ℝ => ∑ a, (f a (Real.cos θ * b a + Real.sin θ * (z * t a)) - f a (b a)))
+      p μ := by
+  have hc : Continuous fun t : ι → ℝ =>
+      ∑ a, (f a (Real.cos θ * b a + Real.sin θ * (z * t a)) - f a (b a)) := by fun_prop
+  exact .of_bound hc.aestronglyMeasurable (∑ _ : ι, (B + B)) (ae_of_all _ fun t =>
+    (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ =>
+      (norm_sub_le _ _).trans (add_le_add (hB _ _) (hB _ _))))
+
+/-- **The mean square of the error of the second-order expansion** for standard Gaussian
+coordinates. This is the mean of `sq_sum_rotation_sub_le`. -/
+theorem integral_sq_sum_rotation_sub_le {ι : Type*} [Fintype ι] {f f₁ f₂ : ι → ℝ → ℝ} {C θ : ℝ}
+    (h : ∀ a s x, |f a (Real.cos θ * s + Real.sin θ * x) - f a s - θ * (x * f₁ a s) -
+      θ ^ 2 / 2 * (x ^ 2 * f₂ a s - s * f₁ a s)| ≤ C * θ ^ 3 * (1 + |x| ^ 3))
+    (b : ι → ℝ) {z : ℝ} (w c : ℝ) (hz : z ^ 2 = 1)
+    (hmem : MemLp (fun t : ι → ℝ => ∑ a, (f a (Real.cos θ * b a + Real.sin θ * (z * t a)) -
+      f a (b a)) - (z * (w * ((fun a => f₁ a (b a)) ⬝ᵥ t)) + c / 2)) 2
+        (Measure.pi fun _ => gaussianReal 0 1)) :
+    ∫ t : ι → ℝ, (∑ a, (f a (Real.cos θ * b a + Real.sin θ * (z * t a)) - f a (b a)) -
+      (z * (w * ((fun a => f₁ a (b a)) ⬝ᵥ t)) + c / 2)) ^ 2
+        ∂(Measure.pi fun _ => gaussianReal 0 1) ≤
+      4 * (Fintype.card ι * (Fintype.card ι *
+        (C ^ 2 * θ ^ 6 * ∫ x : ℝ, (1 + |x| ^ 3) ^ 2 ∂gaussianReal 0 1))) +
+        4 * ((θ - w) ^ 2 * ∑ a, f₁ a (b a) ^ 2) +
+        4 * (2 * ∑ a, (θ ^ 2 / 2 * f₂ a (b a)) ^ 2) +
+          (θ ^ 2 * ∑ a, (f₂ a (b a) - b a * f₁ a (b a)) - c) ^ 2 := by
+  have hpow (n : ℕ) : MemLp (fun x : ℝ => |x| ^ n) 2 (gaussianReal 0 1) := by
+    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
+    simpa [← pow_mul] using
+      (memLp_id_gaussianReal (μ := 0) (v := 1) (n * 2 : ℕ)).integrable_norm_pow'
+  have heval (a : ι) := measurePreserving_eval (fun _ : ι => gaussianReal 0 1) a
+  have hi1 (a : ι) : Integrable (fun t : ι → ℝ => C ^ 2 * θ ^ 6 * (1 + |t a| ^ 3) ^ 2)
+      (Measure.pi fun _ => gaussianReal 0 1) :=
+    ((heval a).integrable_comp_of_integrable
+      ((memLp_const 1).add (hpow 3)).integrable_sq).const_mul _
+  have hi3 : Integrable (fun t : ι → ℝ => (∑ a, θ ^ 2 / 2 * f₂ a (b a) * (t a ^ 2 - 1)) ^ 2)
+      (Measure.pi fun _ => gaussianReal 0 1) := by
+    refine MemLp.integrable_sq (memLp_finsetSum _ fun a _ => ?_)
+    have h1 := hpow 2
+    simp only [sq_abs] at h1
+    exact ((h1.sub (memLp_const 1)).comp_measurePreserving (heval a)).const_mul _
+  have hS1 := ((integrable_finsetSum Finset.univ fun a _ => hi1 a).const_mul
+    (Fintype.card ι : ℝ)).const_mul 4
+  have hS2 := ((integrable_dotProduct_mul_dotProduct_pi_gaussianReal (fun a => f₁ a (b a))
+    fun a => f₁ a (b a)).const_mul ((θ - w) ^ 2)).const_mul 4
+  have hS3 := hi3.const_mul 4
+  refine (integral_mono hmem.integrable_sq (((hS1.add hS2).add hS3).add (integrable_const _))
+    fun t => sq_sum_rotation_sub_le h b t w c hz).trans_eq ?_
+  rw [integral_add' ((hS1.add hS2).add hS3) (integrable_const _), integral_add' (hS1.add hS2) hS3,
+    integral_add' hS1 hS2]
+  simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
+  rw [integral_finsetSum _ fun a _ => hi1 a, integral_dotProduct_mul_dotProduct_pi_gaussianReal,
+    integral_sq_sum_mul_sq_sub_one_pi_gaussianReal]
+  have h7 (a : ι) := integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := a)
+    (f := fun x : ℝ => (1 + |x| ^ 3) ^ 2) (by fun_prop)
+  simp only [integral_const_mul, h7, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, dotProduct,
+    sq (f₁ _ _)]
+
 /-- **The second-order expansion of the total increment, in mean square.** The
 coordinate `a` has the function `f (τ a)` of a finite family. The increment is the linear form
 `z * w * ∑ a, f (τ a)' (b a) * t a` plus the constant `c / 2`, up to three errors that vanish
@@ -264,78 +331,30 @@ theorem exists_forall_integral_sq_sum_rotation_sub_le (hf : ∀ θ, ContDiff ℝ
           s * deriv (f ϑ) s)| ≤ C * θ ^ 3 * (1 + |w| ^ 3))
     (fun ϑ C C' hCC h θ hθ s w => (h θ hθ s w).trans (by have := hθ.1; gcongr)) fun ϑ =>
       (exists_forall_abs_comp_rotation_sub_le (hf ϑ) (hfc ϑ)).imp fun _ h => h.2
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   obtain ⟨D₁, hD₁⟩ := Finite.exists_forall_forall_le (g := fun θ x => |deriv (f θ) x|) fun θ =>
     (hfc θ).deriv.exists_bound_of_continuous (hf1 θ).continuous
-  obtain ⟨D₂, hD₂⟩ := Finite.exists_forall_forall_le (g := fun θ x => |deriv (deriv (f θ)) x|)
-    fun θ => (hfc θ).deriv.deriv.exists_bound_of_continuous (hf2 θ).continuous
-  have h6 : Integrable (fun w : ℝ => (1 + |w| ^ 3) ^ 2) (gaussianReal 0 1) := by
-    have h1 : MemLp (fun w : ℝ => |w| ^ 3) 2 (gaussianReal 0 1) := by
-      refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
-      simpa [← pow_mul] using (memLp_id_gaussianReal (μ := 0) (v := 1) 6).integrable_norm_pow'
-    exact ((memLp_const 1).add h1).integrable_sq
-  set E := ∫ w : ℝ, (1 + |w| ^ 3) ^ 2 ∂gaussianReal 0 1 with hE
+  obtain ⟨D₂, hD₂⟩ := HasCompactSupport.exists_forall_norm_le (fun θ => (hfc θ).deriv.deriv)
+    fun θ => (hf2 θ).continuous
+  set E := ∫ w : ℝ, (1 + |w| ^ 3) ^ 2 ∂gaussianReal 0 1
   have hE0 : 0 ≤ E := integral_nonneg fun w => sq_nonneg _
   refine ⟨4 * (C ^ 2 * E + D₁ ^ 2 + D₂ ^ 2), by positivity, fun θ hθ ι _ τ b z w c hz => ?_⟩
-  set γ := Measure.pi fun _ : ι => gaussianReal 0 1 with hγ
-  set v : ι → ℝ := fun a => deriv (f (τ a)) (b a) with hv
-  have hvm := memLp_dotProduct_pi_gaussianReal v
-  have hmem : MemLp (fun t : ι → ℝ =>
-      ∑ a, (f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a) (b a)) -
-        (z * (w * (v ⬝ᵥ t)) + c / 2)) 2 γ := by
-    have hcont : Continuous fun t : ι → ℝ =>
-        ∑ a, (f (τ a) (Real.cos θ * b a + Real.sin θ * (z * t a)) - f (τ a) (b a)) := by
-      refine continuous_finsetSum _ fun a _ => ?_
-      have := (hf (τ a)).continuous
-      fun_prop
-    refine MemLp.sub (.of_bound hcont.aestronglyMeasurable (∑ _ : ι, (B + B))
-      (ae_of_all _ fun t => (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ =>
-        (norm_sub_le _ _).trans (add_le_add (hB _ _) (hB _ _))))) ?_
-    exact ((hvm.const_mul w).const_mul z).add (memLp_const _)
-  refine ⟨hmem, ?_⟩
-  set K := θ ^ 2 * ∑ a, (deriv (deriv (f (τ a))) (b a) - b a * deriv (f (τ a)) (b a)) - c with hK
-  have hpt (t : ι → ℝ) := sq_sum_rotation_sub_le (f := fun a => f (τ a))
-    (f₁ := fun a => deriv (f (τ a)))
-    (f₂ := fun a => deriv (deriv (f (τ a)))) (fun a => h (τ a) θ hθ)
-    b t w c hz
-  have hi1 (a : ι) : Integrable (fun t : ι → ℝ => C ^ 2 * θ ^ 6 * (1 + |t a| ^ 3) ^ 2) γ :=
-    ((measurePreserving_eval (fun _ : ι => gaussianReal 0 1) a).integrable_comp_of_integrable
-      h6).const_mul _
-  have hi2 := integrable_dotProduct_mul_dotProduct_pi_gaussianReal v v
-  have hi3 : Integrable (fun t : ι → ℝ =>
-      (∑ a, θ ^ 2 / 2 * deriv (deriv (f (τ a))) (b a) * (t a ^ 2 - 1)) ^ 2) γ := by
-    refine MemLp.integrable_sq (memLp_finsetSum _ fun a _ => ?_)
-    have h1 : MemLp (fun x : ℝ => x ^ 2) 2 (gaussianReal 0 1) := by
-      refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
-      simpa [← pow_mul, Even.pow_abs (show Even 4 by decide)] using
-        (memLp_id_gaussianReal (μ := 0) (v := 1) 4).integrable_norm_pow'
-    exact ((h1.sub (memLp_const 1)).comp_measurePreserving
-      (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) a)).const_mul _
-  have hS1 := ((integrable_finsetSum Finset.univ fun a _ => hi1 a).const_mul
-    (Fintype.card ι : ℝ)).const_mul 4
-  have hS2 := (hi2.const_mul ((θ - w) ^ 2)).const_mul 4
-  have hS3 := hi3.const_mul 4
-  refine (integral_mono hmem.integrable_sq (((hS1.add hS2).add hS3).add (integrable_const (K ^ 2)))
-    hpt).trans ?_
-  rw [integral_add' ((hS1.add hS2).add hS3) (integrable_const _), integral_add' (hS1.add hS2) hS3,
-    integral_add' hS1 hS2]
-  simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
-  rw [integral_finsetSum _ fun a _ => hi1 a, integral_dotProduct_mul_dotProduct_pi_gaussianReal,
-    integral_sq_sum_mul_sq_sub_one_pi_gaussianReal]
-  have h7 (a : ι) : ∫ t : ι → ℝ, C ^ 2 * θ ^ 6 * (1 + |t a| ^ 3) ^ 2 ∂γ = C ^ 2 * θ ^ 6 * E := by
-    rw [integral_const_mul, integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := a)
-      (f := fun x => (1 + |x| ^ 3) ^ 2) (by fun_prop)]
-  have h8 : v ⬝ᵥ v ≤ Fintype.card ι * D₁ ^ 2 := by
-    refine (Finset.sum_le_card_nsmul _ _ (D₁ ^ 2) fun a _ => ?_).trans_eq (by simp)
-    rw [← sq]; exact sq_le_sq' (abs_le.1 (hD₁ _ _)).1 (abs_le.1 (hD₁ _ _)).2
+  have hmem := (memLp_sum_rotation_sub (μ := Measure.pi fun _ : ι => gaussianReal 0 1)
+    (fun a => (hf (τ a)).continuous) (fun a => hB (τ a)) θ z b 2).sub
+      ((((memLp_dotProduct_pi_gaussianReal fun a => deriv (f (τ a)) (b a)).const_mul w).const_mul
+        z).add (memLp_const (c / 2)))
+  refine ⟨hmem, (integral_sq_sum_rotation_sub_le (f := fun a => f (τ a))
+    (f₁ := fun a => deriv (f (τ a))) (f₂ := fun a => deriv (deriv (f (τ a))))
+    (fun a => h (τ a) θ hθ) b w c hz hmem).trans ?_⟩
+  have h8 : ∑ a, deriv (f (τ a)) (b a) ^ 2 ≤ Fintype.card ι * D₁ ^ 2 :=
+    (Finset.sum_le_card_nsmul _ _ (D₁ ^ 2) fun a _ =>
+      sq_le_sq' (abs_le.1 (hD₁ _ _)).1 (abs_le.1 (hD₁ _ _)).2).trans_eq (by simp)
   have h9 : ∑ a, (θ ^ 2 / 2 * deriv (deriv (f (τ a))) (b a)) ^ 2 ≤
       Fintype.card ι * (θ ^ 4 / 4 * D₂ ^ 2) := by
     refine (Finset.sum_le_card_nsmul _ _ (θ ^ 4 / 4 * D₂ ^ 2) fun a _ => ?_).trans_eq (by simp)
     have := sq_le_sq' (abs_le.1 (hD₂ (τ a) (b a))).1 (abs_le.1 (hD₂ (τ a) (b a))).2
     calc _ = θ ^ 4 / 4 * deriv (deriv (f (τ a))) (b a) ^ 2 := by ring
       _ ≤ _ := by gcongr
-  simp only [h7, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have h10 := mul_le_mul_of_nonneg_left h8 (sq_nonneg (θ - w))
   have hm : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have e1 : 0 ≤ (Fintype.card ι : ℝ) * θ ^ 4 * (C ^ 2 * E + D₁ ^ 2) := by positivity

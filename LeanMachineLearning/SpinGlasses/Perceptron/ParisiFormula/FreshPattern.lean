@@ -26,11 +26,12 @@ whose covariance is the overlap. This file computes the limit of the mean of thi
 
 * `SpinGlasses.IsQuantilePath`: the nondecreasing path `p` on `(0, 1)` whose law at a uniform point
   is the law of the overlap of two replicas.
+* `SpinGlasses.IsQuantilePath.ae_comp`, `SpinGlasses.IsQuantilePath.integral_comp`: almost sure
+  properties and means of the overlap in terms of the quantile path.
 * `SpinGlasses.IsQuantilePath.comp`, `SpinGlasses.IsQuantilePath.tendsto_integral_abs_sub`,
   `SpinGlasses.IsQuantilePath.ae_tendsto`: monotone images of a quantile path, and the
   convergence of the quantile paths of converging laws.
-* `SpinGlasses.exists_isQuantilePath_map_fst`: the spin component of a joint law of arrays `(R, T)`
-  with the joint identities, exchangeability and Gram structure has a quantile path.
+* `SpinGlasses.isGaussianProcess_cascadeField`: the Gaussian field on the leaves of a cascade.
 * `SpinGlasses.exists_continuousMap_eq_monotonePathRecursion`: for a measurable function `f` of
   linear growth, one continuous function of the law of the overlap array gives the mean free energy
   of a fresh pattern and, at the laws with the Ghirlanda–Guerra identities, the value of the pattern
@@ -83,42 +84,23 @@ theorem exists_isQuantilePath {Γ : Measure (ℕ → ℕ → ℝ)} [IsProbabilit
   obtain ⟨p, h1, h2, h3⟩ := exists_monotoneOn_map_restrict_Ioo_eq hae
   exact ⟨p, ⟨h1, h2⟩, h3⟩
 
-/-- **The first component of a joint overlap law satisfies the Ghirlanda–Guerra overlap law.**
-If a probability law `μ` of arrays of pairs satisfies the joint Ghirlanda–Guerra identities, is
-invariant under the permutations of finitely many replicas, and its first component is almost surely
-positive semidefinite with diagonal `1`, then the law of the first component is a
-Ghirlanda–Guerra overlap law with diagonal `1`. -/
-theorem isGhirlandaGuerraOverlapLaw_map_fst {μ : Measure (ℕ → ℕ → ℝ × ℝ)} [IsProbabilityMeasure μ]
-    (hgg : GhirlandaGuerra μ)
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-      μ.map (fun B l l' => B (e l) (e l')) = μ)
-    (hR : ∀ᵐ B ∂μ, (Matrix.of fun l l' => (B l l').1).PosSemidef ∧ ∀ l, (B l l).1 = 1) :
-    IsGhirlandaGuerraOverlapLaw 1 (μ.map fun B l l' => (B l l').1) := by
-  have hm : Measurable fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1 := by fun_prop
-  have hS := (Matrix.isCompact_setOf_posSemidef_diag_mem (ι := ℕ) (𝕜 := ℝ)
-    (B := fun _ => {1}) fun _ => isCompact_singleton).isClosed.measurableSet
-  have hae := (ae_map_iff hm.aemeasurable hS).2 (hR.mono fun B hB => ⟨hB.1, fun l => hB.2 l⟩)
-  refine ⟨hgg.map measurable_fst, fun e he => ?_,
-    hae.mono fun R hR => hR.1, hae.mono fun R hR l => hR.2 l⟩
-  calc _ = (μ.map fun B l l' => B (e l) (e l')).map fun B l l' => (B l l').1 := by
-        rw [Measure.map_map (by fun_prop) hm, Measure.map_map hm (by fun_prop)]
-        rfl
-    _ = _ := by rw [hexch e he]
+/-- An almost sure property of the overlap of two replicas holds for almost every value of the
+quantile path. -/
+theorem IsQuantilePath.ae_comp {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ} (h : IsQuantilePath Γ p)
+    {S : Set ℝ} (hS : MeasurableSet S) (hΓ : ∀ᵐ R ∂Γ, R 0 1 ∈ S) :
+    ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), p u ∈ S :=
+  ae_of_ae_map h.isMonotonePath.aemeasurable <| h.map_eq ▸
+    (ae_map_iff (Measurable.aemeasurable (by fun_prop)) hS).2 hΓ
 
-/-- **The first component of a joint overlap law has a quantile path.** If a law `μ` of arrays of
-pairs satisfies the joint Ghirlanda–Guerra identities, is invariant under the permutations of
-finitely many replicas, and its first component is almost surely positive semidefinite with
-diagonal `1`, then the law of the first component has a quantile path. -/
-theorem exists_isQuantilePath_map_fst {μ : Measure (ℕ → ℕ → ℝ × ℝ)} [IsProbabilityMeasure μ]
-    (hgg : GhirlandaGuerra μ)
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-      μ.map (fun B l l' => B (e l) (e l')) = μ)
-    (hR : ∀ᵐ B ∂μ, (Matrix.of fun l l' => (B l l').1).PosSemidef ∧ ∀ l, (B l l).1 = 1) :
-    ∃ p, IsQuantilePath (μ.map fun B l l' => (B l l').1) p := by
-  have hm : Measurable fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1 := by fun_prop
-  have : IsProbabilityMeasure (μ.map fun B l l' => (B l l').1) :=
-    (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
-  exact exists_isQuantilePath (isGhirlandaGuerraOverlapLaw_map_fst hgg hexch hR)
+/-- The integral of a function of the quantile path is the mean of this function of the overlap of
+two replicas. -/
+theorem IsQuantilePath.integral_comp {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
+    (h : IsQuantilePath Γ p) {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : ℝ → E}
+    (hφ : StronglyMeasurable φ) :
+    ∫ u in (0 : ℝ)..1, φ (p u) = ∫ R, φ (R 0 1) ∂Γ := by
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
+    ← integral_map h.isMonotonePath.aemeasurable hφ.aestronglyMeasurable, h.map_eq,
+    integral_map (Measurable.aemeasurable (by fun_prop)) hφ.aestronglyMeasurable]
 
 /-- The quantile path is unique up to null sets. -/
 theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ → ℝ} (h : IsQuantilePath Γ p)
@@ -211,6 +193,28 @@ theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r,
   ⟨(isStepPath_cascade hζ0 hζ1 hmono hq hq0).isMonotonePath (by simp [hqr]),
     (map_stepPath_cascade hζ0 hζ1 hmono hq hq0).trans h01.symm⟩
 
+/-- **The Gaussian field on the leaves of a cascade.** For a nondecreasing `q` with `q 0 = 0`, the
+sums `∑ p, √(q (p + 1) - q p) z_p(α)` of independent standard Gaussian labels along the path to the
+leaf `α` are a centered Gaussian field with the covariance `q (α ∧ β)`. -/
+theorem isGaussianProcess_cascadeField {r : ℕ} {q : ℕ → ℝ} (hq : MonotoneOn q (Iic r))
+    (hq0 : q 0 = 0) :
+    Measurable (uncurry fun (α : Fin r → ℕ) (ℓ : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ) =>
+        ∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ α p) ∧
+      IsGaussianProcess (fun (α : Fin r → ℕ) ℓ => ∑ p : Fin r, √(q (p + 1) - q p) *
+        leafLabel ℓ α p) labelLaw(fun _ => gaussianReal 0 1) ∧
+      (∀ α : Fin r → ℕ, ∫ ℓ, ∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ α p
+        ∂labelLaw(fun _ => gaussianReal 0 1) = 0) ∧
+      ∀ α β : Fin r → ℕ, ∫ ℓ, (∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ α p) *
+        ∑ p : Fin r, √(q (p + 1) - q p) * leafLabel ℓ β p ∂labelLaw(fun _ => gaussianReal 0 1) =
+          q (Fin.prefixOverlap α β) := by
+  refine ⟨measurable_from_prod_countable_right fun α => ?_,
+    isGaussianProcess_leafField fun p => √(q (p + 1) - q p),
+    integral_leafField fun p => √(q (p + 1) - q p), fun α β => ?_⟩
+  · simp only [leafLabel_def, uncurry]
+    fun_prop
+  · simpa [hq0] using integral_sqrt_mul_leafField_mul (q := q) (ψ := id) zero_le_one
+      (fun p hp => hq hp.le hp p.le_succ) α β
+
 /-- `exists_continuousMap_eq_monotonePathRecursion` for bounded Lipschitz functions. -/
 private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
     {K : ℝ≥0} (hf : LipschitzWith K f) {B : ℝ}
@@ -258,21 +262,13 @@ private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
     have hqm := (hq n).monotoneOn
     obtain ⟨G, hGp, hG, hΓeq⟩ := exists_kernel_cascade_of_map_apply_zero_one_eq
       (hζ0 n) (hζ1 n) (hmono n) hqm (hq0 n) (by simpa only [hqr n] using hΓg n) (h01 n)
-    have hinc : ∀ p < r n, q n p ≤ q n (p + 1) := fun p hp => hqm hp.le hp p.le_succ
-    have hcov : ∀ α β : Fin (r n) → ℕ, ∫ ℓ, (∑ i : Fin (r n), √(q n (i + 1) - q n i) *
-        leafLabel ℓ α i) * ∑ i : Fin (r n), √(q n (i + 1) - q n i) * leafLabel ℓ β i
-          ∂labelLaw(fun _ => gaussianReal 0 1) = q n (Fin.prefixOverlap α β) := fun α β => by
-      simpa [hq0 n] using integral_sqrt_mul_leafField_mul (q := q n) (ψ := id) zero_le_one hinc α β
+    obtain ⟨hgm, hg, hg0, hcov⟩ := isGaussianProcess_cascadeField hqm (hq0 n)
     refine ((hΦ' (Fin (r n) → ℕ) (fun α β => q n (Fin.prefixOverlap α β))
       (measurable_of_countable _) (fun α => by rw [Fin.prefixOverlap_self, Fin.val_last, hqr n]) _
-      cascadeLaw(ζ n) G G.measurable _ labelLaw(fun _ => gaussianReal 0 1) _
-      (measurable_from_prod_countable_right fun α => ?_)
-      (isGaussianProcess_leafField fun p => √(q n (p + 1) - q n p))
-      (integral_leafField fun p => √(q n (p + 1) - q n p)) hcov).2 (Γ' n) hΓeq).trans ?_
-    · simp only [leafLabel_def, uncurry]
-      fun_prop
-    · rw [integral_integral_log_integral_exp_cascade (hζ0 n) (hζ1 n) (hmono n) hqm (hq0 n) hf hG,
-        hqr n]
+      cascadeLaw(ζ n) G G.measurable _ labelLaw(fun _ => gaussianReal 0 1) _ hgm hg hg0 hcov).2
+        (Γ' n) hΓeq).trans ?_
+    rw [integral_integral_log_integral_exp_cascade (hζ0 n) (hζ1 n) (hmono n) hqm (hq0 n) hf hG,
+      hqr n]
   refine tendsto_nhds_unique ((Φ.continuous.tendsto Γ).comp hΓ') ?_
   simp only [comp_def, hval]
   refine tendsto_stepPathRecursion_monotonePathRecursion hf.continuous.measurable

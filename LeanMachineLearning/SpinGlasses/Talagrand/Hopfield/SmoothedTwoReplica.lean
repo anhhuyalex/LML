@@ -19,8 +19,8 @@ average `⟨·⟩⁻` is the product `Ḡ ⊗ Ḡ`, and the overlap is `U_{1,2}(
 * `integral_tilted_restrict_replicaProj_eq_integral_prod`: the two-replica law of Proposition 4.5.6,
   written on `EuclideanSpace ℝ (Fin 2 × κ)`, is the product `G* ⊗ G*` (through the volume-preserving
   `EuclideanSpace.finTwoProdMeasurableEquiv`).
-* `integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer`: the scheme of Proposition 4.5.10
-  for `Ḡ ⊗ Ḡ`. With the sup norm on pairs, `|U_{1,2}(z¹, z²)| ≤ ‖z¹‖ ‖z²‖ ≤ ‖(z¹, z²)‖²` has
+* The scheme of Proposition 4.5.10 (`integral_integral_pivot_array_sub_pow_le_of_transfer`) is
+  applied to `Ḡ ⊗ Ḡ`. With the sup norm on pairs, `|U_{1,2}(z¹, z²)| ≤ ‖z¹‖ ‖z²‖ ≤ ‖(z¹, z²)‖²` has
   quadratic growth, so the crude moments come from Lemma 4.5.9 through
   `integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le`.
 * `exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le`: (4.156), from Proposition 4.5.6.
@@ -80,79 +80,6 @@ theorem integral_hopfieldRestrictedGibbsTwo_eq_integral_prod {Ω ι κ : Type*} 
   simp only [Fin.sum_univ_two, Finset.sum_add_distrib, norm_sq_eq_sum_norm_sq_replicaProj z]
   ring
 
-/-- **The scheme of Proposition 4.5.10 for two replicas.** For the pivot pattern array, `M ≤ N`,
-`β ≥ 1`, random measures `G ω` on pairs (the restricted law `G* ⊗ G*`), a measurable `g` on pairs
-with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) and a center `a` with `|a| ≤ A`, assume
-* the two-replica transfer (4.146) from `G` to `Ḡ ⊗ Ḡ` with constant `D ≥ 1`, and
-* the moments `E ⟨(g - a)^(2j)⟩* ≤ √(K j / N)^j` for every `j ≥ 1` (Proposition 4.5.6).
-Then for `1 ≤ k ≤ N`, `E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻ ≤ √(64 (K + (1536 (c₀ + A))⁴ D³) k / N)^k`, the
-averages `⟨·⟩⁻` being over `Ḡ ⊗ Ḡ`. -/
-theorem integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer {Ω ι κ : Type*} [Fintype ι]
-    [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hN : 0 < Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
-    (hM : Fintype.card κ ≤ Fintype.card ι) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ)
-    (G : Ω → Measure (EuclideanSpace ℝ κ × EuclideanSpace ℝ κ))
-    {g : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hgm : Measurable g)
-    {c₀ : ℝ} (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) {a A : ℝ} (ha : |a| ≤ A)
-    {K D : ℝ} (hK : 0 ≤ K) (hD : 1 ≤ D)
-    (htrans : ∀ f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ, (∀ p, 0 ≤ f p) →
-      (∀ ω, MemLp f 2 ((hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω]).prod
-        (hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω]))) →
-      ∫ ω, ∫ p, f p ∂(hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω]).prod
-        (hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω]) ∂P ≤
-        ∫ ω, ∫ p, f p ∂G ω ∂P + D * Real.exp (-(Fintype.card ι / D)) *
-          √(∫ ω, ∫ p, f p ^ 2 ∂(hopfieldSmoothedGibbs β h
-            patternRows[ζ, ω]).prod
-            (hopfieldSmoothedGibbs β h
-            patternRows[ζ, ω]) ∂P))
-    (hstar : ∀ j : ℕ, 1 ≤ j →
-      ∫ ω, ∫ p, (g p - a) ^ (2 * j) ∂G ω ∂P ≤ √(K * j / Fintype.card ι) ^ j)
-    {k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ Fintype.card ι) :
-    ∫ ω, ∫ p, (g p - ∫ ω', ∫ q, g q ∂(hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω']).prod
-        (hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω']) ∂P) ^
-        (2 * k) ∂(hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω]).prod
-        (hopfieldSmoothedGibbs β h
-        patternRows[ζ, ω]) ∂P ≤
-      √(64 * (K + (1536 * (c₀ + A)) ^ 4 * D ^ 3) * k / Fintype.card ι) ^ k := by
-  have : Nonempty κ := ⟨k₀⟩
-  have hβ0 : (0 : ℝ) < β := by linarith
-  have hc₀ : 0 ≤ c₀ := by simpa using (abs_nonneg _).trans (hg 0)
-  have hNpos : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  let Gb : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun b => hopfieldSmoothedGibbs β h
-    (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
-  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
-  have hint : ∀ ω n, Integrable (fun p => (g p - a) ^ n)
-      ((Gb fun p => ζ p ω).prod (Gb fun p => ζ p ω)) :=
-    fun ω n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ0 hN h hgm hg a n
-  have hsq : ∀ j (p : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ),
-      ((g p - a) ^ (2 * j)) ^ 2 = (g p - a) ^ (4 * j) :=
-    fun j p => by rw [← pow_mul]; ring_nf
-  refine integral_integral_sub_pow_le_of_transfer (b := 1536 * (c₀ + A))
-    (fun ω => (Gb fun p => ζ p ω).prod (Gb fun p => ζ p ω)) G hK hD hNpos hk
-    (fun ω => hgm.aestronglyMeasurable) (fun ω j _ => hint ω (2 * j))
-    (fun j _ => hfin fun b => ∫ p, (g p - a) ^ (2 * j) ∂(Gb b).prod (Gb b))
-    (hfin fun b => ∫ p, g p ∂(Gb b).prod (Gb b))
-    (fun j hj _ => hstar j hj) (fun j _ _ => ?_) (fun j _ hjk => ?_)
-  · refine htrans _ (fun p => (even_two_mul j).pow_nonneg _) fun ω => ?_
-    refine (memLp_two_iff_integrable_sq
-      ((hgm.sub_const a).pow_const (2 * j)).aestronglyMeasurable).2 ?_
-    simpa only [hsq] using hint ω (4 * j)
-  · simp only [hsq]
-    refine (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hM hβ h
-      hgm hg a (hjk.trans hkN)).2.trans ?_
-    rw [← pow_mul, ← pow_mul, show 2 * (j * 2) = 4 * j by ring]
-    gcongr
-
 /-- **Talagrand, Proposition 4.5.10 (4.156).** There is `L ≥ 1` such that for `β > 1`, `h > 0` and
 the positive root `m = tanh (β m + h)` there is `K` with the following property. Let the pivot
 column `k₀` be `1` and the other pattern entries independent uniform signs (measurable), `N ≥ 1`
@@ -190,6 +117,8 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
     (Nat.cast_nonneg _) hload
   have hMN : Fintype.card κ ≤ Fintype.card ι := Nat.cast_le.1
     (le_of_hopfield_load hL hβ.le hm.le hm1.le (Nat.cast_nonneg _) hl)
+  have htr := htr k₀ hpiv hind hlaw hN hl' zero_le_one le_rfl
+  simp only [axisScaling_one, ContinuousLinearMap.id_apply, localizedGibbs_def] at htr
   -- the overlap is at most `4` on `B × B` and at most `1 + ‖p‖²` everywhere
   have hB2 (z : EuclideanSpace ℝ (Fin 2 × κ)) (hz : z ∈ hopfieldBallTwo[L, β, m; k₀]) :
       ‖∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j)‖ ≤ 4 := by
@@ -204,10 +133,20 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
   have hcenter := norm_integral_integral_tilted_restrict_le (P := P) (μ := volume)
     (isClosed_setOf_forall_replicaProj_mem isClosed_closedBall).measurableSet
     (fun ω z => hopfieldReplicaEnergy[ι, β, h, replicaProj; ζ, ω, z]) (by norm_num) hB2
-  refine integral_integral_smoothedGibbs_prod_sub_pow_le_of_transfer k₀ hN hpiv hind hlaw hMN hβ.le
-    (fun _ => h) _ (Continuous.measurable (by fun_prop)) hgrow
-    hcenter
-    hK.le hD (fun f hf0 => htr k₀ hpiv hind hlaw hN hl' _ fun _ => hf0) (fun j hj => ?_) hk hkN
+  have hgm : Measurable fun p : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ =>
+      ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j := Continuous.measurable (by fun_prop)
+  have : Nonempty κ := ⟨k₀⟩
+  refine integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hN hpiv
+    (fun q => (hlaw q).aemeasurable) (fun b => (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+      (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).prod
+        (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+          (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)))
+    _ hgm zero_le_one hcenter
+    (fun b n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ (one_pos.trans hβ) hN _ hgm hgrow
+      _ n) hK.le hD
+    (fun i hi => (integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le k₀ hN hpiv hind hlaw hMN
+      ContinuousLinearMap.norm_id_le hβ.le _ hgm hgrow _ hi).2)
+    (fun f hf0 => htr _ fun _ => hf0) (fun j hj => ?_) hk hkN
   refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => ?_)))
     (hP Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j hj).2
   exact (integral_hopfieldRestrictedGibbsTwo_eq_integral_prod β h L m k₀ ζ ω fun p =>

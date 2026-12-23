@@ -40,6 +40,11 @@ theorem abs_sum_le_sum_of_abs_le {G : Type*} [AddCommGroup G] [LinearOrder G]
     |∑ i ∈ s, f i| ≤ ∑ i ∈ s, g i :=
   (abs_sum_le_sum_abs _ _).trans (sum_le_sum h)
 
+/-- If `|f i| ≤ c * g i` on `s`, then `|∑ i ∈ s, f i| ≤ c * ∑ i ∈ s, g i`. -/
+theorem abs_sum_le_mul_sum_of_abs_le [Ring R] [LinearOrder R] [IsOrderedRing R] (s : Finset ι)
+    {f g : ι → R} {c : R} (h : ∀ i ∈ s, |f i| ≤ c * g i) : |∑ i ∈ s, f i| ≤ c * ∑ i ∈ s, g i :=
+  (s.abs_sum_le_sum_of_abs_le h).trans_eq (mul_sum ..).symm
+
 /-- A finite sum of uniformly bounded terms is bounded by cardinality times the bound. -/
 theorem abs_sum_le_card_mul_of_abs_le [Fintype ι] [Ring R] [LinearOrder R] [IsOrderedRing R]
     (f : ι → R) {C : R} (h : ∀ i, |f i| ≤ C) : |∑ i, f i| ≤ (Fintype.card ι : R) * C := by

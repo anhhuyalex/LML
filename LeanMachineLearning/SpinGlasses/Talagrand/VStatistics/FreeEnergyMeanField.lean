@@ -98,23 +98,30 @@ theorem integral_integral_sq_sub_meanField_le {m : ℕ} (hum : Measurable (Funct
   obtain ⟨hψ, -, hfix⟩ := fieldFixedPoint_spec hu hum' huc (by positivity)
     (by rwa [← mul_assoc] at hsmall) q (α := c * m)
   have h98 := integral_integral_sq_empiricalField_le hum hu hsymm hc q hsmall hψ hfix x
+  have hG (z) := isProbabilityMeasure_pi_tilted_pairFieldEnergy (m := m) hum hu c q z
   have hE : Measurable fun p : (Fin m → ℝ) × (Fin m → ℝ) =>
       pairFieldEnergy c u fun k => √q * p.1 k + √(1 - q) * p.2 k :=
     (measurable_pairFieldSum hum c univ measurable_pi_apply).comp
       (measurable_pi_iff.mpr fun k => by fun_prop)
-  let κ : Kernel (Fin m → ℝ) (Fin m → ℝ) :=
-    ⟨fun z => (Measure.pi fun _ : Fin m => γ).tilted
-      fun ξ => pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k,
-      Measure.measurable_tilted _ hE⟩
-  have : IsMarkovKernel κ := ⟨fun z => isProbabilityMeasure_pi_tilted_pairFieldEnergy hum hu c q z⟩
-  refine (integral_integral_sq_sub_le_of_integral_integral_eq (κ := κ)
-    (X := fun z ξ => c * ∑ k, u (√q * z k + √(1 - q) * ξ k) x) ?_ (C := c * m * D) ?_ rfl
-    (fieldFixedPoint u (c * m) q x)).trans h98
-  · exact (Finset.measurable_sum univ fun k _ => hum.comp
+  have hX : Measurable fun p : (Fin m → ℝ) × (Fin m → ℝ) =>
+      c * ∑ k, u (√q * p.1 k + √(1 - q) * p.2 k) x :=
+    (Finset.measurable_sum univ fun k _ => hum.comp
       (Measurable.prodMk (by fun_prop) measurable_const)).const_mul c
-  · intro z ξ
+  have hXb (z ξ : Fin m → ℝ) : ‖c * ∑ k, u (√q * z k + √(1 - q) * ξ k) x‖ ≤ c * m * D := by
     simpa using Finset.abs_mul_sum_le_mul_card_mul_of_abs_le hc (univ : Finset (Fin m)) _
       fun k _ => hu _ x
+  have hint {Y : (Fin m → ℝ) → (Fin m → ℝ) → ℝ} {C : ℝ} (hY : Measurable (Function.uncurry Y))
+      (hYb : ∀ z ξ, ‖Y z ξ‖ ≤ C) :=
+    integrable_integral_of_bound_of_measure_univ_le_one
+      (P := Measure.pi fun _ : Fin m => γ) (ae_of_all _ fun z => (hG z).measure_univ.le)
+      (measurable_integral_tilted_dep (μ := Measure.pi fun _ : Fin m => γ) hE
+        hY).aestronglyMeasurable C (ae_of_all _ fun z => ae_of_all _ (hYb z))
+  refine (integral_integral_sub_mean_sq_le_sub_const_sq (ae_of_all _ fun z =>
+    .of_bound (hX.comp measurable_prodMk_left).aestronglyMeasurable _ (ae_of_all _ (hXb z)))
+    (hint hX hXb) (fieldFixedPoint u (c * m) q x) (hint (C := (c * m * D + ‖fieldFixedPoint u
+      (c * m) q x‖) ^ 2) ((hX.sub_const _).pow_const 2) fun z ξ => ?_)).trans h98
+  rw [norm_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le_of_le (hXb z ξ) le_rfl) 2
 
 /-- **One cavity step for the mean field.** Under `4 e⁴ c (m+1) D ≤ 1`, the mean field with
 `m + 1` constraints is the field operator `U_{c(m+1)}` of (5.46) applied to the mean field with

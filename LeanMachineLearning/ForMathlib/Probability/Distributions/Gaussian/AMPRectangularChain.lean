@@ -285,11 +285,25 @@ private theorem chain_step {α : Type*} [Fintype α] {N : ℝ} (hN : 0 < N) (hn 
     exact sum_congr rfl fun i _ => by ring
   rw [h1, h2, h3, chain_rescale hN (Nat.cast_pos.2 hn)]
 
-/-- The cross-block noise: the normalisation by `√2` moves inside the sum over a block. -/
-private theorem sum_add_mul_div_sqrt_two {α : Type*} [Fintype α] (a b y : α → ℝ) :
-    (∑ i, (a i + b i) * y i) / √2 = ∑ i, (a i + b i) / √2 * y i := by
+/-- The noise applied to a vector supported on the block `false`, read on the block
+`true`. -/
+private theorem goeMul_elim_left (y : ι → ℝ) (j : κ) :
+    (∑ i, (G (Sum.inr j, Sum.inl i) + G (Sum.inl i, Sum.inr j)) * y i +
+        ∑ l : κ, (G (Sum.inr j, Sum.inr l) + G (Sum.inr l, Sum.inr j)) * 0) / √2 =
+      ∑ i, rectAmpCrossNoise G (i, j) * y i := by
+  simp only [mul_zero, sum_const_zero, add_zero]
   rw [sum_div]
-  exact sum_congr rfl fun i _ => mul_div_right_comm _ _ _
+  exact sum_congr rfl fun i _ => by ring
+
+/-- The noise applied to a vector supported on the block `true`, read on the block
+`false`. -/
+private theorem goeMul_elim_right (y : κ → ℝ) (i : ι) :
+    (∑ l : ι, (G (Sum.inl i, Sum.inl l) + G (Sum.inl l, Sum.inl i)) * 0 +
+        ∑ j, (G (Sum.inl i, Sum.inr j) + G (Sum.inr j, Sum.inl i)) * y j) / √2 =
+      ∑ j, rectAmpCrossNoise G (i, j) * y j := by
+  simp only [mul_zero, sum_const_zero, zero_add]
+  rw [sum_div]
+  exact sum_congr rfl fun j _ => by ring
 
 omit [Fintype ι] [Fintype κ] in
 /-- The chain denoiser of a coordinate whose side information names its block. -/
@@ -357,7 +371,8 @@ private theorem chainField_one_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
   simp only [ampMemField_zero, PiLp.inner_apply, h0, ↓reduceIte,
     Bool.true_eq_false, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, RCLike.inner_apply,
     conj_trivial, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul,
-    sum_const_zero, zero_add, mul_zero, sum_add_mul_div_sqrt_two]
+    sum_const_zero, zero_add]
+  rw [goeMul_elim_right]
   refine (chain_step hN hn lam (y (Sum.inl i)).2 (fun j => rectAmpCrossNoise G (i, j))
     (fun j => gv 0 (y (Sum.inr j)).2) fun j => (y (Sum.inr j)).2).trans ?_
   exact congrArg (· / _) (sum_congr rfl fun j _ => by ring)
@@ -378,8 +393,8 @@ private theorem chainField_one_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
   rw [ite_eq_left le_rfl, chain_drive hy]
   simp only [ampMemField_zero, PiLp.inner_apply, h0, ↓reduceIte, PiLp.add_apply,
     PiLp.smul_apply, smul_eq_mul, RCLike.inner_apply, conj_trivial, Fintype.sum_sum_type,
-    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, sum_const_zero, add_zero, mul_zero,
-    add_comm (G (Sum.inr j, Sum.inl _)), sum_add_mul_div_sqrt_two]
+    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, sum_const_zero, add_zero]
+  rw [goeMul_elim_left]
   exact chain_step hN hn lam (y (Sum.inr j)).2 (fun i => rectAmpCrossNoise G (i, j))
     (fun i => gu 0 (y (Sum.inl i)).2) fun i => (y (Sum.inl i)).2
 
@@ -396,23 +411,19 @@ private theorem chainField_add_two_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ
   have hN : (0 : ℝ) < Fintype.card (ι ⊕ κ) := by
     rw [Fintype.card_sum]
     exact_mod_cast Nat.add_pos_left hn _
-  -- name the two earlier iterates, so that `simp` below does not rewrite inside them
-  obtain ⟨h₁, e₁⟩ : ∃ h, h = rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 1) := ⟨_, rfl⟩
-  obtain ⟨h₀, e₀⟩ : ∃ h, h = rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k := ⟨_, rfl⟩
-  rw [← e₁] at ih1
-  rw [← e₀] at ih0
   rw [chainField_succ (k + 1)]
-  beta_reduce at e₁ e₀ ⊢
-  rw [← e₁]
-  rw [ite_eq_right k.succ_ne_zero, Nat.add_sub_cancel, ← e₀, chain_onsager hy,
-    finrank_euclideanSpace]
-  beta_reduce
-  rw [ite_eq_left le_rfl, chain_drive hy, chain_drive hy]
-  simp only [h0, h1, Bool.true_eq_false, ↓reduceIte]
+  rw [ite_eq_right k.succ_ne_zero, Nat.add_sub_cancel, chain_onsager hy,
+    ite_eq_right (by rw [h1]; decide)]
+  beta_reduce at ih0 ih1 ⊢
+  rw [ite_eq_left le_rfl, chain_drive hy, chain_drive hy, ite_eq_right (by rw [h1]; decide),
+    ite_eq_left h0]
+  generalize rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 1) = H₁ at ih1 ⊢
+  generalize rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k = H₀ at ih0 ⊢
+  rw [finrank_euclideanSpace]
   simp only [PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, PiLp.inner_apply,
     RCLike.inner_apply, conj_trivial, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    Pi.zero_apply, zero_mul, sum_const_zero, zero_add, ih0, ih1, mul_zero, sum_add_mul_div_sqrt_two]
-  rw [← mul_sum]
+    Pi.zero_apply, zero_mul, sum_const_zero, zero_add, ih0, ih1]
+  rw [goeMul_elim_right, ← mul_sum]
   congr 1
   · refine (chain_step hN hn lam (y (Sum.inl i)).2 (fun j => rectAmpCrossNoise G (i, j))
       (fun j => gv (k + 1) (v j)) fun j => (y (Sum.inr j)).2).trans ?_
@@ -432,24 +443,19 @@ private theorem chainField_add_two_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ
   have hN : (0 : ℝ) < Fintype.card (ι ⊕ κ) := by
     rw [Fintype.card_sum]
     exact_mod_cast Nat.add_pos_left hn _
-  -- name the two earlier iterates, so that `simp` below does not rewrite inside them
-  obtain ⟨h₁, e₁⟩ : ∃ h, h = rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 1) := ⟨_, rfl⟩
-  obtain ⟨h₀, e₀⟩ : ∃ h, h = rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k := ⟨_, rfl⟩
-  rw [← e₁] at ih1
-  rw [← e₀] at ih0
   rw [chainField_succ (k + 1)]
-  beta_reduce at e₁ e₀ ⊢
-  rw [← e₁]
-  rw [ite_eq_right k.succ_ne_zero, Nat.add_sub_cancel, ← e₀, chain_onsager hy,
-    finrank_euclideanSpace]
-  beta_reduce
-  rw [ite_eq_left le_rfl, chain_drive hy, chain_drive hy]
-  simp only [h0, h1, Bool.true_eq_false, ↓reduceIte]
+  rw [ite_eq_right k.succ_ne_zero, Nat.add_sub_cancel, chain_onsager hy,
+    ite_eq_left h1]
+  beta_reduce at ih0 ih1 ⊢
+  rw [ite_eq_left le_rfl, chain_drive hy, chain_drive hy,
+    ite_eq_left h1, ite_eq_right (by rw [h0]; decide)]
+  generalize rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 1) = H₁ at ih1 ⊢
+  generalize rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k = H₀ at ih0 ⊢
+  rw [finrank_euclideanSpace]
   simp only [PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, PiLp.inner_apply,
     RCLike.inner_apply, conj_trivial, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    Pi.zero_apply, zero_mul, sum_const_zero, add_zero, ih0, ih1,
-    mul_zero, add_comm (G (Sum.inr j, Sum.inl _)), sum_add_mul_div_sqrt_two]
-  rw [← mul_sum]
+    Pi.zero_apply, zero_mul, sum_const_zero, add_zero, ih0, ih1]
+  rw [goeMul_elim_left, ← mul_sum]
   congr 1
   · exact chain_step hN hn lam (y (Sum.inr j)).2 (fun i => rectAmpCrossNoise G (i, j))
       (fun i => gu (k + 1) (u i)) fun i => (y (Sum.inl i)).2
@@ -460,8 +466,7 @@ theorem rectAmpChainField_eq (hn : 0 < Fintype.card ι) {y : ι ⊕ κ → Bool 
     (hy : ∀ i, (y i).1 = Sum.isRight i) (k : ℕ) :
     let q := rectAmpField lam gu gv gu' gv' (fun i => (y (Sum.inl i)).2)
       (fun j => (y (Sum.inr j)).2) (fun i j => rectAmpCrossNoise G (i, j)) k
-    (xor c k.bodd = false →
-      ∀ i, rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k (Sum.inl i) = q.1 i) ∧
+    (xor c k.bodd = false → ∀ i, rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k (Sum.inl i) = q.1 i) ∧
     (xor c k.bodd = true → ∀ j, rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k (Sum.inr j) = q.2 j)
         := by
   induction k using Nat.strong_induction_on with
@@ -657,8 +662,7 @@ theorem measurePreserving_rectAmpData (μu μv : Measure ℝ) [IsProbabilityMeas
     exact Measure.map_id
   have (i : ι ⊕ κ) : IsProbabilityMeasure (bif Sum.isRight i then μv else μu) := by
     cases Sum.isRight i <;> assumption
-  have h1 := measurePreserving_pi
-    (fun i => rectAmpBlockLaw μu μv ((Sum.isRight (α := ι) (β := κ) i)))
+  have h1 := measurePreserving_pi (fun i => rectAmpBlockLaw μu μv ((Sum.isRight (α := ι) (β := κ) i)))
     (fun i => bif Sum.isRight i then μv else μu) fun i => hsnd (Sum.isRight i)
   have h2 := measurePreserving_sumPiEquivProdPi
     (X := fun _ : ι ⊕ κ => ℝ) fun i => bif Sum.isRight i then μv else μu

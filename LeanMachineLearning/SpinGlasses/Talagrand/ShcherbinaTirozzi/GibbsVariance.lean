@@ -111,7 +111,8 @@ theorem inv_confinement_add_load_le_shcherbinaTirozzi_overlap_sub
       (hK (N + 1) M 1 κ h (fun _ => u) le_rfl le_rfl hM (by omega)
         (fun _ => hu.continuous.measurable) (fun _ => hu0) (fun _ => hGrow)).1
   obtain ⟨hρ, hq⟩ :=
-    integral_shcherbinaTirozzi_overlaps_eq_last_spin (h := h) hκ hu.continuous.measurable hu0
+    integral_shcherbinaTirozzi_overlaps_eq_last_spin (h := h) hκ (fun _ => hu.continuous.measurable)
+      (fun _ => hu0)
       G (fun _ => rfl) P rfl hnorm
   have hsqle (d) : (∫ σ, X σ ^ 2 ∂G d) ≤ ∫ σ, ‖σ‖ ^ 2 ∂G d := by
     refine integral_mono (hX2 d).integrable_sq (hSpin d).norm.integrable_sq fun σ => ?_

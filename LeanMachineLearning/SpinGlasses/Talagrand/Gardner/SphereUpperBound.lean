@@ -180,21 +180,13 @@ theorem exists_measureReal_exp_le_gardnerVolume_le {τ α₀ ε : ℝ} (hτ : 0 
   have hη : 0 < η := lt_min one_pos (by positivity)
   set b : ℝ := (η / (1 + η)) ^ 2 with hb
   have hb0 : 0 < b := by positivity
-  refine ⟨max K₂ (max (Real.exp 1) (max (4 / ε) (11 / b))), by positivity,
-    fun N M hM τ' hτ' => ?_⟩
-  set K : ℝ := max K₂ (max (Real.exp 1) (max (4 / ε) (11 / b))) with hK
-  rcases le_or_gt (N : ℝ) K with hNK | hNK
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
-      ((le_max_left _ _).trans (le_max_right _ _)) hNK)
-  have hN0' : (0 : ℝ) < N := (hK₂.trans_le (le_max_left _ _)).trans hNK
+  obtain ⟨K, hK, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt (max (4 / ε) (11 / b)) hK₂
+  refine ⟨K, hK, fun N M hM τ' hτ' => hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_⟩
+  have hN0' : (0 : ℝ) < N := lt_of_le_of_lt (by positivity) hN
   have hN0 : 0 < N := Nat.cast_pos.1 hN0'
-  have hN2 : 4 ≤ ε * N := by
-    rw [← div_le_iff₀' hε]
-    exact ((le_max_left _ _).trans ((le_max_right _ _).trans (le_max_right _ _))).trans hNK.le
+  have hN2 : 4 ≤ ε * N := (div_le_iff₀' hε).1 ((le_max_left _ _).trans hN.le)
   have hN1 : 120 ≤ (η / (1 + η)) ^ 4 * (N : ℝ) ^ 2 := by
-    have h1 : 11 ≤ b * N := by
-      rw [← div_le_iff₀' hb0]
-      exact ((le_max_right _ _).trans ((le_max_right _ _).trans (le_max_right _ _))).trans hNK.le
+    have h1 : 11 ≤ b * N := (div_le_iff₀' hb0).1 ((le_max_right _ _).trans hN.le)
     have h2 := pow_le_pow_left₀ (by norm_num) h1 2
     calc (120 : ℝ) ≤ 11 ^ 2 := by norm_num
       _ ≤ (b * N) ^ 2 := h2
@@ -209,8 +201,7 @@ theorem exists_measureReal_exp_le_gardnerVolume_le {τ α₀ ε : ℝ} (hτ : 0 
   have hmain := hG N M κ 0 q 1 hκ hκ' (by simp) hM hq hq1 hcq hcρ τ' hτ' _ rfl
   rw [← (measurePreserving_toLp_fst N M).measureReal_preimage
     (measurableSet_le measurable_const (measurable_gardnerVolume τ')).nullMeasurableSet]
-  refine ((measureReal_mono fun d hd => ?_).trans hmain).trans
-    (Real.mul_exp_neg_div_le_mul_exp_neg_div hK₂ (le_max_left _ _) hN0'.le)
+  refine (measureReal_mono fun d hd => ?_).trans hmain
   refine exp_le_setIntegral_of_exp_le_gardnerVolume hN0 hκ hη (min_le_left _ _) hκη hN1 hN2
     (fun k => hτ.trans (hτ' k)) d ?_
   rw [← gardnerFormula_eq_of_critical (by positivity) hτ hq hq1 hcq]
@@ -232,13 +223,10 @@ theorem exists_measureReal_exp_neg_le_gardnerVolume_le {τ : ℝ} (hτ : 0 ≤ �
   obtain ⟨K₁, hK₁, hK⟩ := exists_measureReal_exp_le_gardnerVolume_le (α₀ := (α₁ + c) / 2) hτ
     (by linarith only [hα₁c]) one_pos
   have hgap : 0 < c - α₁ := sub_pos.2 hα₁c
-  refine ⟨max K₁ (max (Real.exp 1) (2 / (c - α₁))), by positivity, fun N M hM τ' hτ' => ?_⟩
-  rcases le_or_gt (N : ℝ) (max K₁ (max (Real.exp 1) (2 / (c - α₁)))) with hNK | hNK
-  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
-      ((le_max_left _ _).trans (le_max_right _ _)) hNK)
-  have hN0 : (0 : ℝ) < N := (hK₁.trans_le (le_max_left _ _)).trans hNK
-  have hN : 2 ≤ (c - α₁) * N := (div_le_iff₀' hgap).1
-    (((le_max_right _ _).trans (le_max_right _ _)).trans hNK.le)
+  obtain ⟨K₂, hK₂, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt (2 / (c - α₁)) hK₁
+  refine ⟨K₂, hK₂, fun N M hM τ' hτ' => hlarge N _ N.cast_nonneg measureReal_le_one fun hN' => ?_⟩
+  have hN0 : (0 : ℝ) < N := lt_of_le_of_lt (by positivity) hN'
+  have hN : 2 ≤ (c - α₁) * N := (div_le_iff₀' hgap).1 hN'.le
   -- keep only the first `⌈α₁ N⌉` constraints
   set m : ℕ := ⌈α₁ * N⌉₊ with hm
   have hm1 : α₁ * N ≤ m := Nat.le_ceil _
@@ -254,8 +242,7 @@ theorem exists_measureReal_exp_neg_le_gardnerVolume_le {τ : ℝ} (hτ : 0 ≤ �
   rw [← (measurePreserving_pi_comp_injective (stdGaussian (ℝ^N))
     (Fin.castLE_injective hmM)).measureReal_preimage
     (measurableSet_le measurable_const (measurable_gardnerVolume _)).nullMeasurableSet] at hmain
-  refine ((measureReal_mono fun g hg => ?_).trans hmain).trans
-    (Real.mul_exp_neg_div_le_mul_exp_neg_div hK₁ (le_max_left _ _) hN0.le)
+  refine (measureReal_mono fun g hg => ?_).trans hmain
   refine le_trans (Real.exp_le_exp.2 ?_) (le_trans hg (gardnerVolume_le_comp τ' g _))
   have h1 := mul_le_mul_of_nonneg_left hform hN0.le
   linarith only [h1]

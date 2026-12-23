@@ -76,14 +76,14 @@ private theorem memLp_id_shcherbinaTirozziCavityGibbs {N M : ℕ}
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
     MemLp (fun σ : ℝ^(N + 1) => σ) 2
       ((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) := by
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ) := by
   have hconf : ∀ σ : ℝ^(N + 1),
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ ≤
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ ≤
         0 + (|h| * ∑ i, |g₀ i| + |y|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
     rw [zero_add]
-    exact neg_shcherbinaTirozziCavityHamiltonian_le κ h y hrr ht0 ht1 hu0 g g₀ σ
+    exact neg_shcherbinaTirozziCavityHamiltonian_le κ h y hrr ht0 ht1 (fun _ => hu0) g g₀ σ
   exact_mod_cast memLp_of_poly_bound_of_confining hκ
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y hu g
+    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y (fun _ => hu) g
       g₀).neg.aestronglyMeasurable hconf
     (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
 
@@ -97,7 +97,7 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
       κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
       M ≤ 10 * (N + 1) → Measurable u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       let G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ
       Integrable (fun σ : ℝ^(N + 1) => Real.exp (κ / 2 * ‖σ‖ ^ 2)) G ∧
         ∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2) ∂G ≤
           Real.exp (K₁ * (((N : ℝ) + 1) +
@@ -150,7 +150,7 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
     congr 1
     · exact Finset.sum_congr rfl fun i _ => by ring
   have hH_eq : (fun σ : ℝ^(N + 1) =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) =
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ) =
       fun σ => U σ - κ * ‖σ‖ ^ 2 + ⟪a, σ⟫ := funext fun σ => by
     simp only [shcherbinaTirozziCavityHamiltonian, U, hv_inner, ha_inner]
     ring
@@ -360,7 +360,7 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le
       M ≤ 10 * (N + 1) → k ≤ 4 * (N + 1) → Measurable u → (∀ x, u x ≤ 0) →
       (∀ x, -D * (1 + |x|) ≤ u x) →
       let G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ
       Integrable (fun σ : ℝ^(N + 1) => ‖σ‖ ^ (2 * k)) G ∧
         ∫ σ, ‖σ‖ ^ (2 * k) ∂G ≤
           (K₉ * (((N : ℝ) + 1) +
@@ -373,7 +373,7 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le
   intro G
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have := isProbabilityMeasure_shcherbinaTirozziCavityGibbs
-    (h := h) (y := y) hκ0 hrr ht1 hu hu0 g g₀
+    (h := h) (y := y) hκ0 hrr ht1 (fun _ => hu) (fun _ => hu0) g g₀
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
   have hNB : ((N : ℝ) + 1) ≤ B := by
@@ -428,16 +428,17 @@ private theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M :
     {f : ℝ^(N + 1) → ℝ} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ x z, |f x - f z| ≤ A * ‖x - z‖) (k : ℕ) :
     let G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ
     Integrable (fun σ => (f σ - ∫ τ, f τ ∂G) ^ (2 * k)) G ∧
       ∫ σ, (f σ - ∫ τ, f τ ∂G) ^ (2 * k) ∂G ≤ 4 * (8 * k * A ^ 2 / κ) ^ k := by
   have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have key := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
-    (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀) convex_univ MeasurableSet.univ
+    (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀) convex_univ
+      MeasurableSet.univ
     (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq
-      hu.measurable_of_univ hu0 g g₀))
-    (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq hu g g₀ x z)
+      (fun _ => hu.measurable_of_univ) (fun _ => hu0) g g₀))
+    (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq (fun _ => hu) g g₀ x z)
     hκ hA (fun x _ z _ => hlip x z) k
   simpa only [Measure.restrict_univ] using key
 
@@ -451,7 +452,8 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
       M ≤ 10 * (N + 1) → k ≤ N + 1 →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       ∀ G : Measure (ℝ^(N + 1)),
-        G = volume.tilted (fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) →
+        G = volume.tilted
+          (fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ) →
         Integrable (fun p : ℝ^(N + 1) × ℝ^(N + 1) =>
             (((N : ℝ) + 1)⁻¹ * ⟪p.1, p.2⟫ -
               ∫ q, ((N : ℝ) + 1)⁻¹ * ⟪q.1, q.2⟫ ∂(G.prod G)) ^ (2 * k))
@@ -470,7 +472,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
   have hum := hu.measurable_of_univ
   have : IsProbabilityMeasure G := by
     rw [hG]; exact isProbabilityMeasure_shcherbinaTirozziCavityGibbs (h := h) (y := y) hκ0 hrr ht1
-      hum hu0 g g₀
+      (fun _ => hum) (fun _ => hu0) g g₀
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
   have hB0 : 0 ≤ B := add_nonneg (add_nonneg (by positivity)
@@ -545,7 +547,8 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
       M ≤ 10 * (N + 1) → k ≤ N + 1 →
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       ∀ G : Measure (ℝ^(N + 1)),
-        G = volume.tilted (fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) →
+        G = volume.tilted
+          (fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ) →
         Integrable (fun σ : ℝ^(N + 1) =>
             (((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 -
               ∫ τ, ((N : ℝ) + 1)⁻¹ * ‖τ‖ ^ 2 ∂G) ^ (2 * k)) G ∧
@@ -564,7 +567,7 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
   have hum := hu.measurable_of_univ
   have : IsProbabilityMeasure G := by
     rw [hG]; exact isProbabilityMeasure_shcherbinaTirozziCavityGibbs (h := h) (y := y) hκ0 hrr ht1
-      hum hu0 g g₀
+      (fun _ => hum) (fun _ => hu0) g g₀
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
   rcases eq_or_ne k 0 with rfl | hk0

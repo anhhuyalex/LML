@@ -854,7 +854,6 @@ theorem stein_tilted_unit_replica_deriv
     (fun _ x => deriv (deriv u) x + deriv u x * deriv u x)
     (fun _ x => (hψ_deriv x).deriv)
     () (f := fun _ => (1 : ℝ)) (integrable_const 1)
-  dsimp only at hst
   rw [hst]
   have hdiag_zero :
       (∑ j : Unit, ∫ w, ∫ σ : Unit → α × (K_aux → ℝ),

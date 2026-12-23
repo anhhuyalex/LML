@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Group.MinMax
+public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Tactic.Positivity
 
 /-!
@@ -15,6 +16,7 @@ public import Mathlib.Tactic.Positivity
 In a linearly ordered additive group the maps `x ↦ max (-a) (min x a)` (projection to `[-a, a]`)
 and `x ↦ max (min x c₁) c₂` are used to truncate functions and random variables. This file has the
 bound of the first map, the error of this truncation, and the `1`-Lipschitz estimate of the second.
+The first map fixes the points of `[-a, a]`, and it does not increase the absolute value.
 
 In a field, truncating `a` at a level `k > 0` costs at most `a² / k` (`abs_min_sub_le_sq_div`).
 -/
@@ -31,6 +33,22 @@ theorem abs_max_neg_min_right_le {a : α} (ha : 0 ≤ a) (x : α) : |max (-a) (m
 theorem abs_max_neg_min_left_le {a : α} (ha : 0 ≤ a) (x : α) : |max (-a) (min a x)| ≤ a :=
   min_comm a x ▸ abs_max_neg_min_right_le ha x
 
+/-- The projection `x ↦ max (-a) (min a x)` fixes the points of `[-a, a]`. -/
+theorem max_neg_min_left_eq_self {a x : α} (h : |x| ≤ a) : max (-a) (min a x) = x := by
+  rw [min_eq_right (abs_le.1 h).2, max_eq_right (abs_le.1 h).1]
+
+/-- For all large `a` the projection to `[-a, a]` fixes a given point. -/
+theorem eventually_max_neg_min_left_eq_self (x : α) :
+    ∀ᶠ a in Filter.atTop, max (-a) (min a x) = x :=
+  (Filter.eventually_ge_atTop |x|).mono fun _ => max_neg_min_left_eq_self
+
+/-- The projection to `[-a, a]` does not increase the absolute value. -/
+theorem abs_max_neg_min_left_le_abs {a : α} (ha : 0 ≤ a) (x : α) : |max (-a) (min a x)| ≤ |x| := by
+  refine abs_le.2 ⟨le_max_of_le_right (le_min ?_ (neg_abs_le x)), max_le ?_ ?_⟩
+  · exact (neg_nonpos.2 (abs_nonneg x)).trans ha
+  · exact (neg_nonpos.2 ha).trans (abs_nonneg x)
+  · exact (min_le_right a x).trans (le_abs_self x)
+
 /-- **The error of the truncation:** if `|x| ≤ a + b` with `a, b ≥ 0`, then `x` and its projection
 to `[-a, a]` differ by at most `b`. -/
 theorem abs_sub_max_neg_min_le {x a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : |x| ≤ a + b) :
@@ -44,6 +62,11 @@ theorem abs_sub_max_neg_min_le {x a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : |
       exact sub_le_comm.1 (by simpa [sub_eq_add_neg] using h1)
   · rw [min_eq_right h3, max_eq_right (neg_le_self ha), abs_of_nonneg (sub_nonneg.2 h3)]
     exact sub_le_iff_le_add'.2 h2
+
+/-- The error of the truncation is at most `|x|`. -/
+theorem abs_sub_max_neg_min_left_le_abs {a : α} (ha : 0 ≤ a) (x : α) :
+    |x - max (-a) (min a x)| ≤ |x| :=
+  min_comm a x ▸ abs_sub_max_neg_min_le ha (abs_nonneg x) (le_add_of_nonneg_left ha)
 
 /-- The map `x ↦ max (min x c₁) c₂` is `1`-Lipschitz. -/
 theorem abs_max_min_sub_max_min_le (c₁ c₂ x y : α) :

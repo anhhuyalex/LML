@@ -1487,8 +1487,9 @@ weights $\zeta_i$ and the variances $q_{i+1}-q_i$. The theorem of the Parisi-for
 \begin{definition}[The quantile path of the overlap]\label{def:pp:quantile-path}
   \lean{SpinGlasses.IsQuantilePath,
         SpinGlasses.exists_isQuantilePath,
-        SpinGlasses.isGhirlandaGuerraOverlapLaw_map_fst,
-        SpinGlasses.exists_isQuantilePath_map_fst,
+        ProbabilityTheory.GhirlandaGuerra.isGhirlandaGuerraOverlapLaw_map,
+        SpinGlasses.IsQuantilePath.ae_comp,
+        SpinGlasses.IsQuantilePath.integral_comp,
         SpinGlasses.IsQuantilePath.ae_eq,
         SpinGlasses.isQuantilePath_cascade}
   \leanok
@@ -1963,6 +1964,7 @@ Here $\bar L_{N,L}(t,h,v)$ stands for $\bar L_{N,L}$ at the perturbation equal t
   \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure,
         ProbabilityTheory.lintegral_exp_neg_tsum_ranked_pair,
         ProbabilityTheory.identDistrib_tsum_ranked_pair,
+        ProbabilityTheory.identDistrib_tsum_ranked_pair_of_rescaled,
         SpinGlasses.tsum_cascade_block_sq_succ,
         SpinGlasses.identDistrib_tsum_cascade_mul_pair_prod,
         SpinGlasses.integral_tilted_cascade_overlap_ge}
@@ -1986,7 +1988,7 @@ has the same joint law as $(Y_0\sum_\alpha w_\alpha,\,Y_0^2\sum_{x\in\mathbb N^k
  \mathbb E\exp\Bigl(-a\sum_n u_n X(Y_n)-b\sum_n u_n^2 Z(Y_n)\Bigr)
  =\exp\Bigl(-\int_T\int_0^\infty\bigl(1-e^{-a x X(t)-b x^2 Z(t)}\bigr)\zeta x^{-1-\zeta}\,dx\,d\tau(t)\Bigr).
 \]
-Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the inner integral and multiplies it by $c^\zeta$. By uniqueness of the bivariate Laplace transform on $[0,\infty]^2$, pairs with identical $\zeta$-scaled Laplace exponents have the same joint law.
+Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the inner integral and multiplies it by $c^\zeta$. By uniqueness of the bivariate Laplace transform on $[0,\infty]^2$, pairs with identical $\zeta$-scaled Laplace exponents have the same joint law. In particular, let the marks be independent pairs $(t_n,s_n)$, and let $X(t,\cdot)$ have, for almost every $t$, the law of $(c(t)V_1,c(t)^2V_2)$. Then the pair of sums for $X$ has the law of the pair of sums for $V$, multiplied by $C$ and by $C^2$, where $C^\zeta=\mathbb E\,c(t)^\zeta$.
 
 \emph{Step 2 (Induction on depth $r$).} For $r=0$ both sides are deterministic; for $k=0$ the second coordinate is the square of the first, so the claim follows from the univariate Parisi recursion in law. For $r+1$ and $k+1$, decomposing over the children of the root expresses the total mass as $\sum_n u_0(n) X_n$ and the level-$(k+1)$ block sum as $\sum_n u_0(n)^2 Z_n$, where $(X_n,Z_n)$ are the subtree quantities. By the induction hypothesis on each subtree conditioned on the root mark $\xi$, the pair $(X_n,Z_n)$ has the same law as $(Y_1(\xi)V_1,Y_1(\xi)^2 V_2)$; by Step~1, integrating $Y_1(\xi)^{\zeta_0}$ over $\tau_0$ produces $Y_0^{\zeta_0}$, matching the untilted pair scaled by $(Y_0,Y_0^2)$.
 
@@ -2211,6 +2213,11 @@ under $\Lambda_{N,L}(x)$, with $p=\mathrm{enum}(j)$, is at most the bound of (4)
   \lean{SpinGlasses.overlapArray_ae_mem_and_exchangeable,
         ProbabilityTheory.isCompact_setOf_posSemidef_pair_diag_mem,
         SpinGlasses.exchangeable_and_ae_posSemidef_of_tendsto_overlapArray,
+        ProbabilityTheory.IsGhirlandaGuerraPairLaw,
+        ProbabilityTheory.isGhirlandaGuerraPairLaw_iff,
+        ProbabilityTheory.IsGhirlandaGuerraPairLaw.map_fst,
+        ProbabilityTheory.IsGhirlandaGuerraPairLaw.map_snd,
+        ProbabilityTheory.ae_posSemidef_of_tendsto_gaussian_covariance_array,
         SpinGlasses.exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn,
         SpinGlasses.eventually_dyadic_perturbation_conditions,
         SpinGlasses.tendsto_dyadic_defect_bound,
@@ -2651,6 +2658,10 @@ Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be contin
         SpinGlasses.map_overlap_patternArray_eq,
         SpinGlasses.moments_of_tendsto_patternArray,
         ProbabilityTheory.map_apply_apply_eq_of_forall_perm,
+        ProbabilityTheory.ae_eq_comp_of_forall_integral_mul_eq_of_map_eq,
+        SpinGlasses.map_overlap_eq_of_tendsto_patternArray,
+        SpinGlasses.exists_ae_empirical_covariance_eq,
+        SpinGlasses.exists_ae_empirical_correction_eq,
         SpinGlasses.ae_restored_covariance_of_tendsto,
         SpinGlasses.exists_good_parameters_forall_restored_covariance}
   \leanok
@@ -2666,7 +2677,7 @@ Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m)
 \]
 Since $a$ is nondecreasing, $a\le a_d$ on $[0,1]$.
 
-The conclusion holds more generally for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activation $f$ is then bounded and twice continuously differentiable, with $f'$, $f''$ and $x f'(x)$ bounded.
+The conclusion holds more generally for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activation $f$ is then bounded and twice continuously differentiable, with $f'$, $f''$ and $x f'(x)$ bounded. The two identifications need only a bounded Lipschitz function $f$, and no relation between $f$ and the functions that are averaged: for every bounded continuous $h$ the limits of the empirical covariances $N^{-1}\sum_ah(b_a(\sigma^l))h(b_a(\sigma^m))$ are a nondecreasing function of the overlap, and for every bounded continuous $w$ the limits of the empirical means $N^{-1}\sum_aw(b_a(\sigma^l))$ are one constant.
 \end{proposition}
 \begin{proof}
   \leanok
@@ -2891,6 +2902,9 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap,
         SpinGlasses.exists_tendsto_cascade_pair_overlapLaw,
+        SpinGlasses.IsStepPath.comp,
+        SpinGlasses.ae_tendsto_stepPath_comp,
+        SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin_dotProduct,
         SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin}
   \leanok
   \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:fresh-pattern}
@@ -2908,6 +2922,8 @@ Then $\mathbb E\log\langle\cosh g_n\rangle$ converges to a number $L$, and the q
  S(p)=L+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big).
 \]
 In particular $S(p)$ is finite.
+
+The model enters only through these hypotheses. A useful case is a field $g_n(\sigma)=v_n(\sigma)\cdot t$ with a standard Gaussian vector $t$ and random vectors $v_n(\sigma)$ of bounded length, where $G_n$ and $v_n$ may depend on any disorder that is independent of $t$. Then $B_{kl}=v_n(\sigma^k)\cdot v_n(\sigma^l)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2974,6 +2990,9 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
         SpinGlasses.abs_integral_energy_snoc_sub_le,
         MeasureTheory.integral_log_sum_exp_prod_add,
         SpinGlasses.exists_forall_spin_rotation_sub_le,
+        MeasureTheory.abs_integral_log_sum_exp_prod_add_sub_le,
+        MeasureTheory.integral_exp_mul_count_tilted_prod_units,
+        SpinGlasses.exists_forall_integral_spin_rotation_sub_le,
         SpinGlasses.exists_forall_spin_increment_le,
         SpinGlasses.exists_forall_neg_le_family_spin_increment}
   \leanok
@@ -2988,6 +3007,8 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
 \item For an observable $|F|\le A$ of two replicas, its mean average in the larger system and its mean average for the energy $E_{N,M}(\sigma)+zg(\sigma)$, where $z$ is the last spin, differ by at most $AC\varepsilon$.
 \end{enumerate}
 If $|s'^2-s^2|\le1$ and $s^2\le N+1$, then $U_{N+1,M}-U_{N,M}\ge-C'$ with a constant $C'$ that depends on $f$ and $r$ only.
+
+The step that adds the last spin does not use the form of the energy. Let $H$ and $b_a$, $a\le M$, be any random functions on a finite set of configurations, where $H$ is integrable. Then (1) and (2) hold for the energies $H+\sum_a[f(\cos\theta\,b_a+\sin\theta\,z\,t_a)-f(b_a)]$ and $H+zg$ with $\theta=\arctan(N^{-1/2})$, and the terms with $s$ and $s'$ are not needed in the error.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3315,6 +3336,7 @@ The entries of the patterns need not be Gaussian. In this section $\mu$ is a pro
 
 \begin{theorem}[Replacement of the entries in a free energy]\label{thm:pp:smooth-energy-universality}
   \lean{ProbabilityTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le,
+        norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le,
         ProbabilityTheory.abs_integral_log_integral_exp_sub_le_of_hasDerivAt,
         ProbabilityTheory.abs_integral_log_integral_exp_comp_linear_sub_le,
         ProbabilityTheory.abs_integral_log_sum_exp_comp_linear_sub_le}
@@ -5466,6 +5488,211 @@ For $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$ Theorems~\ref{thm:pp:parisi-func
 Uniqueness of the Parisi measure does not say that the law of the overlap in the Sherrington--Kirkpatrick model converges to it.
 \end{remark}
 
+\section{Weak patterns and the overlap for unbounded activations}\label{sec:pp:weak-patterns}
+
+Theorem~\ref{thm:pp:limiting-overlaps} is for $f\in C^3(\mathbb R)$ with compact support, and it adds a random perturbation of the type of the Ghirlanda--Guerra identities. This section has another perturbation, which is possible for every measurable $f$ of linear growth. \emph{The perturbation is a positive fraction of extra patterns with a weak activation function.} Its strength is $\varepsilon$, and $\varepsilon\to0$ after $N\to\infty$. So for a fixed $\varepsilon$ the perturbation changes the energy by the order $\varepsilon N$.
+
+We use the notation of Section~\ref{sec:pp:random} with a finite set $\Theta$ of types. Let $f_\theta$ be measurable functions of linear growth, let $u_\theta$ be measurable with $|u_\theta|\le B$, and let $f_\theta=0$ or $u_\theta=0$ for each $\theta$. Let $\alpha>0$ and $M_N/N\to\alpha$. The activation function of the type $\theta$ is $f_\theta+\varepsilon u_\theta$, and $\langle\cdot\rangle_\varepsilon$ is the mean for independent replicas of this model with $M_N$ patterns. For standard Gaussian variables $X,Y$ with the covariance $r\in[-1,1]$ let
+\begin{equation}\label{eq:pp:weak-kernel}
+ K_\theta(r)=\mathbb E\,u_\theta(X)u_\theta(Y),
+\end{equation}
+which we extend to a continuous function on $\mathbb R$. A \emph{minimizer} is a nondecreasing path $p:(0,1)\to[0,1]$ with $\alpha\int\mathcal V_{f_\theta,1}(p)\,\nu(d\theta)+S(p)=\mathscr P_{\nu,f}(\alpha)$. We write $\lim_{\varepsilon}\lim_N$ for the iterated limit, first $N\to\infty$ and then $\varepsilon\to0$ with $\varepsilon\ne0$. In Lean this is a limit along the curried filter of the punctured neighbourhoods of $0$ and of $N\to\infty$ (\texttt{Filter.curry}). The existence of the limit for $N\to\infty$ with a fixed $\varepsilon$ is not claimed.
+
+\begin{lemma}[Gaussian pairs and trigonometric functions]\label{lem:pp:gaussian-trigonometric}
+  \lean{ProbabilityTheory.HasGaussianLaw.map_prodMk_eq_map_prodMk,
+        ProbabilityTheory.hasGaussianLaw_prodMk_mul_add_sqrt_mul,
+        ProbabilityTheory.HasGaussianLaw.map_prodMk_eq_of_variance_eq_one,
+        ProbabilityTheory.HasGaussianLaw.integral_comp_prodMk_eq,
+        ProbabilityTheory.HasGaussianLaw.integral_cos_and_integral_sin,
+        ProbabilityTheory.HasGaussianLaw.integral_cos_mul_cos_and_integral_sin_mul_sin}
+  \leanok
+The law of a jointly Gaussian pair is determined by the means, the variances and the covariance. If $X,Y$ are jointly Gaussian with mean $0$, variance $1$ and covariance $r$, then
+\[
+ \mathbb E\sin X\sin Y=e^{-1}\sinh r,\qquad\mathbb E\cos X\cos Y=e^{-1}\cosh r .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The characteristic function of a Gaussian pair is a function of these five numbers. For the second claim write the products with $\cos(X\pm Y)$, and use $\mathbb E\cos Z=e^{-\operatorname{Var}Z/2}$ for a centered Gaussian $Z$, with $\operatorname{Var}(X\pm Y)=2\pm2r$.
+\end{proof}
+
+\begin{lemma}[An averaged cumulant expansion]\label{lem:pp:averaged-cumulants}
+  \lean{ProbabilityTheory.integrable_variance_and_integral_variance_eq,
+        ProbabilityTheory.abs_integral_cgf_sub_le,
+        ProbabilityTheory.abs_integral_integral_tilted_mul_sub_le,
+        ProbabilityTheory.abs_integral_tilted_mul_sub_le}
+  \leanok
+Let $\mu$ be a probability measure, and let $Y_s$ be random variables with $|Y_s|\le B$, where $s$ has a law $\rho$. Let $v=\int\operatorname{Var}_\mu(Y_s)\,\rho(ds)$ and $m=\int\mathbb E_\mu Y_s\,\rho(ds)$. For all real $t$
+\[
+ \Big|\int\log\mathbb E_\mu e^{tY_s}\,\rho(ds)-tm-\frac{t^2}2v\Big|\le\frac{B^3}3|t|^3,\qquad
+ \Big|\int\frac{\mathbb E_\mu Y_se^{tY_s}}{\mathbb E_\mu e^{tY_s}}\,\rho(ds)-m-tv\Big|\le B^3t^2 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumulant of the tilted law, which is bounded by $2B^3$. Use Taylor's formula, and integrate over $s$.
+\end{proof}
+
+\begin{theorem}[The first-order change of the minimum]\label{thm:pp:minimum-perturbation}
+  \lean{SpinGlasses.isPathContinuous_integral_comp,
+        SpinGlasses.IsPathContinuous.exists_isMinimizer_forall_le,
+        SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div,
+        SpinGlasses.isPathContinuous_integral_monotonePathRecursion_of_finite,
+        SpinGlasses.iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite}
+  \leanok
+  \uses{thm:pp:minimizer-exists, def:pp:random-value, thm:pp:monotone-formula}
+Let $V$ and $\kappa$ be real functions of the monotone paths with values in $[0,T]$ that are continuous for the convergence almost everywhere. Let $P_0=\inf_p(V(p)+S(p))$ be finite. Let $s_i>0$ with $s_i\to0$, and let $W_i$ satisfy $|W_i(p)-V(p)-c_i-s_i\kappa(p)|\le r_i$ for all $p$, where $r_i/s_i\to0$. Let $P_i=\inf_p(W_i(p)+S(p))$ be finite. Then $V+S$ has a minimizer $p_0$ with the least value of $\kappa$ among all minimizers, and
+\[
+ \frac{P_i-P_0-c_i}{s_i}\to\kappa(p_0).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The minimizers form a compact set, so $p_0$ exists. The value at $p_0$ gives $P_i-P_0-c_i\le s_i\kappa(p_0)+r_i$. For the other direction let $q_i$ be a path with $W_i(q_i)+S(q_i)\le P_i+s_i^2$. Then $P_i-P_0-c_i\ge s_i\kappa(q_i)-s_i^2-r_i$, and $V(q_i)+S(q_i)\to P_0$. By compactness and Theorem~\ref{thm:pp:minimizer-exists} every limit point of $q_i$ is a minimizer. So $\liminf\kappa(q_i)\ge\kappa(p_0)$.
+\end{proof}
+
+\begin{lemma}[The value of a path for a weak function]\label{lem:pp:weak-recursion}
+  \lean{SpinGlasses.abs_integral_log_integral_exp_const_mul_sub_le,
+        SpinGlasses.abs_integral_integral_tilted_const_mul_sub_le,
+        SpinGlasses.abs_monotonePathRecursion_const_mul_sub_le,
+        SpinGlasses.abs_monotonePathRecursion_add_const_mul_sub_le,
+        SpinGlasses.abs_integral_monotonePathRecursion_add_const_mul_sub_le,
+        SpinGlasses.exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div}
+  \leanok
+  \uses{lem:pp:averaged-cumulants, lem:pp:gaussian-trigonometric, thm:pp:minimum-perturbation, thm:pp:fresh-pattern}
+Let $u$ be measurable with $|u|\le B$, and let $K$ be its function \eqref{eq:pp:weak-kernel}. For every monotone path $p$ with values in $[0,1]$ and every real $\varepsilon$
+\[
+ \Big|\mathcal V_{\varepsilon u,1}(p)-\varepsilon\,\mathbb Eu(G)-\frac{\varepsilon^2}2\Big(\mathbb E[u(G)^2]-\int_0^1K(p(r))\,dr\Big)\Big|\le\frac{B^3}3|\varepsilon|^3 .
+\]
+Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)$, and for $\varepsilon\to0$
+\[
+ \mathscr P_{\nu,f+\varepsilon u}(\alpha)=\mathscr P_{\nu,f}(\alpha)+\varepsilon\,\alpha\!\int\!\mathbb Eu_\theta(G)\,\nu(d\theta)
+ +\frac{\varepsilon^2\alpha}2\int\Big(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p_0(r))\,dr\Big)\nu(d\theta)+o(\varepsilon^2).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For a step path the value $\mathcal V_{\varepsilon u,1}(p)$ is the mean of $\log\langle e^{\varepsilon u(X)}\rangle$ for a cascade with the overlap $p$, by Theorem~\ref{thm:pp:fresh-pattern}. By Lemma~\ref{lem:pp:averaged-cumulants} the second-order term is the mean variance of $u(X)$. It is $\mathbb E[u(G)^2]$ minus the mean of $K$ at the overlap of two replicas. The two sides are continuous in the path. For the second claim use Theorem~\ref{thm:pp:minimum-perturbation} with $s=\varepsilon^2$.
+\end{proof}
+
+\begin{lemma}[The derivative of the free energy in the weak patterns]\label{lem:pp:weak-derivative}
+  \lean{ProbabilityTheory.hasDerivAt_integral_log_sum_exp_iid,
+        ProbabilityTheory.convexOn_integral_log_sum_exp_iid,
+        SpinGlasses.abs_integral_integral_tilted_weak_patternField_sub_le,
+        SpinGlasses.abs_integral_integral_tilted_weak_typedEnergy_sub_le,
+        SpinGlasses.abs_integral_integral_integral_tilted_weak_sub_le,
+        SpinGlasses.convexOn_integral_isingPatternFreeEnergy_add_mul,
+        SpinGlasses.hasDerivAt_integral_isingPatternFreeEnergy_add_mul,
+        SpinGlasses.exists_hasDerivAt_integral_isingPatternFreeEnergy_weak}
+  \leanok
+  \uses{lem:pp:averaged-cumulants, lem:pp:gaussian-trigonometric, def:pp:free-energy}
+Let $N\ge1$ and $|s_\theta|\le1$. The function $t\mapsto\mathbb E F_{N,M+1}(f+\varepsilon u+t\,su)$ is convex. Its derivative at $t=0$ is $(M+1)D$ with
+\[
+ \Big|D-\int s_\theta\,\mathbb Eu_\theta(G)\,\nu(d\theta)-\varepsilon\Big(\int s_\theta\,\mathbb E[u_\theta(G)^2]\,\nu(d\theta)-\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon\Big)\Big|\le B^3\varepsilon^2,
+\]
+where the Gibbs measure has $M$ patterns.
+\end{lemma}
+\begin{proof}
+  \leanok
+The $M+1$ patterns have the same law. So the derivative is $M+1$ times the mean of $su$ for one pattern, and this pattern is independent of the other $M$ patterns. Its field is a Gaussian process on the configurations with the covariance $R_{12}$. Apply the second bound of Lemma~\ref{lem:pp:averaged-cumulants} to the Gibbs measure of the $M$ patterns.
+\end{proof}
+
+\begin{theorem}[The overlap for a positive fraction of weak patterns]\label{thm:pp:weak-overlap}
+  \lean{Filter.Tendsto.curry_nhds,
+        SpinGlasses.tendsto_integral_overlap_weak_patterns,
+        SpinGlasses.exists_isMinimizer_tendsto_integral_overlap_weak_patterns,
+        SpinGlasses.tendsto_integral_overlap_weak_patterns_of_forall_eq,
+        SpinGlasses.exists_isMinimizer_forall_integral_eq_of_tendsto}
+  \leanok
+  \uses{lem:pp:weak-recursion, lem:pp:weak-derivative, thm:pp:random-limit}
+\begin{enumerate}
+\item Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)$, and
+\[
+ \lim_\varepsilon\lim_N\mathbb E\Big\langle\int K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon=\int\int_0^1K_\theta(p_0(r))\,dr\,\nu(d\theta).
+\]
+\item Let $\nu(i)>0$, and suppose that $\int_0^1K_i(p(r))\,dr=k$ for all minimizers $p$. Then $\lim_\varepsilon\lim_N\mathbb E\langle K_i(R_{12})\rangle_\varepsilon=k$.
+\item Suppose that $\lim_\varepsilon\lim_N\mathbb E\langle K_\theta(R_{12})\rangle=k_\theta$ for all $\theta$ in the models with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, for all $v\in(0,1]^\Theta$, where $k_\theta$ does not depend on $v$. Then there is one minimizer $p_0$ with $\int_0^1K_\theta(p_0(r))\,dr=k_\theta$ for all $\theta$ with $\nu(\theta)>0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) and (2). Let $|s_\theta|\le1$, and consider for $y\in(0,2)$
+\[
+ \phi_{\varepsilon,N}(y)=\varepsilon^{-2}\Big(\tfrac1N\mathbb EF_{N,M_N+1}\big(f+\varepsilon(1+(y-1)s)u\big)-\mathscr P_{\nu,f}(\alpha)-\varepsilon\,\alpha\!\int(1+(y-1)s_\theta)\,\mathbb Eu_\theta(G)\,\nu(d\theta)\Big).
+\]
+These functions are convex. By Theorem~\ref{thm:pp:random-limit} and Lemma~\ref{lem:pp:weak-recursion} they converge for $N\to\infty$ and then $\varepsilon\to0$. If one minimizer $p_0$ has the largest value of $\int(1+(y-1)s_\theta)^2\int_0^1K_\theta(p)\,\nu(d\theta)$ for all $y$, the limit is
+\[
+ \frac\alpha2\int(1+(y-1)s_\theta)^2\Big(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p_0(r))\,dr\Big)\nu(d\theta).
+\]
+The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref{lem:pp:weak-derivative} this gives the limit of $\mathbb E\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon$. For (1) take $s=1$. The factor $y^2$ does not change the order of the minimizers. For (2) take $s_i=1$ and $s_\theta=0$ for $\theta\ne i$, and the minimizer $p_0$ of (1). The value for the type $i$ is the same for all minimizers. So the factor $y^2$ of this type adds the same number for all minimizers, and $p_0$ has the largest value for all $y$.
+
+(3) Let $w_\theta(p)=\int_0^1K_\theta(p(r))\,dr-k_\theta$. Apply (1) to $vu$, whose functions are $v_\theta^2K_\theta$. It gives $\int v_\theta^2w_\theta(p)\,\nu(d\theta)\le0$ for all minimizers $p$, and equality for some minimizer. Let $p_0$ be the minimizer for $v=1$. For $v_i=1$ and $v_\theta=\frac12$ at all $\theta\ne i$ the inequality gives $\frac34\nu(i)w_i(p_0)\le0$. The sum of all terms $\nu(\theta)w_\theta(p_0)$ is $0$, so each term is $0$.
+\end{proof}
+
+\begin{theorem}[Concentration of the overlap and constant minimizers]\label{thm:pp:weak-concentration}
+  \lean{SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns,
+        SpinGlasses.tendsto_integral_comp_overlap_of_tendsto_integral_sq_sub,
+        SpinGlasses.isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns,
+        SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_iff}
+  \leanok
+  \uses{thm:pp:weak-overlap, lem:pp:gaussian-trigonometric}
+Let $i$ and $j$ be types of positive probability with $f_i=f_j=0$. Let $u_i=\sin$, $u_j=\cos$, and $u_\theta=0$ for the other types. Let $c\in\mathbb R$.
+\begin{enumerate}
+\item Suppose that every minimizer is equal to $c$ almost everywhere. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle_\varepsilon=0$. The same is true for $u_i=a\sin$ and $u_j=b\cos$ with $a,b\ne0$.
+\item Suppose that $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ in the models with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, for all $v\in(0,1]^\Theta$. Then $c\in[0,1]$, and the constant path $c$ is a minimizer. The minimizer need not be unique.
+\item If two minimizers are always equal almost everywhere, then the hypothesis of (2) is equivalent to: $c\in[0,1]$, and the constant path $c$ is a minimizer.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For all real $x$
+\[
+ (x-c)^2\le2\big(\cosh(x-c)-1\big)=2\cosh c\cosh x-2\sinh c\sinh x-2 .
+\]
+By Lemma~\ref{lem:pp:gaussian-trigonometric} the functions $K_i$ and $K_j$ are $a^2e^{-1}\sinh$ and $b^2e^{-1}\cosh$. So by Theorem~\ref{thm:pp:weak-overlap}(2) the mean of the right side for $x=R_{12}$ converges to its value at $x=c$, which is $0$.
+
+(2) The means of $\sinh R_{12}$ and $\cosh R_{12}$ converge to $\sinh c$ and $\cosh c$ for all $v$. By Theorem~\ref{thm:pp:weak-overlap}(3) there is a minimizer $p_0$ with $\int_0^1\sinh p_0=\sinh c$ and $\int_0^1\cosh p_0=\cosh c$. The inequality in (1) gives $\int_0^1(p_0-c)^2\le0$. (3) follows from (1) and (2).
+\end{proof}
+
+\begin{corollary}[A perturbation of the order $o(N)$]\label{cor:pp:weak-diagonal}
+  \lean{Filter.Tendsto.exists_seq_tendsto_of_curry,
+        SpinGlasses.exists_seq_tendsto_integral_sq_overlap_sub_weak_patterns}
+  \leanok
+  \uses{thm:pp:weak-concentration}
+In the situation of Theorem~\ref{thm:pp:weak-concentration}(1) there are $\varepsilon_N>0$ with $\varepsilon_N\to0$ and $\mathbb E\langle(R_{12}-c)^2\rangle_{\varepsilon_N}\to0$ for $N\to\infty$. For these strengths the weak patterns change the energy by at most $(|a|+|b|)\,\varepsilon_NM_N=o(N)$. The corollary gives no rate for $\varepsilon_N$.
+\end{corollary}
+\begin{proof}
+  \leanok
+For each $k$ choose $\varepsilon^{(k)}\in(0,1/k)$ such that the mean is at most $1/k$ for all large $N$. Let $k$ go to infinity slowly with $N$.
+\end{proof}
+
+\begin{theorem}[One activation function and the criterion]\label{thm:pp:weak-criterion}
+  \lean{SpinGlasses.integral_monotonePathRecursion_eq_mul_of_forall_ne,
+        SpinGlasses.randomPerceptronParisiValue_eq_of_forall_ne,
+        SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff,
+        SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion}
+  \leanok
+  \uses{thm:pp:weak-concentration, thm:pp:unique-minimizer, thm:pp:constant-criterion-necessary}
+Let $g$ be a measurable function of linear growth. Let the patterns have three types with positive probabilities $\nu_0,\nu_1,\nu_2$ and the activation functions $g$, $\varepsilon v_1\sin$ and $\varepsilon v_2\cos$. Let $M_N/N\to\beta>0$ and $\alpha=\beta\nu_0$, which is the density of the patterns with the function $g$.
+\begin{enumerate}
+\item Suppose that the minimizer for $\mathscr P_g(\alpha)$ is unique almost everywhere. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ for all $v_1,v_2\in(0,1]$ if and only if $c\in[0,1]$ and the constant path $c$ is this minimizer.
+\item Let $g$ have bounded first and second derivatives, and let $g''(x)\ge\kappa/\cosh(kx)$ with $\kappa>0$. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ for all $v_1,v_2\in(0,1]$ if and only if for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion} for $f=g$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\theta,1}(p)\,\nu(d\theta)=\alpha\mathcal V_{g,1}(p)$, and (1) is Theorem~\ref{thm:pp:weak-concentration}(3). In (2) the minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}, and $g$ is convex and Lipschitz. By Theorem~\ref{thm:pp:constant-criterion-necessary}(2) the criterion holds if and only if the constant path $c$ is a minimizer.
+\end{proof}
+
+\begin{remark}[What the weak patterns do not give]\label{rem:pp:weak-scope}
+\begin{enumerate}
+\item The statements are for the model with the extra patterns, not for the model with $\varepsilon=0$. A positive fraction $1-\nu_0$ of the patterns is weak. The limits for $N\to\infty$ and $\varepsilon\to0$ are not exchanged. Corollary~\ref{cor:pp:weak-diagonal} has one sequence $\varepsilon_N\to0$ without a rate, and the converse in Theorem~\ref{thm:pp:weak-concentration}(2) is not stated for such sequences.
+\item The Ghirlanda--Guerra identities are not proved for this perturbation. If the minimizer is not constant, Theorem~\ref{thm:pp:weak-overlap} gives only the limits of the means of the functions $K_\theta$ of one overlap. It does not give the law of the overlap, and it says nothing about three or more replicas.
+\item Theorem~\ref{thm:pp:limiting-overlaps} gives more for $f\in C^3(\mathbb R)$ with compact support: the laws of all overlaps, for most parameters of a perturbation of the order $o(N)$ and for sizes of density one. Theorem~\ref{thm:pp:weak-concentration} has all sizes and all $f$ of linear growth. In particular it contains convex functions such as $\log\cosh$, for which the criterion \eqref{eq:pp:constant-criterion} is necessary and sufficient.
+\item The set of types is finite. A general space of types needs dominated convergence in $\theta$, which we have not carried out.
+\end{enumerate}
+\end{remark}
+
 \section{Large deviations of the fields}\label{sec:pp:field-ldp}
 
 Let $x_1,\dots,x_M$ be patterns, let $\sigma$ be uniform on $\{-1,1\}^N$ and independent of the patterns, and let
@@ -6129,6 +6356,90 @@ The set $D$ is countable, so $\gamma(C)=1$, and $\mathscr P_C=0$ by Theorem~\ref
 
 \begin{remark}[The condition on the boundary]\label{rem:pp:boundary-condition}
 The condition $\gamma(\partial C)=0$ in Theorems~\ref{thm:pp:hard-count-general} and~\ref{thm:pp:hard-threshold-general} cannot be dropped. For the set $C$ of Lemma~\ref{lem:pp:boundary-counterexample} and Gaussian patterns, $\frac1N\log|\Sigma_N|\to\log2$, and solutions exist at every density with a probability that tends to one. For random signs both statements are false. The boundary of this set is $(-\infty,\tau]$. The Gaussian Theorems~\ref{thm:pp:hard-count} and~\ref{thm:pp:hard-threshold} need no such condition. This is not an error in a source: the preprint of Fu and Sohn treats Gaussian patterns, and Talagrand treats random signs for half-lines.
+\end{remark}
+
+\section{The free energy of Gaussian spins for rows with a general law}\label{sec:pp:gaussian-spins-universality}
+
+Theorem~\ref{thm:pp:smooth-energy-universality} replaces the entries of the patterns when the configurations are bounded. This section treats configurations with independent Gaussian coordinates, which is the case needed for the sphere. A coordinate is unbounded, so the derivatives of the energy in an entry are unbounded too. For concave functions $u_p$ the third moment of a coordinate under the Gibbs measure is controlled by the average force on this coordinate, and this is a linear form in one column of the entries.
+
+\begin{lemma}[Expansion of a free energy with an unbounded energy derivative]\label{lem:pp:unbounded-expansion}
+  \lean{MeasureTheory.hasDerivAt_integral_tilted_of_forall_exists_envelope,
+        MeasureTheory.abs_integral_le_of_integral_pow_le,
+        MeasureTheory.abs_third_cumulant_le,
+        MeasureTheory.hasDerivAt_log_integral_exp_and_cumulants,
+        norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le_mul_one_add_abs,
+        MeasureTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le_of_moment}
+  \leanok
+Let $\eta\ne0$ be a measure on $A$, and let $g_t(a)$, $t\in\mathbb R$, be measurable in $a$ and three times differentiable in $t$, with measurable derivatives $|g'_t|\le G$, $|g''_t|\le G^2$ and $|g^{(3)}_t|\le G^3$ for a measurable function $G$ on $A$. Suppose that every $t$ has an integrable function that dominates $(1+G^3)e^{g_r}$ for all $r$ with $|r-t|<1$. Let $\Lambda(t)=\log\int e^{g_t}\,d\eta$, and let $\langle\cdot\rangle_t$ be the Gibbs average for $g_t$.
+\begin{enumerate}
+\item $\Lambda$ is three times differentiable. With $m_1=\langle g'\rangle$, $m_2=\langle g''+g'^2\rangle$ and $m_3=\langle g^{(3)}+3g'g''+g'^3\rangle$ at $t$, the derivatives are $m_1$, $m_2-m_1^2$ and $m_3-3m_1m_2+2m_1^3$.
+\item If $\beta\ge1$ and $\langle G^3\rangle_t\le(\beta(1+|t|))^3$ for all $t$, then for all $t\in\mathbb R$
+\[
+ \Big|\Lambda(t)-\Lambda(0)-t\Lambda'(0)-\frac{t^2}2\Lambda''(0)\Big|\le52\,\beta^3|t|^3 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) All integrands that appear are at most a constant times $(1+G^3)e^{g_r}$. So we can differentiate under the integral sign. In general $\frac d{dt}\langle F_t\rangle_t=\langle F'_t+F_tg'_t\rangle_t-\langle F_t\rangle_t\langle g'_t\rangle_t$.
+
+(2) Let $B=\beta(1+|t|)$. By Jensen's inequality $\langle G^j\rangle_t\le B^j$ for $j\le3$, so $|m_1|\le B$, $|m_2|\le2B^2$ and $|m_3|\le5B^3$. This gives $|\Lambda'(t)|\le B$, $|\Lambda''(0)|\le3\beta^2$ and $|\Lambda^{(3)}(t)|\le13B^3$. With $L=13\beta^3$ we have $|\Lambda'(t)|\le L(1+|t|)$, $|\Lambda''(0)|\le L$ and $|\Lambda^{(3)}(t)|\le L(1+|t|)^3$. If $|t|\le1$, Taylor's formula gives the error $\frac{8L}6|t|^3$. If $|t|\ge1$, the three terms $\Lambda(t)-\Lambda(0)$, $t\Lambda'(0)$ and $\frac{t^2}2\Lambda''(0)$ are at most $L(1+|t|)|t|$, $L|t|$ and $\frac L2t^2$, and their sum is at most $4L|t|^3$.
+\end{proof}
+
+\begin{lemma}[The third moment of one Gaussian coordinate under a concave energy]\label{lem:pp:concave-coordinate-moment}
+  \lean{MeasureTheory.concaveOn_log_integral_exp_prod_right,
+        MeasureTheory.MeasurePreserving.map_tilted_comp,
+        ProbabilityTheory.hasPrekopaLeindler_gaussianReal,
+        ProbabilityTheory.tilted_gaussianReal_eq_tilted_volume,
+        ProbabilityTheory.abs_integral_tilted_gaussianReal_le_of_concaveOn,
+        ProbabilityTheory.exists_integral_abs_pow_three_tilted_gaussianReal_le,
+        ProbabilityTheory.exists_integral_abs_fst_pow_three_tilted_prod_le,
+        ProbabilityTheory.concaveOn_sum_comp_dotProduct_update,
+        ProbabilityTheory.exists_integral_abs_apply_pow_three_tilted_pi_le}
+  \leanok
+  \uses{lem:sg-tal:st-mean-mode, thm:sg-tal:convex-gaussian-concave-tilt}
+Let $v>0$. There is $K\ge1$, depending only on $v$, with the following properties.
+\begin{enumerate}
+\item Let $f$ be concave and differentiable on $\mathbb R$, and let $\langle\cdot\rangle$ be the average for the measure with a density proportional to $e^f$ with respect to $\mathcal N(m,v)$. Then $\langle|x|^3\rangle\le\big(K(1+|m|+|f'(0)|)\big)^3$.
+\item Let $\sigma=(\sigma_i)$ have finitely many independent coordinates, let $\sigma_i$ have the law $\mathcal N(m,v)$, and let the laws of the other coordinates have the Pr\'ekopa--Leindler property, for example Gaussian laws. Let $u_p$, for finitely many $p$, be concave, bounded above and differentiable with bounded derivatives. For real vectors $a_p$ let $\langle\cdot\rangle$ be the Gibbs average for the energy $\sum_pu_p(a_p\cdot\sigma)$, and $\langle\cdot\rangle_0$ the one for the energy in which $\sigma_i$ is replaced by $0$. Then
+\[
+ \langle|\sigma_i|^3\rangle\le\Big(K\big(1+|m|+|W|\big)\Big)^3,\qquad W=\sum_pa_{p,i}\,\big\langle u_p'(a_p\cdot\sigma)\big\rangle_0 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The measure has a density proportional to $\exp(f(x)-\frac{x^2}{2v}+\frac mvx)$ for Lebesgue measure. By Lemma~\ref{lem:sg-tal:st-mean-mode}(1) its mean $\bar x$ satisfies $|\bar x|\le\sqrt v+v\,|f'(0)+\frac mv|$. The exponent plus $\frac1{2v}x^2$ is concave, so Theorem~\ref{thm:sg-tal:convex-gaussian-concave-tilt} bounds $\langle(x-\bar x)^4\rangle$ by a constant times $v^2$. Finally $|x|^3\le4(1+(x-\bar x)^4+|\bar x|^3)$.
+
+(2) Let $f(s)=\log\int e^{\sum_pu_p(a_p\cdot\sigma)}$, where the integral is over the other coordinates and $\sigma_i=s$. The energy is jointly concave in $s$ and the other coordinates. Products of measures with the Pr\'ekopa--Leindler property have this property, so $f$ is concave. Under the Gibbs measure $\sigma_i$ has a density proportional to $e^f$ with respect to $\mathcal N(m,v)$, and $f'(0)=W$. Apply (1).
+\end{proof}
+
+\begin{theorem}[Replacement of the entries for Gaussian spins and concave energies]\label{thm:pp:concave-energy-universality}
+  \lean{ProbabilityTheory.integral_abs_dotProduct_pow_three_prod_le,
+        ProbabilityTheory.integral_abs_dotProduct_pow_three_le_of_forall_eq,
+        ProbabilityTheory.abs_log_integral_exp_le_abs_add_integral,
+        ProbabilityTheory.exists_abs_integral_log_integral_exp_concave_sub_le}
+  \leanok
+  \uses{thm:sg:lindeberg, lem:pp:unbounded-expansion, lem:pp:concave-coordinate-moment, lem:pp:bounded-part}
+Let $v>0$. There is $K\ge0$, depending only on $v$, such that the following holds. Let $P$ and $I$ be finite sets, let $\sigma_i$, $i\in I$, be independent with laws $\mathcal N(m_i,v)$, and denote their joint law by $\gamma$. Let $u_p$, $p\in P$, be concave functions on $\mathbb R$ with $u_p\le A$ and with three derivatives that are at most $D\ge1$ in absolute value. Let $x=(x_{p,i})$ be independent with mean $0$, $\mathbb Ex_{p,i}^2\le1$ and $\mathbb E|x_{p,i}|^3\le M$, and let $y$ be a second family with the same properties and $\mathbb Ey_{p,i}^2=\mathbb Ex_{p,i}^2$. For $l\in\mathbb R$ let
+\[
+ F(x)=\log\int\exp\Big(\sum_{p\in P}u_p\Big(l\sum_{i\in I}x_{p,i}\sigma_i\Big)\Big)\,d\gamma(\sigma).
+\]
+Then
+\[
+ |\mathbb EF(x)-\mathbb EF(y)|\le KD^6M|l|^3\,|P|\sum_{i\in I}\Big(1+|m_i|^3+(9+2M)\big(D|l|\sqrt{|P|}\big)^3\Big).
+\]
+In particular, for $l=n^{-1/2}$, $|I|=n$, $|P|\le\alpha n$ and bounded $m_i$, the mean of $\frac1nF$ changes by at most a constant times $n^{-1/2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix an entry $k=(q,i)$ and the values of all other entries, and let $w$ be the value of the entry $k$. The derivatives of the energy in $t=lw$ are $\sigma_i^ju_q^{(j)}$, so Lemma~\ref{lem:pp:unbounded-expansion} applies with $G=D|\sigma_i|$. By Lemma~\ref{lem:pp:concave-coordinate-moment}(2) the third moment of $\sigma_i$ for the parameter $t$ is at most $(K_1(1+|m_i|+|W|+D|t|))^3$. Here $W=l\sum_{p\ne q}x_{p,i}c_p$, where $c_p$ is the average of $u_p'$ in the system without the coordinate $\sigma_i$, and the entry $k$ contributes at most $D|t|$ to the force. So the hypothesis of Lemma~\ref{lem:pp:unbounded-expansion}(2) holds with $\beta=D^2K_1(1+|m_i|+|W|)$, and $F$ is a quadratic polynomial in $w$ up to the error $52\,\beta^3|l|^3|w|^3$.
+
+The numbers $c_p$ do not depend on the entries of the column $i$, and $|c_p|\le D$. So they are independent of $(x_{p,i})_p$, and Lemma~\ref{lem:pp:bounded-part}(3) gives $\mathbb E|W|^3\le(9+2M)(D|l|\sqrt{|P|})^3$. This holds for every choice of the laws of the entries from the two families. Since $(1+|m_i|+|W|)^3\le9(1+|m_i|^3+|W|^3)$, the mean of the error constant has the required bound. The function $F$ is integrable, because $|u_p(t)|\le|u_p(0)|+D|t|$. Theorem~\ref{thm:sg:lindeberg}(3) completes the proof.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:pp:concave-energy-scope}
+Talagrand proves this step for random signs in \emph{Mean Field Models for Spin Glasses}, Volume~II, Theorem~8.5.2. He uses derivatives of order four and gets a better rate. Here the entries have only a third moment, the laws of the entries can be different, and every row has its own function $u_p$. The bound with three moments is sufficient for the limit of the free energy. The means $m_i$ include an external field that depends on the coordinate. The variance $v$ is the same for all coordinates because the constant $K$ depends on it. Concavity is used only for the third moment of a coordinate, Lemma~\ref{lem:pp:concave-coordinate-moment}.
 \end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}

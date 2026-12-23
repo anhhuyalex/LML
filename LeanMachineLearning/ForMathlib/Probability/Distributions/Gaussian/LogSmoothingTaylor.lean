@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianAverageRatio
@@ -282,9 +283,8 @@ end IsLogBoundedDerivSeq
 private theorem abs_integral_sub_integral_le_of_abs_sub_le {P : Measure ℝ} [IsProbabilityMeasure P]
     {F G : ℝ → ℝ} {c : ℝ} (hF : Integrable F P) (hG : Integrable G P)
     (h : ∀ z, |F z - G z| ≤ c) : |(∫ z, F z ∂P) - ∫ z, G z ∂P| ≤ c := by
-  rw [← integral_sub hF hG]
-  simpa only [probReal_univ, mul_one, Real.norm_eq_abs] using norm_integral_le_of_norm_le_const
-    (μ := P) (f := fun z => F z - G z) (ae_of_all _ h)
+  simpa using norm_integral_sub_integral_le_of_norm_sub_le hF hG (integrable_const c)
+    (ae_of_all _ h)
 
 /-- The combination of the expansions in the two variances. Here `x = q' - q`, `y = v' - v`, the
 values `A'`, `A₁`, `A` are taken at `(q', v')`, `(q', v)`, `(q, v)`, and `b'`, `b` are the values of

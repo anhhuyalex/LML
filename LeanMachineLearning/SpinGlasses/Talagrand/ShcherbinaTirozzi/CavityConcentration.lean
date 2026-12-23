@@ -6,8 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
-public import
-  LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDisorderConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDisorderConcentration
 
 /-!
 # The Shcherbina--Tirozzi model: uniform-in-`t` overlap concentration along `ν_t` (Eq. (3.111))
@@ -190,7 +189,7 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
       (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) → k ≤ 4 * (N + 1) → Measurable u →
       (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
       let G (d : Dis[N, M]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) cavLaw[N, M, r] ∧
         ∫ d, ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ∂cavLaw[N, M, r] ≤ (K * ((N : ℝ) + 1)) ^ k := by
   obtain ⟨K₉, hK₉, h319⟩ :=
@@ -202,8 +201,8 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziCavity_le
   simp only [max_eq_left hR]
   have hmpS := measurePreserving_scale_y N M r
   have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 :=
-    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hu).neg
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
+    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hu)).neg
   have hm : Measurable fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) :=
     measurable_integral_tilted hE (measurable_norm.pow_const _)
   obtain ⟨hBi, hBle⟩ := integral_cavity_radius_pow_le_of_load_le (N := N) (M := M) hM k
@@ -660,7 +659,7 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
       (∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) →
       let G : Dis[N, M] → Measure (ℝ^(N + 1)) := fun d =>
         volume.tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       Integrable (fun d => ∫ σ, (((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 -
             ∫ e, ∫ τ, ((N : ℝ) + 1)⁻¹ * ‖τ‖ ^ 2 ∂(G e) ∂cavLaw[N, M, r]) ^ (2 * k) ∂(G d))
           cavLaw[N, M, r] ∧
@@ -683,10 +682,11 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le
   have hum := hu.measurable_of_univ
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hprob (d : Dis[N, M]) : IsProbabilityMeasure (G d) :=
-    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0)
+      d.2.1 d.2.2
   have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 :=
-    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
+    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hum)).neg
   have hsq (d : Dis[N, M]) := h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2
     hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD
   simp only [mul_one, pow_one] at hsq
@@ -713,7 +713,7 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
       (∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) →
       let G : Dis[N, M] → Measure (ℝ^(N + 1)) := fun d =>
         volume.tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       Integrable (fun d => ∫ p, (((N : ℝ) + 1)⁻¹ * ⟪p.1, p.2⟫ -
             ∫ e, ∫ q, ((N : ℝ) + 1)⁻¹ * ⟪q.1, q.2⟫ ∂((G e).prod (G e)) ∂cavLaw[N, M, r]) ^ (2 * k)
             ∂((G d).prod (G d))) cavLaw[N, M, r] ∧
@@ -736,10 +736,11 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
   have hum := hu.measurable_of_univ
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hprob (d : Dis[N, M]) : IsProbabilityMeasure (G d) :=
-    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 d.2.1 d.2.2
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0)
+      d.2.1 d.2.2
   have hE : Measurable fun p : Dis[N, M] × ℝ^(N + 1) =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 u p.1.2.1 p.1.2.2 p.2 :=
-    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 p.2 :=
+    (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t (fun _ => hum)).neg
   have hsq (d : Dis[N, M]) := h319 N M 1 κ h r rBar t d.1 u d.2.1 d.2.2
     hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD
   simp only [mul_one, pow_one] at hsq

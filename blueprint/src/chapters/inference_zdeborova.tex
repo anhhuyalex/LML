@@ -597,12 +597,40 @@ Let $i\to\infty$: the outer terms converge to the secant slopes of $\psi$, and t
 $\psi'(x)$ because $\psi$ is differentiable at $x$.
 \end{proof}
 
+\begin{lemma}[Envelope theorem for a supremum of differentiable functions]\label{lem:inference-zk:envelope-differentiable}
+  \lean{IsCompact.exists_eq_forall_le_of_eventually_le,
+        hasDerivWithinAt_Ioi_sSup_image,
+        hasDerivWithinAt_Iio_sSup_image,
+        hasDerivAt_sSup_image}
+  \leanok
+\zksource{Chapter 2, Section~2.2.3, (2.2), differentiability of $\Phi$ in $\beta$}
+Let $K$ be compact, and let $F(h,t)$, $t\in K$, be differentiable in $h$. Let $F(h_0,\cdot)$ be upper semicontinuous on $K$
+with a maximizer, and let $\partial_hF$ be continuous at the points $(h_0,t)$ of $\mathbb R\times K$. The right (left)
+derivative of $\Psi(h)=\max_{t\in K}F(h,t)$ at $h_0$ is the largest (smallest) value of
+$\partial_hF(h_0,\cdot)$ on the maximizers of $F(h_0,\cdot)$. Hence $\Psi$ is differentiable at $h_0$ when
+$\partial_hF(h_0,\cdot)$ takes one value on the maximizers, for instance when the maximizer is unique. The
+right derivative needs only upper semicontinuity of $\partial_hF$ at these points, and the left derivative only lower
+semicontinuity.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $a^*=\max F(h_0,\cdot)$, let $b$ be the largest $\partial_hF(h_0,\cdot)$ on the maximizers, $t_0$ such a maximizer, and
+$h>h_0$. Then $\Psi(h)\ge F(h,t_0)$, so the difference quotient of $\Psi$ is at least that of $F(\cdot,t_0)$. For the upper
+bound let $a>b$. We claim that $F(h_0+e,t)\le a^*+ea$ for all $t\in K$ and all small $e>0$. Otherwise there are $e\to0$ and
+$t_e\in K$ with $F(h_0+e,t_e)>a^*+ea$. Let $t$ be a limit point of the $t_e$ in $K$, and let $B>\partial_hF(h_0,t)$. Since
+$\partial_hF$ is upper semicontinuous at $(h_0,t)$, the mean value theorem gives $F(h_0+e,t_e)\le F(h_0,t_e)+eB$ along a
+subnet. So $a^*+ea<F(h_0,t_e)+eB$. As $F(h_0,t_e)\le a^*$, this shows $a<B$. As $e\to0$, it also shows $F(h_0,t)\ge a^*$,
+because $F(h_0,\cdot)$ is upper semicontinuous. Hence $t$ is a maximizer, and $a\le\partial_hF(h_0,t)\le b$, which is a
+contradiction. The left derivative follows by replacing $h$ with $-h$.
+\end{proof}
+
 \begin{lemma}[Envelope theorem for a supremum of affine functions of the field]\label{lem:inference-zk:envelope}
   \lean{hasDerivWithinAt_Ioi_sSup_image_add_mul,
         hasDerivWithinAt_Iio_sSup_image_add_mul,
         hasDerivAt_sSup_image_add_mul,
         SpinGlasses.hasDerivWithinAt_sSup_sq_add_binEntropy_zero_of_one_lt}
   \leanok
+  \uses{lem:inference-zk:envelope-differentiable}
 \zksource{Chapter 1, Section~1.2.1, (1.12), differentiability of $\Phi$ in the field}
 Let $K$ be compact, $G,\ell:K\to\mathbb R$ continuous, and $\Psi(h)=\max_{t\in K}\bigl(G(t)+h\,\ell(t)\bigr)$. The right
 (left) derivative of $\Psi$ at $h_0$ is the largest (smallest) value of $\ell$ on the maximizers of $G+h_0\ell$. Hence $\Psi$
@@ -611,33 +639,8 @@ Curie--Weiss model with $\beta>1$, the one-sided derivatives of the pressure at 
 \end{lemma}
 \begin{proof}
   \leanok
-Put $a(t)=G(t)+h_0\ell(t)$, $a^*=\max a$, and let $b$ be the largest $\ell$ on $\{a=a^*\}$. For $h>h_0$, taking a maximizer
-with slope $b$ gives $\Psi(h)\ge a^*+(h-h_0)b$. Fix $\varepsilon>0$. The set $\{\ell\ge b+\varepsilon\}$ is compact and
-contains no maximizer, so $a\le a^*-\gamma$ there for some $\gamma>0$. Hence for $h-h_0$ small every $t$ satisfies
-$a(t)+(h-h_0)\ell(t)\le a^*+(h-h_0)(b+\varepsilon)$: outside the set because $a\le a^*$, inside it because of the gap
-$\gamma$. So the difference quotient lies in $[b,b+\varepsilon]$. The left derivative follows by replacing $(h,\ell)$ with
-$(-h,-\ell)$. In the Curie--Weiss case the maximizers at zero field are $\pm m^*$ and $\ell(t)=t$.
-\end{proof}
-
-\begin{lemma}[Envelope theorem for a supremum of differentiable functions]\label{lem:inference-zk:envelope-differentiable}
-  \lean{hasDerivWithinAt_Ioi_sSup_image,
-        hasDerivWithinAt_Iio_sSup_image,
-        hasDerivAt_sSup_image}
-  \leanok
-\zksource{Chapter 2, Section~2.2.3, (2.2), differentiability of $\Phi$ in $\beta$}
-Let $K$ be compact, and let $F(h,t)$, $t\in K$, be differentiable in $h$, with $F$ and $\partial_hF$ continuous on
-$\mathbb R\times K$. The right (left) derivative of $\Psi(h)=\max_{t\in K}F(h,t)$ at $h_0$ is the largest (smallest) value of
-$\partial_hF(h_0,\cdot)$ on the maximizers of $F(h_0,\cdot)$. Hence $\Psi$ is differentiable at $h_0$ when
-$\partial_hF(h_0,\cdot)$ takes one value on the maximizers, for instance when the maximizer is unique.
-\end{lemma}
-\begin{proof}
-  \leanok
-Let $a^*=\max F(h_0,\cdot)$, let $b$ be the largest $\partial_hF(h_0,\cdot)$ on the maximizers, $t_0$ such a maximizer, and
-$h>h_0$. Then $\Psi(h)\ge F(h,t_0)$, so the difference quotient of $\Psi$ is at least that of $F(\cdot,t_0)$. For the upper
-bound fix $\varepsilon>0$. For $h$ near $h_0$, $\partial_hF(\xi,t)\le\partial_hF(h_0,t)+\varepsilon$ for all $t\in K$ and
-$\xi\in[h_0,h]$, so by the mean value theorem $F(h,t)\le F(h_0,t)+(h-h_0)(\partial_hF(h_0,t)+\varepsilon)$. The set where
-$\partial_hF(h_0,\cdot)\ge b+\varepsilon$ is compact and contains no maximizer, so $F(h_0,\cdot)\le a^*-\gamma$ there. Hence
-for $h-h_0$ small, $\Psi(h)\le a^*+(h-h_0)(b+2\varepsilon)$. The left derivative follows by replacing $h$ with $-h$.
+This is Lemma~\ref{lem:inference-zk:envelope-differentiable} for $F(h,t)=G(t)+h\,\ell(t)$, whose derivative in $h$ is
+$\ell(t)$. In the Curie--Weiss case the maximizers at zero field are $\pm m^*$ and $\ell(t)=t$.
 \end{proof}
 
 \begin{theorem}[The mean magnetization converges; (1.12)]\label{thm:inference-zk:cw-mean-magnetization}
@@ -7929,6 +7932,8 @@ $|f_k|\le B$,
 \frac1{\sqrt n}\Big\|h^{k+1}-\frac{\sqrt\lambda}{n}\langle v,m^k\rangle v-\sum_{j\le k}r_jg_j\Big\|
 \le\sum_{i<k}|a_i-b_kr'_i|+2B\sum_{j\le k}\sum_{l\le j}\frac{|\langle q_l,g_j\rangle|}{\sqrt n}.
 \]
+The formal statements are more general: $f_k$ may depend on all the iterates $h^1,\dots,h^k$, and the Onsager term is then
+a sum over the earlier $m^j$, with the averaged partial derivatives of $f_k$ as coefficients.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -7969,9 +7974,11 @@ Theorem~\ref{thm:inference-zk:amp-representation} gives the next step.
 \begin{theorem}[Joint state evolution; equations (12.15) and (12.48)]\label{thm:inference-zk:amp-joint-state-evolution}
   \lean{ProbabilityTheory.ampCovariance,
         ProbabilityTheory.ampCovariance_self,
-        ProbabilityTheory.isAmpClose_of_isAmpTypical,
-        ProbabilityTheory.tendsto_average_of_isAmpClose,
+        ProbabilityTheory.ampMemCov_ampLast,
+        ProbabilityTheory.integral_prod_ampMemCov_ampLast,
         ProbabilityTheory.tendsto_integral_prod_pi_gaussianReal_comp_sum_mul,
+        ProbabilityTheory.tendsto_average_of_isAmpClose,
+        ProbabilityTheory.isAmpClose_of_isAmpTypical,
         MeasureTheory.Measure.map_prodMk_prod_congr,
         ProbabilityTheory.tendsto_measureReal_ampField_goeAction_joint}
   \leanok

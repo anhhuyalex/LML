@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AxisScaling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFiniteAtoms
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
+public import
+    LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 
@@ -33,6 +35,19 @@ Hopfield energy pushed to `E` by `m` is the atomic measure `∑ σ, w σ • δ_
 * `SpinGlasses.integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add`: the mean over
   random sign patterns of the smoothed mass of a set is at most a tail probability plus the
   threshold; this is the step from "with overwhelming probability" to `E Ḡ A` (Definition 4.3.1).
+
+Notations, activated by `open scoped SpinGlasses` and inside the namespace `SpinGlasses`:
+
+* `patternRows[ζ, ω]`: the rows of the pattern matrix of the disorder `ω`, as vectors of
+  `EuclideanSpace ℝ κ`;
+* `mappedPatternRows[A; ζ, ω]`: the images of these rows under a linear map `A`;
+* `hopfieldRowGibbs[ι, β, h, x]`: the Gibbs measure of the spins with the energy
+  `β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i` for vectors `x i`;
+* `patternScaling[k₀, s]`: the linear map that fixes `e_{k₀}` and multiplies the other coordinates
+  by `s`;
+* `scaledPatternRows[k₀, s; ζ, ω]`: the same rows after multiplying every coordinate except `k₀`
+  by `s`. With these rows the coupling of the pattern `k₀` is `β` and the coupling of every other
+  pattern is `β s²`.
 -/
 
 @[expose] public section
@@ -41,6 +56,30 @@ open MeasureTheory Module ProbabilityTheory
 open scoped ENNReal RealInnerProductSpace
 
 namespace SpinGlasses
+
+/-- The rows of the pattern matrix of the disorder `ω`. -/
+scoped notation "patternRows[" ζ ", " ω "]" => fun i =>
+  (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
+
+/-- The images of the rows of the pattern matrix of the disorder `ω` under the linear map `A`. -/
+scoped notation "mappedPatternRows[" A "; " ζ ", " ω "]" => fun i =>
+  A (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
+
+/-- The linear map that fixes `e_{k₀}` and multiplies the other coordinates by `s`. -/
+scoped notation "patternScaling[" k₀ ", " s "]" =>
+  axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+
+/-- The rows of the pattern matrix of the disorder `ω`, with every coordinate except `k₀`
+multiplied by `s`. -/
+scoped notation "scaledPatternRows[" k₀ ", " s "; " ζ ", " ω "]" => fun i =>
+  axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+    (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
+
+/-- **The Gibbs measure of the spins for vectors `x i` in place of the rows of the pattern matrix**:
+the density is proportional to `exp (β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i)`. -/
+scoped notation "hopfieldRowGibbs[" ι ", " β ", " h ", " x "]" =>
+  Measure.tilted Measure.count fun σ : ι → ℤˣ => β * Fintype.card ι / 2 *
+    ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • x i‖ ^ 2 + ∑ i, h i * ((σ i : ℤ) : ℝ)
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -97,6 +136,15 @@ theorem neg_hopfieldHamiltonian_eq_magnetization {κ : Type*} [Fintype κ] (β :
   rw [← Finset.mul_sum]
   field_simp
   ring
+
+/-- The Gibbs measure of the Hopfield Hamiltonian is the Gibbs measure for the rows of the pattern
+matrix. -/
+theorem tilted_neg_hopfieldHamiltonian_eq_rowGibbs {κ : Type*} [Fintype κ] (β : ℝ) (h : ι → ℝ)
+    (η : ι → κ → ℤˣ) (hN : 0 < Fintype.card ι) :
+    Measure.count.tilted (fun σ => -hopfieldHamiltonian β h η σ) =
+      hopfieldRowGibbs[ι, β, h, fun i =>
+      (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)] := by
+  rw [funext (neg_hopfieldHamiltonian_eq_magnetization β h η · hN)]
 
 variable [DecidableEq ι] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -324,25 +372,20 @@ theorem measureReal_hopfieldSmoothedGibbs_le_one (η : ι → E) {β : ℝ} (hβ
 
 omit [DecidableEq ι] in
 /-- **From a tail to a mean, for the smoothed Gibbs mass.** Let `ζ : ι × κ → Ω → ℤˣ` be sign
-patterns on a probability space forming an a.e.-measurable array, with rows
-`η i ω = (ζ (i, k) ω)ₖ`, and let `β > 0` and `A` be measurable.
+patterns on a probability space forming an a.e.-measurable array, let the rows be any function `x`
+of the array, and let `β > 0` and `A` be measurable.
 The mass `ω ↦ Ḡ_ω A` lies in `[0, 1]` and depends on `ω` only through finitely many signs, so for
 every `δ ≥ 0`, `E Ḡ A ≤ P {δ < Ḡ A} + δ`. -/
 theorem integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add {Ω κ : Type*}
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype κ]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Finite κ]
     {ζ : ι × κ → Ω → ℤˣ} (hζ : AEMeasurable (fun ω p => ζ p ω) P) {β : ℝ} (hβ : 0 < β)
-    (hN : 0 < Fintype.card ι) (h : ι → ℝ) {A : Set (EuclideanSpace ℝ κ)} (hA : MeasurableSet A)
-    {δ : ℝ} (hδ : 0 ≤ δ) :
-    ∫ ω, (hopfieldSmoothedGibbs β h
-        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A
-        ∂P ≤
-      P.real {ω | δ < (hopfieldSmoothedGibbs β h
-        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A} +
-        δ :=
+    (hN : 0 < Fintype.card ι) (h : ι → ℝ) (x : (ι × κ → ℤˣ) → ι → E) {A : Set E}
+    (hA : MeasurableSet A) {δ : ℝ} (hδ : 0 ≤ δ) :
+    ∫ ω, (hopfieldSmoothedGibbs β h (x fun p => ζ p ω)).real A ∂P ≤
+      P.real {ω | δ < (hopfieldSmoothedGibbs β h (x fun p => ζ p ω)).real A} + δ :=
   integral_comp_le_measureReal_lt_add (P := P)
     (ζ := fun ω (p : ι × κ) => ζ p ω) hζ
-    (G := fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h
-      (fun i => (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A)
+    (G := fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β h (x a)).real A)
     (fun _ => ⟨measureReal_nonneg, measureReal_hopfieldSmoothedGibbs_le_one _ hβ hN _ hA⟩) hδ
 
 omit [DecidableEq ι] in

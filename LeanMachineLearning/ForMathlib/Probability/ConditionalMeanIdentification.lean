@@ -130,6 +130,21 @@ theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : AEMeasura
   have hae := (integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hint).1 hzero
   exact hae.mono fun ω hω => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hω)
 
+/-- **Identifying a conditional mean in `L²`, by integrals over the law of `R`.** This is
+`ae_eq_comp_of_forall_integral_mul_eq` with the right-hand sides written as integrals over the law
+`μ` of `R`. -/
+theorem ae_eq_comp_of_forall_integral_mul_eq_of_map_eq [IsFiniteMeasure P] (hR : AEMeasurable R P)
+    {μ : Measure X} (hμ : P.map R = μ) {B : Ω → ℝ} (hB : MemLp B 2 P) {a : X → ℝ}
+    (ha : Measurable a) {M : ℝ} (haM : ∀ x, |a x| ≤ M)
+    (hmul : ∀ D : X →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ x, D x * a x ∂μ)
+    (hsq : ∫ ω, B ω ^ 2 ∂P = ∫ x, a x ^ 2 ∂μ) :
+    B =ᵐ[P] fun ω => a (R ω) := by
+  subst hμ
+  exact ae_eq_comp_of_forall_integral_mul_eq hR hB ha haM
+    (fun D => by rw [hmul, integral_map (f := fun x => D x * a x) hR
+      (D.continuous.measurable.mul ha).aestronglyMeasurable])
+    (by rw [hsq, integral_map (f := fun x => a x ^ 2) hR (ha.pow_const 2).aestronglyMeasurable])
+
 /-- **Identification of covariances by their moments** (OpenAI, proof of Proposition 6.2). Let
 `R` have law `μ`, and let `B`, `B_d`, `C` be square integrable. Suppose that
 `𝔼[D(R) B] = ∫ D a dμ` for every bounded continuous `D` and `𝔼B² = ∫ a² dμ`, with `a` bounded
@@ -147,11 +162,7 @@ theorem ae_eq_of_moments_and_add_eq_integral [IsProbabilityMeasure P] (hR : AEMe
     (hexact : ∫ ω, (C ω + Bd ω) ∂P = ∫ ω, ρ (R ω) * B ω ∂P) :
     (B =ᵐ[P] fun ω => a (R ω)) ∧ (Bd =ᵐ[P] fun _ => ad) ∧ (C =ᵐ[P] fun _ => c) ∧
       c + ad = ∫ x, ρ x * a x ∂P.map R := by
-  have hBa : B =ᵐ[P] fun ω => a (R ω) := ae_eq_comp_of_forall_integral_mul_eq hR hB ha haM
-    (fun D => by rw [hmul, integral_map (f := fun x => D x * a x) hR
-      (D.continuous.measurable.mul ha).aestronglyMeasurable])
-    (by rw [hsq, integral_map (f := fun x => a x ^ 2) hR
-      (ha.pow_const 2).aestronglyMeasurable])
+  have hBa := ae_eq_comp_of_forall_integral_mul_eq_of_map_eq hR rfl hB ha haM hmul hsq
   refine ⟨hBa, ae_eq_const_of_integral_sq_eq_sq hBd hd hd2,
     ae_eq_const_of_integral_sq_eq_sq hC hc hc2, ?_⟩
   rw [← hc, ← hd, ← integral_add (hC.integrable one_le_two) (hBd.integrable one_le_two), hexact,

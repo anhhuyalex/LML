@@ -23,6 +23,8 @@ convexity `κ ‖(x - y) / 2‖² ≤ (H x + H y) / 2 - H ((x + y) / 2)` on a co
   `0 ≤ δ`, `z ↦ t ‖L z‖² - δ ‖z‖²` is concave; hence
   (`ConcaveOn.add_mul_norm_sq_linear_contractive`) adding `t ‖L z‖²` to `g` keeps
   `g + κ ‖·‖²`-concavity with the margin lowered to `κ - δ`.
+* `ConcaveOn.comp_linear_contractive_sub_mul_norm_sq`: if `g - t ‖·‖²` is concave and `T` is a
+  linear contraction, then `g ∘ T - t ‖·‖²` is concave, for `t ≥ 0`.
 -/
 
 @[expose] public section
@@ -113,4 +115,19 @@ theorem ConcaveOn.add_mul_norm_sq_linear_contractive {E F : Type*} [NormedAddCom
     (Set.subset_univ C) hg.1)
   convert hadd using 2 with z
   simp only [Pi.add_apply]
+  ring
+
+/-- **Strong concavity under a contraction of the variable.** Let `g - t ‖·‖²` be concave on `C`,
+with `t ≥ 0`, and let `T` be a linear contraction that maps the convex set `D` into `C`. Then
+`g ∘ T - t ‖·‖²` is concave on `D`. Without the quadratic term this is the composition with a linear
+map, and `t ‖T z‖² - t ‖z‖²` is concave. -/
+theorem ConcaveOn.comp_linear_contractive_sub_mul_norm_sq {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] {C : Set F} {D : Set E}
+    {g : F → ℝ} {t : ℝ} (hg : ConcaveOn ℝ C fun z => g z - t * ‖z‖ ^ 2) (ht : 0 ≤ t)
+    (T : E →ₗ[ℝ] F) (hT : ∀ z : E, ‖T z‖ ≤ ‖z‖) (hD : Convex ℝ D) (hDC : Set.MapsTo T D C) :
+    ConcaveOn ℝ D fun z => g (T z) - t * ‖z‖ ^ 2 := by
+  have hadd := ((hg.comp_linearMap T).subset hDC hD).add
+    ((concaveOn_mul_norm_sq_linear_sub_mul_norm_sq T hT ht le_rfl).subset (Set.subset_univ D) hD)
+  convert hadd using 2 with z
+  simp only [Pi.add_apply, Function.comp_apply]
   ring

@@ -170,13 +170,6 @@ theorem integral_indicator_Ioi_exp_mul_sub_le {a t : ℝ} (hat : a ≤ t) :
   have := measureReal_Ici_gaussianReal_le 1 (sub_nonneg.2 hat)
   simpa using (measureReal_mono Set.Ioi_subset_Ici_self).trans this
 
-/-- Left Gaussian tail in `ℝ≥0∞`: `γ (-∞, s] ≤ exp (-s² / 2)` for `s ≤ 0`. -/
-theorem gaussianReal_Iic_le {s : ℝ} (hs : s ≤ 0) :
-    gaussianReal 0 1 (Set.Iic s) ≤ ENNReal.ofReal (exp (-s ^ 2 / 2)) := by
-  rw [← neg_neg s, Measure.measure_Iic_neg_eq_measure_Ici, ← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ?_
-  simpa using measureReal_Ici_gaussianReal_le 1 (neg_nonneg.2 hs)
-
 /-- Expectation of an indicator of one coordinate under the product law. -/
 theorem lintegral_indicator_one_comp_eval {B : Set ℝ} (hB : MeasurableSet B) (i : ι) :
     ∫⁻ y, ENNReal.ofReal (B.indicator (1 : ℝ → ℝ) (y i))
@@ -442,8 +435,12 @@ theorem lintegral_sparseVectorLoss_threshold_le {a t : ℝ} (ht : 0 ≤ t) (hta 
     by_cases h : j = i
     · simp only [h, ite_true]
       rw [lintegral_indicator_one_comp_eval measurableSet_Iic]
-      refine (gaussianReal_Iic_le (by linarith)).trans (le_trans ?_ le_self_add)
-      refine le_of_eq (by rw [hE1]; congr 2; ring)
+      rw [← ofReal_measureReal]
+      refine (ENNReal.ofReal_le_ofReal (measureReal_Iic_gaussianReal_le 1 (by linarith))).trans
+        (le_of_eq_of_le ?_ le_self_add)
+      rw [hE1, NNReal.coe_one]
+      congr 2
+      ring
     · simp only [h, ite_false, zero_add]
       rw [lintegral_indicator_one_comp_eval measurableSet_Ioi]
       rw [← ofReal_measureReal]

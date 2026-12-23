@@ -151,9 +151,7 @@ private theorem eventually_truncate_eq {E : Type*} [TopologicalSpace E] {f : E �
   filter_upwards [eventually_ge_atTop (⌈|f x| + 1⌉₊)] with n hn
   have hxn : |f x| + 1 ≤ (n : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hn)
   filter_upwards [hf.abs.eventually_lt continuousAt_const (lt_add_one _)] with y hy
-  have hb : |f y| ≤ (n : ℝ) := hy.le.trans hxn
-  change max (-(n : ℝ)) (min n (f y)) = f y
-  rw [min_eq_right ((le_abs_self _).trans hb), max_eq_right (neg_le_of_abs_le hb)]
+  exact max_neg_min_left_eq_self (hy.le.trans hxn)
 
 private theorem tendsto_integral_slope_sq_of_cutoff_mul
     {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] {G : Measure E} [IsFiniteMeasure G]
@@ -186,6 +184,18 @@ private theorem tendsto_integral_slope_sq_of_cutoff_mul
     hFmeas
     ((hs.const_mul 2).add (integrable_const _))
     (fun n => ae_of_all _ (hSqBound n)) (ae_of_all _ hslopeLim)
+
+/-- **Variance bounds pass to the limit.** If square-integrable functions converge almost everywhere
+and their variances are at most `b n → b'`, then the limit has extended variance at most `b'`. -/
+theorem evariance_le_ofReal_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {X : Ω → ℝ}
+    {Y : ι → Ω → ℝ} {b : ι → ℝ} {b' : ℝ} (hY : ∀ n, MemLp (Y n) 2 μ)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => Y n x) l (𝓝 (X x))) (hb : ∀ n, Var[Y n; μ] ≤ b n)
+    (hb' : Tendsto b l (𝓝 b')) : evariance X μ ≤ ENNReal.ofReal b' := by
+  refine (evariance_le_liminf_of_ae_tendsto (fun n => (hY n).aemeasurable) hlim).trans
+    ((liminf_le_liminf (.of_forall fun n => ?_)).trans_eq (ENNReal.tendsto_ofReal hb').liminf_eq)
+  rw [← (hY n).ofReal_variance_eq]
+  exact ENNReal.ofReal_le_ofReal (hb n)
 
 private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
     (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
@@ -225,22 +235,10 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
     (hf.limsup_max_sub_div_norm_truncate_le (M : ℝ)) hs (fun n => by
       obtain ⟨K, hK⟩ := hFn n
       exact hK.locallyLipschitz) (fun n => (hbound n).1.aestronglyMeasurable)
-  have hlim : Tendsto (fun n => ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(F n, x) ^ 2 ∂G)) atTop
-      (𝓝 (ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(g, x) ^ 2 ∂G))) :=
-    ENNReal.tendsto_ofReal (hSfin.const_mul (2 * κ)⁻¹)
-  have he (n : ℕ) : evariance (F n) G ≤
-      ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(F n, x) ^ 2 ∂G) := by
-    have hm : MemLp (F n) 2 G :=
-      MemLp.of_bound (hFmeas n).aestronglyMeasurable _ (ae_of_all _ (hFM n))
-    rw [← hm.ofReal_variance_eq]
-    exact ENNReal.ofReal_le_ofReal (hbound n).2
-  have hgl : evariance g G ≤ ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(g, x) ^ 2 ∂G) := by
-    calc
-      _ ≤ liminf (fun n => evariance (F n) G) atTop :=
-        evariance_le_liminf_of_ae_tendsto (fun n => (hFmeas n).aemeasurable) (ae_of_all _ hFlim)
-      _ ≤ liminf (fun n => ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(F n, x) ^ 2 ∂G)) atTop :=
-        liminf_le_liminf (Eventually.of_forall he)
-      _ = _ := hlim.liminf_eq
+  have hgl : evariance g G ≤ ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(g, x) ^ 2 ∂G) :=
+    evariance_le_ofReal_of_ae_tendsto (fun n => MemLp.of_bound (hFmeas n).aestronglyMeasurable _
+      (ae_of_all _ (hFM n))) (ae_of_all _ hFlim) (fun n => (hbound n).2)
+      (hSfin.const_mul (2 * κ)⁻¹)
   refine hgl.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity)))
   refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) hs ?_
   exact ae_of_all _ fun x =>

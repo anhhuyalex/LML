@@ -99,11 +99,11 @@ theorem mul_abs_integral_integral_pi_tilted_prod_gaussianReal_sqrt_mul_le
       Xv hAt cv hUd hU₀ w G hGm hGb
   have hBound (p : Ω × (K → ℝ)) :
       |∫ σ, H p.2 σ ∂τ p.1 p.2| ≤ B * ∫ σ, G σ ∂τ p.1 p.2 :=
-    abs_integral_le_const_mul_integral _ (hGli p.1 p.2) (hdom p.2)
+    abs_integral_le_const_mul_integral _ (hGli p.1 p.2) (ae_of_all _ (hdom p.2))
   have hFin : IsFiniteMeasure P₀ :=
     (integrable_const_iff_isFiniteMeasure one_ne_zero).1
       (by simpa only [pow_zero] using hmom 0 : Integrable (fun _ => (1 : ℝ)) P₀)
-  have hdomAvg := abs_integral_le_const_mul_integral (P₀.prod γ) hGI hBound
+  have hdomAvg := abs_integral_le_const_mul_integral (P₀.prod γ) hGI (ae_of_all _ hBound)
   rw [integral_prod _ hHI, integral_prod _ hGI] at hdomAvg
   simpa only [H, G, integral_const_mul, abs_mul, abs_of_nonneg hs] using hdomAvg
 

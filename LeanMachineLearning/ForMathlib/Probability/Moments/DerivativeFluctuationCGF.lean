@@ -106,7 +106,7 @@ theorem DerivativeFluctuationData.of_cgf [IsProbabilityMeasure P] {ν : Ω → M
     (hw : 0 ≤ w) (hlam : 0 < lam₀) (hC : ∀ ω, ∀ᵐ a ∂(ν ω), |X a| ≤ C)
     (hmeas : ∀ t, AEStronglyMeasurable (fun ω => cgf X (ν ω) t) P)
     (hmeas' : ∀ t, AEStronglyMeasurable (fun ω => ∫ a, X a ∂((ν ω).tilted fun a => t * X a)) P)
-    {G : Set Ω} (hG : MeasurableSet G)
+    {G : Set Ω}
     (hmean : ∀ x ∈ Icc 0 lam₀, ∀ y ∈ Icc 0 lam₀, x ≤ y →
       ∫ ω, w * ∫ a, X a ∂((ν ω).tilted fun a => y * X a) ∂P -
         ∫ ω, w * ∫ a, X a ∂((ν ω).tilted fun a => x * X a) ∂P ≤ C₁ * (y - x))
@@ -154,7 +154,6 @@ theorem DerivativeFluctuationData.of_cgf [IsProbabilityMeasure P] {ν : Ω → M
       hasDerivWithinAt := fun x _ => (hdb x).hasDerivWithinAt
       deriv_eq_integral := fun x hx => integral_congr_ae (ae_of_all _ fun ω => (hdw ω x hx).symm)
       sub_le_mean := hmean
-      measurableSet := hG
       sub_le_on := fun ω hω x hx y hy hxy => by
         rw [hdw ω y hy, hdw ω x hx]; exact hon ω hω x hx y hy hxy }
 

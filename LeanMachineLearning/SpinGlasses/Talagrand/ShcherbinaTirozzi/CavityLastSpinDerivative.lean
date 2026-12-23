@@ -119,10 +119,11 @@ theorem integral_shcherbinaTirozziCavity_constraint_swap {R_rep : Type*} [Fintyp
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
     ∫ d, ∫ σ : R_rep → ℝ^(N + 1), Φ (d.2.1 k) σ
         ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 x) ∂P_full =
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 x) ∂P_full =
       ∫ d, ∫ σ : R_rep → ℝ^(N + 1), Φ (d.2.1 (Fin.last M)) σ
         ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 x) ∂P_full := by
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 x)
+            ∂P_full := by
   intro P_full
   set perm : Equiv.Perm (Fin (M + 1)) := Equiv.swap k (Fin.last M)
   set γ_row : Measure (Fin (N + 1) → ℝ) := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
@@ -145,15 +146,16 @@ theorem integral_shcherbinaTirozziCavity_constraint_swap {R_rep : Type*} [Fintyp
     rw [heg_apply]
     simp [perm]
   have hH : ∀ x : ℝ^(N + 1),
-      shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u (e_g d.2.1) d.2.2 x =
-        shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 x := fun x => by
+      shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) (e_g d.2.1) d.2.2 x =
+        shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 x :=
+          fun x => by
     simp only [shcherbinaTirozziCavityHamiltonian]
     congr 4
     refine Fintype.sum_equiv perm.symm _ _ fun j => ?_
     rw [heg_apply]
   change (∫ σ : R_rep → ℝ^(N + 1), Φ (e_g d.2.1 k) σ
       ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u (e_g d.2.1) d.2.2 x)) = _
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) (e_g d.2.1) d.2.2 x)) = _
   simp_rw [hk_eq, hH]
 
 /-- A centered overlap is in every `Lⁿ` under a finite family of replicas if the spin norm has
@@ -247,7 +249,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
         ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
       let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
           (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
       let S_v : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
         Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
@@ -258,7 +260,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
       let G_full (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
           Measure (ℝ^(N + 1)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       Integrable (fun w => ∫ σ : R_big → ℝ^(N + 1) × ℝ,
           (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
           ∂(Measure.pi fun _ : R_big => G_aux w)) auxLaw[N, M, r] ∧
@@ -371,7 +373,8 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
       K_gr1 * ((∫ d, ∫ a : Fin 1 → ℝ^(N + 1), f₁ a ∂(Measure.pi fun _ : Fin 1 => G_full d)
         ∂P_full) + Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom) at hgr
     have hprob_full : ∀ d, IsProbabilityMeasure (G_full d) := fun d =>
-        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 hum hu0 _ _
+        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0)
+          _ _
     clear_value G_aux G_full
     clear E_old S_v hstate h3104 hgr1 hgr2 hF2_all
     -- Rewrite LHS via `integral_pi_comp_injective`
@@ -531,7 +534,7 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
         ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
       let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 u
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
           (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
       let S_v (s : ℝ) : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
         Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
@@ -542,7 +545,7 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
       let G_full (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
           Measure (ℝ^(N + 1)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
       (∀ s ∈ Ioo (0 : ℝ) 1,
         Integrable (fun w => ∫ σ : R_rep → ℝ^(N + 1) × ℝ, g (fun l => (σ l).1) ^ 2
           ∂(Measure.pi fun _ : R_rep => G_aux s w)) auxLaw[N, M, r] ∧
@@ -596,7 +599,8 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
   let G_sh (s : ℝ) (d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)))
       (w : Fin (N + 1) ⊕ Unit → ℝ) : Measure (ℝ^(N + 1) × ℝ) :=
     ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 p.1 + u (S_sh s w p)
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 p.1 +
+        u (S_sh s w p)
   let φ (s : ℝ) : ℝ :=
     ∫ d, ∫ w, ∫ σ : R_rep → ℝ^(N + 1) × ℝ,
       g (fun l => (σ l).1) * ∏ l, ψ l (S_sh s w (σ l))

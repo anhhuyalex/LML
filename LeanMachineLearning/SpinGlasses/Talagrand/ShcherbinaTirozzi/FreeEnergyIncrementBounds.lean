@@ -73,7 +73,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_on
       let ρ := ∫ d, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G d) ∂P
       let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(G d)) ^ 2 ∂P
       let E₀ (w : AuxDis[N, M]) (x : ℝ^(N + 1)) :=
-        -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 u
+        -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 (fun _ => u)
           (fun j => w.1.2.1 j.castSucc) w.1.2.2 x
       let S (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
         Real.sqrt v * cfield[N, 1, w.1.2.1, Fin.last M, p.1] +
@@ -124,12 +124,12 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_on
   by_cases hab : a = b
   · simp only [hab, ite_true]
     refine le_trans (mul_le_mul_of_nonneg_left (add_le_add ?_ le_rfl) hKc.le) hrhs
-    have he := integral_apply_shcherbinaTirozziCavity_one κ h 0 0 u (gaussianReal 0 0) P
+    have he := integral_apply_shcherbinaTirozziCavity_one κ h 0 0 (fun _ => u) (gaussianReal 0 0) P
       (fun μ => ∫ x : ℝ^(N + 1), (n⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2 ∂μ)
     exact he.trans_le hm.1.2
   · simp only [hab, ite_false]
     refine le_trans (mul_le_mul_of_nonneg_left (add_le_add ?_ le_rfl) hKc.le) hrhs
-    have he := integral_apply_shcherbinaTirozziCavity_one κ h 0 0 u (gaussianReal 0 0) P
+    have he := integral_apply_shcherbinaTirozziCavity_one κ h 0 0 (fun _ => u) (gaussianReal 0 0) P
       (fun μ => ∫ σ : Fin 2 → ℝ^(N + 1), (n⁻¹ * ⟪σ 0, σ 1⟫ - q) ^ 2
         ∂(Measure.pi fun _ : Fin 2 => μ))
     refine he.trans_le (le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun d => ?_)) hm.2.2)
@@ -156,7 +156,7 @@ private theorem abs_integral_pi_shcherbinaTirozziCavity_overlap_mul_le
       ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
         fun p => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 p.1 + u (S w p)
     let E₀ (w : AuxDis[N, M]) (x : ℝ^(N + 1)) :=
-      -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 u
+      -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 (fun _ => u)
         (fun j => w.1.2.1 j.castSucc) w.1.2.2 x
     let S₀ (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
       Real.sqrt v * cfield[N, 1, w.1.2.1, Fin.last M, p.1] +
@@ -231,7 +231,7 @@ private theorem isProbabilityMeasure_tilted_prod_gaussianReal_shcherbinaTirozzi
     IsProbabilityMeasure (((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
       fun p => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 p.1 + u (S p)) := by
   have hc x := neg_shcherbinaTirozziCavityHamiltonian_le κ h 0 (r := 0) (rBar := 0) (t := 1)
-    le_rfl zero_le_one le_rfl hu0 d.1 d.2 x
+    le_rfl zero_le_one le_rfl (fun _ => hu0) d.1 d.2 x
   simp only [shcherbinaTirozziCavityHamiltonian_one] at hc
   exact isProbabilityMeasure_tilted_prod_gaussianReal_of_confining volume hκ
     (measurable_shcherbinaTirozziHamiltonian_apply κ h (fun _ => hum) _ _).neg hc hum hu0 hS
@@ -252,7 +252,7 @@ private theorem exists_hasDerivAt_log_integral_exp_shcherbinaTirozziCavity_abs_l
     let Φ (v : ℝ) := ∫ d, ∫ w, Real.log (∫ p, Real.exp (u (S v w p))
       ∂((B d).prod (gaussianReal 0 1))) ∂γ ∂law[N, M]
     let E₀ (w : AuxDis[N, M]) (x : ℝ^(N + 1)) :=
-      -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 u
+      -shcherbinaTirozziCavityHamiltonian κ h 0 0 1 w.1.1 (fun _ => u)
         (fun j => w.1.2.1 j.castSucc) w.1.2.2 x
     let S₀ (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :=
       Real.sqrt v * cfield[N, 1, w.1.2.1, Fin.last M, p.1] +
