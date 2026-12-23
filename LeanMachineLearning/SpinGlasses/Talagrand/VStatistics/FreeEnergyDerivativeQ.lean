@@ -370,8 +370,7 @@ theorem integral_mul_integral_partial_tilted_field_z
       abs_mul_le_mul_of_abs_le (hV.abs_partial_le _ _) (hV.abs_partial_le _ _)
   have h1 : Integrable (fun z : Fin M → ℝ => z k * ∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
       ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) P :=
-    hc.bdd_mul_of_abs_le hm1.aestronglyMeasurable (ae_of_all _ hb1) |>.congr
-      (ae_of_all _ fun z => mul_comm _ _)
+    hc.mul_bdd hm1.aestronglyMeasurable (ae_of_all _ hb1)
   have h2 : Integrable (fun z : Fin M → ℝ => √q * ((∫ ξ, V'' k (fun j => √q * z j + √(1 - q) * ξ j)
           ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) +
         (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) * V' k (fun j => √q * z j + √(1 - q) * ξ j)

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityTimeCovariance
+public import TauCeti.Data.Finset.Option
 
 /-!
 # The `(s, t)`-smart path for the `s`-interpolating Hamiltonian (Talagrand Section 2.4, Eq. (2.80))
@@ -2517,10 +2518,7 @@ private lemma interpSP_one_step_recovery_last
             deriv u (interpSPField s t q ω (σ j) (Fin.last M))
           ∂(Measure.pi fun _ : Option R => μ ω) ∂P) =
       ∑ r' : R, ∫ ω, T_pair (some (some r')) (some none) ω ∂P := by
-    have hmap : ((Finset.univ : Finset (Option R)).erase none) =
-        Finset.univ.map ⟨Option.some, Option.some_injective R⟩ := by
-      ext x; cases x <;> simp
-    rw [hmap, Finset.sum_map]
+    rw [univ_option, Finset.insertNone_erase_none, Finset.sum_map]
     exact Finset.sum_congr rfl fun r' _ => integral_congr_ae (ae_of_all _ (hlift_1' r'))
   dsimp only [μ, P] at hs0_eq hs1_eq herase_opt hs2_eq
   simp_rw [hs0_eq, hs1_eq, herase_opt, hs2_eq]
@@ -2666,9 +2664,9 @@ private lemma hasDerivAt_integral_interpSP_ibp
         (Measure.pi fun _ : ι => μ ω) := by
     refine ⟨fun k => ?_, ?_⟩
     · have hi := integrable_comp_eval (μ := fun _ : ι => μ ω) (i := r₀) (hS'_int_pt k ω)
-      exact hi.bdd_mul_of_abs_le hgm.aestronglyMeasurable (ae_of_all _ hgb)
+      exact hi.bdd_mul hgm.aestronglyMeasurable (ae_of_all _ hgb)
     · have hi := integrable_comp_eval (μ := fun _ : ι => μ ω) (i := r₀) (hY'_int_pt ω)
-      exact hi.bdd_mul_of_abs_le hgm.aestronglyMeasurable (ae_of_all _ hgb)
+      exact hi.bdd_mul hgm.aestronglyMeasurable (ae_of_all _ hgb)
   let F_opt (σ : Option R → InterpSPState N (M + 1)) : ℝ := f (fun j => (σ (some j)).1)
   have hF_opt_m : Measurable F_opt :=
     (measurable_of_finite f).comp (measurable_pi_iff.2 fun j =>

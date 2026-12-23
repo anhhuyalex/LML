@@ -94,57 +94,6 @@ private lemma half_add_pow_le {B₀ c₀ : ℝ} (hB₀ : 0 ≤ B₀) (hc₀ : 0 
   rw [← mul_pow]
   exact pow_le_pow_left₀ (by positivity) (by linarith) m
 
-private lemma abs_linear_field_le {E K : Type*} [NormedAddCommGroup E] [Fintype K]
-    {X : E → K → ℝ} {L_X : ℝ} {n_X : ℕ} (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X)
-    (Y : K → ℝ) (c_ξ : ℝ) (w : K → ℝ) (p : E × ℝ) :
-    |X p.1 ⬝ᵥ w| ≤ (|L_X| * ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) ∧
-      |Y ⬝ᵥ w + c_ξ * p.2| ≤ ((∑ k, |Y k|) * ∑ k, |w k| + |c_ξ|) * (1 + ‖p‖) ^ (n_X + 1) := by
-  have hw0 : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  constructor
-  · have h1 : |X p.1 ⬝ᵥ w| ≤ |L_X| * (1 + ‖p.1‖) ^ n_X * ∑ k, |w k| :=
-      abs_dotProduct_le_mul_sum_abs (fun k =>
-        (hXb k p.1).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))) w
-    have h2 : (1 + ‖p.1‖) ^ n_X ≤ (1 + ‖p‖) ^ (n_X + 1) :=
-      (pow_le_pow_left₀ (by positivity) (by linarith [norm_fst_le p]) _).trans
-        (pow_le_pow_right₀ (by linarith [norm_nonneg p]) (Nat.le_succ _))
-    calc |X p.1 ⬝ᵥ w| ≤ |L_X| * (1 + ‖p.1‖) ^ n_X * ∑ k, |w k| := h1
-      _ = (|L_X| * ∑ k, |w k|) * (1 + ‖p.1‖) ^ n_X := by ring
-      _ ≤ (|L_X| * ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) := mul_le_mul_of_nonneg_left h2
-          (mul_nonneg (abs_nonneg _) hw0)
-  · set s_Y := ∑ k, |Y k|
-    have hsY0 : 0 ≤ s_Y := Finset.sum_nonneg fun _ _ => abs_nonneg _
-    have hdot : |Y ⬝ᵥ w| ≤ s_Y * ∑ k, |w k| :=
-      abs_dotProduct_le_mul_sum_abs (fun k => Finset.single_le_sum (f := fun j => |Y j|)
-        (fun _ _ => abs_nonneg _) (Finset.mem_univ k)) w
-    have hξ : |p.2| ≤ (1 + ‖p‖) ^ (n_X + 1) :=
-      ((Real.norm_eq_abs _).symm.trans_le (norm_snd_le p)).trans
-        ((le_add_of_nonneg_left zero_le_one).trans
-          (le_self_pow₀ (by linarith [norm_nonneg p]) (Nat.succ_ne_zero _)))
-    have h1 : 1 ≤ (1 + ‖p‖) ^ (n_X + 1) := one_le_pow₀ (by linarith [norm_nonneg p])
-    have hprod : s_Y * (∑ k, |w k|) * 1 ≤ s_Y * (∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) :=
-      mul_le_mul_of_nonneg_left h1 (mul_nonneg hsY0 hw0)
-    calc |Y ⬝ᵥ w + c_ξ * p.2|
-        ≤ |Y ⬝ᵥ w| + |c_ξ| * |p.2| := (abs_add_le _ _).trans_eq (by rw [abs_mul])
-      _ ≤ s_Y * (∑ k, |w k|) * 1 + |c_ξ| * (1 + ‖p‖) ^ (n_X + 1) := add_le_add
-          (by simpa only [mul_one] using hdot) (mul_le_mul_of_nonneg_left hξ (abs_nonneg _))
-      _ ≤ s_Y * (∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) + |c_ξ| * (1 + ‖p‖) ^ (n_X + 1) :=
-          add_le_add hprod le_rfl
-      _ = (s_Y * ∑ k, |w k| + |c_ξ|) * (1 + ‖p‖) ^ (n_X + 1) := by ring
-
-private lemma abs_linear_field_sum_le {E K : Type*} [NormedAddCommGroup E] [Fintype K]
-    {X : E → K → ℝ} {L_X : ℝ} {n_X : ℕ} (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X)
-    (Y : K → ℝ) (c_ξ : ℝ) (w : K → ℝ) (p : E × ℝ) :
-    |X p.1 ⬝ᵥ w| + |Y ⬝ᵥ w + c_ξ * p.2| ≤
-      (|L_X| + ∑ k, |Y k| + |c_ξ|) * (1 + ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) := by
-  obtain ⟨hx, hy⟩ := abs_linear_field_le hXb Y c_ξ w p
-  have hw0 : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hsY0 : 0 ≤ ∑ k : K, |Y k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hp0 : 0 ≤ (1 + ‖p‖) ^ (n_X + 1) := by positivity
-  refine (add_le_add hx hy).trans ?_
-  rw [← add_mul]
-  refine mul_le_mul_of_nonneg_right ?_ hp0
-  nlinarith [abs_nonneg L_X, abs_nonneg c_ξ]
-
 private lemma measurable_sqrt_field {E K : Type*} [MeasurableSpace E] [Fintype K]
     (X : E → K → ℝ) (Y : K → ℝ) (hXm : ∀ k, Measurable fun x => X x k)
     (c_ξ v : ℝ) :
@@ -205,17 +154,11 @@ private lemma abs_log_integral_exp_sqrt_path_le
       ∂((μ.tilted E₀).prod (gaussianReal 0 1))) ≤ 0 := Real.log_nonpos hZ_pos.le hZ_le
   set L_sum := |L_X| + ∑ k, |Y k| + |c_ξ|
   have hw0 : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hS_le : ∀ p, |S p| ≤ L_sum * (1 + ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) := fun p => by
-    have hs1 : Real.sqrt v ≤ 1 := Real.sqrt_le_one.2 hv.2
-    have hs2 : Real.sqrt (1 - v) ≤ 1 := Real.sqrt_le_one.2 (by linarith [hv.1])
-    calc |S p| ≤ Real.sqrt v * |X p.1 ⬝ᵥ w| + Real.sqrt (1 - v) * |Y ⬝ᵥ w + c_ξ * p.2| := by
-          refine (abs_add_le _ _).trans (add_le_add ?_ ?_) <;>
-            rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      _ ≤ 1 * |X p.1 ⬝ᵥ w| + 1 * |Y ⬝ᵥ w + c_ξ * p.2| := add_le_add
-          (mul_le_mul_of_nonneg_right hs1 (abs_nonneg _))
-          (mul_le_mul_of_nonneg_right hs2 (abs_nonneg _))
-      _ ≤ L_sum * (1 + ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) := by
-          rw [one_mul, one_mul]; exact abs_linear_field_sum_le hXb Y c_ξ w p
+  have hS_le (p : E × ℝ) : |S p| ≤ L_sum * (1 + ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) := by
+    have h {x : ℝ} (hx : x ≤ 1) : |Real.sqrt x| ≤ 1 :=
+      (abs_of_nonneg (Real.sqrt_nonneg _)).trans_le (Real.sqrt_le_one.2 hx)
+    simpa only [one_mul] using abs_mul_dotProduct_add_mul_dotProduct_add_le hXb Y (h hv.2)
+      (h (sub_le_self 1 hv.1)) c_ξ w p
   set c_g := (|u 0| + D₁ * L_sum) * (1 + ∑ k, |w k|)
   have hcg0 : 0 ≤ c_g := by positivity
   let g : E × ℝ → ℝ := fun p => -(c_g * (1 + ‖p‖) ^ (n_X + 1))
@@ -298,24 +241,9 @@ private lemma abs_deriv_log_integral_exp_sqrt_path_le
   have hsA0 : 0 ≤ s_A := by positivity
   set A_v : E → K → ℝ := fun x k => Real.sqrt v * X x k + Real.sqrt (1 - v) * Y k
   set c_v : ℝ := Real.sqrt (1 - v) * c_ξ
-  have hS_Av : ∀ p : E × ℝ, S p = A_v p.1 ⬝ᵥ w + c_v * p.2 := fun p => by
-    dsimp only [S, A_v, c_v, dotProduct]
-    simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]; ring
-  have hAv_low : ∀ k x, ‖x‖ ≤ 1 → |A_v x k| ≤ s_A := fun k x hx => by
-    have hs1 : Real.sqrt v ≤ 1 := Real.sqrt_le_one.2 hv₀.2.le
-    have hs2 : Real.sqrt (1 - v) ≤ 1 := Real.sqrt_le_one.2 (by linarith [hv₀.1])
-    have hX1 : |X x k| ≤ |L_X| * 2 ^ n_X := (hXb k x).trans
-      (mul_le_mul (le_abs_self _) (pow_le_pow_left₀ (by positivity) (by linarith) _)
-        (by positivity) (abs_nonneg _))
-    have hY1 : |Y k| ≤ s_Y := Finset.single_le_sum (f := fun j => |Y j|)
-      (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
-    calc |A_v x k| ≤ Real.sqrt v * |X x k| + Real.sqrt (1 - v) * |Y k| := by
-          refine (abs_add_le _ _).trans (add_le_add ?_ ?_) <;>
-            rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      _ ≤ 1 * (|L_X| * 2 ^ n_X) + 1 * s_Y := add_le_add
-          (mul_le_mul hs1 hX1 (abs_nonneg _) zero_le_one)
-          (mul_le_mul hs2 hY1 (abs_nonneg _) zero_le_one)
-      _ = s_A := by dsimp only [s_A]; ring
+  have hS_Av (p : E × ℝ) : S p = A_v p.1 ⬝ᵥ w + c_v * p.2 :=
+    mul_dotProduct_add_mul_dotProduct_add ..
+  have hAv_low := abs_sqrt_path_coeff_le_of_norm_le_one hXb Y hv₀.1.le hv₀.2.le
   have hSm : Measurable S := (measurable_sqrt_field X Y hXm c_ξ v).comp measurable_prodMk_left
   have hν_pow_int : Integrable (fun p : E × ℝ => (1 + ‖p‖) ^ (n_X + 1)) ν :=
     integrable_one_add_norm_pow_tilted_prod_base μ hκ hB₀ hE₀m hE₀_conf (hum.comp hSm)
@@ -370,26 +298,12 @@ private lemma abs_deriv_log_integral_exp_sqrt_path_le
   have hpt_bd : ∀ p : E × ℝ, |((X p.1 ⬝ᵥ w) / (2 * Real.sqrt v) -
         (Y ⬝ᵥ w + c_ξ * p.2) / (2 * Real.sqrt (1 - v))) * deriv u (S p)| ≤
       (D₁ / (2 * Real.sqrt δ)) * L_sum * (1 + ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) := fun p => by
-    have hs1 : |2 * Real.sqrt v|⁻¹ ≤ (2 * Real.sqrt δ)⁻¹ := by
-      have hpos : 0 < 2 * Real.sqrt v := mul_pos zero_lt_two (Real.sqrt_pos.2 hv₀.1)
-      have hposδ : 0 < 2 * Real.sqrt δ := mul_pos zero_lt_two (Real.sqrt_pos.2 hδ)
-      rw [abs_of_pos hpos]
-      exact inv_anti₀ hposδ (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hv1) zero_le_two)
-    have hs2 : |2 * Real.sqrt (1 - v)|⁻¹ ≤ (2 * Real.sqrt δ)⁻¹ := by
-      have hpos : 0 < 2 * Real.sqrt (1 - v) :=
-        mul_pos zero_lt_two (Real.sqrt_pos.2 (sub_pos.2 hv₀.2))
-      have hposδ : 0 < 2 * Real.sqrt δ := mul_pos zero_lt_two (Real.sqrt_pos.2 hδ)
-      rw [abs_of_pos hpos]
-      exact inv_anti₀ hposδ (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hv2) zero_le_two)
     have hsub : |X p.1 ⬝ᵥ w / (2 * Real.sqrt v) -
         (Y ⬝ᵥ w + c_ξ * p.2) / (2 * Real.sqrt (1 - v))| ≤
-        (2 * Real.sqrt δ)⁻¹ * (L_sum * (1 + ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1)) := by
-      refine (abs_sub _ _).trans ?_
-      rw [abs_div, abs_div, div_eq_inv_mul, div_eq_inv_mul]
-      refine (add_le_add (mul_le_mul_of_nonneg_right hs1 (abs_nonneg _))
-        (mul_le_mul_of_nonneg_right hs2 (abs_nonneg _))).trans ?_
-      rw [← mul_add]
-      exact mul_le_mul_of_nonneg_left (abs_linear_field_sum_le hXb Y c_ξ w p) (by positivity)
+        1 / (2 * Real.sqrt δ) * L_sum * (1 + ∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) :=
+      (congrArg abs (by ring)).trans_le (abs_mul_dotProduct_add_mul_dotProduct_add_le hXb Y
+        (Real.abs_one_div_two_mul_sqrt_le hδ hv1)
+        ((abs_neg _).trans_le (Real.abs_one_div_two_mul_sqrt_le hδ hv2)) c_ξ w p)
     rw [abs_mul]
     refine (mul_le_mul hsub (hD₁ _) (abs_nonneg _) (by positivity)).trans_eq ?_
     rw [div_eq_mul_inv]; ring
@@ -413,8 +327,8 @@ private lemma abs_deriv_log_integral_exp_sqrt_path_le
 private lemma stein_single_replica_sqrt_log_deriv
     {E K : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] [Fintype K]
-    {κ B₀ c₀ : ℝ} (hκ : 0 < κ) (hB₀ : 0 ≤ B₀) {E₀ : E → ℝ} (hE₀m : Measurable E₀)
-    (hE₀_conf : ∀ x, E₀ x ≤ B₀ * ‖x‖ - κ * ‖x‖ ^ 2) (hE₀_low : ∀ x, ‖x‖ ≤ 1 → -c₀ ≤ E₀ x)
+    {κ B₀ : ℝ} (hκ : 0 < κ) {E₀ : E → ℝ} (hE₀m : Measurable E₀)
+    (hE₀_conf : ∀ x, E₀ x ≤ B₀ * ‖x‖ - κ * ‖x‖ ^ 2)
     (X : E → K → ℝ) (Y : K → ℝ) (hXm : ∀ k, Measurable fun x => X x k)
     {L_X : ℝ} {n_X : ℕ} (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X)
     (horth : ∀ x, X x ⬝ᵥ Y = 0) (c_ξ : ℝ) {u : ℝ → ℝ} (hu : Differentiable ℝ u)
@@ -437,173 +351,48 @@ private lemma stein_single_replica_sqrt_log_deriv
           (X (σ 0).1 ⬝ᵥ X (σ 1).1 - Y ⬝ᵥ Y) * deriv u (S w (σ 0)) * deriv u (S w (σ 1))
           ∂(Measure.pi fun _ : Fin 2 => ν w) ∂γ_sh)) := by
   intro γ_sh S ν
-  set s_Y : ℝ := ∑ k : K, |Y k|
-  have hsY0 : 0 ≤ s_Y := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  set A_v : E → K → ℝ := fun x k => Real.sqrt v₀ * X x k + Real.sqrt (1 - v₀) * Y k
-  set B_v : E → K → ℝ := fun x k =>
-    (1 / (2 * Real.sqrt v₀)) * X x k - (1 / (2 * Real.sqrt (1 - v₀))) * Y k
-  set c_A : ℝ := Real.sqrt (1 - v₀) * c_ξ
-  set c_B : ℝ := -(1 / (2 * Real.sqrt (1 - v₀))) * c_ξ
-  have hS : ∀ (w : K → ℝ) (p : E × ℝ), S w p = A_v p.1 ⬝ᵥ w + c_A * p.2 := fun w p => by
-    dsimp only [S, A_v, c_A, dotProduct]
-    simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]; ring
-  have hW : ∀ (w : K → ℝ) (p : E × ℝ), (X p.1 ⬝ᵥ w) / (2 * Real.sqrt v₀) -
-      (Y ⬝ᵥ w + c_ξ * p.2) / (2 * Real.sqrt (1 - v₀)) = B_v p.1 ⬝ᵥ w + c_B * p.2 :=
-    fun w p => by
-      dsimp only [B_v, c_B, dotProduct]
-      simp only [sub_mul, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum]; ring
-  have hBA_off : ∀ x y : E, B_v x ⬝ᵥ A_v y = (1 / 2) * (X x ⬝ᵥ X y - Y ⬝ᵥ Y) := fun x y => by
-    have hB : B_v x = (1 / (2 * Real.sqrt v₀)) • X x -
-        (1 / (2 * Real.sqrt (1 - v₀))) • Y := rfl
-    have hA : A_v y = Real.sqrt v₀ • X y + Real.sqrt (1 - v₀) • Y := rfl
-    have hYX : Y ⬝ᵥ X y = 0 := by rw [dotProduct_comm]; exact horth y
-    have hs1 : Real.sqrt v₀ ≠ 0 := (Real.sqrt_pos.2 hv₀.1).ne'
-    have hs2 : Real.sqrt (1 - v₀) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 hv₀.2)).ne'
-    simp only [hB, hA, sub_dotProduct, smul_dotProduct, dotProduct_add, dotProduct_smul,
-      smul_eq_mul, horth x, hYX, mul_zero]
-    field_simp
+  have h := integral_sqrt_path_velocity_mul_prod_pi_tilted (R := Unit) μ hκ hE₀m hE₀_conf X Y hXm
+    hXb horth c_ξ hu hu0 hD₁ (fun _ => deriv u) (fun _ => hu₂) (fun _ => hD₁) (fun _ => hD₂)
+    (f := fun _ => 1) measurable_const (C_f := 1) (m_f := 0) (fun _ => by simp) hv₀ ()
+  -- one replica
+  have hone (w : K → ℝ) (G : E × ℝ → ℝ) :
+      ∫ σ : Unit → E × ℝ, G (σ ()) ∂(Measure.pi fun _ => ν w) = ∫ p, G p ∂ν w :=
+    (measurePreserving_funUnique (ν w) Unit).integral_comp
+      (MeasurableEquiv.funUnique Unit (E × ℝ)).measurableEmbedding G
+  -- relabel `some ()` and `none` as the replicas `0` and `1`
+  let e : Fin 2 ≃ Option Unit :=
+    finSuccEquivLast.trans (Equiv.optionCongr (Equiv.ofUnique (Fin 1) Unit))
+  have htwo (w : K → ℝ) (G : E × ℝ → E × ℝ → ℝ) :
+      ∫ σ : Option Unit → E × ℝ, G (σ (some ())) (σ none) ∂(Measure.pi fun _ => ν w) =
+        ∫ σ : Fin 2 → E × ℝ, G (σ 0) (σ 1) ∂(Measure.pi fun _ => ν w) := by
+    refine ((measurePreserving_piCongrLeft (fun _ : Option Unit => ν w) e).integral_comp'
+      _).symm.trans (integral_congr_ae (ae_of_all _ fun σ => ?_))
+    exact congrArg₂ G
+      (MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Option Unit => E × ℝ) e σ 0)
+      (MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Option Unit => E × ℝ) e σ 1)
+  dsimp only at h
+  simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.erase_singleton, Finset.sum_empty,
+    Finset.prod_empty, Finset.prod_singleton, Fintype.card_unit, Nat.cast_one, one_mul, mul_one,
+    add_zero] at h
+  refine (integral_congr_ae (ae_of_all _ fun w => ?_)).trans (h.trans (congrArg _ (congrArg₂ _
+    (integral_congr_ae (ae_of_all _ fun w => ?_)) (integral_congr_ae (ae_of_all _ fun w => ?_)))))
+  · refine Eq.trans (integral_congr_ae (ae_of_all _ fun p => ?_)) (hone w fun p =>
+      (1 / (2 * Real.sqrt v₀) * (X p.1 ⬝ᵥ w) +
+        -(1 / (2 * Real.sqrt (1 - v₀))) * (Y ⬝ᵥ w + c_ξ * p.2)) * deriv u (S w p)).symm
     ring
-  have hBA_diag : ∀ x : E,
-      B_v x ⬝ᵥ A_v x + c_B * c_A = (1 / 2) * (X x ⬝ᵥ X x - (Y ⬝ᵥ Y + c_ξ ^ 2)) := fun x => by
-    have hs2 : Real.sqrt (1 - v₀) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 hv₀.2)).ne'
-    have hc : c_B * c_A = -((1 / 2) * c_ξ ^ 2) := by
-      dsimp only [c_B, c_A]; field_simp
-    rw [hBA_off x x, hc]; ring
-  have hAm : ∀ k, Measurable fun x => A_v x k := fun k => ((hXm k).const_mul _).add measurable_const
-  have hBm : ∀ k, Measurable fun x => B_v x k := fun k => ((hXm k).const_mul _).sub measurable_const
-  set L_A : ℝ := |L_X| + s_Y
-  set L_B : ℝ := |L_X| / (2 * Real.sqrt v₀) + s_Y / (2 * Real.sqrt (1 - v₀))
-  have hAb : ∀ k x, |A_v x k| ≤ L_A * (1 + ‖x‖) ^ n_X := fun k x => by
-    have hs1 : Real.sqrt v₀ ≤ 1 := Real.sqrt_le_one.2 hv₀.2.le
-    have hs2 : Real.sqrt (1 - v₀) ≤ 1 := Real.sqrt_le_one.2 (by linarith [hv₀.1])
-    have hY1 : |Y k| ≤ s_Y := Finset.single_le_sum (f := fun j => |Y j|)
-      (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
-    have hn1 : 1 ≤ (1 + ‖x‖) ^ n_X := one_le_pow₀ (by linarith [norm_nonneg x])
-    calc |A_v x k| ≤ Real.sqrt v₀ * |X x k| + Real.sqrt (1 - v₀) * |Y k| := by
-          refine (abs_add_le _ _).trans (add_le_add ?_ ?_) <;>
-            rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      _ ≤ 1 * (|L_X| * (1 + ‖x‖) ^ n_X) + 1 * s_Y := add_le_add
-          (mul_le_mul hs1 ((hXb k x).trans (mul_le_mul_of_nonneg_right (le_abs_self _)
-            (by positivity))) (abs_nonneg _) zero_le_one)
-          (mul_le_mul hs2 hY1 (abs_nonneg _) zero_le_one)
-      _ ≤ |L_X| * (1 + ‖x‖) ^ n_X + s_Y * (1 + ‖x‖) ^ n_X := by
-          rw [one_mul, one_mul]; exact add_le_add le_rfl (le_mul_of_one_le_right hsY0 hn1)
-      _ = L_A * (1 + ‖x‖) ^ n_X := by dsimp only [L_A]; ring
-  have hBb : ∀ k x, |B_v x k| ≤ L_B * (1 + ‖x‖) ^ n_X := fun k x => by
-    have hY1 : |Y k| ≤ s_Y := Finset.single_le_sum (f := fun j => |Y j|)
-      (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
-    have hn1 : 1 ≤ (1 + ‖x‖) ^ n_X := one_le_pow₀ (by linarith [norm_nonneg x])
-    calc |B_v x k| ≤ (1 / (2 * Real.sqrt v₀)) * |X x k| +
-          (1 / (2 * Real.sqrt (1 - v₀))) * |Y k| := by
-          refine (abs_sub _ _).trans (add_le_add ?_ ?_) <;>
-            rw [abs_mul, abs_of_nonneg (by positivity)]
-      _ ≤ (1 / (2 * Real.sqrt v₀)) * (|L_X| * (1 + ‖x‖) ^ n_X) +
-          (1 / (2 * Real.sqrt (1 - v₀))) * s_Y := add_le_add
-          (mul_le_mul_of_nonneg_left ((hXb k x).trans (mul_le_mul_of_nonneg_right
-            (le_abs_self _) (by positivity))) (by positivity))
-          (mul_le_mul_of_nonneg_left hY1 (by positivity))
-      _ ≤ (|L_X| / (2 * Real.sqrt v₀)) * (1 + ‖x‖) ^ n_X +
-          (s_Y / (2 * Real.sqrt (1 - v₀))) * (1 + ‖x‖) ^ n_X := by
-          refine add_le_add (le_of_eq (by ring)) ?_
-          rw [one_div_mul_eq_div]
-          exact le_mul_of_one_le_right (by positivity) hn1
-      _ = L_B * (1 + ‖x‖) ^ n_X := by dsimp only [L_B]; ring
-  obtain ⟨_, _, _, hst⟩ := stein_pi_tilted_prod_gaussianReal μ (R := Unit) hκ hB₀
-    hE₀m hE₀_conf hE₀_low A_v B_v hAm hBm hAb hBb c_A c_B hu hu0 hD₁
-    (fun _ => deriv u) (fun _ => hu₂) (M₀ := D₁) (M₁ := D₂)
-    (fun _ => hD₁) (fun _ => hD₂) (f := fun _ => (1 : ℝ)) measurable_const
-    (C_f := 1) (m_f := 0) (fun _ => by simp) ()
-  have hlhs : ∫ w, ∫ p : E × ℝ,
-      ((X p.1 ⬝ᵥ w) / (2 * Real.sqrt v₀) - (Y ⬝ᵥ w + c_ξ * p.2) / (2 * Real.sqrt (1 - v₀))) *
-        deriv u (S w p) ∂(ν w) ∂γ_sh =
-      ∫ w, ∫ σ : Unit → E × ℝ, (1 : ℝ) * (B_v (σ ()).1 ⬝ᵥ w + c_B * (σ ()).2) *
-        ∏ r : Unit, deriv u (A_v (σ r).1 ⬝ᵥ w + c_A * (σ r).2)
-      ∂(Measure.pi fun _ : Unit => (μ.prod (gaussianReal 0 1)).tilted fun p =>
-        E₀ p.1 + u (A_v p.1 ⬝ᵥ w + c_A * p.2)) ∂γ_sh := by
-    refine integral_congr_ae (ae_of_all _ fun w => ?_)
-    have heq_ν : ((μ.prod (gaussianReal 0 1)).tilted fun p =>
-        E₀ p.1 + u (A_v p.1 ⬝ᵥ w + c_A * p.2)) = ν w := by dsimp only [ν]; simp_rw [hS]
-    have huniq := (measurePreserving_funUnique (ν w) Unit).integral_comp
-      (MeasurableEquiv.funUnique Unit (E × ℝ)).measurableEmbedding
-      (fun p : E × ℝ => (B_v p.1 ⬝ᵥ w + c_B * p.2) * deriv u (A_v p.1 ⬝ᵥ w + c_A * p.2))
-    dsimp only
-    rw [heq_ν]; simp_rw [hW, hS]
-    convert huniq.symm using 2
-    simp only [Fintype.prod_unique, one_mul, MeasurableEquiv.funUnique_apply]
-  have hrhs1 : (∑ j : Unit, ∫ w, ∫ σ : Unit → E × ℝ,
-        (1 : ℝ) * (B_v (σ ()).1 ⬝ᵥ A_v (σ j).1 + if j = () then c_B * c_A else 0) *
-          ((deriv (deriv u) (A_v (σ j).1 ⬝ᵥ w + c_A * (σ j).2) +
-              deriv u (A_v (σ j).1 ⬝ᵥ w + c_A * (σ j).2) *
-                deriv u (A_v (σ j).1 ⬝ᵥ w + c_A * (σ j).2)) *
-            ∏ r ∈ Finset.univ.erase j, deriv u (A_v (σ r).1 ⬝ᵥ w + c_A * (σ r).2))
-        ∂(Measure.pi fun _ : Unit => (μ.prod (gaussianReal 0 1)).tilted fun p =>
-          E₀ p.1 + u (A_v p.1 ⬝ᵥ w + c_A * p.2)) ∂γ_sh) =
-      (1 / 2) * ∫ w, ∫ p : E × ℝ, (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
-        (deriv (deriv u) (S w p) + deriv u (S w p) ^ 2) ∂(ν w) ∂γ_sh := by
-    simp only [Finset.univ_unique, Finset.sum_singleton, ↓reduceIte, Finset.erase_singleton,
-      Finset.prod_empty, mul_one, one_mul, ← sq]
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun w => ?_)
-    have heq_ν : ((μ.prod (gaussianReal 0 1)).tilted fun p =>
-        E₀ p.1 + u (A_v p.1 ⬝ᵥ w + c_A * p.2)) = ν w := by dsimp only [ν]; simp_rw [hS]
-    dsimp only
-    rw [heq_ν, ← integral_const_mul]
-    have huniq := (measurePreserving_funUnique (ν w) Unit).integral_comp
-      (MeasurableEquiv.funUnique Unit (E × ℝ)).measurableEmbedding
-      (fun p : E × ℝ => (B_v p.1 ⬝ᵥ A_v p.1 + c_B * c_A) *
-        (deriv (deriv u) (A_v p.1 ⬝ᵥ w + c_A * p.2) + deriv u (A_v p.1 ⬝ᵥ w + c_A * p.2) ^ 2))
-    refine (integral_congr_ae (ae_of_all _ fun σ => ?_)).trans
-      (huniq.trans (integral_congr_ae (ae_of_all _ fun p => ?_)))
-    · rfl
-    · dsimp only
-      rw [hBA_diag, hS]; ring
-  have hrhs2 : (Fintype.card Unit : ℝ) * ∫ w, ∫ σ : Option Unit → E × ℝ,
-        (1 : ℝ) * (B_v (σ (some ())).1 ⬝ᵥ A_v (σ none).1) *
-          (∏ r : Unit, deriv u (A_v (σ (some r)).1 ⬝ᵥ w + c_A * (σ (some r)).2)) *
-          deriv u (A_v (σ none).1 ⬝ᵥ w + c_A * (σ none).2)
-        ∂(Measure.pi fun _ : Option Unit => (μ.prod (gaussianReal 0 1)).tilted fun p =>
-          E₀ p.1 + u (A_v p.1 ⬝ᵥ w + c_A * p.2)) ∂γ_sh =
-      (1 / 2) * ∫ w, ∫ σ : Fin 2 → E × ℝ,
-        (X (σ 0).1 ⬝ᵥ X (σ 1).1 - Y ⬝ᵥ Y) * deriv u (S w (σ 0)) * deriv u (S w (σ 1))
-        ∂(Measure.pi fun _ : Fin 2 => ν w) ∂γ_sh := by
-    simp only [Fintype.card_unit, Nat.cast_one, one_mul, Fintype.prod_unique]
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun w => ?_)
-    have heq_ν : ((μ.prod (gaussianReal 0 1)).tilted fun p =>
-        E₀ p.1 + u (A_v p.1 ⬝ᵥ w + c_A * p.2)) = ν w := by dsimp only [ν]; simp_rw [hS]
-    dsimp only
-    rw [heq_ν, ← integral_const_mul]
-    -- relabel `some ()` and `none` as the replicas `0` and `1`
-    set e : Fin 2 ≃ Option Unit :=
-      finSuccEquivLast.trans (Equiv.optionCongr (Equiv.ofUnique (Fin 1) Unit)) with he
-    have hmp := measurePreserving_piCongrLeft (fun _ : Option Unit => ν w) e
-    refine (hmp.integral_comp' _).symm.trans (integral_congr_ae (ae_of_all _ fun σ => ?_))
-    have h0 : MeasurableEquiv.piCongrLeft (fun _ : Option Unit => E × ℝ) e σ (some ()) = σ 0 := by
-      rw [show (some () : Option Unit) = e 0 from rfl]
-      exact MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Option Unit => E × ℝ) e σ 0
-    have h1 : MeasurableEquiv.piCongrLeft (fun _ : Option Unit => E × ℝ) e σ none = σ 1 := by
-      rw [show (none : Option Unit) = e 1 from rfl]
-      exact MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Option Unit => E × ℝ) e σ 1
-    simp only [h0, h1, hBA_off, hS]; ring
-  rw [← hlhs, hrhs1, hrhs2] at hst
-  linarith
+  · refine (hone w fun p => (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) * (deriv (deriv u) (S w p) +
+      deriv u (S w p) * deriv u (S w p))).trans (integral_congr_ae (ae_of_all _ fun p => ?_))
+    ring
+  · exact htwo w fun p q => (X p.1 ⬝ᵥ X q.1 - Y ⬝ᵥ Y) * deriv u (S w p) * deriv u (S w q)
 
 private lemma abs_dotProduct_X_le {E K : Type*} [NormedAddCommGroup E] [Fintype K]
     {X : E → K → ℝ} {L_X : ℝ} {n_X : ℕ} (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X)
     (p q : E × ℝ) :
     |X p.1 ⬝ᵥ X q.1| ≤ (Fintype.card K : ℝ) * L_X ^ 2 * ((1 + ‖p‖) ^ n_X * (1 + ‖q‖) ^ n_X) := by
-  refine (Finset.abs_sum_le_sum_abs (fun k => X p.1 k * X q.1 k) _).trans
-    ((Finset.sum_le_card_nsmul _ _ (L_X ^ 2 * ((1 + ‖p‖) ^ n_X * (1 + ‖q‖) ^ n_X))
-      fun k _ => ?_).trans_eq (by rw [Finset.card_univ, nsmul_eq_mul]; ring))
-  have hk1 : |X p.1 k| ≤ |L_X| * (1 + ‖p‖) ^ n_X := (hXb k p.1).trans
-    (mul_le_mul (le_abs_self _) (pow_le_pow_left₀ (by positivity)
-      (by linarith [norm_fst_le p]) _) (by positivity) (abs_nonneg _))
-  have hk2 : |X q.1 k| ≤ |L_X| * (1 + ‖q‖) ^ n_X := (hXb k q.1).trans
-    (mul_le_mul (le_abs_self _) (pow_le_pow_left₀ (by positivity)
-      (by linarith [norm_fst_le q]) _) (by positivity) (abs_nonneg _))
-  rw [abs_mul]
-  refine (mul_le_mul hk1 hk2 (abs_nonneg _) (by positivity)).trans_eq ?_
-  rw [← sq_abs L_X]; ring
+  refine (abs_dotProduct_le_mul_pow_mul_pow_of_abs_le_pow hXb p.1 q.1).trans ?_
+  rw [mul_assoc]
+  gcongr
+  exacts [norm_fst_le p, norm_fst_le q]
 
 private lemma integrable_stein_sqrt_log_terms
     {Ω E K : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -932,10 +721,14 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sq
       dsimp only [ν, G₀]; rw [← tilted_prod_comp_fst, tilted_tilted ((hEi q.1).comp_fst _)]; rfl
     have h := hasDerivAt_log_integral_exp_sqrt_path (μ := (G₀ q.1).prod (gaussianReal 0 1))
       hu hu0 hD₁ hXdot_m hYξ_m
-      ((hpow.const_mul _).mono' hXdot_m.aestronglyMeasurable (ae_of_all _ fun p =>
-        (Real.norm_eq_abs _).trans_le (abs_linear_field_le hXb Y c_ξ q.2 p).1))
-      ((hpow.const_mul _).mono' hYξ_m.aestronglyMeasurable (ae_of_all _ fun p =>
-        (Real.norm_eq_abs _).trans_le (abs_linear_field_le hXb Y c_ξ q.2 p).2)) hv_Ioo
+      ((hpow.const_mul _).mono' hXdot_m.aestronglyMeasurable (ae_of_all _ fun p => by
+        simpa only [one_mul, zero_mul, add_zero, Real.norm_eq_abs] using
+          abs_mul_dotProduct_add_mul_dotProduct_add_le hXb Y (γ := 1) (abs_one (α := ℝ)).le
+            (abs_zero.trans_le zero_le_one) c_ξ q.2 p))
+      ((hpow.const_mul _).mono' hYξ_m.aestronglyMeasurable (ae_of_all _ fun p => by
+        simpa only [one_mul, zero_mul, zero_add, Real.norm_eq_abs] using
+          abs_mul_dotProduct_add_mul_dotProduct_add_le hXb Y (γ := 1)
+            (abs_zero.trans_le zero_le_one) (abs_one (α := ℝ)).le c_ξ q.2 p)) hv_Ioo
     simpa only [Phi, DPhi, S, hnu] using h
   set s_A : ℝ := |L_X| * 2 ^ n_X + s_Y
   set W_const : ℝ := 1 + |u 0| + D₁ * |c_ξ| + 1 / 2 + D₁ * s_A
@@ -997,8 +790,8 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sq
   obtain ⟨hJ1, hJ2⟩ := integrable_stein_sqrt_log_terms μ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low
     X Y hXm hXb c_ξ hu hu0 hD₁ hD₂ hv₀
   refine (integral_congr_ae (ae_of_all _ fun ω =>
-    stein_single_replica_sqrt_log_deriv μ hκ (hB₀ ω) (hEω_m ω) (hE₀_conf ω)
-      (hE₀_low ω) X Y hXm hXb horth c_ξ hu hu₂ hu0 hD₁ hD₂ hv₀)).trans ?_
+    stein_single_replica_sqrt_log_deriv μ hκ (hEω_m ω) (hE₀_conf ω)
+      X Y hXm hXb horth c_ξ hu hu₂ hu0 hD₁ hD₂ hv₀)).trans ?_
   rw [integral_const_mul, integral_sub hJ1 hJ2]
 
 /-- The log normalizer is integrable under quadratic confinement and a lower bound on the

@@ -65,9 +65,8 @@ theorem integral_pi_pair_mul_bound
   have hMi (ω : Ω) (hω : Integrable (f ω) (Measure.pi fun _ : R => ν ω)) :
       Integrable (fun σ : ι → α => |f ω (σ ∘ e)| * d (σ i) (σ j))
         (Measure.pi fun _ : ι => ν ω) :=
-    ((h₁ ω hω).bdd_mul_of_abs_le (C := L) hd₁.aestronglyMeasurable
-      (ae_of_all _ fun σ => by rw [abs_of_nonneg (hd0 _ _)]; exact hdL _ _)).congr
-      (ae_of_all _ fun σ => mul_comm _ _)
+    (h₁ ω hω).mul_bdd (c := L) hd₁.aestronglyMeasurable
+      (ae_of_all _ fun σ => (Real.norm_of_nonneg (hd0 _ _)).trans_le (hdL _ _))
   have hMint : Integrable M P := by
     refine (hf₁.const_mul L).mono' hM (hf.mono fun ω hω => ?_)
     rw [Real.norm_of_nonneg (integral_nonneg fun σ => mul_nonneg (abs_nonneg _) (hd0 _ _))]
@@ -260,9 +259,8 @@ theorem integral_integral_pair_holder_one_top
     calc ∫ σ : ι → α, |f ω (fun r => σ (e r))| * d (σ r₁) (σ r₂) ∂(Measure.pi fun _ : ι => ν ω)
         ≤ ∫ σ : ι → α, |f ω (fun r => σ (e r))| * Md ∂(Measure.pi fun _ : ι => ν ω) := by
           refine integral_mono_ae
-            ((hf_ι.bdd_mul_of_abs_le (C := Md) hd_m.aestronglyMeasurable
-              (hd_ι_ae.mono fun σ hσ => by rw [abs_of_nonneg (hd0 _ _)]; exact hσ)).congr
-              (ae_of_all _ fun σ => mul_comm _ _))
+            (hf_ι.mul_bdd (c := Md) hd_m.aestronglyMeasurable
+              (hd_ι_ae.mono fun σ hσ => (Real.norm_of_nonneg (hd0 _ _)).trans_le hσ))
             (hf_ι.mul_const Md)
             (hd_ι_ae.mono fun σ hσ => mul_le_mul_of_nonneg_left hσ (abs_nonneg _))
       _ = (∫ a : R → α, |f ω a| ∂(Measure.pi fun _ : R => ν ω)) * Md := by
@@ -311,9 +309,9 @@ theorem integral_integral_pair_holder_top_one
     calc ∫ σ : ι → α, |f ω (fun r => σ (e r))| * d (σ r₁) (σ r₂) ∂(Measure.pi fun _ : ι => ν ω)
         ≤ ∫ σ : ι → α, Mf * d (σ r₁) (σ r₂) ∂(Measure.pi fun _ : ι => ν ω) := by
           refine integral_mono_ae
-            (hd_ι.bdd_mul_of_abs_le (C := Mf)
+            (hd_ι.bdd_mul (c := Mf)
               ((hfm.norm).comp_quasiMeasurePreserving hmp_e.quasiMeasurePreserving)
-              (hf_ι_ae.mono fun σ hσ => by rw [abs_abs]; exact hσ))
+              (hf_ι_ae.mono fun σ hσ => (abs_abs _).trans_le hσ))
             (hd_ι.const_mul Mf)
             (hf_ι_ae.mono fun σ hσ => mul_le_mul_of_nonneg_right hσ (hd0 _ _))
       _ = Mf * ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 => ν ω) := by

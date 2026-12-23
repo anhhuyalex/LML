@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEnd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
+public import TauCeti.Data.Finset.Option
 
 /-!
 # Gaussian integration by parts for replica averages with potential energy
@@ -76,10 +77,6 @@ private theorem factor_properties {R : Type*} {u : ℝ → ℝ} (hu : Differenti
     exact (measurable_deriv _).mul hu.continuous.measurable.neg.exp
   · rw [hψ'e]
     exact abs_mul_exp_le (hM' r x) (neg_le.1 (neg_le_of_abs_le (hB x)))
-
-private theorem sum_mul_mul_eq_mul_dotProduct {K : Type*} [Fintype K] (c : ℝ) (v v' : K → ℝ) :
-    ∑ k, c * v k * v' k = c * (v ⬝ᵥ v') := by
-  simp only [dotProduct, Finset.mul_sum, mul_assoc]
 
 /-- An integrable function of the old states of the replicas is integrable for the product with the
 law of the auxiliary fields. -/
@@ -154,46 +151,49 @@ theorem stein_tilted_replica_ratio_mul_comp_log
   have := Fintype.ofFinite L
   intro γ_sh γ_aux S Wt Z_w
   set μ : Measure (α × (K_aux → ℝ)) := μ₀.prod γ_aux with hμ
-  have hum : Measurable u := hu.continuous.measurable
   -- the factors `ψ r` are differentiable with derivative `ψ' r - ψ r u'`
   obtain ⟨hψ, hψm, hψ'm, hψ'b⟩ := factor_properties hu hB hψd hM' hψ'
-  -- the observables are integrable
-  have hfv (v : L → ℝ) : Integrable (fun σ : R → α × (K_aux → ℝ) =>
-      f (fun r => (σ r).1) * v (π (σ i₀).1)) (Measure.pi fun _ => μ) :=
-    (integrable_comp_fst_pi hfi).mul_of_exists_abs_le ((measurable_of_finite v).comp
-      (hπ.comp (measurable_fst.comp (measurable_pi_apply i₀))))
-      ((exists_abs_le_of_finite v).imp fun _ h _ => h _)
+  -- functions of the label are measurable and bounded, and the observables are integrable
+  have hvm (v : L → ℝ) : Measurable fun q : α × (K_aux → ℝ) => v (π q.1) :=
+    (measurable_of_finite v).comp (hπ.comp measurable_fst)
+  have hvb (v : L → ℝ) : ∃ C, ∀ q : α × (K_aux → ℝ), |v (π q.1)| ≤ C :=
+    (exists_abs_le_of_finite v).imp fun _ h _ => h _
+  have hmul {F : (R → α × (K_aux → ℝ)) → ℝ} (hF : Integrable F (Measure.pi fun _ => μ)) (v : L → ℝ)
+      (j : R) : Integrable (fun σ => F σ * v (π (σ j).1)) (Measure.pi fun _ => μ) :=
+    hF.mul_bdd ((hvm v).comp (measurable_pi_apply j)).aestronglyMeasurable
+      (ae_of_all _ fun _ => (hvb v).choose_spec _)
+  have hfv (v : L → ℝ) := hmul (integrable_comp_fst_pi (ρ := γ_aux) hfi) v i₀
   have hηf (v : L → ℝ) k : Integrable (fun σ : R → α × (K_aux → ℝ) =>
-      (σ i₀).2 k * (f (fun r => (σ r).1) * v (π (σ i₀).1))) (Measure.pi fun _ => μ) :=
-    ((integrable_pi_prod_mul (ρ := γ_aux) hfi (g := fun η => η i₀ k)
+      f (fun r => (σ r).1) * v (π (σ i₀).1) * (σ i₀).2 k) (Measure.pi fun _ => μ) :=
+    (hmul (integrable_pi_prod_mul (ρ := γ_aux) hfi (g := fun η => η i₀ k)
       (integrable_comp_eval (μ := fun _ : R => γ_aux) (i := i₀) (integrable_comp_eval
-        (μ := fun _ : K_aux => gaussianReal 0 1) (i := k) IsGaussian.integrable_id))
-      ).mul_of_exists_abs_le ((measurable_of_finite v).comp
-        (hπ.comp (measurable_fst.comp (measurable_pi_apply i₀))))
-        ((exists_abs_le_of_finite v).imp fun _ h _ => h _)).congr
-      (ae_of_all _ fun σ => by simp only [Function.comp_apply]; ring)
+        (μ := fun _ : K_aux => gaussianReal 0 1) (i := k) IsGaussian.integrable_id))) v i₀).congr
+      (ae_of_all _ fun σ => mul_right_comm _ _ _)
   have hSm := measurable_dotProduct_label_add_dotProduct_label hπ α_sh α_aux
-  have hZ w : Real.log (Z_w w) ∈ Set.Icc (-B) B := abs_le.1 (abs_log_integral_exp_le_of_ae_abs_le
-    (hum.comp (hSm.comp measurable_prodMk_left)).aemeasurable (ae_of_all _ fun q => hB _))
+  have hum w : AEMeasurable (fun q => u (S w q)) μ :=
+    (hu.continuous.measurable.comp (hSm.comp measurable_prodMk_left)).aemeasurable
+  have hZ w : Real.log (Z_w w) ∈ Set.Icc (-B) B :=
+    abs_le.1 (abs_log_integral_exp_le_of_ae_abs_le (hum w) (ae_of_all _ fun q => hB _))
   have h := integral_integral_pi_tilted_sum_add_sum_mul_prod_comp_field (P := γ_sh) (μ := μ)
     (c := fun k w => w k) (c' := fun k q => q.2 k)
     (fun k => IsStdGaussianCoord.pi (μ := fun _ : K_sh => gaussianReal 0 1) (j := k)
-      isStdGaussianCoord_gaussianReal)
-    (fun k => integrable_comp_eval (μ := fun _ : K_sh => gaussianReal 0 1) (i := k)
-      IsGaussian.integrable_id) (fun k w => Function.update_eq_self k w)
+      isStdGaussianCoord_gaussianReal) (fun k w => Function.update_eq_self k w)
     (fun k => (IsStdGaussianCoord.pi (μ := fun _ : K_aux => gaussianReal 0 1) (j := k)
       isStdGaussianCoord_gaussianReal).prod_right (P := μ₀))
     (fun k q => Prod.ext rfl (Function.update_eq_self k q.2)) (S := S) hSm
     (a := fun k q => α_sh (π q.1) k) (a' := fun k q => α_aux (π q.1) k)
-    (fun k => (measurable_of_finite (α_sh · k)).comp (hπ.comp measurable_fst))
-    (fun k => (exists_abs_le_of_finite (α_sh · k)).imp fun _ h _ => h _)
+    (fun k => hvm (α_sh · k)) (fun k => .of_bound (hvm (α_sh · k)).aestronglyMeasurable
+      (hvb (α_sh · k)).choose (ae_of_all _ (hvb (α_sh · k)).choose_spec))
     (fun k w q τ => (hasDerivAt_dotProduct_update _ _ _ _).add_const _)
-    (fun k => (measurable_of_finite (α_aux · k)).comp (hπ.comp measurable_fst))
-    (fun k => (exists_abs_le_of_finite (α_aux · k)).imp fun _ h _ => h _)
     (fun k w q => (hasDerivAt_dotProduct_update (α_aux (π q.1)) q.2 k _).const_add
-      (α_sh (π q.1) ⬝ᵥ w)) hu hB hD₁ hψ hψ'm hM₀ hψ'b
+      (α_sh (π q.1) ⬝ᵥ w)) hu (fun x => le_of_abs_le (hB x)) hD₁ measurable_const
+    (fun w => exp_le_exp_div_mul_integral_exp (hum w) fun q => hB _) (integrable_const _)
+    (fun k => (integrable_comp_eval (μ := fun _ : K_sh => gaussianReal 0 1) (i := k)
+      IsGaussian.integrable_id).const_mul _) hψ hψ'm hM₀ hψ'b
     hG (fun w => hGb _ (hZ w)) (fun w => hGd _ (hZ w)) i₀ (fun k => hfv (W_sh · k))
-    (fun k => hfv (W_aux · k)) (fun k => hηf (W_aux · k) k) (fun k σ τ => by
+    (fun k j => hmul (hfv (W_sh · k)) (α_sh · k) j)
+    (fun k => hmul (hfv (W_aux · k)) (α_aux · k) i₀) (fun k => hηf (W_aux · k) k)
+    (fun k σ τ => by
       have he r : (Function.update σ i₀ ((σ i₀).1, Function.update (σ i₀).2 k τ) r).1 =
           (σ r).1 := by
         rcases eq_or_ne r i₀ with rfl | hr
@@ -336,13 +336,17 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation
   have hfμ : Integrable (fun σ : R → α × (K_aux → ℝ) => |f fun r => (σ r).1|)
       (Measure.pi fun _ => μ₀.prod γ_aux) := (integrable_comp_fst_pi hfi).abs
   refine hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field (P := γ_sh)
-    (μ := μ₀.prod γ_aux) (S := S) (S' := S') (F := fun σ => f fun r => (σ r).1)
-    (b := fun w q => bw w + bη q.2) (fun s => (hXm.const_mul _).add (hYm.const_mul _))
-    (fun s => (hXm.const_mul _).add (hYm.const_mul _))
-    (fun w q s => ((Real.hasDerivAt_cos s).mul_const _).add ((Real.hasDerivAt_sin s).mul_const _))
+    (μ := μ₀.prod γ_aux) (S := S) (S' := S') Filter.univ_mem (F := fun σ => f fun r => (σ r).1)
+    (b := fun w q => bw w + bη q.2) (fun s _ => (hXm.const_mul _).add (hYm.const_mul _))
+    (fun s _ => (hXm.const_mul _).add (hYm.const_mul _)) (fun w q s _ =>
+      ((Real.hasDerivAt_cos s).mul_const _).add ((Real.hasDerivAt_sin s).mul_const _))
     (fun w => (integrable_const _).add (hbη.comp_snd μ₀))
-    (fun s w q => abs_neg_sin_mul_add_cos_mul_dotProduct_le X_sh Y_sh X_aux Y_aux s (π q.1) w q.2)
-    hu hB hD₁ hψd hM₀ hM₁ (integrable_comp_fst_pi hfi) (fun i => ?_) ?_ s₀
+    (fun s _ w q => abs_neg_sin_mul_add_cos_mul_dotProduct_le X_sh Y_sh X_aux Y_aux s (π q.1) w q.2)
+    hu (fun x => le_of_abs_le (hB x)) hD₁ measurable_const (fun s _ w =>
+      exp_le_exp_div_mul_integral_exp (hu.continuous.measurable.comp (((hXm.const_mul _).add
+        (hYm.const_mul _)).comp measurable_prodMk_left)).aemeasurable fun q => hB _)
+    (integrable_const _) hψd hM₀ hM₁ (integrable_comp_fst_pi hfi)
+    (fun i => Integrable.const_mul ?_ _) (Integrable.const_mul ?_ _)
   · refine (((hbw.mul_prod hfμ).congr (ae_of_all _ fun p => mul_comm _ _)).add
       ((integrable_pi_prod_mul (ρ := γ_aux) hfi.abs (integrable_comp_eval
         (μ := fun _ : R => γ_aux) (i := i) hbη)).comp_snd γ_sh)).congr (ae_of_all _ fun p => ?_)
@@ -358,15 +362,6 @@ private theorem hasDerivAt_mul_exp {g u : ℝ → ℝ} {g' u' x : ℝ} (hg : Has
     (hu : HasDerivAt u u' x) :
     HasDerivAt (fun x => g x * Real.exp (u x)) ((g' + g x * u') * Real.exp (u x)) x :=
   (hg.mul hu.exp).congr_deriv (by ring)
-
-private theorem exists_abs_add_le {g h : ℝ → ℝ} :
-    (∃ M, ∀ x, |g x| ≤ M) → (∃ M, ∀ x, |h x| ≤ M) → ∃ M, ∀ x, |g x + h x| ≤ M :=
-  fun ⟨A, hA⟩ ⟨A', hA'⟩ =>
-    ⟨A + A', fun x => (abs_add_le _ _).trans (add_le_add (hA x) (hA' x))⟩
-
-private theorem exists_abs_mul_le {g h : ℝ → ℝ} :
-    (∃ M, ∀ x, |g x| ≤ M) → (∃ M, ∀ x, |h x| ≤ M) → ∃ M, ∀ x, |g x * h x| ≤ M :=
-  fun ⟨A, hA⟩ ⟨A', hA'⟩ => ⟨A * A', fun x => abs_mul_le_mul_of_abs_le (hA x) (hA' x)⟩
 
 /-- If the factor `i` of a product is already differentiated, then the term in which another factor
 `j` is differentiated has two derivatives. -/
@@ -546,11 +541,11 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation_ibp
   have hdu (x : ℝ) := hasDerivAt_mul_exp (hu₂ x).hasDerivAt (hu x).hasDerivAt
   have b₀ (r : R) : ∃ M, ∀ x, |ψ r x| ≤ M := ⟨_, hM₀ r⟩
   have b₁ (r : R) : ∃ M, ∀ x, |ψ_d r x| ≤ M :=
-    exists_abs_add_le ⟨_, hM₁ r⟩ (exists_abs_mul_le (b₀ r) ⟨_, hD₁⟩)
+    exists_abs_le_add ⟨_, hM₁ r⟩ (exists_abs_le_mul (b₀ r) ⟨_, hD₁⟩)
   have b₂ (r : R) : ∃ M, ∀ x, |ψ_dd r x| ≤ M :=
-    exists_abs_add_le (exists_abs_add_le ⟨_, hM₂ r⟩ (exists_abs_add_le
-      (exists_abs_mul_le ⟨_, hM₁ r⟩ ⟨_, hD₁⟩) (exists_abs_mul_le (b₀ r) ⟨_, hD₂⟩)))
-      (exists_abs_mul_le (b₁ r) ⟨_, hD₁⟩)
+    exists_abs_le_add (exists_abs_le_add ⟨_, hM₂ r⟩ (exists_abs_le_add
+      (exists_abs_le_mul ⟨_, hM₁ r⟩ ⟨_, hD₁⟩) (exists_abs_le_mul (b₀ r) ⟨_, hD₂⟩)))
+      (exists_abs_le_mul (b₁ r) ⟨_, hD₁⟩)
   -- integration by parts in the velocity of replica `i`, whose factor is already differentiated
   have h₁ (i : R) := integral_gaussian_rotation_velocity_mul_prod μ₀ π hπ X_sh Y_sh X_aux Y_aux
     horth_sh horth_aux hvar hu hB hD₁ (ψ := Function.update ψ i (ψ_d i))
@@ -564,7 +559,7 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation_ibp
     Y_aux horth_sh horth_aux hvar hu hB hD₁ (ψ := fun o => o.elim (deriv u) ψ)
     (ψ' := fun o => o.elim (fun x => deriv (deriv u) x + deriv u x * deriv u x) ψ_d)
     (Option.rec hdu hd) (Option.rec ⟨_, hD₁⟩ b₀)
-    (Option.rec (exists_abs_add_le ⟨_, hD₂⟩ (exists_abs_mul_le ⟨_, hD₁⟩ ⟨_, hD₁⟩)) b₁)
+    (Option.rec (exists_abs_le_add ⟨_, hD₂⟩ (exists_abs_le_mul ⟨_, hD₁⟩ ⟨_, hD₁⟩)) b₁)
     (f := fun a => f fun r => a (some r)) ((measurePreserving_pi_comp_injective μ₀
       (Option.some_injective R)).integrable_comp_of_integrable hfi) s₀ none
   refine (hasDerivAt_integral_gaussian_tilted_rotation μ₀ π hπ X_sh Y_sh X_aux Y_aux
@@ -572,16 +567,11 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation_ibp
   have hupd (i : R) (x : R → ℝ) : ∏ r, Function.update ψ i (ψ_d i) r (x r) =
       ψ_d i (x i) * ∏ r ∈ Finset.univ.erase i, ψ r (x r) :=
     Finset.prod_apply_update (Finset.mem_univ i) (fun r (g : ℝ → ℝ) => g (x r)) ψ (ψ_d i)
-  have hnone : (Finset.univ : Finset (Option R)).erase none =
-      Finset.univ.map Function.Embedding.some := by ext (_ | r) <;> simp
-  have hsome (j : R) : (Finset.univ : Finset (Option R)).erase (some j) =
-      Finset.insertNone (Finset.univ.erase j) := by ext (_ | r) <;> simp
   dsimp only at h₁ h₂ ⊢
   simp only [hupd] at h₁
-  simp only [hnone, Finset.sum_map, Function.Embedding.some_apply, hsome] at h₂
-  simp only [univ_option,
-    Finset.prod_insertNone, Option.elim_none,
-    Option.elim_some, Fintype.card_option, Nat.cast_add, Nat.cast_one] at h₂
+  simp only [univ_option, Finset.insertNone_erase_none, Finset.sum_map,
+    Function.Embedding.some_apply, Finset.insertNone_erase_some, Finset.prod_insertNone,
+    Option.elim_none, Option.elim_some, Fintype.card_option, Nat.cast_add, Nat.cast_one] at h₂
   have h₁' (i : R) := (h₁ i).trans (congrArg (fun c => Real.sin s₀ * Real.cos s₀ * (c - _))
     (Finset.sum_congr rfl fun j hj => integral_congr_ae (ae_of_all _ fun w => integral_congr_ae
       (ae_of_all _ fun σ => congrArg (HMul.hMul _)

@@ -179,22 +179,17 @@ theorem integral_integral_sum_sum_of_bound {Ω α ι κ : Type*} [MeasurableSpac
     (fun p _ => houter p.1 p.2)
   simpa only [Fintype.sum_prod_type] using this
 
-/-- A bounded measurable factor times an integrable function is integrable. The bound on `F`
-only needs to hold almost everywhere. -/
-theorem Integrable.bdd_mul_of_abs_le {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f F : α → ℝ} {C : ℝ} (hf : Integrable f μ)
-    (hF : AEStronglyMeasurable F μ) (hFb : ∀ᵐ a ∂μ, |F a| ≤ C) :
-    Integrable (fun a => F a * f a) μ :=
-  hf.bdd_mul hF (hFb.mono fun a ha => by simpa only [Real.norm_eq_abs] using ha)
-
-/-- An integrable function times a bounded measurable function is integrable. Only the existence of
-a bound is needed, so the bounds of compound factors can be assembled from those of their parts. -/
-theorem Integrable.mul_of_exists_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f F : α → ℝ} (hf : Integrable f μ) (hF : Measurable F) (hb : ∃ C, ∀ a, |F a| ≤ C) :
-    Integrable (fun a => f a * F a) μ := by
-  obtain ⟨C, hC⟩ := hb
-  exact (hf.bdd_mul_of_abs_le hF.aestronglyMeasurable (ae_of_all _ hC)).congr
-    (ae_of_all _ fun _ => mul_comm _ _)
+/-- If `w • X` is integrable for a positive weight `w`, then so is `g • X` for every measurable
+factor `g` with `|g| ≤ C w`. -/
+theorem Integrable.smul_of_abs_le_mul {α V : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {w g : α → ℝ} {X : α → V}
+    (h : Integrable (fun a => w a • X a) μ) (hw : ∀ a, 0 < w a) (hwm : AEStronglyMeasurable w μ)
+    (hg : AEStronglyMeasurable g μ) {C : ℝ} (hC : ∀ a, |g a| ≤ C * w a) :
+    Integrable (fun a => g a • X a) μ :=
+  (h.bdd_smul C (hg.div₀ hwm) (ae_of_all _ fun a => by
+    rw [Pi.div_apply, norm_div, Real.norm_of_nonneg (hw a).le, div_le_iff₀ (hw a)]
+    exact hC a)).congr (ae_of_all _ fun a => by
+      simp only [Pi.smul_apply', Pi.div_apply, smul_smul, div_mul_cancel₀ _ (hw a).ne'])
 
 /-- Polynomial growth of order `k` dominated by a `k`-th moment gives integrability. -/
 theorem integrable_of_norm_le_one_add_norm_pow {Ω E F : Type*} [MeasurableSpace Ω]

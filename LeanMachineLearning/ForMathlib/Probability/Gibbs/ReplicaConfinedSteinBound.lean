@@ -133,6 +133,96 @@ theorem continuousOn_integral_integral_pi_tilted_prod_gaussianReal_sqrt
     (fun v _ => ((hGm v).comp measurable_prodMk_left).aestronglyMeasurable) (fun v _ => hG v p.2)
     fun σ => (by dsimp only [S]; fun_prop : Continuous _).continuousOn
 
+/-- **A quenched average at `v ∈ [0, 1]` is bounded through an observable of more replicas.** If
+`|G w|`, read on the replicas `e i` of a larger system, is at most `c H`, then the quenched average
+of `G` is at most `c` times the quenched average of `H`. -/
+private theorem abs_integral_integral_pi_tilted_prod_gaussianReal_sqrt_le_of_injective
+    {Ω ι ι' : Type*} [MeasurableSpace Ω] (P₀ : Measure Ω) [Fintype K] [Fintype ι] [Fintype ι']
+    {κ : ℝ} (hκ : 0 < κ) {B₀ c₀ : Ω → ℝ} (hB₀ : ∀ ω, 0 ≤ B₀ ω)
+    (hmom : ∀ deg : ℕ, Integrable (fun ω => (1 + B₀ ω + c₀ ω) ^ deg) P₀)
+    {E₀ : Ω → E → ℝ} (hE₀m : Measurable fun p : Ω × E => E₀ p.1 p.2)
+    (hE₀_conf : ∀ ω x, E₀ ω x ≤ B₀ ω * ‖x‖ - κ * ‖x‖ ^ 2)
+    (hE₀_low : ∀ ω x, ‖x‖ ≤ 1 → -c₀ ω ≤ E₀ ω x)
+    (X : E → K → ℝ) (Y : K → ℝ) (hXm : ∀ k, Measurable fun x => X x k)
+    {L_X : ℝ} {n_X : ℕ} (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X)
+    (c_ξ : ℝ) {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0)
+    {D₁ : ℝ} (hD₁ : ∀ x, |deriv u x| ≤ D₁) {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1)
+    {e : ι → ι'} (he : Injective e) {G : (K → ℝ) → (ι → E × ℝ) → ℝ} (hGm : ∀ w, Measurable (G w))
+    {H : (ι' → E × ℝ) → ℝ} (hHm : Measurable H) {C : ℝ} {m : ℕ}
+    (hHb : ∀ σ, |H σ| ≤ C * ∏ o, (1 + ‖σ o‖) ^ m) {c : ℝ}
+    (hGH : ∀ w σ, |G w fun i => σ (e i)| ≤ c * H σ) :
+    let γ_sh := Measure.pi fun _ : K => gaussianReal 0 1
+    let S (w : K → ℝ) (p : E × ℝ) : ℝ :=
+      Real.sqrt v * (X p.1 ⬝ᵥ w) + Real.sqrt (1 - v) * (Y ⬝ᵥ w + c_ξ * p.2)
+    let ν (ω : Ω) (w : K → ℝ) : Measure (E × ℝ) :=
+      (μ.prod (gaussianReal 0 1)).tilted fun p => E₀ ω p.1 + u (S w p)
+    |∫ ω, ∫ w, ∫ σ, G w σ ∂(Measure.pi fun _ : ι => ν ω w) ∂γ_sh ∂P₀| ≤
+      c * ∫ ω, ∫ w, ∫ σ, H σ ∂(Measure.pi fun _ : ι' => ν ω w) ∂γ_sh ∂P₀ := by
+  intro γ_sh S ν
+  have hP₀ : IsFiniteMeasure P₀ := (integrable_const_iff_isFiniteMeasure one_ne_zero).1
+    (by simpa only [pow_zero] using hmom 0 : Integrable (fun _ => (1 : ℝ)) P₀)
+  have hum : Measurable u := hu.continuous.measurable
+  have hi := integrable_prod_pi_tilted_prod_gaussianReal_sqrt μ P₀ hκ hB₀ hmom hE₀m hE₀_conf
+    hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ hv0 hv1 (G := fun _ => H) (hHm.comp measurable_snd)
+    fun _ => hHb
+  rw [← Real.norm_eq_abs, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hi.integral_prod_left.const_mul _)
+    (hi.prod_right_ae.mono fun ω hω => ?_)
+  rw [← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hω.const_mul _) (ae_of_all _ fun w => ?_)
+  have hE : Measurable (E₀ ω) := hE₀m.of_uncurry_left
+  have hSm : Measurable (S w) := by dsimp only [S]; fun_prop [dotProduct]
+  have hprob : IsProbabilityMeasure (ν ω w) :=
+    isProbabilityMeasure_tilted_prod_gaussianReal_of_confining μ hκ hE (hE₀_conf ω) hum hu0 hSm
+  have hHi : Integrable H (Measure.pi fun _ : ι' => ν ω w) := by
+    simp only [ν, tilted_prod_gaussianReal_zero_one]
+    exact integrable_pi_tilted_of_confining (μ := μ.prod volume) (lt_min hκ one_half_pos)
+      (by fun_prop) (prod_gaussian_exponent_confining hκ (hB₀ ω) (hE₀_conf ω) hu0 _)
+      hHm.aestronglyMeasurable hHb
+  rw [← integral_pi_comp_injective (ν ω w) he (G w) (hGm w).aestronglyMeasurable,
+    ← integral_const_mul]
+  exact norm_integral_le_of_norm_le (hHi.const_mul _) (ae_of_all _ (hGH w))
+
+/-- The six covariance groups are bounded separately: their coefficients are at most
+`(n + 1) ^ 2`. -/
+private theorem abs_half_mul_covariance_groups_le {n p a b c d e g a' b' c' d' e' g' : ℝ}
+    (hn : 0 ≤ n) (ha : |a| ≤ p * a') (hb : |b| ≤ p * b') (hc : |c| ≤ p * c') (hd : |d| ≤ p * d')
+    (he : |e| ≤ p * e') (hg : |g| ≤ p * g') :
+    |1 / 2 * (a + b - n * c - n * d - n * e + n * (n + 1) * g)| ≤
+      (n + 1) ^ 2 * p * (a' + b' + c' + d' + e' + g') := by
+  have h {q x x' : ℝ} (hq : 0 ≤ q) (hqn : q ≤ (n + 1) ^ 2) (hx : |x| ≤ p * x') :
+      |q * x| ≤ (n + 1) ^ 2 * (p * x') :=
+    abs_mul_le_mul_of_abs_le ((abs_of_nonneg hq).trans_le hqn) hx
+  have h1 : 1 ≤ (n + 1) ^ 2 := one_le_pow₀ (le_add_of_nonneg_left hn)
+  have hn1 : n ≤ (n + 1) ^ 2 := by linarith only [sq_nonneg n, hn]
+  have ha := h zero_le_one h1 ha
+  have hb := h zero_le_one h1 hb
+  have hc := h hn hn1 hc
+  have hd := h hn hn1 hd
+  have he := h hn hn1 he
+  have hg := h (q := n * (n + 1)) (by positivity) (by linarith only [hn]) hg
+  rw [one_mul] at ha hb
+  rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  refine (mul_le_of_le_one_left (abs_nonneg _) (by norm_num)).trans ?_
+  linarith only [ha, hb, hc, hd, he, hg, abs_add_le (a + b - n * c - n * d - n * e)
+    (n * (n + 1) * g), abs_sub (a + b - n * c - n * d) (n * e), abs_sub (a + b - n * c) (n * d),
+    abs_sub (a + b) (n * c), abs_add_le a b]
+
+/-- The pairs of replicas in the six covariance groups are different pairs of replicas. -/
+private theorem sum_covariance_groups_le [Fintype R] [DecidableEq R]
+    {T : Option (Option R) → Option (Option R) → ℝ} (hT : ∀ a b, 0 ≤ T a b) :
+    (∑ i : R, T (some (some i)) (some (some i))) +
+      (∑ i : R, ∑ j ∈ Finset.univ.erase i, T (some (some i)) (some (some j))) +
+      (∑ i : R, T (some (some i)) none) + T none none + (∑ j : R, T none (some (some j))) +
+      T none (some none) ≤ ∑ a, ∑ b, T a b := by
+  have h1 := Finset.sum_nonneg fun i (_ : i ∈ (Finset.univ : Finset R)) =>
+    hT (some (some i)) (some none)
+  have h2 := Finset.sum_nonneg fun b (_ : b ∈ Finset.univ) => hT (some none) b
+  rw [← Finset.sum_add_distrib]
+  simp only [fun i => Finset.add_sum_erase Finset.univ (fun j => T (some (some i)) (some (some j)))
+    (Finset.mem_univ i), Fintype.sum_option, Finset.sum_add_distrib] at h2 ⊢
+  linarith only [h1, h2]
+
 /-- **Covariance bound for the derivative along the square-root path** (the model-free form of
 Talagrand's Eq. (3.96)). Under the hypotheses of
 `hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt`, the quenched average of
@@ -183,18 +273,10 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
     hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt μ P₀ hκ hB₀ hmom hE₀m
       hE₀_conf hE₀_low X Y hXm hXb horth c_ξ hu hu₂ hu0 hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hfb hv₀
   refine ⟨_, hd, ?_⟩
-  have hum : Measurable u := hu.continuous.measurable
-  have hψm : ∀ r, Measurable (ψ r) := fun r => (hψd r).continuous.measurable
-  obtain ⟨t, ht⟩ : ∃ t, t = |M₀| + |M₁| + |M₂| + |D₁| + |D₂| := ⟨_, rfl⟩
-  obtain ⟨B, hB⟩ : ∃ B, B = 1 + t := ⟨_, rfl⟩
-  have hBt : 1 + |M₀| + |M₁| + |M₂| + |D₁| + |D₂| = B := by rw [hB, ht]; ring
-  rw [hBt]
-  have ht0 : 0 ≤ t := by rw [ht]; positivity
-  have hB1 : 1 ≤ B := hB ▸ le_add_of_nonneg_right ht0
-  have hB0 : 0 ≤ B := zero_le_one.trans hB1
+  have hψm r : Measurable (ψ r) := (hψd r).continuous.measurable
+  obtain ⟨hB1, hψ0, -, hu1, -, hψ1, hψ2, hW⟩ := abs_tiltedDeriv_le_pow hM₀ hM₁ hM₂ hD₁ hD₂
+  set B : ℝ := 1 + |M₀| + |M₁| + |M₂| + |D₁| + |D₂|
   set n : ℕ := Fintype.card R with hn
-  have hP₀ : IsFiniteMeasure P₀ := (integrable_const_iff_isFiniteMeasure one_ne_zero).1
-    (by simpa only [pow_zero] using hmom 0 : Integrable (fun _ => (1 : ℝ)) P₀)
   -- the covariance observable of a pair of replicas has polynomial growth
   let H (a b : Option (Option R)) (σ : Option (Option R) → E × ℝ) : ℝ :=
     |f (fun r => (σ (some (some r))).1)| *
@@ -221,64 +303,13 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
       (a b : Option (Option R)) (G : (K → ℝ) → (ι → E × ℝ) → ℝ) (hGm : ∀ w, Measurable (G w))
       (hGb : ∀ w σ, |G w (fun i => σ (e i))| ≤ B ^ (n + 2) * H a b σ) :
       |∫ ω, ∫ w, ∫ σ : ι → E × ℝ, G w σ ∂(Measure.pi fun _ : ι => ν v₀ ω w) ∂γ_sh ∂P₀| ≤
-        B ^ (n + 2) * T a b := by
-    obtain ⟨C, hC⟩ := hHb a b
-    have hi := integrable_prod_pi_tilted_prod_gaussianReal_sqrt μ P₀ hκ hB₀ hmom hE₀m hE₀_conf
-      hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ hv₀.1.le hv₀.2.le (G := fun _ => H a b)
-      ((hHm a b).comp measurable_snd) fun _ => hC
-    rw [← Real.norm_eq_abs]
-    dsimp only [T]
-    rw [← integral_const_mul]
-    refine norm_integral_le_of_norm_le (hi.integral_prod_left.const_mul _)
-      (hi.prod_right_ae.mono fun ω hω => ?_)
-    rw [← integral_const_mul]
-    refine norm_integral_le_of_norm_le (hω.const_mul _) (ae_of_all _ fun w => ?_)
-    have hE : Measurable (E₀ ω) := hE₀m.of_uncurry_left
-    have hSm : Measurable (S v₀ w) := by dsimp only [S]; fun_prop [dotProduct]
-    have hprob : IsProbabilityMeasure (ν v₀ ω w) :=
-      isProbabilityMeasure_tilted_prod_gaussianReal_of_confining μ hκ hE (hE₀_conf ω) hum hu0 hSm
-    have hHi : Integrable (H a b) (Measure.pi fun _ : Option (Option R) => ν v₀ ω w) := by
-      simp only [ν, tilted_prod_gaussianReal_zero_one]
-      exact integrable_pi_tilted_of_confining (μ := μ.prod volume) (lt_min hκ one_half_pos)
-        (by fun_prop) (prod_gaussian_exponent_confining hκ (hB₀ ω) (hE₀_conf ω) hu0 _)
-        (hHm a b).aestronglyMeasurable hC
-    rw [← integral_pi_comp_injective (ν v₀ ω w) he (G w) (hGm w).aestronglyMeasurable,
-      ← integral_const_mul]
-    exact norm_integral_le_of_norm_le (hHi.const_mul _) (ae_of_all _ (hGb w))
-  -- bounds for the potential factors
-  have a0 := abs_nonneg M₀; have a1 := abs_nonneg M₁; have a2 := abs_nonneg M₂
-  have a3 := abs_nonneg D₁; have a4 := abs_nonneg D₂
-  have b0 (r : R) (x : ℝ) : |ψ r x| ≤ t := by
-    linarith only [hM₀ r x, le_abs_self M₀, ht, a1, a2, a3, a4]
-  have b1 (r : R) (x : ℝ) : |deriv (ψ r) x| ≤ t := by
-    linarith only [hM₁ r x, le_abs_self M₁, ht, a0, a2, a3, a4]
-  have b2 (r : R) (x : ℝ) : |deriv (deriv (ψ r)) x| ≤ t := by
-    linarith only [hM₂ r x, le_abs_self M₂, ht, a0, a1, a3, a4]
-  have b3 (x : ℝ) : |deriv u x| ≤ t := by linarith only [hD₁ x, le_abs_self D₁, ht, a0, a1, a2, a4]
-  have b4 (x : ℝ) : |deriv (deriv u) x| ≤ t := by
-    linarith only [hD₂ x, le_abs_self D₂, ht, a0, a1, a2, a3]
-  have htB : t ≤ B := by rw [hB]; linarith only
-  have hsq (x : ℝ) : |deriv u x ^ 2| ≤ t ^ 2 := by
-    rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (b3 x) 2
-  have hW (x : ℝ) : |deriv (deriv u) x + deriv u x ^ 2| ≤ B ^ 2 := by
-    refine (abs_add_le _ _).trans ((add_le_add (b4 x) (hsq x)).trans ?_)
-    rw [hB]; linarith only [ht0]
-  have hψ1 (r : R) (x : ℝ) : |deriv (ψ r) x + ψ r x * deriv u x| ≤ B ^ 2 := by
-    refine (abs_add_le _ _).trans ((add_le_add (b1 r x)
-      (abs_mul_le_mul_of_abs_le (b0 r x) (b3 x))).trans ?_)
-    rw [hB]; linarith only [ht0]
-  have hψ2 (r : R) (x : ℝ) : |deriv (deriv (ψ r)) x + 2 * deriv (ψ r) x * deriv u x +
-      ψ r x * deriv (deriv u) x + ψ r x * deriv u x ^ 2| ≤ B ^ 3 := by
-    have h2 : |2 * deriv (ψ r) x| ≤ 2 * t := by
-      rw [abs_mul, abs_two]; exact mul_le_mul_of_nonneg_left (b1 r x) zero_le_two
-    refine (abs_add_le _ _).trans ((add_le_add ((abs_add_le _ _).trans (add_le_add
-      ((abs_add_le _ _).trans (add_le_add (b2 r x) (abs_mul_le_mul_of_abs_le h2 (b3 x))))
-      (abs_mul_le_mul_of_abs_le (b0 r x) (b4 x))))
-      (abs_mul_le_mul_of_abs_le (b0 r x) (hsq x))).trans ?_)
-    rw [hB]; linarith only [ht0]
+        B ^ (n + 2) * T a b :=
+    abs_integral_integral_pi_tilted_prod_gaussianReal_sqrt_le_of_injective μ P₀ hκ hB₀ hmom hE₀m
+      hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ hv₀.1.le hv₀.2.le he hGm (hHm a b)
+      (hHb a b).choose_spec hGb
   have hprod (s : Finset R) (x : R → ℝ) : |∏ r ∈ s, ψ r (x r)| ≤ B ^ s.card :=
-    s.abs_prod_le_pow_card fun r _ => (b0 r _).trans htB
-  have hu1 (x : ℝ) : |deriv u x| ≤ B ^ 1 := (pow_one B).symm ▸ (b3 x).trans htB
+    s.abs_prod_le_pow_card fun r _ => hψ0 r _
+  have hu1 (x : ℝ) : |deriv u x| ≤ B ^ 1 := (hu1 x).trans_eq (pow_one B).symm
   have hmul {x y : ℝ} {a b : ℕ} (hx : |x| ≤ B ^ a) (hy : |y| ≤ B ^ b) : |x * y| ≤ B ^ (a + b) :=
     (abs_mul_le_mul_of_abs_le hx hy).trans_eq (pow_add _ _ _).symm
   have hfin {F C P : ℝ} {k : ℕ} (hP : |P| ≤ B ^ k) (hk : k ≤ n + 2) :
@@ -290,92 +321,42 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
   have hos : Injective (Option.map (some : R → Option R)) :=
     Option.map_injective (Option.some_injective R)
   -- collect the six groups
-  have hT : ∀ a b, 0 ≤ T a b := fun a b =>
-    integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ =>
-      mul_nonneg (abs_nonneg _) (abs_nonneg _)
-  have hBn : 0 ≤ B ^ (n + 2) := pow_nonneg hB0 _
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  have hpairs : (∑ i : R, T (some (some i)) (some (some i))) +
-      (∑ i : R, ∑ j ∈ Finset.univ.erase i, T (some (some i)) (some (some j))) +
-      (∑ i : R, T (some (some i)) none) + T none none + (∑ j : R, T none (some (some j))) +
-      T none (some none) ≤ ∑ a, ∑ b, T a b := by
-    have hrow : ∀ i : R, T (some (some i)) (some (some i)) +
-        (∑ j ∈ Finset.univ.erase i, T (some (some i)) (some (some j))) +
-        T (some (some i)) none ≤ ∑ b, T (some (some i)) b := fun i => by
-      rw [Finset.add_sum_erase Finset.univ (fun j => T (some (some i)) (some (some j)))
-        (Finset.mem_univ i), Fintype.sum_option, Fintype.sum_option]
-      linarith only [hT (some (some i)) (some none)]
-    have hrows := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hrow i
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hrows
-    have hmid : 0 ≤ ∑ b, T (some none) b := Finset.sum_nonneg fun b _ => hT _ _
-    have hnone : T none none + (∑ j : R, T none (some (some j))) + T none (some none) =
-        ∑ b, T none b := by
-      rw [Fintype.sum_option, Fintype.sum_option]; ring
-    rw [Fintype.sum_option (fun a => ∑ b, T a b),
-      Fintype.sum_option (fun a => ∑ b, T (some a) b)]
-    linarith only [hrows, hmid, hnone]
-  have hscale : ∀ (c x t : ℝ), 0 ≤ c → c ≤ ((n : ℝ) + 1) ^ 2 → |x| ≤ B ^ (n + 2) * t → 0 ≤ t →
-      |c * x| ≤ ((n : ℝ) + 1) ^ 2 * (B ^ (n + 2) * t) := fun c x t hc hcn hx ht => by
-    rw [abs_mul, abs_of_nonneg hc]
-    exact mul_le_mul hcn hx (abs_nonneg _) (by positivity)
-  have hscale1 {x t : ℝ} (hx : |x| ≤ B ^ (n + 2) * t) (ht : 0 ≤ t) :
-      |x| ≤ ((n : ℝ) + 1) ^ 2 * (B ^ (n + 2) * t) := by
-    simpa only [one_mul] using hscale 1 x t zero_le_one
-      (one_le_pow₀ (by linarith only [hn0])) hx ht
-  have hnn : (n : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := by linarith only [sq_nonneg (n : ℝ), hn0]
-  have hnn1 : (n : ℝ) * ((n : ℝ) + 1) ≤ ((n : ℝ) + 1) ^ 2 := by linarith only [hn0]
-  have hsum : ∀ {ι : Type u} (s : Finset ι) (x t : ι → ℝ), (∀ i ∈ s, |x i| ≤ B ^ (n + 2) * t i) →
-      |∑ i ∈ s, x i| ≤ B ^ (n + 2) * ∑ i ∈ s, t i := fun s x t h => by
+  have hT a b : 0 ≤ T a b := by positivity
+  have hsum {ι : Type u} (s : Finset ι) (x t : ι → ℝ) (h : ∀ i ∈ s, |x i| ≤ B ^ (n + 2) * t i) :
+      |∑ i ∈ s, x i| ≤ B ^ (n + 2) * ∑ i ∈ s, t i := by
     rw [Finset.mul_sum]
     exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum h)
-  have htri : ∀ a b c d e g : ℝ, |(1 / 2) * (a + b - c - d - e + g)| ≤
-      |a| + |b| + |c| + |d| + |e| + |g| := fun a b c d e g => by
-    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-    refine (mul_le_of_le_one_left (abs_nonneg _) (by norm_num)).trans ?_
-    linarith only [abs_add_le (a + b - c - d - e) g, abs_sub (a + b - c - d) e,
-      abs_sub (a + b - c) d, abs_sub (a + b) c, abs_add_le a b]
-  refine (htri _ _ _ _ _ _).trans ?_
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left hpairs
-    (mul_nonneg (by positivity : (0 : ℝ) ≤ ((n : ℝ) + 1) ^ 2) hBn))
-  have hsix (q p a b c d e g : ℝ) : q * (p * a) + q * (p * b) + q * (p * c) + q * (p * d) +
-      q * (p * e) + q * (p * g) = q * p * (a + b + c + d + e + g) := by ring
-  refine le_trans ?_ (hsix _ _ _ _ _ _ _ _).le
   have hne₁ (i : R) : (some (some i) : Option (Option R)) ≠ none := Option.some_ne_none _
   have hne₂ : (none : Option (Option R)) ≠ some none := (Option.some_ne_none _).symm
-  refine add_le_add (add_le_add (add_le_add (add_le_add (add_le_add ?_ ?_) ?_) ?_) ?_) ?_
-  · refine hscale1 (hsum _ _ _ fun i _ => key _ hss _ _ _
+  refine (abs_half_mul_covariance_groups_le n.cast_nonneg (hsum _ _ _ fun i _ => key _ hss
+    (some (some i)) (some (some i)) _ (fun w => by dsimp only [S]; fun_prop [dotProduct])
+      fun w σ => ?_) (hsum _ _ _ fun i _ => hsum _ _ _ fun j hj => key _ hss (some (some i))
+    (some (some j)) _ (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_)
+    (hsum _ _ _ fun i _ => key _ hos (some (some i)) none _
       (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_)
-      (Finset.sum_nonneg fun _ _ => hT _ _)
-    simp only [H, reduceIte]
+    (key _ hos none none _ (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_)
+    (hsum _ _ _ fun j _ => key _ hos none (some (some j)) _
+      (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_)
+    (key id injective_id none (some none) _ (fun w => by dsimp only [S]; fun_prop [dotProduct])
+      fun w σ => ?_)).trans (mul_le_mul_of_nonneg_left (sum_covariance_groups_le hT)
+        (by positivity))
+  · simp only [H, reduceIte]
     exact hfin (hmul (hψ2 i _) (hprod _ _)) (by have := hcard i; omega)
-  · refine hscale1 (hsum _ _ _ fun i _ => hsum _ _ _ fun j hj => key _ hss _ _ _
-      (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_)
-      (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => hT _ _)
-    have hne : (some (some i) : Option (Option R)) ≠ some (some j) := fun h =>
+  · have hne : (some (some i) : Option (Option R)) ≠ some (some j) := fun h =>
       Finset.ne_of_mem_erase hj (hss h).symm
     simp only [H, hne, reduceIte, add_zero]
     exact hfin (hmul (hmul (hψ1 i _) (hψ1 j _)) (hprod _ _))
       (by have := hcard i; have := Finset.card_erase_add_one hj; omega)
-  · refine hscale n _ _ hn0 hnn (hsum _ _ _ fun i _ => key _ hos _ _ _
-      (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_)
-      (Finset.sum_nonneg fun _ _ => hT _ _)
-    simp only [H, hne₁, reduceIte, add_zero, Option.map_some, Option.map_none]
+  · simp only [H, hne₁, reduceIte, add_zero, Option.map_some, Option.map_none]
     rw [mul_assoc _ _ (deriv u _)]
     exact hfin (hmul (hmul (hψ1 i _) (hprod _ _)) (hu1 _)) (by have := hcard i; omega)
-  · refine hscale n _ _ hn0 hnn (key _ hos _ _ _
-      (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_) (hT _ _)
-    simp only [H, reduceIte, Option.map_some, Option.map_none]
+  · simp only [H, reduceIte, Option.map_some, Option.map_none]
     rw [mul_assoc _ _ (deriv (deriv u) _ + _)]
     exact hfin (hmul (hprod _ _) (hW _)) (by rw [hn, Finset.card_univ])
-  · refine hscale n _ _ hn0 hnn (hsum _ _ _ fun j _ => key _ hos _ _ _
-      (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_)
-      (Finset.sum_nonneg fun _ _ => hT _ _)
-    simp only [H, (hne₁ j).symm, reduceIte, add_zero, Option.map_some, Option.map_none]
+  · simp only [H, (hne₁ j).symm, reduceIte, add_zero, Option.map_some, Option.map_none]
     rw [mul_assoc _ _ (deriv u _)]
     exact hfin (hmul (hmul (hψ1 j _) (hprod _ _)) (hu1 _)) (by have := hcard j; omega)
-  · refine hscale (n * (n + 1)) _ _ (by positivity) hnn1 (key id injective_id _ _ _
-      (fun w => by dsimp only [S]; fun_prop [dotProduct]) fun w σ => ?_) (hT _ _)
-    simp only [H, hne₂, reduceIte, add_zero, id_eq]
+  · simp only [H, hne₂, reduceIte, add_zero, id_eq]
     rw [mul_assoc _ (deriv u _), mul_assoc _ _ (deriv u _ * _)]
     exact hfin (hmul (hprod _ _) (hmul (hu1 _) (hu1 _))) (by rw [hn, Finset.card_univ])
 

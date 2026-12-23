@@ -509,7 +509,7 @@ theorem integral_pi_xi_mul_deriv {N M : ℕ}
       (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
         (f := fun x : ℝ => x) (IsGaussian.integrable_id)).comp_snd _
     have := (integrable_comp_eval (μ := fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M])
-      (i := i) hξ).bdd_mul_of_abs_le
+      (i := i) hξ).bdd_mul
       hΦm.aestronglyMeasurable (ae_of_all _ hK₁)
     simpa only [mul_comm] using this
   have h2 : Integrable Φ' (Measure.pi fun _ : Option R => smartBase[(ρ Set.univ)⁻¹ • ρ, M]) :=

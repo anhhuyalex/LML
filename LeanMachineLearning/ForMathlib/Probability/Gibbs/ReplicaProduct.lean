@@ -359,9 +359,9 @@ theorem integral_pi_option_comp_some_mul_label {R α L : Type*} [Fintype R] [Mea
     measurable_pi_iff.2 fun r => hπ.comp (measurable_pi_apply r)
   have hint : ∀ m, Integrable (fun a : R → α => f a * I (fun r => π (a r)) m)
       (Measure.pi fun _ : R => μ) := fun m =>
-    (hf.bdd_mul_of_abs_le ((measurable_of_finite (I · m)).comp hπR).aestronglyMeasurable
+    hf.mul_bdd ((measurable_of_finite (I · m)).comp hπR).aestronglyMeasurable
       (ae_of_all _ fun a => Finset.single_le_sum (f := fun s => |I s m|)
-        (fun _ _ => abs_nonneg _) (Finset.mem_univ _))).congr (ae_of_all _ fun a => mul_comm _ _)
+        (fun _ _ => abs_nonneg _) (Finset.mem_univ _))
   let g : L → α → ℝ := fun m => (π ⁻¹' {m}).indicator 1
   have hgm : ∀ m, AEStronglyMeasurable (g m) μ := fun m =>
     (measurable_one.indicator (hπ (measurableSet_singleton m))).aestronglyMeasurable
@@ -557,7 +557,7 @@ theorem integral_pi_cov_sum_eq_sum_sub_fresh {α R : Type*} [MeasurableSpace α]
         (∫ σ, (∑ i, h (σ i)) ∂(Measure.pi fun _ : R => ν)) =
     replicaDiff ν F h :=
   integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable ν F hF h hh fun _ =>
-    (integrable_comp_eval hh).bdd_mul_of_abs_le hF (ae_of_all _ hFb)
+    (integrable_comp_eval hh).bdd_mul hF (ae_of_all _ hFb)
 
 /-- Additivity needs only one-state integrability of `h₁, h₂`, no product integrability. The
 replica law may be zero. -/
@@ -576,7 +576,7 @@ theorem replicaDiff_add {α R : Type*} [MeasurableSpace α] [Fintype R] (ν : Me
       (Measure.pi fun _ : R => ν) := integrable_finsetSum _ fun i _ => integrable_comp_eval hh
   have hFS (h : α → ℝ) (hh : Integrable h ν) :
       Integrable (fun σ : R → α => F σ * ∑ i, h (σ i)) (Measure.pi fun _ : R => ν) :=
-    (hS h hh).bdd_mul_of_abs_le hF (ae_of_all _ hFb)
+    (hS h hh).bdd_mul hF (ae_of_all _ hFb)
   rw [hcov (fun x => h₁ x + h₂ x) (hh₁.add hh₂), hcov _ hh₁, hcov _ hh₂]
   simp only [Finset.sum_add_distrib, mul_add]
   rw [integral_add (hFS h₁ hh₁) (hFS h₂ hh₂), integral_add (hS h₁ hh₁) (hS h₂ hh₂)]

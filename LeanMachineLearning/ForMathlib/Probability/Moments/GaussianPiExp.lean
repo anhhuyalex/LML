@@ -495,6 +495,27 @@ theorem integrable_const_add_mul_sum_abs_pow_pi_gaussianReal {ι : Type*} [Finty
   exact h.integrable_norm_pow'.mono' (h.aestronglyMeasurable.pow n)
     (ae_of_all _ fun y => (norm_pow _ _).le)
 
+/-- An exponential of `∑ k, |w k|` times a power of `1 + ∑ k, |w k|` is integrable for a standard
+Gaussian vector `w`. -/
+theorem integrable_exp_mul_one_add_sum_abs_pow_pi_gaussianReal {K : Type*} [Fintype K]
+    (c : ℝ) (n : ℕ) :
+    Integrable (fun w : K → ℝ => Real.exp (c * (1 + ∑ k, |w k|)) * (1 + ∑ k, |w k|) ^ n)
+      (Measure.pi fun _ : K => gaussianReal 0 1) := by
+  have h := ((Integrable.fintype_prod (μ := fun _ : K => gaussianReal 0 1) fun _ =>
+    integrable_exp_mul_abs_gaussianReal (|c| + 1)).const_mul
+      (Real.exp (|c| + 1))).const_mul (n.factorial : ℝ)
+  simp only [← Real.exp_sum, ← Finset.mul_sum] at h
+  refine h.mono' (by fun_prop) (ae_of_all _ fun w => ?_)
+  have hs : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have h1 := Real.pow_div_factorial_le_exp (1 + ∑ k, |w k|) (by linarith) n
+  rw [div_le_iff₀ (by positivity)] at h1
+  rw [Real.norm_of_nonneg (by positivity), ← Real.exp_add]
+  refine (mul_le_mul (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (le_abs_self c)
+    (by linarith))) h1 (by positivity) (Real.exp_pos _).le).trans_eq ?_
+  rw [← mul_assoc, ← Real.exp_add, mul_comm]
+  congr 2
+  ring
+
 /-- Integrability of arbitrary real powers of `cosh(w * z + h)` against any real Gaussian. -/
 theorem integrable_cosh_rpow_affine_gaussianReal (t w h : ℝ) {m : ℝ} {v : ℝ≥0} :
     Integrable (fun z : ℝ => Real.cosh (w * z + h) ^ t) (gaussianReal m v) := by

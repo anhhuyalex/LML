@@ -100,6 +100,29 @@ theorem integrable_pi_tilted_prod_fst_abs_and_le
       hf_ι
   exact ⟨hf_tilt, hcomp⟩
 
+/-- **A quenched replica average of an observable dominated by an old-state observable.** If the
+observable `J` is at most `M |f|`, where `f` depends only on the old states of the replicas `e r`,
+then its average over a bounded tilt and over a further probability measure `ρ` is at most
+`M exp (2 |ι| B) ∫ |f|`. -/
+theorem abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst
+    {W α β R ι : Type*} [MeasurableSpace W] [MeasurableSpace α] [MeasurableSpace β] [Fintype R]
+    [Fintype ι] (ρ : Measure W) [IsProbabilityMeasure ρ]
+    (μ₀ : Measure α) [IsProbabilityMeasure μ₀] (γ : Measure β) [IsProbabilityMeasure γ]
+    {V : W → α × β → ℝ} (hVm : ∀ w, Measurable (V w)) {B : ℝ} (hVb : ∀ w q, |V w q| ≤ B)
+    {e : R → ι} (he : Function.Injective e)
+    {f : (R → α) → ℝ} (hfi : Integrable f (Measure.pi fun _ : R => μ₀))
+    {J : W → (ι → α × β) → ℝ} {M : ℝ} (hM : 0 ≤ M)
+    (hJ : ∀ w σ, |J w σ| ≤ M * |f fun r => (σ (e r)).1|) :
+    |∫ w, ∫ σ, J w σ ∂(Measure.pi fun _ : ι => (μ₀.prod γ).tilted (V w)) ∂ρ| ≤
+      M * Real.exp (2 * (Fintype.card ι : ℝ) * B) *
+        ∫ a, |f a| ∂(Measure.pi fun _ : R => μ₀) := by
+  refine abs_integral_le_of_forall_abs_le ρ fun w => ?_
+  obtain ⟨hf_tilt, hcomp⟩ := integrable_pi_tilted_prod_fst_abs_and_le μ₀ γ (hVm w) (hVb w) he hfi
+  refine (norm_integral_le_of_norm_le (hf_tilt.const_mul M)
+    (ae_of_all _ fun σ => (Real.norm_eq_abs _).trans_le (hJ w σ))).trans ?_
+  rw [integral_const_mul, mul_assoc]
+  exact mul_le_mul_of_nonneg_left hcomp hM
+
 /-- Tilted replica integral of `f(σ ∘ e).1 * H σ` bounded by `M_H * exp(2 |ι| B)` times the
 `L¹`-norm of `f` under the untilted product law `pi μ₀`. -/
 theorem abs_integral_pi_tilted_prod_fst_mul_le
@@ -114,27 +137,38 @@ theorem abs_integral_pi_tilted_prod_fst_mul_le
       ∂(Measure.pi fun _ : ι => (μ₀.prod γ).tilted V)| ≤
     M_H * Real.exp (2 * (Fintype.card ι : ℝ) * B) *
       ∫ a, |f a| ∂(Measure.pi fun _ : R => μ₀) := by
-  obtain ⟨hf_tilt, hcomp⟩ := integrable_pi_tilted_prod_fst_abs_and_le μ₀ γ hVm hVb he hfi
-  calc |∫ σ : ι → α × β, f (fun r => (σ (e r)).1) * H σ
-          ∂(Measure.pi fun _ : ι => (μ₀.prod γ).tilted V)|
-      ≤ ∫ σ, |f (fun r => (σ (e r)).1) * H σ|
-          ∂(Measure.pi fun _ : ι => (μ₀.prod γ).tilted V) :=
-        abs_integral_le_integral_abs
-    _ ≤ ∫ σ, |f (fun r => (σ (e r)).1)| * M_H
-          ∂(Measure.pi fun _ : ι => (μ₀.prod γ).tilted V) := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
-          (hf_tilt.mul_const M_H) (ae_of_all _ fun σ => ?_)
-        dsimp only
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_left (hHb σ) (abs_nonneg _)
-    _ = M_H * ∫ σ, |f (fun r => (σ (e r)).1)|
-          ∂(Measure.pi fun _ : ι => (μ₀.prod γ).tilted V) := by
-        rw [integral_mul_const, mul_comm]
-    _ ≤ M_H * (Real.exp (2 * (Fintype.card ι : ℝ) * B) *
-          ∫ a, |f a| ∂(Measure.pi fun _ : R => μ₀)) :=
-        mul_le_mul_of_nonneg_left hcomp hMH0
-    _ = M_H * Real.exp (2 * (Fintype.card ι : ℝ) * B) *
-          ∫ a, |f a| ∂(Measure.pi fun _ : R => μ₀) := by ring
+  have h := abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst (Measure.dirac ()) μ₀ γ
+    (fun _ => hVm) (fun _ => hVb) he hfi hMH0
+    (J := fun _ σ => f (fun r => (σ (e r)).1) * H σ) fun _ σ => by
+      rw [mul_comm M_H]
+      exact abs_mul_le_mul_of_abs_le le_rfl (hHb σ)
+  simpa only [integral_dirac] using h
+
+/-- One bound for the products of the factors `ψ r` in which no factor, one factor or two factors
+are replaced by the derivative `ψ r' + ψ r u'` relative to `exp u`. -/
+private theorem exists_abs_prod_tiltedDeriv_le {R : Type*} [Fintype R] [DecidableEq R]
+    {ψ : R → ℝ → ℝ} {u : ℝ → ℝ} {M₀ M₁ : R → ℝ} {D₁ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r)
+    (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r) (hD₁ : ∀ x, |deriv u x| ≤ D₁) :
+    let ψ_d (r : R) (x : ℝ) : ℝ := deriv (ψ r) x + ψ r x * deriv u x
+    ∃ P, 0 ≤ P ∧ (∀ x : R → ℝ, |∏ r, ψ r (x r)| ≤ P) ∧
+      (∀ i, ∀ x : R → ℝ, |ψ_d i (x i) * ∏ r ∈ Finset.univ.erase i, ψ r (x r)| ≤ P) ∧
+      ∀ i j, i ≠ j → ∀ x : R → ℝ, |ψ_d i (x i) * ψ_d j (x j) *
+        ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (x r)| ≤ P := by
+  intro ψ_d
+  have h0 r : 0 ≤ M₀ r := (abs_nonneg _).trans (hM₀ r 0)
+  have h1 r : 0 ≤ M₁ r + M₀ r * D₁ := add_nonneg ((abs_nonneg _).trans (hM₁ r 0))
+    (mul_nonneg (h0 r) ((abs_nonneg _).trans (hD₁ 0)))
+  let M_ψ (r : R) : ℝ := M₀ r + (M₁ r + M₀ r * D₁)
+  have hψ_d r x : |ψ_d r x| ≤ M_ψ r := ((abs_add_le _ _).trans (add_le_add (hM₁ r x)
+    (abs_mul_le_mul_of_abs_le (hM₀ r x) (hD₁ x)))).trans (le_add_of_nonneg_left (h0 r))
+  have hprod (s : Finset R) (x : R → ℝ) : |∏ r ∈ s, ψ r (x r)| ≤ ∏ r ∈ s, M_ψ r :=
+    s.abs_prod_le_prod fun r _ => (hM₀ r _).trans (le_add_of_nonneg_right (h1 r))
+  refine ⟨∏ r, M_ψ r, Finset.prod_nonneg fun r _ => add_nonneg (h0 r) (h1 r), hprod _,
+    fun i x => (abs_mul_le_mul_of_abs_le (hψ_d i _) (hprod _ x)).trans_eq
+      (Finset.mul_prod_erase _ M_ψ (Finset.mem_univ i)), fun i j hij x => ?_⟩
+  rw [mul_assoc, ← Finset.mul_prod_erase _ M_ψ (Finset.mem_univ i),
+    ← Finset.mul_prod_erase _ M_ψ (Finset.mem_erase.2 ⟨hij.symm, Finset.mem_univ j⟩)]
+  exact abs_mul_le_mul_of_abs_le (hψ_d i _) (abs_mul_le_mul_of_abs_le (hψ_d j _) (hprod _ x))
 
 /-- **Disorder-averaged Gaussian rotation derivative and integration by parts.** Averaging
 `hasDerivAt_integral_gaussian_tilted_rotation_ibp` over an outer measure `P₀` uses integrability of
@@ -218,233 +252,64 @@ theorem hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp
           ∂γ_sh ∂P₀)
       (Real.sin s₀ * Real.cos s₀ * ∫ ω₀, D_ω s₀ ω₀ ∂P₀)
       s₀ := by
-  have := Fintype.ofFinite L
   intro γ_sh γ_aux S C_cov ψ_d D_ω
-  have hum : Measurable u := hu.continuous.measurable
-  have hSw_m : ∀ s w, Measurable fun q : α × (K_aux → ℝ) => S s w q := fun s w =>
-    measurable_rotation_field hπ X_sh Y_sh X_aux Y_aux s w
-  let M_cov : ℝ := ∑ m : L, ∑ m' : L, |C_cov m m'|
-  have hMcov0 : 0 ≤ M_cov :=
-    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hcov_le : ∀ m m', |C_cov m m'| ≤ M_cov := fun m m' =>
-    (Finset.single_le_sum (f := fun m'' => |C_cov m m''|) (fun _ _ => abs_nonneg _)
-      (Finset.mem_univ m')).trans
-    (Finset.single_le_sum (f := fun m₁ => ∑ m₂, |C_cov m₁ m₂|)
-      (fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _) (Finset.mem_univ m))
-  let M_ψ : R → ℝ := fun r => |M₀ r| + |M₁ r| + |M₀ r| * |D₁|
-  have hMψ0 : ∀ r, 0 ≤ M_ψ r := fun r => by positivity
-  have hψ_le : ∀ r x, |ψ r x| ≤ M_ψ r := fun r x => by
-    have h1 := (hM₀ r x).trans (le_abs_self _)
-    have h2 : 0 ≤ |M₁ r| + |M₀ r| * |D₁| := by positivity
-    dsimp only [M_ψ]
-    linarith
-  have hψd_le : ∀ r x, |ψ_d r x| ≤ M_ψ r := fun r x => by
-    have h1 : |ψ_d r x| ≤ |M₁ r| + |M₀ r| * |D₁| := by
-      refine (abs_add_le _ _).trans (add_le_add ((hM₁ r x).trans (le_abs_self _)) ?_)
-      exact abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
-        ((hD₁ x).trans (le_abs_self _))
-    exact h1.trans (by dsimp only [M_ψ]; linarith [abs_nonneg (M₀ r)])
-  let P_ψ : ℝ := ∏ r : R, M_ψ r
-  have hPψ0 : 0 ≤ P_ψ := Finset.prod_nonneg fun r _ => hMψ0 r
-  let K_dom : ℝ :=
-    (Fintype.card R : ℝ) ^ 2 * (M_cov * P_ψ * Real.exp (2 * (Fintype.card R : ℝ) * B)) +
-    2 * (Fintype.card R : ℝ) ^ 2 *
-      (M_cov * P_ψ * |D₁| * Real.exp (2 * ((Fintype.card R : ℝ) + 1) * B)) +
-    (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
-      (M_cov * P_ψ * |D₁| ^ 2 * Real.exp (2 * ((Fintype.card R : ℝ) + 2) * B))
-  have hDω_bd : ∀ ω₀, Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀) →
-      ∀ s, |D_ω s ω₀| ≤
-      K_dom * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀) := by
-    intro ω₀ hfi s
-    let I_f := ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀)
-    have ht1 : ∀ i : R, ∀ j ∈ Finset.univ.erase i,
-        |∫ w, ∫ σ : R → α × (K_aux → ℝ),
-          f ω₀ (fun r => (σ r).1) * C_cov (π (σ i).1) (π (σ j).1) *
-            (ψ_d i (S s w (σ i)) * ψ_d j (S s w (σ j)) *
-              ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (S s w (σ r)))
-          ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh| ≤
-        (M_cov * P_ψ * Real.exp (2 * (Fintype.card R : ℝ) * B)) * I_f := by
-      intro i j hj
-      refine abs_integral_le_of_forall_abs_le γ_sh fun w => ?_
-      have hb_w := abs_integral_pi_tilted_prod_fst_mul_le (μ₀ ω₀) γ_aux
-        (hum.comp (hSw_m s w)) (fun q => hB _) Function.injective_id hfi
-        (fun σ => C_cov (π (σ i).1) (π (σ j).1) *
-          (ψ_d i (S s w (σ i)) * ψ_d j (S s w (σ j)) *
-            ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (S s w (σ r))))
-        (M_H := M_cov * P_ψ) (mul_nonneg hMcov0 hPψ0) fun σ => by
-          rw [abs_mul, abs_mul, abs_mul, Finset.abs_prod]
-          refine mul_le_mul (hcov_le _ _) ?_ (by positivity) hMcov0
-          have hp_eq : P_ψ = M_ψ i * (M_ψ j * ∏ r ∈ (Finset.univ.erase i).erase j, M_ψ r) := by
-            dsimp only [P_ψ]
-            rw [← Finset.mul_prod_erase Finset.univ M_ψ (Finset.mem_univ i),
-              ← Finset.mul_prod_erase (Finset.univ.erase i) M_ψ hj]
-          rw [hp_eq, ← mul_assoc]
-          exact mul_le_mul (mul_le_mul (hψd_le i _) (hψd_le j _) (abs_nonneg _) (hMψ0 i))
-            (Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun r _ => hψ_le r _)
-            (Finset.prod_nonneg fun _ _ => abs_nonneg _) (mul_nonneg (hMψ0 i) (hMψ0 j))
-      have heq : (∫ σ : R → α × (K_aux → ℝ),
-            f ω₀ (fun r => (σ r).1) * C_cov (π (σ i).1) (π (σ j).1) *
-              (ψ_d i (S s w (σ i)) * ψ_d j (S s w (σ j)) *
-                ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (S s w (σ r)))
-            ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q)))) =
-          ∫ σ : R → α × (K_aux → ℝ),
-            f ω₀ (fun r => (σ (id r)).1) *
-              (C_cov (π (σ i).1) (π (σ j).1) *
-                (ψ_d i (S s w (σ i)) * ψ_d j (S s w (σ j)) *
-                  ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (S s w (σ r))))
-            ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (u ∘ fun q => S s w q)) :=
-        integral_congr_ae (ae_of_all _ fun σ => mul_assoc _ _ _)
-      rw [heq]
-      exact hb_w
-    have ht2 : ∀ (c_fn : L → L → ℝ), (∀ m m', |c_fn m m'| ≤ M_cov) → ∀ i : R,
-        |∫ w, ∫ σ : Option R → α × (K_aux → ℝ),
-          f ω₀ (fun r => (σ (some r)).1) * c_fn (π (σ (some i)).1) (π (σ none).1) *
-            (ψ_d i (S s w (σ (some i))) *
-              ∏ r ∈ Finset.univ.erase i, ψ r (S s w (σ (some r)))) *
-            deriv u (S s w (σ none))
-          ∂(Measure.pi fun _ : Option R =>
-            ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh| ≤
-        (M_cov * P_ψ * |D₁| * Real.exp (2 * ((Fintype.card R : ℝ) + 1) * B)) * I_f := by
-      intro c_fn hc_fn i
-      refine abs_integral_le_of_forall_abs_le γ_sh fun w => ?_
-      have hb_w := abs_integral_pi_tilted_prod_fst_mul_le (ι := Option R) (μ₀ ω₀) γ_aux
-        (hum.comp (hSw_m s w)) (fun q => hB _) (Option.some_injective R) hfi
-        (fun σ => c_fn (π (σ (some i)).1) (π (σ none).1) *
-          (ψ_d i (S s w (σ (some i))) *
-            ∏ r ∈ Finset.univ.erase i, ψ r (S s w (σ (some r)))) *
-          deriv u (S s w (σ none)))
-        (M_H := M_cov * P_ψ * |D₁|) (by positivity) fun σ => by
-          rw [abs_mul, abs_mul, abs_mul, Finset.abs_prod]
-          have hp_eq : P_ψ = M_ψ i * ∏ r ∈ Finset.univ.erase i, M_ψ r :=
-            (Finset.mul_prod_erase Finset.univ M_ψ (Finset.mem_univ i)).symm
-          have h_mid : |ψ_d i (S s w (σ (some i)))| *
-              ∏ x ∈ Finset.univ.erase i, |ψ x (S s w (σ (some x)))| ≤ P_ψ := by
-            rw [hp_eq]
-            exact mul_le_mul (hψd_le i _)
-              (Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun r _ => hψ_le r _)
-              (Finset.prod_nonneg fun _ _ => abs_nonneg _) (hMψ0 i)
-          exact mul_le_mul (mul_le_mul (hc_fn _ _) h_mid (by positivity) hMcov0)
-            ((hD₁ _).trans (le_abs_self _)) (abs_nonneg _) (mul_nonneg hMcov0 hPψ0)
-      have hcard_opt : (Fintype.card (Option R) : ℝ) = (Fintype.card R : ℝ) + 1 := by
-        simp [Fintype.card_option]
-      rw [hcard_opt] at hb_w
-      have heq : (∫ σ : Option R → α × (K_aux → ℝ),
-            f ω₀ (fun r => (σ (some r)).1) * c_fn (π (σ (some i)).1) (π (σ none).1) *
-              (ψ_d i (S s w (σ (some i))) *
-                ∏ r ∈ Finset.univ.erase i, ψ r (S s w (σ (some r)))) *
-              deriv u (S s w (σ none))
-            ∂(Measure.pi fun _ : Option R =>
-              ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q)))) =
-          ∫ σ : Option R → α × (K_aux → ℝ),
-            f ω₀ (fun r => (σ (some r)).1) *
-              (c_fn (π (σ (some i)).1) (π (σ none).1) *
-                (ψ_d i (S s w (σ (some i))) *
-                  ∏ r ∈ Finset.univ.erase i, ψ r (S s w (σ (some r)))) *
-                deriv u (S s w (σ none)))
-            ∂(Measure.pi fun _ : Option R =>
-              ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) :=
-        integral_congr_ae (ae_of_all _ fun σ => by ring)
-      rw [heq]
-      exact hb_w
-    have ht4 :
-        |∫ w, ∫ σ : Option (Option R) → α × (K_aux → ℝ),
-          f ω₀ (fun r => (σ (some (some r))).1) * C_cov (π (σ (some none)).1) (π (σ none).1) *
-            (∏ r : R, ψ r (S s w (σ (some (some r))))) *
-            deriv u (S s w (σ (some none))) * deriv u (S s w (σ none))
-          ∂(Measure.pi fun _ : Option (Option R) =>
-            ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh| ≤
-        (M_cov * P_ψ * |D₁| ^ 2 * Real.exp (2 * ((Fintype.card R : ℝ) + 2) * B)) * I_f := by
-      refine abs_integral_le_of_forall_abs_le γ_sh fun w => ?_
-      have hb_w := abs_integral_pi_tilted_prod_fst_mul_le (ι := Option (Option R)) (μ₀ ω₀) γ_aux
-        (hum.comp (hSw_m s w)) (fun q => hB _)
-        (fun a b hab => Option.some_injective _ (Option.some_injective _ hab)) hfi
-        (fun σ => C_cov (π (σ (some none)).1) (π (σ none).1) *
-          (∏ r : R, ψ r (S s w (σ (some (some r))))) *
-          deriv u (S s w (σ (some none))) * deriv u (S s w (σ none)))
-        (M_H := M_cov * P_ψ * |D₁| ^ 2) (by positivity) fun σ => by
-          rw [abs_mul, abs_mul, abs_mul, Finset.abs_prod, sq]
-          have h_mid : ∏ x : R, |ψ x (S s w (σ (some (some x))))| ≤ P_ψ :=
-            Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun r _ => hψ_le r _
-          have h12 : |C_cov (π (σ (some none)).1) (π (σ none).1)| *
-              (∏ x : R, |ψ x (S s w (σ (some (some x))))|) ≤ M_cov * P_ψ :=
-            mul_le_mul (hcov_le _ _) h_mid (by positivity) hMcov0
-          have h123 : (|C_cov (π (σ (some none)).1) (π (σ none).1)| *
-              ∏ x : R, |ψ x (S s w (σ (some (some x))))|) *
-              |deriv u (S s w (σ (some none)))| ≤ M_cov * P_ψ * |D₁| :=
-            mul_le_mul h12 ((hD₁ _).trans (le_abs_self _)) (abs_nonneg _)
-              (mul_nonneg hMcov0 hPψ0)
-          calc _ ≤ (M_cov * P_ψ * |D₁|) * |D₁| :=
-                mul_le_mul h123 ((hD₁ _).trans (le_abs_self _)) (abs_nonneg _) (by positivity)
-            _ = _ := by ring
-      have hcard_oo : (Fintype.card (Option (Option R)) : ℝ) = (Fintype.card R : ℝ) + 2 := by
-        simp [Fintype.card_option]; ring
-      rw [hcard_oo] at hb_w
-      have heq : (∫ σ : Option (Option R) → α × (K_aux → ℝ),
-            f ω₀ (fun r => (σ (some (some r))).1) * C_cov (π (σ (some none)).1) (π (σ none).1) *
-              (∏ r : R, ψ r (S s w (σ (some (some r))))) *
-              deriv u (S s w (σ (some none))) * deriv u (S s w (σ none))
-            ∂(Measure.pi fun _ : Option (Option R) =>
-              ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q)))) =
-          ∫ σ : Option (Option R) → α × (K_aux → ℝ),
-            f ω₀ (fun r => (σ (some (some r))).1) *
-              (C_cov (π (σ (some none)).1) (π (σ none).1) *
-                (∏ r : R, ψ r (S s w (σ (some (some r))))) *
-                deriv u (S s w (σ (some none))) * deriv u (S s w (σ none)))
-            ∂(Measure.pi fun _ : Option (Option R) =>
-              ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) :=
-        integral_congr_ae (ae_of_all _ fun σ => by ring)
-      rw [heq]
-      exact hb_w
+  have hV s w : Measurable fun q : α × (K_aux → ℝ) => u (S s w q) :=
+    hu.continuous.measurable.comp (measurable_rotation_field hπ X_sh Y_sh X_aux Y_aux s w)
+  obtain ⟨M_cov, hM_cov, hcov⟩ : ∃ M, 0 ≤ M ∧ ∀ m m', |C_cov m m'| ≤ M := by
+    obtain ⟨M, hM⟩ := exists_abs_le_of_finite fun p : L × L => C_cov p.1 p.2
+    exact ⟨|M|, abs_nonneg M, fun m m' => (hM (m, m')).trans (le_abs_self M)⟩
+  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
+  obtain ⟨P, hP, hprod, hprod_i, hprod_ij⟩ := exists_abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁
+  set M := M_cov * P
+  have hM : 0 ≤ M := mul_nonneg hM_cov hP
+  have hbase {F c m m' p} (hc : |p| ≤ P) (hC : c = C_cov m m') : |F * c * p| ≤ M * |F| :=
+    (abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le le_rfl (hC ▸ hcov m m')) hc).trans_eq
+      (by ring)
+  have hstep {x y N F : ℝ} (hx : |x| ≤ N * F) (hy : |y| ≤ D₁) : |x * y| ≤ N * D₁ * F :=
+    (abs_mul_le_mul_of_abs_le hx hy).trans_eq (by ring)
+  -- the four groups are bounded by the first moment of the old observable
+  obtain ⟨K_dom, hK⟩ : ∃ K, ∀ ω₀, Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀) →
+      ∀ s, |D_ω s ω₀| ≤ K * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀) := by
+    have hbound {ω₀} (hfi : Integrable (f ω₀) (Measure.pi fun _ : R => μ₀ ω₀)) s :=
+      fun {ι : Type _} [Fintype ι] {e : R → ι} (he : Function.Injective e) {M : ℝ} (hM : 0 ≤ M)
+          {J : (K_sh → ℝ) → (ι → α × (K_aux → ℝ)) → ℝ} =>
+        abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst (J := J) γ_sh (μ₀ ω₀) γ_aux
+          (hV s) (fun w q => hB _) he hfi hM
     let n : ℝ := Fintype.card R
-    let a := (M_cov * P_ψ * Real.exp (2 * n * B)) * I_f
-    let b := (M_cov * P_ψ * |D₁| * Real.exp (2 * (n + 1) * B)) * I_f
-    let d := (M_cov * P_ψ * |D₁| ^ 2 * Real.exp (2 * (n + 2) * B)) * I_f
-    dsimp only [D_ω]
-    calc
-      _ ≤ n ^ 2 * a + n ^ 2 * b + n ^ 2 * b + n * (n + 1) * d :=
-        Finset.abs_replica_groups_le _ _ _ _ (by positivity)
-          (fun i j hij => ht1 i j (Finset.mem_erase.2 ⟨hij.symm, Finset.mem_univ _⟩))
-          (ht2 C_cov hcov_le) (ht2 (fun m m' => C_cov m' m) (fun m m' => hcov_le m' m)) ht4
-      _ = _ := by dsimp only [a, b, d, n, K_dom]; ring
-  let G_ω : ℝ → Ω₀ → ℝ := fun s ω₀ =>
-    ∫ w, ∫ σ : R → α × (K_aux → ℝ),
-      f ω₀ (fun r => (σ r).1) * ∏ r, ψ r (S s w (σ r))
-      ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s w q))) ∂γ_sh
-  have hGω_int : ∀ s, Integrable (G_ω s) P₀ := fun s => by
-    refine (hf_int.const_mul (P_ψ * Real.exp (2 * (Fintype.card R : ℝ) * B))).mono' (hGm s)
-      (hf_mem.mono fun ω₀ hfi => ?_)
-    rw [Real.norm_eq_abs]
-    refine abs_integral_le_of_forall_abs_le γ_sh fun w => ?_
-    exact abs_integral_pi_tilted_prod_fst_mul_le (μ₀ ω₀) γ_aux
-      (hum.comp (hSw_m s w)) (fun q => hB _) Function.injective_id hfi
-      (fun σ => ∏ r, ψ r (S s w (σ r))) hPψ0 fun σ => by
-        rw [Finset.abs_prod]
-        exact Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun r _ => hψ_le r _
-  have hGω_deriv : ∀ᵐ ω₀ ∂P₀, ∀ s, HasDerivAt (fun s' => G_ω s' ω₀)
-      (Real.sin s * Real.cos s * D_ω s ω₀) s :=
-    hf_mem.mono fun ω₀ hfi s =>
-      hasDerivAt_integral_gaussian_tilted_rotation_ibp (μ₀ ω₀) π hπ X_sh Y_sh X_aux Y_aux
-        horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hfi s
-  have hF'_m : AEStronglyMeasurable (fun ω₀ => Real.sin s₀ * Real.cos s₀ * D_ω s₀ ω₀) P₀ :=
-    aestronglyMeasurable_of_hasDerivAt_param (hGω_deriv.mono fun _ hω => hω s₀) hGm
-  have hdom := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P₀)
-    (F := G_ω)
-    (F' := fun s ω₀ => Real.sin s * Real.cos s * D_ω s ω₀)
-    (x₀ := s₀) (s := Set.univ) Filter.univ_mem
-    (Filter.Eventually.of_forall hGm) (hGω_int s₀) hF'_m
-    (bound := fun ω₀ => K_dom * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀))
-    (hf_mem.mono fun ω₀ hfi s _ => by
-      rw [Real.norm_eq_abs, abs_mul, abs_mul]
-      have hsc : |Real.sin s| * |Real.cos s| ≤ 1 :=
-        (mul_le_mul (Real.abs_sin_le_one s) (Real.abs_cos_le_one s) (abs_nonneg _)
-          zero_le_one).trans_eq (one_mul 1)
-      calc |Real.sin s| * |Real.cos s| * |D_ω s ω₀|
-          ≤ 1 * (K_dom * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀)) :=
-            mul_le_mul hsc (hDω_bd ω₀ hfi s) (abs_nonneg _) zero_le_one
-        _ = _ := one_mul _)
-    (hf_int.const_mul K_dom)
-    (hGω_deriv.mono fun _ hω s _ => hω s)
-  refine hdom.2.congr_deriv ?_
-  rw [integral_const_mul]
+    refine ⟨n ^ 2 * (M * Real.exp (2 * n * B)) +
+      n ^ 2 * (M * D₁ * Real.exp (2 * (Fintype.card (Option R) : ℝ) * B)) +
+      n ^ 2 * (M * D₁ * Real.exp (2 * (Fintype.card (Option R) : ℝ) * B)) + n * (n + 1) *
+        (M * D₁ * D₁ * Real.exp (2 * (Fintype.card (Option (Option R)) : ℝ) * B)),
+      fun ω₀ hfi s => ?_⟩
+    refine (Finset.abs_replica_groups_le _ _ _ _ (by positivity)
+      (fun i j hij => hbound hfi s Function.injective_id hM fun w σ =>
+        hbase (hprod_ij i j hij fun r => S s w (σ r)) rfl)
+      (fun i => hbound hfi s (Option.some_injective R) (mul_nonneg hM hD0) fun w σ =>
+        hstep (hbase (hprod_i i fun r => S s w (σ (some r))) rfl) (hD₁ _))
+      (fun j => hbound hfi s (Option.some_injective R) (mul_nonneg hM hD0) fun w σ =>
+        hstep (hbase (hprod_i j fun r => S s w (σ (some r))) rfl) (hD₁ _))
+      (hbound hfi s ((Option.some_injective _).comp (Option.some_injective R))
+        (mul_nonneg (mul_nonneg hM hD0) hD0) fun w σ =>
+        hstep (hstep (hbase (hprod fun r => S s w (σ (some (some r)))) rfl) (hD₁ _))
+          (hD₁ _))).trans_eq ?_
+    ring
+  have hG_deriv : ∀ᵐ ω₀ ∂P₀, ∀ s, HasDerivAt (fun s' => ∫ w, ∫ σ : R → α × (K_aux → ℝ),
+      f ω₀ (fun r => (σ r).1) * ∏ r, ψ r (S s' w (σ r))
+      ∂(Measure.pi fun _ : R => ((μ₀ ω₀).prod γ_aux).tilted (fun q => u (S s' w q))) ∂γ_sh)
+      (Real.sin s * Real.cos s * D_ω s ω₀) s := hf_mem.mono fun ω₀ hfi s =>
+    hasDerivAt_integral_gaussian_tilted_rotation_ibp (μ₀ ω₀) π hπ X_sh Y_sh X_aux Y_aux
+      horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂ hfi s
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := P₀) Filter.univ_mem
+    (Filter.Eventually.of_forall hGm) ((hf_int.const_mul
+      (P * Real.exp (2 * (Fintype.card R : ℝ) * B))).mono' (hGm s₀)
+      (hf_mem.mono fun ω₀ hfi => abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst γ_sh
+        (μ₀ ω₀) γ_aux (hV s₀) (fun w q => hB _) Function.injective_id hfi hP
+        fun w σ => (abs_mul_le_mul_of_abs_le le_rfl (hprod fun r => S s₀ w (σ r))).trans_eq
+          (mul_comm _ _)))
+    (aestronglyMeasurable_of_hasDerivAt_param (hG_deriv.mono fun _ hω => hω s₀) hGm)
+    (hf_mem.mono fun ω₀ hfi s _ => (abs_mul_le_mul_of_abs_le (abs_mul_le_mul_of_abs_le
+      (Real.abs_sin_le_one s) (Real.abs_cos_le_one s)) (hK ω₀ hfi s)))
+    ((hf_int.const_mul K_dom).const_mul (1 * 1))
+    (hG_deriv.mono fun _ hω s _ => hω s)).2.congr_deriv (integral_const_mul _ _)
 
 end ProbabilityTheory

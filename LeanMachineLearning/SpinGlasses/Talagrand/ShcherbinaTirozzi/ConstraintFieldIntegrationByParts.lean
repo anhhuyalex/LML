@@ -353,12 +353,12 @@ theorem integral_integral_field_mul_prod_eq {N M : ℕ} {R : Type*} [Fintype R] 
   have hs : s ^ 2 = (N : ℝ)⁻¹ := by rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
   refine integral_field_mul_eq_of_row_identity hκ hum hu0 hV hVd k i₀ hF₀ hF₁ hF₂
     (fun g σ => hb Finset.univ _) hb₁ hb₂ (fun _ _ => rfl) fun d => ?_
-  obtain ⟨B, c, hB, hconf, hlow⟩ := exists_confinement_shcherbinaTirozziHamiltonian κ h
+  obtain ⟨B, -, -, hconf, -⟩ := exists_confinement_shcherbinaTirozziHamiltonian κ h
     (u := fun j => u (k.succAbove j)) (fun j => (hu _).differentiable.continuous) (fun j => hu0 _) d
-  have h1 := integral_integral_pi_tilted_row_field_mul_eq hκ hB (E₀ := fun σ =>
+  have h1 := integral_integral_pi_tilted_row_field_mul_eq hκ (E₀ := fun σ =>
       -shcherbinaTirozziHamiltonian κ h (fun j => u (k.succAbove j)) d.1 d.2 σ)
     (measurable_shcherbinaTirozziHamiltonian_apply κ h (fun j => hum _) d.1 d.2).neg
-    hconf hlow s (hu k).differentiable (hu0 k) hD hψ hM₀ hM₁ i₀ fun _ => rfl
+    hconf s (hu k).differentiable (hu0 k) hD hψ hM₀ hM₁ i₀ fun _ => rfl
   rw [hs] at h1
   exact h1
 

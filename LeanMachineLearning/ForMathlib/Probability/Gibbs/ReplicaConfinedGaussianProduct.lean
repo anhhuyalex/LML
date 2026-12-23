@@ -9,11 +9,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivativ
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -30,13 +27,13 @@ For continuous-spin models on a finite-dimensional normed space `E` with an addi
   `MeasureTheory.isProbabilityMeasure_tilted_prod_gaussianReal_of_confining`,
   `MeasureTheory.exists_integral_one_add_norm_pow_tilted_prod_gaussian_le`: confinement, the
   normalization and polynomial moment bounds of the extended state.
-* `MeasureTheory.integral_snd_tilted_prod_gaussianReal_one`,
-  `MeasureTheory.integral_snd_pi_tilted_prod_gaussianReal`: Gaussian integration by parts in the
-  auxiliary coordinate `ξ` of one replica.
 * Deterministic bounds on products of bounded factors and their derivatives
-  (`abs_prod_le_one_add_pow`, `abs_deriv_mul_prod_erase_le`, `abs_tiltedDeriv_mul_prod_erase_le`)
-  and on the `v`-derivative of the interpolating field (`abs_sqrt_path_deriv_le`), used by
-  `Gibbs/ReplicaConfinedSteinCoord` and `Gibbs/ReplicaConfinedStein`.
+  (`abs_prod_le_one_add_pow`, `abs_deriv_mul_prod_erase_le`, `abs_tiltedDeriv_mul_prod_erase_le`),
+  used by `Gibbs/ReplicaConfinedSteinCoord` and `Gibbs/ReplicaConfinedStein`.
+* The field `√v (X x ⬝ᵥ w) + √(1 - v) (Y ⬝ᵥ w + c_ξ ξ)` as a linear form in `(w, ξ)`
+  (`mul_dotProduct_add_mul_dotProduct_add`), the growth of its coefficients
+  (`abs_mul_add_mul_le_mul_one_add_norm_pow`) and the covariance of its `v`-derivative with the
+  field (`dotProduct_sqrt_path_deriv`).
 -/
 
 @[expose] public section
@@ -45,131 +42,6 @@ open MeasureTheory ProbabilityTheory Function Set Filter
 open scoped NNReal Topology BigOperators
 
 namespace MeasureTheory
-
-/-- **Single-replica Stein identity in the auxiliary Gaussian coordinate** of
-`(μ.prod (gaussianReal 0 1)).tilted (fun p => E₀ p.1 + u (a p.1 + c * p.2))`, for any s-finite
-measure `μ` and `g * exp E₀` integrable. -/
-theorem integral_snd_tilted_prod_gaussianReal_one
-    {α : Type*} [MeasurableSpace α] (μ : Measure α) [SFinite μ]
-    {E₀ a : α → ℝ} (hE₀m : Measurable E₀) (ham : Measurable a)
-    {g : α → ℝ} (hgm : Measurable g) (hgi : Integrable (fun x => g x * Real.exp (E₀ x)) μ)
-    (c : ℝ) {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0)
-    {D₁ : ℝ} (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    {ψ : ℝ → ℝ} (hψd : Differentiable ℝ ψ) {M₀ M₁ : ℝ}
-    (hM₀ : ∀ x, |ψ x| ≤ M₀) (hM₁ : ∀ x, |deriv ψ x| ≤ M₁) :
-    let S (p : α × ℝ) : ℝ := a p.1 + c * p.2
-    let ν : Measure (α × ℝ) := (μ.prod (gaussianReal 0 1)).tilted (fun p => E₀ p.1 + u (S p))
-    ∫ p : α × ℝ, g p.1 * p.2 * ψ (S p) ∂ν =
-      c * ∫ p : α × ℝ, g p.1 * (deriv ψ (S p) + ψ (S p) * deriv u (S p)) ∂ν := by
-  intro S ν
-  set γ : Measure ℝ := gaussianReal 0 1
-  have hum : Measurable u := hu.continuous.measurable
-  have hdu : Measurable (deriv u) := measurable_deriv u
-  have hψm : Measurable ψ := hψd.continuous.measurable
-  have hdψm : Measurable (deriv ψ) := measurable_deriv ψ
-  have hSm : Measurable S := (ham.comp measurable_fst).add (measurable_snd.const_mul c)
-  have hx_abs : Integrable (fun x : α => |g x| * Real.exp (E₀ x)) μ :=
-    hgi.norm.congr (ae_of_all _ fun x => by
-      dsimp only
-      rw [norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le])
-  rw [integral_tilted_eq_div, integral_tilted_eq_div, mul_div_assoc']
-  congr 1
-  rw [← integral_const_mul]
-  have h1_int : Integrable (fun p : α × ℝ => (g p.1 * p.2 * ψ (S p)) *
-      Real.exp (E₀ p.1 + u (S p))) (μ.prod γ) := by
-    have hdom : Integrable (fun p : α × ℝ => (|g p.1| * Real.exp (E₀ p.1)) *
-        (|M₀| * |p.2|)) (μ.prod γ) :=
-      hx_abs.mul_prod ((integrable_abs_id_gaussianReal (m := 0) (v := 1)).const_mul |M₀|)
-    refine hdom.mono' ((((hgm.comp measurable_fst).mul measurable_snd).mul
-      (hψm.comp hSm)).mul
-      (((hE₀m.comp measurable_fst).add (hum.comp hSm)).exp)).aestronglyMeasurable
-      (ae_of_all _ fun p => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), Real.exp_add]
-    have hu1 : Real.exp (u (S p)) ≤ 1 := Real.exp_le_one_iff.2 (hu0 _)
-    have hψ1 : |ψ (S p)| ≤ |M₀| := (hM₀ _).trans (le_abs_self _)
-    calc |g p.1| * |p.2| * |ψ (S p)| * (Real.exp (E₀ p.1) * Real.exp (u (S p)))
-        = (|g p.1| * Real.exp (E₀ p.1)) * (|ψ (S p)| * Real.exp (u (S p)) * |p.2|) := by ring
-      _ ≤ (|g p.1| * Real.exp (E₀ p.1)) * (|M₀| * 1 * |p.2|) :=
-          mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_right
-              (mul_le_mul hψ1 hu1 (Real.exp_pos _).le (abs_nonneg _)) (abs_nonneg _))
-            (by positivity)
-      _ = (|g p.1| * Real.exp (E₀ p.1)) * (|M₀| * |p.2|) := by ring
-  have h2_int : Integrable (fun p : α × ℝ => c * ((g p.1 *
-      (deriv ψ (S p) + ψ (S p) * deriv u (S p))) * Real.exp (E₀ p.1 + u (S p)))) (μ.prod γ) := by
-    set B_ψ : ℝ := |c| * (|M₁| + |M₀| * |D₁|)
-    have hdom : Integrable (fun p : α × ℝ => (|g p.1| * Real.exp (E₀ p.1)) * B_ψ) (μ.prod γ) :=
-      hx_abs.mul_prod (integrable_const B_ψ)
-    refine hdom.mono' ((((hgm.comp measurable_fst).mul
-      ((hdψm.comp hSm).add ((hψm.comp hSm).mul (hdu.comp hSm)))).mul
-      (((hE₀m.comp measurable_fst).add (hum.comp hSm)).exp)).const_mul c).aestronglyMeasurable
-      (ae_of_all _ fun p => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), Real.exp_add]
-    have hu1 : Real.exp (u (S p)) ≤ 1 := Real.exp_le_one_iff.2 (hu0 _)
-    have hd1 : |deriv ψ (S p) + ψ (S p) * deriv u (S p)| ≤ |M₁| + |M₀| * |D₁| := by
-      refine (abs_add_le _ _).trans (add_le_add ((hM₁ _).trans (le_abs_self _)) ?_)
-      exact abs_mul_le_mul_of_abs_le ((hM₀ _).trans (le_abs_self _))
-        ((hD₁ _).trans (le_abs_self _))
-    calc |c| * (|g p.1| * |deriv ψ (S p) + ψ (S p) * deriv u (S p)| *
-            (Real.exp (E₀ p.1) * Real.exp (u (S p))))
-        = (|g p.1| * Real.exp (E₀ p.1)) *
-            (|c| * (|deriv ψ (S p) + ψ (S p) * deriv u (S p)| * Real.exp (u (S p)))) := by ring
-      _ ≤ (|g p.1| * Real.exp (E₀ p.1)) * (|c| * ((|M₁| + |M₀| * |D₁|) * 1)) :=
-          mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left
-              (mul_le_mul hd1 hu1 (Real.exp_pos _).le (by positivity)) (abs_nonneg _))
-            (by positivity)
-      _ = (|g p.1| * Real.exp (E₀ p.1)) * B_ψ := by dsimp only [B_ψ]; ring
-  rw [integral_prod _ h1_int, integral_prod _ h2_int]
-  refine integral_congr_ae (ae_of_all _ fun x => ?_)
-  dsimp only
-  have hpt1 : (fun ξ : ℝ => (g x * ξ * ψ (S (x, ξ))) * Real.exp (E₀ x + u (S (x, ξ)))) =
-      fun ξ => (g x * Real.exp (E₀ x)) *
-        (ξ * (ψ (a x + c * ξ) * Real.exp (u (a x + c * ξ)))) := by
-    funext ξ; dsimp only [S]; rw [Real.exp_add]; ring
-  have hpt2 : (fun ξ : ℝ => c * ((g x *
-        (deriv ψ (S (x, ξ)) + ψ (S (x, ξ)) * deriv u (S (x, ξ)))) *
-        Real.exp (E₀ x + u (S (x, ξ))))) =
-      fun ξ => (g x * Real.exp (E₀ x)) * (c * ((deriv ψ (a x + c * ξ) +
-        ψ (a x + c * ξ) * deriv u (a x + c * ξ)) * Real.exp (u (a x + c * ξ)))) := by
-    funext ξ; dsimp only [S]; rw [Real.exp_add]; ring
-  rw [hpt1, hpt2, integral_const_mul, integral_const_mul]
-  congr 1
-  rw [integral_const_mul]
-  set H : ℝ → ℝ := fun ξ => ψ (a x + c * ξ) * Real.exp (u (a x + c * ξ))
-  set H' : ℝ → ℝ := fun ξ => c * ((deriv ψ (a x + c * ξ) +
-    ψ (a x + c * ξ) * deriv u (a x + c * ξ)) * Real.exp (u (a x + c * ξ)))
-  have hHd : ∀ ξ, HasDerivAt H (H' ξ) ξ := fun ξ => by
-    have hlin : HasDerivAt (fun t : ℝ => a x + c * t) c ξ := by
-      simpa using ((hasDerivAt_id ξ).const_mul c).const_add (a x)
-    have h1 := (hψd (a x + c * ξ)).hasDerivAt.comp ξ hlin
-    have h2 := ((hu (a x + c * ξ)).hasDerivAt.comp ξ hlin).exp
-    exact (h1.mul h2).congr_deriv (by dsimp only [H', Function.comp_def]; ring)
-  have hHi1 : Integrable (fun ξ => ξ * H ξ) γ := by
-    refine ((integrable_abs_id_gaussianReal (m := 0) (v := 1)).const_mul |M₀|).mono'
-      (measurable_id.mul ((hψm.comp (by fun_prop)).mul
-        ((hum.comp (by fun_prop)).exp))).aestronglyMeasurable
-      (ae_of_all _ fun ξ => ?_)
-    dsimp only [H]
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), mul_comm |M₀|]
-    exact mul_le_mul_of_nonneg_left
-      ((mul_le_of_le_one_right (abs_nonneg _) (Real.exp_le_one_iff.2 (hu0 _))).trans
-        ((hM₀ _).trans (le_abs_self _))) (abs_nonneg _)
-  have hHi2 : Integrable H' γ := by
-    refine Integrable.of_bound
-      ((((hdψm.comp (by fun_prop)).add ((hψm.comp (by fun_prop)).mul (hdu.comp (by fun_prop)))).mul
-        ((hum.comp (by fun_prop)).exp)).const_mul c).aestronglyMeasurable
-      (|c| * (|M₁| + |M₀| * |D₁|)) (ae_of_all _ fun ξ => ?_)
-    dsimp only [H']
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
-    refine mul_le_mul_of_nonneg_left
-      ((mul_le_of_le_one_right (abs_nonneg _) (Real.exp_le_one_iff.2 (hu0 _))).trans ?_)
-      (abs_nonneg _)
-    refine (abs_add_le _ _).trans (add_le_add ((hM₁ _).trans (le_abs_self _)) ?_)
-    exact abs_mul_le_mul_of_abs_le ((hM₀ _).trans (le_abs_self _))
-      ((hD₁ _).trans (le_abs_self _))
-  have hst := integral_id_smul_gaussianReal_eq 1 hHd hHi1 hHi2
-  simpa only [smul_eq_mul, NNReal.coe_one, one_mul, H, H', integral_const_mul] using hst
 
 section ConfinedExtended
 
@@ -286,37 +158,40 @@ theorem integrable_exp_mul_sq_norm_tilted_prod_gaussianReal_of_confining {κ B�
   ring_nf
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Away from the endpoints, the derivative in `v` of the field
-`√v (X x ⬝ᵥ w) + √(1 - v) (Y ⬝ᵥ w + c_ξ ξ)` grows polynomially in `(x, ξ)`. -/
-theorem abs_sqrt_path_deriv_le [Fintype K] {X : E → K → ℝ} {L_X : ℝ} {n_X : ℕ}
-    (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X) (Y w : K → ℝ) (c_ξ : ℝ) {δ v : ℝ}
-    (hδ : 0 < δ) (h1 : δ ≤ v) (h2 : δ ≤ 1 - v) (p : E × ℝ) :
-    |1 / (2 * Real.sqrt v) * (X p.1 ⬝ᵥ w) -
-        1 / (2 * Real.sqrt (1 - v)) * (Y ⬝ᵥ w + c_ξ * p.2)| ≤
-      1 / (2 * Real.sqrt δ) * (|L_X| * (∑ k, |w k|) + |Y ⬝ᵥ w| + |c_ξ|) *
-        (1 + ‖p‖) ^ (n_X + 1) := by
-  have hp : (1 : ℝ) ≤ 1 + ‖p‖ := le_add_of_nonneg_right (norm_nonneg _)
-  have hX : |X p.1 ⬝ᵥ w| ≤ |L_X| * (∑ k, |w k|) * (1 + ‖p‖) ^ (n_X + 1) := by
-    refine (abs_dotProduct_le_mul_sum_abs (M := |L_X| * (1 + ‖p‖) ^ (n_X + 1))
-      (fun k => (hXb k p.1).trans ?_) w).trans_eq (by ring)
-    exact mul_le_mul (le_abs_self _)
-      ((pow_le_pow_left₀ (by positivity) (add_le_add_right (norm_fst_le p) 1) n_X).trans
-        (pow_le_pow_right₀ hp (Nat.le_succ n_X))) (by positivity) (abs_nonneg _)
-  have hY : |Y ⬝ᵥ w + c_ξ * p.2| ≤ (|Y ⬝ᵥ w| + |c_ξ|) * (1 + ‖p‖) ^ (n_X + 1) := by
-    have hp2 : |p.2| ≤ (1 + ‖p‖) ^ (n_X + 1) :=
-      ((norm_snd_le p).trans (le_add_of_nonneg_left zero_le_one)).trans
-        (le_self_pow₀ hp (Nat.succ_ne_zero _))
-    rw [add_mul]
-    refine (abs_add_le _ _).trans (add_le_add
-      (le_mul_of_one_le_right (abs_nonneg _) (one_le_pow₀ hp)) ?_)
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left hp2 (abs_nonneg _)
-  refine (abs_sub _ _).trans ?_
-  rw [abs_mul, abs_mul]
-  refine (add_le_add
-    (mul_le_mul (Real.abs_one_div_two_mul_sqrt_le hδ h1) hX (abs_nonneg _) (by positivity))
-    (mul_le_mul (Real.abs_one_div_two_mul_sqrt_le hδ h2) hY (abs_nonneg _)
-      (by positivity))).trans_eq ?_
+/-- A combination of the linear forms `x ⬝ᵥ w` and `y ⬝ᵥ w + c * ξ` is a linear form in
+`(w, ξ)`. -/
+theorem mul_dotProduct_add_mul_dotProduct_add [Fintype K] (x y w : K → ℝ) (a b c ξ : ℝ) :
+    a * (x ⬝ᵥ w) + b * (y ⬝ᵥ w + c * ξ) = (fun k => a * x k + b * y k) ⬝ᵥ w + b * c * ξ := by
+  simp only [dotProduct, add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
+  ring
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The coefficients of a combination of a field of polynomial growth and a constant field grow
+polynomially, uniformly for bounded factors. -/
+theorem abs_mul_add_mul_le_mul_one_add_norm_pow [Fintype K] {X : E → K → ℝ} {L_X : ℝ} {n_X : ℕ}
+    (hXb : ∀ k x, |X x k| ≤ L_X * (1 + ‖x‖) ^ n_X) (Y : K → ℝ) {a b α β : ℝ} (ha : |a| ≤ α)
+    (hb : |b| ≤ β) (k : K) (x : E) :
+    |a * X x k + b * Y k| ≤ (α * |L_X| + β * ∑ j, |Y j|) * (1 + ‖x‖) ^ n_X := by
+  have h1 : (1 : ℝ) ≤ (1 + ‖x‖) ^ n_X := one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg x))
+  have hY : |Y k| ≤ (∑ j, |Y j|) * (1 + ‖x‖) ^ n_X :=
+    (Finset.single_le_sum (f := fun j => |Y j|) (fun _ _ => abs_nonneg _)
+      (Finset.mem_univ k)).trans (le_mul_of_one_le_right (by positivity) h1)
+  exact (abs_add_le _ _).trans ((add_le_add (abs_mul_le_mul_of_abs_le ha ((hXb k x).trans
+    (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))))
+      (abs_mul_le_mul_of_abs_le hb hY)).trans_eq (by ring))
+
+/-- The covariance of the `v`-derivative of the field `√v x + √(1 - v) Y` with the field
+`√v y + √(1 - v) Y`, for `x` and `y` orthogonal to `Y`. -/
+theorem dotProduct_sqrt_path_deriv [Fintype K] {x y Y : K → ℝ} (hx : x ⬝ᵥ Y = 0) (hy : y ⬝ᵥ Y = 0)
+    {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1) :
+    (fun k => 1 / (2 * √v) * x k + -(1 / (2 * √(1 - v))) * Y k) ⬝ᵥ
+      (fun k => √v * y k + √(1 - v) * Y k) = 1 / 2 * (x ⬝ᵥ y - Y ⬝ᵥ Y) := by
+  have h1 := (Real.sqrt_pos.2 hv.1).ne'
+  have h2 := (Real.sqrt_pos.2 (sub_pos.2 hv.2)).ne'
+  change ((1 / (2 * √v)) • x + (-(1 / (2 * √(1 - v)))) • Y) ⬝ᵥ (√v • y + √(1 - v) • Y) = _
+  simp only [add_dotProduct, smul_dotProduct, dotProduct_add, dotProduct_smul, smul_eq_mul, hx,
+    dotProduct_comm Y y, hy, mul_zero]
+  field_simp
   ring
 
 /-- Polynomial moment bound on `E × ℝ` for `(μ.prod (gaussianReal 0 1)).tilted (E₀ + u ∘ S)`,
@@ -371,155 +246,6 @@ theorem exists_integral_one_add_norm_pow_tilted_prod_gaussian_le [Fintype K]
   have hD_bd := mul_le_mul_of_nonneg_left hS_bd (abs_nonneg D₁)
   dsimp only [c_tot]
   linarith [hE₀_low p.1 hp1]
-
-/-- **`R`-replica Stein identity in the auxiliary Gaussian coordinate `(σ i₀).2`** for a
-polynomially growing observable `f` under a confined base energy `E₀`. -/
-theorem integral_snd_pi_tilted_prod_gaussianReal [Fintype R] [DecidableEq R]
-    {κ B₀ : ℝ} (hκ : 0 < κ) (hB₀ : 0 ≤ B₀)
-    {E₀ a : E → ℝ} (hE₀m : Measurable E₀) (ham : Measurable a)
-    (hE₀_conf : ∀ x, E₀ x ≤ B₀ * ‖x‖ - κ * ‖x‖ ^ 2)
-    (c : ℝ) {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0)
-    {D₁ : ℝ} (hD₁ : ∀ x, |deriv u x| ≤ D₁)
-    (ψ : R → ℝ → ℝ) (hψd : ∀ r, Differentiable ℝ (ψ r))
-    {M₀ M₁ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁)
-    {f : (R → E) → ℝ} (hf : Measurable f) {C_f : ℝ} {m_f : ℕ}
-    (hfb : ∀ σ, |f σ| ≤ C_f * ∏ r, (1 + ‖σ r‖) ^ m_f)
-    (i₀ : R) :
-    let S (p : E × ℝ) : ℝ := a p.1 + c * p.2
-    let ν : Measure (E × ℝ) := (μ.prod (gaussianReal 0 1)).tilted (fun p => E₀ p.1 + u (S p))
-    ∫ σ : R → E × ℝ, f (fun r => (σ r).1) * (σ i₀).2 * ∏ r, ψ r (S (σ r))
-        ∂(Measure.pi fun _ : R => ν) =
-      c * ∫ σ : R → E × ℝ, f (fun r => (σ r).1) *
-          (deriv (ψ i₀) (S (σ i₀)) + ψ i₀ (S (σ i₀)) * deriv u (S (σ i₀))) *
-          ∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r))
-        ∂(Measure.pi fun _ : R => ν) := by
-  intro S ν
-  have hum : Measurable u := hu.continuous.measurable
-  have hdu : Measurable (deriv u) := measurable_deriv u
-  have hSm : Measurable S := (ham.comp measurable_fst).add (measurable_snd.const_mul c)
-  have hκ' : 0 < min κ (1 / 2) := lt_min hκ (by positivity)
-  have hconf : ∀ p : E × ℝ, E₀ p.1 + u (S p) - p.2 ^ 2 / 2 ≤
-      0 + B₀ * ‖p‖ - min κ (1 / 2) * ‖p‖ ^ 2 :=
-    prod_gaussian_exponent_confining hκ hB₀ hE₀_conf hu0 S
-  have : IsProbabilityMeasure ν :=
-    isProbabilityMeasure_tilted_prod_gaussianReal_of_confining μ hκ hE₀m hE₀_conf hum hu0 hSm
-  set C_ψ : ℝ := (1 + |M₀| + |M₁|) ^ Fintype.card R
-  have hfb_p : ∀ σ : R → E × ℝ, |f (fun r => (σ r).1)| ≤ |C_f| * ∏ r, (1 + ‖σ r‖) ^ m_f :=
-    abs_comp_le_prod_of_injective hfb norm_fst_le Function.injective_id
-  have hLHS_i : Integrable (fun σ : R → E × ℝ =>
-      f (fun r => (σ r).1) * (σ i₀).2 * ∏ r, ψ r (S (σ r))) (Measure.pi fun _ : R => ν) := by
-    rw [show ν = _ from tilted_prod_gaussianReal_zero_one μ _]
-    refine integrable_pi_tilted_of_confining (μ := μ.prod volume) hκ'
-      (((hE₀m.comp measurable_fst).add (hum.comp hSm)).sub
-        ((measurable_snd.pow_const 2).div_const 2)).aestronglyMeasurable hconf
-      (((hf.comp (measurable_pi_iff.2 fun r => measurable_fst.comp (measurable_pi_apply r))).mul
-        (measurable_snd.comp (measurable_pi_apply i₀))).mul
-        (Finset.measurable_prod _ fun r _ =>
-          (hψd r).continuous.measurable.comp
-            (hSm.comp (measurable_pi_apply r)))).aestronglyMeasurable
-      (C := |C_f| * (1 * C_ψ)) (m := m_f + 1) fun σ => ?_
-    rw [Real.norm_eq_abs, mul_assoc]
-    have h2 : |(σ i₀).2 * ∏ r, ψ r (S (σ r))| ≤ (1 * C_ψ) * ∏ r, (1 + ‖σ r‖) ^ 1 := by
-      rw [abs_mul, mul_comm (1 : ℝ)]
-      have hξ : |(σ i₀).2| ≤ 1 * ∏ r, (1 + ‖σ r‖) ^ 1 := by
-        have h0 : |(σ i₀).2| ≤ 1 * (1 + ‖σ i₀‖) ^ 1 := by
-          rw [one_mul, pow_one]
-          exact ((by simpa using norm_snd_le (σ i₀) : |(σ i₀).2| ≤ ‖σ i₀‖)).trans
-            (le_add_of_nonneg_left zero_le_one)
-        exact h0.trans (mul_le_mul_of_nonneg_left (one_add_norm_pow_le_prod σ 1 i₀) zero_le_one)
-      have hpr : |∏ r, ψ r (S (σ r))| ≤ C_ψ :=
-        abs_prod_le_one_add_pow hM₀ M₁ _ fun r => S (σ r)
-      exact (mul_le_mul hξ hpr (abs_nonneg _) (by positivity)).trans_eq (by ring)
-    exact abs_mul_le_mul_prod_one_add_norm_pow (hfb_p σ) h2
-  have hRHS_i : Integrable (fun σ : R → E × ℝ => c * (f (fun r => (σ r).1) *
-      (deriv (ψ i₀) (S (σ i₀)) + ψ i₀ (S (σ i₀)) * deriv u (S (σ i₀))) *
-      ∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r)))) (Measure.pi fun _ : R => ν) := by
-    rw [show ν = _ from tilted_prod_gaussianReal_zero_one μ _]
-    refine (integrable_pi_tilted_of_confining (μ := μ.prod volume) hκ'
-      (((hE₀m.comp measurable_fst).add (hum.comp hSm)).sub
-        ((measurable_snd.pow_const 2).div_const 2)).aestronglyMeasurable hconf
-      (((hf.comp (measurable_pi_iff.2 fun r => measurable_fst.comp (measurable_pi_apply r))).mul
-        (((measurable_deriv (ψ i₀)).comp (hSm.comp (measurable_pi_apply i₀))).add
-          (((hψd i₀).continuous.measurable.comp (hSm.comp (measurable_pi_apply i₀))).mul
-            (hdu.comp (hSm.comp (measurable_pi_apply i₀)))))).mul
-        (Finset.measurable_prod _ fun r _ =>
-          (hψd r).continuous.measurable.comp
-            (hSm.comp (measurable_pi_apply r)))).aestronglyMeasurable
-      (C := |C_f| * ((1 + |D₁|) * C_ψ)) (m := m_f + 0) fun σ => ?_).const_mul c
-    rw [Real.norm_eq_abs, mul_assoc]
-    have h2 : |(deriv (ψ i₀) (S (σ i₀)) + ψ i₀ (S (σ i₀)) * deriv u (S (σ i₀))) *
-        ∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r))| ≤
-        ((1 + |D₁|) * C_ψ) * ∏ r, (1 + ‖σ r‖) ^ 0 := by
-      simp only [pow_zero, Finset.prod_const_one, mul_one]
-      exact abs_tiltedDeriv_mul_prod_erase_le hM₀ hM₁ hD₁ i₀ fun r => S (σ r)
-    exact abs_mul_le_mul_prod_one_add_norm_pow (hfb_p σ) h2
-  rw [← integral_const_mul, integral_pi_eq_integral_update (fun _ : R => ν) i₀ hLHS_i,
-    integral_pi_eq_integral_update (fun _ : R => ν) i₀ hRHS_i]
-  refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-  dsimp only
-  set g_σ : E → ℝ := fun x =>
-    f (fun r => (update σ i₀ (x, 0) r).1) * ∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r))
-  have hg_m : Measurable g_σ := by
-    refine (hf.comp (measurable_pi_iff.2 fun r => ?_)).mul measurable_const
-    by_cases hr : r = i₀
-    · subst hr; simp only [update_self]; exact measurable_id
-    · simp only [update_of_ne hr]; exact measurable_const
-  have hg_i : Integrable (fun x => g_σ x * Real.exp (E₀ x)) μ := by
-    set K_σ : ℝ := |C_f| * (∏ r ∈ Finset.univ.erase i₀, (1 + ‖(σ r).1‖) ^ m_f) *
-      |∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r))|
-    have hgb : ∀ x, |g_σ x| ≤ K_σ * (1 + ‖x‖) ^ m_f := fun x => by
-      dsimp only [g_σ]
-      rw [abs_mul]
-      have hf1 : |f (fun r => (update σ i₀ (x, 0) r).1)| ≤
-          |C_f| * ((1 + ‖x‖) ^ m_f * ∏ r ∈ Finset.univ.erase i₀, (1 + ‖(σ r).1‖) ^ m_f) := by
-        refine (hfb _).trans (mul_le_mul (le_abs_self _) ?_
-          (Finset.prod_nonneg fun _ _ => by positivity) (abs_nonneg _))
-        rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀)]
-        simp only [update_self]
-        refine mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun _ _ => by positivity)
-          fun r hr => ?_) (by positivity)
-        rw [update_of_ne (Finset.ne_of_mem_erase hr)]
-      calc |f (fun r => (update σ i₀ (x, 0) r).1)| * |∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r))|
-          ≤ (|C_f| * ((1 + ‖x‖) ^ m_f * ∏ r ∈ Finset.univ.erase i₀, (1 + ‖(σ r).1‖) ^ m_f)) *
-              |∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r))| :=
-            mul_le_mul_of_nonneg_right hf1 (abs_nonneg _)
-        _ = K_σ * (1 + ‖x‖) ^ m_f := by dsimp only [K_σ]; ring
-    have hdom : Integrable (fun x => K_σ * ((1 + ‖x‖) ^ m_f *
-        Real.exp (B₀ * ‖x‖ - κ * ‖x‖ ^ 2))) μ :=
-      (integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B₀ m_f).const_mul K_σ
-    refine hdom.mono' (hg_m.mul hE₀m.exp).aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact (mul_le_mul (hgb x) (Real.exp_le_exp.2 (hE₀_conf x)) (Real.exp_pos _).le
-      (by positivity)).trans_eq (by ring)
-  have hpt_L : ∀ p : E × ℝ,
-      f (fun r => (update σ i₀ p r).1) * (update σ i₀ p i₀).2 *
-        (∏ r, ψ r (S (update σ i₀ p r))) =
-      g_σ p.1 * p.2 * ψ i₀ (S p) := fun p => by
-    have hf_eq : (fun r => (update σ i₀ p r).1) = fun r => (update σ i₀ (p.1, 0) r).1 := by
-      funext r; by_cases hr : r = i₀ <;> simp [hr]
-    rw [hf_eq, update_self, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀)]
-    simp only [update_self]
-    have hpr_eq : (∏ r ∈ Finset.univ.erase i₀, ψ r (S (update σ i₀ p r))) =
-        ∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r)) :=
-      Finset.prod_erase_apply_update _ (fun r z => ψ r (S z)) σ p
-    rw [hpr_eq]
-    dsimp only [g_σ]; ring
-  have hpt_R : ∀ p : E × ℝ,
-      c * (f (fun r => (update σ i₀ p r).1) *
-        (deriv (ψ i₀) (S (update σ i₀ p i₀)) +
-          ψ i₀ (S (update σ i₀ p i₀)) * deriv u (S (update σ i₀ p i₀))) *
-        ∏ r ∈ Finset.univ.erase i₀, ψ r (S (update σ i₀ p r))) =
-      c * (g_σ p.1 * (deriv (ψ i₀) (S p) + ψ i₀ (S p) * deriv u (S p))) := fun p => by
-    have hf_eq : (fun r => (update σ i₀ p r).1) = fun r => (update σ i₀ (p.1, 0) r).1 := by
-      funext r; by_cases hr : r = i₀ <;> simp [hr]
-    have hpr_eq : (∏ r ∈ Finset.univ.erase i₀, ψ r (S (update σ i₀ p r))) =
-        ∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r)) :=
-      Finset.prod_erase_apply_update _ (fun r z => ψ r (S z)) σ p
-    rw [hf_eq, update_self, hpr_eq]
-    dsimp only [g_σ]; ring
-  simp_rw [hpt_L, hpt_R, integral_const_mul]
-  exact integral_snd_tilted_prod_gaussianReal_one μ hE₀m ham hg_m hg_i c hu hu0 hD₁
-    (hψd i₀) (hM₀ i₀) (hM₁ i₀)
 
 end ConfinedExtended
 

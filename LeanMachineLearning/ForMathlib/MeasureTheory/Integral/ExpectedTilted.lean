@@ -279,7 +279,7 @@ theorem hasDerivAt_integral_integral_tilted_moving_of_dominated
       (hb₂.const_mul (B ω)).mono' hmF'.aestronglyMeasurable
         (ae_of_all _ fun a => by simpa only [Real.norm_eq_abs] using hF'b r hrs ω a)
     have hiFE' : Integrable (fun a => F r ω a * E' r ω a) μ :=
-      hiE'.bdd_mul_of_abs_le hmF.aestronglyMeasurable (ae_of_all _ (hFb r hrs ω))
+      hiE'.bdd_mul hmF.aestronglyMeasurable (ae_of_all _ (hFb r hrs ω))
     have hiExp := integrable_exp_of_ae_le hmE.aemeasurable (heb.mono fun a h => le_of_abs_le h)
     set c := Real.exp (2 * A ω) / μ.real Set.univ
     have h1 : |∫ a, F' r ω a ∂μ.tilted (E r ω)| ≤ c * (B ω * ∫ a, b₂ a ∂μ) := by

@@ -2492,8 +2492,8 @@ Three differences with the book are deliberate. (i)~The observable $f$ is a func
   \lean{MeasureTheory.integrable_and_integral_integral_pi_tilted_eq}
   \leanok
 \talsource{The rewriting of $\mathrm E_0\langle\cdot\rangle$ as $\mathrm E_0\,C/Z^n$ before Eq.~(2.52)}
-Let $P$ be an s-finite law of the disorder $\omega$, let $\mu\neq0$ be a finite measure on a state space, and let $E(\omega,x)$ be a jointly measurable energy with $|E|\le A$. Put $Z(\omega)=\int e^{E(\omega,x)}\,d\mu(x)$, and let
-$\mu_\omega$ be the probability measure with density $e^{E(\omega,\cdot)}/Z(\omega)$ with respect to $\mu$. Let $\iota$ be a finite set of replicas, and let $X(\omega,\sigma)$ be integrable for $P\otimes\mu^{\otimes\iota}$, with values in a normed space. Then
+Let $P$ be an s-finite law of the disorder $\omega$, let $\mu\neq0$ be a finite measure on a state space, and let $E(\omega,x)$ be a jointly measurable energy with $E\le A$. Put $Z(\omega)=\int e^{E(\omega,x)}\,d\mu(x)$, let $K$ be a measurable function with $e^{A}\le K(\omega)Z(\omega)$ for every $\omega$, and let
+$\mu_\omega$ be the probability measure with density $e^{E(\omega,\cdot)}/Z(\omega)$ with respect to $\mu$. Let $\iota$ be a finite set of replicas, let $N\ge|\iota|$, and let $X(\omega,\sigma)$ have values in a normed space, with $K(\omega)^{N}X(\omega,\sigma)$ integrable for $P\otimes\mu^{\otimes\iota}$. (If $|E|\le A$, one can take for $K$ the constant $e^{2A}/\mu(1)$, where $\mu(1)$ is the total mass, and the condition is that $X$ is integrable.) Then
 $\exp\bigl(\sum_{i\in\iota}E(\omega,\sigma_i)-|\iota|\log Z(\omega)\bigr)X(\omega,\sigma)$ is integrable for $P\otimes\mu^{\otimes\iota}$, and
 \[
  \int\!\!\int X(\omega,\sigma)\,d\mu_\omega^{\otimes\iota}(\sigma)\,dP(\omega)
@@ -2503,7 +2503,7 @@ $\exp\bigl(\sum_{i\in\iota}E(\omega,\sigma_i)-|\iota|\log Z(\omega)\bigr)X(\omeg
 \begin{proof}
   \leanok
 The product $\mu_\omega^{\otimes\iota}$ has the density $\exp(\sum_iE(\omega,\sigma_i))/Z(\omega)^{|\iota|}$ with respect to $\mu^{\otimes\iota}$, because the partition function of $|\iota|$ independent replicas is $Z(\omega)^{|\iota|}$. This density equals the displayed exponential.
-Since $|E|\le A$, we have $\mu(1)e^{-A}\le Z\le\mu(1)e^{A}$, where $\mu(1)$ is the total mass, so the density is bounded by $(e^{2A}/\mu(1))^{|\iota|}$. It is also measurable. Hence its product with $X$ is integrable, and Fubini's theorem gives the identity.
+Since $E\le A$ and $e^{A}\le K(\omega)Z(\omega)$, the density is at most $K(\omega)^{|\iota|}$. Moreover $Z(\omega)\le\mu(1)e^{A}$, so $\mu(1)K(\omega)\ge1$ and $K(\omega)^{|\iota|}\le\mu(1)^{N-|\iota|}K(\omega)^{N}$. The density is also measurable. Hence its product with $X$ is integrable, and Fubini's theorem gives the identity.
 Formalized in \texttt{ForMathlib/Probability/Gibbs/QuenchedReplicaAverage.lean}. In the model-free setting the disorder is $w$, the state is $q=(a,\eta)$ with $\mu=\mu_0\otimes\gamma_{\mathrm{aux}}$, and $E(w,q)=u(S(w,q))$.
 \end{proof}
 
@@ -2591,7 +2591,8 @@ Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lea
 \end{proof}
 
 \begin{lemma}[Tilted replica average of an $L^1$ observable]\label{lem:sg-tal:perceptron-tilted-l1-bound}
-  \lean{ProbabilityTheory.abs_integral_pi_tilted_prod_fst_mul_le}
+  \lean{ProbabilityTheory.abs_integral_pi_tilted_prod_fst_mul_le,
+        ProbabilityTheory.abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst}
   \leanok
   \uses{rem:sg-tal:perceptron-model-free-setting}
 \talsource{The reduction of $\nu_{t,v}(f\,A)$, $|A|$ bounded, to $\nu(|f|)$ in the proof of Lemma~2.3.2}
@@ -2599,6 +2600,7 @@ Let $V$ be measurable on $\alpha\times\beta$ with $|V|\le B$, $e:R\to\iota$ inje
 \[
  \Bigl|\int f(\sigma_{e(\cdot),1})\,H(\sigma)\,d\bigl((\mu_0\otimes\gamma).\mathrm{tilted}\,V\bigr)^{\otimes\iota}\Bigr|\le M_H\,e^{2|\iota|B}\int|f|\,d\mu_0^{\otimes R}.
 \]
+The same bound holds for an observable $J(w,\sigma)$ with $|J(w,\sigma)|\le M_H|f(\sigma_{e(\cdot),1})|$ and a tilt $V_w$ with $|V_w|\le B$, which depend on a further random variable $w$, after averaging over the law of $w$.
 \end{lemma}
 \begin{proof}
   \leanok

@@ -149,12 +149,11 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq_of
     exact h.congr_deriv (by ring)
   have hexp {X : (J → A) → ℝ} (hX : Integrable X (Measure.pi fun _ : J => μ)) :
       Integrable (fun σ => X σ * Real.exp (Eσ σ)) (Measure.pi fun _ : J => μ) :=
-    (hX.bdd_mul_of_abs_le (F := fun σ => Real.exp (Eσ σ)) (C := Real.exp (Fintype.card J * B))
+    hX.mul_bdd (g := fun σ => Real.exp (Eσ σ)) (c := Real.exp (Fintype.card J * B))
       (Finset.measurable_sum _ fun j _ => hE.comp (measurable_pi_apply j)).exp.aestronglyMeasurable
       (ae_of_all _ fun σ => by
-        rw [abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
-        exact (Finset.sum_le_sum fun j _ => hEb (σ j)).trans_eq (by simp))).congr
-      (ae_of_all _ fun σ => mul_comm _ _)
+        rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_exp]
+        exact (Finset.sum_le_sum fun j _ => hEb (σ j)).trans_eq (by simp))
   have h := IsStdGaussianCoord.pi (μ := fun _ : J => μ) (j := i) hμ
     (fun σ => Φ σ * Real.exp (Eσ σ)) _ ((hexp hΦi).congr (ae_of_all _ fun σ => mul_assoc _ _ _))
     (hexp hΦ'i) hΨ
@@ -174,8 +173,8 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq {J
     ∫ σ, c (σ i) * Φ σ ∂(Measure.pi fun _ : J => μ.tilted E) =
       ∫ σ, (Φ' σ + Φ σ * E' (σ i)) ∂(Measure.pi fun _ : J => μ.tilted E) :=
   hμ.integral_pi_tilted_mul_eq_of_integrable hupd hE hEb hEd i
-    (((integrable_comp_eval (μ := fun _ : J => μ) (i := i) hc).bdd_mul_of_abs_le
-      hΦm.aestronglyMeasurable (ae_of_all _ hΦb)).congr (ae_of_all _ fun _ => mul_comm _ _))
+    ((integrable_comp_eval (μ := fun _ : J => μ) (i := i) hc).mul_bdd
+      hΦm.aestronglyMeasurable (ae_of_all _ hΦb))
     (integrable_of_measurable_bound (hΦ'm.add (hΦm.mul (hE'.comp (measurable_pi_apply i))))
       fun σ => (abs_add_le _ _).trans
         (add_le_add (hΦ'b σ) (abs_mul_le_mul_of_abs_le (hΦb σ) (hE'b _)))) hΦ
@@ -313,8 +312,8 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_til
       (abs_replicaDiff_le _ F hF hFb _ hh'.of_uncurry_left (hh'b ω))
       (abs_replicaDiffWith_replicaDiff_le _ hF hFb hh.of_uncurry_left (hhb ω)
         hE'.of_uncurry_left (hE'b ω)))
-  refine hP _ _ ((hc.bdd_mul_of_abs_le hGm.aestronglyMeasurable (ae_of_all _ hGb)).congr
-    (ae_of_all _ fun ω => mul_comm _ _)) (integrable_of_measurable_bound hG'm hG'b) fun ω => ?_
+  refine hP _ _ (hc.mul_bdd hGm.aestronglyMeasurable (ae_of_all _ hGb))
+    (integrable_of_measurable_bound hG'm hG'b) fun ω => ?_
   obtain ⟨B, hB⟩ := hEb ω
   have hI : Integrable (E' ω) (μ.tilted (E ω)) :=
     integrable_of_measurable_bound hE'.of_uncurry_left (hE'b ω)
