@@ -712,13 +712,110 @@ of Proposition~3.1.16, ``$M\le N$'' should be $M\le10N$ from (3.25). In the firs
 coefficient of $\sum g_{i,k}^2$ is $1/(8N)$.
 \end{remark}
 
+\begin{theorem}[Observables of a random log-concave measure]\label{thm:sg-tal:random-log-concave}
+  \lean{locallyLipschitz_and_norm_fderiv_le_of_hasDerivAt_line,
+        ConcaveOn.memLp_and_variance_norm_sq_tilted_le,
+        ConcaveOn.memLp_and_variance_inner_tilted_le,
+        ProbabilityTheory.memLp_and_variance_stdGaussian_le_of_hasDerivAt_line,
+        ProbabilityTheory.abs_covariance_sum_pi_le,
+        ProbabilityTheory.hasDerivAt_integral_pi_tilted_line,
+        ProbabilityTheory.integral_integral_pi_tilted_sub_sq_le,
+        ProbabilityTheory.integral_integral_norm_sq_tilted_sub_sq_le,
+        ProbabilityTheory.integral_integral_inner_tilted_sub_sq_le}
+  \leanok
+  \uses{cor:sg-tal:st-gaussian-poincare, thm:sg-tal:st-brascamp-lieb-derivative}
+Let $\omega$ be a standard Gaussian vector, and let $\langle\cdot\rangle_\omega$ be the average for the probability measure with density proportional to $e^{e_\omega(x)}$ on a Euclidean space $E$. Suppose that $e_\omega(x)\le A(\omega)+B(\omega)\|x\|-\kappa\|x\|^2$ with
+$\kappa>0$ and continuous $A,B$. Suppose also that $e_\omega(x)$ has the derivative $X_{\omega,v}(x)$ in every direction $v$ of the disorder, that $X_{\omega,v}$ has polynomial growth with a coefficient that is continuous in $\omega$, and that
+\[
+\operatorname{Var}_\omega(X_{\omega,v})\le V(\omega)\|v\|^2
+\]
+for a continuous $V\ge0$.
+\begin{enumerate}
+\item Let $\Psi$ be a function of $n$ replicas with polynomial growth, let $W(\omega)$ be a bound for its variance under the Gibbs measure, and let $\mathbb E[(1+nV)W]<\infty$. Then
+$\mathbb E\langle(\Psi-\mathbb E\langle\Psi\rangle)^2\rangle\le\mathbb E[(1+nV)W]$.
+\item Let $e_\omega+\kappa\|\cdot\|^2$ be concave, and let $S$ be linear with $\|Sx\|\le a\|x\|$. If the right-hand sides are finite, then
+\[
+\mathbb E\langle(\|Sx\|^2-\mathbb E\langle\|Sx\|^2\rangle)^2\rangle\le\frac{2a^2}\kappa\mathbb E\bigl[(1+V)\langle\|Sx\|^2\rangle\bigr],
+\]
+\[
+\mathbb E\langle(Sx\cdot Sy-\mathbb E\langle Sx\cdot Sy\rangle)^2\rangle\le\frac{a^2}\kappa\mathbb E\bigl[(1+2V)\langle\|Sx\|^2\rangle\bigr].
+\]
+\end{enumerate}
+If $V\le V_0$ for a constant $V_0$, then $\mathbb E\langle\|Sx\|^2\rangle$ is the only moment on the right-hand sides of (2).
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{cor:sg-tal:st-gaussian-poincare, thm:sg-tal:st-brascamp-lieb-derivative}
+(1) The derivative of $\langle\Psi\rangle_\omega$ in the direction $v$ is the covariance of $\Psi$ and $\sum_{i\le n}X_{\omega,v}(x^i)$. By the Cauchy--Schwarz inequality it is at most $(nVW)^{1/2}\|v\|$. A function whose derivatives along all lines have a locally
+bounded bound is locally Lipschitz, so the Gaussian Poincar\'e inequality gives $\operatorname{Var}\langle\Psi\rangle\le\mathbb E[nVW]$. Add $\mathbb E\operatorname{Var}_\omega(\Psi)\le\mathbb E[W]$.
+
+(2) The Poincar\'e inequality for the strongly log-concave Gibbs measure has the constant $1/(2\kappa)$. The gradient of $\|Sx\|^2$ has norm at most $2a\|Sx\|$, and the squared norm of the gradient of $Sx\cdot Sy$ is at most $a^2(\|Sx\|^2+\|Sy\|^2)$. So the variances are at most
+$\frac{2a^2}\kappa\langle\|Sx\|^2\rangle$ and $\frac{a^2}\kappa\langle\|Sx\|^2\rangle$. Use (1) with $n=1$ and $n=2$.
+\end{proof}
+
+\begin{theorem}[Random constraints]\label{thm:sg-tal:random-ridge}
+  \lean{ProbabilityTheory.variance_ridge_deriv_le,
+        ProbabilityTheory.integral_norm_sq_tilted_le_of_quadratic_lower_bound,
+        ProbabilityTheory.integral_norm_sq_ridge_le,
+        ProbabilityTheory.integral_integral_ridge_sub_sq_le,
+        ProbabilityTheory.integral_l2_opNorm_sq_pow_gaussian_le,
+        SpinGlasses.exists_integral_constraint_overlaps_sub_sq_le}
+  \leanok
+  \uses{thm:sg-tal:random-log-concave}
+Let $\kappa_0>0$ and $h_0,D,\beta_0,\lambda\ge0$. There is a $K$ which depends only on these numbers such that the following holds. Let $N\ge1$ and $M\le10N$, let $E$ be a Euclidean space of dimension at most $\lambda N$, and let $A:E\to\mathbb R^N$ and
+$C:E\to\mathbb R^M$ be linear with $\|Ax\|\le\|x\|$ and $\|C\|^2\le\lambda$. Let $\kappa\ge\kappa_0$, $|h|\le h_0$, $|p|\le1$ and $|\beta|\le\beta_0$. Let $q$ be measurable with $\kappa\|x\|^2\le q(x)\le\lambda\kappa\|x\|^2$, and let $q-\kappa\|\cdot\|^2$ be convex. Let the $u_k$ be
+concave and differentiable with $-D(1+|x|)\le u_k(x)\le0$, $|u_k'|\le D$ and $u_k'$ $D$-Lipschitz. Let $g,v,g_0$ be independent standard Gaussian, and consider the energy
+\[
+\sum_{k\le M}u_k\Bigl(\frac p{\sqrt N}\sum_{i\le N}g_{k,i}(Ax)_i+(Cx)_k+\beta v_k\Bigr)+h\sum_{i\le N}g_{0,i}(Ax)_i-q(x)
+\]
+on $E$. Then $R_{11}=\|Ax\|^2/N$ and $R_{12}=(Ax^1\cdot Ax^2)/N$ satisfy
+\[
+\mathbb E\langle(R_{11}-\mathbb E\langle R_{11}\rangle)^2\rangle\le\frac KN,\qquad
+\mathbb E\langle(R_{12}-\mathbb E\langle R_{12}\rangle)^2\rangle\le\frac KN .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:random-log-concave, lem:sg-tal:st-exp-moment}
+Let $S=N^{-1/2}A$ and $a^2=1/N$. Let $L$ be the linear map of the constraints at fixed disorder.
+
+\emph{Step 1 (the variance of the derivative).} The derivative of the energy in the direction $\dot\omega$ is Lipschitz in $x$ with the constant
+$D\|L\|\,(\|Sx\|+\beta_0)\|\dot\omega\|+D\sqrt M\|\dot\omega\|/\sqrt N+h_0\|\dot\omega\|$. By the Poincar\'e inequality for the Gibbs measure, Theorem~\ref{thm:sg-tal:random-log-concave} applies with
+\[
+V=\frac3{2\kappa}\Bigl(2D^2\|L\|^2(\langle R_{11}\rangle+\beta_0^2)+D^2\frac MN+h_0^2\Bigr).
+\]
+\emph{Step 2 (the moment at fixed disorder).} Compare $\langle e^{\kappa\|x\|^2/2}\rangle$ with a Gaussian integral. The sum of the potentials is at most $0$, and it is at least $-D\sum_k(2+Y_k^2)$ for the arguments $Y_k$. This gives $\langle R_{11}\rangle\le C_1P$, where
+$P$ is $1$ plus $\|pg\|^2/N$, $\beta^2\|v\|^2/N$ and $h^2\|g_0\|^2/N$. Therefore $(1+2V)\langle R_{11}\rangle\le(1+2C_2)C_1P^3$.
+
+\emph{Step 3 (the disorder).} The third moments of $\|g\|^2/N$, $\|v\|^2/N$ and $\|g_0\|^2/N$ are bounded by numerical constants, because $\mathbb E\exp(\|g\|^2/64)\le e^{1+2(N+M)}$ for the operator norm.
+\end{proof}
+
+\begin{corollary}[The overlaps on the interpolation path]\label{cor:sg-tal:st-path-overlaps}
+  \lean{MeasureTheory.Measure.prod_tilted_right_tilted,
+        SpinGlasses.exists_integral_path_overlaps_sub_sq_le,
+        SpinGlasses.exists_integral_path_overlaps_sub_sq_le_of_time}
+  \leanok
+  \uses{thm:sg-tal:random-ridge}
+Let the $u_k$ be as in Theorem~\ref{thm:sg-tal:random-ridge}, let $\xi_1,\dots,\xi_M$ be further standard Gaussian variables, and let the reference measure be $d\sigma\otimes\gamma_M(d\xi)$. For $0\le t\le1$, $0\le Q\le t\rho$ and $r\ge0$ consider the energy
+\[
+\sum_{k\le M}u_k\Bigl(\sqrt{\tfrac{1-t}N}\sum_{i\le N}g_{k,i}\sigma_i+\sqrt Q\,v_k+\sqrt{t\rho-Q}\,\xi_k\Bigr)+\sqrt{h^2+r}\sum_{i\le N}g_{0,i}\sigma_i-\kappa\|\sigma\|^2 .
+\]
+For $0<\kappa_0\le\kappa\le\kappa_1$, $|h|\le h_0$, $0\le\rho\le\rho_1$ and $r\le r_1$ the two bounds of Theorem~\ref{thm:sg-tal:random-ridge} hold for $R_{11}=\|\sigma\|^2/N$ and $R_{12}=\sigma^1\cdot\sigma^2/N$. The constant $K$ depends only on
+$\kappa_0,\kappa_1,h_0,D,\rho_1,r_1$. It does not depend on $t,Q,r,\rho$, on $M\le10N$ or on $N\ge1$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:random-ridge}
+The vector $x=(\sigma,\xi)$ has a density proportional to the exponential of the energy minus $\|\xi\|^2/2$. This is the energy of Theorem~\ref{thm:sg-tal:random-ridge} on $\mathbb R^{N+M}$, where $Ax=\sigma$, $Cx=\sqrt{t\rho-Q}\,\xi$ and
+$q(x)=\kappa\|\sigma\|^2+\frac12\|\xi\|^2$. The constant of the confinement is $\min(\kappa,\frac12)$, and $q(x)\le\max(\kappa,\frac12)\|x\|^2$. The coefficients satisfy $\sqrt{1-t}\le1$, $\sqrt Q\le\sqrt{\rho_1}$ and $\sqrt{t\rho-Q}\le\sqrt{\rho_1}$. No derivative in $t$, $Q$ or $r$ is
+used, so there is no singularity at $t=1$, $Q=0$ or $Q=t\rho$. The variance of the sum of the external field and an independent field of variance $r$ is $h^2+r$.
+\end{proof}
+
 \begin{lemma}[Centered overlap second moments at every positive size]
 \label{lem:sg-tal:st-overlap-second-moments}
-  \lean{ProbabilityTheory.integral_integral_norm_sub_mean_sq_le,
-        MeasureTheory.integral_integral_centered_overlaps_sq_le_of_fourth_moment,
-        SpinGlasses.exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le}
   \leanok
-  \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments, lem:sg:measurable-tilt}
+  \uses{thm:sg-tal:random-ridge}
 \talsource{Theorem~3.1.18 at order one, as used in Lemma~3.3.5}
 Under (3.2), (3.6), (3.7), and (3.25), let $n\ge1$ be the number of spins.
 With $\rho=\nu(R_{1,1})$ and $q=\nu(R_{1,2})$, there is
@@ -731,36 +828,23 @@ The corresponding conditional second moments are integrable over the disorder.
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-overlaps, lem:sg-tal:st-moments, lem:sg:measurable-tilt}
-\emph{Step 1 (four or more spins).} Use Theorem~\ref{thm:sg-tal:st-overlaps}
-at order one. Its size condition is $4\le n$.
-
-\emph{Step 2 (fourth moments).} For $c=1/n$ the norm moment bound gives
-$c^2\nu(\|\sigma\|^4)\le B^2$. For either overlap take the mean over
-disorder and replicas together. For any real Hilbert-valued observable $X$,
-\[
- \mathbb E\|X-\mathbb EX\|^2=\mathbb E\|X\|^2-\|\mathbb EX\|^2
- \le\mathbb E\|X\|^2 .
-\]
-Expand the square under the conditional law and then integrate over disorder.
-The diagonal raw second moment is exactly $c^2\nu(\|\sigma\|^4)$.
-For two replicas, $|\langle x,y\rangle|^2\le(\|x\|^4+\|y\|^4)/2$.
-Both marginals are the one-replica law. This bounds the off-diagonal
-raw second moment by the same quantity. The TauCeti argument in
-Lemma~\ref{lem:sg:measurable-tilt} supplies disorder measurability for the one- and
-two-replica averages, so these moment bounds prove integrability.
-For $n\le3$, the resulting $B^2$ bound is at most $3B^2/n$.
+  \uses{thm:sg-tal:random-ridge}
+This is Theorem~\ref{thm:sg-tal:random-ridge} for $E=\mathbb R^N$, $A=\mathrm{id}$, $C=0$, $p=1$, $\beta=0$ and $q(\sigma)=\kappa\|\sigma\|^2$, with $\lambda=1$. The energy does not contain $v$, so $v$ can be left out of the disorder. The same bounds for $n\ge4$ are contained in
+Theorem~\ref{thm:sg-tal:st-overlaps} at order one.
 \end{proof}
 
 \begin{remark}[Second-moment hypotheses]
 \talsource{Theorem~3.1.18}
 
 The Lean statement uses a bounded Lipschitz first derivative. A bounded second
-derivative in (3.7) gives the Lipschitz bound by the mean value theorem. The
-small-system proof uses measurable potentials and the growth and load bounds
-that give norm moments. The shared norm-moment argument applies to a real inner
-product space and arbitrary disorder law, with any base measure whose tilts
-are probability measures.
+derivative in (3.7) gives the Lipschitz bound by the mean value theorem.
+
+There is also a bound without a decay in the size for arbitrary measurable potentials: the lemma
+\lean{MeasureTheory.integral_integral_centered_overlaps_sq_le_of_fourth_moment} bounds both centred
+second moments by $c^2\nu(\|\sigma\|^4)$, where $c=1/n$. It holds in every real inner product space and
+for an arbitrary disorder law, with any base measure whose tilts are probability measures. Its proof is
+$\mathbb E\|X-\mathbb EX\|^2\le\mathbb E\|X\|^2$
+(\lean{ProbabilityTheory.integral_integral_norm_sub_mean_sq_le}).
 \end{remark}
 
 \section{Tools for the replica-symmetric equations (Talagrand Section~3.2)}\label{sec:sg-tal:st-rs-tools}

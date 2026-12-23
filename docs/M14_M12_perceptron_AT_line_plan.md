@@ -129,6 +129,14 @@ Found by the agents while they worked. This list has priority over new theorems.
 
 - [ ] “The derivative of a Gibbs average is a covariance” has at least six versions: `hasDerivAt_sum_exp_add_mul_mul_div` (`LogSumExpDeriv.lean`), `hasDerivAt_integral_tilted_add_mul` (`FieldVarianceIntegral.lean`), `hasDerivAt_integral_tilted_sum_comp_inner_line` (`QuadraticTilt.lean`), `hasDerivAt_integral_count_tilted_div` (a general statement in `CurieWeiss/Magnetization.lean`), `hasDerivAt_integral_pi_tilted_of_dominated` (`ReplicaProduct.lean`) and `hasDerivAt_integral_integral_tilted_moving_of_dominated` (`ExpectedTilted.lean`). Derive them from one source and delete those without a caller.
 
+- [ ] Norm of a random operator: `measureReal_opNorm_gt_le_of_hasSubgaussianMGF` (tail, `GaussianMatrixNorm.lean`) and `integral_exp_mul_opNorm_sq_le` (exponential moment, `GaussianMatrixNormMoment.lean`, new) both use a union bound over two nets. The tail bound should follow from the moment by Markov’s inequality; compare the constants, then keep one net argument.
+
+- [ ] Continuity of a Gibbs average in a parameter has versions for finite measures (`continuous_integral_tilted_of_isFiniteMeasure`), confined energies (`continuous_integral_tilted_of_confining`, new), linear energies (`continuous_integral_tilted_linear`), Gaussian measures (`continuous_integral_tilted_gaussianReal_of_abs_le_exp`) and the counting measure (`continuous_integral_pi_count_tilted`). Look for one statement with a domination hypothesis, and derive the others from it.
+
+- [ ] `variance_localizedGibbs_le` (`Hopfield/LocalizedGibbs.lean`) has the constant 32/κ. For a convex set, the Poincaré inequality in `PoincareApproximation.lean` gives 1/(2κ). Check whether the callers have a convex set; then use the general theorem.
+
+- [ ] `Real.exists_forall_le_mul_exp_neg_div_of_lt` (small sizes can be ignored) may replace the choices of constants by hand in `RandomPatternHardPartition.lean` (near line 474) and `FreeEnergyConcentration.lean` (near line 374).
+
 ### 4. Next, from 23 December
 
 - [x] **A. The converse for SK, together with M15.** Done 23 December (`ATLine/ReplicaSymmetryBreaking.lean`). For all real β and h and every fixed point q, the SK free energy converges to the replica-symmetric value at q exactly when α ≤ 1 (`tendsto_sk_free_energy_rsFunctional_iff`).

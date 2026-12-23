@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanAbsoluteDeviati
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathOverlapConcentration
 
 /-!
 # Exponential moments of the self-overlap in the Shcherbina--Tirozzi model
