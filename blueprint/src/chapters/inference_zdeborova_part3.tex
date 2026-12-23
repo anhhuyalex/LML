@@ -537,3 +537,17 @@ ansatz; here it follows from differentiating the free entropy. Only the mean is 
 second moment (15.66) of Exercise~15.2 needs the limit law of the Gibbs weights
 (Poisson--Dirichlet) and is not formalized.
 \end{remark}
+
+\begin{remark}[The potential and the complexity, (15.43)--(15.59)]
+\label{rem:inference-zk:rem-complexity}
+  \lean{HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul, hasDerivAt_sSup_image_add_mul}
+  \leanok
+\zksource{Chapter 15, Section~15.3, (15.47)--(15.59)}
+Let $\Psi(m)=\sup_{f\in K}\big(\Sigma(f)+mf\big)$. If $\Psi$ is differentiable at $m$ and $f^*$
+attains the supremum, then $\Psi'(m)=f^*$, which is (15.49). If $K$ is compact, $\Sigma$ is
+continuous and the maximizer is unique, then $\Psi$ is differentiable. Consequently
+$(\Psi(m)/m)'=(mf^*-\Psi(m))/m^2=-\Sigma(f^*)/m^2$, which vanishes exactly when
+$\Sigma(f^*)=0$, as in (15.56)--(15.59). The notes' decomposition of $Z$ into Gibbs states
+(15.43)--(15.46) and the identification of $\Psi$ with a replica computation (15.50)--(15.54)
+are heuristic and are not formalized.
+\end{remark}

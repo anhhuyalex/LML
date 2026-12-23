@@ -54,3 +54,11 @@ Downloaded 22 December 2026 for the proof plans in the blueprint remarks
 | Feng_Venkataramanan_Rush_Samworth_2022_unifying_tutorial_AMP_2105.02180.pdf | State evolution with a complete proof by Gaussian conditioning (Theorem 2.1) |
 | Montanari_Venkataramanan_2021_lowrank_AMP_1711.01682.pdf | AMP for spiked matrices |
 | Berthier_Montanari_Nguyen_2019_state_evolution_nonseparable_1708.03950.pdf | State evolution for non-separable denoisers |
+
+## Gardner_Hopfield
+
+For the plan `docs/Gardner_Hopfield_plan.md`.
+
+| File | Why it is here |
+| --- | --- |
+| Agliari_Barra_Bianco_Fachechi_Pallara_2026_Hopfield_infinite_volume_limit_RS_s00023-026-01770-4.pdf | Replica-symmetric free energy of the Hopfield model for all loads and temperatures, conditional on fourth-moment self-averaging of the overlaps; compare with stage H2 (Ann. Henri Poincaré, open access, added 23 December 2026) |

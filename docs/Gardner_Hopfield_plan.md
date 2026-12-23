@@ -197,7 +197,7 @@ Three 2026 results bear on this chapter. The two preprints are unrefereed.
 
 - **[*Free energy of the Hopfield model*](https://arxiv.org/abs/2611.03306)** (November 2026) states a variational formula at every α and β for ±1 patterns. The authors report using AI tools in drafting.
 - **[*The solution of the Hopfield model with Gaussian patterns*](https://arxiv.org/abs/2610.32618)** (October 2026) states a formula for Gaussian patterns and says replica symmetry fails everywhere below the glass temperature.
-- **[*The Infinite Volume Limit of the Hopfield Neural Networks in the Replica-Symmetric Regime*](https://link.springer.com/article/10.1007/s00023-026-01770-4)** (published 14 October 2026) treats the replica-symmetric regime. We could not open the paper and saw only search excerpts; compare it with H2 before claiming novelty.
+- **[*The Infinite Volume Limit of the Hopfield Neural Networks in the Replica-Symmetric Regime*](https://link.springer.com/article/10.1007/s00023-026-01770-4)** (published 14 October 2026) gives the same formula as H2 at h = 0, for every α and β, but only under an assumption: along the whole interpolation path, the fourth moments of the rescaled fluctuations of the overlaps stay bounded (its Theorem 3). The non-retrieved patterns are Gaussian. H2 would need no such assumption and covers ±1 patterns, but only in the region α < m⁴/(Lβ). The paper credits Talagrand (1998) with replica symmetry in part of the parameter space, so H2 is new in Lean, not on paper. Its lower bound (4.7) needs no assumption on the overlaps.
 
 These do not replace H1, H2 and H4, which describe the overlaps and give explicit values. They do lower the value of enlarging the region only to get the free energy. **H5 (XL)**, the full formula, waits until those proofs have been checked by others.
 
@@ -240,5 +240,6 @@ The conventions are those of `docs/portkey_autoformalization_prompt.md`. For thi
 - [M. Stojnic, Another look at the Gardner problem](https://arxiv.org/abs/1306.3979), for the use of Gordon’s inequality
 - [Free energy of the Hopfield model](https://arxiv.org/abs/2611.03306)
 - [The solution of the Hopfield model with Gaussian patterns](https://arxiv.org/abs/2610.32618)
+- [E. Agliari, A. Barra, P. Bianco, A. Fachechi, D. Pallara, The Infinite Volume Limit of the Hopfield Neural Networks in the Replica-Symmetric Regime](https://link.springer.com/article/10.1007/s00023-026-01770-4) (PDF in `docs/literature/Gardner_Hopfield/`)
 - [Formalization roadmap](https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u), Phase 2
 - [Plan for M14 and M12](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK)
