@@ -151,6 +151,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexPr
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexSqrtBoundary
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumBound

@@ -56,7 +56,7 @@ private lemma le_integral_one_sub_exp {γ b t : ℝ} (hγ : 0 < γ) (hb : 0 ≤ 
   have hpt (x : ℝ) : t * exp (-(γ * x)) - t ^ 2 / 2 * exp (-(2 * γ * x)) ≤
       1 - exp (-(t * exp (-(γ * x)))) := by
     have h := Real.exp_le_one_add_add_sq_div_two_of_nonpos
-      (x := -(t * exp (-(γ * x)))) (by positivity)
+      (neg_nonpos.2 (mul_nonneg ht (exp_pos (-(γ * x))).le))
     rw [neg_sq] at h
     rw [mul_pow, ← exp_natCast_mul,
       show ((2 : ℕ) : ℝ) * -(γ * x) = -(2 * γ * x) by push_cast; ring] at h

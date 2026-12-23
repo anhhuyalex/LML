@@ -60,6 +60,55 @@ The section of the agreement event over a fixed graph is the preimage of the sel
 label under $\ell$.
 \end{proof}
 
+\begin{lemma}[Exponential approximation to the non-edge product]
+\label{lem:inference-zk:nonedge-product}
+  \lean{Real.abs_prod_one_sub_sub_exp_neg_sum_le,
+        Real.abs_prod_one_sub_sub_exp_neg_sum_le_of_subset}
+  \leanok
+For finite $S\subseteq T$, let $p_i\in[0,1]$ for $i\in S$ and $q_i\ge 0$ for $i\in T$. Then
+\[
+\left|\prod_{i\in S}(1-p_i)-\exp\left(-\sum_{i\in T}q_i\right)\right|
+\le \tfrac12\sum_{i\in S}p_i^2 + \sum_{i\in S}|p_i-q_i| + \sum_{i\in T\setminus S} q_i.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For $0\le p\le 1$, the factors $1-p$ and $e^{-p}$ belong to $[0,1]$ and differ by at most $p^2/2$.
+Telescoping the products adds these errors. The real exponential is $1$-Lipschitz on the
+nonpositive half-line, so changing the arguments adds at most the last two sums.
+\end{proof}
+
+\begin{theorem}[Error of the normalized external-field approximation]
+\label{thm:inference-zk:normalized-nonedge}
+  \lean{BlockModel.sum_abs_normalizeWeights_nonedge_sub_le}
+  \leanok
+  \uses{lem:inference-zk:nonedge-product}
+\zksource{Chapter 10, Section~10.3, (10.14)--(10.16)}
+For each label $a$, let $p_{ai}\in[0,1)$ and $q_{ai}\ge 0$ on the respective sets
+$S\subseteq T$. Suppose the error bound in Lemma~\ref{lem:inference-zk:nonedge-product}
+is at most $\varepsilon$ for every label and $\sum_{i\in T}q_{ai}\le H$.
+For nonnegative weights $w_a$ of positive total mass, normalizing
+$w_a\prod_{i\in S}(1-p_{ai})$ and $w_a\exp(-\sum_{i\in T}q_{ai})$ gives label
+distributions at $\ell^1$ distance at most $2\varepsilon e^H$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The approximate non-edge factor is at least $e^{-H}$, so the pointwise error
+is at most $\varepsilon e^H$ times the approximate factor. Multiplication by
+the shared nonnegative weight preserves the relative error. Applying the
+normalization estimate doubles it.
+\end{proof}
+
+\begin{remark}[Conditions for the $N^{-1}$ error in the external field]
+\label{rem:inference-zk:nonedge-rate}
+In (10.14)--(10.16), $S$ indexes the non-edge factors, $T$ indexes the terms of
+the field, and $w_a$ contains the prior and the retained edge factors.
+If both sets have at most $N$ terms, $p_{ai},q_{ai}\le C/N$ with $C<N$,
+$|p_{ai}-q_{ai}|\le D/N^2$ on $S$, and $|T\setminus S|\le m$, the theorem gives
+$2e^C(C^2/2+D+mC)/N$. In particular, the rate depends on the change from
+cavity messages to the marginals and on the number of omitted terms.
+\end{remark}
+
 \begin{theorem}[Paramagnetic fixed point]\label{thm:inference-zk:block-paramagnet}
   \lean{BlockModel.bpUpdate_const}
   \leanok

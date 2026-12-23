@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import TauCeti.LinearAlgebra.Matrix.Centering
 
 /-!
@@ -30,6 +33,8 @@ Jacobian below is also (6.19).
 
 ## Main results
 
+* `BlockModel.sum_abs_normalizeWeights_nonedge_sub_le`: the error of replacing non-edge products
+  by an external field, as in (10.14)–(10.16).
 * `BlockModel.bpUpdate_const`: the paramagnetic fixed point (10.30).
 * `BlockModel.hasDerivAt_bpUpdate_const`: the transfer matrix (10.33).
 * `BlockModel.transferMatrix_eq_smul_centeringMatrix`: its eigenvalues for two affinities (10.37).
@@ -44,6 +49,55 @@ open Finset Real TauCeti
 namespace BlockModel
 
 variable {Λ κ : Type*} [Fintype Λ]
+
+open MeasureTheory in
+/-- The normalized update changes by at most `2 ε exp H` in the sum of absolute differences
+when the non-edge product is replaced by an exponential field. The error budget `ε` accounts
+for quadratic Taylor errors, changes in incoming messages and the terms included only in the
+field. The common weight `w` contains the prior and all unchanged factors. -/
+theorem sum_abs_normalizeWeights_nonedge_sub_le {ι : Type*} [DecidableEq ι]
+    {s t : Finset ι} (hst : s ⊆ t) {w : Λ → ℝ} (hw : ∀ a, 0 ≤ w a) (hwpos : 0 < ∑ a, w a)
+    {p q : Λ → ι → ℝ} (hp : ∀ a i, i ∈ s → p a i ∈ Set.Ico 0 1)
+    (hq : ∀ a i, i ∈ t → 0 ≤ q a i) {ε H : ℝ}
+    (herror : ∀ a, (∑ i ∈ s, (p a i) ^ 2 / 2) + (∑ i ∈ s, |p a i - q a i|) +
+      ∑ i ∈ t \ s, q a i ≤ ε)
+    (hH : ∀ a, ∑ i ∈ t, q a i ≤ H) :
+    ∑ a, |normalizeWeights (fun b => w b * ∏ i ∈ s, (1 - p b i)) a -
+      normalizeWeights (fun b => w b * exp (-(∑ i ∈ t, q b i))) a| ≤ 2 * (ε * exp H) := by
+  classical
+  let : MeasurableSpace Λ := ⊤
+  let : DiscreteMeasurableSpace Λ := ⟨fun _ => trivial⟩
+  let Z : Λ → ℝ := fun a => w a * ∏ i ∈ s, (1 - p a i)
+  let Z' : Λ → ℝ := fun a => w a * exp (-(∑ i ∈ t, q a i))
+  have hP (a : Λ) : 0 < ∏ i ∈ s, (1 - p a i) :=
+    prod_pos fun i hi => sub_pos.2 (hp a i hi).2
+  have hZ0 (a : Λ) : 0 ≤ Z a := mul_nonneg (hw a) (hP a).le
+  obtain ⟨a, ha, hwa⟩ := (Finset.sum_pos_iff_of_nonneg (fun b _ => hw b)).mp hwpos
+  have hε : 0 ≤ ε :=
+    (add_nonneg (by positivity) (sum_nonneg fun i hi => hq a i (mem_sdiff.mp hi).1)).trans
+      (herror a)
+  have hZpos : 0 < ∫ b, Z b ∂Measure.count := by
+    rw [integral_count]
+    exact sum_pos' (fun b _ => hZ0 b) ⟨a, ha, mul_pos hwa (hP a)⟩
+  have hZ'pos : 0 < ∫ b, Z' b ∂Measure.count := by
+    rw [integral_count]
+    exact sum_pos' (fun b _ => mul_nonneg (hw b) (exp_pos _).le)
+      ⟨a, ha, mul_pos hwa (exp_pos _)⟩
+  have hrel (b : Λ) : |Z b - Z' b| ≤ ε * exp H * Z' b := by
+    have herr := (abs_prod_one_sub_sub_exp_neg_sum_le_of_subset hst
+      (fun i hi => ⟨(hp b i hi).1, (hp b i hi).2.le⟩) (hq b)).trans (herror b)
+    have hfield : 1 ≤ exp (H - ∑ i ∈ t, q b i) := one_le_exp_iff.2 (sub_nonneg.2 (hH b))
+    calc
+      |Z b - Z' b| ≤ w b * ε := by
+        dsimp only [Z, Z']
+        rw [← mul_sub, abs_mul, abs_of_nonneg (hw b)]
+        exact mul_le_mul_of_nonneg_left herr (hw b)
+      _ ≤ (w b * ε) * exp (H - ∑ i ∈ t, q b i) := by
+        exact le_mul_of_one_le_right (mul_nonneg (hw b) hε) hfield
+      _ = ε * exp H * Z' b := by rw [exp_sub, div_eq_mul_inv, ← exp_neg]; dsimp [Z']; ring
+  have h := integral_abs_div_integral_sub_div_integral_le
+    (μ := Measure.count) Integrable.of_finite Integrable.of_finite hZ0 hZpos hZ'pos hrel
+  simpa only [normalizeWeights_apply, integral_count, Z, Z'] using h
 
 /-- **The paramagnetic fixed point** (10.30). When each label has the same weighted row sum
 `d` (10.29), a label-independent field and constant incoming messages `n` give back `n`

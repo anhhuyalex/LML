@@ -3147,7 +3147,11 @@ to be written in the blueprint gap remark.
   R/P (10.9): reuse `integral_posterior_pair_eq_integral_prod` for the finite-size replica
   identity and handle label permutations. The thermodynamic overlap limits require a separate
   concentration or convergence argument.
-- P (10.13)--(10.16): the error of replacing the non-edge factors by the field `exp (-h_t)`, with rate.
+- Done for (10.14)--(10.16) under explicit field and message-error bounds. The proof controls
+  the normalized update in `ℓ¹`, with error at most `2 ε exp H`, where `ε` is the sum of
+  the Taylor, message-change and omitted-vertex budgets and `H` bounds the field. The
+  blueprint gives the `N⁻¹` specialization and states its additional hypotheses.
+- P (10.13): the effect of omitting one non-edge factor before introducing the external field.
 - Done (10.30), (10.31), (10.33), (10.36)--(10.37): `BlockModelBP.lean` and
   `inference_zdeborova_part3.tex`. Chapter 6's Potts and Chapter 10's block-model derivatives now
   use one proof of `TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite`.
@@ -3197,20 +3201,44 @@ when the label type is finite. The finite rescaling proof uses `normalizeWeights
 again and only requires a nonzero scale when there is an edge. Use the existing general
 posterior identities for the remaining finite-size overlap calculations.
 
-Before the non-edge error bound, clean up the search hits for “absolute difference between two
+The non-edge error bound grew out of searches for “absolute difference between two
 finite products of factors in the unit interval bounded by sum of absolute differences of the
 factors” and “quadratic bound for exp negative x minus one plus x for nonnegative real x”.
 
-- [ ] Replace LML's real common-bound `Finset.abs_prod_sub_prod_le_pow_mul_sum` with the pinned
-  `TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub` in MonomialPerturbation,
-  QuenchedProductConcentration, ReplicaSiteExponentialMoment and the blueprint. Keep the
-  distinct per-coordinate bound and test weakening `NormedCommRing` to `SeminormedCommRing`.
-- [ ] Replace `Real.exp_neg_le_one_sub_add_sq_div_two` with the pinned
+- Replaced the real common-bound `Finset.abs_prod_sub_prod_le_pow_mul_sum` with
+  `TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub` at three callers and in the
+  blueprint. The distinct per-coordinate bound now works over `SeminormedCommRing`.
+- Replaced `Real.exp_neg_le_one_sub_add_sq_div_two` with
   `Real.exp_le_one_add_add_sq_div_two_of_nonpos` at both row-sum negative-moment callers.
-- [ ] Derive the heterogeneous finite-product error from these APIs. For terms
-  `x_i ∈ [0, 1]`, the difference between `∏ (1 - x_i)` and `exp (-∑ x_i)` is at most
-  `∑ x_i^2 / 2`. The graph approximation also needs the bounds for excluding edges and
-  replacing incoming messages in the field.
+- Added `Real.abs_prod_one_sub_sub_exp_neg_sum_le` and its subset version.
+  The pinned homogeneous binomial bound `Real.exp_neg_mul_sub_one_sub_pow_le` uses a common
+  step with `u < 1` and bounds the error by `m u²/(1-u)`. The heterogeneous estimate allows
+  terms in the closed unit interval and gives the sharper bound `∑ x_i²/2`.
+- Octo at revision `f1bc3d4562ba9398cf77944da273f3336ad38096` returned the duplicate LML
+  product and exponential lemmas for the two searches above. The finite product versus exponential
+  search returned `Complex.tendsto_prod_one_add_exp`, a convergence theorem. Lean Explore returned
+  the complex exponential-product bound used in the CLT, with different factors. It found
+  `TauCeti.abs_prod_sub_prod_le_sum_abs_sub` and the nonpositive quadratic bound for the component
+  errors. The L¹ normalization search returned the existing LML
+  `MeasureTheory.integral_abs_div_integral_sub_div_integral_le`, which supplies normalization
+  using counting measure on the label type.
+
+Quality pass for the non-edge batch.
+
+- changed — Q1. Used Mathlib's exponential sum formula and tangent bound. The existing
+  measure-theoretic density perturbation lemma supplies the normalization argument.
+- changed — Q2. Deleted the two overlapping declarations and migrated their callers to the
+  pinned Tau Ceti normed-product and Taylor bounds.
+- changed — Q3. Weakened the per-factor bound to seminormed rings using
+  `TauCeti.norm_prod_le_prod_norm_of_nonempty`. The raw exponential estimate includes factors
+  at the endpoints, while the normalized estimate assumes strictly positive original factors.
+  The error budget is inferred to be nonnegative from the hypotheses.
+- checked — Q4. Decidable equality is required to form an erased set or set difference.
+  The underlying estimate with identical index sets needs neither an enumeration nor
+  decidable equality.
+- checked — Q5. Taylor error, subset error and normalization are separate proofs.
+  The rate remark states explicitly the small-message-change assumption used to obtain
+  the printed order. The normalized result handles the empty product.
 
 Chapter 10 quality pass.
 
@@ -3235,7 +3263,13 @@ through an infinitely exchangeable overlap array. For finite-graph marginals, th
 diagonal formula `MeasureTheory.Measure.prod_real_diagonal` avoids creating an infinite array.
 The selected-label formula follows from `compProd_posterior_eq_map_swap` and the sections of
 the measurable agreement event. The maximum over permutations in (10.9) needs its own argument
-before it can pass through posterior averaging.
+before it can pass through posterior averaging. For each fixed permutation, the conditional mean of
+`∑ᵢ μᵢ(π(sᵢ*))` is `∑ᵢ ∑ₐ μᵢ(a) μᵢ(π(a))`. Each inner sum is bounded by
+`∑ₐ μᵢ(a)²`, since a permutation preserves the squared norm. The identity permutation
+attains equality for the conditional means. Octo found `NTK.dotProduct_sq_le_mul_self`
+and Lean Explore found `Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self`.
+This reduces the limit with maximum outside the sum to controlling the deviation from
+its conditional mean uniformly over the finitely many permutations.
 
 Verification of this batch. The six changed Lean modules built in an isolated output tree,
 passed the Batteries lint driver, and the new mathematical declarations use only `propext`,
