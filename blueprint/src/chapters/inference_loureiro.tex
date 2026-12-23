@@ -1,0 +1,85 @@
+\chapter{Statistical physics of learning (Loureiro's lectures)}\label{chap:inference-loureiro}
+
+This chapter follows B.~Loureiro's lecture notes on the statistical physics of supervised learning. Each statement
+begins with a bold tag \textbf{[Loureiro, \dots]} naming the passage of the notes that it formalizes. Material shared
+with Chapter~\ref{chap:inference-zdeborova} is linked and not proved again: the Curie--Weiss model (Section~2 of the
+notes) is Section~\ref{sec:inference-zk:curie-weiss} and Theorem~\ref{thm:inference-zk:cw-ldp}, and the state
+evolution of approximate message passing (Section~5) is Section~\ref{sec:inference-zk:amp}.
+
+\section{The self-consistent equation of ridge regression}\label{sec:inference-lo:ridge}
+
+Let $\mu$ be a finite measure on $[0,\infty)$, the spectrum of the covariance; for a $d\times d$ covariance
+$\Omega$ with eigenvalues $s_i$ take $\mu=d^{-1}\sum_i\delta_{s_i}$. Write
+$\mathrm{df}_a(\nu)=\int(s/(s+\nu))^a\,d\mu(s)$. With $\alpha=n/d$ and the penalty $\lambda$, the effective
+regularisation solves
+\[
+\alpha\nu-\lambda=\nu\,\mathrm{df}_1(\nu).
+\]
+
+\begin{theorem}[Equation (7.17): existence and uniqueness]\label{thm:inference-lo:ridge-fixed-point}
+  \lean{MeasureTheory.existsUnique_ridge_selfConsistent,
+        MeasureTheory.ridge_selfConsistent_lt_of_lt_penalty,
+        MeasureTheory.ridge_selfConsistent_lt_of_lt_sampleRatio,
+        MeasureTheory.div_le_ridge_selfConsistent,
+        MeasureTheory.ridge_selfConsistent_le}
+  \leanok
+\losource{equation (7.17) and the discussion after (7.19)}
+For $\alpha,\lambda>0$ the equation has exactly one solution $\nu>0$. It increases with $\lambda$, decreases with
+$\alpha$, satisfies $\nu\ge\lambda/\alpha$, and if $\mu$ has a finite mean, $\nu\le(\lambda+\int s\,d\mu)/\alpha$.
+\end{theorem}
+\begin{proof}
+\leanok
+The function $\nu\mapsto\alpha-\lambda/\nu-\mathrm{df}_1(\nu)$ increases strictly, because $\mathrm{df}_1$ does not
+increase. It is non-positive at $\lambda/\alpha$ and non-negative for large $\nu$, because $\mathrm{df}_1\to0$.
+\end{proof}
+
+\begin{theorem}[Equations (7.19)--(7.21): degrees of freedom]\label{thm:inference-lo:degrees-of-freedom}
+  \lean{MeasureTheory.integral_div_add_sq_le,
+        MeasureTheory.integral_div_add_le_measureReal_Ioi,
+        MeasureTheory.tendsto_integral_div_add_nhdsGT_zero,
+        MeasureTheory.div_le_sub_integral_div_add_sq}
+  \leanok
+  \uses{thm:inference-lo:ridge-fixed-point}
+\losource{Remark 9, equations (7.19)--(7.21)}
+$\mathrm{df}_2\le\mathrm{df}_1\le\mu(0,\infty)$, with $\mathrm{df}_1(\nu)\to\mu(0,\infty)$ as $\nu\to0^+$. At the
+solution of the self-consistent equation, $\alpha-\mathrm{df}_2(\nu)\ge\lambda/\nu$; hence the denominator of the
+asymptotic bias and variance (7.15)--(7.16) is positive for every $\lambda>0$.
+\end{theorem}
+\begin{proof}
+\leanok
+$0\le s/(s+\nu)\le1$, and dominated convergence. Then
+$\alpha-\mathrm{df}_2\ge\alpha-\mathrm{df}_1=\lambda/\nu$.
+\end{proof}
+
+\begin{theorem}[Equations (7.22)--(7.26): the ridgeless limit]\label{thm:inference-lo:ridgeless}
+  \lean{MeasureTheory.existsUnique_ridgeless,
+        MeasureTheory.integral_div_add_ne_of_le,
+        MeasureTheory.tendsto_ridge_selfConsistent_nhdsGT_zero,
+        MeasureTheory.ridge_selfConsistent_dirac_one_iff}
+  \leanok
+  \uses{thm:inference-lo:ridge-fixed-point, thm:inference-lo:degrees-of-freedom}
+\losource{Section 7.2}
+Without penalty, $\mathrm{df}_1(\nu)=\alpha$ has exactly one solution $\nu>0$ if $\alpha<\mu(0,\infty)$ and none if
+$\alpha\ge\mu(0,\infty)$. As $\lambda\to0^+$ the solutions of the penalised equation converge to this root in the
+first case and to $0$ in the second. For $\mu=\delta_1$ the penalised solution is
+\[
+\nu=\frac{\lambda+1-\alpha+\sqrt{(\lambda+1-\alpha)^2+4\alpha\lambda}}{2\alpha}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+$\mathrm{df}_1$ is continuous and strictly decreasing from $\mu(0,\infty)$ to $0$ when $\mu(0,\infty)>0$. The limit
+follows from the monotonicity of $\nu\mapsto\alpha-\lambda/\nu-\mathrm{df}_1(\nu)$, and the isotropic case is a
+quadratic equation.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:ridge-comparison}
+  \uses{thm:inference-lo:ridgeless}
+\losource{Section 7}
+\emph{Same statements:} equation (7.17), the degrees of freedom and the ridgeless equations (7.22), (7.24).
+\emph{More general:} the spectrum is any finite measure on $[0,\infty)$, not only the eigenvalues of a matrix, and
+existence and uniqueness need no moment. \emph{Differences and errata:} after (7.19) the notes state $\nu\ge\lambda$;
+the correct bound is $\nu\ge\lambda/\alpha$. Equations (7.26)--(7.27) hold for $\alpha<1$, not $\alpha>1$: at
+$\lambda=0$ and $\Omega=I$ one finds $\nu=1/\alpha-1$. \emph{Not formalized:} that the bias and variance of ridge
+regression converge to (7.15)--(7.16); the notes obtain it from the replica method and cite random matrix theory.
+\end{remark}

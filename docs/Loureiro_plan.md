@@ -31,7 +31,7 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   chains.
   Status: matrix-valued AMP is done (`AMPMatrix.lean`, an instance of the denoisers of linear combinations of the
   past in `AMPLinear.lean`). Open: A1, and the joint limit of the two rectangular chains.
-- **L1. Ridge self-consistent equation (7.14-7.27, C.9-C.11, E.22-E.37).** For a finite family of eigenvalues
+- **L1 (done, `RidgeSelfConsistent.lean`, for any finite measure on `[0, inf)`). Ridge self-consistent equation (7.14-7.27, C.9-C.11, E.22-E.37).** For a finite family of eigenvalues
   `s_i >= 0`: the degrees of freedom `sum (s_i/(s_i+nu))^a`, existence and uniqueness of `nu` with
   `alpha nu - lambda = nu/p * sum s_i/(s_i+nu)`, monotonicity, the ridgeless limit, the explicit isotropic solution.
 - **L2. Matrix identities and ridge algebra (8.4, 8.8, B.1-B.3, E.18, E.30, E.41-E.45).** Push-through, the two forms
