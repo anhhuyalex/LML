@@ -1,21 +1,266 @@
 # Plan for M14 and M12: Ising perceptron and AT line
 
-Dec 19, 2026 · @Alex Nguyen
+Dec 23, 2026 · @Alex Nguyen
 
-*Exported from the Claude Doc https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK on 19 December 2026 and merged with the repository version (mtime of 19 December): the reviews and audits under "How the code should be written" and the section "Status of the Lean work" come from the repository and are not in the doc.*
+*Synced with the Claude Doc https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK on 23 December 2026. The section "Detailed progress by stage", the reviews and audits under "How the code should be written" and the section "Status of the Lean work" come from the repository and are not in the doc.*
 
 ## Summary
 
-Make M14, the Ising perceptron formula, the headline target. Run a shortened M12 beside it. One finding from this review changes the balance between the two: **the strict-interior part of the AT-line theorem already has a Lean proof**. Kusuoka and Nakajima (arXiv:2608.23413) prove replica symmetry on every compact subset of the strict AT region, with O(1/N) overlap bounds, and their paper links a sorry-free Lean 4 artifact (`njimaMath/research_public/RSAT`: 63 files, about 67,000 lines, Lean v4.32.1). M14 has no Lean proof anywhere: OpenAI formalized only finiteness of the Ising variational value.
+Both main theorems were proved in LML on 22 December 2026: the Parisi formula for the Ising perceptron (M14) and the replica-symmetric formula for the SK model up to the AT line (M12, Route A). The O(1/N) rate of M12 followed on 23 December. The priority now is to finish M12 with the overlap CLT, then to work through the extensions of M14 in the order of the to-do list. From “What LML already has” on, this document is the original plan, kept as the design record.
 
-- **M14 (size XL).** Follow OpenAI’s *The free energy of the Ising random perceptron* (24 Sep 2026, about 45 pages). Its formula is built from the same finite Gaussian recursion LML already has as `parisiRecursion`. Its proof reuses LML’s cascades, Ghirlanda–Guerra and ultrametricity machinery, the perceptron cavity in M, and the §3.8 universality argument. The new work is the upper bound by contact points and synchronization (OpenAI §5), the restored-pattern covariances (§6) and the cavity lower bound (§7).
-- **M12 (size M–L), in two routes.** Route A reproves Kusuoka–Nakajima natively on LML’s SK model, using RSAT as the guide. A continuity step then adds the boundary α = 1, which gives Lopatto’s full statement. Most ingredients are already in LML: Latała, Guerra’s RS bound, the cavity bootstrap, the coupled free energy of §1.9 and Gronwall. Route B is Lopatto’s own proof through the Parisi measure; nobody has formalized it. It is deferred and bundled with full RSB (Phase 3b), because both need the same Parisi-measure optimality theory.
-- **Shared first step (size M).** Both targets need the finite Parisi recursion with weights in \[0, 1\] (including 0), its first variations in the path, and explicit Gaussian heat-semigroup identities. Build this once, before either main proof.
-- **Hypothesis removals (each size S–M).** Seven Lean hypotheses are stronger than the mathematics needs (table below). The most valuable: the existence of Talagrand’s coupled limit ψ(λ) in Theorem 1.9.6, assumed in LML today, should follow from LML’s own Guerra–Toninelli superadditivity.
+- **M14 (size XL): theorem proved.** The proof follows OpenAI’s *The free energy of the Ising random perceptron* (24 Sep 2026), with a simpler lower bound. The Lean theorem covers more than the paper’s Theorem 2.3: every measurable f of linear growth, not only bounded ones. Theorems 8.3 (integrable f) and 8.5 (random-sign patterns) are in too.
+- **M12 (size M–L): the limit is proved by Route A.** It holds for all real β and h with α ≤ 1, so Lopatto’s hypothesis h > 0 is gone. The proof follows Kusuoka–Nakajima with a shorter, explicit coercivity argument. Their O(1/N) rate is proved on compact sets with h ≠ 0 and α < 1. Still open: the overlap CLT. Route B, Lopatto’s own proof through the Parisi measure, stays deferred to full RSB (Phase 3b).
+- **Shared first step (size M): done 17 December.** The finite Parisi recursion with weights in \[0, 1\], its first variations in the path, and the Gaussian heat-semigroup identities. Route B can reuse them.
+- **Hypothesis removals.** Five of the seven in the table below are done, including the two that matter most: Talagrand’s coupled limit ψ(λ) now exists by proof, and the AT-line theorem has no condition on h. Open: the field h in the Parisi formula (for Route B) and Wiener measure in OpenAI’s spherical theorem.
 
-## Progress, 19 December
+## To-do list
 
-M14 started on 17 December and its first three stages are done (LML commit fed0665f). The new blueprint chapter 30, *The Variational Formula of the Ising Perceptron*, has 80 statements, all formalized (commit d4416677, 19 Dec); the Lean files are in `SpinGlasses/Perceptron/ParisiFormula/` (22 files, about 10,500 lines). The limit theorem itself is not stated yet. M12 has not started, but its ledger item (Talagrand Thm 1.9.6) is closed.
+Finish M12 first. The extensions of M14 follow, ordered by how much they give LML for the effort. Sizes are estimates.
+
+### 1. Finish M12
+
+- [x] **12.5, the O(1/N) rate.** Done 23 December.
+- [ ] **12.7, the overlap CLT (M).** For h > 0 and α < 1, show that √N (R₁₂ − q) converges to a Gaussian (Kusuoka–Nakajima, Theorem 1.2). LML already has the limiting variance, which agrees numerically with theirs, and the exponential tail. The files in `OverlapCLT/` assume 4β² < 1, so their moment recursion has to be extended to the whole region. RSAT has a Lean proof to use as a guide.
+- [ ] **Review and axiom check, M12 and M14 (S).** A second reader compares the main statements with their sources. Run `#print axioms` on the theorems listed under “What is now proved” and keep the log, because CI does not check axioms. Confirm a full build. Do this before announcing either result.
+
+Not needed to call M12 finished: the rate at h = 0, the second moment inside the smart path, and Route B, which waits for Phase 3b.
+
+### 2. Extensions of M14, in order
+
+The number in brackets is the item under “Results to aim for after M14”.
+
+- [ ] **1. Capacity upper bound, general statement \[1\] (S).** The best return: it follows from three existing lemmas, and we found no earlier statement of it.
+- [ ] **2. Literature check (S).** Compare AT(α) with the physics condition term by term, and search for recent work on minimizers of the formula. It decides whether steps 4 and 5 are new.
+- [ ] **3. Entropy equality \[4\] (S).** A short proof that completes OpenAI’s Proposition 7.2.
+- [ ] **4. AT(α) > 1 rules out a constant minimizer \[2\] (M).** Adds second variations of the recursions, which the Parisi-measure work of Phase 3b can reuse.
+- [ ] **5. Limiting overlaps minimize the formula \[3\] (M).** Turns the free-energy formula into a statement about typical configurations.
+- [ ] **6. Certified numbers \[1\] (M).** The capacity bound 0.8331, and one case where replica symmetry fails. This starts the interval-arithmetic library that other parts of the roadmap need.
+- [ ] **7. Random activations \[7\] (M).** Known on paper, but the first step towards learning with labels.
+- [ ] **8. Large deviations of the pattern fields \[6\] (M–L).** Known on paper. Reuses Gärtner–Ellis and adds differentiability of the limit in f.
+- [ ] **9. AT(α) ≤ 1 gives replica symmetry \[2\] (L).** The most valuable theorem on the list, but uncertain. Start it once steps 4 and 5 are done.
+- [ ] **10. Hard constraints \[5\] (L).** The matching lower bound for the capacity. Known on paper for sets containing a half-line.
+- [ ] **11. Learning with labels \[8\] (L–XL).** After step 7.
+- [ ] **12. Overlap gaps \[9\] (XL).** Exploratory.
+
+## Progress, 23 December
+
+At LML commit `0f2bd0c4`, all 130 statements of the perceptron chapter and all 21 of the new AT-line chapter are formalized. We read the main statements in Lean and found no `sorry`, `axiom` or `native_decide` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them.
+
+### What is now proved
+
+| Theorem | Lean name | Hypotheses |
+| --- | --- | --- |
+| Perceptron formula (OpenAI Thm 2.3): mean free energy → 𝒫\_f(α); also in mean square and in probability | `tendsto_integral_perceptronFreeEnergy` and two companions | f measurable with linear growth, α ≥ 0, M\_N/N → α |
+| Integrable f (Thm 8.3) | `tendsto_integral_perceptronFreeEnergy_of_integrable` | f(G) and e^f(G) integrable |
+| General patterns (Thm 8.5) | `tendsto_integral_perceptronFreeEnergy_of_moments` | Entries with mean 0, variance 1, finite third moment; f bounded and continuous almost everywhere |
+| Thm 8.5 needs its continuity condition (Remark 8.6) | `not_tendsto_integral_perceptronFreeEnergy_rademacher_indicator_rat` | Counterexample: f the indicator of the rationals, random signs |
+| Small α: the infimum is attained at a constant path | `exists_unique_rs_fixed_point_and_perceptronParisiValue_eq` | Three bounded derivatives, α ≤ 1/K |
+| SK free energy is replica symmetric for α(β, h) ≤ 1 | `tendsto_sk_free_energy_of_almeidaThouless_le_one` | β and h real; q any solution of the fixed-point equation |
+| P(\|R₁₂ − q\| ≥ ε) ≤ Ce^(−cN), uniformly on the path | `exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one` | h > 0, α < 1 |
+| N·ν((R₁₂ − q)²) converges to an explicit constant; the replicon formula, KN (1.12) | `tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one` | h > 0, α < 1 |
+| \|F\_N − RS\| ≤ C/N, uniformly on compact sets (Kusuoka–Nakajima (1.11), for both signs of h) | `exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact` | h ≠ 0 and α < 1 on the compact set |
+
+### Status by stage
+
+| Stage | Status, 23 Dec | Main files |
+| --- | --- | --- |
+| 14.0–14.4 Statement to upper bound | Done (17–20 Dec), but the second-reader review of the statement is not recorded | `VariationalFormula.lean`, `ContactPointUpperBound.lean` |
+| 14.5 Restored covariances | Done (22 Dec): Prop. 6.2 | `RestoredCovariance.lean` |
+| 14.6 Lower bound | Done (22 Dec): Prop. 7.3 | `SpinIncrement.lean`, `SpinIncrementLimit.lean`, `LowerBound.lean` |
+| 14.7 General activations | Done (22 Dec): Thms 2.3, 8.3 and 8.5, Remark 8.6. Not done: Remark 8.4 (f(s) = s⁴ has infinite pressure) | `FreeEnergyLimit.lean`, `IntegrableActivation.lean`, `PatternLawUniversality.lean` |
+| 14.8 Cross-checks | Done (22 Dec) | `ReplicaSymmetricFormula.lean` in `Perceptron/ParisiFormula/` |
+| 12.1–12.4, 12.6 | Done (22–23 Dec) | `ATLine/`: `TwoReplicaBound.lean`, `Coercivity.lean`, `OverlapLocalization.lean`, `BoundaryApproximation.lean`, `ReplicaSymmetricFormula.lean` |
+| 12.5 Cavity bootstrap | Done for the SK model itself (23 Dec): limits of the second moments, a uniform C/N bound, and the O(1/N) rate of the free energy. The second moment inside the smart path is open and not needed | `OverlapSecondMomentLimit.lean`, `OverlapConcentration.lean`, `OverlapSecondMomentBound.lean`, `FreeEnergyRate.lean` |
+| 12.7 Overlap CLT | Next. The variance is known | — |
+| 12.0 RSAT audit; Route B | Not started. The audit is no longer needed for the proof | — |
+
+### Where the proofs differ from the papers
+
+- **Perceptron lower bound.** Spins are added one at a time; the paper adds L at once and then lets L → ∞. Lean proves only the half of Proposition 7.2 that the lower bound uses, S(p) ≤ lim. The final theorem loses nothing: the upper bound (Prop. 5.1) is proved separately, and the two bounds together give the exact limit.
+- **AT-line coercivity.** Hoeffding’s inequality gives a bound that is quadratic in the multiplier λ. The constant is explicit, and no compactness argument is needed.
+- **AT-line boundary.** β and h move together with β√q held fixed. Lopatto’s Proposition 1.2, which describes the line as a curve, is not needed and is not formalized.
+- **AT-line rate.** Kusuoka and Nakajima integrate the error over the smart path, which needs cavity equations for random site fields. Lean moves the parameters (β, h) of the SK model instead, so the existing equations for a constant field are enough.
+
+The team’s detailed progress table, reviews and design notes follow later in this file.
+
+## Results to aim for after M14
+
+The first target is an upper bound on the storage capacity at the Krauth–Mézard value. It follows from theorems already in LML and needs no numerical condition. The most original target is a criterion for replica symmetry beyond small α.
+
+“Not found” below means that a literature and web search on 22 December 2026 did not turn it up. It is not a proof of novelty. Items 1–3 were worked out by hand and need a second reader. All numbers are floating-point, not certified.
+
+| # | Result | Size | Known on paper? | In Lean? |
+| --- | --- | --- | --- | --- |
+| 1 | Capacity upper bound, no numerical condition | S, plus M to certify the number | Value known under conditions; this route not found | No; all inputs are in LML |
+| 2 | Criterion for replica symmetry beyond small α | M–L | Not found for the Ising perceptron | No |
+| 3 | Limiting overlaps minimize the formula | M | Weaker analogue known for vector spin glasses | No |
+| 4 | Entropy equality | S | Yes | Half, in LML |
+| 5 | Hard constraints: entropy and capacity | L | Yes, for sets containing a half-line | No |
+| 6 | Large deviations of the pattern fields | M–L | Yes | No; Gärtner–Ellis is in LML |
+| 7 | Random activations | M | Yes | No |
+| 8 | Non-convex learning with labels | L–XL | Partly | Only without labels, spherical weights |
+| 9 | Overlap gaps from two-replica bounds | XL | Not found by this route | No; the SK two-replica bound is in LML |
+
+### What the two routes in LML give
+
+Throughout, α is the number of patterns per spin, the limit of M/N. It is not the α(β, h) of the AT-line chapter.
+
+|  | Talagrand (Thm 2.4.2) | OpenAI (Thm 2.3) |
+| --- | --- | --- |
+| Range of α | α ≤ 1/K, with K depending on the bounds for f | every α ≥ 0 |
+| Activation f | f and three derivatives bounded | measurable, linear growth |
+| The limit | explicit, in two numbers q and r | a minimum over all overlap paths |
+| Rate for the mean | yes | no |
+
+For small α, LML proves that the two limits agree and that the constant path q attains the minimum. For larger α, it proves only that the replica-symmetric value is an upper bound. The formula alone does not say which path attains the minimum. Items 2 and 3 are about that question.
+
+### What would be worth publishing
+
+- **Main paper: items 2 and 3 together.** A checkable condition on f and α for replica symmetry, and a proof that the overlap concentrates when it holds. This would tell people when the two-number formula can be trusted.
+- **Smaller paper, lower risk: item 1 with one certified failure of replica symmetry.** Both follow from trial paths.
+- **Groundwork, of little interest alone:** a minimizer exists and satisfies first-order equations.
+
+For most cases physics already predicts the answer, so the value is in the proofs. Before starting, search for recent work on minimizers of the perceptron formula. We have not done that search.
+
+### 1. Capacity upper bound
+
+**Statement.** Let C be a measurable set, and let f be 0 on C and −β off it. If the replica-symmetric value RS\_f(α, r) is negative for some r ≥ 0, then with probability tending to 1 no configuration satisfies all M patterns, where M/N → α.
+
+**Why it follows.**
+
+1. If some configuration satisfies every pattern, the pressure is at least −log 2, because one configuration has weight 2^(−N).
+2. The pressure converges in probability to 𝒫\_f(α) (`tendsto_measureReal_perceptronFreeEnergy_sub`).
+3. 𝒫\_f(α) ≤ RS\_f(α, r) − log 2 for every α and r (`perceptronParisiValue_le_perceptronRSFunctional_sub_log_two`).
+
+```lean
+-- Sketch, not compiled.
+theorem tendsto_measureReal_exists_forall_patternField_mem {C : Set ℝ} (hC : MeasurableSet C)
+    {α β r s : ℝ} {M : ℕ → ℕ} (hα : 0 ≤ α) (hr : 0 ≤ r)
+    (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
+    (hneg : perceptronRSFunctional (Cᶜ.indicator fun _ => -β) α r s < 0)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    Tendsto (fun N : ℕ => patternLaw[M N, N].real
+      {x | ∃ σ : Fin N → ℤˣ, ∀ a, patternField[N, σ, x a] ∈ C}) atTop (𝓝 0)
+```
+
+**Numerical check.** We minimized the β → ∞ bound over r in floating point. The first moment method gives 1 at margin 0.
+
+| Margin κ, for C = \[κ, ∞) | This bound | Best published interval for α⋆(κ) |
+| --- | --- | --- |
+| 0 | 0.8330786 | \[0.833078599, 0.833078600\] (Huang, from Ding–Sun) |
+| 0.05 | 0.7810743 | \[0.781073068, 0.781074776\] (Zenodo 23329766) |
+| −0.45 | 1.5576524 | \[1.557652103, 1.557654133\] (Zenodo 23329766) |
+
+For the constraint |x| ≥ K, better trial paths lower the bound:
+
+| K | First moment | Best constant path | Best one-jump path |
+| --- | --- | --- | --- |
+| 1.5 | 0.3444 | 0.3399 | 0.3373 |
+| 2 | 0.2243 | 0.2134 | 0.2075 |
+
+A one-jump path beats every constant path here, so replica symmetry should fail just below these capacities. For the half-space at margin 0, our search over one-jump paths found nothing better than the constant path.
+
+- **Known?** The value is known, but conditionally. [Huang (2024)](https://arxiv.org/abs/2404.18902) proves the bound if an explicit two-variable function is maximized at (1, 0). [Shmalo (July 2026)](https://arxiv.org/abs/2607.11010) reports a computer-assisted check of that condition; it is not peer reviewed. A [follow-up record](https://zenodo.org/records/24181576) certifies Huang’s conditions at five nonzero margins. The route above has no such condition.
+- **Closest result.** Fu–Sohn, Theorem 1.8, gives the capacity as an infimum over paths, so any constant path yields this bound. They state that they do not evaluate it. The best earlier unconditional bound we know is [0.847](https://arxiv.org/abs/2401.15092). The matching lower bound is [Ding–Sun](https://arxiv.org/abs/1809.07742), under a condition of the same kind.
+- **What would be new.** A proof with no global numerical condition, at every margin and for every measurable C. With OpenAI’s Theorem 8.5, it also covers random-sign patterns when the boundary of C has measure 0.
+- **Lean.** None found. Certifying 0.8331 needs verified bounds on two Gaussian integrals at one rational r, which is a good first use of interval arithmetic.
+
+### 2. Replica symmetry beyond small α
+
+**Question.** For which f and α is the infimum attained at a constant path? This is the perceptron analogue of M12.
+
+**Candidate criterion.** Let (q, r) solve the replica-symmetric equations, and let F be f after smoothing by the unshared part of the field, F(x) = log E exp f(x + √(1 − q) ξ). Define
+
+AT(α) = α · E\[F″(√q z)²\] · E\[(1 − tanh²(z√r))²\].
+
+- **AT(α) > 1: the constant path q is not a minimizer (M, the first target).** Split the constant path into two nearby values and expand to second order. LML has the first variations of both recursions.
+- **AT(α) ≤ 1: is the constant path the minimizer (L, open)?** This half would give replica symmetry. The local test may not be enough for every f, because a distant path could still win.
+
+**Numerical test (23 December, floating point).** We used f(x) = log cosh(βx + b), which corresponds to a hidden layer of ±1 spins with a field, and compared the constant path with the best one-jump path found.
+
+| β, b | AT(α) = 1 at | Below that α | Above that α: gain of a one-jump path |
+| --- | --- | --- | --- |
+| 1.5, 0.5 | α ≈ 0.86 | no gain at 0.5; within numerical error at 0.8 | 2·10⁻⁴ at α = 1.5; 6·10⁻³ at α = 4 |
+| 1.5, 1 | α ≈ 2.08 | no gain at 1 | 6·10⁻⁴ at α = 4; 6·10⁻³ at α = 8 |
+| 1, 0.5 | α ≈ 5.78 | no gain at 4 | 9·10⁻⁴ at α = 12 |
+
+With hard constraints, AT is 0.54 for the half-space at α = 0.833, so the criterion predicts replica symmetry there. It is 1.8 for |x| ≥ 1.5 at α = 0.33 and 2.9 for |x| ≥ 2 at α = 0.2, which agrees with the failure seen in item 1.
+
+**A route that does not work.** An earlier version of this plan fixed the field at the constant r and asked whether q minimizes α V\_f + (r/2)∫q. It does not: moving part of the path away from q lowers this quantity, and it did so in every case we tested. The field has to respond to the path. The earlier hope that convexity of f settles the question also fails, because the entropy term is not convex in the Parisi measure in any way we know.
+
+**Possible routes to the open half.**
+
+- Adapt M12 Route A: a two-replica bound for the perceptron, then coercivity and Gronwall. LML has every step for SK.
+- For the half-space, success up to capacity would give the lower half of Krauth–Mézard, together with item 5. We have no strategy specific to that case.
+
+Notes:
+
+- **Known?** Replica symmetry is proved only for small α: Talagrand’s Theorem 2.4.2, and [Bolthausen–Nakajima–Sun–Xu](https://arxiv.org/abs/2111.02855) for a wider class of activations. In physics, an AT condition for the Ising perceptron is standard; [this paper](https://arxiv.org/abs/0910.2281) states one. We derived AT(α) by hand and have not compared it with theirs term by term.
+- **Closest results.** For SK, Lopatto and Kusuoka–Nakajima (M12). For several species, [an AT surface](https://arxiv.org/abs/2509.18066) when the variance profile is positive semidefinite, which the bipartite profile is not. For minimizing non-convex losses, [a replica-symmetric formula under a replicon condition](https://arxiv.org/abs/2502.20003). For the equations themselves, [Nakajima](https://arxiv.org/abs/2512.23195) proves uniqueness of the solution for κ ≥ 0.
+- **Lean.** LML has the small-α case (`exists_unique_rs_fixed_point_and_perceptronParisiValue_eq`) and the SK analogue. Nakajima’s uniqueness theorem has a Lean proof in njimaMath/research\_public. Nothing found for larger α, or for an AT condition for the perceptron.
+
+### 3. Limiting overlaps minimize the formula
+
+**Statement.** Outside a sparse set of system sizes, every limiting overlap path of the perturbed model attains the infimum in 𝒫\_f(α). If the minimizer is unique, this identifies the limiting overlap law.
+
+**Idea.** Each cavity step gains at least 𝒫\_f(α) in the limit, while the average gain is exactly 𝒫\_f(α). So almost every step is tight. With item 2, a unique constant minimizer gives concentration of the overlap.
+
+- **Known?** Not found for the perceptron. Fu–Sohn say that they do not identify optimizers.
+- **Closest result.** [Chen–Mourrat](https://arxiv.org/abs/2311.08980): for vector spin glasses, limiting overlap laws are critical points of the functional, up to a small perturbation. Here they would be minimizers. When the interaction is convex, [the Parisi measure is unique](https://arxiv.org/abs/2504.15818).
+- **Lean.** None found. LML has the inputs (`exists_tendsto_isingEntropy_le_of_fresh_spin`, the limit theorem), and for generic mixed p-spin models it has convergence of the overlap law (Panchenko §3.7).
+
+### 4. Entropy equality
+
+**Statement.** S(p) equals the limit of the spin increments. Only S(p) ≤ lim is proved now. The missing half is the easy one: S(p) is a supremum over step fields, and the approximating fields are step fields.
+
+- **Known?** Yes: OpenAI, Proposition 7.2.
+- **Closest results.** OpenAI presents it as the analogue of relations in Chen–Mourrat (2025, Propositions 7.2–7.3) and [Chen–Issa–Mourrat](https://arxiv.org/abs/2606.16636) (Theorem 6.1) for Gaussian spin glasses.
+- **Lean.** The hard half is in LML (`isingEntropy_le_of_tendsto_isingFieldFunctional`). The equality would be the first complete version we know of.
+
+### 5. Hard constraints
+
+**Statement.** The number of configurations satisfying every constraint grows at the rate given by the formula with f = −∞ off C, and the capacity is the point where that rate reaches zero. Item 1 is the upper half of the capacity statement.
+
+- **Known?** Yes, for closed sets containing a half-line: Fu–Sohn, Theorems 1.7–1.8 (unrefereed, partly AI-generated). For |x| ≤ K, [Abbe–Li–Sly](https://arxiv.org/abs/2102.13069) prove a lognormal limit for the number of solutions.
+- **Closest open case.** Sets with no half-line, such as the square wave, which Fu–Sohn exclude. Item 1 already gives an upper bound there.
+- **Lean.** None found.
+
+### 6. Large deviations of the pattern fields
+
+**Statement.** For fixed patterns, the empirical distribution of the fields g·σ/√N satisfies a large-deviation principle, with rate function the Legendre transform of the pressure in f.
+
+- **Known?** Yes: Fu–Sohn, Theorem 1.5. They note that at M = N it proves a conjecture of [Bolthausen–Kistler](https://arxiv.org/abs/1011.5686) for Gaussian patterns.
+- **Lean.** None found for this model. LML has the Gärtner–Ellis theorem and the pressure for every measurable f of linear growth. The missing step is that the limit is differentiable in f.
+
+### 7. Random activations
+
+**Statement.** Each pattern has its own i.i.d. potential u\_θ, and V\_f is replaced by its average over θ.
+
+- **Known?** Yes: Fu–Sohn, Theorem 1.1, for potentials with a common Lipschitz constant and an integrable value at 0.
+- **What could be new.** Measurable potentials of linear growth, as in M14, with no Lipschitz condition.
+- **Lean.** None found. It is also the first step towards item 8.
+
+### 8. Non-convex learning with labels
+
+**Statement.** A Parisi formula for the minimum of a non-convex loss when labels come from a teacher.
+
+- **Known?** Partly. [Montanari–Zhou](https://arxiv.org/abs/2606.28573) state it as a conjecture and prove what AMP achieves. Fu–Sohn, Theorem 1.6, claims the case of one learned direction with spherical weights. [Vilucchio et al.](https://arxiv.org/abs/2502.20003) prove the replica-symmetric case and leave symmetry breaking open.
+- **What could be new.** Ising weights with a teacher. We did not search this case thoroughly.
+- **Lean.** OpenAI’s spherical perceptron theorem, without labels, assumes the law of Brownian motion as a hypothesis. Nothing found with labels.
+
+### 9. Overlap gaps from two-replica bounds
+
+**Question.** Can a two-replica version of the upper bound, with well-chosen trial paths, rule out pairs of solutions at intermediate distances at lower densities than moment methods do?
+
+- **Known?** Not found by this route.
+- **Closest results.** Overlap gaps by moment methods: [Gamarnik–Kızıldağ–Perkins–Xu](https://arxiv.org/abs/2203.15667) for the symmetric perceptron, and [Li–Schramm–Zhou](https://arxiv.org/abs/2408.00796) as κ → −∞. [A March 2026 paper](https://arxiv.org/abs/2604.00328) shows, without overlap gaps, that stable algorithms cannot reliably find isolated solutions.
+- **Lean.** LML has the two-replica Guerra bound for SK (`integral_log_sum_exp_pair_le`). No overlap-gap result found in Lean.
+
+**Other Lean projects checked.** [or4nge19/SpinGlass](https://github.com/or4nge19/SpinGlass) (commit `dc1d382`, 12 September 2026) formalizes parts of Talagrand’s two volumes, but its README lists Gardner’s problem as open and no Lean file mentions the perceptron. OpenAI’s Lean code covers the spherical formula and finiteness of the Ising variational value.
+
+## Detailed progress by stage
+
+Work on M14 started on 17 December, in blueprint chapter 30, *The Variational Formula of the Ising Perceptron*. The Lean files are in `SpinGlasses/Perceptron/ParisiFormula/`; those of M12 are in `SpinGlasses/ATLine/`.
 
 | Stage | Status | Main declarations or files |
 | --- | --- | --- |
@@ -66,7 +311,7 @@ LML should not start its own Itô-calculus roadmap. A usable stack now exists ou
 - **What exists.** Degenne, Ledvinka, Marion and Pfaffelhuber constructed Brownian motion in Lean in late 2025 (the `BrownianMotion` package, [arXiv:2511.20118](https://arxiv.org/abs/2511.20118)). [arXiv:2606.15089](https://arxiv.org/abs/2606.15089) builds the Itô integral on top of it as a continuous L² martingale and proves Itô’s formula for C³ functions with bounded derivatives. The `formal-mathfin` library adds Girsanov (bounded drifts only), L² solutions of Lipschitz SDEs and a two-dimensional Itô formula, with no `sorry` in the library itself.
 - **What M12 and M14 need instead.** Their sources already work in finite steps. OpenAI’s perceptron formula and Kusuoka–Nakajima’s proof use finite recursions and Gaussian integration by parts. Lopatto’s SDE for the RS measure has an explicit Gaussian law, which he also writes through the heat semigroup (his Prop. 5.4).
 - **Where stochastic calculus would really be needed.** Two places on the roadmap: (1) the Auffinger–Chen stochastic-control representation of the Parisi PDE, if Phase 3b treats general Parisi measures directly; (2) continuous-time Langevin dynamics and diffusion models in Phases 7 and 8. Both need a Girsanov theorem for unbounded drifts and a verification theorem for control problems, which no Lean library has.
-- **Decision.** Phase 3b should first try finite-step results plus Guerra’s Lipschitz estimate in ζ, extended to all measures by density. Use the control representation only if that fails. Phases 7–8 should add `BrownianMotion` as a Lake dependency when their first continuous-time theorem is scheduled, after checking that it builds on LML’s toolchain (v4.36.0-rc2).
+- **Decision.** Phase 3b should first try finite-step results plus Guerra’s Lipschitz estimate in ζ, extended to all measures by density. Use the control representation only if that fails. Phases 7–8 should add `BrownianMotion` as a Lake dependency when their first continuous-time theorem is scheduled, after checking that it builds on LML’s toolchain (v4.38.0-rc2).
 
 **Is the Gaussian rewriting a research contribution?** Mostly no. Rewriting one SDE step as a Gaussian integral is how Talagrand, Panchenko and OpenAI already argue. Two by-products could be worth a short note, after a literature check:
 
@@ -91,7 +336,7 @@ Here q ranges over nondecreasing overlap paths (0, 1) → \[0, 1\], and h over n
 
 - It is the only complete, self-contained proof available here. Fu and Sohn’s 70-page preprint (hexagonmath.org/2610.00154) describes itself as primarily AI-generated and only partly checked by a human; it is now in the literature folder and is compared with OpenAI’s proof below. Chen and Mourrat (arXiv:2611.20870) prove the limit only for Gaussian-mixture activations.
 - Its formula is stated with finite step paths and the same recursion as LML’s `parisiRecursion`. The Lean statement can therefore be written now, against definitions LML already has.
-- OpenAI’s Lean work covers only finiteness of the Ising variational value (`IsingFiniteness.lean`; its scope note says it “does not assert convergence of the finite-system pressure”). An LML proof would be the first machine-checked one.
+- OpenAI’s Lean work covers only finiteness of the Ising variational value (`IsingFiniteness.lean`; its scope note says it “does not assert convergence of the finite-system pressure”). LML now proves the limit itself. In our searches we found no other machine-checked proof.
 
 **Proof structure (OpenAI §1.3).** The paper first proves the theorem for smooth compactly supported f, then removes smoothness.
 
@@ -102,7 +347,7 @@ Here q ranges over nondecreasing overlap paths (0, 1) → \[0, 1\], and h over n
 5. **Lower bound (§7, Prop. 7.2–7.3).** Add a fixed number of Ising coordinates (Lemma 7.1, cavity comparison) and show the cavity field attains the entropy dual. Averaging over perturbation parameters and telescoping give the matching lower bound, as in Aizenman–Sims–Starr.
 6. **General activations (§8).** Approximation from smooth f to bounded Borel f, integrable unbounded f, and random-sign patterns.
 
-**Where LML stands on each step.** Steps 2 and 6 are mostly in LML: Panchenko ch. 1–2 and §3.8. Step 1 extends existing code. Steps 3–5 are new and carry most of the effort. Of these, step 3 is the riskiest, because it needs synchronization and the joint spin–label identities, which LML had not formalized before 17 December. Both now exist, for two overlaps and for finite state spaces.
+**Where LML stands on each step.** All six are formalized as of 22 December. Steps 3–5 carried most of the effort, as expected. The two ingredients judged riskiest beforehand, synchronization and the joint spin–label identities, were in place by 20 December.
 
 ## M14 roadmap
 
@@ -186,7 +431,7 @@ Route A delivers Lopatto’s statement. Route B, Lopatto’s own proof, waits fo
 | 12.6 Boundary | — (new, three lines on paper) | 12.1, 12.5 | 1-Lipschitz dependence of φ\_N on h; continuity of φ\_RS | S | **Done (22 Dec):** Lopatto’s Theorem 1.1 for α ≤ 1, for all real h |
 | 12.7 Optional extras | KN (1.12), Thm 1.2 | `OverlapCLT/`, `FreeEnergyCLT/` | Replicon formula and overlap CLT in the strict region | M | KN Thm 1.2 |
 
-RSAT should be used as a line-by-line guide, not vendored. Its model lives on a countable Gaussian product space, configurations are `Fin N → Bool`, and it builds on Lean v4.32.1 against LML’s v4.36.0-rc2. A native proof also lets 12.5 reuse LML’s Talagrand chapter 1 instead of duplicating it.
+RSAT should be used as a line-by-line guide, not vendored. Its model lives on a countable Gaussian product space, configurations are `Fin N → Bool`, and it builds on Lean v4.32.1 against LML’s v4.38.0-rc2. A native proof also lets 12.5 reuse LML’s Talagrand chapter 1 instead of duplicating it.
 
 **Route B: Lopatto’s Parisi-measure proof (deferred to Phase 3b)**
 
@@ -702,12 +947,12 @@ The cascade files were not compared line by line with Panchenko's book.
 
 ## Sequencing, shared work and risks
 
-Start with the shared recursion layer (14.2) and M12 Route A at the same time. Route A has a Lean precedent and mostly reuses Talagrand chapter 1, so it should finish first. M14’s upper bound (14.4) is the critical path of the whole plan.
+**Status, 23 December.** Both main theorems and the O(1/N) rate (12.5) are proved. The order of the remaining work is in the to-do list near the top: the overlap CLT (12.7) first, then the extensions of M14. Route B waits for Phase 3b.
 
-Stage graph (arrows mean "feeds"; the two deliverables are 14.7-14.8 and 12.6; Route B is deferred to Phase 3b):
+Stage graph (arrows mean "feeds"; the two deliverables, 14.7-14.8 and 12.6, are proved; still open are 12.7 and Route B, which is deferred to Phase 3b):
 
 ```text
-M14:      14.0-14.1 Statement, ultrametric -> 14.3 Cascades, marks -> [Gate: pick route]
+M14:      14.0-14.1 Statement, ultrametric -> 14.3 Cascades, marks -> [Gate: OpenAI route]
           -> 14.4 Upper bound (hardest) -> 14.5-14.6 Covariances, lower bound
           -> 14.7-14.8 Theorem 2.3, every f
 Shared:   14.2 Finite recursions (weights in [0, 1], variations, heat identities, concavity)
@@ -715,7 +960,8 @@ Shared:   14.2 Finite recursions (weights in [0, 1], variations, heat identities
 M12 B:    12.B1 Field h in the formula -> 12.B2 Finite-step optimality
           -> 12.B3 Explicit RS estimates -> 12.B4 delta_q is the minimizer
 M12 A:    12.0-12.1 Statement, RS facts -> 12.2 Two-replica Guerra bound -> 12.3 Flatness of 1RSB
-          -> 12.4 Gronwall, tail bound -> 12.5 Cavity bootstrap -> 12.6 Lopatto Thm 1.1, alpha <= 1
+          -> 12.4 Gronwall, tail bound -> 12.6 Lopatto Thm 1.1, alpha <= 1
+          12.4 -> 12.5 O(1/N) rate -> 12.7 Overlap CLT (next)
 Link:     12.B3 and 12.3 share the same Gaussian estimates
 ```
 
@@ -723,21 +969,22 @@ The dashed link marks the one place where the two M12 routes overlap: Kusuoka–
 
 **Shared infrastructure, built once.**
 
-- Finite Parisi recursion with weights in \[0, 1\], including the expectation step at weight 0. LML’s `parisiRecursion` assumes positive weights in its lemmas. Used by OpenAI §3 and Lopatto §3.
-- First variations of the recursion in the path, via the heat identities ∂\_s W = ½(W’’ + d(W’)²). Used by OpenAI Lemma 3.1 and Route B’s optimality step.
-- Gaussian reweighting identities that replace SDEs: the law of X\_t after time q is Gaussian reweighted by cosh(X\_t)/cosh(X\_q). Used by Lopatto §5 and OpenAI’s tilted kernels (3.1).
-- Concavity along paths of a finite recursion (Chen–Issa–Mourrat; OpenAI Thm 3.5). The same kind of statement underlies Auffinger–Chen convexity in Route B.
-- Free-energy concentration for a non-Gaussian Hamiltonian that is Lipschitz in Gaussian disorder. This feeds `PerturbationFamily` for the perceptron (14.1) and the tail bound of 12.4.
+- **Done (17 Dec).** Finite Parisi recursion with weights in \[0, 1\], including the expectation step at weight 0: `parisiRecursion` itself was generalized (`WeightedGaussianRecursion.lean`). Used by OpenAI §3; available to Lopatto §3.
+- **Done (17 Dec).** First variations of the recursion in the path (`StepPathFirstVariation.lean`, `RecursionFirstVariation.lean`, `RecursionTerminalVariation.lean`). Used by OpenAI Lemma 3.1; available to Route B’s optimality step.
+- **Partly done.** Tilted Gaussian chains and their means (`RecursionTiltedMean.lean`, Panchenko’s tilted kernels in `DensityWeight.lean`) are in. The cosh-reweighted law of X\_t that replaces Lopatto’s SDE in §5 is not; it is needed only by Route B.
+- **Done (17 Dec).** Concavity along paths of a finite recursion (OpenAI Thm 3.5), proved by supermodularity and a general translation-submodularity lemma, with no second derivatives. A candidate tool for the Auffinger–Chen convexity in Route B.
+- **Done, differently.** Free-energy concentration came from a general Efron–Stein lemma (`variance_pi_le_sum_sq_of_abs_sub_le`): Var ≤ Σcᵢ² for leave-one-out comparisons, with no Lipschitz bound on the activation. It serves 14.1 and Lemma 5.2, and can serve the tail bound of 12.4.
 
 **Risks and fallbacks.**
 
 | Risk | Where | Fallback |
 | --- | --- | --- |
-| OpenAI’s upper bound needs Lemma 5.5 for countably many labels (synchronization: done 17 Dec) | 14.4 | Truncate to finitely many labels with a uniform error; else switch to Fu–Sohn’s Guerra-type bound |
-| Unrefereed sources contain errors | 14.0, 12.0 | Second-reader review before work; report any refutation, as with the six errata found so far |
-| Normalization mismatches (log 2, N vs N + 1, ⌊αN⌋) | 14.0 | Prove the constant-path reduction to `perceptronRSFunctional` first |
-| Duplicating RSAT instead of reusing LML | 12.2–12.5 | Native proof on LML definitions, RSAT as a guide; record any shortcut taken from RSAT |
+| A mistake in a statement or definition, since both sources are unrefereed and no second-reader sign-off is recorded | 14.0, 12.0 | Review before announcing: 𝒫\_f(α), S\_I and the log 2 shift for M14; the free energy and the condition α ≤ 1 for M12 |
 | Route B’s convexity over all measures is out of reach | 12.B2 | Keep Route B finite-step; Route A already delivers the theorem |
+| Long proofs slow later reuse | all of M14 | Split them when a file is next touched; `exists_forall_spin_increment_le` still has 196 lines |
+| Resolved: the limit passage of §6 and the size of §7 | 14.5, 14.6 | Done 22 Dec; Fu–Sohn’s alternatives were not needed |
+| Resolved: duplicating RSAT | 12.2–12.4 | The proof is native to LML’s SK model and has its own coercivity argument |
+| Resolved: synchronization, Lemma 5.5 for countably many labels, and normalizations (log 2, N vs N + 1, ⌊αN⌋) | 14.0, 14.4 | Done 17–20 Dec |
 
 ## Literature in LML/docs and sources
 
@@ -778,7 +1025,7 @@ Twenty-six files are saved in `LML/docs/literature/`, under `M12_AT_line/` and `
 
 ## Status of the Lean work
 
-Updated 17 December 2026; the rows for 14.4, the file table and "Open: the limit theorem" were brought up to commit 3924accb on 19 December 2026. The code described here is **installed in the library** (in the working tree on top of commit 0f11454f). **The limit theorem (Theorem 2.3) is not proved**, and no conditional form of it is in the library.
+Updated 17 December 2026; the rows for 14.4, the file table and "Open: the limit theorem" were brought up to commit 3924accb on 19 December 2026. The code described here is **installed in the library** (in the working tree on top of commit 0f11454f). **The limit theorem (Theorem 2.3) was proved on 22 December 2026**, without extra conditions (`tendsto_integral_perceptronFreeEnergy`).
 
 | Stage | Status |
 | --- | --- |
