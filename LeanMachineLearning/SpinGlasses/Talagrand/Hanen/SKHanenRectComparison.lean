@@ -117,7 +117,8 @@ theorem sk_hanen_trunc_vs_full (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n :
           P₀.blockProduct (Renormalization.pairWeight (C σ)) *
             P.blockProduct (Renormalization.pairWeight (C σ)))| ≤
         K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨K, hK, hKb⟩ := sk_overlap_prod_sub_truncated_le β₀ hβ₀ (κ := Fin (m + m))
+  obtain ⟨K, hK, hKb⟩ := sk_overlap_prod_sub_truncated_le
+    (isUniformlyReplicaSymmetric_of_sq_le β₀ hβ₀) (κ := Fin (m + m))
     (ι := fun _ => Bool × Bool)
     (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) 1
   refine ⟨K, hK, ?_⟩
@@ -146,7 +147,7 @@ theorem sk_hanen_trunc_vs_full (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n :
     simp only [C, Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false,
       ite_true, dotProduct]
     ring
-  have hb := hKb β h q hfix hβ N n a b hab (skCavityPathMean N n β q h 1)
+  have hb := hKb β h q ⟨hfix, hβ⟩ N n a b hab (skCavityPathMean N n β q h 1)
     (fun Φ => skCavityPathMean_one N n β q h Φ)
     (fun j σ => C σ (u j) (v j))
     (fun j σ => skCavityRectTrunc N n m q pairMap (u j) (v j) (fun r i => σ r i.castSucc))

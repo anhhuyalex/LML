@@ -27,11 +27,10 @@ open scoped BigOperators Real Matrix
 namespace SpinGlasses
 
 /-- **The last-site expansion of the product of global blocks.** -/
-theorem sk_global_step_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_global_step_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} (e : V ⊕ V ≃ Fin n) (p : V) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let νF : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
@@ -47,9 +46,10 @@ theorem sk_global_step_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
               ∏ w ∈ Finset.univ.erase u, ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
                 (σ (e (.inl w.val)) v.castSucc : ℝ) * (σ (e (.inr w.val)) v.castSucc : ℝ) - q))))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_step_expansion β₀ hβ₀ (κ := {u : V // u ≠ p})
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_step_expansion hΘ (κ := {u : V // u ≠ p})
     (ι := fun _ => Unit) (fun _ _ => 1) 2
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
+  have hfix := hΘ.fixedPoint hx
   intro Esk νF
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   let a : {u : V // u ≠ p} → Unit → Fin n := fun u _ => e (.inl u.val)
@@ -63,7 +63,7 @@ theorem sk_global_step_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         (Int.abs_units_cast_le_one _)).trans (by norm_num)
     have h2 : |q| ≤ 1 := by rw [abs_of_nonneg hq.1]; exact hq.2
     linarith [abs_sub (( ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)) q]
-  have hs := hC β h q hfix hb N n a b hab νF (fun _ => rfl)
+  have hs := hC β h q hx N n a b hab νF (fun _ => rfl)
     (fun j σ => (N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
       (σ (e (.inl j.val)) v : ℝ) * (σ (e (.inr j.val)) v : ℝ) - q)
     (fun j σ => (N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
@@ -96,12 +96,11 @@ theorem sk_global_step_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   exact hs
 
 /-- **The leading cavity term of the global factors** (Lemma 1.10.2 for the block products). -/
-theorem sk_global_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_global_feedback_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} (e : V ⊕ V ≃ Fin n) (p : V) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ →
+      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4 ∂gaussianReal 0 1 = qhat) → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
       ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
@@ -125,11 +124,11 @@ theorem sk_global_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   let κ := {u : V // u ≠ p}
   let f : κ ≃ Fin (Fintype.card κ) := Fintype.equivFin κ
   have hxy : e (.inl p) ≠ e (.inr p) := e.injective.ne (by simp)
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_pair_lincomb_expansion_uniform β₀ hβ₀ n (Fintype.card κ) hxy
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n (Fintype.card κ) hxy
     (ι := fun _ => Unit) (fun _ _ => (1 : ℝ))
-  refine ⟨C, hC0, fun β h q qhat hfix hqhat hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q qhat hx hqhat N => ?_⟩
   intro E ν ν₂
-  have ht := hC β h q qhat hfix hqhat hb N (fun j _ => e (.inl (f.symm j).val))
+  have ht := hC β h q qhat hx hqhat N (fun j _ => e (.inl (f.symm j).val))
     (fun j _ => e (.inr (f.symm j).val)) (fun j _ => e.injective.ne (by simp))
   have hcard : Fintype.card κ + 2 = Fintype.card V + 1 := by
     have h0 : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨p⟩

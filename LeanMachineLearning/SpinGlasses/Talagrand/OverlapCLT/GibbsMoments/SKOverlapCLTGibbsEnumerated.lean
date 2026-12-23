@@ -28,13 +28,13 @@ namespace SpinGlasses
 
 /-- Conditional pair/single moments for an arbitrary finite enumeration, with an
 explicit independent-Gaussian reference. All constants precede the physical parameters. -/
-theorem sk_T_enumerated_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_enumerated_gibbs_moments_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type u} [Fintype R] [LinearOrder R] [Nonempty R]
     {K : Type v} [Fintype K] (S : K → Bool) (a b : K → R)
     (hord : ∀ j, S j = true → a j < b j) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -81,9 +81,9 @@ theorem sk_T_enumerated_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   have hpow (F : D → ℝ) : (∏ j, F (d j)) =
       (∏ p, F (.inl p) ^ kP p) * ∏ r, F (.inr r) ^ kS r := by
     rw [hfiber, Fintype.prod_sum_type]
-  obtain ⟨C₁, hC₁0, _, _, hMean⟩ := sk_T_gibbs_moment_first_two_uniform β₀ hβ₀ kP kS ho
-  obtain ⟨C₀, hC₀0, hMSE⟩ := sk_T_gibbs_moment_variance_uniform β₀ hβ₀ kP kS ho
-  refine ⟨C₁ + C₀, by positivity, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C₁, hC₁0, _, _, hMean⟩ := sk_T_gibbs_moment_first_two_uniform hΘ kP kS ho
+  obtain ⟨C₀, hC₀0, hMSE⟩ := sk_T_gibbs_moment_variance_uniform hΘ kP kS ho
+  refine ⟨C₁ + C₀, by positivity, fun β h q hx N => ?_⟩
   intro E bmean T V qh α A2 B2 G P
   let TP := fun (p : R × R) g (ρ : R → Fin (N + 1) → ℤˣ) =>
     (N + 1 : ℝ)⁻¹ * ∑ i, ((ρ p.1 i : ℝ) - bmean g i) *
@@ -126,9 +126,9 @@ theorem sk_T_enumerated_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   have hm : MemLp V₀ 2 P :=
     (sk_T_multiindex_memLp N β h kP kS 2 (μ := P)).const_mul _
   have he : |(∫ g, V₀ g ∂P) - G₀| ≤ C₁ / Real.sqrt ((N : ℝ) + 1) :=
-    (hMean β h q hfix hb N).1
+    (hMean β h q hx N).1
   have hs : (∫ g, (V₀ g - G₀) ^ 2 ∂P) ≤ C₀ / Real.sqrt ((N : ℝ) + 1) :=
-    (hMSE β h q hfix hb N).1
+    (hMSE β h q hx N).1
   rw [← hVeq] at hm
   rw [← hVeq, ← hG] at he hs
   refine ⟨hm, he.trans ?_, hs.trans ?_⟩

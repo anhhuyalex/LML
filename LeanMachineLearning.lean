@@ -1004,6 +1004,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExpInteg
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExpNoise
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogPartitionUniversality
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LowerTailBoundedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.MethodOfMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
@@ -1451,6 +1452,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.Coercivity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoshStepOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.CoupledSpins
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.FreeEnergyRate
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapCentralLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapLocalization
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapMomentBound
@@ -1458,6 +1460,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMome
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.UniformReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
@@ -1795,10 +1798,12 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCa
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderLinear
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderPair
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.OverlapCentralLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairFeedback
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairGaussian
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairRecurrence
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTCovarianceForm
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMixed
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMultiIndex
@@ -1907,6 +1912,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Larg
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Limit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Stationarity
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FieldReversal
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointPositive

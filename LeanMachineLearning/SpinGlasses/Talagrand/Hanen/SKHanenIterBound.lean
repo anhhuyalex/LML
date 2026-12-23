@@ -91,7 +91,8 @@ theorem abs_skCavityPathMean_iterKernel_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) := by
   set R := skCavityIterReplicaCount m n with hR
   obtain ⟨T, hT, w, ι, a, b, hι, hab, hw0, hwsum, hbound⟩ := abs_skCavityIterKernel_le m n
-  obtain ⟨K1, hK1, hK1'⟩ := sk_cavity_prod_sq_le β₀ hβ₀ m 1
+  obtain ⟨K1, hK1, hK1'⟩ := sk_cavity_prod_sq_le
+    (isUniformlyReplicaSymmetric_of_sq_le β₀ hβ₀) m 1
   have hBnd := skCavityIterWeightBound_nonneg m n
   set E : ℝ := Real.exp (4 * (R : ℝ) ^ 2 * β₀ ^ 2) with hE
   have hE1 : 0 < E := Real.exp_pos _
@@ -132,7 +133,7 @@ theorem abs_skCavityPathMean_iterKernel_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
         (mul_le_mul_of_nonneg_right hEβ hs0)
     have hB0 := skCavityPathMean_le_exp_mul N R β q h hq (fun τ => P t τ ^ 2)
       (fun _ => sq_nonneg _) u hu
-    have hK := hK1' β h q hfix hβ N R (a t) (b t) (hab t) (fun _ => 1) (fun _ => by simp)
+    have hK := hK1' β h q ⟨hfix, hβ⟩ N R (a t) (b t) (hab t) (fun _ => 1) (fun _ => by simp)
     simp only [one_mul] at hK
     have hB : skCavityPathMean N R β q h u (fun τ => P t τ ^ 2) ≤
         E * (K1 / ((N : ℝ) + 1) ^ m) :=

@@ -27,9 +27,11 @@ universe u v
 namespace SpinGlasses
 
 /-- The explicit SK Gaussian reference in the paragraph after (1.295), including
-the covariance cases. The statement is independent of the system size. -/
-theorem sk_centered_overlap_gaussian_reference (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
+the covariance cases, under the strict de Almeida–Thouless condition. The statement is independent
+of the system size. -/
+theorem sk_centered_overlap_gaussian_reference {β h q : ℝ}
     (hfix : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hAT : β ^ 2 * ∫ t : ℝ, (1 - Real.tanh (β * Real.sqrt q * t + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1)
     {R : Type u} [Fintype R] [LinearOrder R] :
     let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
     let α : ℝ := qh - 2 * q + 1
@@ -44,25 +46,28 @@ theorem sk_centered_overlap_gaussian_reference (β h q : ℝ) (hβ : 4 * β ^ 2 
         (∫ z, G p z * G q z ∂P) = if p = q then A2 + 2 * B2 else
           if (({p.1, p.2} : Finset R) ∩ {q.1, q.2}).Nonempty then B2 else 0 := by
   intro qh α A2 B2 G P
-  have hp := one_sub_mul_div_bounds (sq_nonneg β)
-    (show β ^ 2 ≤ (1 / 4 : ℝ) by linarith)
-    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)
-    (by norm_num : (1 / 4 : ℝ) < 1)
-  have ha : 0 ≤ A2 := hp.2.1
-  have hb : 0 ≤ B2 := (sk_single_variance_coefficient_bounds hβ h q hfix).2.2.1
+  have hα0 : 0 < 1 - β ^ 2 * α := by
+    rw [integral_one_sub_tanh_sq_sq_eq, hfix, ← integral_tanh_pow_mul_z_sqrt_eq] at hAT
+    linarith only [hAT, show α = qh - 2 * q + 1 from rfl, show β ^ 2 * α =
+      β ^ 2 * (1 - 2 * q + qh) by dsimp only [α]; ring]
+  have hbd : (1 - β ^ 2 * α)⁻¹⁻¹ ≤ 1 - β ^ 2 * α := (inv_inv _).le
+  have ha : 0 ≤ A2 := (div_mem_Icc_of_inv_le (inv_pos.2 hα0) hbd
+    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)).1
+  have hb : 0 ≤ B2 :=
+    (sk_single_variance_coefficient_bounds (inv_pos.2 hα0) hfix hbd).2.2.1
   have hg := gaussian_overlap_reference (R := R) ha hb
   exact ⟨hg.1, hg.2.1, fun p q hp hq => gaussian_overlap_covariance_of_lt ha hb p q hp hq⟩
 
 /-- **The polynomial consequence after Talagrand (1.295).** The normalized conditional
 moment of Gibbs-centered overlaps has a deterministic Gaussian reference and small
 variance over the disorder. Repeated factors are allowed. -/
-theorem sk_centered_overlap_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_centered_overlap_gibbs_moments_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type u} [Fintype R] [LinearOrder R] (r s : R) (hrs : r ≠ s)
     {K : Type v} [Fintype K] (x y : K → R)
     (hxy : ∀ j, x j < y j) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let qbar := fun g => ∫ ρ : R → Fin (N + 1) → ℤˣ,
       (N + 1 : ℝ)⁻¹ * ∑ i, (ρ r i : ℝ) * (ρ s i : ℝ)
@@ -96,10 +101,10 @@ theorem sk_centered_overlap_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β
     cases m with
     | none => intro _; exact hxy j
     | some c => cases c <;> simp [S]
-  obtain ⟨C, hCpos, hCs⟩ := @sk_T_lincomb_gibbs_moments_uniform β₀ hβ₀ R
+  obtain ⟨C, hCpos, hCs⟩ := @sk_T_lincomb_gibbs_moments_uniform Θ hΘ R
     inferInstance inferInstance ⟨r⟩ K inferInstance (Option Bool) inferInstance
     S a b (fun _ _ => 1) ho
-  refine ⟨C, hCpos, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hCpos, fun β h q hx N => ?_⟩
   intro E qbar W qh α A2 B2 G P
   let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
     ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -116,7 +121,7 @@ theorem sk_centered_overlap_gibbs_moments_uniform (β₀ : ℝ) (hβ₀ : 4 * β
     ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)
   have hs : MemLp V 2 P ∧ |(∫ g, V g ∂P) - G₀| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
       (∫ g, (V g - G₀) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
-    simpa only [one_mul] using hCs β h q hfix hb N
+    simpa only [one_mul] using hCs β h q hx N
   have hW : W = V := by
     funext g
     dsimp only [W, V]

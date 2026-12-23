@@ -30,11 +30,10 @@ open scoped BigOperators Real
 namespace SpinGlasses
 
 /-- **`𝔼 T_x² T^j` (Proposition 1.10.5 for two equal singles and `j` globals).** -/
-theorem sk_T_single_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_single_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] (x : R) (j : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -52,13 +51,16 @@ theorem sk_T_single_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
       ∫ g, Tg g ^ j ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((j + 3 : ℕ) : ℝ) / 2) := by
   classical
-  obtain ⟨C, hC0, hC⟩ := sk_T_single_gaussian_moment_uniform β₀ hβ₀ (R := R) (J := Fin (j + 2))
+  obtain ⟨C, hC0, hC⟩ := sk_T_single_gaussian_moment_uniform hΘ (R := R) (J := Fin (j + 2))
     (fun i => decide (i.val < 2)) (fun _ => false) (fun _ => rfl) (fun _ => x) (fun _ => x)
     Finset.univ
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
+  have hfix := hΘ.fixedPoint hx
   intro E bmean Tg A qh α
-  have h1 := hC β h q hfix hb N
-  obtain ⟨-, -, hX0, -⟩ := sk_single_variance_coefficient_bounds (by linarith) h q hfix
+  have h1 := hC β h q hx N
+  obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
+  obtain ⟨-, -, hX0, -⟩ :=
+    sk_single_variance_coefficient_bounds (one_pos.trans_le hA₀) hfix (hbd hx).2
   let Tf : Fin (j + 2) → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
     fun i g ρ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
         (if decide (i.val < 2) = true then (ρ x v : ℝ) - bmean g v else bmean g v) *
@@ -163,11 +165,10 @@ theorem sk_T_single_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
   simpa only [Finset.card_univ, Fintype.card_fin] using h1
 
 /-- **`𝔼 T_{xy}² T^j` (Proposition 1.10.4 for one squared pair and `j` globals).** -/
-theorem sk_T_pair_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_pair_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R] {x y : R} (hxy : x ≠ y) (j : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -182,12 +183,13 @@ theorem sk_T_pair_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
       (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) *
       ∫ g, Tg g ^ j ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((j + 3 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_T_pair_gaussian_moment_uniform β₀ hβ₀ (R := R) (J := Fin (j + 2))
+  obtain ⟨C, hC0, hC⟩ := sk_T_pair_gaussian_moment_uniform hΘ (R := R) (J := Fin (j + 2))
     (fun i => decide (i.val < 2)) (fun i => decide (i.val < 2)) (fun _ => min x y)
     (fun _ => max x y) (fun _ _ _ => min_lt_max.mpr hxy) Finset.univ
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
+  have hfix := hΘ.fixedPoint hx
   intro E bmean Tg P α
-  have h1 := hC β h q hfix hb N
+  have h1 := hC β h q hx N
   have hα := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   let Tf : Fin (j + 2) → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
     fun i g ρ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
@@ -269,9 +271,7 @@ theorem sk_T_pair_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
             (decide (i.val < 2) = true ∧ decide (i.val < 2) = true) ∧
               (min x y, max x y) = k).card)
           ∂gaussianReal 0 1) = α / (1 - β ^ 2 * α) / (N + 1 : ℝ) := by
-    have hDpos : 0 < 1 - β ^ 2 * α := by
-      have h2 : β ^ 2 * α ≤ β ^ 2 * 1 := mul_le_mul_of_nonneg_left hα.2 (sq_nonneg _)
-      linarith only [h2, hb, hβ₀]
+    have hDpos : 0 < 1 - β ^ 2 * α := hΘ.one_sub_sq_mul_pos hx
     have hX : 0 ≤ α / (1 - β ^ 2 * α) / (N + 1 : ℝ) :=
       div_nonneg (div_nonneg hα.1 hDpos.le) (by positivity)
     rw [Finset.prod_eq_single (min x y, max x y)]
@@ -303,11 +303,11 @@ theorem sk_T_pair_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
 
 /-- **`𝔼 T_{xy} T_x T_y T^j = O(j+4)`:** a pair label that occurs once makes the Gaussian
 reference of Proposition 1.10.4 vanish. -/
-theorem sk_T_pair_two_singles_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_pair_two_singles_moment_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R] {x y : R} (hxy : x ≠ y) (j : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -340,15 +340,15 @@ theorem sk_T_pair_two_singles_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
         simp [h0]
     rw [this, Finset.card_singleton]
     exact odd_one
-  obtain ⟨C, hC0, hC⟩ := sk_T_pair_odd_class_moment_uniform β₀ hβ₀ (R := R) (J := Fin (j + 3))
+  obtain ⟨C, hC0, hC⟩ := sk_T_pair_odd_class_moment_uniform hΘ (R := R) (J := Fin (j + 3))
     (fun i => decide (i.val < 3)) (fun i => decide (i.val = 0))
     (fun i => if i.val = 0 then min x y else if i.val = 2 then y else x) (fun _ => max x y)
     (fun i _ hS => by
       have : i.val = 0 := by simpa using hS
       simp [this, min_lt_max.mpr hxy]) Finset.univ (min x y, max x y) hodd
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean Tg A P
-  have h1 := hC β h q hfix hb N
+  have h1 := hC β h q hx N
   let Tn : ℕ → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
     fun n g ρ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
         (if decide (n < 3) = true then

@@ -114,14 +114,15 @@ theorem sk_hanen_full_pairings_gaussian_data (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
   have ho : ∀ (j : Fin (m + m)) (e : Bool × Bool), (fun _ _ => true) j e = true →
       min (rep (u j) e.1) (rep (v j) e.2) < max (rep (u j) e.1) (rep (v j) e.2) :=
     fun j e _ => min_lt_max.2 (hne j e)
-  obtain ⟨C, hCpos, hCs⟩ := @sk_T_lincomb_gibbs_moments_uniform β₀ hβ₀ (Fin n)
+  obtain ⟨C, hCpos, hCs⟩ := @sk_T_lincomb_gibbs_moments_uniform
+    _ (isUniformlyReplicaSymmetric_of_sq_le β₀ hβ₀) (Fin n)
     inferInstance inferInstance hn (Fin (m + m)) inferInstance (Bool × Bool) inferInstance
     (fun _ _ => true) (fun j e => min (rep (u j) e.1) (rep (v j) e.2))
     (fun j e => max (rep (u j) e.1) (rep (v j) e.2))
     (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) ho
   refine ⟨C, hCpos, fun β h q hfix hβ N => ?_⟩
   intro α A_sq Cf
-  have hs := hCs β h q hfix hβ N
+  have hs := hCs β h q ⟨hfix, hβ⟩ N
   dsimp only at hs
   obtain ⟨-, hdev, -⟩ := hs
   have hexp : ((N : ℝ) + 1) ^ ((Fintype.card (Fin (m + m)) : ℝ) / 2) = ((N : ℝ) + 1) ^ m := by

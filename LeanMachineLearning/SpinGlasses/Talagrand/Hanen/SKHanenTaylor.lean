@@ -101,17 +101,17 @@ function of the last spins not depending on `V*`.  With `a = ⌈(s - r)/2⌉ = (
 theorem abs_sk_eta_taylor_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n s r : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
-      (_ : ∀ u v : Fin s, u ≠ v →
+      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n),
+      (∀ u v : Fin s, u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (J : Finset (Fin n))
-      (_ : ((Finset.univ : Finset (Fin s)).biUnion
-        (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ r)
-      (F : (Fin n → Fin N → ℤˣ) → ℝ) (fhat : (Fin n → ℤˣ) → ℝ)
-      (_ : ∀ (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ (J : Finset (Fin n)),
+      ((Finset.univ : Finset (Fin s)).biUnion
+        (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ r →
+      ∀ (F : (Fin n → Fin N → ℤˣ) → ℝ) (fhat : (Fin n → ℤˣ) → ℝ),
+      (∀ (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ),
         i ∈ (Finset.univ : Finset (Fin s)).biUnion (fun v => {(pairMap v).1, (pairMap v).2}) →
-        fhat (Function.update ε i t) = fhat ε),
+        fhat (Function.update ε i t) = fhat ε) →
       |∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           F (fun k i => σ k i.castSucc) *
             (∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
@@ -238,15 +238,15 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     (n s r m : ℕ) (L : ℝ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
-      (_ : ∀ u v : Fin s, u ≠ v →
+      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n),
+      (∀ u v : Fin s, u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (J : Finset (Fin n))
-      (_ : ((Finset.univ : Finset (Fin s)).biUnion
-        (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ r)
-      (x y : Fin m → Fin n) (_ : ∀ j, x j ≠ y j)
-      (_ : |q - q'| ≤ L / ((N : ℝ) + 1)),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ (J : Finset (Fin n)),
+      ((Finset.univ : Finset (Fin s)).biUnion
+        (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ r →
+      ∀ (x y : Fin m → Fin n), (∀ j, x j ≠ y j) →
+      |q - q'| ≤ L / ((N : ℝ) + 1) →
       |∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           (∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
             ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *
@@ -261,7 +261,8 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       K / ((N : ℝ) + 1) ^ (((((s - r + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
   obtain ⟨K1, hK1pos, hK1⟩ := abs_sk_eta_taylor_le β₀ hβ₀ n s r
-  obtain ⟨K2, hK2pos, hK2⟩ := sk_cavity_prod_sq_shift_le β₀ hβ₀ m 1 |L| (abs_nonneg L)
+  obtain ⟨K2, hK2pos, hK2⟩ := sk_cavity_prod_sq_shift_le
+    (isUniformlyReplicaSymmetric_of_sq_le β₀ hβ₀) m 1 |L| (abs_nonneg L)
   refine ⟨K1 * (Real.sqrt K2 + 1), by positivity, ?_⟩
   intro β h q q' hfix hβ N pairMap hdisj J hcard x y hxy hshift
   have hT := hK1 β h q hfix hβ N pairMap hdisj J hcard
@@ -279,7 +280,7 @@ theorem sk_eta_trunc_overlap_spin_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
           h * ∑ i : Fin (N + 1), (a i : ℝ))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤ K2 / ((N : ℝ) + 1) ^ m := by
     have hW : ∀ (σ : Fin n → Fin (N + 1) → ℤˣ), |(1 : ℝ)| ≤ 1 := by simp
-    have hkey := hK2 β h q q' hfix hβ N n x y hxy
+    have hkey := hK2 β h q q' ⟨hfix, hβ⟩ N n x y hxy
       (hshift.trans (div_le_div_of_nonneg_right (le_abs_self L) (by positivity))) (fun _ => 1) hW
     simpa using hkey
   have hN1 : 0 ≤ (N : ℝ) + 1 := by positivity
@@ -343,12 +344,12 @@ theorem sk_eta_overlap_arbitrary_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
     (n p m : ℕ) (L : ℝ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n)
-      (_ : ∀ u v : Fin (2 * p), u ≠ v →
+      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n),
+      (∀ u v : Fin (2 * p), u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (x y : Fin m → Fin n) (_ : ∀ j, x j ≠ y j)
-      (_ : |q - q'| ≤ L / ((N : ℝ) + 1)),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ (x y : Fin m → Fin n), (∀ j, x j ≠ y j) →
+      |q - q'| ≤ L / ((N : ℝ) + 1) →
       |∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           (∏ w : Fin (2 * p), (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
             ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *
@@ -375,11 +376,11 @@ bounded by `K / (N + 1)^{(p + m)/2}`, uniformly in `β² ≤ β₀² < 1/4`. -/
 theorem sk_eta_overlap_shifted_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (n p m : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n)
-      (_ : ∀ u v : Fin (2 * p), u ≠ v →
+      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin (2 * p) → Fin n × Fin n),
+      (∀ u v : Fin (2 * p), u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (x y : Fin m → Fin n) (_ : ∀ j, x j ≠ y j),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ (x y : Fin m → Fin n), (∀ j, x j ≠ y j) →
       |∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
           (∏ w : Fin (2 * p), (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
             ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *

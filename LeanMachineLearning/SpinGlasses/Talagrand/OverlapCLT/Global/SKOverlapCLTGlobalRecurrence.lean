@@ -25,11 +25,10 @@ open scoped BigOperators Real Matrix
 namespace SpinGlasses
 
 /-- **The recurrence for `ν_k = 𝔼 T^k`** (Theorem 1.10.1, the induction step). -/
-theorem sk_T_global_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_global_recurrence_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {V : Type*} [Fintype V] (p : V) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (Esk g))
@@ -50,18 +49,18 @@ theorem sk_T_global_recurrence_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
   classical
   let n := Fintype.card (V ⊕ V)
   let e : V ⊕ V ≃ Fin n := Fintype.equivFin (V ⊕ V)
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_global_step_uniform β₀ hβ₀ e p
-  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_global_feedback_uniform β₀ hβ₀ e p
-  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_global_feedback_eval_uniform β₀ hβ₀ e p
-  obtain ⟨C₄, hC₄0, hC₄⟩ := sk_global_termI_uniform β₀ hβ₀ e p
-  refine ⟨C₁ + C₂ + C₃ + C₄, by positivity, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_global_step_uniform hΘ e p
+  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_global_feedback_uniform hΘ e p
+  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_global_feedback_eval_uniform hΘ e p
+  obtain ⟨C₄, hC₄0, hC₄⟩ := sk_global_termI_uniform hΘ e p
+  refine ⟨C₁ + C₂ + C₃ + C₄, by positivity, fun β h q hx N => ?_⟩
   intro Esk bmean Tg qh α ν B2 A2
   have hqhat : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4 ∂gaussianReal 0 1 = qh :=
     (integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm
-  have h1 := hC₁ β h q hfix hb N
-  have h2 := hC₂ β h q qh hfix hqhat hb N
-  have h3 := hC₃ β h q hfix hb N
-  have h4 := hC₄ β h q hfix hb N
+  have h1 := hC₁ β h q hx N
+  have h2 := hC₂ β h q qh hx hqhat N
+  have h3 := hC₃ β h q hx N
+  have h4 := hC₄ β h q hx N
   let νF : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
     ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)

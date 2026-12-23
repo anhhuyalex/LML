@@ -26,19 +26,19 @@ namespace SpinGlasses
 For `k` overlap factors the absolute first moment of their product difference, times any
 fixed uniformly bounded observable, is at most `C/(N+1)^((k+1)/2)`. Coefficients are fixed
 before the constant; replica labels, the site count and the bounded observable may vary. -/
-theorem sk_overlap_prod_sub_truncated_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) {κ : Type*} [Fintype κ]
+theorem sk_overlap_prod_sub_truncated_le
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) {κ : Type*} [Fintype κ]
     {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) (M : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
-      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-        (_ : ∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
+      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+        (∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
             (Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))
-        (Uf Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+        ∀ (Uf Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
       (∀ j σ, Uf j σ = ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
         ((fun v : Fin (N + 1) => (σ (a j i) v : ℝ)) ⬝ᵥ
           fun v : Fin (N + 1) => (σ (b j i) v : ℝ)) - q)) →
@@ -51,9 +51,9 @@ theorem sk_overlap_prod_sub_truncated_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
       ν (fun σ => |W σ * ((∏ j, Uf j σ) - ∏ j, Um j σ)|) ≤
         C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 1 : ℕ) : ℝ) / 2) := by
   classical
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_correction_sum_le β₀ hβ₀ c M 1
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_correction_sum_le hΘ c M 1
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N n a b hab ν hν Uf Um e hUf hUm he W hW
+  intro β h q hx N n a b hab ν hν Uf Um e hUf hUm he W hW
   obtain ⟨-, -, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
   have hsplit (j : κ) (σ : Fin n → Fin (N + 1) → ℤˣ) :
       Uf j σ = Um j σ + (N + 1 : ℝ)⁻¹ * e j σ := by
@@ -84,6 +84,6 @@ theorem sk_overlap_prod_sub_truncated_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
         ((N + 1 : ℝ)⁻¹) ^ t.card * ν (fun σ =>
           |W σ * ((∏ i ∈ t, e i σ) * ∏ j ∈ Finset.univ \ t, Um j σ)|) :=
       sk_replica_avg_finset_sum N n β h ν hν _ _ _
-    _ ≤ _ := hC β h q hfix hb N n a b hab ν hν Um e hUm he W hW
+    _ ≤ _ := hC β h q hx N n a b hab ν hν Um e hUm he W hW
 
 end SpinGlasses

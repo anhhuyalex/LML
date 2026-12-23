@@ -41,7 +41,8 @@ theorem sk_hanen_rect_prod_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k :
           (fun r i => σ r i.castSucc)) ^ 2) ≤ C / ((N : ℝ) + 1) ^ k := by
   let c : Fin k → Bool × Bool → ℝ := fun _ e =>
     (if e.1 then -1 else 1) * (if e.2 then -1 else 1)
-  obtain ⟨C, hC, hCb⟩ := sk_cavity_lincomb_sq_le β₀ hβ₀ k M c
+  obtain ⟨C, hC, hCb⟩ := sk_cavity_lincomb_sq_le
+    (isUniformlyReplicaSymmetric_of_sq_le β₀ hβ₀) k M c
   refine ⟨C, hC, ?_⟩
   intro β h q hfix hβ N n m pairMap hdisj u v huv W hW
   let a : Fin k → Bool × Bool → Fin n := fun j e =>
@@ -58,7 +59,7 @@ theorem sk_hanen_rect_prod_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (k :
           fun i : Fin N => (σ (b j e) i.castSucc : ℝ)) - q)) =
       skCavityRectTrunc N n m q pairMap (u j) (v j) (fun r i => σ r i.castSucc) := by
     rw [skCavityRectTrunc_eq_sum_bool N n m q pairMap (u j) (v j)]
-  have hb := hCb β h q hfix hβ N n a b hab W hW
+  have hb := hCb β h q ⟨hfix, hβ⟩ N n a b hab W hW
   rw [← skCavityPathMean_one N n β q h] at hb
   simpa only [hR] using hb
 

@@ -33,14 +33,14 @@ multiplicity and `u₀ ≠ p` a second factor (needed only when `m ≠ 0`). Supp
 first `N` sites. Then the moments of the full statistics `U` satisfy
 `(1 - β² a₁) ν(∏ U) = a₂ m / (N+1) ν(∏_{j ≠ p, u₀} U_j) + X` up to `(C + C₁ + C₂) / d`.
 The constant `C` is chosen before the model parameters and the site count. -/
-theorem sk_cavity_fresh_recurrence_of_leading_of_term_I (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_fresh_recurrence_of_leading_of_term_I
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (p : J) (hp : (L p || S p) = true)
     (a b : J → R) (hab : ∀ j, L j = true → S j = true → a j ≠ b j)
     (u₀ : J) (m : ℕ) (hu₀ : m ≠ 0 → u₀ ≠ p) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
@@ -79,12 +79,14 @@ theorem sk_cavity_fresh_recurrence_of_leading_of_term_I (β₀ : ℝ) (hβ₀ : 
     if L j && i.1 then .inl (a j) else .inr (.inl j)
   let B : J → Bool × Bool → Q := fun j i =>
     if S j && i.2 then .inl (b j) else .inr (.inr j)
-  obtain ⟨C₀, hC₀, hstep⟩ := sk_overlap_step_expansion β₀ hβ₀ (fun j : base => c j) 4
-  obtain ⟨C₃, hC₃, hcomp⟩ := sk_overlap_prod_sub_truncated_le β₀ hβ₀ c 1
+  obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
+  have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
+  obtain ⟨C₀, hC₀, hstep⟩ := sk_overlap_step_expansion hΘ (fun j : base => c j) 4
+  obtain ⟨C₃, hC₃, hcomp⟩ := sk_overlap_prod_sub_truncated_le hΘ c 1
   obtain ⟨C₄, hC₄, hdel⟩ :=
-    sk_overlap_prod_sub_truncated_le β₀ hβ₀ (fun j : del => c j) 1
-  refine ⟨C₀ + 3 * β₀ ^ 2 * C₃ + (m : ℝ) * C₄, by positivity, ?_⟩
-  intro β h q hfix hb N Esk U V ep ν a₁ a₂ X C₁ C₂ ha₁ ha₂ hLead hI
+    sk_overlap_prod_sub_truncated_le hΘ (fun j : del => c j) 1
+  refine ⟨C₀ + 3 * A₀ * C₃ + (m : ℝ) * C₄, by positivity, ?_⟩
+  intro β h q hx N Esk U V ep ν a₁ a₂ X C₁ C₂ ha₁ ha₂ hLead hI
   have hAB (j : J) (i : Bool × Bool) : e (A j i) ≠ e (B j i) :=
     e.injective.ne (flagged_pair_ne (a j) (b j) j (L j) (S j) (hab j) i)
   let νf : ((Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun H =>
@@ -145,15 +147,15 @@ theorem sk_cavity_fresh_recurrence_of_leading_of_term_I (β₀ : ℝ) (hβ₀ : 
     dsimp only [ξ, ep]
     exact (abs_mul_le_mul_of_abs_le (hpair _ _ _) (hpair _ _ _)).trans
       (by norm_num)
-  have hs := hstep β h q hfix hb N (Fintype.card Q)
+  have hs := hstep β h q hx N (Fintype.card Q)
     (fun j : base => fun i => e (A j i)) (fun j : base => fun i => e (B j i))
     (fun j i => hAB j i) νf (fun _ => rfl)
     (fun j : base => Uf j) (fun j : base => Um j) (fun j : base => ee j)
     (fun j σ => hU j σ) (fun j σ => hV j σ) (fun j σ => he j σ) ξ hξ
-  have hc := hcomp β h q hfix hb N (Fintype.card Q)
+  have hc := hcomp β h q hx N (Fintype.card Q)
     (fun j i => e (A j i)) (fun j i => e (B j i)) hAB νf (fun _ => rfl)
     Uf Um ee hU hV he (fun _ => 1) (fun _ => by norm_num)
-  have hd := hdel β h q hfix hb N (Fintype.card Q)
+  have hd := hdel β h q hx N (Fintype.card Q)
     (fun j : del => fun i => e (A j i)) (fun j : del => fun i => e (B j i))
     (fun j i => hAB j i) νf (fun _ => rfl)
     (fun j : del => Uf j) (fun j : del => Um j) (fun j : del => ee j)
@@ -241,10 +243,10 @@ theorem sk_cavity_fresh_recurrence_of_leading_of_term_I (β₀ : ℝ) (hβ₀ : 
     refine (Λ.abs_apply_le_apply_abs hmono _).trans ?_
     simpa only [one_mul, Pi.sub_apply, Fintype.card_coe, Λ, LinearMap.coe_mk,
       AddHom.coe_mk] using hd
-  have hcoef : |β ^ 2 * a₁ * (Fm - F)| ≤ 3 * β₀ ^ 2 * C₃ / d := by
-    have hβa : β ^ 2 * |a₁| ≤ 3 * β₀ ^ 2 := by
-      calc β ^ 2 * |a₁| ≤ β₀ ^ 2 * 3 := mul_le_mul hb ha₁ (abs_nonneg _) (sq_nonneg β₀)
-        _ = 3 * β₀ ^ 2 := mul_comm _ _
+  have hcoef : |β ^ 2 * a₁ * (Fm - F)| ≤ 3 * A₀ * C₃ / d := by
+    have hβa : β ^ 2 * |a₁| ≤ 3 * A₀ := by
+      calc β ^ 2 * |a₁| ≤ A₀ * 3 := mul_le_mul (hbd hx).1 ha₁ (abs_nonneg _) hA₀0.le
+        _ = 3 * A₀ := mul_comm _ _
     rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β), abs_sub_comm]
     exact (mul_le_mul hβa hc' (abs_nonneg _) (by positivity)).trans_eq (by ring)
   have hw : |w * (Dm - D)| ≤ |a₂| * (m : ℝ) * C₄ / d := by
@@ -284,7 +286,7 @@ theorem sk_cavity_fresh_recurrence_of_leading_of_term_I (β₀ : ℝ) (hβ₀ : 
         |β ^ 2 * a₁ * (Fm - F)| + |w * (Dm - D)| :=
       (abs_add_le _ _).trans (add_le_add_left ((abs_add_le _ _).trans (add_le_add_left
         ((abs_add_le _ _).trans (add_le_add_left (abs_add_le _ _) _)) _)) _)
-    _ ≤ C₀ / d + C₁ / d + C₂ / d + 3 * β₀ ^ 2 * C₃ / d + (m : ℝ) * C₄ / d :=
+    _ ≤ C₀ / d + C₁ / d + C₂ / d + 3 * A₀ * C₃ / d + (m : ℝ) * C₄ / d :=
       add_le_add (add_le_add (add_le_add (add_le_add hs' hf') ht') hcoef) hwu
     _ = _ := by ring
 

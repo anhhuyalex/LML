@@ -158,14 +158,13 @@ theorem sk_live_T_expansion_exact (N : ℕ) (β h q : ℝ)
 T-terms with live replica labels is, up to `O(k+1)`, the sum over monomials `f : K → M` of
 `∏ γ` times the Gaussian reference of Proposition 1.10.4 for the monomial. The constant is chosen
 before the model parameters and the site count; the factor data are fixed. -/
-theorem sk_live_T_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_T_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R]
     {K M : Type*} [Fintype K] [DecidableEq K] [Fintype M]
     (l s : K → M → Bool) (x y : K → M → R)
     (hxy : ∀ k m, l k m = true → s k m = true → x k m ≠ y k m) (γ : K → M → ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -192,7 +191,7 @@ theorem sk_live_T_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
             ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-  choose C hC0 hC using fun f : K → M => sk_T_pair_gaussian_moment_uniform β₀ hβ₀ (R := R)
+  choose C hC0 hC using fun f : K → M => sk_T_pair_gaussian_moment_uniform hΘ (R := R)
     (J := K) (fun k => l k (f k)) (fun k => s k (f k))
     (fun k => if l k (f k) = true ∧ s k (f k) = true then min (x k (f k)) (y k (f k))
       else x k (f k))
@@ -205,7 +204,7 @@ theorem sk_live_T_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     have := Finset.sum_nonneg (fun f (_ : f ∈ (Finset.univ : Finset (K → M))) =>
       mul_nonneg (abs_nonneg (∏ k, γ k (f k))) (hC0 f).le)
     linarith, ?_⟩
-  intro β h q hfix hb N E bmean Tp α
+  intro β h q hx N E bmean Tp α
   have hmono : ∀ f : K → M, |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         ∏ k, Tp (l k (f k)) (s k (f k)) (x k (f k)) (y k (f k)) g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
@@ -244,7 +243,7 @@ theorem sk_live_T_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
             ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
         C f / ((N : ℝ) + 1) ^ ((((Finset.univ : Finset K).card + 1 : ℕ) : ℝ) / 2) :=
-      hC f β h q hfix hb N
+      hC f β h q hx N
     have hTeq : ∀ j g ρ, T' j g ρ =
         Tp (l j (f j)) (s j (f j)) (x j (f j)) (y j (f j)) g ρ := fun j g ρ => by
       by_cases hp : l j (f j) = true ∧ s j (f j) = true
@@ -286,7 +285,7 @@ theorem sk_live_T_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
 /-- **Dropping pair terms.** If the pair labels of different factors are pairwise distinct, every
 monomial containing a pair term has an odd (size one) pair class, so the pair terms of all factors
 can be deleted at the cost of `O(k+1)`. -/
-theorem sk_live_T_drop_pair_terms_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_T_drop_pair_terms_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R]
     {K M : Type*} [Fintype K] [Fintype M]
     (l s : K → M → Bool) (x y : K → M → R)
@@ -296,8 +295,7 @@ theorem sk_live_T_drop_pair_terms_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
       (min (x k m) (y k m), max (x k m) (y k m)) ≠
         (min (x k' m') (y k' m'), max (x k' m') (y k' m'))) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -317,10 +315,10 @@ theorem sk_live_T_drop_pair_terms_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
   classical
-  obtain ⟨C, hC0, hC⟩ := sk_live_T_expansion_uniform β₀ hβ₀ l s x y hxy γ
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C, hC0, hC⟩ := sk_live_T_expansion_uniform hΘ l s x y hxy γ
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean Tp
-  have h1 := hC β h q hfix hb N
+  have h1 := hC β h q hx N
   have h2 := sk_live_T_expansion_exact N β h q l s x y
     (fun k m => if l k m = true ∧ s k m = true then 0 else γ k m)
   rw [h2]
@@ -389,7 +387,7 @@ theorem sk_live_T_drop_pair_terms_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
 are pairwise distinct and different from `{u,v}`. Then, up to `O(k+1)`, the pair terms of the
 other factors can be dropped and the square contributes the Gaussian second moment
 `α/(1-β²α)/(N+1)` of Proposition 1.10.4. -/
-theorem sk_live_T_square_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_T_square_factor_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R]
     {K M : Type*} [Fintype K] [Fintype M] [Nonempty M]
     (l s : K → M → Bool) (x y : K → M → R)
@@ -402,8 +400,7 @@ theorem sk_live_T_square_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     (hdup : ∀ k m, (l k m = true ∧ s k m = true) → γ k m ≠ 0 →
       (min (x k m) (y k m), max (x k m) (y k m)) ≠ (u, v)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -438,8 +435,9 @@ theorem sk_live_T_square_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     cases k' with
     | inl b => intro _ _; exact huv.ne
     | inr k => exact hxy k m
-  obtain ⟨C, hC0, hC⟩ := sk_live_T_expansion_uniform β₀ hβ₀ l' s' x' y' hxy' γ'
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C, hC0, hC⟩ := sk_live_T_expansion_uniform hΘ l' s' x' y' hxy' γ'
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
+  have hfix := hΘ.fixedPoint hx
   intro E bmean Tp α
   have h1 : |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         ∏ k', ∑ m, γ' k' m * Tp (l' k' m) (s' k' m) (x' k' m) (y' k' m) g ρ
@@ -458,7 +456,7 @@ theorem sk_live_T_square_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
             ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card (Bool ⊕ K) + 1 : ℕ) : ℝ) / 2) :=
-    hC β h q hfix hb N
+    hC β h q hx N
   have hcard : Fintype.card (Bool ⊕ K) = Fintype.card K + 2 := by
     rw [Fintype.card_sum, Fintype.card_bool]; ring
   rw [hcard] at h1
@@ -485,9 +483,7 @@ theorem sk_live_T_square_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
   rw [hexx]
   convert h1 using 3
   have hα01 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  have hden : 0 < 1 - β ^ 2 * α := by
-    have h2 : β ^ 2 * α ≤ β ^ 2 * 1 := mul_le_mul_of_nonneg_left hα01.2 (sq_nonneg _)
-    linarith only [h2, hb, hβ₀]
+  have hden : 0 < 1 - β ^ 2 * α := hΘ.one_sub_sq_mul_pos hx
   have hc0 : 0 ≤ α / (1 - β ^ 2 * α) / (N + 1 : ℝ) :=
     div_nonneg (div_nonneg hα01.1 hden.le) (by positivity)
   have hsq : ∫ z : ℝ, (Real.sqrt (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) * z) ^ 2 ∂gaussianReal 0 1 =
@@ -625,7 +621,8 @@ theorem sk_live_T_square_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
 /-- **A product with a pair-only factor is of lower order.** If one factor consists only of pair
 terms (nonzero coefficients only for pair terms) and the pair labels of different factors are
 distinct, the whole average is `O(k+1)`. -/
-theorem sk_live_T_pair_only_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_T_pair_only_factor_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R]
     {K M : Type*} [Fintype K] [Fintype M]
     (l s : K → M → Bool) (x y : K → M → R)
@@ -636,8 +633,7 @@ theorem sk_live_T_pair_only_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
         (min (x k' m') (y k' m'), max (x k' m') (y k' m')))
     (k0 : K) (hk0 : ∀ m, γ k0 m ≠ 0 → l k0 m = true ∧ s k0 m = true) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -651,8 +647,8 @@ theorem sk_live_T_pair_only_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_live_T_drop_pair_terms_uniform β₀ hβ₀ l s x y hxy γ hinj
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C, hC0, hC⟩ := sk_live_T_drop_pair_terms_uniform hΘ l s x y hxy γ hinj
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean Tp
   have h1 : |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         ∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ
@@ -663,7 +659,7 @@ theorem sk_live_T_pair_only_factor_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
           Tp (l k m) (s k m) (x k m) (y k m) g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := hC β h q hfix hb N
+      C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := hC β h q hx N
   have hz : (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         ∏ k, ∑ m, (if l k m = true ∧ s k m = true then 0 else γ k m) *
           Tp (l k m) (s k m) (x k m) (y k m) g ρ
@@ -744,7 +740,7 @@ theorem sum_sign_overlap_eq_pair_T {R : Type*} (N : ℕ) (q : ℝ) (b : Fin (N +
 `∑ sg₁ sg₂ (R_{X i₁,Y i₂} - q)` multiplying a product of overlap polynomials
 `∑_i c_{b,i} (R_{A b i,B b i} - q)` has average `O(k+1)` when no pair label of the increment
 equals a pair label of a factor and the pair labels of different factors are distinct. -/
-theorem sk_live_inc_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_inc_unmatched_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R] {B : Type*} [Fintype B]
     (c : B → Bool × Bool → ℝ) (A Bb : B → Bool × Bool → R) (X Y : Bool → R)
     (hAB : ∀ b i, A b i ≠ Bb b i) (hXY : ∀ i₁ i₂, X i₁ ≠ Y i₂)
@@ -754,8 +750,7 @@ theorem sk_live_inc_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     (hinc : ∀ i₁ i₂ b i, c b i ≠ 0 →
       (min (X i₁) (Y i₂), max (X i₁) (Y i₂)) ≠ (min (A b i) (Bb b i), max (A b i) (Bb b i))) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     |∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
         (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
@@ -796,8 +791,8 @@ theorem sk_live_inc_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     · exact ⟨by rw [show l none m = m.2.1 from rfl, hls],
         by rw [show s none m = m.2.2 from rfl, hls]⟩
     · exact absurd (by simp [γ, hls]) hm
-  obtain ⟨C, hC0, hC⟩ := sk_live_T_pair_only_factor_uniform β₀ hβ₀ l s x y hxy γ hinj none hk0
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  obtain ⟨C, hC0, hC⟩ := sk_live_T_pair_only_factor_uniform hΘ l s x y hxy γ hinj none hk0
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E
   let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
     ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -811,7 +806,7 @@ theorem sk_live_inc_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card (Option B) + 1 : ℕ) : ℝ) / 2) :=
-    hC β h q hfix hb N
+    hC β h q hx N
   have hpt : ∀ g (ρ : R → Fin (N + 1) → ℤˣ), (∏ k, ∑ m, γ k m *
       Tp (l k m) (s k m) (x k m) (y k m) g ρ) =
       (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
@@ -839,7 +834,7 @@ theorem sk_live_inc_unmatched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
 /-- **Pair-only spec factor (uniform shape).** Factors are `T`-sums `∑_{(i,ls)} γ k (i,ls)
 T(ls; x k i, y k i)`. If one factor is pair-only and the pair labels of different factors with
 nonzero coefficients are distinct, the average is `O(k+1)`. -/
-theorem sk_live_sp_pair_only_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_sp_pair_only_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R] {K : Type*} [Fintype K]
     (γ : K → (Bool × Bool) × (Bool × Bool) → ℝ) (x y : K → Bool × Bool → R)
     (hxy : ∀ k i, x k i ≠ y k i)
@@ -849,8 +844,7 @@ theorem sk_live_sp_pair_only_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         (min (x k' m'.1) (y k' m'.1), max (x k' m'.1) (y k' m'.1)))
     (k0 : K) (hk0 : ∀ m, γ k0 m ≠ 0 → m.2 = (true, true)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -864,7 +858,7 @@ theorem sk_live_sp_pair_only_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_live_T_pair_only_factor_uniform β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_live_T_pair_only_factor_uniform hΘ
     (fun _ m => m.2.1) (fun _ m => m.2.2) (fun k m => x k m.1) (fun k m => y k m.1)
     (fun k m _ _ => hxy k m.1) γ
     (fun k k' m m' hkk hm hm' h1 h2 => hinj k k' m m' hkk
@@ -875,7 +869,7 @@ theorem sk_live_sp_pair_only_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   exact ⟨C, hC0, hC⟩
 
 /-- **Dropping pair terms (uniform shape).** -/
-theorem sk_live_sp_drop_pair_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_sp_drop_pair_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R] {K : Type*} [Fintype K]
     (γ : K → (Bool × Bool) × (Bool × Bool) → ℝ) (x y : K → Bool × Bool → R)
     (hxy : ∀ k i, x k i ≠ y k i)
@@ -884,8 +878,7 @@ theorem sk_live_sp_drop_pair_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       (min (x k m.1) (y k m.1), max (x k m.1) (y k m.1)) ≠
         (min (x k' m'.1) (y k' m'.1), max (x k' m'.1) (y k' m'.1))) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -904,7 +897,7 @@ theorem sk_live_sp_drop_pair_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_live_T_drop_pair_terms_uniform β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_live_T_drop_pair_terms_uniform hΘ
     (fun _ m => m.2.1) (fun _ m => m.2.2) (fun k m => x k m.1) (fun k m => y k m.1)
     (fun k m _ _ => hxy k m.1) γ
     (fun k k' m m' hkk hm hm' h1 h2 => hinj k k' m m' hkk
@@ -912,7 +905,7 @@ theorem sk_live_sp_drop_pair_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   exact ⟨C, hC0, hC⟩
 
 /-- **Squared pair factor (uniform shape).** -/
-theorem sk_live_sp_square_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_sp_square_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R] {K : Type*} [Fintype K]
     (γ : K → (Bool × Bool) × (Bool × Bool) → ℝ) (x y : K → Bool × Bool → R)
     (hxy : ∀ k i, x k i ≠ y k i)
@@ -924,8 +917,7 @@ theorem sk_live_sp_square_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     (hdup : ∀ k m, m.2 = (true, true) → γ k m ≠ 0 →
       (min (x k m.1) (y k m.1), max (x k m.1) (y k m.1)) ≠ (u, v)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -948,7 +940,7 @@ theorem sk_live_sp_square_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card K + 2 + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_live_T_square_factor_uniform β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_live_T_square_factor_uniform hΘ
     (fun _ m => m.2.1) (fun _ m => m.2.2) (fun k m => x k m.1) (fun k m => y k m.1)
     (fun k m _ _ => hxy k m.1) γ u v huv
     (fun k k' m m' hkk hm hm' h1 h2 => hinj k k' m m' hkk
@@ -992,7 +984,7 @@ theorem sum_spec_eq_sign_overlap {R : Type*} (N : ℕ) (q : ℝ) (b : Fin (N + 1
 is pair-only; the pair labels of the special factors and of the rest are pairwise distinct
 (for nonzero coefficients). The average of the product is `O(k+1)`. This is the pair-only lemma
 for the index set `Bool ⊕ B`, with the sum-type bookkeeping done once. -/
-theorem sk_live_sp_two_special_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_sp_two_special_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R] {B : Type*} [Fintype B]
     (c : B → Bool × Bool → ℝ) (A Bb : B → Bool × Bool → R)
     (γ0 γ1 : (Bool × Bool) × (Bool × Bool) → ℝ) (x0 y0 x1 y1 : Bool × Bool → R)
@@ -1009,8 +1001,7 @@ theorem sk_live_sp_two_special_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
       (min (A b i) (Bb b i), max (A b i) (Bb b i)) ≠
         (min (A b' i') (Bb b' i'), max (A b' i') (Bb b' i'))) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -1031,7 +1022,7 @@ theorem sk_live_sp_two_special_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
     Sum.elim (fun j => if j then γ1 else γ0) (fun b m => c b m.1)
   let X2 : Bool ⊕ B → Bool × Bool → R := Sum.elim (fun j => if j then x1 else x0) A
   let Y2 : Bool ⊕ B → Bool × Bool → R := Sum.elim (fun j => if j then y1 else y0) Bb
-  obtain ⟨C, hC0, hC⟩ := sk_live_sp_pair_only_uniform β₀ hβ₀ G2 X2 Y2
+  obtain ⟨C, hC0, hC⟩ := sk_live_sp_pair_only_uniform hΘ G2 X2 Y2
     (fun k i => by
       cases k with
       | inl j => cases j <;> simp [X2, Y2, hxy0 i, hxy1 i]
@@ -1064,7 +1055,7 @@ theorem sk_live_sp_two_special_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
           simp only [G2, X2, Y2, Sum.elim_inr] at hγ hγ' ⊢
           exact hrest b b' m.1 m'.1 (fun h => hkk (by rw [h])) hγ hγ')
     (Sum.inl false) (fun m hm => by simpa [G2] using hpo m hm)
-  refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean Tp
   have hfam : ∀ gg (ρ : R → Fin (N + 1) → ℤˣ),
       (∏ k : Bool ⊕ B, ∑ m, G2 k m * Tp m.2.1 m.2.2 (X2 k m.1) (Y2 k m.1) gg ρ) =
@@ -1079,7 +1070,7 @@ theorem sk_live_sp_two_special_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
         ∏ k : Bool ⊕ B, ∑ m, G2 k m * Tp m.2.1 m.2.2 (X2 k m.1) (Y2 k m.1) g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card (Bool ⊕ B) + 1 : ℕ) : ℝ) / 2) := hC β h q hfix hb N
+      C / ((N : ℝ) + 1) ^ (((Fintype.card (Bool ⊕ B) + 1 : ℕ) : ℝ) / 2) := hC β h q hx N
   simp_rw [hfam] at h1
   rw [Fintype.card_sum, Fintype.card_bool] at h1
   have hc : 2 + Fintype.card B + 1 = Fintype.card B + 3 := by ring
@@ -1147,7 +1138,7 @@ that of the term `i = (true,true)` (with `cu (true,true) = 1`, `X true = Au (tru
 `Y true = Bu (true,true)`); all other pair labels are distinct from each other and from those of
 the remaining factors. Then `ν(Inc · U_u · ∏_b U_b)` equals `α/(1-β²α)/(N+1)` times
 `ν(∏_b U_b)` up to `O(k+1)`. -/
-theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_live_inc_matched_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type*} [Fintype R] [LinearOrder R] {B : Type*} [Fintype B]
     (c : B → Bool × Bool → ℝ) (A Bb : B → Bool × Bool → R) (X Y : Bool → R)
     (cu : Bool × Bool → ℝ) (Au Bu : Bool × Bool → R)
@@ -1165,8 +1156,7 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     (hT1_u : ∀ i, i ≠ (true, true) → cu i ≠ 0 →
       (min (X true) (Y true), max (X true) (Y true)) ≠ (min (Au i) (Bu i), max (Au i) (Bu i))) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
       ∂gaussianReal 0 1) - 2 * q + 1
@@ -1183,6 +1173,8 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by
+  obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
+  have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   let sg : Bool × Bool → ℝ := fun i => (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1)
   let ms : (Bool × Bool) × (Bool × Bool) := ((true, true), (true, true))
   let δ : (Bool × Bool) × (Bool × Bool) → ℝ := fun m => if m = ms then 1 else 0
@@ -1212,12 +1204,12 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     have : m ≠ ms := fun h => h1 (by rw [h])
     simp [γu, δ, this, hc]
   have hxyI : ∀ i, xI i ≠ yI i := fun i => hXY _ _
-  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_live_sp_two_special_uniform β₀ hβ₀ c A Bb
+  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_live_sp_two_special_uniform hΘ c A Bb
     (fun m => γinc m - δ m) γu xI yI Au Bu hAB hxyI hABu (fun m hm => (hinc0 m hm).1)
     (fun m m' _ _ hγ hγ' => hinc_u m.1.1 m.1.2 m'.1 (fun h => (hinc0 m hγ).2 h) hγ')
     (fun m b i _ hc => hinc_rest m.1.1 m.1.2 b i hc)
     (fun m b i _ hγ hc => hu_rest m.1 b i hγ hc) hrest
-  obtain ⟨C₄, hC₄0, hC₄⟩ := sk_live_sp_two_special_uniform β₀ hβ₀ c A Bb
+  obtain ⟨C₄, hC₄0, hC₄⟩ := sk_live_sp_two_special_uniform hΘ c A Bb
     δ (fun m => γu m - δ m) xI yI Au Bu hAB hxyI hABu (fun m hm => by rw [hδ0 m hm])
     (fun m m' _ hm' hγ hγ' => by
       have hm0 := hδ0 m hγ
@@ -1231,13 +1223,14 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       (min (A b m.1) (Bb b m.1), max (A b m.1) (Bb b m.1)) ≠
         (min (A b' m'.1) (Bb b' m'.1), max (A b' m'.1) (Bb b' m'.1)) :=
     fun b b' m m' hkk _ _ h h' => hrest b b' m.1 m'.1 hkk h h'
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_live_sp_square_uniform β₀ hβ₀
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_live_sp_square_uniform hΘ
     (fun (b : B) (m : (Bool × Bool) × (Bool × Bool)) => c b m.1) A Bb hAB hrestinj
     (min (X true) (Y true)) (max (X true) (Y true)) (min_lt_max.mpr (hXY true true))
     (fun b m _ hc => (hinc_rest true true b m.1 hc).symm)
-  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_live_sp_drop_pair_uniform β₀ hβ₀
+  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_live_sp_drop_pair_uniform hΘ
     (fun (b : B) (m : (Bool × Bool) × (Bool × Bool)) => c b m.1) A Bb hAB hrestinj
-  refine ⟨C₁ + 2 * C₂ + C₃ + C₄ + 1, by positivity, fun β h q hfix hb N => ?_⟩
+  refine ⟨C₁ + A₀ * C₂ + C₃ + C₄ + 1, by positivity, fun β h q hx N => ?_⟩
+  have hfix := hΘ.fixedPoint hx
   intro E α
   let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
     ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -1350,8 +1343,8 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     rw [e12, e1]
   have hα01 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have hα : 0 ≤ α ∧ α ≤ 1 := hα01
-  have hden := three_quarters_le_one_sub_sq_mul (β := β) hα.2 (by linarith only [hb, hβ₀])
-  have hc2 := div_one_sub_sq_mul_div_bounds (N := N) hα hden
+  have hden : A₀⁻¹ ≤ 1 - β ^ 2 * α := (hbd hx).2
+  have hc2 := div_one_sub_sq_mul_div_bounds (N := N) hA₀0 hα hden
   have hTmm : ∀ (a b : R) gg ρ, Tp true true (min a b) (max a b) gg ρ = Tp true true a b gg ρ :=
     fun a b gg ρ => by
     rcases le_total a b with hab | hab
@@ -1377,7 +1370,7 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C₁ / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 + 1 : ℕ) : ℝ) / 2) := by
     simp_rw [hP1]
-    exact hC₁ β h q hfix hb N
+    exact hC₁ β h q hx N
   have h2' : |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, Rf g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
@@ -1387,15 +1380,15 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
           Tp m.2.1 m.2.2 (A b m.1) (Bb b m.1) g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
-      C₂ / ((N : ℝ) + 1) ^ (((Fintype.card B + 1 : ℕ) : ℝ) / 2) := hC₂ β h q hfix hb N
+      C₂ / ((N : ℝ) + 1) ^ (((Fintype.card B + 1 : ℕ) : ℝ) / 2) := hC₂ β h q hx N
   have h3' : |∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, P2 g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
-      C₃ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := hC₃ β h q hfix hb N
+      C₃ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := hC₃ β h q hx N
   have h4' : |∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, P3 g ρ
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
-      C₄ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := hC₄ β h q hfix hb N
+      C₄ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := hC₄ β h q hx N
   have hRpure : ∀ gg (ρ : R → Fin (N + 1) → ℤˣ),
       (∏ b, ∑ i, c b i * ((N + 1 : ℝ)⁻¹ * ∑ v, (ρ (A b i) v : ℝ) * (ρ (Bb b i) v : ℝ) - q)) =
         Rf gg ρ := fun gg ρ => Finset.prod_congr rfl fun b _ => (hUb b gg ρ).symm
@@ -1449,10 +1442,10 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
       push_cast; ring
     rw [hexp, Real.rpow_add (by positivity), Real.rpow_one]
   have hDq : 0 < ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by positivity
-  have hcross : |c₂ * (Inp - IR)| ≤ 4 / 3 * C₂ /
+  have hcross : |c₂ * (Inp - IR)| ≤ A₀ * C₂ /
       ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by
     rw [abs_mul, abs_of_nonneg hc2.1, abs_sub_comm]
-    calc c₂ * |IR - Inp| ≤ 4 / 3 / (N + 1 : ℝ) * (C₂ / ((N : ℝ) + 1) ^
+    calc c₂ * |IR - Inp| ≤ A₀ / (N + 1 : ℝ) * (C₂ / ((N : ℝ) + 1) ^
           (((Fintype.card B + 1 : ℕ) : ℝ) / 2)) :=
           mul_le_mul hc2.2 h2' (abs_nonneg _) (by positivity)
       _ = _ := by
@@ -1468,7 +1461,7 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     _ ≤ C₁ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) +
         C₃ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) +
         C₄ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) +
-        4 / 3 * C₂ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by
+        A₀ * C₂ / ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by
       gcongr
     _ ≤ _ := by
       rw [← add_div, ← add_div, ← add_div]

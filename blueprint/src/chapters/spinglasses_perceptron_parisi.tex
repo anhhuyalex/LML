@@ -3090,7 +3090,8 @@ As a function of one entry, $F$ has three derivatives. They are the first three 
 
 \begin{theorem}[Replacement of independent energy terms]\label{thm:pp:free-energy-l1}
   \lean{MeasureTheory.exists_integrable_abs_log_sum_exp_sub_le,
-        MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le}
+        MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le,
+        MeasureTheory.integrable_and_integral_sum_gibbsWeight_erase_mul_le}
   \leanok
 Let $x_a$ be independent, let $S$ be a finite set, and let $g_a(s,x_a)$ and $g_a'(s,x_a)$ be measurable energy terms. Let $h:S\to\mathbb R$ and
 \[
@@ -3103,11 +3104,14 @@ Let $x_a$ be independent, let $S$ be a finite set, and let $g_a(s,x_a)$ and $g_a
 \]
 for every probability measure $P$ on $S$ and every point $t$. Then $|F'-F|$ is at most a random variable with a mean of at most $\sum_a\delta_a$.
 \item If all $g_a$ and $g'_a$ have absolute value at most $K$, and $\mathbb E|g_a(s,x_a)-g'_a(s,x_a)|\le\delta_a$ for all $s$ and $a$, then $|\mathbb EF-\mathbb EF'|\le e^{2K}\sum_a\delta_a$.
+\item Let $w_s$ be the Gibbs weights of the energy $h(s)+\sum_{b\ne a}g_b(s,x_b)$, and let $\varphi(s,x_a)\ge0$ have a mean of at most $C$ for every $s$. Then $\sum_sw_s\varphi(s,x_a)$ is integrable and its mean is at most $C$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Replace the terms one at a time. When the term $a$ is replaced, let $P$ be the Gibbs measure of all other terms. It is independent of $x_a$, and the free energy changes by at most $\int\varphi_a(s,x_a)\,dP(s)$, which has a mean of at most $\delta_a$. (2) For bounded terms the hypothesis of (1) holds with $\varphi_a=e^{2K}|g_a-g'_a|$.
+(3) The weights $w_s$ do not depend on $x_a$. So $\mathbb E\,w_s\varphi(s,x_a)=\mathbb E\,w_s\;\mathbb E\,\varphi(s,x_a)\le C\,\mathbb E\,w_s$, and $\sum_sw_s=1$.
+
+(1) Replace the terms one at a time. When the term $a$ is replaced, let $P$ be the Gibbs measure of all other terms. The free energy changes by at most $\int\varphi_a(s,x_a)\,dP(s)$, which has a mean of at most $\delta_a$ by (3). (2) For bounded terms the hypothesis of (1) holds with $\varphi_a=e^{2K}|g_a-g'_a|$.
 \end{proof}
 
 \begin{theorem}[The central limit theorem for the fields]\label{thm:pp:field-clt}

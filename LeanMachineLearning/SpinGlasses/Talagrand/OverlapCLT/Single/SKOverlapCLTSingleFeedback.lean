@@ -28,13 +28,13 @@ namespace SpinGlasses
 the product of the remaining truncated fresh factors equals `β² (1-4q+3q̂)` times the average of
 its truncated overlap increment, plus the term II over the other replicas, up to
 `C/(N+1)^((card J + 1)/2)`. The constant precedes the temperature, field and site count. -/
-theorem sk_cavity_fresh_single_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_cavity_fresh_single_feedback_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [DecidableEq R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (p : J) (hLp : L p = true) (hSp : S p = false)
     (a b : J → R) (hab : ∀ j, L j = true → S j = true → a j ≠ b j) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
     let ep : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
@@ -85,10 +85,10 @@ theorem sk_cavity_fresh_single_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β�
   have h1r : e (.inl (a p)) ≠ e (.inr (.inr p)) := e.injective.ne (by simp)
   have h2r : e (.inr (.inl p)) ≠ e (.inr (.inr p)) :=
     e.injective.ne (by intro h; cases h)
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_sub_third_lincomb_expansion_uniform β₀ hβ₀
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_sub_third_lincomb_expansion_uniform hΘ
     (Fintype.card Q) base.card h12 h1r h2r (fun i => c (f.symm i))
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N Esk V ep ν ν₂ qh Jf
+  intro β h q hx N Esk V ep ν ν₂ qh Jf
   have hqhat : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4 ∂gaussianReal 0 1 = qh :=
     (integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm
   have hAB (j : J) (i : Bool × Bool) : A j i ≠ B j i :=
@@ -138,7 +138,7 @@ theorem sk_cavity_fresh_single_feedback_uniform (β₀ : ℝ) (hβ₀ : 4 * β�
       · intro h
         exact hjp (Sum.inr_injective (Sum.inr_injective h))
     simp only [Function.update_of_ne hA, Function.update_of_ne hB]
-  have ht := hC β h q qh hfix hqhat hb N (fun j i => e (A (f.symm j) i))
+  have ht := hC β h q qh hx hqhat N (fun j i => e (A (f.symm j) i))
     (fun j i => e (B (f.symm j) i)) (fun j i => e.injective.ne (hAB _ i)) hindep
   let Ffin : (Fin (Fintype.card Q) → Fin N → ℤˣ) → ℝ := fun ρ =>
     ∏ j : Fin base.card, ∑ i : Bool × Bool, c (f.symm j) i *

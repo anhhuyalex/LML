@@ -79,12 +79,12 @@ theorem sk_T_multiindex_memLp (N : ℕ) (β h : ℝ)
 
 /-- First two disorder moments of the normalized conditional Gibbs moment, as used
 in Talagrand (1.293). The second estimate uses disjoint copies, not doubled powers. -/
-theorem sk_T_gibbs_moment_first_two_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_gibbs_moment_first_two_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type u} [Fintype R] [LinearOrder R] [Nonempty R]
     (kP : R × R → ℕ) (kS : R → ℕ) (hord : ∀ p, 0 < kP p → p.1 < p.2) :
     ∃ C₁ : ℝ, 0 < C₁ ∧ ∃ C₂ : ℝ, 0 < C₂ ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -128,11 +128,11 @@ theorem sk_T_gibbs_moment_first_two_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     simp [kP₂, kS₂, Fintype.sum_prod_type, Fintype.sum_sum_type]
     omega
   obtain ⟨C₁, hC₁0, hC₁⟩ :=
-    sk_T_multiindex_gaussian_moment_normalized_uniform β₀ hβ₀ kP kS 0 hord
+    sk_T_multiindex_gaussian_moment_normalized_uniform hΘ kP kS 0 hord
   obtain ⟨C₂, hC₂0, hC₂⟩ :=
-    @sk_T_multiindex_gaussian_moment_normalized_uniform β₀ hβ₀ (R ⊕ R)
+    @sk_T_multiindex_gaussian_moment_normalized_uniform Θ hΘ (R ⊕ R)
       inferInstance blockOrder inferInstance kP₂ kS₂ 0 ho₂
-  refine ⟨C₁, hC₁0, C₂, hC₂0, fun β h q hfix hb N => ?_⟩
+  refine ⟨C₁, hC₁0, C₂, hC₂0, fun β h q hx N => ?_⟩
   intro E bmean TP TS k V qh α A2 B2 G P
   let H := fun g (ρ : R → Fin (N + 1) → ℤˣ) =>
     (∏ p, TP p g ρ ^ kP p) * ∏ r, TS r g ρ ^ kS r
@@ -164,12 +164,12 @@ theorem sk_T_gibbs_moment_first_two_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
       (∏ r, ∫ x : ℝ, (Real.sqrt v * x) ^ kS₂ r ∂gaussianReal 0 1) =
         (∏ r, ∫ x : ℝ, (Real.sqrt v * x) ^ kS r ∂gaussianReal 0 1) ^ 2 := by
     simp [kS₂, Fintype.prod_sum_type, pow_two]
-  have h₁ := hC₁ β h q hfix hb N
+  have h₁ := hC₁ β h q hx N
   simp only [add_zero, pow_zero, integral_const, probReal_univ, smul_eq_mul, mul_one] at h₁
   change |((N : ℝ) + 1) ^ ((k : ℝ) / 2) * (∫ g, ∫ ρ, H g ρ
     ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) ∂P) - G| ≤ _ at h₁
   rw [← integral_const_mul] at h₁
-  have h₂ := hC₂ β h q hfix hb N
+  have h₂ := hC₂ β h q hx N
   simp only [add_zero, pow_zero, integral_const, probReal_univ, smul_eq_mul, mul_one] at h₂
   change |((N : ℝ) + 1) ^ ((((∑ p, kP₂ p) + ∑ r, kS₂ r : ℕ) : ℝ) / 2) *
     (∫ g, ∫ ρ, H₂ g ρ
@@ -197,12 +197,12 @@ theorem sk_T_gibbs_moment_first_two_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
 
 /-- **Talagrand (1.293)--(1.294).** A normalized conditional Gibbs pair/single
 moment has disorder variance at most `C / sqrt (N+1)`, uniformly in the stated parameters. -/
-theorem sk_T_gibbs_moment_variance_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_T_gibbs_moment_variance_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R : Type u} [Fintype R] [LinearOrder R] [Nonempty R]
     (kP : R × R → ℕ) (kS : R → ℕ) (hord : ∀ p, 0 < kP p → p.1 < p.2) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ,
+      (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
       ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
@@ -227,27 +227,27 @@ theorem sk_T_gibbs_moment_variance_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
       |(∫ g, V g ^ 2 ∂P) - (∫ g, V g ∂P) ^ 2| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
       (∫ g, (V g - ∫ g', V g' ∂P) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
   obtain ⟨C₁, hC₁0, C₂, hC₂0, hCs⟩ :=
-    sk_T_gibbs_moment_first_two_uniform β₀ hβ₀ kP kS hord
-  let MP : ℝ := (∏ p, ((kP p)! : ℝ)) * Real.sqrt 12 ^ (∑ p, kP p)
-  let MS : ℝ := (∏ r, ((kS r)! : ℝ)) * Real.sqrt 12 ^ (∑ r, kS r)
+    sk_T_gibbs_moment_first_two_uniform hΘ kP kS hord
+  obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
+  have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
+  let MP : ℝ := (∏ p, ((kP p)! : ℝ)) * Real.sqrt (A₀ ^ 2) ^ (∑ p, kP p)
+  let MS : ℝ := (∏ r, ((kS r)! : ℝ)) * Real.sqrt (A₀ ^ 2) ^ (∑ r, kS r)
   let M : ℝ := MP * MS
   have hMP : 0 ≤ MP := by positivity
   have hMS : 0 ≤ MS := by positivity
-  refine ⟨C₂ + 2 * M * C₁, by positivity, fun β h q hfix hb N => ?_⟩
+  refine ⟨C₂ + 2 * M * C₁, by positivity, fun β h q hx N => ?_⟩
+  have hfix := hΘ.fixedPoint hx
   intro E bmean TP TS k V qh α A2 B2 G P
   have hboth : |(∫ g, V g ∂P) - G| ≤ C₁ / Real.sqrt ((N : ℝ) + 1) ∧
       |(∫ g, V g ^ 2 ∂P) - G ^ 2| ≤ C₂ / Real.sqrt ((N : ℝ) + 1) :=
-    hCs β h q hfix hb N
+    hCs β h q hx N
   have hα := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  have hp := one_sub_mul_div_bounds (sq_nonneg β)
-    (show β ^ 2 ≤ (1 / 4 : ℝ) by linarith) hα (by norm_num : (1 / 4 : ℝ) < 1)
-  have hA12 : A2 ≤ 12 := by norm_num only at hp; linarith [hp.2.2]
-  have hB12 : B2 ≤ 12 := by
-    have hs := sk_single_variance_coefficient_bounds (by linarith) h q hfix
-    linarith [hs.2.2.2]
-  have hprod {ι : Type u} [Fintype ι] (c : ι → ℕ) (v : ℝ) (hv : v ≤ 12) :
+  have hA12 : A2 ≤ A₀ ^ 2 := (div_mem_Icc_of_inv_le hA₀0 (hbd hx).2 hα).2.trans
+    (le_self_pow₀ hA₀ two_ne_zero)
+  have hB12 : B2 ≤ A₀ ^ 2 := (sk_single_variance_coefficient_bounds hA₀0 hfix (hbd hx).2).2.2.2
+  have hprod {ι : Type u} [Fintype ι] (c : ι → ℕ) (v : ℝ) (hv : v ≤ A₀ ^ 2) :
       |∏ i, ∫ x : ℝ, (Real.sqrt v * x) ^ c i ∂gaussianReal 0 1| ≤
-        (∏ i, ((c i)! : ℝ)) * Real.sqrt 12 ^ (∑ i, c i) := by
+        (∏ i, ((c i)! : ℝ)) * Real.sqrt (A₀ ^ 2) ^ (∑ i, c i) := by
     refine (abs_prod_integral_pow_scaled_gaussianReal_le c (Real.sqrt_nonneg v)).trans ?_
     exact mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ (Real.sqrt_nonneg _) (Real.sqrt_le_sqrt hv) _) (by positivity)

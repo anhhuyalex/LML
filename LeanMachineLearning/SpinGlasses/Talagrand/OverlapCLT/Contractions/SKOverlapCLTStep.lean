@@ -38,11 +38,11 @@ namespace SpinGlasses
 /-- **Eq. (1.297) for a product over a finite set of factors, squared form.** The version of
 `sk_cavity_lincomb_sq_le` where the factors are indexed by a finite subset of an arbitrary
 index type, as needed for the sub-products appearing in the last-site expansion. -/
-theorem sk_cavity_lincomb_sq_le_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) {κ : Type*}
+theorem sk_cavity_lincomb_sq_le_finset
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) {κ : Type*}
     (s : Finset κ) (M : ℝ) {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n),
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n),
       (∀ j ∈ s, ∀ i, a j i ≠ b j i) → ∀ W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ,
       (∀ σ, |W σ| ≤ M) →
       ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
@@ -56,14 +56,14 @@ theorem sk_cavity_lincomb_sq_le_finset (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
         K / ((N : ℝ) + 1) ^ s.card := by
   let e := s.equivFin
-  obtain ⟨K, hK0, hK⟩ := sk_cavity_lincomb_sq_le β₀ hβ₀ s.card M
+  obtain ⟨K, hK0, hK⟩ := sk_cavity_lincomb_sq_le hΘ s.card M
     (ι := fun i => ι (e.symm i).val) (fun i x => c (e.symm i).val x)
-  refine ⟨K, hK0, fun β h q hfix hb N n a b hab W hW => ?_⟩
+  refine ⟨K, hK0, fun β h q hx N n a b hab W hW => ?_⟩
   have hprod : ∀ G : κ → ℝ, ∏ j ∈ s, G j = ∏ i : Fin s.card, G (e.symm i).val := fun G => by
     rw [← Finset.prod_coe_sort s G]
     exact (Equiv.prod_comp e.symm fun x : s => G x.val).symm
   simp only [hprod]
-  exact hK β h q hfix hb N n (fun i x => a (e.symm i).val x) (fun i x => b (e.symm i).val x)
+  exact hK β h q hx N n (fun i x => a (e.symm i).val x) (fun i x => b (e.symm i).val x)
     (fun i x => hab _ (e.symm i).property x) W hW
 
 /-- **The exact last-site expansion (Eqs. (1.309)-(1.311)).** Let `ν` be an `n`-replica SK
@@ -117,19 +117,19 @@ corrections. A correction contributes one inverse site count, while each remaini
 factor contributes one inverse square root. This gives the explicit scale
 `(N+1)^(-(card κ + d)/2)`, with a constant chosen before the size and bounded observable.
 The cases `d = 1` and `d = 2` give product comparison and the remainder in Eq. (1.310). -/
-theorem sk_overlap_correction_sum_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) {κ : Type*} [Fintype κ]
+theorem sk_overlap_correction_sum_le
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) {κ : Type*} [Fintype κ]
     [DecidableEq κ] {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) (M : ℝ) (d : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
-      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-        (_ : ∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
+      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+        (∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
             (Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))
-        (Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+        ∀ (Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
       (∀ j σ, Um j σ = ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
         ((fun v : Fin N => (σ (a j i) v.castSucc : ℝ)) ⬝ᵥ
           fun v : Fin N => (σ (b j i) v.castSucc : ℝ)) - q)) →
@@ -142,12 +142,12 @@ theorem sk_overlap_correction_sum_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
       C / ((N : ℝ) + 1) ^ (((Fintype.card κ + d : ℕ) : ℝ) / 2) := by
   set Mt : Finset κ → ℝ := fun t => |M| * ∏ i ∈ t, ∑ x : ι i, |c i x| with hMt
   choose K hK0 hK using fun t : Finset κ =>
-    sk_cavity_lincomb_sq_le_finset β₀ hβ₀ (Finset.univ \ t) (Mt t) c
+    sk_cavity_lincomb_sq_le_finset hΘ (Finset.univ \ t) (Mt t) c
   refine ⟨∑ t : Finset κ, Real.sqrt (K t) + 1, by positivity, ?_⟩
-  intro β h q hfix hb N n a b hab ν hν Um e hUm he W hW
-  have hx : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
+  intro β h q hx N n a b hab ν hν Um e hUm he W hW
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   set s : ℝ := Real.sqrt ((N : ℝ) + 1) with hs
-  have hs1 : 1 ≤ s := by rw [hs]; exact Real.one_le_sqrt.2 hx
+  have hs1 : 1 ≤ s := by rw [hs]; exact Real.one_le_sqrt.2 hN1
   have hs2 : s ^ 2 = (N : ℝ) + 1 := Real.sq_sqrt (by linarith)
   have hrp : ∀ m : ℕ, ((N : ℝ) + 1) ^ ((m : ℝ) / 2) = s ^ m := fun m => by
     rw [Real.rpow_div_two_eq_sqrt _ (by linarith), Real.rpow_natCast]
@@ -180,7 +180,7 @@ theorem sk_overlap_correction_sum_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
       simp only [hf, hV, mul_assoc]
     have hν2 : ν (fun σ => f σ ^ 2) ≤ K t / ((N : ℝ) + 1) ^ (Fintype.card κ - t.card) := by
       rw [hν]
-      have := hK t β h q hfix hb N n a b (fun j _ i => hab j i) V hVb
+      have := hK t β h q hx N n a b (fun j _ i => hab j i) V hVb
       rw [Finset.card_univ_sdiff] at this
       simpa only [hf, hUm] using this
     have hs3 : Real.sqrt (K t / ((N : ℝ) + 1) ^ (Fintype.card κ - t.card)) =
@@ -215,19 +215,19 @@ factors `U_j⁻ = ∑_x c_{jx} (R⁻_{a_{jx} b_{jx}} - q)` and last-site parts
 `e_j = ∑_x c_{jx} ε_{a_{jx}} ε_{b_{jx}}`, every sum over subsets `t` with at least two
 corrections, weighted by `(N+1)^{-|t|}`, is of order `(N+1)^{-(k'+2)/2}`. The constant depends
 on the coefficients and the bound of the one-site observable `ξ` only. -/
-theorem sk_overlap_step_remainder_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) {κ : Type*} [Fintype κ]
+theorem sk_overlap_step_remainder_le
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) {κ : Type*} [Fintype κ]
     [DecidableEq κ] {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) (Mξ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
-      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-        (_ : ∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
+      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+        (∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
             (Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))
-        (Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+        ∀ (Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
       (∀ j σ, Um j σ = ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
         ((fun v : Fin N => (σ (a j i) v.castSucc : ℝ)) ⬝ᵥ
           fun v : Fin N => (σ (b j i) v.castSucc : ℝ)) - q)) →
@@ -238,9 +238,9 @@ theorem sk_overlap_step_remainder_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
         ν (fun σ => ξ (fun r => σ r (Fin.last N)) *
           ((∏ i ∈ t, e i σ) * ∏ j ∈ Finset.univ \ t, Um j σ))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_correction_sum_le β₀ hβ₀ c Mξ 2
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_correction_sum_le hΘ c Mξ 2
   refine ⟨C, hC0, ?_⟩
-  intro β h q hfix hb N n a b hab ν hν Um e hUm he ξ hξ
+  intro β h q hx N n a b hab ν hν Um e hUm he ξ hξ
   obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
   let L : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨ν, hadd⟩, hsmul⟩
   calc
@@ -250,7 +250,7 @@ theorem sk_overlap_step_remainder_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun t _ => ?_)
       rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ ((N + 1 : ℝ)⁻¹) ^ t.card)]
       exact mul_le_mul_of_nonneg_left (L.abs_apply_le_apply_abs hmono _) (by positivity)
-    _ ≤ _ := hC β h q hfix hb N n a b hab ν hν Um e hUm he
+    _ ≤ _ := hC β h q hx N n a b hab ν hν Um e hUm he
       (fun σ => ξ (fun r => σ r (Fin.last N))) (fun σ => hξ _)
 
 /-- **The last-site expansion of a product of overlap factors (Eqs. (1.309)-(1.311)).**
@@ -258,19 +258,19 @@ Let `ξ` be a one-site observable with `|ξ| ≤ Mξ` and `U_j = ∑_x c_{jx} (R
 a finite family of factors. With `U_j⁻`, `e_j` as in `sk_overlap_step_remainder_le`,
 `ν(((N+1)⁻¹ ∑_s ξ_s) ∏_j U_j)` equals
 `ν(ξ_last ∏_j U_j⁻) + (N+1)⁻¹ ∑_u ν(ξ_last e_u ∏_{j ≠ u} U_j⁻)` up to `O(k' + 2)`. -/
-theorem sk_overlap_step_expansion (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) {κ : Type*} [Fintype κ]
+theorem sk_overlap_step_expansion
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) {κ : Type*} [Fintype κ]
     [DecidableEq κ] {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) (Mξ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
-      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-        (_ : ∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
+      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
+      ∀ (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+        (∀ Φ, ν Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
             (Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))
-        (Uf Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+        ∀ (Uf Um e : κ → (Fin n → Fin (N + 1) → ℤˣ) → ℝ),
       (∀ j σ, Uf j σ = ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
         ((fun v : Fin (N + 1) => (σ (a j i) v : ℝ)) ⬝ᵥ
           fun v : Fin (N + 1) => (σ (b j i) v : ℝ)) - q)) →
@@ -285,8 +285,8 @@ theorem sk_overlap_step_expansion (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) {κ
           (N + 1 : ℝ)⁻¹ * ∑ u, ν (fun σ => ξ (fun r => σ r (Fin.last N)) *
             (e u σ * ∏ j ∈ Finset.univ.erase u, Um j σ)))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_step_remainder_le β₀ hβ₀ c Mξ
-  refine ⟨C, hC0, fun β h q hfix hb N n a b hab ν hν Uf Um e hUf hUm he ξ hξ => ?_⟩
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_step_remainder_le hΘ c Mξ
+  refine ⟨C, hC0, fun β h q hx N n a b hab ν hν Uf Um e hUf hUm he ξ hξ => ?_⟩
   have hsplit : ∀ j σ, Uf j σ = Um j σ + (N + 1 : ℝ)⁻¹ * e j σ := fun j σ => by
     rw [hUf, hUm, he, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -301,7 +301,7 @@ theorem sk_overlap_step_expansion (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) {κ
     rw [Equiv.sum_comp pm (fun v => (σ (a j i) v : ℝ) * (σ (b j i) v : ℝ))]
   have hid := sk_overlap_step_identity N n β h ν hν ξ Uf Um e hsplit hsym
   rw [hid]
-  have := hC β h q hfix hb N n a b hab ν hν Um e hUm he ξ hξ
+  have := hC β h q hx N n a b hab ν hν Um e hUm he ξ hξ
   simpa only [add_sub_cancel_left] using this
 
 end SpinGlasses
