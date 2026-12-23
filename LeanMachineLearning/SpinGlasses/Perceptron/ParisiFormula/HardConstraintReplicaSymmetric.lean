@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TruncatedLogConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailOverlapDerivative
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintSmallDensity
@@ -385,7 +386,10 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
   rw [hS, ← add_sub_assoc] at hℓ hlim hV
   have hατ' : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112 := by linarith [mul_nonneg hα (sq_nonneg τ)]
   refine ⟨c, hc, r, hr0, hr.symm, hfix, _, rfl, fun M hM => ⟨hlim M hM, ?_, fun ε hε =>
-    tendsto_measureReal_ncard_div_notMem_Icc (C := Ici τ) measurableSet_Ici hℓ hε (hlim M hM)⟩⟩
+    tendsto_measureReal_notMem_Icc_exp (κ := 1 / 112)
+      ((eventually_gt_atTop 0).mono fun N hN => Nat.cast_pos.2 hN) hℓ hε (.of_forall fun N =>
+        integrable_log_max_ncard_patternField_mem (C := Ici τ) (neg_nonpos.2 (by positivity))
+          measurableSet_Ici N (M N)) (by simpa only [one_div_mul_eq_div] using hlim M hM)⟩⟩
   have h := tendsto_integral_abs_log_ncard_sub_toReal (C := Ici τ) measurableSet_Ici Subset.rfl hα
     hατ' hM
   rwa [hV, EReal.toReal_coe] at h

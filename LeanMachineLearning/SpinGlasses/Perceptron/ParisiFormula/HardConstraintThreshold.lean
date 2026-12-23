@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
 
@@ -179,14 +180,10 @@ theorem tendsto_measureReal_le_abs_log_ncard_sub (hC : MeasurableSet C) (hCτ : 
     Tendsto (fun N : ℕ => patternLaw[M N, N].real {x | ε ≤ |(N : ℝ)⁻¹ * Real.log
         ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) -
       (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal|})
-        atTop (𝓝 0) := by
-  refine squeeze_zero (fun N => measureReal_nonneg) (fun N => ?_) (by
-    simpa only [mul_zero] using
-      (tendsto_integral_abs_log_ncard_sub hC hCτ hα hM).const_mul ε⁻¹)
-  rw [← div_eq_inv_mul, le_div_iff₀' hε]
-  exact mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => abs_nonneg _)
-    (((integrable_log_ncard_patternField_mem hC N (M N)).const_mul (N : ℝ)⁻¹).sub
-      (integrable_const _)).abs ε
+        atTop (𝓝 0) :=
+  tendsto_measureReal_le_abs_of_tendsto_integral_abs (.of_forall fun N =>
+    ((integrable_log_ncard_patternField_mem hC N (M N)).const_mul (N : ℝ)⁻¹).sub
+      (integrable_const _)) (tendsto_integral_abs_log_ncard_sub hC hCτ hα hM) hε
 
 /-- **Existence of solutions.** If `𝒫_C(α) > -log 2` and `M N / N → α`, then the probability that
 there is a solution tends to one. -/

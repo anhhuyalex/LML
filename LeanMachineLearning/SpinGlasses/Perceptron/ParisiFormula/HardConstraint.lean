@@ -29,8 +29,6 @@ with a positive probability. The limit of the number of solutions is in
   energy.
 * `SpinGlasses.neg_mul_le_perceptronParisiValue_of_nonpos`: a lower bound of the variational value
   that depends on `f` through `τ` only.
-* `SpinGlasses.tendsto_measureReal_ncard_div_notMem_Icc`: from the truncated logarithm to the number
-  of solutions, in probability.
 
 ## References
 
@@ -325,46 +323,5 @@ theorem perceptronParisiValue_nonpos (hf : Measurable f) (hfO : f =O[⊤] fun x 
     (Real.log_nonpos (integral_nonneg fun y => (Real.exp_pos _).le) ?_))
   exact (integral_mem_Icc_of_forall_mem_Icc (fun y => (Real.exp_pos _).le)
     fun y => Real.exp_le_one_iff.2 (hf0 y)).2
-
-/-- **From the truncated logarithm to the number of solutions.** If the truncated logarithm of the
-fraction of the solutions, divided by `N`, converges in mean to a number `ℓ > -1 / 112`, then with a
-probability that tends to one the fraction of the solutions is between `exp (N (ℓ - ε))` and
-`exp (N (ℓ + ε))`. In particular, solutions exist with a probability that tends to one. -/
-theorem tendsto_measureReal_ncard_div_notMem_Icc {ℓ ε : ℝ} {M : ℕ → ℕ} (hC : MeasurableSet C)
-    (hℓ : -(1 / 112) < ℓ) (hε : 0 < ε)
-    (h : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(N / 112 : ℝ)))
-      (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) - ℓ|
-        ∂patternLaw[M N, N]) atTop (𝓝 0)) :
-    Tendsto (fun N : ℕ => patternLaw[M N, N].real {x |
-      ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N ∉
-        Set.Icc (Real.exp (N * (ℓ - ε))) (Real.exp (N * (ℓ + ε)))}) atTop (𝓝 0) := by
-  obtain ⟨δ, hδ, hδ'⟩ := exists_between (lt_min hε (sub_pos.2 hℓ))
-  obtain ⟨hδε, hδℓ⟩ := lt_min_iff.1 hδ'
-  refine squeeze_zero' (.of_forall fun N => measureReal_nonneg) ?_
-    (by simpa only [mul_zero] using h.const_mul δ⁻¹)
-  filter_upwards [eventually_gt_atTop 0] with N hN
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hi := (((integrable_log_max_ncard_patternField_mem (neg_natCast_div_nonpos N) hC N
-    (M N)).const_mul (N : ℝ)⁻¹).sub (integrable_const ℓ)).abs
-  have hM := mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => abs_nonneg _) hi δ
-  rw [← div_eq_inv_mul, le_div_iff₀' hδ]
-  refine (mul_le_mul_of_nonneg_left (measureReal_mono fun x hx => ?_) hδ.le).trans hM
-  by_contra hlt
-  refine hx ?_
-  rw [Set.mem_ofPred_eq, not_le, Pi.sub_apply, abs_lt, ← div_eq_inv_mul, lt_sub_iff_add_lt,
-    sub_lt_iff_lt_add, lt_div_iff₀ hN', div_lt_iff₀ hN'] at hlt
-  generalize ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N = p at hlt ⊢
-  have hpos := (Real.exp_pos (-(N / 112 : ℝ))).trans_le (le_max_left _ p)
-  rw [Real.lt_log_iff_exp_lt hpos, Real.log_lt_iff_lt_exp hpos] at hlt
-  obtain ⟨h1, h2⟩ := hlt
-  have hp : max (Real.exp (-(N / 112 : ℝ))) p = p := by
-    refine max_eq_right (((lt_max_iff.1 h1).resolve_left fun h3 => ?_).trans' ?_).le
-    · have := mul_pos hN' (sub_pos.2 hδℓ)
-      linarith [Real.exp_lt_exp.1 h3]
-    · refine Real.exp_lt_exp.2 ?_
-      linarith [mul_pos hN' (sub_pos.2 hδℓ)]
-  rw [hp] at h1 h2
-  exact ⟨(Real.exp_le_exp.2 (by linarith [mul_pos hN' (sub_pos.2 hδε)])).trans h1.le,
-    h2.le.trans (Real.exp_le_exp.2 (by linarith [mul_pos hN' (sub_pos.2 hδε)]))⟩
 
 end SpinGlasses
