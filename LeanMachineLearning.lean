@@ -302,6 +302,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaSymmetr
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TraceCfc
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Multilinear.Polarization
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.SignPatternCount
 public import LeanMachineLearning.ForMathlib.Logic.Equiv.Fin.Rotate
@@ -562,6 +563,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictParti
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegralUniform
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
@@ -771,6 +773,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TiltedQuadraticShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.VolumeInBalls
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPasturRidge
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ActiveBlockMarks
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
@@ -1344,6 +1347,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Sa
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeClassicalLimit
+public import LeanMachineLearning.Optimization.LinearRegression.RidgeProportional
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeStateEvolution
 public import LeanMachineLearning.Optimization.NTK
 public import LeanMachineLearning.Optimization.NTK.Basic

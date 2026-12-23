@@ -63,6 +63,18 @@ theorem isHermitian_smul_mul_transpose_ofReal (c : ℝ) (y : m × n → ℝ) :
   refine IsSelfAdjoint.smul (R := ℂ) (conj_ofReal c) ?_
   exact hXH ▸ Matrix.isHermitian_mul_conjTranspose_self X
 
+omit [Fintype m] [DecidableEq m] [DecidableEq n] in
+/-- `c X Xᵀ` is positive semidefinite for a real matrix `X` and `0 ≤ c`. -/
+theorem posSemidef_smul_mul_transpose_ofReal {c : ℝ} (hc : 0 ≤ c) (y : m × n → ℝ) :
+    ((c : ℂ) • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
+      (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ)).PosSemidef := by
+  set X : Matrix m n ℂ := Matrix.of fun i j => (y (i, j) : ℂ) with hX
+  have hXH : Xᴴ = Xᵀ := by
+    ext i j
+    simp [hX]
+  rw [← hXH, Complex.coe_smul]
+  exact (posSemidef_self_mul_conjTranspose X).smul hc
+
 omit [DecidableEq n] in
 /-- `|S| ≤ 1 / |Im z|` and `S` is integrable against any probability measure. -/
 private theorem integrable_trace_wishart_resolvent {z : ℂ} (hz : z.im ≠ 0)

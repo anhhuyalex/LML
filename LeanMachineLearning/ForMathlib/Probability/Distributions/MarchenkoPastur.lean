@@ -456,6 +456,25 @@ theorem ae_mem_Icc_marchenkoPastur (α : ℝ) :
     · exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
   rw [Real.sqrt_eq_zero_of_nonpos h0, zero_div]
 
+/-- **The Stieltjes transform of the Marchenko–Pastur law on the negative half-line**, as a real
+integral. -/
+theorem integral_inv_add_marchenkoPastur (hα : 0 < α) {u : ℝ} (hu : 0 < u) :
+    ∫ x, (x + u)⁻¹ ∂marchenkoPastur α
+      = (√((u + 1 + α) ^ 2 - 4 * α) - (u + 1 - α)) / (2 * α * u) := by
+  have h := resolventTransform_marchenkoPastur_of_neg hα (lam := -u) (by linarith)
+  have hres : (fun x : ℝ => resolvent ((-u : ℝ) : ℂ) x)
+      = fun x => (((x + u)⁻¹ : ℝ) : ℂ) := by
+    funext x
+    simp [resolvent, Ring.inverse_eq_inv']
+  rw [resolventTransform_def] at h
+  simp only [hres] at h
+  rw [integral_complex_ofReal, ofReal_inj] at h
+  rw [h, ← neg_div_neg_eq (√((u + 1 + α) ^ 2 - 4 * α) - (u + 1 - α))]
+  congr 1
+  · rw [show (-u - α - 1) ^ 2 = (u + 1 + α) ^ 2 by ring]
+    ring
+  · ring
+
 /-- **The logarithmic potential of the Marchenko–Pastur law** (its Shannon transform): for
 `c > 0` and `q` the positive root of `α c q² + (c + 1 - α) q = 1`,
 `∫ log (x + c) = α⁻¹ log (1 + α q) + c q - log q - 1`. -/
@@ -496,22 +515,8 @@ theorem integral_log_add_marchenkoPastur (hα : 0 < α) {c q : ℝ} (hc : 0 < c)
     filter_upwards [hsupp] with x hx
     exact ⟨Real.log_le_log hu (by linarith [hx.1]),
       Real.log_le_log (by linarith [hx.1]) (by linarith [hx.2])⟩
-  have hS : ∀ u, 0 < u → ∫ x, (x + u)⁻¹ ∂ν = r u := fun u hu => by
-    have h := resolventTransform_marchenkoPastur_of_neg hα (lam := -u) (by linarith)
-    have hres : (fun x : ℝ => resolvent ((-u : ℝ) : ℂ) x)
-        = fun x => (((x + u)⁻¹ : ℝ) : ℂ) := by
-      funext x
-      simp [resolvent, Ring.inverse_eq_inv']
-    rw [resolventTransform_def] at h
-    simp only [hres] at h
-    rw [integral_complex_ofReal, ofReal_inj] at h
-    rw [h]
-    simp only [hr, hD]
-    rw [← neg_div_neg_eq (√((u + 1 + α) ^ 2 - 4 * α) - (u + 1 - α))]
-    congr 1
-    · rw [show (-u - α - 1) ^ 2 = (u + 1 + α) ^ 2 by ring]
-      ring
-    · ring
+  have hS : ∀ u, 0 < u → ∫ x, (x + u)⁻¹ ∂ν = r u := fun u hu =>
+    integral_inv_add_marchenkoPastur hα hu
   have hdL : ∀ u, 0 < u → HasDerivAt L (r u) u := fun u hu => by
     have h := hasDerivAt_integral_of_dominated_loc_of_deriv_le (𝕜 := ℝ) (μ := ν)
       (F := fun v x => Real.log (x + v)) (F' := fun v x => (x + v)⁻¹)

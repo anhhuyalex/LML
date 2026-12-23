@@ -43,8 +43,9 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 - **L5 (done, `HermiteCorrelation.lean`; one dimension, as used by the notes). Gaussian expansions (A.6, 8.11-8.14).** `E f(Z) g(Z') = sum_n mu_n(f) mu_n(g) rho^n` for `rho`-correlated
   standard Gaussians, its special cases for Hermite polynomials, and the feature moments of (8.11-8.14).
 - **L6 (done, `RidgeClassicalLimit.lean`, any square-integrable rows). Exercise 6 limits (7.9-7.10).** `n -> infinity` at fixed `d`, by the strong law for `X^T X`.
-- **L7. Isotropic proportional asymptotics of ridge regression (7.23-7.27, E.35).** From the Marchenko-Pastur
-  convergence already in the library.
+- **L7 (done, `MarchenkoPasturRidge.lean`, `RidgeProportional.lean`). Isotropic proportional asymptotics of ridge
+  regression (7.15-7.16, E.35).** From the Marchenko-Pastur convergence already in the library. Kept: the bias is
+  averaged over the signal (a fixed signal needs rotation invariance of a Gaussian design; no caller).
 - **L8. Denoiser identities (D.14-D.15, D.20-D.21, 6.14-6.15, 6.23-6.25).** Derivatives of Gaussian smoothings and
   the weak recovery threshold from the derivative at the uninformative fixed point.
 - **L9. Anisotropic deterministic equivalent (Theorem 2) and random-features risk (Result 1).** Largest package; the
@@ -104,6 +105,9 @@ Checked and kept:
   kept because it gives the inverse of `a • 1 + b • J` in closed form and only needs the two scalar conditions.
 - `HermiteCorrelation.lean` is stated for scalar Gaussians. A version on `R^d` would use `gaussianHermitePiBasis`
   (Tau Ceti); it has no caller.
+- The joint convergence of integrals (weakly convergent measures, uniformly convergent integrands) is a general
+  lemma, `FiniteMeasure.tendsto_integral_of_tendsto`; the Stieltjes transform of the Marchenko-Pastur law as a real
+  integral is now public and used by the log-integral formula instead of being proved inside it.
 - `MoreauEnvelope.lean` is already stated on a Hilbert space, `RidgeSelfConsistent.lean` for a finite measure.
 
 ## Findings from the duplicate search

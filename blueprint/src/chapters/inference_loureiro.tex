@@ -153,12 +153,54 @@ $\frac{\sigma^2}{\alpha d}\mathrm{Tr}\big\{\Omega^2(\Omega+\lambda/\alpha I)^{-2
 limit $\alpha\to\infty$ of (7.16). Gaussianity is not needed.
 \end{remark}
 
-\begin{remark}[Proportional asymptotics of ridge regression]\label{rem:inference-lo:proportional}
-  \uses{rem:inference-lo:marchenko-pastur, thm:inference-lo:ridgeless}
+\begin{theorem}[Ridge integrals against the Marchenko--Pastur law]\label{thm:inference-lo:ridge-mp-integrals}
+  \lean{ProbabilityTheory.integral_inv_add_marchenkoPastur,
+        ProbabilityTheory.integral_inv_mul_add_marchenkoPastur_inv,
+        ProbabilityTheory.sq_mul_integral_inv_sq_mul_add_marchenkoPastur_inv,
+        ProbabilityTheory.integral_mul_div_sq_mul_add_marchenkoPastur_inv}
+  \leanok
+  \uses{rem:inference-lo:marchenko-pastur, thm:inference-lo:ridge-fixed-point}
 \losource{equations (7.15)--(7.16), (7.23)--(7.27), (E.35)}
-The self-consistent equation and its solutions are formalized (Theorems~\ref{thm:inference-lo:ridge-fixed-point}
-and~\ref{thm:inference-lo:ridgeless}). \emph{Not yet formalized:} that the bias and variance of a random design converge
-to the stated formulas. For an isotropic design this can be derived from the Marchenko--Pastur law.
+Let $\alpha,\lambda>0$, let $\mu$ be the Marchenko--Pastur law of ratio $1/\alpha$ and let $\nu=\nu(\lambda)>0$ solve
+$\alpha\nu-\lambda=\nu/(1+\nu)$. With $q=(1+\nu)^{-2}$,
+\begin{align*}
+  \int\frac{d\mu(s)}{\alpha s+\lambda} &= \frac{\nu}{\lambda(1+\nu)}, &
+  \lambda^2\int\frac{d\mu(s)}{(\alpha s+\lambda)^2} &= \frac{\alpha\nu^2 q}{\alpha-q}, &
+  \int\frac{\alpha s\,d\mu(s)}{(\alpha s+\lambda)^2} &= \frac{q}{\alpha-q}.
+\end{align*}
+\end{theorem}
+\begin{proof}
+\leanok
+The first identity is the Stieltjes transform of the Marchenko--Pastur law, rewritten with the solution of the
+quadratic equation. Differentiating it in $\lambda$, with $\nu'(\lambda)=(\alpha-q)^{-1}$, gives the other two.
+\end{proof}
+
+\begin{theorem}[Isotropic ridge regression in the proportional regime]\label{thm:inference-lo:proportional}
+  \lean{LinearRegression.ae_tendsto_ridge_isotropic}
+  \leanok
+  \uses{thm:inference-lo:ridge-mp-integrals, rem:inference-lo:marchenko-pastur}
+\losource{equations (7.15)--(7.16) for $\Omega=I$}
+Let $A_k$ be $n_k\times d_k$ random matrices whose entries are $d_k^{-1/2}$ times independent standardised
+variables with uniformly bounded fourth moment, where $d_k/n_k\to1/\alpha$ and $\sum_ke^{-an_k}<\infty$ for
+every $a>0$. Let $R_k=(A_k^\top A_k+\lambda I)^{-1}$. Then, almost surely, with $q=(1+\nu)^{-2}$,
+\begin{align*}
+  \frac{\lambda^2}{d_k}\mathrm{Tr}(R_k^2) &\to \frac{\alpha\nu^2q}{\alpha-q}, &
+  \frac1{d_k}\mathrm{Tr}(R_k^2A_k^\top A_k) &\to \frac{q}{\alpha-q}.
+\end{align*}
+\end{theorem}
+\begin{proof}
+\leanok
+The traces are averages over the spectrum of $A_k^\top A_k$, which is $n_k/d_k$ times the spectrum of a sample
+covariance matrix. The latter converges weakly to the Marchenko--Pastur law, the integrands converge uniformly, and
+Theorem~\ref{thm:inference-lo:ridge-mp-integrals} evaluates the limits.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:proportional}
+  \uses{thm:inference-lo:proportional}
+The second limit is $V/\sigma^2$ in (7.16). The first is the bias (7.15) averaged over a signal with
+$\|\beta_\star\|^2/d=1$. \emph{Not formalized:} the bias for one fixed $\beta_\star$, which needs the rotation
+invariance of the Gaussian design, and an anisotropic $\Omega$, which needs the deterministic equivalent of
+Remark~\ref{rem:inference-lo:random-features}. The notes obtain these formulas from the replica computation.
 \end{remark}
 
 \begin{remark}[Denoiser identities and weak recovery]\label{rem:inference-lo:denoisers}
