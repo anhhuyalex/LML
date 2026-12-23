@@ -106,7 +106,7 @@ theorem perceptronParisiValue_sub_toReal_mem_Icc (hf : Measurable f)
     exact perceptronWeightParisiValue_mono hv hvτ hf.exp
       (fun y => Real.exp_le_one_iff.2 (hf0 y)) hvf hα
   refine ⟨sub_nonneg.2 hle, le_of_forall_pos_le_add fun δ hδ => ?_⟩
-  have hM := (tendsto_nat_ceil_mul_div_atTop hα).comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  have hM := tendsto_natCeil_mul_natCast_div hα
   have h3 := eventually_integral_abs_log_max_weight_sub_le (M := fun N => ⌈α * N⌉₊) (κ := 1 / 112)
     (κ' := 1 / 8) (c := 1 / 2) (m := 1 / 12288) hv hvτ hf hfO hvf hf0 (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) (fun N hN σ => ?_) hα hM (half_pos hδ)

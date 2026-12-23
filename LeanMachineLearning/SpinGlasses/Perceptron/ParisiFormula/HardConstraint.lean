@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentLinearForms
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSumTail
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
@@ -49,11 +50,8 @@ variable {f : ℝ → ℝ} {C : Set ℝ} {N M : ℕ} {α τ : ℝ}
 /-- The fields of all configurations in one standard Gaussian pattern are a Gaussian process. -/
 theorem isGaussianProcess_patternField (N : ℕ) :
     IsGaussianProcess (fun (σ : Fin N → ℤˣ) (x : Fin N → ℝ) => patternField[N, σ, x])
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
-  simpa only [Measure.infinitePi_eq_pi, dotProduct, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-    using (isGaussianProcess_pi_gaussianReal (α := Fin N)).sum_clm_comp
-      (fun (σ : Fin N → ℤˣ) k => ContinuousLinearMap.lsmul ℝ ℝ ((√(N : ℝ))⁻¹ * ((σ k : ℤ) : ℝ)))
-      (fun _ k => k)
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+  isGaussianProcess_dotProduct_pi_gaussianReal _
 
 /-- The covariance of the fields of two configurations in one pattern is their overlap. -/
 theorem integral_patternField_mul_patternField (σ σ' : Fin N → ℤˣ) :
@@ -265,8 +263,7 @@ theorem neg_mul_le_perceptronParisiValue_of_nonpos (hf : Measurable f)
     (hf0 : ∀ y, f y ≤ 0) (hfτ : ∀ y, τ ≤ y → f y = 0) (hα : 0 ≤ α)
     (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112) :
     -(6144 * (3 + τ ^ 2 / 2) * α) ≤ perceptronParisiValue f α := by
-  have hM : Tendsto (fun N : ℕ => (⌈α * N⌉₊ : ℝ) / N) atTop (𝓝 α) :=
-    (tendsto_nat_ceil_mul_div_atTop hα).comp tendsto_natCast_atTop_atTop
+  have hM := tendsto_natCeil_mul_natCast_div hα
   have h := tendsto_integral_abs_max_perceptronFreeEnergy_sub inv_mul_neg_div_eq hf hfO hα hM
   have hle : -(6144 * (3 + τ ^ 2 / 2) * α) ≤ max (-(1 / 112)) (perceptronParisiValue f α) := by
     refine (le_of_tendsto_of_tendsto (hM.const_mul (6144 * (3 + τ ^ 2 / 2))).neg

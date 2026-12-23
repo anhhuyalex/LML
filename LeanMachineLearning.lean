@@ -290,6 +290,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Multilinear.Polarizat
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.SignPatternCount
 public import LeanMachineLearning.ForMathlib.Logic.Equiv.Fin.Rotate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronSteinThirdMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.L2Projection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.SequentialDecoupling
@@ -459,6 +460,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverag
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TruncatedLogConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TruncatedTailMean
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TwoReplicaOverlap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
@@ -819,6 +821,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDeco
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GriffithsInequalities
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceMassLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
@@ -1572,6 +1575,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathV
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightReflection
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedFreeEntropy
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedMagnetization

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogIntegralExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentLinearForms
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SignalChannel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 
@@ -51,12 +51,8 @@ theorem hasSubgaussianMGF_log_integral_exp_add_dotProduct_pi_gaussianReal
       ∫ z', Real.log (∫ s, Real.exp (h s + a s ⬝ᵥ z') ∂G)
         ∂Measure.pi (fun _ : K => gaussianReal 0 1)) (2 * v.toNNReal)
       (Measure.pi fun _ : K => gaussianReal 0 1) := by
-  have hg : IsGaussianProcess (fun s (z : K → ℝ) => a s ⬝ᵥ z)
-      (Measure.pi fun _ : K => gaussianReal 0 1) := by
-    simpa only [Measure.infinitePi_eq_pi, dotProduct, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-      using (isGaussianProcess_pi_gaussianReal (α := K)).sum_clm_comp
-        (fun s k => ContinuousLinearMap.lsmul ℝ ℝ (a s k)) (fun _ k => k)
-  apply hasSubgaussianMGF_log_integral_exp_add hg _ _ hi
+  apply hasSubgaussianMGF_log_integral_exp_add (isGaussianProcess_dotProduct_pi_gaussianReal a) _ _
+    hi
   · exact Finset.measurable_sum _ fun k _ =>
       ((ha k).comp measurable_fst).mul ((measurable_pi_apply k).comp measurable_snd)
   · intro s

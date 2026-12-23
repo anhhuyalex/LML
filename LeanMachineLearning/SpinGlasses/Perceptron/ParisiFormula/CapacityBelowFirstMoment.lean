@@ -92,6 +92,20 @@ theorem abs_indicator_compl_neg_le (C : Set ℝ) (β x : ℝ) :
     |Cᶜ.indicator (fun _ => -β) x| ≤ |β| := by
   by_cases hx : x ∈ C <;> simp [hx]
 
+/-- The mean of `exp f (g ξ)` for the activation `f` that is `0` on `C` and `-β` elsewhere, and a
+random variable `g`. -/
+theorem integral_exp_indicator_compl_neg_comp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {g : Ω → ℝ} (hC : MeasurableSet C) (hg : Measurable g) (β : ℝ) :
+    ∫ ξ, Real.exp (Cᶜ.indicator (fun _ => -β) (g ξ)) ∂P =
+      Real.exp (-β) + (1 - Real.exp (-β)) * P.real {ξ | g ξ ∈ C} := by
+  have hm : MeasurableSet {ξ | g ξ ∈ C} := hC.preimage hg
+  have h (ξ : Ω) : C.indicator (fun _ => (1 : ℝ)) (g ξ) =
+      {ξ | g ξ ∈ C}.indicator (fun _ => 1) ξ := rfl
+  simp only [exp_indicator_compl_neg, h]
+  rw [integral_add (integrable_const _) (((integrable_const _).indicator hm).const_mul _),
+    integral_const_mul, integral_indicator_const _ hm]
+  simp
+
 /-- The Gaussian mean of the exponential of the activation, and its first Hermite coefficient. -/
 theorem integral_exp_indicator_compl_neg (hC : MeasurableSet C) (β : ℝ) :
     ∫ x, Real.exp (Cᶜ.indicator (fun _ => -β) x) ∂gaussianReal 0 1 =
@@ -100,13 +114,8 @@ theorem integral_exp_indicator_compl_neg (hC : MeasurableSet C) (β : ℝ) :
         (1 - Real.exp (-β)) * ∫ x in C, x ∂gaussianReal 0 1 := by
   have hid : Integrable (fun z : ℝ => z) (gaussianReal 0 1) :=
     (memLp_id_gaussianReal' 1 (by simp)).integrable le_rfl
-  have h1 : Integrable (C.indicator fun _ : ℝ => (1 : ℝ)) (gaussianReal 0 1) :=
-    (integrable_const 1).indicator hC
   constructor
-  · simp only [exp_indicator_compl_neg]
-    rw [integral_add (integrable_const _) (h1.const_mul _), integral_const_mul,
-      integral_indicator_const _ hC]
-    simp
+  · exact integral_exp_indicator_compl_neg_comp hC measurable_id β
   · have e (x : ℝ) : x * Real.exp (Cᶜ.indicator (fun _ => -β) x) =
         x * Real.exp (-β) + (1 - Real.exp (-β)) * C.indicator (fun x => x) x := by
       rw [exp_indicator_compl_neg]

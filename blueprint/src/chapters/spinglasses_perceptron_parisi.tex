@@ -3279,16 +3279,20 @@ The entries of the patterns need not be Gaussian. In this section $\mu$ is a pro
 \begin{theorem}[Replacement of the entries in a free energy]\label{thm:pp:smooth-energy-universality}
   \lean{ProbabilityTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le,
         ProbabilityTheory.abs_integral_log_integral_exp_sub_le_of_hasDerivAt,
+        ProbabilityTheory.abs_integral_log_integral_exp_comp_linear_sub_le,
         ProbabilityTheory.abs_integral_log_sum_exp_comp_linear_sub_le}
   \leanok
 Let $\eta\ne0$ be a finite measure on a measurable space $A$, and let $H(x,a)$ be an energy that depends on finitely many real entries $x=(x_k)$. Suppose that $H$ is three times differentiable in every entry $x_k$, with derivatives bounded by $D_{1,k},D_{2,k},D_{3,k}$, that $a\mapsto H(x,a)$ and these derivatives are measurable, and that $H(x,\cdot)$ is bounded above for every $x$. Let the entries be independent, with laws $(\mu_k)$ or with laws $(\nu_k)$, where $\mu_k$ and $\nu_k$ have the same mean, the same second moment and finite third absolute moments. Suppose that $F(x)=\log\int e^{H(x,a)}\,d\eta(a)$ is integrable for every mixed choice of the laws. Then
 \[
  \big|\mathbb E_\mu F-\mathbb E_\nu F\big|\le\sum_k\frac{D_{3,k}+6D_{1,k}D_{2,k}+6D_{1,k}^3}{6}\big(\mathbb E_{\mu_k}|x|^3+\mathbb E_{\nu_k}|x|^3\big).
 \]
+In particular, let the entries be $x_{p,i}$ for finitely many pairs $(p,i)$, and let $H(x,a)=h(a)+\sum_pu(\sum_iw_i(a)x_{p,i})$, where $h$ is bounded and measurable, $w$ is measurable with $|w_i(a)|\le\delta$, and $u$ has three derivatives bounded by $D_1,D_2,D_3$. Then the bound holds with $D_{j,k}=\delta^jD_j$.
 \end{theorem}
 \begin{proof}
   \leanok
 As a function of one entry, $F$ has three derivatives. They are the first three cumulants of the derivatives of $H$ under the Gibbs measure, so the third one is at most $D_3+6D_1D_2+6D_1^3$ in absolute value. Taylor's formula at $0$ gives a quadratic polynomial with an error of at most one sixth of this bound times $|x_k|^3$. The coefficients do not depend on $x_k$, so the means of the polynomial agree for the two laws. Replace the entries one at a time.
+
+In the particular case, the derivative of order $j$ of $H$ in $x_{p,i}$ is $w_i(a)^ju^{(j)}(\sum_lw_l(a)x_{p,l})$. The function $F$ is integrable, because $|u(t)|\le|u(0)|+D_1|t|$ bounds $|F|$ by an affine function of $\sum_{p,i}|x_{p,i}|$.
 \end{proof}
 
 \begin{theorem}[Replacement of independent energy terms]\label{thm:pp:free-energy-l1}
@@ -4484,11 +4488,37 @@ Let $\alpha_c$ be the supremum of the $\alpha\ge0$ with $\mathscr P_C(\alpha)>-\
 (1) The limit $L$ in Theorem~\ref{thm:pp:hard-count} is positive. If there is no solution, then $\frac1N\log|\Sigma_N|=0$ has the distance $L$ to the limit, and the probability of this tends to $0$. (2) There is $n$ with $\mathscr P_{f_n}(\alpha)<-\log2$. The function $f_n$ is bounded and zero on $C$, so $|\Sigma_N|\le2^NZ_N(e^{f_n})$, and the concentration of the free energy of $f_n$ gives the bound, as in Section~\ref{sec:pp:capacity}.
 \end{proof}
 
+\begin{theorem}[Sets with a half-line at the other end]\label{thm:pp:weight-reflection}
+  \lean{SpinGlasses.parisiRecursion_comp_neg,
+        SpinGlasses.stepPathWeightRecursion_comp_neg,
+        SpinGlasses.perceptronWeightParisiValue_comp_neg,
+        SpinGlasses.perceptronWeightParisiValue_indicator_neg,
+        SpinGlasses.patternField_neg,
+        SpinGlasses.integral_prod_comp_neg_patternField,
+        SpinGlasses.ncard_patternField_mem_neg,
+        SpinGlasses.exists_patternField_mem_neg_iff,
+        SpinGlasses.tendsto_integral_abs_log_max_weight_sub_of_Iic,
+        SpinGlasses.tendsto_integral_abs_log_ncard_sub_of_Iic,
+        SpinGlasses.exists_threshold_patternField_mem_of_Iic}
+  \leanok
+  \uses{thm:pp:hard-count, thm:pp:hard-threshold, thm:pp:weight-limit}
+For a function $w$ let $\check w(y)=w(-y)$.
+\begin{enumerate}
+\item $\mathscr P_{\check w}(\alpha)=\mathscr P_w(\alpha)$ for every $w$ and every $\alpha$. In particular $\mathscr P_{-C}=\mathscr P_C$.
+\item For all patterns, $Z_N(\check w)=Z_N(w)$, and the sets $C$ and $-C$ have the same number of solutions.
+\item Theorem~\ref{thm:pp:weight-limit} holds for measurable $w$ with $\mathbf 1_{(-\infty,\tau]}\le w\le1$. The $L^1$ limit in Theorem~\ref{thm:pp:hard-count} and Theorem~\ref{thm:pp:hard-threshold} hold for Borel sets $C\supseteq(-\infty,\tau]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) $G$ and $-G$ have the same law. So, by induction on the levels, the recursion that starts from $x\mapsto f(-x)$ has at $x$ the value at $-x$ of the recursion that starts from $f$. The value of a path is taken at $x=0$. (2) The field of $-\sigma$ is minus the field of $\sigma$, and $\sigma\mapsto-\sigma$ is a bijection of $\{-1,1\}^N$. (3) If $w\ge\mathbf 1_{(-\infty,\tau]}$, then $\check w\ge\mathbf 1_{[-\tau,\infty)}$. Apply the theorems to $\check w$ or to $-C$, and use (1) and (2).
+\end{proof}
+
 \begin{remark}[Source and scope]\label{rem:pp:hard-scope}
 \begin{enumerate}
 \item Theorems~\ref{thm:pp:hard-count} and~\ref{thm:pp:hard-threshold} correspond to the Ising case of Theorems~1.7 and~1.8 in the preprint of D. Fu and Y. Sohn, \emph{Parisi formula for Ising and spherical perceptrons} (2026). The use of two truncation levels, and of the condition on the overlap for each configuration, is the idea of their Proposition~8.6. They assume that $C$ is closed and approximate $\mathbf 1_C$ by penalties of the distance to $C$. With the penalty $n\mathbf 1_{C^c}$ this assumption is not needed.
 \item If $\gamma(C)=1$, then $\mathscr P_C=0$ by Theorem~\ref{thm:pp:weight-value}(4), and solutions exist with a probability that tends to one at every density. So there is a finite threshold if and only if $\gamma(C)<1$.
-\item At $\alpha=\alpha_c$ there is no statement about the existence of solutions. Sets $C$ without a half-line are not covered, and the patterns are Gaussian.
+\item At $\alpha=\alpha_c$ there is no statement about the existence of solutions. Sets $C$ that contain a half-line $(-\infty,\tau]$ are in Theorem~\ref{thm:pp:weight-reflection}. Sets without a half-line are not covered, and the patterns are Gaussian.
 \item Nothing is stated about the minimizing paths, and no number is computed, except at low density.
 \end{enumerate}
 \end{remark}
@@ -5124,6 +5154,107 @@ for large $N$. So the laws are exponentially tight, and Theorem~\ref{thm:pp:gart
 \begin{remark}[Comparison with the source]\label{rem:pp:field-ldp-source}
 Fu and Sohn take the supremum over the bounded Lipschitz functions $g$. The rate function is the same: every bounded continuous $g$ is a pointwise limit of uniformly bounded Lipschitz functions, and both $\int g\,d\nu$ and $\mathscr P_g(\alpha)$ are continuous along such sequences. This remark is not formalized. Their theorem also covers the spherical perceptron, which is not treated here. Their proof bounds the operator norm of the matrix of the patterns and passes to projective limits; the proof here needs neither. The theorem assumes $\alpha>0$, because the rate function divides by $\alpha$. At the speed $N$ the rate function is $\alpha I$.
 \end{remark}
+
+\section{A random half-space for rows with a general law}\label{sec:pp:general-halfspace}
+
+The proofs in Section~\ref{sec:pp:low-density} use a negative moment of the mass of a random half-space, Lemma~\ref{lem:pp:halfspace-negative-moment}, which is a statement on Gaussian processes. This section proves a weaker bound, which is still sufficient for hard constraints, for a row with independent entries of any laws with mean $0$, variance $1$ and a bounded third absolute moment.
+
+\begin{theorem}[A third moment for functions of independent variables]\label{thm:pp:third-moment}
+  \lean{MeasureTheory.integral_sq_sub_integral_le_sum_of_abs_sub_update_le,
+        MeasureTheory.integrable_and_integral_mul_of_update_eq,
+        MeasureTheory.integral_abs_sub_integral_pow_three_le}
+  \leanok
+  \uses{thm:sg-tal:convex-efron-stein}
+Let $\omega=(\omega_i)$ have finitely many independent coordinates, let $\varphi$ be measurable, and let $c=(c_i)$ be a fixed point. Suppose that the change of the coordinate $i$ to $c_i$ changes $\varphi(\omega)$ by at most $D_i(\omega_i)$. Let $S^2=\sum_i\mathbb E D_i^2$.
+\begin{enumerate}
+\item If $\varphi$ and all $D_i$ are square integrable, then $\operatorname{Var}\varphi\le S^2$.
+\item If $\varphi$ and all $D_i$ have a third moment, then $\mathbb E|\varphi-\mathbb E\varphi|^3\le9S^3+2\sum_i\mathbb E D_i^3$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $\varphi_i$ be $\varphi$ with the coordinate $i$ changed to $c_i$. It does not depend on $\omega_i$, so the inequality of Efron and Stein, Theorem~\ref{thm:sg-tal:convex-efron-stein}, gives $\operatorname{Var}\varphi\le\sum_i\mathbb E(\varphi-\varphi_i)^2\le S^2$.
+
+(2) Let $H=\varphi-\mathbb E\varphi$ and $H_i=\varphi_i-\mathbb E\varphi$. By (1), $\mathbb E|H|\le S$. Also $\mathbb E D_i\le S$, so $\mathbb E|H_i|\le2S$. For real $a,b$ with $|a-b|\le d$
+\[
+ \big(|a|^{3/2}-|b|^{3/2}\big)^2\le2(|a|-|b|)^2(|a|+|b|)\le4d^2|b|+2d^3 .
+\]
+Since $D_i(\omega_i)$ and $H_i$ are independent, the inequality of Efron and Stein for $|H|^{3/2}$ gives
+\[
+ \operatorname{Var}|H|^{3/2}\le\sum_i\Big(4\,\mathbb E D_i^2\,\mathbb E|H_i|+2\,\mathbb E D_i^3\Big)\le8S^3+2\sum_i\mathbb E D_i^3 .
+\]
+Finally $\mathbb E|H|^3=\operatorname{Var}|H|^{3/2}+(\mathbb E|H|^{3/2})^2$, and by the inequality of Cauchy and Schwarz $(\mathbb E|H|^{3/2})^2\le\mathbb E|H|\,\mathbb E H^2\le S^3$.
+\end{proof}
+
+\begin{theorem}[The lower tail of the mass of a half-space]\label{thm:pp:halfspace-lower-tail}
+  \lean{ProbabilityTheory.exists_step_hasDerivAt_abs_le,
+        ProbabilityTheory.exists_forall_scaled_step_hasDerivAt,
+        ProbabilityTheory.log_integral_exp_le_log_two,
+        ProbabilityTheory.add_log_max_le_log_integral_exp,
+        ProbabilityTheory.IsGaussianProcess.le_integral_log_integral_exp,
+        ProbabilityTheory.abs_integral_log_integral_exp_dotProduct_sub_gaussian_le,
+        ProbabilityTheory.integral_abs_log_integral_exp_dotProduct_sub_pow_three_le,
+        ProbabilityTheory.exists_forall_measureReal_halfspace_le}
+  \leanok
+  \uses{lem:pp:halfspace-negative-moment, thm:pp:smooth-energy-universality, thm:pp:third-moment}
+Let $\tau,R,m\in\mathbb R$, $0\le c<1$ and $\varepsilon>0$. There is $K\ge1$ with the following property. Let $\mathsf G$ be a probability measure on a measurable space $T$, and let $a:T\to\mathbb R^n$ be measurable with $|a(t)|=1$ and $|a_i(t)|\le R/\sqrt n$ for all $t$ and $i$. Suppose that
+\[
+ \mathsf G\otimes\mathsf G\{(s,t):a(s)\cdot a(t)>c\}\le e^{-\varepsilon n}.
+\]
+Let $x_1,\dots,x_n$ be independent with mean $0$, variance $1$ and $\mathbb E|x_i|^3\le m$. The laws may be different. Then for $K\le l\le n/K$
+\[
+ \mathbb P\big(\mathsf G\{t:a(t)\cdot x\ge\tau\}\le e^{-l}\big)\le K\,l^{-3/2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $p=(1-c)^2/1536$, $s=\sqrt{pl}$ and $Y=\mathsf G\{t:a(t)\cdot x\ge\tau\}$. Let $\chi$ be a smooth function with values in $[0,1]$ that is $0$ on $(-\infty,\frac12]$ and $1$ on $[1,\infty)$. Put $h(y)=l\,\chi(y/s)$ and
+\[
+ F(x)=\log\int e^{h(a(t)\cdot x)}\,d\mathsf G(t)\in[0,l].
+\]
+Since $l/s=s/p$, the first three derivatives of $h$ are bounded by $Bs$ for $s\ge1$, where $B$ depends only on $p$.
+
+\emph{Small $Y$.} If $s\ge2\tau$ and $Y\le e^{-l}$, then $h=0$ below $\tau$, so $F\le\log(1+e^lY)\le\log2$.
+
+\emph{The mean for a Gaussian row $g$.} Let $\beta=e^{-\varepsilon n/12}$ and $Y_s=\mathsf G\{t:a(t)\cdot g\ge s\}$, and let $l\le\varepsilon n/12$. Then $F(g)\ge l+\log\max(\beta,Y_s)$. For $Y_s\ge\beta$ this holds because $h=l$ on $[s,\infty)$. For $Y_s<\beta$ the right-hand side is at most $0$. By Lemma~\ref{lem:pp:halfspace-negative-moment}(1) at the level $s$, with $\beta$ in the place of $b$, and Jensen's inequality, $-p\,\mathbb E\log\max(\beta,Y_s)\le\log2+2+s^2/2$. Hence $\mathbb EF(g)\ge\frac l2-\frac3p$.
+
+\emph{The mean for the row $x$.} In Theorem~\ref{thm:pp:smooth-energy-universality} take one linear form, $\delta=|R|/\sqrt n$, and compare the laws of $x_i$ with the standard Gaussian law, whose third absolute moment is at most $2$. This gives
+\[
+ |\mathbb EF(x)-\mathbb EF(g)|\le n\cdot\frac{13}6(Bs\delta)^3(m+2)=C_1\frac{s^3}{\sqrt n}=C_1p\,l\,\frac s{\sqrt n}.
+\]
+This error is not small, but it is at most $l/8$ if $(8C_1p)^2p\,l\le n$. So $\mathbb EF(x)\ge\frac l4$ if also $pl\ge24$.
+
+\emph{Concentration.} If the coordinate $x_i$ is changed to $0$, then $F$ changes by at most $Bs\delta|x_i|$. By Theorem~\ref{thm:pp:third-moment}
+\[
+ \mathbb E|F-\mathbb EF|^3\le(9+2m)(Bs\delta\sqrt n)^3=(9+2m)(B|R|)^3s^3 .
+\]
+
+\emph{Conclusion.} For large $l$ we have $\log2\le\frac l8$. So $Y\le e^{-l}$ implies $|F-\mathbb EF|\ge\frac l8$, and by Markov's inequality the probability is at most $512(9+2m)(B|R|)^3s^3l^{-3}\le C_2l^{-3/2}$. The conditions on $l$ hold for $K\le l\le n/K$ if $K$ is large.
+\end{proof}
+
+\begin{remark}[Comparison with the Gaussian bound]\label{rem:pp:halfspace-tail-scope}
+\begin{enumerate}
+\item For Gaussian rows Theorem~\ref{thm:halfspace-mass} gives a bound that is exponential in $l$, for every Gaussian process. It does not follow from Theorem~\ref{thm:pp:halfspace-lower-tail}, and the proof of the latter uses it.
+\item The power $l^{-3/2}$ comes from the third moment. A power larger than $1$ is needed for hard constraints, because the logarithm of the mass is integrated, see Lemma~\ref{lem:pp:truncated-tail-mean}. A second moment gives only the power $1$.
+\item For random signs, Talagrand has a stronger bound with another proof, \emph{Mean Field Models for Spin Glasses}, Volume~II, Proposition~9.9.6.
+\end{enumerate}
+\end{remark}
+
+\begin{lemma}[The mean of a truncated variable above a level]\label{lem:pp:truncated-tail-mean}
+  \lean{MeasureTheory.setIntegral_min_le_of_tail_le}
+  \leanok
+Let $V$ be a random variable, $C,\kappa\ge0$, $0<L\le T$ and $r>1$, and let $\mathbb P(V\ge t)\le Ct^{-r}$ for $L\le t\le T$. Then
+\[
+ \mathbb E\big[\min(\kappa,V)\mathbf 1\{V\ge L\}\big]\le C\,\frac r{r-1}\,L^{1-r}+\kappa\,C\,T^{-r}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+On $V\ge L$ we have $\min(\kappa,V)\le\min(T,V)+\kappa\mathbf 1\{V\ge T\}$. The mean of the second term is at most $\kappa CT^{-r}$. The mean of $\min(T,V)\mathbf 1\{V\ge L\}$ is
+\[
+ \int_0^T\mathbb P(V\ge\max(t,L))\,dt\le L\cdot CL^{-r}+\int_L^TCt^{-r}\,dt\le CL^{1-r}\Big(1+\frac1{r-1}\Big).
+\]
+\end{proof}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 

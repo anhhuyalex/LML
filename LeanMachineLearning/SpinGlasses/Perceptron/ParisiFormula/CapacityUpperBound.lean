@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
@@ -188,11 +189,6 @@ theorem exists_forall_measureReal_exp_le_ncard_le_of_tendsto {P : ∀ N : ℕ, M
         exact le_add_of_nonneg_left (Real.exp_pos _).le
       _ ≤ _ := by gcongr
 
-/-- The numbers `⌈α N⌉` have the density `α`. -/
-private theorem tendsto_natCeil_mul_div (hα : 0 ≤ α) :
-    Tendsto (fun N : ℕ => (⌈α * N⌉₊ : ℝ) / N) atTop (𝓝 α) :=
-  (tendsto_nat_ceil_mul_div_atTop hα).comp tendsto_natCast_atTop_atTop
-
 /-- **The number of solutions of the Ising perceptron with Gaussian patterns.** Let `f` be bounded,
 measurable and nonnegative on `C`, and let `a > 𝒫_f(α) + log 2`. The probability that `M ≥ α N`
 patterns have at least `exp (N a)` solutions is exponentially small in `N`, uniformly in `M`. -/
@@ -205,7 +201,7 @@ theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le (hf : Measura
           A * Real.exp (-(N / A)) :=
   exists_forall_measureReal_exp_le_ncard_le_of_tendsto hf hK hC hα ha
     (tendsto_integral_perceptronFreeEnergy hf (isBigO_one_add_abs_of_forall_abs_le hK) hα
-      (tendsto_natCeil_mul_div hα))
+      (tendsto_natCeil_mul_natCast_div hα))
 
 /-- **The number of solutions for general patterns,** for example with random signs: the entries of
 the patterns are independent with mean `0`, variance `1` and a finite third moment, and `f` is
@@ -222,7 +218,7 @@ theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments {�
             A * Real.exp (-(N / A)) :=
   exists_forall_measureReal_exp_le_ncard_le_of_tendsto hf hK hC hα ha
     (tendsto_integral_perceptronFreeEnergy_of_moments h3 h1 h2 hf hK hc hα
-      (tendsto_natCeil_mul_div hα))
+      (tendsto_natCeil_mul_natCast_div hα))
 
 /-- **The number of solutions for functions of linear growth.** For Gaussian patterns the function
 `f` need not be bounded. The probability of `exp (N a)` solutions tends to `0`, here without a
@@ -233,7 +229,7 @@ theorem tendsto_measureReal_exp_le_ncard_patternField_mem {M : ℕ → ℕ} (hf 
     Tendsto (fun N : ℕ => patternLaw[M N, N].real {x | Real.exp (N * a) ≤
       ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)}) atTop (𝓝 0) := by
   refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_
-    (tendsto_measureReal_perceptronFreeEnergy_sub hf hfO hα (tendsto_natCeil_mul_div hα)
+    (tendsto_measureReal_perceptronFreeEnergy_sub hf hfO hα (tendsto_natCeil_mul_natCast_div hα)
       (sub_pos.2 ha))
   filter_upwards [hM, eventually_gt_atTop 0] with N hN hN0
   refine (measureReal_le_ncard_patternField_mem_anti (Nat.ceil_le.2 hN) _ C _).trans

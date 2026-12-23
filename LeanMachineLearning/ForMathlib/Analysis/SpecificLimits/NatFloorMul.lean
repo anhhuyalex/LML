@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# The sequence `⌊n a⌋`
+# The sequences `⌊n a⌋` and `⌈a n⌉`
 
-Limits and increments of the sequence `n ↦ ⌊n a⌋₊` for a number `a ≥ 0`.
+Limits and increments of the sequences `n ↦ ⌊n a⌋₊` and `n ↦ ⌈a n⌉₊` for a number `a ≥ 0`.
 
 * `Nat.floor_add_sub_floor_le_ceil`: `⌊x + y⌋₊ - ⌊x⌋₊ ≤ ⌈y⌉₊` for `x, y ≥ 0`.
 * `tendsto_natFloor_natCast_mul_div`: `⌊n a⌋₊ / n → a`.
+* `tendsto_natCeil_mul_natCast_div`: `⌈a n⌉₊ / n → a`.
 * `tendsto_natFloor_natCast_mul_one_add_sub_div`: `(⌊n (1 + a)⌋₊ - n) / ⌊n (1 + a)⌋₊ → a / (1 + a)`.
 * `tendsto_natFloor_natCast_mul_atTop`: `⌊n a⌋₊ → ∞` for `a > 0`.
 -/
@@ -39,6 +40,11 @@ theorem tendsto_natFloor_natCast_mul_div [TopologicalSpace K] [OrderTopology K] 
     Tendsto (fun n : ℕ => (⌊(n : K) * a⌋₊ : K) / n) atTop (𝓝 a) :=
   ((tendsto_nat_floor_mul_div_atTop ha).comp tendsto_natCast_atTop_atTop).congr fun n => by
     rw [Function.comp_apply, mul_comm]
+
+/-- `⌈a n⌉₊ / n → a` for `a ≥ 0`: Mathlib's `tendsto_nat_ceil_mul_div_atTop` along the integers. -/
+theorem tendsto_natCeil_mul_natCast_div [TopologicalSpace K] [OrderTopology K] [Archimedean K]
+    {a : K} (ha : 0 ≤ a) : Tendsto (fun n : ℕ => (⌈a * n⌉₊ : K) / n) atTop (𝓝 a) :=
+  (tendsto_nat_ceil_mul_div_atTop ha).comp tendsto_natCast_atTop_atTop
 
 /-- `(⌊n (1 + a)⌋₊ - n) / ⌊n (1 + a)⌋₊ → a / (1 + a)` for `a ≥ 0`. -/
 theorem tendsto_natFloor_natCast_mul_one_add_sub_div [TopologicalSpace K] [OrderTopology K]

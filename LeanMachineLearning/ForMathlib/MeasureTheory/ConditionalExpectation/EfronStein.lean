@@ -33,6 +33,10 @@ with the Lindeberg replacement of the notes.
 `MeasureTheory.integral_sq_sub_integral_le_half_sum_of_sq_sub_le` is the form with a pointwise
 cost: if `(φ ω - φ (update ω i c))² ≤ D i (ω i) c`, then `Var φ ≤ ½ ∑_i ∫ D i d(μ i × μ i)`.
 
+`MeasureTheory.integral_sq_sub_integral_le_sum_of_abs_sub_update_le` is the form with a reset to a
+fixed point: if `|φ ω - φ (update ω i (c i))| ≤ D i (ω i)`, then `Var φ ≤ ∑_i 𝔼 (D i)²`. The file
+`EfronSteinThirdMoment.lean` bounds the third moment under the same hypothesis.
+
 The proof goes through the martingale form `integral_sq_sub_integral_le_sum_of_condExp_eq`: for an
 increasing family `F m` of σ-algebras, `F 0 = ⊥`, with `φ` measurable for `F n`, and `ψ m` whose
 conditional expectations given `F (m + 1)` and `F m` agree, `Var φ ≤ ∑_{m < n} ∫ (φ - ψ m)²`. It
@@ -376,6 +380,27 @@ private theorem integral_integral_sq_sub_update_le {φ : (∀ i, Ω i) → ℝ} 
     _ = ∫ x, ∫ c, D x c ∂μ i ∂μ i := by
         exact integral_comp_eval (μ := μ) (f := fun x => ∫ c, D x c ∂μ i) hG.aestronglyMeasurable
     _ = ∫ p, D p.1 p.2 ∂(μ i).prod (μ i) := (integral_prod _ hDi).symm
+
+/-- **The Efron-Stein inequality with a bound for the reset of each coordinate.** If the reset of
+the coordinate `i` to the point `c i` changes `φ` by at most `D i (ω i)`, then the variance of `φ`
+is at most `∑ i, 𝔼 (D i) ^ 2`. -/
+theorem integral_sq_sub_integral_le_sum_of_abs_sub_update_le {φ : (∀ i, Ω i) → ℝ}
+    (hφ : Measurable φ) (hφ2 : MemLp φ 2 (Measure.pi μ)) (c : ∀ i, Ω i) {D : ∀ i, Ω i → ℝ}
+    (hD : ∀ i ω, |φ ω - φ (Function.update ω i (c i))| ≤ D i (ω i))
+    (hD2 : ∀ i, MemLp (D i) 2 (μ i)) :
+    ∫ ω, (φ ω - ∫ x, φ x ∂Measure.pi μ) ^ 2 ∂Measure.pi μ ≤ ∑ i, ∫ t, D i t ^ 2 ∂μ i := by
+  have hd (i : ι) : MemLp (fun ω => φ ω - φ (Function.update ω i (c i))) 2 (Measure.pi μ) :=
+    ((hD2 i).comp_measurePreserving (measurePreserving_eval μ i)).mono'
+      (hφ.sub (hφ.comp measurable_update_left)).aestronglyMeasurable (.of_forall fun ω => hD i ω)
+  refine (integral_sq_sub_integral_le_sum_pi μ hφ2 (ψ := fun i ω => φ (Function.update ω i (c i)))
+    (fun i => (hφ.comp (measurable_update_const i (c i))).stronglyMeasurable) (fun i =>
+      (hφ2.sub (hd i)).ae_eq (.of_forall fun ω => sub_sub_cancel _ _))).trans
+        (Finset.sum_le_sum fun i _ => ?_)
+  rw [← integral_comp_eval (μ := μ) (f := fun t => D i t ^ 2)
+    (hD2 i).integrable_sq.aestronglyMeasurable]
+  exact integral_mono_of_nonneg (.of_forall fun ω => sq_nonneg _)
+    ((measurePreserving_eval μ i).integrable_comp_of_integrable (hD2 i).integrable_sq)
+    (.of_forall fun ω => sq_le_sq' (by linarith [abs_le.1 (hD i ω)]) (abs_le.1 (hD i ω)).2)
 
 /-- **Efron-Stein with a pointwise cost.** If resetting the coordinate `i` of `ω` to `c` changes
 `φ` by a square at most `D i (ω i) c`, which depends only on the old and the new value of that

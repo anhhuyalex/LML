@@ -79,19 +79,6 @@ theorem measureReal_gaussianReal_add_mul_mem_eq_zero_iff (hC : MeasurableSet C) 
     fun h => gaussianReal_absolutelyContinuous _ hv
       (gaussianReal_absolutelyContinuous' _ one_ne_zero h)⟩
 
-/-- The Gaussian average of `exp f (a + c ξ)` for the activation `f` that is `0` on `C` and `-β`
-elsewhere. -/
-theorem integral_exp_indicator_compl_neg_comp (hC : MeasurableSet C) (β a c : ℝ) :
-    ∫ ξ, Real.exp (Cᶜ.indicator (fun _ => -β) (a + c * ξ)) ∂gaussianReal 0 1 =
-      Real.exp (-β) + (1 - Real.exp (-β)) * (gaussianReal 0 1).real {ξ | a + c * ξ ∈ C} := by
-  have hm : MeasurableSet {ξ | a + c * ξ ∈ C} := hC.preimage (by fun_prop)
-  have h (ξ : ℝ) : C.indicator (fun _ => (1 : ℝ)) (a + c * ξ) =
-      {ξ | a + c * ξ ∈ C}.indicator (fun _ => 1) ξ := rfl
-  simp only [exp_indicator_compl_neg, h]
-  rw [integral_add (integrable_const _) (((integrable_const _).indicator hm).const_mul _),
-    integral_const_mul, integral_indicator_const _ hm]
-  simp
-
 /-- **The limit of a large penalty.** For `P : ℝ → [0, 1]` with `P > 0` and `log P` integrable, the
 integrals of `log (exp (-β) + (1 - exp (-β)) P)` converge to the integral of `log P` for
 `β → ∞`. -/
@@ -151,7 +138,9 @@ theorem exists_perceptronRSFunctional_indicator_neg (hC : MeasurableSet C) (hr :
     (∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2)
       |>.eventually_lt_const hneg).exists
   refine ⟨β, lt_of_eq_of_lt ?_ hβ⟩
-  simp only [perceptronRSFunctional_def, integral_exp_indicator_compl_neg_comp hC]
+  have e (z : ℝ) := integral_exp_indicator_compl_neg_comp (P := gaussianReal 0 1) hC
+    (by fun_prop : Measurable fun ξ : ℝ => √s * z + √(1 - s) * ξ) β
+  simp only [perceptronRSFunctional_def, e]
   ring
 
 /-- **The capacity bound for a hard constraint.** Let `C` be a measurable set, `r ≥ 0` and

@@ -152,7 +152,7 @@ The convexity argument for the sphere does not apply, because an average of two 
 | C1 Upper bound | Done 23 December. For every α: the count is at most the replica-symmetric value for each penalty. Corollary: S\_N is empty with high probability for some α < 1 | S | Both proved; shared with the M14 plan |
 | C2 Bounded penalties (done) | Replica-symmetric formula for bounded measurable u, with α₀ depending only on the bound on \|u\| | M, after the AMP extension | Removes the derivative bounds in LML’s small-α theorem |
 | C3 Half-spaces (done, without a rate) | The target: concentration of log \|S\_N\| when the penalty is infinite, then the second-moment bound | L | The target |
-| C4 Random signs | Entries ±1 instead of Gaussian. Volume II also treats this **\[check\]** | M | The same limit |
+| C4 Random signs | In progress. Same limit and same threshold as for Gaussian entries, at every density, for every law with mean 0, variance 1 and a finite third moment, if the boundary of the constraint set has Gaussian measure 0. Proof on paper checked 23 December; the main estimate is in Lean (`HalfspaceMassLowerTail.lean`) | M | The same limit |
 
 ## The Hopfield model
 
