@@ -68,16 +68,10 @@ lemma memLp_sq_gaussianReal_two {m : ℝ} {v : NNReal} :
   rw [heq]
   exact integrable_pow_four_gaussianReal
 
-/-- The standard Gaussian has a sub-Gaussian moment-generating function with parameter `1`. -/
-lemma hasSubgaussianMGF_id_gaussianReal_zero_one :
-    ProbabilityTheory.HasSubgaussianMGF id (1 : NNReal) (gaussianReal 0 1) where
-  integrable_exp_mul := integrable_exp_mul_gaussianReal
-  mgf_le t := by rw [mgf_id_gaussianReal]; simp
-
 /-- Two-sided Chernoff tail bound for a standard Gaussian: `P(|X| ≥ ε) ≤ 2 exp(-ε²/2)`. -/
 lemma prob_abs_gaussianReal_ge_le (ε : ℝ) (hε : 0 ≤ ε) :
     (gaussianReal 0 1).real {x : ℝ | ε ≤ |x|} ≤ 2 * Real.exp (-ε ^ 2 / 2) := by
-  simpa using hasSubgaussianMGF_id_gaussianReal_zero_one.measureReal_abs_ge_le hε
+  simpa using (hasSubgaussianMGF_id_gaussianReal 1).measureReal_abs_ge_le hε
 
 /-- **Generic, reusable union-bound-for-complements.** Two events each of probability `≥ 1 - δ`
 on the same probability measure intersect in an event of probability `≥ 1 - δ₁ - δ₂`. Used by

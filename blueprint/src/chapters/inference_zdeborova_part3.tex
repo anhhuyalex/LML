@@ -308,3 +308,76 @@ Variance adds over pairwise independent terms and scales by the square of the sc
 The formula uses the actual number of leaves. In (10.35) the text substitutes its
 branching approximation $m\approx d^h$.
 \end{proof}
+
+\section{Chapter 15: The random energy model}
+
+\begin{lemma}[Lower bound on an exponential sum]\label{lem:inference-zk:rem-finite}
+  \lean{ProbabilityTheory.measureReal_pi_log_sum_exp_lt_le,
+        ProbabilityTheory.gaussianPDFReal_div_le_measureReal_Ici,
+        ProbabilityTheory.neg_sq_div_two_sub_log_le_log_measureReal_Ici}
+  \leanok
+\zksource{Chapter 15, Section~15.1, (15.3)--(15.5)}
+Let $x_i$, $i\in I$, be independent real variables with law $\mu$, $a\ge0$, and
+$p=\mu([v,\infty))>0$. Then
+\[
+ \log\sum_{i\in I}e^{ax_i}\ge\log\frac{|I|p}4+av
+\]
+up to probability $e^{-|I|p/4}$. For a standard Gaussian and $v\ge1$,
+$\mu([v,\infty))\ge\varphi(v)/(2v)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The number of $x_i$ above $v$ is a sum of independent indicators with mean $|I|p$; it is at
+least $|I|p/4$ by the lower tail bound for sums of bounded independent variables.
+\end{proof}
+
+\begin{theorem}[Free entropy of the random energy model, (15.11)--(15.12)]
+\label{thm:inference-zk:rem-free-entropy}
+  \lean{ProbabilityTheory.tendsto_integral_log_sum_exp_gaussian_div_log_card,
+        ProbabilityTheory.tendsto_measureReal_log_sum_exp_gaussian}
+  \leanok
+  \uses{lem:inference-zk:rem-finite}
+\zksource{Chapter 15, Section~15.1, (15.11)--(15.12)}
+Let $g_i$, $i\in I$, be independent standard Gaussians, $L=\log|I|\to\infty$ and $t\ge0$. Then
+$L^{-1}\log\sum_{i\in I}e^{t\sqrt{2L}g_i}$ tends, in mean and in probability, to
+\[
+ p(t)=\begin{cases}1+t^2,&t\le1,\\2t,&t\ge1.\end{cases}
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:rem-finite}
+The upper bound is the maximal inequality for sub-Gaussian variables applied with the power
+$\theta=1$ if $t\le1$ and $\theta=1/t$ if $t\ge1$. For the lower bound apply
+Lemma~\ref{lem:inference-zk:rem-finite} at $v=s\sqrt{2L}$ with $s<1$, which gives
+$(1-s^2+2ts)L$ with probability tending to one; then take the supremum over $s$. Gaussian
+concentration of the logarithm of the sum turns this into a bound on the mean.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:rem-comparison}
+The random energy model has $|I|=2^N$ and $E_i\sim\mathcal N(0,N/2)$. Writing
+$E_i=-\sqrt{N/2}\,g_i$ gives $\beta\sqrt{N/2}=t\sqrt{2L}$ with $t=\beta/(2\sqrt{\log2})$, so
+$N^{-1}\log Z_N\to(\log2)\,p(t)$, which is (15.11)--(15.12) with the condensation transition at
+$\beta_c=2\sqrt{\log2}$. The notes prove it through the entropy density (15.6) of the energy
+levels and Laplace's method; here the two bounds are obtained directly, and the number of
+configurations need not be a power of two.
+\end{remark}
+
+\begin{theorem}[Exercise 15.3: the maximum of many Gaussians]\label{thm:inference-zk:gaussian-max}
+  \lean{ProbabilityTheory.tendsto_measureReal_exists_ge_gaussian,
+        ProbabilityTheory.tendsto_measureReal_forall_lt_gaussian,
+        ProbabilityTheory.HasSubgaussianMGF.measureReal_exists_ge_le}
+  \leanok
+  \uses{lem:inference-zk:rem-finite}
+\zksource{Chapter 15, Exercise~15.3, first part}
+With $g_i$ and $L$ as above, for $s>1$ the probability that some $g_i\ge s\sqrt{2L}$ tends to
+zero, and for $0<s<1$ the probability that all $g_i<s\sqrt{2L}$ tends to zero. Hence
+$\max_ig_i/\sqrt{2L}\to1$ in probability, and for variables of variance $\Delta$ the maximum
+divided by $\sqrt{\log|I|}$ tends to $\sqrt{2\Delta}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is the union bound. For the lower bound, the probability that all $g_i$ lie below
+$v$ is $(1-p)^{|I|}\le e^{-|I|p}$, and $|I|p\to\infty$ at $v=s\sqrt{2L}$ by the Gaussian tail
+lower bound.
+\end{proof}

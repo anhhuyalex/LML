@@ -3332,6 +3332,40 @@ in a temporary CommonJS directory.
   15.3 (maximum of Gaussians; the denoising rule).
 - O: Carleman remark beyond citation; replica manipulations at non-integer `n`.
 
+#### Chapter 15 status (23 December 2026)
+
+Done, in `Gaussian/IidLogSumExp.lean` for any index type with `log |I| -> infinity`:
+- (15.11)--(15.12) in mean and in probability (blueprint `thm:inference-zk:rem-free-entropy`). The
+  REM is `t = beta / (2 sqrt (log 2))`; no separate theorem, since it would only instantiate.
+- Exercise 15.3, first part: the maximum of the Gaussians.
+- (15.3)--(15.8) by another approach: we bound `Z` from both sides and do not construct the limit
+  of the entropy density of each energy window.
+
+Open: (15.17)--(15.39), Exercises 15.1, 15.2, the denoising part of 15.3, almost sure convergence.
+
+#### Duplicates and generalizations (Chapter 15 audit)
+
+Octo queries (scope `repo:anhhuyalex/LML`): union bound for a maximum of sub-Gaussian variables;
+lower tail of a number of successes; lower bound on the standard Gaussian tail; sub-Gaussianity of
+a scaled Gaussian coordinate. Served revision `dfb33397`. Tau Ceti was searched with `grep`.
+
+Done:
+- A first draft proved its own Chebyshev bound on the number of successes; it was replaced by the
+  existing and sharper `measureReal_sum_le_le_exp`.
+- The finite lower bound holds for i.i.d. samples of any law, not only Gaussians.
+- The Gaussian tail lower bounds are in `MillsRatio.lean`.
+- New `HasSubgaussianMGF.measureReal_exists_ge_le`: union bound for a maximum, no independence.
+- `NTK.hasSubgaussianMGF_id_gaussianReal_zero_one` duplicated `hasSubgaussianMGF_id_gaussianReal`;
+  deleted, caller and blueprint changed.
+
+Kept, and why:
+- `measureReal_pi_log_sum_exp_lt_le` takes one law for all coordinates; no caller needs different
+  laws.
+- `NTK.prob_max_abs_gaussianReadout_ge_le` is two-sided and is not an instance of the one-sided
+  union bound.
+- The limit theorems are stated for the product measure; another i.i.d. standard Gaussian family
+  has the same joint law.
+
 ### Chapter 16, linear estimation (lines 7479--8028)
 - P (16.10) identity, (16.14), AWGN and binary and perceptron output/input functions, the
   Gauss--Bernoulli denoiser (16.25), soft threshold (16.84)--(16.89).
@@ -3365,6 +3399,8 @@ Done:
 - New generic `posterior_real_singleton_eq_normalizeWeights` (`Bayes/FinitePosterior.lean`);
   `BlockModel.posterior_graphKernel_apply_singleton`, a restatement of Tau Ceti's
   `posterior_apply_singleton_eq_div`, was deleted.
+- `TauCeti.hasDerivAt_log_sum_of_logDeriv` (`LogSumExpDeriv.lean`) generalizes
+  `hasDerivAt_log_sum_exp_add_mul`, which is now proved from it.
 - New `SimpleGraph.sum_log_mul_pow_degree`, used by the Potts and block-model Bethe free entropies.
 
 Kept, and why:

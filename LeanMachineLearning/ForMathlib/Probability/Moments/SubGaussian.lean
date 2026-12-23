@@ -18,6 +18,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 * `Kernel.HasSubgaussianMGF.mono`, `HasCondSubgaussianMGF.mono`, `HasSubgaussianMGF.mono`: a
   sub-Gaussian moment-generating function with parameter `c` is sub-Gaussian with any larger
   parameter.
+* `HasSubgaussianMGF.measureReal_exists_ge_le`: union bound for a finite maximum.
 * `HasSubgaussianMGF.measure_le_le`, `HasSubgaussianMGF.measure_sum_le_le_of_iIndepFun`: lower
   tail bounds (**Hoeffding's inequality** for the lower tail).
 * `HasSubgaussianMGF.measure_sum_le_sum_le`: bound on the probability that a sum of independent
@@ -116,6 +117,16 @@ lemma sum_const_mul_of_iIndepFun {ι : Type*} {Y : ι → Ω → ℝ} (hY : iInd
     (fun i hi => ?_)
   rw [Real.toNNReal_of_nonneg (sq_nonneg (a i))]
   exact (hv i hi).const_mul (a i)
+
+/-- **Union bound for the maximum** of finitely many sub-Gaussian variables with a common
+parameter; no independence is assumed. -/
+lemma measureReal_exists_ge_le {ι : Type*} [Fintype ι] {Y : ι → Ω → ℝ}
+    (h : ∀ i, HasSubgaussianMGF (Y i) c μ) {ε : ℝ} (hε : 0 ≤ ε) :
+    μ.real {ω | ∃ i, ε ≤ Y i ω} ≤ Fintype.card ι * exp (-ε ^ 2 / (2 * c)) := by
+  rw [Set.ofPred_exists]
+  refine (measureReal_iUnion_fintype_le _).trans ?_
+  refine (Finset.sum_le_sum fun i _ => (h i).measure_ge_le hε).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 /-- Chernoff bound on the left tail of a sub-Gaussian random variable. -/
 lemma measure_le_le (h : HasSubgaussianMGF X c μ) {ε : ℝ} (hε : 0 ≤ ε) :

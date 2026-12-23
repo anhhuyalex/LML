@@ -26,6 +26,9 @@ Lemmas 3.3.7--3.3.9).
 
 * `ProbabilityTheory.mul_measureReal_gaussianReal_Ici_le`: Eq. (3.133), `v T v ≤ p v`.
 * `ProbabilityTheory.mul_gaussianPDFReal_le_one_add_sq_mul`: Eq. (3.136).
+* `ProbabilityTheory.gaussianPDFReal_div_le_measureReal_Ici`,
+  `ProbabilityTheory.neg_sq_div_two_sub_log_le_log_measureReal_Ici`: for `v ≥ 1`,
+  `T v ≥ p v / (2 v)`, and its logarithm.
 * `ProbabilityTheory.hasDerivAt_measureReal_gaussianReal_Ici`: `T' = -p`.
 * `ProbabilityTheory.hasDerivAt_gaussianPDFReal_div_measureReal_Ici`: Eq. (3.134), `A' = A² - v A`,
   with `A' ≥ 0`.
@@ -214,6 +217,32 @@ theorem mul_gaussianPDFReal_le_one_add_sq_mul (v : ℝ) :
     integral_const_mul, integral_Ioi_sq_mul_gaussianPDFReal,
     integral_Ioi_id_mul_gaussianPDFReal, ← measureReal_gaussianReal_Ici] at hnn
   linarith
+
+open Real in
+/-- The standard Gaussian tail is at least `p(v) / (2 v)` for `v ≥ 1`. -/
+theorem gaussianPDFReal_div_le_measureReal_Ici {v : ℝ} (hv : 1 ≤ v) :
+    gaussianPDFReal 0 1 v / (2 * v) ≤ (gaussianReal 0 1).real (Ici v) := by
+  have h := mul_gaussianPDFReal_le_one_add_sq_mul v
+  have h2 : (1 + v ^ 2) * (gaussianReal 0 1).real (Ici v) ≤
+      2 * v ^ 2 * (gaussianReal 0 1).real (Ici v) :=
+    mul_le_mul_of_nonneg_right (by nlinarith) measureReal_nonneg
+  rw [div_le_iff₀ (by linarith)]
+  exact le_of_mul_le_mul_left (by linear_combination h.trans h2) (zero_lt_one.trans_le hv)
+
+open Real in
+/-- The logarithm of the Gaussian tail at `v ≥ 1`, up to a logarithmic error. -/
+theorem neg_sq_div_two_sub_log_le_log_measureReal_Ici {v : ℝ} (hv : 1 ≤ v) :
+    -(v ^ 2 / 2) - log (2 * √(2 * π) * v) ≤ log ((gaussianReal 0 1).real (Ici v)) := by
+  have hv0 : 0 < v := zero_lt_one.trans_le hv
+  have h2π : 0 < √(2 * π) := sqrt_pos.2 (by positivity)
+  have hpdf : gaussianPDFReal 0 1 v = (√(2 * π))⁻¹ * exp (-(v ^ 2 / 2)) := by
+    simp [gaussianPDFReal, neg_div]
+  have h := log_le_log (div_pos (gaussianPDFReal_pos 0 1 v one_ne_zero) (by linarith))
+    (gaussianPDFReal_div_le_measureReal_Ici hv)
+  have e : gaussianPDFReal 0 1 v / (2 * v) = exp (-(v ^ 2 / 2)) / (2 * √(2 * π) * v) := by
+    rw [hpdf]
+    field_simp
+  rwa [e, log_div (exp_pos _).ne' (by positivity), log_exp] at h
 
 /-- The derivative of the Gaussian tail is minus the density. -/
 theorem hasDerivAt_measureReal_gaussianReal_Ici (v : ℝ) :
