@@ -25,6 +25,8 @@ Every recursion with levels at finitely many times and with these weights has th
 * `SpinGlasses.parisiDerivSecondMoment_eq_oneJumpSecondMoment`: the second moments of a recursion
   with many levels.
 * `SpinGlasses.oneJumpSecondMoment_sub_mem_Icc`: `0 ≤ g(s) - g(t) ≤ L² (s - t)` for `t ≤ s`.
+* `SpinGlasses.oneJumpSecondMoment_eq_of_smoothing`: the terminal function can be replaced by its
+  smoothing.
 -/
 
 @[expose] public section
@@ -248,5 +250,54 @@ theorem continuousOn_oneJumpSecondMoment (hf : Differentiable ℝ f) (hD : ∀ x
       linarith [(oneJumpSecondMoment_sub_mem_Icc hf hD hf' hD₂ hL hc hs.1 h ht.2).2]
     · have := (oneJumpSecondMoment_sub_mem_Icc hf hD hf' hD₂ hL hc ht.1 h hs.2).1
       linarith [mul_nonneg (sq_nonneg L) (abs_nonneg (t - s))]).continuousOn
+
+/-! ### Smoothing of the terminal function -/
+
+/-- One level with the weight `1` is a Gaussian smoothing of the exponential. -/
+theorem parisiRecursion_one_weight_one (f : ℝ → ℝ) (s : ℝ) :
+    parisiRecursion f 1 (fun _ => 1) (fun _ => s) =
+      fun x => Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1) := funext fun x => by
+  simp [parisiRecursion_succ, parisiRecursion_zero, logMeanExp_one]
+
+/-- **The terminal function can be replaced by its smoothing:** for times `c`, `t` up to `T`, the
+second moment for `f` and the total variance `S ≥ T` is the second moment for
+`x ↦ log 𝔼 exp f(x + √(S - T) ξ)` and the total variance `T`. -/
+theorem oneJumpSecondMoment_eq_of_smoothing (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    {S : ℝ} (hc : c ≤ T) (ht : t ≤ T) (hT : T ≤ S) :
+    oneJumpSecondMoment f S c t = oneJumpSecondMoment
+      (fun x => Real.log (∫ ξ, Real.exp (f (x + √(S - T) * ξ)) ∂gaussianReal 0 1)) T c t := by
+  have hsq {u v : ℝ} (h : v ≤ u) : √(u - v) ^ 2 = u - v := Real.sq_sqrt (sub_nonneg.2 h)
+  -- the smoothing is one more level with the weight `1`
+  have hlast {u : ℝ} (hu : u ≤ T) {ζ δ δ' : ℕ → ℝ} (hζ : ζ 0 = 1) (hδ : δ 0 = √(S - u))
+      (hδ' : δ' 0 = √(T - u)) : parisiRecursion f 1 ζ δ = parisiRecursion
+        (parisiRecursion f 1 (fun _ => 1) fun _ => √(S - T)) 1 ζ δ' := by
+    have h := parisiRecursion_eq_of_sum_sq_eq hf hO (r := 1) (r' := 2) (ζ := ζ) (ζ' := fun _ => 1)
+      (δ := δ) (δ' := fun p => if p = 0 then √(T - u) else √(S - T)) (t := 1) (by simpa using hζ)
+      (by simp) (by simp [Finset.sum_range_succ, hδ, hsq hu, hsq hT, hsq (hu.trans hT)])
+    rw [h, parisiRecursion_add_levels f 1 1]
+    exact parisiRecursion_congr _ (fun p hp => by rw [Nat.lt_one_iff.1 hp, hζ]) fun p hp => by
+      rw [Nat.lt_one_iff.1 hp, hδ', ite_eq_left rfl]
+  rw [← parisiRecursion_one_weight_one]
+  rcases lt_or_ge t c with h | h
+  · rw [oneJumpSecondMoment_of_lt _ _ h, oneJumpSecondMoment_of_lt _ _ h,
+      parisiDerivSecondMoment_def, parisiDerivSecondMoment_def]
+    have hU : parisiRecursion f 2 (fun q => if 1 + q < 2 then (0 : ℝ) else 1) (fun q =>
+        √(if 1 + q = 0 then t else if 1 + q = 1 then c - t else S - c)) = parisiRecursion
+          (parisiRecursion f 1 (fun _ => 1) fun _ => √(S - T)) 2
+            (fun q => if 1 + q < 2 then (0 : ℝ) else 1) (fun q =>
+              √(if 1 + q = 0 then t else if 1 + q = 1 then c - t else T - c)) := by
+      rw [parisiRecursion_add_levels _ 1 1, parisiRecursion_add_levels _ 1 1,
+        hlast hc (δ' := fun q => √(if 1 + (1 + q) = 0 then t else if 1 + (1 + q) = 1 then c - t
+          else T - c)) (by simp) (by simp) (by simp)]
+      exact parisiRecursion_congr _ (fun _ _ => rfl) fun p hp => by simp [Nat.lt_one_iff.1 hp]
+    rw [hU]
+    exact congrFun (parisiRecursionMean_congr _ _ (fun _ _ => rfl) fun p hp => by
+      simp [Nat.lt_one_iff.1 hp]) 0
+  · rw [oneJumpSecondMoment_of_le _ _ h, oneJumpSecondMoment_of_le _ _ h,
+      parisiDerivSecondMoment_def, parisiDerivSecondMoment_def, hlast ht (δ' := fun q =>
+        √(if 2 + q = 0 then c else if 2 + q = 1 then t - c else T - t)) (by simp) (by simp)
+          (by simp)]
+    exact congrFun (parisiRecursionMean_congr _ _ (fun _ _ => rfl) fun p hp => by
+      interval_cases p <;> simp) 0
 
 end SpinGlasses

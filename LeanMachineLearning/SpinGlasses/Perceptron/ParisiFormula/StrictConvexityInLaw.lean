@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import LeanMachineLearning.ForMathlib.Probability.CDFSeparation
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionStrictConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
@@ -261,10 +262,11 @@ theorem monotonePathRecursion_lt_of_map_eq (hf : Differentiable ℝ f)
     (ae_map_iff hp.aemeasurable measurableSet_Icc).2
       ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc)
   have hreal (S : Set ℝ) : 𝓛[q].real S = a * 𝓛[p].real S + b * 𝓛[p'].real S := by
-    have h (c : ℝ) (μ : Measure ℝ) [IsProbabilityMeasure μ] : (ENNReal.ofReal c • μ) S ≠ ⊤ :=
-      ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
-    rw [hlaw, measureReal_add_apply (h _ _) (h _ _), measureReal_ennreal_smul_apply,
-      measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal ha.le, ENNReal.toReal_ofReal hb.le]
+    have h := measureReal_eq_sum_of_eq_sum_smul (μ := 𝓛[q]) (s := .univ) (c := ![a, b])
+      (ν := ![𝓛[p], 𝓛[p']]) (S := S) (by simp [Fin.forall_fin_two, ha.le, hb.le])
+      (by rw [Fin.sum_univ_two]; exact hlaw) (by simp [Fin.forall_fin_two])
+    rw [Fin.sum_univ_two] at h
+    exact h
   have hab : a + b = 1 := by simpa using (hreal univ).symm
   have hsub {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
       (hμ : ∀ᵐ x ∂μ, x ∈ Icc 0 T) (hν : ∀ᵐ x ∂ν, x ∈ Icc 0 T) {t u d : ℝ} (htu : t < u)

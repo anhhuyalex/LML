@@ -31,12 +31,6 @@ namespace SpinGlasses
 scoped macro (priority := low) "κ[" c:term "]" : term =>
   `(fun p : ℕ => if p = 0 then (0 : ℝ) else $c)
 
-/-- One level with the weight `1` is a Gaussian smoothing of the exponential. -/
-theorem parisiRecursion_one_weight_one (f : ℝ → ℝ) (s : ℝ) :
-    parisiRecursion f 1 (fun _ => 1) (fun _ => s) =
-      fun x => Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1) := funext fun x => by
-  simp [parisiRecursion_succ, parisiRecursion_zero, logMeanExp_one]
-
 /-- **The second moment at the jump:** `𝔼 F'(√c z)²` for `F x = log 𝔼 exp f(x + √(T - c) ξ)`. -/
 theorem oneJumpSecondMoment_self (f : ℝ → ℝ) (T c : ℝ) : oneJumpSecondMoment f T c c =
     ∫ z, deriv (fun x => Real.log (∫ y, Real.exp (f (x + √(T - c) * y)) ∂gaussianReal 0 1))

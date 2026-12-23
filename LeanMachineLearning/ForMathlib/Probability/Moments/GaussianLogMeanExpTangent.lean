@@ -11,26 +11,24 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedC
 /-!
 # A tangent inequality for a Gaussian step with a changed weight
 
-Let `T_{m,s} A (x) = m⁻¹ log 𝔼 exp (m A(x + s z))` for a standard Gaussian variable `z`. Let `B` be
-a function whose tangents, moved down by `R`, are below `A`:
-`B y + B' y (x - y) + R y ≤ A x` for all `x` and `y`. This file proves that the step
-preserves this relation, also if the weight changes from `m₀` to `m`: the tangent of `T_{m₀,s} B` at
-`y`, moved down by the tilted mean of `R`, and with the additional term `(m - m₀) s² u² / 2` for the
-derivative `u` of `T_{m₀,s} B` at `y`, is below `T_{m,s} A`. The error is `m₀² / (2 m) s²` times the
+Let `T_{m,s} A (x) = m⁻¹ log 𝔼 exp (m A(x + s z))` for a standard Gaussian variable `z`. Let `B`,
+`S` and `R` be functions such that the lines with the slope `S y` through the points of the graph of
+`B`, moved up by `R`, are below `A`: `B y + S y (x - y) + R y ≤ A x`. This file proves that the step
+preserves this relation, also if the weight changes from `m₀` to `m`: the new slope and the new `R`
+are the tilted means of `S` and `R`, and there is the additional term
+`(m - m₀) s² u (∫ S dν - u / 2)` for the derivative `u` of `T_{m₀,s} B` at `y`. For the slope
+`S = B'` this term is `(m - m₀) s² u² / 2`. The error is `m₀² / (2 m) s²` times the
 variance of `B'` for the tilted Gaussian measure. It has the order `s⁴` for a small `s`.
 
 In the proof, the tilted Gaussian measure of the step for `B` at `y`, shifted by `(m - m₀) s u`, is
 a test measure in the Gibbs variational principle for the step for `A` at `x`. The remaining term is
 the entropy of the tilted measure, and it has bounds from both sides.
 
-The inequality is a special case of a more general one. In it the slope of the affine functions can
-be any function `S` instead of the derivative `B'`, and the inequality between `A` and `B` is needed
-only at the points that occur in the step.
+The inequality between `A` and `B` is needed only at the points that occur in the step.
 
 ## Main results
 
 * `ProbabilityTheory.affine_le_logMeanExp_gaussianReal`
-* `ProbabilityTheory.tangent_le_logMeanExp_gaussianReal`
 -/
 
 @[expose] public section
@@ -50,7 +48,7 @@ theorem Asymptotics.IsBigO.comp_const_add_mul {U : ℝ → ℝ} (hU : U =O[⊤] 
 
 namespace ProbabilityTheory
 
-variable {A B R : ℝ → ℝ} {C D m m₀ s x y : ℝ}
+variable {A B : ℝ → ℝ} {D m m₀ s x y : ℝ}
 
 /-- The function `z ↦ m₀ B(y + s z)` in the exponent of the tilted measure and its derivative. -/
 private theorem contDiff_and_deriv_const_mul_comp_affine (hB : ContDiff ℝ 1 B) (m₀ s y : ℝ) :
@@ -202,40 +200,5 @@ theorem affine_le_logMeanExp_gaussianReal {S R : ℝ → ℝ} {u : ℝ} (hB : Co
   rw [mul_add m (logMeanExp _ _ _), ← mul_assoc m (m₀ ^ 2 / (2 * m)),
     show m * (m₀ ^ 2 / (2 * m)) = m₀ ^ 2 / 2 by field_simp]
   linarith [mul_le_mul_of_nonneg_left hlow hm.le]
-
-/-- **The tangent inequality for a Gaussian step with a changed weight.** Let the tangents of `B`,
-moved down by `R`, be below `A`. Let `m₀ ≥ 0` and `m > 0` be two weights, let `u` be the mean of
-`B'` for the tilted Gaussian measure of the step for `B` at `y`, and let `w` be the mean of `B'²`.
-Then the tangent of the step for `B` at `y`, moved down by the tilted mean of `R`, and moved up by
-`(m - m₀) s² u² / 2`, is below the step for `A`, up to the error `m₀² s² (w - u²) / (2 m)`. -/
-theorem tangent_le_logMeanExp_gaussianReal (hB : ContDiff ℝ 1 B) (hD : ∀ x, |deriv B x| ≤ D)
-    (hA : Measurable A) (hAO : A =O[⊤] fun x => 1 + |x|) (hR : Measurable R)
-    (hC : ∀ x, |R x| ≤ C) (h : ∀ x y, B y + deriv B y * (x - y) + R y ≤ A x) (hm₀ : 0 ≤ m₀)
-    (hm : 0 < m) (s x y : ℝ) :
-    logMeanExp (fun z => B (y + s * z)) (gaussianReal 0 1) m₀ +
-        (∫ z, deriv B (y + s * z) ∂(gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)) *
-          (x - y) +
-        ∫ z, R (y + s * z) ∂(gaussianReal 0 1).tilted (fun z => m₀ * B (y + s * z)) +
-        (m - m₀) / 2 * (s ^ 2 * (∫ z, deriv B (y + s * z)
-          ∂(gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)) ^ 2) ≤
-      logMeanExp (fun z => A (x + s * z)) (gaussianReal 0 1) m +
-        m₀ ^ 2 / (2 * m) * (s ^ 2 *
-          ((∫ z, deriv B (y + s * z) ^ 2
-            ∂(gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)) -
-          (∫ z, deriv B (y + s * z)
-            ∂(gaussianReal 0 1).tilted fun z => m₀ * B (y + s * z)) ^ 2)) := by
-  obtain ⟨h1, h2⟩ := contDiff_and_deriv_const_mul_comp_affine hB m₀ s y
-  have h1' := h1.differentiable one_ne_zero
-  have h3 (z : ℝ) : |deriv (fun z => m₀ * B (y + s * z)) z| ≤ |m₀ * s| * D := by
-    rw [h2, abs_mul]
-    exact mul_le_mul_of_nonneg_left (hD _) (abs_nonneg _)
-  refine le_trans (le_of_eq ?_) (affine_le_logMeanExp_gaussianReal (x := x) hB hD hA hAO hm₀
-    hm rfl (integrable_tilted_gaussianReal_of_isBigO h1' h3
-      (by have := measurable_deriv B; fun_prop) (isBigO_one_add_abs_of_forall_abs_le fun z => hD _))
-    (integrable_tilted_gaussianReal_of_isBigO h1' h3 (by fun_prop)
-      (isBigO_one_add_abs_of_forall_abs_le fun z => hC _)) fun z => ?_)
-  · ring
-  · refine le_trans (le_of_eq ?_) (h _ (y + s * z))
-    ring
 
 end ProbabilityTheory

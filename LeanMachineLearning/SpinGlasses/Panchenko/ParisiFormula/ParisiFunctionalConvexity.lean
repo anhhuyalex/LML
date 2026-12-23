@@ -83,10 +83,7 @@ private theorem parisiFunctionalOfLaw_eq_add_sum_sub (hCy : ContinuousOn Cy (Icc
       monotonePathRecursion f (Cz 1) (fun u => Cz ((μ.map (↑)).quantile u)) +
         ∑ i ∈ s, c i * (parisiFunctionalOfLaw f Cz Cy (ν i) -
           monotonePathRecursion f (Cz 1) (fun u => Cz (((ν i).map (↑)).quantile u))) := by
-  have hsum : ∑ i ∈ s, c i = 1 := by
-    have h := congrArg (fun m => m univ) hμ
-    simp only [measure_univ, sum_apply, smul_apply, smul_eq_mul, mul_one] at h
-    rwa [← ENNReal.ofReal_sum_of_nonneg hc, eq_comm, ENNReal.ofReal_eq_one] at h
+  have hsum : ∑ i ∈ s, c i = 1 := sum_eq_one_of_eq_sum_smul (fun _ _ => inferInstance) hc hμ
   have hYi (ν : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure ν] :
       Integrable (fun x : Icc (0 : ℝ) 1 => Cy x) ν :=
     (BoundedContinuousFunction.mkOfCompact ⟨_, hCy.domRestrict⟩).integrable ν

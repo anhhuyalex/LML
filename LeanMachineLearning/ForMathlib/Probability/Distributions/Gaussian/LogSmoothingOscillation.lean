@@ -20,6 +20,7 @@ derivatives, and both of them are bounded.
 
 ## Main declarations
 
+* `LipschitzWith.dist_le_mul_one_add_dist`: Lipschitz maps have bounded oscillation.
 * `ProbabilityTheory.log_integral_exp_comp_add_gaussianReal_eq_cgf`: the function `v` is the sum of
   a cumulant generating function and a quadratic polynomial.
 * `ProbabilityTheory.exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal`: the regularity.
@@ -28,6 +29,13 @@ derivatives, and both of them are bounded.
 @[expose] public section
 
 open MeasureTheory Set
+open scoped NNReal
+
+/-- A Lipschitz map has bounded oscillation, in the sense of this file. -/
+theorem LipschitzWith.dist_le_mul_one_add_dist {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (x y : X) :
+    dist (f x) (f y) ≤ K * (1 + dist x y) :=
+  (hf.dist_le_mul x y).trans (mul_le_mul_of_nonneg_left (by linarith) K.coe_nonneg)
 
 namespace ProbabilityTheory
 

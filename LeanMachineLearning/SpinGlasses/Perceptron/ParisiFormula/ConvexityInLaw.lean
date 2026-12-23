@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.Monotone
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
 
@@ -50,27 +51,14 @@ local notation "𝓛[" q "]" => Measure.map q (volume.restrict (Ioo (0 : ℝ) 1)
 variable {ι : Type*} {s : Finset ι} {c : ι → ℝ} {Q : ι → ℝ → ℝ} {f q h : ℝ → ℝ} {K : ℝ≥0}
   {T T' α : ℝ}
 
-/-- The measure of a set for a convex combination of laws. -/
-private theorem measureReal_eq_sum_of_map_eq (hc : ∀ i ∈ s, 0 ≤ c i)
-    (hlaw : 𝓛[q] = ∑ i ∈ s, ENNReal.ofReal (c i) • 𝓛[Q i]) (S : Set ℝ) :
-    𝓛[q].real S = ∑ i ∈ s, c i * 𝓛[Q i].real S := by
-  rw [hlaw, measureReal_def, sum_apply, ENNReal.toReal_sum fun i _ => by
-    simpa using ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [smul_apply, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (hc i hi),
-    measureReal_def]
-
 /-- The coefficients of a convex combination of laws have the sum `1`. -/
 private theorem sum_eq_one_of_map_eq (hq : IsMonotonePath T q) (hc : ∀ i ∈ s, 0 ≤ c i)
     (hQ : ∀ i ∈ s, IsMonotonePath T (Q i))
     (hlaw : 𝓛[q] = ∑ i ∈ s, ENNReal.ofReal (c i) • 𝓛[Q i]) : ∑ i ∈ s, c i = 1 := by
-  have h1 {p : ℝ → ℝ} (hp : IsMonotonePath T p) : 𝓛[p].real univ = 1 := by
-    rw [measureReal_def, Measure.map_apply_of_aemeasurable hp.aemeasurable .univ]
-    simp
-  have h2 := measureReal_eq_sum_of_map_eq hc hlaw univ
-  rw [h1 hq] at h2
-  rw [h2]
-  exact Finset.sum_congr rfl fun i hi => by rw [h1 (hQ i hi), mul_one]
+  have hprob {p : ℝ → ℝ} (hp : IsMonotonePath T p) : IsProbabilityMeasure 𝓛[p] :=
+    (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
+  have := hprob hq
+  exact sum_eq_one_of_eq_sum_smul (fun i hi => hprob (hQ i hi)) hc hlaw
 
 /-- **The value of the recursion is convex in the law of the path,** for a convex Lipschitz
 function: if the law of `q` is the convex combination of the laws of the paths `Q i` with the
@@ -91,7 +79,7 @@ theorem monotonePathRecursion_le_sum_of_map_eq (hf : LipschitzWith K f) (hconv :
     Finset.sum_const_zero] at h
   refine (le_of_eq ?_).trans h
   refine congrArg (parisiRecursion f N · _ 0) (funext fun p => ?_)
-  rw [measureReal_eq_sum_of_map_eq hc hlaw, Finset.sum_apply]
+  rw [measureReal_eq_sum_of_eq_sum_smul hc hlaw, Finset.sum_apply]
   rfl
 
 /-- **The field functional `ℓ` is convex in the law of the field path.** -/

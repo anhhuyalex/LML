@@ -4843,17 +4843,16 @@ The bounds of $f''$ and $f''+(f')^2$ pass through the recursion, so $|U''|\le K$
   \lean{MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp,
         ProbabilityTheory.integral_id_tilted_gaussianReal,
         ProbabilityTheory.mul_integral_tilted_sub_logMeanExp_mem_Icc,
-        ProbabilityTheory.affine_le_logMeanExp_gaussianReal,
-        ProbabilityTheory.tangent_le_logMeanExp_gaussianReal}
+        ProbabilityTheory.affine_le_logMeanExp_gaussianReal}
   \leanok
   \uses{def:pp:log-mean-exp}
-Let $T_mA(x)=m^{-1}\log\mathbb E\,e^{mA(x+sG)}$, and $T_0A(x)=\mathbb E A(x+sG)$. Let $B$ be continuously differentiable with bounded derivative, let $A$ be measurable with linear growth and $R$ measurable and bounded, and let $B(y)+B'(y)(x-y)+R(y)\le A(x)$ for all $x,y$. Let $m_0\ge0$, $m>0$, let $\langle\cdot\rangle$ be the mean for the law $\nu$ with density proportional to $e^{m_0B(y+sG)}$, and let $u=\langle B'\rangle$ and $w=\langle(B')^2\rangle$. Then
-\[
- T_{m_0}B(y)+u\,(x-y)+\langle R\rangle+\frac{m-m_0}2s^2u^2\le T_mA(x)+\frac{m_0^2}{2m}s^2(w-u^2).
-\]
-More generally, the slope $B'$ in the hypothesis can be replaced by an integrable function $S$: if $B(y')+S(y')(x'-y')+R(y')\le A(x')$ holds for $y'=y+sz$ and $x'=y'+(x-y)+(m-m_0)s^2u$, for all $z$, then
+Let $T_mA(x)=m^{-1}\log\mathbb E\,e^{mA(x+sG)}$, and $T_0A(x)=\mathbb E A(x+sG)$. Let $B$ be continuously differentiable with bounded derivative, and let $A$ be measurable with linear growth. Let $m_0\ge0$, $m>0$, let $\langle\cdot\rangle$ be the mean for the law $\nu$ with density proportional to $e^{m_0B(y+sG)}$, and let $u=\langle B'\rangle$ and $w=\langle(B')^2\rangle$. Let $S$ and $R$ be integrable for this law, and suppose that $B(y')+S(y')(x'-y')+R(y')\le A(x')$ for $y'=y+sz$ and $x'=y'+(x-y)+(m-m_0)s^2u$, for all $z$. Then
 \[
  T_{m_0}B(y)+\langle S\rangle(x-y)+\langle R\rangle+(m-m_0)s^2u\Big(\langle S\rangle-\frac u2\Big)\le T_mA(x)+\frac{m_0^2}{2m}s^2(w-u^2).
+\]
+In particular, if $R$ is bounded and $B(y)+B'(y)(x-y)+R(y)\le A(x)$ for all $x,y$, then the choice $S=B'$ gives
+\[
+ T_{m_0}B(y)+u\,(x-y)+\langle R\rangle+\frac{m-m_0}2s^2u^2\le T_mA(x)+\frac{m_0^2}{2m}s^2(w-u^2).
 \]
 \end{lemma}
 \begin{proof}
@@ -4862,11 +4861,11 @@ Let $\gamma$ be the standard Gaussian law and $z$ the variable. Let $a=(m-m_0)su
 \[
  \mathrm{KL}(\nu_a\,|\,\gamma)=\mathrm{KL}(\nu\,|\,\gamma)+a\,m_0su+\tfrac12a^2 .
 \]
-The hypothesis at the points $x+sa+sz$ and $y+sz$ gives $\int A(x+sz)\,d\nu_a\ge\langle B\rangle+u(x-y)+sau+\langle R\rangle$. With $d=\langle B\rangle-T_{m_0}B(y)$ we have $\mathrm{KL}(\nu\,|\,\gamma)=m_0d$, and therefore
+The hypothesis at the points $x+sa+sz$ and $y+sz$ gives $\int A(x+sz)\,d\nu_a\ge\langle B\rangle+\langle S\rangle(x-y)+sa\langle S\rangle+\langle R\rangle$, and $sa=(m-m_0)s^2u$. With $d=\langle B\rangle-T_{m_0}B(y)$ we have $\mathrm{KL}(\nu\,|\,\gamma)=m_0d$, and therefore
 \[
- m\big(T_mA(x)-T_{m_0}B(y)-u(x-y)-\langle R\rangle\big)\ge(m-m_0)d+\tfrac12(m-m_0)^2s^2u^2 .
+ m\big(T_mA(x)-T_{m_0}B(y)-\langle S\rangle(x-y)-\langle R\rangle-(m-m_0)s^2u(\langle S\rangle-u)\big)\ge(m-m_0)d+\tfrac12(m-m_0)^2s^2u^2 .
 \]
-The entropy has the bounds $\frac12m_0^2s^2u^2\le m_0d\le\frac12m_0^2s^2w$. The lower bound is the Gibbs principle with a linear function, since $\langle z\rangle=m_0su$. The upper bound is the logarithmic Sobolev inequality. If $m\ge m_0$ use the lower bound of $d$, and if $m<m_0$ use the upper bound. In both cases the right-hand side is at least $\frac12m(m-m_0)s^2u^2-\frac12m_0^2s^2(w-u^2)$. For a general slope $S$ the term $u(x-y)+sau$ is replaced by $\langle S\rangle(x-y)+sa\langle S\rangle$, and the rest is the same.
+The entropy has the bounds $\frac12m_0^2s^2u^2\le m_0d\le\frac12m_0^2s^2w$. The lower bound is the Gibbs principle with a linear function, since $\langle z\rangle=m_0su$. The upper bound is the logarithmic Sobolev inequality. If $m\ge m_0$ use the lower bound of $d$, and if $m<m_0$ use the upper bound. In both cases the right-hand side is at least $\frac12m(m-m_0)s^2u^2-\frac12m_0^2s^2(w-u^2)$, which is the claim.
 \end{proof}
 
 \begin{theorem}[The tangent of the recursion in the weights]\label{thm:pp:weight-tangent}
@@ -4945,6 +4944,7 @@ The first weight can be zero. Replace it by $\varepsilon>0$ and let $\varepsilon
         IsCompact.exists_monotone_forall_mul_sub_le,
         SpinGlasses.IsStepPath.comp_monotone,
         SpinGlasses.IsStepPath.exists_fieldPath_forall_le,
+        SpinGlasses.IsStepPath.stepPathRecursion_const_sub_le_of_lipschitzWith,
         SpinGlasses.IsStepPath.stepPathRecursion_const_add_isingEntropy_le,
         SpinGlasses.perceptronParisiValue_eq_const_of_forall_exists_le,
         SpinGlasses.perceptronParisiValue_eq_const_of_forall_integral_le,
@@ -4952,7 +4952,7 @@ The first weight can be zero. Replace it by $\varepsilon>0$ and let $\varepsilon
         SpinGlasses.perceptronParisiValue_eq_log_integral_exp_of_forall_integral_le}
   \leanok
   \uses{lem:pp:constant-tangent, thm:pp:rs-upper}
-Let $f$ be convex and twice differentiable with bounded $f'$ and $f''$. Let $\alpha\ge0$, $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Suppose that for every $v\in[0,1)$ there is $t\ge0$ with
+Let $f$ be convex and Lipschitz. Let $\alpha\ge0$, $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Suppose that for every $v\in[0,1)$ there is $t\ge0$ with
 \begin{equation}\label{eq:pp:constant-criterion}
  \alpha\int_c^vg_c(s)\,ds+rc+\int_r^t\gamma_r(s)\,ds\le t\,v .
 \end{equation}
@@ -4964,7 +4964,7 @@ Then $\mathscr P_f(\alpha)=\mathcal P(c)$. In particular this holds in the follo
 \end{theorem}
 \begin{proof}
   \leanok
-Since $\mathcal P(c)\ge\mathscr P_f(\alpha)$, it is sufficient to bound $\mathcal P(q)$ from below for step paths with $\max q<1$. Such a path has finitely many values $v$. For each of them choose $t_v$ as in \eqref{eq:pp:constant-criterion}, and let $R\ge r$ be larger than all $t_v$. For $v\in\mathbb R$ let $H(v)$ be a maximizer of $t\,v-\int_r^t\gamma_r$ over $t\in[0,R]$. If $v<v'$, the two inequalities for the maximizers $t=H(v)$ and $t'=H(v')$ have the sum $(t'-t)(v'-v)\ge0$, so $H$ is nondecreasing. Hence $h=H(q)$ is a field path, and \eqref{eq:pp:constant-criterion} holds for $v=q(u)$ and $t=h(u)$. The definition of $S(q)$ and Lemma~\ref{lem:pp:constant-tangent} give
+Since $\mathcal P(c)\ge\mathscr P_f(\alpha)$, it is sufficient to bound $\mathcal P(q)$ from below for step paths with $\max q<1$. Such a path has finitely many values $v$. For each of them choose $t_v$ as in \eqref{eq:pp:constant-criterion}, and let $R\ge r$ be larger than all $t_v$. For $v\in\mathbb R$ let $H(v)$ be a maximizer of $t\,v-\int_r^t\gamma_r$ over $t\in[0,R]$. If $v<v'$, the two inequalities for the maximizers $t=H(v)$ and $t'=H(v')$ have the sum $(t'-t)(v'-v)\ge0$, so $H$ is nondecreasing. Hence $h=H(q)$ is a field path, and \eqref{eq:pp:constant-criterion} holds for $v=q(u)$ and $t=h(u)$. If $f$ is not twice differentiable, apply Lemma~\ref{lem:pp:constant-tangent} to the convex function $x\mapsto\log\mathbb E\exp f(x+\sqrt{1-T}\,\xi)$ with the total variance $T=\max(c,\max q)<1$. This does not change $V_f$ and $g_c$ at these paths. The lemma and the definition of $S(q)$ give
 \[
  \mathcal P(q)\ge\alpha V_f(q)+\ell(h)+\frac12\int_0^1hq
  \ge\alpha V_f(c)+\ell(r)+\frac12\int_0^1\Big(h(u)q(u)-\int_r^{h(u)}\gamma_r-\alpha\int_c^{q(u)}g_c\Big)du .
@@ -4978,12 +4978,91 @@ For (1) take $t=r+v-c$. This is nonnegative because $c\le r$. By Lemma~\ref{lem:
 Case (2) is the case $c=r=0$ of (1), and $\mathcal P(0)=\alpha\log\mathbb Ee^{f(G)}$.
 \end{proof}
 
+\begin{lemma}[Mass moved away from a constant path]\label{lem:pp:mass-transfer}
+  \lean{SpinGlasses.continuous_parisiRecursion_weight,
+        SpinGlasses.continuous_parisiDerivSecondMoment_weight,
+        SpinGlasses.stepPathRecursion_sub_eq_integral,
+        SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div_one_sub,
+        SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div,
+        SpinGlasses.convexOn_stepPathRecursion_two_values_weight,
+        SpinGlasses.oneJumpSecondMoment_eq_of_smoothing,
+        SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div_of_oscillation}
+  \leanok
+  \uses{def:pp:functionals, lem:pp:constant-tangent}
+Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$. Let $c,v\in[0,1)$ and $0<e<1$. Let $q_e$ be the monotone path that has the value $v$ on a set of measure $e$ and the value $c$ on the rest of $[0,1)$. Then
+\[
+ \lim_{e\downarrow0}\frac{V_f(q_e)-V_f(c)}e=-\frac12\int_c^vg_c(s)\,ds .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $T=\max(c,v)<1$. All paths have values in $[0,T]$, so $V_f$ and $g_c$ do not change if $f$ is replaced by $x\mapsto\log\mathbb E\exp f(x+\sqrt{1-T}\,\xi)$ and the total variance $1$ by $T$. This function is twice continuously differentiable with bounded derivatives. So we assume that $f$ has these properties.
+
+For fixed $e$ let the value of the moved mass go from $c$ to $v$. By the first variation of the recursion in the values of the path,
+\[
+ V_f(q_e)-V_f(c)=-\frac e2\int_c^vg^{(e)}(s)\,ds,
+\]
+where $g^{(e)}(s)$ is the second moment of the derivative, at the level of the moved mass, along the recursion of the path with the values $c$ and $s$. The weights of this recursion are $0$, a number $x$ and $1$, where $x=1-e$ if $c\le v$ and $x=e$ if $v\le c$. The second moments are continuous in the weights, uniformly for $s$ in a compact interval. For $e\to0$ the weight $x$ tends to $1$ or to $0$, and the recursion becomes the one of the constant path $c$. So $g^{(e)}(s)\to g_c(s)$ for all $s\ne c$, and the integrals converge.
+\end{proof}
+
+\begin{lemma}[The entropy when mass is moved]\label{lem:pp:entropy-mass-transfer}
+  \lean{IsCompact.exists_eq_forall_le_of_eventually_exists_add_mul_le,
+        SpinGlasses.IsStepPath.exists_field_of_lt_isingEntropy,
+        SpinGlasses.exists_forall_isingFieldFunctional_const_add_le,
+        SpinGlasses.eq_of_isingFieldFunctional_const_add_eq,
+        SpinGlasses.exists_field_of_isingEntropy_two_values_ge_of_le,
+        SpinGlasses.exists_field_of_isingEntropy_two_values_ge_of_ge}
+  \leanok
+  \uses{lem:pp:mass-transfer, thm:pp:rs-upper}
+Let $r\ge0$, $c=\mathbb E\tanh^2(\sqrt rG)$ and $v\in[0,1)$, and let $q_e$ be the path of Lemma~\ref{lem:pp:mass-transfer}. Let $b(e)\to A$ for $e\downarrow0$, and suppose that $S(q_e)\ge S(c)+e\,b(e)$ for all small $e$. Then there is $t\ge0$ with
+\[
+ A\le\frac12\Big(tv-rc-\int_r^t\gamma_r(s)\,ds\Big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+In the definition of $S(q_e)$ it is enough to take field paths that are constant where $q_e$ is constant. Such a path has the value $y\ge0$ on the set where $q_e=c$ and $z\ge0$ on the set where $q_e=v$, with the order of $c$ and $v$. Let $L_e(y,z)$ be its field functional. So for small $e$ there are $(y_e,z_e)$ with
+\begin{equation}\label{eq:pp:near-maximizer}
+ S(c)+e\,(b(e)-e)\le L_e(y_e,z_e)+\tfrac12\big((1-e)\,y_ec+e\,z_ev\big).
+\end{equation}
+The function $e\mapsto L_e(y,z)$ is convex on $[0,1]$, because the recursion is a convex function of the weights for the convex function $\log\cosh$. Its values at $0$ and $1$ are $\ell(y)$ and $\ell(z)$. Hence the right side of \eqref{eq:pp:near-maximizer} is at most $(1-e)\big(\ell(y_e)+\frac12y_ec\big)+e\big(\ell(z_e)+\frac12z_ev\big)$. For a number $w<1$ there is a constant $C_w$ with $\ell(y)+\frac12yw\le C_w-\frac{1-w}4y$ for all $y\ge0$: compare with the constant path $\frac{1+w}2$, whose entropy is finite. The first bracket is also at most $S(c)$. So $y_e$ and $z_e$ are bounded.
+
+Let $\rho_e(y,z)=\big(L_e(y,z)-\ell(y)\big)/e+\frac12(zv-yc)$. By convexity $\rho_e(y,z)$ is nondecreasing in $e$, and \eqref{eq:pp:near-maximizer} is
+\[
+ S(c)+e\,(b(e)-e)\le\ell(y_e)+\tfrac12y_ec+e\,\rho_e(y_e,z_e).
+\]
+Take a limit point $(y,t)$ of $(y_e,z_e)$ for $e\to0$. The numbers $\rho_e(y_e,z_e)$ are bounded above by $\rho_1(y_e,z_e)$, so $\ell(y)+\frac12yc=S(c)$. The function $\ell(y)+\frac12yc$ is strictly concave, since its derivative is $\frac12\big(c-\mathbb E\tanh^2(\sqrt yG)\big)$. Hence $y=r$. Since $\ell(y_e)+\frac12y_ec\le S(c)$, we have $b(e)-e\le\rho_e(y_e,z_e)\le\rho_{e'}(y_e,z_e)$ for $e\le e'$. Let $e\to0$ with fixed $e'$, which gives $A\le\rho_{e'}(r,t)$. For $e'\to0$, Lemma~\ref{lem:pp:mass-transfer} for the function $\log\cosh$ gives $\rho_{e'}(r,t)\to\frac12\big(tv-rc-\int_r^t\gamma_r\big)$.
+\end{proof}
+
+\begin{theorem}[The criterion is necessary]\label{thm:pp:constant-criterion-necessary}
+  \lean{SpinGlasses.exists_forall_le_of_forall_two_values_le,
+        SpinGlasses.tfae_perceptronParisiValue_eq_const,
+        SpinGlasses.perceptronParisiValue_eq_const_iff,
+        SpinGlasses.perceptronParisiValue_eq_log_integral_exp_iff}
+  \leanok
+  \uses{lem:pp:mass-transfer, lem:pp:entropy-mass-transfer, thm:pp:constant-criterion}
+Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$.
+\begin{enumerate}
+\item Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$, and let $\alpha\in\mathbb R$. If $\mathcal P(c)\le\mathcal P(q)$ for all paths $q$ with two values in $[0,1)$, then for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion}.
+\item Let $f$ be convex and Lipschitz, and let $\alpha\ge0$. Then the following statements are equivalent: $\mathscr P_f(\alpha)=\mathcal P(c)$; $\mathcal P(c)\le\mathcal P(q)$ for all paths $q$ with two values in $[0,1)$; for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion}.
+\item Let $f$ be convex and Lipschitz, and let $\alpha\ge0$. Then $\mathscr P_f(\alpha)=\alpha\log\mathbb Ee^{f(G)}$ if and only if for every $v\in[0,1)$ there is $t\ge0$ with $\alpha\int_0^vg_0(s)\,ds+\int_0^t\gamma_0(s)\,ds\le tv$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For (1) let $q_e$ be the path of Lemma~\ref{lem:pp:mass-transfer} for $v$. The inequality $\mathcal P(c)\le\mathcal P(q_e)$ is $S(q_e)\ge S(c)+e\,b(e)$ with $b(e)=-\alpha\big(V_f(q_e)-V_f(c)\big)/e$, and $b(e)\to\frac\alpha2\int_c^vg_c$ by Lemma~\ref{lem:pp:mass-transfer}. Lemma~\ref{lem:pp:entropy-mass-transfer} gives $t\ge0$ with $\alpha\int_c^vg_c\le tv-rc-\int_r^t\gamma_r$. In (2) the first statement implies the second one, because $\mathscr P_f(\alpha)$ is the infimum of $\mathcal P$. The second statement implies the third one by (1), and the third one implies the first one by Theorem~\ref{thm:pp:constant-criterion}. Statement (3) is the case $c=r=0$ of (2).
+\end{proof}
+
+\begin{remark}[The hypotheses of the two directions]\label{rem:pp:criterion-hypotheses}
+Convexity of $f$ is used only for the sufficiency, in the tangent inequality of Lemma~\ref{lem:pp:constant-tangent}(2). This inequality can fail without convexity. Let $\varphi(m)$ be the value of $m^{-1}\log\mathbb Ee^{mW_v(\sqrt vG)}$, which is $V_f$ at the path with the values $0$ on $[0,m)$ and $v$ on $[m,1)$. Add a constant to $f$ such that $\mathbb Ee^{f(G)}=1$. Let $H$ and $s^2$ be the mean and the variance of $W_v(\sqrt vG)$ under the law with the density $\exp W_v(\sqrt vG)$. Then $\varphi''(1)=s^2-2H$, and the tangent inequality at $m=1$ fails if this number is negative. This happens if, for example, $e^{f}$ is close to the indicator function of an interval $[-\kappa,\kappa]$ and $v$ is close to $1$. We do not know whether the criterion itself is sufficient without convexity. For even step functions $f$ and the paths with the values $0$ and $v$, a floating-point search with several thousand random functions found no counterexample to the sufficiency at $c=0$. This is numerical evidence only, and no statement of this remark is formalized.
+\end{remark}
+
 \begin{remark}[The Almeida--Thouless number and the criterion]\label{rem:pp:criterion-almeida-thouless}
 Let $\Psi(v)=\sup_{t\ge0}\big(tv-rc-\int_r^t\gamma_r\big)-\alpha\int_c^vg_c$. The function $\gamma_r$ increases to $1$, so the supremum is attained for every $v<1$, and the condition of Theorem~\ref{thm:pp:constant-criterion} is $\Psi\ge0$ on $[0,1)$. The maximizer tends to infinity as $v\to1$. This is not an obstacle, because the theorem uses only paths with $\max q<1$. We have $\Psi(c)=0$. If $r=\alpha\,\mathbb E\,W_{1-c}'(\sqrt cG)^2$, then $\Psi'(c)=0$, and for $c>0$ or even $f$ the condition $\Psi''(c)\ge0$ is $\mathrm{AT}\le1$ for
 \[
  \mathrm{AT}=\alpha\,\mathbb E\,W_{1-c}''(\sqrt cG)^2\;\mathbb E\big(1-\tanh^2(\sqrt rG)\big)^2 .
 \]
-So the Almeida--Thouless condition is the second-order part of the criterion. The statements on $\Psi$ in this remark are not formalized. The criterion has the form of the known conditions for replica symmetry in the Sherrington--Kirkpatrick model. For $f(x)=\log\cosh(\beta x+b)$ with $b\ne0$, floating-point computations at several values of $(\beta,b)$ show $\Psi\ge0$ at all tested densities with $\mathrm{AT}<1$. This is numerical evidence only.
+So the Almeida--Thouless condition is the second-order part of the criterion. By Theorem~\ref{thm:pp:constant-criterion-necessary} the criterion is also necessary, so $\mathcal P(c)$ is the variational value if and only if $\Psi\ge0$ on $[0,1)$. The statements on $\Psi$ in this remark are not formalized. The criterion has the form of the known conditions for replica symmetry in the Sherrington--Kirkpatrick model. For $f(x)=\log\cosh(\beta x+b)$ with $b\ne0$, floating-point computations at several values of $(\beta,b)$ show $\Psi\ge0$ at all tested densities with $\mathrm{AT}<1$. This is numerical evidence only.
 \end{remark}
 
 \begin{lemma}[A path with the values $0$ and $1$]\label{lem:pp:frozen-path}

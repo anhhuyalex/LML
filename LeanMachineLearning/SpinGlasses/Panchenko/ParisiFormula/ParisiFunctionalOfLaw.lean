@@ -383,27 +383,4 @@ theorem parisiFunctionalOfLaw_eq_of_map_apply_zero_one_eq
   rw [← h01, ← ProbabilityMeasure.toMeasure_map, ← hΨ, Ψ.apply_symm_apply]
   rfl
 
-/-- **The functions of a mixed `p`-spin model.** Let `ξ(x) = ∑ₚ a p x^p` with `a p ≥ 0`, `a 0 = 0`
-and `∑ₚ p a p < ∞`. The functions `ξ'` and `θ(x) = x ξ'(x) - ξ(x)` of the Parisi functional are
-continuous on `[-1, 1]` and nondecreasing on `[0, 1]`, and `ξ'(0) ≥ 0` and `θ(0) = 0`. -/
-theorem continuousOn_and_monotoneOn_mixed_pSpin {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p) (ha0 : a 0 = 0)
-    (hs : Summable fun p : ℕ => p * a p) :
-    ContinuousOn (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1)) (Icc (-1) 1) ∧
-      ContinuousOn (fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p)
-        (Icc (-1) 1) ∧
-      MonotoneOn (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1)) (Icc 0 1) ∧
-      MonotoneOn (fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p) (Icc 0 1) ∧
-      0 ≤ ∑' p : ℕ, p * a p * (0 : ℝ) ^ (p - 1) ∧
-      (0 : ℝ) * (∑' p : ℕ, p * a p * (0 : ℝ) ^ (p - 1)) - ∑' p, a p * (0 : ℝ) ^ p = 0 := by
-  have hξ' := continuousOn_tsum_mul_pow hs.abs (fun p => p - 1)
-  have hmul := fun x hx y hy hxy => mul_sub_le_of_subgradient
-    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs (x := x) (y := y) hx hy)
-    (a := x) (b := y) hx hy hxy
-  refine ⟨hξ', (continuousOn_id.mul hξ').sub (continuousOn_tsum_mul_pow
-    (summable_of_summable_natCast_mul ha hs).abs fun p => p), fun x hx y hy hxy =>
-      (hmul x hx y hy hxy).1, fun x hx y hy hxy => (hmul x hx y hy hxy).2,
-    tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity), ?_⟩
-  rw [zero_mul, zero_sub, neg_eq_zero]
-  exact (tsum_congr fun p => by rcases p with _ | p <;> simp [ha0]).trans tsum_zero
-
 end SpinGlasses

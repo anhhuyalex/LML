@@ -302,13 +302,12 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum {a : ℕ → 
         fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p)) := by
   have hs' : Summable fun p : ℕ => (p : ℝ) * |a p| := by simpa only [abs_of_nonneg (ha _)] using hs
   have hpsd := posSemidef_cavity_covariances ha ha0 hs
-  refine tendsto_inv_mul_integral_log_sum_exp_parisiInfimum (ξ := fun x => ∑' p, a p * x ^ p)
-    (fun x hx => hasDerivWithinAt_tsum_mul_pow hs' hx) (continuousOn_tsum_mul_pow hs.abs _)
-    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs hx hy) ?_
-    (tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity))
+  obtain ⟨hc, -, -, -, h0, h00⟩ := continuousOn_and_monotoneOn_mixed_pSpin ha ha0 hs
+  exact tendsto_inv_mul_integral_log_sum_exp_parisiInfimum (ξ := fun x => ∑' p, a p * x ^ p)
+    (fun x hx => hasDerivWithinAt_tsum_mul_pow hs' hx) hc
+    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs hx hy)
+    (by rwa [zero_mul, zero_sub, neg_eq_zero] at h00) h0
     (fun N => (hpsd N).1) (fun N => (hpsd N).2.1) (fun N => (hpsd N).2.2) hH hH0 hHc
-  refine (tsum_congr fun p => ?_).trans tsum_zero
-  rcases p with _ | p <;> simp [ha0]
 
 /-- **The Parisi formula for the mixed `p`-spin model** (Panchenko, Theorem 3.1). The Hamiltonian is
 `H_N(σ) = ∑ₚ β_p N^{-(p - 1)/2} ∑ g_{i₁…i_p} σ_{i₁} ⋯ σ_{i_p}` with independent standard Gaussian
@@ -348,14 +347,12 @@ theorem mixedPSpin_limsup_le_parisiFunctional {β : ℕ → ℝ} (hβ0 : β 0 = 
   have ha : ∀ p, 0 ≤ β p ^ 2 := fun p => sq_nonneg _
   have hs' : Summable fun p : ℕ => (p : ℝ) * |β p ^ 2| := by
     simpa only [abs_of_nonneg (ha _)] using hβ2
-  have h00 : (∑' p, β p ^ 2 * (0 : ℝ) ^ p) = 0 :=
-    (tsum_congr fun p => by rcases p with _ | p <;> simp [hβ0]).trans tsum_zero
-  obtain ⟨L, hL⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (continuousOn_tsum_mul_pow (a := fun p : ℕ => p * β p ^ 2) hβ2.abs fun p => p - 1)
+  obtain ⟨hc, -, -, -, h0, h00⟩ := continuousOn_and_monotoneOn_mixed_pSpin ha (by simp [hβ0]) hβ2
+  rw [zero_mul, zero_sub, neg_eq_zero] at h00
+  obtain ⟨L, hL⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
   refine limsup_inv_mul_integral_log_sum_exp_le_parisiFunctional
     (ξ := fun x => ∑' p, β p ^ 2 * x ^ p) (L := L) hζ0 hζ1 hmono hq hq0 hqr
-    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hβ2 hx hy) h00
-    (tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity))
+    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hβ2 hx hy) h00 h0
     (fun x hx => ?_) (fun N hN => (h N hN).1) (fun N hN => (h N hN).2.1)
     fun N hN => (h N hN).2.2
   have h1 := (convex_Icc (-1 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
