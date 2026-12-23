@@ -37,7 +37,7 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 
 - [ ] **9. Abundance of interpolators \[G7\] (M–L).** The link to current research on structured data.
 - [ ] **10. Hopfield: the high-temperature region \[H3\] (M).** Independent of everything else here.
-- [ ] **11. Cube: the formula at small density \[C2, C3\] (L).** Route A, chapter 9 of Volume II. The general lower bounds of section 8.2 are done (23 December): `LogSumExpLowerBound.lean`, `HalfspaceMassLowerBound.lean` and `LogConcaveHalfspaceMass.lean` in `ForMathlib/Probability/Gibbs/Gaussian/`.
+- [ ] **11. Cube: the formula at small density \[C2, C3\] (L).** Route A, chapter 9 of Volume II. **Changed on 23 December:** only Section 9.2 of that chapter is needed. Sections 9.3–9.5 are replaced by two steps. First, the constraints are exchanged one at a time for a soft penalty, with an error uniform in N. Second, M14’s formula holds for each soft penalty, and a second-variation argument shows that constant paths are optimal when L·α·(1 + τ²) ≤ 1. The region is larger than the book’s, but the rate L/N in (9.103) and the overlap bound (9.66) are not obtained. The general lower bounds of section 8.2 are done (23 December): `LogSumExpLowerBound.lean`, `HalfspaceMassLowerBound.lean` and `LogConcaveHalfspaceMass.lean` in `ForMathlib/Probability/Gibbs/Gaussian/`.
 - [ ] **12. Hopfield: rate 1/N and the larger region \[H4\] (L).** Volume II’s chapter 10 proper.
 - [ ] **13. Hopfield: all densities and temperatures \[H5\] (XL).** Watch the literature; do not start.
 
@@ -180,7 +180,7 @@ This equals the Amit–Gutfreund–Sompolinsky value:
 
 By hand, the derivative in h matches, and so does the limit as h → ∞. We also checked both numerically at β = 1.8, α = 0.03. Letting h → 0 is safe for the free energy, since it is 1-Lipschitz in h, so the formula also holds at h = 0 for β > 1.
 
-**H3. High temperature (M).** For β(1 + √α) < 1 and h = 0, the free energy equals its annealed value, log 2 − (α/2) log(1 − β). The proof is a second-moment computation and does not use chapter 4.
+**H3. High temperature (M).** For β(1 + √α) < 1 and h = 0, the free energy equals its annealed value, log 2 − (α/2) log(1 − β). The first version of this plan said that a second-moment computation is enough and that chapter 4 is not needed. Both statements were wrong. For α > 0 and 1/2 ≤ β < 1 the pairs of equal configurations alone contribute 2^N·u_N(2β)^M to E Z², where u_N(b) = E exp(b S²/(2N)) for a sum S of N independent signs, and u_N(b) → ∞ for b ≥ 1. The proof therefore restricts the sum to configurations whose energy is close to its annealed mean, and it uses the concentration Lemma 4.4.5 to pass from an event of small probability to the mean.
 
 ### The chapter 10 results
 
